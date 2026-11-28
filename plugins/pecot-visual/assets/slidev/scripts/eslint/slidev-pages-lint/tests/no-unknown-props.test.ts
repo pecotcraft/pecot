@@ -1,4 +1,4 @@
-import { test } from 'vitest';
+import { onTestFinished, test } from 'vitest';
 import assert from 'node:assert';
 import path from 'node:path';
 import fs from 'node:fs';
@@ -168,7 +168,7 @@ test('SLIDEV_STANDARD_KEYS を読むと、transition を含む', async () => {
 
 test('SLIDEV_STANDARD_KEYS を読むと、15 個のキーが定義されている', async () => {
   await explains('`SLIDEV_STANDARD_KEYS` のキーの数のテストです。標準のキーの集合を参照した場合に、`layout` や `class` など 15 個のキーがすべて定義されていることを確認します。');
-  stepSync('対象を読み込んで結果を比べる', () => {
+  stepSync('標準のキーの集合を確かめる', () => {
     const expected = [
       'layout', 'class', 'clicks', 'clicksStart', 'preload',
       'hide', 'disabled', 'hideInToc', 'title', 'level',
@@ -291,18 +291,24 @@ test('null・undefined・不正な型を渡すと、空の map を返す', async
 
 test('getLayoutProps と Object.keys(getLayoutPropTree) を比べると、等しい', async () => {
   await explains('`getLayoutProps` と `getLayoutPropTree` の整合性のテストです。同じ reference を渡した場合に、`getLayoutProps` の結果が `getLayoutPropTree` のキーと一致することを確認します。');
-  stepSync('対象を読み込んで結果を比べる', () => {
+  const { pure, withIncludes } = stepSync('getLayoutProps と getLayoutPropTree を呼ぶ', () => {
     clearCache();
-    const pure = { props: { a: { type: 'String' }, b: { type: 'Object' } } };
-    assert.deepStrictEqual(getLayoutProps(pure), Object.keys(getLayoutPropTree(pure)));
-    const withIncludes = {
+    const pureRef = { props: { a: { type: 'String' }, b: { type: 'Object' } } };
+    const includesRef = {
       includes: ['_header', '_footer'],
       props: { titleContent: { type: 'Object' }, steps: { type: 'Array' } },
     };
-    assert.deepStrictEqual(
-      getLayoutProps(withIncludes, [referencesDir]),
-      Object.keys(getLayoutPropTree(withIncludes, [referencesDir])),
-    );
+    return {
+      pure: { props: getLayoutProps(pureRef), keys: Object.keys(getLayoutPropTree(pureRef)) },
+      withIncludes: {
+        props: getLayoutProps(includesRef, [referencesDir]),
+        keys: Object.keys(getLayoutPropTree(includesRef, [referencesDir])),
+      },
+    };
+  });
+  stepSync('結果を比べる', () => {
+    assert.deepStrictEqual(pure.props, pure.keys);
+    assert.deepStrictEqual(withIncludes.props, withIncludes.keys);
   });
 });
 
@@ -518,28 +524,30 @@ test('media-right-chart の descriptionContent.items[] 配下に typo がある�
 
 test('examples を持つ全レイアウトの examples を渡すと、未知のキーを 0 件にする', async () => {
   await explains('`collectUnknownProps` が各レイアウトの `examples` を受け入れるテストです。`examples` を持つ全レイアウトの `examples` を渡した場合に、未知のキーが 0 件であることを確認します。');
-  stepSync('対象を読み込んで結果を比べる', () => {
-    // 配列のネストの形を 3 種含む。
-    // - steps[].terminal.lines[] の 2 段配列
-    // - tableContent.rows[].cells[] の Object > Array > Array<String>
-    // - statContent.rows[] と readout.items[] の 2 つの Object 配列
-    // レイアウトは fixture deck の references から列挙する。
-    const layoutNames = fs
+  // 配列のネストの形を 3 種含む。steps[].terminal.lines[]、tableContent.rows[].cells[]、
+  // statContent.rows[] と readout.items[] の 3 つだ。
+  const layouts = stepSync('各レイアウトの examples を collectUnknownProps にかける', () =>
+    fs
       .readdirSync(referencesDir)
       .filter((f) => f.endsWith('.yaml') && !f.startsWith('_'))
-      .map((f) => f.replace(/\.yaml$/, ''));
-    assert.ok(layoutNames.length > 0, 'references に layout の yaml が無い');
-    for (const layoutName of layoutNames) {
-      clearCache();
-      const reference = loadLayoutReference([referencesDir], layoutName) as {
-        examples?: { frontmatter: string }[];
-      };
-      const tree = getLayoutPropTree(reference, [referencesDir]);
-      const examples = reference?.examples ?? [];
-      assert.ok(examples.length > 0, `${layoutName} に examples が無い`);
-      for (const example of examples) {
-        const fm = parseFrontmatter(example.frontmatter) as Record<string, unknown>;
-        const findings = collectUnknownProps(fm, tree, SLIDEV_STANDARD_KEYS);
+      .map((f) => f.replace(/\.yaml$/, ''))
+      .map((layoutName) => {
+        clearCache();
+        const reference = loadLayoutReference([referencesDir], layoutName) as {
+          examples?: { frontmatter: string }[];
+        };
+        const tree = getLayoutPropTree(reference, [referencesDir]);
+        const findingsByExample = (reference?.examples ?? []).map((example) =>
+          collectUnknownProps(parseFrontmatter(example.frontmatter) as Record<string, unknown>, tree, SLIDEV_STANDARD_KEYS),
+        );
+        return { layoutName, findingsByExample };
+      }),
+  );
+  stepSync('結果を確かめる', () => {
+    assert.ok(layouts.length > 0, 'references に layout の yaml が無い');
+    for (const { layoutName, findingsByExample } of layouts) {
+      assert.ok(findingsByExample.length > 0, `${layoutName} に examples が無い`);
+      for (const findings of findingsByExample) {
         assert.deepStrictEqual(
           findings,
           [],
@@ -603,16 +611,14 @@ test('annotated-image の廃止キーがあると、unknownNestedProp を報告�
 
 test('pages 配下の全 *.md を渡すと、報告しない（正のコントロール）', async () => {
   await explains('`no-unknown-props` ルールが fixture deck の頁を受け入れるテストです。`pages` 配下のすべての `*.md` を渡した場合に、報告が 0 件であることを確認します。');
-  stepSync('対象を読み込んで結果を比べる', () => {
+  const { files, offenders } = stepSync('pages の全 *.md を規則にかける', () => {
     clearCache();
     const pagesDir = path.dirname(referencesDir);
     const files = fs.readdirSync(pagesDir).filter((f) => f.endsWith('.md'));
-    assert.ok(files.length > 0, 'pages に *.md が無い');
     const offenders: { file: string; findings: string[] }[] = [];
     for (const file of files) {
       const full = path.join(pagesDir, file);
-      const text = fs.readFileSync(full, 'utf-8');
-      const reports = runRule(text, full);
+      const reports = runRule(fs.readFileSync(full, 'utf-8'), full);
       if (reports.length > 0) {
         offenders.push({
           file,
@@ -620,6 +626,10 @@ test('pages 配下の全 *.md を渡すと、報告しない（正のコント�
         });
       }
     }
+    return { files, offenders };
+  });
+  stepSync('結果を確かめる', () => {
+    assert.ok(files.length > 0, 'pages に *.md が無い');
     assert.deepStrictEqual(offenders, [], `unexpected findings:\n${JSON.stringify(offenders, null, 2)}`);
   });
 });
@@ -676,20 +686,26 @@ test('テーマが宣言した references の props と includes に沿うキー
 
 test('talk-dir 側の references が先にあると、テーマ側の同名のレイアウトより優先する', async () => {
   await explains('`no-unknown-props` ルールが `references` の優先順位を扱うテストです。talk-dir 側の `references` を先頭へ並べた場合に、テーマ側の同名のレイアウトより優先されることを確認します。');
-  stepSync('対象を読み込んで結果を比べる', () => {
+  const talkReferences = stepSync('talk-dir 側の references を用意する', () => {
     clearCache();
-    const talkReferences = fs.mkdtempSync(path.join(os.tmpdir(), 'talk-references-'));
-    try {
-      fs.writeFileSync(
-        path.join(talkReferences, 'panel.yaml'),
-        ['layout: panel', 'props:', '  heading:', "    type: 'String'", '  bogus:', "    type: 'Number'", ''].join('\n'),
-      );
-      const text = ['---', 'layout: panel', 'heading: "見出し"', 'bogus: 1', '---', ''].join('\n');
-      assert.deepStrictEqual(runWithReferences(text, [talkReferences, fixtureReferences]), []);
-      assert.strictEqual(runWithReferences(text, [fixtureReferences, talkReferences]).length, 1);
-    } finally {
-      fs.rmSync(talkReferences, { recursive: true, force: true });
-    }
+    const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'talk-references-'));
+    onTestFinished(() => fs.rmSync(dir, { recursive: true, force: true }));
+    fs.writeFileSync(
+      path.join(dir, 'panel.yaml'),
+      ['layout: panel', 'props:', '  heading:', "    type: 'String'", '  bogus:', "    type: 'Number'", ''].join('\n'),
+    );
+    return dir;
+  });
+  const { talkFirst, themeFirst } = stepSync('references の順を変えて規則にかける', () => {
+    const text = ['---', 'layout: panel', 'heading: "見出し"', 'bogus: 1', '---', ''].join('\n');
+    return {
+      talkFirst: runWithReferences(text, [talkReferences, fixtureReferences]),
+      themeFirst: runWithReferences(text, [fixtureReferences, talkReferences]),
+    };
+  });
+  stepSync('結果を確かめる', () => {
+    assert.deepStrictEqual(talkFirst, []);
+    assert.strictEqual(themeFirst.length, 1);
   });
 });
 

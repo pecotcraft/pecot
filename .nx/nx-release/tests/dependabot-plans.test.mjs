@@ -51,8 +51,9 @@ const update = (name, type = "direct:production", version = "2.0.0") => ({ name,
 test("単独の PR の本文から、directory・依存と旧版を読む", async () => {
   await explains("dependabot の commit を解析する `parseCommit` のテストです。単独の依存を更新する PR の場合に、directory と、依存名・新版・種類・旧版を読み取ることを確認します。");
   const real = realCommits.find((commit) => commit.subject.endsWith("(#5)"));
-  stepSync("本文を読んで比べる", () => {
-    assert.deepEqual(parseCommit(real.subject, real.body), {
+  const parsed = stepSync("parseCommit で本文を読む", () => parseCommit(real.subject, real.body));
+  stepSync("結果を比べる", () => {
+    assert.deepEqual(parsed, {
       directory: "/plugins/pecot-tools",
       updates: [{ name: "commander", version: "15.0.0", type: "direct:production", from: "14.0.3" }],
     });
@@ -62,8 +63,8 @@ test("単独の PR の本文から、directory・依存と旧版を読む", asyn
 test("group の PR の本文から、directory と複数の依存を読む", async () => {
   await explains("dependabot の commit を解析する `parseCommit` のテストです。複数の依存をまとめて更新する group の PR の場合に、directory と、すべての依存の名前・旧版・新版・種類を読み取ることを確認します。");
   const real = realCommits.find((commit) => commit.subject.endsWith("(#6)"));
-  stepSync("本文を読んで比べる", () => {
-    const parsed = parseCommit(real.subject, real.body);
+  const parsed = stepSync("parseCommit で本文を読む", () => parseCommit(real.subject, real.body));
+  stepSync("結果を比べる", () => {
     assert.equal(parsed.directory, "/plugins/pecot-workflow/cli");
     assert.deepEqual(
       parsed.updates.map((u) => [u.name, u.from, u.version, u.type]),
@@ -84,8 +85,9 @@ const squashOf = (pr) => squashCommits.find((commit) => commit.pr === pr);
 test("#113 の後の squash の本文（単独）を読む。directory が無ければ / とみなす", async () => {
   await explains("merge queue の squash の commit を解析する `parseCommit` のテストです。単独の PR（#120）の実物の場合に、directory が書かれていなくても `/` として扱い、依存を 1 件読み取ることを確認します。");
   const real = squashOf(120);
-  stepSync("本文を読んで比べる", () => {
-    assert.deepEqual(parseCommit(real.subject, real.body), {
+  const parsed = stepSync("parseCommit で本文を読む", () => parseCommit(real.subject, real.body));
+  stepSync("結果を比べる", () => {
+    assert.deepEqual(parsed, {
       directory: "/",
       updates: [{ name: "ajv", version: "8.20.0", type: "direct:production", from: "6.15.0" }],
     });
@@ -96,8 +98,8 @@ test("#113 の後の squash の本文（単独）を読む。directory が無け
 test("#113 の後の squash の本文（group）を読む", async () => {
   await explains("merge queue の squash の commit を解析する `parseCommit` のテストです。group の PR（#151）の実物の場合に、引用符付きの依存名を含む 28 件の依存と、directory を読み取ることを確認します。");
   const real = squashOf(151);
-  stepSync("本文を読んで比べる", () => {
-    const parsed = parseCommit(real.subject, real.body);
+  const parsed = stepSync("parseCommit で本文を読む", () => parseCommit(real.subject, real.body));
+  stepSync("結果を比べる", () => {
     assert.equal(parsed.directory, "/");
     assert.equal(parsed.updates.length, 28);
     assert.ok(parsed.updates.every((u) => u.from !== null && u.version !== ""));
@@ -108,8 +110,9 @@ test("#113 の後の squash の本文（group）を読む", async () => {
 test("旧版が本文から読めないときは from を null にする", async () => {
   await explains("dependabot の commit を解析する `parseCommit` のテストです。本文から旧版を読み取れない場合に、`from` が `null` になることを確認します。");
   const body = "---\nupdated-dependencies:\n- dependency-name: foo\n  dependency-version: 2.0.0\n  dependency-type: direct:production\n...";
-  stepSync("本文を読んで比べる", () => {
-    assert.equal(parseCommit("build: bump foo", body).updates[0].from, null);
+  const parsed = stepSync("parseCommit で本文を読む", () => parseCommit("build: bump foo", body));
+  stepSync("結果を比べる", () => {
+    assert.equal(parsed.updates[0].from, null);
   });
 });
 
@@ -134,10 +137,15 @@ test("dependencies の宣言は、group の path の前方一致で plan の対�
       "@actions/core": [decl("actions/package.json", "dependencies")],
     },
   });
-  stepSync("group を決めて比べる", () => {
-    assert.deepEqual(resolveGroups(update("commander"), ctx), { groups: ["pecot-tools"], reason: null });
-    assert.deepEqual(resolveGroups(update("zod"), ctx), { groups: ["text-rules"], reason: null });
-    assert.deepEqual(resolveGroups(update("@actions/core"), ctx), { groups: ["pecot-actions"], reason: null });
+  const resolved = stepSync("resolveGroups で group を決める", () =>
+    ["commander", "zod", "@actions/core"].map((name) => resolveGroups(update(name), ctx)),
+  );
+  stepSync("結果を比べる", () => {
+    assert.deepEqual(resolved, [
+      { groups: ["pecot-tools"], reason: null },
+      { groups: ["text-rules"], reason: null },
+      { groups: ["pecot-actions"], reason: null },
+    ]);
   });
 });
 
@@ -162,10 +170,15 @@ test("devDependencies だけの宣言は「開発用」で、pecot-visual は配
       knip: [decl("plugins/pecot-visual/cli/package.json", "devDependencies")],
     },
   });
-  stepSync("group を決めて比べる", () => {
-    assert.deepEqual(resolveGroups(update("vitest"), ctx), { groups: [], reason: "dev" });
-    assert.deepEqual(resolveGroups(update("eslint"), ctx), { groups: ["pecot-visual"], reason: null });
-    assert.deepEqual(resolveGroups(update("knip"), ctx), { groups: [], reason: "dev" });
+  const resolved = stepSync("resolveGroups で group を決める", () =>
+    ["vitest", "eslint", "knip"].map((name) => resolveGroups(update(name), ctx)),
+  );
+  stepSync("結果を比べる", () => {
+    assert.deepEqual(resolved, [
+      { groups: [], reason: "dev" },
+      { groups: ["pecot-visual"], reason: null },
+      { groups: [], reason: "dev" },
+    ]);
   });
 });
 
@@ -177,10 +190,13 @@ test("root と tests/ の下の宣言は、どの package にも当たらない"
       yaml: [decl("plugins/pecot-visual/cli/tests/fixtures/minimal-slidev/package.json", "dependencies")],
     },
   });
-  stepSync("group を決めて比べる", () => {
-    assert.deepEqual(resolveGroups(update("nx"), ctx), { groups: [], reason: "none" });
-    assert.deepEqual(resolveGroups(update("yaml"), ctx), { groups: [], reason: "none" });
-    assert.deepEqual(resolveGroups(update("unknown"), ctx), { groups: [], reason: "none" });
+  const resolved = stepSync("resolveGroups で group を決める", () =>
+    ["nx", "yaml", "unknown"].map((name) => resolveGroups(update(name), ctx)),
+  );
+  stepSync("結果を比べる", () => {
+    for (const result of resolved) {
+      assert.deepEqual(result, { groups: [], reason: "none" });
+    }
   });
 });
 
@@ -195,8 +211,9 @@ test("版の割れた @types/node は、指定の変わった package だけに�
       ],
     },
   });
-  stepSync("group を決めて比べる", () => {
-    assert.deepEqual(resolveGroups(update("@types/node"), ctx), { groups: ["pecot-tools"], reason: null });
+  const resolved = stepSync("resolveGroups で group を決める", () => resolveGroups(update("@types/node"), ctx));
+  stepSync("結果を比べる", () => {
+    assert.deepEqual(resolved, { groups: ["pecot-tools"], reason: null });
   });
 });
 
@@ -210,18 +227,26 @@ test("lock だけが変わったときは、宣言している package.json の�
       ],
     },
   });
-  stepSync("group を決めて比べる", () => {
-    assert.deepEqual(resolveGroups(update("yaml"), ctx).groups.sort(), ["pecot-tools", "text-rules"]);
+  const resolved = stepSync("resolveGroups で group を決める", () => resolveGroups(update("yaml"), ctx));
+  stepSync("結果を比べる", () => {
+    assert.deepEqual(resolved.groups.sort(), ["pecot-tools", "text-rules"]);
   });
 });
 
 test("uv は directory の group と YAML の dependency-type で決める", async () => {
   await explains("uv の依存から plan の対象を決める `resolveGroups` のテストです。directory に対応する group と依存の種類に応じて、対象になる場合、開発用として外れる場合、どの package にも当たらない場合に分かれることを確認します。");
   const ctx = emptyCtx({ uv: true, directory: "/plugins/pecot-workflow/cli" });
-  stepSync("group を決めて比べる", () => {
-    assert.deepEqual(resolveGroups(update("typer"), ctx), { groups: ["pecot-workflow"], reason: null });
-    assert.deepEqual(resolveGroups(update("pytest", "direct:development"), ctx), { groups: [], reason: "dev" });
-    assert.deepEqual(resolveGroups(update("typer"), emptyCtx({ uv: true, directory: "/tools" })), { groups: [], reason: "none" });
+  const resolved = stepSync("resolveGroups で group を決める", () => [
+    resolveGroups(update("typer"), ctx),
+    resolveGroups(update("pytest", "direct:development"), ctx),
+    resolveGroups(update("typer"), emptyCtx({ uv: true, directory: "/tools" })),
+  ]);
+  stepSync("結果を比べる", () => {
+    assert.deepEqual(resolved, [
+      { groups: ["pecot-workflow"], reason: null },
+      { groups: [], reason: "dev" },
+      { groups: [], reason: "none" },
+    ]);
   });
 });
 
@@ -340,9 +365,13 @@ test("indirect は、group の本番の依存から辿って新版へ届くと�
     },
   );
   const ctx = emptyCtx({ lock });
-  stepSync("group を決めて比べる", () => {
-    assert.deepEqual(resolveGroups(update("c", "indirect", "3.0.0"), ctx).groups.sort(), ["pecot-tools", "text-rules"]);
-    assert.deepEqual(resolveGroups(update("b", "indirect", "2.0.0"), ctx), { groups: ["pecot-tools"], reason: null });
+  const [c, b] = stepSync("resolveGroups で group を決める", () => [
+    resolveGroups(update("c", "indirect", "3.0.0"), ctx),
+    resolveGroups(update("b", "indirect", "2.0.0"), ctx),
+  ]);
+  stepSync("結果を比べる", () => {
+    assert.deepEqual(c.groups.sort(), ["pecot-tools", "text-rules"]);
+    assert.deepEqual(b, { groups: ["pecot-tools"], reason: null });
   });
 });
 
@@ -353,10 +382,17 @@ test("indirect が dev の依存からしか届かないときと、どこにも
     { "vitest@5.0.0": { dependencies: { d: "1.0.0" } }, "d@1.0.0": {}, "a@1.0.0": {}, "e@1.0.0": {} },
   );
   const ctx = emptyCtx({ lock });
-  stepSync("group を決めて比べる", () => {
-    assert.deepEqual(resolveGroups(update("d", "indirect", "1.0.0"), ctx), { groups: [], reason: "dev" });
-    assert.deepEqual(resolveGroups(update("e", "indirect", "1.0.0"), ctx), { groups: [], reason: "none" });
-    assert.deepEqual(resolveGroups(update("d", "indirect", "1.0.0"), emptyCtx()), { groups: [], reason: "none" });
+  const resolved = stepSync("resolveGroups で group を決める", () => [
+    resolveGroups(update("d", "indirect", "1.0.0"), ctx),
+    resolveGroups(update("e", "indirect", "1.0.0"), ctx),
+    resolveGroups(update("d", "indirect", "1.0.0"), emptyCtx()),
+  ]);
+  stepSync("結果を比べる", () => {
+    assert.deepEqual(resolved, [
+      { groups: [], reason: "dev" },
+      { groups: [], reason: "none" },
+      { groups: [], reason: "none" },
+    ]);
   });
 });
 
@@ -367,9 +403,14 @@ test("pecot-visual の配布物の dev 依存から届く indirect は作る", a
     { "eslint@10.0.0": { dependencies: { f: "1.0.0" } }, "f@1.0.0": {}, "knip@6.0.0": { dependencies: { g: "1.0.0" } }, "g@1.0.0": {} },
   );
   const ctx = emptyCtx({ lock });
-  stepSync("group を決めて比べる", () => {
-    assert.deepEqual(resolveGroups(update("f", "indirect", "1.0.0"), ctx), { groups: ["pecot-visual"], reason: null });
-    assert.deepEqual(resolveGroups(update("g", "indirect", "1.0.0"), ctx), { groups: [], reason: "dev" });
+  const resolved = stepSync("resolveGroups で group を決める", () =>
+    ["f", "g"].map((name) => resolveGroups(update(name, "indirect", "1.0.0"), ctx)),
+  );
+  stepSync("結果を比べる", () => {
+    assert.deepEqual(resolved, [
+      { groups: ["pecot-visual"], reason: null },
+      { groups: [], reason: "dev" },
+    ]);
   });
 });
 
@@ -386,33 +427,39 @@ test("actions の本番の依存から届く indirect は pecot-actions に作�
     },
   );
   const ctx = emptyCtx({ lock });
-  stepSync("group を決めて比べる", () => {
-    assert.deepEqual(resolveGroups(update("undici", "indirect", "6.29.1"), ctx), { groups: ["pecot-actions"], reason: null });
-    assert.deepEqual(resolveGroups(update("fsevents", "indirect", "2.3.3"), ctx), { groups: [], reason: "dev" });
+  const resolved = stepSync("resolveGroups で group を決める", () => [
+    resolveGroups(update("undici", "indirect", "6.29.1"), ctx),
+    resolveGroups(update("fsevents", "indirect", "2.3.3"), ctx),
+  ]);
+  stepSync("結果を比べる", () => {
+    assert.deepEqual(resolved, [
+      { groups: ["pecot-actions"], reason: null },
+      { groups: [], reason: "dev" },
+    ]);
   });
 });
 
 test("1 件は「`名前` を 旧版 から 新版 に更新。」の 1 行で、(#N) は付けない", async () => {
   await explains("plan の本文を作成する `renderPlan` のテストです。依存が 1 件の場合に、旧版がある場合とない場合のそれぞれで、1 行の本文になり、PR 番号が付かないことを確認します。");
-  stepSync("plan の本文を作って比べる", () => {
-    assert.equal(
-      renderPlan("pecot-tools", [{ name: "commander", from: "14.0.3", version: "15.0.0" }]),
-      "---\npecot-tools: patch\n---\n\n`commander` を 14.0.3 から 15.0.0 に更新。\n",
-    );
-    assert.equal(
-      renderPlan("pecot-tools", [{ name: "foo", from: null, version: "2.0.0" }]),
-      "---\npecot-tools: patch\n---\n\n`foo` を 2.0.0 に更新。\n",
-    );
+  const [withFrom, withoutFrom] = stepSync("renderPlan で plan の本文を作る", () => [
+    renderPlan("pecot-tools", [{ name: "commander", from: "14.0.3", version: "15.0.0" }]),
+    renderPlan("pecot-tools", [{ name: "foo", from: null, version: "2.0.0" }]),
+  ]);
+  stepSync("結果を比べる", () => {
+    assert.equal(withFrom, "---\npecot-tools: patch\n---\n\n`commander` を 14.0.3 から 15.0.0 に更新。\n");
+    assert.equal(withoutFrom, "---\npecot-tools: patch\n---\n\n`foo` を 2.0.0 に更新。\n");
   });
 });
 
 test("2 件は件数の行の後に 1 件 1 行で並べる", async () => {
   await explains("plan の本文を作成する `renderPlan` のテストです。依存が 2 件の場合に、件数の行の後に、1 件ずつ 1 行で並ぶことを確認します。");
-  stepSync("plan の本文を作って比べる", () => {
-    const text = renderPlan("pecot-tools", [
+  const text = stepSync("renderPlan で plan の本文を作る", () =>
+    renderPlan("pecot-tools", [
       { name: "commander", from: "14.0.3", version: "15.0.0" },
       { name: "foo", from: null, version: "2.0.0" },
-    ]);
+    ]),
+  );
+  stepSync("結果を比べる", () => {
     assert.equal(
       text,
       "---\npecot-tools: patch\n---\n\n依存パッケージを 2 件更新。\n`commander` を 14.0.3 から 15.0.0 に更新。\n`foo` を 2.0.0 に更新。\n",
@@ -422,21 +469,25 @@ test("2 件は件数の行の後に 1 件 1 行で並べる", async () => {
 
 test("3 件以上は 2 件まで載せ「ほか N 件」で締め、形式の上限に収める", async () => {
   await explains("plan の本文を作成する `renderPlan` のテストです。依存が 3 件以上の場合に、2 件までを載せて「ほか N 件」で締め、長い名前でも 1 行 100 字以内・全体 200 字以内に収まることを確認します。");
-  stepSync("plan の本文を作って比べる", () => {
-    const short = renderPlan(
-      "pecot-visual",
-      ["a", "b", "c", "d", "e"].map((name) => ({ name, from: "1.0.0", version: "1.1.0" })),
-    );
-    assert.equal(
-      short,
-      "---\npecot-visual: patch\n---\n\n依存パッケージを 5 件更新。\n`a` を 1.0.0 から 1.1.0 に更新。\n`b` を 1.0.0 から 1.1.0 に更新、ほか 3 件。\n",
-    );
+  const { short, lines } = stepSync("renderPlan で 5 件と 12 件の plan の本文を作る", () => {
     const deps = Array.from({ length: 12 }, (_, i) => ({
       name: `@long-scope/package-with-a-very-long-name-${i}`,
       from: "10.100.1000",
       version: "11.200.2000",
     }));
-    const lines = renderPlan("pecot-visual", deps).split("---\n\n")[1].trimEnd().split("\n");
+    return {
+      short: renderPlan(
+        "pecot-visual",
+        ["a", "b", "c", "d", "e"].map((name) => ({ name, from: "1.0.0", version: "1.1.0" })),
+      ),
+      lines: renderPlan("pecot-visual", deps).split("---\n\n")[1].trimEnd().split("\n"),
+    };
+  });
+  stepSync("結果を比べる", () => {
+    assert.equal(
+      short,
+      "---\npecot-visual: patch\n---\n\n依存パッケージを 5 件更新。\n`a` を 1.0.0 から 1.1.0 に更新。\n`b` を 1.0.0 から 1.1.0 に更新、ほか 3 件。\n",
+    );
     assert.ok(lines.length <= 3, lines.join("\n"));
     assert.ok(lines.every((line) => [...line].length <= 100), lines.join("\n"));
     assert.ok([...lines.join("")].length <= 200, lines.join("\n"));

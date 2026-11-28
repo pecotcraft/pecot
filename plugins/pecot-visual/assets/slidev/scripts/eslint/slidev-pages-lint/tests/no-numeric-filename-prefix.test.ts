@@ -66,9 +66,11 @@ test('create を呼ぶと、root と Program のビジターを返す', async ()
 
 test('数字から始まるファイル名を渡すと、numericFilenamePrefix を報告する', async () => {
   await explains('ページのファイル名を検証する、`no-numeric-filename-prefix` のテストです。`01-cover.md` や `2024review.md` のように数字から始まる場合に、`numericFilenamePrefix` を 1 件ずつ報告することを確認します。');
-  stepSync('規則にかけて結果を比べる', () => {
-    for (const name of VIOLATING_NAMES) {
-      const reports = runRule(path.join(pagesDir, name));
+  const results = stepSync('各ファイル名を規則にかける', () =>
+    VIOLATING_NAMES.map((name) => ({ name, reports: runRule(path.join(pagesDir, name)) })),
+  );
+  stepSync('結果を確かめる', () => {
+    for (const { name, reports } of results) {
       assert.strictEqual(reports.length, 1, `expected error for ${name}`);
       assert.strictEqual(reports[0].messageId, 'numericFilenamePrefix');
     }
@@ -77,9 +79,11 @@ test('数字から始まるファイル名を渡すと、numericFilenamePrefix �
 
 test('数字を含む正当なファイル名を渡すと、報告しない', async () => {
   await explains('ページのファイル名を検証する、`no-numeric-filename-prefix` のテストです。`cover.md` や `summary-cards-4.md` のように数字を含むが先頭ではない場合に、報告しないことを確認します。');
-  stepSync('規則にかけて結果を比べる', () => {
-    for (const name of VALID_NAMES) {
-      const reports = runRule(path.join(pagesDir, name));
+  const results = stepSync('各ファイル名を規則にかける', () =>
+    VALID_NAMES.map((name) => ({ name, reports: runRule(path.join(pagesDir, name)) })),
+  );
+  stepSync('結果を確かめる', () => {
+    for (const { name, reports } of results) {
       assert.strictEqual(reports.length, 0, `unexpected error for ${name}`);
     }
   });

@@ -221,16 +221,14 @@ test('same_length_as を宣言していないレイアウトだと、報告し�
 
 test('pages 配下の全 *.md を渡すと、報告しない（正のコントロール）', async () => {
   await explains('fixture deck の `pages` 配下のすべての Markdown を渡した場合に、報告されないことを確認します。規則が見本ページに誤って反応しないことを示す、正のコントロールです。');
-  stepSync('規則にかけて結果を比べる', () => {
+  const { files, offenders } = stepSync('pages の全 *.md を規則にかける', () => {
     clearCache();
     const pagesDir = path.dirname(referencesDir);
     const files = fs.readdirSync(pagesDir).filter((f) => f.endsWith('.md'));
-    assert.ok(files.length > 0, 'pages に *.md が無い');
     const offenders: { file: string; findings: string[] }[] = [];
     for (const file of files) {
       const full = path.join(pagesDir, file);
-      const text = fs.readFileSync(full, 'utf-8');
-      const reports = runRule(text, full);
+      const reports = runRule(fs.readFileSync(full, 'utf-8'), full);
       if (reports.length > 0) {
         offenders.push({
           file,
@@ -238,6 +236,10 @@ test('pages 配下の全 *.md を渡すと、報告しない（正のコント�
         });
       }
     }
+    return { files, offenders };
+  });
+  stepSync('結果を確かめる', () => {
+    assert.ok(files.length > 0, 'pages に *.md が無い');
     assert.deepStrictEqual(offenders, [], `unexpected findings:\n${JSON.stringify(offenders, null, 2)}`);
   });
 });

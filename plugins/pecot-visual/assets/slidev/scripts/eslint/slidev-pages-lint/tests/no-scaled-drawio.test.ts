@@ -117,12 +117,17 @@ test('小数で上限を超える図だと、切り上げの寸法で指摘す�
 
 test('media-right-diagram だと、上限を 435×288 にする', async () => {
   await explains('`media-right-diagram` の場合に、上限が 435×288 になり、高さが 289 の図だけが指摘されることを確認します。');
-  stepSync('規則にかけて結果を比べる', () => {
+  const { fit, over } = stepSync('上限ちょうどと上限を超える図を規則にかける', () => {
     const lines = (src: string) => ['layout: media-right-diagram', 'mediaContent:', `  xmlSrc: "${src}"`];
-    assert.deepStrictEqual(run(lines(writeDiagram('m-fit.drawio', 435, 288))), []);
-    const reports = run(lines(writeDiagram('m-over.drawio', 435, 289)));
-    assert.strictEqual(reports.length, 1);
-    assert.strictEqual(reports[0].data?.maxHeight, '288');
+    return {
+      fit: run(lines(writeDiagram('m-fit.drawio', 435, 288))),
+      over: run(lines(writeDiagram('m-over.drawio', 435, 289))),
+    };
+  });
+  stepSync('結果を確かめる', () => {
+    assert.deepStrictEqual(fit, []);
+    assert.strictEqual(over.length, 1);
+    assert.strictEqual(over[0].data?.maxHeight, '288');
   });
 });
 
@@ -224,9 +229,9 @@ test('図パネルを持たないレイアウトだと、確認しない', async
 
 test('fixture deck の見本頁を渡すと、上限内に収まっているので報告しない', async () => {
   await explains('fixture deck の見本ページ（`media-right-diagram` と `annotated-diagram`）の場合に、図が上限内に収まっていて、指摘されないことを確認します。');
-  stepSync('規則にかけて結果を比べる', () => {
+  const results = stepSync('見本頁を規則にかける', () => {
     const templatesDir = path.resolve(import.meta.dirname, '../../_shared/tests/fixtures/deck');
-    for (const layout of ['media-right-diagram', 'annotated-diagram']) {
+    return ['media-right-diagram', 'annotated-diagram'].map((layout) => {
       const file = path.join(templatesDir, 'pages', `${layout}.md`);
       const reports: Report[] = [];
       const visitors = noScaledDrawioRule.create({
@@ -236,6 +241,11 @@ test('fixture deck の見本頁を渡すと、上限内に収まっているの�
         report: (descriptor: Report) => reports.push(descriptor),
       } as never) as unknown as { root: (n: unknown) => void };
       visitors.root({});
+      return { layout, reports };
+    });
+  });
+  stepSync('結果を確かめる', () => {
+    for (const { layout, reports } of results) {
       assert.deepStrictEqual(reports, [], layout);
     }
   });
@@ -245,14 +255,19 @@ test('fixture deck の見本頁を渡すと、上限内に収まっているの�
 
 test('宣言した枠が 400×300 だと、上限 340×240 で判定する', async () => {
   await explains('テーマの宣言（`drawio.panels`）で枠を 400×300 と宣言した場合に、上限 340×240 で判定され、上限を超えた図だけが指摘されることを確認します。');
-  stepSync('規則にかけて結果を比べる', () => {
+  const { fit, over } = stepSync('上限ちょうどと上限を超える図を規則にかける', () => {
     const mediaContent = (src: string) => ['layout: panel', 'mediaContent:', `  xmlSrc: "${src}"`];
-    assert.deepStrictEqual(run(mediaContent(writeDiagram('t-fit.drawio', 340, 240)), fixturePanels), []);
-    const reports = run(mediaContent(writeDiagram('t-over.drawio', 341, 240)), fixturePanels);
-    assert.strictEqual(reports.length, 1);
-    assert.strictEqual(reports[0].data?.layout, 'panel');
-    assert.strictEqual(reports[0].data?.maxWidth, '340');
-    assert.strictEqual(reports[0].data?.maxHeight, '240');
+    return {
+      fit: run(mediaContent(writeDiagram('t-fit.drawio', 340, 240)), fixturePanels),
+      over: run(mediaContent(writeDiagram('t-over.drawio', 341, 240)), fixturePanels),
+    };
+  });
+  stepSync('結果を確かめる', () => {
+    assert.deepStrictEqual(fit, []);
+    assert.strictEqual(over.length, 1);
+    assert.strictEqual(over[0].data?.layout, 'panel');
+    assert.strictEqual(over[0].data?.maxWidth, '340');
+    assert.strictEqual(over[0].data?.maxHeight, '240');
   });
 });
 

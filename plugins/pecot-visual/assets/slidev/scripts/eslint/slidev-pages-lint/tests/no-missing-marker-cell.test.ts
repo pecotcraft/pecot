@@ -1,4 +1,4 @@
-import { test } from 'vitest';
+import { onTestFinished, test } from 'vitest';
 import assert from 'node:assert';
 import fs from 'node:fs';
 import os from 'node:os';
@@ -142,26 +142,25 @@ test('図の指定が無い marker.cell を渡すと、noDiagram を報告する
 
 test('圧縮形式の図を指すと、invalidDiagram を報告する', async () => {
   await explains('`no-missing-marker-cell` ルールが圧縮形式の図を指定した場合のテストです。圧縮形式の `.drawio` を指す場合に、`invalidDiagram` が報告され、理由に圧縮形式であることが含まれることを確認します。');
-  stepSync('規則にかけて結果を比べる', () => {
-    const talkDir = fs.mkdtempSync(path.join(os.tmpdir(), 'marker-cell-'));
-    try {
-      fs.writeFileSync(path.join(talkDir, 'slides.md'), '---\nsrc: ./pages/p.md\n---\n');
-      fs.mkdirSync(path.join(talkDir, 'pages'));
-      fs.mkdirSync(path.join(talkDir, 'public', 'slides', 'diagrams'), { recursive: true });
-      fs.writeFileSync(
-        path.join(talkDir, 'public', 'slides', 'diagrams', 'packed.drawio'),
-        '<mxfile><diagram name="p">7VhNj9owEP01OYJiO3HI</diagram></mxfile>',
-      );
-      const reports = run(
-        page(diagramPage(['a'], '/slides/diagrams/packed.drawio')),
-        path.join(talkDir, 'pages', 'p.md'),
-      );
-      assert.strictEqual(reports.length, 1);
-      assert.strictEqual(reports[0].messageId, 'invalidDiagram');
-      assert.match(reports[0].data?.reason ?? '', /compressed <diagram>/);
-    } finally {
-      fs.rmSync(talkDir, { recursive: true, force: true });
-    }
+  const talkDir = stepSync('圧縮形式の図を置いたデッキを用意する', () => {
+    const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'marker-cell-'));
+    onTestFinished(() => fs.rmSync(dir, { recursive: true, force: true }));
+    fs.writeFileSync(path.join(dir, 'slides.md'), '---\nsrc: ./pages/p.md\n---\n');
+    fs.mkdirSync(path.join(dir, 'pages'));
+    fs.mkdirSync(path.join(dir, 'public', 'slides', 'diagrams'), { recursive: true });
+    fs.writeFileSync(
+      path.join(dir, 'public', 'slides', 'diagrams', 'packed.drawio'),
+      '<mxfile><diagram name="p">7VhNj9owEP01OYJiO3HI</diagram></mxfile>',
+    );
+    return dir;
+  });
+  const reports = stepSync('規則にかける', () =>
+    run(page(diagramPage(['a'], '/slides/diagrams/packed.drawio')), path.join(talkDir, 'pages', 'p.md')),
+  );
+  stepSync('結果を確かめる', () => {
+    assert.strictEqual(reports.length, 1);
+    assert.strictEqual(reports[0].messageId, 'invalidDiagram');
+    assert.match(reports[0].data?.reason ?? '', /compressed <diagram>/);
   });
 });
 

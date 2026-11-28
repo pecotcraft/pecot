@@ -57,13 +57,14 @@ test('slides.md が存在しないディレクトリを渡すと、null を返�
 
 test('fixture deck の slides.md を読むと、全エントリを取得する', async () => {
   await explains('`slides.md` のエントリを取得する `getSlidesEntries` のテストです。fixture deck の `slides.md` を読んだ場合に、すべてのページが取得されることを確認します。');
-  stepSync('規則にかけて結果を比べる', () => {
+  const entries = stepSync('getSlidesEntries を呼ぶ', () => {
     clearSlidesCache();
-    const entries = getSlidesEntries(slidesFile);
+    return getSlidesEntries(slidesFile);
+  });
+  stepSync('結果を確かめる', () => {
     assert.strictEqual(entries.size, EXPECTED_PAGES.length);
     for (const page of EXPECTED_PAGES) {
-      const absolutePath = path.join(pagesDir, page);
-      assert.ok(entries.has(absolutePath), `missing: ${page}`);
+      assert.ok(entries.has(path.join(pagesDir, page)), `missing: ${page}`);
     }
   });
 });
@@ -141,13 +142,12 @@ test('create を呼ぶと、root と Program のビジターを返す', async ()
 
 test('既存のページファイルを渡すと、報告しない', async () => {
   await explains('`slides.md` に登録済みのページファイルを渡した場合に、報告されないことを確認します。');
-  stepSync('規則にかけて結果を比べる', () => {
+  const reportsByPage = stepSync('各ページを規則にかける', () => {
     clearSlidesCache();
-    for (const page of EXPECTED_PAGES) {
+    return EXPECTED_PAGES.map((page) => {
       const reports: unknown[] = [];
-      const filePath = path.join(pagesDir, page);
       const mockContext = {
-        filename: filePath,
+        filename: path.join(pagesDir, page),
         sourceCode: { getText: () => '' },
         report: (descriptor: unknown) => reports.push(descriptor),
       };
@@ -155,6 +155,11 @@ test('既存のページファイルを渡すと、報告しない', async () =>
         root: (n: unknown) => void;
       };
       visitors.root({});
+      return { page, reports };
+    });
+  });
+  stepSync('結果を確かめる', () => {
+    for (const { page, reports } of reportsByPage) {
       assert.strictEqual(reports.length, 0, `unexpected error for ${page}`);
     }
   });
