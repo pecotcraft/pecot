@@ -168,7 +168,7 @@ describe('pre-tool-use-bash.sh の応答形式', () => {
     const result = stepSync('pre-tool-use-bash.sh を動かす', () => {
       return runBashEntry(hookCase, row.client, row.label, project)
     })
-    stepSync('何も返さないことを確かめる', () => {
+    stepSync('理由に印を含む deny を返すことを確かめる', () => {
       expect(result.exitCode).toBe(0)
       assertDecision(result, 'deny', row.marker)
     })
@@ -176,17 +176,17 @@ describe('pre-tool-use-bash.sh の応答形式', () => {
 
   it.for(CLIENTS)('$clientName の入力で保護ブランチから commit するとき、deny を返す', async (row) => {
     await explains(`Bash の PreToolUse フック（\`pre-tool-use-bash.sh\`）の応答のテストです。${row.clientName} の入力で、保護ブランチ（\`wt3\`）から \`git commit\` を実行しようとした場合に、\`deny\`（拒否）の判定を返すことを確認します。`)
-    const { hookCase, project, checkout } = stepSync('保護ブランチ wt3 にいるプロジェクトを用意する', () => {
+    const { hookCase, project } = stepSync('保護ブランチ wt3 にいるプロジェクトを用意する', () => {
       const hookCase = createHookCase()
       const project = setUpProject(hookCase)
       const checkout = run(hookCase, 'git', ['checkout', '-q', '-b', 'wt3'], { cwd: project })
-      return { hookCase, project, checkout }
+      expect(checkout.exitCode).toBe(0)
+      return { hookCase, project }
     })
     const result = stepSync('pre-tool-use-bash.sh を動かす', () => {
       return runBashEntry(hookCase, row.client, 'git commit -m x', project)
     })
     stepSync('deny を返すことを確かめる', () => {
-      expect(checkout.exitCode).toBe(0)
       expect(result.exitCode).toBe(0)
       assertDecision(result, 'deny', 'git-worktree-branch-check')
     })
