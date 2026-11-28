@@ -200,6 +200,8 @@ sweep は、名前の形に合わないものと、検証用の `main`・設定�
 
 token は、検証用のリポだけに入れた App `pecot-sandbox-ops` で作ります。このリポは公開されているので、同じ token で読めます。マージの設定は GraphQL で読みます。
 
+検証用の `sandbox-ops.yml` は、このリポの dependabot が版を上げません。このリポの dependabot が、`actions/checkout` か `actions/create-github-app-token` の版を上げたとします。そのときは、検証用の `sandbox-ops.yml` も同じ版に上げる PR を作ります。
+
 #### ずれを直す
 
 diff のログの項目の名前で、直し方が決まります。直したら、もう一度 diff で比べます。
