@@ -390,10 +390,32 @@ describe('w-pr のプレビューの配信', () => {
   })
 })
 
-function open(mergeable: string, isInMergeQueue = false, checks?: string) {
-  const commit = checks === undefined ? {} : { statusCheckRollup: { state: checks } }
-  return { state: 'OPEN', mergeable, isInMergeQueue, commits: { nodes: [{ commit }] } }
+interface Round {
+  readonly pull?: Readonly<Record<string, unknown>>
+  readonly timeline?: readonly unknown[]
+  readonly checkRuns?: readonly unknown[]
+  readonly statuses?: readonly unknown[]
+  readonly rules?: readonly unknown[] | 'forbidden'
+  readonly protection?: unknown
 }
+
+const ACTIONS_APP = 15_368
+
+function run(name: string, conclusion = 'success', app = ACTIONS_APP) {
+  return conclusion === 'running' ? { name, status: 'in_progress', app: { id: app } } : { name, status: 'completed', conclusion, app: { id: app } }
+}
+
+function ci(conclusion: string): Round {
+  return { checkRuns: [run('ci-result', conclusion)] }
+}
+
+function required(...checks: readonly (string | Readonly<{ context: string, integration_id: number }>)[]) {
+  return [{ type: 'required_status_checks', parameters: { required_status_checks: checks.map(check => typeof check === 'string' ? { context: check } : check) } }]
+}
+
+const added = { event: 'added_to_merge_queue' }
+const removed = { event: 'removed_from_merge_queue' }
+const merged: Round = { pull: { state: 'closed', merged: true } }
 
 function parseArguments(line: string): readonly string[] {
   const parsed: unknown = JSON.parse(line)
@@ -404,112 +426,222 @@ describe('w-pr の CI とマージの待ち受け', () => {
   const script = scriptPath('skills/w-pr/scripts/wait-pr.cjs')
   const url = 'https://github.com/pecotcraft/pecot-sandbox/pull/12'
   const fakeGh = readFileSync(path.join(import.meta.dirname, 'fixtures/fake-gh.mjs'), 'utf8')
-  const merged = { state: 'MERGED', mergeable: 'UNKNOWN', isInMergeQueue: false }
 
-  function waitPr(responses: readonly unknown[], arguments_: readonly string[] = ['merge', url, '0.05', '2']) {
-    const bin = makeTemporaryDirectory()
-    writeTree(bin, { 'gh': `#!/bin/sh\nexec "${process.execPath}" "$(dirname "$0")/fake-gh.mjs" "$@"\n`, 'fake-gh.mjs': fakeGh, 'responses.json': JSON.stringify(responses) })
-    chmodSync(path.join(bin, 'gh'), 0o755)
-    const result = spawnSync(process.execPath, [script, ...arguments_], {
-      encoding: 'utf8',
-      env: { ...process.env, PATH: `${bin}${path.delimiter}${process.env['PATH'] ?? ''}` },
+  function waitPr(responses: readonly (Round | 'fail')[], arguments_: readonly string[] = ['merge', url, '0.05', '2']) {
+    const bin = stepSync('偽の gh と応答を用意する', () => {
+      const directory = makeTemporaryDirectory()
+      writeTree(directory, { 'gh': `#!/bin/sh\nexec "${process.execPath}" "$(dirname "$0")/fake-gh.mjs" "$@"\n`, 'fake-gh.mjs': fakeGh, 'responses.json': JSON.stringify(responses) })
+      chmodSync(path.join(directory, 'gh'), 0o755)
+      return directory
     })
-    attachOutput(`node wait-pr.cjs ${arguments_.join(' ')}`, result.status ?? undefined, result.stdout, result.stderr)
-    const log = path.join(bin, 'calls.log')
-    const calls = existsSync(log) ? readOutput(log).trim().split('\n').map(line => parseArguments(line)) : []
-    return { status: result.status, stdout: result.stdout, stderr: result.stderr, calls }
+    return stepSync('wait-pr.cjs を動かす', () => {
+      const result = spawnSync(process.execPath, [script, ...arguments_], {
+        encoding: 'utf8',
+        env: { ...process.env, PATH: `${bin}${path.delimiter}${process.env['PATH'] ?? ''}` },
+      })
+      attachOutput(`node wait-pr.cjs ${arguments_.join(' ')}`, result.status ?? undefined, result.stdout, result.stderr)
+      const log = path.join(bin, 'calls.log')
+      const calls = existsSync(log) ? readOutput(log).trim().split('\n').map(line => parseArguments(line)) : []
+      const rounds = calls.filter(call => call.at(-1)?.includes('/timeline') === true).length
+      return { status: result.status, stdout: result.stdout, stderr: result.stderr, calls, rounds }
+    })
   }
 
   it.for([
     { name: 'マージされた', responses: [merged], word: 'MERGED' },
-    { name: 'マージされずに閉じられた', responses: [{ state: 'CLOSED', mergeable: 'MERGEABLE', isInMergeQueue: false }], word: 'CLOSED' },
-    { name: 'base とコンフリクトした', responses: [open('CONFLICTING')], word: 'CONFLICTING' },
-    { name: 'merge queue から外れて開いたまま', responses: [open('MERGEABLE', true), open('MERGEABLE')], word: 'DEQUEUED' },
-    { name: 'CI が通った後で失敗した', responses: [open('MERGEABLE', false, 'SUCCESS'), open('MERGEABLE', false, 'FAILURE')], word: 'CI_FAILED' },
+    { name: 'マージされずに閉じられた', responses: [{ pull: { state: 'closed', merged: false } }], word: 'CLOSED' },
+    { name: 'base とコンフリクトした', responses: [{ pull: { mergeable: false } }], word: 'CONFLICTING' },
+    { name: 'merge queue から外れて開いたまま', responses: [{ timeline: [added] }, { timeline: [added, removed] }], word: 'DEQUEUED' },
+    { name: 'CI が通った後で失敗した', responses: [ci('success'), ci('failure')], word: 'CI_FAILED' },
   ])('merge の待ちで、PR が $name なら、$word を 1 行出力して終了コード 0 で終了する', async ({ name, responses, word }) => {
     await explains(`\`wait-pr.cjs\` の merge の待ちのテストです。PR が「${name}」の状態の場合は、\`${word}\` を 1 行出力し、標準エラーには何も出力せず、終了コード 0 で終了することを確認します。`)
-    const result = await step('wait-pr.cjs を動かす', () => waitPr(responses))
-    await step('終了コード・標準出力・標準エラーを比べる', () => {
+    const result = waitPr(responses)
+    stepSync('出力を比べる', () => {
       expect(result).toMatchObject({ status: 0, stdout: `${word}\n`, stderr: '' })
     })
   })
 
   it.for([
-    { name: 'CI が通った', responses: [open('MERGEABLE', false, 'PENDING'), open('MERGEABLE', false, 'SUCCESS')], word: 'CI_PASSED' },
-    { name: 'CI が落ちた', responses: [open('MERGEABLE', false, 'PENDING'), open('MERGEABLE', false, 'FAILURE')], word: 'CI_FAILED' },
-    { name: 'CI がエラーで終わった', responses: [open('MERGEABLE', false, 'ERROR')], word: 'CI_FAILED' },
-    { name: 'CI の実行中に base とコンフリクトした', responses: [open('MERGEABLE', false, 'PENDING'), open('CONFLICTING', false, 'PENDING')], word: 'CONFLICTING' },
-    { name: 'コンフリクトと CI の失敗が同時に起きた', responses: [open('CONFLICTING', false, 'FAILURE')], word: 'CONFLICTING' },
-    { name: 'CI の結果より先にマージされた', responses: [open('MERGEABLE', false, 'PENDING'), merged], word: 'MERGED' },
-    { name: '3 回続けて CI が 1 つも無い', responses: [open('MERGEABLE')], word: 'NO_CHECKS' },
+    { name: 'CI が通った', responses: [ci('running'), ci('success')], word: 'CI_PASSED' },
+    { name: 'CI が落ちた', responses: [ci('running'), ci('failure')], word: 'CI_FAILED' },
+    { name: 'commit status がエラーで終わった', responses: [{ statuses: [{ context: 'build', state: 'error' }] }], word: 'CI_FAILED' },
+    { name: 'check run が取り消された', responses: [ci('cancelled')], word: 'CI_FAILED' },
+    { name: 'check run が時間切れになった', responses: [ci('timed_out')], word: 'CI_FAILED' },
+    { name: 'check run が skipped・neutral・success だけで終わった', responses: [{ checkRuns: [run('a', 'skipped'), run('b', 'neutral'), run('c')] }], word: 'CI_PASSED' },
+    { name: 'CI の実行中に base とコンフリクトした', responses: [ci('running'), { ...ci('running'), pull: { mergeable: false } }], word: 'CONFLICTING' },
+    { name: 'コンフリクトと CI の失敗が同時に起きた', responses: [{ ...ci('failure'), pull: { mergeable: false } }], word: 'CONFLICTING' },
+    { name: 'CI の結果より先にマージされた', responses: [ci('running'), merged], word: 'MERGED' },
+    { name: '3 回続けて CI が 1 つも無い', responses: [{}], word: 'NO_CHECKS' },
   ])('ci の待ちで、$name なら、$word を 1 行出力して終了コード 0 で終了する', async ({ name, responses, word }) => {
     await explains(`\`wait-pr.cjs\` の ci の待ちのテストです。「${name}」場合は、\`${word}\` を 1 行出力し、標準エラーには何も出力せず、終了コード 0 で終了することを確認します。`)
-    const result = await step('wait-pr.cjs を動かす', () => waitPr(responses, ['ci', url, '0.05', '2']))
-    await step('終了コード・標準出力・標準エラーを比べる', () => {
+    const result = waitPr(responses, ['ci', url, '0.05', '2'])
+    stepSync('出力を比べる', () => {
       expect(result).toMatchObject({ status: 0, stdout: `${word}\n`, stderr: '' })
     })
   })
 
   it('ci の待ちで、CI の無い回が続いても、途中で CI が現れたら数え直す', async () => {
     await explains('`wait-pr.cjs` の ci の待ちのテストです。CI の無い回が 2 回続いた後に CI が現れると、CI の無い回を数え直し、`NO_CHECKS` を出さずに CI の結果を待つことを確認します。')
-    const result = await step('wait-pr.cjs を動かす', () => waitPr([open('MERGEABLE'), open('MERGEABLE'), open('MERGEABLE', false, 'PENDING'), open('MERGEABLE'), open('MERGEABLE', false, 'SUCCESS')], ['ci', url, '0.05', '2']))
-    await step('ci の待ちで、CI の無い回が続いても、途中で CI が現れたら数え直すことを確かめる', () => {
+    const result = waitPr([{}, {}, ci('running'), {}, ci('success')], ['ci', url, '0.05', '2'])
+    stepSync('出力と読んだ回数を比べる', () => {
       expect(result).toMatchObject({ status: 0, stdout: 'CI_PASSED\n' })
-      expect(result.calls).toHaveLength(5)
+      expect(result.rounds).toBe(5)
     })
   })
 
-  it('ci の待ちで、必須の check の結果がまだ無い間は待ち続け、CI が通ったら CI_PASSED を出力する', async () => {
-    await explains('`wait-pr.cjs` の ci の待ちのテストです。CI の状態が `EXPECTED` の回では何も出力せず、次の回の状態が `SUCCESS` の場合は `CI_PASSED` を出力することを確認します。')
-    const result = await step('wait-pr.cjs を動かす', () => waitPr([open('MERGEABLE', false, 'EXPECTED'), open('MERGEABLE', false, 'SUCCESS')], ['ci', url, '0.05', '2']))
-    await step('ci の待ちで、必須の check の結果がまだ無い間は待ち続け、CI が通ったら CI_PASSED を出力することを確かめる', () => {
+  it('ci の待ちで、報告の無い必須チェックがある間は待ち続け、そろったら CI_PASSED を出力する', async () => {
+    await explains('`wait-pr.cjs` の ci の待ちのテストです。必須チェックの一部だけが通った回では何も出力せず、すべての報告がそろった回で `CI_PASSED` を出力することを確認します。')
+    const rules = required('ci-result', 'version-plan')
+    const result = waitPr([{ ...ci('success'), rules }, { checkRuns: [run('ci-result'), run('version-plan')] }], ['ci', url, '0.05', '2'])
+    stepSync('出力と読んだ回数を比べる', () => {
       expect(result).toMatchObject({ status: 0, stdout: 'CI_PASSED\n' })
-      expect(result.calls).toHaveLength(2)
+      expect(result.rounds).toBe(2)
+    })
+  })
+
+  it('ci の待ちで、CI が 0 件でも必須チェックがある回は、3 回続いても NO_CHECKS を出力しない', async () => {
+    await explains('`wait-pr.cjs` の ci の待ちのテストです。check run と commit status が 0 件で、必須チェックのある回が続く場合は、`NO_CHECKS` を出さずに CI の報告を待つことを確認します。')
+    const result = waitPr([{ rules: required('ci-result') }, {}, {}, {}, ci('success')], ['ci', url, '0.05', '2'])
+    stepSync('出力と読んだ回数を比べる', () => {
+      expect(result).toMatchObject({ status: 0, stdout: 'CI_PASSED\n' })
+      expect(result.rounds).toBe(5)
+    })
+  })
+
+  it('ci の待ちで、必須チェックの App と違う App の check run は、報告済みとしない', async () => {
+    await explains('`wait-pr.cjs` の ci の待ちのテストです。必須チェックに `integration_id` がある場合に、同じ名前でも別の App の check run では待ち続けることを確認します。')
+    const rules = required({ context: 'ci-result', integration_id: ACTIONS_APP })
+    const result = waitPr([{ checkRuns: [run('ci-result', 'success', 999)], rules }, ci('success')], ['ci', url, '0.05', '2'])
+    stepSync('出力と読んだ回数を比べる', () => {
+      expect(result).toMatchObject({ status: 0, stdout: 'CI_PASSED\n' })
+      expect(result.rounds).toBe(2)
+    })
+  })
+
+  it('ci の待ちで、ruleset の API が 403 でも、branch protection の必須チェックで待つ', async () => {
+    await explains('`wait-pr.cjs` の ci の待ちのテストです。`rules/branches` が 403 を返す場合に、失敗とせず、branch protection の必須チェックがそろうまで待つことを確認します。')
+    const protection = { required_status_checks: { enforcement_level: 'non_admins', contexts: ['build'], checks: [] } }
+    const result = waitPr([{ ...ci('success'), rules: 'forbidden', protection }, { checkRuns: [run('ci-result'), run('build')] }], ['ci', url, '0.05', '2'])
+    stepSync('出力と読んだ回数を比べる', () => {
+      expect(result).toMatchObject({ status: 0, stdout: 'CI_PASSED\n', stderr: '' })
+      expect(result.rounds).toBe(2)
+    })
+  })
+
+  it('ci の待ちで、PR の base が変わると、新しい base の必須チェックを読み直す', async () => {
+    await explains('`wait-pr.cjs` の ci の待ちのテストです。途中で PR の base が変わった場合に、新しい base の必須チェックを読み、その報告がそろうまで待つことを確認します。')
+    const result = waitPr([
+      { ...ci('running'), rules: required('ci-result') },
+      { ...ci('success'), pull: { base: { ref: 'feat/parent' } }, rules: required('ci-result', 'extra') },
+      { checkRuns: [run('ci-result'), run('extra')], pull: { base: { ref: 'feat/parent' } } },
+    ], ['ci', url, '0.05', '2'])
+    stepSync('出力と読んだ base を比べる', () => {
+      expect(result).toMatchObject({ status: 0, stdout: 'CI_PASSED\n' })
+      expect(result.rounds).toBe(3)
+      expect(result.calls.map(call => call.at(-1))).toEqual(expect.arrayContaining(['repos/pecotcraft/pecot-sandbox/rules/branches/main', 'repos/pecotcraft/pecot-sandbox/rules/branches/feat/parent']))
+    })
+  })
+
+  it.for([
+    { name: 'check run が 100 件を超える', responses: [{ checkRuns: [...Array.from({ length: 150 }, (_, index) => run(`job-${String(index)}`)), run('last', 'failure')] }] },
+    { name: 'commit status が 30 件を超える', responses: [{ statuses: [...Array.from({ length: 40 }, (_, index) => ({ context: `s-${String(index)}`, state: 'success' })), { context: 'last', state: 'failure' }] }] },
+  ])('ci の待ちで、$name ときも、全ページを読んで最後のページの失敗を拾う', async ({ name, responses }) => {
+    await explains(`\`wait-pr.cjs\` のページ送りのテストです。${name}場合に、最後のページにある失敗を読み、\`CI_FAILED\` を出力することを確認します。`)
+    const result = waitPr(responses, ['ci', url, '0.05', '2'])
+    stepSync('出力を比べる', () => {
+      expect(result).toMatchObject({ status: 0, stdout: 'CI_FAILED\n', stderr: '' })
+    })
+  })
+
+  it('merge の待ちで、queue に入って外れたのが 1 回の間隔の中でも、DEQUEUED を出力する', async () => {
+    await explains('`wait-pr.cjs` の merge の待ちのテストです。前の回に無かった queue への出入りの出来事が、次の回でまとめて現れた場合は、`DEQUEUED` を出力することを確認します。')
+    const result = waitPr([{ timeline: [] }, { timeline: [added, removed] }])
+    stepSync('出力を比べる', () => {
+      expect(result).toMatchObject({ status: 0, stdout: 'DEQUEUED\n' })
+    })
+  })
+
+  it('merge の待ちで、待ち始める前に queue から外れていても、DEQUEUED を出力しない', async () => {
+    await explains('`wait-pr.cjs` の merge の待ちのテストです。最初に読んだ回で既に外れの出来事がある場合は、それを外れとせず、マージされた時点で `MERGED` を出力することを確認します。')
+    const result = waitPr([{ timeline: [added, removed] }, { timeline: [added, removed] }, merged])
+    stepSync('出力を比べる', () => {
+      expect(result).toMatchObject({ status: 0, stdout: 'MERGED\n' })
+    })
+  })
+
+  it('merge の待ちで、queue から外れた後に入れ直されると、DEQUEUED を出力せずに待ち続ける', async () => {
+    await explains('`wait-pr.cjs` の merge の待ちのテストです。外れの出来事の後に queue へ入れ直す出来事がある場合は、外れとせずに待ち、マージで `MERGED` を出力することを確認します。')
+    const requeued = { timeline: [added, removed, added] }
+    const result = waitPr([{ timeline: [added] }, requeued, requeued, merged])
+    stepSync('出力と読んだ回数を比べる', () => {
+      expect(result).toMatchObject({ status: 0, stdout: 'MERGED\n' })
+      expect(result.rounds).toBe(4)
+    })
+  })
+
+  it('merge の待ちで、最初の回の読み取りに失敗すると、次に読めた回の外れの数を基準にする', async () => {
+    await explains('`wait-pr.cjs` の merge の待ちのテストです。最初の回の `gh` が失敗した場合に、次に読めた回にある外れの出来事を外れとせず、`MERGED` を出力することを確認します。')
+    const result = waitPr(['fail', { timeline: [added, removed] }, { timeline: [added, removed] }, merged])
+    stepSync('出力を比べる', () => {
+      expect(result).toMatchObject({ status: 0, stdout: 'MERGED\n', stderr: '' })
+    })
+  })
+
+  it('merge の待ちで、マージに続いて queue から外れた出来事が足されても、MERGED を出力する', async () => {
+    await explains('`wait-pr.cjs` の merge の待ちのテストです。マージの後で timeline へ外れの出来事が足された場合も、`DEQUEUED` ではなく `MERGED` を出力することを確認します。')
+    const result = waitPr([{ timeline: [added] }, { ...merged, timeline: [added, { event: 'merged' }, removed] }])
+    stepSync('出力を比べる', () => {
+      expect(result).toMatchObject({ status: 0, stdout: 'MERGED\n' })
     })
   })
 
   it('merge の待ちでは、CI が通っても、CI が無くても抜けずに待ち続ける', async () => {
     await explains('`wait-pr.cjs` の merge の待ちのテストです。CI が通った回や CI の無い回では何も出力せず、マージされた時点で `MERGED` を出力することを確認します。')
-    const result = await step('wait-pr.cjs を動かす', () => waitPr([open('MERGEABLE'), open('MERGEABLE'), open('MERGEABLE'), open('MERGEABLE', false, 'SUCCESS'), merged]))
-    await step('merge の待ちでは、CI が通っても、CI が無くても抜けずに待ち続けることを確かめる', () => {
+    const result = waitPr([{}, {}, {}, ci('success'), merged])
+    stepSync('出力と読んだ回数を比べる', () => {
       expect(result).toMatchObject({ status: 0, stdout: 'MERGED\n' })
-      expect(result.calls).toHaveLength(5)
+      expect(result.rounds).toBe(5)
     })
   })
 
   it('PR が開いたまま待ち時間の上限に達すると、TIMEOUT を出力して終了コード 0 で終了する', async () => {
     await explains('`wait-pr.cjs` のテストです。PR が開いたまま待ち時間の上限に達した場合は、`TIMEOUT` を出力し、終了コード 0 で終了することを確認します。')
-    const result = await step('wait-pr.cjs を動かす', () => waitPr([open('MERGEABLE', false, 'PENDING')], ['ci', url, '0.05', '0.3']))
-    await step('PR が開いたまま待ち時間の上限に達すると、TIMEOUT を出力して終了コード 0 で終了することを確かめる', () => {
+    const result = waitPr([ci('running')], ['ci', url, '0.05', '0.3'])
+    stepSync('出力と読んだ回数を比べる', () => {
       expect(result).toMatchObject({ status: 0, stdout: 'TIMEOUT\n' })
-      expect(result.calls.length).toBeGreaterThan(1)
+      expect(result.rounds).toBeGreaterThan(1)
     })
   })
 
-  it('PR の URL のホスト・owner・repo・番号を指定して、GraphQL で状態と CI の結果を取得する', async () => {
-    await explains('`wait-pr.cjs` の `gh` の呼び出しのテストです。PR の URL から求めたホスト・owner・repo・番号を指定して、`isInMergeQueue` と `statusCheckRollup` を含む GraphQL のクエリを呼ぶことを確認します。')
-    const [call] = await step('wait-pr.cjs を動かし、gh の最初の呼び出しを取り出す', () => waitPr([merged]).calls)
-    await step('gh の引数とクエリを比べる', () => {
-      expect(call?.slice(0, 4)).toStrictEqual(['api', '--hostname', 'github.com', 'graphql'])
-      expect(call).toEqual(expect.arrayContaining(['owner=pecotcraft', 'repo=pecot-sandbox', 'number=12']))
-      const query = call?.find(argument => argument.startsWith('query='))
-      expect(query).toContain('isInMergeQueue')
-      expect(query).toContain('statusCheckRollup')
+  it('PR の URL のホスト・owner・repo・番号を指定して、GraphQL を使わずに REST で状態と CI を取得する', async () => {
+    await explains('`wait-pr.cjs` の `gh` の呼び出しのテストです。PR の URL のホストを指定し、timeline・PR・check run・commit status・必須チェックを REST で読み、GraphQL を呼ばないことを確認します。')
+    const result = waitPr([ci('success')], ['ci', url, '0.05', '2'])
+    stepSync('呼び出しの引数を比べる', () => {
+      const repository = 'repos/pecotcraft/pecot-sandbox'
+      expect(result.calls).toEqual(expect.arrayContaining([
+        ['api', '--hostname', 'github.com', '--paginate', '--slurp', `${repository}/issues/12/timeline?per_page=100`],
+        ['api', '--hostname', 'github.com', `${repository}/pulls/12`],
+        ['api', '--hostname', 'github.com', '--paginate', '--slurp', `${repository}/commits/abc123/check-runs?filter=latest&per_page=100`],
+        ['api', '--hostname', 'github.com', '--paginate', '--slurp', `${repository}/commits/abc123/status?per_page=100`],
+        ['api', '--hostname', 'github.com', `${repository}/rules/branches/main`],
+        ['api', '--hostname', 'github.com', `${repository}/branches/main`],
+      ]))
+      expect(result.calls.flat()).not.toContain('graphql')
     })
   })
 
   it('gh が 1 回失敗しても、状態を取得し直して続ける', async () => {
     await explains('`wait-pr.cjs` のテストです。`gh` の呼び出しが 1 回失敗しても、取得し直して続け、マージされた場合に `MERGED` を出力することを確認します。')
-    const result = await step('wait-pr.cjs を動かす', () => waitPr(['fail', merged]))
-    await step('gh が 1 回失敗しても、状態を取得し直して続けることを確かめる', () => {
+    const result = waitPr(['fail', merged])
+    stepSync('出力を比べる', () => {
       expect(result).toMatchObject({ status: 0, stdout: 'MERGED\n' })
     })
   })
 
   it('gh が 3 回続けて失敗すると、理由を標準エラーに出力して終了コード 1 で止まる', async () => {
     await explains('`wait-pr.cjs` のテストです。`gh` の呼び出しが 3 回続けて失敗した場合に、失敗の理由を標準エラーに出力し、終了コード 1 で終了することを確認します。')
-    const result = await step('wait-pr.cjs を動かす', () => waitPr(['fail']))
-    await step('gh が 3 回続けて失敗すると、理由を標準エラーに出力して終了コード 1 で止まることを確かめる', () => {
+    const result = waitPr(['fail'])
+    stepSync('出力と呼び出しの回数を比べる', () => {
       expect(result).toMatchObject({ status: 1, stdout: '', stderr: '待ち受けを続けられません: HTTP 502\n' })
       expect(result.calls).toHaveLength(3)
     })
@@ -523,8 +655,8 @@ describe('w-pr の CI とマージの待ち受け', () => {
     { name: 'URL が PR を指さない', arguments_: ['merge', 'https://github.com/pecotcraft/pecot-sandbox/issues/12'], message: 'PR の URL ではありません（https://github.com/pecotcraft/pecot-sandbox/issues/12）' },
   ])('$name だと、gh を呼ばずに終了コード 1 で止まる', async ({ name, arguments_, message }) => {
     await explains(`\`wait-pr.cjs\` の引数の検証のテストです。「${name}」の場合に、\`gh\` を呼ばず、「${message}」を標準エラーに出力して、終了コード 1 で終了することを確認します。`)
-    const result = await step('wait-pr.cjs を動かす', () => waitPr([open('MERGEABLE')], arguments_))
-    await step('出力と、gh を呼ばないことを比べる', () => {
+    const result = waitPr([{}], arguments_)
+    stepSync('出力を比べる', () => {
       expect(result).toMatchObject({ status: 1, stdout: '', stderr: `待ち受けを続けられません: ${message}\n`, calls: [] })
     })
   })

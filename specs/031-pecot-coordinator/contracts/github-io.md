@@ -75,3 +75,22 @@ token の列の値は、[contracts/actions-interface.md](actions-interface.md) �
 | リモートのブランチを消す（`session_finish`・`branch_delete`・`release_merge`） | pecot は消さない。リポの「head ブランチを自動で消す」設定に任せる（FR-018）。例外は、pecot が自分で作った `pecot-attach/` の一時ブランチで、Actions の `pr-attach` が `GITHUB_TOKEN` で消す |
 | マージ（`pr_merge` の本来の使い方） | 利用者が GitHub の画面で行う |
 | 非同期のマージ（`merge-async`。sandbox で画面のマージを再現する） | merge queue のあるリポでは、Actions の token も公式の MCP の `merge_pull_request` も、キューに入れられなかった。sandbox の CUJ では、今の `pr merge` と同じく、手元の利用者の token で入れる |
+
+## 5. `gh api` の REST で行う（FR-013 の例外）
+
+w-pr の待ち受けのスクリプト（`skills/w-pr/scripts/wait-pr.cjs`）は、background で PR を読み続ける。
+background のスクリプトからは MCP のツールを呼べず、公式の MCP には queue の状態を返すツールも無い。
+クラウドのプロキシは GraphQL を止め、REST は通す（[cloud-environments の GitHub proxy](https://code.claude.com/docs/en/cloud-environments)）。
+そこで、この読み取りだけは `gh api` の REST で行う。
+
+| 読むもの | REST | 2026-11-28 の実物 |
+|---|---|---|
+| merge queue の出入り | `GET /repos/{owner}/{repo}/issues/{n}/timeline` の `added_to_merge_queue`・`removed_from_merge_queue` | sandbox の PR #790 で、GraphQL の `AddedToMergeQueueEvent`・`RemovedFromMergeQueueEvent` と同じ数が返った。マージのときは `merged` の後に `removed_from_merge_queue` が並ぶ |
+| PR の状態・コンフリクト・head・base | `GET /repos/{owner}/{repo}/pulls/{n}` の `state`・`merged`・`mergeable`・`head.sha`・`base.ref` | 通った |
+| head の CI | `GET .../commits/{sha}/check-runs?filter=latest` と `GET .../commits/{sha}/status` の `statuses` | 2 つから求めた結果が、pecot の PR #930・#927・#868・#865・#681 と sandbox の PR #790 で、GraphQL の `statusCheckRollup` と同じだった。combined status の `state` は、status が 0 件でも `pending` になる |
+| base の必須チェック | `GET .../rules/branches/{base}` の `required_status_checks` と、`GET .../branches/{base}` の `protection.required_status_checks` | pecot と sandbox で、必須チェックの 5 つが返った。Free のプランの private のリポでは `rules/branches` が 403 になるので、必須チェックが無いとみなす |
+
+- ページは、`gh api --paginate --slurp` で `link` ヘッダの `rel="next"` をたどって読む
+- `added_to_merge_queue`・`removed_from_merge_queue` は、GitHub の文書の issue event types の一覧に無い。REST で queue の出入りを PR に紐づけて読めるのは、この出来事だけなので使う（2026-11-28 に利用者が許した）。返らなくなったときは `DEQUEUED` を出さずに待ち続け、マージ・クローズ・コンフリクトは今までどおり拾う
+- クラウドでは、セッションにつないだリポの API だけが通る。つないでいないリポは 403 になり、待ち受けは止まる
+- GHES で、rules の API と timeline の queue の出来事が使えるかは確かめていない
