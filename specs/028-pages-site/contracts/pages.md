@@ -172,10 +172,10 @@ job summary:
 | 対象 | 決まり |
 |---|---|
 | `pages-store` ブランチ | ruleset で作成・更新・削除を止める。bypass は pages-store の App（`actor_type: Integration`）・`bypass_mode: always` だけ |
-| pages-store の App | 権限は Contents: write だけ、Webhook なし、このリポにだけ入れる。リリースの App（PECOT_BOT）は使わない。PECOT_BOT は main とタグにも書けるため |
+| pages-store の App | 権限は Contents: write だけ、Webhook なし、このリポにだけ入れる。リリースの App（`pecot-release`）は使わない。`pecot-release` は main とタグにも書けるため |
 | environment `pages-store` | 変数 `PAGES_STORE_APP_CLIENT_ID` と secret `PAGES_STORE_APP_PRIVATE_KEY` を置く。デプロイ先は「Selected branches and tags」で、種類をブランチにした `main` だけ |
 | environment `github-pages` | デプロイ先は、種類をブランチにした `main` だけ |
-| リリースのタグ | ruleset で `*-v*` の作成・更新・削除を止める。bypass は PECOT_BOT の App（`actor_type: Integration`）だけ。`text-rules-v*` にも当たる |
+| リリースのタグ | ruleset で `*-v*` の作成・更新・削除を止める。bypass は `pecot-release` の App（`actor_type: Integration`）だけ。`text-rules-v*` にも当たる |
 | GitHub Pages | 公開元は「GitHub Actions」 |
 
 - environment のデプロイ先の種類をタグにすると、`main` という名前のタグが通る。種類はブランチにする

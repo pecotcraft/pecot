@@ -119,7 +119,7 @@ libs/interface-spec/
 ├── pages-store ブランチと、その ruleset（bypass は pages-store の App）
 ├── pages-store の App（Contents: write だけ、このリポにだけ入れる）
 ├── environment pages-store・github-pages（デプロイ先は main のブランチだけ）
-└── リリースのタグ（*-v*）の ruleset（bypass は PECOT_BOT の App）
+└── リリースのタグ（*-v*）の ruleset（bypass は `pecot-release` の App）
 
 .pre-commit-config.yaml           # 変更: githooks-lint の files に pages_site を足す
 

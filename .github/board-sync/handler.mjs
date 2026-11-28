@@ -1,4 +1,5 @@
 // 2 つの GitHub App の webhook と EventBridge Scheduler の起動を受け、Tracker とボードをそろえる workflow を起こす。
+// webhook を受けた分は受けた役割の App、Scheduler の起動の分はすべて scheduler の App の token で dispatch する。
 // 依存は標準の crypto と fetch、Lambda のランタイムに同梱の SSM の SDK だけ。
 import { createHmac, createPrivateKey, sign, timingSafeEqual } from "node:crypto";
 
@@ -14,17 +15,23 @@ const DEPENDABOT_PR_ACTIONS = new Set([
   "auto_merge_disabled",
 ]);
 const DEPENDABOT_LOGIN = "dependabot[bot]";
+// path を持つ役割だけが webhook を受ける。scheduler は path も webhook の secret も持たない。
 const APPS = {
-  security: { path: "/security", prefix: "SECURITY_" },
+  "security-alerts": { path: "/security-alerts", prefix: "SECURITY_ALERTS_" },
   "dependabot-prs": { path: "/dependabot-prs", prefix: "DEPENDABOT_PRS_" },
+  scheduler: { path: null, prefix: "SCHEDULER_" },
 };
-const APP_BY_PATH = new Map(Object.entries(APPS).map(([name, app]) => [app.path, name]));
-// Scheduler が起こす workflow と、その dispatch に使う App。
+const APP_BY_PATH = new Map(
+  Object.entries(APPS)
+    .filter(([, app]) => app.path)
+    .map(([name, app]) => [app.path, name]),
+);
+// Scheduler が起こす workflow。dispatch にはすべて scheduler の App を使う。
 const SCHEDULED = [
-  { app: "security", workflowEnv: "SECURITY_WORKFLOW_FILE" },
-  { app: "dependabot-prs", workflowEnv: "DEPENDABOT_PRS_WORKFLOW_FILE" },
-  { app: "security", workflowEnv: "BOARD_SYNC_WORKFLOW_FILE" },
-  { app: "security", workflowEnv: "ISSUE_SURFACE_WORKFLOW_FILE" },
+  { app: "scheduler", workflowEnv: "SECURITY_ALERTS_WORKFLOW_FILE" },
+  { app: "scheduler", workflowEnv: "DEPENDABOT_PRS_WORKFLOW_FILE" },
+  { app: "scheduler", workflowEnv: "BOARD_SYNC_WORKFLOW_FILE" },
+  { app: "scheduler", workflowEnv: "ISSUE_SURFACE_WORKFLOW_FILE" },
 ];
 const SCHEDULER_SOURCE = "pecot-scheduler";
 const DEPENDABOT_EVENTS = new Set(["pull_request", "workflow_run"]);
@@ -65,12 +72,12 @@ export function verifySignature(secret, body, header) {
 export function selectEvent(appName, eventName, payload, config) {
   if (eventName === "ping") return { dispatch: false, reason: "ping", status: 200 };
   const ignored = (reason) => ({ dispatch: false, reason, status: 202 });
-  const events = appName === "security" ? ALERT_EVENTS : DEPENDABOT_EVENTS;
+  const events = appName === "security-alerts" ? ALERT_EVENTS : DEPENDABOT_EVENTS;
   if (!events.has(eventName)) return ignored("ignored-event");
   if (String(payload?.repository?.id) !== String(config.repositoryId)) {
     return ignored("ignored-repository");
   }
-  if (appName === "security") {
+  if (appName === "security-alerts") {
     if (
       eventName === "code_scanning_alert" &&
       !REF_LESS_ACTIONS.has(payload?.action) &&
@@ -152,11 +159,12 @@ export async function dispatchWorkflow({ fetchFn, token, repository, workflowFil
   }
 }
 
-/** SSM から App の鍵と webhook の secret を読む。SDK は読み出すときに初めて import する。 */
+/** SSM から App の鍵と、webhook を受ける役割なら webhook の secret を読む。SDK は読み出すときに初めて import する。 */
 export async function loadSecretsFromSsm(env, appName, sdk) {
   const { SSMClient, GetParametersCommand } = sdk ?? (await import("@aws-sdk/client-ssm"));
-  const { prefix } = APPS[appName];
-  const names = [env[`${prefix}SSM_PRIVATE_KEY_NAME`], env[`${prefix}SSM_WEBHOOK_SECRET_NAME`]];
+  const { prefix, path } = APPS[appName];
+  const names = [env[`${prefix}SSM_PRIVATE_KEY_NAME`]];
+  if (path) names.push(env[`${prefix}SSM_WEBHOOK_SECRET_NAME`]);
   const client = new SSMClient({
     requestHandler: { requestTimeout: SSM_TIMEOUT_MS, connectionTimeout: SSM_CONNECT_TIMEOUT_MS },
     maxAttempts: SSM_MAX_ATTEMPTS,
@@ -166,8 +174,8 @@ export async function loadSecretsFromSsm(env, appName, sdk) {
   );
   const values = new Map((result.Parameters ?? []).map((p) => [p.Name, p.Value]));
   const privateKeyPem = values.get(names[0]);
-  const webhookSecret = values.get(names[1]);
-  if (!privateKeyPem || !webhookSecret) throw new Error("ssm parameters missing");
+  const webhookSecret = path ? values.get(names[1]) : undefined;
+  if (!privateKeyPem || (path && !webhookSecret)) throw new Error("ssm parameters missing");
   return { privateKeyPem, webhookSecret };
 }
 

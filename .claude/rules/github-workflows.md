@@ -56,11 +56,12 @@ step 名は英語で、Actions でよく使う形にする。Actions の画面�
 - `dependabot-prs.yml`: 人の判断を待つ dependabot の PR を Tracker 1 件にそろえる
 - `security-alerts.yml`: main の security alert を Tracker 1 件にそろえる
 - 上の 2 本は App の webhook と Scheduler で起動し、cron は補助
-  - 変数 `DEPENDABOT_PRS_APP_CLIENT_ID`・`SECURITY_APP_CLIENT_ID` が空の間は動かない
+  - 変数 `DEPENDABOT_PRS_APP_CLIENT_ID`・`SECURITY_ALERTS_APP_CLIENT_ID` が空の間は動かない
 - `pecot-board-sync.yml`: ボードの列と札を判定どおりに直す。`actions/templates/` の雛形の写しで、pecot の action だけ `./actions/<処理>` で呼ぶ
   - PR と Issue のイベントと、Scheduler（毎時）で起動する。変数 `PECOT_BOARD_SYNC_APP_CLIENT_ID` が空の間は動かない
-- `issue-surface-drift.yml`: GitHub の今のスキーマを Issue の機能の写しと比べ、差を Tracker 1 件に書き直してボードに載せる。差が無くなれば閉じる。Scheduler（毎時）だけが起こし、変数 `SECURITY_APP_CLIENT_ID` が空の間は動かない
-- `sandbox-ops.yml`: 試験環境をこのリポと比べる（`diff`）か、確かめで作ったものを片付ける（`sweep`）。手順は `plugins/pecot-workflow/CONTRIBUTING.md` の「3. 試験環境」
-  - 公式の MCP の `actions_run_trigger` で起動し、`get_job_logs` で結果を読む。配らないワークフローで、雛形を持たない
-  - 検証用へは App `pecot-agent-sandbox` の token を、`repositories: pecot-sandbox` に絞って使う。変数 `PECOT_SANDBOX_APP_CLIENT_ID` が空の間は動かない
-- `dependabot-*`・`release.yml` の push と auto-merge は、リリースの App のトークンで行う
+- `issue-surface-drift.yml`: GitHub の今のスキーマを Issue の機能の写しと比べ、差を Tracker 1 件に書き直してボードに載せる。差が無くなれば閉じる。
+  Scheduler（毎時）だけが起こし、変数 `ISSUE_SURFACE_DRIFT_APP_CLIENT_ID` が空の間は動かない
+- `release.yml` の push は、リリースの App のトークンで行う
+- `dependabot-commit.yml` の push と、`dependabot-auto-merge.yml` の auto-merge は、dependabot-update の App で行う
+- 各ワークフローが使う App と鍵の名前は `.claude/rules/github-apps.md` の一覧で決める
+- 試験環境を比べる・片付ける `sandbox-ops.yml` は `pecotcraft/pecot-sandbox` にある。手順は `plugins/pecot-workflow/CONTRIBUTING.md` の「3. 試験環境」

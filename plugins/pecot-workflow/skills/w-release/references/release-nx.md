@@ -189,7 +189,7 @@ curl -sSL -o .pecot/work/<Issue番号>/<artifact名>.zip '<download_url>' && unz
    終わったら、`list_workflow_jobs` で job `release` の結論を取る。
 
    - `success` のときだけ、次へ進む
-   - `skipped` のときは、リポジトリの変数 `PECOT_BOT_CLIENT_ID` か ref の問題として、ユーザーに伝える
+   - `skipped` のときは、リポジトリの変数 `RELEASE_APP_CLIENT_ID` か ref の問題として、ユーザーに伝える
    - `failure`・`cancelled` のときは止めて、[release-nx-recovery.md](release-nx-recovery.md) の「ランナーが失敗した場合」に従う
 
 3. dry-run が残した案を読み、ユーザーに示す。

@@ -800,7 +800,7 @@ def test_pages_store_ruleset_lets_only_the_pages_store_app_write() -> None:
         (actor,) = data["bypass_actors"]
         assert actor["actor_type"] == "Integration"
         assert actor["bypass_mode"] == "always"
-        # リリースの App（PECOT_BOT）とは別の App にする。main とタグに書ける鍵を store の job に渡さない。
+        # リリースの App（pecot-release）とは別の App にする。main とタグに書ける鍵を store の job に渡さない。
         release_app_ids = {a["actor_id"] for a in _ruleset("release-tags")["bypass_actors"]}
         assert isinstance(actor["actor_id"], int) and actor["actor_id"] not in release_app_ids
         assert {r["type"] for r in data["rules"]} == {"creation", "update", "deletion"}

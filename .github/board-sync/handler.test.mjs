@@ -17,14 +17,16 @@ const { privateKey, publicKey } = generateKeyPairSync("rsa", {
 });
 const SECRET = "test-webhook-secret";
 const DEP_SECRET = "test-dependabot-secret";
-const SECRETS = { security: SECRET, "dependabot-prs": DEP_SECRET };
+const SECRETS = { "security-alerts": SECRET, scheduler: undefined, "dependabot-prs": DEP_SECRET };
 const ENV = {
   GITHUB_REPOSITORY_ID: "4242",
   GITHUB_REPOSITORY: "pecotcraft/pecot",
   DISPATCH_REF: "main",
-  SECURITY_APP_CLIENT_ID: "Iv1.client",
-  SECURITY_APP_INSTALLATION_ID: "777",
-  SECURITY_WORKFLOW_FILE: "security-alerts.yml",
+  SECURITY_ALERTS_APP_CLIENT_ID: "Iv1.client",
+  SECURITY_ALERTS_APP_INSTALLATION_ID: "777",
+  SECURITY_ALERTS_WORKFLOW_FILE: "security-alerts.yml",
+  SCHEDULER_APP_CLIENT_ID: "Iv1.schedclient",
+  SCHEDULER_APP_INSTALLATION_ID: "999",
   DEPENDABOT_PRS_APP_CLIENT_ID: "Iv1.depclient",
   DEPENDABOT_PRS_APP_INSTALLATION_ID: "888",
   DEPENDABOT_PRS_WORKFLOW_FILE: "dependabot-prs.yml",
@@ -96,7 +98,7 @@ function makeDeps({
 function makeEvent(
   eventName,
   payload,
-  { signature, base64 = false, path = "/security", method = "POST", secret } = {},
+  { signature, base64 = false, path = "/security-alerts", method = "POST", secret } = {},
 ) {
   const raw = JSON.stringify(payload);
   const key = secret ?? (path === "/dependabot-prs" ? DEP_SECRET : SECRET);
@@ -192,7 +194,7 @@ test("ヘッダの名前の大文字小文字を問わない", async () => {
   const { deps, calls } = makeDeps();
   const raw = JSON.stringify(alertPayload());
   const res = await createHandler(deps)({
-    rawPath: "/security",
+    rawPath: "/security-alerts",
     requestContext: { http: { method: "POST" } },
     headers: { "x-github-event": "dependabot_alert", "x-hub-signature-256": sign(raw) },
     body: raw,
@@ -286,10 +288,10 @@ test("SSM の読み出しは App ごとにコールドスタートで 1 回だ�
   const handler = createHandler(deps);
   await handler(makeEvent("ping", {}));
   await handler(makeEvent("ping", {}));
-  assert.deepEqual(secretsLoads, ["security"]);
+  assert.deepEqual(secretsLoads, ["security-alerts"]);
   await handler(makeEvent("ping", {}, { path: "/dependabot-prs" }));
   await handler(makeEvent("ping", {}, { path: "/dependabot-prs" }));
-  assert.deepEqual(secretsLoads, ["security", "dependabot-prs"]);
+  assert.deepEqual(secretsLoads, ["security-alerts", "dependabot-prs"]);
 });
 
 test("dispatch の API が失敗したら 502", async () => {
@@ -313,7 +315,7 @@ test("ログは 1 行の項目だけで、payload と token を含まない", as
   assert.deepEqual(logs, [
     {
       via: "url",
-      app: "security",
+      app: "security-alerts",
       event: "dependabot_alert",
       action: "created",
       alert: 12,
@@ -357,9 +359,9 @@ const depEvent = (name, payload, opts = {}) =>
 test("未知の path・末尾の / ・POST 以外は、署名を確かめず 404", async () => {
   for (const opts of [
     { path: "/unknown" },
-    { path: "/security/" },
+    { path: "/security-alerts/" },
     { path: "/" },
-    { path: "/security", method: "GET" },
+    { path: "/security-alerts", method: "GET" },
     { path: "/dependabot-prs", method: "PUT" },
   ]) {
     const { deps, calls, secretsLoads } = makeDeps();
@@ -462,7 +464,7 @@ test("/dependabot-prs の ping は 200、security のイベントは 202 で何�
   assert.equal(calls.length, 0);
 });
 
-test("/security は dependabot-prs のイベントを dispatch しない", async () => {
+test("/security-alerts は dependabot-prs のイベントを dispatch しない", async () => {
   const { deps, calls } = makeDeps();
   const res = await createHandler(deps)(makeEvent("pull_request", depPr()));
   assert.equal(res.statusCode, 202);
@@ -515,17 +517,53 @@ test("Scheduler の固定の値で、署名なしに 4 つの workflow を起こ
   });
   const byWorkflow = (a, b) => a.workflow.localeCompare(b.workflow);
   assert.deepEqual(logs.toSorted(byWorkflow), [
-    dispatched("dependabot-prs", "dependabot-prs.yml"),
-    dispatched("security", "issue-surface-drift.yml"),
-    dispatched("security", "pecot-board-sync.yml"),
-    dispatched("security", "security-alerts.yml"),
+    dispatched("scheduler", "dependabot-prs.yml"),
+    dispatched("scheduler", "issue-surface-drift.yml"),
+    dispatched("scheduler", "pecot-board-sync.yml"),
+    dispatched("scheduler", "security-alerts.yml"),
   ]);
+});
+
+test("Scheduler の起動は、4 本とも scheduler の App の token で dispatch し、webhook の役割の App を使わない", async () => {
+  const { deps, calls, secretsLoads } = makeDeps();
+  await createHandler(deps)(SCHEDULER_EVENT);
+  assert.deepEqual(secretsLoads, ["scheduler"]);
+  assert.deepEqual(
+    calls.filter((c) => c.url.endsWith("/access_tokens")).map((c) => c.url),
+    ["https://api.github.com/app/installations/999/access_tokens"],
+  );
+  assert.equal(dispatchCalls(calls).length, 4);
+});
+
+test("webhook は受けた役割の App の token で dispatch し、scheduler の App を使わない", async () => {
+  const cases = [
+    { event: makeEvent("dependabot_alert", alertPayload()), installation: "777", loaded: "security-alerts" },
+    { event: depEvent("pull_request", depPr()), installation: "888", loaded: "dependabot-prs" },
+  ];
+  for (const { event, installation, loaded } of cases) {
+    const { deps, calls, secretsLoads } = makeDeps();
+    const res = await createHandler(deps)(event);
+    assert.equal(res.statusCode, 202);
+    assert.deepEqual(secretsLoads, [loaded]);
+    assert.deepEqual(
+      calls.filter((c) => c.url.endsWith("/access_tokens")).map((c) => c.url),
+      [`https://api.github.com/app/installations/${installation}/access_tokens`],
+    );
+  }
+});
+
+test("/scheduler への POST は、scheduler の App が webhook を持たないので 404", async () => {
+  const { deps, calls, secretsLoads } = makeDeps();
+  const res = await createHandler(deps)(makeEvent("ping", {}, { path: "/scheduler" }));
+  assert.equal(res.statusCode, 404);
+  assert.equal(calls.length, 0);
+  assert.equal(secretsLoads.length, 0);
 });
 
 test("requestContext.http があれば、Scheduler の値でも webhook として扱い署名なしは 401", async () => {
   const { deps, calls } = makeDeps();
   const raw = JSON.stringify(SCHEDULER_EVENT);
-  for (const path of ["/security", "/dependabot-prs"]) {
+  for (const path of ["/security-alerts", "/dependabot-prs"]) {
     const res = await createHandler(deps)({
       ...SCHEDULER_EVENT,
       rawPath: path,
@@ -566,7 +604,7 @@ test("Scheduler は workflow の環境変数が無い行を起こさず、失敗
     [
       {
         via: "scheduler",
-        app: "security",
+        app: "scheduler",
         workflowEnv: "BOARD_SYNC_WORKFLOW_FILE",
         result: "dispatch-error",
         stage: "config",
@@ -575,33 +613,29 @@ test("Scheduler は workflow の環境変数が無い行を起こさず、失敗
   );
 });
 
-test("Scheduler の起動で片方の App の SSM が未設定でも、もう片方は起こす", async () => {
-  const expected = {
-    security: [DEPENDABOT_WORKFLOW_URL],
-    "dependabot-prs": [SECURITY_WORKFLOW_URL, BOARD_SYNC_WORKFLOW_URL, ISSUE_SURFACE_WORKFLOW_URL],
-  };
-  for (const [failSecretsFor, urls] of Object.entries(expected)) {
-    const { deps, calls } = makeDeps({ failSecretsFor });
-    await assert.rejects(createHandler(deps)(SCHEDULER_EVENT), /dispatch failed/);
-    assert.deepEqual(
-      dispatchCalls(calls).map((c) => c.url),
-      urls,
-    );
-  }
+test("Scheduler の起動は scheduler の App の SSM が未設定なら、1 本も起こさず 4 本とも失敗として残す", async () => {
+  const { deps, calls, logs } = makeDeps({ failSecretsFor: "scheduler" });
+  await assert.rejects(createHandler(deps)(SCHEDULER_EVENT), /dispatch failed/);
+  assert.equal(calls.length, 0);
+  assert.equal(logs.filter((l) => l.result === "dispatch-error" && l.stage === "secrets").length, 4);
 });
 
-test("Scheduler の 1 回の起動で、security の App の SSM の読み出しと token の発行は 1 回だけ", async () => {
+test("Scheduler の起動は、webhook の役割の App の SSM が未設定でも起こす", async () => {
+  const { deps, calls } = makeDeps({ failSecretsFor: "security-alerts" });
+  const res = await createHandler(deps)(SCHEDULER_EVENT);
+  assert.equal(res.statusCode, 200);
+  assert.equal(dispatchCalls(calls).length, 4);
+});
+
+test("Scheduler の 1 回の起動で、scheduler の App の SSM の読み出しと token の発行は 1 回だけ", async () => {
   const { deps, calls, secretsLoads } = makeDeps();
   await createHandler(deps)(SCHEDULER_EVENT);
-  assert.deepEqual(secretsLoads, ["security", "dependabot-prs"]);
+  assert.deepEqual(secretsLoads, ["scheduler"]);
   const urls = calls.filter((c) => c.url.endsWith("/access_tokens")).map((c) => c.url);
-  assert.deepEqual(urls, [
-    "https://api.github.com/app/installations/777/access_tokens",
-    "https://api.github.com/app/installations/888/access_tokens",
-  ]);
+  assert.deepEqual(urls, ["https://api.github.com/app/installations/999/access_tokens"]);
 });
 
-test("security の 3 本が同じ失効した token で 401 を受けても、token の取り直しは 1 回だけ", async () => {
+test("Scheduler の 4 本が同じ失効した token で 401 を受けても、token の取り直しは 1 回だけ", async () => {
   const { deps, calls } = makeDeps();
   let issued = 0;
   const dispatchTokens = [];
@@ -610,20 +644,20 @@ test("security の 3 本が同じ失効した token で 401 を受けても、to
     if (url.endsWith("/access_tokens")) {
       issued += 1;
       return jsonResponse(201, {
-        token: `ghs_token_${url.includes("/777/") ? "sec" : "dep"}_${issued}`,
+        token: `ghs_token_sch_${issued}`,
         expires_at: new Date(NOW + 3600_000).toISOString(),
       });
     }
     const token = init.headers.Authorization;
     dispatchTokens.push(token);
-    return jsonResponse(token === "Bearer ghs_token_sec_1" ? 401 : 200, {});
+    return jsonResponse(token === "Bearer ghs_token_sch_1" ? 401 : 200, {});
   };
   const res = await createHandler(deps)(SCHEDULER_EVENT);
   assert.equal(res.statusCode, 200);
-  const securityTokens = calls.filter((c) => c.url.endsWith("/777/access_tokens")).length;
-  assert.equal(securityTokens, 2);
-  assert.equal(dispatchTokens.filter((t) => t === "Bearer ghs_token_sec_1").length, 3);
-  assert.equal(dispatchTokens.filter((t) => t.startsWith("Bearer ghs_token_sec_") && !t.endsWith("_1")).length, 3);
+  const schedulerTokens = calls.filter((c) => c.url.endsWith("/999/access_tokens")).length;
+  assert.equal(schedulerTokens, 2);
+  assert.equal(dispatchTokens.filter((t) => t === "Bearer ghs_token_sch_1").length, 4);
+  assert.equal(dispatchTokens.filter((t) => t !== "Bearer ghs_token_sch_1").length, 4);
 });
 
 test("Scheduler でも webhook でもない event は、何もせずログだけ残す", async () => {
@@ -669,7 +703,7 @@ test("失敗のログに stage と数値の status が出て、token と message
   await createHandler(dispatch.deps)(makeEvent("dependabot_alert", alertPayload()));
   assert.deepEqual(dispatch.logs.at(-1), {
     via: "url",
-    app: "security",
+    app: "security-alerts",
     event: "dependabot_alert",
     action: "created",
     alert: 12,
@@ -683,11 +717,11 @@ test("失敗のログに stage と数値の status が出て、token と message
   assert.equal(token.logs.at(-1).stage, "token");
   assert.equal(token.logs.at(-1).status, 403);
 
-  const secrets = makeDeps({ failSecretsFor: "security" });
+  const secrets = makeDeps({ failSecretsFor: "security-alerts" });
   await createHandler(secrets.deps)(makeEvent("dependabot_alert", alertPayload()));
   assert.deepEqual(secrets.logs.at(-1), {
     via: "url",
-    app: "security",
+    app: "security-alerts",
     event: "dependabot_alert",
     result: "secrets-error",
     stage: "secrets",
@@ -702,39 +736,28 @@ test("失敗のログに stage と数値の status が出て、token と message
 });
 
 test("Scheduler の失敗のログにも stage と status が出る", async () => {
-  const { deps, logs } = makeDeps({ failWorkflow: "dependabot-prs.yml", failSecretsFor: "security" });
+  const { deps, logs } = makeDeps({ failWorkflow: "dependabot-prs.yml" });
   await assert.rejects(createHandler(deps)(SCHEDULER_EVENT));
-  assert.deepEqual(logs, [
+  const failures = logs.filter((l) => l.result === "dispatch-error");
+  assert.deepEqual(failures, [
     {
       via: "scheduler",
-      app: "security",
-      workflow: "security-alerts.yml",
-      result: "dispatch-error",
-      stage: "secrets",
-    },
-    {
-      via: "scheduler",
-      app: "dependabot-prs",
+      app: "scheduler",
       workflow: "dependabot-prs.yml",
       result: "dispatch-error",
       stage: "dispatch",
       status: 500,
     },
-    {
-      via: "scheduler",
-      app: "security",
-      workflow: "pecot-board-sync.yml",
-      result: "dispatch-error",
-      stage: "secrets",
-    },
-    {
-      via: "scheduler",
-      app: "security",
-      workflow: "issue-surface-drift.yml",
-      result: "dispatch-error",
-      stage: "secrets",
-    },
   ]);
+});
+
+test("Scheduler の起動で scheduler の鍵を読めないときは、4 本の失敗が stage secrets で残る", async () => {
+  const { deps, logs } = makeDeps({ failSecretsFor: "scheduler" });
+  await assert.rejects(createHandler(deps)(SCHEDULER_EVENT));
+  assert.deepEqual(
+    logs.map((l) => [l.app, l.stage]),
+    Array(4).fill(["scheduler", "secrets"]),
+  );
 });
 
 test("fetch の時間切れは 502 で、stage だけをログに残す", async () => {
@@ -753,7 +776,7 @@ test("不正な JSON は署名が合っていても 400 で、dispatch しない
   const { deps, calls, logs } = makeDeps();
   const raw = "{not json";
   const res = await createHandler(deps)({
-    rawPath: "/security",
+    rawPath: "/security-alerts",
     requestContext: { http: { method: "POST" } },
     headers: { "x-github-event": "dependabot_alert", "x-hub-signature-256": sign(raw) },
     body: raw,
@@ -778,7 +801,7 @@ test("createPrivateKey が失敗したら 500 で、次の呼び出しで読み�
   const handler = createHandler(deps);
   assert.equal((await handler(makeEvent("dependabot_alert", alertPayload()))).statusCode, 500);
   assert.equal((await handler(makeEvent("dependabot_alert", alertPayload()))).statusCode, 202);
-  assert.deepEqual(secretsLoads, ["security", "security"]);
+  assert.deepEqual(secretsLoads, ["security-alerts", "security-alerts"]);
 });
 
 test("code_scanning_alert の closed_by_user と reopened_by_user は ref なしで dispatch する", async () => {
@@ -843,9 +866,10 @@ function fakeSsm({ parameters, fail } = {}) {
   return { sdk: { SSMClient, GetParametersCommand }, seen };
 }
 
+const SCHEDULER_SSM_ENV = { SCHEDULER_SSM_PRIVATE_KEY_NAME: "/pecot/sch/key" };
 const SSM_ENV = {
-  SECURITY_SSM_PRIVATE_KEY_NAME: "/pecot/sec/key",
-  SECURITY_SSM_WEBHOOK_SECRET_NAME: "/pecot/sec/secret",
+  SECURITY_ALERTS_SSM_PRIVATE_KEY_NAME: "/pecot/sec/key",
+  SECURITY_ALERTS_SSM_WEBHOOK_SECRET_NAME: "/pecot/sec/secret",
 };
 
 test("loadSecretsFromSsm は 2 つの値を読み、時間と再試行に上限を付ける", async () => {
@@ -855,7 +879,7 @@ test("loadSecretsFromSsm は 2 つの値を読み、時間と再試行に上限�
       { Name: "/pecot/sec/key", Value: "PEM" },
     ],
   });
-  const result = await loadSecretsFromSsm(SSM_ENV, "security", sdk);
+  const result = await loadSecretsFromSsm(SSM_ENV, "security-alerts", sdk);
   assert.deepEqual(result, { privateKeyPem: "PEM", webhookSecret: "whsec" });
   assert.deepEqual(seen.inputs, [
     { Names: ["/pecot/sec/key", "/pecot/sec/secret"], WithDecryption: true },
@@ -867,7 +891,14 @@ test("loadSecretsFromSsm は 2 つの値を読み、時間と再試行に上限�
 
 test("loadSecretsFromSsm は値が欠けたら reject し、SDK の失敗はそのまま伝える", async () => {
   const missing = fakeSsm({ parameters: [{ Name: "/pecot/sec/key", Value: "PEM" }] });
-  await assert.rejects(loadSecretsFromSsm(SSM_ENV, "security", missing.sdk), /ssm parameters missing/);
+  await assert.rejects(loadSecretsFromSsm(SSM_ENV, "security-alerts", missing.sdk), /ssm parameters missing/);
   const failing = fakeSsm({ fail: new Error("throttled") });
-  await assert.rejects(loadSecretsFromSsm(SSM_ENV, "security", failing.sdk), /throttled/);
+  await assert.rejects(loadSecretsFromSsm(SSM_ENV, "security-alerts", failing.sdk), /throttled/);
+});
+
+test("loadSecretsFromSsm は scheduler の App では秘密鍵だけを読み、webhook の secret を求めない", async () => {
+  const { sdk, seen } = fakeSsm({ parameters: [{ Name: "/pecot/sch/key", Value: "PEM" }] });
+  const result = await loadSecretsFromSsm(SCHEDULER_SSM_ENV, "scheduler", sdk);
+  assert.deepEqual(result, { privateKeyPem: "PEM", webhookSecret: undefined });
+  assert.deepEqual(seen.inputs, [{ Names: ["/pecot/sch/key"], WithDecryption: true }]);
 });

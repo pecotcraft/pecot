@@ -3,12 +3,18 @@ Description: >-
   App の webhook と Scheduler を受け、4 つの workflow を workflow_dispatch で起こす Lambda（#175）
 
 Parameters:
-  SecurityAppClientId:
+  SecurityAlertsAppClientId:
     Type: String
-    Description: security の GitHub App の Client ID（変数 SECURITY_APP_CLIENT_ID の値）
-  SecurityAppInstallationId:
+    Description: security-alerts の GitHub App の Client ID（変数 SECURITY_ALERTS_APP_CLIENT_ID の値）
+  SecurityAlertsAppInstallationId:
     Type: String
-    Description: 組織への security の App の installation id
+    Description: 組織への security-alerts の App の installation id
+  SchedulerAppClientId:
+    Type: String
+    Description: scheduler の GitHub App の Client ID（変数 SCHEDULER_APP_CLIENT_ID の値）
+  SchedulerAppInstallationId:
+    Type: String
+    Description: 組織への scheduler の App の installation id
   DependabotPrsAppClientId:
     Type: String
     Description: dependabot-prs の GitHub App の Client ID（変数 DEPENDABOT_PRS_APP_CLIENT_ID の値）
@@ -24,7 +30,7 @@ Parameters:
   DispatchRef:
     Type: String
     Default: main
-  SecurityWorkflowFile:
+  SecurityAlertsWorkflowFile:
     Type: String
     Default: security-alerts.yml
   DependabotPrsWorkflowFile:
@@ -33,17 +39,20 @@ Parameters:
   BoardSyncWorkflowFile:
     Type: String
     Default: pecot-board-sync.yml
-    Description: Scheduler だけが起こす。dispatch には security の App を使う
+    Description: Scheduler だけが起こす。dispatch には scheduler の App を使う
   IssueSurfaceWorkflowFile:
     Type: String
     Default: issue-surface-drift.yml
-    Description: Scheduler だけが起こす。dispatch には security の App を使う
-  SecuritySsmPrivateKeyName:
+    Description: Scheduler だけが起こす。dispatch には scheduler の App を使う
+  SecurityAlertsSsmPrivateKeyName:
     Type: String
-    Default: /pecot/board-sync/security/app-private-key
-  SecuritySsmWebhookSecretName:
+    Default: /pecot/board-sync/security-alerts/app-private-key
+  SecurityAlertsSsmWebhookSecretName:
     Type: String
-    Default: /pecot/board-sync/security/webhook-secret
+    Default: /pecot/board-sync/security-alerts/webhook-secret
+  SchedulerSsmPrivateKeyName:
+    Type: String
+    Default: /pecot/board-sync/scheduler/app-private-key
   DependabotPrsSsmPrivateKeyName:
     Type: String
     Default: /pecot/board-sync/dependabot-prs/app-private-key
@@ -89,8 +98,9 @@ Resources:
               - Effect: Allow
                 Action: ssm:GetParameters
                 Resource:
-                  - Fn::Sub: arn:${AWS::Partition}:ssm:${AWS::Region}:${AWS::AccountId}:parameter${SecuritySsmPrivateKeyName}
-                  - Fn::Sub: arn:${AWS::Partition}:ssm:${AWS::Region}:${AWS::AccountId}:parameter${SecuritySsmWebhookSecretName}
+                  - Fn::Sub: arn:${AWS::Partition}:ssm:${AWS::Region}:${AWS::AccountId}:parameter${SecurityAlertsSsmPrivateKeyName}
+                  - Fn::Sub: arn:${AWS::Partition}:ssm:${AWS::Region}:${AWS::AccountId}:parameter${SecurityAlertsSsmWebhookSecretName}
+                  - Fn::Sub: arn:${AWS::Partition}:ssm:${AWS::Region}:${AWS::AccountId}:parameter${SchedulerSsmPrivateKeyName}
                   - Fn::Sub: arn:${AWS::Partition}:ssm:${AWS::Region}:${AWS::AccountId}:parameter${DependabotPrsSsmPrivateKeyName}
                   - Fn::Sub: arn:${AWS::Partition}:ssm:${AWS::Region}:${AWS::AccountId}:parameter${DependabotPrsSsmWebhookSecretName}
 
@@ -120,16 +130,22 @@ Resources:
             Ref: DispatchRef
           CONFIG_VERSION:
             Ref: ConfigVersion
-          SECURITY_APP_CLIENT_ID:
-            Ref: SecurityAppClientId
-          SECURITY_APP_INSTALLATION_ID:
-            Ref: SecurityAppInstallationId
-          SECURITY_WORKFLOW_FILE:
-            Ref: SecurityWorkflowFile
-          SECURITY_SSM_PRIVATE_KEY_NAME:
-            Ref: SecuritySsmPrivateKeyName
-          SECURITY_SSM_WEBHOOK_SECRET_NAME:
-            Ref: SecuritySsmWebhookSecretName
+          SECURITY_ALERTS_APP_CLIENT_ID:
+            Ref: SecurityAlertsAppClientId
+          SECURITY_ALERTS_APP_INSTALLATION_ID:
+            Ref: SecurityAlertsAppInstallationId
+          SECURITY_ALERTS_WORKFLOW_FILE:
+            Ref: SecurityAlertsWorkflowFile
+          SECURITY_ALERTS_SSM_PRIVATE_KEY_NAME:
+            Ref: SecurityAlertsSsmPrivateKeyName
+          SECURITY_ALERTS_SSM_WEBHOOK_SECRET_NAME:
+            Ref: SecurityAlertsSsmWebhookSecretName
+          SCHEDULER_APP_CLIENT_ID:
+            Ref: SchedulerAppClientId
+          SCHEDULER_APP_INSTALLATION_ID:
+            Ref: SchedulerAppInstallationId
+          SCHEDULER_SSM_PRIVATE_KEY_NAME:
+            Ref: SchedulerSsmPrivateKeyName
           DEPENDABOT_PRS_APP_CLIENT_ID:
             Ref: DependabotPrsAppClientId
           DEPENDABOT_PRS_APP_INSTALLATION_ID:
@@ -230,6 +246,6 @@ Resources:
 
 Outputs:
   FunctionUrl:
-    Description: 各 App の Webhook URL は、この URL の末尾に security・dependabot-prs を足す
+    Description: webhook を受ける App の URL は、この URL の末尾に security-alerts・dependabot-prs を足す。scheduler は webhook を受けない
     Value:
       Fn::GetAtt: [FunctionUrl, FunctionUrl]
