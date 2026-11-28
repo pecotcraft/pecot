@@ -39686,6 +39686,14 @@ function hasPecotActionStep(text) {
     return PECOT_ACTION_USE.test(text);
 }
 
+// ワークフローの動く GitHub のホスト。起動のファイル（entry.ts）と commands の両方が使うので、ここに置く。
+/**
+ワークフローの動く GitHub（GITHUB_SERVER_URL）のホスト。無いか URL でなければ github.com
+*/
+function serverHost() {
+    return URL.parse(process$1.env['GITHUB_SERVER_URL'] ?? '')?.hostname ?? 'github.com';
+}
+
 // github-ops。公式の MCP に手の無い GitHub の操作を 1 つ行い、結果を PECOT_RESULT の 1 行で返す。
 // 何を書くかは呼ぶ側（pecot-workflow の計算）が決める。この処理は渡された中身を書くか、読んだ値を返すだけにする。
 /* eslint-disable security/detect-non-literal-fs-filename -- 触るのは雛形と RUNNER_TEMP の下だけ */
@@ -39958,7 +39966,7 @@ async function uploadAttachments(parameters, context, head) {
     try {
         for (const entry of entries)
             writeFileSync(path.join(directory, entry.path), await client.getBlobBytes(owner, repository, entry.sha));
-        const host = hostOf();
+        const host = serverHost();
         const names = entries.map(entry => entry.path);
         // gh は本文の ./<名前> を cwd から解くので、画像のディレクトリで起こす。cwd は git のリポでないので、リポは GH_REPO で渡す
         const options = {
@@ -40052,9 +40060,6 @@ function repositoryOf() {
     const [owner, repository, ...rest] = (process$1.env['GITHUB_REPOSITORY'] ?? '').split('/');
     return owner === undefined || owner === '' || repository === undefined || repository === '' || rest.length > 0 ? undefined : [owner, repository];
 }
-function hostOf() {
-    return URL.parse(process$1.env['GITHUB_SERVER_URL'] ?? '')?.hostname ?? 'github.com';
-}
 async function perform(input, io) {
     if (!isOperationName(input.operation))
         return { ok: false, error: invalidInput(`unknown operation: ${input.operation} (choose one of ${Object.keys(OPERATIONS).join(', ')})`) };
@@ -40068,7 +40073,7 @@ async function perform(input, io) {
     const repository = repositoryOf();
     if (repository === undefined)
         return { ok: false, error: invalidInput('GITHUB_REPOSITORY is not owner/repo') };
-    const client = createGitHubClient(createOutput(false, io), hostOf());
+    const client = createGitHubClient(createOutput(false, io), serverHost());
     const context = { client, owner: repository[0], repository: repository[1], workspace: process$1.env['GITHUB_WORKSPACE'] ?? process$1.cwd(), attachToken: input.attach_token };
     try {
         return { ok: true, result: await selected.run(parameters.data, context) };
@@ -40166,15 +40171,14 @@ function rawInput(name) {
     return getInput(name);
 }
 /**
-token の input を、処理の GitHub のクライアントが読む環境変数に渡す。ホストはワークフローの動く GitHub（GITHUB_SERVER_URL）
+token の input を、処理の GitHub のクライアントが読む環境変数に渡す。ホストは serverHost
 */
 function passToken() {
     const token = getInput('token');
     if (token.length === 0)
         return;
     setSecret(token);
-    const host = URL.parse(process$1.env['GITHUB_SERVER_URL'] ?? '')?.hostname ?? 'github.com';
-    process$1.env[getEnvironmentVariableName(host)] = token;
+    process$1.env[getEnvironmentVariableName(serverHost())] = token;
 }
 /**
 入力を確かめて処理を呼び、終了コードを返す。0 でなければ step を失敗にする

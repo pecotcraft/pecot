@@ -11,6 +11,8 @@ import { registerHintCatalog } from '@pecot/workflow-core/commands-shared/hint-c
 import { getEnvironmentVariableName } from '@pecot/workflow-core/infra/github/auth.js'
 import { TransportFailure } from '@pecot/workflow-core/infra/github/client.js'
 
+import { serverHost } from './infra/server-host.js'
+
 /**
 action が呼ぶ処理。入力は schema で確かめてから run に渡す
 */
@@ -83,14 +85,13 @@ export function referenceInput(name: string): string | undefined {
 }
 
 /**
-token の input を、処理の GitHub のクライアントが読む環境変数に渡す。ホストはワークフローの動く GitHub（GITHUB_SERVER_URL）
+token の input を、処理の GitHub のクライアントが読む環境変数に渡す。ホストは serverHost
 */
 function passToken(): void {
   const token = getInput('token')
   if (token.length === 0) return
   setSecret(token)
-  const host = URL.parse(process.env['GITHUB_SERVER_URL'] ?? '')?.hostname ?? 'github.com'
-  process.env[getEnvironmentVariableName(host)] = token
+  process.env[getEnvironmentVariableName(serverHost())] = token
 }
 
 /**

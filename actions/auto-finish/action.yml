@@ -1,5 +1,5 @@
 name: pecot auto finish
-description: Finish an automated fix run. Decide the result, post the result comment, set the waiting Status and remove the trigger label, unless this run already posted one.
+description: Finish an automated fix run. Decide the result, post the result comment, set the waiting Status and remove the trigger label, unless this run already posted one. A setup-missing result is posted even when no project config can be chosen.
 inputs:
   token:
     description: Token to write the comment, the board and the label (the App token of the workflow)

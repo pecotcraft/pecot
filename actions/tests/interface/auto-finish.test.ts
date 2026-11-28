@@ -10,11 +10,13 @@ import { NO_RESULT_TEXT, START_FAILED_TEXT } from '../../src/commands/auto-finis
 import { useIsolatedEnvironment } from '../../../libs/workflow-core/tests/_helpers/environment.js'
 import type { ResponseRule } from '../../../libs/workflow-core/tests/_helpers/fake-github/server.js'
 import { prerequisitesData, prerequisitesRule } from '../../../libs/workflow-core/tests/_helpers/prerequisites.js'
+import { step, stepSync } from '../../../libs/workflow-core/tests/_helpers/step.js'
 import { makeTemporaryDirectory } from '../../../libs/workflow-core/tests/_helpers/temporary.js'
 import { explains } from '../_helpers/explains.js'
 import { verifies } from '../_helpers/verifies.js'
 import { runActionCase, startGithub } from '../_helpers/action-case.js'
 import type { ActionResult } from '../_helpers/action-case.js'
+import type { AutoProjectOptions } from '../_helpers/auto-case.js'
 import { AUTO_COMMENT_URL, AUTO_POSTED, AUTO_TOKEN, autoResult, boardItems, botResult, failing, issueComments, ISSUE_COMMENTS, LABEL_PATH, labelRemoved, postedBody, prepareAuto, statusUpdated, writesOf } from '../_helpers/auto-case.js'
 
 useIsolatedEnvironment()
@@ -350,6 +352,70 @@ describe('auto finish', () => {
 
     expect(outcome).toEqual({ code: 1, stdout: '', stderr: 'error: the project config has no Status field (fields.status)\n  call project_activate with project: "1", owner: "acme"\n' })
     expect(github.requests()).toEqual([])
+  })
+
+  describe('設定を選べないとき', () => {
+    const APP_TEXT = '変数 `PECOT_AGENT_APP_CLIENT_ID` が空なので、自動処理を始めなかった。'
+
+    interface MissingRow {
+      readonly name: string
+      readonly options: AutoProjectOptions
+      readonly project: string | undefined
+    }
+
+    it.for([
+      {
+        name: '名前の設定が無い',
+        options: {},
+        project: 'no-such',
+        warning: 'warning: project config not found: no-such\n  available: github.com_acme_board_acme\n',
+        text: '変数 `PECOT_AUTO_PROJECT` の値 `no-such` の設定が `.pecot/config/projects/` に無い。',
+      },
+      {
+        name: '設定に fields.status が無い',
+        options: { hasStatus: false },
+        project: undefined,
+        warning: 'warning: the project config has no Status field (fields.status)\n  call project_activate with project: "1", owner: "acme"\n',
+        text: 'プロジェクトの設定 `github.com_acme_board_acme` に、Status の欄（`fields.status`）が無い。',
+      },
+    ] satisfies readonly (MissingRow & { readonly warning: string, readonly text: string })[])('setup-missing で $name と、body-file の本文の後に設定の原因を足して書き、起動ラベルを外す', async ({ name, options, project, warning, text }, context) => {
+      await verifies(context, 'PA-AUTO-FINISH-17')
+      await explains(`\`auto-finish\` の action のテストです。setup job が \`setup-missing\` を渡し、${name}ために設定を選べない場合に、\`body-file\` の本文の後に設定の原因を追加して書くことを確認します。`)
+      prepareAuto(options)
+      const file = textFile('body.md', `${APP_TEXT}\n`)
+      const github = await startGithub([issueComments(), AUTO_POSTED, labelRemoved()])
+
+      const outcome = await step('setup job の形で auto-finish を動かす', async () => await finish({ 'result': 'setup-missing', 'body-file': file, project }))
+
+      stepSync('出力を確かめる', () => {
+        expect(outcome).toEqual({ code: 0, stdout: `${AUTO_COMMENT_URL}\n`, stderr: `${warning}${CREATED} (setup-missing) on Issue acme/demo/7\n${REMOVED_LINE}` })
+      })
+      stepSync('コメントの本文と書き込みを確かめる', () => {
+        const body = postedBody(github.requests())
+        expect(body).toContain('<!-- pecot-auto: result=setup-missing run=500 attempt=1 branch=- -->')
+        expect(body).toContain(`${APP_TEXT}\n\n${text}`)
+        expect(writesOf(github.requests())).toEqual([POST, DELETE])
+      })
+    })
+
+    it.for([
+      { name: '名前の設定が無い', options: {}, project: 'no-such', message: 'error: project config not found: no-such\n  available: github.com_acme_board_acme\n' },
+      { name: '設定のファイルが JSON でない', options: { configs: 'invalid' }, project: undefined, message: 'error: invalid config file: ' },
+    ] satisfies readonly (MissingRow & { readonly message: string })[])('result を渡さない形で $name と、何も読まずに止まる', async ({ options, project, message }, context) => {
+      await verifies(context, 'PA-AUTO-FINISH-12')
+      await explains('`auto-finish` の action のテストです。`result` を渡さない形で設定を選べない場合に、何も読まず、原因を `error` の行に出して step を失敗にすることを確認します。')
+      prepareAuto(options)
+      const github = await startGithub([])
+
+      const outcome = await step('自動処理の job の形で auto-finish を動かす', async () => await finish({ ...ensure('success'), 'result-file': missingFile(), project }))
+
+      stepSync('出力と読み書きを確かめる', () => {
+        expect(outcome.code).toBe(1)
+        expect(outcome.stdout).toBe('')
+        expect(outcome.stderr.slice(0, message.length)).toBe(message)
+        expect(github.requests()).toEqual([])
+      })
+    })
   })
 
   describe('GitHub の読み書きの失敗', () => {

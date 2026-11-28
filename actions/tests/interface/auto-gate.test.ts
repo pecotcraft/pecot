@@ -9,12 +9,14 @@ import { main } from '../../src/auto-gate.js'
 import { setEnvironment, useIsolatedEnvironment } from '../../../libs/workflow-core/tests/_helpers/environment.js'
 import type { ResponseRule } from '../../../libs/workflow-core/tests/_helpers/fake-github/server.js'
 import { prerequisitesRule } from '../../../libs/workflow-core/tests/_helpers/prerequisites.js'
+import { step, stepSync } from '../../../libs/workflow-core/tests/_helpers/step.js'
 import { makeTemporaryDirectory } from '../../../libs/workflow-core/tests/_helpers/temporary.js'
 import { explains } from '../_helpers/explains.js'
 import { verifies } from '../_helpers/verifies.js'
 import { runActionCase, startGithub } from '../_helpers/action-case.js'
 import type { ActionResult } from '../_helpers/action-case.js'
-import { AUTO_POSTED, AUTO_TOKEN, autoResult, boardItems, bot, botResult, issueComments, LABEL_PATH, labelRemoved, permissionOf, postedBody, prepareAuto, readOutputs, statusUpdated, writesOf } from '../_helpers/auto-case.js'
+import type { AutoProjectOptions } from '../_helpers/auto-case.js'
+import { AUTO_POSTED, AUTO_TOKEN, autoResult, boardItems, bot, botResult, issueComments, LABEL_PATH, labelRemoved, permissionOf, postedBody, prepareAuto, readOutputs, SECOND_CONFIG, statusUpdated, writesOf } from '../_helpers/auto-case.js'
 
 useIsolatedEnvironment()
 
@@ -252,18 +254,191 @@ describe('auto gate', () => {
     })
   })
 
-  it('設定に fields.status が無いと、何も読まずに project_activate を案内して止まる', async (context) => {
-    await verifies(context, 'PA-AUTO-GATE-11')
-    await explains('`auto-gate` の action のテストです。設定に `fields.status` が無い場合に、何も読まず、`project_activate` を案内して step を失敗にすることを確認します。')
-    prepareAuto({ hasStatus: false })
-    const github = await startGithub([])
+  describe('設定を選べないとき', () => {
+    const NO_STATUS = 'the project config has no Status field (fields.status)'
 
-    const outcome = await gate('issues', labeled())
+    interface MissingRow {
+      readonly name: string
+      readonly options: AutoProjectOptions
+      readonly project: string | undefined
+      readonly reason: string
+      readonly texts: readonly string[]
+    }
 
-    expect(outcome.code).toBe(1)
-    expect(outcome.stdout).toBe('')
-    expect(outcome.stderr).toBe('error: the project config has no Status field (fields.status)\n  call project_activate with project: "1", owner: "acme"\n')
-    expect(github.requests()).toEqual([])
+    it('設定に fields.status が無いと、warning の行を出し、原因を書いた setup-missing のコメントを書いて起動ラベルを外し、成功する', async (context) => {
+      await verifies(context, 'PA-AUTO-GATE-11')
+      await explains('`auto-gate` の action のテストです。設定に `fields.status` が無い場合に、原因と直し方を書いた `setup-missing` のコメントを書き、起動ラベルを外して step を成功にすることを確認します。')
+      const runner = prepareAuto({ hasStatus: false })
+      const github = await startGithub([permissionOf('alice', 'write'), AUTO_POSTED, labelRemoved()])
+
+      const outcome = await step('書き込み権限を持つ人のラベルで auto-gate を動かす', async () => await gate('issues', labeled()))
+
+      stepSync('出力と outputs を確かめる', () => {
+        expect(outcome).toEqual({
+          code: 0,
+          stdout: `${JSON.stringify(runJson({ reason: NO_STATUS }))}\n`,
+          stderr: `warning: ${NO_STATUS}\n  call project_activate with project: "1", owner: "acme"\n${POSTED_LINE} (setup-missing) on Issue acme/demo/7\n${REMOVED_LINE}`,
+        })
+        expect(readOutputs(runner.outputFile)).toEqual({ proceed: 'false', kind: '', issue: 'acme/demo/7', number: '7', branch: '' })
+      })
+      stepSync('コメントの本文と書き込みを確かめる', () => {
+        const body = postedBody(github.requests())
+        expect(body).toContain('<!-- pecot-auto: result=setup-missing run=500 attempt=1 branch=- -->')
+        expect(body).toContain('プロジェクトの設定 `github.com_acme_board_acme` に、Status の欄（`fields.status`）が無い。')
+        expect(body).toContain('pecot-workflow の MCP ツール `project_activate` で設定を作り直し、既定のブランチに入れる。')
+        expect(writesOf(github.requests())).toEqual(['POST /repos/acme/demo/issues/7/comments', `DELETE ${LABEL_PATH}`])
+      })
+    })
+
+    it.for([
+      {
+        name: '名前の設定が無い',
+        options: {},
+        project: 'no-such',
+        reason: 'project config not found: no-such',
+        texts: ['変数 `PECOT_AUTO_PROJECT` の値 `no-such` の設定が `.pecot/config/projects/` に無い。ある設定は `github.com_acme_board_acme` だ。', '変数 `PECOT_AUTO_PROJECT` を、ある設定の名前（`.json` を除く）にする。'],
+      },
+      {
+        name: '名前の設定が無く、設定が 1 つも無い',
+        options: { configs: 'none' },
+        project: 'no-such',
+        reason: 'project config not found: no-such',
+        texts: ['`.pecot/config/projects/` には設定が 1 つも無い。', 'pecot-workflow の MCP ツール `project_activate` で設定を作って既定のブランチに入れ、変数 `PECOT_AUTO_PROJECT` をその名前にする。'],
+      },
+      {
+        name: '設定が 1 つも無い',
+        options: { configs: 'none' },
+        project: undefined,
+        reason: 'acme/demo is not in any project config',
+        texts: ['既定のブランチの `.pecot/config/projects/` に、プロジェクトの設定が 1 つも無い。', 'pecot-workflow の MCP ツール `project_activate` で設定を作り、既定のブランチに入れる。'],
+      },
+      {
+        name: 'リポを含む設定が無い',
+        options: { configs: 'other-repo' },
+        project: undefined,
+        reason: 'acme/demo is not in any project config',
+        texts: ['`acme/demo` を含むプロジェクトの設定が `.pecot/config/projects/` に無い。ある設定は `github.com_acme_board_acme` だ。', 'pecot-workflow の MCP ツール `project_link` でこのリポを設定に足し、既定のブランチに入れる。'],
+      },
+      {
+        name: 'リポを含む設定が 2 つある',
+        options: { configs: 'two' },
+        project: undefined,
+        reason: 'acme/demo is in 2 project configs',
+        texts: [`このリポを含む設定は \`github.com_acme_board_acme\`・\`${SECOND_CONFIG}\` だ。`, '変数 `PECOT_AUTO_PROJECT` に、使う設定の名前（`.json` を除く）を置く。'],
+      },
+      {
+        name: '名前の設定にリポが無い',
+        options: { configs: 'other-repo' },
+        project: 'github.com_acme_board_acme',
+        reason: 'acme/demo is not in project config github.com_acme_board_acme',
+        texts: ['変数 `PECOT_AUTO_PROJECT` の設定 `github.com_acme_board_acme` に、`acme/demo` が無い。', 'pecot-workflow の MCP ツール `project_link` で設定 `github.com_acme_board_acme` にこのリポを足して既定のブランチに入れる。'],
+      },
+      {
+        name: '設定のファイルが JSON でない',
+        options: { configs: 'invalid' },
+        project: undefined,
+        reason: 'invalid config file: ',
+        texts: ['読めなかった理由は `invalid config file: .pecot/config/projects/github.com_acme_board_acme.json: ', 'ファイルの JSON を直すか、pecot-workflow の MCP ツール `project_activate` で設定を作り直して、既定のブランチに入れる。'],
+      },
+    ] satisfies readonly MissingRow[])('$name と、warning の行を出し、原因と直し方を書いた setup-missing のコメントを書いて起動ラベルを外す', async ({ name, options, project, reason, texts }, context) => {
+      await verifies(context, 'PA-AUTO-GATE-11')
+      await explains(`\`auto-gate\` の action のテストです。${name}ために設定を選べない場合に、原因と直し方を書いた \`setup-missing\` のコメントを書き、起動ラベルを外して \`proceed\` を偽にし、step を成功にすることを確認します。`)
+      prepareAuto(options)
+      const github = await startGithub([permissionOf('alice', 'write'), AUTO_POSTED, labelRemoved()])
+
+      const outcome = await step('設定を選べない状態で auto-gate を動かす', async () => await gate('issues', labeled(), project === undefined ? {} : { project }))
+
+      stepSync('出力を確かめる', () => {
+        const written = `${POSTED_LINE} (setup-missing) on Issue acme/demo/7\n${REMOVED_LINE}`
+        const [warning = ''] = outcome.stderr.split('\n', 1)
+        expect(outcome.code).toBe(0)
+        expect(warning.slice(0, `warning: ${reason}`.length)).toBe(`warning: ${reason}`)
+        expect(outcome.stderr.slice(-written.length)).toBe(written)
+        expect(JSON.parse(outcome.stdout)).toEqual(runJson({ reason: warning.slice('warning: '.length) }))
+      })
+      stepSync('コメントの本文と書き込みを確かめる', () => {
+        const body = postedBody(github.requests())
+        expect(body).toContain('<!-- pecot-auto: result=setup-missing run=500 attempt=1 branch=- -->')
+        for (const text of texts) expect(body).toContain(text)
+        expect(body).not.toContain(process.cwd())
+        expect(writesOf(github.requests())).toEqual(['POST /repos/acme/demo/issues/7/comments', `DELETE ${LABEL_PATH}`])
+      })
+    })
+
+    it.for([
+      { name: '[bot]', sender: 'renovate[bot]', rules: [], reason: 'the sender is a bot' },
+      { name: 'read の権限の人', sender: 'alice', rules: [permissionOf('alice', 'read')], reason: 'the sender has no write permission' },
+    ])('ラベルを付けたのが $name なら、warning と skipped の行だけを出し、何も書かずに成功する', async ({ sender, rules, reason }, context) => {
+      await verifies(context, 'PA-AUTO-GATE-15')
+      await explains('`auto-gate` の action のテストです。設定を選べず、ラベルを付けたのが `[bot]` か書き込み権限の無い人の場合に、`warning` と `skipped` の行だけを出し、何も書かずに step を成功にすることを確認します。')
+      prepareAuto({ configs: 'none' })
+      const github = await startGithub(rules)
+
+      const outcome = await step('設定の無い状態で auto-gate を動かす', async () => await gate('issues', labeled(sender)))
+
+      stepSync('出力と書き込みを確かめる', () => {
+        expect(outcome).toEqual({
+          code: 0,
+          stdout: `${JSON.stringify(runJson({ reason }))}\n`,
+          stderr: `warning: acme/demo is not in any project config\n  available: (none)\nskipped: automated fix for Issue acme/demo/7 (${reason})\n`,
+        })
+        expect(writesOf(github.requests())).toEqual([])
+      })
+    })
+
+    it('閉じた Issue なら、設定を選べなくても out-of-scope の結果のコメントを書く', async (context) => {
+      await verifies(context, 'PA-AUTO-GATE-04')
+      await explains('`auto-gate` の action のテストです。設定を選べず、閉じた Issue にラベルが付いた場合に、`setup-missing` でなく `out-of-scope` の結果のコメントを書き、起動ラベルを外すことを確認します。')
+      prepareAuto({ configs: 'none' })
+      const github = await startGithub([permissionOf('alice', 'write'), AUTO_POSTED, labelRemoved()])
+      const file = eventFile({ action: 'labeled', label: { name: 'pecot-auto' }, issue: { number: 7, state: 'closed' }, sender: { login: 'alice' }, repository: REPOSITORY })
+
+      const outcome = await step('閉じた Issue のイベントで auto-gate を動かす', async () => await gate('issues', file))
+
+      stepSync('出力とコメントを確かめる', () => {
+        expect(outcome.code).toBe(0)
+        expect(JSON.parse(outcome.stdout)).toMatchObject({ proceed: false, reason: 'the Issue is closed' })
+        expect(outcome.stderr).toContain(`${POSTED_LINE} (out-of-scope) on Issue acme/demo/7\n${REMOVED_LINE}`)
+        expect(postedBody(github.requests())).toContain('<!-- pecot-auto: result=out-of-scope run=500 attempt=1 branch=- -->')
+      })
+    })
+
+    it('workflow_run で何も書かずに止める run なら、warning と skipped の行だけを出し、何も書かずに成功する', async (context) => {
+      await verifies(context, 'PA-AUTO-GATE-15')
+      await explains('`auto-gate` の action の `workflow_run` イベントのテストです。設定を選べず、自動処理が PR を作っていないブランチの CI の場合に、`warning` と `skipped` の行だけを出し、何も書かずに step を成功にすることを確認します。')
+      prepareAuto({ configs: 'none' })
+      const github = await startGithub([issueComments(), branchSha()])
+
+      const outcome = await step('設定の無い状態で auto-gate を動かす', async () => await gate('workflow_run', workflowRun()))
+
+      stepSync('出力と書き込みを確かめる', () => {
+        const reason = `no PR was created by the automation on ${BRANCH}`
+        expect(outcome).toEqual({
+          code: 0,
+          stdout: `${JSON.stringify(runJson({ reason }))}\n`,
+          stderr: `warning: acme/demo is not in any project config\n  available: (none)\nskipped: automated fix for Issue acme/demo/7 (${reason})\n`,
+        })
+        expect(writesOf(github.requests())).toEqual([])
+      })
+    })
+
+    it('workflow_run で ci-passed を書く run なら、ci-passed の代わりに setup-missing を書き、proceed を偽にする', async (context) => {
+      await verifies(context, 'PA-AUTO-GATE-11')
+      await explains('`auto-gate` の action の `workflow_run` イベントのテストです。設定を選べず、CI が通って `ci-passed` を書く run の場合に、代わりに原因を書いた `setup-missing` を書き、起動ラベルを外して `proceed` を偽にすることを確認します。')
+      prepareAuto({ configs: 'none' })
+      const github = await startGithub([issueComments([botResult('pr-created')]), branchSha(), headRuns(), AUTO_POSTED, labelRemoved()])
+
+      const outcome = await step('設定の無い状態で、CI が通った run の auto-gate を動かす', async () => await gate('workflow_run', workflowRun({ conclusion: 'success' })))
+
+      stepSync('出力とコメントを確かめる', () => {
+        expect(outcome.code).toBe(0)
+        expect(JSON.parse(outcome.stdout)).toEqual(runJson({ reason: 'acme/demo is not in any project config' }))
+        expect(outcome.stderr).toBe(`warning: acme/demo is not in any project config\n  available: (none)\n${POSTED_LINE} (setup-missing) on Issue acme/demo/7\n${REMOVED_LINE}`)
+        const body = postedBody(github.requests())
+        expect(body).toContain('<!-- pecot-auto: result=setup-missing run=500 attempt=1 branch=- -->')
+        expect(body).toContain('既定のブランチの `.pecot/config/projects/` に、プロジェクトの設定が 1 つも無い。')
+      })
+    })
   })
 
   it('イベントのファイルが無いと、何も読まずに入力の誤りで止まる', async (context) => {

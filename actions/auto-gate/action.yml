@@ -1,5 +1,5 @@
 name: pecot auto gate
-description: Decide from the issues or workflow_run event whether the automated fix runs, and of what kind. Post the result comment and remove the trigger label when the Issue is out of scope or the CI fixes reached the limit.
+description: Decide from the issues or workflow_run event whether the automated fix runs, and of what kind. Post the result comment and remove the trigger label when the Issue is out of scope, when the CI fixes reached the limit, or when no project config can be chosen (setup-missing).
 inputs:
   token:
     description: Token to read the Issue and the board and to write the result comment (the App token of the workflow)

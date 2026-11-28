@@ -1,9 +1,9 @@
 import require$$0 from 'process';
 import require$$0$1 from 'buffer';
 import { readFileSync, realpathSync, existsSync, readdirSync, writeFileSync, appendFileSync } from 'node:fs';
+import process$1 from 'node:process';
 import path from 'node:path';
 import { spawn, spawnSync } from 'node:child_process';
-import process$1 from 'node:process';
 import * as os from 'os';
 import os__default from 'os';
 import 'crypto';
@@ -16658,6 +16658,14 @@ function readTextFile(file) {
     }
 }
 
+// ワークフローの動く GitHub のホスト。起動のファイル（entry.ts）と commands の両方が使うので、ここに置く。
+/**
+ワークフローの動く GitHub（GITHUB_SERVER_URL）のホスト。無いか URL でなければ github.com
+*/
+function serverHost() {
+    return URL.parse(process$1.env['GITHUB_SERVER_URL'] ?? '')?.hostname ?? 'github.com';
+}
+
 // GitHub API 操作の例外。Python の cli/core/github/errors.py と同じ階層にする。
 /**
 GitHub API 操作エラーの基底
@@ -17213,16 +17221,6 @@ function stopWith(out, message, kind, code = 1) {
 対象のリポから設定を選ぶ `project` の入力。board sync の `project` と同じ名前の読み方
 */
 const PROJECT_INPUT = string().optional().describe('Name of the project config under .pecot/config/projects (without .json). Without it, the config that includes the target repository; when several do, the active one among them');
-/**
-対象のリポから設定を選ぶ（findConfigFor）。選べなければ、configLookupFailure の文を error の行にして止める
-*/
-function requireConfigFor(out, target, project, commandPath) {
-    const lookup = findConfigFor(target, project);
-    if (lookup.kind === 'found')
-        return lookup.found;
-    const { message, kind } = configLookupFailure(lookup, target, commandPath);
-    return stopWith(out, message, kind);
-}
 
 /**
 例外が持つ子プロセスの生の出力（log）。無いか空なら undefined
@@ -18024,6 +18022,8 @@ function hasReportedSectionViolations(output, body, template, options) {
     return true;
 }
 
+/* eslint-disable @typescript-eslint/prefer-readonly-parameter-types -- GitHubClient は内部の状態を持つ */
+// auto gate・start・finish が共有する、設定の確かめ・環境変数の読み方・GitHub の読み取り。
 const DEFAULT_AUTO_LABEL = 'pecot-auto';
 const DEFAULT_SERVER_URL = 'https://github.com';
 // 環境変数の宣言の確かめ（.githooks/tests/test_nx_env_inputs.py）が名前を拾えるよう、process.env は名前の文字列で読む
@@ -18052,14 +18052,70 @@ function runUrl() {
 function issueDisplay(target) {
     return `Issue ${issuePath(target.owner, target.repository, target.number)}`;
 }
+const PROJECTS_PATH = inlineCode('.pecot/config/projects/');
+const PROJECT_VARIABLE = `変数 ${inlineCode('PECOT_AUTO_PROJECT')}`;
+const ACTIVATE_TOOL = `pecot-workflow の MCP ツール ${inlineCode('project_activate')}`;
+const LINK_TOOL = `pecot-workflow の MCP ツール ${inlineCode('project_link')}`;
+function namesText(names) {
+    return names.map(name => inlineCode(name)).join('・');
+}
 /**
-対象のリポの設定を選び、既定の Status（fields.status）があることを確かめる。無ければ project init を案内して止まる
+findConfigFor が設定を選べなかったときの、結果のコメントに書く原因と直し方
 */
-function requireAutoConfig(out, target, project, commandPath) {
-    const { config } = requireConfigFor(out, target, project, commandPath);
-    return config.project.fields.status === undefined
-        ? stopWith(out, hinted `the project config has no Status field (fields.status)\n${RUN_COLON}${commandHint(['project', 'activate'], { project: String(config.project.number), owner: config.owner })}`, 'not-initialized')
-        : config;
+function configMissingText(lookup, target) {
+    const repository = inlineCode(`${target.owner}/${target.repository}`);
+    switch (lookup.kind) {
+        case 'unknown-project': {
+            const names = listProjectConfigNames();
+            return names.length === 0
+                ? `${PROJECT_VARIABLE} の値 ${inlineCode(lookup.project)} の設定が ${PROJECTS_PATH} に無い。${PROJECTS_PATH} には設定が 1 つも無い。\n\n${ACTIVATE_TOOL} で設定を作って既定のブランチに入れ、${PROJECT_VARIABLE} をその名前にする。`
+                : `${PROJECT_VARIABLE} の値 ${inlineCode(lookup.project)} の設定が ${PROJECTS_PATH} に無い。ある設定は ${namesText(names)} だ。\n\n${PROJECT_VARIABLE} を、ある設定の名前（${inlineCode('.json')} を除く）にする。`;
+        }
+        case 'none': {
+            const names = listProjectConfigNames();
+            return names.length === 0
+                ? `既定のブランチの ${PROJECTS_PATH} に、プロジェクトの設定が 1 つも無い。\n\n${ACTIVATE_TOOL} で設定を作り、既定のブランチに入れる。`
+                : `${repository} を含むプロジェクトの設定が ${PROJECTS_PATH} に無い。ある設定は ${namesText(names)} だ。\n\n${LINK_TOOL} でこのリポを設定に足し、既定のブランチに入れる。`;
+        }
+        case 'ambiguous': {
+            return `${repository} を含むプロジェクトの設定が ${String(lookup.candidates.length)} つあり、使う設定を選べない。このリポを含む設定は ${namesText(lookup.candidates.map(found => found.name))} だ。\n\n${PROJECT_VARIABLE} に、使う設定の名前（${inlineCode('.json')} を除く）を置く。`;
+        }
+        case 'not-in-project': {
+            const name = inlineCode(lookup.found.name);
+            return `${PROJECT_VARIABLE} の設定 ${name} に、${repository} が無い。\n\n${PROJECT_VARIABLE} をこのリポを含む設定の名前にするか、${LINK_TOOL} で設定 ${name} にこのリポを足して既定のブランチに入れる。`;
+        }
+    }
+}
+function invalidConfigText(message) {
+    // 実行の記録の一時のパスを、リポの中のパスにする
+    const relative = message.replaceAll(`${projectRoot()}${path.sep}`, '');
+    return `プロジェクトの設定のファイルを読めない。読めなかった理由は ${inlineCode(relative)} だ。\n\nファイルの JSON を直すか、${ACTIVATE_TOOL} で設定を作り直して、既定のブランチに入れる。`;
+}
+function noStatusText(name) {
+    return `プロジェクトの設定 ${inlineCode(name)} に、Status の欄（${inlineCode('fields.status')}）が無い。\n\n${ACTIVATE_TOOL} で設定を作り直し、既定のブランチに入れる。`;
+}
+/**
+対象のリポの設定を選び、既定の Status（fields.status）があることを確かめる。選べなければ、止めずに原因を返す
+*/
+function lookupAutoConfig(target, project, commandPath) {
+    let lookup;
+    try {
+        lookup = findConfigFor(target, project);
+    }
+    catch (error) {
+        if (!(error instanceof ConfigError))
+            throw error;
+        return { kind: 'missing', message: error.message, failure: 'config-invalid', text: invalidConfigText(error.message) };
+    }
+    if (lookup.kind !== 'found') {
+        const { message, kind } = configLookupFailure(lookup, target, commandPath);
+        return { kind: 'missing', message, failure: kind, text: configMissingText(lookup, target) };
+    }
+    const { name, config } = lookup.found;
+    if (config.project.fields.status !== undefined)
+        return { kind: 'found', config };
+    const message = hinted `the project config has no Status field (fields.status)\n${RUN_COLON}${commandHint(['project', 'activate'], { project: String(config.project.number), owner: config.owner })}`;
+    return { kind: 'missing', message, failure: 'not-initialized', text: noStatusText(name) };
 }
 async function readOrStop(out, what, read) {
     try {
@@ -18223,11 +18279,15 @@ const MISSING_NEEDS_ATTENTION = 'Status option Needs Attention';
 const MISSING_BOARD_ITEM = 'Issue on the board';
 const NO_WAITING = { item: undefined, missing: [] };
 /**
-結果が待ちの値を書くものなら、ボード項目を引き、待ちの値の選択肢があるかを確かめる。書けないときは warning の行を出す
+結果が待ちの値を書くものなら、ボード項目を引き、待ちの値の選択肢があるかを確かめる。書けないときは warning の行を出す。
+設定が無くてよいのは、待ちの値を書かない結果だけ
 */
 async function waitingTargetOf(out, client, config, target, result) {
     if (!resultEffects(result).setsWaiting)
         return NO_WAITING;
+    /* v8 ignore next -- 設定を選べないときに書くのは、待ちの値を書かない setup-missing・out-of-scope だけ */
+    if (config === undefined)
+        throw new TypeError(`the result ${result} sets the Status and needs the project config`);
     const display = issueDisplay(target);
     const item = await readOrStop(out, `the board item of ${display}`, async () => await client.getItemIdByIssue(config.project.id, target.owner, target.repository, target.number));
     if (item === undefined) {
@@ -18271,6 +18331,9 @@ async function applyResultEffects(out, client, config, target, result, waiting) 
     const display = issueDisplay(target);
     const { item } = waiting;
     if (item !== undefined && resultEffects(result).setsWaiting) {
+        /* v8 ignore next -- item が入るのは、waitingTargetOf が設定を読めたときだけ */
+        if (config === undefined)
+            throw new TypeError(`the result ${result} sets the Status and needs the project config`);
         try {
             await setIssueField(client, config, item, 'status', NEEDS_ATTENTION_KEY);
         }
@@ -21571,6 +21634,7 @@ async function readIssueSnapshotWithReadout(client, config, reference, blockedBy
     return { kind: 'read', snapshot, issue: readout.issue };
 }
 
+/* eslint-disable @typescript-eslint/prefer-readonly-parameter-types -- GitHubClient は内部の状態を持つ */
 // auto-finish。AI の後の step（always()）と setup job が呼ぶ。結果を決めてコメントを書き、待ちの値を書き、起動ラベルを外す。
 const PATH = ['auto', 'finish'];
 const AUTO_FINISH_INPUT = object({
@@ -21670,13 +21734,34 @@ function decideDirect(out, mode) {
 function skipWritten(out, target) {
     settle(out, { verb: 'skip', target: `auto result comment on ${issueDisplay(target)} (this run already posted one)` });
 }
+// Issue の Development を読むのに設定が要る
+async function markerBranchOf(out, client, config, target) {
+    const display = issueDisplay(target);
+    const repository = { owner: target.owner, repository: target.repository };
+    const snapshot = await readOrStop(out, display, async () => await readIssueSnapshot(client, config, { repository, number: target.number }));
+    return snapshot.kind === 'unreadable'
+        ? stopWith(out, `could not read ${display}: ${snapshot.reason}`, 'github-api')
+        : markerBranch(snapshot.target.branches, snapshot.target.pullRequests, target.number);
+}
+function withMissingText(decided, missing) {
+    const body = [decided.body?.trim() ?? '', missing.text].filter(text => text !== '').join('\n\n');
+    return { result: decided.result, body };
+}
 async function finish(out, input) {
     const mode = modeOf(out, input);
     const target = parseIssueReferenceOrExit(out, undefined, input.issue_ref);
     const repository = { owner: target.owner, repository: target.repository };
-    const config = requireAutoConfig(out, repository, input.project, PATH);
-    const decided = mode.kind === 'ensure' ? decideEnsure(out, mode) : decideDirect(out, mode);
-    const client = createGitHubClient(out, config.host);
+    const lookup = lookupAutoConfig(repository, input.project, PATH);
+    // setup-missing だけは、設定を選べなくても、本文の後に設定の原因を足して書く
+    if (lookup.kind === 'missing') {
+        if (mode.kind !== 'direct' || mode.result !== 'setup-missing')
+            stopWith(out, lookup.message, lookup.failure);
+        out.warning(lookup.message);
+    }
+    const config = lookup.kind === 'found' ? lookup.config : undefined;
+    const given = mode.kind === 'ensure' ? decideEnsure(out, mode) : decideDirect(out, mode);
+    const decided = lookup.kind === 'missing' ? withMissingText(given, lookup) : given;
+    const client = createGitHubClient(out, config?.host ?? serverHost());
     const display = issueDisplay(target);
     const run = runIdentity();
     if (run !== undefined) {
@@ -21690,10 +21775,7 @@ async function finish(out, input) {
             return;
         }
     }
-    const snapshot = await readOrStop(out, display, async () => await readIssueSnapshot(client, config, { repository, number: target.number }));
-    if (snapshot.kind === 'unreadable')
-        return stopWith(out, `could not read ${display}: ${snapshot.reason}`, 'github-api');
-    const branch = markerBranch(snapshot.target.branches, snapshot.target.pullRequests, target.number);
+    const branch = config === undefined ? NO_BRANCH : await markerBranchOf(out, client, config, target);
     const url = await writeAutoResult(out, client, config, target, { result: decided.result, branch, ...decided.body !== undefined && { body: decided.body } });
     if (url !== undefined)
         out.data(url);
@@ -50522,15 +50604,14 @@ function referenceInput(name) {
     return repository === '' ? value : `${repository}/${value}`;
 }
 /**
-token の input を、処理の GitHub のクライアントが読む環境変数に渡す。ホストはワークフローの動く GitHub（GITHUB_SERVER_URL）
+token の input を、処理の GitHub のクライアントが読む環境変数に渡す。ホストは serverHost
 */
 function passToken() {
     const token = getInput('token');
     if (token.length === 0)
         return;
     setSecret(token);
-    const host = URL.parse(process$1.env['GITHUB_SERVER_URL'] ?? '')?.hostname ?? 'github.com';
-    process$1.env[getEnvironmentVariableName(host)] = token;
+    process$1.env[getEnvironmentVariableName(serverHost())] = token;
 }
 /**
 入力を確かめて処理を呼び、終了コードを返す。0 でなければ step を失敗にする
