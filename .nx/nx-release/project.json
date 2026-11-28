@@ -91,14 +91,18 @@
         "{workspaceRoot}/libs/interface-spec/src/vitest/unique-titles.ts",
         "{workspaceRoot}/libs/interface-spec/src/vitest/allure-reporter.ts",
         "{workspaceRoot}/libs/interface-spec/src/vitest/report-labels.ts",
-        "{workspaceRoot}/libs/interface-spec/src/vitest/explains.ts"
+        "{workspaceRoot}/libs/interface-spec/src/vitest/explains.ts",
+        "{workspaceRoot}/libs/interface-spec/src/vitest/step.ts",
+        "{workspaceRoot}/.githooks/scripts/test_report/step-gate.mjs",
+        "{workspaceRoot}/.githooks/scripts/test_report/step-gate.sh",
+        "{workspaceRoot}/.githooks/scripts/run-pnpm.sh"
       ],
       "outputs": ["{projectRoot}/test-results/test-unit/allure-results"],
       "metadata": {
         "description": "PecotVersionActions と dependabot-plans の単体テスト。inputs は、nx の実体の版を runtime 入力（node -p）で見る。root の pnpm-lock.yaml は .nxignore で入力から外れるため、lock ではなく実体を見る (#1225)。"
       },
       "options": {
-        "command": "rm -rf test-results/test-unit/allure-results && vitest run",
+        "command": "rm -rf test-results/test-unit/allure-results && vitest run && bash ../../.githooks/scripts/test_report/step-gate.sh test-results/test-unit/allure-results",
         "cwd": ".nx/nx-release"
       }
     }

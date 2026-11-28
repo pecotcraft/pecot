@@ -339,6 +339,7 @@ pytest では `allure.dynamic.severity()` を使いません。conftest が付�
 | 共通の関数 | テストが共通で呼ぶ関数は、関数の中に step を持つ。`.githooks/tests/conftest.py` の `run_script`・`git`・`git_rev_parse`・`git_repo` が返す関数がそうなっている |
 
 pytest の fixture の準備の中で呼んだ step は、レポートの「セットアップ」に出て、テストの step に数えません。テストの本体にも step を書きます。
+vitest の `beforeAll`・`beforeEach` の中では step を呼びません。allure-vitest は、そこで呼んだ step をテストの step に数えます。`beforeAll` なら suite のすべてのテストに写り、本体に step の無いテストも gate を通ります。
 Allure の runtime を差し替えて確かめるテストでは、差し替えの間の step が本物の reporter に届きません。step は差し替えの外で書きます。
 
 ### step の無いテストを止める
@@ -357,7 +358,8 @@ passed のテストのうち、名前の付いた step を 1 つも持たない�
   - `text-rules`・`workflow-core` の `test-unit`
   - `interface-spec:test-unit`・`test-site`
   - `pecot-workflow:test-cli`・`test-hooks`・`test-skills`
-  - `pecot-visual:test-cli`
+  - `pecot-visual:test-cli`・`test-slidev`
+  - `nx-release:test-unit`
 - ほかのレーンは、テストに step を書き終えたら、コマンドの最後に gate を足す
 
 ## テストから bash を呼ぶ

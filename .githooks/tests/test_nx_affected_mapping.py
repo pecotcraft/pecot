@@ -439,6 +439,23 @@ def _lanes_reading(lane_input_files: dict[str, set[str]], changed_file: str) -> 
                     "workflow-core:test-unit",
                 },
             ),
+            # step の無いテストを止める quality gate。gate を置いたレーンだけに届く (#814, #839)。
+            (
+                ".githooks/scripts/test_report/step-gate.mjs",
+                {
+                    "githooks:test-checks",
+                    "githooks:test-ci",
+                    "githooks:test-nx-affected",
+                    "githooks:test-nx-cache",
+                    "interface-spec:test-unit",
+                    "interface-spec:test-site",
+                    "nx-release:test-unit",
+                    "pecot-visual:test-slidev",
+                    "pecot-workflow:test-cli",
+                    "text-rules:test-unit",
+                    "workflow-core:test-unit",
+                },
+            ),
             # テストレポートを作るスクリプト。test-site は、このスクリプトが作るレポートを tag で絞り込めるかを確かめる (#695)。
             (
                 ".githooks/scripts/test_report/generate.py",

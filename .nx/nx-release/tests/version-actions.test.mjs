@@ -6,6 +6,7 @@ import path from "node:path";
 import { test } from "vitest";
 
 import { explains } from "../../../libs/interface-spec/src/vitest/explains.js";
+import { step, stepSync } from "../../../libs/interface-spec/src/vitest/step.js";
 
 // src は CommonJS なので、Node の require で読む。
 const require = createRequire(import.meta.url);
@@ -38,25 +39,27 @@ const COPILOT = "plugins/pecot-workflow/plugin.json";
 test("先頭の plugin.json から現在の version を読む", async () => {
   await explains("先頭の `plugin.json` から現在の版を読み取る `readCurrentVersionFromSourceManifest` のテストです。先頭の `plugin.json` の `version` を、現在の版とそのパスとして返すことを確認します。");
   const tree = makeTree({ [CLAUDE]: '{"name":"pecot-w","version":"1.29.3"}\n' });
-  const result = await makeActions([CLAUDE]).readCurrentVersionFromSourceManifest(tree);
-  assert.deepEqual(result, { currentVersion: "1.29.3", manifestPath: CLAUDE });
+  const result = await step("現在の版を読む", () => makeActions([CLAUDE]).readCurrentVersionFromSourceManifest(tree));
+  stepSync("読んだ版とパスを比べる", () => {
+    assert.deepEqual(result, { currentVersion: "1.29.3", manifestPath: CLAUDE });
+  });
 });
 
 test("version が空なら throw する", async () => {
   await explains("`plugin.json` から現在の版を読み取る `readCurrentVersionFromSourceManifest` のテストです。`version` が空文字列の場合に、`version` フィールドに関する例外が発生することを確認します。");
   const tree = makeTree({ [CLAUDE]: '{"name":"pecot-w","version":""}\n' });
-  await assert.rejects(
-    makeActions([CLAUDE]).readCurrentVersionFromSourceManifest(tree),
-    /version フィールド/,
-  );
+  const error = await step("現在の版を読む", () => makeActions([CLAUDE]).readCurrentVersionFromSourceManifest(tree).then(() => null, (e) => e));
+  stepSync("例外の文言を比べる", () => {
+    assert.match(String(error), /version フィールド/);
+  });
 });
 
 test("manifestsToUpdate が空なら throw する", async () => {
   await explains("`plugin.json` から現在の版を読み取る `readCurrentVersionFromSourceManifest` のテストです。`manifestsToUpdate` が空の場合に、その旨の例外が発生することを確認します。");
-  await assert.rejects(
-    makeActions([]).readCurrentVersionFromSourceManifest(makeTree({})),
-    /manifestsToUpdate が空/,
-  );
+  const error = await step("現在の版を読む", () => makeActions([]).readCurrentVersionFromSourceManifest(makeTree({})).then(() => null, (e) => e));
+  stepSync("例外の文言を比べる", () => {
+    assert.match(String(error), /manifestsToUpdate が空/);
+  });
 });
 
 test("両配布チャネルの plugin.json の version を書き換え、他のフィールドを保つ", async () => {
@@ -65,13 +68,15 @@ test("両配布チャネルの plugin.json の version を書き換え、他の�
     [CLAUDE]: '{"name":"pecot-w","version":"1.29.3"}\n',
     [COPILOT]: '{"name":"pecot-w","version":"1.29.3","$schema":"https://agent-plugins.org/schemas/1.0.0/plugin.schema.json"}\n',
   });
-  const logs = await makeActions([CLAUDE, COPILOT]).updateProjectVersion(tree, "2.0.0");
-  assert.equal(logs.length, 2);
-  assert.deepEqual(JSON.parse(tree.get(CLAUDE)), { name: "pecot-w", version: "2.0.0" });
-  assert.deepEqual(JSON.parse(tree.get(COPILOT)), {
-    name: "pecot-w",
-    version: "2.0.0",
-    $schema: "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json",
+  const logs = await step("版を上げる", () => makeActions([CLAUDE, COPILOT]).updateProjectVersion(tree, "2.0.0"));
+  stepSync("書き換えた plugin.json を比べる", () => {
+    assert.equal(logs.length, 2);
+    assert.deepEqual(JSON.parse(tree.get(CLAUDE)), { name: "pecot-w", version: "2.0.0" });
+    assert.deepEqual(JSON.parse(tree.get(COPILOT)), {
+      name: "pecot-w",
+      version: "2.0.0",
+      $schema: "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json",
+    });
   });
 });
 
@@ -84,13 +89,15 @@ test("Agent Plugins 1.0 形式のルートの plugin.json も更新し、$schema
     [root]:
       '{"$schema":"https://agent-plugins.org/schemas/1.0.0/plugin.schema.json","name":"pecot-v","version":"0.67.0"}\n',
   });
-  const logs = await makeActions([claude, root]).updateProjectVersion(tree, "0.68.0");
-  assert.equal(logs.length, 2);
-  assert.deepEqual(JSON.parse(tree.get(claude)), { name: "pecot-v", version: "0.68.0" });
-  assert.deepEqual(JSON.parse(tree.get(root)), {
-    $schema: "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json",
-    name: "pecot-v",
-    version: "0.68.0",
+  const logs = await step("版を上げる", () => makeActions([claude, root]).updateProjectVersion(tree, "0.68.0"));
+  stepSync("書き換えた plugin.json を比べる", () => {
+    assert.equal(logs.length, 2);
+    assert.deepEqual(JSON.parse(tree.get(claude)), { name: "pecot-v", version: "0.68.0" });
+    assert.deepEqual(JSON.parse(tree.get(root)), {
+      $schema: "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json",
+      name: "pecot-v",
+      version: "0.68.0",
+    });
   });
 });
 
@@ -100,17 +107,19 @@ test("末尾改行の有無を元の manifest に合わせる", async () => {
     [CLAUDE]: '{"version":"1.0.0"}\n',
     [COPILOT]: '{"version":"1.0.0"}',
   });
-  await makeActions([CLAUDE, COPILOT]).updateProjectVersion(tree, "1.1.0");
-  assert.ok(tree.get(CLAUDE).endsWith("}\n"));
-  assert.ok(tree.get(COPILOT).endsWith("}"));
+  await step("版を上げる", () => makeActions([CLAUDE, COPILOT]).updateProjectVersion(tree, "1.1.0"));
+  stepSync("末尾の改行を比べる", () => {
+    assert.ok(tree.get(CLAUDE).endsWith("}\n"));
+    assert.ok(tree.get(COPILOT).endsWith("}"));
+  });
 });
 
 test("manifest を読めなければ throw する", async () => {
   await explains("版を更新する `updateProjectVersion` のテストです。`plugin.json` が存在しない場合に、読み取れない旨の例外が発生することを確認します。");
-  await assert.rejects(
-    makeActions([CLAUDE]).updateProjectVersion(makeTree({}), "1.1.0"),
-    /manifest を読めません/,
-  );
+  const error = await step("版を上げる", () => makeActions([CLAUDE]).updateProjectVersion(makeTree({}), "1.1.0").then(() => null, (e) => e));
+  stepSync("例外の文言を比べる", () => {
+    assert.match(String(error), /manifest を読めません/);
+  });
 });
 
 // --- MCP の登録（.mcp.json・mcp.json）の npm の版 ---
@@ -149,17 +158,19 @@ test(".mcp.json・mcp.json の @pecot/<名前>-mcp の版だけを書き換え�
     [TOOLS_MCP]: TOOLS_MCP_BEFORE,
     [TOOLS_AGENT_MCP]: TOOLS_AGENT_MCP_BEFORE,
   });
-  const logs = await makeActions([TOOLS_CLAUDE], "pecot-tools").updateProjectVersion(tree, "4.0.0-rc.0");
-  assert.equal(tree.get(TOOLS_MCP), TOOLS_MCP_BEFORE.replace("@pecot/tools-mcp@3.1.0", "@pecot/tools-mcp@4.0.0-rc.0"));
-  assert.equal(
-    tree.get(TOOLS_AGENT_MCP),
-    TOOLS_AGENT_MCP_BEFORE.replace("@pecot/tools-mcp@3.1.0", "@pecot/tools-mcp@4.0.0-rc.0"),
-  );
-  assert.deepEqual(logs, [
-    `Updated ${TOOLS_CLAUDE} to 4.0.0-rc.0`,
-    `Updated ${TOOLS_MCP} to 4.0.0-rc.0`,
-    `Updated ${TOOLS_AGENT_MCP} to 4.0.0-rc.0`,
-  ]);
+  const logs = await step("版を上げる", () => makeActions([TOOLS_CLAUDE], "pecot-tools").updateProjectVersion(tree, "4.0.0-rc.0"));
+  stepSync("書き換えた登録ファイルとログを比べる", () => {
+    assert.equal(tree.get(TOOLS_MCP), TOOLS_MCP_BEFORE.replace("@pecot/tools-mcp@3.1.0", "@pecot/tools-mcp@4.0.0-rc.0"));
+    assert.equal(
+      tree.get(TOOLS_AGENT_MCP),
+      TOOLS_AGENT_MCP_BEFORE.replace("@pecot/tools-mcp@3.1.0", "@pecot/tools-mcp@4.0.0-rc.0"),
+    );
+    assert.deepEqual(logs, [
+      `Updated ${TOOLS_CLAUDE} to 4.0.0-rc.0`,
+      `Updated ${TOOLS_MCP} to 4.0.0-rc.0`,
+      `Updated ${TOOLS_AGENT_MCP} to 4.0.0-rc.0`,
+    ]);
+  });
 });
 
 const WORKFLOW_CLAUDE = "plugins/pecot-workflow/.claude-plugin/plugin.json";
@@ -187,17 +198,19 @@ test("pecot-workflow の .mcp.json・mcp.json は @pecot/workflow-mcp の版だ�
     [WORKFLOW_MCP]: WORKFLOW_MCP_BEFORE,
     [WORKFLOW_AGENT_MCP]: WORKFLOW_AGENT_MCP_BEFORE,
   });
-  const logs = await makeActions([WORKFLOW_CLAUDE]).updateProjectVersion(tree, "11.0.0");
-  assert.equal(tree.get(WORKFLOW_MCP), WORKFLOW_MCP_BEFORE.replace("@pecot/workflow-mcp@10.1.0", "@pecot/workflow-mcp@11.0.0"));
-  assert.equal(
-    tree.get(WORKFLOW_AGENT_MCP),
-    WORKFLOW_AGENT_MCP_BEFORE.replace("@pecot/workflow-mcp@10.1.0", "@pecot/workflow-mcp@11.0.0"),
-  );
-  assert.deepEqual(logs, [
-    `Updated ${WORKFLOW_CLAUDE} to 11.0.0`,
-    `Updated ${WORKFLOW_MCP} to 11.0.0`,
-    `Updated ${WORKFLOW_AGENT_MCP} to 11.0.0`,
-  ]);
+  const logs = await step("版を上げる", () => makeActions([WORKFLOW_CLAUDE]).updateProjectVersion(tree, "11.0.0"));
+  stepSync("書き換えた登録ファイルとログを比べる", () => {
+    assert.equal(tree.get(WORKFLOW_MCP), WORKFLOW_MCP_BEFORE.replace("@pecot/workflow-mcp@10.1.0", "@pecot/workflow-mcp@11.0.0"));
+    assert.equal(
+      tree.get(WORKFLOW_AGENT_MCP),
+      WORKFLOW_AGENT_MCP_BEFORE.replace("@pecot/workflow-mcp@10.1.0", "@pecot/workflow-mcp@11.0.0"),
+    );
+    assert.deepEqual(logs, [
+      `Updated ${WORKFLOW_CLAUDE} to 11.0.0`,
+      `Updated ${WORKFLOW_MCP} to 11.0.0`,
+      `Updated ${WORKFLOW_AGENT_MCP} to 11.0.0`,
+    ]);
+  });
 });
 
 test("ほかの project の npm の指定は書き換えない", async () => {
@@ -208,9 +221,11 @@ test("ほかの project の npm の指定は書き換えない", async () => {
     [visualClaude]: '{"name":"pecot-v","version":"0.67.0"}\n',
     "plugins/pecot-visual/.mcp.json": visualMcp,
   });
-  const logs = await makeActions([visualClaude], "pecot-visual").updateProjectVersion(tree, "0.68.0");
-  assert.equal(tree.get("plugins/pecot-visual/.mcp.json"), visualMcp);
-  assert.deepEqual(logs, [`Updated ${visualClaude} to 0.68.0`]);
+  const logs = await step("版を上げる", () => makeActions([visualClaude], "pecot-visual").updateProjectVersion(tree, "0.68.0"));
+  stepSync("登録ファイルが変わらないことを比べる", () => {
+    assert.equal(tree.get("plugins/pecot-visual/.mcp.json"), visualMcp);
+    assert.deepEqual(logs, [`Updated ${visualClaude} to 0.68.0`]);
+  });
 });
 
 test("pecot-visual の @pecot/visual-mcp の版だけを書き換え、@playwright/mcp の版は残す", async () => {
@@ -221,21 +236,25 @@ test("pecot-visual の @pecot/visual-mcp の版だけを書き換え、@playwrig
     [visualClaude]: '{"name":"pecot-v","version":"3.1.0"}\n',
     "plugins/pecot-visual/.mcp.json": visualMcpBefore,
   });
-  const logs = await makeActions([visualClaude], "pecot-visual").updateProjectVersion(tree, "4.0.0");
-  assert.equal(
-    tree.get("plugins/pecot-visual/.mcp.json"),
-    visualMcpBefore.replace("@pecot/visual-mcp@3.1.0", "@pecot/visual-mcp@4.0.0"),
-  );
-  assert.deepEqual(logs, [`Updated ${visualClaude} to 4.0.0`, "Updated plugins/pecot-visual/.mcp.json to 4.0.0"]);
+  const logs = await step("版を上げる", () => makeActions([visualClaude], "pecot-visual").updateProjectVersion(tree, "4.0.0"));
+  stepSync("書き換えた登録ファイルとログを比べる", () => {
+    assert.equal(
+      tree.get("plugins/pecot-visual/.mcp.json"),
+      visualMcpBefore.replace("@pecot/visual-mcp@3.1.0", "@pecot/visual-mcp@4.0.0"),
+    );
+    assert.deepEqual(logs, [`Updated ${visualClaude} to 4.0.0`, "Updated plugins/pecot-visual/.mcp.json to 4.0.0"]);
+  });
 });
 
 test(".mcp.json・mcp.json が無ければ何もしない", async () => {
   await explains("MCP の登録ファイルの版を更新する `updateProjectVersion` のテストです。`.mcp.json` と `mcp.json` が存在しない場合に、ファイルを作成せず、`plugin.json` の更新のログだけを出力することを確認します。");
   const tree = makeTree({ [TOOLS_CLAUDE]: '{"name":"pecot-t","version":"3.1.0"}\n' });
-  const logs = await makeActions([TOOLS_CLAUDE], "pecot-tools").updateProjectVersion(tree, "4.0.0");
-  assert.equal(tree.exists(TOOLS_MCP), false);
-  assert.equal(tree.exists(TOOLS_AGENT_MCP), false);
-  assert.deepEqual(logs, [`Updated ${TOOLS_CLAUDE} to 4.0.0`]);
+  const logs = await step("版を上げる", () => makeActions([TOOLS_CLAUDE], "pecot-tools").updateProjectVersion(tree, "4.0.0"));
+  stepSync("ファイルが作られないことを比べる", () => {
+    assert.equal(tree.exists(TOOLS_MCP), false);
+    assert.equal(tree.exists(TOOLS_AGENT_MCP), false);
+    assert.deepEqual(logs, [`Updated ${TOOLS_CLAUDE} to 4.0.0`]);
+  });
 });
 
 // --- 実 project.json から init() 経由で manifest を展開する ---
@@ -283,21 +302,25 @@ for (const [dir, expected] of Object.entries(EXPECTED_MANIFESTS)) {
     await explains(`${dir} のプロジェクト設定から \`plugin.json\` を求める \`init\` のテストです。\`project.json\` の \`manifestRootsToUpdate\` が、実在する 2 つの \`plugin.json\` に展開され、すべて同じ版であることを確認します。`);
     const { projectGraphNode, finalConfigForProject } = readProject(`plugins/${dir}`);
     const actions = new PecotVersionActions({}, projectGraphNode, finalConfigForProject);
-    await actions.init(fsTree);
-    assert.deepEqual(actions.validManifestFilenames, ["plugin.json"]);
-    assert.deepEqual(
-      actions.manifestsToUpdate.map((m) => m.manifestPath),
-      expected,
-    );
-    for (const { manifestPath } of actions.manifestsToUpdate) {
-      assert.ok(fsTree.exists(manifestPath), `${manifestPath} が存在しない`);
-    }
-    const { currentVersion } = await actions.readCurrentVersionFromSourceManifest(fsTree);
-    assert.match(currentVersion, /^\d+\.\d+\.\d+/);
-    // 展開した manifest はすべて同じ版（bump の前提）。
-    for (const { manifestPath } of actions.manifestsToUpdate) {
-      assert.equal(JSON.parse(fsTree.read(manifestPath).toString()).version, currentVersion, manifestPath);
-    }
+    await step("manifest を展開する", () => actions.init(fsTree));
+    stepSync("展開した manifest を比べる", () => {
+      assert.deepEqual(actions.validManifestFilenames, ["plugin.json"]);
+      assert.deepEqual(
+        actions.manifestsToUpdate.map((m) => m.manifestPath),
+        expected,
+      );
+      for (const { manifestPath } of actions.manifestsToUpdate) {
+        assert.ok(fsTree.exists(manifestPath), `${manifestPath} が存在しない`);
+      }
+    });
+    const { currentVersion } = await step("現在の版を読む", () => actions.readCurrentVersionFromSourceManifest(fsTree));
+    stepSync("版を比べる", () => {
+      assert.match(currentVersion, /^\d+\.\d+\.\d+/);
+      // 展開した manifest はすべて同じ版（bump の前提）。
+      for (const { manifestPath } of actions.manifestsToUpdate) {
+        assert.equal(JSON.parse(fsTree.read(manifestPath).toString()).version, currentVersion, manifestPath);
+      }
+    });
   });
 }
 
@@ -309,17 +332,21 @@ test("libs/text-rules: init() が実体の package.json に展開する", async 
   await explains("`libs/text-rules` の `init` のテストです。`manifestRootsToUpdate` が実体の `package.json` に展開され、現在の版を読み取れることを確認します。");
   const { projectGraphNode, finalConfigForProject } = readProject("libs/text-rules");
   const actions = new PecotPackageVersionActions({}, projectGraphNode, finalConfigForProject);
-  await actions.init(fsTree);
-  assert.deepEqual(actions.validManifestFilenames, ["package.json"]);
-  assert.deepEqual(
-    actions.manifestsToUpdate.map((m) => m.manifestPath),
-    LIB_MANIFESTS,
-  );
-  const { currentVersion } = await actions.readCurrentVersionFromSourceManifest(fsTree);
-  assert.match(currentVersion, /^\d+\.\d+\.\d+/);
-  for (const { manifestPath } of actions.manifestsToUpdate) {
-    assert.equal(JSON.parse(fsTree.read(manifestPath).toString()).version, currentVersion, manifestPath);
-  }
+  await step("manifest を展開する", () => actions.init(fsTree));
+  stepSync("展開した manifest を比べる", () => {
+    assert.deepEqual(actions.validManifestFilenames, ["package.json"]);
+    assert.deepEqual(
+      actions.manifestsToUpdate.map((m) => m.manifestPath),
+      LIB_MANIFESTS,
+    );
+  });
+  const { currentVersion } = await step("現在の版を読む", () => actions.readCurrentVersionFromSourceManifest(fsTree));
+  stepSync("版を比べる", () => {
+    assert.match(currentVersion, /^\d+\.\d+\.\d+/);
+    for (const { manifestPath } of actions.manifestsToUpdate) {
+      assert.equal(JSON.parse(fsTree.read(manifestPath).toString()).version, currentVersion, manifestPath);
+    }
+  });
 });
 
 test("libs/text-rules: package.json の version を書き換え、他のフィールドを保つ", async () => {
@@ -330,12 +357,14 @@ test("libs/text-rules: package.json の version を書き換え、他のフィ�
   const actions = Object.create(PecotPackageVersionActions.prototype);
   actions.manifestsToUpdate = LIB_MANIFESTS.map((manifestPath) => ({ manifestPath }));
   actions.projectGraphNode = { name: "text-rules", data: { root: "libs/text-rules" } };
-  const logs = await actions.updateProjectVersion(tree, "0.1.0");
-  assert.equal(logs.length, 1);
-  assert.deepEqual(JSON.parse(tree.get("libs/text-rules/package.json")), {
-    name: "@pecot/text-rules-src",
-    version: "0.1.0",
-    type: "module",
+  const logs = await step("版を上げる", () => actions.updateProjectVersion(tree, "0.1.0"));
+  stepSync("書き換えた package.json を比べる", () => {
+    assert.equal(logs.length, 1);
+    assert.deepEqual(JSON.parse(tree.get("libs/text-rules/package.json")), {
+      name: "@pecot/text-rules-src",
+      version: "0.1.0",
+      type: "module",
+    });
   });
 });
 
@@ -360,14 +389,17 @@ test.for([
   await explains("release の依存を読み取る `readDependencies` のテストです。nx の標準の実装が除外する `implicit` の辺も、`static` の辺と同じく依存として返すことを確認します。");
   const actions = Object.create(Actions.prototype);
   actions.projectGraphNode = { name: "pecot-actions", data: { root: "actions" } };
-  assert.deepEqual(
-    await actions.readDependencies(makeTree({}), PROJECT_GRAPH),
-    PROJECT_GRAPH.dependencies["pecot-actions"],
-  );
+  const dependencies = await step("release の依存を読む", () => actions.readDependencies(makeTree({}), PROJECT_GRAPH));
+  stepSync("依存を比べる", () => {
+    assert.deepEqual(dependencies, PROJECT_GRAPH.dependencies["pecot-actions"]);
+  });
 });
 
 test("project graph に依存の辺が無い project では、空の配列を返す", async () => {
   await explains("release の依存を読み取る `readDependencies` のテストです。project graph に依存の項目が存在しない場合に、空の配列を返すことを確認します。");
   const actions = makeActions([], "pecot-tools");
-  assert.deepEqual(await actions.readDependencies(makeTree({}), PROJECT_GRAPH), []);
+  const dependencies = await step("release の依存を読む", () => actions.readDependencies(makeTree({}), PROJECT_GRAPH));
+  stepSync("依存が空であることを比べる", () => {
+    assert.deepEqual(dependencies, []);
+  });
 });

@@ -4,6 +4,7 @@ import { createRequire } from "node:module";
 import { test } from "vitest";
 
 import { explains } from "../../../libs/interface-spec/src/vitest/explains.js";
+import { step, stepSync } from "../../../libs/interface-spec/src/vitest/step.js";
 
 // src は CommonJS なので、Node の require で読む。
 const require = createRequire(import.meta.url);
@@ -45,12 +46,14 @@ test("package.json の版を上げ、正と写しの雛形の版の印を書き�
     [COPY]: uses("1.0.0"),
     "actions/templates/README.md": uses("1.0.0"),
   });
-  const logs = await makeActions().updateProjectVersion(tree, "1.1.0");
-  assert.deepEqual(JSON.parse(tree.get(MANIFEST)), { name: "@pecot/pecot-actions", version: "1.1.0" });
-  assert.equal(tree.get(TEMPLATE), uses("1.1.0"));
-  assert.equal(tree.get(COPY), uses("1.1.0"));
-  assert.equal(tree.get("actions/templates/README.md"), uses("1.0.0"));
-  assert.equal(logs.length, 3);
+  const logs = await step("版を上げる", () => makeActions().updateProjectVersion(tree, "1.1.0"));
+  stepSync("書き換えた雛形を比べる", () => {
+    assert.deepEqual(JSON.parse(tree.get(MANIFEST)), { name: "@pecot/pecot-actions", version: "1.1.0" });
+    assert.equal(tree.get(TEMPLATE), uses("1.1.0"));
+    assert.equal(tree.get(COPY), uses("1.1.0"));
+    assert.equal(tree.get("actions/templates/README.md"), uses("1.0.0"));
+    assert.equal(logs.length, 3);
+  });
 });
 
 test("前の版で始まる別の版の印は書き換えない", async () => {
@@ -60,6 +63,8 @@ test("前の版で始まる別の版の印は書き換えない", async () => {
     [MANIFEST]: '{"name":"@pecot/pecot-actions","version":"1.0.1"}\n',
     [TEMPLATE]: text,
   });
-  await makeActions().updateProjectVersion(tree, "1.0.2");
-  assert.equal(tree.get(TEMPLATE), text);
+  await step("版を上げる", () => makeActions().updateProjectVersion(tree, "1.0.2"));
+  stepSync("雛形が変わらないことを比べる", () => {
+    assert.equal(tree.get(TEMPLATE), text);
+  });
 });

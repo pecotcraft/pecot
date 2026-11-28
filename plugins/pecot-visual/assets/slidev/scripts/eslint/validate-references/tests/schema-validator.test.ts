@@ -2,6 +2,7 @@ import { describe, it } from 'vitest';
 import assert from 'node:assert/strict';
 import { validateSchema } from '../lib/schema-validator.ts';
 import { explains } from '../../../../../../../../libs/interface-spec/src/vitest/explains.js';
+import { stepSync } from '../../../../../../../../libs/interface-spec/src/vitest/step.js';
 
 describe('schema-validator', () => {
   describe('layout files', () => {
@@ -19,9 +20,11 @@ describe('schema-validator', () => {
         anti_patterns: ['Avoid long text'],
         examples: [{ name: 'Basic', frontmatter: '---\nlayout: cover\n---' }],
       };
-      const result = validateSchema(data);
-      assert.equal(result.valid, true);
-      assert.equal(result.errors.length, 0);
+      const result = stepSync('validateSchema で検証する', () => validateSchema(data));
+      stepSync('結果を比べる', () => {
+        assert.equal(result.valid, true);
+        assert.equal(result.errors.length, 0);
+      });
     });
 
     it('props を持つレイアウトのファイルを渡すと、検証を通す', async () => {
@@ -39,8 +42,10 @@ describe('schema-validator', () => {
         anti_patterns: ['Avoid long text'],
         examples: [{ name: 'Basic', frontmatter: '---\nlayout: cover\n---' }],
       };
-      const result = validateSchema(data);
-      assert.equal(result.valid, true);
+      const result = stepSync('validateSchema で検証する', () => validateSchema(data));
+      stepSync('結果を比べる', () => {
+        assert.equal(result.valid, true);
+      });
     });
 
     it('props を持たないレイアウトのファイルを渡すと、検証を通す', async () => {
@@ -57,8 +62,10 @@ describe('schema-validator', () => {
         anti_patterns: ['Do not skip'],
         examples: [{ name: 'Basic', frontmatter: '---\nlayout: end\n---' }],
       };
-      const result = validateSchema(data);
-      assert.equal(result.valid, true);
+      const result = stepSync('validateSchema で検証する', () => validateSchema(data));
+      stepSync('結果を比べる', () => {
+        assert.equal(result.valid, true);
+      });
     });
 
     it('レイアウトのファイルに description が無いと、検証に失敗する', async () => {
@@ -74,9 +81,11 @@ describe('schema-validator', () => {
         anti_patterns: ['Bad'],
         examples: [{ name: 'Basic', frontmatter: '---\n---' }],
       };
-      const result = validateSchema(data);
-      assert.equal(result.valid, false);
-      assert.ok(result.errors.some((e) => e.message.includes('description')));
+      const result = stepSync('validateSchema で検証する', () => validateSchema(data));
+      stepSync('結果を比べる', () => {
+        assert.equal(result.valid, false);
+        assert.ok(result.errors.some((e) => e.message.includes('description')));
+      });
     });
 
     it('レイアウトのファイルに includes が無いと、検証に失敗する', async () => {
@@ -92,8 +101,10 @@ describe('schema-validator', () => {
         anti_patterns: ['Bad'],
         examples: [{ name: 'Basic', frontmatter: '---\n---' }],
       };
-      const result = validateSchema(data);
-      assert.equal(result.valid, false);
+      const result = stepSync('validateSchema で検証する', () => validateSchema(data));
+      stepSync('結果を比べる', () => {
+        assert.equal(result.valid, false);
+      });
     });
 
     it('clicks.supported が無いと、検証に失敗する', async () => {
@@ -110,8 +121,10 @@ describe('schema-validator', () => {
         anti_patterns: ['Bad'],
         examples: [{ name: 'Basic', frontmatter: '---\n---' }],
       };
-      const result = validateSchema(data);
-      assert.equal(result.valid, false);
+      const result = stepSync('validateSchema で検証する', () => validateSchema(data));
+      stepSync('結果を比べる', () => {
+        assert.equal(result.valid, false);
+      });
     });
 
     it('best_practices が空だと、検証に失敗する', async () => {
@@ -128,8 +141,10 @@ describe('schema-validator', () => {
         anti_patterns: ['Bad'],
         examples: [{ name: 'Basic', frontmatter: '---\n---' }],
       };
-      const result = validateSchema(data);
-      assert.equal(result.valid, false);
+      const result = stepSync('validateSchema で検証する', () => validateSchema(data));
+      stepSync('結果を比べる', () => {
+        assert.equal(result.valid, false);
+      });
     });
 
     it('レイアウトのファイルに category が無いと、検証に失敗する', async () => {
@@ -145,9 +160,11 @@ describe('schema-validator', () => {
         anti_patterns: ['Bad'],
         examples: [{ name: 'Basic', frontmatter: '---\n---' }],
       };
-      const result = validateSchema(data);
-      assert.equal(result.valid, false);
-      assert.ok(result.errors.some((e) => e.message.includes('category')));
+      const result = stepSync('validateSchema で検証する', () => validateSchema(data));
+      stepSync('結果を比べる', () => {
+        assert.equal(result.valid, false);
+        assert.ok(result.errors.some((e) => e.message.includes('category')));
+      });
     });
 
     it('category が空文字列だと、検証に失敗する', async () => {
@@ -164,8 +181,10 @@ describe('schema-validator', () => {
         anti_patterns: ['Bad'],
         examples: [{ name: 'Basic', frontmatter: '---\n---' }],
       };
-      const result = validateSchema(data);
-      assert.equal(result.valid, false);
+      const result = stepSync('validateSchema で検証する', () => validateSchema(data));
+      stepSync('結果を比べる', () => {
+        assert.equal(result.valid, false);
+      });
     });
 
     it('category の無い hidden のレイアウトのファイルを渡すと、検証を通す', async () => {
@@ -182,9 +201,11 @@ describe('schema-validator', () => {
         anti_patterns: ['Bad'],
         examples: [{ name: 'Basic', frontmatter: '---\n---' }],
       };
-      const result = validateSchema(data);
-      assert.equal(result.valid, true);
-      assert.equal(result.errors.length, 0);
+      const result = stepSync('validateSchema で検証する', () => validateSchema(data));
+      stepSync('結果を比べる', () => {
+        assert.equal(result.valid, true);
+        assert.equal(result.errors.length, 0);
+      });
     });
 
     it('category の無い deprecated のレイアウトのファイルを渡すと、検証に失敗する', async () => {
@@ -201,9 +222,11 @@ describe('schema-validator', () => {
         anti_patterns: ['Bad'],
         examples: [{ name: 'Basic', frontmatter: '---\n---' }],
       };
-      const result = validateSchema(data);
-      assert.equal(result.valid, false);
-      assert.ok(result.errors.some((e) => e.message.includes('category')));
+      const result = stepSync('validateSchema で検証する', () => validateSchema(data));
+      stepSync('結果を比べる', () => {
+        assert.equal(result.valid, false);
+        assert.ok(result.errors.some((e) => e.message.includes('category')));
+      });
     });
 
     it('examples の要素に name が無いと、検証に失敗する', async () => {
@@ -220,8 +243,10 @@ describe('schema-validator', () => {
         anti_patterns: ['Bad'],
         examples: [{ frontmatter: '---\n---' }],
       };
-      const result = validateSchema(data);
-      assert.equal(result.valid, false);
+      const result = stepSync('validateSchema で検証する', () => validateSchema(data));
+      stepSync('結果を比べる', () => {
+        assert.equal(result.valid, false);
+      });
     });
   });
 
@@ -247,9 +272,11 @@ describe('schema-validator', () => {
           title: { type: 'String', description: 'Slide title', default: "''" },
         },
       };
-      const result = validateSchema(data);
-      assert.equal(result.valid, true);
-      assert.equal(result.errors.length, 0);
+      const result = stepSync('validateSchema で検証する', () => validateSchema(data));
+      stepSync('結果を比べる', () => {
+        assert.equal(result.valid, true);
+        assert.equal(result.errors.length, 0);
+      });
     });
 
     it('type が Object で子の props を持つ props を渡すと、検証を通す', async () => {
@@ -266,9 +293,11 @@ describe('schema-validator', () => {
           },
         },
       };
-      const result = validateSchema(data);
-      assert.equal(result.valid, true);
-      assert.equal(result.errors.length, 0);
+      const result = stepSync('validateSchema で検証する', () => validateSchema(data));
+      stepSync('結果を比べる', () => {
+        assert.equal(result.valid, true);
+        assert.equal(result.errors.length, 0);
+      });
     });
 
     it('type が Array で items を持つ props を渡すと、検証を通す', async () => {
@@ -285,9 +314,11 @@ describe('schema-validator', () => {
           },
         },
       };
-      const result = validateSchema(data);
-      assert.equal(result.valid, true);
-      assert.equal(result.errors.length, 0);
+      const result = stepSync('validateSchema で検証する', () => validateSchema(data));
+      stepSync('結果を比べる', () => {
+        assert.equal(result.valid, true);
+        assert.equal(result.errors.length, 0);
+      });
     });
 
     it('v-html・required・enum を持つ props を渡すと、検証を通す', async () => {
@@ -304,9 +335,11 @@ describe('schema-validator', () => {
           },
         },
       };
-      const result = validateSchema(data);
-      assert.equal(result.valid, true);
-      assert.equal(result.errors.length, 0);
+      const result = stepSync('validateSchema で検証する', () => validateSchema(data));
+      stepSync('結果を比べる', () => {
+        assert.equal(result.valid, true);
+        assert.equal(result.errors.length, 0);
+      });
     });
 
     it('props に children のキーがあると、検証に失敗する', async () => {
@@ -323,9 +356,11 @@ describe('schema-validator', () => {
           },
         },
       };
-      const result = validateSchema(data);
-      assert.equal(result.valid, false);
-      assert.ok(result.errors.length > 0);
+      const result = stepSync('validateSchema で検証する', () => validateSchema(data));
+      stepSync('結果を比べる', () => {
+        assert.equal(result.valid, false);
+        assert.ok(result.errors.length > 0);
+      });
     });
 
     it('props に element のキーがあると、検証に失敗する', async () => {
@@ -342,9 +377,11 @@ describe('schema-validator', () => {
           },
         },
       };
-      const result = validateSchema(data);
-      assert.equal(result.valid, false);
-      assert.ok(result.errors.length > 0);
+      const result = stepSync('validateSchema で検証する', () => validateSchema(data));
+      stepSync('結果を比べる', () => {
+        assert.equal(result.valid, false);
+        assert.ok(result.errors.length > 0);
+      });
     });
 
     it('props に note のキーがあると、検証を通す', async () => {
@@ -359,9 +396,11 @@ describe('schema-validator', () => {
           },
         },
       };
-      const result = validateSchema(data);
-      assert.equal(result.valid, true);
-      assert.equal(result.errors.length, 0);
+      const result = stepSync('validateSchema で検証する', () => validateSchema(data));
+      stepSync('結果を比べる', () => {
+        assert.equal(result.valid, true);
+        assert.equal(result.errors.length, 0);
+      });
     });
 
     it('配列の props に same_length_as のキーがあると、検証を通す', async () => {
@@ -377,9 +416,11 @@ describe('schema-validator', () => {
           },
         },
       };
-      const result = validateSchema(data);
-      assert.equal(result.valid, true);
-      assert.equal(result.errors.length, 0);
+      const result = stepSync('validateSchema で検証する', () => validateSchema(data));
+      stepSync('結果を比べる', () => {
+        assert.equal(result.valid, true);
+        assert.equal(result.errors.length, 0);
+      });
     });
 
     it('same_length_as の値が文字列でないと、検証に失敗する', async () => {
@@ -394,9 +435,11 @@ describe('schema-validator', () => {
           },
         },
       };
-      const result = validateSchema(data);
-      assert.equal(result.valid, false);
-      assert.ok(result.errors.length > 0);
+      const result = stepSync('validateSchema で検証する', () => validateSchema(data));
+      stepSync('結果を比べる', () => {
+        assert.equal(result.valid, false);
+        assert.ok(result.errors.length > 0);
+      });
     });
 
     it('props に許可されていないキーがあると、検証に失敗する', async () => {
@@ -411,9 +454,11 @@ describe('schema-validator', () => {
           },
         },
       };
-      const result = validateSchema(data);
-      assert.equal(result.valid, false);
-      assert.ok(result.errors.length > 0);
+      const result = stepSync('validateSchema で検証する', () => validateSchema(data));
+      stepSync('結果を比べる', () => {
+        assert.equal(result.valid, false);
+        assert.ok(result.errors.length > 0);
+      });
     });
 
     it('props に type が無いと、検証に失敗する', async () => {
@@ -424,9 +469,11 @@ describe('schema-validator', () => {
           title: { description: 'Title text' },
         },
       };
-      const result = validateSchema(data);
-      assert.equal(result.valid, false);
-      assert.ok(result.errors.length > 0);
+      const result = stepSync('validateSchema で検証する', () => validateSchema(data));
+      stepSync('結果を比べる', () => {
+        assert.equal(result.valid, false);
+        assert.ok(result.errors.length > 0);
+      });
     });
 
     it('props に description が無いと、検証に失敗する', async () => {
@@ -437,9 +484,11 @@ describe('schema-validator', () => {
           title: { type: 'String' },
         },
       };
-      const result = validateSchema(data);
-      assert.equal(result.valid, false);
-      assert.ok(result.errors.length > 0);
+      const result = stepSync('validateSchema で検証する', () => validateSchema(data));
+      stepSync('結果を比べる', () => {
+        assert.equal(result.valid, false);
+        assert.ok(result.errors.length > 0);
+      });
     });
 
     it('props の type が不正な値だと、検証に失敗する', async () => {
@@ -450,9 +499,11 @@ describe('schema-validator', () => {
           title: { type: 'Str', description: 'Title' },
         },
       };
-      const result = validateSchema(data);
-      assert.equal(result.valid, false);
-      assert.ok(result.errors.length > 0);
+      const result = stepSync('validateSchema で検証する', () => validateSchema(data));
+      stepSync('結果を比べる', () => {
+        assert.equal(result.valid, false);
+        assert.ok(result.errors.length > 0);
+      });
     });
 
     it('ネストした props に違反があると、YAML のキーのパスで報告する', async () => {
@@ -461,10 +512,12 @@ describe('schema-validator', () => {
         ...baseLayout,
         props: { title: { type: 'Str' } },
       };
-      const result = validateSchema(data);
-      assert.equal(result.valid, false);
-      assert.ok(result.errors.some((e) => e.path === '/props/title'));
-      assert.ok(result.errors.some((e) => e.path === '/props/title/type'));
+      const result = stepSync('validateSchema で検証する', () => validateSchema(data));
+      stepSync('結果を比べる', () => {
+        assert.equal(result.valid, false);
+        assert.ok(result.errors.some((e) => e.path === '/props/title'));
+        assert.ok(result.errors.some((e) => e.path === '/props/title/type'));
+      });
     });
   });
 
@@ -489,9 +542,11 @@ describe('schema-validator', () => {
           title: { min_chars: 5, max_chars: 20 },
         },
       };
-      const result = validateSchema(data);
-      assert.equal(result.valid, true);
-      assert.equal(result.errors.length, 0);
+      const result = stepSync('validateSchema で検証する', () => validateSchema(data));
+      stepSync('結果を比べる', () => {
+        assert.equal(result.valid, true);
+        assert.equal(result.errors.length, 0);
+      });
     });
 
     it('note を持つ text_constraints を渡すと、検証を通す', async () => {
@@ -502,9 +557,11 @@ describe('schema-validator', () => {
           title: { max_chars: 20, note: 'Keep concise' },
         },
       };
-      const result = validateSchema(data);
-      assert.equal(result.valid, true);
-      assert.equal(result.errors.length, 0);
+      const result = stepSync('validateSchema で検証する', () => validateSchema(data));
+      stepSync('結果を比べる', () => {
+        assert.equal(result.valid, true);
+        assert.equal(result.errors.length, 0);
+      });
     });
 
     it('max_items を持つ text_constraints を渡すと、検証を通す', async () => {
@@ -515,9 +572,11 @@ describe('schema-validator', () => {
           chatMessages: { max_items: 6, note: '3ラリー上限' },
         },
       };
-      const result = validateSchema(data);
-      assert.equal(result.valid, true);
-      assert.equal(result.errors.length, 0);
+      const result = stepSync('validateSchema で検証する', () => validateSchema(data));
+      stepSync('結果を比べる', () => {
+        assert.equal(result.valid, true);
+        assert.equal(result.errors.length, 0);
+      });
     });
 
     it('min_items を持つ text_constraints を渡すと、検証を通す', async () => {
@@ -528,9 +587,11 @@ describe('schema-validator', () => {
           rows: { min_items: 3, max_items: 6, note: '行は 3 件以上' },
         },
       };
-      const result = validateSchema(data);
-      assert.equal(result.valid, true);
-      assert.equal(result.errors.length, 0);
+      const result = stepSync('validateSchema で検証する', () => validateSchema(data));
+      stepSync('結果を比べる', () => {
+        assert.equal(result.valid, true);
+        assert.equal(result.errors.length, 0);
+      });
     });
 
     it('min_items が 0 だと、検証に失敗する', async () => {
@@ -541,9 +602,11 @@ describe('schema-validator', () => {
           rows: { min_items: 0 },
         },
       };
-      const result = validateSchema(data);
-      assert.equal(result.valid, false);
-      assert.ok(result.errors.length > 0);
+      const result = stepSync('validateSchema で検証する', () => validateSchema(data));
+      stepSync('結果を比べる', () => {
+        assert.equal(result.valid, false);
+        assert.ok(result.errors.length > 0);
+      });
     });
 
     it('min_items が負の数だと、検証に失敗する', async () => {
@@ -554,9 +617,11 @@ describe('schema-validator', () => {
           rows: { min_items: -1 },
         },
       };
-      const result = validateSchema(data);
-      assert.equal(result.valid, false);
-      assert.ok(result.errors.length > 0);
+      const result = stepSync('validateSchema で検証する', () => validateSchema(data));
+      stepSync('結果を比べる', () => {
+        assert.equal(result.valid, false);
+        assert.ok(result.errors.length > 0);
+      });
     });
 
     it('min_items が文字列だと、検証に失敗する', async () => {
@@ -567,9 +632,11 @@ describe('schema-validator', () => {
           rows: { min_items: 'three' },
         },
       };
-      const result = validateSchema(data);
-      assert.equal(result.valid, false);
-      assert.ok(result.errors.length > 0);
+      const result = stepSync('validateSchema で検証する', () => validateSchema(data));
+      stepSync('結果を比べる', () => {
+        assert.equal(result.valid, false);
+        assert.ok(result.errors.length > 0);
+      });
     });
 
     it('bold_required を持つ text_constraints を渡すと、検証を通す', async () => {
@@ -580,9 +647,11 @@ describe('schema-validator', () => {
           'items[].description': { min_chars: 10, max_chars: 90, bold_required: true },
         },
       };
-      const result = validateSchema(data);
-      assert.equal(result.valid, true);
-      assert.equal(result.errors.length, 0);
+      const result = stepSync('validateSchema で検証する', () => validateSchema(data));
+      stepSync('結果を比べる', () => {
+        assert.equal(result.valid, true);
+        assert.equal(result.errors.length, 0);
+      });
     });
 
     it('bold_required が文字列だと、検証に失敗する', async () => {
@@ -593,9 +662,11 @@ describe('schema-validator', () => {
           'items[].description': { bold_required: 'true' },
         },
       };
-      const result = validateSchema(data);
-      assert.equal(result.valid, false);
-      assert.ok(result.errors.length > 0);
+      const result = stepSync('validateSchema で検証する', () => validateSchema(data));
+      stepSync('結果を比べる', () => {
+        assert.equal(result.valid, false);
+        assert.ok(result.errors.length > 0);
+      });
     });
 
     it('max_items が負の数だと、検証に失敗する', async () => {
@@ -606,9 +677,11 @@ describe('schema-validator', () => {
           chatMessages: { max_items: -1 },
         },
       };
-      const result = validateSchema(data);
-      assert.equal(result.valid, false);
-      assert.ok(result.errors.length > 0);
+      const result = stepSync('validateSchema で検証する', () => validateSchema(data));
+      stepSync('結果を比べる', () => {
+        assert.equal(result.valid, false);
+        assert.ok(result.errors.length > 0);
+      });
     });
 
     it('max_items が文字列だと、検証に失敗する', async () => {
@@ -619,9 +692,11 @@ describe('schema-validator', () => {
           chatMessages: { max_items: 'six' },
         },
       };
-      const result = validateSchema(data);
-      assert.equal(result.valid, false);
-      assert.ok(result.errors.length > 0);
+      const result = stepSync('validateSchema で検証する', () => validateSchema(data));
+      stepSync('結果を比べる', () => {
+        assert.equal(result.valid, false);
+        assert.ok(result.errors.length > 0);
+      });
     });
 
     it('text_constraints に許可されていないキーがあると、検証に失敗する', async () => {
@@ -632,9 +707,11 @@ describe('schema-validator', () => {
           title: { max_chars_per_line: 40 },
         },
       };
-      const result = validateSchema(data);
-      assert.equal(result.valid, false);
-      assert.ok(result.errors.length > 0);
+      const result = stepSync('validateSchema で検証する', () => validateSchema(data));
+      stepSync('結果を比べる', () => {
+        assert.equal(result.valid, false);
+        assert.ok(result.errors.length > 0);
+      });
     });
 
     it('max_chars が数値でないと、検証に失敗する', async () => {
@@ -645,9 +722,11 @@ describe('schema-validator', () => {
           title: { max_chars: { en: 40, ja: 20 } },
         },
       };
-      const result = validateSchema(data);
-      assert.equal(result.valid, false);
-      assert.ok(result.errors.length > 0);
+      const result = stepSync('validateSchema で検証する', () => validateSchema(data));
+      stepSync('結果を比べる', () => {
+        assert.equal(result.valid, false);
+        assert.ok(result.errors.length > 0);
+      });
     });
   });
 
@@ -655,8 +734,10 @@ describe('schema-validator', () => {
     it('description だけの共有ファイルを渡すと、検証を通す', async () => {
       await explains('共有ファイルを検証する `validateSchema` のテストです。`description` だけを持つデータの場合に、検証に成功することを確認します。');
       const data = { description: 'Common properties' };
-      const result = validateSchema(data);
-      assert.equal(result.valid, true);
+      const result = stepSync('validateSchema で検証する', () => validateSchema(data));
+      stepSync('結果を比べる', () => {
+        assert.equal(result.valid, true);
+      });
     });
 
     it('description と props を持つ共有ファイルを渡すと、検証を通す', async () => {
@@ -665,8 +746,10 @@ describe('schema-validator', () => {
         description: 'Header props',
         props: { minimalHeader: { type: 'Boolean', default: 'false' } },
       };
-      const result = validateSchema(data);
-      assert.equal(result.valid, true);
+      const result = stepSync('validateSchema で検証する', () => validateSchema(data));
+      stepSync('結果を比べる', () => {
+        assert.equal(result.valid, true);
+      });
     });
 
     it('追加のプロパティを持つ共有ファイルを渡すと、検証を通す', async () => {
@@ -676,8 +759,10 @@ describe('schema-validator', () => {
         props: { sensitivity: {} },
         presentation_flow: { recommended_structure: {} },
       };
-      const result = validateSchema(data);
-      assert.equal(result.valid, true);
+      const result = stepSync('validateSchema で検証する', () => validateSchema(data));
+      stepSync('結果を比べる', () => {
+        assert.equal(result.valid, true);
+      });
     });
 
     it('layout_categories を持つ共有ファイルを渡すと、検証を通す', async () => {
@@ -689,9 +774,11 @@ describe('schema-validator', () => {
           { id: 'table', label: '表', question: '軸のある表で見せる' },
         ],
       };
-      const result = validateSchema(data);
-      assert.equal(result.valid, true);
-      assert.equal(result.errors.length, 0);
+      const result = stepSync('validateSchema で検証する', () => validateSchema(data));
+      stepSync('結果を比べる', () => {
+        assert.equal(result.valid, true);
+        assert.equal(result.errors.length, 0);
+      });
     });
 
     it('layout_categories の要素に question が無いと、検証に失敗する', async () => {
@@ -700,8 +787,10 @@ describe('schema-validator', () => {
         description: 'Common properties',
         layout_categories: [{ id: 'figure', label: '図' }],
       };
-      const result = validateSchema(data);
-      assert.equal(result.valid, false);
+      const result = stepSync('validateSchema で検証する', () => validateSchema(data));
+      stepSync('結果を比べる', () => {
+        assert.equal(result.valid, false);
+      });
     });
 
     it('layout_categories の要素に未知のキーがあると、検証に失敗する', async () => {
@@ -710,8 +799,10 @@ describe('schema-validator', () => {
         description: 'Common properties',
         layout_categories: [{ id: 'figure', label: '図', question: '図で見せる', note: 'x' }],
       };
-      const result = validateSchema(data);
-      assert.equal(result.valid, false);
+      const result = stepSync('validateSchema で検証する', () => validateSchema(data));
+      stepSync('結果を比べる', () => {
+        assert.equal(result.valid, false);
+      });
     });
 
     it('layout_categories が配列でないと、検証に失敗する', async () => {
@@ -720,8 +811,10 @@ describe('schema-validator', () => {
         description: 'Common properties',
         layout_categories: { figure: '図' },
       };
-      const result = validateSchema(data);
-      assert.equal(result.valid, false);
+      const result = stepSync('validateSchema で検証する', () => validateSchema(data));
+      stepSync('結果を比べる', () => {
+        assert.equal(result.valid, false);
+      });
     });
 
     it('共有ファイルに description が無いと、検証に失敗する', async () => {
@@ -729,8 +822,10 @@ describe('schema-validator', () => {
       const data = {
         props: { sensitivity: { type: 'String' } },
       };
-      const result = validateSchema(data);
-      assert.equal(result.valid, false);
+      const result = stepSync('validateSchema で検証する', () => validateSchema(data));
+      stepSync('結果を比べる', () => {
+        assert.equal(result.valid, false);
+      });
     });
   });
 });

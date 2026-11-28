@@ -14,6 +14,7 @@ import { join, relative, sep } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { attachOutput } from '../../../../../../../libs/interface-spec/src/vitest/attach.js';
 import { explains } from '../../../../../../../libs/interface-spec/src/vitest/explains.js';
+import { step, stepSync } from '../../../../../../../libs/interface-spec/src/vitest/step.js';
 
 const SLIDEV_ROOT = new URL('../../../', import.meta.url);
 /** 退行テストで壊す元にする、汎用の最小の DESIGN.md（lint が通る） */
@@ -70,50 +71,63 @@ describe('lint-design.mjs', () => {
 
   it('引数を渡さないと、v-drawio の references 配下の DESIGN.md をすべて確認し、どれも [OK] で exit 0 で終わる', async () => {
     await explains('`lint-design.mjs` を引数なしで実行するテストです。引数を渡さない場合に、v-drawio の `references` 配下の `DESIGN.md` がすべて `[OK]` と判定され、終了コード 0 で終わることを確認します。');
-    const targets = defaultTargets();
-    assert.ok(targets.length > 1, `v-drawio の DESIGN.md が見つかりません: ${targets.join(', ')}`);
-    const r = runLint();
-    assert.equal(r.status, 0, r.stdout);
-    const okLines = r.stdout.split('\n').filter((line) => /^\[OK\] .*errors 0 \/ warnings 0/.test(line));
-    assert.equal(okLines.length, targets.length, r.stdout);
-    for (const target of KNOWN_TARGETS) assert.ok(okLines.some((line) => line.startsWith(`[OK] ${target}: `)), `${target}\n${r.stdout}`);
-    for (const target of targets) assert.ok(okLines.some((line) => line.startsWith(`[OK] ${target}: `)), `${target}\n${r.stdout}`);
+    const targets = stepSync('既定の対象の DESIGN.md を列挙する', () => {
+      const found = defaultTargets();
+      assert.ok(found.length > 1, `v-drawio の DESIGN.md が見つかりません: ${found.join(', ')}`);
+      return found;
+    });
+    const r = await step('lint-design を引数なしで動かす', () => runLint());
+    stepSync('終了コードとすべての [OK] を比べる', () => {
+      assert.equal(r.status, 0, r.stdout);
+      const okLines = r.stdout.split('\n').filter((line) => /^\[OK\] .*errors 0 \/ warnings 0/.test(line));
+      assert.equal(okLines.length, targets.length, r.stdout);
+      for (const target of KNOWN_TARGETS) assert.ok(okLines.some((line) => line.startsWith(`[OK] ${target}: `)), `${target}\n${r.stdout}`);
+      for (const target of targets) assert.ok(okLines.some((line) => line.startsWith(`[OK] ${target}: `)), `${target}\n${r.stdout}`);
+    });
   });
 
   it('warning だけの定義を渡すと、exit 1 で終わる', async () => {
     await explains('`lint-design.mjs` が warning だけの定義を扱うテストです。公式 linter では warning だけでは終了コード 0 になる定義を渡した場合に、終了コード 1 で終わることを確認します。');
     // どのコンポーネントも参照しない色を 1 つ足す（orphaned-tokens の warning 1 件）
-    const path = fixture('warning.md', replaceOnce(original, 'colors:\n', 'colors:\n  ghost: "#123456"\n'));
-    const r = runLint(path);
-    assert.equal(r.status, 1, r.stdout);
-    assert.match(r.stdout, /errors 0 \/ warnings 1 /);
-    assert.match(r.stdout, /warning orphaned-tokens colors\.ghost/);
+    const path = stepSync('参照されない色を足した定義を用意する', () => fixture('warning.md', replaceOnce(original, 'colors:\n', 'colors:\n  ghost: "#123456"\n')));
+    const r = await step('lint-design を動かす', () => runLint(path));
+    stepSync('終了コードと warning を比べる', () => {
+      assert.equal(r.status, 1, r.stdout);
+      assert.match(r.stdout, /errors 0 \/ warnings 1 /);
+      assert.match(r.stdout, /warning orphaned-tokens colors\.ghost/);
+    });
   });
 
   it('error のある定義を渡すと、exit 1 で終わる', async () => {
     await explains('`lint-design.mjs` が error のある定義を扱うテストです。存在しない色を参照する定義を渡した場合に、`broken-ref` が出力され、終了コード 1 で終わることを確認します。');
-    const path = fixture('error.md', replaceOnce(original, 'textColor: "{colors.text-primary}"', 'textColor: "{colors.missing}"'));
-    const r = runLint(path);
-    assert.equal(r.status, 1, r.stdout);
-    assert.match(r.stdout, /error broken-ref components\.title:/);
+    const path = stepSync('存在しない色を参照する定義を用意する', () => fixture('error.md', replaceOnce(original, 'textColor: "{colors.text-primary}"', 'textColor: "{colors.missing}"')));
+    const r = await step('lint-design を動かす', () => runLint(path));
+    stepSync('終了コードと broken-ref を比べる', () => {
+      assert.equal(r.status, 1, r.stdout);
+      assert.match(r.stdout, /error broken-ref components\.title:/);
+    });
   });
 
   it('本文の参照が front matter に解決しない定義を渡すと、公式 linter が通っても未解決の参照を出して exit 1 で終わる', async () => {
     await explains('`lint-design.mjs` が本文の未解決の参照を検出するテストです。本文に front matter で解決できない参照がある場合に、公式 linter が通っても `[NG]` で未解決の参照が出力され、終了コード 1 で終わることを確認します。');
-    const path = fixture('body-ref.md', replaceOnce(original, '一色のインクと一点の差し色で組む。', '一色のインク `{colors.missing-ref}` と一点の差し色で組む。'));
-    const r = runLint(path);
-    assert.equal(r.status, 1, r.stdout);
-    assert.match(r.stdout, /^\[OK\] /m);
-    assert.match(r.stdout, /\[NG\] .*: 未解決の参照 1 件/);
-    assert.ok(r.stdout.includes('{colors.missing-ref}'), r.stdout);
+    const path = stepSync('本文に未解決の参照を持つ定義を用意する', () => fixture('body-ref.md', replaceOnce(original, '一色のインクと一点の差し色で組む。', '一色のインク `{colors.missing-ref}` と一点の差し色で組む。')));
+    const r = await step('lint-design を動かす', () => runLint(path));
+    stepSync('終了コードと未解決の参照を比べる', () => {
+      assert.equal(r.status, 1, r.stdout);
+      assert.match(r.stdout, /^\[OK\] /m);
+      assert.match(r.stdout, /\[NG\] .*: 未解決の参照 1 件/);
+      assert.ok(r.stdout.includes('{colors.missing-ref}'), r.stdout);
+    });
   });
 
   it('読めないファイルを渡すと、[NG] と「読めません」を出して exit 1 で終わり、残りのファイルも確認する', async () => {
     await explains('`lint-design.mjs` が読み込めないファイルを扱うテストです。存在しないファイルと正しいファイルを渡した場合に、前者に `[NG]` と「読めません」が出力され、後者も検証されて終了コード 1 で終わることを確認します。');
     const missing = join(dir, 'missing.md');
-    const r = runLint(missing, fileURLToPath(DESIGN_MD));
-    assert.equal(r.status, 1, r.stdout);
-    assert.ok(r.stdout.includes(`[NG] ${missing}: 読めません`), r.stdout);
-    assert.match(r.stdout, /^\[OK\] /m);
+    const r = await step('読めないファイルと正しいファイルを渡して lint-design を動かす', () => runLint(missing, fileURLToPath(DESIGN_MD)));
+    stepSync('終了コードと [NG]・[OK] を比べる', () => {
+      assert.equal(r.status, 1, r.stdout);
+      assert.ok(r.stdout.includes(`[NG] ${missing}: 読めません`), r.stdout);
+      assert.match(r.stdout, /^\[OK\] /m);
+    });
   });
 });
