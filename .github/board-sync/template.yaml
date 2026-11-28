@@ -11,7 +11,7 @@ Parameters:
     Description: 組織への security-alerts の App の installation id
   SchedulerAppClientId:
     Type: String
-    Description: scheduler の GitHub App の Client ID（変数 PECOT_SCHEDULER_APP_CLIENT_ID の値）
+    Description: scheduler の GitHub App の Client ID（Actions の変数には置かない。deploy.sh の --scheduler-client-id で渡す）
   SchedulerAppInstallationId:
     Type: String
     Description: 組織への scheduler の App の installation id

@@ -23,6 +23,7 @@ const LEGACY_FORM = '<host>_<owner>_<題>_<suffix>.json'
 const script = pluginScript('scripts/sandbox/sandbox-diff.sh')
 
 // GraphQL は、`-F number=` があれば graphql_<番号>（ボード）を、`-F name=` があれば graphql_name_<リポ名>（マージの設定）を返す。FAKE_GH_AUTH_FAIL が立っていれば認証の失敗を返す。
+// FAKE_GH_UNRESOLVED のリポ名を `-F name=` で読むと、gh と同じく GraphQL の errors を `gh: …` で標準エラーに出して 1 で終わる。
 // 呼ばれた先と、渡された GH_TOKEN を calls.log に書く。
 const FAKE_GH = [
   'if [ -n "${FAKE_GH_AUTH_FAIL:-}" ]; then',
@@ -40,6 +41,10 @@ const FAKE_GH = [
   '    esac',
   '    shift',
   'done',
+  'if [ "$url" = "graphql" ] && [ -n "$name" ] && [ "$name" = "${FAKE_GH_UNRESOLVED:-}" ]; then',
+  '    echo "gh: Could not resolve to a Repository with the name \'pecotcraft/$name\'." >&2',
+  '    exit 1',
+  'fi',
   'if [ "$url" = "graphql" ]; then',
   '    if [ -n "$name" ]; then url="graphql_name_$name"; else url="graphql_$number"; fi',
   'fi',
@@ -198,7 +203,7 @@ function writeFixture(sandbox: Sandbox, url: string, body: unknown): void {
 
 class Side {
   readonly settings = repositorySettings()
-  // マージの設定の GraphQL の応答を、そのまま差し替える（errors の再現用）
+  // マージの設定の GraphQL の応答を、そのまま差し替える（repository が null の再現用）
   mergeResponse: unknown
   readonly rulesets: Ruleset[]
   board: Board
@@ -806,6 +811,17 @@ describe('sandbox-diff.sh', { timeout: 30_000 }, () => {
     })
   })
 
+  it('マージの設定の GraphQL が errors を返すと、gh のメッセージを表示して終了コード 2 で止まる', async () => {
+    await explains('マージの設定を読む GraphQL の応答に `errors` があり、gh が `gh:` のメッセージを出して失敗する場合のテストです。そのメッセージを含む `error:` を表示し、終了コード 2 で終了することを確認します。')
+    const result = stepSync('sandbox-diff.sh を動かす', () => scene.run({ FAKE_GH_UNRESOLVED: 'pecot-sandbox' }))
+    stepSync('終了コードと標準エラーを比べる', () => {
+      expect([result.status, result.stdout]).toStrictEqual([2, ''])
+      expect(splitLines(result.stderr)).toStrictEqual([
+        `error: ${SANDBOX} のマージの設定 を読めません（gh: Could not resolve to a Repository with the name '${SANDBOX}'.）`,
+      ])
+    })
+  })
+
   // 比べるキーが無い（null を含む）ときは、両方 null でも同じとせず error で 2 にする
   it.for([
     {
@@ -813,13 +829,6 @@ describe('sandbox-diff.sh', { timeout: 30_000 }, () => {
       breaks: (s: Scene) => {
         s.sandbox.settings['allow_auto_merge'] = null
         return `error: ${SANDBOX} のマージの設定 の応答に autoMergeAllowed がありません（権限の不足とみられます）`
-      },
-    },
-    {
-      name: 'マージの設定の GraphQL が errors を返す',
-      breaks: (s: Scene) => {
-        s.sandbox.mergeResponse = { data: { repository: null }, errors: [{ message: 'Could not resolve to a Repository' }] }
-        return `error: ${SANDBOX} のマージの設定 の応答に errors があります（Could not resolve to a Repository）`
       },
     },
     {

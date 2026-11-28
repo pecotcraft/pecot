@@ -92,11 +92,6 @@ read_merge_settings() {
   repository(owner: $owner, name: $name) { squashMergeAllowed mergeCommitAllowed rebaseMergeAllowed autoMergeAllowed deleteBranchOnMerge }
 }'
     api "$label" graphql -f query="$query" -F owner="$owner" -F name="$name"
-    if jq -e '(.errors // []) | length > 0' <<< "$RESP" > /dev/null 2>&1; then
-        local msg
-        msg=$(jq -r '.errors[0].message // "理由不明"' <<< "$RESP")
-        fail "$label の応答に errors があります（$msg）"
-    fi
     for k in squashMergeAllowed mergeCommitAllowed rebaseMergeAllowed autoMergeAllowed deleteBranchOnMerge; do
         require "$label" "$k" ".data.repository.$k"
     done

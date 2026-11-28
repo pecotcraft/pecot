@@ -170,30 +170,33 @@ umask 077
 SCRATCH="$(mktemp -d)"
 trap 'rm -rf "$SCRATCH"' EXIT
 
-# 1. SSM に指定した App の鍵（と、webhook を受ける App の secret）を書く。secret は引数に出さず、一時ファイルの file:// で渡す。
+# 1. webhook を受ける App の secret を、SSM へ書く前にすべて読む。途中で止まっても、一部の App だけを書いた状態を残さない。
+for PUT_APP in "${PUT_APPS[@]}"; do
+    [ "$PUT_APP" != scheduler ] || continue
+    printf '%s の webhook の secret を入力してください（表示されません）: ' "$PUT_APP" >&2
+    IFS= read -rs WEBHOOK_SECRET || die "webhook の secret を読めません"
+    echo >&2
+    [ -n "$WEBHOOK_SECRET" ] || die "webhook の secret が空です"
+    printf '%s' "$WEBHOOK_SECRET" >"$SCRATCH/secret-$PUT_APP"
+    unset WEBHOOK_SECRET
+done
+
+# 2. SSM に指定した App の鍵（と、webhook を受ける App の secret）を書く。secret は引数に出さず、一時ファイルの file:// で渡す。
 for i in "${!PUT_APPS[@]}"; do
     PUT_APP="${PUT_APPS[$i]}"
     KEY_PARAM="$SSM_PREFIX/$PUT_APP/app-private-key"
-    if [ "$PUT_APP" != scheduler ]; then
-        printf '%s の webhook の secret を入力してください（表示されません）: ' "$PUT_APP" >&2
-        IFS= read -rs WEBHOOK_SECRET || die "webhook の secret を読めません"
-        echo >&2
-        [ -n "$WEBHOOK_SECRET" ] || die "webhook の secret が空です"
-        printf '%s' "$WEBHOOK_SECRET" >"$SCRATCH/secret"
-        unset WEBHOOK_SECRET
-    fi
     "${AWS[@]}" ssm put-parameter --name "$KEY_PARAM" --type SecureString --overwrite \
         --value "file://${KEY_FILES[$i]}" >/dev/null
     if [ "$PUT_APP" != scheduler ]; then
         "${AWS[@]}" ssm put-parameter --name "$SSM_PREFIX/$PUT_APP/webhook-secret" --type SecureString --overwrite \
-            --value "file://$SCRATCH/secret" >/dev/null
+            --value "file://$SCRATCH/secret-$PUT_APP" >/dev/null
         echo "SSM に $PUT_APP の鍵と webhook の secret を書きました"
     else
         echo "SSM に $PUT_APP の鍵を書きました"
     fi
 done
 
-# 2. スタックを作る・更新する。
+# 3. スタックを作る・更新する。
 OVERRIDES=("SecurityAlertsAppClientId=$SECURITY_ALERTS_CLIENT_ID" "DependabotPrsAppClientId=$DEPENDABOT_CLIENT_ID" "GitHubRepositoryId=$REPOSITORY_ID")
 if [ -n "$SECURITY_ALERTS_INSTALLATION_ID" ]; then
     OVERRIDES+=("SecurityAlertsAppInstallationId=$SECURITY_ALERTS_INSTALLATION_ID")
@@ -237,14 +240,14 @@ if [ "$ROTATE" = true ]; then
 fi
 echo "関数の環境変数の反映を確かめました"
 
-# 3. handler.mjs だけを zip にして載せる。
+# 4. handler.mjs だけを zip にして載せる。
 (cd "$HERE" && zip -q -j "$SCRATCH/function.zip" handler.mjs)
 "${AWS[@]}" lambda update-function-code --function-name "$FUNCTION" \
     --zip-file "fileb://$SCRATCH/function.zip" >/dev/null
 "${AWS[@]}" lambda wait function-updated --function-name "$FUNCTION"
 echo "handler.mjs を載せました"
 
-# 4. 同時実行の予約。アカウントは予約していない枠を 100 以上残す必要がある。
+# 5. 同時実行の予約。アカウントは予約していない枠を 100 以上残す必要がある。
 UNRESERVED="$("${AWS[@]}" lambda get-account-settings \
     --query 'AccountLimit.UnreservedConcurrentExecutions' --output text)"
 if ! [[ "$UNRESERVED" =~ ^[0-9]+$ ]]; then
@@ -258,7 +261,7 @@ else
     echo "上限が上がったら、このスクリプトを打ち直してください" >&2
 fi
 
-# 5. webhook を受ける App の URL を表示する（function URL は末尾が /）。scheduler は webhook を受けない。
+# 6. webhook を受ける App の URL を表示する（function URL は末尾が /）。scheduler は webhook を受けない。
 URL="$("${AWS[@]}" cloudformation describe-stacks --stack-name "$STACK" \
     --query "Stacks[0].Outputs[?OutputKey=='FunctionUrl'].OutputValue" --output text)"
 echo "security-alerts の App の Webhook URL: ${URL}security-alerts"
