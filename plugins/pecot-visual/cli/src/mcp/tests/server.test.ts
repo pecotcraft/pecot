@@ -265,8 +265,6 @@ describe('createMcpServer', () => {
       // キャンセルされたハンドラが終わるまでキューは空かない。signal を見て抜けるハンドラなら
       // 後続の呼び出しが詰まらない、という直列化とキャンセルの組み合わせを固定する。
       await explains('実行中のツールをキャンセルした直後に、別のツールを呼び出した場合のテストです。キャンセルされたツールが終了した後に、別のツールが実行され、結果を返すことを確認します。')
-      // キャンセルされたハンドラが終わるまでキューは空かない。signal を見て抜けるハンドラなら
-      // 後続の呼び出しが詰まらない、という直列化とキャンセルの組み合わせを固定する。
       const started: PromiseWithResolvers<void> = Promise.withResolvers()
       const hanging: ToolDefinition = {
         name: 'hanging',
