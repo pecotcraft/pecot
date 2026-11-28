@@ -87,13 +87,17 @@ def test_public_invoke_function_url_is_auth_none_only() -> None:
 
 @allure.title("ハンドラが読む環境変数のキーは、すべて関数の環境変数として定義する")
 def test_function_environment_has_every_key_handler_reads() -> None:
-    """`handler.mjs` が読み込む環境変数と、`template.yaml` の関数の環境変数のテストです。アプリごとの接頭辞を付けたキーなどが、関数の `Environment` に過不足なく定義されていることを確認します。"""
-    with allure.step("handler.mjs から prefix を取り出す"):
+    """`handler.mjs` が読み込む環境変数と、`template.yaml` の関数の環境変数のテストです。App ごとの接頭辞を付けたキーなどが、関数の `Environment` に過不足なく定義されていることを確認します。"""
+    with allure.step("handler.mjs から App の path と prefix を取り出す"):
         handler = _handler_text()
-        prefixes = re.findall(r'prefix: "([A-Z_]+_)"', handler)
+        apps = re.findall(r'path: (null|"[^"]+"), prefix: "([A-Z_]+_)"', handler)
 
-    with allure.step("prefix が 2 つであることを確かめる"):
-        assert prefixes == ["SECURITY_", "DEPENDABOT_PRS_"]
+    with allure.step("webhook を受ける 2 つと、毎時の起動の App があることを確かめる"):
+        assert apps == [
+            ('"/security-alerts"', "PECOT_SECURITY_ALERTS_"),
+            ('"/dependabot-prs"', "PECOT_DEPENDABOT_PRS_"),
+            ("null", "PECOT_SCHEDULER_"),
+        ]
 
     with allure.step("handler.mjs から環境変数の接尾辞を取り出す"):
         suffixes = re.findall(r"\$\{prefix\}([A-Z_]+)`", handler)
@@ -106,6 +110,7 @@ def test_function_environment_has_every_key_handler_reads() -> None:
             "SSM_WEBHOOK_SECRET_NAME",
             "WORKFLOW_FILE",
         ]
+        scheduler_suffixes = {"APP_CLIENT_ID", "APP_INSTALLATION_ID", "SSM_PRIVATE_KEY_NAME"}
 
     with allure.step("定期実行の環境変数を取り出す"):
         scheduled = re.findall(r'workflowEnv: "([A-Z_]+)"', handler)
@@ -115,7 +120,11 @@ def test_function_environment_has_every_key_handler_reads() -> None:
 
     with allure.step("期待する環境変数の集合を組み、template の Variables と比べて確かめる"):
         expected = (
-            {f"{p}{s}" for p in prefixes for s in suffixes}
+            {
+                f"{prefix}{s}"
+                for path, prefix in apps
+                for s in (scheduler_suffixes if path == "null" else suffixes)
+            }
             | set(scheduled)
             | {
                 "GITHUB_REPOSITORY_ID",
@@ -156,26 +165,26 @@ def test_schedule_input_source_matches_handler() -> None:
 
 @allure.title("deploy.sh が書き込む SSM パラメータのパスは、template の既定値と一致する")
 def test_deploy_ssm_paths_match_template_defaults() -> None:
-    """`deploy.sh` が書き込む SSM パラメータのパスのテストです。アプリごとの秘密鍵と webhook の secret のパスが、`template.yaml` のパラメータの既定値と一致することを確認します。"""
+    """`deploy.sh` が書き込む SSM パラメータのパスのテストです。App ごとの秘密鍵と webhook の secret のパスが、`template.yaml` のパラメータの既定値と一致することを確認します。"""
     with allure.step("deploy.sh から SSM の prefix とパスを読む"):
         deploy = (_BOARD_SYNC / "deploy.sh").read_text(encoding="utf-8")
         prefix = re.search(r'^SSM_PREFIX="([^"]+)"$', deploy, flags=re.M)
 
     with allure.step("SSM のパスが template の既定値と一致することを確かめる"):
         assert prefix
-        leaves = re.findall(r'_PARAM="\$SSM_PREFIX/\$PUT_APP/([a-z-]+)"', deploy)
+        leaves = re.findall(r'"\$SSM_PREFIX/\$PUT_APP/([a-z-]+)"', deploy)
         assert leaves == ["app-private-key", "webhook-secret"]
         parameters = _template()["Parameters"]
         defaults = {
             parameters[f"{app}Ssm{kind}Name"]["Default"]
-            for app in ("Security", "DependabotPrs")
+            for app in ("SecurityAlerts", "DependabotPrs")
             for kind in ("PrivateKey", "WebhookSecret")
-        }
+        } | {parameters["SchedulerSsmPrivateKeyName"]["Default"]}
         expected = {
             f"{prefix.group(1)}/{app}/{leaf}"
-            for app in ("security", "dependabot-prs")
+            for app in ("security-alerts", "dependabot-prs")
             for leaf in leaves
-        }
+        } | {f"{prefix.group(1)}/scheduler/app-private-key"}
         assert defaults == expected
 
 
@@ -426,7 +435,9 @@ def test_deploy_stops_before_secret_prompt(tmp_path: Path) -> None:
         key = tmp_path / "key.pem"
         key.write_text("dummy\n", encoding="utf-8")
         result = _run_deploy(
-            tmp_path, ["--profile", "pecot", "--put-secrets", "security", str(key)], _PECOT_CONFIG
+            tmp_path,
+            ["--profile", "pecot", "--put-secrets", "security-alerts", str(key)],
+            _PECOT_CONFIG,
         )
 
     with allure.step("secret の入力を求める前に止まることを確かめる"):
