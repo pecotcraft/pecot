@@ -4,6 +4,7 @@ import { describe, expect, it } from 'vitest'
 import type { EvidenceSpec } from '../spec-schema.js'
 import { specTexts } from '../spec-text.js'
 import { explains } from '../../../../tests/_helpers/explains.js'
+import { stepSync } from '../../../../tests/_helpers/step.js'
 
 const BOX = { x: 0.1, y: 0.1, w: 0.2, h: 0.2 }
 const POINT = { x: 0.5, y: 0.5 }
@@ -21,12 +22,15 @@ describe('specTexts', () => {
         { imagePath: 'b.png', caption: '二枚目' },
       ],
     })
-    expect(specTexts(spec)).toStrictEqual([
-      { item: 'title', text: 'タイトル' },
-      { item: 'items[0].caption', text: '一枚目' },
-      { item: 'items[0].annotations[0].text', text: '注記' },
-      { item: 'items[1].caption', text: '二枚目' },
-    ])
+    const texts = stepSync('定義から文章を取り出す', () => specTexts(spec))
+    stepSync('定義から取り出した文章を比べる', () => {
+      expect(texts).toStrictEqual([
+        { item: 'title', text: 'タイトル' },
+        { item: 'items[0].caption', text: '一枚目' },
+        { item: 'items[0].annotations[0].text', text: '注記' },
+        { item: 'items[1].caption', text: '二枚目' },
+      ])
+    })
   })
 
   it('annotations の添字は、highlight や arrow を含む元の配列の位置のまま使う', async () => {
@@ -41,10 +45,13 @@ describe('specTexts', () => {
         ],
       }],
     })
-    expect(specTexts(spec)).toStrictEqual([
-      { item: 'title', text: 'タイトル' },
-      { item: 'items[0].annotations[2].text', text: '3 番目' },
-    ])
+    const texts = stepSync('annotations を含む定義から文章を取り出す', () => specTexts(spec))
+    stepSync('annotations を含む定義から取り出した文章を比べる', () => {
+      expect(texts).toStrictEqual([
+        { item: 'title', text: 'タイトル' },
+        { item: 'items[0].annotations[2].text', text: '3 番目' },
+      ])
+    })
   })
 
   it('省略された caption と extraHeaders は、結果に含めない', async () => {
@@ -53,13 +60,19 @@ describe('specTexts', () => {
       extraHeaders: [{ label: '環境', value: '本番' }],
       items: [{ imagePath: 'screenshot.png' }],
     })
-    expect(specTexts(spec)).toStrictEqual([{ item: 'title', text: 'タイトル' }])
+    const texts = stepSync('caption と extraHeaders が省略された定義から文章を取り出す', () => specTexts(spec))
+    stepSync('caption と extraHeaders が省略された定義から取り出した文章を比べる', () => {
+      expect(texts).toStrictEqual([{ item: 'title', text: 'タイトル' }])
+    })
   })
 
   it('空の caption は、結果に含めない', async () => {
     await explains('エビデンスの定義から、画面に表示する文章を取り出す `specTexts` のテストです。`caption` が空文字の定義を渡した場合に、`title` だけを返すことを確認します。')
     const spec = specOf({ items: [{ imagePath: 'a.png', caption: '' }] })
-    expect(specTexts(spec).map(entry => entry.item)).toStrictEqual(['title'])
+    const texts = stepSync('空の caption を持つ定義から item を取り出す', () => specTexts(spec).map(entry => entry.item))
+    stepSync('item を比べる', () => {
+      expect(texts).toStrictEqual(['title'])
+    })
   })
 
   it('空白だけの title、caption、callout の text は、結果に含めない', async () => {
@@ -76,6 +89,9 @@ describe('specTexts', () => {
         ],
       }],
     })
-    expect(specTexts(spec)).toStrictEqual([{ item: 'items[0].annotations[2].text', text: '残る' }])
+    const texts = stepSync('空白だけの文章を含む定義から文章を取り出す', () => specTexts(spec))
+    stepSync('空白だけの文章を含む定義から取り出した文章を比べる', () => {
+      expect(texts).toStrictEqual([{ item: 'items[0].annotations[2].text', text: '残る' }])
+    })
   })
 })

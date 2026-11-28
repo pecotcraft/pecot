@@ -23,6 +23,7 @@ import { ChildProcessSlidevRunner } from '../../src/infra/slidev-to-pptx/runner.
 import { useTemporaryDirectory } from '../_helpers/temporary-directory.js'
 import { createThemeRepository, FIXTURE_THEME_NAME } from '../_helpers/theme-repository.js'
 import { explains } from '../_helpers/explains.js'
+import { step, stepSync } from '../_helpers/step.js'
 
 // tests/e2e → cli/ → plugins/pecot-visual
 const CLI_ROOT = path.resolve(import.meta.dirname, '..', '..')
@@ -109,29 +110,41 @@ function javascriptSources(directory: string): string {
 describe('テーマの版の違う talk-dir を続けて描画する', () => {
   it('それぞれの版の印だけが出力に入り、同じ版の再取得は置き場を再利用する', async () => {
     await explains('テーマの版が違う talk-dir を続けて描画するテストです。`v1.0.0` と `v1.0.1` で続けて描画した場合に、それぞれの版の印だけが出力に含まれ、同じ版の再取得は置き場を再利用することを確認します。')
-    const url = createRepository(['v1.0.0', 'v1.0.1'])
+    const url = stepSync('v1.0.0 と v1.0.1 のタグを持つテーマのリポジトリを用意する', () =>
+      createRepository(['v1.0.0', 'v1.0.1']))
 
-    const first = await buildWithTheme(url, 'v1.0.0', createTalkDirectory('talk-first'))
-    expect(first).toContain(markOf('v1.0.0'))
-    expect(first).not.toContain(markOf('v1.0.1'))
+    const first = await step('v1.0.0 のテーマで talk-dir を build する', () =>
+      buildWithTheme(url, 'v1.0.0', createTalkDirectory('talk-first')))
+    stepSync('1 つ目の出力に v1.0.0 の印だけが入ることを比べる', () => {
+      expect(first).toContain(markOf('v1.0.0'))
+      expect(first).not.toContain(markOf('v1.0.1'))
+    })
 
     const secondTalk = createTalkDirectory('talk-second')
-    const second = await buildWithTheme(url, 'v1.0.1', secondTalk)
-    expect(second).toContain(markOf('v1.0.1'))
-    expect(second).not.toContain(markOf('v1.0.0'))
+    const second = await step('v1.0.1 のテーマで 2 つ目の talk-dir を build する', () =>
+      buildWithTheme(url, 'v1.0.1', secondTalk))
+    stepSync('2 つ目の出力に v1.0.1 の印だけが入ることを比べる', () => {
+      expect(second).toContain(markOf('v1.0.1'))
+      expect(second).not.toContain(markOf('v1.0.0'))
+    })
 
     const storeRoot = themeStoreRoot()
     if (storeRoot === undefined) throw new Error('テーマの置き場を決められません')
-    // 2 つ目の talk-dir のテーマは、置き場の v1.0.1 の package を指す。
-    const themeLink = realpathSync(path.join(secondTalk, 'node_modules', THEME_NAME))
-    expect(themeLink.startsWith(`${realpathSync(storeRoot)}${path.sep}`)).toBe(true)
-    expect(themeLink.endsWith(path.join('v1.0.1', 'package'))).toBe(true)
-
-    const again = await fetchTheme(parseThemeSpec(`git+${url}#v1.0.0`), {
-      storeRoot,
-      baseDirectory: temporaryRoot(),
-      dependencyRoot: PLUGIN_ROOT,
+    stepSync('2 つ目の talk-dir のテーマが置き場の v1.0.1 を指すことを比べる', () => {
+      // 2 つ目の talk-dir のテーマは、置き場の v1.0.1 の package を指す。
+      const themeLink = realpathSync(path.join(secondTalk, 'node_modules', THEME_NAME))
+      expect(themeLink.startsWith(`${realpathSync(storeRoot)}${path.sep}`)).toBe(true)
+      expect(themeLink.endsWith(path.join('v1.0.1', 'package'))).toBe(true)
     })
-    expect(again.reused).toBe(true)
+
+    const again = await step('v1.0.0 のテーマを取得し直す', () =>
+      fetchTheme(parseThemeSpec(`git+${url}#v1.0.0`), {
+        storeRoot,
+        baseDirectory: temporaryRoot(),
+        dependencyRoot: PLUGIN_ROOT,
+      }))
+    stepSync('取得し直したテーマが置き場の再利用であることを比べる', () => {
+      expect(again.reused).toBe(true)
+    })
   }, 660_000)
 })

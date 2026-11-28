@@ -14,6 +14,7 @@ import { allTools } from '../tools/index.js'
 import { attachJson } from '../../../tests/_helpers/attach.js'
 import { isRecord } from '../../../tests/_helpers/records.js'
 import { verifies } from '../../../tests/_helpers/verifies.js'
+import { step, stepSync } from '../../../tests/_helpers/step.js'
 import { closeMcp, connectMcp, type ConnectedMcp } from './_client.js'
 import { compareStrings } from '../../domain/_shared/compare-strings.js'
 import { explains } from '../../../tests/_helpers/explains.js'
@@ -485,55 +486,69 @@ describe('MCP ツール契約 (tools/list)', () => {
 
   it('契約どおりの 11 件と、フックが呼ぶ 3 件のツールを公開する', async () => {
     await explains('MCP サーバーが公開するツールの一覧（`tools/list`）のテストです。契約の表に定めた 11 件と、フックが呼ぶ 3 件のツールが過不足なく公開されることを確認します。')
-    const all = allListed()
-    expect(all).toHaveLength(TOOL_CONTRACTS.length + HOOK_TOOL_NAMES.length)
-    expect(sorted(all.map(tool => tool.name))).toEqual(sorted([...TOOL_CONTRACTS.map(contract => contract.name), ...HOOK_TOOL_NAMES]))
+    const all = stepSync('tools/list の全体を取り出す', () => allListed())
+
+    stepSync('ツールの件数と名前を比べる', () => {
+      expect(all).toHaveLength(TOOL_CONTRACTS.length + HOOK_TOOL_NAMES.length)
+      expect(sorted(all.map(tool => tool.name))).toEqual(sorted([...TOOL_CONTRACTS.map(contract => contract.name), ...HOOK_TOOL_NAMES]))
+    })
   })
 
   it.each(TOOL_CONTRACTS)('$name の inputSchema が契約表と一致する', async (contract) => {
     await explains('ツールの入力スキーマ（`inputSchema`）のテストです。パラメーターの名前、型、必須かどうか、選択肢が契約の表と一致し、すべてのパラメーターに説明があることを確認します。')
-    const tool = toolOf(contract.name)
+    const tool = stepSync('tools/list からツールの項目を取り出す', () => toolOf(contract.name))
     const properties = tool.inputSchema.properties
 
-    expect(sorted(Object.keys(properties ?? {}))).toEqual(sorted(Object.keys(contract.parameters)))
-    expect(sorted(tool.inputSchema.required ?? [])).toEqual(sorted(contract.required))
+    stepSync('パラメーターの名前と必須の集合を比べる', () => {
+      expect(sorted(Object.keys(properties ?? {}))).toEqual(sorted(Object.keys(contract.parameters)))
+      expect(sorted(tool.inputSchema.required ?? [])).toEqual(sorted(contract.required))
+    })
 
-    for (const [name, type] of Object.entries(contract.parameters)) {
-      const property = propertyOf(properties, name)
-      expect(property['type']).toBe(type)
-      // description はエージェントが引数を決める唯一の手掛かりなので全パラメータに要る。
-      expect(typeof property['description']).toBe('string')
-      expect(property['description']).not.toBe('')
-    }
+    stepSync('パラメーターの型と説明を比べる', () => {
+      for (const [name, type] of Object.entries(contract.parameters)) {
+        const property = propertyOf(properties, name)
+        expect(property['type']).toBe(type)
+        // description はエージェントが引数を決める唯一の手掛かりなので全パラメータに要る。
+        expect(typeof property['description']).toBe('string')
+        expect(property['description']).not.toBe('')
+      }
+    })
 
-    for (const [name, values] of Object.entries(contract.enums)) {
-      expect(propertyOf(properties, name)['enum']).toEqual(values)
-    }
+    stepSync('列挙値の選択肢を比べる', () => {
+      for (const [name, values] of Object.entries(contract.enums)) {
+        expect(propertyOf(properties, name)['enum']).toEqual(values)
+      }
+    })
   })
 
   it.each(TOOL_CONTRACTS)('$name の inputSchema が契約表どおりの既定値を持つ', async (contract) => {
     await explains('ツールの入力スキーマ（`inputSchema`）の既定値のテストです。既定値を持つパラメーターの名前と値が、契約の表と一致することを確認します。')
-    const properties = toolOf(contract.name).inputSchema.properties ?? {}
+    const properties = stepSync('tools/list から入力スキーマのパラメーターを取り出す', () => toolOf(contract.name).inputSchema.properties ?? {})
 
-    // 契約表に無いパラメータが既定値を持ってしまう退行も見たいので、集合として比べる。
-    const withDefault = Object.entries(properties)
-      .filter(([, property]) => isRecord(property) && 'default' in property)
-      .map(([name]) => name)
-    expect(sorted(withDefault)).toEqual(sorted(Object.keys(contract.defaults)))
+    stepSync('既定値を持つパラメーターの集合と値を比べる', () => {
+      // 契約表に無いパラメータが既定値を持ってしまう退行も見たいので、集合として比べる。
+      const withDefault = Object.entries(properties)
+        .filter(([, property]) => isRecord(property) && 'default' in property)
+        .map(([name]) => name)
+      expect(sorted(withDefault)).toEqual(sorted(Object.keys(contract.defaults)))
 
-    for (const [name, value] of Object.entries(contract.defaults)) {
-      expect(propertyOf(properties, name)['default']).toEqual(value)
-    }
+      for (const [name, value] of Object.entries(contract.defaults)) {
+        expect(propertyOf(properties, name)['default']).toEqual(value)
+      }
+    })
   })
 
   it.each(TOOL_CONTRACTS)('$name のパスを指定するパラメータの description に、絶対パスが必要であることと Windows 形式も使えることが書いてある', async (contract) => {
     await explains('パスを指定するパラメーターの説明文のテストです。説明文に、絶対パスが必要であることと、Windows 形式のパスも指定できることが書かれていることを確認します。')
-    const properties = toolOf(contract.name).inputSchema.properties
-    for (const name of contract.pathParameters) {
-      expect(propertyOf(properties, name)['description']).toContain('Absolute path')
-      // 受理する形は description が唯一の手掛かりなので、Windows 形式も同じ行に書く (#1094)。
-      expect(propertyOf(properties, name)['description']).toContain('Windows')
-    }
+    const properties = stepSync('tools/list からパスのパラメーターを取り出す', () => toolOf(contract.name).inputSchema.properties)
+
+    stepSync('説明文の Absolute path と Windows の記述を確かめる', () => {
+      for (const name of contract.pathParameters) {
+        expect(propertyOf(properties, name)['description']).toContain('Absolute path')
+        // 受理する形は description が唯一の手掛かりなので、Windows 形式も同じ行に書く (#1094)。
+        expect(propertyOf(properties, name)['description']).toContain('Windows')
+      }
+    })
   })
 
   it.for(TOOL_CONTRACTS)('$name のパスを指定するパラメータに相対パスを渡すと、実際の処理の前に invalid-path で失敗する', async (contract, context) => {
@@ -542,58 +557,91 @@ describe('MCP ツール契約 (tools/list)', () => {
     // 実処理まで進めば、結果は「入力不在」の失敗。
     // invalid-path を返すこと自体が、実行前の拒否の証拠となる (FR-011)。
     await explains('パスを指定するパラメーターに相対パスを渡した場合のテストです。実際の処理へ進む前に、`invalid-path` の失敗となり、対象のパラメーター名と絶対パスの必要性を示すメッセージが返ることを確認します。')
+    // 必須パラメータは絶対パスで埋め、対象の 1 件だけを相対パスにする。
+    // 実処理まで進めば、結果は「入力不在」の失敗。
+    // invalid-path を返すこと自体が、実行前の拒否の証拠となる (FR-011)。
     const absoluteRequired = Object.fromEntries(contract.required.map(name => [name, ABSOLUTE_PATH]))
 
-    for (const name of contract.pathParameters) {
-      const called = await client().callTool({
-        name: contract.name,
-        arguments: { ...absoluteRequired, [name]: RELATIVE_PATH },
-      })
-      const { detail, ...structured } = structuredOf(called)
+    const calls = await step('パス引数を 1 件ずつ相対パスにして呼ぶ', async () => {
+      const results: { readonly name: string, readonly called: Awaited<ReturnType<ConnectedMcp['client']['callTool']>> }[] = []
+      for (const name of contract.pathParameters) {
+        results.push({
+          name,
+          called: await client().callTool({
+            name: contract.name,
+            arguments: { ...absoluteRequired, [name]: RELATIVE_PATH },
+          }),
+        })
+      }
+      return results
+    })
 
-      expect(called.isError, `${contract.name}.${name}`).toBe(true)
-      expect(structured, `${contract.name}.${name}`).toStrictEqual({
-        invalidPaths: [`${name}=${RELATIVE_PATH}`],
-        kind: 'invalid-path',
-      })
-      expect(String(detail)).toContain('must be an absolute path')
-    }
+    stepSync('invalid-path の失敗と、絶対パスが必要という detail を比べる', () => {
+      for (const { name, called } of calls) {
+        const { detail, ...structured } = structuredOf(called)
+
+        expect(called.isError, `${contract.name}.${name}`).toBe(true)
+        expect(structured, `${contract.name}.${name}`).toStrictEqual({
+          invalidPaths: [`${name}=${RELATIVE_PATH}`],
+          kind: 'invalid-path',
+        })
+        expect(String(detail)).toContain('must be an absolute path')
+      }
+    })
   })
 
   it('Windows 形式のパスのテストは、パスを指定するパラメータを持つすべてのツールを対象にしている', async () => {
     await explains('Windows 形式のパスを検証する対象のテストです。検証の対象が、パスを指定するパラメーターを持つすべてのツールと一致することを確認します。')
-    expect(sorted([...SINGLE_PATH_CONTRACTS, ...MULTI_PATH_CONTRACTS].map(contract => contract.name)))
-      .toEqual(sorted(TOOL_CONTRACTS
+    const [covered, expected] = stepSync('検証の対象と、パス引数を持つツールの名前を並べる', () => [
+      sorted([...SINGLE_PATH_CONTRACTS, ...MULTI_PATH_CONTRACTS].map(contract => contract.name)),
+      sorted(TOOL_CONTRACTS
         .filter(contract => contract.pathParameters.length > 0)
-        .map(contract => contract.name)))
+        .map(contract => contract.name)),
+    ])
+
+    stepSync('ツール名の並びを比べる', () => {
+      expect(covered).toEqual(expected)
+    })
   })
 
   it.for(SINGLE_PATH_CONTRACTS)('$name は Windows 形式のパスを変換して下流へ渡す', async (contract, context) => {
     await verifies(context, 'PV-COMMON-04')
     // パス引数が 1 件のツールは、変換後の値がそのまま下流へ渡るので応答 (detail やツールの項目) に現れる。
     await explains('パスを 1 つだけ指定するツールに、Windows 形式のパスを渡した場合のテストです。パスが変換されて処理に渡され、応答に変換後のパスが含まれることと、`invalid-path` にならないことを確認します。')
+    // パス引数が 1 件のツールは、変換後の値がそのまま下流へ渡るので応答 (detail やツールの項目) に現れる。
     const base = windowsBaseArgumentsOf(contract.name)
 
-    for (const windowsPath of WINDOWS_PATHS) {
-      for (const name of contract.pathParameters) {
-        const structured = structuredOf(await client().callTool({
-          name: contract.name,
-          arguments: { ...base, [name]: windowsPath },
-        }))
+    const responses = await step('パス引数に Windows 形式のパスを 1 つずつ渡して呼ぶ', async () => {
+      const results: { readonly label: string, readonly response: Awaited<ReturnType<ConnectedMcp['client']['callTool']>> }[] = []
+      for (const windowsPath of WINDOWS_PATHS) {
+        for (const name of contract.pathParameters) {
+          results.push({
+            label: `${contract.name}.${name} (${windowsPath})`,
+            response: await client().callTool({
+              name: contract.name,
+              arguments: { ...base, [name]: windowsPath },
+            }),
+          })
+        }
+      }
+      return results
+    })
+    const structuredList = stepSync('応答から structuredContent を取り出す', () => responses.map(({ label, response }) => ({ label, structured: structuredOf(response) })))
 
+    stepSync('変換後のパスと、即時の失敗の kind を比べる', () => {
+      for (const { label, structured } of structuredList) {
         // 変換に失敗していれば最初のガードで弾かれ、ここに invalidPaths が載る。
-        expect(structured, `${contract.name}.${name} (${windowsPath})`)
-          .not.toHaveProperty('invalidPaths')
-        expect(JSON.stringify(structured), `${contract.name}.${name} (${windowsPath})`).toContain(convertedPath)
+        expect(structured, `対象: ${label}`).not.toHaveProperty('invalidPaths')
+        expect(JSON.stringify(structured), `対象: ${label}`).toContain(convertedPath)
 
         // 変換後のパス (実在する空ディレクトリ) を受けて実処理へ進み、即座に失敗している前提を
         // 明示的に pin する (#1094 F-15)。空ディレクトリを受理する方向へ挙動が変わっても
         // ここで検知できないと、実 scaffold / dev サーバ起動を伴う重いテストへ静かに変わる。
         const expectedReason = SINGLE_PATH_IMMEDIATE_FAILURE[contract.name]
         if (expectedReason === undefined) throw new Error(`${contract.name} の即失敗 reason が SINGLE_PATH_IMMEDIATE_FAILURE に未定義です`)
-        expect(structured['kind'], `${contract.name}.${name} (${windowsPath})`).toBe(expectedReason)
+        expect(structured['kind'], `対象: ${label}`).toBe(expectedReason)
       }
-    }
+    })
   })
 
   it.for(MULTI_PATH_CONTRACTS)('$name は Windows 形式のパスを変換して受理する', async (contract, context) => {
@@ -604,32 +652,53 @@ describe('MCP ツール契約 (tools/list)', () => {
     // 1 点目は、受理されること (invalidPaths が無いこと)。
     // 2 点目は、別のパス引数を相対パスにして拒否させたときの convertedPaths (元値 → 変換後)。
     await explains('パスを複数指定するツールに、Windows 形式のパスを渡した場合のテストです。パスが受理されることと、別のパスを相対パスにして拒否させたときに、変換前後のパスが応答に含まれることを確認します。')
+    // パス引数が 2 件以上のツールには、下流が out_path 等を応答に載せない場合がある。
+    // 「変換後のパスが応答に現れる」だけでは、全引数を覆えない。
+    // そこで 2 点で引数ごとに変換を観測する。
+    // 1 点目は、受理されること (invalidPaths が無いこと)。
+    // 2 点目は、別のパス引数を相対パスにして拒否させたときの convertedPaths (元値 → 変換後)。
     const base = windowsBaseArgumentsOf(contract.name)
 
-    for (const windowsPath of WINDOWS_PATHS) {
-      for (const name of contract.pathParameters) {
-        const accepted = structuredOf(await client().callTool({
-          name: contract.name,
-          arguments: { ...base, [name]: windowsPath },
-        }))
-        expect(accepted, `${contract.name}.${name} (${windowsPath})`)
-          .not.toHaveProperty('invalidPaths')
+    const responses = await step('パス引数に Windows 形式のパスを渡した呼び出しと、相方を相対パスにした呼び出しをする', async () => {
+      const results: {
+        readonly label: string
+        readonly name: string
+        readonly windowsPath: string
+        readonly companion: string
+        readonly accepted: Awaited<ReturnType<ConnectedMcp['client']['callTool']>>
+        readonly rejected: Awaited<ReturnType<ConnectedMcp['client']['callTool']>>
+      }[] = []
+      for (const windowsPath of WINDOWS_PATHS) {
+        for (const name of contract.pathParameters) {
+          const accepted = await client().callTool({
+            name: contract.name,
+            arguments: { ...base, [name]: windowsPath },
+          })
+          const companion = contract.pathParameters.find(other => other !== name)
+          if (companion === undefined) throw new Error(`${contract.name}.${name} に相方のパス引数がありません`)
+          const rejected = await client().callTool({
+            name: contract.name,
+            arguments: { ...base, [name]: windowsPath, [companion]: RELATIVE_PATH },
+          })
+          results.push({ label: `${contract.name}.${name} (${windowsPath})`, name, windowsPath, companion, accepted, rejected })
+        }
+      }
+      return results
+    })
 
-        const companion = contract.pathParameters.find(other => other !== name)
-        if (companion === undefined) throw new Error(`${contract.name}.${name} に相方のパス引数がありません`)
-        const { detail, ...rejected } = structuredOf(await client().callTool({
-          name: contract.name,
-          arguments: { ...base, [name]: windowsPath, [companion]: RELATIVE_PATH },
-        }))
+    stepSync('受理の応答と、拒否の応答の convertedPaths を比べる', () => {
+      for (const { label, name, windowsPath, companion, accepted, rejected } of responses) {
+        expect(structuredOf(accepted), `対象: ${label}`).not.toHaveProperty('invalidPaths')
 
-        expect(rejected, `${contract.name}.${name} (${windowsPath})`).toStrictEqual({
+        const { detail, ...rest } = structuredOf(rejected)
+        expect(rest, `対象: ${label}`).toStrictEqual({
           invalidPaths: [`${companion}=${RELATIVE_PATH}`],
           convertedPaths: { [name]: { from: windowsPath, to: convertedPath } },
           kind: 'invalid-path',
         })
         expect(String(detail)).toContain('must be an absolute path')
       }
-    }
+    })
   })
 
   it('drawio_create の out_path に Windows 形式のパスを指定すると、変換後のパスに出力し、file に変換後のパスを返す', async () => {
@@ -639,117 +708,156 @@ describe('MCP ツール契約 (tools/list)', () => {
     // 下流利用まで見ていたのは、evidence_create の E2E だけだった。
     // そこで Chromium を要らない設定 (png: false) の drawio_create を 1 件足す。
     await explains('`drawio_create` の出力先（`out_path`）に Windows 形式のパスを指定した場合のテストです。変換後のパスの配下に出力され、応答の `file` に変換後のパスが含まれることを確認します。')
+    // 直前の 2 テストは、「受理されること (invalidPaths 無し)」までしか見ていない。
+    // out_path が実際に下流 (成果物の書き出し先) で使われることまでは、テストで覆えていなかった。
+    // 対象は drawio_create / drawio_export / slide_convert の out_path。
+    // 下流利用まで見ていたのは、evidence_create の E2E だけだった。
+    // そこで Chromium を要らない設定 (png: false) の drawio_create を 1 件足す。
     const inputPath = path.join(CLI_ROOT, 'tests', 'fixtures', 'drawio', 'minimal.drawio')
     const windowsOutPath = String.raw`C:\pecotv-1094\missing\diagram.drawio.html`
     const expectedOutPath = path.join(convertedPath, 'diagram.drawio.html')
 
-    const structured = structuredOf(await client().callTool({
+    const response = await step('out_path に Windows 形式のパスを指定して drawio_create を呼ぶ', async () => client().callTool({
       name: 'drawio_create',
       arguments: { input_path: inputPath, out_path: windowsOutPath, png: false },
     }))
+    const structured = stepSync('応答から structuredContent を取り出す', () => structuredOf(response))
 
-    expect(structured).not.toHaveProperty('kind')
-    expect(structured['file']).toBe(expectedOutPath)
+    stepSync('kind の無いことと、file の変換後のパスを比べる', () => {
+      expect(structured).not.toHaveProperty('kind')
+      expect(structured['file']).toBe(expectedOutPath)
+    })
   })
 
   it.each(TOOL_CONTRACTS)('$name の outputSchema は、宣言した項目だけを許す object で、共通の 4 項目を持ち、成功の必須項目か kind と detail のどちらかを求める', async (contract) => {
     await explains('ツールの出力スキーマ（`outputSchema`）の構造のテストです。宣言していない項目を許さない `object` であり、共通の 4 項目を持ち、`anyOf` で成功時の必須項目か `kind` と `detail` のいずれかを求めることを確認します。')
-    const outputSchema = toolOf(contract.name).outputSchema
-    const properties = outputSchema?.['properties']
-    const names = Object.keys(isRecord(properties) ? properties : {})
-    const { anyOf } = OutputBranchesSchema.parse(outputSchema)
-    const [success, failure] = anyOf
+    const outputSchema = stepSync('tools/list から出力スキーマを取り出す', () => toolOf(contract.name).outputSchema)
+    const { names, success, failure, anyOf } = stepSync('出力スキーマの項目名と anyOf の 2 分岐を取り出す', () => {
+      const properties = outputSchema?.['properties']
+      const parsed = OutputBranchesSchema.parse(outputSchema)
+      const [first, second] = parsed.anyOf
+      return { names: Object.keys(isRecord(properties) ? properties : {}), success: first, failure: second, anyOf: parsed.anyOf }
+    })
 
-    expect(outputSchema?.['type']).toBe('object')
-    expect(names).toEqual(expect.arrayContaining(COMMON_OUTPUT_ITEMS))
-    expect(outputSchema?.['additionalProperties']).toBe(false)
-    expect(outputSchema).not.toHaveProperty('required')
-    expect(anyOf).toHaveLength(2)
-    expect(success?.required.length).toBeGreaterThan(0)
-    expect(names).toEqual(expect.arrayContaining(success?.required ?? []))
-    expect(success?.required).not.toEqual(expect.arrayContaining(['kind']))
-    expect(failure).toEqual({ required: ['kind', 'detail'] })
-    // JSON Schema の boolean スキーマ（true）を出さない。
-    expect(JSON.stringify(outputSchema)).not.toMatch(/:true[,\}]/v)
+    stepSync('出力スキーマの構造を比べる', () => {
+      expect(outputSchema?.['type']).toBe('object')
+      expect(names).toEqual(expect.arrayContaining(COMMON_OUTPUT_ITEMS))
+      expect(outputSchema?.['additionalProperties']).toBe(false)
+      expect(outputSchema).not.toHaveProperty('required')
+      expect(anyOf).toHaveLength(2)
+      expect(success?.required.length).toBeGreaterThan(0)
+      expect(names).toEqual(expect.arrayContaining(success?.required ?? []))
+      expect(success?.required).not.toEqual(expect.arrayContaining(['kind']))
+      expect(failure).toEqual({ required: ['kind', 'detail'] })
+      // JSON Schema の boolean スキーマ（true）を出さない。
+      expect(JSON.stringify(outputSchema)).not.toMatch(/:true[,\}]/v)
+    })
   })
 
   it.each(TOOL_CONTRACTS)('$name の outputSchema は、共通の 4 項目を省略可の型で持つ', async (contract) => {
     await explains('ツールの出力スキーマ（`outputSchema`）の共通項目のテストです。`warnings`、`kind`、`detail`、`log` の 4 項目が、それぞれ決まった型で定義されていることを確認します。')
-    const properties = toolOf(contract.name).outputSchema?.['properties']
+    const properties = stepSync('tools/list から出力スキーマの項目を取り出す', () => toolOf(contract.name).outputSchema?.['properties'])
 
-    expect(properties).toMatchObject({
-      warnings: { type: 'array', items: { type: 'string' } },
-      kind: { type: 'string' },
-      detail: { type: 'string' },
-      log: { type: 'string' },
+    stepSync('共通の 4 項目の型を比べる', () => {
+      expect(properties).toMatchObject({
+        warnings: { type: 'array', items: { type: 'string' } },
+        kind: { type: 'string' },
+        detail: { type: 'string' },
+        log: { type: 'string' },
+      })
     })
   })
 
   it.each(TOOL_CONTRACTS)('$name の annotations が実行判断のヒントを持つ', async (contract) => {
     await explains('ツールの `annotations` のテストです。`readOnlyHint`・`destructiveHint`・`idempotentHint`・`openWorldHint` が、契約の表に定めた値と一致することを確認します。')
-    const annotations = toolOf(contract.name).annotations ?? {}
-    expect(annotations.readOnlyHint === contract.readOnly).toBe(true)
-    expect(annotations.destructiveHint).toBe(contract.destructive ? true : undefined)
-    expect(annotations.idempotentHint).toBe(contract.idempotent)
-    expect(annotations.openWorldHint === false).toBe(!contract.openWorld)
+    const annotations = stepSync('tools/list から annotations を取り出す', () => toolOf(contract.name).annotations ?? {})
+
+    stepSync('4 つのヒントを契約表と比べる', () => {
+      expect(annotations.readOnlyHint === contract.readOnly).toBe(true)
+      expect(annotations.destructiveHint).toBe(contract.destructive ? true : undefined)
+      expect(annotations.idempotentHint).toBe(contract.idempotent)
+      expect(annotations.openWorldHint === false).toBe(!contract.openWorld)
+    })
   })
 
   it.each(TOOL_CONTRACTS)('$name が定義書の mcp.title と同じ最上位の title と description を持つ', async (contract) => {
     await explains('ツールの題名と説明のテストです。最上位の `title` が、インタフェース定義書の `mcp.title` と同じ値で、`description` が空でないことを確認します。')
-    const tool = toolOf(contract.name)
-    const title = generatedTitleOf(contract.name)
-    expect(title).toEqual(expect.stringMatching(/\S/))
-    expect(tool.title).toBe(title)
-    expect(tool.annotations?.title).toBeUndefined()
-    expect(typeof tool.description).toBe('string')
-    expect(tool.description).not.toBe('')
+    const tool = stepSync('tools/list からツールの項目を取り出す', () => toolOf(contract.name))
+    const title = stepSync('定義書から mcp.title を読む', () => generatedTitleOf(contract.name))
+
+    stepSync('title と description を比べる', () => {
+      expect(title).toEqual(expect.stringMatching(/\S/))
+      expect(tool.title).toBe(title)
+      expect(tool.annotations?.title).toBeUndefined()
+      expect(typeof tool.description).toBe('string')
+      expect(tool.description).not.toBe('')
+    })
   })
 
   it.each(['drawio_create', 'evidence_create'])('%s の description に、生成の前に文言を文章規則で確認し、違反があれば何も生成しないと書いてある', async (name) => {
     // 違反で生成されないことを、呼び出す側が description から読み取れるようにする。
     await explains('`drawio_create` と `evidence_create` の説明文のテストです。生成の前に文章規則で確認し、違反があれば何も生成しないことが、説明文に書かれていることを確認します。')
-    expect(toolOf(name).description).toContain('against the text rules and generates nothing if there is a violation')
+    // 違反で生成されないことを、呼び出す側が description から読み取れるようにする。
+    const tool = stepSync('tools/list からツールの項目を取り出す', () => toolOf(name))
+
+    stepSync('説明文の文章規則の記述を確かめる', () => {
+      expect(tool.description).toContain('against the text rules and generates nothing if there is a violation')
+    })
   })
 
   it('すぐに失敗するケースの表は、runtime_setup 以外のすべてのツールを対象にしている', async () => {
     await explains('すぐに失敗するケースの表のテストです。表の対象が、`runtime_setup` を除くすべてのツールと一致することを確認します。')
-    expect(sorted(FAST_FAILURES.map(entry => entry.name)))
-      .toEqual(sorted(TOOL_CONTRACTS
+    const [covered, expected] = stepSync('表のツール名と、runtime_setup 以外のツール名を並べる', () => [
+      sorted(FAST_FAILURES.map(entry => entry.name)),
+      sorted(TOOL_CONTRACTS
         .map(contract => contract.name)
-        .filter(name => !NO_FAST_FAILURE.has(name))))
+        .filter(name => !NO_FAST_FAILURE.has(name))),
+    ])
+
+    stepSync('ツール名の並びを比べる', () => {
+      expect(covered).toEqual(expected)
+    })
   })
 
   it('runtime_setup が引数を取らず、破壊的かつ外部到達として宣言されている', async () => {
     // Claude Code は annotations から自動承認の可否を組み立てるため、Chromium を
     // ダウンロードする本ツールが読み取り専用や非破壊に見えてはいけない。
     await explains('`runtime_setup` ツールの宣言のテストです。引数を持たず、`destructiveHint` と `openWorldHint` が `true` で、説明文にダウンロードの量（`120MB` と `600MB`）が書かれていることを確認します。')
-    const tool = toolOf('runtime_setup')
+    // Claude Code は annotations から自動承認の可否を組み立てるため、Chromium を
+    // ダウンロードする本ツールが読み取り専用や非破壊に見えてはいけない。
+    const tool = stepSync('tools/list から runtime_setup の項目を取り出す', () => toolOf('runtime_setup'))
 
-    expect(Object.keys(tool.inputSchema.properties ?? {})).toEqual([])
-    expect(tool.annotations?.readOnlyHint).toBe(false)
-    expect(tool.annotations?.destructiveHint).toBe(true)
-    expect(tool.annotations?.openWorldHint).toBe(true)
-    // 何度呼んでも状態は変わらない (取得済みなら Playwright 側が skip する)。
-    expect(tool.annotations?.idempotentHint).toBe(true)
-    // 利用者が許可判断できるよう、いつ呼ぶかとダウンロード量を description に書く。
-    // 取得対象は 2 系統 (実行時依存の永続層 / Chromium) なので両方の量を出す。
-    expect(tool.description).toContain('120MB')
-    expect(tool.description).toContain('600MB')
+    stepSync('引数の無いことと、annotations と説明文のダウンロード量を比べる', () => {
+      expect(Object.keys(tool.inputSchema.properties ?? {})).toEqual([])
+      expect(tool.annotations?.readOnlyHint).toBe(false)
+      expect(tool.annotations?.destructiveHint).toBe(true)
+      expect(tool.annotations?.openWorldHint).toBe(true)
+      // 何度呼んでも状態は変わらない (取得済みなら Playwright 側が skip する)。
+      expect(tool.annotations?.idempotentHint).toBe(true)
+      // 利用者が許可判断できるよう、いつ呼ぶかとダウンロード量を description に書く。
+      // 取得対象は 2 系統 (実行時依存の永続層 / Chromium) なので両方の量を出す。
+      expect(tool.description).toContain('120MB')
+      expect(tool.description).toContain('600MB')
+    })
   })
 
   it.each(FAST_FAILURES)('$name は失敗した場合に、ok や stdout などの項目を含めず、kind と detail だけを返す', async (failure) => {
     // 相対パス拒否は実処理の前に返るので、実処理へ入る引数 (絶対パスだが実在しない入力) を使う。
     await explains('実際の処理に進んで失敗した場合の応答のテストです。`ok`、`stdout`、`stderr`、`reason` などの項目を含まず、文字列の `kind` と `detail` を返すことを確認します。')
-    const structured = structuredOf(await client().callTool({
+    // 相対パス拒否は実処理の前に返るので、実処理へ入る引数 (絶対パスだが実在しない入力) を使う。
+    const response = await step('実在しない絶対パスの入力で呼ぶ', async () => client().callTool({
       name: failure.name,
       arguments: { ...failure.arguments },
     }))
+    const structured = stepSync('応答から structuredContent を取り出す', () => structuredOf(response))
 
-    expect(structured, `${failure.name} が実処理へ入っていない`).not.toHaveProperty('invalidPaths')
-    for (const key of ['ok', 'exitCode', 'artifacts', 'data', 'message', 'stdout', 'stderr', 'reason']) {
-      expect(structured, `${failure.name}.${key}`).not.toHaveProperty(key)
-    }
-    expect(typeof structured['kind']).toBe('string')
-    expect(typeof structured['detail']).toBe('string')
+    stepSync('失敗の応答に載る項目と載らない項目を比べる', () => {
+      expect(structured, `${failure.name} が実処理へ入っていない`).not.toHaveProperty('invalidPaths')
+      for (const key of ['ok', 'exitCode', 'artifacts', 'data', 'message', 'stdout', 'stderr', 'reason']) {
+        expect(structured, `${failure.name}.${key}`).not.toHaveProperty(key)
+      }
+      expect(typeof structured['kind']).toBe('string')
+      expect(typeof structured['detail']).toBe('string')
+    })
   })
 })

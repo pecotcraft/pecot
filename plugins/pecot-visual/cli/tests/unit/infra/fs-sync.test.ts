@@ -32,6 +32,7 @@ import {
 } from '../../../src/infra/slidev-project/fs.js'
 import { START_SCRIPT_SOURCE, viteConfigSource } from '../../../src/domain/slidev-project/generated-files.js'
 import { explains } from '../../_helpers/explains.js'
+import { step, stepSync } from '../../_helpers/step.js'
 
 const state = { temporaryRoot: '' }
 
@@ -81,112 +82,144 @@ function seedWork(talk: string): void {
 describe('removeTemplateEntries', () => {
   it('テンプレート由来のファイルとディレクトリをすべて削除し、削除した名前を返す', async () => {
     await explains('talk-dir からテンプレート由来のファイルを消す `removeTemplateEntries` のテストです。移行で消す対象の名前をすべて置いた talk-dir を渡した場合に、それらがすべて存在しなくなり、削除した名前の一覧を返すことを確認します。')
-    const talk = path.join(state.temporaryRoot, 'talk')
-    mkdirSync(path.join(talk, 'pages'), { recursive: true })
-    seedTemplateCopy(talk)
-    seedWork(talk)
-
-    const removed = await removeTemplateEntries(talk)
-
-    expect([...removed].toSorted(compareStrings)).toStrictEqual([...ROOT_DIRECTORIES, ...ROOT_FILES, ...NESTED].toSorted(compareStrings))
-    for (const name of [...ROOT_DIRECTORIES, ...ROOT_FILES, ...NESTED]) {
-      expect(existsSync(path.join(talk, name)), `${name} が残っている`).toBe(false)
-    }
+    const talk = stepSync('テンプレートのコピーと作品を置く', () => {
+      const talk = path.join(state.temporaryRoot, 'talk')
+      mkdirSync(path.join(talk, 'pages'), { recursive: true })
+      seedTemplateCopy(talk)
+      seedWork(talk)
+      return talk
+    })
+    const removed = await step('テンプレート由来の名前を削除する', async () => await removeTemplateEntries(talk))
+    stepSync('削除した名前の一覧と、名前が残っていないことを比べる', () => {
+      expect([...removed].toSorted(compareStrings)).toStrictEqual([...ROOT_DIRECTORIES, ...ROOT_FILES, ...NESTED].toSorted(compareStrings))
+      for (const name of [...ROOT_DIRECTORIES, ...ROOT_FILES, ...NESTED]) {
+        expect(existsSync(path.join(talk, name)), `${name} が残っている`).toBe(false)
+      }
+    })
   })
 
   it('作品・生成物・.gitignore・node_modules・親ディレクトリは、削除せずに残す', async () => {
     await explains('talk-dir からテンプレート由来のファイルを消す `removeTemplateEntries` のテストです。`slides.md`・`package.json`・`.gitignore`・`pages/` と `public/` の中の作品・`node_modules` を置いた場合に、どれも内容を変えずに残ることを確認します。')
-    const talk = path.join(state.temporaryRoot, 'talk')
-    mkdirSync(path.join(talk, 'pages'), { recursive: true })
-    seedTemplateCopy(talk)
-    seedWork(talk)
-
-    await removeTemplateEntries(talk)
-
-    expect(readFileSync(path.join(talk, 'slides.md'), 'utf8')).toBe('SLIDES')
-    expect(readFileSync(path.join(talk, 'package.json'), 'utf8')).toBe('PACKAGE')
-    expect(readFileSync(path.join(talk, '.gitignore'), 'utf8')).toBe('node_modules\n')
-    expect(readFileSync(path.join(talk, 'pages', 'cover.md'), 'utf8')).toBe('COVER')
-    expect(readFileSync(path.join(talk, 'pages', '_custom', 'mine.md'), 'utf8')).toBe('MINE')
-    expect(readFileSync(path.join(talk, 'public', 'slides', 'images', 'a.png'), 'utf8')).toBe('PNG')
-    expect(readFileSync(path.join(talk, 'pptx', 'cache', 'manifest.json'), 'utf8')).toBe('{}')
-    expect(statSync(path.join(talk, 'node_modules', 'vue')).isDirectory()).toBe(true)
+    const talk = stepSync('テンプレートのコピーと作品を置く', () => {
+      const talk = path.join(state.temporaryRoot, 'talk')
+      mkdirSync(path.join(talk, 'pages'), { recursive: true })
+      seedTemplateCopy(talk)
+      seedWork(talk)
+      return talk
+    })
+    await step('テンプレート由来の名前を削除する', async () => {
+      await removeTemplateEntries(talk)
+    })
+    stepSync('作品と生成物の中身が残っていることを比べる', () => {
+      expect(readFileSync(path.join(talk, 'slides.md'), 'utf8')).toBe('SLIDES')
+      expect(readFileSync(path.join(talk, 'package.json'), 'utf8')).toBe('PACKAGE')
+      expect(readFileSync(path.join(talk, '.gitignore'), 'utf8')).toBe('node_modules\n')
+      expect(readFileSync(path.join(talk, 'pages', 'cover.md'), 'utf8')).toBe('COVER')
+      expect(readFileSync(path.join(talk, 'pages', '_custom', 'mine.md'), 'utf8')).toBe('MINE')
+      expect(readFileSync(path.join(talk, 'public', 'slides', 'images', 'a.png'), 'utf8')).toBe('PNG')
+      expect(readFileSync(path.join(talk, 'pptx', 'cache', 'manifest.json'), 'utf8')).toBe('{}')
+      expect(statSync(path.join(talk, 'node_modules', 'vue')).isDirectory()).toBe(true)
+    })
   })
 
   it('存在しない名前は飛ばして一覧に含めず、2 回目の実行では何も削除しない', async () => {
     await explains('talk-dir からテンプレート由来のファイルを消す `removeTemplateEntries` のテストです。`layouts` と `.npmrc` だけがある場合に、1 回目はその 2 つを返し、2 回目は空の配列を返すことを確認します。')
-    const talk = path.join(state.temporaryRoot, 'talk')
-    mkdirSync(path.join(talk, 'pages'), { recursive: true })
-    mkdirSync(path.join(talk, 'layouts'))
-    writeFileSync(path.join(talk, '.npmrc'), 'x')
-
-    expect(await removeTemplateEntries(talk)).toStrictEqual(['layouts', '.npmrc'])
-    expect(await removeTemplateEntries(talk)).toStrictEqual([])
+    const talk = stepSync('layouts と .npmrc だけを置く', () => {
+      const talk = path.join(state.temporaryRoot, 'talk')
+      mkdirSync(path.join(talk, 'pages'), { recursive: true })
+      mkdirSync(path.join(talk, 'layouts'))
+      writeFileSync(path.join(talk, '.npmrc'), 'x')
+      return talk
+    })
+    await step('削除を 2 回続けて、一覧を比べる', async () => {
+      expect(await removeTemplateEntries(talk)).toStrictEqual(['layouts', '.npmrc'])
+      expect(await removeTemplateEntries(talk)).toStrictEqual([])
+    })
   })
 
   it('親の pages や public が存在しなくても、エラーにならない', async () => {
     await explains('talk-dir からテンプレート由来のファイルを消す `removeTemplateEntries` のテストです。`pages` と `public` が存在しない talk-dir を渡した場合に、例外が発生せず、空の配列を返すことを確認します。')
-    const talk = path.join(state.temporaryRoot, 'talk')
-    mkdirSync(talk, { recursive: true })
-
-    expect(await removeTemplateEntries(talk)).toStrictEqual([])
+    const talk = stepSync('pages と public が無い talk-dir を置く', () => {
+      const talk = path.join(state.temporaryRoot, 'talk')
+      mkdirSync(talk, { recursive: true })
+      return talk
+    })
+    await step('削除して、一覧が空であることを比べる', async () => {
+      expect(await removeTemplateEntries(talk)).toStrictEqual([])
+    })
   })
 
   it('入れ子の名前の親がシンボリックリンクなら、リンク先の中は削除しない', async () => {
     await explains('talk-dir からテンプレート由来のファイルを消す `removeTemplateEntries` のテストです。`pages` が外部のディレクトリへのシンボリックリンクで、その先に `_references` がある場合に、何も削除せず、リンク先のファイルが残ることを確認します。')
-    const talk = path.join(state.temporaryRoot, 'talk')
-    const outside = path.join(state.temporaryRoot, 'outside')
-    mkdirSync(path.join(outside, '_references'), { recursive: true })
-    writeFileSync(path.join(outside, '_references', 'keep.yaml'), 'KEEP')
-    mkdirSync(talk, { recursive: true })
-    symlinkSync(outside, path.join(talk, 'pages'), 'dir')
-
-    const removed = await removeTemplateEntries(talk)
-
-    expect(removed).toStrictEqual([])
-    expect(readFileSync(path.join(outside, '_references', 'keep.yaml'), 'utf8')).toBe('KEEP')
+    const { talk, outside } = stepSync('pages が外のディレクトリへのリンクの talk-dir を置く', () => {
+      const talk = path.join(state.temporaryRoot, 'talk')
+      const outside = path.join(state.temporaryRoot, 'outside')
+      mkdirSync(path.join(outside, '_references'), { recursive: true })
+      writeFileSync(path.join(outside, '_references', 'keep.yaml'), 'KEEP')
+      mkdirSync(talk, { recursive: true })
+      symlinkSync(outside, path.join(talk, 'pages'), 'dir')
+      return { talk, outside }
+    })
+    const removed = await step('テンプレート由来の名前を削除する', async () => await removeTemplateEntries(talk))
+    stepSync('何も削除されず、リンク先の中身が残ることを比べる', () => {
+      expect(removed).toStrictEqual([])
+      expect(readFileSync(path.join(outside, '_references', 'keep.yaml'), 'utf8')).toBe('KEEP')
+    })
   })
 
   it('名前そのものがシンボリックリンクなら、リンクだけを削除し、リンク先は削除しない', async () => {
     await explains('talk-dir からテンプレート由来のファイルを消す `removeTemplateEntries` のテストです。`layouts` が外部のディレクトリへのシンボリックリンクの場合に、リンクだけを削除して `layouts` を返し、リンク先のファイルが残ることを確認します。')
-    const talk = path.join(state.temporaryRoot, 'talk')
-    const outside = path.join(state.temporaryRoot, 'outside-layouts')
-    mkdirSync(outside, { recursive: true })
-    writeFileSync(path.join(outside, 'keep.vue'), 'KEEP')
-    mkdirSync(talk, { recursive: true })
-    symlinkSync(outside, path.join(talk, 'layouts'), 'dir')
-
-    const removed = await removeTemplateEntries(talk)
-
-    expect(removed).toStrictEqual(['layouts'])
-    expect(() => lstatSync(path.join(talk, 'layouts'))).toThrow()
-    expect(readFileSync(path.join(outside, 'keep.vue'), 'utf8')).toBe('KEEP')
+    const { talk, outside } = stepSync('layouts が外のディレクトリへのリンクの talk-dir を置く', () => {
+      const talk = path.join(state.temporaryRoot, 'talk')
+      const outside = path.join(state.temporaryRoot, 'outside-layouts')
+      mkdirSync(outside, { recursive: true })
+      writeFileSync(path.join(outside, 'keep.vue'), 'KEEP')
+      mkdirSync(talk, { recursive: true })
+      symlinkSync(outside, path.join(talk, 'layouts'), 'dir')
+      return { talk, outside }
+    })
+    const removed = await step('テンプレート由来の名前を削除する', async () => await removeTemplateEntries(talk))
+    stepSync('リンクだけが消え、リンク先が残ることを比べる', () => {
+      expect(removed).toStrictEqual(['layouts'])
+      expect(() => lstatSync(path.join(talk, 'layouts'))).toThrow()
+      expect(readFileSync(path.join(outside, 'keep.vue'), 'utf8')).toBe('KEEP')
+    })
   })
 })
 
 describe('writeGeneratedFiles', () => {
   it('vite.config.ts と start.mjs を本体の生成内容で書き、同名のファイルがあれば置き換える', async () => {
     await explains('talk-dir に生成ファイルを書く `writeGeneratedFiles` のテストです。古い内容の `vite.config.ts` と `start.mjs` がある場合に、`viteConfigSource` と `START_SCRIPT_SOURCE` の内容に書き換えることを確認します。')
-    const talk = path.join(state.temporaryRoot, 'talk')
-    mkdirSync(talk, { recursive: true })
-    writeFileSync(path.join(talk, 'vite.config.ts'), 'OLD-VITE')
-    writeFileSync(path.join(talk, 'start.mjs'), 'OLD-START')
-
-    await writeGeneratedFiles(talk, { themeName: 'slidev-theme-x' })
-
-    expect(readFileSync(path.join(talk, 'vite.config.ts'), 'utf8')).toBe(viteConfigSource({ themeName: 'slidev-theme-x' }))
-    expect(readFileSync(path.join(talk, 'start.mjs'), 'utf8')).toBe(START_SCRIPT_SOURCE)
+    const talk = stepSync('古い vite.config.ts と start.mjs を置く', () => {
+      const talk = path.join(state.temporaryRoot, 'talk')
+      mkdirSync(talk, { recursive: true })
+      writeFileSync(path.join(talk, 'vite.config.ts'), 'OLD-VITE')
+      writeFileSync(path.join(talk, 'start.mjs'), 'OLD-START')
+      return talk
+    })
+    await step('生成ファイルを書く', async () => {
+      await writeGeneratedFiles(talk, { themeName: 'slidev-theme-x' })
+    })
+    stepSync('書いた内容が生成内容であることを比べる', () => {
+      expect(readFileSync(path.join(talk, 'vite.config.ts'), 'utf8')).toBe(viteConfigSource({ themeName: 'slidev-theme-x' }))
+      expect(readFileSync(path.join(talk, 'start.mjs'), 'utf8')).toBe(START_SCRIPT_SOURCE)
+    })
   })
 
   it('start.mjs は、実行権限を付けて書く', async () => {
     await explains('talk-dir に生成ファイルを書く `writeGeneratedFiles` のテストです。実行権限のない `start.mjs` がある場合に、書き込んだ後のファイルのモードが `0o755` になることを確認します。')
-    const talk = path.join(state.temporaryRoot, 'talk')
-    mkdirSync(talk, { recursive: true })
-    writeFileSync(path.join(talk, 'start.mjs'), 'OLD-START', { mode: 0o644 })
-
-    await writeGeneratedFiles(talk, {})
-
-    expect(statSync(path.join(talk, 'start.mjs')).mode & 0o777).toBe(0o755)
+    const talk = stepSync('実行権限の無い start.mjs を置く', () => {
+      const talk = path.join(state.temporaryRoot, 'talk')
+      mkdirSync(talk, { recursive: true })
+      writeFileSync(path.join(talk, 'start.mjs'), 'OLD-START', { mode: 0o644 })
+      return talk
+    })
+    await step('生成ファイルを書く', async () => {
+      await writeGeneratedFiles(talk, {})
+    })
+    stepSync('start.mjs の権限が 755 であることを比べる', () => {
+      expect(statSync(path.join(talk, 'start.mjs')).mode & 0o777).toBe(0o755)
+    })
   })
 })
 
@@ -195,109 +228,148 @@ describe('syncGeneratedFiles', () => {
 
   it('内容が違うファイルだけを本体の現在の内容で書き直し、書いたファイル名を返す', async () => {
     await explains('生成ファイルを本体の内容と同期する `syncGeneratedFiles` のテストです。`vite.config.ts` が古く、`start.mjs` が最新の場合に、`vite.config.ts` だけを書き直して返すことを確認します。')
-    const talk = path.join(state.temporaryRoot, 'talk')
-    mkdirSync(talk, { recursive: true })
-    writeFileSync(path.join(talk, 'vite.config.ts'), 'OLD-CONFIG')
-    writeFileSync(path.join(talk, 'start.mjs'), START_SCRIPT_SOURCE, { mode: 0o755 })
-
-    const written = await syncGeneratedFiles(talk, options)
-
-    expect(written).toStrictEqual(['vite.config.ts'])
-    expect(readFileSync(path.join(talk, 'vite.config.ts'), 'utf8')).toBe(viteConfigSource(options))
-    expect(readdirSync(talk).toSorted(compareStrings)).toStrictEqual(['start.mjs', 'vite.config.ts'])
+    const talk = stepSync('内容の違う vite.config.ts と一致する start.mjs を置く', () => {
+      const talk = path.join(state.temporaryRoot, 'talk')
+      mkdirSync(talk, { recursive: true })
+      writeFileSync(path.join(talk, 'vite.config.ts'), 'OLD-CONFIG')
+      writeFileSync(path.join(talk, 'start.mjs'), START_SCRIPT_SOURCE, { mode: 0o755 })
+      return talk
+    })
+    const written = await step('生成ファイルを同期する', async () => await syncGeneratedFiles(talk, options))
+    stepSync('書き直した名前と内容・ファイルの一覧を比べる', () => {
+      expect(written).toStrictEqual(['vite.config.ts'])
+      expect(readFileSync(path.join(talk, 'vite.config.ts'), 'utf8')).toBe(viteConfigSource(options))
+      expect(readdirSync(talk).toSorted(compareStrings)).toStrictEqual(['start.mjs', 'vite.config.ts'])
+    })
   })
 
   it('内容が同じなら、書き込まず、更新時刻も変えない', async () => {
     await explains('生成ファイルを本体の内容と同期する `syncGeneratedFiles` のテストです。すでに同期済みのファイルに対して再度実行した場合に、何も書かずに空の配列を返し、更新時刻が変わらないことを確認します。')
-    const talk = path.join(state.temporaryRoot, 'talk')
-    mkdirSync(talk, { recursive: true })
-    await syncGeneratedFiles(talk, options)
-    utimesSync(path.join(talk, 'vite.config.ts'), 1, 1)
-    utimesSync(path.join(talk, 'start.mjs'), 1, 1)
-
-    const written = await syncGeneratedFiles(talk, options)
-
-    expect(written).toStrictEqual([])
-    expect(statSync(path.join(talk, 'vite.config.ts')).mtimeMs).toBe(1000)
-    expect(statSync(path.join(talk, 'start.mjs')).mtimeMs).toBe(1000)
+    const talk = await step('生成済みのファイルを置き、更新時刻を 1 にそろえる', async () => {
+      const talk = path.join(state.temporaryRoot, 'talk')
+      mkdirSync(talk, { recursive: true })
+      await syncGeneratedFiles(talk, options)
+      utimesSync(path.join(talk, 'vite.config.ts'), 1, 1)
+      utimesSync(path.join(talk, 'start.mjs'), 1, 1)
+      return talk
+    })
+    const written = await step('生成ファイルをもう一度同期する', async () => await syncGeneratedFiles(talk, options))
+    stepSync('何も書かれず、更新時刻が変わらないことを比べる', () => {
+      expect(written).toStrictEqual([])
+      expect(statSync(path.join(talk, 'vite.config.ts')).mtimeMs).toBe(1000)
+      expect(statSync(path.join(talk, 'start.mjs')).mtimeMs).toBe(1000)
+    })
   })
 
   it('改行を CRLF に変えただけの違いは、書き直さない', async () => {
     await explains('生成ファイルを本体の内容と同期する `syncGeneratedFiles` のテストです。`vite.config.ts` の改行だけを CRLF にした場合は、内容が同じとみなされ、何も書かずに空の配列を返すことを確認します。')
-    const talk = path.join(state.temporaryRoot, 'talk')
-    mkdirSync(talk, { recursive: true })
-    await syncGeneratedFiles(talk, options)
-    writeFileSync(path.join(talk, 'vite.config.ts'), viteConfigSource(options).replaceAll('\n', '\r\n'))
-
-    const written = await syncGeneratedFiles(talk, options)
-
-    expect(written).toStrictEqual([])
+    const talk = await step('生成済みのファイルを置き、vite.config.ts の改行を CRLF にする', async () => {
+      const talk = path.join(state.temporaryRoot, 'talk')
+      mkdirSync(talk, { recursive: true })
+      await syncGeneratedFiles(talk, options)
+      writeFileSync(path.join(talk, 'vite.config.ts'), viteConfigSource(options).replaceAll('\n', '\r\n'))
+      return talk
+    })
+    const written = await step('生成ファイルをもう一度同期する', async () => await syncGeneratedFiles(talk, options))
+    stepSync('書き直されないことを比べる', () => {
+      expect(written).toStrictEqual([])
+    })
   })
 
   it('存在しないファイルは作成し、start.mjs には実行権限を付ける', async () => {
     await explains('生成ファイルを本体の内容と同期する `syncGeneratedFiles` のテストです。ファイルが何もない talk-dir を渡した場合に、`vite.config.ts` と `start.mjs` を作成して返し、`start.mjs` のモードが `0o755` になることを確認します。')
-    const talk = path.join(state.temporaryRoot, 'talk')
-    mkdirSync(talk, { recursive: true })
-
-    const written = await syncGeneratedFiles(talk, options)
-
-    expect(written).toStrictEqual(['vite.config.ts', 'start.mjs'])
-    expect(statSync(path.join(talk, 'start.mjs')).mode & 0o777).toBe(0o755)
+    const talk = stepSync('空の talk-dir を置く', () => {
+      const talk = path.join(state.temporaryRoot, 'talk')
+      mkdirSync(talk, { recursive: true })
+      return talk
+    })
+    const written = await step('生成ファイルを同期する', async () => await syncGeneratedFiles(talk, options))
+    stepSync('作成した名前と start.mjs の権限を比べる', () => {
+      expect(written).toStrictEqual(['vite.config.ts', 'start.mjs'])
+      expect(statSync(path.join(talk, 'start.mjs')).mode & 0o777).toBe(0o755)
+    })
   })
 
   it('実行権限のない start.mjs を書き直す場合も、実行権限を付ける', async () => {
     await explains('生成ファイルを本体の内容と同期する `syncGeneratedFiles` のテストです。実行権限のない古い `start.mjs` がある場合に、最新の内容に書き直し、モードを `0o755` にすることを確認します。')
-    const talk = path.join(state.temporaryRoot, 'talk')
-    mkdirSync(talk, { recursive: true })
-    writeFileSync(path.join(talk, 'start.mjs'), 'OLD-START', { mode: 0o644 })
-
-    await syncGeneratedFiles(talk, options)
-
-    expect(readFileSync(path.join(talk, 'start.mjs'), 'utf8')).toBe(START_SCRIPT_SOURCE)
-    expect(statSync(path.join(talk, 'start.mjs')).mode & 0o777).toBe(0o755)
+    const talk = stepSync('実行権限の無い start.mjs を置く', () => {
+      const talk = path.join(state.temporaryRoot, 'talk')
+      mkdirSync(talk, { recursive: true })
+      writeFileSync(path.join(talk, 'start.mjs'), 'OLD-START', { mode: 0o644 })
+      return talk
+    })
+    await step('生成ファイルを同期する', async () => {
+      await syncGeneratedFiles(talk, options)
+    })
+    stepSync('書き直した内容と権限を比べる', () => {
+      expect(readFileSync(path.join(talk, 'start.mjs'), 'utf8')).toBe(START_SCRIPT_SOURCE)
+      expect(statSync(path.join(talk, 'start.mjs')).mode & 0o777).toBe(0o755)
+    })
   })
 })
 
 describe('talkDirectoryExists', () => {
   it('ディレクトリが存在しない場合は、exists を false にする', async () => {
     await explains('talk-dir の存在を調べる `talkDirectoryExists` のテストです。存在しないパスを渡した場合に、`exists` と `isDirectory` がどちらも `false` になることを確認します。')
-    const result = await talkDirectoryExists(path.join(state.temporaryRoot, 'absent'))
-    expect(result.exists).toBe(false)
-    expect(result.isDirectory).toBe(false)
+    const result = await step('存在しないパスを調べる', async () => await talkDirectoryExists(path.join(state.temporaryRoot, 'absent')))
+    stepSync('exists と isDirectory を比べる', () => {
+      expect(result.exists).toBe(false)
+      expect(result.isDirectory).toBe(false)
+    })
   })
 
   it('ディレクトリが存在する場合は、isDirectory を true にする', async () => {
     await explains('talk-dir の存在を調べる `talkDirectoryExists` のテストです。存在するディレクトリを渡した場合に、`exists` と `isDirectory` がどちらも `true` になることを確認します。')
-    const directory = path.join(state.temporaryRoot, 'present')
-    mkdirSync(directory)
-    const result = await talkDirectoryExists(directory)
-    expect(result.exists).toBe(true)
-    expect(result.isDirectory).toBe(true)
+    const directory = stepSync('ディレクトリを置く', () => {
+      const directory = path.join(state.temporaryRoot, 'present')
+      mkdirSync(directory)
+      return directory
+    })
+    const result = await step('ディレクトリを調べる', async () => await talkDirectoryExists(directory))
+    stepSync('exists と isDirectory を比べる', () => {
+      expect(result.exists).toBe(true)
+      expect(result.isDirectory).toBe(true)
+    })
   })
 
   it('パスが存在してもファイルの場合は、isDirectory を false にする', async () => {
     await explains('talk-dir の存在を調べる `talkDirectoryExists` のテストです。存在するファイルを渡した場合に、`exists` が `true`、`isDirectory` が `false` になることを確認します。')
-    const file = path.join(state.temporaryRoot, 'somefile')
-    writeFileSync(file, '')
-    const result = await talkDirectoryExists(file)
-    expect(result.exists).toBe(true)
-    expect(result.isDirectory).toBe(false)
+    const file = stepSync('ファイルを置く', () => {
+      const file = path.join(state.temporaryRoot, 'somefile')
+      writeFileSync(file, '')
+      return file
+    })
+    const result = await step('ファイルを調べる', async () => await talkDirectoryExists(file))
+    stepSync('exists と isDirectory を比べる', () => {
+      expect(result.exists).toBe(true)
+      expect(result.isDirectory).toBe(false)
+    })
   })
 })
 
 describe('hasSlidesMd', () => {
   it('slides.md が存在しなければ、false を返す', async () => {
     await explains('slides.md の存在を調べる `hasSlidesMd` のテストです。`slides.md` がないディレクトリを渡した場合に、`false` を返すことを確認します。')
-    const directory = path.join(state.temporaryRoot, 'd')
-    mkdirSync(directory)
-    expect(await hasSlidesMd(directory)).toBe(false)
+    const directory = stepSync('slides.md の無いディレクトリを置く', () => {
+      const directory = path.join(state.temporaryRoot, 'd')
+      mkdirSync(directory)
+      return directory
+    })
+    await step('slides.md の有無を調べて比べる', async () => {
+      expect(await hasSlidesMd(directory)).toBe(false)
+    })
   })
 
   it('slides.md が存在すれば、true を返す', async () => {
     await explains('slides.md の存在を調べる `hasSlidesMd` のテストです。`slides.md` があるディレクトリを渡した場合に、`true` を返すことを確認します。')
-    const directory = path.join(state.temporaryRoot, 'd2')
-    mkdirSync(directory)
-    writeFileSync(path.join(directory, 'slides.md'), '')
-    expect(await hasSlidesMd(directory)).toBe(true)
+    const directory = stepSync('slides.md のあるディレクトリを置く', () => {
+      const directory = path.join(state.temporaryRoot, 'd2')
+      mkdirSync(directory)
+      writeFileSync(path.join(directory, 'slides.md'), '')
+      return directory
+    })
+    await step('slides.md の有無を調べて比べる', async () => {
+      expect(await hasSlidesMd(directory)).toBe(true)
+    })
   })
 })

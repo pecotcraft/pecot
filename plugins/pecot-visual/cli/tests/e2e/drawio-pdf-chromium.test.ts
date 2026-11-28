@@ -29,6 +29,7 @@ import { attachFile, attachOutput, readOutput } from '../_helpers/attach.js'
 import { useTemporaryDirectory } from '../_helpers/temporary-directory.js'
 import { durationCeilingMs } from '../_helpers/duration-ceiling.js'
 import { explains } from '../_helpers/explains.js'
+import { stepSync } from '../_helpers/step.js'
 
 const HERE = import.meta.dirname
 const CLI_TS_ROOT = path.resolve(HERE, '..', '..')
@@ -172,7 +173,7 @@ describe.skipIf(!isChromiumReady)('CUJ: drawio export が実 chromium で SVG �
 
   it('日本語入りの図から exit 0 で SVG と 1 ページの PDF を書き出す', async () => {
     await explains('`drawio export` の実際の Chromium での書き出しのテストです。日本語を含む図の場合に、終了コード 0 で SVG と 1 ページの PDF を書き出し、PDF の用紙の大きさが SVG の寸法と一致することを確認します。')
-    const run = runExport('success')
+    const run = stepSync('日本語入りの図を書き出す', () => runExport('success'))
     const caseDirectory = workDirectory('success')
     const svgPath = path.join(caseDirectory, 'out.svg')
     const pdfPath = path.join(caseDirectory, 'out.pdf')
@@ -181,82 +182,110 @@ describe.skipIf(!isChromiumReady)('CUJ: drawio export が実 chromium で SVG �
     if (run.status !== 0) {
       console.error(`[drawio-pdf] 失敗 exit=${String(run.status)}\n${formatOutputTails(run.stdout, run.stderr)}`)
     }
-    expect(run.status, `stderr tail: ${run.stderr.slice(-2000)}`).toBe(0)
+    stepSync('書き出しの終了コード 0 を比べる', () => {
+      expect(run.status, `stderr tail: ${run.stderr.slice(-2000)}`).toBe(0)
+    })
 
-    const done = parseDone(run.stdout)
-    expect(done.event).toBe('drawio.export.done')
-    expect(done.pdfFailed, `stderr tail: ${run.stderr.slice(-2000)}`).toBe(false)
-    expect(done.file).toBe(svgPath)
-    expect(path.isAbsolute(String(done.pdf))).toBe(true)
-    expect(done.pdf).toBe(pdfPath)
-    expect(done.warnings).toBeUndefined()
+    stepSync('done の結果を比べる', () => {
+      const done = parseDone(run.stdout)
+      expect(done.event).toBe('drawio.export.done')
+      expect(done.pdfFailed, `stderr tail: ${run.stderr.slice(-2000)}`).toBe(false)
+      expect(done.file).toBe(svgPath)
+      expect(path.isAbsolute(String(done.pdf))).toBe(true)
+      expect(done.pdf).toBe(pdfPath)
+      expect(done.warnings).toBeUndefined()
+    })
 
-    expect(existsSync(svgPath)).toBe(true)
-    expect(existsSync(pdfPath)).toBe(true)
-    const pdfBytes = readFileSync(pdfPath)
-    expect(pdfBytes.subarray(0, 5).toString('latin1')).toBe('%PDF-')
-
+    const pdfBytes = stepSync('書き出した PDF を読む', () => {
+      expect(existsSync(svgPath)).toBe(true)
+      expect(existsSync(pdfPath)).toBe(true)
+      return readFileSync(pdfPath)
+    })
     const pdf = pdfBytes.toString('latin1')
-    // `/Pages` を拾わないよう語境界で切る。空白の 2 ページ目が付く回帰をここで検出する。
-    expect(pdf.match(/\/Type\s*\/Page\b/g) ?? []).toHaveLength(1)
+    stepSync('PDF のシグネチャとページ数を比べる', () => {
+      expect(pdfBytes.subarray(0, 5).toString('latin1')).toBe('%PDF-')
+      // `/Pages` を拾わないよう語境界で切る。空白の 2 ページ目が付く回帰をここで検出する。
+      expect(pdf.match(/\/Type\s*\/Page\b/g) ?? []).toHaveLength(1)
+    })
 
-    const size = readSvgSize(readOutput(svgPath))
-    expect(size.width).toBeGreaterThan(0)
-    expect(size.height).toBeGreaterThan(0)
-    const boxes = readMediaBoxes(pdf)
-    expect(boxes).toHaveLength(1)
-    const [x0 = NaN, y0 = NaN, x1 = NaN, y1 = NaN] = boxes[0] ?? []
-    // 寸法が読めずに既定の A4（595×842 pt）で出た場合をここで弾く。
-    expect(Math.abs((x1 - x0) - size.width * PT_PER_PX)).toBeLessThanOrEqual(MEDIA_BOX_TOLERANCE_PT)
-    expect(Math.abs((y1 - y0) - size.height * PT_PER_PX)).toBeLessThanOrEqual(MEDIA_BOX_TOLERANCE_PT)
+    stepSync('PDF の用紙の大きさを SVG の寸法と比べる', () => {
+      const size = readSvgSize(readOutput(svgPath))
+      expect(size.width).toBeGreaterThan(0)
+      expect(size.height).toBeGreaterThan(0)
+      const boxes = readMediaBoxes(pdf)
+      expect(boxes).toHaveLength(1)
+      const [x0 = NaN, y0 = NaN, x1 = NaN, y1 = NaN] = boxes[0] ?? []
+      // 寸法が読めずに既定の A4（595×842 pt）で出た場合をここで弾く。
+      expect(Math.abs((x1 - x0) - size.width * PT_PER_PX)).toBeLessThanOrEqual(MEDIA_BOX_TOLERANCE_PT)
+      expect(Math.abs((y1 - y0) - size.height * PT_PER_PX)).toBeLessThanOrEqual(MEDIA_BOX_TOLERANCE_PT)
+    })
 
-    expect(run.elapsedMs).toBeLessThan(DURATION_CEILING_MS)
+    stepSync('所要時間が上限に収まることを比べる', () => {
+      expect(run.elapsedMs).toBeLessThan(DURATION_CEILING_MS)
+    })
     successPdfPath = pdfPath
   }, DURATION_CEILING_MS + 30_000)
 
   it.skipIf(!isCommandAvailable('pdftotext'))('書き出した PDF から日本語ラベルが文字として抽出できる', async () => {
     await explains('書き出した PDF の文字のテストです。`pdftotext` で抽出した本文に、図の日本語のラベルが含まれることを確認します。')
-    expect(successPdfPath, '成功ケースの PDF が無い（先行 it の失敗を参照）').not.toBe('')
+    stepSync('成功ケースの PDF があることを比べる', () => {
+      expect(successPdfPath, '成功ケースの PDF が無い（先行 it の失敗を参照）').not.toBe('')
+    })
     await attachFile('書き出した PDF', successPdfPath)
-    const extracted = spawnSync('pdftotext', [successPdfPath, '-'], { encoding: 'utf8' })
+    const extracted = stepSync('pdftotext で PDF の文字を抽出する', () =>
+      spawnSync('pdftotext', [successPdfPath, '-'], { encoding: 'utf8' }))
     attachOutput('pdftotext', extracted.status ?? undefined, extracted.stdout, extracted.stderr)
-    expect(extracted.status, `pdftotext stderr: ${extracted.stderr}`).toBe(0)
-    // pdftotext は折り返し位置で改行を入れるため、空白を除いてから比較する。
-    const text = extracted.stdout.replaceAll(/\s+/g, '')
-    expect(text).toContain(TITLE_LABEL)
-    expect(text).toContain(BOX_LABEL)
+    stepSync('抽出した文字に日本語のラベルが含まれることを比べる', () => {
+      expect(extracted.status, `pdftotext stderr: ${extracted.stderr}`).toBe(0)
+      // pdftotext は折り返し位置で改行を入れるため、空白を除いてから比較する。
+      const text = extracted.stdout.replaceAll(/\s+/g, '')
+      expect(text).toContain(TITLE_LABEL)
+      expect(text).toContain(BOX_LABEL)
+    })
   })
 
   it.skipIf(!isCommandAvailable('pdffonts') || !hasNotoSansCjkJp())('日本語ラベルは Noto Sans CJK JP を埋め込んで描かれる', async () => {
     await explains('書き出した PDF のフォントのテストです。`pdffonts` の一覧に、Noto Sans CJK JP が埋め込まれていることを確認します。')
-    expect(successPdfPath, '成功ケースの PDF が無い（先行 it の失敗を参照）').not.toBe('')
+    stepSync('成功ケースの PDF があることを比べる', () => {
+      expect(successPdfPath, '成功ケースの PDF が無い（先行 it の失敗を参照）').not.toBe('')
+    })
     await attachFile('書き出した PDF', successPdfPath)
-    const listed = spawnSync('pdffonts', [successPdfPath], { encoding: 'utf8' })
+    const listed = stepSync('pdffonts で PDF のフォントを一覧する', () =>
+      spawnSync('pdffonts', [successPdfPath], { encoding: 'utf8' }))
     attachOutput('pdffonts', listed.status ?? undefined, listed.stdout, listed.stderr)
-    expect(listed.status, `pdffonts stderr: ${listed.stderr}`).toBe(0)
-    // 1, 2 行目は見出しと罫線。各行の先頭列がフォント名。
-    const fontNames = listed.stdout.split('\n').slice(2).map(line => line.split(/\s+/, 1)[0] ?? '').filter(name => name !== '')
-    expect(fontNames.some(name => name.includes(CJK_FONT_NAME)), `pdffonts:\n${listed.stdout}`).toBe(true)
+    stepSync('埋め込まれたフォントに Noto Sans CJK JP が含まれることを比べる', () => {
+      expect(listed.status, `pdffonts stderr: ${listed.stderr}`).toBe(0)
+      // 1, 2 行目は見出しと罫線。各行の先頭列がフォント名。
+      const fontNames = listed.stdout.split('\n').slice(2).map(line => line.split(/\s+/, 1)[0] ?? '').filter(name => name !== '')
+      expect(fontNames.some(name => name.includes(CJK_FONT_NAME)), `pdffonts:\n${listed.stdout}`).toBe(true)
+    })
   })
 
   it('PDF の生成に失敗した場合、SVG だけを残し、`pdfFailed` が `true` の結果と警告を 1 件返す', async () => {
     await explains('`drawio_export` の PDF の生成に失敗した場合のテストです。PDF の生成を強制的に失敗させた場合に、SVG だけを残し、終了コード 0 で `pdfFailed` が `true`、警告が 1 件の結果を返すことを確認します。')
-    const run = runExport('degrade', { PECOTV_FORCE_PDF_FAIL: '1' })
+    const run = stepSync('PDF の生成を失敗させて図を書き出す', () =>
+      runExport('degrade', { PECOTV_FORCE_PDF_FAIL: '1' }))
     const caseDirectory = workDirectory('degrade')
     await attachFile('degrade で残った SVG', path.join(caseDirectory, 'out.svg'))
     // --json の失敗理由（SVG export の時間切れ等）は stdout に出るため、stderr と並べて残す。
-    expect(run.status, `stdout tail: ${run.stdout.slice(-2000)}\nstderr tail: ${run.stderr.slice(-2000)}`).toBe(0)
+    stepSync('PDF 失敗時の終了コード 0 を比べる', () => {
+      expect(run.status, `stdout tail: ${run.stdout.slice(-2000)}\nstderr tail: ${run.stderr.slice(-2000)}`).toBe(0)
+    })
 
-    const done = parseDone(run.stdout)
-    expect(done.event).toBe('drawio.export.done')
-    expect(done.pdfFailed).toBe(true)
-    // eslint-disable-next-line unicorn/no-null -- JSON の契約が `pdf: null`
-    expect(done.pdf).toBe(null)
-    expect(done.warnings).toStrictEqual([expect.stringContaining('PDF export failed')])
-    expect(existsSync(path.join(caseDirectory, 'out.svg'))).toBe(true)
-    expect(existsSync(path.join(caseDirectory, 'out.pdf'))).toBe(false)
+    stepSync('done の結果と残ったファイルを比べる', () => {
+      const done = parseDone(run.stdout)
+      expect(done.event).toBe('drawio.export.done')
+      expect(done.pdfFailed).toBe(true)
+      // eslint-disable-next-line unicorn/no-null -- JSON の契約が `pdf: null`
+      expect(done.pdf).toBe(null)
+      expect(done.warnings).toStrictEqual([expect.stringContaining('PDF export failed')])
+      expect(existsSync(path.join(caseDirectory, 'out.svg'))).toBe(true)
+      expect(existsSync(path.join(caseDirectory, 'out.pdf'))).toBe(false)
+    })
 
-    expect(run.elapsedMs).toBeLessThan(DURATION_CEILING_MS)
+    stepSync('所要時間が上限に収まることを比べる', () => {
+      expect(run.elapsedMs).toBeLessThan(DURATION_CEILING_MS)
+    })
   }, DURATION_CEILING_MS + 30_000)
 })
 /* eslint-enable security/detect-non-literal-fs-filename */

@@ -35,6 +35,7 @@ import { attachFile, readOutput } from '../_helpers/attach.js'
 import { useTemporaryDirectory } from '../_helpers/temporary-directory.js'
 import { durationCeilingMs } from '../_helpers/duration-ceiling.js'
 import { explains } from '../_helpers/explains.js'
+import { step, stepSync } from '../_helpers/step.js'
 
 // runner は本体ツリーの cli/dist を直接実行する。
 // 本 CUJ は、bootstrap 込みの計測から 45s の上限を引き継いでいる。
@@ -76,71 +77,88 @@ describe.skipIf(!isChromiumReady)('CUJ 1: 黄金パス (slide create → convert
     const pptxOut = temporaryRoot('cuj1.pptx')
 
     // 1. slide create（build できる fixture テーマを git+file:// で取得する）
-    const create = runPecotv('create', ['slide', 'create', projectDirectory, '--theme', createFixtureThemeSpec(temporaryRoot('theme-cuj1')), '--json'])
-    expect(create.status).toBe(0)
+    const create = stepSync('黄金パスのデッキを作る', () =>
+      runPecotv('create', ['slide', 'create', projectDirectory, '--theme', createFixtureThemeSpec(temporaryRoot('theme-cuj1')), '--json']))
+    stepSync('create の終了コードを比べる', () => {
+      expect(create.status).toBe(0)
+    })
 
     // 2. 中間ファイルの確認
-    expect(existsSync(path.join(projectDirectory, 'pages', 'cover.md'))).toBe(true)
-    expect(existsSync(path.join(projectDirectory, 'pages', 'section.md'))).toBe(true)
-    expect(existsSync(path.join(projectDirectory, 'pages', 'end.md'))).toBe(true)
-    expect(existsSync(path.join(projectDirectory, 'public', 'slides', 'images'))).toBe(true)
-    expect(existsSync(path.join(projectDirectory, 'public', 'slides', 'diagrams'))).toBe(true)
-    expect(existsSync(path.join(projectDirectory, 'public', 'slides', 'html'))).toBe(true)
+    stepSync('作成された雛形のファイルを比べる', () => {
+      expect(existsSync(path.join(projectDirectory, 'pages', 'cover.md'))).toBe(true)
+      expect(existsSync(path.join(projectDirectory, 'pages', 'section.md'))).toBe(true)
+      expect(existsSync(path.join(projectDirectory, 'pages', 'end.md'))).toBe(true)
+      expect(existsSync(path.join(projectDirectory, 'public', 'slides', 'images'))).toBe(true)
+      expect(existsSync(path.join(projectDirectory, 'public', 'slides', 'diagrams'))).toBe(true)
+      expect(existsSync(path.join(projectDirectory, 'public', 'slides', 'html'))).toBe(true)
 
-    const packageJsonText = readOutput(path.join(projectDirectory, 'package.json'))
-    expect(packageJsonText).not.toMatch(/"eslint[-/]/)
-    expect(packageJsonText).not.toMatch(/"prettier[-/]/)
+      const packageJsonText = readOutput(path.join(projectDirectory, 'package.json'))
+      expect(packageJsonText).not.toMatch(/"eslint[-/]/)
+      expect(packageJsonText).not.toMatch(/"prettier[-/]/)
 
-    const slidesMdText = readOutput(path.join(projectDirectory, 'slides.md'))
-    expect(slidesMdText).toContain('src: ./pages/cover.md')
+      const slidesMdText = readOutput(path.join(projectDirectory, 'slides.md'))
+      expect(slidesMdText).toContain('src: ./pages/cover.md')
+    })
 
     // 2.5. 画像メディアを伴うページを 2 件追加 (section は画像 1 枚を描く)
     const slidesMdPath = path.join(projectDirectory, 'slides.md')
-    for (const name of ['media-a', 'media-b']) {
+    stepSync('画像のページを 2 件追加する', () => {
+      for (const name of ['media-a', 'media-b']) {
+        writeFileSync(
+          path.join(projectDirectory, 'pages', `${name}.md`),
+          `---\nlayout: section\nheading: 画像のページ ${name}\ndescription: 画像を 1 枚持つ\n---\n`,
+        )
+      }
       writeFileSync(
-        path.join(projectDirectory, 'pages', `${name}.md`),
-        `---\nlayout: section\nheading: 画像のページ ${name}\ndescription: 画像を 1 枚持つ\n---\n`,
+        slidesMdPath,
+        readFileSync(slidesMdPath, 'utf8')
+        + '\n---\nsrc: ./pages/media-a.md\n---\n'
+        + '\n---\nsrc: ./pages/media-b.md\n---\n',
       )
-    }
-    writeFileSync(
-      slidesMdPath,
-      readFileSync(slidesMdPath, 'utf8')
-      + '\n---\nsrc: ./pages/media-a.md\n---\n'
-      + '\n---\nsrc: ./pages/media-b.md\n---\n',
-    )
+    })
 
     // 3. slide convert
-    const convert = runPecotv('convert', ['slide', 'convert', projectDirectory, '--out', pptxOut, '--json'])
+    const convert = stepSync('slide convert で変換する', () =>
+      runPecotv('convert', ['slide', 'convert', projectDirectory, '--out', pptxOut, '--json']))
     await attachFile('変換した PPTX', pptxOut)
-    expect(convert.status).toBe(0)
-    expect(existsSync(pptxOut)).toBe(true)
-    // SIGTERM kill 区別: stdout に slide.convert.done event が出力されていること
-    expect(lastEvent(convert.stdout, 'slide.convert.done')).toBeDefined()
+    stepSync('変換が成功し、done の event が出たことを比べる', () => {
+      expect(convert.status).toBe(0)
+      expect(existsSync(pptxOut)).toBe(true)
+      // SIGTERM kill 区別: stdout に slide.convert.done event が出力されていること
+      expect(lastEvent(convert.stdout, 'slide.convert.done')).toBeDefined()
+    })
 
     // 4. 画像メディアが <stem>-s<N>.<ext> 形式で rename されていること + slide rels Target rewrite
     const archive = new YauzlYazlPptxArchive()
-    const reader = await archive.read(pptxOut)
+    const reader = await step('変換した PPTX を開く', () => archive.read(pptxOut))
     try {
-      const parts: { name: string, buffer: Buffer }[] = []
-      for await (const entry of reader.entries()) {
-        parts.push({ name: entry.part, buffer: await entry.read() })
-      }
-      const mediaEntries = parts
-        .map(p => p.name)
-        .filter(n => n.startsWith('ppt/media/') && n !== 'ppt/media/')
-      const renamed = mediaEntries.filter(n => /\/[^/]+-s\d+\.[a-z0-9]+$/i.test(n))
-      // (a) <stem>-s<N>.<ext> 形式が 2 件以上
-      expect(renamed.length).toBeGreaterThanOrEqual(2)
-      // (b) ppt/media/ 配下の全エントリが rename 済 (生 filename ゼロ)
-      expect(renamed.length).toBe(mediaEntries.length)
-      // (c) slide rels の Target が rename 後を指す
-      const slideRels = parts.filter(p => /^ppt\/slides\/_rels\/slide\d+\.xml\.rels$/.test(p.name))
-      const allRelsXml = slideRels.map(p => p.buffer.toString('utf8')).join('\n')
-      expect(allRelsXml).toMatch(/Target="\.\.\/media\/[^"]+-s\d+\.[a-z0-9]+"/i)
+      const parts = await step('PPTX のパーツを読む', async () => {
+        const read: { name: string, buffer: Buffer }[] = []
+        for await (const entry of reader.entries()) {
+          read.push({ name: entry.part, buffer: await entry.read() })
+        }
+        return read
+      })
+      await step('画像メディアの名前と slide rels の Target を比べる', () => {
+        const mediaEntries = parts
+          .map(p => p.name)
+          .filter(n => n.startsWith('ppt/media/') && n !== 'ppt/media/')
+        const renamed = mediaEntries.filter(n => /\/[^/]+-s\d+\.[a-z0-9]+$/i.test(n))
+        // (a) <stem>-s<N>.<ext> 形式が 2 件以上
+        expect(renamed.length).toBeGreaterThanOrEqual(2)
+        // (b) ppt/media/ 配下の全エントリが rename 済 (生 filename ゼロ)
+        expect(renamed.length).toBe(mediaEntries.length)
+        // (c) slide rels の Target が rename 後を指す
+        const slideRels = parts.filter(p => /^ppt\/slides\/_rels\/slide\d+\.xml\.rels$/.test(p.name))
+        const allRelsXml = slideRels.map(p => p.buffer.toString('utf8')).join('\n')
+        expect(allRelsXml).toMatch(/Target="\.\.\/media\/[^"]+-s\d+\.[a-z0-9]+"/i)
+      })
     }
     finally {
       await reader.close()
     }
-    expect(performance.now() - itT0).toBeLessThan(DURATION_CEILING_MS)
+    stepSync('create から convert までの時間を上限と比べる', () => {
+      expect(performance.now() - itT0).toBeLessThan(DURATION_CEILING_MS)
+    })
   }, 660_000)
 })

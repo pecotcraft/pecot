@@ -47,6 +47,7 @@ import { attachFile } from '../_helpers/attach.js'
 import { useTemporaryDirectory } from '../_helpers/temporary-directory.js'
 import { durationCeilingMs } from '../_helpers/duration-ceiling.js'
 import { explains } from '../_helpers/explains.js'
+import { stepSync } from '../_helpers/step.js'
 
 // hang regression を spawnSync の SIGTERM kill（600s）より手前で落とすための上限。
 // 性能目標ではない。
@@ -82,32 +83,47 @@ describe.skipIf(!isChromiumReady)('CUJ: キャッシュ系警告が --json paylo
 
     // 追跡下の fixture を書き換えないよう mkdtemp 配下へ `slide create` する。
     const themeSpec = createFixtureThemeSpec(temporaryRoot('theme'))
-    expect(runPecotv('create', ['slide', 'create', projectDirectory(), '--theme', themeSpec]).status).toBe(0)
-    writeFileSync(path.join(projectDirectory(), 'slides.md'), deckMarkdown())
+    const created = stepSync('保存失敗の検証用デッキを作る', () =>
+      runPecotv('create', ['slide', 'create', projectDirectory(), '--theme', themeSpec]))
+    stepSync('検証用デッキの作成の成功を比べる', () => {
+      expect(created.status).toBe(0)
+    })
+    stepSync('3 枚のデッキの本文を置く', () => {
+      writeFileSync(path.join(projectDirectory(), 'slides.md'), deckMarkdown())
+    })
 
     const cacheDirectory = cacheDirectoryOf(projectDirectory())
-    mkdirSync(path.dirname(cacheDirectory), { recursive: true })
-    writeFileSync(cacheDirectory, 'not-a-directory')
+    stepSync('キャッシュの保存先をファイルで塞ぐ', () => {
+      mkdirSync(path.dirname(cacheDirectory), { recursive: true })
+      writeFileSync(cacheDirectory, 'not-a-directory')
+    })
 
-    const saveFail = runPecotv('save-fail', ['slide', 'convert', projectDirectory(), '--out', saveFailOut, '--json'])
+    const saveFail = stepSync('保存先が塞がれたまま変換する', () =>
+      runPecotv('save-fail', ['slide', 'convert', projectDirectory(), '--out', saveFailOut, '--json']))
     await attachFile('保存に失敗した run の PPTX', saveFailOut)
-    expect(saveFail.status).toBe(0)
-    expect(existsSync(saveFailOut)).toBe(true)
+    stepSync('変換が成功し、出力が書かれたことを比べる', () => {
+      expect(saveFail.status).toBe(0)
+      expect(existsSync(saveFailOut)).toBe(true)
+    })
 
-    const done = lastEvent(saveFail.stdout, 'slide.convert.done')
-    expect(done).toBeDefined()
-    expect(warningsStartingWith(done?.warnings, MANIFEST_INVALID_PREFIX)).toHaveLength(1)
-    // 保存はステップごとに失敗するため枚数分、manifest 更新は終端 1 回だけ
-    expect(warningsStartingWith(done?.warnings, SAVE_FAILED_PREFIX)).toHaveLength(SLIDE_COUNT)
-    expect(warningsStartingWith(done?.warnings, UPDATE_FAILED_PREFIX)).toHaveLength(1)
-    // 掃除は readdir 失敗で無害に抜けるため、分岐 3（all:error）へは入らない
-    expect(warningsStartingWith(done?.warnings, CACHE_UNUSABLE_PREFIX)).toStrictEqual([])
-    expect(done?.cache).toMatchObject({ invalidated: 'all:manifest' })
-    // 変換エラーは無い。フィールド不在（旧版）と区別するため空配列であることまで見る (#949)
-    expect(done?.errors).toStrictEqual([])
+    stepSync('done の結果の警告と invalidated を比べる', () => {
+      const done = lastEvent(saveFail.stdout, 'slide.convert.done')
+      expect(done).toBeDefined()
+      expect(warningsStartingWith(done?.warnings, MANIFEST_INVALID_PREFIX)).toHaveLength(1)
+      // 保存はステップごとに失敗するため枚数分、manifest 更新は終端 1 回だけ
+      expect(warningsStartingWith(done?.warnings, SAVE_FAILED_PREFIX)).toHaveLength(SLIDE_COUNT)
+      expect(warningsStartingWith(done?.warnings, UPDATE_FAILED_PREFIX)).toHaveLength(1)
+      // 掃除は readdir 失敗で無害に抜けるため、分岐 3（all:error）へは入らない
+      expect(warningsStartingWith(done?.warnings, CACHE_UNUSABLE_PREFIX)).toStrictEqual([])
+      expect(done?.cache).toMatchObject({ invalidated: 'all:manifest' })
+      // 変換エラーは無い。フィールド不在（旧版）と区別するため空配列であることまで見る (#949)
+      expect(done?.errors).toStrictEqual([])
+    })
 
-    const totalMs = performance.now() - itT0
-    console.info(`[cache-warning/save] CUJ-B 合計 ${(totalMs / 1000).toFixed(1)}s (ceiling ${String(SINGLE_CONVERT_CEILING_MS / 1000)}s)`)
-    expect(totalMs).toBeLessThan(SINGLE_CONVERT_CEILING_MS)
+    stepSync('変換 1 回の時間を上限と比べる', () => {
+      const totalMs = performance.now() - itT0
+      console.info(`[cache-warning/save] CUJ-B 合計 ${(totalMs / 1000).toFixed(1)}s (ceiling ${String(SINGLE_CONVERT_CEILING_MS / 1000)}s)`)
+      expect(totalMs).toBeLessThan(SINGLE_CONVERT_CEILING_MS)
+    })
   }, 660_000)
 })

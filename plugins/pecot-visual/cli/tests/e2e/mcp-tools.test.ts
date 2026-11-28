@@ -46,6 +46,7 @@ import { ignoreRejection } from '../../src/domain/_shared/ignore-rejection.js'
 import { useTemporaryDirectory } from '../_helpers/temporary-directory.js'
 import { FIXTURE_THEMES } from '../_helpers/theme-fixtures.js'
 import { explains } from '../_helpers/explains.js'
+import { step, stepSync } from '../_helpers/step.js'
 
 /**
 fixture テーマの見せ方の分類 id を、宣言（references/_common.yaml の layout_categories）の並びのまま返す。
@@ -177,7 +178,7 @@ async function withClient(
   const readStderr = drainStderr(transport.stderr)
   const client = new AttachingClient({ name: 'pecotv-e2e-tools', version: '0.0.0' })
   try {
-    await client.connect(transport, { timeout: REQUEST_TIMEOUT_MS })
+    await step('MCP のサーバにつなぐ', () => client.connect(transport, { timeout: REQUEST_TIMEOUT_MS }))
     await scenario(client, readStderr)
   }
   finally {
@@ -220,36 +221,43 @@ describe('MCP のツール (stdio)', () => {
   it('`tools/list` が登録した件数のツールを、説明と入力のスキーマつきで返す', async () => {
     await explains('`pecotv mcp` のツールの一覧のテストです。`tools/list` を呼んだ場合に、登録した件数のツールを返し、各ツールが空でない説明と、型が `object` の入力のスキーマを持つことを確認します。')
     await withClient(async (client, readStderr) => {
-      const listed = await client.listTools(undefined, { timeout: REQUEST_TIMEOUT_MS })
+      const listed = await step('登録されたツールを一覧する', () => client.listTools(undefined, { timeout: REQUEST_TIMEOUT_MS }))
 
-      expect(listed.tools, `子プロセス stderr: ${readStderr()}`).toHaveLength(EXPECTED_TOOL_COUNT)
-      // 件数だけだと「別のツールと入れ替わった」を見逃すため、dist に載ったことを名前でも見る。
-      expect(listed.tools.map(tool => tool.name)).toContain('slide_page')
-      expect(listed.tools.map(tool => tool.name)).toContain('slide_theme')
-      for (const tool of listed.tools) {
-        expect(tool.description, `${tool.name} の description`).toEqual(expect.any(String))
-        expect(tool.description).not.toBe('')
-        expect(tool.inputSchema.type).toBe('object')
-      }
+      stepSync('ツールの件数と名前を比べる', () => {
+        expect(listed.tools, `子プロセス stderr: ${readStderr()}`).toHaveLength(EXPECTED_TOOL_COUNT)
+        // 件数だけだと「別のツールと入れ替わった」を見逃すため、dist に載ったことを名前でも見る。
+        expect(listed.tools.map(tool => tool.name)).toContain('slide_page')
+        expect(listed.tools.map(tool => tool.name)).toContain('slide_theme')
+      })
+      stepSync('各ツールの説明と入力スキーマを比べる', () => {
+        for (const tool of listed.tools) {
+          expect(tool.description, `${tool.name} の description`).toEqual(expect.any(String))
+          expect(tool.description).not.toBe('')
+          expect(tool.inputSchema.type).toBe('object')
+        }
+      })
     })
   }, 60_000)
 
   it('`drawio_create` を `out_path` なしで呼ぶと、URL を返す', async () => {
     await explains('`drawio_create` ツールのテストです。`out_path` を省略した場合に、`drawio.url.done` として URL と既定のテーマ情報を返し、URL が `https://` で始まることを確認します。')
     await withClient(async (client, readStderr) => {
-      const called = await client.callTool(
-        { name: 'drawio_create', arguments: { input_path: MINIMAL_DRAWIO } },
-        { timeout: REQUEST_TIMEOUT_MS },
-      )
+      const called = await step('out_path なしで drawio_create を呼ぶ', () =>
+        client.callTool(
+          { name: 'drawio_create', arguments: { input_path: MINIMAL_DRAWIO } },
+          { timeout: REQUEST_TIMEOUT_MS },
+        ))
 
-      expect(called.isError, `子プロセス stderr: ${readStderr()}`).toBeUndefined()
-      const data = dataOf(called)
-      // out_path を省略した分岐の data は、event / theme / url の 3 キーだけ。
-      // in-process の parity テストが、CLI の --json と同形であることを別途 pin している。
-      expect(Object.keys(data).toSorted(compareStrings)).toEqual(['event', 'theme', 'url'])
-      expect(data['theme']).toEqual({ source: 'default', fonts: { body: ['sans-serif'] } })
-      expect(data['event']).toBe('drawio.url.done')
-      expect(data['url']).toEqual(expect.stringContaining('https://'))
+      stepSync('URL とテーマ情報の結果を比べる', () => {
+        expect(called.isError, `子プロセス stderr: ${readStderr()}`).toBeUndefined()
+        const data = dataOf(called)
+        // out_path を省略した分岐の data は、event / theme / url の 3 キーだけ。
+        // in-process の parity テストが、CLI の --json と同形であることを別途 pin している。
+        expect(Object.keys(data).toSorted(compareStrings)).toEqual(['event', 'theme', 'url'])
+        expect(data['theme']).toEqual({ source: 'default', fonts: { body: ['sans-serif'] } })
+        expect(data['event']).toBe('drawio.url.done')
+        expect(data['url']).toEqual(expect.stringContaining('https://'))
+      })
     })
   }, 60_000)
 
@@ -262,17 +270,22 @@ describe('MCP のツール (stdio)', () => {
     const outPath = workDirectory('diagram.drawio.html')
 
     await withClient(async (client, readStderr) => {
-      const called = await client.callTool(
-        { name: 'drawio_create', arguments: { input_path: MINIMAL_DRAWIO, out_path: outPath, png: false } },
-        { timeout: REQUEST_TIMEOUT_MS },
-      )
+      const called = await step('out_path と png: false で drawio_create を呼ぶ', () =>
+        client.callTool(
+          { name: 'drawio_create', arguments: { input_path: MINIMAL_DRAWIO, out_path: outPath, png: false } },
+          { timeout: REQUEST_TIMEOUT_MS },
+        ))
 
-      expect(called.isError, `子プロセス stderr: ${readStderr()}`).toBeUndefined()
-      expect(dataOf(called)).toEqual({ event: 'drawio.url.done', file: outPath, theme: { source: 'default', fonts: { body: ['sans-serif'] } } })
-      const written = readOutput(outPath)
-      expect(written.startsWith('<!doctype html>\n<html lang="en">\n<head>\n<meta charset="utf-8">\n')).toBe(true)
-      expect(written).toContain('<meta http-equiv="refresh" content="0;url=https://app.diagrams.net/')
-      expect(written).toContain('<a id="target" href="https://app.diagrams.net/')
+      stepSync('結果に HTML のパスとテーマ情報が入ったことを比べる', () => {
+        expect(called.isError, `子プロセス stderr: ${readStderr()}`).toBeUndefined()
+        expect(dataOf(called)).toEqual({ event: 'drawio.url.done', file: outPath, theme: { source: 'default', fonts: { body: ['sans-serif'] } } })
+      })
+      const written = stepSync('書き出された HTML を読む', () => readOutput(outPath))
+      stepSync('HTML の冒頭と draw.io への移動先を比べる', () => {
+        expect(written.startsWith('<!doctype html>\n<html lang="en">\n<head>\n<meta charset="utf-8">\n')).toBe(true)
+        expect(written).toContain('<meta http-equiv="refresh" content="0;url=https://app.diagrams.net/')
+        expect(written).toContain('<a id="target" href="https://app.diagrams.net/')
+      })
     })
   }, 60_000)
 
@@ -282,22 +295,27 @@ describe('MCP のツール (stdio)', () => {
     const pdfPath = workDirectory('export-ok', 'diagram.drawio.pdf')
 
     await withClient(async (client, readStderr) => {
-      const called = await client.callTool(
-        { name: 'drawio_export', arguments: { input_path: MINIMAL_DRAWIO, icons_dir: ICONS_DIR, out_path: outPath } },
-        { timeout: DRAWIO_EXPORT_TIMEOUT_MS },
-      )
+      const called = await step('実 Chromium で drawio_export を呼ぶ', () =>
+        client.callTool(
+          { name: 'drawio_export', arguments: { input_path: MINIMAL_DRAWIO, icons_dir: ICONS_DIR, out_path: outPath } },
+          { timeout: DRAWIO_EXPORT_TIMEOUT_MS },
+        ))
       await attachFile('書き出した SVG', outPath)
       await attachFile('書き出した PDF', pdfPath)
 
-      expect(called.isError, `子プロセス stderr: ${readStderr()}`).toBeUndefined()
-      expect(dataOf(called)).toMatchObject({
-        event: 'drawio.export.done',
-        file: outPath,
-        pdf: pdfPath,
-        pdfFailed: false,
+      stepSync('結果の SVG と PDF のパスを比べる', () => {
+        expect(called.isError, `子プロセス stderr: ${readStderr()}`).toBeUndefined()
+        expect(dataOf(called)).toMatchObject({
+          event: 'drawio.export.done',
+          file: outPath,
+          pdf: pdfPath,
+          pdfFailed: false,
+        })
       })
-      expect(existsSync(outPath)).toBe(true)
-      expect(readFileSync(pdfPath).subarray(0, 5).toString('latin1')).toBe('%PDF-')
+      stepSync('書き出した SVG の有無と PDF の先頭を比べる', () => {
+        expect(existsSync(outPath)).toBe(true)
+        expect(readFileSync(pdfPath).subarray(0, 5).toString('latin1')).toBe('%PDF-')
+      })
     })
   }, DRAWIO_EXPORT_TIMEOUT_MS + 30_000)
 
@@ -307,27 +325,32 @@ describe('MCP のツール (stdio)', () => {
     const pdfPath = workDirectory('export-degrade', 'diagram.drawio.pdf')
 
     await withClient(async (client, readStderr) => {
-      const called = await client.callTool(
-        { name: 'drawio_export', arguments: { input_path: MINIMAL_DRAWIO, icons_dir: ICONS_DIR, out_path: outPath } },
-        { timeout: DRAWIO_EXPORT_TIMEOUT_MS },
-      )
+      const called = await step('PDF の生成を失敗させて drawio_export を呼ぶ', () =>
+        client.callTool(
+          { name: 'drawio_export', arguments: { input_path: MINIMAL_DRAWIO, icons_dir: ICONS_DIR, out_path: outPath } },
+          { timeout: DRAWIO_EXPORT_TIMEOUT_MS },
+        ))
       await attachFile('書き出した SVG', outPath)
 
-      // 警告ありでも SVG は書けているので isError を立てない。
-      // 失敗の理由（SVG export の時間切れ等）は ToolResult の本文に出るため、子プロセスの stderr と並べて残す。
-      expect(called.isError, `ToolResult: ${JSON.stringify(called).slice(0, 2000)}\n子プロセス stderr: ${readStderr()}`).toBeUndefined()
-      expect(structuredOf(called)).not.toHaveProperty('kind')
-      expect(dataOf(called)).toMatchObject({
-        event: 'drawio.export.done',
-        file: outPath,
-        // eslint-disable-next-line unicorn/no-null -- JSON の契約が `pdf: null`
-        pdf: null,
-        pdfFailed: true,
-        warnings: [expect.stringContaining('PDF export failed')],
+      stepSync('エラーにならず pdfFailed と警告が返ったことを比べる', () => {
+        // 警告ありでも SVG は書けているので isError を立てない。
+        // 失敗の理由（SVG export の時間切れ等）は ToolResult の本文に出るため、子プロセスの stderr と並べて残す。
+        expect(called.isError, `ToolResult: ${JSON.stringify(called).slice(0, 2000)}\n子プロセス stderr: ${readStderr()}`).toBeUndefined()
+        expect(structuredOf(called)).not.toHaveProperty('kind')
+        expect(dataOf(called)).toMatchObject({
+          event: 'drawio.export.done',
+          file: outPath,
+          // eslint-disable-next-line unicorn/no-null -- JSON の契約が `pdf: null`
+          pdf: null,
+          pdfFailed: true,
+          warnings: [expect.stringContaining('PDF export failed')],
+        })
+        expect(structuredOf(called)).not.toHaveProperty('stderr')
       })
-      expect(structuredOf(called)).not.toHaveProperty('stderr')
-      expect(existsSync(outPath)).toBe(true)
-      expect(existsSync(pdfPath)).toBe(false)
+      stepSync('SVG だけが残ったことを比べる', () => {
+        expect(existsSync(outPath)).toBe(true)
+        expect(existsSync(pdfPath)).toBe(false)
+      })
     }, { PECOTV_FORCE_PDF_FAIL: '1' })
   }, DRAWIO_EXPORT_TIMEOUT_MS + 30_000)
 
@@ -338,27 +361,34 @@ describe('MCP のツール (stdio)', () => {
     // Chromium と LibreOffice のどちらも起動しないので、skip 条件は要らない。
     await explains('`evidence_create` ツールのテストです。画像 1 枚を含む仕様を渡した場合に、エラーにならず、`out_path` へ空でない xlsx を書き出し、結果に項目数 1 と空の `skipped` を返すことを確認します。')
     const imagePath = workDirectory('01-login.png')
-    writeFileSync(imagePath, buildPng(80, 60))
     const specPath = workDirectory('spec.json')
-    writeFileSync(specPath, JSON.stringify({
-      title: 'MCP 経由のエビデンス',
-      createdDate: '2026-08-26',
-      items: [{ imagePath, caption: 'ログイン画面' }],
-    }), 'utf8')
+    stepSync('画像 1 枚のエビデンスの仕様を書き出す', () => {
+      writeFileSync(imagePath, buildPng(80, 60))
+      writeFileSync(specPath, JSON.stringify({
+        title: 'MCP 経由のエビデンス',
+        createdDate: '2026-08-26',
+        items: [{ imagePath, caption: 'ログイン画面' }],
+      }), 'utf8')
+    })
     const outPath = workDirectory('evidence.xlsx')
 
     await withClient(async (client, readStderr) => {
-      const called = await client.callTool(
-        { name: 'evidence_create', arguments: { input_path: specPath, out_path: outPath } },
-        { timeout: REQUEST_TIMEOUT_MS },
-      )
+      const called = await step('仕様を指して evidence_create を呼ぶ', () =>
+        client.callTool(
+          { name: 'evidence_create', arguments: { input_path: specPath, out_path: outPath } },
+          { timeout: REQUEST_TIMEOUT_MS },
+        ))
       await attachFile('エビデンスの xlsx', outPath)
 
-      expect(called.isError, `子プロセス stderr: ${readStderr()}`).toBeUndefined()
-      expect(structuredOf(called)).not.toHaveProperty('kind')
-      expect(dataOf(called)).toMatchObject({ event: 'result', outPath, items: 1, skipped: [] })
-      expect(existsSync(outPath)).toBe(true)
-      expect(statSync(outPath).size).toBeGreaterThan(0)
+      stepSync('項目数 1 と空の skipped の結果を比べる', () => {
+        expect(called.isError, `子プロセス stderr: ${readStderr()}`).toBeUndefined()
+        expect(structuredOf(called)).not.toHaveProperty('kind')
+        expect(dataOf(called)).toMatchObject({ event: 'result', outPath, items: 1, skipped: [] })
+      })
+      stepSync('書き出した xlsx が空でないことを比べる', () => {
+        expect(existsSync(outPath)).toBe(true)
+        expect(statSync(outPath).size).toBeGreaterThan(0)
+      })
     })
   }, 60_000)
 
@@ -371,115 +401,143 @@ describe('MCP のツール (stdio)', () => {
     const talkDirectory = workDirectory('page-talk')
 
     await withClient(async (client, readStderr) => {
-      const created = await client.callTool(
-        { name: 'slide_create', arguments: { project_dir: talkDirectory, theme: createFixtureThemeSpec(workDirectory('page-theme')) } },
-        { timeout: DEV_SERVER_TIMEOUT_MS },
-      )
-      expect(created.isError, `子プロセス stderr: ${readStderr()}`).toBeUndefined()
+      const created = await step('slide_create でデッキを作る', () =>
+        client.callTool(
+          { name: 'slide_create', arguments: { project_dir: talkDirectory, theme: createFixtureThemeSpec(workDirectory('page-theme')) } },
+          { timeout: DEV_SERVER_TIMEOUT_MS },
+        ))
+      stepSync('slide_create がエラーにならなかったことを比べる', () => {
+        expect(created.isError, `子プロセス stderr: ${readStderr()}`).toBeUndefined()
+      })
 
-      const layouts = dataOf(created)['layouts']
-      if (!Array.isArray(layouts)) throw new TypeError('slide_create が layouts を返していません')
-      expect(layouts.length).toBeGreaterThan(0)
+      const { layouts, categories, categoryIds } = stepSync('slide_create の結果からレイアウトと分類を取り出す', () => {
+        const layoutList = dataOf(created)['layouts']
+        if (!Array.isArray(layoutList)) throw new TypeError('slide_create が layouts を返していません')
+        // 見せ方の分類も同じ応答に載り、layouts[].category と必ず join できる。
+        const categoryList = dataOf(created)['categories']
+        if (!Array.isArray(categoryList)) throw new TypeError('slide_create が data.categories を返していません')
+        return {
+          layouts: layoutList,
+          categories: categoryList,
+          categoryIds: categoryList.map(entry => (isRecord(entry) ? entry['id'] : undefined)),
+        }
+      })
+      stepSync('分類の id が宣言どおりで、各レイアウトがいずれかの分類に属することを比べる', () => {
+        expect(layouts.length).toBeGreaterThan(0)
+        expect(categoryIds).toEqual(fixtureCategoryIds())
+        for (const entry of layouts) {
+          if (!isRecord(entry)) throw new Error('layouts の要素が object ではありません')
+          expect(categoryIds).toContain(entry['category'])
+        }
+      })
 
-      // 見せ方の分類も同じ応答に載り、layouts[].category と必ず join できる。
-      const categories = dataOf(created)['categories']
-      if (!Array.isArray(categories)) throw new TypeError('slide_create が data.categories を返していません')
-      const categoryIds = categories.map(entry => (isRecord(entry) ? entry['id'] : undefined))
-      expect(categoryIds).toEqual(fixtureCategoryIds())
-      for (const entry of layouts) {
-        if (!isRecord(entry)) throw new Error('layouts の要素が object ではありません')
-        expect(categoryIds).toContain(entry['category'])
-      }
+      stepSync('レイアウトが分類の順に並ぶことと、同じ分類で stable が先に来ることを比べる', () => {
+        // 群化順も実プロセス経由で押さえる。スキル指示文は「分類を決めてから、その分類の
+        // レイアウトを数える」と書いており、並びが崩れると数える範囲がずれる。
+        const ranks = layouts.map(entry => categoryIds.indexOf(isRecord(entry) ? entry['category'] : undefined))
+        expect(ranks).toEqual(ranks.toSorted((a, b) => a - b))
 
-      // 群化順も実プロセス経由で押さえる。スキル指示文は「分類を決めてから、その分類の
-      // レイアウトを数える」と書いており、並びが崩れると数える範囲がずれる。
-      const ranks = layouts.map(entry => categoryIds.indexOf(isRecord(entry) ? entry['category'] : undefined))
-      expect(ranks).toEqual(ranks.toSorted((a, b) => a - b))
-
-      // 同一分類の中では stable が deprecated に先行する。
-      const deprecatedSeen = new Set<string>()
-      const stableAfterDeprecated: string[] = []
-      for (const entry of layouts) {
-        if (!isRecord(entry)) throw new Error('layouts の要素が object ではありません')
-        const category = String(entry['category'])
-        if (entry['deprecated'] === true) deprecatedSeen.add(category)
-        else if (deprecatedSeen.has(category)) stableAfterDeprecated.push(String(entry['layout']))
-      }
-      expect(stableAfterDeprecated).toEqual([])
+        // 同一分類の中では stable が deprecated に先行する。
+        const deprecatedSeen = new Set<string>()
+        const stableAfterDeprecated: string[] = []
+        for (const entry of layouts) {
+          if (!isRecord(entry)) throw new Error('layouts の要素が object ではありません')
+          const category = String(entry['category'])
+          if (entry['deprecated'] === true) deprecatedSeen.add(category)
+          else if (deprecatedSeen.has(category)) stableAfterDeprecated.push(String(entry['layout']))
+        }
+        expect(stableAfterDeprecated).toEqual([])
+      })
 
       const generatedFiles: string[] = []
-      for (const entry of layouts) {
-        if (!isRecord(entry)) throw new Error('layouts の要素が object ではありません')
-        const layout = String(entry['layout'])
-        const file = `e2e-${layout}`
-        const target = path.join(talkDirectory, 'pages', `${file}.md`)
+      await step('全レイアウトのページを slide_page で書き出し、内容を比べる', async () => {
+        for (const entry of layouts) {
+          if (!isRecord(entry)) throw new Error('layouts の要素が object ではありません')
+          const layout = String(entry['layout'])
+          const file = `e2e-${layout}`
+          const target = path.join(talkDirectory, 'pages', `${file}.md`)
 
-        // MCP の tools/call は直列キューで処理されるため、並列化しても短縮しない。
-        const called = await client.callTool(
-          { name: 'slide_page', arguments: { layout, dir: talkDirectory, file } },
-          { timeout: REQUEST_TIMEOUT_MS },
-        )
+          // MCP の tools/call は直列キューで処理されるため、並列化しても短縮しない。
+          const called = await client.callTool(
+            { name: 'slide_page', arguments: { layout, dir: talkDirectory, file } },
+            { timeout: REQUEST_TIMEOUT_MS },
+          )
 
-        expect(called.isError, `${layout}: ${readStderr()}`).toBeUndefined()
-        expect(dataOf(called), `layout: ${layout}`).toMatchObject({
-          event: 'slide.page.done',
-          layout,
-          category: entry['category'],
-          deprecated: entry['deprecated'],
-          path: target,
-        })
+          expect(called.isError, `${layout}: ${readStderr()}`).toBeUndefined()
+          expect(dataOf(called), `layout: ${layout}`).toMatchObject({
+            event: 'slide.page.done',
+            layout,
+            category: entry['category'],
+            deprecated: entry['deprecated'],
+            path: target,
+          })
 
-        // 実プロセス経由でも欠損なく届き、貼れば書き始められる形になっていること。
-        const written = readOutput(target)
-        expect(written.startsWith('---\n'), `layout: ${layout}`).toBe(true)
-        expect(written.endsWith('---\n'), `layout: ${layout}`).toBe(true)
-        expect(written, `layout: ${layout}`).toContain(`layout: ${layout}`)
-        generatedFiles.push(`${file}.md`)
-      }
+          // 実プロセス経由でも欠損なく届き、貼れば書き始められる形になっていること。
+          const written = readOutput(target)
+          expect(written.startsWith('---\n'), `layout: ${layout}`).toBe(true)
+          expect(written.endsWith('---\n'), `layout: ${layout}`).toBe(true)
+          expect(written, `layout: ${layout}`).toContain(`layout: ${layout}`)
+          generatedFiles.push(`${file}.md`)
+        }
+      })
 
       // 未知名は選択可能な一覧つきで失敗し、ページも作らない。
-      const unknown = await client.callTool(
-        { name: 'slide_page', arguments: { layout: 'no-such-layout', dir: talkDirectory, file: 'e2e-unknown' } },
-        { timeout: REQUEST_TIMEOUT_MS },
-      )
-      expect(unknown.isError).toBe(true)
-      expect(dataOf(unknown)['kind']).toBe('unknown-layout')
-      expect(dataOf(unknown)['layouts']).toHaveLength(layouts.length)
-      expect(dataOf(unknown)['categories']).toHaveLength(categories.length)
-      expect(existsSync(path.join(talkDirectory, 'pages', 'e2e-unknown.md'))).toBe(false)
+      const unknown = await step('存在しないレイアウトで slide_page を呼ぶ', () =>
+        client.callTool(
+          { name: 'slide_page', arguments: { layout: 'no-such-layout', dir: talkDirectory, file: 'e2e-unknown' } },
+          { timeout: REQUEST_TIMEOUT_MS },
+        ))
+      stepSync('unknown-layout の失敗と、ページが作られないことを比べる', () => {
+        expect(unknown.isError).toBe(true)
+        expect(dataOf(unknown)['kind']).toBe('unknown-layout')
+        expect(dataOf(unknown)['layouts']).toHaveLength(layouts.length)
+        expect(dataOf(unknown)['categories']).toHaveLength(categories.length)
+        expect(existsSync(path.join(talkDirectory, 'pages', 'e2e-unknown.md'))).toBe(false)
+      })
 
       // 既存ページは、force なしなら触らない。force: true なら上書きする。
       const existing = path.join(talkDirectory, 'pages', 'e2e-cover.md')
-      const refused = await client.callTool(
-        { name: 'slide_page', arguments: { layout: 'section', dir: talkDirectory, file: 'e2e-cover' } },
-        { timeout: REQUEST_TIMEOUT_MS },
-      )
-      expect(refused.isError).toBe(true)
-      expect(dataOf(refused)['kind']).toBe('file-exists')
-      expect(readOutput(existing)).toContain('layout: cover')
+      const refused = await step('既存のページへ force なしで slide_page を呼ぶ', () =>
+        client.callTool(
+          { name: 'slide_page', arguments: { layout: 'section', dir: talkDirectory, file: 'e2e-cover' } },
+          { timeout: REQUEST_TIMEOUT_MS },
+        ))
+      stepSync('file-exists の失敗と、既存ページが変わらないことを比べる', () => {
+        expect(refused.isError).toBe(true)
+        expect(dataOf(refused)['kind']).toBe('file-exists')
+        expect(readOutput(existing)).toContain('layout: cover')
+      })
 
-      const overwritten = await client.callTool(
-        { name: 'slide_page', arguments: { layout: 'section', dir: talkDirectory, file: 'e2e-cover', force: true } },
-        { timeout: REQUEST_TIMEOUT_MS },
-      )
-      expect(overwritten.isError).toBeUndefined()
-      expect(readOutput(existing)).toContain('layout: section')
+      const overwritten = await step('既存のページへ force: true で slide_page を呼ぶ', () =>
+        client.callTool(
+          { name: 'slide_page', arguments: { layout: 'section', dir: talkDirectory, file: 'e2e-cover', force: true } },
+          { timeout: REQUEST_TIMEOUT_MS },
+        ))
+      stepSync('既存ページが上書きされたことを比べる', () => {
+        expect(overwritten.isError).toBeUndefined()
+        expect(readOutput(existing)).toContain('layout: section')
+      })
 
       // 生成したページを全件 slides.md へ登録して lint する。examples から取った雛形が
       // そのままで lint クリーンであることは、slide_page が「貼れば書き始められる形」を
       // 返す前提そのもの。参照 yaml の examples が破損するとここで落ちる。
-      const slidesPath = path.join(talkDirectory, 'slides.md')
-      const entries = generatedFiles.map(name => `\n---\nsrc: ./pages/${name}\n---\n`).join('')
-      writeFileSync(slidesPath, `${readFileSync(slidesPath, 'utf8')}${entries}`, 'utf8')
+      stepSync('生成したページを slides.md に全件登録する', () => {
+        const slidesPath = path.join(talkDirectory, 'slides.md')
+        const entries = generatedFiles.map(name => `\n---\nsrc: ./pages/${name}\n---\n`).join('')
+        writeFileSync(slidesPath, `${readFileSync(slidesPath, 'utf8')}${entries}`, 'utf8')
+      })
 
-      const linted = await client.callTool(
-        { name: 'slide_lint', arguments: { dir: talkDirectory } },
-        { timeout: DEV_SERVER_TIMEOUT_MS },
-      )
-      expect(linted.isError, `子プロセス stderr: ${readStderr()}`).toBeUndefined()
-      const lintData = dataOf(linted)
-      expect(lintData['violations'], `lint 違反: ${JSON.stringify(lintData['violations'])}`).toEqual([])
-      expect(lintData['event']).toBe('slide.lint.done')
+      const linted = await step('登録したデッキを slide_lint にかける', () =>
+        client.callTool(
+          { name: 'slide_lint', arguments: { dir: talkDirectory } },
+          { timeout: DEV_SERVER_TIMEOUT_MS },
+        ))
+      stepSync('lint の違反が無いことを比べる', () => {
+        expect(linted.isError, `子プロセス stderr: ${readStderr()}`).toBeUndefined()
+        const lintData = dataOf(linted)
+        expect(lintData['violations'], `lint 違反: ${JSON.stringify(lintData['violations'])}`).toEqual([])
+        expect(lintData['event']).toBe('slide.lint.done')
+      })
     })
   }, 120_000)
 
@@ -497,63 +555,84 @@ describe('MCP のツール (stdio)', () => {
     let leftRunningPort = 0
 
     await withClient(async (client, readStderr) => {
-      const created = await client.callTool(
-        { name: 'slide_create', arguments: { project_dir: talkDirectory, theme: createFixtureThemeSpec(workDirectory('dev-theme')) } },
-        { timeout: DEV_SERVER_TIMEOUT_MS },
-      )
-      expect(created.isError, `子プロセス stderr: ${readStderr()}`).toBeUndefined()
+      const created = await step('slide_create でデッキを作る', () =>
+        client.callTool(
+          { name: 'slide_create', arguments: { project_dir: talkDirectory, theme: createFixtureThemeSpec(workDirectory('dev-theme')) } },
+          { timeout: DEV_SERVER_TIMEOUT_MS },
+        ))
+      stepSync('slide_create がエラーにならなかったことを比べる', () => {
+        expect(created.isError, `子プロセス stderr: ${readStderr()}`).toBeUndefined()
+      })
 
       const port = await findFreePort()
-      const started = await client.callTool(
-        { name: 'slide_dev', arguments: { dir: talkDirectory, port } },
-        { timeout: DEV_SERVER_TIMEOUT_MS },
-      )
-      expect(started.isError, `子プロセス stderr: ${readStderr()}`).toBeUndefined()
-      const startedData = dataOf(started)
-      expect(startedData['event']).toBe('slide.dev.started')
-      expect(startedData['reused']).toBe(false)
-      expect(typeof startedData['pid']).toBe('number')
-      expect(startedData['port']).toBe(port)
-      expect(startedData['url']).toBe(`http://localhost:${String(port)}`)
+      const started = await step('空きポートを指定して slide_dev を起動する', () =>
+        client.callTool(
+          { name: 'slide_dev', arguments: { dir: talkDirectory, port } },
+          { timeout: DEV_SERVER_TIMEOUT_MS },
+        ))
+      const startedData = stepSync('起動の結果を比べる', () => {
+        expect(started.isError, `子プロセス stderr: ${readStderr()}`).toBeUndefined()
+        const data = dataOf(started)
+        expect(data['event']).toBe('slide.dev.started')
+        expect(data['reused']).toBe(false)
+        expect(typeof data['pid']).toBe('number')
+        expect(data['port']).toBe(port)
+        expect(data['url']).toBe(`http://localhost:${String(port)}`)
+        return data
+      })
 
       // GET が返すのは vite のアプリシェルまで。スライド本体はクライアント側 JS が描くため、
       // ここで見るのは「Slidev が配信している」ところまで (描画の合否は利用者の目視)。
-      const response = await fetch(String(startedData['url']))
-      const html = await response.text()
-      expect(response.status).toBe(200)
-      expect(html).toContain('slidev:version')
+      const { response, html } = await step('開発サーバーの URL を取得する', async () => {
+        const fetched = await fetch(String(startedData['url']))
+        return { response: fetched, html: await fetched.text() }
+      })
+      stepSync('Slidev が配信していることを比べる', () => {
+        expect(response.status).toBe(200)
+        expect(html).toContain('slidev:version')
+      })
 
       // 起動し直した後もブラウザが古い変換結果を使わないよう、`?v=` 付きの配信にも no-cache が付く。
       // Vite の既定は `max-age=31536000,immutable` で、`vite.config.ts` の server.headers がそれを上書きする。
       // @slidev/client の実体は、Slidev が使うものと同じ talk-dir の node_modules から求める。
-      const clientEntry = realpathSync(createRequire(path.join(talkDirectory, 'package.json')).resolve('@slidev/client/main.ts'))
-      const versioned = await fetch(`${String(startedData['url'])}/@fs/${clientEntry}?v=e2e`)
-      const cacheControl = versioned.headers.get('cache-control')
-      expect(versioned.status).toBe(200)
-      expect(cacheControl).toBe('no-cache')
-      expect(cacheControl).not.toContain('immutable')
+      const versioned = await step('v パラメータ付きでクライアントの実体を取得する', () => {
+        const clientEntry = realpathSync(createRequire(path.join(talkDirectory, 'package.json')).resolve('@slidev/client/main.ts'))
+        return fetch(`${String(startedData['url'])}/@fs/${clientEntry}?v=e2e`)
+      })
+      stepSync('Cache-Control が no-cache であることを比べる', () => {
+        const cacheControl = versioned.headers.get('cache-control')
+        expect(versioned.status).toBe(200)
+        expect(cacheControl).toBe('no-cache')
+        expect(cacheControl).not.toContain('immutable')
+      })
 
       // 使用中のポートを指定すると、別ポートへ移らず既存のデッキを止めずに失敗する。
       // 実物の空き判定を通すのはここだけ (unit test は判定を差し替えるため、実物が誤って
       // 「空き」を返す回帰を検出できない)。
       const occupiedServer = createServer()
       try {
-        await new Promise<void>((resolve, reject) => {
-          occupiedServer.on('error', reject)
-          occupiedServer.listen(0, '0.0.0.0', resolve)
+        const occupiedAddress = await step('別のサーバーでポートを塞ぐ', async () => {
+          await new Promise<void>((resolve, reject) => {
+            occupiedServer.on('error', reject)
+            occupiedServer.listen(0, '0.0.0.0', resolve)
+          })
+          const address = occupiedServer.address()
+          if (address === null || typeof address === 'string') {
+            throw new Error('使用中ポートを特定できませんでした')
+          }
+          return address
         })
-        const occupiedAddress = occupiedServer.address()
-        if (occupiedAddress === null || typeof occupiedAddress === 'string') {
-          throw new Error('使用中ポートを特定できませんでした')
-        }
 
-        const blocked = await client.callTool(
-          { name: 'slide_dev', arguments: { dir: talkDirectory, port: occupiedAddress.port } },
-          { timeout: DEV_SERVER_TIMEOUT_MS },
-        )
-        expect(blocked.isError, `子プロセス stderr: ${readStderr()}`).toBe(true)
-        expect(dataOf(blocked)['kind']).toBe('dev-server-port-in-use')
-        expect(await isPortListening(port)).toBe(true)
+        const blocked = await step('塞がれたポートを指定して slide_dev を呼ぶ', () =>
+          client.callTool(
+            { name: 'slide_dev', arguments: { dir: talkDirectory, port: occupiedAddress.port } },
+            { timeout: DEV_SERVER_TIMEOUT_MS },
+          ))
+        await step('dev-server-port-in-use で失敗し、既存のサーバーが生きていることを比べる', async () => {
+          expect(blocked.isError, `子プロセス stderr: ${readStderr()}`).toBe(true)
+          expect(dataOf(blocked)['kind']).toBe('dev-server-port-in-use')
+          expect(await isPortListening(port)).toBe(true)
+        })
       }
       finally {
         // ポート番号は listen の時点で既に得ており、close の失敗で結果は変わらない。
@@ -566,43 +645,56 @@ describe('MCP のツール (stdio)', () => {
 
       // 同じ talk-dir の再呼び出しは新しく起こさず、同じ URL を返す。使用中ポートでの
       // 失敗の直後でも、起動中のデッキ自体は影響を受けていないことも合わせて確かめる。
-      const reused = await client.callTool(
-        { name: 'slide_dev', arguments: { dir: talkDirectory } },
-        { timeout: DEV_SERVER_TIMEOUT_MS },
-      )
-      expect(dataOf(reused)).toMatchObject({ event: 'slide.dev.reused', reused: true, port })
+      const reused = await step('起動中のデッキへ slide_dev を呼び直す', () =>
+        client.callTool(
+          { name: 'slide_dev', arguments: { dir: talkDirectory } },
+          { timeout: DEV_SERVER_TIMEOUT_MS },
+        ))
+      stepSync('同じポートで再利用されたことを比べる', () => {
+        expect(dataOf(reused)).toMatchObject({ event: 'slide.dev.reused', reused: true, port })
+      })
 
       // 別のポートを指定すると、起動中のサーバを止めてそのポートで開き直す。
       const reopenedPort = await findFreePort()
-      const reopened = await client.callTool(
-        { name: 'slide_dev', arguments: { dir: talkDirectory, port: reopenedPort } },
-        { timeout: DEV_SERVER_TIMEOUT_MS },
-      )
-      expect(reopened.isError, `子プロセス stderr: ${readStderr()}`).toBeUndefined()
-      expect(dataOf(reopened)).toMatchObject({ event: 'slide.dev.started', reused: false, port: reopenedPort })
-      expect(await isPortListening(reopenedPort)).toBe(true)
-      await expectPortReleased(port)
+      const reopened = await step('別のポートを指定して slide_dev を呼ぶ', () =>
+        client.callTool(
+          { name: 'slide_dev', arguments: { dir: talkDirectory, port: reopenedPort } },
+          { timeout: DEV_SERVER_TIMEOUT_MS },
+        ))
+      await step('別のポートで開き直され、元のポートが解放されたことを比べる', async () => {
+        expect(reopened.isError, `子プロセス stderr: ${readStderr()}`).toBeUndefined()
+        expect(dataOf(reopened)).toMatchObject({ event: 'slide.dev.started', reused: false, port: reopenedPort })
+        expect(await isPortListening(reopenedPort)).toBe(true)
+        await expectPortReleased(port)
+      })
 
-      const stopped = await client.callTool(
-        { name: 'slide_dev', arguments: { dir: talkDirectory, stop: true } },
-        { timeout: DEV_SERVER_TIMEOUT_MS },
-      )
-      expect(dataOf(stopped)).toMatchObject({ event: 'slide.dev.stopped', stopped: true, port: reopenedPort })
-      await expectPortReleased(reopenedPort)
+      const stopped = await step('stop: true で slide_dev を止める', () =>
+        client.callTool(
+          { name: 'slide_dev', arguments: { dir: talkDirectory, stop: true } },
+          { timeout: DEV_SERVER_TIMEOUT_MS },
+        ))
+      await step('停止の結果と、ポートの解放を比べる', async () => {
+        expect(dataOf(stopped)).toMatchObject({ event: 'slide.dev.stopped', stopped: true, port: reopenedPort })
+        await expectPortReleased(reopenedPort)
+      })
 
       // 最後の 1 本は止めずに残す。detach しない設計の証明はここから先にしかない。
       const leftRunningTargetPort = await findFreePort()
-      const leftRunning = await client.callTool(
-        { name: 'slide_dev', arguments: { dir: talkDirectory, port: leftRunningTargetPort } },
-        { timeout: DEV_SERVER_TIMEOUT_MS },
-      )
+      const leftRunning = await step('止めずに残す slide_dev を起動する', () =>
+        client.callTool(
+          { name: 'slide_dev', arguments: { dir: talkDirectory, port: leftRunningTargetPort } },
+          { timeout: DEV_SERVER_TIMEOUT_MS },
+        ))
       leftRunningPort = Number(dataOf(leftRunning)['port'])
-      expect(await isPortListening(leftRunningPort)).toBe(true)
+      await step('残したサーバーが応答していることを比べる', async () => {
+        expect(await isPortListening(leftRunningPort)).toBe(true)
+      })
     })
 
     // withClient は client.close() まで済ませている。stdin の EOF で サーバが終わると、
     // 預かっていた dev サーバも道連れになる (孤児を残さない)。
-    await expectPortReleased(leftRunningPort)
+    await step('クライアントを閉じた後に、残したサーバーのポートが解放されたことを比べる', () =>
+      expectPortReleased(leftRunningPort))
   }, 120_000)
 
   it('親プロセスへ `SIGTERM` を送っても、開発サーバーを終了させる', async () => {
@@ -618,33 +710,42 @@ describe('MCP のツール (stdio)', () => {
     const client = new AttachingClient({ name: 'pecotv-e2e-sigterm', version: '0.0.0' })
 
     try {
-      await client.connect(transport, { timeout: REQUEST_TIMEOUT_MS })
-      const created = await client.callTool(
-        { name: 'slide_create', arguments: { project_dir: talkDirectory, theme: createFixtureThemeSpec(workDirectory('sigterm-theme')) } },
-        { timeout: DEV_SERVER_TIMEOUT_MS },
-      )
-      expect(created.isError, `子プロセス stderr: ${readStderr()}`).toBeUndefined()
+      await step('SIGTERM を試すサーバにつなぐ', () => client.connect(transport, { timeout: REQUEST_TIMEOUT_MS }))
+      const created = await step('slide_create でデッキを作る', () =>
+        client.callTool(
+          { name: 'slide_create', arguments: { project_dir: talkDirectory, theme: createFixtureThemeSpec(workDirectory('sigterm-theme')) } },
+          { timeout: DEV_SERVER_TIMEOUT_MS },
+        ))
+      stepSync('slide_create がエラーにならなかったことを比べる', () => {
+        expect(created.isError, `子プロセス stderr: ${readStderr()}`).toBeUndefined()
+      })
 
       // 確保は使う slide_dev 呼び出しの直前で行う (間隔が空くと別 worker に番号を取られ得る)。
       const port = await findFreePort()
-      const started = await client.callTool(
-        { name: 'slide_dev', arguments: { dir: talkDirectory, port } },
-        { timeout: DEV_SERVER_TIMEOUT_MS },
-      )
-      expect(started.isError, `子プロセス stderr: ${readStderr()}`).toBeUndefined()
-      expect(dataOf(started)['port']).toBe(port)
-      expect(await isPortListening(port)).toBe(true)
+      const started = await step('空きポートを指定して slide_dev を起動する', () =>
+        client.callTool(
+          { name: 'slide_dev', arguments: { dir: talkDirectory, port } },
+          { timeout: DEV_SERVER_TIMEOUT_MS },
+        ))
+      await step('開発サーバーが指定のポートで起動したことを比べる', async () => {
+        expect(started.isError, `子プロセス stderr: ${readStderr()}`).toBeUndefined()
+        expect(dataOf(started)['port']).toBe(port)
+        expect(await isPortListening(port)).toBe(true)
+      })
 
       const pid = transport.pid
       if (typeof pid !== 'number') throw new TypeError('MCP サーバの pid を取得できませんでした')
-      process.kill(pid, 'SIGTERM')
+      stepSync('MCP サーバのプロセスへ SIGTERM を送る', () => {
+        process.kill(pid, 'SIGTERM')
+      })
 
-      await expectPortReleased(port)
+      await step('開発サーバーのポートの解放を比べる', () => expectPortReleased(port))
       // 親も終わること。SIGTERM ハンドラを登録すると既定の即終了が無効になるため、
       // 明示 exit が欠けるとサーバが止まらないまま残る。
-      await vi.waitFor(() => {
-        expect(isReaped(pid), `MCP サーバ (pid ${String(pid)}) が終了していない`).toBe(true)
-      }, { timeout: PORT_RELEASE_TIMEOUT_MS, interval: 100 })
+      await step('MCP サーバのプロセスの終了を比べる', () =>
+        vi.waitFor(() => {
+          expect(isReaped(pid), `MCP サーバ (pid ${String(pid)}) が終了していない`).toBe(true)
+        }, { timeout: PORT_RELEASE_TIMEOUT_MS, interval: 100 }))
     }
     finally {
       // 既に SIGTERM で終わっているプロセスへの close。報告先が無いので握り潰す。
@@ -661,30 +762,36 @@ describe('MCP のツール (stdio)', () => {
     const emptyBrowsersRoot = mkdtempSync(path.join(tmpdir(), 'pecotv-test-e2e-nochromium-'))
     try {
       await withClient(async (client, readStderr) => {
-        const blocked = await client.callTool(
-          {
-            name: 'drawio_export',
-            arguments: { input_path: MINIMAL_DRAWIO, icons_dir: ICONS_DIR },
-          },
-          { timeout: REQUEST_TIMEOUT_MS },
-        )
+        const blocked = await step('Chromium が無い環境で drawio_export を呼ぶ', () =>
+          client.callTool(
+            {
+              name: 'drawio_export',
+              arguments: { input_path: MINIMAL_DRAWIO, icons_dir: ICONS_DIR },
+            },
+            { timeout: REQUEST_TIMEOUT_MS },
+          ))
 
-        expect(blocked.isError, `子プロセス stderr: ${readStderr()}`).toBe(true)
-        expect(dataOf(blocked)).toMatchObject({
-          event: 'chromium.unavailable',
-          kind: 'chromium-not-installed',
-          expectedAt: emptyBrowsersRoot,
+        stepSync('chromium-not-installed と runtime_setup の案内を比べる', () => {
+          expect(blocked.isError, `子プロセス stderr: ${readStderr()}`).toBe(true)
+          expect(dataOf(blocked)).toMatchObject({
+            event: 'chromium.unavailable',
+            kind: 'chromium-not-installed',
+            expectedAt: emptyBrowsersRoot,
+          })
+          expect(String(dataOf(blocked)['detail'])).toContain('`runtime_setup` tool')
         })
-        expect(String(dataOf(blocked)['detail'])).toContain('`runtime_setup` tool')
 
         // chromium を要さない呼び出しは同じプロセスでそのまま通る (サーバは落ちていない)。
-        const succeeded = await client.callTool(
-          { name: 'drawio_create', arguments: { input_path: MINIMAL_DRAWIO } },
-          { timeout: REQUEST_TIMEOUT_MS },
-        )
+        const succeeded = await step('同じプロセスで drawio_create を呼ぶ', () =>
+          client.callTool(
+            { name: 'drawio_create', arguments: { input_path: MINIMAL_DRAWIO } },
+            { timeout: REQUEST_TIMEOUT_MS },
+          ))
 
-        expect(succeeded.isError).toBeUndefined()
-        expect(dataOf(succeeded)['url']).toEqual(expect.stringContaining('https://'))
+        stepSync('drawio_create が URL を返したことを比べる', () => {
+          expect(succeeded.isError).toBeUndefined()
+          expect(dataOf(succeeded)['url']).toEqual(expect.stringContaining('https://'))
+        })
       }, { PLAYWRIGHT_BROWSERS_PATH: emptyBrowsersRoot })
     }
     finally {
@@ -701,16 +808,19 @@ describe('MCP のツール (stdio)', () => {
     // browsers root は上書きしない (上書きすると必ず実ダウンロードになる)。
     await explains('`runtime_setup` ツールのテストです。Chromium が取得済みの場合に、`setup.skipped` を返し、ランタイムと Chromium のどちらもダウンロードしないことを確認します。')
     await withClient(async (client, readStderr) => {
-      const called = await client.callTool(
-        { name: 'runtime_setup', arguments: {} },
-        { timeout: SETUP_TIMEOUT_MS },
-      )
+      const called = await step('取得済みの環境で runtime_setup を呼ぶ', () =>
+        client.callTool(
+          { name: 'runtime_setup', arguments: {} },
+          { timeout: SETUP_TIMEOUT_MS },
+        ))
 
-      expect(called.isError, `子プロセス stderr: ${readStderr()}`).toBeUndefined()
-      expect(dataOf(called)).toMatchObject({
-        event: 'setup.skipped',
-        runtime: { installed: true, downloaded: false },
-        chromium: { installed: true, downloaded: false },
+      stepSync('ダウンロードせずに skipped を返したことを比べる', () => {
+        expect(called.isError, `子プロセス stderr: ${readStderr()}`).toBeUndefined()
+        expect(dataOf(called)).toMatchObject({
+          event: 'setup.skipped',
+          runtime: { installed: true, downloaded: false },
+          chromium: { installed: true, downloaded: false },
+        })
       })
     })
   }, 120_000)
@@ -718,19 +828,23 @@ describe('MCP のツール (stdio)', () => {
   it('エラーを返した呼び出しの後も、同じプロセスが次の呼び出しに応答する', async () => {
     await explains('`pecotv mcp` のエラーからの回復のテストです。存在しない入力で `drawio_create` が失敗した後に、同じプロセスへ正しい入力で呼んだ場合に、エラーにならず URL を返すことを確認します。')
     await withClient(async (client, readStderr) => {
-      const failed = await client.callTool(
-        { name: 'drawio_create', arguments: { input_path: path.join(CLI_ROOT, 'no-such-dir-980', 'missing.drawio') } },
-        { timeout: REQUEST_TIMEOUT_MS },
-      )
-      const succeeded = await client.callTool(
-        { name: 'drawio_create', arguments: { input_path: MINIMAL_DRAWIO } },
-        { timeout: REQUEST_TIMEOUT_MS },
-      )
+      const failed = await step('存在しない入力で drawio_create を呼ぶ', () =>
+        client.callTool(
+          { name: 'drawio_create', arguments: { input_path: path.join(CLI_ROOT, 'no-such-dir-980', 'missing.drawio') } },
+          { timeout: REQUEST_TIMEOUT_MS },
+        ))
+      const succeeded = await step('続けて正しい入力で drawio_create を呼ぶ', () =>
+        client.callTool(
+          { name: 'drawio_create', arguments: { input_path: MINIMAL_DRAWIO } },
+          { timeout: REQUEST_TIMEOUT_MS },
+        ))
 
-      expect(failed.isError, `子プロセス stderr: ${readStderr()}`).toBe(true)
-      // 2 件目の応答が返れば、1 件目の失敗でプロセスは落ちていない (SC-005)。
-      expect(succeeded.isError).toBeUndefined()
-      expect(dataOf(succeeded)['url']).toEqual(expect.stringContaining('https://'))
+      stepSync('1 件目の失敗と、2 件目の成功を比べる', () => {
+        expect(failed.isError, `子プロセス stderr: ${readStderr()}`).toBe(true)
+        // 2 件目の応答が返れば、1 件目の失敗でプロセスは落ちていない (SC-005)。
+        expect(succeeded.isError).toBeUndefined()
+        expect(dataOf(succeeded)['url']).toEqual(expect.stringContaining('https://'))
+      })
     })
   }, 60_000)
 })

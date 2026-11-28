@@ -20,6 +20,7 @@ import type { ToolCallContext } from '../../server.js'
 import { isRecord } from '../../../../tests/_helpers/records.js'
 import { verifies } from '../../../../tests/_helpers/verifies.js'
 import { explains } from '../../../../tests/_helpers/explains.js'
+import { step, stepSync } from '../../../../tests/_helpers/step.js'
 import { drawioExportTool as drawioExportDefinition } from '../drawio.js'
 import { withOutputCheck } from './_output.js'
 
@@ -97,114 +98,138 @@ describe('drawio_export の兄弟 PDF', () => {
   it('PDF の指定を省略すると、SVG と同じ場所に PDF を書き、結果の file と pdf に載せる', async (context) => {
     await verifies(context, 'PV-DRAWIO-EXPORT-01')
     await explains('`drawio_export` が SVG と同時に書き出す PDF のテストです。PDF の指定を省略した場合に、SVG と PDF の両方が書き出され、結果の `file` と `pdf` にそれぞれのパスが入ることを確認します。')
-    const directory = makeTemporaryDirectory()
+    const directory = stepSync('出力先の一時ディレクトリを用意する', () => makeTemporaryDirectory())
     const svgPath = path.join(directory, 'diagram.drawio.svg')
     const pdfPath = path.join(directory, 'diagram.drawio.pdf')
 
-    const result = await drawioExportTool.handler(
+    const result = await step('PDF を指定せずに drawio_export を呼ぶ', async () => drawioExportTool.handler(
       { input_path: ICON_RESOLVABLE, icons_dir: ICON_ROOT, out_path: svgPath },
       CALL,
-    )
-    const structured = structuredOf(result)
+    ))
 
-    expect(result.isError).toBeUndefined()
-    expect(structured).toMatchObject({ event: 'drawio.export.done', file: svgPath, pdf: pdfPath, pdfFailed: false })
-    expect(sentenceOf(result)).toBe(`wrote SVG to ${svgPath} (PDF: ${pdfPath})`)
-    expect(readFileSync(svgPath, 'utf8')).toContain('color-scheme: light;')
-    expect(readFileSync(pdfPath)).toEqual(PDF_BYTES)
+    stepSync('結果の file・pdf とメッセージを比べる', () => {
+      expect(result.isError).toBeUndefined()
+      expect(structuredOf(result)).toMatchObject({ event: 'drawio.export.done', file: svgPath, pdf: pdfPath, pdfFailed: false })
+      expect(sentenceOf(result)).toBe(`wrote SVG to ${svgPath} (PDF: ${pdfPath})`)
+    })
+    stepSync('書き出した SVG と PDF の内容を比べる', () => {
+      expect(readFileSync(svgPath, 'utf8')).toContain('color-scheme: light;')
+      expect(readFileSync(pdfPath)).toEqual(PDF_BYTES)
+    })
   })
 
   it('PECOTV_FORCE_PDF_FAIL=1 では SVG だけを残し、成功のまま pdfFailed と警告を返す', async (context) => {
     await verifies(context, 'PV-DRAWIO-EXPORT-04')
     await explains('PDF の出力に失敗した場合の、`drawio_export` の結果のテストです。`PECOTV_FORCE_PDF_FAIL=1` を指定した場合に、SVG だけが残り、成功のまま `pdfFailed` と警告が返され、前回の PDF が削除されることを確認します。')
-    vi.stubEnv('PECOTV_FORCE_PDF_FAIL', '1')
-    const directory = makeTemporaryDirectory()
-    const svgPath = path.join(directory, 'out.svg')
-    const pdfPath = path.join(directory, 'out.pdf')
-    // 前回の PDF は今回の失敗で消え、成果物と取り違えられない。
-    writeFileSync(pdfPath, '%PDF-old')
+    const { svgPath, pdfPath } = stepSync('PDF を強制的に失敗させ、前回の PDF を置く', () => {
+      vi.stubEnv('PECOTV_FORCE_PDF_FAIL', '1')
+      const directory = makeTemporaryDirectory()
+      const pdfPath = path.join(directory, 'out.pdf')
+      // 前回の PDF は今回の失敗で消え、成果物と取り違えられない。
+      writeFileSync(pdfPath, '%PDF-old')
+      return { svgPath: path.join(directory, 'out.svg'), pdfPath }
+    })
 
-    const result = await drawioExportTool.handler(
+    const result = await step('PDF の失敗する状態で drawio_export を呼ぶ', async () => drawioExportTool.handler(
       { input_path: ICON_RESOLVABLE, icons_dir: ICON_ROOT, out_path: svgPath },
       CALL,
-    )
+    ))
     const structured = structuredOf(result)
 
-    expect(result.isError).toBeUndefined()
-    // eslint-disable-next-line unicorn/no-null -- CLI の --json と同形性を保つため PDF 失敗時は null を pin する
-    expect(structured).toMatchObject({ event: 'drawio.export.done', file: svgPath, pdf: null, pdfFailed: true })
-    expect(sentenceOf(result)).toBe(`wrote SVG to ${svgPath} (1 warnings; see warnings)`)
-    expect(structured).toMatchObject({ warnings: [expect.stringContaining('PDF export failed: forced PDF failure')] })
-    expect(structured).not.toHaveProperty('stderr')
-    expect(existsSync(svgPath)).toBe(true)
-    expect(existsSync(pdfPath)).toBe(false)
+    stepSync('成功のまま pdfFailed と警告が返ることを比べる', () => {
+      expect(result.isError).toBeUndefined()
+      // eslint-disable-next-line unicorn/no-null -- CLI の --json と同形性を保つため PDF 失敗時は null を pin する
+      expect(structured).toMatchObject({ event: 'drawio.export.done', file: svgPath, pdf: null, pdfFailed: true })
+      expect(sentenceOf(result)).toBe(`wrote SVG to ${svgPath} (1 warnings; see warnings)`)
+      expect(structured).toMatchObject({ warnings: [expect.stringContaining('PDF export failed: forced PDF failure')] })
+      expect(structured).not.toHaveProperty('stderr')
+    })
+    stepSync('SVG が残り、前回の PDF が消えたことを比べる', () => {
+      expect(existsSync(svgPath)).toBe(true)
+      expect(existsSync(pdfPath)).toBe(false)
+    })
   })
 
   it('pdf: false では PDF を書かず、既存の PDF にも触れない', async (context) => {
     await verifies(context, 'PV-DRAWIO-EXPORT-02')
     await explains('PDF を出力しない指定の、`drawio_export` のテストです。`pdf: false` を指定した場合に、PDF が書き出されず、同じ場所にある既存の PDF も変更されないことを確認します。')
-    const directory = makeTemporaryDirectory()
-    const svgPath = path.join(directory, 'out.svg')
-    const pdfPath = path.join(directory, 'out.pdf')
-    writeFileSync(pdfPath, '%PDF-old')
+    const { svgPath, pdfPath } = stepSync('既存の PDF を置いた出力先を用意する', () => {
+      const directory = makeTemporaryDirectory()
+      const pdfPath = path.join(directory, 'out.pdf')
+      writeFileSync(pdfPath, '%PDF-old')
+      return { svgPath: path.join(directory, 'out.svg'), pdfPath }
+    })
 
-    const result = await drawioExportTool.handler(
+    const result = await step('pdf: false で drawio_export を呼ぶ', async () => drawioExportTool.handler(
       { input_path: ICON_RESOLVABLE, icons_dir: ICON_ROOT, out_path: svgPath, pdf: false },
       CALL,
-    )
+    ))
 
-    // eslint-disable-next-line unicorn/no-null -- PDF を出さないときの `pdf: null` を pin する
-    expect(structuredOf(result)).toMatchObject({ file: svgPath, pdf: null, pdfFailed: false })
-    expect(sentenceOf(result)).toBe(`wrote SVG to ${svgPath}`)
-    expect(readFileSync(pdfPath, 'utf8')).toBe('%PDF-old')
+    stepSync('結果の pdf が null でメッセージが SVG だけを示すことを比べる', () => {
+      // eslint-disable-next-line unicorn/no-null -- PDF を出さないときの `pdf: null` を pin する
+      expect(structuredOf(result)).toMatchObject({ file: svgPath, pdf: null, pdfFailed: false })
+      expect(sentenceOf(result)).toBe(`wrote SVG to ${svgPath}`)
+    })
+    stepSync('既存の PDF が変わっていないことを比べる', () => {
+      expect(readFileSync(pdfPath, 'utf8')).toBe('%PDF-old')
+    })
   })
 
   it('out_path の拡張子が .pdf なら invalid-output-extension で何も書かない', async (context) => {
     await verifies(context, 'PV-DRAWIO-EXPORT-06')
     await explains('出力先の拡張子を検証する、`drawio_export` のテストです。`out_path` の拡張子が `.pdf` の場合に、`invalid-output-extension` のエラーを返し、ファイルを書き出さないことを確認します。')
-    const directory = makeTemporaryDirectory()
-    const outPath = path.join(directory, 'diagram.pdf')
+    const outPath = stepSync('拡張子が .pdf の出力先を決める', () => path.join(makeTemporaryDirectory(), 'diagram.pdf'))
 
-    const result = await drawioExportTool.handler(
+    const result = await step('拡張子が .pdf の out_path で drawio_export を呼ぶ', async () => drawioExportTool.handler(
       { input_path: ICON_RESOLVABLE, icons_dir: ICON_ROOT, out_path: outPath },
       CALL,
-    )
+    ))
 
-    expect(result.isError).toBe(true)
-    expect(structuredOf(result)).toMatchObject({ event: 'drawio.export.error', kind: 'invalid-output-extension' })
-    expect(existsSync(outPath)).toBe(false)
+    stepSync('エラーの種類を比べる', () => {
+      expect(result.isError).toBe(true)
+      expect(structuredOf(result)).toMatchObject({ event: 'drawio.export.error', kind: 'invalid-output-extension' })
+    })
+    stepSync('ファイルが書き出されていないことを比べる', () => {
+      expect(existsSync(outPath)).toBe(false)
+    })
   })
 
   it('pdf: false でも out_path の拡張子が .pdf なら invalid-output-extension で拒否する', async () => {
     await explains('PDF を出力しない指定でも行う、出力先の拡張子の検証のテストです。`pdf: false` かつ `out_path` の拡張子が `.pdf` の場合に、`invalid-output-extension` のエラーを返し、ファイルを書き出さないことを確認します。')
-    const outPath = path.join(makeTemporaryDirectory(), 'diagram.pdf')
+    const outPath = stepSync('拡張子が .pdf の出力先を決める', () => path.join(makeTemporaryDirectory(), 'diagram.pdf'))
 
-    const result = await drawioExportTool.handler(
+    const result = await step('pdf: false と .pdf の out_path で drawio_export を呼ぶ', async () => drawioExportTool.handler(
       { input_path: ICON_RESOLVABLE, icons_dir: ICON_ROOT, out_path: outPath, pdf: false },
       CALL,
-    )
+    ))
 
-    expect(structuredOf(result)).toMatchObject({ event: 'drawio.export.error', kind: 'invalid-output-extension' })
-    expect(existsSync(outPath)).toBe(false)
+    stepSync('エラーの種類とファイルが無いことを比べる', () => {
+      expect(structuredOf(result)).toMatchObject({ event: 'drawio.export.error', kind: 'invalid-output-extension' })
+      expect(existsSync(outPath)).toBe(false)
+    })
   })
 
   it('Chromium 未取得でも out_path の拡張子の確認が先に行われ invalid-output-extension を返す', async () => {
     await explains('Chromium が未取得の環境での、検証の順序のテストです。`out_path` の拡張子が `.pdf` の場合は `invalid-output-extension` を返し、拡張子が正しい場合は `chromium-not-installed` を返すことを確認します。')
-    chromiumState.installed = false
-    const directory = makeTemporaryDirectory()
+    const directory = stepSync('Chromium を未取得にして出力先を用意する', () => {
+      chromiumState.installed = false
+      return makeTemporaryDirectory()
+    })
 
-    const rejected = await drawioExportTool.handler(
+    const rejected = await step('拡張子が .pdf の out_path で drawio_export を呼ぶ', async () => drawioExportTool.handler(
       { input_path: ICON_RESOLVABLE, icons_dir: ICON_ROOT, out_path: path.join(directory, 'diagram.pdf') },
       CALL,
-    )
+    ))
     // 対照: 拡張子が正しければ同じ環境で Chromium 未取得として返る（差し替えが働いている）。
-    const unavailable = await drawioExportTool.handler(
+    const unavailable = await step('拡張子が .svg の out_path で drawio_export を呼ぶ', async () => drawioExportTool.handler(
       { input_path: ICON_RESOLVABLE, icons_dir: ICON_ROOT, out_path: path.join(directory, 'diagram.svg') },
       CALL,
-    )
+    ))
 
-    expect(structuredOf(rejected)).toMatchObject({ event: 'drawio.export.error', kind: 'invalid-output-extension' })
-    expect(structuredOf(unavailable)).toMatchObject({ kind: 'chromium-not-installed' })
+    stepSync('.pdf は拡張子のエラー、.svg は未取得のエラーになることを比べる', () => {
+      expect(structuredOf(rejected)).toMatchObject({ event: 'drawio.export.error', kind: 'invalid-output-extension' })
+      expect(structuredOf(unavailable)).toMatchObject({ kind: 'chromium-not-installed' })
+    })
   })
 })
 /* eslint-enable security/detect-non-literal-fs-filename */

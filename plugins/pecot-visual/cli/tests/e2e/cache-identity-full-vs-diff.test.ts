@@ -52,6 +52,7 @@ import { attachFile } from '../_helpers/attach.js'
 import { useTemporaryDirectory } from '../_helpers/temporary-directory.js'
 import { durationCeilingMs } from '../_helpers/duration-ceiling.js'
 import { explains } from '../_helpers/explains.js'
+import { step, stepSync } from '../_helpers/step.js'
 
 // hang regression を spawnSync の SIGTERM kill（600s）より手前で落とすための上限。
 // テスト末尾で経過時間を assert する事後チェックであり、性能目標でも SLA でもない
@@ -112,9 +113,11 @@ describe.skipIf(externalPair === undefined && !isChromiumReady)('CUJ: 差分変�
       // そのため、退化の判定はデッキ単位へ緩める。
       // media には実変換の非決定性があるため、寸法比較にする。
       // quickstart の計測では、svg が全変換どうしでも不一致だった。
-      await expectPptxOutputsEquivalent(externalPair.a, externalPair.b, {
-        degeneracyGate: 'deck',
-        mediaComparison: 'dimensions',
+      await step('外部の 2 つの PPTX を比べる', async () => {
+        await expectPptxOutputsEquivalent(externalPair.a, externalPair.b, {
+          degeneracyGate: 'deck',
+          mediaComparison: 'dimensions',
+        })
       })
       return
     }
@@ -134,75 +137,106 @@ describe.skipIf(externalPair === undefined && !isChromiumReady)('CUJ: 差分変�
     // mkdtemp 配下へ `slide create` してから slides.md を差し替える。
     // create が plugin-root の node_modules への symlink を張るので tmp でも build が通る。
     const themeSpec = createFixtureThemeSpec(temporaryRoot('theme'))
-    expect(runPecotv('create', ['slide', 'create', projectDirectory, '--theme', themeSpec]).status).toBe(0)
-    writeFileSync(slidesPath, deckMarkdown('# キャッシュ同一性 2 枚目（初版）'))
+    const created = stepSync('キャッシュ同一性の検証用デッキを作る', () =>
+      runPecotv('create', ['slide', 'create', projectDirectory, '--theme', themeSpec]))
+    stepSync('検証用デッキの作成の成功を比べる', () => {
+      expect(created.status).toBe(0)
+    })
+    stepSync('2 枚目を初版の見出しにする', () => {
+      writeFileSync(slidesPath, deckMarkdown('# キャッシュ同一性 2 枚目（初版）'))
+    })
 
     // 1. 初回変換（キャッシュ生成）
-    const warm = runPecotv('warm', convertArguments(warmOut))
-    expect(warm.status).toBe(0)
-    const warmDone = lastEvent(warm.stdout, 'slide.convert.done')
-    expect(warmDone?.cache).toMatchObject({ enabled: true, hits: 0, misses: SLIDE_COUNT })
-    // 方式 assert（#1147）: 全変換・差分変換とも、env が決める方式で変換している。
-    // 差分変換は miss の 1 ステップだけを、1 パス方式に渡す。
-    expectConvertRouteFromEnvironment(warmDone)
+    const warm = stepSync('初回変換でキャッシュを作る', () => runPecotv('warm', convertArguments(warmOut)))
+    stepSync('初回変換が全 miss だったことを比べる', () => {
+      expect(warm.status).toBe(0)
+      const warmDone = lastEvent(warm.stdout, 'slide.convert.done')
+      expect(warmDone?.cache).toMatchObject({ enabled: true, hits: 0, misses: SLIDE_COUNT })
+      // 方式 assert（#1147）: 全変換・差分変換とも、env が決める方式で変換している。
+      // 差分変換は miss の 1 ステップだけを、1 パス方式に渡す。
+      expectConvertRouteFromEnvironment(warmDone)
+    })
 
     // 2. 中央 1 枚だけ編集 → 差分変換（hit + miss 混在）
-    writeFileSync(slidesPath, deckMarkdown('# キャッシュ同一性 2 枚目（改訂）'))
-    const diff = runPecotv('diff', convertArguments(diffOut))
+    stepSync('slides.md の中央 1 枚を改訂に書き換える', () => {
+      writeFileSync(slidesPath, deckMarkdown('# キャッシュ同一性 2 枚目（改訂）'))
+    })
+    const diff = stepSync('差分変換する', () => runPecotv('diff', convertArguments(diffOut)))
     await attachFile('差分変換の PPTX', diffOut)
-    expect(diff.status).toBe(0)
-    const diffDone = lastEvent(diff.stdout, 'slide.convert.done')
-    // 方式モード assert: 差分方式であること。
-    // 通知なしに全 miss へ降格した場合、全変換 run と同モードになる。
-    // すると比較が通っても、SC-003 を検証したことにならない。
-    expect(diffDone?.cache).toMatchObject({ enabled: true, hits: SLIDE_COUNT - 1, misses: 1 })
-    expect(missKeysOf(diffDone)).toStrictEqual([EDITED_SLIDE_KEY])
-    expectConvertRouteFromEnvironment(diffDone)
+    stepSync('差分変換の hit と miss を比べる', () => {
+      expect(diff.status).toBe(0)
+      const diffDone = lastEvent(diff.stdout, 'slide.convert.done')
+      // 方式モード assert: 差分方式であること。
+      // 通知なしに全 miss へ降格した場合、全変換 run と同モードになる。
+      // すると比較が通っても、SC-003 を検証したことにならない。
+      expect(diffDone?.cache).toMatchObject({ enabled: true, hits: SLIDE_COUNT - 1, misses: 1 })
+      expect(missKeysOf(diffDone)).toStrictEqual([EDITED_SLIDE_KEY])
+      expectConvertRouteFromEnvironment(diffDone)
+    })
 
     // 3. キャッシュを消して同一ソースを全変換（基準に --no-cache は使わない。冒頭コメント参照）
-    rmSync(cacheDirectory, { recursive: true, force: true })
-    expect(existsSync(cacheDirectory)).toBe(false)
-    const full = runPecotv('full', convertArguments(fullOut))
+    stepSync('キャッシュを削除する', () => {
+      rmSync(cacheDirectory, { recursive: true, force: true })
+    })
+    stepSync('キャッシュが無いことを比べる', () => {
+      expect(existsSync(cacheDirectory)).toBe(false)
+    })
+    const full = stepSync('同じソースを全変換する', () => runPecotv('full', convertArguments(fullOut)))
     await attachFile('全変換の PPTX', fullOut)
-    expect(full.status).toBe(0)
-    const fullDone = lastEvent(full.stdout, 'slide.convert.done')
-    expect(fullDone?.cache).toMatchObject({ enabled: true, hits: 0, misses: SLIDE_COUNT })
-    expectConvertRouteFromEnvironment(fullDone)
+    stepSync('全変換が全 miss だったことを比べる', () => {
+      expect(full.status).toBe(0)
+      const fullDone = lastEvent(full.stdout, 'slide.convert.done')
+      expect(fullDone?.cache).toMatchObject({ enabled: true, hits: 0, misses: SLIDE_COUNT })
+      expectConvertRouteFromEnvironment(fullDone)
+    })
 
     // 4. 対照: もう一度キャッシュ無しで全変換する。
     //    ここで出る差分は実変換の非決定性を示し、キャッシュ回帰と区別するための基準になる。
-    rmSync(cacheDirectory, { recursive: true, force: true })
-    const control = runPecotv('full-control', convertArguments(controlOut))
-    expect(control.status).toBe(0)
-    expect(lastEvent(control.stdout, 'slide.convert.done')?.cache).toMatchObject({ enabled: true, hits: 0, misses: SLIDE_COUNT })
+    stepSync('対照のためにキャッシュを削除する', () => {
+      rmSync(cacheDirectory, { recursive: true, force: true })
+    })
+    const control = stepSync('対照として全変換する', () => runPecotv('full-control', convertArguments(controlOut)))
+    stepSync('対照の変換が全 miss だったことを比べる', () => {
+      expect(control.status).toBe(0)
+      expect(lastEvent(control.stdout, 'slide.convert.done')?.cache).toMatchObject({ enabled: true, hits: 0, misses: SLIDE_COUNT })
+    })
 
     // 対照の一致を先に確認する。
     // ここで落ちるなら実変換自体は非決定的で、本判定の差分をキャッシュ欠陥と言い切れない。
-    const controlPair = await expectPptxOutputsEquivalent(fullOut, controlOut, {
-      expectedSlideCount: SLIDE_COUNT,
-      mediaComparison: 'dimensions',
+    const unstableMediaParts = await step('全変換どうしの PPTX を比べる', async () => {
+      const controlPair = await expectPptxOutputsEquivalent(fullOut, controlOut, {
+        expectedSlideCount: SLIDE_COUNT,
+        mediaComparison: 'dimensions',
+      })
+      return differingMediaParts(controlPair.a, controlPair.b)
     })
-    const unstableMediaParts = differingMediaParts(controlPair.a, controlPair.b)
     console.info(`[cache-identity/full-vs-diff] 対照で内容が揺れた media part: ${String(unstableMediaParts.size)} 件`)
 
     // 本判定。退化検知（枚数一致・抽出値非空・media 非 0）は比較ヘルパの絶対値の判定が担う。
-    const judgedPair = await expectPptxOutputsEquivalent(fullOut, diffOut, {
-      expectedSlideCount: SLIDE_COUNT,
-      mediaComparison: 'dimensions',
+    const judgedPair = await step('全変換と差分変換の PPTX を比べる', () =>
+      expectPptxOutputsEquivalent(fullOut, diffOut, {
+        expectedSlideCount: SLIDE_COUNT,
+        mediaComparison: 'dimensions',
+      }))
+    stepSync('media のバイト差が対照で揺れた part だけであることを比べる', () => {
+      // media のバイト差は「対照でも揺れた part」だけを許容する。
+      // 決定論的な環境では対照が空集合になるので、キャッシュ経由の変換にはバイト一致まで要求される。
+      const judgedMediaParts = [...differingMediaParts(judgedPair.a, judgedPair.b)]
+      expect(judgedMediaParts.filter(part => !unstableMediaParts.has(part))).toStrictEqual([])
     })
-    // media のバイト差は「対照でも揺れた part」だけを許容する。
-    // 決定論的な環境では対照が空集合になるので、キャッシュ経由の変換にはバイト一致まで要求される。
-    const judgedMediaParts = [...differingMediaParts(judgedPair.a, judgedPair.b)]
-    expect(judgedMediaParts.filter(part => !unstableMediaParts.has(part))).toStrictEqual([])
 
     // 編集内容が両出力に実際に反映されていること（キャッシュ由来の旧本文が残らない）
-    const diffTexts = slidesInOrder(judgedPair.b).flatMap(slide => valuesOf(slide, 'text')).join('\n')
-    expect(diffTexts).toContain('改訂')
-    expect(diffTexts).not.toContain('初版')
-    expect(readFileSync(slidesPath, 'utf8')).toContain('改訂')
+    stepSync('編集内容が差分変換の出力に反映されたことを比べる', () => {
+      const diffTexts = slidesInOrder(judgedPair.b).flatMap(slide => valuesOf(slide, 'text')).join('\n')
+      expect(diffTexts).toContain('改訂')
+      expect(diffTexts).not.toContain('初版')
+      expect(readFileSync(slidesPath, 'utf8')).toContain('改訂')
+    })
 
-    const totalMs = performance.now() - itT0
-    console.info(`[cache-identity/full-vs-diff] 合計 ${(totalMs / 1000).toFixed(1)}s (ceiling ${String(DURATION_CEILING_MS / 1000)}s)`)
-    expect(totalMs).toBeLessThan(DURATION_CEILING_MS)
+    stepSync('全変換・差分変換の合計時間を上限と比べる', () => {
+      const totalMs = performance.now() - itT0
+      console.info(`[cache-identity/full-vs-diff] 合計 ${(totalMs / 1000).toFixed(1)}s (ceiling ${String(DURATION_CEILING_MS / 1000)}s)`)
+      expect(totalMs).toBeLessThan(DURATION_CEILING_MS)
+    })
   }, 660_000)
 })

@@ -3,6 +3,7 @@ import { describe, expect, it } from 'vitest'
 import { detectPreviewDivergence } from '../preview-normalize.js'
 import { parseTestXml } from '../../../../tests/unit/domain/_helpers/xmldom-engine.js'
 import { explains } from '../../../../tests/_helpers/explains.js'
+import { stepSync } from '../../../../tests/_helpers/step.js'
 
 const SLIDE_NS_DECL = [
   'xmlns:a="http://schemas.openxmlformats.org/drawingml/2006/main"',
@@ -39,18 +40,22 @@ describe('detectPreviewDivergence', () => {
   it('wrap が none で spAutoFit もある場合は、検出し、図形の名前を取得する', async () => {
     await explains('スライドの表示の差を検出する `detectPreviewDivergence` のテストです。`wrap="none"` と `spAutoFit` を両方持つ図形がある場合に、規則 `spautofit-wrap-none` と図形の名前を含む結果を返すことを確認します。')
     const slide = parseTestXml(slideWithDivergentBodyPr({ shapeName: 'footer-copyright' }))
-    const findings = detectPreviewDivergence(slide)
-    expect(findings).toStrictEqual([
-      { rule: 'spautofit-wrap-none', shapeName: 'footer-copyright' },
-    ])
+    const findings = stepSync('wrap が none で spAutoFit のある図形の差を検出する', () => detectPreviewDivergence(slide))
+    stepSync('規則と図形の名前を比べる', () => {
+      expect(findings).toStrictEqual([
+        { rule: 'spautofit-wrap-none', shapeName: 'footer-copyright' },
+      ])
+    })
   })
 
   it('図形に名前がない場合は、shapeName を持たない結果を返す', async () => {
     await explains('スライドの表示の差を検出する `detectPreviewDivergence` のテストです。`wrap="none"` と `spAutoFit` を持つ図形に名前がない場合に、`shapeName` を含まない結果を返すことを確認します。')
     const slide = parseTestXml(slideWithDivergentBodyPr())
-    const findings = detectPreviewDivergence(slide)
-    expect(findings).toStrictEqual([{ rule: 'spautofit-wrap-none' }])
-    expect(findings[0]?.shapeName).toBeUndefined()
+    const findings = stepSync('名前の無い図形の差を検出する', () => detectPreviewDivergence(slide))
+    stepSync('shapeName の無い結果を比べる', () => {
+      expect(findings).toStrictEqual([{ rule: 'spautofit-wrap-none' }])
+      expect(findings[0]?.shapeName).toBeUndefined()
+    })
   })
 
   it('wrap が none だけで spAutoFit がない場合は、検出しない', async () => {
@@ -64,7 +69,10 @@ describe('detectPreviewDivergence', () => {
           </p:txBody></p:sp>
         </p:spTree></p:cSld>
       </p:sld>`)
-    expect(detectPreviewDivergence(slide)).toStrictEqual([])
+    const findings = stepSync('spAutoFit の無い図形の差を検出する', () => detectPreviewDivergence(slide))
+    stepSync('spAutoFit の無い図形の差が検出されないことを比べる', () => {
+      expect(findings).toStrictEqual([])
+    })
   })
 
   it('spAutoFit だけで wrap が none でない場合は、検出しない', async () => {
@@ -78,7 +86,10 @@ describe('detectPreviewDivergence', () => {
           </p:txBody></p:sp>
         </p:spTree></p:cSld>
       </p:sld>`)
-    expect(detectPreviewDivergence(slide)).toStrictEqual([])
+    const findings = stepSync('wrap が none でない図形の差を検出する', () => detectPreviewDivergence(slide))
+    stepSync('wrap が none でない図形の差が検出されないことを比べる', () => {
+      expect(findings).toStrictEqual([])
+    })
   })
 
   it('条件に当てはまる図形が複数ある場合は、すべて列挙する', async () => {
@@ -96,9 +107,12 @@ describe('detectPreviewDivergence', () => {
           </p:sp>
         </p:spTree></p:cSld>
       </p:sld>`)
-    expect(detectPreviewDivergence(slide)).toStrictEqual([
-      { rule: 'spautofit-wrap-none', shapeName: 'a' },
-      { rule: 'spautofit-wrap-none', shapeName: 'b' },
-    ])
+    const findings = stepSync('2 つの図形の差を検出する', () => detectPreviewDivergence(slide))
+    stepSync('図形の名前の順を比べる', () => {
+      expect(findings).toStrictEqual([
+        { rule: 'spautofit-wrap-none', shapeName: 'a' },
+        { rule: 'spautofit-wrap-none', shapeName: 'b' },
+      ])
+    })
   })
 })
