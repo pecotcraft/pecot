@@ -1,5 +1,7 @@
 #!/usr/bin/env bash
 # このリポと検証用の設定（FR-001〜003）を比べ、ずれを出す。何も書き換えない。
+# 検証用のリポの Actions（sandbox-ops.yml）で、App pecot-sandbox-ops の token を GH_TOKEN に渡して動く。端末では gh の認証で動く。
+# このリポは公開リポなので、読むだけ。
 # 終了コード: 0 = ずれ 0 件、1 = ずれあり、2 = 読めない（gh の失敗・比べるキーの欠け）。
 set -euo pipefail
 
@@ -45,26 +47,13 @@ trap 'rm -rf "$work"' EXIT
 
 items=$(jq -c '.' "$items_file")
 
-# gh api に渡す先の token を選ぶ。先がこのリポなら SANDBOX_DIFF_THIS_REPO_TOKEN、検証用と GraphQL（ボード）なら SANDBOX_DIFF_SANDBOX_TOKEN。
-# 選んだ環境変数が空なら何も渡さず、gh の認証を使う。sandbox-ops.yml が、リポごとに権限を絞った 2 つの token を渡す。
-token_for() {
-    local arg
-    for arg in "$@"; do
-        case "$arg" in
-            -*) continue ;;
-            "repos/$THIS_REPO" | "repos/$THIS_REPO/"* | "repos/$THIS_REPO?"*) printf '%s' "${SANDBOX_DIFF_THIS_REPO_TOKEN:-}" ;;
-            *) printf '%s' "${SANDBOX_DIFF_SANDBOX_TOKEN:-}" ;;
-        esac
-        return
-    done
-}
-
 # gh api の出力を RESP に入れる。失敗したら、読めなかった先と gh の最後の行を出して 2 で終わる。
+# 認証は GH_TOKEN（gh の既定）1 つで通す。検証用のリポの Actions では、App pecot-sandbox-ops の token を GH_TOKEN に渡す。
+# このリポ（公開リポ）は読むだけで、公開の API で読める項目だけを比べる。
 api() {
-    local label="$1" token
+    local label="$1"
     shift
-    token=$(token_for "$@")
-    if ! RESP=$(if [ -n "$token" ]; then GH_TOKEN="$token" gh api "$@"; else gh api "$@"; fi 2> "$work/err"); then
+    if ! RESP=$(gh api "$@" 2> "$work/err"); then
         local msg
         msg=$(grep -v '^[[:space:]]*$' "$work/err" | tail -n 1 || true)
         fail "$label を読めません（${msg:-gh が失敗しました}）"
@@ -94,14 +83,23 @@ compared() {
 # shellcheck disable=SC2016
 STRIP='def strip($ign): walk(if type == "object" then with_entries(select(.key as $k | $ign | index($k) | not)) else . end);'
 
+# マージの設定は、REST の repos/<repo> だと push の権限が無い token に null で返る。READ の権限で読める GraphQL で読む。
+# 出力のキーは、比べる項目の定義（sandbox-diff-items.json）に合わせ、REST の名前（allow_squash_merge など）にそろえる。
 read_merge_settings() {
-    local repo="$1" label="repos/$1" k
-    api "$label" "repos/$repo"
-    for k in allow_squash_merge allow_merge_commit allow_rebase_merge allow_auto_merge delete_branch_on_merge; do
-        require "$label" "$k" ".$k"
+    local repo="$1" owner="${1%%/*}" name="${1#*/}" label="$1 のマージの設定" k
+    # shellcheck disable=SC2016
+    local query='query($owner: String!, $name: String!) {
+  repository(owner: $owner, name: $name) { squashMergeAllowed mergeCommitAllowed rebaseMergeAllowed autoMergeAllowed deleteBranchOnMerge }
+}'
+    api "$label" graphql -f query="$query" -F owner="$owner" -F name="$name"
+    for k in squashMergeAllowed mergeCommitAllowed rebaseMergeAllowed autoMergeAllowed deleteBranchOnMerge; do
+        require "$label" "$k" ".data.repository.$k"
     done
     jq -c --argjson ign "$(ignore_of merge-settings)" "$STRIP"'
-        {allow_squash_merge, allow_merge_commit, allow_rebase_merge, allow_auto_merge, delete_branch_on_merge}
+        .data.repository
+        | {allow_squash_merge: .squashMergeAllowed, allow_merge_commit: .mergeCommitAllowed,
+           allow_rebase_merge: .rebaseMergeAllowed, allow_auto_merge: .autoMergeAllowed,
+           delete_branch_on_merge: .deleteBranchOnMerge}
         | strip($ign)' <<< "$RESP"
 }
 

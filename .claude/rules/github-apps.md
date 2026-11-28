@@ -1,0 +1,64 @@
+# GitHub App・PAT・鍵の決まり
+
+GitHub の App・PAT と、その鍵を置く variable・secret の名前と置き場所を決めます。
+App や鍵を足す・変えるときは、先にこのページの表を読み、決まりに合う名前と置き場所を決めてから作ります。表も同じ変更で直します。
+
+## 決まり
+
+1. App は役割ごとに 1 つ作る。別の役割の App を借りない
+2. 名前は役割から付ける。配布物・このリポ・試験環境で同じ形にする
+   - App は `pecot-<役割>`
+   - 鍵の名前は、App の名前を大文字の `_` つなぎにした `PECOT_<役割>` で始める
+     - App の鍵は、variable `PECOT_<役割>_APP_CLIENT_ID` と secret `PECOT_<役割>_APP_PRIVATE_KEY`
+     - PAT は、secret `PECOT_<役割>_TOKEN`
+     - App・PAT でない値は、`PECOT_<役割>_<中身>`（例: `PECOT_TEST_REPORT_HISTORY_ROLE_ARN`）
+   - Lambda の環境変数も、役割ごとの値は `PECOT_<役割>_` で始める
+3. 例外は、外の仕組みが名前を決めているものだけにする。今は `CLAUDE_CODE_OAUTH_TOKEN` だけで、claude-code-action の公式の導入（`/install-github-app`）がこの名前で作る
+4. 同じ役割を本番と試験環境に分けるときは、App を `pecot-<役割>` と `pecot-<役割>-sandbox` に分け、鍵の名前は同じにする。どちらの値かは、置くリポで分かれる
+5. 鍵は、その鍵を使うワークフローのあるリポに置く。試験環境の App と鍵は `pecotcraft/pecot-sandbox` だけに置き、このリポには置かない
+6. リポの中で、main の決まった job だけに渡す鍵は、役割の名前の Environment に置く。ほかはリポの Actions に置く
+   - job の `if` で読む variable は、リポの Actions に置く。Environment には置かない
+7. Dependabot の起こす run で読む鍵は、Dependabot の secret に、Client ID も含めて置く
+8. App を入れる先は、使うリポだけにする。Webhook は、受ける役割の App だけが持つ
+
+## 配布するもの
+
+利用者のリポに置く名前です。雛形ごとの表は `actions/README.md` の「導入」にあります。
+
+| 役割 | 種類 | 名前 | 使う雛形 |
+|:---|:---|:---|:---|
+| agent | App（利用者が作る） | `PECOT_AGENT_APP_CLIENT_ID`・`PECOT_AGENT_APP_PRIVATE_KEY` | `pecot-auto.yml`・`pecot-github-ops.yml` は必須。`pecot-review.yml`・`pecot-handoff.yml` は任意 |
+| board-sync | App（利用者が作る）か PAT | App: `PECOT_BOARD_SYNC_APP_CLIENT_ID`・`PECOT_BOARD_SYNC_APP_PRIVATE_KEY`。PAT: `PECOT_BOARD_SYNC_USE_PAT`・`PECOT_BOARD_SYNC_TOKEN` | `pecot-board-sync.yml` |
+| attach | fine-grained PAT | `PECOT_ATTACH_TOKEN` | `pecot-github-ops.yml` の `pr-attach` だけ |
+| review | Claude の GitHub App | 名前は登録しない。App をリポに入れるだけ | `pecot-review.yml` の既定 |
+| モデル | — | `CLAUDE_CODE_OAUTH_TOKEN` か、`PECOT_AGENT_ANTHROPIC_*` の 4 つ | `pecot-review.yml`・`pecot-handoff.yml`・`pecot-auto.yml` |
+
+## このリポ（`pecotcraft/pecot`）
+
+| 役割 | App | 名前 | 置き場所 | 使うもの |
+|:---|:---|:---|:---|:---|
+| board-sync | `pecot-board-sync` | `PECOT_BOARD_SYNC_APP_*` | リポ | `pecot-board-sync.yml`（配布物の写し）。PAT の `PECOT_BOARD_SYNC_USE_PAT`・`PECOT_BOARD_SYNC_TOKEN` は置かない |
+| agent | 置かない | `PECOT_AGENT_APP_*`・`PECOT_AGENT_ANTHROPIC_*` は置かない | — | 配布物の写しの `pecot-review.yml`・`pecot-handoff.yml`・`pecot-github-ops.yml` が読む |
+| attach | 置かない | `PECOT_ATTACH_TOKEN` は置かない | — | 配布物の写しの `pecot-github-ops.yml` の `pr-attach` が読む |
+| review | Claude の GitHub App | 名前は登録しない | — | 配布物の写しの `pecot-review.yml` |
+| モデル | — | `CLAUDE_CODE_OAUTH_TOKEN` | 組織の secret | 配布物の写しの `pecot-review.yml`・`pecot-handoff.yml` |
+| release | `pecot-release` | `PECOT_RELEASE_APP_CLIENT_ID`・`PECOT_RELEASE_APP_PRIVATE_KEY` | Client ID はリポ、秘密鍵は Environment `release-plan` | `release.yml`。ruleset `main`・`release-tags` の bypass |
+| dependabot-update | `pecot-dependabot-update` | `PECOT_DEPENDABOT_UPDATE_APP_CLIENT_ID`・`PECOT_DEPENDABOT_UPDATE_APP_PRIVATE_KEY` | Dependabot の secret | `dependabot-commit.yml`・`dependabot-auto-merge.yml` |
+| dependabot-prs | `pecot-dependabot-prs` | `PECOT_DEPENDABOT_PRS_APP_*` | リポ。Lambda の分は SSM | `dependabot-prs.yml`、Lambda の webhook |
+| security-alerts | `pecot-security-alerts` | `PECOT_SECURITY_ALERTS_APP_*` | リポ。Lambda の分は SSM | `security-alerts.yml`、Lambda の webhook |
+| issue-surface-drift | `pecot-issue-surface-drift` | `PECOT_ISSUE_SURFACE_DRIFT_APP_*` | リポ | `issue-surface-drift.yml` |
+| scheduler | `pecot-scheduler` | Lambda の環境変数 `PECOT_SCHEDULER_APP_*` と SSM | SSM | Lambda の毎時の起動（4 つの workflow の dispatch） |
+| pages-store | `pecot-pages-store` | `PECOT_PAGES_STORE_APP_*` | Environment `pages-store` | `pages-deploy.yml`。ruleset `pages-store` の bypass |
+| test-report-history | AWS のロール（App ではない） | `PECOT_TEST_REPORT_HISTORY_*` | Environment `test-report-history` | `test-report.yml` |
+
+Lambda の SSM の鍵は、Actions の鍵とは別に作った秘密鍵です。手順は `.github/board-sync/README.md` にあります。
+
+## 試験環境（`pecotcraft/pecot-sandbox`）
+
+| 役割 | App・PAT | 名前 | 使うもの |
+|:---|:---|:---|:---|
+| agent | `pecot-agent-sandbox` | `PECOT_AGENT_APP_*` | 配布物の写し |
+| board-sync | `pecot-board-sync-sandbox` | `PECOT_BOARD_SYNC_APP_*` | `pecot-board-sync.yml` の写し |
+| attach | PAT | `PECOT_ATTACH_TOKEN` | `pecot-github-ops.yml` の写し |
+| モデル | — | `CLAUDE_CODE_OAUTH_TOKEN`・`PECOT_AGENT_ANTHROPIC_*` | 配布物の写し |
+| sandbox-ops | `pecot-sandbox-ops` | `PECOT_SANDBOX_OPS_APP_CLIENT_ID`・`PECOT_SANDBOX_OPS_APP_PRIVATE_KEY` | 試験環境だけの `sandbox-ops.yml` |

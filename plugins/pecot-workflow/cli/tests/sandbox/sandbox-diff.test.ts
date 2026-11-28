@@ -22,25 +22,32 @@ const CURRENT_FORM = '<host>_<owner>_<number>.json'
 const LEGACY_FORM = '<host>_<owner>_<題>_<suffix>.json'
 const script = pluginScript('scripts/sandbox/sandbox-diff.sh')
 
-// GraphQL は `-F number=` の値で graphql_<番号> を返す。FAKE_GH_AUTH_FAIL が立っていれば認証の失敗を返す。
+// GraphQL は、`-F number=` があれば graphql_<番号>（ボード）を、`-F name=` があれば graphql_name_<リポ名>（マージの設定）を返す。FAKE_GH_AUTH_FAIL が立っていれば認証の失敗を返す。
+// FAKE_GH_UNRESOLVED のリポ名を `-F name=` で読むと、gh と同じく GraphQL の errors を `gh: …` で標準エラーに出して 1 で終わる。
 // 呼ばれた先と、渡された GH_TOKEN を calls.log に書く。
 const FAKE_GH = [
   'if [ -n "${FAKE_GH_AUTH_FAIL:-}" ]; then',
   '    echo "HTTP 401: Bad credentials (https://api.github.com/graphql)" >&2',
   '    exit 1',
   'fi',
-  'url=""; number=""',
+  'url=""; number=""; name=""',
   'while [ "$#" -gt 0 ]; do',
   '    case "$1" in',
   '        -f|-F|-X|-H)',
-  '            case "$2" in number=*) number="${2#number=}" ;; esac',
+  '            case "$2" in number=*) number="${2#number=}" ;; name=*) name="${2#name=}" ;; esac',
   '            shift 2; continue ;;',
   '        -*|api) ;;',
   '        *) url="$1" ;;',
   '    esac',
   '    shift',
   'done',
-  '[ "$url" = "graphql" ] && url="graphql_$number"',
+  'if [ "$url" = "graphql" ] && [ -n "$name" ] && [ "$name" = "${FAKE_GH_UNRESOLVED:-}" ]; then',
+  '    echo "gh: Could not resolve to a Repository with the name \'pecotcraft/$name\'." >&2',
+  '    exit 1',
+  'fi',
+  'if [ "$url" = "graphql" ]; then',
+  '    if [ -n "$name" ]; then url="graphql_name_$name"; else url="graphql_$number"; fi',
+  'fi',
   'printf \'%s %s\\n\' "${GH_TOKEN:-<none>}" "$url" >> "$FAKE_GH_DIR/calls.log"',
   'f="$FAKE_GH_DIR/${url//[^A-Za-z0-9]/_}"',
   '[ -f "$f" ] || exit 1',
@@ -100,14 +107,26 @@ function compact(value: unknown): string {
 
 function repositorySettings(): Settings {
   return {
-    id: 1,
-    full_name: 'x',
     allow_squash_merge: true,
     allow_merge_commit: false,
     allow_rebase_merge: false,
     allow_auto_merge: true,
     delete_branch_on_merge: true,
-    updated_at: '2026-11-01T00:00:00Z',
+  }
+}
+
+// GraphQL の repository の項目。比べる側のキー（allow_squash_merge など）から作る
+function mergeSettingsResponse(settings: Readonly<Settings>): unknown {
+  return {
+    data: {
+      repository: {
+        squashMergeAllowed: settings['allow_squash_merge'],
+        mergeCommitAllowed: settings['allow_merge_commit'],
+        rebaseMergeAllowed: settings['allow_rebase_merge'],
+        autoMergeAllowed: settings['allow_auto_merge'],
+        deleteBranchOnMerge: settings['delete_branch_on_merge'],
+      },
+    },
   }
 }
 
@@ -174,12 +193,18 @@ function find<T>(items: readonly T[], isWanted: (item: T) => boolean): T {
   return found
 }
 
+function repositoryName(repository: string): string {
+  return repository.slice(repository.indexOf('/') + 1)
+}
+
 function writeFixture(sandbox: Sandbox, url: string, body: unknown): void {
   writeFileSync(path.join(sandbox.fake, fixtureName(url)), JSON.stringify(body))
 }
 
 class Side {
   readonly settings = repositorySettings()
+  // マージの設定の GraphQL の応答を、そのまま差し替える（repository が null の再現用）
+  mergeResponse: unknown
   readonly rulesets: Ruleset[]
   board: Board
   readonly files: Record<string, string> = { 'ci.yml': 'name: ci\n', 'codeql.yml': 'name: codeql\n', 'pecot-board-sync.yml': BOARD_SYNC, 'pecot-handoff.yml': HANDOFF, 'pecot-review.yml': REVIEW }
@@ -237,7 +262,7 @@ class Side {
 
   write(sandbox: Sandbox): void {
     const repository = this.repository
-    writeFixture(sandbox, `repos/${repository}`, this.settings)
+    writeFixture(sandbox, `graphql_name_${repositoryName(repository)}`, this.mergeResponse ?? mergeSettingsResponse(this.settings))
     writeFixture(sandbox, `repos/${repository}/rulesets?includes_parents=false`, this.rulesets.map(ruleset => ({ id: ruleset.id, name: ruleset.name, source_type: 'Repository' })))
     for (const ruleset of this.rulesets) writeFixture(sandbox, `repos/${repository}/rulesets/${String(ruleset.id)}`, ruleset)
     writeFixture(sandbox, `graphql_${String(this.project)}`, this.board)
@@ -428,7 +453,6 @@ describe('sandbox-diff.sh', { timeout: 30_000 }, () => {
       const options = field.options ?? []
       for (const option of options) Object.assign(option, { id: `other-${option.id}`, color: 'RED', description: 'x' })
     }
-    Object.assign(scene.sandbox.settings, { id: 99, updated_at: '2020-01-01T00:00:00Z' })
     const result = stepSync('sandbox-diff.sh を動かす', () => scene.run())
     stepSync('ずれの表示を比べる', () => {
       expect([result.status, result.stdout]).toStrictEqual([0, 'ずれは 0 件\n'])
@@ -747,23 +771,32 @@ describe('sandbox-diff.sh', { timeout: 30_000 }, () => {
     })
   })
 
-  it('2 つの token を渡すと、このリポの先にはこのリポの token を、検証用とボードには検証用の token を使う', async () => {
-    await explains('`sandbox-ops.yml` が渡す 2 つの token の選び分けのテストです。`repos/pecotcraft/pecot` の先にはこのリポの token を `GH_TOKEN` として渡すことを確認します。検証用のリポと GraphQL（ボード）には、検証用の token を渡します。')
-    const result = scene.run({ SANDBOX_DIFF_THIS_REPO_TOKEN: 'this-token', SANDBOX_DIFF_SANDBOX_TOKEN: 'sandbox-token' })
-    expect(result.status).toBe(0)
-    const calls = splitLines(readFileSync(path.join(scene.workspace.fake, 'calls.log'), 'utf8')).map(line => line.split(' ', 2))
-    const tokensOf = (isWanted: (url: string) => boolean): string[] => [...new Set(calls.filter(([, url = '']) => isWanted(url)).map(([token = '']) => token))]
-    expect(tokensOf(url => url.startsWith(`repos/${THIS}/`) || url === `repos/${THIS}`)).toStrictEqual(['this-token'])
-    expect(tokensOf(url => url.startsWith(`repos/${SANDBOX}`) || url.startsWith('graphql_'))).toStrictEqual(['sandbox-token'])
+  it('GH_TOKEN 1 つで、このリポ・検証用・ボードを読む', async () => {
+    await explains('`pecot-sandbox` の Actions が渡す token のテストです。環境変数 `GH_TOKEN` だけを渡した場合に、このリポ・検証用のリポ・GraphQL（ボードとマージの設定）のすべての呼び出しに同じ token が使われ、ずれ 0 件で終わることを確認します。')
+    const result = stepSync('GH_TOKEN だけを渡して sandbox-diff.sh を動かす', () => scene.run({ GH_TOKEN: 'ops-token' }))
+    stepSync('終了コードを比べる', () => {
+      expect([result.status, result.stdout]).toStrictEqual([0, 'ずれは 0 件\n'])
+    })
+    const calls = stepSync('呼び出しの記録を読む', () => splitLines(readFileSync(path.join(scene.workspace.fake, 'calls.log'), 'utf8')).map(line => line.split(' ', 2)))
+    stepSync('呼び出しの先と token を比べる', () => {
+      const urls = calls.map(([, url = '']) => url)
+      expect(urls).toContain(`graphql_name_${repositoryName(THIS)}`)
+      expect(urls).toContain(`graphql_name_${repositoryName(SANDBOX)}`)
+      expect(urls.some(url => url.startsWith(`repos/${THIS}/`))).toBe(true)
+      expect(urls.some(url => url.startsWith(`repos/${SANDBOX}/`))).toBe(true)
+      expect([...new Set(calls.map(([token = '']) => token))]).toStrictEqual(['ops-token'])
+    })
   })
 
-  it('token の環境変数が無いと、GH_TOKEN を渡さず gh の認証を使う', async () => {
-    await explains('端末で打つ場合のテストです。2 つの token の環境変数が無いと、どの先にも `GH_TOKEN` を渡さず、`gh` の認証のまま読むことを確認します。')
-    const result = scene.run({ GH_TOKEN: '' })
-    expect(result.status).toBe(0)
-    const log = readFileSync(path.join(scene.workspace.fake, 'calls.log'), 'utf8')
-    const tokens = new Set(splitLines(log).map(line => line.split(' ', 1)[0]))
-    expect([...tokens]).toStrictEqual(['<none>'])
+  it('マージの設定は、REST の repos/<repo> を呼ばず GraphQL で読む', async () => {
+    await explains('マージの設定の読み方のテストです。push の権限が無い token では REST の値が `null` になります。`repos/<repo>` を呼ばず、GraphQL の `repository` だけから 5 つの設定を読むことを確認します。')
+    const result = stepSync('sandbox-diff.sh を動かす', () => scene.run({ GH_TOKEN: 'ops-token' }))
+    const urls = stepSync('呼び出しの先を読む', () => splitLines(readFileSync(path.join(scene.workspace.fake, 'calls.log'), 'utf8')).map(line => line.split(' ', 2)[1]))
+    stepSync('REST の呼び出しが無いことを比べる', () => {
+      expect(result.status).toBe(0)
+      expect(urls).not.toContain(`repos/${THIS}`)
+      expect(urls).not.toContain(`repos/${SANDBOX}`)
+    })
   })
 
   it('認証に失敗すると、エラーを表示して終了コード 2 で止まる', async () => {
@@ -773,7 +806,18 @@ describe('sandbox-diff.sh', { timeout: 30_000 }, () => {
       expect(result.status).toBe(2)
       expect(result.stdout).toBe('')
       expect(splitLines(result.stderr)).toStrictEqual([
-        `error: repos/${THIS} を読めません（HTTP 401: Bad credentials (https://api.github.com/graphql)）`,
+        `error: ${THIS} のマージの設定 を読めません（HTTP 401: Bad credentials (https://api.github.com/graphql)）`,
+      ])
+    })
+  })
+
+  it('マージの設定の GraphQL が errors を返すと、gh のメッセージを表示して終了コード 2 で止まる', async () => {
+    await explains('マージの設定を読む GraphQL の応答に `errors` があり、gh が `gh:` のメッセージを出して失敗する場合のテストです。そのメッセージを含む `error:` を表示し、終了コード 2 で終了することを確認します。')
+    const result = stepSync('sandbox-diff.sh を動かす', () => scene.run({ FAKE_GH_UNRESOLVED: 'pecot-sandbox' }))
+    stepSync('終了コードと標準エラーを比べる', () => {
+      expect([result.status, result.stdout]).toStrictEqual([2, ''])
+      expect(splitLines(result.stderr)).toStrictEqual([
+        `error: ${SANDBOX} のマージの設定 を読めません（gh: Could not resolve to a Repository with the name '${SANDBOX}'.）`,
       ])
     })
   })
@@ -784,7 +828,14 @@ describe('sandbox-diff.sh', { timeout: 30_000 }, () => {
       name: 'allow_auto_merge が null',
       breaks: (s: Scene) => {
         s.sandbox.settings['allow_auto_merge'] = null
-        return `error: repos/${SANDBOX} の応答に allow_auto_merge がありません（権限の不足とみられます）`
+        return `error: ${SANDBOX} のマージの設定 の応答に autoMergeAllowed がありません（権限の不足とみられます）`
+      },
+    },
+    {
+      name: 'マージの設定の repository が null',
+      breaks: (s: Scene) => {
+        s.this.mergeResponse = { data: { repository: null } }
+        return `error: ${THIS} のマージの設定 の応答に squashMergeAllowed がありません（権限の不足とみられます）`
       },
     },
     {
@@ -813,8 +864,8 @@ describe('sandbox-diff.sh', { timeout: 30_000 }, () => {
     })
   })
 
-  it('両方のリポジトリで allow_auto_merge が null でも、同じとみなさず error で止まる', async () => {
-    await explains('両方のリポジトリで比較するキーが `null` の場合のテストです。`allow_auto_merge` が両方とも `null` でも、同じ値とみなさず、`error:` を表示して終了コード 2 で終了することを確認します。')
+  it('両方のリポジトリで autoMergeAllowed が null でも、同じとみなさず error で止まる', async () => {
+    await explains('両方のリポジトリで比較するキーが `null` の場合のテストです。`autoMergeAllowed` が両方とも `null` でも、同じ値とみなさず、`error:` を表示して終了コード 2 で終了することを確認します。')
     stepSync('偽の GitHub の状態を整える', () => {
       scene.this.settings['allow_auto_merge'] = null
       scene.sandbox.settings['allow_auto_merge'] = null
@@ -822,7 +873,7 @@ describe('sandbox-diff.sh', { timeout: 30_000 }, () => {
     const result = stepSync('sandbox-diff.sh を動かす', () => scene.run())
     stepSync('終了コードと標準エラーを比べる', () => {
       expect(result.status).toBe(2)
-      expect(result.stderr.startsWith(`error: repos/${THIS} の応答に allow_auto_merge がありません`)).toBe(true)
+      expect(result.stderr.startsWith(`error: ${THIS} のマージの設定 の応答に autoMergeAllowed がありません`)).toBe(true)
     })
   })
 

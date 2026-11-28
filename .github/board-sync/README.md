@@ -12,30 +12,37 @@ Actions のトリガーには security alert のイベントが無く、dependab
 
 ```text
 GitHub App の webhook ---> Lambda function URL (認証なし。署名の確認で弾く)
-  POST /security          security の App (dependabot_alert / code_scanning_alert / secret_scanning_alert)
+  POST /security-alerts   security-alerts の App (dependabot_alert / code_scanning_alert / secret_scanning_alert)
   POST /dependabot-prs    dependabot-prs の App (pull_request / workflow_run)
 EventBridge Scheduler (rate(1 hour)) ---> Lambda を直接起動 (署名なし。source で判定し、Invoke の権限で守る)
 
 Lambda (handler.mjs)
-  -> App の installation token を発行
+  -> webhook は受けた役割の App、Scheduler は scheduler の App の installation token を発行
   -> workflow_dispatch で security-alerts.yml / dependabot-prs.yml / pecot-board-sync.yml / issue-surface-drift.yml を起動
 ```
 
 | 呼び出し元 | 起こす workflow |
 |---|---|
-| `POST /security` | `security-alerts.yml` |
+| `POST /security-alerts` | `security-alerts.yml` |
 | `POST /dependabot-prs` | `dependabot-prs.yml` |
 | Scheduler | 4 本とも |
 
-- `pecot-board-sync.yml` と `issue-surface-drift.yml` は Scheduler だけが起こす。dispatch には security の App の token を使う
+- 使う App は 3 つで、役割ごとに分ける（`.claude/rules/github-apps.md`）
+  - `pecot-security-alerts`: `/security-alerts` で受けた配送の dispatch
+  - `pecot-dependabot-prs`: `/dependabot-prs` で受けた配送の dispatch
+  - `pecot-scheduler`: Scheduler の毎時の起動での 4 本の dispatch。webhook は受けない（path も webhook の secret も無い）
+- `pecot-board-sync.yml` と `issue-surface-drift.yml` は Scheduler だけが起こす
   - PR と Issue のイベントは、workflow 自身の契機が拾う
-  - 関数が発行する token は Actions の write だけに絞っているので、App を分けていない
-
-- 鍵と webhook の secret は、App ごとに SSM Parameter Store の SecureString に置く。2 つの App で secret を共有しない
-  - `/pecot/board-sync/security/app-private-key`
-  - `/pecot/board-sync/security/webhook-secret`
+- 次の鍵と webhook の secret は、SSM Parameter Store の SecureString に置く。App どうしで共有しない
+  - `/pecot/board-sync/security-alerts/app-private-key`
+  - `/pecot/board-sync/security-alerts/webhook-secret`
   - `/pecot/board-sync/dependabot-prs/app-private-key`
   - `/pecot/board-sync/dependabot-prs/webhook-secret`
+  - `/pecot/board-sync/scheduler/app-private-key`
+- security-alerts と dependabot-prs の Client ID は、Actions の変数に置く
+  - `PECOT_SECURITY_ALERTS_APP_CLIENT_ID`
+  - `PECOT_DEPENDABOT_PRS_APP_CLIENT_ID`
+- scheduler の Client ID は、Lambda の環境変数 `PECOT_SCHEDULER_APP_CLIENT_ID` に置く。`deploy.sh` の `--scheduler-client-id` で渡す
 - 構成は `template.yaml`（CloudFormation）である。スタック名と関数名は `pecot-board-sync`、リージョンは `ap-southeast-2` である
   - アカウントは、新しい AWS エクスペリエンスのプロジェクトのアカウントである。リージョンは連絡先の国で決まり、日本はシドニーになる
   - ほかのリージョンは、組織の SCP で拒否される
@@ -45,7 +52,7 @@ Lambda (handler.mjs)
 
 ### Scheduler の役割
 
-Scheduler は毎時 1 回、関数に固定の Input（`{"source":"pecot-scheduler"}`）を渡し、4 つの workflow を起こす。
+Scheduler は毎時 1 回、関数に固定の Input（`{"source":"pecot-scheduler"}`）を渡し、4 つの workflow を起こす。dispatch には scheduler の App の token を使う。
 次の 4 つを拾う。
 
 - 時間で決まる理由。30 分たって auto-merge が無い、24 時間たって検証が終わらない、といったもの。webhook は届かない
@@ -102,35 +109,38 @@ aws lambda get-policy --function-name pecot-board-sync \
 5. AWS Budgets で、月 $1 を超えたらメールで知らせるアラートを作る。実際の費用と予測の両方で知らせる
 6. ログインの期限が切れたら、3 のコマンドを打ち直す。認証情報は 15 分ごとに自動で更新され、最長 12 時間で切れる
    - `deploy.sh` は、認証情報を得られないと AWS へ書き込む前に止まり、渡したプロファイルとリージョンを入れたこのコマンドを示す
-7. 2 つの App で、それぞれ秘密鍵をもう 1 本作り、ダウンロードする。Actions の鍵とは別に失効できる
-   - security の App（変数 `SECURITY_APP_CLIENT_ID`）
-   - dependabot-prs の App（変数 `DEPENDABOT_PRS_APP_CLIENT_ID`）
-8. `deploy.sh` を打つ。App ごとに `--put-secrets` を 1 回ずつ打つ。1 回目で関数と Scheduler を置き、2 回目は前回の installation id を使う
+7. App を 3 つ用意する。`pecot-security-alerts`・`pecot-dependabot-prs` は、それぞれ秘密鍵をもう 1 本作り、ダウンロードする。Actions の鍵とは別に失効できる
+   - security-alerts の App（変数 `PECOT_SECURITY_ALERTS_APP_CLIENT_ID`）
+   - dependabot-prs の App（変数 `PECOT_DEPENDABOT_PRS_APP_CLIENT_ID`）
+   - scheduler の App は、次の「scheduler の App の作り方」で新しく作り、秘密鍵を 1 本作る
+8. `deploy.sh` を打つ。`--put-secrets` は App ごとに付け、1 回の実行にいくつでも付けられる
    - `--profile` を省くと、既定のプロファイル（`claude-agent`）で打つ。人のログインで打つときは `--profile pecot` を付ける
 
    ```bash
-   openssl rand -hex 32   # security の webhook の secret。控えておく
-   .github/board-sync/deploy.sh \
-     --security-installation-id <id> --dependabot-prs-installation-id <id> \
-     --put-secrets security <security の鍵のファイル>
+   openssl rand -hex 32   # security-alerts の webhook の secret。控えておく
    openssl rand -hex 32   # dependabot-prs の webhook の secret。上と別の値にする
-   .github/board-sync/deploy.sh --put-secrets dependabot-prs <dependabot-prs の鍵のファイル>
+   .github/board-sync/deploy.sh \
+     --security-alerts-installation-id <id> --dependabot-prs-installation-id <id> \
+     --scheduler-installation-id <id> --scheduler-client-id <Client ID> \
+     --put-secrets security-alerts <security-alerts の鍵のファイル> \
+     --put-secrets dependabot-prs <dependabot-prs の鍵のファイル> \
+     --put-secrets scheduler <scheduler の鍵のファイル>
    ```
 
-   - installation id は、org の Settings → GitHub Apps → Configure の URL の末尾の数字である。初回は 2 つとも要る
-   - webhook の secret は、標準入力から求められる。画面には出ない
-   - 1 回目は、スタックが無いので installation id の指定が要る。1 回目にも同じ 2 つの引数を付ける
-   - 終わりに表示される 2 つの Webhook URL を控える
-   - ダウンロードした 2 つの鍵のファイルを消す
-9. security の App の設定で次を行う
+   - installation id は、org の Settings → GitHub Apps → Configure の URL の末尾の数字である。スタックに前回の値が無い間は、3 つとも要る
+   - scheduler の Client ID は Actions の変数に置かないので、初回は `--scheduler-client-id` で渡す。2 回目以降は省くと前回の値を使う
+   - webhook の secret は、security-alerts と dependabot-prs の分を、標準入力から順に求められる。画面には出ない。scheduler は webhook を受けないので、求められない
+   - 終わりに表示される 2 つの Webhook URL（`<function URL>security-alerts`・`<function URL>dependabot-prs`）を控える
+   - ダウンロードした 3 つの鍵のファイルを消す
+9. security-alerts の App の設定で次を行う
    - Repository permissions の Actions を Read and write にする
-   - Webhook を Active にし、URL に `<function URL>security`、secret に手順 8 の security の値を入れる
+   - Webhook を Active にし、URL に `<function URL>security-alerts`、secret に手順 8 の security-alerts の値を入れる
    - Subscribe to events で Dependabot alert・Code scanning alert・Secret scanning alert を選ぶ
 10. dependabot-prs の App の設定で次を行う
     - Repository permissions の Actions を Read and write にする
     - Webhook を Active にし、URL に `<function URL>dependabot-prs`、secret に手順 8 の dependabot-prs の値を入れる
     - Subscribe to events で Pull request・Workflow run を選ぶ
-11. org の 2 つの App の installation で、権限の追加を承認する
+11. org の 3 つの App の installation で、権限の追加を承認する
 12. `pecot-board-sync.yml` が使う token を用意する。関数の App とは別の App `pecot-board-sync` を使う
     - 権限は、組織の Projects の Read and write と、リポの Issues・Pull requests・Contents の Read-only。Webhook は Active にしない
     - App をこのリポに入れる
@@ -138,8 +148,21 @@ aws lambda get-policy --function-name pecot-board-sync \
     - secret `PECOT_BOARD_SYNC_APP_PRIVATE_KEY` に秘密鍵を置く
     - 変数が空の間は、workflow の実行が `skipped` で終わる
 
-2 回目以降は、installation id を省くと CloudFormation の前回の値を使う。
-`--security-client-id`・`--dependabot-prs-client-id`・`--repository-id` は、省くと `gh` で読む。
+2 回目以降は、installation id と `--scheduler-client-id` を省くと CloudFormation の前回の値を使う。
+`--security-alerts-client-id`・`--dependabot-prs-client-id`・`--repository-id` は、省くと `gh` で読む。
+
+### scheduler の App の作り方
+
+org の Settings → Developer settings → GitHub Apps → New GitHub App で、次のとおり作る。
+
+1. GitHub App name を `pecot-scheduler` にする。Homepage URL は、このリポの URL でよい
+2. Webhook の Active を外す。URL と secret は入れない。scheduler は webhook を受けない
+3. Repository permissions は、Actions を Read and write にする。ほかは、すべて No access のままにする
+4. 「Where can this GitHub App be installed」は「Only on this account」にする
+5. Create GitHub App を押す。出来上がった画面の Client ID を控える（手順 8 の `--scheduler-client-id`）
+6. 同じ画面の Private keys で Generate a private key を押し、鍵のファイルをダウンロードする（手順 8 の `--put-secrets scheduler`）
+7. 左の Install App で org を選び、Only select repositories で `pecotcraft/pecot` だけを選んで Install する
+8. インストール後の URL（`.../settings/installations/<数字>`）の末尾の数字が、installation id である。手順 8 の `--scheduler-installation-id` に渡す
 
 ## エージェントの権限
 
@@ -204,7 +227,7 @@ aws sts get-caller-identity   # Arn が assumed-role/claude-agent/ で始まれ�
 App ごとに行う。
 
 1. App の設定で新しい秘密鍵を作る
-2. `deploy.sh --put-secrets <security|dependabot-prs> <新しい鍵のファイル>` で SSM に入れる。webhook の secret は同じ値を入れ直す
+2. `deploy.sh --put-secrets <security-alerts|dependabot-prs|scheduler> <新しい鍵のファイル>` で SSM に入れる。webhook を受ける App は、webhook の secret も同じ値を入れ直す（scheduler は求められない）
 3. `deploy.sh --rotate` を打つ。温まった実行環境が入れ替わり、新しい鍵を読む
 4. 古い鍵を App の設定で失効させる
 5. 新しい鍵のファイルを消す
@@ -213,13 +236,14 @@ App ごとに行う。
 
 Lambda の鍵を持つ者は、その App の全権限の token を発行できる。影響は App ごとに違う。
 
-- security の App の鍵: 同じ権限で、security alert の読み取りと Tracker の更新ができる。`pecot-board-sync.yml`・`issue-surface-drift.yml` も起こせる
+- security-alerts の App の鍵: 同じ権限で、security alert の読み取りと Tracker の更新ができる
 - dependabot-prs の App の鍵: 同じ権限で、PR の読み取りと Tracker の更新ができる
+- scheduler の App の鍵: Actions の write だけなので、4 つの workflow の dispatch ができる
 
 漏れたと分かったら、すぐに App の設定でその鍵を失効させる。
 そのあと、上の「鍵の入れ替え」で新しい鍵を入れる。
 webhook の secret が漏れたときは、その App の設定で secret を作り直し、`--put-secrets` で SSM にも入れ直す。
-もう一方の App は、secret を共有していないので影響を受けない。
+ほかの App は、secret を共有していないので影響を受けない。scheduler の App は webhook の secret を持たない。
 
 ## 配送の失敗の見方
 

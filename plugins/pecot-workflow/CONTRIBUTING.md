@@ -173,10 +173,12 @@ sweep は、名前の形に合わないものと、検証用の `main`・設定�
 
 #### sandbox-ops で比べる・片付ける
 
-比べる（`sandbox-diff.sh`）のも片付ける（`sandbox-sweep.sh`）のも、このリポの `.github/workflows/sandbox-ops.yml` が動かします。端末とクラウドのスレッドで同じ手順です。公式の MCP の Actions のツールで起動し、job のログで結果を読みます。
+比べる（`sandbox-diff.sh`）のも片付ける（`sandbox-sweep.sh`）のも、検証用のリポの `.github/workflows/sandbox-ops.yml` が動かします。
+ワークフローは、このリポの `pecot-ref` の版を checkout して、スクリプトを動かします。端末とクラウドのスレッドで同じ手順です。公式の MCP の Actions のツールで起動し、job のログで結果を読みます。
 
 1. `request_id` を決める。`<Issue番号>-<乱数>` のように、同じ operation を何度起動しても見分けられる値にする
-2. `actions_run_trigger`（`run_workflow`）で起動する。`owner` は `pecotcraft`、`repo` は `pecot`、`workflow_id` は `sandbox-ops.yml`、`ref` は `main` にする
+2. `actions_run_trigger`（`run_workflow`）で起動する。`owner` は `pecotcraft`、`repo` は `pecot-sandbox`、`workflow_id` は `sandbox-ops.yml`、`ref` は `main` にする。
+   `pecot-ref` は、動かすスクリプトのこのリポの版で、省くと `main` になる。直しているスクリプトを確かめるときは、そのブランチを渡す
 
    | operation | `inputs` |
    |:---|:---|
@@ -194,9 +196,11 @@ sweep は、名前の形に合わないものと、検証用の `main`・設定�
 | `failure`（diff） | `ずれは N 件` と、項目ごとの `このリポ:`・`検証用:` の行 | 「ずれを直す」の表で直し、もう一度比べる |
 | `failure`（diff・sweep） | `error:` で始まる行 | 読めなかった先と理由が出る。権限の不足なら、App の権限と token の `permission-` の入力を確かめる |
 | `success`（sweep） | 片付けた（`dry-run` では片付ける予定の）PR・ブランチ・Issue・カード・リリースの行 | `dry-run` で対象を確かめてから、`false` で起動し直す |
-| `skipped` | — | 変数 `PECOT_SANDBOX_APP_CLIENT_ID` が空。このリポの Settings の Variables を確かめる |
+| `skipped` | — | 変数 `PECOT_SANDBOX_OPS_APP_CLIENT_ID` が空。検証用のリポの Settings の Variables を確かめる |
 
-検証用へは、App `pecot-agent-sandbox` の token を `repositories: pecot-sandbox` に絞って使います。diff は、このリポのマージの設定を、ワークフローの `GITHUB_TOKEN` で読みます。
+token は、検証用のリポだけに入れた App `pecot-sandbox-ops` で作ります。このリポは公開されているので、同じ token で読めます。マージの設定は GraphQL で読みます。
+
+検証用の `sandbox-ops.yml` は、このリポの dependabot が版を上げません。このリポの dependabot が、`actions/checkout` か `actions/create-github-app-token` の版を上げたとします。そのときは、検証用の `sandbox-ops.yml` も同じ版に上げる PR を作ります。
 
 #### ずれを直す
 
@@ -207,8 +211,8 @@ diff のログの項目の名前で、直し方が決まります。直したら
 | `merge-settings / <鍵>` | 利用者が検証用の [Settings の General](https://github.com/pecotcraft/pecot-sandbox/settings) の Pull Requests で、このリポと同じ値にする |
 | `ruleset <名前>`・`ruleset <名前> / <鍵>` | 利用者が検証用の [Settings の Rules](https://github.com/pecotcraft/pecot-sandbox/settings/rules) で、このリポの同じ名前の ruleset と同じ形にする |
 | `board-fields / <欄>` | `projects_list`（`list_project_fields`）で 3 番の欄を読み、`project_check`（`fields`）を通す。そのうえで、検証用の `pecot-github-ops.yml` の `project-fields` で直す。起動の形は `skills/w-help/references/github-ops.md` |
-| `config-file`・`config-options / <欄>` | 検証用の `.pecot/config/` の設定ファイルを直す PR を、「基本の流れ」の手順 4・5 で作る。利用者が画面でマージする |
-| `workflows / <ファイル>` | 検証用の `.github/workflows/` の写しを、このリポの `main` から作った形に直す PR を作る。作り方は「配る自動化を確かめる」の手順 5。利用者が画面でマージする |
+| `config-file`・`config-options / <欄>` | 検証用の `.pecot/config/` の設定ファイルを直す PR を、「基本の流れ」の手順 4・5 で作る。エージェントが `gh pr merge <番号> -R pecotcraft/pecot-sandbox` で merge queue に入れる |
+| `workflows / <ファイル>` | 検証用の `.github/workflows/` の写しを、このリポの `main` から作った形に直す PR を作る。作り方は「配る自動化を確かめる」の手順 5。エージェントが `gh pr merge <番号> -R pecotcraft/pecot-sandbox` で merge queue に入れる |
 
 ### 直した pecot-workflow を動かす
 

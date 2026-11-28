@@ -849,12 +849,12 @@ def test_history_get_steps() -> None:
         assert aws["id"] == "aws"
         assert aws["continue-on-error"] is True
         assert aws["with"] == {
-            "role-to-assume": "${{ vars.TEST_REPORT_HISTORY_ROLE_ARN }}",
+            "role-to-assume": "${{ vars.PECOT_TEST_REPORT_HISTORY_ROLE_ARN }}",
             "aws-region": "ap-southeast-2",
         }
         assert get["id"] == "get"
         assert get["env"]["CREDENTIALS"] == "${{ steps.aws.outcome }}"
-        assert get["env"]["BUCKET"] == "${{ vars.TEST_REPORT_HISTORY_BUCKET }}"
+        assert get["env"]["BUCKET"] == "${{ vars.PECOT_TEST_REPORT_HISTORY_BUCKET }}"
         assert upload["if"] == "${{ steps.get.outputs.state == 'found' }}"
         assert upload["with"] == {
             "name": "test-report-history-in",
@@ -997,7 +997,7 @@ def test_history_put_steps() -> None:
         }
         assert "continue-on-error" not in aws
         assert aws["with"] == _step("history-get", "Configure AWS credentials")["with"]
-        assert put["env"]["BUCKET"] == "${{ vars.TEST_REPORT_HISTORY_BUCKET }}"
+        assert put["env"]["BUCKET"] == "${{ vars.PECOT_TEST_REPORT_HISTORY_BUCKET }}"
         assert put["env"]["STATE"] == "${{ needs.history-get.outputs.state }}"
         assert put["env"]["ETAG"] == "${{ needs.history-get.outputs.etag }}"
 

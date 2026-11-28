@@ -213,7 +213,7 @@
   - 骨組みの文書（ガイド・はじめに・`reference/file-formats` など、プラグインの定義書の外のページ）は、最も新しいタグのコミットのものを出す。プラグインの版の対象外とする
   - タグのコミットが main の祖先でないときは作らない
   - 骨組みがタグの定義書を読めず、ビルドが落ちたときは、前のリリース版を残す
-  - タグの ruleset で、`*-v*` の作成・更新・削除を止め、bypass を PECOT_BOT の App（`actor_type: Integration`）だけにする。`text-rules-v*` にも当たるが、リリースのタグなので当たるのが正しい
+  - タグの ruleset で、`*-v*` の作成・更新・削除を止め、bypass を `pecot-release` の App（`actor_type: Integration`）だけにする。`text-rules-v*` にも当たるが、リリースのタグなので当たるのが正しい
 - **Rationale**:
   - nx release は、プロジェクトごとの group（`nx.json` の `projectsRelationship: independent`）で、version plan のあるものだけにタグを付ける
     - 2026-11-17 の本番では 3 つのプラグインに付き、text-rules には付かなかった

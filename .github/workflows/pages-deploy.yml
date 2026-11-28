@@ -109,8 +109,8 @@ jobs:
         if: github.event_name == 'workflow_run'
         uses: actions/create-github-app-token@f418cff399f7aef4c2f0ad47e25ca7a6abbdd6fc # v3.4.0
         with:
-          client-id: ${{ vars.PAGES_STORE_APP_CLIENT_ID }}
-          private-key: ${{ secrets.PAGES_STORE_APP_PRIVATE_KEY }}
+          client-id: ${{ vars.PECOT_PAGES_STORE_APP_CLIENT_ID }}
+          private-key: ${{ secrets.PECOT_PAGES_STORE_APP_PRIVATE_KEY }}
           permission-contents: write
 
       # トークンは URL に入れず、actions/checkout と同じ extraheader で渡す。レポートは --kind report で側の test-report/ に置く。

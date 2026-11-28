@@ -127,4 +127,4 @@ pecot-workflow の MCP のツールは 25 個になり、どれも GitHub の AP
 |---|---|
 | 上の表の Actions の処理 | 上の表の行き先のとおり。雛形は `actions/templates/` にある |
 | Issue の機能の写しと今のスキーマの比べ（`issue-surface-drift.yml`） | `uses: ./actions/tracker-sync`（`source: issue-surface`）。前は cli の `scripts/github-surface/drift.ts` が GitHub の client で書いていた |
-| 試験環境を比べる・片付ける（`sandbox-diff.sh`・`sandbox-sweep.sh`） | このリポの `sandbox-ops.yml` を、公式の MCP の `actions_run_trigger` で起動する。手順は `plugins/pecot-workflow/CONTRIBUTING.md` の「3. 試験環境」 |
+| 試験環境を比べる・片付ける（`sandbox-diff.sh`・`sandbox-sweep.sh`） | `pecotcraft/pecot-sandbox` の `sandbox-ops.yml` を、公式の MCP の `actions_run_trigger` で起動する。手順は `plugins/pecot-workflow/CONTRIBUTING.md` の「3. 試験環境」 |

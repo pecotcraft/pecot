@@ -218,11 +218,11 @@ pnpm exec allure open <作業ディレクトリ>
 |---|---|---|
 | GitHub Pages | Settings → Pages → Build and deployment → Source | 「GitHub Actions」 |
 | `pages-store` の ruleset | `.github/rulesets/pages-store.json` | 作成・更新・削除を止める。bypass は pages-store の App だけ |
-| リリースのタグの ruleset | `.github/rulesets/release-tags.json` | `*-v*` の作成・更新・削除を止める。bypass は PECOT_BOT の App だけ |
-| pages-store の App | org の Settings → Developer settings → GitHub Apps → `pecotcraft-pages-store` | 権限は Contents: write だけ。Webhook なし。このリポにだけ入れる |
-| environment `pages-store` | Settings → Environments → `pages-store` | 変数 `PAGES_STORE_APP_CLIENT_ID` と secret `PAGES_STORE_APP_PRIVATE_KEY`。デプロイ先は「Selected branches and tags」で、種類が Branch の `main` だけ |
+| リリースのタグの ruleset | `.github/rulesets/release-tags.json` | `*-v*` の作成・更新・削除を止める。bypass は `pecot-release` の App だけ |
+| pages-store の App | org の Settings → Developer settings → GitHub Apps → `pecot-pages-store` | 権限は Contents: write だけ。Webhook なし。このリポにだけ入れる |
+| environment `pages-store` | Settings → Environments → `pages-store` | 変数 `PECOT_PAGES_STORE_APP_CLIENT_ID` と secret `PECOT_PAGES_STORE_APP_PRIVATE_KEY`。デプロイ先は「Selected branches and tags」で、種類が Branch の `main` だけ |
 | environment `github-pages` | Settings → Environments → `github-pages` | デプロイ先は、種類が Branch の `main` だけ |
-| environment `test-report-history` | Settings → Environments → `test-report-history` | 変数 `TEST_REPORT_HISTORY_ROLE_ARN`・`TEST_REPORT_HISTORY_BUCKET`（スタック `pecot-test-report-history` の Outputs の値）。secret は置かない。デプロイ先は「Selected branches and tags」で、種類が Branch の `main` だけ |
+| environment `test-report-history` | Settings → Environments → `test-report-history` | 変数 `PECOT_TEST_REPORT_HISTORY_ROLE_ARN`・`PECOT_TEST_REPORT_HISTORY_BUCKET`（スタック `pecot-test-report-history` の Outputs の値）。secret は置かない。デプロイ先は「Selected branches and tags」で、種類が Branch の `main` だけ |
 
 - ruleset を変えるときは、JSON を直してから次のコマンドで入れる。id は `gh api repos/pecotcraft/pecot/rulesets` で読む
 
@@ -231,5 +231,5 @@ pnpm exec allure open <作業ディレクトリ>
   ```
 
 - environment のデプロイ先の種類を Tag にしない。`main` という名前のタグが通る
-- `pages-store` へ書くのは pages-store の App だけにする。リリースの App（PECOT_BOT）は main とタグにも書けるので、使わない
+- `pages-store` へ書くのは pages-store の App だけにする。リリースの App（`pecot-release`）は main とタグにも書けるので、使わない
 - App の秘密鍵は environment `pages-store` の secret にだけ置く。リポの secret には置かない

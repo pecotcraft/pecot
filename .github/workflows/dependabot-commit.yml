@@ -92,8 +92,8 @@ jobs:
         if: ${{ github.actor == 'dependabot[bot]' && steps.commit.outputs.committed == 'true' }}
         uses: actions/create-github-app-token@f418cff399f7aef4c2f0ad47e25ca7a6abbdd6fc # v3.4.0
         with:
-          client-id: ${{ secrets.PECOT_BOT_CLIENT_ID }}
-          private-key: ${{ secrets.PECOT_BOT_PRIVATE_KEY }}
+          client-id: ${{ secrets.PECOT_DEPENDABOT_UPDATE_APP_CLIENT_ID }}
+          private-key: ${{ secrets.PECOT_DEPENDABOT_UPDATE_APP_PRIVATE_KEY }}
           permission-contents: write
 
       - name: Fail when App token is missing
