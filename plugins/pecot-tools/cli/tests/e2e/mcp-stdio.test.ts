@@ -32,6 +32,7 @@ import { ALLOWLIST } from '../../src/domain/allowlist.js'
 import { MCP_SERVER_NAME } from '../../src/mcp/server.js'
 import { loadVersionFromPluginJson } from '../../src/version.js'
 import { explains } from '../../tests/_helpers/explains.js'
+import { step, stepSync } from '../_helpers/step.js'
 
 /**
 SDK の request timeout。既定の 60s だと hang したときに it の timeout まで待たされる。
@@ -231,14 +232,16 @@ describe('pecot-tools-mcp (stdio)', () => {
     const client = new AttachingClient({ name: 'pecot-tools-e2e', version: '0.0.0' })
 
     try {
-      await client.connect(transport, { timeout: REQUEST_TIMEOUT_MS })
+      await step('MCP のサーバにつなぐ', async () => client.connect(transport, { timeout: REQUEST_TIMEOUT_MS }))
 
-      // 版数はリテラル固定にしない（リリース bump で壊さない）。
-      expect(client.getServerVersion()).toMatchObject({
-        name: MCP_SERVER_NAME,
-        version: loadVersionFromPluginJson(PLUGIN_MANIFEST),
+      stepSync('serverInfo と transport のエラーを確かめる', () => {
+        // 版数はリテラル固定にしない（リリース bump で壊さない）。
+        expect(client.getServerVersion()).toMatchObject({
+          name: MCP_SERVER_NAME,
+          version: loadVersionFromPluginJson(PLUGIN_MANIFEST),
+        })
+        expect(transportErrors, `子プロセス stderr: ${readStderr()}`).toEqual([])
       })
-      expect(transportErrors, `子プロセス stderr: ${readStderr()}`).toEqual([])
     }
     finally {
       await client.close()
@@ -252,11 +255,13 @@ describe('pecot-tools-mcp (stdio)', () => {
     const client = new AttachingClient({ name: 'pecot-tools-e2e', version: '0.0.0' })
 
     try {
-      await client.connect(transport, { timeout: REQUEST_TIMEOUT_MS })
-      const listed = await client.listTools(undefined, { timeout: REQUEST_TIMEOUT_MS })
+      await step('MCP のサーバにつなぐ', async () => client.connect(transport, { timeout: REQUEST_TIMEOUT_MS }))
+      const listed = await step('MCP で tools/list を呼ぶ', async () => client.listTools(undefined, { timeout: REQUEST_TIMEOUT_MS }))
 
-      expect(listed.tools.map(tool => tool.name), `子プロセス stderr: ${readStderr()}`)
-        .toEqual([...SSO_TOOL_NAMES, ...ALLOWLIST.map(entry => entry.toolName)])
+      stepSync('ツール名の並びを比べる', () => {
+        expect(listed.tools.map(tool => tool.name), `子プロセス stderr: ${readStderr()}`)
+          .toEqual([...SSO_TOOL_NAMES, ...ALLOWLIST.map(entry => entry.toolName)])
+      })
     }
     finally {
       await client.close()
@@ -267,22 +272,27 @@ describe('pecot-tools-mcp (stdio)', () => {
     // 直接起動の判定が argv[1] を realpath に揃えないと、サーバが起動せず無応答で終わる。
     await explains('`node_modules/.bin` のシンボリックリンク経由で `pecot-tools-mcp` を起動するテストです。`cli` の外のディレクトリで起動した場合に、サーバが応答し、`serverInfo` の版が `plugin.json` の版と一致することを確認します。')
     const linkRoot = mkdtempSync(path.join(tmpdir(), 'pecot-tools-e2e-bin-'))
-    const binDirectory = path.join(linkRoot, 'node_modules', '.bin')
-    // eslint-disable-next-line security/detect-non-literal-fs-filename -- mkdtemp で作った一時ディレクトリの配下
-    mkdirSync(binDirectory, { recursive: true })
-    const link = path.join(binDirectory, 'pecot-tools-mcp')
-    // eslint-disable-next-line security/detect-non-literal-fs-filename -- mkdtemp で作った一時ディレクトリの配下
-    symlinkSync(path.relative(binDirectory, CLI_DIST), link)
+    const link = stepSync('node_modules/.bin に symlink を用意する', () => {
+      const binDirectory = path.join(linkRoot, 'node_modules', '.bin')
+      // eslint-disable-next-line security/detect-non-literal-fs-filename -- mkdtemp で作った一時ディレクトリの配下
+      mkdirSync(binDirectory, { recursive: true })
+      const target = path.join(binDirectory, 'pecot-tools-mcp')
+      // eslint-disable-next-line security/detect-non-literal-fs-filename -- mkdtemp で作った一時ディレクトリの配下
+      symlinkSync(path.relative(binDirectory, CLI_DIST), target)
+      return target
+    })
     const transport = makeTransport({}, { entry: link, cwd: linkRoot })
     const readStderr = drainStderr(transport.stderr)
     const client = new AttachingClient({ name: 'pecot-tools-e2e', version: '0.0.0' })
 
     try {
-      await client.connect(transport, { timeout: REQUEST_TIMEOUT_MS })
+      await step('MCP のサーバにつなぐ', async () => client.connect(transport, { timeout: REQUEST_TIMEOUT_MS }))
 
-      expect(client.getServerVersion(), `子プロセス stderr: ${readStderr()}`).toMatchObject({
-        name: MCP_SERVER_NAME,
-        version: loadVersionFromPluginJson(PLUGIN_MANIFEST),
+      stepSync('serverInfo を比べる', () => {
+        expect(client.getServerVersion(), `子プロセス stderr: ${readStderr()}`).toMatchObject({
+          name: MCP_SERVER_NAME,
+          version: loadVersionFromPluginJson(PLUGIN_MANIFEST),
+        })
       })
     }
     finally {
@@ -299,11 +309,13 @@ describe('pecot-tools-mcp (stdio)', () => {
     const client = new AttachingClient({ name: 'pecot-tools-e2e', version: '0.0.0' })
 
     try {
-      await client.connect(transport, { timeout: REQUEST_TIMEOUT_MS })
-      const listed = await client.listTools(undefined, { timeout: REQUEST_TIMEOUT_MS })
+      await step('MCP のサーバにつなぐ', async () => client.connect(transport, { timeout: REQUEST_TIMEOUT_MS }))
+      const listed = await step('MCP で tools/list を呼ぶ', async () => client.listTools(undefined, { timeout: REQUEST_TIMEOUT_MS }))
 
-      expect(listed.tools.map(tool => tool.name), `子プロセス stderr: ${readStderr()}`)
-        .toEqual([...SSO_TOOL_NAMES, ...ALLOWLIST.map(entry => entry.toolName)])
+      stepSync('ツール名の並びを比べる', () => {
+        expect(listed.tools.map(tool => tool.name), `子プロセス stderr: ${readStderr()}`)
+          .toEqual([...SSO_TOOL_NAMES, ...ALLOWLIST.map(entry => entry.toolName)])
+      })
     }
     finally {
       await client.close()
@@ -320,15 +332,17 @@ describe('pecot-tools-mcp (stdio)', () => {
     const client = new AttachingClient({ name: 'pecot-tools-e2e', version: '0.0.0' })
 
     try {
-      await client.connect(transport, { timeout: REQUEST_TIMEOUT_MS })
-      const result = await client.callTool(
+      await step('MCP のサーバにつなぐ', async () => client.connect(transport, { timeout: REQUEST_TIMEOUT_MS }))
+      const result = await step('MCP で aws_sts_get_caller_identity を呼ぶ', async () => client.callTool(
         { name: 'aws_sts_get_caller_identity', arguments: { region: 'ap-northeast-1' } },
         { timeout: REQUEST_TIMEOUT_MS },
-      )
+      ))
 
-      expect(result.isError, `子プロセス stderr: ${readStderr()}`).toBeUndefined()
-      expect(result.structuredContent).toStrictEqual(expect.objectContaining({ Account: '123456789012' }))
-      expect(result.structuredContent).not.toHaveProperty('ok')
+      stepSync('実行結果を確かめる', () => {
+        expect(result.isError, `子プロセス stderr: ${readStderr()}`).toBeUndefined()
+        expect(result.structuredContent).toStrictEqual(expect.objectContaining({ Account: '123456789012' }))
+        expect(result.structuredContent).not.toHaveProperty('ok')
+      })
     }
     finally {
       await client.close()
@@ -348,8 +362,8 @@ describe('pecot-tools-mcp (stdio)', () => {
     const client = new AttachingClient({ name: 'pecot-tools-e2e', version: '0.0.0' })
 
     try {
-      await client.connect(transport, { timeout: REQUEST_TIMEOUT_MS })
-      const result = await client.callTool(
+      await step('MCP のサーバにつなぐ', async () => client.connect(transport, { timeout: REQUEST_TIMEOUT_MS }))
+      const result = await step('MCP で aws_cloudwatch_get_metric_statistics を呼ぶ', async () => client.callTool(
         {
           name: 'aws_cloudwatch_get_metric_statistics',
           arguments: {
@@ -364,12 +378,14 @@ describe('pecot-tools-mcp (stdio)', () => {
           },
         },
         { timeout: REQUEST_TIMEOUT_MS },
-      )
+      ))
 
-      expect(result.isError, `子プロセス stderr: ${readStderr()}`).toBeUndefined()
-      expect(result.structuredContent).not.toHaveProperty('exitCode')
+      stepSync('1 回目の呼び出しの結果を確かめる', () => {
+        expect(result.isError, `子プロセス stderr: ${readStderr()}`).toBeUndefined()
+        expect(result.structuredContent).not.toHaveProperty('exitCode')
+      })
 
-      const filtered = await client.callTool(
+      const filtered = await step('MCP で aws_ec2_describe_instances を呼ぶ', async () => client.callTool(
         {
           name: 'aws_ec2_describe_instances',
           arguments: {
@@ -378,30 +394,32 @@ describe('pecot-tools-mcp (stdio)', () => {
           },
         },
         { timeout: REQUEST_TIMEOUT_MS },
-      )
+      ))
 
-      expect(filtered.isError, `子プロセス stderr: ${readStderr()}`).toBeUndefined()
-      expect(filtered.structuredContent).not.toHaveProperty('exitCode')
-      expect(readCallLog(fake.callLogPath).filter(call => call[0] !== '--version')).toEqual([
-        [
-          'cloudwatch', 'get-metric-statistics',
-          '--namespace', 'AWS/SQS',
-          '--metric-name', 'NumberOfMessagesSent',
-          '--dimensions', '[{"Name":"QueueName","Value":"order-events"}]',
-          '--start-time', '2026-09-01T00:00:00Z',
-          '--end-time', '2026-09-01T01:00:00Z',
-          '--period', '300',
-          '--statistics', 'Sum', 'Average',
-          '--output', 'json', '--no-cli-pager',
-          '--region', 'ap-northeast-1',
-        ],
-        [
-          'ec2', 'describe-instances',
-          '--filters', '[{"Name":"instance-state-name","Values":["running","stopped"]}]',
-          '--output', 'json', '--no-cli-pager',
-          '--region', 'ap-northeast-1',
-        ],
-      ])
+      stepSync('2 回目の結果と、awscli に渡った引数を比べる', () => {
+        expect(filtered.isError, `子プロセス stderr: ${readStderr()}`).toBeUndefined()
+        expect(filtered.structuredContent).not.toHaveProperty('exitCode')
+        expect(readCallLog(fake.callLogPath).filter(call => call[0] !== '--version')).toEqual([
+          [
+            'cloudwatch', 'get-metric-statistics',
+            '--namespace', 'AWS/SQS',
+            '--metric-name', 'NumberOfMessagesSent',
+            '--dimensions', '[{"Name":"QueueName","Value":"order-events"}]',
+            '--start-time', '2026-09-01T00:00:00Z',
+            '--end-time', '2026-09-01T01:00:00Z',
+            '--period', '300',
+            '--statistics', 'Sum', 'Average',
+            '--output', 'json', '--no-cli-pager',
+            '--region', 'ap-northeast-1',
+          ],
+          [
+            'ec2', 'describe-instances',
+            '--filters', '[{"Name":"instance-state-name","Values":["running","stopped"]}]',
+            '--output', 'json', '--no-cli-pager',
+            '--region', 'ap-northeast-1',
+          ],
+        ])
+      })
     }
     finally {
       await client.close()
@@ -422,24 +440,30 @@ describe('pecot-tools-mcp (stdio)', () => {
     )
 
     try {
-      await client.connect(transport, { timeout: REQUEST_TIMEOUT_MS })
-      expect(client.getNegotiatedProtocolVersion()).toBe(MODERN_PROTOCOL_VERSION)
-      expect(client.getServerVersion()).toMatchObject({
-        name: MCP_SERVER_NAME,
-        version: loadVersionFromPluginJson(PLUGIN_MANIFEST),
+      await step('版を 2026-07-28 に固定して MCP のサーバにつなぐ', async () => client.connect(transport, { timeout: REQUEST_TIMEOUT_MS }))
+      stepSync('ネゴシエーションした版と serverInfo を確かめる', () => {
+        expect(client.getNegotiatedProtocolVersion()).toBe(MODERN_PROTOCOL_VERSION)
+        expect(client.getServerVersion()).toMatchObject({
+          name: MCP_SERVER_NAME,
+          version: loadVersionFromPluginJson(PLUGIN_MANIFEST),
+        })
       })
 
-      const listed = await client.listTools(undefined, { timeout: REQUEST_TIMEOUT_MS })
-      expect(listed.tools.map(tool => tool.name), `子プロセス stderr: ${readStderr()}`)
-        .toEqual([...SSO_TOOL_NAMES, ...ALLOWLIST.map(entry => entry.toolName)])
+      const listed = await step('MCP で tools/list を呼ぶ', async () => client.listTools(undefined, { timeout: REQUEST_TIMEOUT_MS }))
+      stepSync('ツール名の並びを比べる', () => {
+        expect(listed.tools.map(tool => tool.name), `子プロセス stderr: ${readStderr()}`)
+          .toEqual([...SSO_TOOL_NAMES, ...ALLOWLIST.map(entry => entry.toolName)])
+      })
 
-      const result = await client.callTool(
+      const result = await step('MCP で aws_sts_get_caller_identity を呼ぶ', async () => client.callTool(
         { name: 'aws_sts_get_caller_identity', arguments: { region: 'ap-northeast-1' } },
         { timeout: REQUEST_TIMEOUT_MS },
-      )
-      expect(result.isError, `子プロセス stderr: ${readStderr()}`).toBeUndefined()
-      expect(result.structuredContent).toStrictEqual(expect.objectContaining({ Account: '123456789012' }))
-      expect(result.structuredContent).not.toHaveProperty('ok')
+      ))
+      stepSync('実行結果を確かめる', () => {
+        expect(result.isError, `子プロセス stderr: ${readStderr()}`).toBeUndefined()
+        expect(result.structuredContent).toStrictEqual(expect.objectContaining({ Account: '123456789012' }))
+        expect(result.structuredContent).not.toHaveProperty('ok')
+      })
     }
     finally {
       await client.close()
@@ -461,32 +485,48 @@ describe('pecot-tools-mcp (stdio)', () => {
     )
 
     try {
-      await client.connect(transport, { timeout: REQUEST_TIMEOUT_MS })
+      await step('MCP のサーバにつなぐ', async () => client.connect(transport, { timeout: REQUEST_TIMEOUT_MS }))
       const controller = new AbortController()
-      const call = client.callTool(
-        { name: 'aws_sts_get_caller_identity', arguments: {} },
-        { signal: controller.signal, timeout: REQUEST_TIMEOUT_MS },
-      )
-      await vi.waitFor(() => {
-        expect(readCallLog(fake.callLogPath).some(entry => entry[0] !== '--version')).toBe(true)
-      }, { timeout: REQUEST_TIMEOUT_MS })
-      const pid = readPidFile(fake.pidFilePath)
-      expect(typeof pid).toBe('number')
-      expect(typeof pid === 'number' && isTerminated(pid)).toBe(false)
+      // 中止まで待たない呼び出し。step の中で await せず、Promise を包んで受け取る。
+      const started = stepSync('MCP で aws_sts_get_caller_identity の呼び出しを始める', () => {
+        const call = client.callTool(
+          { name: 'aws_sts_get_caller_identity', arguments: {} },
+          { signal: controller.signal, timeout: REQUEST_TIMEOUT_MS },
+        )
+        return { call }
+      })
+      const pid = await step('awscli が起動するのを待つ', async () => {
+        await vi.waitFor(() => {
+          expect(readCallLog(fake.callLogPath).some(entry => entry[0] !== '--version')).toBe(true)
+        }, { timeout: REQUEST_TIMEOUT_MS })
+        return readPidFile(fake.pidFilePath)
+      })
+      stepSync('awscli のプロセスが生きていることを確かめる', () => {
+        expect(typeof pid).toBe('number')
+        expect(typeof pid === 'number' && isTerminated(pid)).toBe(false)
+      })
 
-      controller.abort()
-      await expect(call).rejects.toThrow()
+      stepSync('呼び出しを中止する', () => {
+        controller.abort()
+      })
+      await step('中止した呼び出しが拒否されることを確かめる', async () => {
+        await expect(started.call).rejects.toThrow()
+      })
 
-      await vi.waitFor(() => {
-        expect(typeof pid === 'number' && isTerminated(pid), `pid ${String(pid)} が生存している`).toBe(true)
-      }, { timeout: 5000 })
+      await step('awscli のプロセスが終了するのを待つ', async () => {
+        await vi.waitFor(() => {
+          expect(typeof pid === 'number' && isTerminated(pid), `pid ${String(pid)} が生存している`).toBe(true)
+        }, { timeout: 5000 })
+      })
 
-      const next = await client.callTool(
+      const next = await step('MCP で aws_sso_login_status を呼ぶ', async () => client.callTool(
         { name: 'aws_sso_login_status', arguments: {} },
         { timeout: REQUEST_TIMEOUT_MS },
-      )
-      expect(next.structuredContent, `子プロセス stderr: ${readStderr()}`)
-        .toMatchObject({ kind: 'invalid-input' })
+      ))
+      stepSync('次の呼び出しが invalid-input で応答することを確かめる', () => {
+        expect(next.structuredContent, `子プロセス stderr: ${readStderr()}`)
+          .toMatchObject({ kind: 'invalid-input' })
+      })
     }
     finally {
       await client.close()
@@ -498,17 +538,21 @@ describe('pecot-tools-mcp (stdio)', () => {
     // MCP クライアントが子プロセスを終わらせるときの動作。後始末を配線した以上、既定の即終了は
     // 無効になっている。そこで、明示的に 143 で終わることを固定する。
     await explains('`dist/main.js` を引数なしで実際のプロセスとして起動し、標準入出力（stdio）で通信するテストです。`initialize` の応答の後に `SIGTERM` を送った場合に、終了コードが `143` で、標準出力のすべての行が JSON-RPC のメッセージであることを確認します。')
-    const server = spawnRawServer()
+    const server = stepSync('サーバを起動する', () => spawnRawServer())
 
-    server.send(INITIALIZE_REQUEST)
-    await vi.waitFor(() => {
-      expectResponseId(server.stdout(), 1)
-    }, { timeout: REQUEST_TIMEOUT_MS })
+    await step('initialize を送り、応答を待つ', async () => {
+      server.send(INITIALIZE_REQUEST)
+      await vi.waitFor(() => {
+        expectResponseId(server.stdout(), 1)
+      }, { timeout: REQUEST_TIMEOUT_MS })
+    })
 
-    const exitCode = await server.kill('SIGTERM')
+    const exitCode = await step('SIGTERM を送る', async () => server.kill('SIGTERM'))
 
-    expect(exitCode, `子プロセス stderr: ${server.stderr()}`).toBe(SIGTERM_EXIT_CODE)
-    expectJsonRpcOnly(server.stdout())
+    stepSync('終了コードと標準出力を確かめる', () => {
+      expect(exitCode, `子プロセス stderr: ${server.stderr()}`).toBe(SIGTERM_EXIT_CODE)
+      expectJsonRpcOnly(server.stdout())
+    })
   }, 30_000)
 
   it('tools/call の実行中に SIGTERM を受けると、awscli のプロセスも終了する', async () => {
@@ -516,36 +560,48 @@ describe('pecot-tools-mcp (stdio)', () => {
     // 120 秒 timeout を張っていた親が居なくなるため、長い呼び出しが野放しになる。
     await explains('`dist/main.js` を引数なしで実際のプロセスとして起動し、標準入出力（stdio）で通信するテストです。終了しない awscli を実行中に `SIGTERM` を送った場合に、サーバが終了コード `143` で終了し、awscli のプロセスも終了することを確認します。')
     const fake = fakeAwsEnvironment({ hang: true })
-    const server = spawnRawServer({ ...fake.env, PATH: fakeAwsPath() })
+    const server = stepSync('終了しない偽の awscli でサーバを起動する', () => spawnRawServer({ ...fake.env, PATH: fakeAwsPath() }))
 
     try {
-      server.send(INITIALIZE_REQUEST)
-      await vi.waitFor(() => {
-        expectResponseId(server.stdout(), 1)
-      }, { timeout: REQUEST_TIMEOUT_MS })
+      await step('initialize を送り、応答を待つ', async () => {
+        server.send(INITIALIZE_REQUEST)
+        await vi.waitFor(() => {
+          expectResponseId(server.stdout(), 1)
+        }, { timeout: REQUEST_TIMEOUT_MS })
+      })
 
-      server.send(INITIALIZED_NOTIFICATION)
-      server.send(JSON.stringify({
-        jsonrpc: '2.0',
-        id: 2,
-        method: 'tools/call',
-        params: { name: 'aws_sts_get_caller_identity', arguments: {} },
-      }))
+      stepSync('aws_sts_get_caller_identity の tools/call を送る', () => {
+        server.send(INITIALIZED_NOTIFICATION)
+        server.send(JSON.stringify({
+          jsonrpc: '2.0',
+          id: 2,
+          method: 'tools/call',
+          params: { name: 'aws_sts_get_caller_identity', arguments: {} },
+        }))
+      })
 
       // 偽 awscli は PID を書いてから呼び出しを記録する。`--version` 以外の記録が出た時点で、
       // PID ファイルは hang 中の子のものになっている。
-      await vi.waitFor(() => {
-        expect(readCallLog(fake.callLogPath).some(call => call[0] !== '--version')).toBe(true)
-      }, { timeout: REQUEST_TIMEOUT_MS })
-      const pid = readPidFile(fake.pidFilePath)
-      expect(typeof pid).toBe('number')
+      const pid = await step('awscli が起動するのを待つ', async () => {
+        await vi.waitFor(() => {
+          expect(readCallLog(fake.callLogPath).some(call => call[0] !== '--version')).toBe(true)
+        }, { timeout: REQUEST_TIMEOUT_MS })
+        return readPidFile(fake.pidFilePath)
+      })
+      stepSync('awscli の PID を確かめる', () => {
+        expect(typeof pid).toBe('number')
+      })
 
-      const exitCode = await server.kill('SIGTERM')
+      const exitCode = await step('SIGTERM を送る', async () => server.kill('SIGTERM'))
 
-      expect(exitCode, `子プロセス stderr: ${server.stderr()}`).toBe(SIGTERM_EXIT_CODE)
-      await vi.waitFor(() => {
-        expect(typeof pid === 'number' && isTerminated(pid), `pid ${String(pid)} が生存している`).toBe(true)
-      }, { timeout: 5000 })
+      stepSync('終了コードを確かめる', () => {
+        expect(exitCode, `子プロセス stderr: ${server.stderr()}`).toBe(SIGTERM_EXIT_CODE)
+      })
+      await step('awscli のプロセスが終了することを確かめる', async () => {
+        await vi.waitFor(() => {
+          expect(typeof pid === 'number' && isTerminated(pid), `pid ${String(pid)} が生存している`).toBe(true)
+        }, { timeout: 5000 })
+      })
     }
     finally {
       rmSync(fake.directory, { recursive: true, force: true })
@@ -557,19 +613,25 @@ describe('pecot-tools-mcp (stdio)', () => {
     const transport = makeTransport()
     const readStderr = drainStderr(transport.stderr)
     const client = new AttachingClient({ name: 'pecot-tools-e2e', version: '0.0.0' })
-    await client.connect(transport, { timeout: REQUEST_TIMEOUT_MS })
+    await step('MCP のサーバにつなぐ', async () => client.connect(transport, { timeout: REQUEST_TIMEOUT_MS }))
 
     const { pid } = transport
-    expect(typeof pid).toBe('number')
+    stepSync('サーバの PID を確かめる', () => {
+      expect(typeof pid).toBe('number')
+    })
 
-    const start = performance.now()
-    await client.close()
-    const elapsed = performance.now() - start
+    const elapsed = await step('client.close() を呼び、かかった時間を測る', async () => {
+      const start = performance.now()
+      await client.close()
+      return performance.now() - start
+    })
 
-    // SDK の close は stdin を閉じてから 2000ms 待ち、生きていれば SIGTERM を撃つ。
-    // 2000ms 未満で返る = stdin の EOF だけで自力終了したということ。
-    expect(elapsed, `子プロセス stderr: ${readStderr()}`).toBeLessThan(SELF_EXIT_BUDGET_MS)
-    expect(typeof pid === 'number' && isReaped(pid)).toBe(true)
+    stepSync('2000 ミリ秒未満で返り、プロセスが回収されたことを確かめる', () => {
+      // SDK の close は stdin を閉じてから 2000ms 待ち、生きていれば SIGTERM を撃つ。
+      // 2000ms 未満で返る = stdin の EOF だけで自力終了したということ。
+      expect(elapsed, `子プロセス stderr: ${readStderr()}`).toBeLessThan(SELF_EXIT_BUDGET_MS)
+      expect(typeof pid === 'number' && isReaped(pid)).toBe(true)
+    })
   }, 30_000)
 
   it('SSO ログインの待機中に SIGTERM を受けると、認証の awscli のプロセスも終了する', async () => {
@@ -577,41 +639,48 @@ describe('pecot-tools-mcp (stdio)', () => {
     // サーバが 143 で終わった後も、子が PPID 1 へ付け替えられて最長 10 分動き続ける。
     await explains('`dist/main.js` を引数なしで実際のプロセスとして起動し、標準入出力（stdio）で通信するテストです。`aws_sso_login` の応答の後に `SIGTERM` を送った場合に、サーバが終了コード `143` で終了し、待機中の `sso login` のプロセスも終了することを確認します。')
     const fake = fakeAwsEnvironment({ hang: true })
-    const server = spawnRawServer({ ...fake.env, PATH: fakeAwsPath() })
+    const server = stepSync('終了しない偽の awscli でサーバを起動する', () => spawnRawServer({ ...fake.env, PATH: fakeAwsPath() }))
 
     try {
-      server.send(INITIALIZE_REQUEST)
-      await vi.waitFor(() => {
-        expectResponseId(server.stdout(), 1)
-      }, { timeout: REQUEST_TIMEOUT_MS })
+      await step('initialize を送り、応答を待つ', async () => {
+        server.send(INITIALIZE_REQUEST)
+        await vi.waitFor(() => {
+          expectResponseId(server.stdout(), 1)
+        }, { timeout: REQUEST_TIMEOUT_MS })
+      })
 
-      server.send(INITIALIZED_NOTIFICATION)
-      server.send(JSON.stringify({
-        jsonrpc: '2.0',
-        id: 2,
-        method: 'tools/call',
-        params: { name: 'aws_sso_login', arguments: {} },
-      }))
-
-      // 応答が返った時点で、PID ファイルは待機中の `sso login` の子のものになっている。
-      await vi.waitFor(() => {
-        expectResponseId(server.stdout(), 2)
-      }, { timeout: REQUEST_TIMEOUT_MS })
+      await step('aws_sso_login の tools/call を送り、応答を待つ', async () => {
+        server.send(INITIALIZED_NOTIFICATION)
+        server.send(JSON.stringify({
+          jsonrpc: '2.0',
+          id: 2,
+          method: 'tools/call',
+          params: { name: 'aws_sso_login', arguments: {} },
+        }))
+        // 応答が返った時点で、PID ファイルは待機中の `sso login` の子のものになっている。
+        await vi.waitFor(() => {
+          expectResponseId(server.stdout(), 2)
+        }, { timeout: REQUEST_TIMEOUT_MS })
+      })
       const pid = readPidFile(fake.pidFilePath)
-      expect(typeof pid).toBe('number')
-      // kill 前提の生存を固定する。レジストリが settle 時に子を kill する退行が入ると、
-      // 後段の isTerminated が最初から true で通ってしまう。
-      expect(typeof pid === 'number' && isTerminated(pid)).toBe(false)
-      // pid が `aws --version`（起動確認）の子ではなく `sso login` の子であることを固定する。
-      expect(readCallLog(fake.callLogPath).some(call => call[0] === 'sso' && call[1] === 'login')).toBe(true)
+      stepSync('待機中の sso login のプロセスが生きていることを確かめる', () => {
+        expect(typeof pid).toBe('number')
+        // kill 前提の生存を固定する。レジストリが settle 時に子を kill する退行が入ると、
+        // 後段の isTerminated が最初から true で通ってしまう。
+        expect(typeof pid === 'number' && isTerminated(pid)).toBe(false)
+        // pid が `aws --version`（起動確認）の子ではなく `sso login` の子であることを固定する。
+        expect(readCallLog(fake.callLogPath).some(call => call[0] === 'sso' && call[1] === 'login')).toBe(true)
+      })
 
-      const exitCode = await server.kill('SIGTERM')
+      const exitCode = await step('SIGTERM を送る', async () => server.kill('SIGTERM'))
 
-      expect(exitCode, `子プロセス stderr: ${server.stderr()}`).toBe(SIGTERM_EXIT_CODE)
-      await vi.waitFor(() => {
-        expect(typeof pid === 'number' && isTerminated(pid), `pid ${String(pid)} が生存している`).toBe(true)
-      }, { timeout: 5000 })
-      expectJsonRpcOnly(server.stdout())
+      await step('終了コードと、プロセスの終了、標準出力を確かめる', async () => {
+        expect(exitCode, `子プロセス stderr: ${server.stderr()}`).toBe(SIGTERM_EXIT_CODE)
+        await vi.waitFor(() => {
+          expect(typeof pid === 'number' && isTerminated(pid), `pid ${String(pid)} が生存している`).toBe(true)
+        }, { timeout: 5000 })
+        expectJsonRpcOnly(server.stdout())
+      })
     }
     finally {
       rmSync(fake.directory, { recursive: true, force: true })
@@ -623,51 +692,59 @@ describe('pecot-tools-mcp (stdio)', () => {
     // 検知できない。SIGTERM 側（spawnRawServer）と対称にし、生 stdout で判定する。
     await explains('`dist/main.js` を引数なしで実際のプロセスとして起動し、標準入出力（stdio）で通信するテストです。`aws_sso_login` の応答の後に標準入力を閉じた場合に、2000 ミリ秒未満で終了コード `0` で終了し、待機中のプロセスも終了することを確認します。')
     const fake = fakeAwsEnvironment({ hang: true })
-    const server = spawnRawServer({ ...fake.env, PATH: fakeAwsPath() })
+    const server = stepSync('終了しない偽の awscli でサーバを起動する', () => spawnRawServer({ ...fake.env, PATH: fakeAwsPath() }))
 
     try {
-      server.send(INITIALIZE_REQUEST)
-      await vi.waitFor(() => {
-        expectResponseId(server.stdout(), 1)
-      }, { timeout: REQUEST_TIMEOUT_MS })
-
-      server.send(INITIALIZED_NOTIFICATION)
-      server.send(JSON.stringify({
-        jsonrpc: '2.0',
-        id: 2,
-        method: 'tools/call',
-        params: { name: 'aws_sso_login', arguments: {} },
-      }))
-
-      await vi.waitFor(() => {
-        expectResponseId(server.stdout(), 2)
-      }, { timeout: REQUEST_TIMEOUT_MS })
-      const response: unknown = JSON.parse(outputLines(server.stdout()).at(-1) ?? '')
-      expect(response, `子プロセス stderr: ${server.stderr()}`).toMatchObject({
-        jsonrpc: '2.0',
-        id: 2,
-        result: { structuredContent: { state: 'pending' } },
+      await step('initialize を送り、応答を待つ', async () => {
+        server.send(INITIALIZE_REQUEST)
+        await vi.waitFor(() => {
+          expectResponseId(server.stdout(), 1)
+        }, { timeout: REQUEST_TIMEOUT_MS })
       })
 
+      await step('aws_sso_login の tools/call を送り、応答を待つ', async () => {
+        server.send(INITIALIZED_NOTIFICATION)
+        server.send(JSON.stringify({
+          jsonrpc: '2.0',
+          id: 2,
+          method: 'tools/call',
+          params: { name: 'aws_sso_login', arguments: {} },
+        }))
+        await vi.waitFor(() => {
+          expectResponseId(server.stdout(), 2)
+        }, { timeout: REQUEST_TIMEOUT_MS })
+      })
       const pid = readPidFile(fake.pidFilePath)
-      expect(typeof pid).toBe('number')
-      // stdin を閉じる前提の生存を固定する（SIGTERM 側の assert と対称）。
-      expect(typeof pid === 'number' && isTerminated(pid)).toBe(false)
+      stepSync('応答の状態と、待機中のプロセスが生きていることを確かめる', () => {
+        const response: unknown = JSON.parse(outputLines(server.stdout()).at(-1) ?? '')
+        expect(response, `子プロセス stderr: ${server.stderr()}`).toMatchObject({
+          jsonrpc: '2.0',
+          id: 2,
+          result: { structuredContent: { state: 'pending' } },
+        })
+        expect(typeof pid).toBe('number')
+        // stdin を閉じる前提の生存を固定する（SIGTERM 側の assert と対称）。
+        expect(typeof pid === 'number' && isTerminated(pid)).toBe(false)
+      })
 
-      const start = performance.now()
-      const exitCode = await server.finish()
-      const elapsed = performance.now() - start
+      const { exitCode, elapsed } = await step('標準入力を閉じ、かかった時間を測る', async () => {
+        const start = performance.now()
+        const code = await server.finish()
+        return { exitCode: code, elapsed: performance.now() - start }
+      })
 
-      // 2000ms 未満で返る = stdin の EOF だけで自力終了した。
-      // SDK の close は 2000ms 待ってから SIGTERM を送る。
-      // ここは stdin.end() を直接送るので、同じ処理を生 stdout で見ている。
-      // 待機中の子を残すと親の stdio パイプが閉じずここで詰まる。
-      expect(elapsed, `子プロセス stderr: ${server.stderr()}`).toBeLessThan(SELF_EXIT_BUDGET_MS)
-      expect(exitCode, `子プロセス stderr: ${server.stderr()}`).toBe(0)
-      await vi.waitFor(() => {
-        expect(typeof pid === 'number' && isTerminated(pid), `pid ${String(pid)} が生存している`).toBe(true)
-      }, { timeout: 5000 })
-      expectJsonRpcOnly(server.stdout())
+      await step('自力での終了と、プロセスの終了、標準出力を確かめる', async () => {
+        // 2000ms 未満で返る = stdin の EOF だけで自力終了した。
+        // SDK の close は 2000ms 待ってから SIGTERM を送る。
+        // ここは stdin.end() を直接送るので、同じ処理を生 stdout で見ている。
+        // 待機中の子を残すと親の stdio パイプが閉じずここで詰まる。
+        expect(elapsed, `子プロセス stderr: ${server.stderr()}`).toBeLessThan(SELF_EXIT_BUDGET_MS)
+        expect(exitCode, `子プロセス stderr: ${server.stderr()}`).toBe(0)
+        await vi.waitFor(() => {
+          expect(typeof pid === 'number' && isTerminated(pid), `pid ${String(pid)} が生存している`).toBe(true)
+        }, { timeout: 5000 })
+        expectJsonRpcOnly(server.stdout())
+      })
     }
     finally {
       rmSync(fake.directory, { recursive: true, force: true })
@@ -676,73 +753,81 @@ describe('pecot-tools-mcp (stdio)', () => {
 
   it('標準出力には、JSON-RPC 以外の出力を含めない', async () => {
     await explains('`dist/main.js` を引数なしで実際のプロセスとして起動し、標準入出力（stdio）で通信するテストです。`initialize` と `tools/list` を送って標準入力を閉じた場合に、終了コードが `0` で、標準出力のすべての行が JSON-RPC のメッセージであることを確認します。')
-    const server = spawnRawServer()
+    const server = stepSync('サーバを起動する', () => spawnRawServer())
 
     let exitCode: number | undefined
-    try {
-      server.send(INITIALIZE_REQUEST)
-      server.send(INITIALIZED_NOTIFICATION)
-      server.send(JSON.stringify({ jsonrpc: '2.0', id: 2, method: 'tools/list', params: {} }))
+    await step('initialize と tools/list を送り、標準入力を閉じる', async () => {
+      try {
+        server.send(INITIALIZE_REQUEST)
+        server.send(INITIALIZED_NOTIFICATION)
+        server.send(JSON.stringify({ jsonrpc: '2.0', id: 2, method: 'tools/list', params: {} }))
 
-      await vi.waitFor(() => {
-        expectResponseId(server.stdout(), 2)
-      }, { timeout: REQUEST_TIMEOUT_MS })
-    }
-    finally {
-      exitCode = await server.finish()
-    }
+        await vi.waitFor(() => {
+          expectResponseId(server.stdout(), 2)
+        }, { timeout: REQUEST_TIMEOUT_MS })
+      }
+      finally {
+        exitCode = await server.finish()
+      }
+    })
 
-    // serve.ts の exit code 規約 0 = 正常終了。stdin の EOF だけで 0 終了することを固定する。
-    expect(exitCode, `子プロセス stderr: ${server.stderr()}`).toBe(0)
-    expectJsonRpcOnly(server.stdout())
+    stepSync('終了コードと標準出力を確かめる', () => {
+      // serve.ts の exit code 規約 0 = 正常終了。stdin の EOF だけで 0 終了することを固定する。
+      expect(exitCode, `子プロセス stderr: ${server.stderr()}`).toBe(0)
+      expectJsonRpcOnly(server.stdout())
+    })
   }, 30_000)
 
   it('不正な JSON の行と未知のツールの呼び出しがあっても、標準出力は JSON-RPC だけのまま、終了コード 0 で終了する', async () => {
     // 異常入力の報告先は stderr のみ。stdout に診断行が漏れると、クライアントが解析に失敗する。
     await explains('`dist/main.js` を引数なしで実際のプロセスとして起動し、標準入出力（stdio）で通信するテストです。不正な行と存在しないツールの呼び出しを送った場合は、標準出力が JSON-RPC だけになり、未知のツールには `-32602` を返し、終了コードが `0` であることを確認します。')
-    const server = spawnRawServer()
+    const server = stepSync('サーバを起動する', () => spawnRawServer())
 
     let exitCode: number | undefined
-    try {
-      server.send(INITIALIZE_REQUEST)
-      // 握手の完了を待ってから不正行を送る。確定前だと transport の報告しか通らない。
-      // 接続確定後に transport とインスタンスの両方へ流れる場合 (診断の二重化) を踏めない。
-      await vi.waitFor(() => {
-        expect(findResponse(server.stdout(), 1)).toHaveProperty('result')
-      }, { timeout: REQUEST_TIMEOUT_MS })
-      server.send(INITIALIZED_NOTIFICATION)
-      // JSON としては読めるが JSON-RPC として不正な 1 行。応答は返らず、onerror だけが発火する。
-      // (読めない JSON 行は v2 の transport が何も報告せず捨てるため、stderr の報告は期待できない)
-      server.send('{"jsonrpc":"2.0","foo":1}')
-      // 未知ツールの呼び出し。tools/call は登録済みなので、ハンドラ不在の -32601 ではなく
-      // ツール名の解決失敗として -32602 の error 応答になる。
-      server.send(JSON.stringify({
-        jsonrpc: '2.0',
-        id: 2,
-        method: 'tools/call',
-        params: { name: 'no_such_tool', arguments: {} },
-      }))
+    await step('不正な行と未知のツールの呼び出しを送り、標準入力を閉じる', async () => {
+      try {
+        server.send(INITIALIZE_REQUEST)
+        // 握手の完了を待ってから不正行を送る。確定前だと transport の報告しか通らない。
+        // 接続確定後に transport とインスタンスの両方へ流れる場合 (診断の二重化) を踏めない。
+        await vi.waitFor(() => {
+          expect(findResponse(server.stdout(), 1)).toHaveProperty('result')
+        }, { timeout: REQUEST_TIMEOUT_MS })
+        server.send(INITIALIZED_NOTIFICATION)
+        // JSON としては読めるが JSON-RPC として不正な 1 行。応答は返らず、onerror だけが発火する。
+        // (読めない JSON 行は v2 の transport が何も報告せず捨てるため、stderr の報告は期待できない)
+        server.send('{"jsonrpc":"2.0","foo":1}')
+        // 未知ツールの呼び出し。tools/call は登録済みなので、ハンドラ不在の -32601 ではなく
+        // ツール名の解決失敗として -32602 の error 応答になる。
+        server.send(JSON.stringify({
+          jsonrpc: '2.0',
+          id: 2,
+          method: 'tools/call',
+          params: { name: 'no_such_tool', arguments: {} },
+        }))
 
-      await vi.waitFor(() => {
-        expectResponseId(server.stdout(), 2)
-      }, { timeout: REQUEST_TIMEOUT_MS })
-    }
-    finally {
-      exitCode = await server.finish()
-    }
-
-    expect(exitCode, `子プロセス stderr: ${server.stderr()}`).toBe(0)
-    expectJsonRpcOnly(server.stdout())
-    const lastLine = outputLines(server.stdout()).at(-1) ?? ''
-    expect(JSON.parse(lastLine)).toMatchObject({
-      id: 2,
-      error: { code: -32_602 },
+        await vi.waitFor(() => {
+          expectResponseId(server.stdout(), 2)
+        }, { timeout: REQUEST_TIMEOUT_MS })
+      }
+      finally {
+        exitCode = await server.finish()
+      }
     })
-    // 不正フレーム 1 件につき診断は 1 件 (transport とインスタンスの両方に流れても重複させない)。
-    expect(
-      outputLines(server.stderr()).filter(line => line.startsWith(`${LOG_PREFIX} `)),
-      `子プロセス stderr: ${server.stderr()}`,
-    ).toHaveLength(1)
+
+    stepSync('終了コードと標準出力、診断の件数を確かめる', () => {
+      expect(exitCode, `子プロセス stderr: ${server.stderr()}`).toBe(0)
+      expectJsonRpcOnly(server.stdout())
+      const lastLine = outputLines(server.stdout()).at(-1) ?? ''
+      expect(JSON.parse(lastLine)).toMatchObject({
+        id: 2,
+        error: { code: -32_602 },
+      })
+      // 不正フレーム 1 件につき診断は 1 件 (transport とインスタンスの両方に流れても重複させない)。
+      expect(
+        outputLines(server.stderr()).filter(line => line.startsWith(`${LOG_PREFIX} `)),
+        `子プロセス stderr: ${server.stderr()}`,
+      ).toHaveLength(1)
+    })
   }, 30_000)
 
   it('server/discover の後に同じ接続で initialize を送ると、2025 系の版で応答し、tools/call まで成功する', async () => {
@@ -750,53 +835,61 @@ describe('pecot-tools-mcp (stdio)', () => {
     // 2026-07-28 の探査から 2025 系の握手へ切り替わる流れで、単体配布の初回起動で実際に起きる。
     await explains('`dist/main.js` を引数なしで実際のプロセスとして起動し、標準入出力（stdio）で通信するテストです。`server/discover` に応答した後、同じ接続へ `initialize` を送った場合に、最新の 2025 系の版で応答し、続く `tools/call` が成功することを確認します。')
     const fake = fakeAwsEnvironment()
-    const server = spawnRawServer({ ...fake.env, PATH: fakeAwsPath() })
+    const server = stepSync('偽の awscli でサーバを起動する', () => spawnRawServer({ ...fake.env, PATH: fakeAwsPath() }))
     const clientInfo = { name: 'pecot-tools-e2e-raw', version: '0.0.0' }
 
     let exitCode: number | undefined
     try {
-      server.send(JSON.stringify({
-        jsonrpc: '2.0',
-        id: 1,
-        method: 'server/discover',
-        params: {
-          _meta: {
-            'io.modelcontextprotocol/protocolVersion': MODERN_PROTOCOL_VERSION,
-            'io.modelcontextprotocol/clientInfo': clientInfo,
-            'io.modelcontextprotocol/clientCapabilities': {},
+      await step('server/discover を送り、応答を待つ', async () => {
+        server.send(JSON.stringify({
+          jsonrpc: '2.0',
+          id: 1,
+          method: 'server/discover',
+          params: {
+            _meta: {
+              'io.modelcontextprotocol/protocolVersion': MODERN_PROTOCOL_VERSION,
+              'io.modelcontextprotocol/clientInfo': clientInfo,
+              'io.modelcontextprotocol/clientCapabilities': {},
+            },
           },
-        },
-      }))
-      await vi.waitFor(() => {
-        expect(findResponse(server.stdout(), 1)).toHaveProperty('result')
-      }, { timeout: REQUEST_TIMEOUT_MS })
+        }))
+        await vi.waitFor(() => {
+          expect(findResponse(server.stdout(), 1)).toHaveProperty('result')
+        }, { timeout: REQUEST_TIMEOUT_MS })
+      })
 
-      server.send(INITIALIZE_REQUEST.replace('"id":1', '"id":2'))
-      await vi.waitFor(() => {
-        expect(findResponse(server.stdout(), 2)).toMatchObject({
-          result: { protocolVersion: LATEST_PROTOCOL_VERSION, serverInfo: { name: MCP_SERVER_NAME } },
-        })
-      }, { timeout: REQUEST_TIMEOUT_MS })
+      await step('同じ接続で initialize を送り、2025 系の版の応答を待つ', async () => {
+        server.send(INITIALIZE_REQUEST.replace('"id":1', '"id":2'))
+        await vi.waitFor(() => {
+          expect(findResponse(server.stdout(), 2)).toMatchObject({
+            result: { protocolVersion: LATEST_PROTOCOL_VERSION, serverInfo: { name: MCP_SERVER_NAME } },
+          })
+        }, { timeout: REQUEST_TIMEOUT_MS })
+      })
 
-      server.send(INITIALIZED_NOTIFICATION)
-      server.send(JSON.stringify({
-        jsonrpc: '2.0',
-        id: 3,
-        method: 'tools/call',
-        params: { name: 'aws_sts_get_caller_identity', arguments: { region: 'ap-northeast-1' } },
-      }))
-      await vi.waitFor(() => {
-        expect(findResponse(server.stdout(), 3)).toMatchObject({
-          result: { structuredContent: { Account: '123456789012' } },
-        })
-      }, { timeout: REQUEST_TIMEOUT_MS })
+      await step('aws_sts_get_caller_identity の tools/call を送り、成功の応答を待つ', async () => {
+        server.send(INITIALIZED_NOTIFICATION)
+        server.send(JSON.stringify({
+          jsonrpc: '2.0',
+          id: 3,
+          method: 'tools/call',
+          params: { name: 'aws_sts_get_caller_identity', arguments: { region: 'ap-northeast-1' } },
+        }))
+        await vi.waitFor(() => {
+          expect(findResponse(server.stdout(), 3)).toMatchObject({
+            result: { structuredContent: { Account: '123456789012' } },
+          })
+        }, { timeout: REQUEST_TIMEOUT_MS })
+      })
     }
     finally {
       exitCode = await server.finish()
       rmSync(fake.directory, { recursive: true, force: true })
     }
 
-    expect(exitCode, `子プロセス stderr: ${server.stderr()}`).toBe(0)
-    expectJsonRpcOnly(server.stdout())
+    stepSync('終了コードと標準出力を確かめる', () => {
+      expect(exitCode, `子プロセス stderr: ${server.stderr()}`).toBe(0)
+      expectJsonRpcOnly(server.stdout())
+    })
   }, 30_000)
 })

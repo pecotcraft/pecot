@@ -8,6 +8,7 @@ import { describe, expect, it } from 'vitest'
 import { attachOutput } from '../../../../../libs/interface-spec/src/vitest/attach.js'
 import { checkNodeRuntime, MINIMUM_NODE_VERSIONS, nodeRuntimeGuidance, suggestedNodeVersion } from '../node-runtime.js'
 import { explains } from '../../tests/_helpers/explains.js'
+import { stepSync } from '../../tests/_helpers/step.js'
 
 function readRelative(relativePath: string): string {
   // eslint-disable-next-line security/detect-non-literal-fs-filename -- import.meta.url 相対で組んだパス
@@ -27,8 +28,14 @@ describe('checkNodeRuntime', () => {
     'Node.js の版 %s では、起動を許可する',
     async (version) => {
       await explains('実行する Node.js の版を確認する `checkNodeRuntime` のテストです。`24.22.1` 以上の `24.x` など、修正を含む版を渡した場合は、`nodeRuntimeGuidance` も含めて `undefined` を返すことを確認します。')
-      expect(checkNodeRuntime(version)).toBeUndefined()
-      expect(nodeRuntimeGuidance(version)).toBeUndefined()
+      const [check, guidance] = stepSync('版を確認する', () => [
+        checkNodeRuntime(version),
+        nodeRuntimeGuidance(version),
+      ])
+      stepSync('結果を比べる', () => {
+        expect(check).toBeUndefined()
+        expect(guidance).toBeUndefined()
+      })
     },
   )
 
@@ -47,10 +54,12 @@ describe('checkNodeRuntime', () => {
     'Node.js の版 %s では、起動を止める',
     async (version) => {
       await explains('実行する Node.js の版を確認する `checkNodeRuntime` のテストです。修正を含まない版、プレリリース版、解釈できない `unknown` を渡した場合に、メッセージに版、必要な版の範囲、`nvm install` の案内が含まれることを確認します。')
-      const message = checkNodeRuntime(version)
-      expect(message).toContain(`Node.js ${version} does not include fixes for known vulnerabilities`)
-      expect(message).toContain('24.x: 24.22.1 or later, 26.x: 26.12.1 or later')
-      expect(message).toContain(`nvm install ${suggestedNodeVersion()}`)
+      const message = stepSync('版を確認する', () => checkNodeRuntime(version))
+      stepSync('メッセージを比べる', () => {
+        expect(message).toContain(`Node.js ${version} does not include fixes for known vulnerabilities`)
+        expect(message).toContain('24.x: 24.22.1 or later, 26.x: 26.12.1 or later')
+        expect(message).toContain(`nvm install ${suggestedNodeVersion()}`)
+      })
     },
   )
 
@@ -58,28 +67,40 @@ describe('checkNodeRuntime', () => {
     'Node.js の版 %s の案内は字下げがなく、checkNodeRuntime の結果は続きの行に空白 2 つを付ける',
     async (version) => {
       await explains('実行する Node.js の版を確認する `checkNodeRuntime` のテストです。`nodeRuntimeGuidance` の案内の各行が空白で始まらず、`checkNodeRuntime` の結果が、案内の改行の後に空白 2 つを加えたものと一致することを確認します。')
-      const guidance = nodeRuntimeGuidance(version) ?? ''
-      expect(guidance).not.toBe('')
-      for (const line of guidance.split('\n')) expect(line).not.toMatch(/^\s/)
-      expect(checkNodeRuntime(version)).toBe(guidance.replaceAll('\n', '\n  '))
+      const [guidance, check] = stepSync('案内と確認の結果を求める', () => [
+        nodeRuntimeGuidance(version) ?? '',
+        checkNodeRuntime(version),
+      ])
+      stepSync('案内の字下げと確認の結果を比べる', () => {
+        expect(guidance).not.toBe('')
+        for (const line of guidance.split('\n')) expect(line).not.toMatch(/^\s/)
+        expect(check).toBe(guidance.replaceAll('\n', '\n  '))
+      })
     },
   )
 
   it('Node.js 24.20.0 の案内は 3 行で、launcher と hook が書く形のまま変わらない', async () => {
     await explains('実行する Node.js の版を確認する `checkNodeRuntime` のテストです。版 `24.20.0` を渡した場合に、メッセージが、起動しない旨、必要な版、対処の方法の 3 行からなる決まった文字列と一致することを確認します。')
-    expect(checkNodeRuntime('24.20.0')).toBe(
-      [
-        'Node.js 24.20.0 does not include fixes for known vulnerabilities; not starting',
-        '  required: 24.x: 24.22.1 or later, 26.x: 26.12.1 or later',
-        '  (fix: update Node.js and run again; with nvm: nvm install 24.22.1)',
-      ].join('\n'),
-    )
+    const message = stepSync('版 24.20.0 を確認する', () => checkNodeRuntime('24.20.0'))
+    stepSync('メッセージの全文を比べる', () => {
+      expect(message).toBe(
+        [
+          'Node.js 24.20.0 does not include fixes for known vulnerabilities; not starting',
+          '  required: 24.x: 24.22.1 or later, 26.x: 26.12.1 or later',
+          '  (fix: update Node.js and run again; with nvm: nvm install 24.22.1)',
+        ].join('\n'),
+      )
+    })
   })
 
   it('案内用の版は、表の最小の major の最低版で、その版は許可される', async () => {
     await explains('実行する Node.js の版を確認する `checkNodeRuntime` のテストです。`suggestedNodeVersion` が返す `24.22.1` を `checkNodeRuntime` へ渡した場合は、起動が許可されることを確認します。')
-    expect(suggestedNodeVersion()).toBe('24.22.1')
-    expect(checkNodeRuntime(suggestedNodeVersion())).toBeUndefined()
+    const suggested = stepSync('案内用の版を求める', () => suggestedNodeVersion())
+    const check = stepSync('案内用の版を確認する', () => checkNodeRuntime(suggested))
+    stepSync('版と確認の結果を比べる', () => {
+      expect(suggested).toBe('24.22.1')
+      expect(check).toBeUndefined()
+    })
   })
 })
 
@@ -88,16 +109,22 @@ describe('最低版の記述の整合', () => {
     '%s の engines.node は、最低版の表と同じ境界を宣言する',
     async (relativePath) => {
       await explains('Node.js の最低版を記載した複数の箇所が、一致していることのテストです。2 つの `package.json` の `engines.node` が、`MINIMUM_NODE_VERSIONS` の表から組み立てた範囲指定と一致することを確認します。')
-      const manifest: unknown = JSON.parse(readRelative(relativePath))
-      expect(manifest).toMatchObject({ engines: { node: expectedEngines() } })
+      const manifest: unknown = stepSync('package.json を読む', (): unknown => JSON.parse(readRelative(relativePath)))
+      stepSync('engines.node を比べる', () => {
+        expect(manifest).toMatchObject({ engines: { node: expectedEngines() } })
+      })
     },
   )
 
   it('pre-commit の hook の EXPECTED_ENGINES_NODE は、最低版の表と一致する', async () => {
     await explains('Node.js の最低版を記載した複数の箇所が、一致していることのテストです。`check-engines-node-drift.sh` の `EXPECTED_ENGINES_NODE` が、最低版の表から組み立てた範囲指定と一致することを確認します。')
-    const hook = readRelative('../../../../../.githooks/pre-commit/check-engines-node-drift.sh')
-    const match = /^EXPECTED_ENGINES_NODE="([^"]*)"$/m.exec(hook)
-    expect(match?.[1]).toBe(expectedEngines())
+    const match = stepSync('hook から EXPECTED_ENGINES_NODE を取り出す', () => {
+      const hook = readRelative('../../../../../.githooks/pre-commit/check-engines-node-drift.sh')
+      return /^EXPECTED_ENGINES_NODE="([^"]*)"$/m.exec(hook)
+    })
+    stepSync('範囲指定を比べる', () => {
+      expect(match?.[1]).toBe(expectedEngines())
+    })
   })
 
   it('pecot-tools 配下で git が管理するすべての package.json の engines.node は、最低版の表と一致する', async () => {
@@ -108,17 +135,22 @@ describe('最低版の記述の整合', () => {
     // ルート扱いになって列挙の基準がずれる。GIT_* を外して cwd から解決させる。
     // interface-env: none
     const gitEnvironment = Object.fromEntries(Object.entries(process.env).filter(([key]) => !key.startsWith('GIT_')))
-    const listed = execFileSync('git', ['ls-files', '--', '*package.json'], { cwd: root, encoding: 'utf8', env: gitEnvironment })
+    const listed = stepSync('git が管理する package.json を列挙する', () =>
+      execFileSync('git', ['ls-files', '--', '*package.json'], { cwd: root, encoding: 'utf8', env: gitEnvironment }))
     attachOutput('git ls-files -- *package.json', 0, listed, '')
     const files = listed
       .split('\n')
       .filter(file => file !== '' && !file.includes('node_modules/'))
-    expect(files).toContain('package.json')
-    expect(files).toContain('cli/package.json')
-    for (const file of files) {
-      // eslint-disable-next-line security/detect-non-literal-fs-filename -- git ls-files の出力を root 相対で組んだパス
-      const manifest: unknown = JSON.parse(readFileSync(path.join(root, file), 'utf8'))
-      expect({ file, manifest }).toMatchObject({ manifest: { engines: { node: expectedEngines() } } })
-    }
+    stepSync('列挙した package.json を比べる', () => {
+      expect(files).toContain('package.json')
+      expect(files).toContain('cli/package.json')
+    })
+    stepSync('すべての engines.node を比べる', () => {
+      for (const file of files) {
+        // eslint-disable-next-line security/detect-non-literal-fs-filename -- git ls-files の出力を root 相対で組んだパス
+        const manifest: unknown = JSON.parse(readFileSync(path.join(root, file), 'utf8'))
+        expect({ file, manifest }).toMatchObject({ manifest: { engines: { node: expectedEngines() } } })
+      }
+    })
   })
 })

@@ -8,6 +8,7 @@ import { z } from 'zod'
 
 import { MCP_SERVER_NAME } from '../src/mcp/server.js'
 import { explains } from './_helpers/explains.js'
+import { stepSync } from './_helpers/step.js'
 
 const PLUGIN_ROOT = path.resolve(import.meta.dirname, '../..')
 const PACKAGE_NAME = '@pecot/tools-mcp'
@@ -52,43 +53,67 @@ const byCodePoint = (a: string, b: string): number => (a < b ? -1 : Number(a > b
 describe('プラグインの 2 組の manifest', () => {
   it('.claude-plugin/plugin.json の name は pecot-t', async () => {
     await explains('Claude Code 向けの `.claude-plugin/plugin.json` のテストです。`name` がプラグインの名前 `pecot-t` であることを確認します。')
-    expect(claudeManifest.name).toBe(PLUGIN_NAME)
+    stepSync('name を比べる', () => {
+      expect(claudeManifest.name).toBe(PLUGIN_NAME)
+    })
   })
 
   it('plugin.json の name・version が .claude-plugin/plugin.json と一致する', async () => {
     await explains('Agent Plugins 向けの `plugin.json` のテストです。`name` と `version` が、`.claude-plugin/plugin.json` の値と一致することを確認します。')
-    expect([manifest.name, manifest.version]).toEqual([claudeManifest.name, claudeManifest.version])
+    stepSync('name と version を比べる', () => {
+      expect([manifest.name, manifest.version]).toEqual([claudeManifest.name, claudeManifest.version])
+    })
   })
 
   it('plugin.json と mcp.json の $schema が、同じ版の Agent Plugins のスキーマを指す', async () => {
     await explains('`plugin.json` と `mcp.json` の `$schema` のテストです。どちらも Agent Plugins のスキーマを指し、スキーマの版が同じであることを確認します。')
-    const pluginVersion = PLUGIN_SCHEMA.exec(manifest.$schema ?? '')?.[1]
-    const mcpVersion = MCP_SCHEMA.exec(mcp.$schema ?? '')?.[1]
+    const pluginVersion = stepSync('plugin.json のスキーマの版を取り出す', () =>
+      PLUGIN_SCHEMA.exec(manifest.$schema ?? '')?.[1])
+    const mcpVersion = stepSync('mcp.json のスキーマの版を取り出す', () =>
+      MCP_SCHEMA.exec(mcp.$schema ?? '')?.[1])
 
-    expect(pluginVersion).toBeDefined()
-    expect(mcpVersion).toBe(pluginVersion)
+    stepSync('スキーマの版を比べる', () => {
+      expect(pluginVersion).toBeDefined()
+      expect(mcpVersion).toBe(pluginVersion)
+    })
   })
 
   it('plugin.json は 1.0 の閉じたスキーマに無いキーを持たず、description を持つ', async () => {
     await explains('Agent Plugins 1.0 の閉じたスキーマに対する `plugin.json` のテストです。許可されたキー以外を持たず、`description` が空でないことを確認します。')
-    expect(Object.keys(manifest).filter(key => !ALLOWED_MANIFEST_KEYS.has(key))).toEqual([])
-    expect(manifest.description).toMatch(/\S/)
+    const unknownKeys = stepSync('許可されていないキーを集める', () =>
+      Object.keys(manifest).filter(key => !ALLOWED_MANIFEST_KEYS.has(key)))
+    stepSync('キーと description を比べる', () => {
+      expect(unknownKeys).toEqual([])
+      expect(manifest.description).toMatch(/\S/)
+    })
   })
 
   it('mcp.json は $schema と mcpServers だけを持つ', async () => {
     await explains('`mcp.json` のキーのテストです。最上位のキーが `$schema` と `mcpServers` の 2 つだけであることを確認します。')
-    expect(Object.keys(mcpRaw).toSorted(byCodePoint)).toEqual(['$schema', 'mcpServers'])
+    const keys = stepSync('最上位のキーを集める', () => Object.keys(mcpRaw).toSorted(byCodePoint))
+    stepSync('キーを比べる', () => {
+      expect(keys).toEqual(['$schema', 'mcpServers'])
+    })
   })
 
   it('MCP のサーバは 2 組とも MCP_SERVER_NAME の 1 つだけ', async () => {
     await explains('MCP のサーバの登録のテストです。`mcp.json` と `.mcp.json` のどちらにも、`MCP_SERVER_NAME` のサーバだけが登録されていることを確認します。')
-    expect(Object.keys(mcp.mcpServers)).toEqual([MCP_SERVER_NAME])
-    expect(Object.keys(claudeMcp.mcpServers)).toEqual([MCP_SERVER_NAME])
+    const [agentPlugins, claudeCode] = stepSync('登録されたサーバの名前を集める', () => [
+      Object.keys(mcp.mcpServers),
+      Object.keys(claudeMcp.mcpServers),
+    ])
+    stepSync('サーバの名前を比べる', () => {
+      expect(agentPlugins).toEqual([MCP_SERVER_NAME])
+      expect(claudeCode).toEqual([MCP_SERVER_NAME])
+    })
   })
 
   it('旧 .github/plugin/plugin.json を持たない（1.0 形式では Copilot CLI が読まない）', async () => {
     await explains('旧形式のマニフェストのテストです。`.github/plugin/plugin.json` が存在しないことを確認します。')
-    expect(hasPluginFile('.github/plugin/plugin.json')).toBe(false)
+    const isExists = stepSync('旧形式のファイルの有無を調べる', () => hasPluginFile('.github/plugin/plugin.json'))
+    stepSync('有無を比べる', () => {
+      expect(isExists).toBe(false)
+    })
   })
 })
 
@@ -97,24 +122,35 @@ describe('MCP のサーバの起動', () => {
 
   it('.mcp.json は npx で、plugin.json と同じ版の npm の package を起動する', async () => {
     await explains('Claude Code 向けの `.mcp.json` のテストです。`npx` で、`plugin.json` と同じ版の npm のパッケージを起動する設定になっていることを確認します。')
-    expect(claudeServer).toEqual({ command: 'npx', args: ['--prefix=${CLAUDE_PLUGIN_DATA}', '-y', pinned] })
+    stepSync('起動の設定を比べる', () => {
+      expect(claudeServer).toEqual({ command: 'npx', args: ['--prefix=${CLAUDE_PLUGIN_DATA}', '-y', pinned] })
+    })
   })
 
   it('mcp.json は stdio の npx で、plugin.json と同じ版の npm の package を起動する', async () => {
     await explains('Agent Plugins 向けの `mcp.json` のテストです。stdio の `npx` で、`plugin.json` と同じ版の npm のパッケージを起動する設定になっていることを確認します。')
-    expect(agentPluginsServer).toEqual({ type: 'stdio', command: 'npx', args: ['--prefix=${PLUGIN_DATA}', '-y', pinned] })
+    stepSync('起動の設定を比べる', () => {
+      expect(agentPluginsServer).toEqual({ type: 'stdio', command: 'npx', args: ['--prefix=${PLUGIN_DATA}', '-y', pinned] })
+    })
   })
 
   it('2 組の args は、データ置き場の変数名だけが違う', async () => {
     await explains('2 組の `mcp.json` の `args` のテストです。データ置き場の変数名を除いた引数の並びが、2 組で一致することを確認します。')
-    const agentPlugins = maskDataDirectory(agentPluginsServer?.args ?? [])
-    const claudeCode = maskDataDirectory(claudeServer?.args ?? [])
+    const [agentPlugins, claudeCode] = stepSync('変数名を伏せた引数を作る', () => [
+      maskDataDirectory(agentPluginsServer?.args ?? []),
+      maskDataDirectory(claudeServer?.args ?? []),
+    ])
 
-    expect(agentPlugins).toEqual(claudeCode)
+    stepSync('引数を比べる', () => {
+      expect(agentPlugins).toEqual(claudeCode)
+    })
   })
 
   it('プラグインの直下に bin/ を持たない', async () => {
     await explains('CLI の廃止後のプラグインの構成のテストです。プラグインの直下に `bin` ディレクトリが存在しないことを確認します。')
-    expect(hasPluginFile('bin')).toBe(false)
+    const isExists = stepSync('bin の有無を調べる', () => hasPluginFile('bin'))
+    stepSync('有無を比べる', () => {
+      expect(isExists).toBe(false)
+    })
   })
 })

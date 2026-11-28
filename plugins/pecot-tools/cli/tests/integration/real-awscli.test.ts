@@ -232,52 +232,60 @@ describe('実 awscli', () => {
     await explains('資格情報とプロファイルに到達しない隔離した環境で、実際の awscli を起動する統合のテストです。`ensureAwscli` を実行した場合に、`ok` が真で、版が `数字.数字.数字` の形であることを確認します。')
     skipWithoutAwscli(context)
 
-    const probe = await ensureAwscli()
+    const probe = await step('実際の awscli の版を確認する', async () => ensureAwscli())
 
-    expect(probe).toMatchObject({ ok: true })
-    expect(probe.ok ? probe.version : '').toMatch(/^\d+\.\d+\.\d+$/)
+    stepSync('ok と版の形を確かめる', () => {
+      expect(probe).toMatchObject({ ok: true })
+      expect(probe.ok ? probe.version : '').toMatch(/^\d+\.\d+\.\d+$/)
+    })
   })
 
   it('必須のオプションを指定しない呼び出しは、終了コード 252 で終了し、invalid-input と判定する', async (context) => {
     await explains('資格情報とプロファイルに到達しない隔離した環境で、実際の awscli を起動する統合のテストです。`--function-name` なしで `lambda get-function-configuration` を実行した場合は、`252` で終了し `invalid-input` になることを確認します。')
     skipWithoutAwscli(context)
 
-    const result = await runAwscli(
+    const result = await step('必須のオプションを省いて実際の awscli を動かす', async () => runAwscli(
       ['lambda', 'get-function-configuration', '--output', 'json', '--no-cli-pager'],
       { timeoutMs: AWSCLI_TIMEOUT_MS },
-    )
+    ))
 
-    expect(result.exitCode).toBe(252)
-    expect(result.stderr).toContain('the following arguments are required: --function-name')
-    expect(categorize(result)).toBe('invalid-input')
+    stepSync('終了コードと標準エラー出力、失敗の種類を確かめる', () => {
+      expect(result.exitCode).toBe(252)
+      expect(result.stderr).toContain('the following arguments are required: --function-name')
+      expect(categorize(result)).toBe('invalid-input')
+    })
   })
 
   it('資格情報がない呼び出しは、終了コード 253 で終了し、auth-missing と判定する', async (context) => {
     await explains('資格情報とプロファイルに到達しない隔離した環境で、実際の awscli を起動する統合のテストです。資格情報のない環境で `sts get-caller-identity` を実行した場合は、終了コードが `253` で、`auth-missing` と判定されることを確認します。')
     skipWithoutAwscli(context)
 
-    const result = await runAwscli(
+    const result = await step('資格情報の無い環境で実際の awscli を動かす', async () => runAwscli(
       ['sts', 'get-caller-identity', '--output', 'json', '--no-cli-pager'],
       { timeoutMs: AWSCLI_TIMEOUT_MS },
-    )
+    ))
 
-    expect(result.exitCode).toBe(253)
-    expect(result.stderr).toContain('Unable to locate credentials')
-    expect(categorize(result)).toBe('auth-missing')
+    stepSync('終了コードと標準エラー出力、失敗の種類を確かめる', () => {
+      expect(result.exitCode).toBe(253)
+      expect(result.stderr).toContain('Unable to locate credentials')
+      expect(categorize(result)).toBe('auth-missing')
+    })
   })
 
   it('存在しない profile を指定した呼び出しは、終了コード 255 で終了し、auth-missing と判定する', async (context) => {
     await explains('資格情報とプロファイルに到達しない隔離した環境で、実際の awscli を起動する統合のテストです。存在しない `nosuch` を `--profile` へ指定した場合は、終了コードが `255` で、`auth-missing` と判定されることを確認します。')
     skipWithoutAwscli(context)
 
-    const result = await runAwscli(
+    const result = await step('存在しない profile を指定して実際の awscli を動かす', async () => runAwscli(
       ['sts', 'get-caller-identity', '--output', 'json', '--no-cli-pager', '--profile', 'nosuch'],
       { timeoutMs: AWSCLI_TIMEOUT_MS },
-    )
+    ))
 
-    expect(result.exitCode).toBe(255)
-    expect(result.stderr).toContain('The config profile (nosuch) could not be found')
-    expect(categorize(result)).toBe('auth-missing')
+    stepSync('終了コードと標準エラー出力、失敗の種類を確かめる', () => {
+      expect(result.exitCode).toBe(255)
+      expect(result.stderr).toContain('The config profile (nosuch) could not be found')
+      expect(categorize(result)).toBe('auth-missing')
+    })
   })
 
   it('logs describe-log-streams の並び替えとページ分割の指定は、構文エラーにならない', async (context) => {
@@ -286,7 +294,7 @@ describe('実 awscli', () => {
 
     // 許可リストが組み立てる引数の並び（フラグ + 共通オプション）を実 awscli が受け取るか。
     // 構文が通らなければ 252 で止まり、資格情報の解決（253）まで進まない。
-    const result = await runAwscli(
+    const result = await step('並び替えとページ分割を指定して実際の awscli を動かす', async () => runAwscli(
       [
         'logs', 'describe-log-streams',
         '--log-group-name', 'g',
@@ -297,11 +305,13 @@ describe('実 awscli', () => {
         '--region', REGION,
       ],
       { timeoutMs: AWSCLI_TIMEOUT_MS },
-    )
+    ))
 
-    expect(result.exitCode).not.toBe(SYNTAX_ERROR_EXIT_CODE)
-    expect(result.exitCode).toBe(253)
-    expect(categorize(result)).toBe('auth-missing')
+    stepSync('構文エラーでないことと、失敗の種類を確かめる', () => {
+      expect(result.exitCode).not.toBe(SYNTAX_ERROR_EXIT_CODE)
+      expect(result.exitCode).toBe(253)
+      expect(categorize(result)).toBe('auth-missing')
+    })
   })
 
   it('先頭が - の値を --flag=value の形で渡すと、構文エラーにならない', async (context) => {
@@ -310,7 +320,7 @@ describe('実 awscli', () => {
 
     // CloudWatch Logs の除外パターン。`--filter-pattern -INFO` は 252 になるが、
     // `--filter-pattern=-INFO` は受理されて資格情報の解決（253）まで進む。
-    const result = await runAwscli(
+    const result = await step('先頭が - の値を渡して実際の awscli を動かす', async () => runAwscli(
       [
         'logs', 'filter-log-events',
         '--log-group-name', 'no-such-group',
@@ -320,16 +330,20 @@ describe('実 awscli', () => {
         '--region', REGION,
       ],
       { timeoutMs: AWSCLI_TIMEOUT_MS },
-    )
+    ))
 
-    expect(result.exitCode, `stderr: ${result.stderr}`).not.toBe(SYNTAX_ERROR_EXIT_CODE)
-    expect(categorize(result), `stderr: ${result.stderr}`).toBe('auth-missing')
+    stepSync('構文エラーでないことと、失敗の種類を確かめる', () => {
+      expect(result.exitCode, `stderr: ${result.stderr}`).not.toBe(SYNTAX_ERROR_EXIT_CODE)
+      expect(categorize(result), `stderr: ${result.stderr}`).toBe('auth-missing')
+    })
   })
 
   it('代表的な引数の表のツール名は、許可リストのツール名と過不足なく一致する', async () => {
     await explains('資格情報とプロファイルに到達しない隔離した環境で、実際の awscli を起動する統合のテストです。代表的な引数の表のキーが、`ALLOWLIST` のツール名と一致することを確認します。')
-    expect(Object.keys(representativeArguments()).toSorted(compareStrings))
-      .toEqual(ALLOWLIST.map(entry => entry.toolName).toSorted(compareStrings))
+    stepSync('表のキーと許可リストのツール名を比べる', () => {
+      expect(Object.keys(representativeArguments()).toSorted(compareStrings))
+        .toEqual(ALLOWLIST.map(entry => entry.toolName).toSorted(compareStrings))
+    })
   })
 
   // it.each のコールバックには TestContext が渡らない（vitest 4 で確認）。skip を呼ぶには
@@ -347,13 +361,15 @@ describe('実 awscli', () => {
       // eslint-disable-next-line security/detect-object-injection -- toolName は ALLOWLIST 由来
       const input = representativeArguments()[toolName] ?? {}
 
-      const result = await runAwscli(
+      const result = await step('代表的な引数から並びを組み立て、実際の awscli を動かす', async () => runAwscli(
         buildArguments(entry, input, { region: REGION }),
         { timeoutMs: AWSCLI_TIMEOUT_MS },
-      )
+      ))
 
-      expect(result.exitCode, `stderr: ${result.stderr}`).not.toBe(SYNTAX_ERROR_EXIT_CODE)
-      expect(categorize(result), `stderr: ${result.stderr}`).not.toBe('invalid-input')
+      stepSync('構文エラーでないことと、失敗の種類を確かめる', () => {
+        expect(result.exitCode, `stderr: ${result.stderr}`).not.toBe(SYNTAX_ERROR_EXIT_CODE)
+        expect(categorize(result), `stderr: ${result.stderr}`).not.toBe('invalid-input')
+      })
     })
   }
 })
@@ -361,3 +377,4 @@ describe('実 awscli', () => {
 import { useTemporaryDirectory } from '../_helpers/temporary-directory.js'
 import { compareStrings } from '../_helpers/compare-strings.js'
 import { explains } from '../../tests/_helpers/explains.js'
+import { step, stepSync } from '../_helpers/step.js'

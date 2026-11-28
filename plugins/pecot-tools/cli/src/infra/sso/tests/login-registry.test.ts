@@ -16,6 +16,7 @@ import {
 } from '../login-registry.js'
 import { useLoginRegistry } from '../../../../tests/_helpers/login-registry.js'
 import { explains } from '../../../../tests/_helpers/explains.js'
+import { step, stepSync } from '../../../../tests/_helpers/step.js'
 import { verifies } from '../../../../tests/_helpers/verifies.js'
 import { useTemporaryDirectories } from '../../../../tests/_helpers/temporary-directory.js'
 
@@ -49,18 +50,20 @@ describe('createLoginRegistry', () => {
     const fake = fakeAws.install({ exitWhenFile: true })
     const registry = newRegistry()
 
-    const session = await registry.start()
+    const session = await step('SSO ログインを開始する', async () => registry.start())
 
-    expect(session).toMatchObject({
-      profile: '',
-      state: 'pending',
-      verificationUrl: 'https://example.awsapps.com/start/#/device',
-      verificationUrlComplete: 'https://example.awsapps.com/start/#/device?user_code=ABCD-EFGH',
-      userCode: 'ABCD-EFGH',
+    stepSync('状態と awscli の呼び出しを比べる', () => {
+      expect(session).toMatchObject({
+        profile: '',
+        state: 'pending',
+        verificationUrl: 'https://example.awsapps.com/start/#/device',
+        verificationUrlComplete: 'https://example.awsapps.com/start/#/device?user_code=ABCD-EFGH',
+        userCode: 'ABCD-EFGH',
+      })
+      // 完了を待たずに応答するのが 2 段構成の趣旨。ここで子が死んでいると status が引けない。
+      expect(isTerminated(livePid(fake))).toBe(false)
+      expect(fake.callLog()).toEqual([['sso', 'login', '--no-browser', '--use-device-code']])
     })
-    // 完了を待たずに応答するのが 2 段構成の趣旨。ここで子が死んでいると status が引けない。
-    expect(isTerminated(livePid(fake))).toBe(false)
-    expect(fake.callLog()).toEqual([['sso', 'login', '--no-browser', '--use-device-code']])
   })
 
   it('profile を指定してログインを開始すると、--profile=値 の 1 つの引数で awscli に渡す', async () => {
@@ -68,11 +71,13 @@ describe('createLoginRegistry', () => {
     const fake = fakeAws.install({ exitWhenFile: true })
     const registry = newRegistry()
 
-    await registry.start('stg1-login')
+    await step('profile を指定して SSO ログインを開始する', async () => registry.start('stg1-login'))
 
-    expect(fake.callLog()).toEqual([
-      ['sso', 'login', '--profile=stg1-login', '--no-browser', '--use-device-code'],
-    ])
+    stepSync('awscli の呼び出しを比べる', () => {
+      expect(fake.callLog()).toEqual([
+        ['sso', 'login', '--profile=stg1-login', '--no-browser', '--use-device-code'],
+      ])
+    })
   })
 
   it('同じ profile の pending のログインがあるときの再度の開始は、新しく起動せず、既存の結果を返す', async (context) => {
@@ -81,11 +86,13 @@ describe('createLoginRegistry', () => {
     const fake = fakeAws.install({ exitWhenFile: true })
     const registry = newRegistry()
 
-    const first = await registry.start()
-    const second = await registry.start()
+    const first = await step('1 回目の SSO ログインを開始する', async () => registry.start())
+    const second = await step('2 回目の SSO ログインを開始する', async () => registry.start())
 
-    expect(second).toEqual(first)
-    expect(fake.callLog()).toHaveLength(1)
+    stepSync('結果と awscli の起動回数を比べる', () => {
+      expect(second).toEqual(first)
+      expect(fake.callLog()).toHaveLength(1)
+    })
   })
 
   it('結果が確定する前に同時に開始しても、awscli のプロセスは 1 つだけ起動する', async () => {
@@ -93,10 +100,13 @@ describe('createLoginRegistry', () => {
     const fake = fakeAws.install({ exitWhenFile: true })
     const registry = newRegistry()
 
-    const [first, second] = await Promise.all([registry.start(), registry.start()])
+    const [first, second] = await step('SSO ログインを同時に 2 回開始する', async () =>
+      Promise.all([registry.start(), registry.start()]))
 
-    expect(second).toEqual(first)
-    expect(fake.callLog()).toHaveLength(1)
+    stepSync('結果と awscli の起動回数を比べる', () => {
+      expect(second).toEqual(first)
+      expect(fake.callLog()).toHaveLength(1)
+    })
   })
 
   it('認証が完了すると completed になり、output には案内の出力と成功の行の両方が残る', async () => {
@@ -104,17 +114,23 @@ describe('createLoginRegistry', () => {
     const fake = fakeAws.install({ exitWhenFile: true })
     const registry = newRegistry()
 
-    await registry.start()
-    fake.release()
+    await step('SSO ログインを開始する', async () => registry.start())
+    stepSync('認証の完了を偽の awscli へ伝える', () => {
+      fake.release()
+    })
 
-    await vi.waitFor(() => {
-      expect(registry.get()?.state).toBe('completed')
-    }, { timeout: TRANSITION_TIMEOUT_MS })
+    await step('completed への遷移を待つ', async () => {
+      await vi.waitFor(() => {
+        expect(registry.get()?.state).toBe('completed')
+      }, { timeout: TRANSITION_TIMEOUT_MS })
+    })
     const session = registry.get()
     // 確定後も読み続けているので、URL / コードと完了行が 1 本の output に揃う。
-    expect(session?.output).toContain('ABCD-EFGH')
-    expect(session?.output).toContain('Successfully logged into Start URL')
-    expect(session?.verificationUrl).toBe('https://example.awsapps.com/start/#/device')
+    stepSync('output と URL を比べる', () => {
+      expect(session?.output).toContain('ABCD-EFGH')
+      expect(session?.output).toContain('Successfully logged into Start URL')
+      expect(session?.verificationUrl).toBe('https://example.awsapps.com/start/#/device')
+    })
   })
 
   it('URL を出力せずに終了コード 0 で終了したときは、completed の状態にする', async (context) => {
@@ -124,11 +140,13 @@ describe('createLoginRegistry', () => {
     fakeAws.install({ fixture: 'sso-login.cached' })
     const registry = newRegistry()
 
-    const session = await registry.start()
+    const session = await step('認証済みの状態で SSO ログインを開始する', async () => registry.start())
 
-    expect(session.state).toBe('completed')
-    expect(session.verificationUrl).toBeUndefined()
-    expect(session.output).toContain('Successfully logged into Start URL')
+    stepSync('状態と output を比べる', () => {
+      expect(session.state).toBe('completed')
+      expect(session.verificationUrl).toBeUndefined()
+      expect(session.output).toContain('Successfully logged into Start URL')
+    })
   })
 
   it('SSO の設定がない profile でログインを開始すると、failed の状態で auth-missing を返す', async () => {
@@ -136,13 +154,16 @@ describe('createLoginRegistry', () => {
     fakeAws.install({ fixture: 'sso-login.no-config' })
     const registry = newRegistry()
 
-    const session = await registry.start('plain')
+    const session = await step('SSO の設定がない profile で SSO ログインを開始する', async () =>
+      registry.start('plain'))
 
-    expect(session.state).toBe('failed')
-    expect(session.kind).toBe('auth-missing')
-    // awscli の終了コードをそのまま持つ（応答の exitCode の材料になる）。
-    expect(session.exitCode).toBe(253)
-    expect(session.output).toContain('Missing the following required SSO configuration values')
+    stepSync('状態と失敗の種類を比べる', () => {
+      expect(session.state).toBe('failed')
+      expect(session.kind).toBe('auth-missing')
+      // awscli の終了コードをそのまま持つ（応答の exitCode の材料になる）。
+      expect(session.exitCode).toBe(253)
+      expect(session.output).toContain('Missing the following required SSO configuration values')
+    })
   })
 
   it('awscli が見つからない場合の SSO ログイン開始は、failed の状態で awscli-missing を返す', async () => {
@@ -150,10 +171,12 @@ describe('createLoginRegistry', () => {
     fakeAws.withoutAws()
     const registry = newRegistry()
 
-    const session = await registry.start()
+    const session = await step('awscli の無い PATH で SSO ログインを開始する', async () => registry.start())
 
-    expect(session.state).toBe('failed')
-    expect(session.kind).toBe('awscli-missing')
+    stepSync('状態と失敗の種類を比べる', () => {
+      expect(session.state).toBe('failed')
+      expect(session.kind).toBe('awscli-missing')
+    })
   })
 
   it('ログインの制限時間を過ぎると、timed-out の状態にして awscli のプロセスを終了する', async () => {
@@ -161,14 +184,20 @@ describe('createLoginRegistry', () => {
     const fake = fakeAws.install({ exitWhenFile: true })
     const registry = newRegistry({ timeoutMs: 1000 })
 
-    const session = await registry.start()
-    expect(session.state).toBe('pending')
+    const session = await step('SSO ログインを開始する', async () => registry.start())
+    stepSync('pending の状態を比べる', () => {
+      expect(session.state).toBe('pending')
+    })
     const pid = livePid(fake)
 
-    await vi.waitFor(() => {
-      expect(registry.get()?.state).toBe('timed-out')
-    }, { timeout: TRANSITION_TIMEOUT_MS })
-    await waitForTermination(pid)
+    await step('timed-out への遷移を待つ', async () => {
+      await vi.waitFor(() => {
+        expect(registry.get()?.state).toBe('timed-out')
+      }, { timeout: TRANSITION_TIMEOUT_MS })
+    })
+    await step('awscli のプロセスの終了を待つ', async () => {
+      await waitForTermination(pid)
+    })
   })
 
   it('URL が出力されないまま上限を過ぎたときは、種類が timeout の failed にして、awscli のプロセスを終了する', async () => {
@@ -177,11 +206,16 @@ describe('createLoginRegistry', () => {
     const fake = fakeAws.install({ fixture: 'sso-login.silent', hang: true })
     const registry = newRegistry({ promptTimeoutMs: 200 })
 
-    const session = await registry.start()
+    const session = await step('URL を出力しない awscli で SSO ログインを開始する', async () =>
+      registry.start())
 
-    expect(session.state).toBe('failed')
-    expect(session.kind).toBe('timeout')
-    await waitForTermination(livePid(fake))
+    stepSync('状態と失敗の種類を比べる', () => {
+      expect(session.state).toBe('failed')
+      expect(session.kind).toBe('timeout')
+    })
+    await step('awscli のプロセスの終了を待つ', async () => {
+      await waitForTermination(livePid(fake))
+    })
   })
 
   it('ログインが終了した状態のセッションは、次の開始で新しいプロセスに置き換える', async () => {
@@ -189,13 +223,15 @@ describe('createLoginRegistry', () => {
     const fake = fakeAws.install({ fixture: 'sso-login.no-config' })
     const registry = newRegistry()
 
-    const first = await registry.start()
-    const second = await registry.start()
+    const first = await step('1 回目の SSO ログインを開始する', async () => registry.start())
+    const second = await step('2 回目の SSO ログインを開始する', async () => registry.start())
 
-    expect(first.state).toBe('failed')
-    expect(second.state).toBe('failed')
-    expect(second.startedAt).toBeGreaterThanOrEqual(first.startedAt)
-    expect(fake.callLog()).toHaveLength(2)
+    stepSync('状態と開始時刻と awscli の起動回数を比べる', () => {
+      expect(first.state).toBe('failed')
+      expect(second.state).toBe('failed')
+      expect(second.startedAt).toBeGreaterThanOrEqual(first.startedAt)
+      expect(fake.callLog()).toHaveLength(2)
+    })
   })
 
   it('自動入力用の URL を出力しないログインは、pending の状態でも verificationUrlComplete を持たない', async () => {
@@ -215,13 +251,16 @@ describe('createLoginRegistry', () => {
     fakeAws.install({ exitWhenFile: true, fixtureDir: generatedFixtures })
     const registry = newRegistry()
 
-    const session = await registry.start()
+    const session = await step('自動入力用の URL を出力しない awscli で SSO ログインを開始する', async () =>
+      registry.start())
 
-    expect(session.state).toBe('pending')
-    expect(session.verificationUrl).toBe('https://example.awsapps.com/start/#/device')
-    expect(session.userCode).toBe('ABCD-EFGH')
-    expect(session.verificationUrlComplete).toBeUndefined()
-    expect('verificationUrlComplete' in session).toBe(false)
+    stepSync('状態と URL とコードを比べる', () => {
+      expect(session.state).toBe('pending')
+      expect(session.verificationUrl).toBe('https://example.awsapps.com/start/#/device')
+      expect(session.userCode).toBe('ABCD-EFGH')
+      expect(session.verificationUrlComplete).toBeUndefined()
+      expect('verificationUrlComplete' in session).toBe(false)
+    })
   })
 
   it('シャットダウン後にログインを開始すると、awscli を起動せず failed を返す', async () => {
@@ -229,12 +268,16 @@ describe('createLoginRegistry', () => {
     const fake = fakeAws.install({ exitWhenFile: true })
     const registry = newRegistry()
 
-    registry.shutdown()
-    const session = await registry.start()
+    stepSync('レジストリをシャットダウンする', () => {
+      registry.shutdown()
+    })
+    const session = await step('シャットダウン後に SSO ログインを開始する', async () => registry.start())
 
-    expect(session.state).toBe('failed')
-    expect(session.kind).toBe('other')
-    expect(fake.callLog()).toEqual([])
+    stepSync('状態と awscli の呼び出しを比べる', () => {
+      expect(session.state).toBe('failed')
+      expect(session.kind).toBe('other')
+      expect(fake.callLog()).toEqual([])
+    })
   })
 
   it('ログインが終了した後は、出力の取り込みを止め、確定した output を返し続ける', async () => {
@@ -242,12 +285,16 @@ describe('createLoginRegistry', () => {
     fakeAws.install({ fixture: 'sso-login.no-config' })
     const registry = newRegistry()
 
-    await registry.start('plain')
-    const first = registry.get('plain')?.output
-    const second = registry.get('plain')?.output
+    await step('SSO ログインを開始する', async () => registry.start('plain'))
+    const [first, second] = stepSync('output を 2 回取得する', () => [
+      registry.get('plain')?.output,
+      registry.get('plain')?.output,
+    ])
 
-    expect(first).toBe(second)
-    expect(first).toContain('Missing the following required SSO configuration values')
+    stepSync('output を比べる', () => {
+      expect(first).toBe(second)
+      expect(first).toContain('Missing the following required SSO configuration values')
+    })
   })
 
   it('profile が異なるログインは、別のセッションとして並行して保持する', async () => {
@@ -255,13 +302,16 @@ describe('createLoginRegistry', () => {
     const fake = fakeAws.install({ exitWhenFile: true })
     const registry = newRegistry()
 
-    await Promise.all([registry.start('alpha'), registry.start('beta')])
+    await step('2 つの profile で SSO ログインを開始する', async () =>
+      Promise.all([registry.start('alpha'), registry.start('beta')]))
 
-    expect(fake.callLog()).toHaveLength(2)
-    expect(registry.get('alpha')?.profile).toBe('alpha')
-    expect(registry.get('beta')?.profile).toBe('beta')
-    // 未指定は空文字キー。指定ありのセッションとは別物として扱う。
-    expect(registry.get()).toBeUndefined()
+    stepSync('awscli の起動回数とセッションを比べる', () => {
+      expect(fake.callLog()).toHaveLength(2)
+      expect(registry.get('alpha')?.profile).toBe('alpha')
+      expect(registry.get('beta')?.profile).toBe('beta')
+      // 未指定は空文字キー。指定ありのセッションとは別物として扱う。
+      expect(registry.get()).toBeUndefined()
+    })
   })
 
   it('output に、資格情報と判断できる文字列を残さない', async () => {
@@ -275,12 +325,15 @@ describe('createLoginRegistry', () => {
     fakeAws.install({ fixtureDir: generatedFixtures })
     const registry = newRegistry()
 
-    const session = await registry.start()
+    const session = await step('資格情報を出力する awscli で SSO ログインを開始する', async () =>
+      registry.start())
 
-    expect(session.state).toBe('failed')
-    expect(session.output).not.toContain('AKIAIOSFODNN7EXAMPLE')
-    expect(session.output).not.toContain('FwoGZXIvYXdzEExampleToken')
-    expect(session.output).toContain('[redacted]')
+    stepSync('状態と output を比べる', () => {
+      expect(session.state).toBe('failed')
+      expect(session.output).not.toContain('AKIAIOSFODNN7EXAMPLE')
+      expect(session.output).not.toContain('FwoGZXIvYXdzEExampleToken')
+      expect(session.output).toContain('[redacted]')
+    })
   })
 
   it('シャットダウンすると、動作中の awscli のプロセスをすべて終了し、以後の get は undefined を返す', async () => {
@@ -289,17 +342,23 @@ describe('createLoginRegistry', () => {
     const registry = newRegistry()
 
     // PID ファイルは最後に起動した子で上書きされるため、逐次 start して 1 件ずつ控える。
-    await registry.start('alpha')
+    await step('alpha の SSO ログインを開始する', async () => registry.start('alpha'))
     const alphaPid = livePid(fake)
-    await registry.start('beta')
+    await step('beta の SSO ログインを開始する', async () => registry.start('beta'))
     const betaPid = livePid(fake)
 
-    registry.shutdown()
+    stepSync('レジストリをシャットダウンする', () => {
+      registry.shutdown()
+    })
 
-    await waitForTermination(alphaPid)
-    await waitForTermination(betaPid)
-    expect(registry.get('alpha')).toBeUndefined()
-    expect(registry.get('beta')).toBeUndefined()
+    await step('2 つのプロセスの終了を待つ', async () => {
+      await waitForTermination(alphaPid)
+      await waitForTermination(betaPid)
+    })
+    stepSync('セッションが無いことを比べる', () => {
+      expect(registry.get('alpha')).toBeUndefined()
+      expect(registry.get('beta')).toBeUndefined()
+    })
   })
 })
 
@@ -307,14 +366,24 @@ describe('loginRegistry', () => {
   it('共有のレジストリは常に同じインスタンスで、開始していなくてもシャットダウンで例外が発生しない', async () => {
     await explains('共有のレジストリ（`loginRegistry`）のテストです。`loginRegistry` を 2 回呼んだ結果が同じインスタンスであり、ログインを開始していなくても `shutdownLoginRegistry` が例外を発生させないことを確認します。')
     // ツールと終了配線が同じインスタンスを見ないと、開始したフローを status が引けない。
-    expect(() => {
-      shutdownLoginRegistry()
-    }).not.toThrow()
+    stepSync('開始前の例外を比べる', () => {
+      expect(() => {
+        shutdownLoginRegistry()
+      }).not.toThrow()
+    })
 
-    expect(loginRegistry()).toBe(loginRegistry())
+    const [first, second] = stepSync('共有のレジストリを 2 回取得する', () => [
+      loginRegistry(),
+      loginRegistry(),
+    ])
+    stepSync('インスタンスを比べる', () => {
+      expect(first).toBe(second)
+    })
 
-    expect(() => {
-      shutdownLoginRegistry()
-    }).not.toThrow()
+    stepSync('取得後の例外を比べる', () => {
+      expect(() => {
+        shutdownLoginRegistry()
+      }).not.toThrow()
+    })
   })
 })

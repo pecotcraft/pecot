@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest'
 
 import { parseSsoLoginOutput } from '../sso-output.js'
 import { explains } from '../../../tests/_helpers/explains.js'
+import { stepSync } from '../../../tests/_helpers/step.js'
 
 /**
 実 awscli 2.36.40 の `sso login --no-browser --use-device-code` の stdout 全文
@@ -33,17 +34,23 @@ const NO_CONFIG_STDERR
 describe('parseSsoLoginOutput', () => {
   it('実際の awscli の出力の全文から、URL、コード、自動入力用の URL を取り出す', async () => {
     await explains('SSO ログインの出力から認証の案内を取り出す `parseSsoLoginOutput` のテストです。`sso login --no-browser --use-device-code` の実際の出力を渡した場合に、URL とコードなど 3 つの項目が得られることを確認します。')
-    expect(parseSsoLoginOutput(REAL_OUTPUT)).toEqual({
-      verificationUrl: 'https://example.awsapps.com/start/#/device',
-      userCode: 'ABCD-EFGH',
-      verificationUrlComplete: 'https://example.awsapps.com/start/#/device?user_code=ABCD-EFGH',
+    const result = stepSync('出力を解析する', () => parseSsoLoginOutput(REAL_OUTPUT))
+    stepSync('3 つの項目を比べる', () => {
+      expect(result).toEqual({
+        verificationUrl: 'https://example.awsapps.com/start/#/device',
+        userCode: 'ABCD-EFGH',
+        verificationUrlComplete: 'https://example.awsapps.com/start/#/device?user_code=ABCD-EFGH',
+      })
     })
   })
 
   it('verificationUrl には、末尾の自動入力用の URL ではなく、マーカー直後の URL を使う', async () => {
     await explains('SSO ログインの出力から認証の案内を取り出す `parseSsoLoginOutput` のテストです。出力の全文を渡した場合に、`verificationUrl` が、コードをクエリに含む自動入力用の URL でないことを確認します。')
     // autofill 行はコードをクエリに含む。取り違えると 2 つの URL の役割が入れ替わる。
-    expect(parseSsoLoginOutput(REAL_OUTPUT)?.verificationUrl).not.toContain('user_code=')
+    const result = stepSync('出力を解析する', () => parseSsoLoginOutput(REAL_OUTPUT))
+    stepSync('verificationUrl を比べる', () => {
+      expect(result?.verificationUrl).not.toContain('user_code=')
+    })
   })
 
   it('累積した出力にコードの行が含まれないときは、undefined を返す', async () => {
@@ -53,7 +60,10 @@ describe('parseSsoLoginOutput', () => {
     const lines = REAL_OUTPUT.split('\n')
     const untilUrl = lines.slice(0, 5).join('\n')
 
-    expect(parseSsoLoginOutput(untilUrl)).toBeUndefined()
+    const result = stepSync('URL の行までの出力を解析する', () => parseSsoLoginOutput(untilUrl))
+    stepSync('undefined を比べる', () => {
+      expect(result).toBeUndefined()
+    })
   })
 
   it('自動入力用の URL の行がまだ届いていないときは、その URL を除いて結果を確定する', async () => {
@@ -61,9 +71,12 @@ describe('parseSsoLoginOutput', () => {
     // autofill 行を待つと、URL とコードが揃っているのに応答が遅れる。
     const untilCode = REAL_OUTPUT.split('\n').slice(0, 8).join('\n')
 
-    expect(parseSsoLoginOutput(untilCode)).toEqual({
-      verificationUrl: 'https://example.awsapps.com/start/#/device',
-      userCode: 'ABCD-EFGH',
+    const result = stepSync('コードの行までの出力を解析する', () => parseSsoLoginOutput(untilCode))
+    stepSync('結果を比べる', () => {
+      expect(result).toEqual({
+        verificationUrl: 'https://example.awsapps.com/start/#/device',
+        userCode: 'ABCD-EFGH',
+      })
     })
   })
 
@@ -73,19 +86,29 @@ describe('parseSsoLoginOutput', () => {
     const untilCode = lines.slice(0, 8).join('\n')
     const withAutofill = lines.slice(0, 11).join('\n')
 
-    expect(parseSsoLoginOutput(untilCode)?.verificationUrlComplete).toBeUndefined()
-    expect(parseSsoLoginOutput(withAutofill)?.verificationUrlComplete)
-      .toBe('https://example.awsapps.com/start/#/device?user_code=ABCD-EFGH')
+    const before = stepSync('コードの行までの出力を解析する', () => parseSsoLoginOutput(untilCode))
+    const after = stepSync('自動入力用の URL の行を含む出力を解析する', () => parseSsoLoginOutput(withAutofill))
+    stepSync('自動入力用の URL を比べる', () => {
+      expect(before?.verificationUrlComplete).toBeUndefined()
+      expect(after?.verificationUrlComplete)
+        .toBe('https://example.awsapps.com/start/#/device?user_code=ABCD-EFGH')
+    })
   })
 
   it('SSO の設定がないときの stderr からは、何も取り出さない', async () => {
     await explains('SSO ログインの出力から認証の案内を取り出す `parseSsoLoginOutput` のテストです。SSO の設定がない profile の実際の stderr を渡した場合に、`undefined` を返すことを確認します。')
-    expect(parseSsoLoginOutput(NO_CONFIG_STDERR)).toBeUndefined()
+    const result = stepSync('stderr を解析する', () => parseSsoLoginOutput(NO_CONFIG_STDERR))
+    stepSync('undefined を比べる', () => {
+      expect(result).toBeUndefined()
+    })
   })
 
   it('空文字を渡すと、undefined を返す', async () => {
     await explains('SSO ログインの出力から認証の案内を取り出す `parseSsoLoginOutput` のテストです。空文字を渡した場合に、`undefined` を返すことを確認します。')
-    expect(parseSsoLoginOutput('')).toBeUndefined()
+    const result = stepSync('空文字を解析する', () => parseSsoLoginOutput(''))
+    stepSync('undefined を比べる', () => {
+      expect(result).toBeUndefined()
+    })
   })
 
   it('コードの形式に合わない行は、認証コードとして取り出さない', async () => {
@@ -100,11 +123,18 @@ describe('parseSsoLoginOutput', () => {
       'AB-CD',
     ].join('\n')
 
-    expect(parseSsoLoginOutput(text)).toBeUndefined()
+    const result = stepSync('コードの形式に合わない出力を解析する', () => parseSsoLoginOutput(text))
+    stepSync('undefined を比べる', () => {
+      expect(result).toBeUndefined()
+    })
   })
 
   it('案内の見出しの行がないときは、URL の行があっても、undefined を返す', async () => {
     await explains('SSO ログインの出力から認証の案内を取り出す `parseSsoLoginOutput` のテストです。`Please visit the following URL:` などの見出しを含まず、URL とコードだけを渡した場合に、`undefined` を返すことを確認します。')
-    expect(parseSsoLoginOutput('https://example.awsapps.com/start/#/device\nABCD-EFGH')).toBeUndefined()
+    const result = stepSync('見出しのない出力を解析する', () =>
+      parseSsoLoginOutput('https://example.awsapps.com/start/#/device\nABCD-EFGH'))
+    stepSync('undefined を比べる', () => {
+      expect(result).toBeUndefined()
+    })
   })
 })

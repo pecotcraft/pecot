@@ -14,6 +14,7 @@ import { serveStdio, type StdioServerHandle } from '@modelcontextprotocol/server
 
 import { AttachingClient } from '../../../tests/_helpers/attaching-client.js'
 import { isRecord } from '../../../tests/_helpers/records.js'
+import { step } from '../../../tests/_helpers/step.js'
 import { toCallToolResult, type ExecutionResult } from '../result.js'
 import { createMcpServer, type ToolDefinition } from '../server.js'
 import { allTools } from '../tools/index.js'
@@ -187,16 +188,18 @@ export async function classifyCall(
   name: string,
   arguments_: Readonly<Record<string, unknown>>,
 ): Promise<CallOutcome> {
-  let result: CallToolResult
-  try {
-    result = await client.callTool({ name, arguments: { ...arguments_ } })
-  }
-  catch (error: unknown) {
-    if (isRecord(error) && error['code'] === INVALID_PARAMS_CODE) return 'unknown-tool'
-    throw error
-  }
-  const isRejected = result.isError === true
-    && result.structuredContent === undefined
-    && textOf(result).includes('Input validation error')
-  return isRejected ? 'schema-rejected' : 'accepted'
+  return await step(`MCP で ${name} を呼ぶ`, async () => {
+    let result: CallToolResult
+    try {
+      result = await client.callTool({ name, arguments: { ...arguments_ } })
+    }
+    catch (error: unknown) {
+      if (isRecord(error) && error['code'] === INVALID_PARAMS_CODE) return 'unknown-tool'
+      throw error
+    }
+    const isRejected = result.isError === true
+      && result.structuredContent === undefined
+      && textOf(result).includes('Input validation error')
+    return isRejected ? 'schema-rejected' : 'accepted'
+  })
 }
