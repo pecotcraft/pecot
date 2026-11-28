@@ -4,7 +4,7 @@ import { setOutput } from '@actions/core'
 import { z } from 'zod'
 
 import { autoContextOf, permissionCandidates } from '@pecot/workflow-core/domain/auto-context.js'
-import { NO_BRANCH } from '@pecot/workflow-core/domain/auto-result.js'
+import { lastResultOn, NO_BRANCH } from '@pecot/workflow-core/domain/auto-result.js'
 import { formatHinted } from '@pecot/workflow-core/domain/command-hint.js'
 import { decideGate, isFailedConclusion, screenIssues, screenWorkflowRun } from '@pecot/workflow-core/domain/auto-gate.js'
 import type { AutoRun, GateDecision, IssueGateFacts, IssuesScreenInput, WorkflowRunScreenInput } from '@pecot/workflow-core/domain/auto-gate.js'
@@ -14,6 +14,7 @@ import { isJsonObject, jsonField, tryParseJsonText } from '@pecot/workflow-core/
 import type { JsonValue } from '@pecot/workflow-core/domain/python-format.js'
 import { describeReadiness } from '@pecot/workflow-core/domain/readiness.js'
 import type { RepositoryReference } from '@pecot/workflow-core/domain/repository-resolver.js'
+import type { IssueCommentRecord } from '@pecot/workflow-core/domain/review-finish.js'
 import type { GitHubClient } from '@pecot/workflow-core/infra/github/index.js'
 import { GitHubAPIError, GitHubNotFoundError } from '@pecot/workflow-core/infra/github/errors.js'
 import { asArray } from '@pecot/workflow-core/infra/github/payload.js'
@@ -192,17 +193,22 @@ async function hasFailedRunOf(out: Output, client: GitHubClient, read: Readonly<
   return runs.some(run => isFailedConclusion(run.conclusion))
 }
 
-async function decideWorkflowRun(out: Output, client: GitHubClient, event: JsonValue, maxCiAttempts: number): Promise<GateDecision> {
+async function readWorkflowRun(out: Output, client: GitHubClient, event: JsonValue, maxCiAttempts: number): Promise<{ decision: GateDecision, comments: readonly IssueCommentRecord[] }> {
   const read = workflowRunEventOf(out, event)
   const screened = screenWorkflowRun(read)
-  if (screened !== undefined) return screened
+  if (screened !== undefined) return { decision: screened, comments: [] }
   // screenWorkflowRun を抜けたブランチは、末尾が Issue 番号
   const number = extractIssueNumberFromBranch(read.headBranch) ?? 0
   const display = issueDisplay({ ...read.repository, number })
   const comments = await readOrStop(out, `the comments of ${display}`, async () => await client.listIssueCommentRecords(read.repository.owner, read.repository.repository, number))
   const branchSha = await branchShaOf(out, client, read.repository, read.headBranch)
   const hasFailedRun = await hasFailedRunOf(out, client, read)
-  return decideGate({ event: 'workflow_run', ...read, comments, branchSha, hasFailedRun, maxCiAttempts })
+  return { decision: decideGate({ event: 'workflow_run', ...read, comments, branchSha, hasFailedRun, maxCiAttempts }), comments }
+}
+
+async function decideWorkflowRun(out: Output, client: GitHubClient, event: JsonValue, maxCiAttempts: number): Promise<GateDecision> {
+  const { decision } = await readWorkflowRun(out, client, event, maxCiAttempts)
+  return decision
 }
 
 function runFields(run: Readonly<AutoRun>): Record<string, string | number | boolean> {
@@ -218,13 +224,14 @@ function setRunOutputs(run: Readonly<AutoRun>): void {
   setOutput('branch', run.branch)
 }
 
-// 設定を選べないときの結果。目印のブランチは、Development を読むのに設定が要るので置かない
-function setupMissing(target: Readonly<Pick<AutoRun, 'issue' | 'number'>>, missing: Readonly<AutoConfigMissing>): GateDecision {
+function stoppedRun(target: Readonly<Pick<AutoRun, 'issue' | 'number'>>, reason: string): AutoRun {
+  return { issue: target.issue, number: target.number, kind: '', proceed: false, reason, branch: '', pr: 0, ciAttempts: 0 }
+}
+
+// 設定を選べないときの結果。issues の目印のブランチは、Development を読むのに設定が要るので置かない
+function setupMissing(target: Readonly<Pick<AutoRun, 'issue' | 'number'>>, missing: Readonly<AutoConfigMissing>, branch: string): GateDecision {
   const [reason = ''] = formatHinted(missing.message).split('\n', 1)
-  return {
-    run: { issue: target.issue, number: target.number, kind: '', proceed: false, reason, branch: '', pr: 0, ciAttempts: 0 },
-    write: { result: 'setup-missing', text: missing.text, next: 'default', branch: NO_BRANCH },
-  }
+  return { run: stoppedRun(target, reason), write: { result: 'setup-missing', text: missing.text, next: 'default', branch } }
 }
 
 // 何も書かずに止める判定と、設定を読まずに決まる out-of-scope は、そのまま使う。書くか進めるときだけ setup-missing に替える
@@ -232,10 +239,15 @@ async function decideWithoutConfig(out: Output, client: GitHubClient, input: Rea
   if (input.event_name === 'issues') {
     const { screen, screened } = await screenIssuesEvent(out, client, event)
     const { owner, repository } = screen.repository
-    return screened ?? setupMissing({ issue: issuePath(owner, repository, screen.number), number: screen.number }, missing)
+    return screened ?? setupMissing({ issue: issuePath(owner, repository, screen.number), number: screen.number }, missing, NO_BRANCH)
   }
-  const decision = await decideWorkflowRun(out, client, event, input.max_ci_attempts)
-  return decision.write === undefined && !decision.run.proceed ? decision : setupMissing(decision.run, missing)
+  const { decision, comments } = await readWorkflowRun(out, client, event, input.max_ci_attempts)
+  if (decision.write === undefined && !decision.run.proceed) return decision
+  // CI の run が終わるたびに同じ setup-missing を重ねないよう、同じブランチの最後の結果なら何も書かない
+  const { branch } = decision.run
+  return lastResultOn(comments, branch)?.result === 'setup-missing'
+    ? { run: stoppedRun(decision.run, `setup-missing was already written for ${branch}`), write: undefined }
+    : setupMissing(decision.run, missing, branch)
 }
 
 async function decide(out: Output, client: GitHubClient, input: Readonly<Input>, event: JsonValue, lookup: Readonly<AutoConfigLookup>): Promise<GateDecision> {

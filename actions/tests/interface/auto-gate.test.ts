@@ -435,8 +435,28 @@ describe('auto gate', () => {
         expect(JSON.parse(outcome.stdout)).toEqual(runJson({ reason: 'acme/demo is not in any project config' }))
         expect(outcome.stderr).toBe(`warning: acme/demo is not in any project config\n  available: (none)\n${POSTED_LINE} (setup-missing) on Issue acme/demo/7\n${REMOVED_LINE}`)
         const body = postedBody(github.requests())
-        expect(body).toContain('<!-- pecot-auto: result=setup-missing run=500 attempt=1 branch=- -->')
+        expect(body).toContain(`<!-- pecot-auto: result=setup-missing run=500 attempt=1 branch=${BRANCH} -->`)
         expect(body).toContain('既定のブランチの `.pecot/config/projects/` に、プロジェクトの設定が 1 つも無い。')
+      })
+    })
+
+    it('workflow_run で同じブランチの最後の結果が setup-missing なら、setup-missing を重ねて書かない', async (context) => {
+      await verifies(context, 'PA-AUTO-GATE-15')
+      await explains('`auto-gate` の action の `workflow_run` イベントのテストです。同じブランチに `setup-missing` を書いた後の CI の場合に、重ねて書かずに step を成功にすることを確認します。')
+      prepareAuto({ configs: 'none' })
+      const comments = [botResult('pr-created'), bot(autoResult('setup-missing', BRANCH, '400'))]
+      const github = await startGithub([issueComments(comments), branchSha(), headRuns()])
+
+      const outcome = await step('setup-missing を書いた後の CI の run で auto-gate を動かす', async () => await gate('workflow_run', workflowRun({ conclusion: 'success' })))
+
+      stepSync('出力と書き込みを確かめる', () => {
+        const reason = `setup-missing was already written for ${BRANCH}`
+        expect(outcome).toEqual({
+          code: 0,
+          stdout: `${JSON.stringify(runJson({ reason }))}\n`,
+          stderr: `warning: acme/demo is not in any project config\n  available: (none)\nskipped: automated fix for Issue acme/demo/7 (${reason})\n`,
+        })
+        expect(writesOf(github.requests())).toEqual([])
       })
     })
   })

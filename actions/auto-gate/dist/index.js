@@ -50797,18 +50797,22 @@ async function hasFailedRunOf(out, client, read) {
     const runs = await readOrStop(out, `the workflow runs of ${read.headSha}`, async () => await client.listWorkflowRunConclusions(read.repository.owner, read.repository.repository, read.headSha));
     return runs.some(run => isFailedConclusion(run.conclusion));
 }
-async function decideWorkflowRun(out, client, event, maxCiAttempts) {
+async function readWorkflowRun(out, client, event, maxCiAttempts) {
     const read = workflowRunEventOf(out, event);
     const screened = screenWorkflowRun(read);
     if (screened !== undefined)
-        return screened;
+        return { decision: screened, comments: [] };
     // screenWorkflowRun を抜けたブランチは、末尾が Issue 番号
     const number = extractIssueNumberFromBranch(read.headBranch) ?? 0;
     const display = issueDisplay({ ...read.repository, number });
     const comments = await readOrStop(out, `the comments of ${display}`, async () => await client.listIssueCommentRecords(read.repository.owner, read.repository.repository, number));
     const branchSha = await branchShaOf(out, client, read.repository, read.headBranch);
     const hasFailedRun = await hasFailedRunOf(out, client, read);
-    return decideGate({ event: 'workflow_run', ...read, comments, branchSha, hasFailedRun, maxCiAttempts });
+    return { decision: decideGate({ event: 'workflow_run', ...read, comments, branchSha, hasFailedRun, maxCiAttempts }), comments };
+}
+async function decideWorkflowRun(out, client, event, maxCiAttempts) {
+    const { decision } = await readWorkflowRun(out, client, event, maxCiAttempts);
+    return decision;
 }
 function runFields(run) {
     return { issue: run.issue, number: run.number, kind: run.kind, proceed: run.proceed, reason: run.reason, branch: run.branch, pr: run.pr, ci_attempts: run.ciAttempts };
@@ -50821,23 +50825,29 @@ function setRunOutputs(run) {
     setOutput('number', run.number);
     setOutput('branch', run.branch);
 }
-// 設定を選べないときの結果。目印のブランチは、Development を読むのに設定が要るので置かない
-function setupMissing(target, missing) {
+function stoppedRun(target, reason) {
+    return { issue: target.issue, number: target.number, kind: '', proceed: false, reason, branch: '', pr: 0, ciAttempts: 0 };
+}
+// 設定を選べないときの結果。issues の目印のブランチは、Development を読むのに設定が要るので置かない
+function setupMissing(target, missing, branch) {
     const [reason = ''] = formatHinted(missing.message).split('\n', 1);
-    return {
-        run: { issue: target.issue, number: target.number, kind: '', proceed: false, reason, branch: '', pr: 0, ciAttempts: 0 },
-        write: { result: 'setup-missing', text: missing.text, next: 'default', branch: NO_BRANCH },
-    };
+    return { run: stoppedRun(target, reason), write: { result: 'setup-missing', text: missing.text, next: 'default', branch } };
 }
 // 何も書かずに止める判定と、設定を読まずに決まる out-of-scope は、そのまま使う。書くか進めるときだけ setup-missing に替える
 async function decideWithoutConfig(out, client, input, event, missing) {
     if (input.event_name === 'issues') {
         const { screen, screened } = await screenIssuesEvent(out, client, event);
         const { owner, repository } = screen.repository;
-        return screened ?? setupMissing({ issue: issuePath(owner, repository, screen.number), number: screen.number }, missing);
+        return screened ?? setupMissing({ issue: issuePath(owner, repository, screen.number), number: screen.number }, missing, NO_BRANCH);
     }
-    const decision = await decideWorkflowRun(out, client, event, input.max_ci_attempts);
-    return decision.write === undefined && !decision.run.proceed ? decision : setupMissing(decision.run, missing);
+    const { decision, comments } = await readWorkflowRun(out, client, event, input.max_ci_attempts);
+    if (decision.write === undefined && !decision.run.proceed)
+        return decision;
+    // CI の run が終わるたびに同じ setup-missing を重ねないよう、同じブランチの最後の結果なら何も書かない
+    const { branch } = decision.run;
+    return lastResultOn(comments, branch)?.result === 'setup-missing'
+        ? { run: stoppedRun(decision.run, `setup-missing was already written for ${branch}`), write: undefined }
+        : setupMissing(decision.run, missing, branch);
 }
 async function decide(out, client, input, event, lookup) {
     if (lookup.kind === 'missing')
