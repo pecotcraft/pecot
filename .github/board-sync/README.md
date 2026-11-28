@@ -40,9 +40,9 @@ Lambda (handler.mjs)
   - `/pecot/board-sync/dependabot-prs/webhook-secret`
   - `/pecot/board-sync/scheduler/app-private-key`
 - security-alerts と dependabot-prs の Client ID は、Actions の変数に置く
-  - `SECURITY_ALERTS_APP_CLIENT_ID`
-  - `DEPENDABOT_PRS_APP_CLIENT_ID`
-- scheduler の Client ID は、Lambda の環境変数 `SCHEDULER_APP_CLIENT_ID` に置く。`deploy.sh` の `--scheduler-client-id` で渡す
+  - `PECOT_SECURITY_ALERTS_APP_CLIENT_ID`
+  - `PECOT_DEPENDABOT_PRS_APP_CLIENT_ID`
+- scheduler の Client ID は、Lambda の環境変数 `PECOT_SCHEDULER_APP_CLIENT_ID` に置く。`deploy.sh` の `--scheduler-client-id` で渡す
 - 構成は `template.yaml`（CloudFormation）である。スタック名と関数名は `pecot-board-sync`、リージョンは `ap-southeast-2` である
   - アカウントは、新しい AWS エクスペリエンスのプロジェクトのアカウントである。リージョンは連絡先の国で決まり、日本はシドニーになる
   - ほかのリージョンは、組織の SCP で拒否される
@@ -110,8 +110,8 @@ aws lambda get-policy --function-name pecot-board-sync \
 6. ログインの期限が切れたら、3 のコマンドを打ち直す。認証情報は 15 分ごとに自動で更新され、最長 12 時間で切れる
    - `deploy.sh` は、認証情報を得られないと AWS へ書き込む前に止まり、渡したプロファイルとリージョンを入れたこのコマンドを示す
 7. App を 3 つ用意する。`pecot-security-alerts`・`pecot-dependabot-prs` は、それぞれ秘密鍵をもう 1 本作り、ダウンロードする。Actions の鍵とは別に失効できる
-   - security-alerts の App（変数 `SECURITY_ALERTS_APP_CLIENT_ID`）
-   - dependabot-prs の App（変数 `DEPENDABOT_PRS_APP_CLIENT_ID`）
+   - security-alerts の App（変数 `PECOT_SECURITY_ALERTS_APP_CLIENT_ID`）
+   - dependabot-prs の App（変数 `PECOT_DEPENDABOT_PRS_APP_CLIENT_ID`）
    - scheduler の App は、次の「scheduler の App の作り方」で新しく作り、秘密鍵を 1 本作る
 8. `deploy.sh` を打つ。`--put-secrets` は App ごとに付け、1 回の実行にいくつでも付けられる
    - `--profile` を省くと、既定のプロファイル（`claude-agent`）で打つ。人のログインで打つときは `--profile pecot` を付ける

@@ -5,19 +5,19 @@ Description: >-
 Parameters:
   SecurityAlertsAppClientId:
     Type: String
-    Description: security-alerts の GitHub App の Client ID（変数 SECURITY_ALERTS_APP_CLIENT_ID の値）
+    Description: security-alerts の GitHub App の Client ID（変数 PECOT_SECURITY_ALERTS_APP_CLIENT_ID の値）
   SecurityAlertsAppInstallationId:
     Type: String
     Description: 組織への security-alerts の App の installation id
   SchedulerAppClientId:
     Type: String
-    Description: scheduler の GitHub App の Client ID（変数 SCHEDULER_APP_CLIENT_ID の値）
+    Description: scheduler の GitHub App の Client ID（変数 PECOT_SCHEDULER_APP_CLIENT_ID の値）
   SchedulerAppInstallationId:
     Type: String
     Description: 組織への scheduler の App の installation id
   DependabotPrsAppClientId:
     Type: String
-    Description: dependabot-prs の GitHub App の Client ID（変数 DEPENDABOT_PRS_APP_CLIENT_ID の値）
+    Description: dependabot-prs の GitHub App の Client ID（変数 PECOT_DEPENDABOT_PRS_APP_CLIENT_ID の値）
   DependabotPrsAppInstallationId:
     Type: String
     Description: 組織への dependabot-prs の App の installation id
@@ -130,35 +130,35 @@ Resources:
             Ref: DispatchRef
           CONFIG_VERSION:
             Ref: ConfigVersion
-          SECURITY_ALERTS_APP_CLIENT_ID:
+          PECOT_SECURITY_ALERTS_APP_CLIENT_ID:
             Ref: SecurityAlertsAppClientId
-          SECURITY_ALERTS_APP_INSTALLATION_ID:
+          PECOT_SECURITY_ALERTS_APP_INSTALLATION_ID:
             Ref: SecurityAlertsAppInstallationId
-          SECURITY_ALERTS_WORKFLOW_FILE:
+          PECOT_SECURITY_ALERTS_WORKFLOW_FILE:
             Ref: SecurityAlertsWorkflowFile
-          SECURITY_ALERTS_SSM_PRIVATE_KEY_NAME:
+          PECOT_SECURITY_ALERTS_SSM_PRIVATE_KEY_NAME:
             Ref: SecurityAlertsSsmPrivateKeyName
-          SECURITY_ALERTS_SSM_WEBHOOK_SECRET_NAME:
+          PECOT_SECURITY_ALERTS_SSM_WEBHOOK_SECRET_NAME:
             Ref: SecurityAlertsSsmWebhookSecretName
-          SCHEDULER_APP_CLIENT_ID:
+          PECOT_SCHEDULER_APP_CLIENT_ID:
             Ref: SchedulerAppClientId
-          SCHEDULER_APP_INSTALLATION_ID:
+          PECOT_SCHEDULER_APP_INSTALLATION_ID:
             Ref: SchedulerAppInstallationId
-          SCHEDULER_SSM_PRIVATE_KEY_NAME:
+          PECOT_SCHEDULER_SSM_PRIVATE_KEY_NAME:
             Ref: SchedulerSsmPrivateKeyName
-          DEPENDABOT_PRS_APP_CLIENT_ID:
+          PECOT_DEPENDABOT_PRS_APP_CLIENT_ID:
             Ref: DependabotPrsAppClientId
-          DEPENDABOT_PRS_APP_INSTALLATION_ID:
+          PECOT_DEPENDABOT_PRS_APP_INSTALLATION_ID:
             Ref: DependabotPrsAppInstallationId
-          DEPENDABOT_PRS_WORKFLOW_FILE:
+          PECOT_DEPENDABOT_PRS_WORKFLOW_FILE:
             Ref: DependabotPrsWorkflowFile
-          DEPENDABOT_PRS_SSM_PRIVATE_KEY_NAME:
+          PECOT_DEPENDABOT_PRS_SSM_PRIVATE_KEY_NAME:
             Ref: DependabotPrsSsmPrivateKeyName
-          DEPENDABOT_PRS_SSM_WEBHOOK_SECRET_NAME:
+          PECOT_DEPENDABOT_PRS_SSM_WEBHOOK_SECRET_NAME:
             Ref: DependabotPrsSsmWebhookSecretName
-          BOARD_SYNC_WORKFLOW_FILE:
+          PECOT_BOARD_SYNC_WORKFLOW_FILE:
             Ref: BoardSyncWorkflowFile
-          ISSUE_SURFACE_WORKFLOW_FILE:
+          PECOT_ISSUE_SURFACE_DRIFT_WORKFLOW_FILE:
             Ref: IssueSurfaceWorkflowFile
       # 仮のコード。deploy.sh が直後に handler.mjs へ差し替える前提で、これ自体は呼ばれない。
       Code:

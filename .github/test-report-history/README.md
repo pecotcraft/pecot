@@ -43,8 +43,8 @@ test-report.yml (main の run。environment test-report-history)
 
 | Output | 入れる先 |
 |---|---|
-| `RoleArn` | environment の変数 `TEST_REPORT_HISTORY_ROLE_ARN` |
-| `BucketName` | environment の変数 `TEST_REPORT_HISTORY_BUCKET` |
+| `RoleArn` | environment の変数 `PECOT_TEST_REPORT_HISTORY_ROLE_ARN` |
+| `BucketName` | environment の変数 `PECOT_TEST_REPORT_HISTORY_BUCKET` |
 
 ## 初回の手順
 
@@ -103,8 +103,8 @@ test-report.yml (main の run。environment test-report-history)
    - Add deployment branch or tag rule を押し、Ref type を Branch、Name pattern を `main` にする
      - 種類を Tag にしない。`main` という名前のタグが通る
    - Environment variables の Add environment variable で、次の 2 つを入れる。値は、手順 3 の Outputs である
-     - `TEST_REPORT_HISTORY_ROLE_ARN`: `RoleArn` の値
-     - `TEST_REPORT_HISTORY_BUCKET`: `BucketName` の値
+     - `PECOT_TEST_REPORT_HISTORY_ROLE_ARN`: `RoleArn` の値
+     - `PECOT_TEST_REPORT_HISTORY_BUCKET`: `BucketName` の値
    - secret は置かない
 5. ロールの信頼の条件を確かめる
 

@@ -529,17 +529,17 @@ def test_verify_reads_the_run_from_main_and_keeps_artifact_outside_the_tree() ->
 
 @allure.title("保管の job は、environment の GitHub App のトークンだけで書き込む")
 def test_store_writes_with_the_pages_store_app_from_environment_only() -> None:
-    """`store` の job のテストです。トークンを `PAGES_STORE_APP_CLIENT_ID` と秘密鍵から作り、秘密鍵の参照が 1 か所だけで、トークンを remote の URL に入れず、マスクすることを確認します。"""
+    """`store` の job のテストです。トークンを pages-store の App の鍵から作り、秘密鍵の参照が 1 か所だけで、トークンを remote の URL に入れず、マスクすることを確認します。"""
     with allure.step("store の App token の step を読む"):
         (token,) = _uses(_DEPLOY, "store", "actions/create-github-app-token")
     with allure.step("pages-store の App を environment からだけ使うことを確かめる"):
         assert token["with"] == {
-            "client-id": "${{ vars.PAGES_STORE_APP_CLIENT_ID }}",
-            "private-key": "${{ secrets.PAGES_STORE_APP_PRIVATE_KEY }}",
+            "client-id": "${{ vars.PECOT_PAGES_STORE_APP_CLIENT_ID }}",
+            "private-key": "${{ secrets.PECOT_PAGES_STORE_APP_PRIVATE_KEY }}",
             "permission-contents": "write",
         }
         text = _DEPLOY.read_text(encoding="utf-8")
-        assert text.count("PAGES_STORE_APP_PRIVATE_KEY") == 1
+        assert text.count("PECOT_PAGES_STORE_APP_PRIVATE_KEY") == 1
         store = _step(_DEPLOY, "store", "Store side")
         assert store["env"] == {"GH_TOKEN": "${{ steps.app-token.outputs.token }}"}
         # トークンを remote の URL に入れない。

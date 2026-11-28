@@ -22,16 +22,16 @@ const ENV = {
   GITHUB_REPOSITORY_ID: "4242",
   GITHUB_REPOSITORY: "pecotcraft/pecot",
   DISPATCH_REF: "main",
-  SECURITY_ALERTS_APP_CLIENT_ID: "Iv1.client",
-  SECURITY_ALERTS_APP_INSTALLATION_ID: "777",
-  SECURITY_ALERTS_WORKFLOW_FILE: "security-alerts.yml",
-  SCHEDULER_APP_CLIENT_ID: "Iv1.schedclient",
-  SCHEDULER_APP_INSTALLATION_ID: "999",
-  DEPENDABOT_PRS_APP_CLIENT_ID: "Iv1.depclient",
-  DEPENDABOT_PRS_APP_INSTALLATION_ID: "888",
-  DEPENDABOT_PRS_WORKFLOW_FILE: "dependabot-prs.yml",
-  BOARD_SYNC_WORKFLOW_FILE: "pecot-board-sync.yml",
-  ISSUE_SURFACE_WORKFLOW_FILE: "issue-surface-drift.yml",
+  PECOT_SECURITY_ALERTS_APP_CLIENT_ID: "Iv1.client",
+  PECOT_SECURITY_ALERTS_APP_INSTALLATION_ID: "777",
+  PECOT_SECURITY_ALERTS_WORKFLOW_FILE: "security-alerts.yml",
+  PECOT_SCHEDULER_APP_CLIENT_ID: "Iv1.schedclient",
+  PECOT_SCHEDULER_APP_INSTALLATION_ID: "999",
+  PECOT_DEPENDABOT_PRS_APP_CLIENT_ID: "Iv1.depclient",
+  PECOT_DEPENDABOT_PRS_APP_INSTALLATION_ID: "888",
+  PECOT_DEPENDABOT_PRS_WORKFLOW_FILE: "dependabot-prs.yml",
+  PECOT_BOARD_SYNC_WORKFLOW_FILE: "pecot-board-sync.yml",
+  PECOT_ISSUE_SURFACE_DRIFT_WORKFLOW_FILE: "issue-surface-drift.yml",
 };
 const SECURITY_WORKFLOW_URL =
   "https://api.github.com/repos/pecotcraft/pecot/actions/workflows/security-alerts.yml/dispatches";
@@ -591,7 +591,7 @@ test("Scheduler の起動は 1 本が失敗しても、ほかの 3 本を起こ�
 
 test("Scheduler は workflow の環境変数が無い行を起こさず、失敗として残す", async () => {
   const { deps, calls, logs } = makeDeps();
-  const { BOARD_SYNC_WORKFLOW_FILE: _unset, ...env } = ENV;
+  const { PECOT_BOARD_SYNC_WORKFLOW_FILE: _unset, ...env } = ENV;
   deps.env = env;
   await assert.rejects(createHandler(deps)(SCHEDULER_EVENT), /dispatch failed/);
   assert.equal(dispatchCalls(calls).length, 3);
@@ -605,7 +605,7 @@ test("Scheduler は workflow の環境変数が無い行を起こさず、失敗
       {
         via: "scheduler",
         app: "scheduler",
-        workflowEnv: "BOARD_SYNC_WORKFLOW_FILE",
+        workflowEnv: "PECOT_BOARD_SYNC_WORKFLOW_FILE",
         result: "dispatch-error",
         stage: "config",
       },
@@ -866,10 +866,10 @@ function fakeSsm({ parameters, fail } = {}) {
   return { sdk: { SSMClient, GetParametersCommand }, seen };
 }
 
-const SCHEDULER_SSM_ENV = { SCHEDULER_SSM_PRIVATE_KEY_NAME: "/pecot/sch/key" };
+const SCHEDULER_SSM_ENV = { PECOT_SCHEDULER_SSM_PRIVATE_KEY_NAME: "/pecot/sch/key" };
 const SSM_ENV = {
-  SECURITY_ALERTS_SSM_PRIVATE_KEY_NAME: "/pecot/sec/key",
-  SECURITY_ALERTS_SSM_WEBHOOK_SECRET_NAME: "/pecot/sec/secret",
+  PECOT_SECURITY_ALERTS_SSM_PRIVATE_KEY_NAME: "/pecot/sec/key",
+  PECOT_SECURITY_ALERTS_SSM_WEBHOOK_SECRET_NAME: "/pecot/sec/secret",
 };
 
 test("loadSecretsFromSsm は 2 つの値を読み、時間と再試行に上限を付ける", async () => {

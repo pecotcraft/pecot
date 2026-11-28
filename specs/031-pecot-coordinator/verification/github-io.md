@@ -207,7 +207,7 @@ run は次のとおり。どれも sandbox の Actions に残っている（試�
 - `tracker-sync` は、npm の `@pecot/workflow-mcp@9.0.0` の CLI が今の設定ファイル（`workflow_suffix` を持たない）を読めず、3 つとも同じエラーで止まった。
   sandbox には Dependabot alert も Dependabot の PR も無く、書き込みは起きない。
   tracker-sync の token は、要る読み書き（alert を読む・Issue を作る・ボードに足す）が上の表でそろう App とした。
-  このリポの `security-alerts.yml` の App（`SECURITY_ALERTS_APP_*`）は、Issues: write・Organization projects: write・Security events: read・Secret scanning alerts: read・Vulnerability alerts: read を求める。
+  このリポの `security-alerts.yml` の App（`PECOT_SECURITY_ALERTS_APP_*`）は、Issues: write・Organization projects: write・Security events: read・Secret scanning alerts: read・Vulnerability alerts: read を求める。
   sandbox の 2 つの App とは別の App
 
 ## T018: 公式の MCP だけで Issue を起票から閉じる

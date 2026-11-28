@@ -251,7 +251,7 @@ jobs:
         continue-on-error: true
         uses: aws-actions/configure-aws-credentials@45666896f5d8e0f10ae255413f3a4cdd03bdc8f5 # v6.3.1
         with:
-          role-to-assume: ${{ vars.TEST_REPORT_HISTORY_ROLE_ARN }}
+          role-to-assume: ${{ vars.PECOT_TEST_REPORT_HISTORY_ROLE_ARN }}
           aws-region: ap-southeast-2
 
       # read_history は、読めない行があると 3 で終わる。ほかの失敗は step を落とす。
@@ -259,7 +259,7 @@ jobs:
         id: get
         env:
           CREDENTIALS: ${{ steps.aws.outcome }}
-          BUCKET: ${{ vars.TEST_REPORT_HISTORY_BUCKET }}
+          BUCKET: ${{ vars.PECOT_TEST_REPORT_HISTORY_BUCKET }}
           MSG_NO_CREDENTIALS: "AWS のロールを引き受けられませんでした。"
           MSG_GET_FAILED: "S3 から履歴を取れませんでした。"
           MSG_BAD_LINES: "S3 の履歴に、Allure の読めない行があります。"
@@ -495,13 +495,13 @@ jobs:
       - name: Configure AWS credentials
         uses: aws-actions/configure-aws-credentials@45666896f5d8e0f10ae255413f3a4cdd03bdc8f5 # v6.3.1
         with:
-          role-to-assume: ${{ vars.TEST_REPORT_HISTORY_ROLE_ARN }}
+          role-to-assume: ${{ vars.PECOT_TEST_REPORT_HISTORY_ROLE_ARN }}
           aws-region: ap-southeast-2
 
       # 条件付きの書き込みで、古い run のやり直しが新しい履歴を上書きしないようにする。
       - name: Put history
         env:
-          BUCKET: ${{ vars.TEST_REPORT_HISTORY_BUCKET }}
+          BUCKET: ${{ vars.PECOT_TEST_REPORT_HISTORY_BUCKET }}
           STATE: ${{ needs.history-get.outputs.state }}
           ETAG: ${{ needs.history-get.outputs.etag }}
           MSG_CHANGED: "S3 の履歴が、この run が読んだ後に変わったので、書き戻しませんでした。"

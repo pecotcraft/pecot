@@ -17,9 +17,9 @@ const DEPENDABOT_PR_ACTIONS = new Set([
 const DEPENDABOT_LOGIN = "dependabot[bot]";
 // path を持つ役割だけが webhook を受ける。scheduler は path も webhook の secret も持たない。
 const APPS = {
-  "security-alerts": { path: "/security-alerts", prefix: "SECURITY_ALERTS_" },
-  "dependabot-prs": { path: "/dependabot-prs", prefix: "DEPENDABOT_PRS_" },
-  scheduler: { path: null, prefix: "SCHEDULER_" },
+  "security-alerts": { path: "/security-alerts", prefix: "PECOT_SECURITY_ALERTS_" },
+  "dependabot-prs": { path: "/dependabot-prs", prefix: "PECOT_DEPENDABOT_PRS_" },
+  scheduler: { path: null, prefix: "PECOT_SCHEDULER_" },
 };
 const APP_BY_PATH = new Map(
   Object.entries(APPS)
@@ -28,10 +28,10 @@ const APP_BY_PATH = new Map(
 );
 // Scheduler が起こす workflow。dispatch にはすべて scheduler の App を使う。
 const SCHEDULED = [
-  { app: "scheduler", workflowEnv: "SECURITY_ALERTS_WORKFLOW_FILE" },
-  { app: "scheduler", workflowEnv: "DEPENDABOT_PRS_WORKFLOW_FILE" },
-  { app: "scheduler", workflowEnv: "BOARD_SYNC_WORKFLOW_FILE" },
-  { app: "scheduler", workflowEnv: "ISSUE_SURFACE_WORKFLOW_FILE" },
+  { app: "scheduler", workflowEnv: "PECOT_SECURITY_ALERTS_WORKFLOW_FILE" },
+  { app: "scheduler", workflowEnv: "PECOT_DEPENDABOT_PRS_WORKFLOW_FILE" },
+  { app: "scheduler", workflowEnv: "PECOT_BOARD_SYNC_WORKFLOW_FILE" },
+  { app: "scheduler", workflowEnv: "PECOT_ISSUE_SURFACE_DRIFT_WORKFLOW_FILE" },
 ];
 const SCHEDULER_SOURCE = "pecot-scheduler";
 const DEPENDABOT_EVENTS = new Set(["pull_request", "workflow_run"]);

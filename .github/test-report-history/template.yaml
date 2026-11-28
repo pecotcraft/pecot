@@ -103,10 +103,10 @@ Resources:
 
 Outputs:
   RoleArn:
-    Description: environment test-report-history の変数 TEST_REPORT_HISTORY_ROLE_ARN の値
+    Description: environment test-report-history の変数 PECOT_TEST_REPORT_HISTORY_ROLE_ARN の値
     Value:
       Fn::GetAtt: [Role, Arn]
   BucketName:
-    Description: environment test-report-history の変数 TEST_REPORT_HISTORY_BUCKET の値
+    Description: environment test-report-history の変数 PECOT_TEST_REPORT_HISTORY_BUCKET の値
     Value:
       Ref: Bucket

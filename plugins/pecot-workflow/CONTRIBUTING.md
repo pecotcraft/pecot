@@ -196,7 +196,7 @@ sweep は、名前の形に合わないものと、検証用の `main`・設定�
 | `failure`（diff） | `ずれは N 件` と、項目ごとの `このリポ:`・`検証用:` の行 | 「ずれを直す」の表で直し、もう一度比べる |
 | `failure`（diff・sweep） | `error:` で始まる行 | 読めなかった先と理由が出る。権限の不足なら、App の権限と token の `permission-` の入力を確かめる |
 | `success`（sweep） | 片付けた（`dry-run` では片付ける予定の）PR・ブランチ・Issue・カード・リリースの行 | `dry-run` で対象を確かめてから、`false` で起動し直す |
-| `skipped` | — | 変数 `SANDBOX_OPS_APP_CLIENT_ID` が空。検証用のリポの Settings の Variables を確かめる |
+| `skipped` | — | 変数 `PECOT_SANDBOX_OPS_APP_CLIENT_ID` が空。検証用のリポの Settings の Variables を確かめる |
 
 token は、検証用のリポだけに入れた App `pecot-sandbox-ops` で作ります。このリポは公開されているので、同じ token で読めます。マージの設定は GraphQL で読みます。
 

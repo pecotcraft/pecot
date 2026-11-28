@@ -6,8 +6,8 @@
 #   --security-alerts-installation-id <id> security-alerts の App の installation id。スタックに前回の値が無いときは必須。あれば省ける。
 #   --dependabot-prs-installation-id <id>  dependabot-prs の App の installation id。扱いは同上。
 #   --scheduler-installation-id <id>       scheduler の App の installation id。扱いは同上。
-#   --security-alerts-client-id <id>       security-alerts の App の Client ID。省くと変数 SECURITY_ALERTS_APP_CLIENT_ID を gh で読む。
-#   --dependabot-prs-client-id <id>        dependabot-prs の App の Client ID。省くと変数 DEPENDABOT_PRS_APP_CLIENT_ID を gh で読む。
+#   --security-alerts-client-id <id>       security-alerts の App の Client ID。省くと変数 PECOT_SECURITY_ALERTS_APP_CLIENT_ID を gh で読む。
+#   --dependabot-prs-client-id <id>        dependabot-prs の App の Client ID。省くと変数 PECOT_DEPENDABOT_PRS_APP_CLIENT_ID を gh で読む。
 #   --scheduler-client-id <id>             scheduler の App の Client ID。スタックに前回の値が無いときは必須（Actions の変数には置かない）。
 #   --repository-id <id>                   pecot の repository id。省くと gh api で読む。
 #   --put-secrets <security-alerts|dependabot-prs|scheduler> <keyfile>
@@ -137,16 +137,16 @@ fi
 
 # SSM へ書く前、gh の値とスタックの有無を済ませる。途中で止まっても、SSM だけが変わった状態を残さない。
 if [ -z "$SECURITY_ALERTS_CLIENT_ID" ]; then
-    SECURITY_ALERTS_CLIENT_ID="$(gh variable get SECURITY_ALERTS_APP_CLIENT_ID -R "$REPO")"
+    SECURITY_ALERTS_CLIENT_ID="$(gh variable get PECOT_SECURITY_ALERTS_APP_CLIENT_ID -R "$REPO")"
 fi
 if [ -z "$DEPENDABOT_CLIENT_ID" ]; then
-    DEPENDABOT_CLIENT_ID="$(gh variable get DEPENDABOT_PRS_APP_CLIENT_ID -R "$REPO")"
+    DEPENDABOT_CLIENT_ID="$(gh variable get PECOT_DEPENDABOT_PRS_APP_CLIENT_ID -R "$REPO")"
 fi
 if [ -z "$REPOSITORY_ID" ]; then
     REPOSITORY_ID="$(gh api "repos/$REPO" --jq .id)"
 fi
-[ -n "$SECURITY_ALERTS_CLIENT_ID" ] || die "security-alerts の App の Client ID が空です。--security-alerts-client-id で渡すか、変数 SECURITY_ALERTS_APP_CLIENT_ID を置きます"
-[ -n "$DEPENDABOT_CLIENT_ID" ] || die "dependabot-prs の App の Client ID が空です（--dependabot-prs-client-id か変数 DEPENDABOT_PRS_APP_CLIENT_ID）"
+[ -n "$SECURITY_ALERTS_CLIENT_ID" ] || die "security-alerts の App の Client ID が空です。--security-alerts-client-id で渡すか、変数 PECOT_SECURITY_ALERTS_APP_CLIENT_ID を置きます"
+[ -n "$DEPENDABOT_CLIENT_ID" ] || die "dependabot-prs の App の Client ID が空です。--dependabot-prs-client-id で渡すか、変数 PECOT_DEPENDABOT_PRS_APP_CLIENT_ID を置きます"
 [ -n "$REPOSITORY_ID" ] || die "repository id が空です（--repository-id か gh api）"
 
 # 引数で渡さない値は、スタックの前回の値を使う。スタックに無いパラメータが残るときは、ここで止める。

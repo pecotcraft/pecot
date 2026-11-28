@@ -193,7 +193,7 @@ S3 の履歴への入り方（#822）:
   - environment を参照する job の `sub` は、契機によらずこの値になる。`main` 以外の ref の run は、environment のデプロイ先の決まりで job が止まり、ロールに入れない
   - PR で workflow を書き換えて environment を参照しても、PR の ref は `main` でないので同じく止まる
 - ロールの許可は、`release/history.jsonl` の読み書きと、バケットの一覧だけ。一覧が無いと、ファイルが無いときも 403 になり、「初めて」と「入れない」を見分けられない
-- ロールの ARN とバケットの名前は、environment の変数 `TEST_REPORT_HISTORY_ROLE_ARN`・`TEST_REPORT_HISTORY_BUCKET` に置く。構成は `.github/test-report-history/`
+- ロールの ARN とバケットの名前は、environment の変数 `PECOT_TEST_REPORT_HISTORY_ROLE_ARN`・`PECOT_TEST_REPORT_HISTORY_BUCKET` に置く。構成は `.github/test-report-history/`
 
 concurrency は `test-report-<side>` で、`cancel-in-progress: false`。動いている run は取り消さず、後から来た run は待つ。待っている run は、さらに新しい run が来ると置き換わる。
 

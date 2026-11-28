@@ -6,11 +6,14 @@ App や鍵を足す・変えるときは、先にこのページの表を読み�
 ## 決まり
 
 1. App は役割ごとに 1 つ作る。別の役割の App を借りない
-2. 名前は役割から付ける
+2. 名前は役割から付ける。配布物・このリポ・試験環境で同じ形にする
    - App は `pecot-<役割>`
-   - 鍵は、variable `<役割>_APP_CLIENT_ID` と secret `<役割>_APP_PRIVATE_KEY`。`<役割>` は、役割の名前を大文字の `_` つなぎにしたもの
-   - PAT は、secret `<役割>_TOKEN`
-3. 配布物が読む名前は、雛形が決めた `PECOT_<役割>_*` にする。このリポの運用だけが使う名前には `PECOT_` を付けない
+   - 鍵の名前は、App の名前を大文字の `_` つなぎにした `PECOT_<役割>` で始める
+     - App の鍵は、variable `PECOT_<役割>_APP_CLIENT_ID` と secret `PECOT_<役割>_APP_PRIVATE_KEY`
+     - PAT は、secret `PECOT_<役割>_TOKEN`
+     - App・PAT でない値は、`PECOT_<役割>_<中身>`（例: `PECOT_TEST_REPORT_HISTORY_ROLE_ARN`）
+   - Lambda の環境変数も、役割ごとの値は `PECOT_<役割>_` で始める
+3. 例外は、外の仕組みが名前を決めているものだけにする。今は `CLAUDE_CODE_OAUTH_TOKEN` だけで、claude-code-action の公式の導入（`/install-github-app`）がこの名前で作る
 4. 同じ役割を本番と試験環境に分けるときは、App を `pecot-<役割>` と `pecot-<役割>-sandbox` に分け、鍵の名前は同じにする。どちらの値かは、置くリポで分かれる
 5. 鍵は、その鍵を使うワークフローのあるリポに置く。試験環境の App と鍵は `pecotcraft/pecot-sandbox` だけに置き、このリポには置かない
 6. リポの中で、main の決まった job だけに渡す鍵は、役割の名前の Environment に置く。ほかはリポの Actions に置く
@@ -35,14 +38,14 @@ App や鍵を足す・変えるときは、先にこのページの表を読み�
 | 役割 | App | 名前 | 置き場所 | 使うもの |
 |:---|:---|:---|:---|:---|
 | board-sync | `pecot-board-sync` | `PECOT_BOARD_SYNC_APP_*` | リポ | `pecot-board-sync.yml`（配布物の写し） |
-| release | `pecot-release` | `RELEASE_APP_CLIENT_ID`・`RELEASE_APP_PRIVATE_KEY` | Client ID はリポ、秘密鍵は Environment `release-plan` | `release.yml`。ruleset `main`・`release-tags` の bypass |
-| dependabot-update | `pecot-dependabot-update` | `DEPENDABOT_UPDATE_APP_CLIENT_ID`・`DEPENDABOT_UPDATE_APP_PRIVATE_KEY` | Dependabot の secret | `dependabot-commit.yml`・`dependabot-auto-merge.yml` |
-| dependabot-prs | `pecot-dependabot-prs` | `DEPENDABOT_PRS_APP_*` | リポ。Lambda の分は SSM | `dependabot-prs.yml`、Lambda の webhook |
-| security-alerts | `pecot-security-alerts` | `SECURITY_ALERTS_APP_*` | リポ。Lambda の分は SSM | `security-alerts.yml`、Lambda の webhook |
-| issue-surface-drift | `pecot-issue-surface-drift` | `ISSUE_SURFACE_DRIFT_APP_*` | リポ | `issue-surface-drift.yml` |
-| scheduler | `pecot-scheduler` | Lambda の環境変数 `SCHEDULER_APP_*` と SSM | SSM | Lambda の毎時の起動（4 つの workflow の dispatch） |
-| pages-store | `pecot-pages-store` | `PAGES_STORE_APP_*` | Environment `pages-store` | `pages-deploy.yml`。ruleset `pages-store` の bypass |
-| test-report-history | AWS のロール（App ではない） | `TEST_REPORT_HISTORY_*` | Environment `test-report-history` | `test-report.yml` |
+| release | `pecot-release` | `PECOT_RELEASE_APP_CLIENT_ID`・`PECOT_RELEASE_APP_PRIVATE_KEY` | Client ID はリポ、秘密鍵は Environment `release-plan` | `release.yml`。ruleset `main`・`release-tags` の bypass |
+| dependabot-update | `pecot-dependabot-update` | `PECOT_DEPENDABOT_UPDATE_APP_CLIENT_ID`・`PECOT_DEPENDABOT_UPDATE_APP_PRIVATE_KEY` | Dependabot の secret | `dependabot-commit.yml`・`dependabot-auto-merge.yml` |
+| dependabot-prs | `pecot-dependabot-prs` | `PECOT_DEPENDABOT_PRS_APP_*` | リポ。Lambda の分は SSM | `dependabot-prs.yml`、Lambda の webhook |
+| security-alerts | `pecot-security-alerts` | `PECOT_SECURITY_ALERTS_APP_*` | リポ。Lambda の分は SSM | `security-alerts.yml`、Lambda の webhook |
+| issue-surface-drift | `pecot-issue-surface-drift` | `PECOT_ISSUE_SURFACE_DRIFT_APP_*` | リポ | `issue-surface-drift.yml` |
+| scheduler | `pecot-scheduler` | Lambda の環境変数 `PECOT_SCHEDULER_APP_*` と SSM | SSM | Lambda の毎時の起動（4 つの workflow の dispatch） |
+| pages-store | `pecot-pages-store` | `PECOT_PAGES_STORE_APP_*` | Environment `pages-store` | `pages-deploy.yml`。ruleset `pages-store` の bypass |
+| test-report-history | AWS のロール（App ではない） | `PECOT_TEST_REPORT_HISTORY_*` | Environment `test-report-history` | `test-report.yml` |
 
 Lambda の SSM の鍵は、Actions の鍵とは別に作った秘密鍵です。手順は `.github/board-sync/README.md` にあります。
 
@@ -54,4 +57,4 @@ Lambda の SSM の鍵は、Actions の鍵とは別に作った秘密鍵です。
 | board-sync | `pecot-board-sync-sandbox` | `PECOT_BOARD_SYNC_APP_*` | `pecot-board-sync.yml` の写し |
 | attach | PAT | `PECOT_ATTACH_TOKEN` | `pecot-github-ops.yml` の写し |
 | モデル | — | `CLAUDE_CODE_OAUTH_TOKEN`・`PECOT_AGENT_ANTHROPIC_*` | 配布物の写し |
-| sandbox-ops | `pecot-sandbox-ops` | `SANDBOX_OPS_APP_CLIENT_ID`・`SANDBOX_OPS_APP_PRIVATE_KEY` | 試験環境だけの `sandbox-ops.yml` |
+| sandbox-ops | `pecot-sandbox-ops` | `PECOT_SANDBOX_OPS_APP_CLIENT_ID`・`PECOT_SANDBOX_OPS_APP_PRIVATE_KEY` | 試験環境だけの `sandbox-ops.yml` |
