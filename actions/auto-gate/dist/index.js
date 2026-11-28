@@ -49298,6 +49298,31 @@ class ReposApi extends GitHubClientBase {
         return Buffer.from(requireString$1(jsonField(blob, 'content'), 'blob.content'), 'base64');
     }
     /**
+    Markdown を GitHub の画面と同じ gfm で描いた HTML（REST の POST /markdown）。`#123` などの参照は owner/repository で解く
+    */
+    async renderMarkdown(owner, repository, text) {
+        const response = await this.restRequest('POST', '/markdown', { json: { text, mode: 'gfm', context: `${owner}/${repository}` } });
+        if (!response.isSuccess)
+            this.handleHttpError(response);
+        return response.text;
+    }
+    /**
+    parent の tree に files を足した commit を作り、ブランチの先頭をそこへ進める（REST の git/trees・git/commits・git/refs）。
+    ブランチが parent から動いていれば、force にしないので GitHub が 422 で断る。新しい commit の SHA を返す
+    */
+    async commitFiles(owner, repository, branch, parent, files, message) {
+        const base = repositoryPath(owner, repository);
+        const parentCommit = await this.restJson('GET', `${base}/git/commits/${encodePathSegment(parent)}`);
+        const parentTree = requireString$1(jsonField(jsonField(parentCommit, 'tree'), 'sha'), 'tree.sha');
+        const tree = await this.restJson('POST', `${base}/git/trees`, {
+            json: { base_tree: parentTree, tree: files.map(file => ({ path: file.path, mode: '100644', type: 'blob', content: file.content })) },
+        });
+        const commit = await this.restJson('POST', `${base}/git/commits`, { json: { message, tree: requireString$1(jsonField(tree, 'sha'), 'tree.sha'), parents: [parent] } });
+        const sha = requireString$1(jsonField(commit, 'sha'), 'commit.sha');
+        await this.restJson('PATCH', `${base}/git/refs/heads/${encodePath(branch)}`, { json: { sha, force: false } });
+        return sha;
+    }
+    /**
     ブランチを削除する。保護されたブランチなどは GitHubAPIError
     */
     async deleteBranch(owner, repository, branch) {

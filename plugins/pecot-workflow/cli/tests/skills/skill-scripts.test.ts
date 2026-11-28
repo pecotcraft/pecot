@@ -2,7 +2,9 @@
 // スキルの scripts/ にあるスクリプトを、一時ディレクトリで実際に動かして結果を確かめる。
 // あわせて、スキルの本文がスクリプトを埋め込まず、在るファイルを指していることを確かめる。
 import { type ChildProcess, spawn, spawnSync } from 'node:child_process'
+import { createHash } from 'node:crypto'
 import { chmodSync, existsSync, mkdirSync, readdirSync, readFileSync, symlinkSync } from 'node:fs'
+import { createServer as createHttpServer, type Server } from 'node:http'
 import { createServer } from 'node:net'
 import path from 'node:path'
 
@@ -31,7 +33,8 @@ describe('スキルの本文とスクリプトのファイル', () => {
     { skill: 'skills/w-onboarding/SKILL.md', script: 'scripts/board-url.cjs' },
     { skill: 'skills/w-pr/SKILL.md', script: 'scripts/serve-preview.cjs' },
     { skill: 'skills/w-pr/SKILL.md', script: 'scripts/wait-pr.cjs' },
-    { skill: 'skills/w-pr/SKILL.md', script: 'scripts/push-attach.cjs' },
+    { skill: 'skills/w-pr/SKILL.md', script: 'scripts/push-ops-files.cjs' },
+    { skill: 'skills/w-pr/SKILL.md', script: 'scripts/fetch-render.cjs' },
   ])('$skill は、base directory の $script を node で実行するよう書き、そのファイルが存在する', async ({ skill, script }) => {
     await explains(`スキルの本文とスクリプトの対応のテストです。\`${skill}\` に \`node <このスキルの base directory>/${script}\` の記述があり、そのスクリプトのファイルが存在することを確認します。`)
     expect(readPluginFile(skill)).toContain(`node <このスキルの base directory>/${script}`)
@@ -451,42 +454,49 @@ function snapshot(repository: string): { head: string, index: string, status: st
   }))
 }
 
-describe('w-pr の画像の一時ブランチへの送信', () => {
-  const script = scriptPath('skills/w-pr/scripts/push-attach.cjs')
+function temporaryIndexes(repository: string): readonly string[] {
+  return readdirSync(path.join(repository, '.git')).filter(name => /^pecot-(?:attach|render)-/u.test(name))
+}
+
+describe('w-pr の github-ops に渡すファイルの一時ブランチへの送信', () => {
+  const script = scriptPath('skills/w-pr/scripts/push-ops-files.cjs')
   const png = '\u{89}PNG\r\n\u{1A}\nfake'
 
-  async function pushAttach(repository: string, files: readonly string[]) {
-    return await step('push-attach.cjs を動かす', () => {
-      const result = spawnSync(process.execPath, [script, ...files], { cwd: repository, encoding: 'utf8', env: gitEnvironment() })
-      attachOutput(`node push-attach.cjs ${files.join(' ')}`, result.status ?? undefined, result.stdout, result.stderr)
+  async function pushOpsFiles(repository: string, arguments_: readonly string[]) {
+    return await step('push-ops-files.cjs を動かす', () => {
+      const result = spawnSync(process.execPath, [script, ...arguments_], { cwd: repository, encoding: 'utf8', env: gitEnvironment() })
+      attachOutput(`node push-ops-files.cjs ${arguments_.join(' ')}`, result.status ?? undefined, result.stdout, result.stderr)
       return { status: result.status, stdout: result.stdout, stderr: result.stderr }
     })
   }
 
-  it('画像だけを持ち親の無い commit を pecot-attach/<ID> へ送り、ID とブランチ名を 2 行で出力する', async () => {
-    await explains('`push-attach.cjs` のテストです。2 つの画像を渡した場合に、画像の名前だけを持ち親の無い commit が origin の一時ブランチに入り、メッセージに `[skip ci]` があることを確認します。')
-    const { origin, repository } = prepareAttach({ '.playwright-mcp/a.png': png, 'shots/b.png': 'b' })
-    const result = await pushAttach(repository, ['.playwright-mcp/a.png', 'shots/b.png'])
+  it.for([
+    { operation: 'pr-attach', prefix: 'pecot-attach', files: { '.playwright-mcp/a.png': png, 'shots/b.png': 'b' }, names: ['a.png', 'b.png'] },
+    { operation: 'markdown-render', prefix: 'pecot-render', files: { '.pecot/work/915/a.md': '# a\n', 'notes/b.md': '- b\n' }, names: ['a.md', 'b.md'] },
+  ])('$operation では、渡したファイルだけを持ち親の無い commit を $prefix/<ID> へ送り、ID とブランチ名を 2 行で出力する', async ({ operation, prefix, files, names }) => {
+    await explains(`\`push-ops-files.cjs\` の \`${operation}\` のテストです。2 つのファイルの名前だけを持ち親の無い commit が、origin の \`${prefix}/\` のブランチに入ることを確認します。メッセージが \`${operation} <ID> [skip ci]\` であることも確認します。`)
+    const { origin, repository } = prepareAttach(files)
+    const result = await pushOpsFiles(repository, [operation, ...Object.keys(files)])
     const id = stepSync('標準出力を比べる', () => {
       expect(result).toMatchObject({ status: 0, stderr: '' })
-      const match = /^id=([0-9a-z]{8})\nbranch=pecot-attach\/\1\n$/u.exec(result.stdout)
-      expect(match).not.toBeNull()
+      const match = /^id=([0-9a-z]{8})\nbranch=(\S+)\n$/u.exec(result.stdout)
+      expect(match?.[2]).toBe(`${prefix}/${match?.[1] ?? ''}`)
       return match?.[1] ?? ''
     })
-    const branch = `refs/heads/pecot-attach/${id}`
+    const branch = `refs/heads/${prefix}/${id}`
     stepSync('origin のブランチの tree・親・メッセージを比べる', () => {
       expect(gitForTest(origin, ['for-each-ref', '--format=%(refname)'])).toBe(`${branch}\n`)
-      expect(gitForTest(origin, ['ls-tree', '--format=%(objectmode) %(objecttype) %(path)', branch])).toBe('100644 blob a.png\n100644 blob b.png\n')
-      expect(gitForTest(origin, ['cat-file', 'blob', `${branch}:a.png`])).toBe(png)
+      expect(gitForTest(origin, ['ls-tree', '--format=%(objectmode) %(objecttype) %(path)', branch])).toBe(names.map(name => `100644 blob ${name}\n`).join(''))
+      expect(gitForTest(origin, ['cat-file', 'blob', `${branch}:${names[0] ?? ''}`])).toBe(Object.values(files)[0])
       expect(gitForTest(origin, ['rev-list', '--parents', '-n', '1', branch]).trim().split(' ')).toHaveLength(1)
-      expect(gitForTest(origin, ['log', '-1', '--format=%B', branch]).trim()).toBe(`pecot-attach ${id} [skip ci]`)
+      expect(gitForTest(origin, ['log', '-1', '--format=%B', branch]).trim()).toBe(`${operation} ${id} [skip ci]`)
     })
   })
 
   it('.gitattributes で画像に text の属性が付いていても、改行を変えずに元のバイト列のまま送る', async () => {
-    await explains('`push-attach.cjs` のテストです。`.gitattributes` が `*.png` を `text` にしている場合に、CRLF を含む画像が LF に変換されず、元のバイト列のまま origin のブランチに入ることを確認します。')
+    await explains('`push-ops-files.cjs` のテストです。`.gitattributes` が `*.png` を `text` にしている場合に、CRLF を含む画像が LF に変換されず、元のバイト列のまま origin のブランチに入ることを確認します。')
     const { origin, repository } = prepareAttach({ '.gitattributes': '*.png text\n', 'a.png': png })
-    const result = await pushAttach(repository, ['a.png'])
+    const result = await pushOpsFiles(repository, ['pr-attach', 'a.png'])
     stepSync('origin のブランチの画像のバイト列を比べる', () => {
       expect(result.status).toBe(0)
       const branch = /^branch=(\S+)$/mu.exec(result.stdout)?.[1] ?? ''
@@ -494,41 +504,208 @@ describe('w-pr の画像の一時ブランチへの送信', () => {
     })
   })
 
-  it('画像を送っても、作業ツリー・index・HEAD を変えず、一時の index を残さない', async () => {
-    await explains('`push-attach.cjs` のテストです。送信の前後で `git status`・`git write-tree`・`HEAD` の結果が変わらず、git dir に一時の index のファイルが存在しないことを確認します。')
-    const { repository } = prepareAttach({ '.playwright-mcp/a.png': png })
+  it.for([
+    { operation: 'pr-attach', file: '.playwright-mcp/a.png' },
+    { operation: 'markdown-render', file: '.pecot/work/915/a.md' },
+  ])('$operation でファイルを送っても、作業ツリー・index・HEAD を変えず、一時の index を残さない', async ({ operation, file }) => {
+    await explains(`\`push-ops-files.cjs\` の \`${operation}\` のテストです。送信の前後で \`git status\`・\`git write-tree\`・\`HEAD\` の結果が変わらず、git dir に一時の index のファイルが存在しないことを確認します。`)
+    const { repository } = prepareAttach({ [file]: png })
     const before = snapshot(repository)
-    const result = await pushAttach(repository, ['.playwright-mcp/a.png'])
+    const result = await pushOpsFiles(repository, [operation, file])
     stepSync('前後の状態を比べる', () => {
       expect(result.status).toBe(0)
       expect(snapshot(repository)).toStrictEqual(before)
-      expect(readdirSync(path.join(repository, '.git')).filter(name => name.startsWith('pecot-attach-'))).toStrictEqual([])
+      expect(temporaryIndexes(repository)).toStrictEqual([])
     })
   })
 
   it.for([
-    { name: '同じ名前の画像が 2 つある', files: ['a/shot.png', 'b/shot.png'], message: '同じ名前の画像が 2 つあります（a/shot.png・b/shot.png）' },
-    { name: '存在しないパスがある', files: ['a/shot.png', 'missing.png'], message: 'ファイルではありません（missing.png）' },
-    { name: '画像のパスが無い', files: [], message: '画像のパスがありません' },
-  ])('$name と、何も送らずに終了コード 1 で止まる', async ({ name, files, message }) => {
-    await explains(`\`push-attach.cjs\` の引数の検証のテストです。「${name}」の場合に、origin にブランチを作らず、「${message}」を標準エラーに出力して、終了コード 1 で終了することを確認します。`)
-    const { origin, repository } = prepareAttach({ 'a/shot.png': png, 'b/shot.png': png })
-    const result = await pushAttach(repository, files)
+    { name: '同じ名前のファイルが 2 つある', arguments_: ['pr-attach', 'a/shot.png', 'b/shot.png'], message: '同じ名前のファイルが 2 つあります（a/shot.png・b/shot.png）' },
+    { name: '存在しないパスがある', arguments_: ['pr-attach', 'a/shot.png', 'missing.png'], message: 'ファイルではありません（missing.png）' },
+    { name: 'ファイルのパスが無い', arguments_: ['markdown-render'], message: 'ファイルのパスがありません' },
+    { name: 'markdown-render に .md でないファイルがある', arguments_: ['markdown-render', 'a/shot.md', 'a/shot.png'], message: 'markdown-render に渡せるのは .md のファイルだけです（a/shot.png）' },
+    { name: 'operation が無い', arguments_: [], message: 'operation が pr-attach でも markdown-render でもありません（）' },
+    { name: 'operation が github-ops の別の operation', arguments_: ['pr-merge', 'a/shot.png'], message: 'operation が pr-attach でも markdown-render でもありません（pr-merge）' },
+    { name: 'operation の代わりにファイルのパス', arguments_: ['a/shot.png'], message: 'operation が pr-attach でも markdown-render でもありません（a/shot.png）' },
+  ])('$name と、何も送らずに終了コード 1 で止まる', async ({ name, arguments_, message }) => {
+    await explains(`\`push-ops-files.cjs\` の引数の検証のテストです。「${name}」の場合に、origin にブランチを作らず、「${message}」を標準エラーに出力して、終了コード 1 で終了することを確認します。`)
+    const { origin, repository } = prepareAttach({ 'a/shot.png': png, 'b/shot.png': png, 'a/shot.md': '# a\n' })
+    const result = await pushOpsFiles(repository, arguments_)
     stepSync('終了コード・標準エラー・origin のブランチを比べる', () => {
-      expect(result).toMatchObject({ status: 1, stdout: '', stderr: `画像を送れません: ${message}\n` })
+      expect(result).toMatchObject({ status: 1, stdout: '', stderr: `ファイルを送れません: ${message}\n` })
       expect(gitForTest(origin, ['for-each-ref'])).toBe('')
     })
   })
 
   it('origin へ送れないと、git の理由を標準エラーに出力し、一時の index を残さずに終了コード 1 で止まる', async () => {
-    await explains('`push-attach.cjs` のテストです。`origin` が存在しない場合に、`git push` の失敗を標準エラーに出力し、git dir に一時の index を残さずに終了コード 1 で終了することを確認します。')
+    await explains('`push-ops-files.cjs` のテストです。`origin` が存在しない場合に、`git push` の失敗を標準エラーに出力し、git dir に一時の index を残さずに終了コード 1 で終了することを確認します。')
     const repository = createGitRepository()
     writeTree(repository, { 'a.png': png })
-    const result = await pushAttach(repository, ['a.png'])
+    const result = await pushOpsFiles(repository, ['pr-attach', 'a.png'])
     stepSync('終了コード・標準エラー・git dir を比べる', () => {
       expect(result).toMatchObject({ status: 1, stdout: '' })
-      expect(result.stderr).toMatch(/^画像を送れません: git push が失敗しました: /u)
-      expect(readdirSync(path.join(repository, '.git')).filter(name => name.startsWith('pecot-attach-'))).toStrictEqual([])
+      expect(result.stderr).toMatch(/^ファイルを送れません: git push が失敗しました: /u)
+      expect(temporaryIndexes(repository)).toStrictEqual([])
+    })
+  })
+})
+
+// markdown-render が積んだ形の commit を、origin の pecot-render/<ID> に置く。
+function prepareRender(files: Readonly<Record<string, string>>): { repository: string, branch: string, sha: string } {
+  return stepSync('origin の描画のブランチと作業のリポを用意する', () => {
+    const origin = makeTemporaryDirectory('pecot-origin-')
+    gitForTest(origin, ['init', '-q', '--bare'])
+    const rendered = createGitRepository(files)
+    const branch = 'pecot-render/abcd1234'
+    gitForTest(rendered, ['push', '-q', origin, `HEAD:refs/heads/${branch}`])
+    const repository = createGitRepository({ 'README.md': 'x\n' })
+    gitForTest(repository, ['remote', 'add', 'origin', origin])
+    writeTree(repository, { 'README.md': 'changed\n', 'staged.txt': 'staged\n' })
+    gitForTest(repository, ['add', 'staged.txt'])
+    return { repository, branch, sha: gitForTest(rendered, ['rev-parse', 'HEAD']).trim() }
+  })
+}
+
+describe('w-pr の描いた Markdown の取り出し', () => {
+  const script = scriptPath('skills/w-pr/scripts/fetch-render.cjs')
+  const css = readFileSync(path.join(import.meta.dirname, 'fixtures/github-markdown-light.css'), 'utf8')
+  const html = '<h1>見出し</h1>\n<table>\n<thead>\n<tr>\n<th>a</th>\n</tr>\n</thead>\n</table>\n'
+  let server: Server | undefined
+
+  afterEach(async () => {
+    const running = server
+    server = undefined
+    if (running !== undefined) await new Promise(resolve => running.close(resolve))
+  })
+
+  async function serveCss(body: string): Promise<string> {
+    return await step('CSS の配信を立てる', async () => {
+      const started = createHttpServer((_request, response) => {
+        response.writeHead(200, { 'Content-Type': 'text/plain; charset=utf-8' }).end(body)
+      })
+      server = started
+      await new Promise<void>((resolve) => {
+        started.listen(0, '127.0.0.1', resolve)
+      })
+      const address = started.address()
+      return `http://127.0.0.1:${String(typeof address === 'object' && address !== null ? address.port : 0)}/github-markdown-light.css`
+    })
+  }
+
+  // CSS の配信が同じプロセスにあるので、spawnSync でなく spawn で動かす。
+  async function fetchRender(repository: string, arguments_: readonly string[], cssUrl: string) {
+    return await step('fetch-render.cjs を動かす', async () => {
+      const child = spawn(process.execPath, [script, ...arguments_], { cwd: repository, env: { ...gitEnvironment(), PECOT_RENDER_CSS_URL: cssUrl } })
+      let stdout = ''
+      let stderr = ''
+      child.stdout.setEncoding('utf8').on('data', (chunk: string) => {
+        stdout += chunk
+      })
+      child.stderr.setEncoding('utf8').on('data', (chunk: string) => {
+        stderr += chunk
+      })
+      const status = await new Promise<number | null>((resolve) => {
+        child.on('close', resolve)
+      })
+      attachOutput(`node fetch-render.cjs ${arguments_.join(' ')}`, status ?? undefined, stdout, stderr)
+      return { status, stdout, stderr }
+    })
+  }
+
+  function expectedPage(name: string, body: string): string {
+    return `<!doctype html>
+<html>
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>${name}</title>
+<style>
+${css.trimEnd()}
+.markdown-body {
+  box-sizing: border-box;
+  min-width: 200px;
+  max-width: 980px;
+  margin: 0 auto;
+  padding: 45px;
+}
+
+@media (max-width: 767px) {
+  .markdown-body {
+    padding: 15px;
+  }
+}
+</style>
+</head>
+<body>
+<article class="markdown-body">${body}</article>
+</body>
+</html>
+`
+  }
+
+  it('描いた HTML を github-markdown-css で包んだページを書き出す先に書き、そのパスを 1 行ずつ出力する', async () => {
+    await explains('`fetch-render.cjs` のテストです。`.md` と対の `.html` を持つ commit を渡した場合に、CSS を埋め込んで `article` で包んだページを `.html` ごとに書き、そのパスを標準出力に出力することを確認します。')
+    const { repository, branch, sha } = prepareRender({ 'a.md': '# 見出し\n', 'a.html': html, 'b.md': '- b\n', 'b.html': '<ul>\n<li>b</li>\n</ul>\n' })
+    const result = await fetchRender(repository, [branch, sha, '.pecot/work/915'], await serveCss(css))
+    stepSync('標準出力と書いたページを比べる', () => {
+      expect(result).toMatchObject({ status: 0, stdout: '.pecot/work/915/a.html\n.pecot/work/915/b.html\n', stderr: '' })
+      expect(readdirSync(path.join(repository, '.pecot/work/915'))).toStrictEqual(['a.html', 'b.html'])
+      expect(readOutput(path.join(repository, '.pecot/work/915/a.html'))).toBe(expectedPage('a.html', html))
+      expect(readOutput(path.join(repository, '.pecot/work/915/b.html'))).toBe(expectedPage('b.html', '<ul>\n<li>b</li>\n</ul>\n'))
+    })
+  })
+
+  it('取り出しても、作業ツリー・index・HEAD を変えず、remote-tracking のブランチを作らない', async () => {
+    await explains('`fetch-render.cjs` のテストです。リポの外へ書き出したときの前後で、`git status`・`git write-tree`・`HEAD` の結果が変わらず、`refs/remotes/` の参照が存在しないことを確認します。')
+    const { repository, branch, sha } = prepareRender({ 'a.md': '# 見出し\n', 'a.html': html })
+    const before = snapshot(repository)
+    const result = await fetchRender(repository, [branch, sha, makeTemporaryDirectory()], await serveCss(css))
+    stepSync('前後の状態と参照を比べる', () => {
+      expect(result.status).toBe(0)
+      expect(snapshot(repository)).toStrictEqual(before)
+      expect(gitForTest(repository, ['for-each-ref', '--format=%(refname)'])).toBe('refs/heads/main\n')
+    })
+  })
+
+  it.for([
+    { name: 'ブランチの先頭が result の sha と違う', files: { 'a.md': '# a\n', 'a.html': html }, message: `pecot-render/abcd1234 の先頭が result の sha と違います（<sha>・${'0'.repeat(40)}）`, sha: '0'.repeat(40) },
+    { name: '.md と対の .html が無い', files: { 'a.md': '# a\n', 'a.html': html, 'b.md': '- b\n' }, message: '描いた HTML がありません（b.html）', sha: undefined },
+    { name: 'commit に .md が無い', files: { 'a.html': html }, message: 'pecot-render/abcd1234 の commit に .md がありません', sha: undefined },
+  ])('$name と、何も書かずに終了コード 1 で止まる', async ({ name, files, message, sha }) => {
+    await explains(`\`fetch-render.cjs\` の commit の検証のテストです。「${name}」場合に、書き出す先に何も書かず、理由を標準エラーに出力して、終了コード 1 で終了することを確認します。`)
+    const prepared = prepareRender(files)
+    const destination = makeTemporaryDirectory()
+    const result = await fetchRender(prepared.repository, [prepared.branch, sha ?? prepared.sha, destination], await serveCss(css))
+    stepSync('終了コード・標準エラー・書き出す先を比べる', () => {
+      expect(result).toMatchObject({ status: 1, stdout: '', stderr: `描画を取り出せません: ${message.replace('<sha>', () => prepared.sha)}\n` })
+      expect(readdirSync(destination)).toStrictEqual([])
+    })
+  })
+
+  it('取った CSS の sha256 が版の固定の値と違うと、何も書かずに終了コード 1 で止まる', async () => {
+    await explains('`fetch-render.cjs` のテストです。配信された CSS の sha256 がスクリプトに書いた値と違う場合に、ページを書かず、取った CSS の sha256 を標準エラーに出力して、終了コード 1 で終了することを確認します。')
+    const { repository, branch, sha } = prepareRender({ 'a.md': '# a\n', 'a.html': html })
+    const destination = makeTemporaryDirectory()
+    const tampered = `${css}\n.markdown-body { color: red; }\n`
+    const result = await fetchRender(repository, [branch, sha, destination], await serveCss(tampered))
+    stepSync('終了コード・標準エラー・書き出す先を比べる', () => {
+      const digest = createHash('sha256').update(tampered).digest('hex')
+      expect(result).toMatchObject({ status: 1, stdout: '', stderr: `描画を取り出せません: CSS の sha256 が違います（${digest}）\n` })
+      expect(readdirSync(destination)).toStrictEqual([])
+    })
+  })
+
+  it.for([
+    { name: 'ブランチが pecot-render/ で始まらない', arguments_: ['pecot-attach/abcd1234', 'a'.repeat(40), 'out'], message: 'ブランチが pecot-render/ で始まりません（pecot-attach/abcd1234）' },
+    { name: 'sha が短い', arguments_: ['pecot-render/abcd1234', 'abc1234', 'out'], message: 'sha が commit の完全な SHA ではありません（abc1234）' },
+    { name: '書き出す先が無い', arguments_: ['pecot-render/abcd1234', 'a'.repeat(40)], message: '書き出す先がありません' },
+  ])('$name と、取らずに終了コード 1 で止まる', async ({ name, arguments_, message }) => {
+    await explains(`\`fetch-render.cjs\` の引数の検証のテストです。「${name}」の場合に、origin から取らず、「${message}」を標準エラーに出力して、終了コード 1 で終了することを確認します。`)
+    const { repository } = prepareRender({ 'a.md': '# a\n', 'a.html': html })
+    const result = await fetchRender(repository, arguments_, await serveCss(css))
+    stepSync('終了コード・標準エラー・FETCH_HEAD を比べる', () => {
+      expect(result).toMatchObject({ status: 1, stdout: '', stderr: `描画を取り出せません: ${message}\n` })
+      expect(existsSync(path.join(repository, '.git/FETCH_HEAD'))).toBe(false)
     })
   })
 })

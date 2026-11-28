@@ -14,6 +14,7 @@
 | `workflow-doctor` | secret と variable の名前と、置いた雛形を読む | — |
 | `release-create` | リリースを作る | `release_check` |
 | `pr-attach` | gh が動かないクラウドのスレッドで、PR の本文に画像を載せる（w-pr） | — |
+| `markdown-render` | スクリーンショット用の Markdown を、GitHub と同じ HTML にする（w-pr） | — |
 
 operation ごとの params と result は、pecotcraft/pecot の `actions/README.md` の「github-ops の操作」にある。
 
@@ -35,6 +36,7 @@ operation ごとの params と result は、pecotcraft/pecot の `actions/README
 - JSON が `"ok": false`。`error.kind` と `error.message` も示す
 - 起動から 10 分たっても終わらない
 - 実行が見つからない。リポに `pecot-github-ops.yml` が無ければ、`workflow_install` で置くよう伝える
+- 起動を 422 で断られた。置いた雛形が古く、`operation` の選択肢にその操作が無い。`workflow_install` で置き直すよう伝える
 
 `error.kind` ごとの直し方は次のとおり。
 
@@ -55,6 +57,7 @@ GitHub が 5xx を返しても、書き込みが済んでいることがある�
 | `stack-register` | 子 PR の base（`pull_request_read`） |
 | `project-fields`・`project-view` | `projects_list`（`list_project_fields`）・`projects_get` |
 | `release-create` | `get_release_by_tag` |
-| `pr-attach` | `pull_request_read` で、本文の画像の参照が user-attachments の URL に変わったか。一時ブランチは消えているので、やり直すときは `push-attach.cjs` から打ち直す |
+| `pr-attach` | `pull_request_read` で、本文の画像の参照が user-attachments の URL に変わったか。一時ブランチは消えているので、やり直すときは `push-ops-files.cjs` から打ち直す |
+| `markdown-render` | `list_commits`（`sha` に一時ブランチ）で、先頭の commit が `.html` を足したものか。書けていない一時ブランチは、`push-ops-files.cjs` から打ち直す |
 
 書けていれば、やり直さずに先へ進む。書けていなければ、同じ params で起動し直す。

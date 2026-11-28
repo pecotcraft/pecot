@@ -49,3 +49,7 @@ export const PR_ATTACH_PARAMS = z.strictObject({
   pr: NUMBER,
   branch: z.string().refine(value => /^pecot-attach\/(?!.*\.\.)[\w./-]+$/u.test(value), 'a branch name that starts with pecot-attach/'),
 })
+
+export const MARKDOWN_RENDER_PARAMS = z.strictObject({
+  branch: z.string().refine(value => /^pecot-render\/(?!.*\.\.)[\w./-]+$/u.test(value), 'a branch name that starts with pecot-render/'),
+})
