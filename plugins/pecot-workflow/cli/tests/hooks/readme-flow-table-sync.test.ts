@@ -13,6 +13,7 @@ import { toArray, toRecord } from './_helpers/json.js'
 import { hooksDirectory, pluginRoot } from './_helpers/paths.js'
 import { parseJson, splitLines } from './_helpers/text.js'
 import { explains } from '../_helpers/explains.js'
+import { stepSync } from '../_helpers/step.js'
 
 // 表の「lib ディスパッチ」列に現れる総称表記。lib 名の突合の対象から外す。ここに無い非 lib 名のトークンは落とす。
 const GENERIC_LIB_LABELS: ReadonlySet<string> = new Set(['コアガード群'])
@@ -299,65 +300,86 @@ function libsOf(libsByScript: ReadonlyMap<string, ReadonlySet<string>>, name: st
 describe('README のフロー表', () => {
   it('表の第 2 列のスクリプトは、hooks.json の command の basename と集合として一致する', async () => {
     await explains('README のフロー表のテストです。表の第 2 列のスクリプトと `hooks.json` の `command` の basename を比較した場合に、集合として一致し、片方だけに存在するものがないことを確認します。')
-    const table = new Set(flowRows().flatMap(row => expandPattern(row.scriptPattern)))
-    const configured = new Set(hooksJsonEntries().map(entry => entry.name))
-    expect(difference(table, configured), 'README フロー表にあるが hooks.json に登録されていないスクリプト（表の削除抜け、または hooks.json への追記抜け）').toEqual([])
-    expect(difference(configured, table), 'hooks.json に登録されているが README フロー表に無いスクリプト（表への追記抜け）').toEqual([])
+    const table = stepSync('README のフロー表のスクリプトを読む', () => new Set(flowRows().flatMap(row => expandPattern(row.scriptPattern))))
+    const configured = stepSync('hooks.json の command を読む', () => new Set(hooksJsonEntries().map(entry => entry.name)))
+    stepSync('表と hooks.json のスクリプトを比べる', () => {
+      expect(difference(table, configured), 'README フロー表にあるが hooks.json に登録されていないスクリプト（表の削除抜け、または hooks.json への追記抜け）').toEqual([])
+      expect(difference(configured, table), 'hooks.json に登録されているが README フロー表に無いスクリプト（表への追記抜け）').toEqual([])
+    })
   })
 
   it('表の (トリガー, スクリプト) の対応は、hooks.json の対応と 3 要素の組で一致する', async () => {
     await explains('README のフロー表のテストです。表の（トリガー, スクリプト）の対応と `hooks.json` の対応を比較した場合に、イベント・matcher・スクリプトの 3 要素の組で一致することを確認します。')
-    const rows = flowRows()
-    const patterns = rows.map(row => row.scriptPattern)
-    const table = new Set(rows.flatMap(row => row.matchers.map(matcher => tripleKey(row.event, matcher, row.scriptPattern))))
-    const configured = normalizeToPatterns(hooksJsonEntries(), patterns)
-    expect(difference(table, configured), 'README フロー表にあるが hooks.json に無い (イベント, matcher, スクリプト) の対応').toEqual([])
-    expect(difference(configured, table), 'hooks.json にあるが README フロー表に無い (イベント, matcher, スクリプト) の対応').toEqual([])
+    const rows = stepSync('README のフロー表を読む', () => flowRows())
+    const table = stepSync('表の 3 要素の組を作る', () => new Set(rows.flatMap(row => row.matchers.map(matcher => tripleKey(row.event, matcher, row.scriptPattern)))))
+    const configured = stepSync('hooks.json の 3 要素の組を作る', () => normalizeToPatterns(hooksJsonEntries(), rows.map(row => row.scriptPattern)))
+    stepSync('表と hooks.json の組を比べる', () => {
+      expect(difference(table, configured), 'README フロー表にあるが hooks.json に無い (イベント, matcher, スクリプト) の対応').toEqual([])
+      expect(difference(configured, table), 'hooks.json にあるが README フロー表に無い (イベント, matcher, スクリプト) の対応').toEqual([])
+    })
   })
 
   it('表の lib ディスパッチ列は、エントリスクリプトの実呼び出しと行単位で一致する', async () => {
     await explains('README のフロー表のテストです。表の lib ディスパッチ列とエントリスクリプトの実際の呼び出しを比較した場合に、行ごとに一致し、表と実体の過不足がないことを確認します。')
-    const expected = new Map<string, ReadonlySet<string>>()
-    for (const row of flowRows()) {
-      for (const name of expandPattern(row.scriptPattern)) expected.set(name, row.libs)
-    }
-    // スキルの frontmatter から呼ぶエントリは、hooks.json に無いので図に載せない。
-    const fromSkills = skillHookEntryNames()
-    expect(fromSkills.size, 'スキルの frontmatter から呼ぶエントリ').toBeGreaterThan(0)
-    const actual = new Map(globSync('*.sh', { cwd: hooksDirectory }).filter(name => !fromSkills.has(name)).toSorted(compareStrings).map(name => [name, dispatchedLibs(path.join(hooksDirectory, name))]))
+    const expected = stepSync('README のフロー表の lib を読む', () => {
+      const libsByScript = new Map<string, ReadonlySet<string>>()
+      for (const row of flowRows()) {
+        for (const name of expandPattern(row.scriptPattern)) libsByScript.set(name, row.libs)
+      }
+      return libsByScript
+    })
+    const actual = stepSync('エントリスクリプトの実呼び出しを読む', () => {
+      // スキルの frontmatter から呼ぶエントリは、hooks.json に無いので図に載せない。
+      const fromSkills = skillHookEntryNames()
+      expect(fromSkills.size, 'スキルの frontmatter から呼ぶエントリ').toBeGreaterThan(0)
+      return new Map(globSync('*.sh', { cwd: hooksDirectory }).filter(name => !fromSkills.has(name)).toSorted(compareStrings).map(name => [name, dispatchedLibs(path.join(hooksDirectory, name))]))
+    })
 
-    const expectedNames = new Set(expected.keys())
-    const actualNames = new Set(actual.keys())
-    expect(difference(expectedNames, actualNames), 'README フロー表に載っているが hooks/ 直下に実体が無いスクリプト').toEqual([])
-    expect(difference(actualNames, expectedNames), 'hooks/ 直下に実体があるが README フロー表に載っていないスクリプト').toEqual([])
+    stepSync('表と実体のスクリプトの名前を比べる', () => {
+      const expectedNames = new Set(expected.keys())
+      const actualNames = new Set(actual.keys())
+      expect(difference(expectedNames, actualNames), 'README フロー表に載っているが hooks/ 直下に実体が無いスクリプト').toEqual([])
+      expect(difference(actualNames, expectedNames), 'hooks/ 直下に実体があるが README フロー表に載っていないスクリプト').toEqual([])
+    })
 
-    const mismatches: [string, string[], string[]][] = []
-    for (const name of sorted(expected.keys())) {
-      const tableSide = libsOf(expected, name)
-      const scriptSide = libsOf(actual, name)
-      const missing = difference(tableSide, scriptSide)
-      const extra = difference(scriptSide, tableSide)
-      if (missing.length > 0 || extra.length > 0) mismatches.push([name, missing, extra])
-    }
-    expect(mismatches, 'README フロー表の lib ディスパッチとスクリプト実体の不一致（スクリプト、表側の差分、実体側の差分）').toEqual([])
+    stepSync('表と実体の lib の過不足を比べる', () => {
+      const mismatches: [string, string[], string[]][] = []
+      for (const name of sorted(expected.keys())) {
+        const tableSide = libsOf(expected, name)
+        const scriptSide = libsOf(actual, name)
+        const missing = difference(tableSide, scriptSide)
+        const extra = difference(scriptSide, tableSide)
+        if (missing.length > 0 || extra.length > 0) mismatches.push([name, missing, extra])
+      }
+      expect(mismatches, 'README フロー表の lib ディスパッチとスクリプト実体の不一致（スクリプト、表側の差分、実体側の差分）').toEqual([])
+    })
   })
 
   it('表の中継先 lib は、中継元ディスパッチャの実呼び出しと一致する', async () => {
     await explains('README のフロー表のテストです。表の中継先 lib と中継元ディスパッチャの実際の呼び出しを比較した場合に、過不足なく一致することを確認します。')
-    const relayRows: { row: FlowRow, relayVia: string }[] = []
-    for (const row of flowRows()) {
-      if (row.relayVia !== undefined) relayRows.push({ row, relayVia: row.relayVia })
-    }
-    expect(relayRows.length, 'フロー表に中継記述（`<ディスパッチャ> → <中継先>`）が 1 行もありません。中継を廃止した場合は本テストの RELAY_DISPATCHERS も更新すること').toBeGreaterThan(0)
+    const relayRows = stepSync('README のフロー表の中継の行を読む', () => {
+      const found: { row: FlowRow, relayVia: string }[] = []
+      for (const row of flowRows()) {
+        if (row.relayVia !== undefined) found.push({ row, relayVia: row.relayVia })
+      }
+      return found
+    })
+    stepSync('中継の行があることを比べる', () => {
+      expect(relayRows.length, 'フロー表に中継記述（`<ディスパッチャ> → <中継先>`）が 1 行もありません。中継を廃止した場合は本テストの RELAY_DISPATCHERS も更新すること').toBeGreaterThan(0)
+    })
     for (const { row, relayVia } of relayRows) {
       for (const name of expandPattern(row.scriptPattern)) {
-        const entryDispatch = dispatchedPaths(path.join(hooksDirectory, name))
-        // 表が中継元とする lib が、実際にそのエントリから呼ばれていることも確かめる。
-        const called = formatSets(sorted(entryDispatch.keys()))
-        expect(entryDispatch.has(relayVia), `${name} は表が中継元とする \`${relayVia}\` を呼んでいません（実呼び出し: ${called}、行: ${JSON.stringify(row.raw)}）`).toBe(true)
-        const actual = new Set(dispatchedPaths(entryDispatch.get(relayVia) ?? '').keys())
-        expect(difference(row.relayLibs, actual), `README フロー表にあるが \`${relayVia}\` から呼ばれていない中継先（表の削除抜け）`).toEqual([])
-        expect(difference(actual, row.relayLibs), `\`${relayVia}\` から呼ばれているが README フロー表に無い中継先（表への追記抜け）`).toEqual([])
+        const entryDispatch = stepSync('エントリの実呼び出しを読む', () => dispatchedPaths(path.join(hooksDirectory, name)))
+        stepSync('中継元が呼ばれていることを比べる', () => {
+          // 表が中継元とする lib が、実際にそのエントリから呼ばれていることも確かめる。
+          const called = formatSets(sorted(entryDispatch.keys()))
+          expect(entryDispatch.has(relayVia), `${name} は表が中継元とする \`${relayVia}\` を呼んでいません（実呼び出し: ${called}、行: ${JSON.stringify(row.raw)}）`).toBe(true)
+        })
+        const actual = stepSync('中継元の実呼び出しを読む', () => new Set(dispatchedPaths(entryDispatch.get(relayVia) ?? '').keys()))
+        stepSync('表と中継先の過不足を比べる', () => {
+          expect(difference(row.relayLibs, actual), `README フロー表にあるが \`${relayVia}\` から呼ばれていない中継先（表の削除抜け）`).toEqual([])
+          expect(difference(actual, row.relayLibs), `\`${relayVia}\` から呼ばれているが README フロー表に無い中継先（表への追記抜け）`).toEqual([])
+        })
       }
     }
   })
