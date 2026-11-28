@@ -4,6 +4,15 @@ import { classifyAthenaQuery } from '../athena-query.js'
 import { explains } from '../../../tests/_helpers/explains.js'
 import { stepSync } from '../../../tests/_helpers/step.js'
 
+// 結果をクエリで引けるようにし、落ちたときの差分にクエリを出す。
+function classifyEach(queries: readonly string[]): Record<string, unknown> {
+  return Object.fromEntries(queries.map(query => [query, classifyAthenaQuery(query)]))
+}
+
+function expectEach(queries: readonly string[], expected: Readonly<Record<string, unknown>>): Record<string, unknown> {
+  return Object.fromEntries(queries.map(query => [query, expected]))
+}
+
 /**
 research R6 が許可すると定めたクエリ。
 */
@@ -72,26 +81,19 @@ describe('classifyAthenaQuery', () => {
 
   it('空のクエリは、理由を empty として拒否する', async () => {
     await explains('Athena のクエリが参照専用かを判定する `classifyAthenaQuery` のテストです。空文字、空白と改行だけ、コメントだけのクエリを渡した場合に、理由が `empty` の拒否を返すことを確認します。')
-    const results = stepSync('空のクエリを判定する', () => [
-      classifyAthenaQuery(''),
-      classifyAthenaQuery('   \n  '),
-      classifyAthenaQuery('-- コメントだけ'),
-    ])
+    const queries = ['', '   \n  ', '-- コメントだけ']
+    const results = stepSync('空のクエリを判定する', () => classifyEach(queries))
     stepSync('拒否の理由を比べる', () => {
-      for (const result of results) {
-        expect(result).toMatchObject({ allowed: false, reason: 'empty' })
-      }
+      expect(results).toMatchObject(expectEach(queries, { allowed: false, reason: 'empty' }))
     })
   })
 
   it('文字列リテラルの中の ; は、文の区切りとして扱わない', async () => {
     await explains('Athena のクエリが参照専用かを判定する `classifyAthenaQuery` のテストです。`SELECT \';\'` のように `;` を文字列リテラルの中に含むクエリを渡した場合に、1 つの文として許可することを確認します。')
-    const results = stepSync('リテラルの中に ; を含むクエリを判定する', () => [
-      classifyAthenaQuery('SELECT \';\''),
-      classifyAthenaQuery('SELECT \'a; DROP TABLE t\' FROM orders'),
-    ])
+    const queries = ['SELECT \';\'', 'SELECT \'a; DROP TABLE t\' FROM orders']
+    const results = stepSync('リテラルの中に ; を含むクエリを判定する', () => classifyEach(queries))
     stepSync('許可を比べる', () => {
-      expect(results).toEqual([{ allowed: true }, { allowed: true }])
+      expect(results).toEqual(expectEach(queries, { allowed: true }))
     })
   })
 
@@ -106,24 +108,20 @@ describe('classifyAthenaQuery', () => {
 
   it('文字列リテラルの中の -- と /* は、コメントの開始として扱わない', async () => {
     await explains('Athena のクエリが参照専用かを判定する `classifyAthenaQuery` のテストです。`SELECT \'-- x\' FROM orders` のようにコメントの開始記号を文字列リテラルの中に含むクエリを渡した場合に、許可することを確認します。')
-    const results = stepSync('リテラルの中にコメントの開始記号を含むクエリを判定する', () => [
-      classifyAthenaQuery('SELECT \'-- x\' FROM orders'),
-      classifyAthenaQuery('SELECT \'/* x\' FROM orders'),
-    ])
+    const queries = ['SELECT \'-- x\' FROM orders', 'SELECT \'/* x\' FROM orders']
+    const results = stepSync('リテラルの中にコメントの開始記号を含むクエリを判定する', () => classifyEach(queries))
     stepSync('許可を比べる', () => {
-      expect(results).toEqual([{ allowed: true }, { allowed: true }])
+      expect(results).toEqual(expectEach(queries, { allowed: true }))
     })
   })
 
   it('引用符を 2 つ重ねたエスケープは、リテラルの途中として扱い、閉じたことにしない', async () => {
     await explains('Athena のクエリが参照専用かを判定する `classifyAthenaQuery` のテストです。`\'it\'\'s; ok\'` のように引用符を 2 つ重ねたリテラルを渡した場合に、その後ろの `;` を区切りとせず、許可することを確認します。')
     // Trino のエスケープは引用符の 2 重化のみ。'' の後も同じリテラルが続く。
-    const results = stepSync('引用符を重ねたクエリを判定する', () => [
-      classifyAthenaQuery('SELECT \'it\'\'s; ok\' FROM orders'),
-      classifyAthenaQuery('SELECT "a""b" FROM orders'),
-    ])
+    const queries = ['SELECT \'it\'\'s; ok\' FROM orders', 'SELECT "a""b" FROM orders']
+    const results = stepSync('引用符を重ねたクエリを判定する', () => classifyEach(queries))
     stepSync('許可を比べる', () => {
-      expect(results).toEqual([{ allowed: true }, { allowed: true }])
+      expect(results).toEqual(expectEach(queries, { allowed: true }))
     })
   })
 
@@ -140,15 +138,10 @@ describe('classifyAthenaQuery', () => {
   it('閉じていないリテラルやコメントを含むクエリは、理由を unterminated として拒否する', async () => {
     await explains('Athena のクエリが参照専用かを判定する `classifyAthenaQuery` のテストです。引用符やコメントが閉じていないクエリを渡した場合に、変更系とは別の理由 `unterminated` で拒否し、メッセージに `not closed` を含めることを確認します。')
     // 変更系とは別 reason にする。reason だけを見る呼び出し元が「変更系だから拒否」と誤読しない。
-    const results = stepSync('閉じていないクエリを判定する', () => [
-      classifyAthenaQuery('SELECT \'abc'),
-      classifyAthenaQuery('SELECT "abc'),
-      classifyAthenaQuery('/* 閉じていない SELECT 1'),
-    ])
+    const queries = ['SELECT \'abc', 'SELECT "abc', '/* 閉じていない SELECT 1']
+    const results = stepSync('閉じていないクエリを判定する', () => classifyEach(queries))
     stepSync('拒否の理由を比べる', () => {
-      for (const result of results) {
-        expect(result).toMatchObject({ allowed: false, reason: 'unterminated' })
-      }
+      expect(results).toMatchObject(expectEach(queries, { allowed: false, reason: 'unterminated' }))
     })
 
     const rejected = stepSync('閉じていないリテラルのクエリを判定する', () => classifyAthenaQuery('SELECT \'abc'))
@@ -159,17 +152,16 @@ describe('classifyAthenaQuery', () => {
 
   it('EXPLAIN の修飾語とオプションを取り除き、内側のクエリで判定する', async () => {
     await explains('Athena のクエリが参照専用かを判定する `classifyAthenaQuery` のテストです。`EXPLAIN ANALYZE` や `EXPLAIN (TYPE DISTRIBUTED)` のように修飾語やオプションが付いた参照クエリを渡した場合に、許可することを確認します。')
-    const results = stepSync('EXPLAIN の付いたクエリを判定する', () => [
-      classifyAthenaQuery('EXPLAIN ANALYZE SELECT 1'),
-      classifyAthenaQuery('EXPLAIN ANALYZE VERBOSE SELECT 1'),
-      classifyAthenaQuery('EXPLAIN VERBOSE ANALYZE SELECT 1'),
-      classifyAthenaQuery('EXPLAIN (TYPE DISTRIBUTED) SELECT 1'),
-      classifyAthenaQuery('EXPLAIN (TYPE LOGICAL, FORMAT (TEXT)) SELECT 1'),
-    ])
+    const queries = [
+      'EXPLAIN ANALYZE SELECT 1',
+      'EXPLAIN ANALYZE VERBOSE SELECT 1',
+      'EXPLAIN VERBOSE ANALYZE SELECT 1',
+      'EXPLAIN (TYPE DISTRIBUTED) SELECT 1',
+      'EXPLAIN (TYPE LOGICAL, FORMAT (TEXT)) SELECT 1',
+    ]
+    const results = stepSync('EXPLAIN の付いたクエリを判定する', () => classifyEach(queries))
     stepSync('許可を比べる', () => {
-      for (const result of results) {
-        expect(result).toEqual({ allowed: true })
-      }
+      expect(results).toEqual(expectEach(queries, { allowed: true }))
     })
   })
 
@@ -184,14 +176,10 @@ describe('classifyAthenaQuery', () => {
 
   it('EXPLAIN の内側が変更系のクエリ、または空のときは、理由を not-read-only として拒否する', async () => {
     await explains('Athena のクエリが参照専用かを判定する `classifyAthenaQuery` のテストです。`EXPLAIN (TYPE DISTRIBUTED) DROP TABLE orders` などは、`not-read-only` として拒否されることを確認します。')
-    const results = stepSync('内側が変更系または空のクエリを判定する', () => [
-      classifyAthenaQuery('EXPLAIN (TYPE DISTRIBUTED) DROP TABLE orders'),
-      classifyAthenaQuery('EXPLAIN'),
-    ])
+    const queries = ['EXPLAIN (TYPE DISTRIBUTED) DROP TABLE orders', 'EXPLAIN']
+    const results = stepSync('内側が変更系または空のクエリを判定する', () => classifyEach(queries))
     stepSync('拒否の理由を比べる', () => {
-      for (const result of results) {
-        expect(result).toMatchObject({ allowed: false, reason: 'not-read-only' })
-      }
+      expect(results).toMatchObject(expectEach(queries, { allowed: false, reason: 'not-read-only' }))
     })
   })
 

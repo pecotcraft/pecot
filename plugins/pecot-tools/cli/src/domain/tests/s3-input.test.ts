@@ -4,16 +4,22 @@ import { validateS3ListUri } from '../s3-input.js'
 import { explains } from '../../../tests/_helpers/explains.js'
 import { stepSync } from '../../../tests/_helpers/step.js'
 
+// 結果を URI で引けるようにし、落ちたときの差分に URI を出す。
+function validateEach(uris: readonly string[]): Record<string, unknown> {
+  return Object.fromEntries(uris.map(uri => [uri, validateS3ListUri(uri)]))
+}
+
+function expectEach(uris: readonly string[], expected: unknown): Record<string, unknown> {
+  return Object.fromEntries(uris.map(uri => [uri, expected]))
+}
+
 describe('validateS3ListUri', () => {
   it('S3 の URI にバケット名だけの場合も prefix を含む場合も、受け付ける', async () => {
     await explains('S3 の一覧の対象を検証する `validateS3ListUri` のテストです。`s3://example-bucket` のようにバケット名だけの URI と、prefix やオブジェクトのキーを含む URI の両方で、エラーを返さないことを確認します。')
-    const results = stepSync('URI を検証する', () => [
-      validateS3ListUri('s3://example-bucket'),
-      validateS3ListUri('s3://example-bucket/prefix/'),
-      validateS3ListUri('s3://example-bucket/prefix/report.json'),
-    ])
+    const uris = ['s3://example-bucket', 's3://example-bucket/prefix/', 's3://example-bucket/prefix/report.json']
+    const results = stepSync('URI を検証する', () => validateEach(uris))
     stepSync('エラーが無いことを比べる', () => {
-      expect(results).toEqual([undefined, undefined, undefined])
+      expect(results).toEqual(expectEach(uris, undefined))
     })
   })
 
@@ -27,15 +33,10 @@ describe('validateS3ListUri', () => {
 
   it('s3 以外のスキームの URI とローカルパスは、s3:// の形式を示すエラーで拒否する', async () => {
     await explains('S3 の一覧の対象を検証する `validateS3ListUri` のテストです。`/var/data` や `https://example.com/` のように `s3://` で始まらない値を渡した場合に、`s3://` を含むエラーメッセージを返すことを確認します。')
-    const results = stepSync('URI を検証する', () => [
-      validateS3ListUri('/var/data'),
-      validateS3ListUri('https://example.com/'),
-      validateS3ListUri('example-bucket'),
-    ])
+    const uris = ['/var/data', 'https://example.com/', 'example-bucket']
+    const results = stepSync('URI を検証する', () => validateEach(uris))
     stepSync('エラーメッセージを比べる', () => {
-      for (const result of results) {
-        expect(result).toContain('s3://')
-      }
+      expect(results).toEqual(expectEach(uris, expect.stringContaining('s3://')))
     })
   })
 })

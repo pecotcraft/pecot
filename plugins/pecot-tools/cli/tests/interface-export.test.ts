@@ -123,17 +123,18 @@ describe('generated.json の書き出し', () => {
 
   it('--check と --write 以外の引数を渡すと、使い方の行を出力して終了コード 2 で終わる', async () => {
     await explains('ツールの一覧から `interface/generated.json` を書き出す仕組みのテストです。引数なし、未知の引数、`--check` と `--write` の同時指定の場合に、標準エラー出力へ使い方を出力し、終了コードが `2` になることを確認します。')
+    const argvs = [[], ['--other'], ['--check', '--write']]
+    // 結果を引数で引けるようにし、落ちたときの差分に引数を出す。
     const results = await step('不正な引数で実行する', async () => {
-      const captured = []
-      for (const argv of [[], ['--other'], ['--check', '--write']]) {
-        captured.push(await capture(argv))
+      const captured: Record<string, unknown> = {}
+      for (const argv of argvs) {
+        captured[JSON.stringify(argv)] = await capture(argv)
       }
       return captured
     })
     stepSync('終了コードと出力を比べる', () => {
-      for (const result of results) {
-        expect(result).toEqual({ code: 2, stdout: '', stderr: 'usage: export-interface (--check | --write)\n' })
-      }
+      const usage = { code: 2, stdout: '', stderr: 'usage: export-interface (--check | --write)\n' }
+      expect(results).toEqual(Object.fromEntries(argvs.map(argv => [JSON.stringify(argv), usage])))
     })
   })
 
