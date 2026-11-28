@@ -112,7 +112,7 @@ Markdown は、github-ops の `markdown-render` に GitHub の描画（`POST /ma
    ```
 
 3. [github-ops で書く](../w-help/references/github-ops.md) に従い、`markdown-render` を起動して結果を読む。`request_id` は控えた ID、`params` は `{"branch":"pecot-render/<ID>"}` にする
-4. 結果の `sha` を渡して、描いた HTML を取る。`.pecot/work/<Issue番号>/<名前>.html` に、github-markdown-css で包んだページが書かれる
+4. 結果の `sha` を渡して、描いた HTML を取る。5xx の後に書けていたと確かめたときは、一時ブランチの先頭の commit の SHA を渡す。`.pecot/work/<Issue番号>/<名前>.html` に、github-markdown-css で包んだページが書かれる
 
    ```bash
    node <このスキルの base directory>/scripts/fetch-render.cjs pecot-render/<ID> <sha> .pecot/work/<Issue番号>

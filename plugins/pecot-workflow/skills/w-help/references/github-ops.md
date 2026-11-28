@@ -58,6 +58,6 @@ GitHub が 5xx を返しても、書き込みが済んでいることがある�
 | `project-fields`・`project-view` | `projects_list`（`list_project_fields`）・`projects_get` |
 | `release-create` | `get_release_by_tag` |
 | `pr-attach` | `pull_request_read` で、本文の画像の参照が user-attachments の URL に変わったか。一時ブランチは消えているので、やり直すときは `push-ops-files.cjs` から打ち直す |
-| `markdown-render` | `list_commits`（`sha` に一時ブランチ）で、先頭の commit が `.html` を足したものか。書けていない一時ブランチは、`push-ops-files.cjs` から打ち直す |
+| `markdown-render` | `list_commits`（`sha` に一時ブランチ）で、先頭の commit が `.html` を足したものか。足していれば、その commit の SHA を `fetch-render.cjs` に渡す。一時ブランチは残るので、書けていなければ同じ params で起動し直す |
 
 書けていれば、やり直さずに先へ進む。書けていなければ、同じ params で起動し直す。
