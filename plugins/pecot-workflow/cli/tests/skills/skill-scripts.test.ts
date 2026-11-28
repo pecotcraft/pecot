@@ -507,8 +507,8 @@ describe('w-pr の github-ops に渡すファイルの一時ブランチへの�
   it.for([
     { operation: 'pr-attach', file: '.playwright-mcp/a.png' },
     { operation: 'markdown-render', file: '.pecot/work/915/a.md' },
-  ])('$operation でファイルを送っても、作業ツリー・index・HEAD を変えず、一時の index を残さない', async ({ operation, file }) => {
-    await explains(`\`push-ops-files.cjs\` の \`${operation}\` のテストです。送信の前後で \`git status\`・\`git write-tree\`・\`HEAD\` の結果が変わらず、git dir に一時の index のファイルが存在しないことを確認します。`)
+  ])('$operation でファイルを送っても、作業ツリー・index・HEAD を変えず、一時の index と remote-tracking のブランチを残さない', async ({ operation, file }) => {
+    await explains(`\`push-ops-files.cjs\` の \`${operation}\` のテストです。送信の前後で \`git status\`・\`git write-tree\`・\`HEAD\` の結果が変わらないことを確認します。git dir の一時の index のファイルと、\`refs/remotes/origin/\` の参照が存在しないことを確認します。`)
     const { repository } = prepareAttach({ [file]: png })
     const before = snapshot(repository)
     const result = await pushOpsFiles(repository, [operation, file])
@@ -516,6 +516,7 @@ describe('w-pr の github-ops に渡すファイルの一時ブランチへの�
       expect(result.status).toBe(0)
       expect(snapshot(repository)).toStrictEqual(before)
       expect(temporaryIndexes(repository)).toStrictEqual([])
+      expect(gitForTest(repository, ['for-each-ref', '--format=%(refname)', 'refs/remotes/origin/'])).toBe('')
     })
   })
 

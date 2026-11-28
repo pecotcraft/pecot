@@ -54,6 +54,8 @@ const build = () => {
 
 try {
   git(['push', 'origin', `${build()}:refs/heads/${branch}`])
+  // push が作る remote-tracking のブランチは、一時ブランチが消えた後も手元に残るので消す
+  git(['update-ref', '-d', `refs/remotes/origin/${branch}`])
 }
 catch (error) {
   fail(error.message)
