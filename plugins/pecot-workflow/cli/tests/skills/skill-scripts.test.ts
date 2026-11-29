@@ -464,6 +464,8 @@ describe('w-pr の CI とマージの待ち受け', () => {
     { name: 'コンフリクトと CI の失敗が同時に起きた', responses: [{ ...ci('failure'), pull: { mergeable: false } }], word: 'CONFLICTING' },
     { name: 'CI の結果より先にマージされた', responses: [ci('running'), merged], word: 'MERGED' },
     { name: '3 回続けて CI が 1 つも無い', responses: [{}], word: 'NO_CHECKS' },
+    // eslint-disable-next-line unicorn/no-null -- REST の mergeable は、GitHub が計算している間 null を返す
+    { name: 'mergeable がまだ計算中（null）の回の後に CI が通った', responses: [{ ...ci('running'), pull: { mergeable: null } }, ci('success')], word: 'CI_PASSED' },
   ])('ci の待ちで、$name なら、$word を 1 行出力して終了コード 0 で終了する', async ({ name, responses, word }) => {
     await explains(`\`wait-pr.cjs\` の ci の待ちのテストです。「${name}」場合は、\`${word}\` を 1 行出力し、標準エラーには何も出力せず、終了コード 0 で終了することを確認します。`)
     const result = waitPr(responses, ['ci', url, '0.05', '2'])
@@ -529,6 +531,14 @@ describe('w-pr の CI とマージの待ち受け', () => {
   it('merge の待ちで、マージに続いて queue から外れた出来事が足されても、MERGED を出力する', async () => {
     await explains('`wait-pr.cjs` の merge の待ちのテストです。マージの後で timeline へ外れの出来事が足された場合も、`DEQUEUED` ではなく `MERGED` を出力することを確認します。')
     const result = waitPr([{ timeline: [added] }, { ...merged, timeline: [added, { event: 'merged' }, removed] }])
+    stepSync('出力を比べる', () => {
+      expect(result).toMatchObject({ status: 0, stdout: 'MERGED\n' })
+    })
+  })
+
+  it('merge の待ちで、timeline にマージが載り、PR がまだ開いたままでも、MERGED を出力する', async () => {
+    await explains('`wait-pr.cjs` の merge の待ちのテストです。timeline にマージと外れの出来事が載った回で、PR の状態の反映が遅れて開いたままの場合も、`DEQUEUED` ではなく `MERGED` を出力することを確認します。')
+    const result = waitPr([{ timeline: [added] }, { timeline: [added, { event: 'merged' }, removed] }])
     stepSync('出力を比べる', () => {
       expect(result).toMatchObject({ status: 0, stdout: 'MERGED\n' })
     })

@@ -61,12 +61,18 @@ const readChecks = async (pullRequest) => {
 // queue の出入りは、REST の timeline の出来事で読む。REST の PR には queue の欄が無い
 const queueOf = (timeline) => {
   const events = timeline.filter(item => item.event === 'added_to_merge_queue' || item.event === 'removed_from_merge_queue')
-  return { removed: events.filter(item => item.event === 'removed_from_merge_queue').length, last: events.at(-1)?.event }
+  return {
+    removed: events.filter(item => item.event === 'removed_from_merge_queue').length,
+    last: events.at(-1)?.event,
+    isMerged: timeline.some(item => item.event === 'merged'),
+  }
 }
 
-// 同じ回にいくつも当てはまるときは、上から先に返す。コンフリクトを直すと CI は動き直すので、CI の失敗より先にする
+// 同じ回にいくつも当てはまるときは、上から先に返す。コンフリクトを直すと CI は動き直すので、CI の失敗より先にする。
+// timeline と PR は別の endpoint なので、PR がまだ open でも timeline の merged をマージとみなす
 const judgeState = (pullRequest, queue, baseline) => {
-  if (pullRequest.state === 'closed') return pullRequest.merged === true ? 'MERGED' : 'CLOSED'
+  if (queue.isMerged || pullRequest.merged === true) return 'MERGED'
+  if (pullRequest.state === 'closed') return 'CLOSED'
   if (pullRequest.mergeable === false) return 'CONFLICTING'
   if (queue.removed > baseline && queue.last === 'removed_from_merge_queue') return 'DEQUEUED'
   return
