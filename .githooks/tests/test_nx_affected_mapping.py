@@ -450,6 +450,7 @@ def _lanes_reading(lane_input_files: dict[str, set[str]], changed_file: str) -> 
                     "interface-spec:test-unit",
                     "interface-spec:test-site",
                     "nx-release:test-unit",
+                    "pecot-visual:test-cli",
                     "pecot-visual:test-slidev",
                     "pecot-workflow:test-cli",
                     "text-rules:test-unit",
