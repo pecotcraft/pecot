@@ -12,6 +12,7 @@ import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 
 import { drawioUrlDefaultDependencies, executeDrawioUrl } from '../url.js'
 import { explains } from '../../../../tests/_helpers/explains.js'
+import { step, stepSync } from '../../../../tests/_helpers/step.js'
 
 // executeDrawioUrl + 既定の依存の接続退行を検知する（F-08）。
 // PNG キャプチャ（playwright）は png: false で省略する。
@@ -31,20 +32,22 @@ describe('executeDrawioUrl (integration)', () => {
     const inputFile = path.resolve(__dirname, '../../../../tests/fixtures/drawio/minimal.drawio')
     const outputFile = path.join(workDirectory, 'nested', 'sub', 'output.drawio.html')
 
-    const execution = await executeDrawioUrl(inputFile, { mode: 'view', png: false, output: outputFile }, drawioUrlDefaultDependencies())
+    const execution = await step('親ディレクトリが無い output を指定して表示用 HTML を出力する', async () => await executeDrawioUrl(inputFile, { mode: 'view', png: false, output: outputFile }, drawioUrlDefaultDependencies()))
 
-    const written = await stat(outputFile)
-    expect(written.isFile()).toBe(true)
+    const written = await step('出力ファイルの状態を調べる', async () => await stat(outputFile))
+    const content = await step('出力ファイルを読む', async () => await readFile(outputFile, 'utf8'))
 
-    const content = await readFile(outputFile, 'utf8')
-    // 表示用 HTML。meta refresh と可視リンクの 2 箇所に https://app.diagrams.net/... が入る
-    expect(content.startsWith('<!doctype html>\n')).toBe(true)
-    expect(content).toContain('<meta http-equiv="refresh" content="0;url=https://app.diagrams.net/')
-    expect(content).toContain('<a id="target" href="https://app.diagrams.net/')
+    stepSync('出力ファイルと表示用 HTML の中身と警告を比べる', () => {
+      expect(written.isFile()).toBe(true)
+      // 表示用 HTML。meta refresh と可視リンクの 2 箇所に https://app.diagrams.net/... が入る
+      expect(content.startsWith('<!doctype html>\n')).toBe(true)
+      expect(content).toContain('<meta http-equiv="refresh" content="0;url=https://app.diagrams.net/')
+      expect(content).toContain('<a id="target" href="https://app.diagrams.net/')
 
-    // 警告なし
-    expect(execution.warningCount).toBe(0)
-    expect(execution.artifacts).toStrictEqual([outputFile])
+      // 警告なし
+      expect(execution.warningCount).toBe(0)
+      expect(execution.artifacts).toStrictEqual([outputFile])
+    })
   })
 })
 
@@ -64,9 +67,14 @@ describe('drawioUrlDefaultDependencies.writeFile', () => {
     const dependencies = drawioUrlDefaultDependencies()
     const target = path.join(workDirectory, '.pecotv', 'work', 'drawio', 'test.drawio.html')
 
-    await dependencies.writeFile(target, 'https://example.com\n')
+    await step('存在しない親ディレクトリの下へ書き込む', async () => {
+      await dependencies.writeFile(target, 'https://example.com\n')
+    })
 
-    await expect(readFile(target, 'utf8')).resolves.toBe('https://example.com\n')
+    const content = await step('書き込んだファイルを読む', async () => await readFile(target, 'utf8'))
+    stepSync('内容を比べる', () => {
+      expect(content).toBe('https://example.com\n')
+    })
   })
 
   it('親ディレクトリが既に存在する場合は、同じパスのファイルを上書きできる', async () => {
@@ -74,9 +82,14 @@ describe('drawioUrlDefaultDependencies.writeFile', () => {
     const dependencies = drawioUrlDefaultDependencies()
     const target = path.join(workDirectory, 'test.drawio.html')
 
-    await dependencies.writeFile(target, 'first\n')
-    await dependencies.writeFile(target, 'second\n')
+    await step('同じパスへ 2 回書き込む', async () => {
+      await dependencies.writeFile(target, 'first\n')
+      await dependencies.writeFile(target, 'second\n')
+    })
 
-    await expect(readFile(target, 'utf8')).resolves.toBe('second\n')
+    const content = await step('書き込んだファイルを読む', async () => await readFile(target, 'utf8'))
+    stepSync('2 回目の内容を比べる', () => {
+      expect(content).toBe('second\n')
+    })
   })
 })

@@ -17,6 +17,7 @@ import { afterAll, beforeAll, describe, expect, it } from 'vitest'
 import { isRecord } from '../../../tests/_helpers/records.js'
 import { rejectionOf } from '../../../tests/_helpers/rejection.js'
 import { verifies } from '../../../tests/_helpers/verifies.js'
+import { step, stepSync } from '../../../tests/_helpers/step.js'
 import { toCallToolResult } from '../result.js'
 import { allTools } from '../tools/index.js'
 import {
@@ -263,108 +264,132 @@ describe.each(PROTOCOL_ERAS)('MCP ツールの入力の受理・拒否 (クラ�
 
   it('クライアントは、指定したプロトコル世代の版で接続する', async () => {
     await explains('クライアントのプロトコル世代ごとの接続のテストです。ネゴシエーションの結果が、その世代に対応するプロトコル版と一致することを確認します。')
-    expect(mcp.client.getNegotiatedProtocolVersion()).toBe(negotiatedVersionOf(era))
+    const negotiated = stepSync('ネゴシエーションされたプロトコル版を読む', () => mcp.client.getNegotiatedProtocolVersion())
+
+    stepSync('世代に対応するプロトコル版かを比べる', () => {
+      expect(negotiated).toBe(negotiatedVersionOf(era))
+    })
   })
 
   it('テストの表は、公開されているすべてのツールを同じ順序で含む', async () => {
     await explains('入力の受理と拒否を検証する表のテストです。表に含まれるツール名が、公開されているすべてのツールと同じ順序で一致することを確認します。')
-    expect(TABLES.map(table => table.tool)).toEqual(allTools().map(tool => tool.name))
+    const [tableTools, exposedTools] = stepSync('表のツール名と公開しているツール名を並べる', () => [TABLES.map(table => table.tool), allTools().map(tool => tool.name)])
+
+    stepSync('ツール名の並びを比べる', () => {
+      expect(tableTools).toEqual(exposedTools)
+    })
   })
 
   describe.each(TABLES)('$tool', (table) => {
     it('必須だけの入力を受理し、既定値を補ってハンドラへ渡す', async () => {
       await explains(`必須パラメーターだけを指定して、\`${table.tool}\` を呼び出した場合のテストです。入力が受理され、省略したパラメーターに既定値が補われた状態でハンドラに渡されることを確認します。`)
       const before = mcp.calls.length
-      const outcome = await classifyCall(mcp.client, table.tool, table.minimal)
+      const outcome = await step('必須パラメーターだけで呼ぶ', async () => classifyCall(mcp.client, table.tool, table.minimal))
 
-      expect(outcome).toBe('accepted')
-      expect(mcp.calls.slice(before)).toEqual([{ name: table.tool, arguments: table.delivered }])
+      stepSync('受理されたことと、既定値が補われた引数を比べる', () => {
+        expect(outcome).toBe('accepted')
+        expect(mcp.calls.slice(before)).toEqual([{ name: table.tool, arguments: table.delivered }])
+      })
     })
 
     it('全パラメータの入力を受理し、そのままハンドラへ渡す', async () => {
       await explains(`すべてのパラメーターを指定して、\`${table.tool}\` を呼び出した場合のテストです。入力が受理され、指定した値がそのままハンドラに渡されることを確認します。`)
       const before = mcp.calls.length
-      const outcome = await classifyCall(mcp.client, table.tool, table.full)
+      const outcome = await step('全パラメーターを指定して呼ぶ', async () => classifyCall(mcp.client, table.tool, table.full))
 
-      expect(outcome).toBe('accepted')
-      expect(mcp.calls.slice(before)).toEqual([{ name: table.tool, arguments: table.full }])
+      stepSync('受理されたことと、指定した引数がそのまま届いたことを比べる', () => {
+        expect(outcome).toBe('accepted')
+        expect(mcp.calls.slice(before)).toEqual([{ name: table.tool, arguments: table.full }])
+      })
     })
 
     it('宣言していないキーは、拒否せずに受理し、ハンドラへは渡さない', async (context) => {
       await verifies(context, 'PV-COMMON-02')
       await explains(`宣言していないキーを加えて、\`${table.tool}\` を呼び出した場合のテストです。入力が受理され、宣言していないキーが取り除かれた状態でハンドラに渡されることを確認します。`)
       const before = mcp.calls.length
-      const outcome = await classifyCall(mcp.client, table.tool, { ...table.minimal, ...UNEXPECTED })
+      const outcome = await step('宣言していないキーを加えて呼ぶ', async () => classifyCall(mcp.client, table.tool, { ...table.minimal, ...UNEXPECTED }))
 
-      expect(outcome).toBe('accepted')
-      expect(mcp.calls.slice(before)).toEqual([{ name: table.tool, arguments: table.delivered }])
+      stepSync('受理されたことと、宣言外のキーが除かれた引数を比べる', () => {
+        expect(outcome).toBe('accepted')
+        expect(mcp.calls.slice(before)).toEqual([{ name: table.tool, arguments: table.delivered }])
+      })
     })
 
     it('成功の結果は、outputSchema の検証を通り、クライアントへ届く', async () => {
       await explains(`\`${table.tool}\` が成功の結果を返した場合のテストです。出力スキーマの検証を通過し、エラーにはならず、\`structuredContent\` がクライアントへ届くことを確認します。`)
-      const called = await mcp.client.callTool({ name: table.tool, arguments: { ...table.minimal } })
+      const called = await step('必須パラメーターだけで呼び、成功の結果を受け取る', async () => mcp.client.callTool({ name: table.tool, arguments: { ...table.minimal } }))
 
-      expect(called.isError).toBeUndefined()
-      expect(called.structuredContent).toEqual(spyCallResultOf(table.tool).structuredContent)
+      stepSync('isError の無いことと structuredContent を比べる', () => {
+        expect(called.isError).toBeUndefined()
+        expect(called.structuredContent).toEqual(spyCallResultOf(table.tool).structuredContent)
+      })
     })
 
     it.for(table.rejects)('スキーマ違反を拒否する: %s', async ([label, arguments_], context) => {
       await verifies(context, 'PV-COMMON-01')
       await explains(`スキーマに違反する入力（${label}）で、\`${table.tool}\` を呼び出した場合のテストです。入力がスキーマの検証で拒否され、ハンドラに届かないことを確認します。`)
       const before = mcp.calls.length
-      const outcome = await classifyCall(mcp.client, table.tool, arguments_)
+      const outcome = await step('スキーマに違反する引数で呼ぶ', async () => classifyCall(mcp.client, table.tool, arguments_))
 
-      expect(outcome).toBe('schema-rejected')
-      expect(mcp.calls).toHaveLength(before)
+      stepSync('スキーマで拒否されたことと、ハンドラに届かないことを比べる', () => {
+        expect(outcome).toBe('schema-rejected')
+        expect(mcp.calls).toHaveLength(before)
+      })
     })
   })
 
   describe('結果の outputSchema 検証', () => {
     it('失敗の結果（isError と structuredContent）は、スキーマの検証による拒否とは区別され、クライアントへ届く', async () => {
       await explains('ハンドラが失敗の結果（`isError` と `structuredContent`）を返した場合のテストです。スキーマの検証による拒否にはならず、失敗の内容がそのままクライアントに届くことを確認します。')
-      const failure = toCallToolResult({ ok: false, kind: 'unknown', detail: 'failed', data: { event: 'x' } })
+      const failure = stepSync('失敗の結果を作る', () => toCallToolResult({ ok: false, kind: 'unknown', detail: 'failed', data: { event: 'x' } }))
+      const called = await step('失敗の結果を返すハンドラで slide_lint を呼ぶ', async () => callLintWith(era, () => failure))
 
-      const called = await callLintWith(era, () => failure)
-
-      expect(called.isError).toBe(true)
-      expect(called.structuredContent).toEqual(failure.structuredContent)
+      stepSync('isError と structuredContent を比べる', () => {
+        expect(called.isError).toBe(true)
+        expect(called.structuredContent).toEqual(failure.structuredContent)
+      })
     })
 
     it('outputSchema に違反する structuredContent は拒否され、違反した値はクライアントへ届かない', async () => {
       await explains('ハンドラが、出力スキーマに違反する `structuredContent` を返した場合のテストです。エラーになり、`structuredContent` はクライアントに届かず、`Output validation error` を含むメッセージを返すことを確認します。')
-      const violating: CallToolResult = { content: [{ type: 'text', text: '{}' }], structuredContent: { kind: 1 } }
+      const violating: CallToolResult = stepSync('出力スキーマに違反する結果を作る', () => ({ content: [{ type: 'text', text: '{}' }], structuredContent: { kind: 1 } }))
+      const called = await step('違反する結果を返すハンドラで slide_lint を呼ぶ', async () => callLintWith(era, () => violating))
 
-      const called = await callLintWith(era, () => violating)
-
-      expect(called.isError).toBe(true)
-      expect(called.structuredContent).toBeUndefined()
-      const [block] = called.content
-      expect(block?.type === 'text' ? block.text : '').toContain('Output validation error')
+      stepSync('エラーになることと、検証エラーのメッセージを比べる', () => {
+        expect(called.isError).toBe(true)
+        expect(called.structuredContent).toBeUndefined()
+        const [block] = called.content
+        expect(block?.type === 'text' ? block.text : '').toContain('Output validation error')
+      })
     })
 
     it('宣言していない項目を含む成功の結果は拒否され、その項目はクライアントへ届かない', async () => {
       await explains('成功の結果に、出力スキーマで宣言していない項目が含まれる場合のテストです。エラーになり、`structuredContent` はクライアントに届かず、`Output validation error` を含むメッセージを返すことを確認します。')
-      const undeclared = toCallToolResult({ ok: true, data: { ...spyDataOf('slide_lint'), undeclared: 1 }, message: 'lint' })
+      const undeclared = stepSync('宣言していない項目を加えた成功の結果を作る', () => toCallToolResult({ ok: true, data: { ...spyDataOf('slide_lint'), undeclared: 1 }, message: 'lint' }))
+      const called = await step('宣言外の項目を返すハンドラで slide_lint を呼ぶ', async () => callLintWith(era, () => undeclared))
 
-      const called = await callLintWith(era, () => undeclared)
-
-      expect(called.isError).toBe(true)
-      expect(called.structuredContent).toBeUndefined()
-      const [block] = called.content
-      expect(block?.type === 'text' ? block.text : '').toContain('Output validation error')
+      stepSync('エラーになることと、検証エラーのメッセージを比べる', () => {
+        expect(called.isError).toBe(true)
+        expect(called.structuredContent).toBeUndefined()
+        const [block] = called.content
+        expect(block?.type === 'text' ? block.text : '').toContain('Output validation error')
+      })
     })
 
     it('必須の項目が不足している成功の結果は拒否され、クライアントへ届かない', async () => {
       await explains('成功の結果から、出力スキーマで必須の項目（`outcome`）を取り除いた場合のテストです。エラーになり、`structuredContent` はクライアントに届かず、`Output validation error` を含むメッセージを返すことを確認します。')
-      const { outcome: _dropped, ...withoutOutcome } = spyDataOf('slide_lint')
-      const missing = toCallToolResult({ ok: true, data: withoutOutcome, message: 'lint' })
+      const missing = stepSync('outcome を除いた成功の結果を作る', () => {
+        const { outcome: _dropped, ...withoutOutcome } = spyDataOf('slide_lint')
+        return toCallToolResult({ ok: true, data: withoutOutcome, message: 'lint' })
+      })
+      const called = await step('必須の項目が無い結果を返すハンドラで slide_lint を呼ぶ', async () => callLintWith(era, () => missing))
 
-      const called = await callLintWith(era, () => missing)
-
-      expect(called.isError).toBe(true)
-      expect(called.structuredContent).toBeUndefined()
-      const [block] = called.content
-      expect(block?.type === 'text' ? block.text : '').toContain('Output validation error')
+      stepSync('エラーになることと、検証エラーのメッセージを比べる', () => {
+        expect(called.isError).toBe(true)
+        expect(called.structuredContent).toBeUndefined()
+        const [block] = called.content
+        expect(block?.type === 'text' ? block.text : '').toContain('Output validation error')
+      })
     })
   })
 
@@ -373,10 +398,12 @@ describe.each(PROTOCOL_ERAS)('MCP ツールの入力の受理・拒否 (クラ�
       await verifies(context, 'PV-COMMON-13')
       await explains('存在しないツール名で呼び出した場合のテストです。JSON-RPC のエラーコード `-32602` で拒否され、ハンドラに届かないことを確認します。')
       const before = mcp.calls.length
-      const error: unknown = await rejectionOf(mcp.client.callTool({ name: 'no_such_tool', arguments: {} }))
+      const error: unknown = await step('存在しないツール名で呼ぶ', async () => rejectionOf(mcp.client.callTool({ name: 'no_such_tool', arguments: {} })))
 
-      expect(isRecord(error) && error['code']).toBe(INVALID_PARAMS_CODE)
-      expect(mcp.calls).toHaveLength(before)
+      stepSync('エラーコードと、ハンドラに届かないことを比べる', () => {
+        expect(isRecord(error) && error['code']).toBe(INVALID_PARAMS_CODE)
+        expect(mcp.calls).toHaveLength(before)
+      })
     })
   })
 })

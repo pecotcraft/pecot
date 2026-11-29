@@ -14,6 +14,7 @@ import { serveStdio, type StdioServerHandle } from '@modelcontextprotocol/server
 
 import { AttachingClient } from '../../../tests/_helpers/attaching-client.js'
 import { isRecord } from '../../../tests/_helpers/records.js'
+import { stepInTest } from '../../../tests/_helpers/step.js'
 import { toCallToolResult, type ToolResult } from '../result.js'
 import { createMcpServer, type ToolDefinition } from '../server.js'
 import { allTools } from '../tools/index.js'
@@ -58,17 +59,19 @@ export async function connectMcp(
   tools: readonly ToolDefinition[] = [],
   options: ConnectOptions = {},
 ): Promise<ConnectedMcp> {
-  const [clientTransport, serverTransport] = InMemoryTransport.createLinkedPair()
-  const handle = serveStdio(
-    () => createMcpServer(tools, options),
-    { transport: serverTransport },
-  )
-  const client = new AttachingClient(
-    { name: 'test-client', version: '0.0.0' },
-    options.era === 'modern' ? { versionNegotiation: { mode: { pin: MODERN_PROTOCOL_VERSION } } } : {},
-  )
-  await client.connect(clientTransport)
-  return { handle, client }
+  return await stepInTest('MCP のサーバにつなぐ', async () => {
+    const [clientTransport, serverTransport] = InMemoryTransport.createLinkedPair()
+    const handle = serveStdio(
+      () => createMcpServer(tools, options),
+      { transport: serverTransport },
+    )
+    const client = new AttachingClient(
+      { name: 'test-client', version: '0.0.0' },
+      options.era === 'modern' ? { versionNegotiation: { mode: { pin: MODERN_PROTOCOL_VERSION } } } : {},
+    )
+    await client.connect(clientTransport)
+    return { handle, client }
+  })
 }
 
 export async function closeMcp(connected: ConnectedMcp): Promise<void> {

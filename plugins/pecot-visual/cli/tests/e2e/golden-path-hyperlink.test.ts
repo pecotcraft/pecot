@@ -32,6 +32,7 @@ import { useTemporaryDirectory } from '../_helpers/temporary-directory.js'
 import { FIXTURE_THEMES } from '../_helpers/theme-fixtures.js'
 import { durationCeilingMs } from '../_helpers/duration-ceiling.js'
 import { explains } from '../_helpers/explains.js'
+import { step, stepSync } from '../_helpers/step.js'
 
 const HERE = import.meta.dirname
 const CLI_TS_ROOT = path.resolve(HERE, '..', '..')
@@ -96,7 +97,11 @@ describe.skipIf(!isChromiumReady)('CUJ 2: --force 再生成 + hyperlink 包括',
     const pptxOut = temporaryRoot('cuj2.pptx')
 
     const themeSpec = createFixtureThemeSpec(temporaryRoot('theme-cuj2'))
-    expect(runPecotv('create', ['slide', 'create', projectDirectory, '--theme', themeSpec]).status).toBe(0)
+    const created = stepSync('ハイパーリンクの検証用デッキを作る', () =>
+      runPecotv('create', ['slide', 'create', projectDirectory, '--theme', themeSpec]))
+    stepSync('最初の create の終了コードを比べる', () => {
+      expect(created.status).toBe(0)
+    })
 
     // fixture テーマの link layout を直接書き込んで slides.md に include する。
     // cover layout は frontmatter slot のみで、markdown 末尾の `[Spec](url)` を render しない。
@@ -132,14 +137,23 @@ describe.skipIf(!isChromiumReady)('CUJ 2: --force 再生成 + hyperlink 包括',
 
     // --force 再生成。`writeLinkFixture()` は再生成後に呼び、テーマからの再生成を通り抜けさせる。
     // 再生成前に書いても --force で消されるため、fixture は再生成後 1 回だけ書く。
-    expect(runPecotv('create-force', ['slide', 'create', projectDirectory, '--theme', themeSpec, '--force']).status).toBe(0)
-    writeLinkFixture()
+    const recreated = stepSync('--force で slide create をやり直す', () =>
+      runPecotv('create-force', ['slide', 'create', projectDirectory, '--theme', themeSpec, '--force']))
+    stepSync('再生成が成功したことを比べる', () => {
+      expect(recreated.status).toBe(0)
+    })
+    stepSync('リンクのページを書き込み、slides.md に取り込む', () => {
+      writeLinkFixture()
+    })
 
     // convert (--json で slide.convert.done event を確認するため)
-    const convert = runPecotv('convert', ['slide', 'convert', projectDirectory, '--out', pptxOut, '--json'])
+    const convert = stepSync('slide convert で変換する', () =>
+      runPecotv('convert', ['slide', 'convert', projectDirectory, '--out', pptxOut, '--json']))
     await attachFile('変換した PPTX', pptxOut)
-    expect(convert.status).toBe(0)
-    expect(lastEvent(convert.stdout, 'slide.convert.done')).toBeDefined()
+    stepSync('変換が成功し、done の event が出たことを比べる', () => {
+      expect(convert.status).toBe(0)
+      expect(lastEvent(convert.stdout, 'slide.convert.done')).toBeDefined()
+    })
 
     // fixture テーマ + link layout で hyperlink / font-fix / transition の痕跡を assert する。
     // 期待値は動的に組み立てた project 依存で固定できないため、xpath-cases.yml からは
@@ -147,67 +161,81 @@ describe.skipIf(!isChromiumReady)('CUJ 2: --force 再生成 + hyperlink 包括',
     //
     // 以降 4 件はいずれも create → convert を通した最終出力に対する assert。
     // font-fix / hyperlink / transition は convert が内部で適用する。
-    const cases = loadCases()
+    const cases = stepSync('xpath-cases.yml を読む', () => loadCases())
 
     // font-fix: 日本語テキストの East Asian フォントが、テーマの宣言（pptx.eastAsianFont）に置換されていること
     const fontCase = cases.cases.find(c => c.id === 'east-asian-declared-font')
     if (fontCase === undefined) throw new Error('xpath-cases.yml に east-asian-declared-font が無い')
-    const fontValues = await extractFromPptx(
-      pptxOut,
-      fontCase.parts,
-      fontCase.xpath.replace('{{eastAsianFont}}', () => declaredEastAsianFont()),
-      fontCase.extract,
-      cases.namespaces,
-    )
-    expect(aggregateCount(fontValues)).toBeGreaterThanOrEqual(1)
+    const fontValues = await step('PPTX から East Asian フォントを抽出する', () =>
+      extractFromPptx(
+        pptxOut,
+        fontCase.parts,
+        fontCase.xpath.replace('{{eastAsianFont}}', () => declaredEastAsianFont()),
+        fontCase.extract,
+        cases.namespaces,
+      ))
+    stepSync('宣言したフォントに置換されたことを比べる', () => {
+      expect(aggregateCount(fontValues)).toBeGreaterThanOrEqual(1)
+    })
 
     // hyperlink (rels): link layout の url が、パイプライン出力に格納される。
     // 格納先は ppt/slides/_rels/slide*.xml.rels で、hyperlink Relationship として入る。
     // named-hyperlink-rel-target-named ケースの定義で、rels の part を走査する。
     const relationshipTargetCase = cases.cases.find(c => c.id === 'named-hyperlink-rel-target-named')
     if (relationshipTargetCase === undefined) throw new Error('xpath-cases.yml に named-hyperlink-rel-target-named が無い')
-    const relationshipTargets = await extractFromPptx(
-      pptxOut,
-      relationshipTargetCase.parts,
-      relationshipTargetCase.xpath,
-      relationshipTargetCase.extract,
-      cases.namespaces,
-    )
-    // extractFromPptx は ExtractedValue[] を返し、attr:Target なら value は string[]
-    const flatUrls: string[] = []
-    for (const v of relationshipTargets) {
-      if (Array.isArray(v.value)) {
-        for (const s of v.value) flatUrls.push(String(s))
+    const relationshipTargets = await step('PPTX から hyperlink の Target を抽出する', () =>
+      extractFromPptx(
+        pptxOut,
+        relationshipTargetCase.parts,
+        relationshipTargetCase.xpath,
+        relationshipTargetCase.extract,
+        cases.namespaces,
+      ))
+    stepSync('リンク先が PPTX の rels に入ったことを比べる', () => {
+      // extractFromPptx は ExtractedValue[] を返し、attr:Target なら value は string[]
+      const flatUrls: string[] = []
+      for (const v of relationshipTargets) {
+        if (Array.isArray(v.value)) {
+          for (const s of v.value) flatUrls.push(String(s))
+        }
       }
-    }
-    expect(flatUrls.some(u => u.startsWith('https://example.'))).toBe(true)
+      expect(flatUrls.some(u => u.startsWith('https://example.'))).toBe(true)
+    })
 
     // hyperlink (click count): slide XML 側にも a:hlinkClick 要素が存在することを確認する。
     // パイプラインの hyperlink の流れを rels Target + click count の 2 軸で守る。
     const hlinkClickCountCase = cases.cases.find(c => c.id === 'named-hyperlink-hlink-click-count')
     if (hlinkClickCountCase === undefined) throw new Error('xpath-cases.yml に named-hyperlink-hlink-click-count が無い')
-    const hlinkClickValues = await extractFromPptx(
-      pptxOut,
-      hlinkClickCountCase.parts,
-      hlinkClickCountCase.xpath,
-      hlinkClickCountCase.extract,
-      cases.namespaces,
-    )
-    expect(aggregateCount(hlinkClickValues)).toBeGreaterThanOrEqual(1)
+    const hlinkClickValues = await step('PPTX から a:hlinkClick を抽出する', () =>
+      extractFromPptx(
+        pptxOut,
+        hlinkClickCountCase.parts,
+        hlinkClickCountCase.xpath,
+        hlinkClickCountCase.extract,
+        cases.namespaces,
+      ))
+    stepSync('a:hlinkClick が 1 件以上あることを比べる', () => {
+      expect(aggregateCount(hlinkClickValues)).toBeGreaterThanOrEqual(1)
+    })
 
     // transition: fade default のため transition-type-morph-presence (p159:morph count) は 0 件。
     // morph option 利用時は >0 になるが、本 CUJ は fade default で convert している。
     const transitionCase = cases.cases.find(c => c.id === 'transition-type-morph-presence')
     if (transitionCase === undefined) throw new Error('xpath-cases.yml に transition-type-morph-presence が無い')
-    const transitionValues = await extractFromPptx(
-      pptxOut,
-      transitionCase.parts,
-      transitionCase.xpath,
-      transitionCase.extract,
-      cases.namespaces,
-    )
-    expect(aggregateCount(transitionValues)).toBe(0)
+    const transitionValues = await step('PPTX から morph の画面切り替えを抽出する', () =>
+      extractFromPptx(
+        pptxOut,
+        transitionCase.parts,
+        transitionCase.xpath,
+        transitionCase.extract,
+        cases.namespaces,
+      ))
+    stepSync('morph の画面切り替えが無いことを比べる', () => {
+      expect(aggregateCount(transitionValues)).toBe(0)
+    })
 
-    expect(performance.now() - itT0).toBeLessThan(DURATION_CEILING_MS)
+    stepSync('変換までの所要時間を上限と比べる', () => {
+      expect(performance.now() - itT0).toBeLessThan(DURATION_CEILING_MS)
+    })
   }, 660_000)
 })

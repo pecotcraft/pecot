@@ -40,6 +40,7 @@ import { readZipEntries } from '../_helpers/zip-entries.js'
 import { compareStrings } from '../../src/domain/_shared/compare-strings.js'
 import { useTemporaryDirectory } from '../_helpers/temporary-directory.js'
 import { explains } from '../_helpers/explains.js'
+import { step, stepSync } from '../_helpers/step.js'
 
 /**
 presentationml / content-types 側の prefix。ooxml-parts の OOXML_NS は xlsx 用で p: を持たない。
@@ -122,30 +123,41 @@ async function convertAndAssertEmbeddedFonts(
   // 追跡下の fixture を書き換えないよう、mkdtemp 配下へ `slide create` する。
   // create が plugin-root の node_modules への symlink を張るので、tmp でも build が通る。
   const themeSpec = createFixtureThemeSpec(temporaryRoot(`${name}-theme`))
-  expect(runPecotv(`create-${name}`, ['slide', 'create', projectDirectory, '--theme', themeSpec]).status).toBe(0)
+  const created = stepSync('書体の検証用デッキを作る', () =>
+    runPecotv(`create-${name}`, ['slide', 'create', projectDirectory, '--theme', themeSpec]))
+  stepSync('デッキの作成の成功を比べる', () => {
+    expect(created.status).toBe(0)
+  })
 
   const slidesMdPath = path.join(projectDirectory, 'slides.md')
-  writeFileSync(slidesMdPath, reorderedDeck(readFileSync(slidesMdPath, 'utf8')))
+  stepSync('書体の少ない end を 1 枚目にして slides.md を並べ替える', () => {
+    writeFileSync(slidesMdPath, reorderedDeck(readFileSync(slidesMdPath, 'utf8')))
+  })
 
-  const convert = runPecotv(`convert-${name}`, ['slide', 'convert', projectDirectory, '--out', pptxOut, '--json', ...routeArguments])
+  const convert = stepSync('並べ替えたデッキを変換する', () =>
+    runPecotv(`convert-${name}`, ['slide', 'convert', projectDirectory, '--out', pptxOut, '--json', ...routeArguments]))
   await attachFile('変換した PPTX', pptxOut)
-  expect(convert.status).toBe(0)
-  // SIGTERM kill との区別。done event が出ていれば pipeline は最後まで実行されている。
-  const convertDone = lastEvent(convert.stdout, 'slide.convert.done')
-  expect(convertDone).toBeDefined()
-  expectRoute(convertDone)
+  stepSync('変換の終了コードと変換方式を比べる', () => {
+    expect(convert.status).toBe(0)
+    // SIGTERM kill との区別。done event が出ていれば pipeline は最後まで実行されている。
+    const convertDone = lastEvent(convert.stdout, 'slide.convert.done')
+    expect(convertDone).toBeDefined()
+    expectRoute(convertDone)
+  })
 
-  const entries = await readZipEntries(pptxOut)
-  const presentation = parsePart(entries, 'ppt/presentation.xml')
+  const entries = await step('変換した PPTX のパーツを読む', () => readZipEntries(pptxOut))
+  const presentation = stepSync('presentation.xml を読む', () => parsePart(entries, 'ppt/presentation.xml'))
 
   // (a) 和集合: スライド 1 に無い見出し書体も embeddedFontLst に残る。
   const typefaces = presentation
     .selectNodes('/p:presentation/p:embeddedFontLst/p:embeddedFont/p:font', PPTX_NS)
     .map(node => node.getAttr('typeface') ?? '')
-  expect(typefaces).toContain(BODY_TYPEFACE)
-  expect(typefaces).toContain(HEADING_TYPEFACE)
-  // 1 typeface = 1 p:embeddedFont（字形は子要素側）。重複した宣言が無いこと。
-  expect(new Set(typefaces).size).toBe(typefaces.length)
+  stepSync('本文と見出しの書体が 1 つずつ載ることを比べる', () => {
+    expect(typefaces).toContain(BODY_TYPEFACE)
+    expect(typefaces).toContain(HEADING_TYPEFACE)
+    // 1 typeface = 1 p:embeddedFont（字形は子要素側）。重複した宣言が無いこと。
+    expect(new Set(typefaces).size).toBe(typefaces.length)
+  })
 
   // (b) 字形の宣言数と font part の実数が一致する（採番のずれ・取りこぼしを弾く）。
   const glyphCount = FONT_STYLES
@@ -153,20 +165,26 @@ async function convertAndAssertEmbeddedFonts(
       .selectNodes(`/p:presentation/p:embeddedFontLst/p:embeddedFont/p:${style}`, PPTX_NS).length)
     .reduce((total, count) => total + count, 0)
   const fontParts = entries.keys().filter(part => part.startsWith('ppt/fonts/')).toArray()
-  expect(glyphCount).toBeGreaterThan(0)
-  expect(fontParts).toHaveLength(glyphCount)
+  stepSync('字形の宣言数と fntdata の件数を比べる', () => {
+    expect(glyphCount).toBeGreaterThan(0)
+    expect(fontParts).toHaveLength(glyphCount)
+  })
 
   // (c) fntdata の Default 宣言は 1 件（base に既存があるときの二重追加を弾く）。
-  const contentTypes = parsePart(entries, '[Content_Types].xml')
+  const contentTypes = stepSync('[Content_Types].xml を読む', () => parsePart(entries, '[Content_Types].xml'))
   const fontDataDefaults = contentTypes
     .selectNodes('//ct:Default', PPTX_NS)
     .filter(node => node.getAttr('Extension') === 'fntdata')
-  expect(fontDataDefaults).toHaveLength(1)
+  stepSync('fntdata の Default 宣言が 1 件であることを比べる', () => {
+    expect(fontDataDefaults).toHaveLength(1)
+  })
 
   const slideParts = entries.keys()
     .filter(part => /^ppt\/slides\/slide\d+\.xml$/.test(part)).toArray()
     .toSorted(compareStrings)
-  expect(slideParts.length).toBeGreaterThanOrEqual(3)
+  stepSync('スライドが 3 枚以上あることを比べる', () => {
+    expect(slideParts.length).toBeGreaterThanOrEqual(3)
+  })
 
   // 何を見たかを一次情報として残す。
   console.info(
@@ -177,8 +195,10 @@ async function convertAndAssertEmbeddedFonts(
   )
 
   // (d) 埋め込みを実際に使わせる宣言が p:presentation に載る（ECMA-376 の既定は false）。
-  const presentationRoot = presentation.selectNodes('/p:presentation', PPTX_NS)[0]
-  expect(presentationRoot?.getAttr('embedTrueTypeFonts')).toBe('true')
+  stepSync('embedTrueTypeFonts が true であることを比べる', () => {
+    const presentationRoot = presentation.selectNodes('/p:presentation', PPTX_NS)[0]
+    expect(presentationRoot?.getAttr('embedTrueTypeFonts')).toBe('true')
+  })
 }
 
 describe.skipIf(!isChromiumReady)('CUJ: 書体の少ないページを 1 枚目にした deck で埋め込み書体が残る', () => {

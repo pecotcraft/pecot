@@ -28,6 +28,7 @@ import { attachFile } from '../_helpers/attach.js'
 import { useTemporaryDirectory } from '../_helpers/temporary-directory.js'
 import { durationCeilingMs } from '../_helpers/duration-ceiling.js'
 import { explains } from '../_helpers/explains.js'
+import { stepSync } from '../_helpers/step.js'
 
 // vitest.e2e.config.ts の maxWorkers 構成で、並列に計測した。N=6 の 7 run 全体から最悪を取る。
 // 本 CUJ の最悪は 8.9s。マージン倍率 4.4 倍（39.2s）を取り、40s へ切り上げる。
@@ -57,29 +58,42 @@ describe.skipIf(!isChromiumReady)('CUJ 1b: --out 省略時', () => {
     const itT0 = performance.now()
     const projectDirectory = temporaryRoot('sample-cuj1b')
     const themeSpec = createFixtureThemeSpec(temporaryRoot('theme-cuj1b'))
-    expect(runPecotv('create', ['slide', 'create', projectDirectory, '--theme', themeSpec]).status).toBe(0)
+    const created = stepSync('--out 省略の検証用デッキを作る', () =>
+      runPecotv('create', ['slide', 'create', projectDirectory, '--theme', themeSpec]))
+    stepSync('create の終了コードを比べる', () => {
+      expect(created.status).toBe(0)
+    })
 
     // slide create は frontmatter の title を basename で上書きするため、title 由来と basename
     // 由来の既定名が一致してしまう。title 由来命名が basename fallback を置き換えることを
     // 区別して検証するため、title を basename と異なる値へ書き換えてから変換する。
     const slidesMdPath = path.join(projectDirectory, 'slides.md')
     const expectedTitle = 'E2E タイトル 2026'
-    writeFileSync(
-      slidesMdPath,
-      readFileSync(slidesMdPath, 'utf8').replace(/^title:.*$/m, () => `title: ${expectedTitle}`),
-    )
+    stepSync('slides.md の title を書き換える', () => {
+      writeFileSync(
+        slidesMdPath,
+        readFileSync(slidesMdPath, 'utf8').replace(/^title:.*$/m, () => `title: ${expectedTitle}`),
+      )
+    })
 
-    const convert = runPecotv('convert', ['slide', 'convert', projectDirectory, '--json'])
+    const convert = stepSync('--out を省略して変換する', () =>
+      runPecotv('convert', ['slide', 'convert', projectDirectory, '--json']))
     const expectedOut = path.join(projectDirectory, 'pptx', `${expectedTitle}.pptx`)
     await attachFile('既定のパスに出た PPTX', expectedOut)
-    expect(convert.status).toBe(0)
+    stepSync('変換が成功したことを比べる', () => {
+      expect(convert.status).toBe(0)
+    })
 
-    expect(existsSync(expectedOut)).toBe(true)
-    // done イベントの output も title 由来パスを指す
-    expect(lastEvent(convert.stdout, 'slide.convert.done')?.output).toBe(expectedOut)
-    // basename 由来の旧既定パスは生成されない
-    const legacyOut = path.join(projectDirectory, 'pptx', `${path.basename(projectDirectory)}.pptx`)
-    expect(existsSync(legacyOut)).toBe(false)
-    expect(performance.now() - itT0).toBeLessThan(DURATION_CEILING_MS)
+    stepSync('出力先のパスを比べる', () => {
+      expect(existsSync(expectedOut)).toBe(true)
+      // done イベントの output も title 由来パスを指す
+      expect(lastEvent(convert.stdout, 'slide.convert.done')?.output).toBe(expectedOut)
+      // basename 由来の旧既定パスは生成されない
+      const legacyOut = path.join(projectDirectory, 'pptx', `${path.basename(projectDirectory)}.pptx`)
+      expect(existsSync(legacyOut)).toBe(false)
+    })
+    stepSync('変換の所要時間を上限と比べる', () => {
+      expect(performance.now() - itT0).toBeLessThan(DURATION_CEILING_MS)
+    })
   }, 660_000)
 })

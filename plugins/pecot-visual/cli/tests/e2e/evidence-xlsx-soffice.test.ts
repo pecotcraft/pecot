@@ -18,6 +18,7 @@ import type { PixelRegion, PpmImage } from '../_helpers/raster.js'
 import { CONVERT_TIMEOUT_MS, colorBounds, countColorOutside, ppmToPng, rasterize, readPpm } from '../_helpers/raster.js'
 import { useTemporaryDirectory } from '../_helpers/temporary-directory.js'
 import { explains } from '../_helpers/explains.js'
+import { step, stepSync } from '../_helpers/step.js'
 
 const temporaryRoot = useTemporaryDirectory('pecotv-922-evidence-', { hook: 'all' })
 function isCommandAvailable(command: string): boolean {
@@ -334,39 +335,49 @@ describe('生成 xlsx の soffice 変換', () => {
     const caseRoot = caseDirectory('basic')
     const first = path.join(caseRoot, '01-login.png')
     const second = path.join(caseRoot, '02-home.png')
-    writeFileSync(first, buildPng(1920, 1080, [200, 40, 40]))
-    writeFileSync(second, buildPng(800, 600, [40, 80, 200]))
+    stepSync('サイズの違う 2 枚の画像を置く', () => {
+      writeFileSync(first, buildPng(1920, 1080, [200, 40, 40]))
+      writeFileSync(second, buildPng(800, 600, [40, 80, 200]))
+    })
     const out = path.join(caseRoot, 'evidence.xlsx')
 
-    const result = await writeEvidenceWorkbook({
-      title: 'ログイン機能 動作確認エビデンス',
-      createdDate: '2026-08-17',
-      extraHeaders: [{ label: '作成者', value: 'K. Hayakawa' }],
-      items: [
-        { imagePath: first, caption: 'ログイン画面を表示', annotations: [] },
-        { imagePath: second, caption: 'ホーム画面へ遷移', annotations: [] },
-      ],
-    }, out)
+    const result = await step('2 枚の画像を持つ xlsx を書き出す', () =>
+      writeEvidenceWorkbook({
+        title: 'ログイン機能 動作確認エビデンス',
+        createdDate: '2026-08-17',
+        extraHeaders: [{ label: '作成者', value: 'K. Hayakawa' }],
+        items: [
+          { imagePath: first, caption: 'ログイン画面を表示', annotations: [] },
+          { imagePath: second, caption: 'ホーム画面へ遷移', annotations: [] },
+        ],
+      }, out))
     await attachFile('エビデンスの xlsx', out)
-    expect(result.items).toBe(2)
+    stepSync('書き出した画像の数を比べる', () => {
+      expect(result.items).toBe(2)
+    })
 
     const outputDirectory = path.join(caseRoot, 'pdf')
-    const converted = await new SofficePdfConverter().convertToPdf({
-      inputPath: out,
-      outputDirectory,
-      timeoutMs: CONVERT_TIMEOUT_MS,
-    })
+    const converted = await step('xlsx を soffice で PDF にする', () =>
+      new SofficePdfConverter().convertToPdf({
+        inputPath: out,
+        outputDirectory,
+        timeoutMs: CONVERT_TIMEOUT_MS,
+      }))
     await attachFile('変換した PDF', converted.pdfPath)
 
-    // soffice は load 失敗でも exit 0 を返すため、PDF の実在と非空を成否条件にする。
-    expect(existsSync(converted.pdfPath)).toBe(true)
-    expect(statSync(converted.pdfPath).size).toBeGreaterThan(0)
+    stepSync('PDF が実在し空でないことを比べる', () => {
+      // soffice は load 失敗でも exit 0 を返すため、PDF の実在と非空を成否条件にする。
+      expect(existsSync(converted.pdfPath)).toBe(true)
+      expect(statSync(converted.pdfPath).size).toBeGreaterThan(0)
+    })
 
-    const text = pdfText(converted.pdfPath)
-    expect(text).toContain('ログイン機能 動作確認エビデンス')
-    expect(text).toContain('作成日')
-    expect(text).toContain('No.1 ログイン画面を表示')
-    expect(text).toContain('No.2 ホーム画面へ遷移')
+    const text = stepSync('PDF の本文を pdftotext で取り出す', () => pdfText(converted.pdfPath))
+    stepSync('タイトル・作成日・2 件のキャプションが本文にあることを比べる', () => {
+      expect(text).toContain('ログイン機能 動作確認エビデンス')
+      expect(text).toContain('作成日')
+      expect(text).toContain('No.1 ログイン画面を表示')
+      expect(text).toContain('No.2 ホーム画面へ遷移')
+    })
   })
 
   it('注記付きの xlsx も修復せず PDF へ変換でき、吹き出しの文言が含まれる', { timeout: 240_000 }, async (context) => {
@@ -375,42 +386,53 @@ describe('生成 xlsx の soffice 変換', () => {
 
     const caseRoot = caseDirectory('annotated')
     const shot = path.join(caseRoot, '11-annotated.png')
-    writeFileSync(shot, buildPng(1920, 1080, [230, 230, 230]))
+    stepSync('注記を載せる画像を 1 枚置く', () => {
+      writeFileSync(shot, buildPng(1920, 1080, [230, 230, 230]))
+    })
     const out = path.join(caseRoot, 'evidence-annotated.xlsx')
 
-    const result = await writeEvidenceWorkbook({
-      title: '注記付きエビデンス',
-      createdDate: '2026-08-17',
-      extraHeaders: [],
-      items: [{
-        imagePath: shot,
-        caption: 'ログイン画面を表示',
-        annotations: [
-          {
-            type: 'callout',
-            text: 'ログインボタンを押下',
-            box: { x: 0.05, y: 0.62, w: 0.3, h: 0.12 },
-            anchor: { x: 0.3, y: 0.45 },
-          },
-          { type: 'highlight', box: { x: 0.2, y: 0.35, w: 0.2, h: 0.15 } },
-          { type: 'arrow', from: { x: 0.45, y: 0.62 }, to: { x: 0.32, y: 0.47 } },
-        ],
-      }],
-    }, out)
+    const result = await step('吹き出し・強調・矢印の注記を持つ xlsx を書き出す', () =>
+      writeEvidenceWorkbook({
+        title: '注記付きエビデンス',
+        createdDate: '2026-08-17',
+        extraHeaders: [],
+        items: [{
+          imagePath: shot,
+          caption: 'ログイン画面を表示',
+          annotations: [
+            {
+              type: 'callout',
+              text: 'ログインボタンを押下',
+              box: { x: 0.05, y: 0.62, w: 0.3, h: 0.12 },
+              anchor: { x: 0.3, y: 0.45 },
+            },
+            { type: 'highlight', box: { x: 0.2, y: 0.35, w: 0.2, h: 0.15 } },
+            { type: 'arrow', from: { x: 0.45, y: 0.62 }, to: { x: 0.32, y: 0.47 } },
+          ],
+        }],
+      }, out))
     await attachFile('エビデンスの xlsx', out)
-    expect(result.annotations).toBe(3)
+    stepSync('書き出した注記の数を比べる', () => {
+      expect(result.annotations).toBe(3)
+    })
 
     const outputDirectory = path.join(caseRoot, 'pdf-annotated')
-    const converted = await new SofficePdfConverter().convertToPdf({
-      inputPath: out,
-      outputDirectory,
-      timeoutMs: CONVERT_TIMEOUT_MS,
-    })
+    const converted = await step('注記付きの xlsx を soffice で PDF にする', () =>
+      new SofficePdfConverter().convertToPdf({
+        inputPath: out,
+        outputDirectory,
+        timeoutMs: CONVERT_TIMEOUT_MS,
+      }))
     await attachFile('変換した PDF', converted.pdfPath)
 
-    expect(existsSync(converted.pdfPath)).toBe(true)
-    // 図形が読み飛ばされていれば PDF は出ても文言が現れない。
-    expect(pdfText(converted.pdfPath)).toContain('ログインボタンを押下')
+    stepSync('PDF が実在することを比べる', () => {
+      expect(existsSync(converted.pdfPath)).toBe(true)
+    })
+    const text = stepSync('PDF の本文を pdftotext で取り出す', () => pdfText(converted.pdfPath))
+    stepSync('吹き出しの文言が本文にあることを比べる', () => {
+      // 図形が読み飛ばされていれば PDF は出ても文言が現れない。
+      expect(text).toContain('ログインボタンを押下')
+    })
   })
 
   // #924: ヘッダーの追加項目と items の指定順が、実レンダラを通した後も宣言順で
@@ -429,48 +451,59 @@ describe('生成 xlsx の soffice 変換', () => {
       { name: '01-login.png', width: 800, height: 600, rgb: [40, 80, 200], caption: 'ログイン画面を表示' },
       { name: '02-submit.png', width: 400, height: 300, rgb: [40, 160, 80], caption: '02-submit' },
     ]
-    const items = shots.map((shot) => {
-      const imagePath = path.join(caseRoot, shot.name)
-      writeFileSync(imagePath, buildPng(shot.width, shot.height, shot.rgb))
-      return { imagePath, caption: shot.caption, annotations: [] }
-    })
+    const items = stepSync('ファイル名の順と違う順で 3 枚の画像を置く', () =>
+      shots.map((shot) => {
+        const imagePath = path.join(caseRoot, shot.name)
+        writeFileSync(imagePath, buildPng(shot.width, shot.height, shot.rgb))
+        return { imagePath, caption: shot.caption, annotations: [] }
+      }))
     const out = path.join(caseRoot, 'evidence-headers.xlsx')
 
-    const result = await writeEvidenceWorkbook({
-      title: 'ログイン機能 動作確認エビデンス',
-      createdDate: '2026-08-17',
-      extraHeaders: [
-        { label: '作成者', value: 'K. Hayakawa' },
-        { label: '環境', value: 'staging' },
-      ],
-      items,
-    }, out)
+    const result = await step('追加のヘッダー 2 件と 3 枚の画像を持つ xlsx を書き出す', () =>
+      writeEvidenceWorkbook({
+        title: 'ログイン機能 動作確認エビデンス',
+        createdDate: '2026-08-17',
+        extraHeaders: [
+          { label: '作成者', value: 'K. Hayakawa' },
+          { label: '環境', value: 'staging' },
+        ],
+        items,
+      }, out))
     await attachFile('エビデンスの xlsx', out)
-    expect(result.items).toBe(3)
+    stepSync('書き出した画像の数を比べる', () => {
+      expect(result.items).toBe(3)
+    })
 
     const outputDirectory = path.join(caseRoot, 'pdf-headers')
-    const converted = await new SofficePdfConverter().convertToPdf({
-      inputPath: out,
-      outputDirectory,
-      timeoutMs: CONVERT_TIMEOUT_MS,
-    })
+    const converted = await step('ヘッダー付きの xlsx を soffice で PDF にする', () =>
+      new SofficePdfConverter().convertToPdf({
+        inputPath: out,
+        outputDirectory,
+        timeoutMs: CONVERT_TIMEOUT_MS,
+      }))
     await attachFile('変換した PDF', converted.pdfPath)
 
-    expect(existsSync(converted.pdfPath)).toBe(true)
-    const text = pdfText(converted.pdfPath)
-    // LibreOffice は列の並びでページを割るため、pdftotext の出力は B 列のページ群
-    // (ラベルとキャプション) が先、C 列のページ群 (ヘッダーの値) が後になる。
-    // 縦並び順は列ごとに見る。
-    expectInOrder(text, [
-      'ログイン機能 動作確認エビデンス',
-      '作成日',
-      '作成者',
-      '環境',
-      'No.1 03-logout',
-      'No.2 ログイン画面を表示',
-      'No.3 02-submit',
-    ])
-    expectInOrder(text, ['2026-08-17', 'K. Hayakawa', 'staging'])
+    stepSync('PDF が実在することを比べる', () => {
+      expect(existsSync(converted.pdfPath)).toBe(true)
+    })
+    const text = stepSync('PDF の本文を pdftotext で取り出す', () => pdfText(converted.pdfPath))
+    stepSync('タイトルからキャプションまでが宣言順に並ぶことを比べる', () => {
+      // LibreOffice は列の並びでページを割るため、pdftotext の出力は B 列のページ群
+      // (ラベルとキャプション) が先、C 列のページ群 (ヘッダーの値) が後になる。
+      // 縦並び順は列ごとに見る。
+      expectInOrder(text, [
+        'ログイン機能 動作確認エビデンス',
+        '作成日',
+        '作成者',
+        '環境',
+        'No.1 03-logout',
+        'No.2 ログイン画面を表示',
+        'No.3 02-submit',
+      ])
+    })
+    stepSync('ヘッダーの値が宣言順に並ぶことを比べる', () => {
+      expectInOrder(text, ['2026-08-17', 'K. Hayakawa', 'staging'])
+    })
   })
 
   // #324: セルの寸法を超えるオフセットを LibreOffice が切り詰めると、右下の注記が左上に寄る。構造テストでは出ない。
@@ -479,47 +512,57 @@ describe('生成 xlsx の soffice 変換', () => {
     skipUnless(context, isRasterUsable, 'soffice の Calc → PDF 変換と pdftoppm')
 
     const caseRoot = caseDirectory('position')
-    const items = POSITION_SHOTS.map((shot) => {
-      const imagePath = path.join(caseRoot, shot.name)
-      writeFileSync(imagePath, buildPng(1920, 1080, [...shot.rgb]))
-      return { imagePath, caption: shot.caption, annotations: shot.cases.map(testCase => testCase.annotation) }
-    })
-    const result = await writeEvidenceWorkbook({
-      title: '注記の位置',
-      createdDate: '2026-08-17',
-      extraHeaders: [],
-      items,
-    }, path.join(caseRoot, 'evidence-position.xlsx'))
+    const items = stepSync('端の位置を含む注記を載せる 2 枚の画像を置く', () =>
+      POSITION_SHOTS.map((shot) => {
+        const imagePath = path.join(caseRoot, shot.name)
+        writeFileSync(imagePath, buildPng(1920, 1080, [...shot.rgb]))
+        return { imagePath, caption: shot.caption, annotations: shot.cases.map(testCase => testCase.annotation) }
+      }))
+    const result = await step('注記付きの 2 枚の画像を持つ xlsx を書き出す', () =>
+      writeEvidenceWorkbook({
+        title: '注記の位置',
+        createdDate: '2026-08-17',
+        extraHeaders: [],
+        items,
+      }, path.join(caseRoot, 'evidence-position.xlsx')))
     await attachFile('エビデンスの xlsx', path.join(caseRoot, 'evidence-position.xlsx'))
-    expect(result.annotations).toBe(POSITION_SHOTS.flatMap(shot => shot.cases).length)
-
-    const converted = await new SofficePdfConverter().convertToPdf({
-      inputPath: path.join(caseRoot, 'evidence-position.xlsx'),
-      outputDirectory: path.join(caseRoot, 'pdf'),
-      timeoutMs: CONVERT_TIMEOUT_MS,
+    stepSync('書き出した注記の数を比べる', () => {
+      expect(result.annotations).toBe(POSITION_SHOTS.flatMap(shot => shot.cases).length)
     })
-    expect(existsSync(converted.pdfPath)).toBe(true)
-    const pages = rasterize(converted.pdfPath, path.join(caseRoot, 'ppm')).map(file => readPpm(file))
+
+    const converted = await step('注記付きの xlsx を soffice で PDF にする', () =>
+      new SofficePdfConverter().convertToPdf({
+        inputPath: path.join(caseRoot, 'evidence-position.xlsx'),
+        outputDirectory: path.join(caseRoot, 'pdf'),
+        timeoutMs: CONVERT_TIMEOUT_MS,
+      }))
+    stepSync('PDF が実在することを比べる', () => {
+      expect(existsSync(converted.pdfPath)).toBe(true)
+    })
+    const pages = stepSync('PDF をページごとの画素に変換する', () =>
+      rasterize(converted.pdfPath, path.join(caseRoot, 'ppm')).map(file => readPpm(file)))
     for (const [index, page] of pages.entries()) {
       await attachContent(`判定した ${String(index + 1)} ページ目`, ppmToPng(page), '.png')
     }
 
-    const regionsByPage = new Map<PpmImage, PixelRegion[]>()
-    for (const shot of POSITION_SHOTS) {
-      const page = pageWithImage(pages, shot.rgb)
-      const image = measureImage(page, shot)
-      const regions = regionsByPage.get(page) ?? []
-      regionsByPage.set(page, regions)
-      for (const testCase of shot.cases) {
-        const region = expectAnnotationDrawn(page, image, testCase)
-        const isOverlapped = regions.some(other => isOverlapping(region, other))
-        expect(isOverlapped, `${testCase.label} の領域が別の注記の領域と重なる`).toBe(false)
-        regions.push(region)
+    stepSync('各注記が仕様の座標の位置に描かれ、領域が重ならないことを比べる', () => {
+      const regionsByPage = new Map<PpmImage, PixelRegion[]>()
+      for (const shot of POSITION_SHOTS) {
+        const page = pageWithImage(pages, shot.rgb)
+        const image = measureImage(page, shot)
+        const regions = regionsByPage.get(page) ?? []
+        regionsByPage.set(page, regions)
+        for (const testCase of shot.cases) {
+          const region = expectAnnotationDrawn(page, image, testCase)
+          const isOverlapped = regions.some(other => isOverlapping(region, other))
+          expect(isOverlapped, `${testCase.label} の領域が別の注記の領域と重なる`).toBe(false)
+          regions.push(region)
+        }
       }
-    }
-    for (const [page, regions] of regionsByPage) {
-      expect(countColorOutside(page, ANNOTATION_RED, 0, regions), 'どの注記の領域にも入らない赤の画素がある')
-        .toBe(0)
-    }
+      for (const [page, regions] of regionsByPage) {
+        expect(countColorOutside(page, ANNOTATION_RED, 0, regions), 'どの注記の領域にも入らない赤の画素がある')
+          .toBe(0)
+      }
+    })
   })
 })

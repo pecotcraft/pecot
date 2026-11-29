@@ -19,6 +19,7 @@ import { afterAll, beforeAll, describe, expect, it } from 'vitest'
 
 import { attachFile } from '../_helpers/attach.js'
 import { explains } from '../_helpers/explains.js'
+import { step, stepSync } from '../_helpers/step.js'
 import { spawnToolSync } from '../_helpers/pecotv-e2e-run.js'
 import { buildPng } from '../_helpers/image-fixture.js'
 import {
@@ -103,59 +104,68 @@ describe('evidence_create の実プロセス実行', () => {
       { name: '01-login.png', bytes: buildPng(800, 600, [40, 80, 200]), caption: 'ログイン画面を表示' },
       { name: '02-submit.png', bytes: buildPng(400, 300, [40, 160, 80]), caption: undefined },
     ]
-    for (const shot of shots) {
-      writeFileSync(workDirectory(shot.name), shot.bytes)
-    }
     const specPath = workDirectory('spec.json')
-    writeFileSync(specPath, JSON.stringify({
-      title: 'ログイン機能 動作確認エビデンス',
-      createdDate: '2026-08-17',
-      extraHeaders: [
-        { label: '作成者', value: 'K. Hayakawa' },
-        { label: '環境', value: 'staging' },
-      ],
-      // ファイル名の自然順 (01 → 02 → 03) とは別の順序を宣言する。
-      items: shots.map(shot => (shot.caption === undefined
-        ? { imagePath: workDirectory(shot.name) }
-        : { imagePath: workDirectory(shot.name), caption: shot.caption })),
-    }), 'utf8')
+    stepSync('画像とエビデンスの指定ファイルを書き出す', () => {
+      for (const shot of shots) {
+        writeFileSync(workDirectory(shot.name), shot.bytes)
+      }
+      writeFileSync(specPath, JSON.stringify({
+        title: 'ログイン機能 動作確認エビデンス',
+        createdDate: '2026-08-17',
+        extraHeaders: [
+          { label: '作成者', value: 'K. Hayakawa' },
+          { label: '環境', value: 'staging' },
+        ],
+        // ファイル名の自然順 (01 → 02 → 03) とは別の順序を宣言する。
+        items: shots.map(shot => (shot.caption === undefined
+          ? { imagePath: workDirectory(shot.name) }
+          : { imagePath: workDirectory(shot.name), caption: shot.caption })),
+      }), 'utf8')
+    })
 
-    const result = runPecotv(
-      ['evidence', 'create', '--input', specPath, '--out', workDirectory('evidence.xlsx')],
-      workDirectory(),
-    )
+    const result = stepSync('evidence create を動かす', () =>
+      runPecotv(
+        ['evidence', 'create', '--input', specPath, '--out', workDirectory('evidence.xlsx')],
+        workDirectory(),
+      ))
     await attachFile('エビデンスの xlsx', workDirectory('evidence.xlsx'))
 
-    expect(result.status).toBe(0)
-    const event = readSingleJsonEvent(result.stdout)
-    expect(event['event']).toBe('result')
-    // 報告される outPath は指定した絶対パスと一致する (FR-007)。
-    expect(event['outPath']).toBe(workDirectory('evidence.xlsx'))
-    expect(event['items']).toBe(3)
-    expect(event['skipped']).toStrictEqual([])
+    stepSync('終了コードと結果の event を比べる', () => {
+      expect(result.status).toBe(0)
+      const event = readSingleJsonEvent(result.stdout)
+      expect(event['event']).toBe('result')
+      // 報告される outPath は指定した絶対パスと一致する (FR-007)。
+      expect(event['outPath']).toBe(workDirectory('evidence.xlsx'))
+      expect(event['items']).toBe(3)
+      expect(event['skipped']).toStrictEqual([])
+    })
 
-    const entries = await readZipEntries(workDirectory('evidence.xlsx'))
-    const sheet = parsePart(entries, 'xl/worksheets/sheet1.xml')
-    expect(inlineStringTexts(sheet)).toStrictEqual([
-      'ログイン機能 動作確認エビデンス',
-      '作成日',
-      '2026-08-17',
-      '作成者',
-      'K. Hayakawa',
-      '環境',
-      'staging',
-      'No.1 03-logout',
-      'No.2 ログイン画面を表示',
-      'No.3 02-submit',
-    ])
+    const entries = await step('書き出した xlsx を読む', () => readZipEntries(workDirectory('evidence.xlsx')))
+    stepSync('シートの文字列を比べる', () => {
+      const sheet = parsePart(entries, 'xl/worksheets/sheet1.xml')
+      expect(inlineStringTexts(sheet)).toStrictEqual([
+        'ログイン機能 動作確認エビデンス',
+        '作成日',
+        '2026-08-17',
+        '作成者',
+        'K. Hayakawa',
+        '環境',
+        'staging',
+        'No.1 03-logout',
+        'No.2 ログイン画面を表示',
+        'No.3 02-submit',
+      ])
+    })
 
-    const drawing = parsePart(entries, 'xl/drawings/drawing1.xml')
-    expect(drawing.selectNodes('//xdr:oneCellAnchor//xdr:pic', OOXML_NS)).toHaveLength(3)
-    const mediaParts = mediaPartsByRelationship(entries)
-    const embeds = drawing.selectNodes('//a:blip', OOXML_NS).map(node => node.getAttr('r:embed') ?? '')
-    expect(embeds).toStrictEqual(['rId1', 'rId2', 'rId3'])
-    // 3 枚は寸法違いで byte が異なるため、順序を取り違えれば一致しない。
-    expect(embeds.map(embed => entries.get(mediaParts.get(embed) ?? '')))
-      .toStrictEqual(shots.map(shot => shot.bytes))
+    stepSync('画像の順序と元のバイト列を比べる', () => {
+      const drawing = parsePart(entries, 'xl/drawings/drawing1.xml')
+      expect(drawing.selectNodes('//xdr:oneCellAnchor//xdr:pic', OOXML_NS)).toHaveLength(3)
+      const mediaParts = mediaPartsByRelationship(entries)
+      const embeds = drawing.selectNodes('//a:blip', OOXML_NS).map(node => node.getAttr('r:embed') ?? '')
+      expect(embeds).toStrictEqual(['rId1', 'rId2', 'rId3'])
+      // 3 枚は寸法違いで byte が異なるため、順序を取り違えれば一致しない。
+      expect(embeds.map(embed => entries.get(mediaParts.get(embed) ?? '')))
+        .toStrictEqual(shots.map(shot => shot.bytes))
+    })
   })
 })

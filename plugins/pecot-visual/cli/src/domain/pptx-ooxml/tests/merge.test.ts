@@ -7,6 +7,7 @@ import { mergePptxFiles, type MergeInput } from '../merge.js'
 import { XmldomXmlEngine } from '../../../infra/pptx-ooxml/xml-engine.js'
 import { compareStrings } from '../../_shared/compare-strings.js'
 import { explains } from '../../../../tests/_helpers/explains.js'
+import { stepSync } from '../../../../tests/_helpers/step.js'
 
 const engine = new XmldomXmlEngine()
 
@@ -92,7 +93,9 @@ function makeFiles(
 describe('mergePptxFiles', () => {
   it('入力が 0 件の場合は、例外が発生する', async () => {
     await explains('スライドごとの PPTX を 1 つに統合する `mergePptxFiles` の、入力のテストです。スライドを 1 件も渡さなかった場合に、`no input` を含む例外が発生することを確認します。')
-    expect(() => mergePptxFiles([], engine)).toThrow(/no input/i)
+    stepSync('入力が 0 件でマージして、例外を確かめる', () => {
+      expect(() => mergePptxFiles([], engine)).toThrow(/no input/i)
+    })
   })
 
   it('slideNumber が 1 から N までの連番でない場合は、欠番を検出して例外が発生する', async () => {
@@ -102,7 +105,9 @@ describe('mergePptxFiles', () => {
       // slide 2 を欠いて slide 3 にジャンプ → 歯抜け
       { slideNumber: 3, files: makeFiles('c', { withMedia: false, includeBaseStructure: false }) },
     ]
-    expect(() => mergePptxFiles(inputs, engine)).toThrow(/1\.\.N consecutive/i)
+    stepSync('歯抜けの slideNumber でマージして、例外を確かめる', () => {
+      expect(() => mergePptxFiles(inputs, engine)).toThrow(/1\.\.N consecutive/i)
+    })
   })
 
   it('slideNumber が 1 から始まらない場合は、例外が発生する', async () => {
@@ -110,7 +115,9 @@ describe('mergePptxFiles', () => {
     const inputs: MergeInput[] = [
       { slideNumber: 2, files: makeFiles('s2', { withMedia: false, includeBaseStructure: true }) },
     ]
-    expect(() => mergePptxFiles(inputs, engine)).toThrow(/1\.\.N consecutive/i)
+    stepSync('1 から始まらない slideNumber でマージして、例外を確かめる', () => {
+      expect(() => mergePptxFiles(inputs, engine)).toThrow(/1\.\.N consecutive/i)
+    })
   })
 
   it('統合後の XML の宣言に standalone="yes" を含める', async () => {
@@ -119,14 +126,16 @@ describe('mergePptxFiles', () => {
       { slideNumber: 1, files: makeFiles('a', { withMedia: false, includeBaseStructure: true }) },
       { slideNumber: 2, files: makeFiles('b', { withMedia: false, includeBaseStructure: false }) },
     ]
-    const result = mergePptxFiles(inputs, engine)
-    const partMap = new Map(result.files.map(f => [f.part, f.buffer]))
-    const presXml = partMap.get('ppt/presentation.xml')?.toString('utf8') ?? ''
-    expect(presXml).toContain('standalone="yes"')
-    const presRels = partMap.get('ppt/_rels/presentation.xml.rels')?.toString('utf8') ?? ''
-    expect(presRels).toContain('standalone="yes"')
-    const ct = partMap.get('[Content_Types].xml')?.toString('utf8') ?? ''
-    expect(ct).toContain('standalone="yes"')
+    const result = stepSync('2 枚のスライドをマージする', () => mergePptxFiles(inputs, engine))
+    stepSync('3 つの XML の standalone 宣言を比べる', () => {
+      const partMap = new Map(result.files.map(f => [f.part, f.buffer]))
+      const presXml = partMap.get('ppt/presentation.xml')?.toString('utf8') ?? ''
+      expect(presXml).toContain('standalone="yes"')
+      const presRels = partMap.get('ppt/_rels/presentation.xml.rels')?.toString('utf8') ?? ''
+      expect(presRels).toContain('standalone="yes"')
+      const ct = partMap.get('[Content_Types].xml')?.toString('utf8') ?? ''
+      expect(ct).toContain('standalone="yes"')
+    })
   })
 
   it('スライド 1 の基本の構造を使い、スライドの数だけ slideX.xml を作成する', async () => {
@@ -136,17 +145,19 @@ describe('mergePptxFiles', () => {
       { slideNumber: 2, files: makeFiles('s2', { withMedia: true, includeBaseStructure: false }) },
       { slideNumber: 3, files: makeFiles('s3', { withMedia: false, includeBaseStructure: false }) },
     ]
-    const result = mergePptxFiles(inputs, engine)
-    expect(result.slideCount).toBe(3)
+    const result = stepSync('3 枚のスライドをマージする', () => mergePptxFiles(inputs, engine))
+    stepSync('スライド数と基本の構造のパーツを比べる', () => {
+      expect(result.slideCount).toBe(3)
 
-    const partMap = new Map(result.files.map(f => [f.part, f.buffer]))
-    expect(partMap.has('ppt/slides/slide1.xml')).toBe(true)
-    expect(partMap.has('ppt/slides/slide2.xml')).toBe(true)
-    expect(partMap.has('ppt/slides/slide3.xml')).toBe(true)
-    // base 構造はスライド 1 のものが採用される
-    expect(partMap.has('ppt/presentation.xml')).toBe(true)
-    expect(partMap.has('ppt/_rels/presentation.xml.rels')).toBe(true)
-    expect(partMap.has('[Content_Types].xml')).toBe(true)
+      const partMap = new Map(result.files.map(f => [f.part, f.buffer]))
+      expect(partMap.has('ppt/slides/slide1.xml')).toBe(true)
+      expect(partMap.has('ppt/slides/slide2.xml')).toBe(true)
+      expect(partMap.has('ppt/slides/slide3.xml')).toBe(true)
+      // base 構造はスライド 1 のものが採用される
+      expect(partMap.has('ppt/presentation.xml')).toBe(true)
+      expect(partMap.has('ppt/_rels/presentation.xml.rels')).toBe(true)
+      expect(partMap.has('[Content_Types].xml')).toBe(true)
+    })
   })
 
   it('メディアファイルの名前にスライド番号を付け、rels の参照も書き換える', async () => {
@@ -155,21 +166,23 @@ describe('mergePptxFiles', () => {
       { slideNumber: 1, files: makeFiles('a', { withMedia: true, includeBaseStructure: true }) },
       { slideNumber: 2, files: makeFiles('b', { withMedia: true, includeBaseStructure: false }) },
     ]
-    const result = mergePptxFiles(inputs, engine)
-    const partMap = new Map(result.files.map(f => [f.part, f.buffer]))
+    const result = stepSync('メディア付きの 2 枚のスライドをマージする', () => mergePptxFiles(inputs, engine))
+    stepSync('改名したメディアと rels の Target を比べる', () => {
+      const partMap = new Map(result.files.map(f => [f.part, f.buffer]))
 
-    // rename: image1.png → image1-s1.png / image1-s2.png
-    expect(partMap.has('ppt/media/image1-s1.png')).toBe(true)
-    expect(partMap.has('ppt/media/image1-s2.png')).toBe(true)
+      // rename: image1.png → image1-s1.png / image1-s2.png
+      expect(partMap.has('ppt/media/image1-s1.png')).toBe(true)
+      expect(partMap.has('ppt/media/image1-s2.png')).toBe(true)
 
-    // 元の image1.png は base に含まれない (mediaは個別 rename を経由)
-    expect(partMap.has('ppt/media/image1.png')).toBe(false)
+      // 元の image1.png は base に含まれない (mediaは個別 rename を経由)
+      expect(partMap.has('ppt/media/image1.png')).toBe(false)
 
-    // rels: slide1 / slide2 の rels Target が rename 後を指す
-    const rels1 = partMap.get('ppt/slides/_rels/slide1.xml.rels')?.toString('utf8') ?? ''
-    expect(rels1).toContain('Target="../media/image1-s1.png"')
-    const rels2 = partMap.get('ppt/slides/_rels/slide2.xml.rels')?.toString('utf8') ?? ''
-    expect(rels2).toContain('Target="../media/image1-s2.png"')
+      // rels: slide1 / slide2 の rels Target が rename 後を指す
+      const rels1 = partMap.get('ppt/slides/_rels/slide1.xml.rels')?.toString('utf8') ?? ''
+      expect(rels1).toContain('Target="../media/image1-s1.png"')
+      const rels2 = partMap.get('ppt/slides/_rels/slide2.xml.rels')?.toString('utf8') ?? ''
+      expect(rels2).toContain('Target="../media/image1-s2.png"')
+    })
   })
 
   it('presentation.xml の sldIdLst を、スライドの数だけの sldId で作り直す', async () => {
@@ -179,19 +192,21 @@ describe('mergePptxFiles', () => {
       { slideNumber: 2, files: makeFiles('b', { withMedia: false, includeBaseStructure: false }) },
       { slideNumber: 3, files: makeFiles('c', { withMedia: false, includeBaseStructure: false }) },
     ]
-    const result = mergePptxFiles(inputs, engine)
-    const partMap = new Map(result.files.map(f => [f.part, f.buffer]))
-    const presXml = partMap.get('ppt/presentation.xml')?.toString('utf8') ?? ''
-    // id=256/257/258、r:id=rId101/rId102/rId103
-    expect(presXml).toContain('id="256"')
-    expect(presXml).toContain('id="257"')
-    expect(presXml).toContain('id="258"')
-    expect(presXml).toContain('r:id="rId101"')
-    expect(presXml).toContain('r:id="rId102"')
-    expect(presXml).toContain('r:id="rId103"')
-    // 元の sldId が削除されている (id="256" は新規分のみ)
-    const sldIdMatches = presXml.match(/<p:sldId\b/g) ?? []
-    expect(sldIdMatches.length).toBe(3)
+    const result = stepSync('3 枚のスライドをマージする', () => mergePptxFiles(inputs, engine))
+    stepSync('sldIdLst の sldId と r:id を比べる', () => {
+      const partMap = new Map(result.files.map(f => [f.part, f.buffer]))
+      const presXml = partMap.get('ppt/presentation.xml')?.toString('utf8') ?? ''
+      // id=256/257/258、r:id=rId101/rId102/rId103
+      expect(presXml).toContain('id="256"')
+      expect(presXml).toContain('id="257"')
+      expect(presXml).toContain('id="258"')
+      expect(presXml).toContain('r:id="rId101"')
+      expect(presXml).toContain('r:id="rId102"')
+      expect(presXml).toContain('r:id="rId103"')
+      // 元の sldId が削除されている (id="256" は新規分のみ)
+      const sldIdMatches = presXml.match(/<p:sldId\b/g) ?? []
+      expect(sldIdMatches.length).toBe(3)
+    })
   })
 
   it('presentation.xml.rels は、種類が slide の関係だけを作り直し、ほかの種類の関係は残す', async () => {
@@ -200,16 +215,18 @@ describe('mergePptxFiles', () => {
       { slideNumber: 1, files: makeFiles('a', { withMedia: false, includeBaseStructure: true }) },
       { slideNumber: 2, files: makeFiles('b', { withMedia: false, includeBaseStructure: false }) },
     ]
-    const result = mergePptxFiles(inputs, engine)
-    const partMap = new Map(result.files.map(f => [f.part, f.buffer]))
-    const relsXml = partMap.get('ppt/_rels/presentation.xml.rels')?.toString('utf8') ?? ''
-    // slideMaster relationship は元のまま残る
-    expect(relsXml).toContain('slideMaster1.xml')
-    // slide relationship は新 ID で 2 件
-    expect(relsXml).toContain('Id="rId101"')
-    expect(relsXml).toContain('Id="rId102"')
-    expect(relsXml).toContain('Target="slides/slide1.xml"')
-    expect(relsXml).toContain('Target="slides/slide2.xml"')
+    const result = stepSync('2 枚のスライドと他の種類の関係をマージする', () => mergePptxFiles(inputs, engine))
+    stepSync('presentation.xml.rels の関係の種類を比べる', () => {
+      const partMap = new Map(result.files.map(f => [f.part, f.buffer]))
+      const relsXml = partMap.get('ppt/_rels/presentation.xml.rels')?.toString('utf8') ?? ''
+      // slideMaster relationship は元のまま残る
+      expect(relsXml).toContain('slideMaster1.xml')
+      // slide relationship は新 ID で 2 件
+      expect(relsXml).toContain('Id="rId101"')
+      expect(relsXml).toContain('Id="rId102"')
+      expect(relsXml).toContain('Target="slides/slide1.xml"')
+      expect(relsXml).toContain('Target="slides/slide2.xml"')
+    })
   })
 
   it('[Content_Types].xml の slide の Override を作り直す', async () => {
@@ -219,15 +236,17 @@ describe('mergePptxFiles', () => {
       { slideNumber: 2, files: makeFiles('b', { withMedia: false, includeBaseStructure: false }) },
       { slideNumber: 3, files: makeFiles('c', { withMedia: false, includeBaseStructure: false }) },
     ]
-    const result = mergePptxFiles(inputs, engine)
-    const partMap = new Map(result.files.map(f => [f.part, f.buffer]))
-    const ct = partMap.get('[Content_Types].xml')?.toString('utf8') ?? ''
-    // 既存 presentation.xml の Override は残る
-    expect(ct).toContain('PartName="/ppt/presentation.xml"')
-    // slide1/2/3 の Override が存在
-    expect(ct).toContain('PartName="/ppt/slides/slide1.xml"')
-    expect(ct).toContain('PartName="/ppt/slides/slide2.xml"')
-    expect(ct).toContain('PartName="/ppt/slides/slide3.xml"')
+    const result = stepSync('3 枚のスライドをマージする', () => mergePptxFiles(inputs, engine))
+    stepSync('Content_Types の slide の Override を比べる', () => {
+      const partMap = new Map(result.files.map(f => [f.part, f.buffer]))
+      const ct = partMap.get('[Content_Types].xml')?.toString('utf8') ?? ''
+      // 既存 presentation.xml の Override は残る
+      expect(ct).toContain('PartName="/ppt/presentation.xml"')
+      // slide1/2/3 の Override が存在
+      expect(ct).toContain('PartName="/ppt/slides/slide1.xml"')
+      expect(ct).toContain('PartName="/ppt/slides/slide2.xml"')
+      expect(ct).toContain('PartName="/ppt/slides/slide3.xml"')
+    })
   })
 
   it('slideNumber が降順で渡された場合でも、1 番を基本の構造にする', async () => {
@@ -236,22 +255,26 @@ describe('mergePptxFiles', () => {
       { slideNumber: 2, files: makeFiles('B', { withMedia: false, includeBaseStructure: false }) },
       { slideNumber: 1, files: makeFiles('A', { withMedia: false, includeBaseStructure: true }) },
     ]
-    const result = mergePptxFiles(inputs, engine)
-    const partMap = new Map(result.files.map(f => [f.part, f.buffer]))
-    expect(partMap.has('ppt/presentation.xml')).toBe(true)
-    expect(partMap.has('ppt/slides/slide1.xml')).toBe(true)
-    expect(partMap.has('ppt/slides/slide2.xml')).toBe(true)
+    const result = stepSync('降順の slideNumber でマージする', () => mergePptxFiles(inputs, engine))
+    stepSync('基本の構造の採用元を比べる', () => {
+      const partMap = new Map(result.files.map(f => [f.part, f.buffer]))
+      expect(partMap.has('ppt/presentation.xml')).toBe(true)
+      expect(partMap.has('ppt/slides/slide1.xml')).toBe(true)
+      expect(partMap.has('ppt/slides/slide2.xml')).toBe(true)
+    })
   })
 
   it('media の空のディレクトリのエントリ ppt/media/ は、無視する', async () => {
     await explains('スライドごとの PPTX を 1 つに統合する `mergePptxFiles` の、メディアファイルのテストです。zip に含まれることがある、名前が `ppt/media/` だけのエントリを渡した場合に、出力へ含めないことを確認します。')
     const files = makeFiles('a', { withMedia: false, includeBaseStructure: true })
     files.set('ppt/media/', buffer('')) // zip に偶発する dir entry のシミュレート
-    const result = mergePptxFiles([{ slideNumber: 1, files }], engine)
-    const partMap = new Map(result.files.map(f => [f.part, f.buffer]))
-    // "ppt/media/" は output に rename されない
-    const renamedKeys = partMap.keys().filter(k => k.startsWith('ppt/media/')).toArray()
-    expect(renamedKeys).toEqual([])
+    const result = stepSync('ppt/media/ のディレクトリエントリを含む入力をマージする', () => mergePptxFiles([{ slideNumber: 1, files }], engine))
+    stepSync('ppt/media/ のパーツが無いことを比べる', () => {
+      const partMap = new Map(result.files.map(f => [f.part, f.buffer]))
+      // "ppt/media/" は output に rename されない
+      const renamedKeys = partMap.keys().filter(k => k.startsWith('ppt/media/')).toArray()
+      expect(renamedKeys).toEqual([])
+    })
   })
 
   it('rels の Target が ../media/ 以外の場合と、改名の対象にないメディアの場合は、書き換えない', async () => {
@@ -274,15 +297,17 @@ describe('mergePptxFiles', () => {
       ['ppt/_rels/presentation.xml.rels', basePresRels()],
       ['[Content_Types].xml', baseContentTypes()],
     ])
-    const result = mergePptxFiles([{ slideNumber: 1, files }], engine)
-    const partMap = new Map(result.files.map(f => [f.part, f.buffer]))
-    const rels = partMap.get('ppt/slides/_rels/slide1.xml.rels')?.toString('utf8') ?? ''
-    // image1.png は rename されている
-    expect(rels).toContain('Target="../media/image1-s1.png"')
-    // image-uncatalogued.png は rename map に無いため書き換わらない
-    expect(rels).toContain('Target="../media/image-uncatalogued.png"')
-    // slideLayouts への参照は触られない
-    expect(rels).toContain('Target="../slideLayouts/slideLayout1.xml"')
+    const result = stepSync('改名の対象にないメディアを含む rels をマージする', () => mergePptxFiles([{ slideNumber: 1, files }], engine))
+    stepSync('rels の Target が書き換わらないことを比べる', () => {
+      const partMap = new Map(result.files.map(f => [f.part, f.buffer]))
+      const rels = partMap.get('ppt/slides/_rels/slide1.xml.rels')?.toString('utf8') ?? ''
+      // image1.png は rename されている
+      expect(rels).toContain('Target="../media/image1-s1.png"')
+      // image-uncatalogued.png は rename map に無いため書き換わらない
+      expect(rels).toContain('Target="../media/image-uncatalogued.png"')
+      // slideLayouts への参照は触られない
+      expect(rels).toContain('Target="../slideLayouts/slideLayout1.xml"')
+    })
   })
 
   it('拡張子がないメディアファイルにも、スライド番号を付ける', async () => {
@@ -291,9 +316,11 @@ describe('mergePptxFiles', () => {
       ['ppt/slides/slide1.xml', slideXml('noext')],
       ['ppt/media/binary-blob', buffer('blob-data')],
     ])
-    const result = mergePptxFiles([{ slideNumber: 1, files }], engine)
-    const partMap = new Map(result.files.map(f => [f.part, f.buffer]))
-    expect(partMap.has('ppt/media/binary-blob-s1')).toBe(true)
+    const result = stepSync('拡張子のないメディアをマージする', () => mergePptxFiles([{ slideNumber: 1, files }], engine))
+    stepSync('スライド番号を付けたメディアの名前を比べる', () => {
+      const partMap = new Map(result.files.map(f => [f.part, f.buffer]))
+      expect(partMap.has('ppt/media/binary-blob-s1')).toBe(true)
+    })
   })
 
   it('基本の [Content_Types].xml に slide の Override がない場合でも、slideX.xml の Override を追加する', async () => {
@@ -311,10 +338,12 @@ describe('mergePptxFiles', () => {
       ['ppt/_rels/presentation.xml.rels', basePresRels()],
       ['[Content_Types].xml', noSlideOverrideContentTypes],
     ])
-    const result = mergePptxFiles([{ slideNumber: 1, files }], engine)
-    const partMap = new Map(result.files.map(f => [f.part, f.buffer]))
-    const ct = partMap.get('[Content_Types].xml')?.toString('utf8') ?? ''
-    expect(ct).toContain('PartName="/ppt/slides/slide1.xml"')
+    const result = stepSync('slide の Override が無い Content_Types をマージする', () => mergePptxFiles([{ slideNumber: 1, files }], engine))
+    stepSync('追加された slide1 の Override を比べる', () => {
+      const partMap = new Map(result.files.map(f => [f.part, f.buffer]))
+      const ct = partMap.get('[Content_Types].xml')?.toString('utf8') ?? ''
+      expect(ct).toContain('PartName="/ppt/slides/slide1.xml"')
+    })
   })
 
   it('slide1.xml と rels がなく、基本の構造だけの入力の場合は、スライドを複製しない', async () => {
@@ -325,12 +354,14 @@ describe('mergePptxFiles', () => {
       ['ppt/_rels/presentation.xml.rels', basePresRels()],
       ['[Content_Types].xml', baseContentTypes()],
     ])
-    const result = mergePptxFiles([{ slideNumber: 1, files }], engine)
-    const partMap = new Map(result.files.map(f => [f.part, f.buffer]))
-    // ベース構造はコピー済
-    expect(partMap.has('ppt/presentation.xml')).toBe(true)
-    // slide1.xml は input に無いため output にも無い
-    expect(partMap.has('ppt/slides/slide1.xml')).toBe(false)
+    const result = stepSync('基本の構造だけの入力をマージする', () => mergePptxFiles([{ slideNumber: 1, files }], engine))
+    stepSync('複製されないスライドを比べる', () => {
+      const partMap = new Map(result.files.map(f => [f.part, f.buffer]))
+      // ベース構造はコピー済
+      expect(partMap.has('ppt/presentation.xml')).toBe(true)
+      // slide1.xml は input に無いため output にも無い
+      expect(partMap.has('ppt/slides/slide1.xml')).toBe(false)
+    })
   })
 
   it('基本の構造に rels、content-types、presentation のいずれかがない場合は、エラーにせず、処理を省略する', async () => {
@@ -339,11 +370,13 @@ describe('mergePptxFiles', () => {
     const files = new Map<string, Buffer>([
       ['ppt/slides/slide1.xml', slideXml('only')],
     ])
-    const result = mergePptxFiles([{ slideNumber: 1, files }], engine)
-    expect(result.slideCount).toBe(1)
-    const partMap = new Map(result.files.map(f => [f.part, f.buffer]))
-    expect(partMap.has('ppt/slides/slide1.xml')).toBe(true)
-    expect(partMap.has('ppt/presentation.xml')).toBe(false)
+    const result = stepSync('基本の構造が足りない入力をマージする', () => mergePptxFiles([{ slideNumber: 1, files }], engine))
+    stepSync('処理を省略した結果を比べる', () => {
+      expect(result.slideCount).toBe(1)
+      const partMap = new Map(result.files.map(f => [f.part, f.buffer]))
+      expect(partMap.has('ppt/slides/slide1.xml')).toBe(true)
+      expect(partMap.has('ppt/presentation.xml')).toBe(false)
+    })
   })
 
   it('スライドが 10 枚以上でも、rId、Content_Types、sldIdLst が連続して並ぶ', async () => {
@@ -356,35 +389,37 @@ describe('mergePptxFiles', () => {
         includeBaseStructure: index === 0,
       }),
     }))
-    const result = mergePptxFiles(inputs, engine)
-    const partMap = new Map(result.files.map(f => [f.part, f.buffer]))
+    const result = stepSync('12 枚のスライドをマージする', () => mergePptxFiles(inputs, engine))
+    stepSync('rId・sldId・Override の連番を比べる', () => {
+      const partMap = new Map(result.files.map(f => [f.part, f.buffer]))
 
-    // (a) slideX.xml が 1..12 全て存在
-    for (let n = 1; n <= total; n += 1) {
-      expect(partMap.has(`ppt/slides/slide${String(n)}.xml`)).toBe(true)
-    }
+      // (a) slideX.xml が 1..12 全て存在
+      for (let n = 1; n <= total; n += 1) {
+        expect(partMap.has(`ppt/slides/slide${String(n)}.xml`)).toBe(true)
+      }
 
-    // (b) presentation.xml から、<p:sldId> の r:id / id を順序付きで抽出する。
-    //     presentation.xml は、<p:sldId> 以外に r:id を持つ要素が無い。
-    //     ただし意図を明確にするため、<p:sldId> 限定の正規表現で抽出する。
-    const presXml = partMap.get('ppt/presentation.xml')?.toString('utf8') ?? ''
-    const rIds = presXml.matchAll(/<p:sldId[^>]+r:id="(rId\d+)"/g).map(m => m[1]).toArray()
-    expect(rIds).toEqual(Array.from({ length: total }, (_, index) => `rId${String(100 + index + 1)}`))
-    const sldIds = presXml.matchAll(/<p:sldId[^>]+\sid="(\d+)"/g).map(m => Number(m[1])).toArray()
-    expect(sldIds).toEqual(Array.from({ length: total }, (_, index) => 256 + index))
+      // (b) presentation.xml から、<p:sldId> の r:id / id を順序付きで抽出する。
+      //     presentation.xml は、<p:sldId> 以外に r:id を持つ要素が無い。
+      //     ただし意図を明確にするため、<p:sldId> 限定の正規表現で抽出する。
+      const presXml = partMap.get('ppt/presentation.xml')?.toString('utf8') ?? ''
+      const rIds = presXml.matchAll(/<p:sldId[^>]+r:id="(rId\d+)"/g).map(m => m[1]).toArray()
+      expect(rIds).toEqual(Array.from({ length: total }, (_, index) => `rId${String(100 + index + 1)}`))
+      const sldIds = presXml.matchAll(/<p:sldId[^>]+\sid="(\d+)"/g).map(m => Number(m[1])).toArray()
+      expect(sldIds).toEqual(Array.from({ length: total }, (_, index) => 256 + index))
 
-    // (c) presentation.xml.rels: slide relationship が 12 件
-    const presRels = partMap.get('ppt/_rels/presentation.xml.rels')?.toString('utf8') ?? ''
-    for (let n = 1; n <= total; n += 1) {
-      expect(presRels).toContain(`Id="rId${String(100 + n)}"`)
-      expect(presRels).toContain(`Target="slides/slide${String(n)}.xml"`)
-    }
+      // (c) presentation.xml.rels: slide relationship が 12 件
+      const presRels = partMap.get('ppt/_rels/presentation.xml.rels')?.toString('utf8') ?? ''
+      for (let n = 1; n <= total; n += 1) {
+        expect(presRels).toContain(`Id="rId${String(100 + n)}"`)
+        expect(presRels).toContain(`Target="slides/slide${String(n)}.xml"`)
+      }
 
-    // (d) [Content_Types].xml: slide1..slide12 全て Override
-    const ct = partMap.get('[Content_Types].xml')?.toString('utf8') ?? ''
-    for (let n = 1; n <= total; n += 1) {
-      expect(ct).toContain(`PartName="/ppt/slides/slide${String(n)}.xml"`)
-    }
+      // (d) [Content_Types].xml: slide1..slide12 全て Override
+      const ct = partMap.get('[Content_Types].xml')?.toString('utf8') ?? ''
+      for (let n = 1; n <= total; n += 1) {
+        expect(ct).toContain(`PartName="/ppt/slides/slide${String(n)}.xml"`)
+      }
+    })
   })
 })
 
@@ -467,21 +502,23 @@ describe('mergePptxFiles: 埋め込みフォントの統合', () => {
       },
     ]
 
-    const result = mergePptxFiles(inputs, engine)
-    const partMap = new Map(result.files.map(f => [f.part, f.buffer]))
-    const presXml = partMap.get('ppt/presentation.xml')?.toString('utf8') ?? ''
+    const result = stepSync('書体の異なる 2 枚のスライドをマージする', () => mergePptxFiles(inputs, engine))
+    stepSync('書体の和集合と fonts のパーツを比べる', () => {
+      const partMap = new Map(result.files.map(f => [f.part, f.buffer]))
+      const presXml = partMap.get('ppt/presentation.xml')?.toString('utf8') ?? ''
 
-    expect(presXml).toContain('typeface="Display Extended"')
-    expect(presXml).toContain('typeface="Inter"')
-    // 1 typeface = 1 p:embeddedFont にまとめ、字形は regular → bold の順に並べる。
-    expect(presXml.matchAll(/<p:embeddedFont>/g).toArray()).toHaveLength(2)
-    const displayFont = /<p:embeddedFont><p:font typeface="Display Extended"\/>(.*?)<\/p:embeddedFont>/.exec(presXml)?.[1] ?? ''
-    expect(displayFont.indexOf('<p:regular')).toBeLessThan(displayFont.indexOf('<p:bold'))
+      expect(presXml).toContain('typeface="Display Extended"')
+      expect(presXml).toContain('typeface="Inter"')
+      // 1 typeface = 1 p:embeddedFont にまとめ、字形は regular → bold の順に並べる。
+      expect(presXml.matchAll(/<p:embeddedFont>/g).toArray()).toHaveLength(2)
+      const displayFont = /<p:embeddedFont><p:font typeface="Display Extended"\/>(.*?)<\/p:embeddedFont>/.exec(presXml)?.[1] ?? ''
+      expect(displayFont.indexOf('<p:regular')).toBeLessThan(displayFont.indexOf('<p:bold'))
 
-    const fontParts = partMap.keys().filter(part => part.startsWith('ppt/fonts/')).toArray().toSorted(compareStrings)
-    expect(fontParts).toEqual(['ppt/fonts/font1.fntdata', 'ppt/fonts/font2.fntdata', 'ppt/fonts/font3.fntdata'])
-    const data = fontParts.map(part => partMap.get(part)?.toString('utf8') ?? '')
-    expect(data.toSorted(compareStrings)).toEqual(['DISPLAY-BOLD', 'DISPLAY-REGULAR', 'INTER-REGULAR'])
+      const fontParts = partMap.keys().filter(part => part.startsWith('ppt/fonts/')).toArray().toSorted(compareStrings)
+      expect(fontParts).toEqual(['ppt/fonts/font1.fntdata', 'ppt/fonts/font2.fntdata', 'ppt/fonts/font3.fntdata'])
+      const data = fontParts.map(part => partMap.get(part)?.toString('utf8') ?? '')
+      expect(data.toSorted(compareStrings)).toEqual(['DISPLAY-BOLD', 'DISPLAY-REGULAR', 'INTER-REGULAR'])
+    })
   })
 
   it('rels、Content_Types、fonts の part を、重複なく作り直す', async () => {
@@ -502,28 +539,30 @@ describe('mergePptxFiles: 埋め込みフォントの統合', () => {
       },
     ]
 
-    const result = mergePptxFiles(inputs, engine)
-    const parts = result.files.map(f => f.part)
-    expect(parts).toHaveLength(new Set(parts).size)
+    const result = stepSync('同じ書体のスライドをマージする', () => mergePptxFiles(inputs, engine))
+    stepSync('重複の無いパーツと rels と Content_Types を比べる', () => {
+      const parts = result.files.map(f => f.part)
+      expect(parts).toHaveLength(new Set(parts).size)
 
-    const partMap = new Map(result.files.map(f => [f.part, f.buffer]))
-    // 同じ組は 1 つに畳む。元の part 名（201314.fntdata）は残さない。
-    expect(parts.filter(part => part.startsWith('ppt/fonts/'))).toEqual(['ppt/fonts/font1.fntdata'])
+      const partMap = new Map(result.files.map(f => [f.part, f.buffer]))
+      // 同じ組は 1 つに畳む。元の part 名（201314.fntdata）は残さない。
+      expect(parts.filter(part => part.startsWith('ppt/fonts/'))).toEqual(['ppt/fonts/font1.fntdata'])
 
-    const presRels = partMap.get('ppt/_rels/presentation.xml.rels')?.toString('utf8') ?? ''
-    const fontRelationshipIds = presRels.matchAll(/<Relationship[^>]*relationships\/font"[^>]*\/>/g)
-      .map(m => /Id="([^"]+)"/.exec(m[0])?.[1])
-      .toArray()
-    expect(fontRelationshipIds).toEqual(['rIdFont1'])
-    expect(presRels).not.toContain('fonts/201314.fntdata')
+      const presRels = partMap.get('ppt/_rels/presentation.xml.rels')?.toString('utf8') ?? ''
+      const fontRelationshipIds = presRels.matchAll(/<Relationship[^>]*relationships\/font"[^>]*\/>/g)
+        .map(m => /Id="([^"]+)"/.exec(m[0])?.[1])
+        .toArray()
+      expect(fontRelationshipIds).toEqual(['rIdFont1'])
+      expect(presRels).not.toContain('fonts/201314.fntdata')
 
-    const presXml = partMap.get('ppt/presentation.xml')?.toString('utf8') ?? ''
-    expect(presXml.matchAll(/<p:embeddedFontLst/g).toArray()).toHaveLength(1)
-    expect(presXml).toContain('r:id="rIdFont1"')
+      const presXml = partMap.get('ppt/presentation.xml')?.toString('utf8') ?? ''
+      expect(presXml.matchAll(/<p:embeddedFontLst/g).toArray()).toHaveLength(1)
+      expect(presXml).toContain('r:id="rIdFont1"')
 
-    const ct = partMap.get('[Content_Types].xml')?.toString('utf8') ?? ''
-    expect(ct.matchAll(/Extension="fntdata"/g).toArray()).toHaveLength(1)
-    expect(ct).toContain('ContentType="application/x-fontdata"')
+      const ct = partMap.get('[Content_Types].xml')?.toString('utf8') ?? ''
+      expect(ct.matchAll(/Extension="fntdata"/g).toArray()).toHaveLength(1)
+      expect(ct).toContain('ContentType="application/x-fontdata"')
+    })
   })
 
   it('どのスライドにも埋め込みフォントがない場合は、fonts の part と embeddedFontLst を作成しない', async () => {
@@ -533,17 +572,19 @@ describe('mergePptxFiles: 埋め込みフォントの統合', () => {
       { slideNumber: 2, files: makeFiles('s2', { withMedia: false, includeBaseStructure: false }) },
     ]
 
-    const result = mergePptxFiles(inputs, engine)
-    const partMap = new Map(result.files.map(f => [f.part, f.buffer]))
+    const result = stepSync('埋め込みフォントの無い 2 枚のスライドをマージする', () => mergePptxFiles(inputs, engine))
+    stepSync('fonts が作られないことを比べる', () => {
+      const partMap = new Map(result.files.map(f => [f.part, f.buffer]))
 
-    expect(result.files.some(f => f.part.startsWith('ppt/fonts/'))).toBe(false)
-    const presXml = partMap.get('ppt/presentation.xml')?.toString('utf8') ?? ''
-    expect(presXml).not.toContain('embeddedFontLst')
-    // 埋め込みが 1 件も無ければ ECMA-376 の既定 false のままにする。
-    expect(presXml).not.toContain('embedTrueTypeFonts')
-    expect(presXml).not.toContain('saveSubsetFonts')
-    expect(partMap.get('[Content_Types].xml')?.toString('utf8')).not.toContain('fntdata')
-    expect(result.warnings).toEqual([])
+      expect(result.files.some(f => f.part.startsWith('ppt/fonts/'))).toBe(false)
+      const presXml = partMap.get('ppt/presentation.xml')?.toString('utf8') ?? ''
+      expect(presXml).not.toContain('embeddedFontLst')
+      // 埋め込みが 1 件も無ければ ECMA-376 の既定 false のままにする。
+      expect(presXml).not.toContain('embedTrueTypeFonts')
+      expect(presXml).not.toContain('saveSubsetFonts')
+      expect(partMap.get('[Content_Types].xml')?.toString('utf8')).not.toContain('fntdata')
+      expect(result.warnings).toEqual([])
+    })
   })
 
   it('スライド 1 に埋め込みフォントがなくても、embedTrueTypeFonts と saveSubsetFonts を付ける', async () => {
@@ -561,20 +602,22 @@ describe('mergePptxFiles: 埋め込みフォントの統合', () => {
       },
     ]
 
-    const result = mergePptxFiles(inputs, engine)
-    const partMap = new Map(result.files.map(f => [f.part, f.buffer]))
-    const presXml = partMap.get('ppt/presentation.xml')?.toString('utf8') ?? ''
+    const result = stepSync('埋め込みフォントが 2 枚目だけにある入力をマージする', () => mergePptxFiles(inputs, engine))
+    stepSync('embedTrueTypeFonts と saveSubsetFonts を比べる', () => {
+      const partMap = new Map(result.files.map(f => [f.part, f.buffer]))
+      const presXml = partMap.get('ppt/presentation.xml')?.toString('utf8') ?? ''
 
-    expect(presXml).toContain('embedTrueTypeFonts="true"')
-    expect(presXml).toContain('saveSubsetFonts="true"')
-    expect(presXml).toContain('<p:embeddedFontLst')
-    expect(presXml).toContain('typeface="Inter"')
-    expect(partMap.keys().filter(part => part.startsWith('ppt/fonts/')).toArray()).toEqual([
-      'ppt/fonts/font1.fntdata',
-    ])
-    const ct = partMap.get('[Content_Types].xml')?.toString('utf8') ?? ''
-    expect(ct.matchAll(/Extension="fntdata"/g).toArray()).toHaveLength(1)
-    expect(ct).toContain('ContentType="application/x-fontdata"')
+      expect(presXml).toContain('embedTrueTypeFonts="true"')
+      expect(presXml).toContain('saveSubsetFonts="true"')
+      expect(presXml).toContain('<p:embeddedFontLst')
+      expect(presXml).toContain('typeface="Inter"')
+      expect(partMap.keys().filter(part => part.startsWith('ppt/fonts/')).toArray()).toEqual([
+        'ppt/fonts/font1.fntdata',
+      ])
+      const ct = partMap.get('[Content_Types].xml')?.toString('utf8') ?? ''
+      expect(ct.matchAll(/Extension="fntdata"/g).toArray()).toHaveLength(1)
+      expect(ct).toContain('ContentType="application/x-fontdata"')
+    })
   })
 
   it('typeface に含まれる & や二重引用符を、属性値としてエスケープする', async () => {
@@ -590,17 +633,19 @@ describe('mergePptxFiles: 埋め込みフォントの統合', () => {
       },
     ]
 
-    const result = mergePptxFiles(inputs, engine)
-    const partMap = new Map(result.files.map(f => [f.part, f.buffer]))
-    const presXml = partMap.get('ppt/presentation.xml')?.toString('utf8') ?? ''
+    const result = stepSync('特殊文字を含む typeface をマージする', () => mergePptxFiles(inputs, engine))
+    stepSync('エスケープした typeface を比べる', () => {
+      const partMap = new Map(result.files.map(f => [f.part, f.buffer]))
+      const presXml = partMap.get('ppt/presentation.xml')?.toString('utf8') ?? ''
 
-    expect(presXml).toContain('typeface="A&amp;B &quot;Quoted&quot; &lt;C&gt;"')
-    // 生の & と二重引用符が属性値に残っていないこと。残ると再パースで失敗する。
-    expect(presXml).not.toContain('typeface="A&B')
-    // 再パースできる（= 妥当な XML のまま）。
-    const reparsed = engine.parse(partMap.get('ppt/presentation.xml') ?? Buffer.alloc(0))
-    const fontNode = reparsed.selectNodes('//p:embeddedFontLst/p:embeddedFont/p:font', { p: NS_PRESENTATIONML })[0]
-    expect(fontNode?.getAttr('typeface')).toBe(typeface)
+      expect(presXml).toContain('typeface="A&amp;B &quot;Quoted&quot; &lt;C&gt;"')
+      // 生の & と二重引用符が属性値に残っていないこと。残ると再パースで失敗する。
+      expect(presXml).not.toContain('typeface="A&B')
+      // 再パースできる（= 妥当な XML のまま）。
+      const reparsed = engine.parse(partMap.get('ppt/presentation.xml') ?? Buffer.alloc(0))
+      const fontNode = reparsed.selectNodes('//p:embeddedFontLst/p:embeddedFont/p:font', { p: NS_PRESENTATIONML })[0]
+      expect(fontNode?.getAttr('typeface')).toBe(typeface)
+    })
   })
 
   it('同じ書体と字形で内容が異なる場合は、スライド 1 のものを残し、警告を記録する', async () => {
@@ -622,16 +667,18 @@ describe('mergePptxFiles: 埋め込みフォントの統合', () => {
       },
     ]
 
-    const result = mergePptxFiles(inputs, engine)
-    const partMap = new Map(result.files.map(f => [f.part, f.buffer]))
+    const result = stepSync('内容が異なる同じ字形の 2 枚をマージする', () => mergePptxFiles(inputs, engine))
+    stepSync('残った字形と警告を比べる', () => {
+      const partMap = new Map(result.files.map(f => [f.part, f.buffer]))
 
-    const fontParts = partMap.keys().filter(part => part.startsWith('ppt/fonts/')).toArray()
-    expect(fontParts).toEqual(['ppt/fonts/font1.fntdata'])
-    expect(partMap.get('ppt/fonts/font1.fntdata')?.toString('utf8')).toBe('INTER-FROM-SLIDE1')
+      const fontParts = partMap.keys().filter(part => part.startsWith('ppt/fonts/')).toArray()
+      expect(fontParts).toEqual(['ppt/fonts/font1.fntdata'])
+      expect(partMap.get('ppt/fonts/font1.fntdata')?.toString('utf8')).toBe('INTER-FROM-SLIDE1')
 
-    expect(result.warnings).toHaveLength(1)
-    expect(result.warnings[0]).toContain('Inter')
-    expect(result.warnings[0]).toContain('regular')
+      expect(result.warnings).toHaveLength(1)
+      expect(result.warnings[0]).toContain('Inter')
+      expect(result.warnings[0]).toContain('regular')
+    })
   })
 
   it('4 つの字形が別のスライドに分かれていても、regular、bold、italic、boldItalic の順に並べる', async () => {
@@ -664,15 +711,17 @@ describe('mergePptxFiles: 埋め込みフォントの統合', () => {
       },
     ]
 
-    const result = mergePptxFiles(inputs, engine)
-    const partMap = new Map(result.files.map(f => [f.part, f.buffer]))
-    const presXml = partMap.get('ppt/presentation.xml')?.toString('utf8') ?? ''
+    const result = stepSync('字形が別のスライドに分かれた 4 枚をマージする', () => mergePptxFiles(inputs, engine))
+    stepSync('字形の並びと警告の無いことを比べる', () => {
+      const partMap = new Map(result.files.map(f => [f.part, f.buffer]))
+      const presXml = partMap.get('ppt/presentation.xml')?.toString('utf8') ?? ''
 
-    expect(presXml.matchAll(/<p:embeddedFont>/g).toArray()).toHaveLength(1)
-    const inner = /<p:embeddedFont><p:font typeface="Inter"\/>(.*?)<\/p:embeddedFont>/.exec(presXml)?.[1] ?? ''
-    const styleOrder = inner.matchAll(/<p:(regular|bold|italic|boldItalic) /g).map(m => m[1]).toArray()
-    expect(styleOrder).toEqual(['regular', 'bold', 'italic', 'boldItalic'])
-    expect(result.warnings).toEqual([])
+      expect(presXml.matchAll(/<p:embeddedFont>/g).toArray()).toHaveLength(1)
+      const inner = /<p:embeddedFont><p:font typeface="Inter"\/>(.*?)<\/p:embeddedFont>/.exec(presXml)?.[1] ?? ''
+      const styleOrder = inner.matchAll(/<p:(regular|bold|italic|boldItalic) /g).map(m => m[1]).toArray()
+      expect(styleOrder).toEqual(['regular', 'bold', 'italic', 'boldItalic'])
+      expect(result.warnings).toEqual([])
+    })
   })
 })
 
@@ -710,20 +759,22 @@ describe('mergePptxFiles: p:presentation の要素順の正規化', () => {
     const files = makeFiles('s1', { withMedia: false, includeBaseStructure: true })
     files.set('ppt/presentation.xml', outOfOrderPresentation())
 
-    const result = mergePptxFiles([{ slideNumber: 1, files }], engine)
-    const partMap = new Map(result.files.map(f => [f.part, f.buffer]))
+    const result = stepSync('順序が規格から逸脱した presentation をマージする', () => mergePptxFiles([{ slideNumber: 1, files }], engine))
+    stepSync('子要素の並び直しを比べる', () => {
+      const partMap = new Map(result.files.map(f => [f.part, f.buffer]))
 
-    expect(childOrderOf(partMap.get('ppt/presentation.xml'))).toEqual([
-      'sldMasterIdLst',
-      'notesMasterIdLst',
-      'sldIdLst',
-      'sldSz',
-      'notesSz',
-      'defaultTextStyle',
-      // sequence に無い要素は相対順を保って末尾へ。
-      'custom1',
-      'custom2',
-    ])
+      expect(childOrderOf(partMap.get('ppt/presentation.xml'))).toEqual([
+        'sldMasterIdLst',
+        'notesMasterIdLst',
+        'sldIdLst',
+        'sldSz',
+        'notesSz',
+        'defaultTextStyle',
+        // sequence に無い要素は相対順を保って末尾へ。
+        'custom1',
+        'custom2',
+      ])
+    })
   })
 
   it('すでに規格の順序になっている場合は、並びを変更しない', async () => {
@@ -732,15 +783,17 @@ describe('mergePptxFiles: p:presentation の要素順の正規化', () => {
       { typeface: 'Inter', style: 'regular', data: 'INTER-REGULAR' },
     ], { includeBaseStructure: true })
 
-    const result = mergePptxFiles([{ slideNumber: 1, files }], engine)
-    const partMap = new Map(result.files.map(f => [f.part, f.buffer]))
+    const result = stepSync('規格の順序の presentation をマージする', () => mergePptxFiles([{ slideNumber: 1, files }], engine))
+    stepSync('子要素の並びが変わらないことを比べる', () => {
+      const partMap = new Map(result.files.map(f => [f.part, f.buffer]))
 
-    expect(childOrderOf(partMap.get('ppt/presentation.xml'))).toEqual([
-      'sldIdLst',
-      'sldSz',
-      'notesSz',
-      'embeddedFontLst',
-      'defaultTextStyle',
-    ])
+      expect(childOrderOf(partMap.get('ppt/presentation.xml'))).toEqual([
+        'sldIdLst',
+        'sldSz',
+        'notesSz',
+        'embeddedFontLst',
+        'defaultTextStyle',
+      ])
+    })
   })
 })

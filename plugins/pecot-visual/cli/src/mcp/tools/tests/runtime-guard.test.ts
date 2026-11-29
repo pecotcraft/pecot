@@ -20,6 +20,7 @@ import type { CallToolResult } from '@modelcontextprotocol/server'
 import { isRecord } from '../../../../tests/_helpers/records.js'
 import { verifies } from '../../../../tests/_helpers/verifies.js'
 import { explains } from '../../../../tests/_helpers/explains.js'
+import { step, stepSync } from '../../../../tests/_helpers/step.js'
 import { snapshotTree } from './tree-snapshot.js'
 import type { ToolCallContext } from '../../server.js'
 import { slideDevTool } from '../slide-dev.js'
@@ -66,30 +67,40 @@ function fakeRuntimeDependencies(
 describe('ensureRuntimeDependencies', () => {
   it('解決できるなら undefined を返し、実処理を止めない', async () => {
     await explains('実行時依存の有無を確認する `ensureRuntimeDependencies` のテストです。実行時依存が解決できる場合に、`undefined` を返し、実処理を止めないことを確認します。')
-    expect(ensureRuntimeDependencies('slide_convert', fakeRuntimeDependencies(true))).toBeUndefined()
+    const result = stepSync('実行時依存が解決できる状態で ensureRuntimeDependencies を呼ぶ', () => ensureRuntimeDependencies('slide_convert', fakeRuntimeDependencies(true)))
+
+    stepSync('戻り値が undefined であることを比べる', () => {
+      expect(result).toBeUndefined()
+    })
   })
 
   it('未取得なら取得を試みず、kind 付きで runtime_setup を案内する', async () => {
     await explains('実行時依存の有無を確認する `ensureRuntimeDependencies` のテストです。実行時依存が取得されていない場合に、取得を試みず、`runtime-dependencies-not-installed` のエラーと `setup` の案内を返すことを確認します。')
     // 600MB 級の npm install は、モデルが呼ぶツールの側から通知なしに始めてよい規模ではない。
-    const result = ensureRuntimeDependencies('slide_convert', fakeRuntimeDependencies(false))
+    const result = stepSync('未取得の状態で ensureRuntimeDependencies を呼ぶ', () => ensureRuntimeDependencies('slide_convert', fakeRuntimeDependencies(false)))
 
-    expect(result?.ok).toBe(false)
-    expect(result?.kind).toBe('runtime-dependencies-not-installed')
-    expect(result?.data).toMatchObject({
-      event: 'runtime-dependencies.unavailable',
-      expectedAt: RUNTIME_ROOT,
+    stepSync('失敗の種類と期待する場所を比べる', () => {
+      expect(result?.ok).toBe(false)
+      expect(result?.kind).toBe('runtime-dependencies-not-installed')
+      expect(result?.data).toMatchObject({
+        event: 'runtime-dependencies.unavailable',
+        expectedAt: RUNTIME_ROOT,
+      })
     })
-    expect(String(result?.detail)).toContain('setup')
+    stepSync('案内文に setup が入ることを比べる', () => {
+      expect(String(result?.detail)).toContain('setup')
+    })
   })
 
   it('取得先を特定できなくても期待場所を文言で示す', async () => {
     await explains('実行時依存の有無を確認する `ensureRuntimeDependencies` のテストです。取得先を特定できない場合でも、期待する場所の代わりにプレースホルダが `expectedAt` に入ることを確認します。')
     // eslint-disable-next-line unicorn/no-useless-undefined -- root は場所を特定できないとき undefined を返す契約
-    const dependencies = fakeRuntimeDependencies(false, () => undefined)
-    const result = ensureRuntimeDependencies('slide_convert', dependencies)
+    const dependencies = stepSync('取得先を特定できない偽の依存を用意する', () => fakeRuntimeDependencies(false, () => undefined))
+    const result = stepSync('取得先が特定できない状態で ensureRuntimeDependencies を呼ぶ', () => ensureRuntimeDependencies('slide_convert', dependencies))
 
-    expect(result?.data['expectedAt']).toBe(RUNTIME_ROOT_PLACEHOLDER)
+    stepSync('expectedAt がプレースホルダであることを比べる', () => {
+      expect(result?.data['expectedAt']).toBe(RUNTIME_ROOT_PLACEHOLDER)
+    })
   })
 })
 
@@ -112,76 +123,96 @@ describe('slide_create / slide_sync / slide_dev への接続', () => {
     // ガードが実処理の後ろにあると、テーマの取得 (git) を終えた後で symlink-failed になり、
     // runtime_setup を案内する kind が返らない。
     const projectDirectory = path.join(CLI_ROOT, 'tests', 'fixtures', 'not-created-yet')
-    const tool = slideCreateTool(buildFailingDependencies, () => fakeRuntimeDependencies(false))
+    const tool = stepSync('未取得の偽の依存を持つ slide_create を組み立てる', () => slideCreateTool(buildFailingDependencies, () => fakeRuntimeDependencies(false)))
 
-    const result = await withOutputCheck(tool).handler({ project_dir: projectDirectory, theme: THEME_SPEC, force: false }, CALL)
+    const result = await step('まだ無い talk-dir を指定して slide_create を呼ぶ', async () => withOutputCheck(tool).handler({ project_dir: projectDirectory, theme: THEME_SPEC, force: false }, CALL))
 
-    expect(result.isError).toBe(true)
-    expect(structuredOf(result)['kind']).toBe('runtime-dependencies-not-installed')
-    expect(dataOf(result)['event']).toBe('runtime-dependencies.unavailable')
-    expect(existsSync(projectDirectory), '半作成の talk-dir を残さない').toBe(false)
-    expect(sentenceOf(result)).toContain('call the `runtime_setup` tool')
+    stepSync('エラーの種類・event・案内を比べる', () => {
+      expect(result.isError).toBe(true)
+      expect(structuredOf(result)['kind']).toBe('runtime-dependencies-not-installed')
+      expect(dataOf(result)['event']).toBe('runtime-dependencies.unavailable')
+      expect(sentenceOf(result)).toContain('call the `runtime_setup` tool')
+    })
+    stepSync('talk-dir が作られていないことを比べる', () => {
+      expect(existsSync(projectDirectory), '半作成の talk-dir を残さない').toBe(false)
+    })
   })
 
   it('slide_sync も同じ kind / event で返す', async (context) => {
     await verifies(context, 'PV-SLIDE-SYNC-09')
     await explains('`slide_sync` ツールの実行時依存の確認のテストです。実行時依存が取得されていない場合に、`slide_create` と同じ `kind`・`event` のエラーを返し、対象のディレクトリが変更されないことを確認します。')
-    const tool = slideSyncTool(buildFailingDependencies, () => fakeRuntimeDependencies(false))
+    const tool = stepSync('未取得の偽の依存を持つ slide_sync を組み立てる', () => slideSyncTool(buildFailingDependencies, () => fakeRuntimeDependencies(false)))
 
     const talk = path.join(CLI_ROOT, 'tests', 'fixtures', 'minimal-slidev')
-    const before = snapshotTree(talk)
+    const before = stepSync('呼ぶ前の talk-dir の構成を取る', () => snapshotTree(talk))
 
-    const result = await withOutputCheck(tool).handler({ dir: talk, node_modules_only: false }, CALL)
+    const result = await step('最小のデッキで slide_sync を呼ぶ', async () => withOutputCheck(tool).handler({ dir: talk, node_modules_only: false }, CALL))
 
-    expect(result.isError).toBe(true)
-    expect(structuredOf(result)['kind']).toBe('runtime-dependencies-not-installed')
-    expect(dataOf(result)['event']).toBe('runtime-dependencies.unavailable')
-    expect(sentenceOf(result)).toContain('call the `runtime_setup` tool')
-    expect(snapshotTree(talk)).toEqual(before)
+    stepSync('エラーの種類・event・案内を比べる', () => {
+      expect(result.isError).toBe(true)
+      expect(structuredOf(result)['kind']).toBe('runtime-dependencies-not-installed')
+      expect(dataOf(result)['event']).toBe('runtime-dependencies.unavailable')
+      expect(sentenceOf(result)).toContain('call the `runtime_setup` tool')
+    })
+    stepSync('talk-dir の構成が変わっていないことを比べる', () => {
+      expect(snapshotTree(talk)).toEqual(before)
+    })
   })
 
   it('slide_dev はレジストリに触れず同じ kind / event で返す', async (context) => {
     await verifies(context, 'PV-SLIDE-DEV-09')
     await explains('`slide_dev` ツールの実行時依存の確認のテストです。実行時依存が取得されていない場合に、レジストリに接続せず、`slide_create` と同じ `kind`・`event` のエラーを返すことを確認します。')
     // ガードが後ろにあると、@slidev/cli を解決できない環境で子プロセスの起動エラーに化ける。
-    const tool = slideDevTool(buildFailingDependencies, () => fakeRuntimeDependencies(false))
+    const tool = stepSync('未取得の偽の依存を持つ slide_dev を組み立てる', () => slideDevTool(buildFailingDependencies, () => fakeRuntimeDependencies(false)))
 
-    const result = await withOutputCheck(tool).handler({ dir: path.join(CLI_ROOT, 'tests', 'fixtures'), stop: false }, CALL)
+    const result = await step('slide_dev を呼ぶ', async () => withOutputCheck(tool).handler({ dir: path.join(CLI_ROOT, 'tests', 'fixtures'), stop: false }, CALL))
 
-    expect(result.isError).toBe(true)
-    expect(structuredOf(result)['kind']).toBe('runtime-dependencies-not-installed')
-    expect(dataOf(result)['event']).toBe('runtime-dependencies.unavailable')
-    expect(sentenceOf(result)).toContain('call the `runtime_setup` tool')
+    stepSync('エラーの種類・event・案内を比べる', () => {
+      expect(result.isError).toBe(true)
+      expect(structuredOf(result)['kind']).toBe('runtime-dependencies-not-installed')
+      expect(dataOf(result)['event']).toBe('runtime-dependencies.unavailable')
+      expect(sentenceOf(result)).toContain('call the `runtime_setup` tool')
+    })
   })
 
   it('4 ツールの応答はツール名だけが違う同じ形になる', async () => {
     await explains('実行時依存が取得されていない場合の、4 つのツールの応答のテストです。`slide_create`・`slide_convert`・`slide_sync`・`slide_dev` が、ツール名を除いて同じ文言のエラーを返すことを確認します。')
-    const calls: readonly [string, Record<string, unknown>][] = [
+    const calls = stepSync('4 ツールの呼び出しの引数を並べる', (): readonly [string, Record<string, unknown>][] => [
       ['slide_create', { project_dir: path.join(CLI_ROOT, 'tests', 'fixtures', 'not-created-yet'), theme: THEME_SPEC }],
       ['slide_convert', { project_dir: path.join(CLI_ROOT, 'tests', 'fixtures', 'minimal-slidev') }],
       ['slide_sync', { dir: path.join(CLI_ROOT, 'tests', 'fixtures') }],
       ['slide_dev', { dir: path.join(CLI_ROOT, 'tests', 'fixtures') }],
-    ]
-    const tools = [
+    ])
+    const tools = stepSync('未取得の偽の依存を持つ 4 ツールを組み立てる', () => [
       slideCreateTool(buildFailingDependencies, () => fakeRuntimeDependencies(false)),
       slideConvertTool(buildFailingDependencies, () => fakeRuntimeDependencies(false)),
       slideSyncTool(buildFailingDependencies, () => fakeRuntimeDependencies(false)),
       slideDevTool(buildFailingDependencies, () => fakeRuntimeDependencies(false)),
-    ]
+    ])
+
+    const results = await step('4 ツールを順に呼ぶ', async () => {
+      const collected: { name: string, result: CallToolResult }[] = []
+      for (const [index, [name, toolArguments]] of calls.entries()) {
+        const tool = tools.at(index)
+        if (tool === undefined) throw new Error('calls と tools の対応が崩れている')
+        collected.push({ name, result: await withOutputCheck(tool).handler(toolArguments, CALL) })
+      }
+      return collected
+    })
 
     const normalized = new Set<string>()
-    for (const [index, [name, toolArguments]] of calls.entries()) {
-      const tool = tools.at(index)
-      if (tool === undefined) throw new Error('calls と tools の対応が崩れている')
-      const result = await withOutputCheck(tool).handler(toolArguments, CALL)
-
-      expect(result.isError).toBe(true)
-      expect(structuredOf(result)['kind']).toBe('runtime-dependencies-not-installed')
-      const message = sentenceOf(result)
-      expect(message, `${name} の名前が detail に出ない`).toContain(name)
-      normalized.add(message.replaceAll(name, '<tool>'))
-    }
-    expect(normalized.size, 'ツール名を伏せると 4 件とも同じ文言').toBe(1)
+    stepSync('各ツールのエラーの種類と、名前を含む文言を比べる', () => {
+      for (const { name, result } of results) {
+        expect(result.isError).toBe(true)
+        expect(structuredOf(result)['kind']).toBe('runtime-dependencies-not-installed')
+        const message = sentenceOf(result)
+        expect(message, `${name} の名前が detail に出ない`).toContain(name)
+        normalized.add(message.replaceAll(name, '<tool>'))
+      }
+    })
+    stepSync('ツール名を伏せた文言が 1 種類であることを比べる', () => {
+      expect(normalized.size, 'ツール名を伏せると 4 件とも同じ文言').toBe(1)
+    })
   })
 })
 
@@ -193,34 +224,38 @@ describe('slide_convert への接続', () => {
     await explains('`slide_convert` ツールの実行時依存の確認のテストです。実行時依存が取得されていない場合に、変換を始めず、`runtime-dependencies-not-installed` のエラーと `runtime_setup` の案内を返すことを確認します。')
     // 静的 import のままだと、@slidev/parser が無い環境では本モジュールの読み込み時点で
     // 落ちる。動的 import 化 + ガードで「例外」ではなく「理由付きの応答」になる。
-    const tool = slideConvertTool(
+    const tool = stepSync('未取得の偽の依存を持つ slide_convert を組み立てる', () => slideConvertTool(
       () => {
         throw new Error('ガードで止まるので既定 deps は組み立てない')
       },
       () => fakeRuntimeDependencies(false),
-    )
+    ))
 
-    const result = await withOutputCheck(tool).handler({ project_dir: projectDirectory }, CALL)
+    const result = await step('最小のデッキで slide_convert を呼ぶ', async () => withOutputCheck(tool).handler({ project_dir: projectDirectory }, CALL))
 
-    expect(result.isError).toBe(true)
-    expect(structuredOf(result)['kind']).toBe('runtime-dependencies-not-installed')
-    expect(sentenceOf(result)).toContain('call the `runtime_setup` tool')
+    stepSync('エラーの種類と runtime_setup の案内を比べる', () => {
+      expect(result.isError).toBe(true)
+      expect(structuredOf(result)['kind']).toBe('runtime-dependencies-not-installed')
+      expect(sentenceOf(result)).toContain('call the `runtime_setup` tool')
+    })
   })
 
   it('相対パスの拒否はガードより先に働く', async () => {
     await explains('`slide_convert` ツールの検証の順序のテストです。`project_dir` に相対パスを指定した場合に、実行時依存の確認より先に、`invalid-path` のエラーと `invalidPaths` を返すことを確認します。')
     // 引数の検証を飛ばして依存の話に倒すと、どちらが原因か分からない応答になる。
-    const tool = slideConvertTool(
+    const tool = stepSync('未取得の偽の依存を持つ slide_convert を組み立てる', () => slideConvertTool(
       () => {
         throw new Error('ガードで止まるので既定 deps は組み立てない')
       },
       () => fakeRuntimeDependencies(false),
-    )
+    ))
 
-    const result = await withOutputCheck(tool).handler({ project_dir: 'relative/dir' }, CALL)
+    const result = await step('相対パスの project_dir で slide_convert を呼ぶ', async () => withOutputCheck(tool).handler({ project_dir: 'relative/dir' }, CALL))
 
-    expect(dataOf(result)).toHaveProperty('invalidPaths')
-    expect(structuredOf(result)['kind']).toBe('invalid-path')
-    expect(structuredOf(result)['detail']).toBe(sentenceOf(result))
+    stepSync('invalid-path のエラーと invalidPaths を比べる', () => {
+      expect(dataOf(result)).toHaveProperty('invalidPaths')
+      expect(structuredOf(result)['kind']).toBe('invalid-path')
+      expect(structuredOf(result)['detail']).toBe(sentenceOf(result))
+    })
   })
 })
