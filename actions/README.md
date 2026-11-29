@@ -31,6 +31,7 @@
 | `workflow-doctor` | なし | `secrets`・`variables`（名前と `complete`）・`workflows`（置いた雛形の目印） | App（Secrets: read・Variables: read） |
 | `release-create` | `tag`・`sha`・`body`・`name`（省くとタグ）・`prerelease` | `id`・`tag`・`url` | App（Contents: write） |
 | `pr-attach` | `pr`・`branch`（`pecot-attach/<ID>`） | `pr`・`files`・`deleted_branches` | fine-grained PAT（アップロードと本文の書き換え）と `GITHUB_TOKEN`（ブランチの読み取りと削除） |
+| `markdown-render` | `branch`（`pecot-render/<ID>`） | `branch`・`sha`・`files`（`markdown`・`html` の組）・`deleted_branches` | `GITHUB_TOKEN`（Contents: write） |
 
 - 結果は、job のログの `PECOT_RESULT {"operation","request_id","ok","result"}` の 1 行に出る。失敗したときは `result` の代わりに `error`（`kind`・`message`）が入り、job も失敗になる
 - 呼び出し元は、`request_id` に自分で決めた ID を渡し、実行の名前（`pecot github-ops <operation> <request_id>`）で自分の実行を探す
@@ -45,7 +46,12 @@
   - PAT を置くのは `pecot-github-ops.yml` の `PECOT_ATTACH_TOKEN`。`pr-attach` を使うときだけ要る
   - 本文で載せる画像の `./<名前>` を指すリンクは、画像の記法（`![説明](./<名前>)`）に直してから載せる。Claude Code のクラウドのセッションで保存した本文は、画像の記法がリンクになるため
   - 直すリンクがあれば、直した本文を `--body-file` で gh に渡す。無ければ本文の flag を渡さず、gh が今の本文を保つ
-  - ブランチの読み取りと削除は `GITHUB_TOKEN` で行う。起動に失敗して残った `pecot-attach/*` は、次の `pr-attach` が 24 時間より古いものを消す
+  - ブランチの読み取りと削除は `GITHUB_TOKEN` で行う。起動に失敗して残った `pecot-attach/*` は、次の `pr-attach` か `markdown-render` が 24 時間より古いものを消す
+- `markdown-render` は、一時ブランチ `pecot-render/<ID>` の直下の `.md` を、GitHub の描画（`POST /markdown`、gfm）で HTML にする
+  - 描いた `<名前>.html` を足した commit を、同じブランチの先頭に積む。呼び出し元は、その commit を fetch する
+  - Markdown の `#123` などは、ワークフローのリポを起点に描く
+  - 呼び出し元が後で fetch するので、渡されたブランチは消さない。`pecot-attach/*`・`pecot-render/*` のうち 24 時間より古いものは、次の `markdown-render` か `pr-attach` が消す
+  - Claude Code のクラウドのセッションのプロキシは、リポの範囲でない `POST /markdown` を止める。そのため Actions で描く
 
 inputs と outputs は、各 action の `action.yml` にあります。振る舞いの項目は `interface/authored.yaml` にあります。
 

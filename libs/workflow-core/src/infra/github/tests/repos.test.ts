@@ -405,6 +405,72 @@ describe('getBlobBytes', () => {
   })
 })
 
+describe('renderMarkdown', () => {
+  it('Markdown を gfm と owner/repo の context で送り、応答の HTML をそのまま返す', async () => {
+    await explains('Markdown を描く `renderMarkdown` のテストです。`POST /markdown` に `text`・`mode: gfm`・`context: owner/repo` を送り、`text/html` の応答の本文をそのまま返すことを確認します。')
+    const html = '<p>See <a href="https://github.com/owner/repo/issues/1">#1</a></p>\n'
+    const { client, server } = await step('偽の GitHub サーバとクライアントを用意する', async () => {
+      const { client, server } = await startClient([restResponse('POST', '/markdown', { status: 200, text: html, headers: { 'Content-Type': 'text/html;charset=utf-8' } })])
+      return { client, server }
+    })
+    await step('返した値と送った要求を確かめる', async () => {
+      expect(await client.renderMarkdown('owner', 'repo', 'See #1')).toBe(html)
+      expect(restRequests(server).map(({ method, path, body }) => [method, path, body])).toEqual([['POST', '/markdown', { text: 'See #1', mode: 'gfm', context: 'owner/repo' }]])
+    })
+  })
+
+  it('403 が返ると、access denied の GitHubAPIError を発生させる', async () => {
+    await explains('`renderMarkdown` のテストです。`POST /markdown` が 403 で断られた場合に、ステータスコードを持つ `GitHubAPIError` が発生することを確認します。')
+    const { client } = await step('偽の GitHub サーバとクライアントを用意する', async () => {
+      const { client } = await startClient([restResponse('POST', '/markdown', { status: 403, text: 'Forbidden' })])
+      return { client }
+    })
+    await step('エラーを確かめる', async () => {
+      expect(await rejection(client.renderMarkdown('owner', 'repo', '# t'))).toMatchObject(failure(GitHubAPIError, 'access denied', { statusCode: 403, responseBody: 'Forbidden' }))
+    })
+  })
+})
+
+describe('commitFiles', () => {
+  const parent = 'p'.repeat(40)
+  const commitRules = (referenceStatus: number): ReturnType<typeof restResponse>[] => [
+    restResponse('GET', `/repos/owner/repo/git/commits/${parent}`, { status: 200, body: { sha: parent, tree: { sha: 'tree-base' } } }),
+    restResponse('POST', '/repos/owner/repo/git/trees', { status: 201, body: { sha: 'tree-new', tree: [] } }),
+    restResponse('POST', '/repos/owner/repo/git/commits', { status: 201, body: { sha: 'commit-new' } }),
+    restResponse('PATCH', '/repos/owner/repo/git/refs/heads/pecot-render/abc', referenceStatus === 200 ? { status: 200, body: { ref: 'refs/heads/pecot-render/abc', object: { sha: 'commit-new' } } } : { status: referenceStatus, text: 'Update is not a fast forward' }),
+  ]
+
+  it('parent の tree へファイルを足した commit を作り、force を付けずにブランチを進めて、その SHA を返す', async () => {
+    await explains('ファイルを commit する `commitFiles` のテストです。parent の commit から tree を読み、その tree を `base_tree` にしてファイルを足し、parent を親にした commit を作ります。ブランチの ref を `force: false` で進め、新しい commit の SHA を返すことを確認します。')
+    const { client, server } = await step('偽の GitHub サーバとクライアントを用意する', async () => {
+      const { client, server } = await startClient(commitRules(200))
+      return { client, server }
+    })
+    await step('返した値を確かめる', async () => {
+      expect(await client.commitFiles('owner', 'repo', 'pecot-render/abc', parent, [{ path: 'a.html', content: '<p>a</p>\n' }, { path: 'b.html', content: '<p>b</p>\n' }], 'markdown-render abc [skip ci]')).toBe('commit-new')
+    })
+    await step('送った要求を確かめる', () => {
+      expect(restRequests(server).map(({ method, path, body }) => [method, path, body])).toEqual([
+        ['GET', `/repos/owner/repo/git/commits/${parent}`, undefined],
+        ['POST', '/repos/owner/repo/git/trees', { base_tree: 'tree-base', tree: [{ path: 'a.html', mode: '100644', type: 'blob', content: '<p>a</p>\n' }, { path: 'b.html', mode: '100644', type: 'blob', content: '<p>b</p>\n' }] }],
+        ['POST', '/repos/owner/repo/git/commits', { message: 'markdown-render abc [skip ci]', tree: 'tree-new', parents: [parent] }],
+        ['PATCH', '/repos/owner/repo/git/refs/heads/pecot-render/abc', { sha: 'commit-new', force: false }],
+      ])
+    })
+  })
+
+  it('ブランチが parent から動いていて ref の更新が 422 で断られると、GitHubAPIError を発生させる', async () => {
+    await explains('`commitFiles` のテストです。ref の更新が fast forward でないとして 422 で断られた場合に、ステータスコードと応答本文を持つ `GitHubAPIError` が発生することを確認します。')
+    const { client } = await step('偽の GitHub サーバとクライアントを用意する', async () => {
+      const { client } = await startClient(commitRules(422))
+      return { client }
+    })
+    await step('エラーを確かめる', async () => {
+      expect(await rejection(client.commitFiles('owner', 'repo', 'pecot-render/abc', parent, [{ path: 'a.html', content: '<p>a</p>\n' }], 'm'))).toMatchObject(failure(GitHubAPIError, 'GitHub API error: 422', { statusCode: 422, responseBody: 'Update is not a fast forward' }))
+    })
+  })
+})
+
 describe('createRelease', () => {
   it('オプションを省略すると、target_commitish が main で draft と prerelease が false の本文を、Python と同じキー順で送信する', async () => {
     await explains('リリースを作成する `createRelease` のテストです。オプションを省略した場合に、`target_commitish` が `main`、`draft` と `prerelease` が `false` の本文を、Python と同じキー順で送信することを確認します。')

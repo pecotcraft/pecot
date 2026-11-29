@@ -1,4 +1,4 @@
-# pecot-workflow-template: github-ops 3
+# pecot-workflow-template: github-ops 4
 #
 # Place this file at .github/workflows/pecot-github-ops.yml in your repository.
 # `workflow_install` (name: github-ops) places it and pins the pecot actions to a commit SHA.
@@ -15,7 +15,7 @@
 # The JSON has ok, and result or error. The job fails when ok is false.
 #
 # Tokens.
-#   link-branch, stack-register and repo-settings use the GITHUB_TOKEN of the run.
+#   link-branch, stack-register, repo-settings and markdown-render use the GITHUB_TOKEN of the run.
 #   pr-attach uses its own token, described below. The other operations use a token of your GitHub App, narrowed to what the operation needs.
 #     project-fields, project-view: Organization projects (write).
 #     project-link: Organization projects (write) and Contents (write).
@@ -47,9 +47,19 @@
 #   When the token expires, pr-attach fails with github-auth. Create a new one and replace the secret.
 #   The caller pushes the images to a temporary branch named pecot-attach/<ID>.
 #   The job reads and deletes that branch with the GITHUB_TOKEN.
-#   It also deletes pecot-attach/* branches older than 24 hours.
+#   It also deletes pecot-attach/* and pecot-render/* branches older than 24 hours.
 #   It cannot be used on GitHub Enterprise Server.
 #   It cannot be used either when a ruleset of the repository forbids creating pecot-attach/* branches.
+#
+# markdown-render.
+#   markdown-render turns Markdown into HTML the way GitHub shows it.
+#   The pecot skills use the HTML for screenshots.
+#   The caller pushes the Markdown files to a temporary branch named pecot-render/<ID>.
+#   The job adds one HTML file for each Markdown file in a new commit on that branch.
+#   The caller fetches that commit after the run, so the job does not delete the branch.
+#   It deletes pecot-attach/* and pecot-render/* branches older than 24 hours instead.
+#   It runs with the GITHUB_TOKEN of the run and needs Contents (write) only.
+#   A ruleset that forbids creating or updating pecot-render/* branches stops it.
 #
 # The pecot actions are pinned to a commit SHA, with the release tag in the comment after it.
 # Dependabot can update them when .github/dependabot.yml has the github-actions ecosystem.
@@ -73,6 +83,7 @@ on:
           - workflow-doctor
           - release-create
           - pr-attach
+          - markdown-render
       request_id:
         description: ID the caller puts into the run name to find the run
         required: false
@@ -113,7 +124,7 @@ jobs:
 
   # The operations that run with the App token.
   app:
-    if: ${{ !contains(fromJSON('["link-branch","stack-register","repo-settings","pr-attach"]'), inputs.operation) }}
+    if: ${{ !contains(fromJSON('["link-branch","stack-register","repo-settings","pr-attach","markdown-render"]'), inputs.operation) }}
     runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:
@@ -166,6 +177,27 @@ jobs:
         with:
           token: ${{ github.token }}
           attach-token: ${{ secrets.PECOT_ATTACH_TOKEN }}
+          operation: ${{ inputs.operation }}
+          request-id: ${{ inputs.request_id }}
+          params: ${{ inputs.params }}
+
+  # The operation that renders Markdown on a temporary branch.
+  render:
+    if: ${{ inputs.operation == 'markdown-render' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: write
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Run the operation
+        uses: ./actions/github-ops
+        with:
+          token: ${{ github.token }}
           operation: ${{ inputs.operation }}
           request-id: ${{ inputs.request_id }}
           params: ${{ inputs.params }}

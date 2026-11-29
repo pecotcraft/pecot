@@ -77,6 +77,14 @@ export interface BranchHead {
   readonly sha: string
 }
 
+/**
+commit に足すファイル。content は UTF-8 の文字列
+*/
+export interface CommitFile {
+  readonly path: string
+  readonly content: string
+}
+
 const HEADS_PREFIX = 'refs/heads/'
 const ALERTS_PER_PAGE = 100
 // 一覧の per_page の上限。secret は 100、変数は 30（REST の文書）
@@ -270,6 +278,32 @@ export class ReposApi extends GitHubClientBase {
     const encoding = jsonField(blob, 'encoding')
     if (encoding !== 'base64') throw new GitHubAPIError(`blob ${sha} is not base64 (encoding: ${typeof encoding === 'string' ? encoding : 'none'})`)
     return Buffer.from(requireString(jsonField(blob, 'content'), 'blob.content'), 'base64')
+  }
+
+  /**
+  Markdown を GitHub の画面と同じ gfm で描いた HTML（REST の POST /markdown）。`#123` などの参照は owner/repository で解く
+  */
+  async renderMarkdown(owner: string, repository: string, text: string): Promise<string> {
+    const response = await this.restRequest('POST', '/markdown', { json: { text, mode: 'gfm', context: `${owner}/${repository}` } })
+    if (!response.isSuccess) this.handleHttpError(response)
+    return response.text
+  }
+
+  /**
+  parent の tree に files を足した commit を作り、ブランチの先頭をそこへ進める（REST の git/trees・git/commits・git/refs）。
+  ブランチが parent から動いていれば、force にしないので GitHub が 422 で断る。新しい commit の SHA を返す
+  */
+  async commitFiles(owner: string, repository: string, branch: string, parent: string, files: readonly CommitFile[], message: string): Promise<string> {
+    const base = repositoryPath(owner, repository)
+    const parentCommit = await this.restJson('GET', `${base}/git/commits/${encodePathSegment(parent)}`)
+    const parentTree = requireString(jsonField(jsonField(parentCommit, 'tree'), 'sha'), 'tree.sha')
+    const tree = await this.restJson('POST', `${base}/git/trees`, {
+      json: { base_tree: parentTree, tree: files.map(file => ({ path: file.path, mode: '100644', type: 'blob', content: file.content })) },
+    })
+    const commit = await this.restJson('POST', `${base}/git/commits`, { json: { message, tree: requireString(jsonField(tree, 'sha'), 'tree.sha'), parents: [parent] } })
+    const sha = requireString(jsonField(commit, 'sha'), 'commit.sha')
+    await this.restJson('PATCH', `${base}/git/refs/heads/${encodePath(branch)}`, { json: { sha, force: false } })
+    return sha
   }
 
   /**
