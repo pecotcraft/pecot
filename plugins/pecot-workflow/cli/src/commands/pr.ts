@@ -16,7 +16,6 @@ import { hasSummaryImage } from '@pecot/workflow-core/domain/sections.js'
 import type { BaseReading } from '@pecot/workflow-core/domain/state.js'
 import { closedHeadingGuidance, EM_DASH_HINT, templateViolations } from '@pecot/workflow-core/domain/template-violations.js'
 import type { TemplateViolation, TemplateViolationCode } from '@pecot/workflow-core/domain/template-violations.js'
-import { gitToplevel } from '@pecot/workflow-core/infra/git.js'
 import { readTemplateSections } from '@pecot/workflow-core/infra/template-sections.js'
 import { commandHint, hinted, joinHinted } from '@pecot/workflow-core/commands-shared/command-hint.js'
 import { PROJECT_INPUT, stopWith } from '@pecot/workflow-core/commands-shared/command-stop.js'
@@ -24,7 +23,6 @@ import { defineTool } from '@pecot/workflow-core/commands-shared/command-definit
 import type { ToolDefinition } from '@pecot/workflow-core/commands-shared/command-definition.js'
 import { createOutput } from '@pecot/workflow-core/commands-shared/output.js'
 import type { Output } from '@pecot/workflow-core/commands-shared/output.js'
-import { readBaseRecordAt } from '../infra/state-store.js'
 import { templateFile } from '../infra/template-store.js'
 import { configFor, unreadProblem } from './check-reads.js'
 import { CHECK_RESULT_SHAPE } from './check-result.js'
@@ -32,7 +30,7 @@ import type { CheckProblem } from './check-result.js'
 import { parseOfficial, PULL_REQUEST_READ_GET } from './official-reads.js'
 import type { PullRequestReadGet } from './official-reads.js'
 import { ISSUE_KIND_READ, issueKindOf, LISTED_PULL_REQUESTS, pullRequestReadoutsOf } from './official-reads-pr.js'
-import { preflightWarnings, readHeadBase, titleScopeMismatch } from './pr-preflight.js'
+import { hasWorkRecord, preflightWarnings, readHeadBase, titleScopeMismatch } from './pr-preflight.js'
 import type { StackedScope } from './pr-preflight.js'
 
 const BUNDLED_PREFIX = 'pecot-template://'
@@ -203,10 +201,7 @@ function headIssueProblems(input: Readonly<PrCheckInput>, head: HeadReference, d
   if (input.method !== 'create' || head.owner !== undefined) return []
   const issueNumber = extractIssueNumberFromBranch(head.branch)
   if (issueNumber !== undefined && issueNumber > 0) return []
-  const toplevel = gitToplevel({ cwd: directory })
-  const reading = toplevel === undefined ? undefined : readBaseRecordAt(toplevel)
-  const isRecorded = reading !== undefined && (reading.kind !== 'development' || reading.record !== undefined)
-  return isRecorded ? [{ field: 'head', code: 'head-issue', message: `the head ${head.branch} does not end with /<Issue number>: push the commits to the branch linked to the Issue, whose name ends with /<Issue number>, and use it as head` }] : []
+  return hasWorkRecord(directory) ? [{ field: 'head', code: 'head-issue', message: `the head ${head.branch} does not end with /<Issue number>: push the commits to the branch linked to the Issue, whose name ends with /<Issue number>, and use it as head` }] : []
 }
 
 interface BaseCheck {

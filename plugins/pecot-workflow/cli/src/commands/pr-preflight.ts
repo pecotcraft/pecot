@@ -78,6 +78,15 @@ export function stopOnMalformedRecord(reading: BaseReading, out: Readonly<Output
 // base の記録
 
 /**
+directory の worktree に、session_start の書いた作業の記録があるか
+*/
+export function hasWorkRecord(directory: string): boolean {
+  const toplevel = gitToplevel({ cwd: directory })
+  const reading = toplevel === undefined ? undefined : readBaseRecordAt(toplevel)
+  return reading !== undefined && (reading.kind !== 'development' || reading.record !== undefined)
+}
+
+/**
 head が今のブランチなら、その worktree の base の記録を読む。今のブランチでなければ undefined。
 形が誤っているか、記録の位置が head の履歴に無ければ止める（別のブランチの記録か、手でスタックし直した後の古い記録）
 */
