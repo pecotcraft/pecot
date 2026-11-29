@@ -74,6 +74,8 @@ pecot-workflow の MCP ツール `issue_check` に `template` を渡さずに通
 
 作業は、[GitHub に公式の MCP と github-ops で書く](../w-help/references/github-write.md) の「作業を始める」の手順で始める。
 `branch_check` に通してから、github-ops の `link-branch` でブランチを作る。ブランチの名前は `feat/breakdown-<英語の短い名前>/<タスクの番号>` にする。
+セッションの git の決まりが push 先のブランチを決めているときは、push 先の名前 + `/<タスクの番号>` にする。push 先の名前そのもののブランチの扱いは、同じ「作業を始める」に従う。
+この場合は、最初の工程の承認の問いに push するブランチを書き、その承認を、タスクのブランチへの push の許可にする。
 続けて pecot-workflow の MCP ツール `session_start` を使って手元に作業を記録し、タスクのカードを `Active` へ動かす。
 チェックやツールが止まったら、エラーの案内を利用者に示して止まる。
 

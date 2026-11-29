@@ -16,6 +16,7 @@ import { hasSummaryImage } from '@pecot/workflow-core/domain/sections.js'
 import type { BaseReading } from '@pecot/workflow-core/domain/state.js'
 import { closedHeadingGuidance, EM_DASH_HINT, templateViolations } from '@pecot/workflow-core/domain/template-violations.js'
 import type { TemplateViolation, TemplateViolationCode } from '@pecot/workflow-core/domain/template-violations.js'
+import { gitToplevel } from '@pecot/workflow-core/infra/git.js'
 import { readTemplateSections } from '@pecot/workflow-core/infra/template-sections.js'
 import { commandHint, hinted, joinHinted } from '@pecot/workflow-core/commands-shared/command-hint.js'
 import { PROJECT_INPUT, stopWith } from '@pecot/workflow-core/commands-shared/command-stop.js'
@@ -23,6 +24,7 @@ import { defineTool } from '@pecot/workflow-core/commands-shared/command-definit
 import type { ToolDefinition } from '@pecot/workflow-core/commands-shared/command-definition.js'
 import { createOutput } from '@pecot/workflow-core/commands-shared/output.js'
 import type { Output } from '@pecot/workflow-core/commands-shared/output.js'
+import { readBaseRecordAt } from '../infra/state-store.js'
 import { templateFile } from '../infra/template-store.js'
 import { configFor, unreadProblem } from './check-reads.js'
 import { CHECK_RESULT_SHAPE } from './check-result.js'
@@ -196,6 +198,17 @@ function closesProblems(output: Readonly<Output>, input: Readonly<PrCheckInput>,
   return [{ field: 'body', code: 'missing-closes', message: `the body closes no Issue: add ${line} at the end, so that the merge closes the Issue of the branch`, candidates: [line] }]
 }
 
+// 記録の無い作業（w-release の CHANGELOG の PR など）は、番号の無い head でも止めない
+function headIssueProblems(input: Readonly<PrCheckInput>, head: HeadReference, directory: string): readonly CheckProblem[] {
+  if (input.method !== 'create' || head.owner !== undefined) return []
+  const issueNumber = extractIssueNumberFromBranch(head.branch)
+  if (issueNumber !== undefined && issueNumber > 0) return []
+  const toplevel = gitToplevel({ cwd: directory })
+  const reading = toplevel === undefined ? undefined : readBaseRecordAt(toplevel)
+  const isRecorded = reading !== undefined && (reading.kind !== 'development' || reading.record !== undefined)
+  return isRecorded ? [{ field: 'head', code: 'head-issue', message: `the head ${head.branch} does not end with /<Issue number>: push the commits to the branch linked to the Issue, whose name ends with /<Issue number>, and use it as head` }] : []
+}
+
 interface BaseCheck {
   readonly problems: readonly CheckProblem[]
   readonly stacked: StackedScope | undefined
@@ -255,7 +268,7 @@ async function featureProblems(output: Readonly<Output>, input: Readonly<PrCheck
   const titleProblems: readonly CheckProblem[] = mismatch === undefined
     ? []
     : [{ field: 'title', code: 'title-scope', message: `PR title scope must be ${mismatch.expected.join(',')} (given: ${mismatch.given?.join(',') ?? 'none'}; computed from the tags of the changed nx projects)`, candidates: [mismatch.expected.join(',')] }]
-  const problems = [...screenshotProblems(input), ...closesProblems(output, input, head), ...baseCheck.problems, ...titleProblems]
+  const problems = [...headIssueProblems(input, head, directory), ...screenshotProblems(input), ...closesProblems(output, input, head), ...baseCheck.problems, ...titleProblems]
   return { problems, reading, lowerPullRequest: baseCheck.lowerPullRequest }
 }
 
@@ -345,7 +358,7 @@ function mergeProblems(output: Readonly<Output>, input: Readonly<PrCheckInput>):
 const PR_CHECK = defineTool({
   name: 'pr_check',
   title: 'Check pull request',
-  description: 'Check the arguments for create_pull_request, update_pull_request or merge_pull_request against the pecot rules before writing: the bundled PR template the body follows, the Issue the body closes, the base branch of a stacked branch, the title scope, unpushed or uncommitted work (create), and with merge, the state, head, stack position and merge method of the PR. Reads and writes nothing on GitHub; pass the results of the official reads in reads.',
+  description: 'Check the arguments for create_pull_request, update_pull_request or merge_pull_request against the pecot rules before writing: the bundled PR template the body follows, the Issue the body closes, the base branch of a stacked branch, the title scope, the head branch ends with the Issue number (create), unpushed or uncommitted work (create), and with merge, the state, head, stack position and merge method of the PR. Reads and writes nothing on GitHub; pass the results of the official reads in reads.',
   hasOwnRepo: true,
   ignoresGlobalRepo: true,
   openWorld: false,
