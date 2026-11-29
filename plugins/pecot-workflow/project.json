@@ -115,12 +115,16 @@
         "{workspaceRoot}/libs/interface-spec/src/vitest/attach.ts",
         "{workspaceRoot}/libs/interface-spec/src/vitest/explains.ts",
         "{workspaceRoot}/libs/interface-spec/src/vitest/step.ts",
+        "{workspaceRoot}/.githooks/scripts/test_report/step-gate.mjs",
+        "{workspaceRoot}/.githooks/scripts/test_report/step-gate.sh",
+        "{workspaceRoot}/.githooks/scripts/run-pnpm.sh",
         "{projectRoot}/skills/**/*",
         "{projectRoot}/agents/*.md",
         "{projectRoot}/hooks/templates/*.md",
         "{projectRoot}/cli/templates/pr/create.md",
         "{projectRoot}/cli/templates/comment/plan.md",
         "{projectRoot}/cli/tests/skills/**/*",
+        "{projectRoot}/cli/tests/hooks/_helpers/text.ts",
         "{projectRoot}/cli/src/**/*",
         "{projectRoot}/cli/tests/_helpers/**/*",
         "{projectRoot}/cli/vitest.config.ts",
@@ -143,7 +147,7 @@
         "description": "skills テスト（cli/tests/skills/）の vitest（project skills）。skills・agents・hooks テンプレートの本文のツール名と入力名を、cli/src の COMMANDS の定義と照らして確かめる。w-release の docs PR の例は PR のテンプレート（cli/templates/pr/create.md）の節と照らす。tests/parity/baseline.ts は、並べ替えの関数を借りる。libs/workflow-core の変更は、project graph の依存先として ^production が取り込む。cli が読む dist は、workflow-core:build が作る。tests/skills が読む lib のテストのヘルパーは宣言する。install は dependsOn 経由で 1 回だけ流し、run-tests.sh には PECOT_WORKFLOW_SKIP_INSTALL=1 を渡す。"
       },
       "options": {
-        "command": "rm -rf test-results/test-skills/allure-results && PECOT_WORKFLOW_SKIP_INSTALL=1 bash scripts/ci/run-tests.sh --scope=skills",
+        "command": "rm -rf test-results/test-skills/allure-results && PECOT_WORKFLOW_SKIP_INSTALL=1 bash scripts/ci/run-tests.sh --scope=skills && bash ../../.githooks/scripts/test_report/step-gate.sh test-results/test-skills/allure-results",
         "cwd": "plugins/pecot-workflow"
       }
     },
@@ -156,11 +160,18 @@
         "{workspaceRoot}/libs/interface-spec/src/vitest/report-labels.ts",
         "{workspaceRoot}/libs/interface-spec/src/vitest/attach.ts",
         "{workspaceRoot}/libs/interface-spec/src/vitest/explains.ts",
+        "{workspaceRoot}/libs/interface-spec/src/vitest/step.ts",
+        "{workspaceRoot}/.githooks/scripts/test_report/step-gate.mjs",
+        "{workspaceRoot}/.githooks/scripts/test_report/step-gate.sh",
+        "{workspaceRoot}/.githooks/scripts/run-pnpm.sh",
         "{projectRoot}/hooks/**/*",
         "sharedGlobals",
         "pecotPluginTestGlobals",
         "pecotPluginNodeInputs",
         "{projectRoot}/cli/tests/hooks/**/*",
+        "{projectRoot}/cli/tests/_helpers/step.ts",
+        "{projectRoot}/cli/tests/_helpers/explains.ts",
+        "{projectRoot}/cli/tests/skills/_helpers/frontmatter.ts",
         "{projectRoot}/cli/src/**/*",
         "!{projectRoot}/cli/src/**/tests/**/*",
         "!{projectRoot}/cli/src/**/*.test.*",
@@ -198,7 +209,7 @@
         "description": "hooks テスト（cli/tests/hooks/）の vitest（project hooks）を、通常の環境と空の設定の環境で 2 回流して結果を比べる。テストが読む hooks・agents・SKILL.md・plugin.json・各 project.json と run-*.sh を宣言する。state-directory-resolution は build 済みの CLI を起動するので、build-cli を dependsOn に、cli/src を入力に置く。libs/workflow-core の変更は、project graph の依存先として ^production が取り込む。cli が読む dist は、workflow-core:build が作る。install は dependsOn 経由で 1 回だけ流し、run-tests.sh には PECOT_WORKFLOW_SKIP_INSTALL=1 を渡す。"
       },
       "options": {
-        "command": "rm -rf test-results/test-hooks/allure-results && PECOT_WORKFLOW_SKIP_INSTALL=1 bash scripts/ci/run-tests.sh --scope=hooks",
+        "command": "rm -rf test-results/test-hooks/allure-results && PECOT_WORKFLOW_SKIP_INSTALL=1 bash scripts/ci/run-tests.sh --scope=hooks && bash ../../.githooks/scripts/test_report/step-gate.sh test-results/test-hooks/allure-results",
         "cwd": "plugins/pecot-workflow"
       }
     },

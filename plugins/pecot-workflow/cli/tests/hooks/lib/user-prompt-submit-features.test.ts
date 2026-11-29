@@ -11,6 +11,7 @@ import { gitRepository } from '../_helpers/git.js'
 import { runHookEntry } from '../_helpers/run.js'
 import type { RunResult } from '../_helpers/run.js'
 import { explains } from '../../_helpers/explains.js'
+import { stepSync } from '../../_helpers/step.js'
 
 const ENTRY = 'user-prompt-submit.sh'
 
@@ -19,11 +20,13 @@ const SYNC_MARKER = '.plugin-sync-version'
 
 // .pecot/state を持つリポを作り、そのパスを返す。
 function setUpRepository(hookCase: HookCase): string {
-  const repository = gitRepository(hookCase, 'project')
-  mkdirSync(path.join(repository, '.pecot', 'state'), { recursive: true })
-  writeFileSync(path.join(repository, '.pecot', 'state', SYNC_MARKER), '')
-  hookCase.setEnv('CLAUDE_PROJECT_DIR', repository)
-  return repository
+  return stepSync('.pecot/state を持つリポを用意する', () => {
+    const repository = gitRepository(hookCase, 'project')
+    mkdirSync(path.join(repository, '.pecot', 'state'), { recursive: true })
+    writeFileSync(path.join(repository, '.pecot', 'state', SYNC_MARKER), '')
+    hookCase.setEnv('CLAUDE_PROJECT_DIR', repository)
+    return repository
+  })
 }
 
 function runEntry(hookCase: HookCase, repository: string, prompt: string): RunResult {
@@ -38,13 +41,15 @@ describe('user-prompt-submit.sh', () => {
     { label: '通常の文', prompt: 'hello world' },
   ])('プロンプトが $label のとき、何も出さず、起票待ちのフラグを作らない', async (row) => {
     await explains(`\`user-prompt-submit.sh\`（エントリ）のテストです。プロンプトが \`${row.label}\` の場合に、何も出力せず、起票待ちのフラグ（\`issue-pending\`）を作成しないことを確認します。`)
-    const hookCase = createHookCase()
+    const hookCase = stepSync('フックの試験環境を用意する', () => createHookCase())
     const repository = setUpRepository(hookCase)
-    const result = runEntry(hookCase, repository, row.prompt)
-    expect(result.exitCode).toBe(0)
-    expect(result.stdout).toBe('')
+    const result = stepSync('プロンプトを UserPromptSubmit フックへ渡す', () => runEntry(hookCase, repository, row.prompt))
     const state = path.join(repository, '.pecot', 'state')
-    expect(existsSync(path.join(state, 'issue-pending'))).toBe(false)
-    expect(readdirSync(state)).toEqual([SYNC_MARKER])
+    stepSync('出力が無く、フラグも作らないことを比べる', () => {
+      expect(result.exitCode).toBe(0)
+      expect(result.stdout).toBe('')
+      expect(existsSync(path.join(state, 'issue-pending'))).toBe(false)
+      expect(readdirSync(state)).toEqual([SYNC_MARKER])
+    })
   })
 })

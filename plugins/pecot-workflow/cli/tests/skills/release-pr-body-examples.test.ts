@@ -5,6 +5,7 @@ import path from 'node:path'
 import { describe, expect, it } from 'vitest'
 
 import { explains } from '../_helpers/explains.js'
+import { stepSync } from '../_helpers/step.js'
 import { extractSectionsFromTemplate, validateBodyStyle, validateSections } from '@pecot/workflow-core/domain/sections.js'
 import { templateFile } from '../../src/infra/template-store.js'
 import { pluginRoot, readPluginFile, toolInputs } from './_helpers/documents.js'
@@ -46,27 +47,39 @@ describe.each(['release-single.md', 'release-multi.md'])('%s の docs PR の例'
 
   it('pr_check の例から、body を取り出せる', async () => {
     await explains(`w-release の \`${name}\` の docs PR の例のテストです。\`pr_check\` のブロックから \`body\` の本文を取り出せることを確認します。`)
-    expect(example).toBeDefined()
+    stepSync('body を取り出せたことを確かめる', () => {
+      expect(example).toBeDefined()
+    })
   })
 
   it('body が create.md の必須の節と書式の規約を満たす', async () => {
     await explains(`\`${name}\` の例の \`body\` のテストです。PR のテンプレート \`create.md\` の必須の節がそろい、本文の書式の規約に違反していないことを確認します。`)
-    const template = readPluginFile(path.relative(pluginRoot, templateFile('pr', 'create')))
-    const sections = extractSectionsFromTemplate(template)
-    expect(sections.length).toBeGreaterThan(0)
-    expect(validateSections(example?.body ?? '', sections)).toEqual([])
-    expect(validateBodyStyle(example?.body ?? '')).toEqual([])
+    const sections = stepSync('create.md を読み、必須の節を取り出す', () => {
+      const template = readPluginFile(path.relative(pluginRoot, templateFile('pr', 'create')))
+      return extractSectionsFromTemplate(template)
+    })
+    stepSync('必須の節がそろい、書式の規約に違反しないことを確かめる', () => {
+      expect(sections.length).toBeGreaterThan(0)
+      expect(validateSections(example?.body ?? '', sections)).toEqual([])
+      expect(validateBodyStyle(example?.body ?? '')).toEqual([])
+    })
   })
 
   it('screenshot で画像を入れない理由を渡し、body より前に置く', async () => {
     await explains(`\`${name}\` の例の入力の順序のテストです。画像を入れない理由を渡す \`screenshot\` が、\`body\` より前に指定されていることを確認します。`)
-    expect(example?.inputsBeforeBody).toContain('screenshot')
+    stepSync('body より前に screenshot があることを確かめる', () => {
+      expect(example?.inputsBeforeBody).toContain('screenshot')
+    })
   })
 
   it('pr_check の入力名が、ツールの入力に実在する', async () => {
     await explains(`\`${name}\` の例の入力名のテストです。例に書かれた入力名が、\`pr_check\` ツールの入力としてすべて存在することを確認します。`)
-    const inputs = toolInputs().get('pr_check')
-    const unknown = (example?.inputsBeforeBody ?? []).filter(input => inputs?.has(input) !== true)
-    expect(unknown).toEqual([])
+    const unknown = stepSync('pr_check の入力名と、例の入力名を比べる', () => {
+      const inputs = toolInputs().get('pr_check')
+      return (example?.inputsBeforeBody ?? []).filter(input => inputs?.has(input) !== true)
+    })
+    stepSync('存在しない入力名が無いことを確かめる', () => {
+      expect(unknown).toEqual([])
+    })
   })
 })
