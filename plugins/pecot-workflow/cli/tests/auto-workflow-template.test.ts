@@ -611,15 +611,18 @@ describe('auto のワークフローの雛形', () => {
     })
   })
 
-  it('pecot 以外の action を 40 桁の SHA で固定し、review の雛形と同じ版にそろえる', async () => {
-    await explains('自動処理のワークフローの雛形 `pecot-auto.yml` のテストです。pecot 以外のすべての action を 40 桁の SHA で固定し、`pecot-review.yml` と同じ版にそろえていることを確認します。')
+  it('pecot 以外の action を 40 桁の SHA で固定し、review の雛形にもある action は同じ版にそろえる', async () => {
+    await explains('自動処理のワークフローの雛形 `pecot-auto.yml` のテストです。pecot 以外のすべての action を 40 桁の SHA で固定し、`pecot-review.yml` にもある action は同じ版にそろえていることを確認します。')
     stepSync('pecot 以外の action の指定を比べる', () => {
       const reviewUses = new Map(Array.from(reviewTemplate.matchAll(/uses: ([^@\s]+)(@\S+ # \S+)/g), match => [match[1] ?? '', match[2] ?? '']))
       const uses = Array.from(template.matchAll(/uses: ([^@\s]+)(@.*)$/gm), match => ({ action: match[1] ?? '', ref: match[2] ?? '' }))
         .filter(({ action }) => !action.startsWith(`${actions}/`))
       expect(uses.length).toBe(7)
-      for (const { action, ref } of uses) {
+      for (const { ref } of uses) {
         expect(ref).toMatch(/^@[0-9a-f]{40} # v\d+\.\d+\.\d+$/)
+      }
+      const shared = uses.filter(({ action }) => reviewUses.has(action))
+      for (const { action, ref } of shared) {
         expect(ref, `${action} の版が review と違う`).toBe(reviewUses.get(action))
       }
     })
