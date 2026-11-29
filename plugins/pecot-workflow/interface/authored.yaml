@@ -595,6 +595,7 @@ entries:
       - '`create` では `title`・`head`・`base` が要ります。`update` では `pullNumber` と、その PR の `reads.pull_request` が要ります。`update` で省いた `title`・`base` は、`reads.pull_request` の値で照らします。'
       - '本文が Issue を閉じず（GitHub が認める 9 つの語か `owner/repo#N`）、ブランチの名前に Issue の番号があれば、`reads.issue` でその Issue を見ます。Epic でなければ、`Closes #N` を候補に `missing-closes` を返します。'
       - '番号の空いた `Closes #` の行が本文に残っていれば、`empty-closes` を返します。'
+      - '`create` で、作業ディレクトリに `.pecot/state/.pecot-base` があり、head の末尾に Issue の番号が無いか番号が 0 なら、`head-issue` を返します。リリース PR と fork の head には当てません。'
       - '同梱の `create` のテンプレートで、Summary に画像が無く `screenshot` も空なら、`screenshot` の項目を返します。'
       - 'head が今のブランチなら、作業ディレクトリの `.pecot/state/.pecot-base` を読みます。スタックの記録があれば、`reads.pull_requests` の親 PR から base を決めます。親 PR が開いていれば親ブランチ、マージ済みなら開発ブランチです。'
       - 'スタックの記録が無ければ、base は開発ブランチです。head が今のブランチでなく、記録を読めないときは、base を照らしません。'
@@ -744,6 +745,9 @@ entries:
       - id: PW-PR-CHECK-26
         pattern: unwanted
         statement: 'もし `method` が `create`・`update`・`merge` のどれでもないなら、`kind` が `invalid-input` の失敗を返します'
+      - id: PW-PR-CHECK-27
+        pattern: unwanted
+        statement: 'もし作業の記録があり、`create` の head の末尾に Issue の番号が無いなら、`head` の `head-issue` の項目を返します'
   PW-PR-RESTACK:
     summary: スタックしたブランチを、base にしたブランチの新しい位置へスタックし直します。
     arguments:

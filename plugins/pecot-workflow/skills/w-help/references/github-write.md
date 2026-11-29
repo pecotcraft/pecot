@@ -82,14 +82,26 @@ Issue につないだブランチを作り、手元に作業を記録し、カ�
    - `issue_read`（`get`）で、作業の Issue と、前提の Issue を 1 つずつ読む
    - `issue_dependency_read`（`get_blocked_by`）で、作業の Issue の前提を読む
    - 前提が `Pending` の列にあるかも見るときは、`projects_list` で前提のカード（`list_project_items`）と欄（`list_project_fields`）も読む
+   - 前のセッションで作業の Issue に紐づくブランチを作っていれば（計画の Notes に書いたブランチ）、2・3 の `branch` にその名前を渡す
+     - `link-branch` は作らずに、そのブランチと、`base` との分かれ目の `sha` を返す
+     - 新しい名前で 2 本目を作ると、使わないブランチが Issue に残る
 2. `branch_check` に、github-ops の `link-branch` に渡す `issue`・`branch`・`base` と、リポの `owner`・`repo`、読んだ結果（`reads`）を渡す
    - `branch` は、`feat/` などの接頭辞と短い英語のケバブケースの説明に、`/<Issue番号>` を続けた名前にする
+   - セッションの git の決まりが push 先のブランチを決めているときは、push 先の名前に `/<Issue番号>` を続けて `branch` にする。接頭辞と説明は付けない
+     - 例: プロジェクトのスレッドの push 先が `claude/project-thread-xnr2k9` なら、`claude/project-thread-xnr2k9/928`
+     - push 先の名前そのもののブランチは作らず、push もしない。git は、同じ名前のブランチと、その名前に `/` で続くブランチを同時に持てない
+     - 手元の push 先の名前のブランチに base からの commit が無ければ、`git switch --detach` で出てから消し、紐づくブランチへ切り替える
+     - 手元の push 先の名前のブランチに base からの commit があるか、remote にそのブランチがあれば、利用者に示して止まる
    - `base` は、まず省いて通す。`problems` の `base` の項目の `candidates` を `base` にして通し直す。前提の上にスタックするときは前提のブランチ、ほかは開発ブランチになる
    - 前提が残っているなど、`problems` が返ったら、利用者に示して止まる。前提を外さない
 3. github-ops の `link-branch` で作る。手順は [github-ops で書く](github-ops.md)
 4. `session_start` に、`issue_ref`・Issue の題（`title`）と、`link-branch` の結果の `base`・`sha` を渡す。`branch_check` が `stacked_on` を返したときは、それも渡す
    - `reads.pull_requests` に、今のブランチの PR を `list_pull_requests`（`head` に `<owner>:<今のブランチ>`、`state: all`）で読んで渡す。前にマージされた PR の片付けが残っていれば、結果の `leftovers` に出る
 5. [列を動かす](#列を動かす) の手順で、カードを `Active` へ動かす
+
+commit と push は、Issue に紐づくブランチで行う。
+セッションの git の決まりが、明示の許可なしにほかのブランチへ push しないよう求めるときは、利用者の承認をその許可にする。
+承認を取る前に push しない。w-active・w-quick は計画の Notes に push するブランチを書き、計画の承認を許可にする。
 
 ## PR を作る・書き換える
 
@@ -103,6 +115,8 @@ Issue につないだブランチを作り、手元に作業を記録し、カ�
 3. `pr_check` に `method: create` で、frontmatter の値・本文（`body`）・読んだ結果（`reads`）を渡す。外れた項目が返ったら、直して通し直す
    - `base-mismatch` には、`candidates` のブランチに直す
    - 親の PR が開いていないと返ったら、利用者に示して止まる。`base` を自分の判断で書き換えない
+   - `head-issue` が返ったら、利用者に示して止まる。head を自分の判断で別のブランチへ移さない
+     - 作業の記録（`session_start` が書き、`session_finish` が消す）がある作業ツリーでは、`/<Issue番号>` で終わらない head から PR を作れない
 4. 通した値で `create_pull_request` に渡す。`template` と `screenshot` は渡さない
 5. スタックしたブランチでは、github-ops の `stack-register` で、作った PR（`pr`）を親の PR（`parent_pr`）のスタックに入れる
 6. [列を動かす](#列を動かす) の手順で、作業の Issue のカードを `In Review` へ動かす

@@ -66,6 +66,8 @@ pecot-workflow の MCP ツール `board_show` を使って、いま着手でき�
 
 - `feat/` + タスクの簡潔な説明（英語、ケバブケース）+ `/<Issue 番号>`
 - 例: `feat/add-user-authentication/123`, `feat/fix-login-bug/124`
+- セッションの git の決まりが push 先を決めているときは、push 先の名前 + `/<Issue 番号>` にする（例: `claude/project-thread-xnr2k9/123`）
+- push 先の名前そのもののブランチの扱いと push の許可は、[GitHub に公式の MCP と github-ops で書く](../w-help/references/github-write.md) の「作業を始める」に従う
 
 チェックやツールが止まったら、エラーの案内を利用者に示して止まる。エージェントの判断で先へ進めない。
 

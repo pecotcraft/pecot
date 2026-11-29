@@ -23,6 +23,7 @@ useIsolatedEnvironment()
 
 const BRANCH = 'feat/demo/12'
 const LOWER = 'feat/demo/11'
+const THREAD_BRANCH = 'claude/project-thread-abc123'
 const TITLE = 'feat(demo): #12 見本の変更'
 const SCREENSHOT = 'CLI の出力の文を変えない変更のため撮らない'
 const CREATE = 'pecot-template://pr/create'
@@ -117,6 +118,15 @@ function writeRecord(workspace: Readonly<Workspace>, content: string): void {
   const record = path.join(workspace.directory, stateFile('.pecot-base'))
   mkdirSync(path.dirname(record), { recursive: true })
   writeFileSync(record, content)
+}
+
+// head を push して今のブランチにする。baseRecord を false にしなければ、openWorkspace が開発ブランチから着手した記録を置く
+function pushedHead(head: string, options: Readonly<WorkspaceOptions> = {}): Workspace {
+  return openWorkspace({ branch: head, branches: [{ name: head }], ...options })
+}
+
+function headIssueMessage(head: string): string {
+  return `the head ${head} does not end with /<Issue number>: push the commits to the branch linked to the Issue, whose name ends with /<Issue number>, and use it as head`
 }
 
 // 親ブランチの上に子ブランチ（BRANCH）をスタックして push し、親ブランチの今の remote の先頭で base の記録を書く
@@ -507,6 +517,63 @@ describe('pr_check', () => {
       const outcome = await check(workspace, { method: 'update', owner: 'acme', repo: 'demo', pullNumber: 21, body: VALID_BODY, template: CREATE, screenshot: SCREENSHOT, reads: { pull_request: readPullRequest() } })
       await step('結果を確かめる', () => {
         expect(outcome.structured).toStrictEqual({ problems: [] })
+      })
+    })
+  })
+
+  describe('head の Issue の番号', () => {
+    it.for([
+      { name: '末尾に番号の無い head', head: THREAD_BRANCH },
+      { name: '末尾の番号が 0 の head', head: 'feat/x/0' },
+    ])('作業の記録があり $name で create すると、head の head-issue の problem を返す', async ({ name, head }, context) => {
+      await verifies(context, 'PW-PR-CHECK-27')
+      await explains(`作業の記録がある作業ディレクトリで、${name}から PR を作る値を渡すテストです。Issue に紐づくブランチを使うよう案内する \`head-issue\` の問題を返すことを確認します。`)
+      const workspace = pushedHead(head)
+      const outcome = await check(workspace, createArguments({ head }))
+      await step('結果を確かめる', () => {
+        expect(problemsOf(outcome)).toStrictEqual([{ field: 'head', code: 'head-issue', message: headIssueMessage(head) }])
+      })
+    })
+
+    it('作業の記録があり、今のブランチと違う番号の無い head で create すると、head の head-issue の problem を返す', async (context) => {
+      await verifies(context, 'PW-PR-CHECK-27')
+      await explains(`作業の記録がある作業ディレクトリで、今のブランチの \`${BRANCH}\` とは別の、push 済みの \`${THREAD_BRANCH}\` から PR を作る値を渡すテストです。今のブランチでない head でも \`head-issue\` の問題を返すことを確認します。`)
+      const workspace = openWorkspace({ branch: BRANCH, branches: [{ name: BRANCH }, { name: THREAD_BRANCH }] })
+      const outcome = await check(workspace, createArguments({ head: THREAD_BRANCH }))
+      await step('結果を確かめる', () => {
+        expect(problemsOf(outcome)).toStrictEqual([{ field: 'head', code: 'head-issue', message: headIssueMessage(THREAD_BRANCH) }])
+      })
+    })
+
+    it('作業の記録が無ければ、末尾に番号の無い head の create でも head-issue を返さない', async (context) => {
+      await verifies(context, 'PW-PR-CHECK-27')
+      await explains('作業の記録が存在しない作業ディレクトリで、CHANGELOG の更新に使う `docs/changelog-v1.2.3` から PR を作る値を渡すテストです。問題の無い結果を返すことを確認します。')
+      const head = 'docs/changelog-v1.2.3'
+      const workspace = pushedHead(head, { baseRecord: false })
+      const outcome = await check(workspace, createArguments({ head, body: BODY_BEFORE_CLOSES }))
+      await step('結果を確かめる', () => {
+        expect(outcome.structured).toStrictEqual({ problems: [] })
+      })
+    })
+
+    it('作業の記録があっても、末尾に番号の無い head の PR の update では head-issue を返さない', async (context) => {
+      await verifies(context, 'PW-PR-CHECK-27')
+      await explains('作業の記録がある作業ディレクトリで、末尾に番号の無い head を持つ既存の PR を書き換える値を渡すテストです。`head-issue` の問題を返さないことを確認します。')
+      const workspace = pushedHead(THREAD_BRANCH)
+      const pullRequest = readPullRequest({ head: { ref: THREAD_BRANCH, sha: HEAD_SHA } })
+      const outcome = await check(workspace, { method: 'update', owner: 'acme', repo: 'demo', pullNumber: 21, body: VALID_BODY, template: CREATE, screenshot: SCREENSHOT, reads: { pull_request: pullRequest } })
+      await step('結果を確かめる', () => {
+        expect(outcome.structured).toStrictEqual({ problems: [] })
+      })
+    })
+
+    it('作業の記録があっても、fork の head の create では head-issue を返さない', async (context) => {
+      await verifies(context, 'PW-PR-CHECK-27')
+      await explains('作業の記録がある作業ディレクトリで、fork の `someone:claude/project-thread-abc123` から PR を作る値を渡すテストです。fork の remote が存在しない問題だけを返し、`head-issue` を返さないことを確認します。')
+      const workspace = pushedHead(THREAD_BRANCH)
+      const outcome = await check(workspace, createArguments({ head: `someone:${THREAD_BRANCH}` }))
+      await step('結果を確かめる', () => {
+        expect(codesOf(outcome)).toStrictEqual([['head', 'unpushed-commits']])
       })
     })
   })

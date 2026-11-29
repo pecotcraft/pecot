@@ -175,6 +175,7 @@ PR を作ると GitHub Actions の上で w-review のレビューを回すワー
    - `workflow template <名前>`
    - `<置き先> calls the pecot actions, not npx @pecot/workflow-mcp`
 3. 既定のブランチの最新から作業ブランチ `chore/update-pecot-workflows` を作って切り替える
+   - Issue の作業の記録（`session_start` が書き、`session_finish` が消す）が無い作業ツリーで作る。記録があると、`pr_check` が `head-issue` で止める
 4. 集めた雛形ごとに、pecot-workflow の MCP ツール `workflow_install` を `force: true` で使い、置き直す
    - 結果に `removedLines` があれば、利用者が足していた行として示す
    - `github-not-found` で止まったら、pecot の action のリリースがまだ無いので、その旨を示して Step 7 へ進む
