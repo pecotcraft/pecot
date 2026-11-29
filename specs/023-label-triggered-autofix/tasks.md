@@ -247,7 +247,7 @@ description: "Issue にラベルを付けると、GitHub Actions が pecot の�
 - [x] T043 [US1] 雛形のテスト `p-w/cli/tests/auto-workflow-template.test.ts` を直す。契機が 2 つあること、CI の名前が印の囲みの中にあること、`allowed_bots` が `app-slug` の出力を読むことを確かめる
 - [x] T044 [US1] 検証用の `.github/workflows/pecot-auto.yml` を書き出し直す。先に、`pecot workflow install auto --check` が古い雛形で失敗することを確かめる。その後 `--force` で書き出し、消える行が出ることを見て、CI の名前を囲みに書く
 - [x] T045 [US1] `spec/quickstart.md` の「CI の修正」の表を、検証用でたどる。結果を PR に貼る
-- [ ] T046 [US1] 検証用で通った後に、このリポの写しを書き出し直す。このリポにまだ写しが無いので、T038 と一緒に #779 で書き出す
+- [x] T046 [US1] 検証用で通った後に、このリポの写しを書き出し直す。#779 で入れた写しを auto 5 にし、CI の名前の囲みに `ci` を書く
 
 **Checkpoint**: 起動ラベルを付ける 1 回の操作で、CI の通った PR ができる
 
