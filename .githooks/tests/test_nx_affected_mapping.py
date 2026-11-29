@@ -439,7 +439,7 @@ def _lanes_reading(lane_input_files: dict[str, set[str]], changed_file: str) -> 
                     "workflow-core:test-unit",
                 },
             ),
-            # step の無いテストを止める quality gate。gate を置いたレーンだけに届く (#814, #839)。
+            # step の無いテストを止める quality gate。gate を置いたレーンだけに届く (#814, #838, #839)。
             (
                 ".githooks/scripts/test_report/step-gate.mjs",
                 {
@@ -450,6 +450,7 @@ def _lanes_reading(lane_input_files: dict[str, set[str]], changed_file: str) -> 
                     "interface-spec:test-unit",
                     "interface-spec:test-site",
                     "nx-release:test-unit",
+                    "pecot-tools:test-cli",
                     "pecot-visual:test-cli",
                     "pecot-visual:test-slidev",
                     "pecot-workflow:test-cli",
