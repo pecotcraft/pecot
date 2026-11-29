@@ -33,6 +33,9 @@ paths:
 - 下限を上げるときは、次の 2 つを同じ変更で直す
   - `grep -rn <旧下限> plugins .githooks .github` で当たる箇所
   - `devcontainer.json` の `node` feature の `version`
+- プロジェクトのクラウドのスレッドは、`.devcontainer/scripts/cloud-setup.sh` が VM の `/opt/node24` を既定にする。下限を上げるときは、次も確かめる
+  - クラウドのスレッドで `/opt/node24/bin/node --version` が新しい下限以上か。下回るときは、スクリプトで Node を入れる形に直す
+  - 系列が変わるときは、スクリプトの `node24` を直し、環境の Setup script に貼り直す（`.claude/rules/cloud-environment.md`）
 - 更新前から動いている Claude Code・MCP サーバ・端末は古い Node.js のままなので開き直す
 
 ## Claude Code
