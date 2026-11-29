@@ -37,7 +37,7 @@ function labeled(sender = 'alice'): string {
 }
 
 function workflowRun(values: Readonly<Record<string, unknown>> = {}): string {
-  const run = { conclusion: 'failure', head_branch: BRANCH, head_sha: HEAD, actor: { login: 'pecot-agent[bot]', type: 'Bot' }, created_at: '2026-11-24T09:00:00Z', head_repository: { full_name: 'acme/demo' }, pull_requests: [{ number: 11 }], ...values }
+  const run = { conclusion: 'failure', head_branch: BRANCH, head_sha: HEAD, actor: { login: 'pecot-agent[bot]', type: 'Bot' }, created_at: '2026-11-24T09:00:00Z', head_repository: { full_name: 'acme/demo' }, pull_requests: [{ number: 11 }], name: 'CI', html_url: 'https://github.com/acme/demo/actions/runs/42', ...values }
   return eventFile({ action: 'completed', workflow_run: run, repository: REPOSITORY })
 }
 
@@ -183,7 +183,7 @@ describe('auto gate', () => {
 
     it('CI を直した回数が上限に達していると、limit の結果のコメントを書き、Status を Needs Attention にして起動ラベルを外す', async (context) => {
       await verifies(context, 'PA-AUTO-GATE-07')
-      await explains('`auto-gate` の action の `workflow_run` イベントのテストです。CI を直した回数が上限に達している場合に、`limit` の結果のコメントを書き、Status を `Needs Attention` にして起動ラベルを外すことを確認します。')
+      await explains('`auto-gate` の action の `workflow_run` イベントのテストです。CI を直した回数が上限に達している場合に、`limit` の結果のコメントを書き、Status を `Needs Attention` にして起動ラベルを外すことを確認します。本文に、落ちている CI の名前と記録の URL があることも確認します。')
       prepareAuto()
       const comments = [botResult('pr-created'), botResult('ci-fix-pushed')]
       const github = await startGithub([issueComments(comments), branchSha(), boardItems(), AUTO_POSTED, statusUpdated('needs_attention'), labelRemoved()])
@@ -193,6 +193,7 @@ describe('auto gate', () => {
       expect(JSON.parse(outcome.stdout)).toEqual(runJson({ kind: 'ci-fix', reason: 'the CI fixes reached the limit (1 of 1)', branch: BRANCH, pr: 11, ci_attempts: 1 }))
       expect(outcome.stderr).toBe(`${POSTED_LINE} (limit) on Issue acme/demo/7\nset: Status of Issue acme/demo/7 to Needs Attention\n${REMOVED_LINE}`)
       expect(postedBody(github.requests())).toContain('CI を直す回数が上限（1 回）に達した')
+      expect(postedBody(github.requests())).toContain('落ちている CI は `CI` だ。実行の記録は https://github.com/acme/demo/actions/runs/42 にある。')
     })
 
     it.for([

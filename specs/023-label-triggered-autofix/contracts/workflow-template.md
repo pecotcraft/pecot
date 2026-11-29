@@ -59,7 +59,7 @@ workflows: ["CI"]
 
 | 項目 | 決め |
 |---|---|
-| 動く条件 | 変数 `PECOT_AGENT_APP_CLIENT_ID` が空でなく、`issues` のときはラベルの名前が起動ラベルと同じ。空の間は、何もせずに飛ばす（知らせは `setup` が書く） |
+| 動く条件 | 変数 `PECOT_AGENT_APP_CLIENT_ID` が空でなく、契機が `workflow_run` か、ラベルの名前が起動ラベルと同じ。空の間は、どちらの契機でも何もせずに飛ばす（知らせは `setup` が書く） |
 | 時間の上限 | 5 分 |
 | `permissions` | `contents: read` だけ |
 | step | checkout、Node、トークンの発行、`gate`。トークンの発行は `continue-on-error: true` で、失敗しても job を止めない。`gate` の step は、発行の `outcome` が `success` のときだけ動く |
@@ -93,7 +93,7 @@ workflows: ["CI"]
 
 | step | 中身 |
 |---|---|
-| checkout | `start`・`resume` は既定のブランチ。`ci-fix` は `gate` の `branch`。`persist-credentials: false` |
+| checkout | どの種類も既定のブランチ。`persist-credentials: false`。`ci-fix` は、スキルの Step 2 で PR のブランチへ切り替える。`workflow_run` で PR の ref を workspace の root に checkout しないためだ（[research.md](../research.md) の R3） |
 | Node | `actions/setup-node`。`package-manager-cache: false` を渡す。job が secret を持つためだ |
 | トークン | `actions/create-github-app-token`。`permission-*` で、上の権限だけを渡す |
 | 利用者の準備 | `# pecot-auto:prepare:begin` と `# pecot-auto:prepare:end` の印のコメントだけ。依存の install などを利用者が足す |
@@ -121,7 +121,7 @@ workflows: ["CI"]
 
 | 項目 | 決め |
 |---|---|
-| 動く条件 | `needs: gate` で、`always()`・ラベルの名前が起動ラベルと同じ・変数 `PECOT_AGENT_APP_CLIENT_ID` が空か `gate` の `token-failed` が真。`always()` は、`gate` が飛ばされたときにも動くためだ |
+| 動く条件 | `needs: gate` で、`always()`・ラベルの名前が起動ラベルと同じ・変数 `PECOT_AGENT_APP_CLIENT_ID` が空か `gate` の `token-failed` が真。`always()` は、`gate` が飛ばされたときにも動くためだ。`workflow_run` ではラベルの名前が空なので動かない。権限を確かめる、ラベルを付けた人がいないためだ |
 | 時間の上限 | 5 分 |
 | `permissions` | `contents: read` と `issues: write`。結果のコメントの投稿と、ラベルを外すためだ |
 | step | checkout、Node、`Report` |
@@ -193,6 +193,7 @@ action はすべて SHA で固定し、版をコメントに書く。
 - `WebFetch`・`WebSearch`
 - `Bash(git clone:*)`。pecot-w の hook が allow を返すので、deny の規則で塞ぐ
 - `Read(//proc/**)`。`/proc/self/environ` から環境変数のトークンを読ませない
+- `Bash(git push --force:*)`・`Bash(git push -f:*)`・`Bash(git push --force-with-lease:*)`。`ci-fix` で PR のブランチの履歴を書き換えさせない
 - `gh api`・`gh pr merge`・`gh issue close`・`gh release`・`curl`・`wget` は許可に書かない。規則の無いコマンドは、`default` のモードで拒まれる
 
 許可リストは境界ではない。main への push を止めるのは、保護されたブランチの ruleset と App の権限だ。導入の手順に、ruleset があることを前提として書く。
@@ -222,7 +223,9 @@ action はすべて SHA で固定し、版をコメントに書く。
 | `allowed_bots` が、発行の step の出力 `app-slug` を読む | 式の文字列を探す |
 | `claude_args` に `--permission-mode default`・`--max-turns`・`--allowedTools`・`--disallowedTools` があり、`#` が無い | 文字列を探す |
 | 許可リストに `Edit`・`Write` と 6 つの MCP ツールがあり、`Bash(pecot` が無い | 文字列を探す |
-| `--disallowedTools` に `Agent`・`AskUserQuestion`・`WebFetch`・`WebSearch`・`Bash(git clone:*)`・`Read(//proc/**)` があり、`Edit`・`Write` が無い | 文字列を探す |
+| `--disallowedTools` に `Agent`・`AskUserQuestion`・`WebFetch`・`WebSearch`・`Bash(git clone:*)`・`Read(//proc/**)` と force push の 3 つがあり、`Edit`・`Write` が無い | 文字列を探す |
+| `gate` の `if` が `workflow_run` の契機とラベルの両方を読み、`setup` の `if` がラベルだけを読む | 式の文字列を探す |
+| `run` の checkout が既定のブランチのまま | `with` に `ref` が無いことを見る |
 | 許可リストに、マージ・クローズ・リリースのツール（`pr_merge`・`release_create` など）が無い | 文字列を探す |
 | トークンの発行の step の `permission-*` が、job ごとの表と一致する | `with` のキーを比べる |
 | `gate`・`run`・`setup` の `permissions` が、表のとおり | 読み込んだ値を比べる |

@@ -36451,6 +36451,13 @@ function afterPassReason(input) {
     const passedTime = Date.parse(last.comment.createdAt);
     return Number.isNaN(createdTime) || Number.isNaN(passedTime) || createdTime < passedTime ? `the CI already passed for this push of ${input.headBranch}` : undefined;
 }
+// limit の本文に添える、落ちている CI の名前と記録の URL
+function failingCi(input) {
+    if (input.workflowName === undefined)
+        return '';
+    const url = input.runUrl === undefined ? '' : `実行の記録は ${input.runUrl} にある。`;
+    return `落ちている CI は ${inlineCode(input.workflowName)} だ。${url}`;
+}
 function decideWorkflowRun$1(input) {
     const screened = screenWorkflowRun(input);
     if (screened !== undefined)
@@ -36477,7 +36484,7 @@ function decideWorkflowRun$1(input) {
     const limit = `${String(ciAttempts)} of ${String(input.maxCiAttempts)}`;
     return {
         run: { ...base, kind: 'ci-fix', proceed: false, reason: `the CI fixes reached the limit (${limit})` },
-        write: { result: 'limit', text: `CI を直す回数が上限（${String(input.maxCiAttempts)} 回）に達したので、落ちた CI を直さなかった。`, next: 'default', branch },
+        write: { result: 'limit', text: `CI を直す回数が上限（${String(input.maxCiAttempts)} 回）に達したので、落ちた CI を直さなかった。${failingCi(input)}`, next: 'default', branch },
     };
 }
 function decideGate(input) {
@@ -50743,6 +50750,8 @@ function workflowRunEventOf(out, event) {
         createdAt: textAt(event, 'workflow_run', 'created_at'),
         isFork: textAt(event, 'workflow_run', 'head_repository', 'full_name') !== textAt(event, 'repository', 'full_name'),
         pullRequest: numberAt(first, 'number') ?? 0,
+        workflowName: textAt(event, 'workflow_run', 'name'),
+        runUrl: textAt(event, 'workflow_run', 'html_url'),
     };
 }
 // ラベルを付けた人の権限。[bot] と読めないときは undefined で、判定が何も書かずに止める

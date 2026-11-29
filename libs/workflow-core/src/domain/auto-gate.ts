@@ -93,6 +93,14 @@ export interface WorkflowRunScreenInput {
   readonly createdAt: string | undefined
   readonly isFork: boolean
   readonly pullRequest: number
+  /**
+  CI のワークフローの名前（`workflow_run.name`）。無ければ undefined
+  */
+  readonly workflowName: string | undefined
+  /**
+  CI の実行の記録の URL（`workflow_run.html_url`）。無ければ undefined
+  */
+  readonly runUrl: string | undefined
 }
 
 export interface WorkflowRunGateInput extends WorkflowRunScreenInput {
@@ -222,6 +230,13 @@ function afterPassReason(input: Readonly<WorkflowRunGateInput>): string | undefi
   return Number.isNaN(createdTime) || Number.isNaN(passedTime) || createdTime < passedTime ? `the CI already passed for this push of ${input.headBranch}` : undefined
 }
 
+// limit の本文に添える、落ちている CI の名前と記録の URL
+function failingCi(input: Readonly<WorkflowRunScreenInput>): string {
+  if (input.workflowName === undefined) return ''
+  const url = input.runUrl === undefined ? '' : `実行の記録は ${input.runUrl} にある。`
+  return `落ちている CI は ${inlineCode(input.workflowName)} だ。${url}`
+}
+
 function decideWorkflowRun(input: Readonly<WorkflowRunGateInput>): GateDecision {
   const screened = screenWorkflowRun(input)
   if (screened !== undefined) return screened
@@ -243,7 +258,7 @@ function decideWorkflowRun(input: Readonly<WorkflowRunGateInput>): GateDecision 
   const limit = `${String(ciAttempts)} of ${String(input.maxCiAttempts)}`
   return {
     run: { ...base, kind: 'ci-fix', proceed: false, reason: `the CI fixes reached the limit (${limit})` },
-    write: { result: 'limit', text: `CI を直す回数が上限（${String(input.maxCiAttempts)} 回）に達したので、落ちた CI を直さなかった。`, next: 'default', branch },
+    write: { result: 'limit', text: `CI を直す回数が上限（${String(input.maxCiAttempts)} 回）に達したので、落ちた CI を直さなかった。${failingCi(input)}`, next: 'default', branch },
   }
 }
 

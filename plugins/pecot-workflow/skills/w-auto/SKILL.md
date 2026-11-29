@@ -1,15 +1,16 @@
 ---
 name: w-auto
 description: |
-  起動ラベルの付いたIssueを、人を待たずに計画からPRまで進めます。自動処理のワークフローが起こします。
-  Runs inside the pecot automated fix workflow on GitHub Actions when the trigger label is added to an Issue — posts a plan, fixes the Issue, runs the tests, opens a pull request and writes the result comment, without waiting for a person. To work on an Issue by hand, use w-active or w-quick instead. Not for a local session.
-when_to_use: "GitHub Actions が起動ラベルを契機に呼ぶとき"
-argument-hint: "<種類> <owner/repo/N> context=<パス> result=<パス> [project=<名前>]"
+  起動ラベルの付いたIssueを、人を待たずに計画からPRまで進め、PRのCIが落ちたら直します。自動処理のワークフローが起こします。
+  Runs inside the pecot automated fix workflow on GitHub Actions when the trigger label is added to an Issue — posts a plan, fixes the Issue, runs the tests, opens a pull request and writes the result comment, without waiting for a person. When the CI of that pull request fails, the workflow runs it again to fix the failure on the same branch. To work on an Issue by hand, use w-active or w-quick instead. Not for a local session.
+when_to_use: "GitHub Actions が、起動ラベルか、自動処理の PR の CI の失敗を契機に呼ぶとき"
+argument-hint: "<種類: start・resume・ci-fix> <owner/repo/N> context=<パス> result=<パス> [project=<名前>]"
 ---
 
 # Issue の自動処理
 
 自動処理のワークフロー（GitHub Actions）が、Issue に起動ラベルが付いたときに起こす。Issue の計画を投稿し、直してテストし、PR を作って、結果のコメントを書いて終わる。
+その PR の CI が落ちると、ワークフローが `ci-fix` で起こし直す。落ちた CI を読み、同じブランチで直して push する。
 
 人を待たない。承認を求めず、質問の入力も待たない。判断が要るときは、質問を結果のコメントに書いて止まる。人が答えを書いて起動ラベルを付け直すと、`resume` で続きから起こされる。
 
@@ -49,7 +50,7 @@ Step 5 で、直し方が決まらないときに書く。
 
 ## 手順
 
-引数は、種類（`start` か `resume`）、Issue の `owner/repo/N`、文脈のファイルのパス（`context=<パス>`）、結果のファイルのパス（`result=<パス>`）。
+引数は、種類（`start`・`resume`・`ci-fix`）、Issue の `owner/repo/N`、文脈のファイルのパス（`context=<パス>`）、結果のファイルのパス（`result=<パス>`）。
 
 引数に `project=<名前>` があれば、このスキルで使う pecot-workflow の MCP ツールに、その名前を `project` で渡す。渡す先は `pr_check`・`board_check` の 2 つ。
 
@@ -160,3 +161,59 @@ push・`pr_check`・`create_pull_request` が止まったら、指摘を直し�
 
 - Step 5 で、文脈の `answers` を前回の質問への答えとして扱う。同じ質問を繰り返さない
 - Step 10 で、PR が既にあれば新しい PR を作らず、同じブランチへ push するだけにする
+
+`ci-fix` は、[ci-fix の手順](#ci-fix-の手順) をたどる。
+
+## ci-fix の手順
+
+自動処理が作った PR の CI が落ちたときに起こされる。落ちた CI を読み、同じブランチで直して push する。
+引数・結果のファイルの書き方・`project=` の渡し方は、[手順](#手順) と同じ。
+直した回数は数えない。ワークフローの前の step が数え、上限に達していればこのスキルを起こさない。
+
+### Step 1: 文脈を読む
+
+`context=` のパスにある JSON のファイルを読む。欄は [手順](#手順) の Step 1 の表と同じ。`branch` は PR のブランチ、`pr` は PR の番号だ。
+
+`pr` が `0` なら、直す PR が無い。結果のファイルに `result: failed` を書いて止まる。本文には、PR が見つからなかったことを書く。
+
+### Step 2: ブランチを用意する
+
+`git fetch origin <branch>` を打ち、文脈の `branch` を `git checkout` する。新しいブランチを作らない。
+
+### Step 3: 落ちたチェックとログを読む
+
+`gh pr checks <pr> --json name,bucket,link,workflow` で、PR のチェックを読む。`bucket` が `fail` のものが、落ちたチェックだ。落ちたチェックがあると、コマンドは 0 でない終了コードで終わる。
+落ちたチェックの `link` の `/actions/runs/<ID>/` から run の ID を取り、`gh run view <ID> --log-failed` で落ちた step のログを読む。
+
+### Step 4: 失敗が変更と関係するかを確かめる
+
+公式の MCP の `pull_request_read` で、PR の base（`get`）と変えたファイル（`get_files`）を読む。
+落ちた箇所が、この PR の変更で起きたかを決める。テスト・lint・ビルドが、変えたファイルかその呼び出し先で落ちていれば、関係する。
+
+関係しなければ直さない。ネットワーク・外のサービス・ほかのブランチの変更で落ちたときがそうだ。
+結果のファイルに `result: failed` を書いて止まる。本文には、落ちたチェックの名前と、変更と関係しないと決めた理由を書く。
+
+### Step 5: 先頭のコミットを確かめる
+
+`pull_request_read`（`get_commits`）で、PR の最後のコミットを読む。作者の名前が `[bot]` で終われば、自動処理のコミットだ。
+
+`[bot]` で終わらなければ、人がコミットを載せている。人の変更を上書きしないため、直さない。
+結果のファイルに `result: failed` を書いて止まる。本文には、先頭に人のコミット（作者の名前と SHA）が載っていることと、落ちたチェックの名前を書く。
+
+### Step 6: 直す
+
+落ちたテスト・lint を手元で動かして再現してから直す。直した後に、同じコマンドで通ることを確かめる。コマンドは、[手順](#手順) の Step 8 と同じく変更箇所に絞る。
+
+- 再現できない、または直せなければ、結果のファイルに `result: failed` を書いて止まる。落ちたチェックと、止まった理由を本文に書く
+- テストのコマンドが許可に無く拒まれたら、結果のファイルに `result: setup-missing` を書いて止まる。拒まれたコマンドと、ワークフローの `pecot-auto:allowed-tools` の囲みに足す旨を本文に書く
+
+### Step 7: コミットして push する
+
+変更を `git add` し、リポのコミットの規約に沿ったメッセージで `git commit` する。リポの commit 前の検証を通す。
+`git push origin <branch>` で push する。履歴を書き換える push はしない。
+
+検証で止まり、直せなければ、結果のファイルに `result: failed` を書いて止まる。push が断られたときも同じだ。止まった理由を本文に書く。
+
+### Step 8: 結果を書いて終える
+
+結果のファイルに `result: ci-fix-pushed` を書いて終わる。本文には、落ちたチェックの名前と、直した内容を書く。

@@ -59,6 +59,17 @@ function sectionBody(text: string, position: number): string {
   return lines.slice(start, end).join('\n')
 }
 
+/**
+見出し heading の H2 の節。次の H2 の見出しの前までで、無ければ空
+*/
+function h2Section(text: string, heading: string): string {
+  const lines = text.split('\n')
+  const start = lines.indexOf(heading)
+  if (start === -1) return ''
+  const end = lines.findIndex((line, index) => index > start && line.startsWith('## '))
+  return lines.slice(start, end === -1 ? lines.length : end).join('\n')
+}
+
 describe.each(['w-active', 'w-quick'])('%s の手順', (name) => {
   const text = readSkill(name)
   const headings = stepHeadings(text)
@@ -606,9 +617,21 @@ describe('w-handoff の手順', () => {
 
 describe('w-auto の手順', () => {
   const text = readSkill('w-auto')
-  const headings = stepHeadings(text)
   const lines = text.split('\n')
   const procedure = lines.slice(lines.indexOf('## 手順')).join('\n')
+  // start・resume の手順と ci-fix の手順は、別の節で Step 1 から番号を振る
+  const main = h2Section(text, '## 手順')
+  const headings = stepHeadings(main)
+  const ciFix = h2Section(text, '## ci-fix の手順')
+  const ciFixHeadings = stepHeadings(ciFix)
+  // 契約の ci-fix の表の止まる条件と結果
+  const CI_FIX_STOPS: readonly (readonly [number, string])[] = [
+    [1, 'failed'],
+    [4, 'failed'],
+    [5, 'failed'],
+    [6, 'failed'],
+    [8, 'ci-fix-pushed'],
+  ]
   // 契約（specs/023-label-triggered-autofix/contracts/skill-flow.md）の表の止まる条件と結果。文脈を作れないときは、ワークフローの Start の step が止める
   const STOPS: readonly (readonly [number, readonly string[]])[] = [
     [2, ['out-of-scope']],
@@ -678,7 +701,7 @@ describe('w-auto の手順', () => {
 
   it('w-auto は、Step 1 の前に、引数の project を pecot-workflow の MCP ツールへ渡す文がある', async () => {
     await explains('`w-auto` の手順の冒頭のテストです。引数に `project=<名前>` がある場合に、その名前を `project` として pecot-workflow の MCP ツールへ渡す文が存在することを確認します。')
-    const preamble = await step('w-auto の Step 1 より前の説明を取り出す', () => lines.slice(lines.indexOf('## 手順'), headings[0]?.line).join('\n'))
+    const preamble = await step('w-auto の Step 1 より前の説明を取り出す', () => main.split('\n').slice(0, headings[0]?.line).join('\n'))
     await step('w-auto は、Step 1 の前に、引数の project を pecot-workflow の MCP ツールへ渡す文があることを確かめる', () => {
       expect(preamble).toContain('引数に `project=<名前>` があれば、このスキルで使う pecot-workflow の MCP ツールに、その名前を `project` で渡す。')
     })
@@ -686,7 +709,7 @@ describe('w-auto の手順', () => {
 
   it('Step 1 の前に、止まる Step が結果のファイルの frontmatter に result を書いて終える文がある', async () => {
     await explains('`w-auto` の手順の冒頭のテストです。止まる Step が、`result=` のパスに結果のファイルを書き、frontmatter の `result` に結果を書くと定めていることを確認します。')
-    const preamble = await step('w-auto の Step 1 より前の説明を取り出す', () => lines.slice(lines.indexOf('## 手順'), headings[0]?.line).join('\n'))
+    const preamble = await step('w-auto の Step 1 より前の説明を取り出す', () => main.split('\n').slice(0, headings[0]?.line).join('\n'))
     await step('Step 1 の前に、止まる Step が結果のファイルの frontmatter に result を書いて終える文があることを確かめる', () => {
       expect(preamble).toContain('止まる Step では、`result=` のパスに結果のファイルを書いて終わる。')
       expect(preamble).toContain('frontmatter の `result` に、その Step の結果を書く。')
@@ -695,7 +718,7 @@ describe('w-auto の手順', () => {
 
   it('Step 1 は、context= のパスの文脈のファイルを読み、MCP ツールを呼ばない', async () => {
     await explains('`w-auto` の Step 1 のテストです。`context=` のパスの JSON を読み、Issue や計画などの欄を表で説明し、MCP ツールを呼ばないことを確認します。')
-    const body = await step('Step 1 の本文を取り出す', () => sectionBody(text, numberIndex(headings, 1)))
+    const body = await step('Step 1 の本文を取り出す', () => sectionBody(main, numberIndex(headings, 1)))
     await step('Step 1 は、context= のパスの文脈のファイルを読み、MCP ツールを呼ばないことを確かめる', () => {
       expect(body).toContain('`context=` のパスにある JSON のファイルを読む。')
       for (const field of ['issue', 'plan', 'results', 'answers', 'withheld', 'branch', 'pr']) expect(body).toContain(`| \`${field}\` |`)
@@ -712,7 +735,7 @@ describe('w-auto の手順', () => {
 
   it.for(STOPS)('Step %i は、結果のファイルに結果 %j を書いて止まる', async ([stepNumber, results]) => {
     await explains(`\`w-auto\` の Step ${String(stepNumber)} のテストです。結果のファイルに \`${results.join('`・`')}\` を書いて止まると書かれていることを確認します。`)
-    const body = await step(`Step ${String(stepNumber)} の本文を取り出す`, () => sectionBody(text, numberIndex(headings, stepNumber)))
+    const body = await step(`Step ${String(stepNumber)} の本文を取り出す`, () => sectionBody(main, numberIndex(headings, stepNumber)))
     await step('結果のファイルに結果を書いて止まると書いてあることを確かめる', () => {
       expect(body).toContain('結果のファイル')
       for (const result of results) expect(body).toContain(`\`result: ${result}\``)
@@ -721,7 +744,7 @@ describe('w-auto の手順', () => {
 
   it('Step 3 は、ブランチを作らず、文脈の branch を checkout する', async () => {
     await explains('`w-auto` の Step 3 のテストです。新しいブランチを作らず、ワークフローの前の step が決めた `branch` を `git checkout` すると書かれていることを確認します。')
-    const body = await step('Step 3 の本文を取り出す', () => sectionBody(text, numberIndex(headings, 3)))
+    const body = await step('Step 3 の本文を取り出す', () => sectionBody(main, numberIndex(headings, 3)))
     await step('Step 3 は、ブランチを作らず、文脈の branch を checkout することを確かめる', () => {
       expect(body).not.toContain('session_start')
       expect(body).toContain('新しいブランチを作らない')
@@ -732,7 +755,7 @@ describe('w-auto の手順', () => {
   it('Step 10 は、push の後で pr_check を通し、create_pull_request で PR を作成して、無人で実行した理由を screenshot に書く', async () => {
     await explains('`w-auto` の Step 10 のテストです。`git push`・`pr_check`・`create_pull_request` がこの順に書かれ、`screenshot` の項目に無人で実行した理由を書くと書かれていることを確認します。')
     const { body, order } = await step('Step 10 の本文を取り出す', () => {
-      const body = sectionBody(text, numberIndex(headings, 10))
+      const body = sectionBody(main, numberIndex(headings, 10))
       const order = ['`git push', '`pr_check`', '`create_pull_request`'].map(word => body.indexOf(word))
       return { body, order }
     })
@@ -740,6 +763,71 @@ describe('w-auto の手順', () => {
       expect(order.every(position => position >= 0)).toBe(true)
       expect(order).toEqual(order.toSorted((left, right) => left - right))
       expect(body).toContain('`screenshot`')
+    })
+  })
+
+  it('frontmatter の argument-hint の種類に ci-fix がある', async () => {
+    await explains('`w-auto` の frontmatter のテストです。`argument-hint` の種類に、`start`・`resume` と並んで `ci-fix` が存在することを確認します。')
+    const hint = await step('argument-hint の行を取り出す', () => lines.find(line => line.startsWith('argument-hint:')) ?? '')
+    await step('種類に ci-fix があることを確かめる', () => {
+      expect(hint).toContain('ci-fix')
+    })
+  })
+
+  it('ci-fix の手順は、resume の違いの後の節にあり、Step 1〜8 が契約の表の順に並ぶ', async () => {
+    await explains('`w-auto` の `ci-fix` の手順のテストです。`resume` の違いの節の後に `ci-fix` の手順の節が存在し、Step が 1 から 8 まで契約の表と同じ順序で並ぶことを確認します。')
+    await step('節の位置と Step の題を確かめる', () => {
+      expect(lines.indexOf('## `resume` の違い')).toBeGreaterThanOrEqual(0)
+      expect(lines.indexOf('## ci-fix の手順')).toBeGreaterThan(lines.indexOf('## `resume` の違い'))
+      expect(ciFixHeadings.map(heading => heading.number)).toEqual([1, 2, 3, 4, 5, 6, 7, 8])
+      expect(ciFixHeadings.map(heading => heading.title)).toEqual([
+        '文脈を読む',
+        'ブランチを用意する',
+        '落ちたチェックとログを読む',
+        '失敗が変更と関係するかを確かめる',
+        '先頭のコミットを確かめる',
+        '直す',
+        'コミットして push する',
+        '結果を書いて終える',
+      ])
+    })
+  })
+
+  it.for(CI_FIX_STOPS)('ci-fix の Step %i は、結果のファイルに結果 %s を書いて止まる', async ([stepNumber, result]) => {
+    await explains(`\`w-auto\` の \`ci-fix\` の Step ${String(stepNumber)} のテストです。結果のファイルに \`${result}\` を書いて止まると書かれていることを確認します。`)
+    const body = await step(`ci-fix の Step ${String(stepNumber)} の本文を取り出す`, () => sectionBody(ciFix, numberIndex(ciFixHeadings, stepNumber)))
+    await step('結果のファイルに結果を書いて止まると書いてあることを確かめる', () => {
+      expect(body).toContain('結果のファイル')
+      expect(body).toContain(`\`result: ${result}\``)
+    })
+  })
+
+  it('ci-fix の Step 2 は、ブランチを作らず、文脈の branch を checkout する', async () => {
+    await explains('`w-auto` の `ci-fix` の Step 2 のテストです。新しいブランチを作らず、文脈の `branch` を `git checkout` すると書かれていることを確認します。')
+    const body = await step('ci-fix の Step 2 の本文を取り出す', () => sectionBody(ciFix, numberIndex(ciFixHeadings, 2)))
+    await step('ブランチを作らずに checkout することを確かめる', () => {
+      expect(body).toContain('新しいブランチを作らない')
+      expect(body).toContain('`git checkout`')
+    })
+  })
+
+  it('ci-fix の Step 3 は gh pr checks と gh run view をこの順で使い、Step 4・5 は PR を pull_request_read で読む', async () => {
+    await explains('`w-auto` の `ci-fix` の落ちた CI と PR を読む Step のテストです。Step 3 が `gh pr checks` の後に `gh run view` を書くことを確認します。Step 4 と Step 5 が `pull_request_read` で PR を読むことも確認します。')
+    const bodies = await step('ci-fix の Step 3〜5 の本文を取り出す', () => [3, 4, 5].map(stepNumber => sectionBody(ciFix, numberIndex(ciFixHeadings, stepNumber))))
+    await step('読み方の順と使うツールを確かめる', () => {
+      const [checks = '', related = '', head = ''] = bodies
+      expect(checks.indexOf('`gh pr checks')).toBeGreaterThanOrEqual(0)
+      expect(checks.indexOf('`gh run view')).toBeGreaterThan(checks.indexOf('`gh pr checks'))
+      expect(related).toContain('`pull_request_read`')
+      expect(head).toContain('`pull_request_read`')
+    })
+  })
+
+  it('ci-fix の手順は、force push を指示しない', async () => {
+    await explains('`w-auto` の `ci-fix` の手順のテストです。節の中に `--force`・`--force-with-lease`・`push -f` の指示が存在しないことを確認します。')
+    await step('force push の指示が無いことを確かめる', () => {
+      expect(ciFix).not.toBe('')
+      for (const word of ['--force', 'push -f']) expect(ciFix).not.toContain(word)
     })
   })
 })

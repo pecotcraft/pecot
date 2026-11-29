@@ -44,6 +44,8 @@ function run(values: Partial<WorkflowRunGateInput> = {}): WorkflowRunGateInput {
     createdAt: '2026-11-24T09:00:00Z',
     isFork: false,
     pullRequest: 11,
+    workflowName: 'CI',
+    runUrl: 'https://github.com/acme/demo/actions/runs/42',
     comments: [result('pr-created')],
     branchSha: HEAD,
     hasFailedRun: false,
@@ -228,12 +230,13 @@ describe('decideGate の workflow_run', () => {
   })
 
   it('CI が失敗し、直した回数が上限に達した場合は、処理を進めず、limit の結果を書き込む', async () => {
-    await explains('CI が失敗し、直した回数が上限（2 回）に達した場合のテストです。`kind` は `ci-fix` のまま `proceed` が `false` になり、上限に達した理由を示した `limit` の結果を書き込むことを確認します。')
+    await explains('CI が失敗し、直した回数が上限（2 回）に達した場合のテストです。`kind` は `ci-fix` のまま `proceed` が `false` になり、上限に達した理由を示した `limit` の結果を書き込むことを確認します。落ちている CI の名前と実行の記録の URL を本文に含むことも確認します。')
     const decision = stepSync('`decideGate` を呼ぶ', () => decideGate(run({ maxCiAttempts: 2, comments: [result('pr-created'), result('ci-fix-pushed'), result('ci-fix-pushed')] })))
 
     stepSync('結果を比べる', () => {
       expect(decision.run).toMatchObject({ kind: 'ci-fix', proceed: false, reason: 'the CI fixes reached the limit (2 of 2)', ciAttempts: 2 })
       expect(decision.write).toMatchObject({ result: 'limit', branch: BRANCH })
+      expect(decision.write?.text).toContain('落ちている CI は `CI` だ。実行の記録は https://github.com/acme/demo/actions/runs/42 にある。')
     })
   })
 

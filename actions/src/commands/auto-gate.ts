@@ -114,6 +114,8 @@ function workflowRunEventOf(out: Output, event: JsonValue): WorkflowRunScreenInp
     createdAt: textAt(event, 'workflow_run', 'created_at'),
     isFork: textAt(event, 'workflow_run', 'head_repository', 'full_name') !== textAt(event, 'repository', 'full_name'),
     pullRequest: numberAt(first, 'number') ?? 0,
+    workflowName: textAt(event, 'workflow_run', 'name'),
+    runUrl: textAt(event, 'workflow_run', 'html_url'),
   }
 }
 
