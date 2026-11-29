@@ -39635,12 +39635,9 @@ const MODEL_AUTH_REQUIREMENT = {
     missing: 'secret CLAUDE_CODE_OAUTH_TOKEN or variables PECOT_AGENT_ANTHROPIC_*',
 };
 /**
-エージェント用の認証。自動処理が同じ名前で読む（spec 027 の data-model の「エージェント用の認証」）
+review・handoff はモデルの認証だけを読み、自前の App は読まない（spec 027 の data-model の「エージェント用の認証」）
 */
-const AGENT_REQUIREMENTS = [
-    { type: 'when', when: APP_CLIENT_ID, require: APP_PRIVATE_KEY, missing: 'secret PECOT_AGENT_APP_PRIVATE_KEY' },
-    MODEL_AUTH_REQUIREMENT,
-];
+const AGENT_REQUIREMENTS = [MODEL_AUTH_REQUIREMENT];
 /**
 自動処理は自前の App を必須にする（spec 023 の data-model の「エージェント用の認証」）。必須の 1 つの名前は、候補 1 つの anyOf で書く
 */

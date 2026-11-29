@@ -9,13 +9,13 @@ export interface SettingName {
 }
 
 /**
-雛形が動くのに要る設定。
-- when: 変数 `when` があるときだけ、`require` が要る
-- anyOf: 候補のどれか 1 つの組が、全部そろっている
+雛形が動くのに要る設定。候補のどれか 1 つの組が、全部そろっている
 */
-export type SettingRequirement
-  = | { readonly type: 'when', readonly when: SettingName, readonly require: SettingName, readonly missing: string }
-    | { readonly type: 'anyOf', readonly options: readonly (readonly SettingName[])[], readonly missing: string }
+export interface SettingRequirement {
+  readonly type: 'anyOf'
+  readonly options: readonly (readonly SettingName[])[]
+  readonly missing: string
+}
 
 export interface WorkflowTemplate {
   readonly name: string
@@ -47,12 +47,9 @@ const MODEL_AUTH_REQUIREMENT: SettingRequirement = {
 }
 
 /**
-エージェント用の認証。自動処理が同じ名前で読む（spec 027 の data-model の「エージェント用の認証」）
+review・handoff はモデルの認証だけを読み、自前の App は読まない（spec 027 の data-model の「エージェント用の認証」）
 */
-const AGENT_REQUIREMENTS: readonly SettingRequirement[] = [
-  { type: 'when', when: APP_CLIENT_ID, require: APP_PRIVATE_KEY, missing: 'secret PECOT_AGENT_APP_PRIVATE_KEY' },
-  MODEL_AUTH_REQUIREMENT,
-]
+const AGENT_REQUIREMENTS: readonly SettingRequirement[] = [MODEL_AUTH_REQUIREMENT]
 
 /**
 自動処理は自前の App を必須にする（spec 023 の data-model の「エージェント用の認証」）。必須の 1 つの名前は、候補 1 つの anyOf で書く
@@ -242,29 +239,15 @@ function allPresent(names: Readonly<SettingNames>, settings: readonly SettingNam
   return found.has(undefined) ? undefined : true
 }
 
-// 条件の付いた要件で、条件の名前が無いと undefined（項目にしない）
-function stateOf(names: Readonly<SettingNames>, requirement: Readonly<SettingRequirement>): RequirementState | undefined {
-  if (requirement.type === 'when') {
-    const condition = has(names, requirement.when)
-    if (condition === false) return undefined
-    const required = has(names, requirement.require)
-    if (required === true) return 'ok'
-    return condition === undefined || required === undefined ? 'skipped' : 'missing'
-  }
+function stateOf(names: Readonly<SettingNames>, requirement: Readonly<SettingRequirement>): RequirementState {
   const found = new Set(requirement.options.map(option => allPresent(names, option)))
   if (found.has(true)) return 'ok'
   return found.has(undefined) ? 'skipped' : 'missing'
 }
 
 /**
-要件ごとに、そろっているか（ok）・足りないか（missing）・読めない一覧に頼るので決まらないか（skipped）を返す。
-条件の名前が無い要件は返さない
+要件ごとに、そろっているか（ok）・足りないか（missing）・読めない一覧に頼るので決まらないか（skipped）を返す
 */
 export function evaluateRequirements(requirements: readonly SettingRequirement[], names: Readonly<SettingNames>): readonly RequirementResult[] {
-  const results: RequirementResult[] = []
-  for (const requirement of requirements) {
-    const state = stateOf(names, requirement)
-    if (state !== undefined) results.push({ name: requirement.missing, state })
-  }
-  return results
+  return requirements.map(requirement => ({ name: requirement.missing, state: stateOf(names, requirement) }))
 }

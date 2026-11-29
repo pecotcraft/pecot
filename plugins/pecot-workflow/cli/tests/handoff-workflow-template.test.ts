@@ -79,10 +79,10 @@ function tableRow(label: string): string {
 
 describe('handoff のワークフローの雛形', () => {
   it('1 行目に、雛形の名前と版の目印がある', async () => {
-    await explains('配布する引き継ぎのワークフローの雛形（`pecot-handoff.yml`）のテストです。1 行目が `# pecot-workflow-template: handoff 4` という、雛形の名前と版を示すコメントであることを確認します。')
+    await explains('配布する引き継ぎのワークフローの雛形（`pecot-handoff.yml`）のテストです。1 行目が `# pecot-workflow-template: handoff 5` という、雛形の名前と版を示すコメントであることを確認します。')
     const first = stepSync('雛形の 1 行目を読む', () => template.split('\n', 1)[0])
     stepSync('1 行目を比べる', () => {
-      expect(first).toBe('# pecot-workflow-template: handoff 4')
+      expect(first).toBe('# pecot-workflow-template: handoff 5')
     })
   })
 
@@ -123,22 +123,20 @@ describe('handoff のワークフローの雛形', () => {
     })
   })
 
-  it('トークンの発行は変数のあるときだけ動き、Issues の write と Pull requests・Contents の read だけを渡す', async () => {
-    await explains('引き継ぎのワークフローの雛形の、GitHub App のトークンを発行する step のテストです。`PECOT_AGENT_APP_CLIENT_ID` の設定時だけ動き、`issues` の write と `pull-requests`・`contents` の read だけを要求することを確認します。')
-    const token = stepSync('トークンを発行する step を読む', () => stepUsing('actions/create-github-app-token'))
-    stepSync('step の id・条件・要求する権限を比べる', () => {
-      expect(token.id).toBe('token')
-      expect(token.if).toBe('${{ vars.PECOT_AGENT_APP_CLIENT_ID != \'\' }}')
-      const granted = Object.fromEntries(Object.entries(token.with ?? {}).filter(([key]) => key.startsWith('permission-')))
-      expect(granted).toEqual({ 'permission-issues': 'write', 'permission-pull-requests': 'read', 'permission-contents': 'read' })
+  it('自前の GitHub App のトークンを発行する step を持たず、PECOT_AGENT_APP_* を読まない', async () => {
+    await explains('引き継ぎのワークフローの雛形の、投稿者を決めるトークンのテストです。`actions/create-github-app-token` の step が存在せず、`PECOT_AGENT_APP_*` を読まないことを確認します。')
+    stepSync('トークン発行の step と PECOT_AGENT_APP_* の参照を比べる', () => {
+      expect(job.steps.some(step => step.uses?.startsWith('actions/create-github-app-token@') === true)).toBe(false)
+      expect(job.steps.some(step => step.id === 'token')).toBe(false)
+      expect(active).not.toContain('PECOT_AGENT_APP_')
     })
   })
 
-  it('発行したトークンが存在しない場合は、github_token と PECOT_GITHUB_COM_TOKEN に GITHUB_TOKEN を渡し、OIDC の交換を避ける', async () => {
-    await explains('引き継ぎのワークフローの雛形の、action に渡すトークンのテストです。App のトークンが発行されない場合に、`github_token` と `PECOT_GITHUB_COM_TOKEN` の両方へ `github.token` を渡すことを確認します。')
+  it('github_token と PECOT_GITHUB_COM_TOKEN に github.token を渡し、OIDC の交換を避ける', async () => {
+    await explains('引き継ぎのワークフローの雛形の、action に渡すトークンのテストです。`github_token` と `PECOT_GITHUB_COM_TOKEN` の両方へ `github.token` を渡すことを確認します。')
     stepSync('action に渡すトークンを比べる', () => {
-      expect(inputs['github_token']).toBe('${{ steps.token.outputs.token || github.token }}')
-      expect(handoff.env).toEqual({ PECOT_GITHUB_COM_TOKEN: '${{ steps.token.outputs.token || github.token }}' })
+      expect(inputs['github_token']).toBe('${{ github.token }}')
+      expect(handoff.env).toEqual({ PECOT_GITHUB_COM_TOKEN: '${{ github.token }}' })
     })
   })
 
@@ -398,27 +396,6 @@ describe('引き継ぎの導入の説明', () => {
         const shown = tool === 'Read(//proc/**)' ? '/proc' : tool.replace(/^Bash\((.*):\*\)$/, '$1')
         expect(deniedRow, `${tool} が拒むツールの行に無い`).toContain(`\`${shown}\``)
       }
-    })
-  })
-
-  it('自前の App の権限が、説明の「自前の GitHub App」の節と一致する', async () => {
-    await explains('引き継ぎの導入の説明の、「自前の GitHub App」の節のテストです。トークンを発行する step の権限が、節に記載された App の権限の一覧と一致することを確認します。')
-    const { fromTemplate, permissionLines } = stepSync('雛形と説明の App の権限を読む', () => {
-      const labels = new Map([['issues', 'Issues'], ['pull-requests', 'Pull requests'], ['contents', 'Contents']])
-      const fromTemplate = Object.entries(stepUsing('actions/create-github-app-token').with ?? {})
-        .filter(([key]) => key.startsWith('permission-'))
-        .map(([key, access]) => {
-          const name = key.slice('permission-'.length)
-          return `${labels.get(name) ?? name}: ${String(access) === 'write' ? 'read and write' : 'read'}`
-        })
-      const lines = markdownSection(document, '## 自前の GitHub App').split('\n')
-      const permissionLines = lines.slice(lines.findIndex(line => line.includes('App の権限')) + 1)
-        .filter(line => line.startsWith('  - '))
-        .map(line => line.slice('  - '.length))
-      return { fromTemplate, permissionLines }
-    })
-    stepSync('権限の一覧を比べる', () => {
-      expect(permissionLines).toEqual(fromTemplate)
     })
   })
 

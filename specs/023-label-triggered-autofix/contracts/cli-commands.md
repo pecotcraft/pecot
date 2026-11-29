@@ -31,7 +31,7 @@
 | Claude の App の項目 | 出さない |
 | 確かめる項目 | 下の表 |
 
-`review` の行は、自前の App を任意の設定として持つ（変数があるときだけ secret が要る）。`auto` の行は、App の変数と secret の両方を必須の設定に持つ。
+`review` の行は、App の変数と secret を設定に持たない（#941 で外した。Claude の App を入れる）。`auto` の行は、App の変数と secret の両方を必須の設定に持つ。
 
 導入の順は、次の 6 つだ。
 

@@ -96,6 +96,7 @@ job の `if` は `env` を読めない。公式の表では、`jobs.<job_id>.if`
 
 - Decision: 既定は、公式の Claude の GitHub App（`https://github.com/apps/claude`）を使う。action に `github_token` を渡さず、action が GitHub の OIDC トークンと引き換えに Claude の App のトークンを受け取る
   - 権限を絞りたい利用者だけ、自前の GitHub App を作り、変数 `PECOT_AGENT_APP_CLIENT_ID` と secret `PECOT_AGENT_APP_PRIVATE_KEY` を置く。置けば、雛形はそのトークンを `actions/create-github-app-token` で絞って発行し、`github_token` に渡す
+  - 2026-11-29、#941: 自前の App の道を外した。自動処理の鍵（`PECOT_AGENT_APP_*`）を置くと、自動レビューの投稿者が替わってしまうため。今は Claude の App だけを使う
 - Rationale: 自前の App は、作成・インストール・鍵の登録が要り、導入でいちばん重い手順だった。Claude の App は `/install-github-app` か App のページから入れるだけで済む。プラグインの読み込みは GitHub のトークンに依らず、Claude の App のトークンでも pecot の MCP サーバが動いた（下の表）。既定を軽くし、権限を絞る道を残す形にした（2026-11-17、ユーザーの判断）
 
 トークンの使い分け:

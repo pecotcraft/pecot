@@ -21,8 +21,8 @@ function review(): NonNullable<ReturnType<typeof findWorkflowTemplate>> {
 }
 
 describe('雛形の一覧', () => {
-  it('review の行が、名前・雛形のファイル・置き先・要る変数と secret を持つ', async () => {
-    await explains('ワークフローのテンプレート一覧のテストです。一覧が `board-sync` から `github-ops` までの 5 つの順に並び、`review` の行がファイル名・配置先・必要な設定を持つことを確認します。')
+  it('review の行が、名前・雛形のファイル・置き先を持ち、要る設定としてモデルの認証だけを持つ', async () => {
+    await explains('ワークフローのテンプレート一覧のテストです。一覧が `board-sync` から `github-ops` までの 5 つの順に並び、`review` の行がファイル名・配置先と、必要な設定としてモデルの認証だけを持つことを確認します。')
     stepSync('結果を比べる', () => {
       expect(WORKFLOW_TEMPLATES.map(template => template.name)).toEqual(['board-sync', 'review', 'handoff', 'auto', 'github-ops'])
     })
@@ -31,7 +31,6 @@ describe('雛形の一覧', () => {
       expect(template.templateFile).toBe('pecot-review.yml')
       expect(template.destination).toBe('.github/workflows/pecot-review.yml')
       expect(template.requirements.map(requirement => requirement.missing)).toEqual([
-        'secret PECOT_AGENT_APP_PRIVATE_KEY',
         'secret CLAUDE_CODE_OAUTH_TOKEN or variables PECOT_AGENT_ANTHROPIC_*',
       ])
     })
@@ -58,7 +57,7 @@ describe('雛形の一覧', () => {
         'secret PECOT_AGENT_APP_PRIVATE_KEY',
         'secret CLAUDE_CODE_OAUTH_TOKEN or variables PECOT_AGENT_ANTHROPIC_*',
       ])
-      expect(template?.requirements[2]).toBe(review().requirements[1])
+      expect(template?.requirements[2]).toBe(review().requirements[0])
       expect(template?.claudeApp).toBe(false)
     })
   })
@@ -150,8 +149,8 @@ describe('evaluateRequirements', () => {
   const requirements = review().requirements
   const anthropicVariables = ['FEDERATION_RULE_ID', 'ORGANIZATION_ID', 'SERVICE_ACCOUNT_ID', 'WORKSPACE_ID'].map(suffix => `PECOT_AGENT_ANTHROPIC_${suffix}`)
 
-  it('secret と変数が存在しない場合は、モデルの認証だけを不足と判定し、条件付きの秘密鍵の項目は含めない', async () => {
-    await explains('必要な設定の判定のテストです。secret と変数が存在しない場合に、モデルの認証だけを `missing` と判定し、条件付きの秘密鍵の項目は結果に含めないことを確認します。')
+  it('secret と変数が存在しない場合は、モデルの認証を不足と判定する', async () => {
+    await explains('必要な設定の判定のテストです。secret と変数が存在しない場合に、モデルの認証を `missing` と判定することを確認します。')
     stepSync('結果を比べる', () => {
       expect(evaluateRequirements(requirements, names([], []))).toEqual([{ name: 'secret CLAUDE_CODE_OAUTH_TOKEN or variables PECOT_AGENT_ANTHROPIC_*', state: 'missing' }])
     })
@@ -175,17 +174,18 @@ describe('evaluateRequirements', () => {
     })
   })
 
-  it('App の Client ID の変数が存在し秘密鍵の secret が存在しない場合は、秘密鍵を不足と判定する', async () => {
-    await explains('必要な設定の判定のテストです。App の Client ID の変数は存在するが秘密鍵の secret が存在しない場合に、秘密鍵を `missing` と判定することを確認します。')
+  it('自前の App の変数と secret が存在しても、モデルの認証の項目だけを返す', async () => {
+    await explains('必要な設定の判定のテストです。`PECOT_AGENT_APP_*` の変数と secret が存在する場合も、結果にはモデルの認証の項目だけが含まれることを確認します。')
+    const withApp = stepSync('設定の名前を用意する', () => names(['PECOT_AGENT_APP_PRIVATE_KEY'], ['PECOT_AGENT_APP_CLIENT_ID']))
     stepSync('結果を比べる', () => {
-      expect(evaluateRequirements(requirements, names(['CLAUDE_CODE_OAUTH_TOKEN'], ['PECOT_AGENT_APP_CLIENT_ID']))[0]).toEqual({ name: 'secret PECOT_AGENT_APP_PRIVATE_KEY', state: 'missing' })
+      expect(evaluateRequirements(requirements, withApp)).toEqual([{ name: 'secret CLAUDE_CODE_OAUTH_TOKEN or variables PECOT_AGENT_ANTHROPIC_*', state: 'missing' }])
     })
   })
 
   it('secret の一覧を取得できない場合は、secret に依存する項目を skipped と判定し、不足とは判定しない', async () => {
     await explains('必要な設定の判定のテストです。secret の一覧を取得できなかった場合に、secret に依存する項目を `missing` でなく `skipped` と判定することを確認します。')
     stepSync('結果を比べる', () => {
-      expect(evaluateRequirements(requirements, names(undefined, ['PECOT_AGENT_APP_CLIENT_ID'])).map(result => result.state)).toEqual(['skipped', 'skipped'])
+      expect(evaluateRequirements(requirements, names(undefined, [])).map(result => result.state)).toEqual(['skipped'])
     })
   })
 
