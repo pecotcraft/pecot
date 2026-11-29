@@ -313,23 +313,23 @@
 
 ### Tests for User Story 7
 
-- [ ] T158 [US7] `plugins/pecot-coordinator/` の nx project を作る（`project.json`・`package.json`・`vitest.config.ts`・`CHANGELOG.md`・`.claude-plugin/plugin.json`・`plugin.json`）。`CLAUDE.md` の表に足す
-- [ ] T159 [P] [US7] スキルの形のテストを書く（frontmatter の `name`・`description`・XML のタグが無い・参照の切れが無い） in `plugins/pecot-coordinator/tests/skills/`
-- [ ] T160 [P] [US7] スキルに固有の値（Phase 1 の値の一覧にある、このリポの名前・wt の名前・sandbox の名前など）が無いことのテストを書く in `plugins/pecot-coordinator/tests/skills/`
-- [ ] T161 [P] [US7] プラグインがスキルとマニフェストだけを持ち、MCP のサーバと `bin/` を持たないことのテストを書く（FR-023） in `plugins/pecot-coordinator/tests/`
+- [x] T158 [US7] `plugins/pecot-coordinator/` の nx project を作る（`project.json`・`package.json`・`vitest.config.ts`・`CHANGELOG.md`・`.claude-plugin/plugin.json`・`plugin.json`）。`CLAUDE.md` の表に足す
+- [x] T159 [P] [US7] スキルの形のテストを書く（frontmatter の `name`・`description`・XML のタグが無い・参照の切れが無い） in `plugins/pecot-coordinator/tests/skills/`
+- [x] T160 [P] [US7] スキルに固有の値（Phase 1 の値の一覧にある、このリポの名前・wt の名前・sandbox の名前など）が無いことのテストを書く in `plugins/pecot-coordinator/tests/skills/`
+- [x] T161 [P] [US7] プラグインがスキルとマニフェストだけを持ち、MCP のサーバと `bin/` を持たないことのテストを書く（FR-023） in `plugins/pecot-coordinator/tests/`
 
 ### Implementation for User Story 7
 
-- [ ] T162 [US7] `plugins/pecot-coordinator/skills/c-coordinate/SKILL.md` に、Phase 1 で「スキルへ移す」とした判断と手順を書く
-- [ ] T163 [US7] `c-coordinate` に、値をプロジェクト指示から名前で読む手順と、値が無いときに推測せず書くよう案内する手順を書く（FR-025）
-- [ ] T164 [US7] `c-coordinate` に、Actions のプロジェクトが利用者のリポに入っていないときの案内（FR-010）と、claude.ai に入れたプラグインの版とリポの最新の版のずれを利用者に伝える手順を書く
-- [ ] T165 [US7] `c-coordinate` に、RC の wt とクラウドのスレッドを作業場所として扱い、同じ Issue を 2 か所に割り振らない手順を書く（FR-027）。クラウドのスレッドは pecot-workflow のスキルで進める（FR-028）
-- [ ] T166 [US7] `c-coordinate` に、スキルとプロジェクト指示が食い違うときはプロジェクト指示を優先し、食い違いを利用者に伝える手順を書く
-- [ ] T167 [US7] `plugins/pecot-coordinator/interface/authored.yaml` にスキルの項目を書き、テストの `verifies` と合わせる
-- [ ] T168 [US7] `plugins/pecot-coordinator/README.md` に、入れ方と、プロジェクト指示に書く値の一覧と例を書く（FR-026）
-- [ ] T169 [US7] `.claude-plugin/marketplace.json` に `pecot-c` を足し、`nx.json` の release と `claude plugin validate --strict` の対象に入れる
-- [ ] T170 [US7] version plan を足す（pecot-coordinator は最初の版）
-- [ ] T171 [US7] CUJ: 子の Claude Code に `--plugin-dir` で入れ、`c-coordinate` が読まれることを確かめる
+- [x] T162 [US7] `plugins/pecot-coordinator/skills/c-coordinate/SKILL.md` に、Phase 1 で「スキルへ移す」とした判断と手順を書く
+- [x] T163 [US7] `c-coordinate` に、値をプロジェクト指示から名前で読む手順と、値が無いときに推測せず書くよう案内する手順を書く（FR-025）
+- [x] T164 [US7] `c-coordinate` に、Actions のプロジェクトが利用者のリポに入っていないときの案内（FR-010）と、claude.ai に入れたプラグインの版とリポの最新の版のずれを利用者に伝える手順を書く
+- [x] T165 [US7] `c-coordinate` に、RC の wt とクラウドのスレッドを作業場所として扱い、同じ Issue を 2 か所に割り振らない手順を書く（FR-027）。クラウドのスレッドは pecot-workflow のスキルで進める（FR-028）
+- [x] T166 [US7] `c-coordinate` に、スキルとプロジェクト指示が食い違うときはプロジェクト指示を優先し、食い違いを利用者に伝える手順を書く
+- [x] T167 [US7] （外した）`plugins/pecot-coordinator/interface/authored.yaml` にスキルの項目を書く案は採らない。spec 022 の Clarifications が、スキルを定義書の対象外と決めている。スキルの面は T159 のテストで確かめる（#800）
+- [x] T168 [US7] `plugins/pecot-coordinator/README.md` に、入れ方と、プロジェクト指示に書く値の一覧と例を書く（FR-026）
+- [x] T169 [US7] `.claude-plugin/marketplace.json` に `pecot-c` を足し、`nx.json` の release と `claude plugin validate --strict` の対象に入れる
+- [x] T170 [US7] version plan を足す（pecot-coordinator は最初の版）
+- [x] T171 [US7] CUJ: 子の Claude Code に `--plugin-dir` で入れ、`c-coordinate` が読まれることを確かめる
 
 ---
 

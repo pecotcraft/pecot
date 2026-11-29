@@ -87,6 +87,7 @@
       "{workspaceRoot}/libs/interface-spec/.gitignore",
       "{workspaceRoot}/libs/text-rules/.gitignore",
       "{workspaceRoot}/libs/workflow-core/.gitignore",
+      "{workspaceRoot}/plugins/pecot-coordinator/.gitignore",
       "{workspaceRoot}/plugins/pecot-tools/.gitignore",
       "{workspaceRoot}/plugins/pecot-visual/.gitignore",
       "{workspaceRoot}/plugins/pecot-visual/assets/slidev/.gitignore",
@@ -258,6 +259,22 @@
           "createRelease": "github"
         }
       },
+      "pecot-coordinator": {
+        "projects": ["pecot-coordinator"],
+        "projectsRelationship": "fixed",
+        "releaseTag": {
+          "pattern": "pecot-coordinator-v{version}"
+        },
+        "version": {
+          "specifierSource": "version-plans",
+          "updateDependents": "never",
+          "currentVersionResolver": "disk"
+        },
+        "changelog": {
+          "file": "plugins/pecot-coordinator/CHANGELOG.md",
+          "createRelease": "github"
+        }
+      },
       "text-rules": {
         "projects": ["text-rules"],
         "projectsRelationship": "fixed",
@@ -334,6 +351,7 @@
         "plugins/pecot-visual/scripts/pptx-compare/",
         "plugins/pecot-visual/scripts/page-compare/",
         "plugins/*/cli/eslint.config.js",
+        "plugins/pecot-coordinator/eslint.config.js",
         "libs/text-rules/eslint.config.js",
         "libs/workflow-core/eslint.config.js",
         "plugins/pecot-visual/assets/slidev/tsconfig.test.json"

@@ -18,7 +18,8 @@ paths:
 
 ## manifest は 2 重に持つ
 
-3 プラグインは、2 つのクライアントが別のファイルを読むため manifest を 2 組持ちます。
+pecot-workflow・pecot-visual・pecot-tools は、2 つのクライアントが別のファイルを読むため manifest を 2 組持ちます。
+pecot-coordinator は MCP サーバと hooks を持たず、同じ 2 つの `plugin.json` だけを持ちます。マーケットプレイスは Claude Code の側にだけ載せます。
 
 | クライアント | 読むファイル |
 |:-----------|:----------|
@@ -35,7 +36,7 @@ paths:
     - `model` を書かない。auto で定義に `model` があると `400 model_not_supported` になるため（#416）
   - `tools` の値は `plugins/pecot-workflow/cli/tests/hooks/lib/agent-definitions.test.ts` が固定する
 - リモートの MCP サーバの `type` は、`.mcp.json` が `"http"`、`mcp.json` が `"streamable-http"` にする。1.0 のスキーマは `http` を認めない。`url` は同値
-- 一致は `plugins/<名前>/cli/tests/plugin-manifests.test.ts` が確認する
+- 一致は `plugins/<名前>/cli/tests/plugin-manifests.test.ts` が確認する。pecot-coordinator は `plugins/pecot-coordinator/tests/plugin-layout.test.ts` が確認する
 
 ## データ置き場は 3 段で解決する
 
@@ -57,8 +58,8 @@ pecot-visual は `cli/src/infra/_shared/dependency-root.ts` で解決します�
 
 | 層 | 名前 | 使う場所 |
 |:--|:----|:-------|
-| 利用者が入力する層 | `pecot-w` / `pecot-v` / `pecot-t` | プラグイン名、スキルの名前空間、Copilot のインストール先 |
-| リポの層 | `pecot-workflow` / `pecot-visual` / `pecot-tools` | ディレクトリ、nx project、release group、タグ、MCP サーバのキー |
+| 利用者が入力する層 | `pecot-w` / `pecot-v` / `pecot-t` / `pecot-c` | プラグイン名、スキルの名前空間、Copilot のインストール先 |
+| リポの層 | `pecot-workflow` / `pecot-visual` / `pecot-tools` / `pecot-coordinator` | ディレクトリ、nx project、release group、タグ、MCP サーバのキー |
 | 作業の層 | `pecot` / `pecotv` / `pecot-tools` | 作業ディレクトリ（`.pecot/` / `.pecotv/`）、リポの中の npm のパッケージ名、stderr の接頭辞。据え置く（CLI のコマンドは #794・#795・#796 でなくした） |
 | 単体配布の層 | `@pecot/visual-mcp` / `@pecot/tools-mcp` / `@pecot/workflow-mcp`（bin は `pecot-visual-mcp` / `pecot-tools-mcp` / `pecot-workflow-mcp`） | MCP の単体配布の npm のパッケージ名と bin。スコープ `@pecot` の後ろに機能の名前を置く |
 
@@ -71,12 +72,13 @@ pecot-tools のパッケージ名・配布物名・MCP サーバのキーには 
 
 ## 利用者向け README を書く
 
-対象はルート `README.md`、3 プラグインの `README.md`、単体配布の `scripts/release/mcp-dist-README.md` 3 本です。読者は導入して使う人です。
+対象はルート `README.md`、4 プラグインの `README.md`、単体配布の `scripts/release/mcp-dist-README.md` 3 本です。読者は導入して使う人です。
 各行に「読者がこれで何をするか」があるものだけ残します。
 
 骨組みは次のとおりです。持たない節は作りません。
 
 - プラグイン README: 1 文の紹介 → スキル／エージェント／MCP ツール → 動作要件 → 設定（利用者が変えられる環境変数） → ライセンス
+  - pecot-coordinator の設定の節は、環境変数でなく、プロジェクト指示に書く値を示す
 - 単体配布 README: 1 文の紹介 → 前提 → 登録（版の固定を含む） → 初回の操作 → ツール → 失敗したとき → 版
 - バッジは動作前提 → 技術スタックの順で、shields.io の `flat-square`。
   バージョンは実際の下限に合わせる。

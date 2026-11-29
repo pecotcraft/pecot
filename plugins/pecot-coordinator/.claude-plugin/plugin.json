@@ -1,0 +1,9 @@
+{
+  "name": "pecot-c",
+  "version": "0.0.0",
+  "description": "pecot-c（pecot-coordinator）— claude.ai のプロジェクトの coordinator が pecot の流れで Issue を割り振るスキルのプラグイン",
+  "author": {
+    "name": "pecot"
+  },
+  "repository": "https://github.com/pecotcraft/pecot"
+}
