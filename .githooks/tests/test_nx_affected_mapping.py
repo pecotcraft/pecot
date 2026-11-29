@@ -453,6 +453,8 @@ def _lanes_reading(lane_input_files: dict[str, set[str]], changed_file: str) -> 
                     "pecot-visual:test-cli",
                     "pecot-visual:test-slidev",
                     "pecot-workflow:test-cli",
+                    "pecot-workflow:test-hooks",
+                    "pecot-workflow:test-skills",
                     "text-rules:test-unit",
                     "workflow-core:test-unit",
                 },
