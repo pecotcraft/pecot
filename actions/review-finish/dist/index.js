@@ -20664,13 +20664,23 @@ const COMMENT_VALIDATION_EXIT_CODE = 3;
 templateName はファイル名から拡張子を除いたもの
 */
 function hasReportedTemplateTextViolations(output, body, templateName, templateText, options = {}) {
-    return hasReportedSectionViolations(output, body, { label: templateName, stem: templateName, required: extractSectionsFromTemplate(templateText) }, options);
+    const report = templateTextViolationReport(body, templateName, templateText, options);
+    if (report === undefined)
+        return false;
+    output.error(report);
+    return true;
 }
-function hasReportedSectionViolations(output, body, template, options) {
+/**
+本文を文字列のテンプレートと比べ、違反を hasReportedTemplateTextViolations の error と同じ文にして返す。合えば undefined
+*/
+function templateTextViolationReport(body, templateName, templateText, options = {}) {
+    return sectionViolationReport(body, { label: templateName, stem: templateName, required: extractSectionsFromTemplate(templateText) }, options);
+}
+function sectionViolationReport(body, template, options) {
     const { label, stem } = template;
     const violations = templateViolations(body, template);
     if (violations.length === 0)
-        return false;
+        return undefined;
     const details = (code) => violations.filter(violation => violation.code === code).map(violation => violation.detail);
     const missing = details('missing-section');
     const lines = [`the body does not follow the template ${label}`];
@@ -20691,8 +20701,7 @@ function hasReportedSectionViolations(output, body, template, options) {
     const extraHeadings = details('extra-heading');
     if (extraHeadings.length > 0)
         lines.push(`headings not in the template: ${extraHeadings.join(', ')} (${String(closedHeadingGuidance(stem))})`);
-    output.error(lines.join('\n'));
-    return true;
+    return lines.join('\n');
 }
 
 // PR の参照（pr_ref）の読み方。pr show・pr merge・session finish が共有する。

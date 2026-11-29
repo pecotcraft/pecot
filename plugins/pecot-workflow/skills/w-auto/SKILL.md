@@ -64,6 +64,14 @@ result: question
 （結果のコメントに載せる文）
 ```
 
+本文は、結果のコメントのテンプレートの書き方に合わせる。
+
+- 1 つの段落は 1 行で書き、段落の間は空行で分ける。GitHub は、改行を書いたとおりに出す
+- チェックボックス・横線・絵文字を使わない。許された HTML のタグと autolink のほかに、`<` と `>` で語を囲まない
+- ツールの指摘・コマンドの出力・ログは、閉じたコードブロックに入れる
+
+合わない本文は、ワークフローの step がコードブロックに入れて載せる。
+
 ### Step 1: 文脈を読む
 
 `context=` のパスにある JSON のファイルを読む。ワークフローの前の step が、Issue から集めて書いたものだ。
@@ -112,7 +120,7 @@ pecot-workflow の MCP サーバの resource `pecot-template://comment/plan` を
 
 書いたファイルを、pecot-workflow の MCP ツール `issue_comment_check` に通してから、公式の MCP の `add_issue_comment` で投稿する。手順は [GitHub に公式の MCP と github-ops で書く](../w-help/references/github-write.md) の「コメントを書く」。
 
-`issue_comment_check` が外れた項目を返したら、指摘を直して通し直す。直しても通らなければ、結果のファイルに `result: failed` を書いて止まる。指摘の文を本文に書く。
+`issue_comment_check` が外れた項目を返したら、指摘を直して通し直す。直しても通らなければ、結果のファイルに `result: failed` を書いて止まる。指摘の文を、コードブロックに入れて本文に書く。
 
 ### Step 7: 実装する
 

@@ -36252,7 +36252,20 @@ function nextLine(result, next, label) {
 function bodyBlock(values) {
     const missing = values.missing ?? [];
     const missingText = missing.length === 0 ? '' : `札を ${inlineCode(NEEDS_ATTENTION_LABEL)} にできなかった。足りない設定は ${missing.map(name => inlineCode(name)).join('・')} だ。`;
-    return [values.body?.trim() ?? '', missingText].filter(text => text !== '').join('\n\n');
+    return [values.skillBody?.trim() ?? '', values.body?.trim() ?? '', missingText].filter(text => text !== '').join('\n\n');
+}
+/**
+テンプレートに合わなかったスキルの本文の前に置く段落
+*/
+const UNFIT_BODY_TEXT = 'スキルの書いた本文はテンプレートに合わなかったので、書いたままを下に載せる。合わなかった点は、実行の記録の Finish の step の warning の行に出ている。';
+/**
+テンプレートに合わなかったスキルの本文を、UNFIT_BODY_TEXT の段落とコードブロックにする。
+フェンスは本文の中の一番長いバッククォートの並びより長くし、本文の中で閉じないようにする
+*/
+function fencedResultBody(text) {
+    const longest = Math.max(0, ...Array.from(text.matchAll(/`+/gu), match => match[0].length));
+    const fence = '`'.repeat(Math.max(3, longest + 1));
+    return `${UNFIT_BODY_TEXT}\n\n${fence}text\n${text.trim()}\n${fence}`;
 }
 /**
 テンプレートの本文（フロントマターと冒頭のコメントを外したもの）のプレースホルダを埋める。marker があれば先頭に置く
@@ -47026,13 +47039,23 @@ function issuePath(owner, repository, number) {
 templateName はファイル名から拡張子を除いたもの
 */
 function hasReportedTemplateTextViolations(output, body, templateName, templateText, options = {}) {
-    return hasReportedSectionViolations(output, body, { label: templateName, stem: templateName, required: extractSectionsFromTemplate(templateText) }, options);
+    const report = templateTextViolationReport(body, templateName, templateText, options);
+    if (report === undefined)
+        return false;
+    output.error(report);
+    return true;
 }
-function hasReportedSectionViolations(output, body, template, options) {
+/**
+本文を文字列のテンプレートと比べ、違反を hasReportedTemplateTextViolations の error と同じ文にして返す。合えば undefined
+*/
+function templateTextViolationReport(body, templateName, templateText, options = {}) {
+    return sectionViolationReport(body, { label: templateName, stem: templateName, required: extractSectionsFromTemplate(templateText) }, options);
+}
+function sectionViolationReport(body, template, options) {
     const { label, stem } = template;
     const violations = templateViolations(body, template);
     if (violations.length === 0)
-        return false;
+        return undefined;
     const details = (code) => violations.filter(violation => violation.code === code).map(violation => violation.detail);
     const missing = details('missing-section');
     const lines = [`the body does not follow the template ${label}`];
@@ -47053,8 +47076,7 @@ function hasReportedSectionViolations(output, body, template, options) {
     const extraHeadings = details('extra-heading');
     if (extraHeadings.length > 0)
         lines.push(`headings not in the template: ${extraHeadings.join(', ')} (${String(closedHeadingGuidance(stem))})`);
-    output.error(lines.join('\n'));
-    return true;
+    return lines.join('\n');
 }
 
 /* eslint-disable @typescript-eslint/prefer-readonly-parameter-types -- GitHubClient は内部の状態を持つ */
@@ -47252,7 +47274,7 @@ async function setIssueField(client, config, itemId, fieldName, optionName) {
     return true;
 }
 
-var AUTO_RESULT_TEMPLATE = "---\ntemplate: auto-result\n---\n\n<!--\n読者: 自動処理（ラベルを契機にした修正の実行）の結果を知りたい Issue の担当者。何が起きたかと、人が次にすることを読む。末尾の「例:」の形になる。\n\n書き方:\n- この本文は pecot の action の auto-gate・auto-finish が埋めて Issue に投稿する。エージェントも人も、手で書かない\n- 結果は `pr-created`・`ci-passed`・`ci-fix-pushed`・`question`・`out-of-scope`・`failed`・`limit`・`setup-missing` のどれかにする\n- 結果ごとの本文には、質問・落ちたテスト・落ちているチェック・足りない設定・対象外の理由のうち、その結果に要るものだけを書く。無いときは、その行ごと消える\n- 本文の先頭に、`pecot-auto: result=... run=... attempt=... branch=...` を HTML コメントで包んだ、画面に出ない目印の行が付く。同じ実行で 2 度投稿しないことと、CI を直した回数を数えることに使う\n- トークンの値と secret の値を書かない\n\n例:\n\n## Auto result — 質問があり、自動処理が止まった\n\n実装の前に、次の点を決めてください。\n\n- 既存の設定ファイルの形式を残すか、新しい形式に移すか\n\n- 結果 — `question`（質問を書いて止まった）\n- 実行の記録 — https://github.com/example/repo/actions/runs/123456789\n- 次にすること — 答えを Issue にコメントで書き、起動ラベル `pecot-auto` を付け直す\n-->\n\n## Auto result — <結果を1行で>\n\n<結果ごとの本文>\n\n- 結果 — <結果>\n- 実行の記録 — <実行の記録>\n- 次にすること — <次にすること>\n";
+var AUTO_RESULT_TEMPLATE = "---\ntemplate: auto-result\n---\n\n<!--\n読者: 自動処理（ラベルを契機にした修正の実行）の結果を知りたい Issue の担当者。何が起きたかと、人が次にすることを読む。末尾の「例:」の形になる。\n\n書き方:\n- この本文は pecot の action の auto-gate・auto-finish が埋めて Issue に投稿する。エージェントも人も、手で書かない\n- 結果は `pr-created`・`ci-passed`・`ci-fix-pushed`・`question`・`out-of-scope`・`failed`・`limit`・`setup-missing` のどれかにする\n- 結果ごとの本文には、質問・落ちたテスト・落ちているチェック・足りない設定・対象外の理由のうち、その結果に要るものだけを書く。無いときは、その行ごと消える\n- スキルが結果のファイルに書いた本文がテンプレートに合わないときは、合わなかった旨の段落を添え、本文をそのままコードブロックに入れる\n- 本文の先頭に、`pecot-auto: result=... run=... attempt=... branch=...` を HTML コメントで包んだ、画面に出ない目印の行が付く。同じ実行で 2 度投稿しないことと、CI を直した回数を数えることに使う\n- トークンの値と secret の値を書かない\n\n例:\n\n## Auto result — 質問があり、自動処理が止まった\n\n実装の前に、次の点を決めてください。\n\n- 既存の設定ファイルの形式を残すか、新しい形式に移すか\n\n- 結果 — `question`（質問を書いて止まった）\n- 実行の記録 — https://github.com/example/repo/actions/runs/123456789\n- 次にすること — 答えを Issue にコメントで書き、起動ラベル `pecot-auto` を付け直す\n-->\n\n## Auto result — <結果を1行で>\n\n<結果ごとの本文>\n\n- 結果 — <結果>\n- 実行の記録 — <実行の記録>\n- 次にすること — <次にすること>\n";
 
 /* eslint-disable @typescript-eslint/prefer-readonly-parameter-types -- GitHubClient は内部の状態を持つ */
 // 自動処理の結果の書き込み。コメント・既定の Status・起動ラベルの順に書く。auto-gate と auto-finish が呼ぶ。
@@ -47283,23 +47305,37 @@ async function waitingTargetOf(out, client, config, target, result) {
     }
     return { item, missing: [] };
 }
-function renderBody(out, write, missing) {
+function fillTemplate(write, missing, skillBody) {
     const templateBody = stripLeadingHtmlComment(stripFrontmatter(AUTO_RESULT_TEMPLATE));
     const run = runIdentity();
     const url = runUrl();
-    const body = renderAutoResult(templateBody, {
+    return renderAutoResult(templateBody, {
         result: write.result,
         label: autoLabel(),
         missing,
+        ...skillBody !== undefined && { skillBody },
         ...write.body !== undefined && { body: write.body },
         ...write.next !== undefined && { next: write.next },
         ...url !== undefined && { runUrl: url },
         ...run !== undefined && { marker: autoMarker(write.result, run, write.branch) },
     });
-    /* v8 ignore next -- 雛形と renderAutoResult の組み合わせは tests/auto-result-template.test.ts が全結果で確かめる */
-    if (hasReportedTemplateTextViolations(out, body, 'auto-result', AUTO_RESULT_TEMPLATE))
+}
+// スキルの本文が合わなければ、コードブロックに入れて埋め直す。pecot の文が合わないときは止まる
+function renderBody(out, write, missing) {
+    const { skillBody } = write;
+    const body = fillTemplate(write, missing, skillBody);
+    const report = skillBody === undefined ? undefined : templateTextViolationReport(body, 'auto-result', AUTO_RESULT_TEMPLATE);
+    if (skillBody === undefined || report === undefined) {
+        if (hasReportedTemplateTextViolations(out, body, 'auto-result', AUTO_RESULT_TEMPLATE))
+            throw new CommandExit(COMMENT_VALIDATION_EXIT_CODE, 'content-invalid');
+        return body;
+    }
+    out.warning(`${report}\nthe result comment shows the body of the skill in a code block`);
+    const fenced = fillTemplate(write, missing, fencedResultBody(skillBody));
+    /* v8 ignore next -- コードブロックの中は検証の対象外。雛形と組んで通ることは tests/auto-result-template.test.ts が確かめる */
+    if (hasReportedTemplateTextViolations(out, fenced, 'auto-result', AUTO_RESULT_TEMPLATE))
         throw new CommandExit(COMMENT_VALIDATION_EXIT_CODE, 'content-invalid');
-    return body;
+    return fenced;
 }
 function failWrite(out, what, error) {
     if (!(error instanceof GitHubAPIError))

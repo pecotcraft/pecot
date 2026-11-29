@@ -1,6 +1,6 @@
 /* eslint-disable @typescript-eslint/prefer-readonly-parameter-types -- GitHubClient は内部の状態を持つ */
 // 自動処理の結果の書き込み。コメント・既定の Status・起動ラベルの順に書く。auto-gate と auto-finish が呼ぶ。
-import { autoMarker, renderAutoResult, resultEffects } from '@pecot/workflow-core/domain/auto-result.js'
+import { autoMarker, fencedResultBody, renderAutoResult, resultEffects } from '@pecot/workflow-core/domain/auto-result.js'
 import type { AutoNext, AutoResult } from '@pecot/workflow-core/domain/auto-result.js'
 import { getOptionId } from '@pecot/workflow-core/domain/config.js'
 import type { ProjectConfig } from '@pecot/workflow-core/domain/config.js'
@@ -15,7 +15,7 @@ import { boardFieldsHint } from '@pecot/workflow-core/commands-shared/project-sy
 import { stopWith } from '@pecot/workflow-core/commands-shared/command-stop.js'
 import { kindOfFailure } from '@pecot/workflow-core/commands-shared/failure.js'
 import { setIssueField } from '@pecot/workflow-core/commands-shared/issue-board.js'
-import { COMMENT_VALIDATION_EXIT_CODE, hasReportedTemplateTextViolations } from '@pecot/workflow-core/commands-shared/issue-shared.js'
+import { COMMENT_VALIDATION_EXIT_CODE, hasReportedTemplateTextViolations, templateTextViolationReport } from '@pecot/workflow-core/commands-shared/issue-shared.js'
 import type { IssueTarget } from '@pecot/workflow-core/commands-shared/issue-shared.js'
 import type { Operation, Output } from '@pecot/workflow-core/commands-shared/output.js'
 import AUTO_RESULT_TEMPLATE from '../templates/auto-result.md?raw'
@@ -27,7 +27,11 @@ const MISSING_BOARD_ITEM = 'Issue on the board'
 export interface AutoWrite {
   readonly result: AutoResult
   /**
-  結果ごとの本文。質問・落ちたテスト・対象外の理由など
+  スキルが結果のファイルに書いた本文。テンプレートに合わなければコードブロックに入れて書く
+  */
+  readonly skillBody?: string
+  /**
+  pecot が書く本文。Start の失敗・足りない設定など
   */
   readonly body?: string
   readonly next?: AutoNext
@@ -69,22 +73,36 @@ export async function waitingTargetOf(out: Output, client: GitHubClient, config:
   return { item, missing: [] }
 }
 
-function renderBody(out: Output, write: Readonly<AutoWrite>, missing: readonly string[]): string {
+function fillTemplate(write: Readonly<AutoWrite>, missing: readonly string[], skillBody: string | undefined): string {
   const templateBody = stripLeadingHtmlComment(stripFrontmatter(AUTO_RESULT_TEMPLATE))
   const run = runIdentity()
   const url = runUrl()
-  const body = renderAutoResult(templateBody, {
+  return renderAutoResult(templateBody, {
     result: write.result,
     label: autoLabel(),
     missing,
+    ...skillBody !== undefined && { skillBody },
     ...write.body !== undefined && { body: write.body },
     ...write.next !== undefined && { next: write.next },
     ...url !== undefined && { runUrl: url },
     ...run !== undefined && { marker: autoMarker(write.result, run, write.branch) },
   })
-  /* v8 ignore next -- 雛形と renderAutoResult の組み合わせは tests/auto-result-template.test.ts が全結果で確かめる */
-  if (hasReportedTemplateTextViolations(out, body, 'auto-result', AUTO_RESULT_TEMPLATE)) throw new CommandExit(COMMENT_VALIDATION_EXIT_CODE, 'content-invalid')
-  return body
+}
+
+// スキルの本文が合わなければ、コードブロックに入れて埋め直す。pecot の文が合わないときは止まる
+function renderBody(out: Output, write: Readonly<AutoWrite>, missing: readonly string[]): string {
+  const { skillBody } = write
+  const body = fillTemplate(write, missing, skillBody)
+  const report = skillBody === undefined ? undefined : templateTextViolationReport(body, 'auto-result', AUTO_RESULT_TEMPLATE)
+  if (skillBody === undefined || report === undefined) {
+    if (hasReportedTemplateTextViolations(out, body, 'auto-result', AUTO_RESULT_TEMPLATE)) throw new CommandExit(COMMENT_VALIDATION_EXIT_CODE, 'content-invalid')
+    return body
+  }
+  out.warning(`${report}\nthe result comment shows the body of the skill in a code block`)
+  const fenced = fillTemplate(write, missing, fencedResultBody(skillBody))
+  /* v8 ignore next -- コードブロックの中は検証の対象外。雛形と組んで通ることは tests/auto-result-template.test.ts が確かめる */
+  if (hasReportedTemplateTextViolations(out, fenced, 'auto-result', AUTO_RESULT_TEMPLATE)) throw new CommandExit(COMMENT_VALIDATION_EXIT_CODE, 'content-invalid')
+  return fenced
 }
 
 function failWrite(out: Output, what: string, error: unknown): never {

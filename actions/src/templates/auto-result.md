@@ -9,6 +9,7 @@ template: auto-result
 - この本文は pecot の action の auto-gate・auto-finish が埋めて Issue に投稿する。エージェントも人も、手で書かない
 - 結果は `pr-created`・`ci-passed`・`ci-fix-pushed`・`question`・`out-of-scope`・`failed`・`limit`・`setup-missing` のどれかにする
 - 結果ごとの本文には、質問・落ちたテスト・落ちているチェック・足りない設定・対象外の理由のうち、その結果に要るものだけを書く。無いときは、その行ごと消える
+- スキルが結果のファイルに書いた本文がテンプレートに合わないときは、合わなかった旨の段落を添え、本文をそのままコードブロックに入れる
 - 本文の先頭に、`pecot-auto: result=... run=... attempt=... branch=...` を HTML コメントで包んだ、画面に出ない目印の行が付く。同じ実行で 2 度投稿しないことと、CI を直した回数を数えることに使う
 - トークンの値と secret の値を書かない
 

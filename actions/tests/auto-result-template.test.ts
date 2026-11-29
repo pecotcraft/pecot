@@ -3,7 +3,7 @@ import { describe, expect, it } from 'vitest'
 
 import { explains } from './_helpers/explains.js'
 
-import { AUTO_RESULT_PLACEHOLDERS, AUTO_RESULTS, autoMarker, renderAutoResult } from '@pecot/workflow-core/domain/auto-result.js'
+import { AUTO_RESULT_PLACEHOLDERS, AUTO_RESULTS, autoMarker, fencedResultBody, renderAutoResult } from '@pecot/workflow-core/domain/auto-result.js'
 import type { AutoNext } from '@pecot/workflow-core/domain/auto-result.js'
 import { stripFrontmatter, stripLeadingHtmlComment } from '@pecot/workflow-core/domain/frontmatter.js'
 import { extractSectionsFromTemplate, validateBodyStyle, validateHeadingSummaries, validateSections } from '@pecot/workflow-core/domain/sections.js'
@@ -33,5 +33,15 @@ describe('auto-result.md', () => {
   it.for(['ready', 'prerequisites', 'hand-over', 'subtask', 'tracker', 'issue-only', 'reopen'] satisfies AutoNext[])('次にすることが %s の本文は、テンプレートの検証を通る', async (next) => {
     await explains('自動処理の結果コメントを作成する `renderAutoResult` のテストです。次にすることを `ready` や `hand-over` などの各値にして本文を作成した場合に、テンプレートの節・見出しの要約・文体の検証を通ることを確認します。')
     expect(isValid(renderAutoResult(TEMPLATE_BODY, { result: 'out-of-scope', label: 'pecot-auto', next }))).toBe(true)
+  })
+
+  it.for(AUTO_RESULTS)('%s の本文は、テンプレートに合わないスキルの本文をコードブロックに入れると、テンプレートの検証を通る', async (result) => {
+    await explains('自動処理の結果コメントを作成する `renderAutoResult` のテストです。閉じたコードブロックと 2 行に分けた段落・埋め残しの形を含むスキルの本文を `fencedResultBody` で包んだ場合に、配る雛形の検証を通ることを確認します。')
+    const skillBody = '出力:\n\n```console\nFAIL <name>\n```\n\n直し方を\n決めてください。<placeholder>'
+    const marker = autoMarker(result, { runId: '500', attempt: '1' }, 'feat/x/7')
+    const fenced = fencedResultBody(skillBody)
+
+    expect(isValid(renderAutoResult(TEMPLATE_BODY, { result, label: 'pecot-auto', skillBody, runUrl: RUN_URL, marker }))).toBe(false)
+    expect(isValid(renderAutoResult(TEMPLATE_BODY, { result, label: 'pecot-auto', skillBody: fenced, missing: ['Issue on the board'], runUrl: RUN_URL, marker }))).toBe(true)
   })
 })
