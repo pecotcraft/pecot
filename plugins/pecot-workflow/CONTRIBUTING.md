@@ -167,7 +167,7 @@ npx --prefix="$HOME/.cache/pecot-inspector" -y @modelcontextprotocol/inspector@2
 clone は、確かめるセッションごとに 1 つ作ります。手順 5 で clone の中のブランチを切り替えるため、共有するとぶつかります。
 sweep は、名前の形に合わないものと、検証用の `main`・設定ファイルには触りません。`issue` を空にすると、名前の形に合うものをすべて片付けます。
 `sandbox-diff.sh` で比べない項目を足すときは、`sandbox-diff-items.json` と spec の表を同じ変更で直します。
-このリポの ruleset・ボード・`pecot-board-sync.yml`・`pecot-review.yml`・`pecot-handoff.yml` の決まりを変えるときは、検証用を先に変えます。逆にすると、確かめた結果がこのリポで再現しません。
+次の決まりを変えるときは、検証用を先に変えます。このリポの ruleset・ボードと、`pecot-board-sync.yml`・`pecot-review.yml`・`pecot-handoff.yml`・`pecot-auto.yml` です。逆にすると、確かめた結果がこのリポで再現しません。
 必須のチェックを足すときは、検証用の `ci.yml`・`codeql.yml` に、同じ名前のジョブを先に足します。検証用のこの 2 つは、チェックの名前を出すだけのスタブです。
 `sandbox-diff.sh` は、この 2 つの有無だけを比べ、ジョブの名前は比べません。
 
@@ -212,7 +212,7 @@ diff のログの項目の名前で、直し方が決まります。直したら
 | `ruleset <名前>`・`ruleset <名前> / <鍵>` | 利用者が検証用の [Settings の Rules](https://github.com/pecotcraft/pecot-sandbox/settings/rules) で、このリポの同じ名前の ruleset と同じ形にする |
 | `board-fields / <欄>` | `projects_list`（`list_project_fields`）で 3 番の欄を読み、`project_check`（`fields`）を通す。そのうえで、検証用の `pecot-github-ops.yml` の `project-fields` で直す。起動の形は `skills/w-help/references/github-ops.md` |
 | `config-file`・`config-options / <欄>` | 検証用の `.pecot/config/` の設定ファイルを直す PR を、「基本の流れ」の手順 4・5 で作る。エージェントが `gh pr merge <番号> -R pecotcraft/pecot-sandbox` で merge queue に入れる |
-| `workflows / <ファイル>` | 検証用の `.github/workflows/` の写しを、このリポの `main` から作った形に直す PR を作る。作り方は「配る自動化を確かめる」の手順 5。エージェントが `gh pr merge <番号> -R pecotcraft/pecot-sandbox` で merge queue に入れる |
+| `workflows / <ファイル>` | 検証用の `.github/workflows/` の写しを、このリポの `main` から作った形に直す PR を作る。作り方は「配る自動化を確かめる」の手順 5。`pecot-*:*:begin`〜`:end` の囲みの中は、雛形の既定のまま置く。エージェントが `gh pr merge <番号> -R pecotcraft/pecot-sandbox` で merge queue に入れる |
 
 ### 直した pecot-workflow を動かす
 
@@ -279,7 +279,9 @@ MCP サーバ（`cli/src`）の直しは、クライアントに反映されま�
 
 利用者に配る workflow は、このリポの `main` の `.github/workflows/` と同じ写しを、検証用の `main` にも置いています。`sandbox-diff.sh` は、テンプレートではなく、この 2 つの写しを比べます。
 
-検証用には `actions/` がありません。検証用の写しは、pecot の action を `pecotcraft/pecot/actions/<処理>@main` で呼びます。このリポだけの step（`Check out the pecot actions`）も持ちません。`sandbox-diff.sh` は、この 2 つの違いをそろえてから比べます。
+検証用には `actions/` がありません。検証用の写しは、pecot の action を `pecotcraft/pecot/actions/<処理>@main` で呼びます。このリポだけの step（`Check out the pecot actions`）も持ちません。
+`pecot-*:*:begin`〜`:end` の囲みの中は、利用者が自分のリポに合わせて書く場所です。検証用では雛形の既定のまま置きます。
+`sandbox-diff.sh` は、この 3 つの違いをそろえてから比べます。囲みの中は比べません。
 
 | 配るもの | `sandbox-diff.sh` の比べ方 | 確かめの手順 |
 |:---|:---|:---|
@@ -287,6 +289,7 @@ MCP サーバ（`cli/src`）の直しは、クライアントに反映されま�
 | 自動レビュー（`pecot-review.yml`） | 有無と中身 | `specs/027-auto-revise-on-pr/quickstart.md` |
 | 引き継ぎ（`pecot-handoff.yml`） | 有無と中身 | この節の「引き継ぎを確かめる」 |
 | 手の無い操作（`pecot-github-ops.yml`） | 有無と中身 | `pecotcraft/pecot` の `specs/031-pecot-coordinator/tasks.md` の T073。手順 1〜3・5・6 で写しを入れて戻し、手順 4 の代わりに `actions_run_trigger` で operation ごとに起動する |
+| 自動処理（`pecot-auto.yml`） | 有無と中身。囲みの中は比べない | `specs/023-label-triggered-autofix/quickstart.md` |
 
 検証用にも自動レビューの写しがあるので、検証用で作る draft でない PR には、自動レビューが付きます。
 自動レビューを quickstart で確かめるときは、次の 2 つに気を付けます。
@@ -304,7 +307,7 @@ MCP サーバ（`cli/src`）の直しは、クライアントに反映されま�
 4. PR・Issue を変えるか、`gh workflow run pecot-board-sync.yml -R pecotcraft/pecot-sandbox` で起動し、次の 2 つを確かめる
    - 実行の `Sync the board` の step が成功し、ログに `moved:`・`set:` の行が出ること
    - `projects_list`（`list_project_items`）で読んだ、動かす見込みのカードの列か Status が変わったこと
-5. 写しを、このリポの `main` の `.github/workflows/pecot-board-sync.yml` から作った形に戻す PR を入れる。pecot の action の呼び方は `pecotcraft/pecot/actions/<処理>@main` にする
+5. 写しを、このリポの `main` の `.github/workflows/pecot-board-sync.yml` から作った形に戻す PR を入れる。pecot の action の呼び方は `pecotcraft/pecot/actions/<処理>@main` にする。囲みの中は雛形の既定のままにする
 6. sandbox-ops の diff でずれが 0 件であることを確かめる
 
 定期の起動は検証用には届きません。検証用の写しは `schedule` を持ちません。このリポの Lambda（`.github/board-sync/`）は、`handler.mjs` がリポの ID を比べて、`pecotcraft/pecot` だけを起動します。

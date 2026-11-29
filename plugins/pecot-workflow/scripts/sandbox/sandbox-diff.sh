@@ -15,19 +15,31 @@ CONFIG_DIR=".pecot/config/projects"
 # 有無だけを比べる workflow。検証用のものは、必須チェックの名前を出すだけ。
 PRESENCE_WORKFLOWS=(ci.yml codeql.yml)
 # 有無と中身を比べる workflow。比べる相手は、このリポの main にある同じファイル（FR-032）。
-COPIED_WORKFLOWS=(pecot-board-sync.yml pecot-github-ops.yml pecot-handoff.yml pecot-review.yml)
-# pecot の action を、このリポは ./actions/<処理> で呼び、検証用は pecotcraft/pecot/actions/<処理>@<ref> で呼ぶ。そろえてから比べる。
-# このリポだけの step（Check out the pecot actions）も落とす
+COPIED_WORKFLOWS=(pecot-auto.yml pecot-board-sync.yml pecot-github-ops.yml pecot-handoff.yml pecot-review.yml)
+# pecot の action の呼び方（このリポの ./actions/<処理> と検証用の pecotcraft/pecot/actions/<処理>@<ref>）をそろえ、このリポだけの step を外す。
+# 利用者が自分のリポに合わせて書く囲み（# pecot-<名前>:<区切り>:begin〜:end）は、目印の行だけを比べる。閉じない囲みは中身も比べる。
+# shellcheck disable=SC2016
 PECOT_ACTIONS='
+    def local_blocks:
+        reduce .[] as $l ({out: [], key: null, held: []};
+            ($l.l | capture("^\\s*# (?<k>pecot-[a-z-]+:[a-z-]+):(?<e>begin|end)\\s*$") // null) as $m
+            | if .key == null then
+                  .out += [$l] | (if $m != null and $m.e == "begin" then .key = $m.k | .held = [] else . end)
+              elif $m != null and $m.e == "end" and $m.k == .key then
+                  .out += [$l] | .key = null | .held = []
+              else .held += [$l] end)
+        | .out + .held;
     def pecot_actions:
         reduce .[] as $l ({out: [], skip: false};
-            if ($l | test("^      - name: Check out the pecot actions$")) then
-                .skip = true | .out |= (if ((.[-1] // "") | test("^      # ")) then .[:-1] else . end)
-            elif .skip and ($l | test("^        ")) then .
-            elif .skip then .skip = false | (if $l == "" then . else .out += [$l] end)
+            if ($l.l | test("^      - name: Check out the pecot actions$")) then
+                .skip = true | .out |= (if ((.[-1].l // "") | test("^      # ")) then .[:-1] else . end)
+            elif .skip and ($l.l | test("^        ")) then .
+            elif .skip then .skip = false | (if $l.l == "" then . else .out += [$l] end)
             else .out += [$l] end)
         | .out
-        | map(sub("^(?<p>\\s*(?:- )?uses: )(?:\\./(?:\\.pecot-actions/)?actions/|pecotcraft/pecot/actions/)(?<a>[a-z-]+)(?:@\\S+)?(?:\\s+#.*)?$"; "\(.p)pecotcraft/pecot/actions/\(.a)@<ref>"));'
+        | map(.l |= sub("^(?<p>\\s*(?:- )?uses: )(?:\\./(?:\\.pecot-actions/)?actions/|pecotcraft/pecot/actions/)(?<a>[a-z-]+)(?:@\\S+)?(?:\\s+#.*)?$"; "\(.p)pecotcraft/pecot/actions/\(.a)@<ref>"));
+    def compared_lines: split("\n") | to_entries | map({n: (.key + 1), l: .value}) | local_blocks | pecot_actions
+        | {lines: map(.l), numbers: map(.n)};'
 
 script_dir="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 items_file="$script_dir/sandbox-diff-items.json"
@@ -162,7 +174,7 @@ read_workflows() {
         require "$file" content '.content'
         require "$file" sha '.sha'
         out=$(jq -c --argjson acc "$out" --arg n "$name" "$PECOT_ACTIONS"'
-            $acc + {($n): {sha, lines: (.content | gsub("\\s"; "") | @base64d | split("\n") | pecot_actions)}}' <<< "$RESP")
+            $acc + {($n): ({sha} + (.content | gsub("\\s"; "") | @base64d | compared_lines))}' <<< "$RESP")
     done
     echo "$out"
 }
@@ -253,7 +265,8 @@ jq -r -n --slurpfile a "$work/this.json" --slurpfile b "$work/sandbox.json" \
         if $has | not then $none
         elif ($v | type) == "object" and ($v | has("lines")) then
             (if ($other | type) == "object" and ($other | has("lines")) then first_diff($v.lines; $other.lines) else 0 end) as $i
-            | "blob \($v.sha)、\($i + 1)\($line_unit)\($v.lines[$i] // $no_line)"
+            | ($v.numbers[$i] // (($v.numbers[-1] // 0) + 1)) as $n
+            | "blob \($v.sha)、\($n)\($line_unit)\($v.lines[$i] // $no_line)"
         elif ($v | type) == "string" then $v
         else $v | tojson end;
     $a[0] as $x | $b[0] as $y

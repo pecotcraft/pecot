@@ -213,7 +213,7 @@ description: "Issue にラベルを付けると、GitHub Actions が pecot の�
   - 届かなければ、`gate` がトークンを作れなかったことを出力 `token-failed` で出し、`setup` が run のトークンで `setup-missing` を書くようにする
 - [ ] T038 [US2] 検証用で通った後に、このリポへ導入する。利用者の作業を先に頼む。急がないので、#779 に分けた
   - 利用者が、このリポで使う自前の App を用意し、変数 `PECOT_AGENT_APP_CLIENT_ID` と secret `PECOT_AGENT_APP_PRIVATE_KEY` を登録する
-  - `pecot workflow install auto` で書き出し、dist-tag を `@next` に替える。写しと雛形の一致を、`.githooks/tests/test_review_workflow_copy.py` と同じ形のテストで確かめる
+  - 雛形を写し、pecot の action をこのリポの `./actions/<処理>` で呼ぶ形に替える。写しと雛形の一致を、`.githooks/tests/test_review_workflow_copy.py` と同じ形のテストで確かめる
   - `.claude/rules/github-workflows.md` のワークフローの一覧に足す
   - `sandbox-diff.sh` の `COPIED_WORKFLOWS` と、`CONTRIBUTING.md` の比べる項目の表に `pecot-auto.yml` を足す。このリポに写しが無い間は、検証用だけにあるので比べない
 

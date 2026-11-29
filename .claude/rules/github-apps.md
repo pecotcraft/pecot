@@ -38,10 +38,10 @@ App や鍵を足す・変えるときは、先にこのページの表を読み�
 | 役割 | App | 名前 | 置き場所 | 使うもの |
 |:---|:---|:---|:---|:---|
 | board-sync | `pecot-board-sync` | `PECOT_BOARD_SYNC_APP_*` | リポ | `pecot-board-sync.yml`（配布物の写し）。PAT の `PECOT_BOARD_SYNC_USE_PAT`・`PECOT_BOARD_SYNC_TOKEN` は置かない |
-| agent | 置かない | `PECOT_AGENT_APP_*`・`PECOT_AGENT_ANTHROPIC_*` は置かない | — | 配布物の写しの `pecot-review.yml`・`pecot-handoff.yml`・`pecot-github-ops.yml` が読む |
+| agent | まだ置かない。#941 の後に `pecot-agent` を作る | `PECOT_AGENT_APP_*`・`PECOT_AGENT_ANTHROPIC_*` はまだ置かない | — | 配布物の写しの `pecot-auto.yml`・`pecot-review.yml`・`pecot-handoff.yml`・`pecot-github-ops.yml` が読む |
 | attach | 置かない | `PECOT_ATTACH_TOKEN` は置かない | — | 配布物の写しの `pecot-github-ops.yml` の `pr-attach` が読む |
 | review | Claude の GitHub App | 名前は登録しない | — | 配布物の写しの `pecot-review.yml` |
-| モデル | — | `CLAUDE_CODE_OAUTH_TOKEN` | 組織の secret | 配布物の写しの `pecot-review.yml`・`pecot-handoff.yml` |
+| モデル | — | `CLAUDE_CODE_OAUTH_TOKEN` | 組織の secret | 配布物の写しの `pecot-auto.yml`・`pecot-review.yml`・`pecot-handoff.yml` |
 | release | `pecot-release` | `PECOT_RELEASE_APP_CLIENT_ID`・`PECOT_RELEASE_APP_PRIVATE_KEY` | Client ID はリポ、秘密鍵は Environment `release-plan` | `release.yml`。ruleset `main`・`release-tags` の bypass |
 | dependabot-update | `pecot-dependabot-update` | `PECOT_DEPENDABOT_UPDATE_APP_CLIENT_ID`・`PECOT_DEPENDABOT_UPDATE_APP_PRIVATE_KEY` | Dependabot の secret | `dependabot-commit.yml`・`dependabot-auto-merge.yml` |
 | dependabot-prs | `pecot-dependabot-prs` | `PECOT_DEPENDABOT_PRS_APP_*` | リポ。Lambda の分は SSM | `dependabot-prs.yml`、Lambda の webhook |

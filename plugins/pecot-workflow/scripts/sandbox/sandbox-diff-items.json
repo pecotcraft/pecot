@@ -60,5 +60,11 @@
     "compare": false,
     "reason": "利用者へ配らない。確かめる場所は、要るときに作る",
     "match": { "ruleset_name": ["pages-store", "release-tags"] }
+  },
+  {
+    "id": "FR-033",
+    "name": "workflow-local-blocks",
+    "compare": false,
+    "reason": "利用者が自分のリポに合わせて書く場所だ。検証用には `package.json` が無く、このリポの準備を置けない"
   }
 ]

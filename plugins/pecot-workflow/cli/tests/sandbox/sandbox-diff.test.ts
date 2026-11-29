@@ -63,6 +63,34 @@ const SANDBOX_REVIEW = 'name: pecot review\non: pull_request\njobs:\n  review:\n
 
 const HANDOFF = 'name: pecot handoff\non: pull_request_target\njobs:\n  handoff:\n    steps:\n      - uses: anthropics/claude-code-action@0\n'
 
+// このリポの写しは、利用者が自分のリポに合わせて書く囲みの中に、このリポの準備と許可を持つ
+const AUTO = [
+  'name: pecot auto',
+  'on: issues',
+  'jobs:',
+  '  run:',
+  '    env:',
+  '      # pecot-auto:allowed-tools:begin',
+  '      # Tools that your tests need.',
+  '      PECOT_AUTO_EXTRA_ALLOWED_TOOLS: "Bash(.githooks/tests/run.sh *)"',
+  '      # pecot-auto:allowed-tools:end',
+  '    steps:',
+  '      # pecot-auto:prepare:begin',
+  '      # Add steps that the fix needs.',
+  '      - name: Install dependencies',
+  '        run: pnpm install --frozen-lockfile',
+  '      # pecot-auto:prepare:end',
+  '',
+  '      - name: Fix',
+  '        uses: anthropics/claude-code-action@0',
+  '',
+].join('\n')
+
+// 検証用の写しは、囲みの中が雛形の既定のまま
+const SANDBOX_AUTO = AUTO
+  .replace('      PECOT_AUTO_EXTRA_ALLOWED_TOOLS: "Bash(.githooks/tests/run.sh *)"\n', '      PECOT_AUTO_EXTRA_ALLOWED_TOOLS: ""\n')
+  .replace('      - name: Install dependencies\n        run: pnpm install --frozen-lockfile\n', '')
+
 interface Check { context: string, integration_id?: number }
 interface Rule { type: string, parameters?: { required_status_checks?: Check[], [key: string]: unknown } }
 interface Ruleset {
@@ -207,7 +235,7 @@ class Side {
   mergeResponse: unknown
   readonly rulesets: Ruleset[]
   board: Board
-  readonly files: Record<string, string> = { 'ci.yml': 'name: ci\n', 'codeql.yml': 'name: codeql\n', 'pecot-board-sync.yml': BOARD_SYNC, 'pecot-handoff.yml': HANDOFF, 'pecot-review.yml': REVIEW }
+  readonly files: Record<string, string> = { 'ci.yml': 'name: ci\n', 'codeql.yml': 'name: codeql\n', 'pecot-auto.yml': AUTO, 'pecot-board-sync.yml': BOARD_SYNC, 'pecot-handoff.yml': HANDOFF, 'pecot-review.yml': REVIEW }
   // undefined は、設定のディレクトリが無い（一覧が 404）
   configs: Record<string, ProjectConfig> | undefined
   // 生の中身で置く設定ファイル。undefined は、応答に content が無い
@@ -537,6 +565,59 @@ describe('sandbox-diff.sh', { timeout: 30_000 }, () => {
     const result = stepSync('sandbox-diff.sh を動かす', () => scene.run())
     stepSync('ずれの表示を比べる', () => {
       expect(drifted(result)).toStrictEqual(expectedDrifts(drift('workflows / pecot-handoff.yml', expectedThis, 'なし')))
+    })
+  })
+
+  it('pecot-auto.yml の囲みの中身だけが違う写しは、ずれに出さない', async () => {
+    await explains('利用者が自分のリポジトリに合わせて書く囲みの扱いのテストです。`pecot-auto.yml` の `pecot-auto:*:begin` と `:end` の間の行だけが違う場合に、「ずれは 0 件」と表示することを確認します。')
+    stepSync('検証用に、囲みの中が雛形の既定のままの写しを置く', () => {
+      expect(SANDBOX_AUTO).not.toBe(AUTO)
+      scene.sandbox.files['pecot-auto.yml'] = SANDBOX_AUTO
+    })
+    const result = stepSync('sandbox-diff.sh を動かす', () => scene.run())
+    stepSync('ずれの表示を比べる', () => {
+      expect([result.status, result.stdout]).toStrictEqual([0, 'ずれは 0 件\n'])
+    })
+  })
+
+  it('pecot-auto.yml の囲みの後ろの行が違うと、ファイルの行番号で違う最初の行を表示する', async () => {
+    await explains('囲みの外の行の比較のテストです。囲みより後ろの `uses:` の行が違う場合に、`workflows / pecot-auto.yml` の差異として、囲みの中身を含めて数えたファイルの行番号とその行を表示することを確認します。')
+    const other = SANDBOX_AUTO.replace('claude-code-action@0', 'claude-code-action@1')
+    stepSync('検証用に、囲みの後ろの行が違う写しを置く', () => {
+      scene.sandbox.files['pecot-auto.yml'] = other
+    })
+    // このリポの写しは囲みの中が 2 行多いので、同じ行の行番号が 2 つずれる
+    const expectedThis = `blob ${blob(AUTO)}、18 行目:         uses: anthropics/claude-code-action@0`
+    const expectedSandbox = `blob ${blob(other)}、16 行目:         uses: anthropics/claude-code-action@1`
+    const result = stepSync('sandbox-diff.sh を動かす', () => scene.run())
+    stepSync('ずれの表示を比べる', () => {
+      expect(drifted(result)).toStrictEqual(expectedDrifts(drift('workflows / pecot-auto.yml', expectedThis, expectedSandbox)))
+    })
+  })
+
+  it('pecot-auto.yml の囲みに end の目印が無いと、囲みの中身も比較して差異に表示する', async () => {
+    await explains('閉じていない囲みの扱いのテストです。検証用の `pecot-auto:prepare` の囲みに `:end` の目印の行が存在しない場合に、囲みの中身も比較し、目印の行の代わりに現れた行を差異として表示することを確認します。')
+    const other = AUTO.replace('      # pecot-auto:prepare:end\n', '')
+    stepSync('検証用に、end の目印の無い写しを置く', () => {
+      scene.sandbox.files['pecot-auto.yml'] = other
+    })
+    const expectedThis = `blob ${blob(AUTO)}、15 行目:       # pecot-auto:prepare:end`
+    const expectedSandbox = `blob ${blob(other)}、12 行目:       # Add steps that the fix needs.`
+    const result = stepSync('sandbox-diff.sh を動かす', () => scene.run())
+    stepSync('ずれの表示を比べる', () => {
+      expect(drifted(result)).toStrictEqual(expectedDrifts(drift('workflows / pecot-auto.yml', expectedThis, expectedSandbox)))
+    })
+  })
+
+  it('検証用に pecot-auto.yml が存在しないと、検証用を「なし」として差異に表示する', async () => {
+    await explains('ワークフローのファイルの存在の比較のテストです。検証用に `pecot-auto.yml` が存在しない場合は、検証用の値を「なし」と表示することを確認します。')
+    stepSync('偽の GitHub の状態を整える', () => {
+      delete scene.sandbox.files['pecot-auto.yml']
+    })
+    const expectedThis = `blob ${blob(AUTO)}、1 行目: ${splitLines(AUTO)[0] ?? ''}`
+    const result = stepSync('sandbox-diff.sh を動かす', () => scene.run())
+    stepSync('ずれの表示を比べる', () => {
+      expect(drifted(result)).toStrictEqual(expectedDrifts(drift('workflows / pecot-auto.yml', expectedThis, 'なし')))
     })
   })
 
