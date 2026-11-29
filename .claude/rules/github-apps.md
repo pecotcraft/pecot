@@ -38,7 +38,7 @@ App や鍵を足す・変えるときは、先にこのページの表を読み�
 | 役割 | App | 名前 | 置き場所 | 使うもの |
 |:---|:---|:---|:---|:---|
 | board-sync | `pecot-board-sync` | `PECOT_BOARD_SYNC_APP_*` | リポ | `pecot-board-sync.yml`（配布物の写し）。PAT の `PECOT_BOARD_SYNC_USE_PAT`・`PECOT_BOARD_SYNC_TOKEN` は置かない |
-| agent | `pecot-agent` | `PECOT_AGENT_APP_*`。`PECOT_AGENT_ANTHROPIC_*` は置かない | リポ | 配布物の写しの `pecot-auto.yml`・`pecot-github-ops.yml` |
+| agent | まだ置かない。#941 の後に `pecot-agent` を作る | `PECOT_AGENT_APP_*`・`PECOT_AGENT_ANTHROPIC_*` はまだ置かない | — | 配布物の写しの `pecot-auto.yml`・`pecot-review.yml`・`pecot-handoff.yml`・`pecot-github-ops.yml` が読む |
 | attach | 置かない | `PECOT_ATTACH_TOKEN` は置かない | — | 配布物の写しの `pecot-github-ops.yml` の `pr-attach` が読む |
 | review | Claude の GitHub App | 名前は登録しない | — | 配布物の写しの `pecot-review.yml` |
 | モデル | — | `CLAUDE_CODE_OAUTH_TOKEN` | 組織の secret | 配布物の写しの `pecot-auto.yml`・`pecot-review.yml`・`pecot-handoff.yml` |

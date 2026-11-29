@@ -217,7 +217,7 @@ jobs:
             --allowedTools "Read,Glob,Grep,Edit,Write,mcp__plugin_pecot-w_pecot-workflow__issue_comment_check,mcp__plugin_pecot-w_pecot-workflow__pr_check,mcp__plugin_pecot-w_pecot-workflow__board_check,mcp__plugin_pecot-w_pecot-workflow__project_list,mcp__github-official__issue_read,mcp__github-official__issue_dependency_read,mcp__github-official__add_issue_comment,mcp__github-official__update_issue_comment,mcp__github-official__pull_request_read,mcp__github-official__list_pull_requests,mcp__github-official__create_pull_request,mcp__github-official__projects_list,mcp__github-official__projects_write,Bash(git status:*),Bash(git diff:*),Bash(git log:*),Bash(git fetch:*),Bash(git checkout:*),Bash(git add:*),Bash(git commit:*),Bash(git push:*),Bash(gh pr checks:*),Bash(gh run view:*)${{ env.PECOT_AUTO_EXTRA_ALLOWED_TOOLS != '' && format(',{0}', env.PECOT_AUTO_EXTRA_ALLOWED_TOOLS) || '' }}"
             --disallowedTools "Agent,AskUserQuestion,WebFetch,WebSearch,Bash(git clone:*),Read(//proc/**)"
 
-      # このリポだけの step。作業ブランチの actions を App の token で動かさないよう、既定のブランチの actions/ を別のパスに置く
+      # このリポだけの step。作業ブランチに commit された actions/ を App の token で動かさないよう、既定のブランチの actions/ を別のパスに置く
       - name: Check out the pecot actions
         if: ${{ always() }}
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
