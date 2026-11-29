@@ -1,14 +1,19 @@
+/* eslint-disable @typescript-eslint/prefer-readonly-parameter-types -- GitHubClient は内部の状態を持つ */
 // auto-finish。AI の後の step（always()）と setup job が呼ぶ。結果を決めてコメントを書き、待ちの値を書き、起動ラベルを外す。
 import { parse as parseYaml } from 'yaml'
 import { z } from 'zod'
 
-import { AUTO_RESULTS, decideAutoEnsure, markerBranch, runResultOf } from '@pecot/workflow-core/domain/auto-result.js'
+import { AUTO_RESULTS, decideAutoEnsure, markerBranch, NO_BRANCH, runResultOf } from '@pecot/workflow-core/domain/auto-result.js'
 import type { AutoResult } from '@pecot/workflow-core/domain/auto-result.js'
+import type { ProjectConfig } from '@pecot/workflow-core/domain/config.js'
 import { stripLeadingHtmlComment } from '@pecot/workflow-core/domain/frontmatter.js'
+import type { GitHubClient } from '@pecot/workflow-core/infra/github/index.js'
 import { isFileNotFound } from '@pecot/workflow-core/infra/os-error.js'
 import { readTextFile } from '@pecot/workflow-core/infra/text-file.js'
+import { serverHost } from '../infra/server-host.js'
 import { applyResultEffects, waitingTargetOf, writeAutoResult } from './auto-result-write.js'
-import { issueDisplay, readOrStop, requireAutoConfig, runIdentity } from './auto-shared.js'
+import { issueDisplay, lookupAutoConfig, readOrStop, runIdentity } from './auto-shared.js'
+import type { AutoConfigMissing } from './auto-shared.js'
 import { readExecutionFile } from './execution-file.js'
 import type { CommandIo } from '@pecot/workflow-core/commands-shared/command-definition.js'
 import { PROJECT_INPUT, stopWith } from '@pecot/workflow-core/commands-shared/command-stop.js'
@@ -154,13 +159,35 @@ function skipWritten(out: Output, target: Readonly<IssueTarget>): void {
   settle(out, { verb: 'skip', target: `auto result comment on ${issueDisplay(target)} (this run already posted one)` })
 }
 
+// Issue の Development を読むのに設定が要る
+async function markerBranchOf(out: Output, client: GitHubClient, config: ProjectConfig, target: Readonly<IssueTarget>): Promise<string> {
+  const display = issueDisplay(target)
+  const repository = { owner: target.owner, repository: target.repository }
+  const snapshot = await readOrStop(out, display, async () => await readIssueSnapshot(client, config, { repository, number: target.number }))
+  return snapshot.kind === 'unreadable'
+    ? stopWith(out, `could not read ${display}: ${snapshot.reason}`, 'github-api')
+    : markerBranch(snapshot.target.branches, snapshot.target.pullRequests, target.number)
+}
+
+function withMissingText(decided: Readonly<Decided>, missing: Readonly<AutoConfigMissing>): Decided {
+  const body = [decided.body?.trim() ?? '', missing.text].filter(text => text !== '').join('\n\n')
+  return { result: decided.result, body }
+}
+
 async function finish(out: Output, input: Readonly<Input>): Promise<void> {
   const mode = modeOf(out, input)
   const target = parseIssueReferenceOrExit(out, undefined, input.issue_ref)
   const repository = { owner: target.owner, repository: target.repository }
-  const config = requireAutoConfig(out, repository, input.project, PATH)
-  const decided = mode.kind === 'ensure' ? decideEnsure(out, mode) : decideDirect(out, mode)
-  const client = createGitHubClient(out, config.host)
+  const lookup = lookupAutoConfig(repository, input.project, PATH)
+  // setup-missing だけは、設定を選べなくても、本文の後に設定の原因を足して書く
+  if (lookup.kind === 'missing') {
+    if (mode.kind !== 'direct' || mode.result !== 'setup-missing') stopWith(out, lookup.message, lookup.failure)
+    out.warning(lookup.message)
+  }
+  const config = lookup.kind === 'found' ? lookup.config : undefined
+  const given = mode.kind === 'ensure' ? decideEnsure(out, mode) : decideDirect(out, mode)
+  const decided = lookup.kind === 'missing' ? withMissingText(given, lookup) : given
+  const client = createGitHubClient(out, config?.host ?? serverHost())
   const display = issueDisplay(target)
   const run = runIdentity()
   if (run !== undefined) {
@@ -174,9 +201,7 @@ async function finish(out: Output, input: Readonly<Input>): Promise<void> {
       return
     }
   }
-  const snapshot = await readOrStop(out, display, async () => await readIssueSnapshot(client, config, { repository, number: target.number }))
-  if (snapshot.kind === 'unreadable') return stopWith(out, `could not read ${display}: ${snapshot.reason}`, 'github-api')
-  const branch = markerBranch(snapshot.target.branches, snapshot.target.pullRequests, target.number)
+  const branch = config === undefined ? NO_BRANCH : await markerBranchOf(out, client, config, target)
   const url = await writeAutoResult(out, client, config, target, { result: decided.result, branch, ...decided.body !== undefined && { body: decided.body } })
   if (url !== undefined) out.data(url)
 }

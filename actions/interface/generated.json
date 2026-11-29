@@ -68,7 +68,7 @@
     {
       "id": "PA-AUTO-FINISH",
       "name": "auto finish",
-      "description": "Finish an automated fix run. Decide the result, post the result comment, set the waiting Status and remove the trigger label, unless this run already posted one.",
+      "description": "Finish an automated fix run. Decide the result, post the result comment, set the waiting Status and remove the trigger label, unless this run already posted one. A setup-missing result is posted even when no project config can be chosen.",
       "surfaces": {
         "action": {
           "path": "actions/auto-finish"
@@ -125,7 +125,7 @@
     {
       "id": "PA-AUTO-GATE",
       "name": "auto gate",
-      "description": "Decide from the issues or workflow_run event whether the automated fix runs, and of what kind. Post the result comment and remove the trigger label when the Issue is out of scope or the CI fixes reached the limit.",
+      "description": "Decide from the issues or workflow_run event whether the automated fix runs, and of what kind. Post the result comment and remove the trigger label when the Issue is out of scope, when the CI fixes reached the limit, or when no project config can be chosen (setup-missing).",
       "surfaces": {
         "action": {
           "path": "actions/auto-gate"

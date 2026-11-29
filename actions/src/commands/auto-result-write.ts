@@ -48,10 +48,13 @@ export interface WaitingTarget {
 const NO_WAITING: WaitingTarget = { item: undefined, missing: [] }
 
 /**
-結果が待ちの値を書くものなら、ボード項目を引き、待ちの値の選択肢があるかを確かめる。書けないときは warning の行を出す
+結果が待ちの値を書くものなら、ボード項目を引き、待ちの値の選択肢があるかを確かめる。書けないときは warning の行を出す。
+設定が無くてよいのは、待ちの値を書かない結果だけ
 */
-export async function waitingTargetOf(out: Output, client: GitHubClient, config: ProjectConfig, target: Readonly<IssueTarget>, result: AutoResult): Promise<WaitingTarget> {
+export async function waitingTargetOf(out: Output, client: GitHubClient, config: ProjectConfig | undefined, target: Readonly<IssueTarget>, result: AutoResult): Promise<WaitingTarget> {
   if (!resultEffects(result).setsWaiting) return NO_WAITING
+  /* v8 ignore next -- 設定を選べないときに書くのは、待ちの値を書かない setup-missing・out-of-scope だけ */
+  if (config === undefined) throw new TypeError(`the result ${result} sets the Status and needs the project config`)
   const display = issueDisplay(target)
   const item = await readOrStop(out, `the board item of ${display}`, async () => await client.getItemIdByIssue(config.project.id, target.owner, target.repository, target.number))
   if (item === undefined) {
@@ -92,10 +95,12 @@ function failWrite(out: Output, what: string, error: unknown): never {
 /**
 コメントの後の 2 つ（待ちの値・起動ラベル）を書く
 */
-export async function applyResultEffects(out: Output, client: GitHubClient, config: ProjectConfig, target: Readonly<IssueTarget>, result: AutoResult, waiting: Readonly<WaitingTarget>): Promise<void> {
+export async function applyResultEffects(out: Output, client: GitHubClient, config: ProjectConfig | undefined, target: Readonly<IssueTarget>, result: AutoResult, waiting: Readonly<WaitingTarget>): Promise<void> {
   const display = issueDisplay(target)
   const { item } = waiting
   if (item !== undefined && resultEffects(result).setsWaiting) {
+    /* v8 ignore next -- item が入るのは、waitingTargetOf が設定を読めたときだけ */
+    if (config === undefined) throw new TypeError(`the result ${result} sets the Status and needs the project config`)
     try {
       await setIssueField(client, config, item, 'status', NEEDS_ATTENTION_KEY)
     }
@@ -122,7 +127,7 @@ export async function applyResultEffects(out: Output, client: GitHubClient, conf
 /**
 結果のコメントを書き、待ちの値と起動ラベルを書いて、コメントの URL を返す。コメントの後で失敗したら、済んだ行を出した後に error の行で止まる
 */
-export async function writeAutoResult(out: Output, client: GitHubClient, config: ProjectConfig, target: Readonly<IssueTarget>, write: Readonly<AutoWrite>): Promise<string | undefined> {
+export async function writeAutoResult(out: Output, client: GitHubClient, config: ProjectConfig | undefined, target: Readonly<IssueTarget>, write: Readonly<AutoWrite>): Promise<string | undefined> {
   const waiting = await waitingTargetOf(out, client, config, target, write.result)
   const body = renderBody(out, write, waiting.missing)
   const display = issueDisplay(target)

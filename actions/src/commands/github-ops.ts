@@ -32,6 +32,7 @@ import { jsonField } from '@pecot/workflow-core/domain/json.js'
 import type { JsonObject } from '@pecot/workflow-core/domain/json.js'
 import type { JsonValue } from '@pecot/workflow-core/domain/python-format.js'
 import { runProcess } from '@pecot/workflow-core/infra/process-run.js'
+import { serverHost } from '../infra/server-host.js'
 
 export const GITHUB_OPS_INPUT = z.strictObject({
   operation: z.string(),
@@ -354,7 +355,7 @@ async function uploadAttachments(parameters: Readonly<{ pr: number, branch: stri
   const directory = mkdtempSync(path.join(temporary, 'pecot-attach-'))
   try {
     for (const entry of entries) writeFileSync(path.join(directory, entry.path), await client.getBlobBytes(owner, repository, entry.sha))
-    const host = hostOf()
+    const host = serverHost()
     const names = entries.map(entry => entry.path)
     // gh は本文の ./<名前> を cwd から解くので、画像のディレクトリで起こす。cwd は git のリポでないので、リポは GH_REPO で渡す
     const options = {
@@ -503,10 +504,6 @@ function repositoryOf(): readonly [string, string] | undefined {
   return owner === undefined || owner === '' || repository === undefined || repository === '' || rest.length > 0 ? undefined : [owner, repository]
 }
 
-function hostOf(): string {
-  return URL.parse(process.env['GITHUB_SERVER_URL'] ?? '')?.hostname ?? 'github.com'
-}
-
 type Outcome = { readonly ok: true, readonly result: JsonValue } | { readonly ok: false, readonly error: Failure }
 
 async function perform(input: Readonly<z.output<typeof GITHUB_OPS_INPUT>>, io: CommandIo): Promise<Outcome> {
@@ -518,7 +515,7 @@ async function perform(input: Readonly<z.output<typeof GITHUB_OPS_INPUT>>, io: C
   if (!parameters.success) return { ok: false, error: invalidInput(`invalid params for ${input.operation}: ${z.prettifyError(parameters.error)}`) }
   const repository = repositoryOf()
   if (repository === undefined) return { ok: false, error: invalidInput('GITHUB_REPOSITORY is not owner/repo') }
-  const client = createGitHubClient(createOutput(false, io), hostOf())
+  const client = createGitHubClient(createOutput(false, io), serverHost())
   const context: OperationContext = { client, owner: repository[0], repository: repository[1], workspace: process.env['GITHUB_WORKSPACE'] ?? process.cwd(), attachToken: input.attach_token }
   try {
     return { ok: true, result: await selected.run(parameters.data, context) }
