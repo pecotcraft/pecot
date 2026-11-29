@@ -11,6 +11,7 @@ import { coreDirectory } from '../_helpers/paths.js'
 import { runShell } from '../_helpers/run.js'
 import { jsonDumps } from '../_helpers/text.js'
 import { explains } from '../../_helpers/explains.js'
+import { stepSync } from '../../_helpers/step.js'
 
 const HOOK_INPUT = path.join(coreDirectory, 'hook-input.sh')
 
@@ -46,7 +47,7 @@ function load(hookCase: HookCase, ...payloads: readonly string[]): ReadonlyMap<s
 describe('hook-input.sh', () => {
   it('Claude の Bash の入力を、PECOT_HOOK_* に読み込む', async () => {
     await explains('`hook-input.sh` のテストです。Claude Code の Bash の入力を読み込んだ場合に、ツール名やコマンドなどが `PECOT_HOOK_*` に設定されることを確認します。')
-    const hookCase = createHookCase()
+    const hookCase = stepSync('フックの試験環境を用意する', () => createHookCase())
     const payload = jsonDumps({
       hook_event_name: 'PreToolUse',
       tool_name: 'Bash',
@@ -55,41 +56,51 @@ describe('hook-input.sh', () => {
       session_id: 's-1',
       transcript_path: '/t/s-1.jsonl',
     })
-    const got = load(hookCase, payload)
-    expect(got.get('PECOT_HOOK_EVENT')).toBe('PreToolUse')
-    expect(got.get('PECOT_HOOK_TOOL_NAME')).toBe('Bash')
-    expect(got.get('PECOT_HOOK_COMMAND')).toBe('git status')
-    expect(got.get('PECOT_HOOK_CWD')).toBe('/work/repo')
-    expect(got.get('PECOT_HOOK_SESSION_ID')).toBe('s-1')
-    expect(got.get('PECOT_HOOK_TRANSCRIPT_PATH')).toBe('/t/s-1.jsonl')
+    const got = stepSync('Bash の入力を読み込む', () => load(hookCase, payload))
+    stepSync('PECOT_HOOK_* の値を比べる', () => {
+      expect(got.get('PECOT_HOOK_EVENT')).toBe('PreToolUse')
+      expect(got.get('PECOT_HOOK_TOOL_NAME')).toBe('Bash')
+      expect(got.get('PECOT_HOOK_COMMAND')).toBe('git status')
+      expect(got.get('PECOT_HOOK_CWD')).toBe('/work/repo')
+      expect(got.get('PECOT_HOOK_SESSION_ID')).toBe('s-1')
+      expect(got.get('PECOT_HOOK_TRANSCRIPT_PATH')).toBe('/t/s-1.jsonl')
+    })
   })
 
   it('Copilot の apply_patch のように tool_input がパッチ文字列でも、受け入れる', async () => {
     await explains('`hook-input.sh` のテストです。Copilot の `apply_patch` のように `tool_input` がパッチの文字列の場合でも、エラーにならず、`PECOT_HOOK_COMMAND` が空文字になることを確認します。')
-    const hookCase = createHookCase()
-    const got = load(hookCase, jsonDumps({ tool_name: 'Edit', tool_input: '*** Begin Patch\n*** End Patch', cwd: '/w' }))
-    expect(got.get('PECOT_HOOK_TOOL_NAME')).toBe('Edit')
-    expect(got.get('PECOT_HOOK_COMMAND')).toBe('')
-    expect(got.get('PECOT_HOOK_CWD')).toBe('/w')
+    const hookCase = stepSync('フックの試験環境を用意する', () => createHookCase())
+    const got = stepSync('パッチ文字列の入力を読み込む', () => load(hookCase, jsonDumps({ tool_name: 'Edit', tool_input: '*** Begin Patch\n*** End Patch', cwd: '/w' })))
+    stepSync('PECOT_HOOK_* の値を比べる', () => {
+      expect(got.get('PECOT_HOOK_TOOL_NAME')).toBe('Edit')
+      expect(got.get('PECOT_HOOK_COMMAND')).toBe('')
+      expect(got.get('PECOT_HOOK_CWD')).toBe('/w')
+    })
   })
 
   it('skill の名前と plan のパスを読む', async () => {
     await explains('`hook-input.sh` のテストです。`skill` の入力と `ExitPlanMode` の入力を読み込んだ場合に、スキル名とプランのパスが `PECOT_HOOK_*` に設定されることを確認します。')
-    const hookCase = createHookCase()
-    const skill = load(hookCase, jsonDumps({ tool_name: 'skill', tool_input: { skill: 'w-help' } }))
-    expect(skill.get('PECOT_HOOK_SKILL_NAME')).toBe('w-help')
-    const plan = load(hookCase, jsonDumps({ tool_name: 'ExitPlanMode', tool_input: { plan: 'p', planFilePath: '/p/x.md' } }))
-    expect(plan.get('PECOT_HOOK_PLAN_PATH')).toBe('/p/x.md')
+    const hookCase = stepSync('フックの試験環境を用意する', () => createHookCase())
+    const skill = stepSync('skill の入力を読み込む', () => load(hookCase, jsonDumps({ tool_name: 'skill', tool_input: { skill: 'w-help' } })))
+    stepSync('スキル名を比べる', () => {
+      expect(skill.get('PECOT_HOOK_SKILL_NAME')).toBe('w-help')
+    })
+    const plan = stepSync('ExitPlanMode の入力を読み込む', () => load(hookCase, jsonDumps({ tool_name: 'ExitPlanMode', tool_input: { plan: 'p', planFilePath: '/p/x.md' } })))
+    stepSync('プランのパスを比べる', () => {
+      expect(plan.get('PECOT_HOOK_PLAN_PATH')).toBe('/p/x.md')
+    })
   })
 
   it('引用符と改行を含むコマンドを、そのまま保ち、実行しない', async () => {
     await explains('`hook-input.sh` のテストです。引用符・改行・コマンド置換を含むコマンドを読み込んだ場合に、値を変えずに保持し、含まれるコマンドは実行しないことを確認します。')
-    const hookCase = createHookCase()
+    const hookCase = stepSync('フックの試験環境を用意する', () => createHookCase())
     const marker = path.join(hookCase.temporaryPath, 'injected')
     const command = `echo 'a'; touch ${marker}\n"$(touch ${marker})" \`touch ${marker}\`\n'`
-    const got = load(hookCase, jsonDumps({ tool_input: { command } }))
-    expect(got.get('PECOT_HOOK_COMMAND')).toBe(command)
-    expect(existsSync(marker)).toBe(false)
+    const got = stepSync('引用符と改行を含むコマンドを読み込む', () => load(hookCase, jsonDumps({ tool_input: { command } })))
+    stepSync('コマンドが保たれ、実行されないことを比べる', () => {
+      expect(got.get('PECOT_HOOK_COMMAND')).toBe(command)
+      expect(existsSync(marker)).toBe(false)
+    })
   })
 
   it.for([
@@ -99,15 +110,17 @@ describe('hook-input.sh', () => {
     { label: 'キーなし', extra: {}, title: '' },
   ])('session_title が $label のとき、source を読み、セッション名は $title になる', async (row) => {
     await explains(`\`hook-input.sh\` のテストです。\`session_title\` が ${row.label} の場合に、\`source\` を読み込み、\`PECOT_HOOK_SESSION_TITLE\` が期待する値になることを確認します。`)
-    const hookCase = createHookCase()
-    const got = load(hookCase, jsonDumps({ hook_event_name: 'SessionStart', source: 'resume', ...row.extra }))
-    expect(got.get('PECOT_HOOK_SOURCE')).toBe('resume')
-    expect(got.get('PECOT_HOOK_SESSION_TITLE')).toBe(row.title)
+    const hookCase = stepSync('フックの試験環境を用意する', () => createHookCase())
+    const got = stepSync('SessionStart の入力を読み込む', () => load(hookCase, jsonDumps({ hook_event_name: 'SessionStart', source: 'resume', ...row.extra })))
+    stepSync('source とセッション名を比べる', () => {
+      expect(got.get('PECOT_HOOK_SOURCE')).toBe('resume')
+      expect(got.get('PECOT_HOOK_SESSION_TITLE')).toBe(row.title)
+    })
   })
 
   it('2 回目の読み込みは、前の値を残さない', async () => {
     await explains('`hook-input.sh` のテストです。続けて 2 回読み込んだ場合に、1 回目の値が残らず、2 回目の入力にない項目が空文字になることを確認します。')
-    const hookCase = createHookCase()
+    const hookCase = stepSync('フックの試験環境を用意する', () => createHookCase())
     const first = jsonDumps({
       tool_name: 'Bash',
       tool_input: { command: 'ls' },
@@ -117,13 +130,15 @@ describe('hook-input.sh', () => {
       session_title: 'old title',
     })
     const second = jsonDumps({ tool_name: 'Read', tool_input: { path: '/x' } })
-    const got = load(hookCase, first, second)
-    expect(got.get('PECOT_HOOK_TOOL_NAME')).toBe('Read')
-    expect(got.get('PECOT_HOOK_COMMAND')).toBe('')
-    expect(got.get('PECOT_HOOK_CWD')).toBe('')
-    expect(got.get('PECOT_HOOK_SESSION_ID')).toBe('')
-    expect(got.get('PECOT_HOOK_SOURCE')).toBe('')
-    expect(got.get('PECOT_HOOK_SESSION_TITLE')).toBe('')
+    const got = stepSync('入力を 2 回続けて読み込む', () => load(hookCase, first, second))
+    stepSync('2 回目の値だけが残ることを比べる', () => {
+      expect(got.get('PECOT_HOOK_TOOL_NAME')).toBe('Read')
+      expect(got.get('PECOT_HOOK_COMMAND')).toBe('')
+      expect(got.get('PECOT_HOOK_CWD')).toBe('')
+      expect(got.get('PECOT_HOOK_SESSION_ID')).toBe('')
+      expect(got.get('PECOT_HOOK_SOURCE')).toBe('')
+      expect(got.get('PECOT_HOOK_SESSION_TITLE')).toBe('')
+    })
   })
 
   it.for([
@@ -134,9 +149,11 @@ describe('hook-input.sh', () => {
     { label: 'tool_input が null', payload: '{"tool_input":null}' },
   ])('入力が不正または空（$label）のとき、すべて空の値になる', async (row) => {
     await explains(`\`hook-input.sh\` のテストです。入力が不正または空（${row.label}）の場合に、すべての \`PECOT_HOOK_*\` が空文字になることを確認します。`)
-    const hookCase = createHookCase()
-    const got = load(hookCase, row.payload)
-    expect(new Set(got.values())).toEqual(new Set(['']))
+    const hookCase = stepSync('フックの試験環境を用意する', () => createHookCase())
+    const got = stepSync('不正な入力を読み込む', () => load(hookCase, row.payload))
+    stepSync('すべての値が空であることを比べる', () => {
+      expect(new Set(got.values())).toEqual(new Set(['']))
+    })
   })
 
   // 環境変数 1 個が 128KiB を超えると、その後の execve がすべて失敗する。
@@ -155,22 +172,26 @@ describe('hook-input.sh', () => {
       { label: 'マルチバイトで上限を超える', command: 'あ'.repeat(25_000), chars: 25_000, oversize: '1', childLength: 'unset'.length },
     ])('$label のとき、子プロセスへ export するかを切り替える', async (row) => {
       await explains(`\`hook-input.sh\` のテストです。コマンドの長さが「${row.label}」の場合に、子プロセスへ \`PECOT_HOOK_COMMAND\` を渡すかどうかが切り替わることを確認します。`)
-      const hookCase = createHookCase()
+      const hookCase = stepSync('フックの試験環境を用意する', () => createHookCase())
       // json.dumps(…, ensure_ascii=False) と同じバイト列にする（区切りは ", " と ": "、非 ASCII はそのまま）
       const payload = `{"tool_input": {"command": ${JSON.stringify(row.command)}}}`
-      const out = runShell(hookCase, SIZE_IN_SHELL, [HOOK_INPUT, payload])
-      expect(out).toMatchObject({ exitCode: 0 })
-      expect(out.stdout).toBe(`${String(row.chars)}|${row.oversize}|${String(row.childLength)}`)
+      const out = stepSync('長さの違うコマンドを読み込む', () => runShell(hookCase, SIZE_IN_SHELL, [HOOK_INPUT, payload]))
+      stepSync('文字数と OVERSIZE と子の長さを比べる', () => {
+        expect(out).toMatchObject({ exitCode: 0 })
+        expect(out.stdout).toBe(`${String(row.chars)}|${row.oversize}|${String(row.childLength)}`)
+      })
     })
   })
 
   it('OVERSIZE フラグは、次の読み込みでリセットされる', async () => {
     await explains('`hook-input.sh` のテストです。長すぎるコマンドを読み込んだ後に、短いコマンドを読み込んだ場合に、`PECOT_HOOK_COMMAND_OVERSIZE` が空文字に戻ることを確認します。')
-    const hookCase = createHookCase()
+    const hookCase = stepSync('フックの試験環境を用意する', () => createHookCase())
     const big = jsonDumps({ tool_input: { command: 'a'.repeat(70_000) } })
     const small = jsonDumps({ tool_input: { command: 'ls' } })
-    const got = load(hookCase, big, small)
-    expect(got.get('PECOT_HOOK_COMMAND')).toBe('ls')
-    expect(got.get('PECOT_HOOK_COMMAND_OVERSIZE')).toBe('')
+    const got = stepSync('長いコマンドと短いコマンドを続けて読み込む', () => load(hookCase, big, small))
+    stepSync('OVERSIZE が戻ることを比べる', () => {
+      expect(got.get('PECOT_HOOK_COMMAND')).toBe('ls')
+      expect(got.get('PECOT_HOOK_COMMAND_OVERSIZE')).toBe('')
+    })
   })
 })

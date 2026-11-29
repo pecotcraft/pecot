@@ -8,6 +8,7 @@ import type { HookCase } from './environment.js'
 import { mockBin } from './mock-bin.js'
 import { run, type RunResult } from './run.js'
 import { splitLines } from './text.js'
+import { stepSync } from '../../_helpers/step.js'
 import { readOutput } from '../../../../../../libs/interface-spec/src/vitest/attach.js'
 
 export function gitOrThrow(hookCase: HookCase, cwd: string, argv: readonly string[]): RunResult {
@@ -19,22 +20,24 @@ export function gitOrThrow(hookCase: HookCase, cwd: string, argv: readonly strin
 const repositoryCounters = new WeakMap<HookCase, number>()
 
 export function gitRepository(hookCase: HookCase, name?: string): string {
-  let repositoryName = name
-  if (repositoryName === undefined) {
-    const next = (repositoryCounters.get(hookCase) ?? 0) + 1
-    repositoryCounters.set(hookCase, next)
-    repositoryName = `test-repo-${String(next)}`
-  }
-  const repositoryDirectory = path.join(hookCase.temporaryPath, repositoryName)
-  mkdirSync(repositoryDirectory, { recursive: true })
-  gitOrThrow(hookCase, repositoryDirectory, ['init', '--quiet'])
-  gitOrThrow(hookCase, repositoryDirectory, ['config', 'user.email', 'test@example.com'])
-  gitOrThrow(hookCase, repositoryDirectory, ['config', 'user.name', 'Test User'])
-  gitOrThrow(hookCase, repositoryDirectory, ['config', 'commit.gpgsign', 'false'])
-  writeFileSync(path.join(repositoryDirectory, '.gitkeep'), '')
-  gitOrThrow(hookCase, repositoryDirectory, ['add', '.gitkeep'])
-  gitOrThrow(hookCase, repositoryDirectory, ['commit', '--quiet', '-m', 'initial commit'])
-  return repositoryDirectory
+  return stepSync('git のリポを用意する', () => {
+    let repositoryName = name
+    if (repositoryName === undefined) {
+      const next = (repositoryCounters.get(hookCase) ?? 0) + 1
+      repositoryCounters.set(hookCase, next)
+      repositoryName = `test-repo-${String(next)}`
+    }
+    const repositoryDirectory = path.join(hookCase.temporaryPath, repositoryName)
+    mkdirSync(repositoryDirectory, { recursive: true })
+    gitOrThrow(hookCase, repositoryDirectory, ['init', '--quiet'])
+    gitOrThrow(hookCase, repositoryDirectory, ['config', 'user.email', 'test@example.com'])
+    gitOrThrow(hookCase, repositoryDirectory, ['config', 'user.name', 'Test User'])
+    gitOrThrow(hookCase, repositoryDirectory, ['config', 'commit.gpgsign', 'false'])
+    writeFileSync(path.join(repositoryDirectory, '.gitkeep'), '')
+    gitOrThrow(hookCase, repositoryDirectory, ['add', '.gitkeep'])
+    gitOrThrow(hookCase, repositoryDirectory, ['commit', '--quiet', '-m', 'initial commit'])
+    return repositoryDirectory
+  })
 }
 
 const WORK_REMOTE_URL = 'https://github.com/owner/repo.git'
@@ -58,15 +61,17 @@ export interface WorkLayout {
 
 // base の .pecot/work には 1244/sub を、.pecot には work2 を作る。wt には .pecot/work の link だけを作る。
 export function workLayout(hookCase: HookCase): WorkLayout {
-  const base = gitRepository(hookCase, 'base')
-  const wt = path.join(hookCase.temporaryPath, 'wt')
-  gitOrThrow(hookCase, base, ['worktree', 'add', '-q', '-b', 'feat/x', wt])
-  const work = path.join(base, '.pecot', 'work')
-  mkdirSync(path.join(work, '1244', 'sub'), { recursive: true })
-  mkdirSync(path.join(base, '.pecot', 'work2'))
-  mkdirSync(path.join(wt, '.pecot'))
-  symlinkSync(path.relative(path.join(wt, '.pecot'), work), path.join(wt, '.pecot', 'work'))
-  return { base, wt, work, wtWork: path.join(wt, '.pecot', 'work') }
+  return stepSync('base と wt の worktree を用意する', () => {
+    const base = gitRepository(hookCase, 'base')
+    const wt = path.join(hookCase.temporaryPath, 'wt')
+    gitOrThrow(hookCase, base, ['worktree', 'add', '-q', '-b', 'feat/x', wt])
+    const work = path.join(base, '.pecot', 'work')
+    mkdirSync(path.join(work, '1244', 'sub'), { recursive: true })
+    mkdirSync(path.join(base, '.pecot', 'work2'))
+    mkdirSync(path.join(wt, '.pecot'))
+    symlinkSync(path.relative(path.join(wt, '.pecot'), work), path.join(wt, '.pecot', 'work'))
+    return { base, wt, work, wtWork: path.join(wt, '.pecot', 'work') }
+  })
 }
 
 // 引数を記録してから本物の git へ exec する。\t・\n はシェルの printf が解釈する。

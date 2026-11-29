@@ -13,6 +13,7 @@ import { runHookEntry } from './_helpers/run.js'
 import type { RunResult } from './_helpers/run.js'
 import { readOutput } from '../../../../../libs/interface-spec/src/vitest/attach.js'
 import { explains } from '../_helpers/explains.js'
+import { stepSync } from '../_helpers/step.js'
 
 const ENTRY = 'session-start-worktree-setup.sh'
 const COUNT_FILE = 'setup-count.txt'
@@ -32,11 +33,13 @@ const COUNTING_CONFIG = { setup_command: COUNTING_SETUP }
 
 // main worktree と、その下の .claude/worktrees/bold-oak の worktree を作る
 function claudeWorktree(hookCase: HookCase, config: Readonly<Record<string, unknown>>): Layout {
-  const main = gitRepository(hookCase, 'main')
-  writeWorktreeConfig(main, config)
-  const worktree = path.join(main, '.claude', 'worktrees', 'bold-oak')
-  gitOrThrow(hookCase, main, ['worktree', 'add', '-q', '-b', 'worktree-bold-oak', worktree])
-  return { main, worktree }
+  return stepSync('Claude Code の worktree を用意する', () => {
+    const main = gitRepository(hookCase, 'main')
+    writeWorktreeConfig(main, config)
+    const worktree = path.join(main, '.claude', 'worktrees', 'bold-oak')
+    gitOrThrow(hookCase, main, ['worktree', 'add', '-q', '-b', 'worktree-bold-oak', worktree])
+    return { main, worktree }
+  })
 }
 
 function startSession(hookCase: HookCase, cwd: string, source = 'startup'): RunResult {
@@ -59,12 +62,14 @@ describe('session-start-worktree-setup.sh', () => {
     hooksConfig(hookCase)
     const { worktree } = claudeWorktree(hookCase, COUNTING_CONFIG)
 
-    const result = startSession(hookCase, worktree)
+    const result = stepSync('.claude/worktrees の worktree で初めてセッションを開始する', () => startSession(hookCase, worktree))
 
-    expect(result.exitCode).toBe(0)
-    expect(result.stdout).toContain(`note: ran the worktree setup command: ${COUNTING_SETUP}`)
-    expect(runCount(worktree)).toBe(1)
-    expect(existsSync(gitPath(hookCase, worktree, 'pecot-worktree-setup'))).toBe(true)
+    stepSync('setup を流し印を置いたことを確かめる', () => {
+      expect(result.exitCode).toBe(0)
+      expect(result.stdout).toContain(`note: ran the worktree setup command: ${COUNTING_SETUP}`)
+      expect(runCount(worktree)).toBe(1)
+      expect(existsSync(gitPath(hookCase, worktree, 'pecot-worktree-setup'))).toBe(true)
+    })
   })
 
   it('印があると、もう一度は流さない', async () => {
@@ -73,12 +78,16 @@ describe('session-start-worktree-setup.sh', () => {
     hooksConfig(hookCase)
     const { worktree } = claudeWorktree(hookCase, COUNTING_CONFIG)
 
-    startSession(hookCase, worktree)
-    const second = startSession(hookCase, worktree, 'resume')
+    stepSync('最初のセッションを開始する', () => {
+      startSession(hookCase, worktree)
+    })
+    const second = stepSync('2 回目のセッションを開始する', () => startSession(hookCase, worktree, 'resume'))
 
-    expect(second.exitCode).toBe(0)
-    expect(second.stdout).toBe('')
-    expect(runCount(worktree)).toBe(1)
+    stepSync('setup を流し直さないことを確かめる', () => {
+      expect(second.exitCode).toBe(0)
+      expect(second.stdout).toBe('')
+      expect(runCount(worktree)).toBe(1)
+    })
   })
 
   it('setup が失敗すると、印を置かずに warning とログのパスを出し、次のセッション開始でもう一度流す', async () => {
@@ -87,17 +96,23 @@ describe('session-start-worktree-setup.sh', () => {
     hooksConfig(hookCase)
     const { worktree } = claudeWorktree(hookCase, { setup_command: `${COUNTING_SETUP}; echo broken >&2; exit 3` })
 
-    const first = startSession(hookCase, worktree)
-    const log = gitPath(hookCase, worktree, 'pecot-worktree-setup.log')
+    const first = stepSync('失敗する setup のセッションを開始する', () => startSession(hookCase, worktree))
+    const log = stepSync('ログのパスを求める', () => gitPath(hookCase, worktree, 'pecot-worktree-setup.log'))
 
-    expect(first.exitCode).toBe(0)
-    expect(first.stdout).toContain('warning: the worktree setup command failed (exit 3)')
-    expect(first.stdout).toContain(`log: ${log}`)
-    expect(readOutput(log)).toContain('broken')
-    expect(existsSync(gitPath(hookCase, worktree, 'pecot-worktree-setup'))).toBe(false)
+    stepSync('警告とログを出し印を置かないことを確かめる', () => {
+      expect(first.exitCode).toBe(0)
+      expect(first.stdout).toContain('warning: the worktree setup command failed (exit 3)')
+      expect(first.stdout).toContain(`log: ${log}`)
+      expect(readOutput(log)).toContain('broken')
+      expect(existsSync(gitPath(hookCase, worktree, 'pecot-worktree-setup'))).toBe(false)
+    })
 
-    startSession(hookCase, worktree, 'resume')
-    expect(runCount(worktree)).toBe(2)
+    stepSync('次のセッションを開始する', () => {
+      startSession(hookCase, worktree, 'resume')
+    })
+    stepSync('setup をもう一度流したことを確かめる', () => {
+      expect(runCount(worktree)).toBe(2)
+    })
   })
 
   it('setup_command_timeout を超えると、打ち切って印を置かずに warning を出す', async () => {
@@ -106,10 +121,12 @@ describe('session-start-worktree-setup.sh', () => {
     hooksConfig(hookCase)
     const { worktree } = claudeWorktree(hookCase, { setup_command: 'sleep 5', setup_command_timeout: 1 })
 
-    const result = startSession(hookCase, worktree)
+    const result = stepSync('timeout 付きの setup のセッションを開始する', () => startSession(hookCase, worktree))
 
-    expect(result.stdout).toContain('warning: the worktree setup command timed out after 1 seconds: sleep 5')
-    expect(existsSync(gitPath(hookCase, worktree, 'pecot-worktree-setup'))).toBe(false)
+    stepSync('setup_command_timeout で打ち切り、警告を出し印を置かないことを確かめる', () => {
+      expect(result.stdout).toContain('warning: the worktree setup command timed out after 1 seconds: sleep 5')
+      expect(existsSync(gitPath(hookCase, worktree, 'pecot-worktree-setup'))).toBe(false)
+    })
   })
 
   it.for([
@@ -121,30 +138,37 @@ describe('session-start-worktree-setup.sh', () => {
     hooksConfig(hookCase)
     const { worktree } = claudeWorktree(hookCase, config)
 
-    const result = runHookEntry(
+    const result = stepSync('上限を 1 秒にしてセッションを開始する', () => runHookEntry(
       hookCase,
       ENTRY,
       { hook_event_name: 'SessionStart', source: 'startup', cwd: worktree, session_id: 's1' },
       { cwd: worktree, env: { PECOT_WORKTREE_SETUP_LIMIT: '1' } },
-    )
+    ))
 
-    expect(result.stdout).toContain('warning: the worktree setup command timed out after 1 seconds: sleep 5')
-    expect(existsSync(gitPath(hookCase, worktree, 'pecot-worktree-setup'))).toBe(false)
+    stepSync('フックの上限で打ち切り、警告を出し印を置かないことを確かめる', () => {
+      expect(result.stdout).toContain('warning: the worktree setup command timed out after 1 seconds: sleep 5')
+      expect(existsSync(gitPath(hookCase, worktree, 'pecot-worktree-setup'))).toBe(false)
+    })
   })
 
   it('.claude/worktrees の外のサブ worktree では流さない', async () => {
     await explains('`session-start-worktree-setup.sh` のテストです。`.claude/worktrees` の外にある worktree でセッションを開始した場合に、setup を実行せず、何も出力しないことを確認します。')
     const hookCase = createHookCase()
     hooksConfig(hookCase)
-    const main = gitRepository(hookCase, 'main')
-    writeWorktreeConfig(main, { setup_command: COUNTING_SETUP })
-    const worktree = path.join(hookCase.temporaryPath, 'wt1', 'main')
-    gitOrThrow(hookCase, main, ['worktree', 'add', '-q', '-b', 'wt1', worktree])
+    const worktree = stepSync('.claude/worktrees の外の worktree を用意する', () => {
+      const main = gitRepository(hookCase, 'main')
+      writeWorktreeConfig(main, { setup_command: COUNTING_SETUP })
+      const created = path.join(hookCase.temporaryPath, 'wt1', 'main')
+      gitOrThrow(hookCase, main, ['worktree', 'add', '-q', '-b', 'wt1', created])
+      return created
+    })
 
-    const result = startSession(hookCase, worktree)
+    const result = stepSync('.claude/worktrees の外の worktree でセッションを開始する', () => startSession(hookCase, worktree))
 
-    expect(result.stdout).toBe('')
-    expect(runCount(worktree)).toBe(0)
+    stepSync('外の worktree で setup を流さないことを確かめる', () => {
+      expect(result.stdout).toBe('')
+      expect(runCount(worktree)).toBe(0)
+    })
   })
 
   it('main worktree では流さない', async () => {
@@ -153,10 +177,12 @@ describe('session-start-worktree-setup.sh', () => {
     hooksConfig(hookCase)
     const { main } = claudeWorktree(hookCase, COUNTING_CONFIG)
 
-    const result = startSession(hookCase, main)
+    const result = stepSync('main の worktree でセッションを開始する', () => startSession(hookCase, main))
 
-    expect(result.stdout).toBe('')
-    expect(runCount(main)).toBe(0)
+    stepSync('main の worktree で setup を流さないことを確かめる', () => {
+      expect(result.stdout).toBe('')
+      expect(runCount(main)).toBe(0)
+    })
   })
 
   it('compact のセッション開始では流さない', async () => {
@@ -165,10 +191,12 @@ describe('session-start-worktree-setup.sh', () => {
     hooksConfig(hookCase)
     const { worktree } = claudeWorktree(hookCase, COUNTING_CONFIG)
 
-    const result = startSession(hookCase, worktree, 'compact')
+    const result = stepSync('compact でセッションを開始する', () => startSession(hookCase, worktree, 'compact'))
 
-    expect(result.stdout).toBe('')
-    expect(runCount(worktree)).toBe(0)
+    stepSync('compact で setup を流さないことを確かめる', () => {
+      expect(result.stdout).toBe('')
+      expect(runCount(worktree)).toBe(0)
+    })
   })
 
   it('worktree-config.json に setup_command が無いと、何もしない', async () => {
@@ -177,21 +205,27 @@ describe('session-start-worktree-setup.sh', () => {
     hooksConfig(hookCase)
     const { worktree } = claudeWorktree(hookCase, {})
 
-    const result = startSession(hookCase, worktree)
+    const result = stepSync('setup_command の無い設定でセッションを開始する', () => startSession(hookCase, worktree))
 
-    expect(result.stdout).toBe('')
-    expect(existsSync(gitPath(hookCase, worktree, 'pecot-worktree-setup'))).toBe(false)
+    stepSync('setup_command が無いと何もしないことを確かめる', () => {
+      expect(result.stdout).toBe('')
+      expect(existsSync(gitPath(hookCase, worktree, 'pecot-worktree-setup'))).toBe(false)
+    })
   })
 
   it('hooks-config.json で worktree-setup を切ると、流さない', async () => {
     await explains('`session-start-worktree-setup.sh` のテストです。`hooks-config.json` で `worktree-setup` を `false` にした場合は、setup を実行せず、何も出力しないことを確認します。')
     const hookCase = createHookCase()
-    hooksConfig(hookCase).write({ 'worktree-setup': false })
+    stepSync('worktree-setup を無効にした設定を置く', () => {
+      hooksConfig(hookCase).write({ 'worktree-setup': false })
+    })
     const { worktree } = claudeWorktree(hookCase, COUNTING_CONFIG)
 
-    const result = startSession(hookCase, worktree)
+    const result = stepSync('worktree-setup を無効にした設定でセッションを開始する', () => startSession(hookCase, worktree))
 
-    expect(result.stdout).toBe('')
-    expect(runCount(worktree)).toBe(0)
+    stepSync('無効な設定で setup を流さないことを確かめる', () => {
+      expect(result.stdout).toBe('')
+      expect(runCount(worktree)).toBe(0)
+    })
   })
 })

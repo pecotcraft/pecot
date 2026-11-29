@@ -11,6 +11,7 @@ import type { HookCase } from '../_helpers/environment.js'
 import { runScript } from '../_helpers/run.js'
 import type { RunResult } from '../_helpers/run.js'
 import { explains } from '../../_helpers/explains.js'
+import { stepSync } from '../../_helpers/step.js'
 
 function makeEntry(entryDirectory: string, lines: readonly string[]): string {
   const entry = path.join(entryDirectory, 'entry.sh')
@@ -30,11 +31,13 @@ interface Directories {
 }
 
 function setUpDirectories(hookCase: HookCase): Directories {
-  const entryDirectory = path.join(hookCase.temporaryPath, 'entry')
-  const scriptsDirectory = path.join(hookCase.temporaryPath, 'scripts')
-  mkdirSync(entryDirectory, { recursive: true })
-  mkdirSync(scriptsDirectory, { recursive: true })
-  return { entryDirectory, scriptsDirectory }
+  return stepSync('エントリとスクリプトのディレクトリを用意する', () => {
+    const entryDirectory = path.join(hookCase.temporaryPath, 'entry')
+    const scriptsDirectory = path.join(hookCase.temporaryPath, 'scripts')
+    mkdirSync(entryDirectory, { recursive: true })
+    mkdirSync(scriptsDirectory, { recursive: true })
+    return { entryDirectory, scriptsDirectory }
+  })
 }
 
 function combined(result: RunResult): string {
@@ -44,67 +47,83 @@ function combined(result: RunResult): string {
 describe('エントリポイントのエッジケース', () => {
   it('呼ぶスクリプトが存在しないとき、終了コード 127 とスクリプト名のエラーを返す', async () => {
     await explains('`set -e` を使わないエントリポイントのテストです。呼び出すスクリプトが存在しない場合に、終了コード 127 を返し、エラーにスクリプト名（`nonexistent.sh`）を含めることを確認します。')
-    const hookCase = createHookCase()
+    const hookCase = stepSync('フックの試験環境を用意する', () => createHookCase())
     const { entryDirectory, scriptsDirectory } = setUpDirectories(hookCase)
-    const entry = makeEntry(entryDirectory, [`"${scriptsDirectory}/nonexistent.sh"`])
-    const result = runScript(hookCase, entry)
-    expect(result.exitCode).toBe(127)
-    // stderr にスクリプトのパスを含むエラーメッセージが出る（stdout と合わせて確かめる）
-    expect(combined(result)).toContain('nonexistent.sh')
+    const entry = stepSync('存在しないスクリプトを呼ぶエントリを置く', () => makeEntry(entryDirectory, [`"${scriptsDirectory}/nonexistent.sh"`]))
+    const result = stepSync('エントリを動かす', () => runScript(hookCase, entry))
+    stepSync('終了コードとエラーを比べる', () => {
+      expect(result.exitCode).toBe(127)
+      // stderr にスクリプトのパスを含むエラーメッセージが出る（stdout と合わせて確かめる）
+      expect(combined(result)).toContain('nonexistent.sh')
+    })
   })
 
   it('存在しないスクリプトの後に有効なスクリプトを呼ぶとき、終了コード 0 でその出力を返す', async () => {
     await explains('`set -e` を使わないエントリポイントのテストです。存在しないスクリプトの後ろに有効なスクリプトを呼び出す場合に、終了コード 0 で、有効なスクリプトの出力を返すことを確認します。')
-    const hookCase = createHookCase()
+    const hookCase = stepSync('フックの試験環境を用意する', () => createHookCase())
     const { entryDirectory, scriptsDirectory } = setUpDirectories(hookCase)
-    makeDummy(path.join(scriptsDirectory, 'valid.sh'), 'valid-output')
-    const entry = makeEntry(entryDirectory, [`"${scriptsDirectory}/nonexistent.sh"`, `"${scriptsDirectory}/valid.sh"`])
-    const result = runScript(hookCase, entry)
-    expect(result.exitCode).toBe(0)
-    expect(combined(result)).toContain('valid-output')
+    const entry = stepSync('存在しないスクリプトと有効なスクリプトを呼ぶエントリを置く', () => {
+      makeDummy(path.join(scriptsDirectory, 'valid.sh'), 'valid-output')
+      return makeEntry(entryDirectory, [`"${scriptsDirectory}/nonexistent.sh"`, `"${scriptsDirectory}/valid.sh"`])
+    })
+    const result = stepSync('エントリを動かす', () => runScript(hookCase, entry))
+    stepSync('終了コードと出力を比べる', () => {
+      expect(result.exitCode).toBe(0)
+      expect(combined(result)).toContain('valid-output')
+    })
   })
 
   it('呼ぶスクリプトがすべて存在しないとき、終了コード 127 ですべての名前をエラーに含める', async () => {
     await explains('`set -e` を使わないエントリポイントのテストです。呼び出すスクリプトがすべて存在しない場合に、終了コード 127 を返し、3 つのスクリプト名をすべてエラーに含めることを確認します。')
-    const hookCase = createHookCase()
+    const hookCase = stepSync('フックの試験環境を用意する', () => createHookCase())
     const { entryDirectory, scriptsDirectory } = setUpDirectories(hookCase)
-    const entry = makeEntry(entryDirectory, [
+    const entry = stepSync('存在しない 3 つのスクリプトを呼ぶエントリを置く', () => makeEntry(entryDirectory, [
       `"${scriptsDirectory}/missing1.sh"`,
       `"${scriptsDirectory}/missing2.sh"`,
       `"${scriptsDirectory}/missing3.sh"`,
-    ])
-    const result = runScript(hookCase, entry)
-    expect(result.exitCode).toBe(127)
-    expect(combined(result)).toContain('missing1.sh')
-    expect(combined(result)).toContain('missing2.sh')
-    expect(combined(result)).toContain('missing3.sh')
+    ]))
+    const result = stepSync('エントリを動かす', () => runScript(hookCase, entry))
+    stepSync('終了コードとエラーを比べる', () => {
+      expect(result.exitCode).toBe(127)
+      expect(combined(result)).toContain('missing1.sh')
+      expect(combined(result)).toContain('missing2.sh')
+      expect(combined(result)).toContain('missing3.sh')
+    })
   })
 
   it('呼ぶスクリプトに実行権限が無いとき、終了コード 126 を返し、スクリプトは実行しない', async () => {
     await explains('`set -e` を使わないエントリポイントのテストです。呼び出すスクリプトに実行権限が付いていない場合に、終了コード 126 を返し、そのスクリプトを実行しないことを確認します。')
-    const hookCase = createHookCase()
+    const hookCase = stepSync('フックの試験環境を用意する', () => createHookCase())
     const { entryDirectory, scriptsDirectory } = setUpDirectories(hookCase)
     const noPermission = path.join(scriptsDirectory, 'no_perm.sh')
-    writeFileSync(noPermission, '#!/bin/bash\necho "should-not-appear"\n')
-    chmodSync(noPermission, 0o644)
-    const entry = makeEntry(entryDirectory, [`"${noPermission}"`])
-    const result = runScript(hookCase, entry)
-    expect(result.exitCode).toBe(126)
-    expect(combined(result)).toContain('no_perm.sh')
-    expect(combined(result)).not.toContain('should-not-appear')
+    const entry = stepSync('実行権限の無いスクリプトを呼ぶエントリを置く', () => {
+      writeFileSync(noPermission, '#!/bin/bash\necho "should-not-appear"\n')
+      chmodSync(noPermission, 0o644)
+      return makeEntry(entryDirectory, [`"${noPermission}"`])
+    })
+    const result = stepSync('エントリを動かす', () => runScript(hookCase, entry))
+    stepSync('終了コードと出力を比べる', () => {
+      expect(result.exitCode).toBe(126)
+      expect(combined(result)).toContain('no_perm.sh')
+      expect(combined(result)).not.toContain('should-not-appear')
+    })
   })
 
   it('実行権限の無いスクリプトの後に有効なスクリプトを呼ぶとき、終了コード 0 でその出力を返す', async () => {
     await explains('`set -e` を使わないエントリポイントのテストです。実行権限のないスクリプトの後ろに有効なスクリプトを呼び出す場合に、終了コード 0 で、有効なスクリプトの出力を返すことを確認します。')
-    const hookCase = createHookCase()
+    const hookCase = stepSync('フックの試験環境を用意する', () => createHookCase())
     const { entryDirectory, scriptsDirectory } = setUpDirectories(hookCase)
-    const noPermission = path.join(scriptsDirectory, 'no_perm.sh')
-    writeFileSync(noPermission, '#!/bin/bash\necho "should-not-appear"\n')
-    chmodSync(noPermission, 0o644)
-    makeDummy(path.join(scriptsDirectory, 'valid_after.sh'), 'after-output')
-    const entry = makeEntry(entryDirectory, [`"${noPermission}"`, `"${scriptsDirectory}/valid_after.sh"`])
-    const result = runScript(hookCase, entry)
-    expect(result.exitCode).toBe(0)
-    expect(combined(result)).toContain('after-output')
+    const entry = stepSync('実行権限の無いスクリプトと有効なスクリプトを呼ぶエントリを置く', () => {
+      const noPermission = path.join(scriptsDirectory, 'no_perm.sh')
+      writeFileSync(noPermission, '#!/bin/bash\necho "should-not-appear"\n')
+      chmodSync(noPermission, 0o644)
+      makeDummy(path.join(scriptsDirectory, 'valid_after.sh'), 'after-output')
+      return makeEntry(entryDirectory, [`"${noPermission}"`, `"${scriptsDirectory}/valid_after.sh"`])
+    })
+    const result = stepSync('エントリを動かす', () => runScript(hookCase, entry))
+    stepSync('終了コードと出力を比べる', () => {
+      expect(result.exitCode).toBe(0)
+      expect(combined(result)).toContain('after-output')
+    })
   })
 })

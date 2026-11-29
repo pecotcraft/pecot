@@ -6,6 +6,7 @@ import yaml from 'js-yaml';
 import { validateSemantics } from '../lib/semantic-validator.ts';
 import { join } from 'node:path';
 import { explains } from '../../../../../../../../libs/interface-spec/src/vitest/explains.js';
+import { stepSync } from '../../../../../../../../libs/interface-spec/src/vitest/step.js';
 
 const REFS_DIR = join(import.meta.dirname, '../../_shared/tests/fixtures/deck/pages/_references');
 
@@ -27,9 +28,11 @@ describe('semantic-validator', () => {
           title: { min_chars: 5, max_chars: 18 },
         },
       };
-      const errors = validateSemantics(data, join(REFS_DIR, 'test.yaml'));
+      const errors = stepSync('validateSemantics で検証する', () => validateSemantics(data, join(REFS_DIR, 'test.yaml')));
       const minMaxErrors = errors.filter((e) => e.rule === 'text-constraints/min-max');
-      assert.equal(minMaxErrors.length, 0);
+      stepSync('結果を比べる', () => {
+        assert.equal(minMaxErrors.length, 0);
+      });
     });
 
     it('min_chars が max_chars より大きいと、エラーを返す', async () => {
@@ -40,9 +43,11 @@ describe('semantic-validator', () => {
           title: { min_chars: 50, max_chars: 5 },
         },
       };
-      const errors = validateSemantics(data, join(REFS_DIR, 'test.yaml'));
+      const errors = stepSync('validateSemantics で検証する', () => validateSemantics(data, join(REFS_DIR, 'test.yaml')));
       const minMaxErrors = errors.filter((e) => e.rule === 'text-constraints/min-max');
-      assert.equal(minMaxErrors.length, 1);
+      stepSync('結果を比べる', () => {
+        assert.equal(minMaxErrors.length, 1);
+      });
     });
 
     it('min_items が max_items より大きいと、エラーを返す', async () => {
@@ -53,9 +58,11 @@ describe('semantic-validator', () => {
           rows: { min_items: 7, max_items: 6 },
         },
       };
-      const errors = validateSemantics(data, join(REFS_DIR, 'test.yaml'));
+      const errors = stepSync('validateSemantics で検証する', () => validateSemantics(data, join(REFS_DIR, 'test.yaml')));
       const minMaxErrors = errors.filter((e) => e.rule === 'text-constraints/min-max');
-      assert.equal(minMaxErrors.length, 1);
+      stepSync('結果を比べる', () => {
+        assert.equal(minMaxErrors.length, 1);
+      });
     });
 
     it('min_items と max_items が等しいと、エラーを返さない', async () => {
@@ -66,9 +73,11 @@ describe('semantic-validator', () => {
           rows: { min_items: 3, max_items: 3 },
         },
       };
-      const errors = validateSemantics(data, join(REFS_DIR, 'test.yaml'));
+      const errors = stepSync('validateSemantics で検証する', () => validateSemantics(data, join(REFS_DIR, 'test.yaml')));
       const minMaxErrors = errors.filter((e) => e.rule === 'text-constraints/min-max');
-      assert.equal(minMaxErrors.length, 0);
+      stepSync('結果を比べる', () => {
+        assert.equal(minMaxErrors.length, 0);
+      });
     });
 
     it('text_constraints が空のオブジェクトだと、min-max の検証をしない', async () => {
@@ -77,9 +86,11 @@ describe('semantic-validator', () => {
         layout: 'test',
         text_constraints: {},
       };
-      const errors = validateSemantics(data, join(REFS_DIR, 'test.yaml'));
+      const errors = stepSync('validateSemantics で検証する', () => validateSemantics(data, join(REFS_DIR, 'test.yaml')));
       const minMaxErrors = errors.filter((e) => e.rule === 'text-constraints/min-max');
-      assert.equal(minMaxErrors.length, 0);
+      stepSync('結果を比べる', () => {
+        assert.equal(minMaxErrors.length, 0);
+      });
     });
   });
 
@@ -92,9 +103,11 @@ describe('semantic-validator', () => {
           chatMessages: { max_items: 6 },
         },
       };
-      const errors = validateSemantics(data, join(REFS_DIR, 'test.yaml'));
+      const errors = stepSync('validateSemantics で検証する', () => validateSemantics(data, join(REFS_DIR, 'test.yaml')));
       const keyErrors = errors.filter((e) => e.rule === 'text-constraints/allowed-keys');
-      assert.equal(keyErrors.length, 0);
+      stepSync('結果を比べる', () => {
+        assert.equal(keyErrors.length, 0);
+      });
     });
 
     it('制約のキーに min_items を使うと、エラーを返さない', async () => {
@@ -105,9 +118,11 @@ describe('semantic-validator', () => {
           rows: { min_items: 3, max_items: 6 },
         },
       };
-      const errors = validateSemantics(data, join(REFS_DIR, 'test.yaml'));
+      const errors = stepSync('validateSemantics で検証する', () => validateSemantics(data, join(REFS_DIR, 'test.yaml')));
       const keyErrors = errors.filter((e) => e.rule === 'text-constraints/allowed-keys');
-      assert.equal(keyErrors.length, 0);
+      stepSync('結果を比べる', () => {
+        assert.equal(keyErrors.length, 0);
+      });
     });
   });
 
@@ -136,38 +151,50 @@ describe('semantic-validator', () => {
 
     it('制約のキーに bold_required を使うと、allowed-keys のエラーを返さない', async () => {
       await explains('太字を必須にする `bold_required` のテストです。制約のキーに `bold_required` を使った場合に、`text-constraints/allowed-keys` のエラーが返らないことを確認します。');
-      const errors = validateSemantics(
+      const errors = stepSync('validateSemantics で検証する', () => validateSemantics(
         { layout: 'test', text_constraints: { title: { bold_required: true } } },
         join(REFS_DIR, 'test.yaml'),
-      );
-      assert.equal(errors.filter((e) => e.rule === 'text-constraints/allowed-keys').length, 0);
+      ));
+      stepSync('結果を比べる', () => {
+        assert.equal(errors.filter((e) => e.rule === 'text-constraints/allowed-keys').length, 0);
+      });
     });
 
     it('例の文に <strong> があると、エラーを返さない', async () => {
       await explains('太字を求める `text-constraints/bold-required` 規則のテストです。例の文が `<strong>` を含む場合に、エラーが返らないことを確認します。');
-      assert.equal(boldErrors(makeData(['"<strong>要点</strong>のある説明"'])).length, 0);
+      const errors = stepSync('太字の必須を検証する', () => boldErrors(makeData(['"<strong>要点</strong>のある説明"'])));
+      stepSync('結果を比べる', () => {
+        assert.equal(errors.length, 0);
+      });
     });
 
     it('例の文に太字の強調が無いと、エラーを返す', async () => {
       await explains('`text-constraints/bold-required` 規則のテストです。例の文に太字の強調が存在しない場合に、エラーが 1 件返り、項目名（`items[0].description`）がメッセージに含まれることを確認します。');
-      const errors = boldErrors(makeData(['"太字のない説明"']));
-      assert.equal(errors.length, 1);
-      assert.ok(errors[0].message.includes('items[0].description'));
+      const errors = stepSync('太字の必須を検証する', () => boldErrors(makeData(['"太字のない説明"'])));
+      stepSync('結果を比べる', () => {
+        assert.equal(errors.length, 1);
+        assert.ok(errors[0].message.includes('items[0].description'));
+      });
     });
 
     it('例の文が <strong> でなく <b> を使うと、エラーを返す', async () => {
       await explains('太字の記法として `<strong>` だけを認める規則のテストです。例の文が `<b>` を使っている場合に、太字がないものとして扱われ、エラーが 1 件返ることを確認します。');
-      assert.equal(boldErrors(makeData(['"<b>要点</b>のある説明"'])).length, 1);
+      const errors = stepSync('太字の必須を検証する', () => boldErrors(makeData(['"<b>要点</b>のある説明"'])));
+      stepSync('結果を比べる', () => {
+        assert.equal(errors.length, 1);
+      });
     });
 
     it('配列の要素に太字の無いものがあると、要素ごとにエラーを返す', async () => {
       await explains('配列の例の文に対する、`text-constraints/bold-required` 規則のテストです。太字のない要素（1 件目と 3 件目）ごとにエラーが返り、添字付きの項目名がメッセージに含まれることを確認します。');
-      const errors = boldErrors(
+      const errors = stepSync('太字の必須を検証する', () => boldErrors(
         makeData(['"太字なし"', '"<strong>要点</strong>あり"', '"これも太字なし"']),
-      );
-      assert.equal(errors.length, 2);
-      assert.ok(errors[0].message.includes('items[0].description'));
-      assert.ok(errors[1].message.includes('items[2].description'));
+      ));
+      stepSync('結果を比べる', () => {
+        assert.equal(errors.length, 2);
+        assert.ok(errors[0].message.includes('items[0].description'));
+        assert.ok(errors[1].message.includes('items[2].description'));
+      });
     });
 
     it('bold_required が無いと、太字の検証をしない', async () => {
@@ -182,7 +209,10 @@ describe('semantic-validator', () => {
           },
         ],
       };
-      assert.equal(boldErrors(data).length, 0);
+      const errors = stepSync('太字の必須を検証する', () => boldErrors(data));
+      stepSync('結果を比べる', () => {
+        assert.equal(errors.length, 0);
+      });
     });
   });
 
@@ -194,9 +224,11 @@ describe('semantic-validator', () => {
         includes: ['_common', '_footer'],
         text_constraints: {},
       };
-      const errors = validateSemantics(data, join(REFS_DIR, 'cover.yaml'));
+      const errors = stepSync('validateSemantics で検証する', () => validateSemantics(data, join(REFS_DIR, 'cover.yaml')));
       const includeErrors = errors.filter((e) => e.rule === 'includes/file-exists');
-      assert.equal(includeErrors.length, 0);
+      stepSync('結果を比べる', () => {
+        assert.equal(includeErrors.length, 0);
+      });
     });
 
     it('includes のファイルが存在しないと、エラーを返す', async () => {
@@ -206,10 +238,12 @@ describe('semantic-validator', () => {
         includes: ['_nonexistent'],
         text_constraints: {},
       };
-      const errors = validateSemantics(data, join(REFS_DIR, 'test.yaml'));
+      const errors = stepSync('validateSemantics で検証する', () => validateSemantics(data, join(REFS_DIR, 'test.yaml')));
       const includeErrors = errors.filter((e) => e.rule === 'includes/file-exists');
-      assert.equal(includeErrors.length, 1);
-      assert.ok(includeErrors[0].message.includes('_nonexistent'));
+      stepSync('結果を比べる', () => {
+        assert.equal(includeErrors.length, 1);
+        assert.ok(includeErrors[0].message.includes('_nonexistent'));
+      });
     });
   });
 
@@ -222,9 +256,11 @@ describe('semantic-validator', () => {
         props: { coverTitle: {}, eyebrow: {} },
         text_constraints: {},
       };
-      const errors = validateSemantics(data, join(REFS_DIR, 'cover.yaml'));
+      const errors = stepSync('validateSemantics で検証する', () => validateSemantics(data, join(REFS_DIR, 'cover.yaml')));
       const collisionErrors = errors.filter((e) => e.rule === 'includes/props-collision');
-      assert.equal(collisionErrors.length, 0);
+      stepSync('結果を比べる', () => {
+        assert.equal(collisionErrors.length, 0);
+      });
     });
 
     it('レイアウトの props が includes の props と重なると、エラーを返す', async () => {
@@ -235,11 +271,13 @@ describe('semantic-validator', () => {
         props: { description: {}, coverTitle: {} },
         text_constraints: {},
       };
-      const errors = validateSemantics(data, join(REFS_DIR, 'cover.yaml'));
+      const errors = stepSync('validateSemantics で検証する', () => validateSemantics(data, join(REFS_DIR, 'cover.yaml')));
       const collisionErrors = errors.filter((e) => e.rule === 'includes/props-collision');
-      assert.equal(collisionErrors.length, 1);
-      assert.ok(collisionErrors[0].message.includes('description'));
-      assert.ok(collisionErrors[0].message.includes('_header'));
+      stepSync('結果を比べる', () => {
+        assert.equal(collisionErrors.length, 1);
+        assert.ok(collisionErrors[0].message.includes('description'));
+        assert.ok(collisionErrors[0].message.includes('_header'));
+      });
     });
 
     it('複数の includes と props が重なると、重なりごとにエラーを返す', async () => {
@@ -250,9 +288,11 @@ describe('semantic-validator', () => {
         props: { sensitivity: {}, description: {} },
         text_constraints: {},
       };
-      const errors = validateSemantics(data, join(REFS_DIR, 'cover.yaml'));
+      const errors = stepSync('validateSemantics で検証する', () => validateSemantics(data, join(REFS_DIR, 'cover.yaml')));
       const collisionErrors = errors.filter((e) => e.rule === 'includes/props-collision');
-      assert.equal(collisionErrors.length, 2);
+      stepSync('結果を比べる', () => {
+        assert.equal(collisionErrors.length, 2);
+      });
     });
 
     it('レイアウトが props を持たないと、props の重なりを検証しない', async () => {
@@ -262,9 +302,11 @@ describe('semantic-validator', () => {
         includes: ['_common', '_footer'],
         text_constraints: {},
       };
-      const errors = validateSemantics(data, join(REFS_DIR, 'end.yaml'));
+      const errors = stepSync('validateSemantics で検証する', () => validateSemantics(data, join(REFS_DIR, 'end.yaml')));
       const collisionErrors = errors.filter((e) => e.rule === 'includes/props-collision');
-      assert.equal(collisionErrors.length, 0);
+      stepSync('結果を比べる', () => {
+        assert.equal(collisionErrors.length, 0);
+      });
     });
 
     it('includes のファイルが props を持たないと、props の重なりを検証しない', async () => {
@@ -275,9 +317,11 @@ describe('semantic-validator', () => {
         props: { description: {} },
         text_constraints: {},
       };
-      const errors = validateSemantics(data, join(REFS_DIR, 'test.yaml'));
+      const errors = stepSync('validateSemantics で検証する', () => validateSemantics(data, join(REFS_DIR, 'test.yaml')));
       const collisionErrors = errors.filter((e) => e.rule === 'includes/props-collision');
-      assert.equal(collisionErrors.length, 0);
+      stepSync('結果を比べる', () => {
+        assert.equal(collisionErrors.length, 0);
+      });
     });
   });
 
@@ -293,9 +337,11 @@ describe('semantic-validator', () => {
           items: { type: 'Array', description: 'Item list', same_length_as: 'rows' },
         },
       };
-      const errors = validateSemantics(data, join(REFS_DIR, 'test.yaml'));
+      const errors = stepSync('validateSemantics で検証する', () => validateSemantics(data, join(REFS_DIR, 'test.yaml')));
       const targetErrors = errors.filter((e) => e.rule === 'same-length-as/target-exists');
-      assert.equal(targetErrors.length, 0);
+      stepSync('結果を比べる', () => {
+        assert.equal(targetErrors.length, 0);
+      });
     });
 
     it('same_length_as がドット区切りで入れ子の配列の props を指すと、エラーを返さない', async () => {
@@ -323,9 +369,11 @@ describe('semantic-validator', () => {
           },
         },
       };
-      const errors = validateSemantics(data, join(REFS_DIR, 'test.yaml'));
+      const errors = stepSync('validateSemantics で検証する', () => validateSemantics(data, join(REFS_DIR, 'test.yaml')));
       const targetErrors = errors.filter((e) => e.rule === 'same-length-as/target-exists');
-      assert.equal(targetErrors.length, 0);
+      stepSync('結果を比べる', () => {
+        assert.equal(targetErrors.length, 0);
+      });
     });
 
     it('same_length_as が存在しない props のパスを指すと、エラーを返す', async () => {
@@ -342,10 +390,12 @@ describe('semantic-validator', () => {
           },
         },
       };
-      const errors = validateSemantics(data, join(REFS_DIR, 'test.yaml'));
+      const errors = stepSync('validateSemantics で検証する', () => validateSemantics(data, join(REFS_DIR, 'test.yaml')));
       const targetErrors = errors.filter((e) => e.rule === 'same-length-as/target-exists');
-      assert.equal(targetErrors.length, 1);
-      assert.ok(targetErrors[0].message.includes('statContent.rowss'));
+      stepSync('結果を比べる', () => {
+        assert.equal(targetErrors.length, 1);
+        assert.ok(targetErrors[0].message.includes('statContent.rowss'));
+      });
     });
 
     it('props を宣言していないと、same_length_as を検証しない', async () => {
@@ -355,18 +405,22 @@ describe('semantic-validator', () => {
         includes: [],
         text_constraints: {},
       };
-      const errors = validateSemantics(data, join(REFS_DIR, 'test.yaml'));
+      const errors = stepSync('validateSemantics で検証する', () => validateSemantics(data, join(REFS_DIR, 'test.yaml')));
       const targetErrors = errors.filter((e) => e.rule === 'same-length-as/target-exists');
-      assert.equal(targetErrors.length, 0);
+      stepSync('結果を比べる', () => {
+        assert.equal(targetErrors.length, 0);
+      });
     });
 
     it('stat-readout.yaml の readout.items の same_length_as が statContent.rows を指すと、エラーを返さない', async () => {
       await explains('fixture deck の `stat-readout.yaml` を渡すテストです。`readout.items` の `same_length_as` が `statContent.rows` を指していて、エラーが返らないことを確認します。');
       const yamlContent = readFileSync(join(REFS_DIR, 'stat-readout.yaml'), 'utf-8');
       const data = yaml.load(yamlContent) as Record<string, unknown>;
-      const errors = validateSemantics(data, join(REFS_DIR, 'stat-readout.yaml'));
+      const errors = stepSync('validateSemantics で検証する', () => validateSemantics(data, join(REFS_DIR, 'stat-readout.yaml')));
       const targetErrors = errors.filter((e) => e.rule === 'same-length-as/target-exists');
-      assert.equal(targetErrors.length, 0);
+      stepSync('結果を比べる', () => {
+        assert.equal(targetErrors.length, 0);
+      });
     });
   });
 
@@ -378,9 +432,11 @@ describe('semantic-validator', () => {
         includes: ['_common'],
         text_constraints: {},
       };
-      const errors = validateSemantics(data, join(REFS_DIR, 'cover.yaml'));
+      const errors = stepSync('validateSemantics で検証する', () => validateSemantics(data, join(REFS_DIR, 'cover.yaml')));
       const matchErrors = errors.filter((e) => e.rule === 'layout/filename-match');
-      assert.equal(matchErrors.length, 0);
+      stepSync('結果を比べる', () => {
+        assert.equal(matchErrors.length, 0);
+      });
     });
 
     it('layout がファイル名と一致しないと、エラーを返す', async () => {
@@ -390,9 +446,11 @@ describe('semantic-validator', () => {
         includes: ['_common'],
         text_constraints: {},
       };
-      const errors = validateSemantics(data, join(REFS_DIR, 'cover.yaml'));
+      const errors = stepSync('validateSemantics で検証する', () => validateSemantics(data, join(REFS_DIR, 'cover.yaml')));
       const matchErrors = errors.filter((e) => e.rule === 'layout/filename-match');
-      assert.equal(matchErrors.length, 1);
+      stepSync('結果を比べる', () => {
+        assert.equal(matchErrors.length, 1);
+      });
     });
   });
 
@@ -431,38 +489,44 @@ describe('semantic-validator', () => {
     it('語彙の形が正しい _common.yaml を渡すと、エラーを返さない', async () => {
       await explains('`_common.yaml` のレイアウトの分類（`layout_categories`）の語彙を検証するテストです。語彙の形が正しい場合に、エラーが返らないことを確認します。');
       withRefsDir({}, (refsDir) => {
-        const errors = validateSemantics(
+        const errors = stepSync('validateSemantics で検証する', () => validateSemantics(
           vocabulary([FIGURE, TABLE]),
           join(refsDir, '_common.yaml'),
-        );
-        assert.deepEqual(errors, []);
+        ));
+        stepSync('結果を比べる', () => {
+          assert.deepEqual(errors, []);
+        });
       });
     });
 
     it('layout_categories が無いと、エラーを返す', async () => {
       await explains('`_common.yaml` の語彙のテストです。`layout_categories` が存在しない場合に、`category/known` のエラーが 1 件返り、メッセージに `layout_categories` を含むことを確認します。');
       withRefsDir({}, (refsDir) => {
-        const errors = validateSemantics(
+        const errors = stepSync('validateSemantics で検証する', () => validateSemantics(
           { description: 'shared' },
           join(refsDir, '_common.yaml'),
-        );
+        ));
         const categoryErrors = errors.filter((e) => e.rule === 'category/known');
-        assert.equal(categoryErrors.length, 1);
-        assert.ok(categoryErrors[0].message.includes('layout_categories'));
-        assert.ok(categoryErrors[0].message.includes('slide_sync'));
+        stepSync('結果を比べる', () => {
+          assert.equal(categoryErrors.length, 1);
+          assert.ok(categoryErrors[0].message.includes('layout_categories'));
+          assert.ok(categoryErrors[0].message.includes('slide_sync'));
+        });
       });
     });
 
     it('layout_categories の id が重複すると、エラーを返す', async () => {
       await explains('`_common.yaml` の語彙を検証するテストです。`layout_categories` の `id` が重複している場合に、`category/known` のエラーが 1 件返り、メッセージに `duplicate` が含まれることを確認します。');
       withRefsDir({}, (refsDir) => {
-        const errors = validateSemantics(
+        const errors = stepSync('validateSemantics で検証する', () => validateSemantics(
           vocabulary([FIGURE, TABLE, { ...FIGURE, label: '図（重複）' }]),
           join(refsDir, '_common.yaml'),
-        );
+        ));
         const categoryErrors = errors.filter((e) => e.rule === 'category/known');
-        assert.equal(categoryErrors.length, 1);
-        assert.ok(categoryErrors[0].message.includes('duplicate'));
+        stepSync('結果を比べる', () => {
+          assert.equal(categoryErrors.length, 1);
+          assert.ok(categoryErrors[0].message.includes('duplicate'));
+        });
       });
     });
 
@@ -471,8 +535,10 @@ describe('semantic-validator', () => {
       const common = yaml.load(
         readFileSync(join(REFS_DIR, '_common.yaml'), 'utf-8'),
       ) as Record<string, unknown>;
-      const errors = validateSemantics(common, join(REFS_DIR, '_common.yaml'));
-      assert.deepEqual(errors, []);
+      const errors = stepSync('validateSemantics で検証する', () => validateSemantics(common, join(REFS_DIR, '_common.yaml')));
+      stepSync('結果を比べる', () => {
+        assert.deepEqual(errors, []);
+      });
     });
   });
 
@@ -504,25 +570,29 @@ describe('semantic-validator', () => {
     it('category が _common.yaml に宣言されていると、エラーを返さない', async () => {
       await explains('レイアウトの `category` が語彙に宣言されているかを検証する、`category/known` 規則のテストです。`category` が `_common.yaml` に宣言されている場合に、エラーが返らないことを確認します。');
       withRefsDir(VALID_COMMON, (refsDir) => {
-        const errors = validateSemantics(
+        const errors = stepSync('validateSemantics で検証する', () => validateSemantics(
           { layout: 'test', category: 'figure' },
           join(refsDir, 'test.yaml'),
-        );
-        assert.deepEqual(errors.filter((e) => e.rule === 'category/known'), []);
+        ));
+        stepSync('結果を比べる', () => {
+          assert.deepEqual(errors.filter((e) => e.rule === 'category/known'), []);
+        });
       });
     });
 
     it('category が layout_categories に無いと、エラーを返す', async () => {
       await explains('`category/known` 規則のテストです。宣言されていない `category`（`bogus`）を指定した場合に、エラーが 1 件返り、指定した値と `slide_sync` がメッセージに含まれることを確認します。');
       withRefsDir(VALID_COMMON, (refsDir) => {
-        const errors = validateSemantics(
+        const errors = stepSync('validateSemantics で検証する', () => validateSemantics(
           { layout: 'test', category: 'bogus' },
           join(refsDir, 'test.yaml'),
-        );
+        ));
         const categoryErrors = errors.filter((e) => e.rule === 'category/known');
-        assert.equal(categoryErrors.length, 1);
-        assert.ok(categoryErrors[0].message.includes('bogus'));
-        assert.ok(categoryErrors[0].message.includes('slide_sync'));
+        stepSync('結果を比べる', () => {
+          assert.equal(categoryErrors.length, 1);
+          assert.ok(categoryErrors[0].message.includes('bogus'));
+          assert.ok(categoryErrors[0].message.includes('slide_sync'));
+        });
       });
     });
 
@@ -531,59 +601,70 @@ describe('semantic-validator', () => {
     it('隣の _common.yaml が無いと、category のエラーを返さない', async () => {
       await explains('`category/known` 規則のテストです。隣の `_common.yaml` が存在しない場合に、レイアウトごとに重複して報告しないよう、`category/` 系のエラーを返さないことを確認します。');
       withRefsDir(null, (refsDir) => {
-        const errors = validateSemantics(
+        const errors = stepSync('validateSemantics で検証する', () => validateSemantics(
           { layout: 'test', category: 'figure' },
           join(refsDir, 'test.yaml'),
-        );
-        assert.deepEqual(errors.filter((e) => e.rule.startsWith('category/')), []);
+        ));
+        stepSync('結果を比べる', () => {
+          assert.deepEqual(errors.filter((e) => e.rule.startsWith('category/')), []);
+        });
       });
     });
 
     it('_common.yaml に layout_categories が無いと、レイアウト側は category のエラーを返さず、_common.yaml 自身が報告する', async () => {
       await explains('`_common.yaml` に `layout_categories` が存在しない場合のテストです。レイアウト側ではエラーが返らず、`_common.yaml` 自身の検証でだけ 1 件返ることを確認します。');
       withRefsDir('description: shared\n', (refsDir) => {
-        const fromLayout = validateSemantics(
+        const fromLayout = stepSync('validateSemantics で検証する', () => validateSemantics(
           { layout: 'test', category: 'figure' },
           join(refsDir, 'test.yaml'),
-        );
-        assert.deepEqual(fromLayout.filter((e) => e.rule.startsWith('category/')), []);
-
-        const fromCommon = validateSemantics(
+        ));
+        stepSync('結果を比べる', () => {
+          assert.deepEqual(fromLayout.filter((e) => e.rule.startsWith('category/')), []);
+        });
+        const fromCommon = stepSync('validateSemantics で検証する', () => validateSemantics(
           { description: 'shared' },
           join(refsDir, '_common.yaml'),
-        );
+        ));
         const categoryErrors = fromCommon.filter((e) => e.rule === 'category/known');
-        assert.equal(categoryErrors.length, 1);
-        assert.ok(categoryErrors[0].message.includes('layout_categories'));
+        stepSync('結果を比べる', () => {
+          assert.equal(categoryErrors.length, 1);
+          assert.ok(categoryErrors[0].message.includes('layout_categories'));
+        });
       });
     });
 
     it('category の無い hidden のレイアウトだと、category の検証をしない', async () => {
       await explains('`category` を持たない `hidden` のレイアウトの場合に、`category/known` の検証が行われないことを確認します。');
       withRefsDir(null, (refsDir) => {
-        const errors = validateSemantics(
+        const errors = stepSync('validateSemantics で検証する', () => validateSemantics(
           { layout: 'test', status: 'hidden' },
           join(refsDir, 'test.yaml'),
-        );
-        assert.deepEqual(errors.filter((e) => e.rule === 'category/known'), []);
+        ));
+        stepSync('結果を比べる', () => {
+          assert.deepEqual(errors.filter((e) => e.rule === 'category/known'), []);
+        });
       });
     });
 
     it('category が無いと、category/known では報告しない', async () => {
       await explains('`category` が指定されていない場合に、`category/known` のエラーが返らないことを確認します。');
       withRefsDir(VALID_COMMON, (refsDir) => {
-        const errors = validateSemantics({ layout: 'test' }, join(refsDir, 'test.yaml'));
-        assert.deepEqual(errors.filter((e) => e.rule === 'category/known'), []);
+        const errors = stepSync('validateSemantics で検証する', () => validateSemantics({ layout: 'test' }, join(refsDir, 'test.yaml')));
+        stepSync('結果を比べる', () => {
+          assert.deepEqual(errors.filter((e) => e.rule === 'category/known'), []);
+        });
       });
     });
 
     it('category が fixture deck の _common.yaml にあるレイアウトだと、エラーを返さない', async () => {
       await explains('fixture deck の `_common.yaml` に宣言された `category` を持つレイアウト（`two-column`）の場合に、エラーが返らないことを確認します。');
-      const errors = validateSemantics(
+      const errors = stepSync('validateSemantics で検証する', () => validateSemantics(
         { layout: 'two-column', category: 'two-column' },
         join(REFS_DIR, 'two-column.yaml'),
-      );
-      assert.deepEqual(errors.filter((e) => e.rule === 'category/known'), []);
+      ));
+      stepSync('結果を比べる', () => {
+        assert.deepEqual(errors.filter((e) => e.rule === 'category/known'), []);
+      });
     });
   });
 
@@ -595,8 +676,10 @@ describe('semantic-validator', () => {
         description: 'Common properties',
         props: { sensitivity: {} },
       };
-      const errors = validateSemantics(data, join(REFS_DIR, '_header.yaml'));
-      assert.equal(errors.length, 0);
+      const errors = stepSync('validateSemantics で検証する', () => validateSemantics(data, join(REFS_DIR, '_header.yaml')));
+      stepSync('結果を比べる', () => {
+        assert.equal(errors.length, 0);
+      });
     });
   });
 
@@ -646,9 +729,11 @@ describe('semantic-validator', () => {
         layout: 'ganttchart',
         examples: [makeGanttExample({ tasks: makeTasks(11), withTitle: true })],
       };
-      const errors = validateSemantics(data, join(REFS_DIR, 'ganttchart.yaml'));
+      const errors = stepSync('validateSemantics で検証する', () => validateSemantics(data, join(REFS_DIR, 'ganttchart.yaml')));
       const ganttErrors = errors.filter((e) => e.rule === 'ganttchart/max-tasks');
-      assert.equal(ganttErrors.length, 0);
+      stepSync('結果を比べる', () => {
+        assert.equal(ganttErrors.length, 0);
+      });
     });
 
     it('タスクが 11 件を超えると、エラーを返す', async () => {
@@ -657,11 +742,13 @@ describe('semantic-validator', () => {
         layout: 'ganttchart',
         examples: [makeGanttExample({ tasks: makeTasks(12), withTitle: true })],
       };
-      const errors = validateSemantics(data, join(REFS_DIR, 'ganttchart.yaml'));
+      const errors = stepSync('validateSemantics で検証する', () => validateSemantics(data, join(REFS_DIR, 'ganttchart.yaml')));
       const ganttErrors = errors.filter((e) => e.rule === 'ganttchart/max-tasks');
-      assert.equal(ganttErrors.length, 1);
-      assert.ok(ganttErrors[0].message.includes('12'));
-      assert.ok(ganttErrors[0].message.includes('11'));
+      stepSync('結果を比べる', () => {
+        assert.equal(ganttErrors.length, 1);
+        assert.ok(ganttErrors[0].message.includes('12'));
+        assert.ok(ganttErrors[0].message.includes('11'));
+      });
     });
 
     it('titleContent が無くても、タスクが 11 件を超えるとエラーを返す', async () => {
@@ -670,11 +757,13 @@ describe('semantic-validator', () => {
         layout: 'ganttchart',
         examples: [makeGanttExample({ tasks: makeTasks(12), withTitle: false })],
       };
-      const errors = validateSemantics(data, join(REFS_DIR, 'ganttchart.yaml'));
+      const errors = stepSync('validateSemantics で検証する', () => validateSemantics(data, join(REFS_DIR, 'ganttchart.yaml')));
       const ganttErrors = errors.filter((e) => e.rule === 'ganttchart/max-tasks');
-      assert.equal(ganttErrors.length, 1);
-      assert.ok(ganttErrors[0].message.includes('12'));
-      assert.ok(ganttErrors[0].message.includes('11'));
+      stepSync('結果を比べる', () => {
+        assert.equal(ganttErrors.length, 1);
+        assert.ok(ganttErrors[0].message.includes('12'));
+        assert.ok(ganttErrors[0].message.includes('11'));
+      });
     });
 
     it('子のタスクを再帰で数えて上限以内だと、エラーを返さない', async () => {
@@ -691,9 +780,11 @@ describe('semantic-validator', () => {
         layout: 'ganttchart',
         examples: [makeGanttExample({ tasks, withTitle: false })],
       };
-      const errors = validateSemantics(data, join(REFS_DIR, 'ganttchart.yaml'));
+      const errors = stepSync('validateSemantics で検証する', () => validateSemantics(data, join(REFS_DIR, 'ganttchart.yaml')));
       const ganttErrors = errors.filter((e) => e.rule === 'ganttchart/max-tasks');
-      assert.equal(ganttErrors.length, 0);
+      stepSync('結果を比べる', () => {
+        assert.equal(ganttErrors.length, 0);
+      });
     });
 
     it('子のタスクを再帰で数えて上限を超えると、エラーを返す', async () => {
@@ -722,10 +813,12 @@ describe('semantic-validator', () => {
         layout: 'ganttchart',
         examples: [makeGanttExample({ tasks, withTitle: true })],
       };
-      const errors = validateSemantics(data, join(REFS_DIR, 'ganttchart.yaml'));
+      const errors = stepSync('validateSemantics で検証する', () => validateSemantics(data, join(REFS_DIR, 'ganttchart.yaml')));
       const ganttErrors = errors.filter((e) => e.rule === 'ganttchart/max-tasks');
-      assert.equal(ganttErrors.length, 1);
-      assert.ok(ganttErrors[0].message.includes('12'));
+      stepSync('結果を比べる', () => {
+        assert.equal(ganttErrors.length, 1);
+        assert.ok(ganttErrors[0].message.includes('12'));
+      });
     });
 
     it('ganttchart 以外のレイアウトだと、検証しない', async () => {
@@ -740,9 +833,11 @@ describe('semantic-validator', () => {
           },
         ],
       };
-      const errors = validateSemantics(data, join(REFS_DIR, 'ganttchart.yaml'));
+      const errors = stepSync('validateSemantics で検証する', () => validateSemantics(data, join(REFS_DIR, 'ganttchart.yaml')));
       const ganttErrors = errors.filter((e) => e.rule === 'ganttchart/max-tasks');
-      assert.equal(ganttErrors.length, 0);
+      stepSync('結果を比べる', () => {
+        assert.equal(ganttErrors.length, 0);
+      });
     });
   });
 
@@ -755,8 +850,10 @@ describe('semantic-validator', () => {
           coverTitle1: { min_chars: 1, max_chars: 100 },
         },
       };
-      const errors = validateSemantics(data, join(REFS_DIR, 'cover.yaml'));
-      assert.ok(Array.isArray(errors));
+      const errors = stepSync('validateSemantics で検証する', () => validateSemantics(data, join(REFS_DIR, 'cover.yaml')));
+      stepSync('結果を比べる', () => {
+        assert.ok(Array.isArray(errors));
+      });
     });
 
     it('_presentations のディレクトリが無いと、text-violation のエラーを返さない', async () => {
@@ -768,9 +865,11 @@ describe('semantic-validator', () => {
         },
       };
       const fakeRefsDir = join(import.meta.dirname, 'fake-nonexistent-refs');
-      const errors = validateSemantics(data, join(fakeRefsDir, 'test.yaml'));
+      const errors = stepSync('validateSemantics で検証する', () => validateSemantics(data, join(fakeRefsDir, 'test.yaml')));
       const textErrors = errors.filter((e) => e.rule === 'text-constraints/text-violation');
-      assert.equal(textErrors.length, 0);
+      stepSync('結果を比べる', () => {
+        assert.equal(textErrors.length, 0);
+      });
     });
   });
   describe('一時ディレクトリの構成を走査する検証', () => {
@@ -803,30 +902,36 @@ describe('semantic-validator', () => {
         layout: 'test',
         text_constraints: { a: null, b: 'str', c: { min_chars: 'x', max_chars: 3 } },
       };
-      const errors = validateSemantics(data, join(REFS_DIR, 'test.yaml'));
-      assert.deepEqual(
-        errors.filter((e) => e.rule.startsWith('text-constraints/')),
-        [],
-      );
+      const errors = stepSync('validateSemantics で検証する', () => validateSemantics(data, join(REFS_DIR, 'test.yaml')));
+      stepSync('結果を比べる', () => {
+        assert.deepEqual(
+          errors.filter((e) => e.rule.startsWith('text-constraints/')),
+          [],
+        );
+      });
     });
 
     it('text_constraints が配列・文字列・オブジェクトのどれでもないと、検証を読み飛ばす', async () => {
       await explains('`text_constraints` がオブジェクトでない（文字列などの）場合に、`text-constraints/` 系の検証が行われず、エラーが返らないことを確認します。');
       const data = { layout: 'test', text_constraints: 'oops' as unknown as Record<string, unknown> };
-      const errors = validateSemantics(data, join(REFS_DIR, 'test.yaml'));
-      assert.deepEqual(
-        errors.filter((e) => e.rule.startsWith('text-constraints/')),
-        [],
-      );
+      const errors = stepSync('validateSemantics で検証する', () => validateSemantics(data, join(REFS_DIR, 'test.yaml')));
+      stepSync('結果を比べる', () => {
+        assert.deepEqual(
+          errors.filter((e) => e.rule.startsWith('text-constraints/')),
+          [],
+        );
+      });
     });
 
     it('許可されていない制約のキーがあると、キーを含むエラーを返す', async () => {
       await explains('制約が指定できないキー（`bogus`）を持つ場合、`text-constraints/allowed-keys` のエラーが 1 件返り、メッセージにキー名を含むことを確認します。');
       const data = { layout: 'test', text_constraints: { title: { max_chars: 5, bogus: 1 } } };
-      const errors = validateSemantics(data, join(REFS_DIR, 'test.yaml'));
+      const errors = stepSync('validateSemantics で検証する', () => validateSemantics(data, join(REFS_DIR, 'test.yaml')));
       const keyErrors = errors.filter((e) => e.rule === 'text-constraints/allowed-keys');
-      assert.equal(keyErrors.length, 1);
-      assert.ok(keyErrors[0].message.includes('title: key not allowed: bogus'));
+      stepSync('結果を比べる', () => {
+        assert.equal(keyErrors.length, 1);
+        assert.ok(keyErrors[0].message.includes('title: key not allowed: bogus'));
+      });
     });
 
     it('includes のファイルが yaml として読めないと、props の重なりを検証せずに続ける', async () => {
@@ -835,8 +940,10 @@ describe('semantic-validator', () => {
       try {
         writeFileSync(join(t.refsDir, 'shared.yaml'), 'props: [unclosed');
         const data = { layout: 'lay', includes: ['shared'], props: { a: {} } };
-        const errors = validateSemantics(data, t.refPath('lay'));
-        assert.equal(errors.filter((e) => e.rule === 'includes/props-collision').length, 0);
+        const errors = stepSync('validateSemantics で検証する', () => validateSemantics(data, t.refPath('lay')));
+        stepSync('結果を比べる', () => {
+          assert.equal(errors.filter((e) => e.rule === 'includes/props-collision').length, 0);
+        });
       } finally {
         t.cleanup();
       }
@@ -848,8 +955,10 @@ describe('semantic-validator', () => {
       try {
         writeFileSync(join(t.refsDir, 'shared.yaml'), 'props:\n  other:\n    type: string\n');
         const data = { layout: 'lay', includes: ['shared'], props: { a: { type: 'string' } } };
-        const errors = validateSemantics(data, t.refPath('lay'));
-        assert.equal(errors.filter((e) => e.rule === 'includes/props-collision').length, 0);
+        const errors = stepSync('validateSemantics で検証する', () => validateSemantics(data, t.refPath('lay')));
+        stepSync('結果を比べる', () => {
+          assert.equal(errors.filter((e) => e.rule === 'includes/props-collision').length, 0);
+        });
       } finally {
         t.cleanup();
       }
@@ -862,8 +971,10 @@ describe('semantic-validator', () => {
         includes: 'shared' as unknown as string[],
         props: { a: {} },
       };
-      const errors = validateSemantics(data, join(REFS_DIR, 'test.yaml'));
-      assert.equal(errors.filter((e) => e.rule.startsWith('includes/')).length, 0);
+      const errors = stepSync('validateSemantics で検証する', () => validateSemantics(data, join(REFS_DIR, 'test.yaml')));
+      stepSync('結果を比べる', () => {
+        assert.equal(errors.filter((e) => e.rule.startsWith('includes/')).length, 0);
+      });
     });
 
     it('_common.yaml が yaml として読めないと、category/known を返さない', async () => {
@@ -872,8 +983,10 @@ describe('semantic-validator', () => {
       try {
         writeFileSync(join(t.refsDir, '_common.yaml'), 'layout_categories: [unclosed');
         const data = { layout: 'lay', category: 'anything' };
-        const errors = validateSemantics(data, t.refPath('lay'));
-        assert.equal(errors.filter((e) => e.rule === 'category/known').length, 0);
+        const errors = stepSync('validateSemantics で検証する', () => validateSemantics(data, t.refPath('lay')));
+        stepSync('結果を比べる', () => {
+          assert.equal(errors.filter((e) => e.rule === 'category/known').length, 0);
+        });
       } finally {
         t.cleanup();
       }
@@ -887,12 +1000,16 @@ describe('semantic-validator', () => {
           join(t.refsDir, '_common.yaml'),
           'layout_categories:\n  - id: known\n  - null\n  - name: noid\n  - id: 5\n',
         );
-        const ok = validateSemantics({ layout: 'lay', category: 'known' }, t.refPath('lay'));
-        assert.equal(ok.filter((e) => e.rule === 'category/known').length, 0);
-        const ng = validateSemantics({ layout: 'lay', category: 'other' }, t.refPath('lay'));
+        const ok = stepSync('validateSemantics で検証する', () => validateSemantics({ layout: 'lay', category: 'known' }, t.refPath('lay')));
+        stepSync('結果を比べる', () => {
+          assert.equal(ok.filter((e) => e.rule === 'category/known').length, 0);
+        });
+        const ng = stepSync('validateSemantics で検証する', () => validateSemantics({ layout: 'lay', category: 'other' }, t.refPath('lay')));
         const catErrors = ng.filter((e) => e.rule === 'category/known');
-        assert.equal(catErrors.length, 1);
-        assert.ok(catErrors[0].message.includes('(defined: known)'));
+        stepSync('結果を比べる', () => {
+          assert.equal(catErrors.length, 1);
+          assert.ok(catErrors[0].message.includes('(defined: known)'));
+        });
       } finally {
         t.cleanup();
       }
@@ -904,8 +1021,10 @@ describe('semantic-validator', () => {
         layout: undefined,
         layout_categories: [{ id: 'a' }, { id: 'b' }, null, { name: 'x' }],
       };
-      const errors = validateSemantics(data, join(REFS_DIR, '_common.yaml'));
-      assert.deepEqual(errors, []);
+      const errors = stepSync('validateSemantics で検証する', () => validateSemantics(data, join(REFS_DIR, '_common.yaml')));
+      stepSync('結果を比べる', () => {
+        assert.deepEqual(errors, []);
+      });
     });
 
     it('examples の frontmatter が yaml として読めないと、その例を読み飛ばす', async () => {
@@ -915,8 +1034,10 @@ describe('semantic-validator', () => {
         text_constraints: { title: { max_chars: 2 } },
         examples: [{ name: 'broken', frontmatter: '---\nlayout: [unclosed\n---' }],
       };
-      const errors = validateSemantics(data, join(REFS_DIR, 'test.yaml'));
-      assert.equal(errors.filter((e) => e.rule === 'text-constraints/text-violation').length, 0);
+      const errors = stepSync('validateSemantics で検証する', () => validateSemantics(data, join(REFS_DIR, 'test.yaml')));
+      stepSync('結果を比べる', () => {
+        assert.equal(errors.filter((e) => e.rule === 'text-constraints/text-violation').length, 0);
+      });
     });
 
     it('examples の frontmatter が無い例や、オブジェクトにならない例を読み飛ばす', async () => {
@@ -926,8 +1047,10 @@ describe('semantic-validator', () => {
         text_constraints: { title: { max_chars: 2 } },
         examples: [{ name: 'empty' }, { name: 'scalar', frontmatter: '---\njust text\n---' }],
       };
-      const errors = validateSemantics(data, join(REFS_DIR, 'test.yaml'));
-      assert.equal(errors.filter((e) => e.rule === 'text-constraints/text-violation').length, 0);
+      const errors = stepSync('validateSemantics で検証する', () => validateSemantics(data, join(REFS_DIR, 'test.yaml')));
+      stepSync('結果を比べる', () => {
+        assert.equal(errors.filter((e) => e.rule === 'text-constraints/text-violation').length, 0);
+      });
     });
 
     it('examples に text_constraints が無いと、文字数の検証をしない', async () => {
@@ -936,8 +1059,10 @@ describe('semantic-validator', () => {
         layout: 'test',
         examples: [{ name: 'a', frontmatter: '---\nlayout: test\ntitle: abcdef\n---' }],
       };
-      const errors = validateSemantics(data, join(REFS_DIR, 'test.yaml'));
-      assert.equal(errors.filter((e) => e.rule === 'text-constraints/text-violation').length, 0);
+      const errors = stepSync('validateSemantics で検証する', () => validateSemantics(data, join(REFS_DIR, 'test.yaml')));
+      stepSync('結果を比べる', () => {
+        assert.equal(errors.filter((e) => e.rule === 'text-constraints/text-violation').length, 0);
+      });
     });
 
     it('examples の文字数が上限を超えると、例の名前と添字を含むエラーを返す', async () => {
@@ -950,11 +1075,13 @@ describe('semantic-validator', () => {
           { name: 'named', frontmatter: '---\ntitle: abcdef\n---' },
         ],
       };
-      const errors = validateSemantics(data, join(REFS_DIR, 'test.yaml'));
+      const errors = stepSync('validateSemantics で検証する', () => validateSemantics(data, join(REFS_DIR, 'test.yaml')));
       const violations = errors.filter((e) => e.rule === 'text-constraints/text-violation');
-      assert.equal(violations.length, 2);
-      assert.ok(violations[0].message.startsWith('examples[0] title:'));
-      assert.ok(violations[1].message.startsWith('examples[1](named) title:'));
+      stepSync('結果を比べる', () => {
+        assert.equal(violations.length, 2);
+        assert.ok(violations[0].message.startsWith('examples[0] title:'));
+        assert.ok(violations[1].message.startsWith('examples[1](named) title:'));
+      });
     });
 
     it('examples の値が文字列でない・空白だけだと、文字数の検証をしない', async () => {
@@ -964,8 +1091,10 @@ describe('semantic-validator', () => {
         text_constraints: { title: { max_chars: 1 }, sub: { max_chars: 1 } },
         examples: [{ name: 'a', frontmatter: '---\ntitle: 12345\nsub: "   "\n---' }],
       };
-      const errors = validateSemantics(data, join(REFS_DIR, 'test.yaml'));
-      assert.equal(errors.filter((e) => e.rule === 'text-constraints/text-violation').length, 0);
+      const errors = stepSync('validateSemantics で検証する', () => validateSemantics(data, join(REFS_DIR, 'test.yaml')));
+      stepSync('結果を比べる', () => {
+        assert.equal(errors.filter((e) => e.rule === 'text-constraints/text-violation').length, 0);
+      });
     });
 
     it('制約が null の項目でも、文字数と太字の検証を落とさずに進める', async () => {
@@ -975,8 +1104,10 @@ describe('semantic-validator', () => {
         text_constraints: { title: null as unknown as Record<string, unknown> },
         examples: [{ name: 'a', frontmatter: '---\ntitle: abcdef\n---' }],
       };
-      const errors = validateSemantics(data, join(REFS_DIR, 'test.yaml'));
-      assert.equal(errors.filter((e) => e.rule.startsWith('text-constraints/')).length, 0);
+      const errors = stepSync('validateSemantics で検証する', () => validateSemantics(data, join(REFS_DIR, 'test.yaml')));
+      stepSync('結果を比べる', () => {
+        assert.equal(errors.filter((e) => e.rule.startsWith('text-constraints/')).length, 0);
+      });
     });
 
     it('pages の md が同じ layout で上限を超えると、ファイル名つきのエラーを返し、別 layout・md 以外・読めない md は読み飛ばす', async () => {
@@ -989,10 +1120,12 @@ describe('semantic-validator', () => {
         writeFileSync(join(t.pagesDir, 'note.txt'), '---\nlayout: lay\ntitle: abcdef\n---\n');
         mkdirSync(join(t.pagesDir, 'dir.md'));
         const data = { layout: 'lay', text_constraints: { title: { max_chars: 2 } } };
-        const errors = validateSemantics(data, t.refPath('lay'));
+        const errors = stepSync('validateSemantics で検証する', () => validateSemantics(data, t.refPath('lay')));
         const violations = errors.filter((e) => e.rule === 'text-constraints/text-violation');
-        assert.equal(violations.length, 1);
-        assert.ok(violations[0].message.startsWith('hit.md title:'));
+        stepSync('結果を比べる', () => {
+          assert.equal(violations.length, 1);
+          assert.ok(violations[0].message.startsWith('hit.md title:'));
+        });
       } finally {
         t.cleanup();
       }
@@ -1012,13 +1145,15 @@ describe('semantic-validator', () => {
         writeFileSync(join(noPages, 'slides.md'), '# slides\n');
         mkdirSync(join(t.root, '_presentations', 'empty'), { recursive: true });
         const data = { layout: 'lay', text_constraints: { title: { max_chars: 2 } } };
-        const errors = validateSemantics(data, t.refPath('lay'));
+        const errors = stepSync('validateSemantics で検証する', () => validateSemantics(data, t.refPath('lay')));
         const violations = errors.filter((e) => e.rule === 'text-constraints/text-violation');
-        assert.equal(violations.length, 1);
-        assert.ok(
-          violations[0].message.startsWith('_presentations/group/talk/pages/p.md title:'),
-          violations[0].message,
-        );
+        stepSync('結果を比べる', () => {
+          assert.equal(violations.length, 1);
+          assert.ok(
+            violations[0].message.startsWith('_presentations/group/talk/pages/p.md title:'),
+            violations[0].message,
+          );
+        });
       } finally {
         t.cleanup();
       }
@@ -1033,10 +1168,12 @@ describe('semantic-validator', () => {
           layout: 'lay',
           text_constraints: { title: { bold_required: true } },
         };
-        const errors = validateSemantics(data, t.refPath('lay'));
+        const errors = stepSync('validateSemantics で検証する', () => validateSemantics(data, t.refPath('lay')));
         const bold = errors.filter((e) => e.rule === 'text-constraints/bold-required');
-        assert.equal(bold.length, 1);
-        assert.ok(bold[0].message.startsWith('b.md title:'));
+        stepSync('結果を比べる', () => {
+          assert.equal(bold.length, 1);
+          assert.ok(bold[0].message.startsWith('b.md title:'));
+        });
       } finally {
         t.cleanup();
       }
@@ -1053,10 +1190,12 @@ describe('semantic-validator', () => {
         writeFileSync(join(t.pagesDir, 'nofm.md'), 'plain\n');
         mkdirSync(join(t.pagesDir, 'dir.md'));
         const data = { layout: 'ganttchart' };
-        const errors = validateSemantics(data, t.refPath('ganttchart'));
+        const errors = stepSync('validateSemantics で検証する', () => validateSemantics(data, t.refPath('ganttchart')));
         const gantt = errors.filter((e) => e.rule === 'ganttchart/max-tasks');
-        assert.equal(gantt.length, 1);
-        assert.equal(gantt[0].message, 'big.md: task row count 12 exceeds the limit 11');
+        stepSync('結果を比べる', () => {
+          assert.equal(gantt.length, 1);
+          assert.equal(gantt[0].message, 'big.md: task row count 12 exceeds the limit 11');
+        });
       } finally {
         t.cleanup();
       }
@@ -1070,10 +1209,12 @@ describe('semantic-validator', () => {
         mkdirSync(join(talk, 'pages'), { recursive: true });
         writeFileSync(join(talk, 'slides.md'), '# s\n');
         writeFileSync(join(talk, 'pages', 'g.md'), ganttMd(12));
-        const errors = validateSemantics({ layout: 'ganttchart' }, t.refPath('ganttchart'));
+        const errors = stepSync('validateSemantics で検証する', () => validateSemantics({ layout: 'ganttchart' }, t.refPath('ganttchart')));
         const gantt = errors.filter((e) => e.rule === 'ganttchart/max-tasks');
-        assert.equal(gantt.length, 1);
-        assert.ok(gantt[0].message.startsWith('_presentations/talk/pages/g.md:'));
+        stepSync('結果を比べる', () => {
+          assert.equal(gantt.length, 1);
+          assert.ok(gantt[0].message.startsWith('_presentations/talk/pages/g.md:'));
+        });
       } finally {
         t.cleanup();
       }
@@ -1090,15 +1231,19 @@ describe('semantic-validator', () => {
           { name: 'notarray', frontmatter: '---\nchartContent:\n  tasks: no\n---' },
         ],
       };
-      const errors = validateSemantics(data, join(REFS_DIR, 'ganttchart.yaml'));
-      assert.equal(errors.filter((e) => e.rule === 'ganttchart/max-tasks').length, 0);
+      const errors = stepSync('validateSemantics で検証する', () => validateSemantics(data, join(REFS_DIR, 'ganttchart.yaml')));
+      stepSync('結果を比べる', () => {
+        assert.equal(errors.filter((e) => e.rule === 'ganttchart/max-tasks').length, 0);
+      });
     });
 
     it('ganttchart の examples が配列でないと、行数を数えない', async () => {
       await explains('`examples` が配列でない場合に、ガントチャートのタスク数の検証が行われず、エラーが返らないことを確認します。');
       const data = { layout: 'ganttchart', examples: 'x' as unknown as [] };
-      const errors = validateSemantics(data, join(REFS_DIR, 'ganttchart.yaml'));
-      assert.equal(errors.filter((e) => e.rule === 'ganttchart/max-tasks').length, 0);
+      const errors = stepSync('validateSemantics で検証する', () => validateSemantics(data, join(REFS_DIR, 'ganttchart.yaml')));
+      stepSync('結果を比べる', () => {
+        assert.equal(errors.filter((e) => e.rule === 'ganttchart/max-tasks').length, 0);
+      });
     });
 
     it('ganttchart の例に名前があると、エラーの文に名前を含める', async () => {
@@ -1107,10 +1252,12 @@ describe('semantic-validator', () => {
         layout: 'ganttchart',
         examples: [{ name: 'named', frontmatter: ganttMd(12) }],
       };
-      const errors = validateSemantics(data, join(REFS_DIR, 'ganttchart.yaml'));
+      const errors = stepSync('validateSemantics で検証する', () => validateSemantics(data, join(REFS_DIR, 'ganttchart.yaml')));
       const gantt = errors.filter((e) => e.rule === 'ganttchart/max-tasks');
-      assert.equal(gantt.length, 1);
-      assert.ok(gantt[0].message.startsWith('examples[0](named):'));
+      stepSync('結果を比べる', () => {
+        assert.equal(gantt.length, 1);
+        assert.ok(gantt[0].message.startsWith('examples[0](named):'));
+      });
     });
   });
 });

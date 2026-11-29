@@ -8,6 +8,7 @@ import path from "node:path";
 import { onTestFinished, test } from "vitest";
 
 import { explains } from "../../../libs/interface-spec/src/vitest/explains.js";
+import { step, stepSync } from "../../../libs/interface-spec/src/vitest/step.js";
 
 // src は CommonJS なので、Node の require で読む。
 const require = createRequire(import.meta.url);
@@ -50,27 +51,32 @@ const update = (name, type = "direct:production", version = "2.0.0") => ({ name,
 test("単独の PR の本文から、directory・依存と旧版を読む", async () => {
   await explains("dependabot の commit を解析する `parseCommit` のテストです。単独の依存を更新する PR の場合に、directory と、依存名・新版・種類・旧版を読み取ることを確認します。");
   const real = realCommits.find((commit) => commit.subject.endsWith("(#5)"));
-  assert.deepEqual(parseCommit(real.subject, real.body), {
-    directory: "/plugins/pecot-tools",
-    updates: [{ name: "commander", version: "15.0.0", type: "direct:production", from: "14.0.3" }],
+  const parsed = stepSync("parseCommit で本文を読む", () => parseCommit(real.subject, real.body));
+  stepSync("結果を比べる", () => {
+    assert.deepEqual(parsed, {
+      directory: "/plugins/pecot-tools",
+      updates: [{ name: "commander", version: "15.0.0", type: "direct:production", from: "14.0.3" }],
+    });
   });
 });
 
 test("group の PR の本文から、directory と複数の依存を読む", async () => {
   await explains("dependabot の commit を解析する `parseCommit` のテストです。複数の依存をまとめて更新する group の PR の場合に、directory と、すべての依存の名前・旧版・新版・種類を読み取ることを確認します。");
   const real = realCommits.find((commit) => commit.subject.endsWith("(#6)"));
-  const parsed = parseCommit(real.subject, real.body);
-  assert.equal(parsed.directory, "/plugins/pecot-workflow/cli");
-  assert.deepEqual(
-    parsed.updates.map((u) => [u.name, u.from, u.version, u.type]),
-    [
-      ["typer", "0.26.8", "0.27.3", "direct:production"],
-      ["pydantic", "2.14.1", "2.14.2", "direct:production"],
-      ["pytest", "9.1.1", "9.2.0", "direct:development"],
-      ["ruff", "0.17.2", "0.17.3", "direct:development"],
-      ["pytest-asyncio", "1.4.0", "1.4.1.post1", "direct:development"],
-    ],
-  );
+  const parsed = stepSync("parseCommit で本文を読む", () => parseCommit(real.subject, real.body));
+  stepSync("結果を比べる", () => {
+    assert.equal(parsed.directory, "/plugins/pecot-workflow/cli");
+    assert.deepEqual(
+      parsed.updates.map((u) => [u.name, u.from, u.version, u.type]),
+      [
+        ["typer", "0.26.8", "0.27.3", "direct:production"],
+        ["pydantic", "2.14.1", "2.14.2", "direct:production"],
+        ["pytest", "9.1.1", "9.2.0", "direct:development"],
+        ["ruff", "0.17.2", "0.17.3", "direct:development"],
+        ["pytest-asyncio", "1.4.0", "1.4.1.post1", "direct:development"],
+      ],
+    );
+  });
 });
 
 const squashOf = (pr) => squashCommits.find((commit) => commit.pr === pr);
@@ -79,9 +85,12 @@ const squashOf = (pr) => squashCommits.find((commit) => commit.pr === pr);
 test("#113 の後の squash の本文（単独）を読む。directory が無ければ / とみなす", async () => {
   await explains("merge queue の squash の commit を解析する `parseCommit` のテストです。単独の PR（#120）の実物の場合に、directory が書かれていなくても `/` として扱い、依存を 1 件読み取ることを確認します。");
   const real = squashOf(120);
-  assert.deepEqual(parseCommit(real.subject, real.body), {
-    directory: "/",
-    updates: [{ name: "ajv", version: "8.20.0", type: "direct:production", from: "6.15.0" }],
+  const parsed = stepSync("parseCommit で本文を読む", () => parseCommit(real.subject, real.body));
+  stepSync("結果を比べる", () => {
+    assert.deepEqual(parsed, {
+      directory: "/",
+      updates: [{ name: "ajv", version: "8.20.0", type: "direct:production", from: "6.15.0" }],
+    });
   });
 });
 
@@ -89,27 +98,34 @@ test("#113 の後の squash の本文（単独）を読む。directory が無け
 test("#113 の後の squash の本文（group）を読む", async () => {
   await explains("merge queue の squash の commit を解析する `parseCommit` のテストです。group の PR（#151）の実物の場合に、引用符付きの依存名を含む 28 件の依存と、directory を読み取ることを確認します。");
   const real = squashOf(151);
-  const parsed = parseCommit(real.subject, real.body);
-  assert.equal(parsed.directory, "/");
-  assert.equal(parsed.updates.length, 28);
-  assert.ok(parsed.updates.every((u) => u.from !== null && u.version !== ""));
-  assert.deepEqual(parsed.updates.slice(0, 1).map((u) => u.name), [real.body.match(/dependency-name: "?([^"\n]+)/)[1]]);
+  const parsed = stepSync("parseCommit で本文を読む", () => parseCommit(real.subject, real.body));
+  stepSync("結果を比べる", () => {
+    assert.equal(parsed.directory, "/");
+    assert.equal(parsed.updates.length, 28);
+    assert.ok(parsed.updates.every((u) => u.from !== null && u.version !== ""));
+    assert.deepEqual(parsed.updates.slice(0, 1).map((u) => u.name), [real.body.match(/dependency-name: "?([^"\n]+)/)[1]]);
+  });
 });
 
 test("旧版が本文から読めないときは from を null にする", async () => {
   await explains("dependabot の commit を解析する `parseCommit` のテストです。本文から旧版を読み取れない場合に、`from` が `null` になることを確認します。");
   const body = "---\nupdated-dependencies:\n- dependency-name: foo\n  dependency-version: 2.0.0\n  dependency-type: direct:production\n...";
-  assert.equal(parseCommit("build: bump foo", body).updates[0].from, null);
+  const parsed = stepSync("parseCommit で本文を読む", () => parseCommit("build: bump foo", body));
+  stepSync("結果を比べる", () => {
+    assert.equal(parsed.updates[0].from, null);
+  });
 });
 
 test("updated-dependencies が読めない本文は throw する", async () => {
   await explains("dependabot の commit を解析する `parseCommit` のテストです。`updated-dependencies` を読み取れない本文の場合に、項目がない場合と項目を読み取れない場合を含め、それぞれ例外が発生することを確認します。");
-  assert.throws(() => parseCommit("build: bump foo", "本文なし"), /updated-dependencies/);
-  assert.throws(() => parseCommit("build: bump foo", "updated-dependencies:\n..."), /項目がありません/);
-  assert.throws(
-    () => parseCommit("build: bump foo", "updated-dependencies:\n- dependency-name: foo\n..."),
-    /項目が読めません/,
-  );
+  stepSync("例外の文言を比べる", () => {
+    assert.throws(() => parseCommit("build: bump foo", "本文なし"), /updated-dependencies/);
+    assert.throws(() => parseCommit("build: bump foo", "updated-dependencies:\n..."), /項目がありません/);
+    assert.throws(
+      () => parseCommit("build: bump foo", "updated-dependencies:\n- dependency-name: foo\n..."),
+      /項目が読めません/,
+    );
+  });
 });
 
 test("dependencies の宣言は、group の path の前方一致で plan の対象にする", async () => {
@@ -121,19 +137,28 @@ test("dependencies の宣言は、group の path の前方一致で plan の対�
       "@actions/core": [decl("actions/package.json", "dependencies")],
     },
   });
-  assert.deepEqual(resolveGroups(update("commander"), ctx), { groups: ["pecot-tools"], reason: null });
-  assert.deepEqual(resolveGroups(update("zod"), ctx), { groups: ["text-rules"], reason: null });
-  assert.deepEqual(resolveGroups(update("@actions/core"), ctx), { groups: ["pecot-actions"], reason: null });
+  const resolved = stepSync("resolveGroups で group を決める", () =>
+    ["commander", "zod", "@actions/core"].map((name) => resolveGroups(update(name), ctx)),
+  );
+  stepSync("結果を比べる", () => {
+    assert.deepEqual(resolved, [
+      { groups: ["pecot-tools"], reason: null },
+      { groups: ["text-rules"], reason: null },
+      { groups: ["pecot-actions"], reason: null },
+    ]);
+  });
 });
 
 test("GROUP_PATHS は nx.json の release.groups のすべての group を持ち、パスが project の置き場所と合う", async () => {
   await explains("group とパスの対応表 `GROUP_PATHS` のテストです。`nx.json` の `release.groups` と同じ group を持ち、各パスの `project.json` の `name` がその group の `projects` に含まれることを確認します。");
-  const groups = JSON.parse(fs.readFileSync(path.join(TOOLS_ROOT, "nx.json"), "utf8")).release.groups;
-  assert.deepEqual(Object.keys(GROUP_PATHS).sort(), Object.keys(groups).sort());
-  for (const [group, prefix] of Object.entries(GROUP_PATHS)) {
-    const project = JSON.parse(fs.readFileSync(path.join(TOOLS_ROOT, prefix, "project.json"), "utf8"));
-    assert.ok(groups[group].projects.includes(project.name), `${group}: ${prefix}project.json の name は ${project.name}`);
-  }
+  stepSync("対応表を nx.json と比べる", () => {
+    const groups = JSON.parse(fs.readFileSync(path.join(TOOLS_ROOT, "nx.json"), "utf8")).release.groups;
+    assert.deepEqual(Object.keys(GROUP_PATHS).sort(), Object.keys(groups).sort());
+    for (const [group, prefix] of Object.entries(GROUP_PATHS)) {
+      const project = JSON.parse(fs.readFileSync(path.join(TOOLS_ROOT, prefix, "project.json"), "utf8"));
+      assert.ok(groups[group].projects.includes(project.name), `${group}: ${prefix}project.json の name は ${project.name}`);
+    }
+  });
 });
 
 test("devDependencies だけの宣言は「開発用」で、pecot-visual は配布物の依存名なら対象にする", async () => {
@@ -145,9 +170,16 @@ test("devDependencies だけの宣言は「開発用」で、pecot-visual は配
       knip: [decl("plugins/pecot-visual/cli/package.json", "devDependencies")],
     },
   });
-  assert.deepEqual(resolveGroups(update("vitest"), ctx), { groups: [], reason: "dev" });
-  assert.deepEqual(resolveGroups(update("eslint"), ctx), { groups: ["pecot-visual"], reason: null });
-  assert.deepEqual(resolveGroups(update("knip"), ctx), { groups: [], reason: "dev" });
+  const resolved = stepSync("resolveGroups で group を決める", () =>
+    ["vitest", "eslint", "knip"].map((name) => resolveGroups(update(name), ctx)),
+  );
+  stepSync("結果を比べる", () => {
+    assert.deepEqual(resolved, [
+      { groups: [], reason: "dev" },
+      { groups: ["pecot-visual"], reason: null },
+      { groups: [], reason: "dev" },
+    ]);
+  });
 });
 
 test("root と tests/ の下の宣言は、どの package にも当たらない", async () => {
@@ -158,9 +190,14 @@ test("root と tests/ の下の宣言は、どの package にも当たらない"
       yaml: [decl("plugins/pecot-visual/cli/tests/fixtures/minimal-slidev/package.json", "dependencies")],
     },
   });
-  assert.deepEqual(resolveGroups(update("nx"), ctx), { groups: [], reason: "none" });
-  assert.deepEqual(resolveGroups(update("yaml"), ctx), { groups: [], reason: "none" });
-  assert.deepEqual(resolveGroups(update("unknown"), ctx), { groups: [], reason: "none" });
+  const resolved = stepSync("resolveGroups で group を決める", () =>
+    ["nx", "yaml", "unknown"].map((name) => resolveGroups(update(name), ctx)),
+  );
+  stepSync("結果を比べる", () => {
+    for (const result of resolved) {
+      assert.deepEqual(result, { groups: [], reason: "none" });
+    }
+  });
 });
 
 test("版の割れた @types/node は、指定の変わった package だけに作る", async () => {
@@ -174,7 +211,10 @@ test("版の割れた @types/node は、指定の変わった package だけに�
       ],
     },
   });
-  assert.deepEqual(resolveGroups(update("@types/node"), ctx), { groups: ["pecot-tools"], reason: null });
+  const resolved = stepSync("resolveGroups で group を決める", () => resolveGroups(update("@types/node"), ctx));
+  stepSync("結果を比べる", () => {
+    assert.deepEqual(resolved, { groups: ["pecot-tools"], reason: null });
+  });
 });
 
 test("lock だけが変わったときは、宣言している package.json の全部を根拠にする", async () => {
@@ -187,15 +227,27 @@ test("lock だけが変わったときは、宣言している package.json の�
       ],
     },
   });
-  assert.deepEqual(resolveGroups(update("yaml"), ctx).groups.sort(), ["pecot-tools", "text-rules"]);
+  const resolved = stepSync("resolveGroups で group を決める", () => resolveGroups(update("yaml"), ctx));
+  stepSync("結果を比べる", () => {
+    assert.deepEqual(resolved.groups.sort(), ["pecot-tools", "text-rules"]);
+  });
 });
 
 test("uv は directory の group と YAML の dependency-type で決める", async () => {
   await explains("uv の依存から plan の対象を決める `resolveGroups` のテストです。directory に対応する group と依存の種類に応じて、対象になる場合、開発用として外れる場合、どの package にも当たらない場合に分かれることを確認します。");
   const ctx = emptyCtx({ uv: true, directory: "/plugins/pecot-workflow/cli" });
-  assert.deepEqual(resolveGroups(update("typer"), ctx), { groups: ["pecot-workflow"], reason: null });
-  assert.deepEqual(resolveGroups(update("pytest", "direct:development"), ctx), { groups: [], reason: "dev" });
-  assert.deepEqual(resolveGroups(update("typer"), emptyCtx({ uv: true, directory: "/tools" })), { groups: [], reason: "none" });
+  const resolved = stepSync("resolveGroups で group を決める", () => [
+    resolveGroups(update("typer"), ctx),
+    resolveGroups(update("pytest", "direct:development"), ctx),
+    resolveGroups(update("typer"), emptyCtx({ uv: true, directory: "/tools" })),
+  ]);
+  stepSync("結果を比べる", () => {
+    assert.deepEqual(resolved, [
+      { groups: ["pecot-workflow"], reason: null },
+      { groups: [], reason: "dev" },
+      { groups: [], reason: "none" },
+    ]);
+  });
 });
 
 const UV_LOCK = `version = 1
@@ -276,22 +328,26 @@ source = { registry = "https://pypi.org/simple" }
 
 test("uv の indirect は、プロジェクトの本番の依存から届くときだけ作る。dev からだけなら「開発用」", async () => {
   await explains("uv の間接依存から plan の対象を決める `resolveGroups` のテストです。本番の依存から届く間接依存は対象とし、開発用の依存からだけ届く間接依存は開発用として外すことを確認します。");
-  const uvLock = parseUvLock(UV_LOCK);
-  assert.deepEqual(uvLock.packages.filter((pkg) => pkg.project).map((pkg) => pkg.name), ["app"]);
-  const ctx = emptyCtx({ uv: true, directory: "/plugins/pecot-workflow/cli", uvLock });
-  const resolve = (name, version) => resolveGroups(update(name, "indirect", version), ctx);
-  assert.deepEqual(resolve("click", "8.3.0"), { groups: ["pecot-workflow"], reason: null });
-  assert.deepEqual(resolve("graphql-core", "3.2.0"), { groups: ["pecot-workflow"], reason: null });
-  assert.deepEqual(resolve("httpx", "0.28.0"), { groups: ["pecot-workflow"], reason: null });
-  assert.deepEqual(resolve("pluggy", "1.6.0"), { groups: [], reason: "dev" });
-  assert.deepEqual(resolve("mkdocs", "1.0.0"), { groups: [], reason: "dev" });
-  assert.deepEqual(resolve("click", "9.0.0"), { groups: [], reason: "none" });
+  stepSync("uv.lock を読んで group を決め、比べる", () => {
+    const uvLock = parseUvLock(UV_LOCK);
+    assert.deepEqual(uvLock.packages.filter((pkg) => pkg.project).map((pkg) => pkg.name), ["app"]);
+    const ctx = emptyCtx({ uv: true, directory: "/plugins/pecot-workflow/cli", uvLock });
+    const resolve = (name, version) => resolveGroups(update(name, "indirect", version), ctx);
+    assert.deepEqual(resolve("click", "8.3.0"), { groups: ["pecot-workflow"], reason: null });
+    assert.deepEqual(resolve("graphql-core", "3.2.0"), { groups: ["pecot-workflow"], reason: null });
+    assert.deepEqual(resolve("httpx", "0.28.0"), { groups: ["pecot-workflow"], reason: null });
+    assert.deepEqual(resolve("pluggy", "1.6.0"), { groups: [], reason: "dev" });
+    assert.deepEqual(resolve("mkdocs", "1.0.0"), { groups: [], reason: "dev" });
+    assert.deepEqual(resolve("click", "9.0.0"), { groups: [], reason: "none" });
+  });
 });
 
 test("uv の indirect で uv.lock を読めていないときは throw する", async () => {
   await explains("uv の間接依存から plan の対象を決める `resolveGroups` のテストです。`uv.lock` を読み込んでいない場合に、`uv.lock` に関する例外が発生することを確認します。");
   const ctx = emptyCtx({ uv: true, directory: "/plugins/pecot-workflow/cli" });
-  assert.throws(() => resolveGroups(update("click", "indirect"), ctx), /uv\.lock/);
+  stepSync("例外の文言を比べる", () => {
+    assert.throws(() => resolveGroups(update("click", "indirect"), ctx), /uv\.lock/);
+  });
 });
 
 const lockOf = (importers, snapshots) => ({ importers, snapshots });
@@ -309,8 +365,14 @@ test("indirect は、group の本番の依存から辿って新版へ届くと�
     },
   );
   const ctx = emptyCtx({ lock });
-  assert.deepEqual(resolveGroups(update("c", "indirect", "3.0.0"), ctx).groups.sort(), ["pecot-tools", "text-rules"]);
-  assert.deepEqual(resolveGroups(update("b", "indirect", "2.0.0"), ctx), { groups: ["pecot-tools"], reason: null });
+  const [c, b] = stepSync("resolveGroups で group を決める", () => [
+    resolveGroups(update("c", "indirect", "3.0.0"), ctx),
+    resolveGroups(update("b", "indirect", "2.0.0"), ctx),
+  ]);
+  stepSync("結果を比べる", () => {
+    assert.deepEqual(c.groups.sort(), ["pecot-tools", "text-rules"]);
+    assert.deepEqual(b, { groups: ["pecot-tools"], reason: null });
+  });
 });
 
 test("indirect が dev の依存からしか届かないときと、どこにも届かないときは作らない", async () => {
@@ -320,9 +382,18 @@ test("indirect が dev の依存からしか届かないときと、どこにも
     { "vitest@5.0.0": { dependencies: { d: "1.0.0" } }, "d@1.0.0": {}, "a@1.0.0": {}, "e@1.0.0": {} },
   );
   const ctx = emptyCtx({ lock });
-  assert.deepEqual(resolveGroups(update("d", "indirect", "1.0.0"), ctx), { groups: [], reason: "dev" });
-  assert.deepEqual(resolveGroups(update("e", "indirect", "1.0.0"), ctx), { groups: [], reason: "none" });
-  assert.deepEqual(resolveGroups(update("d", "indirect", "1.0.0"), emptyCtx()), { groups: [], reason: "none" });
+  const resolved = stepSync("resolveGroups で group を決める", () => [
+    resolveGroups(update("d", "indirect", "1.0.0"), ctx),
+    resolveGroups(update("e", "indirect", "1.0.0"), ctx),
+    resolveGroups(update("d", "indirect", "1.0.0"), emptyCtx()),
+  ]);
+  stepSync("結果を比べる", () => {
+    assert.deepEqual(resolved, [
+      { groups: [], reason: "dev" },
+      { groups: [], reason: "none" },
+      { groups: [], reason: "none" },
+    ]);
+  });
 });
 
 test("pecot-visual の配布物の dev 依存から届く indirect は作る", async () => {
@@ -332,8 +403,15 @@ test("pecot-visual の配布物の dev 依存から届く indirect は作る", a
     { "eslint@10.0.0": { dependencies: { f: "1.0.0" } }, "f@1.0.0": {}, "knip@6.0.0": { dependencies: { g: "1.0.0" } }, "g@1.0.0": {} },
   );
   const ctx = emptyCtx({ lock });
-  assert.deepEqual(resolveGroups(update("f", "indirect", "1.0.0"), ctx), { groups: ["pecot-visual"], reason: null });
-  assert.deepEqual(resolveGroups(update("g", "indirect", "1.0.0"), ctx), { groups: [], reason: "dev" });
+  const resolved = stepSync("resolveGroups で group を決める", () =>
+    ["f", "g"].map((name) => resolveGroups(update(name, "indirect", "1.0.0"), ctx)),
+  );
+  stepSync("結果を比べる", () => {
+    assert.deepEqual(resolved, [
+      { groups: ["pecot-visual"], reason: null },
+      { groups: [], reason: "dev" },
+    ]);
+  });
 });
 
 test("actions の本番の依存から届く indirect は pecot-actions に作り、dev の依存からだけなら作らない", async () => {
@@ -349,56 +427,74 @@ test("actions の本番の依存から届く indirect は pecot-actions に作�
     },
   );
   const ctx = emptyCtx({ lock });
-  assert.deepEqual(resolveGroups(update("undici", "indirect", "6.29.1"), ctx), { groups: ["pecot-actions"], reason: null });
-  assert.deepEqual(resolveGroups(update("fsevents", "indirect", "2.3.3"), ctx), { groups: [], reason: "dev" });
+  const resolved = stepSync("resolveGroups で group を決める", () => [
+    resolveGroups(update("undici", "indirect", "6.29.1"), ctx),
+    resolveGroups(update("fsevents", "indirect", "2.3.3"), ctx),
+  ]);
+  stepSync("結果を比べる", () => {
+    assert.deepEqual(resolved, [
+      { groups: ["pecot-actions"], reason: null },
+      { groups: [], reason: "dev" },
+    ]);
+  });
 });
 
 test("1 件は「`名前` を 旧版 から 新版 に更新。」の 1 行で、(#N) は付けない", async () => {
   await explains("plan の本文を作成する `renderPlan` のテストです。依存が 1 件の場合に、旧版がある場合とない場合のそれぞれで、1 行の本文になり、PR 番号が付かないことを確認します。");
-  assert.equal(
+  const [withFrom, withoutFrom] = stepSync("renderPlan で plan の本文を作る", () => [
     renderPlan("pecot-tools", [{ name: "commander", from: "14.0.3", version: "15.0.0" }]),
-    "---\npecot-tools: patch\n---\n\n`commander` を 14.0.3 から 15.0.0 に更新。\n",
-  );
-  assert.equal(
     renderPlan("pecot-tools", [{ name: "foo", from: null, version: "2.0.0" }]),
-    "---\npecot-tools: patch\n---\n\n`foo` を 2.0.0 に更新。\n",
-  );
+  ]);
+  stepSync("結果を比べる", () => {
+    assert.equal(withFrom, "---\npecot-tools: patch\n---\n\n`commander` を 14.0.3 から 15.0.0 に更新。\n");
+    assert.equal(withoutFrom, "---\npecot-tools: patch\n---\n\n`foo` を 2.0.0 に更新。\n");
+  });
 });
 
 test("2 件は件数の行の後に 1 件 1 行で並べる", async () => {
   await explains("plan の本文を作成する `renderPlan` のテストです。依存が 2 件の場合に、件数の行の後に、1 件ずつ 1 行で並ぶことを確認します。");
-  const text = renderPlan("pecot-tools", [
-    { name: "commander", from: "14.0.3", version: "15.0.0" },
-    { name: "foo", from: null, version: "2.0.0" },
-  ]);
-  assert.equal(
-    text,
-    "---\npecot-tools: patch\n---\n\n依存パッケージを 2 件更新。\n`commander` を 14.0.3 から 15.0.0 に更新。\n`foo` を 2.0.0 に更新。\n",
+  const text = stepSync("renderPlan で plan の本文を作る", () =>
+    renderPlan("pecot-tools", [
+      { name: "commander", from: "14.0.3", version: "15.0.0" },
+      { name: "foo", from: null, version: "2.0.0" },
+    ]),
   );
+  stepSync("結果を比べる", () => {
+    assert.equal(
+      text,
+      "---\npecot-tools: patch\n---\n\n依存パッケージを 2 件更新。\n`commander` を 14.0.3 から 15.0.0 に更新。\n`foo` を 2.0.0 に更新。\n",
+    );
+  });
 });
 
 test("3 件以上は 2 件まで載せ「ほか N 件」で締め、形式の上限に収める", async () => {
   await explains("plan の本文を作成する `renderPlan` のテストです。依存が 3 件以上の場合に、2 件までを載せて「ほか N 件」で締め、長い名前でも 1 行 100 字以内・全体 200 字以内に収まることを確認します。");
-  const short = renderPlan(
-    "pecot-visual",
-    ["a", "b", "c", "d", "e"].map((name) => ({ name, from: "1.0.0", version: "1.1.0" })),
-  );
-  assert.equal(
-    short,
-    "---\npecot-visual: patch\n---\n\n依存パッケージを 5 件更新。\n`a` を 1.0.0 から 1.1.0 に更新。\n`b` を 1.0.0 から 1.1.0 に更新、ほか 3 件。\n",
-  );
-  const deps = Array.from({ length: 12 }, (_, i) => ({
-    name: `@long-scope/package-with-a-very-long-name-${i}`,
-    from: "10.100.1000",
-    version: "11.200.2000",
-  }));
-  const lines = renderPlan("pecot-visual", deps).split("---\n\n")[1].trimEnd().split("\n");
-  assert.ok(lines.length <= 3, lines.join("\n"));
-  assert.ok(lines.every((line) => [...line].length <= 100), lines.join("\n"));
-  assert.ok([...lines.join("")].length <= 200, lines.join("\n"));
-  assert.equal(lines[0], "依存パッケージを 12 件更新。");
-  const shown = lines.slice(1).length;
-  assert.match(lines.at(-1), new RegExp(`、ほか ${12 - shown} 件。$`));
+  const { short, lines } = stepSync("renderPlan で 5 件と 12 件の plan の本文を作る", () => {
+    const deps = Array.from({ length: 12 }, (_, i) => ({
+      name: `@long-scope/package-with-a-very-long-name-${i}`,
+      from: "10.100.1000",
+      version: "11.200.2000",
+    }));
+    return {
+      short: renderPlan(
+        "pecot-visual",
+        ["a", "b", "c", "d", "e"].map((name) => ({ name, from: "1.0.0", version: "1.1.0" })),
+      ),
+      lines: renderPlan("pecot-visual", deps).split("---\n\n")[1].trimEnd().split("\n"),
+    };
+  });
+  stepSync("結果を比べる", () => {
+    assert.equal(
+      short,
+      "---\npecot-visual: patch\n---\n\n依存パッケージを 5 件更新。\n`a` を 1.0.0 から 1.1.0 に更新。\n`b` を 1.0.0 から 1.1.0 に更新、ほか 3 件。\n",
+    );
+    assert.ok(lines.length <= 3, lines.join("\n"));
+    assert.ok(lines.every((line) => [...line].length <= 100), lines.join("\n"));
+    assert.ok([...lines.join("")].length <= 200, lines.join("\n"));
+    assert.equal(lines[0], "依存パッケージを 12 件更新。");
+    const shown = lines.slice(1).length;
+    assert.match(lines.at(-1), new RegExp(`、ほか ${12 - shown} 件。$`));
+  });
 });
 
 // 結合のテスト。一時の git リポに commit を並べ、main() を通す。
@@ -496,27 +592,29 @@ test("実物の 11 件から作るのは #5・#6・#10・#16 の 4 件で、作�
   await explains("実物の dependabot の commit 11 件を順に通す `main` のテストです。plan を作成するのは #5・#6・#10・#16 の 4 件で、作成した plan の本文と集計の行が期待どおりであることを確認します。");
   const dir = makeRepo();
   onTestFinished(() => fs.rmSync(dir, { recursive: true, force: true }));
-  const results = await replayRealCommits(dir);
-  for (const result of results) assert.equal(result.code, 0, result.errors.join("\n"));
-  assert.deepEqual(plansIn(dir), [
-    "10-dependabot-deps.md",
-    "16-dependabot-deps.md",
-    "5-dependabot-deps.md",
-    "6-dependabot-deps.md",
-  ]);
-  const read = (name) => fs.readFileSync(path.join(dir, ".nx/version-plans", name), "utf8");
-  assert.equal(read("5-dependabot-deps.md"), "---\npecot-tools: patch\n---\n\n`commander` を 14.0.3 から 15.0.0 に更新。\n");
-  assert.equal(read("10-dependabot-deps.md"), "---\npecot-workflow: patch\n---\n\n`commander` を 14.0.3 から 15.0.0 に更新。\n");
-  assert.equal(read("16-dependabot-deps.md"), "---\npecot-visual: patch\n---\n\n`commander` を 14.0.3 から 15.0.0 に更新。\n");
-  assert.equal(
-    read("6-dependabot-deps.md"),
-    "---\npecot-workflow: patch\n---\n\n依存パッケージを 2 件更新。\n`typer` を 0.26.8 から 0.27.3 に更新。\n`pydantic` を 2.14.1 から 2.14.2 に更新。\n",
-  );
-  assert.deepEqual(sumSummary(results), {
-    "作った plan ファイル": 4,
-    "作らなかった dependabot の PR（開発用）": 7,
-    "作らなかった dependabot の PR（どの package にも当たらない）": 0,
-    "作らなかった plan ファイル（既にある）": 0,
+  const results = await step("実物の commit を順に通す", () => replayRealCommits(dir));
+  stepSync("作った plan と集計を比べる", () => {
+    for (const result of results) assert.equal(result.code, 0, result.errors.join("\n"));
+    assert.deepEqual(plansIn(dir), [
+      "10-dependabot-deps.md",
+      "16-dependabot-deps.md",
+      "5-dependabot-deps.md",
+      "6-dependabot-deps.md",
+    ]);
+    const read = (name) => fs.readFileSync(path.join(dir, ".nx/version-plans", name), "utf8");
+    assert.equal(read("5-dependabot-deps.md"), "---\npecot-tools: patch\n---\n\n`commander` を 14.0.3 から 15.0.0 に更新。\n");
+    assert.equal(read("10-dependabot-deps.md"), "---\npecot-workflow: patch\n---\n\n`commander` を 14.0.3 から 15.0.0 に更新。\n");
+    assert.equal(read("16-dependabot-deps.md"), "---\npecot-visual: patch\n---\n\n`commander` を 14.0.3 から 15.0.0 に更新。\n");
+    assert.equal(
+      read("6-dependabot-deps.md"),
+      "---\npecot-workflow: patch\n---\n\n依存パッケージを 2 件更新。\n`typer` を 0.26.8 から 0.27.3 に更新。\n`pydantic` を 2.14.1 から 2.14.2 に更新。\n",
+    );
+    assert.deepEqual(sumSummary(results), {
+      "作った plan ファイル": 4,
+      "作らなかった dependabot の PR（開発用）": 7,
+      "作らなかった dependabot の PR（どの package にも当たらない）": 0,
+      "作らなかった plan ファイル（既にある）": 0,
+    });
   });
 });
 
@@ -524,14 +622,16 @@ test("--dry-run は .nx/version-plans に書かず、パスと中身を出す", 
   await explains("`--dry-run` を指定した `main` のテストです。実物の dependabot の commit を順に通した場合に、`.nx/version-plans` に書き込まず、plan のパスと本文を出力することを確認します。");
   const dir = makeRepo();
   onTestFinished(() => fs.rmSync(dir, { recursive: true, force: true }));
-  const results = await replayRealCommits(dir, ["--dry-run"]);
-  for (const result of results) assert.equal(result.code, 0, result.errors.join("\n"));
-  assert.deepEqual(plansIn(dir), []);
-  const printed = results.flatMap(({ lines }) => lines).join("\n");
-  assert.match(printed, /5-dependabot-deps\.md\n---\npecot-tools: patch/);
-  assert.match(printed, /`commander` を 14\.0\.3 から 15\.0\.0 に更新。\n/);
-  assert.doesNotMatch(printed, /\(#\d+\)/);
-  assert.equal(sumSummary(results)["作った plan ファイル"], 4);
+  const results = await step("実物の commit を順に通す", () => replayRealCommits(dir, ["--dry-run"]));
+  stepSync("出力と集計を比べる", () => {
+    for (const result of results) assert.equal(result.code, 0, result.errors.join("\n"));
+    assert.deepEqual(plansIn(dir), []);
+    const printed = results.flatMap(({ lines }) => lines).join("\n");
+    assert.match(printed, /5-dependabot-deps\.md\n---\npecot-tools: patch/);
+    assert.match(printed, /`commander` を 14\.0\.3 から 15\.0\.0 に更新。\n/);
+    assert.doesNotMatch(printed, /\(#\d+\)/);
+    assert.equal(sumSummary(results)["作った plan ファイル"], 4);
+  });
 });
 
 test("引数の誤りはコード 2、読めない本文はコード 1", async () => {
@@ -553,15 +653,19 @@ test("引数の誤りはコード 2、読めない本文はコード 1", async (
     ["--pr", "3", "--base", "HEAD", "--head", "--dry-run"],
     ["--check", "--base", "HEAD", "--pr", "3"],
   ]) {
-    const result = await run(dir, argv);
-    assert.equal(result.code, 2, argv.join(" "));
-    assert.match(result.errors.join("\n"), /使い方: dependabot-plans\.js/);
+    const result = await step("不正な引数で実行する", () => run(dir, argv));
+    stepSync("終了コードと使い方を比べる", () => {
+      assert.equal(result.code, 2, argv.join(" "));
+      assert.match(result.errors.join("\n"), /使い方: dependabot-plans\.js/);
+    });
   }
 
   commit(dir, {}, "build: bump foo\n\nupdated-dependencies:\n- dependency-name: foo\n...\n");
-  const broken = await runPr(dir, 3);
-  assert.equal(broken.code, 1);
-  assert.match(broken.errors.join("\n"), /項目が読めません/);
+  const broken = await step("読めない本文で実行する", () => runPr(dir, 3));
+  stepSync("終了コードと例外の文言を比べる", () => {
+    assert.equal(broken.code, 1);
+    assert.match(broken.errors.join("\n"), /項目が読めません/);
+  });
 });
 
 test("件名に (#N) が無い commit からも、--pr の番号で plan を作る", async () => {
@@ -570,13 +674,15 @@ test("件名に (#N) が無い commit からも、--pr の番号で plan を作�
   onTestFinished(() => fs.rmSync(dir, { recursive: true, force: true }));
   commit(dir, { "plugins/pecot-tools/package.json": toolsPackage("^1.0.0") }, "chore: init");
   commit(dir, { "plugins/pecot-tools/package.json": toolsPackage("^2.0.0") }, `build: bump commander in /plugins/pecot-tools\n\n${dependabotBody("commander", "2.0.0", "direct:production", "1.0.0")}\n`);
-  const result = await runPr(dir, 12);
-  assert.equal(result.code, 0, result.errors.join("\n"));
-  assert.deepEqual(plansIn(dir), ["12-dependabot-deps.md"]);
-  assert.equal(
-    fs.readFileSync(path.join(dir, ".nx/version-plans/12-dependabot-deps.md"), "utf8"),
-    "---\npecot-tools: patch\n---\n\n`commander` を 1.0.0 から 2.0.0 に更新。\n",
-  );
+  const result = await step("PR の番号を指定して実行する", () => runPr(dir, 12));
+  stepSync("作られた plan を比べる", () => {
+    assert.equal(result.code, 0, result.errors.join("\n"));
+    assert.deepEqual(plansIn(dir), ["12-dependabot-deps.md"]);
+    assert.equal(
+      fs.readFileSync(path.join(dir, ".nx/version-plans/12-dependabot-deps.md"), "utf8"),
+      "---\npecot-tools: patch\n---\n\n`commander` を 1.0.0 から 2.0.0 に更新。\n",
+    );
+  });
 });
 
 test("2 つの group に届く PR は、group ごとに別のファイルにする", async () => {
@@ -600,9 +706,11 @@ test("2 つの group に届く PR は、group ごとに別のファイルにす�
     `build: bump commander in / (#30)\n\n${dependabotBody("commander", "2.0.0", "direct:production", "1.0.0")}\n`,
   );
 
-  const result = await runPr(dir, 30);
-  assert.equal(result.code, 0, result.errors.join("\n"));
-  assert.deepEqual(plansIn(dir), ["30-dependabot-deps-pecot-tools.md", "30-dependabot-deps-text-rules.md"]);
+  const result = await step("PR を通す", () => runPr(dir, 30));
+  stepSync("作られた plan を比べる", () => {
+    assert.equal(result.code, 0, result.errors.join("\n"));
+    assert.deepEqual(plansIn(dir), ["30-dependabot-deps-pecot-tools.md", "30-dependabot-deps-text-rules.md"]);
+  });
 });
 
 test("--base で範囲を決める。base が HEAD なら commit が無く、plan を作らない", async () => {
@@ -611,10 +719,16 @@ test("--base で範囲を決める。base が HEAD なら commit が無く、pla
   onTestFinished(() => fs.rmSync(dir, { recursive: true, force: true }));
   commit(dir, { "plugins/pecot-tools/package.json": toolsPackage("^1.0.0") }, "chore: init");
   commit(dir, { "plugins/pecot-tools/package.json": toolsPackage("^2.0.0") }, `build: bump commander in / (#31)\n\n${dependabotBody("commander", "2.0.0", "direct:production", "1.0.0")}\n`);
-  assert.equal((await runPr(dir, 31, "HEAD")).code, 0);
-  assert.deepEqual(plansIn(dir), []);
-  assert.equal((await runPr(dir, 31, "HEAD~1")).code, 0);
-  assert.deepEqual(plansIn(dir), ["31-dependabot-deps.md"]);
+  const atHead = await step("base を HEAD にして実行する", () => runPr(dir, 31, "HEAD"));
+  stepSync("plan が作られないことを比べる", () => {
+    assert.equal(atHead.code, 0);
+    assert.deepEqual(plansIn(dir), []);
+  });
+  const atPrevious = await step("base を HEAD~1 にして実行する", () => runPr(dir, 31, "HEAD~1"));
+  stepSync("plan が作られることを比べる", () => {
+    assert.equal(atPrevious.code, 0);
+    assert.deepEqual(plansIn(dir), ["31-dependabot-deps.md"]);
+  });
 });
 
 test("同じ名前の plan が既にあるときは上書きしない", async () => {
@@ -630,10 +744,12 @@ test("同じ名前の plan が既にあるときは上書きしない", async ()
     },
     `build: bump commander in /plugins/pecot-tools (#50)\n\n${dependabotBody("commander", "2.0.0", "direct:production", "1.0.0")}\n`,
   );
-  const result = await runPr(dir, 50);
-  assert.equal(result.code, 0, result.errors.join("\n"));
-  assert.match(fs.readFileSync(path.join(dir, ".nx/version-plans/50-dependabot-deps.md"), "utf8"), /人が書いた本文/);
-  assert.equal(summaryOf(result.lines)["作らなかった plan ファイル（既にある）"], 1);
+  const result = await step("PR を通す", () => runPr(dir, 50));
+  stepSync("既存の plan と集計を比べる", () => {
+    assert.equal(result.code, 0, result.errors.join("\n"));
+    assert.match(fs.readFileSync(path.join(dir, ".nx/version-plans/50-dependabot-deps.md"), "utf8"), /人が書いた本文/);
+    assert.equal(summaryOf(result.lines)["作らなかった plan ファイル（既にある）"], 1);
+  });
 });
 
 test("#113 の後の squash（#120・#151 の実物）から、root に uv.lock があっても group ごとの plan を作る", async () => {
@@ -643,17 +759,21 @@ test("#113 の後の squash（#120・#151 の実物）から、root に uv.lock 
   for (const real of squashCommits) {
     commit(dir, { ...ROOT_UV, ...Object.fromEntries(real.files.map((file) => [file.path, file.before])) }, `chore: setup ${real.pr}`);
     commit(dir, Object.fromEntries(real.files.map((file) => [file.path, file.after])), `${stripPr(real.subject)}\n\n${real.body}\n`);
-    const result = await runPr(dir, real.pr);
-    assert.equal(result.code, 0, result.errors.join("\n"));
+    const result = await step("squash の PR を通す", () => runPr(dir, real.pr));
+    stepSync("終了コードを比べる", () => {
+      assert.equal(result.code, 0, result.errors.join("\n"));
+    });
   }
-  assert.deepEqual(plansIn(dir), [
-    "120-dependabot-deps.md",
-    "151-dependabot-deps-pecot-tools.md",
-    "151-dependabot-deps-pecot-visual.md",
-    "151-dependabot-deps-pecot-workflow.md",
-    "151-dependabot-deps-text-rules.md",
-  ]);
-  assert.match(fs.readFileSync(path.join(dir, ".nx/version-plans/120-dependabot-deps.md"), "utf8"), /^pecot-visual: patch$/m);
+  stepSync("作られた plan を比べる", () => {
+    assert.deepEqual(plansIn(dir), [
+      "120-dependabot-deps.md",
+      "151-dependabot-deps-pecot-tools.md",
+      "151-dependabot-deps-pecot-visual.md",
+      "151-dependabot-deps-pecot-workflow.md",
+      "151-dependabot-deps-text-rules.md",
+    ]);
+    assert.match(fs.readFileSync(path.join(dir, ".nx/version-plans/120-dependabot-deps.md"), "utf8"), /^pecot-visual: patch$/m);
+  });
 });
 
 const actionsBody = [
@@ -674,12 +794,14 @@ test("github-actions の PR は plan を作らず、「どの package にも当�
   onTestFinished(() => fs.rmSync(dir, { recursive: true, force: true }));
   commit(dir, { "plugins/pecot-tools/package.json": toolsPackage("^1.0.0") }, "chore: init");
   commit(dir, { ".github/workflows/ci.yml": "name: x\n" }, `build(repo): bump actions/checkout from 4.0.0 to 5.0.0 in / (#60)\n\n${actionsBody}\n`);
-  const result = await runPr(dir, 60);
-  assert.equal(result.code, 0, result.errors.join("\n"));
-  assert.deepEqual(plansIn(dir), []);
-  const summary = summaryOf(result.lines);
-  assert.equal(summary["作った plan ファイル"], 0);
-  assert.equal(summary["作らなかった dependabot の PR（どの package にも当たらない）"], 1);
+  const result = await step("PR を通す", () => runPr(dir, 60));
+  stepSync("作られた plan と集計を比べる", () => {
+    assert.equal(result.code, 0, result.errors.join("\n"));
+    assert.deepEqual(plansIn(dir), []);
+    const summary = summaryOf(result.lines);
+    assert.equal(summary["作った plan ファイル"], 0);
+    assert.equal(summary["作らなかった dependabot の PR（どの package にも当たらない）"], 1);
+  });
 });
 
 const indirectBody = dependabotBody("c", "3.0.0", "indirect", "2.0.0");
@@ -690,9 +812,11 @@ test("lock を読めない indirect は、sha を添えて throw する（コー
   onTestFinished(() => fs.rmSync(dir, { recursive: true, force: true }));
   commit(dir, { "plugins/pecot-tools/package.json": toolsPackage("^1.0.0") }, "chore: init");
   const sha = commit(dir, {}, `build(repo): bump c in / (#61)\n\n${indirectBody}\n`);
-  const result = await runPr(dir, 61);
-  assert.equal(result.code, 1);
-  assert.match(result.errors.join("\n"), new RegExp(`${sha.slice(0, 7)}: pnpm-lock\\.yaml がありません`));
+  const result = await step("lock の無い repo で PR を通す", () => runPr(dir, 61));
+  stepSync("終了コードと例外の文言を比べる", () => {
+    assert.equal(result.code, 1);
+    assert.match(result.errors.join("\n"), new RegExp(`${sha.slice(0, 7)}: pnpm-lock\\.yaml がありません`));
+  });
 
   for (const [lock, pattern] of [
     ["importers: [\n", /pnpm-lock\.yaml を parse できません/],
@@ -702,9 +826,11 @@ test("lock を読めない indirect は、sha を添えて throw する（コー
     onTestFinished(() => fs.rmSync(other, { recursive: true, force: true }));
     commit(other, { "plugins/pecot-tools/package.json": toolsPackage("^1.0.0") }, "chore: init");
     commit(other, { "pnpm-lock.yaml": lock }, `build(repo): bump c in / (#61)\n\n${indirectBody}\n`);
-    const broken = await runPr(other, 61);
-    assert.equal(broken.code, 1);
-    assert.match(broken.errors.join("\n"), pattern);
+    const broken = await step("読めない lock の repo で PR を通す", () => runPr(other, 61));
+    stepSync("終了コードと例外の文言を比べる", () => {
+      assert.equal(broken.code, 1);
+      assert.match(broken.errors.join("\n"), pattern);
+    });
   }
 });
 
@@ -719,9 +845,11 @@ test("例外のときは、書いた plan を残さない", async () => {
     `build: bump commander in /plugins/pecot-tools (#62)\n\n${dependabotBody("commander", "2.0.0", "direct:production", "1.0.0")}\n`,
   );
   commit(dir, {}, `build(repo): bump c in / (#63)\n\n${indirectBody}\n`);
-  const result = await runPr(dir, 62, "HEAD~2");
-  assert.equal(result.code, 1);
-  assert.deepEqual(plansIn(dir), []);
+  const result = await step("PR を通す", () => runPr(dir, 62, "HEAD~2"));
+  stepSync("終了コードと plan が無いことを比べる", () => {
+    assert.equal(result.code, 1);
+    assert.deepEqual(plansIn(dir), []);
+  });
 });
 
 test("検証を通らない plan は消す。dry-run では .pecot/tmp に残した旨を出す", async () => {
@@ -737,15 +865,19 @@ test("検証を通らない plan は消す。dry-run では .pecot/tmp に残し
   process.env.PECOT_PLAN_MAX_LINE_CHARS = "10";
   onTestFinished(() => delete process.env.PECOT_PLAN_MAX_LINE_CHARS);
 
-  const result = await runPr(dir, 64);
-  assert.equal(result.code, 1);
-  assert.deepEqual(plansIn(dir), []);
-  assert.match(result.errors.join("\n"), /書いた plan は消しました/);
+  const result = await step("検証で止まる plan で PR を通す", () => runPr(dir, 64));
+  stepSync("終了コードと plan の削除を比べる", () => {
+    assert.equal(result.code, 1);
+    assert.deepEqual(plansIn(dir), []);
+    assert.match(result.errors.join("\n"), /書いた plan は消しました/);
+  });
 
-  const dry = await runPr(dir, 64, "HEAD~1", ["--dry-run"]);
-  assert.equal(dry.code, 1);
-  assert.match(dry.errors.join("\n"), /\.pecot\/tmp\/dependabot-plans に残しました/);
-  assert.ok(fs.existsSync(path.join(dir, ".pecot/tmp/dependabot-plans/64-dependabot-deps.md")));
+  const dry = await step("--dry-run で PR を通す", () => runPr(dir, 64, "HEAD~1", ["--dry-run"]));
+  stepSync("残した旨と plan のファイルを比べる", () => {
+    assert.equal(dry.code, 1);
+    assert.match(dry.errors.join("\n"), /\.pecot\/tmp\/dependabot-plans に残しました/);
+    assert.ok(fs.existsSync(path.join(dir, ".pecot/tmp/dependabot-plans/64-dependabot-deps.md")));
+  });
 });
 
 test("同じ PR の同じ group に届く 2 commit は、1 つの plan に集約する", async () => {
@@ -757,14 +889,16 @@ test("同じ PR の同じ group に届く 2 commit は、1 つの plan に集約
   commit(dir, { "plugins/pecot-tools/package.json": toolsPackage("^2.0.0") }, message("2.0.0", "1.0.0"));
   commit(dir, { "plugins/pecot-tools/package.json": toolsPackage("^2.0.0") }, message("2.0.0", "1.0.0"));
   commit(dir, { "plugins/pecot-tools/package.json": toolsPackage("^3.0.0") }, message("3.0.0", "2.0.0"));
-  const result = await runPr(dir, 71, "HEAD~3");
-  assert.equal(result.code, 0, result.errors.join("\n"));
-  assert.deepEqual(plansIn(dir), ["71-dependabot-deps.md"]);
-  assert.match(
-    fs.readFileSync(path.join(dir, ".nx/version-plans/71-dependabot-deps.md"), "utf8"),
-    /`commander` を 1\.0\.0 から 2\.0\.0 に更新。\n`commander` を 2\.0\.0 から 3\.0\.0 に更新。/,
-  );
-  assert.equal(summaryOf(result.lines)["作らなかった plan ファイル（既にある）"], 0);
+  const result = await step("PR を通す", () => runPr(dir, 71, "HEAD~3"));
+  stepSync("集約した plan を比べる", () => {
+    assert.equal(result.code, 0, result.errors.join("\n"));
+    assert.deepEqual(plansIn(dir), ["71-dependabot-deps.md"]);
+    assert.match(
+      fs.readFileSync(path.join(dir, ".nx/version-plans/71-dependabot-deps.md"), "utf8"),
+      /`commander` を 1\.0\.0 から 2\.0\.0 に更新。\n`commander` を 2\.0\.0 から 3\.0\.0 に更新。/,
+    );
+    assert.equal(summaryOf(result.lines)["作らなかった plan ファイル（既にある）"], 0);
+  });
 });
 
 test("同じ PR で別の group に届く 2 commit は、group ごとの名前で 1 つずつ作る", async () => {
@@ -782,9 +916,11 @@ test("同じ PR で別の group に届く 2 commit は、group ごとの名前�
   const message = (directory) => `build: bump commander in ${directory}\n\n${dependabotBody("commander", "2.0.0", "direct:production", "1.0.0")}\n`;
   commit(dir, { "plugins/pecot-tools/package.json": toolsPackage("^2.0.0") }, message("/plugins/pecot-tools"));
   commit(dir, { "libs/text-rules/package.json": toolsPackage("^2.0.0") }, message("/libs/text-rules"));
-  const result = await runPr(dir, 72, "HEAD~2");
-  assert.equal(result.code, 0, result.errors.join("\n"));
-  assert.deepEqual(plansIn(dir), ["72-dependabot-deps-pecot-tools.md", "72-dependabot-deps-text-rules.md"]);
+  const result = await step("PR を通す", () => runPr(dir, 72, "HEAD~2"));
+  stepSync("作られた plan を比べる", () => {
+    assert.equal(result.code, 0, result.errors.join("\n"));
+    assert.deepEqual(plansIn(dir), ["72-dependabot-deps-pecot-tools.md", "72-dependabot-deps-text-rules.md"]);
+  });
 });
 
 // --check は、PR が足した plan が、dependabot の commit の届く group を覆うかを見る。
@@ -800,24 +936,31 @@ async function checkRepo(plan) {
 test("--check: plan が足されていれば 0", async () => {
   await explains("`--check` のテストです。dependabot の commit が届く group を覆う plan が追加されている場合に、何も出力せず、終了コード 0 で終了することを確認します。");
   const dir = await checkRepo("---\npecot-tools: patch\n---\n\n依存を更新した。\n");
-  const result = await run(dir, ["--check", "--base", "HEAD~2"]);
-  assert.equal(result.code, 0, result.errors.join("\n"));
-  assert.deepEqual(result.errors, []);
-  assert.deepEqual(result.lines, []);
-  assert.deepEqual(plansIn(dir), ["9-dependabot-deps.md"]);
+  const result = await step("--check を実行する", () => run(dir, ["--check", "--base", "HEAD~2"]));
+  stepSync("終了コードと出力を比べる", () => {
+    assert.equal(result.code, 0, result.errors.join("\n"));
+    assert.deepEqual(result.errors, []);
+    assert.deepEqual(result.lines, []);
+    assert.deepEqual(plansIn(dir), ["9-dependabot-deps.md"]);
+  });
 });
 
 test("--check: plan が欠けていれば 1 で、sha と group 名を stderr に出す。plan は書かない", async () => {
   await explains("`--check` のテストです。plan が不足している場合に、commit の sha と group 名を標準エラーに出力して終了コード 1 で終了し、plan を書き込まないことを確認します。");
   const dir = await checkRepo();
   const sha = git(dir, "rev-parse", "--short=7", "HEAD").trim();
-  const result = await run(dir, ["--check", "--base", "HEAD~1"]);
-  assert.equal(result.code, 1);
-  assert.equal(result.errors.join("\n"), `${sha}: pecot-tools の version plan がありません`);
-  assert.deepEqual(plansIn(dir), []);
+  const result = await step("--check を実行する", () => run(dir, ["--check", "--base", "HEAD~1"]));
+  stepSync("終了コードと出力を比べる", () => {
+    assert.equal(result.code, 1);
+    assert.equal(result.errors.join("\n"), `${sha}: pecot-tools の version plan がありません`);
+    assert.deepEqual(plansIn(dir), []);
+  });
 
   const other = await checkRepo("---\ntext-rules: patch\n---\n\n依存を更新した。\n");
-  assert.equal((await run(other, ["--check", "--base", "HEAD~2"])).code, 1);
+  const otherResult = await step("別の group の plan がある repo で --check を実行する", () => run(other, ["--check", "--base", "HEAD~2"]));
+  stepSync("終了コードを比べる", () => {
+    assert.equal(otherResult.code, 1);
+  });
 });
 
 test("--check: plan の要らない PR（開発用だけ・github-actions・dependabot の commit なし）は 0", async () => {
@@ -832,9 +975,11 @@ test("--check: plan の要らない PR（開発用だけ・github-actions・depe
   );
   commit(dir, { ".github/workflows/ci.yml": "name: x\n" }, `build(repo): bump actions/checkout from 4.0.0 to 5.0.0 in /\n\n${actionsBody}\n`);
   commit(dir, {}, "docs: note\n\nupdated-dependencies: の語に触れるだけです。\n");
-  const result = await run(dir, ["--check", "--base", "HEAD~3"]);
-  assert.equal(result.code, 0, result.errors.join("\n"));
-  assert.deepEqual(result.errors, []);
+  const result = await step("--check を実行する", () => run(dir, ["--check", "--base", "HEAD~3"]));
+  stepSync("終了コードと出力を比べる", () => {
+    assert.equal(result.code, 0, result.errors.join("\n"));
+    assert.deepEqual(result.errors, []);
+  });
 });
 
 test("updated-dependencies を文中で触れるだけの commit は、対象に選ばない", async () => {
@@ -843,22 +988,32 @@ test("updated-dependencies を文中で触れるだけの commit は、対象に
   onTestFinished(() => fs.rmSync(dir, { recursive: true, force: true }));
   commit(dir, {}, "chore: init");
   commit(dir, {}, "docs: note (#80)\n\nこの本文は updated-dependencies: の語に触れるだけです。\n");
-  const result = await runPr(dir, 80);
-  assert.equal(result.code, 0, result.errors.join("\n"));
+  const result = await step("PR を通す", () => runPr(dir, 80));
+  stepSync("終了コードを比べる", () => {
+    assert.equal(result.code, 0, result.errors.join("\n"));
+  });
 });
 
 test("--check: --head の範囲だけを見る。HEAD が先へ進んでいて plan がそこにあっても、head に無ければ 1", async () => {
   await explains("`--check` と `--head` のテストです。`--head` で指定した範囲だけを対象とし、HEAD が先に進んで plan が追加されていても、指定した範囲に plan がなければ終了コード 1 になることを確認します。");
   const dir = await checkRepo("---\npecot-tools: patch\n---\n\n依存を更新した。\n");
-  assert.equal((await run(dir, ["--check", "--base", "HEAD~2", "--head", "HEAD~1"])).code, 1);
-  assert.equal((await run(dir, ["--check", "--base", "HEAD~2", "--head", "HEAD"])).code, 0);
+  const narrow = await step("--head を HEAD~1 にして --check を実行する", () => run(dir, ["--check", "--base", "HEAD~2", "--head", "HEAD~1"]));
+  stepSync("plan が無いので 1 になることを比べる", () => {
+    assert.equal(narrow.code, 1);
+  });
+  const wide = await step("--head を HEAD にして --check を実行する", () => run(dir, ["--check", "--base", "HEAD~2", "--head", "HEAD"]));
+  stepSync("plan があるので 0 になることを比べる", () => {
+    assert.equal(wide.code, 0);
+  });
 });
 
 test("--check: CRLF の frontmatter と、引用符付きのキーを読む。bump の種類は問わない", async () => {
   await explains("`--check` の plan の解析のテストです。改行が CRLF の frontmatter と、引用符付きのキーを読み取り、bump の種類にかかわらず終了コード 0 で終了することを確認します。");
   const dir = await checkRepo('---\r\n"pecot-tools": minor\r\n---\r\n\r\n依存を更新した。\r\n');
-  const result = await run(dir, ["--check", "--base", "HEAD~2"]);
-  assert.equal(result.code, 0, result.errors.join("\n"));
+  const result = await step("--check を実行する", () => run(dir, ["--check", "--base", "HEAD~2"]));
+  stepSync("終了コードを比べる", () => {
+    assert.equal(result.code, 0, result.errors.join("\n"));
+  });
 });
 
 // merge queue の squash は、依存の更新と plan が 1 commit に入り、本文に dependabot の本文が連なる。
@@ -875,16 +1030,20 @@ async function squashCheckRepo(withPlan) {
 test("--check: merge queue の squash に plan が入っていれば 0", async () => {
   await explains("`--check` のテストです。依存の更新と plan が 1 つの commit に入る merge queue の squash の場合に、plan が含まれていれば終了コード 0 で終了することを確認します。");
   const dir = await squashCheckRepo(true);
-  const result = await run(dir, ["--check", "--base", "HEAD~1"]);
-  assert.equal(result.code, 0, result.errors.join("\n"));
+  const result = await step("--check を実行する", () => run(dir, ["--check", "--base", "HEAD~1"]));
+  stepSync("終了コードを比べる", () => {
+    assert.equal(result.code, 0, result.errors.join("\n"));
+  });
 });
 
 test("--check: merge queue の squash に plan が無ければ 1", async () => {
   await explains("`--check` のテストです。依存の更新だけが入る merge queue の squash の場合に、pecot-visual の plan が不足している旨を出力して終了コード 1 で終了することを確認します。");
   const dir = await squashCheckRepo(false);
-  const result = await run(dir, ["--check", "--base", "HEAD~1"]);
-  assert.equal(result.code, 1);
-  assert.match(result.errors.join("\n"), /pecot-visual の version plan がありません/);
+  const result = await step("--check を実行する", () => run(dir, ["--check", "--base", "HEAD~1"]));
+  stepSync("終了コードと例外の文言を比べる", () => {
+    assert.equal(result.code, 1);
+    assert.match(result.errors.join("\n"), /pecot-visual の version plan がありません/);
+  });
 });
 
 // pecot-actions は依存を actions/<処理>/dist に同梱して commit する。
@@ -901,12 +1060,14 @@ test("actions の dependencies を上げた commit から、pecot-actions の pl
     { "actions/package.json": actionsPackage("^3.1.0", "^4.68.8") },
     `build(repo): bump @actions/core in / (#70)\n\n${dependabotBody("@actions/core", "3.1.0", "direct:production", "3.0.1")}\n`,
   );
-  const result = await runPr(dir, 70);
-  assert.equal(result.code, 0, result.errors.join("\n"));
-  assert.equal(
-    fs.readFileSync(path.join(dir, ".nx/version-plans/70-dependabot-deps.md"), "utf8"),
-    "---\npecot-actions: patch\n---\n\n`@actions/core` を 3.0.1 から 3.1.0 に更新。\n",
-  );
+  const result = await step("PR を通す", () => runPr(dir, 70));
+  stepSync("作られた plan を比べる", () => {
+    assert.equal(result.code, 0, result.errors.join("\n"));
+    assert.equal(
+      fs.readFileSync(path.join(dir, ".nx/version-plans/70-dependabot-deps.md"), "utf8"),
+      "---\npecot-actions: patch\n---\n\n`@actions/core` を 3.0.1 から 3.1.0 に更新。\n",
+    );
+  });
 });
 
 test("actions の devDependencies の更新は、作業ツリーの dist が変わったときだけ pecot-actions の plan を作る", async () => {
@@ -923,20 +1084,24 @@ test("actions の devDependencies の更新は、作業ツリーの dist が変�
     return dir;
   };
   const unchanged = setup();
-  const devOnly = await runPr(unchanged, 71);
-  assert.equal(devOnly.code, 0, devOnly.errors.join("\n"));
-  assert.deepEqual(plansIn(unchanged), []);
-  assert.equal(summaryOf(devOnly.lines)["作らなかった dependabot の PR（開発用）"], 1);
+  const devOnly = await step("dist が変わらない repo で PR を通す", () => runPr(unchanged, 71));
+  stepSync("plan が作られないことを比べる", () => {
+    assert.equal(devOnly.code, 0, devOnly.errors.join("\n"));
+    assert.deepEqual(plansIn(unchanged), []);
+    assert.equal(summaryOf(devOnly.lines)["作らなかった dependabot の PR（開発用）"], 1);
+  });
 
   const rebuilt = setup();
   writeFiles(rebuilt, { "actions/x/dist/index.js": "b\n" });
-  const result = await runPr(rebuilt, 71);
-  assert.equal(result.code, 0, result.errors.join("\n"));
-  assert.equal(
-    fs.readFileSync(path.join(rebuilt, ".nx/version-plans/71-dependabot-deps.md"), "utf8"),
-    "---\npecot-actions: patch\n---\n\n`rollup` を 4.68.8 から 4.69.0 に更新。\n",
-  );
-  assert.equal(summaryOf(result.lines)["作らなかった dependabot の PR（開発用）"], 0);
+  const result = await step("dist が変わった repo で PR を通す", () => runPr(rebuilt, 71));
+  stepSync("作られた plan と集計を比べる", () => {
+    assert.equal(result.code, 0, result.errors.join("\n"));
+    assert.equal(
+      fs.readFileSync(path.join(rebuilt, ".nx/version-plans/71-dependabot-deps.md"), "utf8"),
+      "---\npecot-actions: patch\n---\n\n`rollup` を 4.68.8 から 4.69.0 に更新。\n",
+    );
+    assert.equal(summaryOf(result.lines)["作らなかった dependabot の PR（開発用）"], 0);
+  });
 });
 
 test("--check: 範囲で actions の dist が変わったのに pecot-actions の plan が無ければ 1、あれば 0", async () => {
@@ -950,13 +1115,17 @@ test("--check: 範囲で actions の dist が変わったのに pecot-actions �
     `build(repo): bump rollup in / (#72)\n\n${dependabotBody("rollup", "4.69.0", "direct:development", "4.68.8")}\n`,
   );
   commit(dir, { "actions/x/dist/index.js": "b\n" }, "chore(repo): dist を作り直す");
-  const missing = await run(dir, ["--check", "--base", "HEAD~2"]);
-  assert.equal(missing.code, 1);
-  assert.match(missing.errors.join("\n"), /pecot-actions の version plan がありません（actions\/\*\/dist が変わっています）/);
+  const missing = await step("plan の無い範囲で --check を実行する", () => run(dir, ["--check", "--base", "HEAD~2"]));
+  stepSync("plan の不足を比べる", () => {
+    assert.equal(missing.code, 1);
+    assert.match(missing.errors.join("\n"), /pecot-actions の version plan がありません（actions\/\*\/dist が変わっています）/);
+  });
 
   commit(dir, { ".nx/version-plans/72-dependabot-deps.md": "---\npecot-actions: patch\n---\n\n`rollup` を更新。\n" }, "chore(repo): plan");
-  const covered = await run(dir, ["--check", "--base", "HEAD~3"]);
-  assert.equal(covered.code, 0, covered.errors.join("\n"));
+  const covered = await step("plan のある範囲で --check を実行する", () => run(dir, ["--check", "--base", "HEAD~3"]));
+  stepSync("終了コードを比べる", () => {
+    assert.equal(covered.code, 0, covered.errors.join("\n"));
+  });
 });
 
 test("dist が変わり actions に届く依存が無いときは、範囲の更新をすべて pecot-actions の plan に載せる", async () => {
@@ -970,15 +1139,17 @@ test("dist が変わり actions に届く依存が無いときは、範囲の更
     `build(repo): bump rollup in / (#73)\n\n${dependabotBody("rollup", "4.69.0", "direct:development", "4.68.8")}\n`,
   );
   writeFiles(dir, { "actions/x/dist/index.js": "b\n" });
-  const result = await runPr(dir, 73);
-  assert.equal(result.code, 0, result.errors.join("\n"));
-  assert.equal(
-    fs.readFileSync(path.join(dir, ".nx/version-plans/73-dependabot-deps.md"), "utf8"),
-    "---\npecot-actions: patch\n---\n\n`rollup` を 4.68.8 から 4.69.0 に更新。\n",
-  );
-  const summary = summaryOf(result.lines);
-  assert.equal(summary["作らなかった dependabot の PR（開発用）"], 0);
-  assert.equal(summary["作らなかった dependabot の PR（どの package にも当たらない）"], 0);
+  const result = await step("PR を通す", () => runPr(dir, 73));
+  stepSync("作られた plan と集計を比べる", () => {
+    assert.equal(result.code, 0, result.errors.join("\n"));
+    assert.equal(
+      fs.readFileSync(path.join(dir, ".nx/version-plans/73-dependabot-deps.md"), "utf8"),
+      "---\npecot-actions: patch\n---\n\n`rollup` を 4.68.8 から 4.69.0 に更新。\n",
+    );
+    const summary = summaryOf(result.lines);
+    assert.equal(summary["作らなかった dependabot の PR（開発用）"], 0);
+    assert.equal(summary["作らなかった dependabot の PR（どの package にも当たらない）"], 0);
+  });
 });
 
 test("--check: dependabot の commit が無い範囲では、dist が変わっていても plan を求めない", async () => {
@@ -987,7 +1158,9 @@ test("--check: dependabot の commit が無い範囲では、dist が変わっ�
   onTestFinished(() => fs.rmSync(dir, { recursive: true, force: true }));
   commit(dir, { "actions/x/dist/index.js": "a\n" }, "chore: init");
   commit(dir, { "actions/x/dist/index.js": "b\n" }, "fix(actions): dist を作り直す");
-  const result = await run(dir, ["--check", "--base", "HEAD~1"]);
-  assert.equal(result.code, 0, result.errors.join("\n"));
-  assert.deepEqual(result.errors, []);
+  const result = await step("--check を実行する", () => run(dir, ["--check", "--base", "HEAD~1"]));
+  stepSync("終了コードと出力を比べる", () => {
+    assert.equal(result.code, 0, result.errors.join("\n"));
+    assert.deepEqual(result.errors, []);
+  });
 });
