@@ -20,6 +20,60 @@ Issue #801（T172〜T179）の記録。書き込みは、このリポの Issue �
   - 「Restarts the project conversation when Claude stops responding there」
   - 「Claude reconnects to the conversation; any reply it was in the middle of writing is lost, and threads aren't affected.」
 
+## リリース（T172）
+
+2026-11-29 14:3x UTC に、#944 のスレッドが本番のリリースを起動した（利用者の決定）。このスレッドは dry-run（run 46272408895）だけを起動した。
+
+| まとまり | タグ |
+|---|---|
+| pecot-workflow | `pecot-workflow-v13.0.0` |
+| pecot-visual | `pecot-visual-v4.0.3` |
+| pecot-tools | `pecot-tools-v4.0.3` |
+| pecot-coordinator | `pecot-coordinator-v0.1.0`（最初の版） |
+| pecot-actions | `pecot-actions/v1.2.0` |
+| workflow-core | `workflow-core-v0.4.0` |
+| text-rules | `text-rules-v0.2.14` |
+
+- release commit は `1af6c22`。npm の `latest` は `@pecot/workflow-mcp` が 13.0.0、`@pecot/visual-mcp`・`@pecot/tools-mcp` が 4.0.3 になった
+- 計画では、プラグインを claude.ai に入れてからリリースする順にしていた。利用者が入れたのはリリースの後になったので、入れた後に版が上がる場面（#800 の Checks の 2 点）は、このリリースでは見られなかった
+
+## claude.ai に入れる（T173）
+
+利用者が **Customize > Plugins** の **Add > Add marketplace** に `pecotcraft/pecot` を足し、4 つのプラグインを入れた（2026-11-29、15:25〜23:05 UTC の間）。
+
+### 届いたもの
+
+2026-11-29 23:06 UTC に、coordinator と、新しく起こしたクラウドのスレッド（Claude Code 2.1.332）で確かめた。
+
+| 見た場所 | 結果 |
+|---|---|
+| coordinator のスキルの一覧 | `pecot-` で始まるものは `pecot-c:c-coordinate` だけ |
+| coordinator の `~/.claude/plugins/synced/<bucket>/` | `manifest.json`・`pecot-c`・`pecot-c.meta.json` だけ |
+| クラウドのスレッドの `synced/<bucket>/manifest.json` | 項目は `pecot-c` の 1 件。`version: "0002"`、`updatedAt: 2026-11-29T14:44:02.850517Z`、`marketplaceName: pecot`、`marketplaceKind: account_marketplace`、`installationPreference: available` |
+| クラウドのスレッドの `pecot-c/.claude-plugin/plugin.json` | `version` は 0.1.0 |
+| クラウドのスレッドのスキルとツール | スキルは `pecot-c:c-coordinate` だけ。pecot-workflow・pecot-visual・pecot-tools の MCP のツールは無い |
+| クラウドのスレッドの Node | `node --version` は v24.22.3、`npm prefix -g` は `/opt/node22` |
+
+pecot-w・pecot-v・pecot-t は、coordinator にもクラウドのスレッドにも届かなかった。SC-003（拒まれたものが 0 件）は満たしていない。
+
+### 文書と比べた点
+
+`https://claude.com/docs/plugins/platform-support`（2026-11-29 に読んだ。版の表示なし）で、プラグインごと拒む部品は直下の `bin/` の実行ファイルだけだった。
+
+- 「A component marked "Ignored" is skipped on that surface, and a component marked "Can't be installed" makes that surface refuse the whole plugin.」
+- 3 つとも、直下の `bin/` を持たない
+- 3 つに共通で、pecot-c に無い部品は、stdio の MCP サーバ（`.mcp.json`）。表では「Local MCP server, a command the app starts」で、Chat は Ignored、Claude Code は Loads。プラグインごと拒む部品ではない
+- pecot-w・pecot-v は、`vendor/` にプラグインの外を指すシンボリックリンクを持つ。持たない pecot-t も届いていない。文書はシンボリックリンクに触れていない
+- 上限は「Each plugin can contain up to 5,000 files and 200 MB」。追跡しているファイルは pecot-w が 459・4 MB、pecot-v が 2,705・7 MB、pecot-t が 160・1 MB で、どれも上限より小さい
+
+### coordinator の版の確かめ
+
+c-coordinate の「プラグインの版」の手順で、入っている版は 0.1.0 と読めた。既定のブランチの版は、`get_file_contents` が次の文で止まり、読めなかった。
+
+```text
+The MCP server returned HTTP 400 for this tool call. Server error detail: header mismatch: missing Mcp-Param-owner header for parameter "owner" (error code -32020)
+```
+
 ## プロジェクト指示の書き直し（T174）
 
 ### 書き直す前の全文
