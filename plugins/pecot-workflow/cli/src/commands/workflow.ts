@@ -1,17 +1,25 @@
 // workflow install・workflow doctor。導入先のリポに雛形を置き、版と要る設定を確かめる。GitHub は読まず、読んだ結果を reads に受ける。
 import { z } from 'zod'
 
-import { evaluateRequirements, findWorkflowTemplate, isOutdated, npxWorkflowMcpLines, pecotActionReferences, pinPecotActions, readTemplateVersion, userLines, hasPecotActionStep, WORKFLOW_TEMPLATES } from '@pecot/workflow-core/domain/workflow-template.js'
+import { AUTO_PROJECT_WORKFLOWS, evaluateRequirements, findWorkflowTemplate, hasGlobCharacter, isOutdated, npxWorkflowMcpLines, pecotActionReferences, pinPecotActions, readTemplateVersion, userLines, hasPecotActionStep, WORKFLOW_TEMPLATES } from '@pecot/workflow-core/domain/workflow-template.js'
 import type { WorkflowTemplate } from '@pecot/workflow-core/domain/workflow-template.js'
+import { ciWorkflowNames } from '@pecot/workflow-core/domain/ci-workflow-names.js'
+import { ConfigError, getOptionId } from '@pecot/workflow-core/domain/config.js'
+import type { ProjectConfig } from '@pecot/workflow-core/domain/config.js'
+import type { RepositoryReference } from '@pecot/workflow-core/domain/repository-resolver.js'
+import { findConfigInRepository } from '@pecot/workflow-core/infra/config-store.js'
+import type { ConfigLookup } from '@pecot/workflow-core/infra/config-store.js'
 import { gitToplevel, primaryRemoteRepository } from '@pecot/workflow-core/infra/git.js'
 import { readBundledWorkflow, readInstalledWorkflow, writeWorkflow } from '../infra/workflow-file.js'
 import { defineTool } from '@pecot/workflow-core/commands-shared/command-definition.js'
 import type { ToolDefinition } from '@pecot/workflow-core/commands-shared/command-definition.js'
-import { commandHint, hinted, inputNameHint } from '@pecot/workflow-core/commands-shared/command-hint.js'
+import { commandHint, hinted, inputHint, inputNameHint, placeholder } from '@pecot/workflow-core/commands-shared/command-hint.js'
+import type { HintedText } from '@pecot/workflow-core/commands-shared/command-hint.js'
 import { stopWith } from '@pecot/workflow-core/commands-shared/command-stop.js'
 import { directorySchema } from './directory-option.js'
 import { parseOfficial } from './official-reads.js'
-import { COMMIT, settingNamesOf } from './official-reads-release.js'
+import { autoSetupOf, COMMIT, LABEL, LABEL_READ, settingNamesOf, WORKFLOW_LIST } from './official-reads-release.js'
+import type { AutoSetupRead } from './official-reads-release.js'
 import { createOutput } from '@pecot/workflow-core/commands-shared/output.js'
 import type { Operation, Output } from '@pecot/workflow-core/commands-shared/output.js'
 import { USAGE_EXIT_CODE } from '@pecot/workflow-core/commands-shared/usage-error.js'
@@ -122,15 +130,17 @@ const workflowInstallCommand = defineTool({
 })
 
 const DOCTOR_ITEM = z.strictObject({
-  name: z.string().describe('What was checked: the workflow file, the template version, a secret or variable, or the Claude GitHub App (only for a template that uses it)'),
-  state: z.enum(['ok', 'missing', 'outdated', 'skipped']).describe('ok, missing, outdated, or skipped (not readable with the token; not counted as missing)'),
+  name: z.string().describe('What was checked: the workflow file, the template version, a secret or variable, the Claude GitHub App (only for a template that uses it), or for auto the trigger label, the project config, the board workflows and the CI workflows'),
+  state: z.enum(['ok', 'missing', 'outdated', 'disabled', 'skipped']).describe('ok, missing, outdated, disabled (turned off on GitHub), or skipped (not readable; not counted as missing)'),
 })
 
 const DOCTOR_OUTPUT = z.strictObject({
   repository: z.string().describe('Repository of the git remote (owner/repo)'),
   items: z.array(DOCTOR_ITEM).describe('Checked items in the order of the output lines'),
-  ready: z.boolean().describe('Whether nothing is missing or outdated'),
+  ready: z.boolean().describe('Whether nothing is missing, outdated or disabled'),
 })
+
+type DoctorItem = z.input<typeof DOCTOR_ITEM>
 
 // Claude の App が入っているかは、リポのトークンでは読めない。App を使う雛形だけ入れる
 const CLAUDE_APP_ITEM: z.input<typeof DOCTOR_ITEM> = { name: 'Claude GitHub App', state: 'skipped' }
@@ -156,15 +166,149 @@ function templateItems(template: Readonly<WorkflowTemplate>, installed: string, 
 }
 
 const DOCTOR_READS = z.object({
-  settings: z.unknown().optional().describe('Result of the workflow-doctor operation of github-ops: the JSON of its PECOT_RESULT line, or its result. Omit it, or pass a failed one, when github-ops cannot run yet; the secrets and variables are then skipped'),
+  settings: z.unknown().optional().describe('Result of the workflow-doctor operation of github-ops: the JSON of its PECOT_RESULT line, or its result. For auto, start it with params {"project": <board number>}. Omit it, or pass a failed one, when github-ops cannot run yet; the secrets and variables are then skipped'),
+  label: LABEL_READ.optional().describe('auto only: get_label for the trigger label (trigger_label of reads.settings); without it the label is skipped'),
+  workflows: z.unknown().optional().describe('auto only: result of actions_list with method list_workflows; without it the CI workflow names are skipped'),
 })
+
+const DOCTOR_PATH = ['workflow', 'doctor']
+const GITHUB_OPS_AUTO_VERSION = 5
+const DISABLED_WORKFLOW_STATE = 'disabled_manually'
+// App にインストールで与えた権限は、リポのトークンでは読めない
+const APP_PERMISSIONS_ITEM: DoctorItem = { name: 'GitHub App permissions', state: 'skipped' }
+
+function labelItem(out: Readonly<Output>, name: string | undefined, read: Readonly<z.output<typeof LABEL_READ>> | undefined): DoctorItem {
+  if (name === undefined) return { name: 'trigger label', state: 'skipped' }
+  const item = `label ${name}`
+  if (read?.error !== undefined) return { name: item, state: read.error.toLowerCase().startsWith(`label '${name.toLowerCase()}' not found in `) ? 'missing' : 'skipped' }
+  if (read?.result === undefined) return { name: item, state: 'skipped' }
+  const label = parseOfficial(out, 'get_label', LABEL, read.result, 'reads.label.result')
+  if (label.name.toLowerCase() === name.toLowerCase()) return { name: item, state: 'ok' }
+  out.warning(`reads.label is the label ${label.name}, not the trigger label ${name}`)
+  return { name: item, state: 'skipped' }
+}
+
+// 自動処理と同じ順（project の入力、github-ops の auto_project、リポを含む設定）で選ぶ。選べなければ理由を warnings に出す
+function selectAutoConfig(out: Readonly<Output>, root: string, target: Readonly<RepositoryReference>, project: string | undefined): ProjectConfig | undefined {
+  let lookup: ConfigLookup
+  try {
+    lookup = findConfigInRepository(root, target, project)
+  }
+  catch (error: unknown) {
+    if (!(error instanceof ConfigError)) throw error
+    out.warning(error.message)
+    return undefined
+  }
+  const repository = `${target.owner}/${target.repository}`
+  switch (lookup.kind) {
+    case 'found': {
+      return lookup.found.config
+    }
+    case 'none': {
+      out.warning(`${repository} is in no project config under .pecot/config/projects`)
+      return undefined
+    }
+    case 'ambiguous': {
+      out.warning(hinted`${repository} is in ${String(lookup.candidates.length)} project configs: ${lookup.candidates.map(found => found.name).join(', ')}\nchoose one with ${inputHint(DOCTOR_PATH, 'project', placeholder('NAME'))}, the same as the variable PECOT_AUTO_PROJECT`)
+      return undefined
+    }
+    case 'unknown-project': {
+      out.warning(`project config not found under .pecot/config/projects: ${lookup.project}`)
+      return undefined
+    }
+    case 'not-in-project': {
+      out.warning(`${repository} is not in project config ${lookup.found.name}`)
+      return undefined
+    }
+  }
+}
+
+function configItems(config: ProjectConfig | undefined): readonly DoctorItem[] {
+  const hasStatus = config?.project.fields.status !== undefined
+  let waiting: DoctorItem['state'] = 'skipped'
+  if (config !== undefined && hasStatus) waiting = getOptionId(config, 'status', 'needs_attention') === undefined ? 'missing' : 'ok'
+  return [
+    { name: 'project config fields.status', state: hasStatus ? 'ok' : 'missing' },
+    { name: 'Status option Needs Attention', state: waiting },
+  ]
+}
+
+// project_workflows が無い原因ごとの案内。古い github-ops・読めなかった理由・params の project の渡し忘れの順に見る
+function projectWorkflowsMissing(setup: Readonly<AutoSetupRead>, number: number | undefined): string | HintedText {
+  if (setup.read && ((setup.githubOpsVersion !== undefined && setup.githubOpsVersion < GITHUB_OPS_AUTO_VERSION) || setup.triggerLabel === undefined)) {
+    return hinted`the result of github-ops has no trigger_label or project_workflows; its workflow file is older than version ${String(GITHUB_OPS_AUTO_VERSION)}\nupdate it with: ${commandHint(INSTALL_PATH, { name: 'github-ops', force: true })}`
+  }
+  if (setup.projectWorkflowsError !== undefined) return `cannot read the workflows of the board: ${setup.projectWorkflowsError}`
+  return `start the workflow-doctor operation of github-ops with params {"project": ${number === undefined ? '<board number>' : String(number)}} and pass its result as reads.settings`
+}
+
+function projectWorkflowItems(out: Readonly<Output>, setup: Readonly<AutoSetupRead>, config: ProjectConfig | undefined): readonly DoctorItem[] {
+  const skipped = AUTO_PROJECT_WORKFLOWS.map((name): DoctorItem => ({ name: `project workflow ${name}`, state: 'skipped' }))
+  const workflows = setup.projectWorkflows
+  if (workflows === undefined) {
+    out.warning(projectWorkflowsMissing(setup, config?.project.number))
+    return skipped
+  }
+  if (config === undefined) return skipped
+  if (workflows.project !== config.project.number) {
+    out.warning(`project_workflows of reads.settings is for board ${String(workflows.project)}, but the project config is for board ${String(config.project.number)}`)
+    return skipped
+  }
+  return AUTO_PROJECT_WORKFLOWS.map((name): DoctorItem => {
+    const found = workflows.workflows.find(workflow => workflow.name === name)
+    let state: DoctorItem['state'] = 'missing'
+    if (found !== undefined) state = found.enabled ? 'ok' : 'disabled'
+    return { name: `project workflow ${name}`, state }
+  })
+}
+
+// 置いた pecot-auto.yml の workflow_run の名前を、GitHub に登録されたワークフローの名前と比べる
+function ciWorkflowItems(out: Readonly<Output>, installed: string | undefined, read: unknown): readonly DoctorItem[] {
+  const names = installed === undefined ? undefined : ciWorkflowNames(installed)
+  if (names === undefined) return [{ name: 'CI workflow names', state: 'skipped' }]
+  const list = read === undefined ? undefined : parseOfficial(out, 'list_workflows', WORKFLOW_LIST, read, 'reads.workflows')
+  const isComplete = list !== undefined && (list.total_count === undefined || list.total_count <= list.workflows.length)
+  return names.flatMap((name): DoctorItem[] => {
+    const item = `workflow named ${name}`
+    if (list === undefined || hasGlobCharacter(name)) return [{ name: item, state: 'skipped' }]
+    const found = list.workflows.find(workflow => workflow.name === name)
+    if (found === undefined) return [{ name: item, state: isComplete ? 'missing' : 'skipped' }]
+    return found.state === DISABLED_WORKFLOW_STATE ? [{ name: item, state: 'ok' }, { name: `workflow ${name}`, state: 'disabled' }] : [{ name: item, state: 'ok' }]
+  })
+}
+
+interface AutoCheckTarget {
+  readonly root: string
+  readonly repository: RepositoryReference
+  readonly installed: string | undefined
+  readonly project: string | undefined
+  readonly settings: unknown
+  readonly label: Readonly<z.output<typeof LABEL_READ>> | undefined
+  readonly workflows: unknown
+}
+
+/**
+自動処理が動くのに要る、雛形と鍵のほかの設定の項目。読めないものは skipped にする
+*/
+function autoItems(out: Readonly<Output>, target: Readonly<AutoCheckTarget>): readonly DoctorItem[] {
+  const setup = autoSetupOf(target.settings, findWorkflowTemplate('github-ops')?.destination ?? '')
+  const config = selectAutoConfig(out, target.root, target.repository, target.project ?? setup.autoProject)
+  return [
+    labelItem(out, setup.triggerLabel, target.label),
+    ...configItems(config),
+    ...projectWorkflowItems(out, setup, config),
+    ...ciWorkflowItems(out, target.installed, target.workflows),
+    APP_PERMISSIONS_ITEM,
+  ]
+}
 
 const workflowDoctorCommand = defineTool({
   name: 'workflow_doctor',
   title: 'Check workflow setup',
-  description: 'Check that the repository has the workflow file and the settings it needs. The secrets and variables come from the workflow-doctor operation of github-ops in reads.settings; without it they are skipped',
+  description: 'Check that the repository has the workflow file and the settings it needs. The secrets and variables come from the workflow-doctor operation of github-ops in reads.settings; without it they are skipped. For auto, it also checks the trigger label, the project config, the board workflows and the CI workflow names',
   input: z.strictObject({
     name: NAME_INPUT,
+    project: z.string().optional().describe('auto only: name of a project config under .pecot/config/projects of the repository (default: auto_project of reads.settings, then the config that has the repository)'),
     directory: DIRECTORY_INPUT,
     reads: DOCTOR_READS.optional().describe('Results of the reads the check needs'),
   }),
@@ -183,12 +327,13 @@ const workflowDoctorCommand = defineTool({
       : templateItems(template, installed, readBundledWorkflow(template))
 
     const names = settingNamesOf(input.reads?.settings) ?? stopWith(out, 'reads.settings is not the result of the workflow-doctor operation of github-ops\npass the JSON of its PECOT_RESULT line, or its result', 'invalid-input')
-    const items = [...fileItems, ...evaluateRequirements(template.requirements, names), ...template.claudeApp ? [CLAUDE_APP_ITEM] : []]
+    const checked = template.checks.includes('auto') ? autoItems(out, { root, repository: { owner, repository }, installed, project: input.project, settings: input.reads?.settings, label: input.reads?.label, workflows: input.reads?.workflows }) : []
+    const items = [...fileItems, ...evaluateRequirements(template.requirements, names), ...template.claudeApp ? [CLAUDE_APP_ITEM] : [], ...checked]
 
     out.data(items.map(item => `${item.state}: ${item.name}`).join('\n'))
-    const failing = items.filter(item => item.state === 'missing' || item.state === 'outdated')
+    const failing = items.filter(item => item.state === 'missing' || item.state === 'outdated' || item.state === 'disabled')
     out.result({ repository: `${owner}/${repository}`, items, ready: failing.length === 0 })
-    return failing.length > 0 ? stopWith(out, `${String(failing.length)} item(s) of workflow ${template.name} are missing or outdated`, 'repo-setting-missing') : Promise.resolve(0)
+    return failing.length > 0 ? stopWith(out, `${String(failing.length)} item(s) of workflow ${template.name} are missing, outdated or disabled`, 'repo-setting-missing') : Promise.resolve(0)
   },
 })
 

@@ -2,7 +2,8 @@ import { describe, expect, it } from 'vitest'
 import { explains } from '../../../tests/_helpers/explains.js'
 import { stepSync } from '../../../tests/_helpers/step.js'
 
-import { evaluateRequirements, findWorkflowTemplate, isOutdated, npxWorkflowMcpLines, pecotActionReferences, pinPecotActions, readTemplateVersion, userLines, hasPecotActionStep, WORKFLOW_TEMPLATES } from '../workflow-template.js'
+import { ciWorkflowNames } from '../ci-workflow-names.js'
+import { AUTO_PROJECT_WORKFLOWS, DEFAULT_AUTO_LABEL, evaluateRequirements, findWorkflowTemplate, hasGlobCharacter, isOutdated, npxWorkflowMcpLines, pecotActionReferences, pinPecotActions, readTemplateVersion, userLines, hasPecotActionStep, WORKFLOW_TEMPLATES } from '../workflow-template.js'
 import type { SettingList, SettingNames } from '../workflow-template.js'
 
 const BUNDLED = [
@@ -300,6 +301,57 @@ describe('pecot の action の参照', () => {
         '        run: npx -y --prefix=/ @pecot/workflow-mcp@latest board sync',
         '          npx -y @pecot/workflow-mcp@next review finish "$PR"',
       ])
+    })
+  })
+})
+
+describe('自動処理の確かめ', () => {
+  it('確かめの種類 auto を持つのは auto の行だけになる', async () => {
+    await explains('ワークフローのテンプレート一覧の `checks` のテストです。`auto` の行だけが確かめの種類 `auto` を持ち、ほかの行は空であることを確認します。')
+    stepSync('結果を比べる', () => {
+      expect(WORKFLOW_TEMPLATES.map(template => [template.name, template.checks])).toEqual([
+        ['board-sync', []],
+        ['review', []],
+        ['handoff', []],
+        ['auto', ['auto']],
+        ['github-ops', []],
+      ])
+    })
+  })
+
+  it('起動ラベルの既定は pecot-auto で、確かめるボードの既定の自動化は 3 つになる', async () => {
+    await explains('自動処理の確かめに使う定数のテストです。起動ラベルの既定が `pecot-auto` で、ボードの既定の自動化が Issue の追加・PR のリンク・クローズの 3 つであることを確認します。')
+    stepSync('結果を比べる', () => {
+      expect(DEFAULT_AUTO_LABEL).toBe('pecot-auto')
+      expect(AUTO_PROJECT_WORKFLOWS).toEqual(['Item added to project', 'Pull request linked to issue', 'Item closed'])
+    })
+  })
+
+  it.for([
+    { name: '名前の配列', text: 'on:\n  workflow_run:\n    workflows: ["CI", "Lint"]\n    types: [completed]\n', expected: ['CI', 'Lint'] },
+    { name: '名前 1 つの文字列', text: 'on:\n  workflow_run:\n    workflows: CI\n', expected: ['CI'] },
+    { name: 'workflow_run の無い on', text: 'on:\n  issues:\n    types: [labeled]\n', expected: undefined },
+    { name: '文字列でない名前', text: 'on:\n  workflow_run:\n    workflows: [1]\n', expected: undefined },
+    { name: 'YAML として読めない本文', text: 'on: [\n', expected: undefined },
+  ])('$name を渡すと、workflow_run の workflows の名前を返し、読めなければ undefined を返す', async (row) => {
+    await explains(`置いた \`pecot-auto.yml\` の CI の名前を読む \`ciWorkflowNames\` のテストです。${row.name} を渡した場合に、\`on.workflow_run.workflows\` の名前の配列か、読めないときは \`undefined\` を返すことを確認します。`)
+    stepSync('結果を比べる', () => {
+      expect(ciWorkflowNames(row.text)).toEqual(row.expected)
+    })
+  })
+
+  it.for([
+    { name: 'CI', expected: false },
+    { name: 'Build & Test (main)', expected: false },
+    { name: 'CI-*', expected: true },
+    { name: 'CI?', expected: true },
+    { name: 'CI+', expected: true },
+    { name: '[ab]CI', expected: true },
+    { name: '!CI', expected: true },
+  ])('ワークフローの名前 $name は、glob の文字を含むかで $expected を返す', async (row) => {
+    await explains(`GitHub の filter の glob の文字を見分ける \`hasGlobCharacter\` のテストです。名前 \`${row.name}\` を渡した場合に、\`*\`・\`?\`・\`+\`・\`[\`・\`!\` のどれかを含むときだけ \`true\` を返すことを確認します。`)
+    stepSync('結果を比べる', () => {
+      expect(hasGlobCharacter(row.name)).toBe(row.expected)
     })
   })
 })

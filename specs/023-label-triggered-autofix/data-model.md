@@ -180,7 +180,7 @@ Issue に残すコメント。テンプレートは `cli/templates/comment/auto-
 
 ## 雛形の一覧の `auto` の行
 
-`cli/src/domain/workflow-template.ts` の `WORKFLOW_TEMPLATES` に足す行だ。欄は、spec 027 の data-model の「雛形の一覧」に、`auto` が足す 3 つを加えたものだ。
+`libs/workflow-core/src/domain/workflow-template.ts` の `WORKFLOW_TEMPLATES` の行だ。欄は、spec 027 の data-model の「雛形の一覧」に、`auto` が足す欄を加えたものだ。
 
 | 欄 | 値 |
 |---|---|
@@ -188,9 +188,10 @@ Issue に残すコメント。テンプレートは `cli/templates/comment/auto-
 | 雛形のファイル | `cli/templates/workflow/pecot-auto.yml` |
 | 置き先 | `.github/workflows/pecot-auto.yml` |
 | 要る変数と secret | 下の「エージェント用の認証」のうち、App の変数と secret の両方と、モデルの認証 |
-| 確かめの種類（足す） | 起動ラベル・設定の `fields.status`・待ちの値・ボードの既定の自動化・CI のワークフローの名前（[contracts/cli-commands.md](contracts/cli-commands.md)） |
-| 導入の後の案内（足す） | App の作成、変数と secret の登録、起動ラベルの作成、CI の名前の記入 |
-| Claude の App の項目を出すか（足す） | 出さない |
+| 確かめの種類（`checks`、足す） | `['auto']`。起動ラベル・設定の `fields.status`・待ちの値・ボードの既定の自動化・CI のワークフローの名前（[contracts/cli-commands.md](contracts/cli-commands.md)） |
+| Claude の App の項目を出すか（`claudeApp`） | 出さない |
+
+導入の後の案内の欄は持たない。`workflow_install` は MCP ツールで案内を出さず、導入の順は w-onboarding と `auto-workflow.md` が持つ。
 
 ## エージェント用の認証
 

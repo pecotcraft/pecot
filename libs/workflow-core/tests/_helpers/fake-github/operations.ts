@@ -41,6 +41,7 @@ const OPERATION_TABLE: readonly (readonly [string, string])[] = [
   ['repository.issue.blocking{totalCount,nodes}|blockingFirst,number,owner,repo', 'GetIssueBlockingReferences'],
   ['repository.issue{number,title,state,url,repository,projectItems}|number,owner,repo', 'GetIssueBoardItem'],
   ['repositoryOwner{__typename,databaseId,projectV2}|owner,projectNumber', 'GetProjectViewTarget'],
+  ['organization.projectV2.workflows.nodes{name,enabled}|owner,projectNumber', 'GetProjectWorkflowsOrg'],
 ]
 
 export const OPERATION_NAMES: ReadonlySet<string> = new Set(OPERATION_TABLE.map(([, name]) => name))

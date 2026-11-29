@@ -18684,6 +18684,19 @@ const QUERY_GET_PROJECT_VIEW_TARGET = `query ($owner: String!, $projectNumber: I
     }
   }
 }`;
+// 組織のボードの既定の自動化の名前と有効か
+const QUERY_GET_PROJECT_WORKFLOWS_ORG = `query ($owner: String!, $projectNumber: Int!) {
+  organization(login: $owner) {
+    projectV2(number: $projectNumber) {
+      workflows(first: 50) {
+        nodes {
+          name
+          enabled
+        }
+      }
+    }
+  }
+}`;
 
 // 前提の読み取り（QUERY_GET_ISSUE_PREREQUISITES など）の応答を、domain/issue-readout.ts の形にする。
 function readRepository(node, path) {
@@ -19542,6 +19555,19 @@ class ProjectsApi extends ReposApi {
         if (!isTruthy(updated))
             throw new GitHubAPIError('failed to update the field');
         return asObject(updated);
+    }
+    /**
+    組織のボードの既定の自動化の名前と有効か。ボードが無ければ GitHubNotFoundError
+    */
+    async getOrganizationProjectWorkflows(owner, projectNumber) {
+        const result = await this.executeGraphql(QUERY_GET_PROJECT_WORKFLOWS_ORG, { owner, projectNumber });
+        const project = jsonField(jsonField(result, 'organization'), 'projectV2');
+        if (!isTruthy(project))
+            throw new GitHubNotFoundError(`project not found: ${owner}/projects/${String(projectNumber)}`);
+        return truthyNodes(jsonField(project, 'workflows')).map(node => ({
+            name: requireString(jsonField(node, 'name'), 'workflows.nodes.name'),
+            enabled: jsonField(node, 'enabled') === true,
+        }));
     }
     /**
     ビューを作る先（所有者の種類・ビュー・欄の databaseId）を読む。所有者かボードが無ければ GitHubNotFoundError

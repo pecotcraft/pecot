@@ -919,3 +919,17 @@ export const QUERY_GET_PROJECT_VIEW_TARGET = `query ($owner: String!, $projectNu
     }
   }
 }`
+
+// 組織のボードの既定の自動化の名前と有効か
+export const QUERY_GET_PROJECT_WORKFLOWS_ORG = `query ($owner: String!, $projectNumber: Int!) {
+  organization(login: $owner) {
+    projectV2(number: $projectNumber) {
+      workflows(first: 50) {
+        nodes {
+          name
+          enabled
+        }
+      }
+    }
+  }
+}`

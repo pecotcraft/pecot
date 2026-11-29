@@ -6,11 +6,15 @@ import path from 'node:path'
 import { describe, expect, it } from 'vitest'
 import { parse } from 'yaml'
 
+import { DEFAULT_AUTO_LABEL } from '@pecot/workflow-core/domain/workflow-template.js'
+
+import { evaluateExpression } from './_helpers/actions-expression.js'
 import { explains } from './_helpers/explains.js'
 import { stepSync } from './_helpers/step.js'
 
 const pluginRoot = path.resolve(import.meta.dirname, '..', '..')
 const template = readFileSync(path.join(pluginRoot, 'cli/templates/workflow/pecot-github-ops.yml'), 'utf8')
+const autoTemplate = readFileSync(path.join(pluginRoot, 'cli/templates/workflow/pecot-auto.yml'), 'utf8')
 const active = template.split('\n').filter(line => !line.trimStart().startsWith('#')).join('\n')
 
 interface Step {
@@ -18,6 +22,7 @@ interface Step {
   if?: string
   uses?: string
   run?: string
+  env?: Record<string, string>
   with?: Record<string, unknown>
 }
 interface Job {
@@ -117,11 +122,51 @@ describe('github-ops のワークフローの雛形', () => {
         'private-key': '${{ secrets.PECOT_AGENT_APP_PRIVATE_KEY }}',
         'owner': '${{ github.repository_owner }}',
         'repositories': '${{ inputs.operation != \'project-link\' && github.event.repository.name || \'\' }}',
-        'permission-organization-projects': '${{ contains(fromJSON(\'["project-fields","project-view","project-link"]\'), inputs.operation) && \'write\' || \'\' }}',
+        'permission-organization-projects': '${{ contains(fromJSON(\'["project-fields","project-view","project-link"]\'), inputs.operation) && \'write\' || (inputs.operation == \'workflow-doctor\' && fromJSON(inputs.params || \'{}\').project && \'read\') || \'\' }}',
         'permission-contents': '${{ contains(fromJSON(\'["project-link","release-create"]\'), inputs.operation) && \'write\' || \'\' }}',
         'permission-secrets': '${{ inputs.operation == \'workflow-doctor\' && \'read\' || \'\' }}',
         'permission-actions-variables': '${{ inputs.operation == \'workflow-doctor\' && \'read\' || \'\' }}',
       })
+    })
+  })
+
+  it.for([
+    { operation: 'project-fields', params: '{"project":3,"changes":[]}', expected: 'write' },
+    { operation: 'workflow-doctor', params: '{"project":3}', expected: 'read' },
+    { operation: 'workflow-doctor', params: '{}', expected: '' },
+    { operation: 'workflow-doctor', params: '', expected: '' },
+    { operation: 'repo-settings', params: '{"project":3}', expected: '' },
+  ])('$operation を params $params で起動すると、Projects の権限を $expected にする', async (row) => {
+    await explains(`github-ops のワークフローの雛形 \`pecot-github-ops.yml\` の App のトークンの権限の式のテストです。\`${row.operation}\` を \`params\` \`${row.params}\` で起動した場合に、Projects の権限を \`${row.expected}\` にすることを確認します。`)
+    const permission = stepSync('Projects の権限の式を評価する', () => evaluateExpression(String(appToken.with?.['permission-organization-projects']), { inputs: { operation: row.operation, params: row.params } }))
+    stepSync('評価した権限を比べる', () => {
+      expect(permission).toBe(row.expected)
+    })
+  })
+
+  it('app の job の github-ops の step に、起動ラベルと自動処理の設定の名前の変数を env で渡す', async () => {
+    await explains('github-ops のワークフローの雛形 `pecot-github-ops.yml` のテストです。`app` の job の github-ops の step だけが、`PECOT_AUTO_LABEL` と `PECOT_AUTO_PROJECT` の変数を `env` で受け取ることを確認します。')
+    const steps = stepSync('github-ops の step を読む', () => allSteps.filter(candidate => PECOT_ACTION.exec(candidate.uses ?? '')?.[1] === 'github-ops'))
+    stepSync('env を比べる', () => {
+      expect(steps.map(candidate => candidate.env)).toEqual([
+        undefined,
+        { PECOT_AUTO_LABEL: '${{ vars.PECOT_AUTO_LABEL || \'pecot-auto\' }}', PECOT_AUTO_PROJECT: '${{ vars.PECOT_AUTO_PROJECT }}' },
+        undefined,
+        undefined,
+      ])
+    })
+  })
+
+  it('PECOT_AUTO_LABEL の既定の値を、自動処理の雛形と workflow_doctor の既定と同じにする', async () => {
+    await explains('github-ops のワークフローの雛形 `pecot-github-ops.yml` のテストです。変数 `PECOT_AUTO_LABEL` が無い場合の起動ラベルの名前が、`pecot-auto.yml` と共有ライブラリの既定と同じであることを確認します。')
+    const defaults = stepSync('2 つの雛形から既定の値を集める', () => {
+      const pattern = /vars\.PECOT_AUTO_LABEL \|\| '([^']*)'/gu
+      return { githubOps: Array.from(template.matchAll(pattern), match => match[1]), auto: new Set(Array.from(autoTemplate.matchAll(pattern), match => match[1])) }
+    })
+    stepSync('既定の値を比べる', () => {
+      expect(defaults.githubOps).toEqual([DEFAULT_AUTO_LABEL])
+      expect([...defaults.auto]).toEqual([DEFAULT_AUTO_LABEL])
+      expect(evaluateExpression(appJob.steps.find(candidate => candidate.env !== undefined)?.env?.['PECOT_AUTO_LABEL'] ?? '', { vars: {} })).toBe('pecot-auto')
     })
   })
 

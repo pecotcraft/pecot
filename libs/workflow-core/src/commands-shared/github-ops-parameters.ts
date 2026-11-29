@@ -37,6 +37,8 @@ export const PROJECT_LINK_PARAMS = z.strictObject({ project: NUMBER, repo: REPOS
 
 export const NO_PARAMS = z.strictObject({})
 
+export const WORKFLOW_DOCTOR_PARAMS = z.strictObject({ project: NUMBER.optional() })
+
 export const RELEASE_CREATE_PARAMS = z.strictObject({
   tag: NAME,
   sha: z.string().refine(value => /^[\da-f]{40}$/u.test(value), 'a full commit SHA'),

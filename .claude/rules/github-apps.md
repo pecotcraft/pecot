@@ -68,3 +68,12 @@ Lambda の SSM の鍵は、Actions の鍵とは別に作った秘密鍵です。
 | attach | PAT | `PECOT_ATTACH_TOKEN` | リポ | `pecot-github-ops.yml` の写し |
 | モデル | — | `CLAUDE_CODE_OAUTH_TOKEN`・`PECOT_AGENT_ANTHROPIC_*` | `CLAUDE_CODE_OAUTH_TOKEN` は組織の secret で、`pecotcraft/pecot` と同じ値。`PECOT_AGENT_ANTHROPIC_*` はリポ | 配布物の写し |
 | sandbox-ops | `pecot-sandbox-ops` | `PECOT_SANDBOX_OPS_APP_CLIENT_ID`・`PECOT_SANDBOX_OPS_APP_PRIVATE_KEY` | リポ | 試験環境だけの `sandbox-ops.yml` |
+
+## 使い捨てのリポ（`pecotcraft/cuj-<Issue番号>-<乱数>`）
+
+導入の手順をたどる確かめのために、利用者が作る App です。リポと一緒に、確かめの後に消します。名前の決まりの 4 番の例外で、確かめごとに別の App にします。
+
+| 役割 | App・PAT | 名前 | 置き場所 | 使うもの |
+|:---|:---|:---|:---|:---|
+| agent | `pecot-agent-cuj-<Issue番号>-<乱数>` | `PECOT_AGENT_APP_*` | リポ | 導入の手順で置いた雛形 |
+| モデル | — | `CLAUDE_CODE_OAUTH_TOKEN` | 組織の secret。公開先に、使い捨てのリポを足す。消すときに外す | 導入の手順で置いた雛形 |
