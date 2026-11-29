@@ -9,6 +9,7 @@
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
 
 import { explains } from '../../../tests/_helpers/explains.js'
+import { step, stepSync } from '../../../tests/_helpers/step.js'
 import { verifies } from '../../../tests/_helpers/verifies.js'
 import { toCallToolResult } from '../result.js'
 import { allTools } from '../tools/index.js'
@@ -398,13 +399,19 @@ describe.each(PROTOCOL_ERAS)('input-acceptance (全ツールの入力の受理�
 
   it('クライアントは、期待したプロトコルの版で接続する', async () => {
     await explains('MCP のクライアントとサーバの接続のテストです。接続した場合に、ネゴシエーションしたプロトコルの版が、テストの対象の版と一致することを確認します。')
-    expect(mcp.client.getNegotiatedProtocolVersion()).toBe(negotiatedVersionOf(era))
+    stepSync('ネゴシエーションしたプロトコルの版を比べる', () => {
+      expect(mcp.client.getNegotiatedProtocolVersion()).toBe(negotiatedVersionOf(era))
+    })
   })
 
   it('テストの表のツール名は、公開しているツールの全件と、過不足なく一致する', async () => {
     await explains('このテストの入力の表のテストです。表のツール名が、サーバが公開する 24 件のツールの名前と同じ順序で一致することを確認します。')
-    expect(toolCaseNames()).toEqual(allTools().map(tool => tool.name))
-    expect(TOOL_CASES).toHaveLength(24)
+    const published = stepSync('公開しているツール名を集める', () => allTools().map(tool => tool.name))
+
+    stepSync('表のツール名を公開しているツール名と比べる', () => {
+      expect(toolCaseNames()).toEqual(published)
+      expect(TOOL_CASES).toHaveLength(24)
+    })
   })
 
   describe.each(TOOL_CASES)('$name', (toolCase) => {
@@ -413,10 +420,12 @@ describe.each(PROTOCOL_ERAS)('input-acceptance (全ツールの入力の受理�
       const before = mcp.calls.length
       const outcome = await classifyCall(mcp.client, toolCase.name, toolCase.minimal)
 
-      expect(outcome).toBe('accepted')
-      expect(mcp.calls.slice(before)).toEqual([
-        { name: toolCase.name, arguments: toolCase.minimalReceived ?? toolCase.minimal },
-      ])
+      stepSync('受け付けたかと handler に届いた引数を比べる', () => {
+        expect(outcome).toBe('accepted')
+        expect(mcp.calls.slice(before)).toEqual([
+          { name: toolCase.name, arguments: toolCase.minimalReceived ?? toolCase.minimal },
+        ])
+      })
     })
 
     it('すべてのパラメータを指定した入力を受け付け、そのまま handler へ渡す', async () => {
@@ -424,8 +433,10 @@ describe.each(PROTOCOL_ERAS)('input-acceptance (全ツールの入力の受理�
       const before = mcp.calls.length
       const outcome = await classifyCall(mcp.client, toolCase.name, toolCase.full)
 
-      expect(outcome).toBe('accepted')
-      expect(mcp.calls.slice(before)).toEqual([{ name: toolCase.name, arguments: toolCase.full }])
+      stepSync('受け付けたかと handler に届いた引数を比べる', () => {
+        expect(outcome).toBe('accepted')
+        expect(mcp.calls.slice(before)).toEqual([{ name: toolCase.name, arguments: toolCase.full }])
+      })
     })
 
     it('最上位に宣言していないプロパティを渡すと、受け付けたうえで取り除き、handler へ渡さない', async (context) => {
@@ -434,10 +445,12 @@ describe.each(PROTOCOL_ERAS)('input-acceptance (全ツールの入力の受理�
       const before = mcp.calls.length
       const outcome = await classifyCall(mcp.client, toolCase.name, { ...toolCase.minimal, unexpected_key: 'x' })
 
-      expect(outcome).toBe('accepted')
-      expect(mcp.calls.slice(before)).toEqual([
-        { name: toolCase.name, arguments: toolCase.minimalReceived ?? toolCase.minimal },
-      ])
+      stepSync('受け付けたかと handler に届いた引数を比べる', () => {
+        expect(outcome).toBe('accepted')
+        expect(mcp.calls.slice(before)).toEqual([
+          { name: toolCase.name, arguments: toolCase.minimalReceived ?? toolCase.minimal },
+        ])
+      })
     })
 
     it.each(toolCase.required)('必須の入力 %s が指定されていないと、拒否する', async (missing) => {
@@ -446,8 +459,10 @@ describe.each(PROTOCOL_ERAS)('input-acceptance (全ツールの入力の受理�
       const rest = Object.fromEntries(Object.entries(toolCase.minimal).filter(([key]) => key !== missing))
       const outcome = await classifyCall(mcp.client, toolCase.name, rest)
 
-      expect(outcome).toBe('schema-rejected')
-      expect(mcp.calls).toHaveLength(before)
+      stepSync('拒否されたかと handler が呼ばれていないことを比べる', () => {
+        expect(outcome).toBe('schema-rejected')
+        expect(mcp.calls).toHaveLength(before)
+      })
     })
 
     it.each(Object.entries(toolCase.invalid))('%s の入力を、スキーマの検証で拒否する', async (_label, override) => {
@@ -455,8 +470,10 @@ describe.each(PROTOCOL_ERAS)('input-acceptance (全ツールの入力の受理�
       const before = mcp.calls.length
       const outcome = await classifyCall(mcp.client, toolCase.name, { ...toolCase.minimal, ...override })
 
-      expect(outcome).toBe('schema-rejected')
-      expect(mcp.calls).toHaveLength(before)
+      stepSync('拒否されたかと handler が呼ばれていないことを比べる', () => {
+        expect(outcome).toBe('schema-rejected')
+        expect(mcp.calls).toHaveLength(before)
+      })
     })
 
     it('profile の書式に合わない値を渡すと、拒否する', async () => {
@@ -464,8 +481,10 @@ describe.each(PROTOCOL_ERAS)('input-acceptance (全ツールの入力の受理�
       const before = mcp.calls.length
       const outcome = await classifyCall(mcp.client, toolCase.name, { ...toolCase.minimal, profile: 'bad profile!' })
 
-      expect(outcome).toBe('schema-rejected')
-      expect(mcp.calls).toHaveLength(before)
+      stepSync('拒否されたかと handler が呼ばれていないことを比べる', () => {
+        expect(outcome).toBe('schema-rejected')
+        expect(mcp.calls).toHaveLength(before)
+      })
     })
   })
 
@@ -475,8 +494,10 @@ describe.each(PROTOCOL_ERAS)('input-acceptance (全ツールの入力の受理�
       const before = mcp.calls.length
       const outcome = await classifyCall(mcp.client, toolCase.name, { ...toolCase.minimal, region: 'Tokyo' })
 
-      expect(outcome).toBe('schema-rejected')
-      expect(mcp.calls).toHaveLength(before)
+      stepSync('拒否されたかと handler が呼ばれていないことを比べる', () => {
+        expect(outcome).toBe('schema-rejected')
+        expect(mcp.calls).toHaveLength(before)
+      })
     })
   })
 
@@ -486,10 +507,12 @@ describe.each(PROTOCOL_ERAS)('input-acceptance (全ツールの入力の受理�
       const before = mcp.calls.length
       const outcome = await classifyCall(mcp.client, toolCase.name, { ...toolCase.minimal, region: 'Tokyo' })
 
-      expect(outcome).toBe('accepted')
-      expect(mcp.calls.slice(before)).toEqual([
-        { name: toolCase.name, arguments: toolCase.minimalReceived ?? toolCase.minimal },
-      ])
+      stepSync('受け付けたかと handler に届いた引数を比べる', () => {
+        expect(outcome).toBe('accepted')
+        expect(mcp.calls.slice(before)).toEqual([
+          { name: toolCase.name, arguments: toolCase.minimalReceived ?? toolCase.minimal },
+        ])
+      })
     })
   })
 
@@ -500,8 +523,10 @@ describe.each(PROTOCOL_ERAS)('input-acceptance (全ツールの入力の受理�
       const before = mcp.calls.length
       const outcome = await classifyCall(mcp.client, tool, args)
 
-      expect(outcome).toBe('schema-rejected')
-      expect(mcp.calls).toHaveLength(before)
+      stepSync('拒否されたかと handler が呼ばれていないことを比べる', () => {
+        expect(outcome).toBe('schema-rejected')
+        expect(mcp.calls).toHaveLength(before)
+      })
     })
   })
 
@@ -512,18 +537,24 @@ describe.each(PROTOCOL_ERAS)('input-acceptance (全ツールの入力の受理�
       const before = mcp.calls.length
       const outcome = await classifyCall(mcp.client, 'aws_nothing_here', {})
 
-      expect(outcome).toBe('unknown-tool')
-      expect(mcp.calls).toHaveLength(before)
+      stepSync('未知のツールとして拒否されたかと handler が呼ばれていないことを比べる', () => {
+        expect(outcome).toBe('unknown-tool')
+        expect(mcp.calls).toHaveLength(before)
+      })
     })
   })
 
   describe('結果の outputSchema 検証', () => {
     it('成功の結果は、出力スキーマの検証を通ってクライアントへ届く', async () => {
       await explains('結果の出力スキーマの検証のテストです。`aws_sts_get_caller_identity` を呼び出した場合に、`isError` が未設定で、`structuredContent` が handler の結果と一致することを確認します。')
-      const called = await mcp.client.callTool({ name: 'aws_sts_get_caller_identity', arguments: {} })
+      const called = await step('MCP で aws_sts_get_caller_identity を呼ぶ', async () => {
+        return mcp.client.callTool({ name: 'aws_sts_get_caller_identity', arguments: {} })
+      })
 
-      expect(called.isError).toBeUndefined()
-      expect(called.structuredContent).toEqual(toCallToolResult(spyResultOf('aws_sts_get_caller_identity')).structuredContent)
+      stepSync('isError と structuredContent を比べる', () => {
+        expect(called.isError).toBeUndefined()
+        expect(called.structuredContent).toEqual(toCallToolResult(spyResultOf('aws_sts_get_caller_identity')).structuredContent)
+      })
     })
 
     it.for(TOOL_CASES)('ツール $name の成功の結果に宣言していない項目があると、Output validation error で拒否する', async ({ name, minimal }) => {
@@ -531,12 +562,16 @@ describe.each(PROTOCOL_ERAS)('input-acceptance (全ツールの入力の受理�
       const tool = allTools().find(item => item.name === name)
       if (tool === undefined) throw new Error(`${name} が公開されていません`)
       const extra = toCallToolResult({ ok: true, data: { undeclared: 1 }, message: 'extra' })
-      const violating = await connectMcp([{ ...tool, handler: () => Promise.resolve(extra) }], { era })
+      const violating = await step('宣言していない項目を返す handler の MCP のサーバにつなぐ', async () => {
+        return connectMcp([{ ...tool, handler: () => Promise.resolve(extra) }], { era })
+      })
       try {
-        const called = await violating.client.callTool({ name, arguments: { ...minimal } })
+        const called = await step(`MCP で ${name} を呼ぶ`, async () => violating.client.callTool({ name, arguments: { ...minimal } }))
 
-        expect(called.isError).toBe(true)
-        expect(JSON.stringify(called.content)).toContain('Output validation error')
+        stepSync('isError と内容の Output validation error を比べる', () => {
+          expect(called.isError).toBe(true)
+          expect(JSON.stringify(called.content)).toContain('Output validation error')
+        })
       }
       finally {
         await closeMcp(violating)
@@ -553,12 +588,16 @@ describe.each(PROTOCOL_ERAS)('input-acceptance (全ツールの入力の受理�
       })
       const sts = allTools().find(tool => tool.name === 'aws_sts_get_caller_identity')
       if (sts === undefined) throw new Error('aws_sts_get_caller_identity が公開されていません')
-      const failing = await connectMcp([{ ...sts, handler: () => Promise.resolve(failure) }], { era })
+      const failing = await step('失敗の結果を返す handler の MCP のサーバにつなぐ', async () => {
+        return connectMcp([{ ...sts, handler: () => Promise.resolve(failure) }], { era })
+      })
       try {
-        const called = await failing.client.callTool({ name: sts.name, arguments: {} })
+        const called = await step('MCP で aws_sts_get_caller_identity を呼ぶ', async () => failing.client.callTool({ name: sts.name, arguments: {} }))
 
-        expect(called.isError).toBe(true)
-        expect(called.structuredContent).toEqual(failure.structuredContent)
+        stepSync('isError と structuredContent を比べる', () => {
+          expect(called.isError).toBe(true)
+          expect(called.structuredContent).toEqual(failure.structuredContent)
+        })
       }
       finally {
         await closeMcp(failing)
@@ -569,15 +608,19 @@ describe.each(PROTOCOL_ERAS)('input-acceptance (全ツールの入力の受理�
       await explains('結果の出力スキーマの検証のテストです。型が合わない `log` を含む結果を handler が返した場合は、`isError` が真になり、内容に `Output validation error` を含むことを確認します。')
       const sts = allTools().find(tool => tool.name === 'aws_sts_get_caller_identity')
       if (sts === undefined) throw new Error('aws_sts_get_caller_identity が公開されていません')
-      const violating = await connectMcp([{
-        ...sts,
-        handler: () => Promise.resolve({ content: [], structuredContent: { log: 1 } }),
-      }], { era })
+      const violating = await step('出力スキーマに違反する結果を返す handler の MCP のサーバにつなぐ', async () => {
+        return connectMcp([{
+          ...sts,
+          handler: () => Promise.resolve({ content: [], structuredContent: { log: 1 } }),
+        }], { era })
+      })
       try {
-        const called = await violating.client.callTool({ name: sts.name, arguments: {} })
+        const called = await step('MCP で aws_sts_get_caller_identity を呼ぶ', async () => violating.client.callTool({ name: sts.name, arguments: {} }))
 
-        expect(called.isError).toBe(true)
-        expect(JSON.stringify(called.content)).toContain('Output validation error')
+        stepSync('isError と内容の Output validation error を比べる', () => {
+          expect(called.isError).toBe(true)
+          expect(JSON.stringify(called.content)).toContain('Output validation error')
+        })
       }
       finally {
         await closeMcp(violating)

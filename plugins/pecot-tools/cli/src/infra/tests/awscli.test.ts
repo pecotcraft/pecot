@@ -17,6 +17,7 @@ import { useFakeAws } from '../../../tests/_helpers/fake-aws.js'
 import { isReaped } from '../../../tests/_helpers/process.js'
 import { compareStrings } from '../../../tests/_helpers/compare-strings.js'
 import { explains } from '../../../tests/_helpers/explains.js'
+import { step, stepSync } from '../../../tests/_helpers/step.js'
 
 /**
 テストが生成する fixture の置き場。使い終わったら消す。
@@ -54,36 +55,45 @@ describe('runAwscli', () => {
     await explains('偽の awscli を PATH の先頭に置いて、awscli を子プロセスとして実行する `runAwscli` を呼び出すテストです。`sts get-caller-identity` を実行した場合に、終了コードが `0` で、時間切れや起動エラーがなく、フィクスチャの標準出力を返すことを確認します。')
     const fake = fakeAws.install()
 
-    const result = await runAwscli(['sts', 'get-caller-identity'], { timeoutMs: 10_000 })
+    const result = await step('偽の awscli で sts get-caller-identity を実行する', async () =>
+      runAwscli(['sts', 'get-caller-identity'], { timeoutMs: 10_000 }))
 
-    expect(result.exitCode).toBe(0)
-    expect(result.timedOut).toBe(false)
-    expect(result.spawnErrorCode).toBeUndefined()
-    expect(JSON.parse(result.stdout)).toMatchObject({ Account: '123456789012' })
-    expect(fake.callLog()).toEqual([['sts', 'get-caller-identity']])
+    stepSync('結果と呼び出しの記録を比べる', () => {
+      expect(result.exitCode).toBe(0)
+      expect(result.timedOut).toBe(false)
+      expect(result.spawnErrorCode).toBeUndefined()
+      expect(JSON.parse(result.stdout)).toMatchObject({ Account: '123456789012' })
+      expect(fake.callLog()).toEqual([['sts', 'get-caller-identity']])
+    })
   })
 
   it('異常終了する awscli を実行すると、標準エラー出力と終了コード 254 をそのまま返す', async () => {
     await explains('偽の awscli を PATH の先頭に置いて、awscli を子プロセスとして実行する `runAwscli` を呼び出すテストです。`access-denied` のフィクスチャで実行した場合に、終了コードが `254`、標準エラー出力に `AccessDeniedException` が含まれ、標準出力が空であることを確認します。')
     fakeAws.install({ fixture: 'access-denied' })
 
-    const result = await runAwscli(['lambda', 'list-functions'], { timeoutMs: 10_000 })
+    const result = await step('偽の awscli で lambda list-functions を実行する', async () =>
+      runAwscli(['lambda', 'list-functions'], { timeoutMs: 10_000 }))
 
-    expect(result.exitCode).toBe(254)
-    expect(result.stderr).toContain('AccessDeniedException')
-    expect(result.stdout).toBe('')
+    stepSync('終了コードと出力を比べる', () => {
+      expect(result.exitCode).toBe(254)
+      expect(result.stderr).toContain('AccessDeniedException')
+      expect(result.stdout).toBe('')
+    })
   })
 
   it('時間切れになると、awscli のプロセスに SIGTERM を送り、プロセスを残さない', async () => {
     await explains('偽の awscli を PATH の先頭に置いて、awscli を子プロセスとして実行する `runAwscli` を呼び出すテストです。終了しない awscli を 500 ミリ秒の制限時間で実行した場合に、`timedOut` が真になり、起動したプロセスが回収されることを確認します。')
     const fake = fakeAws.install({ hang: true })
 
-    const result = await runAwscli(['lambda', 'list-functions'], { timeoutMs: 500 })
+    const result = await step('終了しない awscli を 500 ミリ秒の制限時間で実行する', async () =>
+      runAwscli(['lambda', 'list-functions'], { timeoutMs: 500 }))
 
-    expect(result.timedOut).toBe(true)
-    const pid = fake.pid()
-    expect(typeof pid).toBe('number')
-    expect(typeof pid === 'number' && isReaped(pid)).toBe(true)
+    stepSync('時間切れとプロセスの回収を比べる', () => {
+      expect(result.timedOut).toBe(true)
+      const pid = fake.pid()
+      expect(typeof pid).toBe('number')
+      expect(typeof pid === 'number' && isReaped(pid)).toBe(true)
+    })
   })
 
   it('killRunningAwscli を呼ぶと、実行中の awscli のプロセスに SIGTERM を送る', async () => {
@@ -93,28 +103,37 @@ describe('runAwscli', () => {
     const instance = fakeAws.install({ hang: true })
 
     const running = runAwscli(['lambda', 'list-functions'], { timeoutMs: 30_000 })
-    await vi.waitFor(() => {
-      expect(typeof instance.pid()).toBe('number')
+    await step('awscli の起動を待つ', async () => {
+      await vi.waitFor(() => {
+        expect(typeof instance.pid()).toBe('number')
+      })
     })
 
-    killRunningAwscli()
-    const result = await running
+    const result = await step('実行中の awscli を終了させる', async () => {
+      killRunningAwscli()
+      return running
+    })
 
-    expectTerminated(result)
-    const pid = instance.pid()
-    expect(typeof pid === 'number' && isReaped(pid)).toBe(true)
+    stepSync('SIGTERM での終了とプロセスの回収を比べる', () => {
+      expectTerminated(result)
+      const pid = instance.pid()
+      expect(typeof pid === 'number' && isReaped(pid)).toBe(true)
+    })
   })
 
   it('終了した awscli のプロセスは、killRunningAwscli の対象から外れる', async () => {
     await explains('偽の awscli を PATH の先頭に置いて、awscli を子プロセスとして実行する `runAwscli` を呼び出すテストです。実行が完了した後に `killRunningAwscli` を呼んだ場合に、終了済みのプロセスへシグナルを送らず、例外が発生しないことを確認します。')
     fakeAws.install()
 
-    await runAwscli(['sts', 'get-caller-identity'], { timeoutMs: 10_000 })
+    await step('awscli を実行して終わらせる', async () =>
+      runAwscli(['sts', 'get-caller-identity'], { timeoutMs: 10_000 }))
 
     // 生存集合から外れているので、既に消えた pid へシグナルが飛ばず例外にもならない。
-    expect(() => {
-      killRunningAwscli()
-    }).not.toThrow()
+    stepSync('例外が発生しないことを比べる', () => {
+      expect(() => {
+        killRunningAwscli()
+      }).not.toThrow()
+    })
   })
 
   it('実行中に abort すると、awscli のプロセスに SIGTERM を送り、timedOut は立てない', async () => {
@@ -122,59 +141,76 @@ describe('runAwscli', () => {
     fakeAws.install({ hang: true })
     const controller = new AbortController()
 
-    const running = runAwscli(['lambda', 'list-functions'], { timeoutMs: 30_000, signal: controller.signal })
-    controller.abort()
-    const result = await running
+    const result = await step('awscli の実行を中断する', async () => {
+      const running = runAwscli(['lambda', 'list-functions'], { timeoutMs: 30_000, signal: controller.signal })
+      controller.abort()
+      return running
+    })
 
     // timeout ではなくキャンセルなので timedOut は立たない。
-    expect(result.timedOut).toBe(false)
-    expectTerminated(result)
+    stepSync('時間切れでなく SIGTERM で終了したことを比べる', () => {
+      expect(result.timedOut).toBe(false)
+      expectTerminated(result)
+    })
   })
 
   it('abort 済みの signal を渡して実行すると、すぐに SIGTERM を送る', async () => {
     await explains('偽の awscli を PATH の先頭に置いて、awscli を子プロセスとして実行する `runAwscli` を呼び出すテストです。最初から中断済みの `signal` を渡した場合に、`timedOut` が偽で、プロセスが `SIGTERM` で終了することを確認します。')
     fakeAws.install({ hang: true })
 
-    const result = await runAwscli(['lambda', 'list-functions'], {
-      timeoutMs: 30_000,
-      signal: AbortSignal.abort(),
-    })
+    const result = await step('中断済みの signal を渡して awscli を実行する', async () =>
+      runAwscli(['lambda', 'list-functions'], {
+        timeoutMs: 30_000,
+        signal: AbortSignal.abort(),
+      }))
 
-    expect(result.timedOut).toBe(false)
-    expectTerminated(result)
+    stepSync('時間切れでなく SIGTERM で終了したことを比べる', () => {
+      expect(result.timedOut).toBe(false)
+      expectTerminated(result)
+    })
   })
 
   it('awscli が PATH に存在しないときは、ENOENT を spawnErrorCode に設定する', async () => {
     await explains('偽の awscli を PATH の先頭に置いて、awscli を子プロセスとして実行する `runAwscli` を呼び出すテストです。PATH に awscli が存在しない場合は、終了コードが `null`、`spawnErrorCode` が `ENOENT` となり、標準エラー出力にも `ENOENT` が含まれることを確認します。')
     fakeAws.withoutAws()
 
-    const result = await runAwscli(['sts', 'get-caller-identity'], { timeoutMs: 10_000 })
+    const result = await step('awscli の無い PATH で実行する', async () =>
+      runAwscli(['sts', 'get-caller-identity'], { timeoutMs: 10_000 }))
 
-    expect(result.exitCode).toBeNull()
-    expect(result.spawnErrorCode).toBe('ENOENT')
-    expect(result.stderr).toContain('ENOENT')
+    stepSync('起動エラーを比べる', () => {
+      expect(result.exitCode).toBeNull()
+      expect(result.spawnErrorCode).toBe('ENOENT')
+      expect(result.stderr).toContain('ENOENT')
+    })
   })
 
   it('同じ名前のフィクスチャを 2 回目に使うと連番のフィクスチャを返し、以降は既定のフィクスチャに戻る', async () => {
     await explains('偽の awscli を PATH の先頭に置いて、awscli を子プロセスとして実行する `runAwscli` を呼び出すテストです。`sequence` のフィクスチャで 2 回実行した場合に、1 回目が `call` が `1` の出力、2 回目が `fallback` の出力になることを確認します。')
     fakeAws.install({ fixture: 'sequence' })
 
-    const first = await runAwscli(['lambda', 'list-functions'], { timeoutMs: 10_000 })
-    const second = await runAwscli(['lambda', 'list-functions'], { timeoutMs: 10_000 })
+    const first = await step('1 回目を実行する', async () =>
+      runAwscli(['lambda', 'list-functions'], { timeoutMs: 10_000 }))
+    const second = await step('2 回目を実行する', async () =>
+      runAwscli(['lambda', 'list-functions'], { timeoutMs: 10_000 }))
 
-    expect(JSON.parse(first.stdout)).toEqual({ call: 1 })
-    expect(JSON.parse(second.stdout)).toEqual({ call: 'fallback' })
+    stepSync('標準出力を比べる', () => {
+      expect(JSON.parse(first.stdout)).toEqual({ call: 1 })
+      expect(JSON.parse(second.stdout)).toEqual({ call: 'fallback' })
+    })
   })
 
   it('フィクスチャが存在しないときは、標準出力を空にして終了コード 0 で返す', async () => {
     await explains('偽の awscli を PATH の先頭に置いて、awscli を子プロセスとして実行する `runAwscli` を呼び出すテストです。存在しないフィクスチャ名を指定した場合に、終了コードが `0` で、標準出力と標準エラー出力が空であることを確認します。')
     fakeAws.install({ fixture: 'no-such-fixture' })
 
-    const result = await runAwscli(['lambda', 'list-functions'], { timeoutMs: 10_000 })
+    const result = await step('存在しないフィクスチャで実行する', async () =>
+      runAwscli(['lambda', 'list-functions'], { timeoutMs: 10_000 }))
 
-    expect(result.exitCode).toBe(0)
-    expect(result.stdout).toBe('')
-    expect(result.stderr).toBe('')
+    stepSync('終了コードと出力を比べる', () => {
+      expect(result.exitCode).toBe(0)
+      expect(result.stdout).toBe('')
+      expect(result.stderr).toBe('')
+    })
   })
 
   it('連番のフィクスチャは、並行して呼び出しても、同じ連番を重複して配らない', async () => {
@@ -186,12 +222,15 @@ describe('runAwscli', () => {
       }
       fakeAws.install({ fixture: 'concurrent', fixtureDir: directory })
 
-      const results = await Promise.all(Array.from({ length: 5 }, async () =>
-        runAwscli(['lambda', 'list-functions'], { timeoutMs: 30_000 })))
+      const results = await step('連番のフィクスチャを 5 回並行して実行する', async () =>
+        Promise.all(Array.from({ length: 5 }, async () =>
+          runAwscli(['lambda', 'list-functions'], { timeoutMs: 30_000 }))))
 
-      expect(results.map(result => result.stdout.trim()).toSorted(compareStrings)).toEqual([
-        '{"call":1}', '{"call":2}', '{"call":3}', '{"call":4}', '{"call":5}',
-      ])
+      stepSync('標準出力の連番を比べる', () => {
+        expect(results.map(result => result.stdout.trim()).toSorted(compareStrings)).toEqual([
+          '{"call":1}', '{"call":2}', '{"call":3}', '{"call":4}', '{"call":5}',
+        ])
+      })
     })
   }, 30_000)
 
@@ -202,9 +241,12 @@ describe('runAwscli', () => {
       writeFileSync(path.join(directory, 'huge.stdout'), 'x'.repeat(CAPTURE_LIMIT_BYTES + 4096))
       fakeAws.install({ fixture: 'huge', fixtureDir: directory })
 
-      const result = await runAwscli(['logs', 'filter-log-events'], { timeoutMs: 30_000 })
+      const result = await step('上限より大きい標準出力を出す awscli を実行する', async () =>
+        runAwscli(['logs', 'filter-log-events'], { timeoutMs: 30_000 }))
 
-      expect(Buffer.byteLength(result.stdout, 'utf8')).toBe(CAPTURE_LIMIT_BYTES)
+      stepSync('標準出力のバイト数を比べる', () => {
+        expect(Buffer.byteLength(result.stdout, 'utf8')).toBe(CAPTURE_LIMIT_BYTES)
+      })
     })
   }, 30_000)
 })
@@ -217,7 +259,10 @@ describe('mergeStderr', () => {
     ['captured', 'extra', 'captured\nextra'],
   ])('取り込んだ標準エラー出力 %j と追加の出力 %j は、%j に連結する', async (captured, extra, expected) => {
     await explains('標準エラー出力を連結する `mergeStderr` のテストです。取り込んだ出力と追加の出力がどちらも空の場合、片方だけの場合、両方ある場合で、空の側を除き、両方ある場合は改行で連結した文字列を返すことを確認します。')
-    expect(mergeStderr(captured, extra)).toBe(expected)
+    const merged = stepSync('標準エラー出力を連結する', () => mergeStderr(captured, extra))
+    stepSync('連結の結果を比べる', () => {
+      expect(merged).toBe(expected)
+    })
   })
 })
 
@@ -226,13 +271,15 @@ describe('ensureAwscli', () => {
     await explains('awscli の版を確認する `ensureAwscli` のテストです。版が要件を満たす awscli で 2 回確認した場合に、どちらも `ok` が真で版が `2.36.40` の同じ結果を返し、`--version` の実行が 1 回だけであることを確認します。')
     const fake = fakeAws.install()
 
-    const first = await ensureAwscli()
-    const second = await ensureAwscli()
+    const first = await step('1 回目の版を確認する', async () => ensureAwscli())
+    const second = await step('2 回目の版を確認する', async () => ensureAwscli())
 
     // 偽 awscli の既定 --version は実 awscli 2.36.40 の 1 行をそのまま出す。
-    expect(first).toEqual({ ok: true, version: '2.36.40' })
-    expect(second).toBe(first)
-    expect(fake.callLog()).toEqual([['--version']])
+    stepSync('確認の結果と呼び出しの記録を比べる', () => {
+      expect(first).toEqual({ ok: true, version: '2.36.40' })
+      expect(second).toBe(first)
+      expect(fake.callLog()).toEqual([['--version']])
+    })
   })
 
   it.each([
@@ -242,37 +289,47 @@ describe('ensureAwscli', () => {
     await explains('awscli の版を確認する `ensureAwscli` のテストです。`aws-cli/3.0.0` と `aws-cli/2.22.0` のように要件の版以上の出力を返す場合に、`ok` が真で、版の番号を取り出して返すことを確認します。')
     fakeAws.install({ version })
 
-    expect(await ensureAwscli()).toEqual({ ok: true, version: expected })
+    const probe = await step('版を確認する', async () => ensureAwscli())
+
+    stepSync('確認の結果を比べる', () => {
+      expect(probe).toEqual({ ok: true, version: expected })
+    })
   })
 
   it('版が 2.22 未満のときは、awscli-missing と判定する', async () => {
     await explains('awscli の版を確認する `ensureAwscli` のテストです。`aws-cli/2.21.0` を返す awscli を確認した場合に、`ok` が偽で種類が `awscli-missing`、メッセージに `2.21.0` が含まれることを確認します。')
     fakeAws.install({ version: 'aws-cli/2.21.0 Python/3.12.6 Linux/6.1 exe/x86_64' })
 
-    const probe = await ensureAwscli()
+    const probe = await step('版を確認する', async () => ensureAwscli())
 
-    expect(probe).toMatchObject({ ok: false, kind: 'awscli-missing' })
-    expect(probe.ok ? '' : probe.message).toContain('2.21.0')
+    stepSync('確認の結果を比べる', () => {
+      expect(probe).toMatchObject({ ok: false, kind: 'awscli-missing' })
+      expect(probe.ok ? '' : probe.message).toContain('2.21.0')
+    })
   })
 
   it('版を判定できない出力のときは、awscli-missing と判定する', async () => {
     await explains('awscli の版を確認する `ensureAwscli` のテストです。版を含まない出力を返す awscli を用意した場合は、`ok` が偽で種類が `awscli-missing` となり、メッセージに版を判定できない旨が含まれることを確認します。')
     fakeAws.install({ version: 'unexpected version banner' })
 
-    const probe = await ensureAwscli()
+    const probe = await step('版を確認する', async () => ensureAwscli())
 
-    expect(probe).toMatchObject({ ok: false, kind: 'awscli-missing' })
-    expect(probe.ok ? '' : probe.message).toContain('Could not determine the awscli version')
+    stepSync('確認の結果を比べる', () => {
+      expect(probe).toMatchObject({ ok: false, kind: 'awscli-missing' })
+      expect(probe.ok ? '' : probe.message).toContain('Could not determine the awscli version')
+    })
   })
 
   it('awscli が PATH に存在しないときは、導入を促すメッセージを返す', async () => {
     await explains('awscli の版を確認する `ensureAwscli` のテストです。PATH に awscli が存在しない場合は、`ok` が偽で種類が `awscli-missing` となり、メッセージに `awscli not found` が含まれることを確認します。')
     fakeAws.withoutAws()
 
-    const probe = await ensureAwscli()
+    const probe = await step('awscli の無い PATH で版を確認する', async () => ensureAwscli())
 
-    expect(probe).toMatchObject({ ok: false, kind: 'awscli-missing' })
-    expect(probe.ok ? '' : probe.message).toContain('awscli not found')
+    stepSync('確認の結果を比べる', () => {
+      expect(probe).toMatchObject({ ok: false, kind: 'awscli-missing' })
+      expect(probe.ok ? '' : probe.message).toContain('awscli not found')
+    })
   })
 
   it('失敗した判定は保存せず、次の呼び出しで再度判定する', async () => {
@@ -280,23 +337,32 @@ describe('ensureAwscli', () => {
     // 失敗を memo すると、利用者が awscli を導入してもサーバ再起動まで awscli-missing が続く。
     const fake = fakeAws.install({ version: 'aws-cli/2.21.0 Python/3.12.6 Linux/6.1 exe/x86_64' })
 
-    expect(await ensureAwscli()).toMatchObject({ ok: false, kind: 'awscli-missing' })
+    const failed = await step('要件を満たさない版を確認する', async () => ensureAwscli())
 
     // PATH 上の awscli が要件を満たす版に入れ替わった状況。
     vi.stubEnv('FAKE_AWS_VERSION', 'aws-cli/2.27.0 Python/3.12.6 Linux/6.1 exe/x86_64')
 
-    expect(await ensureAwscli()).toEqual({ ok: true, version: '2.27.0' })
-    expect(fake.callLog()).toEqual([['--version'], ['--version']])
+    const retried = await step('入れ替えた後の版を確認する', async () => ensureAwscli())
+
+    stepSync('確認の結果と呼び出しの記録を比べる', () => {
+      expect(failed).toMatchObject({ ok: false, kind: 'awscli-missing' })
+      expect(retried).toEqual({ ok: true, version: '2.27.0' })
+      expect(fake.callLog()).toEqual([['--version'], ['--version']])
+    })
   })
 
   it('resetAwscliProbe を呼んだ後は、再度 --version を実行する', async () => {
     await explains('awscli の版を確認する `ensureAwscli` のテストです。1 回確認した後に `resetAwscliProbe` を呼んでからもう一度確認した場合に、`--version` が 2 回実行されることを確認します。')
     const fake = fakeAws.install()
 
-    await ensureAwscli()
-    resetAwscliProbe()
-    await ensureAwscli()
+    await step('1 回目の版を確認する', async () => ensureAwscli())
+    stepSync('確認の記憶を捨てる', () => {
+      resetAwscliProbe()
+    })
+    await step('2 回目の版を確認する', async () => ensureAwscli())
 
-    expect(fake.callLog()).toEqual([['--version'], ['--version']])
+    stepSync('呼び出しの記録を比べる', () => {
+      expect(fake.callLog()).toEqual([['--version'], ['--version']])
+    })
   })
 })

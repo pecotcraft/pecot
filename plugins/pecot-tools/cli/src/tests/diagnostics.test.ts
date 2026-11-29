@@ -7,6 +7,7 @@ import { z } from 'zod'
 
 import { createDiagnostics, DiagnosticVerbSchema, passthrough, writeData } from '../diagnostics.js'
 import { explains } from '../../tests/_helpers/explains.js'
+import { stepSync } from '../../tests/_helpers/step.js'
 
 const StreamSchema = z.enum(['stdout', 'stderr'])
 const MessageSchema = z.object({ message: z.string() })
@@ -83,12 +84,18 @@ const named = cases.map((item, index) => ({ item, name: `${String(index)} ${item
 describe('診断行の共通の関数（error・warning・note）', () => {
   it('診断行の期待値の一覧は、13 件ある', async () => {
     await explains('`tests/diagnostics-cases.json` に定義した期待する行を使う、診断行を書き出す共通の関数のテストです。読み込んだケースが 13 件であることを確認します。')
-    expect(cases.length).toBe(13)
+    const count = stepSync('ケースの件数を数える', () => cases.length)
+    stepSync('件数を比べる', () => {
+      expect(count).toBe(13)
+    })
   })
 
   it.each(named)('入力が $name のときは、行 $item.line を書く', async ({ item }) => {
     await explains('`tests/diagnostics-cases.json` に定義した期待する行を使う、診断行を書き出す共通の関数のテストです。`error`、`warning`、`note`、`result`、`data` の各ケースで、入力から作る出力が、期待する出力先と行の文字列だけであることを確認します。')
-    expect(run(item)).toEqual([{ stream: item.stream, text: item.line }])
+    const written = stepSync('診断行を書き出す', () => run(item))
+    stepSync('出力先と行を比べる', () => {
+      expect(written).toEqual([{ stream: item.stream, text: item.line }])
+    })
   })
 
   it('passthrough は、受け取った文字列を加工せずに書き出す', async () => {
@@ -99,7 +106,11 @@ describe('診断行の共通の関数（error・warning・note）', () => {
         chunks.push(text)
       },
     }
-    passthrough(stream, 'error: unknown option \'--x\'\n')
-    expect(chunks).toEqual(['error: unknown option \'--x\'\n'])
+    stepSync('文字列をそのまま書き出す', () => {
+      passthrough(stream, 'error: unknown option \'--x\'\n')
+    })
+    stepSync('書き出した文字列を比べる', () => {
+      expect(chunks).toEqual(['error: unknown option \'--x\'\n'])
+    })
   })
 })

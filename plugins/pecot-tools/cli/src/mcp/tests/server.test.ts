@@ -11,6 +11,7 @@ import { readVersion } from '../../version.js'
 import { isRecord } from '../../../tests/_helpers/records.js'
 import { closeMcp, connectMcp, PROTOCOL_ERAS, waitIntervals } from './_client.js'
 import { explains } from '../../../tests/_helpers/explains.js'
+import { step, stepSync } from '../../../tests/_helpers/step.js'
 
 /**
 text ブロック 1 件だけを返す最小のツール定義。
@@ -26,12 +27,14 @@ function echoTool(name: string, text: string): ToolDefinition {
 describe('createMcpServer', () => {
   it('サーバ名とプラグインの版を、serverInfo として公開する', async () => {
     await explains('MCP サーバを作る `createMcpServer` のテストです。クライアントを接続した場合に、`serverInfo` の名前が `MCP_SERVER_NAME`、版が `readVersion()` の値と一致することを確認します。')
-    const connected = await connectMcp()
+    const connected = await step('MCP のサーバにつなぐ', async () => connectMcp())
     try {
-      // 版数はリテラル固定にしない（リリースの bump でテストを壊さない）。
-      expect(connected.client.getServerVersion()).toMatchObject({
-        name: MCP_SERVER_NAME,
-        version: readVersion(),
+      stepSync('serverInfo の名前と版を比べる', () => {
+        // 版数はリテラル固定にしない（リリースの bump でテストを壊さない）。
+        expect(connected.client.getServerVersion()).toMatchObject({
+          name: MCP_SERVER_NAME,
+          version: readVersion(),
+        })
       })
     }
     finally {
@@ -44,18 +47,27 @@ describe('createMcpServer', () => {
     // initialize の serverInfo.name と .mcp.json のキーが食い違うと、クライアント側の表示が合わなくなる。
     // ツール名の名前空間 (mcp__plugin_pecot-t_<サーバ名>__*) も同様。
     // src/mcp/tests → src/mcp → src → cli → plugins/pecot-tools
-    const manifestPath = path.resolve(import.meta.dirname, '..', '..', '..', '..', '.mcp.json')
-    const parsed: unknown = JSON.parse(readFileSync(manifestPath, 'utf8'))
-    if (!isRecord(parsed)) throw new Error('.mcp.json がオブジェクトではありません')
-    const servers = parsed['mcpServers']
-    if (!isRecord(servers)) throw new Error('.mcp.json に mcpServers がありません')
+    const servers = stepSync('.mcp.json の mcpServers を読む', () => {
+      const manifestPath = path.resolve(import.meta.dirname, '..', '..', '..', '..', '.mcp.json')
+      const parsed: unknown = JSON.parse(readFileSync(manifestPath, 'utf8'))
+      if (!isRecord(parsed)) throw new Error('.mcp.json がオブジェクトではありません')
+      const servers = parsed['mcpServers']
+      if (!isRecord(servers)) throw new Error('.mcp.json に mcpServers がありません')
+      return servers
+    })
 
-    expect(Object.keys(servers)).toContain(MCP_SERVER_NAME)
+    stepSync('mcpServers のキーにサーバ名が含まれることを比べる', () => {
+      expect(Object.keys(servers)).toContain(MCP_SERVER_NAME)
+    })
   })
 
   it('呼び出すたびに、新しいサーバのインスタンスを返す', async () => {
     await explains('MCP サーバを作る `createMcpServer` のテストです。`createMcpServer` を 2 回呼び出した場合に、返される 2 つのインスタンスが異なることを確認します。')
-    expect(createMcpServer()).not.toBe(createMcpServer())
+    const [first, second] = stepSync('createMcpServer を 2 回呼び出す', () => [createMcpServer(), createMcpServer()])
+
+    stepSync('2 つのインスタンスが異なることを比べる', () => {
+      expect(first).not.toBe(second)
+    })
   })
 
   it('ツールが 0 件でも、tools/list は空の配列を返す', async () => {
@@ -63,11 +75,13 @@ describe('createMcpServer', () => {
     // 0 件の McpServer は tools capability と一覧ハンドラを持たず -32601 を返す。
     // そこで 0 件専用の明示登録でこの応答を作っている。v2 の Client は tools capability を持たない
     // サーバへ listTools の要求を送らず空振りする。そのため、要求を直接発行して応答を見る。
-    const connected = await connectMcp()
+    const connected = await step('MCP のサーバにつなぐ', async () => connectMcp())
     try {
-      expect(connected.client.getServerCapabilities()?.tools).toEqual({})
-      const listed = await connected.client.request({ method: 'tools/list', params: {} })
-      expect(listed).toMatchObject({ tools: [] })
+      const listed = await step('MCP で tools/list を呼ぶ', async () => connected.client.request({ method: 'tools/list', params: {} }))
+      stepSync('tools の capability と tools/list の応答を比べる', () => {
+        expect(connected.client.getServerCapabilities()?.tools).toEqual({})
+        expect(listed).toMatchObject({ tools: [] })
+      })
     }
     finally {
       await closeMcp(connected)
@@ -76,13 +90,17 @@ describe('createMcpServer', () => {
 
   it('渡したツール定義は registerTool を経由して tools/list に載り、呼び出せる', async () => {
     await explains('MCP サーバを作る `createMcpServer` のテストです。1 件のツール定義を渡した場合に、`tools/list` にそのツール名だけが載り、呼び出すと定義した `text` が返ることを確認します。')
-    const connected = await connectMcp([echoTool('dummy', 'ok')])
+    const connected = await step('MCP のサーバにつなぐ', async () => connectMcp([echoTool('dummy', 'ok')]))
     try {
-      const listed = await connected.client.listTools()
-      expect(listed.tools.map(tool => tool.name)).toEqual(['dummy'])
+      const listed = await step('MCP で tools/list を呼ぶ', async () => connected.client.listTools())
+      stepSync('tools/list のツール名を比べる', () => {
+        expect(listed.tools.map(tool => tool.name)).toEqual(['dummy'])
+      })
 
-      const called = await connected.client.callTool({ name: 'dummy', arguments: {} })
-      expect(called.content).toEqual([{ type: 'text', text: 'ok' }])
+      const called = await step('MCP で dummy を呼ぶ', async () => connected.client.callTool({ name: 'dummy', arguments: {} }))
+      stepSync('呼び出しの content を比べる', () => {
+        expect(called.content).toEqual([{ type: 'text', text: 'ok' }])
+      })
     }
     finally {
       await closeMcp(connected)
@@ -103,16 +121,18 @@ describe('createMcpServer', () => {
       handler: () => Promise.resolve({ content: [], structuredContent: {} }),
     }
 
-    const connected = await connectMcp([annotated])
+    const connected = await step('MCP のサーバにつなぐ', async () => connectMcp([annotated]))
     try {
-      const listedTools = await connected.client.listTools()
-      const [listed] = listedTools.tools
-      expect(listed).toMatchObject({
-        name: 'annotated',
-        title: '注釈つき',
-        annotations: { readOnlyHint: true, openWorldHint: true },
+      const listedTools = await step('MCP で tools/list を呼ぶ', async () => connected.client.listTools())
+      stepSync('tools/list の項目に title・annotations・outputSchema が含まれることを比べる', () => {
+        const [listed] = listedTools.tools
+        expect(listed).toMatchObject({
+          name: 'annotated',
+          title: '注釈つき',
+          annotations: { readOnlyHint: true, openWorldHint: true },
+        })
+        expect(listed?.outputSchema).toBeDefined()
       })
-      expect(listed?.outputSchema).toBeDefined()
     }
     finally {
       await closeMcp(connected)
@@ -131,11 +151,15 @@ describe('createMcpServer', () => {
       },
     }
 
-    const connected = await connectMcp([probe])
+    const connected = await step('MCP のサーバにつなぐ', async () => connectMcp([probe]))
     try {
-      await connected.client.callTool({ name: 'probe', arguments: {} })
-      expect(received?.signal).toBeInstanceOf(AbortSignal)
-      expect(received?.signal.aborted).toBe(false)
+      await step('MCP で probe を呼ぶ', async () => {
+        await connected.client.callTool({ name: 'probe', arguments: {} })
+      })
+      stepSync('ハンドラが受け取った signal を比べる', () => {
+        expect(received?.signal).toBeInstanceOf(AbortSignal)
+        expect(received?.signal.aborted).toBe(false)
+      })
     }
     finally {
       await closeMcp(connected)
@@ -159,17 +183,24 @@ describe('createMcpServer', () => {
       },
     }
 
-    const connected = await connectMcp([hanging], { era })
+    const connected = await step('MCP のサーバにつなぐ', async () => connectMcp([hanging], { era }))
     try {
       const controller = new AbortController()
-      const call = connected.client.callTool({ name: 'hanging', arguments: {} }, { signal: controller.signal })
-      const signal = await started.promise
-      expect(signal.aborted).toBe(false)
+      // 終わらない呼び出しは step の中で待たない。
+      const { call } = stepSync('MCP で hanging を呼ぶ', () => ({ call: connected.client.callTool({ name: 'hanging', arguments: {} }, { signal: controller.signal }) }))
+      const signal = await step('ハンドラが受け取った signal を取り出す', async () => started.promise)
+      stepSync('signal がまだ中断されていないことを比べる', () => {
+        expect(signal.aborted).toBe(false)
+      })
 
-      controller.abort()
-      await expect(call).rejects.toThrow()
-      await vi.waitFor(() => {
-        expect(signal.aborted).toBe(true)
+      stepSync('呼び出しを中止する', () => {
+        controller.abort()
+      })
+      await step('呼び出しの拒否と signal の中断を比べる', async () => {
+        await expect(call).rejects.toThrow()
+        await vi.waitFor(() => {
+          expect(signal.aborted).toBe(true)
+        })
       })
     }
     finally {
@@ -200,24 +231,35 @@ describe('createMcpServer', () => {
       },
     }
 
-    const connected = await connectMcp([slow])
+    const connected = await step('MCP のサーバにつなぐ', async () => connectMcp([slow]))
     try {
-      const calls = Array.from({ length: 5 }, async () =>
-        connected.client.callTool({ name: 'slow', arguments: {} }))
+      // 枠が空くまで終わらない呼び出しは step の中で待たない。
+      const calls = stepSync('MCP で slow を 5 件同時に呼ぶ', () => Array.from({ length: 5 }, async () =>
+        connected.client.callTool({ name: 'slow', arguments: {} })))
 
-      await vi.waitFor(() => {
-        expect(started).toBe(4)
-      })
-      expect(peak).toBe(4)
-
-      gates[0]?.resolve()
-      await vi.waitFor(() => {
-        expect(started).toBe(5)
+      await step('4 件が開始し、5 件目が待つことを比べる', async () => {
+        await vi.waitFor(() => {
+          expect(started).toBe(4)
+        })
+        expect(peak).toBe(4)
       })
 
-      for (const gate of gates) gate.resolve()
-      await Promise.all(calls)
-      expect(peak).toBe(4)
+      stepSync('1 件目を完了させる', () => {
+        gates[0]?.resolve()
+      })
+      await step('5 件目が開始することを比べる', async () => {
+        await vi.waitFor(() => {
+          expect(started).toBe(5)
+        })
+      })
+
+      await step('残りをすべて完了させる', async () => {
+        for (const gate of gates) gate.resolve()
+        await Promise.all(calls)
+      })
+      stepSync('同時に実行した最大の数を比べる', () => {
+        expect(peak).toBe(4)
+      })
     }
     finally {
       await closeMcp(connected)
@@ -237,12 +279,14 @@ describe('createMcpServer', () => {
       })),
     }
 
-    const connected = await connectMcp([failing])
+    const connected = await step('MCP のサーバにつなぐ', async () => connectMcp([failing]))
     try {
-      const called = await connected.client.callTool({ name: 'failing', arguments: {} })
+      const called = await step('MCP で failing を呼ぶ', async () => connected.client.callTool({ name: 'failing', arguments: {} }))
 
-      expect(called.isError).toBe(true)
-      expect(called.structuredContent).toStrictEqual({ log: 'An error occurred (AccessDenied)', kind: 'permission-denied', detail: '権限が不足しています' })
+      stepSync('isError と structuredContent を比べる', () => {
+        expect(called.isError).toBe(true)
+        expect(called.structuredContent).toStrictEqual({ log: 'An error occurred (AccessDenied)', kind: 'permission-denied', detail: '権限が不足しています' })
+      })
     }
     finally {
       await closeMcp(connected)
@@ -271,19 +315,23 @@ describe('createMcpServer の progress ハートビート', () => {
       },
     }
 
-    const connected = await connectMcp([gated], { progressIntervalMs: INTERVAL_MS })
+    const connected = await step('MCP のサーバにつなぐ', async () => connectMcp([gated], { progressIntervalMs: INTERVAL_MS }))
     try {
-      await connected.client.callTool({ name: 'gated', arguments: {} }, {
-        onprogress: (progress) => {
-          received.push(progress)
-          if (received.length >= 3) gate.resolve()
-        },
+      await step('MCP で gated を progressToken 付きで呼ぶ', async () => {
+        await connected.client.callTool({ name: 'gated', arguments: {} }, {
+          onprogress: (progress) => {
+            received.push(progress)
+            if (received.length >= 3) gate.resolve()
+          },
+        })
       })
 
-      // 1 発目は実行枠を取る前に送るため必ず「順番待ち中」、以降は枠を得ていて「実行中」。
-      expect(received[0]).toMatchObject({ progress: 1, message: 'gated: queued' })
-      expect(received[1]).toMatchObject({ progress: 2, message: 'gated: running' })
-      expect(received.map(item => item.progress)).toEqual(received.map((_item, index) => index + 1))
+      stepSync('受け取った進捗の内容と連番を比べる', () => {
+        // 1 発目は実行枠を取る前に送るため必ず「順番待ち中」、以降は枠を得ていて「実行中」。
+        expect(received[0]).toMatchObject({ progress: 1, message: 'gated: queued' })
+        expect(received[1]).toMatchObject({ progress: 2, message: 'gated: running' })
+        expect(received.map(item => item.progress)).toEqual(received.map((_item, index) => index + 1))
+      })
     }
     finally {
       await closeMcp(connected)
@@ -305,23 +353,30 @@ describe('createMcpServer の progress ハートビート', () => {
       },
     }
 
-    const connected = await connectMcp([hanging], { progressIntervalMs: INTERVAL_MS, era })
+    const connected = await step('MCP のサーバにつなぐ', async () => connectMcp([hanging], { progressIntervalMs: INTERVAL_MS, era }))
     try {
       const controller = new AbortController()
-      const call = connected.client.callTool({ name: 'hanging', arguments: {} }, {
+      // 終わらない呼び出しは step の中で待たない。
+      const { call } = stepSync('MCP で hanging を progressToken 付きで呼ぶ', () => ({ call: connected.client.callTool({ name: 'hanging', arguments: {} }, {
         signal: controller.signal,
         onprogress: () => {
           firstProgress.resolve()
         },
+      }) }))
+      await step('最初の進捗の通知を待つ', async () => firstProgress.promise)
+
+      stepSync('呼び出しを中止する', () => {
+        controller.abort()
       })
-      await firstProgress.promise
-
-      controller.abort()
-      await expect(call).rejects.toThrow()
+      await step('呼び出しの拒否を比べる', async () => {
+        await expect(call).rejects.toThrow()
+      })
       // 周期 5ms の 20 回分。止まっていなければ、破棄済みのトークン宛の progress が onerror に届く。
-      await waitIntervals(INTERVAL_MS, 20)
+      await step('周期の 20 回分を待つ', async () => waitIntervals(INTERVAL_MS, 20))
 
-      expect(connected.errors).toEqual([])
+      stepSync('クライアントの errors が空であることを比べる', () => {
+        expect(connected.errors).toEqual([])
+      })
     }
     finally {
       gate.resolve()
@@ -337,14 +392,16 @@ describe('createMcpServer の progress ハートビート', () => {
       handler: () => Promise.resolve({ content: [] }),
     }
 
-    const connected = await connectMcp([probe], { progressIntervalMs: INTERVAL_MS })
+    const connected = await step('MCP のサーバにつなぐ', async () => connectMcp([probe], { progressIntervalMs: INTERVAL_MS }))
     // 未知トークン宛の progress 通知は、クライアント側で onerror に届く (SDK の _onprogress)。
     // 送ってはいけない通知を送った場合の観測点はここになる。
     try {
-      const called = await connected.client.callTool({ name: 'probe', arguments: {} })
+      const called = await step('MCP で probe を progressToken 無しで呼ぶ', async () => connected.client.callTool({ name: 'probe', arguments: {} }))
 
-      expect(connected.errors).toEqual([])
-      expect(called.isError).toBeUndefined()
+      stepSync('クライアントの errors と isError を比べる', () => {
+        expect(connected.errors).toEqual([])
+        expect(called.isError).toBeUndefined()
+      })
     }
     finally {
       await closeMcp(connected)
@@ -370,24 +427,35 @@ describe('createMcpServer の progress ハートビート', () => {
       handler: () => Promise.resolve({ content: [] }),
     }
 
-    const connected = await connectMcp([cancelled], { progressIntervalMs: INTERVAL_MS, era })
+    const connected = await step('MCP のサーバにつなぐ', async () => connectMcp([cancelled], { progressIntervalMs: INTERVAL_MS, era }))
     try {
       const controller = new AbortController()
-      const call = connected.client.callTool({ name: 'cancelled', arguments: {} }, {
+      // 入力の検証で止まる呼び出しは step の中で待たない。
+      const { call } = stepSync('MCP で cancelled を progressToken 付きで呼ぶ', () => ({ call: connected.client.callTool({ name: 'cancelled', arguments: {} }, {
         signal: controller.signal,
         // progressToken を付けさせるために必要。abort 後の通知は SDK がハンドラを消すため onprogress には入らない。
         onprogress: () => { /* 受信数ではなく onerror 側を見る */ },
+      }) }))
+      await step('入力の検証が始まるのを待つ', async () => validating.promise)
+      stepSync('呼び出しを中止する', () => {
+        controller.abort()
       })
-      await validating.promise
-      controller.abort()
-      await expect(call).rejects.toThrow()
+      await step('呼び出しの拒否を比べる', async () => {
+        await expect(call).rejects.toThrow()
+      })
       // 後続の要求の往復が済めば、先に送ったキャンセルはサーバが処理し終えている (ping は modern では使えない)。
-      await connected.client.listTools()
-      releaseValidation.resolve()
+      await step('MCP で tools/list を呼ぶ', async () => {
+        await connected.client.listTools()
+      })
+      stepSync('入力の検証を再開する', () => {
+        releaseValidation.resolve()
+      })
       // 周期 5ms の 20 回分。周期送出が始まっていれば、最初の 1 発が破棄済みのトークン宛に届き、onerror に届く。
-      await waitIntervals(INTERVAL_MS, 20)
+      await step('周期の 20 回分を待つ', async () => waitIntervals(INTERVAL_MS, 20))
 
-      expect(connected.errors).toEqual([])
+      stepSync('クライアントの errors が空であることを比べる', () => {
+        expect(connected.errors).toEqual([])
+      })
     }
     finally {
       releaseValidation.resolve()

@@ -9,6 +9,7 @@ import { allTools } from '../../src/mcp/tools/index.js'
 import { useFakeAws } from '../_helpers/fake-aws.js'
 import { isRecord } from '../_helpers/records.js'
 import { explains } from '../../tests/_helpers/explains.js'
+import { step, stepSync } from '../_helpers/step.js'
 import { verifies } from '../_helpers/verifies.js'
 
 /**
@@ -44,25 +45,37 @@ function callLog(): readonly (readonly string[])[] {
 }
 
 /**
+tools/call を送り、応答をそのまま返す。
+*/
+async function callRaw(
+  name: string,
+  arguments_: Readonly<Record<string, unknown>>,
+): Promise<Awaited<ReturnType<ConnectedMcp['client']['callTool']>>> {
+  return step(`MCP で ${name} を呼ぶ`, async () => client().callTool({ name, arguments: { ...arguments_ } }))
+}
+
+/**
 isError の応答を期待する呼び出し。structuredContent を返す。
 */
 async function expectIsError(
   name: string,
   arguments_: Readonly<Record<string, unknown>>,
 ): Promise<Record<string, unknown>> {
-  const result = await client().callTool({ name, arguments: { ...arguments_ } })
-  const structured = result.structuredContent
+  const result = await callRaw(name, arguments_)
 
-  expect(result.isError, `${name} が isError にならなかった`).toBe(true)
-  if (!isRecord(structured)) throw new Error(`${name} の structuredContent がありません`)
-  expect(['not-allowed', 'invalid-input'], `${name} の kind`).toContain(structured['kind'])
-  expect(typeof structured['detail']).toBe('string')
-  expect(structured).not.toHaveProperty('reason')
-  // awscli は起動しないので log は載らない。
-  expect(structured).not.toHaveProperty('stderr')
-  expect(structured).not.toHaveProperty('log')
-  expect(callLog(), `${name} で awscli が起動した`).toEqual([])
-  return structured
+  return stepSync('拒否の応答の形と、awscli が起動しないことを確かめる', () => {
+    const structured = result.structuredContent
+    expect(result.isError, `${name} が isError にならなかった`).toBe(true)
+    if (!isRecord(structured)) throw new Error(`${name} の structuredContent がありません`)
+    expect(['not-allowed', 'invalid-input'], `${name} の kind`).toContain(structured['kind'])
+    expect(typeof structured['detail']).toBe('string')
+    expect(structured).not.toHaveProperty('reason')
+    // awscli は起動しないので log は載らない。
+    expect(structured).not.toHaveProperty('stderr')
+    expect(structured).not.toHaveProperty('log')
+    expect(callLog(), `${name} で awscli が起動した`).toEqual([])
+    return structured
+  })
 }
 
 /**
@@ -72,14 +85,16 @@ async function expectSchemaError(
   name: string,
   arguments_: Readonly<Record<string, unknown>>,
 ): Promise<string> {
-  const result = await client().callTool({ name, arguments: { ...arguments_ } })
+  const result = await callRaw(name, arguments_)
 
-  expect(result.isError, `${name} が isError にならなかった`).toBe(true)
-  // ハンドラが実行されていない証拠。実行されていれば ExecutionResult の structuredContent が付く。
-  expect(result.structuredContent, `${name} でハンドラが実行された`).toBeUndefined()
-  expect(callLog(), `${name} で awscli が起動した`).toEqual([])
+  return stepSync('入力検証の応答の形と、ハンドラが動かないことを確かめる', () => {
+    expect(result.isError, `${name} が isError にならなかった`).toBe(true)
+    // ハンドラが実行されていない証拠。実行されていれば ExecutionResult の structuredContent が付く。
+    expect(result.structuredContent, `${name} でハンドラが実行された`).toBeUndefined()
+    expect(callLog(), `${name} で awscli が起動した`).toEqual([])
 
-  return result.content.map(part => (part.type === 'text' ? part.text : '')).join('\n')
+    return result.content.map(part => (part.type === 'text' ? part.text : '')).join('\n')
+  })
 }
 
 describe('Athena の変更系・複文（research R6）', () => {
@@ -97,7 +112,9 @@ describe('Athena の変更系・複文（research R6）', () => {
     await explains('`aws_athena_start_query_execution` の入力検証のテストです。変更系の文（`DROP TABLE` や `INSERT` など）または複数の文を含むクエリを指定した場合に、失敗の種類が `not-allowed` になり、awscli が起動されないことを確認します。')
     const structured = await expectIsError('aws_athena_start_query_execution', { query_string: query })
 
-    expect(structured['kind']).toBe('not-allowed')
+    stepSync('失敗の種類を比べる', () => {
+      expect(structured['kind']).toBe('not-allowed')
+    })
   })
 
   it('参照だけの文でも複数含む場合は、not-allowed として拒否する', async (context) => {
@@ -105,19 +122,20 @@ describe('Athena の変更系・複文（research R6）', () => {
     await explains('`aws_athena_start_query_execution` の入力検証のテストです。`SELECT 1; SELECT 2` のように参照だけの文を複数指定した場合に、失敗の種類が `not-allowed` で、詳細に `Multiple statements` が含まれることを確認します。')
     const structured = await expectIsError('aws_athena_start_query_execution', { query_string: 'SELECT 1; SELECT 2' })
 
-    expect(structured['kind']).toBe('not-allowed')
-    expect(structured['detail']).toContain('Multiple statements')
+    stepSync('失敗の種類と詳細を比べる', () => {
+      expect(structured['kind']).toBe('not-allowed')
+      expect(structured['detail']).toContain('Multiple statements')
+    })
   })
 
   it('参照だけの単一のクエリは、拒否せずに実行する', async (context) => {
     await verifies(context, 'PT-AWS-ATHENA-START-QUERY-EXECUTION-01')
     await explains('`aws_athena_start_query_execution` の入力検証のテストです。`SELECT 1` を指定した場合は、拒否されずに実行されることを確認します。')
-    const result = await client().callTool({
-      name: 'aws_athena_start_query_execution',
-      arguments: { query_string: 'SELECT 1' },
-    })
+    const result = await callRaw('aws_athena_start_query_execution', { query_string: 'SELECT 1' })
 
-    expect(result.isError).toBeUndefined()
+    stepSync('拒否されないことを確かめる', () => {
+      expect(result.isError).toBeUndefined()
+    })
   })
 
   it('shorthand 形式に使う項目の値に , を含む場合は、invalid-input として拒否する', async (context) => {
@@ -129,8 +147,10 @@ describe('Athena の変更系・複文（research R6）', () => {
       database: 'analytics,Catalog=injected',
     })
 
-    expect(structured['kind']).toBe('invalid-input')
-    expect(structured['detail']).toContain('database')
+    stepSync('失敗の種類と詳細を比べる', () => {
+      expect(structured['kind']).toBe('invalid-input')
+      expect(structured['detail']).toContain('database')
+    })
   })
 
   it.for([
@@ -147,8 +167,10 @@ describe('Athena の変更系・複文（research R6）', () => {
       ...row.args,
     })
 
-    expect(structured['kind']).toBe('invalid-input')
-    expect(structured['detail']).toContain(row.name)
+    stepSync('失敗の種類と詳細を比べる', () => {
+      expect(structured['kind']).toBe('invalid-input')
+      expect(structured['detail']).toContain(row.name)
+    })
   })
 
   it('output_location に別のキーを継ぎ足す値を指定した場合は、invalid-input として拒否する', async (context) => {
@@ -161,8 +183,10 @@ describe('Athena の変更系・複文（research R6）', () => {
       output_location: 's3://b/p,ExpectedBucketOwner=123456789012',
     })
 
-    expect(structured['kind']).toBe('invalid-input')
-    expect(structured['detail']).toContain('output_location')
+    stepSync('失敗の種類と詳細を比べる', () => {
+      expect(structured['kind']).toBe('invalid-input')
+      expect(structured['detail']).toContain('output_location')
+    })
   })
 
   it('database を指定せずに catalog だけを指定した場合は、invalid-input として拒否する', async (context) => {
@@ -174,8 +198,10 @@ describe('Athena の変更系・複文（research R6）', () => {
       catalog: 'awsdatacatalog',
     })
 
-    expect(structured['kind']).toBe('invalid-input')
-    expect(structured['detail']).toContain('database')
+    stepSync('失敗の種類と詳細を比べる', () => {
+      expect(structured['kind']).toBe('invalid-input')
+      expect(structured['detail']).toContain('database')
+    })
   })
 })
 
@@ -185,8 +211,10 @@ describe('`-` 始まりの値（research R3）', () => {
     await explains('`aws_s3_ls` の入力検証のテストです。位置引数の `s3_uri` に `--endpoint-url` のように `-` で始まる値を指定した場合に、失敗の種類が `invalid-input` で、詳細に `-` が含まれることを確認します。')
     const structured = await expectIsError('aws_s3_ls', { s3_uri: '--endpoint-url' })
 
-    expect(structured['kind']).toBe('invalid-input')
-    expect(structured['detail']).toContain('\'-\'')
+    stepSync('失敗の種類と詳細を比べる', () => {
+      expect(structured['kind']).toBe('invalid-input')
+      expect(structured['detail']).toContain('\'-\'')
+    })
   })
 
   it('配列の要素の値が - で始まる場合も、invalid-input として拒否する', async (context) => {
@@ -198,24 +226,25 @@ describe('`-` 始まりの値（research R3）', () => {
       log_stream_names: ['ok', '--debug'],
     })
 
-    expect(structured['detail']).toContain('\'-\'')
+    stepSync('詳細を比べる', () => {
+      expect(structured['detail']).toContain('\'-\'')
+    })
   })
 
   it('フラグで渡す文字列の値が - で始まる場合は、拒否せず --flag=value の 1 つの引数にして実行する', async () => {
     await explains('`aws_logs_filter_log_events` の引数の組み立てのテストです。`filter_pattern` に除外を表す `-INFO` を指定した場合に、エラーにならず、awscli へ `--filter-pattern=-INFO` の 1 つの引数で渡されることを確認します。')
     // CloudWatch Logs の除外パターン（-INFO）。実 awscli 2.36.40 が受理することを確認している。
-    const result = await client().callTool({
-      name: 'aws_logs_filter_log_events',
-      arguments: { log_group_name: 'g', filter_pattern: '-INFO' },
-    })
+    const result = await callRaw('aws_logs_filter_log_events', { log_group_name: 'g', filter_pattern: '-INFO' })
 
-    expect(result.isError).toBeUndefined()
-    expect(callLog().filter(call => call[0] !== '--version')).toEqual([[
-      'logs', 'filter-log-events',
-      '--log-group-name', 'g',
-      '--filter-pattern=-INFO',
-      '--output', 'json', '--no-cli-pager',
-    ]])
+    stepSync('拒否されないことと、awscli に渡った引数を比べる', () => {
+      expect(result.isError).toBeUndefined()
+      expect(callLog().filter(call => call[0] !== '--version')).toEqual([[
+        'logs', 'filter-log-events',
+        '--log-group-name', 'g',
+        '--filter-pattern=-INFO',
+        '--output', 'json', '--no-cli-pager',
+      ]])
+    })
   })
 })
 
@@ -227,34 +256,36 @@ describe('shorthand-list の項目値', () => {
 
   it.each(SYNTAX_CHARACTERS)('通常の項目の値に構文の文字 %j を含む場合も、拒否せず JSON にエスケープして実行する', async (character) => {
     await explains('`aws_ec2_describe_instances` の引数の組み立てのテストです。shorthand で構文として解釈される文字を `filters` の名前へ含めた場合は、JSON の文字列として awscli へ渡されることを確認します。')
-    const result = await client().callTool({
-      name: 'aws_ec2_describe_instances',
-      arguments: { filters: [{ name: `instance-state-name${character}x`, values: ['running'] }] },
+    const result = await callRaw('aws_ec2_describe_instances', {
+      filters: [{ name: `instance-state-name${character}x`, values: ['running'] }],
     })
 
-    expect(result.isError).toBeUndefined()
-    expect(callLog().filter(call => call[0] !== '--version')).toEqual([[
-      'ec2', 'describe-instances',
-      '--filters',
-      JSON.stringify([{ Name: `instance-state-name${character}x`, Values: ['running'] }]),
-      '--output', 'json', '--no-cli-pager',
-    ]])
+    stepSync('拒否されないことと、awscli に渡った引数を比べる', () => {
+      expect(result.isError).toBeUndefined()
+      expect(callLog().filter(call => call[0] !== '--version')).toEqual([[
+        'ec2', 'describe-instances',
+        '--filters',
+        JSON.stringify([{ Name: `instance-state-name${character}x`, Values: ['running'] }]),
+        '--output', 'json', '--no-cli-pager',
+      ]])
+    })
   })
 
   it.each(SYNTAX_CHARACTERS)('配列の項目の値に構文の文字 %j を含む場合も、拒否せず JSON にエスケープして実行する', async (character) => {
     await explains('`aws_ec2_describe_instances` の引数の組み立てのテストです。shorthand で構文として解釈される文字を `values` へ含めた場合は、JSON の文字列として awscli へ渡されることを確認します。')
-    const result = await client().callTool({
-      name: 'aws_ec2_describe_instances',
-      arguments: { filters: [{ name: 'instance-state-name', values: [`running${character}x`] }] },
+    const result = await callRaw('aws_ec2_describe_instances', {
+      filters: [{ name: 'instance-state-name', values: [`running${character}x`] }],
     })
 
-    expect(result.isError).toBeUndefined()
-    expect(callLog().filter(call => call[0] !== '--version')).toEqual([[
-      'ec2', 'describe-instances',
-      '--filters',
-      JSON.stringify([{ Name: 'instance-state-name', Values: [`running${character}x`] }]),
-      '--output', 'json', '--no-cli-pager',
-    ]])
+    stepSync('拒否されないことと、awscli に渡った引数を比べる', () => {
+      expect(result.isError).toBeUndefined()
+      expect(callLog().filter(call => call[0] !== '--version')).toEqual([[
+        'ec2', 'describe-instances',
+        '--filters',
+        JSON.stringify([{ Name: 'instance-state-name', Values: [`running${character}x`] }]),
+        '--output', 'json', '--no-cli-pager',
+      ]])
+    })
   })
 
   it('項目の値が空文字の場合は、invalid-input として拒否する', async () => {
@@ -264,8 +295,10 @@ describe('shorthand-list の項目値', () => {
       filters: [{ name: '', values: ['running'] }],
     })
 
-    expect(normal['kind']).toBe('invalid-input')
-    expect(normal['detail']).toContain('must not be empty')
+    stepSync('失敗の種類と詳細を比べる', () => {
+      expect(normal['kind']).toBe('invalid-input')
+      expect(normal['detail']).toContain('must not be empty')
+    })
   })
 
   it('項目を 1 つも持たない要素を指定した場合は、invalid-input として拒否する', async () => {
@@ -276,38 +309,47 @@ describe('shorthand-list の項目値', () => {
       image_ids: [{}],
     })
 
-    expect(structured['kind']).toBe('invalid-input')
-    expect(structured['detail']).toContain('image_ids')
+    stepSync('失敗の種類と詳細を比べる', () => {
+      expect(structured['kind']).toBe('invalid-input')
+      expect(structured['detail']).toContain('image_ids')
+    })
   })
 
   it('要素に宣言されていないキーを含む場合は、入力検証エラーになる', async () => {
     await explains('`aws_ec2_describe_instances` の入力検証のテストです。`filters` の要素に宣言されていない `Extra` を含めた場合に、ハンドラが実行される前に `Input validation error` で拒否され、awscli が起動されないことを確認します。')
     // 要素の型は z.strictObject で、JSON Schema の items.additionalProperties: false になる。
     // z.object だと余分なキーは削られるだけで、拒否の記録は残らない。
-    expect(await expectSchemaError('aws_ec2_describe_instances', {
+    const text = await expectSchemaError('aws_ec2_describe_instances', {
       filters: [{ name: 'instance-state-name', values: ['running'], Extra: 'x' }],
-    })).toContain(INVALID_PARAMS_TEXT)
+    })
+
+    stepSync('入力検証エラーの文言を比べる', () => {
+      expect(text).toContain(INVALID_PARAMS_TEXT)
+    })
   })
 
   it('配列の項目が空の配列の場合は、入力検証エラーになる', async () => {
     await explains('`aws_ec2_describe_instances` の入力検証のテストです。`filters` の要素の `values` に空の配列を指定した場合に、ハンドラが実行される前に `Input validation error` で拒否され、awscli が起動されないことを確認します。')
     // 要素の中の values は zod の minItems で落ちる（配列そのものの空とは層が違う）。
-    expect(await expectSchemaError('aws_ec2_describe_instances', {
+    const text = await expectSchemaError('aws_ec2_describe_instances', {
       filters: [{ name: 'instance-state-name', values: [] }],
-    })).toContain(INVALID_PARAMS_TEXT)
+    })
+
+    stepSync('入力検証エラーの文言を比べる', () => {
+      expect(text).toContain(INVALID_PARAMS_TEXT)
+    })
   })
 
   it('空の配列を指定した場合は、そのオプションを付けずに実行する', async () => {
     await explains('`aws_ec2_describe_instances` の引数の組み立てのテストです。`filters` に空の配列を指定した場合に、エラーにならず、awscli の引数に `--filters` が含まれないことを確認します。')
-    const result = await client().callTool({
-      name: 'aws_ec2_describe_instances',
-      arguments: { filters: [] },
-    })
+    const result = await callRaw('aws_ec2_describe_instances', { filters: [] })
 
-    expect(result.isError).toBeUndefined()
-    expect(callLog().filter(call => call[0] !== '--version')).toEqual([[
-      'ec2', 'describe-instances', '--output', 'json', '--no-cli-pager',
-    ]])
+    stepSync('拒否されないことと、awscli に渡った引数を比べる', () => {
+      expect(result.isError).toBeUndefined()
+      expect(callLog().filter(call => call[0] !== '--version')).toEqual([[
+        'ec2', 'describe-instances', '--output', 'json', '--no-cli-pager',
+      ]])
+    })
   })
 })
 
@@ -321,8 +363,10 @@ describe('排他指定', () => {
       log_stream_name_prefix: 'p',
     })
 
-    expect(structured['kind']).toBe('invalid-input')
-    expect(structured['detail']).toContain('cannot be combined')
+    stepSync('失敗の種類と詳細を比べる', () => {
+      expect(structured['kind']).toBe('invalid-input')
+      expect(structured['detail']).toContain('cannot be combined')
+    })
   })
 
   it('image_ids と starting_token を同時に指定した場合は、invalid-input として拒否する', async (context) => {
@@ -335,8 +379,10 @@ describe('排他指定', () => {
       starting_token: 'token-1',
     })
 
-    expect(structured['kind']).toBe('invalid-input')
-    expect(structured['detail']).toContain('cannot be combined')
+    stepSync('失敗の種類と詳細を比べる', () => {
+      expect(structured['kind']).toBe('invalid-input')
+      expect(structured['detail']).toContain('cannot be combined')
+    })
   })
 
   it('start_time と duration を同時に指定した場合は、invalid-input として拒否する', async (context) => {
@@ -348,8 +394,10 @@ describe('排他指定', () => {
       duration: 60,
     })
 
-    expect(structured['kind']).toBe('invalid-input')
-    expect(structured['detail']).toContain('cannot be combined')
+    stepSync('失敗の種類と詳細を比べる', () => {
+      expect(structured['kind']).toBe('invalid-input')
+      expect(structured['detail']).toContain('cannot be combined')
+    })
   })
 })
 
@@ -360,8 +408,10 @@ describe('inputSchema 段階で落ちる違反', () => {
     // 許可リスト外は not-allowed ではなく「そのツールが無い」。ハンドラに到達しない。
     // 公開しているツールの近縁な名前 (aws_sso_logout) でも、載っていなければ同じ扱いになる。
     // client と server は別バンドルなので、エラー型は instanceof ではなく code で見る。
-    await expect(client().callTool({ name, arguments: {} })).rejects.toMatchObject({ code: INVALID_PARAMS_CODE })
-    expect(callLog(), `${name} で awscli が起動した`).toEqual([])
+    await step('存在しないツールの呼び出しが -32602 で失敗し、awscli が起動しないことを確かめる', async () => {
+      await expect(client().callTool({ name, arguments: {} })).rejects.toMatchObject({ code: INVALID_PARAMS_CODE })
+      expect(callLog(), `${name} で awscli が起動した`).toEqual([])
+    })
   })
 
   it('profile の形式が誤っている場合は、入力検証エラーになる', async (context) => {
@@ -369,8 +419,10 @@ describe('inputSchema 段階で落ちる違反', () => {
     await explains('`aws_sts_get_caller_identity` の入力検証のテストです。`profile` に空白を含む `dev account` を指定した場合に、`Input validation error` で拒否され、メッセージに `profile` が含まれることを確認します。')
     const text = await expectSchemaError('aws_sts_get_caller_identity', { profile: 'dev account' })
 
-    expect(text).toContain(INVALID_PARAMS_TEXT)
-    expect(text).toContain('profile')
+    stepSync('入力検証エラーの文言を比べる', () => {
+      expect(text).toContain(INVALID_PARAMS_TEXT)
+      expect(text).toContain('profile')
+    })
   })
 
   it('region の形式が誤っている場合は、入力検証エラーになる', async (context) => {
@@ -378,36 +430,49 @@ describe('inputSchema 段階で落ちる違反', () => {
     await explains('`aws_sts_get_caller_identity` の入力検証のテストです。`region` に `tokyo` を指定した場合に、`Input validation error` で拒否され、メッセージに `region` が含まれることを確認します。')
     const text = await expectSchemaError('aws_sts_get_caller_identity', { region: 'tokyo' })
 
-    expect(text).toContain(INVALID_PARAMS_TEXT)
-    expect(text).toContain('region')
+    stepSync('入力検証エラーの文言を比べる', () => {
+      expect(text).toContain(INVALID_PARAMS_TEXT)
+      expect(text).toContain('region')
+    })
   })
 
   it('数値が許可する範囲の外にある場合は、入力検証エラーになる', async (context) => {
     await verifies(context, 'PT-COMMON-01')
     await explains('数値の入力検証のテストです。`max_items` に `0` を、`limit` に上限を超える値を指定した場合は、どちらも `Input validation error` で拒否されることを確認します。')
-    expect(await expectSchemaError('aws_lambda_list_functions', { max_items: 0 }))
-      .toContain(INVALID_PARAMS_TEXT)
-    expect(await expectSchemaError('aws_logs_get_log_events', {
+    const belowMinimum = await expectSchemaError('aws_lambda_list_functions', { max_items: 0 })
+    const aboveMaximum = await expectSchemaError('aws_logs_get_log_events', {
       log_group_name: 'g',
       log_stream_name: 's',
       limit: 10_001,
-    })).toContain(INVALID_PARAMS_TEXT)
+    })
+
+    stepSync('入力検証エラーの文言を比べる', () => {
+      expect(belowMinimum).toContain(INVALID_PARAMS_TEXT)
+      expect(aboveMaximum).toContain(INVALID_PARAMS_TEXT)
+    })
   })
 
   it('必須の入力を指定しない場合は、入力検証エラーになる', async (context) => {
     await verifies(context, 'PT-COMMON-01')
     await explains('`aws_lambda_get_function_configuration` の入力検証のテストです。必須の `function_name` を指定しない場合は、`Input validation error` で拒否されることを確認します。')
-    expect(await expectSchemaError('aws_lambda_get_function_configuration', {}))
-      .toContain(INVALID_PARAMS_TEXT)
+    const text = await expectSchemaError('aws_lambda_get_function_configuration', {})
+
+    stepSync('入力検証エラーの文言を比べる', () => {
+      expect(text).toContain(INVALID_PARAMS_TEXT)
+    })
   })
 
   it('選択肢にない値を指定した場合は、入力検証エラーになる', async (context) => {
     await verifies(context, 'PT-COMMON-01')
     await explains('`aws_logs_describe_log_streams` の入力検証のテストです。`order_by` へ選択肢にない `Other` を指定した場合は、`Input validation error` で拒否されることを確認します。')
-    expect(await expectSchemaError('aws_logs_describe_log_streams', {
+    const text = await expectSchemaError('aws_logs_describe_log_streams', {
       log_group_name: 'g',
       order_by: 'Other',
-    })).toContain(INVALID_PARAMS_TEXT)
+    })
+
+    stepSync('入力検証エラーの文言を比べる', () => {
+      expect(text).toContain(INVALID_PARAMS_TEXT)
+    })
   })
 
   it('not-allowed を返すのは Athena のクエリの判定だけで、ほかの拒否は invalid-input になる', async () => {
@@ -419,8 +484,10 @@ describe('inputSchema 段階で落ちる違反', () => {
     })
     const invalidInput = await expectIsError('aws_s3_ls', { s3_uri: '/var/data/' })
 
-    expect(notAllowed['kind']).toBe('not-allowed')
-    expect(invalidInput['kind']).toBe('invalid-input')
+    stepSync('2 つの失敗の種類を比べる', () => {
+      expect(notAllowed['kind']).toBe('not-allowed')
+      expect(invalidInput['kind']).toBe('invalid-input')
+    })
   })
 })
 
@@ -456,7 +523,9 @@ describe('許可リストの書式の規則', () => {
     for (const id of row.ids) await verifies(context, id)
     const structured = await expectIsError(row.tool, row.args)
 
-    expect(structured['kind']).toBe('invalid-input')
+    stepSync('失敗の種類を比べる', () => {
+      expect(structured['kind']).toBe('invalid-input')
+    })
   })
 
   it('値に制御文字を含む場合は、invalid-input として拒否し、awscli を起動しない', async (context) => {
@@ -464,6 +533,8 @@ describe('許可リストの書式の規則', () => {
     await explains('`aws_lambda_get_function_configuration` の入力検証のテストです。`function_name` に制御文字 `U+0001` を含む値を指定した場合に、失敗の種類が `invalid-input` になり、awscli が起動されないことを確認します。')
     const structured = await expectIsError('aws_lambda_get_function_configuration', { function_name: 'a\u{1}b' })
 
-    expect(structured['kind']).toBe('invalid-input')
+    stepSync('失敗の種類を比べる', () => {
+      expect(structured['kind']).toBe('invalid-input')
+    })
   })
 })
