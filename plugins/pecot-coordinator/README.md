@@ -5,7 +5,7 @@
 </div>
 
 <!-- markdownlint-disable MD013 -->
-![claude.ai](https://img.shields.io/badge/claude.ai-Projects-D97757?style=flat-square&logo=anthropic&logoColor=white) ![Agent Skills](https://img.shields.io/badge/Agent_Skills-1F1F1F?style=flat-square) ![GitHub Projects](https://img.shields.io/badge/GitHub_Projects_V2-181717?style=flat-square&logo=github&logoColor=white)
+![claude.ai](https://img.shields.io/badge/claude.ai-Projects-D97757?style=flat-square&logo=anthropic&logoColor=white) ![GitHub Projects](https://img.shields.io/badge/GitHub_Projects_V2-181717?style=flat-square&logo=github&logoColor=white)
 <!-- markdownlint-enable MD013 -->
 
 claude.ai のプロジェクトの coordinator が、pecot の流れでボードの Issue を作業場所に割り振り、スレッドを起こすためのスキルを提供します。

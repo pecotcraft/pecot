@@ -180,8 +180,8 @@ describe('本文のツール名', () => {
     })
   })
 
-  it('スキルの allowed-tools は、Agent Skills の仕様どおり空白で区切り、カンマを使わない', async () => {
-    await explains('スキルの `allowed-tools` の書式のテストです。Agent Skills の仕様に従って空白で区切られ、カンマを含む値が存在しないことを確認します。')
+  it('スキルの allowed-tools は、1 行で書くときにカンマで区切らない', async () => {
+    await explains('スキルの `allowed-tools` の書式のテストです。pecot の決まりとして、1 行で書いた値にカンマが存在しないことを確認します。')
     const fields = stepSync('各 SKILL.md から、allowed-tools の値を集める', () => documents.filter(({ file }) => file.endsWith('/SKILL.md')).flatMap(({ file, text }) => text.split('\n').filter(line => line.startsWith('allowed-tools: ')).map(line => ({ file, value: line.slice('allowed-tools: '.length) }))))
     stepSync('4 件以上あり、カンマを含む値が無いことを確かめる', () => {
       expect(fields.length).toBeGreaterThanOrEqual(4)
