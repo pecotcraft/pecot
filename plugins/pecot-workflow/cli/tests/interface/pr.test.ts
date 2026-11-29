@@ -535,6 +535,16 @@ describe('pr_check', () => {
       })
     })
 
+    it('作業の記録があり、今のブランチと違う番号の無い head で create すると、head の head-issue の problem を返す', async (context) => {
+      await verifies(context, 'PW-PR-CHECK-27')
+      await explains(`作業の記録がある作業ディレクトリで、今のブランチの \`${BRANCH}\` とは別の、push 済みの \`${THREAD_BRANCH}\` から PR を作る値を渡すテストです。今のブランチでない head でも \`head-issue\` の問題を返すことを確認します。`)
+      const workspace = openWorkspace({ branch: BRANCH, branches: [{ name: BRANCH }, { name: THREAD_BRANCH }] })
+      const outcome = await check(workspace, createArguments({ head: THREAD_BRANCH }))
+      await step('結果を確かめる', () => {
+        expect(problemsOf(outcome)).toStrictEqual([{ field: 'head', code: 'head-issue', message: headIssueMessage(THREAD_BRANCH) }])
+      })
+    })
+
     it('作業の記録が無ければ、末尾に番号の無い head の create でも head-issue を返さない', async (context) => {
       await verifies(context, 'PW-PR-CHECK-27')
       await explains('作業の記録が存在しない作業ディレクトリで、CHANGELOG の更新に使う `docs/changelog-v1.2.3` から PR を作る値を渡すテストです。問題の無い結果を返すことを確認します。')

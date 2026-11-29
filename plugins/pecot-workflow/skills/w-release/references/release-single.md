@@ -46,6 +46,8 @@ pecot-workflow の MCP ツール `project_get` を `key` を省いて呼び、`r
 
 #### 3-1. docs ブランチ作成
 
+Issue の作業の記録（`session_start` が書き、`session_finish` が消す）が無い作業ツリーで作る。記録があると、`pr_check` が `head-issue` で止める。
+
 ```bash
 git fetch origin
 git checkout -b docs/changelog-v<ver> origin/<develop>
