@@ -95,10 +95,13 @@ App や鍵の名前に触れる文は無かった。
 |---|---|
 | リポ | pecotcraft/pecot |
 | ボード | pecotcraft の 1 |
-| RC の作業場所 | wt1〜wt12（/workspaces/wtN/pecot） |
-| リリース・計画の場所 | base（/workspaces/base/pecot） |
-| 端末の事情 | なし |
+| RC の作業場所 | base（/workspaces/base/pecot）の RC。スレッドごとに worktree（/workspaces/base/pecot/.claude/worktrees/）を作る |
+| リリース・計画の場所 | base の main の checkout（/workspaces/base/pecot） |
+| 端末の事情 | クラウドの環境で準備できる作業は、クラウドのスレッドで行う。端末が要る作業だけ RC で起こす |
 ```
+
+RC の作業場所は、2026-11-29 に利用者が決めた。今の使い方は、base からの worktree の RC と、クラウドの環境の 2 種類で、クラウドの環境で準備できる作業はクラウドを先に使う。
+c-coordinate の「3. 作業場所」は、RC が埋まってからクラウドのスレッドを起こす順で書いている。端末の事情の行はこの順と食い違うので、T175 で食い違いの報告が出るかを見る。
 
 ## 割り振りの比べ（T175）
 
