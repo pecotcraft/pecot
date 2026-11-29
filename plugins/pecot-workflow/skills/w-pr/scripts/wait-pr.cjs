@@ -27,11 +27,7 @@ const endpoint = `repos/${owner}/${repository}`
 const api = (path, isPaginated = false) => new Promise((resolve, reject) => {
   const arguments_ = ['api', '--hostname', host, ...(isPaginated ? ['--paginate', '--slurp'] : []), path]
   execFile('gh', arguments_, { timeout: 60_000, maxBuffer: 64 * 1024 * 1024 }, (error, stdout, stderr) => {
-    if (error) {
-      const failure = new Error((stderr || error.message).trim())
-      failure.denied = /\(HTTP 40[34]\)/u.test(stderr)
-      return reject(failure)
-    }
+    if (error) return reject(new Error((stderr || error.message).trim()))
     try {
       resolve(JSON.parse(stdout))
     }
@@ -48,45 +44,17 @@ const pages = async (path, contentOf = page => page) => {
   return all.flatMap(page => contentOf(page) ?? [])
 }
 
-// 読めないリポ（Free のプランの private のリポの rules など）では、必須チェックが無いとみなす
-const optional = async (path) => {
-  try {
-    return await api(path)
-  }
-  catch (error) {
-    if (!error.denied) throw error
-  }
-}
-
-const requiredByBase = new Map()
-const requiredChecks = async (base) => {
-  if (requiredByBase.has(base)) return requiredByBase.get(base)
-  const [rules, branch] = await Promise.all([optional(`${endpoint}/rules/branches/${encodeURI(base)}`), optional(`${endpoint}/branches/${encodeURI(base)}`)])
-  const fromRules = (rules ?? [])
-    .filter(rule => rule.type === 'required_status_checks')
-    .flatMap(rule => rule.parameters?.required_status_checks ?? [])
-    .map(check => ({ context: check.context, app: check.integration_id }))
-  const protection = branch?.protection?.required_status_checks
-  const fromProtection = protection === undefined || protection.enforcement_level === 'off'
-    ? []
-    : (protection.checks?.length > 0 ? protection.checks.map(check => ({ context: check.context, app: check.app_id ?? undefined })) : (protection.contexts ?? []).map(context => ({ context })))
-  const required = [...fromRules, ...fromProtection]
-  requiredByBase.set(base, required)
-  return required
-}
-
-// head の CI を GraphQL の statusCheckRollup と同じく 1 つにまとめる。combined status の state は status が 0 件でも pending なので使わない
+// head の CI を GraphQL の statusCheckRollup と同じく 1 つにまとめる。rollup と同じく、まだ報告の無い必須チェックは待たない。
+// combined status の state は status が 0 件でも pending なので使わない
 const readChecks = async (pullRequest) => {
   const sha = pullRequest.head.sha
-  const [runs, statuses, required] = await Promise.all([
+  const [runs, statuses] = await Promise.all([
     pages(`${endpoint}/commits/${sha}/check-runs?filter=latest`, page => page.check_runs),
     pages(`${endpoint}/commits/${sha}/status`, page => page.statuses),
-    requiredChecks(pullRequest.base.ref),
   ])
-  if (runs.length === 0 && statuses.length === 0 && required.length === 0) return 'NONE'
+  if (runs.length === 0 && statuses.length === 0) return 'NONE'
   if (runs.some(run => run.status === 'completed' && !PASSING.has(run.conclusion)) || statuses.some(status => status.state === 'failure' || status.state === 'error')) return 'FAILURE'
-  const reported = check => runs.some(run => run.name === check.context && (check.app === undefined || run.app?.id === check.app)) || statuses.some(status => status.context === check.context)
-  const isWaiting = runs.some(run => run.status !== 'completed') || statuses.some(status => status.state === 'pending') || required.some(check => !reported(check))
+  const isWaiting = runs.some(run => run.status !== 'completed') || statuses.some(status => status.state === 'pending')
   return isWaiting ? 'PENDING' : 'SUCCESS'
 }
 

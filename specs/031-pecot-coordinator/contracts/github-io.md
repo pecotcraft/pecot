@@ -86,11 +86,11 @@ background のスクリプトからは MCP のツールを呼べず、公式の 
 | 読むもの | REST | 2026-11-28 の実物 |
 |---|---|---|
 | merge queue の出入り | `GET /repos/{owner}/{repo}/issues/{n}/timeline` の `added_to_merge_queue`・`removed_from_merge_queue` | sandbox の PR #790 で、GraphQL の `AddedToMergeQueueEvent`・`RemovedFromMergeQueueEvent` と同じ数が返った。マージのときは `merged` の後に `removed_from_merge_queue` が並ぶ |
-| PR の状態・コンフリクト・head・base | `GET /repos/{owner}/{repo}/pulls/{n}` の `state`・`merged`・`mergeable`・`head.sha`・`base.ref` | 通った |
-| head の CI | `GET .../commits/{sha}/check-runs?filter=latest` と `GET .../commits/{sha}/status` の `statuses` | 2 つから求めた結果が、pecot の PR #930・#927・#868・#865・#681 と sandbox の PR #790 で、GraphQL の `statusCheckRollup` と同じだった。combined status の `state` は、status が 0 件でも `pending` になる |
-| base の必須チェック | `GET .../rules/branches/{base}` の `required_status_checks` と、`GET .../branches/{base}` の `protection.required_status_checks` | pecot と sandbox で、必須チェックの 5 つが返った。Free のプランの private のリポでは `rules/branches` が 403 になるので、必須チェックが無いとみなす |
+| PR の状態・コンフリクト・head | `GET /repos/{owner}/{repo}/pulls/{n}` の `state`・`merged`・`mergeable`・`head.sha` | 通った |
+| head の CI | `GET .../commits/{sha}/check-runs?filter=latest` と `GET .../commits/{sha}/status` の `statuses` | 2 つから求めた結果が、pecot の PR #930・#927・#868・#865・#681 と sandbox の PR #790 で、GraphQL の `statusCheckRollup` と同じだった。combined status の `state` は、status が 0 件でも `pending` になる。sandbox の PR #799 で、ruleset の必須チェック `version-plan` の報告が無くても、`statusCheckRollup` は `SUCCESS` だった |
 
 - ページは、`gh api --paginate --slurp` で `link` ヘッダの `rel="next"` をたどって読む
 - `added_to_merge_queue`・`removed_from_merge_queue` は、GitHub の文書の issue event types の一覧に無い。REST で queue の出入りを PR に紐づけて読めるのは、この出来事だけなので使う（2026-11-28 に利用者が許した）。返らなくなったときは `DEQUEUED` を出さずに待ち続け、マージ・クローズ・コンフリクトは今までどおり拾う
 - クラウドでは、セッションにつないだリポの API だけが通る。つないでいないリポは 403 になり、待ち受けは止まる
-- GHES で、rules の API と timeline の queue の出来事が使えるかは確かめていない
+- 必須チェックは読まない。`statusCheckRollup` と同じく、報告の届いた CI だけでまとめる（2026-11-29 に利用者が決めた）
+- GHES で、timeline の queue の出来事が使えるかは確かめていない

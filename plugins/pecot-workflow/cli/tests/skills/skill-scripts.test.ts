@@ -395,22 +395,14 @@ interface Round {
   readonly timeline?: readonly unknown[]
   readonly checkRuns?: readonly unknown[]
   readonly statuses?: readonly unknown[]
-  readonly rules?: readonly unknown[] | 'forbidden'
-  readonly protection?: unknown
 }
 
-const ACTIONS_APP = 15_368
-
-function run(name: string, conclusion = 'success', app = ACTIONS_APP) {
-  return conclusion === 'running' ? { name, status: 'in_progress', app: { id: app } } : { name, status: 'completed', conclusion, app: { id: app } }
+function run(name: string, conclusion = 'success') {
+  return conclusion === 'running' ? { name, status: 'in_progress' } : { name, status: 'completed', conclusion }
 }
 
 function ci(conclusion: string): Round {
   return { checkRuns: [run('ci-result', conclusion)] }
-}
-
-function required(...checks: readonly (string | Readonly<{ context: string, integration_id: number }>)[]) {
-  return [{ type: 'required_status_checks', parameters: { required_status_checks: checks.map(check => typeof check === 'string' ? { context: check } : check) } }]
 }
 
 const added = { event: 'added_to_merge_queue' }
@@ -489,59 +481,6 @@ describe('w-pr の CI とマージの待ち受け', () => {
     })
   })
 
-  it('ci の待ちで、報告の無い必須チェックがある間は待ち続け、そろったら CI_PASSED を出力する', async () => {
-    await explains('`wait-pr.cjs` の ci の待ちのテストです。必須チェックの一部だけが通った回では何も出力せず、すべての報告がそろった回で `CI_PASSED` を出力することを確認します。')
-    const rules = required('ci-result', 'version-plan')
-    const result = waitPr([{ ...ci('success'), rules }, { checkRuns: [run('ci-result'), run('version-plan')] }], ['ci', url, '0.05', '2'])
-    stepSync('出力と読んだ回数を比べる', () => {
-      expect(result).toMatchObject({ status: 0, stdout: 'CI_PASSED\n' })
-      expect(result.rounds).toBe(2)
-    })
-  })
-
-  it('ci の待ちで、CI が 0 件でも必須チェックがある回は、3 回続いても NO_CHECKS を出力しない', async () => {
-    await explains('`wait-pr.cjs` の ci の待ちのテストです。check run と commit status が 0 件で、必須チェックのある回が続く場合は、`NO_CHECKS` を出さずに CI の報告を待つことを確認します。')
-    const result = waitPr([{ rules: required('ci-result') }, {}, {}, {}, ci('success')], ['ci', url, '0.05', '2'])
-    stepSync('出力と読んだ回数を比べる', () => {
-      expect(result).toMatchObject({ status: 0, stdout: 'CI_PASSED\n' })
-      expect(result.rounds).toBe(5)
-    })
-  })
-
-  it('ci の待ちで、必須チェックの App と違う App の check run は、報告済みとしない', async () => {
-    await explains('`wait-pr.cjs` の ci の待ちのテストです。必須チェックに `integration_id` がある場合に、同じ名前でも別の App の check run では待ち続けることを確認します。')
-    const rules = required({ context: 'ci-result', integration_id: ACTIONS_APP })
-    const result = waitPr([{ checkRuns: [run('ci-result', 'success', 999)], rules }, ci('success')], ['ci', url, '0.05', '2'])
-    stepSync('出力と読んだ回数を比べる', () => {
-      expect(result).toMatchObject({ status: 0, stdout: 'CI_PASSED\n' })
-      expect(result.rounds).toBe(2)
-    })
-  })
-
-  it('ci の待ちで、ruleset の API が 403 でも、branch protection の必須チェックで待つ', async () => {
-    await explains('`wait-pr.cjs` の ci の待ちのテストです。`rules/branches` が 403 を返す場合に、失敗とせず、branch protection の必須チェックがそろうまで待つことを確認します。')
-    const protection = { required_status_checks: { enforcement_level: 'non_admins', contexts: ['build'], checks: [] } }
-    const result = waitPr([{ ...ci('success'), rules: 'forbidden', protection }, { checkRuns: [run('ci-result'), run('build')] }], ['ci', url, '0.05', '2'])
-    stepSync('出力と読んだ回数を比べる', () => {
-      expect(result).toMatchObject({ status: 0, stdout: 'CI_PASSED\n', stderr: '' })
-      expect(result.rounds).toBe(2)
-    })
-  })
-
-  it('ci の待ちで、PR の base が変わると、新しい base の必須チェックを読み直す', async () => {
-    await explains('`wait-pr.cjs` の ci の待ちのテストです。途中で PR の base が変わった場合に、新しい base の必須チェックを読み、その報告がそろうまで待つことを確認します。')
-    const result = waitPr([
-      { ...ci('running'), rules: required('ci-result') },
-      { ...ci('success'), pull: { base: { ref: 'feat/parent' } }, rules: required('ci-result', 'extra') },
-      { checkRuns: [run('ci-result'), run('extra')], pull: { base: { ref: 'feat/parent' } } },
-    ], ['ci', url, '0.05', '2'])
-    stepSync('出力と読んだ base を比べる', () => {
-      expect(result).toMatchObject({ status: 0, stdout: 'CI_PASSED\n' })
-      expect(result.rounds).toBe(3)
-      expect(result.calls.map(call => call.at(-1))).toEqual(expect.arrayContaining(['repos/pecotcraft/pecot-sandbox/rules/branches/main', 'repos/pecotcraft/pecot-sandbox/rules/branches/feat/parent']))
-    })
-  })
-
   it.for([
     { name: 'check run が 100 件を超える', responses: [{ checkRuns: [...Array.from({ length: 150 }, (_, index) => run(`job-${String(index)}`)), run('last', 'failure')] }] },
     { name: 'commit status が 30 件を超える', responses: [{ statuses: [...Array.from({ length: 40 }, (_, index) => ({ context: `s-${String(index)}`, state: 'success' })), { context: 'last', state: 'failure' }] }] },
@@ -614,7 +553,7 @@ describe('w-pr の CI とマージの待ち受け', () => {
   })
 
   it('PR の URL のホスト・owner・repo・番号を指定して、GraphQL を使わずに REST で状態と CI を取得する', async () => {
-    await explains('`wait-pr.cjs` の `gh` の呼び出しのテストです。PR の URL のホストを指定し、timeline・PR・check run・commit status・必須チェックを REST で読み、GraphQL を呼ばないことを確認します。')
+    await explains('`wait-pr.cjs` の `gh` の呼び出しのテストです。timeline・PR・check run・commit status を REST で読み、必須チェックと GraphQL を呼ばないことを確認します。')
     const result = waitPr([ci('success')], ['ci', url, '0.05', '2'])
     stepSync('呼び出しの引数を比べる', () => {
       const repository = 'repos/pecotcraft/pecot-sandbox'
@@ -623,9 +562,8 @@ describe('w-pr の CI とマージの待ち受け', () => {
         ['api', '--hostname', 'github.com', `${repository}/pulls/12`],
         ['api', '--hostname', 'github.com', '--paginate', '--slurp', `${repository}/commits/abc123/check-runs?filter=latest&per_page=100`],
         ['api', '--hostname', 'github.com', '--paginate', '--slurp', `${repository}/commits/abc123/status?per_page=100`],
-        ['api', '--hostname', 'github.com', `${repository}/rules/branches/main`],
-        ['api', '--hostname', 'github.com', `${repository}/branches/main`],
       ]))
+      expect(result.calls).toHaveLength(4)
       expect(result.calls.flat()).not.toContain('graphql')
     })
   })

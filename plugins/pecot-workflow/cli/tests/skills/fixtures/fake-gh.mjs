@@ -31,13 +31,9 @@ const answer = () => {
     return
   }
   if (isTimeline) return pagesOf(round.timeline ?? [], 100, page => page)
-  if (/\/pulls\/\d+$/u.test(target)) return { state: 'open', merged: false, mergeable: true, head: { sha: 'abc123' }, base: { ref: 'main' }, ...round.pull }
+  if (/\/pulls\/\d+$/u.test(target)) return { state: 'open', merged: false, mergeable: true, head: { sha: 'abc123' }, ...round.pull }
   if (target.includes('/check-runs')) return pagesOf(round.checkRuns ?? [], 100, page => ({ total_count: (round.checkRuns ?? []).length, check_runs: page }))
-  if (/\/commits\/[^/]+\/status/u.test(target)) return pagesOf(round.statuses ?? [], 30, page => ({ state: 'pending', statuses: page }))
-  if (target.includes('/rules/branches/')) {
-    return round.rules === 'forbidden' ? deny(403, 'Upgrade to GitHub Pro or make this repository public to enable this feature.') : round.rules ?? []
-  }
-  return target.includes('/branches/') ? { protected: round.protection !== undefined, protection: round.protection } : deny(404, 'Not Found')
+  return /\/commits\/[^/]+\/status/u.test(target) ? pagesOf(round.statuses ?? [], 30, page => ({ state: 'pending', statuses: page })) : deny(404, 'Not Found')
 }
 
 const body = answer()
