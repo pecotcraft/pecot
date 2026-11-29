@@ -1,3 +1,43 @@
+## 0.4.0 (2026-11-29)
+
+### 🚀 Features
+
+- pecot-workflow の MCP サーバから、GitHub の API を呼ぶ処理をなくした。 ([#926](https://github.com/pecotcraft/pecot/pull/926), [#799](https://github.com/pecotcraft/pecot/issues/799))
+  tracker-sync の source に issue-surface を足し、Issue の機能の写しと今のスキーマの差を Tracker に書く。
+
+- **`github-ops` の `pr-attach`** を足し、クラウドのスレッドの w-pr が PR に画像を載せられるようにした。 ([#927](https://github.com/pecotcraft/pecot/pull/927), [#911](https://github.com/pecotcraft/pecot/issues/911))
+  雛形 `pecot-github-ops.yml` は版 3 で、secret `PECOT_ATTACH_TOKEN` に fine-grained PAT を置いて使う。
+
+- **`github-ops` の `markdown-render`** を足し、w-pr は端末とクラウドのどちらの Markdown もこれで描く。 ([#937](https://github.com/pecotcraft/pecot/pull/937), [#915](https://github.com/pecotcraft/pecot/issues/915))
+  雛形 `pecot-github-ops.yml` は版 4 になったので、`workflow_install` で置き直す。
+
+- 自動処理が作った PR の CI が落ちると、雛形 `pecot-auto.yml` が `workflow_run` で起動するようにした。 ([#945](https://github.com/pecotcraft/pecot/pull/945), [#715](https://github.com/pecotcraft/pecot/issues/715))
+  スキル w-auto の `ci-fix` が、同じブランチで直して push する。
+  CI を直す回数が上限に達したときの結果のコメントに、落ちている CI の名前と実行の記録の URL を書くようにした。
+
+- ボード・ブランチ・PR・ボードの設定・リリースを、公式の GitHub MCP と github-ops で書く形にした。 ([#913](https://github.com/pecotcraft/pecot/pull/913), [#798](https://github.com/pecotcraft/pecot/issues/798))
+  チェックのツールを 5 つ足し、GitHub に読み書きしていた 11 のツールをなくした。
+
+
+### 🩹 Fixes
+
+- 書き込む MCP ツールが、定義書どおりに `destructiveHint` と `idempotentHint` を明示するようにした。 ([#920](https://github.com/pecotcraft/pecot/pull/920), [#806](https://github.com/pecotcraft/pecot/issues/806))
+  読むだけのツールは `readOnlyHint: true` だけを返す。ツールの動きは変わらない。
+
+- workflow-core のテストに名前の付いた **Allure の step** を書き、 ([#910](https://github.com/pecotcraft/pecot/pull/910), [#834](https://github.com/pecotcraft/pecot/issues/834))
+  step の無いテストを `test-unit` で止めるようにした。プラグインの動作は変わらない。
+
+- CHANGELOG の版の節から作るリリースノートに、ファイル末尾の版のリンク定義が入らないようにした。 ([#924](https://github.com/pecotcraft/pecot/pull/924), [#916](https://github.com/pecotcraft/pecot/issues/916))
+  本文が使うリンクと脚注の定義だけを残し、節の外にある定義は本文の末尾に加える。
+  `release_check` の返すリリースノートと、release-check の action の出すリリースノートに当たる。
+
+- `link-branch` がブランチを作れなかったとき、同じ名前のブランチの有無を読み、エラーの文で理由と直し方を示すようにした。 ([#925](https://github.com/pecotcraft/pecot/pull/925), [#917](https://github.com/pecotcraft/pecot/issues/917))
+  同じ名前のブランチが Issue につながっていれば、`gh issue develop` と同じく作らずに返す。
+
+### ❤️ Thank You
+
+- Kohei Hayakawa @kouhei0831
+
 ## 0.3.0 (2026-11-27)
 
 ### 🚀 Features

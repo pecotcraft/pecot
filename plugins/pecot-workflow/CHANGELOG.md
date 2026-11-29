@@ -1,3 +1,63 @@
+# 13.0.0 (2026-11-29)
+
+### 🚀 Features
+
+- **`github-ops` の `pr-attach`** を足し、クラウドのスレッドの w-pr が PR に画像を載せられるようにした。 ([#927](https://github.com/pecotcraft/pecot/pull/927), [#911](https://github.com/pecotcraft/pecot/issues/911))
+  雛形 `pecot-github-ops.yml` は版 3 で、secret `PECOT_ATTACH_TOKEN` に fine-grained PAT を置いて使う。
+
+- **`github-ops` の `markdown-render`** を足し、w-pr は端末とクラウドのどちらの Markdown もこれで描く。 ([#937](https://github.com/pecotcraft/pecot/pull/937), [#915](https://github.com/pecotcraft/pecot/issues/915))
+  雛形 `pecot-github-ops.yml` は版 4 になったので、`workflow_install` で置き直す。
+
+- 自動処理が作った PR の CI が落ちると、雛形 `pecot-auto.yml` が `workflow_run` で起動するようにした。 ([#945](https://github.com/pecotcraft/pecot/pull/945), [#715](https://github.com/pecotcraft/pecot/issues/715))
+  スキル w-auto の `ci-fix` が、同じブランチで直して push する。
+  CI を直す回数が上限に達したときの結果のコメントに、落ちている CI の名前と実行の記録の URL を書くようにした。
+
+
+### 🩹 Fixes
+
+- pecot-workflow の MCP サーバから、GitHub の API を呼ぶ処理をなくした。 ([#926](https://github.com/pecotcraft/pecot/pull/926), [#799](https://github.com/pecotcraft/pecot/issues/799))
+  tracker-sync の source に issue-surface を足し、Issue の機能の写しと今のスキーマの差を Tracker に書く。
+
+- 書き込む MCP ツールが、定義書どおりに `destructiveHint` と `idempotentHint` を明示するようにした。 ([#920](https://github.com/pecotcraft/pecot/pull/920), [#806](https://github.com/pecotcraft/pecot/issues/806))
+  読むだけのツールは `readOnlyHint: true` だけを返す。ツールの動きは変わらない。
+
+- workflow-core のテストに名前の付いた **Allure の step** を書き、 ([#910](https://github.com/pecotcraft/pecot/pull/910), [#834](https://github.com/pecotcraft/pecot/issues/834))
+  step の無いテストを `test-unit` で止めるようにした。プラグインの動作は変わらない。
+
+- pecot-workflow の CLI のテストに名前の付いた **Allure の step** を書き、 ([#922](https://github.com/pecotcraft/pecot/pull/922), [#835](https://github.com/pecotcraft/pecot/issues/835))
+  step の無いテストを `test-cli` で止めるようにした。プラグインの動作は変わらない。
+
+- pecot-workflow のフックとスキルのテストに名前の付いた **Allure の step** を書き、 ([#934](https://github.com/pecotcraft/pecot/pull/934), [#836](https://github.com/pecotcraft/pecot/issues/836))
+  step の無いテストを `test-hooks`・`test-skills` で止めるようにした。プラグインの動作は変わらない。
+
+- 開発用の、MCP 単体配布のリリースのテストを bats で書き、**Allure の結果** に説明を付けた。プラグインの動作は変わらない。 ([#898](https://github.com/pecotcraft/pecot/pull/898), [#875](https://github.com/pecotcraft/pecot/issues/875))
+- 開発用の、MCP 単体配布のリリースのテストを bats で書き、**Allure の結果** に説明を付けた。プラグインの動作は変わらない。 ([#909](https://github.com/pecotcraft/pecot/pull/909), [#877](https://github.com/pecotcraft/pecot/issues/877))
+- 開発用の、bash のテストを bats だけで動かすようにし、`bt_*` の確かめの仕組みを外した。プラグインの動作は変わらない。 ([#919](https://github.com/pecotcraft/pecot/pull/919), [#878](https://github.com/pecotcraft/pecot/issues/878))
+- `pecot-github-ops.yml` の雛形に、`workflow-doctor` の run で出る `permission-actions-variables` の警告の理由を書いた。 ([#894](https://github.com/pecotcraft/pecot/pull/894), [#887](https://github.com/pecotcraft/pecot/issues/887))
+  入力が `create-github-app-token` に宣言されていないだけで、権限は付く。雛形の版は 2 に上げた。
+
+- nx の project 名・リリースのグループ名・定義書の名前を、タグと同じ **pecot-actions** にそろえた。action の動作は変わらない。 ([#899](https://github.com/pecotcraft/pecot/pull/899), [#892](https://github.com/pecotcraft/pecot/issues/892))
+- w-pr の CI とマージの待ち受けが、GraphQL でなく REST で PR を読む。クラウドのスレッドでも待ち受けが動く。 ([#938](https://github.com/pecotcraft/pecot/pull/938), [#914](https://github.com/pecotcraft/pecot/issues/914))
+  merge queue にいた時間が待ちの間隔より短くても、queue から外れたことを拾う。
+
+- CHANGELOG の版の節から作るリリースノートに、ファイル末尾の版のリンク定義が入らないようにした。 ([#924](https://github.com/pecotcraft/pecot/pull/924), [#916](https://github.com/pecotcraft/pecot/issues/916))
+  本文が使うリンクと脚注の定義だけを残し、節の外にある定義は本文の末尾に加える。
+  `release_check` の返すリリースノートと、release-check の action の出すリリースノートに当たる。
+
+- スレッドでは、Issue に紐づくブランチを push 先の名前 + `/<Issue番号>` で作る。 ([#939](https://github.com/pecotcraft/pecot/pull/939), [#921](https://github.com/pecotcraft/pecot/issues/921))
+  作業の記録があるのに番号の無いブランチから PR を作ろうとすると、`pr_check` が止める。
+
+- w-release の手順で、job `release` が skipped のときの案内から、このリポだけの variable の名前を除いた。 ([#930](https://github.com/pecotcraft/pecot/pull/930), [#928](https://github.com/pecotcraft/pecot/issues/928))
+
+### ⚠️  Breaking Changes
+
+- ボード・ブランチ・PR・ボードの設定・リリースを、公式の GitHub MCP と github-ops で書く形にした。 ([#913](https://github.com/pecotcraft/pecot/pull/913), [#798](https://github.com/pecotcraft/pecot/issues/798))
+  チェックのツールを 5 つ足し、GitHub に読み書きしていた 11 のツールをなくした。
+
+### ❤️ Thank You
+
+- Kohei Hayakawa @kouhei0831
+
 # 12.0.0 (2026-11-27)
 
 ### 🚀 Features

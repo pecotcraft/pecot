@@ -115,7 +115,7 @@ jobs:
           persist-credentials: false
 
       - name: Run the operation
-        uses: pecotcraft/pecot/actions/github-ops@pecot-actions/v1.1.0
+        uses: pecotcraft/pecot/actions/github-ops@pecot-actions/v1.2.0
         with:
           token: ${{ github.token }}
           operation: ${{ inputs.operation }}
@@ -152,7 +152,7 @@ jobs:
           permission-actions-variables: ${{ inputs.operation == 'workflow-doctor' && 'read' || '' }}
 
       - name: Run the operation
-        uses: pecotcraft/pecot/actions/github-ops@pecot-actions/v1.1.0
+        uses: pecotcraft/pecot/actions/github-ops@pecot-actions/v1.2.0
         with:
           token: ${{ steps.app-token.outputs.token }}
           operation: ${{ inputs.operation }}
@@ -173,7 +173,7 @@ jobs:
           persist-credentials: false
 
       - name: Run the operation
-        uses: pecotcraft/pecot/actions/github-ops@pecot-actions/v1.1.0
+        uses: pecotcraft/pecot/actions/github-ops@pecot-actions/v1.2.0
         with:
           token: ${{ github.token }}
           attach-token: ${{ secrets.PECOT_ATTACH_TOKEN }}
@@ -195,7 +195,7 @@ jobs:
           persist-credentials: false
 
       - name: Run the operation
-        uses: pecotcraft/pecot/actions/github-ops@pecot-actions/v1.1.0
+        uses: pecotcraft/pecot/actions/github-ops@pecot-actions/v1.2.0
         with:
           token: ${{ github.token }}
           operation: ${{ inputs.operation }}

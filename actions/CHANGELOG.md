@@ -1,3 +1,47 @@
+## 1.2.0 (2026-11-29)
+
+### 🚀 Features
+
+- pecot-workflow の MCP サーバから、GitHub の API を呼ぶ処理をなくした。 ([#926](https://github.com/pecotcraft/pecot/pull/926), [#799](https://github.com/pecotcraft/pecot/issues/799))
+  tracker-sync の source に issue-surface を足し、Issue の機能の写しと今のスキーマの差を Tracker に書く。
+
+- **`github-ops` の `pr-attach`** を足し、クラウドのスレッドの w-pr が PR に画像を載せられるようにした。 ([#927](https://github.com/pecotcraft/pecot/pull/927), [#911](https://github.com/pecotcraft/pecot/issues/911))
+  雛形 `pecot-github-ops.yml` は版 3 で、secret `PECOT_ATTACH_TOKEN` に fine-grained PAT を置いて使う。
+
+- **`github-ops` の `markdown-render`** を足し、w-pr は端末とクラウドのどちらの Markdown もこれで描く。 ([#937](https://github.com/pecotcraft/pecot/pull/937), [#915](https://github.com/pecotcraft/pecot/issues/915))
+  雛形 `pecot-github-ops.yml` は版 4 になったので、`workflow_install` で置き直す。
+
+- 自動処理が作った PR の CI が落ちると、雛形 `pecot-auto.yml` が `workflow_run` で起動するようにした。 ([#945](https://github.com/pecotcraft/pecot/pull/945), [#715](https://github.com/pecotcraft/pecot/issues/715))
+  スキル w-auto の `ci-fix` が、同じブランチで直して push する。
+  CI を直す回数が上限に達したときの結果のコメントに、落ちている CI の名前と実行の記録の URL を書くようにした。
+
+- ボード・ブランチ・PR・ボードの設定・リリースを、公式の GitHub MCP と github-ops で書く形にした。 ([#913](https://github.com/pecotcraft/pecot/pull/913), [#798](https://github.com/pecotcraft/pecot/issues/798))
+  チェックのツールを 5 つ足し、GitHub に読み書きしていた 11 のツールをなくした。
+
+
+### 🩹 Fixes
+
+- auto-gate・auto-finish の action が、プロジェクトの設定を選べないときに止まらず、Issue に結果のコメントを書くようにした。 ([#935](https://github.com/pecotcraft/pecot/pull/935), [#850](https://github.com/pecotcraft/pecot/issues/850))
+  コメントは `setup-missing` で、原因と直し方を書き、起動ラベルを外す。
+
+- `pecot-github-ops.yml` の雛形に、`workflow-doctor` の run で出る `permission-actions-variables` の警告の理由を書いた。 ([#894](https://github.com/pecotcraft/pecot/pull/894), [#887](https://github.com/pecotcraft/pecot/issues/887))
+  入力が `create-github-app-token` に宣言されていないだけで、権限は付く。雛形の版は 2 に上げた。
+
+- nx の project 名・リリースのグループ名・定義書の名前を、タグと同じ **pecot-actions** にそろえた。action の動作は変わらない。 ([#899](https://github.com/pecotcraft/pecot/pull/899), [#892](https://github.com/pecotcraft/pecot/issues/892))
+- `lint-dist` が、commit した `<処理>/dist` の中のファイルを比べるようにした。 ([#912](https://github.com/pecotcraft/pecot/pull/912), [#906](https://github.com/pecotcraft/pecot/issues/906))
+  build は `<処理>/dist` を消してから作るので、source の無くなった古い dist も見つかる。action の動作は変わらない。
+
+- CHANGELOG の版の節から作るリリースノートに、ファイル末尾の版のリンク定義が入らないようにした。 ([#924](https://github.com/pecotcraft/pecot/pull/924), [#916](https://github.com/pecotcraft/pecot/issues/916))
+  本文が使うリンクと脚注の定義だけを残し、節の外にある定義は本文の末尾に加える。
+  `release_check` の返すリリースノートと、release-check の action の出すリリースノートに当たる。
+
+- `link-branch` がブランチを作れなかったとき、同じ名前のブランチの有無を読み、エラーの文で理由と直し方を示すようにした。 ([#925](https://github.com/pecotcraft/pecot/pull/925), [#917](https://github.com/pecotcraft/pecot/issues/917))
+  同じ名前のブランチが Issue につながっていれば、`gh issue develop` と同じく作らずに返す。
+
+### ❤️ Thank You
+
+- Kohei Hayakawa @kouhei0831
+
 ## 1.1.0 (2026-11-27)
 
 ### 🚀 Features
