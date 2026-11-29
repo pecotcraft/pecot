@@ -134,7 +134,8 @@ spec 023 が決めた仕組み（起動ラベル・`gate` と `run` の 2 つの
 実装で確かめること: fork の PR で `pull_requests` が空になること。
 
 確かめた結果（2026-11-29、#715）: 空になる。
-`anthropics/claude-code-action` の fork の PR の run 46059927707 を、REST の `actions/runs/<ID>` で読んだ。`head_repository` が fork で、`pull_requests` が `[]` だった。
+fork の PR の run を、REST の `actions/runs/<ID>` で読んだ。`anthropics/claude-code-action` の 46059927707 と、`vitejs/vite` の 46114001600 だ。
+どちらも `head_repository` が fork で、`pull_requests` が `[]` だった。後者は、`actions/tests/_fixtures/workflow-run/fork.json` の元にした。
 `gate` は、`head_repository` がリポと違う run を fork の run として、何も書かずに止める。
 
 ## R4. 起動と、判定の置き場
