@@ -217,7 +217,11 @@ export interface AutoResultValues {
   */
   readonly label: string
   /**
-  結果ごとの本文。無ければ本文の行ごと消す
+  スキルが結果のファイルに書いた本文。body の前に置く
+  */
+  readonly skillBody?: string
+  /**
+  結果ごとの本文。skillBody・body の両方が無ければ本文の行ごと消す
   */
   readonly body?: string
   /**
@@ -235,7 +239,22 @@ export interface AutoResultValues {
 function bodyBlock(values: Readonly<AutoResultValues>): string {
   const missing = values.missing ?? []
   const missingText = missing.length === 0 ? '' : `札を ${inlineCode(NEEDS_ATTENTION_LABEL)} にできなかった。足りない設定は ${missing.map(name => inlineCode(name)).join('・')} だ。`
-  return [values.body?.trim() ?? '', missingText].filter(text => text !== '').join('\n\n')
+  return [values.skillBody?.trim() ?? '', values.body?.trim() ?? '', missingText].filter(text => text !== '').join('\n\n')
+}
+
+/**
+テンプレートに合わなかったスキルの本文の前に置く段落
+*/
+export const UNFIT_BODY_TEXT = 'スキルの書いた本文はテンプレートに合わなかったので、書いたままを下に載せる。合わなかった点は、実行の記録の Finish の step の warning の行に出ている。'
+
+/**
+テンプレートに合わなかったスキルの本文を、UNFIT_BODY_TEXT の段落とコードブロックにする。
+フェンスは本文の中の一番長いバッククォートの並びより長くし、本文の中で閉じないようにする
+*/
+export function fencedResultBody(text: string): string {
+  const longest = Math.max(0, ...Array.from(text.matchAll(/`+/gu), match => match[0].length))
+  const fence = '`'.repeat(Math.max(3, longest + 1))
+  return `${UNFIT_BODY_TEXT}\n\n${fence}text\n${text.trim()}\n${fence}`
 }
 
 /**

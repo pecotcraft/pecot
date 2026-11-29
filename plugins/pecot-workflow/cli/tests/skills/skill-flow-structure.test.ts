@@ -716,6 +716,17 @@ describe('w-auto の手順', () => {
     })
   })
 
+  it('Step 1 の前に、結果のファイルの本文をテンプレートの書き方に合わせる文がある', async () => {
+    await explains('`w-auto` の手順の冒頭のテストです。結果のファイルの本文を、段落を 1 行で書き、指摘・出力・ログをコードブロックに入れる形で書くと定めていることを確認します。')
+    const preamble = await step('w-auto の Step 1 より前の説明を取り出す', () => main.split('\n').slice(0, headings[0]?.line).join('\n'))
+    await step('Step 1 の前に、結果のファイルの本文の書き方の文があることを確かめる', () => {
+      expect(preamble).toContain('本文は、結果のコメントのテンプレートの書き方に合わせる。')
+      expect(preamble).toContain('- 1 つの段落は 1 行で書き、段落の間は空行で分ける。')
+      expect(preamble).toContain('- ツールの指摘・コマンドの出力・ログは、閉じたコードブロックに入れる')
+      expect(preamble).toContain('合わない本文は、ワークフローの step がコードブロックに入れて載せる。')
+    })
+  })
+
   it('Step 1 は、context= のパスの文脈のファイルを読み、MCP ツールを呼ばない', async () => {
     await explains('`w-auto` の Step 1 のテストです。`context=` のパスの JSON を読み、Issue や計画などの欄を表で説明し、MCP ツールを呼ばないことを確認します。')
     const body = await step('Step 1 の本文を取り出す', () => sectionBody(main, numberIndex(headings, 1)))

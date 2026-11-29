@@ -1400,7 +1400,7 @@ entries:
       token: 'コメント・ボード・ラベルを書く GitHub トークンです。ワークフローの App のトークンを渡します。'
       issue: 'Issue の参照です。ワークフローのリポジトリの Issue の番号か、`owner/repo/N` で渡します。'
       project: '`.pecot/config/projects` の下にある、プロジェクトの設定の名前です。`.json` を付けずに渡します。省くと、Issue のリポジトリを含む設定を使います。'
-      result-file: 'スキルが書く結果のファイルのパスです。結果は frontmatter の `result` に、コメントに足す文は本文に書きます。ファイルが無ければ、スキルが結果を書かなかったとみなします。'
+      result-file: 'スキルが書く結果のファイルのパスです。結果は frontmatter の `result` に、コメントに足す文は本文に書きます。本文がテンプレートに合わなければ、コードブロックに入れて書きます。ファイルが無ければ、スキルが結果を書かなかったとみなします。'
       job-status: 'job の終わり方（`job.status`）です。`success`・`failure`・`cancelled` のどれかです。`result` の無いときに要ります。'
       execution-file: 'claude-code-action の出力 `execution_file` のパスです。省いても、空でもかまいません。'
       start-outcome: 'auto-start の step の終わり方（`steps.<id>.outcome`）です。`result` の無いときに要ります。'
@@ -1429,10 +1429,11 @@ entries:
       - '`result` が `setup-missing` でないときは、プロジェクトの設定に `fields.status` が要ります。'
       - '`result` が `setup-missing` のときは、設定を選べなくても書きます。原因の `warning` の行を出し、`body-file` の文の後に、設定の原因と直し方の段落を足します。目印のブランチは `-` にします。'
       - '本文は、テンプレート `auto-result` を埋めて作ります。トークンの値と secret の値を書きません。'
+      - '`result-file` の本文を埋めた本文がテンプレートに合わないときは、合わなかった点を `warning` の行に出します。本文の位置には、合わなかった旨の段落と、`result-file` の本文をそのまま入れたコードブロックを置きます。フェンスは、本文の中の一番長いバッククォートの並びより長くします。'
     stdin: none
     output:
       format: none
-    diagnostics: '実行のログに、書いたコメントの URL の行と、書いたものを `created`・`set`・`removed` の行で出します。書かなかったときは、理由を添えた `skipped` の行を出します。起動ラベルが既に外れていたときは `unchanged` の行を、Status を書けないときと結果のファイルを読めないときは `warning` の行を出します。`setup-missing` で設定を選べないときも、原因の英語の文を `warning` の行に出します。本文がテンプレートに合わないときは、`error` の行を出します。'
+    diagnostics: '実行のログに、書いたコメントの URL の行と、書いたものを `created`・`set`・`removed` の行で出します。書かなかったときは、理由を添えた `skipped` の行を出します。起動ラベルが既に外れていたときは `unchanged` の行を、Status を書けないときと結果のファイルを読めないときは `warning` の行を出します。`setup-missing` で設定を選べないときも、原因の英語の文を `warning` の行に出します。`result-file` の本文がテンプレートに合わないときは、合わなかった点を `warning` の行に出します。`body-file` の文など pecot の書く本文の不一致と、コードブロックに入れた後の不一致では、`error` の行を出します。'
     environment:
       - name: PECOT_AUTO_LABEL
         effect: '外す起動ラベルの名前です。無いか空なら `pecot-auto` にします。'
@@ -1452,7 +1453,7 @@ entries:
       - kind: not-initialized
         when: '`result` が `setup-missing` でなく、プロジェクトの設定に `fields.status` がありません。step は失敗になります。'
       - kind: content-invalid
-        when: '埋めた本文がテンプレートに合いません。何も書かずに step を失敗にします。'
+        when: '`body-file` の文など pecot が書く本文を埋めた本文がテンプレートに合わないか、`result-file` の本文をコードブロックに入れてもなお合いません。何も書かずに step を失敗にします。'
       - kind: no-active-project
         when: '`result` が `setup-missing` でなく、対象のリポを含むプロジェクトの設定が 2 つ以上あり、使う設定が決まりません。アクティブなプロジェクトが候補を指さず、`project` もありません。step は失敗になります。'
       - kind: project-not-found
@@ -1561,6 +1562,9 @@ entries:
       - id: PA-AUTO-FINISH-17
         pattern: unwanted
         statement: 'もし `result` が `setup-missing` で、プロジェクトの設定を選べないなら、`warning` の行を出します。`body-file` の文の後に設定の原因と直し方を足してコメントを書き、起動ラベルを外し、目印のブランチを `-` にします'
+      - id: PA-AUTO-FINISH-18
+        pattern: unwanted
+        statement: 'もし `result-file` の本文がテンプレートに合わないなら、本文をコードブロックに入れて結果のコメントを書き、`warning` の行を出して step を成功にします。結果・目印・Status・起動ラベルは、本文が合うときと同じにします。`body-file` の文など pecot の書く本文が合わないときは、コードブロックを使わず `content-invalid` で止めます'
   PA-GITHUB-OPS:
     summary: '公式の GitHub の MCP に手の無い GitHub の操作を 1 つ行い、結果を実行のログの `PECOT_RESULT` の行に JSON で出します。'
     arguments:

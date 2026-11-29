@@ -96,7 +96,17 @@ export function parseIssueReferenceOrExit(output: Output, repository: string | u
 templateName はファイル名から拡張子を除いたもの
 */
 export function hasReportedTemplateTextViolations(output: Output, body: string, templateName: string, templateText: string, options: { readonly emDashHint?: boolean } = {}): boolean {
-  return hasReportedSectionViolations(output, body, { label: templateName, stem: templateName, required: extractSectionsFromTemplate(templateText) }, options)
+  const report = templateTextViolationReport(body, templateName, templateText, options)
+  if (report === undefined) return false
+  output.error(report)
+  return true
+}
+
+/**
+本文を文字列のテンプレートと比べ、違反を hasReportedTemplateTextViolations の error と同じ文にして返す。合えば undefined
+*/
+export function templateTextViolationReport(body: string, templateName: string, templateText: string, options: { readonly emDashHint?: boolean } = {}): string | undefined {
+  return sectionViolationReport(body, { label: templateName, stem: templateName, required: extractSectionsFromTemplate(templateText) }, options)
 }
 
 interface TemplateSections {
@@ -105,10 +115,10 @@ interface TemplateSections {
   readonly required: readonly SectionHeading[]
 }
 
-function hasReportedSectionViolations(output: Output, body: string, template: Readonly<TemplateSections>, options: { readonly emDashHint?: boolean }): boolean {
+function sectionViolationReport(body: string, template: Readonly<TemplateSections>, options: { readonly emDashHint?: boolean }): string | undefined {
   const { label, stem } = template
   const violations = templateViolations(body, template)
-  if (violations.length === 0) return false
+  if (violations.length === 0) return undefined
 
   const details = (code: TemplateViolationCode): readonly string[] => violations.filter(violation => violation.code === code).map(violation => violation.detail)
   const missing = details('missing-section')
@@ -127,6 +137,5 @@ function hasReportedSectionViolations(output: Output, body: string, template: Re
   }
   const extraHeadings = details('extra-heading')
   if (extraHeadings.length > 0) lines.push(`headings not in the template: ${extraHeadings.join(', ')} (${String(closedHeadingGuidance(stem))})`)
-  output.error(lines.join('\n'))
-  return true
+  return lines.join('\n')
 }
