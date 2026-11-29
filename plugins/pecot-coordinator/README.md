@@ -26,7 +26,7 @@ claude.ai のプロジェクトの coordinator が、pecot の流れでボード
 - claude.ai のプロジェクト。coordinator とスレッドが、claude.ai に入れたプラグインを読む
 - pecot-w（pecot-workflow）のプラグイン。スレッドが使う
 - GitHub 公式の MCP のコネクタ。coordinator がボード・Issue・PR・ブランチ・ファイルを読む
-- 扱うリポに、pecot の action の雛形（`pecot-github-ops.yml`・`pecot-board-sync.yml`）が入っていること。無ければ、スレッドで `/pecot-w:w-onboarding` を流して入れる
+- 扱うリポに、pecot の action の雛形 `pecot-github-ops.yml` が入っていること。無ければ、スレッドで pecot-workflow の MCP ツール `workflow_install`（`name: "github-ops"`）を使って入れる
 
 ### 入れ方
 

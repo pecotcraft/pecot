@@ -38,9 +38,11 @@ GitHub の読み書きは、GitHub 公式の MCP のツールで行う。
 ### Actions のプロジェクト
 
 - 値「リポ」の各リポの `.github/workflows/` を、`get_file_contents` で読む
-- pecot の雛形の `pecot-github-ops.yml`・`pecot-board-sync.yml` のどちらかが無ければ、割り振りに進まない
-  - スレッドで `/pecot-w:w-onboarding` を流し、雛形を入れるよう利用者に案内する
-  - pecot-w のスキルは、ブランチの作成やボードの欄の書き込みを、これらの雛形の action で行う
+- pecot の雛形の `pecot-github-ops.yml` が無ければ、割り振りに進まない
+  - スレッドで、pecot-workflow の MCP ツール `workflow_install`（`name: "github-ops"`）を使って雛形を置くよう、利用者に案内する
+  - 雛形の先頭のコメントにある App の variable・secret を登録し、既定のブランチへ取り込むまで、雛形は動かない
+  - pecot-w のスキルは、ブランチの作成やボードの欄の書き込みを、この雛形の action で行う
+- `pecot-board-sync.yml` は任意。無くても、割り振りを止めない
 
 ### プラグインの版
 
@@ -62,18 +64,20 @@ GitHub の読み書きは、GitHub 公式の MCP のツールで行う。
 - クラウドのスレッドの数に上限は無い。Ready の Issue があり、RC の作業場所が埋まっていれば、クラウドのスレッドを起こす
 
 割り振り済みかは、次の 3 つで見分ける。どれかに当たる Issue は、割り振り済みとみなす。
+Issue の番号はリポごとに振られるので、ブランチと PR は、その Issue のリポで読む。
 
-- `list_branches` で、名前が `/<Issue の番号>` で終わるブランチがある
-- `list_pull_requests` で、その Issue を閉じる開いた PR がある
+- その Issue のリポの `list_branches` で、名前が `/<Issue の番号>` で終わるブランチがある
+- その Issue のリポの `list_pull_requests` で、その Issue を閉じる開いた PR がある
 - スレッドの一覧で、その Issue を進めているスレッドがある
 
 ## 4. 割り振ってスレッドを起こす
 
-1. 値「ボード」のボードを `projects_list` で読み、Ready の Issue を集める。Issue と PR の中身は `issue_read`・`list_pull_requests` で読む
+1. 値「ボード」のボードを `projects_list` で読み、Ready の開いた Issue を集める。Issue と PR の中身は `issue_read`・`list_pull_requests` で読む
+   - 列は、ボードの欄 `pecot-status` の値で読む。GitHub が作る欄 `Status` は、pecot の列でない
 2. 割り振り済みでない Ready の Issue を、空いた作業場所に割り振る
-   - Issue の無い作業は、先に起票させる
+   - Issue の無い小さな作業は、スレッドで `/pecot-w:w-quick` を流させ、起票から着手までを 1 つのスレッドで行わせる。先に別に起票させない
 3. Issue ごとに、新しいスレッドを起こす
-   - Ready の Issue は `/pecot-w:w-active`、新しい小さな作業は `/pecot-w:w-quick` で始めるよう指示する
+   - Ready の Issue は `/pecot-w:w-active` で始めるよう指示する
    - スレッドへの指示に、ブランチの名前と push 先を書かない。ブランチの名前は pecot-w のスキルが決める
    - クラウドのスレッドには、PR を出すリポをセッションにつなぐよう添える。つながないと、マージを待つ間に PR を読めず止まる
    - スレッドは pecot-w のスキルで進める。coordinator 向けの手順をスレッドに渡さない

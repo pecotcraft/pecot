@@ -19,7 +19,8 @@ const PATTERNS: readonly Pattern[] = [
   { label: 'base/pecot', pattern: /base\/pecot/giu },
   { label: 'wt と数字の組', pattern: /\bwt\d+/giu },
   { label: 'コネクタの名前', pattern: /\bpecot-[ab]\b/giu },
-  { label: '# と数字の組', pattern: /#\d+/gu },
+  // Markdown のリンク先の中の `#1-値を読む` のような見出しへのリンクは、Issue の番号でないので外す
+  { label: '# と数字の組', pattern: /(?<!\]\([^)\s]*)#\d+/gu },
 ]
 
 interface Hit {
@@ -72,7 +73,7 @@ describe('スキルの本文の固有の値', () => {
 
   it('探す形は、pecot-actions や見出しの番号のような固有でない書き方に当たらない', async () => {
     await explains('固有の値を探す形のテストです。`pecot-actions`・`pecot-c`・`## 1.` のように、固有の値でない書き方を渡した場合に、どの形にも当たらないことを確認します。')
-    const samples = ['pecot-actions', 'pecot-c', 'pecot-w', '## 1. 値を読む', 'swt1', '`/<Issue の番号>`']
+    const samples = ['pecot-actions', 'pecot-c', 'pecot-w', '## 1. 値を読む', '[値を読む](#1-値を読む)', 'swt1', '`/<Issue の番号>`']
     let hits: readonly string[] = []
     await step('固有でない例の文を調べる', () => {
       hits = samples.filter(sample => PATTERNS.some(({ pattern }) => sample.matchAll(pattern).some(() => true)))
