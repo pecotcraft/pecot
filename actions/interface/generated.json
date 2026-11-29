@@ -357,7 +357,7 @@
           },
           "token": {
             "type": "string",
-            "description": "Token to read the PR and write the comment (the App token of the workflow)"
+            "description": "Token to read the PR and write the comment (the workflow token)"
           }
         },
         "required": [
