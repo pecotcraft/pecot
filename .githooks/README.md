@@ -110,6 +110,7 @@ hook を足す・外す・stage を変えるときは、config と表を同じ�
 - `plugins/pecot-workflow/`
 - `plugins/pecot-visual/`
 - `plugins/pecot-tools/`
+- `plugins/pecot-coordinator/`（`scripts/ci/` を持たず、`project.json` の target が vitest と eslint を直に呼ぶ）
 
 skill レベルの `scripts/ci/` は持たない。プラグイン直下の dispatcher が内部 skill の build / lint / test を呼び出す。
 

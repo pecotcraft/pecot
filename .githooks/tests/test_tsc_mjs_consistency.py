@@ -17,6 +17,7 @@ _COPIES = (
     "libs/text-rules/scripts/tsc.mjs",
     "libs/workflow-core/scripts/tsc.mjs",
     "libs/interface-spec/scripts/tsc.mjs",
+    "plugins/pecot-coordinator/scripts/tsc.mjs",
 )
 
 

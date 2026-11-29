@@ -1,6 +1,6 @@
 """plugin-validate.sh のユニットテスト（#1231）。
 
-hook は git のトップレベルを基準に、3 プラグインとリポジトリルートの 4 対象へ
+hook は git のトップレベルを基準に、4 プラグインとリポジトリルートの 5 対象へ
 `claude plugin validate --strict` を掛ける。
 失敗した対象の出力だけを出して非 0 で終える。
 claude CLI が無い環境でも skip せず失敗する。実 claude を使うケースは claude 不在時に skip する。
@@ -16,7 +16,12 @@ from pathlib import Path
 import allure
 import pytest
 
-_TARGETS = ["plugins/pecot-workflow", "plugins/pecot-visual", "plugins/pecot-tools"]
+_TARGETS = [
+    "plugins/pecot-workflow",
+    "plugins/pecot-visual",
+    "plugins/pecot-tools",
+    "plugins/pecot-coordinator",
+]
 
 requires_claude = pytest.mark.skipif(
     shutil.which("claude") is None,
@@ -33,7 +38,7 @@ def repo_root(script_dir: Path) -> Path:
 
 
 def _make_marketplace_repo(root: Path) -> None:
-    """3 プラグインと marketplace.json だけの最小構成。git init 済みで warning が出ない形にする。"""
+    """4 プラグインと marketplace.json だけの最小構成。git init 済みで warning が出ない形にする。"""
     subprocess.run(["git", "init", "-q"], cwd=root, check=True)
     (root / ".claude-plugin").mkdir()
     (root / ".claude-plugin" / "marketplace.json").write_text(
@@ -93,10 +98,10 @@ def test_fails_without_claude(
         assert "not found" in result.stderr
 
 
-@allure.title("現在のリポジトリの 4 つの対象を検証すると、終了コード 0 で終了する")
+@allure.title("現在のリポジトリの 5 つの対象を検証すると、終了コード 0 で終了する")
 @requires_claude
 def test_current_repo_passes(script_dir: Path, repo_root: Path, run_script) -> None:
-    """`plugin-validate.sh` を現在のリポジトリで実行した場合のテストです。3 つのプラグインとリポジトリルートの検証がすべて成功し、終了コードが 0 になることを確認します。"""
+    """`plugin-validate.sh` を現在のリポジトリで実行した場合のテストです。4 つのプラグインとリポジトリルートの検証がすべて成功し、終了コードが 0 になることを確認します。"""
     with allure.step("現リポで plugin-validate.sh を動かす"):
         result = run_script(script_dir / "plugin-validate.sh", cwd=repo_root)
     with allure.step("終了コードが 0 であることを確かめる"):
@@ -106,7 +111,7 @@ def test_current_repo_passes(script_dir: Path, repo_root: Path, run_script) -> N
 @allure.title("壊す前の最小構成のリポジトリを検証すると、終了コード 0 で終了する")
 @requires_claude
 def test_fixture_repo_passes(script_dir: Path, run_script, tmp_path: Path) -> None:
-    """3 つのプラグインと `marketplace.json` だけの最小構成で `plugin-validate.sh` を実行した場合のテストです。終了コードが 0 になり、後続の失敗が SKILL.md を壊したことだけに起因することを確認します。"""
+    """4 つのプラグインと `marketplace.json` だけの最小構成で `plugin-validate.sh` を実行した場合のテストです。終了コードが 0 になり、後続の失敗が SKILL.md を壊したことだけに起因することを確認します。"""
     with allure.step("最小構成のリポを作り、plugin-validate.sh を動かす"):
         _make_marketplace_repo(tmp_path)
         result = run_script(script_dir / "plugin-validate.sh", cwd=tmp_path)

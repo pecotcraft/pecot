@@ -49,6 +49,7 @@ _EXPECTED_PROJECTS = {
     "interface-spec",
     "nx-release",
     "pecot",
+    "pecot-coordinator",
     "pecot-tools",
     "pecot-visual",
     "pecot-workflow",
@@ -382,6 +383,7 @@ def _lanes_reading(lane_input_files: dict[str, set[str]], changed_file: str) -> 
                 "libs/interface-spec/src/vitest/unique-titles.ts",
                 {
                     "pecot-actions:test-unit",
+                    "pecot-coordinator:test-skills",
                     "interface-spec:test-unit",
                     "interface-spec:test-site",
                     "nx-release:test-unit",
@@ -400,6 +402,7 @@ def _lanes_reading(lane_input_files: dict[str, set[str]], changed_file: str) -> 
                 "libs/interface-spec/src/vitest/allure-reporter.ts",
                 {
                     "pecot-actions:test-unit",
+                    "pecot-coordinator:test-skills",
                     "interface-spec:test-unit",
                     "interface-spec:test-site",
                     "nx-release:test-unit",
@@ -450,6 +453,7 @@ def _lanes_reading(lane_input_files: dict[str, set[str]], changed_file: str) -> 
                     "interface-spec:test-unit",
                     "interface-spec:test-site",
                     "nx-release:test-unit",
+                    "pecot-coordinator:test-skills",
                     "pecot-tools:test-cli",
                     "pecot-visual:test-cli",
                     "pecot-visual:test-slidev",
@@ -1375,11 +1379,12 @@ def test_graph_lanes_read_every_workspace_package_json(
                 "plugins/pecot-visual/interface/generated.json",
                 {"interface-spec:lint-defs", "pecot-visual:lint-cli"},
             ),
-            # describe の題の規則は、interface-spec の lint と、これを読む 8 つの lint に届く。
+            # describe の題の規則は、interface-spec の lint と、これを読む 9 つの lint に届く。
             (
                 "libs/interface-spec/src/eslint/describe-title.ts",
                 {
                     "pecot-actions:lint",
+                    "pecot-coordinator:lint",
                     "interface-spec:lint",
                     "interface-spec:lint-defs",
                     "nx-release:lint-eslint",
@@ -1395,6 +1400,7 @@ def test_graph_lanes_read_every_workspace_package_json(
                 "libs/interface-spec/src/eslint/table-key.ts",
                 {
                     "pecot-actions:lint",
+                    "pecot-coordinator:lint",
                     "interface-spec:lint",
                     "interface-spec:lint-defs",
                     "nx-release:lint-eslint",

@@ -31,6 +31,7 @@ _INCLUDED = [
     "interface-spec:test-unit",
     "nx-release:test-unit",
     "pecot-actions:test-unit",
+    "pecot-coordinator:test-skills",
     "pecot-tools:test-cli",
     "pecot-tools:test-release",
     "pecot-visual:test-cli",

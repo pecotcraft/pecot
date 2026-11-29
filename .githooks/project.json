@@ -162,6 +162,7 @@
         "{workspaceRoot}/libs/text-rules/scripts/tsc.mjs",
         "{workspaceRoot}/libs/workflow-core/scripts/tsc.mjs",
         "{workspaceRoot}/libs/interface-spec/scripts/tsc.mjs",
+        "{workspaceRoot}/plugins/pecot-coordinator/scripts/tsc.mjs",
         {
           "input": "production",
           "projects": [

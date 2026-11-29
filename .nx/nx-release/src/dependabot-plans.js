@@ -33,6 +33,7 @@ const GROUP_PATHS = {
   "pecot-workflow": "plugins/pecot-workflow/",
   "pecot-visual": "plugins/pecot-visual/",
   "pecot-tools": "plugins/pecot-tools/",
+  "pecot-coordinator": "plugins/pecot-coordinator/",
   "text-rules": "libs/text-rules/",
   "workflow-core": "libs/workflow-core/",
   "pecot-actions": "actions/",

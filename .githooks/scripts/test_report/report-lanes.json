@@ -72,6 +72,11 @@
     "results": "plugins/pecot-tools/test-results/test-release/allure-results"
   },
   {
+    "project": "pecot-coordinator",
+    "target": "test-skills",
+    "results": "plugins/pecot-coordinator/test-results/test-skills/allure-results"
+  },
+  {
     "project": "text-rules",
     "target": "test-unit",
     "results": "libs/text-rules/test-results/test-unit/allure-results"

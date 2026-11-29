@@ -281,7 +281,7 @@ function readProject(root) {
 }
 
 const EXPECTED_MANIFESTS = {
-  // Copilot CLI 向けは 3 プラグインとも Agent Plugins 1.0 形式のルートの plugin.json を使う。
+  // Agent Plugins 1.0 形式のルートの plugin.json を 4 プラグインとも持つ。Copilot CLI 向けの 3 つはこれを使う。
   // .github/plugin/plugin.json は持たない。先頭の .claude-plugin/plugin.json が現在の版の基準。
   "pecot-workflow": [
     "plugins/pecot-workflow/.claude-plugin/plugin.json",
@@ -294,6 +294,10 @@ const EXPECTED_MANIFESTS = {
   "pecot-tools": [
     "plugins/pecot-tools/.claude-plugin/plugin.json",
     "plugins/pecot-tools/plugin.json",
+  ],
+  "pecot-coordinator": [
+    "plugins/pecot-coordinator/.claude-plugin/plugin.json",
+    "plugins/pecot-coordinator/plugin.json",
   ],
 };
 

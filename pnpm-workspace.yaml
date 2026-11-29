@@ -13,6 +13,7 @@ packages:
   - plugins/pecot-workflow
   - plugins/pecot-tools
   - plugins/pecot-visual
+  - plugins/pecot-coordinator
   - plugins/pecot-workflow/cli
   - plugins/pecot-tools/cli
   - plugins/pecot-visual/cli
