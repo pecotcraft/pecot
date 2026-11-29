@@ -98,9 +98,9 @@ function toolList(flag: string): string[] {
 
 describe('auto のワークフローの雛形', () => {
   it('1 行目に、雛形の名前と版の目印がある', async () => {
-    await explains('自動処理のワークフローの雛形 `pecot-auto.yml` のテストです。1 行目に、雛形の名前と版を示す `# pecot-workflow-template: auto 4` があることを確認します。')
+    await explains('自動処理のワークフローの雛形 `pecot-auto.yml` のテストです。1 行目に、雛形の名前と版を示す `# pecot-workflow-template: auto 5` があることを確認します。')
     stepSync('雛形の 1 行目を比べる', () => {
-      expect(template.split('\n', 1)[0]).toBe('# pecot-workflow-template: auto 4')
+      expect(template.split('\n', 1)[0]).toBe('# pecot-workflow-template: auto 5')
     })
   })
 
@@ -112,27 +112,44 @@ describe('auto のワークフローの雛形', () => {
     })
   })
 
-  it('契機は issues の labeled だけになり、pull_request_target を持たない', async () => {
-    await explains('自動処理のワークフローの雛形 `pecot-auto.yml` のテストです。ワークフローの契機が `issues` の `labeled` だけで、`pull_request_target` を含まないことを確認します。')
+  it('契機は issues の labeled と workflow_run の completed の 2 つになり、pull_request_target を持たない', async () => {
+    await explains('自動処理のワークフローの雛形 `pecot-auto.yml` のテストです。ワークフローの契機が `issues` の `labeled` と `workflow_run` の `completed` の 2 つで、`pull_request_target` を含まないことを確認します。')
     stepSync('契機を比べる', () => {
-      expect(Object.keys(workflow.on)).toEqual(['issues'])
+      expect(Object.keys(workflow.on)).toEqual(['issues', 'workflow_run'])
       expect(workflow.on['issues']?.types).toEqual(['labeled'])
+      expect(workflow.on['workflow_run']?.types).toEqual(['completed'])
       expect(workflow.on).not.toHaveProperty('pull_request_target')
     })
   })
 
-  it('gate の if は、変数 PECOT_AGENT_APP_CLIENT_ID が空でないことと起動ラベルの名前を vars で読み、env を読まない', async () => {
-    await explains('自動処理のワークフローの雛形 `pecot-auto.yml` のテストです。`gate` の `if` が、変数 `PECOT_AGENT_APP_CLIENT_ID` が空でないことと起動ラベルの名前を `vars` で参照し、`env` を参照しないことを確認します。')
+  it('workflow_run の workflows の行は、CI の名前の囲みの中に仮の名前で 1 行だけある', async () => {
+    await explains('自動処理のワークフローの雛形 `pecot-auto.yml` のテストです。`workflow_run` の `workflows` の行が `ci-workflows` の開始と終了の印の間に 1 行だけ存在し、初めの値が仮の名前 `CI` であることを確認します。')
+    const block = stepSync('ci-workflows の囲みの中を取り出す', () => {
+      const begin = template.indexOf('# pecot-auto:ci-workflows:begin')
+      const end = template.indexOf('# pecot-auto:ci-workflows:end')
+      expect(begin, 'ci-workflows の開始の印が無い').toBeGreaterThanOrEqual(0)
+      expect(end, 'ci-workflows の終了の印が無い').toBeGreaterThan(begin)
+      return template.slice(template.indexOf('\n', begin) + 1, end).split('\n').map(line => line.trim()).filter(line => line !== '' && !line.startsWith('#'))
+    })
+    stepSync('囲みの中の行と読み込んだ値を比べる', () => {
+      expect(block).toEqual(['workflows: ["CI"]'])
+      expect(workflow.on['workflow_run']).toHaveProperty('workflows', ['CI'])
+    })
+  })
+
+  it('gate の if は、変数 PECOT_AGENT_APP_CLIENT_ID が空でなく、workflow_run の契機か起動ラベルの名前かを vars で読み、env を読まない', async () => {
+    await explains('自動処理のワークフローの雛形 `pecot-auto.yml` のテストです。`gate` の `if` が、変数 `PECOT_AGENT_APP_CLIENT_ID` が空でないことと、`workflow_run` の契機か起動ラベルの名前かを参照し、`env` を参照しないことを確認します。')
     stepSync('gate の if を比べる', () => {
       const condition = gate.if ?? ''
       expect(condition).toContain('vars.PECOT_AGENT_APP_CLIENT_ID != \'\'')
+      expect(condition).toContain('github.event_name == \'workflow_run\'')
       expect(condition).toContain(`github.event.label.name == (${label})`)
       expect(condition).not.toContain('env.')
     })
   })
 
-  it('setup は gate の後に動き、gate が飛ばされても、変数が空かトークンを作れなかった起動ラベルで動く', async () => {
-    await explains('自動処理のワークフローの雛形 `pecot-auto.yml` のテストです。`setup` が `gate` の後に動き、`gate` が実行されなくても、変数が空かトークンを作成できなかった場合に起動ラベルで動く条件であることを確認します。')
+  it('setup は gate の後に動き、gate が飛ばされても、変数が空かトークンを作れなかった起動ラベルで動き、workflow_run では動かない', async () => {
+    await explains('自動処理のワークフローの雛形 `pecot-auto.yml` のテストです。`setup` が `gate` の後に、変数が空かトークンを作成できなかった場合の起動ラベルで動くことを確認します。`workflow_run` の契機を条件に含まないことも確認します。')
     stepSync('setup の needs と if を比べる', () => {
       expect(setup.needs).toBe('gate')
       const condition = setup.if ?? ''
@@ -140,6 +157,7 @@ describe('auto のワークフローの雛形', () => {
       expect(condition).toContain(`github.event.label.name == (${label})`)
       expect(condition).toContain('(vars.PECOT_AGENT_APP_CLIENT_ID == \'\' || needs.gate.outputs.token-failed == \'true\')')
       expect(condition).not.toContain('env.')
+      expect(condition).not.toContain('workflow_run')
     })
   })
 
@@ -381,7 +399,9 @@ describe('auto のワークフローの雛形', () => {
       expect(claudeArguments).toContain('--add-dir "${{ runner.temp }}/pecot-auto"')
       expect(claudeArguments).toContain('--allowedTools "')
       expect(claudeArguments).toContain('--disallowedTools "')
-      expect(Array.from(claudeArguments.matchAll(/(?:^|\s)(--[a-z-]+)/gi), match => match[1])).toEqual([
+      // 引用符の中（拒否する git push --force など）は、オプションに数えない
+      const unquoted = claudeArguments.replaceAll(/"[^"]*"|'[^']*'/g, '')
+      expect(Array.from(unquoted.matchAll(/(?:^|\s)(--[a-z-]+)/gi), match => match[1])).toEqual([
         '--permission-mode',
         '--max-turns',
         '--mcp-config',
@@ -464,11 +484,11 @@ describe('auto のワークフローの雛形', () => {
     })
   })
 
-  it('拒否は、人に聞くツール・外へ送るツール・clone・/proc の読み取りで、Edit・Write を含まない', async () => {
-    await explains('自動処理のワークフローの雛形 `pecot-auto.yml` のテストです。`--disallowedTools` が、人に聞くツール・外部へ送信するツール・clone・`/proc` の読み取りで、`Edit` と `Write` を含まないことを確認します。')
+  it('拒否は、人に聞くツール・外へ送るツール・clone・/proc の読み取り・force push で、Edit・Write を含まない', async () => {
+    await explains('自動処理のワークフローの雛形 `pecot-auto.yml` のテストです。`--disallowedTools` が、人に聞くツール・外部へ送信するツール・clone・`/proc` の読み取り・force push で、`Edit` と `Write` を含まないことを確認します。')
     stepSync('拒否するツールを比べる', () => {
       const disallowed = toolList('--disallowedTools')
-      expect(disallowed).toEqual(['Agent', 'AskUserQuestion', 'WebFetch', 'WebSearch', 'Bash(git clone:*)', 'Read(//proc/**)'])
+      expect(disallowed).toEqual(['Agent', 'AskUserQuestion', 'WebFetch', 'WebSearch', 'Bash(git clone:*)', 'Read(//proc/**)', 'Bash(git push --force:*)', 'Bash(git push -f:*)', 'Bash(git push --force-with-lease:*)'])
       expect(disallowed).not.toContain('Edit')
       expect(disallowed).not.toContain('Write')
     })

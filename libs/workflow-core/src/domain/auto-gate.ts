@@ -93,6 +93,14 @@ export interface WorkflowRunScreenInput {
   readonly createdAt: string | undefined
   readonly isFork: boolean
   readonly pullRequest: number
+  /**
+  CI のワークフローの名前（`workflow_run.name`）。無ければ undefined
+  */
+  readonly workflowName: string | undefined
+  /**
+  CI の実行の記録の URL（`workflow_run.html_url`）。無ければ undefined
+  */
+  readonly runUrl: string | undefined
 }
 
 export interface WorkflowRunGateInput extends WorkflowRunScreenInput {
@@ -210,16 +218,24 @@ export function screenWorkflowRun(input: Readonly<WorkflowRunScreenInput>): Gate
   return undefined
 }
 
-// ci-passed の後の run を、何も書かずに止める理由。止めなければ undefined
-// 人の push の後の CI は直さない。同じ push の CI がもう通っていれば、ci-passed を重ねて書かない。時刻が分からなければ書かない側に倒す
-function afterPassReason(input: Readonly<WorkflowRunGateInput>): string | undefined {
+// ci-passed・failed の後の run を、何も書かずに止める理由。止めなければ undefined
+// 人の push の後の CI は直さない。failed の後は、人のコミットの旨を重ねて書かない。同じ push の CI がもう通っていれば、ci-passed を重ねて書かない。時刻が分からなければ書かない側に倒す
+function quietReason(input: Readonly<WorkflowRunGateInput>): string | undefined {
   const last = lastResultOn(input.comments, input.headBranch)
+  if (last?.result === 'failed' && input.actorType !== 'Bot' && input.conclusion !== 'success') return `${input.headBranch} was pushed by a person after the automation stopped`
   if (last?.result !== 'ci-passed') return undefined
   if (input.actorType !== 'Bot') return `${input.headBranch} was pushed by a person after the CI passed`
   if (input.conclusion !== 'success') return undefined
   const createdTime = Date.parse(input.createdAt ?? '')
   const passedTime = Date.parse(last.comment.createdAt)
   return Number.isNaN(createdTime) || Number.isNaN(passedTime) || createdTime < passedTime ? `the CI already passed for this push of ${input.headBranch}` : undefined
+}
+
+// limit の本文に添える、落ちている CI の名前と記録の URL
+function failingCi(input: Readonly<WorkflowRunScreenInput>): string {
+  if (input.workflowName === undefined) return ''
+  const url = input.runUrl === undefined ? '' : `実行の記録は ${input.runUrl} にある。`
+  return `落ちている CI は ${inlineCode(input.workflowName)} だ。${url}`
 }
 
 function decideWorkflowRun(input: Readonly<WorkflowRunGateInput>): GateDecision {
@@ -230,8 +246,8 @@ function decideWorkflowRun(input: Readonly<WorkflowRunGateInput>): GateDecision 
   const branch = input.headBranch
   if (!hasResultOn(input.comments, branch, 'pr-created')) return silent(target, `no PR was created by the automation on ${branch}`)
   if (input.branchSha !== input.headSha) return silent(target, `the run is not for the head of ${branch}`)
-  const afterPass = afterPassReason(input)
-  if (afterPass !== undefined) return silent(target, afterPass)
+  const quiet = quietReason(input)
+  if (quiet !== undefined) return silent(target, quiet)
   const ciAttempts = countCiFixes(input.comments, branch)
   const base = { ...target, branch, pr: input.pullRequest, ciAttempts }
   if (input.conclusion === 'success') {
@@ -243,7 +259,7 @@ function decideWorkflowRun(input: Readonly<WorkflowRunGateInput>): GateDecision 
   const limit = `${String(ciAttempts)} of ${String(input.maxCiAttempts)}`
   return {
     run: { ...base, kind: 'ci-fix', proceed: false, reason: `the CI fixes reached the limit (${limit})` },
-    write: { result: 'limit', text: `CI を直す回数が上限（${String(input.maxCiAttempts)} 回）に達したので、落ちた CI を直さなかった。`, next: 'default', branch },
+    write: { result: 'limit', text: `CI を直す回数が上限（${String(input.maxCiAttempts)} 回）に達したので、落ちた CI を直さなかった。${failingCi(input)}`, next: 'default', branch },
   }
 }
 

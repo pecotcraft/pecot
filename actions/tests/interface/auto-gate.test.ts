@@ -1,9 +1,10 @@
 /* eslint-disable security/detect-non-literal-fs-filename -- 触るのは一時ディレクトリ配下のみ */
 // auto-gate の action を、イベントと inputs を置いてプロセス内で呼んで確かめる。GitHub は偽サーバにする。
-import { writeFileSync } from 'node:fs'
+import { readFileSync, writeFileSync } from 'node:fs'
 import path from 'node:path'
 
 import { describe, expect, it } from 'vitest'
+import { z } from 'zod'
 
 import { main } from '../../src/auto-gate.js'
 import { setEnvironment, useIsolatedEnvironment } from '../../../libs/workflow-core/tests/_helpers/environment.js'
@@ -25,6 +26,8 @@ const HEAD = 'sha-head'
 const REPOSITORY = { name: 'demo', full_name: 'acme/demo', owner: { login: 'acme' } }
 const POSTED_LINE = 'created: auto result comment'
 const REMOVED_LINE = 'removed: label pecot-auto from Issue acme/demo/7\n'
+const FIXTURES = path.resolve(import.meta.dirname, '..', '_fixtures', 'workflow-run')
+const FIXTURE_EVENT = z.object({ workflow_run: z.object({ head_sha: z.string() }) })
 
 function eventFile(event: Readonly<Record<string, unknown>>): string {
   const file = path.join(makeTemporaryDirectory('pecot-auto-gate-'), 'event.json')
@@ -37,13 +40,19 @@ function labeled(sender = 'alice'): string {
 }
 
 function workflowRun(values: Readonly<Record<string, unknown>> = {}): string {
-  const run = { conclusion: 'failure', head_branch: BRANCH, head_sha: HEAD, actor: { login: 'pecot-agent[bot]', type: 'Bot' }, created_at: '2026-11-24T09:00:00Z', head_repository: { full_name: 'acme/demo' }, pull_requests: [{ number: 11 }], ...values }
+  const run = { conclusion: 'failure', head_branch: BRANCH, head_sha: HEAD, actor: { login: 'pecot-agent[bot]', type: 'Bot' }, created_at: '2026-11-24T09:00:00Z', head_repository: { full_name: 'acme/demo' }, pull_requests: [{ number: 11 }], name: 'CI', html_url: 'https://github.com/acme/demo/actions/runs/42', ...values }
   return eventFile({ action: 'completed', workflow_run: run, repository: REPOSITORY })
 }
 
 async function gate(name: string, file: string, inputs: Readonly<Record<string, string>> = {}): Promise<ActionResult> {
   setEnvironment({ GITHUB_EVENT_NAME: name, GITHUB_EVENT_PATH: file })
   return await runActionCase(main, { token: AUTO_TOKEN, ...inputs })
+}
+
+function fixture(name: string): Readonly<{ file: string, sha: string }> {
+  const file = path.join(FIXTURES, name)
+  const event = FIXTURE_EVENT.parse(JSON.parse(readFileSync(file, 'utf8')))
+  return { file, sha: event.workflow_run.head_sha }
 }
 
 function runJson(values: Readonly<Record<string, unknown>> = {}): Record<string, unknown> {
@@ -183,7 +192,7 @@ describe('auto gate', () => {
 
     it('CI を直した回数が上限に達していると、limit の結果のコメントを書き、Status を Needs Attention にして起動ラベルを外す', async (context) => {
       await verifies(context, 'PA-AUTO-GATE-07')
-      await explains('`auto-gate` の action の `workflow_run` イベントのテストです。CI を直した回数が上限に達している場合に、`limit` の結果のコメントを書き、Status を `Needs Attention` にして起動ラベルを外すことを確認します。')
+      await explains('`auto-gate` の action の `workflow_run` イベントのテストです。CI を直した回数が上限に達している場合に、`limit` の結果のコメントを書き、Status を `Needs Attention` にして起動ラベルを外すことを確認します。本文に、落ちている CI の名前と記録の URL があることも確認します。')
       prepareAuto()
       const comments = [botResult('pr-created'), botResult('ci-fix-pushed')]
       const github = await startGithub([issueComments(comments), branchSha(), boardItems(), AUTO_POSTED, statusUpdated('needs_attention'), labelRemoved()])
@@ -193,6 +202,7 @@ describe('auto gate', () => {
       expect(JSON.parse(outcome.stdout)).toEqual(runJson({ kind: 'ci-fix', reason: 'the CI fixes reached the limit (1 of 1)', branch: BRANCH, pr: 11, ci_attempts: 1 }))
       expect(outcome.stderr).toBe(`${POSTED_LINE} (limit) on Issue acme/demo/7\nset: Status of Issue acme/demo/7 to Needs Attention\n${REMOVED_LINE}`)
       expect(postedBody(github.requests())).toContain('CI を直す回数が上限（1 回）に達した')
+      expect(postedBody(github.requests())).toContain('落ちている CI は `CI` だ。実行の記録は https://github.com/acme/demo/actions/runs/42 にある。')
     })
 
     it.for([
@@ -215,6 +225,7 @@ describe('auto gate', () => {
       { name: '自動処理が PR を作っていない', comments: [], sha: HEAD, reason: `no PR was created by the automation on ${BRANCH}` },
       { name: 'ブランチの先頭でない commit', comments: [botResult('pr-created')], sha: 'sha-newer', reason: `the run is not for the head of ${BRANCH}` },
       { name: 'CI が通った後に人が push した', comments: [botResult('pr-created'), bot(autoResult('ci-passed'), '2026-11-24T08:00:00Z')], sha: HEAD, reason: `${BRANCH} was pushed by a person after the CI passed` },
+      { name: '自動処理が failed で止まった後に人が push した', comments: [botResult('pr-created'), botResult('failed')], sha: HEAD, reason: `${BRANCH} was pushed by a person after the automation stopped` },
     ])('$name ブランチの CI なら、何も書かず、proceed を偽にする', async ({ comments, sha, reason }, context) => {
       await verifies(context, 'PA-AUTO-GATE-09')
       await explains('`auto-gate` の action の `workflow_run` イベントのテストです。自動処理の PR が無いなど処理の対象外のブランチの CI の場合に、何も書かず、`proceed` を偽にして理由を出すことを確認します。')
@@ -251,6 +262,85 @@ describe('auto gate', () => {
 
       expect(JSON.parse(outcome.stdout)).toMatchObject({ proceed: false, reason: `the CI already passed for this push of ${BRANCH}` })
       expect(writesOf(github.requests())).toEqual([])
+    })
+  })
+
+  // 実物の run を REST で読んで包んだイベント。置き換えたのはリポ・Issue 番号・ブランチの名前だけ
+  describe('実物の workflow_run のイベント', () => {
+    it('自動処理の PR の CI が落ちた実物のイベントで、kind が ci-fix で proceed が真の JSON を出す', async (context) => {
+      await verifies(context, 'PA-AUTO-GATE-05')
+      await explains('検証用のリポで落ちた CI の run から作ったイベントで、`auto-gate` の action を動かすテストです。`kind` が `ci-fix` で `proceed` が真になり、PR の番号を出すことを確認します。')
+      const { file, sha } = fixture('ci-failed.json')
+      prepareAuto()
+      const github = await startGithub([issueComments([botResult('pr-created')]), branchSha(sha)])
+
+      const outcome = await step('実物のイベントで auto-gate を動かす', async () => await gate('workflow_run', file))
+
+      stepSync('出力と書き込みを比べる', () => {
+        expect(JSON.parse(outcome.stdout)).toEqual(runJson({ kind: 'ci-fix', proceed: true, branch: BRANCH, pr: 828 }))
+        expect(writesOf(github.requests())).toEqual([])
+      })
+    })
+
+    it('直した後の CI が通った実物のイベントで、ci-passed の結果のコメントを書く', async (context) => {
+      await verifies(context, 'PA-AUTO-GATE-06')
+      await explains('検証用のリポで、直した後に通った CI の run から作ったイベントで、`auto-gate` の action を動かすテストです。`ci-passed` の結果のコメントだけを書くことを確認します。')
+      const { file, sha } = fixture('ci-passed.json')
+      prepareAuto()
+      const github = await startGithub([issueComments([botResult('pr-created'), botResult('ci-fix-pushed')]), branchSha(sha), headRuns(['success']), AUTO_POSTED])
+
+      const outcome = await step('実物のイベントで auto-gate を動かす', async () => await gate('workflow_run', file))
+
+      stepSync('出力と書き込みを比べる', () => {
+        expect(JSON.parse(outcome.stdout)).toEqual(runJson({ kind: 'ci-passed', reason: 'the CI passed', branch: BRANCH, pr: 828, ci_attempts: 1 }))
+        expect(writesOf(github.requests())).toEqual(['POST /repos/acme/demo/issues/7/comments'])
+      })
+    })
+
+    it('上限の回数まで直しても CI が失敗した実物のイベントで、落ちている CI を書いた limit の結果のコメントを書く', async (context) => {
+      await verifies(context, 'PA-AUTO-GATE-07')
+      await explains('検証用のリポで、上限の 1 回まで直しても失敗した CI の run から作ったイベントで、`auto-gate` の action を動かすテストです。CI の名前と実行の記録の URL を書いた `limit` の結果のコメントを書き、Status を `Needs Attention` にすることを確認します。')
+      const { file, sha } = fixture('ci-limit.json')
+      prepareAuto()
+      const github = await startGithub([issueComments([botResult('pr-created'), botResult('ci-fix-pushed')]), branchSha(sha), boardItems(), AUTO_POSTED, statusUpdated('needs_attention'), labelRemoved()])
+
+      const outcome = await step('実物のイベントで auto-gate を動かす', async () => await gate('workflow_run', file, { 'max-ci-attempts': '1' }))
+
+      stepSync('出力と結果のコメントを比べる', () => {
+        expect(JSON.parse(outcome.stdout)).toEqual(runJson({ kind: 'ci-fix', reason: 'the CI fixes reached the limit (1 of 1)', branch: BRANCH, pr: 833, ci_attempts: 1 }))
+        expect(postedBody(github.requests())).toContain('落ちている CI は `cuj-715-ci` だ。実行の記録は https://github.com/acme/demo/actions/runs/46251514353 にある。')
+      })
+    })
+
+    it('人が作った PR の CI が失敗した実物のイベントで、何も書かずに proceed を偽にする', async (context) => {
+      await verifies(context, 'PA-AUTO-GATE-09')
+      await explains('検証用のリポで、人が作った PR の CI の run から作ったイベントで、`auto-gate` の action を動かすテストです。Issue に自動処理の PR の目印が無いので、何も書かずに `proceed` を偽にすることを確認します。')
+      const { file, sha } = fixture('human-pr.json')
+      prepareAuto()
+      const branch = { match: { method: 'GET', path: '/repos/acme/demo/git/ref/heads/cuj/715-vqdx/7' }, respond: { status: 200, body: { object: { sha } } }, times: 1 }
+      const github = await startGithub([issueComments([]), branch])
+
+      const outcome = await step('実物のイベントで auto-gate を動かす', async () => await gate('workflow_run', file))
+
+      stepSync('出力と書き込みを比べる', () => {
+        expect(JSON.parse(outcome.stdout)).toMatchObject({ proceed: false, reason: 'no PR was created by the automation on cuj/715-vqdx/7' })
+        expect(writesOf(github.requests())).toEqual([])
+      })
+    })
+
+    it('fork の PR の実物のイベントで、何も読まずに proceed を偽にする', async (context) => {
+      await verifies(context, 'PA-AUTO-GATE-08')
+      await explains('公開のリポで fork の PR に起きた CI の run から作ったイベントで、`auto-gate` の action を動かすテストです。`head_repository` がリポと違う run を fork の run とし、GitHub を読まずに `proceed` を偽にすることを確認します。')
+      const { file } = fixture('fork.json')
+      prepareAuto()
+      const github = await startGithub([])
+
+      const outcome = await step('実物のイベントで auto-gate を動かす', async () => await gate('workflow_run', file))
+
+      stepSync('出力と読み取りを比べる', () => {
+        expect(JSON.parse(outcome.stdout)).toMatchObject({ proceed: false, reason: 'the run is from a fork' })
+        expect(github.requests()).toEqual([])
+      })
     })
   })
 

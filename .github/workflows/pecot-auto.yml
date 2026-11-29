@@ -1,4 +1,4 @@
-# pecot-workflow-template: auto 4
+# pecot-workflow-template: auto 5
 #
 # Place this file at .github/workflows/pecot-auto.yml in your repository.
 # `workflow_install` (name: auto) places it and pins the pecot actions to a commit SHA.
@@ -11,6 +11,14 @@
 # It ends with a result comment on the issue and removes the trigger label.
 # When the fix needs a decision, it asks in the result comment and stops.
 # Answer in a comment and add the label again to go on.
+#
+# It also starts when one of your CI workflows completes on a pull request that it opened.
+# Write the names of those workflows between the pecot-auto:ci-workflows markers below.
+# When the CI fails, the run job reads the failed checks and pushes a fix to the same branch.
+# It never force pushes, and it stops when a person has pushed the last commit.
+# When the CI passes, the gate job comments on the issue and starts no agent.
+# After PECOT_AUTO_MAX_CI_ATTEMPTS fixes, the gate job comments with the failing CI and stops.
+# The run job checks out the default branch. The skill switches to the pull request branch.
 # Only people with write access can start it. Labels added by bots are skipped.
 # It never merges, closes, or releases.
 #
@@ -65,6 +73,12 @@ name: pecot auto
 on:
   issues:
     types: [labeled]
+  workflow_run:
+    # pecot-auto:ci-workflows:begin
+    # The names of your CI workflows. A name with no such workflow starts nothing.
+    workflows: ["ci"]
+    # pecot-auto:ci-workflows:end
+    types: [completed]
 
 jobs:
   gate:
@@ -72,7 +86,7 @@ jobs:
     if: >-
       ${{
         vars.PECOT_AGENT_APP_CLIENT_ID != '' &&
-        github.event.label.name == (vars.PECOT_AUTO_LABEL || 'pecot-auto')
+        (github.event_name == 'workflow_run' || github.event.label.name == (vars.PECOT_AUTO_LABEL || 'pecot-auto'))
       }}
     runs-on: ubuntu-latest
     timeout-minutes: 5
@@ -215,7 +229,7 @@ jobs:
             --mcp-config '${{ env.PECOT_AUTO_GITHUB_MCP }}'
             --add-dir "${{ runner.temp }}/pecot-auto"
             --allowedTools "Read,Glob,Grep,Edit,Write,mcp__plugin_pecot-w_pecot-workflow__issue_comment_check,mcp__plugin_pecot-w_pecot-workflow__pr_check,mcp__plugin_pecot-w_pecot-workflow__board_check,mcp__plugin_pecot-w_pecot-workflow__project_list,mcp__github-official__issue_read,mcp__github-official__issue_dependency_read,mcp__github-official__add_issue_comment,mcp__github-official__update_issue_comment,mcp__github-official__pull_request_read,mcp__github-official__list_pull_requests,mcp__github-official__create_pull_request,mcp__github-official__projects_list,mcp__github-official__projects_write,Bash(git status:*),Bash(git diff:*),Bash(git log:*),Bash(git fetch:*),Bash(git checkout:*),Bash(git add:*),Bash(git commit:*),Bash(git push:*),Bash(gh pr checks:*),Bash(gh run view:*)${{ env.PECOT_AUTO_EXTRA_ALLOWED_TOOLS != '' && format(',{0}', env.PECOT_AUTO_EXTRA_ALLOWED_TOOLS) || '' }}"
-            --disallowedTools "Agent,AskUserQuestion,WebFetch,WebSearch,Bash(git clone:*),Read(//proc/**)"
+            --disallowedTools "Agent,AskUserQuestion,WebFetch,WebSearch,Bash(git clone:*),Read(//proc/**),Bash(git push --force:*),Bash(git push -f:*),Bash(git push --force-with-lease:*)"
 
       # このリポだけの step。作業ブランチに commit された actions/ を App の token で動かさないよう、既定のブランチの actions/ を別のパスに置く
       - name: Check out the pecot actions

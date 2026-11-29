@@ -127,7 +127,16 @@ spec 023 が決めた仕組み（起動ラベル・`gate` と `run` の 2 つの
 - `allowed_bots` を置くと、action の権限のモードの既定が auto にならない。雛形は R6 のとおり、モードを明示する
 - claude-code-action の v1.0.278 は `workflow_run` に対応する
 
+- `run` の job は、`ci-fix` でも既定のブランチを checkout する。PR のブランチへは、スキルが `git fetch` と `git checkout` で切り替える
+  - claude-code-action v1.0.278 の `docs/security.md` は、`workflow_run` で PR の ref を workspace の root に checkout しないよう求める
+  - `workflow_run` では、action が PR の `.claude/`・`CLAUDE.md`・`.mcp.json` を base から戻さないためだ
+
 実装で確かめること: fork の PR で `pull_requests` が空になること。
+
+確かめた結果（2026-11-29、#715）: 空になる。
+fork の PR の run を、REST の `actions/runs/<ID>` で読んだ。`anthropics/claude-code-action` の 46059927707 と、`vitejs/vite` の 46114001600 だ。
+どちらも `head_repository` が fork で、`pull_requests` が `[]` だった。後者は、`actions/tests/_fixtures/workflow-run/fork.json` の元にした。
+`gate` は、`head_repository` がリポと違う run を fork の run として、何も書かずに止める。
 
 ## R4. 起動と、判定の置き場
 

@@ -44,6 +44,8 @@ function run(values: Partial<WorkflowRunGateInput> = {}): WorkflowRunGateInput {
     createdAt: '2026-11-24T09:00:00Z',
     isFork: false,
     pullRequest: 11,
+    workflowName: 'CI',
+    runUrl: 'https://github.com/acme/demo/actions/runs/42',
     comments: [result('pr-created')],
     branchSha: HEAD,
     hasFailedRun: false,
@@ -228,12 +230,13 @@ describe('decideGate の workflow_run', () => {
   })
 
   it('CI が失敗し、直した回数が上限に達した場合は、処理を進めず、limit の結果を書き込む', async () => {
-    await explains('CI が失敗し、直した回数が上限（2 回）に達した場合のテストです。`kind` は `ci-fix` のまま `proceed` が `false` になり、上限に達した理由を示した `limit` の結果を書き込むことを確認します。')
+    await explains('CI が失敗し、直した回数が上限（2 回）に達した場合のテストです。`kind` は `ci-fix` のまま `proceed` が `false` になり、上限に達した理由を示した `limit` の結果を書き込むことを確認します。落ちている CI の名前と実行の記録の URL を本文に含むことも確認します。')
     const decision = stepSync('`decideGate` を呼ぶ', () => decideGate(run({ maxCiAttempts: 2, comments: [result('pr-created'), result('ci-fix-pushed'), result('ci-fix-pushed')] })))
 
     stepSync('結果を比べる', () => {
       expect(decision.run).toMatchObject({ kind: 'ci-fix', proceed: false, reason: 'the CI fixes reached the limit (2 of 2)', ciAttempts: 2 })
       expect(decision.write).toMatchObject({ result: 'limit', branch: BRANCH })
+      expect(decision.write?.text).toContain('落ちている CI は `CI` だ。実行の記録は https://github.com/acme/demo/actions/runs/42 にある。')
     })
   })
 
@@ -315,6 +318,36 @@ describe('decideGate の workflow_run', () => {
     stepSync('結果を比べる', () => {
       expect(decision.run).toMatchObject({ proceed: false, reason: `${BRANCH} was pushed by a person after the CI passed` })
       expect(decision.write).toBeUndefined()
+    })
+  })
+
+  it.for([
+    { name: 'push した人が人（User）の場合は', actorType: 'User', proceed: false },
+    { name: 'push した人を判別できない場合は', actorType: undefined, proceed: false },
+    { name: 'push したのが Bot の場合は', actorType: 'Bot', proceed: true },
+  ])('最後の結果の failed の後に CI の失敗を受け、$name、人の push の後だけ何も書き込まない', async ({ name, actorType, proceed }) => {
+    await explains(`最後の結果が \`failed\` の後に、CI が失敗した場合のテストです。${name}、人が push した後の CI だけを書き込まずに止め、Bot の push なら \`ci-fix\` を起こすことを確認します。`)
+    const decision = stepSync('`decideGate` を呼ぶ', () => {
+      const comments = [result('pr-created'), result('failed', BRANCH, '2026-11-24T10:00:00Z')]
+      return decideGate(run({ comments, actorType }))
+    })
+
+    stepSync('結果を比べる', () => {
+      const expected = proceed ? { kind: 'ci-fix', proceed, reason: '' } : { kind: '', proceed, reason: `${BRANCH} was pushed by a person after the automation stopped` }
+      expect(decision.run).toMatchObject(expected)
+      expect(decision.write).toBeUndefined()
+    })
+  })
+
+  it('最後の結果が failed の後に、人の push で CI が通ると、ci-passed を書き込む', async () => {
+    await explains('最後の結果の `failed` の後に、人の push で CI が成功した場合のテストです。止めずに `ci-passed` の結果のコメントを書き込むことを確認します。')
+    const decision = stepSync('`decideGate` を呼ぶ', () => {
+      const comments = [result('pr-created'), result('failed', BRANCH, '2026-11-24T10:00:00Z')]
+      return decideGate(run({ conclusion: 'success', comments, actorType: 'User' }))
+    })
+
+    stepSync('結果を比べる', () => {
+      expect(decision.write).toMatchObject({ result: 'ci-passed' })
     })
   })
 

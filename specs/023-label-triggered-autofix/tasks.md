@@ -227,27 +227,27 @@ description: "Issue にラベルを付けると、GitHub Actions が pecot の�
 
 **Independent Test**: `spec/quickstart.md` の「CI の修正」の表を、検証用でたどる
 
-- [ ] T039 [US1] `p-w/cli/tests/skills/skill-flow-structure.test.ts` に、`ci-fix` の手順の、失敗するテストを足す。Step の順が `spec/contracts/skill-flow.md` の表の 1〜7 のとおりで、本文に force push の指示が無い
-- [ ] T040 [US1] `p-w/skills/w-auto/SKILL.md` に、`ci-fix` の手順を書く
+- [x] T039 [US1] `p-w/cli/tests/skills/skill-flow-structure.test.ts` に、`ci-fix` の手順の、失敗するテストを足す。Step の順が `spec/contracts/skill-flow.md` の表の 1〜8 のとおりで、本文に force push の指示が無い
+- [x] T040 [US1] `p-w/skills/w-auto/SKILL.md` に、`ci-fix` の手順を書く
   - 落ちたチェックとログは `gh pr checks` と `gh run view --log-failed` で読む
   - 失敗が変更と関係しなければ、直さずに `failed` で終わる
   - ブランチの先頭に人のコミットが載っていれば、上書きせずに `failed` で終わる
   - 回数は数えない。`gate` が数える
-- [ ] T041 [US1] 雛形 `p-w/cli/templates/workflow/pecot-auto.yml` に、契機 `workflow_run` の `completed` を足す
+- [x] T041 [US1] 雛形 `p-w/cli/templates/workflow/pecot-auto.yml` に、契機 `workflow_run` の `completed` を足す
   - `workflows` の行を、`# pecot-auto:ci-workflows:begin` と `:end` で囲む。初めの値は仮の名前にする
-  - `gate` に、`--event-name workflow_run` と `--max-ci-attempts` を渡す
-  - `run` の checkout は、`ci-fix` のとき `gate` の `branch` を使う
+  - `gate` の `if` を、`workflow_run` の契機でも動く形にする。イベントは pecot の action `auto-gate` が読む
+  - `run` の checkout は、どの種類も既定のブランチのままにする。`ci-fix` のブランチは、先頭のコミットを確かめた後に、スキルの Step 3 で用意する（R3）
   - `allowed_bots` に、発行の step の出力 `app-slug` を渡す。`*` は使わない
-  - 版の目印を 2 に上げる
-- [ ] T042 [US1] `gate` の `workflow_run` の判定を、実物のイベントの JSON で確かめる。fixture を `p-w/cli/src/domain/tests/` に足す
+  - 版の目印を 5 に上げる
+- [x] T042 [US1] `gate` の `workflow_run` の判定を、実物のイベントの JSON で確かめる。fixture を `actions/tests/_fixtures/` に足す。イベントの JSON を読むのは `actions/src/commands/auto-gate.ts` だ
   - CI が通ったとき、`ci-passed` の結果のコメントを書き、`proceed` は偽
   - 上限に達したとき、`limit` の結果のコメントを書き、札を `Needs Attention` にする。`proceed` は偽
   - fork の PR と、人が作った PR では、何も書かない
   - `spec/research.md` の R3 の「実装で確かめること」（fork の PR で `pull_requests` が空になるか）の結果を、R3 に書く
-- [ ] T043 [US1] 雛形のテスト `p-w/cli/tests/auto-workflow-template.test.ts` を直す。契機が 2 つあること、CI の名前が印の囲みの中にあること、`allowed_bots` が `app-slug` の出力を読むことを確かめる
-- [ ] T044 [US1] 検証用の `.github/workflows/pecot-auto.yml` を書き出し直す。先に、`pecot workflow install auto --check` が古い雛形で失敗することを確かめる。その後 `--force` で書き出し、消える行が出ることを見て、CI の名前を囲みに書く
-- [ ] T045 [US1] `spec/quickstart.md` の「CI の修正」の表を、検証用でたどる。結果を PR に貼る
-- [ ] T046 [US1] 検証用で通った後に、このリポの写しを書き出し直す
+- [x] T043 [US1] 雛形のテスト `p-w/cli/tests/auto-workflow-template.test.ts` を直す。契機が 2 つあること、CI の名前が印の囲みの中にあること、`allowed_bots` が `app-slug` の出力を読むことを確かめる
+- [x] T044 [US1] 検証用の `.github/workflows/pecot-auto.yml` を書き出し直す。先に、`pecot workflow install auto --check` が古い雛形で失敗することを確かめる。その後 `--force` で書き出し、消える行が出ることを見て、CI の名前を囲みに書く
+- [x] T045 [US1] `spec/quickstart.md` の「CI の修正」の表を、検証用でたどる。結果を PR に貼る
+- [x] T046 [US1] 検証用で通った後に、このリポの写しを書き出し直す。#779 で入れた写しを auto 5 にし、CI の名前の囲みに `ci` を書く
 
 **Checkpoint**: 起動ラベルを付ける 1 回の操作で、CI の通った PR ができる
 

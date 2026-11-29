@@ -36437,10 +36437,12 @@ function screenWorkflowRun(input) {
         return silent(target, 'the run is from a fork');
     return undefined;
 }
-// ci-passed の後の run を、何も書かずに止める理由。止めなければ undefined
-// 人の push の後の CI は直さない。同じ push の CI がもう通っていれば、ci-passed を重ねて書かない。時刻が分からなければ書かない側に倒す
-function afterPassReason(input) {
+// ci-passed・failed の後の run を、何も書かずに止める理由。止めなければ undefined
+// 人の push の後の CI は直さない。failed の後は、人のコミットの旨を重ねて書かない。同じ push の CI がもう通っていれば、ci-passed を重ねて書かない。時刻が分からなければ書かない側に倒す
+function quietReason(input) {
     const last = lastResultOn(input.comments, input.headBranch);
+    if (last?.result === 'failed' && input.actorType !== 'Bot' && input.conclusion !== 'success')
+        return `${input.headBranch} was pushed by a person after the automation stopped`;
     if (last?.result !== 'ci-passed')
         return undefined;
     if (input.actorType !== 'Bot')
@@ -36450,6 +36452,13 @@ function afterPassReason(input) {
     const createdTime = Date.parse(input.createdAt ?? '');
     const passedTime = Date.parse(last.comment.createdAt);
     return Number.isNaN(createdTime) || Number.isNaN(passedTime) || createdTime < passedTime ? `the CI already passed for this push of ${input.headBranch}` : undefined;
+}
+// limit の本文に添える、落ちている CI の名前と記録の URL
+function failingCi(input) {
+    if (input.workflowName === undefined)
+        return '';
+    const url = input.runUrl === undefined ? '' : `実行の記録は ${input.runUrl} にある。`;
+    return `落ちている CI は ${inlineCode(input.workflowName)} だ。${url}`;
 }
 function decideWorkflowRun$1(input) {
     const screened = screenWorkflowRun(input);
@@ -36462,9 +36471,9 @@ function decideWorkflowRun$1(input) {
         return silent(target, `no PR was created by the automation on ${branch}`);
     if (input.branchSha !== input.headSha)
         return silent(target, `the run is not for the head of ${branch}`);
-    const afterPass = afterPassReason(input);
-    if (afterPass !== undefined)
-        return silent(target, afterPass);
+    const quiet = quietReason(input);
+    if (quiet !== undefined)
+        return silent(target, quiet);
     const ciAttempts = countCiFixes(input.comments, branch);
     const base = { ...target, branch, pr: input.pullRequest, ciAttempts };
     if (input.conclusion === 'success') {
@@ -36477,7 +36486,7 @@ function decideWorkflowRun$1(input) {
     const limit = `${String(ciAttempts)} of ${String(input.maxCiAttempts)}`;
     return {
         run: { ...base, kind: 'ci-fix', proceed: false, reason: `the CI fixes reached the limit (${limit})` },
-        write: { result: 'limit', text: `CI を直す回数が上限（${String(input.maxCiAttempts)} 回）に達したので、落ちた CI を直さなかった。`, next: 'default', branch },
+        write: { result: 'limit', text: `CI を直す回数が上限（${String(input.maxCiAttempts)} 回）に達したので、落ちた CI を直さなかった。${failingCi(input)}`, next: 'default', branch },
     };
 }
 function decideGate(input) {
@@ -50743,6 +50752,8 @@ function workflowRunEventOf(out, event) {
         createdAt: textAt(event, 'workflow_run', 'created_at'),
         isFork: textAt(event, 'workflow_run', 'head_repository', 'full_name') !== textAt(event, 'repository', 'full_name'),
         pullRequest: numberAt(first, 'number') ?? 0,
+        workflowName: textAt(event, 'workflow_run', 'name'),
+        runUrl: textAt(event, 'workflow_run', 'html_url'),
     };
 }
 // ラベルを付けた人の権限。[bot] と読めないときは undefined で、判定が何も書かずに止める
