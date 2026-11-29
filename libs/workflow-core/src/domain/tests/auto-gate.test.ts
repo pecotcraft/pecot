@@ -322,6 +322,36 @@ describe('decideGate の workflow_run', () => {
   })
 
   it.for([
+    { name: 'push した人が人（User）の場合は', actorType: 'User', proceed: false },
+    { name: 'push した人を判別できない場合は', actorType: undefined, proceed: false },
+    { name: 'push したのが Bot の場合は', actorType: 'Bot', proceed: true },
+  ])('最後の結果の failed の後に CI の失敗を受け、$name、人の push の後だけ何も書き込まない', async ({ name, actorType, proceed }) => {
+    await explains(`最後の結果が \`failed\` の後に、CI が失敗した場合のテストです。${name}、人が push した後の CI だけを書き込まずに止め、Bot の push なら \`ci-fix\` を起こすことを確認します。`)
+    const decision = stepSync('`decideGate` を呼ぶ', () => {
+      const comments = [result('pr-created'), result('failed', BRANCH, '2026-11-24T10:00:00Z')]
+      return decideGate(run({ comments, actorType }))
+    })
+
+    stepSync('結果を比べる', () => {
+      const expected = proceed ? { kind: 'ci-fix', proceed, reason: '' } : { kind: '', proceed, reason: `${BRANCH} was pushed by a person after the automation stopped` }
+      expect(decision.run).toMatchObject(expected)
+      expect(decision.write).toBeUndefined()
+    })
+  })
+
+  it('最後の結果が failed の後に、人の push で CI が通ると、ci-passed を書き込む', async () => {
+    await explains('最後の結果の `failed` の後に、人の push で CI が成功した場合のテストです。止めずに `ci-passed` の結果のコメントを書き込むことを確認します。')
+    const decision = stepSync('`decideGate` を呼ぶ', () => {
+      const comments = [result('pr-created'), result('failed', BRANCH, '2026-11-24T10:00:00Z')]
+      return decideGate(run({ conclusion: 'success', comments, actorType: 'User' }))
+    })
+
+    stepSync('結果を比べる', () => {
+      expect(decision.write).toMatchObject({ result: 'ci-passed' })
+    })
+  })
+
+  it.for([
     { name: '通った run の作成時刻が ci-passed より前の場合は', createdAt: '2026-11-24T09:00:00Z' },
     { name: '通った run の作成時刻を取得できない場合は', createdAt: undefined },
   ])('最後の結果が ci-passed で、$name、ci-passed を重ねて書き込まない', async ({ name, createdAt }) => {

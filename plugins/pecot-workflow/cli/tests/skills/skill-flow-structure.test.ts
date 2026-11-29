@@ -627,7 +627,7 @@ describe('w-auto の手順', () => {
   // 契約の ci-fix の表の止まる条件と結果
   const CI_FIX_STOPS: readonly (readonly [number, string])[] = [
     [1, 'failed'],
-    [4, 'failed'],
+    [2, 'failed'],
     [5, 'failed'],
     [6, 'failed'],
     [8, 'ci-fix-pushed'],
@@ -782,10 +782,10 @@ describe('w-auto の手順', () => {
       expect(ciFixHeadings.map(heading => heading.number)).toEqual([1, 2, 3, 4, 5, 6, 7, 8])
       expect(ciFixHeadings.map(heading => heading.title)).toEqual([
         '文脈を読む',
+        '先頭のコミットを確かめる',
         'ブランチを用意する',
         '落ちたチェックとログを読む',
         '失敗が変更と関係するかを確かめる',
-        '先頭のコミットを確かめる',
         '直す',
         'コミットして push する',
         '結果を書いて終える',
@@ -802,24 +802,33 @@ describe('w-auto の手順', () => {
     })
   })
 
-  it('ci-fix の Step 2 は、ブランチを作らず、文脈の branch を checkout する', async () => {
-    await explains('`w-auto` の `ci-fix` の Step 2 のテストです。新しいブランチを作らず、文脈の `branch` を `git checkout` すると書かれていることを確認します。')
-    const body = await step('ci-fix の Step 2 の本文を取り出す', () => sectionBody(ciFix, numberIndex(ciFixHeadings, 2)))
+  it('ci-fix の Step 3 は、ブランチを作らず、文脈の branch を checkout する', async () => {
+    await explains('`w-auto` の `ci-fix` の Step 3 のテストです。新しいブランチを作らず、文脈の `branch` を `git checkout` すると書かれていることを確認します。')
+    const body = await step('ci-fix の Step 3 の本文を取り出す', () => sectionBody(ciFix, numberIndex(ciFixHeadings, 3)))
     await step('ブランチを作らずに checkout することを確かめる', () => {
       expect(body).toContain('新しいブランチを作らない')
       expect(body).toContain('`git checkout`')
     })
   })
 
-  it('ci-fix の Step 3 は gh pr checks と gh run view をこの順で使い、Step 4・5 は PR を pull_request_read で読む', async () => {
-    await explains('`w-auto` の `ci-fix` の落ちた CI と PR を読む Step のテストです。Step 3 が `gh pr checks` の後に `gh run view` を書くことを確認します。Step 4 と Step 5 が `pull_request_read` で PR を読むことも確認します。')
-    const bodies = await step('ci-fix の Step 3〜5 の本文を取り出す', () => [3, 4, 5].map(stepNumber => sectionBody(ciFix, numberIndex(ciFixHeadings, stepNumber))))
+  it('ci-fix の Step 2 は、PR を pull_request_read で読み、checkout の前に先頭のコミットを確かめる', async () => {
+    await explains('`w-auto` の `ci-fix` の先頭のコミットを確かめる Step のテストです。Step 2 が `pull_request_read` で PR のコミットを読み、checkout の前に確かめると書かれていることを確認します。')
+    const body = await step('ci-fix の Step 2 の本文を取り出す', () => sectionBody(ciFix, numberIndex(ciFixHeadings, 2)))
+    await step('使うツールと、checkout の前であることを確かめる', () => {
+      expect(body).toContain('`pull_request_read`（`get_commits`）')
+      expect(body).toContain('checkout する前に確かめる')
+      expect(body).not.toContain('`git checkout`')
+    })
+  })
+
+  it('ci-fix の Step 4 は gh pr checks と gh run view をこの順で使い、Step 5 は PR を pull_request_read で読む', async () => {
+    await explains('`w-auto` の `ci-fix` の落ちた CI と PR を読む Step のテストです。Step 4 が `gh pr checks` の後に `gh run view` を書き、Step 5 が `pull_request_read` で PR を読むことを確認します。')
+    const bodies = await step('ci-fix の Step 4・5 の本文を取り出す', () => [4, 5].map(stepNumber => sectionBody(ciFix, numberIndex(ciFixHeadings, stepNumber))))
     await step('読み方の順と使うツールを確かめる', () => {
-      const [checks = '', related = '', head = ''] = bodies
+      const [checks = '', related = ''] = bodies
       expect(checks.indexOf('`gh pr checks')).toBeGreaterThanOrEqual(0)
       expect(checks.indexOf('`gh run view')).toBeGreaterThan(checks.indexOf('`gh pr checks'))
       expect(related).toContain('`pull_request_read`')
-      expect(head).toContain('`pull_request_read`')
     })
   })
 

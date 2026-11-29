@@ -93,7 +93,7 @@ workflows: ["CI"]
 
 | step | 中身 |
 |---|---|
-| checkout | どの種類も既定のブランチ。`persist-credentials: false`。`ci-fix` は、スキルの Step 2 で PR のブランチへ切り替える。`workflow_run` で PR の ref を workspace の root に checkout しないためだ（[research.md](../research.md) の R3） |
+| checkout | どの種類も既定のブランチ。`persist-credentials: false`。`ci-fix` は、スキルの Step 3 で、先頭が自動処理のコミットであることを確かめてから PR のブランチへ切り替える。`workflow_run` で PR の ref を workspace の root に checkout しないためだ（[research.md](../research.md) の R3） |
 | Node | `actions/setup-node`。`package-manager-cache: false` を渡す。job が secret を持つためだ |
 | トークン | `actions/create-github-app-token`。`permission-*` で、上の権限だけを渡す |
 | 利用者の準備 | `# pecot-auto:prepare:begin` と `# pecot-auto:prepare:end` の印のコメントだけ。依存の install などを利用者が足す |

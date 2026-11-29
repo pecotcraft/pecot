@@ -218,10 +218,11 @@ export function screenWorkflowRun(input: Readonly<WorkflowRunScreenInput>): Gate
   return undefined
 }
 
-// ci-passed の後の run を、何も書かずに止める理由。止めなければ undefined
-// 人の push の後の CI は直さない。同じ push の CI がもう通っていれば、ci-passed を重ねて書かない。時刻が分からなければ書かない側に倒す
-function afterPassReason(input: Readonly<WorkflowRunGateInput>): string | undefined {
+// ci-passed・failed の後の run を、何も書かずに止める理由。止めなければ undefined
+// 人の push の後の CI は直さない。failed の後は、人のコミットの旨を重ねて書かない。同じ push の CI がもう通っていれば、ci-passed を重ねて書かない。時刻が分からなければ書かない側に倒す
+function quietReason(input: Readonly<WorkflowRunGateInput>): string | undefined {
   const last = lastResultOn(input.comments, input.headBranch)
+  if (last?.result === 'failed' && input.actorType !== 'Bot' && input.conclusion !== 'success') return `${input.headBranch} was pushed by a person after the automation stopped`
   if (last?.result !== 'ci-passed') return undefined
   if (input.actorType !== 'Bot') return `${input.headBranch} was pushed by a person after the CI passed`
   if (input.conclusion !== 'success') return undefined
@@ -245,8 +246,8 @@ function decideWorkflowRun(input: Readonly<WorkflowRunGateInput>): GateDecision 
   const branch = input.headBranch
   if (!hasResultOn(input.comments, branch, 'pr-created')) return silent(target, `no PR was created by the automation on ${branch}`)
   if (input.branchSha !== input.headSha) return silent(target, `the run is not for the head of ${branch}`)
-  const afterPass = afterPassReason(input)
-  if (afterPass !== undefined) return silent(target, afterPass)
+  const quiet = quietReason(input)
+  if (quiet !== undefined) return silent(target, quiet)
   const ciAttempts = countCiFixes(input.comments, branch)
   const base = { ...target, branch, pr: input.pullRequest, ciAttempts }
   if (input.conclusion === 'success') {

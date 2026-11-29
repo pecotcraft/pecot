@@ -4,7 +4,7 @@
 Step の順は、`cli/tests/skills/skill-flow-structure.test.ts` で固定する。
 `start`・`resume` の手順と `ci-fix` の手順は、別の節に書き、それぞれ Step 1 から番号を振る。
 
-# 792・#797 で、自動処理の文脈の読み出しと結果のコメントの投稿は、ワークフローの step（pecot の action の `auto-start`・`auto-finish`）に移った。
+Issue #792・#797 で、自動処理の文脈の読み出しと結果のコメントの投稿は、ワークフローの step（pecot の action の `auto-start`・`auto-finish`）に移った。
 
 スキルは、`context=` の文脈のファイルを読み、止まるときは `result=` の結果のファイルを書く。GitHub への書き込みは、公式の GitHub MCP（`mcp__github-official__<ツール名>`）で行う。
 
@@ -73,17 +73,17 @@ Step の順は、`cli/tests/skills/skill-flow-structure.test.ts` で固定する
 | Step | 中身 | 止まる条件と結果 |
 |---|---|---|
 | 1 | `context=` の文脈のファイルを読む | `pr` が 0 なら `failed` |
-| 2 | ブランチを用意する。文脈の `branch` を fetch して checkout する。新しいブランチを作らない | — |
-| 3 | 落ちたチェックとログを読む。`gh pr checks` と `gh run view --log-failed` | — |
-| 4 | 失敗が変更と関係するかを確かめる。PR の base と変更は、公式の MCP の `pull_request_read` で読む | 関係しなければ、理由を書いて `failed` |
-| 5 | PR の先頭のコミットが、自動処理のコミットかを確かめる。`pull_request_read` の `get_commits` で、作者の名前が `[bot]` で終わるかを見る | 人のコミットなら、上書きせずに `failed` |
+| 2 | PR の先頭のコミットが、自動処理のコミットかを確かめる。公式の MCP の `pull_request_read` の `get_commits` で、作者の名前が `[bot]` で終わるかを見る | 人のコミットなら、上書きせずに `failed` |
+| 3 | ブランチを用意する。文脈の `branch` を fetch して checkout する。新しいブランチを作らない | — |
+| 4 | 落ちたチェックとログを読む。`gh pr checks` と `gh run view --log-failed` | — |
+| 5 | 失敗が変更と関係するかを確かめる。PR の base と変更は、`pull_request_read` で読む | 関係しなければ、理由を書いて `failed` |
 | 6 | 直す。落ちた箇所を手元で再現してから直す | 直せなければ `failed`。テストのコマンドが許可に無く拒まれたら `setup-missing` |
 | 7 | コミットして push する。force push をしない | 直せなければ `failed` |
 | 8 | 結果のファイルに `ci-fix-pushed` を書く | — |
 
 - 回数の上限は、スキルでは数えない。`auto-gate` が数え、上限に達したらスキルを起こさない
-- ワークフローの `run` の job は、既定のブランチを checkout する。PR のブランチへは Step 2 で切り替える。理由は [research.md](../research.md) の R3
-- Step 4・5 で git の履歴を読まないのは、checkout が `fetch-depth: 1` だからだ。文脈の `base` は開発ブランチで、スタックした PR の base と違うこともある
+- ワークフローの `run` の job は、既定のブランチを checkout する。PR のブランチへは、先頭のコミットを確かめた後の Step 3 で切り替える。理由は [research.md](../research.md) の R3
+- Step 2・5 で git の履歴を読まないのは、checkout が `fetch-depth: 1` だからだ。文脈の `base` は開発ブランチで、スタックした PR の base と違うこともある
 
 ## frontmatter
 

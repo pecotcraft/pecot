@@ -1253,7 +1253,7 @@ entries:
         statement: 'もし CI の run が fork のブランチか、末尾が Issue 番号でないブランチのものなら、何も読まずに `proceed` を偽にします'
       - id: PA-AUTO-GATE-09
         pattern: unwanted
-        statement: 'もし CI の run が、自動処理が PR を作っていないブランチか、ブランチの先頭でない commit のものなら、何も書かずに `proceed` を偽にします。CI が通った後に人が push した run も同じです'
+        statement: 'もし CI の run が、自動処理が PR を作っていないブランチか、ブランチの先頭でない commit のものなら、何も書かずに `proceed` を偽にします。CI が通った後に人が push した run と、自動処理が `failed` で止まった後に人が push して落ちた run も同じです'
       - id: PA-AUTO-GATE-10
         pattern: ubiquitous
         statement: '常に、トークンの値を、実行のログとコメントに書きません'

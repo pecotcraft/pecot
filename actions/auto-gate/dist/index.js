@@ -36437,10 +36437,12 @@ function screenWorkflowRun(input) {
         return silent(target, 'the run is from a fork');
     return undefined;
 }
-// ci-passed の後の run を、何も書かずに止める理由。止めなければ undefined
-// 人の push の後の CI は直さない。同じ push の CI がもう通っていれば、ci-passed を重ねて書かない。時刻が分からなければ書かない側に倒す
-function afterPassReason(input) {
+// ci-passed・failed の後の run を、何も書かずに止める理由。止めなければ undefined
+// 人の push の後の CI は直さない。failed の後は、人のコミットの旨を重ねて書かない。同じ push の CI がもう通っていれば、ci-passed を重ねて書かない。時刻が分からなければ書かない側に倒す
+function quietReason(input) {
     const last = lastResultOn(input.comments, input.headBranch);
+    if (last?.result === 'failed' && input.actorType !== 'Bot' && input.conclusion !== 'success')
+        return `${input.headBranch} was pushed by a person after the automation stopped`;
     if (last?.result !== 'ci-passed')
         return undefined;
     if (input.actorType !== 'Bot')
@@ -36469,9 +36471,9 @@ function decideWorkflowRun$1(input) {
         return silent(target, `no PR was created by the automation on ${branch}`);
     if (input.branchSha !== input.headSha)
         return silent(target, `the run is not for the head of ${branch}`);
-    const afterPass = afterPassReason(input);
-    if (afterPass !== undefined)
-        return silent(target, afterPass);
+    const quiet = quietReason(input);
+    if (quiet !== undefined)
+        return silent(target, quiet);
     const ciAttempts = countCiFixes(input.comments, branch);
     const base = { ...target, branch, pr: input.pullRequest, ciAttempts };
     if (input.conclusion === 'success') {

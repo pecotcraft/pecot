@@ -225,6 +225,7 @@ describe('auto gate', () => {
       { name: '自動処理が PR を作っていない', comments: [], sha: HEAD, reason: `no PR was created by the automation on ${BRANCH}` },
       { name: 'ブランチの先頭でない commit', comments: [botResult('pr-created')], sha: 'sha-newer', reason: `the run is not for the head of ${BRANCH}` },
       { name: 'CI が通った後に人が push した', comments: [botResult('pr-created'), bot(autoResult('ci-passed'), '2026-11-24T08:00:00Z')], sha: HEAD, reason: `${BRANCH} was pushed by a person after the CI passed` },
+      { name: '自動処理が failed で止まった後に人が push した', comments: [botResult('pr-created'), botResult('failed')], sha: HEAD, reason: `${BRANCH} was pushed by a person after the automation stopped` },
     ])('$name ブランチの CI なら、何も書かず、proceed を偽にする', async ({ comments, sha, reason }, context) => {
       await verifies(context, 'PA-AUTO-GATE-09')
       await explains('`auto-gate` の action の `workflow_run` イベントのテストです。自動処理の PR が無いなど処理の対象外のブランチの CI の場合に、何も書かず、`proceed` を偽にして理由を出すことを確認します。')

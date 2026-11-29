@@ -236,7 +236,7 @@ description: "Issue にラベルを付けると、GitHub Actions が pecot の�
 - [x] T041 [US1] 雛形 `p-w/cli/templates/workflow/pecot-auto.yml` に、契機 `workflow_run` の `completed` を足す
   - `workflows` の行を、`# pecot-auto:ci-workflows:begin` と `:end` で囲む。初めの値は仮の名前にする
   - `gate` の `if` を、`workflow_run` の契機でも動く形にする。イベントは pecot の action `auto-gate` が読む
-  - `run` の checkout は、どの種類も既定のブランチのままにする。`ci-fix` のブランチは、スキルの Step 2 で用意する（R3）
+  - `run` の checkout は、どの種類も既定のブランチのままにする。`ci-fix` のブランチは、先頭のコミットを確かめた後に、スキルの Step 3 で用意する（R3）
   - `allowed_bots` に、発行の step の出力 `app-slug` を渡す。`*` は使わない
   - 版の目印を 5 に上げる
 - [x] T042 [US1] `gate` の `workflow_run` の判定を、実物のイベントの JSON で確かめる。fixture を `actions/tests/_fixtures/` に足す。イベントの JSON を読むのは `actions/src/commands/auto-gate.ts` だ
