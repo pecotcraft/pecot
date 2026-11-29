@@ -1564,7 +1564,7 @@ entries:
         statement: 'もし `result` が `setup-missing` で、プロジェクトの設定を選べないなら、`warning` の行を出します。`body-file` の文の後に設定の原因と直し方を足してコメントを書き、起動ラベルを外し、目印のブランチを `-` にします'
       - id: PA-AUTO-FINISH-18
         pattern: unwanted
-        statement: 'もし `result-file` の本文がテンプレートに合わないなら、本文をコードブロックに入れて結果のコメントを書き、`warning` の行を出して step を成功にします。結果・目印・Status・起動ラベルは、本文が合うときと同じにします'
+        statement: 'もし `result-file` の本文がテンプレートに合わないなら、本文をコードブロックに入れて結果のコメントを書き、`warning` の行を出して step を成功にします。結果・目印・Status・起動ラベルは、本文が合うときと同じにします。`body-file` の文など pecot の書く本文が合わないときは、コードブロックを使わず `content-invalid` で止めます'
   PA-GITHUB-OPS:
     summary: '公式の GitHub の MCP に手の無い GitHub の操作を 1 つ行い、結果を実行のログの `PECOT_RESULT` の行に JSON で出します。'
     arguments:

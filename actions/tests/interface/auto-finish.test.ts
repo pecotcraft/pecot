@@ -259,7 +259,7 @@ describe('auto finish', () => {
       const outcome = await step('setup job の形で auto-finish を動かす', async () => await finish({ 'result': 'setup-missing', 'body-file': textFile('body.md', '変数が空なので、\n始めなかった。\n') }))
 
       stepSync('出力と書き込みを確かめる', () => {
-        expect(outcome.code).not.toBe(0)
+        expect(outcome.code).toBe(3)
         expect(outcome.stderr).toMatch(/^error: the body does not follow the template auto-result\n/u)
         expect(writesOf(github.requests())).toEqual([])
       })
