@@ -119,13 +119,14 @@ describe('workflow_doctor', () => {
     })
   })
 
-  it('もし Client ID の変数を置き、秘密鍵の secret を置いていないなら、その項目を missing にして失敗を返す', async (context) => {
-    await verifies(context, 'PW-WORKFLOW-DOCTOR-04')
-    await explains('Client ID の変数のみを設定し、秘密鍵の secret（`PECOT_AGENT_APP_PRIVATE_KEY`）を設定していない場合のテストです。秘密鍵の項目が `missing` になり、失敗の結果が返ることを確認します。')
+  it('review で自前の App の変数を置き、秘密鍵の secret を置いていなくても、秘密鍵の項目を入れずに成功を返す', async (context) => {
+    await verifies(context, 'PW-WORKFLOW-DOCTOR-01')
+    await explains('`review` で、Client ID の変数（`PECOT_AGENT_APP_CLIENT_ID`）だけを設定した場合のテストです。秘密鍵の項目が `items` に含まれず、モデルの認証がそろっていれば成功の結果が返ることを確認します。')
     const result = await doctor({ secrets: ['CLAUDE_CODE_OAUTH_TOKEN'], variables: ['PECOT_AGENT_APP_CLIENT_ID'] })
-    await step('秘密鍵の項目が missing で、失敗になることを確かめる', () => {
-      expect(result.isError).toBe(true)
-      expect(itemsOf(result)).toContainEqual({ name: KEY_MISSING, state: 'missing' })
+    await step('秘密鍵の項目が無く、成功になることを確かめる', () => {
+      expect(result.isError).toBe(false)
+      expect(itemsOf(result)).not.toContainEqual(expect.objectContaining({ name: KEY_MISSING }))
+      expect(itemsOf(result)).toContainEqual({ name: TOKEN_MISSING, state: 'ok' })
     })
   })
 
@@ -301,15 +302,6 @@ describe('workflow_doctor', () => {
     await step('ルートのワークフローの項目が ok であることを確かめる', () => {
       expect(result.isError).toBe(false)
       expect(itemsOf(result)).toContainEqual({ name: DESTINATION, state: 'ok' })
-    })
-  })
-
-  it('Client ID の変数が存在しないと、秘密鍵の secret の項目を含めない', async (context) => {
-    await verifies(context, 'PW-WORKFLOW-DOCTOR-15')
-    await explains('Client ID の変数が存在しない場合のテストです。秘密鍵の secret の項目が、`items` に含まれないことを確認します。')
-    const result = await doctor(READY)
-    await step('秘密鍵の項目が無いことを確かめる', () => {
-      expect(itemsOf(result)).not.toContainEqual(expect.objectContaining({ name: KEY_MISSING }))
     })
   })
 

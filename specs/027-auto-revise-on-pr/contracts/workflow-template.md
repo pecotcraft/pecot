@@ -89,7 +89,6 @@ startsWith(github.event.comment.body, format('{0}{1}', P, fromJSON('"\r\n"')))
 
 | step | 中身 |
 |---|---|
-| トークン | 変数 `PECOT_AGENT_APP_CLIENT_ID` があるときだけ。`actions/create-github-app-token` で、`permission-pull-requests: write` と `permission-contents: read` だけを渡す。無いときは飛ばし、Claude の App を使う |
 | 前のレビューの確かめ | `synchronize` の run だけ（`id: first`）。PR の Issue コメントのうち、Bot が書いたもので、本文が先頭の空白を除いて `## Findings` で始まるか、`<!-- pecot-review-stopped` を含むものを探す。無ければ `ok=true`、あれば `ok=false` を出力する。`gh api --paginate` の結果を変数に代入して読み、パイプとプロセス置換を使わない。API の失敗は step の失敗にする |
 | PR の確かめ | `issue_comment` の run だけ。PR と書いた人の権限を読み、fork・draft・閉じた PR か、書いた人の `permission` が `admin`・`write`（maintain は write で返る）でなければ、後の step を飛ばす。読んだ PR の `head.sha` を出力する。API の失敗は step の失敗にする |
 | 受け付けの印 | `issue_comment` の run で、PR の確かめを通ったときだけ。合言葉のコメントに 👀 のリアクションを付ける（FR-035）。付けられなくても、レビューは続ける |
@@ -129,7 +128,7 @@ action はすべて SHA で固定し、版をコメントに書く。
 | `claude_code_oauth_token` | secret `CLAUDE_CODE_OAUTH_TOKEN`。既定の認証（spec の「費用と認証の方針」） |
 | `anthropic_federation_rule_id`・`anthropic_organization_id`・`anthropic_service_account_id`・`anthropic_workspace_id` | secret のトークンが無いときだけ、変数 `PECOT_AGENT_ANTHROPIC_*` を渡す。あるときは空を渡す（下の式） |
 | `classify_inline_comments` | `"false"`。分類の step は `ANTHROPIC_API_KEY` が無いと飛ばされ、`confirmed` の無いコメントも全部投稿される。明示して、どの投稿もすぐ出す形に揃える（research の R4） |
-| `github_token` | 自前の App のトークン。トークンの step を飛ばしたときは空になり、action が Claude の App のトークンを受け取る |
+| `github_token` | 渡さない。action が OIDC の token を Claude の App のトークンに交換する |
 | `plugin_marketplaces` | `https://github.com/pecotcraft/pecot.git` |
 | `plugins` | `pecot-w@pecot` |
 | `prompt` | `/pecot-w:w-review <github.repository>/<PR番号>`。変数 `PECOT_REVIEW_PROJECT` があるときだけ、末尾に `project=<名前>` を足す（下の式） |
@@ -163,14 +162,10 @@ ${{ vars.PECOT_REVIEW_PROJECT != '' && format(' project={0}', vars.PECOT_REVIEW_
 
 w-review は、引数の `project=<名前>` を、`pr_show`・`issue_show`・`issue_comment` の `project` に渡す（`contracts/skill-flow.md`）。
 
-action の外の step と、環境変数 `PECOT_GITHUB_COM_TOKEN` には、次のトークンを渡す。
+action の外の step と、環境変数 `PECOT_GITHUB_COM_TOKEN` には、ワークフローの `github.token` を渡す。
 
-```text
-${{ steps.token.outputs.token || github.token }}
-```
-
-- 自前の App を置いたときは、そのトークンだ。置かないときは、ワークフローの `GITHUB_TOKEN` だ
-- pecot の MCP ツールは `PECOT_GITHUB_COM_TOKEN` だけを読み、action が Claude の App のトークンを置く `GITHUB_TOKEN` を読まない。このため、既定では、インラインコメントが `claude[bot]`、指摘の一覧が `github-actions[bot]` の名前で付く（research の R3）
+- action が出す Claude の App のトークンは、外の step に渡らない。自動処理の鍵（`PECOT_AGENT_APP_*`）は読まない（#941）
+- pecot の MCP ツールは `PECOT_GITHUB_COM_TOKEN` だけを読み、action が Claude の App のトークンを置く `GITHUB_TOKEN` を読まない。このため、インラインコメントが `claude[bot]`、指摘の一覧が `github-actions[bot]` の名前で付く（research の R3）
 
 ### Claude の App のワークフローの確かめ
 
@@ -179,7 +174,6 @@ PR のブランチで雛形を変えた PR では、action がレビューを飛
 このとき、自動レビューの step の `outcome` は `success` で、action の出力 `conclusion` は空になる。後始末は、これを止まったこととして扱わない（`contracts/cli-commands.md`、research の R9）。
 この PR には自動レビューの跡が残らないので、push のたびに `synchronize` の run が checkout から後始末まで動く。モデルは呼ばれず、かかるのは runner の時間だけだ。
 action の中の出力 `skipped_due_to_workflow_validation_mismatch` は、action の `outputs` に無く、呼ぶ側から読めない。
-自前の App のときは、この確かめは無い。
 
 ## 実行の記録
 
@@ -229,7 +223,6 @@ diff は `gh pr diff` で読む。`pr_show` は本文とレビューしか返さ
 - `Read(//proc/**)`。`/proc/self/environ` から環境変数のトークンを読ませない
 
 許可リストは境界ではない。Claude の App のトークンは、Contents・Issues・Pull requests の write を持つ。リポの内容を書き換えさせないのは、`--disallowedTools` で書き換えのツールを渡さないことと、`default` のモードで規則の無いコマンドが拒まれることだ（FR-011）。
-自前の App のときは、トークンの権限も境界になる。
 
 pecot の MCP ツールは、`.active` の無い checkout でも、対象のリポからプロジェクトの設定を決める（#579）。リポが複数のボードに入っている利用者は、変数 `PECOT_REVIEW_PROJECT` でプロジェクトを指定する。雛形が、その名前を `prompt` の引数で w-review に渡す（#640）。
 MCP サーバが環境変数から読む形にしないのは、全部のツールが読む入力を CLI に足すことになり、手元のセッションの挙動も変わるためだ。
@@ -263,8 +256,7 @@ MCP サーバが環境変数から読む形にしないのは、全部のツー�
 | `prompt` に `github.event.pull_request.body`・`title`・`head.ref` の式が無い | 文字列を探す |
 | `prompt` の末尾が、変数 `PECOT_REVIEW_PROJECT` のあるときだけ `project=<名前>` を足す式になっている | 式の文字列を比べる |
 | job の `permissions` が `contents: read`・`pull-requests: write`・`id-token: write` だけ | 読み込んだ値を比べる |
-| トークンの発行の step が、変数 `PECOT_AGENT_APP_CLIENT_ID` のあるときだけ動き、渡す権限が Pull requests の write と Contents の read だけ | step の `if` と `with` のキーを比べる |
-| `github_token` と `PECOT_GITHUB_COM_TOKEN` が、発行したトークンが無いときに Claude の App と `GITHUB_TOKEN` に落ちる式を持つ | 式の文字列を探す |
+| `github_token` を渡さず、`PECOT_GITHUB_COM_TOKEN` が `github.token` である | step のキーと式の文字列を探す |
 | job に `timeout-minutes` と `concurrency` がある | キーの有無を見る |
 | `claude_args` に `--permission-mode default`・`--model`・`--effort`・`--max-turns`・`--allowedTools`・`--disallowedTools` がある | 文字列を探す |
 | 許可リストに `Edit`・`Write` が無く、`--disallowedTools` にある。`Bash` の許可は `gh pr diff`・`gh pr view` の規則だけ | 文字列を探す |

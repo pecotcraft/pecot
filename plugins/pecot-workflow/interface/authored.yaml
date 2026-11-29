@@ -2008,7 +2008,7 @@ entries:
       - 'リポは `directory` の git remote から読みます。プロジェクトの設定とボードは読みません。'
       - '確かめた項目を、結果の `items` に 1 つずつ入れます。状態の `state` は `ok`・`missing`・`outdated`・`skipped` のどれかです。'
       - '項目は、ワークフローのファイル、その 1 行目の版の目印、雛形が要る secret と変数です。`review` では、Claude の GitHub App も項目です。`handoff`・`auto`・`github-ops` は Claude の GitHub App を使いません。'
-      - '`review` と `handoff` の要る設定は同じです。変数 `PECOT_AGENT_APP_CLIENT_ID` があるときだけ、secret `PECOT_AGENT_APP_PRIVATE_KEY` が要り、その項目を入れます。secret `CLAUDE_CODE_OAUTH_TOKEN` か、`PECOT_AGENT_ANTHROPIC_*` の 4 つの変数のすべてが要ります。'
+      - '`review` と `handoff` の要る設定は同じで、モデルの認証だけです。secret `CLAUDE_CODE_OAUTH_TOKEN` か、`PECOT_AGENT_ANTHROPIC_*` の 4 つの変数のすべてが要ります。`PECOT_AGENT_APP_*` は読みません。'
       - '`auto` では、変数 `PECOT_AGENT_APP_CLIENT_ID` と secret `PECOT_AGENT_APP_PRIVATE_KEY` の両方が、いつも要ります。それぞれを項目に入れます。モデルの認証は `review` と同じです。'
       - '`board-sync` では、token の組が 1 つ要ります。1 つは、変数 `PECOT_BOARD_SYNC_APP_CLIENT_ID` と secret `PECOT_BOARD_SYNC_APP_PRIVATE_KEY` の組です。もう 1 つは、変数 `PECOT_BOARD_SYNC_USE_PAT` と secret `PECOT_BOARD_SYNC_TOKEN` の組です。'
       - '同梱の雛形が pecot の action を使うときは、ファイルが npx の `@pecot/workflow-mcp` でなく pecot の action を呼んでいるかを項目に入れます。npx で `@pecot/workflow-mcp` を呼ぶファイルは `outdated` です。'
@@ -2065,9 +2065,6 @@ entries:
       - id: PW-WORKFLOW-DOCTOR-03
         pattern: unwanted
         statement: 'もしファイルの版が同梱の雛形より古いなら、その項目を `outdated` にして失敗を返します'
-      - id: PW-WORKFLOW-DOCTOR-04
-        pattern: unwanted
-        statement: 'もし変数 `PECOT_AGENT_APP_CLIENT_ID` を置き、秘密鍵の secret を置いていないなら、その項目を `missing` にして失敗を返します'
       - id: PW-WORKFLOW-DOCTOR-05
         pattern: unwanted
         statement: 'もしモデルの認証の secret も、4 つの変数のそろった組も無いなら、その項目を `missing` にして失敗を返します'
@@ -2089,9 +2086,6 @@ entries:
       - id: PW-WORKFLOW-DOCTOR-14
         pattern: event
         statement: 'リポのサブディレクトリを `directory` に渡すと、リポのルートに置いたワークフローのファイルを見ます'
-      - id: PW-WORKFLOW-DOCTOR-15
-        pattern: event
-        statement: '`review` と `handoff` で、変数 `PECOT_AGENT_APP_CLIENT_ID` が無いと、秘密鍵の secret の項目を入れません'
       - id: PW-WORKFLOW-DOCTOR-16
         pattern: event
         statement: '`handoff`・`auto`・`github-ops` のどれかを確かめると、Claude の GitHub App の項目を入れません'
@@ -2123,7 +2117,7 @@ entries:
     details:
       - '名前の雛形を、`directory` のリポに書き出します。`review` の置き先は `.github/workflows/pecot-review.yml` です。'
       - '`handoff` の置き先は `.github/workflows/pecot-handoff.yml` です。PR がマージされると、GitHub Actions で、親 Epic へ merge-diff のコメントを、後続の Issue へ precede-notify のコメントを書きます。モデルの認証は `review` と同じで、Claude の GitHub App は要りません。'
-      - '`auto` の置き先は `.github/workflows/pecot-auto.yml` です。起動ラベルを付けた Issue を、GitHub Actions で直し、PR まで作ります。自前の GitHub App の変数 `PECOT_AGENT_APP_CLIENT_ID` と secret `PECOT_AGENT_APP_PRIVATE_KEY` の両方が、いつも要ります。`review`・`handoff` では、変数があるときだけ secret が要ります。モデルの認証は `review` と同じで、Claude の GitHub App は要りません。'
+      - '`auto` の置き先は `.github/workflows/pecot-auto.yml` です。起動ラベルを付けた Issue を、GitHub Actions で直し、PR まで作ります。自前の GitHub App の変数 `PECOT_AGENT_APP_CLIENT_ID` と secret `PECOT_AGENT_APP_PRIVATE_KEY` の両方が、いつも要ります。モデルの認証は `review` と同じで、Claude の GitHub App は要りません。'
       - '`board-sync` の置き先は `.github/workflows/pecot-board-sync.yml` です。PR と Issue が変わるとボードの列を直し、マージした PR の Issue を閉じます。GitHub App か個人のアクセストークンの、どちらかの組の変数と secret が要ります。'
       - '雛形が pecot の action をリリースのタグ（`pecot-actions/v<版>`）で指すときは、`reads.commit` の SHA に直します。`pecotcraft/pecot/actions/<処理>@<SHA> # pecot-actions/v<版>` の形で書きます。GitHub は読みません。'
       - '`reads.commit` が無ければ、`get_commit` の読み方を `detail` に入れて、何も書かずに止まります。'

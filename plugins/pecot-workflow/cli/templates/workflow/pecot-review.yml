@@ -1,4 +1,4 @@
-# pecot-workflow-template: review 11
+# pecot-workflow-template: review 12
 #
 # Place this file at .github/workflows/pecot-review.yml in your repository.
 #
@@ -30,11 +30,11 @@
 #     Set variable PECOT_AGENT_ANTHROPIC_SERVICE_ACCOUNT_ID.
 #     Set variable PECOT_AGENT_ANTHROPIC_WORKSPACE_ID.
 #
-# By default, comments come from the Claude GitHub App and github-actions[bot].
-# To post as your own GitHub App, set variable PECOT_AGENT_APP_CLIENT_ID.
-# Also set secret PECOT_AGENT_APP_PRIVATE_KEY.
-# The workflow narrows its token to Pull requests: write, Issues: read, and Contents: read.
-# It also runs the official GitHub MCP server in Docker as "github-official".
+# The Claude GitHub App posts the inline comments. github-actions[bot] posts the findings list.
+# Setting PECOT_AGENT_APP_* for the automated fix workflow does not change who posts.
+# The job permissions narrow the workflow token.
+# It gets Pull requests: write, Issues: read, and Contents: read.
+# The workflow also runs the official GitHub MCP server in Docker as "github-official".
 # The image is ghcr.io/github/github-mcp-server.
 # The server reads issues and pull requests, and adds or edits issue comments with that token. The runner needs Docker.
 #
@@ -139,24 +139,13 @@ jobs:
         id: start
         run: echo "time=$(date -u +%Y-%m-%dT%H:%M:%SZ)" >> "$GITHUB_OUTPUT"
 
-      - name: Generate GitHub App token
-        id: token
-        if: ${{ vars.PECOT_AGENT_APP_CLIENT_ID != '' }}
-        uses: actions/create-github-app-token@64ab729a6294000f5aa4a4bc0b73d1f32bc45510 # v3.3.0
-        with:
-          client-id: ${{ vars.PECOT_AGENT_APP_CLIENT_ID }}
-          private-key: ${{ secrets.PECOT_AGENT_APP_PRIVATE_KEY }}
-          permission-pull-requests: write
-          permission-issues: read
-          permission-contents: read
-
       # A push reviews only a PR that has no review yet, such as one opened with a merge conflict.
       # Count the findings lists and the stopped notices that bots posted. People cannot forge them.
       - name: Check for an earlier review
         id: first
         if: ${{ github.event.action == 'synchronize' }}
         env:
-          GH_TOKEN: ${{ steps.token.outputs.token || github.token }}
+          GH_TOKEN: ${{ github.token }}
           PR: ${{ github.event.pull_request.number }}
         run: |
           found=$(gh api --paginate "repos/$GITHUB_REPOSITORY/issues/$PR/comments" --jq '.[] | select(.user.type == "Bot" and ((.body | test("\\A\\s*## Findings")) or (.body | contains("<!-- pecot-review-stopped ")))) | .id')
@@ -169,7 +158,7 @@ jobs:
         id: pr
         if: ${{ github.event_name == 'issue_comment' }}
         env:
-          GH_TOKEN: ${{ steps.token.outputs.token || github.token }}
+          GH_TOKEN: ${{ github.token }}
           PR: ${{ github.event.issue.number }}
           COMMENTER: ${{ github.event.comment.user.login }}
           COMMENT_AT: ${{ github.event.comment.created_at }}
@@ -195,7 +184,7 @@ jobs:
         if: ${{ github.event_name == 'issue_comment' && steps.pr.outputs.ok == 'true' }}
         continue-on-error: true
         env:
-          GH_TOKEN: ${{ steps.token.outputs.token || github.token }}
+          GH_TOKEN: ${{ github.token }}
           COMMENT_ID: ${{ github.event.comment.id }}
         run: gh api -X POST "repos/$GITHUB_REPOSITORY/issues/comments/$COMMENT_ID/reactions" -f content=eyes --silent
 
@@ -226,7 +215,7 @@ jobs:
         if: ${{ (github.event_name == 'pull_request' && steps.first.outputs.ok != 'false') || steps.pr.outputs.ok == 'true' }}
         uses: anthropics/claude-code-action@cc98b3ae241b0fcfb6a42a2690751afffecb4452 # v1.0.278
         env:
-          PECOT_GITHUB_COM_TOKEN: ${{ steps.token.outputs.token || github.token }}
+          PECOT_GITHUB_COM_TOKEN: ${{ github.token }}
           CONTEXT7_API_KEY: ${{ secrets.CONTEXT7_API_KEY }}
         with:
           claude_code_oauth_token: ${{ secrets.CLAUDE_CODE_OAUTH_TOKEN }}
@@ -235,8 +224,6 @@ jobs:
           anthropic_organization_id: ${{ secrets.CLAUDE_CODE_OAUTH_TOKEN == '' && vars.PECOT_AGENT_ANTHROPIC_ORGANIZATION_ID || '' }}
           anthropic_service_account_id: ${{ secrets.CLAUDE_CODE_OAUTH_TOKEN == '' && vars.PECOT_AGENT_ANTHROPIC_SERVICE_ACCOUNT_ID || '' }}
           anthropic_workspace_id: ${{ secrets.CLAUDE_CODE_OAUTH_TOKEN == '' && vars.PECOT_AGENT_ANTHROPIC_WORKSPACE_ID || '' }}
-          # Empty when no App token was made, so the action uses the Claude GitHub App.
-          github_token: ${{ steps.token.outputs.token }}
           # Without an API key the classifier is skipped; post every inline comment at once.
           classify_inline_comments: "false"
           plugin_marketplaces: https://github.com/pecotcraft/pecot.git
@@ -296,7 +283,7 @@ jobs:
         env:
           PECOT_REVIEW_TRIGGER_PHRASE: ${{ vars.PECOT_REVIEW_TRIGGER_PHRASE }}
         with:
-          token: ${{ steps.token.outputs.token || github.token }}
+          token: ${{ github.token }}
           pr: ${{ github.event.pull_request.number || github.event.issue.number }}
           job-status: ${{ job.status }}
           review-outcome: ${{ steps.claude.outcome }}

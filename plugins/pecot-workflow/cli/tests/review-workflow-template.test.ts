@@ -168,8 +168,8 @@ describe('review のワークフローの雛形', () => {
     await explains('前回のレビューの有無を確認するステップのテストです。`synchronize` のときだけ動き、トークンと PR 番号を環境変数で受け取って、結果を `GITHUB_OUTPUT` に書くことを確認します。')
     stepSync('確認ステップの条件と env を比べる', () => {
       expect(checkFirst.if).toBe('${{ github.event.action == \'synchronize\' }}')
-      expect(steps.indexOf(checkFirst)).toBeGreaterThan(steps.indexOf(stepUsing('actions/create-github-app-token')))
-      expect(checkFirst.env).toEqual({ GH_TOKEN: '${{ steps.token.outputs.token || github.token }}', PR: '${{ github.event.pull_request.number }}' })
+      expect(steps.indexOf(checkFirst)).toBeGreaterThan(steps.findIndex(step => step.name === 'Record the start time'))
+      expect(checkFirst.env).toEqual({ GH_TOKEN: '${{ github.token }}', PR: '${{ github.event.pull_request.number }}' })
       expect(checkFirst.run).toContain('gh api --paginate "repos/$GITHUB_REPOSITORY/issues/$PR/comments"')
       expect(checkFirst.run).toContain('echo "ok=$ok" >> "$GITHUB_OUTPUT"')
     })
@@ -367,25 +367,23 @@ describe('review のワークフローの雛形', () => {
     })
   })
 
-  it('トークンの発行は変数が設定されているときだけ動き、Pull requests の write・Issues の read・Contents の read だけを要求する', async () => {
-    await explains('GitHub App のトークンを発行するステップのテストです。変数 `PECOT_AGENT_APP_CLIENT_ID` が空でない場合だけ動くことを確認します。要求する権限は、Pull requests の write・Issues の read・Contents の read だけです。')
-    stepSync('トークン発行の指定を比べる', () => {
-      const token = stepUsing('actions/create-github-app-token')
-      expect(token.id).toBe('token')
-      expect(token.if).toBe('${{ vars.PECOT_AGENT_APP_CLIENT_ID != \'\' }}')
-      const granted = Object.fromEntries(Object.entries(token.with ?? {}).filter(([key]) => key.startsWith('permission-')))
-      expect(granted).toEqual({ 'permission-pull-requests': 'write', 'permission-issues': 'read', 'permission-contents': 'read' })
+  it('自前の GitHub App のトークンを発行するステップを持たず、PECOT_AGENT_APP_* を読まない', async () => {
+    await explains('投稿者を決めるトークンのテストです。`actions/create-github-app-token` のステップが存在せず、変数と secret の `PECOT_AGENT_APP_*` を読まないことを確認します。')
+    stepSync('トークン発行のステップと PECOT_AGENT_APP_* の参照を比べる', () => {
+      expect(steps.some(step => step.uses?.startsWith('actions/create-github-app-token@') === true)).toBe(false)
+      expect(steps.some(step => step.id === 'token')).toBe(false)
+      expect(template.split('\n').filter(line => !line.trimStart().startsWith('#')).join('\n')).not.toContain('PECOT_AGENT_APP_')
     })
   })
 
-  it('発行したトークンが無いとき、github_token を空にして Claude の App を使う。PECOT_GITHUB_COM_TOKEN と後始末の token は GITHUB_TOKEN だ', async () => {
-    await explains('発行したトークンが存在しない場合の、トークンの代替のテストです。`github_token` は空になり、`PECOT_GITHUB_COM_TOKEN`・後始末の `token`・`GH_TOKEN` には `github.token` を使うことを確認します。')
+  it('github_token を渡さず、GH_TOKEN・PECOT_GITHUB_COM_TOKEN・後始末の token には github.token を渡す', async () => {
+    await explains('トークンの受け渡しのテストです。`github_token` は渡さず、`GH_TOKEN`・`PECOT_GITHUB_COM_TOKEN`・後始末の `token` に `github.token` を渡すことを確認します。')
     stepSync('token の受け渡しを比べる', () => {
-      expect(reviewInputs['github_token']).toBe('${{ steps.token.outputs.token }}')
-      const fallback = '${{ steps.token.outputs.token || github.token }}'
-      expect(review.env?.['PECOT_GITHUB_COM_TOKEN']).toBe(fallback)
-      expect(finishInputs['token']).toBe(fallback)
-      expect(checkPr.env?.['GH_TOKEN']).toBe(fallback)
+      expect(Object.keys(reviewInputs)).not.toContain('github_token')
+      expect(review.env?.['PECOT_GITHUB_COM_TOKEN']).toBe('${{ github.token }}')
+      expect(finishInputs['token']).toBe('${{ github.token }}')
+      expect(checkPr.env?.['GH_TOKEN']).toBe('${{ github.token }}')
+      expect(checkFirst.env?.['GH_TOKEN']).toBe('${{ github.token }}')
     })
   })
 
@@ -686,7 +684,7 @@ describe('自動レビューの導入の説明', () => {
   })
 
   it('テンプレートの変数と secret の名前が、すべて説明に記載されている', async () => {
-    await explains('導入の説明の網羅のテストです。テンプレートが使う変数と secret の 16 個の名前が、すべて説明にバッククォートつきで記載されていることを確認します。')
+    await explains('導入の説明の網羅のテストです。テンプレートが使う変数と secret の 14 個の名前が、すべて説明にバッククォートつきで記載されていることを確認します。')
     stepSync('変数と secret の名前を説明と比べる', () => {
       const names = new Set(Array.from(active.matchAll(/\b(?:vars|secrets)\.([A-Z][A-Z0-9_]+)/g), match => match[1] ?? ''))
       expect([...names].toSorted((a, b) => a.localeCompare(b))).toEqual([
@@ -696,8 +694,6 @@ describe('自動レビューの導入の説明', () => {
         'PECOT_AGENT_ANTHROPIC_ORGANIZATION_ID',
         'PECOT_AGENT_ANTHROPIC_SERVICE_ACCOUNT_ID',
         'PECOT_AGENT_ANTHROPIC_WORKSPACE_ID',
-        'PECOT_AGENT_APP_CLIENT_ID',
-        'PECOT_AGENT_APP_PRIVATE_KEY',
         'PECOT_REVIEW_ALLOWED_BOTS',
         'PECOT_REVIEW_EFFORT',
         'PECOT_REVIEW_MAX_TURNS',
@@ -744,25 +740,6 @@ describe('自動レビューの導入の説明', () => {
     await explains('導入の説明のテストです。`pecot-review:allowed-tools` と `pecot-review:prepare` の印の名前が、説明に記載されていることを確認します。')
     stepSync('印の名前を説明と比べる', () => {
       for (const area of ['allowed-tools', 'prepare']) expect(document).toContain(`pecot-review:${area}`)
-    })
-  })
-
-  it('自前の App の権限が、説明の「自前の GitHub App」の節と一致する', async () => {
-    await explains('導入の説明の権限のテストです。トークンの発行ステップで要求する権限は、「自前の GitHub App」の節に記載された権限の一覧と一致することを確認します。')
-    stepSync('App の権限を説明と比べる', () => {
-      const appToken = stepUsing('actions/create-github-app-token')
-      const labels = new Map([['pull-requests', 'Pull requests'], ['issues', 'Issues'], ['contents', 'Contents']])
-      const fromTemplate = Object.entries(appToken.with ?? {})
-        .filter(([key]) => key.startsWith('permission-'))
-        .map(([key, access]) => {
-          const name = key.slice('permission-'.length)
-          return `${labels.get(name) ?? name}: ${String(access) === 'write' ? 'read and write' : 'read'}`
-        })
-      const lines = markdownSection(document, '## 自前の GitHub App').split('\n')
-      const permissionLines = lines.slice(lines.findIndex(line => line.includes('App の権限')) + 1)
-        .filter(line => line.startsWith('  - '))
-        .map(line => line.slice('  - '.length))
-      expect(permissionLines).toEqual(fromTemplate)
     })
   })
 })

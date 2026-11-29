@@ -8,6 +8,7 @@ PR を作ると、GitHub Actions の上で w-review のレビューを回し、�
 
 - pecot-workflow の MCP ツール `workflow_install` と `workflow_doctor` があること。呼んで、ツールが見つからないと言われなければよい
 - リポが github.com にあること。GHES では確かめていない（「GHES」の節）
+- Claude の GitHub App を入れられること。組織の方針で入れられないリポと GHES では、自動レビューは動かない
 - モデルの利用の認証を、次のどちらかで用意できること
   - Claude のサブスクリプション（既定）
   - Claude Platform の Workload Identity Federation
@@ -26,9 +27,9 @@ pecot-workflow の MCP ツール `workflow_install`（`name: "review"`）で、�
 
 [Claude の GitHub App](https://github.com/apps/claude) を、雛形を置くリポに入れます。Claude Code の `/install-github-app` からも入れられます。
 
-- インラインコメントは、この App のトークンで投稿する
+- インラインコメントは、この App のトークンで投稿し、`claude[bot]` で付く。指摘の一覧は、実行の `GITHUB_TOKEN` で投稿し、`github-actions[bot]` で付く
 - App のトークンは Contents・Issues・Pull requests の write を持ち、絞れない。エージェントには、書き換えのツールを渡さず、`Bash` は PR を読む `gh pr diff`・`gh pr view` だけを許すことで、リポを書き換えさせない
-- 権限を絞りたいときは、「自前の GitHub App」の節の手順を足す
+- 自動処理の鍵（`PECOT_AGENT_APP_*`）を置いても、投稿者は替わらない
 
 ### 3. モデルの認証の secret を登録する
 
@@ -76,25 +77,6 @@ PR に合言葉のコメントを書くと、もう一度レビューが始ま�
 - 2 巡目以降は、前の指摘が直ったかを先に見て、指摘の一覧に「直った」か「対応」を書く。新しい指摘には、PR の中の通し番号の続きを振る
 - 変えるときは、変数 `PECOT_REVIEW_TRIGGER_PHRASE` を置く
 
-## 自前の GitHub App
-
-インラインコメントのトークンも権限を絞りたい利用者だけが足す手順です。置けば、雛形はこの App のトークンを発行し、Claude の App の代わりに使います。
-
-- App の権限
-  - Pull requests: read and write
-  - Issues: read
-  - Contents: read
-- リポの変数 `PECOT_AGENT_APP_CLIENT_ID` に App の Client ID を置く
-- リポの secret `PECOT_AGENT_APP_PRIVATE_KEY` に秘密鍵を置く
-- App をリポに入れる
-
-雛形は、トークンを発行するときに、上の 2 つの権限だけに絞ります。同じ App をほかの自動処理にも使うときは、インストールで与える権限を、使う自動処理が要る権限の合計にします。
-
-- 引き継ぎのワークフロー（[handoff-workflow.md](handoff-workflow.md)）は同じ変数で同じ App を使い、Issues: read and write も要る。足りないと、トークンの発行が `The permissions requested are not granted to this installation.` で止まる
-
-- インストールで与えた権限は、`workflow_doctor` では読めない。GitHub の App の設定画面の Permissions で確かめる
-- 自前の App では、インラインコメントと指摘の一覧が、どちらも App の名前で付く。Claude の App のときは、インラインコメントが `claude[bot]`、指摘の一覧が `github-actions[bot]` で付く
-
 ## Workload Identity Federation
 
 Claude Platform の組織で払うときの認証です。secret `CLAUDE_CODE_OAUTH_TOKEN` を置かず、次の 4 つの変数を置きます。
@@ -122,9 +104,7 @@ Claude の App を使う構成では、雛形のファイルを足す・変え�
 
 - action が、ワークフローのファイルが既定のブランチと違うことを見て、レビューを飛ばす
 - job は成功で終わり、止まったことを知らせるコメントも付かない。実行の記録に `Workflow validation failed` が出る
-- 雛形を変えた PR は、人がレビューする。自前の App を使う構成なら、自動レビューが動く
-
-自前の App を使う構成では、この確かめはありません。
+- 雛形を変えた PR は、人がレビューする
 
 ## 運用
 
@@ -176,7 +156,7 @@ Context7 は、API キーが無くても使えます。キーを使うと、回�
 Dependabot が起こした実行は、Actions の secret でなく Dependabot の secret を読みます。
 
 1. `PECOT_REVIEW_ALLOWED_BOTS` に `"dependabot[bot]"` を足す
-2. 使うモデルの認証の secret（と、自前の App の秘密鍵）を、Settings > Secrets and variables > Dependabot にも置く
+2. 使うモデルの認証の secret を、Settings > Secrets and variables > Dependabot にも置く
 
 ### 止まったときの読み方
 
@@ -257,7 +237,7 @@ secret の有無だけで切り替わります。雛形は書き換えません�
 
 github.com で確かめた構成です。GHES では確かめていません。
 
-- Claude の GitHub App は github.com の App なので、GHES では自前の App の構成になる
+- Claude の GitHub App は github.com の App で、token の交換先も固定の URL なので、GHES の構成は確かめていない。雛形は自前の App の道を持たない
 - token を渡す環境変数の名前が変わる。名前は `PECOT_GITHUB_<HOST>_TOKEN` で、`<HOST>` はホスト名を大文字にし、ドットをアンダースコアに替えたもの
 - 雛形の Review の step の `env` にある `PECOT_GITHUB_COM_TOKEN` を、その名前に替える。Finish の step の action は、`token` の input を動いているホストの名前の変数に渡すので、替えなくてよい
 - 次の 2 つも前提になる

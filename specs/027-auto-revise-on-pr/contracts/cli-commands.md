@@ -50,7 +50,6 @@
 |---|---|
 | 雛形がある | `missing: .github/workflows/pecot-review.yml` |
 | 雛形の版が新しい | `outdated: workflow template review` |
-| 変数 `PECOT_AGENT_APP_CLIENT_ID` があるときに、secret `PECOT_AGENT_APP_PRIVATE_KEY` もある | `missing: secret PECOT_AGENT_APP_PRIVATE_KEY` |
 | secret `CLAUDE_CODE_OAUTH_TOKEN` か、Workload Identity Federation の 4 つの変数がある | `missing: secret CLAUDE_CODE_OAUTH_TOKEN or variables PECOT_AGENT_ANTHROPIC_*` |
 
 - 全部そろっていれば成功、1 つでも足りなければ失敗

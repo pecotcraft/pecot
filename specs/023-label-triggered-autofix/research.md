@@ -61,6 +61,7 @@ spec 023 が決めた仕組み（起動ラベル・`gate` と `run` の 2 つの
 
 - Decision: 利用者が自前の GitHub App を作り、`actions/create-github-app-token` で出したトークン 1 本を使う。名前は共通の `PECOT_AGENT_APP_CLIENT_ID`（変数）と `PECOT_AGENT_APP_PRIVATE_KEY`（secret）だ。発行のときに `permission-*` で、job に要る権限だけに絞る
 - Rationale: 自動レビューでは自前の App は任意だが、この自動処理では必須のままだ。Claude の App にも `GITHUB_TOKEN` にも Projects の権限が無く、ボードの進行の欄と待ちの値を書けないためだ
+- 2026-11-29、#941: 自動レビューと引き継ぎは、自前の App の道を外した。自動処理の鍵（`PECOT_AGENT_APP_*`）を置くと、投稿者が替わるため。この自動処理の決めは変わらない
 
 | トークン | ボードの更新 | PR の CI の起動 | 寿命 |
 |---|---|---|---|
@@ -85,7 +86,7 @@ spec 023 が決めた仕組み（起動ラベル・`gate` と `run` の 2 つの
 | `run` | Actions: read | 落ちた CI のログの取得 |
 | `run` | Organization の Projects: write | 進行の欄と既定の Status の書き込み。入力は `permission-organization-projects`（`actions/create-github-app-token` v3.3.0） |
 
-- App にインストールで与える権限は、`run` の表と、自動レビューの権限（Pull requests: write、Contents: read）との合計にする。自動レビューも自前の App を使うときのためだ
+- App にインストールで与える権限は、`run` の表と、自動レビューの権限（Pull requests: write、Contents: read）との合計にする。自動レビューは自前の App を使わなくなったので、今は `run` の表だけで足りる（#941）
 - 制約: user 所有のボードは、初版の対象にしない。GitHub App の権限の表に user の Projects の項目が無い。導入手順に書く
 - 制約: App の作成と organization へのインストールは、利用者が画面で行う。CLI は手順を示すだけだ
 - 制約: 複数のボードに入ったリポでの指定は、#640（#660）の形に合わせる。変数 `PECOT_AUTO_PROJECT` を、CLI には `--project`、スキルには `project=<名前>` で渡す
