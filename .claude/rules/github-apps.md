@@ -15,7 +15,12 @@ App や鍵を足す・変えるときは、先にこのページの表を読み�
    - Lambda の環境変数も、役割ごとの値は `PECOT_<役割>_` で始める
 3. 例外は、外の仕組みが名前を決めているものだけにする。今は `CLAUDE_CODE_OAUTH_TOKEN` だけで、claude-code-action の公式の導入（`/install-github-app`）がこの名前で作る
 4. 同じ役割を本番と試験環境に分けるときは、App を `pecot-<役割>` と `pecot-<役割>-sandbox` に分け、鍵の名前は同じにする。どちらの値かは、置くリポで分かれる
-5. 鍵は、その鍵を使うワークフローのあるリポに置く。試験環境の App と鍵は `pecotcraft/pecot-sandbox` だけに置き、このリポには置かない
+5. 鍵は、その鍵を使うワークフローのあるリポから読める所に置く。値がリポで違う鍵は、使うリポに置く。同じ値を複数のリポで使う鍵は、組織の Actions の secret・variable に 1 つ置く。試験環境の App と鍵は `pecotcraft/pecot-sandbox` だけに置き、このリポには置かない
+   - 組織に置く鍵の公開先は「Selected repositories」にして、使うリポだけを選ぶ
+   - GitHub Free の組織では、private のリポから組織の secret・variable を読めない。その場合は、値が同じでも使うリポに置く
+   - 組織に置いた鍵と同じ名前の鍵を、リポ・Environment に置かない。同じ名前の鍵は下の階層の値が使われ、組織の値は使われない
+   - 6 番で Environment に置く鍵は、値が同じでもリポごとの Environment に置く。組織には Environment が無い
+   - 7 番の Dependabot の secret も、値が同じなら組織の Dependabot の secret に置く。Actions の secret は、Dependabot の起こす run から読めない
 6. リポの中で、main の決まった job だけに渡す鍵は、役割の名前の Environment に置く。ほかはリポの Actions に置く
    - job の `if` で読む variable は、リポの Actions に置く。Environment には置かない
 7. Dependabot の起こす run で読む鍵は、Dependabot の secret に、Client ID も含めて置く
@@ -55,10 +60,10 @@ Lambda の SSM の鍵は、Actions の鍵とは別に作った秘密鍵です。
 
 ## 試験環境（`pecotcraft/pecot-sandbox`）
 
-| 役割 | App・PAT | 名前 | 使うもの |
-|:---|:---|:---|:---|
-| agent | `pecot-agent-sandbox` | `PECOT_AGENT_APP_*` | 配布物の写し |
-| board-sync | `pecot-board-sync-sandbox` | `PECOT_BOARD_SYNC_APP_*` | `pecot-board-sync.yml` の写し |
-| attach | PAT | `PECOT_ATTACH_TOKEN` | `pecot-github-ops.yml` の写し |
-| モデル | — | `CLAUDE_CODE_OAUTH_TOKEN`・`PECOT_AGENT_ANTHROPIC_*` | 配布物の写し |
-| sandbox-ops | `pecot-sandbox-ops` | `PECOT_SANDBOX_OPS_APP_CLIENT_ID`・`PECOT_SANDBOX_OPS_APP_PRIVATE_KEY` | 試験環境だけの `sandbox-ops.yml` |
+| 役割 | App・PAT | 名前 | 置き場所 | 使うもの |
+|:---|:---|:---|:---|:---|
+| agent | `pecot-agent-sandbox` | `PECOT_AGENT_APP_*` | リポ | 配布物の写し |
+| board-sync | `pecot-board-sync-sandbox` | `PECOT_BOARD_SYNC_APP_*` | リポ | `pecot-board-sync.yml` の写し |
+| attach | PAT | `PECOT_ATTACH_TOKEN` | リポ | `pecot-github-ops.yml` の写し |
+| モデル | — | `CLAUDE_CODE_OAUTH_TOKEN`・`PECOT_AGENT_ANTHROPIC_*` | `CLAUDE_CODE_OAUTH_TOKEN` は組織の secret で、`pecotcraft/pecot` と同じ値。`PECOT_AGENT_ANTHROPIC_*` はリポ | 配布物の写し |
+| sandbox-ops | `pecot-sandbox-ops` | `PECOT_SANDBOX_OPS_APP_CLIENT_ID`・`PECOT_SANDBOX_OPS_APP_PRIVATE_KEY` | リポ | 試験環境だけの `sandbox-ops.yml` |
