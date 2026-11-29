@@ -21,7 +21,8 @@
 #     project-link: Organization projects (write) and Contents (write).
 #     release-create: Contents (write). Releases made with the GITHUB_TOKEN start no workflow, so on: release would not run.
 #     workflow-doctor: Secrets (read) and Variables (read). It reads only the names, never the values.
-#       With params.project, also Organization projects (read). It reads whether the built-in workflows of that board are on.
+#       With params.project, also Organization projects (write). It reads whether the built-in workflows of that board are on.
+#       GitHub returns these workflows only to a token with write access to the board.
 #       It also returns the variables PECOT_AUTO_LABEL and PECOT_AUTO_PROJECT.
 #       workflow_doctor uses them to check the setup of pecot-auto.yml.
 #   The App token covers only this repository.
@@ -147,7 +148,7 @@ jobs:
           private-key: ${{ secrets.PECOT_AGENT_APP_PRIVATE_KEY }}
           owner: ${{ github.repository_owner }}
           repositories: ${{ inputs.operation != 'project-link' && github.event.repository.name || '' }}
-          permission-organization-projects: ${{ contains(fromJSON('["project-fields","project-view","project-link"]'), inputs.operation) && 'write' || (inputs.operation == 'workflow-doctor' && fromJSON(inputs.params || '{}').project && 'read') || '' }}
+          permission-organization-projects: ${{ contains(fromJSON('["project-fields","project-view","project-link"]'), inputs.operation) && 'write' || (inputs.operation == 'workflow-doctor' && fromJSON(inputs.params || '{}').project && 'write') || '' }}
           permission-contents: ${{ contains(fromJSON('["project-link","release-create"]'), inputs.operation) && 'write' || '' }}
           permission-secrets: ${{ inputs.operation == 'workflow-doctor' && 'read' || '' }}
           # create-github-app-token v3.4.0 does not declare this input and warns. The permission is still granted.

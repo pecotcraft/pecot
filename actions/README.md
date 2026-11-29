@@ -28,7 +28,7 @@
 | `project-view` | `project`・`name`・`column`・`row` | `created`・`number`・`url` | App（Organization projects: write） |
 | `project-link` | `project`・`repo`（省くとこのリポ） | `project`・`repo`・`status`（`linked`・`already_linked`） | App（Organization projects: write・Contents: write） |
 | `repo-settings` | なし | `delete_branch_on_merge`・`default_branch`・`owner_type` | `GITHUB_TOKEN` |
-| `workflow-doctor` | `project`（省ける。ボードの番号） | `secrets`・`variables`（名前と `complete`）・`workflows`（置いた雛形の目印）・`trigger_label`（起動ラベルの名前）・`auto_project`（変数 `PECOT_AUTO_PROJECT` の値。空なら無い）。`project` を渡すと、`project_workflows`（`project` と、既定の自動化の `name`・`enabled`）か、読めなかった理由の `project_workflows_error` | App（Secrets: read・Variables: read。`project` を渡すと Organization の Projects: read も） |
+| `workflow-doctor` | `project`（省ける。ボードの番号） | `secrets`・`variables`（名前と `complete`）・`workflows`（置いた雛形の目印）・`trigger_label`（起動ラベルの名前）・`auto_project`（変数 `PECOT_AUTO_PROJECT` の値。空なら無い）。`project` を渡すと、`project_workflows`（`project` と、既定の自動化の `name`・`enabled`）か、読めなかった理由の `project_workflows_error` | App（Secrets: read・Variables: read。`project` を渡すと Organization の Projects: write も。GitHub は、ボードの自動化を書ける token にだけ返す） |
 | `release-create` | `tag`・`sha`・`body`・`name`（省くとタグ）・`prerelease` | `id`・`tag`・`url` | App（Contents: write） |
 | `pr-attach` | `pr`・`branch`（`pecot-attach/<ID>`） | `pr`・`files`・`deleted_branches` | fine-grained PAT（アップロードと本文の書き換え）と `GITHUB_TOKEN`（ブランチの読み取りと削除） |
 | `markdown-render` | `branch`（`pecot-render/<ID>`） | `branch`・`sha`・`files`（`markdown`・`html` の組）・`deleted_branches` | `GITHUB_TOKEN`（Contents: write） |

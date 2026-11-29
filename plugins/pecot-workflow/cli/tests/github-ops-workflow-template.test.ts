@@ -122,7 +122,7 @@ describe('github-ops のワークフローの雛形', () => {
         'private-key': '${{ secrets.PECOT_AGENT_APP_PRIVATE_KEY }}',
         'owner': '${{ github.repository_owner }}',
         'repositories': '${{ inputs.operation != \'project-link\' && github.event.repository.name || \'\' }}',
-        'permission-organization-projects': '${{ contains(fromJSON(\'["project-fields","project-view","project-link"]\'), inputs.operation) && \'write\' || (inputs.operation == \'workflow-doctor\' && fromJSON(inputs.params || \'{}\').project && \'read\') || \'\' }}',
+        'permission-organization-projects': '${{ contains(fromJSON(\'["project-fields","project-view","project-link"]\'), inputs.operation) && \'write\' || (inputs.operation == \'workflow-doctor\' && fromJSON(inputs.params || \'{}\').project && \'write\') || \'\' }}',
         'permission-contents': '${{ contains(fromJSON(\'["project-link","release-create"]\'), inputs.operation) && \'write\' || \'\' }}',
         'permission-secrets': '${{ inputs.operation == \'workflow-doctor\' && \'read\' || \'\' }}',
         'permission-actions-variables': '${{ inputs.operation == \'workflow-doctor\' && \'read\' || \'\' }}',
@@ -132,7 +132,7 @@ describe('github-ops のワークフローの雛形', () => {
 
   it.for([
     { operation: 'project-fields', params: '{"project":3,"changes":[]}', expected: 'write' },
-    { operation: 'workflow-doctor', params: '{"project":3}', expected: 'read' },
+    { operation: 'workflow-doctor', params: '{"project":3}', expected: 'write' },
     { operation: 'workflow-doctor', params: '{}', expected: '' },
     { operation: 'workflow-doctor', params: '', expected: '' },
     { operation: 'repo-settings', params: '{"project":3}', expected: '' },
