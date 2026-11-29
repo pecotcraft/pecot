@@ -38,11 +38,11 @@
   - `/reload-plugins` は、`--plugin-dir` で渡したディレクトリの直しを読み込む。#454 の古い版は、直した checkout と別の checkout を読み込んだときと同じ現れ方だ（R11-1）。手順には、直した作業ツリーの絶対パスを渡すことを書く
   - GitHub Copilot CLI の `--plugin-dir` は、スキル・フック・エージェント・MCP サーバを読む。同じ名前の版を入れて有効にしていると、フックだけは両方の版が登録される（R11-2）。手順には、`COPILOT_PLUGIN_DIR_ONLY=true` を付けて `--plugin-dir` の版だけを読ませることを書く（T052）
 
-## R3. そろえる設定の比べ方（FR-017、FR-001〜008）
+## R3. そろえる設定の比べ方（FR-017、FR-001〜008、FR-033）
 
 - Decision: 比べるスクリプトを `.githooks/scripts/` に 1 本置く。このリポと検証用の設定を API で読み、ずれた項目と両方の値を出す。直さない
   - #562 で、置き場を `plugins/pecot-workflow/scripts/sandbox/` に移した
-- Decision: 比べる項目と、比べない項目とその訳を、スクリプトの隣の 1 つのファイルに書く。spec の FR-001〜008 の表と同じ中身にする
+- Decision: 比べる項目と、比べない項目とその訳を、スクリプトの隣の 1 つのファイルに書く。spec の FR-001〜008 と FR-033 の表と同じ中身にする
 - Decision: 比べは、検証用で確かめを流す手順の最初に行う。PR ごとの CI には入れない
 - Rationale:
   - ruleset とボードの設定は、GitHub の画面か API で変わる。リポの中のファイルではないので、PR の差分からは変化が分からない。流す直前に比べるのが、ずれを踏まない確かな時機だ
@@ -55,7 +55,7 @@
 | マージ方式 | `GET /repos/{owner}/{repo}` の `allow_squash_merge`・`allow_merge_commit`・`allow_rebase_merge`・`allow_auto_merge`・`delete_branch_on_merge` | `id`・名前・URL・日時・件数 |
 | ruleset | `GET /repos/{owner}/{repo}/rulesets/{id}` の `rules`・`conditions`・`enforcement` | `id`・`node_id`・`source`・`_links`・日時・`bypass_actors[].actor_id`・`integration_id` |
 | ボードの項目と値 | Projects の項目の名前・型・選択肢の名前と並び | 項目と選択肢の `id`・色・説明・日時 |
-| 置いてある自動化 | `.github/workflows/` の `ci.yml`・`codeql.yml` の有無と、`pecot-board-sync.yml`・`pecot-github-ops.yml`・`pecot-handoff.yml`・`pecot-review.yml` の有無と中身 | `ci.yml`・`codeql.yml` の中身 |
+| 置いてある自動化 | `.github/workflows/` の `ci.yml`・`codeql.yml` の有無と、`pecot-auto.yml`・`pecot-board-sync.yml`・`pecot-github-ops.yml`・`pecot-handoff.yml`・`pecot-review.yml` の有無と中身 | `ci.yml`・`codeql.yml` の中身。写しの `# pecot-<名前>:<区切り>:begin`〜`:end` の囲みの中身（FR-033） |
 
 - Alternatives considered:
   - org の ruleset を 1 つ作って両方のリポに当てる。ずれが起きなくなるが、Team 以上のプランが要る。`pecotcraft` のプランは確かめていない。退ける
