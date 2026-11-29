@@ -21,6 +21,7 @@ import type {
   SlideSyncFsAdapter,
 } from '../sync.js'
 import { explains } from '../../../../tests/_helpers/explains.js'
+import { step, stepSync } from '../../../../tests/_helpers/step.js'
 
 interface FakeFsState {
   exists: boolean
@@ -119,35 +120,49 @@ describe('assertTalkDirectory', () => {
   it('talk-dir の指定が絶対パスでない場合は、理由 relative-dir の使い方エラーを返す', async () => {
     await explains('talk-dir を検証する `assertTalkDirectory` のテストです。`relative/p` のような相対パスを渡した場合に、`SlideSyncUsageError` が発生し、理由が `relative-dir` になることを確認します。')
     const { adapter } = buildFs(FS_OK)
-    await expect(assertTalkDirectory('relative/p', adapter)).rejects.toBeInstanceOf(SlideSyncUsageError)
-    await expect(assertTalkDirectory('relative/p', adapter)).rejects.toMatchObject({ reason: 'relative-dir' })
+    const thrown = await step('相対パスの talk-dir を検証する', () => rejectionOf(assertTalkDirectory('relative/p', adapter)))
+    stepSync('使い方エラーと理由 relative-dir を比べる', () => {
+      expect(thrown).toBeInstanceOf(SlideSyncUsageError)
+      expect(thrown).toMatchObject({ reason: 'relative-dir' })
+    })
   })
 
   it('指定した dir が存在しない場合は、理由 dir-not-found の実行エラーを返す', async () => {
     await explains('talk-dir を検証する `assertTalkDirectory` のテストです。指定したディレクトリが存在しない場合に、`SlideSyncRuntimeError` が発生し、理由が `dir-not-found` になることを確認します。')
     const { adapter } = buildFs({ exists: false, isDirectory: false, hasSlidesMd: false })
-    await expect(assertTalkDirectory('/abs/missing', adapter)).rejects.toBeInstanceOf(SlideSyncRuntimeError)
-    await expect(assertTalkDirectory('/abs/missing', adapter)).rejects.toMatchObject({ reason: 'dir-not-found' })
+    const thrown = await step('存在しない dir を検証する', () => rejectionOf(assertTalkDirectory('/abs/missing', adapter)))
+    stepSync('実行エラーと理由 dir-not-found を比べる', () => {
+      expect(thrown).toBeInstanceOf(SlideSyncRuntimeError)
+      expect(thrown).toMatchObject({ reason: 'dir-not-found' })
+    })
   })
 
   it('指定したパスがファイルの場合は、理由 not-a-directory の実行エラーを返す', async () => {
     await explains('talk-dir を検証する `assertTalkDirectory` のテストです。指定したパスがディレクトリでなくファイルの場合に、`SlideSyncRuntimeError` が発生し、理由が `not-a-directory` になることを確認します。')
     const { adapter } = buildFs({ exists: true, isDirectory: false, hasSlidesMd: false })
-    await expect(assertTalkDirectory('/abs/file', adapter)).rejects.toBeInstanceOf(SlideSyncRuntimeError)
-    await expect(assertTalkDirectory('/abs/file', adapter)).rejects.toMatchObject({ reason: 'not-a-directory' })
+    const thrown = await step('ファイルのパスを検証する', () => rejectionOf(assertTalkDirectory('/abs/file', adapter)))
+    stepSync('実行エラーと理由 not-a-directory を比べる', () => {
+      expect(thrown).toBeInstanceOf(SlideSyncRuntimeError)
+      expect(thrown).toMatchObject({ reason: 'not-a-directory' })
+    })
   })
 
   it('dir に slides.md が存在しない場合は、理由 not-talk-dir の実行エラーを返す', async () => {
     await explains('talk-dir を検証する `assertTalkDirectory` のテストです。`slides.md` が存在しないディレクトリを渡した場合に、`SlideSyncRuntimeError` が発生し、理由が `not-talk-dir` になることを確認します。')
     const { adapter } = buildFs({ exists: true, isDirectory: true, hasSlidesMd: false })
-    await expect(assertTalkDirectory('/abs/d', adapter)).rejects.toBeInstanceOf(SlideSyncRuntimeError)
-    await expect(assertTalkDirectory('/abs/d', adapter)).rejects.toMatchObject({ reason: 'not-talk-dir' })
+    const thrown = await step('slides.md の無い dir を検証する', () => rejectionOf(assertTalkDirectory('/abs/d', adapter)))
+    stepSync('実行エラーと理由 not-talk-dir を比べる', () => {
+      expect(thrown).toBeInstanceOf(SlideSyncRuntimeError)
+      expect(thrown).toMatchObject({ reason: 'not-talk-dir' })
+    })
   })
 
   it('絶対パスのディレクトリに slides.md が存在する場合は、エラーなく完了する', async () => {
     await explains('talk-dir を検証する `assertTalkDirectory` のテストです。絶対パスで、ディレクトリが存在し、`slides.md` もある場合に、例外が発生せず `undefined` で完了することを確認します。')
     const { adapter } = buildFs(FS_OK)
-    await expect(assertTalkDirectory('/abs/d', adapter)).resolves.toBeUndefined()
+    await step('slides.md のある dir を検証し、undefined で完了することを比べる', async () => {
+      await expect(assertTalkDirectory('/abs/d', adapter)).resolves.toBeUndefined()
+    })
   })
 })
 
@@ -160,23 +175,25 @@ describe('runSlideSync (移行前の talk-dir に --theme を付ける)', () => 
       return Promise.resolve(PREPARED)
     })
 
-    const summary = await runSlideSync(
+    const summary = await step('--theme を付けて移行前の talk-dir を同期する', () => runSlideSync(
       { directory: '/abs/my-talk', nodeModulesOnly: false, theme: 'git+https://example.com/org/theme.git#v1.0.0' },
       buildDependencies(fs.adapter, { prepareTheme }),
-    )
+    ))
 
-    expect(prepareTheme).toHaveBeenCalledExactlyOnceWith('git+https://example.com/org/theme.git#v1.0.0', '/abs/my-talk')
-    expect(fs.events).toStrictEqual([
-      'prepare', 'readSlidesMd', 'remove', 'writeSlidesMd', 'writePackageJson', 'generated', 'link',
-    ])
-    expect(summary).toStrictEqual({
-      directory: '/abs/my-talk',
-      nodeModulesTarget: '/abs/plugin/node_modules',
-      nodeModulesOnly: false,
-      mode: 'migrate',
-      theme: { name: PREPARED.name, spec: PREPARED.spec, directory: PREPARED.directory },
-      removed: ['layouts', 'components'],
-      warnings: ['宣言の警告'],
+    stepSync('処理の順とまとめを比べる', () => {
+      expect(prepareTheme).toHaveBeenCalledExactlyOnceWith('git+https://example.com/org/theme.git#v1.0.0', '/abs/my-talk')
+      expect(fs.events).toStrictEqual([
+        'prepare', 'readSlidesMd', 'remove', 'writeSlidesMd', 'writePackageJson', 'generated', 'link',
+      ])
+      expect(summary).toStrictEqual({
+        directory: '/abs/my-talk',
+        nodeModulesTarget: '/abs/plugin/node_modules',
+        nodeModulesOnly: false,
+        mode: 'migrate',
+        theme: { name: PREPARED.name, spec: PREPARED.spec, directory: PREPARED.directory },
+        removed: ['layouts', 'components'],
+        warnings: ['宣言の警告'],
+      })
     })
   })
 
@@ -184,18 +201,20 @@ describe('runSlideSync (移行前の talk-dir に --theme を付ける)', () => 
     await explains('移行前の talk-dir に `--theme` を指定して同期する `runSlideSync` のテストです。`slides.md` の `theme:` がテーマ名に変わり、`package.json` の `dependencies` がそのテーマ 1 つだけになることを確認します。')
     const fs = buildFs(FS_OK)
 
-    await runSlideSync(
+    await step('テーマを指定して移行前の talk-dir を同期する', () => runSlideSync(
       { directory: '/abs/my-talk', nodeModulesOnly: false, theme: 'git+https://example.com/org/theme.git#v1.0.0' },
       buildDependencies(fs.adapter),
-    )
+    ))
 
-    expect(fs.written.slidesMd).toBe('---\ntheme: slidev-theme-sample\ntitle: Demo\n---\n')
-    expect(JSON.parse(fs.written.packageJson ?? '')).toStrictEqual({
-      name: 'my-talk',
-      version: '0.0.0',
-      private: true,
-      type: 'module',
-      dependencies: { 'slidev-theme-sample': PREPARED.spec },
+    stepSync('書き換えた slides.md と package.json を比べる', () => {
+      expect(fs.written.slidesMd).toBe('---\ntheme: slidev-theme-sample\ntitle: Demo\n---\n')
+      expect(JSON.parse(fs.written.packageJson ?? '')).toStrictEqual({
+        name: 'my-talk',
+        version: '0.0.0',
+        private: true,
+        type: 'module',
+        dependencies: { 'slidev-theme-sample': PREPARED.spec },
+      })
     })
   })
 
@@ -205,30 +224,34 @@ describe('runSlideSync (移行前の talk-dir に --theme を付ける)', () => 
     const linkNodeModules = vi.fn(() => Promise.resolve({ nodeModulesTarget: '/abs/plugin/node_modules', entries: 3 }))
     const fs = buildFs(FS_OK, { syncGeneratedFiles, linkNodeModules })
 
-    await runSlideSync(
+    await step('テーマ名を渡して移行前の talk-dir を同期する', () => runSlideSync(
       { directory: '/abs/my-talk', nodeModulesOnly: false, theme: 'git+https://example.com/org/theme.git#v1.0.0' },
       buildDependencies(fs.adapter),
-    )
+    ))
 
-    expect(syncGeneratedFiles).toHaveBeenCalledExactlyOnceWith('/abs/my-talk', { themeName: 'slidev-theme-sample' })
-    expect(linkNodeModules).toHaveBeenCalledExactlyOnceWith(
-      '/abs/my-talk',
-      '/abs/plugin',
-      [{ name: 'slidev-theme-sample', directory: '/store/abc/v1.0.0/package' }],
-    )
+    stepSync('生成ファイルとリンクに渡した引数を比べる', () => {
+      expect(syncGeneratedFiles).toHaveBeenCalledExactlyOnceWith('/abs/my-talk', { themeName: 'slidev-theme-sample' })
+      expect(linkNodeModules).toHaveBeenCalledExactlyOnceWith(
+        '/abs/my-talk',
+        '/abs/plugin',
+        [{ name: 'slidev-theme-sample', directory: '/store/abc/v1.0.0/package' }],
+      )
+    })
   })
 
   it('slides.md の theme: がパス形式の talk-dir も、移行前として同じ手順で移行する', async () => {
     await explains('移行前の talk-dir に `--theme` を指定して同期する `runSlideSync` のテストです。`theme: ./theme` のようにパス形式の場合に、まとめの `mode` が `migrate` になり、`slides.md` がテーマ名に書き換わることを確認します。')
     const fs = buildFs({ ...FS_OK, slidesMd: '---\ntheme: ./theme\n---\n' })
 
-    const summary = await runSlideSync(
+    const summary = await step('パス形式のテーマの talk-dir を同期する', () => runSlideSync(
       { directory: '/abs/my-talk', nodeModulesOnly: false, theme: 'file:/abs/theme' },
       buildDependencies(fs.adapter, { kind: 'legacy' }),
-    )
+    ))
 
-    expect(summary.mode).toBe('migrate')
-    expect(fs.written.slidesMd).toBe('---\ntheme: slidev-theme-sample\n---\n')
+    stepSync('mode と書き換えた slides.md を比べる', () => {
+      expect(summary.mode).toBe('migrate')
+      expect(fs.written.slidesMd).toBe('---\ntheme: slidev-theme-sample\n---\n')
+    })
   })
 
   it('取得の失敗は原因の文言のまま返し、削除と書き込みを行わない', async () => {
@@ -236,49 +259,61 @@ describe('runSlideSync (移行前の talk-dir に --theme を付ける)', () => 
     const fs = buildFs(FS_OK)
     const failure = new ThemeFetchError('タグ名を確認してください', 'tag')
 
-    const thrown = await rejectionOf(runSlideSync(
+    const thrown = await step('取得に失敗するテーマで同期する', () => rejectionOf(runSlideSync(
       { directory: '/abs/my-talk', nodeModulesOnly: false, theme: 'git+https://example.com/org/theme.git#v9' },
       buildDependencies(fs.adapter, { prepareTheme: () => Promise.reject(failure) }),
-    ))
+    )))
 
-    expect(thrown).toBe(failure)
-    expect(fs.events).toStrictEqual([])
+    stepSync('取得の例外と呼ばれなかった副作用を比べる', () => {
+      expect(thrown).toBe(failure)
+      expect(fs.events).toStrictEqual([])
+    })
   })
 
   it('slides.md を読み込めない場合は、削除の前に理由 migrate-failed で処理を止める', async () => {
     await explains('移行前の talk-dir に `--theme` を指定して同期する `runSlideSync` のテストです。`slides.md` の読み込みが失敗した場合に、理由 `migrate-failed` の `SlideSyncRuntimeError` が発生し、削除などの処理が呼ばれないことを確認します。')
     const fs = buildFs(FS_OK, { readSlidesMd: () => Promise.reject(new Error('EACCES')) })
 
-    await expect(runSlideSync(
+    const thrown = await step('slides.md を読めない状態で同期する', () => rejectionOf(runSlideSync(
       { directory: '/abs/my-talk', nodeModulesOnly: false, theme: 'file:/abs/theme' },
       buildDependencies(fs.adapter),
-    )).rejects.toMatchObject({ name: 'SlideSyncRuntimeError', reason: 'migrate-failed' })
-    expect(fs.events).toStrictEqual([])
+    )))
+    stepSync('例外の理由 migrate-failed を比べる', () => {
+      expect(thrown).toMatchObject({ name: 'SlideSyncRuntimeError', reason: 'migrate-failed' })
+    })
+    stepSync('呼ばれた副作用が無いことを比べる', () => {
+      expect(fs.events).toStrictEqual([])
+    })
   })
 
   it('テンプレートの削除に失敗した場合は、migrate-failed のエラーに包み、node_modules にリンクを張らない', async () => {
     await explains('移行前の talk-dir に `--theme` を指定して同期する `runSlideSync` のテストです。削除が失敗した場合に、元のメッセージを含む理由 `migrate-failed` の `SlideSyncRuntimeError` が発生し、後続の書き込みとリンクが呼ばれないことを確認します。')
     const fs = buildFs(FS_OK, { removeTemplateEntries: () => Promise.reject(new Error('rm boom')) })
 
-    const thrown = await rejectionOf(runSlideSync(
+    const thrown = await step('削除に失敗する状態で同期する', () => rejectionOf(runSlideSync(
       { directory: '/abs/my-talk', nodeModulesOnly: false, theme: 'file:/abs/theme' },
       buildDependencies(fs.adapter),
-    ))
+    )))
 
-    expect(thrown).toBeInstanceOf(SlideSyncRuntimeError)
-    expect(thrown).toMatchObject({ reason: 'migrate-failed' })
-    expect(thrown instanceof Error ? thrown.message : '').toContain('rm boom')
-    expect(fs.events).toStrictEqual(['readSlidesMd'])
+    stepSync('包んだ例外と呼ばれた副作用を比べる', () => {
+      expect(thrown).toBeInstanceOf(SlideSyncRuntimeError)
+      expect(thrown).toMatchObject({ reason: 'migrate-failed' })
+      expect(thrown instanceof Error ? thrown.message : '').toContain('rm boom')
+      expect(fs.events).toStrictEqual(['readSlidesMd'])
+    })
   })
 
   it('生成ファイルの書き込みに失敗した場合も、migrate-failed のエラーに包む', async () => {
     await explains('移行前の talk-dir に `--theme` を指定して同期する `runSlideSync` のテストです。生成ファイルの同期が失敗した場合に、理由 `migrate-failed` のエラーが発生することを確認します。')
     const fs = buildFs(FS_OK, { syncGeneratedFiles: () => Promise.reject(new Error('disk full')) })
 
-    await expect(runSlideSync(
+    const thrown = await step('生成ファイルの書き込みに失敗する状態で同期する', () => rejectionOf(runSlideSync(
       { directory: '/abs/my-talk', nodeModulesOnly: false, theme: 'file:/abs/theme' },
       buildDependencies(fs.adapter),
-    )).rejects.toMatchObject({ reason: 'migrate-failed' })
+    )))
+    stepSync('例外の理由 migrate-failed を比べる', () => {
+      expect(thrown).toMatchObject({ reason: 'migrate-failed' })
+    })
   })
 
   it('--theme を指定しない場合は、理由 theme-required の使い方エラーを返し、取得と削除をしない', async () => {
@@ -286,28 +321,33 @@ describe('runSlideSync (移行前の talk-dir に --theme を付ける)', () => 
     const fs = buildFs(FS_OK)
     const prepareTheme = vi.fn<SlideSyncDependencies['prepareTheme']>()
 
-    const thrown = await rejectionOf(runSlideSync(
+    const thrown = await step('--theme を付けずに移行前の talk-dir を同期する', () => rejectionOf(runSlideSync(
       { directory: '/abs/my-talk', nodeModulesOnly: false },
       buildDependencies(fs.adapter, { prepareTheme }),
-    ))
+    )))
 
-    expect(thrown).toBeInstanceOf(SlideSyncUsageError)
-    expect(thrown).toMatchObject({ reason: 'theme-required' })
-    const message = thrown instanceof Error ? thrown.message : ''
-    expect(message).toContain('slide_sync with dir: /abs/my-talk, theme: <theme-spec>')
-    expect(message).toContain('slide_sync')
-    expect(prepareTheme).not.toHaveBeenCalled()
-    expect(fs.events).toStrictEqual([])
+    stepSync('使い方エラーと呼ばれなかった処理を比べる', () => {
+      expect(thrown).toBeInstanceOf(SlideSyncUsageError)
+      expect(thrown).toMatchObject({ reason: 'theme-required' })
+      const message = thrown instanceof Error ? thrown.message : ''
+      expect(message).toContain('slide_sync with dir: /abs/my-talk, theme: <theme-spec>')
+      expect(message).toContain('slide_sync')
+      expect(prepareTheme).not.toHaveBeenCalled()
+      expect(fs.events).toStrictEqual([])
+    })
   })
 
   it('node_modules のリンクで想定外の例外が発生した場合は、symlink-failed のエラーに包む', async () => {
     await explains('移行前の talk-dir に `--theme` を指定して同期する `runSlideSync` のテストです。`linkNodeModules` が通常の `Error` を投げた場合に、`SlideSyncRuntimeError` に包まれ、理由が `symlink-failed` になることを確認します。')
     const fs = buildFs(FS_OK, { linkNodeModules: () => Promise.reject(new Error('symlink boom')) })
 
-    await expect(runSlideSync(
+    const thrown = await step('リンクを想定外の例外で失敗させて同期する', () => rejectionOf(runSlideSync(
       { directory: '/abs/my-talk', nodeModulesOnly: false, theme: 'file:/abs/theme' },
       buildDependencies(fs.adapter),
-    )).rejects.toMatchObject({ name: 'SlideSyncRuntimeError', reason: 'symlink-failed' })
+    )))
+    stepSync('例外の理由 symlink-failed を比べる', () => {
+      expect(thrown).toMatchObject({ name: 'SlideSyncRuntimeError', reason: 'symlink-failed' })
+    })
   })
 })
 
@@ -318,22 +358,24 @@ describe('runSlideSync (--node-modules-only)', () => {
     const fs = buildFs(FS_OK, { linkNodeModules })
     const prepareTheme = vi.fn<SlideSyncDependencies['prepareTheme']>()
 
-    const summary = await runSlideSync(
+    const summary = await step('--node-modules-only で移行前の talk-dir を同期する', () => runSlideSync(
       { directory: '/abs/d', nodeModulesOnly: true },
       buildDependencies(fs.adapter, { prepareTheme }),
-    )
+    ))
 
-    expect(linkNodeModules).toHaveBeenCalledExactlyOnceWith('/abs/d', '/abs/plugin', [])
-    expect(prepareTheme).not.toHaveBeenCalled()
-    expect(fs.events).toStrictEqual([])
-    expect(summary).toStrictEqual({
-      directory: '/abs/d',
-      nodeModulesTarget: '/abs/plugin/node_modules',
-      nodeModulesOnly: true,
-      mode: 'relink',
-      theme: undefined,
-      removed: [],
-      warnings: [],
+    stepSync('リンクの引数とまとめを比べる', () => {
+      expect(linkNodeModules).toHaveBeenCalledExactlyOnceWith('/abs/d', '/abs/plugin', [])
+      expect(prepareTheme).not.toHaveBeenCalled()
+      expect(fs.events).toStrictEqual([])
+      expect(summary).toStrictEqual({
+        directory: '/abs/d',
+        nodeModulesTarget: '/abs/plugin/node_modules',
+        nodeModulesOnly: true,
+        mode: 'relink',
+        theme: undefined,
+        removed: [],
+        warnings: [],
+      })
     })
   })
 
@@ -341,14 +383,16 @@ describe('runSlideSync (--node-modules-only)', () => {
     await explains('`--node-modules-only` を指定して同期する `runSlideSync` のテストです。`--theme` も渡した場合に、理由 `theme-with-node-modules-only` の `SlideSyncUsageError` が発生し、書き込みなどが呼ばれないことを確認します。')
     const fs = buildFs(FS_OK)
 
-    const thrown = await rejectionOf(runSlideSync(
+    const thrown = await step('--node-modules-only と --theme を同時に付けて同期する', () => rejectionOf(runSlideSync(
       { directory: '/abs/d', nodeModulesOnly: true, theme: 'file:/abs/theme' },
       buildDependencies(fs.adapter),
-    ))
+    )))
 
-    expect(thrown).toBeInstanceOf(SlideSyncUsageError)
-    expect(thrown).toMatchObject({ reason: 'theme-with-node-modules-only' })
-    expect(fs.events).toStrictEqual([])
+    stepSync('使い方エラーと副作用が無いことを比べる', () => {
+      expect(thrown).toBeInstanceOf(SlideSyncUsageError)
+      expect(thrown).toMatchObject({ reason: 'theme-with-node-modules-only' })
+      expect(fs.events).toStrictEqual([])
+    })
   })
 
   describe('テーマの張り直し', () => {
@@ -364,16 +408,18 @@ describe('runSlideSync (--node-modules-only)', () => {
         nodeModulesTarget: '/runtime/current/node_modules',
       }))
 
-      const summary = await runSlideSync(
+      const summary = await step('張り直し済みのテーマで同期する', () => runSlideSync(
         { directory: '/abs/d', nodeModulesOnly: true },
         buildDependencies(fs.adapter, { ensureThemeLinked }),
-      )
+      ))
 
-      expect(ensureThemeLinked).toHaveBeenCalledWith('/abs/d')
-      expect(fs.events).toStrictEqual([])
-      expect(summary.nodeModulesTarget).toBe('/runtime/current/node_modules')
-      expect(summary.mode).toBe('relink')
-      expect(summary.theme).toStrictEqual(theme)
+      stepSync('まとめの node_modules とテーマを比べる', () => {
+        expect(ensureThemeLinked).toHaveBeenCalledWith('/abs/d')
+        expect(fs.events).toStrictEqual([])
+        expect(summary.nodeModulesTarget).toBe('/runtime/current/node_modules')
+        expect(summary.mode).toBe('relink')
+        expect(summary.theme).toStrictEqual(theme)
+      })
     })
 
     it('テーマの状態が前回と同じで張り直しが不要だった場合も、--node-modules-only ならテーマを指定してリンクを張り直す', async () => {
@@ -381,14 +427,16 @@ describe('runSlideSync (--node-modules-only)', () => {
       const linkNodeModules = vi.fn(() => Promise.resolve({ nodeModulesTarget: '/abs/plugin/node_modules', entries: 3 }))
       const fs = buildFs(FS_OK, { linkNodeModules })
 
-      await runSlideSync(
+      await step('張り直し不要のテーマで同期する', () => runSlideSync(
         { directory: '/abs/d', nodeModulesOnly: true },
         buildDependencies(fs.adapter, {
           ensureThemeLinked: () => Promise.resolve({ relinked: false, regenerated: false, theme, nodeModulesTarget: undefined }),
         }),
-      )
+      ))
 
-      expect(linkNodeModules).toHaveBeenCalledWith('/abs/d', '/abs/plugin', [{ name: theme.name, directory: theme.directory }])
+      stepSync('リンクに渡したテーマを比べる', () => {
+        expect(linkNodeModules).toHaveBeenCalledWith('/abs/d', '/abs/plugin', [{ name: theme.name, directory: theme.directory }])
+      })
     })
 
     it('テーマの取得に失敗した場合は、原因ごとのエラーをそのまま返し、symlink-failed のエラーに包まない', async () => {
@@ -396,10 +444,13 @@ describe('runSlideSync (--node-modules-only)', () => {
       const fs = buildFs(FS_OK)
       const failure = new ThemeFetchError('タグ名を確認してください', 'tag')
 
-      await expect(runSlideSync(
+      const thrown = await step('取得に失敗するテーマを --node-modules-only で同期する', () => rejectionOf(runSlideSync(
         { directory: '/abs/d', nodeModulesOnly: true },
         buildDependencies(fs.adapter, { ensureThemeLinked: () => Promise.reject(failure) }),
-      )).rejects.toBe(failure)
+      )))
+      stepSync('取得の例外をそのまま返すことを比べる', () => {
+        expect(thrown).toBe(failure)
+      })
     })
   })
 })
@@ -419,22 +470,24 @@ describe('runSlideSync (移行済みの talk-dir)', () => {
     const ensureThemeLinked = vi.fn<EnsureThemeLinkedPort>(relinkedTheme)
     const prepareTheme = vi.fn<SlideSyncDependencies['prepareTheme']>()
 
-    const summary = await runSlideSync(
+    const summary = await step('--theme なしで移行済みの talk-dir を同期する', () => runSlideSync(
       { directory: '/abs/d', nodeModulesOnly: false },
       buildDependencies(fs.adapter, { kind: 'migrated', ensureThemeLinked, prepareTheme }),
-    )
+    ))
 
-    expect(ensureThemeLinked).toHaveBeenCalledExactlyOnceWith('/abs/d')
-    expect(prepareTheme).not.toHaveBeenCalled()
-    expect(fs.events).toStrictEqual([])
-    expect(summary).toStrictEqual({
-      directory: '/abs/d',
-      nodeModulesTarget: '/runtime/current/node_modules',
-      nodeModulesOnly: false,
-      mode: 'relink',
-      theme,
-      removed: [],
-      warnings: [],
+    stepSync('呼び出しとまとめを比べる', () => {
+      expect(ensureThemeLinked).toHaveBeenCalledExactlyOnceWith('/abs/d')
+      expect(prepareTheme).not.toHaveBeenCalled()
+      expect(fs.events).toStrictEqual([])
+      expect(summary).toStrictEqual({
+        directory: '/abs/d',
+        nodeModulesTarget: '/runtime/current/node_modules',
+        nodeModulesOnly: false,
+        mode: 'relink',
+        theme,
+        removed: [],
+        warnings: [],
+      })
     })
   })
 
@@ -443,19 +496,21 @@ describe('runSlideSync (移行済みの talk-dir)', () => {
     const fs = buildFs(FS_OK)
     const prepareTheme = vi.fn<SlideSyncDependencies['prepareTheme']>()
 
-    const summary = await runSlideSync(
+    const summary = await step('--theme 付きで移行済みの talk-dir を同期する', () => runSlideSync(
       { directory: '/abs/d', nodeModulesOnly: false, theme: 'git+https://example.com/org/other.git#v2.0.0' },
       buildDependencies(fs.adapter, { kind: 'migrated', ensureThemeLinked: relinkedTheme, prepareTheme }),
-    )
+    ))
 
-    expect(prepareTheme).not.toHaveBeenCalled()
-    expect(fs.events).toStrictEqual([])
-    expect(summary.mode).toBe('relink')
-    expect(summary.warnings).toHaveLength(1)
-    const [warning] = summary.warnings
-    expect(warning).toContain('theme was not used')
-    expect(warning).toContain('was not used')
-    expect(warning).toContain('edit the dependency in package.json')
+    stepSync('警告の内容を比べる', () => {
+      expect(prepareTheme).not.toHaveBeenCalled()
+      expect(fs.events).toStrictEqual([])
+      expect(summary.mode).toBe('relink')
+      expect(summary.warnings).toHaveLength(1)
+      const [warning] = summary.warnings
+      expect(warning).toContain('theme was not used')
+      expect(warning).toContain('was not used')
+      expect(warning).toContain('edit the dependency in package.json')
+    })
   })
 
   it('テーマの状態が前回と同じで張り直しが不要だった場合も、テーマを指定してリンクを張り直す', async () => {
@@ -463,15 +518,17 @@ describe('runSlideSync (移行済みの talk-dir)', () => {
     const linkNodeModules = vi.fn(() => Promise.resolve({ nodeModulesTarget: '/abs/plugin/node_modules', entries: 3 }))
     const fs = buildFs(FS_OK, { linkNodeModules })
 
-    await runSlideSync(
+    await step('張り直し不要のテーマで移行済みの talk-dir を同期する', () => runSlideSync(
       { directory: '/abs/d', nodeModulesOnly: false },
       buildDependencies(fs.adapter, {
         kind: 'migrated',
         ensureThemeLinked: () => Promise.resolve({ relinked: false, regenerated: false, theme, nodeModulesTarget: undefined }),
       }),
-    )
+    ))
 
-    expect(linkNodeModules).toHaveBeenCalledWith('/abs/d', '/abs/plugin', [{ name: theme.name, directory: theme.directory }])
+    stepSync('リンクに渡したテーマを比べる', () => {
+      expect(linkNodeModules).toHaveBeenCalledWith('/abs/d', '/abs/plugin', [{ name: theme.name, directory: theme.directory }])
+    })
   })
 
   it('テーマの取得の失敗は原因の文言のまま返す', async () => {
@@ -479,11 +536,16 @@ describe('runSlideSync (移行済みの talk-dir)', () => {
     const fs = buildFs(FS_OK)
     const failure = new ThemeFetchError('タグ名を確認してください', 'tag')
 
-    await expect(runSlideSync(
+    const thrown = await step('取得に失敗するテーマで移行済みの talk-dir を同期する', () => rejectionOf(runSlideSync(
       { directory: '/abs/d', nodeModulesOnly: false },
       buildDependencies(fs.adapter, { kind: 'migrated', ensureThemeLinked: () => Promise.reject(failure) }),
-    )).rejects.toBe(failure)
-    expect(fs.events).toStrictEqual([])
+    )))
+    stepSync('例外の同一性を比べる', () => {
+      expect(thrown).toBe(failure)
+    })
+    stepSync('副作用が無いことを比べる', () => {
+      expect(fs.events).toStrictEqual([])
+    })
   })
 
   it('テーマ名の不一致（theme-name-mismatch）のエラーは、symlink-failed のエラーに包まずそのまま返す', async () => {
@@ -491,12 +553,14 @@ describe('runSlideSync (移行済みの talk-dir)', () => {
     const fs = buildFs(FS_OK)
     const failure = new SlideCreateRuntimeError('dependencies のキーをテーマの name に合わせてください', 'theme-name-mismatch')
 
-    const thrown = await rejectionOf(runSlideSync(
+    const thrown = await step('テーマ名の不一致で同期する', () => rejectionOf(runSlideSync(
       { directory: '/abs/d', nodeModulesOnly: false },
       buildDependencies(fs.adapter, { kind: 'migrated', ensureThemeLinked: () => Promise.reject(failure) }),
-    ))
+    )))
 
-    expect(thrown).toBe(failure)
+    stepSync('例外の同一性を比べる', () => {
+      expect(thrown).toBe(failure)
+    })
   })
 
   it('talk-dir の種類の判定に失敗した場合は、その例外を返し、後続の処理を呼ばない', async () => {
@@ -505,14 +569,16 @@ describe('runSlideSync (移行済みの talk-dir)', () => {
     const failure = new ThemeResolveError('package.json を読めません', 'theme-unlinked')
     const ensureThemeLinked = vi.fn<EnsureThemeLinkedPort>()
 
-    const thrown = await rejectionOf(runSlideSync(
+    const thrown = await step('種類の判定に失敗する状態で同期する', () => rejectionOf(runSlideSync(
       { directory: '/abs/d', nodeModulesOnly: false, theme: 'file:/abs/theme' },
       { ...buildDependencies(fs.adapter, { ensureThemeLinked }), classifyTalk: () => Promise.reject(failure) },
-    ))
+    )))
 
-    expect(thrown).toBe(failure)
-    expect(ensureThemeLinked).not.toHaveBeenCalled()
-    expect(fs.events).toStrictEqual([])
+    stepSync('例外と呼ばれなかった処理を比べる', () => {
+      expect(thrown).toBe(failure)
+      expect(ensureThemeLinked).not.toHaveBeenCalled()
+      expect(fs.events).toStrictEqual([])
+    })
   })
 })
 
@@ -526,17 +592,19 @@ describe('runSlideSync (pecot-theme.json を持つテーマの dir)', () => {
     const fs = buildFs(FS_OK, { linkNodeModules })
     const prepareTheme = vi.fn<SlideSyncDependencies['prepareTheme']>()
 
-    const thrown = await rejectionOf(runSlideSync(
+    const thrown = await step('テーマ自体の dir を同期する', () => rejectionOf(runSlideSync(
       { directory: '/abs/d', nodeModulesOnly: false, ...(theme !== undefined && { theme }) },
       buildDependencies(fs.adapter, { kind: 'theme-root', prepareTheme }),
-    ))
+    )))
 
-    expect(thrown).toBeInstanceOf(SlideSyncUsageError)
-    expect(thrown).toMatchObject({ reason: 'theme-root' })
-    expect(String(thrown), 'テーマの dir だと伝えていない').toContain('pecot-theme.json')
-    expect(prepareTheme).not.toHaveBeenCalled()
-    expect(linkNodeModules).not.toHaveBeenCalled()
-    expect(fs.events).toStrictEqual([])
+    stepSync('使い方エラーと呼ばれなかった処理を比べる', () => {
+      expect(thrown).toBeInstanceOf(SlideSyncUsageError)
+      expect(thrown).toMatchObject({ reason: 'theme-root' })
+      expect(String(thrown), 'テーマの dir だと伝えていない').toContain('pecot-theme.json')
+      expect(prepareTheme).not.toHaveBeenCalled()
+      expect(linkNodeModules).not.toHaveBeenCalled()
+      expect(fs.events).toStrictEqual([])
+    })
   })
 })
 
@@ -544,10 +612,13 @@ describe('runSlideSync エラー伝播', () => {
   it('talk-dir の検証で使い方エラーが発生した場合は、そのまま返す', async () => {
     await explains('`runSlideSync` のエラーの扱いのテストです。`assertTalkDirectory` が使い方エラーにする相対パスを渡した場合は、同じ `SlideSyncUsageError` が発生することを確認します。')
     const fs = buildFs(FS_OK)
-    await expect(runSlideSync(
+    const thrown = await step('相対パスの dir を同期する', () => rejectionOf(runSlideSync(
       { directory: 'relative', nodeModulesOnly: false },
       buildDependencies(fs.adapter),
-    )).rejects.toBeInstanceOf(SlideSyncUsageError)
+    )))
+    stepSync('使い方エラーを比べる', () => {
+      expect(thrown).toBeInstanceOf(SlideSyncUsageError)
+    })
   })
 
   it('リンクの張り直しが理由つきの実行エラーで失敗した場合は、その理由を変えずに返す', async () => {
@@ -555,10 +626,13 @@ describe('runSlideSync エラー伝播', () => {
     const fs = buildFs(FS_OK, {
       linkNodeModules: vi.fn(() => Promise.reject(new SlideSyncRuntimeError('boom', 'symlink-failed'))),
     })
-    await expect(runSlideSync(
+    const thrown = await step('理由つきの実行エラーでリンクが失敗する状態で同期する', () => rejectionOf(runSlideSync(
       { directory: '/abs/d', nodeModulesOnly: true },
       buildDependencies(fs.adapter),
-    )).rejects.toMatchObject({ reason: 'symlink-failed' })
+    )))
+    stepSync('例外の理由を比べる', () => {
+      expect(thrown).toMatchObject({ reason: 'symlink-failed' })
+    })
   })
 
   it('リンクの張り直しで想定外の例外が発生した場合は、symlink-failed の実行エラーに包み直す', async () => {
@@ -566,12 +640,15 @@ describe('runSlideSync エラー伝播', () => {
     const fs = buildFs(FS_OK, {
       linkNodeModules: vi.fn(() => Promise.reject(new Error('symlink boom'))),
     })
-    await expect(runSlideSync(
+    const thrown = await step('想定外の例外でリンクが失敗する状態で同期する', () => rejectionOf(runSlideSync(
       { directory: '/abs/d', nodeModulesOnly: true },
       buildDependencies(fs.adapter),
-    )).rejects.toMatchObject({
-      name: 'SlideSyncRuntimeError',
-      reason: 'symlink-failed',
+    )))
+    stepSync('包み直した例外を比べる', () => {
+      expect(thrown).toMatchObject({
+        name: 'SlideSyncRuntimeError',
+        reason: 'symlink-failed',
+      })
     })
   })
 
@@ -580,10 +657,13 @@ describe('runSlideSync エラー伝播', () => {
     const fs = buildFs(FS_OK, {
       removeTemplateEntries: vi.fn(() => Promise.reject(new SlideSyncUsageError('rare', 'missing-option'))),
     })
-    await expect(runSlideSync(
+    const thrown = await step('削除を使い方エラーで失敗させて同期する', () => rejectionOf(runSlideSync(
       { directory: '/abs/d', nodeModulesOnly: false, theme: 'file:/abs/theme' },
       buildDependencies(fs.adapter),
-    )).rejects.toBeInstanceOf(SlideSyncUsageError)
+    )))
+    stepSync('例外の種類を比べる', () => {
+      expect(thrown).toBeInstanceOf(SlideSyncUsageError)
+    })
   })
 
   it('リンクの張り直し中に使い方エラーが発生した場合は、別のエラーに包まずそのまま返す', async () => {
@@ -591,21 +671,28 @@ describe('runSlideSync エラー伝播', () => {
     const fs = buildFs(FS_OK, {
       linkNodeModules: vi.fn(() => Promise.reject(new SlideSyncUsageError('rare', 'missing-option'))),
     })
-    await expect(runSlideSync(
+    const thrown = await step('リンクを使い方エラーで失敗させて同期する', () => rejectionOf(runSlideSync(
       { directory: '/abs/d', nodeModulesOnly: true },
       buildDependencies(fs.adapter),
-    )).rejects.toBeInstanceOf(SlideSyncUsageError)
+    )))
+    stepSync('例外の種類を比べる', () => {
+      expect(thrown).toBeInstanceOf(SlideSyncUsageError)
+    })
   })
 })
 
 describe('SlideSyncUsageError / SlideSyncRuntimeError', () => {
   it('エラーに渡した理由が、reason に設定され、name にはクラス名が入る', async () => {
     await explains('`SlideSyncUsageError` と `SlideSyncRuntimeError` のテストです。コンストラクタに渡した理由が `reason` にそのまま設定され、`name` がそれぞれのクラス名になることを確認します。')
-    const usage = new SlideSyncUsageError('m', 'missing-option')
-    expect(usage.reason).toBe('missing-option')
-    expect(usage.name).toBe('SlideSyncUsageError')
-    const runtime = new SlideSyncRuntimeError('m', 'unknown')
-    expect(runtime.reason).toBe('unknown')
-    expect(runtime.name).toBe('SlideSyncRuntimeError')
+    const [usage, runtime] = stepSync('2 種類のエラーを理由つきで作る', () => [
+      new SlideSyncUsageError('m', 'missing-option'),
+      new SlideSyncRuntimeError('m', 'unknown'),
+    ])
+    stepSync('reason と name を比べる', () => {
+      expect(usage.reason).toBe('missing-option')
+      expect(usage.name).toBe('SlideSyncUsageError')
+      expect(runtime.reason).toBe('unknown')
+      expect(runtime.name).toBe('SlideSyncRuntimeError')
+    })
   })
 })

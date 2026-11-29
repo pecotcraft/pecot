@@ -41,6 +41,7 @@ import {
 import { useTemporaryDirectory } from '../_helpers/temporary-directory.js'
 import { durationCeilingMs } from '../_helpers/duration-ceiling.js'
 import { explains } from '../_helpers/explains.js'
+import { stepSync } from '../_helpers/step.js'
 
 // hang regression を spawnSync の SIGTERM kill（600s）より手前で落とすための上限。
 // 性能目標ではない。
@@ -74,34 +75,53 @@ describe.skipIf(!isChromiumReady)('CUJ: キャッシュ系警告が --json paylo
     const itT0 = performance.now()
 
     const themeSpec = createFixtureThemeSpec(temporaryRoot('theme'))
-    expect(runPecotv('create', ['slide', 'create', projectDirectory(), '--theme', themeSpec]).status).toBe(0)
-    writeFileSync(path.join(projectDirectory(), 'slides.md'), deckMarkdown())
+    const created = stepSync('出力失敗の検証用デッキを作る', () =>
+      runPecotv('create', ['slide', 'create', projectDirectory(), '--theme', themeSpec]))
+    stepSync('検証用デッキの作成の成功を比べる', () => {
+      expect(created.status).toBe(0)
+    })
+    stepSync('3 枚のデッキの本文を置く', () => {
+      writeFileSync(path.join(projectDirectory(), 'slides.md'), deckMarkdown())
+    })
 
     const cacheDirectory = cacheDirectoryOf(projectDirectory())
-    mkdirSync(path.dirname(cacheDirectory), { recursive: true })
-    writeFileSync(cacheDirectory, 'not-a-directory')
-    expect(existsSync(cacheDirectory)).toBe(true)
+    stepSync('キャッシュの保存先をファイルで塞ぐ', () => {
+      mkdirSync(path.dirname(cacheDirectory), { recursive: true })
+      writeFileSync(cacheDirectory, 'not-a-directory')
+    })
+    stepSync('保存先がファイルであることを比べる', () => {
+      expect(existsSync(cacheDirectory)).toBe(true)
+    })
 
     // --out に既存ディレクトリを指定すると、pipeline 完走後の書き出しが EISDIR で失敗する。
     const outAsDirectory = temporaryRoot('warning-out-dir')
-    mkdirSync(outAsDirectory, { recursive: true })
+    stepSync('出力先に既存のディレクトリを用意する', () => {
+      mkdirSync(outAsDirectory, { recursive: true })
+    })
 
-    const failed = runPecotv('merge-fail', ['slide', 'convert', projectDirectory(), '--out', outAsDirectory, '--json'])
-    expect(failed.status).toBe(1)
+    const failed = stepSync('出力先がディレクトリのまま変換する', () =>
+      runPecotv('merge-fail', ['slide', 'convert', projectDirectory(), '--out', outAsDirectory, '--json']))
+    stepSync('変換が失敗したことを比べる', () => {
+      expect(failed.status).toBe(1)
+    })
 
-    const error = lastEvent(failed.stdout, 'slide.convert.error')
-    expect(error).toBeDefined()
-    // pipeline 到達後の生 Error は merge-failed へ wrap される（unknown にならない）
-    expect(error?.kind).toBe('merge-failed')
-    expect(warningsStartingWith(error?.warnings, MANIFEST_INVALID_PREFIX)).toHaveLength(1)
-    expect(warningsStartingWith(error?.warnings, SAVE_FAILED_PREFIX)).toHaveLength(SLIDE_COUNT)
-    expect(warningsStartingWith(error?.warnings, UPDATE_FAILED_PREFIX)).toHaveLength(1)
-    // pipeline は完走しており変換エラーは無い。フィールド不在（旧版）と区別するため
-    // 空配列であることまで見る (#945)
-    expect(error?.errors).toStrictEqual([])
+    stepSync('error の結果の種別と警告を比べる', () => {
+      const error = lastEvent(failed.stdout, 'slide.convert.error')
+      expect(error).toBeDefined()
+      // pipeline 到達後の生 Error は merge-failed へ wrap される（unknown にならない）
+      expect(error?.kind).toBe('merge-failed')
+      expect(warningsStartingWith(error?.warnings, MANIFEST_INVALID_PREFIX)).toHaveLength(1)
+      expect(warningsStartingWith(error?.warnings, SAVE_FAILED_PREFIX)).toHaveLength(SLIDE_COUNT)
+      expect(warningsStartingWith(error?.warnings, UPDATE_FAILED_PREFIX)).toHaveLength(1)
+      // pipeline は完走しており変換エラーは無い。フィールド不在（旧版）と区別するため
+      // 空配列であることまで見る (#945)
+      expect(error?.errors).toStrictEqual([])
+    })
 
-    const totalMs = performance.now() - itT0
-    console.info(`[cache-warning/merge] CUJ-C 合計 ${(totalMs / 1000).toFixed(1)}s (ceiling ${String(SINGLE_CONVERT_CEILING_MS / 1000)}s)`)
-    expect(totalMs).toBeLessThan(SINGLE_CONVERT_CEILING_MS)
+    stepSync('変換 1 回の時間を上限と比べる', () => {
+      const totalMs = performance.now() - itT0
+      console.info(`[cache-warning/merge] CUJ-C 合計 ${(totalMs / 1000).toFixed(1)}s (ceiling ${String(SINGLE_CONVERT_CEILING_MS / 1000)}s)`)
+      expect(totalMs).toBeLessThan(SINGLE_CONVERT_CEILING_MS)
+    })
   }, 660_000)
 })

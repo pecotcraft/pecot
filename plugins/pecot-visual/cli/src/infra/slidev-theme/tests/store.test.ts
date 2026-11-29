@@ -21,6 +21,7 @@ import { seedDependencyRoot } from '../../../../tests/_helpers/dependency-probes
 import { useTemporaryDirectory } from '../../../../tests/_helpers/temporary-directory.js'
 import { fetchTheme, type ThemeStoreRunner } from '../store.js'
 import { explains } from '../../../../tests/_helpers/explains.js'
+import { step, stepSync } from '../../../../tests/_helpers/step.js'
 
 // src/infra/slidev-theme/tests → cli/
 const CLI_ROOT = path.resolve(import.meta.dirname, '..', '..', '..', '..')
@@ -191,72 +192,98 @@ describe('fetchTheme（git）', () => {
   it('テーマをタグで取得した場合は、依存を導入して patch を適用し、stamp.json を書き込む', async () => {
     await explains('`fetchTheme` が `git+file://` の取得元からテーマを取得するテストです。依存の導入と `patch` の適用が済み、`stamp.json` に取得元とハッシュを書き込み、一時ディレクトリを残さないことを確認します。')
     const options = optionsFor('fetch')
-    const result = await fetchTheme(okSpec(), options)
+    const result = await step('git の取得元からテーマを取得する', async () => await fetchTheme(okSpec(), options))
 
     const storeDirectory = themeStoreDirectory(options.storeRoot, okSpec())
-    expect(result).toEqual({ name: THEME_NAME, directory: path.join(storeDirectory, 'package'), reused: false })
+    stepSync('取得結果の名前と置き場を比べる', () => {
+      expect(result).toEqual({ name: THEME_NAME, directory: path.join(storeDirectory, 'package'), reused: false })
+    })
 
-    const installed = readFileSync(path.join(result.directory, 'node_modules', 'pecotv-test-theme-dep', 'index.js'), 'utf8')
-    expect(installed.split('\n', 1)[0]).toBe(`import { computed, ref } from 'vue' ${PATCHED_MARK}`)
-    expect(readFileSync(path.join(DEPENDENCY_FIXTURE, 'index.js'), 'utf8')).not.toContain(PATCHED_MARK)
-    expect(existsSync(path.join(result.directory, 'node_modules', 'vue'))).toBe(false)
-    expect(existsSync(path.join(result.directory, '.git'))).toBe(false)
+    const installed = stepSync('導入した依存のファイルを読む', () => readFileSync(path.join(result.directory, 'node_modules', 'pecotv-test-theme-dep', 'index.js'), 'utf8'))
+    stepSync('patch が適用され、元の fixture・vue・.git は無いことを比べる', () => {
+      expect(installed.split('\n', 1)[0]).toBe(`import { computed, ref } from 'vue' ${PATCHED_MARK}`)
+      expect(readFileSync(path.join(DEPENDENCY_FIXTURE, 'index.js'), 'utf8')).not.toContain(PATCHED_MARK)
+      expect(existsSync(path.join(result.directory, 'node_modules', 'vue'))).toBe(false)
+      expect(existsSync(path.join(result.directory, '.git'))).toBe(false)
+    })
 
-    const stamp: unknown = JSON.parse(readFileSync(path.join(storeDirectory, 'stamp.json'), 'utf8'))
-    expect(stamp).toMatchObject({ spec: { url: okSpec().url, tag: 'v1.0.0' } })
-    expect(JSON.stringify(stamp)).toMatch(/"inputsHash":"[0-9a-f]{64}"/u)
-    expect(entries(path.dirname(storeDirectory)).filter(entry => entry.includes('.tmp-'))).toEqual([])
+    const stamp: unknown = stepSync('stamp.json を読む', (): unknown => {
+      const parsed: unknown = JSON.parse(readFileSync(path.join(storeDirectory, 'stamp.json'), 'utf8'))
+      return parsed
+    })
+    stepSync('stamp.json の取得元とハッシュと一時ディレクトリの有無を比べる', () => {
+      expect(stamp).toMatchObject({ spec: { url: okSpec().url, tag: 'v1.0.0' } })
+      expect(JSON.stringify(stamp)).toMatch(/"inputsHash":"[0-9a-f]{64}"/u)
+      expect(entries(path.dirname(storeDirectory)).filter(entry => entry.includes('.tmp-'))).toEqual([])
+    })
   })
 
   it('patch を適用したテーマの置き場は、元のディレクトリや pnpm の store と hard link を共有しない', async () => {
     await explains('`patch` を適用したファイルのテストです。リンク数が 1 であり、元のディレクトリや pnpm の store と実体を共有していないことを確認します。')
-    const result = await fetchTheme(okSpec(), optionsFor('links'))
-    expect(statSync(path.join(result.directory, 'node_modules', 'pecotv-test-theme-dep', 'index.js')).nlink).toBe(1)
+    const result = await step('テーマを取得する', async () => await fetchTheme(okSpec(), optionsFor('links')))
+    const linkCount = stepSync('patch を適用したファイルのリンク数を調べる', () => statSync(path.join(result.directory, 'node_modules', 'pecotv-test-theme-dep', 'index.js')).nlink)
+    stepSync('リンク数が 1 であることを比べる', () => {
+      expect(linkCount).toBe(1)
+    })
   })
 
   it('2 回目の取得は stamp.json を使って再利用し、子プロセスを起動しない', async () => {
     await explains('同じテーマを 2 回取得するテストです。2 回目は `reused` が `true` になり、`git` や `pnpm` などの子プロセスを一度も起動しないことを確認します。')
     const options = optionsFor('reuse')
-    await fetchTheme(okSpec(), options)
+    await step('1 回目のテーマを取得する', async () => {
+      await fetchTheme(okSpec(), options)
+    })
 
     const counting = countingRunner()
-    const second = await fetchTheme(okSpec(), { ...options, runner: counting.runner })
-    expect(second.reused).toBe(true)
-    expect(second.name).toBe(THEME_NAME)
-    expect(counting.calls).toEqual([])
+    const second = await step('子プロセスを数えながら 2 回目を取得する', async () => await fetchTheme(okSpec(), { ...options, runner: counting.runner }))
+    stepSync('再利用されたことと子プロセスが起きないことを比べる', () => {
+      expect(second.reused).toBe(true)
+      expect(second.name).toBe(THEME_NAME)
+      expect(counting.calls).toEqual([])
+    })
   })
 
   it('node_modules が削除された置き場は、取得済みとせずに取得し直す', async () => {
     await explains('取得済みの置き場の `node_modules` を削除した場合のテストです。再利用せずに取得し直し、`reused` は `false` になって、依存が再び導入されることを確認します。')
     const options = optionsFor('broken')
-    const first = await fetchTheme(okSpec(), options)
-    rmSync(path.join(first.directory, 'node_modules'), { recursive: true, force: true })
+    const first = await step('1 回目のテーマを取得する', async () => await fetchTheme(okSpec(), options))
+    stepSync('取得済みの置き場の node_modules を削除する', () => {
+      rmSync(path.join(first.directory, 'node_modules'), { recursive: true, force: true })
+    })
 
     const counting = countingRunner()
-    const second = await fetchTheme(okSpec(), { ...options, runner: counting.runner })
-    expect(second.reused).toBe(false)
-    expect(counting.calls.length).toBeGreaterThan(0)
-    expect(existsSync(path.join(second.directory, 'node_modules', '.modules.yaml'))).toBe(true)
+    const second = await step('子プロセスを数えながら取得し直す', async () => await fetchTheme(okSpec(), { ...options, runner: counting.runner }))
+    stepSync('取得し直して依存を導入したことを比べる', () => {
+      expect(second.reused).toBe(false)
+      expect(counting.calls.length).toBeGreaterThan(0)
+      expect(existsSync(path.join(second.directory, 'node_modules', '.modules.yaml'))).toBe(true)
+    })
   })
 
   it('patch が書き換えられた置き場は、取得済みとせずに取得し直す', async () => {
     await explains('取得済みの置き場の `patch` ファイルを書き換えた場合のテストです。再利用せずに取得し直し、`patch` が適用された状態に戻ることを確認します。')
     const options = optionsFor('tampered')
-    const first = await fetchTheme(okSpec(), options)
-    writeFileSync(path.join(first.directory, 'patches', 'pecotv-test-theme-dep+0.0.0.patch'), 'changed\n', 'utf8')
+    const first = await step('1 回目のテーマを取得する', async () => await fetchTheme(okSpec(), options))
+    stepSync('取得済みの置き場の patch ファイルを書き換える', () => {
+      writeFileSync(path.join(first.directory, 'patches', 'pecotv-test-theme-dep+0.0.0.patch'), 'changed\n', 'utf8')
+    })
 
-    const second = await fetchTheme(okSpec(), options)
-    expect(second.reused).toBe(false)
-    expect(readFileSync(path.join(second.directory, 'node_modules', 'pecotv-test-theme-dep', 'index.js'), 'utf8')).toContain(PATCHED_MARK)
+    const second = await step('書き換え後にもう一度取得する', async () => await fetchTheme(okSpec(), options))
+    stepSync('取得し直して patch が適用された状態に戻ったことを比べる', () => {
+      expect(second.reused).toBe(false)
+      expect(readFileSync(path.join(second.directory, 'node_modules', 'pecotv-test-theme-dep', 'index.js'), 'utf8')).toContain(PATCHED_MARK)
+    })
   })
 
   it('同じ置き場への取得が同時に行われた場合は、どちらも成功し、同じ置き場を返す', async () => {
     await explains('同じテーマを同時に 2 回取得するテストです。どちらも成功して同じ置き場を返し、一時ディレクトリが残らないことを確認します。')
     const options = optionsFor('concurrent')
-    const [left, right] = await Promise.all([fetchTheme(okSpec(), options), fetchTheme(okSpec(), options)])
-    expect(left.directory).toBe(right.directory)
-    expect(existsSync(path.join(left.directory, 'node_modules', '.modules.yaml'))).toBe(true)
-    expect(entries(hashDirectoryOf(left.directory)).filter(entry => entry.includes('.tmp-'))).toEqual([])
+    const [left, right] = await step('同じテーマを同時に 2 回取得する', async () => await Promise.all([fetchTheme(okSpec(), options), fetchTheme(okSpec(), options)]))
+    stepSync('同じ置き場が返り、一時ディレクトリが残らないことを比べる', () => {
+      expect(left.directory).toBe(right.directory)
+      expect(existsSync(path.join(left.directory, 'node_modules', '.modules.yaml'))).toBe(true)
+      expect(entries(hashDirectoryOf(left.directory)).filter(entry => entry.includes('.tmp-'))).toEqual([])
+    })
   })
 
   it('利用者の NODE_EXTRA_CA_CERTS をそのまま pnpm に渡し、未設定の場合は追加しない', async () => {
@@ -265,12 +292,18 @@ describe('fetchTheme（git）', () => {
     const received: (string | undefined)[] = []
     const runner = environmentRecordingRunner(received)
 
-    vi.stubEnv('NODE_EXTRA_CA_CERTS', '/etc/ssl/corp.pem')
-    await fetchTheme(okSpec(), optionsFor('ca-preset', { runner }))
-    vi.stubEnv('NODE_EXTRA_CA_CERTS', undefined)
-    await fetchTheme(okSpec(), optionsFor('ca-unset', { runner }))
+    await step('証明書を設定して取得する', async () => {
+      vi.stubEnv('NODE_EXTRA_CA_CERTS', '/etc/ssl/corp.pem')
+      await fetchTheme(okSpec(), optionsFor('ca-preset', { runner }))
+    })
+    await step('証明書を未設定にして取得する', async () => {
+      vi.stubEnv('NODE_EXTRA_CA_CERTS', undefined)
+      await fetchTheme(okSpec(), optionsFor('ca-unset', { runner }))
+    })
 
-    expect(received).toEqual(['/etc/ssl/corp.pem', undefined])
+    stepSync('pnpm install が受け取った証明書の値を比べる', () => {
+      expect(received).toEqual(['/etc/ssl/corp.pem', undefined])
+    })
   })
 
   it('別の取得が pnpm の実行前に置き終えていた場合は、pnpm と patch を実行せず再利用する', async () => {
@@ -287,10 +320,12 @@ describe('fetchTheme（git）', () => {
       return spawnPromise(command, commandArguments, runnerOptions)
     }
 
-    const result = await fetchTheme(okSpec(), { ...options, runner })
-    expect(result).toMatchObject({ name: THEME_NAME, reused: true })
-    expect(calls.filter(call => call.includes(' install '))).toEqual([])
-    expect(entries(hashDirectoryOf(result.directory)).filter(entry => entry.includes('.tmp-'))).toEqual([])
+    const result = await step('最初の子プロセスの前に別の取得が置き終える状況で取得する', async () => await fetchTheme(okSpec(), { ...options, runner }))
+    stepSync('再利用され、install は起きず、一時ディレクトリは残らないことを比べる', () => {
+      expect(result).toMatchObject({ name: THEME_NAME, reused: true })
+      expect(calls.filter(call => call.includes(' install '))).toEqual([])
+      expect(entries(hashDirectoryOf(result.directory)).filter(entry => entry.includes('.tmp-'))).toEqual([])
+    })
   })
 
   it('別の取得が patch の適用前に置き終えていた場合は、patch を適用せず再利用する', async () => {
@@ -307,9 +342,11 @@ describe('fetchTheme（git）', () => {
       return spawnPromise(command, commandArguments, runnerOptions)
     }
 
-    const result = await fetchTheme(okSpec(), { ...options, runner })
-    expect(result.reused).toBe(true)
-    expect(calls.filter(call => call.includes('--patch-dir'))).toEqual([])
+    const result = await step('git の後に別の取得が置き終える状況で取得する', async () => await fetchTheme(okSpec(), { ...options, runner }))
+    stepSync('再利用され、patch が適用されないことを比べる', () => {
+      expect(result.reused).toBe(true)
+      expect(calls.filter(call => call.includes('--patch-dir'))).toEqual([])
+    })
   })
 
   it('異常終了で残った古い一時ディレクトリは削除し、新しいものは残す', async () => {
@@ -318,55 +355,76 @@ describe('fetchTheme（git）', () => {
     const hashDirectory = path.dirname(themeStoreDirectory(options.storeRoot, okSpec()))
     const stale = path.join(hashDirectory, '.v1.0.0.tmp-stale1')
     const fresh = path.join(hashDirectory, '.v1.0.0.tmp-fresh1')
-    mkdirSync(stale, { recursive: true })
-    mkdirSync(fresh, { recursive: true })
-    const old = new Date(Date.now() - 24 * 60 * 60 * 1000)
-    utimesSync(stale, old, old)
+    stepSync('古い一時ディレクトリと新しい一時ディレクトリを置く', () => {
+      mkdirSync(stale, { recursive: true })
+      mkdirSync(fresh, { recursive: true })
+      const old = new Date(Date.now() - 24 * 60 * 60 * 1000)
+      utimesSync(stale, old, old)
+    })
 
-    await fetchTheme(okSpec(), options)
-    expect(existsSync(stale)).toBe(false)
-    expect(existsSync(fresh)).toBe(true)
+    await step('テーマを取得する', async () => {
+      await fetchTheme(okSpec(), options)
+    })
+    stepSync('古い方だけが削除されたことを比べる', () => {
+      expect(existsSync(stale)).toBe(false)
+      expect(existsSync(fresh)).toBe(true)
+    })
   })
 
   it('プラグイン本体と同名の依存が存在する場合は、peerDependencies への移動を促す警告を表示する', async () => {
     await explains('テーマの `dependencies` に、プラグイン本体の依存ルートと同名のパッケージが存在する場合のテストです。`peerDependencies` への移動を促す警告が 1 件だけ表示され、`[warn]` の接頭辞は付かないことを確認します。')
     const dependencyRoot = temporaryRoot('deps-overlap')
-    seedDependencyRoot(dependencyRoot, ['pecotv-test-theme-dep'])
+    stepSync('テーマの依存と同名のパッケージを持つ依存ルートを置く', () => {
+      seedDependencyRoot(dependencyRoot, ['pecotv-test-theme-dep'])
+    })
     const warnings: string[] = []
-    await fetchTheme(okSpec(), { ...optionsFor('overlap'), dependencyRoot, warn: collect(warnings) })
+    await step('警告を集めながらテーマを取得する', async () => {
+      await fetchTheme(okSpec(), { ...optionsFor('overlap'), dependencyRoot, warn: collect(warnings) })
+    })
 
-    expect(warnings).toHaveLength(1)
-    expect(warnings.join('\n')).toContain('pecotv-test-theme-dep')
-    expect(warnings.join('\n')).toContain('peerDependencies')
-    // 接頭辞は受け取り側（create・sync）が付ける。ここで付けると二重に出る。
-    expect(warnings[0]).not.toMatch(/^\[warn\]/u)
+    stepSync('peerDependencies への移動を促す警告 1 件を比べる', () => {
+      expect(warnings).toHaveLength(1)
+      expect(warnings.join('\n')).toContain('pecotv-test-theme-dep')
+      expect(warnings.join('\n')).toContain('peerDependencies')
+      // 接頭辞は受け取り側（create・sync）が付ける。ここで付けると二重に出る。
+      expect(warnings[0]).not.toMatch(/^\[warn\]/u)
+    })
   })
 
   it('テーマが宣言していない間接的な依存は、プラグイン本体と同名でも警告を表示しない', async () => {
     await explains('テーマで宣言していない間接的な依存を、プラグイン本体の依存ルートと同名にした場合のテストです。`node_modules` 直下に平坦化されて存在しても、警告を表示しないことを確認します。')
-    const wrapper = temporaryRoot('wrapper-dep')
-    mkdirSync(wrapper, { recursive: true })
-    writeFileSync(path.join(wrapper, 'package.json'), JSON.stringify({
-      name: 'pecotv-test-theme-wrapper',
-      version: '1.0.0',
-      dependencies: { 'pecotv-test-theme-dep': `file:${DEPENDENCY_FIXTURE}` },
-    }), 'utf8')
-    const spec = createThemeRepository('transitive', `file:${wrapper}`, THEME_NAME, 'pecotv-test-theme-wrapper')
     const dependencyRoot = temporaryRoot('deps-transitive')
-    seedDependencyRoot(dependencyRoot, ['pecotv-test-theme-dep'])
+    const spec = stepSync('間接的な依存を持つテーマの取得元と、同名のパッケージを持つ依存ルートを作る', () => {
+      const wrapper = temporaryRoot('wrapper-dep')
+      mkdirSync(wrapper, { recursive: true })
+      writeFileSync(path.join(wrapper, 'package.json'), JSON.stringify({
+        name: 'pecotv-test-theme-wrapper',
+        version: '1.0.0',
+        dependencies: { 'pecotv-test-theme-dep': `file:${DEPENDENCY_FIXTURE}` },
+      }), 'utf8')
+      const repository = createThemeRepository('transitive', `file:${wrapper}`, THEME_NAME, 'pecotv-test-theme-wrapper')
+      seedDependencyRoot(dependencyRoot, ['pecotv-test-theme-dep'])
+      return repository
+    })
     const warnings: string[] = []
-    const result = await fetchTheme(spec, { ...optionsFor('transitive'), dependencyRoot, warn: collect(warnings) })
+    const result = await step('警告を集めながらテーマを取得する', async () => await fetchTheme(spec, { ...optionsFor('transitive'), dependencyRoot, warn: collect(warnings) }))
 
-    // 推移依存が平坦化されて package/node_modules 直下にあっても、宣言していなければ警告しない。
-    expect(existsSync(path.join(result.directory, 'node_modules', 'pecotv-test-theme-dep'))).toBe(true)
-    expect(warnings).toEqual([])
+    stepSync('平坦化された間接依存があっても警告が無いことを比べる', () => {
+      // 推移依存が平坦化されて package/node_modules 直下にあっても、宣言していなければ警告しない。
+      expect(existsSync(path.join(result.directory, 'node_modules', 'pecotv-test-theme-dep'))).toBe(true)
+      expect(warnings).toEqual([])
+    })
   })
 
   it('同名の依存が存在しない場合は、警告を表示しない', async () => {
     await explains('テーマの依存と同名のパッケージが、プラグイン本体の依存ルートに存在しない場合のテストです。警告を表示しないことを確認します。')
     const warnings: string[] = []
-    await fetchTheme(okSpec(), { ...optionsFor('no-overlap'), warn: collect(warnings) })
-    expect(warnings).toEqual([])
+    await step('同名のパッケージが無い依存ルートで取得する', async () => {
+      await fetchTheme(okSpec(), { ...optionsFor('no-overlap'), warn: collect(warnings) })
+    })
+    stepSync('警告が無いことを比べる', () => {
+      expect(warnings).toEqual([])
+    })
   })
 })
 
@@ -374,53 +432,69 @@ describe('fetchTheme（失敗）', () => {
   it('存在しないタグを指定した場合は、tag で失敗し、置き場に何も残さない', async () => {
     await explains('存在しないタグ `v9.9.9` を指定した場合のテストです。理由 `tag` の `ThemeFetchError` が発生し、置き場のディレクトリは作成されないことを確認します。')
     const options = optionsFor('no-tag')
-    const error = await failureOf(fetchTheme({ ...okSpec(), tag: 'v9.9.9' }, options))
+    const error = await step('存在しないタグ v9.9.9 で取得する', async () => await failureOf(fetchTheme({ ...okSpec(), tag: 'v9.9.9' }, options)))
 
-    expect(error).toBeInstanceOf(ThemeFetchError)
-    expect(error).toMatchObject({ reason: 'tag' })
-    expect(error instanceof Error && error.message).toContain('v9.9.9')
-    const hashDirectory = hashDirectoryFor(options.storeRoot, { ...okSpec(), tag: 'v9.9.9' })
-    expect(existsSync(hashDirectory)).toBe(false)
+    stepSync('tag の失敗とタグ名を含むメッセージを比べる', () => {
+      expect(error).toBeInstanceOf(ThemeFetchError)
+      expect(error).toMatchObject({ reason: 'tag' })
+      expect(error instanceof Error && error.message).toContain('v9.9.9')
+    })
+    stepSync('置き場のディレクトリが無いことを比べる', () => {
+      const hashDirectory = hashDirectoryFor(options.storeRoot, { ...okSpec(), tag: 'v9.9.9' })
+      expect(existsSync(hashDirectory)).toBe(false)
+    })
   })
 
   it('別のタグが取得済みの階層で取得に失敗した場合も、取得済みの置き場を残す', async () => {
     await explains('別のタグが取得済みの階層で、存在しないタグの取得に失敗した場合のテストです。取得済みの置き場は削除されず、一時ディレクトリも残らないことを確認します。')
     const options = optionsFor('failure-beside-ready')
-    const ready = await fetchTheme(okSpec(), options)
-    await failureOf(fetchTheme({ ...okSpec(), tag: 'v9.9.9' }, options))
+    const ready = await step('テーマを取得して置き場を作る', async () => await fetchTheme(okSpec(), options))
+    await step('同じ階層で存在しないタグを取得する', async () => {
+      await failureOf(fetchTheme({ ...okSpec(), tag: 'v9.9.9' }, options))
+    })
 
-    expect(existsSync(path.join(ready.directory, 'package.json'))).toBe(true)
-    expect(entries(hashDirectoryOf(ready.directory)).filter(entry => entry.includes('.tmp-'))).toEqual([])
+    stepSync('取得済みの置き場が残り、一時ディレクトリが無いことを比べる', () => {
+      expect(existsSync(path.join(ready.directory, 'package.json'))).toBe(true)
+      expect(entries(hashDirectoryOf(ready.directory)).filter(entry => entry.includes('.tmp-'))).toEqual([])
+    })
   })
 
   it('接続できない場合は、connection で失敗する', async () => {
     await explains('接続できない取得元 `https://127.0.0.1:1/x/y.git` で、プロキシ設定を空にして取得する場合のテストです。理由 `connection` の `ThemeFetchError` が発生することを確認します。')
     // プロキシ経由だと stderr がプロキシの応答になり、分類が変わる。
-    for (const name of ['https_proxy', 'HTTPS_PROXY', 'http_proxy', 'HTTP_PROXY']) vi.stubEnv(name, '')
-    vi.stubEnv('NO_PROXY', '127.0.0.1')
-    const error = await failureOf(fetchTheme({ kind: 'git', url: 'https://127.0.0.1:1/x/y.git', tag: 'v1.0.0' }, optionsFor('no-connection')))
-    expect(error).toMatchObject({ name: 'ThemeFetchError', reason: 'connection' })
+    stepSync('プロキシ設定を空にする', () => {
+      for (const name of ['https_proxy', 'HTTPS_PROXY', 'http_proxy', 'HTTP_PROXY']) vi.stubEnv(name, '')
+      vi.stubEnv('NO_PROXY', '127.0.0.1')
+    })
+    const error = await step('接続できない取得元から取得する', async () => await failureOf(fetchTheme({ kind: 'git', url: 'https://127.0.0.1:1/x/y.git', tag: 'v1.0.0' }, optionsFor('no-connection'))))
+    stepSync('connection の失敗を比べる', () => {
+      expect(error).toMatchObject({ name: 'ThemeFetchError', reason: 'connection' })
+    })
   })
 
   it('依存の導入に失敗した場合は、install で失敗し、タグのディレクトリを残さない', async () => {
     await explains('テーマの依存が存在しないパスを指している場合のテストです。理由 `install` の `ThemeFetchError` が発生し、タグのディレクトリを残さないことを確認します。')
-    const broken = createThemeRepository('broken-dependency', `file:${temporaryRoot('does-not-exist')}`)
+    const broken = stepSync('存在しない依存を指すテーマの取得元を作る', () => createThemeRepository('broken-dependency', `file:${temporaryRoot('does-not-exist')}`))
     const options = optionsFor('install-failure')
-    const error = await failureOf(fetchTheme(broken, options))
+    const error = await step('依存を導入できないテーマを取得する', async () => await failureOf(fetchTheme(broken, options)))
 
-    expect(error).toMatchObject({ name: 'ThemeFetchError', reason: 'install' })
-    expect(existsSync(hashDirectoryFor(options.storeRoot, broken))).toBe(false)
+    stepSync('install の失敗とタグのディレクトリが無いことを比べる', () => {
+      expect(error).toMatchObject({ name: 'ThemeFetchError', reason: 'install' })
+      expect(existsSync(hashDirectoryFor(options.storeRoot, broken))).toBe(false)
+    })
   })
 
   it('name がパッケージ名として使えない場合は、pnpm の実行前に unknown で止める', async () => {
     await explains('テーマの `name` が `../escape` のようにパッケージ名として不正な場合のテストです。`pnpm install` を実行せず、理由 `unknown` の `ThemeFetchError` が発生することを確認します。')
-    const invalid = createThemeRepository('invalid-name', `file:${DEPENDENCY_FIXTURE}`, '../escape')
+    const invalid = stepSync('name が ../escape のテーマの取得元を作る', () => createThemeRepository('invalid-name', `file:${DEPENDENCY_FIXTURE}`, '../escape'))
     const counting = countingRunner()
-    const error = await failureOf(fetchTheme(invalid, optionsFor('invalid-name', { runner: counting.runner })))
+    const error = await step('不正な name のテーマを取得する', async () => await failureOf(fetchTheme(invalid, optionsFor('invalid-name', { runner: counting.runner }))))
 
-    expect(error).toMatchObject({ name: 'ThemeFetchError', reason: 'unknown' })
-    expect(error instanceof Error && error.message).toContain('../escape')
-    expect(counting.calls.filter(call => call.includes(' install '))).toEqual([])
+    stepSync('unknown の失敗と name を含むメッセージと install が起きないことを比べる', () => {
+      expect(error).toMatchObject({ name: 'ThemeFetchError', reason: 'unknown' })
+      expect(error instanceof Error && error.message).toContain('../escape')
+      expect(counting.calls.filter(call => call.includes(' install '))).toEqual([])
+    })
   })
 })
 
@@ -435,25 +509,31 @@ describe.each(STAGES)('fetchTheme（%s の段の子プロセス失敗）', (stag
   it('ロックの待機が上限を超えた場合は、別のプロセスが取得中であることを案内する', async () => {
     await explains(`\`${stage}\` の段の子プロセスがロック待ちの超過で終了した場合のテストです。理由 \`install\` の例外が発生し、メッセージに \`another process is fetching the same theme\` を含むことを確認します。`)
     const options = optionsFor(`lock-${stage}`, { runner: replacingRunner(isTarget, LOCK_CONFLICT) })
-    const error = await failureOf(fetchTheme(okSpec(), options))
-    expect(error).toMatchObject({ name: 'ThemeFetchError', reason: 'install' })
-    expect(error instanceof Error && error.message).toContain('another process is fetching the same theme')
+    const error = await step('ロック待ちの超過で終わる子プロセスを挟んで取得する', async () => await failureOf(fetchTheme(okSpec(), options)))
+    stepSync('install の失敗と、別のプロセスが取得中であるという案内を比べる', () => {
+      expect(error).toMatchObject({ name: 'ThemeFetchError', reason: 'install' })
+      expect(error instanceof Error && error.message).toContain('another process is fetching the same theme')
+    })
   })
 
   it('子プロセスが時間切れになった場合は、時間切れであることを案内する', async () => {
     await explains(`\`${stage}\` の段の子プロセスが、時間切れで終了した場合のテストです。理由 \`${timedOutReason}\` の \`ThemeFetchError\` が発生し、メッセージに \`timed out\` を含むことを確認します。`)
     const options = optionsFor(`timeout-${stage}`, { runner: replacingRunner(isTarget, TIMED_OUT) })
-    const error = await failureOf(fetchTheme(okSpec(), options))
-    expect(error).toMatchObject({ name: 'ThemeFetchError', reason: timedOutReason })
-    expect(error instanceof Error && error.message).toContain('timed out')
+    const error = await step('時間切れで終わる子プロセスを挟んで取得する', async () => await failureOf(fetchTheme(okSpec(), options)))
+    stepSync('失敗の理由と、時間切れであるという案内を比べる', () => {
+      expect(error).toMatchObject({ name: 'ThemeFetchError', reason: timedOutReason })
+      expect(error instanceof Error && error.message).toContain('timed out')
+    })
   })
 
   it('子プロセスを起動できない場合は、導入の確認を案内する', async () => {
     await explains(`\`${stage}\` の段の子プロセスを、起動できなかった場合のテストです。理由 \`install\` の \`ThemeFetchError\` が発生し、メッセージに \`check that it is installed\` を含むことを確認します。`)
     const options = optionsFor(`start-${stage}`, { runner: replacingRunner(isTarget, NOT_STARTED) })
-    const error = await failureOf(fetchTheme(okSpec(), options))
-    expect(error).toMatchObject({ name: 'ThemeFetchError', reason: 'install' })
-    expect(error instanceof Error && error.message).toContain('check that it is installed')
+    const error = await step('起動できない子プロセスを挟んで取得する', async () => await failureOf(fetchTheme(okSpec(), options)))
+    stepSync('install の失敗と、導入の確認を促す案内を比べる', () => {
+      expect(error).toMatchObject({ name: 'ThemeFetchError', reason: 'install' })
+      expect(error instanceof Error && error.message).toContain('check that it is installed')
+    })
   })
 })
 
@@ -467,19 +547,23 @@ function writeFileTheme(name: string, dependencies: Readonly<Record<string, stri
 describe('fetchTheme（git の例外）', () => {
   it('package.json が存在しないリポジトリを取得した場合は、install で失敗する', async () => {
     await explains('`package.json` が存在しないリポジトリを取得する場合のテストです。理由 `install` の `ThemeFetchError` が発生し、メッセージに `has no package.json` を含むことを確認します。')
-    const source = temporaryRoot('no-manifest-src')
-    mkdirSync(source, { recursive: true })
-    writeFileSync(path.join(source, 'README.md'), 'x', 'utf8')
-    git(source, 'init', '-q')
-    git(source, 'add', '-A')
-    git(source, 'commit', '-q', '-m', 'x')
-    git(source, 'tag', 'v1.0.0')
     const bare = temporaryRoot('no-manifest.git')
-    git(temporaryRoot(), 'clone', '-q', '--bare', source, bare)
+    stepSync('package.json の無いリポジトリの取得元を作る', () => {
+      const source = temporaryRoot('no-manifest-src')
+      mkdirSync(source, { recursive: true })
+      writeFileSync(path.join(source, 'README.md'), 'x', 'utf8')
+      git(source, 'init', '-q')
+      git(source, 'add', '-A')
+      git(source, 'commit', '-q', '-m', 'x')
+      git(source, 'tag', 'v1.0.0')
+      git(temporaryRoot(), 'clone', '-q', '--bare', source, bare)
+    })
 
-    const error = await failureOf(fetchTheme({ kind: 'git', url: `file://${bare}`, tag: 'v1.0.0' }, optionsFor('no-manifest')))
-    expect(error).toMatchObject({ name: 'ThemeFetchError', reason: 'install' })
-    expect(error instanceof Error && error.message).toContain('has no package.json')
+    const error = await step('package.json の無いリポジトリを取得する', async () => await failureOf(fetchTheme({ kind: 'git', url: `file://${bare}`, tag: 'v1.0.0' }, optionsFor('no-manifest'))))
+    stepSync('install の失敗と package.json が無いという案内を比べる', () => {
+      expect(error).toMatchObject({ name: 'ThemeFetchError', reason: 'install' })
+      expect(error instanceof Error && error.message).toContain('has no package.json')
+    })
   })
 
   it('取得中に無効な置き場が先に作成されていた場合は、削除して置き直す', async () => {
@@ -495,11 +579,13 @@ describe('fetchTheme（git の例外）', () => {
       return spawnPromise(command, commandArguments, runnerOptions)
     }
 
-    const result = await fetchTheme(okSpec(), { ...options, runner: racing })
-    expect(result).toMatchObject({ name: THEME_NAME, reused: false })
-    expect(existsSync(path.join(target, 'leftover'))).toBe(false)
-    expect(existsSync(path.join(target, 'package', 'node_modules', '.modules.yaml'))).toBe(true)
-    expect(entries(path.dirname(target)).filter(entry => entry.includes('.tmp-'))).toEqual([])
+    const result = await step('取得の途中で無効な置き場が置かれる状況で取得する', async () => await fetchTheme(okSpec(), { ...options, runner: racing }))
+    stepSync('無効な置き場が置き直され、一時ディレクトリが残らないことを比べる', () => {
+      expect(result).toMatchObject({ name: THEME_NAME, reused: false })
+      expect(existsSync(path.join(target, 'leftover'))).toBe(false)
+      expect(existsSync(path.join(target, 'package', 'node_modules', '.modules.yaml'))).toBe(true)
+      expect(entries(path.dirname(target)).filter(entry => entry.includes('.tmp-'))).toEqual([])
+    })
   })
 
   it('置き場の移動の時点で別の取得が有効な置き場を作成していた場合は、それを再利用する', async () => {
@@ -511,81 +597,120 @@ describe('fetchTheme（git の例外）', () => {
       if (isPatchCommand(commandArguments)) await fetchTheme(okSpec(), options)
       return result
     }
-    const result = await fetchTheme(okSpec(), { ...options, runner: racing })
-    expect(result.reused).toBe(true)
+    const result = await step('patch の後に別の取得が置き終える状況で取得する', async () => await fetchTheme(okSpec(), { ...options, runner: racing }))
+    stepSync('作成済みの置き場が再利用されたことを比べる', () => {
+      expect(result.reused).toBe(true)
+    })
   })
 
   it('プラグイン本体の依存ルートに node_modules が存在しない場合も、警告を表示せずに取得できる', async () => {
     await explains('プラグイン本体の依存ルートに `node_modules` が存在しない場合のテストです。例外が発生せず、警告も表示されないことを確認します。')
     const warnings: string[] = []
     const noNodeModules = temporaryRoot('deps-without-node-modules')
-    mkdirSync(noNodeModules, { recursive: true })
-    await fetchTheme(okSpec(), { ...optionsFor('base-missing'), dependencyRoot: noNodeModules, warn: collect(warnings) })
-    expect(warnings).toEqual([])
+    stepSync('node_modules の無い依存ルートを置く', () => {
+      mkdirSync(noNodeModules, { recursive: true })
+    })
+    await step('node_modules の無い依存ルートでテーマを取得する', async () => {
+      await fetchTheme(okSpec(), { ...optionsFor('base-missing'), dependencyRoot: noNodeModules, warn: collect(warnings) })
+    })
+    stepSync('警告が無いことを比べる', () => {
+      expect(warnings).toEqual([])
+    })
   })
 
   it('プラグイン本体の依存ルートの scope が通常のファイルの場合も、取得できる', async () => {
     await explains('プラグイン本体の依存ルートで、`@broken` の scope がディレクトリではなくファイルになっている場合のテストです。例外が発生せず、警告も表示されないことを確認します。')
     const dependencyRoot = temporaryRoot('deps-broken-scope')
-    mkdirSync(path.join(dependencyRoot, 'node_modules'), { recursive: true })
-    writeFileSync(path.join(dependencyRoot, 'node_modules', '@broken'), 'file', 'utf8')
+    stepSync('scope がファイルになっている依存ルートを置く', () => {
+      mkdirSync(path.join(dependencyRoot, 'node_modules'), { recursive: true })
+      writeFileSync(path.join(dependencyRoot, 'node_modules', '@broken'), 'file', 'utf8')
+    })
     const warnings: string[] = []
-    await fetchTheme(okSpec(), { ...optionsFor('scope-broken'), dependencyRoot, warn: collect(warnings) })
-    expect(warnings).toEqual([])
+    await step('scope がファイルの依存ルートでテーマを取得する', async () => {
+      await fetchTheme(okSpec(), { ...optionsFor('scope-broken'), dependencyRoot, warn: collect(warnings) })
+    })
+    stepSync('警告が無いことを比べる', () => {
+      expect(warnings).toEqual([])
+    })
   })
 })
 
 describe('fetchTheme（file）', () => {
   it('file 指定の場合は、baseDirectory を基準に実体を指し、install と stamp.json の書き込みを行わない', async () => {
     await explains('`kind: \'file\'` でテーマの相対パスを指定する場合のテストです。`baseDirectory` を基準にした実体の場所を返し、子プロセスの起動と置き場の作成は行わないことを確認します。')
-    writeFileTheme('file-theme', {})
+    stepSync('依存の無いテーマのディレクトリを置く', () => {
+      writeFileTheme('file-theme', {})
+    })
     const counting = countingRunner()
     const options = optionsFor('file', { runner: counting.runner })
-    const result = await fetchTheme({ kind: 'file', path: './file-theme' }, { ...options, baseDirectory: temporaryRoot('base') })
+    const result = await step('相対パスの file 指定でテーマを取得する', async () => await fetchTheme({ kind: 'file', path: './file-theme' }, { ...options, baseDirectory: temporaryRoot('base') }))
 
-    expect(result).toEqual({ name: 'file-theme', directory: temporaryRoot('base', 'file-theme'), reused: false })
-    expect(counting.calls).toEqual([])
-    expect(entries(options.storeRoot)).toEqual([])
+    stepSync('実体の場所と、子プロセス・置き場が作られないことを比べる', () => {
+      expect(result).toEqual({ name: 'file-theme', directory: temporaryRoot('base', 'file-theme'), reused: false })
+      expect(counting.calls).toEqual([])
+      expect(entries(options.storeRoot)).toEqual([])
+    })
   })
 
   it('依存を宣言しているのに node_modules が存在しない場合は、install の案内で失敗する', async () => {
     await explains('`dependencies` を宣言しているのに、`node_modules` が存在しないテーマのテストです。理由 `install` の `ThemeFetchError` が発生し、メッセージに `fix: run install there` を含むことを確認します。')
-    writeFileTheme('needs-install', { 'pecotv-test-theme-dep': '1.0.0' })
-    const error = await failureOf(fetchTheme({ kind: 'file', path: './needs-install' }, { ...optionsFor('file-missing'), baseDirectory: temporaryRoot('base') }))
+    stepSync('依存を宣言し node_modules の無いテーマを置く', () => {
+      writeFileTheme('needs-install', { 'pecotv-test-theme-dep': '1.0.0' })
+    })
+    const error = await step('node_modules の無いテーマを file 指定で取得する', async () => await failureOf(fetchTheme({ kind: 'file', path: './needs-install' }, { ...optionsFor('file-missing'), baseDirectory: temporaryRoot('base') })))
 
-    expect(error).toMatchObject({ name: 'ThemeFetchError', reason: 'install' })
-    expect(error instanceof Error && error.message).toContain('fix: run install there')
+    stepSync('install の失敗とその場で install する案内を比べる', () => {
+      expect(error).toMatchObject({ name: 'ThemeFetchError', reason: 'install' })
+      expect(error instanceof Error && error.message).toContain('fix: run install there')
+    })
   })
 
   it('依存を宣言していて node_modules も存在する場合は、そのまま使用できる', async () => {
     await explains('`dependencies` を宣言していて、`node_modules` も存在するテーマのテストです。例外が発生せず、指定したディレクトリを返すことを確認します。')
-    const directory = writeFileTheme('installed', { 'pecotv-test-theme-dep': '1.0.0' })
-    mkdirSync(path.join(directory, 'node_modules'))
-    const result = await fetchTheme({ kind: 'file', path: path.join(directory) }, { ...optionsFor('file-installed'), baseDirectory: temporaryRoot('base') })
-    expect(result.directory).toBe(directory)
+    const directory = stepSync('依存を宣言し node_modules もあるテーマを置く', () => {
+      const themeDirectory = writeFileTheme('installed', { 'pecotv-test-theme-dep': '1.0.0' })
+      mkdirSync(path.join(themeDirectory, 'node_modules'))
+      return themeDirectory
+    })
+    const result = await step('導入済みのテーマを絶対パスの file 指定で取得する', async () => await fetchTheme({ kind: 'file', path: path.join(directory) }, { ...optionsFor('file-installed'), baseDirectory: temporaryRoot('base') }))
+    stepSync('指定したディレクトリが返ることを比べる', () => {
+      expect(result.directory).toBe(directory)
+    })
   })
 
   it('package.json が JSON として解析できない場合は、name が存在しないものとして失敗する', async () => {
     await explains('`package.json` が JSON として解析できない場合のテストです。理由 `unknown` の `ThemeFetchError` が発生し、メッセージに `package.json has no name` を含むことを確認します。')
-    mkdirSync(temporaryRoot('base', 'broken-json'), { recursive: true })
-    writeFileSync(temporaryRoot('base', 'broken-json', 'package.json'), '{ not json', 'utf8')
-    const error = await failureOf(fetchTheme({ kind: 'file', path: './broken-json' }, { ...optionsFor('file-json'), baseDirectory: temporaryRoot('base') }))
-    expect(error).toMatchObject({ name: 'ThemeFetchError', reason: 'unknown' })
-    expect(error instanceof Error && error.message).toContain('package.json has no name')
+    stepSync('不正な package.json を持つテーマを置く', () => {
+      mkdirSync(temporaryRoot('base', 'broken-json'), { recursive: true })
+      writeFileSync(temporaryRoot('base', 'broken-json', 'package.json'), '{ not json', 'utf8')
+    })
+    const error = await step('不正な package.json のテーマを取得する', async () => await failureOf(fetchTheme({ kind: 'file', path: './broken-json' }, { ...optionsFor('file-json'), baseDirectory: temporaryRoot('base') })))
+    stepSync('unknown の失敗と name が無いという案内を比べる', () => {
+      expect(error).toMatchObject({ name: 'ThemeFetchError', reason: 'unknown' })
+      expect(error instanceof Error && error.message).toContain('package.json has no name')
+    })
   })
 
   it('name が存在しない package.json の場合は、失敗する', async () => {
     await explains('`name` を含まない `package.json` のテストです。理由 `unknown` の `ThemeFetchError` が発生することを確認します。')
-    mkdirSync(temporaryRoot('base', 'nameless'), { recursive: true })
-    writeFileSync(temporaryRoot('base', 'nameless', 'package.json'), '{}', 'utf8')
-    const error = await failureOf(fetchTheme({ kind: 'file', path: './nameless' }, { ...optionsFor('file-nameless'), baseDirectory: temporaryRoot('base') }))
-    expect(error).toMatchObject({ reason: 'unknown' })
+    stepSync('name の無い package.json を持つテーマを置く', () => {
+      mkdirSync(temporaryRoot('base', 'nameless'), { recursive: true })
+      writeFileSync(temporaryRoot('base', 'nameless', 'package.json'), '{}', 'utf8')
+    })
+    const error = await step('name の無いテーマを取得する', async () => await failureOf(fetchTheme({ kind: 'file', path: './nameless' }, { ...optionsFor('file-nameless'), baseDirectory: temporaryRoot('base') })))
+    stepSync('unknown の失敗を比べる', () => {
+      expect(error).toMatchObject({ reason: 'unknown' })
+    })
   })
 
   it('package.json が存在しない場合は、失敗する', async () => {
     await explains('テーマのディレクトリに `package.json` が存在しない場合のテストです。`ThemeFetchError` が発生することを確認します。')
-    mkdirSync(temporaryRoot('base', 'empty'), { recursive: true })
-    const error = await failureOf(fetchTheme({ kind: 'file', path: './empty' }, { ...optionsFor('file-empty'), baseDirectory: temporaryRoot('base') }))
-    expect(error).toMatchObject({ name: 'ThemeFetchError' })
+    stepSync('package.json の無い空のテーマを置く', () => {
+      mkdirSync(temporaryRoot('base', 'empty'), { recursive: true })
+    })
+    const error = await step('package.json の無いテーマを取得する', async () => await failureOf(fetchTheme({ kind: 'file', path: './empty' }, { ...optionsFor('file-empty'), baseDirectory: temporaryRoot('base') })))
+    stepSync('ThemeFetchError を比べる', () => {
+      expect(error).toMatchObject({ name: 'ThemeFetchError' })
+    })
   })
 })

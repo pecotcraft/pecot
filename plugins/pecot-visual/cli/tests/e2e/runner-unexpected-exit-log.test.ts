@@ -18,6 +18,7 @@ import type { MockInstance } from 'vitest'
 import { assertCliBuilt, createPecotvRunner } from '../_helpers/pecotv-e2e-run.js'
 import { useTemporaryDirectory } from '../_helpers/temporary-directory.js'
 import { explains } from '../_helpers/explains.js'
+import { stepSync } from '../_helpers/step.js'
 
 const MINIMAL_DRAWIO = path.resolve(import.meta.dirname, '..', 'fixtures', 'drawio', 'minimal.drawio')
 const workDirectory = useTemporaryDirectory('pecotv-runner-log-e2e-', { hook: 'all' })
@@ -68,12 +69,15 @@ describe('createPecotvRunner の想定外終了ログ', () => {
     const spies = silenceConsole()
     const runPecotv = createPecotvRunner({ logPrefix: 'runner-log', isUnexpectedExit: status => status !== 0 })
 
-    const result = runPecotv('convert-missing', convertMissingProjectArguments())
+    const result = stepSync('存在しないプロジェクトを想定外の終了として変換する', () =>
+      runPecotv('convert-missing', convertMissingProjectArguments()))
 
-    expect(result.status).toBe(1)
-    expect(spies.error).toHaveBeenCalledWith(expect.stringContaining('stdout tail:'))
-    expect(spies.error).toHaveBeenCalledWith(expect.stringContaining('"event":"slide.convert.error"'))
-    expect(spies.error).toHaveBeenCalledWith(expect.stringContaining('"kind":"project-not-found"'))
+    stepSync('終了コードと console.error の出力を比べる', () => {
+      expect(result.status).toBe(1)
+      expect(spies.error).toHaveBeenCalledWith(expect.stringContaining('stdout tail:'))
+      expect(spies.error).toHaveBeenCalledWith(expect.stringContaining('"event":"slide.convert.error"'))
+      expect(spies.error).toHaveBeenCalledWith(expect.stringContaining('"kind":"project-not-found"'))
+    })
   })
 
   it('終了コード 0 では `console.error` を呼ばず、どのコンソール出力にも標準出力の内容を載せない', async () => {
@@ -81,17 +85,22 @@ describe('createPecotvRunner の想定外終了ログ', () => {
     const spies = silenceConsole()
     const runPecotv = createPecotvRunner({ logPrefix: 'runner-log', isUnexpectedExit: status => status !== 0 })
 
-    const result = runPecotv('drawio-url', ['drawio', 'url', MINIMAL_DRAWIO])
+    const result = stepSync('drawio url を動かす', () =>
+      runPecotv('drawio-url', ['drawio', 'url', MINIMAL_DRAWIO]))
 
-    expect(result.status).toBe(0)
-    const marker = 'drawio.url.done'
-    expect(result.stdout).toContain(marker)
-    expect(spies.error).not.toHaveBeenCalled()
-    expect(spies.info).toHaveBeenCalledTimes(1)
-    for (const [method, spy] of Object.entries(spies)) {
-      const leaked = stringArgumentsOf(spy.mock.calls).filter(argument => argument.includes(marker))
-      expect(leaked, `console.${method}`).toStrictEqual([])
-    }
+    stepSync('終了コードと標準出力を比べる', () => {
+      expect(result.status).toBe(0)
+      expect(result.stdout).toContain('drawio.url.done')
+    })
+    stepSync('コンソール出力に標準出力の内容が載っていないことを比べる', () => {
+      const marker = 'drawio.url.done'
+      expect(spies.error).not.toHaveBeenCalled()
+      expect(spies.info).toHaveBeenCalledTimes(1)
+      for (const [method, spy] of Object.entries(spies)) {
+        const leaked = stringArgumentsOf(spy.mock.calls).filter(argument => argument.includes(marker))
+        expect(leaked, `console.${method}`).toStrictEqual([])
+      }
+    })
   })
 
   it('終了コード 1 を想定どおりとする判定では、`console.error` を呼ばない', async () => {
@@ -99,9 +108,12 @@ describe('createPecotvRunner の想定外終了ログ', () => {
     const spies = silenceConsole()
     const runPecotv = createPecotvRunner({ logPrefix: 'runner-log', isUnexpectedExit: status => status === null })
 
-    const result = runPecotv('convert-missing', convertMissingProjectArguments())
+    const result = stepSync('終了コード 1 を許す判定で、存在しないプロジェクトを変換する', () =>
+      runPecotv('convert-missing', convertMissingProjectArguments()))
 
-    expect(result.status).toBe(1)
-    expect(spies.error).not.toHaveBeenCalled()
+    stepSync('終了コードと console.error を呼んでいないことを比べる', () => {
+      expect(result.status).toBe(1)
+      expect(spies.error).not.toHaveBeenCalled()
+    })
   })
 })

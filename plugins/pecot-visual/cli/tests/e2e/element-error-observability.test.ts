@@ -55,6 +55,7 @@ import { attachFile } from '../_helpers/attach.js'
 import { useTemporaryDirectory } from '../_helpers/temporary-directory.js'
 import { durationCeilingMs } from '../_helpers/duration-ceiling.js'
 import { explains } from '../_helpers/explains.js'
+import { step, stepSync } from '../_helpers/step.js'
 
 const PRERENDER_SELECTOR = '.point-number'
 const SLIDE_COUNT = 2
@@ -144,62 +145,82 @@ describe.skipIf(!isChromiumReady)('CUJ: element エラーが成功 run の done 
     // 追跡下の fixture を書き換えないよう mkdtemp 配下へ `slide create` する。
     // create が plugin-root の node_modules への symlink を張るので tmp でも build が通る。
     const themeSpec = createFixtureThemeSpec(temporaryRoot('theme'))
-    expect(runPecotv('create', ['slide', 'create', projectDirectory(), '--theme', themeSpec]).status).toBe(0)
-    writeFileSync(path.join(projectDirectory(), 'slides.md'), deckMarkdown())
+    const created = stepSync('element エラーの検証用デッキを作る', () =>
+      runPecotv('create', ['slide', 'create', projectDirectory(), '--theme', themeSpec]))
+    stepSync('検証用デッキの作成の成功を比べる', () => {
+      expect(created.status).toBe(0)
+    })
+    stepSync('表示される要素と表示されない要素のスライドを置く', () => {
+      writeFileSync(path.join(projectDirectory(), 'slides.md'), deckMarkdown())
+    })
 
-    const converted = runPecotv('convert', [
-      'slide', 'convert', projectDirectory(), '--out', outPath, '--json', '--no-cache',
-    ])
+    const converted = stepSync('キャッシュを使わずに変換する', () =>
+      runPecotv('convert', [
+        'slide', 'convert', projectDirectory(), '--out', outPath, '--json', '--no-cache',
+      ]))
     await attachFile('1 回目の run の PPTX', outPath)
-    // element エラーは run の成否を落とさない。pptx も全枚数ぶん生成される。
-    expect(converted.status).toBe(0)
-    expect(existsSync(outPath)).toBe(true)
-    expect(await slidePartCount(outPath)).toBe(SLIDE_COUNT)
+    await step('変換が成功し、全スライドが出力されたことを比べる', async () => {
+      // element エラーは run の成否を落とさない。pptx も全枚数ぶん生成される。
+      expect(converted.status).toBe(0)
+      expect(existsSync(outPath)).toBe(true)
+      expect(await slidePartCount(outPath)).toBe(SLIDE_COUNT)
+    })
 
     const done = lastEvent(converted.stdout, 'slide.convert.done')
-    expect(done).toBeDefined()
-    // フィールド不在（旧版）と区別するため、配列として取り出せることまで見る
-    expect(done?.errors).toBeInstanceOf(Array)
-    // スライド番号はデッキ構成の変更で動くため、level と selector で絞る
-    const elementErrors = (done?.errors ?? []).filter(
-      entry => entry.level === 'element' && entry.selector === PRERENDER_SELECTOR,
-    )
-    expect(elementErrors).toHaveLength(1)
-    // prerender-capture は boundingBox 取得失敗と hiRes スクリーンショット失敗を出し分ける。
-    // display:none の要素では boundingBox() が throw せず null を返すだけなので、
-    // hiRes 側の null 判定が、「要素が不可視」として失敗を積む。
-    // pipeline 側が 'unknown error' へ退化した場合も、ここで検知できる。
-    // 接頭辞だけでは、screenshot() の 30 秒 timeout へ戻った場合と区別できない。
-    // 所要の 12 + 30 秒は、ceiling 55 秒に収まる。
-    // そのため、理由まで含めて実 CLI で固定する。
-    expect(elementErrors[0]?.message).toBe('hiRes screenshot failed: element is not visible (boundingBox is null)')
-    // 値は構成依存なので型だけ見る（不在のまま JSON 化されていないことの確認）
-    expect(typeof elementErrors[0]?.slideNumber).toBe('number')
-    // Playwright の call log は message に載せない（機械可読 payload としての可読性）
-    expect(elementErrors[0]?.message).not.toContain('Call log:')
-    // 今回の errors は計測した値（キャッシュ再利用で診断を飛ばした run ではない）
-    expect(cacheReuseWarnings(done?.warnings)).toStrictEqual([])
+    const elementErrors = stepSync('done の結果から element の失敗を取り出す', () => {
+      expect(done).toBeDefined()
+      // フィールド不在（旧版）と区別するため、配列として取り出せることまで見る
+      expect(done?.errors).toBeInstanceOf(Array)
+      // スライド番号はデッキ構成の変更で動くため、level と selector で絞る
+      return (done?.errors ?? []).filter(
+        entry => entry.level === 'element' && entry.selector === PRERENDER_SELECTOR,
+      )
+    })
+    stepSync('element の失敗の件数と内容を比べる', () => {
+      expect(elementErrors).toHaveLength(1)
+      // prerender-capture は boundingBox 取得失敗と hiRes スクリーンショット失敗を出し分ける。
+      // display:none の要素では boundingBox() が throw せず null を返すだけなので、
+      // hiRes 側の null 判定が、「要素が不可視」として失敗を積む。
+      // pipeline 側が 'unknown error' へ退化した場合も、ここで検知できる。
+      // 接頭辞だけでは、screenshot() の 30 秒 timeout へ戻った場合と区別できない。
+      // 所要の 12 + 30 秒は、ceiling 55 秒に収まる。
+      // そのため、理由まで含めて実 CLI で固定する。
+      expect(elementErrors[0]?.message).toBe('hiRes screenshot failed: element is not visible (boundingBox is null)')
+      // 値は構成依存なので型だけ見る（不在のまま JSON 化されていないことの確認）
+      expect(typeof elementErrors[0]?.slideNumber).toBe('number')
+      // Playwright の call log は message に載せない（機械可読 payload としての可読性）
+      expect(elementErrors[0]?.message).not.toContain('Call log:')
+      // 今回の errors は計測した値（キャッシュ再利用で診断を飛ばした run ではない）
+      expect(cacheReuseWarnings(done?.warnings)).toStrictEqual([])
+    })
 
     // 2 回目は `--no-cache` を外し、1 回目が残したキャッシュにヒットさせる。
-    const cached = runPecotv('convert-cached', [
-      'slide', 'convert', projectDirectory(), '--out', cachedOutPath, '--json',
-    ])
+    const cached = stepSync('キャッシュを使って変換する', () =>
+      runPecotv('convert-cached', [
+        'slide', 'convert', projectDirectory(), '--out', cachedOutPath, '--json',
+      ]))
     await attachFile('キャッシュヒット run の PPTX', cachedOutPath)
-    expect(cached.status).toBe(0)
-    expect(existsSync(cachedOutPath)).toBe(true)
-    expect(await slidePartCount(cachedOutPath)).toBe(SLIDE_COUNT)
+    await step('変換が成功し、全スライドが出力されたことを比べる', async () => {
+      expect(cached.status).toBe(0)
+      expect(existsSync(cachedOutPath)).toBe(true)
+      expect(await slidePartCount(cachedOutPath)).toBe(SLIDE_COUNT)
+    })
 
-    const cachedDone = lastEvent(cached.stdout, 'slide.convert.done')
-    expect(cachedDone?.cache).toMatchObject({ enabled: true, hits: SLIDE_COUNT, misses: 0 })
-    // 同じデッキでも errors は空になる。「errors: [] はデッキに要素エラーが無いことを
-    // 意味しない」（convert.ts）を実 CLI で固定する。
-    expect(cachedDone?.errors).toStrictEqual([])
-    // 代わりに、診断を再実行していない旨がヒット数つきで警告に出る
-    expect(cacheReuseWarnings(cachedDone?.warnings))
-      .toStrictEqual([`${CACHE_REUSE_PREFIX} ${String(SLIDE_COUNT)} ${CACHE_REUSE_SUFFIX}`])
+    stepSync('キャッシュヒットの run の結果と警告を比べる', () => {
+      const cachedDone = lastEvent(cached.stdout, 'slide.convert.done')
+      expect(cachedDone?.cache).toMatchObject({ enabled: true, hits: SLIDE_COUNT, misses: 0 })
+      // 同じデッキでも errors は空になる。「errors: [] はデッキに要素エラーが無いことを
+      // 意味しない」（convert.ts）を実 CLI で固定する。
+      expect(cachedDone?.errors).toStrictEqual([])
+      // 代わりに、診断を再実行していない旨がヒット数つきで警告に出る
+      expect(cacheReuseWarnings(cachedDone?.warnings))
+        .toStrictEqual([`${CACHE_REUSE_PREFIX} ${String(SLIDE_COUNT)} ${CACHE_REUSE_SUFFIX}`])
+    })
 
-    const totalMs = performance.now() - itT0
-    console.info(`[element-error] CUJ 合計 ${(totalMs / 1000).toFixed(1)}s (ceiling ${String(ELEMENT_ERROR_CEILING_MS / 1000)}s)`)
-    expect(totalMs).toBeLessThan(ELEMENT_ERROR_CEILING_MS)
+    stepSync('2 回の変換の合計時間を上限と比べる', () => {
+      const totalMs = performance.now() - itT0
+      console.info(`[element-error] CUJ 合計 ${(totalMs / 1000).toFixed(1)}s (ceiling ${String(ELEMENT_ERROR_CEILING_MS / 1000)}s)`)
+      expect(totalMs).toBeLessThan(ELEMENT_ERROR_CEILING_MS)
+    })
   }, 660_000)
 })

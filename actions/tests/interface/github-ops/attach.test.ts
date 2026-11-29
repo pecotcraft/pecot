@@ -13,6 +13,7 @@ import { explains } from '../../_helpers/explains.js'
 import { verifies } from '../../_helpers/verifies.js'
 import { requestLabels, restRule } from '../../_helpers/github-rules.js'
 import { runOperation, writesOf } from '../../_helpers/github-ops-case.js'
+import { blob, commitAt, deleted, file, matchingReferences, opsBranches, treeOf } from '../../_helpers/ops-branch-rules.js'
 import type { OpsResult } from '../../_helpers/github-ops-case.js'
 
 useIsolatedEnvironment()
@@ -21,7 +22,6 @@ const REPO = '/repos/acme/demo'
 const BRANCH = 'pecot-attach/k3v9q2xa'
 const HEAD = 'c'.repeat(40)
 const ATTACH_TOKEN = 'github_pat_attach'
-const HOUR = 60 * 60 * 1000
 
 interface FakeGh {
   readonly bin: string
@@ -53,13 +53,6 @@ function fakeGh(options: { readonly stderr?: string, readonly exitCode?: number,
   }
 }
 
-const referencesOf = (branches: readonly (readonly [string, string])[]): ResponseRule => restRule('GET', `${REPO}/git/matching-refs/heads/pecot-attach/`, 200, branches.map(([name, sha]) => ({ ref: `refs/heads/${name}`, object: { sha, type: 'commit' } })))
-const commitAt = (sha: string, hoursAgo: number): ResponseRule => restRule('GET', `${REPO}/git/commits/${sha}`, 200, { sha, committer: { date: new Date(Date.now() - hoursAgo * HOUR).toISOString() } })
-const treeOf = (entries: readonly Readonly<Record<string, string>>[]): ResponseRule => restRule('GET', `${REPO}/git/trees/${HEAD}`, 200, { sha: 't'.repeat(40), tree: entries, truncated: false })
-const file = (name: string, sha: string): Record<string, string> => ({ path: name, type: 'blob', mode: '100644', sha })
-const blob = (sha: string, text: string): ResponseRule => restRule('GET', `${REPO}/git/blobs/${sha}`, 200, { sha, encoding: 'base64', content: `${Buffer.from(text).toString('base64')}\n` })
-const deleted = (branch: string): ResponseRule => restRule('DELETE', `${REPO}/git/refs/heads/${branch}`, 204)
-
 interface AttachRun {
   readonly result: OpsResult
   readonly runnerTemporary: string
@@ -80,7 +73,7 @@ describe('github ops', () => {
     await verifies(context, 'PA-GITHUB-OPS-16')
     await explains('`pr-attach` のテストです。一時ブランチの画像を `RUNNER_TEMP` の下に書き、そのディレクトリで `gh pr edit --attach` を起こします。gh に `attach-token` を渡し、ブランチを消すことを確認します。')
     const gh = fakeGh()
-    const rules = [referencesOf([[BRANCH, HEAD]]), treeOf([file('shot.png', 'b1'), file('demo.MP4', 'b2')]), blob('b1', 'PNG-A'), blob('b2', 'MP4-B'), deleted(BRANCH)]
+    const rules = [...opsBranches([[BRANCH, HEAD]], []), treeOf(HEAD, [file('shot.png', 'b1'), file('demo.MP4', 'b2')]), blob('b1', 'PNG-A'), blob('b2', 'MP4-B'), deleted(BRANCH)]
     const { result, runnerTemporary } = await attach(rules, gh)
     expect(result.code).toBe(0)
     expect(result.result).toEqual({ pr: 12, files: ['shot.png', 'demo.MP4'], deleted_branches: [BRANCH] })
@@ -97,7 +90,7 @@ describe('github ops', () => {
     await verifies(context, 'PA-GITHUB-OPS-20')
     await explains('`pr-attach` の本文のテストです。載せる画像の `./<名前>` を指すリンクだけを画像の記法に直し、その本文を `--body-file` で gh に渡すことを確認します。')
     const gh = fakeGh({ body: 'A [shot](./shot.png) B ![demo](./demo.MP4) C [other](./other.png)' })
-    const rules = [referencesOf([[BRANCH, HEAD]]), treeOf([file('shot.png', 'b1'), file('demo.MP4', 'b2')]), blob('b1', 'PNG-A'), blob('b2', 'MP4-B'), deleted(BRANCH)]
+    const rules = [...opsBranches([[BRANCH, HEAD]], []), treeOf(HEAD, [file('shot.png', 'b1'), file('demo.MP4', 'b2')]), blob('b1', 'PNG-A'), blob('b2', 'MP4-B'), deleted(BRANCH)]
     const { result } = await attach(rules, gh)
     expect(result.code).toBe(0)
     expect(readFakeCalls(gh.bin, 'gh').at(-1)).toEqual(['pr', 'edit', '12', '--body-file', './pecot-attach-body.md', '--attach', './shot.png', '--attach', './demo.MP4'])
@@ -111,11 +104,32 @@ describe('github ops', () => {
     const old = 'pecot-attach/old00001'
     const fresh = 'pecot-attach/new00001'
     const rules = [
-      referencesOf([[old, 'd'.repeat(40)], [BRANCH, HEAD], [fresh, 'e'.repeat(40)]]),
+      ...opsBranches([[old, 'd'.repeat(40)], [BRANCH, HEAD], [fresh, 'e'.repeat(40)]], []),
       commitAt('d'.repeat(40), 25),
       commitAt('e'.repeat(40), 1),
       deleted(old),
-      treeOf([file('shot.png', 'b1')]),
+      treeOf(HEAD, [file('shot.png', 'b1')]),
+      blob('b1', 'PNG-A'),
+      deleted(BRANCH),
+    ]
+    const { result } = await attach(rules, gh)
+    expect(result.code).toBe(0)
+    expect(result.result).toMatchObject({ deleted_branches: [old, BRANCH] })
+    expect(writesOf(result.github.requests())).toEqual([`DELETE ${REPO}/git/refs/heads/${old}`, `DELETE ${REPO}/git/refs/heads/${BRANCH}`])
+  })
+
+  it('pr-attach を呼ぶと、pecot-render のブランチのうち 24 時間より古いものも消す', async (context) => {
+    await verifies(context, 'PA-GITHUB-OPS-17')
+    await explains('`pr-attach` の後片付けのテストです。commit が 25 時間前と 1 時間前の `pecot-render/` のブランチがある場合に、25 時間前のものも消すことを確認します。')
+    const gh = fakeGh()
+    const old = 'pecot-render/old00001'
+    const fresh = 'pecot-render/new00001'
+    const rules = [
+      ...opsBranches([[BRANCH, HEAD]], [[old, 'd'.repeat(40)], [fresh, 'e'.repeat(40)]]),
+      commitAt('d'.repeat(40), 25),
+      commitAt('e'.repeat(40), 1),
+      deleted(old),
+      treeOf(HEAD, [file('shot.png', 'b1')]),
       blob('b1', 'PNG-A'),
       deleted(BRANCH),
     ]
@@ -146,7 +160,7 @@ describe('github ops', () => {
     await verifies(context, 'PA-GITHUB-OPS-18')
     await explains('`pr-attach` の画像の形のテストです。一時ブランチの直下に載せられないものがある場合に、何も載せず、`invalid-input` を返してブランチを消すことを確認します。')
     const gh = fakeGh()
-    const { result, runnerTemporary } = await attach([referencesOf([[BRANCH, HEAD]]), treeOf(entries), deleted(BRANCH)], gh)
+    const { result, runnerTemporary } = await attach([...opsBranches([[BRANCH, HEAD]], []), treeOf(HEAD, entries), deleted(BRANCH)], gh)
     expect(result.code).toBe(1)
     expect(result.line).toMatchObject({ ok: false, error: { kind: 'invalid-input' } })
     expect(result.message).toContain(reason)
@@ -159,7 +173,7 @@ describe('github ops', () => {
     await verifies(context, 'PA-GITHUB-OPS-18')
     await explains('`pr-attach` の gh の失敗のテストです。gh が 0 以外で終わった場合に、gh の標準エラーを `message` に入れた `github-api` を返し、ブランチを消すことを確認します。')
     const gh = fakeGh({ stderr: 'failed to upload shot.png: HTTP 404', exitCode: 1 })
-    const { result } = await attach([referencesOf([[BRANCH, HEAD]]), treeOf([file('shot.png', 'b1')]), blob('b1', 'PNG-A'), deleted(BRANCH)], gh)
+    const { result } = await attach([...opsBranches([[BRANCH, HEAD]], []), treeOf(HEAD, [file('shot.png', 'b1')]), blob('b1', 'PNG-A'), deleted(BRANCH)], gh)
     expect(result.code).toBe(1)
     expect(result.line).toMatchObject({ ok: false, error: { kind: 'github-api' } })
     expect(result.message).toContain('failed to upload shot.png: HTTP 404')
@@ -170,7 +184,7 @@ describe('github ops', () => {
     await verifies(context, 'PA-GITHUB-OPS-18')
     await explains('`pr-attach` の token の不足のテストです。`attach-token` が空の場合に、画像を読まず gh も起こさずに `github-auth` を返し、ブランチを消すことを確認します。')
     const gh = fakeGh()
-    const { result } = await attach([referencesOf([[BRANCH, HEAD]]), deleted(BRANCH)], gh, { attachToken: '' })
+    const { result } = await attach([...opsBranches([[BRANCH, HEAD]], []), deleted(BRANCH)], gh, { attachToken: '' })
     expect(result.code).toBe(1)
     expect(result.line).toMatchObject({ ok: false, error: { kind: 'github-auth' } })
     expect(result.message).toContain('PECOT_ATTACH_TOKEN')
@@ -181,7 +195,7 @@ describe('github ops', () => {
     await verifies(context, 'PA-GITHUB-OPS-18')
     await explains('`pr-attach` の本文の読み取りの失敗のテストです。`gh pr view` が 0 以外で終わった場合に、`gh pr edit` を起こさず、`github-api` を返してブランチを消すことを確認します。')
     const gh = fakeGh({ stderr: 'HTTP 401: Bad credentials', viewExitCode: 1 })
-    const { result } = await attach([referencesOf([[BRANCH, HEAD]]), treeOf([file('shot.png', 'b1')]), blob('b1', 'PNG-A'), deleted(BRANCH)], gh)
+    const { result } = await attach([...opsBranches([[BRANCH, HEAD]], []), treeOf(HEAD, [file('shot.png', 'b1')]), blob('b1', 'PNG-A'), deleted(BRANCH)], gh)
     expect(result.code).toBe(1)
     expect(result.line).toMatchObject({ ok: false, error: { kind: 'github-api' } })
     expect(result.message).toContain('gh pr view failed (exit 1): HTTP 401: Bad credentials')
@@ -193,7 +207,7 @@ describe('github ops', () => {
     await verifies(context, 'PA-GITHUB-OPS-18')
     await explains('`pr-attach` の実行環境のテストです。`RUNNER_TEMP` が空の場合に、画像を読まず gh も起こさずに `invalid-input` を返し、ブランチを消すことを確認します。')
     const gh = fakeGh()
-    const { result } = await attach([referencesOf([[BRANCH, HEAD]]), deleted(BRANCH)], gh, { runnerTemporary: '' })
+    const { result } = await attach([...opsBranches([[BRANCH, HEAD]], []), deleted(BRANCH)], gh, { runnerTemporary: '' })
     expect(result.code).toBe(1)
     expect(result.line).toMatchObject({ ok: false, error: { kind: 'invalid-input' } })
     expect(result.message).toContain('RUNNER_TEMP is not set')
@@ -204,7 +218,7 @@ describe('github ops', () => {
     await verifies(context, 'PA-GITHUB-OPS-18')
     await explains('`pr-attach` のブランチの不在のテストです。渡した `pecot-attach/` のブランチが存在しない場合に、gh を起こさずに `github-not-found` を返すことを確認します。')
     const gh = fakeGh()
-    const { result } = await attach([referencesOf([]), deleted(BRANCH)], gh)
+    const { result } = await attach([...opsBranches([], []), deleted(BRANCH)], gh)
     expect(result.code).toBe(1)
     expect(result.line).toMatchObject({ ok: false, error: { kind: 'github-not-found' } })
     expect(result.message).toContain(`branch not found: ${BRANCH}`)
@@ -217,10 +231,10 @@ describe('github ops', () => {
     const gh = fakeGh()
     const old = 'pecot-attach/old00001'
     const rules = [
-      referencesOf([[old, 'd'.repeat(40)], [BRANCH, HEAD]]),
+      ...opsBranches([[old, 'd'.repeat(40)], [BRANCH, HEAD]], []),
       commitAt('d'.repeat(40), 25),
       restRule('DELETE', `${REPO}/git/refs/heads/${old}`, 422, { message: 'Reference does not exist' }),
-      treeOf([file('shot.png', 'b1')]),
+      treeOf(HEAD, [file('shot.png', 'b1')]),
       blob('b1', 'PNG-A'),
       deleted(BRANCH),
     ]
@@ -235,7 +249,7 @@ describe('github ops', () => {
     const gh = fakeGh()
     const old = 'pecot-attach/old00001'
     const rules = [
-      referencesOf([[old, 'd'.repeat(40)], [BRANCH, HEAD]]),
+      matchingReferences('pecot-attach/', [[old, 'd'.repeat(40)], [BRANCH, HEAD]]),
       commitAt('d'.repeat(40), 25),
       restRule('DELETE', `${REPO}/git/refs/heads/${old}`, 403, { message: 'Resource not accessible by integration' }),
       deleted(BRANCH),

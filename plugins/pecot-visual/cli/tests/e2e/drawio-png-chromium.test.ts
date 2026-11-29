@@ -33,6 +33,7 @@ import { attachFile } from '../_helpers/attach.js'
 import { useTemporaryDirectory } from '../_helpers/temporary-directory.js'
 import { durationCeilingMs } from '../_helpers/duration-ceiling.js'
 import { explains } from '../_helpers/explains.js'
+import { stepSync } from '../_helpers/step.js'
 
 // PNG シグネチャ（8 byte）。以降に length(4) + "IHDR"(4) + width(4) + height(4) が続く。
 const PNG_SIGNATURE_HEX = '89504e470d0a1a0a'
@@ -113,14 +114,17 @@ describe.skipIf(!isChromiumReady)('CUJ: drawio url が実 chromium で PNG を�
     const inputPath = workDirectory('ja-minimal.drawio')
     const outputPath = workDirectory('ja-minimal.drawio.html')
     const expectedPngPath = workDirectory('ja-minimal.drawio.png')
-    writeFileSync(inputPath, JAPANESE_DIAGRAM, 'utf8')
+    stepSync('日本語入りの図を書き出す', () => {
+      writeFileSync(inputPath, JAPANESE_DIAGRAM, 'utf8')
+    })
 
     const startedAt = performance.now()
-    const result = spawnToolSync(['drawio', 'url', inputPath, '-o', outputPath, '--json'], {
-      encoding: 'utf8',
-      timeout: SPAWN_TIMEOUT_MS,
-      maxBuffer: 64 * 1024 * 1024,
-    })
+    const result = stepSync('drawio url を動かす', () =>
+      spawnToolSync(['drawio', 'url', inputPath, '-o', outputPath, '--json'], {
+        encoding: 'utf8',
+        timeout: SPAWN_TIMEOUT_MS,
+        maxBuffer: 64 * 1024 * 1024,
+      }))
     const elapsedMs = performance.now() - startedAt
     const stdout = typeof result.stdout === 'string' ? result.stdout : ''
     const stderr = typeof result.stderr === 'string' ? result.stderr : ''
@@ -135,34 +139,44 @@ describe.skipIf(!isChromiumReady)('CUJ: drawio url が実 chromium で PNG を�
       )
     }
 
-    expect(result.status, `stderr tail: ${stderr.slice(-2000)}`).toBe(0)
+    stepSync('drawio url の終了コード 0 を比べる', () => {
+      expect(result.status, `stderr tail: ${stderr.slice(-2000)}`).toBe(0)
+    })
 
-    // eslint-disable-next-line no-restricted-syntax -- JSON.parse 戻りを UrlDoneEvent に narrowing
-    const done = JSON.parse(stdout.trim()) as UrlDoneEvent
-    expect(done.event).toBe('drawio.url.done')
-    // pngFailed を先に見る。false でなければ以降の assert より前にここで理由が分かる。
-    expect(done.pngFailed, `stderr tail: ${stderr.slice(-2000)}`).toBe(false)
-    expect(done.png).toBe(expectedPngPath)
-    expect(done.warnings).toBeUndefined()
+    stepSync('done の結果を比べる', () => {
+      // eslint-disable-next-line no-restricted-syntax -- JSON.parse 戻りを UrlDoneEvent に narrowing
+      const done = JSON.parse(stdout.trim()) as UrlDoneEvent
+      expect(done.event).toBe('drawio.url.done')
+      // pngFailed を先に見る。false でなければ以降の assert より前にここで理由が分かる。
+      expect(done.pngFailed, `stderr tail: ${stderr.slice(-2000)}`).toBe(false)
+      expect(done.png).toBe(expectedPngPath)
+      expect(done.warnings).toBeUndefined()
+    })
 
-    expect(existsSync(expectedPngPath)).toBe(true)
-    const png = readFileSync(expectedPngPath)
-    expect(png.subarray(0, 8).toString('hex')).toBe(PNG_SIGNATURE_HEX)
+    const png = stepSync('書き出した PNG を読む', () => {
+      expect(existsSync(expectedPngPath)).toBe(true)
+      return readFileSync(expectedPngPath)
+    })
+    stepSync('PNG のシグネチャ・寸法・大きさ・埋め込みを比べる', () => {
+      expect(png.subarray(0, 8).toString('hex')).toBe(PNG_SIGNATURE_HEX)
 
-    // 寸法が 0 の PNG は「ヘッダだけ正しい空画像」で、viewer が図を描かずに撮った状態を素通しする。
-    const { width, height } = readPngSize(png)
-    expect(width).toBeGreaterThan(0)
-    expect(height).toBeGreaterThan(0)
+      // 寸法が 0 の PNG は「ヘッダだけ正しい空画像」で、viewer が図を描かずに撮った状態を素通しする。
+      const { width, height } = readPngSize(png)
+      expect(width).toBeGreaterThan(0)
+      expect(height).toBeGreaterThan(0)
 
-    // 描画内容が載っていることの proxy。単色の空キャンバスは圧縮後 1 KB に満たない。
-    // ピクセル解凍まではしない（判定したいのは処理の生存であって描画の見た目ではない）。
-    expect(png.byteLength).toBeGreaterThan(2000)
+      // 描画内容が載っていることの proxy。単色の空キャンバスは圧縮後 1 KB に満たない。
+      // ピクセル解凍まではしない（判定したいのは処理の生存であって描画の見た目ではない）。
+      expect(png.byteLength).toBeGreaterThan(2000)
 
-    // capturePng は撮った PNG に XML を tEXt チャンク keyword `mxfile` で埋め込む。その有無で、
-    // 素の png ではなく draw.io の XML 埋め込み PNG になっていることまで固定する。
-    expect(png.includes(Buffer.from('tEXtmxfile\0'))).toBe(true)
+      // capturePng は撮った PNG に XML を tEXt チャンク keyword `mxfile` で埋め込む。その有無で、
+      // 素の png ではなく draw.io の XML 埋め込み PNG になっていることまで固定する。
+      expect(png.includes(Buffer.from('tEXtmxfile\0'))).toBe(true)
+    })
 
-    expect(elapsedMs).toBeLessThan(DURATION_CEILING_MS)
+    stepSync('所要時間が上限に収まることを比べる', () => {
+      expect(elapsedMs).toBeLessThan(DURATION_CEILING_MS)
+    })
   }, DURATION_CEILING_MS + 30_000)
 })
 /* eslint-enable security/detect-non-literal-fs-filename */

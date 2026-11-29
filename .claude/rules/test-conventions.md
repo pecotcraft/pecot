@@ -357,6 +357,7 @@ passed のテストのうち、名前の付いた step を 1 つも持たない�
   - `text-rules`・`workflow-core` の `test-unit`
   - `interface-spec:test-unit`・`test-site`
   - `pecot-workflow:test-cli`
+  - `pecot-visual:test-cli`
   - `pecot-tools:test-cli`
 - ほかのレーンは、テストに step を書き終えたら、コマンドの最後に gate を足す
 

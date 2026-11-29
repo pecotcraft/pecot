@@ -41,6 +41,7 @@ import { readZipEntries } from '../_helpers/zip-entries.js'
 import { useTemporaryDirectory } from '../_helpers/temporary-directory.js'
 import { durationCeilingMs } from '../_helpers/duration-ceiling.js'
 import { explains } from '../_helpers/explains.js'
+import { step, stepSync } from '../_helpers/step.js'
 
 // hang regression を spawnSync の SIGTERM kill（600s）より手前で落とすための上限。
 // 性能目標ではない。
@@ -312,26 +313,34 @@ async function runAnimationPolicyCuj(
   // 追跡下の fixture を書き換えないよう、mkdtemp 配下へ `slide create` する。
   // create が plugin-root の node_modules への symlink を張るので、tmp でも build が通る。
   const themeSpec = createFixtureThemeSpec(temporaryRoot(`${name}-theme`))
-  expect(runPecotv(`create-${name}`, ['slide', 'create', projectDirectory, '--theme', themeSpec]).status).toBe(0)
-  // 文言に依存する assertion のために、section.md を本ファイルの文言で書き直す。
-  writeFileSync(path.join(projectDirectory, 'pages', 'section.md'), SECTION_PAGE)
-
+  const created = stepSync('アニメーションの検証用デッキを作る', () =>
+    runPecotv(`create-${name}`, ['slide', 'create', projectDirectory, '--theme', themeSpec]))
+  stepSync('デッキの作成の成功を比べる', () => {
+    expect(created.status).toBe(0)
+  })
   const slidesMdPath = path.join(projectDirectory, 'slides.md')
-  writeFileSync(slidesMdPath, animationPolicyDeck(readFileSync(slidesMdPath, 'utf8')))
+  stepSync('section.md を検証用の文言にし、slides.md を 4 枚構成に組み直す', () => {
+    // 文言に依存する assertion のために、section.md を本ファイルの文言で書き直す。
+    writeFileSync(path.join(projectDirectory, 'pages', 'section.md'), SECTION_PAGE)
+    writeFileSync(slidesMdPath, animationPolicyDeck(readFileSync(slidesMdPath, 'utf8')))
+  })
 
-  const convert = runPecotv(`convert-${name}`, [
-    'slide', 'convert', projectDirectory, '--out', pptxOut, '--json', '--no-cache', ...routeArguments,
-  ])
+  const convert = stepSync('キャッシュを使わずに変換する', () =>
+    runPecotv(`convert-${name}`, [
+      'slide', 'convert', projectDirectory, '--out', pptxOut, '--json', '--no-cache', ...routeArguments,
+    ]))
   const sectionStagingPath = path.join(projectDirectory, SECTION_STAGING_PPTX)
   await attachFile('変換した PPTX', pptxOut)
   await attachFile('セクションの staging の PPTX', sectionStagingPath)
-  expect(convert.status).toBe(0)
-  // SIGTERM kill との区別。done event が出ていれば pipeline は最後まで実行されている。
-  const convertDone = lastEvent(convert.stdout, 'slide.convert.done')
-  expect(convertDone).toBeDefined()
-  expectRoute(convertDone)
+  stepSync('変換の終了コードと変換方式を比べる', () => {
+    expect(convert.status).toBe(0)
+    // SIGTERM kill との区別。done event が出ていれば pipeline は最後まで実行されている。
+    const convertDone = lastEvent(convert.stdout, 'slide.convert.done')
+    expect(convertDone).toBeDefined()
+    expectRoute(convertDone)
+  })
 
-  const entries = await readZipEntries(pptxOut)
+  const entries = await step('変換した PPTX のパーツを読む', () => readZipEntries(pptxOut))
 
   // (a) 装飾のみの section スライドは p:timing を持たない。
   //
@@ -339,16 +348,22 @@ async function runAnimationPolicyCuj(
   // これが無いと、fixture テーマの section から装飾 animation が外れた日に
   // 「除去を一度も通らないまま 0 件」でも green になる。同一 run の中間成果物なので
   // 追加の変換費用は無い。
-  expect(existsSync(sectionStagingPath), `${sectionStagingPath} が無い`).toBe(true)
-  const sectionBefore = parsePart(await readZipEntries(sectionStagingPath), SINGLE_SLIDE_PART)
-  expect(timingCountOf(sectionBefore)).toBeGreaterThan(0)
+  const sectionBefore = await step('除去前の section スライドを staging の PPTX から読む', async () => {
+    expect(existsSync(sectionStagingPath), `${sectionStagingPath} が無い`).toBe(true)
+    return parsePart(await readZipEntries(sectionStagingPath), SINGLE_SLIDE_PART)
+  })
+  stepSync('除去前の section スライドに p:timing があることを比べる', () => {
+    expect(timingCountOf(sectionBefore)).toBeGreaterThan(0)
+  })
 
-  const section = parsePart(entries, SECTION_SLIDE_PART)
-  expect(timingCountOf(section)).toBe(0)
-  // アニメーション状態はすべて timing の内側にあるので、外側にも残らない。
-  for (const xpath of ['//p:bldLst', '//p:animEffect', '//p:set', '//p:seq', '//*[@grpId]']) {
-    expect(section.selectNodes(xpath, PPTX_NS), `${xpath} が timing の外に残っている`).toHaveLength(0)
-  }
+  const section = stepSync('変換後の section スライドを読む', () => parsePart(entries, SECTION_SLIDE_PART))
+  stepSync('section スライドから p:timing とアニメーションの状態が消えたことを比べる', () => {
+    expect(timingCountOf(section)).toBe(0)
+    // アニメーション状態はすべて timing の内側にあるので、外側にも残らない。
+    for (const xpath of ['//p:bldLst', '//p:animEffect', '//p:set', '//p:seq', '//*[@grpId]']) {
+      expect(section.selectNodes(xpath, PPTX_NS), `${xpath} が timing の外に残っている`).toHaveLength(0)
+    }
+  })
 
   // (b) 除去は図形に触らない。アクセント線の p:pic と、タイトル・説明文のテキストが残る。
   //
@@ -357,59 +372,72 @@ async function runAnimationPolicyCuj(
   // 本方式は除去を pptx 後処理だけで行い DOM を一切書き換えないため、図形化の入力となる
   // 描画状態は変更前と同一になる。実デッキ（51 枚）の前後比較でも図形数と xfrm の差は 0 だった。
   // 見た目そのものの合否は目視に委ねる。
-  const sectionPictureExtents = section
-    .selectNodes('//p:pic//a:ext[@cx]', PPTX_NS)
-    .map(node => ({
-      cx: Math.trunc(Number(node.getAttr('cx') ?? '0')),
-      cy: Math.trunc(Number(node.getAttr('cy') ?? '0')),
-    }))
-  expect(sectionPictureExtents.length).toBeGreaterThan(0)
-  for (const extent of sectionPictureExtents) {
-    expect(extent.cx).toBeGreaterThan(0)
-    expect(extent.cy).toBeGreaterThan(0)
-  }
-  const sectionText = section.selectNodes('//a:t', PPTX_NS).map(node => node.text()).join('\n')
-  expect(sectionText).toContain(SECTION_TITLE)
-  expect(sectionText).toContain(SECTION_DESCRIPTION)
+  stepSync('section スライドの図形の大きさとテキストが残ったことを比べる', () => {
+    const sectionPictureExtents = section
+      .selectNodes('//p:pic//a:ext[@cx]', PPTX_NS)
+      .map(node => ({
+        cx: Math.trunc(Number(node.getAttr('cx') ?? '0')),
+        cy: Math.trunc(Number(node.getAttr('cy') ?? '0')),
+      }))
+    expect(sectionPictureExtents.length).toBeGreaterThan(0)
+    for (const extent of sectionPictureExtents) {
+      expect(extent.cx).toBeGreaterThan(0)
+      expect(extent.cy).toBeGreaterThan(0)
+    }
+    const sectionText = section.selectNodes('//a:t', PPTX_NS).map(node => node.text()).join('\n')
+    expect(sectionText).toContain(SECTION_TITLE)
+    expect(sectionText).toContain(SECTION_DESCRIPTION)
+  })
 
   // (c) 混在スライドは p:timing を 1 件だけ持ち、明示 3 効果 + 装飾 1 効果がこの順で載る。
-  const mixed = parsePart(entries, MIXED_SLIDE_PART)
-  expect(timingCountOf(mixed)).toBe(1)
-  const rows = effectRowsOf(mixed)
-  console.info(`[animation-policy:${name}] effects=${JSON.stringify(rows)}`)
-  expect(rows).toStrictEqual(EXPECTED_MIXED_EFFECTS)
+  const mixed = stepSync('変換後の混在スライドを読む', () => parsePart(entries, MIXED_SLIDE_PART))
+  const rows = stepSync('混在スライドの効果を出現順に並べる', () => effectRowsOf(mixed))
+  stepSync('混在スライドの p:timing の件数と 4 つの効果を比べる', () => {
+    expect(timingCountOf(mixed)).toBe(1)
+    console.info(`[animation-policy:${name}] effects=${JSON.stringify(rows)}`)
+    expect(rows).toStrictEqual(EXPECTED_MIXED_EFFECTS)
+  })
 
   // (d) transition の mc:AlternateContent は timing より前に出る。
   //     CT_Slide の sequence は cSld → clrMapOvr → transition → timing。
-  const childNames = mixed.selectNodes('/p:sld/*', PPTX_NS).map(node => node.localName())
-  const alternateContentIndex = childNames.indexOf('AlternateContent')
-  const timingIndex = childNames.indexOf('timing')
-  expect(alternateContentIndex).toBeGreaterThanOrEqual(0)
-  expect(timingIndex).toBeGreaterThan(alternateContentIndex)
+  stepSync('transition が timing より前に出ることを比べる', () => {
+    const childNames = mixed.selectNodes('/p:sld/*', PPTX_NS).map(node => node.localName())
+    const alternateContentIndex = childNames.indexOf('AlternateContent')
+    const timingIndex = childNames.indexOf('timing')
+    expect(alternateContentIndex).toBeGreaterThanOrEqual(0)
+    expect(timingIndex).toBeGreaterThan(alternateContentIndex)
+  })
 
   // (e) キャッシュ経由でも判定が復元される。2 回目は phase 1 が全ヒットで Chromium を
   //     起動せず、明示指定の有無は manifest から読み戻される（載っていないと混在スライドの
   //     timing が何の警告もなく消える）。
-  const cachedConvert = runPecotv(`convert-cached-${name}`, [
-    'slide', 'convert', projectDirectory, '--out', pptxOutCached, '--json', ...routeArguments,
-  ])
+  const cachedConvert = stepSync('キャッシュを使って変換し直す', () =>
+    runPecotv(`convert-cached-${name}`, [
+      'slide', 'convert', projectDirectory, '--out', pptxOutCached, '--json', ...routeArguments,
+    ]))
   await attachFile('キャッシュの run の PPTX', pptxOutCached)
-  expect(cachedConvert.status).toBe(0)
-  const cachedDone = lastEvent(cachedConvert.stdout, 'slide.convert.done')
-  expect(cachedDone).toBeDefined()
-  // 変換方式ごとの assert: 全ヒットであること。
-  // envHash 等の変更でキャッシュが何の警告もなく全 miss になると、この節は 1 回目の再演になり manifest 往復を検証しないまま pass する。
-  expect(cachedDone?.cache).toMatchObject({ enabled: true, hits: STEP_COUNT, misses: 0 })
+  stepSync('キャッシュの変換が全ヒットだったことを比べる', () => {
+    expect(cachedConvert.status).toBe(0)
+    const cachedDone = lastEvent(cachedConvert.stdout, 'slide.convert.done')
+    expect(cachedDone).toBeDefined()
+    // 変換方式ごとの assert: 全ヒットであること。
+    // envHash 等の変更でキャッシュが何の警告もなく全 miss になると、この節は 1 回目の再演になり manifest 往復を検証しないまま pass する。
+    expect(cachedDone?.cache).toMatchObject({ enabled: true, hits: STEP_COUNT, misses: 0 })
+  })
 
-  const cachedEntries = await readZipEntries(pptxOutCached)
-  const cachedMixed = parsePart(cachedEntries, MIXED_SLIDE_PART)
-  expect(timingCountOf(cachedMixed)).toBe(1)
-  expect(effectRowsOf(cachedMixed)).toStrictEqual(rows)
-  expect(timingCountOf(parsePart(cachedEntries, SECTION_SLIDE_PART))).toBe(0)
+  const cachedEntries = await step('キャッシュの変換の PPTX のパーツを読む', () => readZipEntries(pptxOutCached))
+  stepSync('キャッシュ経由でも混在スライドの効果と section の p:timing の無さが同じことを比べる', () => {
+    const cachedMixed = parsePart(cachedEntries, MIXED_SLIDE_PART)
+    expect(timingCountOf(cachedMixed)).toBe(1)
+    expect(effectRowsOf(cachedMixed)).toStrictEqual(rows)
+    expect(timingCountOf(parsePart(cachedEntries, SECTION_SLIDE_PART))).toBe(0)
+  })
 
-  const totalMs = performance.now() - itT0
-  console.info(`[animation-policy:${name}] CUJ 合計 ${(totalMs / 1000).toFixed(1)}s (ceiling ${String(TWO_CONVERT_CEILING_MS / 1000)}s)`)
-  expect(totalMs).toBeLessThan(TWO_CONVERT_CEILING_MS)
+  stepSync('2 回の変換の合計時間を上限と比べる', () => {
+    const totalMs = performance.now() - itT0
+    console.info(`[animation-policy:${name}] CUJ 合計 ${(totalMs / 1000).toFixed(1)}s (ceiling ${String(TWO_CONVERT_CEILING_MS / 1000)}s)`)
+    expect(totalMs).toBeLessThan(TWO_CONVERT_CEILING_MS)
+  })
 }
 
 describe.skipIf(!isChromiumReady)('CUJ: 明示指定のアニメーションだけが pptx に残る', () => {

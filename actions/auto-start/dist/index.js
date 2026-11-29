@@ -36322,6 +36322,10 @@ function markerBranch(branches, pullRequests, number) {
     const heads = pullRequests.filter(pullRequest => pullRequest.state === 'open' && !pullRequest.isCrossRepository).map(pullRequest => pullRequest.headRefName);
     return heads.find(head => head.endsWith(suffix)) ?? heads.at(0) ?? branches.find(branch => branch.endsWith(suffix)) ?? NO_BRANCH;
 }
+// 利用者の値をコードの書き方の中に入れる。改行とバッククォートで書き方が崩れないよう、空白と引用符に替える
+function inlineCode(text) {
+    return `\`${text.replaceAll(/\s+/gu, ' ').replaceAll('`', '\'')}\``;
+}
 
 // 自動処理に渡す、Issue のコメントの文脈（計画・前回までの結果・答え）。決まりは specs/023-label-triggered-autofix/data-model.md の「計画のコメント」。
 const PLAN_HEADING = /^## Plan[ \t]*(?:\r?\n|$)/u;
@@ -37256,16 +37260,6 @@ function stopWith(out, message, kind, code = 1) {
 対象のリポから設定を選ぶ `project` の入力。board sync の `project` と同じ名前の読み方
 */
 const PROJECT_INPUT = string$1().optional().describe('Name of the project config under .pecot/config/projects (without .json). Without it, the config that includes the target repository; when several do, the active one among them');
-/**
-対象のリポから設定を選ぶ（findConfigFor）。選べなければ、configLookupFailure の文を error の行にして止める
-*/
-function requireConfigFor(out, target, project, commandPath) {
-    const lookup = findConfigFor(target, project);
-    if (lookup.kind === 'found')
-        return lookup.found;
-    const { message, kind } = configLookupFailure(lookup, target, commandPath);
-    return stopWith(out, message, kind);
-}
 
 /**
 例外が持つ子プロセスの生の出力（log）。無いか空なら undefined
@@ -46368,17 +46362,82 @@ function parseIssueReferenceOrExit(output, repository, raw) {
     }
 }
 
+/* eslint-disable @typescript-eslint/prefer-readonly-parameter-types -- GitHubClient は内部の状態を持つ */
+// auto gate・start・finish が共有する、設定の確かめ・環境変数の読み方・GitHub の読み取り。
 function issueDisplay(target) {
     return `Issue ${issuePath(target.owner, target.repository, target.number)}`;
 }
+const PROJECTS_PATH = inlineCode('.pecot/config/projects/');
+const PROJECT_VARIABLE = `変数 ${inlineCode('PECOT_AUTO_PROJECT')}`;
+const ACTIVATE_TOOL = `pecot-workflow の MCP ツール ${inlineCode('project_activate')}`;
+const LINK_TOOL = `pecot-workflow の MCP ツール ${inlineCode('project_link')}`;
+function namesText(names) {
+    return names.map(name => inlineCode(name)).join('・');
+}
 /**
-対象のリポの設定を選び、既定の Status（fields.status）があることを確かめる。無ければ project init を案内して止まる
+findConfigFor が設定を選べなかったときの、結果のコメントに書く原因と直し方
+*/
+function configMissingText(lookup, target) {
+    const repository = inlineCode(`${target.owner}/${target.repository}`);
+    switch (lookup.kind) {
+        case 'unknown-project': {
+            const names = listProjectConfigNames();
+            return names.length === 0
+                ? `${PROJECT_VARIABLE} の値 ${inlineCode(lookup.project)} の設定が ${PROJECTS_PATH} に無い。${PROJECTS_PATH} には設定が 1 つも無い。\n\n${ACTIVATE_TOOL} で設定を作って既定のブランチに入れ、${PROJECT_VARIABLE} をその名前にする。`
+                : `${PROJECT_VARIABLE} の値 ${inlineCode(lookup.project)} の設定が ${PROJECTS_PATH} に無い。ある設定は ${namesText(names)} だ。\n\n${PROJECT_VARIABLE} を、ある設定の名前（${inlineCode('.json')} を除く）にする。`;
+        }
+        case 'none': {
+            const names = listProjectConfigNames();
+            return names.length === 0
+                ? `既定のブランチの ${PROJECTS_PATH} に、プロジェクトの設定が 1 つも無い。\n\n${ACTIVATE_TOOL} で設定を作り、既定のブランチに入れる。`
+                : `${repository} を含むプロジェクトの設定が ${PROJECTS_PATH} に無い。ある設定は ${namesText(names)} だ。\n\n${LINK_TOOL} でこのリポを設定に足し、既定のブランチに入れる。`;
+        }
+        case 'ambiguous': {
+            return `${repository} を含むプロジェクトの設定が ${String(lookup.candidates.length)} つあり、使う設定を選べない。このリポを含む設定は ${namesText(lookup.candidates.map(found => found.name))} だ。\n\n${PROJECT_VARIABLE} に、使う設定の名前（${inlineCode('.json')} を除く）を置く。`;
+        }
+        case 'not-in-project': {
+            const name = inlineCode(lookup.found.name);
+            return `${PROJECT_VARIABLE} の設定 ${name} に、${repository} が無い。\n\n${PROJECT_VARIABLE} をこのリポを含む設定の名前にするか、${LINK_TOOL} で設定 ${name} にこのリポを足して既定のブランチに入れる。`;
+        }
+    }
+}
+function invalidConfigText(message) {
+    // 実行の記録の一時のパスを、リポの中のパスにする
+    const relative = message.replaceAll(`${projectRoot()}${path.sep}`, '');
+    return `プロジェクトの設定のファイルを読めない。読めなかった理由は ${inlineCode(relative)} だ。\n\nファイルの JSON を直すか、${ACTIVATE_TOOL} で設定を作り直して、既定のブランチに入れる。`;
+}
+function noStatusText(name) {
+    return `プロジェクトの設定 ${inlineCode(name)} に、Status の欄（${inlineCode('fields.status')}）が無い。\n\n${ACTIVATE_TOOL} で設定を作り直し、既定のブランチに入れる。`;
+}
+/**
+対象のリポの設定を選び、既定の Status（fields.status）があることを確かめる。選べなければ、止めずに原因を返す
+*/
+function lookupAutoConfig(target, project, commandPath) {
+    let lookup;
+    try {
+        lookup = findConfigFor(target, project);
+    }
+    catch (error) {
+        if (!(error instanceof ConfigError))
+            throw error;
+        return { kind: 'missing', message: error.message, failure: 'config-invalid', text: invalidConfigText(error.message) };
+    }
+    if (lookup.kind !== 'found') {
+        const { message, kind } = configLookupFailure(lookup, target, commandPath);
+        return { kind: 'missing', message, failure: kind, text: configMissingText(lookup, target) };
+    }
+    const { name, config } = lookup.found;
+    if (config.project.fields.status !== undefined)
+        return { kind: 'found', config };
+    const message = hinted `the project config has no Status field (fields.status)\n${RUN_COLON}${commandHint(['project', 'activate'], { project: String(config.project.number), owner: config.owner })}`;
+    return { kind: 'missing', message, failure: 'not-initialized', text: noStatusText(name) };
+}
+/**
+lookupAutoConfig で設定を選ぶ。選べなければ、原因の英語の文を error の行にして止まる
 */
 function requireAutoConfig(out, target, project, commandPath) {
-    const { config } = requireConfigFor(out, target, project, commandPath);
-    return config.project.fields.status === undefined
-        ? stopWith(out, hinted `the project config has no Status field (fields.status)\n${RUN_COLON}${commandHint(['project', 'activate'], { project: String(config.project.number), owner: config.owner })}`, 'not-initialized')
-        : config;
+    const lookup = lookupAutoConfig(target, project, commandPath);
+    return lookup.kind === 'found' ? lookup.config : stopWith(out, lookup.message, lookup.failure);
 }
 async function readOrStop(out, what, read) {
     try {
@@ -48550,6 +48609,31 @@ class ReposApi extends GitHubClientBase {
         return Buffer.from(requireString(jsonField(blob, 'content'), 'blob.content'), 'base64');
     }
     /**
+    Markdown を GitHub の画面と同じ gfm で描いた HTML（REST の POST /markdown）。`#123` などの参照は owner/repository で解く
+    */
+    async renderMarkdown(owner, repository, text) {
+        const response = await this.restRequest('POST', '/markdown', { json: { text, mode: 'gfm', context: `${owner}/${repository}` } });
+        if (!response.isSuccess)
+            this.handleHttpError(response);
+        return response.text;
+    }
+    /**
+    parent の tree に files を足した commit を作り、ブランチの先頭をそこへ進める（REST の git/trees・git/commits・git/refs）。
+    ブランチが parent から動いていれば、force にしないので GitHub が 422 で断る。新しい commit の SHA を返す
+    */
+    async commitFiles(owner, repository, branch, parent, files, message) {
+        const base = repositoryPath(owner, repository);
+        const parentCommit = await this.restJson('GET', `${base}/git/commits/${encodePathSegment(parent)}`);
+        const parentTree = requireString(jsonField(jsonField(parentCommit, 'tree'), 'sha'), 'tree.sha');
+        const tree = await this.restJson('POST', `${base}/git/trees`, {
+            json: { base_tree: parentTree, tree: files.map(file => ({ path: file.path, mode: '100644', type: 'blob', content: file.content })) },
+        });
+        const commit = await this.restJson('POST', `${base}/git/commits`, { json: { message, tree: requireString(jsonField(tree, 'sha'), 'tree.sha'), parents: [parent] } });
+        const sha = requireString(jsonField(commit, 'sha'), 'commit.sha');
+        await this.restJson('PATCH', `${base}/git/refs/heads/${encodePath(branch)}`, { json: { sha, force: false } });
+        return sha;
+    }
+    /**
     ブランチを削除する。保護されたブランチなどは GitHubAPIError
     */
     async deleteBranch(owner, repository, branch) {
@@ -50087,6 +50171,14 @@ function registerHintCatalog() {
     registerHintCommands([...TOOL_HINT_COMMANDS, ...ACTION_HINT_COMMANDS]);
 }
 
+// ワークフローの動く GitHub のホスト。起動のファイル（entry.ts）と commands の両方が使うので、ここに置く。
+/**
+ワークフローの動く GitHub（GITHUB_SERVER_URL）のホスト。無いか URL でなければ github.com
+*/
+function serverHost() {
+    return URL.parse(process$1.env['GITHUB_SERVER_URL'] ?? '')?.hostname ?? 'github.com';
+}
+
 // action の起動の共通部分。案内の形を登録し、inputs を読み、token を渡し、終了コードを step の成否にする。
 const USAGE_EXIT_CODE = 2;
 /**
@@ -50122,15 +50214,14 @@ function referenceInput(name) {
     return repository === '' ? value : `${repository}/${value}`;
 }
 /**
-token の input を、処理の GitHub のクライアントが読む環境変数に渡す。ホストはワークフローの動く GitHub（GITHUB_SERVER_URL）
+token の input を、処理の GitHub のクライアントが読む環境変数に渡す。ホストは serverHost
 */
 function passToken() {
     const token = getInput('token');
     if (token.length === 0)
         return;
     setSecret(token);
-    const host = URL.parse(process$1.env['GITHUB_SERVER_URL'] ?? '')?.hostname ?? 'github.com';
-    process$1.env[getEnvironmentVariableName(host)] = token;
+    process$1.env[getEnvironmentVariableName(serverHost())] = token;
 }
 /**
 入力を確かめて処理を呼び、終了コードを返す。0 でなければ step を失敗にする

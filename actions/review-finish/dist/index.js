@@ -19087,6 +19087,31 @@ class ReposApi extends GitHubClientBase {
         return Buffer.from(requireString(jsonField(blob, 'content'), 'blob.content'), 'base64');
     }
     /**
+    Markdown を GitHub の画面と同じ gfm で描いた HTML（REST の POST /markdown）。`#123` などの参照は owner/repository で解く
+    */
+    async renderMarkdown(owner, repository, text) {
+        const response = await this.restRequest('POST', '/markdown', { json: { text, mode: 'gfm', context: `${owner}/${repository}` } });
+        if (!response.isSuccess)
+            this.handleHttpError(response);
+        return response.text;
+    }
+    /**
+    parent の tree に files を足した commit を作り、ブランチの先頭をそこへ進める（REST の git/trees・git/commits・git/refs）。
+    ブランチが parent から動いていれば、force にしないので GitHub が 422 で断る。新しい commit の SHA を返す
+    */
+    async commitFiles(owner, repository, branch, parent, files, message) {
+        const base = repositoryPath(owner, repository);
+        const parentCommit = await this.restJson('GET', `${base}/git/commits/${encodePathSegment(parent)}`);
+        const parentTree = requireString(jsonField(jsonField(parentCommit, 'tree'), 'sha'), 'tree.sha');
+        const tree = await this.restJson('POST', `${base}/git/trees`, {
+            json: { base_tree: parentTree, tree: files.map(file => ({ path: file.path, mode: '100644', type: 'blob', content: file.content })) },
+        });
+        const commit = await this.restJson('POST', `${base}/git/commits`, { json: { message, tree: requireString(jsonField(tree, 'sha'), 'tree.sha'), parents: [parent] } });
+        const sha = requireString(jsonField(commit, 'sha'), 'commit.sha');
+        await this.restJson('PATCH', `${base}/git/refs/heads/${encodePath(branch)}`, { json: { sha, force: false } });
+        return sha;
+    }
+    /**
     ブランチを削除する。保護されたブランチなどは GitHubAPIError
     */
     async deleteBranch(owner, repository, branch) {
@@ -49670,6 +49695,14 @@ function registerHintCatalog() {
     registerHintCommands([...TOOL_HINT_COMMANDS, ...ACTION_HINT_COMMANDS]);
 }
 
+// ワークフローの動く GitHub のホスト。起動のファイル（entry.ts）と commands の両方が使うので、ここに置く。
+/**
+ワークフローの動く GitHub（GITHUB_SERVER_URL）のホスト。無いか URL でなければ github.com
+*/
+function serverHost() {
+    return URL.parse(process$1.env['GITHUB_SERVER_URL'] ?? '')?.hostname ?? 'github.com';
+}
+
 // action の起動の共通部分。案内の形を登録し、inputs を読み、token を渡し、終了コードを step の成否にする。
 const USAGE_EXIT_CODE = 2;
 /**
@@ -49711,15 +49744,14 @@ function referenceInput(name) {
     return repository === '' ? value : `${repository}/${value}`;
 }
 /**
-token の input を、処理の GitHub のクライアントが読む環境変数に渡す。ホストはワークフローの動く GitHub（GITHUB_SERVER_URL）
+token の input を、処理の GitHub のクライアントが読む環境変数に渡す。ホストは serverHost
 */
 function passToken() {
     const token = getInput('token');
     if (token.length === 0)
         return;
     setSecret(token);
-    const host = URL.parse(process$1.env['GITHUB_SERVER_URL'] ?? '')?.hostname ?? 'github.com';
-    process$1.env[getEnvironmentVariableName(host)] = token;
+    process$1.env[getEnvironmentVariableName(serverHost())] = token;
 }
 /**
 入力を確かめて処理を呼び、終了コードを返す。0 でなければ step を失敗にする

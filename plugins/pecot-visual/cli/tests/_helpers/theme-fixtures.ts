@@ -3,6 +3,8 @@
 import { cpSync, readFileSync, writeFileSync } from 'node:fs'
 import path from 'node:path'
 
+import { stepSyncInTest } from './step.js'
+
 // tests/_helpers → tests
 export const FIXTURE_THEMES = path.resolve(import.meta.dirname, '..', 'fixtures', 'themes')
 
@@ -20,11 +22,13 @@ fixture テーマを destination へ写し、`file:` の指定を返す。
 layout の vue は create・theme・lint の宣言の読み取りだけが見る。dev・build は通らない。
 */
 export function copyFixtureTheme(fixture: FixtureTheme, destination: string): CopiedTheme {
-  cpSync(path.join(FIXTURE_THEMES, fixture), destination, { recursive: true })
-  const manifestPath = path.join(destination, 'package.json')
-  // eslint-disable-next-line no-restricted-syntax -- JSON.parse 戻りの narrowing
-  const manifest = JSON.parse(readFileSync(manifestPath, 'utf8')) as Record<string, unknown>
-  Reflect.deleteProperty(manifest, 'dependencies')
-  writeFileSync(manifestPath, JSON.stringify(manifest, undefined, 2))
-  return { directory: destination, spec: `file:${destination}` }
+  return stepSyncInTest('fixture のテーマを写す', () => {
+    cpSync(path.join(FIXTURE_THEMES, fixture), destination, { recursive: true })
+    const manifestPath = path.join(destination, 'package.json')
+    // eslint-disable-next-line no-restricted-syntax -- JSON.parse 戻りの narrowing
+    const manifest = JSON.parse(readFileSync(manifestPath, 'utf8')) as Record<string, unknown>
+    Reflect.deleteProperty(manifest, 'dependencies')
+    writeFileSync(manifestPath, JSON.stringify(manifest, undefined, 2))
+    return { directory: destination, spec: `file:${destination}` }
+  })
 }

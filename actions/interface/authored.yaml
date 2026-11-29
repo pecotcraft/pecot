@@ -1151,12 +1151,16 @@ entries:
       - 'CI が落ちて、直した回数が `max-ci-attempts` より少なければ、`kind` を `ci-fix` にして `proceed` を真にします。上限に達していれば、`limit` の結果のコメントを書き、Status を Needs Attention にして起動ラベルを外します。'
       - 'CI が通ると、`ci-passed` の結果のコメントを書き、`proceed` を偽にします。同じ commit のほかの run が落ちているとき、同じ push の CI でもう書いたときは、書きません。'
       - '`proceed` が偽でも、step は成功です。'
-      - 'プロジェクトの設定に `fields.status` が要ります。結果のコメントは、auto-finish と同じ処理で書きます。'
+      - '設定を選べないときも、ラベルを付けた人の権限までは同じに確かめます。当たるのは、`project` の名前の設定の無いとき、リポを含む設定の無いときと 2 つ以上あって選べないとき、`project` の設定にリポの無いときです。設定のファイルを読めないときと、設定に `fields.status` の無いときも同じです。'
+      - '設定を選べない `issues` で、何も書かずに止めるときと、閉じた Issue・PR に付いたラベルの `out-of-scope` は、設定を選べるときと同じです。そのほかの Issue には、原因と直し方を書いた `setup-missing` の結果のコメントを書き、起動ラベルを外して `proceed` を偽にします。'
+      - '設定を選べない `workflow_run` は、設定を選べるときと同じに判定し、コメントを書くか進めるときだけ `setup-missing` に替えます。同じブランチの最後の結果がもう `setup-missing` なら、重ねて書きません。'
+      - '設定を選べないときの `setup-missing` の目印のブランチは、`issues` では `-`、`workflow_run` では CI の run のブランチです。`issues` で Issue のブランチを読むには、設定が要るためです。'
+      - '結果のコメントは、auto-finish と同じ処理で書きます。設定を選べないときは、ワークフローの動く GitHub（`GITHUB_SERVER_URL`）を読み書きします。'
     stdin: none
     output:
       format: text
       description: 'outputs の `proceed` は、自動処理を進めるか（`true` か `false`）です。`kind` は `start`・`resume`・`ci-fix`・`ci-passed` のどれかで、決まらないときは空です。`issue` は `owner/repo/N` の形の Issue、`number` はその番号で、分からないときは `0` です。`branch` は Issue の既にあるブランチで、無いときは空です。'
-    diagnostics: '実行のログに、実行の欄を持つ JSON を 1 行出します。欄は `issue`・`number`・`kind`・`proceed`・`reason`・`branch`・`pr`・`ci_attempts` です。何も書かずに進めないときは、理由を添えた `skipped` の行を出します。結果のコメントを書いたときは、`created`・`set`・`removed` の行を出します。'
+    diagnostics: '実行のログに、実行の欄を持つ JSON を 1 行出します。欄は `issue`・`number`・`kind`・`proceed`・`reason`・`branch`・`pr`・`ci_attempts` です。何も書かずに進めないときは、理由を添えた `skipped` の行を出します。結果のコメントを書いたときは、`created`・`set`・`removed` の行を出します。設定を選べないときは、先に原因の英語の文を `warning` の行で出します。`setup-missing` を書いたときの JSON の `reason` は、その文の 1 行目です。'
     environment:
       - name: GITHUB_EVENT_NAME
         effect: 'イベントの名前です。`issues` か `workflow_run` でなければ、step を失敗にします。'
@@ -1171,22 +1175,14 @@ entries:
       - name: GITHUB_REPOSITORY
         effect: '実行の記録の URL に入れるリポジトリです。無いか空なら、実行の記録を「分からない」と書きます。'
       - name: GITHUB_SERVER_URL
-        effect: '実行の記録の URL のホストです。無いか空なら `https://github.com` にします。'
+        effect: '実行の記録の URL のホストです。無いか空なら `https://github.com` にします。設定を選べないときに読み書きする GitHub のホストにも使い、無いか URL でなければ `github.com` にします。'
     exit_status:
       - kind: invalid-input
         when: 'イベントのファイルが無いか、JSON として読めないか、要る欄がありません。step は失敗になります。'
       - kind: invalid-input
         when: '`GITHUB_EVENT_NAME` が `issues`・`workflow_run` のどちらでもないか、`max-ci-attempts` が 0 以上の整数でありません。step は失敗になります。'
-      - kind: not-initialized
-        when: 'プロジェクトの設定に `fields.status` がありません。step は失敗になります。'
       - kind: content-invalid
         when: '埋めた本文がテンプレートに合いません。何も書かずに step を失敗にします。'
-      - kind: no-active-project
-        when: '対象のリポを含むプロジェクトの設定が 2 つ以上あり、使う設定が決まりません。アクティブなプロジェクトが候補を指さず、`project` もありません。step は失敗になります。'
-      - kind: project-not-found
-        when: '`project` の名前の設定がありません。step は失敗になります。'
-      - kind: repo-not-in-project
-        when: 'リポジトリがプロジェクトにありません。step は失敗になります。'
       - kind: github-auth
         when: 'GitHub トークンが見つからないか、GitHub がトークンを拒みました。step は失敗になります。'
       - kind: github-not-found
@@ -1218,7 +1214,7 @@ entries:
         what: 'step の outputs のファイル（`GITHUB_OUTPUT`）に、outputs を足します。'
     prerequisites:
       - 'リポジトリを checkout した後の step で呼びます。'
-      - '対象のリポを含み、`fields.status` を持つプロジェクトの設定が要ります。'
+      - '自動処理を進めるには、対象のリポを含み、`fields.status` を持つプロジェクトの設定が要ります。無ければ、`setup-missing` の結果のコメントで知らせます。'
       - 'Issue とプロジェクトを編集する権限を持つ GitHub トークンが要ります。'
     idempotent: false
     examples:
@@ -1263,7 +1259,7 @@ entries:
         statement: '常に、トークンの値を、実行のログとコメントに書きません'
       - id: PA-AUTO-GATE-11
         pattern: unwanted
-        statement: 'もしプロジェクトの設定に `fields.status` が無いなら、何も読まずに、`project init` を案内して step を失敗にします'
+        statement: 'もしプロジェクトの設定を選べないか、設定に `fields.status` が無いなら、原因と直し方を書いた `setup-missing` の結果のコメントを書きます。起動ラベルを外し、`proceed` を偽にして step を成功にします。何も書かずに止める起動と、閉じた Issue・PR の `out-of-scope` は除きます'
       - id: PA-AUTO-GATE-12
         pattern: unwanted
         statement: 'もしイベントのファイルが無いなら、JSON でないなら、またはイベントの名前が `issues`・`workflow_run` のどちらでもないなら、何も読まずに step を失敗にします'
@@ -1273,6 +1269,9 @@ entries:
       - id: PA-AUTO-GATE-14
         pattern: event
         statement: '計画のコメントとブランチが無く、開いた PR だけがある Issue に起動ラベルが付くと、`kind` を `resume` にします'
+      - id: PA-AUTO-GATE-15
+        pattern: unwanted
+        statement: 'もしプロジェクトの設定を選べず、何も書かずに止める起動なら、原因の `warning` の行と `skipped` の行を出し、step を成功にします'
   PA-AUTO-START:
     summary: '自動処理の実行を始めます。自動処理が書いた Status を戻し、続きに要る文脈を JSON のファイルに書きます。'
     arguments:
@@ -1427,12 +1426,13 @@ entries:
       - '同じ目印を持つ bot のコメントがあれば、コメントを書きません。起動ラベルが残っていれば外し、結果が待ちの Status を書くものなら、Status も書き直します。'
       - 'Issue がボードに無いか、Status に Needs Attention の選択肢が無いときは、足りない設定をコメントに書き、Status を変えずに step を成功にします。'
       - '外す起動ラベルの名前は、`PECOT_AUTO_LABEL` から読みます。無ければ `pecot-auto` です。ラベルが既に外れていても、失敗にしません。'
-      - 'プロジェクトの設定に `fields.status` が要ります。'
+      - '`result` が `setup-missing` でないときは、プロジェクトの設定に `fields.status` が要ります。'
+      - '`result` が `setup-missing` のときは、設定を選べなくても書きます。原因の `warning` の行を出し、`body-file` の文の後に、設定の原因と直し方の段落を足します。目印のブランチは `-` にします。'
       - '本文は、テンプレート `auto-result` を埋めて作ります。トークンの値と secret の値を書きません。'
     stdin: none
     output:
       format: none
-    diagnostics: '実行のログに、書いたコメントの URL の行と、書いたものを `created`・`set`・`removed` の行で出します。書かなかったときは、理由を添えた `skipped` の行を出します。起動ラベルが既に外れていたときは `unchanged` の行を、Status を書けないときと結果のファイルを読めないときは `warning` の行を出します。本文がテンプレートに合わないときは、`error` の行を出します。'
+    diagnostics: '実行のログに、書いたコメントの URL の行と、書いたものを `created`・`set`・`removed` の行で出します。書かなかったときは、理由を添えた `skipped` の行を出します。起動ラベルが既に外れていたときは `unchanged` の行を、Status を書けないときと結果のファイルを読めないときは `warning` の行を出します。`setup-missing` で設定を選べないときも、原因の英語の文を `warning` の行に出します。本文がテンプレートに合わないときは、`error` の行を出します。'
     environment:
       - name: PECOT_AUTO_LABEL
         effect: '外す起動ラベルの名前です。無いか空なら `pecot-auto` にします。'
@@ -1443,22 +1443,24 @@ entries:
       - name: GITHUB_REPOSITORY
         effect: '`issue` が番号だけのときに補うリポジトリです。実行の記録の URL にも入れます。無いか空なら、実行の記録を「分からない」と書きます。'
       - name: GITHUB_SERVER_URL
-        effect: '実行の記録の URL のホストです。無いか空なら `https://github.com` にします。'
+        effect: '実行の記録の URL のホストです。無いか空なら `https://github.com` にします。設定を選べないときに読み書きする GitHub のホストにも使い、無いか URL でなければ `github.com` にします。'
     exit_status:
       - kind: invalid-input
         when: '`result` と、`job-status`・`start-outcome`・`result-file`・`execution-file` のどれかを一緒に渡しました。`result` の無いときに `job-status` か `start-outcome` が無いとき、`result` の無い `body-file`、無い `body-file` のファイルも同じです。step は失敗になります。'
       - kind: invalid-input
         when: '`issue` の形が誤っているか、`result`・`job-status`・`start-outcome` が決まった値でありません。step は失敗になります。'
       - kind: not-initialized
-        when: 'プロジェクトの設定に `fields.status` がありません。step は失敗になります。'
+        when: '`result` が `setup-missing` でなく、プロジェクトの設定に `fields.status` がありません。step は失敗になります。'
       - kind: content-invalid
         when: '埋めた本文がテンプレートに合いません。何も書かずに step を失敗にします。'
       - kind: no-active-project
-        when: '対象のリポを含むプロジェクトの設定が 2 つ以上あり、使う設定が決まりません。アクティブなプロジェクトが候補を指さず、`project` もありません。step は失敗になります。'
+        when: '`result` が `setup-missing` でなく、対象のリポを含むプロジェクトの設定が 2 つ以上あり、使う設定が決まりません。アクティブなプロジェクトが候補を指さず、`project` もありません。step は失敗になります。'
       - kind: project-not-found
-        when: '`project` の名前の設定がありません。step は失敗になります。'
+        when: '`result` が `setup-missing` でなく、`project` の名前の設定がありません。step は失敗になります。'
       - kind: repo-not-in-project
-        when: 'リポジトリがプロジェクトにありません。step は失敗になります。'
+        when: '`result` が `setup-missing` でなく、リポジトリがプロジェクトにありません。step は失敗になります。'
+      - kind: config-invalid
+        when: '`result` が `setup-missing` でなく、プロジェクトの設定のファイルを読めません。step は失敗になります。'
       - kind: github-auth
         when: 'GitHub トークンが見つからないか、GitHub がトークンを拒みました。step は失敗になります。'
       - kind: github-not-found
@@ -1487,7 +1489,7 @@ entries:
         what: '`result-file`・`body-file`・`execution-file` のファイルと、プロジェクトの設定ファイルを読みます。'
     prerequisites:
       - 'リポジトリを checkout した後の step で呼びます。'
-      - '対象のリポを含み、`fields.status` を持つプロジェクトの設定が要ります。'
+      - '`result` が `setup-missing` でないときは、対象のリポを含み、`fields.status` を持つプロジェクトの設定が要ります。'
       - 'Issue とプロジェクトを編集する権限を持つ GitHub トークンが要ります。'
     idempotent: false
     examples:
@@ -1543,7 +1545,7 @@ entries:
         statement: 'もし `start-outcome` が `success` でないなら、結果のファイルがあっても、Start の step の失敗を本文にして `setup-missing` を書きます'
       - id: PA-AUTO-FINISH-12
         pattern: unwanted
-        statement: 'もしプロジェクトの設定に `fields.status` が無いなら、何も読まずに、`project init` を案内して step を失敗にします'
+        statement: 'もし `result` が `setup-missing` でなく、プロジェクトの設定を選べないか、設定に `fields.status` が無いなら、何も読まずに step を失敗にします。`fields.status` が無いときは `project_activate` を案内します'
       - id: PA-AUTO-FINISH-13
         pattern: event
         statement: '`start-outcome` が `success` で `result-file` のファイルがあると、job の終わり方にかかわらず、frontmatter の `result` と本文をそのまま書きます'
@@ -1556,12 +1558,15 @@ entries:
       - id: PA-AUTO-FINISH-16
         pattern: event
         statement: 'Issue に紐づく開いた PR があると、目印のブランチに、その PR の head を書きます'
+      - id: PA-AUTO-FINISH-17
+        pattern: unwanted
+        statement: 'もし `result` が `setup-missing` で、プロジェクトの設定を選べないなら、`warning` の行を出します。`body-file` の文の後に設定の原因と直し方を足してコメントを書き、起動ラベルを外し、目印のブランチを `-` にします'
   PA-GITHUB-OPS:
     summary: '公式の GitHub の MCP に手の無い GitHub の操作を 1 つ行い、結果を実行のログの `PECOT_RESULT` の行に JSON で出します。'
     arguments:
-      token: '操作に使う GitHub トークンです。`link-branch`・`stack-register`・`repo-settings`・`pr-attach` には `GITHUB_TOKEN` を、ほかの操作には App のトークンを渡します。`pr-attach` は、一時ブランチを読んで消すのにこのトークンを使います。'
+      token: '操作に使う GitHub トークンです。`link-branch`・`stack-register`・`repo-settings`・`pr-attach`・`markdown-render` には `GITHUB_TOKEN` を渡します。ほかの操作には App のトークンを渡します。`pr-attach` と `markdown-render` は、一時ブランチの読み書きと削除にこのトークンを使います。'
       attach-token: '`pr-attach` だけが使う fine-grained PAT です。このリポの Contents と Pull requests の書き込みの権限が要ります。gh にだけ渡し、画像のアップロードと PR の本文の書き換えに使います。省くと空の文字列です。'
-      operation: '行う操作の名前です。`params` の説明に並べた 9 つの操作のどれかを渡します。'
+      operation: '行う操作の名前です。`params` の説明に並べた 10 個の操作のどれかを渡します。'
       request-id: '呼び出し元が決める ID です。結果の行にそのまま入ります。省くと空の文字列です。'
       params: '操作ごとの値を入れた JSON のオブジェクトです。省くと `{}` です。'
     constraints: []
@@ -1578,11 +1583,16 @@ entries:
       - '`workflow-doctor` は、secret と variable の名前と、checkout したリポに置いた pecot のワークフローの雛形の目印を返します。値は読みません。揃っているかの判定はしません。'
       - '`release-create` は `tag`・`sha`・`body`・`name`・`prerelease` を受け、`sha` の commit にタグを付けてリリースを作ります。`name` を省くとタグを名前にします。'
       - '`pr-attach` は `pr`・`branch` を受け、一時ブランチの画像を PR の本文に載せます。`branch` は `pecot-attach/` で始まる名前に限ります。'
-      - '`pr-attach` は、初めに `pecot-attach/*` のブランチのうち、commit の日時が 24 時間より古いものを消します。渡されたブランチは消しません。'
+      - '`pr-attach` は、初めに `pecot-attach/*` と `pecot-render/*` のブランチのうち、commit の日時が 24 時間より古いものを消します。渡されたブランチは消しません。'
       - '次に、渡されたブランチの tree の直下を読みます。受けるのは、名前が英数字・`_`・`.`・`-` だけのファイルで、拡張子は png・jpg・jpeg・gif・webp・svg・mp4・mov・webm です。数は 50 個までです。合わないものが 1 つでもあれば、何も載せません。'
       - '画像を `RUNNER_TEMP` の下の新しいディレクトリに書き、そのディレクトリで `gh pr edit <pr> --attach ./<名前>` を起こします。gh には `attach-token` を渡します。gh は、本文の `./<名前>` の参照を user-attachments の URL に書き換えます。'
       - '起こす前に、`gh pr view` で本文を読みます。載せる画像の `./<名前>` を指すリンクがあれば、画像の記法に直した本文を `--body-file` で渡します。無ければ本文の flag を渡さず、gh が今の本文を保ちます。'
       - '最後に、成否にかかわらず、渡されたブランチを消します。'
+      - '`markdown-render` は `branch` を受け、一時ブランチの直下の Markdown を HTML にします。`branch` は `pecot-render/` で始まる名前に限ります。'
+      - '`markdown-render` も、初めに `pecot-attach/*` と `pecot-render/*` のブランチのうち、commit の日時が 24 時間より古いものを消します。渡されたブランチは消しません。'
+      - '次に、渡されたブランチの tree の直下を読みます。受けるのは、名前が英数字・`_`・`.`・`-` だけで、拡張子が `.md` のファイルです。数は 50 個までです。合わないものが 1 つでもあるか、中身が UTF-8 でなければ、何も描きません。'
+      - '各ファイルを `POST /markdown` の `gfm` で描きます。`context` はワークフローが動くリポです。HTML は、拡張子を `.html` に替えた名前で commit に足します。その commit へ、ブランチの先頭を進めます。ブランチの先頭が動いていれば、上書きせずに止めます。'
+      - '`markdown-render` は、成否にかかわらず、渡されたブランチを消しません。呼び出し元が、描いた HTML を後で fetch するためです。'
       - 'ボードは、ワークフローが動くリポと同じ組織のものだけを扱います。'
     stdin: none
     output:
@@ -1602,9 +1612,11 @@ entries:
         effect: '`pr-attach` だけが読みます。gh の実行ファイルを探す場所です。gh は v2.99.0 以上が要ります。'
     exit_status:
       - kind: invalid-input
-        when: '`operation` が一覧に無いか、`params` が JSON でないか、操作の値の形と合いません。単一選択でない欄に `set-options` を渡したときも含みます。`pr-attach` の `branch` が `pecot-attach/` で始まらないときも含みます。GitHub を呼ばずに、step を失敗にします。'
+        when: '`operation` が一覧に無いか、`params` が JSON でないか、操作の値の形と合いません。単一選択でない欄に `set-options` を渡したときも含みます。`pr-attach` の `branch` が `pecot-attach/` で、`markdown-render` の `branch` が `pecot-render/` で始まらないときも含みます。GitHub を呼ばずに、step を失敗にします。'
       - kind: invalid-input
         when: '`pr-attach` で、ブランチの直下に画像が無いか、受けない名前・拡張子・種類のものがあるか、50 個を超えます。`RUNNER_TEMP` が無いときも含みます。何も載せずにブランチを消し、step を失敗にします。'
+      - kind: invalid-input
+        when: '`markdown-render` で、ブランチの直下にファイルが無いか、`.md` でないもの・受けない名前や種類のものがあるか、50 個を超えます。中身が UTF-8 でないときも含みます。何も描かず、ブランチを残して step を失敗にします。'
       - kind: already-exists
         when: '`project-fields` の `create` で、同じ名前の欄が既にあります。step は失敗になります。'
       - kind: order-conflict
@@ -1619,7 +1631,7 @@ entries:
         when: 'GitHub API がほかのエラーを返しました。`project-link` でつなげなかったときも含みます。`pr-attach` で gh が 0 以外で終わったときも含み、gh の標準エラーを `message` に入れます。step は失敗になります。'
       - kind: other
         when: 'ほかの名前に当たらない失敗です。step は失敗になります。'
-    on_error: '失敗した操作は、そこで止めます。`project-fields` で途中の変更が失敗したときは、書いた変更を巻き戻しません。`pr-attach` で gh が一部の画像を上げた後に失敗したときも、本文に載った分は戻しません。`pr-attach` は、失敗しても渡されたブランチを消します。成否にかかわらず、結果の行を 1 つ出します。'
+    on_error: '失敗した操作は、そこで止めます。`project-fields` で途中の変更が失敗したときは、書いた変更を巻き戻しません。`pr-attach` で gh が一部の画像を上げた後に失敗したときも、本文に載った分は戻しません。`pr-attach` は、失敗しても渡されたブランチを消します。`markdown-render` は、失敗しても渡されたブランチを消しません。成否にかかわらず、結果の行を 1 つ出します。'
     effects:
       - target: github
         kind: write
@@ -1635,7 +1647,13 @@ entries:
         what: '`pr-attach` は、画像を user-attachments に上げ、PR の本文の `./<名前>` の参照を、その URL に書き換えます。'
       - target: github
         kind: destructive
-        what: '`pr-attach` は、渡された `pecot-attach/` のブランチと、commit が 24 時間より古い `pecot-attach/*` のブランチを消します。'
+        what: '`pr-attach` は、渡された `pecot-attach/` のブランチと、commit が 24 時間より古い `pecot-attach/*`・`pecot-render/*` のブランチを消します。'
+      - target: github
+        kind: write
+        what: '`markdown-render` は、描いた HTML を足した commit を作り、渡された `pecot-render/` のブランチの先頭をそこへ進めます。'
+      - target: github
+        kind: destructive
+        what: '`markdown-render` は、commit が 24 時間より古い `pecot-attach/*`・`pecot-render/*` のブランチを消します。渡されたブランチは消しません。'
       - target: github
         kind: read
         what: '`repo-settings` はリポの設定を、`workflow-doctor` は secret と variable の名前を読みます。'
@@ -1668,6 +1686,12 @@ entries:
           request-id: 'k3v9q2xa'
           params: '{"pr":12,"branch":"pecot-attach/k3v9q2xa"}'
         note: '`pecot-attach/k3v9q2xa` の画像を PR #12 の本文に載せ、ブランチを消します。'
+      - arguments:
+          token: '${{ github.token }}'
+          operation: markdown-render
+          request-id: 'p7m2c4rd'
+          params: '{"branch":"pecot-render/p7m2c4rd"}'
+        note: '`pecot-render/p7m2c4rd` の Markdown を HTML にした commit を、同じブランチに積みます。'
     default_notes:
       request-id: '省くと空の文字列です。'
       attach-token: '省くと空の文字列です。`pr-attach` は `github-auth` になります。'
@@ -1723,7 +1747,7 @@ entries:
         statement: '`pr-attach` を呼ぶと、ブランチの直下の画像を `attach-token` の gh で PR の本文に載せ、ブランチを消し、載せた名前と消したブランチを返します'
       - id: PA-GITHUB-OPS-17
         pattern: event
-        statement: '`pr-attach` を呼ぶと、渡されたブランチのほかの `pecot-attach/*` のうち、commit が 24 時間より古いものだけを消します'
+        statement: '`pr-attach` を呼ぶと、渡されたブランチのほかの `pecot-attach/*`・`pecot-render/*` のうち、commit が 24 時間より古いものだけを消します'
       - id: PA-GITHUB-OPS-18
         pattern: unwanted
         statement: 'もし `pr-attach` が、画像の形の誤り・空の `attach-token`・gh の失敗のどれかで止まったなら、`ok: false` を返し、渡されたブランチを消します'
@@ -1733,3 +1757,18 @@ entries:
       - id: PA-GITHUB-OPS-20
         pattern: event
         statement: '`pr-attach` を呼ぶと、PR の本文で載せる画像の `./<名前>` を指すリンクを、画像の記法に直してから載せます'
+      - id: PA-GITHUB-OPS-21
+        pattern: event
+        statement: '`markdown-render` を呼ぶと、ブランチの直下の `.md` を `gfm` で描き、`.html` を足した commit をブランチに積みます。ブランチを消さずに、commit の SHA とファイルの組を返します'
+      - id: PA-GITHUB-OPS-22
+        pattern: event
+        statement: '`markdown-render` を呼ぶと、渡されたブランチのほかの `pecot-attach/*`・`pecot-render/*` のうち、commit が 24 時間より古いものだけを消します'
+      - id: PA-GITHUB-OPS-23
+        pattern: unwanted
+        statement: 'もし `markdown-render` のブランチの直下が空か、描けないファイルを含むなら、何も描かずに `invalid-input` を返し、ブランチを残します'
+      - id: PA-GITHUB-OPS-24
+        pattern: unwanted
+        statement: 'もし `markdown-render` の `branch` が `pecot-render/` で始まらないなら、GitHub を呼ばずに `invalid-input` を返します'
+      - id: PA-GITHUB-OPS-25
+        pattern: unwanted
+        statement: 'もし `markdown-render` でブランチが無いか、GitHub が描画かブランチの更新を断ったなら、`ok: false` を返してブランチを残します'

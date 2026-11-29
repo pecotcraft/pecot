@@ -31,6 +31,7 @@ import { attachFile } from '../_helpers/attach.js'
 import { useTemporaryDirectory } from '../_helpers/temporary-directory.js'
 import { durationCeilingMs } from '../_helpers/duration-ceiling.js'
 import { explains } from '../_helpers/explains.js'
+import { stepSync } from '../_helpers/step.js'
 
 // hang regression を spawnSync の SIGTERM kill（600s）より手前で落とすための上限。
 // 性能目標ではない。
@@ -72,49 +73,66 @@ describe.skipIf(externalPair !== undefined || !isChromiumReady)('CUJ: --no-cache
     const afterOut = temporaryRoot('no-cache-after.pptx')
 
     const themeSpec = createFixtureThemeSpec(temporaryRoot('theme'))
-    expect(runPecotv('no-cache/create', ['slide', 'create', projectDirectory, '--theme', themeSpec]).status).toBe(0)
-    writeFileSync(slidesPath, deckMarkdown('# --no-cache 2 枚目'))
+    const created = stepSync('--no-cache の検証用デッキを作る', () =>
+      runPecotv('no-cache/create', ['slide', 'create', projectDirectory, '--theme', themeSpec]))
+    stepSync('検証用デッキの作成の成功を比べる', () => {
+      expect(created.status).toBe(0)
+    })
+    stepSync('2 枚目の見出しを --no-cache 用にする', () => {
+      writeFileSync(slidesPath, deckMarkdown('# --no-cache 2 枚目'))
+    })
 
-    const warm = runPecotv('no-cache/warm', ['slide', 'convert', projectDirectory, '--out', warmOut, '--json'])
-    expect(warm.status).toBe(0)
-    expect(lastEvent(warm.stdout, 'slide.convert.done')?.cache).toMatchObject({ enabled: true, hits: 0, misses: SLIDE_COUNT })
+    const warm = stepSync('初回変換でキャッシュを作る', () =>
+      runPecotv('no-cache/warm', ['slide', 'convert', projectDirectory, '--out', warmOut, '--json']))
+    stepSync('初回変換が全 miss だったことを比べる', () => {
+      expect(warm.status).toBe(0)
+      expect(lastEvent(warm.stdout, 'slide.convert.done')?.cache).toMatchObject({ enabled: true, hits: 0, misses: SLIDE_COUNT })
+    })
 
     // 直前の run でキャッシュは埋まっている。--no-cache はそれを読まずに全ステップ変換する。
     // enabled: false と invalidated: none の組で「無効化の検知」ではなく「読まなかった」を表す。
-    const noCache = runPecotv(
-      'no-cache/run',
-      ['slide', 'convert', projectDirectory, '--out', noCacheOut, '--no-cache', '--json'],
-    )
+    const noCache = stepSync('--no-cache を付けて変換する', () =>
+      runPecotv(
+        'no-cache/run',
+        ['slide', 'convert', projectDirectory, '--out', noCacheOut, '--no-cache', '--json'],
+      ))
     await attachFile('--no-cache で変換した PPTX', noCacheOut)
-    expect(noCache.status).toBe(0)
-    const noCacheDone = lastEvent(noCache.stdout, 'slide.convert.done')
-    expect(noCacheDone?.cache).toMatchObject({
-      enabled: false,
-      hits: 0,
-      misses: SLIDE_COUNT,
-      invalidated: 'none',
+    stepSync('--no-cache の変換が全 miss だったことを比べる', () => {
+      expect(noCache.status).toBe(0)
+      const noCacheDone = lastEvent(noCache.stdout, 'slide.convert.done')
+      expect(noCacheDone?.cache).toMatchObject({
+        enabled: false,
+        hits: 0,
+        misses: SLIDE_COUNT,
+        invalidated: 'none',
+      })
+      expect(missKeysOf(noCacheDone)).toStrictEqual(
+        Array.from({ length: SLIDE_COUNT }, (_value, index) => String(index + 1)),
+      )
+      // 方式 assert（#1147）: --no-cache の全変換も、env が決める方式で変換している。
+      expectConvertRouteFromEnvironment(noCacheDone)
+      expect(existsSync(noCacheOut)).toBe(true)
     })
-    expect(missKeysOf(noCacheDone)).toStrictEqual(
-      Array.from({ length: SLIDE_COUNT }, (_value, index) => String(index + 1)),
-    )
-    // 方式 assert（#1147）: --no-cache の全変換も、env が決める方式で変換している。
-    expectConvertRouteFromEnvironment(noCacheDone)
-    expect(existsSync(noCacheOut)).toBe(true)
 
     // 保存・prune・manifest 更新は通常どおり動くため、続く通常 run は全ヒットになる（FR-007）。
-    const after = runPecotv('no-cache/after', ['slide', 'convert', projectDirectory, '--out', afterOut, '--json'])
-    expect(after.status).toBe(0)
-    const afterDone = lastEvent(after.stdout, 'slide.convert.done')
-    expect(afterDone?.cache).toMatchObject({
-      enabled: true,
-      hits: SLIDE_COUNT,
-      misses: 0,
-      invalidated: 'none',
+    const after = stepSync('指定なしで続けて変換する', () =>
+      runPecotv('no-cache/after', ['slide', 'convert', projectDirectory, '--out', afterOut, '--json']))
+    stepSync('続けた変換が全ヒットだったことを比べる', () => {
+      expect(after.status).toBe(0)
+      const afterDone = lastEvent(after.stdout, 'slide.convert.done')
+      expect(afterDone?.cache).toMatchObject({
+        enabled: true,
+        hits: SLIDE_COUNT,
+        misses: 0,
+        invalidated: 'none',
+      })
+      expect(missKeysOf(afterDone)).toStrictEqual([])
     })
-    expect(missKeysOf(afterDone)).toStrictEqual([])
 
-    const totalMs = performance.now() - itT0
-    console.info(`[cache-identity/no-cache] --no-cache 合計 ${(totalMs / 1000).toFixed(1)}s (ceiling ${String(NO_CACHE_DURATION_CEILING_MS / 1000)}s)`)
-    expect(totalMs).toBeLessThan(NO_CACHE_DURATION_CEILING_MS)
+    stepSync('--no-cache の run の合計時間を上限と比べる', () => {
+      const totalMs = performance.now() - itT0
+      console.info(`[cache-identity/no-cache] --no-cache 合計 ${(totalMs / 1000).toFixed(1)}s (ceiling ${String(NO_CACHE_DURATION_CEILING_MS / 1000)}s)`)
+      expect(totalMs).toBeLessThan(NO_CACHE_DURATION_CEILING_MS)
+    })
   }, 660_000)
 })

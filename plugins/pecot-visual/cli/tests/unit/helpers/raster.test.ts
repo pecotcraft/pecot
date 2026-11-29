@@ -6,6 +6,7 @@ import { describe, expect, it } from 'vitest'
 
 import { ppmToPng } from '../../_helpers/raster.js'
 import { explains } from '../../_helpers/explains.js'
+import { stepSync } from '../../_helpers/step.js'
 
 interface DecodedPng {
   readonly width: number
@@ -51,13 +52,17 @@ describe('ppmToPng', () => {
       10, 20, 30, 40, 50, 60, 70, 80, 90,
     ])
 
-    const decoded = decodePng(ppmToPng({ width, height, pixels }))
+    const decoded = stepSync('PPM を PNG に変換して読み取り直す', () => decodePng(ppmToPng({ width, height, pixels })))
 
-    expect(decoded).toStrictEqual({ width, height, bitDepth: 8, colorType: 2, pixels })
+    stepSync('寸法・画素・ビット深度・カラータイプを比べる', () => {
+      expect(decoded).toStrictEqual({ width, height, bitDepth: 8, colorType: 2, pixels })
+    })
   })
 
   it('画素のデータが寸法に対して不足している場合は、寸法を含むメッセージで例外が発生する', async () => {
     await explains('PPM の画素を添付用の PNG に変換する `ppmToPng` のテストです。幅 2、高さ 2 に対して 11 バイトしかない画素を渡した場合に、メッセージに `2x2` が含まれる例外が発生することを確認します。')
-    expect(() => ppmToPng({ width: 2, height: 2, pixels: Buffer.alloc(11) })).toThrow('2x2')
+    stepSync('不足した画素を変換して、例外のメッセージを比べる', () => {
+      expect(() => ppmToPng({ width: 2, height: 2, pixels: Buffer.alloc(11) })).toThrow('2x2')
+    })
   })
 })

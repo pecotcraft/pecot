@@ -34,6 +34,7 @@ import { expectConvertRouteFromEnvironment } from '../_helpers/single-pass-route
 import { compareStrings } from '../../src/domain/_shared/compare-strings.js'
 import { useTemporaryDirectory } from '../_helpers/temporary-directory.js'
 import { explains } from '../_helpers/explains.js'
+import { step, stepSync } from '../_helpers/step.js'
 
 const HERE = import.meta.dirname
 const CLI_ROOT = path.resolve(HERE, '..', '..')
@@ -210,11 +211,12 @@ describe('Issue #971 — routerMode: hash デッキの PPTX 変換', () => {
     if (!isChromiumCached()) context.skip(CHROMIUM_SKIP_NOTE)
 
     const outputPath = temporaryRoot('hash.pptx')
-    const result = spawnToolSync(['slide', 'convert', FIXTURE_DIR, '--out', outputPath, '--json'], {
-      encoding: 'utf8',
-      timeout: 240_000,
-      maxBuffer: 64 * 1024 * 1024,
-    })
+    const result = stepSync('hash デッキを全走査で変換する', () =>
+      spawnToolSync(['slide', 'convert', FIXTURE_DIR, '--out', outputPath, '--json'], {
+        encoding: 'utf8',
+        timeout: 240_000,
+        maxBuffer: 64 * 1024 * 1024,
+      }))
     await attachFile('変換した PPTX', outputPath)
 
     const stdout = typeof result.stdout === 'string' ? result.stdout : ''
@@ -227,29 +229,38 @@ describe('Issue #971 — routerMode: hash デッキの PPTX 変換', () => {
         + formatOutputTails(stdout, stderr),
       )
     }
-    expect(result.status).toBe(0)
-    expect(existsSync(outputPath)).toBe(true)
+    const doneEvent = stepSync('終了コードと出力を比べ、done の event を取り出す', () => {
+      expect(result.status).toBe(0)
+      expect(existsSync(outputPath)).toBe(true)
 
-    const events = parseJsonEvents(stdout)
-    const doneEvent = events.find(event => event.event === 'slide.convert.done')
-    expect(doneEvent).toBeDefined()
-    expect(doneEvent?.errors).toStrictEqual([])
-    // 変換方式の assert（#1147）: hash ルータのデッキも、既定は 1 パス方式（print ルート）で変換する。
-    // PECOTV_SINGLE_PASS=0 なら現行の方式で変換している
-    expectConvertRouteFromEnvironment(doneEvent)
-    const stepKeys = (doneEvent?.timings?.perSlide ?? []).map(entry => entry.key)
-    expect(stepKeys.toSorted(compareStrings)).toStrictEqual([...EXPECTED_STEP_KEYS].toSorted(compareStrings))
+      const events = parseJsonEvents(stdout)
+      const found = events.find(event => event.event === 'slide.convert.done')
+      expect(found).toBeDefined()
+      return found
+    })
+    stepSync('エラーが無いことと、変換方式とステップの鍵を比べる', () => {
+      expect(doneEvent?.errors).toStrictEqual([])
+      // 変換方式の assert（#1147）: hash ルータのデッキも、既定は 1 パス方式（print ルート）で変換する。
+      // PECOTV_SINGLE_PASS=0 なら現行の方式で変換している
+      expectConvertRouteFromEnvironment(doneEvent)
+      const stepKeys = (doneEvent?.timings?.perSlide ?? []).map(entry => entry.key)
+      expect(stepKeys.toSorted(compareStrings)).toStrictEqual([...EXPECTED_STEP_KEYS].toSorted(compareStrings))
+    })
 
-    // マージ後の PPTX のスライド数がステップ数と一致すること。hash の解析に失敗すると、
-    // stepIndex が全件衝突して 1 枚にまとまるため、ここが直接の検出点になる。
-    const texts = await slideTexts(outputPath)
-    expect(texts).toHaveLength(EXPECTED_STEP_KEYS.length)
+    const texts = await step('変換した PPTX のスライドのテキストを読む', () => slideTexts(outputPath))
+    stepSync('スライド数がステップ数と一致することを比べる', () => {
+      // マージ後の PPTX のスライド数がステップ数と一致すること。hash の解析に失敗すると、
+      // stepIndex が全件衝突して 1 枚にまとまるため、ここが直接の検出点になる。
+      expect(texts).toHaveLength(EXPECTED_STEP_KEYS.length)
+    })
 
-    // 件数だけでは「4 枚とも中身はスライド 1」を見逃す。fixture の見出しの分布で中身を確かめる。
-    // 期待は slide 1 が 1 枚、slide 2 が 2 枚（click 前後）、slide 3 が 1 枚。
-    expect(texts.filter(text => text.includes(SLIDE_MARKERS.one))).toHaveLength(1)
-    expect(texts.filter(text => text.includes(SLIDE_MARKERS.two))).toHaveLength(2)
-    expect(texts.filter(text => text.includes(SLIDE_MARKERS.three))).toHaveLength(1)
+    stepSync('各スライドの見出しの分布を比べる', () => {
+      // 件数だけでは「4 枚とも中身はスライド 1」を見逃す。fixture の見出しの分布で中身を確かめる。
+      // 期待は slide 1 が 1 枚、slide 2 が 2 枚（click 前後）、slide 3 が 1 枚。
+      expect(texts.filter(text => text.includes(SLIDE_MARKERS.one))).toHaveLength(1)
+      expect(texts.filter(text => text.includes(SLIDE_MARKERS.two))).toHaveLength(2)
+      expect(texts.filter(text => text.includes(SLIDE_MARKERS.three))).toHaveLength(1)
+    })
   })
 
   it('`onlySteps` を指定すると、指定したスライドだけを hash の URL で変換する', { timeout: 240_000 }, async (context) => {
@@ -258,20 +269,27 @@ describe('Issue #971 — routerMode: hash デッキの PPTX 変換', () => {
     requireFixtureDistribution()
 
     const { logger, infos } = capturingLogger()
-    const result = await convertToPptx(
-      { ...programmaticConfig(temporaryRoot('only-steps')), onlySteps: [2, 3] },
-      { logger },
-    )
+    const result = await step('onlySteps で 2 番目と 3 番目のステップを変換する', () =>
+      convertToPptx(
+        { ...programmaticConfig(temporaryRoot('only-steps')), onlySteps: [2, 3] },
+        { logger },
+      ))
     await attachSteps(result.slidesDirectory, [200, 300])
 
-    expect(infos).toContain('router detection: router=hash')
-    expect(result.errors).toStrictEqual([])
-    expect(result.slideCount).toBe(2)
-    expect(Object.keys(result.timing.perSlide).toSorted(compareStrings)).toStrictEqual(['2', '3'])
+    stepSync('hash ルータの判定とステップの鍵を比べる', () => {
+      expect(infos).toContain('router detection: router=hash')
+      expect(result.errors).toStrictEqual([])
+      expect(result.slideCount).toBe(2)
+      expect(Object.keys(result.timing.perSlide).toSorted(compareStrings)).toStrictEqual(['2', '3'])
+    })
 
     // stepIndex = slideNumber * 100（clickStep null）。ファイル名だけでなく中身も確認する。
-    expect(await stepText(result.slidesDirectory, 200)).toContain(SLIDE_MARKERS.two)
-    expect(await stepText(result.slidesDirectory, 300)).toContain(SLIDE_MARKERS.three)
+    const secondText = await step('ステップ 200 の PPTX のテキストを読む', () => stepText(result.slidesDirectory, 200))
+    const thirdText = await step('ステップ 300 の PPTX のテキストを読む', () => stepText(result.slidesDirectory, 300))
+    stepSync('各ステップの中身が指定したスライドの見出しであることを比べる', () => {
+      expect(secondText).toContain(SLIDE_MARKERS.two)
+      expect(thirdText).toContain(SLIDE_MARKERS.three)
+    })
   })
 
   it('`onlySlide` を指定すると、クリックの段を走査して、そのスライドの全ステップを変換する', { timeout: 240_000 }, async (context) => {
@@ -280,21 +298,28 @@ describe('Issue #971 — routerMode: hash デッキの PPTX 変換', () => {
     requireFixtureDistribution()
 
     const { logger, infos } = capturingLogger()
-    const result = await convertToPptx(
-      // eslint-disable-next-line unicorn/no-null -- OnlySlideSpec.click は click 未指定を null で表す
-      { ...programmaticConfig(temporaryRoot('only-slide')), onlySlide: { slide: 2, click: null } },
-      { logger },
-    )
+    const result = await step('onlySlide でスライド 2 だけを変換する', () =>
+      convertToPptx(
+        // eslint-disable-next-line unicorn/no-null -- OnlySlideSpec.click は click 未指定を null で表す
+        { ...programmaticConfig(temporaryRoot('only-slide')), onlySlide: { slide: 2, click: null } },
+        { logger },
+      ))
     await attachSteps(result.slidesDirectory, [200, 201])
 
-    expect(infos).toContain('router detection: router=hash')
-    expect(result.errors).toStrictEqual([])
-    // fixture のスライド 2 は v-click 1 段。走査で `2` と `2/1` の 2 ステップになる。
-    expect(Object.keys(result.timing.perSlide).toSorted(compareStrings)).toStrictEqual(['2', '2/1'])
-    expect(result.slideCount).toBe(2)
+    stepSync('クリックの段を走査した 2 ステップの鍵を比べる', () => {
+      expect(infos).toContain('router detection: router=hash')
+      expect(result.errors).toStrictEqual([])
+      // fixture のスライド 2 は v-click 1 段。走査で `2` と `2/1` の 2 ステップになる。
+      expect(Object.keys(result.timing.perSlide).toSorted(compareStrings)).toStrictEqual(['2', '2/1'])
+      expect(result.slideCount).toBe(2)
+    })
 
     // clickStep null → 200、clickStep 1 → 201。どちらもスライド 2 の中身であること。
-    expect(await stepText(result.slidesDirectory, 200)).toContain(SLIDE_MARKERS.two)
-    expect(await stepText(result.slidesDirectory, 201)).toContain(SLIDE_MARKERS.two)
+    const beforeClickText = await step('クリック前のステップの PPTX のテキストを読む', () => stepText(result.slidesDirectory, 200))
+    const afterClickText = await step('クリック後のステップの PPTX のテキストを読む', () => stepText(result.slidesDirectory, 201))
+    stepSync('どちらのステップもスライド 2 の見出しであることを比べる', () => {
+      expect(beforeClickText).toContain(SLIDE_MARKERS.two)
+      expect(afterClickText).toContain(SLIDE_MARKERS.two)
+    })
   })
 })

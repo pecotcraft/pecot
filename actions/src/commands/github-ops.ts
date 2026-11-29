@@ -15,7 +15,7 @@ import type { FailureKind } from '@pecot/workflow-core/commands-shared/failure-k
 import { createGitHubClient } from '@pecot/workflow-core/commands-shared/github-client.js'
 import { linkIssueBranch } from '@pecot/workflow-core/commands-shared/link-branch.js'
 import { createOutput } from '@pecot/workflow-core/commands-shared/output.js'
-import { LINK_BRANCH_PARAMS, NO_PARAMS, PROJECT_FIELDS_PARAMS, PROJECT_LINK_PARAMS, PROJECT_VIEW_PARAMS, PR_ATTACH_PARAMS, RELEASE_CREATE_PARAMS, STACK_REGISTER_PARAMS } from '@pecot/workflow-core/commands-shared/github-ops-parameters.js'
+import { LINK_BRANCH_PARAMS, MARKDOWN_RENDER_PARAMS, NO_PARAMS, PROJECT_FIELDS_PARAMS, PROJECT_LINK_PARAMS, PROJECT_VIEW_PARAMS, PR_ATTACH_PARAMS, RELEASE_CREATE_PARAMS, STACK_REGISTER_PARAMS } from '@pecot/workflow-core/commands-shared/github-ops-parameters.js'
 import type { FieldChange, FieldOption } from '@pecot/workflow-core/commands-shared/github-ops-parameters.js'
 import { fieldNodesOf } from '@pecot/workflow-core/commands-shared/project-sync.js'
 import { planStackRegistration } from '@pecot/workflow-core/commands-shared/stack-registration.js'
@@ -32,6 +32,7 @@ import { jsonField } from '@pecot/workflow-core/domain/json.js'
 import type { JsonObject } from '@pecot/workflow-core/domain/json.js'
 import type { JsonValue } from '@pecot/workflow-core/domain/python-format.js'
 import { runProcess } from '@pecot/workflow-core/infra/process-run.js'
+import { serverHost } from '../infra/server-host.js'
 
 export const GITHUB_OPS_INPUT = z.strictObject({
   operation: z.string(),
@@ -270,14 +271,17 @@ async function createRelease(parameters: Readonly<{ tag: string, sha: string, bo
   return { id: requireNumber(release['id'], 'release.id'), tag: requireString(release['tag_name'], 'release.tag_name'), ...typeof url === 'string' && { url } }
 }
 
-// pr-attach
+// pr-attach・markdown-render の一時ブランチ
 
 const ATTACH_PREFIX = 'pecot-attach/'
+const RENDER_PREFIX = 'pecot-render/'
+// どちらの operation も、両方の一時ブランチを掃除する。クラウドのセッションからは一時ブランチを消せないため
+const OPS_BRANCH_PREFIXES: readonly string[] = [ATTACH_PREFIX, RENDER_PREFIX]
 const STALE_MILLISECONDS = 24 * 60 * 60 * 1000
 // gh pr edit --attach が受ける拡張子と、1 回に受ける数の上限
 const ATTACH_EXTENSIONS: ReadonlySet<string> = new Set(['.png', '.jpg', '.jpeg', '.gif', '.webp', '.svg', '.mp4', '.mov', '.webm'])
 const ATTACH_LIMIT = 50
-const ATTACH_NAME = /^[\w.-]+$/u
+const OPS_FILE_NAME = /^[\w.-]+$/u
 const SYMLINK_MODE = '120000'
 const UNPROCESSABLE = 422
 // 拡張子が .md なので、載せる画像の名前と重ならない
@@ -291,7 +295,7 @@ function restoreImageMarks(body: string, names: readonly string[]): string {
 
 function attachEntryProblem(entry: Readonly<TreeEntry>): string | undefined {
   if (entry.type !== 'blob' || entry.mode === SYMLINK_MODE) return `${entry.path} is not a file`
-  if (!ATTACH_NAME.test(entry.path)) return `${entry.path} has a name other than letters, digits, _, . and -`
+  if (!OPS_FILE_NAME.test(entry.path)) return `${entry.path} has a name other than letters, digits, _, . and -`
   if (!ATTACH_EXTENSIONS.has(path.extname(entry.path).toLowerCase())) return `${entry.path} is not one of ${[...ATTACH_EXTENSIONS].join(', ')}`
   return undefined
 }
@@ -305,20 +309,36 @@ async function readAttachEntries(client: GitHubClient, owner: string, repository
   return entries
 }
 
-// 起動に失敗して残った一時ブランチを消す。ほかの実行が先に消していた（422）ものは数えない
-async function deleteStaleAttachBranches(client: GitHubClient, owner: string, repository: string, heads: readonly BranchHead[]): Promise<readonly string[]> {
+interface OpsBranches {
+  /**
+  渡されたブランチの先頭。無ければ undefined
+  */
+  readonly head: BranchHead | undefined
+  readonly deleted: readonly string[]
+}
+
+// 残った一時ブランチのうち、渡されたブランチのほかで古いものを消す。ほかの実行が先に消していた（422）ものは数えない
+async function deleteStaleOpsBranches(client: GitHubClient, owner: string, repository: string, branch: string): Promise<OpsBranches> {
+  let head: BranchHead | undefined
   const deleted: string[] = []
-  for (const head of heads) {
-    if (Date.now() - Date.parse(await client.getCommitDate(owner, repository, head.sha)) <= STALE_MILLISECONDS) continue
-    try {
-      await client.deleteBranch(owner, repository, head.name)
-      deleted.push(head.name)
-    }
-    catch (error: unknown) {
-      if (!(error instanceof GitHubAPIError && error.statusCode === UNPROCESSABLE)) throw error
+  for (const prefix of OPS_BRANCH_PREFIXES) {
+    const heads = await client.listBranchesWithPrefix(owner, repository, prefix)
+    for (const item of heads) {
+      if (item.name === branch) {
+        head = item
+        continue
+      }
+      if (Date.now() - Date.parse(await client.getCommitDate(owner, repository, item.sha)) <= STALE_MILLISECONDS) continue
+      try {
+        await client.deleteBranch(owner, repository, item.name)
+        deleted.push(item.name)
+      }
+      catch (error: unknown) {
+        if (!(error instanceof GitHubAPIError && error.statusCode === UNPROCESSABLE)) throw error
+      }
     }
   }
-  return deleted
+  return { head, deleted }
 }
 
 function runnerTemporary(): string {
@@ -335,7 +355,7 @@ async function uploadAttachments(parameters: Readonly<{ pr: number, branch: stri
   const directory = mkdtempSync(path.join(temporary, 'pecot-attach-'))
   try {
     for (const entry of entries) writeFileSync(path.join(directory, entry.path), await client.getBlobBytes(owner, repository, entry.sha))
-    const host = hostOf()
+    const host = serverHost()
     const names = entries.map(entry => entry.path)
     // gh は本文の ./<名前> を cwd から解くので、画像のディレクトリで起こす。cwd は git のリポでないので、リポは GH_REPO で渡す
     const options = {
@@ -364,9 +384,9 @@ async function attachToPullRequest(parameters: Readonly<{ pr: number, branch: st
   let files: readonly string[] = []
   let stale: readonly string[] = []
   try {
-    const heads = await client.listBranchesWithPrefix(owner, repository, ATTACH_PREFIX)
-    stale = await deleteStaleAttachBranches(client, owner, repository, heads.filter(head => head.name !== parameters.branch))
-    const head = heads.find(item => item.name === parameters.branch)
+    const branches = await deleteStaleOpsBranches(client, owner, repository, parameters.branch)
+    stale = branches.deleted
+    const { head } = branches
     if (head === undefined) throw new GitHubNotFoundError(`branch not found: ${parameters.branch}`)
     files = await uploadAttachments(parameters, context, head)
   }
@@ -384,6 +404,53 @@ async function attachToPullRequest(parameters: Readonly<{ pr: number, branch: st
   return { pr: parameters.pr, files: [...files], deleted_branches: [...stale, parameters.branch] }
 }
 
+// markdown-render
+
+const RENDER_EXTENSION = '.md'
+const RENDER_LIMIT = 50
+const UTF8_DECODER = new TextDecoder('utf-8', { fatal: true })
+
+function renderEntryProblem(entry: Readonly<TreeEntry>): string | undefined {
+  if (entry.type !== 'blob' || entry.mode === SYMLINK_MODE) return `${entry.path} is not a file`
+  if (!OPS_FILE_NAME.test(entry.path)) return `${entry.path} has a name other than letters, digits, _, . and -`
+  if (path.extname(entry.path) !== RENDER_EXTENSION) return `${entry.path} is not a ${RENDER_EXTENSION} file`
+  return undefined
+}
+
+async function readRenderEntries(client: GitHubClient, owner: string, repository: string, head: Readonly<BranchHead>): Promise<readonly TreeEntry[]> {
+  const entries = await client.getTreeEntries(owner, repository, head.sha)
+  if (entries.length === 0) throw new OperationRefused('invalid-input', `${head.name} has no file`)
+  if (entries.length > RENDER_LIMIT) throw new OperationRefused('invalid-input', `${head.name} has ${String(entries.length)} entries; markdown-render renders at most ${String(RENDER_LIMIT)}`)
+  const problems = entries.map(entry => renderEntryProblem(entry)).filter(problem => problem !== undefined)
+  if (problems.length > 0) throw new OperationRefused('invalid-input', `${head.name} has entries that cannot be rendered: ${problems.join('; ')}`)
+  return entries
+}
+
+function decodeMarkdown(name: string, bytes: Readonly<Uint8Array>): string {
+  try {
+    return UTF8_DECODER.decode(bytes)
+  }
+  catch {
+    throw new OperationRefused('invalid-input', `${name} is not UTF-8`)
+  }
+}
+
+// 渡されたブランチは消さない。エージェントが描いた HTML を後で fetch する
+async function renderMarkdownBranch(parameters: Readonly<{ branch: string }>, context: OperationContext): Promise<JsonValue> {
+  const { client, owner, repository } = context
+  const { head, deleted } = await deleteStaleOpsBranches(client, owner, repository, parameters.branch)
+  if (head === undefined) throw new GitHubNotFoundError(`branch not found: ${parameters.branch}`)
+  const entries = await readRenderEntries(client, owner, repository, head)
+  const rendered: { readonly markdown: string, readonly html: string, readonly content: string }[] = []
+  for (const entry of entries) {
+    const text = decodeMarkdown(entry.path, await client.getBlobBytes(owner, repository, entry.sha))
+    rendered.push({ markdown: entry.path, html: `${entry.path.slice(0, -RENDER_EXTENSION.length)}.html`, content: await client.renderMarkdown(owner, repository, text) })
+  }
+  const message = `markdown-render ${parameters.branch.slice(RENDER_PREFIX.length)} [skip ci]`
+  const sha = await client.commitFiles(owner, repository, parameters.branch, head.sha, rendered.map(file => ({ path: file.html, content: file.content })), message)
+  return { branch: parameters.branch, sha, files: rendered.map(file => ({ markdown: file.markdown, html: file.html })), deleted_branches: [...deleted] }
+}
+
 /**
 operation の一覧。鍵は雛形の choice と同じ順にする
 */
@@ -397,6 +464,7 @@ export const OPERATIONS = {
   'workflow-doctor': operation(NO_PARAMS, readWorkflowSetup),
   'release-create': operation(RELEASE_CREATE_PARAMS, createRelease),
   'pr-attach': operation(PR_ATTACH_PARAMS, attachToPullRequest),
+  'markdown-render': operation(MARKDOWN_RENDER_PARAMS, renderMarkdownBranch),
 } satisfies Record<string, Operation<z.ZodType>>
 
 type OperationName = keyof typeof OPERATIONS
@@ -436,10 +504,6 @@ function repositoryOf(): readonly [string, string] | undefined {
   return owner === undefined || owner === '' || repository === undefined || repository === '' || rest.length > 0 ? undefined : [owner, repository]
 }
 
-function hostOf(): string {
-  return URL.parse(process.env['GITHUB_SERVER_URL'] ?? '')?.hostname ?? 'github.com'
-}
-
 type Outcome = { readonly ok: true, readonly result: JsonValue } | { readonly ok: false, readonly error: Failure }
 
 async function perform(input: Readonly<z.output<typeof GITHUB_OPS_INPUT>>, io: CommandIo): Promise<Outcome> {
@@ -451,7 +515,7 @@ async function perform(input: Readonly<z.output<typeof GITHUB_OPS_INPUT>>, io: C
   if (!parameters.success) return { ok: false, error: invalidInput(`invalid params for ${input.operation}: ${z.prettifyError(parameters.error)}`) }
   const repository = repositoryOf()
   if (repository === undefined) return { ok: false, error: invalidInput('GITHUB_REPOSITORY is not owner/repo') }
-  const client = createGitHubClient(createOutput(false, io), hostOf())
+  const client = createGitHubClient(createOutput(false, io), serverHost())
   const context: OperationContext = { client, owner: repository[0], repository: repository[1], workspace: process.env['GITHUB_WORKSPACE'] ?? process.cwd(), attachToken: input.attach_token }
   try {
     return { ok: true, result: await selected.run(parameters.data, context) }

@@ -66,6 +66,7 @@ token の列の値は、[contracts/actions-interface.md](actions-interface.md) �
 | Actions の secret と variable の名前の一覧 | `workflow_doctor` | REST `/actions/secrets`・`/actions/variables` | 試した 3 つの token は、どれも権限が無く 403 だった |
 | リリースを作る | `release_create` | REST `POST /releases` | 通った |
 | PR に画像を載せる（user-attachments） | w-pr の `gh pr edit --attach`（端末） | 同じ。クラウドでは gh が PR を引けないので、Actions の `pr-attach` で gh を起こす | 2026-11-28 に sandbox で試した。`GITHUB_TOKEN`・App の installation token・App の user access token は 404。gh の OAuth トークンと fine-grained PAT（Contents・Pull requests の write）は 201 |
+| Markdown を GitHub と同じ HTML にする（スクリーンショットの下見） | w-pr の `gh api markdown`（`POST /markdown`） | Actions の `markdown-render` が `POST /markdown` を呼ぶ。Markdown と HTML は一時ブランチ `pecot-render/<ID>` で受け渡す | 2026-11-28 に、リポにつながったクラウドのスレッドで `POST /markdown` は 403（リポの範囲の endpoint でない）。Issue の `body_html` は通り、`POST /markdown` の gfm と同じ HTML だった |
 
 ## 4. 行わない
 

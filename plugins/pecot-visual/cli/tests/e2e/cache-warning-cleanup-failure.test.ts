@@ -44,6 +44,7 @@ import { attachFile } from '../_helpers/attach.js'
 import { useTemporaryDirectory } from '../_helpers/temporary-directory.js'
 import { durationCeilingMs } from '../_helpers/duration-ceiling.js'
 import { explains } from '../_helpers/explains.js'
+import { stepSync } from '../_helpers/step.js'
 
 // hang regression を spawnSync の SIGTERM kill（600s）より手前で落とすための上限。
 // 性能目標ではない。
@@ -84,46 +85,62 @@ describe.skipIf(!isChromiumReady)('CUJ: キャッシュ系警告が --json paylo
     // 追跡下の fixture を書き換えないよう mkdtemp 配下へ `slide create` する。
     // create が plugin-root の node_modules への symlink を張るので tmp でも build が通る。
     const themeSpec = createFixtureThemeSpec(temporaryRoot('theme'))
-    expect(runPecotv('create', ['slide', 'create', projectDirectory(), '--theme', themeSpec]).status).toBe(0)
-    writeFileSync(path.join(projectDirectory(), 'slides.md'), deckMarkdown())
+    const created = stepSync('掃除失敗の検証用デッキを作る', () =>
+      runPecotv('create', ['slide', 'create', projectDirectory(), '--theme', themeSpec]))
+    stepSync('検証用デッキの作成の成功を比べる', () => {
+      expect(created.status).toBe(0)
+    })
+    stepSync('3 枚のデッキの本文を置く', () => {
+      writeFileSync(path.join(projectDirectory(), 'slides.md'), deckMarkdown())
+    })
 
     // 1. キャッシュ生成。ここで cache/manifest.json と cache/slide-<N>.pptx が揃う。
-    const warm = runPecotv('warm', convertArguments(warmOut))
-    expect(warm.status).toBe(0)
-    expect(lastEvent(warm.stdout, 'slide.convert.done')?.cache).toMatchObject({
-      enabled: true,
-      hits: 0,
-      misses: SLIDE_COUNT,
+    const warm = stepSync('初回変換でキャッシュを作る', () => runPecotv('warm', convertArguments(warmOut)))
+    stepSync('初回変換が全 miss だったことを比べる', () => {
+      expect(warm.status).toBe(0)
+      expect(lastEvent(warm.stdout, 'slide.convert.done')?.cache).toMatchObject({
+        enabled: true,
+        hits: 0,
+        misses: SLIDE_COUNT,
+      })
     })
 
     // 2. manifest を破損させ、掃除対象の成果物 1 件をディレクトリへ置換する。
     //    clearOrphanedCacheArtifacts の rm（recursive なし）が EISDIR で throw する。
     //    その結果、readCacheState の途中から pipeline の外側 catch（分岐 3）へ抜ける。
     const cacheDirectory = cacheDirectoryOf(projectDirectory())
-    writeFileSync(path.join(cacheDirectory, 'manifest.json'), '{')
     const artifactPath = path.join(cacheDirectory, 'slide-100.pptx')
-    expect(existsSync(artifactPath)).toBe(true)
-    rmSync(artifactPath, { force: true })
-    mkdirSync(artifactPath, { recursive: true })
+    stepSync('manifest を壊し、掃除対象の成果物をディレクトリに置き換える', () => {
+      writeFileSync(path.join(cacheDirectory, 'manifest.json'), '{')
+      expect(existsSync(artifactPath)).toBe(true)
+      rmSync(artifactPath, { force: true })
+      mkdirSync(artifactPath, { recursive: true })
+    })
 
-    const broken = runPecotv('broken-cleanup', convertArguments(brokenOut))
+    const broken = stepSync('キャッシュを壊した後で変換する', () => runPecotv('broken-cleanup', convertArguments(brokenOut)))
     await attachFile('キャッシュを壊した後の PPTX', brokenOut)
-    // キャッシュ由来の失敗で変換自体は落とさない（SC-004）
-    expect(broken.status).toBe(0)
-    expect(existsSync(brokenOut)).toBe(true)
+    stepSync('変換が成功し、出力が書かれたことを比べる', () => {
+      // キャッシュ由来の失敗で変換自体は落とさない（SC-004）
+      expect(broken.status).toBe(0)
+      expect(existsSync(brokenOut)).toBe(true)
+    })
 
-    const done = lastEvent(broken.stdout, 'slide.convert.done')
-    expect(done).toBeDefined()
-    // 掃除より前に積んだ manifest 警告と、退避の理由である外側 catch の警告が両方残る
-    expect(warningsStartingWith(done?.warnings, MANIFEST_INVALID_PREFIX)).toHaveLength(1)
-    expect(warningsStartingWith(done?.warnings, CACHE_UNUSABLE_PREFIX)).toHaveLength(1)
-    // enabled: false は --no-cache と同じ表示になるため、退避の理由は invalidated で区別する
-    expect(done?.cache).toMatchObject({ enabled: false, invalidated: 'all:error' })
-    // 変換エラーは無い。フィールド不在（旧版）と区別するため空配列であることまで見る (#949)
-    expect(done?.errors).toStrictEqual([])
+    stepSync('done の結果の警告と invalidated を比べる', () => {
+      const done = lastEvent(broken.stdout, 'slide.convert.done')
+      expect(done).toBeDefined()
+      // 掃除より前に積んだ manifest 警告と、退避の理由である外側 catch の警告が両方残る
+      expect(warningsStartingWith(done?.warnings, MANIFEST_INVALID_PREFIX)).toHaveLength(1)
+      expect(warningsStartingWith(done?.warnings, CACHE_UNUSABLE_PREFIX)).toHaveLength(1)
+      // enabled: false は --no-cache と同じ表示になるため、退避の理由は invalidated で区別する
+      expect(done?.cache).toMatchObject({ enabled: false, invalidated: 'all:error' })
+      // 変換エラーは無い。フィールド不在（旧版）と区別するため空配列であることまで見る (#949)
+      expect(done?.errors).toStrictEqual([])
+    })
 
-    const totalMs = performance.now() - itT0
-    console.info(`[cache-warning/cleanup] CUJ-A 合計 ${(totalMs / 1000).toFixed(1)}s (ceiling ${String(TWO_CONVERT_CEILING_MS / 1000)}s)`)
-    expect(totalMs).toBeLessThan(TWO_CONVERT_CEILING_MS)
+    stepSync('2 回の変換の合計時間を上限と比べる', () => {
+      const totalMs = performance.now() - itT0
+      console.info(`[cache-warning/cleanup] CUJ-A 合計 ${(totalMs / 1000).toFixed(1)}s (ceiling ${String(TWO_CONVERT_CEILING_MS / 1000)}s)`)
+      expect(totalMs).toBeLessThan(TWO_CONVERT_CEILING_MS)
+    })
   }, 660_000)
 })

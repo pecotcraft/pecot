@@ -11,6 +11,7 @@ import path from 'node:path'
 
 import { describe, expect, it } from 'vitest'
 import { explains } from '../../_helpers/explains.js'
+import { stepSync } from '../../_helpers/step.js'
 
 // tests/unit/infra → cli/
 const CLI_ROOT = path.resolve(import.meta.dirname, '..', '..', '..')
@@ -52,24 +53,34 @@ describe('manifest の peer と依存ルートの版', () => {
 
   it('テーマの peer 11 件は、完全一致の版で書かれている', async () => {
     await explains('実行時依存の `package.json` に書かれた、テーマの peer 11 件のテストです。11 件のすべてが `1.2.3` の形の完全一致の版で宣言されていることを確認します。')
-    const notExact = PEER_NAMES
-      .filter(name => !EXACT_VERSION.test(dependencies.get(name) ?? ''))
-      .map(name => `${name}: ${dependencies.get(name) ?? '(宣言なし)'}`)
+    const notExact = stepSync('完全一致でない peer を集める', () => {
+      const notExact = PEER_NAMES
+        .filter(name => !EXACT_VERSION.test(dependencies.get(name) ?? ''))
+        .map(name => `${name}: ${dependencies.get(name) ?? '(宣言なし)'}`)
+      return notExact
+    })
 
-    expect(notExact, `完全一致の版でない peer:\n${notExact.join('\n')}`).toEqual([])
+    stepSync('完全一致でない peer が無いことを比べる', () => {
+      expect(notExact, `完全一致の版でない peer:\n${notExact.join('\n')}`).toEqual([])
+    })
   })
 
   it('peer 11 件の版は、依存ルートの node_modules/<name>/package.json の版と一致する', async () => {
     await explains('実行時依存の `package.json` と、依存ルートの `node_modules` にある、テーマの peer 11 件のテストです。11 件のすべてで、宣言した版と実際にインストールされた版が一致することを確認します。')
-    const mismatches = PEER_NAMES
-      .map(name => ({
-        name,
-        declared: dependencies.get(name),
-        actual: readJson(path.join(DEPENDENCY_ROOT, ...name.split('/'), 'package.json')).version,
-      }))
-      .filter(({ declared, actual }) => declared !== actual)
-      .map(({ name, declared = '(宣言なし)', actual = '(版なし)' }) => `${name}: manifest=${declared} / 依存ルート=${actual}`)
+    const mismatches = stepSync('manifest の版と依存ルートの版が食い違う peer を集める', () => {
+      const mismatches = PEER_NAMES
+        .map(name => ({
+          name,
+          declared: dependencies.get(name),
+          actual: readJson(path.join(DEPENDENCY_ROOT, ...name.split('/'), 'package.json')).version,
+        }))
+        .filter(({ declared, actual }) => declared !== actual)
+        .map(({ name, declared = '(宣言なし)', actual = '(版なし)' }) => `${name}: manifest=${declared} / 依存ルート=${actual}`)
+      return mismatches
+    })
 
-    expect(mismatches, `版が食い違っている peer:\n${mismatches.join('\n')}`).toEqual([])
+    stepSync('食い違う peer が無いことを比べる', () => {
+      expect(mismatches, `版が食い違っている peer:\n${mismatches.join('\n')}`).toEqual([])
+    })
   })
 })

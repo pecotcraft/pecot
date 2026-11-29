@@ -30,6 +30,7 @@ import { evidenceCreateTool } from '../tools/evidence.js'
 import { slideLintTool } from '../tools/slide.js'
 import { withOutputCheck } from '../tools/tests/_output.js'
 import { explains } from '../../../tests/_helpers/explains.js'
+import { step, stepSync } from '../../../tests/_helpers/step.js'
 
 const CALL: ToolCallContext = { signal: new AbortController().signal }
 
@@ -109,67 +110,85 @@ describe('drawio_create の文面確認', () => {
   it('違反のあるラベルが 1 件の場合は、text-violation で失敗し、ファイルを書き出さない', async (context) => {
     await verifies(context, 'PV-DRAWIO-CREATE-05')
     await explains('文章規則に違反するラベルが 1 件ある図を、`drawio_create` で変換する場合のテストです。`text-violation` の失敗になり、違反の項目、規則名、文が返され、出力のファイルが作成されないことを確認します。')
-    const { input, out } = placeDiagram(`<mxCell id="n1" value="${HYPE}" vertex="1" parent="1"/>`)
+    const { input, out } = stepSync('違反のあるラベルを 1 件持つ図を置く', () => placeDiagram(`<mxCell id="n1" value="${HYPE}" vertex="1" parent="1"/>`))
 
-    const result = await callDrawio(input, out)
-    const structured = structuredOf(result)
+    const result = await step('drawio_create で違反のある図を変換する', async () => await callDrawio(input, out))
 
-    expect(result.isError).toBe(true)
-    expect(structured['kind']).toBe('text-violation')
-    expect(sentenceOf(result)).toContain(VIOLATION_MESSAGE_1)
-    expect(dataOf(result)['event']).toBe('drawio.url.error')
-    expect(structuredOf(result)['kind']).toBe('text-violation')
-    const [violation, ...rest] = violationsOf(result)
-    expect(rest).toStrictEqual([])
-    expect(violation).toMatchObject({ item: 'mxCell id="n1"', ruleId: HYPE_ID, text: HYPE })
-    expect(typeof violation?.['message']).toBe('string')
-    expect(existsSync(out)).toBe(false)
+    stepSync('text-violation の失敗と文面とイベントを比べる', () => {
+      const structured = structuredOf(result)
+      expect(result.isError).toBe(true)
+      expect(structured['kind']).toBe('text-violation')
+      expect(sentenceOf(result)).toContain(VIOLATION_MESSAGE_1)
+      expect(dataOf(result)['event']).toBe('drawio.url.error')
+      expect(structuredOf(result)['kind']).toBe('text-violation')
+    })
+    stepSync('違反の項目と規則名と文を比べる', () => {
+      const [violation, ...rest] = violationsOf(result)
+      expect(rest).toStrictEqual([])
+      expect(violation).toMatchObject({ item: 'mxCell id="n1"', ruleId: HYPE_ID, text: HYPE })
+      expect(typeof violation?.['message']).toBe('string')
+    })
+    stepSync('出力のファイルが作られないことを比べる', () => {
+      expect(existsSync(out)).toBe(false)
+    })
   })
 
   it('違反のあるラベルが 3 件（value、object の label、html=1 の value）の場合は、すべてを返し、違反のないセルは含めない', async (context) => {
     await verifies(context, 'PV-DRAWIO-CREATE-05')
     await explains('3 種類の書き方で違反のあるラベルと、違反のないラベルを含む図を、`drawio_create` で変換する場合のテストです。違反のある 3 件だけが返され、違反のないセルは含まれず、出力のファイルが作成されないことを確認します。')
-    const { input, out } = placeDiagram(
+    const { input, out } = stepSync('3 種類の書き方の違反ラベルと違反の無いラベルを持つ図を置く', () => placeDiagram(
       `<mxCell id="n1" value="${HYPE}" vertex="1" parent="1"/>`
       + `<object id="n2" label="${HYPE_2}"><mxCell vertex="1" parent="1"/></object>`
       + `<mxCell id="n3" value="&lt;b&gt;${HYPE_3}&lt;/b&gt;" style="html=1;" vertex="1" parent="1"/>`
       + `<mxCell id="n4" value="${CLEAN}" vertex="1" parent="1"/>`,
-    )
+    ))
 
-    const result = await callDrawio(input, out)
+    const result = await step('drawio_create で図を変換する', async () => await callDrawio(input, out))
 
-    expect(sentenceOf(result)).toContain(VIOLATION_MESSAGE_3)
-    expect(violationsOf(result).map(v => [v['item'], v['ruleId'], v['text']])).toStrictEqual([
-      ['mxCell id="n1"', HYPE_ID, HYPE],
-      ['mxCell id="n2"', HYPE_ID, HYPE_2],
-      ['mxCell id="n3"', HYPE_ID, HYPE_3],
-    ])
-    expect(existsSync(out)).toBe(false)
+    stepSync('違反のある 3 件だけが返ることを比べる', () => {
+      expect(sentenceOf(result)).toContain(VIOLATION_MESSAGE_3)
+      expect(violationsOf(result).map(v => [v['item'], v['ruleId'], v['text']])).toStrictEqual([
+        ['mxCell id="n1"', HYPE_ID, HYPE],
+        ['mxCell id="n2"', HYPE_ID, HYPE_2],
+        ['mxCell id="n3"', HYPE_ID, HYPE_3],
+      ])
+    })
+    stepSync('出力のファイルが作られないことを比べる', () => {
+      expect(existsSync(out)).toBe(false)
+    })
   })
 
   it('違反がない場合は、これまでどおり表示用の HTML を書き出す', async () => {
     await explains('文章規則に違反するラベルがない図を、`drawio_create` で変換する場合のテストです。失敗の `kind` が含まれず、出力の HTML ファイルが作成されることを確認します。')
-    const { input, out } = placeDiagram(`<mxCell id="n1" value="${CLEAN}" vertex="1" parent="1"/>`)
+    const { input, out } = stepSync('違反の無いラベルを持つ図を置く', () => placeDiagram(`<mxCell id="n1" value="${CLEAN}" vertex="1" parent="1"/>`))
 
-    const result = await callDrawio(input, out)
+    const result = await step('drawio_create で違反の無い図を変換する', async () => await callDrawio(input, out))
 
-    expect(structuredOf(result)).not.toHaveProperty('kind')
-    expect(existsSync(out)).toBe(true)
+    stepSync('失敗の kind が無く、HTML が書き出されることを比べる', () => {
+      expect(structuredOf(result)).not.toHaveProperty('kind')
+      expect(existsSync(out)).toBe(true)
+    })
   })
 
   it('文章規則の確認自体が失敗した場合は、text-lint-failed で失敗し、ファイルを書き出さない', async () => {
     await explains('文章規則の確認が失敗する場合の、`drawio_create` のテストです。`text-lint-failed` の失敗になり、`detail` に失敗の原因が含まれ、`violations` を含まず、出力のファイルが作成されないことを確認します。')
-    vi.doMock('@pecot/text-rules', () => ({
-      lintText: () => Promise.reject(new Error('辞書を読めません')),
-    }))
-    const { input, out } = placeDiagram(`<mxCell id="n1" value="${CLEAN}" vertex="1" parent="1"/>`)
+    stepSync('lintText が失敗する差し替えを用意する', () => {
+      vi.doMock('@pecot/text-rules', () => ({
+        lintText: () => Promise.reject(new Error('辞書を読めません')),
+      }))
+    })
+    const { input, out } = stepSync('違反の無いラベルを持つ図を置く', () => placeDiagram(`<mxCell id="n1" value="${CLEAN}" vertex="1" parent="1"/>`))
 
-    const result = await callDrawio(input, out)
+    const result = await step('文面確認が失敗する状態で drawio_create を呼ぶ', async () => await callDrawio(input, out))
 
-    expect(structuredOf(result)['kind']).toBe('text-lint-failed')
-    expect(String(dataOf(result)['detail'])).toContain('辞書を読めません')
-    expect(dataOf(result)['violations']).toBeUndefined()
-    expect(existsSync(out)).toBe(false)
+    stepSync('text-lint-failed の失敗と原因と、violations が無いことを比べる', () => {
+      expect(structuredOf(result)['kind']).toBe('text-lint-failed')
+      expect(String(dataOf(result)['detail'])).toContain('辞書を読めません')
+      expect(dataOf(result)['violations']).toBeUndefined()
+    })
+    stepSync('出力のファイルが作られないことを比べる', () => {
+      expect(existsSync(out)).toBe(false)
+    })
   })
 })
 
@@ -177,30 +196,36 @@ describe('evidence_create の文面確認', () => {
   it('title に違反がある場合は、text-violation で失敗し、xlsx を書き出さない', async (context) => {
     await verifies(context, 'PV-EVIDENCE-CREATE-03')
     await explains('`title` が文章規則に違反する入力を、`evidence_create` に渡した場合のテストです。`text-violation` の失敗になり、違反の項目として `title` が返され、xlsx が作成されないことを確認します。')
-    const { input, out } = placeEvidence({
+    const { input, out } = stepSync('title が違反する入力を置く', () => placeEvidence({
       title: HYPE,
       createdDate: '2026-10-28',
       items: [{ imagePath: placePng(), caption: CLEAN }],
+    }))
+
+    const result = await step('evidence_create で入力を変換する', async () => await callEvidence(input, out))
+
+    stepSync('text-violation の失敗と文面とイベントを比べる', () => {
+      const structured = structuredOf(result)
+      expect(result.isError).toBe(true)
+      expect(structured['kind']).toBe('text-violation')
+      expect(sentenceOf(result)).toContain(VIOLATION_MESSAGE_1)
+      expect(dataOf(result)['event']).toBe('evidence.create.error')
+      expect(structuredOf(result)['kind']).toBe('text-violation')
     })
-
-    const result = await callEvidence(input, out)
-    const structured = structuredOf(result)
-
-    expect(result.isError).toBe(true)
-    expect(structured['kind']).toBe('text-violation')
-    expect(sentenceOf(result)).toContain(VIOLATION_MESSAGE_1)
-    expect(dataOf(result)['event']).toBe('evidence.create.error')
-    expect(structuredOf(result)['kind']).toBe('text-violation')
-    expect(violationsOf(result).map(v => [v['item'], v['ruleId'], v['text']])).toStrictEqual([
-      ['title', HYPE_ID, HYPE],
-    ])
-    expect(existsSync(out)).toBe(false)
+    stepSync('違反の項目が title だけであることを比べる', () => {
+      expect(violationsOf(result).map(v => [v['item'], v['ruleId'], v['text']])).toStrictEqual([
+        ['title', HYPE_ID, HYPE],
+      ])
+    })
+    stepSync('xlsx が作られないことを比べる', () => {
+      expect(existsSync(out)).toBe(false)
+    })
   })
 
   it('title、caption、callout の 3 項目の違反を、すべて返す', async (context) => {
     await verifies(context, 'PV-EVIDENCE-CREATE-03')
     await explains('`title`、`caption`、注釈の `callout` のすべてが違反する入力を、`evidence_create` に渡した場合のテストです。3 項目の違反がすべて返され、xlsx が作成されないことを確認します。')
-    const { input, out } = placeEvidence({
+    const { input, out } = stepSync('title・caption・callout が違反する入力を置く', () => placeEvidence({
       title: HYPE,
       createdDate: '2026-10-28',
       items: [{
@@ -211,50 +236,64 @@ describe('evidence_create の文面確認', () => {
           { type: 'callout', text: HYPE_3, box: { x: 0.1, y: 0.1, w: 0.2, h: 0.2 }, anchor: { x: 0.5, y: 0.5 } },
         ],
       }],
+    }))
+
+    const result = await step('evidence_create で入力を変換する', async () => await callEvidence(input, out))
+
+    stepSync('3 項目の違反がすべて返ることを比べる', () => {
+      expect(sentenceOf(result)).toContain(VIOLATION_MESSAGE_3)
+      expect(violationsOf(result).map(v => v['item'])).toStrictEqual([
+        'title',
+        'items[0].caption',
+        'items[0].annotations[1].text',
+      ])
     })
-
-    const result = await callEvidence(input, out)
-
-    expect(sentenceOf(result)).toContain(VIOLATION_MESSAGE_3)
-    expect(violationsOf(result).map(v => v['item'])).toStrictEqual([
-      'title',
-      'items[0].caption',
-      'items[0].annotations[1].text',
-    ])
-    expect(existsSync(out)).toBe(false)
+    stepSync('xlsx が作られないことを比べる', () => {
+      expect(existsSync(out)).toBe(false)
+    })
   })
 
   it('入力の spec は書き換えない', async () => {
     await explains('`title` に違反がある入力を、`evidence_create` に渡した場合のテストです。`text-violation` の失敗になり、入力の spec ファイルの内容が変更されないことを確認します。')
-    const { input, out } = placeEvidence({
+    const { input, out } = stepSync('title が違反する入力を置く', () => placeEvidence({
       title: HYPE,
       createdDate: '2026-10-28',
       items: [{ imagePath: placePng() }],
+    }))
+    const before = stepSync('変換の前の spec を読む', () => readFileSync(input, 'utf8'))
+
+    const result = await step('evidence_create で入力を変換する', async () => await callEvidence(input, out))
+
+    stepSync('text-violation の失敗になることを比べる', () => {
+      expect(structuredOf(result)['kind']).toBe('text-violation')
     })
-    const before = readFileSync(input, 'utf8')
-
-    const result = await callEvidence(input, out)
-
-    expect(structuredOf(result)['kind']).toBe('text-violation')
-    expect(readFileSync(input, 'utf8')).toBe(before)
+    stepSync('spec の内容が変わらないことを比べる', () => {
+      expect(readFileSync(input, 'utf8')).toBe(before)
+    })
   })
 
   it('文章規則の確認自体が失敗した場合は、text-lint-failed で失敗し、xlsx を書き出さない', async () => {
     await explains('文章規則の確認が失敗する場合の、`evidence_create` のテストです。`text-lint-failed` の失敗になり、`detail` に失敗の原因が含まれ、xlsx が作成されないことを確認します。')
-    vi.doMock('@pecot/text-rules', () => ({
-      lintText: () => Promise.reject(new Error('辞書を読めません')),
-    }))
-    const { input, out } = placeEvidence({
+    stepSync('lintText が失敗する差し替えを用意する', () => {
+      vi.doMock('@pecot/text-rules', () => ({
+        lintText: () => Promise.reject(new Error('辞書を読めません')),
+      }))
+    })
+    const { input, out } = stepSync('違反の無い入力を置く', () => placeEvidence({
       title: CLEAN,
       createdDate: '2026-10-28',
       items: [{ imagePath: placePng(), caption: CLEAN }],
+    }))
+
+    const result = await step('文面確認が失敗する状態で evidence_create を呼ぶ', async () => await callEvidence(input, out))
+
+    stepSync('text-lint-failed の失敗と原因を比べる', () => {
+      expect(structuredOf(result)['kind']).toBe('text-lint-failed')
+      expect(String(dataOf(result)['detail'])).toContain('辞書を読めません')
     })
-
-    const result = await callEvidence(input, out)
-
-    expect(structuredOf(result)['kind']).toBe('text-lint-failed')
-    expect(String(dataOf(result)['detail'])).toContain('辞書を読めません')
-    expect(existsSync(out)).toBe(false)
+    stepSync('xlsx が作られないことを比べる', () => {
+      expect(existsSync(out)).toBe(false)
+    })
   })
 })
 
@@ -307,9 +346,11 @@ describe('SC-002 止める場所ごとの規則名の一致', () => {
 
   it('fragment を lintText に渡すと、ほかの止める場所と同じ 3 つの規則名を返す', async () => {
     await explains('文章規則を確認する `lintText` に、禁止された表現を含む文を `fragment` として渡した場合のテストです。ほかの確認の場所と同じ、3 つの規則名の違反が返ることを確認します。')
-    const findings = await lintText(PARITY_TEXT, 'fragment')
+    const findings = await step('禁止された表現を fragment として lintText に渡す', async () => await lintText(PARITY_TEXT, 'fragment'))
 
-    expect(new Set(findings.map(finding => finding.ruleId))).toStrictEqual(PARITY_RULES)
+    stepSync('規則名の集合が 3 つの規則名と一致することを比べる', () => {
+      expect(new Set(findings.map(finding => finding.ruleId))).toStrictEqual(PARITY_RULES)
+    })
   })
 
   it.each([
@@ -322,46 +363,63 @@ describe('SC-002 止める場所ごとの規則名の一致', () => {
     const entry = fileURLToPath(import.meta.resolve('@pecot/text-rules'))
     const bin = path.join(path.dirname(entry), 'bin', 'pecot-text-lint.js')
     const file = workDirectory(name)
-    writeFileSync(file, content, 'utf8')
+    stepSync('禁止された表現を含むファイルを置く', () => {
+      writeFileSync(file, content, 'utf8')
+    })
 
-    const result = spawnSync(process.execPath, [bin, ...options, file], { encoding: 'utf8' })
-    attachOutput(`pecot-text-lint ${options.join(' ')} ${name}`, result.status ?? undefined, result.stdout, result.stderr)
+    const result = stepSync('pecot-text-lint でファイルを確認する', () => {
+      const spawned = spawnSync(process.execPath, [bin, ...options, file], { encoding: 'utf8' })
+      attachOutput(`pecot-text-lint ${options.join(' ')} ${name}`, spawned.status ?? undefined, spawned.stdout, spawned.stderr)
+      return spawned
+    })
 
-    // 出力行は「file:line:col ruleId message」
-    const ruleIds = result.stdout.split('\n').filter(line => /^\S+:\d+:\d+ /.test(line)).map(line => line.split(' ', 2)[1])
-    expect(result.status).toBe(1)
-    expect(new Set(ruleIds)).toStrictEqual(PARITY_RULES)
+    stepSync('終了コード 1 と、出力された規則名の集合を比べる', () => {
+      // 出力行は「file:line:col ruleId message」
+      const ruleIds = result.stdout.split('\n').filter(line => /^\S+:\d+:\d+ /.test(line)).map(line => line.split(' ', 2)[1])
+      expect(result.status).toBe(1)
+      expect(new Set(ruleIds)).toStrictEqual(PARITY_RULES)
+    })
   })
 
   it('drawio_create に禁止文を渡すと、ほかの止める場所と同じ 3 つの規則名を返す', async () => {
     await explains('禁止された表現を含むラベルの図を、`drawio_create` に渡した場合のテストです。返された違反の規則名が、ほかの確認の場所と同じ 3 つになることを確認します。')
-    const { input, out } = placeDiagram(`<mxCell id="n1" value="${PARITY_TEXT}" vertex="1" parent="1"/>`)
+    const { input, out } = stepSync('禁止された表現のラベルを持つ図を置く', () => placeDiagram(`<mxCell id="n1" value="${PARITY_TEXT}" vertex="1" parent="1"/>`))
 
-    const result = await callDrawio(input, out)
+    const result = await step('drawio_create で図を変換する', async () => await callDrawio(input, out))
 
-    expect(ruleIdsOf(violationsOf(result))).toStrictEqual(PARITY_RULES)
+    stepSync('違反の規則名の集合を比べる', () => {
+      expect(ruleIdsOf(violationsOf(result))).toStrictEqual(PARITY_RULES)
+    })
   })
 
   it('evidence_create に禁止文を渡すと、ほかの止める場所と同じ 3 つの規則名を返す', async () => {
     await explains('禁止された表現を含む `title` を、`evidence_create` に渡した場合のテストです。返された違反の規則名が、ほかの確認の場所と同じ 3 つになることを確認します。')
-    const { input, out } = placeEvidence({
+    const { input, out } = stepSync('禁止された表現の title を持つ入力を置く', () => placeEvidence({
       title: PARITY_TEXT,
       createdDate: '2026-10-28',
       items: [{ imagePath: placePng() }],
+    }))
+
+    const result = await step('evidence_create で入力を変換する', async () => await callEvidence(input, out))
+
+    stepSync('違反の規則名の集合を比べる', () => {
+      expect(ruleIdsOf(violationsOf(result))).toStrictEqual(PARITY_RULES)
     })
-
-    const result = await callEvidence(input, out)
-
-    expect(ruleIdsOf(violationsOf(result))).toStrictEqual(PARITY_RULES)
   })
 
   it('slide_lint の本文（text-constraints/textlint-body）に禁止文があると、ほかの止める場所と同じ 3 つの規則名を返す', async () => {
     await explains('スライドの本文に禁止された表現を含む場合の、`slide_lint` のテストです。`text-constraints/textlint-body` の違反として、ほかの確認の場所と同じ 3 つの規則名が返ることを確認します。')
-    expect(await slideLintRuleIds('text-constraints/textlint-body')).toStrictEqual(PARITY_RULES)
+    const ruleIds = await step('本文に禁止文のある talk-dir を slide_lint で確認する', async () => await slideLintRuleIds('text-constraints/textlint-body'))
+    stepSync('textlint-body の違反の規則名の集合を比べる', () => {
+      expect(ruleIds).toStrictEqual(PARITY_RULES)
+    })
   })
 
   it('slide_lint の frontmatter の表示項目（text-constraints/textlint）に禁止文があると、ほかの止める場所と同じ 3 つの規則名を返す', async () => {
     await explains('スライドの frontmatter の表示項目に禁止された表現を含む場合の、`slide_lint` のテストです。`text-constraints/textlint` の違反として、ほかの確認の場所と同じ 3 つの規則名が返ることを確認します。')
-    expect(await slideLintRuleIds('text-constraints/textlint')).toStrictEqual(PARITY_RULES)
+    const ruleIds = await step('表示項目に禁止文のある talk-dir を slide_lint で確認する', async () => await slideLintRuleIds('text-constraints/textlint'))
+    stepSync('textlint の違反の規則名の集合を比べる', () => {
+      expect(ruleIds).toStrictEqual(PARITY_RULES)
+    })
   })
 })

@@ -1,6 +1,6 @@
 /* eslint-disable security/detect-non-literal-fs-filename -- 触るのは一時ディレクトリ配下のみ */
 // auto-gate・auto-start・auto-finish のテストが共有する準備と、偽サーバの応答。
-import { readFileSync, writeFileSync } from 'node:fs'
+import { readFileSync, rmSync, writeFileSync } from 'node:fs'
 import path from 'node:path'
 
 import { setEnvironment } from '../../../libs/workflow-core/tests/_helpers/environment.js'
@@ -32,15 +32,37 @@ export interface AutoProjectOptions {
   偽なら、対象のリポの設定に develop_branch を置かない
   */
   readonly hasDevelopBranch?: boolean
+  /**
+  置く設定の組。既定の one は、対象のリポを含む設定 1 つ。none は設定無し、two は対象のリポを含む設定 2 つ。
+  other-repo は対象のリポを含まない設定 1 つ。invalid は JSON でない設定のファイル 1 つ
+  */
+  readonly configs?: 'one' | 'none' | 'two' | 'other-repo' | 'invalid'
 }
 
-function buildConfig(hasStatus: boolean, missingStatus: string | undefined, hasDevelopBranch: boolean): string {
+/**
+configs が two のときに足す、2 つ目の設定の名前
+*/
+export const SECOND_CONFIG = 'github.com_acme_board_acme_2'
+
+function buildConfig(options: Readonly<AutoProjectOptions>, repository = 'demo'): string {
+  const { hasStatus = true, missingStatus, hasDevelopBranch = true } = options
   const workflow = { id: 'PVTSSF_workflow', options: { backlog: 'o1', pending: 'o2', ready: 'o3', active: 'o4', in_review: 'o5', archived: 'o6' } }
-  const options = Object.fromEntries([...STATUS_OPTIONS].filter(([name]) => name !== missingStatus))
-  const fields = hasStatus ? { workflow, status: { id: 'FIELD_status', options } } : { workflow }
+  const statusOptions = Object.fromEntries([...STATUS_OPTIONS].filter(([name]) => name !== missingStatus))
+  const fields = hasStatus ? { workflow, status: { id: 'FIELD_status', options: statusOptions } } : { workflow }
   const project = { number: 1, id: 'PVT_1', board_url: 'https://github.com/users/acme/projects/1', fields }
-  const config = { host: 'github.com', owner: 'acme', project, repositories: [{ owner: 'acme', name: 'demo', ...hasDevelopBranch && { develop_branch: 'main' } }] }
+  const config = { host: 'github.com', owner: 'acme', project, repositories: [{ owner: 'acme', name: repository, ...hasDevelopBranch && { develop_branch: 'main' } }] }
   return `${JSON.stringify(config, undefined, 2)}\n`
+}
+
+function configFiles(options: Readonly<AutoProjectOptions>): Readonly<Record<string, string>> {
+  const file = `.pecot/config/projects/${CONFIG_FILE}`
+  switch (options.configs ?? 'one') {
+    case 'one':
+    case 'none': { return { [file]: buildConfig(options) } }
+    case 'two': { return { [file]: buildConfig(options), [`.pecot/config/projects/${SECOND_CONFIG}.json`]: buildConfig(options) } }
+    case 'other-repo': { return { [file]: buildConfig(options, 'other') } }
+    case 'invalid': { return { [file]: '{\n' } }
+  }
 }
 
 export interface AutoRunner {
@@ -58,8 +80,9 @@ export interface AutoRunner {
 設定を置き、実行の環境変数と、runner の一時ディレクトリ・outputs のファイルを入れる
 */
 export function prepareAuto(options: Readonly<AutoProjectOptions> = {}, environment: Readonly<Record<string, string | undefined>> = {}): AutoRunner {
-  const { hasStatus = true, missingStatus, hasDevelopBranch = true } = options
-  setUpProject({ files: { [`.pecot/config/projects/${CONFIG_FILE}`]: buildConfig(hasStatus, missingStatus, hasDevelopBranch) } })
+  const { root } = setUpProject({ files: configFiles(options) })
+  // setUpProject は設定を必ず 1 つ置くので、無しの組では消す
+  if (options.configs === 'none') rmSync(path.join(root, '.pecot/config/projects', CONFIG_FILE))
   const temporary = makeTemporaryDirectory('pecot-runner-')
   const outputFile = path.join(temporary, 'github-output')
   writeFileSync(outputFile, '', 'utf8')

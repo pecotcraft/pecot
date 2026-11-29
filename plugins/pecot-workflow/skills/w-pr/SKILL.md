@@ -4,7 +4,7 @@ description: |
   PRを作成しタイトル・説明を自動生成し、CIとレビューの指摘に対応します。
   Use when the user wants to create a pull request for the current branch — auto-generates title/description from commits and diff, waits for CI, then addresses the review findings without asking which to adopt, replying with the reason on each one it declines. Triggers: "create PR", "submit for review", "address review comments".
   Does not merge PRs itself — it then waits for the user to merge on GitHub and runs the post-merge cleanup (session finish).
-allowed-tools: mcp__plugin_pecot-w_pecot-workflow__pr_check mcp__plugin_pecot-w_pecot-workflow__pr_restack mcp__plugin_pecot-w_pecot-workflow__board_check mcp__plugin_pecot-w_pecot-workflow__project_list mcp__plugin_pecot-w_pecot-workflow__issue_comment_check mcp__plugin_pecot-w_pecot-workflow__session_show mcp__plugin_pecot-w_pecot-workflow__session_finish Bash(node ${CLAUDE_SKILL_DIR}/scripts/wait-pr.cjs *) Bash(node ${CLAUDE_SKILL_DIR}/scripts/push-attach.cjs *) Bash(gh api markdown:*) Bash(git push:*) Bash(git checkout:*) Bash(git branch:*) Bash(git worktree list:*) Bash(git fetch:*) Bash(git pull:*) Bash(mkdir:*) Bash(touch:*) Bash(gh pr view:*) Bash(gh pr edit:*) Bash(git add:*) Bash(git commit:*)
+allowed-tools: mcp__plugin_pecot-w_pecot-workflow__pr_check mcp__plugin_pecot-w_pecot-workflow__pr_restack mcp__plugin_pecot-w_pecot-workflow__board_check mcp__plugin_pecot-w_pecot-workflow__project_list mcp__plugin_pecot-w_pecot-workflow__issue_comment_check mcp__plugin_pecot-w_pecot-workflow__session_show mcp__plugin_pecot-w_pecot-workflow__session_finish Bash(node ${CLAUDE_SKILL_DIR}/scripts/wait-pr.cjs *) Bash(node ${CLAUDE_SKILL_DIR}/scripts/push-ops-files.cjs *) Bash(node ${CLAUDE_SKILL_DIR}/scripts/fetch-render.cjs *) Bash(git push:*) Bash(git checkout:*) Bash(git branch:*) Bash(git worktree list:*) Bash(git fetch:*) Bash(git pull:*) Bash(mkdir:*) Bash(touch:*) Bash(gh pr view:*) Bash(gh pr edit:*) Bash(git add:*) Bash(git commit:*)
 when_to_use: "PR を作りたい、レビューに出したい、プルリクエストの説明文を作ってほしい、PR のレビュー指摘に対応したい"
 ---
 
@@ -79,9 +79,7 @@ Summary に画像があれば `screenshot` は空のままにする。画像と�
 
 撮り方は次のとおり。
 
-1. Markdown は `gh api markdown -f mode=gfm -f context=<owner>/<repo> -F text=@<md>` で HTML にする。
-   `<article class="markdown-body">` で包み、github-markdown-css を CDN（cdnjs や jsdelivr の版固定 URL）から読ませる。
-   公式の MCP に GitHub の描画（`POST /markdown`）を呼ぶツールが無いので、`gh` を使う。手元のライブラリで描くと、GitHub での見え方とずれる
+1. Markdown は、下の「Markdown を描く」の手順で、GitHub と同じ HTML の下見のページにする
 2. CLI の出力は、打ったコマンドと出力を ```` ```console ```` のフェンスに入れ、同じ手順で描画する
 3. 下の配信のスクリプトで、`.pecot/work/<Issue番号>` を起点に静的配信を立てる。`cd` と組み合わせない。
    Playwright MCP は初期設定で `file://` を開けないので、http で配信する。
@@ -99,6 +97,34 @@ Summary に画像があれば `screenshot` は空のままにする。画像と�
 ```bash
 node <このスキルの base directory>/scripts/serve-preview.cjs .pecot/work/<Issue番号> <port>
 ```
+
+##### Markdown を描く
+
+Markdown は、github-ops の `markdown-render` に GitHub の描画（`POST /markdown`）で HTML にさせる。端末でもクラウドのスレッドでも、この手順だけで描く。
+クラウドのスレッドでは、セッションのプロキシが `POST /markdown` を止める。手元のライブラリで描くと、GitHub での見え方とずれる。
+リポに `pecot-github-ops.yml` の版 4 以上が要る。
+
+1. 描く Markdown を `.pecot/work/<Issue番号>/<名前>.md` に書く。名前は英数字・`_`・`.`・`-` だけにする
+2. 次を打って Markdown を送り、標準出力の `id=` の ID を控える
+
+   ```bash
+   node <このスキルの base directory>/scripts/push-ops-files.cjs markdown-render .pecot/work/<Issue番号>/<名前>.md ...
+   ```
+
+3. [github-ops で書く](../w-help/references/github-ops.md) に従い、`markdown-render` を起動して結果を読む。`request_id` は控えた ID、`params` は `{"branch":"pecot-render/<ID>"}` にする
+4. 結果の `sha` を渡して、描いた HTML を取る。5xx の後に書けていたと確かめたときは、一時ブランチの先頭の commit の SHA を渡す。`.pecot/work/<Issue番号>/<名前>.html` に、github-markdown-css で包んだページが書かれる
+
+   ```bash
+   node <このスキルの base directory>/scripts/fetch-render.cjs pecot-render/<ID> <sha> .pecot/work/<Issue番号>
+   ```
+
+5. 描けずに止まったら、Markdown のスクリーンショットは撮らない。フロントマターの `screenshot` に、描けなかった理由を書く
+   - 止まるのは、起動を断られた・実行が見つからない・`ok: false`・10 分で終わらない、のどれかのとき
+   - 起動を断られたか実行が見つからないときは、雛形が無いか古い。`workflow_install` で `github-ops` を置き直すよう、利用者に伝える
+
+`pecot-render/<ID>` のブランチは、取った後も残る。次の `markdown-render` か `pr-attach` が、24 時間より古いものを消す。
+
+##### 画像を載せる
 
 画像は、本文から `![説明](./画像のファイル名)` で参照し、PR を作った後に gh で載せる。
 GitHub に画像を上げる公開の API は無く、公式の MCP にもアップロードのツールが無い。`gh` だけが上げられる。
@@ -120,7 +146,7 @@ body.md は画像と同じ `.playwright-mcp/` に置く。gh は本文の `./<�
    - クラウドで保存した本文では、参照の先頭の `!` が落ちてリンクになる。`pr-attach` が画像の記法に戻すので、本文を直さない
 
    ```bash
-   node <このスキルの base directory>/scripts/push-attach.cjs .playwright-mcp/<名前>.png ...
+   node <このスキルの base directory>/scripts/push-ops-files.cjs pr-attach .playwright-mcp/<名前>.png ...
    ```
 
 2. [github-ops で書く](../w-help/references/github-ops.md) に従い、`pr-attach` を起動して結果を読む。`request_id` は控えた ID、`params` は `{"pr":<PR番号>,"branch":"pecot-attach/<ID>"}` にする

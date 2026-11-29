@@ -36280,7 +36280,7 @@ function projectRoot(options = {}) {
 /* eslint-disable security/detect-non-literal-fs-filename -- パスは呼び出し側が決める。この関数は読むだけ */
 // テキストファイルの読み書き。Python の `read_text()`（UTF-8・universal newlines）と同じ挙動にする。
 // BOM は Python の utf-8 と同じく残す。不正なバイトは置き換えず例外にする
-const UTF8_DECODER = new TextDecoder('utf-8', { fatal: true, ignoreBOM: true });
+const UTF8_DECODER$1 = new TextDecoder('utf-8', { fatal: true, ignoreBOM: true });
 /**
 UTF-8 として読めないファイル。Python の UnicodeDecodeError に当たり、OsError ではない
 */
@@ -36299,7 +36299,7 @@ function readTextFile(file) {
         throw toOsError(error, file);
     }
     try {
-        return normalizeNewlines(UTF8_DECODER.decode(bytes));
+        return normalizeNewlines(UTF8_DECODER$1.decode(bytes));
     }
     catch (error) {
         throw new TextDecodeError(`'utf-8' codec can't decode file: ${file}`, { cause: error });
@@ -38407,6 +38407,31 @@ class ReposApi extends GitHubClientBase {
         return Buffer.from(requireString(jsonField(blob, 'content'), 'blob.content'), 'base64');
     }
     /**
+    Markdown を GitHub の画面と同じ gfm で描いた HTML（REST の POST /markdown）。`#123` などの参照は owner/repository で解く
+    */
+    async renderMarkdown(owner, repository, text) {
+        const response = await this.restRequest('POST', '/markdown', { json: { text, mode: 'gfm', context: `${owner}/${repository}` } });
+        if (!response.isSuccess)
+            this.handleHttpError(response);
+        return response.text;
+    }
+    /**
+    parent の tree に files を足した commit を作り、ブランチの先頭をそこへ進める（REST の git/trees・git/commits・git/refs）。
+    ブランチが parent から動いていれば、force にしないので GitHub が 422 で断る。新しい commit の SHA を返す
+    */
+    async commitFiles(owner, repository, branch, parent, files, message) {
+        const base = repositoryPath(owner, repository);
+        const parentCommit = await this.restJson('GET', `${base}/git/commits/${encodePathSegment(parent)}`);
+        const parentTree = requireString(jsonField(jsonField(parentCommit, 'tree'), 'sha'), 'tree.sha');
+        const tree = await this.restJson('POST', `${base}/git/trees`, {
+            json: { base_tree: parentTree, tree: files.map(file => ({ path: file.path, mode: '100644', type: 'blob', content: file.content })) },
+        });
+        const commit = await this.restJson('POST', `${base}/git/commits`, { json: { message, tree: requireString(jsonField(tree, 'sha'), 'tree.sha'), parents: [parent] } });
+        const sha = requireString(jsonField(commit, 'sha'), 'commit.sha');
+        await this.restJson('PATCH', `${base}/git/refs/heads/${encodePath(branch)}`, { json: { sha, force: false } });
+        return sha;
+    }
+    /**
     ブランチを削除する。保護されたブランチなどは GitHubAPIError
     */
     async deleteBranch(owner, repository, branch) {
@@ -39510,6 +39535,9 @@ const PR_ATTACH_PARAMS = strictObject({
     pr: NUMBER,
     branch: string().refine(value => /^pecot-attach\/(?!.*\.\.)[\w./-]+$/u.test(value), 'a branch name that starts with pecot-attach/'),
 });
+const MARKDOWN_RENDER_PARAMS = strictObject({
+    branch: string().refine(value => /^pecot-render\/(?!.*\.\.)[\w./-]+$/u.test(value), 'a branch name that starts with pecot-render/'),
+});
 
 /**
 前提を待つ Issue を pecot が置く列
@@ -39684,6 +39712,14 @@ pecot の action を uses で呼ぶ行があるか
 */
 function hasPecotActionStep(text) {
     return PECOT_ACTION_USE.test(text);
+}
+
+// ワークフローの動く GitHub のホスト。起動のファイル（entry.ts）と commands の両方が使うので、ここに置く。
+/**
+ワークフローの動く GitHub（GITHUB_SERVER_URL）のホスト。無いか URL でなければ github.com
+*/
+function serverHost() {
+    return URL.parse(process$1.env['GITHUB_SERVER_URL'] ?? '')?.hostname ?? 'github.com';
 }
 
 // github-ops。公式の MCP に手の無い GitHub の操作を 1 つ行い、結果を PECOT_RESULT の 1 行で返す。
@@ -39889,13 +39925,16 @@ async function createRelease(parameters, context) {
     const url = release['html_url'];
     return { id: requireNumber(release['id'], 'release.id'), tag: requireString(release['tag_name'], 'release.tag_name'), ...typeof url === 'string' && { url } };
 }
-// pr-attach
+// pr-attach・markdown-render の一時ブランチ
 const ATTACH_PREFIX = 'pecot-attach/';
+const RENDER_PREFIX = 'pecot-render/';
+// どちらの operation も、両方の一時ブランチを掃除する。クラウドのセッションからは一時ブランチを消せないため
+const OPS_BRANCH_PREFIXES = [ATTACH_PREFIX, RENDER_PREFIX];
 const STALE_MILLISECONDS = 24 * 60 * 60 * 1000;
 // gh pr edit --attach が受ける拡張子と、1 回に受ける数の上限
 const ATTACH_EXTENSIONS = new Set(['.png', '.jpg', '.jpeg', '.gif', '.webp', '.svg', '.mp4', '.mov', '.webm']);
 const ATTACH_LIMIT = 50;
-const ATTACH_NAME = /^[\w.-]+$/u;
+const OPS_FILE_NAME = /^[\w.-]+$/u;
 const SYMLINK_MODE = '120000';
 const UNPROCESSABLE = 422;
 // 拡張子が .md なので、載せる画像の名前と重ならない
@@ -39908,7 +39947,7 @@ function restoreImageMarks(body, names) {
 function attachEntryProblem(entry) {
     if (entry.type !== 'blob' || entry.mode === SYMLINK_MODE)
         return `${entry.path} is not a file`;
-    if (!ATTACH_NAME.test(entry.path))
+    if (!OPS_FILE_NAME.test(entry.path))
         return `${entry.path} has a name other than letters, digits, _, . and -`;
     if (!ATTACH_EXTENSIONS.has(path.extname(entry.path).toLowerCase()))
         return `${entry.path} is not one of ${[...ATTACH_EXTENSIONS].join(', ')}`;
@@ -39925,22 +39964,30 @@ async function readAttachEntries(client, owner, repository, head) {
         throw new OperationRefused('invalid-input', `${head.name} has entries that cannot be attached: ${problems.join('; ')}`);
     return entries;
 }
-// 起動に失敗して残った一時ブランチを消す。ほかの実行が先に消していた（422）ものは数えない
-async function deleteStaleAttachBranches(client, owner, repository, heads) {
+// 残った一時ブランチのうち、渡されたブランチのほかで古いものを消す。ほかの実行が先に消していた（422）ものは数えない
+async function deleteStaleOpsBranches(client, owner, repository, branch) {
+    let head;
     const deleted = [];
-    for (const head of heads) {
-        if (Date.now() - Date.parse(await client.getCommitDate(owner, repository, head.sha)) <= STALE_MILLISECONDS)
-            continue;
-        try {
-            await client.deleteBranch(owner, repository, head.name);
-            deleted.push(head.name);
-        }
-        catch (error) {
-            if (!(error instanceof GitHubAPIError && error.statusCode === UNPROCESSABLE))
-                throw error;
+    for (const prefix of OPS_BRANCH_PREFIXES) {
+        const heads = await client.listBranchesWithPrefix(owner, repository, prefix);
+        for (const item of heads) {
+            if (item.name === branch) {
+                head = item;
+                continue;
+            }
+            if (Date.now() - Date.parse(await client.getCommitDate(owner, repository, item.sha)) <= STALE_MILLISECONDS)
+                continue;
+            try {
+                await client.deleteBranch(owner, repository, item.name);
+                deleted.push(item.name);
+            }
+            catch (error) {
+                if (!(error instanceof GitHubAPIError && error.statusCode === UNPROCESSABLE))
+                    throw error;
+            }
         }
     }
-    return deleted;
+    return { head, deleted };
 }
 function runnerTemporary() {
     const directory = process$1.env['RUNNER_TEMP']?.trim() ?? '';
@@ -39958,7 +40005,7 @@ async function uploadAttachments(parameters, context, head) {
     try {
         for (const entry of entries)
             writeFileSync(path.join(directory, entry.path), await client.getBlobBytes(owner, repository, entry.sha));
-        const host = hostOf();
+        const host = serverHost();
         const names = entries.map(entry => entry.path);
         // gh は本文の ./<名前> を cwd から解くので、画像のディレクトリで起こす。cwd は git のリポでないので、リポは GH_REPO で渡す
         const options = {
@@ -39989,9 +40036,9 @@ async function attachToPullRequest(parameters, context) {
     let files = [];
     let stale = [];
     try {
-        const heads = await client.listBranchesWithPrefix(owner, repository, ATTACH_PREFIX);
-        stale = await deleteStaleAttachBranches(client, owner, repository, heads.filter(head => head.name !== parameters.branch));
-        const head = heads.find(item => item.name === parameters.branch);
+        const branches = await deleteStaleOpsBranches(client, owner, repository, parameters.branch);
+        stale = branches.deleted;
+        const { head } = branches;
         if (head === undefined)
             throw new GitHubNotFoundError(`branch not found: ${parameters.branch}`);
         files = await uploadAttachments(parameters, context, head);
@@ -40010,6 +40057,54 @@ async function attachToPullRequest(parameters, context) {
         throw failure.error;
     return { pr: parameters.pr, files: [...files], deleted_branches: [...stale, parameters.branch] };
 }
+// markdown-render
+const RENDER_EXTENSION = '.md';
+const RENDER_LIMIT = 50;
+const UTF8_DECODER = new TextDecoder('utf-8', { fatal: true });
+function renderEntryProblem(entry) {
+    if (entry.type !== 'blob' || entry.mode === SYMLINK_MODE)
+        return `${entry.path} is not a file`;
+    if (!OPS_FILE_NAME.test(entry.path))
+        return `${entry.path} has a name other than letters, digits, _, . and -`;
+    if (path.extname(entry.path) !== RENDER_EXTENSION)
+        return `${entry.path} is not a ${RENDER_EXTENSION} file`;
+    return undefined;
+}
+async function readRenderEntries(client, owner, repository, head) {
+    const entries = await client.getTreeEntries(owner, repository, head.sha);
+    if (entries.length === 0)
+        throw new OperationRefused('invalid-input', `${head.name} has no file`);
+    if (entries.length > RENDER_LIMIT)
+        throw new OperationRefused('invalid-input', `${head.name} has ${String(entries.length)} entries; markdown-render renders at most ${String(RENDER_LIMIT)}`);
+    const problems = entries.map(entry => renderEntryProblem(entry)).filter(problem => problem !== undefined);
+    if (problems.length > 0)
+        throw new OperationRefused('invalid-input', `${head.name} has entries that cannot be rendered: ${problems.join('; ')}`);
+    return entries;
+}
+function decodeMarkdown(name, bytes) {
+    try {
+        return UTF8_DECODER.decode(bytes);
+    }
+    catch {
+        throw new OperationRefused('invalid-input', `${name} is not UTF-8`);
+    }
+}
+// 渡されたブランチは消さない。エージェントが描いた HTML を後で fetch する
+async function renderMarkdownBranch(parameters, context) {
+    const { client, owner, repository } = context;
+    const { head, deleted } = await deleteStaleOpsBranches(client, owner, repository, parameters.branch);
+    if (head === undefined)
+        throw new GitHubNotFoundError(`branch not found: ${parameters.branch}`);
+    const entries = await readRenderEntries(client, owner, repository, head);
+    const rendered = [];
+    for (const entry of entries) {
+        const text = decodeMarkdown(entry.path, await client.getBlobBytes(owner, repository, entry.sha));
+        rendered.push({ markdown: entry.path, html: `${entry.path.slice(0, -RENDER_EXTENSION.length)}.html`, content: await client.renderMarkdown(owner, repository, text) });
+    }
+    const message = `markdown-render ${parameters.branch.slice(RENDER_PREFIX.length)} [skip ci]`;
+    const sha = await client.commitFiles(owner, repository, parameters.branch, head.sha, rendered.map(file => ({ path: file.html, content: file.content })), message);
+    return { branch: parameters.branch, sha, files: rendered.map(file => ({ markdown: file.markdown, html: file.html })), deleted_branches: [...deleted] };
+}
 /**
 operation の一覧。鍵は雛形の choice と同じ順にする
 */
@@ -40023,6 +40118,7 @@ const OPERATIONS = {
     'workflow-doctor': operation(NO_PARAMS, readWorkflowSetup),
     'release-create': operation(RELEASE_CREATE_PARAMS, createRelease),
     'pr-attach': operation(PR_ATTACH_PARAMS, attachToPullRequest),
+    'markdown-render': operation(MARKDOWN_RENDER_PARAMS, renderMarkdownBranch),
 };
 function isOperationName(name) {
     return Object.hasOwn(OPERATIONS, name);
@@ -40052,9 +40148,6 @@ function repositoryOf() {
     const [owner, repository, ...rest] = (process$1.env['GITHUB_REPOSITORY'] ?? '').split('/');
     return owner === undefined || owner === '' || repository === undefined || repository === '' || rest.length > 0 ? undefined : [owner, repository];
 }
-function hostOf() {
-    return URL.parse(process$1.env['GITHUB_SERVER_URL'] ?? '')?.hostname ?? 'github.com';
-}
 async function perform(input, io) {
     if (!isOperationName(input.operation))
         return { ok: false, error: invalidInput(`unknown operation: ${input.operation} (choose one of ${Object.keys(OPERATIONS).join(', ')})`) };
@@ -40068,7 +40161,7 @@ async function perform(input, io) {
     const repository = repositoryOf();
     if (repository === undefined)
         return { ok: false, error: invalidInput('GITHUB_REPOSITORY is not owner/repo') };
-    const client = createGitHubClient(createOutput(false, io), hostOf());
+    const client = createGitHubClient(createOutput(false, io), serverHost());
     const context = { client, owner: repository[0], repository: repository[1], workspace: process$1.env['GITHUB_WORKSPACE'] ?? process$1.cwd(), attachToken: input.attach_token };
     try {
         return { ok: true, result: await selected.run(parameters.data, context) };
@@ -40166,15 +40259,14 @@ function rawInput(name) {
     return getInput(name);
 }
 /**
-token の input を、処理の GitHub のクライアントが読む環境変数に渡す。ホストはワークフローの動く GitHub（GITHUB_SERVER_URL）
+token の input を、処理の GitHub のクライアントが読む環境変数に渡す。ホストは serverHost
 */
 function passToken() {
     const token = getInput('token');
     if (token.length === 0)
         return;
     setSecret(token);
-    const host = URL.parse(process$1.env['GITHUB_SERVER_URL'] ?? '')?.hostname ?? 'github.com';
-    process$1.env[getEnvironmentVariableName(host)] = token;
+    process$1.env[getEnvironmentVariableName(serverHost())] = token;
 }
 /**
 入力を確かめて処理を呼び、終了コードを返す。0 でなければ step を失敗にする
