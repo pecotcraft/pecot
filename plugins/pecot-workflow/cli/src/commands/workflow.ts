@@ -238,7 +238,7 @@ function projectWorkflowsMissing(setup: Readonly<AutoSetupRead>, number: number 
   if (setup.read && ((setup.githubOpsVersion !== undefined && setup.githubOpsVersion < GITHUB_OPS_AUTO_VERSION) || setup.triggerLabel === undefined)) {
     return hinted`the result of github-ops has no trigger_label or project_workflows; its workflow file is older than version ${String(GITHUB_OPS_AUTO_VERSION)}\nupdate it with: ${commandHint(INSTALL_PATH, { name: 'github-ops', force: true })}`
   }
-  if (setup.projectWorkflowsError !== undefined) return `cannot read the workflows of the board: ${setup.projectWorkflowsError}`
+  if (setup.projectWorkflowsError !== undefined) return `cannot read the workflows of the board: ${setup.projectWorkflowsError}\n  the GitHub App needs Organization projects: Read and write`
   return `start the workflow-doctor operation of github-ops with params {"project": ${number === undefined ? '<board number>' : String(number)}} and pass its result as reads.settings`
 }
 

@@ -2148,6 +2148,9 @@ entries:
       - id: PW-WORKFLOW-DOCTOR-31
         pattern: unwanted
         statement: 'もし `auto` で CI の名前が glob の文字を含むか、`reads.label`・`reads.workflows` が無いなら、その項目を `skipped` にし、足りないと数えません'
+      - id: PW-WORKFLOW-DOCTOR-32
+        pattern: unwanted
+        statement: 'もし `reads.label` に `result`・`error` のほかの欄があるなら、`kind` が `invalid-input` の失敗を返します'
   PW-WORKFLOW-INSTALL:
     summary: pecot が同梱する GitHub Actions のワークフローの雛形を、リポに書き出します。
     arguments:

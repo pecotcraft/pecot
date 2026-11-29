@@ -3924,6 +3924,7 @@
                     "description": "Result of get_label for the trigger label"
                   }
                 },
+                "additionalProperties": false,
                 "description": "auto only: get_label for the trigger label (trigger_label of reads.settings); without it the label is skipped"
               },
               "settings": {

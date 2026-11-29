@@ -471,6 +471,16 @@ describe('workflow_doctor', () => {
       })
     })
 
+    it('reads.label に get_label の結果を result で包まずに渡すと、invalid-input の失敗を返す', async (context) => {
+      await verifies(context, 'PW-WORKFLOW-DOCTOR-32')
+      await explains('`workflow_doctor auto` の `reads.label` のテストです。`result` の欄で包んでいない `get_label` の結果を渡した場合、ラベルを読み飛ばさず `invalid-input` の失敗を返すことを確認します。')
+      const result = await runAuto({ reads: { label: { name: 'pecot-auto', color: '0E8A16', description: '' } } })
+      await step('invalid-input の失敗を確かめる', () => {
+        expect(result.isError).toBe(true)
+        expect(result.structured).toMatchObject({ kind: 'invalid-input' })
+      })
+    })
+
     it('github-ops の結果の trigger_label で替えた名前を、ラベルの項目に使う', async (context) => {
       await verifies(context, 'PW-WORKFLOW-DOCTOR-23')
       await explains('`workflow_doctor auto` の起動ラベルの確認のテストです。github-ops の結果の `trigger_label` が `fix-me` の場合に、その名前でラベルの項目を作ることを確認します。')
@@ -557,7 +567,7 @@ describe('workflow_doctor', () => {
 
     it.for([
       { name: '版 4 の github-ops の結果', result: { trigger_label: undefined, project_workflows: undefined, workflows: [{ path: '.github/workflows/pecot-github-ops.yml', template: 'github-ops', version: 4 }] }, warning: 'update it with: workflow_install' },
-      { name: '読めなかった理由のある結果', result: { project_workflows: undefined, project_workflows_error: 'Resource not accessible by integration' }, warning: 'cannot read the workflows of the board: Resource not accessible by integration' },
+      { name: '読めなかった理由のある結果', result: { project_workflows: undefined, project_workflows_error: 'Resource not accessible by integration' }, warning: 'cannot read the workflows of the board: Resource not accessible by integration\n  the GitHub App needs Organization projects: Read and write' },
       { name: 'params の project の無い結果', result: { project_workflows: undefined }, warning: 'start the workflow-doctor operation of github-ops with params {"project": 1} and pass its result as reads.settings' },
     ])('$name を渡すと、既定の自動化を skipped にし、原因に合わせた案内を warnings に入れる', async (row, context) => {
       await verifies(context, 'PW-WORKFLOW-DOCTOR-27')

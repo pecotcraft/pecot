@@ -134,7 +134,7 @@ export function autoSetupOf(read: unknown, githubOpsDestination: string): AutoSe
 /**
 get_label の結果。読めたら result、誤りなら error（`label '<名前>' not found in <owner/repo>` は無い）
 */
-export const LABEL_READ = z.object({
+export const LABEL_READ = z.strictObject({
   result: z.unknown().optional().describe('Result of get_label for the trigger label'),
   error: z.string().optional().describe('The error text get_label returned (label \'<name>\' not found in <owner/repo> when there is no such label)'),
 })
