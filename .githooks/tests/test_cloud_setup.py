@@ -31,8 +31,10 @@ def _fake_opt(tmp_path: Path, *, node24: bool = True, node22: bool = True) -> Pa
         _executable(opt / "node22/bin/node", "echo v22.23.5")
         _executable(opt / "node22/bin/npm", "echo npm22")
         _executable(opt / "node22/bin/pnpm", "echo pnpm22")
+        _executable(opt / "node22/bin/claude", "echo claude22")
     if node24:
         _executable(opt / "node24/bin/node", "echo v24.22.3")
+        _executable(opt / "node24/bin/claude", "echo claude24")
         for name, target in (
             ("npm", "npm/bin/npm-cli.js"),
             ("npx", "npm/bin/npx-cli.js"),
@@ -59,7 +61,7 @@ def _snapshot(opt: Path) -> dict[str, str]:
     "node22 と node24 があると、node22 の bin に node24 のコマンドを絶対パスのリンクで置く"
 )
 def test_links_node24_commands_into_node22_bin(tmp_path: Path, run_script: RunScript) -> None:
-    """node22 と node24 を持つ VM の `/opt` に当たるディレクトリで `cloud-setup.sh` を実行するテストです。node22 の bin の `node`・`npm`・`npx`・`corepack` が node24 の実体を指し、node24 に無い `pnpm` が元のまま残ることを確認します。"""
+    """node22 と node24 を持つ VM の `/opt` に当たるディレクトリで `cloud-setup.sh` を実行するテストです。node22 の bin の `node`・`npm`・`npx`・`corepack` が node24 の実体を指すことを確認します。node24 が同じ名前を持つ `claude` と、`pnpm` は元のまま残ることも確認します。"""
     with allure.step("node22 と node24 を持つ /opt の代わりを作る"):
         opt = _fake_opt(tmp_path)
 
@@ -73,8 +75,9 @@ def test_links_node24_commands_into_node22_bin(tmp_path: Path, run_script: RunSc
         assert os.path.realpath(node22_bin / "npm") == str(
             (opt / "node24/lib/node_modules/npm/bin/npm-cli.js").resolve()
         )
-        assert not (node22_bin / "pnpm").is_symlink()
-        assert (node22_bin / "pnpm").read_text(encoding="utf-8").endswith("echo pnpm22\n")
+        for name, body in (("pnpm", "echo pnpm22\n"), ("claude", "echo claude22\n")):
+            assert not (node22_bin / name).is_symlink()
+            assert (node22_bin / name).read_text(encoding="utf-8").endswith(body)
 
 
 @allure.title("node24 の npmrc に、npm の global の置き場所として node22 を書く")
@@ -90,6 +93,27 @@ def test_writes_node22_as_npm_global_prefix(tmp_path: Path, run_script: RunScrip
         assert (opt / "node24/etc/npmrc").read_text(
             encoding="utf-8"
         ) == f"prefix={opt / 'node22'}\n"
+
+
+@allure.title(
+    "node22 に npm の設定ファイルがあると、prefix の行だけを差し替えて node24 の npmrc に引き継ぐ"
+)
+def test_carries_over_node22_npmrc(tmp_path: Path, run_script: RunScript) -> None:
+    """`registry` と古い `prefix` を書いた `node22/etc/npmrc` を置いて `cloud-setup.sh` を実行するテストです。`node24/etc/npmrc` に `registry` の行が残り、`prefix` が node22 を指す 1 行だけになることを確認します。"""
+    with allure.step("npm の設定ファイルを持つ node22 と、node24 を用意する"):
+        opt = _fake_opt(tmp_path)
+        (opt / "node22/etc").mkdir()
+        (opt / "node22/etc/npmrc").write_text(
+            "registry=https://registry.example.test/\nprefix=/old\n", encoding="utf-8"
+        )
+
+    result = run_script(_SCRIPT, str(opt))
+
+    with allure.step("node24 の npmrc の中身を確かめる"):
+        assert result.returncode == 0, result.stderr
+        assert (opt / "node24/etc/npmrc").read_text(encoding="utf-8") == (
+            f"registry=https://registry.example.test/\nprefix={opt / 'node22'}\n"
+        )
 
 
 @allure.title("切り替えた後に、node22 の bin の node が返す版を出力する")

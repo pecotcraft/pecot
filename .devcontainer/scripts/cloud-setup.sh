@@ -17,14 +17,17 @@ if [ ! -d "$node22_bin" ]; then
     exit 0
 fi
 
-# node24 の bin の npm などは ../lib への相対のリンクなので、絶対パスのリンクで置く
-for entry in "$node24_bin"/*; do
-    ln -sfn "$entry" "$node22_bin/${entry##*/}"
+# Node の配布物の 4 つだけを置き、node22 の bin の claude・pnpm などは残す。npm などは ../lib への相対のリンクなので、絶対パスで置く
+for name in node npm npx corepack; do
+    [ -e "$node24_bin/$name" ] && ln -sfn "$node24_bin/$name" "$node22_bin/$name"
 done
 
-# npm は global の prefix を node の実体の位置から決める。PATH の上の node22 に戻す
+# npm は global の prefix と設定ファイルを node の実体の位置から決める。node22 の設定を引き継ぎ、prefix を node22 に戻す
 mkdir -p "$root/node24/etc"
-printf 'prefix=%s\n' "$root/node22" > "$root/node24/etc/npmrc"
+{
+    [ -f "$root/node22/etc/npmrc" ] && grep -v '^prefix=' "$root/node22/etc/npmrc"
+    printf 'prefix=%s\n' "$root/node22"
+} > "$root/node24/etc/npmrc.tmp" && mv "$root/node24/etc/npmrc.tmp" "$root/node24/etc/npmrc"
 
 echo "cloud-setup: node $("$node22_bin/node" --version)"
 exit 0

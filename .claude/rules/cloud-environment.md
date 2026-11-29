@@ -11,8 +11,8 @@ claude.ai のプロジェクトのクラウドのスレッドは、リポの `.c
 VM の既定の Node は 22 で、このリポの Node の下限に届きません。
 そのため、環境の Setup script に `.devcontainer/scripts/cloud-setup.sh` の中身を貼り、既定の Node を 24 にしています。
 
-- スクリプトは、PATH に入っている `/opt/node22/bin` に、`/opt/node24/bin` のコマンドをリンクで置く
-- `/opt/node24/etc/npmrc` に `prefix=/opt/node22` を書き、`npm install -g` の置き場所を PATH の上に戻す
+- スクリプトは、PATH に入っている `/opt/node22/bin` に、`/opt/node24/bin` の `node`・`npm`・`npx`・`corepack` をリンクで置く。`/opt/node22/bin` のほかのコマンド（`claude`・`pnpm` など）は残す
+- npm は global の置き場所と設定ファイルを、`node` の実体の位置から決める。スクリプトは `/opt/node22/etc/npmrc` の設定を `/opt/node24/etc/npmrc` に引き継ぎ、`prefix=/opt/node22` を書く。`npm install -g` の置き場所は PATH の上に戻る
 - 貼った本文はリポの外にあり、リポのファイルとずれてもテストでは見つけられない。スクリプトを変えたら、同じ変更で貼り直す
 
 ## 環境を作る
@@ -50,4 +50,4 @@ VM の既定の Node は 22 で、このリポの Node の下限に届きませ�
 
 `/opt/node24` は、公式の文書の入っているツールの一覧に無く、VM を見て分かったものです。
 イメージから消えたときは、版を固定した Node 24 を `nodejs.org` から入れる形にスクリプトを直します。
-`nodejs.org` は、Limited で許されるドメインの一覧に入っています。
+`nodejs.org` は、Limited で **Allow package managers** に印があるときに許されるドメインの一覧に入っています。
