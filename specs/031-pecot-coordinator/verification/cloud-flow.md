@@ -267,7 +267,7 @@ coordinator が起こしたクラウドのスレッドで、次の 9 件が着�
 | #971 | #978 | `claude/project-thread-mm3rnn/971` | 13:48 |
 | #983 | #984 | `claude/project-thread-fbmeb2/983` | 14:21 |
 
-#921 の 3 点は、9 件とも満たした。2026-11-30 14:30 UTC ごろに、`gh api` の REST と GitHub-projects のコネクタで読んだ。
+Issue #921 の 3 点は、9 件とも満たした。2026-11-30 14:30 UTC ごろに、`gh api` の REST と GitHub-projects のコネクタで読んだ。
 
 - head は、9 件とも `claude/project-thread-*/<Issue の番号>` の形だった
 - PR の本文は、9 件とも `Closes #<Issue の番号>` を持っていた。Issue は、どれもマージの 2〜5 秒後に `completed` で閉じた
@@ -297,7 +297,7 @@ coordinator が起こしたクラウドのスレッドで、次の 9 件が着�
 
 ## VM の中から sandbox を確かめる（T177・T157）
 
-#983 のクラウドのスレッドが、`plugins/pecot-workflow/CONTRIBUTING.md` の「3. 試験環境」の順で流した（2026-11-30 14:09〜14:16 UTC）。結果は PR #984 の CUJ 1 のコメントにある。
+Issue #983 のクラウドのスレッドが、`plugins/pecot-workflow/CONTRIBUTING.md` の「3. 試験環境」の順で流した（2026-11-30 14:09〜14:16 UTC）。結果は PR #984 の CUJ 1 のコメントにある。
 
 1. `actions_run_trigger` で pecot-sandbox の `sandbox-ops.yml` を `operation: diff` で起動した。run 46435869654 は success で、`get_job_logs` のログは「ずれは 0 件」だった
 2. 検証用の clone で `project_activate` を通し、ボード「pecot sandbox」（3 番）を使った
