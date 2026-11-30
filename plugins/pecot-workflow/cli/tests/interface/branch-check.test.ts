@@ -92,6 +92,22 @@ describe('branch_check', () => {
     })
   })
 
+  it('Issue の読み取りを content の text の形で渡すと、structuredContent の形と同じ base-mismatch の problem と stacked_on を返す', async (context) => {
+    await verifies(context, 'PW-COMMON-42')
+    await explains('`reads.issues` に、`issue_read` の `get` の `content` の text の形（Issue の object）を渡したテストです。前提の上にスタックできる Issue の判定が、`structuredContent` の形と同じ問題と `stacked_on` になることを確認します。')
+    useProject()
+    const structured = await check({ base: 'main', reads: STACK_READS })
+    const text = await check({ base: 'main', reads: { ...STACK_READS, issues: STACK_READS.issues.map(read => read['issue']) } })
+    await step('2 つの形の結果を確かめる', () => {
+      expect(text.isError).toBe(false)
+      expect(text.structured).toEqual(structured.structured)
+      expect(text.structured).toEqual({
+        problems: [{ field: 'base', code: 'base-mismatch', message: 'the branch stacks on #5: base must be feat/5, not main', candidates: ['feat/5'] }],
+        stacked_on: 'acme/demo/5',
+      })
+    })
+  })
+
   it('PR の無い開いた前提を持つ Issue を渡すと、prerequisite-open の problem を返す', async (context) => {
     await verifies(context, 'PW-BRANCH-CHECK-03')
     await explains('閉じる PR を持たない開いた Issue を前提に持つ Issue を渡した場合のテストです。着手できないため、`issue` の `prerequisite-open` の問題を返すことを確認します。')

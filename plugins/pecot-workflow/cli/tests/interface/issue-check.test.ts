@@ -199,6 +199,21 @@ describe('issue_check', () => {
       })
     })
 
+    it('親 Epic の子の一覧を content の text の形で渡すと、structuredContent の形と同じ番号の重なりの problem を返す', async (context) => {
+      await verifies(context, 'PW-COMMON-42')
+      await explains('`reads.sub_issues[].result` に、`get_sub_issues` の `content` の text の形（sub-issue の配列）を渡した起票のテストです。既存の子と同じ番号の題が、`structuredContent` の形と同じ `order-conflict` の問題になることを確認します。')
+      useProject()
+      // get_sub_issues の text の形は、REST の SubIssue の配列をそのまま JSON にしたもの
+      const child = { id: 9009, number: 9, state: 'open', title: '#3-01: 先の子', html_url: 'https://ghes.example.com/acme/demo/issues/9', url: 'https://ghes.example.com/api/v3/repos/acme/demo/issues/9' }
+      const title = { title: '[Task] #3-01: 一覧に状態を出す' }
+      const structured = await createOne(title, { ...CHILD_READS, sub_issues: [{ parent: 'acme/demo/3', result: { method: 'get_sub_issues', sub_issues: [child] } }] })
+      const text = await createOne(title, { ...CHILD_READS, sub_issues: [{ parent: 'acme/demo/3', result: [child] }] })
+      await step('結果を確かめる', () => {
+        expect(text.structured).toEqual(structured.structured)
+        expect(problemsOf(text)).toEqual([expect.objectContaining({ field: 'title', code: 'order-conflict', candidates: ['[Task] #3-02: 一覧に状態を出す'] })])
+      })
+    })
+
     it('親 Epic の子の題が番号を持たないと、空き番号を付けた題を候補にして problem にする', async (context) => {
       await verifies(context, 'PW-ISSUE-CHECK-03')
       await explains('親 Epic を持つ子の題に `#3-NN:` の番号が無い場合のテストです。`title-order` の問題を返し、空き番号 2 を付けた題を候補に含めることを確認します。')

@@ -202,7 +202,7 @@
               "issues": {
                 "type": "array",
                 "items": {},
-                "description": "Results of issue_read with method get (the structuredContent, { issue: ... }): for Ready or Blocked, the Issue and each prerequisite"
+                "description": "Results of issue_read with method get (the structuredContent { issue: ... }, or the Issue object in its text content): for Ready or Blocked, the Issue and each prerequisite"
               },
               "project_fields": {
                 "description": "Result of projects_list with method list_project_fields"
@@ -399,7 +399,7 @@
               "issues": {
                 "type": "array",
                 "items": {},
-                "description": "Results of issue_read with method get (the structuredContent, { issue: ... }): the Ready and Blocked Issues to judge, and their prerequisites"
+                "description": "Results of issue_read with method get (the structuredContent { issue: ... }, or the Issue object in its text content): the Ready and Blocked Issues to judge, and their prerequisites"
               },
               "items": {
                 "type": "array",
@@ -728,7 +728,7 @@
               "issues": {
                 "type": "array",
                 "items": {},
-                "description": "Results of issue_read with method get (the structuredContent, { issue: ... }): the work Issue and each prerequisite"
+                "description": "Results of issue_read with method get (the structuredContent { issue: ... }, or the Issue object in its text content): the work Issue and each prerequisite"
               },
               "project_fields": {
                 "description": "Result of projects_list with method list_project_fields (optional, with project_items)"
@@ -1107,7 +1107,7 @@
               "issues": {
                 "type": "array",
                 "items": {},
-                "description": "Results of issue_read with method get (the structuredContent, { issue: ... }): the parent, prerequisites and, with update, the target"
+                "description": "Results of issue_read with method get (the structuredContent { issue: ... }, or the Issue object in its text content): the parent, prerequisites and, with update, the target"
               },
               "project_fields": {
                 "description": "Result of projects_list with method list_project_fields"
@@ -1530,7 +1530,7 @@
               "issues": {
                 "type": "array",
                 "items": {},
-                "description": "Results of issue_read with method get (the structuredContent, { issue: ... }): the parent, prerequisites and, with update, the target"
+                "description": "Results of issue_read with method get (the structuredContent { issue: ... }, or the Issue object in its text content): the parent, prerequisites and, with update, the target"
               },
               "project_fields": {
                 "description": "Result of projects_list with method list_project_fields"

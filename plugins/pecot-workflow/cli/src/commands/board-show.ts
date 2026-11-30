@@ -50,7 +50,7 @@ const BOARD_SHOW_INPUT = z.strictObject({
   reads: z.object({
     items: READ_ITEM_PAGES,
     fields: z.unknown().describe('Result of projects_list with method list_project_fields'),
-    issues: READ_ISSUES.describe('Results of issue_read with method get (the structuredContent, { issue: ... }): the Ready and Blocked Issues to judge, and their prerequisites'),
+    issues: READ_ISSUES.describe('Results of issue_read with method get (the structuredContent { issue: ... }, or the Issue object in its text content): the Ready and Blocked Issues to judge, and their prerequisites'),
     blocked_by: READ_BLOCKED_BY.describe('Results of issue_dependency_read with method get_blocked_by: the Ready and Blocked Issues to judge; only these get a readiness'),
     pull_requests: READ_PULL_REQUESTS,
   }).describe('Results of the official GitHub MCP reads'),

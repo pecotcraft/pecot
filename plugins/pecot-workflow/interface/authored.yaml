@@ -3167,6 +3167,9 @@ common_behaviors:
   - id: PW-COMMON-41
     pattern: event
     statement: 'GitHub Copilot CLI がサーバを起動すると、シェルから継いだ `CLAUDE_PROJECT_DIR` をプロセスから消します。`directory` を省いた呼び出しは、移った先のリポで動きます'
+  - id: PW-COMMON-42
+    pattern: event
+    statement: '`issue_read` の `get`・`get_comments`・`get_sub_issues` の結果を `reads` に渡すと、2 つの形を受けます。`structuredContent` と `content` の text の形です'
 common_mcp_output:
   fields:
     kind: '失敗の種別です。失敗のときだけ入ります。'

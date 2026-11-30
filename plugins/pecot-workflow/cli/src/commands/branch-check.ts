@@ -32,7 +32,7 @@ const BRANCH_CHECK_INPUT = z.object({
   base: LINK_BRANCH_PARAMS.shape.base.describe('Same as params.base of link-branch: the branch to start from'),
   project: PROJECT_INPUT,
   reads: z.object({
-    issues: READ_ISSUES.describe('Results of issue_read with method get (the structuredContent, { issue: ... }): the work Issue and each prerequisite'),
+    issues: READ_ISSUES.describe('Results of issue_read with method get (the structuredContent { issue: ... }, or the Issue object in its text content): the work Issue and each prerequisite'),
     blocked_by: READ_BLOCKED_BY.describe('Results of issue_dependency_read with method get_blocked_by: the work Issue'),
     pull_requests: READ_PULL_REQUESTS,
     project_items: READ_PROJECT_ITEMS.describe('Results of projects_list with method list_project_items (optional): the cards of the prerequisites, to tell a prerequisite in Pending'),
