@@ -21,7 +21,8 @@ import { readVersion } from '../version.js'
 import { toolAnnotationsOf } from './annotations.js'
 import { collectIo, standardOutputSchema, toAbortedResult, toolOutputSchema, toRejectedResult, toToolResult } from './result.js'
 import type { CollectedIo } from './result.js'
-import { UNDETERMINED_PREFIX, unusableReason } from './session-directory.js'
+import { UNDETERMINED_PREFIX, candidatesLine, unusableReason } from './session-directory.js'
+import type { RepositoryCandidate } from './session-directory.js'
 import { readTemplate, TEMPLATE_MIME_TYPE, TEMPLATE_RESOURCES, templateResourceName, templateUri } from './templates.js'
 
 export const MCP_SERVER_NAME = 'pecot-workflow'
@@ -50,6 +51,10 @@ export interface McpServerOptions {
   セッションのディレクトリが git の作業ツリーの外のとき、そのディレクトリ。あるとき、directory の無い呼び出しは unavailableReason と同じく失敗で返す
   */
   readonly sessionDirectoryOutsideGit?: string | undefined
+  /**
+  sessionDirectoryOutsideGit の直下の Git リポジトリ。instructions と、directory の無い呼び出しの失敗の detail に、directory の候補として並べる
+  */
+  readonly repositoryCandidates?: readonly RepositoryCandidate[]
   /**
   directory の git の root へ移る先。省けば process
   */
@@ -157,6 +162,12 @@ function unavailableReasonOf(definition: Readonly<ToolDefinition>, raw: unknown,
   return typeof directory === 'string' && path.isAbsolute(directory) ? undefined : withDirectoryHint(definition, options.unavailableReason, 'absolute path')
 }
 
+function outsideGitReason(session: string, candidates: readonly RepositoryCandidate[]): string {
+  const reason = `${UNDETERMINED_PREFIX}: the session directory ${session} is not in a Git repository`
+  const line = candidatesLine(session, candidates)
+  return line === undefined ? reason : `${reason}\n${line}`
+}
+
 /**
 コマンドを動かすリポを決める。directory があれば、その git の root を使う
 */
@@ -168,7 +179,7 @@ function targetOf(definition: Readonly<ToolDefinition>, directory: string | unde
   const outside = options.sessionDirectoryOutsideGit
   return outside === undefined
     ? { kind: 'stay' }
-    : { kind: 'unresolved', reason: withDirectoryHint(definition, `${UNDETERMINED_PREFIX}: the session directory ${outside} is not in a Git repository`, 'path'), failure: 'session-directory-unresolved' }
+    : { kind: 'unresolved', reason: withDirectoryHint(definition, outsideGitReason(outside, options.repositoryCandidates ?? []), 'path'), failure: 'session-directory-unresolved' }
 }
 
 interface Entered {
@@ -323,6 +334,16 @@ export const MCP_INSTRUCTIONS = [
   'When the session directory is not in the target repository, pass the path of its clone in directory to every tool.',
 ].join(' ')
 
+/**
+サーバの instructions。セッションのディレクトリが Git の外なら、directory の候補を足す
+*/
+export function instructionsOf(options: Readonly<McpServerOptions>): string {
+  const session = options.sessionDirectoryOutsideGit
+  if (session === undefined) return MCP_INSTRUCTIONS
+  const line = candidatesLine(session, options.repositoryCandidates ?? [])
+  return `${MCP_INSTRUCTIONS} The session directory ${session} is not in a Git repository.${line === undefined ? '' : ` ${line}.`}`
+}
+
 // テンプレートはリポに依存しないので、対象のリポを決められないときも読める
 function registerTemplates(server: McpServer): void {
   for (const template of TEMPLATE_RESOURCES) {
@@ -340,7 +361,7 @@ function registerTemplates(server: McpServer): void {
 MCP サーバを作り、tools のそれぞれをツールとして、テンプレートを resource として登録する。並びは tools の順
 */
 export function createMcpServer(tools: readonly ToolDefinition[] = TOOLS, options: Readonly<McpServerOptions> = {}): McpServer {
-  const server = new McpServer({ name: MCP_SERVER_NAME, version: readVersion() }, { instructions: MCP_INSTRUCTIONS })
+  const server = new McpServer({ name: MCP_SERVER_NAME, version: readVersion() }, { instructions: instructionsOf(options) })
   registerTemplates(server)
   for (const definition of tools) {
     server.registerTool(

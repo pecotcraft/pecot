@@ -5,7 +5,7 @@ import { afterEach, describe, expect, it } from 'vitest'
 import { TOOLS } from '../../src/commands/registry.js'
 import { templateFile } from '../../src/infra/template-store.js'
 import { readTextFile } from '@pecot/workflow-core/infra/text-file.js'
-import { createMcpServer, MCP_INSTRUCTIONS } from '../../src/mcp/server.js'
+import { createMcpServer, instructionsOf, MCP_INSTRUCTIONS } from '../../src/mcp/server.js'
 import { connectInMemory } from '../_helpers/mcp-client.js'
 import type { ConnectedClient } from '../_helpers/mcp-client.js'
 import { explains } from '../_helpers/explains.js'
@@ -53,6 +53,19 @@ describe('initialize', () => {
       expect(client.getInstructions()).toBe(MCP_INSTRUCTIONS)
       const named = ['pecot-template://', 'issue_check', 'issue_dependency_check', 'issue_comment_check', 'issue_write', 'issue_dependency_write', 'add_issue_comment', 'update_issue_comment', 'pr_check', 'create_pull_request', 'update_pull_request', 'merge_pull_request']
       expect(named.filter(name => !MCP_INSTRUCTIONS.includes(name))).toEqual([])
+    })
+  })
+})
+
+describe('instructionsOf', () => {
+  it('git の外のセッションなら、Git の外であることと directory の候補を instructions に足す', async () => {
+    await explains('サーバの instructions を作成する `instructionsOf` のテストです。セッションが Git の外の場合に、その旨と直下の Git リポジトリの候補が加わることを確認します。')
+    const withCandidates = stepSync('候補のある instructions を作る', () => instructionsOf({ sessionDirectoryOutsideGit: '/home/user', repositoryCandidates: [{ directory: '/home/user/pecot', repository: 'pecotcraft/pecot' }, { directory: '/home/user/scratch' }] }))
+    const withoutCandidates = stepSync('候補の無い instructions を作る', () => instructionsOf({ sessionDirectoryOutsideGit: '/home/user' }))
+    stepSync('instructions を比べる', () => {
+      expect(withCandidates).toBe(`${MCP_INSTRUCTIONS} The session directory /home/user is not in a Git repository. Git repositories directly under /home/user: /home/user/pecot (pecotcraft/pecot), /home/user/scratch.`)
+      expect(withoutCandidates).toBe(`${MCP_INSTRUCTIONS} The session directory /home/user is not in a Git repository.`)
+      expect(instructionsOf({})).toBe(MCP_INSTRUCTIONS)
     })
   })
 })

@@ -1,5 +1,6 @@
 /* eslint-disable @typescript-eslint/prefer-readonly-parameter-types -- SDK の型は mutable */
 import { realpathSync } from 'node:fs'
+import path from 'node:path'
 import { PassThrough, Writable } from 'node:stream'
 
 import { InMemoryTransport } from '@modelcontextprotocol/client'
@@ -569,6 +570,33 @@ describe('executeMcpServe のセッションのディレクトリ', () => {
     stepSync('サーバに渡したディレクトリを比べる', () => {
       expect(code).toBe(0)
       expect(received).toEqual([project === undefined && inGit ? undefined : session])
+    })
+  })
+
+  it('git の外のセッションのディレクトリなら、直下の Git リポジトリを directory の候補としてサーバに渡す', async () => {
+    await explains('セッションのディレクトリを扱う `executeMcpServe` のテストです。セッションのディレクトリが git の作業ツリーの外なら、直下の Git リポジトリを `repositoryCandidates` としてサーバに渡すことを確認します。')
+    const session = makeTemporaryDirectory()
+    const clone = path.join(session, 'pecot')
+    createGitRepository(undefined, clone)
+    const received: unknown[] = []
+    const [clientTransport, serverTransport] = InMemoryTransport.createLinkedPair()
+    const dependencies: McpServeDependencies = {
+      ...dependenciesOver(new PassThrough(), fakeTarget(), serverTransport),
+      environment: {},
+      cwd: () => session,
+      createServer: (options) => {
+        received.push(options.repositoryCandidates)
+        return createMcpServer(TOOLS, options)
+      },
+    }
+    const code = stepSync('サーバを起動する', () => executeMcpServe(() => dependencies))
+    const client = new AttachingClient({ name: 'test-client', version: '0.0.0' })
+    await step('クライアントを接続する', async () => {
+      await client.connect(clientTransport)
+    })
+    stepSync('サーバに渡した候補を比べる', () => {
+      expect(code).toBe(0)
+      expect(received).toEqual([[{ directory: clone }]])
     })
   })
 

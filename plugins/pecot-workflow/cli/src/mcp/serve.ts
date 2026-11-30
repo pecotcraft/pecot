@@ -12,7 +12,7 @@ import { setChildStdin } from '@pecot/workflow-core/infra/child-stdin.js'
 import { gitToplevel } from '@pecot/workflow-core/infra/git.js'
 import { killRunningProcesses } from '@pecot/workflow-core/infra/process-run.js'
 import { createOutput } from '@pecot/workflow-core/commands-shared/output.js'
-import { UNDETERMINED_PREFIX, resolveSessionDirectory, unusableReason } from './session-directory.js'
+import { UNDETERMINED_PREFIX, repositoryCandidates, resolveSessionDirectory, unusableReason } from './session-directory.js'
 import { createMcpServer } from './server.js'
 import type { McpServerOptions } from './server.js'
 
@@ -256,11 +256,11 @@ function moveToSessionDirectory(dependencies: Readonly<McpServeDependencies>): S
 }
 
 // directory の無い呼び出しが使うセッションのディレクトリ。projectRoot と同じく CLAUDE_PROJECT_DIR を先に見る
-function sessionOptions(target: SessionTarget, environment: Readonly<Record<string, string | undefined>>): Pick<McpServerOptions, 'unavailableReason' | 'sessionDirectoryOutsideGit'> {
+function sessionOptions(target: SessionTarget, environment: Readonly<Record<string, string | undefined>>): Pick<McpServerOptions, 'unavailableReason' | 'sessionDirectoryOutsideGit' | 'repositoryCandidates'> {
   if (target.kind === 'unavailable') return { unavailableReason: target.reason }
   const fromEnvironment = environment['CLAUDE_PROJECT_DIR']
   const session = fromEnvironment === undefined || fromEnvironment === '' ? target.directory : fromEnvironment
-  return gitToplevel({ cwd: session, stripGitEnvironment: true }) === undefined ? { sessionDirectoryOutsideGit: session } : {}
+  return gitToplevel({ cwd: session, stripGitEnvironment: true }) === undefined ? { sessionDirectoryOutsideGit: session, repositoryCandidates: repositoryCandidates(session) } : {}
 }
 
 /**

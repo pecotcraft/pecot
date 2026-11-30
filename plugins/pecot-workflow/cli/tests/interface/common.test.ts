@@ -12,6 +12,7 @@ import type { ToolDefinition } from '../../src/commands/registry.js'
 import { exitWith } from '../../src/commands/tests/support.js'
 import { createMcpServer } from '../../src/mcp/server.js'
 import type { McpServerOptions } from '../../src/mcp/server.js'
+import { repositoryCandidates } from '../../src/mcp/session-directory.js'
 import type { CommandIo } from '@pecot/workflow-core/commands-shared/command-definition.js'
 import { stopWith } from '@pecot/workflow-core/commands-shared/command-stop.js'
 import { createOutput } from '@pecot/workflow-core/commands-shared/output.js'
@@ -383,11 +384,36 @@ it('セッションのディレクトリが Git リポジトリの外で directo
   await explains('Git リポジトリの外のセッションで動くサーバのテストです。`directory` を省略した場合に、`directory` を渡す案内を持つ `session-directory-unresolved` の失敗を返し、渡した場合はそのリポで動くことを確認します。')
   const session = stepSync('git の外のセッションのディレクトリを用意する', () => outsideGit())
   const { root } = stepSync('リポジトリを用意する', () => repositoryWithSubdirectory())
-  const omitted = await callWith({ sessionDirectoryOutsideGit: session }, {})
-  const passed = await callWith({ sessionDirectoryOutsideGit: session }, { directory: root })
+  const options = { sessionDirectoryOutsideGit: session, repositoryCandidates: [{ directory: root, repository: 'owner/repoA' }] }
+  const omitted = await callWith(options, {})
+  const passed = await callWith(options, { directory: root })
   stepSync('2 つの結果を確かめる', () => {
-    expect(omitted).toMatchObject({ isError: true, structured: { kind: 'session-directory-unresolved', detail: `cannot determine the target repository: the session directory ${session} is not in a Git repository\n  call where_show with directory: <path of the target Git repository>` } })
+    expect(omitted).toMatchObject({ isError: true, structured: { kind: 'session-directory-unresolved', detail: `cannot determine the target repository: the session directory ${session} is not in a Git repository\n  Git repositories directly under ${session}: ${root} (owner/repoA)\n  call where_show with directory: <path of the target Git repository>` } })
     expect(passed).toMatchObject({ isError: false, text: `${root} ${root}` })
+  })
+})
+
+it('セッションのディレクトリが Git リポジトリの外なら、instructions に directory の候補を並べる', async (context) => {
+  await verifies(context, 'PW-COMMON-39')
+  await explains('Git リポジトリの外のセッションで動くサーバのテストです。接続時の instructions に、直下の Git リポジトリのパスと remote の owner/name が含まれることを確認します。')
+  const session = stepSync('git の外のセッションのディレクトリを用意する', () => outsideGit())
+  const clone = stepSync('直下にリポジトリを用意する', () => {
+    const directory = path.join(session, 'repoA')
+    createGitRepository(undefined, directory)
+    gitForTest(directory, ['remote', 'add', 'origin', 'git@github.com:owner/repoA.git'])
+    return directory
+  })
+  const instructions = await step('候補を集めたサーバへつなぎ、instructions を読む', async () => {
+    const connected = await connectInMemory(createMcpServer([WHERE], { sessionDirectoryOutsideGit: session, repositoryCandidates: repositoryCandidates(session) }))
+    try {
+      return connected.client.getInstructions()
+    }
+    finally {
+      await connected.close()
+    }
+  })
+  stepSync('instructions を確かめる', () => {
+    expect(instructions).toContain(`The session directory ${session} is not in a Git repository. Git repositories directly under ${session}: ${clone} (owner/repoA).`)
   })
 })
 

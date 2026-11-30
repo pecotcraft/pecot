@@ -3104,7 +3104,10 @@ common_behaviors:
     statement: 'もし `directory` が Git リポジトリの外なら、ツールを動かさずに、`kind` が `git-unresolved` の失敗を返します'
   - id: PW-COMMON-36
     pattern: unwanted
-    statement: 'もし `directory` を省き、セッションのディレクトリが Git リポジトリの外なら、`kind` が `session-directory-unresolved` の失敗を返します。`detail` には、`call <ツール> with directory` の案内を入れます'
+    statement: 'もし `directory` を省き、セッションのディレクトリが Git リポジトリの外なら、`kind` が `session-directory-unresolved` の失敗を返します。`detail` には、セッションのディレクトリの直下の Git リポジトリの候補と、`call <ツール> with directory` の案内を入れます'
+  - id: PW-COMMON-39
+    pattern: state
+    statement: 'セッションのディレクトリが Git リポジトリの外にある間、サーバの instructions に、そのことと、直下の Git リポジトリのパスと remote の owner/name を並べます'
   - id: PW-COMMON-37
     pattern: ubiquitous
     statement: '常に、MCP のツールの呼び出しの後で、作業ディレクトリと環境変数を呼び出しの前の値に戻します'

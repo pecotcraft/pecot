@@ -43,7 +43,8 @@
 - 呼び出しが終われば、cwd と環境変数を呼び出しの前に戻す。`.env` から読み込んだ値も、次の呼び出しに残さない
 - `directory` が無いパス・ファイル・読めないディレクトリなら `invalid-input`、git の作業ツリーの外なら `git-unresolved` を返す
 - `directory` が無ければ、セッションのディレクトリで動く。そのディレクトリ（`CLAUDE_PROJECT_DIR`、無ければ cwd）が git の作業ツリーの外なら、`session-directory-unresolved` を返す
-- `session-directory-unresolved` の `detail` は、`call <tool> with directory: …` の形で `directory` を渡すよう案内する
+- `session-directory-unresolved` の `detail` は、`call <tool> with directory: …` の形で `directory` を渡すよう案内する。その前の行に、セッションのディレクトリの直下の Git リポジトリを、パスと remote の owner/name で並べる
+- セッションのディレクトリが git の作業ツリーの外なら、サーバは `instructions` の末尾に、そのことと同じ候補を足す。どれを使うかはサーバが決めず、エージェントが `directory` で渡す
 - 自分の `directory` を持つ 7 個（`session_show`・`worktree_*`・`workflow_install`・`workflow_doctor`）は、その値で同じように動く
 
 ## hooks のガードを持つツール
