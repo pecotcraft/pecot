@@ -71,14 +71,13 @@ GitHub は、公式の MCP サーバ（github-mcp-server）のツールで読み
 - 前提のツール（`issue_dependency_read`・`issue_dependency_write`）は、features の `issue_dependencies` で有効にする
 - `issue_write` が書かずに入力の画面へ回さないよう、features に `mcp_apps_disable_form_deferral` も足す
 - insiders のモードは使わない。`list_*` の結果が CSV のテキストになり、チェックのツールに渡せない
-- 既定の toolset に、次の toolset を足す
+- 既定の toolset のほかに、次の toolset を使う
   - `projects`: ボードを読み書きする（`projects_list`・`projects_write` など）
   - `actions`: github-ops を起動して結果を読む（`actions_run_trigger`・`get_job_logs` など）
   - `dependabot`・`code_security`・`secret_protection`: リリースの前に alert を読む（w-release だけが使う）
   - `labels`: 自動処理の起動ラベルを作る（`label_write`。w-onboarding だけが使う）
-- リモートのサーバは、次の URL でつなぐ。手元のサーバは `--features` と `--toolsets` に、同じ値を渡す
-  - `https://api.githubcopilot.com/mcp/?features=issue_dependencies,mcp_apps_disable_form_deferral`
-  - toolset は、`X-MCP-Toolsets` の header で足すか、`https://api.githubcopilot.com/mcp/x/<toolset>` を別の接続として足す
+- リモートのサーバは、全部の toolset を開く次の URL 1 本でつなぐ。手元のサーバは、`--toolsets all` と、同じ値の `--features` を渡す
+  - `https://api.githubcopilot.com/mcp/x/all?features=issue_dependencies,mcp_apps_disable_form_deferral`
 
 公式のツールが無い、または読み取りだけでつながっているときは、書かずに止める。利用者に、上の形で書き込みのできるサーバをつなぐよう伝える。
 

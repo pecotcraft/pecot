@@ -25,7 +25,7 @@ claude.ai のプロジェクトの coordinator が、pecot の流れでボード
 
 - claude.ai のプロジェクト。coordinator とスレッドが、claude.ai に入れたプラグインを読む
 - pecot-w（pecot-workflow）のプラグイン。スレッドが使う
-- GitHub 公式の MCP のコネクタ。coordinator がボード・Issue・PR・ブランチ・ファイルを読む
+- GitHub 公式の MCP のコネクタ `GitHub-projects`。coordinator とスレッドが、この 1 つでボード・Issue・PR・ブランチ・ファイル・Actions を読み書きする
 - 扱うリポに、pecot の action の雛形 `pecot-github-ops.yml` が入っていること。無ければ、スレッドで pecot-workflow の MCP ツール `workflow_install`（`name: "github-ops"`）を使って入れる
 
 ### 入れ方
@@ -33,6 +33,15 @@ claude.ai のプロジェクトの coordinator が、pecot の流れでボード
 1. claude.ai の **Customize > Plugins**（<https://claude.ai/customize/plugins>）を開く
 2. **Add > Add marketplace** に `pecotcraft/pecot` を入れる
 3. 一覧の `pecot-c` と `pecot-w` を入れる
+4. **Customize > Connectors**（<https://claude.ai/customize/connectors>）で **Add custom connector** を押す。次の名前と URL で足し、GitHub でサインインする
+   - 名前は `GitHub-projects` にする
+   - URL は次の 1 本にする
+
+     ```text
+     https://api.githubcopilot.com/mcp/x/all?features=issue_dependencies,mcp_apps_disable_form_deferral
+     ```
+
+コネクタは、足した後に始めた会話とスレッドで読まれます。要らないツールは、コネクタの設定で個別に切れます。
 
 ### 新しい版の受け取り方
 
