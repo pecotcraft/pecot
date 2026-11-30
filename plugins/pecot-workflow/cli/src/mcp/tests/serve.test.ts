@@ -171,6 +171,7 @@ function dependenciesOver(stdin: PassThrough, stderr: FakeTarget, serverTranspor
     environment: {},
     cwd: () => process.cwd(),
     changeDirectory: vi.fn(),
+    unsetEnvironment: vi.fn(),
     onShutdown: [],
     signals: { on: vi.fn(), exit: vi.fn() },
   }
@@ -328,6 +329,18 @@ describe('defaultDependencies', () => {
     stepSync('環境変数のキーと cwd を比べる', () => {
       expect(new Set(Object.keys(dependencies.environment))).toEqual(new Set(['CLAUDE_PLUGIN_ROOT', 'PLUGIN_ROOT', 'COPILOT_PLUGIN_ROOT', 'COPILOT_SESSION_CWD', 'CLAUDE_PROJECT_DIR']))
       expect(dependencies.cwd()).toBe(process.cwd())
+    })
+  })
+
+  it('unsetEnvironment は、実際にプロセスの環境変数を消す', async () => {
+    await explains('既定の依存を返す `defaultDependencies` のテストです。`unsetEnvironment` に名前を渡した場合に、実プロセスの環境変数からその名前が消えることを確認します。')
+    const name = 'PECOT_TEST_UNSET_ENVIRONMENT'
+    process.env['PECOT_TEST_UNSET_ENVIRONMENT'] = 'value'
+    stepSync('環境変数を消す', () => {
+      defaultDependencies().unsetEnvironment(name)
+    })
+    stepSync('消えたことを確かめる', () => {
+      expect(Object.hasOwn(process.env, name)).toBe(false)
     })
   })
 
@@ -570,6 +583,38 @@ describe('executeMcpServe のセッションのディレクトリ', () => {
     stepSync('サーバに渡したディレクトリを比べる', () => {
       expect(code).toBe(0)
       expect(received).toEqual([project === undefined && inGit ? undefined : session])
+    })
+  })
+
+  it.for([
+    { label: 'Copilot CLI の起動', copilot: true },
+    { label: 'Claude Code の起動', copilot: false },
+  ])('継いだ CLAUDE_PROJECT_DIR を消すのは、COPILOT_PLUGIN_ROOT があるときだけにする（$label）', async ({ copilot }) => {
+    await explains('セッションのディレクトリを扱う `executeMcpServe` のテストです。`COPILOT_PLUGIN_ROOT` がある場合だけ、Git の外の `CLAUDE_PROJECT_DIR` をプロセスから消し、移った先の Git リポジトリで判定することを確認します。')
+    const cwd = createGitRepository()
+    const inherited = makeTemporaryDirectory()
+    const received: (string | undefined)[] = []
+    const unsetEnvironment = vi.fn()
+    const [clientTransport, serverTransport] = InMemoryTransport.createLinkedPair()
+    const dependencies: McpServeDependencies = {
+      ...dependenciesOver(new PassThrough(), fakeTarget(), serverTransport),
+      environment: { CLAUDE_PROJECT_DIR: inherited, ...copilot && { COPILOT_PLUGIN_ROOT: makeTemporaryDirectory() } },
+      cwd: () => cwd,
+      unsetEnvironment,
+      createServer: (options) => {
+        received.push(options.sessionDirectoryOutsideGit)
+        return createMcpServer(TOOLS, options)
+      },
+    }
+    const code = stepSync('サーバを起動する', () => executeMcpServe(() => dependencies))
+    const client = new AttachingClient({ name: 'test-client', version: '0.0.0' })
+    await step('クライアントを接続する', async () => {
+      await client.connect(clientTransport)
+    })
+    stepSync('消した環境変数と、サーバに渡したディレクトリを比べる', () => {
+      expect(code).toBe(0)
+      expect(unsetEnvironment.mock.calls).toEqual(copilot ? [['CLAUDE_PROJECT_DIR']] : [])
+      expect(received).toEqual([copilot ? undefined : inherited])
     })
   })
 

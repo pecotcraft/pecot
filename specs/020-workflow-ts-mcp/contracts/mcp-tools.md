@@ -28,7 +28,7 @@
 | 5 | 中にあり、上のどれでもない | 決められない |
 
 - プラグインの root は、`PLUGIN_ROOT`（Agent Plugins 1.0 の仕様が約束する変数）と `CLAUDE_PLUGIN_ROOT` の指す先。cwd がどちらかの中にあれば「中」とする
-- `COPILOT_PLUGIN_ROOT` があるのは、Copilot CLI が起動したとき。そのときは、シェルから継いだ `CLAUDE_PROJECT_DIR` を使わない
+- `COPILOT_PLUGIN_ROOT` があるのは、Copilot CLI が起動したとき。そのときは、シェルから継いだ `CLAUDE_PROJECT_DIR` を使わない。起動時にサーバのプロセスから消すので、`directory` を省いた呼び出しも、移った先のリポで動く
 - 「中」は、実体パス（symlink を解決したもの）が同じか、その下にあること。相対パスの変数は、移る前の cwd を起点にして絶対パスへ直す。空の変数は無いものとして扱う
 - 移れなかったとき（権限など）、cwd を読めないとき、実体パスを解決できないときも「決められない」にする
 - 「決められない」ときもサーバは起動し、`tools/list` は 34 個を返す。`directory` に絶対パスを渡さない呼び出しは、コマンドを呼ばずに失敗の結果を返す。結果は、`cannot determine the target repository` で始まる理由と `exit code: 1` で、理由には `directory` を渡す案内が続く

@@ -16,6 +16,7 @@ import type { Outcome } from '../parity/run.js'
 import { readScenario } from '../parity/scenario.js'
 import { explains } from '../_helpers/explains.js'
 import { step, stepSync } from '../_helpers/step.js'
+import { verifies } from '../_helpers/verifies.js'
 
 const TEST_TIMEOUT_MS = 30_000
 const REASON = 'cannot determine the target repository: the server was started in the plugin directory'
@@ -27,6 +28,15 @@ function repositoryWithRemote(name: string): string {
 }
 
 // cwd をプラグインの root（別の remote を持つ git リポ）にして起動する。空文字の環境変数は無いものとして扱われる
+function repositoryWithBoard(name: string, number: number): string {
+  const directory = repositoryWithRemote(name)
+  writeTree(directory, {
+    [`.pecot/config/projects/github.com_acme_${String(number)}.json`]: JSON.stringify({ host: 'github.com', owner: 'acme', project: { number, id: 'PVT_test', fields: {} }, repositories: [{ owner: 'acme', name }] }),
+    '.pecot/config/projects/.active': `github.com_acme_${String(number)}.json\n`,
+  })
+  return directory
+}
+
 async function statusFrom(pluginRoot: string, environment: Readonly<Record<string, string>>): Promise<Outcome> {
   const base = readScenario('session-show-ok-no-issue')
   const variables = { CLAUDE_PLUGIN_ROOT: pluginRoot, CLAUDE_PROJECT_DIR: '', COPILOT_SESSION_CWD: '', COPILOT_PLUGIN_ROOT: '', PLUGIN_ROOT: '', ...environment }
@@ -83,6 +93,44 @@ describe('MCP のサーバのセッションのディレクトリ', () => {
       expect(outcome.golden).toMatchObject({ isError: true, structuredContent: { kind: 'session-directory-unresolved' } })
       expect(outcome.golden?.structuredContent['detail']).toContain(`${REASON} (`)
       expect(JSON.stringify(outcome.golden?.structuredContent)).not.toContain('inherited-repo')
+    })
+  })
+
+  it.for([
+    { label: '別のリポ', inGit: true },
+    { label: 'Git の外のディレクトリ', inGit: false },
+  ])('Copilot CLI の起動で、継いだ CLAUDE_PROJECT_DIR が$label でも、directory を省いた呼び出しは COPILOT_SESSION_CWD のリポで動く', { timeout: TEST_TIMEOUT_MS }, async ({ inGit }, context) => {
+    await verifies(context, 'PW-COMMON-41')
+    await explains('Copilot CLI から起動し、シェルから継いだ `CLAUDE_PROJECT_DIR` を持つ MCP のサーバのテストです。`directory` を省いて `project_list` を呼んだ場合に、`COPILOT_SESSION_CWD` のリポジトリのボードを返すことを確認します。')
+    const { pluginRoot, session, inherited } = stepSync('プラグインの root と、セッションのリポと、継いだディレクトリを用意する', () => ({
+      pluginRoot: repositoryWithRemote('plugin-root'),
+      session: repositoryWithBoard('session-repo', 1),
+      inherited: inGit ? repositoryWithBoard('inherited-repo', 2) : makeTemporaryDirectory('pecot-nogit-'),
+    }))
+    const environment = {
+      PATH: process.env['PATH'] ?? '/usr/bin:/bin',
+      HOME: makeTemporaryDirectory(),
+      CLAUDE_PLUGIN_ROOT: pluginRoot,
+      COPILOT_PLUGIN_ROOT: pluginRoot,
+      COPILOT_SESSION_CWD: session,
+      CLAUDE_PROJECT_DIR: inherited,
+      GIT_CEILING_DIRECTORIES: path.dirname(inherited),
+      GIT_CONFIG_NOSYSTEM: '1',
+      GIT_CONFIG_GLOBAL: '/dev/null',
+    }
+    const client = new AttachingClient({ name: 'test-client', version: '0.0.0' })
+    await step('サーバを起動して接続する', async () => {
+      await client.connect(new StdioClientTransport({ command: builtServer.command, args: [...builtServer.args], env: environment, cwd: pluginRoot, stderr: 'ignore' }))
+    })
+    let outcome: ToolOutcome
+    try {
+      outcome = await step('project_list ツールを directory なしで呼ぶ', async () => toolOutcomeOf(await client.callTool({ name: 'project_list', arguments: {} })))
+    }
+    finally {
+      await client.close()
+    }
+    stepSync('セッションのリポのボードが返ることを確かめる', () => {
+      expect(outcome.structured).toEqual({ projects: [{ name: 'github.com_acme_1', active: true }] })
     })
   })
 
