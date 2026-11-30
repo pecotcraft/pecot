@@ -19,7 +19,7 @@ import { PROJECT_INPUT } from '@pecot/workflow-core/commands-shared/command-stop
 import { createOutput } from '@pecot/workflow-core/commands-shared/output.js'
 import type { Output } from '@pecot/workflow-core/commands-shared/output.js'
 import { readBaseRecordAt } from '../infra/state-store.js'
-import { directorySchema } from './directory-option.js'
+import { directorySchema } from '@pecot/workflow-core/commands-shared/directory-option.js'
 import { SESSION_FINISH_TOOLS } from './session-finish.js'
 import { SESSION_START_TOOLS } from './session-start.js'
 
@@ -114,6 +114,7 @@ const SESSION_SHOW = defineTool({
   name: 'session_show',
   title: 'Show session',
   description: 'Show the branch, repository, work Issue, stack record, the base branch to compare against and the worktree of the session. Reads nothing on GitHub; read the Issue and the PRs stacked above with the official GitHub MCP',
+  hasOwnDirectory: true,
   input: z.object({ directory: directorySchema, project: PROJECT_INPUT }),
   output: SESSION_SHOW_OUTPUT,
   run: async (input, io: CommandIo) => {

@@ -1,6 +1,6 @@
 import require$$0 from 'process';
 import require$$0$1 from 'buffer';
-import { readFileSync, realpathSync, existsSync, readdirSync, writeFileSync, appendFileSync } from 'node:fs';
+import { readFileSync, realpathSync, existsSync, readdirSync, statSync, accessSync, constants as constants$5, writeFileSync, appendFileSync } from 'node:fs';
 import process$1 from 'node:process';
 import path from 'node:path';
 import { spawn, spawnSync } from 'node:child_process';
@@ -17190,8 +17190,53 @@ function unknownProjectMessage(project) {
     return `project config not found: ${project}\n${availableLine(listProjectConfigNames())}`;
 }
 
+// directory の入力の共有スキーマ。typer の exists=True・file_okay=False・dir_okay=True・resolve_path=True と同じ検証。
+const DIRECTORY_DESCRIPTION = 'Target Git repository (absolute or relative path)';
+function statOf(resolved) {
+    try {
+        // eslint-disable-next-line security/detect-non-literal-fs-filename -- 利用者が渡した directory の値
+        return statSync(resolved);
+    }
+    catch {
+        return undefined;
+    }
+}
+function isReadable(resolved) {
+    try {
+        accessSync(resolved, constants$5.R_OK);
+        return true;
+    }
+    catch {
+        return false;
+    }
+}
+function resolvedOf(value) {
+    try {
+        // eslint-disable-next-line security/detect-non-literal-fs-filename -- 利用者が渡した directory の値
+        return realpathSync(value);
+    }
+    catch {
+        return value;
+    }
+}
+/**
+在るディレクトリの実体の絶対パスを返す。誤りの文は typer 0.28（click.Path）と同じで、値は直す前の入力を repr で出す
+*/
+const directorySchema = string().transform((value, context) => {
+    const resolved = resolvedOf(value);
+    const stats = statOf(resolved);
+    const where = pythonStringRepr(value);
+    if (stats === undefined)
+        context.addIssue(`Directory ${where} does not exist.`);
+    else if (stats.isFile())
+        context.addIssue(`Directory ${where} is a file.`);
+    else if (!isReadable(resolved))
+        context.addIssue(`Directory ${where} is not readable.`);
+    return resolved;
+}).describe(DIRECTORY_DESCRIPTION);
+
 // MCP のツールの定義の型と defineTool()。ツールのファイルが import する。
-// registry.ts が TOOLS を持つために各ツールのファイルを import するので、循環を避けて定義をここに分ける。全ツールの入力に repo を合成する。
+// registry.ts が TOOLS を持つために各ツールのファイルを import するので、循環を避けて定義をここに分ける。全ツールの入力に repo と directory を合成する。
 /**
 ツールの途中で、決めた終了コードで止めるための例外。defineTool が包む run の 1 か所で捕まえて、戻り値の終了コードにする。
 `error:` の行は出さない（出す行は投げる前に書く）ので、PecotError・InvalidValueError・OsError・UsageError は継がない
@@ -17206,9 +17251,12 @@ class CommandExit extends BaseError {
     }
 }
 /**
-全ツールの入力に足す repo
+全ツールの入力に足す repo と directory。自分の入力として持つツールには、その項目を足さない
 */
-const GLOBAL_SHAPE = { repo: string().optional().describe('Target repository, given explicitly as \'owner/repo\'') };
+const GLOBAL_SHAPE = {
+    repo: string().optional().describe('Target repository, given explicitly as \'owner/repo\''),
+    directory: directorySchema.optional().describe('Target Git repository (absolute or relative path). Pass the path of its clone when the session directory is not in the target repository'),
+};
 object(GLOBAL_SHAPE);
 
 // コマンドが error の行を出して止める処理と、対象のリポから設定を選ぶ処理。全コマンドが共有する。
@@ -50605,29 +50653,29 @@ function error(message, properties = {}) {
 pecot-workflow の MCP のサーバの registry.ts が登録するツールの形。並びは registry と同じ
 */
 const TOOL_HINT_COMMANDS = [
-    { name: 'project_list', inputs: ['repo'] },
-    { name: 'project_check', inputs: ['method', 'owner', 'owner_type', 'title', 'project', 'changes', 'lanes', 'reads', 'repo'] },
-    { name: 'project_activate', inputs: ['project', 'owner', 'owner_type', 'host', 'reads', 'repo'] },
-    { name: 'project_link', inputs: ['repo', 'develop_branch', 'release_branch', 'changelog_file', 'package', 'clear_packages', 'release_type'] },
-    { name: 'project_get', inputs: ['key', 'repo'] },
-    { name: 'project_set', inputs: ['key', 'value', 'yes', 'repo'] },
-    { name: 'project_unset', inputs: ['key', 'repo'] },
-    { name: 'board_show', inputs: ['json', 'repo', 'reads'] },
-    { name: 'board_check', inputs: ['method', 'owner', 'project_number', 'issue_number', 'item_owner', 'item_repo', 'updated_field', 'project', 'reads', 'repo'] },
-    { name: 'issue_check', inputs: ['method', 'project', 'issues', 'reads', 'repo'] },
-    { name: 'issue_dependency_check', inputs: ['method', 'owner', 'repo', 'issue_number', 'type', 'related_owner', 'related_repo', 'related_issue_number', 'wait', 'reason', 'project', 'reads'] },
-    { name: 'issue_comment_check', inputs: ['method', 'owner', 'repo', 'issue_number', 'comment_id', 'body', 'template', 'template_text', 'reads'] },
-    { name: 'session_start', inputs: ['issue_ref', 'base', 'sha', 'stacked_on', 'title', 'reads', 'repo'] },
+    { name: 'project_list', inputs: ['repo', 'directory'] },
+    { name: 'project_check', inputs: ['method', 'owner', 'owner_type', 'title', 'project', 'changes', 'lanes', 'reads', 'repo', 'directory'] },
+    { name: 'project_activate', inputs: ['project', 'owner', 'owner_type', 'host', 'reads', 'repo', 'directory'] },
+    { name: 'project_link', inputs: ['repo', 'develop_branch', 'release_branch', 'changelog_file', 'package', 'clear_packages', 'release_type', 'directory'] },
+    { name: 'project_get', inputs: ['key', 'repo', 'directory'] },
+    { name: 'project_set', inputs: ['key', 'value', 'yes', 'repo', 'directory'] },
+    { name: 'project_unset', inputs: ['key', 'repo', 'directory'] },
+    { name: 'board_show', inputs: ['json', 'repo', 'reads', 'directory'] },
+    { name: 'board_check', inputs: ['method', 'owner', 'project_number', 'issue_number', 'item_owner', 'item_repo', 'updated_field', 'project', 'reads', 'repo', 'directory'] },
+    { name: 'issue_check', inputs: ['method', 'project', 'issues', 'reads', 'repo', 'directory'] },
+    { name: 'issue_dependency_check', inputs: ['method', 'owner', 'repo', 'issue_number', 'type', 'related_owner', 'related_repo', 'related_issue_number', 'wait', 'reason', 'project', 'reads', 'directory'] },
+    { name: 'issue_comment_check', inputs: ['method', 'owner', 'repo', 'issue_number', 'comment_id', 'body', 'template', 'template_text', 'reads', 'directory'] },
+    { name: 'session_start', inputs: ['issue_ref', 'base', 'sha', 'stacked_on', 'title', 'reads', 'repo', 'directory'] },
     { name: 'session_show', inputs: ['directory', 'project', 'repo'] },
-    { name: 'session_finish', inputs: ['pr_ref', 'project', 'reads', 'repo'] },
-    { name: 'pr_check', inputs: ['method', 'owner', 'repo', 'title', 'head', 'base', 'draft', 'body', 'pullNumber', 'merge_method', 'expectedHeadSha', 'template', 'template_text', 'screenshot', 'project', 'reads'] },
-    { name: 'pr_restack', inputs: ['check', 'continue', 'abort', 'project', 'reads', 'repo'] },
-    { name: 'release_check', inputs: ['params', 'project', 'reads', 'repo'] },
+    { name: 'session_finish', inputs: ['pr_ref', 'project', 'reads', 'repo', 'directory'] },
+    { name: 'pr_check', inputs: ['method', 'owner', 'repo', 'title', 'head', 'base', 'draft', 'body', 'pullNumber', 'merge_method', 'expectedHeadSha', 'template', 'template_text', 'screenshot', 'project', 'reads', 'directory'] },
+    { name: 'pr_restack', inputs: ['check', 'continue', 'abort', 'project', 'reads', 'repo', 'directory'] },
+    { name: 'release_check', inputs: ['params', 'project', 'reads', 'repo', 'directory'] },
     { name: 'worktree_add', inputs: ['directory', 'base', 'path', 'no_copy', 'no_link', 'setup', 'allow_existing_branch', 'project', 'repo'] },
     { name: 'worktree_remove', inputs: ['name', 'directory', 'force', 'keep_branch', 'repo'] },
     { name: 'worktree_init', inputs: ['directory', 'repo'] },
     { name: 'worktree_link', inputs: ['directory', 'force', 'all', 'repo'] },
-    { name: 'branch_check', inputs: ['owner', 'repo', 'issue', 'branch', 'base', 'project', 'reads'] },
+    { name: 'branch_check', inputs: ['owner', 'repo', 'issue', 'branch', 'base', 'project', 'reads', 'directory'] },
     { name: 'workflow_install', inputs: ['name', 'check', 'force', 'directory', 'reads', 'repo'] },
     { name: 'workflow_doctor', inputs: ['name', 'project', 'directory', 'reads', 'repo'] },
 ];

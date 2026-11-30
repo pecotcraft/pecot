@@ -1,5 +1,7 @@
 // 全ツールに共通の振る舞い（PW-COMMON-*）を、見本のツールを MCP のサーバに載せて確かめる。
 /* eslint-disable @typescript-eslint/prefer-readonly-parameter-types -- 定義の型は readonly にできない */
+/* eslint-disable security/detect-non-literal-fs-filename -- 触るのは一時ディレクトリ配下のみ */
+import { realpathSync, writeFileSync } from 'node:fs'
 import path from 'node:path'
 
 import { z } from 'zod'
@@ -8,6 +10,9 @@ import { it, expect } from 'vitest'
 import { defineTool } from '../../src/commands/registry.js'
 import type { ToolDefinition } from '../../src/commands/registry.js'
 import { exitWith } from '../../src/commands/tests/support.js'
+import { createMcpServer } from '../../src/mcp/server.js'
+import type { McpServerOptions } from '../../src/mcp/server.js'
+import { repositoryCandidates } from '../../src/mcp/session-directory.js'
 import type { CommandIo } from '@pecot/workflow-core/commands-shared/command-definition.js'
 import { stopWith } from '@pecot/workflow-core/commands-shared/command-stop.js'
 import { createOutput } from '@pecot/workflow-core/commands-shared/output.js'
@@ -19,7 +24,7 @@ import { setEnvironment, useIsolatedEnvironment } from '../../../../../libs/work
 import { createGitRepository, gitForTest } from '../../../../../libs/workflow-core/tests/_helpers/git-repository.js'
 import { makeTemporaryDirectory, writeTree } from '../../../../../libs/workflow-core/tests/_helpers/temporary.js'
 import { explains } from '../_helpers/explains.js'
-import { callToolOnce } from '../_helpers/mcp-client.js'
+import { callToolOnce, connectInMemory, toolOutcomeOf } from '../_helpers/mcp-client.js'
 import type { ToolOutcome } from '../_helpers/mcp-client.js'
 import { verifies } from '../_helpers/verifies.js'
 import { step, stepSync } from '../_helpers/step.js'
@@ -286,5 +291,138 @@ it('成功して結果の行を出さないと、標準出力の最初の空で�
   const result = await step('標準出力だけに書くツールを動かす', () => call(STDOUT_ONLY))
   stepSync('最初の text を確かめる', () => {
     expect(result.text).toBe('first')
+  })
+})
+
+// 動いた場所を結果の文に出す見本。作業ディレクトリと CLAUDE_PROJECT_DIR を出す
+const WHERE = defineTool({
+  name: 'where_show',
+  title: 'Test tool',
+  description: '動いた場所を出す',
+  input: z.object({}),
+  output: z.strictObject({}),
+  run: async (_input, io) => {
+    state.started += 1
+    io.stdout(`${process.cwd()} ${process.env['CLAUDE_PROJECT_DIR'] ?? '-'}\n`)
+    return await exitWith(0)
+  },
+})
+
+async function callWith(options: Readonly<McpServerOptions>, arguments_: Readonly<Record<string, unknown>>): Promise<ToolOutcome> {
+  state.started = 0
+  return await step('サーバの options を変えて where_show を呼ぶ', async () => {
+    const connected = await connectInMemory(createMcpServer([WHERE], options))
+    try {
+      return toolOutcomeOf(await connected.client.callTool({ name: WHERE.name, arguments: { ...arguments_ } }))
+    }
+    finally {
+      await connected.close()
+    }
+  })
+}
+
+// git のリポと、その下のディレクトリ。比べる値は実体のパスにする
+function repositoryWithSubdirectory(): { readonly root: string, readonly sub: string } {
+  const repository = realpathSync(createGitRepository())
+  const sub = path.join(repository, 'src')
+  writeTree(repository, { 'src/.keep': '' })
+  return { root: repository, sub }
+}
+
+it('directory を渡すと、呼び出しの間だけその Git リポジトリのルートを作業ディレクトリと CLAUDE_PROJECT_DIR にして動き、後で戻す', async (context) => {
+  await verifies(context, 'PW-COMMON-33')
+  await verifies(context, 'PW-COMMON-38')
+  await explains('全ツールに共通の `directory` の入力のテストです。リポの下のディレクトリを相対パスで渡した場合に、リポのルートで動き、呼び出しの後で作業ディレクトリと環境変数が元に戻ることを確認します。')
+  const { root, sub } = stepSync('下にディレクトリを持つリポジトリを用意する', () => repositoryWithSubdirectory())
+  const before = { cwd: process.cwd(), projectDirectory: process.env['CLAUDE_PROJECT_DIR'] }
+  const result = await step('相対パスの directory で見本のツールを動かす', () => call(WHERE, { directory: path.relative(process.cwd(), sub) }))
+  stepSync('動いた場所と戻った値を確かめる', () => {
+    expect(result).toEqual({ isError: false, structured: {}, text: `${root} ${root}` })
+    expect({ cwd: process.cwd(), projectDirectory: process.env['CLAUDE_PROJECT_DIR'] }).toEqual(before)
+  })
+})
+
+it('directory を省くと、セッションのディレクトリで動く', async (context) => {
+  await verifies(context, 'PW-COMMON-34')
+  await explains('全ツールに共通の `directory` の入力のテストです。`directory` を省略した場合に、作業ディレクトリと `CLAUDE_PROJECT_DIR` を変えずに、セッションのディレクトリで動くことを確認します。')
+  const result = await step('directory を省いて見本のツールを動かす', () => call(WHERE))
+  stepSync('動いた場所を確かめる', () => {
+    expect(result.text).toBe(`${process.cwd()} ${process.env['CLAUDE_PROJECT_DIR'] ?? '-'}`)
+  })
+})
+
+it.for([{ name: '無いパス' }, { name: 'ファイル' }])('directory が $name だと、ツールを動かさずに入力の誤りとして失敗する', async ({ name }, context) => {
+  await verifies(context, 'PW-COMMON-35')
+  await explains(`全ツールに共通の \`directory\` の入力の検証のテストです。\`directory\` に${name}を渡した場合に、ツールを動かさずに \`kind\` が \`invalid-input\` の失敗を返すことを確認します。`)
+  const directory = stepSync(`${name}を用意する`, () => {
+    const parent = makeTemporaryDirectory('pecot-directory-')
+    const target = path.join(parent, 'target')
+    if (name === 'ファイル') writeFileSync(target, '')
+    return target
+  })
+  const result = await step('見本のツールを動かす', () => call(WHERE, { directory }))
+  stepSync('失敗の kind と detail、ツールの本体が動いていないことを確かめる', () => {
+    expect(result).toMatchObject({ isError: true, structured: { kind: 'invalid-input' } })
+    expect(result.structured['detail']).toMatch(/^invalid input: directory: /u)
+    expect(state.started).toBe(0)
+  })
+})
+
+it('directory が Git リポジトリの外だと、ツールを動かさずに kind が git-unresolved の失敗を返す', async (context) => {
+  await verifies(context, 'PW-COMMON-36')
+  await explains('全ツールに共通の `directory` の入力のテストです。Git リポジトリの外のディレクトリを渡した場合に、ツールを動かさずに `kind` が `git-unresolved` の失敗を返すことを確認します。')
+  const directory = stepSync('git の外のディレクトリを用意する', () => realpathSync(outsideGit()))
+  const result = await step('見本のツールを動かす', () => call(WHERE, { directory }))
+  stepSync('失敗の kind と detail、ツールの本体が動いていないことを確かめる', () => {
+    expect(result).toMatchObject({ isError: true, structured: { kind: 'git-unresolved', detail: `directory ${directory} is not in a Git repository` } })
+    expect(state.started).toBe(0)
+  })
+})
+
+it('セッションのディレクトリが Git リポジトリの外で directory を省くと、directory を渡す案内を入れて失敗し、渡すと動く', async (context) => {
+  await verifies(context, 'PW-COMMON-37')
+  await explains('Git リポジトリの外のセッションで動くサーバのテストです。`directory` を省略した場合に、`directory` を渡す案内を持つ `session-directory-unresolved` の失敗を返し、渡した場合はそのリポで動くことを確認します。')
+  const session = stepSync('git の外のセッションのディレクトリを用意する', () => outsideGit())
+  const { root } = stepSync('リポジトリを用意する', () => repositoryWithSubdirectory())
+  const options = { sessionDirectoryOutsideGit: session, repositoryCandidates: [{ directory: root, repository: 'owner/repoA' }] }
+  const omitted = await callWith(options, {})
+  const passed = await callWith(options, { directory: root })
+  stepSync('2 つの結果を確かめる', () => {
+    expect(omitted).toMatchObject({ isError: true, structured: { kind: 'session-directory-unresolved', detail: `cannot determine the target repository: the session directory ${session} is not in a Git repository\n  Git repositories directly under ${session}: ${root} (owner/repoA)\n  call where_show with directory: <path of the target Git repository>` } })
+    expect(passed).toMatchObject({ isError: false, text: `${root} ${root}` })
+  })
+})
+
+it('セッションのディレクトリが Git リポジトリの外なら、instructions に directory の候補を並べる', async (context) => {
+  await verifies(context, 'PW-COMMON-40')
+  await explains('Git リポジトリの外のセッションで動くサーバのテストです。接続時の instructions に、直下の Git リポジトリのパスと remote の owner/name が含まれることを確認します。')
+  const session = stepSync('git の外のセッションのディレクトリを用意する', () => outsideGit())
+  const clone = stepSync('直下にリポジトリを用意する', () => {
+    const directory = path.join(session, 'repoA')
+    createGitRepository(undefined, directory)
+    gitForTest(directory, ['remote', 'add', 'origin', 'git@github.com:owner/repoA.git'])
+    return directory
+  })
+  const instructions = await step('候補を集めたサーバへつなぎ、instructions を読む', async () => {
+    const connected = await connectInMemory(createMcpServer([WHERE], { sessionDirectoryOutsideGit: session, repositoryCandidates: repositoryCandidates(session) }))
+    try {
+      return connected.client.getInstructions()
+    }
+    finally {
+      await connected.close()
+    }
+  })
+  stepSync('instructions を確かめる', () => {
+    expect(instructions).toContain(`The session directory ${session} is not in a Git repository. Git repositories directly under ${session}: ${clone} (owner/repoA).`)
+  })
+})
+
+it('サーバが起動時にセッションのディレクトリを決められなくても、directory に絶対パスを渡すと、そのリポで動く', async (context) => {
+  await verifies(context, 'PW-COMMON-39')
+  await explains('起動時に対象のリポを決められなかったサーバのテストです。`directory` に絶対パスを渡した場合に、起動時の理由で止まらず、そのリポのルートで動くことを確認します。')
+  const { root } = stepSync('リポジトリを用意する', () => repositoryWithSubdirectory())
+  const result = await callWith({ unavailableReason: 'cannot determine the target repository: test' }, { directory: root })
+  stepSync('動いた場所を確かめる', () => {
+    expect(result).toMatchObject({ isError: false, text: `${root} ${root}` })
   })
 })

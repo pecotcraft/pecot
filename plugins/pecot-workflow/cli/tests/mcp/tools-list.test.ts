@@ -160,7 +160,19 @@ describe('tools/list', () => {
     const entry = generated.entries.find(item => item.surfaces.mcp.tool === command.name)
     stepSync('入力を定義書と比べる', () => {
       expect(entry).toBeDefined()
-      expect(normalizeInput(tool.inputSchema, command.name, command.hasOwnRepo)).toEqual(entry?.input)
+      expect(normalizeInput(tool.inputSchema, command.name, command)).toEqual(entry?.input)
+    })
+  })
+
+  // 自分の directory を必須の入力にするツール
+  const REQUIRED_DIRECTORY: ReadonlySet<string> = new Set(['session_show', 'worktree_add', 'worktree_remove', 'worktree_init', 'worktree_link'])
+
+  it.for(TOOLS.map(command => ({ name: command.name, required: REQUIRED_DIRECTORY.has(command.name) })))('$name の入力は、対象の Git リポを指す文字列の directory を持つ', async ({ name, required }) => {
+    await explains(`\`${name}\` の入力のテストです。\`tools/list\` が返す入力に文字列の \`directory\` があり、自分の \`directory\` を必須にする 5 個のツールのほかは省略できることを確認します。`)
+    const tool = stepSync('ツールの項目を取る', () => toolOf(name))
+    stepSync('directory の型と必須を見る', () => {
+      expect(tool.inputSchema.properties?.['directory']).toMatchObject({ type: 'string' })
+      expect((tool.inputSchema.required ?? []).includes('directory')).toBe(required)
     })
   })
 

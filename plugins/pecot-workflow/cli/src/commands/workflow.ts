@@ -16,7 +16,7 @@ import type { ToolDefinition } from '@pecot/workflow-core/commands-shared/comman
 import { commandHint, hinted, inputHint, inputNameHint, placeholder } from '@pecot/workflow-core/commands-shared/command-hint.js'
 import type { HintedText } from '@pecot/workflow-core/commands-shared/command-hint.js'
 import { stopWith } from '@pecot/workflow-core/commands-shared/command-stop.js'
-import { directorySchema } from './directory-option.js'
+import { directorySchema } from '@pecot/workflow-core/commands-shared/directory-option.js'
 import { parseOfficial } from './official-reads.js'
 import { autoSetupOf, COMMIT, LABEL, LABEL_READ, settingNamesOf, WORKFLOW_LIST } from './official-reads-release.js'
 import type { AutoSetupRead } from './official-reads-release.js'
@@ -80,6 +80,7 @@ const workflowInstallCommand = defineTool({
   title: 'Install workflow template',
   writes: { destructive: true, idempotent: false },
   description: 'Write a GitHub Actions workflow template of pecot into the repository',
+  hasOwnDirectory: true,
   input: z.strictObject({
     name: NAME_INPUT,
     check: z.boolean().default(false).describe('Write nothing; check that the file in the repository has the version of the bundled template'),
@@ -311,6 +312,7 @@ const workflowDoctorCommand = defineTool({
   name: 'workflow_doctor',
   title: 'Check workflow setup',
   description: 'Check that the repository has the workflow file and the settings it needs. The secrets and variables come from the workflow-doctor operation of github-ops in reads.settings; without it they are skipped. For auto, it also checks the trigger label, the project config, the board workflows and the CI workflow names',
+  hasOwnDirectory: true,
   input: z.strictObject({
     name: NAME_INPUT,
     project: z.string().optional().describe('auto only: name of a project config under .pecot/config/projects of the repository (default: auto_project of reads.settings, then the config that has the repository)'),

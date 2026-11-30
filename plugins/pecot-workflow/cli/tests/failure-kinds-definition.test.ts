@@ -28,12 +28,11 @@ const actionsAuthored = AuthoredSchema.parse(parseYaml(readFileSync(ACTIONS_AUTH
 const allEntries = [...Object.values(authored.entries), ...Object.values(actionsAuthored.entries)]
 const definedKinds = new Set(allEntries.flatMap(entry => entry.exit_status.map(element => element.kind)))
 
-// MCP のサーバがどのツールでも返す名前。想定外の例外・入力の検証の誤り・セッションのディレクトリの未決定
-const UNIVERSAL: readonly string[] = [
-  'other',
-  'invalid-input',
-  'session-directory-unresolved',
-]
+// MCP のサーバがツールの外で返す名前。セッションのディレクトリの未決定と、git の外の directory
+const FROM_SERVER: ReadonlySet<string> = new Set(['session-directory-unresolved', 'git-unresolved'])
+
+// MCP のサーバがどのツールでも返す名前。想定外の例外・入力の検証の誤りと、サーバがツールの外で返す名前
+const UNIVERSAL: readonly string[] = ['other', 'invalid-input', ...FROM_SERVER]
 
 // 型からは返りうるが、引数の値や呼ぶ順で実際には返らない所（ファイル・名前・項目）
 const UNREACHABLE: readonly { readonly file: string, readonly kinds: readonly string[], readonly ids: readonly string[] }[] = [
@@ -81,7 +80,7 @@ describe('FAILURE_KINDS', () => {
 
 describe('項目ごとの exit_status', () => {
   it('どのツールでも返りうる名前を、すべての項目が持つ', async () => {
-    await explains('定義書の項目ごとの `exit_status` のテストです。`other`・`invalid-input`・`session-directory-unresolved` の 3 つの名前を、すべての項目が持つことを確認します。')
+    await explains('定義書の項目ごとの `exit_status` のテストです。どのツールでも返りうる 4 つの名前（`other`・`git-unresolved` など）を、すべての項目が持つことを確認します。')
     const missing = stepSync('項目が持たない共通の名前を集める', () => entries.flatMap(([id]) => UNIVERSAL.filter(kind => !kindsOf(id).has(kind)).map(kind => `${id} ${kind}`)))
     stepSync('持たない名前が無いことを比べる', () => {
       expect(missing).toEqual([])
@@ -120,11 +119,11 @@ describe('項目ごとの exit_status', () => {
   })
 
   it('例外から決まらない名前は、ツールがどこかで返す', async () => {
-    await explains('定義書の項目ごとの `exit_status` のテストです。例外のクラスから決まらない失敗の名前が、定義書にあるものはすべて、いずれかのツールの実装で返されることを確認します。')
+    await explains('定義書の項目ごとの `exit_status` のテストです。例外のクラスとサーバから決まらない失敗の名前が、定義書にあるものはすべて、いずれかのツールの実装で返されることを確認します。')
     const unused = stepSync('どのツールも返さない名前を集める', () => entries.flatMap(([id, entry]) => {
       const kinds = new Set((returned.get(id) ?? []).map(({ kind }) => kind))
       return [...new Set(entry.exit_status.map(row => row.kind))]
-        .filter(kind => !KINDS_FROM_EXCEPTIONS.has(kind) && kind !== 'session-directory-unresolved' && !kinds.has(kind))
+        .filter(kind => !KINDS_FROM_EXCEPTIONS.has(kind) && !FROM_SERVER.has(kind) && !kinds.has(kind))
         .map(kind => `${id} ${kind}`)
     }))
     stepSync('返さない名前が無いことを比べる', () => {

@@ -1,8 +1,9 @@
 // サーバが起動のときに移る、セッションのディレクトリの判定。
 // GitHub Copilot CLI は、プラグインのサーバをプラグインの root を cwd にして起動する。
-import { statSync } from 'node:fs'
+import { readdirSync, statSync } from 'node:fs'
 import path from 'node:path'
 
+import { gitToplevel, primaryRemoteRepository } from '@pecot/workflow-core/infra/git.js'
 import { normalizePath, resolveRealPath } from '@pecot/workflow-core/infra/paths.js'
 
 /**
@@ -97,6 +98,48 @@ export function resolveSessionDirectory(environment: Readonly<Record<string, str
   if (project !== undefined && valueOf(environment, 'COPILOT_PLUGIN_ROOT') === undefined) return moveOrUnusable('CLAUDE_PROJECT_DIR', project, cwd)
   return {
     kind: 'undetermined',
-    reason: `${UNDETERMINED_PREFIX}: the server was started in the plugin directory (${cwd}) and the host passed no session directory (COPILOT_SESSION_CWD); upgrade GitHub Copilot CLI to 1.0.106 or later, or start the server in the target repository`,
+    reason: `${UNDETERMINED_PREFIX}: the server was started in the plugin directory (${cwd}) and the host passed no session directory (COPILOT_SESSION_CWD); upgrade GitHub Copilot CLI to 1.0.106 or later, start the server in the target repository, or pass directory to the tool`,
   }
+}
+
+/**
+Git の外のセッションのディレクトリの直下にある、Git リポジトリのルート。repository は主の remote の owner/name で、読めなければ省く
+*/
+export interface RepositoryCandidate {
+  readonly directory: string
+  readonly repository?: string
+}
+
+function childDirectories(session: string): readonly string[] {
+  try {
+    // eslint-disable-next-line security/detect-non-literal-fs-filename -- ホストが渡したセッションのディレクトリの直下を読む
+    return readdirSync(session, { withFileTypes: true }).filter(entry => entry.isDirectory() && !entry.name.startsWith('.')).map(entry => path.join(session, entry.name)).toSorted((left, right) => left.localeCompare(right))
+  }
+  catch {
+    return []
+  }
+}
+
+function isRepositoryRoot(directory: string): boolean {
+  const root = gitToplevel({ cwd: directory, stripGitEnvironment: true })
+  return root !== undefined && resolveRealPath(root) === resolveRealPath(directory)
+}
+
+/**
+セッションのディレクトリの直下の Git リポジトリを、名前の順に返す。どれを使うかは決めず、エージェントに directory の候補として見せる
+*/
+export function repositoryCandidates(session: string): readonly RepositoryCandidate[] {
+  return childDirectories(session).filter(directory => isRepositoryRoot(directory)).map((directory) => {
+    const remote = primaryRemoteRepository(directory)
+    return remote === undefined ? { directory } : { directory, repository: `${remote.owner}/${remote.repository}` }
+  })
+}
+
+/**
+候補を 1 行の文にする。候補が無ければ undefined
+*/
+export function candidatesLine(session: string, candidates: readonly RepositoryCandidate[]): string | undefined {
+  if (candidates.length === 0) return undefined
+  const listed = candidates.map(candidate => candidate.repository === undefined ? candidate.directory : `${candidate.directory} (${candidate.repository})`).join(', ')
+  return `Git repositories directly under ${session}: ${listed}`
 }

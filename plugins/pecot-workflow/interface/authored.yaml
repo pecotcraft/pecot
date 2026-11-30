@@ -3,7 +3,7 @@ plugin: pecot-workflow
 prose: ja
 environment:
   - name: CLAUDE_PROJECT_DIR
-    effect: 'あれば、プロジェクトのルートにします。git の toplevel より先に使います。設定ファイル・アクティブなプロジェクトの設定・作業ディレクトリは、この下で探します。MCP のサーバは、起動時に、次の 3 つがそろうとこのディレクトリへ移ります。サーバがプラグインのディレクトリの中で起動されたこと、`COPILOT_SESSION_CWD` が無いこと、`COPILOT_PLUGIN_ROOT` が無いことです。`COPILOT_PLUGIN_ROOT` があるときは、この値を使いません。GitHub Copilot CLI を起動したシェルから引き継いだ値だからです。'
+    effect: 'あれば、プロジェクトのルートにします。git の toplevel より先に使います。設定ファイル・アクティブなプロジェクトの設定・作業ディレクトリは、この下で探します。MCP のサーバは、起動時に、次の 3 つがそろうとこのディレクトリへ移ります。サーバがプラグインのディレクトリの中で起動されたこと、`COPILOT_SESSION_CWD` が無いこと、`COPILOT_PLUGIN_ROOT` が無いことです。`COPILOT_PLUGIN_ROOT` があるときは、この値を使わず、起動時にサーバのプロセスから消します。GitHub Copilot CLI を起動したシェルから引き継いだ値だからです。MCP のツールに `directory` を渡すと、サーバは呼び出しの間だけ、この変数をその Git リポジトリのルートにします。`directory` を省き、この値が Git リポジトリの外なら、ツールは `kind` が `session-directory-unresolved` の失敗を返します。'
   - name: CLAUDE_PLUGIN_ROOT
     effect: 'プラグインのディレクトリの場所です。MCP のサーバは、起動時に、作業ディレクトリがこのディレクトリか `PLUGIN_ROOT` のディレクトリの中にあるかどうかを見ます。中にあれば、ホストがサーバをセッションのディレクトリではなくプラグインのディレクトリで起動したとみなします。'
   - name: PLUGIN_ROOT
@@ -11,7 +11,7 @@ environment:
   - name: COPILOT_PLUGIN_ROOT
     effect: 'MCP のサーバが起動時に読み、値があるかどうかだけを見ます。あれば、GitHub Copilot CLI がサーバを起動したとみなし、セッションのディレクトリを決めるのに `CLAUDE_PROJECT_DIR` を使いません。空の値は無視します。'
   - name: COPILOT_SESSION_CWD
-    effect: 'MCP のサーバが起動時に読みます。サーバがプラグインのディレクトリ（`CLAUDE_PLUGIN_ROOT`）の中で起動されたときに、起動時に 1 回だけこのディレクトリへ移り、セッションのディレクトリとして扱います。`CLAUDE_PROJECT_DIR` より先に使います。値が既にあるディレクトリでないと、どのツールも `kind` が `session-directory-unresolved` の失敗を返します。`detail` には、変数の名前と値が出ます。この変数が無い 1.0.106 より古い GitHub Copilot CLI でも、どのツールも同じ `kind` の失敗を返します。`detail` は、アップグレードを求めます。空の値は無視します。'
+    effect: 'MCP のサーバが起動時に読みます。サーバがプラグインのディレクトリ（`CLAUDE_PLUGIN_ROOT`）の中で起動されたときに、起動時に 1 回だけこのディレクトリへ移り、セッションのディレクトリとして扱います。`CLAUDE_PROJECT_DIR` より先に使います。値が既にあるディレクトリでないと、`directory` に絶対パスを渡さない呼び出しは、`kind` が `session-directory-unresolved` の失敗を返します。`detail` には、変数の名前と値が出ます。この変数が無い 1.0.106 より古い GitHub Copilot CLI でも、同じ呼び出しは同じ `kind` の失敗を返します。`detail` は、アップグレードか `directory` を渡すことを求めます。空の値は無視します。'
   - name: CLAUDE_PLUGIN_DATA
     effect: '絶対パスのときに、データディレクトリになります。`PLUGIN_DATA`・`XDG_DATA_HOME`・`HOME` より先に使う、最初の候補です。場所を調べるだけでは、ディレクトリを作りません。'
   - name: PLUGIN_DATA
@@ -60,10 +60,12 @@ entries:
         when: '引数の形が誤っています。'
       - kind: project-root-not-found
         when: 'プロジェクトのルートを決められません。'
+      - kind: git-unresolved
+        when: '`directory` が Git リポジトリの外です。'
       - kind: other
         when: 'ほかの名前に当たらない失敗です。ツールの想定外の例外も含みます。'
       - kind: session-directory-unresolved
-        when: 'サーバがセッションのディレクトリを決められず、ツールを動かしません。'
+        when: '`directory` を省き、セッションのディレクトリが Git リポジトリの外です。ツールを動かしません。サーバが起動時にセッションのディレクトリを決められず、`directory` に絶対パスを渡さないときも含みます。`directory` の Git リポジトリのルートへ移れないときも同じです。'
     on_error: default
     effects:
       - target: file
@@ -146,10 +148,12 @@ entries:
         when: '`repo` が `owner/repo` の形でないか、ほかの引数の誤りがあります。'
       - kind: project-root-not-found
         when: 'プロジェクトのルートを決められません。'
+      - kind: git-unresolved
+        when: '`directory` が Git リポジトリの外です。'
       - kind: other
         when: 'ほかの名前に当たらない失敗です。ツールの想定外の例外も含みます。'
       - kind: session-directory-unresolved
-        when: 'サーバがセッションのディレクトリを決められず、ツールを動かしません。'
+        when: '`directory` を省き、セッションのディレクトリが Git リポジトリの外です。ツールを動かしません。サーバが起動時にセッションのディレクトリを決められず、`directory` に絶対パスを渡さないときも含みます。`directory` の Git リポジトリのルートへ移れないときも同じです。'
     on_error: default
     effects:
       - target: file
@@ -217,7 +221,7 @@ entries:
       - '前提の上にスタックするときは、`base` は前提のブランチでなければなりません。スタックしないときは、`base` を省くと、リポの既定のブランチから作られるため、開発ブランチを明示するよう求めます。'
       - 'スタックするときは、スタック先の Issue を `stacked_on` に返します。`session_start` に渡します。'
       - 'ブランチ名が `/<Issue の番号>` で終わるか、リポが設定の `repositories` にあるかを見ます。'
-      - '作業ディレクトリの git remote が Issue のリポと違うときは、そのリポの worktree へ移るよう `repository-mismatch` の項目で案内します。'
+      - '`directory`（省くとセッションのディレクトリ）の git remote が Issue のリポと違うときは、`repository-mismatch` の項目を返します。そのリポの clone を `directory` に渡して呼び直すよう案内します。'
       - '外れた所が無ければ、成功の結果の文は `ok` です。あれば、最初の外れた所の `<引数>: <内容>` です。'
     stdin: none
     output:
@@ -235,10 +239,12 @@ entries:
         when: '引数の形が誤っています。'
       - kind: project-root-not-found
         when: 'プロジェクトのルートを決められません。'
+      - kind: git-unresolved
+        when: '`directory` が Git リポジトリの外です。'
       - kind: other
         when: 'ほかの名前に当たらない失敗です。ツールの想定外の例外も含みます。'
       - kind: session-directory-unresolved
-        when: 'サーバがセッションのディレクトリを決められず、ツールを動かしません。'
+        when: '`directory` を省き、セッションのディレクトリが Git リポジトリの外です。ツールを動かしません。サーバが起動時にセッションのディレクトリを決められず、`directory` に絶対パスを渡さないときも含みます。`directory` の Git リポジトリのルートへ移れないときも同じです。'
     on_error: default
     effects:
       - target: file
@@ -274,7 +280,7 @@ entries:
         statement: 'もしブランチ名が `/<Issue の番号>` で終わらないなら、`branch-name` の項目を返します'
       - id: PW-BRANCH-CHECK-05
         pattern: unwanted
-        statement: 'もし作業ディレクトリの git remote が Issue のリポと違うなら、`repository-mismatch` の項目を返します'
+        statement: 'もし `directory`（省くとセッションのディレクトリ）の git remote が Issue のリポと違うなら、`repository-mismatch` の項目を返します'
       - id: PW-BRANCH-CHECK-06
         pattern: unwanted
         statement: 'もし Issue のリポがプロジェクトに無いなら、`not-in-project` の項目を返します'
@@ -318,10 +324,12 @@ entries:
         when: '引数の形が誤っています。`method` が `create`・`update` でないときや、`issues` が空のときを含みます。'
       - kind: project-root-not-found
         when: 'プロジェクトのルートを決められません。'
+      - kind: git-unresolved
+        when: '`directory` が Git リポジトリの外です。'
       - kind: other
         when: 'ほかの名前に当たらない失敗です。ツールの想定外の例外も含みます。'
       - kind: session-directory-unresolved
-        when: 'サーバがセッションのディレクトリを決められず、ツールを動かしません。'
+        when: '`directory` を省き、セッションのディレクトリが Git リポジトリの外です。ツールを動かしません。サーバが起動時にセッションのディレクトリを決められず、`directory` に絶対パスを渡さないときも含みます。`directory` の Git リポジトリのルートへ移れないときも同じです。'
     on_error: default
     effects:
       - target: file
@@ -428,10 +436,12 @@ entries:
         when: '`reads.comments` に渡した値が、公式の GitHub MCP の `issue_read` の結果の形と違います。'
       - kind: invalid-input
         when: '引数の形が誤っています。`method` が `add`・`update` でないときを含みます。'
+      - kind: git-unresolved
+        when: '`directory` が Git リポジトリの外です。'
       - kind: other
         when: 'ほかの名前に当たらない失敗です。ツールの想定外の例外も含みます。'
       - kind: session-directory-unresolved
-        when: 'サーバがセッションのディレクトリを決められず、ツールを動かしません。'
+        when: '`directory` を省き、セッションのディレクトリが Git リポジトリの外です。ツールを動かしません。サーバが起動時にセッションのディレクトリを決められず、`directory` に絶対パスを渡さないときも含みます。`directory` の Git リポジトリのルートへ移れないときも同じです。'
     on_error: default
     effects:
       - target: file
@@ -513,10 +523,12 @@ entries:
         when: '引数の形が誤っています。'
       - kind: project-root-not-found
         when: 'プロジェクトのルートを決められません。'
+      - kind: git-unresolved
+        when: '`directory` が Git リポジトリの外です。'
       - kind: other
         when: 'ほかの名前に当たらない失敗です。ツールの想定外の例外も含みます。'
       - kind: session-directory-unresolved
-        when: 'サーバがセッションのディレクトリを決められず、ツールを動かしません。'
+        when: '`directory` を省き、セッションのディレクトリが Git リポジトリの外です。ツールを動かしません。サーバが起動時にセッションのディレクトリを決められず、`directory` に絶対パスを渡さないときも含みます。`directory` の Git リポジトリのルートへ移れないときも同じです。'
     on_error: default
     effects:
       - target: file
@@ -619,7 +631,7 @@ entries:
       - kind: github-mcp-shape
         when: '`reads` に渡した値が、公式の GitHub MCP のツールの結果の形と違います。'
       - kind: git-unresolved
-        when: '`create` で、作業ディレクトリが git のリポジトリでないか、remote か今のブランチを決められません。base の記録の位置が head の履歴に無いときも含みます。'
+        when: '`create` で、作業ディレクトリが git のリポジトリでないか、remote か今のブランチを決められません。base の記録の位置が head の履歴に無いときと、`directory` が Git リポジトリの外のときも含みます。'
       - kind: content-invalid
         when: 'base の記録の形が誤っています。'
       - kind: repo-setting-missing
@@ -631,7 +643,7 @@ entries:
       - kind: other
         when: 'ほかの名前に当たらない失敗です。ツールの想定外の例外も含みます。'
       - kind: session-directory-unresolved
-        when: 'サーバがセッションのディレクトリを決められず、ツールを動かしません。'
+        when: '`directory` を省き、セッションのディレクトリが Git リポジトリの外です。ツールを動かしません。サーバが起動時にセッションのディレクトリを決められず、`directory` に絶対パスを渡さないときも含みます。`directory` の Git リポジトリのルートへ移れないときも同じです。'
     on_error: default
     effects:
       - target: file
@@ -825,7 +837,7 @@ entries:
       - kind: other
         when: 'ほかの名前に当たらない失敗です。ツールの想定外の例外も含みます。'
       - kind: session-directory-unresolved
-        when: 'サーバがセッションのディレクトリを決められず、ツールを動かしません。'
+        when: '`directory` を省き、セッションのディレクトリが Git リポジトリの外です。ツールを動かしません。サーバが起動時にセッションのディレクトリを決められず、`directory` に絶対パスを渡さないときも含みます。`directory` の Git リポジトリのルートへ移れないときも同じです。'
     on_error: '衝突で止まったときは、rebase は途中のまま残り、base の記録は変わりません。push が拒否・時間切れ・取り消しで止まったときは、手元のブランチはスタックし直した後のままで、base の記録は変わりません。拒まれたか取り消されたときは、同じ引数で呼び直せば続きます。時間切れのときは、手で push してから呼び直すと、remote に合わせて続きます。remote のブランチにだけあるコミットで止まったときは、ブランチをスタックし直す前の位置へ戻します。'
     effects:
       - target: git
@@ -1000,10 +1012,12 @@ entries:
         when: '`project` が無いか、知らない引数など、ほかの引数の誤りがあります。'
       - kind: project-root-not-found
         when: 'プロジェクトのルートを決められません。'
+      - kind: git-unresolved
+        when: '`directory` が Git リポジトリの外です。'
       - kind: other
         when: 'ほかの名前に当たらない失敗です。ツールの想定外の例外も含みます。'
       - kind: session-directory-unresolved
-        when: 'サーバがセッションのディレクトリを決められず、ツールを動かしません。'
+        when: '`directory` を省き、セッションのディレクトリが Git リポジトリの外です。ツールを動かしません。サーバが起動時にセッションのディレクトリを決められず、`directory` に絶対パスを渡さないときも含みます。`directory` の Git リポジトリのルートへ移れないときも同じです。'
     on_error: default
     effects:
       - target: file
@@ -1130,10 +1144,12 @@ entries:
         when: '`reads` に渡した値が、公式の GitHub MCP の `projects_list` の結果の形と違います。'
       - kind: invalid-input
         when: '引数の形が誤っています。`method` が `create`・`fields` でないときを含みます。'
+      - kind: git-unresolved
+        when: '`directory` が Git リポジトリの外です。'
       - kind: other
         when: 'ほかの名前に当たらない失敗です。ツールの想定外の例外も含みます。'
       - kind: session-directory-unresolved
-        when: 'サーバがセッションのディレクトリを決められず、ツールを動かしません。'
+        when: '`directory` を省き、セッションのディレクトリが Git リポジトリの外です。ツールを動かしません。サーバが起動時にセッションのディレクトリを決められず、`directory` に絶対パスを渡さないときも含みます。`directory` の Git リポジトリのルートへ移れないときも同じです。'
     on_error: default
     effects: []
     prerequisites: []
@@ -1225,10 +1241,12 @@ entries:
         when: '`key` が `aggregation_repo` ではありません。知らない引数などほかの引数の誤りも含みます。'
       - kind: project-root-not-found
         when: 'プロジェクトのルートを決められません。'
+      - kind: git-unresolved
+        when: '`directory` が Git リポジトリの外です。'
       - kind: other
         when: 'ほかの名前に当たらない失敗です。ツールの想定外の例外も含みます。'
       - kind: session-directory-unresolved
-        when: 'サーバがセッションのディレクトリを決められず、ツールを動かしません。'
+        when: '`directory` を省き、セッションのディレクトリが Git リポジトリの外です。ツールを動かしません。サーバが起動時にセッションのディレクトリを決められず、`directory` に絶対パスを渡さないときも含みます。`directory` の Git リポジトリのルートへ移れないときも同じです。'
     on_error: default
     effects:
       - target: file
@@ -1302,10 +1320,12 @@ entries:
         when: '`repo` が無いか、ほかの引数の誤りがあります。'
       - kind: project-root-not-found
         when: 'プロジェクトのルートを決められません。'
+      - kind: git-unresolved
+        when: '`directory` が Git リポジトリの外です。'
       - kind: other
         when: 'ほかの名前に当たらない失敗です。ツールの想定外の例外も含みます。'
       - kind: session-directory-unresolved
-        when: 'サーバがセッションのディレクトリを決められず、ツールを動かしません。'
+        when: '`directory` を省き、セッションのディレクトリが Git リポジトリの外です。ツールを動かしません。サーバが起動時にセッションのディレクトリを決められず、`directory` に絶対パスを渡さないときも含みます。`directory` の Git リポジトリのルートへ移れないときも同じです。'
     on_error: default
     effects:
       - target: file
@@ -1393,10 +1413,12 @@ entries:
         when: '知らない引数など、引数の誤りがあります。'
       - kind: project-root-not-found
         when: 'プロジェクトのルートを決められません。'
+      - kind: git-unresolved
+        when: '`directory` が Git リポジトリの外です。'
       - kind: other
         when: 'ほかの名前に当たらない失敗です。ツールの想定外の例外も含みます。'
       - kind: session-directory-unresolved
-        when: 'サーバがセッションのディレクトリを決められず、ツールを動かしません。'
+        when: '`directory` を省き、セッションのディレクトリが Git リポジトリの外です。ツールを動かしません。サーバが起動時にセッションのディレクトリを決められず、`directory` に絶対パスを渡さないときも含みます。`directory` の Git リポジトリのルートへ移れないときも同じです。'
     on_error: default
     effects:
       - target: file
@@ -1455,10 +1477,12 @@ entries:
         when: '`key` か `value` がありません。`key` が `aggregation_repo` でないときと、ほかの引数の誤りも含みます。'
       - kind: project-root-not-found
         when: 'プロジェクトのルートを決められません。'
+      - kind: git-unresolved
+        when: '`directory` が Git リポジトリの外です。'
       - kind: other
         when: 'ほかの名前に当たらない失敗です。ツールの想定外の例外も含みます。'
       - kind: session-directory-unresolved
-        when: 'サーバがセッションのディレクトリを決められず、ツールを動かしません。'
+        when: '`directory` を省き、セッションのディレクトリが Git リポジトリの外です。ツールを動かしません。サーバが起動時にセッションのディレクトリを決められず、`directory` に絶対パスを渡さないときも含みます。`directory` の Git リポジトリのルートへ移れないときも同じです。'
     on_error: default
     effects:
       - target: file
@@ -1531,10 +1555,12 @@ entries:
         when: '`key` がありません。`key` が `aggregation_repo` でないときと、知らない引数などほかの引数の誤りも含みます。'
       - kind: project-root-not-found
         when: 'プロジェクトのルートを決められません。'
+      - kind: git-unresolved
+        when: '`directory` が Git リポジトリの外です。'
       - kind: other
         when: 'ほかの名前に当たらない失敗です。ツールの想定外の例外も含みます。'
       - kind: session-directory-unresolved
-        when: 'サーバがセッションのディレクトリを決められず、ツールを動かしません。'
+        when: '`directory` を省き、セッションのディレクトリが Git リポジトリの外です。ツールを動かしません。サーバが起動時にセッションのディレクトリを決められず、`directory` に絶対パスを渡さないときも含みます。`directory` の Git リポジトリのルートへ移れないときも同じです。'
     on_error: default
     effects:
       - target: file
@@ -1608,7 +1634,7 @@ entries:
     environment: []
     exit_status:
       - kind: git-unresolved
-        when: 'git のリポジトリのルートが見つからないか、remote のタグかブランチを読めません。`repo` を省いて git remote から `owner/repo` を読めないときと、git の外で `repo` を省いたときも含みます。`repo` を省いて remote の URL から `owner/repo` を読めないときは、`detail` が `the repository is ambiguous` で始まります。理由と `repo` の案内が続きます。'
+        when: 'git のリポジトリのルートが見つからないか、remote のタグかブランチを読めません。`repo` を省いて git remote から `owner/repo` を読めないときと、`directory` が Git リポジトリの外のときも含みます。`repo` を省いて remote の URL から `owner/repo` を読めないときは、`detail` が `the repository is ambiguous` で始まります。理由と `repo` の案内が続きます。'
       - kind: no-active-project
         when: '対象のリポを含むプロジェクトの設定が 2 つ以上あり、使う設定が決まりません。アクティブなプロジェクトが候補を指さず、`project` もありません。'
       - kind: repo-not-in-project
@@ -1626,7 +1652,7 @@ entries:
       - kind: other
         when: 'ほかの名前に当たらない失敗です。ツールの想定外の例外も含みます。'
       - kind: session-directory-unresolved
-        when: 'サーバがセッションのディレクトリを決められず、ツールを動かしません。'
+        when: '`directory` を省き、セッションのディレクトリが Git リポジトリの外です。ツールを動かしません。サーバが起動時にセッションのディレクトリを決められず、`directory` に絶対パスを渡さないときも含みます。`directory` の Git リポジトリのルートへ移れないときも同じです。'
     on_error: default
     effects:
       - target: git
@@ -1767,10 +1793,12 @@ entries:
         when: '`pr_ref` の形が誤っているか、`reads.pull_request` が `pr_ref` の PR でないか、ほかの引数の誤りがあります。'
       - kind: project-root-not-found
         when: 'プロジェクトのルートを決められません。'
+      - kind: git-unresolved
+        when: '`directory` が Git リポジトリの外です。'
       - kind: other
         when: 'ほかの名前に当たらない失敗です。ツールの想定外の例外も含みます。'
       - kind: session-directory-unresolved
-        when: 'サーバがセッションのディレクトリを決められず、ツールを動かしません。'
+        when: '`directory` を省き、セッションのディレクトリが Git リポジトリの外です。ツールを動かしません。サーバが起動時にセッションのディレクトリを決められず、`directory` に絶対パスを渡さないときも含みます。`directory` の Git リポジトリのルートへ移れないときも同じです。'
     on_error: 'マージされていない PR では、何も変えません。checkout に失敗したときは、pull とブランチの削除を飛ばし、フラグは消します。`warnings` に入れて飛ばした手順があっても、成功を返します。'
     effects:
       - target: git
@@ -1878,10 +1906,12 @@ entries:
         when: '知らない引数や、実在しない `directory` など、引数の誤りです。'
       - kind: project-root-not-found
         when: 'プロジェクトのルートを決められません。'
+      - kind: git-unresolved
+        when: '`directory` が Git リポジトリの外です。'
       - kind: other
         when: 'ほかの名前に当たらない失敗です。ツールの想定外の例外も含みます。'
       - kind: session-directory-unresolved
-        when: 'サーバがセッションのディレクトリを決められず、ツールを動かしません。'
+        when: '`directory` を省き、セッションのディレクトリが Git リポジトリの外です。ツールを動かしません。サーバが起動時にセッションのディレクトリを決められず、`directory` に絶対パスを渡さないときも含みます。`directory` の Git リポジトリのルートへ移れないときも同じです。'
     on_error: default
     effects:
       - target: git
@@ -1955,10 +1985,12 @@ entries:
         when: '`reads` に渡した値が、公式の GitHub MCP のツールの結果の形と違います。'
       - kind: project-root-not-found
         when: 'プロジェクトのルートを決められません。'
+      - kind: git-unresolved
+        when: '`directory` が Git リポジトリの外です。'
       - kind: other
         when: 'ほかの名前に当たらない失敗です。ツールの想定外の例外も含みます。'
       - kind: session-directory-unresolved
-        when: 'サーバがセッションのディレクトリを決められず、ツールを動かしません。'
+        when: '`directory` を省き、セッションのディレクトリが Git リポジトリの外です。ツールを動かしません。サーバが起動時にセッションのディレクトリを決められず、`directory` に絶対パスを渡さないときも含みます。`directory` の Git リポジトリのルートへ移れないときも同じです。'
     on_error: default
     effects:
       - target: file
@@ -2050,7 +2082,7 @@ entries:
       - kind: other
         when: 'ほかの名前に当たらない失敗です。ツールの想定外の例外も含みます。'
       - kind: session-directory-unresolved
-        when: 'サーバがセッションのディレクトリを決められず、ツールを動かしません。'
+        when: '`directory` を省き、セッションのディレクトリが Git リポジトリの外です。ツールを動かしません。サーバが起動時にセッションのディレクトリを決められず、`directory` に絶対パスを渡さないときも含みます。`directory` の Git リポジトリのルートへ移れないときも同じです。'
     on_error: '`missing`・`outdated`・`disabled` の項目があるときは、`kind` が `repo-setting-missing` の失敗を返し、`detail` にその項目の数を入れます。この失敗の結果にも、`repository`・`items`・`ready` が入ります。'
     effects:
       - target: git
@@ -2201,7 +2233,7 @@ entries:
       - kind: other
         when: 'ほかの名前に当たらない失敗です。ファイルを書けないときも含みます。ツールの想定外の例外も含みます。'
       - kind: session-directory-unresolved
-        when: 'サーバがセッションのディレクトリを決められず、ツールを動かしません。'
+        when: '`directory` を省き、セッションのディレクトリが Git リポジトリの外です。ツールを動かしません。サーバが起動時にセッションのディレクトリを決められず、`directory` に絶対パスを渡さないときも含みます。`directory` の Git リポジトリのルートへ移れないときも同じです。'
     on_error: '`check` でファイルが無いか古いときは、`kind` が `not-ready` の失敗を返し、`detail` に `workflow_install` での更新の呼び方を入れます。この失敗の結果にも、`path`・`version`・`written`・`upToDate` が入ります。ファイルが既にあって `force` が無いときは、`kind` が `already-exists` の失敗を返し、`detail` に `force` を付けた呼び方を入れます。'
     effects:
       - target: git
@@ -2333,7 +2365,7 @@ entries:
       - kind: repo-mismatch
         when: '引数 `repo` が今の git remote と違います。`detail` が、渡した `repo` と今の git remote を並べて伝えます。'
       - kind: git-unresolved
-        when: 'git のリポジトリの外で `repo` を省きました。選んだ remote のリポジトリを GitHub の `owner/repo` として読めないときも含みます。`repo` を省いて remote の URL から `owner/repo` を読めないときも含みます。このときの `detail` は `the repository is ambiguous` で始まり、理由と `repo` の案内が続きます。'
+        when: '`directory` が Git リポジトリの外です。`repo` を省き、`directory` のリポに git の remote が無いときも含みます。選んだ remote のリポジトリを GitHub の `owner/repo` として読めないときも含みます。`repo` を省いて remote の URL から `owner/repo` を読めないときも含みます。このときの `detail` は `the repository is ambiguous` で始まり、理由と `repo` の案内が続きます。'
       - kind: not-initialized
         when: '`worktree-config.json` か `.worktreeignore` がありません。'
       - kind: config-invalid
@@ -2355,7 +2387,7 @@ entries:
       - kind: other
         when: 'ほかの名前に当たらない失敗です。ツールの想定外の例外も含みます。'
       - kind: session-directory-unresolved
-        when: 'サーバがセッションのディレクトリを決められず、ツールを動かしません。'
+        when: '`directory` を省き、セッションのディレクトリが Git リポジトリの外です。ツールを動かしません。サーバが起動時にセッションのディレクトリを決められず、`directory` に絶対パスを渡さないときも含みます。`directory` の Git リポジトリのルートへ移れないときも同じです。'
     on_error: '最初のエラーで止まり、失敗を返します。`git worktree add` の後で `worktree-config.json` の内容が不正だと分かったときは、worktree とブランチは残ります。リンク・コピーしたファイル・setup の実行はありません。`wtN` の記録を書けなくても、worktree はそのままです。prune した管理情報と、消した未使用のブランチは、元に戻しません。飛ばしたリンク・コピーできなかったファイル・失敗した setup のコマンド・書けなかった `wtN` の記録は、`warnings` に入れて成功を返します。'
     effects:
       - target: git
@@ -2476,10 +2508,10 @@ entries:
         statement: 'もし引数 `repo` が今の git の remote と食い違うなら、`kind` が `repo-mismatch` の失敗を返します'
       - id: PW-WORKTREE-ADD-28
         pattern: unwanted
-        statement: 'もし `repo` を省いて git の外で呼んだなら、`the repository is ambiguous` の文を `detail` に入れます'
+        statement: 'もし `repo` を省き、`directory` のリポに git の remote が無いなら、`the repository is ambiguous` の文を `detail` に入れます'
       - id: PW-WORKTREE-ADD-29
         pattern: unwanted
-        statement: 'もし `repo` を省いて git の外で呼んだなら、`kind` が `git-unresolved` の失敗を返します'
+        statement: 'もし `repo` を省き、`directory` のリポに git の remote が無いなら、`kind` が `git-unresolved` の失敗を返します'
       - id: PW-WORKTREE-ADD-30
         pattern: unwanted
         statement: 'もし devcontainer の外で呼んだなら、理由を `detail` に入れます'
@@ -2591,7 +2623,7 @@ entries:
       - kind: repo-mismatch
         when: '引数 `repo` が今の git remote と違います。`detail` が、渡した `repo` と今の git remote を並べて伝えます。'
       - kind: git-unresolved
-        when: 'git のリポジトリの外で `repo` を省きました。`repo` を省いて remote の URL から `owner/repo` を読めないときも含みます。このときの `detail` は `the repository is ambiguous` で始まり、理由と `repo` の案内が続きます。'
+        when: '`directory` が Git リポジトリの外です。`repo` を省き、`directory` のリポに git の remote が無いときも含みます。`repo` を省いて remote の URL から `owner/repo` を読めないときも含みます。このときの `detail` は `the repository is ambiguous` で始まり、理由と `repo` の案内が続きます。'
       - kind: already-exists
         when: '2 つのファイルのどちらかが既にあります。'
       - kind: config-invalid
@@ -2605,7 +2637,7 @@ entries:
       - kind: other
         when: 'ほかの名前に当たらない失敗です。ツールの想定外の例外も含みます。'
       - kind: session-directory-unresolved
-        when: 'サーバがセッションのディレクトリを決められず、ツールを動かしません。'
+        when: '`directory` を省き、セッションのディレクトリが Git リポジトリの外です。ツールを動かしません。サーバが起動時にセッションのディレクトリを決められず、`directory` に絶対パスを渡さないときも含みます。`directory` の Git リポジトリのルートへ移れないときも同じです。'
     on_error: '`worktree-config.json` を書いた後で `.worktreeignore` を書けなかったときは、`worktree-config.json` は残ります。この失敗の結果にも、`configFile` が入ります。ファイルが既にあるときと、アクティブな設定ファイルを読めないときは、何も書かずに失敗を返します。'
     effects:
       - target: git
@@ -2661,10 +2693,10 @@ entries:
         statement: 'もし引数 `repo` が今の git の remote と食い違うなら、`kind` が `repo-mismatch` の失敗を返します'
       - id: PW-WORKTREE-INIT-12
         pattern: unwanted
-        statement: 'もし `repo` を省いて git の外で呼んだなら、`the repository is ambiguous` の文を `detail` に入れます'
+        statement: 'もし `repo` を省き、`directory` のリポに git の remote が無いなら、`the repository is ambiguous` の文を `detail` に入れます'
       - id: PW-WORKTREE-INIT-13
         pattern: unwanted
-        statement: 'もし `repo` を省いて git の外で呼んだなら、`kind` が `git-unresolved` の失敗を返します'
+        statement: 'もし `repo` を省き、`directory` のリポに git の remote が無いなら、`kind` が `git-unresolved` の失敗を返します'
       - id: PW-WORKTREE-INIT-14
         pattern: unwanted
         statement: 'もし devcontainer の外で呼んだなら、理由を `detail` に入れます'
@@ -2724,7 +2756,7 @@ entries:
       - kind: repo-mismatch
         when: '引数 `repo` が今の git remote と違います。`detail` が、渡した `repo` と今の git remote を並べて伝えます。'
       - kind: git-unresolved
-        when: 'git のリポジトリの外で `repo` を省きました。`repo` を省いて remote の URL から `owner/repo` を読めないときも含みます。このときの `detail` は `the repository is ambiguous` で始まり、理由と `repo` の案内が続きます。'
+        when: '`directory` が Git リポジトリの外です。`repo` を省き、`directory` のリポに git の remote が無いときも含みます。`repo` を省いて remote の URL から `owner/repo` を読めないときも含みます。このときの `detail` は `the repository is ambiguous` で始まり、理由と `repo` の案内が続きます。'
       - kind: not-initialized
         when: '設定ファイルがありません。'
       - kind: config-invalid
@@ -2742,7 +2774,7 @@ entries:
       - kind: other
         when: 'ほかの名前に当たらない失敗です。ツールの想定外の例外も含みます。'
       - kind: session-directory-unresolved
-        when: 'サーバがセッションのディレクトリを決められず、ツールを動かしません。'
+        when: '`directory` を省き、セッションのディレクトリが Git リポジトリの外です。ツールを動かしません。サーバが起動時にセッションのディレクトリを決められず、`directory` に絶対パスを渡さないときも含みます。`directory` の Git リポジトリのルートへ移れないときも同じです。'
     on_error: 'この実行で既に張ったリンクは残ります。作れなかったリンクは元のままで、ほかのリンクの処理は続けます。飛ばしたリンクや作れなかったリンクがあっても、成功を返します。'
     effects:
       - target: git
@@ -2855,10 +2887,10 @@ entries:
         statement: 'もし引数 `repo` が今の git の remote と食い違うなら、`kind` が `repo-mismatch` の失敗を返します'
       - id: PW-WORKTREE-LINK-30
         pattern: unwanted
-        statement: 'もし `repo` を省いて git の外で呼んだなら、`the repository is ambiguous` の文を `detail` に入れます'
+        statement: 'もし `repo` を省き、`directory` のリポに git の remote が無いなら、`the repository is ambiguous` の文を `detail` に入れます'
       - id: PW-WORKTREE-LINK-31
         pattern: unwanted
-        statement: 'もし `repo` を省いて git の外で呼んだなら、`kind` が `git-unresolved` の失敗を返します'
+        statement: 'もし `repo` を省き、`directory` のリポに git の remote が無いなら、`kind` が `git-unresolved` の失敗を返します'
       - id: PW-WORKTREE-LINK-32
         pattern: unwanted
         statement: 'もし devcontainer の外で呼んだなら、理由を `detail` に入れます'
@@ -2916,7 +2948,7 @@ entries:
       - kind: repo-mismatch
         when: '引数 `repo` が今の git remote と違います。`detail` が、渡した `repo` と今の git remote を並べて伝えます。'
       - kind: git-unresolved
-        when: 'git のリポジトリの外で `repo` を省きました。`repo` を省いて remote の URL から `owner/repo` を読めないときも含みます。このときの `detail` は `the repository is ambiguous` で始まり、理由と `repo` の案内が続きます。'
+        when: '`directory` が Git リポジトリの外です。`repo` を省き、`directory` のリポに git の remote が無いときも含みます。`repo` を省いて remote の URL から `owner/repo` を読めないときも含みます。このときの `detail` は `the repository is ambiguous` で始まり、理由と `repo` の案内が続きます。'
       - kind: other
         when: '渡した名前に当たる worktree がありません。`git worktree remove` が失敗したときと、devcontainer の外で動かしたときも含みます。'
       - kind: invalid-input
@@ -2926,7 +2958,7 @@ entries:
       - kind: other
         when: 'ほかの名前に当たらない失敗です。ツールの想定外の例外も含みます。'
       - kind: session-directory-unresolved
-        when: 'サーバがセッションのディレクトリを決められず、ツールを動かしません。'
+        when: '`directory` を省き、セッションのディレクトリが Git リポジトリの外です。ツールを動かしません。サーバが起動時にセッションのディレクトリを決められず、`directory` に絶対パスを渡さないときも含みます。`directory` の Git リポジトリのルートへ移れないときも同じです。'
     on_error: '最初のエラーで止まり、失敗を返します。`git worktree remove` が失敗したときは、worktree とブランチは残ります。worktree を削除した後でブランチの削除に失敗したときは、理由を `warnings` に入れ、ブランチを残して成功を返します。'
     effects:
       - target: git
@@ -3010,10 +3042,10 @@ entries:
         statement: 'もし引数 `repo` が今の git の remote と食い違うなら、`kind` が `repo-mismatch` の失敗を返します'
       - id: PW-WORKTREE-REMOVE-19
         pattern: unwanted
-        statement: 'もし `repo` を省いて git の外で呼んだなら、`the repository is ambiguous` の文を `detail` に入れます'
+        statement: 'もし `repo` を省き、`directory` のリポに git の remote が無いなら、`the repository is ambiguous` の文を `detail` に入れます'
       - id: PW-WORKTREE-REMOVE-20
         pattern: unwanted
-        statement: 'もし `repo` を省いて git の外で呼んだなら、`kind` が `git-unresolved` の失敗を返します'
+        statement: 'もし `repo` を省き、`directory` のリポに git の remote が無いなら、`kind` が `git-unresolved` の失敗を返します'
       - id: PW-WORKTREE-REMOVE-21
         pattern: unwanted
         statement: 'もし devcontainer の外で呼んだなら、理由を `detail` に入れます'
@@ -3053,7 +3085,7 @@ common_behaviors:
     statement: 'もし `repo` が `owner/repo` の形でないなら、`owner/repo` の形を求める文を `detail` に入れて、`kind` が `invalid-input` の失敗を返します'
   - id: PW-COMMON-14
     pattern: unwanted
-    statement: 'もしプロジェクトのルートを決められないなら、その理由を `detail` に入れて失敗を返します'
+    statement: 'もしツールがプロジェクトのルートを決められないなら、その理由を `detail` に入れて失敗を返します。ルートは、`directory` の Git リポジトリのルートか、省いたときはセッションのディレクトリから探します'
   - id: PW-COMMON-15
     pattern: unwanted
     statement: 'もし読み込む設定ファイルの形式が不正なら、その理由を `detail` に入れて失敗を返します'
@@ -3108,6 +3140,33 @@ common_behaviors:
   - id: PW-COMMON-32
     pattern: event
     statement: '`projects_list` の欄とアイテムの結果を `reads` に渡すと、`structuredContent` と `content` の text のどちらの形も受けます'
+  - id: PW-COMMON-33
+    pattern: event
+    statement: 'MCP のツールに `directory` を渡すと、呼び出しの間だけ、その Git リポジトリのルートを作業ディレクトリと `CLAUDE_PROJECT_DIR` にして動きます。相対パスは、セッションのディレクトリを起点にします'
+  - id: PW-COMMON-34
+    pattern: event
+    statement: 'MCP のツールで `directory` を省くと、セッションのディレクトリで動きます'
+  - id: PW-COMMON-35
+    pattern: unwanted
+    statement: 'もし `directory` が無いパス・ファイル・読めないディレクトリなら、ツールを動かさずに、`kind` が `invalid-input` の失敗を返します'
+  - id: PW-COMMON-36
+    pattern: unwanted
+    statement: 'もし `directory` が Git リポジトリの外なら、ツールを動かさずに、`kind` が `git-unresolved` の失敗を返します'
+  - id: PW-COMMON-37
+    pattern: unwanted
+    statement: 'もし `directory` を省き、セッションのディレクトリが Git リポジトリの外なら、`kind` が `session-directory-unresolved` の失敗を返します。`detail` には、セッションのディレクトリの直下の Git リポジトリの候補と、`call <ツール> with directory` の案内を入れます'
+  - id: PW-COMMON-40
+    pattern: state
+    statement: 'セッションのディレクトリが Git リポジトリの外にある間、サーバの instructions に、そのことと、直下の Git リポジトリのパスと remote の owner/name を並べます'
+  - id: PW-COMMON-38
+    pattern: ubiquitous
+    statement: '常に、MCP のツールの呼び出しの後で、作業ディレクトリと環境変数を呼び出しの前の値に戻します'
+  - id: PW-COMMON-39
+    pattern: event
+    statement: 'サーバが起動時にセッションのディレクトリを決められなくても、`directory` に絶対パスを渡すと、そのリポで動きます'
+  - id: PW-COMMON-41
+    pattern: event
+    statement: 'GitHub Copilot CLI がサーバを起動すると、シェルから継いだ `CLAUDE_PROJECT_DIR` をプロセスから消します。`directory` を省いた呼び出しは、移った先のリポで動きます'
 common_mcp_output:
   fields:
     kind: '失敗の種別です。失敗のときだけ入ります。'

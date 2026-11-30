@@ -1,4 +1,7 @@
 /* eslint-disable @typescript-eslint/prefer-readonly-parameter-types -- zod の型は readonly にできない */
+import { mkdirSync } from 'node:fs'
+import path from 'node:path'
+
 import { afterEach, describe, expect, it } from 'vitest'
 import { z } from 'zod'
 
@@ -11,12 +14,14 @@ import { defineTool } from '../../commands/registry.js'
 import type { ToolDefinition } from '../../commands/registry.js'
 import { UsageError } from '@pecot/workflow-core/commands-shared/usage-error.js'
 import { exitWith, failWith, throwFailure } from '../../commands/tests/support.js'
-import { useIsolatedEnvironment } from '../../../../../../libs/workflow-core/tests/_helpers/environment.js'
+import { setEnvironment, useIsolatedEnvironment } from '../../../../../../libs/workflow-core/tests/_helpers/environment.js'
+import { createGitRepository } from '../../../../../../libs/workflow-core/tests/_helpers/git-repository.js'
+import { makeTemporaryDirectory } from '../../../../../../libs/workflow-core/tests/_helpers/temporary.js'
 import { prepareProject } from '../../../tests/_helpers/board-issue-case.js'
 import { connectInMemory, outcomeOf, outputSchemaIssues, structuredOf, toolOutcomeOf } from '../../../tests/_helpers/mcp-client.js'
 import type { ConnectedClient } from '../../../tests/_helpers/mcp-client.js'
 import { createMcpServer } from '../server.js'
-import type { McpServerOptions } from '../server.js'
+import type { CallHost, McpServerOptions } from '../server.js'
 
 useIsolatedEnvironment()
 
@@ -533,20 +538,24 @@ describe('入力の検証の誤り', () => {
   })
 })
 
+function withHint(reason: string, tool: string, form = 'absolute path'): string {
+  return `${reason}\n  call ${tool} with directory: <${form} of the target Git repository>`
+}
+
 describe('対象のリポを決められなかったとき', () => {
   const reason = 'cannot determine the target repository: test'
 
-  it('どのツールもコマンドを実行せず、理由を detail に持つ失敗を返す', async () => {
-    await explains('対象のリポジトリを決められなかったときのテストです。理由を指定してサーバーを作成した場合に、どのツールを呼んでもコマンドを実行せず、`session-directory-unresolved` の失敗を返すことを確認します。')
+  it.for([
+    { name: 'echo', arguments: { text: 'x' } },
+    { name: 'own_repo', arguments: { repo: 'acme/demo' } },
+    { name: 'bug', arguments: {} },
+  ])('$name ツールはコマンドを実行せず、directory を渡す案内と理由を detail に持つ失敗を返す', async ({ name, arguments: arguments_ }) => {
+    await explains('対象のリポジトリを決められなかったときのテストです。理由を指定してサーバーを作成した場合に、`directory` の無い呼び出しはコマンドを実行しないことを確認します。結果は、理由と `directory` を渡す案内を持つ `session-directory-unresolved` の失敗です。')
     const { client } = await step('理由を指定してサーバを開く', async () => await open(TOOLS, { unavailableReason: reason }))
-    for (const name of ['echo', 'own_repo', 'bug']) {
-      const result = await step(`${name} ツールを呼ぶ`, async () => await client.callTool({ name, arguments: {} }))
-      stepSync('失敗の kind と detail を比べる', () => {
-        expect(result.isError).toBe(true)
-        expect(structuredOf(result)).toEqual({ kind: 'session-directory-unresolved', detail: reason })
-      })
-    }
-    stepSync('コマンドを実行しなかったことを確かめる', () => {
+    const result = await step(`${name} ツールを呼ぶ`, async () => await client.callTool({ name, arguments: arguments_ }))
+    stepSync('失敗の kind・detail と、コマンドを実行しなかったことを確かめる', () => {
+      expect(result.isError).toBe(true)
+      expect(structuredOf(result)).toEqual({ kind: 'session-directory-unresolved', detail: withHint(reason, name) })
       expect(calls).toEqual([])
     })
   })
@@ -556,7 +565,17 @@ describe('対象のリポを決められなかったとき', () => {
     const { client } = await step('理由を指定してサーバを開く', async () => await open(TOOLS, { unavailableReason: reason }))
     const result = await step('定義にない入力を付けて echo ツールを呼ぶ', async () => await client.callTool({ name: 'echo', arguments: { unknown: 1 } }))
     stepSync('detail を比べる', () => {
-      expect(outcomeOf(result).detail).toBe(reason)
+      expect(outcomeOf(result).detail).toBe(withHint(reason, 'echo'))
+    })
+  })
+
+  it('directory が相対パスなら、起点が無いので理由を返し、コマンドを呼ばない', async () => {
+    await explains('対象のリポジトリを決められなかったときのテストです。`directory` に相対パスを渡した場合は、起点のセッションのディレクトリが無いので、絶対パスを渡す案内と理由を持つ失敗を返し、コマンドを実行しないことを確認します。')
+    const { client } = await step('理由を指定してサーバを開く', async () => await open(TOOLS, { unavailableReason: reason }))
+    const result = await step('相対パスの directory を付けて echo ツールを呼ぶ', async () => await client.callTool({ name: 'echo', arguments: { text: 'x', directory: '.' } }))
+    stepSync('失敗の kind・detail と、コマンドを実行しなかったことを確かめる', () => {
+      expect(structuredOf(result)).toEqual({ kind: 'session-directory-unresolved', detail: withHint(reason, 'echo') })
+      expect(calls).toEqual([])
     })
   })
 
@@ -567,6 +586,207 @@ describe('対象のリポを決められなかったとき', () => {
     const [expected, actual] = await step('両方のサーバに tools/list を送る', async () => await Promise.all([available.client.listTools(), unavailable.client.listTools()]))
     stepSync('ツールの一覧を比べる', () => {
       expect(actual.tools).toEqual(expected.tools)
+    })
+  })
+})
+
+// 呼ばれたときの cwd と CLAUDE_PROJECT_DIR を記録する。load を渡すと、.env を読み込んだときと同じく環境変数を足す
+const WHERE_INPUT = z.object({ load: z.boolean().optional() })
+const seen: { readonly cwd: string, readonly project: string | undefined, readonly loaded: string | undefined }[] = []
+
+function recordWhere(input: Readonly<z.output<typeof WHERE_INPUT>>): void {
+  seen.push({ cwd: process.cwd(), project: process.env['CLAUDE_PROJECT_DIR'], loaded: process.env['PECOT_TEST_LOADED'] })
+  if (input.load === true) process.env['PECOT_TEST_LOADED'] = 'from .env'
+}
+
+const WHERE_TOOLS: readonly ToolDefinition[] = [
+  defineTool({
+    name: 'where',
+    title: 'Test tool',
+    writes: { destructive: false, idempotent: true },
+    description: '呼ばれた場所を記録する',
+    input: WHERE_INPUT,
+    output: z.strictObject({}),
+    run: async (input) => {
+      recordWhere(input)
+      return await exitWith(0)
+    },
+  }),
+  defineTool({
+    name: 'where_own_repo',
+    title: 'Test tool',
+    writes: { destructive: false, idempotent: true },
+    description: '自分の repo を持ち、呼ばれた場所を記録する',
+    input: WHERE_INPUT.extend({ repo: z.string() }),
+    hasOwnRepo: true,
+    output: z.strictObject({}),
+    run: async (input) => {
+      recordWhere(input)
+      return await exitWith(0)
+    },
+  }),
+]
+
+interface FakeHost extends CallHost {
+  readonly moves: string[]
+}
+
+// moves に移った先を記録する。shouldFail に当たる回の移動は投げる
+function fakeHost(shouldFail: (count: number) => boolean = () => false): FakeHost {
+  const moves: string[] = []
+  return {
+    moves,
+    cwd: () => '/session',
+    changeDirectory: (directory) => {
+      moves.push(directory)
+      if (shouldFail(moves.length)) throw new Error('EACCES')
+    },
+    environment: {},
+  }
+}
+
+describe('入力 directory', () => {
+  afterEach(() => {
+    seen.length = 0
+  })
+
+  it.for([
+    { label: '元が無い', original: undefined },
+    { label: '元がある', original: '/original' },
+  ])('directory の git の root を cwd と CLAUDE_PROJECT_DIR にして動き、終わったら戻す（CLAUDE_PROJECT_DIR の$label）', async ({ original }) => {
+    await explains('入力 `directory` のテストです。リポジトリの下のディレクトリを渡した場合に、その git の root を cwd と `CLAUDE_PROJECT_DIR` にして実行し、後で両方を戻すことを確認します。元の `CLAUDE_PROJECT_DIR` が無ければ、終わった後も無いままです。')
+    const repository = createGitRepository()
+    const nested = path.join(repository, 'nested')
+    // eslint-disable-next-line security/detect-non-literal-fs-filename -- 一時のリポの下だけに作る
+    mkdirSync(nested)
+    setEnvironment({ CLAUDE_PROJECT_DIR: original })
+    const before = process.cwd()
+    const { client } = await step('サーバを開く', async () => await open(WHERE_TOOLS))
+    const result = await step('directory にリポの下のディレクトリを渡して where ツールを呼ぶ', async () => await client.callTool({ name: 'where', arguments: { directory: nested } }))
+    stepSync('実行したときの場所と、終わった後の cwd・環境変数を比べる', () => {
+      expect(result.isError).toBeUndefined()
+      expect(seen).toEqual([{ cwd: repository, project: repository, loaded: undefined }])
+      expect(process.cwd()).toBe(before)
+      expect(process.env['CLAUDE_PROJECT_DIR']).toBe(original)
+      expect(Object.hasOwn(process.env, 'CLAUDE_PROJECT_DIR')).toBe(original !== undefined)
+    })
+  })
+
+  it('自分の repo を持つツールも directory を受け、そのリポで動く', async () => {
+    await explains('入力 `directory` のテストです。自分の `repo` を持つツールにも共通の `directory` が入り、渡したリポジトリの root でコマンドを実行することを確認します。')
+    const repository = createGitRepository()
+    const { client } = await step('サーバを開く', async () => await open(WHERE_TOOLS))
+    const result = await step('repo と directory を渡して where_own_repo ツールを呼ぶ', async () => await client.callTool({ name: 'where_own_repo', arguments: { repo: 'acme/demo', directory: repository } }))
+    stepSync('実行したときの場所を比べる', () => {
+      expect(result.isError).toBeUndefined()
+      expect(seen).toEqual([{ cwd: repository, project: repository, loaded: undefined }])
+    })
+  })
+
+  it('1 回目の呼び出しで足された環境変数は、2 回目の呼び出しに残らない', async () => {
+    await explains('入力 `directory` のテストです。1 回目の呼び出しの中で `.env` の読み込みと同じく環境変数が足されても、呼び出しの後に消え、2 回目の呼び出しからは見えないことを確認します。')
+    const first = createGitRepository()
+    const second = createGitRepository()
+    const { client } = await step('サーバを開く', async () => await open(WHERE_TOOLS))
+    await step('1 回目は環境変数を足す', async () => await client.callTool({ name: 'where', arguments: { directory: first, load: true } }))
+    await step('2 回目は別のリポで呼ぶ', async () => await client.callTool({ name: 'where', arguments: { directory: second } }))
+    stepSync('2 回目に見えた環境変数と、終わった後の環境変数を比べる', () => {
+      expect(seen.map(entry => entry.loaded)).toEqual([undefined, undefined])
+      expect(process.env['PECOT_TEST_LOADED']).toBeUndefined()
+    })
+  })
+
+  it('相対パスは、セッションのディレクトリを起点に解く', async () => {
+    await explains('入力 `directory` のテストです。`directory` に相対パスを渡した場合に、セッションのディレクトリ（サーバの cwd）を起点に解いたリポジトリでコマンドを実行することを確認します。')
+    const repository = createGitRepository()
+    const before = process.cwd()
+    process.chdir(path.dirname(repository))
+    try {
+      const { client } = await step('サーバを開く', async () => await open(WHERE_TOOLS))
+      await step('相対パスを渡して where ツールを呼ぶ', async () => await client.callTool({ name: 'where', arguments: { directory: path.basename(repository) } }))
+    }
+    finally {
+      process.chdir(before)
+    }
+    stepSync('実行したときの場所を比べる', () => {
+      expect(seen.map(entry => entry.cwd)).toEqual([repository])
+    })
+  })
+
+  it('無いディレクトリは invalid-input、git の外のディレクトリは git-unresolved で返し、コマンドを呼ばない', async () => {
+    await explains('入力 `directory` のテストです。無いディレクトリを渡すと `invalid-input`、git の作業ツリーの外のディレクトリを渡すと `git-unresolved` の失敗を返し、どちらもコマンドを実行しないことを確認します。')
+    const outside = makeTemporaryDirectory()
+    const missing = path.join(outside, 'missing')
+    const { client } = await step('サーバを開く', async () => await open(WHERE_TOOLS))
+    const missingResult = await step('無いディレクトリを渡す', async () => await client.callTool({ name: 'where', arguments: { directory: missing } }))
+    const outsideResult = await step('git の外のディレクトリを渡す', async () => await client.callTool({ name: 'where', arguments: { directory: outside } }))
+    stepSync('失敗の kind・detail と、コマンドを呼ばないことを比べる', () => {
+      expect(structuredOf(missingResult)).toEqual({ kind: 'invalid-input', detail: `invalid input: directory: Directory '${missing}' does not exist.` })
+      expect(structuredOf(outsideResult)).toEqual({ kind: 'git-unresolved', detail: `directory ${outside} is not in a Git repository` })
+      expect(seen).toEqual([])
+    })
+  })
+
+  it('root へ移れなければ、session-directory-unresolved で返し、コマンドを呼ばない', async () => {
+    await explains('入力 `directory` のテストです。`directory` の git の root へ移れなかった場合に、コマンドを実行せず、その理由を持つ `session-directory-unresolved` の失敗を返すことを確認します。')
+    const repository = createGitRepository()
+    const host = fakeHost(() => true)
+    const { client } = await step('移動が失敗するサーバを開く', async () => await open(WHERE_TOOLS, { host }))
+    const result = await step('directory を渡して where ツールを呼ぶ', async () => await client.callTool({ name: 'where', arguments: { directory: repository } }))
+    stepSync('失敗の kind・detail と、コマンドを呼ばないことを比べる', () => {
+      expect(structuredOf(result)).toEqual({ kind: 'session-directory-unresolved', detail: `cannot determine the target repository: directory is not a usable directory: ${repository}: EACCES` })
+      expect(seen).toEqual([])
+      expect(host.environment).toEqual({})
+    })
+  })
+
+  it('元の cwd へ戻れなくても結果は変えず、プログラムの誤りとして伝える', async () => {
+    await explains('入力 `directory` のテストです。コマンドの後に元の cwd へ戻る移動が失敗した場合に、コマンドの結果をそのまま返し、戻れなかった例外を `reportUnexpected` に渡すことを確認します。')
+    const repository = createGitRepository()
+    const host = fakeHost(count => count === 2)
+    const { client } = await step('戻る移動が失敗するサーバを開く', async () => await open(WHERE_TOOLS, { host, reportUnexpected: (error) => {
+      unexpected.push(error)
+    } }))
+    const result = await step('directory を渡して where ツールを呼ぶ', async () => await client.callTool({ name: 'where', arguments: { directory: repository } }))
+    stepSync('結果・移動・伝えた例外を比べる', () => {
+      expect(result.isError).toBeUndefined()
+      expect(host.moves).toEqual([repository, '/session'])
+      expect(host.environment).toEqual({})
+      expect(unexpected).toEqual([new Error('EACCES')])
+    })
+  })
+
+  it('セッションのディレクトリが git の外なら、directory の無い呼び出しは理由と案内を返し、渡した呼び出しは動く', async () => {
+    await explains('入力 `directory` のテストです。セッションのディレクトリが git の作業ツリーの外の場合に、`directory` の無い呼び出しは `session-directory-unresolved` の失敗を返すことを確認します。`detail` はセッションのディレクトリと `directory` を渡す案内を持ち、`directory` を渡した呼び出しは動きます。')
+    const repository = createGitRepository()
+    const { client } = await step('git の外のセッションとしてサーバを開く', async () => await open(WHERE_TOOLS, { sessionDirectoryOutsideGit: '/home/user' }))
+    const omitted = await step('directory を渡さずに where ツールを呼ぶ', async () => await client.callTool({ name: 'where', arguments: {} }))
+    const passed = await step('directory を渡して where ツールを呼ぶ', async () => await client.callTool({ name: 'where', arguments: { directory: repository } }))
+    stepSync('2 つの結果と、実行した場所を比べる', () => {
+      expect(structuredOf(omitted)).toEqual({ kind: 'session-directory-unresolved', detail: withHint('cannot determine the target repository: the session directory /home/user is not in a Git repository', 'where', 'path') })
+      expect(passed.isError).toBeUndefined()
+      expect(seen.map(entry => entry.cwd)).toEqual([repository])
+    })
+  })
+
+  it('セッションのディレクトリが git の中なら、directory の無い呼び出しは cwd と CLAUDE_PROJECT_DIR を変えない', async () => {
+    await explains('入力 `directory` のテストです。セッションのディレクトリが git の作業ツリーの中の場合に、`directory` の無い呼び出しは cwd と `CLAUDE_PROJECT_DIR` を変えずにコマンドを実行することを確認します。')
+    const before = process.cwd()
+    const { client } = await step('サーバを開く', async () => await open(WHERE_TOOLS))
+    await step('directory を渡さずに where ツールを呼ぶ', async () => await client.callTool({ name: 'where', arguments: {} }))
+    stepSync('実行したときの場所を比べる', () => {
+      expect(seen).toEqual([{ cwd: before, project: undefined, loaded: undefined }])
+    })
+  })
+
+  it('起動のときに決められなかった理由があっても、directory に絶対パスを渡せば動く', async () => {
+    await explains('入力 `directory` のテストです。起動のときに対象のリポジトリを決められなかった理由がある場合でも、`directory` に絶対パスを渡した呼び出しは理由より先にそのリポジトリを使い、コマンドを実行することを確認します。')
+    const repository = createGitRepository()
+    const { client } = await step('理由を指定してサーバを開く', async () => await open(WHERE_TOOLS, { unavailableReason: 'cannot determine the target repository: test' }))
+    const result = await step('directory を渡して where ツールを呼ぶ', async () => await client.callTool({ name: 'where', arguments: { directory: repository } }))
+    stepSync('結果と実行した場所を比べる', () => {
+      expect(result.isError).toBeUndefined()
+      expect(seen.map(entry => entry.cwd)).toEqual([repository])
     })
   })
 })

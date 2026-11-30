@@ -124,11 +124,11 @@ describe('branch_check', () => {
 
   it('作業ディレクトリの git remote が Issue のリポと違うと、repository-mismatch の problem を返す', async (context) => {
     await verifies(context, 'PW-BRANCH-CHECK-05')
-    await explains('作業ディレクトリの git remote が別のリポジトリ（`acme/other`）を指す場合のテストです。対象のリポジトリの worktree へ移るよう案内する `repository-mismatch` の問題を返すことを確認します。')
+    await explains('作業ディレクトリの git remote が別のリポジトリ（`acme/other`）を指す場合のテストです。対象のリポジトリの clone を `directory` に渡して呼び直すよう案内する `repository-mismatch` の問題を返すことを確認します。')
     useProject('acme/other')
     const outcome = await check({ base: 'main', reads: READY_READS })
     await step('結果を確かめる', () => {
-      expect(outcome.structured['problems']).toEqual([expect.objectContaining({ field: 'repo', code: 'repository-mismatch', message: containing('differs from the CWD git remote (acme/other)') })])
+      expect(outcome.structured['problems']).toEqual([expect.objectContaining({ field: 'repo', code: 'repository-mismatch', message: containing('differs from the git remote of the directory (acme/other)\ncall branch_check with directory: <path of a clone of acme/demo>') })])
     })
   })
 
