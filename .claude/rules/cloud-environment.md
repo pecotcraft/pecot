@@ -40,10 +40,7 @@ pecot-workflow の `context7` は、`CONTEXT7_API_KEY` のキーを `Authorizati
 3. **Allowed websites** に `mcp.context7.com` を書き、**Custom headers** の `Authorization`・`Bearer` の行の **Value** にキーを貼る
 4. **Add** で保存する。**Save changes** は要らない
 
-- Network secrets の host は、**Network access** の **Allowed domains** に無くても届く
-- Network secrets を置けないときは、**Environment variables** に `CONTEXT7_API_KEY=<キー>` を書く
-  - **Allowed domains** に `mcp.context7.com` を足す
-  - 環境変数は、環境を使う人とコマンドのすべてが読める
+- Network secrets の **Allowed websites** のホストは、**Network access** の **Allowed domains** に無くても届く
 - エージェントの proxy が、`.mcp.json` の送る空の `Bearer` を、置いた鍵に置き換える。文書に無い振る舞いで、2026-11-30 に #968 で確かめた
 
 ## 変更が届く時
