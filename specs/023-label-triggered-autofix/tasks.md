@@ -259,26 +259,26 @@ description: "Issue にラベルを付けると、GitHub Actions が pecot の�
 
 **Independent Test**: `spec/quickstart.md` の「導入」の表をたどる。自動処理を入れていない試し用のリポで、示された手順だけで導入し、起動ラベルで PR ができる
 
-- [ ] T047 [P] [US5] `p-w/cli/src/domain/tests/workflow-template.test.ts` と `p-w/cli/tests/interface/workflow-doctor.test.ts`・`workflow-install.test.ts` に、一覧の行の 3 つの欄の、失敗するテストを書く
+- [x] T047 [P] [US5] `p-w/cli/src/domain/tests/workflow-template.test.ts` と `p-w/cli/tests/interface/workflow-doctor.test.ts`・`workflow-install.test.ts` に、一覧の行の 3 つの欄の、失敗するテストを書く
   - `spec/contracts/cli-commands.md` の「`workflow doctor auto` が確かめる項目」の表を、1 行ずつ確かめる
   - 権限が無く読めない項目は `skipped:` で出し、足りないと数えない。App の権限は、いつも `skipped:` で出す
   - `workflow install auto` の後の案内に、Claude の App を入れる行が無い。`workflow doctor auto` に `Claude GitHub App` の項目が無い
   - `review` の案内と項目は、今までどおり出る
-- [ ] T048 [US5] `p-w/cli/src/domain/workflow-template.ts` の一覧の行に、確かめの種類・導入の後の案内・Claude の App の項目を出すか、の 3 つの欄を足す。`review` の行には、今の振る舞いと同じ値を入れる
-- [ ] T049 [US5] `p-w/cli/src/commands/workflow.ts` の `nextSteps` と `CLAUDE_APP_ITEM` を、一覧の行から読む形に直す
-- [ ] T050 [US5] `workflow doctor` に、`auto` の行が足す確かめを足す。読み取りは `p-w/cli/src/infra/` に置く
+- [x] T048 [US5] `p-w/cli/src/domain/workflow-template.ts` の一覧の行に、確かめの種類・導入の後の案内・Claude の App の項目を出すか、の 3 つの欄を足す。`review` の行には、今の振る舞いと同じ値を入れる
+- [x] T049 [US5] `p-w/cli/src/commands/workflow.ts` の `nextSteps` と `CLAUDE_APP_ITEM` を、一覧の行から読む形に直す
+- [x] T050 [US5] `workflow doctor` に、`auto` の行が足す確かめを足す。読み取りは `p-w/cli/src/infra/` に置く
   - 起動ラベル、設定の `fields.status`、既定の Status の待ちの値を確かめる
   - ボードの既定の自動化は、`workflows` の `enabled` を読む
   - CI の名前は、置かれた雛形の囲みの名前と、`.github/workflows/` の `name` を比べる
   - 何も書かない
-- [ ] T051 [US5] `workflow install`・`workflow doctor` の定義書を、共通の完了条件のとおりに直す。`doctor` がボードを読むかは、一覧の行で決まる（`specs/027-auto-revise-on-pr/contracts/cli-commands.md` の「プロジェクトの設定」の行）
-- [ ] T052 [US5] `p-w/skills/w-onboarding/SKILL.md` に、自動処理の導入の Step を足す（FR-030・FR-031）
+- [x] T051 [US5] `workflow install`・`workflow doctor` の定義書を、共通の完了条件のとおりに直す。`doctor` がボードを読むかは、一覧の行で決まる（`specs/027-auto-revise-on-pr/contracts/cli-commands.md` の「プロジェクトの設定」の行）
+- [x] T052 [US5] `p-w/skills/w-onboarding/SKILL.md` に、自動処理の導入の Step を足す（FR-030・FR-031）
   - 使うかを尋ねる。使わないと答えたら、何も置かずに次へ進む
   - 使うなら、次の順に進める。`project_init`、`workflow_install`、GitHub App の作成、変数と secret の登録、起動ラベルの作成、雛形の囲みへの記入、`workflow_doctor`
   - 雛形の囲みに書くのは、CI の名前・準備の step・テストのコマンドの許可の 3 つだ
   - 起動ラベルは、名前・説明・色をつけて作る。説明は、付けると何が起きるかを 1 文で書く
   - 手順が長くなるので、詳細は `p-w/skills/w-help/references/auto-workflow.md` に置く
-- [ ] T053 [US5] `p-w/skills/w-help/references/auto-workflow.md` を書く。`review-workflow.md` と同じ並びにし、共通の決まりは `review-workflow.md` の節を指す
+- [x] T053 [US5] `p-w/skills/w-help/references/auto-workflow.md` を書く。`review-workflow.md` と同じ並びにし、共通の決まりは `review-workflow.md` の節を指す
   - GitHub App に要る権限を、最小の範囲で列挙し、それぞれの使い道を書く（FR-019）。中身は `spec/research.md` の R2 の表
   - 操作を頼む手順には、開く画面・押すボタン・入れる値の出どころを書く
   - 保護されたブランチの ruleset があることを、前提として書く（FR-029）
@@ -291,9 +291,9 @@ description: "Issue にラベルを付けると、GitHub Actions が pecot の�
   - 雛形の更新の手順。`workflow_install` の `check` と `force`
   - App にインストールで与えた権限の確かめ方。`workflow_doctor` は読めないので、GitHub の App の設定画面で見る
   - `review-workflow.md` の「自動処理に共通の決まり」の「拒否するツール」の行に、直す自動処理は `Edit`・`Write` を許すことを書き足す
-- [ ] T054 [P] [US5] `p-w/skills/w-help/references/auth-config.md` の「エージェント用の認証」に、自動処理が発行する権限の組を足す。`p-w/skills/w-help/SKILL.md` の参照の表に `auto-workflow.md` を足す
-- [ ] T055 [US5] `p-w/cli/tests/auto-workflow-template.test.ts` に、導入の説明に書いた変数・secret の名前が雛形と同じであることのテストを足す
-- [ ] T056 [US5] 試し用のリポで、w-onboarding の手順だけをたどって導入する。起動ラベルで PR ができることを確かめる。手順の抜けを直す
+- [x] T054 [P] [US5] `p-w/skills/w-help/references/auth-config.md` の「エージェント用の認証」に、自動処理が発行する権限の組を足す。`p-w/skills/w-help/SKILL.md` の参照の表に `auto-workflow.md` を足す
+- [x] T055 [US5] `p-w/cli/tests/auto-workflow-template.test.ts` に、導入の説明に書いた変数・secret の名前が雛形と同じであることのテストを足す
+- [x] T056 [US5] 試し用のリポで、w-onboarding の手順だけをたどって導入する。起動ラベルで PR ができることを確かめる。手順の抜けを直す
   - 始めから最初の起動までの時間を測り、30 分に収まるかを見る（SC-008）
   - リポは `gh repo create` で organization に作る。README と、落ちるテストを 1 つ持つ小さなコードを置く
   - 作る前に、`p-w/CONTRIBUTING.md` の「3. 試験環境」を読む

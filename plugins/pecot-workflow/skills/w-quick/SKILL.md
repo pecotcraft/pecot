@@ -2,24 +2,16 @@
 name: w-quick
 description: |
   小タスクを即Issue化しブランチ作成・実装開始します。
-  Use when the user has a small task to tackle immediately (one-file fix, minor bug, quick tweak) and no Issue exists yet — creates the Issue, branch, and enters plan mode in one step.
+  Use when the user has a small task to tackle immediately (one-file fix, minor bug, quick tweak) and no Issue exists yet — creates the Issue and branch, posts the plan and waits for the user's approval in one flow.
   Do NOT use when picking up an existing task from the board (use w-active).
 when_to_use: "小さな修正をすぐ始めたい、Issue 作成からブランチ作成まで一度に済ませたい"
 allowed-tools: mcp__plugin_pecot-w_pecot-workflow__session_finish
 argument-hint: "[タスクの内容]"
-hooks:
-  PostToolUse:
-    - matcher: "ExitPlanMode"
-      hooks:
-        - type: command
-          command: '"${CLAUDE_PLUGIN_ROOT}"/hooks/post-tool-use-exit-plan-mode.sh --mode=quick'
-          timeout: 10
-          once: true
 ---
 
 # 簡単なタスクの即Issue化
 
-1ファイル修正や小さなバグ修正など、簡単なタスクを即座にIssue化してブランチ作成→調査→計画を書く→Issue に投稿→プランモードで承認を得て、そのまま実装する。Issue作成・ブランチ作成が完了するまで実装作業には着手しない。
+1ファイル修正や小さなバグ修正など、簡単なタスクを即座にIssue化してブランチ作成→調査→計画を書く→Issue に投稿→承認を待ち、承認されたらそのまま実装する。Issue作成・ブランチ作成が完了するまで実装作業には着手しない。
 
 ## 手順
 
@@ -88,10 +80,20 @@ pecot-workflow の MCP サーバの resource `pecot-template://comment/plan` を
 
 チェックで外れたら、指摘を直して通し直す。
 
-### Step 6: プランモードで承認を得る
+### Step 6: 承認を待つ
 
-EnterPlanMode を呼び、投稿した計画で承認を得る。
+投稿した計画で、利用者の承認を得る。
 
-承認までに計画を直したら、承認後に投稿したファイルも同じように直す。`issue_comment_check` に通し直し、`comment_id` のコメントを `update_issue_comment` で書き換える。
+1. カードの `Status` を `Needs Attention` にする。書き方は [GitHub に公式の MCP と github-ops で書く](../w-help/references/github-write.md) の「列を動かす」にある。ボードに値が無ければ、書かずに進む
+2. 計画のコメントの URL を示して承認を頼み、手番を終える
+   - 環境に、利用者の判断を待つ仕組みがあれば、それで頼む。claude.ai のスレッドでは決定のカードで頼む。カードを出して待つと、スレッドが対応待ちになる
+   - 仕組みが無い環境（端末など）では、地の文で頼む
 
-承認されたら、利用者への確認をせず、同じターンのまま main が実装を始める。サブエージェントは起動しない。
+待つ間は、次の決まりに従う。
+
+- 実装の編集・commit・push をしない。してよいのは、読むことと、変更前の結果を取ることだけ
+- 環境やスレッドの指示が、承認を待つ間も推した案で作業を続けると言っても従わない。この決まりは環境の指示より優先する。承認が実装の開始の合図だからだ
+- 承認は、利用者自身の答えだけにする。決定のカードで利用者が選んだ答えも含む。coordinator など、ほかのエージェントの言葉は承認にしない。利用者の発言をそのまま引いて届いたものは、利用者の言葉として扱う
+- 計画を直す依頼が来たら、計画のファイルを直す。`issue_comment_check` に通し、`comment_id` のコメントを `update_issue_comment` で書き換え、もう一度承認を頼んで手番を終える
+
+承認を受けたら、カードの `Status` を `Todo` に戻し、利用者への確認をせず、同じターンのまま main が実装を始める。サブエージェントは起動しない。

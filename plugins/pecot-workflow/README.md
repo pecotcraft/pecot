@@ -90,7 +90,7 @@ pecot-workflow は、GitHub に読み書きしません。スキルは GitHub �
 Chrome が無い端末での入れ方は、[pecot-visual の README](../pecot-visual/README.md) を参照してください。
 
 Agent Plugins 1.0 に対応したクライアントが読み込むのは、スキルと MCP サーバです。
-スキルの手順の一部は、クライアントの機能（質問の UI・プランモード）に頼ります。
+スキルの手順の一部は、クライアントの機能（質問の UI）に頼ります。
 hooks とエージェントは、Claude Code と GitHub Copilot CLI でだけ動きます。
 
 プラグインを入れずにツールだけ使う場合は、npm のパッケージ `@pecot/workflow-mcp` の README を参照してください。
@@ -122,7 +122,7 @@ Claude Code は、プラグインの stdio のサーバの起動の失敗を 15 
 
 | 環境変数 | 内容 |
 |:--------|:----|
-| `CONTEXT7_API_KEY` | Claude Code が `context7` に `Authorization: Bearer` で渡す Context7 の API キーです。Claude Code を起動する環境に置きます。Claude Code on the web では、環境の Environment variables に置き、Network access の Allowed domains に `mcp.context7.com` を足します。無いときはキー無しでつながりますが、接続元の IP ごとの小さい上限で止まります。GitHub Copilot CLI は読まず、OAuth のサインインを使います |
+| `CONTEXT7_API_KEY` | Claude Code が `context7` に `Authorization: Bearer` で渡す Context7 の API キーです。Claude Code を起動する環境に置きます。Claude Code on the web では、環境の Network secrets に、Allowed websites を `mcp.context7.com`、`Authorization`・`Bearer` の Value をキーにして置きます。キーが無いときはキー無しでつながりますが、接続元の IP ごとの小さい上限で止まります。GitHub Copilot CLI は読まず、OAuth のサインインを使います |
 | `XDG_DATA_HOME` | クライアントがデータ置き場を渡さないとき（プラグインを入れずにサーバを起動したとき）、データを `$XDG_DATA_HOME/pecot/pecot-workflow` に置きます（`XDG_DATA_HOME` が未設定か絶対パスでなければ `~/.local/share/pecot/pecot-workflow`）。プラグインとして入れたときは、クライアントのデータ置き場を使います |
 
 ---

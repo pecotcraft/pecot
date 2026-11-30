@@ -105,6 +105,7 @@ GitHub に書き込む変更は、マージの前に検証用のリポとボー�
 | 検証用のリポ | `pecotcraft/pecot-sandbox`。確かめで作る Issue・PR・ブランチを置きます |
 | 検証用のボード | `pecot sandbox`（Projects の 3 番）。確かめで書き込むボードはこれだけです。ただし、ボードを作る確かめに限り、題に `[cuj <Issue番号>-<乱数>]` を入れた使い捨てのボードを作り、終わったら消します |
 | 検証用の clone | `.pecot/work/<Issue番号>/pecot-sandbox/`。作業ツリーのツールを呼ぶ作業ディレクトリです |
+| 使い捨てのリポ | `pecotcraft/cuj-<Issue番号>-<乱数>`。pecot をまだ入れていないリポへの導入を、手順だけでたどる確かめに限って作ります。検証用には pecot が入っているので、この確かめに使えません。ボードは検証用のボードにつなぎます。終わったら、利用者の確認を得て消します |
 
 ### 作業ツリーのツールを呼ぶ
 
@@ -303,7 +304,8 @@ MCP サーバ（`cli/src`）の直しは、クライアントに反映されま�
 1. 作業ツリーで `pnpm exec nx run pecot-actions:build` を打って `dist` を作り直し、作業ブランチに commit して push する
 2. 作業ツリーのテンプレートを写し、`pecotcraft/pecot/actions/<処理>@pecot-actions/v<版>` の `@` の後ろだけを作業ブランチの名前に置き換える
 3. 検証用の clone で、写しを入れる PR を「基本の流れ」の手順で作る。`gh pr merge <番号> -R pecotcraft/pecot-sandbox` で merge queue に入れる。マージ方法は merge queue が決めるので、`--squash` などを付けない。
-   `workflow_dispatch`・`pull_request_target`・`issues` は既定のブランチの定義で動くので、マージするまで直した定義では動かない
+   `pull_request_target`・`issues` は既定のブランチの定義で動くので、マージするまで直した定義では動かない。
+   `workflow_dispatch` は、起動するときに渡す `ref` のブランチの定義で動く。既定のブランチに同じ名前のファイルがあれば、写しを入れたブランチを `ref` にして、マージの前に動かせる
 4. PR・Issue を変えるか、`gh workflow run pecot-board-sync.yml -R pecotcraft/pecot-sandbox` で起動し、次の 2 つを確かめる
    - 実行の `Sync the board` の step が成功し、ログに `moved:`・`set:` の行が出ること
    - `projects_list`（`list_project_items`）で読んだ、動かす見込みのカードの列か Status が変わったこと

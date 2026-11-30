@@ -3887,7 +3887,7 @@
     {
       "id": "PW-WORKFLOW-DOCTOR",
       "name": "workflow_doctor",
-      "description": "Check that the repository has the workflow file and the settings it needs. The secrets and variables come from the workflow-doctor operation of github-ops in reads.settings; without it they are skipped",
+      "description": "Check that the repository has the workflow file and the settings it needs. The secrets and variables come from the workflow-doctor operation of github-ops in reads.settings; without it they are skipped. For auto, it also checks the trigger label, the project config, the board workflows and the CI workflow names",
       "surfaces": {
         "mcp": {
           "tool": "workflow_doctor"
@@ -3906,11 +3906,32 @@
             "type": "string",
             "description": "Name of the workflow template (board-sync, review, handoff, auto, github-ops)"
           },
+          "project": {
+            "type": "string",
+            "description": "auto only: name of a project config under .pecot/config/projects of the repository (default: auto_project of reads.settings, then the config that has the repository)"
+          },
           "reads": {
             "type": "object",
             "properties": {
+              "label": {
+                "type": "object",
+                "properties": {
+                  "error": {
+                    "type": "string",
+                    "description": "The error text get_label returned (label '<name>' not found in <owner/repo> when there is no such label)"
+                  },
+                  "result": {
+                    "description": "Result of get_label for the trigger label"
+                  }
+                },
+                "additionalProperties": false,
+                "description": "auto only: get_label for the trigger label (trigger_label of reads.settings); without it the label is skipped"
+              },
               "settings": {
-                "description": "Result of the workflow-doctor operation of github-ops: the JSON of its PECOT_RESULT line, or its result. Omit it, or pass a failed one, when github-ops cannot run yet; the secrets and variables are then skipped"
+                "description": "Result of the workflow-doctor operation of github-ops: the JSON of its PECOT_RESULT line, or its result. For auto, start it with params {\"project\": <board number>}. Omit it, or pass a failed one, when github-ops cannot run yet; the secrets and variables are then skipped"
+              },
+              "workflows": {
+                "description": "auto only: result of actions_list with method list_workflows; without it the CI workflow names are skipped"
               }
             },
             "description": "Results of the reads the check needs"
@@ -3937,7 +3958,7 @@
                 "properties": {
                   "name": {
                     "type": "string",
-                    "description": "What was checked: the workflow file, the template version, a secret or variable, or the Claude GitHub App (only for a template that uses it)"
+                    "description": "What was checked: the workflow file, the template version, a secret or variable, the Claude GitHub App (only for a template that uses it), or for auto the trigger label, the project config, the board workflows and the CI workflows"
                   },
                   "state": {
                     "type": "string",
@@ -3945,9 +3966,10 @@
                       "ok",
                       "missing",
                       "outdated",
+                      "disabled",
                       "skipped"
                     ],
-                    "description": "ok, missing, outdated, or skipped (not readable with the token; not counted as missing)"
+                    "description": "ok, missing, outdated, disabled (turned off on GitHub), or skipped (not readable; not counted as missing)"
                   }
                 },
                 "required": [
@@ -3960,7 +3982,7 @@
             },
             "ready": {
               "type": "boolean",
-              "description": "Whether nothing is missing or outdated"
+              "description": "Whether nothing is missing, outdated or disabled"
             },
             "kind": {
               "type": "string",

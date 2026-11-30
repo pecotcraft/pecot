@@ -38004,6 +38004,19 @@ const QUERY_GET_PROJECT_VIEW_TARGET = `query ($owner: String!, $projectNumber: I
     }
   }
 }`;
+// 組織のボードの既定の自動化の名前と有効か
+const QUERY_GET_PROJECT_WORKFLOWS_ORG = `query ($owner: String!, $projectNumber: Int!) {
+  organization(login: $owner) {
+    projectV2(number: $projectNumber) {
+      workflows(first: 50) {
+        nodes {
+          name
+          enabled
+        }
+      }
+    }
+  }
+}`;
 
 // 前提の読み取り（QUERY_GET_ISSUE_PREREQUISITES など）の応答を、domain/issue-readout.ts の形にする。
 function readRepository(node, path) {
@@ -38864,6 +38877,19 @@ class ProjectsApi extends ReposApi {
         return asObject(updated);
     }
     /**
+    組織のボードの既定の自動化の名前と有効か。ボードが無ければ GitHubNotFoundError
+    */
+    async getOrganizationProjectWorkflows(owner, projectNumber) {
+        const result = await this.executeGraphql(QUERY_GET_PROJECT_WORKFLOWS_ORG, { owner, projectNumber });
+        const project = jsonField(jsonField(result, 'organization'), 'projectV2');
+        if (!isTruthy(project))
+            throw new GitHubNotFoundError(`project not found: ${owner}/projects/${String(projectNumber)}`);
+        return truthyNodes(jsonField(project, 'workflows')).map(node => ({
+            name: requireString(jsonField(node, 'name'), 'workflows.nodes.name'),
+            enabled: jsonField(node, 'enabled') === true,
+        }));
+    }
+    /**
     ビューを作る先（所有者の種類・ビュー・欄の databaseId）を読む。所有者かボードが無ければ GitHubNotFoundError
     */
     async getProjectViewTarget(owner, projectNumber) {
@@ -39572,6 +39598,7 @@ const PROJECT_FIELDS_PARAMS = strictObject({ project: NUMBER, changes: array(FIE
 const PROJECT_VIEW_PARAMS = strictObject({ project: NUMBER, name: NAME, column: NAME, row: NAME });
 const PROJECT_LINK_PARAMS = strictObject({ project: NUMBER, repo: REPOSITORY.optional() });
 const NO_PARAMS = strictObject({});
+const WORKFLOW_DOCTOR_PARAMS = strictObject({ project: NUMBER.optional() });
 const RELEASE_CREATE_PARAMS = strictObject({
     tag: NAME,
     sha: string().refine(value => /^[\da-f]{40}$/u.test(value), 'a full commit SHA'),
@@ -39718,11 +39745,11 @@ const BOARD_SYNC_REQUIREMENTS = [
 雛形の一覧。雛形を足すときは行を足す
 */
 const WORKFLOW_TEMPLATES = [
-    { name: 'board-sync', templateFile: 'pecot-board-sync.yml', destination: '.github/workflows/pecot-board-sync.yml', requirements: BOARD_SYNC_REQUIREMENTS, claudeApp: false },
-    { name: 'review', templateFile: 'pecot-review.yml', destination: '.github/workflows/pecot-review.yml', requirements: AGENT_REQUIREMENTS, claudeApp: true },
-    { name: 'handoff', templateFile: 'pecot-handoff.yml', destination: '.github/workflows/pecot-handoff.yml', requirements: AGENT_REQUIREMENTS, claudeApp: false },
-    { name: 'auto', templateFile: 'pecot-auto.yml', destination: '.github/workflows/pecot-auto.yml', requirements: AUTO_REQUIREMENTS, claudeApp: false },
-    { name: 'github-ops', templateFile: 'pecot-github-ops.yml', destination: '.github/workflows/pecot-github-ops.yml', requirements: GITHUB_OPS_REQUIREMENTS, claudeApp: false },
+    { name: 'board-sync', templateFile: 'pecot-board-sync.yml', destination: '.github/workflows/pecot-board-sync.yml', requirements: BOARD_SYNC_REQUIREMENTS, claudeApp: false, checks: [] },
+    { name: 'review', templateFile: 'pecot-review.yml', destination: '.github/workflows/pecot-review.yml', requirements: AGENT_REQUIREMENTS, claudeApp: true, checks: [] },
+    { name: 'handoff', templateFile: 'pecot-handoff.yml', destination: '.github/workflows/pecot-handoff.yml', requirements: AGENT_REQUIREMENTS, claudeApp: false, checks: [] },
+    { name: 'auto', templateFile: 'pecot-auto.yml', destination: '.github/workflows/pecot-auto.yml', requirements: AUTO_REQUIREMENTS, claudeApp: false, checks: ['auto'] },
+    { name: 'github-ops', templateFile: 'pecot-github-ops.yml', destination: '.github/workflows/pecot-github-ops.yml', requirements: GITHUB_OPS_REQUIREMENTS, claudeApp: false, checks: [] },
 ];
 const VERSION_MARKER = /^# pecot-workflow-template: (\S+) (\d+)\s*$/u;
 /**
@@ -39758,6 +39785,10 @@ pecot の action を uses で呼ぶ行があるか
 function hasPecotActionStep(text) {
     return PECOT_ACTION_USE.test(text);
 }
+/**
+起動ラベルの既定の名前。pecot-auto.yml と pecot-github-ops.yml の `vars.PECOT_AUTO_LABEL || 'pecot-auto'` と同じ
+*/
+const DEFAULT_AUTO_LABEL = 'pecot-auto';
 
 // ワークフローの動く GitHub のホスト。起動のファイル（entry.ts）と commands の両方が使うので、ここに置く。
 /**
@@ -39954,13 +39985,31 @@ function installedWorkflow(workspace, destination) {
         npx_lines: [...npxWorkflowMcpLines(text)],
     };
 }
-async function readWorkflowSetup(_parameters, context) {
+function nonEmpty(value) {
+    const trimmed = value?.trim() ?? '';
+    return trimmed === '' ? undefined : trimmed;
+}
+// ボードの自動化が読めなくても、secret と変数の名前は返したいので、operation は失敗にしない
+async function projectWorkflowsOf(client, owner, project) {
+    try {
+        const workflows = await client.getOrganizationProjectWorkflows(owner, project);
+        return { project_workflows: { project, workflows: workflows.map(workflow => ({ name: workflow.name, enabled: workflow.enabled })) } };
+    }
+    catch (error) {
+        return { project_workflows_error: failureOf(error).message };
+    }
+}
+async function readWorkflowSetup(parameters, context) {
     const { client, owner, repository, workspace } = context;
     const names = await readSettingNames(client, owner, repository);
+    const autoProject = nonEmpty(process$1.env['PECOT_AUTO_PROJECT']);
     return {
         secrets: settingListOf(names.secrets),
         variables: settingListOf(names.variables),
         workflows: WORKFLOW_TEMPLATES.map(template => installedWorkflow(workspace, template.destination)),
+        trigger_label: nonEmpty(process$1.env['PECOT_AUTO_LABEL']) ?? DEFAULT_AUTO_LABEL,
+        ...autoProject !== undefined && { auto_project: autoProject },
+        ...parameters.project !== undefined && await projectWorkflowsOf(client, owner, parameters.project),
     };
 }
 // release-create
@@ -40160,7 +40209,7 @@ const OPERATIONS = {
     'project-view': operation(PROJECT_VIEW_PARAMS, createProjectView),
     'project-link': operation(PROJECT_LINK_PARAMS, linkProject),
     'repo-settings': operation(NO_PARAMS, readRepositorySettings),
-    'workflow-doctor': operation(NO_PARAMS, readWorkflowSetup),
+    'workflow-doctor': operation(WORKFLOW_DOCTOR_PARAMS, readWorkflowSetup),
     'release-create': operation(RELEASE_CREATE_PARAMS, createRelease),
     'pr-attach': operation(PR_ATTACH_PARAMS, attachToPullRequest),
     'markdown-render': operation(MARKDOWN_RENDER_PARAMS, renderMarkdownBranch),
@@ -40260,7 +40309,7 @@ const TOOL_HINT_COMMANDS = [
     { name: 'worktree_link', inputs: ['directory', 'force', 'all', 'repo'] },
     { name: 'branch_check', inputs: ['owner', 'repo', 'issue', 'branch', 'base', 'project', 'reads', 'directory'] },
     { name: 'workflow_install', inputs: ['name', 'check', 'force', 'directory', 'reads', 'repo'] },
-    { name: 'workflow_doctor', inputs: ['name', 'directory', 'reads', 'repo'] },
+    { name: 'workflow_doctor', inputs: ['name', 'project', 'directory', 'reads', 'repo'] },
 ];
 /**
 actions/ に移した処理の形。name の `_` を `-` にしたものが actions/<name>/action.yml、inputs は token を除く inputs を snake_case にしたもの

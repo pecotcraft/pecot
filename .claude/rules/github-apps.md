@@ -17,7 +17,9 @@ App や鍵を足す・変えるときは、先にこのページの表を読み�
    - `CLAUDE_CODE_OAUTH_TOKEN`。claude-code-action の公式の導入（`/install-github-app`）がこの名前で作る
    - `CONTEXT7_API_KEY`。Context7 の CLI と公式のプラグインがこの名前を読む。secret・devcontainer の `containerEnv`・クラウドの環境の設定のどこでも、この名前にする
 4. 同じ役割を本番と試験環境に分けるときは、App を `pecot-<役割>` と `pecot-<役割>-sandbox` に分け、鍵の名前は同じにする。どちらの値かは、置くリポで分かれる
+   - 導入の手順を確かめる使い捨てのリポ（`pecotcraft/cuj-<Issue番号>-<乱数>`）では、確かめごとに `pecot-<役割>-cuj-<Issue番号>-<乱数>` の App を作る。試験環境の App は借りない
 5. 鍵は、その鍵を使うワークフローのあるリポから読める所に置く。値がリポで違う鍵は、使うリポに置く。同じ値を複数のリポで使う鍵は、組織の Actions の secret・variable に 1 つ置く。試験環境の App と鍵は `pecotcraft/pecot-sandbox` だけに置き、このリポには置かない
+   - 使い捨てのリポの App と鍵は、そのリポだけに置き、確かめの後にリポと一緒に消す。モデルの認証のように組織に置く鍵は、公開先に使い捨てのリポを足し、消すときに外す
    - 組織に置く鍵の公開先は「Selected repositories」にして、使うリポだけを選ぶ
    - GitHub Free の組織では、private のリポから組織の secret・variable を読めない。その場合は、値が同じでも使うリポに置く
    - 組織に置いた鍵と同じ名前の鍵を、リポ・Environment に置かない。同じ名前の鍵は下の階層の値が使われ、組織の値は使われない
@@ -73,3 +75,12 @@ Lambda の SSM の鍵は、Actions の鍵とは別に作った秘密鍵です。
 | モデル | — | `CLAUDE_CODE_OAUTH_TOKEN`・`PECOT_AGENT_ANTHROPIC_*` | `CLAUDE_CODE_OAUTH_TOKEN` は組織の secret で、`pecotcraft/pecot` と同じ値。`PECOT_AGENT_ANTHROPIC_*` はリポ | 配布物の写し |
 | Context7 | API キー | `CONTEXT7_API_KEY` | 組織の secret で、`pecotcraft/pecot` と同じ値 | `pecot-review.yml` の写し |
 | sandbox-ops | `pecot-sandbox-ops` | `PECOT_SANDBOX_OPS_APP_CLIENT_ID`・`PECOT_SANDBOX_OPS_APP_PRIVATE_KEY` | リポ | 試験環境だけの `sandbox-ops.yml` |
+
+## 使い捨てのリポ（`pecotcraft/cuj-<Issue番号>-<乱数>`）
+
+導入の手順をたどる確かめのために、利用者が作る App です。名前と置き場所は、決まりの 4 番・5 番の使い捨てのリポの行に従います。
+
+| 役割 | App・PAT | 名前 | 置き場所 | 使うもの |
+|:---|:---|:---|:---|:---|
+| agent | `pecot-agent-cuj-<Issue番号>-<乱数>` | `PECOT_AGENT_APP_*` | リポ | 導入の手順で置いた雛形 |
+| モデル | — | `CLAUDE_CODE_OAUTH_TOKEN` | 組織の secret。公開先に、使い捨てのリポを足す。消すときに外す | 導入の手順で置いた雛形 |

@@ -62,7 +62,7 @@
 
 | ツール | 説明 |
 | --- | --- |
-| `workflow_doctor` | Check that the repository has the workflow file and the settings it needs. The secrets and variables come from the workflow-doctor operation of github-ops in reads.settings; without it they are skipped |
+| `workflow_doctor` | Check that the repository has the workflow file and the settings it needs. The secrets and variables come from the workflow-doctor operation of github-ops in reads.settings; without it they are skipped. For auto, it also checks the trigger label, the project config, the board workflows and the CI workflow names |
 | `workflow_install` | Write a GitHub Actions workflow template of pecot into the repository |
 
 ## worktree

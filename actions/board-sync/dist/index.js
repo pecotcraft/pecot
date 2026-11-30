@@ -1,5 +1,5 @@
 import path from 'node:path';
-import { realpathSync, readFileSync, readdirSync, existsSync, writeFileSync, appendFileSync, statSync, accessSync, constants as constants$5 } from 'node:fs';
+import { realpathSync, readFileSync, existsSync, readdirSync, writeFileSync, appendFileSync, statSync, accessSync, constants as constants$5 } from 'node:fs';
 import { spawn, spawnSync } from 'node:child_process';
 import process$1 from 'node:process';
 import * as os from 'os';
@@ -8926,6 +8926,19 @@ const QUERY_GET_PROJECT_VIEW_TARGET = `query ($owner: String!, $projectNumber: I
     }
   }
 }`;
+// 組織のボードの既定の自動化の名前と有効か
+const QUERY_GET_PROJECT_WORKFLOWS_ORG = `query ($owner: String!, $projectNumber: Int!) {
+  organization(login: $owner) {
+    projectV2(number: $projectNumber) {
+      workflows(first: 50) {
+        nodes {
+          name
+          enabled
+        }
+      }
+    }
+  }
+}`;
 
 // 前提の読み取り（QUERY_GET_ISSUE_PREREQUISITES など）の応答を、domain/issue-readout.ts の形にする。
 function readRepository(node, path) {
@@ -9474,7 +9487,10 @@ function loadConfig(file) {
 設定されていない・指す先が無いときは undefined
 */
 function getActiveConfigPath() {
-    const activeFile = path.join(projectsDirectory(), '.active');
+    return activeConfigPathIn(projectsDirectory());
+}
+function activeConfigPathIn(directory) {
+    const activeFile = path.join(directory, '.active');
     if (!existsSync(activeFile))
         return undefined;
     const raw = pythonStrip(readTextFile(activeFile));
@@ -9491,8 +9507,11 @@ function loadActiveConfig() {
 projects/ にある設定の名前（拡張子 .json を除く。名前順）。ディレクトリが無ければ空
 */
 function listProjectConfigNames() {
+    return configNamesIn(projectsDirectory());
+}
+function configNamesIn(directory) {
     try {
-        return readdirSync(projectsDirectory()).filter(name => name.endsWith('.json')).map(name => name.slice(0, -'.json'.length)).toSorted(compareStrings);
+        return readdirSync(directory).filter(name => name.endsWith('.json')).map(name => name.slice(0, -'.json'.length)).toSorted(compareStrings);
     }
     catch (error) {
         if (isFileNotFound(error))
@@ -9504,20 +9523,26 @@ function listProjectConfigNames() {
 project activate に渡せる設定の名前。projects/ の中なら拡張子を除いたファイル名、外ならパスそのもの
 */
 function projectNameOf(configPath) {
-    return path.dirname(configPath) === resolveRealPath(projectsDirectory()) ? path.basename(configPath, '.json') : configPath;
+    return configNameIn(projectsDirectory(), configPath);
 }
-function foundAt(file) {
+function configNameIn(directory, configPath) {
+    return path.dirname(configPath) === resolveRealPath(directory) ? path.basename(configPath, '.json') : configPath;
+}
+function foundAt(directory, file) {
     const config = loadConfig(file);
     const realPath = configSourcePath(config) ?? resolveRealPath(file);
-    return { name: projectNameOf(realPath), path: realPath, config };
+    return { name: configNameIn(directory, realPath), path: realPath, config };
 }
 /**
 projects/ の設定を名前で読む。`.json` は省ける。その名前の設定が無ければ undefined
 */
 function loadNamedConfig(name) {
+    return namedConfigIn(projectsDirectory(), name);
+}
+function namedConfigIn(directory, name) {
     // 一覧は projects/ の *.json の名前なので、一致すれば ../ などの外のパスにならない
     const bare = name.endsWith('.json') ? name.slice(0, -'.json'.length) : name;
-    return listProjectConfigNames().includes(bare) ? foundAt(path.join(projectsDirectory(), `${bare}.json`)) : undefined;
+    return configNamesIn(directory).includes(bare) ? foundAt(directory, path.join(directory, `${bare}.json`)) : undefined;
 }
 function availableLine(names) {
     return `available: ${names.length === 0 ? '(none)' : names.join(', ')}`;
@@ -10957,6 +10982,19 @@ class ProjectsApi extends ReposApi {
         if (!isTruthy(updated))
             throw new GitHubAPIError('failed to update the field');
         return asObject(updated);
+    }
+    /**
+    組織のボードの既定の自動化の名前と有効か。ボードが無ければ GitHubNotFoundError
+    */
+    async getOrganizationProjectWorkflows(owner, projectNumber) {
+        const result = await this.executeGraphql(QUERY_GET_PROJECT_WORKFLOWS_ORG, { owner, projectNumber });
+        const project = jsonField(jsonField(result, 'organization'), 'projectV2');
+        if (!isTruthy(project))
+            throw new GitHubNotFoundError(`project not found: ${owner}/projects/${String(projectNumber)}`);
+        return truthyNodes(jsonField(project, 'workflows')).map(node => ({
+            name: requireString(jsonField(node, 'name'), 'workflows.nodes.name'),
+            enabled: jsonField(node, 'enabled') === true,
+        }));
     }
     /**
     ビューを作る先（所有者の種類・ビュー・欄の databaseId）を読む。所有者かボードが無ければ GitHubNotFoundError
@@ -41258,7 +41296,7 @@ const TOOL_HINT_COMMANDS = [
     { name: 'worktree_link', inputs: ['directory', 'force', 'all', 'repo'] },
     { name: 'branch_check', inputs: ['owner', 'repo', 'issue', 'branch', 'base', 'project', 'reads', 'directory'] },
     { name: 'workflow_install', inputs: ['name', 'check', 'force', 'directory', 'reads', 'repo'] },
-    { name: 'workflow_doctor', inputs: ['name', 'directory', 'reads', 'repo'] },
+    { name: 'workflow_doctor', inputs: ['name', 'project', 'directory', 'reads', 'repo'] },
 ];
 /**
 actions/ に移した処理の形。name の `_` を `-` にしたものが actions/<name>/action.yml、inputs は token を除く inputs を snake_case にしたもの

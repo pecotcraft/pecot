@@ -11,7 +11,7 @@
 | `project-view` | ボードのビューを作る | — |
 | `project-link` | リポをボードにつなぐ | — |
 | `repo-settings` | 既定のブランチと「head ブランチを自動で消す」の設定を読む | — |
-| `workflow-doctor` | secret と variable の名前と、置いた雛形を読む | — |
+| `workflow-doctor` | secret と variable の名前と、置いた雛形を読む。`params.project` を渡すと、ボードの既定の自動化も読む | — |
 | `release-create` | リリースを作る | `release_check` |
 | `pr-attach` | gh が動かないクラウドのスレッドで、PR の本文に画像を載せる（w-pr） | — |
 | `markdown-render` | スクリーンショット用の Markdown を、GitHub と同じ HTML にする（w-pr） | — |

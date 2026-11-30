@@ -16,6 +16,17 @@ Settings > Secrets and variables > Actions に、リポか organization の単�
 - 引き継ぎのワークフローは、実行の `GITHUB_TOKEN` を使う。Claude の GitHub App は要らない
 - 自動処理の鍵（`PECOT_AGENT_APP_*`）を置いても、自動レビューと引き継ぎの投稿者は替わらない
 - App にインストールで与える権限は、自動処理と github-ops が要る権限の合計にする。ワークフローは、トークンを発行するときに、自分に要る権限だけに絞る
+- 自動処理（[auto-workflow.md](auto-workflow.md)）が自前の App を要るのは、Claude の App と `GITHUB_TOKEN` がボードの権限を持たず、進行の欄と待ちの値を書けないためだ
+
+自動処理が job ごとに発行するトークンの権限は、次の組です。
+
+| job | Repository | Organization |
+|---|---|---|
+| `gate` | Contents: read、Issues: write、Pull requests: read、Actions: read | Projects: write |
+| `run` | Contents: write、Issues: write、Pull requests: write、Actions: read | Projects: write |
+
+job `setup` は、App のトークンを作れないときに動き、実行の `GITHUB_TOKEN`（`issues: write`）で知らせのコメントを書きます。
+
 - そろっているかは MCP ツール `workflow_doctor` で確かめる。secret と変数の名前は、github-ops の `workflow-doctor` の操作がリポの App の token で読み、その結果を `workflow_doctor` に渡す。手元のトークンは要らない。github-ops を動かせないときは、その項目を `skipped` で出す
 - App にインストールで与えた権限は、`workflow-doctor` では読めない。GitHub の App の設定画面の Permissions で確かめる
 

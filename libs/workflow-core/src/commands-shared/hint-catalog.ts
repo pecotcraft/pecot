@@ -31,7 +31,7 @@ export const TOOL_HINT_COMMANDS: readonly HintCommandShape[] = [
   { name: 'worktree_link', inputs: ['directory', 'force', 'all', 'repo'] },
   { name: 'branch_check', inputs: ['owner', 'repo', 'issue', 'branch', 'base', 'project', 'reads', 'directory'] },
   { name: 'workflow_install', inputs: ['name', 'check', 'force', 'directory', 'reads', 'repo'] },
-  { name: 'workflow_doctor', inputs: ['name', 'directory', 'reads', 'repo'] },
+  { name: 'workflow_doctor', inputs: ['name', 'project', 'directory', 'reads', 'repo'] },
 ]
 
 /**
