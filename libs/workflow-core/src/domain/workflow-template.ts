@@ -32,7 +32,13 @@ export interface WorkflowTemplate {
   Claude の GitHub App を使うか。使う雛形だけ、doctor の項目と install の案内に App を入れる
   */
   readonly claudeApp: boolean
+  /**
+  doctor が雛形ごとに足す確かめの種類。`auto` は起動ラベル・設定・ボードの自動化・CI の名前を確かめる
+  */
+  readonly checks: readonly TemplateCheck[]
 }
+
+export type TemplateCheck = 'auto'
 
 const AGENT_ANTHROPIC_VARIABLES: readonly SettingName[] = ['FEDERATION_RULE_ID', 'ORGANIZATION_ID', 'SERVICE_ACCOUNT_ID', 'WORKSPACE_ID']
   .map(suffix => ({ kind: 'variable', name: `PECOT_AGENT_ANTHROPIC_${suffix}` }))
@@ -86,11 +92,11 @@ const BOARD_SYNC_REQUIREMENTS: readonly SettingRequirement[] = [
 雛形の一覧。雛形を足すときは行を足す
 */
 export const WORKFLOW_TEMPLATES: readonly WorkflowTemplate[] = [
-  { name: 'board-sync', templateFile: 'pecot-board-sync.yml', destination: '.github/workflows/pecot-board-sync.yml', requirements: BOARD_SYNC_REQUIREMENTS, claudeApp: false },
-  { name: 'review', templateFile: 'pecot-review.yml', destination: '.github/workflows/pecot-review.yml', requirements: AGENT_REQUIREMENTS, claudeApp: true },
-  { name: 'handoff', templateFile: 'pecot-handoff.yml', destination: '.github/workflows/pecot-handoff.yml', requirements: AGENT_REQUIREMENTS, claudeApp: false },
-  { name: 'auto', templateFile: 'pecot-auto.yml', destination: '.github/workflows/pecot-auto.yml', requirements: AUTO_REQUIREMENTS, claudeApp: false },
-  { name: 'github-ops', templateFile: 'pecot-github-ops.yml', destination: '.github/workflows/pecot-github-ops.yml', requirements: GITHUB_OPS_REQUIREMENTS, claudeApp: false },
+  { name: 'board-sync', templateFile: 'pecot-board-sync.yml', destination: '.github/workflows/pecot-board-sync.yml', requirements: BOARD_SYNC_REQUIREMENTS, claudeApp: false, checks: [] },
+  { name: 'review', templateFile: 'pecot-review.yml', destination: '.github/workflows/pecot-review.yml', requirements: AGENT_REQUIREMENTS, claudeApp: true, checks: [] },
+  { name: 'handoff', templateFile: 'pecot-handoff.yml', destination: '.github/workflows/pecot-handoff.yml', requirements: AGENT_REQUIREMENTS, claudeApp: false, checks: [] },
+  { name: 'auto', templateFile: 'pecot-auto.yml', destination: '.github/workflows/pecot-auto.yml', requirements: AUTO_REQUIREMENTS, claudeApp: false, checks: ['auto'] },
+  { name: 'github-ops', templateFile: 'pecot-github-ops.yml', destination: '.github/workflows/pecot-github-ops.yml', requirements: GITHUB_OPS_REQUIREMENTS, claudeApp: false, checks: [] },
 ]
 
 export function findWorkflowTemplate(name: string): WorkflowTemplate | undefined {
@@ -250,4 +256,21 @@ function stateOf(names: Readonly<SettingNames>, requirement: Readonly<SettingReq
 */
 export function evaluateRequirements(requirements: readonly SettingRequirement[], names: Readonly<SettingNames>): readonly RequirementResult[] {
   return requirements.map(requirement => ({ name: requirement.missing, state: stateOf(names, requirement) }))
+}
+
+/**
+起動ラベルの既定の名前。pecot-auto.yml と pecot-github-ops.yml の `vars.PECOT_AUTO_LABEL || 'pecot-auto'` と同じ
+*/
+export const DEFAULT_AUTO_LABEL = 'pecot-auto'
+
+/**
+自動処理が頼るボードの既定の自動化の名前。Issue を足したとき・PR をつないだとき・閉じたときの 3 つ
+*/
+export const AUTO_PROJECT_WORKFLOWS: readonly string[] = ['Item added to project', 'Pull request linked to issue', 'Item closed']
+
+/**
+GitHub の filter の glob の文字を含むか。含む名前は、登録された名前と比べられない
+*/
+export function hasGlobCharacter(name: string): boolean {
+  return /[*?+[!]/u.test(name)
 }
