@@ -1,6 +1,6 @@
 # 検証: クラウドのスレッドで流れを確かめ、プロジェクト指示を書き直す（Phase 14）
 
-Issue #801（T172〜T179）の記録。書き込みは、このリポの Issue の作業そのものと、検証用のリポ `pecotcraft/pecot-sandbox`・ボード `pecot sandbox`（Projects の 3 番）と、利用者の claude.ai の account に行った。
+Issue #801（T157・T172〜T179）の記録。書き込みは、このリポの Issue の作業そのものと、検証用のリポ `pecotcraft/pecot-sandbox`・ボード `pecot sandbox`（Projects の 3 番）と、利用者の claude.ai の account に行った。
 
 ## 読んだ文書と条件
 
@@ -245,3 +245,114 @@ coordinator は、#950・#958・#959 をクラウドのスレッドに当てた�
 - #950 のスレッドでも、`ToolSearch` の `select:EnterPlanMode,ExitPlanMode` は「No matching deferred tools found.」だった
 - #950 のスレッドは、スレッドの側の指示（判断は決定のカードで求め、取り消せない手順でなければ推した案で作業を続けながら待つ）に従い、承認の約 1 秒前に実装のエージェントを起こした
 - 直し方（プランモードに頼らない計画の承認）は、利用者の指示で別のスレッドが起票して進める。#801 では起票しない
+
+### 承認の取り方の直し（#963・#971）
+
+- #963（PR #965、2026-11-30 07:24 UTC マージ）で、w-active・w-quick は計画を Issue に投稿し、利用者の答えで承認を取る形になった。プランモードには頼らない。claude.ai のスレッドでは決定のカードで頼み、承認の前は実装しない
+- #971（PR #978、13:48 UTC マージ）で、計画の前の clarify も決定のカードで 1 問ずつ聞く形になった。クラウドのスレッドには AskUserQuestion が無いため
+
+### 着手からマージまで（2026-11-30）
+
+coordinator が起こしたクラウドのスレッドで、次の 9 件が着手からマージまで進んだ。どれも PR は利用者が GitHub の画面でマージした。
+
+| Issue | PR | head | マージ（UTC） |
+|---|---|---|---|
+| #950 | #962 | `claude/project-thread-624dpb/950` | 03:19 |
+| #963 | #965 | `claude/project-thread-njezsk/963` | 07:24 |
+| #959 | #966 | `claude/project-thread-og9li4/959` | 08:50 |
+| #972 | #973 | `claude/project-thread-s8vf4e/972` | 12:10 |
+| #952 | #975 | `claude/project-thread-a8u8jb/952` | 13:08 |
+| #960 | #977 | `claude/project-thread-67530x/960` | 13:24 |
+| #956 | #979 | `claude/project-thread-bwb1dh/956` | 13:37 |
+| #971 | #978 | `claude/project-thread-mm3rnn/971` | 13:48 |
+| #983 | #984 | `claude/project-thread-fbmeb2/983` | 14:21 |
+
+#921 の 3 点は、9 件とも満たした。2026-11-30 14:30 UTC ごろに、`gh api` の REST と GitHub-projects のコネクタで読んだ。
+
+- head は、9 件とも `claude/project-thread-*/<Issue の番号>` の形だった
+- PR の本文は、9 件とも `Closes #<Issue の番号>` を持っていた。Issue は、どれもマージの 2〜5 秒後に `completed` で閉じた
+- マージの後、9 件の head は remote に残っていない。2026-11-30 14:30 UTC の `claude/*` のブランチは、`claude/project-thread-kleghs/801`（この Issue の前のスレッド）と `claude/project-thread-nk071h/944` の 2 本だけだった
+
+ボードの欄は、9 件とも Status が `Done`、`pecot-status` が `Archived` に移った。
+
+待ち受けの例として、#956 のスレッドを書く。
+
+1. PR #979 を作り、CI の lint の失敗とレビューの指摘 1 件を直して push した
+2. CI が全部成功し、コンフリクトも無いことを見てから、利用者にマージを頼んだ
+3. マージキューを待ち、マージを受けてから、手元を main に戻して作業ブランチを消した
+4. 片付けの後、スレッドは自分で resolve した
+
+### 手元のスレッドと比べた点（SC-006）
+
+手元（端末の RC）とクラウドで、Issue・PR を書く道具は同じだった。本文はチェックのツールが通し、書き込みは GitHub 公式の MCP で行う。
+
+| 観点 | クラウドのスレッドで見たこと | 手元との差 |
+|---|---|---|
+| 本文 | 計画・PR・結果のコメントは、`issue_comment_check`・`pr_check` に通してから書かれた | なし |
+| 欄 | マージの後、9 件とも Status が `Done`、`pecot-status` が `Archived` に移った。着手と PR の後の欄は、移った後に読んだので残っていない | マージの後はなし。着手と PR の後は比べていない |
+| Development 欄 | head の名前に Issue の番号が付き、`Closes` で PR と Issue が結ばれた | なし。前の #909・#919 の番号の無い head は出なかった |
+| blocked-by | #983 の CUJ 1 で、`issue_dependency_write` が sandbox の #882 に #881 を前提として付けた。`issue_check` の `blockedBy` も同じ前提を返した | なし |
+
+ずれていたのは、承認の取り方と clarify の聞き方だけだった。どちらも #963・#971 で直り、今は手元もクラウドも決定のカードで取る。
+
+## VM の中から sandbox を確かめる（T177・T157）
+
+#983 のクラウドのスレッドが、`plugins/pecot-workflow/CONTRIBUTING.md` の「3. 試験環境」の順で流した（2026-11-30 14:09〜14:16 UTC）。結果は PR #984 の CUJ 1 のコメントにある。
+
+1. `actions_run_trigger` で pecot-sandbox の `sandbox-ops.yml` を `operation: diff` で起動した。run 46435869654 は success で、`get_job_logs` のログは「ずれは 0 件」だった
+2. 検証用の clone で `project_activate` を通し、ボード「pecot sandbox」（3 番）を使った
+3. 題に `[cuj 983-41kz]` を含む Issue を 3 件作った。#880（Epic）・#881・#882 で、#882 は #881 を前提に持ち、`pecot-status` が `Blocked` で載った
+4. 3 件を `not_planned` で閉じた
+5. `operation: sweep` を `dry-run: true` で起動し、対象が #880〜#882 のカード 3 件だけだと読んだ。続けて `false` で片付けた。どちらも success
+
+VM の中で、GitHub への読み書きは GitHub-projects のコネクタの 1 本で済んだ。端末の `gh` も、このリポの鍵も使っていない。
+T157（#799 の CUJ 3）の「クラウドのスレッドから、CONTRIBUTING の手順で sandbox を揃え、題の形で見分けて片付ける」も、この流れで満たした。
+
+ほかにも、#956 のスレッドが検証用のリポにコメントを書いて GitHub の描いた HTML を読み、片付けまで行った（PR #979 の CUJ）。
+
+## 版が上がったとき（#800 の Checks）
+
+2026-11-30 09:01 UTC のリリース（release commit `49bb2de`）で、pecot-coordinator は 0.1.0 から 0.1.1 に上がった。同じリリースで上がったのは、`pecot-workflow-v13.1.0`・`workflow-core-v0.5.0`・`pecot-actions/v1.3.0`。
+
+| 点 | 結果 |
+|---|---|
+| coordinator が `plugin.json` の版を読めるか | 読めた。PR #984 の CUJ 2 で、入っている pecot-c 0.1.1 と main の 0.1.1 を比べた。前に `get_file_contents` が止まった「missing Mcp-Param-owner header」は、GitHub-projects のコネクタ（#983）では出なかった |
+| 次の会話に新しい版が届くか | 届いた。リリースの後の会話で、入っている版が 0.1.1 だった。**Sync automatically** の設定は記録していない |
+| スレッドの一覧で、割り振り済みの Issue を見分けられるか | 見分けられる。スレッドの題は「#<番号> <目的>」で始まる |
+| リリースの後に、始め直すよう案内が出るか | 確かめていない。続いている会話で c-coordinate が止まる場面が、今日は起きなかった |
+
+pecot-w・pecot-v・pecot-t は、スレッドが clone したリポの作業ツリーから読むので、リリースを待たずに main の状態で動く。
+
+## sandbox のプロジェクト（T178・T179）
+
+利用者の手が要るので、手順を渡して待っている。プロジェクトの作り方は、文書（claude-projects、2026-11-30 に読んだ）で確かめた。
+
+- 作る画面は、<https://claude.ai/code> の左の **Projects** から **New project**。ダイアログの欄は **Name**・**What do you want to work on?**・**Context** で、**Create project** で作る
+- リポは **Context** の **+** で足す。後からは **Project settings > Environment** の「Project repositories」で足す
+- 環境は **Project settings > Environment** の「Cloud environment」で選ぶ。選ばないと、Anthropic の既定の環境になる
+- プロジェクト指示は **Project settings > Memory > Project instructions** に書き、**Save changes** で保存する
+
+sandbox のプロジェクトは、次の形にする。
+
+- リポは `pecotcraft/pecot-sandbox` と `pecotcraft/pecot` の 2 つ。pecot は、pecot-w・pecot-v・pecot-t を作業ツリーから読ませるために足す（`CLAUDE_CODE_PLUGIN_DIRS` の `/home/user/pecot/plugins/`）
+- 環境は、このリポのプロジェクトと同じもの。`cloud-setup.sh` の Setup script と `CLAUDE_CODE_PLUGIN_DIRS` を持つ
+- プロジェクト指示は「pecot の値」の表だけにする
+
+```markdown
+## pecot の値
+
+| 値の名前 | 値 |
+|---|---|
+| リポ | pecotcraft/pecot-sandbox |
+| ボード | pecotcraft の 3 |
+| RC の作業場所 | なし |
+| リリース・計画の場所 | なし |
+| 端末の事情 | なし。すべてクラウドのスレッドで行う |
+```
+
+結果は、利用者が流した後にこの節へ書く。
+
+## 見つけた欠陥
+
+- c-coordinate の「3. 作業場所」は、RC の作業場所が埋まってからクラウドのスレッドを起こす順で書いている。利用者の使い方はクラウドが先で、このリポは値「端末の事情」で順を変えている。値で変えられるので、欠陥とはしない
+- 割り振り済みの見分けで、coordinator がブランチと PR の確かめを省いた（T175）。その後の割り振りでは、同じ Issue を 2 本のスレッドに当てたことは無かった
