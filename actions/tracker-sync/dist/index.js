@@ -19108,19 +19108,6 @@ const QUERY_GET_PROJECT_VIEW_TARGET = `query ($owner: String!, $projectNumber: I
     }
   }
 }`;
-// 組織のボードの既定の自動化の名前と有効か
-const QUERY_GET_PROJECT_WORKFLOWS_ORG = `query ($owner: String!, $projectNumber: Int!) {
-  organization(login: $owner) {
-    projectV2(number: $projectNumber) {
-      workflows(first: 50) {
-        nodes {
-          name
-          enabled
-        }
-      }
-    }
-  }
-}`;
 
 // 前提の読み取り（QUERY_GET_ISSUE_PREREQUISITES など）の応答を、domain/issue-readout.ts の形にする。
 function readRepository(node, path) {
@@ -19965,19 +19952,6 @@ class ProjectsApi extends ReposApi {
         if (!isTruthy(updated))
             throw new GitHubAPIError('failed to update the field');
         return asObject(updated);
-    }
-    /**
-    組織のボードの既定の自動化の名前と有効か。ボードが無ければ GitHubNotFoundError
-    */
-    async getOrganizationProjectWorkflows(owner, projectNumber) {
-        const result = await this.executeGraphql(QUERY_GET_PROJECT_WORKFLOWS_ORG, { owner, projectNumber });
-        const project = jsonField(jsonField(result, 'organization'), 'projectV2');
-        if (!isTruthy(project))
-            throw new GitHubNotFoundError(`project not found: ${owner}/projects/${String(projectNumber)}`);
-        return truthyNodes(jsonField(project, 'workflows')).map(node => ({
-            name: requireString$1(jsonField(node, 'name'), 'workflows.nodes.name'),
-            enabled: jsonField(node, 'enabled') === true,
-        }));
     }
     /**
     ビューを作る先（所有者の種類・ビュー・欄の databaseId）を読む。所有者かボードが無ければ GitHubNotFoundError
@@ -52579,7 +52553,7 @@ const TOOL_HINT_COMMANDS = [
     { name: 'pr_restack', inputs: ['check', 'continue', 'abort', 'project', 'reads', 'repo', 'directory'] },
     { name: 'branch_check', inputs: ['owner', 'repo', 'issue', 'branch', 'base', 'project', 'reads', 'directory'] },
     { name: 'workflow_install', inputs: ['name', 'check', 'force', 'directory', 'reads', 'repo'] },
-    { name: 'workflow_doctor', inputs: ['name', 'project', 'directory', 'reads', 'repo'] },
+    { name: 'workflow_doctor', inputs: ['name', 'directory', 'reads', 'repo'] },
 ];
 /**
 actions/ に移した処理の形。name の `_` を `-` にしたものが actions/<name>/action.yml、inputs は token を除く inputs を snake_case にしたもの
@@ -52588,9 +52562,6 @@ const ACTION_HINT_COMMANDS = [
     { name: 'board_sync', inputs: ['project', 'dry_run'] },
     { name: 'review_finish', inputs: ['pr', 'job_status', 'execution_file', 'since', 'review_outcome', 'review_conclusion', 'review_has_token'] },
     { name: 'tracker_sync', inputs: ['source', 'surface_file', 'project', 'dry_run'] },
-    { name: 'auto_gate', inputs: ['max_ci_attempts', 'project'] },
-    { name: 'auto_start', inputs: ['issue', 'project'] },
-    { name: 'auto_finish', inputs: ['issue', 'project', 'result_file', 'job_status', 'execution_file', 'start_outcome', 'result', 'body_file'] },
     { name: 'release_check', inputs: ['version', 'package', 'project', 'log_file'] },
 ];
 /**

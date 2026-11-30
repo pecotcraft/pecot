@@ -108,13 +108,9 @@ _EXEMPT: dict[str, str] = {
     "GITHUB_RUN_ATTEMPT": "GITHUB_RUN_ID と同じ",
     "GITHUB_ACTOR": "GITHUB_RUN_ID と同じ",
     "PECOT_REVIEW_TRIGGER_PHRASE": "GITHUB_RUN_ID と同じ",
-    "PECOT_AUTO_LABEL": "auto の action が読む。GITHUB_RUN_ID と同じく、useIsolatedEnvironment が外し、テストが自分で渡す",
-    "GITHUB_REPOSITORY": "PECOT_AUTO_LABEL と同じ",
-    "GITHUB_SERVER_URL": "PECOT_AUTO_LABEL と同じ",
-    "PECOT_AUTO_PROJECT": "PECOT_AUTO_LABEL と同じ。github-ops の action が workflow-doctor の結果に写す",
-    "GITHUB_EVENT_NAME": "auto-gate の action が読む。GITHUB_RUN_ID と同じく、useIsolatedEnvironment が外し、テストが自分で渡す",
-    "GITHUB_EVENT_PATH": "GITHUB_EVENT_NAME と同じ",
-    "RUNNER_TEMP": "auto-start の action が読む。GITHUB_RUN_ID と同じく、useIsolatedEnvironment が外し、テストが自分で渡す",
+    "GITHUB_REPOSITORY": "GITHUB_RUN_ID と同じ",
+    "GITHUB_SERVER_URL": "GITHUB_RUN_ID と同じ",
+    "RUNNER_TEMP": "github-ops の action の pr-attach が読む。GITHUB_RUN_ID と同じく、useIsolatedEnvironment が外し、テストが自分で渡す",
     "GITHUB_WORKSPACE": "github-ops の action の workflow-doctor が読む。RUNNER_TEMP と同じく、useIsolatedEnvironment が外し、テストが自分で渡す",
     "PECOT_GITHUB_API_URL": (
         "cli/tests/conftest.py が unset して固定する。前後比較のテストは、子プロセスの env に偽サーバの URL を"

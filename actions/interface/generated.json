@@ -19,10 +19,6 @@
           "meaning": "PR の自動レビューの実行"
         },
         {
-          "word": "auto",
-          "meaning": "Issue のラベルを契機にした自動処理の実行"
-        },
-        {
           "word": "tracker",
           "meaning": "Tracker の Issue の書き直し"
         },
@@ -45,14 +41,6 @@
           "meaning": "終わった後の片付けをする"
         },
         {
-          "word": "gate",
-          "meaning": "動かすかどうかを決める"
-        },
-        {
-          "word": "start",
-          "meaning": "始める"
-        },
-        {
           "word": "check",
           "meaning": "確かめる"
         },
@@ -65,141 +53,6 @@
     "rest": false
   },
   "entries": [
-    {
-      "id": "PA-AUTO-FINISH",
-      "name": "auto finish",
-      "description": "Finish an automated fix run. Decide the result, post the result comment, set the waiting Status and remove the trigger label, unless this run already posted one. A setup-missing result is posted even when no project config can be chosen.",
-      "surfaces": {
-        "action": {
-          "path": "actions/auto-finish"
-        }
-      },
-      "hidden": false,
-      "deprecated": false,
-      "input": {
-        "type": "object",
-        "properties": {
-          "body-file": {
-            "type": "string",
-            "description": "Path of a file with the text for result (only with result)"
-          },
-          "execution-file": {
-            "type": "string",
-            "description": "Path of the execution_file output of claude-code-action (may be empty)"
-          },
-          "issue": {
-            "type": "string",
-            "description": "Issue number in the repository of the workflow, or owner/repo/N"
-          },
-          "job-status": {
-            "type": "string",
-            "description": "Status of the job (job.status). Required without result"
-          },
-          "project": {
-            "type": "string",
-            "description": "Name of the project config under .pecot/config/projects (without .json). Without it, the config that includes the repository of the Issue; when several do, the active one among them"
-          },
-          "result": {
-            "type": "string",
-            "description": "Result to write as it is, for a step that decided it (pr-created, ci-passed, ci-fix-pushed, question, out-of-scope, failed, limit or setup-missing). Not used with job-status, execution-file, start-outcome or result-file"
-          },
-          "result-file": {
-            "type": "string",
-            "description": "Path of the result file the skill writes, with the result in the frontmatter and the text in the body. A missing file means the skill wrote no result"
-          },
-          "start-outcome": {
-            "type": "string",
-            "description": "Outcome of the auto-start step (steps.<id>.outcome). Required without result"
-          },
-          "token": {
-            "type": "string",
-            "description": "Token to write the comment, the board and the label (the App token of the workflow)"
-          }
-        },
-        "required": [
-          "issue"
-        ],
-        "additionalProperties": false
-      }
-    },
-    {
-      "id": "PA-AUTO-GATE",
-      "name": "auto gate",
-      "description": "Decide from the issues or workflow_run event whether the automated fix runs, and of what kind. Post the result comment and remove the trigger label when the Issue is out of scope, when the CI fixes reached the limit, or when no project config can be chosen (setup-missing).",
-      "surfaces": {
-        "action": {
-          "path": "actions/auto-gate"
-        }
-      },
-      "hidden": false,
-      "deprecated": false,
-      "input": {
-        "type": "object",
-        "properties": {
-          "max-ci-attempts": {
-            "type": "string",
-            "default": "3",
-            "description": "Maximum number of CI fixes on one branch"
-          },
-          "project": {
-            "type": "string",
-            "description": "Name of the project config under .pecot/config/projects (without .json). Without it, the config that includes the repository of the event; when several do, the active one among them"
-          },
-          "token": {
-            "type": "string",
-            "description": "Token to read the Issue and the board and to write the result comment (the App token of the workflow)"
-          }
-        },
-        "additionalProperties": false
-      },
-      "action": {
-        "outputs": {
-          "branch": "Existing branch of the Issue; empty when none",
-          "issue": "Issue (owner/repo/N); empty when the branch of the workflow run does not end with an Issue number",
-          "kind": "Kind of the run (start, resume, ci-fix or ci-passed); empty when it is not decided",
-          "number": "Issue number; 0 when unknown",
-          "proceed": "Whether the agent runs (true or false)"
-        }
-      }
-    },
-    {
-      "id": "PA-AUTO-START",
-      "name": "auto start",
-      "description": "Start an automated fix run. Put the Issue on the board or restore the Status the automation wrote, create the branch when the Issue has none, and write the context to continue to a JSON file.",
-      "surfaces": {
-        "action": {
-          "path": "actions/auto-start"
-        }
-      },
-      "hidden": false,
-      "deprecated": false,
-      "input": {
-        "type": "object",
-        "properties": {
-          "issue": {
-            "type": "string",
-            "description": "Issue number in the repository of the workflow, or owner/repo/N"
-          },
-          "project": {
-            "type": "string",
-            "description": "Name of the project config under .pecot/config/projects (without .json). Without it, the config that includes the repository of the Issue; when several do, the active one among them"
-          },
-          "token": {
-            "type": "string",
-            "description": "Token to read the Issue and to write the board and the branch (the App token of the workflow)"
-          }
-        },
-        "required": [
-          "issue"
-        ],
-        "additionalProperties": false
-      },
-      "action": {
-        "outputs": {
-          "context-file": "Path of the JSON file with the Issue, the plan, the earlier results, the answers, the branch and the PR, under RUNNER_TEMP"
-        }
-      }
-    },
     {
       "id": "PA-BOARD-SYNC",
       "name": "board sync",

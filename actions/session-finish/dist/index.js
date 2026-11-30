@@ -34174,7 +34174,6 @@ const COLUMN_CONFIG_KEYS = {
 札（Status）の表示名と設定のキー（`status.options.<key>`）の対応
 */
 const LABEL_CONFIG_KEYS = {
-    'In Progress': 'in_progress',
     'Needs Attention': 'needs_attention',
     'Todo': 'todo',
 };
@@ -34211,8 +34210,7 @@ function targetColumn(column, kind) {
 function targetLabel(input, readiness) {
     if (readiness.needsReview)
         return input.label === NEEDS_ATTENTION_LABEL ? undefined : 'Needs Attention';
-    const isOwnLabel = input.label === NEEDS_ATTENTION_LABEL && !input.labelWrittenByAutomation;
-    return isOwnLabel && input.hasPrerequisites ? 'Todo' : undefined;
+    return input.label === NEEDS_ATTENTION_LABEL && input.hasPrerequisites ? 'Todo' : undefined;
 }
 // 人が置いた列でも、判定が読めないときでもない
 function isDecidable(column, readiness) {
@@ -34305,40 +34303,6 @@ function boardItemKey(item) {
     const { number } = item.content;
     const repository = item.content.repository ?? '';
     return repository === '' || number === undefined || number === null ? undefined : `${repository}#${displayText(number)}`.toLowerCase();
-}
-
-// 自動処理（spec 023）の結果と、結果のコメントの目印。決まりは specs/023-label-triggered-autofix/data-model.md の「結果」「結果のコメント」。
-const AUTO_RESULTS = ['pr-created', 'ci-passed', 'ci-fix-pushed', 'question', 'out-of-scope', 'failed', 'limit', 'setup-missing'];
-const AUTO_RESULT_SET = new Set(AUTO_RESULTS);
-// 人の対応を待って終わり、札に待ちの値（Needs Attention）を書く結果
-const WAITING_RESULTS = new Set(['question', 'failed', 'limit']);
-const MARKER_PATTERN = /^\s*<!-- pecot-auto: result=(\S+) run=(\S+) attempt=(\S+) branch=(\S+) -->/u;
-function isAutoResult(value) {
-    return AUTO_RESULT_SET.has(value);
-}
-function markerOf(body) {
-    const match = MARKER_PATTERN.exec(body);
-    const [, result = '', runId = '', attempt = '', branch = ''] = match ?? [];
-    return match !== null && isAutoResult(result) ? { result, runId, attempt, branch } : undefined;
-}
-// 人が目印を書き込んで記録を変えられないよう、Bot のコメントだけを見る
-function botMarkers(comments) {
-    const found = [];
-    for (const comment of comments) {
-        const marker = comment.userType === 'Bot' ? markerOf(comment.body) : undefined;
-        if (marker !== undefined)
-            found.push({ marker, comment });
-    }
-    return found;
-}
-/**
-今の札が、自動処理が書いた Needs Attention か。comments は List issue comments の順（古い順）で渡す
-*/
-function isLabelWrittenByAutomation(label, comments) {
-    if (label !== NEEDS_ATTENTION_LABEL)
-        return false;
-    const last = botMarkers(comments).at(-1)?.marker.result;
-    return last !== undefined && WAITING_RESULTS.has(last);
 }
 
 // Issue の本文の `## Waits for merge` の節の読み書き（contracts/prerequisite-table.md の 3）。純関数だけを置く。
@@ -35373,19 +35337,6 @@ const QUERY_GET_PROJECT_VIEW_TARGET = `query ($owner: String!, $projectNumber: I
               name
             }
           }
-        }
-      }
-    }
-  }
-}`;
-// 組織のボードの既定の自動化の名前と有効か
-const QUERY_GET_PROJECT_WORKFLOWS_ORG = `query ($owner: String!, $projectNumber: Int!) {
-  organization(login: $owner) {
-    projectV2(number: $projectNumber) {
-      workflows(first: 50) {
-        nodes {
-          name
-          enabled
         }
       }
     }
@@ -36943,19 +36894,6 @@ class ProjectsApi extends ReposApi {
         return asObject(updated);
     }
     /**
-    組織のボードの既定の自動化の名前と有効か。ボードが無ければ GitHubNotFoundError
-    */
-    async getOrganizationProjectWorkflows(owner, projectNumber) {
-        const result = await this.executeGraphql(QUERY_GET_PROJECT_WORKFLOWS_ORG, { owner, projectNumber });
-        const project = jsonField(jsonField(result, 'organization'), 'projectV2');
-        if (!isTruthy(project))
-            throw new GitHubNotFoundError(`project not found: ${owner}/projects/${String(projectNumber)}`);
-        return truthyNodes(jsonField(project, 'workflows')).map(node => ({
-            name: requireString(jsonField(node, 'name'), 'workflows.nodes.name'),
-            enabled: jsonField(node, 'enabled') === true,
-        }));
-    }
-    /**
     ビューを作る先（所有者の種類・ビュー・欄の databaseId）を読む。所有者かボードが無ければ GitHubNotFoundError
     */
     async getProjectViewTarget(owner, projectNumber) {
@@ -37393,7 +37331,7 @@ const WORKFLOW_FIELD_SPECS = [
     { option: { name: 'Archived', color: 'PURPLE', description: 'Completed or cancelled items. Moved here after the issue is closed or no longer needed.' } },
 ];
 
-// Issue の着手の可否の読み取り。前提を読み、判定する。board sync・session finish・自動処理の着手の判定が使う。
+// Issue の着手の可否の読み取り。前提を読み、判定する。board sync・session finish が使う。
 // 流れは getIssuePrerequisites → readWaitsForMerge → toIssueFacts → judgeReadiness。
 /**
 順 8 で base をたどる段数の上限
@@ -37421,26 +37359,18 @@ function titlesOf(readout) {
 function isApiFailure(error) {
     return error instanceof GitHubAPIError && !(error instanceof DependenciesUnsupportedError);
 }
-// 札を Todo に戻しうる Issue（札が Needs Attention で着手の跡が無い）だけ、コメントを読む
-async function wasLabelWrittenByAutomation(client, reference, target) {
-    if (target.label !== NEEDS_ATTENTION_LABEL || hasStarted(target))
-        return false;
-    const { owner, repository } = reference.repository;
-    return isLabelWrittenByAutomation(target.label, await client.listIssueCommentReadings(owner, repository, reference.number));
-}
 /**
 対象の Issue と前提を読む。API の失敗と blockedBy の読み取りの失敗は、読めない理由で返す。
-shouldReadComments が真なら、札を自動処理が書いたかをコメントから決める（列と札を動かす呼び出しだけが渡す）。
 DependenciesUnsupportedError は GitHubAPIError だが、対応しない GHES を呼ぶ側で見分けるため、そのまま投げる
 */
-async function readIssueSnapshot(client, config, reference, blockedByFirst, shouldReadComments = false) {
-    const read = await readIssueSnapshotWithReadout(client, config, reference, blockedByFirst, shouldReadComments);
+async function readIssueSnapshot(client, config, reference, blockedByFirst) {
+    const read = await readIssueSnapshotWithReadout(client, config, reference, blockedByFirst);
     return read.kind === 'unreadable' ? read : read.snapshot;
 }
 /**
 readIssueSnapshot と同じ読み取りで、対象の Issue の読み取り結果も返す
 */
-async function readIssueSnapshotWithReadout(client, config, reference, blockedByFirst, shouldReadComments = false) {
+async function readIssueSnapshotWithReadout(client, config, reference, blockedByFirst) {
     const { owner, repository } = reference.repository;
     let readout;
     try {
@@ -37459,17 +37389,6 @@ async function readIssueSnapshotWithReadout(client, config, reference, blockedBy
     if (result.prerequisites === 'read-failed') {
         return unreadable(readout.blockedBy.kind === 'read-failed' ? readout.blockedBy.reason : 'could not read blocked-by');
     }
-    let wasWrittenByAutomation = false;
-    if (shouldReadComments) {
-        try {
-            wasWrittenByAutomation = await wasLabelWrittenByAutomation(client, reference, result.target);
-        }
-        catch (error) {
-            if (isApiFailure(error))
-                return unreadable(error.message);
-            throw error;
-        }
-    }
     const { parent } = readout.issue;
     const snapshot = {
         kind: 'snapshot',
@@ -37482,7 +37401,6 @@ async function readIssueSnapshotWithReadout(client, config, reference, blockedBy
         malformedReason: section.kind === 'malformed' ? section.reason : undefined,
         parent: parent === null ? undefined : { repository: parent.repository, number: parent.number },
         developmentBranch: findRepository(config, owner, repository)?.develop_branch,
-        labelWrittenByAutomation: wasWrittenByAutomation,
     };
     return { kind: 'read', snapshot, issue: readout.issue };
 }
@@ -37578,7 +37496,6 @@ async function judgeSnapshot(client, snapshot, cache, cycle) {
         mismatches: snapshot.mismatches,
         malformedReason: snapshot.malformedReason,
         parent: snapshot.parent,
-        labelWrittenByAutomation: snapshot.labelWrittenByAutomation,
         readiness,
     };
 }
@@ -37598,7 +37515,6 @@ async function judgeAssuming(client, config, judged, assume, cache) {
         malformedReason: judged.malformedReason,
         parent: judged.parent,
         developmentBranch: findRepository(config, repository.owner, repository.repository)?.develop_branch,
-        labelWrittenByAutomation: judged.labelWrittenByAutomation,
     };
     // 輪は前提の辺だけで決まり、状態の置き換えで変わらない
     const reason = judged.readiness?.reason;
@@ -37672,7 +37588,7 @@ function keyEntry(name, isOptional) {
 // 設定ファイルのキーの順（保存の JSON のキーの順になる）。isOptional は選択肢の定義の値を使う
 const WORKFLOW_KEY_ORDER = ['Backlog', 'Pending', 'Blocked', 'Ready', 'Active', 'In Review', 'Archived'];
 WORKFLOW_KEY_ORDER.map(name => keyEntry(name, WORKFLOW_FIELD_SPECS.some(spec => spec.option.name === name && spec.isOptional === true)));
-[keyEntry('Todo', true), keyEntry('In Progress', true), keyEntry(NEEDS_ATTENTION_SPEC.option.name, NEEDS_ATTENTION_SPEC.isOptional === true)];
+[keyEntry('Todo', true), keyEntry(NEEDS_ATTENTION_SPEC.option.name, NEEDS_ATTENTION_SPEC.isOptional === true)];
 
 // board sync が使う、ボードの読み取りと Archived の整理。
 /**
@@ -37828,7 +37744,7 @@ async function judgeBoard(client, config, items, progress, options) {
         if (options.withoutRead(target, known) === 'skip')
             return undefined;
         try {
-            return { target, snapshot: await readIssueSnapshot(client, config, target.ref, blockedByReadCount(known?.blockedBy), true) };
+            return { target, snapshot: await readIssueSnapshot(client, config, target.ref, blockedByReadCount(known?.blockedBy)) };
         }
         catch (error) {
             if (!(error instanceof DependenciesUnsupportedError))
@@ -37911,7 +37827,6 @@ function boardMoveOf(config, target, result) {
         hasStarted: hasStarted(result.target),
         hasPrerequisites: result.prerequisites.length > 0,
         readiness: result.readiness,
-        labelWrittenByAutomation: result.labelWrittenByAutomation,
         available: {
             blocked: getOptionId(config, 'workflow', 'blocked') !== undefined,
             needsAttention: getOptionId(config, 'status', 'needs_attention') !== undefined,
@@ -67183,7 +67098,7 @@ const TOOL_HINT_COMMANDS = [
     { name: 'pr_restack', inputs: ['check', 'continue', 'abort', 'project', 'reads', 'repo', 'directory'] },
     { name: 'branch_check', inputs: ['owner', 'repo', 'issue', 'branch', 'base', 'project', 'reads', 'directory'] },
     { name: 'workflow_install', inputs: ['name', 'check', 'force', 'directory', 'reads', 'repo'] },
-    { name: 'workflow_doctor', inputs: ['name', 'project', 'directory', 'reads', 'repo'] },
+    { name: 'workflow_doctor', inputs: ['name', 'directory', 'reads', 'repo'] },
 ];
 /**
 actions/ に移した処理の形。name の `_` を `-` にしたものが actions/<name>/action.yml、inputs は token を除く inputs を snake_case にしたもの
@@ -67192,9 +67107,6 @@ const ACTION_HINT_COMMANDS = [
     { name: 'board_sync', inputs: ['project', 'dry_run'] },
     { name: 'review_finish', inputs: ['pr', 'job_status', 'execution_file', 'since', 'review_outcome', 'review_conclusion', 'review_has_token'] },
     { name: 'tracker_sync', inputs: ['source', 'surface_file', 'project', 'dry_run'] },
-    { name: 'auto_gate', inputs: ['max_ci_attempts', 'project'] },
-    { name: 'auto_start', inputs: ['issue', 'project'] },
-    { name: 'auto_finish', inputs: ['issue', 'project', 'result_file', 'job_status', 'execution_file', 'start_outcome', 'result', 'body_file'] },
     { name: 'release_check', inputs: ['version', 'package', 'project', 'log_file'] },
 ];
 /**

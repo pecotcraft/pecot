@@ -1,4 +1,4 @@
-// claude-code-action の execution_file の読み取り。review-finish と auto-finish が使う。
+// claude-code-action の execution_file の読み取り。review-finish が使う。
 import { readExecution } from '@pecot/workflow-core/domain/review-finish.js'
 import type { ExecutionReading } from '@pecot/workflow-core/domain/review-finish.js'
 import { isFileNotFound } from '@pecot/workflow-core/infra/os-error.js'

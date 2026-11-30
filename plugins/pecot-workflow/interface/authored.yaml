@@ -981,7 +981,7 @@ entries:
       - '`reads.views` を渡すと、`board_url` を最初のビューの URL にします。'
       - '設定ファイルに既にある次の値は残します。登録したリポジトリと、その開発ブランチ・リリースブランチ・`changelog_file`・packages・リリースの種類と、`aggregation_repo` です。'
       - '同じプロジェクトを指す、別の名前の設定ファイルがあれば、新しい名前に移し、アクティブなプロジェクトも新しい名前にします。`project` の入力と Actions の変数 `PECOT_REVIEW_PROJECT` には、新しい名前を使います。移す元が 2 つ以上あるときは、何も移さずに失敗を返します。移したときは、新しい名前を使う案内を `warnings` に入れます。'
-      - '次の選択肢は、ボードにあるときだけ設定ファイルに書きます。pecot-status のフィールドの Blocked と、Status のフィールドの Todo・In Progress・Needs Attention です。'
+      - '次の選択肢は、ボードにあるときだけ設定ファイルに書きます。pecot-status のフィールドの Blocked と、Status のフィールドの Todo・Needs Attention です。'
       - 'Blocked の選択肢の無いボードも受け付けます。pecot-status のフィールドのほかの 6 つの選択肢は必須です。'
       - '`host` が、渡した設定ファイルのホストと違うときは、`warnings` に入れて、設定ファイルのホストを使います。'
     stdin: none
@@ -1079,7 +1079,7 @@ entries:
         statement: 'もし進行の欄に Blocked が無いなら、止めずに同期し、設定ファイルに `blocked` のキーを書きません'
       - id: PW-PROJECT-ACTIVATE-20
         pattern: event
-        statement: 'Blocked・In Progress・Needs Attention がボードにあると、同期でその id を設定ファイルに書きます'
+        statement: 'Blocked・Needs Attention がボードにあると、同期でその id を設定ファイルに書きます'
       - id: PW-PROJECT-ACTIVATE-21
         pattern: unwanted
         statement: 'もし Status のフィールドが無いなら、設定ファイルに `fields.status` を書きません'
@@ -1877,69 +1877,55 @@ entries:
   PW-WORKFLOW-DOCTOR:
     summary: ワークフローの雛形と、雛形の要る設定が、導入先のリポにそろっているかを確かめます。
     arguments:
-      name: '雛形の一覧の名前です。`board-sync`・`review`・`handoff`・`auto`・`github-ops` のどれかです。'
-      project: '`auto` だけで使います。リポの `.pecot/config/projects/` の下の、プロジェクトの設定の名前です。'
+      name: '雛形の一覧の名前です。`board-sync`・`review`・`handoff`・`github-ops` のどれかです。'
       directory: '対象の Git リポジトリの中のディレクトリです。サブディレクトリでも、リポのルートを使います。絶対パスと相対パスのどちらも渡せます。省くと、セッションのディレクトリです。'
-      reads: 'github-ops の `workflow-doctor` の操作の結果を `settings` に渡します。`PECOT_RESULT` の行の JSON か、その `result` です。github-ops をまだ動かせないときは、省くか失敗の結果を渡します。`auto` では、起動ラベルの `get_label` の結果を `label` に、`actions_list` の `list_workflows` の結果を `workflows` に渡します。'
+      reads: 'github-ops の `workflow-doctor` の操作の結果を `settings` に渡します。`PECOT_RESULT` の行の JSON か、その `result` です。github-ops をまだ動かせないときは、省くか失敗の結果を渡します。'
     constraints: []
     details:
       - '`directory` のリポに、名前の雛形のワークフローのファイルと、雛形が要る GitHub の設定がそろっているかを確かめます。GitHub を読み書きせず、何も書きません。'
-      - 'リポは `directory` の git remote から読みます。プロジェクトの設定は `auto` だけが読みます。ボードは読みません。'
-      - '確かめた項目を、結果の `items` に 1 つずつ入れます。状態の `state` は `ok`・`missing`・`outdated`・`disabled`・`skipped` のどれかです。`disabled` は、GitHub で止めてあることを示します。'
-      - '項目は、ワークフローのファイル、その 1 行目の版の目印、雛形が要る secret と変数です。`review` では、Claude の GitHub App も項目です。`handoff`・`auto`・`github-ops` は Claude の GitHub App を使いません。'
+      - 'リポは `directory` の git remote から読みます。プロジェクトの設定とボードは読みません。'
+      - '確かめた項目を、結果の `items` に 1 つずつ入れます。状態の `state` は `ok`・`missing`・`outdated`・`skipped` のどれかです。'
+      - '項目は、ワークフローのファイル、その 1 行目の版の目印、雛形が要る secret と変数です。`review` では、Claude の GitHub App も項目です。`handoff`・`github-ops` は Claude の GitHub App を使いません。'
       - '`review` と `handoff` の要る設定は同じで、モデルの認証だけです。secret `CLAUDE_CODE_OAUTH_TOKEN` か、`PECOT_AGENT_ANTHROPIC_*` の 4 つの変数のすべてが要ります。`PECOT_AGENT_APP_*` は読みません。'
-      - '`auto` では、変数 `PECOT_AGENT_APP_CLIENT_ID` と secret `PECOT_AGENT_APP_PRIVATE_KEY` の両方が、いつも要ります。それぞれを項目に入れます。モデルの認証は `review` と同じです。'
+      - '`github-ops` では、変数 `PECOT_AGENT_APP_CLIENT_ID` と secret `PECOT_AGENT_APP_PRIVATE_KEY` の両方が要ります。それぞれを項目に入れます。モデルの認証は要りません。'
       - '`board-sync` では、token の組が 1 つ要ります。1 つは、変数 `PECOT_BOARD_SYNC_APP_CLIENT_ID` と secret `PECOT_BOARD_SYNC_APP_PRIVATE_KEY` の組です。もう 1 つは、変数 `PECOT_BOARD_SYNC_USE_PAT` と secret `PECOT_BOARD_SYNC_TOKEN` の組です。'
       - '同梱の雛形が pecot の action を使うときは、ファイルが npx の `@pecot/workflow-mcp` でなく pecot の action を呼んでいるかを項目に入れます。npx で `@pecot/workflow-mcp` を呼ぶファイルは `outdated` です。'
       - 'secret と変数の名前は、`reads.settings` から読みます。github-ops がリポと organization の単位の一覧を読み、名前だけを返します。'
       - '`reads.settings` の一覧が `complete` でないと、その一覧に名前の見つからない項目を `skipped` にします。`skipped` は足りないと数えません。'
       - '`reads.settings` が無いか失敗の結果なら、secret と変数の項目をすべて `skipped` にします。'
       - '`review` で、Claude の GitHub App が入っているかは、リポのトークンでは読めません。いつも `skipped` で入れます。'
-      - '`auto` では、自動処理が動くのに要るほかの設定も項目に入れます。起動ラベル・プロジェクトの設定の `fields.status`・Status の Needs Attention・ボードの 3 つの既定の自動化・CI のワークフローの名前です。'
-      - '起動ラベルの名前は、`reads.settings` の `trigger_label` です。`reads.label` の `result` の名前が、大文字小文字を区別せずに同じなら `ok` です。`error` が `label ''<名前>'' not found in ` で始まれば `missing` です。'
-      - 'プロジェクトの設定は、リポのルートの `.pecot/config/projects/` から選びます。`project`・`reads.settings` の `auto_project`・リポを含む設定の順です。選べないときは `fields.status` の項目を `missing` にし、理由を `warnings` に入れます。'
-      - 'Needs Attention は、選んだ設定の `fields.status` の選択肢 `needs_attention` で見ます。ボードは読みません。'
-      - 'ボードの既定の自動化は、`reads.settings` の `project_workflows` で見ます。`Item added to project`・`Pull request linked to issue`・`Item closed` の 3 つです。止めてあれば `disabled` です。'
-      - '`project_workflows` が無いときは、3 つを `skipped` にし、原因に合わせた案内を `warnings` に入れます。古い github-ops の雛形の更新・読めなかった理由・`params` の `project` の渡し方のどれかです。`params` の `project` を `invalid-input` で拒まれたときも、雛形の更新を案内します。'
-      - '`project_workflows` のボードの番号が設定の番号と違えば、3 つを `skipped` にし、`warnings` に入れます。'
-      - 'CI の名前は、置いた `pecot-auto.yml` の `on.workflow_run.workflows` です。`reads.workflows` の名前と比べ、無ければ `missing` です。`state` が `active` でないワークフロー（`disabled_manually`・`disabled_inactivity` など）は、`disabled` の項目を足します。'
-      - 'glob の文字（`*`・`?`・`+`・`[`・`!`）を含む CI の名前と、`reads.label`・`reads.workflows` が無い項目は `skipped` です。'
-      - '`auto` では、App にインストールで与えた権限の項目を、いつも `skipped` で入れます。リポのトークンでは読めません。'
-      - '`missing`・`outdated`・`disabled` の項目が 1 つでもあると、失敗を返します。'
+      - '`missing`・`outdated` の項目が 1 つでもあると、失敗を返します。'
     stdin: none
     output:
       format: none
     mcp_output:
       fields:
         repository: 'git remote のリポジトリです。`owner/repo` の形です。'
-        items: '確かめた項目の一覧です。項目ごとに `name`（確かめたもの）と `state`（`ok`・`missing`・`outdated`・`disabled`・`skipped`）を持ちます。失敗のときも入ります。'
-        ready: '`missing`・`outdated`・`disabled` の項目が無いかどうかです。'
+        items: '確かめた項目の一覧です。項目ごとに `name`（確かめたもの）と `state`（`ok`・`missing`・`outdated`・`skipped`）を持ちます。失敗のときも入ります。'
+        ready: '`missing`・`outdated` の項目が無いかどうかです。'
     diagnostics: default
     environment: []
     exit_status:
       - kind: repo-setting-missing
-        when: '`missing`・`outdated`・`disabled` の項目があります。`detail` が、その項目の数を示します。'
+        when: '`missing`・`outdated` の項目があります。`detail` が、その項目の数を示します。'
       - kind: invalid-input
         when: '名前が雛形の一覧に無いか、`directory` が無いパス・ファイル・読めないディレクトリです。`reads.settings` が `workflow-doctor` の結果の形でないときと、ほかの引数の誤りも含みます。'
-      - kind: github-mcp-shape
-        when: '`reads.label` の `result` か `reads.workflows` に渡した値が、公式の GitHub MCP の結果の形と違います。'
       - kind: git-unresolved
         when: '`directory` が Git リポジトリの外か、その git remote からリポジトリを読めません。'
       - kind: other
         when: 'ほかの名前に当たらない失敗です。ツールの想定外の例外も含みます。'
       - kind: session-directory-unresolved
         when: '`directory` を省き、セッションのディレクトリが Git リポジトリの外です。ツールを動かしません。サーバが起動時にセッションのディレクトリを決められず、`directory` に絶対パスを渡さないときも含みます。`directory` の Git リポジトリのルートへ移れないときも同じです。'
-    on_error: '`missing`・`outdated`・`disabled` の項目があるときは、`kind` が `repo-setting-missing` の失敗を返し、`detail` にその項目の数を入れます。この失敗の結果にも、`repository`・`items`・`ready` が入ります。'
+    on_error: '`missing`・`outdated` の項目があるときは、`kind` が `repo-setting-missing` の失敗を返し、`detail` にその項目の数を入れます。この失敗の結果にも、`repository`・`items`・`ready` が入ります。'
     effects:
       - target: git
         kind: read
         what: '`directory` を含むリポのルートと、その remote の URL を読みます。'
       - target: file
         kind: read
-        what: 'リポのルートの下のワークフローのファイルと、同梱の雛形を読みます。`auto` では、リポのルートの `.pecot/config/projects/` の設定も読みます。'
+        what: 'リポのルートの下のワークフローのファイルと、同梱の雛形を読みます。'
     prerequisites:
       - 'secret と変数を確かめるには、先に github-ops の `workflow-doctor` の操作を動かし、その結果を `reads.settings` に渡します。'
-      - '`auto` では、github-ops の `workflow-doctor` を `params` の `project` にボードの番号を入れて動かします。続けて `get_label` と `list_workflows` を読み、`reads` に渡します。'
     idempotent: true
     examples:
       - arguments:
@@ -1980,10 +1966,10 @@ entries:
         statement: 'リポのサブディレクトリを `directory` に渡すと、リポのルートに置いたワークフローのファイルを見ます'
       - id: PW-WORKFLOW-DOCTOR-16
         pattern: event
-        statement: '`handoff`・`auto`・`github-ops` のどれかを確かめると、Claude の GitHub App の項目を入れません'
+        statement: '`handoff`・`github-ops` のどちらかを確かめると、Claude の GitHub App の項目を入れません'
       - id: PW-WORKFLOW-DOCTOR-17
         pattern: unwanted
-        statement: 'もし `auto` で、App の Client ID の変数か秘密鍵の secret が無いなら、無いものの項目を `missing` にして失敗を返します'
+        statement: 'もし `github-ops` で、App の Client ID の変数か秘密鍵の secret が無いなら、無いものの項目を `missing` にして失敗を返します'
       - id: PW-WORKFLOW-DOCTOR-18
         pattern: unwanted
         statement: 'もし置いたファイルが npx で `@pecot/workflow-mcp` を呼ぶか、同梱の雛形の使う pecot の action を呼ばないなら、その項目を `outdated` にして失敗を返します'
@@ -1996,43 +1982,10 @@ entries:
       - id: PW-WORKFLOW-DOCTOR-21
         pattern: unwanted
         statement: 'もし `reads.settings` が `workflow-doctor` の結果の形でないなら、渡し方を `detail` に入れて、`kind` が `invalid-input` の失敗を返します'
-      - id: PW-WORKFLOW-DOCTOR-22
-        pattern: event
-        statement: '`auto` を確かめると、起動ラベル・設定の `fields.status`・Needs Attention・3 つの既定の自動化・CI の名前・App の権限の項目を、この順で入れます'
-      - id: PW-WORKFLOW-DOCTOR-23
-        pattern: unwanted
-        statement: 'もし `auto` で、`reads.label` が起動ラベルの見つからない `error` なら、ラベルの項目を `missing` にして失敗を返します'
-      - id: PW-WORKFLOW-DOCTOR-24
-        pattern: unwanted
-        statement: 'もし `auto` でプロジェクトの設定を選べないなら、`fields.status` の項目を `missing` にし、Needs Attention と既定の自動化の項目を `skipped` にします'
-      - id: PW-WORKFLOW-DOCTOR-25
-        pattern: unwanted
-        statement: 'もし `auto` で、選んだ設定の `fields.status` に `needs_attention` が無いなら、Needs Attention の項目を `missing` にして失敗を返します'
-      - id: PW-WORKFLOW-DOCTOR-26
-        pattern: unwanted
-        statement: 'もし `auto` で、ボードの既定の自動化が止めてあるなら、その項目を `disabled` にして失敗を返します'
-      - id: PW-WORKFLOW-DOCTOR-27
-        pattern: unwanted
-        statement: 'もし `auto` で、`reads.settings` に `project_workflows` が無いなら、既定の自動化の項目を `skipped` にし、原因に合わせた案内を `warnings` に入れます'
-      - id: PW-WORKFLOW-DOCTOR-28
-        pattern: unwanted
-        statement: 'もし `auto` で、`project_workflows` のボードの番号が設定の番号と違うなら、既定の自動化の項目を `skipped` にし、`warnings` に入れます'
-      - id: PW-WORKFLOW-DOCTOR-29
-        pattern: unwanted
-        statement: 'もし `auto` で、CI の名前のワークフローが `reads.workflows` に無いなら、その項目を `missing` にして失敗を返します'
-      - id: PW-WORKFLOW-DOCTOR-30
-        pattern: unwanted
-        statement: 'もし `auto` で、CI の名前のワークフローの `state` が `active` でないなら、`disabled` の項目を足して失敗を返します'
-      - id: PW-WORKFLOW-DOCTOR-31
-        pattern: unwanted
-        statement: 'もし `auto` で CI の名前が glob の文字を含むか、`reads.label`・`reads.workflows` が無いなら、その項目を `skipped` にし、足りないと数えません'
-      - id: PW-WORKFLOW-DOCTOR-32
-        pattern: unwanted
-        statement: 'もし `reads.label` に `result`・`error` のほかの欄があるなら、`kind` が `invalid-input` の失敗を返します'
   PW-WORKFLOW-INSTALL:
     summary: pecot が同梱する GitHub Actions のワークフローの雛形を、リポに書き出します。
     arguments:
-      name: '雛形の一覧の名前です。`board-sync`・`review`・`handoff`・`auto`・`github-ops` のどれかです。'
+      name: '雛形の一覧の名前です。`board-sync`・`review`・`handoff`・`github-ops` のどれかです。'
       check: '書き出さずに、置いたファイルの版が同梱の雛形と同じかを確かめるかどうかです。'
       force: 'ファイルが既にあるときに上書きするかどうかです。'
       directory: '対象の Git リポジトリの中のディレクトリです。サブディレクトリでも、リポのルートを使います。絶対パスと相対パスのどちらも渡せます。省くと、セッションのディレクトリです。'
@@ -2042,12 +1995,11 @@ entries:
     details:
       - '名前の雛形を、`directory` のリポに書き出します。`review` の置き先は `.github/workflows/pecot-review.yml` です。'
       - '`handoff` の置き先は `.github/workflows/pecot-handoff.yml` です。PR がマージされると、GitHub Actions で、親 Epic へ merge-diff のコメントを、後続の Issue へ precede-notify のコメントを書きます。モデルの認証は `review` と同じで、Claude の GitHub App は要りません。'
-      - '`auto` の置き先は `.github/workflows/pecot-auto.yml` です。起動ラベルを付けた Issue を、GitHub Actions で直し、PR まで作ります。自前の GitHub App の変数 `PECOT_AGENT_APP_CLIENT_ID` と secret `PECOT_AGENT_APP_PRIVATE_KEY` の両方が、いつも要ります。モデルの認証は `review` と同じで、Claude の GitHub App は要りません。'
       - '`board-sync` の置き先は `.github/workflows/pecot-board-sync.yml` です。PR と Issue が変わるとボードの列を直し、マージした PR の Issue を閉じます。GitHub App か個人のアクセストークンの、どちらかの組の変数と secret が要ります。'
       - '雛形が pecot の action をリリースのタグ（`pecot-actions/v<版>`）で指すときは、`reads.commit` の SHA に直します。`pecotcraft/pecot/actions/<処理>@<SHA> # pecot-actions/v<版>` の形で書きます。GitHub は読みません。'
       - '`reads.commit` が無ければ、`get_commit` の読み方を `detail` に入れて、何も書かずに止まります。'
       - '親のディレクトリが無ければ作ります。'
-      - '書き出した後は、モデルの認証を設定し、`workflow_doctor` で確かめます。`review` では、その前に Claude の GitHub App を入れます。`auto` では、その前に github-ops の雛形を置き、自前の GitHub App の変数と secret を設定し、プロジェクトの設定に Needs Attention を足します。後に起動ラベルを作り、雛形と設定を既定のブランチに入れます。'
+      - '書き出した後は、モデルの認証を設定し、`workflow_doctor` で確かめます。`review` では、その前に Claude の GitHub App を入れます。'
       - 'ファイルが既にあるときは、`force` が無ければ失敗を返します。'
       - '`force` では、利用者が begin と end の印の間に足した行を、結果の `removedLines` と `warnings` に入れてから上書きします。'
       - '`check` では何も書きません。ファイルの 1 行目の版が同梱の雛形と同じかを確かめ、結果の `upToDate` に入れます。ファイルが無いか古いときは、更新の呼び方を `detail` に入れて失敗を返します。'

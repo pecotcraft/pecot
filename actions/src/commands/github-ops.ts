@@ -15,14 +15,14 @@ import type { FailureKind } from '@pecot/workflow-core/commands-shared/failure-k
 import { createGitHubClient } from '@pecot/workflow-core/commands-shared/github-client.js'
 import { linkIssueBranch } from '@pecot/workflow-core/commands-shared/link-branch.js'
 import { createOutput } from '@pecot/workflow-core/commands-shared/output.js'
-import { LINK_BRANCH_PARAMS, MARKDOWN_RENDER_PARAMS, NO_PARAMS, PROJECT_FIELDS_PARAMS, PROJECT_LINK_PARAMS, PROJECT_VIEW_PARAMS, PR_ATTACH_PARAMS, STACK_REGISTER_PARAMS, WORKFLOW_DOCTOR_PARAMS } from '@pecot/workflow-core/commands-shared/github-ops-parameters.js'
+import { LINK_BRANCH_PARAMS, MARKDOWN_RENDER_PARAMS, NO_PARAMS, PROJECT_FIELDS_PARAMS, PROJECT_LINK_PARAMS, PROJECT_VIEW_PARAMS, PR_ATTACH_PARAMS, STACK_REGISTER_PARAMS } from '@pecot/workflow-core/commands-shared/github-ops-parameters.js'
 import type { FieldChange, FieldOption } from '@pecot/workflow-core/commands-shared/github-ops-parameters.js'
 import { fieldNodesOf } from '@pecot/workflow-core/commands-shared/project-sync.js'
 import { planStackRegistration } from '@pecot/workflow-core/commands-shared/stack-registration.js'
 import { describeApiError } from '@pecot/workflow-core/domain/api-error-detail.js'
 import type { FieldOptionInput } from '@pecot/workflow-core/domain/field-options.js'
 import type { SettingList } from '@pecot/workflow-core/domain/workflow-template.js'
-import { DEFAULT_AUTO_LABEL, hasPecotActionStep, npxWorkflowMcpLines, pecotActionReferences, readTemplateVersion, WORKFLOW_TEMPLATES } from '@pecot/workflow-core/domain/workflow-template.js'
+import { hasPecotActionStep, npxWorkflowMcpLines, pecotActionReferences, readTemplateVersion, WORKFLOW_TEMPLATES } from '@pecot/workflow-core/domain/workflow-template.js'
 import { TransportFailure } from '@pecot/workflow-core/infra/github/client.js'
 import { GitHubAPIError, GitHubNotFoundError } from '@pecot/workflow-core/infra/github/errors.js'
 import type { GitHubClient } from '@pecot/workflow-core/infra/github/index.js'
@@ -252,33 +252,13 @@ function installedWorkflow(workspace: string, destination: string): JsonValue {
   }
 }
 
-function nonEmpty(value: string | undefined): string | undefined {
-  const trimmed = value?.trim() ?? ''
-  return trimmed === '' ? undefined : trimmed
-}
-
-// ボードの自動化が読めなくても、secret と変数の名前は返したいので、operation は失敗にしない
-async function projectWorkflowsOf(client: GitHubClient, owner: string, project: number): Promise<JsonObject> {
-  try {
-    const workflows = await client.getOrganizationProjectWorkflows(owner, project)
-    return { project_workflows: { project, workflows: workflows.map(workflow => ({ name: workflow.name, enabled: workflow.enabled })) } }
-  }
-  catch (error: unknown) {
-    return { project_workflows_error: failureOf(error).message }
-  }
-}
-
-async function readWorkflowSetup(parameters: Readonly<{ project?: number | undefined }>, context: OperationContext): Promise<JsonValue> {
+async function readWorkflowSetup(_parameters: Readonly<Record<string, never>>, context: OperationContext): Promise<JsonValue> {
   const { client, owner, repository, workspace } = context
   const names = await readSettingNames(client, owner, repository)
-  const autoProject = nonEmpty(process.env['PECOT_AUTO_PROJECT'])
   return {
     secrets: settingListOf(names.secrets),
     variables: settingListOf(names.variables),
     workflows: WORKFLOW_TEMPLATES.map(template => installedWorkflow(workspace, template.destination)),
-    trigger_label: nonEmpty(process.env['PECOT_AUTO_LABEL']) ?? DEFAULT_AUTO_LABEL,
-    ...autoProject !== undefined && { auto_project: autoProject },
-    ...parameters.project !== undefined && await projectWorkflowsOf(client, owner, parameters.project),
   }
 }
 
@@ -472,7 +452,7 @@ export const OPERATIONS = {
   'project-view': operation(PROJECT_VIEW_PARAMS, createProjectView),
   'project-link': operation(PROJECT_LINK_PARAMS, linkProject),
   'repo-settings': operation(NO_PARAMS, readRepositorySettings),
-  'workflow-doctor': operation(WORKFLOW_DOCTOR_PARAMS, readWorkflowSetup),
+  'workflow-doctor': operation(NO_PARAMS, readWorkflowSetup),
   'pr-attach': operation(PR_ATTACH_PARAMS, attachToPullRequest),
   'markdown-render': operation(MARKDOWN_RENDER_PARAMS, renderMarkdownBranch),
 } satisfies Record<string, Operation<z.ZodType>>

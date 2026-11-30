@@ -16,7 +16,7 @@ import { pluginRoot, readDocuments, toolInputs } from './_helpers/documents.js'
 const TERMINAL_COMMANDS: readonly string[] = []
 
 // ツール名に似るが、入力の値や概念を指す語。TOOL_LIKE に合う語だけを置く
-const NOT_TOOLS: ReadonlySet<string> = new Set(['release_branch', 'session_id', 'workflow_dispatch', 'workflow_run'])
+const NOT_TOOLS: ReadonlySet<string> = new Set(['release_branch', 'session_id', 'workflow_dispatch'])
 
 // GitHub の公式の MCP のツール・引数・feature の名前と、それに合わせたテンプレートの鍵
 const OFFICIAL_MCP_NAMES: ReadonlySet<string> = new Set([

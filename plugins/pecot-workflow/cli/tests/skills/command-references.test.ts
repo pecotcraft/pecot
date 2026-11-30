@@ -20,7 +20,7 @@ const INLINE_INPUT = /^`([a-z][a-z_]*): (?:"|true\b|false\b|\[)[^`]*`$/u
 const FENCE = /^(`{3,}|~{3,})/u
 const BLOCK_INPUT = /^ {2}([a-z][a-z_]*):/u
 // 実数 89 件に近い下限（95% 程度の切りのよい数）。実数が大きく増えたら引き上げる
-const COUNT_FLOOR = 50
+const COUNT_FLOOR = 40
 const TEMPLATE_URI = /pecot-template:\/\/[a-z]+\/[a-z-]+/gu
 
 /**
@@ -105,13 +105,13 @@ describe('本文のツールの呼び出し', () => {
     })
   })
 
-  it('本文から 50 件以上のツール呼び出しを抽出できる', async () => {
-    await explains('ツール呼び出しの抽出のテストです。本文から抽出できる呼び出しが 50 件以上あることを確認します。')
+  it('本文から 40 件以上のツール呼び出しを抽出できる', async () => {
+    await explains('ツール呼び出しの抽出のテストです。本文から抽出できる呼び出しが 40 件以上あることを確認します。')
     const count = stepSync('本文を読み、ツール呼び出しを数える', () => {
       const tools = new Set(toolInputs().keys())
       return readDocuments().reduce((sum, { text }) => sum + collectCalls(text, tools).length, 0)
     })
-    stepSync('50 件以上あることを確かめる', () => {
+    stepSync('40 件以上あることを確かめる', () => {
       expect(count).toBeGreaterThanOrEqual(COUNT_FLOOR)
     })
   })

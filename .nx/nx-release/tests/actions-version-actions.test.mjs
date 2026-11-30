@@ -58,7 +58,7 @@ test("package.json の版を上げ、正と写しの雛形の版の印を書き�
 
 test("前の版で始まる別の版の印は書き換えない", async () => {
   await explains("actions の版を上げる `updateProjectVersion` のテストです。`v1.0.1` から上げるときに、前の版で始まる別の版（`v1.0.10`）の印を書き換えないことを確認します。");
-  const text = "uses: pecotcraft/pecot/actions/auto-gate@pecot-actions/v1.0.10\n";
+  const text = "uses: pecotcraft/pecot/actions/review-finish@pecot-actions/v1.0.10\n";
   const tree = makeTree({
     [MANIFEST]: '{"name":"@pecot/pecot-actions","version":"1.0.1"}\n',
     [TEMPLATE]: text,

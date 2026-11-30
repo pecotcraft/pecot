@@ -1,5 +1,9 @@
 # Feature Specification: バグ修正と小さなタスクを起票の時点で処理する — Issue にラベルを付けると、GitHub Actions が pecot の手順で直して PR まで作る
 
+> **この仕様の形は、やめました。** ラベルを付けた Issue を GitHub Actions が直して PR まで作る形（w-auto・`pecot-auto.yml`・起動ラベル）は、取り除きました。
+> 同じ目的は、予定タスクで coordinator が定期に巡回する形に移りました。移った先は Epic #982 です。
+> 以下は、当時の仕様の記録として残します。
+
 **Feature Branch**: `023-label-triggered-autofix`
 
 **Created**: 2026-11-11

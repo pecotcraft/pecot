@@ -221,13 +221,6 @@ export function findConfigFor(target: Readonly<RepositoryReference>, project?: s
   return configLookupIn(projectsDirectory(), target, project)
 }
 
-/**
-findConfigFor と同じ選び方で、プロジェクトのルートでなく、渡したリポのルートの `.pecot/config/projects/` から設定を決める
-*/
-export function findConfigInRepository(root: string, target: Readonly<RepositoryReference>, project?: string): ConfigLookup {
-  return configLookupIn(path.join(root, CONFIG_DIR, 'projects'), target, project)
-}
-
 function configLookupIn(directory: string, target: Readonly<RepositoryReference>, project: string | undefined): ConfigLookup {
   if (project !== undefined) {
     const named = namedConfigIn(directory, project)

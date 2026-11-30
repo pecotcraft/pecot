@@ -15,7 +15,7 @@ CONFIG_DIR=".pecot/config/projects"
 # 有無だけを比べる workflow。検証用のものは、必須チェックの名前を出すだけ。
 PRESENCE_WORKFLOWS=(ci.yml codeql.yml)
 # 有無と中身を比べる workflow。比べる相手は、このリポの main にある同じファイル（FR-032）。
-COPIED_WORKFLOWS=(pecot-auto.yml pecot-board-sync.yml pecot-github-ops.yml pecot-handoff.yml pecot-review.yml)
+COPIED_WORKFLOWS=(pecot-board-sync.yml pecot-github-ops.yml pecot-handoff.yml pecot-review.yml)
 # pecot の action の呼び方（このリポの ./actions/<処理> と検証用の pecotcraft/pecot/actions/<処理>@<ref>）をそろえ、このリポだけの step を外す。
 # 利用者が自分のリポに合わせて書く囲み（# pecot-<名前>:<区切り>:begin〜:end）は、目印の行だけを比べる。閉じない囲みは中身も比べる。
 # shellcheck disable=SC2016

@@ -99,7 +99,7 @@ export async function judgeBoard(client: GitHubClient, config: ProjectConfig, it
     const known = progress.get(target.key)
     if (options.withoutRead(target, known) === 'skip') return undefined
     try {
-      return { target, snapshot: await readIssueSnapshot(client, config, target.ref, blockedByReadCount(known?.blockedBy), true) }
+      return { target, snapshot: await readIssueSnapshot(client, config, target.ref, blockedByReadCount(known?.blockedBy)) }
     }
     catch (error: unknown) {
       if (!(error instanceof DependenciesUnsupportedError)) throw error
@@ -187,7 +187,6 @@ export function boardMoveOf(config: ProjectConfig, target: BoardTarget, result: 
     hasStarted: hasStarted(result.target),
     hasPrerequisites: result.prerequisites.length > 0,
     readiness: result.readiness,
-    labelWrittenByAutomation: result.labelWrittenByAutomation,
     available: {
       blocked: getOptionId(config, 'workflow', 'blocked') !== undefined,
       needsAttention: getOptionId(config, 'status', 'needs_attention') !== undefined,
