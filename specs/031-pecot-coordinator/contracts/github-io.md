@@ -26,6 +26,7 @@ https://api.githubcopilot.com/mcp/x/all?features=issue_dependencies,mcp_apps_dis
 
 insiders は使わない。insiders は `list_*` の結果を CSV にし（`csv_output`）、チェックのツールに渡せないため。
 GitHub Copilot CLI は、組み込みの GitHub MCP の全部の toolset を `--enable-all-github-mcp-tools` で開く。
+Copilot CLI で insiders を使わずに前提のツールを出す方法は、まだ確かめていない（#985）。
 
 ## 1. 公式の MCP で行う
 
@@ -55,7 +56,7 @@ GitHub Copilot CLI は、組み込みの GitHub MCP の全部の toolset を `--
 
 | 読み書き | 今の pecot-workflow のツール | GitHub 公式の MCP のツール | 2026-11-26 の実物 |
 |---|---|---|---|
-| 前提（blocked-by）を付ける・外す・読む | `issue_create` の `blocked_by`・`issue_block`・`issue_unblock`・`issue_show` | `issue_dependency_write`・`issue_dependency_read` | 通った。前提だけを書くので、カードの `Blocked` への移動は `projects_write` で別に行う |
+| 前提（blocked-by）を付ける・外す・読む | `issue_create` の `blocked_by`・`issue_block`・`issue_unblock`・`issue_show` | `issue_dependency_write`・`issue_dependency_read` | `/insiders` のコネクタで通った。前提だけを書くので、カードの `Blocked` への移動は `projects_write` で別に行う |
 
 ## 3. `actions/` で行う
 
