@@ -12,7 +12,7 @@
 2. **`actions/` を作る**: Actions のテンプレートと、Actions だけで動くスクリプトを、AI と無関係な `actions/` に移す。利用者のリポは `uses:` で呼ぶ。共有する部品は `libs/workflow-core` に切り出す。公式の MCP に手の無い操作のワークフローもここに置く
 3. **既存のプラグインを claude.ai に載せる**: 3 つのプラグインの `bin/` をなくす。MCP は npm に出している版を `npx` で起動する。CLI の入口もなくし、機能は MCP のツールだけで公開する。直したツールは、作業ツリーで build し、MCP Inspector の CLI で呼んで試す（research の R2・R10）
 4. **pecot-workflow の作り替え**: スキルが呼ぶ pecot-workflow のツールは計算だけを行い、GitHub の読み書きはスキルが GitHub 公式の MCP で行う。手の無い操作は、スキルが `actions/` のワークフローを起動して行う
-5. **pecot-coordinator**: coordinator のスキルだけを持つプラグインを作り、このリポのプロジェクト指示を固有の値だけに書き直す
+5. **pecot-coordinator**: coordinator のスキルだけを持つプラグインを作り、このリポのプロジェクト指示から pecot の値と流れの文を外す
 
 ## Technical Context
 
@@ -69,7 +69,7 @@ specs/031-pecot-coordinator/
 ├── contracts/
 │   ├── github-io.md                    # スレッドの読み書きと、使う手
 │   ├── actions-interface.md            # actions/ の action の一覧と入出力
-│   └── project-instruction-values.md   # プロジェクト指示に書く固有の値
+│   └── project-values.md               # プロジェクトに固有の値の読み先
 ├── verification/                       # Phase 1〜3 が作る
 └── tasks.md                            # /speckit-tasks
 ```
@@ -108,7 +108,7 @@ plugins/pecot-coordinator/            # 新しい nx project
 ├── skills/c-coordinate/SKILL.md
 ├── interface/authored.yaml・tests/skills/
 ├── project.json・package.json・CHANGELOG.md
-└── README.md                          # 入れ方と、プロジェクト指示に書く値の一覧と例
+└── README.md                          # 入れ方と、値の読み先
 
 .github/workflows/                     # このリポの board-sync・review・handoff・アラートの同期を uses: ./actions/<処理> に
 .claude/rules/repo-root-layout.md・.githooks/pre-commit/check-root-entries.sh   # actions を足す
