@@ -13,7 +13,9 @@ App や鍵を足す・変えるときは、先にこのページの表を読み�
      - PAT は、secret `PECOT_<役割>_TOKEN`
      - App・PAT でない値は、`PECOT_<役割>_<中身>`（例: `PECOT_TEST_REPORT_HISTORY_ROLE_ARN`）
    - Lambda の環境変数も、役割ごとの値は `PECOT_<役割>_` で始める
-3. 例外は、外の仕組みが名前を決めているものだけにする。今は `CLAUDE_CODE_OAUTH_TOKEN` だけで、claude-code-action の公式の導入（`/install-github-app`）がこの名前で作る
+3. 例外は、外の仕組みが名前を決めているものだけにする。今は次の 2 つ
+   - `CLAUDE_CODE_OAUTH_TOKEN`。claude-code-action の公式の導入（`/install-github-app`）がこの名前で作る
+   - `CONTEXT7_API_KEY`。Context7 の CLI と公式のプラグインがこの名前を読む。secret・devcontainer の `containerEnv`・クラウドの環境の設定のどこでも、この名前にする
 4. 同じ役割を本番と試験環境に分けるときは、App を `pecot-<役割>` と `pecot-<役割>-sandbox` に分け、鍵の名前は同じにする。どちらの値かは、置くリポで分かれる
 5. 鍵は、その鍵を使うワークフローのあるリポから読める所に置く。値がリポで違う鍵は、使うリポに置く。同じ値を複数のリポで使う鍵は、組織の Actions の secret・variable に 1 つ置く。試験環境の App と鍵は `pecotcraft/pecot-sandbox` だけに置き、このリポには置かない
    - 組織に置く鍵の公開先は「Selected repositories」にして、使うリポだけを選ぶ
@@ -37,6 +39,7 @@ App や鍵を足す・変えるときは、先にこのページの表を読み�
 | attach | fine-grained PAT | `PECOT_ATTACH_TOKEN` | `pecot-github-ops.yml` の `pr-attach` だけ |
 | review | Claude の GitHub App | 名前は登録しない。App をリポに入れるだけ | `pecot-review.yml` |
 | モデル | — | `CLAUDE_CODE_OAUTH_TOKEN` か、`PECOT_AGENT_ANTHROPIC_*` の 4 つ | `pecot-review.yml`・`pecot-handoff.yml`・`pecot-auto.yml` |
+| Context7 | API キー（任意） | `CONTEXT7_API_KEY` | `pecot-review.yml`。無ければキー無しでつなぐ |
 
 ## このリポ（`pecotcraft/pecot`）
 
@@ -47,6 +50,7 @@ App や鍵を足す・変えるときは、先にこのページの表を読み�
 | attach | 置かない | `PECOT_ATTACH_TOKEN` は置かない | — | 配布物の写しの `pecot-github-ops.yml` の `pr-attach` が読む |
 | review | Claude の GitHub App | 名前は登録しない | — | 配布物の写しの `pecot-review.yml` |
 | モデル | — | `CLAUDE_CODE_OAUTH_TOKEN` | 組織の secret | 配布物の写しの `pecot-auto.yml`・`pecot-review.yml`・`pecot-handoff.yml` |
+| Context7 | API キー | `CONTEXT7_API_KEY` | Actions は組織の secret。開発環境は、devcontainer の `containerEnv` がホストの環境変数から渡す。クラウドの環境は Network secrets（`cloud-environment.md`） | 配布物の写しの `pecot-review.yml`、pecot-workflow の `context7` |
 | release | `pecot-release` | `PECOT_RELEASE_APP_CLIENT_ID`・`PECOT_RELEASE_APP_PRIVATE_KEY` | Client ID はリポ、秘密鍵は Environment `release-plan` | `release.yml`。ruleset `main`・`release-tags` の bypass |
 | dependabot-update | `pecot-dependabot-update` | `PECOT_DEPENDABOT_UPDATE_APP_CLIENT_ID`・`PECOT_DEPENDABOT_UPDATE_APP_PRIVATE_KEY` | Dependabot の secret | `dependabot-commit.yml`・`dependabot-auto-merge.yml` |
 | dependabot-prs | `pecot-dependabot-prs` | `PECOT_DEPENDABOT_PRS_APP_*` | リポ。Lambda の分は SSM | `dependabot-prs.yml`、Lambda の webhook |

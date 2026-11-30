@@ -85,6 +85,7 @@ pecot-workflow は、GitHub に読み書きしません。スキルは GitHub �
 スタックして進める流れは、同じく「spec 駆動ワークフロー」にあります。
 
 ブラウザ操作用に Playwright の MCP サーバ `pecot-workflow-playwright` と、ライブラリのドキュメントを引く `context7` も登録します。
+`context7` には、Claude Code では環境変数 `CONTEXT7_API_KEY` のキーを渡します。GitHub Copilot CLI では、つなぐときに Context7 へのサインインを求められます。
 ブラウザは、端末に入っている Google Chrome を使います。
 Chrome が無い端末での入れ方は、[pecot-visual の README](../pecot-visual/README.md) を参照してください。
 
@@ -121,6 +122,7 @@ Claude Code は、プラグインの stdio のサーバの起動の失敗を 15 
 
 | 環境変数 | 内容 |
 |:--------|:----|
+| `CONTEXT7_API_KEY` | Claude Code が `context7` に `Authorization: Bearer` で渡す Context7 の API キーです。Claude Code を起動する環境に置きます。Claude Code on the web では、環境の Network secrets（host `mcp.context7.com`）か環境変数に置きます。無いときはキー無しでつながりますが、接続元の IP ごとの小さい上限で止まります。GitHub Copilot CLI は読まず、OAuth のサインインを使います |
 | `XDG_DATA_HOME` | クライアントがデータ置き場を渡さないとき（プラグインを入れずにサーバを起動したとき）、データを `$XDG_DATA_HOME/pecot/pecot-workflow` に置きます（`XDG_DATA_HOME` が未設定か絶対パスでなければ `~/.local/share/pecot/pecot-workflow`）。プラグインとして入れたときは、クライアントのデータ置き場を使います |
 
 ---
