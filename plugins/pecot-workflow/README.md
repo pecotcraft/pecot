@@ -90,7 +90,7 @@ pecot-workflow は、GitHub に読み書きしません。スキルは GitHub �
 Chrome が無い端末での入れ方は、[pecot-visual の README](../pecot-visual/README.md) を参照してください。
 
 Agent Plugins 1.0 に対応したクライアントが読み込むのは、スキルと MCP サーバです。
-スキルの手順の一部は、クライアントの機能（質問の UI・プランモード）に頼ります。
+スキルの手順の一部は、クライアントの機能（質問の UI）に頼ります。
 hooks とエージェントは、Claude Code と GitHub Copilot CLI でだけ動きます。
 
 プラグインを入れずにツールだけ使う場合は、npm のパッケージ `@pecot/workflow-mcp` の README を参照してください。

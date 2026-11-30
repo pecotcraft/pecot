@@ -34,7 +34,7 @@
 | Todo | 作業が残っている |
 | In Progress | 着手済みで PR がある |
 | Done | 完了 |
-| Needs Attention | 人の対応か判断を待っている。pecot が置く |
+| Needs Attention | 人の対応か判断を待っている。pecot が置く。w-active・w-quick は、計画の承認を待つ間に置き、承認を受けたら `Todo` に戻す |
 
 ## 領域のレーン（`pecot-lane`）
 

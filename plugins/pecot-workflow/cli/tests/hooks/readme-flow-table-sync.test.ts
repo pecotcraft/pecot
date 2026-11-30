@@ -8,9 +8,8 @@ import path from 'node:path'
 import { describe, expect, it } from 'vitest'
 
 import { compareStrings } from '../parity/baseline.js'
-import { frontmatter } from '../skills/_helpers/frontmatter.js'
 import { toArray, toRecord } from './_helpers/json.js'
-import { hooksDirectory, pluginRoot } from './_helpers/paths.js'
+import { hooksDirectory } from './_helpers/paths.js'
 import { parseJson, splitLines } from './_helpers/text.js'
 import { explains } from '../_helpers/explains.js'
 import { stepSync } from '../_helpers/step.js'
@@ -210,26 +209,6 @@ function hooksJsonEntries(): ConfigEntry[] {
   return configEntries('hooks.json')
 }
 
-// スキルの frontmatter の hooks の command が指す、hooks/ 直下のエントリの名前。
-function skillHookEntryNames(): Set<string> {
-  const names = new Set<string>()
-  const collect = (value: unknown): void => {
-    if (Array.isArray(value)) {
-      for (const item of value) collect(item)
-    }
-    else if (typeof value === 'object' && value !== null) {
-      for (const [key, child] of Object.entries(value)) {
-        const name = key === 'command' && typeof child === 'string' ? /\/hooks\/(?<name>[\w-]+\.sh)\b/u.exec(child)?.groups?.['name'] : undefined
-        if (name === undefined) collect(child)
-        else names.add(name)
-      }
-    }
-  }
-  const skillFiles = globSync('skills/*/SKILL.md', { cwd: pluginRoot })
-  for (const file of skillFiles) collect(frontmatter(path.join(pluginRoot, file))['hooks'])
-  return names
-}
-
 // basename が表の glob に合うものを、そのパターンの表記に寄せる。
 function normalizeToPatterns(entries: readonly ConfigEntry[], patterns: readonly string[]): Set<string> {
   const globs = patterns.filter(pattern => pattern.includes('*'))
@@ -328,12 +307,7 @@ describe('README のフロー表', () => {
       }
       return libsByScript
     })
-    const actual = stepSync('エントリスクリプトの実呼び出しを読む', () => {
-      // スキルの frontmatter から呼ぶエントリは、hooks.json に無いので図に載せない。
-      const fromSkills = skillHookEntryNames()
-      expect(fromSkills.size, 'スキルの frontmatter から呼ぶエントリ').toBeGreaterThan(0)
-      return new Map(globSync('*.sh', { cwd: hooksDirectory }).filter(name => !fromSkills.has(name)).toSorted(compareStrings).map(name => [name, dispatchedLibs(path.join(hooksDirectory, name))]))
-    })
+    const actual = stepSync('エントリスクリプトの実呼び出しを読む', () => new Map(globSync('*.sh', { cwd: hooksDirectory }).toSorted(compareStrings).map(name => [name, dispatchedLibs(path.join(hooksDirectory, name))])))
 
     stepSync('表と実体のスクリプトの名前を比べる', () => {
       const expectedNames = new Set(expected.keys())

@@ -19,13 +19,11 @@ unit cli/tests/interface-inputs.test.ts
 unit cli/tests/issue-coverage.test.ts
 unit cli/tests/hooks/
 integration cli/tests/hooks/mcp-guidance.test.ts
-integration cli/tests/hooks/post-exit-plan-mode.test.ts
 integration cli/tests/hooks/pre-tool-use-permission-mode.test.ts
 integration cli/tests/hooks/pre-tool-use-temporary-path-warner.test.ts
 integration cli/tests/hooks/session-start-common.test.ts
 integration cli/tests/hooks/session-start-git-sync.test.ts
 integration cli/tests/hooks/session-start-worktree-setup.test.ts
-integration cli/tests/hooks/state-directory-resolution.test.ts
 integration cli/tests/hooks/user-prompt-submit-title.test.ts
 integration cli/tests/hooks/lib/
 unit cli/tests/hooks/lib/agent-definitions.test.ts

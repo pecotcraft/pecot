@@ -120,7 +120,6 @@
         "{workspaceRoot}/.githooks/scripts/run-pnpm.sh",
         "{projectRoot}/skills/**/*",
         "{projectRoot}/agents/*.md",
-        "{projectRoot}/hooks/templates/*.md",
         "{projectRoot}/cli/templates/pr/create.md",
         "{projectRoot}/cli/templates/comment/plan.md",
         "{projectRoot}/cli/tests/skills/**/*",

@@ -1,4 +1,4 @@
-// スキル・エージェント・hooks のテンプレートの本文に出るツール名が、TOOLS に実在することを確かめる。
+// スキル・エージェントの本文に出るツール名が、TOOLS に実在することを確かめる。
 // あわせて、`pecot <サブコマンド>` の書き方（R-19）が本文に残らないことを確かめる。
 import { globSync, readFileSync } from 'node:fs'
 import path from 'node:path'
@@ -53,7 +53,7 @@ describe('本文のツール名', () => {
   const documents = readDocuments()
 
   it('走査する本文が 30 件を超える', async () => {
-    await explains('本文の走査対象のテストです。スキル・エージェント・hooks のテンプレートの文書が 30 件を超えることを確認します。')
+    await explains('本文の走査対象のテストです。スキルとエージェントの文書が 30 件を超えることを確認します。')
     stepSync('文書が 30 件を超えることを確かめる', () => {
       expect(documents.length).toBeGreaterThan(30)
     })
@@ -281,9 +281,9 @@ describe('pecot の起動のランチャー', () => {
     })
   })
 
-  it('スキルと hooks のテンプレートに、ランチャー変数（PECOT=... と $PECOT）を書かない', async () => {
-    await explains('スキルと hooks のテンプレートのテストです。`PECOT=...` の代入と `$PECOT` の参照が、どの文書にも含まれないことを確認します。')
-    const offenders = stepSync('スキルと hooks のテンプレートから、ランチャー変数を含むものを集める', () => readDocuments().filter(({ file }) => file.startsWith('skills/') || file.startsWith('hooks/templates/')).filter(({ text }) => LAUNCHER.test(text)).map(({ file }) => file))
+  it('スキルに、ランチャー変数（PECOT=... と $PECOT）を書かない', async () => {
+    await explains('スキルの文書のテストです。`PECOT=...` の代入と `$PECOT` の参照が、どの文書にも含まれないことを確認します。')
+    const offenders = stepSync('スキルから、ランチャー変数を含むものを集める', () => readDocuments().filter(({ file }) => file.startsWith('skills/')).filter(({ text }) => LAUNCHER.test(text)).map(({ file }) => file))
     stepSync('含む文書が無いことを確かめる', () => {
       expect(offenders).toEqual([])
     })
