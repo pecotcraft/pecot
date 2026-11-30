@@ -525,14 +525,14 @@ describe('ISSUE_READ_GET・ISSUE_READ_COMMENTS・ISSUE_READ_SUB_ISSUES', () => {
   })
 
   it('html_url が Issue の URL でなければ、text の形と structuredContent の形のそれぞれの path で止める', async () => {
-    await explains('`ISSUE_READ_GET` のテストです。`html_url` が Issue の URL でない場合に、2 つの形のそれぞれの path（`html_url` と `issue.html_url`）の誤りを表示することを確認します。')
+    await explains('`ISSUE_READ_GET` のテストです。`html_url` が Issue の URL でない場合に、2 つの形のそれぞれの path（`html_url` と `issue.html_url`）と誤った URL を表示することを確認します。')
     const fromText = stepSync('URL の誤った text の形を確かめる', () => shapeStopOf(output => parseOfficial(output, 'issue_read', ISSUE_READ_GET, { ...ISSUE, html_url: 'https://example.com/x' }, 'reads.issues[0]')))
     const fromStructured = stepSync('URL の誤った structuredContent の形を確かめる', () => shapeStopOf(output => parseOfficial(output, 'issue_read', ISSUE_READ_GET, { method: 'get', issue: { ...ISSUE, html_url: 'https://example.com/x' } }, 'reads.issues[0]')))
     stepSync('種別と表示を比べる', () => {
       expect([fromText.stop.kind, fromStructured.stop.kind]).toEqual(['github-mcp-shape', 'github-mcp-shape'])
-      expect(fromText.text).toContain('\n  html_url: not an Issue URL')
+      expect(fromText.text).toContain('\n  html_url: not an Issue URL: https://example.com/x')
       expect(fromText.text).not.toContain('issue.html_url')
-      expect(fromStructured.text).toContain('\n  issue.html_url: not an Issue URL')
+      expect(fromStructured.text).toContain('\n  issue.html_url: not an Issue URL: https://example.com/x')
     })
   })
 })

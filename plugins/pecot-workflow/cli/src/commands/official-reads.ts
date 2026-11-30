@@ -72,7 +72,7 @@ const ISSUE = z.looseObject({
   title: z.string(),
   state: z.string(),
   body: z.string().optional(),
-  html_url: z.string().refine(url => referenceFromUrl(url) !== undefined, 'not an Issue URL'),
+  html_url: z.string().refine(url => referenceFromUrl(url) !== undefined, { error: issue => `not an Issue URL: ${String(issue.input)}` }),
   closed_by_pull_requests: z.looseObject({
     references: z.array(CLOSING_PULL_REQUEST).nullable().optional(),
   }).nullable().optional(),
