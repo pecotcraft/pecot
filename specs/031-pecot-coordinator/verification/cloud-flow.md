@@ -242,3 +242,6 @@ coordinator は、#950・#958・#959 をクラウドのスレッドに当てた�
 - 別のモード（`plan` など）を選べるのは、利用者の端末で動くスレッドだけ。「can pick another mode, such as `default`, `plan`, or `dontAsk`」
 - w-active の Step 10 と w-quick の Step 6 は、「EnterPlanMode を呼び、投稿した計画で承認を得る」の 1 文だけで、道具が無いときの扱いを持たない
 - c-coordinate は、w-active・w-quick のスレッドをクラウドにも起こす。プランモードの無い場所へ、プランモードを要るスキルを渡している
+- #950 のスレッドでも、`ToolSearch` の `select:EnterPlanMode,ExitPlanMode` は「No matching deferred tools found.」だった
+- #950 のスレッドは、スレッドの側の指示（判断は決定のカードで求め、取り消せない手順でなければ推した案で作業を続けながら待つ）に従い、承認の約 1 秒前に実装のエージェントを起こした
+- 直し方（プランモードに頼らない計画の承認）は、利用者の指示で別のスレッドが起票して進める。#801 では起票しない
