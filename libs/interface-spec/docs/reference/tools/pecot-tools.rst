@@ -21,3 +21,8 @@ pecot-tools は、許可リストで限定した AWS CLI のコマンドを、MC
 - awscli v2（2.22 以上）が PATH にあること。それより古いと ``awscli-missing`` で断る
 
 入れ方は :doc:`../../installation` にあります。
+
+許可の設定
+----------
+
+許可リストに書くツール名は、Claude Code では ``mcp__plugin_pecot-t_pecot-tools__<ツール名>``、GitHub Copilot CLI では ``pecot-tools-<ツール名>`` です。

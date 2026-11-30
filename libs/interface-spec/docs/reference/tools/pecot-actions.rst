@@ -12,6 +12,15 @@ pecot-actions は、利用者のリポのワークフローが ``uses:`` で呼�
    pecot-actions-common
    pecot-actions-tools
 
+版の上げ方
+----------
+
+action のリリースのタグは ``pecot-actions/v<版>`` です。
+
+- ``workflow_install`` は、雛形の ``uses:`` の行をタグの commit の SHA で固定し、末尾のコメントにタグを書く
+- ``.github/dependabot.yml`` に ``github-actions`` の ecosystem があれば、Dependabot が SHA とコメントの版を一緒に上げる
+- 雛形そのものの新しい版は、``workflow_install`` を ``force: true`` で呼んで取り込む。``workflow_doctor`` が ``outdated`` を返したときも同じ
+
 github-ops の操作
 -----------------
 

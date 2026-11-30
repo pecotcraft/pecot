@@ -25,6 +25,15 @@ GitHub Projects のボードと連携し、Issue の起票から実装・PR・�
 
 入れ方は :doc:`../../installation` にあります。
 
+許可の設定
+----------
+
+許可リストに書くツール名は、Claude Code では ``mcp__plugin_pecot-w_pecot-workflow__<ツール名>``、GitHub Copilot CLI では ``pecot-workflow-<ツール名>`` です。
+
+w-pr は、CI 待ちとマージの待ち受けが終わるたびに、自分を呼び直して続けます。Claude Code の既定の権限では、呼び直しのたびにスキルを使うかの確認が出ます。出さないようにするには、``.claude/settings.json`` の ``permissions.allow`` に ``Skill(pecot-w:w-pr)`` と ``Skill(pecot-w:w-pr *)`` を書きます。
+
+hooks とエージェントは、Claude Code と GitHub Copilot CLI でだけ動きます。ブラウザを使う MCP サーバ ``pecot-workflow-playwright`` は、端末の Google Chrome を使います。Chrome が無い端末は :doc:`../../troubleshooting` を見てください。
+
 設定
 ----
 

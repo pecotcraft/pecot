@@ -23,6 +23,13 @@ pecot-visual は、スライド・図・作業エビデンスを作成するた�
 
 入れ方は :doc:`../../installation` にあります。
 
+許可の設定
+----------
+
+許可リストに書くツール名は、Claude Code では ``mcp__plugin_pecot-v_pecot-visual__<ツール名>``、GitHub Copilot CLI では ``pecot-visual-<ツール名>`` です。
+
+編集の後の確認（``file_lint``・``file_validate``・``file_brief``）は、Claude Code のフックが Write・Edit のたびに呼びます。GitHub Copilot CLI のフックは MCP のツールを呼べないので、Copilot CLI ではこの確認は動きません。ブラウザを使う MCP サーバ ``pecot-visual-playwright`` は、端末の Google Chrome を使います。Chrome が無い端末は :doc:`../../troubleshooting` を見てください。
+
 設定
 ----
 

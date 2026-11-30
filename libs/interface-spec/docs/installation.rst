@@ -63,6 +63,7 @@ MCP のサーバだけを使う
 - ``--prefix=/`` を付けると、リポジトリの ``.npmrc`` を読みません。registry・proxy・cafile は ``~/.npmrc`` に置きます
 - パッケージは位置引数で渡します。``--package=`` で渡すと、npm が ``npm_config_package`` をサーバの子プロセスに残し、子の npx が別のパッケージを動かします
 - 版を固定するときは、``@pecot/workflow-mcp@1.2.3`` のように版を付けます。``@next`` は、次の正式版の前の開発版です
-- Windows では、WSL2 の中で動かします
+- Windows の MCP クライアントからは、``command`` を ``wsl`` にし、``args`` の先頭に ``npx`` を足して、WSL2 の中で起動します。pecot-visual のツールのパスの引数には、Windows 形式のパスをそのまま渡せます
 - プラグインのスキルとフックは働きません。pecot-visual のツールは、スキルの指示に従って使う前提です
-- pecot-visual は、最初に ``runtime_setup`` のツールを 1 回呼び、スライドの変換と PNG の出力に使う依存を取得します。置き場は ``$XDG_DATA_HOME/pecot/pecot-visual/mcp-dist/`` （未設定なら ``~/.local/share/pecot/pecot-visual/mcp-dist/``）です
+- pecot-visual は、最初に ``runtime_setup`` のツールを 1 回呼び、スライドの変換と PNG の出力に使う依存を取得します。置き場は ``$XDG_DATA_HOME/pecot/pecot-visual/mcp-dist/`` （未設定なら ``~/.local/share/pecot/pecot-visual/mcp-dist/``）です。置き場を変えるときは、登録の ``env`` に ``PLUGIN_DATA`` を書きます
+- ``runtime_setup`` の前でも使える pecot-visual のツールは、``drawio_create`` （PNG を出さないとき）・``evidence_create``・``slide_lint``・``slide_page``・``slide_theme`` です
