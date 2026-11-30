@@ -9,7 +9,7 @@ import { makeTemporaryDirectory, writeTree } from '../../../../libs/workflow-cor
 import type { ResponseRule } from '../../../../libs/workflow-core/tests/_helpers/fake-github/server.js'
 import { explains } from '../../_helpers/explains.js'
 import { verifies } from '../../_helpers/verifies.js'
-import { graphqlRule, restRule } from '../../_helpers/github-rules.js'
+import { restRule } from '../../_helpers/github-rules.js'
 import { runOperation, SHA } from '../../_helpers/github-ops-case.js'
 
 useIsolatedEnvironment()
@@ -65,61 +65,11 @@ describe('github ops', () => {
         },
         absent('pecot-review.yml'),
         absent('pecot-handoff.yml'),
-        absent('pecot-auto.yml'),
         absent('pecot-github-ops.yml'),
       ],
-      trigger_label: 'pecot-auto',
     })
     expect(result.stdout).not.toContain('PECOT_PROJECT-value')
     expect(result.github.requests()).not.toContainEqual(expect.objectContaining({ type: 'graphql' }))
-  })
-
-  it('workflow-doctor は、PECOT_AUTO_LABEL と空でない PECOT_AUTO_PROJECT を、trigger_label と auto_project で返す', async (context) => {
-    await verifies(context, 'PA-GITHUB-OPS-13')
-    await explains('`workflow-doctor` の自動処理の変数のテストです。2 つの変数を step の `env` で渡した場合に、その値を `trigger_label` と `auto_project` で返すことを確認します。')
-    const workspace = makeTemporaryDirectory('github-ops-')
-    const named = await runOperation('workflow-doctor', {}, settingRules([], []), { environment: { GITHUB_WORKSPACE: workspace, PECOT_AUTO_LABEL: 'fix-me', PECOT_AUTO_PROJECT: 'board' } })
-    const blank = await runOperation('workflow-doctor', {}, settingRules([], []), { environment: { GITHUB_WORKSPACE: workspace, PECOT_AUTO_LABEL: ' ', PECOT_AUTO_PROJECT: '' } })
-    expect(named.result).toMatchObject({ trigger_label: 'fix-me', auto_project: 'board' })
-    expect(blank.result).toMatchObject({ trigger_label: 'pecot-auto' })
-    expect(blank.result).not.toHaveProperty('auto_project')
-  })
-
-  it('workflow-doctor に project を渡すと、組織のボードの既定の自動化の名前と enabled を project_workflows で返す', async (context) => {
-    await verifies(context, 'PA-GITHUB-OPS-26')
-    await explains('`workflow-doctor` のボードの既定の自動化のテストです。`params` に `project` を指定した場合に、組織のボードの自動化を GraphQL で読み、名前と `enabled` を `project_workflows` で返すことを確認します。')
-    const workflows = { nodes: [{ name: 'Item added to project', enabled: true }, { name: 'Item closed', enabled: false }] }
-    const rules = [...settingRules([], []), graphqlRule('GetProjectWorkflowsOrg', { organization: { projectV2: { workflows } } }, { owner: 'acme', projectNumber: 3 })]
-    const result = await runOperation('workflow-doctor', { project: 3 }, rules, { environment: { GITHUB_WORKSPACE: makeTemporaryDirectory('github-ops-') } })
-    expect(result.code).toBe(0)
-    expect(result.result['project_workflows']).toEqual({ project: 3, workflows: [{ name: 'Item added to project', enabled: true }, { name: 'Item closed', enabled: false }] })
-    expect(result.result).not.toHaveProperty('project_workflows_error')
-  })
-
-  /* eslint-disable unicorn/no-null -- 偽サーバの応答の JSON の null */
-  it.for([
-    { name: 'ボードが無い', respond: { status: 200, body: { data: { organization: { projectV2: null } } } }, message: 'project not found: acme/projects/3' },
-    { name: 'トークンに Projects の権限が無い', respond: { status: 200, body: { data: null, errors: [{ type: 'FORBIDDEN', message: 'Resource not accessible by integration' }] } }, message: 'Resource not accessible by integration' },
-  /* eslint-enable unicorn/no-null */
-  ])('workflow-doctor で $name と、理由を project_workflows_error に入れ、ok の結果を返す', async (row, context) => {
-    await verifies(context, 'PA-GITHUB-OPS-27')
-    await explains(`\`workflow-doctor\` のボードの既定の自動化のテストです。「${row.name}」場合に、操作を失敗にせず、理由を \`project_workflows_error\` に入れ、secret の名前も返すことを確認します。`)
-    const rules = [...settingRules(['CLAUDE_CODE_OAUTH_TOKEN'], []), { match: { operation: 'GetProjectWorkflowsOrg' }, respond: row.respond, times: 1 }]
-    const result = await runOperation('workflow-doctor', { project: 3 }, rules, { environment: { GITHUB_WORKSPACE: makeTemporaryDirectory('github-ops-') } })
-    expect(result.code).toBe(0)
-    expect(result.line).toMatchObject({ ok: true })
-    expect(result.result).toMatchObject({ secrets: { names: ['CLAUDE_CODE_OAUTH_TOKEN'], complete: true } })
-    expect(result.result['project_workflows_error']).toContain(row.message)
-    expect(result.result).not.toHaveProperty('project_workflows')
-  })
-
-  it('workflow-doctor の project が正の整数でないと、GitHub を呼ばずに invalid-input を返す', async (context) => {
-    await verifies(context, 'PA-GITHUB-OPS-02')
-    await explains('`workflow-doctor` の入力のテストです。`params` の `project` に文字列を指定した場合に、GitHub を呼ばずに `invalid-input` を返すことを確認します。')
-    const result = await runOperation('workflow-doctor', { project: '3' }, [])
-    expect(result.code).toBe(1)
-    expect(result.line).toMatchObject({ ok: false, error: { kind: 'invalid-input' } })
-    expect(result.github.requests()).toEqual([])
   })
 
   it('workflow-doctor で secret の一覧が読めないと、読めた名前を返し、complete を false にする', async (context) => {

@@ -26,8 +26,8 @@ function lintDistributionCommand(): string {
 }
 
 const FILES = {
-  'actions/auto-start/dist/index.js': 'export const a = 1\n',
-  'actions/src/auto-start.ts': 'export const a = 1\n',
+  'actions/session-finish/dist/index.js': 'export const a = 1\n',
+  'actions/src/session-finish.ts': 'export const a = 1\n',
 }
 
 function writeFile(repository: string, relative: string, content: string): void {
@@ -47,11 +47,11 @@ describe('pecot-actions:lint-dist', () => {
   it('追跡している dist のファイルが書き換わっていると、そのファイルを出して失敗する', async () => {
     await explains('`lint-dist` の command のテストです。commit した `actions/<処理>/dist/index.js` が作業ツリーで書き換わっている場合に、0 以外で終わり、そのファイルを出力することを確認します。')
     const repository = createGitRepository(FILES)
-    writeFile(repository, 'actions/auto-start/dist/index.js', 'export const a = 2\n')
+    writeFile(repository, 'actions/session-finish/dist/index.js', 'export const a = 2\n')
     const result = runLintDistribution(repository)
     stepSync('終了コードと出力を確かめる', () => {
       expect(result.status).not.toBe(0)
-      expect(result.output).toContain('actions/auto-start/dist/index.js')
+      expect(result.output).toContain('actions/session-finish/dist/index.js')
     })
   })
 
@@ -71,20 +71,20 @@ describe('pecot-actions:lint-dist', () => {
     const repository = createGitRepository({ ...FILES, 'actions/old-action/dist/index.js': 'export const c = 1\n' })
     stepSync('build の前と同じく dist を消し、今の action の dist を作り直す', () => {
       cleanDistribution(path.join(repository, 'actions'))
-      writeFile(repository, 'actions/auto-start/dist/index.js', FILES['actions/auto-start/dist/index.js'])
+      writeFile(repository, 'actions/session-finish/dist/index.js', FILES['actions/session-finish/dist/index.js'])
     })
     const result = runLintDistribution(repository)
     stepSync('終了コードと出力を確かめる', () => {
       expect(result.status).not.toBe(0)
       expect(result.output).toContain('actions/old-action/dist/index.js')
-      expect(result.output).not.toContain('actions/auto-start/dist/index.js')
+      expect(result.output).not.toContain('actions/session-finish/dist/index.js')
     })
   })
 
   it('dist の外のファイルだけが変わっていると、成功する', async () => {
     await explains('`lint-dist` の command のテストです。`actions/src` のように dist の外のファイルだけが変わっている場合に、0 で終わることを確認します。')
     const repository = createGitRepository(FILES)
-    writeFile(repository, 'actions/src/auto-start.ts', 'export const a = 2\n')
+    writeFile(repository, 'actions/src/session-finish.ts', 'export const a = 2\n')
     writeFile(repository, 'actions/src/extra.ts', 'export const d = 1\n')
     const result = runLintDistribution(repository)
     stepSync('終了コードを確かめる', () => {
@@ -113,11 +113,11 @@ describe('cleanDistribution', () => {
     const actions = path.join(repository, 'actions')
     const removed = stepSync('cleanDistribution を動かす', () => cleanDistribution(actions))
     stepSync('消えたものと残ったものを確かめる', () => {
-      expect(removed).toEqual([path.join('auto-start', 'dist'), path.join('old-action', 'dist')])
-      expect(existsSync(path.join(actions, 'auto-start', 'dist'))).toBe(false)
+      expect(removed).toEqual([path.join('old-action', 'dist'), path.join('session-finish', 'dist')])
+      expect(existsSync(path.join(actions, 'session-finish', 'dist'))).toBe(false)
       expect(existsSync(path.join(actions, 'old-action', 'dist'))).toBe(false)
       expect(existsSync(path.join(actions, 'node_modules', 'dist', 'index.js'))).toBe(true)
-      expect(existsSync(path.join(actions, 'src', 'auto-start.ts'))).toBe(true)
+      expect(existsSync(path.join(actions, 'src', 'session-finish.ts'))).toBe(true)
     })
   })
 })

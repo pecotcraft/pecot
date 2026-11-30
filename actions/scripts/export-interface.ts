@@ -39,7 +39,6 @@ export const NAMES: Names = {
       { word: 'board', meaning: 'ボードの上の Issue の置き場所。設定ファイルは書かない' },
       { word: 'session', meaning: '1 つの Issue の作業の始まりから終わりまで' },
       { word: 'review', meaning: 'PR の自動レビューの実行' },
-      { word: 'auto', meaning: 'Issue のラベルを契機にした自動処理の実行' },
       { word: 'tracker', meaning: 'Tracker の Issue の書き直し' },
       { word: 'release', meaning: 'リリース' },
       { word: 'github', meaning: '公式の GitHub の MCP に手の無い、GitHub の 1 つの操作' },
@@ -47,8 +46,6 @@ export const NAMES: Names = {
     [
       { word: 'sync', meaning: 'GitHub の状態に合わせて書き直す' },
       { word: 'finish', meaning: '終わった後の片付けをする' },
-      { word: 'gate', meaning: '動かすかどうかを決める' },
-      { word: 'start', meaning: '始める' },
       { word: 'check', meaning: '確かめる' },
       { word: 'ops', meaning: '入力で選んだ操作を 1 つ行い、結果を返す' },
     ],

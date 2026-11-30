@@ -241,7 +241,7 @@ describe('syncProjectConfig', () => {
           board_url: `${BOARD_URL}/views/1?layout=board&verticalGroupedBy%5BcolumnId%5D=456&filterQuery=%20pecot-status%3APending%2CBacklog%2CBlocked%2CReady%2CActive%2CArchived%2C%22In%20Review%22`,
           fields: {
             workflow: { id: 'PVTSSF_workflow', options: { backlog: 'o2', pending: 'o1', blocked: 'o7', ready: 'o3', active: 'o4', in_review: 'o5', archived: 'o6' } },
-            status: { id: 'PVTSSF_status', options: { todo: 'o1', in_progress: 'o2' } },
+            status: { id: 'PVTSSF_status', options: { todo: 'o1' } },
           },
         },
         repositories: [],

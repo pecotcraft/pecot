@@ -416,19 +416,19 @@ describe('project_activate', () => {
       const fields = asJson(asJson(savedConfig(result)['project'])['fields'])
       expect(asJson(fields['workflow'])['options']).not.toHaveProperty('blocked')
       expect(asJson(savedConfig(result)['project'])['board_url']).not.toContain('Blocked')
-      expect(fields['status']).toEqual({ id: 'PVTSSF_status', options: { todo: 'o1', in_progress: 'o2' } })
+      expect(fields['status']).toEqual({ id: 'PVTSSF_status', options: { todo: 'o1' } })
     })
   })
 
-  it('Blocked・In Progress・Needs Attention があるボードを同期すると、その id を設定ファイルに書く', async (context) => {
+  it('Blocked・Needs Attention があるボードを同期すると、その id を設定ファイルに書く', async (context) => {
     await verifies(context, 'PW-PROJECT-ACTIVATE-20')
-    await explains('`project_activate` の Blocked を持つボードのテストです。`Blocked` や `In Progress` や `Needs Attention` の選択肢があるボードを同期した場合は、その id を設定ファイルに書くことを確認します。')
+    await explains('`project_activate` の Blocked を持つボードのテストです。`Blocked` や `Needs Attention` の選択肢があるボードを同期した場合は、その id を設定ファイルに書くことを確認します。')
     const result = await activateByNumber({}, boardWith(TITLE_READ, workflowRead(WORKFLOW_NAMES_WITH_BLOCKED), statusRead([...STATUS_NAMES, 'Needs Attention'])))
     await step('追加の欄の id を書いた設定を確かめる', () => {
       expect(result.code).toBe(0)
       const saved = asJson(asJson(savedConfig(result)['project'])['fields'])
       expect(asJson(saved['workflow'])['options']).toMatchObject({ blocked: 'o2', ready: 'o4' })
-      expect(saved['status']).toEqual({ id: 'PVTSSF_status', options: { todo: 'o1', in_progress: 'o2', needs_attention: 'o4' } })
+      expect(saved['status']).toEqual({ id: 'PVTSSF_status', options: { todo: 'o1', needs_attention: 'o4' } })
       expect(asJson(savedConfig(result)['project'])['board_url']).toContain('Blocked')
     })
   })

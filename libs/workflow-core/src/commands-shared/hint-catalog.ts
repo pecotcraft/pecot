@@ -31,7 +31,7 @@ export const TOOL_HINT_COMMANDS: readonly HintCommandShape[] = [
   { name: 'worktree_link', inputs: ['directory', 'force', 'all', 'repo'] },
   { name: 'branch_check', inputs: ['owner', 'repo', 'issue', 'branch', 'base', 'project', 'reads', 'directory'] },
   { name: 'workflow_install', inputs: ['name', 'check', 'force', 'directory', 'reads', 'repo'] },
-  { name: 'workflow_doctor', inputs: ['name', 'project', 'directory', 'reads', 'repo'] },
+  { name: 'workflow_doctor', inputs: ['name', 'directory', 'reads', 'repo'] },
 ]
 
 /**
@@ -41,9 +41,6 @@ export const ACTION_HINT_COMMANDS: readonly HintCommandShape[] = [
   { name: 'board_sync', inputs: ['project', 'dry_run'] },
   { name: 'review_finish', inputs: ['pr', 'job_status', 'execution_file', 'since', 'review_outcome', 'review_conclusion', 'review_has_token'] },
   { name: 'tracker_sync', inputs: ['source', 'surface_file', 'project', 'dry_run'] },
-  { name: 'auto_gate', inputs: ['max_ci_attempts', 'project'] },
-  { name: 'auto_start', inputs: ['issue', 'project'] },
-  { name: 'auto_finish', inputs: ['issue', 'project', 'result_file', 'job_status', 'execution_file', 'start_outcome', 'result', 'body_file'] },
 ]
 
 /**

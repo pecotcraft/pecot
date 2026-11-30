@@ -47,7 +47,6 @@ pecot-workflow の MCP ツールとスキル群の使い方で迷ったとき、
 | 列を自動で直すワークフローを置きたい | [ボードを自動で直すワークフロー](references/board-sync-workflow.md) |
 | PR を作ると自動でレビューを回すワークフローを置きたい・運用したい | [自動レビューのワークフロー](references/review-workflow.md) |
 | マージした結果を Epic と後続の Issue に書くワークフローを置きたい・運用したい | [引き継ぎのワークフロー](references/handoff-workflow.md) |
-| ラベルを付けた Issue を直して PR まで作るワークフローを置きたい・運用したい | [自動処理のワークフロー](references/auto-workflow.md) |
 | マージ方法の使い分け | [マージ戦略](references/merge-strategy.md) |
 | スキル一覧・役割 | [スキル一覧](references/skills.md) |
 | 認証・設定ファイル | [認証・設定ファイル](references/auth-config.md) |
@@ -75,7 +74,6 @@ GitHub は、公式の MCP サーバ（github-mcp-server）のツールで読み
   - `projects`: ボードを読み書きする（`projects_list`・`projects_write` など）
   - `actions`: github-ops を起動して結果を読む（`actions_run_trigger`・`get_job_logs` など）
   - `dependabot`・`code_security`・`secret_protection`: リリースの前に alert を読む（w-release だけが使う）
-  - `labels`: 自動処理の起動ラベルを作る（`label_write`。w-onboarding だけが使う）
 - リモートのサーバは、全部の toolset を開く次の URL 1 本でつなぐ。手元のサーバは、`--toolsets all` と、同じ値の `--features` を渡す
   - `https://api.githubcopilot.com/mcp/x/all?features=issue_dependencies,mcp_apps_disable_form_deferral`
 
