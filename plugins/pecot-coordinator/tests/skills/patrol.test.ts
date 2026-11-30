@@ -29,6 +29,8 @@ describe('定期の巡回', () => {
       expect(body).toContain('`/pecot-c:c-coordinate` で巡回する')
       expect(body).toContain('既にあれば、足さない')
       expect(body).toContain('その予定タスクを消す')
+      expect(body).toContain('巡回を置いたときの履歴が無ければ')
+      expect(body).toContain('カードを出さない')
     })
   })
 
@@ -42,6 +44,7 @@ describe('定期の巡回', () => {
       expect(body).toContain('起動するかを決定のカードで利用者に聞く')
       expect(body).toContain('重ねて出さない')
       expect(body).toContain('聞き直さない')
+      expect(body).toContain('この会話の履歴から読む')
       expect(body).toContain('その発言を承認とし、カードを出さない')
       expect(body).toContain('承認された Issue を、空いた作業場所に割り振る')
     })
