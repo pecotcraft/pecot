@@ -30,6 +30,22 @@ VM の既定の Node は 22 で、このリポの Node の下限に届きませ�
 1. プロジェクトのヘッダーの歯車から **Project settings** を開く
 2. **Environment** で、作った環境を選ぶ。設定は変えたときに保存される
 
+## Context7 のキー
+
+pecot-workflow の `context7` は、`CONTEXT7_API_KEY` のキーを `Authorization: Bearer` で送ります。キーが無いと匿名になり、接続元の IP ごとの小さい上限で止まります。
+クラウドのスレッドはリポの `env` を読まないので、キーは環境の設定に置きます。
+
+1. 環境の設定を開き、**Network secrets** の行を選ぶ
+2. **Add secret** で、**Secret type** を既定の **Bearer** のままにする
+3. **Allowed websites** に `mcp.context7.com` を書き、**Custom headers** の `Authorization`・`Bearer` の行の **Value** にキーを貼る
+4. **Add** で保存する。**Save changes** は要らない
+
+- Network secrets の host は、**Network access** の **Allowed domains** に無くても届く
+- Network secrets を置けないときは、**Environment variables** に `CONTEXT7_API_KEY=<キー>` を書く
+  - **Allowed domains** に `mcp.context7.com` を足す
+  - 環境変数は、環境を使う人とコマンドのすべてが読める
+- エージェントの proxy が、`.mcp.json` の送る空の `Bearer` を鍵で置き換えるかは、文書に無い。新しいスレッドで context7 の `resolve-library-id` を呼び、Context7 のダッシュボードの使用量が増えることで確かめる
+
 ## 変更が届く時
 
 - 環境の変更が届くのは、新しく起動したスレッドだけ。動いているスレッドは古い設定のまま

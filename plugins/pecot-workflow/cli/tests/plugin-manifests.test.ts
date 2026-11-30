@@ -192,17 +192,17 @@ describe('MCP のサーバの起動', () => {
     })
   })
 
-  it('context7 は、.mcp.json が http、mcp.json が streamable-http で、url が同じ', async () => {
-    await explains('リモートの MCP サーバー（context7）の定義のテストです。`.mcp.json` は `http`、`mcp.json` は `streamable-http` で、url が同じで、`headers` と `env` を持たないことを確認します。')
+  it('context7 を、Claude Code にはキーを Bearer で渡す /mcp で、Agent Plugins には headers の無い /mcp/oauth で定義する', async () => {
+    await explains('リモートの MCP サーバー（context7）の定義のテストです。`.mcp.json` が `/mcp` に `CONTEXT7_API_KEY` を空の既定付きの `Authorization` で渡すことを確認します。`mcp.json` は、Agent Plugins 1.0 が headers の変数を禁じるため、`/mcp/oauth` で `headers` を持たないことを確認します。')
     const { claudeCode, agentPlugins } = stepSync('2 組の context7 の定義を読む', () => ({
       claudeCode: claudeServers.get(REMOTE_SERVER_NAME),
       agentPlugins: agentPluginsServers.get(REMOTE_SERVER_NAME),
     }))
     stepSync('接続の種類と url と headers・env を比べる', () => {
       expect([claudeCode?.type, agentPlugins?.type]).toEqual(['http', 'streamable-http'])
-      expect(agentPlugins?.url).toMatch(/^https:\/\//)
-      expect(agentPlugins?.url).toBe(claudeCode?.url)
-      expect([claudeCode?.headers, claudeCode?.env, agentPlugins?.headers, agentPlugins?.env]).toEqual([undefined, undefined, undefined, undefined])
+      expect([claudeCode?.url, agentPlugins?.url]).toEqual(['https://mcp.context7.com/mcp', 'https://mcp.context7.com/mcp/oauth'])
+      expect(claudeCode?.headers).toEqual({ Authorization: 'Bearer ${CONTEXT7_API_KEY:-}' })
+      expect([claudeCode?.env, agentPlugins?.headers, agentPlugins?.env]).toEqual([undefined, undefined, undefined])
     })
   })
 
