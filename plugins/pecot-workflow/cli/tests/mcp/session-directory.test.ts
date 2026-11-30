@@ -101,7 +101,7 @@ describe('MCP のサーバのセッションのディレクトリ', () => {
   })
 
   it('git の外のセッションで起動すると、directory を渡した呼び出しはそのリポの設定を読み、渡さない呼び出しは理由を返す', { timeout: TEST_TIMEOUT_MS }, async () => {
-    await explains('git の作業ツリーの外のディレクトリを cwd と `CLAUDE_PROJECT_DIR` にして起動した MCP のサーバのテストです。直下の 2 つの clone を `directory` に渡すと、それぞれのリポジトリの設定を読むことを確認します。渡さないと、`directory` を渡す案内を持つ `session-directory-unresolved` の失敗を返します。')
+    await explains('git の作業ツリーの外のディレクトリを cwd と `CLAUDE_PROJECT_DIR` にして起動した MCP のサーバのテストです。直下の 2 つの clone を `directory` に渡すと、それぞれのリポジトリの設定を読むことを確認します。渡さないと、直下の clone の候補と案内を持つ `session-directory-unresolved` の失敗を返します。')
     const session = stepSync('git の外のセッションのディレクトリと、直下の 2 つの clone を用意する', () => {
       const session = makeTemporaryDirectory('pecot-nogit-')
       const clones: readonly { readonly name: string, readonly number: number }[] = [{ name: 'alpha', number: 1 }, { name: 'beta', number: 2 }]
@@ -141,7 +141,7 @@ describe('MCP のサーバのセッションのディレクトリ', () => {
       expect(outcomes.map(outcome => outcome.structured)).toEqual([
         { projects: [{ name: 'github.com_acme_1', active: true }] },
         { projects: [{ name: 'github.com_acme_2', active: true }] },
-        { kind: 'session-directory-unresolved', detail: `cannot determine the target repository: the session directory ${session} is not in a Git repository\n  call project_list with directory: <path of the target Git repository>` },
+        { kind: 'session-directory-unresolved', detail: `cannot determine the target repository: the session directory ${session} is not in a Git repository\n  Git repositories directly under ${session}: ${path.join(session, 'alpha')} (acme/alpha), ${path.join(session, 'beta')} (acme/beta)\n  call project_list with directory: <path of the target Git repository>` },
       ])
     })
   })

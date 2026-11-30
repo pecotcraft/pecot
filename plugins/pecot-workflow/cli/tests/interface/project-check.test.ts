@@ -30,6 +30,8 @@ const field = (id: number, name: string, names?: readonly string[]): Json => ({
 const workflow = (names: readonly string[] = WORKFLOW_NAMES, name = 'pecot-status'): Json => field(2, name, names)
 const status = (names: readonly string[] = STATUS_NAMES): Json => field(3, 'Status', names)
 const fieldsRead = (fields: readonly Json[], hasNextPage = false): Json => ({ fields: { fields, pageInfo: { hasNextPage } } })
+// list_project_fields の content の text の形。欄に project_url が付き、pageInfo は最上位に並ぶ
+const textFieldsRead = (fields: readonly Json[], hasNextPage = false): Json => ({ fields: fields.map(read => ({ ...read, project_url: 'https://github.com/users/acme/projects/1' })), pageInfo: { hasNextPage } })
 const READY_BOARD = fieldsRead([field(1, 'Title'), workflow(), status()])
 const option = (name: string): Json => ({ name })
 
@@ -229,10 +231,27 @@ describe('project_check', () => {
       })
     })
 
+    it('欄の一覧を content の text の形で渡すと、structuredContent の形と同じ problem と deletable を返す', async (context) => {
+      await verifies(context, 'PW-COMMON-32')
+      await explains('`project_check` の読み取りの形のテストです。進行の欄が存在しない欄の一覧を `content` の text の形で渡した場合に、`structuredContent` の形と同じ問題と `deletable` を返すことを確認します。')
+      const board = [field(1, 'Title'), status(), field(5, 'pecot-size', ['S'])]
+      const structured = await fields({}, fieldsRead(board))
+      const text = await fields({}, textFieldsRead(board))
+      await step('2 つの形の結果を比べる', () => {
+        expect(text.structured).toEqual(structured.structured)
+        expect(codesOf(text)).toEqual([['pecot-status', 'missing-field']])
+        expect(text.structured['deletable']).toEqual(['pecot-size'])
+      })
+      const more = await fields({}, textFieldsRead([workflow(), status()], true))
+      await step('text の形の続きのページで read-required の problem になることを確かめる', () => {
+        expect(codesOf(more)).toEqual([['reads.fields', 'read-required']])
+      })
+    })
+
     it('欄の一覧が公式の GitHub MCP の結果の形でないと、kind が github-mcp-shape の失敗を返す', async (context) => {
       await verifies(context, 'PW-PROJECT-CHECK-14')
       await explains('`project_check` の読み取りの形のテストです。欄の一覧が `list_project_fields` の結果の形でない場合は、`kind` が `github-mcp-shape` の失敗を返すことを確認します。')
-      const outcome = await fields({}, { fields: [] })
+      const outcome = await fields({}, { fields: 'none' })
       await step('github-mcp-shape の失敗を確かめる', () => {
         expect(outcome).toMatchObject({ isError: true, structured: { kind: 'github-mcp-shape' } })
       })

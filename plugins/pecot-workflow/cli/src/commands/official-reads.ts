@@ -159,14 +159,40 @@ const PROJECT_ITEM = z.looseObject({
   fields: z.array(ITEM_FIELD).nullable().optional(),
 })
 
+function rejected(error: z.ZodError, context: z.RefinementCtx): never {
+  for (const issue of error.issues) context.addIssue({ code: 'custom', message: issue.message, path: issue.path })
+  return z.NEVER
+}
+
+function forwarded<T>(parsed: z.ZodSafeParseResult<T>, context: z.RefinementCtx): T {
+  return parsed.success ? parsed.data : rejected(parsed.error, context)
+}
+
+const RECORD = z.record(z.string(), z.unknown())
+
 /**
-projects_list（method: list_project_items）の structuredContent
+projects_list の 1 ページを、値の key が配列か null なら text の形（flat）、ほかは structuredContent の形（nested）で確かめる。
+text の形は { ...rest, [key]: { [key], pageInfo } } に包み直す。誤りの path は渡した値のまま
 */
-export const PROJECTS_LIST_ITEMS = z.looseObject({
-  items: z.looseObject({
-    items: z.array(PROJECT_ITEM).nullable().optional(),
-  }),
-})
+export function pageResult<N extends z.ZodType>(key: string, nested: N, flat: z.ZodType<Readonly<Record<string, unknown>>>): z.ZodPipe<z.ZodUnknown, z.ZodTransform<z.output<N>>> {
+  return z.unknown().transform((value, context): z.output<N> => {
+    const record = RECORD.safeParse(value)
+    const inner = record.success ? new Map(Object.entries(record.data)).get(key) : undefined
+    if (inner !== null && !Array.isArray(inner)) return forwarded(nested.safeParse(value), context)
+    const page = flat.safeParse(value)
+    if (!page.success) return rejected(page.error, context)
+    const { [key]: list, pageInfo, ...rest } = page.data
+    const wrapped = { ...rest, [key]: { [key]: list, ...pageInfo !== undefined && { pageInfo } } }
+    return forwarded(nested.safeParse(wrapped), context)
+  })
+}
+
+const NESTED_ITEMS = z.looseObject({ items: z.array(PROJECT_ITEM).nullable().optional() })
+
+/**
+projects_list（method: list_project_items）の structuredContent か、content の text の JSON
+*/
+export const PROJECTS_LIST_ITEMS = pageResult('items', z.looseObject({ items: NESTED_ITEMS }), z.looseObject({ items: z.array(PROJECT_ITEM).nullable() }))
 
 export type ProjectsListItems = z.infer<typeof PROJECTS_LIST_ITEMS>
 
@@ -196,14 +222,12 @@ const PROJECT_FIELD = z.looseObject({
   configuration: ITERATION_CONFIGURATION.nullable().optional(),
 })
 
+const NESTED_FIELDS = z.looseObject({ fields: z.array(PROJECT_FIELD).nullable().optional() })
+
 /**
-projects_list（method: list_project_fields）の structuredContent
+projects_list（method: list_project_fields）の structuredContent か、content の text の JSON
 */
-export const PROJECTS_LIST_FIELDS = z.looseObject({
-  fields: z.looseObject({
-    fields: z.array(PROJECT_FIELD).nullable().optional(),
-  }),
-})
+export const PROJECTS_LIST_FIELDS = pageResult('fields', z.looseObject({ fields: NESTED_FIELDS }), z.looseObject({ fields: z.array(PROJECT_FIELD).nullable() }))
 
 export type ProjectsListFields = z.infer<typeof PROJECTS_LIST_FIELDS>
 

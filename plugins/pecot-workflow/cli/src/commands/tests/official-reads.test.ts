@@ -405,6 +405,55 @@ describe('projectFieldsOf と projectDefinitionsOf', () => {
   })
 })
 
+describe('PROJECTS_LIST_FIELDS と PROJECTS_LIST_ITEMS', () => {
+  const FIELD = { id: 11, node_id: 'PVTSSF_w', name: 'Workflow', data_type: 'single_select', options: [{ id: 'o1', name: { raw: 'Ready' } }] }
+  const ITEM = { id: 1, content: { number: 5, repository: 'acme/app' }, fields: [{ id: 11, name: 'Workflow', value: { name: 'Ready' } }] }
+  const PAGE_INFO = { hasNextPage: false, nextCursor: '' }
+
+  it('content の text の形の欄とアイテムを、structuredContent の形と同じ欄とカードにする', async () => {
+    await explains('`PROJECTS_LIST_FIELDS` と `PROJECTS_LIST_ITEMS` のテストです。`content` の text の平らな形を渡した場合に、`structuredContent` の形と同じ欄とカードになることを確認します。')
+    const fromText = stepSync('text の形を読む', () => ({
+      fields: projectFieldsOf(PROJECTS_LIST_FIELDS.parse({ fields: [{ ...FIELD, project_url: 'https://github.com/users/acme/projects/1' }], pageInfo: PAGE_INFO })),
+      cards: cardsOf([PROJECTS_LIST_ITEMS.parse({ items: [ITEM], pageInfo: PAGE_INFO })]),
+    }))
+    const fromStructured = stepSync('structuredContent の形を読む', () => ({
+      fields: projectFieldsOf(PROJECTS_LIST_FIELDS.parse({ method: 'list_project_fields', fields: { fields: [FIELD], pageInfo: PAGE_INFO } })),
+      cards: cardsOf([PROJECTS_LIST_ITEMS.parse({ method: 'list_project_items', items: { items: [ITEM], pageInfo: PAGE_INFO } })]),
+    }))
+    stepSync('2 つの形の欄とカードを比べる', () => {
+      expect(fromText).toEqual(fromStructured)
+      expect(fromText.fields).toEqual([{ id: '11', nodeId: 'PVTSSF_w', name: 'Workflow', dataType: 'SINGLE_SELECT', options: [{ id: 'o1', name: 'Ready' }] }])
+      expect(fromText.cards.get('acme/app#5')?.fields).toEqual(new Map([['workflow', 'Ready']]))
+    })
+  })
+
+  it('text の形は、ほかの鍵を残して structuredContent の形に包み直し、欄が null なら空として読む', async () => {
+    await explains('`PROJECTS_LIST_FIELDS` と `PROJECTS_LIST_ITEMS` のテストです。text の形の `method` などの鍵を残して包み直し、一覧が `null` の場合は空の欄とカードにすることを確認します。')
+    const fields = stepSync('欄が null の text の形を読む', () => PROJECTS_LIST_FIELDS.parse({ method: 'list_project_fields', fields: null, pageInfo: PAGE_INFO }))
+    const read = stepSync('アイテムが null の text の形を読む', () => PROJECTS_LIST_ITEMS.parse({ items: null }))
+    stepSync('包み直した値と、欄とカードを比べる', () => {
+      expect(fields).toEqual({ method: 'list_project_fields', fields: { fields: null, pageInfo: PAGE_INFO } })
+      expect(read).toEqual({ items: { items: null } })
+      expect(projectFieldsOf(fields)).toEqual([])
+      expect(cardsOf([read]).size).toBe(0)
+    })
+  })
+
+  it('text の形の欄が誤った値を持つと、渡した値の path を添えて github-mcp-shape で止める', async () => {
+    await explains('`PROJECTS_LIST_FIELDS` のテストです。text の形の欄の ID が数でない場合に、包み直す前の `fields[0].id` を表示して止めることを確認します。')
+    const fromText = capture()
+    const textStop = stepSync('ID が文字の text の形を確かめる', () => stopOf(() => parseOfficial(createOutput(false, fromText), 'projects_list', PROJECTS_LIST_FIELDS, { fields: [{ ...FIELD, id: 'x' }] }, 'reads.fields')))
+    const fromStructured = capture()
+    const structuredStop = stepSync('ID が文字の structuredContent の形を確かめる', () => stopOf(() => parseOfficial(createOutput(false, fromStructured), 'projects_list', PROJECTS_LIST_FIELDS, { fields: { fields: [{ ...FIELD, id: 'x' }] } }, 'reads.fields')))
+    stepSync('種別と表示の path を比べる', () => {
+      expect([textStop.kind, structuredStop.kind]).toEqual(['github-mcp-shape', 'github-mcp-shape'])
+      expect(fromText.err.join('')).toContain('\n  fields[0].id: ')
+      expect(fromText.err.join('')).not.toContain('fields.fields')
+      expect(fromStructured.err.join('')).toContain('\n  fields.fields[0].id: ')
+    })
+  })
+})
+
 describe('issueFieldDefinitionsOf', () => {
   it('full_database_id があればそれを、無ければ id を、書くときの ID にする', async () => {
     await explains('`issueFieldDefinitionsOf` のテストです。full_database_id が数の場合・無い場合に、書くときの ID を文字にした full_database_id か id にすることと、選択肢の id が無くても写すことを確認します。')

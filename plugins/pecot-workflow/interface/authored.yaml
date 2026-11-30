@@ -3092,26 +3092,29 @@ common_behaviors:
     statement: '常に、応答の `structuredContent` と同じ内容の JSON を、`content` の text にも載せます'
   - id: PW-COMMON-32
     pattern: event
-    statement: 'MCP のツールに `directory` を渡すと、呼び出しの間だけ、その Git リポジトリのルートを作業ディレクトリと `CLAUDE_PROJECT_DIR` にして動きます。相対パスは、セッションのディレクトリを起点にします'
+    statement: '`projects_list` の欄とアイテムの結果を `reads` に渡すと、`structuredContent` と `content` の text のどちらの形も受けます'
   - id: PW-COMMON-33
     pattern: event
-    statement: 'MCP のツールで `directory` を省くと、セッションのディレクトリで動きます'
+    statement: 'MCP のツールに `directory` を渡すと、呼び出しの間だけ、その Git リポジトリのルートを作業ディレクトリと `CLAUDE_PROJECT_DIR` にして動きます。相対パスは、セッションのディレクトリを起点にします'
   - id: PW-COMMON-34
-    pattern: unwanted
-    statement: 'もし `directory` が無いパス・ファイル・読めないディレクトリなら、ツールを動かさずに、`kind` が `invalid-input` の失敗を返します'
+    pattern: event
+    statement: 'MCP のツールで `directory` を省くと、セッションのディレクトリで動きます'
   - id: PW-COMMON-35
     pattern: unwanted
-    statement: 'もし `directory` が Git リポジトリの外なら、ツールを動かさずに、`kind` が `git-unresolved` の失敗を返します'
+    statement: 'もし `directory` が無いパス・ファイル・読めないディレクトリなら、ツールを動かさずに、`kind` が `invalid-input` の失敗を返します'
   - id: PW-COMMON-36
     pattern: unwanted
+    statement: 'もし `directory` が Git リポジトリの外なら、ツールを動かさずに、`kind` が `git-unresolved` の失敗を返します'
+  - id: PW-COMMON-37
+    pattern: unwanted
     statement: 'もし `directory` を省き、セッションのディレクトリが Git リポジトリの外なら、`kind` が `session-directory-unresolved` の失敗を返します。`detail` には、セッションのディレクトリの直下の Git リポジトリの候補と、`call <ツール> with directory` の案内を入れます'
-  - id: PW-COMMON-39
+  - id: PW-COMMON-40
     pattern: state
     statement: 'セッションのディレクトリが Git リポジトリの外にある間、サーバの instructions に、そのことと、直下の Git リポジトリのパスと remote の owner/name を並べます'
-  - id: PW-COMMON-37
+  - id: PW-COMMON-38
     pattern: ubiquitous
     statement: '常に、MCP のツールの呼び出しの後で、作業ディレクトリと環境変数を呼び出しの前の値に戻します'
-  - id: PW-COMMON-38
+  - id: PW-COMMON-39
     pattern: event
     statement: 'サーバが起動時にセッションのディレクトリを決められなくても、`directory` に絶対パスを渡すと、そのリポで動きます'
 common_mcp_output:

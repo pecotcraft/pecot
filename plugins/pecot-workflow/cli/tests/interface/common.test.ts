@@ -330,8 +330,8 @@ function repositoryWithSubdirectory(): { readonly root: string, readonly sub: st
 }
 
 it('directory を渡すと、呼び出しの間だけその Git リポジトリのルートを作業ディレクトリと CLAUDE_PROJECT_DIR にして動き、後で戻す', async (context) => {
-  await verifies(context, 'PW-COMMON-32')
-  await verifies(context, 'PW-COMMON-37')
+  await verifies(context, 'PW-COMMON-33')
+  await verifies(context, 'PW-COMMON-38')
   await explains('全ツールに共通の `directory` の入力のテストです。リポの下のディレクトリを相対パスで渡した場合に、リポのルートで動き、呼び出しの後で作業ディレクトリと環境変数が元に戻ることを確認します。')
   const { root, sub } = stepSync('下にディレクトリを持つリポジトリを用意する', () => repositoryWithSubdirectory())
   const before = { cwd: process.cwd(), projectDirectory: process.env['CLAUDE_PROJECT_DIR'] }
@@ -343,7 +343,7 @@ it('directory を渡すと、呼び出しの間だけその Git リポジトリ�
 })
 
 it('directory を省くと、セッションのディレクトリで動く', async (context) => {
-  await verifies(context, 'PW-COMMON-33')
+  await verifies(context, 'PW-COMMON-34')
   await explains('全ツールに共通の `directory` の入力のテストです。`directory` を省略した場合に、作業ディレクトリと `CLAUDE_PROJECT_DIR` を変えずに、セッションのディレクトリで動くことを確認します。')
   const result = await step('directory を省いて見本のツールを動かす', () => call(WHERE))
   stepSync('動いた場所を確かめる', () => {
@@ -352,7 +352,7 @@ it('directory を省くと、セッションのディレクトリで動く', asy
 })
 
 it.for([{ name: '無いパス' }, { name: 'ファイル' }])('directory が $name だと、ツールを動かさずに入力の誤りとして失敗する', async ({ name }, context) => {
-  await verifies(context, 'PW-COMMON-34')
+  await verifies(context, 'PW-COMMON-35')
   await explains(`全ツールに共通の \`directory\` の入力の検証のテストです。\`directory\` に${name}を渡した場合に、ツールを動かさずに \`kind\` が \`invalid-input\` の失敗を返すことを確認します。`)
   const directory = stepSync(`${name}を用意する`, () => {
     const parent = makeTemporaryDirectory('pecot-directory-')
@@ -369,7 +369,7 @@ it.for([{ name: '無いパス' }, { name: 'ファイル' }])('directory が $nam
 })
 
 it('directory が Git リポジトリの外だと、ツールを動かさずに kind が git-unresolved の失敗を返す', async (context) => {
-  await verifies(context, 'PW-COMMON-35')
+  await verifies(context, 'PW-COMMON-36')
   await explains('全ツールに共通の `directory` の入力のテストです。Git リポジトリの外のディレクトリを渡した場合に、ツールを動かさずに `kind` が `git-unresolved` の失敗を返すことを確認します。')
   const directory = stepSync('git の外のディレクトリを用意する', () => realpathSync(outsideGit()))
   const result = await step('見本のツールを動かす', () => call(WHERE, { directory }))
@@ -380,7 +380,7 @@ it('directory が Git リポジトリの外だと、ツールを動かさずに 
 })
 
 it('セッションのディレクトリが Git リポジトリの外で directory を省くと、directory を渡す案内を入れて失敗し、渡すと動く', async (context) => {
-  await verifies(context, 'PW-COMMON-36')
+  await verifies(context, 'PW-COMMON-37')
   await explains('Git リポジトリの外のセッションで動くサーバのテストです。`directory` を省略した場合に、`directory` を渡す案内を持つ `session-directory-unresolved` の失敗を返し、渡した場合はそのリポで動くことを確認します。')
   const session = stepSync('git の外のセッションのディレクトリを用意する', () => outsideGit())
   const { root } = stepSync('リポジトリを用意する', () => repositoryWithSubdirectory())
@@ -394,7 +394,7 @@ it('セッションのディレクトリが Git リポジトリの外で directo
 })
 
 it('セッションのディレクトリが Git リポジトリの外なら、instructions に directory の候補を並べる', async (context) => {
-  await verifies(context, 'PW-COMMON-39')
+  await verifies(context, 'PW-COMMON-40')
   await explains('Git リポジトリの外のセッションで動くサーバのテストです。接続時の instructions に、直下の Git リポジトリのパスと remote の owner/name が含まれることを確認します。')
   const session = stepSync('git の外のセッションのディレクトリを用意する', () => outsideGit())
   const clone = stepSync('直下にリポジトリを用意する', () => {
@@ -418,7 +418,7 @@ it('セッションのディレクトリが Git リポジトリの外なら、in
 })
 
 it('サーバが起動時にセッションのディレクトリを決められなくても、directory に絶対パスを渡すと、そのリポで動く', async (context) => {
-  await verifies(context, 'PW-COMMON-38')
+  await verifies(context, 'PW-COMMON-39')
   await explains('起動時に対象のリポを決められなかったサーバのテストです。`directory` に絶対パスを渡した場合に、起動時の理由で止まらず、そのリポのルートで動くことを確認します。')
   const { root } = stepSync('リポジトリを用意する', () => repositoryWithSubdirectory())
   const result = await callWith({ unavailableReason: 'cannot determine the target repository: test' }, { directory: root })
