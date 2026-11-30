@@ -55,6 +55,8 @@ const OK_READ = z.looseObject({ ok: z.literal(true), result: DOCTOR_RESULT })
 
 const FAILED_READ = z.looseObject({ ok: z.literal(false) })
 
+const REJECTED_READ = z.looseObject({ ok: z.literal(false), error: z.looseObject({ kind: z.literal('invalid-input') }) })
+
 const UNREAD: SettingList = { names: new Set(), complete: false }
 
 function settingListOf(list: z.infer<typeof SETTING_LIST>): SettingList {
@@ -101,6 +103,10 @@ export interface AutoSetupRead {
   github-ops の結果を受けたか。false なら、ほかの欄はどれも無い
   */
   readonly read: boolean
+  /**
+  github-ops が invalid-input で入力を拒んだか。版 5 より前の github-ops は、params の project を拒む
+  */
+  readonly rejected?: boolean
   readonly triggerLabel?: string
   readonly autoProject?: string
   readonly projectWorkflows?: ProjectWorkflowsRead
@@ -115,7 +121,8 @@ export interface AutoSetupRead {
 reads.settings から、自動処理の設定を読む。無い・失敗・形の違いのときは read: false
 */
 export function autoSetupOf(read: unknown, githubOpsDestination: string): AutoSetupRead {
-  if (read === undefined || FAILED_READ.safeParse(read).success) return { read: false }
+  if (read === undefined) return { read: false }
+  if (FAILED_READ.safeParse(read).success) return { read: false, ...REJECTED_READ.safeParse(read).success && { rejected: true } }
   const ok = OK_READ.safeParse(read)
   const parsed = AUTO_SETUP.safeParse(ok.success ? ok.data.result : read)
   if (!parsed.success) return { read: false }

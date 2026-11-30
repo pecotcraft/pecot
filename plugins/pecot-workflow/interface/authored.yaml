@@ -2022,9 +2022,9 @@ entries:
       - 'プロジェクトの設定は、リポのルートの `.pecot/config/projects/` から選びます。`project`・`reads.settings` の `auto_project`・リポを含む設定の順です。選べないときは `fields.status` の項目を `missing` にし、理由を `warnings` に入れます。'
       - 'Needs Attention は、選んだ設定の `fields.status` の選択肢 `needs_attention` で見ます。ボードは読みません。'
       - 'ボードの既定の自動化は、`reads.settings` の `project_workflows` で見ます。`Item added to project`・`Pull request linked to issue`・`Item closed` の 3 つです。止めてあれば `disabled` です。'
-      - '`project_workflows` が無いときは、3 つを `skipped` にし、原因に合わせた案内を `warnings` に入れます。古い github-ops の雛形の更新・読めなかった理由・`params` の `project` の渡し方のどれかです。'
+      - '`project_workflows` が無いときは、3 つを `skipped` にし、原因に合わせた案内を `warnings` に入れます。古い github-ops の雛形の更新・読めなかった理由・`params` の `project` の渡し方のどれかです。`params` の `project` を `invalid-input` で拒まれたときも、雛形の更新を案内します。'
       - '`project_workflows` のボードの番号が設定の番号と違えば、3 つを `skipped` にし、`warnings` に入れます。'
-      - 'CI の名前は、置いた `pecot-auto.yml` の `on.workflow_run.workflows` です。`reads.workflows` の名前と比べ、無ければ `missing` です。止めてあるワークフロー（`disabled_manually`）は、`disabled` の項目を足します。'
+      - 'CI の名前は、置いた `pecot-auto.yml` の `on.workflow_run.workflows` です。`reads.workflows` の名前と比べ、無ければ `missing` です。`state` が `active` でないワークフロー（`disabled_manually`・`disabled_inactivity` など）は、`disabled` の項目を足します。'
       - 'glob の文字（`*`・`?`・`+`・`[`・`!`）を含む CI の名前と、`reads.label`・`reads.workflows` が無い項目は `skipped` です。'
       - '`auto` では、App にインストールで与えた権限の項目を、いつも `skipped` で入れます。リポのトークンでは読めません。'
       - '`missing`・`outdated`・`disabled` の項目が 1 つでもあると、失敗を返します。'
@@ -2144,7 +2144,7 @@ entries:
         statement: 'もし `auto` で、CI の名前のワークフローが `reads.workflows` に無いなら、その項目を `missing` にして失敗を返します'
       - id: PW-WORKFLOW-DOCTOR-30
         pattern: unwanted
-        statement: 'もし `auto` で、CI の名前のワークフローが `disabled_manually` なら、`disabled` の項目を足して失敗を返します'
+        statement: 'もし `auto` で、CI の名前のワークフローの `state` が `active` でないなら、`disabled` の項目を足して失敗を返します'
       - id: PW-WORKFLOW-DOCTOR-31
         pattern: unwanted
         statement: 'もし `auto` で CI の名前が glob の文字を含むか、`reads.label`・`reads.workflows` が無いなら、その項目を `skipped` にし、足りないと数えません'

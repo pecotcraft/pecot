@@ -177,7 +177,7 @@ Issue に起動ラベルを付けると、GitHub Actions の上で w-auto が直
 
    | 順 | すること | 誰が |
    |---|---|---|
-   | 1 | github-ops の雛形を置く（`workflow_install`、`name: "github-ops"`） | エージェント |
+   | 1 | github-ops の雛形を置き（`workflow_install`、`name: "github-ops"`）、PR で既定のブランチへ入れる | エージェントが PR を出し、利用者がマージする |
    | 2 | GitHub App を作り、カレントリポだけに入れる | 利用者 |
    | 3 | App の変数と secret、モデルの認証の secret を登録する | 利用者 |
    | 4 | Status に Needs Attention を足し、`project_activate` で設定ファイルを作り直す | エージェント |
@@ -185,10 +185,10 @@ Issue に起動ラベルを付けると、GitHub Actions の上で w-auto が直
    | 6 | 雛形を置く（`workflow_install`、`name: "auto"`） | エージェント |
    | 7 | 起動ラベルを、名前・色・説明を付けて作る | エージェント |
    | 8 | 雛形の囲みに、CI の名前・準備の step・テストのコマンドの許可を書く | エージェント。CI の名前とテストのコマンドは、リポの `.github/workflows/` とテストの設定から読み、分からなければ利用者に聞く |
-   | 9 | 雛形 2 つと設定ファイルを、PR で既定のブランチへ入れる | エージェントが PR を出し、利用者がマージする |
+   | 9 | 自動処理の雛形と設定ファイルを、PR で既定のブランチへ入れる | エージェントが PR を出し、利用者がマージする |
    | 10 | `workflow_doctor`（`name: "auto"`）で確かめる | エージェント |
 
-5. 2・3 は、入力済みの URL と押すボタンを付けて、1 通にまとめて頼む。頼んだら、このターンを終えて利用者の返事を待つ
+5. 1 の PR のマージと 2・3 は、入力済みの URL と押すボタンを付けて、1 通にまとめて頼む。頼んだら、このターンを終えて利用者の返事を待つ。github-ops が既定のブランチに入るまで、4 の `project-fields` は起動できない
 6. 後で設定すると答えたら、後から `workflow_doctor`（`name: "auto"`）で確かめられることを添えて Step 7 へ進む
 7. 10 では、`items` のうち `state` が `missing`・`outdated`・`disabled` の項目の `name` と、直し方を示す。`skipped` は足りないと数えない
 8. 足りないものが無ければ、Issue に起動ラベルを付けると始まることを添えて、Step 7 へ進む

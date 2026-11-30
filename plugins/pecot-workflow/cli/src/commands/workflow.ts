@@ -173,7 +173,8 @@ const DOCTOR_READS = z.object({
 
 const DOCTOR_PATH = ['workflow', 'doctor']
 const GITHUB_OPS_AUTO_VERSION = 5
-const DISABLED_WORKFLOW_STATE = 'disabled_manually'
+// list_workflows の state。active のほか（disabled_manually・disabled_inactivity・disabled_fork・deleted）では CI が動かない
+const ACTIVE_WORKFLOW_STATE = 'active'
 // App にインストールで与えた権限は、リポのトークンでは読めない
 const APP_PERMISSIONS_ITEM: DoctorItem = { name: 'GitHub App permissions', state: 'skipped' }
 
@@ -235,6 +236,9 @@ function configItems(config: ProjectConfig | undefined): readonly DoctorItem[] {
 
 // project_workflows が無い原因ごとの案内。古い github-ops・読めなかった理由・params の project の渡し忘れの順に見る
 function projectWorkflowsMissing(setup: Readonly<AutoSetupRead>, number: number | undefined): string | HintedText {
+  if (setup.rejected === true) {
+    return hinted`github-ops rejected the params with invalid-input; a workflow file older than version ${String(GITHUB_OPS_AUTO_VERSION)} does not take params.project\nupdate it with: ${commandHint(INSTALL_PATH, { name: 'github-ops', force: true })}`
+  }
   if (setup.read && ((setup.githubOpsVersion !== undefined && setup.githubOpsVersion < GITHUB_OPS_AUTO_VERSION) || setup.triggerLabel === undefined)) {
     return hinted`the result of github-ops has no trigger_label or project_workflows; its workflow file is older than version ${String(GITHUB_OPS_AUTO_VERSION)}\nupdate it with: ${commandHint(INSTALL_PATH, { name: 'github-ops', force: true })}`
   }
@@ -273,7 +277,8 @@ function ciWorkflowItems(out: Readonly<Output>, installed: string | undefined, r
     if (list === undefined || hasGlobCharacter(name)) return [{ name: item, state: 'skipped' }]
     const found = list.workflows.find(workflow => workflow.name === name)
     if (found === undefined) return [{ name: item, state: isComplete ? 'missing' : 'skipped' }]
-    return found.state === DISABLED_WORKFLOW_STATE ? [{ name: item, state: 'ok' }, { name: `workflow ${name}`, state: 'disabled' }] : [{ name: item, state: 'ok' }]
+    const isActive = found.state === undefined || found.state === ACTIVE_WORKFLOW_STATE
+    return isActive ? [{ name: item, state: 'ok' }] : [{ name: item, state: 'ok' }, { name: `workflow ${name}`, state: 'disabled' }]
   })
 }
 

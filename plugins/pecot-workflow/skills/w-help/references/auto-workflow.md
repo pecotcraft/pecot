@@ -24,6 +24,7 @@ w-onboarding の「自動処理を入れる」の Step は、この順に進め�
 - 無ければ、`workflow_install`（`name: "github-ops"`）で置く。ボードの欄の追加（4）と、設定の確かめ（10）が github-ops を使う
 - github-ops は、自動処理と同じ App の変数と secret を使う。2・3 で一緒にそろう
 - github-ops の雛形が版 5 より古ければ、`force: true` で置き直す。版 5 から、`workflow-doctor` がボードの既定の自動化と起動ラベルの名前を返す
+- `workflow_dispatch` で起動できるのは、既定のブランチにあるワークフローだけだ。置いたか置き直したときは、2・3 と一緒に PR のマージを頼み、終わるまで待ってから 4 へ進む
 
 ### 2. GitHub App を作る
 
@@ -42,13 +43,13 @@ https://github.com/organizations/<owner>/settings/apps/new?name=pecot-agent&url=
 5. 同じ画面の「Private keys」で「Generate a private key」を押し、落ちてきた `.pem` のファイルを控える
 6. 左の「Install App」で organization の「Install」を押す。「Only select repositories」で、雛形を置くリポだけを選ぶ
 
-App の権限は、自動処理・github-ops・自動レビューが要る権限の合計です。ワークフローは、トークンを発行するときに、job ごとに要る権限だけに絞ります。
+App の権限は、自動処理と github-ops が要る権限の合計です。ワークフローは、トークンを発行するときに、job ごとに要る権限だけに絞ります。
 
 | 権限 | 値 | 使い道 |
 |---|---|---|
 | Repository の Contents | Read and write | 自動処理のブランチの作成と push、github-ops の `project-link`・`release-create` |
 | Repository の Issues | Read and write | 計画と結果のコメント、起動ラベルを外す |
-| Repository の Pull requests | Read and write | PR の作成と読み取り、自動レビューのコメント |
+| Repository の Pull requests | Read and write | 自動処理の PR の作成と読み取り |
 | Repository の Actions | Read-only | CI の run と、落ちた CI のログの読み取り |
 | Repository の Secrets | Read-only | github-ops の `workflow-doctor` が、secret の名前を読む。値は読まない |
 | Repository の Variables | Read-only | github-ops の `workflow-doctor` が、変数の名前を読む |
@@ -58,7 +59,7 @@ job ごとに発行する権限の組は、[認証・設定ファイル](auth-co
 
 ### 3. 変数と secret を登録する
 
-Settings > Secrets and variables > Actions に置きます。名前は、自動レビューと引き継ぎと同じです。
+Settings > Secrets and variables > Actions に置きます。モデルの認証の名前は、自動レビューと引き継ぎと同じです。
 
 | 名前 | 種類 | 中身 |
 |---|---|---|
@@ -125,10 +126,10 @@ pecot-workflow の MCP ツール `workflow_install`（`name: "auto"`）で、雛
 
 ### 9. 既定のブランチへ入れる
 
-`pecot-github-ops.yml`・`pecot-auto.yml` と、`.pecot/config/projects/` の設定ファイルをコミットし、PR で既定のブランチへ入れます。
+`pecot-auto.yml` と、`.pecot/config/projects/` の設定ファイルをコミットし、PR で既定のブランチへ入れます。
 
 - 自動処理は、既定のブランチの設定ファイルを読む
-- `issues`・`workflow_run`・`workflow_dispatch` の契機は、既定のブランチのワークフローで動く。入れる前は、どの雛形も動かない
+- `issues`・`workflow_run` の契機は、既定のブランチのワークフローで動く。`workflow_dispatch` で起動できるのも、既定のブランチにあるワークフローだけだ。入れる前は、どの雛形も動かない
 
 ### 10. 確かめる
 
@@ -150,7 +151,7 @@ pecot-workflow の MCP ツール `workflow_doctor`（`name: "auto"`）で、そ�
 | 待ちの値 | `Status option Needs Attention` | `missing`。4 で直す |
 | 既定の自動化 | `project workflow <名前>` | `disabled`。ボードの右上の「…」の「Workflows」で、その名前を有効にする |
 | CI の名前 | `workflow named <名前>` | `missing`。8 の囲みを直す |
-| CI が止められている | `workflow <名前>` | `disabled`。Actions の画面で止められている CI だ |
+| CI が止められている | `workflow <名前>` | `disabled`。`state` が `active` でない CI だ（手で止めた `disabled_manually`、60 日動かずに止められた `disabled_inactivity` など）。Actions の画面で有効にする |
 | App の権限 | `GitHub App permissions` | いつも `skipped`。「App の権限を確かめる」の節 |
 
 - `missing`・`outdated`・`disabled` が 1 つでもあると、失敗を返す。`skipped` は、読めなかった項目で、足りないと数えない

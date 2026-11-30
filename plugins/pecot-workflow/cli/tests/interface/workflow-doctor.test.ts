@@ -580,6 +580,18 @@ describe('workflow_doctor', () => {
       })
     })
 
+    it('版 4 の github-ops が params の project を invalid-input で拒んだ結果を渡すと、github-ops の更新を案内する', async (context) => {
+      await verifies(context, 'PW-WORKFLOW-DOCTOR-27')
+      await explains('`workflow_doctor auto` の `reads.settings` に、版 4 の github-ops が `params` の `project` を拒んだ失敗の結果を渡した場合のテストです。既定の自動化の項目が `skipped` になり、`workflow_install` での github-ops の更新を案内することを確認します。')
+      const settings = { ok: false, error: { kind: 'invalid-input', message: 'params: Unrecognized key: "project"' } }
+      const result = await runAuto({ reads: { settings } })
+      await step('既定の自動化の項目と案内を確かめる', () => {
+        for (const name of BOARD_ITEMS) expect(stateOf(result, name)).toBe('skipped')
+        expect(result.structured['warnings']).toContainEqual(expect.stringContaining('github-ops rejected the params with invalid-input'))
+        expect(result.structured['warnings']).toContainEqual(expect.stringContaining('update it with: workflow_install'))
+      })
+    })
+
     it('版 4 の github-ops の結果では、ラベルの名前が分からないので、ラベルの項目を skipped にする', async (context) => {
       await verifies(context, 'PW-WORKFLOW-DOCTOR-27')
       await explains('`workflow_doctor auto` に、`trigger_label` を持たない古い github-ops の結果を渡した場合のテストです。起動ラベルの項目が `trigger label` の名前で `skipped` になることを確認します。')
@@ -621,10 +633,13 @@ describe('workflow_doctor', () => {
       })
     })
 
-    it('もし CI の名前のワークフローが disabled_manually なら、disabled の項目を足して失敗を返す', async (context) => {
+    it.for([
+      { state: 'disabled_manually' },
+      { state: 'disabled_inactivity' },
+    ])('もし CI の名前のワークフローの state が $state なら、disabled の項目を足して失敗を返す', async (row, context) => {
       await verifies(context, 'PW-WORKFLOW-DOCTOR-30')
-      await explains('`workflow_doctor auto` の CI の名前の確認のテストです。`CI` のワークフローの `state` が `disabled_manually` の場合に、`workflow CI` の項目を `disabled` で足し、失敗を返すことを確認します。')
-      const result = await runAuto({ reads: { workflows: { total_count: 1, workflows: [{ name: 'CI', state: 'disabled_manually' }] } } })
+      await explains(`\`workflow_doctor auto\` の CI の名前の確認のテストです。\`CI\` のワークフローの \`state\` が \`${row.state}\` の場合に、\`workflow CI\` の項目を \`disabled\` で足し、失敗を返すことを確認します。`)
+      const result = await runAuto({ reads: { workflows: { total_count: 1, workflows: [{ name: 'CI', state: row.state }] } } })
       await step('CI の項目と失敗を確かめる', () => {
         expect(result.isError).toBe(true)
         expect(stateOf(result, CI_ITEM)).toBe('ok')
