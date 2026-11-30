@@ -1,6 +1,6 @@
 /* eslint-disable security/detect-non-literal-fs-filename -- 読むのは hooks 配下のみ */
 // hooks がエージェントへ返す文言に日本語が無いことの静的な確認（spec 021 FR-014・SC-007）。
-// 範囲は hooks/**/*.sh・hooks/hooks*.json・hooks/templates/*.md。
+// 範囲は hooks/**/*.sh・hooks/hooks*.json。
 // .sh は # で始まる行、.md は <!-- ... --> だけをコメントとして外す。.json は全行を調べる。
 import { globSync, readFileSync } from 'node:fs'
 import path from 'node:path'
@@ -143,8 +143,7 @@ function targets(): string[] {
     })
     .toSorted(comparePathParts)
   const configs = globSync('hooks*.json', { cwd: hooksDirectory }).toSorted(compareStrings)
-  const templates = globSync('templates/*.md', { cwd: hooksDirectory }).toSorted(compareStrings)
-  return [...scripts, ...configs, ...templates]
+  return [...scripts, ...configs]
 }
 
 function violations(): string[] {

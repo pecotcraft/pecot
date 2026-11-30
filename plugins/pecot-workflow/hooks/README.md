@@ -9,7 +9,7 @@ Claude Code / GitHub Copilot CLI 向けのフックシステム。
 
 | クライアント | 最低対応版 | 確かめたこと | 使う機能が入った版 |
 |---|---|---|---|
-| Claude Code | 2.1.325 | スキルの frontmatter のフック（登録、`${CLAUDE_PLUGIN_ROOT}` の展開、`once: true` で 1 回で外れる） | frontmatter のフック（2.1.94）、UserPromptSubmit の `sessionTitle`（2.1.94）、SessionStart の `sessionTitle`（2.1.152）、別のスキルの同じ `once` のフックを消さない修正（2.1.304） |
+| Claude Code | 2.1.325 | SessionStart と UserPromptSubmit の `sessionTitle`、PreToolUse の deny と allow（[実機の記録](#実機の記録)） | UserPromptSubmit の `sessionTitle`（2.1.94）、SessionStart の `sessionTitle`（2.1.152） |
 | GitHub Copilot CLI | 1.0.112 | PreToolUse の deny と allow、SessionStart の `additionalContext` | PascalCase の定義で snake_case の入力が届く（1.0.21）、matcher の全体一致（1.0.36 / 1.0.62）、`permissionDecision` の `allow` で承認を省く（1.0.18）、`CLAUDE_PLUGIN_ROOT`（1.0.26） |
 
 実機で最後に確かめた版は Claude Code 2.1.326 / Copilot CLI 1.0.112（[実機の記録](#実機の記録)）。
