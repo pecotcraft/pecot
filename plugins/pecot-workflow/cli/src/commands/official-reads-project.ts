@@ -21,10 +21,13 @@ export type ReadProject = z.infer<typeof PROJECT>
 const PROJECT_PAGE = z.looseObject({ projects: z.array(PROJECT).nullable().optional(), pageInfo: PAGE_INFO.optional() })
 
 /**
-projects_list（method: list_projects）の structuredContent か、content の text の JSON
+projects_list（method: list_projects）の content の text の JSON
 */
 const FLAT_PROJECTS = z.looseObject({ projects: z.array(PROJECT).nullable(), pageInfo: PAGE_INFO.optional() })
 
+/**
+projects_list（method: list_projects）の structuredContent か、content の text の JSON
+*/
 export const LIST_PROJECTS = z.union([z.looseObject({ projects: PROJECT_PAGE }), FLAT_PROJECTS])
 
 export type ListProjects = z.infer<typeof LIST_PROJECTS>
