@@ -1467,6 +1467,15 @@ describe('filterCopyableFiles', () => {
     })
   })
 
+  it('Claude Code の作る worktree の下のファイルは、除外パターンに無くても除く', async () => {
+    await explains('コピーできるファイルを絞り込む `filterCopyableFiles` のテストです。除外パターンが空の場合でも、`.claude/worktrees/` の下のファイルを除き、ほかの `.claude/` のファイルは残すことを確認します。')
+    const files = ['.claude/worktrees/agent-1/package.json', '.claude/settings.local.json', '.env']
+    const kept = stepSync('空の除外パターンでファイルを絞り込む', () => filterCopyableFiles(files, compileGitIgnoreSpec([])))
+    stepSync('Claude Code の worktree の下のファイルだけが除かれることを確かめる', () => {
+      expect(kept).toEqual(['.claude/settings.local.json', '.env'])
+    })
+  })
+
   it('否定パターンを指定すると、特定のサブパスを除外から外す', async () => {
     await explains('コピーできるファイルを絞り込む `filterCopyableFiles` のテストです。`.nx/` を除外し `!.nx/version-plans/` で除外から外した場合に、`.nx/version-plans/` の下のファイルだけを残すことを確認します。')
     const spec = stepSync('否定パターンを含む除外パターンを解釈する', () => compileGitIgnoreSpec(['.nx/', '!.nx/version-plans/']))

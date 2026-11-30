@@ -2,5 +2,5 @@
 pecot-workflow: patch
 ---
 
-`worktree_init` が作る `.worktreeignore` の既定に `.claude/worktrees/` を足した。
-`worktree_add` は、Claude Code が作った worktree を新しい worktree に写さなくなった。
+`worktree_add` は、Claude Code が `.claude/worktrees/` に作った worktree を、新しい worktree に写さなくなった。
+`.worktreeignore` の中身によらず除くので、今の `.worktreeignore` を直す必要は無い。

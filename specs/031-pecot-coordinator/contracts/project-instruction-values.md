@@ -8,7 +8,7 @@ pecot-coordinator のスキルは、プロジェクト固有の値をこの名�
 |---|---|---|
 | リポ | pecot の流れで扱うリポ（`owner/repo`）。複数可 | `pecotcraft/pecot` |
 | ボード | GitHub Projects のボード（持ち主と番号） | `pecotcraft` の 1 |
-| RC の作業場所 | 利用者の端末の worktree の名前と、リポの中の場所 | `wt1`〜`wt12`（`/workspaces/wtN/pecot`） |
+| RC の作業場所 | 利用者の端末の worktree の名前と、リポの中の場所 | `wt1`〜`wt8`（`/workspaces/wtN/pecot`） |
 | リリース・計画の場所 | 作業場所に割り振らない、リリースと計画に使う場所 | `base`（`/workspaces/base/pecot`） |
 | 端末の事情 | 端末でしか答えられない権限の確認など、そのプロジェクトだけの事情 | なし |
 
@@ -31,7 +31,7 @@ pecot-coordinator のスキルは、プロジェクト固有の値をこの名�
 |---|---|
 | リポ | pecotcraft/pecot |
 | ボード | pecotcraft の 1 |
-| RC の作業場所 | wt1〜wt12（/workspaces/wtN/pecot） |
+| RC の作業場所 | wt1〜wt8（/workspaces/wtN/pecot） |
 | リリース・計画の場所 | base（/workspaces/base/pecot） |
 | 端末の事情 | なし |
 ```
