@@ -174,24 +174,6 @@ describe('pre-tool-use-bash.sh の応答形式', () => {
     })
   })
 
-  it.for(CLIENTS)('$clientName の入力で保護ブランチから commit するとき、deny を返す', async (row) => {
-    await explains(`Bash の PreToolUse フック（\`pre-tool-use-bash.sh\`）の応答のテストです。${row.clientName} の入力で、保護ブランチ（\`wt3\`）から \`git commit\` を実行しようとした場合に、\`deny\`（拒否）の判定を返すことを確認します。`)
-    const { hookCase, project } = stepSync('保護ブランチ wt3 にいるプロジェクトを用意する', () => {
-      const hookCase = createHookCase()
-      const project = setUpProject(hookCase)
-      const checkout = run(hookCase, 'git', ['checkout', '-q', '-b', 'wt3'], { cwd: project })
-      expect(checkout.exitCode).toBe(0)
-      return { hookCase, project }
-    })
-    const result = stepSync('pre-tool-use-bash.sh を動かす', () => {
-      return runBashEntry(hookCase, row.client, 'git commit -m x', project)
-    })
-    stepSync('deny を返すことを確かめる', () => {
-      expect(result.exitCode).toBe(0)
-      assertDecision(result, 'deny', 'git-worktree-branch-check')
-    })
-  })
-
   // allow は理由が残る。
   it.for(CLIENTS)('$clientName の入力で reviewer の作業場所へ clone するとき、理由つきで allow を返す', async (row) => {
     await explains(`Bash の PreToolUse フック（\`pre-tool-use-bash.sh\`）の応答のテストです。${row.clientName} の入力で、reviewer の作業場所へ \`git clone\` を実行しようとした場合に、\`allow\`（許可）の判定を理由つきで返すことを確認します。`)

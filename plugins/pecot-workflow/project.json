@@ -143,7 +143,7 @@
       "dependsOn": ["install", { "projects": ["workflow-core"], "target": "build" }],
       "outputs": ["{projectRoot}/cli/test-results/junit-skills.xml", "{projectRoot}/test-results/test-skills/allure-results"],
       "metadata": {
-        "description": "skills テスト（cli/tests/skills/）の vitest（project skills）。skills・agents・hooks テンプレートの本文のツール名と入力名を、cli/src の COMMANDS の定義と照らして確かめる。w-release の docs PR の例は PR のテンプレート（cli/templates/pr/create.md）の節と照らす。tests/parity/baseline.ts は、並べ替えの関数を借りる。libs/workflow-core の変更は、project graph の依存先として ^production が取り込む。cli が読む dist は、workflow-core:build が作る。tests/skills が読む lib のテストのヘルパーは宣言する。install は dependsOn 経由で 1 回だけ流し、run-tests.sh には PECOT_WORKFLOW_SKIP_INSTALL=1 を渡す。"
+        "description": "skills テスト（cli/tests/skills/）の vitest（project skills）。skills・agents・hooks テンプレートの本文のツール名と入力名を、cli/src の COMMANDS の定義と照らして確かめる。tests/parity/baseline.ts は、並べ替えの関数を借りる。libs/workflow-core の変更は、project graph の依存先として ^production が取り込む。cli が読む dist は、workflow-core:build が作る。tests/skills が読む lib のテストのヘルパーは宣言する。install は dependsOn 経由で 1 回だけ流し、run-tests.sh には PECOT_WORKFLOW_SKIP_INSTALL=1 を渡す。"
       },
       "options": {
         "command": "rm -rf test-results/test-skills/allure-results && PECOT_WORKFLOW_SKIP_INSTALL=1 bash scripts/ci/run-tests.sh --scope=skills && bash ../../.githooks/scripts/test_report/step-gate.sh test-results/test-skills/allure-results",

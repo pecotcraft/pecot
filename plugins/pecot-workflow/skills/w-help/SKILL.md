@@ -3,7 +3,7 @@ name: w-help
 description: |
   pecot-workflow の MCP ツールやスキルの使い方に関するヘルプ・ガイド。
   Use when the user asks "how do I..." questions about pecot workflow, MCP tools, board status, skills, or needs troubleshooting help.
-  Do NOT use when a more specific pecot skill fits the task (w-pr, w-active, w-release, etc.).
+  Do NOT use when a more specific pecot skill fits the task (w-pr, w-active, w-quick, etc.).
 when_to_use: "pecot の使い方が分からない、どのスキルを使えばよいか知りたい"
 ---
 
@@ -22,7 +22,6 @@ pecot-workflow の MCP ツールとスキル群の使い方で迷ったとき、
 | PR を作りたい | `/pecot-w:w-pr` |
 | PR のレビュー指摘に対応したい | `/pecot-w:w-pr` |
 | PR をマージしたい | GitHub の画面でマージする。`/pecot-w:w-pr` が待ち受けて後片付けまで済ませる |
-| develop → main にリリースしたい | `/pecot-w:w-release` |
 | Epic をサブタスクに分解したい | `/pecot-w:w-breakdown` |
 | 実装計画ファイルから Issue を一括登録したい | `/pecot-w:w-issueize` |
 | Epic 配下に次のサブタスクを 1 件作りたい | `/pecot-w:w-ready` |
@@ -31,16 +30,14 @@ pecot-workflow の MCP ツールとスキル群の使い方で迷ったとき、
 | Issue の機能の値を名前で変えたい・外したい | MCP ツール `issue_check` の後に、公式の MCP の `issue_write`・`projects_write`。[Issue の機能を名前で指定する](references/issue-attributes.md) |
 | 閉じた Issue を開き直したい | [Issue を開き直す](references/issue-reopen.md) |
 | スタック PR を、親ブランチの新しい位置へスタックし直したい | `/pecot-w:w-pr`、または MCP ツール `pr_restack` |
-| リポジトリをプロジェクトに追加したい | `/pecot-w:w-repo-add` |
-| ワークツリーを作成したい | `/pecot-w:w-worktree-add` |
-| ワークツリーを削除したい | `/pecot-w:w-worktree-remove` |
+| リポジトリをプロジェクトに追加したい | `/pecot-w:w-onboarding`（足すリポで動かす） |
 
 ## トピック別リファレンス
 
 | 知りたいこと | 参照先 |
 |-------------|--------|
 | MCP ツールの一覧 | [ツール一覧](references/commands.md) |
-| GitHub に書く手順（Issue・コメント・列・ブランチ・PR・ボード・リリース。チェックと書く手の順） | [GitHub に公式の MCP と github-ops で書く](references/github-write.md) |
+| GitHub に書く手順（Issue・コメント・列・ブランチ・PR・ボード。チェックと書く手の順） | [GitHub に公式の MCP と github-ops で書く](references/github-write.md) |
 | 公式の MCP に手の無い操作を、`pecot-github-ops.yml` で行う | [github-ops で書く](references/github-ops.md) |
 | Issue の機能（フィールド・担当者・マイルストーンなど）を名前で指定する | [Issue の機能を名前で指定する](references/issue-attributes.md) |
 | ボードの列の読み方（`Blocked` と `Ready` の違い、列を動かすもの） | [ボードステータス](references/board-status.md) |
@@ -73,7 +70,6 @@ GitHub は、公式の MCP サーバ（github-mcp-server）のツールで読み
 - 既定の toolset のほかに、次の toolset を使う
   - `projects`: ボードを読み書きする（`projects_list`・`projects_write` など）
   - `actions`: github-ops を起動して結果を読む（`actions_run_trigger`・`get_job_logs` など）
-  - `dependabot`・`code_security`・`secret_protection`: リリースの前に alert を読む（w-release だけが使う）
 - リモートのサーバは、全部の toolset を開く次の URL 1 本でつなぐ。手元のサーバは、`--toolsets all` と、同じ値の `--features` を渡す
   - `https://api.githubcopilot.com/mcp/x/all?features=issue_dependencies,mcp_apps_disable_form_deferral`
 

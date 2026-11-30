@@ -12,7 +12,7 @@ MCP サーバは、雛形を `pecot-template://<種別>/<名前>` の resource �
 | 置き場所 | 置くもの |
 |:---|:---|
 | `cli/templates/` | Issue・PR・コメントの本文の雛形。複数のスキルが使うテンプレート |
-| `skills/*/` | 手順書（`skills/w-release/references/release-single.md` など）、説明用の例、再利用しない素材 |
+| `skills/*/` | 手順書（`skills/w-help/references/github-write.md` など）、説明用の例、再利用しない素材 |
 
 スキルの下に雛形が紛れていないかは、次のコマンドで候補を一覧にして確かめます。
 
@@ -39,7 +39,6 @@ MCP のツールの名前は、2 語を `_` でつないだ `<対象>_<動詞>` 
 | `pr` | PR そのもの |
 | `release` | リリース |
 | `tracker` | Tracker の Issue の書き直し |
-| `worktree` | worktree |
 | `branch` | リモートのブランチ |
 | `workflow` | 導入先のリポに置く GitHub Actions のワークフロー |
 
@@ -48,7 +47,7 @@ MCP のツールの名前は、2 語を `_` でつないだ `<対象>_<動詞>` 
 | 種類 | 動詞 |
 |:---|:---|
 | 読む | `list`（複数を並べる）・`search`（GitHub を探す）・`show`（1 件を出す）・`get`（設定の値を出す）・`check`（次の操作の前に確かめる）・`doctor`（導入に要る設定がそろっているかを確かめる） |
-| 作る・消す | `create`・`delete`（GitHub のもの）・`add`・`remove`（集まりへの出し入れ）・`init`（既存のものを pecot で使えるようにする）・`install`（雛形をリポに書き出す） |
+| 作る・消す | `create`・`delete`（GitHub のもの）・`install`（雛形をリポに書き出す） |
 | 設定 | `set`・`unset`（キーの値）・`link`（リポをプロジェクトにつなぐ）・`activate`（使うプロジェクトを切り替える） |
 | 作業の流れ | `start`・`restore`・`finish`・`sync`（判定や一覧に合わせて書き直す）・`move`（列を移す）・`merge`（PR を取り込む） |
 
@@ -245,13 +244,13 @@ claude --plugin-dir <作業ツリー>/plugins/pecot-workflow
 
 新しいセッションは auto モードで始まります。設定ファイルの `permissions.defaultMode` では auto を既定にできないので、`pecot-rc.sh` が `--permission-mode auto` を渡します。別のモードで始めたいときは、`--permission-mode <モード>` を付けて打ちます。
 
-レイアウトにある worktree をまとめて起動するときは、ホストで `pecot-open.sh`・`pecot-open-mobile.sh` に `--rc` を付けます。新しく作るペイン（セッション）ごとに、その worktree で `pecot-rc.sh` が動きます。止めるときは、そのペインで Ctrl-C を押します。
+tmux から起動するときは、ホストで `pecot-open.sh`・`pecot-open-mobile.sh` に `--rc` を付けます。新しく作るペイン（セッション）で、base のリポを作業ディレクトリにして `pecot-rc.sh` が動きます。止めるときは、そのペインで Ctrl-C を押します。
 
 ```bash
-.devcontainer/tmux/pecot-open.sh --layout parallel-a --rc
+.devcontainer/tmux/pecot-open.sh --rc
 ```
 
-1 つのフォルダーで動かせる Remote Control は 1 つだけです。同じ worktree を 2 回置いたレイアウトでは、後のペインの起動が止まります。
+1 つのフォルダーで動かせる Remote Control は 1 つだけです。同じリポを 2 回置いたレイアウトでは、後のペインの起動が止まります。
 
 #### GitHub Copilot CLI
 
@@ -355,7 +354,6 @@ pecot-workflow の MCP ツールで GitHub に書くのは、remote へ push す
 | `pr_restack` | 手元のブランチの rebase と `git push --force-with-lease` | sweep。対象はスタック PR だけです |
 | `create_project`・github-ops の `project-fields`・`project-view` | org のボードと欄とビュー | 題に `[cuj <Issue番号>-<乱数>]` を入れて作り、`gh project delete <番号> --owner pecotcraft` で消します。`project_activate` で 3 番に戻します |
 | github-ops の `project-link` | リポとボードのつなぎ | `gh project unlink <番号> --owner pecotcraft --repo pecotcraft/pecot-sandbox` |
-| github-ops の `release-create` | `v*` のリリースとタグ | `gh release delete <タグ> --cleanup-tag --yes -R pecotcraft/pecot-sandbox`。版の節を書いた `CHANGELOG.md` を clone に一時的に置いて確かめます |
 | （配る workflow の `pecot-board-sync.yml`） | PR・Issue の変化で、pecot の action の board-sync と session-finish を動かす。マージした PR の閉じる Issue を閉じ、待つ Issue の列を動かす。board-sync は新しい 20 件を超えた Archived のカードを削除します | 「配る自動化を確かめる」の手順で入れて戻します。削除は戻せません |
 | github-ops の `pr-attach` | PR の本文と、一時ブランチ `pecot-attach/*` | sweep は `pecot-attach/*` を消しません。`pr-attach` は渡されたブランチを自分で消し、残ったものは次の `pr-attach` か `markdown-render` が 24 時間より古いものを消します |
 | github-ops の `markdown-render` | 一時ブランチ `pecot-render/*` | sweep は `pecot-render/*` を消しません。渡されたブランチは残り、次の `markdown-render` か `pr-attach` が 24 時間より古いものを消します。CUJ の後に残ったものは `gh api -X DELETE repos/pecotcraft/pecot-sandbox/git/refs/heads/<名前>` で消します |

@@ -13,7 +13,7 @@ const RESTRICTED_PATH = path.join(ROOT, 'src', 'main.ts')
 // 止める側のパスは、src/main.ts のほかに infra の実在のファイルでも確かめる
 const RESTRICTED_PATHS: readonly (readonly [string, string])[] = [
   ['src/main.ts', RESTRICTED_PATH],
-  ['src/infra/worktree.ts', path.join(ROOT, 'src', 'infra', 'worktree.ts')],
+  ['src/infra/state-store.ts', path.join(ROOT, 'src', 'infra', 'state-store.ts')],
 ]
 
 // 最初の lintText はプロジェクト全体の読み込みで重い。src/tests/lint-rules.test.ts と同じく beforeAll の 1 回に寄せる

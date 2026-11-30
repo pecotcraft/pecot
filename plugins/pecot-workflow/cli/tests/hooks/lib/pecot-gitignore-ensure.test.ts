@@ -52,8 +52,6 @@ describe('pecot-gitignore-ensure.sh', () => {
         '*',
         '!/config/',
         '/config/*',
-        '!/config/worktree-config.json',
-        '!/config/.worktreeignore',
         '!/config/projects/',
         '/config/projects/*',
         '!/config/projects/*.json',
@@ -79,7 +77,7 @@ describe('pecot-gitignore-ensure.sh', () => {
   })
 
   it('許可の一覧は、生成物を除外し、config の一部を除外しない', async () => {
-    await explains('`pecot-gitignore-ensure.sh` のテストです。実際の git リポジトリで、生成物（`tmp/` や `state/` など）は無視され、共有する設定ファイル（`config/worktree-config.json` など）は無視されないことを確認します。')
+    await explains('`pecot-gitignore-ensure.sh` のテストです。実際の git リポジトリで、生成物（`tmp/` や `state/` など）は無視され、共有する設定ファイル（`config/projects/*.json`）は無視されないことを確認します。')
     const hookCase = stepSync('フックの試験環境を用意する', () => createHookCase())
     const repository = stepSync('git のリポを用意する', () => gitRepository(hookCase, 'repo'))
     const ensured = stepSync('gitignore-ensure を動かす', () => runEnsure(hookCase, repository))
@@ -101,12 +99,12 @@ describe('pecot-gitignore-ensure.sh', () => {
       'config/projects/.active',
       '.gitignore',
     ]
-    const kept = ['config/worktree-config.json', 'config/.worktreeignore', 'config/projects/x.json']
+    const kept = ['config/projects/x.json']
     stepSync('除外されるファイルと戻るファイルを置く', () => {
       for (const relative of [...ignored, ...kept]) {
         if (relative !== '.gitignore') touch(path.join(pecot, relative))
       }
-      // WT 側を再現: work が共有先を指す symlink
+      // work が別の場所を指す symlink でも除外する
       const shared = path.join(hookCase.temporaryPath, 'shared-work')
       mkdirSync(shared)
       symlinkSync(shared, path.join(pecot, 'work'))

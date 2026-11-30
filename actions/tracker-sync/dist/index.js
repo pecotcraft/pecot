@@ -18064,6 +18064,13 @@ function logOf(error) {
     return typeof log === 'string' && log.trim() !== '' ? log : undefined;
 }
 
+// 失敗の原因の名前。MCP の結果の kind に入る。pecot-workflow と actions の定義書の exit_status[].kind の集合と一致させる（tests/failure-kinds-definition.test.ts）。
+// eslint-disable-next-line no-restricted-syntax -- 配列から型を作るための as const
+/**
+確認の中止と、MCP の取り消し（cancel）の結果だけが使う kind。取り消しの応答はクライアントに届かないので、定義書の exit_status に書かない
+*/
+const ABORTED_KIND = 'aborted';
+
 // ツールの出力の行をそろえる共通の関数。
 //
 // 行の形は specs/021-cli-output-functions/contracts/output-lines.md が決める。
@@ -18225,7 +18232,7 @@ function reportFailure(error, io) {
 const KIND_BY_CLASS = [
     [UsageError, 'invalid-input'],
     [InvalidValueError, 'invalid-input'],
-    [AbortedError, 'aborted'],
+    [AbortedError, ABORTED_KIND],
     [GitHubAuthError, 'github-auth'],
     [GitHubNotFoundError, 'github-not-found'],
     [GitHubRateLimitError, 'github-rate-limit'],
@@ -19542,20 +19549,6 @@ class ReposApi extends GitHubClientBase {
     async getMergeBase(owner, repository, base, head) {
         const comparison = await this.restJson('GET', `${repositoryPath(owner, repository)}/compare/${encodePath(base)}...${encodePath(head)}`, { params: { per_page: 1 } });
         return requireString$1(jsonField(jsonField(comparison, 'merge_base_commit'), 'sha'), 'merge_base_commit.sha');
-    }
-    /**
-    GitHub のリリースを作る。target_commitish を指定するので、タグも自動で作られる
-    */
-    async createRelease(owner, repository, tagName, name, body, options = {}) {
-        const data = {
-            tag_name: tagName,
-            name,
-            body,
-            target_commitish: options.targetCommitish ?? 'main',
-            draft: options.draft ?? false,
-            prerelease: options.prerelease ?? false,
-        };
-        return this.restObject('POST', `${repositoryPath(owner, repository)}/releases`, { json: data });
     }
     /**
     Actions の secret の名前の一覧。scope が organization なら、organization の secret のうち、このリポに渡るもの
@@ -52558,11 +52551,6 @@ const TOOL_HINT_COMMANDS = [
     { name: 'session_finish', inputs: ['pr_ref', 'project', 'reads', 'repo', 'directory'] },
     { name: 'pr_check', inputs: ['method', 'owner', 'repo', 'title', 'head', 'base', 'draft', 'body', 'pullNumber', 'merge_method', 'expectedHeadSha', 'template', 'template_text', 'screenshot', 'project', 'reads', 'directory'] },
     { name: 'pr_restack', inputs: ['check', 'continue', 'abort', 'project', 'reads', 'repo', 'directory'] },
-    { name: 'release_check', inputs: ['params', 'project', 'reads', 'repo', 'directory'] },
-    { name: 'worktree_add', inputs: ['directory', 'base', 'path', 'no_copy', 'no_link', 'setup', 'allow_existing_branch', 'project', 'repo'] },
-    { name: 'worktree_remove', inputs: ['name', 'directory', 'force', 'keep_branch', 'repo'] },
-    { name: 'worktree_init', inputs: ['directory', 'repo'] },
-    { name: 'worktree_link', inputs: ['directory', 'force', 'all', 'repo'] },
     { name: 'branch_check', inputs: ['owner', 'repo', 'issue', 'branch', 'base', 'project', 'reads', 'directory'] },
     { name: 'workflow_install', inputs: ['name', 'check', 'force', 'directory', 'reads', 'repo'] },
     { name: 'workflow_doctor', inputs: ['name', 'directory', 'reads', 'repo'] },
@@ -52574,6 +52562,7 @@ const ACTION_HINT_COMMANDS = [
     { name: 'board_sync', inputs: ['project', 'dry_run'] },
     { name: 'review_finish', inputs: ['pr', 'job_status', 'execution_file', 'since', 'review_outcome', 'review_conclusion', 'review_has_token'] },
     { name: 'tracker_sync', inputs: ['source', 'surface_file', 'project', 'dry_run'] },
+    { name: 'release_check', inputs: ['version', 'package', 'project', 'log_file'] },
 ];
 /**
 ツールと actions/ の両方の形を、案内の描き方に登録する。actions/ の処理は、案内を描く前にこれを呼ぶ

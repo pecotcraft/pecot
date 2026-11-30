@@ -1,6 +1,6 @@
 """check-direct-commit.sh のユニットテスト（test_check_direct_commit.bats 移植）。
 
-hook は commit-msg stage で動き、protected branch (main / wtN) への直接コミットを block する。
+hook は commit-msg stage で動き、protected branch (main) への直接コミットを block する。
 ただし message が "chore(release)" で始まる commit は、**どの branch でも例外的に許可** する。
 この commit は、Nx Release が発行する release commit を指す。
 単一ブランチ (trunk-based) 運用では、release commit が main 上に直接載る。
@@ -86,34 +86,6 @@ def test_develop_pecot_normal_commit_allowed(
     with allure.step("develop-aist で通常のコミットメッセージをチェックする"):
         result = _run_hook_on(
             script_dir, direct_commit_repo, run_script, git, "develop-aist", "fix: something"
-        )
-
-    with allure.step("許可（終了コード 0）を確かめる"):
-        assert result.returncode == 0
-
-
-@allure.title("wtN ブランチ（wt1 など）への通常のコミットは拒否する")
-def test_wtn_normal_commit_blocked(
-    script_dir: Path, direct_commit_repo: Path, run_script, git
-) -> None:
-    """ワークツリー用の `wt1` ブランチで、通常のコミットメッセージを渡した場合のテストです。終了コードが 0 以外になることを確認します。"""
-    with allure.step("wt1 で通常のコミットメッセージをチェックする"):
-        result = _run_hook_on(
-            script_dir, direct_commit_repo, run_script, git, "wt1", "fix: something"
-        )
-
-    with allure.step("block（終了コード 0 以外）を確かめる"):
-        assert result.returncode != 0
-
-
-@allure.title("wtN ブランチ（wt1 など）でも、chore(release) で始まるコミットメッセージは許可する")
-def test_wtn_release_commit_allowed(
-    script_dir: Path, direct_commit_repo: Path, run_script, git
-) -> None:
-    """ワークツリー用の `wt1` ブランチで、`chore(release): publish` のコミットメッセージを渡した場合のテストです。終了コード 0 で終わることを確認します。"""
-    with allure.step("wt1 で release のコミットメッセージをチェックする"):
-        result = _run_hook_on(
-            script_dir, direct_commit_repo, run_script, git, "wt1", "chore(release): publish"
         )
 
     with allure.step("許可（終了コード 0）を確かめる"):

@@ -23,7 +23,7 @@ describe('GitHubClient', () => {
       expect(client).toBeInstanceOf(ProjectsApi)
       expect(client).toBeInstanceOf(ReposApi)
       expect(client).toBeInstanceOf(GitHubClientBase)
-      for (const name of ['createIssue', 'getIssueSlim', 'getPullRequestForFinish', 'listProjectItems', 'getRepositoryId', 'createRelease']) {
+      for (const name of ['createIssue', 'getIssueSlim', 'getPullRequestForFinish', 'listProjectItems', 'getRepositoryId']) {
         expect(Reflect.get(client, name)).toBeTypeOf('function')
       }
     })

@@ -46,7 +46,7 @@ AskUserQuestion Q2a で選択:
 
 ## 4.2b 新規リポを作成
 
-AskUserQuestion で以下 2 問を **1 回の呼び出しで** 質問する（`w-repo-add` Step 2.3 と同じパターン）:
+AskUserQuestion で以下 2 問を **1 回の呼び出しで** 質問する:
 
 質問 1: リポジトリ名
 

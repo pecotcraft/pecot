@@ -30,7 +30,6 @@ export const COMMAND_GROUPS: readonly CommandWord[] = [
   { name: 'session', meaning: '1 つの Issue の作業の始まりから終わりまで' },
   { name: 'pr', meaning: 'PR そのもの' },
   { name: 'release', meaning: 'リリース' },
-  { name: 'worktree', meaning: 'worktree' },
   { name: 'branch', meaning: 'Issue につないだブランチ' },
   { name: 'workflow', meaning: '導入先のリポに置く GitHub Actions のワークフロー' },
 ]
@@ -44,9 +43,6 @@ export const COMMAND_VERBS: readonly CommandWord[] = [
   { name: 'get', meaning: '設定の値を出す', readOnly: true },
   { name: 'check', meaning: '次の操作の前に確かめる。公式の MCP で書く値が決まりに合うかを確かめるのにも使う', readOnly: true },
   { name: 'doctor', meaning: '導入に要る設定がそろっているかを確かめる', readOnly: true },
-  { name: 'add', meaning: '集まりに入れる' },
-  { name: 'remove', meaning: '集まりから出す' },
-  { name: 'init', meaning: '既にあるものを pecot で使える状態にする' },
   { name: 'install', meaning: '雛形をリポに書き出す' },
   { name: 'set', meaning: '設定のキーに値を入れる' },
   { name: 'unset', meaning: '設定のキーの値を消す' },

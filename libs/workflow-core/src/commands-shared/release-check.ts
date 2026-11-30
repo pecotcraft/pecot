@@ -1,5 +1,5 @@
 // リリース前の確認の判定。actions/ の release-check が使う。
-// version・package は action の入力で、MCP の release_check には無いので、案内でなく名前で書く。
+// version・package は、案内でなく action の入力の名前をそのまま文に書く。
 import path from 'node:path'
 
 import { z } from 'zod'
@@ -233,7 +233,7 @@ export type ReleaseCheckInput = z.output<typeof RELEASE_CHECK_INPUT> & { readonl
 通れば 0。止まるときは error の行を出して CommandExit を投げる
 */
 export async function runReleaseCheck(input: Readonly<ReleaseCheckInput>, io: CommandIo): Promise<0> {
-  const adopted = requireRepositoryMatch('warn', input.repo, io, process.cwd())
+  const adopted = requireRepositoryMatch(input.repo, io, process.cwd())
   const out = createOutput<z.input<typeof RELEASE_CHECK_OUTPUT>>(false, io)
   const cwd = process.cwd()
   const context = loadReleaseContext(out, adopted, input.repo, input.package, input.project, CHECK_PATH, { version: input.version, nxAlertsOnly: true })

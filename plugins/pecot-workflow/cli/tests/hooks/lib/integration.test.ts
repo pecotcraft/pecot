@@ -1,7 +1,7 @@
 /* eslint-disable security/detect-non-literal-fs-filename -- 触るのはケースの一時ディレクトリ配下のみ */
 // エントリ sh 経由の統合テスト。pre-tool-use-bash.sh を通して、コアスクリプトの deny・許可・警告の挙動を確かめる。
 // Copilot CLI も同じエントリを通る。
-import { mkdirSync, readdirSync, readFileSync, symlinkSync, writeFileSync } from 'node:fs'
+import { mkdirSync, readdirSync, readFileSync, writeFileSync } from 'node:fs'
 import path from 'node:path'
 
 import { describe, expect, it } from 'vitest'
@@ -10,7 +10,7 @@ import { createHookCase, hooksConfig } from '../_helpers/environment.js'
 import type { HookCase } from '../_helpers/environment.js'
 import { gitRepository } from '../_helpers/git.js'
 import { toArray, toRecord } from '../_helpers/json.js'
-import { coreDirectory, pluginRoot } from '../_helpers/paths.js'
+import { pluginRoot } from '../_helpers/paths.js'
 import { run, runHookEntry } from '../_helpers/run.js'
 import type { RunResult } from '../_helpers/run.js'
 import { parseJson } from '../_helpers/text.js'
@@ -105,44 +105,6 @@ describe('統合: エントリ', () => {
       return { hookCase }
     })
     const result = stepSync('pre-tool-use-bash.sh のエントリを動かす', () => runEntry(hookCase, { tool_input: { command: 'git status' } }))
-    stepSync('終了コードが 0 である、標準出力が空であることを確かめる', () => {
-      expect(result.exitCode).toBe(0)
-      expect(result.stdout).toBe('')
-    })
-  })
-
-  // 入力 JSON の cwd で対象リポジトリを解決する。
-  it('入力 JSON の cwd が保護ブランチの checkout を指すとき、セッション起点が feature でも deny を返す', async () => {
-    await explains('エントリ（`pre-tool-use-bash.sh`）を通した統合テストです。入力 JSON の `cwd` が保護ブランチ（`wt7`）のリポジトリを指す場合に、セッションの起点が feature ブランチでも、`deny` の判定を返すことを確認します。')
-    const { hookCase, session, target } = stepSync('ブランチ feat/session-work のリポ、ブランチ wt7 のリポを用意する', () => {
-      const hookCase = createHookCase()
-      const session = gitRepository(hookCase, 'session')
-      checkout(hookCase, session, 'feat/session-work')
-      const target = gitRepository(hookCase, 'target')
-      checkout(hookCase, target, 'wt7')
-      hookCase.setEnv('CLAUDE_PROJECT_DIR', session)
-      return { hookCase, session, target }
-    })
-    const result = stepSync('pre-tool-use-bash.sh のエントリを動かす', () => runEntry(hookCase, { cwd: target, tool_input: { command: 'git commit -m x' } }, session))
-    stepSync('終了コードが 0 である、標準出力に「permissionDecision: deny」を含む、標準出力に「\'wt7\'」を含むことを確かめる', () => {
-      expect(result.exitCode).toBe(0)
-      expect(result.stdout).toContain('"permissionDecision": "deny"')
-      expect(result.stdout).toContain('\'wt7\'')
-    })
-  })
-
-  it('入力 JSON の cwd が feature ブランチの checkout を指すとき、セッション起点が保護ブランチでも許可する', async () => {
-    await explains('エントリ（`pre-tool-use-bash.sh`）を通した統合テストです。入力 JSON の `cwd` が feature ブランチのリポジトリを指す場合に、セッションの起点が保護ブランチでも、何も出力せず許可することを確認します。')
-    const { hookCase, session, target } = stepSync('ブランチ wt7 のリポ、ブランチ feat/target-work のリポを用意する', () => {
-      const hookCase = createHookCase()
-      const session = gitRepository(hookCase, 'session')
-      checkout(hookCase, session, 'wt7')
-      const target = gitRepository(hookCase, 'target')
-      checkout(hookCase, target, 'feat/target-work')
-      hookCase.setEnv('CLAUDE_PROJECT_DIR', session)
-      return { hookCase, session, target }
-    })
-    const result = stepSync('pre-tool-use-bash.sh のエントリを動かす', () => runEntry(hookCase, { cwd: target, tool_input: { command: 'git commit -m x' } }, session))
     stepSync('終了コードが 0 である、標準出力が空であることを確かめる', () => {
       expect(result.exitCode).toBe(0)
       expect(result.stdout).toBe('')
@@ -305,44 +267,6 @@ describe('統合: エントリ', () => {
       })
     },
   )
-
-  it('Claude Code のエントリで wt ブランチから commit するとき、deny を返す', async () => {
-    await explains('エントリ（`pre-tool-use-bash.sh`）を通した統合テストです。Claude Code のエントリで `wt3` ブランチから `git commit` を実行しようとした場合に、`deny` の判定を返すことを確認します。')
-    const { hookCase, repository } = stepSync('ブランチ wt3 のリポ、コアスクリプトを用意する', () => {
-      const hookCase = createHookCase()
-      const repository = gitRepository(hookCase)
-      checkout(hookCase, repository, 'wt3')
-      // エントリ sh が CLAUDE_PROJECT_DIR 配下を参照するので、コアスクリプトを置く。
-      mkdirSync(path.join(repository, 'hooks', 'lib'), { recursive: true })
-      symlinkSync(coreDirectory, path.join(repository, 'hooks', 'lib', 'core'))
-      hookCase.setEnv('CLAUDE_PROJECT_DIR', repository)
-      return { hookCase, repository }
-    })
-    const result = stepSync('pre-tool-use-bash.sh のエントリを動かす', () => runEntry(hookCase, { tool_input: { command: 'git commit -m test' } }, repository))
-    stepSync('終了コードが 0 である、標準出力に「permissionDecision: deny」を含む、標準出力に「decision」を含まないことを確かめる', () => {
-      expect(result.exitCode).toBe(0)
-      expect(result.stdout).toContain('"permissionDecision": "deny"')
-      expect(result.stdout).not.toContain('"decision"')
-    })
-  })
-
-  it('Copilot CLI のエントリで wt ブランチから commit するとき、protected branch を示して deny を返す', async () => {
-    await explains('エントリ（`pre-tool-use-bash.sh`）を通した統合テストです。Copilot CLI のエントリで `wt4` ブランチから `git commit` を実行しようとした場合に、`protected branch` を示して `deny` の判定を返すことを確認します。')
-    const { hookCase, repository } = stepSync('ブランチ wt4 のリポを用意する', () => {
-      const hookCase = createHookCase()
-      const repository = gitRepository(hookCase)
-      // エントリポイントの project-root.sh が揃える基準ディレクトリを再現する。
-      hookCase.setEnv('CLAUDE_PROJECT_DIR', repository)
-      checkout(hookCase, repository, 'wt4')
-      return { hookCase, repository }
-    })
-    const result = stepSync('pre-tool-use-bash.sh のエントリを動かす', () => runEntry(hookCase, copilotToolPayload('git commit -m test'), repository))
-    stepSync('終了コードが 0 である、標準出力に「permissionDecision: deny」を含む、標準出力に「protected branch」を含むことを確かめる', () => {
-      expect(result.exitCode).toBe(0)
-      expect(result.stdout).toContain('"permissionDecision": "deny"')
-      expect(result.stdout).toContain('protected branch')
-    })
-  })
 })
 
 // 両方の hooks.json から、hook 入力の event と matcher で選んだエントリを流す（spec 025 US2 の Independent Test）。
@@ -465,7 +389,6 @@ interface CopilotGuardRow {
 const COPILOT_GUARD_ROWS: readonly CopilotGuardRow[] = [
   { label: 'gh pr create', command: 'gh pr create', branch: 'feat/x/1', decision: 'deny', reason: 'gh-pr-create-check' },
   { label: 'gh issue create', command: 'gh issue create -t x -b y', branch: 'feat/x/1', decision: 'deny', reason: 'gh-issue-create-check' },
-  { label: '待機用のブランチへの commit', command: 'git commit -m x', branch: 'wt5', decision: 'deny', reason: 'protected branch' },
   { label: 'レビューの定型 clone', command: 'git clone --depth 1 https://github.com/foo/bar .pecot/work/788/reviewer/bar', branch: 'feat/x/1', decision: 'allow', reason: 'reviewer-clone-allow' },
 ]
 

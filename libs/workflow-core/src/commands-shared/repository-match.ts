@@ -3,7 +3,6 @@
 import { formatHinted } from '../domain/command-hint.js'
 import type { HintedText } from '../domain/command-hint.js'
 import { applyRepositoryPolicy } from '../domain/repository-policy.js'
-import type { PolicyMode } from '../domain/repository-policy.js'
 import { readCurrentGitRemote } from '../domain/repository-resolver.js'
 import type { RepositoryReference, ResolvedRepository, UnreadableRemote } from '../domain/repository-resolver.js'
 import { gitRunnerFor } from '../infra/git.js'
@@ -27,17 +26,16 @@ export function resolveCurrentRepository(cwd: string): ResolvedRepository | unde
 }
 
 /**
-入力 `repo` と今の git remote を方針（reject か warn）に従って比べる。
+入力 `repo` と今の git remote を比べる。
 続けてよいなら、明示値から採ったリポジトリ（`repo` が無ければ undefined）を返す。
-止めるときは、stderr に行を書いて CommandExit(1) を投げる。warn の警告は stderr に書いて続ける
+リポジトリを決められないか `repo` の形が誤りなら、stderr に行を書いて CommandExit(1) を投げる。食い違いは警告を stderr に書いて続ける
 */
 export function requireRepositoryMatch(
-  mode: PolicyMode,
   explicit: string | undefined,
   io: Readonly<CommandIo>,
   cwd: string,
 ): RepositoryReference | undefined {
-  const outcome = applyRepositoryPolicy({ explicit, resolved: readCurrentRepository(cwd), mode })
+  const outcome = applyRepositoryPolicy({ explicit, resolved: readCurrentRepository(cwd) })
   writeLines(io, outcome.stderr, outcome.kind === 'exit')
   if (outcome.kind === 'exit') throw new CommandExit(outcome.exitCode, outcome.failure)
   return outcome.adopted

@@ -387,7 +387,7 @@ const projectLinkCommand = defineTool({
     changelog_file: z.string().optional().describe('CHANGELOG file name'),
     package: packageList.optional().describe('Monorepo package to register, as NAME:PATH. Example: pecot:plugins/pecot-workflow/CHANGELOG.md'),
     clear_packages: z.boolean().default(false).describe('Clear the existing packages setting. After clearing, the CHANGELOG falls back to `changelog_file` or the default CHANGELOG.md'),
-    release_type: z.string().optional().describe('Declare the release method explicitly; the w-release skill picks its procedure from it. single (1 CHANGELOG) / multi (packages) / nx (Nx Release). When omitted, it is inferred from the packages (with packages: multi, without: single)'),
+    release_type: z.string().optional().describe('Declare the release method explicitly. single (1 CHANGELOG) / multi (packages) / nx (Nx Release). When omitted, it is inferred from the packages (with packages: multi, without: single)'),
   }),
   output: LINK_OUTPUT,
   run: (input, io) => {

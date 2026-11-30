@@ -8,7 +8,7 @@ import { describe, expect, it } from 'vitest'
 
 import { createHookCase, hooksConfig } from '../_helpers/environment.js'
 import type { HookCase } from '../_helpers/environment.js'
-import { gitOrThrow, gitRepository, installGitCallLog, workLayout } from '../_helpers/git.js'
+import { gitOrThrow, gitRepository, installGitCallLog } from '../_helpers/git.js'
 import { runHookEntry } from '../_helpers/run.js'
 import type { RunResult } from '../_helpers/run.js'
 import { containing, parseJson } from '../_helpers/text.js'
@@ -79,61 +79,6 @@ describe('リポジトリ解決回数', () => {
     stepSync('コマンドを PreToolUse フックへ渡す', () => runHookEntry(hookCase, 'pre-tool-use-bash.sh', pre(row.label, repository)))
     stepSync('ルート解決の回数を比べる', () => {
       expect(countOf(gitCallLog.revParseCounts(), '--show-toplevel')).toBe(1)
-    })
-  })
-
-  it('worktree の .pecot/work 配下の cwd でも、--show-toplevel は 1 回', async () => {
-    await explains('Bash の PreToolUse フック（`pre-tool-use-bash.sh`）が、リポジトリのルートを解決する回数のテストです。worktree の `.pecot/work` 配下がカレントディレクトリの場合に、`--show-toplevel` を 1 回だけ呼び出すことを確認します。')
-    // work は base への symlink
-    const hookCase = stepSync('フックの試験環境を用意する', () => createHookCase())
-    const layout = stepSync('work の配置を用意する', () => workLayout(hookCase))
-    const gitCallLog = stepSync('git の呼び出しの記録を仕込む', () => installGitCallLog(hookCase))
-    stepSync('記録を空にする', () => {
-      gitCallLog.reset()
-    })
-    stepSync('work 配下の cwd で PreToolUse フックを動かす', () => runHookEntry(hookCase, 'pre-tool-use-bash.sh', pre('ls', path.join(layout.work, '1244')), { env: { CLAUDE_PROJECT_DIR: layout.wt } }))
-    stepSync('ルート解決の回数を比べる', () => {
-      expect(gitCallLog.revParseCounts()).toEqual({ '--show-toplevel': 1 })
-    })
-  })
-
-  it('別リポの .pecot/work 配下は判定が外れ、セッションの toplevel と cwd の 2 回解決する', async () => {
-    await explains('Bash の PreToolUse フック（`pre-tool-use-bash.sh`）が、リポジトリのルートを解決する回数のテストです。別のリポジトリの `.pecot/work` 配下がカレントディレクトリの場合に、セッションのルートとカレントディレクトリのルートを 1 回ずつ、計 2 回呼び出すことを確認します。')
-    const hookCase = stepSync('フックの試験環境を用意する', () => createHookCase())
-    const layout = stepSync('work の配置を用意する', () => workLayout(hookCase))
-    const gitCallLog = stepSync('git の呼び出しの記録を仕込む', () => installGitCallLog(hookCase))
-    const cwd = stepSync('別リポの work 配下を用意する', () => {
-      const other = gitRepository(hookCase, 'other-repo')
-      const directory = path.join(other, '.pecot', 'work', '1244')
-      mkdirSync(directory, { recursive: true })
-      return directory
-    })
-    stepSync('記録を空にする', () => {
-      gitCallLog.reset()
-    })
-    stepSync('別リポの cwd で PreToolUse フックを動かす', () => runHookEntry(hookCase, 'pre-tool-use-bash.sh', pre('ls', cwd), { env: { CLAUDE_PROJECT_DIR: layout.wt } }))
-    stepSync('ルート解決の回数を比べる', () => {
-      expect(gitCallLog.revParseCounts()).toEqual({ '--show-toplevel': 2 })
-    })
-  })
-
-  it('.pecot/work 配下の入れ子のリポは判定が外れ、セッションの toplevel と cwd の 2 回解決する', async () => {
-    await explains('Bash の PreToolUse フック（`pre-tool-use-bash.sh`）が、リポジトリのルートを解決する回数のテストです。`.pecot/work` 配下の入れ子のリポジトリがカレントディレクトリの場合に、セッションのルートとカレントディレクトリのルートを 1 回ずつ、計 2 回呼び出すことを確認します。')
-    const hookCase = stepSync('フックの試験環境を用意する', () => createHookCase())
-    const layout = stepSync('work の配置を用意する', () => workLayout(hookCase))
-    const gitCallLog = stepSync('git の呼び出しの記録を仕込む', () => installGitCallLog(hookCase))
-    const nested = stepSync('入れ子のリポを用意する', () => {
-      const directory = path.join(layout.work, '1244', 'clone')
-      mkdirSync(directory)
-      gitOrThrow(hookCase, directory, ['init', '--quiet'])
-      return directory
-    })
-    stepSync('記録を空にする', () => {
-      gitCallLog.reset()
-    })
-    stepSync('入れ子のリポの cwd で PreToolUse フックを動かす', () => runHookEntry(hookCase, 'pre-tool-use-bash.sh', pre('ls', nested), { env: { CLAUDE_PROJECT_DIR: layout.wt } }))
-    stepSync('ルート解決の回数を比べる', () => {
-      expect(gitCallLog.revParseCounts()).toEqual({ '--show-toplevel': 2 })
     })
   })
 })

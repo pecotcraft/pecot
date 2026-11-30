@@ -1,7 +1,7 @@
 /* eslint-disable security/detect-non-literal-fs-filename -- 触るのはケースの一時ディレクトリ配下のみ */
 // テスト用の git のリポ・worktree 配置・呼び出しの記録。起動は run.ts と同じ env（PATH の mock-bin を含む）で行う。
 import { spawnSync } from 'node:child_process'
-import { mkdirSync, symlinkSync, writeFileSync, existsSync } from 'node:fs'
+import { mkdirSync, writeFileSync, existsSync } from 'node:fs'
 import path from 'node:path'
 
 import type { HookCase } from './environment.js'
@@ -46,32 +46,6 @@ const WORK_REMOTE_URL = 'https://github.com/owner/repo.git'
 export function checkoutWorkBranch(hookCase: HookCase, repository: string, branch: string, remoteUrl: string | false = WORK_REMOTE_URL): void {
   if (remoteUrl !== false) gitOrThrow(hookCase, repository, ['remote', 'add', 'origin', remoteUrl])
   gitOrThrow(hookCase, repository, ['checkout', '-q', '-B', branch])
-}
-
-export interface WorkLayout {
-  // base の worktree
-  readonly base: string
-  // 追加した worktree
-  readonly wt: string
-  // base 側の .pecot/work の実体
-  readonly work: string
-  // wt 側の .pecot/work（base への link 経由のパス）
-  readonly wtWork: string
-}
-
-// base の .pecot/work には 1244/sub を、.pecot には work2 を作る。wt には .pecot/work の link だけを作る。
-export function workLayout(hookCase: HookCase): WorkLayout {
-  return stepSync('base と wt の worktree を用意する', () => {
-    const base = gitRepository(hookCase, 'base')
-    const wt = path.join(hookCase.temporaryPath, 'wt')
-    gitOrThrow(hookCase, base, ['worktree', 'add', '-q', '-b', 'feat/x', wt])
-    const work = path.join(base, '.pecot', 'work')
-    mkdirSync(path.join(work, '1244', 'sub'), { recursive: true })
-    mkdirSync(path.join(base, '.pecot', 'work2'))
-    mkdirSync(path.join(wt, '.pecot'))
-    symlinkSync(path.relative(path.join(wt, '.pecot'), work), path.join(wt, '.pecot', 'work'))
-    return { base, wt, work, wtWork: path.join(wt, '.pecot', 'work') }
-  })
 }
 
 // 引数を記録してから本物の git へ exec する。\t・\n はシェルの printf が解釈する。

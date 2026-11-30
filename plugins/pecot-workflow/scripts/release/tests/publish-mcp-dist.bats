@@ -11,7 +11,7 @@ PUBLISH="$RELEASE_DIR/publish-mcp-dist.sh"
 # gh の -R は origin の URL から求める。合成した owner/name の https URL を置く。
 TEST_SLUG="acme-labs/example-repo"
 # tools/list の期待値。TOOLS（cli/src/commands/registry.ts）の並びを写している。
-EXPECTED_TOOL_COUNT=25
+EXPECTED_TOOL_COUNT=20
 EXPECTED_FIRST_TOOL="project_list"
 
 # setup_file が作り、@test が読むもの。@test はここへ書き込まない。
@@ -127,7 +127,6 @@ make_test_repo() {
         plugins/pecot-workflow/package.json \
         plugins/pecot-workflow/cli/package.json \
         plugins/pecot-workflow/cli/templates \
-        plugins/pecot-workflow/hooks/lib/core/pecot-gitignore-ensure.sh \
         plugins/pecot-workflow/scripts/release \
         LICENSE \
         | tar --null -T - -cf -) | tar -xf - -C "$TEST_REPO"
@@ -512,7 +511,7 @@ SCAN_JS
 }
 
 @test "配布ツリーが MCP サーバの起動と実行時に読むファイルをすべて同梱する" {
-    explains "配布ツリーに同梱するファイルのテストです。\`cli/dist\` の起動に要るファイルと、ソースと同じ一覧のテンプレートと、\`pecot-gitignore-ensure.sh\` があることを確認します。"
+    explains "配布ツリーに同梱するファイルのテストです。\`cli/dist\` の起動に要るファイルと、ソースと同じ一覧のテンプレートがあることを確認します。"
     local entry template_source_list
     # cp の -a 落ちや部分コピーを拾うため、起動に要る 4 点を cli/dist の階層ごと見る。
     for entry in main.js package.json infra/template-store.js mcp/server.js; do
@@ -522,7 +521,6 @@ SCAN_JS
     template_source_list="$(cd "$WORKFLOW_ROOT/cli/templates" && find . -type f | sort)"
     assert_equal "$(cd "$DIST/cli/templates" && find . -type f | sort)" "$template_source_list"
     [ -n "$template_source_list" ] || fail "cli/templates の一覧が空で、空同士の一致になっている"
-    [ -f "$DIST/hooks/lib/core/pecot-gitignore-ensure.sh" ] || fail "hooks/lib/core/pecot-gitignore-ensure.sh が配布ツリーに無い"
 }
 
 @test "配布ツリーが .gitignore・ソースマップ・cert を含まず、ルートの LICENSE を同梱する" {
@@ -605,32 +603,6 @@ SCAN_JS
     call_value "$out" 0 text reads | grep -qxF '## Plan' || fail "resource で読んだテンプレートに '## Plan' 節が無い"
 }
 
-# worktree_link は pecot-gitignore-ensure.sh を呼ぶ。同梱し忘れは警告で済んで link だけ通るので、生成物で確かめる。
-@test "導入した配布物に worktree_link を要求すると、symlink を張り、同梱のスクリプトで .pecot/.gitignore を作る" {
-    explains "一時の base と worktree の構成で、\`worktree_link\` を要求するテストです。成功して symlink を張り、同梱のスクリプトで \`.pecot/.gitignore\` を実ファイルで作ることを確認します。"
-    local link_root="$T/link-project" out="$T/smoke-link.json"
-    local link_main="$link_root/base/repo" link_wt="$link_root/wt1/repo"
-    # <root>/base/repo（設定と link 先）と <root>/wt1/repo（link を張る側）を、ネットワークなしで作る。
-    mkdir -p "$link_main/.pecot/config" "$link_main/.pecot/work" "$link_root/wt1"
-    git init --quiet --initial-branch=main "$link_main"
-    git -C "$link_main" remote add origin https://github.com/example/link-fixture.git
-    git -C "$link_main" commit --quiet --allow-empty -m "link fixture" > /dev/null 2>&1
-    git -C "$link_main" worktree add --quiet -b link-wt "$link_wt" > /dev/null 2>&1
-    printf '%s\n' '{"version":3,"links":[{"path":".pecot/work","target_repo":"repo","target_path":".pecot/work"}]}' \
-        > "$link_main/.pecot/config/worktree-config.json"
-    DEVCONTAINER=1 SMOKE_CWD="$link_wt" \
-        SMOKE_TOOL_CALLS="[{\"name\":\"worktree_link\",\"arguments\":{\"directory\":\"$link_wt\"}}]" \
-        smoke_node "$SMOKE_BIN" > "$out" 2> "$out.err" || true
-    smoke_must_start "$out" "$out.err"
-    assert_equal "$(call_value "$out" 0 isError)" "false"
-    [ -L "$link_wt/.pecot/work" ] || fail "worktree_link が worktree に symlink を張らなかった"
-    [ -f "$link_wt/.pecot/.gitignore" ] && [ ! -L "$link_wt/.pecot/.gitignore" ] \
-        || fail "worktree_link が .pecot/.gitignore を実ファイルで作らなかった"
-    run read_output "$link_wt/.pecot/.gitignore"
-    assert_success
-    assert_line '!/config/worktree-config.json'
-}
-
 # --- 5. 冪等性の確認と Release への添付 ---
 
 @test "HEAD にリリースタグが無いと、gh を呼ばず配布ツリーも作らずに正常終了する" {
@@ -665,8 +637,7 @@ SCAN_JS
     tar -tzf "$tgz" > "$list" 2> /dev/null || : > "$list"
     attach_file "$list"
     for entry in package/package.json package/npm-shrinkwrap.json package/README.md package/LICENSE \
-        package/.claude-plugin/plugin.json package/cli/dist/main.js package/cli/templates/comment/plan.md \
-        package/hooks/lib/core/pecot-gitignore-ensure.sh; do
+        package/.claude-plugin/plugin.json package/cli/dist/main.js package/cli/templates/comment/plan.md; do
         grep -qxF "$entry" "$list" || fail "tgz に $entry が入っていない"
     done
     assert_equal "$(grep '^package/cli/templates/' "$list" | grep -v '/$' | sort)" \

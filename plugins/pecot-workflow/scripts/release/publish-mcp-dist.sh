@@ -79,13 +79,12 @@ fi
 mcp_publish_make_dist
 
 # 階層はプラグインツリーと同じに保つ（cli/dist/version.js の ../.. が配布ルート）。ソースマップは配布しない。
-mkdir -p "$DIST/cli" "$DIST/hooks/lib/core"
+mkdir -p "$DIST/cli"
 cp -a "$WORKFLOW_ROOT/cli/dist" "$DIST/cli/dist"
 cp -a "$WORKFLOW_ROOT/cli/templates" "$DIST/cli/templates"
 # finalize-dist.mjs が cli/dist の @pecot/workflow-core/ の import を、この実体への相対パスへ書き換える。
 mkdir -p "$DIST/vendor/workflow-core"
 cp -a "$REPO_ROOT/libs/workflow-core/dist" "$DIST/vendor/workflow-core/dist"
-cp "$WORKFLOW_ROOT/hooks/lib/core/pecot-gitignore-ensure.sh" "$DIST/hooks/lib/core/pecot-gitignore-ensure.sh"
 find "$DIST" -name '*.map' -type f -delete
 
 cp "$SCRIPT_DIR/mcp-dist-README.md" "$DIST/README.md"

@@ -19,7 +19,7 @@ import { FLAG_PECOT_BASE, FLAG_PECOT_SESSION_TITLE } from '@pecot/workflow-core/
 import { GIT_TIMED_OUT, gitCurrentBranch, GitCommandError, gitRemoteUrl, NON_INTERACTIVE_GIT, primaryRemoteName, REMOTE_TIMEOUT_MILLISECONDS, runGit, runGitAsync } from '@pecot/workflow-core/infra/git.js'
 import { isFileNotFound } from '@pecot/workflow-core/infra/os-error.js'
 import { readSessionTitleNumber, removeFlag } from '../infra/state-store.js'
-import { getCurrentWorktreeName, isWorktreeEnvironment } from '../infra/worktree.js'
+import { claudeWorktreeBranch, isWorktreeEnvironment } from '../infra/claude-worktree.js'
 import { commandHint, hinted, RUN } from '@pecot/workflow-core/commands-shared/command-hint.js'
 import { PROJECT_INPUT, requireConfigFor, stopWith } from '@pecot/workflow-core/commands-shared/command-stop.js'
 import { createOutput, settle } from '@pecot/workflow-core/commands-shared/output.js'
@@ -102,12 +102,12 @@ function sameRepositoryRemote(cwd: string, location: RepositoryReference, out: R
   return name
 }
 
-// worktree では worktree 名、そうでなければ develop ブランチ
+// Claude Code の worktree では worktree-<name>、worktree の外では develop ブランチ。ほかの worktree では決めない
 function resolveCheckoutTarget(cwd: string, config: Readonly<ProjectConfig>, location: RepositoryReference, out: Readonly<Output>): string | undefined {
   try {
     if (isWorktreeEnvironment(cwd)) {
-      const worktreeBranch = getCurrentWorktreeName(cwd)
-      if (worktreeBranch === undefined) out.warning('cannot determine the branch to return to in this worktree; skipped local cleanup')
+      const worktreeBranch = claudeWorktreeBranch(cwd)
+      if (worktreeBranch === undefined) out.warning('cannot determine the branch to return to in this worktree; skipped local cleanup\nswitch to the branch you keep in this worktree, pull the develop branch, then delete the merged branch with git branch -D')
       return worktreeBranch
     }
     const developBranch = getDevelopBranch(config, location.owner, location.repository)
@@ -355,7 +355,7 @@ const sessionFinishCommand = defineTool({
   name: 'session_finish',
   title: 'Clean up after merge',
   writes: { destructive: true, idempotent: true },
-  description: 'Clean up the local side after a merged PR: check out the develop branch (or the worktree branch), pull it, delete the local head branch and remove the work records. Also returns the readiness changes of the Issues waiting for the closed Issues and the stacked Issues to restack. It closes no Issue and moves no card; pecot-board-sync does it on the merge. Reads nothing on GitHub; pass the results of the official reads in reads.',
+  description: 'Clean up the local side after a merged PR: check out the develop branch (or worktree-<name> in a Claude Code worktree), pull it, delete the local head branch and remove the work records. Also returns the readiness changes of the Issues waiting for the closed Issues and the stacked Issues to restack. It closes no Issue and moves no card; pecot-board-sync does it on the merge. Reads nothing on GitHub; pass the results of the official reads in reads.',
   input: FinishInputSchema,
   output: SESSION_FINISH_OUTPUT,
   run: async (input, io) => {

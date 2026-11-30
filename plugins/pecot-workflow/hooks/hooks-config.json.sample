@@ -5,10 +5,8 @@
   "gh-stack-check": true,
   "git-no-verify-check": false,
   "git-sync": false,
-  "git-worktree-branch-check": true,
   "reviewer-clone-allow": true,
   "session-start-common": true,
   "session-title": true,
-  "tmp-path-warner": true,
-  "worktree-setup": true
+  "tmp-path-warner": true
 }

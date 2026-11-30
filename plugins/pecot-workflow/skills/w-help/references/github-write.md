@@ -20,7 +20,6 @@ pecot-workflow は、GitHub に読み書きしない。スキルは GitHub の�
 | ボードの作成 | `project_check`（`create`） | `create_project` |
 | ボードの欄 | `project_check`（`fields`） | github-ops の `project-fields` |
 | ボードのビュー・リポのつなぎ | — | github-ops の `project-view`・`project-link` |
-| リリース | `release_check` | github-ops の `release-create` |
 
 公式のツールは、ツール名で指す。つなぎ先（claude.ai のコネクタ・手元の MCP サーバ・Actions の雛形のサーバ）で接続の名前が違っても、ツール名は同じだからだ。
 公式のツールが無い、または読み取りだけのときは、書かずに止める。利用者に、GitHub の公式の MCP サーバを書き込みのできる形でつなぐよう伝える。つなぎ方は [w-help](../SKILL.md) の「公式の MCP をつなぐ」に書いてある。
@@ -138,11 +137,3 @@ commit と push は、Issue に紐づくブランチで行う。
 3. `projects_list`（`list_project_fields`）で欄を読み、同梱の欄の定義から github-ops の `project-fields` の `changes` を組み立てる
 4. `project_check` に `method: fields` で、`changes` と読んだ欄を渡す。`problems` に挙がった欄と選択肢を `changes` に足して通し直す。`deletable` の欄は、利用者が消すと決めたときだけ `changes` に入れる
 5. github-ops の `project-fields`、続けて `project-view` を起動する
-
-## リリースを作る
-
-1. alert と、同じタグのリリースを読む
-   - alert は `list_dependabot_alerts`・`list_code_scanning_alerts`・`list_secret_scanning_alerts` で読む
-   - 同じタグのリリースは `get_release_by_tag` で読む
-2. `release_check` に、github-ops の `release-create` に渡す `tag`・`sha`・`body`・`name`・`prerelease` と、読んだ結果を渡す
-3. github-ops の `release-create` で作る

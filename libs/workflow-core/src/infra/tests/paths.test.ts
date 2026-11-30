@@ -18,8 +18,6 @@ import {
   resolveRealPath,
   STATE_DIR,
   WORK_DIR,
-  WORKTREE_CONFIG_FILENAME,
-  WORKTREE_IGNORE_FILENAME,
 } from '../paths.js'
 import { explains } from '../../../tests/_helpers/explains.js'
 import { stepSync } from '../../../tests/_helpers/step.js'
@@ -34,8 +32,6 @@ describe('パス定数', () => {
       expect(STATE_DIR).toBe('.pecot/state')
       expect(WORK_DIR).toBe('.pecot/work')
       expect(CONFIG_DIR).toBe('.pecot/config')
-      expect(WORKTREE_CONFIG_FILENAME).toBe('.pecot/config/worktree-config.json')
-      expect(WORKTREE_IGNORE_FILENAME).toBe('.pecot/config/.worktreeignore')
       expect(HOOKS_CONFIG_FILENAME).toBe('.pecot/config/hooks-config.json')
       expect(ACTIVE_PROJECT_FILENAME).toBe('.pecot/config/projects/.active')
       expect(PECOT_GITIGNORE_FILENAME).toBe('.pecot/.gitignore')

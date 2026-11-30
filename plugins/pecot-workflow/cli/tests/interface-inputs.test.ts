@@ -34,8 +34,6 @@ const TARGET_MATCHERS: readonly TargetMatcher[] = [
 
 // 役割が対象そのものではない入力。名前か説明が対象に似るが、別の役割を持つので、明示の例外にする
 const ROLE_EXCEPTIONS: Readonly<Record<string, string>> = {
-  allow_existing_branch: '既存のブランチの再利用を許す印で、ブランチを指さない',
-  keep_branch: 'ブランチを残すかの印で、ブランチを指さない',
   develop_branch: '設定値としての開発ブランチ名。操作するブランチではない',
   release_branch: '設定値としてのリリースブランチ名。操作するブランチではない',
   base: 'PR の base。操作するブランチ（branch）とは別の役割',

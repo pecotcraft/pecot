@@ -1,4 +1,4 @@
-// 入力 `repo` と今の Git remote の不一致方針（FR-009a / FR-009b）の判定。ローカル Git を壊す操作は reject、GitHub 側の操作は warn にする。
+// 入力 `repo` と今の Git remote の食い違いの判定。食い違っても、警告を出して `repo` を採る（FR-009b）。
 // 判定だけの純粋な関数で、stderr への出力と終了は呼ぶ側が行う。
 
 import { globalRepositoryHint, hinted, placeholder } from './command-hint.js'
@@ -7,8 +7,6 @@ import { InvalidValueError } from './errors.js'
 import { pythonStringRepr } from './python-format.js'
 import { parseOwnerRepository, repositoryFullName, unreadableRemoteReason } from './repository-resolver.js'
 import type { RepositoryReference, ResolvedRepository, UnreadableRemote } from './repository-resolver.js'
-
-export type PolicyMode = 'reject' | 'warn'
 
 /**
 今の git remote からリポジトリを決められないときの 1 行目。branch delete の remote の確認も同じ行を出す
@@ -24,7 +22,6 @@ export interface PolicyInput {
   カレント Git remote からの解決結果。git の外・remote 無しは undefined
   */
   readonly resolved: ResolvedRepository | UnreadableRemote | undefined
-  readonly mode: PolicyMode
 }
 
 /**
@@ -39,7 +36,7 @@ export type PolicyOutcome
 /**
 止める原因の名前。commands の FailureKind の一部
 */
-export type PolicyFailure = 'git-unresolved' | 'invalid-input' | 'repo-mismatch'
+export type PolicyFailure = 'git-unresolved' | 'invalid-input'
 
 function exitWith(failure: PolicyFailure, ...stderr: readonly (string | HintedText)[]): PolicyOutcome {
   return { kind: 'exit', exitCode: 1, failure, stderr }
@@ -56,10 +53,10 @@ function parseExplicit(explicit: string): RepositoryReference | undefined {
 }
 
 /**
-入力 `repo` とカレント Git remote の不一致時の方針を判定する
+入力 `repo` とカレント Git remote の食い違いを判定する
 */
 export function applyRepositoryPolicy(input: PolicyInput): PolicyOutcome {
-  const { explicit, resolved, mode } = input
+  const { explicit, resolved } = input
 
   if (explicit === undefined) {
     const giveRepository = hinted`  give ${globalRepositoryHint(placeholder('owner/repo'))}`
@@ -91,13 +88,6 @@ export function applyRepositoryPolicy(input: PolicyInput): PolicyOutcome {
 
   const explicitName = repositoryFullName(explicitReference)
   const currentName = repositoryFullName(current)
-  if (mode === 'reject') {
-    return exitWith(
-      'repo-mismatch',
-      hinted`error: ${globalRepositoryHint()} ${explicitName} differs from the current Git remote (${currentName})`,
-      '  this command works only on the repository of the current Git remote',
-    )
-  }
   return {
     kind: 'proceed',
     adopted: explicitReference,

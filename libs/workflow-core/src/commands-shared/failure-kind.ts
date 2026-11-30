@@ -2,7 +2,6 @@
 // eslint-disable-next-line no-restricted-syntax -- 配列から型を作るための as const
 export const FAILURE_KINDS = [
   'invalid-input',
-  'aborted',
   'github-auth',
   'github-not-found',
   'github-rate-limit',
@@ -17,7 +16,6 @@ export const FAILURE_KINDS = [
   'already-exists',
   'repo-not-in-project',
   'repo-setting-missing',
-  'repo-mismatch',
   'git-unresolved',
   'not-ready',
   'order-conflict',
@@ -29,4 +27,9 @@ export const FAILURE_KINDS = [
   'other',
 ] as const
 
-export type FailureKind = typeof FAILURE_KINDS[number]
+/**
+確認の中止と、MCP の取り消し（cancel）の結果だけが使う kind。取り消しの応答はクライアントに届かないので、定義書の exit_status に書かない
+*/
+export const ABORTED_KIND = 'aborted'
+
+export type FailureKind = typeof FAILURE_KINDS[number] | typeof ABORTED_KIND

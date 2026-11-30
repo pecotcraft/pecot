@@ -5,6 +5,7 @@ import type { CallToolResult, JsonSchemaType, StandardSchemaWithJSON } from '@mo
 import { z } from 'zod'
 
 import type { CommonOutputKey } from '@pecot/workflow-core/commands-shared/command-definition.js'
+import { ABORTED_KIND } from '@pecot/workflow-core/commands-shared/failure-kind.js'
 import type { FailureKind } from '@pecot/workflow-core/commands-shared/failure-kind.js'
 import type { CommandIo } from '../commands/registry.js'
 import { USAGE_EXIT_CODE } from '@pecot/workflow-core/commands-shared/usage-error.js'
@@ -203,5 +204,5 @@ export function toRejectedResult(message: string): CallToolResult {
 中断（notifications/cancelled か接続の切断）で、本体を呼ばなかったか途中で止めた結果。応答はクライアントに届かない
 */
 export function toAbortedResult(): CallToolResult {
-  return toToolResult({ exitCode: 1, stdout: '', kind: 'aborted', message: 'cancelled' })
+  return toToolResult({ exitCode: 1, stdout: '', kind: ABORTED_KIND, message: 'cancelled' })
 }

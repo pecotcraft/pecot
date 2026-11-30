@@ -20,13 +20,9 @@ export const CONFIG_DIR = `${PECOT_DIR}/config`
 // CLI / hooks 専用の一時ファイル置き場
 export const TMP_DIR = `${PECOT_DIR}/tmp`
 
-// .pecot/ 配下の生成物を git 管理外にする ignore（hook と pecot worktree が生成）
+// .pecot/ 配下の生成物を git 管理外にする ignore（hook が生成）
 export const PECOT_GITIGNORE_FILENAME = `${PECOT_DIR}/.gitignore`
 
-// ワークツリー設定（symlink / setup_command）
-export const WORKTREE_CONFIG_FILENAME = `${CONFIG_DIR}/worktree-config.json`
-// ワークツリー作成時のコピー除外パターン（gitignore 形式）
-export const WORKTREE_IGNORE_FILENAME = `${CONFIG_DIR}/.worktreeignore`
 // フック設定
 export const HOOKS_CONFIG_FILENAME = `${CONFIG_DIR}/hooks-config.json`
 // アクティブなプロジェクト設定のポインタ

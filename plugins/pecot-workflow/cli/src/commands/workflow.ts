@@ -11,7 +11,7 @@ import { commandHint, hinted, inputNameHint } from '@pecot/workflow-core/command
 import { stopWith } from '@pecot/workflow-core/commands-shared/command-stop.js'
 import { directorySchema } from '@pecot/workflow-core/commands-shared/directory-option.js'
 import { parseOfficial } from './official-reads.js'
-import { COMMIT, settingNamesOf } from './official-reads-release.js'
+import { COMMIT, settingNamesOf } from './official-reads-workflow.js'
 import { createOutput } from '@pecot/workflow-core/commands-shared/output.js'
 import type { Operation, Output } from '@pecot/workflow-core/commands-shared/output.js'
 import { USAGE_EXIT_CODE } from '@pecot/workflow-core/commands-shared/usage-error.js'
