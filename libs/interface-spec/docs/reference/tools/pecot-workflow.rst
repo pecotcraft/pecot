@@ -37,4 +37,3 @@ GitHub Projects のボードと連携し、Issue の起票から実装・PR・�
      - Claude Code が ``context7`` に ``Authorization: Bearer`` で渡す Context7 の API キーです。Claude Code を起動する環境に置きます。キーが無いときはキー無しでつながりますが、接続元の IP ごとの小さい上限で止まります。GitHub Copilot CLI は読まず、つなぐときに Context7 へのサインインを求めます
    * - ``XDG_DATA_HOME``
      - プラグインを入れずにサーバを起動したとき、データを ``$XDG_DATA_HOME/pecot/pecot-workflow`` に置きます（未設定か絶対パスでなければ ``~/.local/share/pecot/pecot-workflow``）。プラグインとして入れたときは、クライアントのデータ置き場を使います
-

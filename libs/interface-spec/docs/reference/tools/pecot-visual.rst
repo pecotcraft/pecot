@@ -37,4 +37,3 @@ pecot-visual は、スライド・図・作業エビデンスを作成するた�
      - ``/etc/wsl.conf`` の ``[automount] root`` を既定から変えているときに、その値を設定します。ツールのパスの引数に渡した Windows 形式のパスを、WSL の中のパスへ変換するのに使います
    * - ``NODE_EXTRA_CA_CERTS``
      - 通信を復号するプロキシの配下で、プロキシの CA 証明書を PEM ファイルのパスで渡します。対象は Node のプロセス（npm・pnpm・Playwright の取得）です。テーマを git の URL から取るときは、git 自身の CA の設定が使われます
-

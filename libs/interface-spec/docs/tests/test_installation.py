@@ -20,12 +20,16 @@ def _registration() -> dict[str, list[str]]:
 
 
 def _package(plugin: str) -> tuple[str, str]:
-    servers = json.loads((REPO / "plugins" / plugin / ".mcp.json").read_text(encoding="utf-8"))["mcpServers"]
+    servers = json.loads((REPO / "plugins" / plugin / ".mcp.json").read_text(encoding="utf-8"))[
+        "mcpServers"
+    ]
     args = servers[plugin]["args"]
     return plugin, args[-1].rsplit("@", 1)[0]
 
 
-@allure.title("登録例のサーバ名とパッケージが、各プラグインの .mcp.json のサーバ名とパッケージに一致する")
+@allure.title(
+    "登録例のサーバ名とパッケージが、各プラグインの .mcp.json のサーバ名とパッケージに一致する"
+)
 def test_registration_matches_plugin_manifests() -> None:
     """インストールのページの、MCP のサーバの登録例のテストです。3 つのサーバ名とパッケージの名前が、各プラグインの `.mcp.json` と一致し、`--prefix=/` を付けて位置引数で渡すことを確認します。"""
     with allure.step("登録例とプラグインの .mcp.json を読む"):

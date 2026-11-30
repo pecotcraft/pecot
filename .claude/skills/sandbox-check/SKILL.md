@@ -7,7 +7,7 @@ description: pecot-workflow の変更を、検証用のリポ pecotcraft/pecot-s
 
 GitHub に書き込む変更は、マージの前に検証用のリポとボードで確かめます。このリポ（`pecotcraft/pecot`）の Issue・PR・ボードには、確かめのために何も作りません。
 
-### 試験環境の一覧
+## 試験環境の一覧
 
 | 名前 | 中身 |
 |:---|:---|
@@ -17,7 +17,7 @@ GitHub に書き込む変更は、マージの前に検証用のリポとボー�
 | 検証用の clone | `.pecot/work/<Issue番号>/pecot-sandbox/`。作業ツリーのツールを呼ぶ作業ディレクトリです |
 | 使い捨てのリポ | `pecotcraft/cuj-<Issue番号>-<乱数>`。pecot をまだ入れていないリポへの導入を、手順だけでたどる確かめに限って作ります。検証用には pecot が入っているので、この確かめに使えません。ボードは検証用のボードにつなぎます。終わったら、利用者の確認を得て消します |
 
-### 作業ツリーのツールを呼ぶ
+## 作業ツリーのツールを呼ぶ
 
 プラグインの MCP サーバは、npm に出した版です。直したツールを確かめるときは、作業ツリーで build したサーバを、[MCP Inspector](https://modelcontextprotocol.io/docs/tools/inspector) の CLI で起動して呼びます。
 
@@ -38,7 +38,7 @@ npx --prefix=/ -y @modelcontextprotocol/inspector@2.5.0 --cli \
 
 以下の手順の `<呼ぶ> <ツール> '<入力>'` は、この形で `--tool-name <ツール> --tool-args-json '<入力>'` を渡すことを指します。
 
-### 基本の流れ
+## 基本の流れ
 
 検証用に Issue・PR を作るときは、PR を 1 本作るだけの場合も、次の手順で進めます。`<作業ツリー>` は、直している worktree の絶対パスです。
 
@@ -80,7 +80,7 @@ sweep は、名前の形に合わないものと、検証用の `main`・設定�
 必須のチェックを足すときは、検証用の `ci.yml`・`codeql.yml` に、同じ名前のジョブを先に足します。検証用のこの 2 つは、チェックの名前を出すだけのスタブです。
 `sandbox-diff.sh` は、この 2 つの有無だけを比べ、ジョブの名前は比べません。
 
-#### sandbox-ops で比べる・片付ける
+### sandbox-ops で比べる・片付ける
 
 比べる（`sandbox-diff.sh`）のも片付ける（`sandbox-sweep.sh`）のも、検証用のリポの `.github/workflows/sandbox-ops.yml` が動かします。
 ワークフローは、このリポの `pecot-ref` の版を checkout して、スクリプトを動かします。公式の MCP の Actions のツールで起動し、job のログで結果を読みます。
@@ -111,7 +111,7 @@ token は、検証用のリポだけに入れた App `pecot-sandbox-ops` で作�
 
 検証用の `sandbox-ops.yml` は、このリポの dependabot が版を上げません。このリポの dependabot が、`actions/checkout` か `actions/create-github-app-token` の版を上げたとします。そのときは、検証用の `sandbox-ops.yml` も同じ版に上げる PR を作ります。
 
-#### ずれを直す
+### ずれを直す
 
 diff のログの項目の名前で、直し方が決まります。直したら、もう一度 diff で比べます。
 
@@ -123,7 +123,7 @@ diff のログの項目の名前で、直し方が決まります。直したら
 | `config-file`・`config-options / <欄>` | 検証用の `.pecot/config/` の設定ファイルを直す PR を、「基本の流れ」の手順 4・5 で作る。エージェントが `gh pr merge <番号> -R pecotcraft/pecot-sandbox` で merge queue に入れる |
 | `workflows / <ファイル>` | 検証用の `.github/workflows/` の写しを、このリポの `main` から作った形に直す PR を作る。作り方は「配る自動化を確かめる」の手順 5。`pecot-*:*:begin`〜`:end` の囲みの中は、雛形の既定のまま置く。エージェントが `gh pr merge <番号> -R pecotcraft/pecot-sandbox` で merge queue に入れる |
 
-### 直した pecot-workflow を動かす
+## 直した pecot-workflow を動かす
 
 スキル・フックの変更を確かめるときは、検証用の clone で子の Claude Code を起動し、作業ツリーのプラグインを読み込ませます。起動と出力の読み方は `agent-cli-check` スキルに従います。
 
@@ -136,7 +136,7 @@ claude --plugin-dir <作業ツリー>/plugins/pecot-workflow
 - 読み込んだプラグインでも、MCP サーバは `.mcp.json` の npm の版が動く。直したツールは「作業ツリーのツールを呼ぶ」の形で確かめる
 - スキル・エージェント・`hooks.json`・`.mcp.json` を直したら、`/reload-plugins` で読み直す。フックのスクリプトは読み直さなくてよい
 
-### 配る自動化を確かめる
+## 配る自動化を確かめる
 
 利用者に配る workflow は、このリポの `main` の `.github/workflows/` と同じ写しを、検証用の `main` にも置いています。`sandbox-diff.sh` は、テンプレートではなく、この 2 つの写しを比べます。
 
@@ -174,7 +174,7 @@ claude --plugin-dir <作業ツリー>/plugins/pecot-workflow
 
 定期の起動は検証用には届きません。検証用の写しは `schedule` を持ちません。このリポの Lambda（`.github/board-sync/`）は、`handler.mjs` がリポの ID を比べて、`pecotcraft/pecot` だけを起動します。
 
-#### 引き継ぎを確かめる
+### 引き継ぎを確かめる
 
 検証用には引き継ぎの写しもあるので、検証用で PR をマージすると、親 Epic に merge-diff が付きます。
 直した w-handoff と `pecot-handoff.yml` は、マージの前に、検証用の写しを一時的に替えて動かします。
@@ -185,7 +185,7 @@ claude --plugin-dir <作業ツリー>/plugins/pecot-workflow
 4. 写しを検証用の `main` に入れてから、検証用で PR をマージし、Epic と後続の Issue のコメントと実行の結果を読む
 5. 確かめの後に、写しをこのリポの `main` の `.github/workflows/pecot-handoff.yml` と同じ中身に戻す PR を入れる。その後、sandbox-ops の diff でずれが 0 件であることを確かめる
 
-### GitHub に書き込む処理の一覧
+## GitHub に書き込む処理の一覧
 
 スキルが GitHub に書く手と、配る workflow が書くものの一覧です。書く手と先に通すチェックの組は、`plugins/pecot-workflow/skills/w-help/references/github-write.md` の表にあります。
 pecot-workflow の MCP ツールで GitHub に書くのは、remote へ push する `pr_restack` だけです。「sweep」は sandbox-ops の sweep で片付くことを表します。
