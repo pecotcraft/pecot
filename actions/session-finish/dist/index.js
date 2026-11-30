@@ -7518,7 +7518,7 @@ function parsePullRequestReference(raw, baseRepository, options = {}) {
     return parseIssueReference(raw, baseRepository, options);
 }
 
-// ブランチ名の読み取り。session_start が作る名前は、末尾が `/Issue番号` になる。
+// ブランチ名の読み取り。Issue に紐づくブランチの名前は、末尾が `/<Issue番号>` になる。
 /**
 ブランチ名の末尾の Issue 番号。末尾が数字だけの区切りでなければ undefined
 */
