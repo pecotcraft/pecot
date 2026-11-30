@@ -107,18 +107,18 @@ describe.each(['w-active', 'w-quick'])('%s の手順', (name) => {
     })
   })
 
-  it('計画ドラフトの Step は、計画の投稿より前に、参照の clarify に従って曖昧な点を AskUserQuestion で聞く', async () => {
-    await explains('計画ドラフトの Step のテストです。計画の投稿より前に、参照先の `plan-clarify.md` に従って曖昧な点を `AskUserQuestion` で質問する手順が書かれ、リンク先のファイルが存在することを確認します。')
+  it('計画ドラフトの Step は、計画の投稿より前に、参照の clarify に従って曖昧な点を利用者に聞く', async () => {
+    await explains('計画ドラフトの Step のテストです。計画の投稿より前に、参照先の `plan-clarify.md` に従って曖昧な点を利用者に質問する手順が書かれ、リンク先のファイルが存在することを確認します。')
     const { draft, draftBody, link } = await step('計画ドラフトの Step の本文を取り出す', () => {
       const draft = titleIndex(headings, '計画ドラフト')
       const draftBody = sectionBody(text, draft)
       const link = '../w-help/references/plan-clarify.md'
       return { draft, draftBody, link }
     })
-    await step('計画ドラフトの Step は、計画の投稿より前に、参照の clarify に従って曖昧な点を AskUserQuestion で聞くことを確かめる', () => {
+    await step('計画ドラフトの Step は、計画の投稿より前に、参照の clarify に従って曖昧な点を利用者に聞くことを確かめる', () => {
       expect(draft).toBeLessThan(titleIndex(headings, '計画の投稿'))
       expect(draftBody).toContain(`](${link}) に従って clarify を行う`)
-      expect(draftBody).toContain('Issue と依頼の曖昧な点を AskUserQuestion で聞き、答えを受けるたびに、できたファイルへ書く')
+      expect(draftBody).toContain('Issue と依頼の曖昧な点を利用者に聞き、答えを受けるたびに、できたファイルへ書く')
       expect(draftBody.indexOf('clarify を行う')).toBeLessThan(draftBody.indexOf('テンプレの見出しと規則のとおりに計画を書く'))
       expect(existsSync(path.join(pluginRoot, 'skills', name, link))).toBe(true)
     })

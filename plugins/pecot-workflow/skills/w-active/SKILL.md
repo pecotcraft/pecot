@@ -90,7 +90,7 @@ Issue の Tasks / Acceptance を起点に、変更対象のファイル・既存
 
 pecot-workflow の MCP サーバの resource `pecot-template://comment/plan` を読み、plan テンプレのファイルを作る。frontmatter の `owner`・`repo`・`issue_number` には、active Issue を書く。
 
-計画を書く前に、[`w-help/references/plan-clarify.md`](../w-help/references/plan-clarify.md) に従って clarify を行う。Issue と依頼の曖昧な点を AskUserQuestion で聞き、答えを受けるたびに、できたファイルへ書く。
+計画を書く前に、[`w-help/references/plan-clarify.md`](../w-help/references/plan-clarify.md) に従って clarify を行う。Issue と依頼の曖昧な点を利用者に聞き、答えを受けるたびに、できたファイルへ書く。
 
 できたファイルに、テンプレの見出しと規則のとおりに計画を書く。
 
