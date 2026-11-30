@@ -120,6 +120,14 @@ describe('claudeWorktreeBranch', () => {
     })
   })
 
+  it('git リポジトリの外では、undefined を返す', async () => {
+    await explains('Claude Code の worktree のブランチを求める `claudeWorktreeBranch` のテストです。git リポジトリの外では、例外を投げずに `undefined` を返すことを確認します。')
+    const branch = stepSync('git リポジトリの外で、戻り先のブランチを求める', () => claudeWorktreeBranch(makeTemporaryDirectory()))
+    stepSync('undefined であることを確かめる', () => {
+      expect(branch).toBeUndefined()
+    })
+  })
+
   it.for([
     { name: 'wt2', parent: 'wt2' },
     { name: 'base', parent: 'base' },
