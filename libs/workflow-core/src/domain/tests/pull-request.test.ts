@@ -54,6 +54,7 @@ describe('extractClosingIssueNumbers', () => {
     ['- 項目\n\n    Closes #1', [1]],
     ['```\n    ```\nCloses #1\n```\nCloses #2', [2]],
     ['```\r\nCloses #1\r\n```\r\nCloses #2', [2]],
+    ['<!--\n```\n-->\nCloses #1', [1]],
   ])('本文 %j から、閉じる Issue の番号を取り出す', async (body, expected) => {
     await explains('PR の本文から、マージ時に閉じる Issue の番号を取り出す、`extractClosingIssueNumbers` のテストです。本文に `Closes #123` などのキーワードと Issue の番号がある場合に、その番号を重複なく出現順に返し、コードの中や別のリポジトリの参照は含めないことを確認します。')
     stepSync('extractClosingIssueNumbers を呼び、結果を比べる', () => {
