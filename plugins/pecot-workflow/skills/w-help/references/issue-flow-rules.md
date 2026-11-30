@@ -113,11 +113,11 @@ security alert の Tracker は、このテンプレを通らない。本文は p
 計画起票（w-backlog / w-ready / w-issueize）は、型の既定の status で起票する。置く列は、frontmatter の `project_fields` に書く。
 既定は task/bug=ready（`blocked_by` があれば blocked）、epic=backlog、tracker=backlog。
 `issue_check` は、型の既定以外の status を外れとして返す。
-これらは未着手の置き場であり、着手時に `session_start` がボード Status を active に設定する。
+これらは未着手の置き場であり、着手時にスキルがカードを `Active` へ動かす。手順は [`github-write.md`](./github-write.md) の「作業を始める」。
 
 テンプレートを通さない自由形式の起票（w-quick・w-breakdown）も、task/bug を型の既定の status で起票する。
-即着手フロー（w-quick）は、起票の直後に `session_start` を呼び、`session_start` がボード Status を active にする。
-active を設定する担い手は、どの起票でも `session_start` だけ。
+即着手フロー（w-quick）も、起票の直後に同じ手順でカードを `Active` へ動かす。
+`Active` へ動かすのは、どの起票でも「作業を始める」の手順だけ。
 
 ## 5. セッションスコープ（着手前の前提）
 
@@ -126,7 +126,7 @@ pecot は **1 WT = 1 セッション = 1 Issue = 1 リポ** を前提に状態�
 作業中の Issue の求め方:
 
 - git の remote（origin、無ければ最初）のリポと、ブランチ名の末尾の `/<番号>` から求める。ファイルには記録しない
-- ブランチ名は、pecot-workflow の MCP ツール `session_start` が `<名前>/<Issue番号>` の形で作る
+- Issue に紐づくブランチの名前は、末尾が `/<Issue番号>` になる。名前はスキルの指示で組み、`branch_check` が確かめる
 - remote が無い、または末尾が番号でない（`main` など）ときは、作業中の Issue は無い。ボード Status 列の Active とは別レイヤ。詳細は [`flags.md`](./flags.md)。
 
 ツールのガード（この表が最終の基準）は次のとおり。
