@@ -117,18 +117,28 @@ push の前なので、タグと commit は残らない。原因で分ける。
 
 リリースは成立している。nx が失敗しても `release-land.sh` が `main` への取り込みを済ませるので、`release.yml` は起動し直さない。
 
-1. Release が無ければ作る
+1. Release があるかを、公式の MCP の `get_release_by_tag` で確かめる。無ければ、下の「Release を作ってもらう」に従う
 2. publish だけをやり直す。公式の MCP の `actions_run_trigger` の `run_workflow` で起動する
    - 引数は `workflow_id: "publish-npm.yml"`・`ref: "<tag>"`・`inputs: {"tag": "<tag>"}` にする
 
 publish target は、HEAD のタグで冪等かを決める。Release に同じ名前の tgz があれば上書きし、公開済みの版は既出として成功で終える。
+
+#### Release を作ってもらう
+
+Release は、ユーザーに作ってもらう。公式の MCP の Release のツールは読むだけで、エージェントには作る手段が無い。
+
+1. タグの名前と、その版の CHANGELOG の節を、ユーザーに示す。節は、その project の `CHANGELOG.md` から、タグの commit の時点のものを読む
+2. ユーザーに、次のどちらかで作ってもらう
+   - GitHub の画面の「Draft a new release」で、今あるタグを選び、CHANGELOG の節を本文に貼る
+   - 端末で、節を書いたファイルを渡して `gh release create <tag> --verify-tag --notes-file <ファイル>` を打つ
+3. `get_release_by_tag` で Release ができたことを確かめてから、publish の起動へ進む
 
 ### push の後の 401
 
 App のトークンは 1 時間で切れる。
 push の後の Release の作成や publish の起動で 401 になっても、タグと release commit は残る。
 
-- land のログに `landed:` の行があれば、`main` への取り込みも済んでいる。Release が無ければ作り、「publish だけの失敗」と同じにやり直す
+- land のログに `landed:` の行があれば、`main` への取り込みも済んでいる。「publish だけの失敗」と同じにやり直す
 - land も 401 で止まったときは、下の「land で止まった」に従う
 
 ### land で止まった

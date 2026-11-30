@@ -158,7 +158,7 @@ describe('session_finish', () => {
     workspace.git(['worktree', 'add', '-q', worktree, BRANCH])
     const outcome = await finish(workspace, {}, worktree)
     await step('結果と手元を確かめる', () => {
-      expect(outcome.structured['warnings']).toEqual(['cannot determine the branch to return to in this worktree; skipped local cleanup'])
+      expect(outcome.structured['warnings']).toEqual(['cannot determine the branch to return to in this worktree; skipped local cleanup\n  switch to the branch you keep in this worktree, pull the develop branch, then delete the merged branch with git branch -D'])
       expect(outcome.structured).not.toHaveProperty('currentBranch')
       expect(currentBranch(workspace, worktree)).toBe(BRANCH)
       expect(hasBranch(workspace)).toBe(true)

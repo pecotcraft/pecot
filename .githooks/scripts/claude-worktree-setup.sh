@@ -6,7 +6,11 @@ INPUT=$(cat)
 SOURCE=$(printf '%s' "$INPUT" | jq -r '.source // "" | strings' 2>/dev/null) || SOURCE=""
 [ "$SOURCE" = "compact" ] && exit 0
 
-WORKTREE="${CLAUDE_PROJECT_DIR:-}"
+# 途中で worktree に入ったセッションでは、CLAUDE_PROJECT_DIR が main の checkout のままで、worktree は入力の cwd に入る
+CWD=$(printf '%s' "$INPUT" | jq -r '.cwd // "" | strings' 2>/dev/null) || CWD=""
+WORKTREE=""
+[ -n "$CWD" ] && WORKTREE=$(git -C "$CWD" rev-parse --show-toplevel 2>/dev/null)
+[ -n "$WORKTREE" ] || WORKTREE="${CLAUDE_PROJECT_DIR:-}"
 [ -n "$WORKTREE" ] || exit 0
 
 WORKTREE_PARENT="${WORKTREE%/*}"

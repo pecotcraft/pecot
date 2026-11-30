@@ -107,7 +107,7 @@ function resolveCheckoutTarget(cwd: string, config: Readonly<ProjectConfig>, loc
   try {
     if (isWorktreeEnvironment(cwd)) {
       const worktreeBranch = claudeWorktreeBranch(cwd)
-      if (worktreeBranch === undefined) out.warning('cannot determine the branch to return to in this worktree; skipped local cleanup')
+      if (worktreeBranch === undefined) out.warning('cannot determine the branch to return to in this worktree; skipped local cleanup\nswitch to the branch you keep in this worktree, pull the develop branch, then delete the merged branch with git branch -D')
       return worktreeBranch
     }
     const developBranch = getDevelopBranch(config, location.owner, location.repository)

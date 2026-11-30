@@ -34,11 +34,20 @@ def _add_worktree(git, repo: Path, path: Path) -> Path:
 
 
 def _run(
-    run_script: RunScript, tmp_path: Path, project_dir: Path, *, source: str = "startup", **env: str
+    run_script: RunScript,
+    tmp_path: Path,
+    project_dir: Path,
+    *,
+    source: str = "startup",
+    cwd: Path | None = None,
+    **env: str,
 ) -> subprocess.CompletedProcess:
+    hook_input = {"hook_event_name": "SessionStart", "source": source}
+    if cwd is not None:
+        hook_input["cwd"] = str(cwd)
     return run_script(
         _SCRIPT,
-        stdin=json.dumps({"hook_event_name": "SessionStart", "source": source}),
+        stdin=json.dumps(hook_input),
         env={"CLAUDE_PROJECT_DIR": str(project_dir), "SETUP_RUNS": str(tmp_path / "runs"), **env},
     )
 
@@ -68,6 +77,45 @@ def test_runs_setup_once_in_claude_worktree(
         assert result.returncode == 0, result.stderr
         assert _runs(tmp_path) == [str(worktree)]
         assert (_git_dir(git, worktree) / "pecot-worktree-setup").exists()
+        assert result.stdout == "note: ran the worktree setup command: bash setup.sh\n"
+
+
+@allure.title(
+    "CLAUDE_PROJECT_DIR が main の作業ツリーでも、入力の cwd が worktree の中なら、worktree のルートで setup.sh を流す"
+)
+def test_runs_setup_when_only_cwd_points_at_worktree(
+    tmp_path: Path, main_repo: Path, git, run_script: RunScript
+) -> None:
+    """セッションの途中で worktree に入った場合のテストです。`CLAUDE_PROJECT_DIR` が main の作業ツリーでも、入力の `cwd` が worktree の中なら、worktree のルートで setup が 1 回実行されることを確認します。"""
+    worktree = _add_worktree(git, main_repo, main_repo / ".claude" / "worktrees" / "w1")
+    sub = worktree / "sub"
+    sub.mkdir()
+
+    result = _run(run_script, tmp_path, main_repo, cwd=sub)
+
+    with allure.step("実行の記録・印・出力を確かめる"):
+        assert result.returncode == 0, result.stderr
+        assert _runs(tmp_path) == [str(worktree)]
+        assert (_git_dir(git, worktree) / "pecot-worktree-setup").exists()
+        assert result.stdout == "note: ran the worktree setup command: bash setup.sh\n"
+
+
+@allure.title(
+    "入力の cwd が git の外でも、CLAUDE_PROJECT_DIR が worktree なら、worktree のルートで setup.sh を流す"
+)
+def test_falls_back_to_project_dir_when_cwd_is_outside_git(
+    tmp_path: Path, main_repo: Path, git, run_script: RunScript
+) -> None:
+    """入力の `cwd` から worktree を求められない場合のテストです。`cwd` が git のリポジトリの外を指すときに、`CLAUDE_PROJECT_DIR` の worktree のルートで `bash setup.sh` が実行されることを確認します。"""
+    worktree = _add_worktree(git, main_repo, main_repo / ".claude" / "worktrees" / "w1")
+    outside = tmp_path / "outside"
+    outside.mkdir()
+
+    result = _run(run_script, tmp_path, worktree, cwd=outside)
+
+    with allure.step("実行の記録と出力を確かめる"):
+        assert result.returncode == 0, result.stderr
+        assert _runs(tmp_path) == [str(worktree)]
         assert result.stdout == "note: ran the worktree setup command: bash setup.sh\n"
 
 
