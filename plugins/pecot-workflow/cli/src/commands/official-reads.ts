@@ -14,6 +14,34 @@ import type { RepositoryReference } from '@pecot/workflow-core/domain/repository
 import { CommandExit } from '@pecot/workflow-core/commands-shared/command-definition.js'
 import type { Output } from '@pecot/workflow-core/commands-shared/output.js'
 
+// --- structuredContent と content の text の 2 つの形 ---
+
+function rejected(error: z.ZodError, context: z.RefinementCtx): never {
+  for (const issue of error.issues) context.addIssue({ code: 'custom', message: issue.message, path: issue.path })
+  return z.NEVER
+}
+
+function forwarded<T>(parsed: z.ZodSafeParseResult<T>, context: z.RefinementCtx): T {
+  return parsed.success ? parsed.data : rejected(parsed.error, context)
+}
+
+/**
+isText が真なら text で確かめ、wrap で structuredContent の形に包み直してから structured で確かめる。偽なら structured だけで確かめる。
+誤りの path は渡した値のまま
+*/
+function textOrStructured<T extends z.ZodType, S extends z.ZodType>(isText: (value: unknown) => boolean, text: T, wrap: (value: z.output<T>) => unknown, structured: S): z.ZodPipe<z.ZodUnknown, z.ZodTransform<z.output<S>>> {
+  return z.unknown().transform((value, context): z.output<S> => {
+    if (!isText(value)) return forwarded(structured.safeParse(value), context)
+    const parsed = text.safeParse(value)
+    return parsed.success ? forwarded(structured.safeParse(wrap(parsed.data)), context) : rejected(parsed.error, context)
+  })
+}
+
+// get_comments・get_sub_issues の text の形は配列か null（Go の nil の slice）
+function isList(value: unknown): boolean {
+  return value === null || Array.isArray(value)
+}
+
 // --- issue_read（get_comments）---
 
 const COMMENT = z.looseObject({
@@ -23,12 +51,12 @@ const COMMENT = z.looseObject({
   user: z.looseObject({ login: z.string() }).nullable().optional(),
 })
 
+const COMMENTS = z.array(COMMENT).nullable()
+
 /**
-issue_read（method: get_comments）の structuredContent
+issue_read（method: get_comments）の structuredContent か、content の text の JSON
 */
-export const ISSUE_READ_COMMENTS = z.looseObject({
-  comments: z.array(COMMENT).nullable().optional(),
-})
+export const ISSUE_READ_COMMENTS = textOrStructured(isList, COMMENTS, comments => ({ comments }), z.looseObject({ comments: COMMENTS.optional() }))
 
 // --- issue_read（get）---
 
@@ -44,16 +72,28 @@ const ISSUE = z.looseObject({
   title: z.string(),
   state: z.string(),
   body: z.string().optional(),
-  html_url: z.string(),
+  html_url: z.string().refine(url => referenceFromUrl(url) !== undefined, { error: issue => `not an Issue URL: ${String(issue.input)}` }),
   closed_by_pull_requests: z.looseObject({
     references: z.array(CLOSING_PULL_REQUEST).nullable().optional(),
   }).nullable().optional(),
 })
 
+// get の text の形は Issue の object。MinimalIssue は鍵 issue と method を持たない
+function isIssueText(value: unknown): boolean {
+  return typeof value === 'object' && value !== null && !Array.isArray(value) && !Object.hasOwn(value, 'issue') && !Object.hasOwn(value, 'method')
+}
+
 /**
-issue_read（method: get）の structuredContent
+issue_read（method: get）の structuredContent か、content の text の JSON を、issue の schema で確かめる。text の形は { issue } に包み直す
 */
-export const ISSUE_READ_GET = z.looseObject({ issue: ISSUE })
+export function issueGetResult<I extends z.ZodType>(issue: I): z.ZodPipe<z.ZodUnknown, z.ZodTransform<z.output<z.ZodObject<{ issue: I }, z.core.$loose>>>> {
+  return textOrStructured(isIssueText, issue, value => ({ issue: value }), z.looseObject({ issue }))
+}
+
+/**
+issue_read（method: get）の structuredContent か、content の text の JSON
+*/
+export const ISSUE_READ_GET = issueGetResult(ISSUE)
 
 export type IssueReadGet = z.infer<typeof ISSUE_READ_GET>
 
@@ -115,12 +155,12 @@ const SUB_ISSUE = z.looseObject({
   state: z.string().nullable().optional(),
 }).nullable()
 
+const SUB_ISSUES = z.array(SUB_ISSUE).nullable()
+
 /**
-issue_read（method: get_sub_issues）の structuredContent
+issue_read（method: get_sub_issues）の structuredContent か、content の text の JSON
 */
-export const ISSUE_READ_SUB_ISSUES = z.looseObject({
-  sub_issues: z.array(SUB_ISSUE).nullable().optional(),
-})
+export const ISSUE_READ_SUB_ISSUES = textOrStructured(isList, SUB_ISSUES, sub_issues => ({ sub_issues }), z.looseObject({ sub_issues: SUB_ISSUES.optional() }))
 
 export type IssueReadSubIssues = z.infer<typeof ISSUE_READ_SUB_ISSUES>
 
@@ -159,15 +199,6 @@ const PROJECT_ITEM = z.looseObject({
   fields: z.array(ITEM_FIELD).nullable().optional(),
 })
 
-function rejected(error: z.ZodError, context: z.RefinementCtx): never {
-  for (const issue of error.issues) context.addIssue({ code: 'custom', message: issue.message, path: issue.path })
-  return z.NEVER
-}
-
-function forwarded<T>(parsed: z.ZodSafeParseResult<T>, context: z.RefinementCtx): T {
-  return parsed.success ? parsed.data : rejected(parsed.error, context)
-}
-
 const RECORD = z.record(z.string(), z.unknown())
 
 /**
@@ -175,16 +206,14 @@ projects_list の 1 ページを、値の key が配列か null なら text の�
 text の形は { ...rest, [key]: { [key], pageInfo } } に包み直す。誤りの path は渡した値のまま
 */
 export function pageResult<N extends z.ZodType>(key: string, nested: N, flat: z.ZodType<Readonly<Record<string, unknown>>>): z.ZodPipe<z.ZodUnknown, z.ZodTransform<z.output<N>>> {
-  return z.unknown().transform((value, context): z.output<N> => {
+  const isFlat = (value: unknown): boolean => {
     const record = RECORD.safeParse(value)
-    const inner = record.success ? new Map(Object.entries(record.data)).get(key) : undefined
-    if (inner !== null && !Array.isArray(inner)) return forwarded(nested.safeParse(value), context)
-    const page = flat.safeParse(value)
-    if (!page.success) return rejected(page.error, context)
-    const { [key]: list, pageInfo, ...rest } = page.data
-    const wrapped = { ...rest, [key]: { [key]: list, ...pageInfo !== undefined && { pageInfo } } }
-    return forwarded(nested.safeParse(wrapped), context)
-  })
+    return record.success && isList(new Map(Object.entries(record.data)).get(key))
+  }
+  return textOrStructured(isFlat, flat, (page) => {
+    const { [key]: list, pageInfo, ...rest } = page
+    return { ...rest, [key]: { [key]: list, ...pageInfo !== undefined && { pageInfo } } }
+  }, nested)
 }
 
 const NESTED_ITEMS = z.looseObject({ items: z.array(PROJECT_ITEM).nullable().optional() })
