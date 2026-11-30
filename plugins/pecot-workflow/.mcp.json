@@ -5,7 +5,7 @@
       "args": [
         "--prefix=${CLAUDE_PLUGIN_DATA}",
         "-y",
-        "@pecot/workflow-mcp@13.1.0"
+        "@pecot/workflow-mcp@13.1.1"
       ]
     },
     "context7": {

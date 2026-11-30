@@ -1,3 +1,25 @@
+## 13.1.1 (2026-11-30)
+
+### 🩹 Fixes
+
+- チェックのツールが、`issue_read` の `get`・`get_comments`・`get_sub_issues` の結果を、`content` の text の形でも受けるようにした。 ([#977](https://github.com/pecotcraft/pecot/pull/977), [#960](https://github.com/pecotcraft/pecot/issues/960))
+- w-active・w-quick の計画の前の clarify は、AskUserQuestion をやめ、決定のカードで 1 問ずつ聞き、答えを受けてから次へ進む。 ([#978](https://github.com/pecotcraft/pecot/pull/978), [#971](https://github.com/pecotcraft/pecot/issues/971))
+  答えは利用者自身の答えだけを受け、c-coordinate は clarify の質問で待つスレッドを推奨どおりに再開させない。
+
+- `worktree_add` は、Claude Code が `.claude/worktrees/` に作った worktree を、新しい worktree に写さなくなった。 ([#973](https://github.com/pecotcraft/pecot/pull/973), [#972](https://github.com/pecotcraft/pecot/issues/972))
+  `.worktreeignore` の中身によらず除くので、今の `.worktreeignore` を直す必要は無い。
+
+- GitHub 公式の MCP を、全部の toolset を開く `/x/all` に features を付けた URL 1 本でつなぐ。 ([#984](https://github.com/pecotcraft/pecot/pull/984), [#983](https://github.com/pecotcraft/pecot/issues/983))
+  pecot-c の README の入れ方に、コネクタの名前 `GitHub-projects` と URL を書いた。
+
+- ブランチ名を読み取る処理のコメントと w-help の参照を、今のブランチ名の組み方とカードの動かし方に合わせた。 ([#975](https://github.com/pecotcraft/pecot/pull/975), [#952](https://github.com/pecotcraft/pecot/issues/952))
+- 本文の検証と `Closes #N` の探索が、コードブロックを GitHub と同じ形（CommonMark と GFM）で見つけるようにした。 ([#979](https://github.com/pecotcraft/pecot/pull/979), [#956](https://github.com/pecotcraft/pecot/issues/956))
+  4 個以上の空白かタブで字下げした ```` ``` ```` の行を、フェンスとして読まない。
+
+### ❤️ Thank You
+
+- Kohei Hayakawa @kouhei0831
+
 ## 13.1.0 (2026-11-30)
 
 ### 🚀 Features

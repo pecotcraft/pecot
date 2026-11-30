@@ -25,14 +25,14 @@
 
 ## Phase 1: プロジェクト指示とプラグインの線を引く（US1, P1）
 
-**Goal**: 今のプロジェクト指示の文を 1 つずつ、スキルへ移すものと、固有の値として残すものに振り分ける（FR-001・FR-005・FR-006）
+**Goal**: 今のプロジェクト指示の文を 1 つずつ、スキルへ移すものと、プロジェクト指示から外して出どころから読む値に振り分ける（FR-001・FR-005・FR-006）
 
 **Independent Test**: 振り分けの一覧に、行き先の無い文が 0 件で、スキルへ移す文に固有の名前が無い（SC-001）
 
 - [ ] T001 [US1] 今のプロジェクト指示の全文を、文ごとに 1 行にして `specs/031-pecot-coordinator/verification/project-instructions.md` に写す。写した日付を添える
-- [ ] T002 [US1] 各文に、行き先（スキルへ移す・固有の値）と理由を書く in `specs/031-pecot-coordinator/verification/project-instructions.md`
+- [ ] T002 [US1] 各文に、行き先（スキルへ移す・出どころから読む値）と理由を書く in `specs/031-pecot-coordinator/verification/project-instructions.md`
 - [ ] T003 [US1] スキルへ移す文から、このリポ・利用者・端末に固有の名前を抜き出して値に分け、文を書き直す in `specs/031-pecot-coordinator/verification/project-instructions.md`
-- [ ] T004 [US1] 値の一覧を確定する。「未定」の値（クラウドのスレッドの上限など）は利用者に確かめて決め、`specs/031-pecot-coordinator/contracts/project-instruction-values.md` に書く
+- [ ] T004 [US1] 値の一覧を確定する。「未定」の値（クラウドのスレッドの上限など）は利用者に確かめて決め、`specs/031-pecot-coordinator/contracts/project-values.md` に書く
 - [ ] T005 [US1] 行き先の無い文と、固有の名前が残るスキルへ移す文を数え、0 件であることを `specs/031-pecot-coordinator/verification/project-instructions.md` の末尾に書く
 
 ---
@@ -301,7 +301,7 @@
 - [x] T154 [US6] `plugins/pecot-workflow/CONTRIBUTING.md` の「3. 試験環境」の揃える・片付ける手順を、このリポの `sandbox-ops.yml` を公式の MCP で起動する形に書き換える（FR-022）
 - [x] T155 [US6] version plan を足す
 - [x] T156 [US6] `specs/031-pecot-coordinator/verification/feature-inventory.md` の一覧と、作り替えた後のツール・action を突き合わせ、使えなくなった機能が 0 件（ブランチの削除を除く）かを書く（SC-007）
-- [ ] T157 [US6] CUJ: クラウドのスレッドから、CONTRIBUTING の手順で sandbox を揃え、題の形で見分けて片付ける
+- [x] T157 [US6] CUJ: クラウドのスレッドから、CONTRIBUTING の手順で sandbox を揃え、題の形で見分けて片付ける
 
 ---
 
@@ -335,18 +335,18 @@
 
 ## Phase 14: クラウドのスレッドで流れを確かめ、このリポのプロジェクト指示を書き直す（US8, P3）
 
-**Goal**: claude.ai に入れたプラグインで、coordinator とクラウドのスレッドが pecot の流れを最後まで進め、このリポのプロジェクト指示が固有の値だけになる（SC-003・SC-009〜SC-012）
+**Goal**: claude.ai に入れたプラグインで、coordinator とクラウドのスレッドが pecot の流れを最後まで進め、このリポのプロジェクト指示から pecot の値と流れの文が外れる（SC-003・SC-009〜SC-012）
 
 **Independent Test**: coordinator が起動したクラウドのスレッドが、pecot-workflow を直す Issue を着手から PR のマージ待ちまで進め、sandbox への確かめを VM の中から流す
 
-- [ ] T172 [US8] 利用者に、4 つのプラグインと `actions` のリリースを頼む。エージェントがリリースのワークフローを起動する
-- [ ] T173 [US8] 利用者に claude.ai の Add marketplace で 4 つのプラグインを入れてもらい、拒まれたものが 0 件かを `specs/031-pecot-coordinator/verification/cloud-flow.md` に書く（SC-003）
-- [ ] T174 [US8] このリポのプロジェクト指示を、Phase 1 の値の一覧の形で書き直した案を `specs/031-pecot-coordinator/verification/cloud-flow.md` に書き、利用者に claude.ai の設定へ貼ってもらう
-- [ ] T175 [US8] 書き直したプロジェクト指示で coordinator に割り振りを頼み、書き直す前と同じ判断になるかと、利用者が答えた質問の数を書く（SC-011・SC-012）
-- [ ] T176 [US8] coordinator が起動したクラウドのスレッドに pecot-workflow を直す Issue を進めさせ、着手から PR のマージ待ちまでの流れを書く。本文・欄・Development 欄・blocked-by を、手元のスレッドで流したものと比べる（SC-006）
-- [ ] T177 [US8] そのスレッドで、sandbox への確かめを VM の中から最後まで流し、結果を書く（SC-010）
-- [ ] T178 [US8] 利用者に、sandbox を扱う claude.ai のプロジェクトを作ってもらう。手順は画面の場所とボタンの名前まで書いて渡す
-- [ ] T179 [US8] このリポ以外のプロジェクト（sandbox のプロジェクト）で、プラグインと値だけのプロジェクト指示で US7 の確かめを流し、結果を書く（SC-009）
+- [x] T172 [US8] 利用者に、4 つのプラグインと `actions` のリリースを頼む。エージェントがリリースのワークフローを起動する
+- [x] T173 [US8] 利用者に claude.ai の Add marketplace で 4 つのプラグインを入れてもらい、拒まれたものが 0 件かを `specs/031-pecot-coordinator/verification/cloud-flow.md` に書く（SC-003）
+- [x] T174 [US8] coordinator が、このリポのプロジェクトのプロジェクト指示から、pecot の値の表と pecot 共通の流れの文を外す。外した文を `specs/031-pecot-coordinator/verification/cloud-flow.md` に書く（#987）
+- [x] T175 [US8] 外した後のプロジェクト指示で coordinator に割り振りを頼み、書き直す前と同じ判断になるかと、利用者が答えた質問の数を書く（SC-011・SC-012）
+- [x] T176 [US8] coordinator が起動したクラウドのスレッドに pecot-workflow を直す Issue を進めさせ、着手から PR のマージ待ちまでの流れを書く。本文・欄・Development 欄・blocked-by を、手元のスレッドで流したものと比べる（SC-006）
+- [x] T177 [US8] そのスレッドで、sandbox への確かめを VM の中から最後まで流し、結果を書く（SC-010）
+- [x] T178 [US8] （外した）利用者に、sandbox を扱う claude.ai のプロジェクトを作ってもらう。手順は画面の場所とボタンの名前まで書いて渡す。利用者の決め（2026-11-30）で、別のプロジェクトは作らず、#801 のスレッドから sandbox を操作して T179 を確かめる
+- [x] T179 [US8] このリポ以外のプロジェクト（sandbox のプロジェクト）で、プラグインと、pecot の値を書かないプロジェクト指示で US7 の確かめを流し、結果を書く（SC-009）
 
 ---
 
