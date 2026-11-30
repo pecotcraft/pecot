@@ -141,16 +141,17 @@ pecot-workflow の MCP ツール `workflow_doctor`（`name: "auto"`）で、そ�
 
 `label` は、`get_label` の結果を `result` に、誤りの文を `error` に入れます。ラベルが無いときは `error` です。
 
-| 項目 | 足りないとき |
-|---|---|
-| 雛形と版 | `missing`・`outdated`。更新は「雛形を更新する」の節 |
-| 変数と secret | `missing`。3 の表の名前 |
-| 起動ラベル | `missing: label <名前>`。7 で作る |
-| 設定の Status | `missing: project config fields.status`。4・5 で直す |
-| 待ちの値 | `missing: Status option Needs Attention`。4 で直す |
-| 既定の自動化 | `disabled: project workflow <名前>`。ボードの右上の「…」の「Workflows」で、その名前を有効にする |
-| CI の名前 | `missing: workflow named <名前>`。8 の囲みを直す。`disabled: workflow <名前>` は、Actions の画面で止められている CI だ |
-| App の権限 | いつも `skipped: GitHub App permissions`。「App の権限を確かめる」の節 |
+| 項目 | `name` | 足りないときの `state` と直し方 |
+|---|---|---|
+| 雛形と版 | 雛形の置き先・`workflow template auto` | `missing`・`outdated`。更新は「雛形を更新する」の節 |
+| 変数と secret | 3 の表の名前 | `missing` |
+| 起動ラベル | `label <名前>` | `missing`。7 で作る |
+| 設定の Status | `project config fields.status` | `missing`。4・5 で直す |
+| 待ちの値 | `Status option Needs Attention` | `missing`。4 で直す |
+| 既定の自動化 | `project workflow <名前>` | `disabled`。ボードの右上の「…」の「Workflows」で、その名前を有効にする |
+| CI の名前 | `workflow named <名前>` | `missing`。8 の囲みを直す |
+| CI が止められている | `workflow <名前>` | `disabled`。Actions の画面で止められている CI だ |
+| App の権限 | `GitHub App permissions` | いつも `skipped`。「App の権限を確かめる」の節 |
 
 - `missing`・`outdated`・`disabled` が 1 つでもあると、失敗を返す。`skipped` は、読めなかった項目で、足りないと数えない
 - github-ops を動かせないときは、変数と secret・起動ラベル・既定の自動化が `skipped` になる。`warnings` が、更新するか起動し直すかを案内する
