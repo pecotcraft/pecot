@@ -25,7 +25,7 @@
 |---|---|
 | coordinator | claude.ai のプロジェクトのプロジェクトチャットで利用者と話し、スレッドを起動して Issue を割り振る Claude |
 | スレッド | coordinator が起動し、Issue 1 件を受け持つ Claude。手元の端末で動く RC のスレッドと、クラウドの VM で動くクラウドのスレッドがある |
-| 作業場所 | スレッドが作業する場所。RC の wt（`wt1`〜`wt12`）と、クラウドのスレッド |
+| 作業場所 | スレッドが作業する場所。RC の wt（`wt1`〜`wt8`）と、クラウドのスレッド |
 | プロジェクト指示 | 利用者が claude.ai のプロジェクトの設定に書く文 |
 | GitHub 公式の MCP | GitHub が配る MCP サーバ。claude.ai のコネクタでつなぐリモートのものを、リモート MCP と呼ぶ |
 | 既存のプラグイン | pecot-workflow・pecot-visual・pecot-tools の 3 つ |
