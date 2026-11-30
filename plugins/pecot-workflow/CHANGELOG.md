@@ -1,3 +1,36 @@
+## 13.1.0 (2026-11-30)
+
+### 🚀 Features
+
+- pecot-workflow のすべての MCP ツールが入力 `directory` を受け、渡した Git リポジトリのルートで動くようになった。 ([#966](https://github.com/pecotcraft/pecot/pull/966), [#959](https://github.com/pecotcraft/pecot/issues/959))
+  Git の外のセッションで `directory` を省くと、直下の Git リポジトリを候補に挙げて失敗を返す。instructions にも候補を並べる。
+
+- w-active・w-quick は、計画の承認をプランモードで取らず、Issue に投稿した計画への利用者の答えで取る。 ([#965](https://github.com/pecotcraft/pecot/pull/965), [#963](https://github.com/pecotcraft/pecot/issues/963))
+  承認を待つ間はカードを `Needs Attention` にして実装に触れない。ExitPlanMode の後のフックを外した。
+
+- `workflow_doctor` の `auto` が、起動ラベル・Status の Needs Attention・ボードの既定の自動化・CI の名前を確かめるようにした。 ([#961](https://github.com/pecotcraft/pecot/pull/961), [#716](https://github.com/pecotcraft/pecot/issues/716))
+  w-onboarding に、自動処理を入れる Step を足した。
+
+
+### 🩹 Fixes
+
+- 自動処理の結果のファイルの本文がテンプレートに合わないときも、`auto-finish` が本文をコードブロックに入れて結果のコメントを書くようにした。 ([#954](https://github.com/pecotcraft/pecot/pull/954), [#948](https://github.com/pecotcraft/pecot/issues/948))
+  スキル w-auto に、結果のファイルの本文の書き方を書いた。
+
+- チェックのツールが、`projects_list` の欄とアイテムの結果を、`structuredContent` と `content` の text のどちらの形でも受けるようにした。 ([#962](https://github.com/pecotcraft/pecot/pull/962), [#950](https://github.com/pecotcraft/pecot/issues/950))
+- Claude Code の `context7` が、環境変数 `CONTEXT7_API_KEY` のキーを Bearer で渡すようにした。 ([#964](https://github.com/pecotcraft/pecot/pull/964), [#958](https://github.com/pecotcraft/pecot/issues/958))
+  キーが無いときは、サインイン無しでつながる。
+
+- GitHub Copilot CLI が起動した MCP サーバは、シェルから継いだ `CLAUDE_PROJECT_DIR` を使わなくなった。 ([#966](https://github.com/pecotcraft/pecot/pull/966), [#959](https://github.com/pecotcraft/pecot/issues/959))
+  `directory` を省いた呼び出しは、`COPILOT_SESSION_CWD` のリポで動く。
+
+- 自動レビューと引き継ぎの雛形が `PECOT_AGENT_APP_*` を読まなくなり、自動処理の鍵を置いても投稿者が替わらない。 ([#953](https://github.com/pecotcraft/pecot/pull/953), [#941](https://github.com/pecotcraft/pecot/issues/941))
+  Claude の GitHub App を入れられないリポでは、自動レビューが動かない。
+
+### ❤️ Thank You
+
+- Kohei Hayakawa @kouhei0831
+
 # 13.0.0 (2026-11-29)
 
 ### 🚀 Features
