@@ -55,6 +55,7 @@ Issue #801（T172〜T179）の記録。書き込みは、このリポの Issue �
 | クラウドのスレッドの Node | `node --version` は v24.22.3、`npm prefix -g` は `/opt/node22` |
 
 pecot-w・pecot-v・pecot-t は、coordinator にもクラウドのスレッドにも届かなかった。SC-003（拒まれたものが 0 件）は満たしていない。
+2026-11-30 00:16 UTC に起こした別のクラウドのスレッドでも同じだった。`manifest.json` の `lastUpdated` は 00:16:21Z に更新されたが、項目は `pecot-c` の 1 件のままだった。
 
 ### 文書と比べた点
 
@@ -65,6 +66,28 @@ pecot-w・pecot-v・pecot-t は、coordinator にもクラウドのスレッド�
 - 3 つに共通で、pecot-c に無い部品は、stdio の MCP サーバ（`.mcp.json`）。表では「Local MCP server, a command the app starts」で、Chat は Ignored、Claude Code は Loads。プラグインごと拒む部品ではない
 - pecot-w・pecot-v は、`vendor/` にプラグインの外を指すシンボリックリンクを持つ。持たない pecot-t も届いていない。文書はシンボリックリンクに触れていない
 - 上限は「Each plugin can contain up to 5,000 files and 200 MB」。追跡しているファイルは pecot-w が 459・4 MB、pecot-v が 2,705・7 MB、pecot-t が 160・1 MB で、どれも上限より小さい
+
+### 利用者の決め: pecot-c 以外はリポから読む
+
+2026-11-30 に利用者が決めた。「pecot-c以外はリポから読み込んでくんないと困る」。
+
+- pecot-c は coordinator が読むので、claude.ai の account に入れる
+- pecot-w・pecot-v・pecot-t は、スレッドが clone したリポの作業中のブランチから読ませる。account に入れたものは届かなかったので、届かない理由はこれ以上追わない
+- SC-003 は、この形で読み直す。pecot-c が account から届き、ほかの 3 つがリポから読まれることを数える
+
+クラウドのスレッドでは、リポの `.claude/settings.json` の `enabledPlugins` も `env` も読まれない（`SKIP_PLUGIN_MARKETPLACE=true`）。
+coordinator が起こしたスレッドで、`CLAUDE_CODE_PLUGIN_DIRS` を付けて `claude plugin list --json` を打つと、3 つがリポから `@inline` で読まれた。
+
+| プラグイン | 版 | 読まれた所 |
+|---|---|---|
+| pecot-w | 13.0.0 | `/home/user/pecot/plugins/pecot-workflow` |
+| pecot-v | 4.0.3 | `/home/user/pecot/plugins/pecot-visual` |
+| pecot-t | 4.0.3 | `/home/user/pecot/plugins/pecot-tools` |
+
+この値を環境の **Environment variables** に置く手順は `.claude/rules/cloud-environment.md` に書いた。
+文書（cloud-environments）は、Claude Code 自身のプロセスが環境変数を読むかを書いていない。書いているのは次の文だけ。
+
+- 「A session reads the environment's values into ordinary environment variables that any command Claude runs can read」
 
 ### coordinator の版の確かめ
 
