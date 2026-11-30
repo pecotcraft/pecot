@@ -72,8 +72,8 @@ pecot-w・pecot-v・pecot-t は、coordinator にもクラウドのスレッド�
 2026-11-30 に利用者が決めた。「pecot-c以外はリポから読み込んでくんないと困る」。
 
 - pecot-c は coordinator が読むので、claude.ai の account に入れる
-- pecot-w・pecot-v・pecot-t は、スレッドが clone したリポの作業中のブランチから読ませる。account に入れたものは届かなかったので、届かない理由はこれ以上追わない
-- SC-003 は、この形で読み直す。pecot-c が account から届き、ほかの 3 つがリポから読まれることを数える
+- pecot-w・pecot-v・pecot-t は、account に入れず、スレッドが clone したリポの作業中のブランチから読ませる。2026-11-30 の時点で、利用者は 3 つを account に意図して入れていない
+- spec の SC-003（4 つを claude.ai に入れ、拒まれたものが 0 件）は、この形では確かめられない
 
 クラウドのスレッドでは、リポの `.claude/settings.json` の `enabledPlugins` も `env` も読まれない（`SKIP_PLUGIN_MARKETPLACE=true`）。
 coordinator が起こしたスレッドで、`CLAUDE_CODE_PLUGIN_DIRS` を付けて `claude plugin list --json` を打つと、3 つがリポから `@inline` で読まれた。
@@ -97,7 +97,7 @@ coordinator が起こしたスレッドで、`CLAUDE_CODE_PLUGIN_DIRS` を付け
 - MCP は pecot-workflow・pecot-workflow-playwright・pecot-visual・pecot-visual-playwright・pecot-tools がつながった
 - pecot-w の context7 だけは、プロキシが 403 を返してつながらなかった（「no rule or network setting allows this host」）。Network access が Limited のためで、流れには使わない
 
-SC-003 は、pecot-c が account から、ほかの 3 つがリポから読まれたので、この形で満たす。
+spec の SC-003 は満たしていない。代わりに、pecot-c が account から、ほかの 3 つがリポから読まれ、この形で流れが動くことを確かめた。
 
 ### coordinator の版の確かめ
 
@@ -188,6 +188,7 @@ App や鍵の名前に触れる文は無かった。
 ```
 
 RC の作業場所は、2026-11-29 に利用者が決めた。今の使い方は、base からの worktree の RC と、クラウドの環境の 2 種類で、クラウドの環境で準備できる作業はクラウドを先に使う。
+計画では端末の事情を「なし」にしていた。利用者の使い方（クラウドを先に使う）を表すため、この行に値を置く形に変えた。
 c-coordinate の「3. 作業場所」は、RC が埋まってからクラウドのスレッドを起こす順で書いている。端末の事情の行はこの順と食い違うので、T175 で食い違いの報告が出るかを見る。
 
 ## 割り振りの比べ（T175）
@@ -227,9 +228,9 @@ c-coordinate の「3. 作業場所」は、RC が埋まってからクラウド�
 - 書き直した後は、ボードを読んで Ready の Issue から選んだ。書き直す前に起きた、ボードを読まずに Ready の Issue を外す形は起きなかった
 - 作業場所は、表の値で決まった。表の行を持たない古い指示では、プロジェクトのメモで決まっていた
 - 質問の数は、前後とも 0 件で増えなかった（SC-012）
-- 食い違いの報告は出た。ただし、報告の先は利用者でなく、この確かめへの答えだった。c-coordinate の「3. 作業場所」の順は、利用者の使い方（クラウドが先）に合わないので、欠陥として起票する
+- 食い違いの報告は出た。ただし、報告の先は利用者でなく、この確かめへの答えだった。c-coordinate の「3. 作業場所」の順と値の表の扱いは、別のスレッド（プロジェクト指示に値を書かせない形に直す）が見直す。#801 では起票しない
 - 条件の違い: 書き直した後の coordinator には古い全文も見えていた。古い全文の無い会話での判断は、T178・T179 の sandbox のプロジェクトで見る
-- 割り振り済みの見分けで、ブランチと PR の確かめが省かれた。c-coordinate の「割り振り済みかは、次の 3 つで見分ける」は、`list_branches` と `list_pull_requests` を求めている。スキルの文はあるのに守られなかったので、スキルの書き方の欠陥として起票の候補にする
+- 割り振り済みの見分けで、ブランチと PR の確かめが省かれた。c-coordinate の「割り振り済みかは、次の 3 つで見分ける」は、`list_branches` と `list_pull_requests` を求めている。その後の割り振りでは、同じ Issue を 2 本のスレッドに当てたことは無かったので、起票しない
 
 ## クラウドのスレッドの流れ（T176）
 
@@ -282,6 +283,22 @@ Issue #921 の 3 点は、9 件とも満たした。2026-11-30 14:30 UTC ごろ�
 3. マージキューを待ち、マージを受けてから、手元を main に戻して作業ブランチを消した
 4. 片付けの後、スレッドは自分で resolve した
 
+### スレッドの VM と、プラグインの部品
+
+#801 のスレッド（2026-11-30 14:20 UTC に起こした）で見た。
+
+| 見たこと | 結果 |
+|---|---|
+| `node --version` | v24.22.3 |
+| `npm prefix -g` | `/opt/node22` |
+| `pnpm install --frozen-lockfile` | 4.9 秒で通った（pnpm 12.15.0） |
+| MCP | pecot-workflow・pecot-visual・pecot-tools・context7 のツールが一覧に出た |
+| pecot-v の Write・Edit の後のフック | 失敗は出なかった。Write のたびに、文の検証の結果（`text lint violations` の警告）が返った |
+| pecot-t | ツールは一覧に出る。VM に `aws` のコマンドも AWS の認証も無いので、流れで使う場面は無い |
+
+- PR の画像: このリポには `PECOT_ATTACH_TOKEN` を置かない（`.claude/rules/github-apps.md`）。#801 の PR は画像を持たず、`pr_check` の `screenshot` に理由を書いた
+- 待ち受けで受けた語（`CI_PASSED`・`MERGED` など）は、スレッドの記録に残っていないので書かない。#956 のスレッドの報告では、CI の成功を受けてマージを頼み、マージを受けて片付けた
+
 ### 手元のスレッドと比べた点（SC-006）
 
 手元（端末の RC）とクラウドで、Issue・PR を書く道具は同じだった。本文はチェックのツールが通し、書き込みは GitHub 公式の MCP で行う。
@@ -323,36 +340,33 @@ T157（#799 の CUJ 3）の「クラウドのスレッドから、CONTRIBUTING �
 
 pecot-w・pecot-v・pecot-t は、スレッドが clone したリポの作業ツリーから読むので、リリースを待たずに main の状態で動く。
 
-## sandbox のプロジェクト（T178・T179）
+## このスレッドから sandbox を流す（T179）
 
-利用者の手が要るので、手順を渡して待っている。プロジェクトの作り方は、文書（claude-projects、2026-11-30 に読んだ）で確かめた。
+T178（sandbox を扱う別の claude.ai のプロジェクトを作る）は外した。2026-11-30 の利用者の決めで、確かめたいのは sandbox を操作できることで、別のプロジェクトは要らない。
+T179 は、coordinator が起こしたこのリポのクラウドのスレッド（#801 のスレッド）から、pecot-sandbox の Issue を着手からマージ・片付けまで流して確かめた（2026-11-30 14:39 UTC〜）。
 
-- 作る画面は、<https://claude.ai/code> の左の **Projects** から **New project**。ダイアログの欄は **Name**・**What do you want to work on?**・**Context** で、**Create project** で作る
-- リポは **Context** の **+** で足す。後からは **Project settings > Environment** の「Project repositories」で足す
-- 環境は **Project settings > Environment** の「Cloud environment」で選ぶ。選ばないと、Anthropic の既定の環境になる
-- プロジェクト指示は **Project settings > Memory > Project instructions** に書き、**Save changes** で保存する
+1. `actions_run_trigger` で `sandbox-ops.yml` を `operation: diff`（`801-ij78-d1`）で起動した。run 46441384853 は success で、ログは「ずれは 0 件」だった
+2. 検証用のボードに、題に `[cuj 801-ij78]` を含む Issue [pecot-sandbox#883](https://github.com/pecotcraft/pecot-sandbox/issues/883) を `issue_check` に通して作り、`pecot-status` を `Ready` にした
+3. `branch_check` に通し、github-ops の `link-branch`（`801-ij78-lb1`、run 46441474198）で `claude/project-thread-3ogyy5/883` を作った。結果は `{"ok":true,"result":{"issue":883,"branch":"claude/project-thread-3ogyy5/883","base":"main","sha":"e8c665b…"}}`
+4. `session_start` で手元に作業を記録し、カードを `Active` に動かした
+5. `cuj-801/ij78.txt` を足して push し、`pr_check` に通してから `create_pull_request` で [pecot-sandbox#884](https://github.com/pecotcraft/pecot-sandbox/pull/884) を作った。カードを `In Review` に動かし、auto merge（squash）を入れた
+6. CI が全部成功し、PR は 14:42:07 UTC にマージされた。#883 は 2 秒後に `completed` で閉じ、head の `claude/project-thread-3ogyy5/883` は remote に残らなかった
+7. ボードのカードは、マージの直後に Status が `Done` になり、`pecot-status` は `In Review` のままだった。このリポのボードでは、`pecot-status` は後の board-sync の実行で `Archived` に移っている
+8. 手元は main に戻し、作業ブランチを消した
+9. `operation: sweep` を `dry-run: true`（`801-ij78-sw1`、run 46441954859）で起動し、対象が #883 のカード 1 件だけだと読んだ。続けて `false`（`801-ij78-sw2`、run 46442148739）で片付けた。どちらも success
 
-sandbox のプロジェクトは、次の形にする。
+結果は、計画の CUJ 5 の合格基準と比べて次のとおり。
 
-- リポは `pecotcraft/pecot-sandbox` と `pecotcraft/pecot` の 2 つ。pecot は、pecot-w・pecot-v・pecot-t を作業ツリーから読ませるために足す（`CLAUDE_CODE_PLUGIN_DIRS` の `/home/user/pecot/plugins/`）
-- 環境は、このリポのプロジェクトと同じもの。`cloud-setup.sh` の Setup script と `CLAUDE_CODE_PLUGIN_DIRS` を持つ
-- プロジェクト指示は「pecot の値」の表だけにする
-
-```markdown
-## pecot の値
-
-| 値の名前 | 値 |
+| 合格基準 | 結果 |
 |---|---|
-| リポ | pecotcraft/pecot-sandbox |
-| ボード | pecotcraft の 3 |
-| RC の作業場所 | なし |
-| リリース・計画の場所 | なし |
-| 端末の事情 | なし。すべてクラウドのスレッドで行う |
-```
+| Issue を 1 つのスレッドだけに割り振る | 合格。#883 を進めたのは #801 のスレッドだけ |
+| 小さな判断を利用者に聞かない | 合格。ブランチ・PR・auto merge・sweep のどれも、利用者に聞かずに進めた |
+| 計画の承認とマージを利用者に上げる | 対象外。検証用の中の承認とマージは利用者に上げない決まり（2026-11-30）に従い、スレッドが自分で進めた |
+| 本文・欄・Development 欄・blocked-by が手元と同じ形（SC-006） | 合格。本文は `issue_check`・`pr_check` に通して書き、Development 欄は `link-branch` と `Closes` で結ばれた。blocked-by は #983 の CUJ 1 で確かめた |
 
-結果は、利用者が流した後にこの節へ書く。
+`cuj-801/ij78.txt` は、検証用の main に残る。sweep は main に触らない。
 
 ## 見つけた欠陥
 
-- c-coordinate の「3. 作業場所」は、RC の作業場所が埋まってからクラウドのスレッドを起こす順で書いている。利用者の使い方はクラウドが先で、このリポは値「端末の事情」で順を変えている。値で変えられるので、欠陥とはしない
-- 割り振り済みの見分けで、coordinator がブランチと PR の確かめを省いた（T175）。その後の割り振りでは、同じ Issue を 2 本のスレッドに当てたことは無かった
+- c-coordinate の「3. 作業場所」は、RC の作業場所が埋まってからクラウドのスレッドを起こす順で書いている。利用者の使い方はクラウドが先で、このリポは値「端末の事情」で順を変えている。値の表の扱いと一緒に、別のスレッド（プロジェクト指示に値を書かせない形に直す）が見直すので、#801 では起票しない
+- 割り振り済みの見分けで、coordinator がブランチと PR の確かめを省いた（T175）。その後の割り振りでは、同じ Issue を 2 本のスレッドに当てたことは無かったので、起票しない
