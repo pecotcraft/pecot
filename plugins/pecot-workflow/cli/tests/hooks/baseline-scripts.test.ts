@@ -33,7 +33,6 @@ const NON_LAUNCHING_TESTS: ReadonlySet<string> = new Set([
   'lib/mcp-definitions.test.ts',
   'lib/pecot-state-write-convention.test.ts',
   'project-root-convention.test.ts',
-  'readme-flow-table-sync.test.ts',
   'regex-posix-convention.test.ts',
   'skill-name-prefix-convention.test.ts',
 ])

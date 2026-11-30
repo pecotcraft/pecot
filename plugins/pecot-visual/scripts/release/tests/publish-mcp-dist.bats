@@ -904,24 +904,18 @@ process.stdout.write(['eslint', '@eslint/markdown'].filter((name) => dist[name] 
     assert_equal "$(node -e "process.stdout.write(require('$DIST/.claude-plugin/plugin.json').version)" 2> /dev/null)" "$PLUGIN_VERSION"
 }
 
-# --- 2-2. README の登録例 ---
+# --- 2-2. README と LICENSE ---
 
-@test "README の登録例が公開名と --prefix=/ を使い、LICENSE が HEAD のものと一致する" {
-    explains "配布ツリーの \`README.md\` と \`LICENSE\` のテストです。登録例が公開名と \`--prefix=/\` を使い、\`LICENSE\` が HEAD のものと一致することを確認します。"
+@test "README が公開サイトのインストールのページを指し、LICENSE が HEAD のものと一致する" {
+    explains "配布ツリーの \`README.md\` と \`LICENSE\` のテストです。README が公開サイトのインストールのページを指し、未置換のプレースホルダが無く、\`LICENSE\` が HEAD のものと一致することを確認します。"
     local readme="$DIST/README.md"
     run read_output "$readme"
     assert_success
     run read_output "$DIST/LICENSE"
     assert_success
     assert_equal "$(grep -cE '__[A-Za-z0-9_]+__' "$readme" | tr -d ' ')" 0
-    # 4 件 = 直接起動・PLUGIN_DATA 付き・WSL 経由・WSL で PLUGIN_DATA を渡す登録例（bash -lc の行は引用符が付かず対象外）。
-    assert_equal "$(grep -cF '"--prefix=/", "@pecot/visual-mcp"' "$readme" | tr -d ' ')" 4
-    assert_equal "$(grep -cF 'npx -y --prefix=/ @pecot/visual-mcp' "$readme" | tr -d ' ')" 1
-    assert_equal "$(grep -cF '"command": "pecot-visual-mcp"' "$readme" | tr -d ' ')" 1
-    # --package= で渡すと子に npm_config_package が残り、子の npx が別のパッケージを実行する。
-    assert_equal "$(grep -cF -- '--package=@' "$readme" | tr -d ' ')" 0
     assert_equal "$(grep -c 'git+' "$readme" | tr -d ' ')" 0
-    assert_equal "$(grep -cF '@pecot/visual-mcp@1.2.3' "$readme" | tr -d ' ')" 1
+    assert_equal "$(grep -cF 'https://pecotcraft.github.io/pecot/installation.html' "$readme" | tr -d ' ')" 1
     assert_equal "$(cksum < "$DIST/LICENSE" 2> /dev/null || echo __NO_LICENSE__)" "$(git -C "$TEST_REPO" show HEAD:LICENSE | cksum)"
 }
 

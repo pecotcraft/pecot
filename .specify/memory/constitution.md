@@ -115,7 +115,7 @@ Actions のプロジェクト（`actions/`）は action で公開する。
 - **バイパスしない**: 通常の作業で `--no-verify` を使ってはならない（MUST NOT）。
   ツールが内部で付けるもの（`nx release` の push）は除き、その場合も push する中身は PR の検証を通っていなければならない
 
-チェックの置き場は次のとおり。hook の一覧の正は `.pre-commit-config.yaml`、置き場ごとの内訳と理由の正は `.githooks/README.md` とする。
+チェックの置き場は次のとおり。hook の一覧と置き場ごとの内訳の正は `.pre-commit-config.yaml` とする。
 
 | 置き場 | 役割 |
 |---|---|

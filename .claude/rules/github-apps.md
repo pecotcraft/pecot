@@ -32,7 +32,7 @@ App や鍵を足す・変えるときは、先にこのページの表を読み�
 
 ## 配布するもの
 
-利用者のリポに置く名前です。雛形ごとの表は `actions/README.md` の「導入」にあります。
+利用者のリポに置く名前です。雛形ごとに要るものは、雛形の先頭のコメントにあります。
 
 | 役割 | 種類 | 名前 | 使う雛形 |
 |:---|:---|:---|:---|
@@ -62,7 +62,7 @@ App や鍵を足す・変えるときは、先にこのページの表を読み�
 | pages-store | `pecot-pages-store` | `PECOT_PAGES_STORE_APP_*` | Environment `pages-store` | `pages-deploy.yml`。ruleset `pages-store` の bypass |
 | test-report-history | AWS のロール（App ではない） | `PECOT_TEST_REPORT_HISTORY_*` | Environment `test-report-history` | `test-report.yml` |
 
-Lambda の SSM の鍵は、Actions の鍵とは別に作った秘密鍵です。手順は `.github/board-sync/README.md` にあります。
+Lambda の SSM の鍵は、Actions の鍵とは別に作った秘密鍵です。
 
 ## 試験環境（`pecotcraft/pecot-sandbox`）
 
