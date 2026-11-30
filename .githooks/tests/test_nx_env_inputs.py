@@ -101,9 +101,6 @@ _EXEMPT: dict[str, str] = {
     "GH_STUB_LOG": "release テストが export し、gh スタブが呼び出しを記録する先。外の値は読まれない",
     "GH_STUB_NO_RELEASE": "release テストが env に渡す gh スタブの失敗注入。外の値は読まれない",
     "GH_VIEW_RC": "release テストが env に渡す gh スタブの終了コード。外の値は読まれない",
-    "REMOTE_CONTAINERS": "ensureDevcontainerEnvironment だけが読み、そのテストが毎回外す。外の値は結果を左右しない",
-    "CODESPACES": "ensureDevcontainerEnvironment だけが読み、そのテストが毎回外す。外の値は結果を左右しない",
-    "DEVCONTAINER": "ensureDevcontainerEnvironment だけが読み、そのテストが毎回外す。外の値は結果を左右しない",
     # --- #1230 プラグインのデータ置き場 ---
     "GITHUB_RUN_ID": (
         "review-finish の action が目印に入れる。vitest の useIsolatedEnvironment が外し、review-finish のテストが自分で渡す"
