@@ -89,6 +89,16 @@ coordinator が起こしたスレッドで、`CLAUDE_CODE_PLUGIN_DIRS` を付け
 
 - 「A session reads the environment's values into ordinary environment variables that any command Claude runs can read」
 
+2026-11-30 に利用者が環境に値を置き、coordinator が新しいスレッドを起こした（main の 46eafb7、Claude Code 2.1.332）。
+値は Claude Code のプロセスにも届き、スレッドは起動したときから 3 つをリポから読んだ。
+
+- `claude plugin list` では、pecot-w・pecot-v・pecot-t が `@inline`（scope は session）で `/home/user/pecot/plugins/` から読まれ、pecot-c だけが account の synced から読まれた
+- スキルは pecot-w が 16 件、pecot-v が 3 件、pecot-c が 1 件。pecot-t には `skills/` が無い
+- MCP は pecot-workflow・pecot-workflow-playwright・pecot-visual・pecot-visual-playwright・pecot-tools がつながった
+- pecot-w の context7 だけは、プロキシが 403 を返してつながらなかった（「no rule or network setting allows this host」）。Network access が Limited のためで、流れには使わない
+
+SC-003 は、pecot-c が account から、ほかの 3 つがリポから読まれたので、この形で満たす。
+
 ### coordinator の版の確かめ
 
 c-coordinate の「プラグインの版」の手順で、入っている版は 0.1.0 と読めた。既定のブランチの版は、`get_file_contents` が次の文で止まり、読めなかった。
