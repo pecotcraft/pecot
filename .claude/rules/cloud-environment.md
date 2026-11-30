@@ -15,6 +15,24 @@ VM の既定の Node は 22 で、このリポの Node の下限に届きませ�
 - npm は global の置き場所と設定ファイルを、`node` の実体の位置から決める。スクリプトは `/opt/node22/etc/npmrc` の設定を `/opt/node24/etc/npmrc` に引き継ぎ、`prefix=/opt/node22` を書く。`npm install -g` の置き場所は PATH の上に戻る
 - 貼った本文はリポの外にあり、リポのファイルとずれてもテストでは見つけられない。スクリプトを変えたら、同じ変更で貼り直す
 
+## プラグインをリポから読ませる
+
+pecot-c 以外のプラグイン（pecot-w・pecot-v・pecot-t）は、claude.ai の account に入れず、スレッドが clone したこのリポから読ませます。
+スレッドが、作業中のブランチのプラグインで動くようにするためです。
+
+クラウドでは marketplace を読まないので、リポの `.claude/settings.json` の `enabledPlugins` は読まれません。
+代わりに、環境の **Environment variables** に次の 1 行を置きます。`CLAUDE_CODE_PLUGIN_DIRS` は `--plugin-dir` と同じに働きます。
+
+```text
+CLAUDE_CODE_PLUGIN_DIRS=/home/user/pecot/plugins/pecot-workflow:/home/user/pecot/plugins/pecot-visual:/home/user/pecot/plugins/pecot-tools
+```
+
+- `/home/user/pecot` は、スレッドがこのリポを clone する場所。公式の文書には書かれておらず、2026-11-30 にスレッドの VM で見て分かった
+- pecot-c は coordinator が読むので、claude.ai の **Customize > Plugins** で account に入れる
+- 環境変数は、スレッドを起こしたときに読まれる。動いているスレッドには、VM が戻るか作り直されるまで届かない
+- 新しいスレッドでは、`claude plugin list` で 3 つが `@inline` の行に出る。pecot-c だけが account から読まれる
+- pecot-w の context7 は、Network access が Limited だとプロキシに拒まれてつながらない。流れには使わない
+
 ## 環境を作る
 
 1. <https://claude.ai/code> の新しいセッションの画面で、入力欄の下の列の最初の項目（環境のセレクタ）を開く
