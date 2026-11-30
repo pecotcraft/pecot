@@ -73,6 +73,9 @@ build/
 # JS 依存
 node_modules/
 
+# Claude Code の作る worktree（各々が丸ごとの作業ツリー）
+.claude/worktrees/
+
 # pecot の実行時状態・一時領域（config は worktree-config の links 経由で symlink）
 .pecot/
 tmp/

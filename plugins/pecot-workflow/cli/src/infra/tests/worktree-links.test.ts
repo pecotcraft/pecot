@@ -16,6 +16,7 @@ import { createGitRepository, gitForTest } from '../../../../../../libs/workflow
 import { makeTemporaryDirectory, writeTree } from '../../../../../../libs/workflow-core/tests/_helpers/temporary.js'
 import { WORKTREE_IGNORE_FILENAME } from '@pecot/workflow-core/infra/paths.js'
 import { OsError } from '@pecot/workflow-core/infra/os-error.js'
+import { compileGitIgnoreSpec } from '../gitignore-spec.js'
 import {
   pecotGitignoreEnsureScript,
   createSymlinks,
@@ -273,6 +274,15 @@ describe('DEFAULT_WORKTREEIGNORE_CONTENT', () => {
     const lines = stepSync('既定の内容を行に分ける', () => DEFAULT_WORKTREEIGNORE_CONTENT.split('\n'))
     stepSync('Nx の行を比べる', () => {
       expect(lines).toContain('.nx/workspace-data/')
+    })
+  })
+
+  it('Claude Code の作る worktree は、新しい worktree に写さない', async () => {
+    await explains('既定の `.worktreeignore` の内容を表す `DEFAULT_WORKTREEIGNORE_CONTENT` のテストです。Claude Code が作る `.claude/worktrees/` の下のファイルが、写す対象から外れることを確認します。')
+    const spec = stepSync('既定の内容から除外の規則を作る', () => compileGitIgnoreSpec(DEFAULT_WORKTREEIGNORE_CONTENT.split('\n')))
+    stepSync('Claude Code の worktree と、ほかの設定のファイルを判定する', () => {
+      expect(spec.matchFile('.claude/worktrees/agent-1/package.json')).toBe(true)
+      expect(spec.matchFile('.claude/settings.local.json')).toBe(false)
     })
   })
 })

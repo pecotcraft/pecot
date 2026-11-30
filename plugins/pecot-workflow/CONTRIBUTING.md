@@ -117,7 +117,7 @@ cd <作業ツリー>
 pnpm --filter @pecot/workflow-core-src run build && pnpm --filter @pecot/pecot-workflow-cli run build
 
 # 呼ぶ。サーバは、打ったディレクトリを作業ディレクトリにして動く
-npx --prefix="$HOME/.cache/pecot-inspector" -y @modelcontextprotocol/inspector@2.5.0 --cli \
+npx --prefix=/ -y @modelcontextprotocol/inspector@2.5.0 --cli \
   node <作業ツリー>/plugins/pecot-workflow/cli/dist/main.js \
   --method tools/call --tool-name board_show --tool-args-json '{}' --format json
 ```
