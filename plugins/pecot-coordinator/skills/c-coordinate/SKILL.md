@@ -25,6 +25,7 @@ GitHub の読み書きは、GitHub 公式の MCP のツールで行う。
 
 - 設定の JSON は、`get_file_contents` で `.pecot/config/projects/` を読み、その中の `.json` を 1 つずつ読む
   - 当たる JSON が 2 つ以上あれば、どのボードも読む
+- `list_devices` で当たる行が 2 つ以上あれば、どれも RC の作業場所にする
 - 読めないときは、次のとおりにする
   - つないだリポが無い: プロジェクトの設定でリポをつなぐよう頼み、割り振りに進まない
   - 当たる JSON が無いリポ: pecot のボードにつないでいない。スレッドで `/pecot-w:w-onboarding` を流すよう案内し、そのリポの割り振りを止める

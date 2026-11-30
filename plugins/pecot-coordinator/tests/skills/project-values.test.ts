@@ -32,7 +32,7 @@ interface Hit {
 // 利用者にプロジェクト指示へ値を書かせていた文の形。#987 で廃止した
 const ASK_PATTERNS: readonly Pattern[] = [
   { label: '見出し「pecot の値」', pattern: /pecot の値/gu },
-  { label: 'プロジェクト指示に書かせる文', pattern: /プロジェクト指示[にへ]書/gu },
+  { label: 'プロジェクト指示に書かせる文', pattern: /プロジェクト指示[にへ][^。]*書(?:くよう頼む|いてもら|かせる|くよう求め)/gu },
   { label: 'プロジェクト指示から値を読む文', pattern: /プロジェクト指示[^。]*から[^。]*値/gu },
 ]
 
@@ -107,16 +107,19 @@ describe('プロジェクト指示に書かせる文', () => {
   })
 
   it('探す形は、廃止したプロジェクト指示の値の文に当たり、方針に従う文には当たらない', async () => {
-    await explains('書かせる文の形のテストです。廃止した値の表の文には当たり、プロジェクト指示の方針に従う文には当たらないことを確認します。')
-    const asking = ['## pecot の値', '無い値の名前を示して、プロジェクト指示に書くよう頼む', 'プロジェクトに固有の値は、プロジェクト指示の表から、値の名前で読む']
-    const allowed = ['スキルとプロジェクト指示が食い違えば、プロジェクト指示に従う', 'プロジェクト指示は、利用者がそのプロジェクトでの方針と好みを書く場所']
+    await explains('書かせる文の形のテストです。廃止した値の表の文と、間に語が入るその言い換えのどれにも当たり、方針に従う文と書かせない旨の文には当たらないことを確認します。')
+    const asking = ['## pecot の値', '無い値の名前を示して、プロジェクト指示に書くよう頼む', '無い値を、プロジェクト指示へ値として書くよう頼む', 'プロジェクト指示に、リポとボードを書いてもらう', 'プロジェクトに固有の値は、プロジェクト指示の表から、値の名前で読む']
+    const allowed = ['スキルとプロジェクト指示が食い違えば、プロジェクト指示に従う', 'プロジェクト指示は、利用者がそのプロジェクトでの方針と好みを書く場所', '利用者に、プロジェクト指示へ値を書くよう頼まない', 'プロジェクト指示に値を書く必要はありません']
     let askingLabels: readonly string[] = []
+    let askingMisses: readonly string[] = []
     let allowedHits: readonly string[] = []
     await step('廃止した文と、方針に従う文を調べる', () => {
       askingLabels = asking.flatMap(sample => ASK_PATTERNS.filter(({ pattern }) => sample.matchAll(pattern).some(() => true)).map(({ label }) => label))
+      askingMisses = asking.filter(sample => ASK_PATTERNS.every(({ pattern }) => !sample.matchAll(pattern).some(() => true)))
       allowedHits = allowed.filter(sample => ASK_PATTERNS.some(({ pattern }) => sample.matchAll(pattern).some(() => true)))
     })
-    await step('どの形も廃止した文に当たり、方針に従う文には当たらないことを確かめる', () => {
+    await step('廃止した文がどれも当たり、方針に従う文と書かせない旨の文が当たらないことを確かめる', () => {
+      expect(askingMisses).toEqual([])
       expect(new Set(askingLabels)).toEqual(new Set(ASK_PATTERNS.map(({ label }) => label)))
       expect(allowedHits).toEqual([])
     })

@@ -25,12 +25,12 @@
 
 ## Phase 1: プロジェクト指示とプラグインの線を引く（US1, P1）
 
-**Goal**: 今のプロジェクト指示の文を 1 つずつ、スキルへ移すものと、固有の値として残すものに振り分ける（FR-001・FR-005・FR-006）
+**Goal**: 今のプロジェクト指示の文を 1 つずつ、スキルへ移すものと、プロジェクト指示から外して出どころから読む値に振り分ける（FR-001・FR-005・FR-006）
 
 **Independent Test**: 振り分けの一覧に、行き先の無い文が 0 件で、スキルへ移す文に固有の名前が無い（SC-001）
 
 - [ ] T001 [US1] 今のプロジェクト指示の全文を、文ごとに 1 行にして `specs/031-pecot-coordinator/verification/project-instructions.md` に写す。写した日付を添える
-- [ ] T002 [US1] 各文に、行き先（スキルへ移す・固有の値）と理由を書く in `specs/031-pecot-coordinator/verification/project-instructions.md`
+- [ ] T002 [US1] 各文に、行き先（スキルへ移す・出どころから読む値）と理由を書く in `specs/031-pecot-coordinator/verification/project-instructions.md`
 - [ ] T003 [US1] スキルへ移す文から、このリポ・利用者・端末に固有の名前を抜き出して値に分け、文を書き直す in `specs/031-pecot-coordinator/verification/project-instructions.md`
 - [ ] T004 [US1] 値の一覧を確定する。「未定」の値（クラウドのスレッドの上限など）は利用者に確かめて決め、`specs/031-pecot-coordinator/contracts/project-values.md` に書く
 - [ ] T005 [US1] 行き先の無い文と、固有の名前が残るスキルへ移す文を数え、0 件であることを `specs/031-pecot-coordinator/verification/project-instructions.md` の末尾に書く
