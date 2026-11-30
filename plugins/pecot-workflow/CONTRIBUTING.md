@@ -119,7 +119,7 @@ pnpm --filter @pecot/workflow-core-src run build && pnpm --filter @pecot/pecot-w
 # 呼ぶ。サーバは、打ったディレクトリを作業ディレクトリにして動く
 npx --prefix=/ -y @modelcontextprotocol/inspector@2.5.0 --cli \
   node <作業ツリー>/plugins/pecot-workflow/cli/dist/main.js \
-  --method tools/call --tool-name board_show --tool-args-json '{}' --format json
+  --method tools/call --tool-name project_list --tool-args-json '{}' --format json
 ```
 
 - `--prefix` は外さない。`package.json` の無いディレクトリを渡す。外すと、リポの `package.json` の `devEngines` で npm が止まる（`EBADDEVENGINES`）
