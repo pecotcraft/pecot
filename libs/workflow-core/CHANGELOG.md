@@ -1,3 +1,15 @@
+## 0.5.1 (2026-11-30)
+
+### 🩹 Fixes
+
+- ブランチ名を読み取る処理のコメントと w-help の参照を、今のブランチ名の組み方とカードの動かし方に合わせた。 ([#975](https://github.com/pecotcraft/pecot/pull/975), [#952](https://github.com/pecotcraft/pecot/issues/952))
+- 本文の検証と `Closes #N` の探索が、コードブロックを GitHub と同じ形（CommonMark と GFM）で見つけるようにした。 ([#979](https://github.com/pecotcraft/pecot/pull/979), [#956](https://github.com/pecotcraft/pecot/issues/956))
+  4 個以上の空白かタブで字下げした ```` ``` ```` の行を、フェンスとして読まない。
+
+### ❤️ Thank You
+
+- Kohei Hayakawa @kouhei0831
+
 ## 0.5.0 (2026-11-30)
 
 ### 🚀 Features
