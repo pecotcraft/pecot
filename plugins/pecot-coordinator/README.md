@@ -9,7 +9,6 @@
 <!-- markdownlint-enable MD013 -->
 
 claude.ai のプロジェクトの coordinator が、pecot の流れでボードの Issue を作業場所に割り振り、スレッドを起こすためのスキルを提供します。
-プロジェクトに固有の値は、プロジェクト指示に書きます。
 
 ---
 
@@ -48,32 +47,22 @@ claude.ai のプロジェクトの coordinator が、pecot の流れでボード
 - **Customize > Plugins** で **Check for updates** を押す。marketplace の **Sync automatically** をオンにしておくこともできる
 - 版が上がった後は、新しい会話で coordinator を始め直す。続いている会話では、版が変わったプラグインのスキルが動かない。pecot-c 自身の版が上がったときは、`c-coordinate` も動かない
 
-## 設定
+## 値の読み先
 
-プロジェクト指示に、見出し「pecot の値」の表を書きます。`c-coordinate` は、値の名前で値を読みます。
-要る値が無いと、`c-coordinate` は推測せずに、書くよう頼みます。
+`c-coordinate` は、リポ・ボード・RC の作業場所を、次の出どころから読みます。プロジェクト指示に値を書く必要はありません。
 
-| 値の名前 | 中身 | 例 |
-|:--------|:----|:--|
-| リポ | pecot の流れで扱うリポ（`owner/repo`）。複数のときは `・` でつなぐ | `example-org/app` |
-| ボード | GitHub Projects のボードの持ち主と番号 | `example-org` の 3 |
-| RC の作業場所 | 利用者の端末の worktree の名前と、リポの置き場所 | `work1`〜`work4`（`~/src/workN/app`） |
-| リリース・計画の場所 | Issue を割り振らない、リリースと計画に使う場所 | `main`（`~/src/main/app`） |
-| 端末の事情 | そのプロジェクトだけの端末の事情。無ければ「なし」 | なし |
+| 値 | 読む先 |
+|:--|:------|
+| リポ | claude.ai のプロジェクトにつないだリポ |
+| ボード | 各リポの既定のブランチの `.pecot/config/projects/*.json` のうち、`repositories` にそのリポがあるもの |
+| RC の作業場所 | 利用者の端末の一覧のうち、フォルダの名前がリポの名前と同じもの |
 
-```markdown
-## pecot の値
+利用者が用意するのは、次の 2 つです。
 
-| 値の名前 | 値 |
-|---|---|
-| リポ | example-org/app |
-| ボード | example-org の 3 |
-| RC の作業場所 | work1〜work4（~/src/workN/app） |
-| リリース・計画の場所 | main（~/src/main/app） |
-| 端末の事情 | なし |
-```
+- 扱うリポを、claude.ai のプロジェクトの設定でプロジェクトにつなぐ
+- 扱うリポの既定のブランチに、pecot-w の `w-onboarding` が作るボードの設定の JSON を入れる
 
-スキルとプロジェクト指示が食い違うときは、プロジェクト指示が優先されます。食い違った点は、coordinator が利用者に伝えます。
+プロジェクト指示は、利用者がそのプロジェクトでの方針と好みを書く場所です。スキルとプロジェクト指示が食い違うときは、プロジェクト指示が優先されます。食い違った点は、coordinator が利用者に伝えます。
 
 ## ライセンス
 

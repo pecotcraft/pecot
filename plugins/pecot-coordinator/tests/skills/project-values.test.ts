@@ -1,5 +1,5 @@
-// スキルはプロジェクトに固有の値をプロジェクト指示から読む。本文に、特定のプロジェクトの名前や Issue の番号が入っていないかを確かめる。
-// 探す語は、もとのプロジェクト指示の文と、値の一覧の例の列から拾った。
+// スキルはプロジェクトに固有の値を、つないだリポ・リポの pecot の設定・端末の一覧から読む。
+// 本文に固有の名前が無いことと、利用者にプロジェクト指示へ値を書かせる文が無いことを確かめる。
 import { describe, expect, it } from 'vitest'
 
 import { explains } from '../_helpers/explains.js'
@@ -29,11 +29,18 @@ interface Hit {
   readonly text: string
 }
 
-function findHits(files: readonly string[]): readonly Hit[] {
+// 利用者にプロジェクト指示へ値を書かせていた文の形。#987 で廃止した
+const ASK_PATTERNS: readonly Pattern[] = [
+  { label: '見出し「pecot の値」', pattern: /pecot の値/gu },
+  { label: 'プロジェクト指示に書かせる文', pattern: /プロジェクト指示[にへ]書/gu },
+  { label: 'プロジェクト指示から値を読む文', pattern: /プロジェクト指示[^。]*から[^。]*値/gu },
+]
+
+function findHits(files: readonly string[], patterns: readonly Pattern[] = PATTERNS): readonly Hit[] {
   const hits: Hit[] = []
   for (const file of files) {
     for (const [index, line] of readPluginFile(file).split('\n').entries()) {
-      for (const { label, pattern } of PATTERNS) {
+      for (const { label, pattern } of patterns) {
         for (const match of line.matchAll(pattern)) {
           hits.push({ where: `${file}:${String(index + 1)}`, label, text: match[0] })
         }
@@ -80,6 +87,38 @@ describe('スキルの本文の固有の値', () => {
     })
     await step('どの例も当たらないことを確かめる', () => {
       expect(hits).toEqual([])
+    })
+  })
+})
+
+describe('プロジェクト指示に書かせる文', () => {
+  it('skills の下の Markdown と README に、プロジェクト指示へ値を書かせる文と見出し「pecot の値」が無い', async () => {
+    await explains('`skills/` の下の Markdown と `README.md` のテストです。見出し「pecot の値」と、利用者にプロジェクト指示へ値を書かせる文や、値をプロジェクト指示から読む文が存在しないことを確認します。')
+    let files: readonly string[] = []
+    let hits: readonly Hit[] = []
+    await step('skills の下の Markdown と README から、書かせる文の形を探す', () => {
+      files = [...glob('skills/**/*.md'), 'README.md']
+      hits = findHits(files, ASK_PATTERNS)
+    })
+    await step('読んだファイルが 2 つ以上あり、書かせる文の形が無いことを確かめる', () => {
+      expect(files.length).toBeGreaterThan(1)
+      expect(hits).toEqual([])
+    })
+  })
+
+  it('探す形は、廃止したプロジェクト指示の値の文に当たり、方針に従う文には当たらない', async () => {
+    await explains('書かせる文の形のテストです。廃止した値の表の文には当たり、プロジェクト指示の方針に従う文には当たらないことを確認します。')
+    const asking = ['## pecot の値', '無い値の名前を示して、プロジェクト指示に書くよう頼む', 'プロジェクトに固有の値は、プロジェクト指示の表から、値の名前で読む']
+    const allowed = ['スキルとプロジェクト指示が食い違えば、プロジェクト指示に従う', 'プロジェクト指示は、利用者がそのプロジェクトでの方針と好みを書く場所']
+    let askingLabels: readonly string[] = []
+    let allowedHits: readonly string[] = []
+    await step('廃止した文と、方針に従う文を調べる', () => {
+      askingLabels = asking.flatMap(sample => ASK_PATTERNS.filter(({ pattern }) => sample.matchAll(pattern).some(() => true)).map(({ label }) => label))
+      allowedHits = allowed.filter(sample => ASK_PATTERNS.some(({ pattern }) => sample.matchAll(pattern).some(() => true)))
+    })
+    await step('どの形も廃止した文に当たり、方針に従う文には当たらないことを確かめる', () => {
+      expect(new Set(askingLabels)).toEqual(new Set(ASK_PATTERNS.map(({ label }) => label)))
+      expect(allowedHits).toEqual([])
     })
   })
 })

@@ -16,7 +16,7 @@
 ## 決まり
 
 - pecot-w・pecot-c を使うリポは、Actions のプロジェクトを入れる。入っていなければ、w-onboarding と `workflow doctor` が案内する（FR-010）
-- プロジェクト指示は、固有の値だけを持つ（[contracts/project-instruction-values.md](contracts/project-instruction-values.md)）。判断と手順は pecot-c のスキルが持つ（FR-023〜FR-026）
+- プロジェクト指示は、利用者の方針と好みだけを持つ。固有の値は、つないだリポ・リポの pecot の設定・端末の一覧から読む（[contracts/project-values.md](contracts/project-values.md)）。判断と手順は pecot-c のスキルが持つ（FR-023〜FR-026）
 - スレッドの GitHub の読み書きは、[contracts/github-io.md](contracts/github-io.md) の手で行う
 
 ## 処理の置き場所の移り変わり

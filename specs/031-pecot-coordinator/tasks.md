@@ -32,7 +32,7 @@
 - [ ] T001 [US1] 今のプロジェクト指示の全文を、文ごとに 1 行にして `specs/031-pecot-coordinator/verification/project-instructions.md` に写す。写した日付を添える
 - [ ] T002 [US1] 各文に、行き先（スキルへ移す・固有の値）と理由を書く in `specs/031-pecot-coordinator/verification/project-instructions.md`
 - [ ] T003 [US1] スキルへ移す文から、このリポ・利用者・端末に固有の名前を抜き出して値に分け、文を書き直す in `specs/031-pecot-coordinator/verification/project-instructions.md`
-- [ ] T004 [US1] 値の一覧を確定する。「未定」の値（クラウドのスレッドの上限など）は利用者に確かめて決め、`specs/031-pecot-coordinator/contracts/project-instruction-values.md` に書く
+- [ ] T004 [US1] 値の一覧を確定する。「未定」の値（クラウドのスレッドの上限など）は利用者に確かめて決め、`specs/031-pecot-coordinator/contracts/project-values.md` に書く
 - [ ] T005 [US1] 行き先の無い文と、固有の名前が残るスキルへ移す文を数え、0 件であることを `specs/031-pecot-coordinator/verification/project-instructions.md` の末尾に書く
 
 ---
@@ -335,18 +335,18 @@
 
 ## Phase 14: クラウドのスレッドで流れを確かめ、このリポのプロジェクト指示を書き直す（US8, P3）
 
-**Goal**: claude.ai に入れたプラグインで、coordinator とクラウドのスレッドが pecot の流れを最後まで進め、このリポのプロジェクト指示が固有の値だけになる（SC-003・SC-009〜SC-012）
+**Goal**: claude.ai に入れたプラグインで、coordinator とクラウドのスレッドが pecot の流れを最後まで進め、このリポのプロジェクト指示から pecot の値と流れの文が外れる（SC-003・SC-009〜SC-012）
 
 **Independent Test**: coordinator が起動したクラウドのスレッドが、pecot-workflow を直す Issue を着手から PR のマージ待ちまで進め、sandbox への確かめを VM の中から流す
 
 - [ ] T172 [US8] 利用者に、4 つのプラグインと `actions` のリリースを頼む。エージェントがリリースのワークフローを起動する
 - [ ] T173 [US8] 利用者に claude.ai の Add marketplace で 4 つのプラグインを入れてもらい、拒まれたものが 0 件かを `specs/031-pecot-coordinator/verification/cloud-flow.md` に書く（SC-003）
-- [ ] T174 [US8] このリポのプロジェクト指示を、Phase 1 の値の一覧の形で書き直した案を `specs/031-pecot-coordinator/verification/cloud-flow.md` に書き、利用者に claude.ai の設定へ貼ってもらう
-- [ ] T175 [US8] 書き直したプロジェクト指示で coordinator に割り振りを頼み、書き直す前と同じ判断になるかと、利用者が答えた質問の数を書く（SC-011・SC-012）
+- [ ] T174 [US8] coordinator が、このリポのプロジェクトのプロジェクト指示から、pecot の値の表と pecot 共通の流れの文を外す。外した文を `specs/031-pecot-coordinator/verification/cloud-flow.md` に書く（#987）
+- [ ] T175 [US8] 外した後のプロジェクト指示で coordinator に割り振りを頼み、書き直す前と同じ判断になるかと、利用者が答えた質問の数を書く（SC-011・SC-012）
 - [ ] T176 [US8] coordinator が起動したクラウドのスレッドに pecot-workflow を直す Issue を進めさせ、着手から PR のマージ待ちまでの流れを書く。本文・欄・Development 欄・blocked-by を、手元のスレッドで流したものと比べる（SC-006）
 - [ ] T177 [US8] そのスレッドで、sandbox への確かめを VM の中から最後まで流し、結果を書く（SC-010）
 - [ ] T178 [US8] 利用者に、sandbox を扱う claude.ai のプロジェクトを作ってもらう。手順は画面の場所とボタンの名前まで書いて渡す
-- [ ] T179 [US8] このリポ以外のプロジェクト（sandbox のプロジェクト）で、プラグインと値だけのプロジェクト指示で US7 の確かめを流し、結果を書く（SC-009）
+- [ ] T179 [US8] このリポ以外のプロジェクト（sandbox のプロジェクト）で、プラグインと、pecot の値を書かないプロジェクト指示で US7 の確かめを流し、結果を書く（SC-009）
 
 ---
 
