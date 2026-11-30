@@ -218,16 +218,11 @@ Claude Code は tmux の対話のセッションで、Copilot CLI は `-p --mode
 フックが判定する時点では、まだ元のブランチにいるためだ。
 この抜け道はガードでは追わない。`wt*` に commit しても、PR と CI を経なければ `main` に入らない。フックで止めるのは、pecot の流れを外れるふつうの操作だけにする。
 
-### スキルの frontmatter のフック
+### フックの実機の記録
 
 | 確かめる点 | 結果 | 版 | 確認日 |
 |---|---|---|---|
-| プラグインのスキルの frontmatter のフックが登録されるか | 登録される（debug ログに `Registered 1 hooks from skill`） | Claude 2.1.326 | 2026-11-17 |
-| `command` の `${CLAUDE_PLUGIN_ROOT}` が展開されるか | 展開される | Claude 2.1.326 | 2026-11-17 |
-| compact の後に登録し直されるか | されない（「Skills restored」と出るが、次の承認で動かない） | Claude 2.1.326 | 2026-11-17 |
-| resume の後に登録し直されるか | されない。外れる前に終えたセッションでも、再開後の承認で動かない | Claude 2.1.326 | 2026-11-17 |
 | SessionStart が compact で起動するか | 起動し、セッション名は返さない | Claude 2.1.326 | 2026-11-17 |
-| Copilot CLI が frontmatter のフックを読むか | 読まない。エラーは出ず、計画の承認の後の案内は出ない | Copilot 1.0.112 | 2026-11-16 |
 | Copilot CLI の `beep: true` がターンの終わりで鳴るか | 鳴る。ターンの終わりに BEL が 1 回出る（`false` では 0 回） | Copilot 1.0.112 | 2026-11-17 |
 | speckit の `speckit.git.feature` が、今のブランチ名を受けて新しいブランチを作らないか | 作らない（`GIT_BRANCH_NAME` と `--allow-existing-branch`） | speckit の git 拡張 1.0.1 / Claude 2.1.325 | 2026-11-16 |
 
