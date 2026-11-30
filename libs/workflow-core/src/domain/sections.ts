@@ -8,6 +8,12 @@
 //   - 行頭と行末の区切りは `\n` だけにする。JS の m フラグは `\r` や U+2028 でも区切る
 //   - `.` が `\r` や U+2028 を含むかは、s フラグで揃える
 //   - 文字数と位置はコードポイントで数える（絵文字で数がずれない）
+//   - コードブロックは、正規表現ではなく、GitHub と同じ形（CommonMark と GFM）の解析器で見つける
+
+import { fromMarkdown } from 'mdast-util-from-markdown'
+import type { Token } from 'mdast-util-from-markdown'
+import { gfmFromMarkdown } from 'mdast-util-gfm'
+import { gfm } from 'micromark-extension-gfm'
 
 import { stripLeadingHtmlComment } from './frontmatter.js'
 import { pythonStrip, splitCodePoints } from './python-format.js'
@@ -218,63 +224,68 @@ export function validateHeadingSummaries(body: string, requiredSections: readonl
 
 // マスク
 
-function isClosingFence(line: string, character: string, length: number): boolean {
-  const trimmed = line.replace(/^[\t ]+/u, '').replace(/[\t ]+$/u, '')
-  const characters = splitCodePoints(trimmed)
-  return characters.length >= length && characters.every(item => item === character)
-}
-
-interface OpeningFence {
-  readonly character: string
-  readonly length: number
-  readonly info: string
-}
-
-// 行頭の空白（スペース・タブ）の後に、同じ文字（` か ~）が 3 つ以上続く行を、開始フェンスとして読む
-function parseOpeningFence(line: string): OpeningFence | undefined {
-  const rest = line.replace(/^[\t ]+/u, '')
-  const character = rest.charAt(0)
-  if (character !== '`' && character !== '~') return undefined
-  let length = 0
-  while (rest.charAt(length) === character) length += 1
-  return length < 3 ? undefined : { character, length, info: rest.slice(length) }
-}
-
 interface MaskedFences {
   readonly lines: readonly string[]
   readonly hasUnclosedFence: boolean
 }
 
-// フェンスコードブロックの中身を空行に置き換える。
-// 開始フェンスはリスト配下のインデントを許し、閉じフェンスは開始と同じ文字で同じ長さ以上のものを探す（インデントは問わない）
-function maskFencedCode(body: string): MaskedFences {
-  const lines: string[] = []
-  let fenceCharacter = ''
-  let fenceLength = 0
+// フェンスとインデントのコードブロックの行（`\n` で分けた行の番号）と、閉じていないフェンスの有無
+interface CodeBlockLines {
+  readonly lines: ReadonlySet<number>
+  readonly hasUnclosedFence: boolean
+}
 
-  for (const line of body.split('\n')) {
-    if (fenceCharacter === '') {
-      const fence = parseOpeningFence(line)
-      // バッククォートのフェンスは info string にバッククォートを含められない（その形はインラインコードのラン）
-      if (fence !== undefined && !(fence.character === '`' && fence.info.includes('`'))) {
-        fenceCharacter = fence.character
-        fenceLength = fence.length
-        lines.push('')
-        continue
-      }
-      lines.push(line)
-      continue
+// offset の文字が `\n` で分けた何行目にあるか
+function lineIndexAt(body: string, offset: number): number {
+  let line = 0
+  for (let index = body.indexOf('\n'); index !== -1 && index < offset; index = body.indexOf('\n', index + 1)) line += 1
+  return line
+}
+
+// GitHub が描く形（CommonMark と GFM）で読み、コードブロックの行を集める。既定の handler を置き換えないよう、拡張は既定に無い codeFencedFenceSequence だけにする
+function findCodeBlockLines(body: string): CodeBlockLines {
+  const fenceSequences: number[] = []
+  const tree = fromMarkdown(body, {
+    extensions: [gfm()],
+    mdastExtensions: [gfmFromMarkdown(), {
+      exit: {
+        // eslint-disable-next-line @typescript-eslint/prefer-readonly-parameter-types -- micromark の型は可変
+        codeFencedFenceSequence(token: Token) {
+          fenceSequences.push(token.start.offset)
+        },
+      },
+    }],
+  })
+  type MarkdownNode = typeof tree | (typeof tree)['children'][number]
+  const lines = new Set<number>()
+  let hasUnclosedFence = false
+
+  // eslint-disable-next-line @typescript-eslint/prefer-readonly-parameter-types -- mdast の型は可変
+  const visit = (node: MarkdownNode): void => {
+    const position = node.position
+    if (position !== undefined && node.type === 'code') {
+      const start = position.start.offset ?? 0
+      const end = position.end.offset ?? start
+      const sequences = fenceSequences.filter(offset => offset >= start && offset < end).length
+      if (sequences === 1) hasUnclosedFence = true
+      // 項目や引用が終わって閉じたブロックは、終了の位置が次の行の頭になる
+      const last = lineIndexAt(body, Math.max(start, end - 1))
+      for (let line = lineIndexAt(body, start); line <= last; line += 1) lines.add(line)
+      return
     }
-
-    lines.push('')
-    if (!isClosingFence(line, fenceCharacter, fenceLength)) {
-      continue
+    if ('children' in node) {
+      for (const child of node.children) visit(child)
     }
-
-    fenceCharacter = ''
-    fenceLength = 0
   }
-  return { lines, hasUnclosedFence: fenceCharacter !== '' }
+  visit(tree)
+  return { lines, hasUnclosedFence }
+}
+
+// フェンスとインデントのコードブロックの行を空行に置き換える
+function maskCodeBlocks(body: string): MaskedFences {
+  const { lines: codeLines, hasUnclosedFence } = findCodeBlockLines(body)
+  const lines = body.split('\n').map((line, index) => (codeLines.has(index) ? '' : line))
+  return { lines, hasUnclosedFence }
 }
 
 interface BacktickRun {
@@ -322,67 +333,21 @@ function maskInlineCode(line: string, fill = ' '): string {
   }
 }
 
-// フェンス・インラインコード・HTML コメントの中身を消した行リストを返す。
-// フェンス内の行は空文字になり、インラインコードと HTML コメントは同じ長さの fill になる（改行は残す）。
+// コードブロック・インラインコード・HTML コメントの中身を消した行リストを返す。
+// コードブロックの行は空文字になり、インラインコードと HTML コメントは同じ長さの fill になる（改行は残す）。
 // 水平線の判定だけ fill に '`' を使う（`**`x`**` の外側の `**` を空白にすると水平線に見えるため）
 function maskedLines(body: string, fill = ' '): MaskedFences {
-  const { lines, hasUnclosedFence } = maskFencedCode(body)
+  const { lines, hasUnclosedFence } = maskCodeBlocks(body)
   const masked = lines.map(line => maskInlineCode(line, fill)).join('\n')
     .replaceAll(HTML_COMMENT_PATTERN, comment => comment.replaceAll(/[^\n]/g, () => fill))
   return { lines: masked.split('\n'), hasUnclosedFence }
 }
 
-const BLOCKQUOTE_MARKER = /^ {0,3}>[\t ]?/u
-
-const INDENTED_CODE_LINE = /^(?: {4}|\t)/u
-
-interface QuotedLine {
-  readonly depth: number
-  readonly text: string
-}
-
-// 引用の行頭の `>` を、入れ子の分まで外す
-function unquote(line: string): QuotedLine {
-  let text = line
-  let depth = 0
-  while (BLOCKQUOTE_MARKER.test(text)) {
-    text = text.replace(BLOCKQUOTE_MARKER, '')
-    depth += 1
-  }
-  return { depth, text }
-}
-
-// 引用の深さが同じ行の並びごとにフェンスを読む。引用の中で開いたフェンスは、引用が終われば閉じる
-function maskBySameDepth(lines: readonly QuotedLine[]): string[] {
-  const groups: QuotedLine[][] = []
-  for (const line of lines) {
-    const last = groups.at(-1)
-    if (last?.at(0)?.depth === line.depth) last.push(line)
-    else groups.push([line])
-  }
-  return groups.flatMap(group => maskedLines(group.map(line => line.text).join('\n')).lines)
-}
-
-// インデントのコードブロックの行か。段落の続きの行はコードにならないので、前が空行かコードの行のときだけ
-function indentedCodeFlags(lines: readonly string[]): boolean[] {
-  let isInCode = false
-  let isAfterBlank = true
-  return lines.map((line) => {
-    const isBlank = line.trim() === ''
-    const isCode = !isBlank && INDENTED_CODE_LINE.test(line) && (isAfterBlank || isInCode)
-    if (!isBlank) isInCode = isCode
-    isAfterBlank = isBlank
-    return isCode
-  })
-}
-
 /**
-フェンス（引用の中を含む）・インデントのコードブロック・インラインコード・HTML コメントの中身を消した本文を返す。行の数は変えない
+フェンスとインデントのコードブロック・インラインコード・HTML コメントの中身を消した本文を返す。行の数は変えない
 */
 export function maskCodeAndComments(body: string): string {
-  const lines = body.split('\n').map(line => unquote(line))
-  const codeFlags = indentedCodeFlags(lines.map(line => line.text))
-  return maskBySameDepth(lines).map((line, index) => (codeFlags.at(index) === true ? '' : line)).join('\n')
+  return maskedLines(body).lines.join('\n')
 }
 
 // 記法の判定
