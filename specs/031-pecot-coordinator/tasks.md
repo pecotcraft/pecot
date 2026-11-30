@@ -342,7 +342,7 @@
 - [x] T172 [US8] 利用者に、4 つのプラグインと `actions` のリリースを頼む。エージェントがリリースのワークフローを起動する
 - [x] T173 [US8] 利用者に claude.ai の Add marketplace で 4 つのプラグインを入れてもらい、拒まれたものが 0 件かを `specs/031-pecot-coordinator/verification/cloud-flow.md` に書く（SC-003）
 - [x] T174 [US8] coordinator が、このリポのプロジェクトのプロジェクト指示から、pecot の値の表と pecot 共通の流れの文を外す。外した文を `specs/031-pecot-coordinator/verification/cloud-flow.md` に書く（#987）
-- [ ] T175 [US8] 外した後のプロジェクト指示で coordinator に割り振りを頼み、書き直す前と同じ判断になるかと、利用者が答えた質問の数を書く（SC-011・SC-012）
+- [x] T175 [US8] 外した後のプロジェクト指示で coordinator に割り振りを頼み、書き直す前と同じ判断になるかと、利用者が答えた質問の数を書く（SC-011・SC-012）
 - [x] T176 [US8] coordinator が起動したクラウドのスレッドに pecot-workflow を直す Issue を進めさせ、着手から PR のマージ待ちまでの流れを書く。本文・欄・Development 欄・blocked-by を、手元のスレッドで流したものと比べる（SC-006）
 - [x] T177 [US8] そのスレッドで、sandbox への確かめを VM の中から最後まで流し、結果を書く（SC-010）
 - [x] T178 [US8] （外した）利用者に、sandbox を扱う claude.ai のプロジェクトを作ってもらう。手順は画面の場所とボタンの名前まで書いて渡す。利用者の決め（2026-11-30）で、別のプロジェクトは作らず、#801 のスレッドから sandbox を操作して T179 を確かめる
