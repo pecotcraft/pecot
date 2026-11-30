@@ -178,6 +178,7 @@
         "{projectRoot}/cli/tests/parity/baseline.ts",
         "{projectRoot}/cli/vitest.config.ts",
         "{workspaceRoot}/.githooks/pre-commit/check-entry-point-logic.sh",
+        "{workspaceRoot}/libs/interface-spec/docs/reference/tools/pecot-workflow.rst",
         "{projectRoot}/agents/*.md",
         "{workspaceRoot}/plugins/pecot-visual/agents/*.md",
         "{projectRoot}/skills/*/SKILL.md",
