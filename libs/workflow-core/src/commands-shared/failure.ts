@@ -6,6 +6,7 @@ import { GitHubAPIError, GitHubAuthError, GitHubNotFoundError, GitHubRateLimitEr
 import { OsError } from '../infra/os-error.js'
 import { logOf } from '../domain/git-output.js'
 import { hintedTextOf } from './command-hint.js'
+import { ABORTED_KIND } from './failure-kind.js'
 import type { FailureKind } from './failure-kind.js'
 import { AbortedError, createOutput, reportAborted } from './output.js'
 import type { CommandIo } from './command-definition.js'
@@ -31,7 +32,7 @@ export function reportFailure(error: Readonly<Error>, io: CommandIo): void {
 export const KIND_BY_CLASS: readonly (readonly [abstract new (...arguments_: never[]) => unknown, FailureKind])[] = [
   [UsageError, 'invalid-input'],
   [InvalidValueError, 'invalid-input'],
-  [AbortedError, 'aborted'],
+  [AbortedError, ABORTED_KIND],
   [GitHubAuthError, 'github-auth'],
   [GitHubNotFoundError, 'github-not-found'],
   [GitHubRateLimitError, 'github-rate-limit'],

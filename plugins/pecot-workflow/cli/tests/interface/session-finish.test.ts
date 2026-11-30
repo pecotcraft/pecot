@@ -1,7 +1,5 @@
-/* eslint-disable security/detect-non-literal-fs-filename -- 触るのは一時 root 配下のみ */
 // session_finish の振る舞いを、ツールをプロセス内で呼んで確かめる。GitHub の読み取りは reads に渡す。
 // git は一時リポ（origin は bare）、設定は一時ディレクトリのファイルにする
-import { writeFileSync } from 'node:fs'
 import path from 'node:path'
 
 import { describe, expect, it } from 'vitest'
@@ -132,33 +130,6 @@ describe('session_finish', () => {
     await step('切り替えた先を確かめる', () => {
       expect(outcome.structured['currentBranch']).toBe('main')
       expect(currentBranch(workspace)).toBe('main')
-    })
-  })
-
-  it('カレントが worktree だと、置き場所の親ディレクトリの名前の wtN のブランチに切り替える', async (context) => {
-    await verifies(context, 'PW-SESSION-FINISH-06')
-    await explains('戻り先のブランチのテストです。カレントが worktree の場合に、置き場所の親ディレクトリの名前に対応する `wtN` のブランチへ切り替えることを確認します。')
-    const workspace = cleanupBranch({ branch: 'main', branches: [{ name: 'wt1' }, { name: BRANCH }], worktrees: [{ name: 'wt1', branch: 'wt1-work', files: {} }] })
-    const worktree = path.join(workspace.root, 'wt1', 'demo')
-    workspace.git(['checkout', '-q', BRANCH], worktree)
-    const outcome = await finish(workspace, {}, worktree)
-    await step('切り替えた先を確かめる', () => {
-      expect(outcome.structured['currentBranch']).toBe('wt1')
-      expect(currentBranch(workspace, worktree)).toBe('wt1')
-    })
-  })
-
-  it('カレントが worktree で add の記録があると、記録の wtN のブランチに切り替える', async (context) => {
-    await verifies(context, 'PW-SESSION-FINISH-06')
-    await explains('戻り先のブランチのテストです。カレントが worktree で追加時の記録がある場合に、記録された `wtN` のブランチへ切り替えることを確認します。')
-    const workspace = cleanupBranch({ branch: 'main', branches: [{ name: 'wt1' }, { name: BRANCH }], worktrees: [{ name: 'wt2', branch: 'wt2-work', files: {} }] })
-    const worktree = path.join(workspace.root, 'wt2', 'demo')
-    workspace.git(['checkout', '-q', BRANCH], worktree)
-    writeFileSync(workspace.git(['rev-parse', '--path-format=absolute', '--git-path', 'pecot-worktree-name'], worktree).trim(), 'wt1\n')
-    const outcome = await finish(workspace, {}, worktree)
-    await step('切り替えた先を確かめる', () => {
-      expect(currentBranch(workspace, worktree)).toBe('wt1')
-      expect(outcome.structured['currentBranch']).toBe('wt1')
     })
   })
 

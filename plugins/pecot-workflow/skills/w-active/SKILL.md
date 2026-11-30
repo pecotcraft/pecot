@@ -68,7 +68,7 @@ pecot-workflow の MCP ツール `board_show` を使って、いま着手でき�
 
 ### Step 4: 前の PR の後片付けの取りこぼし
 
-`session_start` の結果に `leftovers` があれば、前にマージされた PR の手元の片付けが残っている。切り替えの前に、PR ごとに [マージされた後の片付け](references/after-merge.md) の「片付け」の節を行う。手元が wt ブランチに戻る。
+`session_start` の結果に `leftovers` があれば、前にマージされた PR の手元の片付けが残っている。切り替えの前に、PR ごとに [マージされた後の片付け](references/after-merge.md) の「片付け」の節を行う。
 
 `leftovers` が無ければ、何もせずに Step 5 へ進む。
 

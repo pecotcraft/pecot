@@ -8,9 +8,9 @@
 ![Claude Code](https://img.shields.io/badge/Claude_Code-2.1.141%2B-6B4FBB?style=flat-square&logo=anthropic&logoColor=white) ![GitHub Copilot CLI](https://img.shields.io/badge/Copilot_CLI-1.0.106%2B-24292F?style=flat-square&logo=githubcopilot&logoColor=white) ![Node.js](https://img.shields.io/badge/Node.js-24.22.1%2B_%2F_26.12.1%2B-339933?style=flat-square&logo=node.js&logoColor=white) ![TypeScript](https://img.shields.io/badge/TypeScript-3178C6?style=flat-square&logo=typescript&logoColor=white) ![MCP](https://img.shields.io/badge/MCP-stdio-1F1F1F?style=flat-square) ![GitHub Projects](https://img.shields.io/badge/GitHub_Projects_V2-181717?style=flat-square&logo=github&logoColor=white)
 <!-- markdownlint-enable MD013 -->
 
-GitHub Projects V2 と連携し、Issue 起票から実装・PR・リリースまでの開発ワークフローを提供します。
+GitHub Projects V2 と連携し、Issue 起票から実装・PR までの開発ワークフローを提供します。
 提供の形は、Claude Code / GitHub Copilot CLI のスキルです。
-複数リポジトリを 1 つのボードで横断管理し、git worktree を使った並行開発に対応します。
+複数リポジトリを 1 つのボードで横断管理します。
 
 ---
 
@@ -25,13 +25,10 @@ GitHub Projects V2 と連携し、Issue 起票から実装・PR・リリース�
 | 実装 | `/pecot-w:w-active` | Ready のタスクを選択し、ブランチ作成から実装計画の作成まで進める |
 | 実装 | `/pecot-w:w-quick` | 小タスクの Issue 起票・ブランチ作成・実装計画の作成を一度に行う |
 | 実装 | `/pecot-w:w-auto` | 自動処理のワークフローが、Issue に起動ラベルが付いたときに起こし、計画の投稿から PR の作成までを人を待たずに進める。その PR の CI が落ちると、同じブランチで直す |
-| PR・リリース | `/pecot-w:w-pr` | PR を作成する。タイトルと説明はコミット内容から生成する。CI を待ち、レビューの指摘の採否を自分で決めて直す。直さない指摘には理由を返信する。その後も画面でのマージを待ち受け、マージされたら後片付けまで済ませる |
-| PR・リリース | `/pecot-w:w-review` | 自動レビューのワークフローが起こし、PR をレビューして指摘を PR に投稿する |
-| PR・リリース | `/pecot-w:w-handoff` | 引き継ぎのワークフローが起こし、マージした PR の結果を Epic と後続の Issue にコメントで書く |
-| PR・リリース | `/pecot-w:w-release` | CHANGELOG 更新・タグ作成・GitHub Release 公開までのリリースを実行する |
+| PR | `/pecot-w:w-pr` | PR を作成する。タイトルと説明はコミット内容から生成する。CI を待ち、レビューの指摘の採否を自分で決めて直す。直さない指摘には理由を返信する。その後も画面でのマージを待ち受け、マージされたら後片付けまで済ませる |
+| PR | `/pecot-w:w-review` | 自動レビューのワークフローが起こし、PR をレビューして指摘を PR に投稿する |
+| PR | `/pecot-w:w-handoff` | 引き継ぎのワークフローが起こし、マージした PR の結果を Epic と後続の Issue にコメントで書く |
 | 運用 | `/pecot-w:w-onboarding` | GitHub Projects ボードの作成とリポジトリ登録を行い、プロジェクトを新規セットアップする |
-| 運用 | `/pecot-w:w-repo-add` | ボードにリポジトリを追加登録する |
-| 運用 | `/pecot-w:w-worktree-add` / `/pecot-w:w-worktree-remove` | git worktree を作成・削除する |
 | 運用 | `/pecot-w:w-help` | pecot の MCP ツールとスキルの使い方を調べる |
 
 w-pr は、CI 待ちとマージの待ち受けが終わるたびに、自分を呼び直して続けます。
@@ -62,7 +59,7 @@ Issue・コメント・PR のテンプレートは、MCP の resource で読め�
 GitHub Copilot CLI では `pecot-workflow-<ツール名>` です。
 
 pecot-workflow は、GitHub に読み書きしません。スキルは GitHub の公式の MCP サーバ（[github-mcp-server](https://github.com/github/github-mcp-server)）のツールで読み書きします。書く前に、次のチェックのツールに通します。
-チェックのツールは、書く公式のツールに渡すのと同じ値を受け、pecot の決まり（テンプレート・題の番号・前提・ボードの欄・ブランチ・リリース）に合うかだけを返します。
+チェックのツールは、書く公式のツールに渡すのと同じ値を受け、pecot の決まり（テンプレート・題の番号・前提・ボードの欄・ブランチ）に合うかだけを返します。
 
 | ツール | 先に通す書き込み |
 |:------|:--------|
@@ -73,9 +70,8 @@ pecot-workflow は、GitHub に読み書きしません。スキルは GitHub �
 | `branch_check` | github-ops の `link-branch`（Issue につないだブランチの作成） |
 | `pr_check` | `create_pull_request`・`update_pull_request`・`merge_pull_request` |
 | `project_check` | `projects_write` の `create_project`、github-ops の `project-fields`（ボードと欄の作成） |
-| `release_check` | github-ops の `release-create`（リリースの作成） |
 
-公式の MCP に書く手が無い操作（ブランチの作成・欄の作成・リリースの作成など）は、利用者のリポに置く `pecot-github-ops.yml` が行います。スキルが公式の MCP の Actions のツールで起動します。
+公式の MCP に書く手が無い操作（ブランチの作成・欄の作成など）は、利用者のリポに置く `pecot-github-ops.yml` が行います。スキルが公式の MCP の Actions のツールで起動します。
 
 公式の MCP サーバは、features の `issue_dependencies` を有効にしてつなぎます。つなぎ方は `/pecot-w:w-help` の「公式の MCP をつなぐ」にあります。
 

@@ -13,14 +13,14 @@ import { TOOL_HINT_COMMANDS } from '@pecot/workflow-core/commands-shared/hint-ca
 import { toolNameViolations } from '@pecot/workflow-core/commands-shared/names.js'
 import { TOOLS } from '../registry.js'
 
-const TOOL_COUNT = 25
+const TOOL_COUNT = 20
 const GENERATED = path.resolve(import.meta.dirname, '../../../../interface/generated.json')
 const EntrySchema = z.object({ id: z.string() })
 const GeneratedSchema = z.object({ entries: z.array(EntrySchema) })
 
 describe('ツールの一覧', () => {
-  it('25 個が登録され、名前は重複しない', async () => {
-    await explains('登録済みのツールの一覧（`TOOLS`）のテストです。ツールが 25 個あり、名前がすべて異なることを確認します。')
+  it('20 個が登録され、名前は重複しない', async () => {
+    await explains('登録済みのツールの一覧（`TOOLS`）のテストです。ツールが 20 個あり、名前がすべて異なることを確認します。')
     stepSync('ツールの数と名前の重複を比べる', () => {
       expect(TOOLS).toHaveLength(TOOL_COUNT)
       expect(new Set(TOOLS.map(tool => tool.name)).size).toBe(TOOL_COUNT)
@@ -53,8 +53,6 @@ describe('ツールの一覧', () => {
         'issue_check', 'issue_dependency_check', 'issue_comment_check',
         'session_start', 'session_show', 'session_finish',
         'pr_check', 'pr_restack',
-        'release_check',
-        'worktree_add', 'worktree_remove', 'worktree_init', 'worktree_link',
         'branch_check',
         'workflow_install', 'workflow_doctor',
       ])

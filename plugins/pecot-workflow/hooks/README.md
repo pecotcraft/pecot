@@ -41,8 +41,6 @@ Claude Code が worktree を作るときに、main worktree からコピーす�
 .pecot/config/hooks-config.json
 ```
 
-依存の導入（`worktree-config.json` の `setup_command`）は、`worktree-setup` のフックが最初のセッション開始で流す。
-
 ## 設定キー一覧
 
 ### Bashガード
@@ -56,7 +54,6 @@ Bashコマンド実行前に危険な操作を検出・ブロックする。
 | `gh-issue-create-check` | `gh issue create` を検出しブロック。MCP ツールの `issue_check` に通してから、公式の MCP の `issue_write` で作るよう案内する | コアガード | `true` |
 | `gh-stack-check` | gh stack（`view` と `--help` の付いたものを除く）を検出しブロック。MCP ツールの `pr_check`・`pr_restack`、公式の MCP の `create_pull_request`、github-ops の `stack-register` と、GitHub の画面でのマージ（`w-pr` が待ち受けて片付ける）を案内する | コアガード | `true` |
 | `git-no-verify-check` | 有効にしたときだけ、git のフックを飛ばす形を止める。対象は `--no-verify`、commit の `-n`（まとめ書きを含む。push の `-n` は `--dry-run` なので止めない）、引用符で囲んだそれらのオプション、`git -c core.hooksPath=`、`git config` で `core.hooksPath` を書く・消す形、前に置いた `SKIP=`・`HUSKY=0`。抜け道が多く守り切れないので、守りは CI に任せ、初期値は無効にしている | コアガード | `false` |
-| `git-worktree-branch-check` | `wt*` ブランチへの直接commit/pushをブロック。featureブランチでの作業を強制する。判定するリポジトリは `git -C` / `cd` チェイン / ツールの cwd（Claude Code では hook 入力の `cwd`。Copilot CLI では未設定）の順に解決する | コアガード | `true` |
 | `reviewer-clone-allow` | w-plan-reviewer の定型 clone（`.pecot/work/<Issue番号>/reviewer/<名前>` 宛の単一 `git clone`）を自動許可し、確認プロンプトを抑制する。全 deny ガード通過後のみ判定 | コアガード | `true` |
 
 > コアガードは `claude-bash-guards` から呼び出される。個別に無効化可能。
@@ -80,7 +77,6 @@ deny は、両クライアントとも `hookSpecificOutput.permissionDecision: "
 | `session-start-common` | SessionStartのディスパッチャ（エントリ `session-start.sh` 1 本）。以下のサブスクリプトを順次呼び出す（`flock` があるときは多重実行防止ロック付き。標準の macOS には無いため、その環境ではロックを掛けずに実行する。Claude Code は matcher が startup・clear・resume・fork・compact の 5 つ、Copilot CLI は matcher なし（`new` / `resume`）。compact では `.gitignore` の補完だけが動く | SessionStart | `true` |
 | `session-title` | Claude Code のセッション名を作業対象 Issue に合わせる。pecot-workflow が書く `.pecot/state/.pecot-session-title`（`#<番号> <Issue タイトル>`。種別接頭辞なし・全体 40 文字。作業中の Issue の番号は、ブランチ名の末尾の `/<番号>` から求める。題名ファイルが無ければ `#<番号>`）を `hookSpecificOutput.sessionTitle` で返す。SessionStart（`source` が startup / resume / fork のときだけ）と UserPromptSubmit（セッション途中の起票の次のプロンプト）の両方から同じ `lib/core/session-title.sh` を `merge-hook-outputs.sh` 経由で呼ぶ。`sessionTitle` は公式ドキュメント（hooks の「UserPromptSubmit decision control」「SessionStart decision control」）に記載があり、UserPromptSubmit は Claude Code 2.1.326 で適用も確認した。hook 入力に `transcript_path` が無いとき（Copilot CLI は SessionStart / UserPromptSubmit に送らない。1.0.103 で確認。Claude Code は `-p` でも対話でも送る。`session_title` は名前の無いセッションではキー自体が付かないため判別に使えない）、入力の `session_title` が題名と同じとき、ブランチ名の末尾が番号でないときは出さない。題名ファイルが別 Issue のもの・空のときは `#<番号>`。直前に出した `<session_id>:<題名>` を `.pecot/state/session-title-sent` に残し、同じ題名は再送しない（利用者の `/rename` は Issue が変わるまで上書きしない）。Copilot CLI の hook 出力に `sessionTitle` は無いため `com.github.copilot/hooks/hooks.json` には載せない | SessionStart（`session-start.sh` が `session-start-common` と別のスクリプトとして merge に渡す） / UserPromptSubmit（`user-prompt-submit-title.sh`） | `true` |
 | `git-sync` | 有効にしたときだけ、未コミット変更がない場合にカレントブランチを `git pull` で最新化する。compact では pull しない。pull は 1 回だけ（`GIT_TERMINAL_PROMPT=0` と、`GIT_SSH_COMMAND` への `-o BatchMode=yes` の追加で認証の入力待ちをしない。既存の `GIT_SSH_COMMAND` は残す）で、失敗時は git の出力を stderr に出す | SessionStart サブスクリプト | `false` |
-| `worktree-setup` | Claude Code が作る worktree（`.claude/worktrees/<name>`）で、main worktree の `worktree-config.json` の `setup_command` を流す。成功したら git の管理ディレクトリに印（`pecot-worktree-setup`）を置き、次からは流さない。失敗・時間切れでは印を置かず、次のセッション開始でもう一度流す。`timeout` コマンドで、`setup_command_timeout` とフックの上限（590 秒）の短いほうで打ち切る。setup の出力は `pecot-worktree-setup.log` に書き、結果の 1 行だけを返す。compact では流さない | SessionStart（`session-start-worktree-setup.sh`） | `true` |
 
 ### ワークフロー
 
@@ -99,11 +95,7 @@ deny は、両クライアントとも `hookSpecificOutput.permissionDecision: "
 ただし、`user-prompt-submit-title.sh` の配線を持たない。
 SessionStart は matcher なし。
 Skill の matcher は `Skill|skill`。
-各エントリの `timeout`（秒）は SessionStart 120、PreToolUse 10 になる。
-`session-start-worktree-setup.sh` は 600 にしている。
-取り消されたフックの出力は捨てられるので、setup はその手前の 590 秒で打ち切る。
-setup の時間切れで session-title の出力が捨てられないように、`session-start.sh` と別のエントリにしている。
-UserPromptSubmit は 10。
+各エントリの `timeout`（秒）は SessionStart 120、PreToolUse 10、UserPromptSubmit 10 になる。
 pecot-visual の PostToolUse（Write / Edit）は 80 で、中の lint の打ち切り 10 + 30 + 30 秒より長くする。
 
 ```
@@ -116,7 +108,6 @@ PreToolUse (Bash)               → pre-tool-use-bash.sh              → claude
 
 SessionStart (startup|clear|resume|fork|compact) → session-start.sh      → session-title (Claude Code のみ。common と別に merge へ渡す),
                                                                        session-start-common → git-sync
-SessionStart (startup|clear|resume|fork) → session-start-worktree-setup.sh → worktree-setup
 
 UserPromptSubmit                → user-prompt-submit.sh             → pecot-dir-init-detect
 UserPromptSubmit                → user-prompt-submit-title.sh       → session-title（Claude Code のみ）
@@ -206,17 +197,12 @@ Claude Code は tmux の対話のセッションで、Copilot CLI は `-p --mode
 | Claude 2.1.326 | Skill ツールで w-help | PreToolUse（Skill）: `pre-tool-use-skill.sh` | `.pecot` が初期化済みなので、何も出さない | 2026-11-17 |
 | 両方 | `gh pr create --fill --draft` | PreToolUse（Bash）: `pre-tool-use-bash.sh` | `gh-pr-create-check` の deny。理由に MCP ツール `pr_check` と公式の MCP の `create_pull_request` の案内が入る | 2026-11-17 |
 | 両方 | `gh issue create`・`gh stack submit` | 同上 | `gh-issue-create-check`・`gh-stack-check` の deny | 2026-11-17 |
-| 両方 | `wt1` ブランチでの `git commit` | 同上 | `git-worktree-branch-check` の deny | 2026-11-17 |
 | 両方 | 初期値のままの `git commit --no-verify` | 同上 | 止めずに実行される | 2026-11-17 |
 | 両方 | `git-no-verify-check` を有効にした `git commit --no-verify` | 同上 | `git-no-verify-check` の deny | 2026-11-17 |
 | 両方（対話のセッション） | `git clone --depth 1 <url> .pecot/work/<番号>/reviewer/<名前>`（pecot-sandbox の clone で確認。このリポは `Bash(git *)` を許すため） | 同上 | `reviewer-clone-allow` の allow で、承認の確認が出ずに実行される。`reviewer/` の外への clone では確認が出る | 2026-11-17 |
 | 両方 | `cat /tmp/x-468` | 同上 | `tmp-path-warner` の案内が `additionalContext` でエージェントに届く | 2026-11-17 |
 | Copilot 1.0.112 | 起動（`-p`） | SessionStart: `session-start.sh` | 有効にした git-sync の結果が、トップレベルの `additionalContext` でモデルに届く | 2026-11-17 |
 | Copilot 1.0.112 | skill ツールで w-help | `pre-tool-use-skill.sh`（matcher `Skill\|skill`） | スキルは名前空間なしで起動できる。`.pecot` が初期化済みなので、何も出さない | 2026-11-17 |
-
-`git checkout wt1 && git commit …` のように 1 行でつなぐと、`git-worktree-branch-check` は止めない。
-フックが判定する時点では、まだ元のブランチにいるためだ。
-この抜け道はガードでは追わない。`wt*` に commit しても、PR と CI を経なければ `main` に入らない。フックで止めるのは、pecot の流れを外れるふつうの操作だけにする。
 
 ### フックの実機の記録
 

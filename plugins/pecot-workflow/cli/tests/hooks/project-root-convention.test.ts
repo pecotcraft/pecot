@@ -36,9 +36,9 @@ function offendingLines(relative: string, pattern: Readonly<RegExp>): string[] {
 
 describe('hooks の基準ディレクトリの規約', () => {
   it('エントリポイントと lib のスクリプトを下限以上の数で列挙できる', async () => {
-    await explains('hooks の基準ディレクトリ（`CLAUDE_PROJECT_DIR`）の規約の静的なテストです。エントリポイントと lib のスクリプトを列挙した場合に、件数が下限（6 件と 20 件）以上であることを確認します。')
+    await explains('hooks の基準ディレクトリ（`CLAUDE_PROJECT_DIR`）の規約の静的なテストです。エントリポイントと lib のスクリプトを列挙した場合に、件数が下限（5 件と 20 件）以上であることを確認します。')
     stepSync('エントリポイントと lib の件数が下限以上であることを確かめる', () => {
-      expect(entryPoints.length).toBeGreaterThanOrEqual(6)
+      expect(entryPoints.length).toBeGreaterThanOrEqual(5)
       expect(libraryScripts.length).toBeGreaterThanOrEqual(20)
     })
   })

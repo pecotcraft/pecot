@@ -5,7 +5,7 @@
     "branch": "main",
     "repository": "acme/demo",
     "worktree": {
-      "list": "{{TMP}}/base/demo dd06359 [main]",
+      "list": "{{TMP}}/demo dd06359 [main]",
       "directoryName": "demo",
       "isWorktree": false
     },

@@ -12,7 +12,6 @@
 | `project-link` | リポをボードにつなぐ | — |
 | `repo-settings` | 既定のブランチと「head ブランチを自動で消す」の設定を読む | — |
 | `workflow-doctor` | secret と variable の名前と、置いた雛形を読む。`params.project` を渡すと、ボードの既定の自動化も読む | — |
-| `release-create` | リリースを作る | `release_check` |
 | `pr-attach` | gh が動かないクラウドのスレッドで、PR の本文に画像を載せる（w-pr） | — |
 | `markdown-render` | スクリーンショット用の Markdown を、GitHub と同じ HTML にする（w-pr） | — |
 
@@ -56,7 +55,6 @@ GitHub が 5xx を返しても、書き込みが済んでいることがある�
 | `link-branch` | `list_branches` でブランチがあるか |
 | `stack-register` | 子 PR の base（`pull_request_read`） |
 | `project-fields`・`project-view` | `projects_list`（`list_project_fields`）・`projects_get` |
-| `release-create` | `get_release_by_tag` |
 | `pr-attach` | `pull_request_read` で、本文の画像の参照が user-attachments の URL に変わったか。一時ブランチは消えているので、やり直すときは `push-ops-files.cjs` から打ち直す |
 | `markdown-render` | `list_commits`（`sha` に一時ブランチ）で、先頭の commit が `.html` を足したものか。足していれば、その commit の SHA を `fetch-render.cjs` に渡す。一時ブランチは残るので、書けていなければ同じ params で起動し直す |
 

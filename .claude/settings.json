@@ -62,10 +62,22 @@
       "mcp__plugin_pecot-w_pecot-workflow__project_list",
       "mcp__plugin_pecot-w_pecot-workflow__project_check",
       "mcp__plugin_pecot-w_pecot-workflow__project_get",
-      "mcp__plugin_pecot-w_pecot-workflow__release_check",
       "mcp__plugin_pecot-w_pecot-workflow__workflow_doctor",
       "mcp__plugin_pecot-v_pecot-visual__slide_lint"
-    ],
-    "additionalDirectories": ["/workspaces/base/pecot/.pecot/work"]
+    ]
+  },
+  "hooks": {
+    "SessionStart": [
+      {
+        "matcher": "startup|resume|clear|fork",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "\"$CLAUDE_PROJECT_DIR\"/.githooks/scripts/claude-worktree-setup.sh",
+            "timeout": 600
+          }
+        ]
+      }
+    ]
   }
 }

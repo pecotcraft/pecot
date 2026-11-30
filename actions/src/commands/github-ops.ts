@@ -15,7 +15,7 @@ import type { FailureKind } from '@pecot/workflow-core/commands-shared/failure-k
 import { createGitHubClient } from '@pecot/workflow-core/commands-shared/github-client.js'
 import { linkIssueBranch } from '@pecot/workflow-core/commands-shared/link-branch.js'
 import { createOutput } from '@pecot/workflow-core/commands-shared/output.js'
-import { LINK_BRANCH_PARAMS, MARKDOWN_RENDER_PARAMS, NO_PARAMS, PROJECT_FIELDS_PARAMS, PROJECT_LINK_PARAMS, PROJECT_VIEW_PARAMS, PR_ATTACH_PARAMS, RELEASE_CREATE_PARAMS, STACK_REGISTER_PARAMS, WORKFLOW_DOCTOR_PARAMS } from '@pecot/workflow-core/commands-shared/github-ops-parameters.js'
+import { LINK_BRANCH_PARAMS, MARKDOWN_RENDER_PARAMS, NO_PARAMS, PROJECT_FIELDS_PARAMS, PROJECT_LINK_PARAMS, PROJECT_VIEW_PARAMS, PR_ATTACH_PARAMS, STACK_REGISTER_PARAMS, WORKFLOW_DOCTOR_PARAMS } from '@pecot/workflow-core/commands-shared/github-ops-parameters.js'
 import type { FieldChange, FieldOption } from '@pecot/workflow-core/commands-shared/github-ops-parameters.js'
 import { fieldNodesOf } from '@pecot/workflow-core/commands-shared/project-sync.js'
 import { planStackRegistration } from '@pecot/workflow-core/commands-shared/stack-registration.js'
@@ -282,15 +282,6 @@ async function readWorkflowSetup(parameters: Readonly<{ project?: number | undef
   }
 }
 
-// release-create
-
-async function createRelease(parameters: Readonly<{ tag: string, sha: string, body: string, name?: string | undefined, prerelease: boolean }>, context: OperationContext): Promise<JsonValue> {
-  const { client, owner, repository } = context
-  const release = await client.createRelease(owner, repository, parameters.tag, parameters.name ?? parameters.tag, parameters.body, { targetCommitish: parameters.sha, prerelease: parameters.prerelease })
-  const url = release['html_url']
-  return { id: requireNumber(release['id'], 'release.id'), tag: requireString(release['tag_name'], 'release.tag_name'), ...typeof url === 'string' && { url } }
-}
-
 // pr-attach・markdown-render の一時ブランチ
 
 const ATTACH_PREFIX = 'pecot-attach/'
@@ -482,7 +473,6 @@ export const OPERATIONS = {
   'project-link': operation(PROJECT_LINK_PARAMS, linkProject),
   'repo-settings': operation(NO_PARAMS, readRepositorySettings),
   'workflow-doctor': operation(WORKFLOW_DOCTOR_PARAMS, readWorkflowSetup),
-  'release-create': operation(RELEASE_CREATE_PARAMS, createRelease),
   'pr-attach': operation(PR_ATTACH_PARAMS, attachToPullRequest),
   'markdown-render': operation(MARKDOWN_RENDER_PARAMS, renderMarkdownBranch),
 } satisfies Record<string, Operation<z.ZodType>>

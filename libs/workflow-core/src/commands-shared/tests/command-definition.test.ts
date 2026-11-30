@@ -157,7 +157,7 @@ describe('defineTool', () => {
     await explains('自分の `directory` 入力を持つツール（`hasOwnDirectory` が `true`）のテストです。定義の入力に共通の `directory` が追加されず、共通の `repo` だけが追加され、ツール自身の `directory` が本体へそのまま渡されることを確認します。')
     const received: unknown[] = []
     const own = stepSync('ツールを用意する', () => defineTool({
-      name: 'worktree_add',
+      name: 'session_start',
       title: 'Test tool',
       description: '',
       hasOwnDirectory: true,

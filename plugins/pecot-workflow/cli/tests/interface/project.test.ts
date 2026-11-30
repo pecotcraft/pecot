@@ -467,11 +467,13 @@ describe('project_activate', () => {
   })
 
   describe('MCP の data', () => {
-    it('アクティブにした設定の名前・パス・change を返す', async () => {
-      await explains('`project_activate` の結果のテストです。設定をアクティブにした場合は、結果に設定の名前とパスと `change` を含めることを確認します。')
+    it('設定ファイルを作ると、その絶対パスを configPath に入れ、設定の名前と change も返す', async (context) => {
+      await verifies(context, 'PW-COMMON-20')
+      await explains('`project_activate` の結果のテストです。設定ファイルを作成した場合に、その絶対パスを `configPath` に含め、設定の名前と `change` も返すことを確認します。')
       const result = await tool('project_activate', reference('1'), { config: false })
       const configPath = path.join(result.directory, CONFIG_FILE)
       await step('create の structuredContent を比べる', () => {
+        expect(path.isAbsolute(configPath)).toBe(true)
         expect(result.structured).toEqual({ project: CONFIG_NAME, configPath, change: 'create', config_moved: null })
       })
     })

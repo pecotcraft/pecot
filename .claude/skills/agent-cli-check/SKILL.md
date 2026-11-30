@@ -28,8 +28,7 @@ description: Claude Code・GitHub Copilot CLI のスキルの発火・フック�
 3. 動かして読む
    - 子の作業ディレクトリは、確かめたい変更がある worktree のルートにする
      - Claude Code は `.claude/settings.json` を作業ディレクトリからだけ読む。親をたどって読むのはスキルと CLAUDE.md だけ
-     - `.pecot/work` は base へのリンクなので、その下で起動すると worktree の変更ではなく base を読む
-     - 子の出力の保存先だけを `.pecot/work/<Issue番号>/` にする
+     - 子を `.pecot/work/` の下で起動しない。子の出力の保存先だけを `.pecot/work/<Issue番号>/` にする
    - 作業中のプラグインは、どちらも `--plugin-dir <worktree の絶対パス>/plugins/<name>` で読み込む。相対パスは子の作業ディレクトリから解かれる
    - 出力の JSON で見るもの
 

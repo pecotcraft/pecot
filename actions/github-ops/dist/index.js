@@ -29995,7 +29995,6 @@ function datetime(args) {
 const anyString = /^[\s\S]{0,}$/;
 const integer = /^-?\d+$/;
 const number$1 = /^-?\d+(?:\.\d+)?$/;
-const boolean$1 = /^(?:true|false)$/i;
 // regex for string with no uppercase letters
 const lowercase = /^[^A-Z]*$/;
 // regex for string with no lowercase letters
@@ -30964,27 +30963,6 @@ const $ZodNumber = /*@__PURE__*/ $constructor("$ZodNumber", (inst, def) => {
 const $ZodNumberFormat = /*@__PURE__*/ $constructor("$ZodNumberFormat", (inst, def) => {
     $ZodCheckNumberFormat.init(inst, def);
     $ZodNumber.init(inst, def); // no format checks
-});
-const $ZodBoolean = /*@__PURE__*/ $constructor("$ZodBoolean", (inst, def) => {
-    $ZodType.init(inst, def);
-    inst._zod.pattern = boolean$1;
-    inst._zod.parse = (payload, _ctx) => {
-        if (def.coerce)
-            try {
-                payload.value = Boolean(payload.value);
-            }
-            catch (_) { }
-        const input = payload.value;
-        if (typeof input === "boolean")
-            return payload;
-        payload.issues.push({
-            expected: "boolean",
-            code: "invalid_type",
-            input,
-            inst,
-        });
-        return payload;
-    };
 });
 const $ZodUnknown = /*@__PURE__*/ $constructor("$ZodUnknown", (inst, def) => {
     $ZodType.init(inst, def);
@@ -32833,13 +32811,6 @@ function _int(Class, params) {
     });
 }
 // @__NO_SIDE_EFFECTS__
-function _boolean(Class, params) {
-    return new Class({
-        type: "boolean",
-        ...normalizeParams(params),
-    });
-}
-// @__NO_SIDE_EFFECTS__
 function _unknown(Class) {
     return new Class({
         type: "unknown",
@@ -33896,9 +33867,6 @@ const numberProcessor = (schema, ctx, _json, params) => {
             json.allOf = [...(json.allOf ?? []), ...rest.map((m) => ({ multipleOf: m }))];
     }
 };
-const booleanProcessor = (_schema, _ctx, json, _params) => {
-    json.type = "boolean";
-};
 const neverProcessor = (_schema, _ctx, json, _params) => {
     json.not = {};
 };
@@ -34850,14 +34818,6 @@ const ZodNumberFormat = /*@__PURE__*/ $constructor("ZodNumberFormat", (inst, def
 });
 function int(params) {
     return _int(ZodNumberFormat, params);
-}
-const ZodBoolean = /*@__PURE__*/ $constructor("ZodBoolean", (inst, def) => {
-    $ZodBoolean.init(inst, def);
-    ZodType.init(inst, def);
-    inst._zod.processJSONSchema = (ctx, json, params) => booleanProcessor(inst, ctx, json);
-});
-function boolean(params) {
-    return _boolean(ZodBoolean, params);
 }
 const ZodUnknown = /*@__PURE__*/ $constructor("ZodUnknown", (inst, def) => {
     $ZodUnknown.init(inst, def);
@@ -35830,6 +35790,13 @@ function logOf(error) {
     return typeof log === 'string' && log.trim() !== '' ? log : undefined;
 }
 
+// 失敗の原因の名前。MCP の結果の kind に入る。pecot-workflow と actions の定義書の exit_status[].kind の集合と一致させる（tests/failure-kinds-definition.test.ts）。
+// eslint-disable-next-line no-restricted-syntax -- 配列から型を作るための as const
+/**
+確認の中止と、MCP の取り消し（cancel）の結果だけが使う kind。取り消しの応答はクライアントに届かないので、定義書の exit_status に書かない
+*/
+const ABORTED_KIND = 'aborted';
+
 // ツールの出力の行をそろえる共通の関数。
 //
 // 行の形は specs/021-cli-output-functions/contracts/output-lines.md が決める。
@@ -35979,7 +35946,7 @@ function reportFailure(error, io) {
 const KIND_BY_CLASS = [
     [UsageError, 'invalid-input'],
     [InvalidValueError, 'invalid-input'],
-    [AbortedError, 'aborted'],
+    [AbortedError, ABORTED_KIND],
     [GitHubAuthError, 'github-auth'],
     [GitHubNotFoundError, 'github-not-found'],
     [GitHubRateLimitError, 'github-rate-limit'],
@@ -38460,20 +38427,6 @@ class ReposApi extends GitHubClientBase {
         return requireString(jsonField(jsonField(comparison, 'merge_base_commit'), 'sha'), 'merge_base_commit.sha');
     }
     /**
-    GitHub のリリースを作る。target_commitish を指定するので、タグも自動で作られる
-    */
-    async createRelease(owner, repository, tagName, name, body, options = {}) {
-        const data = {
-            tag_name: tagName,
-            name,
-            body,
-            target_commitish: options.targetCommitish ?? 'main',
-            draft: options.draft ?? false,
-            prerelease: options.prerelease ?? false,
-        };
-        return this.restObject('POST', `${repositoryPath(owner, repository)}/releases`, { json: data });
-    }
-    /**
     Actions の secret の名前の一覧。scope が organization なら、organization の secret のうち、このリポに渡るもの
     */
     async listActionsSecretNames(owner, repository, scope) {
@@ -39599,13 +39552,6 @@ const PROJECT_VIEW_PARAMS = strictObject({ project: NUMBER, name: NAME, column: 
 const PROJECT_LINK_PARAMS = strictObject({ project: NUMBER, repo: REPOSITORY.optional() });
 const NO_PARAMS = strictObject({});
 const WORKFLOW_DOCTOR_PARAMS = strictObject({ project: NUMBER.optional() });
-const RELEASE_CREATE_PARAMS = strictObject({
-    tag: NAME,
-    sha: string().refine(value => /^[\da-f]{40}$/u.test(value), 'a full commit SHA'),
-    body: string(),
-    name: NAME.optional(),
-    prerelease: boolean().default(false),
-});
 const PR_ATTACH_PARAMS = strictObject({
     pr: NUMBER,
     branch: string().refine(value => /^pecot-attach\/(?!.*\.\.)[\w./-]+$/u.test(value), 'a branch name that starts with pecot-attach/'),
@@ -40012,13 +39958,6 @@ async function readWorkflowSetup(parameters, context) {
         ...parameters.project !== undefined && await projectWorkflowsOf(client, owner, parameters.project),
     };
 }
-// release-create
-async function createRelease(parameters, context) {
-    const { client, owner, repository } = context;
-    const release = await client.createRelease(owner, repository, parameters.tag, parameters.name ?? parameters.tag, parameters.body, { targetCommitish: parameters.sha, prerelease: parameters.prerelease });
-    const url = release['html_url'];
-    return { id: requireNumber(release['id'], 'release.id'), tag: requireString(release['tag_name'], 'release.tag_name'), ...typeof url === 'string' && { url } };
-}
 // pr-attach・markdown-render の一時ブランチ
 const ATTACH_PREFIX = 'pecot-attach/';
 const RENDER_PREFIX = 'pecot-render/';
@@ -40210,7 +40149,6 @@ const OPERATIONS = {
     'project-link': operation(PROJECT_LINK_PARAMS, linkProject),
     'repo-settings': operation(NO_PARAMS, readRepositorySettings),
     'workflow-doctor': operation(WORKFLOW_DOCTOR_PARAMS, readWorkflowSetup),
-    'release-create': operation(RELEASE_CREATE_PARAMS, createRelease),
     'pr-attach': operation(PR_ATTACH_PARAMS, attachToPullRequest),
     'markdown-render': operation(MARKDOWN_RENDER_PARAMS, renderMarkdownBranch),
 };
@@ -40302,11 +40240,6 @@ const TOOL_HINT_COMMANDS = [
     { name: 'session_finish', inputs: ['pr_ref', 'project', 'reads', 'repo', 'directory'] },
     { name: 'pr_check', inputs: ['method', 'owner', 'repo', 'title', 'head', 'base', 'draft', 'body', 'pullNumber', 'merge_method', 'expectedHeadSha', 'template', 'template_text', 'screenshot', 'project', 'reads', 'directory'] },
     { name: 'pr_restack', inputs: ['check', 'continue', 'abort', 'project', 'reads', 'repo', 'directory'] },
-    { name: 'release_check', inputs: ['params', 'project', 'reads', 'repo', 'directory'] },
-    { name: 'worktree_add', inputs: ['directory', 'base', 'path', 'no_copy', 'no_link', 'setup', 'allow_existing_branch', 'project', 'repo'] },
-    { name: 'worktree_remove', inputs: ['name', 'directory', 'force', 'keep_branch', 'repo'] },
-    { name: 'worktree_init', inputs: ['directory', 'repo'] },
-    { name: 'worktree_link', inputs: ['directory', 'force', 'all', 'repo'] },
     { name: 'branch_check', inputs: ['owner', 'repo', 'issue', 'branch', 'base', 'project', 'reads', 'directory'] },
     { name: 'workflow_install', inputs: ['name', 'check', 'force', 'directory', 'reads', 'repo'] },
     { name: 'workflow_doctor', inputs: ['name', 'project', 'directory', 'reads', 'repo'] },
@@ -40321,6 +40254,7 @@ const ACTION_HINT_COMMANDS = [
     { name: 'auto_gate', inputs: ['max_ci_attempts', 'project'] },
     { name: 'auto_start', inputs: ['issue', 'project'] },
     { name: 'auto_finish', inputs: ['issue', 'project', 'result_file', 'job_status', 'execution_file', 'start_outcome', 'result', 'body_file'] },
+    { name: 'release_check', inputs: ['version', 'package', 'project', 'log_file'] },
 ];
 /**
 ツールと actions/ の両方の形を、案内の描き方に登録する。actions/ の処理は、案内を描く前にこれを呼ぶ

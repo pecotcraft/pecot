@@ -46,13 +46,13 @@ describe('サーバの起動ファイル', () => {
     })
   })
 
-  it('既定のサーバの tools/list は、TOOLS の 25 個のツールを同じ順に並べる', async () => {
-    await explains('既定の MCP のサーバのテストです。メモリ内の transport でクライアントを接続した場合に、`tools/list` のツール名が `TOOLS` の 25 個の名前と同じ順序で一致することを確認します。')
+  it('既定のサーバの tools/list は、TOOLS の 20 個のツールを同じ順に並べる', async () => {
+    await explains('既定の MCP のサーバのテストです。メモリ内の transport でクライアントを接続した場合に、`tools/list` のツール名が `TOOLS` の 20 個の名前と同じ順序で一致することを確認します。')
     const connected = await step('サーバにメモリ内でクライアントを接続する', async () => await connectInMemory(createMcpServer()))
     try {
       const listed = await step('サーバに tools/list を送る', async () => await connected.client.listTools())
       stepSync('ツール名を TOOLS と比べる', () => {
-        expect(TOOLS).toHaveLength(25)
+        expect(TOOLS).toHaveLength(20)
         expect(listed.tools.map(tool => tool.name)).toEqual(TOOLS.map(tool => tool.name))
       })
     }

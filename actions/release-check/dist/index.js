@@ -23488,12 +23488,6 @@ function inputHint(path, name, value = true) {
     return { kind: 'input', path, name, value };
 }
 /**
-入力の名前だけの案内。`host is required` の `host`
-*/
-function inputNameHint(path, name) {
-    return { kind: 'input', path, name, value: undefined };
-}
-/**
 入力 repo の案内。value が無ければ名前だけ
 */
 function globalRepositoryHint(value) {
@@ -25886,6 +25880,13 @@ function requireConfigFor(out, target, project, commandPath) {
     return stopWith(out, message, kind);
 }
 
+// 失敗の原因の名前。MCP の結果の kind に入る。pecot-workflow と actions の定義書の exit_status[].kind の集合と一致させる（tests/failure-kinds-definition.test.ts）。
+// eslint-disable-next-line no-restricted-syntax -- 配列から型を作るための as const
+/**
+確認の中止と、MCP の取り消し（cancel）の結果だけが使う kind。取り消しの応答はクライアントに届かないので、定義書の exit_status に書かない
+*/
+const ABORTED_KIND = 'aborted';
+
 // ツールの出力の行をそろえる共通の関数。
 //
 // 行の形は specs/021-cli-output-functions/contracts/output-lines.md が決める。
@@ -26035,7 +26036,7 @@ function reportFailure(error, io) {
 const KIND_BY_CLASS = [
     [UsageError, 'invalid-input'],
     [InvalidValueError, 'invalid-input'],
-    [AbortedError, 'aborted'],
+    [AbortedError, ABORTED_KIND],
     [GitHubAuthError, 'github-auth'],
     [GitHubNotFoundError, 'github-not-found'],
     [GitHubRateLimitError, 'github-rate-limit'],
@@ -27367,20 +27368,6 @@ class ReposApi extends GitHubClientBase {
         return requireString(jsonField(jsonField(comparison, 'merge_base_commit'), 'sha'), 'merge_base_commit.sha');
     }
     /**
-    GitHub のリリースを作る。target_commitish を指定するので、タグも自動で作られる
-    */
-    async createRelease(owner, repository, tagName, name, body, options = {}) {
-        const data = {
-            tag_name: tagName,
-            name,
-            body,
-            target_commitish: options.targetCommitish ?? 'main',
-            draft: options.draft ?? false,
-            prerelease: options.prerelease ?? false,
-        };
-        return this.restObject('POST', `${repositoryPath(owner, repository)}/releases`, { json: data });
-    }
-    /**
     Actions の secret の名前の一覧。scope が organization なら、organization の secret のうち、このリポに渡るもの
     */
     async listActionsSecretNames(owner, repository, scope) {
@@ -28393,7 +28380,7 @@ async function createAuthenticatedGitHubClient(out, host) {
     return client;
 }
 
-// 入力 `repo` と今の Git remote の不一致方針（FR-009a / FR-009b）の判定。ローカル Git を壊す操作は reject、GitHub 側の操作は warn にする。
+// 入力 `repo` と今の Git remote の食い違いの判定。食い違っても、警告を出して `repo` を採る（FR-009b）。
 // 判定だけの純粋な関数で、stderr への出力と終了は呼ぶ側が行う。
 /**
 今の git remote からリポジトリを決められないときの 1 行目。branch delete の remote の確認も同じ行を出す
@@ -28413,10 +28400,10 @@ function parseExplicit(explicit) {
     }
 }
 /**
-入力 `repo` とカレント Git remote の不一致時の方針を判定する
+入力 `repo` とカレント Git remote の食い違いを判定する
 */
 function applyRepositoryPolicy(input) {
-    const { explicit, resolved} = input;
+    const { explicit, resolved } = input;
     if (explicit === undefined) {
         const giveRepository = hinted `  give ${globalRepositoryHint(placeholder('owner/repo'))}`;
         if (resolved === undefined)
@@ -28461,12 +28448,12 @@ function readCurrentRepository(cwd) {
     return readCurrentGitRemote(gitRunnerFor(cwd));
 }
 /**
-入力 `repo` と今の git remote を方針（reject か warn）に従って比べる。
+入力 `repo` と今の git remote を比べる。
 続けてよいなら、明示値から採ったリポジトリ（`repo` が無ければ undefined）を返す。
-止めるときは、stderr に行を書いて CommandExit(1) を投げる。warn の警告は stderr に書いて続ける
+リポジトリを決められないか `repo` の形が誤りなら、stderr に行を書いて CommandExit(1) を投げる。食い違いは警告を stderr に書いて続ける
 */
-function requireRepositoryMatch(mode, explicit, io, cwd) {
-    const outcome = applyRepositoryPolicy({ explicit, resolved: readCurrentRepository(cwd)});
+function requireRepositoryMatch(explicit, io, cwd) {
+    const outcome = applyRepositoryPolicy({ explicit, resolved: readCurrentRepository(cwd) });
     writeLines(io, outcome.stderr, outcome.kind === 'exit');
     if (outcome.kind === 'exit')
         throw new CommandExit(outcome.exitCode, outcome.failure);
@@ -28495,7 +28482,7 @@ function writeLines(io, lines, isExit) {
         io.error?.(failure.join('\n'));
 }
 
-// リリースの対象のリポジトリとブランチを決める。actions/ の release-check と MCP の release_check が使う
+// リリースの対象のリポジトリとブランチを決める。actions/ の release-check が使う
 const CHECK_PATH = ['release', 'check'];
 /**
 順は採用済みの repo、明示の repo、主の remote。決められないと error の行を出して終了コード 1 で止める。
@@ -28505,7 +28492,7 @@ function requireReleaseTargetRepository(adopted, explicit, out) {
     if (adopted !== undefined)
         return adopted;
     if (explicit !== undefined) {
-        return splitOwnerRepository(explicit) ?? stopWith(out, hinted `invalid ${inputNameHint(CHECK_PATH, 'repo')} format: ${pythonStringRepr(explicit)}\nspecify it as owner/repo`, 'invalid-input');
+        return splitOwnerRepository(explicit) ?? stopWith(out, `invalid repo format: ${pythonStringRepr(explicit)}\nspecify it as owner/repo`, 'invalid-input');
     }
     const remote = primaryRemoteRepository(process.cwd()) ?? stopWith(out, 'could not read the repository from the git remote', 'git-unresolved');
     return { owner: remote.owner, repository: remote.repository };
@@ -28515,7 +28502,7 @@ function requireBranchSetting(out, branch, kind, owner, repository) {
 }
 
 // リリース前の確認の判定。actions/ の release-check が使う。
-// version・package は action の入力で、MCP の release_check には無いので、案内でなく名前で書く。
+// version・package は、案内でなく action の入力の名前をそのまま文に書く。
 // 4 つの場合（packages の有無と package の有無）を分ける。矛盾があれば error の行を出して止める
 function resolvePackageContext(out, repositoryConfig, packageName, gitRoot, owner, repository) {
     const packages = repositoryConfig?.packages ?? [];
@@ -28678,7 +28665,7 @@ const RELEASE_CHECK_INPUT = object({
 通れば 0。止まるときは error の行を出して CommandExit を投げる
 */
 async function runReleaseCheck(input, io) {
-    const adopted = requireRepositoryMatch('warn', input.repo, io, process.cwd());
+    const adopted = requireRepositoryMatch(input.repo, io, process.cwd());
     const out = createOutput(false, io);
     const cwd = process.cwd();
     const context = loadReleaseContext(out, adopted, input.repo, input.package, input.project, CHECK_PATH, { version: input.version, nxAlertsOnly: true });
@@ -57478,11 +57465,6 @@ const TOOL_HINT_COMMANDS = [
     { name: 'session_finish', inputs: ['pr_ref', 'project', 'reads', 'repo', 'directory'] },
     { name: 'pr_check', inputs: ['method', 'owner', 'repo', 'title', 'head', 'base', 'draft', 'body', 'pullNumber', 'merge_method', 'expectedHeadSha', 'template', 'template_text', 'screenshot', 'project', 'reads', 'directory'] },
     { name: 'pr_restack', inputs: ['check', 'continue', 'abort', 'project', 'reads', 'repo', 'directory'] },
-    { name: 'release_check', inputs: ['params', 'project', 'reads', 'repo', 'directory'] },
-    { name: 'worktree_add', inputs: ['directory', 'base', 'path', 'no_copy', 'no_link', 'setup', 'allow_existing_branch', 'project', 'repo'] },
-    { name: 'worktree_remove', inputs: ['name', 'directory', 'force', 'keep_branch', 'repo'] },
-    { name: 'worktree_init', inputs: ['directory', 'repo'] },
-    { name: 'worktree_link', inputs: ['directory', 'force', 'all', 'repo'] },
     { name: 'branch_check', inputs: ['owner', 'repo', 'issue', 'branch', 'base', 'project', 'reads', 'directory'] },
     { name: 'workflow_install', inputs: ['name', 'check', 'force', 'directory', 'reads', 'repo'] },
     { name: 'workflow_doctor', inputs: ['name', 'project', 'directory', 'reads', 'repo'] },
@@ -57497,6 +57479,7 @@ const ACTION_HINT_COMMANDS = [
     { name: 'auto_gate', inputs: ['max_ci_attempts', 'project'] },
     { name: 'auto_start', inputs: ['issue', 'project'] },
     { name: 'auto_finish', inputs: ['issue', 'project', 'result_file', 'job_status', 'execution_file', 'start_outcome', 'result', 'body_file'] },
+    { name: 'release_check', inputs: ['version', 'package', 'project', 'log_file'] },
 ];
 /**
 ツールと actions/ の両方の形を、案内の描き方に登録する。actions/ の処理は、案内を描く前にこれを呼ぶ

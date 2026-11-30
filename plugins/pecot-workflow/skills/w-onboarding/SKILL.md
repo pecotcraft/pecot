@@ -8,7 +8,7 @@ when_to_use: "pecot を新しいプロジェクトで使い始めたい、ボー
 
 # オンボーディング
 
-新規プロジェクトのセットアップを行う。本スキルの責務は **プロジェクト作成まで**。リポジトリ登録は `/pecot-w:w-repo-add` に委譲する。
+新規プロジェクトのセットアップを行う。ボードと設定ファイルを用意し、カレントリポを登録する。別のリポを足すときは、足すリポでこのスキルを動かす。
 
 前提: GitHub の公式の MCP サーバが、書き込みのできる形でつながっている。つなぎ方は [w-help](../w-help/SKILL.md) の「公式の MCP をつなぐ」にある。
 
@@ -57,7 +57,6 @@ node <このスキルの base directory>/scripts/detect-sibling-config.cjs
 | `ERROR:` で始まる行 | その行の理由を利用者に伝え、パターン 3 へ |
 
 コピーは次のとおり。コピーしたら `project_activate` を使い（`project: "<コピーしたファイル名（拡張子なし）>"`）、Step 3 へ進む。
-Step 3 の後、Step 4 の前に、`/pecot-w:w-repo-add` の Step 3 の手順でカレントリポを登録する。
 
 ```bash
 mkdir -p .pecot/config/projects
@@ -118,7 +117,24 @@ AskUserQuestion でプロジェクト名を質問する。
 
 AskUserQuestion Q1/Q2a/Q2b の仕様・新規リポ作成の手順・`yes: true` 上書きの使い方は [集約リポ設定の詳細](references/aggregation-repo.md) を参照。
 
-### Step 4: 動作確認
+### Step 4: リポの登録と動作確認
+
+#### カレントリポを登録する
+
+pecot-workflow の MCP ツール `project_get` を `key` を省いて呼び、`repositories` にカレントリポがあるかを見る。あれば、登録を飛ばして「動作を確かめる」へ進む。
+
+無ければ、次の順に登録する。
+
+1. 開発ブランチ（PR のマージ先）を決める。リポの既定のブランチを既定にし、違うときだけ AskUserQuestion で聞く
+2. pecot-workflow の MCP ツール `project_link` を、`repo`（`<owner/repo>`）と `develop_branch` で呼ぶ。設定ファイルにリポが入る
+3. github-ops の `project-link` を、`params` に `project` と `repo`（`<owner/repo>`）を入れて起動する。手順は [github-ops で書く](../w-help/references/github-ops.md)
+   - `project` はボードの番号で、`project_link` の結果の `projectNumber` を入れる
+   - 結果の `status` が `linked` か `already_linked` なら、リポがボードにつながっている
+4. `project_get` を呼び直し、`repositories` にカレントリポが入ったことを確かめる
+
+別のリポを足すときは、そのリポを作業ディレクトリにして、このスキルを動かす。Step 1 が今の設定を見つけ、この節がそのリポを登録する。
+
+#### 動作を確かめる
 
 `projects_list`（`list_project_fields`）でボードの欄を読み直し、`project_check`（`method: "fields"`）に渡す。`problems` が空なら、ボードに pecot の欄がそろっている。
 
@@ -181,7 +197,7 @@ Issue に起動ラベルを付けると、GitHub Actions の上で w-auto が直
    | 2 | GitHub App を作り、カレントリポだけに入れる | 利用者 |
    | 3 | App の変数と secret、モデルの認証の secret を登録する | 利用者 |
    | 4 | Status に Needs Attention を足し、`project_activate` で設定ファイルを作り直す | エージェント |
-   | 5 | カレントリポが設定に無ければ、`/pecot-w:w-repo-add` の Step 3 の手順で登録する | エージェント |
+   | 5 | カレントリポが設定に無ければ、Step 4 の「カレントリポを登録する」の手順で登録する | エージェント |
    | 6 | 雛形を置く（`workflow_install`、`name: "auto"`） | エージェント |
    | 7 | 起動ラベルを、名前・色・説明を付けて作る | エージェント |
    | 8 | 雛形の囲みに、CI の名前・準備の step・テストのコマンドの許可を書く | エージェント。CI の名前とテストのコマンドは、リポの `.github/workflows/` とテストの設定から読み、分からなければ利用者に聞く |
@@ -225,8 +241,6 @@ Issue に起動ラベルを付けると、GitHub Actions の上で w-auto が直
   ```text
   プロジェクト作成が完了しました。
   次のステップ:
-    - devcontainer を用意する（各リポを sibling clone し、コンテナ内で `/workspaces/<project>/base/<repo>` に整列するマウント構成が必要）
-    - 初回リポジトリを登録: /pecot-w:w-repo-add
     - 任意: 列を自動で直すワークフローを置く（w-help の「ボードを自動で直すワークフロー」）
 
   Epic は集約リポ <owner/repo> に自動作成される。
@@ -237,8 +251,6 @@ Issue に起動ラベルを付けると、GitHub Actions の上で w-auto が直
   ```text
   プロジェクト作成が完了しました。
   次のステップ:
-    - devcontainer を用意する（各リポを sibling clone し、コンテナ内で `/workspaces/<project>/base/<repo>` に整列するマウント構成が必要）
-    - 初回リポジトリを登録: /pecot-w:w-repo-add
     - 任意: 列を自動で直すワークフローを置く（w-help の「ボードを自動で直すワークフロー」）
 
   Epic 作成時は repo: "<owner/repo>" で作成先を明示する。

@@ -53,11 +53,10 @@ type CheckOutput = z.input<typeof BRANCH_CHECK_OUTPUT>
 function repositoryMismatch(target: IssueReference): CheckProblem | undefined {
   const resolved = resolveCurrentRepository(process.cwd())
   if (resolved?.source !== 'current-git' || isSameRepository(resolved.repository, target.repository)) return undefined
-  const name = target.repository.repository
   return {
     field: 'repo',
     code: 'repository-mismatch',
-    message: `the repository of the work Issue (${repositoryFullName(target.repository)}) differs from the git remote of the directory (${repositoryFullName(resolved.repository)})\ncall branch_check with directory: <path of a clone of ${repositoryFullName(target.repository)}>, such as <project-root>/base/${name}/ or <project-root>/<wtN>/${name}/\ncreate one with /pecot-w:w-worktree-add only if the repository has no worktree`,
+    message: `the repository of the work Issue (${repositoryFullName(target.repository)}) differs from the git remote of the directory (${repositoryFullName(resolved.repository)})\ncall branch_check with directory: <path of a clone of ${repositoryFullName(target.repository)}>`,
   }
 }
 

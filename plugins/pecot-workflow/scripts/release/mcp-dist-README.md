@@ -1,7 +1,7 @@
 # @pecot/workflow-mcp
 
 pecot-workflow プラグインの MCP サーバを、npm のパッケージとして単体で配布したものです。プラグインを導入していない環境でも、
-MCP クライアントに 1 エントリ登録するだけで、Issue・PR・ボード・リリース・worktree のツールが使えます。
+MCP クライアントに 1 エントリ登録するだけで、Issue・PR・ボードのツールが使えます。
 
 ## 前提
 
@@ -31,12 +31,12 @@ npm には devEngines の判定だけを外す公式の手段が無く、要望�
 
 パッケージは `--package=` ではなく、位置引数で渡してください。
 `--package=` で渡すと、npm が `npm_config_package` をサーバの子プロセスに残します。
-すると、`worktree_add` の `setup_command` などが打つ npx が、これを読んで別のパッケージを実行します。
+すると、サーバの子プロセスが打つ npx が、これを読んで別のパッケージを実行します。
 
 `--prefix=/` には次の副作用があります。
 
 - 利用者のリポジトリの `.npmrc` を読まず、globalconfig も `/etc/npmrc` になる。registry・proxy・cafile は `~/.npmrc` に置く
-- `npm_config_prefix=/` などの環境変数がサーバに引き継がれる。`worktree_add` の `setup_command` で `npm i -g` を打つと `/lib/node_modules` を向く
+- `npm_config_prefix=/` などの環境変数がサーバに引き継がれる。サーバの子プロセスで `npm i -g` を打つと `/lib/node_modules` を向く
 
 この副作用を避けたいときは、先に `npm i -g @pecot/workflow-mcp` で入れて、コマンドを直接登録します。
 
@@ -107,11 +107,6 @@ Issue・コメント・PR のテンプレートは、MCP の resource で読め�
 | `session_finish` | マージした PR の手元を片付ける（開発ブランチへの切り替え、手元のブランチと記録の削除） |
 | `pr_check` | 公式の MCP の `create_pull_request`・`update_pull_request`・`merge_pull_request` に渡す値を確かめる。書かない |
 | `pr_restack` | スタックしたブランチを、base にしたブランチの新しい位置へスタックし直す |
-| `release_check` | github-ops の `release-create` に渡す値と、open の alert を確かめる。書かない |
-| `worktree_add` | worktree を作る |
-| `worktree_remove` | worktree を削除する |
-| `worktree_init` | メイン worktree に worktree の設定ファイルを作る |
-| `worktree_link` | 既存の worktree にシンボリックリンクを適用・更新する |
 | `branch_check` | github-ops の `link-branch` に渡すブランチ名と base を確かめる。書かない |
 | `workflow_install` | 同梱の GitHub Actions のワークフローの雛形をリポに書き出す（`check` で置いた雛形の版を確かめ、`force` で上書きする） |
 | `workflow_doctor` | 雛形と、雛形が要る Actions の secret・変数の名前がそろっているかを確かめる（値は読まない） |

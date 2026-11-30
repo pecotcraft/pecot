@@ -44,17 +44,11 @@
 | `project_set` | Set a key of the project config (aggregation_repo: the Epic aggregation repository) |
 | `project_unset` | Clear a key of the project config; without aggregation_repo, creating an Epic needs the target repository given explicitly |
 
-## release
-
-| ツール | 説明 |
-| --- | --- |
-| `release_check` | Check the params for the release-create operation of github-ops before the release: no open code scanning or secret scanning alert (open Dependabot alerts only warn), the tag is new on the local repository, the remote and GitHub, the body is the release notes of the CHANGELOG section of the version, and sha is the head of the release branch with commits since the previous release tag. For an nx repository only the alerts are checked. Reads the local git and the git remote, not the GitHub API; pass the results of the official reads in reads. |
-
 ## session
 
 | ツール | 説明 |
 | --- | --- |
-| `session_finish` | Clean up the local side after a merged PR: check out the develop branch (or the worktree branch), pull it, delete the local head branch and remove the work records. Also returns the readiness changes of the Issues waiting for the closed Issues and the stacked Issues to restack. It closes no Issue and moves no card; pecot-board-sync does it on the merge. Reads nothing on GitHub; pass the results of the official reads in reads. |
+| `session_finish` | Clean up the local side after a merged PR: check out the develop branch (or worktree-\<name> in a Claude Code worktree), pull it, delete the local head branch and remove the work records. Also returns the readiness changes of the Issues waiting for the closed Issues and the stacked Issues to restack. It closes no Issue and moves no card; pecot-board-sync does it on the merge. Reads nothing on GitHub; pass the results of the official reads in reads. |
 | `session_show` | Show the branch, repository, work Issue, stack record, the base branch to compare against and the worktree of the session. Reads nothing on GitHub; read the Issue and the PRs stacked above with the official GitHub MCP |
 | `session_start` | Record the start of work on a branch created with the link-branch operation: the base (.pecot-base), the work directory and the session name. Also reports a merged PR of the current branch whose local cleanup is left |
 
@@ -64,12 +58,3 @@
 | --- | --- |
 | `workflow_doctor` | Check that the repository has the workflow file and the settings it needs. The secrets and variables come from the workflow-doctor operation of github-ops in reads.settings; without it they are skipped. For auto, it also checks the trigger label, the project config, the board workflows and the CI workflow names |
 | `workflow_install` | Write a GitHub Actions workflow template of pecot into the repository |
-
-## worktree
-
-| ツール | 説明 |
-| --- | --- |
-| `worktree_add` | Create a new worktree |
-| `worktree_init` | Create the worktree config files in the main worktree |
-| `worktree_link` | Apply or update symlinks in existing worktrees |
-| `worktree_remove` | Remove a worktree |

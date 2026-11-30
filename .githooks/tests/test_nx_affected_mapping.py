@@ -143,7 +143,7 @@ def test_outside_project_file_affects_nothing(nx_bin: Path, changed_file: str) -
         # .pre-commit-config.yaml の外部 hook）。sharedGlobals から外して発火を止めている。
         ".markdownlint-cli2.jsonc",
         # プロジェクト外の一般ファイル。どの namedInputs にも載らない。
-        ".pecot/config/.worktreeignore",
+        ".pecot/config/projects/github.com_pecotcraft_1.json",
         # CI で使わない .devcontainer のファイル。sharedGlobals に載せていない。
         ".devcontainer/tmux/tmux.conf",
         ".devcontainer/scripts/install-git-hooks.sh",
@@ -1469,7 +1469,7 @@ def _parametrized_changed_files() -> set[str]:
 
 
 # 追跡されないか、runtime 入力（pnpm-lock.yaml の hash）が見るため、一覧に載せないもの。
-_NOT_LISTED = {"pnpm-lock.yaml", ".pecot/config/.worktreeignore"}
+_NOT_LISTED = {"pnpm-lock.yaml", ".pecot/config/projects/github.com_pecotcraft_1.json"}
 
 
 @allure.title("代表ファイルの一覧は、このファイルの parametrize の代表ファイルと一致する")

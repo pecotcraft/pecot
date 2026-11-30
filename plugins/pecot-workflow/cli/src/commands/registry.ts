@@ -7,9 +7,7 @@ import { ISSUE_TOOLS } from './issue.js'
 import { PR_RESTACK_TOOLS } from './pr-restack.js'
 import { PR_TOOLS } from './pr.js'
 import { PROJECT_TOOLS } from './project.js'
-import { RELEASE_TOOLS } from './release.js'
 import { SESSION_TOOLS } from './session.js'
-import { WORKTREE_TOOLS } from './worktree.js'
 import { WORKFLOW_TOOLS } from './workflow.js'
 
 export { defineTool } from '@pecot/workflow-core/commands-shared/command-definition.js'
@@ -23,8 +21,6 @@ export const TOOLS: readonly ToolDefinition[] = [
   ...SESSION_TOOLS,
   ...PR_TOOLS,
   ...PR_RESTACK_TOOLS,
-  ...RELEASE_TOOLS,
-  ...WORKTREE_TOOLS,
   ...BRANCH_TOOLS,
   ...WORKFLOW_TOOLS,
 ]

@@ -47,7 +47,7 @@ App の権限は、自動処理と github-ops が要る権限の合計です。�
 
 | 権限 | 値 | 使い道 |
 |---|---|---|
-| Repository の Contents | Read and write | 自動処理のブランチの作成と push、github-ops の `project-link`・`release-create` |
+| Repository の Contents | Read and write | 自動処理のブランチの作成と push、github-ops の `project-link` |
 | Repository の Issues | Read and write | 計画と結果のコメント、起動ラベルを外す |
 | Repository の Pull requests | Read and write | 自動処理の PR の作成と読み取り |
 | Repository の Actions | Read-only | CI の run と、落ちた CI のログの読み取り |
@@ -84,7 +84,7 @@ Settings > Secrets and variables > Actions に置きます。モデルの認証�
 
 ### 5. リポを設定に入れる
 
-雛形を置くリポが設定ファイルの `repositories` に無ければ、`/pecot-w:w-repo-add` の Step 3 の手順で足します。`project_activate` は、設定にあるリポをそのまま残し、新しく足しません。
+雛形を置くリポが設定ファイルの `repositories` に無ければ、w-onboarding の Step 4 の「カレントリポを登録する」の手順で足します。`project_activate` は、設定にあるリポをそのまま残し、新しく足しません。
 
 リポが 2 つ以上の設定に入るときは、変数 `PECOT_AUTO_PROJECT` に使う設定の名前を置きます（「変えられる値」の節）。
 

@@ -286,18 +286,3 @@ it('pr_check の題の scope の確認が nx graph を待つ間、ping に答え
     expect(observed).toEqual(RESPONSIVE)
   })
 })
-
-it('worktree_add が setup_command を待つ間、ping に答え、取り消すとシェルの下のコマンドも止める', { timeout: 30_000 }, async (context) => {
-  await verifies(context, 'PW-COMMON-24')
-  await verifies(context, 'PW-COMMON-25')
-  await explains('`worktree_add` が `setup_command` の完了を待っている間の、MCP サーバの応答のテストです。セットアップのコマンドが応答しない場合に、`ping` へ時間内に答え、呼び出しを取り消すとシェルの下で動くコマンドも終了することを確認します。')
-  const workspace = openWorkspace({ files: { '.pecot/config/worktree-config.json': '{"version": 3, "links": []}\n', '.pecot/config/.worktreeignore': '.git/\n.pecot/\n' } })
-  stepSync('devcontainer の環境にする', () => {
-    setEnvironment({ DEVCONTAINER: '1', REMOTE_CONTAINERS: undefined, CODESPACES: undefined })
-  })
-  const sleeper = stepSync('応答しない子を置く', () => writeSleeper(path.join(workspace.root, 'hang'), 'setup'))
-  const observed = await step('ping を送ってから取り消す', () => pingAndCancel({ name: 'worktree_add', arguments: { directory: workspace.directory, setup: sleeper.script }, sleeper, directory: workspace.directory }))
-  stepSync('ping への応答と取り消しの後の子・状態を確かめる', () => {
-    expect(observed).toEqual(RESPONSIVE)
-  })
-})

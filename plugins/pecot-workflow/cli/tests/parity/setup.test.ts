@@ -169,45 +169,6 @@ describe('createSandbox', () => {
     })
   })
 
-  it('worktrees は実際の git worktree として作成され、git worktree list に表示される', async () => {
-    await explains('ワークツリーの作成のテストです。`worktrees` に指定した `wt1` と `wt2` が `git worktree list` に表示され、ブランチと `README.md` が指定どおりに存在することを確認します。')
-    const sandbox = stepSync('サンドボックスを作る', () => make(`setup:
-  repo:
-    worktrees: [{ name: wt1 }, { name: wt2, branch: feat/x }]
-`))
-    const list = stepSync('git worktree list を動かす', () => run(sandbox, 'git', ['worktree', 'list', '--porcelain']))
-    stepSync('ワークツリーの一覧を比べる', () => {
-      expect(list).toContain(`worktree ${path.join(sandbox.root, 'wt1', 'demo')}`)
-      expect(list).toContain('branch refs/heads/feat/x')
-      expect(existsSync(path.join(sandbox.root, 'wt2', 'demo', 'README.md'))).toBe(true)
-    })
-  })
-
-  it('worktrees の files は worktree を作成した後に配置し、コミットしない', async () => {
-    await explains('ワークツリーのファイル配置のテストです。`worktrees` の `files` が作成後のワークツリーに置かれ（symlink を含む）、コミットされないことを確認します。')
-    const sandbox = stepSync('サンドボックスを作る', () => make(`setup:
-  repo:
-    worktrees:
-      - name: wt1
-        files: { .pecot/state/flag: on, link: { symlink: .pecot/state/flag } }
-`))
-    const worktreeDirectory = path.join(sandbox.root, 'wt1', 'demo')
-    const observed = stepSync('配置したファイルと git status を調べる', () => {
-      const status = execFileSync('git', ['status', '--porcelain'], { cwd: worktreeDirectory, env: baseEnvironment(sandbox), encoding: 'utf8' })
-      attachOutput('git status --porcelain', 0, status, '')
-      return {
-        flag: readFileSync(path.join(worktreeDirectory, '.pecot/state/flag'), 'utf8'),
-        symlink: lstatSync(path.join(worktreeDirectory, 'link')).isSymbolicLink(),
-        status,
-      }
-    })
-    stepSync('配置を比べる', () => {
-      expect(observed.flag).toBe('on')
-      expect(observed.symlink).toBe(true)
-      expect(observed.status.trim()).toBe('?? link')
-    })
-  })
-
   it('一時ディレクトリがリポジトリの中にあっても、親のディレクトリをたどって実際のリポジトリを参照しない', async () => {
     await explains('サンドボックスの分離のテストです。`TMPDIR` をリポジトリ内に指定しても、親のディレクトリをたどった実際のリポジトリを `git rev-parse` が参照せず、失敗することを確認します。')
     const previous = process.env['TMPDIR']
@@ -216,11 +177,11 @@ describe('createSandbox', () => {
     process.env['TMPDIR'] = outer
     try {
       const sandbox = stepSync('リポジトリの中の TMPDIR にサンドボックスを作る', () => make(''))
-      // base は作業リポの 1 つ上。親をたどれば実リポに当たるが、ceiling で止まる
+      // home は作業リポと並ぶ一時 root の下。親をたどれば実リポに当たるが、ceiling で止まる
       stepSync('実際のリポジトリを参照しないことを確かめる', () => {
         expect(sandbox.root.startsWith(realpathSync(outer))).toBe(true)
         expect(() => execFileSync('git', ['rev-parse', '--show-toplevel'], {
-          cwd: path.join(sandbox.root, 'base'),
+          cwd: path.join(sandbox.root, 'home'),
           env: baseEnvironment(sandbox),
           stdio: 'pipe',
         })).toThrow()
