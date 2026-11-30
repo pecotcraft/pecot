@@ -456,6 +456,46 @@ describe('validateBodyStyle: コードフェンス・インラインコード・
     })
   })
 
+  it('コードブロックの中の、空白 4 個で字下げした行では、ブロックを閉じない（#956）', async () => {
+    await explains('フェンスの字下げのテストです。空白 4 個で字下げした閉じの行ではブロックを閉じず、後ろの行を段落として検証しないことを確認します。')
+    stepSync('結果を比べる', () => {
+      expect(validateBodyStyle('```text\n    ```\na\nb\n```\n')).toEqual([])
+    })
+  })
+
+  it.for([
+    { name: '空白 4 個', body: '    ```\n- [ ] a\n' },
+    { name: 'タブ', body: '\t```\n- [ ] a\n' },
+  ])('$name で字下げした行は、フェンスとして開かない（#956）', async ({ body }) => {
+    await explains('フェンスの字下げのテストです。4 桁以上字下げした行をフェンスとして開かず、後ろのチェックボックスをエラーにすることを確認します。')
+    stepSync('結果を比べる', () => {
+      expect(validateBodyStyle(body)).toEqual([CHECKBOX_ERROR])
+    })
+  })
+
+  it.for([
+    { name: '空白 3 個で字下げしたフェンス', body: '   ```\n- [ ] a\n   ```\n' },
+    { name: '入れ子のリストの下の、空白 5 個で字下げしたフェンス', body: '1. 手順\n   - 細目\n\n     ```bash\n     - [ ] a\n     ```\n' },
+    { name: '引用の中のフェンス', body: '> ```\n> - [ ] a\n> ```\n' },
+    { name: '空行の後の、空白 4 個で字下げしたインデントのコード', body: '本文\n\n    - [ ] x\n    <x>\n' },
+    { name: '改行が CRLF のフェンス', body: '```\r\n- [ ] x\r\n```\r\n' },
+  ])('$name の中身は、検証の対象にしない（#956）', async ({ body }) => {
+    await explains('GitHub がコードとして描く範囲のテストです。字下げ・引用・改行の形が違うコードブロックでも、中身を検証せず、空の配列を返すことを確認します。')
+    stepSync('結果を比べる', () => {
+      expect(validateBodyStyle(body)).toEqual([])
+    })
+  })
+
+  it.for([
+    { name: '字下げの足りない行で閉じたつもりの、リストの項目の中のフェンス', body: '- a\n  ```\n  x\n```\n- [ ] y\n' },
+    { name: '閉じずに引用を終えたフェンス', body: '> ```\n> x\n\nafter\n' },
+  ])('$name は、閉じていないフェンスのエラーにする（#956）', async ({ body }) => {
+    await explains('入れ物が終わって閉じたフェンスのテストです。閉じのフェンスの行が無いので、`code fence is not closed` のエラーを返すことを確認します。')
+    stepSync('結果を比べる', () => {
+      expect(validateBodyStyle(body)).toEqual(['code fence is not closed'])
+    })
+  })
+
   it('インラインコードは、検証の対象にしない', async () => {
     await explains('インラインコードのテストです。バッククォートで囲んだ部分にある記法やプレースホルダは、検証の対象にしないことを確認します。')
     stepSync('結果を比べる', () => {
