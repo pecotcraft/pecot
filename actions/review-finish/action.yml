@@ -2,7 +2,7 @@ name: pecot review finish
 description: Finish an automated review. Post one comment on the PR only when the review stopped (failed, limit or setup-missing).
 inputs:
   token:
-    description: Token to read the PR and write the comment (the App token of the workflow)
+    description: Token to read the PR and write the comment (the workflow token)
     required: false
   pr:
     description: PR number in the repository of the workflow, or owner/repo/N

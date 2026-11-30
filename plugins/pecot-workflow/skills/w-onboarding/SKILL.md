@@ -156,7 +156,7 @@ PR を作ると GitHub Actions の上で w-review のレビューを回すワー
    2. モデルの認証の secret `CLAUDE_CODE_OAUTH_TOKEN` を登録する（`claude setup-token` で作り、1 行で貼る）
    3. 雛形をコミットし、既定のブランチへ入れる
 
-   権限を絞りたい利用者だけ、自前の GitHub App を足せることを 1 行で添える。詳しい手順と運用は、[自動レビューのワークフロー](../w-help/references/review-workflow.md) にあることを示す
+   詳しい手順と運用は、[自動レビューのワークフロー](../w-help/references/review-workflow.md) にあることを示す
 
    同じ認証で、引き継ぎのワークフローも `workflow_install`（`name: "handoff"`）で入れられることを 1 行で添える。マージした結果を Epic に書くもので、[引き継ぎのワークフロー](../w-help/references/handoff-workflow.md) を示す
 6. 設定の順を示したら、このターンを終えて利用者の返事を待つ。Step 6 へは進まない
@@ -164,30 +164,59 @@ PR を作ると GitHub Actions の上で w-review のレビューを回すワー
 8. 利用者が設定を終えたら、`workflow_doctor` で確かめる。`items` のうち `state` が `missing` か `outdated` の項目の `name` を示す。`skipped` は足りないと数えない
 9. 足りないものが無ければ、既定のブランチへ入れるまで動かないことを添えて、Step 6 へ進む
 
-### Step 6: 古い雛形を置き換える
+### Step 6: 自動処理を入れる（任意）
+
+Issue に起動ラベルを付けると、GitHub Actions の上で w-auto が直して PR まで作るワークフローを、カレントリポに入れるかを決める。手順の詳細は [自動処理のワークフロー](../w-help/references/auto-workflow.md) の「導入」にある。
+
+1. pecot-workflow の MCP ツール `workflow_doctor`（`name: "auto"`）を使い、雛形が置かれているかを見る
+   - 見るのは、`items` のうち `name` が `.github/workflows/pecot-auto.yml` の項目
+   - 読めずに止まったら、止まった理由を示し、後から入れられることと `auto-workflow.md` を案内して Step 7 へ進む
+2. その `state` が `missing` でなければ、聞かずに `items` を示して Step 7 へ進む
+3. `missing` なら、AskUserQuestion で「カレントリポ `<owner/repo>` に自動処理を入れるか」を聞く。入れないなら、何も置かずに Step 7 へ進む
+4. 入れるなら、`auto-workflow.md` の「導入」の 1〜10 を順に進める
+
+   | 順 | すること | 誰が |
+   |---|---|---|
+   | 1 | github-ops の雛形を置き（`workflow_install`、`name: "github-ops"`）、PR で既定のブランチへ入れる | エージェントが PR を出し、利用者がマージする |
+   | 2 | GitHub App を作り、カレントリポだけに入れる | 利用者 |
+   | 3 | App の変数と secret、モデルの認証の secret を登録する | 利用者 |
+   | 4 | Status に Needs Attention を足し、`project_activate` で設定ファイルを作り直す | エージェント |
+   | 5 | カレントリポが設定に無ければ、`/pecot-w:w-repo-add` の Step 3 の手順で登録する | エージェント |
+   | 6 | 雛形を置く（`workflow_install`、`name: "auto"`） | エージェント |
+   | 7 | 起動ラベルを、名前・色・説明を付けて作る | エージェント |
+   | 8 | 雛形の囲みに、CI の名前・準備の step・テストのコマンドの許可を書く | エージェント。CI の名前とテストのコマンドは、リポの `.github/workflows/` とテストの設定から読み、分からなければ利用者に聞く |
+   | 9 | 自動処理の雛形と設定ファイルを、PR で既定のブランチへ入れる | エージェントが PR を出し、利用者がマージする |
+   | 10 | `workflow_doctor`（`name: "auto"`）で確かめる | エージェント |
+
+5. 1 の PR のマージと 2・3 は、入力済みの URL と押すボタンを付けて、1 通にまとめて頼む。頼んだら、このターンを終えて利用者の返事を待つ。github-ops が既定のブランチに入るまで、4 の `project-fields` は起動できない
+6. 後で設定すると答えたら、後から `workflow_doctor`（`name: "auto"`）で確かめられることを添えて Step 7 へ進む
+7. 10 では、`items` のうち `state` が `missing`・`outdated`・`disabled` の項目の `name` と、直し方を示す。`skipped` は足りないと数えない
+8. 足りないものが無ければ、Issue に起動ラベルを付けると始まることを添えて、Step 7 へ進む
+
+### Step 7: 古い雛形を置き換える
 
 前にカレントリポへ置いた雛形が古ければ、新しい雛形へ置き換える PR を出す。古い雛形は `@pecot/workflow-mcp` を npx で呼んでおり、新しい雛形は pecot の action を呼ぶ。
 
 1. 雛形の一覧の `board-sync`・`review`・`handoff`・`auto`・`github-ops` ごとに、pecot-workflow の MCP ツール `workflow_doctor` を使う
    - ファイルの項目が `missing` の雛形は飛ばす
-   - 止まったら、止まった理由を示して Step 7 へ進む
-2. 次の項目のどちらかが `outdated` の雛形を集める。無ければ Step 7 へ進む
+   - 止まったら、止まった理由を示して Step 8 へ進む
+2. 次の項目のどちらかが `outdated` の雛形を集める。無ければ Step 8 へ進む
    - `workflow template <名前>`
    - `<置き先> calls the pecot actions, not npx @pecot/workflow-mcp`
 3. 既定のブランチの最新から作業ブランチ `chore/update-pecot-workflows` を作って切り替える
    - Issue の作業の記録（`session_start` が書き、`session_finish` が消す）が無い作業ツリーで作る。記録があると、`pr_check` が `head-issue` で止める
 4. 集めた雛形ごとに、pecot-workflow の MCP ツール `workflow_install` を `force: true` で使い、置き直す
    - 結果に `removedLines` があれば、利用者が足していた行として示す
-   - `github-not-found` で止まったら、pecot の action のリリースがまだ無いので、その旨を示して Step 7 へ進む
+   - `github-not-found` で止まったら、pecot の action のリリースがまだ無いので、その旨を示して Step 8 へ進む
 5. 置き直したファイルをコミットして push し、PR を出す
    - Step 2 で作った設定ファイル（`.pecot/config/projects/` の下）がまだコミットされていなければ、同じ PR に入れる
    - [PR を作る・書き換える](../w-help/references/github-write.md#pr-を作る書き換える) の手順で、`pr_check` に通してから `create_pull_request` で作る
    - 紐づく Issue は無いので、本文の末尾の `Closes #` の行を消す
    - 本文には、置き直した雛形の名前と、npx の行が pecot の action の呼び出しに替わったことを書く
 
-6. PR の URL を示し、GitHub の画面でマージすると新しい雛形で動くことを添えて、Step 7 へ進む
+6. PR の URL を示し、GitHub の画面でマージすると新しい雛形で動くことを添えて、Step 8 へ進む
 
-### Step 7: 次ステップ案内
+### Step 8: 次ステップ案内
 
 集約リポの設定状況に応じて案内を分岐する。設定は pecot-workflow の MCP ツール `project_get` で確かめる。
 

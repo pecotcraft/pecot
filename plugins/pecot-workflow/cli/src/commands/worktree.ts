@@ -39,7 +39,7 @@ import { defineTool } from '@pecot/workflow-core/commands-shared/command-definit
 import { commandHint, hinted, hintedTextOf, inputHint, placeholder, RUN_COLON } from '@pecot/workflow-core/commands-shared/command-hint.js'
 import type { ToolDefinition, CommandIo, GlobalInput } from '@pecot/workflow-core/commands-shared/command-definition.js'
 import { PROJECT_INPUT, stopWith } from '@pecot/workflow-core/commands-shared/command-stop.js'
-import { directorySchema } from './directory-option.js'
+import { directorySchema } from '@pecot/workflow-core/commands-shared/directory-option.js'
 import { requireRepositoryMatch } from '@pecot/workflow-core/commands-shared/repository-match.js'
 
 // click の realpath と同じく、解決できない所は字面のまま残して投げない
@@ -102,6 +102,7 @@ const worktreeAddCommand = defineTool({
   title: 'Add worktree',
   writes: { destructive: true, idempotent: false },
   description: 'Create a new worktree',
+  hasOwnDirectory: true,
   input: worktreeAddInput,
   output: ADD_OUTPUT,
   run: async (input, io) => await runAdd(input, io),
@@ -154,6 +155,7 @@ const worktreeRemoveCommand = defineTool({
   title: 'Remove worktree',
   writes: { destructive: true, idempotent: false },
   description: 'Remove a worktree',
+  hasOwnDirectory: true,
   input: worktreeRemoveInput,
   output: REMOVE_OUTPUT,
   run: (input, io) => Promise.resolve(runRemove(input, io)),
@@ -193,6 +195,7 @@ const worktreeInitCommand = defineTool({
   title: 'Initialize worktree config',
   writes: { destructive: false, idempotent: false },
   description: 'Create the worktree config files in the main worktree',
+  hasOwnDirectory: true,
   input: worktreeInitInput,
   output: INIT_OUTPUT,
   run: (input, io) => Promise.resolve(runInit(input, io)),
@@ -290,6 +293,7 @@ const worktreeLinkCommand = defineTool({
   title: 'Update worktree symlinks',
   writes: { destructive: true, idempotent: true },
   description: 'Apply or update symlinks in existing worktrees',
+  hasOwnDirectory: true,
   input: worktreeLinkInput,
   output: LINK_OUTPUT,
   run: (input, io) => Promise.resolve(runLink(input, io)),

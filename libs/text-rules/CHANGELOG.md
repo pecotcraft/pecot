@@ -1,3 +1,14 @@
+## 0.2.14 (2026-11-29)
+
+### 🩹 Fixes
+
+- workflow-core のテストに名前の付いた **Allure の step** を書き、 ([#910](https://github.com/pecotcraft/pecot/pull/910), [#834](https://github.com/pecotcraft/pecot/issues/834))
+  step の無いテストを `test-unit` で止めるようにした。プラグインの動作は変わらない。
+
+### ❤️ Thank You
+
+- Kohei Hayakawa @kouhei0831
+
 ## 0.2.13 (2026-11-27)
 
 ### 🩹 Fixes

@@ -100,7 +100,8 @@ function createProject(options: Readonly<ProjectOptions> = {}): Project {
   gitForTest(repository, ['remote', 'set-url', 'origin', options.originUrl ?? 'https://github.com/acme/demo.git'])
   if (options.worktreeConfig !== false) writeTree(repository, { '.pecot/config/worktree-config.json': options.worktreeConfig ?? '{"version": 3, "links": []}\n' })
   if (options.ignore !== false) writeTree(repository, { '.pecot/config/.worktreeignore': options.ignore ?? '.git/\n.pecot/\n' })
-  const configRoot = makeTemporaryDirectory()
+  // サーバは directory の git の root をプロジェクトのルートにするので、プロジェクトの設定はリポに置く
+  const configRoot = repository
   if (options.activeConfig !== false) {
     writeTree(configRoot, {
       '.pecot/config/projects/github.com_acme_1.json': options.activeConfig ?? projectConfigJson(options),
@@ -593,12 +594,30 @@ describe('worktree_add', () => {
     })
   })
 
-  it('repo を省いて git の外で呼ぶと、the repository is ambiguous の文を detail に入れて、kind が git-unresolved の失敗を返す', async (context) => {
+  it('セッションのディレクトリが別のリポでも、repo は directory のリポの remote と比べる', async () => {
+    await explains('セッションのディレクトリ（サーバの cwd）が別のリポジトリの場合のテストです。`repo` を `directory` のリポジトリの remote と比べ、食い違わずに worktree を作ることを確認します。')
+    const { repository, root } = stepSync('リポジトリと設定を持つプロジェクトを用意する', () => createProject())
+    const other = stepSync('別の remote を持つリポジトリを用意する', () => {
+      const other = createGitRepository()
+      gitForTest(other, ['remote', 'add', 'origin', 'https://github.com/acme/other.git'])
+      return other
+    })
+    const result = await step('別のリポジトリから、repo を付けて worktree を足す', () => tool('worktree_add', { directory: repository, repo: 'acme/demo' }, other))
+    stepSync('worktree を作ったことを確かめる', () => {
+      expect(result.isError).toBe(false)
+      expect(existsSync(path.join(root, 'wt1', 'demo', 'README.md'))).toBe(true)
+    })
+  })
+
+  it('repo を省き、directory のリポに remote が無いと、the repository is ambiguous を detail に入れた git-unresolved の失敗を返す', async (context) => {
     await verifies(context, 'PW-WORKTREE-ADD-28')
     await verifies(context, 'PW-WORKTREE-ADD-29')
-    await explains('`repo` を省略し、git の外で実行した場合のテストです。`the repository is ambiguous` の文を `detail` に含めた、`git-unresolved` の失敗が返ることを確認します。')
+    await explains('`repo` を省略し、`directory` のリポジトリに git の remote が無い場合のテストです。`the repository is ambiguous` の文を `detail` に含めた、`git-unresolved` の失敗が返ることを確認します。')
     const { repository } = stepSync('リポジトリと設定を持つプロジェクトを用意する', () => createProject())
-    const result = await step('git の外から worktree を足す', () => tool('worktree_add', { directory: repository }, outsideGit()))
+    stepSync('remote を外す', () => {
+      gitForTest(repository, ['remote', 'remove', 'origin'])
+    })
+    const result = await step('worktree を足す', () => tool('worktree_add', { directory: repository }))
     stepSync('失敗の kind と detail を確かめる', () => {
       expect(result).toMatchObject({ isError: true, structured: { kind: 'git-unresolved' } })
       expect(detailOf(result)).toContain('the repository is ambiguous')
@@ -627,10 +646,10 @@ describe('worktree_add', () => {
     stepSync('リポジトリと設定を持つプロジェクトを用意する', () => {
       createProject()
     })
-    const result = await step('git の外から worktree を足す', () => tool('worktree_add', { directory: outsideGit() }))
+    const outside = stepSync('git の外のディレクトリを用意する', () => outsideGit())
+    const result = await step('git の外のディレクトリで worktree を足す', () => tool('worktree_add', { directory: outside }))
     stepSync('失敗の kind と detail を確かめる', () => {
-      expect(result.isError).toBe(true)
-      expect(detailOf(result)).toMatch(/^cannot get the worktree list/u)
+      expect(result).toMatchObject({ isError: true, structured: { kind: 'git-unresolved', detail: `directory ${outside} is not in a Git repository` } })
     })
   })
 
@@ -642,6 +661,7 @@ describe('worktree_add', () => {
     const misplaced = stepSync('配置の誤ったパスを決める', () => path.join(root, 'misplaced', 'demo'))
     stepSync('配置の誤ったリポジトリを用意する', () => {
       createGitRepository({ 'README.md': 'x' }, misplaced)
+      gitForTest(misplaced, ['remote', 'add', 'origin', 'https://github.com/acme/demo.git'])
     })
     const result = await step('配置の誤ったリポジトリで worktree を足す', () => tool('worktree_add', { directory: misplaced }))
     stepSync('worktree とブランチ・失敗の kind と detail を確かめる', () => {
@@ -735,15 +755,9 @@ describe('worktree_add', () => {
     await verifies(context, 'PW-WORKTREE-ADD-39')
     await verifies(context, 'PW-WORKTREE-ADD-40')
     await explains('使う remote の URL から GitHub の owner と repo を取得できない場合のテストです。何も作成せず、`git-unresolved` の失敗が返ることを確認します。')
-    const { root, matching } = stepSync('origin の URL を読めないプロジェクトと別のリポジトリを用意する', () => {
-      const { root } = createProject({ originUrl: 'not a url' })
-      const matching = createGitRepository()
-      return { root, matching }
-    })
-    stepSync('remote を付け替える', () => {
-      gitForTest(matching, ['remote', 'add', 'origin', 'https://github.com/acme/demo.git'])
-    })
-    const result = await step('worktree を足す', () => tool('worktree_add', { directory: path.join(root, 'base', 'demo') }, matching))
+    const { repository, root } = stepSync('origin の URL を読めないプロジェクトを用意する', () => createProject({ originUrl: 'not a url' }))
+    // repo を省くと、remote を読む前に the repository is ambiguous で止まる
+    const result = await step('repo を付けて worktree を足す', () => tool('worktree_add', { directory: repository, repo: 'acme/demo' }))
     stepSync('worktree とブランチ・失敗の kind と detail を確かめる', () => {
       expect(result).toMatchObject({ isError: true, structured: { kind: 'git-unresolved' } })
       expect(detailOf(result)).toContain('cannot get the repository information: check that a git remote is set')
@@ -1059,10 +1073,10 @@ describe('worktree_init', () => {
     stepSync('worktree の設定が無いプロジェクトを用意する', () => {
       initialProject()
     })
-    const result = await step('git の外から設定のひな形を作る', () => tool('worktree_init', { directory: outsideGit() }))
+    const outside = stepSync('git の外のディレクトリを用意する', () => outsideGit())
+    const result = await step('git の外のディレクトリで設定のひな形を作る', () => tool('worktree_init', { directory: outside }))
     stepSync('失敗の kind と detail を確かめる', () => {
-      expect(result.isError).toBe(true)
-      expect(detailOf(result)).toMatch(/^cannot get the worktree list/u)
+      expect(result).toMatchObject({ isError: true, structured: { kind: 'git-unresolved', detail: `directory ${outside} is not in a Git repository` } })
     })
   })
 
@@ -1078,12 +1092,15 @@ describe('worktree_init', () => {
     })
   })
 
-  it('worktree_init で、repo を省き git の外で呼ぶと、the repository is ambiguous を detail に入れ、git-unresolved の失敗を返す', async (context) => {
+  it('worktree_init で repo を省き、directory のリポに remote が無いと、the repository is ambiguous で失敗する', async (context) => {
     await verifies(context, 'PW-WORKTREE-INIT-12')
     await verifies(context, 'PW-WORKTREE-INIT-13')
-    await explains('`repo` を省略し、git の外で `worktree_init` を実行した場合のテストです。`the repository is ambiguous` の文を `detail` に含めた、`git-unresolved` の失敗が返ることを確認します。')
+    await explains('`repo` を省略し、`directory` のリポジトリに git の remote が無い場合の `worktree_init` のテストです。`the repository is ambiguous` の文を `detail` に含めた、`git-unresolved` の失敗が返ることを確認します。')
     const { repository } = stepSync('worktree の設定が無いプロジェクトを用意する', () => initialProject())
-    const result = await step('git の外から設定のひな形を作る', () => tool('worktree_init', { directory: repository }, outsideGit()))
+    stepSync('remote を外す', () => {
+      gitForTest(repository, ['remote', 'remove', 'origin'])
+    })
+    const result = await step('設定のひな形を作る', () => tool('worktree_init', { directory: repository }))
     stepSync('失敗の kind と detail を確かめる', () => {
       expect(result).toMatchObject({ isError: true, structured: { kind: 'git-unresolved' } })
       expect(detailOf(result)).toContain('the repository is ambiguous')
@@ -1516,6 +1533,7 @@ describe('worktree_link', () => {
     const misplaced = stepSync('配置の誤ったパスを決める', () => path.join(root, 'misplaced', 'demo'))
     stepSync('配置の誤ったリポジトリを用意する', () => {
       createGitRepository({ 'README.md': 'x' }, misplaced)
+      gitForTest(misplaced, ['remote', 'add', 'origin', 'https://github.com/acme/demo.git'])
     })
     stepSync('配置の誤ったリポジトリに設定を置く', () => {
       writeTree(misplaced, { '.pecot/config/worktree-config.json': '{"version": 3, "links": []}\n' })
@@ -1529,14 +1547,14 @@ describe('worktree_link', () => {
 
   it('directory が git の外だと、メインの worktree を見つけられず、失敗を返す', async (context) => {
     await verifies(context, 'PW-WORKTREE-LINK-27')
-    await explains('`directory` が git の外にある場合のテストです。メインの worktree を取得できず、`not-initialized` の失敗が返ることを確認します。')
+    await explains('`directory` が git の外にある場合のテストです。メインの worktree を取得できず、`git-unresolved` の失敗が返ることを確認します。')
     stepSync('リポジトリと設定を持つプロジェクトを用意する', () => {
       createProject()
     })
-    const result = await step('git の外からすべてを対象にして worktree にリンクを張る', () => tool('worktree_link', { directory: outsideGit(), all: true }))
+    const outside = stepSync('git の外のディレクトリを用意する', () => outsideGit())
+    const result = await step('git の外のディレクトリで、すべてを対象にして worktree にリンクを張る', () => tool('worktree_link', { directory: outside, all: true }))
     stepSync('失敗の kind と detail を確かめる', () => {
-      // メインの worktree が無いと設定ファイルも見つからないので、設定ファイルが無いときと同じ失敗になる
-      expect(result).toMatchObject({ isError: true, structured: { kind: 'not-initialized' } })
+      expect(result).toMatchObject({ isError: true, structured: { kind: 'git-unresolved', detail: `directory ${outside} is not in a Git repository` } })
     })
   })
 
@@ -1552,12 +1570,15 @@ describe('worktree_link', () => {
     })
   })
 
-  it('worktree_link で、repo を省き git の外で呼ぶと、the repository is ambiguous を detail に入れ、git-unresolved の失敗を返す', async (context) => {
+  it('worktree_link で repo を省き、directory のリポに remote が無いと、the repository is ambiguous で失敗する', async (context) => {
     await verifies(context, 'PW-WORKTREE-LINK-30')
     await verifies(context, 'PW-WORKTREE-LINK-31')
-    await explains('`repo` を省略し、git の外で `worktree_link` を実行した場合のテストです。`the repository is ambiguous` の文を `detail` に含めた、`git-unresolved` の失敗が返ることを確認します。')
+    await explains('`repo` を省略し、`directory` のリポジトリに git の remote が無い場合の `worktree_link` のテストです。`the repository is ambiguous` の文を `detail` に含めた、`git-unresolved` の失敗が返ることを確認します。')
     const { worktree } = await step('リンク元と worktree を持つプロジェクトを用意する', () => linkedProject())
-    const result = await step('git の外から worktree にリンクを張る', () => tool('worktree_link', { directory: worktree }, outsideGit()))
+    stepSync('remote を外す', () => {
+      gitForTest(worktree, ['remote', 'remove', 'origin'])
+    })
+    const result = await step('worktree にリンクを張る', () => tool('worktree_link', { directory: worktree }))
     stepSync('失敗の kind と detail を確かめる', () => {
       expect(result).toMatchObject({ isError: true, structured: { kind: 'git-unresolved' } })
       expect(detailOf(result)).toContain('the repository is ambiguous')
@@ -1891,12 +1912,15 @@ describe('worktree_remove', () => {
     })
   })
 
-  it('worktree_remove で、repo を省き git の外で呼ぶと、the repository is ambiguous を detail に入れ、git-unresolved の失敗を返す', async (context) => {
+  it('worktree_remove で repo を省き、directory のリポに remote が無いと、the repository is ambiguous で失敗する', async (context) => {
     await verifies(context, 'PW-WORKTREE-REMOVE-19')
     await verifies(context, 'PW-WORKTREE-REMOVE-20')
-    await explains('`repo` を省略し、git の外で `worktree_remove` を実行した場合のテストです。`the repository is ambiguous` の文を `detail` に含めた、`git-unresolved` の失敗が返ることを確認します。')
+    await explains('`repo` を省略し、`directory` のリポジトリに git の remote が無い場合の `worktree_remove` のテストです。`the repository is ambiguous` の文を `detail` に含めた、`git-unresolved` の失敗が返ることを確認します。')
     const { repository } = stepSync('リポジトリと設定を持つプロジェクトを用意する', () => createProject())
-    const result = await step('git の外から worktree を消す', () => tool('worktree_remove', { directory: repository, name: 'wt1' }, outsideGit()))
+    stepSync('remote を外す', () => {
+      gitForTest(repository, ['remote', 'remove', 'origin'])
+    })
+    const result = await step('worktree を消す', () => tool('worktree_remove', { directory: repository, name: 'wt1' }))
     stepSync('失敗の kind と detail を確かめる', () => {
       expect(result).toMatchObject({ isError: true, structured: { kind: 'git-unresolved' } })
       expect(detailOf(result)).toContain('the repository is ambiguous')

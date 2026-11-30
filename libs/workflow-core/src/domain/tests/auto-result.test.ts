@@ -5,7 +5,7 @@ import { describe, expect, it } from 'vitest'
 import { explains } from '../../../tests/_helpers/explains.js'
 import { stepSync } from '../../../tests/_helpers/step.js'
 
-import { AUTO_RESULTS, autoMarker, autoResultOf, countCiFixes, decideAutoEnsure, isLabelWrittenByAutomation, lastResultOn, markerBranch, renderAutoResult, resultEffects, runResultOf } from '../auto-result.js'
+import { AUTO_RESULTS, autoMarker, autoResultOf, countCiFixes, decideAutoEnsure, fencedResultBody, isLabelWrittenByAutomation, lastResultOn, markerBranch, renderAutoResult, resultEffects, runResultOf, UNFIT_BODY_TEXT } from '../auto-result.js'
 import type { AutoNext, AutoResult } from '../auto-result.js'
 import { stripFrontmatter, stripLeadingHtmlComment } from '../frontmatter.js'
 import type { IssuePullRequest } from '../readiness.js'
@@ -325,6 +325,15 @@ describe('renderAutoResult', () => {
     })
   })
 
+  it('スキルの本文と pecot の本文と足りない設定を、この順に空行でつないで埋め込む', async () => {
+    await explains('結果のコメントを作成する関数（`renderAutoResult`）のテストです。`skillBody`・`body`・足りない設定の 3 つを渡した場合に、この順で空行を挟んで本文の位置に埋め込むことを確認します。')
+    const body = stepSync('`renderAutoResult` を呼ぶ', () => renderAutoResult(TEMPLATE_BODY, { result: 'failed', label: 'pecot-auto', skillBody: 'スキルの文。', body: 'pecot の文。', missing: ['Issue on the board'] }))
+
+    stepSync('結果を比べる', () => {
+      expect(body).toContain('スキルの文。\n\npecot の文。\n\n札を `Needs Attention` にできなかった。')
+    })
+  })
+
   it('本文が存在しない場合は、本文の行ごと取り除く', async () => {
     await explains('本文を渡さずに結果のコメントを作成した場合のテストです。本文の行を空行も含めて取り除き、`pr-created` の既定の文を使うことを確認します。')
     const body = stepSync('`renderAutoResult` を呼ぶ', () => renderAutoResult(TEMPLATE_BODY, { result: 'pr-created', label: 'pecot-auto', runUrl: RUN_URL }))
@@ -398,6 +407,32 @@ describe('renderAutoResult', () => {
     await explains('ラベルの名前に改行とバッククォートが含まれる場合のテストです。コードの表記が崩れないよう、改行を空白に、バッククォートを引用符に置き換えて書くことを確認します。')
     stepSync('`renderAutoResult` を呼び、結果を比べる', () => {
       expect(renderAutoResult(TEMPLATE_BODY, { result: 'failed', label: 'a`b\nc' })).toContain('起動ラベル `a\'b c` を付け直す')
+    })
+  })
+})
+
+describe('fencedResultBody', () => {
+  it.for([
+    { name: 'バッククォートの無い本文', text: '直した。\n押した。', fence: '```' },
+    { name: '1 つのバッククォートを含む本文', text: '`check` を直した。', fence: '```' },
+    { name: '3 つのバッククォートのブロックを含む本文', text: '出力:\n\n```\nFAIL\n```', fence: '````' },
+    { name: '5 つのバッククォートの並びを含む本文', text: '`````', fence: '``````' },
+  ])('$name を、より長いフェンスのコードブロックに入れる', async ({ name, text, fence }) => {
+    await explains(`テンプレートに合わない本文をコードブロックにする関数（\`fencedResultBody\`）のテストです。${name}の場合に、合わなかった旨の段落の後に、本文の中で閉じない長さのフェンスで包むことを確認します。`)
+    const result = stepSync('`fencedResultBody` を呼ぶ', () => fencedResultBody(text))
+
+    stepSync('結果を比べる', () => {
+      expect(result).toBe(`${UNFIT_BODY_TEXT}\n\n${fence}text\n${text}\n${fence}`)
+    })
+  })
+
+  it('コードブロックに入れた本文を埋めると、外れた段落があってもテンプレートの検証を通る', async () => {
+    await explains('テンプレートに合わない本文をコードブロックにする関数（`fencedResultBody`）のテストです。2 行に分けた段落を含む本文を包んで埋めた場合に、テンプレートの検証を通ることを確認します。')
+    const body = stepSync('包んだ本文を埋める', () => renderAutoResult(TEMPLATE_BODY, { result: 'ci-fix-pushed', label: 'pecot-auto', skillBody: fencedResultBody('直した。\n押した。') }))
+
+    stepSync('検証の結果を比べる', () => {
+      expect(isValid(renderAutoResult(TEMPLATE_BODY, { result: 'ci-fix-pushed', label: 'pecot-auto', skillBody: '直した。\n押した。' }))).toBe(false)
+      expect(isValid(body)).toBe(true)
     })
   })
 })

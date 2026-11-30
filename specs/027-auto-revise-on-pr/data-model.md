@@ -104,20 +104,18 @@ w-pr の Step 5 は、次の 2 つで、自動レビューの指摘が使える�
 
 ## エージェント用の認証
 
-自動レビューと、後に続く自動処理が、同じ名前で読む。
+自動レビューと、後に続く自動処理が読む。モデルの認証の名前は同じで、`PECOT_AGENT_APP_*` は自動処理だけが読む。
 
 | 名前 | 種類 | 中身 |
 |---|---|---|
-| `PECOT_AGENT_APP_CLIENT_ID` | 変数 | 任意。権限を絞りたい利用者が作る GitHub App の Client ID。無ければ、Claude の App を使う |
-| `PECOT_AGENT_APP_PRIVATE_KEY` | secret | 任意。その App の秘密鍵 |
 | `CLAUDE_CODE_OAUTH_TOKEN` | secret | モデルの利用の認証。既定。サブスクリプションのトークン |
 | `PECOT_AGENT_ANTHROPIC_FEDERATION_RULE_ID`・`_ORGANIZATION_ID`・`_SERVICE_ACCOUNT_ID`・`_WORKSPACE_ID` | 変数 | Workload Identity Federation。secret のトークンが無いときに使う |
 
-GitHub のトークンは、既定では Claude の App のものだ。利用者は何も登録しない。自前の App を置いたときは、App にインストールで与える権限を使う自動処理の合計にし、ワークフローが発行のときに自分に要る権限だけに絞る。
+GitHub のトークンは、Claude の App のものだ。利用者は何も登録しない。自動処理の鍵（`PECOT_AGENT_APP_*`）は、自動レビューも引き継ぎも読まない（#941）。
 
 | 自動処理 | 発行するトークンの権限 |
 |---|---|
-| 自動レビュー | Pull requests: write、Contents: read |
+| 自動レビュー | トークンは発行しない。Claude の App のトークンを使う |
 | 後に続く自動処理（spec 023） | その spec が決める |
 
 ## 雛形の一覧

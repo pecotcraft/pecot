@@ -394,14 +394,13 @@ describe('Copilot CLI の matcher', () => {
   })
 })
 
-// 残すフックの一覧（spec 025 の research.md R1）。#466 で exit-plan-remind を置き換えたら一覧も直す。
+// 残すフックの一覧（spec 025 の research.md R1）。
 const REGISTERED_SCRIPTS = new Map([
   ['hooks.json', ['pre-tool-use-bash.sh', 'pre-tool-use-skill.sh', 'session-start-worktree-setup.sh', 'session-start.sh', 'user-prompt-submit-title.sh', 'user-prompt-submit.sh']],
   [COPILOT_HOOKS, ['pre-tool-use-bash.sh', 'pre-tool-use-skill.sh', 'session-start-worktree-setup.sh', 'session-start.sh', 'user-prompt-submit.sh']],
 ])
 const CONFIG_KEYS = [
   'claude-bash-guards',
-  'exit-plan-remind',
   'gh-issue-create-check',
   'gh-pr-create-check',
   'gh-stack-check',

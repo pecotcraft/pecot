@@ -114,6 +114,7 @@ _EXEMPT: dict[str, str] = {
     "PECOT_AUTO_LABEL": "auto の action が読む。GITHUB_RUN_ID と同じく、useIsolatedEnvironment が外し、テストが自分で渡す",
     "GITHUB_REPOSITORY": "PECOT_AUTO_LABEL と同じ",
     "GITHUB_SERVER_URL": "PECOT_AUTO_LABEL と同じ",
+    "PECOT_AUTO_PROJECT": "PECOT_AUTO_LABEL と同じ。github-ops の action が workflow-doctor の結果に写す",
     "GITHUB_EVENT_NAME": "auto-gate の action が読む。GITHUB_RUN_ID と同じく、useIsolatedEnvironment が外し、テストが自分で渡す",
     "GITHUB_EVENT_PATH": "GITHUB_EVENT_NAME と同じ",
     "RUNNER_TEMP": "auto-start の action が読む。GITHUB_RUN_ID と同じく、useIsolatedEnvironment が外し、テストが自分で渡す",

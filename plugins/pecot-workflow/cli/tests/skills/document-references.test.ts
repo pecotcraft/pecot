@@ -1,5 +1,5 @@
 // issue-flow-rules.md への参照と、skills の相対リンク・/pecot-w:<スキル名> の参照先の実在を確かめる。
-// 対象は issue-quick のフッター・issue テンプレート・各 SKILL.md・references・hooks のテンプレート・agent 定義の、パス・節の anchor・§ 番号。
+// 対象は issue-quick のフッター・issue テンプレート・各 SKILL.md・references・agent 定義の、パス・節の anchor・§ 番号。
 //
 // anchor の slug は github-slugger のアルゴリズムの部分移植。
 // 記号と結合文字の扱いは本体と違う近似。今の文書では本体と同じ結果になることを確かめてある。
@@ -218,13 +218,12 @@ describe('起票ルールの参照', () => {
     await step('issue-flow-rules.md の節と、参照元の §N・anchor を照らし合わせる', () => {
       const numbers = headingNumbers(RULES_DOC)
       const sectionOf = slugToSection(RULES_DOC)
-      // hooks のテンプレートと agent 定義も §N で本体を参照する。
+      // agent 定義も §N で本体を参照する。
       // パスは backtick の外に置く規約。inline code は § の探索の前に除くので、backtick の中に入れると検知から外れる
       const sources = [
         FREEFORM_SOURCE,
         ...glob('skills/**/*.md'),
         ...glob('cli/templates/issue/*.md'),
-        ...glob('hooks/templates/*.md'),
         ...glob('agents/*.md'),
       ]
 

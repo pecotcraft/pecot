@@ -38,6 +38,8 @@ const TITLE_READ = readField(1, 'PVTF_title', 'Title')
 const workflowRead = (names: readonly string[] = WORKFLOW_NAMES, name = 'pecot-status'): Json => readField(456, 'PVTSSF_workflow', name, names)
 const statusRead = (names: readonly string[] = STATUS_NAMES): Json => readField(789, 'PVTSSF_status', 'Status', names)
 const fieldsRead = (fields: Json[] = [TITLE_READ, workflowRead(), statusRead()], hasNextPage = false): Json => ({ fields: { fields, pageInfo: { hasNextPage } } })
+// list_project_fields の content の text の形。欄に project_url が付き、pageInfo は最上位に並ぶ
+const textFieldsRead = (fields: Json[] = [TITLE_READ, workflowRead(), statusRead()], hasNextPage = false): Json => ({ fields: fields.map(field => ({ ...field, project_url: 'https://github.com/users/acme/projects/1' })), pageInfo: { hasNextPage } })
 const projectRead = (title: string, number = 1): Json => ({ id: number, node_id: `PVT_${String(number)}`, number, title, owner: { login: 'acme' } })
 const listProjectsRead = (titles: readonly string[], hasNextPage = false): Json => ({ projects: { projects: titles.map((title, index) => projectRead(title, index + 1)), pageInfo: { hasNextPage } } })
 const boardReads = (fields: Json = fieldsRead()): Json => ({ project: { project: projectRead('board') }, fields, views: { views: { views: [{ number: 1, name: 'View 1' }] } } })
@@ -214,6 +216,23 @@ describe('project_activate', () => {
     const data = await tool('project_activate', reference('1'), { config: savedConfig(first) })
     await step('同期し直した change が unchanged であることを確かめる', () => {
       expect(data.structured).toMatchObject({ change: 'unchanged', project: NAME })
+    })
+  })
+
+  it('欄の一覧を content の text の形で渡すと、structuredContent の形と同じ設定ファイルを作り、続きのページも読み分ける', async (context) => {
+    await verifies(context, 'PW-COMMON-32')
+    await explains('`project_activate` の読み取りの形のテストです。欄の一覧を `content` の text の形で渡した場合に、`structuredContent` の形と同じ設定ファイルを作り、続きのページの有無も読むことを確認します。')
+    const structured = await activateByNumber()
+    const text = await activateByNumber({}, boardReads(textFieldsRead()))
+    await step('2 つの形で作った設定ファイルを比べる', () => {
+      expect(text.code).toBe(0)
+      expect(text.read(CONFIG_FILE)).toBe(structured.read(CONFIG_FILE))
+    })
+    const nextPageReads = boardReads(textFieldsRead([TITLE_READ, workflowRead()], true))
+    const nextPage = await tool('project_activate', reference('1', nextPageReads), { config: false })
+    await step('text の形の続きのページで invalid-input の失敗になることを確かめる', () => {
+      expect(nextPage).toMatchObject({ isError: true, structured: { kind: 'invalid-input' } })
+      expect(nextPage.structured['detail']).toMatch(/^list_project_fields in reads\.fields has a next page/u)
     })
   })
 

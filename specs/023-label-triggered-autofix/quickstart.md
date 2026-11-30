@@ -16,33 +16,30 @@
 
 ## 導入（US5）
 
-導入の順は、[contracts/cli-commands.md](contracts/cli-commands.md) の 6 つだ。
+導入の順は、w-onboarding の「自動処理を入れる」の Step と、`plugins/pecot-workflow/skills/w-help/references/auto-workflow.md` の「導入」の 10 の手順だ。
 
-1. `pecot project init` で、既定の Status に Needs Attention を足す（済んでいれば何も足さない）
-2. `pecot workflow install auto` で、雛形を置く
-3. GitHub App を作り、インストールする
-4. 変数と secret を登録する
-5. 起動ラベルを、w-onboarding の導入の Step で作る
-6. 雛形の囲みに、CI の名前・準備の step・テストのコマンドの許可を書く
-
-```bash
-pecot project init
-pecot workflow install auto
-pecot workflow doctor auto               # 最後に、設定がそろっているかを確かめる
-```
-
-MCP ツールでは `workflow_install`・`workflow_doctor`（どちらも `name: "auto"`）だ。
+1. github-ops の雛形を置く（`workflow_install`、`name: "github-ops"`）
+2. GitHub App を作り、インストールする
+3. 変数と secret を登録する
+4. `project_check`（`fields`）と github-ops の `project-fields` で、既定の Status に Needs Attention を足し、`project_activate` で設定を作り直す
+5. リポが設定に無ければ足す
+6. 雛形を置く（`workflow_install`、`name: "auto"`）
+7. 起動ラベルを作る
+8. 雛形の囲みに、CI の名前・準備の step・テストのコマンドの許可を書く
+9. 雛形と設定ファイルを既定のブランチへ入れる
+10. `workflow_doctor`（`name: "auto"`）で確かめる。`reads` に、github-ops の `workflow-doctor`（`params.project`）・`get_label`・`list_workflows` の結果を渡す
 
 | 操作 | 期待 |
 |---|---|
-| `pecot project init` を 2 回打つ | 2 回目は何も足さない。カードに入っている Todo・In Progress・Done の値が消えていない |
+| `project_check`（`fields`）を、Needs Attention を足した後にもう一度通す | `problems` が空。カードに入っている Todo・In Progress・Done の値が消えていない |
 | ボードを開く | 既定の Status の選択肢に、赤の Needs Attention がある |
-| `pecot workflow install auto` を打つ | `.github/workflows/pecot-auto.yml` ができる。次にすることが順に出る。Claude の App を入れる案内は出ない |
-| CI の名前を囲みの仮の名前のままにして `pecot workflow doctor auto` を打つ | 失敗。`missing: workflow named <名前>` が出る |
-| secret を登録する前に `pecot workflow doctor auto` を打つ | 失敗。足りない secret の名前が出る。`Claude GitHub App` の項目は出ない |
-| 起動ラベルを作る前に `pecot workflow doctor auto` を打つ | 失敗。`missing: label <名前>` が出る |
-| 全部そろえて `pecot workflow doctor auto` を打つ | 成功 |
-| 雛形の 1 行目の版を 1 つ下げて `pecot workflow install auto --check` を打つ | 失敗。更新のコマンドが出る |
+| `workflow_install`（`auto`）を呼ぶ | `.github/workflows/pecot-auto.yml` ができる。w-onboarding が、次にすることを順に示す。Claude の App を入れる案内は出ない |
+| CI の名前を囲みの仮の名前のままにして `workflow_doctor`（`auto`）を呼ぶ | 失敗。`items` に `missing` の `workflow named <名前>` がある |
+| secret を登録する前に `workflow_doctor`（`auto`）を呼ぶ | 失敗。足りない secret の名前の項目がある。`Claude GitHub App` の項目は無い |
+| 起動ラベルを作る前に `workflow_doctor`（`auto`）を呼ぶ | 失敗。`items` に `missing` の `label <名前>` がある |
+| ボードの既定の自動化を 1 つ止めて `workflow_doctor`（`auto`）を呼ぶ | 失敗。`items` に `disabled` の `project workflow <名前>` がある |
+| 全部そろえて `workflow_doctor`（`auto`）を呼ぶ | 成功 |
+| 雛形の 1 行目の版を 1 つ下げて `workflow_install`（`auto`・`check: true`）を呼ぶ | 失敗。`detail` に更新の呼び方がある |
 | w-onboarding を自動処理を使わないと答えて進める | 雛形もラベルもできない |
 
 ## ラベルから PR まで（US1）
@@ -117,6 +114,7 @@ MCP ツールでは `workflow_install`・`workflow_doctor`（どちらも `name:
 | 続けて、人がもう一度 push して CI を落とす | `run` の job が飛ばされ、Issue に失敗の結果のコメントが重ならない。札は Needs Attention のまま |
 | 変更と関係なく落ちる CI にする（外のサービスに届かないなど） | 直さない。落ちたチェックと、変更と関係しない理由を書いた失敗の結果のコメントが付く |
 | 人が作った PR の CI を落とす | `run` の job が飛ばされ、Issue に何も書かれない |
+| スキルが、段落を 2 行に分けた本文を結果のファイルに書く | Finish の step が warning の行を出して成功する。結果のコメントに、合わなかった旨の段落と、コードブロックに入った本文が載る。目印は数えられる |
 
 ## 手元で動かすテスト
 

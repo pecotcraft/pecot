@@ -323,6 +323,18 @@ describe('pr_check', () => {
       })
     })
 
+    it('本文が Issue を閉じず、Issue を content の text の形で渡すと、structuredContent の形と同じ missing-closes の problem を返す', async (context) => {
+      await verifies(context, 'PW-COMMON-42')
+      await explains('本文に `Closes` が無く、`reads.issue` に `issue_read` の `get` の `content` の text の形（Issue の object）を渡したテストです。`structuredContent` の形と同じ `missing-closes` の問題を返すことを確認します。')
+      const workspace = pushedBranch()
+      const structured = await check(workspace, createArguments({ body: BODY_BEFORE_CLOSES, reads: { issue: { method: 'get', ...readIssue(false) } } }))
+      const text = await check(workspace, createArguments({ body: BODY_BEFORE_CLOSES, reads: { issue: readIssue(false)['issue'] } }))
+      await step('2 つの形の結果を確かめる', () => {
+        expect(text.structured).toStrictEqual(structured.structured)
+        expect(problemsOf(text)).toStrictEqual([expect.objectContaining({ field: 'body', code: 'missing-closes', candidates: ['Closes #12'] })])
+      })
+    })
+
     it('本文が Issue を閉じず、reads.issue が無いと、issue_read で読むよう read-required の problem で案内する', async (context) => {
       await verifies(context, 'PW-PR-CHECK-07')
       await explains('本文に `Closes` が無く、ブランチの Issue の読み取りの結果を渡さない場合のテストです。`issue_read` で読んで `reads.issue` に渡すよう案内する問題を返すことを確認します。')

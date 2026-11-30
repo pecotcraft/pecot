@@ -384,11 +384,17 @@ export function getUntrackedFiles(cwd: string): readonly string[] {
   return result.exitCode === 0 ? outputLines(result.stdout).map(line => normalizePath(line)) : []
 }
 
+// Claude Code が worktree を置く場所。中身は丸ごとの作業ツリーなので、.worktreeignore によらず写さない
+const CLAUDE_CODE_WORKTREES_PREFIX = '.claude/worktrees/'
+
 /**
 コピー対象外のファイルを除く。spec は .worktreeignore から読んだ判定
 */
 export function filterCopyableFiles(files: readonly string[], spec: Readonly<GitIgnoreSpec>): readonly string[] {
-  return files.filter(file => !spec.matchFile(normalizePath(file)))
+  return files.filter((file) => {
+    const normalized = normalizePath(file)
+    return !normalized.startsWith(CLAUDE_CODE_WORKTREES_PREFIX) && !spec.matchFile(normalized)
+  })
 }
 
 // オーケストレーション

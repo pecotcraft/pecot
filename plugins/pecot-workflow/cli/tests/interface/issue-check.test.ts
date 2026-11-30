@@ -42,13 +42,22 @@ function option(id: string, name: string): Readonly<Record<string, unknown>> {
   return { id, name: { raw: name, html: name } }
 }
 
-function boardFields(extra: readonly Readonly<Record<string, unknown>>[] = []): Readonly<Record<string, unknown>> {
+function boardFieldList(extra: readonly Readonly<Record<string, unknown>>[] = []): readonly Readonly<Record<string, unknown>>[] {
   const workflow = { id: 101, node_id: 'PVTSSF_workflow', name: 'pecot-status', data_type: 'single_select', options: [
     option('o1', 'Backlog'), option('o2', 'Pending'), option('o3', 'Ready'), option('o4', 'Active'), option('o5', 'In Review'), option('o6', 'Archived'), option('o7', 'Blocked'),
   ] }
   const status = { id: 102, node_id: 'PVTSSF_status', name: 'Status', data_type: 'single_select', options: [option('s1', 'Todo'), option('s2', 'Needs Attention')] }
   const area = { id: 103, node_id: 'PVTSSF_area', name: 'Area', data_type: 'single_select', options: [option('a1', 'cli'), option('a2', 'docs')] }
-  return { fields: { fields: [workflow, status, area, ...extra] } }
+  return [workflow, status, area, ...extra]
+}
+
+function boardFields(extra: readonly Readonly<Record<string, unknown>>[] = []): Readonly<Record<string, unknown>> {
+  return { fields: { fields: boardFieldList(extra) } }
+}
+
+// list_project_fields の content の text の形。欄に project_url が付き、pageInfo は最上位に並ぶ
+function textBoardFields(extra: readonly Readonly<Record<string, unknown>>[] = []): Readonly<Record<string, unknown>> {
+  return { fields: boardFieldList(extra).map(field => ({ ...field, project_url: 'https://ghes.example.com/users/acme/projects/1' })), pageInfo: { hasNextPage: false } }
 }
 
 const PROJECT_FIELDS = boardFields()
@@ -187,6 +196,21 @@ describe('issue_check', () => {
       await step('結果を確かめる', () => {
         expect(problems).toEqual([expect.objectContaining({ field: 'title', code: 'order-conflict', candidates: ['[Task] #3-02: 一覧に状態を出す'] })])
         expect(problems[0]?.['message']).toContain('the next free order is 2')
+      })
+    })
+
+    it('親 Epic の子の一覧を content の text の形で渡すと、structuredContent の形と同じ番号の重なりの problem を返す', async (context) => {
+      await verifies(context, 'PW-COMMON-42')
+      await explains('`reads.sub_issues[].result` に、`get_sub_issues` の `content` の text の形（sub-issue の配列）を渡した起票のテストです。既存の子と同じ番号の題が、`structuredContent` の形と同じ `order-conflict` の問題になることを確認します。')
+      useProject()
+      // get_sub_issues の text の形は、REST の SubIssue の配列をそのまま JSON にしたもの
+      const child = { id: 9009, number: 9, state: 'open', title: '#3-01: 先の子', html_url: 'https://ghes.example.com/acme/demo/issues/9', url: 'https://ghes.example.com/api/v3/repos/acme/demo/issues/9' }
+      const title = { title: '[Task] #3-01: 一覧に状態を出す' }
+      const structured = await createOne(title, { ...CHILD_READS, sub_issues: [{ parent: 'acme/demo/3', result: { method: 'get_sub_issues', sub_issues: [child] } }] })
+      const text = await createOne(title, { ...CHILD_READS, sub_issues: [{ parent: 'acme/demo/3', result: [child] }] })
+      await step('結果を確かめる', () => {
+        expect(text.structured).toEqual(structured.structured)
+        expect(problemsOf(text)).toEqual([expect.objectContaining({ field: 'title', code: 'order-conflict', candidates: ['[Task] #3-02: 一覧に状態を出す'] })])
       })
     })
 
@@ -379,6 +403,25 @@ describe('issue_check', () => {
       const problems = problemsOf(await createOne({}, { ...CHILD_READS, project_fields: boardFields([lane]), project_items: items }))
       await step('結果を確かめる', () => {
         expect(problems).toEqual([expect.objectContaining({ field: 'project_fields.pecot-lane', code: 'lane', candidates: ['web'] })])
+      })
+    })
+
+    it('欄とカードの読み取りを content の text の形で渡すと、structuredContent の形と同じ列と lane の problem を返す', async (context) => {
+      await verifies(context, 'PW-COMMON-32')
+      await explains('`reads.project_fields` と `reads.project_items` を `content` の text の形で渡した起票のテストです。置く列の判定と親 Epic の `pecot-lane` の候補が、`structuredContent` の形と同じ問題になることを確認します。')
+      useProject()
+      const lane = { id: 104, node_id: 'PVTSSF_lane', name: 'pecot-lane', data_type: 'single_select', options: [option('l1', 'web')] }
+      const parentCard = { id: 3003, content: { number: 3, repository: 'acme/demo' }, fields: [{ id: 104, name: 'pecot-lane', value: { name: 'web' } }] }
+      const issue = { blocked_by: [{ issue: 'acme/demo/5' }] }
+      const reads = { ...CHILD_READS, issues: [prerequisiteRead(5)] }
+      const structured = await createOne(issue, { ...reads, project_fields: boardFields([lane]), project_items: [{ items: { items: [parentCard], pageInfo: { hasNextPage: false } } }] })
+      const text = await createOne(issue, { ...reads, project_fields: textBoardFields([lane]), project_items: [{ items: [parentCard], pageInfo: { hasNextPage: false } }] })
+      await step('結果を確かめる', () => {
+        expect(text.structured).toEqual(structured.structured)
+        expect(problemsOf(text)).toEqual([
+          expect.objectContaining({ field: 'project_fields.pecot-status', code: 'column', candidates: ['Blocked'] }),
+          expect.objectContaining({ field: 'project_fields.pecot-lane', code: 'lane', candidates: ['web'] }),
+        ])
       })
     })
 
@@ -606,7 +649,7 @@ describe('issue_check', () => {
       await verifies(context, 'PW-ISSUE-CHECK-15')
       await explains('`reads.project_fields` が `list_project_fields` の結果の形と異なる場合のテストです。種別 `github-mcp-shape` のツールの失敗を返し、置き場所を `detail` に含めることを確認します。')
       useProject()
-      const outcome = await createOne({}, { ...CHILD_READS, project_fields: { fields: [] } })
+      const outcome = await createOne({}, { ...CHILD_READS, project_fields: { fields: 'none' } })
       await step('結果を確かめる', () => {
         expect(outcome.isError).toBe(true)
         expect(outcome.structured['kind']).toBe('github-mcp-shape')

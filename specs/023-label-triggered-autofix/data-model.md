@@ -143,7 +143,7 @@ Issue に残すコメント。テンプレートは `cli/templates/comment/auto-
 |---|---|
 | 目印 | 本文の先頭の HTML コメント。`<!-- pecot-auto: result=<結果> run=<run の ID> attempt=<試行> branch=<ブランチ> -->`。`run` と `attempt` は、環境変数 `GITHUB_RUN_ID` と `GITHUB_RUN_ATTEMPT` から作る |
 | 見出し | 結果を 1 行で書く |
-| 本文 | 結果ごとに要るものだけを書く。質問、落ちたテスト、落ちているチェック、足りない設定 |
+| 本文 | 結果ごとに要るものだけを書く。質問、落ちたテスト、落ちているチェック、足りない設定。スキルの書いた本文がテンプレートに合わなければ、合わなかった旨の段落の後に、コードブロックに入れて載せる |
 | 実行の記録 | run の URL |
 | 次の手 | 人がすることを 1 行で書く。答えを書いて起動ラベルを付け直す、など |
 
@@ -180,7 +180,7 @@ Issue に残すコメント。テンプレートは `cli/templates/comment/auto-
 
 ## 雛形の一覧の `auto` の行
 
-`cli/src/domain/workflow-template.ts` の `WORKFLOW_TEMPLATES` に足す行だ。欄は、spec 027 の data-model の「雛形の一覧」に、`auto` が足す 3 つを加えたものだ。
+`libs/workflow-core/src/domain/workflow-template.ts` の `WORKFLOW_TEMPLATES` の行だ。欄は、spec 027 の data-model の「雛形の一覧」に、`auto` が足す欄を加えたものだ。
 
 | 欄 | 値 |
 |---|---|
@@ -188,9 +188,10 @@ Issue に残すコメント。テンプレートは `cli/templates/comment/auto-
 | 雛形のファイル | `cli/templates/workflow/pecot-auto.yml` |
 | 置き先 | `.github/workflows/pecot-auto.yml` |
 | 要る変数と secret | 下の「エージェント用の認証」のうち、App の変数と secret の両方と、モデルの認証 |
-| 確かめの種類（足す） | 起動ラベル・設定の `fields.status`・待ちの値・ボードの既定の自動化・CI のワークフローの名前（[contracts/cli-commands.md](contracts/cli-commands.md)） |
-| 導入の後の案内（足す） | App の作成、変数と secret の登録、起動ラベルの作成、CI の名前の記入 |
-| Claude の App の項目を出すか（足す） | 出さない |
+| 確かめの種類（`checks`、足す） | `['auto']`。起動ラベル・設定の `fields.status`・待ちの値・ボードの既定の自動化・CI のワークフローの名前（[contracts/cli-commands.md](contracts/cli-commands.md)） |
+| Claude の App の項目を出すか（`claudeApp`） | 出さない |
+
+導入の後の案内の欄は持たない。`workflow_install` は MCP ツールで案内を出さず、導入の順は w-onboarding と `auto-workflow.md` が持つ。
 
 ## エージェント用の認証
 

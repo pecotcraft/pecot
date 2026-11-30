@@ -7,6 +7,7 @@ import { describe, expect, it } from 'vitest'
 
 import { main } from '../../src/auto-finish.js'
 import { NO_RESULT_TEXT, START_FAILED_TEXT } from '../../src/commands/auto-finish.js'
+import { UNFIT_BODY_TEXT } from '@pecot/workflow-core/domain/auto-result.js'
 import { useIsolatedEnvironment } from '../../../libs/workflow-core/tests/_helpers/environment.js'
 import type { ResponseRule } from '../../../libs/workflow-core/tests/_helpers/fake-github/server.js'
 import { prerequisitesData, prerequisitesRule } from '../../../libs/workflow-core/tests/_helpers/prerequisites.js'
@@ -28,6 +29,7 @@ const DELETE = `DELETE ${LABEL_PATH}`
 const CREATED = 'created: auto result comment'
 const SET_LINE = 'set: Status of Issue acme/demo/7 to Needs Attention\n'
 const REMOVED_LINE = 'removed: label pecot-auto from Issue acme/demo/7\n'
+const UNFIT_WARNING = 'warning: the body does not follow the template auto-result\n  unusable notation: a paragraph is broken across lines: GitHub shows line breaks as written, so write each paragraph on one line and separate paragraphs with a blank line\n  the result comment shows the body of the skill in a code block\n'
 
 // 結果が Needs Attention を書くときの、コメントの読み取りから書き込みまでの応答
 const WAITING_WRITES: readonly ResponseRule[] = [ISSUE, boardItems(), AUTO_POSTED, statusUpdated('needs_attention'), labelRemoved()]
@@ -202,6 +204,65 @@ describe('auto finish', () => {
       expect(outcome.code).toBe(0)
       expect(outcome.stderr).toBe(`warning: ${warning}\n${CREATED} (failed) on Issue acme/demo/7\n${SET_LINE}${REMOVED_LINE}`)
       expect(postedBody(github.requests())).toContain(`スキルが書いた結果のファイルを読めなかった（${reason}）。`)
+    })
+
+    it('結果のファイルの本文が段落を 2 行に分けていると、warning の行を出し、本文をコードブロックに入れて目印を持つコメントを書く', async (context) => {
+      await verifies(context, 'PA-AUTO-FINISH-18')
+      await explains('`auto-finish` の action のテストです。`ci-fix-pushed` の結果のファイルの本文が段落を 2 行に分けている場合に、`warning` の行を出し、本文をコードブロックに入れて目印を持つ結果のコメントを書くことを確認します。')
+      prepareAuto()
+      const file = textFile('result.md', '---\nresult: ci-fix-pushed\n---\n落ちたチェックは `check` です。\n1 行目を直して push しました。\n')
+      const github = await startGithub([issueComments(), ISSUE, AUTO_POSTED])
+
+      const outcome = await step('自動処理の job の形で auto-finish を動かす', async () => await finish({ ...ensure('success'), 'result-file': file }))
+
+      stepSync('出力を確かめる', () => {
+        expect(outcome.code).toBe(0)
+        expect(outcome.stdout).toBe(`${AUTO_COMMENT_URL}\n`)
+        expect(outcome.stderr).toBe(`${UNFIT_WARNING}${CREATED} (ci-fix-pushed) on Issue acme/demo/7\n`)
+      })
+      stepSync('コメントの本文と書き込みを確かめる', () => {
+        const body = postedBody(github.requests())
+        expect(body).toContain(`<!-- pecot-auto: result=ci-fix-pushed run=500 attempt=1 branch=${BRANCH} -->`)
+        expect(body).toContain(`${UNFIT_BODY_TEXT}\n\n\`\`\`text\n落ちたチェックは \`check\` です。\n1 行目を直して push しました。\n\`\`\`\n`)
+        expect(writesOf(github.requests())).toEqual([POST])
+      })
+    })
+
+    it('結果のファイルの本文が閉じたコードブロックと外れた段落を持つと、より長いフェンスで包み、Status と起動ラベルを合うときと同じに書く', async (context) => {
+      await verifies(context, 'PA-AUTO-FINISH-18')
+      await explains('`auto-finish` の action のテストです。`question` の本文が閉じたコードブロックと 2 行に分けた段落を持つ場合に、4 つのバッククォートのフェンスで本文を包み、Status と起動ラベルを書くことを確認します。')
+      prepareAuto()
+      const skillBody = '落ちたテストの出力は次のとおりです。\n\n```console\n$ npm test\nFAIL\n```\n\n直し方を決めて\nください。'
+      const file = textFile('result.md', `---\nresult: question\n---\n${skillBody}\n`)
+      const github = await startGithub([issueComments(), ...WAITING_WRITES])
+
+      const outcome = await step('自動処理の job の形で auto-finish を動かす', async () => await finish({ ...ensure('success'), 'result-file': file }))
+
+      stepSync('出力を確かめる', () => {
+        expect(outcome.code).toBe(0)
+        expect(outcome.stderr).toBe(`${UNFIT_WARNING}${CREATED} (question) on Issue acme/demo/7\n${SET_LINE}${REMOVED_LINE}`)
+      })
+      stepSync('コメントの本文と書き込みを確かめる', () => {
+        const body = postedBody(github.requests())
+        expect(body).toContain('<!-- pecot-auto: result=question run=500 attempt=1')
+        expect(body).toContain(`${UNFIT_BODY_TEXT}\n\n\`\`\`\`text\n${skillBody}\n\`\`\`\`\n`)
+        expect(writesOf(github.requests())).toEqual([POST, 'UpdateProjectItemField', DELETE])
+      })
+    })
+
+    it('body-file の文が段落を 2 行に分けていると、コードブロックに入れず、何も書かずに止まる', async (context) => {
+      await verifies(context, 'PA-AUTO-FINISH-18')
+      await explains('`auto-finish` の action のテストです。setup job が渡す `body-file` の文が段落を 2 行に分けている場合に、pecot の書く文なのでコードブロックに入れず、何も書かずに step を失敗にすることを確認します。')
+      prepareAuto()
+      const github = await startGithub([issueComments(), ISSUE])
+
+      const outcome = await step('setup job の形で auto-finish を動かす', async () => await finish({ 'result': 'setup-missing', 'body-file': textFile('body.md', '変数が空なので、\n始めなかった。\n') }))
+
+      stepSync('出力と書き込みを確かめる', () => {
+        expect(outcome.code).toBe(3)
+        expect(outcome.stderr).toMatch(/^error: the body does not follow the template auto-result\n/u)
+        expect(writesOf(github.requests())).toEqual([])
+      })
     })
 
     it('結果のファイルが無く job が成功なら、スキルが書かずに終わったことを本文にして failed を書く', async (context) => {

@@ -31,7 +31,6 @@ const guardedScripts: readonly string[] = [...entryPoints, ...libraryScripts]
 // 列挙が空振りして全件通るのを防ぐ下限。
 const MIN_GUARDED_SCRIPTS = 25
 const MIN_RESOLVED_REFERENCES = 40
-const MIN_RESOLVED_TEMPLATE_REFERENCES = 2
 
 const CONFIG_FILES: readonly string[] = ['hooks.json', '../com.github.copilot/hooks/hooks.json']
 const PLUGIN_ROOT_PREFIX = '${CLAUDE_PLUGIN_ROOT}/'
@@ -158,16 +157,6 @@ describe('hooks のスクリプトの参照先', () => {
         .reduce((sum, count) => sum + count, 0))
       stepSync('参照の数を下限と比べる', () => {
         expect(total, `解決できた参照が通算 ${String(total)} 件しかありません`).toBeGreaterThanOrEqual(MIN_RESOLVED_REFERENCES)
-      })
-    })
-
-    it('全対象を通算した解決テンプレ参照の数は下限を割らない', async () => {
-      await explains('テンプレートの参照の抽出のテストです。すべての走査対象から解決できたテンプレートへの参照が、通算で下限の 2 件以上であることを確認します。')
-      const total = stepSync('全対象のテンプレ参照を数える', () => guardedScripts
-        .map(relative => extractTemplateReferences(readText(scriptPath(relative)), path.dirname(scriptPath(relative)), pluginRoot).length)
-        .reduce((sum, count) => sum + count, 0))
-      stepSync('テンプレ参照の数を下限と比べる', () => {
-        expect(total, `解決できたテンプレ参照が通算 ${String(total)} 件しかありません`).toBeGreaterThanOrEqual(MIN_RESOLVED_TEMPLATE_REFERENCES)
       })
     })
   })
@@ -487,12 +476,12 @@ describe('hooks のスクリプトの参照先', () => {
       })
     })
 
-    it('hooks/templates/x.md のような深い相対パスも対象に入る', async () => {
-      await explains('テンプレートの参照の抽出器の自己テストです。`hooks/templates/` を含む深い相対パスの参照も、対象として抽出され、実在するものとして扱われることを確認します。')
-      const text = `${SYNTHETIC_HEADER}REMIND="\${CLAUDE_PLUGIN_ROOT}/hooks/templates/exit-plan-comment-update.md"\n`
+    it('cli/templates/comment/plan.md のような深い相対パスも対象に入る', async () => {
+      await explains('テンプレートの参照の抽出器の自己テストです。`cli/templates/` を含む深い相対パスの参照も、対象として抽出され、実在するものとして扱われることを確認します。')
+      const text = `${SYNTHETIC_HEADER}REMIND="\${CLAUDE_PLUGIN_ROOT}/cli/templates/comment/plan.md"\n`
       const references = stepSync('テンプレの参照を抽出する', () => extractTemplateReferences(text, hooksDirectory, pluginRoot))
       stepSync('解決したパスを比べる', () => {
-        expect(references.map(reference => reference.path)).toEqual([path.join(hooksDirectory, 'templates', 'exit-plan-comment-update.md')])
+        expect(references.map(reference => reference.path)).toEqual([path.join(pluginRoot, 'cli', 'templates', 'comment', 'plan.md')])
         expect(missingReferencePaths(references)).toEqual([])
       })
     })

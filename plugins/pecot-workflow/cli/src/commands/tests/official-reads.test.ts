@@ -7,6 +7,7 @@ import { stepSync } from '../../../tests/_helpers/step.js'
 
 import { CommandExit } from '@pecot/workflow-core/commands-shared/command-definition.js'
 import { createOutput } from '@pecot/workflow-core/commands-shared/output.js'
+import type { Output } from '@pecot/workflow-core/commands-shared/output.js'
 import { createIssueReference } from '@pecot/workflow-core/domain/reference-parser.js'
 import { createRepositoryReference } from '@pecot/workflow-core/domain/repository-resolver.js'
 import {
@@ -14,6 +15,7 @@ import {
   cardsOf,
   collaboratorLoginsOf,
   ISSUE_DEPENDENCY_READ,
+  ISSUE_READ_COMMENTS,
   ISSUE_READ_GET,
   ISSUE_READ_SUB_ISSUES,
   LIST_ISSUE_FIELDS,
@@ -62,6 +64,13 @@ function stopOf(run: () => unknown): CommandExit {
     throw error
   }
   throw new Error('止まらなかった')
+}
+
+// read が github-mcp-shape で止まったときの、終了と表示
+function shapeStopOf(read: (output: Readonly<Output>) => unknown): { readonly stop: CommandExit, readonly text: string } {
+  const io = capture()
+  const stop = stopOf(() => read(createOutput(false, io)))
+  return { stop, text: io.err.join('') }
 }
 
 describe('parseOfficial', () => {
@@ -231,7 +240,8 @@ describe('readIssueOf', () => {
   it('html_url が Issue の URL でなければ、github-mcp-shape で止める', async () => {
     await explains('`readIssueOf` のテストです。html_url が Issue の URL でない場合に、その値を表示し、`github-mcp-shape` で止めることを確認します。')
     const io = capture()
-    const stop = stepSync('html_url が Issue の URL でない Issue を写す', () => stopOf(() => readIssueOf(createOutput(false, io), readIssue({ html_url: 'https://example.com/x' }), 'reads.issues[1]')))
+    const read = { issue: { number: 5, title: 'T', state: 'OPEN', html_url: 'https://example.com/x' } }
+    const stop = stepSync('html_url が Issue の URL でない Issue を写す', () => stopOf(() => readIssueOf(createOutput(false, io), read, 'reads.issues[1]')))
     stepSync('種別と表示を比べる', () => {
       expect(stop.kind).toBe('github-mcp-shape')
       expect(io.err.join('')).toContain('issue.html_url: not an Issue URL: https://example.com/x')
@@ -401,6 +411,128 @@ describe('projectFieldsOf と projectDefinitionsOf', () => {
     const definitions = stepSync('欄から定義を作る', () => projectDefinitionsOf(projectFieldsOf(read), 'PVTSSF_w'))
     stepSync('定義の名前と fieldId を比べる', () => {
       expect(definitions.map(definition => [definition.name, definition.fieldId])).toEqual([['Workflow', '11'], ['Sprint', '12']])
+    })
+  })
+})
+
+describe('PROJECTS_LIST_FIELDS と PROJECTS_LIST_ITEMS', () => {
+  const FIELD = { id: 11, node_id: 'PVTSSF_w', name: 'Workflow', data_type: 'single_select', options: [{ id: 'o1', name: { raw: 'Ready' } }] }
+  const ITEM = { id: 1, content: { number: 5, repository: 'acme/app' }, fields: [{ id: 11, name: 'Workflow', value: { name: 'Ready' } }] }
+  const PAGE_INFO = { hasNextPage: false, nextCursor: '' }
+
+  it('content の text の形の欄とアイテムを、structuredContent の形と同じ欄とカードにする', async () => {
+    await explains('`PROJECTS_LIST_FIELDS` と `PROJECTS_LIST_ITEMS` のテストです。`content` の text の平らな形を渡した場合に、`structuredContent` の形と同じ欄とカードになることを確認します。')
+    const fromText = stepSync('text の形を読む', () => ({
+      fields: projectFieldsOf(PROJECTS_LIST_FIELDS.parse({ fields: [{ ...FIELD, project_url: 'https://github.com/users/acme/projects/1' }], pageInfo: PAGE_INFO })),
+      cards: cardsOf([PROJECTS_LIST_ITEMS.parse({ items: [ITEM], pageInfo: PAGE_INFO })]),
+    }))
+    const fromStructured = stepSync('structuredContent の形を読む', () => ({
+      fields: projectFieldsOf(PROJECTS_LIST_FIELDS.parse({ method: 'list_project_fields', fields: { fields: [FIELD], pageInfo: PAGE_INFO } })),
+      cards: cardsOf([PROJECTS_LIST_ITEMS.parse({ method: 'list_project_items', items: { items: [ITEM], pageInfo: PAGE_INFO } })]),
+    }))
+    stepSync('2 つの形の欄とカードを比べる', () => {
+      expect(fromText).toEqual(fromStructured)
+      expect(fromText.fields).toEqual([{ id: '11', nodeId: 'PVTSSF_w', name: 'Workflow', dataType: 'SINGLE_SELECT', options: [{ id: 'o1', name: 'Ready' }] }])
+      expect(fromText.cards.get('acme/app#5')?.fields).toEqual(new Map([['workflow', 'Ready']]))
+    })
+  })
+
+  it('text の形は、ほかの鍵を残して structuredContent の形に包み直し、欄が null なら空として読む', async () => {
+    await explains('`PROJECTS_LIST_FIELDS` と `PROJECTS_LIST_ITEMS` のテストです。text の形の `method` などの鍵を残して包み直し、一覧が `null` の場合は空の欄とカードにすることを確認します。')
+    const fields = stepSync('欄が null の text の形を読む', () => PROJECTS_LIST_FIELDS.parse({ method: 'list_project_fields', fields: null, pageInfo: PAGE_INFO }))
+    const read = stepSync('アイテムが null の text の形を読む', () => PROJECTS_LIST_ITEMS.parse({ items: null }))
+    stepSync('包み直した値と、欄とカードを比べる', () => {
+      expect(fields).toEqual({ method: 'list_project_fields', fields: { fields: null, pageInfo: PAGE_INFO } })
+      expect(read).toEqual({ items: { items: null } })
+      expect(projectFieldsOf(fields)).toEqual([])
+      expect(cardsOf([read]).size).toBe(0)
+    })
+  })
+
+  it('text の形の欄が誤った値を持つと、渡した値の path を添えて github-mcp-shape で止める', async () => {
+    await explains('`PROJECTS_LIST_FIELDS` のテストです。text の形の欄の ID が数でない場合に、包み直す前の `fields[0].id` を表示して止めることを確認します。')
+    const fromText = capture()
+    const textStop = stepSync('ID が文字の text の形を確かめる', () => stopOf(() => parseOfficial(createOutput(false, fromText), 'projects_list', PROJECTS_LIST_FIELDS, { fields: [{ ...FIELD, id: 'x' }] }, 'reads.fields')))
+    const fromStructured = capture()
+    const structuredStop = stepSync('ID が文字の structuredContent の形を確かめる', () => stopOf(() => parseOfficial(createOutput(false, fromStructured), 'projects_list', PROJECTS_LIST_FIELDS, { fields: { fields: [{ ...FIELD, id: 'x' }] } }, 'reads.fields')))
+    stepSync('種別と表示の path を比べる', () => {
+      expect([textStop.kind, structuredStop.kind]).toEqual(['github-mcp-shape', 'github-mcp-shape'])
+      expect(fromText.err.join('')).toContain('\n  fields[0].id: ')
+      expect(fromText.err.join('')).not.toContain('fields.fields')
+      expect(fromStructured.err.join('')).toContain('\n  fields.fields[0].id: ')
+    })
+  })
+})
+
+describe('ISSUE_READ_GET・ISSUE_READ_COMMENTS・ISSUE_READ_SUB_ISSUES', () => {
+  const ISSUE = { number: 5, title: 'T', state: 'OPEN', body: 'b', html_url: ISSUE_URL, closed_by_pull_requests: { references: [{ number: 7, state: 'MERGED', url: 'https://github.com/acme/app/pull/7' }] } }
+  const COMMENTS = [{ id: 1, html_url: `${ISSUE_URL}#issuecomment-1`, body: 'c', user: { login: 'octo' } }]
+  const SUB_ISSUES = [{ number: 6, title: 'Six', state: 'open' }, { number: 7, title: 'Seven', state: 'closed' }]
+
+  it('get の content の text の形の Issue を、structuredContent の形と同じ Issue にする', async () => {
+    await explains('`ISSUE_READ_GET` のテストです。`content` の text の形の Issue の object を渡した場合に、`structuredContent` の形と同じ値と Issue になることを確認します。')
+    const fromText = stepSync('text の形を読む', () => ISSUE_READ_GET.parse(ISSUE))
+    const fromStructured = stepSync('structuredContent の形を読む', () => ISSUE_READ_GET.parse({ method: 'get', issue: ISSUE }))
+    stepSync('2 つの形の値と Issue を比べる', () => {
+      expect(fromText).toEqual({ issue: ISSUE })
+      const output = createOutput(false, capture())
+      expect(readIssueOf(output, fromText, 'w')).toEqual(readIssueOf(output, fromStructured, 'w'))
+    })
+  })
+
+  it('get_comments の content の text の形の配列を、structuredContent の形と同じコメントにする', async () => {
+    await explains('`ISSUE_READ_COMMENTS` のテストです。`content` の text の形のコメントの配列を渡した場合に、`structuredContent` の形と同じコメントになることを確認します。')
+    const fromText = stepSync('text の形を読む', () => ISSUE_READ_COMMENTS.parse(COMMENTS))
+    const fromStructured = stepSync('structuredContent の形を読む', () => ISSUE_READ_COMMENTS.parse({ method: 'get_comments', comments: COMMENTS }))
+    stepSync('2 つの形のコメントを比べる', () => {
+      expect(fromText).toEqual({ comments: COMMENTS })
+      expect(fromText.comments).toEqual(fromStructured.comments)
+    })
+  })
+
+  it('get_sub_issues の content の text の形の配列を、structuredContent の形と同じ子の題にする', async () => {
+    await explains('`ISSUE_READ_SUB_ISSUES` のテストです。`content` の text の形の sub-issue の配列を渡した場合に、`structuredContent` の形と同じ子の題になることを確認します。')
+    const fromText = stepSync('text の形を読む', () => ISSUE_READ_SUB_ISSUES.parse(SUB_ISSUES))
+    const fromStructured = stepSync('structuredContent の形を読む', () => ISSUE_READ_SUB_ISSUES.parse({ method: 'get_sub_issues', sub_issues: SUB_ISSUES }))
+    stepSync('2 つの形の子の題を比べる', () => {
+      expect(subIssueTitlesOf(fromText)).toEqual(subIssueTitlesOf(fromStructured))
+      expect(subIssueTitlesOf(fromText)).toEqual([{ number: 6, state: 'OPEN', title: 'Six' }, { number: 7, state: 'CLOSED', title: 'Seven' }])
+    })
+  })
+
+  it('get_sub_issues の content の text の形が null なら、子の無い結果として読む', async () => {
+    await explains('`ISSUE_READ_SUB_ISSUES` のテストです。Go の nil の slice を写した `null` を text の形で渡した場合に、子の題が空になることを確認します。')
+    const read = stepSync('null の text の形を読む', () => ISSUE_READ_SUB_ISSUES.parse(null))
+    stepSync('包み直した値と子の題を比べる', () => {
+      expect(read).toEqual({ sub_issues: null })
+      expect(subIssueTitlesOf(read)).toEqual([])
+    })
+  })
+
+  it('content の text の形の誤りは、渡した値の path を添えて github-mcp-shape で止める', async () => {
+    await explains('`ISSUE_READ_GET` と `ISSUE_READ_COMMENTS` のテストです。text の形で `html_url` が不足している場合に、包み直す前の `html_url` や `[0].html_url` を表示して止めることを確認します。')
+    const issue = stepSync('html_url の無い get の text の形を確かめる', () => shapeStopOf(output => parseOfficial(output, 'issue_read', ISSUE_READ_GET, { number: 5, title: 'T', state: 'OPEN' }, 'reads.issues[0]')))
+    const comments = stepSync('html_url の無い get_comments の text の形を確かめる', () => shapeStopOf(output => parseOfficial(output, 'issue_read', ISSUE_READ_COMMENTS, [{ id: 1 }], 'reads.comments')))
+    const method = stepSync('issue の無い get の structuredContent の形を確かめる', () => shapeStopOf(output => parseOfficial(output, 'issue_read', ISSUE_READ_GET, { method: 'get' }, 'reads.issues[0]')))
+    stepSync('種別と表示の path を比べる', () => {
+      expect([issue.stop.kind, comments.stop.kind, method.stop.kind]).toEqual(['github-mcp-shape', 'github-mcp-shape', 'github-mcp-shape'])
+      expect(issue.text).toContain('\n  html_url: ')
+      expect(issue.text).not.toContain('issue.html_url')
+      expect(comments.text).toContain('\n  [0].html_url: ')
+      expect(comments.text).not.toContain('comments[0]')
+      expect(method.text).toContain('\n  issue: ')
+    })
+  })
+
+  it('html_url が Issue の URL でなければ、text の形と structuredContent の形のそれぞれの path で止める', async () => {
+    await explains('`ISSUE_READ_GET` のテストです。`html_url` が Issue の URL でない場合に、2 つの形のそれぞれの path（`html_url` と `issue.html_url`）と誤った URL を表示することを確認します。')
+    const fromText = stepSync('URL の誤った text の形を確かめる', () => shapeStopOf(output => parseOfficial(output, 'issue_read', ISSUE_READ_GET, { ...ISSUE, html_url: 'https://example.com/x' }, 'reads.issues[0]')))
+    const fromStructured = stepSync('URL の誤った structuredContent の形を確かめる', () => shapeStopOf(output => parseOfficial(output, 'issue_read', ISSUE_READ_GET, { method: 'get', issue: { ...ISSUE, html_url: 'https://example.com/x' } }, 'reads.issues[0]')))
+    stepSync('種別と表示を比べる', () => {
+      expect([fromText.stop.kind, fromStructured.stop.kind]).toEqual(['github-mcp-shape', 'github-mcp-shape'])
+      expect(fromText.text).toContain('\n  html_url: not an Issue URL: https://example.com/x')
+      expect(fromText.text).not.toContain('issue.html_url')
+      expect(fromStructured.text).toContain('\n  issue.html_url: not an Issue URL: https://example.com/x')
     })
   })
 })

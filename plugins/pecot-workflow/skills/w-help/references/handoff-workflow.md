@@ -28,7 +28,7 @@ PR が閉じた Issue は、PR の closing issues と、head ブランチの名�
 
 認証には、[自動レビューのワークフロー](review-workflow.md) の secret・変数をそのまま使います。自動レビューを入れたリポでは、雛形を置くだけで動きます。
 
-Claude の GitHub App は要りません。自前の App を置かないときは、実行の `GITHUB_TOKEN` を claude-code-action に渡します。
+Claude の GitHub App は要りません。実行の `GITHUB_TOKEN` を claude-code-action に渡します。自動処理の鍵（`PECOT_AGENT_APP_*`）を置いても、投稿者は替わりません。
 
 action は、`github_token` が空だと、OIDC の token を Claude の App の token に交換します。Anthropic の交換の窓口は、`pull_request_target` の token を拒みます（anthropics/claude-code-action#713）。
 
@@ -45,7 +45,6 @@ pecot-workflow の MCP ツール `workflow_install`（`name: "handoff"`）で、
 自動レビューのワークフローの「導入」の 3 の手順と同じです。
 
 - secret `CLAUDE_CODE_OAUTH_TOKEN` を置く。API の利用で払うときは、Workload Identity Federation の 4 つの変数を置く
-- コメントを自前の App の名前で書きたいときは、自前の GitHub App を足す（「自前の GitHub App」の節）
 
 ### 3. 確かめる
 
@@ -72,24 +71,13 @@ merge queue がマージしたときも動きます。
 | 項目 | 中身 |
 |---|---|
 | job の権限 | `contents: read`・`issues: write`・`pull-requests: read`・`id-token: write` |
-| コメントを書く token | 自前の App の token。置かないときは、実行の `GITHUB_TOKEN`（`github-actions[bot]`） |
+| コメントを書く token | 実行の `GITHUB_TOKEN`（`github-actions[bot]`） |
 | 許すツール | `Read`・`issue_comment_check`・`mcp__github-official__pull_request_read`・`mcp__github-official__issue_read`・`mcp__github-official__issue_dependency_read`・`mcp__github-official__add_issue_comment`・`mcp__github-official__update_issue_comment`・`gh pr diff`・`gh pr view` |
 | 拒むツール | `Edit`・`Write`・`NotebookEdit`・`AskUserQuestion`・`Agent`・`WebFetch`・`WebSearch`・`git clone`・`/proc` の `Read` |
 
 `id-token` は、Workload Identity Federation だけが使います。
 
 w-handoff は、ファイルを書き換えず、Issue を閉じず、ブランチも消しません。コメントは、`issue_comment_check` に通してから、公式の MCP の `add_issue_comment` で投稿します。
-
-## 自前の GitHub App
-
-コメントを自前の App の名前で書きたい利用者だけが足す手順です。置き方は、自動レビューの「自前の GitHub App」の節と同じで、同じ変数と secret を使います。
-
-- App の権限
-  - Issues: read and write
-  - Pull requests: read
-  - Contents: read
-
-雛形は、トークンを発行するときに、上の 3 つの権限だけに絞ります。自動レビューと同じ App を使うときは、インストールで与える権限を、2 つの雛形が要る権限の合計にします。
 
 ## 運用
 

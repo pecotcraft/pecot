@@ -32,7 +32,7 @@ const BRANCH_CHECK_INPUT = z.object({
   base: LINK_BRANCH_PARAMS.shape.base.describe('Same as params.base of link-branch: the branch to start from'),
   project: PROJECT_INPUT,
   reads: z.object({
-    issues: READ_ISSUES.describe('Results of issue_read with method get (the structuredContent, { issue: ... }): the work Issue and each prerequisite'),
+    issues: READ_ISSUES.describe('Results of issue_read with method get (the structuredContent { issue: ... }, or the Issue object in its text content): the work Issue and each prerequisite'),
     blocked_by: READ_BLOCKED_BY.describe('Results of issue_dependency_read with method get_blocked_by: the work Issue'),
     pull_requests: READ_PULL_REQUESTS,
     project_items: READ_PROJECT_ITEMS.describe('Results of projects_list with method list_project_items (optional): the cards of the prerequisites, to tell a prerequisite in Pending'),
@@ -49,7 +49,7 @@ const BRANCH_CHECK_OUTPUT = z.strictObject({
 
 type CheckOutput = z.input<typeof BRANCH_CHECK_OUTPUT>
 
-// 作業ディレクトリの git remote が Issue のリポと違えば、ブランチを作る前に止める
+// directory（省けばセッションのディレクトリ）の git remote が Issue のリポと違えば、ブランチを作る前に止める
 function repositoryMismatch(target: IssueReference): CheckProblem | undefined {
   const resolved = resolveCurrentRepository(process.cwd())
   if (resolved?.source !== 'current-git' || isSameRepository(resolved.repository, target.repository)) return undefined
@@ -57,7 +57,7 @@ function repositoryMismatch(target: IssueReference): CheckProblem | undefined {
   return {
     field: 'repo',
     code: 'repository-mismatch',
-    message: `the repository of the work Issue (${repositoryFullName(target.repository)}) differs from the CWD git remote (${repositoryFullName(resolved.repository)})\nmove to the worktree of the target repository and call the tool again:\n<project-root>/base/${name}/ or <project-root>/<wtN>/${name}/\ncreate one with /pecot-w:w-worktree-add only if the repository has no worktree`,
+    message: `the repository of the work Issue (${repositoryFullName(target.repository)}) differs from the git remote of the directory (${repositoryFullName(resolved.repository)})\ncall branch_check with directory: <path of a clone of ${repositoryFullName(target.repository)}>, such as <project-root>/base/${name}/ or <project-root>/<wtN>/${name}/\ncreate one with /pecot-w:w-worktree-add only if the repository has no worktree`,
   }
 }
 
@@ -135,7 +135,7 @@ function runCheck(output: Readonly<Output<CheckOutput>>, input: Readonly<CheckIn
 const BRANCH_CHECK = defineTool({
   name: 'branch_check',
   title: 'Check Issue branch',
-  description: 'Check the params for the link-branch operation of pecot-github-ops against the pecot rules before creating the branch: the Issue is open and its prerequisites allow starting, the base is the stack branch or the develop branch, the branch name ends with the Issue number, and the working directory is in the repository of the Issue. Reads and writes nothing on GitHub; pass the results of the official reads in reads.',
+  description: 'Check the params for the link-branch operation of pecot-github-ops against the pecot rules before creating the branch: the Issue is open and its prerequisites allow starting, the base is the stack branch or the develop branch, the branch name ends with the Issue number, and the directory (the session directory when omitted) is in the repository of the Issue. Reads and writes nothing on GitHub; pass the results of the official reads in reads.',
   hasOwnRepo: true,
   ignoresGlobalRepo: true,
   openWorld: false,

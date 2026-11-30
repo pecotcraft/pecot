@@ -3,10 +3,11 @@ import { readFileSync } from 'node:fs'
 import path from 'node:path'
 
 import { describe, expect, it } from 'vitest'
+import { z } from 'zod'
 
 import { useIsolatedEnvironment } from '../../../../../libs/workflow-core/tests/_helpers/environment.js'
 import { pluginRoot } from '../../src/version.js'
-import { runCommand, runTool } from '../_helpers/command-harness.js'
+import { CONFIG_FILE, projectConfig, runCommand, runTool } from '../_helpers/command-harness.js'
 import type { ToolResult } from '../_helpers/command-harness.js'
 import { step } from '../_helpers/step.js'
 import { verifies } from '../_helpers/verifies.js'
@@ -44,14 +45,14 @@ interface Settings {
 
 // github-ops の workflow-doctor が出す PECOT_RESULT の行の JSON
 function settingsRead(settings: Readonly<Settings> = {}): Readonly<Record<string, unknown>> {
+  return { ok: true, operation: 'workflow-doctor', result: settingsResult(settings) }
+}
+
+function settingsResult(settings: Readonly<Settings>): Readonly<Record<string, unknown>> {
   return {
-    ok: true,
-    operation: 'workflow-doctor',
-    result: {
-      secrets: { names: settings.secrets ?? [], complete: settings.secretsComplete ?? true },
-      variables: { names: settings.variables ?? [], complete: settings.variablesComplete ?? true },
-      workflows: [],
-    },
+    secrets: { names: settings.secrets ?? [], complete: settings.secretsComplete ?? true },
+    variables: { names: settings.variables ?? [], complete: settings.variablesComplete ?? true },
+    workflows: [],
   }
 }
 
@@ -70,6 +71,75 @@ function itemsOf(result: Readonly<ToolResult>): unknown {
 }
 
 const READY: Settings = { secrets: ['CLAUDE_CODE_OAUTH_TOKEN'] }
+
+const AUTO_SETTINGS: Settings = { secrets: ['CLAUDE_CODE_OAUTH_TOKEN', 'PECOT_AGENT_APP_PRIVATE_KEY'], variables: ['PECOT_AGENT_APP_CLIENT_ID'] }
+const BOARD_WORKFLOWS = ['Item added to project', 'Pull request linked to issue', 'Item closed']
+const LABEL_ITEM = 'label pecot-auto'
+const STATUS_ITEM = 'project config fields.status'
+const WAITING_ITEM = 'Status option Needs Attention'
+const BOARD_ITEMS = BOARD_WORKFLOWS.map(name => `project workflow ${name}`)
+const CI_ITEM = 'workflow named CI'
+const AUTO_READY_ITEMS = [
+  { name: LABEL_ITEM, state: 'ok' },
+  { name: STATUS_ITEM, state: 'ok' },
+  { name: WAITING_ITEM, state: 'ok' },
+  ...BOARD_ITEMS.map(name => ({ name, state: 'ok' })),
+  { name: CI_ITEM, state: 'ok' },
+  { name: 'GitHub App permissions', state: 'skipped' },
+]
+
+// 版 5 の github-ops の workflow-doctor が、params の project に 1 を入れて返す result
+function autoSettingsRead(settings: Readonly<Settings>, extra: Readonly<Record<string, unknown>>): Readonly<Record<string, unknown>> {
+  return {
+    ok: true,
+    operation: 'workflow-doctor',
+    result: {
+      ...settingsResult(settings),
+      workflows: [{ path: '.github/workflows/pecot-github-ops.yml', present: true, template: 'github-ops', version: 5 }],
+      trigger_label: 'pecot-auto',
+      project_workflows: { project: 1, workflows: BOARD_WORKFLOWS.map(name => ({ name, enabled: true })) },
+      ...extra,
+    },
+  }
+}
+
+const WORKFLOW_OPTIONS = { backlog: 'o1', pending: 'o2', ready: 'o3', active: 'o4', in_review: 'o5', archived: 'o6' }
+
+// 既定の設定に、Status の欄を足した設定
+function autoConfig(statusOptions?: Readonly<Record<string, string>>): Record<string, unknown> {
+  const status = { id: 'PVTSSF_status', options: statusOptions ?? { needs_attention: 'o_attention' } }
+  return projectConfig({ extra: { project: { number: 1, id: 'PVT_1', fields: { workflow: { id: 'PVTSSF_workflow', options: WORKFLOW_OPTIONS }, status } } } })
+}
+
+interface AutoRun {
+  readonly settings?: Settings
+  // reads.settings の result に足す・上書きする欄
+  readonly result?: Readonly<Record<string, unknown>>
+  readonly reads?: Readonly<Record<string, unknown>>
+  readonly config?: Readonly<Record<string, unknown>> | false
+  readonly files?: Readonly<Record<string, string>>
+  readonly installed?: string
+  readonly project?: string
+}
+
+const LABEL_READ = { result: { id: 1, name: 'pecot-auto', color: 'ededed' } }
+const WORKFLOWS_READ = { total_count: 1, workflows: [{ id: 7, name: 'CI', path: '.github/workflows/ci.yml', state: 'active' }] }
+
+async function runAuto(run: Readonly<AutoRun> = {}): Promise<ToolResult> {
+  const reads = { settings: autoSettingsRead(run.settings ?? AUTO_SETTINGS, run.result ?? {}), label: LABEL_READ, workflows: WORKFLOWS_READ, ...run.reads }
+  return await runTool({
+    tool: 'workflow_doctor',
+    arguments: { name: 'auto', reads, ...run.project !== undefined && { project: run.project } },
+    files: { [AUTO_DESTINATION]: run.installed ?? bundledAuto(), ...run.files },
+    config: run.config ?? autoConfig(),
+  })
+}
+
+const ITEMS = z.array(z.strictObject({ name: z.string(), state: z.string() }))
+
+function stateOf(result: Readonly<ToolResult>, name: string): string | undefined {
+  return ITEMS.parse(itemsOf(result)).find(item => item.name === name)?.state
+}
 
 describe('workflow_doctor', () => {
   it('呼ぶと、確かめた項目を name と state の組で items に入れる', async (context) => {
@@ -115,17 +185,18 @@ describe('workflow_doctor', () => {
     await step('雛形の項目が outdated で、失敗の種別と detail を確かめる', () => {
       expect(result.isError).toBe(true)
       expect(itemsOf(result)).toContainEqual({ name: 'workflow template review', state: 'outdated' })
-      expect(result.structured).toMatchObject({ kind: 'repo-setting-missing', ready: false, detail: '1 item(s) of workflow review are missing or outdated' })
+      expect(result.structured).toMatchObject({ kind: 'repo-setting-missing', ready: false, detail: '1 item(s) of workflow review are missing, outdated or disabled' })
     })
   })
 
-  it('もし Client ID の変数を置き、秘密鍵の secret を置いていないなら、その項目を missing にして失敗を返す', async (context) => {
-    await verifies(context, 'PW-WORKFLOW-DOCTOR-04')
-    await explains('Client ID の変数のみを設定し、秘密鍵の secret（`PECOT_AGENT_APP_PRIVATE_KEY`）を設定していない場合のテストです。秘密鍵の項目が `missing` になり、失敗の結果が返ることを確認します。')
+  it('review で自前の App の変数を置き、秘密鍵の secret を置いていなくても、秘密鍵の項目を入れずに成功を返す', async (context) => {
+    await verifies(context, 'PW-WORKFLOW-DOCTOR-01')
+    await explains('`review` で、Client ID の変数（`PECOT_AGENT_APP_CLIENT_ID`）だけを設定した場合のテストです。秘密鍵の項目が `items` に含まれず、モデルの認証がそろっていれば成功の結果が返ることを確認します。')
     const result = await doctor({ secrets: ['CLAUDE_CODE_OAUTH_TOKEN'], variables: ['PECOT_AGENT_APP_CLIENT_ID'] })
-    await step('秘密鍵の項目が missing で、失敗になることを確かめる', () => {
-      expect(result.isError).toBe(true)
-      expect(itemsOf(result)).toContainEqual({ name: KEY_MISSING, state: 'missing' })
+    await step('秘密鍵の項目が無く、成功になることを確かめる', () => {
+      expect(result.isError).toBe(false)
+      expect(itemsOf(result)).not.toContainEqual(expect.objectContaining({ name: KEY_MISSING }))
+      expect(itemsOf(result)).toContainEqual({ name: TOKEN_MISSING, state: 'ok' })
     })
   })
 
@@ -246,7 +317,7 @@ describe('workflow_doctor', () => {
     await verifies(context, 'PW-WORKFLOW-DOCTOR-17')
     await explains('`name` に `auto` を指定し、App の変数と secret が存在しない場合のテストです。その 2 項目が `missing` になり、Claude GitHub App の項目は含まれず、失敗の結果が返ることを確認します。')
     await verifies(context, 'PW-WORKFLOW-DOCTOR-16')
-    const result = await runTool({ tool: 'workflow_doctor', arguments: doctorArguments('auto', READY), files: { [AUTO_DESTINATION]: bundledAuto() }, config: false })
+    const result = await runAuto({ settings: READY })
     await step('auto の項目の一覧と、不足の失敗を比べる', () => {
       expect(result.isError).toBe(true)
       expect(itemsOf(result)).toEqual([
@@ -256,19 +327,20 @@ describe('workflow_doctor', () => {
         { name: CLIENT_ID_MISSING, state: 'missing' },
         { name: KEY_MISSING, state: 'missing' },
         { name: TOKEN_MISSING, state: 'ok' },
+        ...AUTO_READY_ITEMS,
       ])
-      expect(result.structured).toMatchObject({ kind: 'repo-setting-missing', ready: false, detail: '2 item(s) of workflow auto are missing or outdated' })
+      expect(result.structured).toMatchObject({ kind: 'repo-setting-missing', ready: false, detail: '2 item(s) of workflow auto are missing, outdated or disabled' })
     })
   })
 
   it('auto で App の変数と secret とモデルの認証がそろっていると、ready を true にして成功を返す', async (context) => {
     await verifies(context, 'PW-WORKFLOW-DOCTOR-06')
-    await explains('`name` に `auto` を指定し、App の変数と secret、モデルの認証がそろっている場合のテストです。`ready` が `true` になり、成功の結果が返ることを確認します。')
-    const settings: Settings = { secrets: ['CLAUDE_CODE_OAUTH_TOKEN', 'PECOT_AGENT_APP_PRIVATE_KEY'], variables: ['PECOT_AGENT_APP_CLIENT_ID'] }
-    const result = await runTool({ tool: 'workflow_doctor', arguments: doctorArguments('auto', settings), files: { [AUTO_DESTINATION]: bundledAuto() }, config: false })
+    await explains('`name` に `auto` を指定し、App の変数と secret、モデルの認証と自動処理の設定がそろっている場合のテストです。`ready` が `true` になり、成功の結果が返ることを確認します。')
+    const result = await runAuto()
     await step('auto の ready と、App の項目が無いことを確かめる', () => {
       expect(result.isError).toBe(false)
       expect(result.structured).toMatchObject({ ready: true })
+      expect(result.structured).not.toHaveProperty('warnings')
       expect(itemsOf(result)).not.toContainEqual(expect.objectContaining({ name: 'Claude GitHub App' }))
     })
   })
@@ -301,15 +373,6 @@ describe('workflow_doctor', () => {
     await step('ルートのワークフローの項目が ok であることを確かめる', () => {
       expect(result.isError).toBe(false)
       expect(itemsOf(result)).toContainEqual({ name: DESTINATION, state: 'ok' })
-    })
-  })
-
-  it('Client ID の変数が存在しないと、秘密鍵の secret の項目を含めない', async (context) => {
-    await verifies(context, 'PW-WORKFLOW-DOCTOR-15')
-    await explains('Client ID の変数が存在しない場合のテストです。秘密鍵の secret の項目が、`items` に含まれないことを確認します。')
-    const result = await doctor(READY)
-    await step('秘密鍵の項目が無いことを確かめる', () => {
-      expect(itemsOf(result)).not.toContainEqual(expect.objectContaining({ name: KEY_MISSING }))
     })
   })
 
@@ -371,6 +434,255 @@ describe('workflow_doctor', () => {
         { name: `${destination} calls the pecot actions, not npx @pecot/workflow-mcp`, state: 'ok' },
         { name: 'variable PECOT_BOARD_SYNC_APP_CLIENT_ID and secret PECOT_BOARD_SYNC_APP_PRIVATE_KEY, or variable PECOT_BOARD_SYNC_USE_PAT and secret PECOT_BOARD_SYNC_TOKEN', state: row.state },
       ])
+    })
+  })
+
+  describe('auto の設定', () => {
+    it('auto を確かめると、ラベル・設定・既定の自動化・CI の名前・App の権限の項目を、この順で入れる', async (context) => {
+      await verifies(context, 'PW-WORKFLOW-DOCTOR-22')
+      await explains('`name` に `auto` を指定し、自動処理の設定がそろっている場合のテストです。雛形と鍵の項目の後に、起動ラベルから App の権限までの項目が決まった順で並び、App の権限は `skipped` であることを確認します。')
+      const result = await runAuto()
+      await step('auto の設定の項目の並びを比べる', () => {
+        expect(ITEMS.parse(itemsOf(result)).slice(-AUTO_READY_ITEMS.length)).toEqual(AUTO_READY_ITEMS)
+      })
+    })
+
+    it.for([
+      { name: '見つからない error', label: { error: 'label \'PECOT-AUTO\' not found in acme/demo' }, expected: 'missing' },
+      { name: 'ほかの error', label: { error: 'Bad credentials' }, expected: 'skipped' },
+      { name: '大文字の名前の result', label: { result: { name: 'Pecot-Auto' } }, expected: 'ok' },
+    ])('reads.label が $name なら、ラベルの項目を $expected にする', async (row, context) => {
+      await verifies(context, 'PW-WORKFLOW-DOCTOR-23')
+      await explains(`\`workflow_doctor auto\` の起動ラベルの確認のテストです。\`reads.label\` が「${row.name}」の場合に、ラベルの項目が \`${row.expected}\` になることを確認します。`)
+      const result = await runAuto({ reads: { label: row.label } })
+      await step('ラベルの項目と ready を確かめる', () => {
+        expect(stateOf(result, LABEL_ITEM)).toBe(row.expected)
+        expect(result.structured).toMatchObject({ ready: row.expected !== 'missing' })
+      })
+    })
+
+    it('reads.label が別のラベルなら、ラベルの項目を skipped にして warnings に入れる', async (context) => {
+      await verifies(context, 'PW-WORKFLOW-DOCTOR-23')
+      await explains('`workflow_doctor auto` の起動ラベルの確認のテストです。`reads.label` に起動ラベルと異なる名前のラベルを渡した場合に、ラベルの項目を `skipped` にし、`warnings` で知らせることを確認します。')
+      const result = await runAuto({ reads: { label: { result: { name: 'bug' } } } })
+      await step('ラベルの項目と warnings を確かめる', () => {
+        expect(stateOf(result, LABEL_ITEM)).toBe('skipped')
+        expect(result.structured['warnings']).toEqual(['reads.label is the label bug, not the trigger label pecot-auto'])
+      })
+    })
+
+    it('reads.label に get_label の結果を result で包まずに渡すと、invalid-input の失敗を返す', async (context) => {
+      await verifies(context, 'PW-WORKFLOW-DOCTOR-32')
+      await explains('`workflow_doctor auto` の `reads.label` のテストです。`result` の欄で包んでいない `get_label` の結果を渡した場合、ラベルを読み飛ばさず `invalid-input` の失敗を返すことを確認します。')
+      const result = await runAuto({ reads: { label: { name: 'pecot-auto', color: '0E8A16', description: '' } } })
+      await step('invalid-input の失敗を確かめる', () => {
+        expect(result.isError).toBe(true)
+        expect(result.structured).toMatchObject({ kind: 'invalid-input' })
+      })
+    })
+
+    it('github-ops の結果の trigger_label で替えた名前を、ラベルの項目に使う', async (context) => {
+      await verifies(context, 'PW-WORKFLOW-DOCTOR-23')
+      await explains('`workflow_doctor auto` の起動ラベルの確認のテストです。github-ops の結果の `trigger_label` が `fix-me` の場合に、その名前でラベルの項目を作ることを確認します。')
+      const result = await runAuto({ result: { trigger_label: 'fix-me' }, reads: { label: { error: 'label \'fix-me\' not found in acme/demo' } } })
+      await step('替えた名前のラベルの項目を確かめる', () => {
+        expect(stateOf(result, 'label fix-me')).toBe('missing')
+        expect(stateOf(result, LABEL_ITEM)).toBeUndefined()
+      })
+    })
+
+    it.for<Readonly<{ name: string, config: false | undefined, project: string | undefined, warning: string }>>([
+      { name: 'リポを含む設定が無い', config: false, project: undefined, warning: 'acme/demo is in no project config under .pecot/config/projects' },
+      { name: '名前の設定が無い', config: undefined, project: 'missing', warning: 'project config not found under .pecot/config/projects: missing' },
+    ])('$name と、設定の項目を missing にし、待ちの値と既定の自動化を skipped にする', async (row, context) => {
+      await verifies(context, 'PW-WORKFLOW-DOCTOR-24')
+      await explains(`\`workflow_doctor auto\` のプロジェクトの設定の選び方のテストです。「${row.name}」場合に、\`fields.status\` の項目を \`missing\` にし、理由を \`warnings\` に入れることを確認します。`)
+      const result = await runAuto({ ...row.config !== undefined && { config: row.config }, ...row.project !== undefined && { project: row.project } })
+      await step('設定の項目と warnings を確かめる', () => {
+        expect(result.isError).toBe(true)
+        expect(stateOf(result, STATUS_ITEM)).toBe('missing')
+        expect(stateOf(result, WAITING_ITEM)).toBe('skipped')
+        for (const name of BOARD_ITEMS) expect(stateOf(result, name)).toBe('skipped')
+        expect(result.structured['warnings']).toContain(row.warning)
+      })
+    })
+
+    it('リポを含む設定が 2 つあり、.active と project のどちらも指さないと、候補を warnings に入れて設定の項目を missing にする', async (context) => {
+      await verifies(context, 'PW-WORKFLOW-DOCTOR-24')
+      await explains('`workflow_doctor auto` のプロジェクトの設定の選び方のテストです。リポを含む設定が 2 つある場合に、設定の項目を `missing` にし、候補の名前と `project` の渡し方を `warnings` に入れることを確認します。')
+      const second = `${JSON.stringify(autoConfig(), undefined, 2)}\n`
+      const result = await runAuto({ files: { '.pecot/config/projects/other.json': second, '.pecot/config/projects/.active': '' } })
+      await step('設定の項目と候補の warnings を確かめる', () => {
+        expect(stateOf(result, STATUS_ITEM)).toBe('missing')
+        expect(result.structured['warnings']).toContainEqual(expect.stringContaining(`acme/demo is in 2 project configs: ${path.basename(CONFIG_FILE, '.json')}, other`))
+      })
+    })
+
+    it('project を省くと、github-ops の auto_project の名前の設定を選ぶ', async (context) => {
+      await verifies(context, 'PW-WORKFLOW-DOCTOR-24')
+      await explains('`workflow_doctor auto` のプロジェクトの設定の選び方のテストです。`project` を省き、github-ops の結果に `auto_project` がある場合に、その名前の設定を選ぶことを確認します。')
+      const second = `${JSON.stringify(autoConfig({}), undefined, 2)}\n`
+      const result = await runAuto({ result: { auto_project: 'other' }, files: { '.pecot/config/projects/other.json': second } })
+      await step('auto_project の設定で待ちの値を見たことを確かめる', () => {
+        expect(stateOf(result, STATUS_ITEM)).toBe('ok')
+        expect(stateOf(result, WAITING_ITEM)).toBe('missing')
+      })
+    })
+
+    it.for([
+      { name: 'Needs Attention の選択肢が無い', config: autoConfig({ blocked: 'o_blocked' }), status: 'ok', waiting: 'missing' },
+      { name: 'fields.status が無い', config: projectConfig(), status: 'missing', waiting: 'skipped' },
+    ])('設定に $name と、設定と待ちの値の項目で失敗を返す', async (row, context) => {
+      await verifies(context, 'PW-WORKFLOW-DOCTOR-25')
+      await explains(`\`workflow_doctor auto\` の待ちの値の確認のテストです。選んだ設定で「${row.name}」場合に、\`fields.status\` と Needs Attention の項目の状態が変わり、失敗を返すことを確認します。`)
+      const result = await runAuto({ config: row.config })
+      await step('設定と待ちの値の項目を確かめる', () => {
+        expect(result.isError).toBe(true)
+        expect(stateOf(result, STATUS_ITEM)).toBe(row.status)
+        expect(stateOf(result, WAITING_ITEM)).toBe(row.waiting)
+      })
+    })
+
+    it('もしボードの既定の自動化が止めてあるなら、その項目を disabled にして失敗を返す', async (context) => {
+      await verifies(context, 'PW-WORKFLOW-DOCTOR-26')
+      await explains('`workflow_doctor auto` のボードの既定の自動化の確認のテストです。`Item closed` が `enabled: false` の場合に、その項目が `disabled` になり、`repo-setting-missing` の失敗を返すことを確認します。')
+      const workflows = BOARD_WORKFLOWS.map(name => ({ name, enabled: name !== 'Item closed' }))
+      const result = await runAuto({ result: { project_workflows: { project: 1, workflows } } })
+      await step('止めた自動化の項目と失敗を確かめる', () => {
+        expect(stateOf(result, 'project workflow Item closed')).toBe('disabled')
+        expect(stateOf(result, 'project workflow Item added to project')).toBe('ok')
+        expect(result.structured).toMatchObject({ kind: 'repo-setting-missing', ready: false, detail: '1 item(s) of workflow auto are missing, outdated or disabled' })
+      })
+    })
+
+    it('ボードに既定の自動化の名前が無いと、その項目を missing にする', async (context) => {
+      await verifies(context, 'PW-WORKFLOW-DOCTOR-26')
+      await explains('`workflow_doctor auto` のボードの既定の自動化の確認のテストです。`project_workflows` が `Item closed` を持たない場合、その項目が `missing` になることを確認します。')
+      const workflows = BOARD_WORKFLOWS.filter(name => name !== 'Item closed').map(name => ({ name, enabled: true }))
+      const result = await runAuto({ result: { project_workflows: { project: 1, workflows } } })
+      await step('無い自動化の項目を確かめる', () => {
+        expect(stateOf(result, 'project workflow Item closed')).toBe('missing')
+      })
+    })
+
+    it.for([
+      { name: '版 4 の github-ops の結果', result: { trigger_label: undefined, project_workflows: undefined, workflows: [{ path: '.github/workflows/pecot-github-ops.yml', template: 'github-ops', version: 4 }] }, warning: 'update it with: workflow_install' },
+      { name: '読めなかった理由のある結果', result: { project_workflows: undefined, project_workflows_error: 'Resource not accessible by integration' }, warning: 'cannot read the workflows of the board: Resource not accessible by integration\n  the GitHub App needs Organization projects: Read and write' },
+      { name: 'params の project の無い結果', result: { project_workflows: undefined }, warning: 'start the workflow-doctor operation of github-ops with params {"project": 1} and pass its result as reads.settings' },
+    ])('$name を渡すと、既定の自動化を skipped にし、原因に合わせた案内を warnings に入れる', async (row, context) => {
+      await verifies(context, 'PW-WORKFLOW-DOCTOR-27')
+      await explains(`\`workflow_doctor auto\` のボードの既定の自動化の確認のテストです。「${row.name}」を渡した場合に、3 つの項目を \`skipped\` にし、原因に合う案内を \`warnings\` に入れることを確認します。`)
+      const result = await runAuto({ result: row.result })
+      await step('既定の自動化の項目と案内を確かめる', () => {
+        expect(result.isError).toBe(false)
+        for (const name of BOARD_ITEMS) expect(stateOf(result, name)).toBe('skipped')
+        expect(result.structured['warnings']).toContainEqual(expect.stringContaining(row.warning))
+      })
+    })
+
+    it('版 4 の github-ops が params の project を invalid-input で拒んだ結果を渡すと、github-ops の更新を案内する', async (context) => {
+      await verifies(context, 'PW-WORKFLOW-DOCTOR-27')
+      await explains('`workflow_doctor auto` の `reads.settings` に、版 4 の github-ops が `params` の `project` を拒んだ失敗の結果を渡した場合のテストです。既定の自動化の項目が `skipped` になり、`workflow_install` での github-ops の更新を案内することを確認します。')
+      const settings = { ok: false, error: { kind: 'invalid-input', message: 'params: Unrecognized key: "project"' } }
+      const result = await runAuto({ reads: { settings } })
+      await step('既定の自動化の項目と案内を確かめる', () => {
+        for (const name of BOARD_ITEMS) expect(stateOf(result, name)).toBe('skipped')
+        expect(result.structured['warnings']).toContainEqual(expect.stringContaining('github-ops rejected the params with invalid-input'))
+        expect(result.structured['warnings']).toContainEqual(expect.stringContaining('update it with: workflow_install'))
+      })
+    })
+
+    it('版 4 の github-ops の結果では、ラベルの名前が分からないので、ラベルの項目を skipped にする', async (context) => {
+      await verifies(context, 'PW-WORKFLOW-DOCTOR-27')
+      await explains('`workflow_doctor auto` に、`trigger_label` を持たない古い github-ops の結果を渡した場合のテストです。起動ラベルの項目が `trigger label` の名前で `skipped` になることを確認します。')
+      const result = await runAuto({ result: { trigger_label: undefined, project_workflows: undefined } })
+      await step('ラベルの項目を確かめる', () => {
+        expect(stateOf(result, 'trigger label')).toBe('skipped')
+        expect(result.structured['warnings']).toContainEqual(expect.stringContaining('older than version 5'))
+      })
+    })
+
+    it('もし project_workflows のボードの番号が設定と違うなら、既定の自動化を skipped にして warnings に入れる', async (context) => {
+      await verifies(context, 'PW-WORKFLOW-DOCTOR-28')
+      await explains('`workflow_doctor auto` のボードの既定の自動化の確認のテストです。`project_workflows` のボードの番号が設定の番号と異なる場合に、3 つの項目を `skipped` にし、`warnings` で知らせることを確認します。')
+      const result = await runAuto({ result: { project_workflows: { project: 9, workflows: [] } } })
+      await step('既定の自動化の項目と warnings を確かめる', () => {
+        for (const name of BOARD_ITEMS) expect(stateOf(result, name)).toBe('skipped')
+        expect(result.structured['warnings']).toEqual(['project_workflows of reads.settings is for board 9, but the project config is for board 1'])
+      })
+    })
+
+    it('もし CI の名前のワークフローが reads.workflows に無いなら、その項目を missing にして失敗を返す', async (context) => {
+      await verifies(context, 'PW-WORKFLOW-DOCTOR-29')
+      await explains('`workflow_doctor auto` の CI の名前の確認のテストです。囲みの名前を `NoSuchCI` に替えると、`workflow named NoSuchCI` の項目が `missing` になり、失敗を返すことを確認します。')
+      const installed = bundledAuto().replace('workflows: ["CI"]', 'workflows: ["NoSuchCI"]')
+      const result = await runAuto({ installed })
+      await step('CI の名前の項目と失敗を確かめる', () => {
+        expect(result.isError).toBe(true)
+        expect(stateOf(result, 'workflow named NoSuchCI')).toBe('missing')
+      })
+    })
+
+    it('reads.workflows が一覧の途中までなら、見つからない名前を skipped にする', async (context) => {
+      await verifies(context, 'PW-WORKFLOW-DOCTOR-29')
+      await explains('`workflow_doctor auto` の CI の名前の確認のテストです。`total_count` が一覧の件数より多い場合、見つからない名前の項目が `missing` でなく `skipped` になることを確認します。')
+      const installed = bundledAuto().replace('workflows: ["CI"]', 'workflows: ["NoSuchCI"]')
+      const result = await runAuto({ installed, reads: { workflows: { ...WORKFLOWS_READ, total_count: 120 } } })
+      await step('CI の名前の項目を確かめる', () => {
+        expect(stateOf(result, 'workflow named NoSuchCI')).toBe('skipped')
+      })
+    })
+
+    it.for([
+      { state: 'disabled_manually' },
+      { state: 'disabled_inactivity' },
+    ])('もし CI の名前のワークフローの state が $state なら、disabled の項目を足して失敗を返す', async (row, context) => {
+      await verifies(context, 'PW-WORKFLOW-DOCTOR-30')
+      await explains(`\`workflow_doctor auto\` の CI の名前の確認のテストです。\`CI\` のワークフローの \`state\` が \`${row.state}\` の場合に、\`workflow CI\` の項目を \`disabled\` で足し、失敗を返すことを確認します。`)
+      const result = await runAuto({ reads: { workflows: { total_count: 1, workflows: [{ name: 'CI', state: row.state }] } } })
+      await step('CI の項目と失敗を確かめる', () => {
+        expect(result.isError).toBe(true)
+        expect(stateOf(result, CI_ITEM)).toBe('ok')
+        expect(stateOf(result, 'workflow CI')).toBe('disabled')
+      })
+    })
+
+    it.for([
+      { name: 'glob の文字を含む CI の名前', installed: 'workflows: ["CI*"]', reads: {}, item: 'workflow named CI*' },
+      { name: 'reads.workflows の無い呼び出し', installed: 'workflows: ["CI"]', reads: { workflows: undefined }, item: CI_ITEM },
+      { name: 'reads.label の無い呼び出し', installed: 'workflows: ["CI"]', reads: { label: undefined }, item: LABEL_ITEM },
+    ])('$name では、その項目を skipped にし、足りないと数えない', async (row, context) => {
+      await verifies(context, 'PW-WORKFLOW-DOCTOR-31')
+      await explains(`\`workflow_doctor auto\` の読めない項目のテストです。「${row.name}」の場合に、その項目を \`skipped\` にし、成功を返すことを確認します。`)
+      const result = await runAuto({ installed: bundledAuto().replace('workflows: ["CI"]', () => row.installed), reads: row.reads })
+      await step('項目が skipped で、ready であることを確かめる', () => {
+        expect(stateOf(result, row.item)).toBe('skipped')
+        expect(result.structured).toMatchObject({ ready: true })
+      })
+    })
+
+    it('reads.workflows が list_workflows の結果の形でないと、github-mcp-shape の失敗を返す', async () => {
+      await explains('`workflow_doctor auto` の `reads.workflows` のテストです。`workflows` の配列を持たない値を渡した場合に、`github-mcp-shape` の失敗を返すことを確認します。')
+      const result = await runAuto({ reads: { workflows: { total_count: 1 } } })
+      await step('失敗の種別を確かめる', () => {
+        expect(result.isError).toBe(true)
+        expect(result.structured).toMatchObject({ kind: 'github-mcp-shape' })
+      })
+    })
+
+    it('review では、auto の設定の項目を入れない', async (context) => {
+      await verifies(context, 'PW-WORKFLOW-DOCTOR-07')
+      await explains('`name` に `review` を指定し、自動処理の設定の読み取りも渡した場合のテストです。起動ラベルや App の権限の項目が含まれず、今までと同じ項目だけが並ぶことを確認します。')
+      const result = await runTool({ tool: 'workflow_doctor', arguments: { name: 'review', reads: { settings: autoSettingsRead(READY, {}), label: LABEL_READ, workflows: WORKFLOWS_READ } }, files: INSTALLED, config: autoConfig() })
+      await step('review の項目の一覧を比べる', () => {
+        expect(itemsOf(result)).toEqual([
+          { name: DESTINATION, state: 'ok' },
+          { name: 'workflow template review', state: 'ok' },
+          { name: ACTIONS_ITEM, state: 'ok' },
+          { name: TOKEN_MISSING, state: 'ok' },
+          { name: 'Claude GitHub App', state: 'skipped' },
+        ])
+      })
     })
   })
 })

@@ -13,7 +13,7 @@ import { LANE_FIELD_NAME } from '../../domain/lanes.js'
 import type { GraphqlOutcome, PathPredicate } from './client.js'
 import { asNotFoundError, GitHubAPIError, GitHubNotFoundError, isSchemaError } from './errors.js'
 import { asArray, asObject, isTruthy, requireString, truthyNodes } from './payload.js'
-import { MUTATION_ADD_TO_PROJECT, MUTATION_CREATE_PROJECT_FIELD, MUTATION_DELETE_PROJECT_FIELD, MUTATION_DELETE_PROJECT_ITEM, MUTATION_LINK_PROJECT_REPOSITORY, MUTATION_RENAME_PROJECT_FIELD, MUTATION_UPDATE_PROJECT_FIELD, MUTATION_UPDATE_PROJECT_ITEM_FIELD, QUERY_GET_ISSUE_BOARD_ITEM, QUERY_GET_ISSUE_PROJECT_ITEMS, QUERY_GET_PROJECT_FIELDS_ORG, QUERY_GET_PROJECT_FIELDS_USER, QUERY_GET_PROJECT_ID_ORG, QUERY_GET_PROJECT_ID_USER, QUERY_GET_PROJECT_VIEW_TARGET, QUERY_LIST_PROJECT_ITEMS, QUERY_LIST_PROJECT_ITEMS_LEGACY } from './queries.js'
+import { MUTATION_ADD_TO_PROJECT, MUTATION_CREATE_PROJECT_FIELD, MUTATION_DELETE_PROJECT_FIELD, MUTATION_DELETE_PROJECT_ITEM, MUTATION_LINK_PROJECT_REPOSITORY, MUTATION_RENAME_PROJECT_FIELD, MUTATION_UPDATE_PROJECT_FIELD, MUTATION_UPDATE_PROJECT_ITEM_FIELD, QUERY_GET_ISSUE_BOARD_ITEM, QUERY_GET_ISSUE_PROJECT_ITEMS, QUERY_GET_PROJECT_FIELDS_ORG, QUERY_GET_PROJECT_FIELDS_USER, QUERY_GET_PROJECT_ID_ORG, QUERY_GET_PROJECT_ID_USER, QUERY_GET_PROJECT_VIEW_TARGET, QUERY_GET_PROJECT_WORKFLOWS_ORG, QUERY_LIST_PROJECT_ITEMS, QUERY_LIST_PROJECT_ITEMS_LEGACY } from './queries.js'
 import { ReposApi } from './repos.js'
 import { encodePathSegment } from './rest-path.js'
 
@@ -65,6 +65,11 @@ export interface LinkResult {
   readonly status: 'linked' | 'already_linked' | 'failed'
   readonly detail: string
 }
+
+/**
+ボードの既定の自動化 1 つ
+*/
+export type ProjectWorkflow = Readonly<{ name: string, enabled: boolean }>
 
 /**
 ビューを作る先のボード。userId は個人のボードの REST のパスに使う User.databaseId。fieldDatabaseIds は single select の欄の名前から databaseId
@@ -398,6 +403,19 @@ export class ProjectsApi extends ReposApi {
     const updated = jsonField(jsonField(result, 'updateProjectV2Field'), 'projectV2Field')
     if (!isTruthy(updated)) throw new GitHubAPIError('failed to update the field')
     return asObject(updated)
+  }
+
+  /**
+  組織のボードの既定の自動化の名前と有効か。ボードが無ければ GitHubNotFoundError
+  */
+  async getOrganizationProjectWorkflows(owner: string, projectNumber: number): Promise<readonly ProjectWorkflow[]> {
+    const result = await this.executeGraphql(QUERY_GET_PROJECT_WORKFLOWS_ORG, { owner, projectNumber })
+    const project = jsonField(jsonField(result, 'organization'), 'projectV2')
+    if (!isTruthy(project)) throw new GitHubNotFoundError(`project not found: ${owner}/projects/${String(projectNumber)}`)
+    return truthyNodes(jsonField(project, 'workflows')).map(node => ({
+      name: requireString(jsonField(node, 'name'), 'workflows.nodes.name'),
+      enabled: jsonField(node, 'enabled') === true,
+    }))
   }
 
   /**

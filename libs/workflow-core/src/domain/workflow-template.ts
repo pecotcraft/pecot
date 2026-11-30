@@ -9,13 +9,13 @@ export interface SettingName {
 }
 
 /**
-雛形が動くのに要る設定。
-- when: 変数 `when` があるときだけ、`require` が要る
-- anyOf: 候補のどれか 1 つの組が、全部そろっている
+雛形が動くのに要る設定。候補のどれか 1 つの組が、全部そろっている
 */
-export type SettingRequirement
-  = | { readonly type: 'when', readonly when: SettingName, readonly require: SettingName, readonly missing: string }
-    | { readonly type: 'anyOf', readonly options: readonly (readonly SettingName[])[], readonly missing: string }
+export interface SettingRequirement {
+  readonly type: 'anyOf'
+  readonly options: readonly (readonly SettingName[])[]
+  readonly missing: string
+}
 
 export interface WorkflowTemplate {
   readonly name: string
@@ -32,7 +32,13 @@ export interface WorkflowTemplate {
   Claude の GitHub App を使うか。使う雛形だけ、doctor の項目と install の案内に App を入れる
   */
   readonly claudeApp: boolean
+  /**
+  doctor が雛形ごとに足す確かめの種類。`auto` は起動ラベル・設定・ボードの自動化・CI の名前を確かめる
+  */
+  readonly checks: readonly TemplateCheck[]
 }
+
+export type TemplateCheck = 'auto'
 
 const AGENT_ANTHROPIC_VARIABLES: readonly SettingName[] = ['FEDERATION_RULE_ID', 'ORGANIZATION_ID', 'SERVICE_ACCOUNT_ID', 'WORKSPACE_ID']
   .map(suffix => ({ kind: 'variable', name: `PECOT_AGENT_ANTHROPIC_${suffix}` }))
@@ -47,12 +53,9 @@ const MODEL_AUTH_REQUIREMENT: SettingRequirement = {
 }
 
 /**
-エージェント用の認証。自動処理が同じ名前で読む（spec 027 の data-model の「エージェント用の認証」）
+review・handoff はモデルの認証だけを読み、自前の App は読まない（spec 027 の data-model の「エージェント用の認証」）
 */
-const AGENT_REQUIREMENTS: readonly SettingRequirement[] = [
-  { type: 'when', when: APP_CLIENT_ID, require: APP_PRIVATE_KEY, missing: 'secret PECOT_AGENT_APP_PRIVATE_KEY' },
-  MODEL_AUTH_REQUIREMENT,
-]
+const AGENT_REQUIREMENTS: readonly SettingRequirement[] = [MODEL_AUTH_REQUIREMENT]
 
 /**
 自動処理は自前の App を必須にする（spec 023 の data-model の「エージェント用の認証」）。必須の 1 つの名前は、候補 1 つの anyOf で書く
@@ -89,11 +92,11 @@ const BOARD_SYNC_REQUIREMENTS: readonly SettingRequirement[] = [
 雛形の一覧。雛形を足すときは行を足す
 */
 export const WORKFLOW_TEMPLATES: readonly WorkflowTemplate[] = [
-  { name: 'board-sync', templateFile: 'pecot-board-sync.yml', destination: '.github/workflows/pecot-board-sync.yml', requirements: BOARD_SYNC_REQUIREMENTS, claudeApp: false },
-  { name: 'review', templateFile: 'pecot-review.yml', destination: '.github/workflows/pecot-review.yml', requirements: AGENT_REQUIREMENTS, claudeApp: true },
-  { name: 'handoff', templateFile: 'pecot-handoff.yml', destination: '.github/workflows/pecot-handoff.yml', requirements: AGENT_REQUIREMENTS, claudeApp: false },
-  { name: 'auto', templateFile: 'pecot-auto.yml', destination: '.github/workflows/pecot-auto.yml', requirements: AUTO_REQUIREMENTS, claudeApp: false },
-  { name: 'github-ops', templateFile: 'pecot-github-ops.yml', destination: '.github/workflows/pecot-github-ops.yml', requirements: GITHUB_OPS_REQUIREMENTS, claudeApp: false },
+  { name: 'board-sync', templateFile: 'pecot-board-sync.yml', destination: '.github/workflows/pecot-board-sync.yml', requirements: BOARD_SYNC_REQUIREMENTS, claudeApp: false, checks: [] },
+  { name: 'review', templateFile: 'pecot-review.yml', destination: '.github/workflows/pecot-review.yml', requirements: AGENT_REQUIREMENTS, claudeApp: true, checks: [] },
+  { name: 'handoff', templateFile: 'pecot-handoff.yml', destination: '.github/workflows/pecot-handoff.yml', requirements: AGENT_REQUIREMENTS, claudeApp: false, checks: [] },
+  { name: 'auto', templateFile: 'pecot-auto.yml', destination: '.github/workflows/pecot-auto.yml', requirements: AUTO_REQUIREMENTS, claudeApp: false, checks: ['auto'] },
+  { name: 'github-ops', templateFile: 'pecot-github-ops.yml', destination: '.github/workflows/pecot-github-ops.yml', requirements: GITHUB_OPS_REQUIREMENTS, claudeApp: false, checks: [] },
 ]
 
 export function findWorkflowTemplate(name: string): WorkflowTemplate | undefined {
@@ -242,29 +245,32 @@ function allPresent(names: Readonly<SettingNames>, settings: readonly SettingNam
   return found.has(undefined) ? undefined : true
 }
 
-// 条件の付いた要件で、条件の名前が無いと undefined（項目にしない）
-function stateOf(names: Readonly<SettingNames>, requirement: Readonly<SettingRequirement>): RequirementState | undefined {
-  if (requirement.type === 'when') {
-    const condition = has(names, requirement.when)
-    if (condition === false) return undefined
-    const required = has(names, requirement.require)
-    if (required === true) return 'ok'
-    return condition === undefined || required === undefined ? 'skipped' : 'missing'
-  }
+function stateOf(names: Readonly<SettingNames>, requirement: Readonly<SettingRequirement>): RequirementState {
   const found = new Set(requirement.options.map(option => allPresent(names, option)))
   if (found.has(true)) return 'ok'
   return found.has(undefined) ? 'skipped' : 'missing'
 }
 
 /**
-要件ごとに、そろっているか（ok）・足りないか（missing）・読めない一覧に頼るので決まらないか（skipped）を返す。
-条件の名前が無い要件は返さない
+要件ごとに、そろっているか（ok）・足りないか（missing）・読めない一覧に頼るので決まらないか（skipped）を返す
 */
 export function evaluateRequirements(requirements: readonly SettingRequirement[], names: Readonly<SettingNames>): readonly RequirementResult[] {
-  const results: RequirementResult[] = []
-  for (const requirement of requirements) {
-    const state = stateOf(names, requirement)
-    if (state !== undefined) results.push({ name: requirement.missing, state })
-  }
-  return results
+  return requirements.map(requirement => ({ name: requirement.missing, state: stateOf(names, requirement) }))
+}
+
+/**
+起動ラベルの既定の名前。pecot-auto.yml と pecot-github-ops.yml の `vars.PECOT_AUTO_LABEL || 'pecot-auto'` と同じ
+*/
+export const DEFAULT_AUTO_LABEL = 'pecot-auto'
+
+/**
+自動処理が頼るボードの既定の自動化の名前。Issue を足したとき・PR をつないだとき・閉じたときの 3 つ
+*/
+export const AUTO_PROJECT_WORKFLOWS: readonly string[] = ['Item added to project', 'Pull request linked to issue', 'Item closed']
+
+/**
+GitHub の filter の glob の文字を含むか。含む名前は、登録された名前と比べられない
+*/
+export function hasGlobCharacter(name: string): boolean {
+  return /[*?+[!]/u.test(name)
 }

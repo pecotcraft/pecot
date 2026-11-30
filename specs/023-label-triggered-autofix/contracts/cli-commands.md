@@ -27,24 +27,25 @@
 | 雛形のファイル | `cli/templates/workflow/pecot-auto.yml` |
 | 置き先 | `.github/workflows/pecot-auto.yml` |
 | 要る設定 | 変数 `PECOT_AGENT_APP_CLIENT_ID` と secret `PECOT_AGENT_APP_PRIVATE_KEY` の両方。モデルの認証は、secret `CLAUDE_CODE_OAUTH_TOKEN` か `PECOT_AGENT_ANTHROPIC_*` の 4 変数 |
-| 導入の後の案内 | 次の順に出す（FR-031）。Claude の App を入れる案内は出さない |
-| Claude の App の項目 | 出さない |
-| 確かめる項目 | 下の表 |
+| Claude の App の項目（`claudeApp`） | 出さない |
+| 確かめの種類（`checks`） | `['auto']`。確かめる項目は下の表 |
 
-`review` の行は、自前の App を任意の設定として持つ（変数があるときだけ secret が要る）。`auto` の行は、App の変数と secret の両方を必須の設定に持つ。
+`review` の行は、App の変数と secret を設定に持たない（#941 で外した。Claude の App を入れる）。`auto` の行は、App の変数と secret の両方を必須の設定に持つ。
 
-導入の順は、次の 6 つだ。
+導入の順（FR-031）は、w-onboarding の「自動処理を入れる」の Step と、`plugins/pecot-workflow/skills/w-help/references/auto-workflow.md` の「導入」の 10 の手順が持つ。
 
-1. 雛形を置く（`workflow install auto`）
-2. GitHub App を作り、インストールする
-3. 変数と secret を登録する
-4. 起動ラベルを作る
-5. 雛形の囲みに書く（CI の名前・準備の step・テストのコマンドの許可）
-6. `workflow doctor auto` で確かめる
+`workflow_install` は MCP ツールで、書き出した後の案内を出さない（#862 で CLI がなくなった）。一覧の行に「導入の後の案内」の欄は持たせない。
+`workflow_doctor auto` が Claude の App の項目を出すかは、一覧の行の `claudeApp` で決まる。
 
-`workflow install auto` が書き出した後の案内は、一覧の行の「導入の後の案内」から出す。
-`workflow doctor auto` が Claude の App の項目を出すかは、一覧の行の「Claude の App の項目」で決まる。
-今の実装は、どちらも自動レビューだけに合う形で固定している（`cli/src/commands/workflow.ts` の `nextSteps` と `CLAUDE_APP_ITEM`）。行に持たせる形に直す。
+`workflow_doctor` は GitHub を読まない計算のツールだ（#797）。`auto` で足す確かめは、読み取りの結果を `reads` で受ける。
+
+| `reads` | 中身 |
+|---|---|
+| `settings` | github-ops の `workflow-doctor` の結果。`params.project` にボードの番号を渡すと、既定の自動化（`project_workflows`）も入る。起動ラベルの名前（`trigger_label`）と、変数 `PECOT_AUTO_PROJECT` の値（`auto_project`）も入る |
+| `label` | 公式の MCP の `get_label` の結果（`result`）か、誤りの文（`error`）。`error` が `label '<名前>' not found in` で始まれば、ラベルが無い |
+| `workflows` | 公式の MCP の `actions_list`（`list_workflows`）の結果 |
+
+設定は、`directory` のリポのルートの `.pecot/config/projects/` から選ぶ。選ぶ順は、`project` の入力、`auto_project`、リポを含む設定だ。
 
 `workflow doctor auto` が確かめる項目:
 
@@ -60,13 +61,17 @@
 | 既定の Status に待ちの値がある | `missing: Status option Needs Attention` |
 | 既定の自動化が有効 | `disabled: project workflow <名前>` |
 | 雛形の CI のワークフローの名前が実在する | `missing: workflow named <名前>` |
+| 雛形の CI のワークフローが止められていない | `disabled: workflow <名前>` |
+| App にインストールで与えた権限 | いつも `skipped: GitHub App permissions` |
 
-- 3〜5 行目が、雛形の一覧の行が持つ「要る変数と secret」だ。6 行目からは、`auto` の行が足す確かめの種類で、ボードとラベルとワークフローの一覧を読む。確かめの種類は、一覧の行に持たせる（plan の Complexity Tracking）
-- 全部そろっていれば成功、1 つでも足りなければ失敗
+- 3〜5 行目が、雛形の一覧の行が持つ「要る変数と secret」だ。6 行目からは、`auto` の行が足す確かめの種類だ。確かめの種類は、一覧の行の `checks` に持たせる（plan の Complexity Tracking）
+- 全部そろっていれば成功、`missing`・`outdated`・`disabled` が 1 つでもあれば失敗
 - secret と変数は、名前の有無だけを読む。値は読まない。リポの単位と organization の単位の両方を見る
-- 手元のトークンに権限が無く読めない項目は、`skipped:` の行で出し、足りないとは数えない
-- App にインストールで与えた権限は、手元のトークンでは読めない。確かめず、`skipped: GitHub App permissions` の行で出す（FR-032 の「権限」）。確かめ方は、導入の説明 `auto-workflow.md` に書く。spec 027 の `workflow doctor review` と同じ扱いだ
-- CI のワークフローの名前は、利用者が `pecot-auto.yml` の印の囲みに書く。囲みの初めの値は仮の名前だ。実在するかは、置かれた雛形の名前と `.github/workflows/` の `name` を比べて確かめる
+- 読めない項目は `skipped:` で出し、足りないとは数えない。古い github-ops の結果（`trigger_label`・`project_workflows` が無い）でも止まらず、`warnings` で更新か起動し直しを案内する
+- 設定を選べないときは、`missing: project config fields.status` にし、待ちの値と既定の自動化を `skipped` にする
+- 既定の自動化は `Item added to project`・`Pull request linked to issue`・`Item closed` の 3 つを見る。`project_workflows.project` が設定のボードの番号と違えば、`skipped` にする
+- App にインストールで与えた権限は、読めない。確かめず、`skipped: GitHub App permissions` で出す（FR-032 の「権限」）。確かめ方は、導入の説明 `auto-workflow.md` に書く。spec 027 の `workflow doctor review` と同じ扱いだ
+- CI のワークフローの名前は、利用者が `pecot-auto.yml` の印の囲みに書く。囲みの初めの値は仮の名前だ。置いた雛形の `on.workflow_run.workflows` を、`list_workflows` の `name` と比べる。glob の文字を含む名前は `skipped` にする
 - 起動ラベルは、`workflow install` が作らない。w-onboarding の導入の Step が、名前・説明・色をつけて作る。説明は、付けると何が起きるかを 1 文で書く。画面の一覧に、名前と並んで出るためだ
 - `--force` は、囲みの中に利用者が足した行（CI の名前・準備の step・許可の変数）を消す。上書きの前に、消える行を出す
 
@@ -138,7 +143,8 @@ stdout に出すもの:
 | `--ensure` で、同じ run・同じ試行の結果のコメントがある | コメントは書かない。起動ラベルが残っていれば外し、結果が待ちの値を書くもの（`question`・`failed`・`limit`）なら、札も書き直す |
 | `--ensure` で、無い | 下の表の順で結果を決めて書く |
 | 既定の Status に待ちの値が無い | 結果のコメントに足りない設定を足す。進行の欄は変えない。終了は成功 |
-| 本文がテンプレートの検証を通らない | テンプレートの検証の失敗として止まり、指摘を出す。既存の `issue_comment` と同じ |
+| スキルが結果のファイルに書いた本文が、テンプレートの検証を通らない | 合わなかった旨の段落を添え、本文をコードブロックに入れて書く。指摘は warning の行に出す。終了は成功（#948） |
+| pecot が書く本文が、テンプレートの検証を通らない | テンプレートの検証の失敗として止まり、指摘を出す。既存の `issue_comment` と同じ |
 
 `--ensure` の結果の決め方は、spec 027 の `review finish --ensure` と同じ形だ（spec 027 の research の R9）。上から順に見て、最初に当たった行で決める。
 

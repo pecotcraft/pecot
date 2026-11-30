@@ -10,16 +10,23 @@ GitHub Actions だけで動く処理（`auto_*`・`review_finish`・`board_sync`
 - クラウドのスレッドでの確かめ（2026-11-26、利用者がスレッドに残した記録）
 - このスレッドでの確かめ（2026-11-26）: claude.ai のコネクタの GitHub 公式の MCP で、sandbox の Issue（pecotcraft/pecot-sandbox#632、題に `[cuj 756-m7q2]`）に書いた。クラウドのスレッドと同じく claude.ai のサーバーからつなぐ MCP
 - Phase 2 の確かめ（2026-11-26、#789）: claude.ai のコネクタを toolset ごとに 3 つ（`/x/projects`・`/insiders`・`/x/actions`）つなぎ、sandbox で動かした。操作と結果は [verification/github-io.md](../verification/github-io.md)
+- コネクタを 1 つにまとめる確かめ（2026-11-30、#983）: github/github-mcp-server の commit `1a3b6a7a9151343200f3566ac24ea5db29f7319e` の `docs/remote-server.md`（URL Path Parameters）と `docs/feature-flags.md`（Enabling a flag）
 
 「手」の列の値:
 
 - `公式の MCP`: GitHub MCP Server の一般のツールにある
-- `Insiders`: `/insiders` の URL か `X-MCP-Insiders: true` のときだけ出る試験中のツール
+- `features`: `?features=issue_dependencies` で出るツール
 - `actions/`: 公式の MCP に無いので、`actions/` のワークフローの中で行う。スキルが `actions_run_trigger` で起動する（FR-016）
 
-つなぐ URL は 1 つにつき toolset を 1 つしか選べない。
-claude.ai のコネクタはヘッダーを渡せないので、既定の toolset と Insiders（`/insiders`）、`projects`（`/x/projects`）、`actions`（`/x/actions`）の 3 つのコネクタに分けてつなぐ。
-GitHub Copilot CLI は、組み込みの GitHub MCP に `--add-github-mcp-toolset projects`・`--add-github-mcp-toolset actions` を足し、設定の `githubMcpInsiders` で Insiders を有効にする。
+claude.ai のコネクタは、全部の toolset を開く `/x/all` に features を付けた 1 本でつなぐ。
+
+```text
+https://api.githubcopilot.com/mcp/x/all?features=issue_dependencies,mcp_apps_disable_form_deferral
+```
+
+insiders は使わない。insiders は `list_*` の結果を CSV にし（`csv_output`）、チェックのツールに渡せないため。
+GitHub Copilot CLI は、組み込みの GitHub MCP の全部の toolset を `--enable-all-github-mcp-tools` で開く。
+Copilot CLI で insiders を使わずに前提のツールを出す方法は、まだ確かめていない（#985）。
 
 ## 1. 公式の MCP で行う
 
@@ -45,11 +52,11 @@ GitHub Copilot CLI は、組み込みの GitHub MCP に `--add-github-mcp-toolse
 | ファイルの commit | （git） | `push_files`・`create_or_update_file` | 通った |
 | `actions/` のワークフローを起動して結果を読む | なし（新しい） | `actions_run_trigger`・`actions_list`・`actions_get`・`get_job_logs` | 通った。起動は run の ID を返さないので、`run-name` に入れた値を `list_workflow_runs` の `display_title` で探す。job summary を読むツールは無いので、結果は `get_job_logs` でログの行から読む |
 
-## 2. Insiders で行う
+## 2. features で出るツールで行う
 
 | 読み書き | 今の pecot-workflow のツール | GitHub 公式の MCP のツール | 2026-11-26 の実物 |
 |---|---|---|---|
-| 前提（blocked-by）を付ける・外す・読む | `issue_create` の `blocked_by`・`issue_block`・`issue_unblock`・`issue_show` | `issue_dependency_write`・`issue_dependency_read` | 通った。前提だけを書くので、カードの `Blocked` への移動は `projects_write` で別に行う |
+| 前提（blocked-by）を付ける・外す・読む | `issue_create` の `blocked_by`・`issue_block`・`issue_unblock`・`issue_show` | `issue_dependency_write`・`issue_dependency_read` | `/insiders` のコネクタで通った。前提だけを書くので、カードの `Blocked` への移動は `projects_write` で別に行う |
 
 ## 3. `actions/` で行う
 

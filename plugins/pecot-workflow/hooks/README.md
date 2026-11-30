@@ -9,7 +9,7 @@ Claude Code / GitHub Copilot CLI 向けのフックシステム。
 
 | クライアント | 最低対応版 | 確かめたこと | 使う機能が入った版 |
 |---|---|---|---|
-| Claude Code | 2.1.325 | スキルの frontmatter のフック（登録、`${CLAUDE_PLUGIN_ROOT}` の展開、`once: true` で 1 回で外れる） | frontmatter のフック（2.1.94）、UserPromptSubmit の `sessionTitle`（2.1.94）、SessionStart の `sessionTitle`（2.1.152）、別のスキルの同じ `once` のフックを消さない修正（2.1.304） |
+| Claude Code | 2.1.325 | SessionStart と UserPromptSubmit の `sessionTitle`、PreToolUse の deny と allow（[実機の記録](#実機の記録)） | UserPromptSubmit の `sessionTitle`（2.1.94）、SessionStart の `sessionTitle`（2.1.152） |
 | GitHub Copilot CLI | 1.0.112 | PreToolUse の deny と allow、SessionStart の `additionalContext` | PascalCase の定義で snake_case の入力が届く（1.0.21）、matcher の全体一致（1.0.36 / 1.0.62）、`permissionDecision` の `allow` で承認を省く（1.0.18）、`CLAUDE_PLUGIN_ROOT`（1.0.26） |
 
 実機で最後に確かめた版は Claude Code 2.1.326 / Copilot CLI 1.0.112（[実機の記録](#実機の記録)）。
@@ -71,14 +71,6 @@ deny は、両クライアントとも `hookSpecificOutput.permissionDecision: "
 
 - `mcp_guidance_gh_pr_create`・`mcp_guidance_gh_issue_create`・`mcp_guidance_gh_stack`
 
-### プランモード
-
-ExitPlanMode の後のフック。
-
-| キー | 説明 | トリガー | デフォルト |
-|------|------|----------|-----------|
-| `exit-plan-remind` | ExitPlanMode 後に案内を返す（Claude Code のみ。Copilot CLI は frontmatter のフックを読まない）。承認した計画が、確認の前に Issue へ投稿した版から変わっていれば、投稿したファイルを直し、MCP ツール `issue_comment_check` に通して、公式の MCP の `update_issue_comment` で書き換えるよう案内する。変わったかどうかによらず、同じターンで実装へ進むよう案内する。`--mode=active` は実装の引き継ぎ（`exit-plan-implementer-remind.md`）も足し、`--mode=quick` は足さない。`--mode` が無いか不正なら、stderr に出して終了コード 1 で終わる。計画の投稿はしない（確認の前にエージェントが投稿する） | w-active・w-quick の frontmatter の PostToolUse (ExitPlanMode) | `true` |
-
 ### セッション管理
 
 セッション開始時と終了時の処理。
@@ -101,8 +93,6 @@ ExitPlanMode の後のフック。
 ## フック実行フロー
 
 `hooks.json`（Claude Code）のトリガー定義からlib呼び出しまでの対応。
-`post-tool-use-exit-plan-mode.sh` は、w-active・w-quick の frontmatter の PostToolUse（ExitPlanMode）から呼ばれる。
-引数は `--mode=active|quick` で、`hooks.json` には登録しない。
 括弧内の注記（`(Claude Code)` / `（deny 系 → reviewer-clone-allow）` 等）は、1段深い呼び出しの参考記載。
 エントリスクリプトからの直接呼び出しではない。
 `com.github.copilot/hooks/hooks.json`（Copilot CLI）は同じエントリを指す。
@@ -182,24 +172,6 @@ pecot のマーケットプレイスは公式のものではないので、自�
 | Remote Control の接続中に、スマートフォンへ通知を受ける | `/config` で「Push when actions required」（`inputNeededNotifEnabled`）と「Push when Claude decides」（`agentPushNotifEnabled`）を有効にする |
 | 作業中・入力待ち・完了を、端末のタブで見る | 設定は要らない。OSC 7501 に対応した端末で、tmux の外で動かすと出る（2.1.295 以降） |
 
-w-active・w-quick は frontmatter にフックを持つ。
-そのため Claude Code 2.1.325 以降では、`/loop` や定期のタスクから起動すると、確認で止まる。
-止めずに起動させたいときは、`permissions.allow` に次の 4 つを足す。
-`Skill(name)` は引数なしの起動に、`Skill(name *)` は引数つきの起動に当たる。
-
-```json
-{
-  "permissions": {
-    "allow": [
-      "Skill(pecot-w:w-active)",
-      "Skill(pecot-w:w-active *)",
-      "Skill(pecot-w:w-quick)",
-      "Skill(pecot-w:w-quick *)"
-    ]
-  }
-}
-```
-
 ### 通知（GitHub Copilot CLI）
 
 `copilot config <キー> true` で `~/.copilot/settings.json` に書く。`config.json` に書いた利用者の設定は読まれない。
@@ -246,18 +218,11 @@ Claude Code は tmux の対話のセッションで、Copilot CLI は `-p --mode
 フックが判定する時点では、まだ元のブランチにいるためだ。
 この抜け道はガードでは追わない。`wt*` に commit しても、PR と CI を経なければ `main` に入らない。フックで止めるのは、pecot の流れを外れるふつうの操作だけにする。
 
-### スキルの frontmatter のフック
+### フックの実機の記録
 
 | 確かめる点 | 結果 | 版 | 確認日 |
 |---|---|---|---|
-| プラグインのスキルの frontmatter のフックが登録されるか | 登録される（debug ログに `Registered 1 hooks from skill`） | Claude 2.1.326 | 2026-11-17 |
-| `command` の `${CLAUDE_PLUGIN_ROOT}` が展開されるか | 展開される | Claude 2.1.326 | 2026-11-17 |
-| `once: true` で PostToolUse（ExitPlanMode）のフックが外れるか | w-quick の計画の承認で、計画の更新の案内だけが 1 回出て外れる（`Removing one-shot hook`）。2 回目の承認では出ない | Claude 2.1.326 | 2026-11-17 |
-| `\|` を含む matcher で `once: true` が外れるか | 外れない。`ExitPlanMode\|exit_plan_mode` の組は承認のたびに動く。そのため matcher は `ExitPlanMode` だけにしている | Claude 2.1.326 | 2026-11-17 |
-| compact の後に登録し直されるか | されない（「Skills restored」と出るが、次の承認で動かない） | Claude 2.1.326 | 2026-11-17 |
-| resume の後に登録し直されるか | されない。外れる前に終えたセッションでも、再開後の承認で動かない | Claude 2.1.326 | 2026-11-17 |
 | SessionStart が compact で起動するか | 起動し、セッション名は返さない | Claude 2.1.326 | 2026-11-17 |
-| Copilot CLI が frontmatter のフックを読むか | 読まない。エラーは出ず、計画の承認の後の案内は出ない | Copilot 1.0.112 | 2026-11-16 |
 | Copilot CLI の `beep: true` がターンの終わりで鳴るか | 鳴る。ターンの終わりに BEL が 1 回出る（`false` では 0 回） | Copilot 1.0.112 | 2026-11-17 |
 | speckit の `speckit.git.feature` が、今のブランチ名を受けて新しいブランチを作らないか | 作らない（`GIT_BRANCH_NAME` と `--allow-existing-branch`） | speckit の git 拡張 1.0.1 / Claude 2.1.325 | 2026-11-16 |
 
@@ -265,7 +230,6 @@ Claude Code は tmux の対話のセッションで、Copilot CLI は `-p --mode
 
 - macOS 標準の awk と bash 3.2 での `git-no-verify-check` の判定
 - 画面に出る deny の理由の見え方
-- `/loop` や定期のタスクから起動したとき、`Skill(name *)` の許可で確認が出なくなること
 
 ### スキル・エージェント定義
 

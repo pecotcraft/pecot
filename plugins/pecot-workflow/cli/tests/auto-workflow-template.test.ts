@@ -9,6 +9,7 @@ import path from 'node:path'
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 
 import { explains } from './_helpers/explains.js'
+import { markdownSection } from './_helpers/markdown-section.js'
 import { stepSync } from './_helpers/step.js'
 import { parse } from 'yaml'
 
@@ -58,6 +59,15 @@ const pecot = 'mcp__plugin_pecot-w_pecot-workflow__'
 const official = 'mcp__github-official__'
 const actions = 'pecotcraft/pecot/actions'
 const project = '${{ vars.PECOT_AUTO_PROJECT }}'
+
+// 変数と secret の名前（PECOT_ で始まる名前と CLAUDE_CODE_OAUTH_TOKEN）
+function namesIn(value: string): string[] {
+  return Array.from(value.matchAll(/\b(?:PECOT_[A-Z0-9_]*[A-Z0-9]|CLAUDE_CODE_OAUTH_TOKEN)\b/gu), match => match[0])
+}
+
+function sorted(names: ReadonlySet<string>): string[] {
+  return [...names].toSorted((left, right) => left.localeCompare(right))
+}
 
 function text(value: unknown): string {
   return typeof value === 'string' ? value : ''
@@ -611,17 +621,46 @@ describe('auto のワークフローの雛形', () => {
     })
   })
 
-  it('pecot 以外の action を 40 桁の SHA で固定し、review の雛形と同じ版にそろえる', async () => {
-    await explains('自動処理のワークフローの雛形 `pecot-auto.yml` のテストです。pecot 以外のすべての action を 40 桁の SHA で固定し、`pecot-review.yml` と同じ版にそろえていることを確認します。')
+  it('pecot 以外の action を 40 桁の SHA で固定し、review の雛形にもある action は同じ版にそろえる', async () => {
+    await explains('自動処理のワークフローの雛形 `pecot-auto.yml` のテストです。pecot 以外のすべての action を 40 桁の SHA で固定し、`pecot-review.yml` にもある action は同じ版にそろえていることを確認します。')
     stepSync('pecot 以外の action の指定を比べる', () => {
       const reviewUses = new Map(Array.from(reviewTemplate.matchAll(/uses: ([^@\s]+)(@\S+ # \S+)/g), match => [match[1] ?? '', match[2] ?? '']))
       const uses = Array.from(template.matchAll(/uses: ([^@\s]+)(@.*)$/gm), match => ({ action: match[1] ?? '', ref: match[2] ?? '' }))
         .filter(({ action }) => !action.startsWith(`${actions}/`))
       expect(uses.length).toBe(7)
-      for (const { action, ref } of uses) {
+      for (const { ref } of uses) {
         expect(ref).toMatch(/^@[0-9a-f]{40} # v\d+\.\d+\.\d+$/)
+      }
+      const shared = uses.filter(({ action }) => reviewUses.has(action))
+      for (const { action, ref } of shared) {
         expect(ref, `${action} の版が review と違う`).toBe(reviewUses.get(action))
       }
+    })
+  })
+
+  it('参照の auto-workflow.md の表に書いた変数と secret の名前を、雛形の vars・secrets と先頭のコメントと同じにする', async () => {
+    await explains('自動処理の参照 `auto-workflow.md` と雛形 `pecot-auto.yml` のテストです。参照の変数と secret の表に並べた名前が、雛形の `vars.`・`secrets.` と先頭のコメントの名前と一致し、`setup` の本文の名前も表に含まれることを確認します。')
+    const documented = stepSync('参照の表から名前を集める', () => {
+      const document = readFileSync(path.join(pluginRoot, 'skills/w-help/references/auto-workflow.md'), 'utf8')
+      const headings = Array.from(document.matchAll(/^#{2,4} .*(?:変数と secret|変えられる値).*$/gmu), match => match[0])
+      expect(headings).toHaveLength(2)
+      const rows = headings.flatMap(heading => markdownSection(document, heading).split('\n').filter(line => line.startsWith('| `')))
+      return new Set(rows.flatMap(row => namesIn(row.split('|', 2)[1] ?? '')))
+    })
+    const used = stepSync('雛形から名前を集める', () => {
+      const header = template.slice(0, template.search(/^name: /mu))
+      const { BODY_NO_APP: noApp = '', BODY_NO_TOKEN: noToken = '' } = check.env ?? {}
+      return {
+        expressions: new Set(Array.from(template.matchAll(/\b(?:vars|secrets)\.([A-Z][A-Z0-9_]*)/gu), match => match[1] ?? '')),
+        header: new Set(namesIn(header)),
+        bodies: new Set(namesIn(`${noApp}\n${noToken}`)),
+      }
+    })
+    stepSync('名前の集まりを比べる', () => {
+      expect(documented).toContain('PECOT_AUTO_MAX_CI_ATTEMPTS')
+      expect(sorted(documented)).toEqual(sorted(used.expressions))
+      expect(sorted(documented)).toEqual(sorted(used.header))
+      for (const name of used.bodies) expect(documented).toContain(name)
     })
   })
 

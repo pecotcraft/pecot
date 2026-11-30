@@ -162,6 +162,18 @@ describe('issue_comment_check', () => {
     })
   })
 
+  it('update で読み取ったコメントを content の text の形で渡すと、structuredContent の形と同じ other-issue の problem を返す', async (context) => {
+    await verifies(context, 'PW-COMMON-42')
+    await explains('`reads.comments` に、`get_comments` の `content` の text の形（コメントの配列）を渡したテストです。別の Issue を指すコメントが、`structuredContent` の形と同じ `other-issue` の問題になることを確認します。')
+    const comments = [{ id: 1, html_url: COMMENT_URL, body: '古い本文', user: { login: 'octocat' } }, { id: 2, html_url: 'https://ghes.example.com/acme/demo/pull/8#issuecomment-2' }]
+    const structured = await check({ method: 'update', comment_id: 2, reads: { comments: { method: 'get_comments', comments } } })
+    const text = await check({ method: 'update', comment_id: 2, reads: { comments } })
+    await step('2 つの形の結果を確かめる', () => {
+      expect(text.structured).toEqual(structured.structured)
+      expect(problemsOf(text)).toEqual([expect.objectContaining({ field: 'comment_id', code: 'other-issue' })])
+    })
+  })
+
   it('method に add・update のほかの値を渡すと、誤りの文だけを detail に入れて invalid-input の失敗にする', async (context) => {
     await verifies(context, 'PW-ISSUE-COMMENT-CHECK-08')
     await verifies(context, 'PW-COMMON-28')

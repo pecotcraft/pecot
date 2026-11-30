@@ -2,7 +2,8 @@ import { describe, expect, it } from 'vitest'
 import { explains } from '../../../tests/_helpers/explains.js'
 import { stepSync } from '../../../tests/_helpers/step.js'
 
-import { evaluateRequirements, findWorkflowTemplate, isOutdated, npxWorkflowMcpLines, pecotActionReferences, pinPecotActions, readTemplateVersion, userLines, hasPecotActionStep, WORKFLOW_TEMPLATES } from '../workflow-template.js'
+import { ciWorkflowNames } from '../ci-workflow-names.js'
+import { AUTO_PROJECT_WORKFLOWS, DEFAULT_AUTO_LABEL, evaluateRequirements, findWorkflowTemplate, hasGlobCharacter, isOutdated, npxWorkflowMcpLines, pecotActionReferences, pinPecotActions, readTemplateVersion, userLines, hasPecotActionStep, WORKFLOW_TEMPLATES } from '../workflow-template.js'
 import type { SettingList, SettingNames } from '../workflow-template.js'
 
 const BUNDLED = [
@@ -21,8 +22,8 @@ function review(): NonNullable<ReturnType<typeof findWorkflowTemplate>> {
 }
 
 describe('雛形の一覧', () => {
-  it('review の行が、名前・雛形のファイル・置き先・要る変数と secret を持つ', async () => {
-    await explains('ワークフローのテンプレート一覧のテストです。一覧が `board-sync` から `github-ops` までの 5 つの順に並び、`review` の行がファイル名・配置先・必要な設定を持つことを確認します。')
+  it('review の行が、名前・雛形のファイル・置き先を持ち、要る設定としてモデルの認証だけを持つ', async () => {
+    await explains('ワークフローのテンプレート一覧のテストです。一覧が `board-sync` から `github-ops` までの 5 つの順に並び、`review` の行がファイル名・配置先と、必要な設定としてモデルの認証だけを持つことを確認します。')
     stepSync('結果を比べる', () => {
       expect(WORKFLOW_TEMPLATES.map(template => template.name)).toEqual(['board-sync', 'review', 'handoff', 'auto', 'github-ops'])
     })
@@ -31,7 +32,6 @@ describe('雛形の一覧', () => {
       expect(template.templateFile).toBe('pecot-review.yml')
       expect(template.destination).toBe('.github/workflows/pecot-review.yml')
       expect(template.requirements.map(requirement => requirement.missing)).toEqual([
-        'secret PECOT_AGENT_APP_PRIVATE_KEY',
         'secret CLAUDE_CODE_OAUTH_TOKEN or variables PECOT_AGENT_ANTHROPIC_*',
       ])
     })
@@ -58,7 +58,7 @@ describe('雛形の一覧', () => {
         'secret PECOT_AGENT_APP_PRIVATE_KEY',
         'secret CLAUDE_CODE_OAUTH_TOKEN or variables PECOT_AGENT_ANTHROPIC_*',
       ])
-      expect(template?.requirements[2]).toBe(review().requirements[1])
+      expect(template?.requirements[2]).toBe(review().requirements[0])
       expect(template?.claudeApp).toBe(false)
     })
   })
@@ -150,8 +150,8 @@ describe('evaluateRequirements', () => {
   const requirements = review().requirements
   const anthropicVariables = ['FEDERATION_RULE_ID', 'ORGANIZATION_ID', 'SERVICE_ACCOUNT_ID', 'WORKSPACE_ID'].map(suffix => `PECOT_AGENT_ANTHROPIC_${suffix}`)
 
-  it('secret と変数が存在しない場合は、モデルの認証だけを不足と判定し、条件付きの秘密鍵の項目は含めない', async () => {
-    await explains('必要な設定の判定のテストです。secret と変数が存在しない場合に、モデルの認証だけを `missing` と判定し、条件付きの秘密鍵の項目は結果に含めないことを確認します。')
+  it('secret と変数が存在しない場合は、モデルの認証を不足と判定する', async () => {
+    await explains('必要な設定の判定のテストです。secret と変数が存在しない場合に、モデルの認証を `missing` と判定することを確認します。')
     stepSync('結果を比べる', () => {
       expect(evaluateRequirements(requirements, names([], []))).toEqual([{ name: 'secret CLAUDE_CODE_OAUTH_TOKEN or variables PECOT_AGENT_ANTHROPIC_*', state: 'missing' }])
     })
@@ -175,17 +175,18 @@ describe('evaluateRequirements', () => {
     })
   })
 
-  it('App の Client ID の変数が存在し秘密鍵の secret が存在しない場合は、秘密鍵を不足と判定する', async () => {
-    await explains('必要な設定の判定のテストです。App の Client ID の変数は存在するが秘密鍵の secret が存在しない場合に、秘密鍵を `missing` と判定することを確認します。')
+  it('自前の App の変数と secret が存在しても、モデルの認証の項目だけを返す', async () => {
+    await explains('必要な設定の判定のテストです。`PECOT_AGENT_APP_*` の変数と secret が存在する場合も、結果にはモデルの認証の項目だけが含まれることを確認します。')
+    const withApp = stepSync('設定の名前を用意する', () => names(['PECOT_AGENT_APP_PRIVATE_KEY'], ['PECOT_AGENT_APP_CLIENT_ID']))
     stepSync('結果を比べる', () => {
-      expect(evaluateRequirements(requirements, names(['CLAUDE_CODE_OAUTH_TOKEN'], ['PECOT_AGENT_APP_CLIENT_ID']))[0]).toEqual({ name: 'secret PECOT_AGENT_APP_PRIVATE_KEY', state: 'missing' })
+      expect(evaluateRequirements(requirements, withApp)).toEqual([{ name: 'secret CLAUDE_CODE_OAUTH_TOKEN or variables PECOT_AGENT_ANTHROPIC_*', state: 'missing' }])
     })
   })
 
   it('secret の一覧を取得できない場合は、secret に依存する項目を skipped と判定し、不足とは判定しない', async () => {
     await explains('必要な設定の判定のテストです。secret の一覧を取得できなかった場合に、secret に依存する項目を `missing` でなく `skipped` と判定することを確認します。')
     stepSync('結果を比べる', () => {
-      expect(evaluateRequirements(requirements, names(undefined, ['PECOT_AGENT_APP_CLIENT_ID'])).map(result => result.state)).toEqual(['skipped', 'skipped'])
+      expect(evaluateRequirements(requirements, names(undefined, [])).map(result => result.state)).toEqual(['skipped'])
     })
   })
 
@@ -300,6 +301,57 @@ describe('pecot の action の参照', () => {
         '        run: npx -y --prefix=/ @pecot/workflow-mcp@latest board sync',
         '          npx -y @pecot/workflow-mcp@next review finish "$PR"',
       ])
+    })
+  })
+})
+
+describe('自動処理の確かめ', () => {
+  it('確かめの種類 auto を持つのは auto の行だけになる', async () => {
+    await explains('ワークフローのテンプレート一覧の `checks` のテストです。`auto` の行だけが確かめの種類 `auto` を持ち、ほかの行は空であることを確認します。')
+    stepSync('結果を比べる', () => {
+      expect(WORKFLOW_TEMPLATES.map(template => [template.name, template.checks])).toEqual([
+        ['board-sync', []],
+        ['review', []],
+        ['handoff', []],
+        ['auto', ['auto']],
+        ['github-ops', []],
+      ])
+    })
+  })
+
+  it('起動ラベルの既定は pecot-auto で、確かめるボードの既定の自動化は 3 つになる', async () => {
+    await explains('自動処理の確かめに使う定数のテストです。起動ラベルの既定が `pecot-auto` で、ボードの既定の自動化が Issue の追加・PR のリンク・クローズの 3 つであることを確認します。')
+    stepSync('結果を比べる', () => {
+      expect(DEFAULT_AUTO_LABEL).toBe('pecot-auto')
+      expect(AUTO_PROJECT_WORKFLOWS).toEqual(['Item added to project', 'Pull request linked to issue', 'Item closed'])
+    })
+  })
+
+  it.for([
+    { name: '名前の配列', text: 'on:\n  workflow_run:\n    workflows: ["CI", "Lint"]\n    types: [completed]\n', expected: ['CI', 'Lint'] },
+    { name: '名前 1 つの文字列', text: 'on:\n  workflow_run:\n    workflows: CI\n', expected: ['CI'] },
+    { name: 'workflow_run の無い on', text: 'on:\n  issues:\n    types: [labeled]\n', expected: undefined },
+    { name: '文字列でない名前', text: 'on:\n  workflow_run:\n    workflows: [1]\n', expected: undefined },
+    { name: 'YAML として読めない本文', text: 'on: [\n', expected: undefined },
+  ])('$name を渡すと、workflow_run の workflows の名前を返し、読めなければ undefined を返す', async (row) => {
+    await explains(`置いた \`pecot-auto.yml\` の CI の名前を読む \`ciWorkflowNames\` のテストです。${row.name} を渡した場合に、\`on.workflow_run.workflows\` の名前の配列か、読めないときは \`undefined\` を返すことを確認します。`)
+    stepSync('結果を比べる', () => {
+      expect(ciWorkflowNames(row.text)).toEqual(row.expected)
+    })
+  })
+
+  it.for([
+    { name: 'CI', expected: false },
+    { name: 'Build & Test (main)', expected: false },
+    { name: 'CI-*', expected: true },
+    { name: 'CI?', expected: true },
+    { name: 'CI+', expected: true },
+    { name: '[ab]CI', expected: true },
+    { name: '!CI', expected: true },
+  ])('ワークフローの名前 $name は、glob の文字を含むかで $expected を返す', async (row) => {
+    await explains(`GitHub の filter の glob の文字を見分ける \`hasGlobCharacter\` のテストです。名前 \`${row.name}\` を渡した場合に、\`*\`・\`?\`・\`+\`・\`[\`・\`!\` のどれかを含むときだけ \`true\` を返すことを確認します。`)
+    stepSync('結果を比べる', () => {
+      expect(hasGlobCharacter(row.name)).toBe(row.expected)
     })
   })
 })

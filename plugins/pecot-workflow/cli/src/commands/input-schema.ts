@@ -68,12 +68,20 @@ function normalizeProperty(schema: JsonObject, where: string): JsonObject {
 }
 
 /**
-共通の repo を除いて、input を正規化する。repo は defineTool が足したもので、ツール自身の入力ではない。
-自分の repo を持つツール（hasOwnRepo）の repo は、ツール自身の入力なので残す
+ツールが自分の入力として持つ共通の項目の印。ToolDefinition の同じ名前の項目
 */
-export function normalizeInput(schema: JsonObject, tool: string, isRepositoryKept: boolean): InputSchema {
+export interface OwnedInputs {
+  readonly hasOwnRepo: boolean
+  readonly hasOwnDirectory: boolean
+}
+
+/**
+共通の repo と directory を除いて、input を正規化する。どちらも defineTool が足したもので、ツール自身の入力ではない。
+自分の入力として持つツール（hasOwnRepo・hasOwnDirectory）の項目は、ツール自身の入力なので残す
+*/
+export function normalizeInput(schema: JsonObject, tool: string, owned: OwnedInputs): InputSchema {
   const { properties, required } = schema
-  const isKept = (name: string): boolean => isRepositoryKept || name !== 'repo'
+  const isKept = (name: string): boolean => (name !== 'repo' || owned.hasOwnRepo) && (name !== 'directory' || owned.hasOwnDirectory)
   const own = (isRecord(properties) ? Object.entries(properties) : []).filter(([name]) => isKept(name))
   const names = (Array.isArray(required) ? required.filter((name): name is string => typeof name === 'string') : []).filter(name => isKept(name))
   return {

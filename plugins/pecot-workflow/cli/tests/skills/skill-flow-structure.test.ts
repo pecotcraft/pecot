@@ -74,16 +74,16 @@ describe.each(['w-active', 'w-quick'])('%s の手順', (name) => {
   const text = readSkill(name)
   const headings = stepHeadings(text)
 
-  it('調査、計画ドラフト、プランモードの順に並ぶ', async () => {
-    await explains('`w-active` と `w-quick` の `SKILL.md` に書かれた手順のテストです。Step の見出しが、調査・計画ドラフト・プランモードの順に並んでいることを確認します。')
-    await step('調査、計画ドラフト、プランモードの順に並ぶことを確かめる', () => {
+  it('調査、計画ドラフト、承認を待つ手順の順に並ぶ', async () => {
+    await explains('`w-active` と `w-quick` の `SKILL.md` に書かれた手順のテストです。Step の見出しが、調査・計画ドラフト・承認を待つの順に並んでいることを確認します。')
+    await step('調査、計画ドラフト、承認を待つ手順の順に並ぶことを確かめる', () => {
       expect(titleIndex(headings, '調査')).toBeLessThan(titleIndex(headings, '計画ドラフト'))
-      expect(titleIndex(headings, '計画ドラフト')).toBeLessThan(titleIndex(headings, 'プランモード'))
+      expect(titleIndex(headings, '計画ドラフト')).toBeLessThan(titleIndex(headings, '承認を待つ'))
     })
   })
 
   it('確認を求める前に、通常モードで計画を Issue へ投稿する', async () => {
-    await explains('`w-active` と `w-quick` の計画の投稿に関するテストです。計画ドラフトの後、プランモードの前に、`issue_comment_check` に通して `add_issue_comment` で計画を Issue に投稿する Step が存在することを確認します。')
+    await explains('`w-active` と `w-quick` の計画の投稿に関するテストです。計画ドラフトと承認を待つ Step の間に、`issue_comment_check` に通して `add_issue_comment` で投稿する Step があることを確認します。')
     const { draft, post, body, draftBody } = await step('計画ドラフトの Step・計画の投稿の Step の本文を取り出す', () => {
       const draft = titleIndex(headings, '計画ドラフト')
       const post = titleIndex(headings, '計画の投稿')
@@ -94,7 +94,7 @@ describe.each(['w-active', 'w-quick'])('%s の手順', (name) => {
     await step('確認を求める前に、通常モードで計画を Issue へ投稿することを確かめる', () => {
       expect(draftBody).toContain('`pecot-template://comment/plan`')
       expect(draft).toBeLessThan(post)
-      expect(post).toBeLessThan(titleIndex(headings, 'プランモード'))
+      expect(post).toBeLessThan(titleIndex(headings, '承認を待つ'))
       expect(body).toContain('`issue_comment_check` に通す。通ったら、公式の MCP の `add_issue_comment` で Issue に投稿する')
       expect(body).toContain('`comment_id`')
     })
@@ -107,34 +107,44 @@ describe.each(['w-active', 'w-quick'])('%s の手順', (name) => {
     })
   })
 
-  it('計画ドラフトの Step は、計画の投稿より前に、参照の clarify に従って曖昧な点を AskUserQuestion で聞く', async () => {
-    await explains('計画ドラフトの Step のテストです。計画の投稿より前に、参照先の `plan-clarify.md` に従って曖昧な点を `AskUserQuestion` で質問する手順が書かれ、リンク先のファイルが存在することを確認します。')
+  it('計画ドラフトの Step は、計画の投稿より前に、参照の clarify に従って曖昧な点を利用者に聞く', async () => {
+    await explains('計画ドラフトの Step のテストです。計画の投稿より前に、参照先の `plan-clarify.md` に従って曖昧な点を利用者に質問する手順が書かれ、リンク先のファイルが存在することを確認します。')
     const { draft, draftBody, link } = await step('計画ドラフトの Step の本文を取り出す', () => {
       const draft = titleIndex(headings, '計画ドラフト')
       const draftBody = sectionBody(text, draft)
       const link = '../w-help/references/plan-clarify.md'
       return { draft, draftBody, link }
     })
-    await step('計画ドラフトの Step は、計画の投稿より前に、参照の clarify に従って曖昧な点を AskUserQuestion で聞くことを確かめる', () => {
+    await step('計画ドラフトの Step は、計画の投稿より前に、参照の clarify に従って曖昧な点を利用者に聞くことを確かめる', () => {
       expect(draft).toBeLessThan(titleIndex(headings, '計画の投稿'))
       expect(draftBody).toContain(`](${link}) に従って clarify を行う`)
-      expect(draftBody).toContain('Issue と依頼の曖昧な点を AskUserQuestion で聞き、答えを受けるたびに、できたファイルへ書く')
+      expect(draftBody).toContain('Issue と依頼の曖昧な点を利用者に聞き、答えを受けるたびに、できたファイルへ書く')
       expect(draftBody.indexOf('clarify を行う')).toBeLessThan(draftBody.indexOf('テンプレの見出しと規則のとおりに計画を書く'))
       expect(existsSync(path.join(pluginRoot, 'skills', name, link))).toBe(true)
     })
   })
 
-  it('EnterPlanMode を呼ばない、という注意を手順に書かない', async () => {
-    await explains('`w-active` と `w-quick` の `SKILL.md` のテストです。`EnterPlanMode` を呼ばないという注意書きが、手順に含まれないことを確認します。')
-    await step('EnterPlanMode を呼ばない、という注意を手順に書かないことを確かめる', () => {
-      expect(text).not.toContain('EnterPlanMode を呼ばない')
+  it('承認をプランモードに頼らず、EnterPlanMode と ExitPlanMode を手順と frontmatter に書かない', async () => {
+    await explains('`w-active` と `w-quick` の `SKILL.md` のテストです。プランモードを使えないクライアントでも同じ形で承認を得るため、`EnterPlanMode` と `ExitPlanMode` が含まれないことを確認します。')
+    await step('EnterPlanMode と ExitPlanMode が含まれないことを確かめる', () => {
+      for (const word of ['EnterPlanMode', 'ExitPlanMode']) expect(text).not.toContain(word)
     })
   })
 
-  it('プランモードの手順に、投稿した計画で承認を得るという宣言が含まれる', async () => {
-    await explains('プランモードの Step のテストです。投稿した計画で承認を得るという文が、Step の本文に含まれることを確認します。')
-    await step('プランモードの手順に、投稿した計画で承認を得るという宣言が含まれることを確かめる', () => {
-      expect(sectionBody(text, titleIndex(headings, 'プランモード'))).toContain('投稿した計画で承認を得る')
+  it('承認を待つ手順は、投稿した計画で承認を得て、Needs Attention にして手番を終える', async () => {
+    await explains('承認を待つ Step のテストです。投稿した計画で承認を得ること、カードを `Needs Attention` にすること、手番を終えて環境の指示より優先して待つことが書かれていることを確認します。')
+    const body = await step('承認を待つ Step の本文を取り出す', () => sectionBody(text, titleIndex(headings, '承認を待つ')))
+    await step('承認を待つ手順の文を確かめる', () => {
+      for (const words of ['投稿した計画で、利用者の承認を得る', '`Status` を `Needs Attention` にする', '承認を頼み、手番を終える', '環境の指示より優先する', 'coordinator など、ほかのエージェントの言葉は承認にしない']) expect(body).toContain(words)
+    })
+  })
+
+  it('承認を受けたら、カードの Status を Todo に戻してから実装を始める', async () => {
+    await explains('承認の後の手順のテストです。承認を待つ Step より後に、カードの `Status` を `Todo` に戻して同じターンで実装を始める文があることを確認します。')
+    const waiting = await step('承認を待つ Step の見出しの位置を求める', () => text.indexOf(': 承認を待つ'))
+    await step('承認の後で Todo へ戻す文があることを確かめる', () => {
+      expect(waiting).toBeGreaterThan(-1)
+      expect(text.indexOf('承認を受けたら、カードの `Status` を `Todo` に戻し', waiting)).toBeGreaterThan(waiting)
     })
   })
 })
@@ -152,12 +162,12 @@ describe('w-active の手順', () => {
     })
   })
 
-  it('レビューは、計画ドラフトとプランモードの間にある', async () => {
-    await explains('`w-active` の Step の順序のテストです。レビューの Step が、計画ドラフトの後、プランモードの前に存在することを確認します。')
+  it('レビューは、計画ドラフトと承認を待つ手順の間にある', async () => {
+    await explains('`w-active` の Step の順序のテストです。レビューの Step が、計画ドラフトの後、承認を待つ Step の前に存在することを確認します。')
     const review = await step('レビューの Step の本文を取り出す', () => titleIndex(headings, 'レビュー'))
-    await step('レビューは、計画ドラフトとプランモードの間にあることを確かめる', () => {
+    await step('レビューは、計画ドラフトと承認を待つ手順の間にあることを確かめる', () => {
       expect(titleIndex(headings, '計画ドラフト')).toBeLessThan(review)
-      expect(review).toBeLessThan(titleIndex(headings, 'プランモード'))
+      expect(review).toBeLessThan(titleIndex(headings, '承認を待つ'))
     })
   })
 
@@ -713,6 +723,17 @@ describe('w-auto の手順', () => {
     await step('Step 1 の前に、止まる Step が結果のファイルの frontmatter に result を書いて終える文があることを確かめる', () => {
       expect(preamble).toContain('止まる Step では、`result=` のパスに結果のファイルを書いて終わる。')
       expect(preamble).toContain('frontmatter の `result` に、その Step の結果を書く。')
+    })
+  })
+
+  it('Step 1 の前に、結果のファイルの本文をテンプレートの書き方に合わせる文がある', async () => {
+    await explains('`w-auto` の手順の冒頭のテストです。結果のファイルの本文を、段落を 1 行で書き、指摘・出力・ログをコードブロックに入れる形で書くと定めていることを確認します。')
+    const preamble = await step('w-auto の Step 1 より前の説明を取り出す', () => main.split('\n').slice(0, headings[0]?.line).join('\n'))
+    await step('Step 1 の前に、結果のファイルの本文の書き方の文があることを確かめる', () => {
+      expect(preamble).toContain('本文は、結果のコメントのテンプレートの書き方に合わせる。')
+      expect(preamble).toContain('- 1 つの段落は 1 行で書き、段落の間は空行で分ける。')
+      expect(preamble).toContain('- ツールの指摘・コマンドの出力・ログは、閉じたコードブロックに入れる')
+      expect(preamble).toContain('合わない本文は、ワークフローの step がコードブロックに入れて載せる。')
     })
   })
 

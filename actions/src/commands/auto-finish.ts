@@ -44,6 +44,10 @@ type Input = z.output<typeof AUTO_FINISH_INPUT>
 */
 interface Decided {
   readonly result: AutoResult
+  /**
+  スキルが結果のファイルに書いた本文
+  */
+  readonly skillBody?: string
   readonly body?: string
 }
 
@@ -133,8 +137,8 @@ function resultFileOf(out: Output, text: string): Decided {
     out.warning('the result file has no result of a known kind; writing failed')
     return { result: 'failed', body: invalidResultText('frontmatter の `result` が決まった値でない') }
   }
-  const body = bodyOf(stripLeadingHtmlComment(text.slice(match[0].length)))
-  return { result: parsed.data.result, ...body !== undefined && { body } }
+  const skillBody = bodyOf(stripLeadingHtmlComment(text.slice(match[0].length)))
+  return { result: parsed.data.result, ...skillBody !== undefined && { skillBody } }
 }
 
 // 判定の順: Start の失敗、結果のファイル、ファイルの無い成功、job の失敗の中身
@@ -171,7 +175,7 @@ async function markerBranchOf(out: Output, client: GitHubClient, config: Project
 
 function withMissingText(decided: Readonly<Decided>, missing: Readonly<AutoConfigMissing>): Decided {
   const body = [decided.body?.trim() ?? '', missing.text].filter(text => text !== '').join('\n\n')
-  return { result: decided.result, body }
+  return { ...decided, body }
 }
 
 async function finish(out: Output, input: Readonly<Input>): Promise<void> {
@@ -202,7 +206,7 @@ async function finish(out: Output, input: Readonly<Input>): Promise<void> {
     }
   }
   const branch = config === undefined ? NO_BRANCH : await markerBranchOf(out, client, config, target)
-  const url = await writeAutoResult(out, client, config, target, { result: decided.result, branch, ...decided.body !== undefined && { body: decided.body } })
+  const url = await writeAutoResult(out, client, config, target, { result: decided.result, branch, ...decided.skillBody !== undefined && { skillBody: decided.skillBody }, ...decided.body !== undefined && { body: decided.body } })
   if (url !== undefined) out.data(url)
 }
 

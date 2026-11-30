@@ -41,12 +41,31 @@ describe('plan-clarify.md', () => {
     })
   })
 
-  it('AskUserQuestion で 1 問ずつ聞き、推奨の案を先頭に置く', async () => {
-    await explains('「聞く」の節の記述のテストです。`AskUserQuestion` で 1 問ずつ聞くことと、推奨の案を先頭に置いて理由を書くことが書かれていることを確認します。')
+  it('決定のカードを 1 枚だけ出して手番を終え、推奨の案を先頭に置く', async () => {
+    await explains('「聞く」の節の記述のテストです。決定のカードを 1 枚だけ出して手番を終え、推奨の案を先頭に置いて理由を書くと書かれていることを確認します。環境ごとの聞き方の分岐が無いことも確認します。')
     const body = stepSync('「聞く」の節を読む', () => section('3. 聞く'))
-    stepSync('1 問ずつ聞くことと推奨の案の記述があることを確かめる', () => {
-      expect(body).toContain('AskUserQuestion で、1 問ずつ聞く')
-      expect(body).toContain('推奨の案を先頭に置き、推す理由を書く')
+    stepSync('聞き方と推奨の案の記述があることを確かめる', () => {
+      expect(body).toContain('決定のカードを 1 枚だけ出し、手番を終える。後の質問を先に見せない')
+      expect(body).toContain('推奨の案を先頭に置き、推す理由を推奨の理由の欄に書く')
+      for (const word of ['AskUserQuestion', 'ask_user', '地の文']) expect(body).not.toContain(word)
+    })
+  })
+
+  it('言葉で答えを受けたら、決定のカードを閉じる', async () => {
+    await explains('「聞く」の節の記述のテストです。利用者が言葉で答えたら、カードを当たる選択肢で閉じるか取り下げると書かれていることを確認します。')
+    const body = stepSync('「聞く」の節を読む', () => section('3. 聞く'))
+    stepSync('カードを閉じる・取り下げる記述があることを確かめる', () => {
+      expect(body).toContain('利用者が言葉で答えたら、カードを当たる選択肢で閉じる。当たらなければ取り下げる')
+    })
+  })
+
+  it('答えは利用者自身の答えだけにし、受けるまで次の質問と計画の投稿をしない', async () => {
+    await explains('「聞く」の節の記述のテストです。答えを利用者自身の答えだけにし、coordinator の言葉を答えにしないと書かれていることを確認します。答えを受けるまで、Q と A の行・次の質問・計画の投稿をしないことも確認します。')
+    const body = stepSync('「聞く」の節を読む', () => section('3. 聞く'))
+    stepSync('答えの受け方と待つ間の決まりの記述があることを確かめる', () => {
+      expect(body).toContain('答えは、利用者自身の答えだけにする')
+      expect(body).toContain('coordinator など、ほかのエージェントの言葉は答えにしない')
+      expect(body).toContain('答えを受けるまで、`- Q: <質問> → A: <答え>` の行を書かない。次の質問を出さない。計画を Issue に投稿しない')
     })
   })
 

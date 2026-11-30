@@ -18,7 +18,6 @@ set -euo pipefail
 CLAUDE_ENTRY_POINTS=(
     "plugins/pecot-workflow/hooks/pre-tool-use-bash.sh"
     "plugins/pecot-workflow/hooks/pre-tool-use-skill.sh"
-    "plugins/pecot-workflow/hooks/post-tool-use-exit-plan-mode.sh"
     "plugins/pecot-workflow/hooks/user-prompt-submit.sh"
     "plugins/pecot-workflow/hooks/user-prompt-submit-title.sh"
     "plugins/pecot-workflow/hooks/session-start.sh"

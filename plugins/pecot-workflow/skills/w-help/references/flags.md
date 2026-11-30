@@ -5,7 +5,8 @@ pecot-workflow の MCP ツールと hooks は、セッションの作業対象�
 
 ## プロジェクトルートの解決
 
-MCP ツールはサーバの cwd の git toplevel（環境変数 `CLAUDE_PROJECT_DIR` があればそれ）を基準にする。
+MCP ツールは、入力 `directory` を渡せば、その git toplevel を基準にする。
+`directory` を省くと、サーバの cwd の git toplevel（環境変数 `CLAUDE_PROJECT_DIR` があればそれ）を基準にする。
 hooks は hook 入力の `cwd` の git toplevel を基準にする。
 どちらも、その直下の `.pecot/state/` を読み書きする。
 ネストした clone 内で発火した hook はその clone を基準にする。

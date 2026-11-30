@@ -36,6 +36,7 @@ pecot-coordinator は MCP サーバと hooks を持たず、同じ 2 つの `plu
     - `model` を書かない。auto で定義に `model` があると `400 model_not_supported` になるため（#416）
   - `tools` の値は `plugins/pecot-workflow/cli/tests/hooks/lib/agent-definitions.test.ts` が固定する
 - リモートの MCP サーバの `type` は、`.mcp.json` が `"http"`、`mcp.json` が `"streamable-http"` にする。1.0 のスキーマは `http` を認めない。`url` は同値
+  - 例外は `context7`。`.mcp.json` は `/mcp` に `headers` の `Authorization: Bearer ${CONTEXT7_API_KEY:-}` を付ける。`mcp.json` は、1.0 §7.2.1 が headers の変数の展開と資格情報を禁じるので、`/mcp/oauth` で `headers` を持たない
 - 一致は `plugins/<名前>/cli/tests/plugin-manifests.test.ts` が確認する。pecot-coordinator は `plugins/pecot-coordinator/tests/plugin-layout.test.ts` が確認する
 
 ## データ置き場は 3 段で解決する

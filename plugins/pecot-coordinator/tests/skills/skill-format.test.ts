@@ -1,5 +1,5 @@
-// スキルの形を Agent Skills の仕様（agentskills.io/specification）と、その参照の検証器 skills-ref の validator.py に合わせて確かめる。
-// 予約語と XML のタグの制約は、Claude の Agent Skills の文書から足した。いずれも 2026-11-29 に読んだ。仕様の版と日付の表示は無い。
+// 根拠は code.claude.com/docs/en/skills の Frontmatter reference と、claude.com/docs/plugins/build。
+// build が指す claude.com/docs/skills/how-to も読んだ。どれも 2026-11-29 に読み、版の表示は無い。
 import path from 'node:path'
 
 import { parse } from 'yaml'
@@ -9,13 +9,21 @@ import { explains } from '../_helpers/explains.js'
 import { glob, isRecord, readPluginFile, skillFiles } from '../_helpers/plugin.js'
 import { step } from '../_helpers/step.js'
 
-const ALLOWED_KEYS = new Set(['name', 'description', 'license', 'allowed-tools', 'metadata', 'compatibility'])
+// 表の 1 行目「Claude Code skills at any level, including plugin skills」に従う。pecot-c はプラグインとして配る。
+// スキルの upload・Skills API の 6 つのキーの制限（Using skill frontmatter outside Claude Code）は当てない
+const ALLOWED_KEYS: ReadonlySet<string> = new Set([
+  'name', 'description', 'when_to_use', 'argument-hint', 'arguments', 'disable-model-invocation', 'user-invocable',
+  'allowed-tools', 'disallowed-tools', 'model', 'effort', 'context', 'agent', 'background',
+  'hooks', 'paths', 'shell', 'metadata', 'license', 'compatibility',
+])
 const NAME_MAX = 64
 const DESCRIPTION_MAX = 1024
+// 一覧は description と when_to_use をこの長さで切る。つなぎの ' - ' は文書に無く、Claude Code 2.1.332 の一覧から取った
+const LISTING_MAX = 1536
+const LISTING_SEPARATOR = ' - '
 const COMPATIBILITY_MAX = 500
 const NAME_CHARACTERS = /^[a-z0-9-]+$/u
-const RESERVED_WORDS = ['anthropic', 'claude']
-const XML_TAG = /<\/?[A-Za-z][^<>]*>/u
+const ANGLE_BRACKET = /[<>]/u
 const MD_LINK = /\[[^\]]*\]\(([^)]+)\)/gu
 const INLINE_CODE = /`[^`]*`/gu
 const EXTERNAL = /^(?:[a-z][a-z0-9+.-]*:|\/\/)/iu
@@ -45,42 +53,33 @@ function readSkills(): readonly Skill[] {
   }))
 }
 
-// 書記素でなく Unicode のコードポイントで数える。skills-ref は Python の len で数える
+// 文書は文字の数え方を定めていないので、書記素でなく Unicode のコードポイントで数える
 function length(text: string): number {
   // eslint-disable-next-line @typescript-eslint/no-misused-spread -- コードポイントで数えるのが目的
   return [...text].length
 }
 
-function nameFormatProblems(skill: Skill): readonly string[] {
+function nameProblems(skill: Skill): readonly string[] {
   const name = skill.frontmatter['name']
   if (typeof name !== 'string') return [`${skill.file}: name が文字列でない`]
   const problems: string[] = []
   if (length(name) < 1 || length(name) > NAME_MAX) problems.push(`${skill.file}: name が 1〜${String(NAME_MAX)} 文字でない`)
   if (!NAME_CHARACTERS.test(name)) problems.push(`${skill.file}: name '${name}' が英小文字・数字・ハイフンのほかの文字を含む`)
-  if (name.startsWith('-') || name.endsWith('-')) problems.push(`${skill.file}: name '${name}' の先頭か末尾がハイフン`)
-  if (name.includes('--')) problems.push(`${skill.file}: name '${name}' がハイフンを続けている`)
-  return problems
-}
-
-function nameContentProblems(skill: Skill): readonly string[] {
-  const name = skill.frontmatter['name']
-  if (typeof name !== 'string') return [`${skill.file}: name が文字列でない`]
-  const problems: string[] = []
   if (name !== skill.directory) problems.push(`${skill.file}: name '${name}' が親ディレクトリの名前 '${skill.directory}' と違う`)
-  for (const word of RESERVED_WORDS) {
-    if (name.toLowerCase().includes(word)) problems.push(`${skill.file}: name '${name}' が予約語 '${word}' を含む`)
-  }
-  if (XML_TAG.test(name)) problems.push(`${skill.file}: name が XML のタグを含む`)
   return problems
 }
 
 function descriptionProblems(skill: Skill): readonly string[] {
-  const description = skill.frontmatter['description']
+  const { description, when_to_use: whenToUse } = skill.frontmatter
   if (typeof description !== 'string') return [`${skill.file}: description が文字列でない`]
+  if (whenToUse !== undefined && typeof whenToUse !== 'string') return [`${skill.file}: when_to_use が文字列でない`]
   const problems: string[] = []
   const size = length(description.trim())
   if (size < 1 || size > DESCRIPTION_MAX) problems.push(`${skill.file}: description が 1〜${String(DESCRIPTION_MAX)} 文字でない（${String(size)} 文字）`)
-  if (XML_TAG.test(description)) problems.push(`${skill.file}: description が XML のタグを含む`)
+  const listing = whenToUse === undefined ? description.trim() : `${description.trim()}${LISTING_SEPARATOR}${whenToUse.trim()}`
+  if (length(listing) > LISTING_MAX) problems.push(`${skill.file}: description と when_to_use をつなぐと ${String(LISTING_MAX)} 文字を超える（${String(length(listing))} 文字）`)
+  if (ANGLE_BRACKET.test(description)) problems.push(`${skill.file}: description が < か > を含む`)
+  if (whenToUse !== undefined && ANGLE_BRACKET.test(whenToUse)) problems.push(`${skill.file}: when_to_use が < か > を含む`)
   return problems
 }
 
@@ -89,12 +88,12 @@ function optionalFieldProblems(skill: Skill): readonly string[] {
   const { compatibility, metadata } = skill.frontmatter
   if (compatibility !== undefined) {
     if (typeof compatibility !== 'string') problems.push(`${skill.file}: compatibility が文字列でない`)
-    else if (length(compatibility) < 1 || length(compatibility) > COMPATIBILITY_MAX) problems.push(`${skill.file}: compatibility が 1〜${String(COMPATIBILITY_MAX)} 文字でない`)
+    else if (length(compatibility) > COMPATIBILITY_MAX) problems.push(`${skill.file}: compatibility が ${String(COMPATIBILITY_MAX)} 文字を超える`)
   }
   if (metadata !== undefined) {
     if (isRecord(metadata)) {
-      for (const [key, value] of Object.entries(metadata)) {
-        if (typeof value !== 'string') problems.push(`${skill.file}: metadata の ${key} の値が文字列でない`)
+      for (const key of Object.keys(metadata)) {
+        if (ALLOWED_KEYS.has(key)) problems.push(`${skill.file}: metadata のキー ${key} が frontmatter のキーの名前と同じ`)
       }
     }
     else {
@@ -165,57 +164,45 @@ function checkLinks(files: readonly string[]): LinkCheck {
 }
 
 describe('スキルの frontmatter', () => {
-  it('どのスキルの frontmatter も、仕様の 6 つのキーのほかを持たない', async () => {
-    await explains('`skills/*/SKILL.md` の frontmatter のキーのテストです。キーが `name`・`description`・`license`・`allowed-tools`・`metadata`・`compatibility` の中に限られることを確認します。')
+  it('どのスキルの frontmatter も、Claude Code の文書の表にあるキーだけを持つ', async () => {
+    await explains('`skills/*/SKILL.md` の frontmatter のキーのテストです。キーが、Claude Code の文書の Frontmatter reference の表にある 20 個の中に限られることを確認します。')
     let skills: readonly Skill[] = []
     await step('スキルの frontmatter を読む', () => {
       skills = readSkills()
     })
-    await step('仕様に無いキーが無いことを確かめる', () => {
+    await step('表に無いキーが無いことを確かめる', () => {
       expect(skills.length).toBeGreaterThan(0)
       const extra = skills.flatMap(skill => Object.keys(skill.frontmatter).filter(key => !ALLOWED_KEYS.has(key)).map(key => `${skill.file}: ${key}`))
       expect(extra).toEqual([])
     })
   })
 
-  it('どのスキルの name も、64 文字以内の英小文字・数字・ハイフンで、先頭・末尾・連続のハイフンを持たない', async () => {
-    await explains('`skills/*/SKILL.md` の `name` の書式のテストです。1〜64 文字の英小文字・数字・ハイフンだけで、先頭・末尾・連続のハイフンが存在しないことを確認します。')
+  it('どのスキルの name も、64 文字以内の英小文字・数字・ハイフンで、親ディレクトリの名前と同じ', async () => {
+    await explains('`skills/*/SKILL.md` の `name` のテストです。1〜64 文字の英小文字・数字・ハイフンだけで、親ディレクトリの名前と一致することを確認します。')
     let skills: readonly Skill[] = []
     await step('スキルの frontmatter を読む', () => {
       skills = readSkills()
     })
-    await step('name の書式に外れたスキルが無いことを確かめる', () => {
+    await step('name の決まりに外れたスキルが無いことを確かめる', () => {
       expect(skills.length).toBeGreaterThan(0)
-      expect(skills.flatMap(skill => nameFormatProblems(skill))).toEqual([])
+      expect(skills.flatMap(skill => nameProblems(skill))).toEqual([])
     })
   })
 
-  it('どのスキルの name も、親ディレクトリの名前と同じで、予約語と XML のタグを含まない', async () => {
-    await explains('`skills/*/SKILL.md` の `name` の中身のテストです。親ディレクトリの名前と一致し、予約語の `anthropic`・`claude` と XML のタグを含まないことを確認します。')
+  it('どのスキルの description も 1024 文字以内の空でない文字列で、when_to_use とつないで 1536 文字以内になり、< と > を含まない', async () => {
+    await explains('`skills/*/SKILL.md` の `description` と `when_to_use` のテストです。`description` が 1〜1024 文字で、`when_to_use` とつないで 1536 文字以内になることを確認します。どちらも `<`・`>` を含まないことも確認します。')
     let skills: readonly Skill[] = []
     await step('スキルの frontmatter を読む', () => {
       skills = readSkills()
     })
-    await step('name の中身の決まりに外れたスキルが無いことを確かめる', () => {
-      expect(skills.length).toBeGreaterThan(0)
-      expect(skills.flatMap(skill => nameContentProblems(skill))).toEqual([])
-    })
-  })
-
-  it('どのスキルの description も、1024 文字以内の空でない文字列で、XML のタグを含まない', async () => {
-    await explains('`skills/*/SKILL.md` の `description` のテストです。1〜1024 文字の文字列で、XML のタグを含まないことを確認します。')
-    let skills: readonly Skill[] = []
-    await step('スキルの frontmatter を読む', () => {
-      skills = readSkills()
-    })
-    await step('description の決まりに外れたスキルが無いことを確かめる', () => {
+    await step('description と when_to_use の決まりに外れたスキルが無いことを確かめる', () => {
       expect(skills.length).toBeGreaterThan(0)
       expect(skills.flatMap(skill => descriptionProblems(skill))).toEqual([])
     })
   })
 
-  it('compatibility は 500 文字以内の空でない文字列で、metadata の値はすべて文字列になる', async () => {
-    await explains('`skills/*/SKILL.md` の任意のキーのテストです。`compatibility` があれば 1〜500 文字の文字列で、`metadata` があれば値がすべて文字列のマッピングであることを確認します。')
+  it('compatibility は 500 文字以内の文字列で、metadata は frontmatter のキーの名前を使わないマッピングになる', async () => {
+    await explains('`skills/*/SKILL.md` の任意のキーのテストです。`compatibility` があれば 500 文字以内の文字列で、`metadata` があれば frontmatter のキーの名前をキーに使わないマッピングであることを確認します。')
     let skills: readonly Skill[] = []
     await step('スキルの frontmatter を読む', () => {
       skills = readSkills()

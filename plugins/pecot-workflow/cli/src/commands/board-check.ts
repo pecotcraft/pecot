@@ -45,7 +45,7 @@ const BOARD_CHECK_INPUT = z.object({
   reads: z.object({
     project_fields: READ_PROJECT_FIELDS,
     project_items: READ_PROJECT_ITEMS.describe('Results of projects_list with method list_project_items (every page, with the field IDs of pecot-status and Status in fields): the cards of the Issue and, for Ready or Blocked, its prerequisites'),
-    issues: READ_ISSUES.describe('Results of issue_read with method get (the structuredContent, { issue: ... }): for Ready or Blocked, the Issue and each prerequisite'),
+    issues: READ_ISSUES.describe('Results of issue_read with method get (the structuredContent { issue: ... }, or the Issue object in its text content): for Ready or Blocked, the Issue and each prerequisite'),
     blocked_by: READ_BLOCKED_BY.describe('Results of issue_dependency_read with method get_blocked_by: for Ready or Blocked, the Issue'),
     pull_requests: READ_PULL_REQUESTS,
   }).optional().describe('Results of the official GitHub MCP reads the check needs'),

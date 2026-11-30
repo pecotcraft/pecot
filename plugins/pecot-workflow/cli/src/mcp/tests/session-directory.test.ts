@@ -7,7 +7,8 @@ import { describe, expect, it } from 'vitest'
 import { explains } from '../../../tests/_helpers/explains.js'
 import { stepSync } from '../../../tests/_helpers/step.js'
 import { makeTemporaryDirectory } from '../../../../../../libs/workflow-core/tests/_helpers/temporary.js'
-import { resolveSessionDirectory } from '../session-directory.js'
+import { createGitRepository, gitForTest } from '../../../../../../libs/workflow-core/tests/_helpers/git-repository.js'
+import { candidatesLine, repositoryCandidates, resolveSessionDirectory } from '../session-directory.js'
 
 function layout(): { readonly pluginRoot: string, readonly session: string, readonly project: string, readonly elsewhere: string } {
   const base = makeTemporaryDirectory()
@@ -139,7 +140,7 @@ describe('resolveSessionDirectory', () => {
   it('どちらの変数も存在しなければ（空文字を含む）、cwd を含めた理由で決められない', async () => {
     await explains('MCP サーバーが使うセッションのディレクトリを決める `resolveSessionDirectory` のテストです。`COPILOT_SESSION_CWD` と `CLAUDE_PROJECT_DIR` がどちらも未設定か空文字の場合は、作業ディレクトリを含む理由と `undetermined` を返すことを確認します。')
     const { pluginRoot } = stepSync('ディレクトリの配置を用意する', () => layout())
-    const reason = `cannot determine the target repository: the server was started in the plugin directory (${pluginRoot}) and the host passed no session directory (COPILOT_SESSION_CWD); upgrade GitHub Copilot CLI to 1.0.106 or later, or start the server in the target repository`
+    const reason = `cannot determine the target repository: the server was started in the plugin directory (${pluginRoot}) and the host passed no session directory (COPILOT_SESSION_CWD); upgrade GitHub Copilot CLI to 1.0.106 or later, start the server in the target repository, or pass directory to the tool`
     const result = stepSync('変数が未設定でセッションのディレクトリを決める', () => resolveSessionDirectory({ CLAUDE_PLUGIN_ROOT: pluginRoot }, pluginRoot))
     stepSync('未設定の場合の結果を比べる', () => {
       expect(result).toEqual({ kind: 'undetermined', reason })
@@ -286,6 +287,37 @@ describe('resolveSessionDirectory', () => {
     const result = stepSync('セッションのディレクトリを決める', () => resolveSessionDirectory({ CLAUDE_PLUGIN_ROOT: pluginRoot, COPILOT_SESSION_CWD: session }, sibling))
     stepSync('結果を比べる', () => {
       expect(result).toEqual({ kind: 'stay' })
+    })
+  })
+})
+
+describe('repositoryCandidates', () => {
+  it('直下の Git リポジトリのルートだけを、名前の順に、主の remote の owner/name と返す', async () => {
+    await explains('`directory` の候補を集める `repositoryCandidates` のテストです。直下の Git リポジトリのルートだけを名前順に返し、remote の owner/name を添えることを確認します。')
+    const session = stepSync('セッションのディレクトリを用意する', () => {
+      const base = makeTemporaryDirectory()
+      createGitRepository(undefined, path.join(base, 'pecot-sandbox'))
+      gitForTest(path.join(base, 'pecot-sandbox'), ['remote', 'add', 'origin', 'https://github.com/pecotcraft/pecot-sandbox.git'])
+      createGitRepository(undefined, path.join(base, 'local'))
+      createGitRepository(undefined, path.join(base, '.hidden'))
+      mkdirSync(path.join(base, 'plain'))
+      writeFileSync(path.join(base, 'note.txt'), '')
+      return base
+    })
+    const candidates = stepSync('候補を集める', () => repositoryCandidates(session))
+    stepSync('候補と文を比べる', () => {
+      expect(candidates).toEqual([{ directory: path.join(session, 'local') }, { directory: path.join(session, 'pecot-sandbox'), repository: 'pecotcraft/pecot-sandbox' }])
+      expect(candidatesLine(session, candidates)).toBe(`Git repositories directly under ${session}: ${path.join(session, 'local')}, ${path.join(session, 'pecot-sandbox')} (pecotcraft/pecot-sandbox)`)
+    })
+  })
+
+  it('読めないディレクトリと候補の無いディレクトリでは、空の候補と、文の無い結果を返す', async () => {
+    await explains('`repositoryCandidates` と `candidatesLine` のテストです。存在しないディレクトリを渡した場合に、空の候補を返して文を作成しないことを確認します。')
+    const missing = stepSync('無いディレクトリのパスを用意する', () => path.join(makeTemporaryDirectory(), 'missing'))
+    const candidates = stepSync('候補を集める', () => repositoryCandidates(missing))
+    stepSync('結果を比べる', () => {
+      expect(candidates).toEqual([])
+      expect(candidatesLine(missing, candidates)).toBeUndefined()
     })
   })
 })
