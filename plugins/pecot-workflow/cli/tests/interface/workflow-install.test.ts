@@ -3,7 +3,6 @@ import { readFileSync } from 'node:fs'
 import path from 'node:path'
 
 import { describe, expect, it } from 'vitest'
-import { parse } from 'yaml'
 
 import { useIsolatedEnvironment } from '../../../../../libs/workflow-core/tests/_helpers/environment.js'
 import { pluginRoot } from '../../src/version.js'
@@ -36,31 +35,6 @@ const OLD = BUNDLED.replace(/^# pecot-workflow-template: review \d+/u, '# pecot-
 const USER_LINE = '      - run: pnpm install --frozen-lockfile'
 const WITH_USER_LINE = BUNDLED.replace('      # pecot-review:prepare:end', () => `${USER_LINE}\n      # pecot-review:prepare:end`)
 const NO_FILES: Readonly<Record<string, string>> = {}
-
-const AUTO_DESTINATION = '.github/workflows/pecot-auto.yml'
-
-// 雛形が無くても、ほかのケースは流れるように、使うケースの中で読む
-function bundledAuto(): string {
-  // eslint-disable-next-line security/detect-non-literal-fs-filename -- 同梱の雛形のパス
-  return readFileSync(path.join(pluginRoot(), 'cli/templates/workflow/pecot-auto.yml'), 'utf8')
-}
-
-function versionOfAuto(text: string): number {
-  return Number(/^# pecot-workflow-template: auto (\d+)/u.exec(text)?.[1])
-}
-
-// このリポの CI のワークフローの名前
-function ciWorkflowName(): string {
-  const ci = readFileSync(path.join(import.meta.dirname, '../../../../../.github/workflows/ci.yml'), 'utf8')
-  return /^name:[ \t]*(\S+)[ \t]*$/mu.exec(ci)?.[1] ?? ''
-}
-
-function stringScalars(node: unknown): readonly string[] {
-  if (typeof node === 'string') return [node]
-  if (Array.isArray(node)) return node.flatMap(item => stringScalars(item))
-  if (typeof node === 'object' && node !== null) return Object.entries(node).flatMap(([key, value]) => [key, ...stringScalars(value)])
-  return []
-}
 
 async function install(argumentsOfTool: Readonly<Record<string, unknown>>, files = NO_FILES): Promise<ToolResult> {
   return await runTool({ tool: 'workflow_install', arguments: { name: 'review', reads: READS, ...argumentsOfTool }, files, config: false })
@@ -157,75 +131,7 @@ describe('workflow_install', () => {
       expect(result.isError).toBe(true)
       expect(result.structured).toMatchObject({ kind: 'invalid-input' })
       expect(result.structured['detail']).toContain('unknown workflow template: deploy')
-      expect(result.structured['detail']).toContain('available: board-sync, review, handoff, auto, github-ops')
-    })
-  })
-
-  it('name に auto を渡すと、自動処理の雛形を .github/workflows/pecot-auto.yml に書き出し、雛形の版を version に入れる', async (context) => {
-    await verifies(context, 'PW-WORKFLOW-INSTALL-01')
-    await explains('`name` に `auto` を指定した場合のテストです。自動処理の雛形が `.github/workflows/pecot-auto.yml` に書き出され、雛形の版が `version` に格納されることを確認します。')
-    await verifies(context, 'PW-WORKFLOW-INSTALL-02')
-    const bundled = bundledAuto()
-    const result = await install({ name: 'auto' })
-    await step('auto の雛形のファイルと version を確かめる', () => {
-      expect(result.isError).toBe(false)
-      expect(result.read(AUTO_DESTINATION)).toBe(pinned(bundled))
-      expect(result.structured).toMatchObject({ written: true, path: AUTO_DESTINATION, version: versionOfAuto(bundled) })
-    })
-  })
-
-  it('auto で check を付けて呼び、版が同梱の雛形と同じなら、upToDate を true にして成功を返す', async (context) => {
-    await verifies(context, 'PW-WORKFLOW-INSTALL-07')
-    await explains('`name` に `auto` を指定し、`check` を付けて、版が同梱の雛形と同じ場合のテストです。`upToDate` が `true` になり、成功の結果が返ることを確認します。')
-    const bundled = bundledAuto()
-    const result = await install({ name: 'auto', check: true }, { [AUTO_DESTINATION]: bundled })
-    await step('auto の upToDate が true であることを確かめる', () => {
-      expect(result.isError).toBe(false)
-      expect(result.structured).toMatchObject({ written: false, upToDate: true })
-    })
-  })
-
-  it('auto で check を付けて呼び、版が古いと、force の呼び方を detail に入れて not-ready の失敗を返す', async (context) => {
-    await verifies(context, 'PW-WORKFLOW-INSTALL-08')
-    await explains('`name` に `auto` を指定し、`check` を付けて、版が古い場合のテストです。`force` を付けた呼び出し方を `detail` に含めた、`not-ready` の失敗が返ることを確認します。')
-    const old = bundledAuto().replace(/^# pecot-workflow-template: auto \d+/u, '# pecot-workflow-template: auto 0')
-    const result = await install({ name: 'auto', check: true }, { [AUTO_DESTINATION]: old })
-    await step('auto の not-ready の失敗と、force の呼び方を確かめる', () => {
-      expect(result.isError).toBe(true)
-      expect(result.structured).toMatchObject({ kind: 'not-ready', path: AUTO_DESTINATION, written: false, upToDate: false })
-      expect(result.structured['detail']).toContain('workflow template auto is outdated')
-      expect(result.structured['detail']).toContain('workflow_install with name: "auto", force: true')
-    })
-  })
-
-  it('auto で force を付けて呼び、利用者の追加した行が囲みの中にあると、削除される行を removedLines に含める', async (context) => {
-    await verifies(context, 'PW-WORKFLOW-INSTALL-06')
-    await explains('`name` に `auto` を指定し、`force` を付けて、マーカーの間に利用者が追加した行を含む場合のテストです。削除される行が `removedLines` に含まれ、ファイルが雛形に置き換わることを確認します。')
-    const bundled = bundledAuto()
-    const end = /^[ \t]*# pecot-auto:[\w-]+:end$/mu.exec(bundled)?.[0]
-    if (end === undefined) throw new Error('the auto template has no block marker')
-    const indent = /^[ \t]*/u.exec(end)?.[0] ?? ''
-    const userLine = `${indent}- run: pnpm install --frozen-lockfile`
-    const result = await install({ name: 'auto', force: true }, { [AUTO_DESTINATION]: bundled.replace(end, () => `${userLine}\n${end}`) })
-    await step('auto の上書きと、削除される行を確かめる', () => {
-      expect(result.isError).toBe(false)
-      expect(result.read(AUTO_DESTINATION)).toBe(pinned(bundled))
-      expect(result.structured).toMatchObject({ written: true, removedLines: [userLine] })
-    })
-  })
-
-  it('auto を書き出すと、このリポの設定の名前と CI のワークフローの名前が、書き出したファイルに残らない', async () => {
-    await explains('`name` に `auto` を指定して書き出したファイルの中身のテストです。このリポジトリの設定の名前と CI のワークフローの名前が、書き出したファイルに含まれないことを確認します。')
-    const result = await install({ name: 'auto' })
-    const written = result.read(AUTO_DESTINATION) ?? ''
-    await step('書き出したファイルに、このリポの名前が残らないことを確かめる', () => {
-      expect(written).not.toBe('')
-      // プラグインの配布元の marketplace と pecot の action だけは、このリポを指す
-      expect(written.replaceAll('https://github.com/pecotcraft/pecot.git', '').replaceAll(/uses: pecotcraft\/pecot\/actions\/[a-z-]+@/gu, '')).not.toMatch(/pecotcraft/iu)
-      expect(written).not.toContain('github.com_pecotcraft')
-      const ciName = ciWorkflowName()
-      expect(ciName).not.toBe('')
-      expect(stringScalars(parse(written))).not.toContain(ciName)
+      expect(result.structured['detail']).toContain('available: board-sync, review, handoff, github-ops')
     })
   })
 

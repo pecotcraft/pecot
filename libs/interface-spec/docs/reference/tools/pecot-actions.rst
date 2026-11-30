@@ -58,9 +58,9 @@ github-ops の操作
      - ``delete_branch_on_merge``・``default_branch``・``owner_type``
      - ``GITHUB_TOKEN``
    * - ``workflow-doctor``
-     - ``project`` （省ける。ボードの番号）
-     - ``secrets``・``variables`` （名前と ``complete``）・``workflows`` （置いた雛形の目印）・``trigger_label``・``auto_project``。``project`` を渡すと、``project_workflows`` （既定の自動化の ``name``・``enabled``）か、読めなかった理由の ``project_workflows_error``
-     - App（Secrets: read・Variables: read。``project`` を渡すと Organization projects: write も）
+     - なし
+     - ``secrets``・``variables`` （名前と ``complete``）・``workflows`` （置いた雛形の目印）
+     - App（Secrets: read・Variables: read）
    * - ``release-create``
      - ``tag``・``sha``・``body``・``name`` （省くとタグ）・``prerelease``
      - ``id``・``tag``・``url``

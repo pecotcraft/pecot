@@ -3,7 +3,7 @@ import { describe, expect, it } from 'vitest'
 import { step, stepSync } from '../../../tests/_helpers/step.js'
 import { explains } from '../../../tests/_helpers/explains.js'
 
-import { botResult, commentsFailure, commentsRule, prerequisitesData, prerequisitesRule } from '../../../tests/_helpers/prerequisites.js'
+import { prerequisitesData, prerequisitesRule } from '../../../tests/_helpers/prerequisites.js'
 import type { PullRequestSpec } from '../../../tests/_helpers/prerequisites.js'
 import type { ResponseRule } from '../../../tests/_helpers/fake-github/server.js'
 import { parseProjectConfig } from '../../domain/config.js'
@@ -67,9 +67,9 @@ function snapshotOf(result: IssueSnapshot | UnreadableIssue): IssueSnapshot {
   return result
 }
 
-async function readSnapshot(rules: readonly ResponseRule[], shouldReadComments = false): Promise<IssueSnapshot | UnreadableIssue> {
+async function readSnapshot(rules: readonly ResponseRule[]): Promise<IssueSnapshot | UnreadableIssue> {
   const { client } = await startClient(rules)
-  return await readIssueSnapshot(client, config(), TARGET, undefined, shouldReadComments)
+  return await readIssueSnapshot(client, config(), TARGET)
 }
 
 // 読み取りから判定までを通す。読めなかった Issue は判定しない
@@ -100,15 +100,14 @@ describe('readIssueSnapshot', () => {
   it('対象の Issue と前提を読み込み、親の Issue と開発ブランチの情報を付ける', async () => {
     await explains('Issue と前提を読み取る関数（`readIssueSnapshot`）のテストです。タイトル・前提のタイトルの対応・親の Issue・開発ブランチを取得でき、前提が 1 件読み込まれることを確認します。')
     const rule = prerequisitesRule({ number: 1, title: 'T', column: 'Ready', parent: { number: 9 }, blockedBy: [{ number: 2, title: '前提', state: 'CLOSED' }] })
-    const { title, titles, parent, developmentBranch, malformedReason, labelWrittenByAutomation, prerequisites } = await step('Issue の状態を読む', async () => snapshotOf(await readSnapshot([rule])))
+    const { title, titles, parent, developmentBranch, malformedReason, prerequisites } = await step('Issue の状態を読む', async () => snapshotOf(await readSnapshot([rule])))
     stepSync('結果を確認する', () => {
-      expect({ title, titles, parent, developmentBranch, malformedReason, labelWrittenByAutomation, prerequisites: prerequisites.length }).toEqual({
+      expect({ title, titles, parent, developmentBranch, malformedReason, prerequisites: prerequisites.length }).toEqual({
         title: 'T',
         titles: new Map([['acme/demo#2', '前提']]),
         parent: { repository: DEMO, number: 9 },
         developmentBranch: 'main',
         malformedReason: undefined,
-        labelWrittenByAutomation: false,
         prerequisites: 1,
       })
     })
@@ -135,22 +134,6 @@ describe('readIssueSnapshot', () => {
     const rule: ResponseRule = { match: { operation: 'GetIssuePrerequisites' }, respond: { status: 200, body }, times: 1 }
     await step('結果を確認する', async () => {
       expect(await readSnapshot([rule])).toEqual({ kind: 'unreadable', reason: 'blockedBy could not be read: denied' })
-    })
-  })
-
-  it('ラベルが Needs Attention で着手の形跡が存在しない場合は、コメントから自動処理が付けたかどうかを判定する', async () => {
-    await explains('ラベルが `Needs Attention` の Issue のテストです。コメントを読み込み、自動処理の失敗を示すコメントがあれば、自動処理が付けたラベルとして扱う（`labelWrittenByAutomation` が `true` になる）ことを確認します。')
-    const comments = commentsRule(1, [botResult('failed')])
-    const snapshot = await step('Issue の状態を読む', async () => snapshotOf(await readSnapshot([prerequisitesRule({ number: 1, label: 'Needs Attention' }), comments], true)))
-    stepSync('結果を確認する', () => {
-      expect(snapshot.labelWrittenByAutomation).toBe(true)
-    })
-  })
-
-  it('コメントの取得に失敗した場合は、取得できなかった理由（unreadable）を返す', async () => {
-    await explains('ラベルが `Needs Attention` で、コメントの取得が HTTP 500 で失敗した場合のテストです。`GitHub API error: 500` を理由に持つ `unreadable` を返すことを確認します。')
-    await step('結果を確認する', async () => {
-      expect(await readSnapshot([prerequisitesRule({ number: 1, label: 'Needs Attention' }), commentsFailure(1)], true)).toEqual({ kind: 'unreadable', reason: 'GitHub API error: 500' })
     })
   })
 

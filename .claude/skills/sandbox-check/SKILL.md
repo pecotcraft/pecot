@@ -76,7 +76,7 @@ npx --prefix=/ -y @modelcontextprotocol/inspector@2.5.0 --cli \
 clone は、確かめるセッションごとに 1 つ作ります。手順 5 で clone の中のブランチを切り替えるため、共有するとぶつかります。
 sweep は、名前の形に合わないものと、検証用の `main`・設定ファイルには触りません。`issue` を空にすると、名前の形に合うものをすべて片付けます。
 `sandbox-diff.sh` で比べない項目を足すときは、`sandbox-diff-items.json` と spec の表を同じ変更で直します。
-次の決まりを変えるときは、検証用を先に変えます。このリポの ruleset・ボードと、`pecot-board-sync.yml`・`pecot-review.yml`・`pecot-handoff.yml`・`pecot-auto.yml` です。逆にすると、確かめた結果がこのリポで再現しません。
+次の決まりを変えるときは、検証用を先に変えます。このリポの ruleset・ボードと、`pecot-board-sync.yml`・`pecot-review.yml`・`pecot-handoff.yml` です。逆にすると、確かめた結果がこのリポで再現しません。
 必須のチェックを足すときは、検証用の `ci.yml`・`codeql.yml` に、同じ名前のジョブを先に足します。検証用のこの 2 つは、チェックの名前を出すだけのスタブです。
 `sandbox-diff.sh` は、この 2 つの有無だけを比べ、ジョブの名前は比べません。
 
@@ -150,7 +150,6 @@ claude --plugin-dir <作業ツリー>/plugins/pecot-workflow
 | 自動レビュー（`pecot-review.yml`） | 有無と中身 | `specs/027-auto-revise-on-pr/quickstart.md` |
 | 引き継ぎ（`pecot-handoff.yml`） | 有無と中身 | この節の「引き継ぎを確かめる」 |
 | 手の無い操作（`pecot-github-ops.yml`） | 有無と中身 | `pecotcraft/pecot` の `specs/031-pecot-coordinator/tasks.md` の T073。手順 1〜3・5・6 で写しを入れて戻し、手順 4 の代わりに `actions_run_trigger` で operation ごとに起動する |
-| 自動処理（`pecot-auto.yml`） | 有無と中身。囲みの中は比べない | `specs/023-label-triggered-autofix/quickstart.md` |
 
 検証用にも自動レビューの写しがあるので、検証用で作る draft でない PR には、自動レビューが付きます。
 自動レビューを quickstart で確かめるときは、次の 2 つに気を付けます。

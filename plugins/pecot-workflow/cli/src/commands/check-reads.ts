@@ -265,7 +265,6 @@ export function judgeMove(request: Readonly<MoveRequest>): JudgedMove {
     hasStarted: hasStarted(target),
     hasPrerequisites: request.hasPrerequisites,
     readiness,
-    labelWrittenByAutomation: false,
     available: {
       blocked: board.column('blocked') !== undefined,
       needsAttention: board.label('needs_attention') !== undefined,

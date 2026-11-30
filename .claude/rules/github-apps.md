@@ -36,11 +36,11 @@ App や鍵を足す・変えるときは、先にこのページの表を読み�
 
 | 役割 | 種類 | 名前 | 使う雛形 |
 |:---|:---|:---|:---|
-| agent | App（利用者が作る） | `PECOT_AGENT_APP_CLIENT_ID`・`PECOT_AGENT_APP_PRIVATE_KEY` | `pecot-auto.yml`・`pecot-github-ops.yml`（必須） |
+| agent | App（利用者が作る） | `PECOT_AGENT_APP_CLIENT_ID`・`PECOT_AGENT_APP_PRIVATE_KEY` | `pecot-github-ops.yml`（必須） |
 | board-sync | App（利用者が作る）か PAT | App: `PECOT_BOARD_SYNC_APP_CLIENT_ID`・`PECOT_BOARD_SYNC_APP_PRIVATE_KEY`。PAT: `PECOT_BOARD_SYNC_USE_PAT`・`PECOT_BOARD_SYNC_TOKEN` | `pecot-board-sync.yml` |
 | attach | fine-grained PAT | `PECOT_ATTACH_TOKEN` | `pecot-github-ops.yml` の `pr-attach` だけ |
 | review | Claude の GitHub App | 名前は登録しない。App をリポに入れるだけ | `pecot-review.yml` |
-| モデル | — | `CLAUDE_CODE_OAUTH_TOKEN` か、`PECOT_AGENT_ANTHROPIC_*` の 4 つ | `pecot-review.yml`・`pecot-handoff.yml`・`pecot-auto.yml` |
+| モデル | — | `CLAUDE_CODE_OAUTH_TOKEN` か、`PECOT_AGENT_ANTHROPIC_*` の 4 つ | `pecot-review.yml`・`pecot-handoff.yml` |
 | Context7 | API キー（任意） | `CONTEXT7_API_KEY` | `pecot-review.yml`。無ければキー無しでつなぐ |
 
 ## このリポ（`pecotcraft/pecot`）
@@ -48,10 +48,10 @@ App や鍵を足す・変えるときは、先にこのページの表を読み�
 | 役割 | App | 名前 | 置き場所 | 使うもの |
 |:---|:---|:---|:---|:---|
 | board-sync | `pecot-board-sync` | `PECOT_BOARD_SYNC_APP_*` | リポ | `pecot-board-sync.yml`（配布物の写し）。PAT の `PECOT_BOARD_SYNC_USE_PAT`・`PECOT_BOARD_SYNC_TOKEN` は置かない |
-| agent | まだ置かない。#941 の後に `pecot-agent` を作る | `PECOT_AGENT_APP_*`・`PECOT_AGENT_ANTHROPIC_*` はまだ置かない | — | `PECOT_AGENT_APP_*` は配布物の写しの `pecot-auto.yml`・`pecot-github-ops.yml`、`PECOT_AGENT_ANTHROPIC_*` は `pecot-auto.yml`・`pecot-review.yml`・`pecot-handoff.yml` が読む |
+| agent | まだ置かない | `PECOT_AGENT_APP_*` はまだ置かない | — | 配布物の写しの `pecot-github-ops.yml` が読む |
 | attach | 置かない | `PECOT_ATTACH_TOKEN` は置かない | — | 配布物の写しの `pecot-github-ops.yml` の `pr-attach` が読む |
 | review | Claude の GitHub App | 名前は登録しない | — | 配布物の写しの `pecot-review.yml` |
-| モデル | — | `CLAUDE_CODE_OAUTH_TOKEN` | 組織の secret | 配布物の写しの `pecot-auto.yml`・`pecot-review.yml`・`pecot-handoff.yml` |
+| モデル | — | `CLAUDE_CODE_OAUTH_TOKEN` | 組織の secret | 配布物の写しの `pecot-review.yml`・`pecot-handoff.yml` |
 | Context7 | API キー | `CONTEXT7_API_KEY` | Actions は組織の secret で、公開先は `pecotcraft/pecot`・`pecotcraft/pecot-sandbox`。開発環境は、devcontainer の `containerEnv` がホストの環境変数から渡す。クラウドの環境は Network secrets（`cloud-environment.md`） | 配布物の写しの `pecot-review.yml`、pecot-workflow の `context7` |
 | release | `pecot-release` | `PECOT_RELEASE_APP_CLIENT_ID`・`PECOT_RELEASE_APP_PRIVATE_KEY` | Client ID はリポ、秘密鍵は Environment `release-plan` | `release.yml`。ruleset `main`・`release-tags` の bypass |
 | dependabot-update | `pecot-dependabot-update` | `PECOT_DEPENDABOT_UPDATE_APP_CLIENT_ID`・`PECOT_DEPENDABOT_UPDATE_APP_PRIVATE_KEY` | Dependabot の secret | `dependabot-commit.yml`・`dependabot-auto-merge.yml` |
@@ -68,7 +68,7 @@ Lambda の SSM の鍵は、Actions の鍵とは別に作った秘密鍵です。
 
 | 役割 | App・PAT | 名前 | 置き場所 | 使うもの |
 |:---|:---|:---|:---|:---|
-| agent | `pecot-agent-sandbox` | `PECOT_AGENT_APP_*` | リポ | `pecot-auto.yml`・`pecot-github-ops.yml` の写し |
+| agent | `pecot-agent-sandbox` | `PECOT_AGENT_APP_*` | リポ | `pecot-github-ops.yml` の写し |
 | review | Claude の GitHub App | 名前は登録しない | App を検証用のリポに入れる | `pecot-review.yml` の写し |
 | board-sync | `pecot-board-sync-sandbox` | `PECOT_BOARD_SYNC_APP_*` | リポ | `pecot-board-sync.yml` の写し |
 | attach | PAT | `PECOT_ATTACH_TOKEN` | リポ | `pecot-github-ops.yml` の写し |

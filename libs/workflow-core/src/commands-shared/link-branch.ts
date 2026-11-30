@@ -1,5 +1,5 @@
 /* eslint-disable @typescript-eslint/prefer-readonly-parameter-types -- GitHubClient は内部の状態を持つ */
-// Issue につないだブランチを作る。github-ops の link-branch と、auto-start が使う。
+// Issue につないだブランチを作る。github-ops の link-branch が使う。
 import type { GitHubClient } from '../infra/github/index.js'
 
 export interface LinkBranchTarget {

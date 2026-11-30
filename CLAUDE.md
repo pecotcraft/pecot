@@ -63,3 +63,4 @@ Claude Code / GitHub Copilot CLI 向けプラグインの monorepo（nx workspac
 
 - `base/pecot` だけに `.pnpm-store/`（約 1.6 GB）ができるのは正常（bind mount で filesystem が分かれるため。gitignore 済み）
 - 起動されたディレクトリの外の worktree を操作しない。base で起動されたら base でブランチ作業し、終わったら main に戻す
+- リポで共有する開発環境の設定は、`settings.local.json`・`~/.claude` などのローカルの設定に頼らず、リポで管理するファイルに書く。`CLAUDE.local.md` は、開発者の端末の事情だけに使う

@@ -151,7 +151,7 @@ function keyEntry(name: string, isOptional: boolean): KeyEntry {
 // 設定ファイルのキーの順（保存の JSON のキーの順になる）。isOptional は選択肢の定義の値を使う
 const WORKFLOW_KEY_ORDER = ['Backlog', 'Pending', 'Blocked', 'Ready', 'Active', 'In Review', 'Archived']
 const WORKFLOW_KEYS: readonly KeyEntry[] = WORKFLOW_KEY_ORDER.map(name => keyEntry(name, WORKFLOW_FIELD_SPECS.some(spec => spec.option.name === name && spec.isOptional === true)))
-const STATUS_KEYS: readonly KeyEntry[] = [keyEntry('Todo', true), keyEntry('In Progress', true), keyEntry(NEEDS_ATTENTION_SPEC.option.name, NEEDS_ATTENTION_SPEC.isOptional === true)]
+const STATUS_KEYS: readonly KeyEntry[] = [keyEntry('Todo', true), keyEntry(NEEDS_ATTENTION_SPEC.option.name, NEEDS_ATTENTION_SPEC.isOptional === true)]
 
 // isOptional のキーは、ボードに選択肢が無ければ書かない。それ以外は無ければ空文字列で書く
 function fieldOptionsConfig(field: JsonObject, keys: readonly KeyEntry[]): FieldOptions {

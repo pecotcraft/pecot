@@ -29,7 +29,7 @@ pecot-workflow の MCP ツール `workflow_install`（`name: "review"`）で、�
 
 - インラインコメントは、この App のトークンで投稿し、`claude[bot]` で付く。指摘の一覧は、実行の `GITHUB_TOKEN` で投稿し、`github-actions[bot]` で付く
 - App のトークンは Contents・Issues・Pull requests の write を持ち、絞れない。エージェントには、書き換えのツールを渡さず、`Bash` は PR を読む `gh pr diff`・`gh pr view` だけを許すことで、リポを書き換えさせない
-- 自動処理の鍵（`PECOT_AGENT_APP_*`）を置いても、投稿者は替わらない
+- github-ops の鍵（`PECOT_AGENT_APP_*`）を置いても、投稿者は替わらない
 
 ### 3. モデルの認証の secret を登録する
 
@@ -245,9 +245,9 @@ github.com で確かめた構成です。GHES では確かめていません。
   - Actions の実行環境から npm の registry に届く
   - Actions の実行環境から、github.com の `pecotcraft/pecot` に届く。雛形は、そこからプラグインと pecot の action を取る
 
-## 自動処理に共通の決まり
+## 自動レビューの決まり
 
-自動レビューと、後に続く pecot の自動処理の雛形が、同じ形で持つ決まりです。
+自動レビューの雛形が持つ決まりです。
 
 | 決まり | 形 |
 |---|---|
@@ -256,6 +256,6 @@ github.com で確かめた構成です。GHES では確かめていません。
 | 利用者が足す行の印 | `# pecot-<名前>:<囲み>:begin` と `# pecot-<名前>:<囲み>:end` のコメントで囲む。`workflow_install` の `force` は、囲みの中の行を消す前に出す |
 | 起動する人の確かめ | fork・draft・許していない bot の PR では動かない。コメントでの起動は、`author_association` と、書いた人の権限の `permission`（admin・write。maintain は write で返る）の両方を見る |
 | 許可するツール | `--allowedTools` に、使うツールだけを並べる。これは確認なしで使えるツールの一覧で、境界にはならない |
-| 拒否するツール | 書き換えのツール・`Agent` を `--disallowedTools` に書く。ただし、Issue を直す自動処理（[auto-workflow.md](auto-workflow.md)）は、`Edit`・`Write` を許す。権限のモードは `default` にし、規則の無いコマンドを拒ませる。プラグインの hook が allow を返すコマンド（`git clone`）と、環境変数を読める `/proc` は、拒否の規則で塞ぐ |
+| 拒否するツール | 書き換えのツール・`Agent` を `--disallowedTools` に書く。権限のモードは `default` にし、規則の無いコマンドを拒ませる。プラグインの hook が allow を返すコマンド（`git clone`）と、環境変数を読める `/proc` は、拒否の規則で塞ぐ |
 | 上限 | ターンと時間の上限を、変数で変えられる既定値として持つ |
 | 止まったとき | 後始末の step が `if: always()` で動き、止まったことを PR に 1 つだけ書く |

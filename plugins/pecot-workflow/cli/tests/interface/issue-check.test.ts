@@ -351,9 +351,9 @@ describe('issue_check', () => {
       })
     })
 
-    it('Status の欄を書くと、自動処理が書く欄として problem にする', async (context) => {
+    it('Status の欄を書くと、pecot が書く欄として problem にする', async (context) => {
       await verifies(context, 'PW-ISSUE-CHECK-08')
-      await explains('`project_fields` に、pecot の自動処理が書く `Status` の欄を含めた場合のテストです。`status-field` の問題を返すことを確認します。')
+      await explains('`project_fields` に、pecot が書く `Status` の欄を含めた場合のテストです。`status-field` の問題を返すことを確認します。')
       useProject()
       const outcome = await createOne({ project_fields: [...READY, { name: 'Status', value: 'Todo' }] })
       await step('結果を確かめる', () => {
