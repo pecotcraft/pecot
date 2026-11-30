@@ -44,7 +44,7 @@ pecot-workflow の `context7` は、`CONTEXT7_API_KEY` のキーを `Authorizati
 - Network secrets を置けないときは、**Environment variables** に `CONTEXT7_API_KEY=<キー>` を書く
   - **Allowed domains** に `mcp.context7.com` を足す
   - 環境変数は、環境を使う人とコマンドのすべてが読める
-- エージェントの proxy が、`.mcp.json` の送る空の `Bearer` を鍵で置き換えるかは、文書に無い。新しいスレッドで context7 の `resolve-library-id` を呼び、Context7 のダッシュボードの使用量が増えることで確かめる
+- エージェントの proxy が、`.mcp.json` の送る空の `Bearer` を、置いた鍵に置き換える。文書に無い振る舞いで、2026-11-30 に #968 で確かめた
 
 ## 変更が届く時
 
