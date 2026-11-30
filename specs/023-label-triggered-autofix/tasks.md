@@ -293,7 +293,7 @@ description: "Issue にラベルを付けると、GitHub Actions が pecot の�
   - `review-workflow.md` の「自動処理に共通の決まり」の「拒否するツール」の行に、直す自動処理は `Edit`・`Write` を許すことを書き足す
 - [x] T054 [P] [US5] `p-w/skills/w-help/references/auth-config.md` の「エージェント用の認証」に、自動処理が発行する権限の組を足す。`p-w/skills/w-help/SKILL.md` の参照の表に `auto-workflow.md` を足す
 - [x] T055 [US5] `p-w/cli/tests/auto-workflow-template.test.ts` に、導入の説明に書いた変数・secret の名前が雛形と同じであることのテストを足す
-- [ ] T056 [US5] 試し用のリポで、w-onboarding の手順だけをたどって導入する。起動ラベルで PR ができることを確かめる。手順の抜けを直す
+- [x] T056 [US5] 試し用のリポで、w-onboarding の手順だけをたどって導入する。起動ラベルで PR ができることを確かめる。手順の抜けを直す
   - 始めから最初の起動までの時間を測り、30 分に収まるかを見る（SC-008）
   - リポは `gh repo create` で organization に作る。README と、落ちるテストを 1 つ持つ小さなコードを置く
   - 作る前に、`p-w/CONTRIBUTING.md` の「3. 試験環境」を読む
