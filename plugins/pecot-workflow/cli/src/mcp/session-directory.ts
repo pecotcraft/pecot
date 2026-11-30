@@ -97,6 +97,6 @@ export function resolveSessionDirectory(environment: Readonly<Record<string, str
   if (project !== undefined && valueOf(environment, 'COPILOT_PLUGIN_ROOT') === undefined) return moveOrUnusable('CLAUDE_PROJECT_DIR', project, cwd)
   return {
     kind: 'undetermined',
-    reason: `${UNDETERMINED_PREFIX}: the server was started in the plugin directory (${cwd}) and the host passed no session directory (COPILOT_SESSION_CWD); upgrade GitHub Copilot CLI to 1.0.106 or later, or start the server in the target repository`,
+    reason: `${UNDETERMINED_PREFIX}: the server was started in the plugin directory (${cwd}) and the host passed no session directory (COPILOT_SESSION_CWD); upgrade GitHub Copilot CLI to 1.0.106 or later, start the server in the target repository, or pass directory to the tool`,
   }
 }

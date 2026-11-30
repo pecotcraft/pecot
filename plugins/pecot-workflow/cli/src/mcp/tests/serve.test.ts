@@ -14,6 +14,7 @@ import { step, stepSync } from '../../../tests/_helpers/step.js'
 import { defineTool } from '../../commands/registry.js'
 import { exitWith, failWith } from '../../commands/tests/support.js'
 import { makeTemporaryDirectory } from '../../../../../../libs/workflow-core/tests/_helpers/temporary.js'
+import { createGitRepository } from '../../../../../../libs/workflow-core/tests/_helpers/git-repository.js'
 import { outcomeOf, structuredOf, toolOutcomeOf } from '../../../tests/_helpers/mcp-client.js'
 import { createMcpServer } from '../server.js'
 import { defaultDependencies, executeMcpServe, installStdoutGuard, runMcpServe } from '../serve.js'
@@ -401,6 +402,11 @@ function environmentOf(pluginRoot: string, session?: string): Record<string, str
   return { CLAUDE_PLUGIN_ROOT: pluginRoot, ...session !== undefined && { COPILOT_SESSION_CWD: session } }
 }
 
+// サーバが、directory の無い hello ツールの呼び出しの理由に足す案内
+function withHint(reason: string): string {
+  return `${reason}\n  call hello with directory: <absolute path of the target Git repository>`
+}
+
 const CWD_READ_REASON = 'cannot determine the target repository: cannot read the current directory: ENOENT: no such file or directory, uv_cwd'
 
 describe('executeMcpServe のセッションのディレクトリ', () => {
@@ -459,7 +465,7 @@ describe('executeMcpServe のセッションのディレクトリ', () => {
     const changeDirectory = vi.fn()
     const dependencies = { ...dependenciesOver(new PassThrough(), stderr, serverTransport), environment: environmentOf(pluginRoot), cwd: () => pluginRoot, changeDirectory }
     const code = stepSync('セッションのディレクトリ無しでサーバを起動する', () => executeMcpServe(() => dependencies))
-    const reason = `cannot determine the target repository: the server was started in the plugin directory (${pluginRoot}) and the host passed no session directory (COPILOT_SESSION_CWD); upgrade GitHub Copilot CLI to 1.0.106 or later, or start the server in the target repository`
+    const reason = `cannot determine the target repository: the server was started in the plugin directory (${pluginRoot}) and the host passed no session directory (COPILOT_SESSION_CWD); upgrade GitHub Copilot CLI to 1.0.106 or later, start the server in the target repository, or pass directory to the tool`
     const client = new AttachingClient({ name: 'test-client', version: '0.0.0' })
     await step('クライアントを接続する', async () => {
       await client.connect(clientTransport)
@@ -474,8 +480,8 @@ describe('executeMcpServe のセッションのディレクトリ', () => {
       expect(stderr.chunks).toEqual([`error: ${reason}\n`])
       expect(listed.tools.map(tool => tool.name)).toEqual(['slow', 'hello', 'noisy_bug', 'bug'])
       expect(result.isError).toBe(true)
-      expect(outcomeOf(result)).toEqual({ isError: true, detail: reason, warnings: [] })
-      expect(structuredOf(result)).toEqual({ kind: 'session-directory-unresolved', detail: reason })
+      expect(outcomeOf(result)).toEqual({ isError: true, detail: withHint(reason), warnings: [] })
+      expect(structuredOf(result)).toEqual({ kind: 'session-directory-unresolved', detail: withHint(reason) })
       expect(started).toEqual([])
       expect(changeDirectory).not.toHaveBeenCalled()
     })
@@ -505,7 +511,7 @@ describe('executeMcpServe のセッションのディレクトリ', () => {
     stepSync('起動・標準エラー出力・失敗の結果を比べる', () => {
       expect(code).toBe(0)
       expect(stderr.chunks).toEqual([`error: ${reason}\n`])
-      expect(outcomeOf(result)).toEqual({ isError: true, detail: reason, warnings: [] })
+      expect(outcomeOf(result)).toEqual({ isError: true, detail: withHint(reason), warnings: [] })
     })
   })
 
@@ -530,8 +536,39 @@ describe('executeMcpServe のセッションのディレクトリ', () => {
     stepSync('起動・標準エラー出力・失敗の結果・移動しないことを比べる', () => {
       expect(code).toBe(0)
       expect(stderr.chunks).toEqual([`error: ${CWD_READ_REASON}\n`])
-      expect(outcomeOf(result)).toEqual({ isError: true, detail: CWD_READ_REASON, warnings: [] })
+      expect(outcomeOf(result)).toEqual({ isError: true, detail: withHint(CWD_READ_REASON), warnings: [] })
       expect(changeDirectory).not.toHaveBeenCalled()
+    })
+  })
+
+  it.for([
+    { label: 'git の外の cwd', inGit: false, project: undefined },
+    { label: 'git の中の cwd', inGit: true, project: undefined },
+    { label: 'git の外の CLAUDE_PROJECT_DIR', inGit: true, project: 'outside' },
+  ])('移った後のセッションのディレクトリが git の外かを、サーバに渡す（$label）', async ({ inGit, project }) => {
+    await explains('セッションのディレクトリを扱う `executeMcpServe` のテストです。移った後のセッションのディレクトリが git の作業ツリーの外なら、`sessionDirectoryOutsideGit` としてサーバに渡すことを確認します。セッションのディレクトリは `CLAUDE_PROJECT_DIR` で、無ければ cwd です。')
+    const cwd = inGit ? createGitRepository() : makeTemporaryDirectory()
+    const outside = makeTemporaryDirectory()
+    const session = project === undefined ? cwd : outside
+    const received: (string | undefined)[] = []
+    const [clientTransport, serverTransport] = InMemoryTransport.createLinkedPair()
+    const dependencies: McpServeDependencies = {
+      ...dependenciesOver(new PassThrough(), fakeTarget(), serverTransport),
+      environment: project === undefined ? {} : { CLAUDE_PROJECT_DIR: outside },
+      cwd: () => cwd,
+      createServer: (options) => {
+        received.push(options.sessionDirectoryOutsideGit)
+        return createMcpServer(TOOLS, options)
+      },
+    }
+    const code = stepSync('サーバを起動する', () => executeMcpServe(() => dependencies))
+    const client = new AttachingClient({ name: 'test-client', version: '0.0.0' })
+    await step('クライアントを接続する', async () => {
+      await client.connect(clientTransport)
+    })
+    stepSync('サーバに渡したディレクトリを比べる', () => {
+      expect(code).toBe(0)
+      expect(received).toEqual([project === undefined && inGit ? undefined : session])
     })
   })
 

@@ -9,6 +9,7 @@ import { StdioServerTransport, serveStdio } from '@modelcontextprotocol/server/s
 import type { StdioServerHandle } from '@modelcontextprotocol/server/stdio'
 
 import { setChildStdin } from '@pecot/workflow-core/infra/child-stdin.js'
+import { gitToplevel } from '@pecot/workflow-core/infra/git.js'
 import { killRunningProcesses } from '@pecot/workflow-core/infra/process-run.js'
 import { createOutput } from '@pecot/workflow-core/commands-shared/output.js'
 import { UNDETERMINED_PREFIX, resolveSessionDirectory, unusableReason } from './session-directory.js'
@@ -105,7 +106,7 @@ export interface McpServeDependencies {
   readonly onShutdown: readonly (() => void)[]
   readonly signals: ProcessSignals
   /**
-  options.unavailableReason があるとき、サーバはどのツールの呼び出しにもその理由を返す（対象のリポを決められなかったとき）
+  options.unavailableReason か sessionDirectoryOutsideGit があるとき、サーバは directory の無い呼び出しに理由を返す
   */
   readonly createServer: (options: Readonly<McpServerOptions>) => McpServer
   readonly createTransport: (stdin: Readable, stdout: Writable) => Transport
@@ -227,27 +228,39 @@ export function defaultDependencies(): McpServeDependencies {
   }
 }
 
+type SessionTarget
+  = | { readonly kind: 'unavailable', readonly reason: string }
+    | { readonly kind: 'moved', readonly directory: string }
+
 /**
 対象のリポを見るディレクトリを決めて移る。決められない（cwd を読めない、判定の結果、移るのに失敗）ときは理由を返す
 */
-function moveToSessionDirectory(dependencies: Readonly<McpServeDependencies>): string | undefined {
+function moveToSessionDirectory(dependencies: Readonly<McpServeDependencies>): SessionTarget {
   let cwd: string
   try {
     cwd = dependencies.cwd()
   }
   catch (error: unknown) {
-    return `${UNDETERMINED_PREFIX}: cannot read the current directory: ${messageOf(error)}`
+    return { kind: 'unavailable', reason: `${UNDETERMINED_PREFIX}: cannot read the current directory: ${messageOf(error)}` }
   }
   const decision = resolveSessionDirectory(dependencies.environment, cwd)
-  if (decision.kind === 'stay') return undefined
-  if (decision.kind === 'undetermined') return decision.reason
+  if (decision.kind === 'stay') return { kind: 'moved', directory: cwd }
+  if (decision.kind === 'undetermined') return { kind: 'unavailable', reason: decision.reason }
   try {
     dependencies.changeDirectory(decision.directory)
-    return undefined
+    return { kind: 'moved', directory: decision.directory }
   }
   catch (error: unknown) {
-    return unusableReason(decision.variable, decision.value, decision.directory, messageOf(error))
+    return { kind: 'unavailable', reason: unusableReason(decision.variable, decision.value, decision.directory, messageOf(error)) }
   }
+}
+
+// directory の無い呼び出しが使うセッションのディレクトリ。projectRoot と同じく CLAUDE_PROJECT_DIR を先に見る
+function sessionOptions(target: SessionTarget, environment: Readonly<Record<string, string | undefined>>): Pick<McpServerOptions, 'unavailableReason' | 'sessionDirectoryOutsideGit'> {
+  if (target.kind === 'unavailable') return { unavailableReason: target.reason }
+  const fromEnvironment = environment['CLAUDE_PROJECT_DIR']
+  const session = fromEnvironment === undefined || fromEnvironment === '' ? target.directory : fromEnvironment
+  return gitToplevel({ cwd: session, stripGitEnvironment: true }) === undefined ? { sessionDirectoryOutsideGit: session } : {}
 }
 
 /**
@@ -266,9 +279,10 @@ export function executeMcpServe(buildDependencies: () => McpServeDependencies = 
   setChildStdin('ignore')
   try {
     // 移るのは起動の 1 回だけ。決められなくても起動し、ツールの呼び出しで理由を返す（起動に失敗したサーバは、ホストにはツールが無いように見える）
-    const unavailableReason = moveToSessionDirectory(dependencies)
-    if (unavailableReason !== undefined) reportTo(dependencies.stderr)(unavailableReason)
-    runMcpServe({ ...dependencies, createServer: options => dependencies.createServer({ ...options, unavailableReason }) })
+    const target = moveToSessionDirectory(dependencies)
+    if (target.kind === 'unavailable') reportTo(dependencies.stderr)(target.reason)
+    const session = sessionOptions(target, dependencies.environment)
+    runMcpServe({ ...dependencies, createServer: options => dependencies.createServer({ ...options, ...session }) })
     return 0
   }
   catch (error: unknown) {

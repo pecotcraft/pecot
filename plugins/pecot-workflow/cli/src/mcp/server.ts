@@ -1,11 +1,14 @@
 // TOOLS の全ツールを MCP のツールとして、テンプレートを resource として登録するサーバ。
 /* eslint-disable @typescript-eslint/prefer-readonly-parameter-types -- zod と SDK の型は readonly にできない */
+import path from 'node:path'
+
 import { McpServer } from '@modelcontextprotocol/server'
 import type { CallToolResult, StandardSchemaWithJSON } from '@modelcontextprotocol/server'
 import { z } from 'zod'
 
 import { CancelledError, InvalidValueError } from '@pecot/workflow-core/domain/errors.js'
 import { parseOwnerRepository } from '@pecot/workflow-core/domain/repository-resolver.js'
+import { gitToplevel } from '@pecot/workflow-core/infra/git.js'
 import { cancelledBy } from '@pecot/workflow-core/infra/process-run.js'
 import { AbortedError, createOutput } from '@pecot/workflow-core/commands-shared/output.js'
 import { exitCodeOfFailure } from '@pecot/workflow-core/commands-shared/failure.js'
@@ -18,15 +21,39 @@ import { readVersion } from '../version.js'
 import { toolAnnotationsOf } from './annotations.js'
 import { collectIo, standardOutputSchema, toAbortedResult, toolOutputSchema, toRejectedResult, toToolResult } from './result.js'
 import type { CollectedIo } from './result.js'
+import { UNDETERMINED_PREFIX, unusableReason } from './session-directory.js'
 import { readTemplate, TEMPLATE_MIME_TYPE, TEMPLATE_RESOURCES, templateResourceName, templateUri } from './templates.js'
 
 export const MCP_SERVER_NAME = 'pecot-workflow'
 
+/**
+呼び出しの間だけ作業ディレクトリと環境変数を変える先。既定は process
+*/
+export interface CallHost {
+  readonly cwd: () => string
+  /**
+  作業ディレクトリを移す。失敗したら投げる
+  */
+  readonly changeDirectory: (directory: string) => void
+  /**
+  呼び出しの初めに写し、終わりに写しへ戻す環境変数
+  */
+  readonly environment: Record<string, string | undefined>
+}
+
 export interface McpServerOptions {
   /**
-  対象のリポを決められなかった理由。あるとき、どのツールの呼び出しもコマンドを呼ばず、この理由を失敗（終了コード 1、kind は session-directory-unresolved）で返す。tools/list は変わらない
+  起動のときに対象のリポを決められなかった理由。あるとき、directory が絶対パスでない呼び出しはコマンドを呼ばず、この理由を失敗（終了コード 1、kind は session-directory-unresolved）で返す。tools/list は変わらない
   */
   readonly unavailableReason?: string | undefined
+  /**
+  セッションのディレクトリが git の作業ツリーの外のとき、そのディレクトリ。あるとき、directory の無い呼び出しは unavailableReason と同じく失敗で返す
+  */
+  readonly sessionDirectoryOutsideGit?: string | undefined
+  /**
+  directory の git の root へ移る先。省けば process
+  */
+  readonly host?: CallHost
   /**
   プログラムの誤り（報告できる失敗でも使い方の誤りでもない例外）と、それまでに集めた出力を、切り分けのために伝える先。結果は kind が other の失敗にする
   */
@@ -95,25 +122,117 @@ function prepare(definition: Readonly<ToolDefinition>, raw: unknown): Preparatio
 }
 
 // 対象のリポを決められなかったとき、コマンドを呼ばずに理由を失敗で返す
-function unavailableResult(reason: string): CallToolResult {
+function unresolvedResult(reason: string, kind: FailureKind): CallToolResult {
   const collected = collectIo()
   createOutput(false, collected.io).error(reason)
-  return toToolResult({ exitCode: 1, stdout: collected.stdout(), kind: 'session-directory-unresolved', errors: collected.errors() })
+  return toToolResult({ exitCode: 1, stdout: collected.stdout(), kind, errors: collected.errors() })
 }
 
 function unexpectedMessage(error: unknown): string {
   return error instanceof Error ? error.message : String(error)
 }
 
+const PROCESS_HOST: CallHost = {
+  cwd: () => process.cwd(),
+  changeDirectory: (directory) => {
+    process.chdir(directory)
+  },
+  // interface-env: none
+  environment: process.env,
+}
+
+type Target
+  = | { readonly kind: 'stay' }
+    | { readonly kind: 'move', readonly root: string }
+    | { readonly kind: 'unresolved', readonly reason: string, readonly failure: FailureKind }
+
+function withDirectoryHint(definition: Readonly<ToolDefinition>, reason: string, form: 'path' | 'absolute path'): string {
+  return `${reason}\ncall ${definition.name} with directory: <${form} of the target Git repository>`
+}
+
+// 起動のときに決められなかったなら、相対パスの起点のセッションのディレクトリも無い
+function unavailableReasonOf(definition: Readonly<ToolDefinition>, raw: unknown, options: Readonly<McpServerOptions>): string | undefined {
+  if (options.unavailableReason === undefined) return undefined
+  const directory = isRecord(raw) ? raw['directory'] : undefined
+  return typeof directory === 'string' && path.isAbsolute(directory) ? undefined : withDirectoryHint(definition, options.unavailableReason, 'absolute path')
+}
+
+/**
+コマンドを動かすリポを決める。directory があれば、その git の root を使う
+*/
+function targetOf(definition: Readonly<ToolDefinition>, directory: string | undefined, options: Readonly<McpServerOptions>): Target {
+  if (directory !== undefined) {
+    const root = gitToplevel({ cwd: directory, stripGitEnvironment: true })
+    return root === undefined ? { kind: 'unresolved', reason: `directory ${directory} is not in a Git repository`, failure: 'git-unresolved' } : { kind: 'move', root }
+  }
+  const outside = options.sessionDirectoryOutsideGit
+  return outside === undefined
+    ? { kind: 'stay' }
+    : { kind: 'unresolved', reason: withDirectoryHint(definition, `${UNDETERMINED_PREFIX}: the session directory ${outside} is not in a Git repository`, 'path'), failure: 'session-directory-unresolved' }
+}
+
+interface Entered {
+  readonly original: string | undefined
+  readonly environment: Readonly<Record<string, string | undefined>>
+}
+
+// root へ移り、CLAUDE_PROJECT_DIR を root にする。移れなければ理由を返す。環境変数は移らないときも写す（GitHubClient が .env を読み込むため）
+function enter(target: Target, host: CallHost): Entered | string {
+  const environment = { ...host.environment }
+  if (target.kind !== 'move') return { original: undefined, environment }
+  try {
+    const original = host.cwd()
+    host.changeDirectory(target.root)
+    Reflect.set(host.environment, 'CLAUDE_PROJECT_DIR', target.root)
+    return { original, environment }
+  }
+  catch (error: unknown) {
+    return unusableReason('directory', target.root, target.root, unexpectedMessage(error))
+  }
+}
+
+function restoreEnvironment(current: Record<string, string | undefined>, saved: Readonly<Record<string, string | undefined>>): void {
+  for (const name of Object.keys(current)) {
+    if (!Object.hasOwn(saved, name)) Reflect.deleteProperty(current, name)
+  }
+  for (const [name, value] of Object.entries(saved)) {
+    if (value === undefined) Reflect.deleteProperty(current, name)
+    else if (Reflect.get(current, name) !== value) Reflect.set(current, name, value)
+  }
+}
+
+// 戻せなくても（コマンドがセッションのディレクトリを消したときなど）、結果は変えずに報告だけする
+function leave(entered: Entered, host: CallHost, options: Readonly<McpServerOptions>, collected: CollectedIo): void {
+  restoreEnvironment(host.environment, entered.environment)
+  if (entered.original === undefined) return
+  try {
+    host.changeDirectory(entered.original)
+  }
+  catch (error: unknown) {
+    options.reportUnexpected?.(error, { stdout: collected.stdout(), stderr: collected.stderr() })
+  }
+}
+
 async function invoke(definition: Readonly<ToolDefinition>, raw: unknown, options: Readonly<McpServerOptions>, signal: Readonly<AbortSignal>): Promise<CallToolResult> {
-  if (options.unavailableReason !== undefined) return unavailableResult(options.unavailableReason)
   const collected = collectIo(signal)
+  const host = options.host ?? PROCESS_HOST
   let exitCode: number
   let message: string | undefined
   try {
+    const unavailable = unavailableReasonOf(definition, raw, options)
+    if (unavailable !== undefined) return unresolvedResult(unavailable, 'session-directory-unresolved')
     const preparation = prepare(definition, raw)
     if (preparation.kind === 'rejected') return toRejectedResult(preparation.message)
-    exitCode = await preparation.command.run(collected.io)
+    const target = targetOf(definition, preparation.command.directory, options)
+    if (target.kind === 'unresolved') return unresolvedResult(target.reason, target.failure)
+    const entered = enter(target, host)
+    if (typeof entered === 'string') return unresolvedResult(entered, 'session-directory-unresolved')
+    try {
+      exitCode = await preparation.command.run(collected.io)
+    }
+    finally {
+      leave(entered, host, options, collected)
+    }
   }
   catch (error: unknown) {
     if (error instanceof CancelledError) {
@@ -176,7 +295,7 @@ function partialData(definition: Readonly<ToolDefinition>, raw: Readonly<Record<
   return undefined
 }
 
-// コマンドは process.cwd()（起動のときに serve.ts が決めたセッションのディレクトリ）と .pecot/ の状態ファイルを読み書きするので、呼び出しは 1 件ずつ実行する。接続が複数あっても共有する
+// 呼び出しごとに cwd と環境変数を移し、コマンドは .pecot/ の状態ファイルも読み書きするので、呼び出しは 1 件ずつ実行する。接続が複数あっても共有する
 const sequence: { tail: Promise<boolean> } = { tail: Promise.resolve(true) }
 
 async function inSequence(signal: Readonly<AbortSignal>, options: Readonly<McpServerOptions>, task: () => Promise<CallToolResult>): Promise<CallToolResult> {
@@ -201,9 +320,10 @@ export const MCP_INSTRUCTIONS = [
   'Pass Issues and comments through issue_check, issue_dependency_check and issue_comment_check, then write them with the official tools (issue_write, issue_dependency_write, add_issue_comment, update_issue_comment).',
   'Pass a PR through pr_check, then write it with create_pull_request, update_pull_request or merge_pull_request.',
   'In a batch of Issues, blocked_by and {{issue:key}} point at another Issue by its key, the file name without the extension.',
+  'When the session directory is not in the target repository, pass the path of its clone in directory to every tool.',
 ].join(' ')
 
-// テンプレートはリポに依存しないので、unavailableReason のときも読める
+// テンプレートはリポに依存しないので、対象のリポを決められないときも読める
 function registerTemplates(server: McpServer): void {
   for (const template of TEMPLATE_RESOURCES) {
     const uri = templateUri(template)

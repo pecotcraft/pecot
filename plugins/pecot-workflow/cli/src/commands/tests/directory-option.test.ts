@@ -10,7 +10,7 @@ import { step, stepSync } from '../../../tests/_helpers/step.js'
 import { z } from 'zod'
 
 import { makeTemporaryDirectory } from '../../../../../../libs/workflow-core/tests/_helpers/temporary.js'
-import { DIRECTORY_DESCRIPTION, directorySchema } from '../directory-option.js'
+import { DIRECTORY_DESCRIPTION, directorySchema } from '@pecot/workflow-core/commands-shared/directory-option.js'
 import { defineTool } from '../registry.js'
 import { capture, exitWith } from './support.js'
 
@@ -21,6 +21,7 @@ const preflight = defineTool({
   title: 'Test tool',
   writes: { destructive: true, idempotent: false },
   description: '見本',
+  hasOwnDirectory: true,
   input: z.object({ directory: directorySchema }),
   output: z.strictObject({}),
   run: async (input) => {

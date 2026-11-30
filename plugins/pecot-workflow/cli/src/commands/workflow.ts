@@ -9,7 +9,7 @@ import { defineTool } from '@pecot/workflow-core/commands-shared/command-definit
 import type { ToolDefinition } from '@pecot/workflow-core/commands-shared/command-definition.js'
 import { commandHint, hinted, inputNameHint } from '@pecot/workflow-core/commands-shared/command-hint.js'
 import { stopWith } from '@pecot/workflow-core/commands-shared/command-stop.js'
-import { directorySchema } from './directory-option.js'
+import { directorySchema } from '@pecot/workflow-core/commands-shared/directory-option.js'
 import { parseOfficial } from './official-reads.js'
 import { COMMIT, settingNamesOf } from './official-reads-release.js'
 import { createOutput } from '@pecot/workflow-core/commands-shared/output.js'
@@ -72,6 +72,7 @@ const workflowInstallCommand = defineTool({
   title: 'Install workflow template',
   writes: { destructive: true, idempotent: false },
   description: 'Write a GitHub Actions workflow template of pecot into the repository',
+  hasOwnDirectory: true,
   input: z.strictObject({
     name: NAME_INPUT,
     check: z.boolean().default(false).describe('Write nothing; check that the file in the repository has the version of the bundled template'),
@@ -163,6 +164,7 @@ const workflowDoctorCommand = defineTool({
   name: 'workflow_doctor',
   title: 'Check workflow setup',
   description: 'Check that the repository has the workflow file and the settings it needs. The secrets and variables come from the workflow-doctor operation of github-ops in reads.settings; without it they are skipped',
+  hasOwnDirectory: true,
   input: z.strictObject({
     name: NAME_INPUT,
     directory: DIRECTORY_INPUT,

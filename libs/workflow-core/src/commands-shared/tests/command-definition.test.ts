@@ -1,10 +1,14 @@
 // defineTool が作る定義の形と、run・parse の振る舞いを確かめる。
+import { symlinkSync } from 'node:fs'
+import path from 'node:path'
+
 import { describe, expect, it } from 'vitest'
 import { step, stepSync } from '../../../tests/_helpers/step.js'
 import { explains } from '../../../tests/_helpers/explains.js'
 import { z } from 'zod'
 
 import { capture, exitWith } from '../../../tests/_helpers/captured-io.js'
+import { makeTemporaryDirectory } from '../../../tests/_helpers/temporary.js'
 import { defineTool, interfaceIdOf } from '../command-definition.js'
 
 describe('interfaceIdOf', () => {
@@ -37,10 +41,10 @@ describe('defineTool', () => {
     })
   })
 
-  it('全ツールに共通の repo を、入力に追加する', async () => {
-    await explains('全ツールに共通の `repo` 入力のテストです。定義の入力に `repo` が追加され、文字列の `repo` は受け付け、文字列でない `repo` は拒否することを確認します。')
+  it('全ツールに共通の repo と directory を、入力に追加する', async () => {
+    await explains('全ツールに共通の `repo` と `directory` の入力のテストです。定義の入力に `repo` と `directory` が追加され、文字列の `repo` は受け付け、文字列でない `repo` は拒否することを確認します。')
     stepSync('結果を確認する', () => {
-      expect(Object.keys(definition.input.shape)).toEqual(['issue_ref', 'comment_limit', 'repo'])
+      expect(Object.keys(definition.input.shape)).toEqual(['issue_ref', 'comment_limit', 'repo', 'directory'])
       expect(definition.input.safeParse({ issue_ref: 'a/b/1', repo: 'a/b' }).success).toBe(true)
       expect(definition.input.safeParse({ issue_ref: 'a/b/1', repo: 1 }).success).toBe(false)
     })
@@ -138,7 +142,7 @@ describe('defineTool', () => {
     }))
     stepSync('結果を確認する', () => {
       expect(own.hasOwnRepo).toBe(true)
-      expect(Object.keys(own.input.shape)).toEqual(['repo', 'name'])
+      expect(Object.keys(own.input.shape)).toEqual(['repo', 'name', 'directory'])
     })
     await step('ツールを実行する', async () => {
       await own.run({ repo: 'a/b', name: 'x' }, capture())
@@ -146,6 +150,61 @@ describe('defineTool', () => {
     stepSync('結果を確認する', () => {
       expect(received).toEqual([{ repo: 'a/b', name: 'x' }])
       expect(() => own.parse({ name: 'x', repo: 1 })).toThrow(z.ZodError)
+    })
+  })
+
+  it('hasOwnDirectory が true のツールは、共通の directory を追加せず、共通の repo だけを追加する', async () => {
+    await explains('自分の `directory` 入力を持つツール（`hasOwnDirectory` が `true`）のテストです。定義の入力に共通の `directory` が追加されず、共通の `repo` だけが追加され、ツール自身の `directory` が本体へそのまま渡されることを確認します。')
+    const received: unknown[] = []
+    const own = stepSync('ツールを用意する', () => defineTool({
+      name: 'worktree_add',
+      title: 'Test tool',
+      description: '',
+      hasOwnDirectory: true,
+      writes: { destructive: false, idempotent: false },
+      input: z.object({ directory: z.string() }),
+      output: z.strictObject({}),
+      run: async (input) => {
+        received.push(input)
+        return await exitWith(0)
+      },
+    }))
+    const prepared = stepSync('入力を解析する', () => own.parse({ directory: 'relative', repo: 'a/b' }))
+    await step('ツールを実行する', async () => {
+      await prepared.run(capture())
+    })
+    stepSync('結果を確認する', () => {
+      expect(own.hasOwnDirectory).toBe(true)
+      expect(Object.keys(own.input.shape)).toEqual(['directory', 'repo'])
+      expect(prepared.directory).toBe('relative')
+      expect(received).toEqual([{ directory: 'relative', repo: 'a/b' }])
+    })
+  })
+
+  it('共通の directory は実体パスに解いて parse の結果に持ち、無いディレクトリは拒否する', async () => {
+    await explains('全ツールに共通の `directory` の検証のテストです。あるディレクトリを渡した場合は実体パスに解いて `PreparedCommand` の `directory` に持ち、無いディレクトリを渡した場合は `ZodError` が発生することを確認します。')
+    const directory = makeTemporaryDirectory()
+    const link = stepSync('ディレクトリへのシンボリックリンクを作る', () => {
+      const link = path.join(makeTemporaryDirectory(), 'link')
+      // eslint-disable-next-line security/detect-non-literal-fs-filename -- 一時ディレクトリの下だけに作る
+      symlinkSync(directory, link)
+      return link
+    })
+    const prepared = stepSync('シンボリックリンクを渡して入力を解析する', () => definition.parse({ issue_ref: 'a/b/1', directory: link }))
+    stepSync('結果を確認する', () => {
+      expect(prepared.directory).toBe(directory)
+      expect(definition.parse({ issue_ref: 'a/b/1' }).directory).toBeUndefined()
+      expect(() => definition.parse({ issue_ref: 'a/b/1', directory: path.join(directory, 'missing') })).toThrow(z.ZodError)
+    })
+  })
+
+  it.for([
+    { label: 'hasOwnDirectory なしで directory を持つ', hasOwnDirectory: undefined, input: z.object({ directory: z.string() }), message: 'input の directory は全ツールに足す入力の予約名です' },
+    { label: 'hasOwnDirectory ありで directory を持たない', hasOwnDirectory: true, input: z.object({}), message: 'hasOwnDirectory のツールは input に directory が要ります' },
+  ])('$label 場合は、TypeError が発生する', async ({ hasOwnDirectory, input, message }) => {
+    await explains('ツールを定義する `defineTool` が、`input` の `directory` を検証する場合のテストです。`hasOwnDirectory` の印と `input` の `directory` の有無が合わない場合に、`TypeError` が発生することを確認します。')
+    stepSync('結果を確認する', () => {
+      expect(() => defineTool({ name: 'pr_show', title: 'Test tool', description: '', ...hasOwnDirectory !== undefined && { hasOwnDirectory }, input, output: z.strictObject({}), run: async () => await exitWith(0) })).toThrow(new TypeError(message))
     })
   })
 

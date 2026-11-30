@@ -139,7 +139,7 @@ describe('resolveSessionDirectory', () => {
   it('どちらの変数も存在しなければ（空文字を含む）、cwd を含めた理由で決められない', async () => {
     await explains('MCP サーバーが使うセッションのディレクトリを決める `resolveSessionDirectory` のテストです。`COPILOT_SESSION_CWD` と `CLAUDE_PROJECT_DIR` がどちらも未設定か空文字の場合は、作業ディレクトリを含む理由と `undetermined` を返すことを確認します。')
     const { pluginRoot } = stepSync('ディレクトリの配置を用意する', () => layout())
-    const reason = `cannot determine the target repository: the server was started in the plugin directory (${pluginRoot}) and the host passed no session directory (COPILOT_SESSION_CWD); upgrade GitHub Copilot CLI to 1.0.106 or later, or start the server in the target repository`
+    const reason = `cannot determine the target repository: the server was started in the plugin directory (${pluginRoot}) and the host passed no session directory (COPILOT_SESSION_CWD); upgrade GitHub Copilot CLI to 1.0.106 or later, start the server in the target repository, or pass directory to the tool`
     const result = stepSync('変数が未設定でセッションのディレクトリを決める', () => resolveSessionDirectory({ CLAUDE_PLUGIN_ROOT: pluginRoot }, pluginRoot))
     stepSync('未設定の場合の結果を比べる', () => {
       expect(result).toEqual({ kind: 'undetermined', reason })
