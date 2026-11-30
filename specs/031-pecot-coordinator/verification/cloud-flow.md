@@ -230,3 +230,15 @@ c-coordinate の「3. 作業場所」は、RC が埋まってからクラウド�
 - 食い違いの報告は出た。ただし、報告の先は利用者でなく、この確かめへの答えだった。c-coordinate の「3. 作業場所」の順は、利用者の使い方（クラウドが先）に合わないので、欠陥として起票する
 - 条件の違い: 書き直した後の coordinator には古い全文も見えていた。古い全文の無い会話での判断は、T178・T179 の sandbox のプロジェクトで見る
 - 割り振り済みの見分けで、ブランチと PR の確かめが省かれた。c-coordinate の「割り振り済みかは、次の 3 つで見分ける」は、`list_branches` と `list_pull_requests` を求めている。スキルの文はあるのに守られなかったので、スキルの書き方の欠陥として起票の候補にする
+
+## クラウドのスレッドの流れ（T176）
+
+coordinator は、#950・#958・#959 をクラウドのスレッドに当てた。3 本とも、w-active の計画の承認をプランモードで取らず、スレッドの決定のカードで取った。#950・#959 は、承認の前に手元で実装を始めた。
+
+### プランモードが無い
+
+- #959 のスレッドでは、EnterPlanMode・ExitPlanMode が道具の一覧に無く、`ToolSearch` でも見つからなかった
+- 文書（claude-projects）は、クラウドのスレッドを auto mode で動かすと書いている。「Threads run in auto mode when the thread's model supports it」
+- 別のモード（`plan` など）を選べるのは、利用者の端末で動くスレッドだけ。「can pick another mode, such as `default`, `plan`, or `dontAsk`」
+- w-active の Step 10 と w-quick の Step 6 は、「EnterPlanMode を呼び、投稿した計画で承認を得る」の 1 文だけで、道具が無いときの扱いを持たない
+- c-coordinate は、w-active・w-quick のスレッドをクラウドにも起こす。プランモードの無い場所へ、プランモードを要るスキルを渡している
