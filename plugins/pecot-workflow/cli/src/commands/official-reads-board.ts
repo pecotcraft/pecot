@@ -3,7 +3,7 @@
 import { z } from 'zod'
 
 import type { ReadCard } from './official-reads.js'
-import { referenceOf } from './official-reads.js'
+import { pageResult, referenceOf } from './official-reads.js'
 import { issueReferenceKey } from '@pecot/workflow-core/domain/reference-parser.js'
 
 const ITEM_FIELD = z.looseObject({
@@ -29,17 +29,16 @@ const BOARD_ITEM = z.looseObject({
   updated_at: z.string().optional(),
 })
 
-/**
-projects_list（method: list_project_items）の structuredContent。ページが残るかを pageInfo で見る
-*/
 const PAGE_INFO = z.looseObject({ hasNextPage: z.boolean() })
 
-export const PROJECT_ITEMS_PAGE = z.looseObject({
-  items: z.looseObject({
-    items: z.array(BOARD_ITEM).nullable().optional(),
-    pageInfo: PAGE_INFO.optional(),
-  }),
-})
+const ITEMS_PAGE = z.looseObject({ items: z.array(BOARD_ITEM).nullable().optional(), pageInfo: PAGE_INFO.optional() })
+
+const FLAT_ITEMS_PAGE = z.looseObject({ items: z.array(BOARD_ITEM).nullable(), pageInfo: PAGE_INFO.optional() })
+
+/**
+projects_list（method: list_project_items）の structuredContent か、content の text の JSON。ページが残るかを pageInfo で見る
+*/
+export const PROJECT_ITEMS_PAGE = pageResult('items', z.looseObject({ items: ITEMS_PAGE }), FLAT_ITEMS_PAGE)
 
 export type ProjectItem = z.infer<typeof BOARD_ITEM>
 

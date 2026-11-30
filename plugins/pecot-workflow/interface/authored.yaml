@@ -3058,6 +3058,9 @@ common_behaviors:
   - id: PW-COMMON-31
     pattern: ubiquitous
     statement: '常に、応答の `structuredContent` と同じ内容の JSON を、`content` の text にも載せます'
+  - id: PW-COMMON-32
+    pattern: event
+    statement: '`projects_list` の欄とアイテムの結果を `reads` に渡すと、`structuredContent` と `content` の text のどちらの形も受けます'
 common_mcp_output:
   fields:
     kind: '失敗の種別です。失敗のときだけ入ります。'

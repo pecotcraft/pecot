@@ -1,7 +1,9 @@
 // 公式の GitHub MCP の、ボードの一覧・ビュー・欄・ボード 1 つを読む結果の形。
-// 型付きの出力（{ method, projects: { projects, pageInfo } }）と、v2.3.0 の平らな形（{ projects, pageInfo }）の両方を受ける。
+// 型付きの出力（{ method, projects: { projects, pageInfo } }）と、content の text の形（{ projects, pageInfo }）を受ける。
 /* eslint-disable @typescript-eslint/prefer-readonly-parameter-types -- zod が推論する結果の型は readonly にできない */
 import { z } from 'zod'
+
+import { pageResult } from './official-reads.js'
 
 const PAGE_INFO = z.looseObject({ hasNextPage: z.boolean().optional() })
 
@@ -19,7 +21,7 @@ export type ReadProject = z.infer<typeof PROJECT>
 const PROJECT_PAGE = z.looseObject({ projects: z.array(PROJECT).nullable().optional(), pageInfo: PAGE_INFO.optional() })
 
 /**
-projects_list（method: list_projects）の structuredContent
+projects_list（method: list_projects）の structuredContent か、content の text の JSON
 */
 const FLAT_PROJECTS = z.looseObject({ projects: z.array(PROJECT).nullable(), pageInfo: PAGE_INFO.optional() })
 
@@ -70,7 +72,11 @@ export function viewNumbersOf(read: z.infer<typeof LIST_PROJECT_VIEWS>): readonl
   return (views ?? []).map(view => view.number)
 }
 
+const FIELDS_PAGE_INFO = z.looseObject({ pageInfo: PAGE_INFO.optional() })
+
+const FLAT_FIELDS_PAGE = z.looseObject({ fields: z.array(z.unknown()).nullable(), pageInfo: PAGE_INFO.optional() })
+
 /**
 list_project_fields の続きのページの有無。欄の中身は official-reads.ts の PROJECTS_LIST_FIELDS で読む
 */
-export const PROJECT_FIELDS_PAGE = z.looseObject({ fields: z.looseObject({ pageInfo: PAGE_INFO.optional() }) })
+export const PROJECT_FIELDS_PAGE = pageResult('fields', z.looseObject({ fields: FIELDS_PAGE_INFO }), FLAT_FIELDS_PAGE)
