@@ -32,7 +32,7 @@ pecot が GitHub の Issue の機能をどこまで扱うかを、次の 2 つ�
 | `supported` | `tool` | 属性でなく、ツールが書く項目（題・本文・状態・parent・blocked_by など）の MCP のツール名 |
 | `excluded` | `reason` | 外す理由。preview・GitHub が計算する・pecot の流れの外 など |
 
-### 写しを作り直す
+## 写しを作り直す
 
 写しの REST の版は、pecot の action が REST へ送る版と同じにします。版は `libs/workflow-core/src/infra/github/client.ts` の `DEFAULT_API_VERSION` です。`--api-version` を省くと、その版になります。
 
@@ -42,7 +42,7 @@ pnpm --dir actions exec tsx scripts/issue-surface-extract.ts --out ../plugins/pe
 
 PR の CI は写しだけを読み、GitHub には取りに行きません。
 
-### 定期の確かめ
+## 定期の確かめ
 
 `.github/workflows/issue-surface-drift.yml` が、GitHub の今のスキーマを写しと比べます。`.github/board-sync/` の Lambda の Scheduler が、毎時 dispatch します。
 
@@ -63,7 +63,7 @@ Tracker ができたら、「写しを作り直す」の手順で写しを作り
 `get_job_logs` で読むログに、書き込まずに予定の操作（`dry-run: would create …` など）が出ます。直した tracker-sync を確かめるときは、`ref` に作業ブランチを渡します。
 比べと Tracker の扱いの振る舞いは、`actions/tests/interface/tracker-sync-issue-surface.test.ts` が持ちます。
 
-### 網羅のテストが落ちたとき
+## 網羅のテストが落ちたとき
 
 `plugins/pecot-workflow/cli/tests/issue-coverage.test.ts` が、写しと担保の一覧を照らします。落ちたときは、メッセージの `id` ごとに次のように直します。
 
