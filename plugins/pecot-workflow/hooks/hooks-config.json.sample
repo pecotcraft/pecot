@@ -6,7 +6,6 @@
   "git-no-verify-check": false,
   "git-sync": false,
   "git-worktree-branch-check": true,
-  "exit-plan-remind": true,
   "reviewer-clone-allow": true,
   "session-start-common": true,
   "session-title": true,

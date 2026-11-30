@@ -26,7 +26,6 @@
       "hooks/lib/pre-tool-use/tmp-path-warner.sh",
       "hooks/lib/session-start-common.sh",
       "hooks/lib/session-start/git-sync.sh",
-      "hooks/post-tool-use-exit-plan-mode.sh",
       "hooks/pre-tool-use-bash.sh",
       "hooks/pre-tool-use-skill.sh",
       "hooks/session-start.sh",

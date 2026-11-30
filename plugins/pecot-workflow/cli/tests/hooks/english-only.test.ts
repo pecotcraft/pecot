@@ -164,13 +164,12 @@ function violations(): string[] {
 }
 
 describe('hooks がエージェントへ返す文言', () => {
-  it('走査の対象に、代表的なスクリプト・設定・テンプレが含まれる', async () => {
-    await explains('hooks の文言の走査対象のテストです。走査対象に、`gh-command-check.sh`・`hooks.json`・`exit-plan-comment-update.md` が含まれることを確認します。')
+  it('走査の対象に、代表的なスクリプトと設定が含まれる', async () => {
+    await explains('hooks の文言の走査対象のテストです。走査対象に、`gh-command-check.sh` と `hooks.json` が含まれることを確認します。')
     const names = stepSync('走査の対象を集める', () => new Set(targets().map(relative => path.basename(relative))))
     stepSync('代表的なファイルが含まれることを確かめる', () => {
       expect(names.has('gh-command-check.sh')).toBe(true)
       expect(names.has('hooks.json')).toBe(true)
-      expect(names.has('exit-plan-comment-update.md')).toBe(true)
     })
   })
 
