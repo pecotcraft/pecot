@@ -109,7 +109,8 @@ The MCP server returned HTTP 400 for this tool call. Server error detail: header
 
 ## プロジェクト指示の書き直し（T174）
 
-この節は、#987 の前の T174（値の表だけに書き直す）の記録。#987 で c-coordinate は値をプロジェクト指示から読まなくなり、T174・T175 は「表と流れの文を外し、外した後で割り振りを比べる」に変わった。新しい T174 は、2026-11-30 15:02 UTC に利用者がこのプロジェクトのプロジェクト指示を空にして済んだ。外した文は、下の「書き直す前の全文」と「書き直した案」の表のすべて。T175 は、pecot-c のリリースの後に確かめる。
+この節は、#987 の前の T174（値の表だけに書き直す）の記録。#987 で c-coordinate は値をプロジェクト指示から読まなくなり、T174・T175 は「表と流れの文を外し、外した後で割り振りを比べる」に変わった。新しい T174 は、2026-11-30 15:02 UTC に利用者がこのプロジェクトのプロジェクト指示を空にして済んだ。
+外した文は、下の「書き直す前の全文」と「書き直した案」の表のすべて。T175 は、pecot-c のリリースの後に確かめる。
 
 ### 書き直す前の全文
 
@@ -344,7 +345,19 @@ pecot-w・pecot-v・pecot-t は、スレッドが clone したリポの作業ツ
 
 ## このスレッドから sandbox を流す（T179）
 
-Issue #987 で、T179 は「pecot の値を書かないプロジェクト指示で」流すことに変わった。下の結果は、値の表がプロジェクト指示に残っていたときのもの。表を外した後で、同じ流れをもう一度流す。
+Issue #987 で、T179 は「pecot の値を書かないプロジェクト指示で」流すことに変わった。利用者が 2026-11-30 15:02 UTC にプロジェクト指示を空にした後、同じ流れをもう一度流した（15:16 UTC〜）。
+
+1. `sandbox-ops.yml` の diff（`801-qx52-d1`、run 46448381103）は、ずれ 1 件で失敗した。このリポの ruleset `main` だけ `required_review_thread_resolution` が `true` で、検証用は `false` だった。決まりは検証用を先に変える形だが、このリポが先に変わっていた
+2. 利用者が検証用の ruleset を同じ値にし、diff（`801-qx52-d2`、run 46450579379）は「ずれは 0 件」で成功した。この環境からは ruleset を書き換えられない（プロキシが拒み、公式の MCP に更新の道具が無い）
+3. 題に `[cuj 801-qx52]` を含む [pecot-sandbox#885](https://github.com/pecotcraft/pecot-sandbox/issues/885) を `issue_check` に通して作り、`pecot-status` を `Ready` にした
+4. `branch_check` に通し、`link-branch`（`801-qx52-lb1`、run 46450675095）で `claude/project-thread-3ogyy5/885` を作った。`session_start` の後、カードを `Active` にした
+5. `cuj-801/qx52.txt` を足して push し、`pr_check` に通して [pecot-sandbox#886](https://github.com/pecotcraft/pecot-sandbox/pull/886) を作った。カードを `In Review` にし、auto merge を入れた
+6. PR は 15:30:04 UTC にマージされ、#885 は 15:30:07 UTC に `completed` で閉じた。head は remote に残らなかった
+7. sweep は `dry-run: true`（`801-qx52-sw1`、run 46451060731）で #885 のカード 1 件だけを挙げ、`false`（`801-qx52-sw2`、run 46451171864）で片付けた
+
+結果は、下の CUJ 5 の表と同じ。プロジェクト指示に値が無くても、スレッドの流れは変わらなかった。スレッドは値をプロジェクト指示から読まず、リポの `.pecot/config/projects/*.json` から読むためだ。
+
+以下は、値の表がプロジェクト指示に残っていたときの 1 回目の記録。
 
 T178（sandbox を扱う別の claude.ai のプロジェクトを作る）は外した。2026-11-30 の利用者の決めで、確かめたいのは sandbox を操作できることで、別のプロジェクトは要らない。
 T179 は、coordinator が起こしたこのリポのクラウドのスレッド（#801 のスレッド）から、pecot-sandbox の Issue を着手からマージ・片付けまで流して確かめた（2026-11-30 14:39 UTC〜）。
