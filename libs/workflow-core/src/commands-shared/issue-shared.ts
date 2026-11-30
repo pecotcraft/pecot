@@ -21,8 +21,6 @@ issue comment のテンプレ検証失敗の終了コード。通信失敗・設
 */
 export const COMMENT_VALIDATION_EXIT_CODE = 3
 
-export const ISSUE_REF_DESCRIPTION = 'Issue reference (`owner/repo/N`, or the short form `N` in the repository of `repo`, or else of the git remote of the current directory)'
-
 // --- 終了の表し方 ---
 
 /**

@@ -9,9 +9,6 @@
 | `board-sync` | ボードの列と札を、判定どおりに直す | `pecot-board-sync.yml` |
 | `session-finish` | マージした PR の Issue を閉じ、待っていた Issue を動かす。ブランチは消さない | `pecot-board-sync.yml` |
 | `review-finish` | 自動レビューが止まったときだけ、PR にその旨を書く | `pecot-review.yml` |
-| `auto-gate` | 自動処理を進めるかと、その種類を決める | `pecot-auto.yml` |
-| `auto-start` | 自動処理を始め、続けるための文脈をファイルに書く | `pecot-auto.yml` |
-| `auto-finish` | 自動処理の結果のコメントを書き、待ちの Status を書いて起動ラベルを外す | `pecot-auto.yml` |
 | `release-check` | リリースを出す前に、alert・CHANGELOG・タグ・リリースするコミットを確かめる | なし（このリポの `release.yml`） |
 | `tracker-sync` | Dependabot の PR か security alert を、Tracker 1 件にそろえる | なし（このリポの `security-alerts.yml`・`dependabot-prs.yml`） |
 | `github-ops` | 公式の GitHub の MCP に手の無い操作を 1 つ行い、結果を `PECOT_RESULT` の行に出す | `pecot-github-ops.yml` |
@@ -28,7 +25,7 @@
 | `project-view` | `project`・`name`・`column`・`row` | `created`・`number`・`url` | App（Organization projects: write） |
 | `project-link` | `project`・`repo`（省くとこのリポ） | `project`・`repo`・`status`（`linked`・`already_linked`） | App（Organization projects: write・Contents: write） |
 | `repo-settings` | なし | `delete_branch_on_merge`・`default_branch`・`owner_type` | `GITHUB_TOKEN` |
-| `workflow-doctor` | `project`（省ける。ボードの番号） | `secrets`・`variables`（名前と `complete`）・`workflows`（置いた雛形の目印）・`trigger_label`（起動ラベルの名前）・`auto_project`（変数 `PECOT_AUTO_PROJECT` の値。空なら無い）。`project` を渡すと、`project_workflows`（`project` と、既定の自動化の `name`・`enabled`）か、読めなかった理由の `project_workflows_error` | App（Secrets: read・Variables: read。`project` を渡すと Organization の Projects: write も。GitHub は、ボードの自動化を書ける token にだけ返す） |
+| `workflow-doctor` | なし | `secrets`・`variables`（名前と `complete`）・`workflows`（置いた雛形の目印） | App（Secrets: read・Variables: read） |
 | `release-create` | `tag`・`sha`・`body`・`name`（省くとタグ）・`prerelease` | `id`・`tag`・`url` | App（Contents: write） |
 | `pr-attach` | `pr`・`branch`（`pecot-attach/<ID>`） | `pr`・`files`・`deleted_branches` | fine-grained PAT（アップロードと本文の書き換え）と `GITHUB_TOKEN`（ブランチの読み取りと削除） |
 | `markdown-render` | `branch`（`pecot-render/<ID>`） | `branch`・`sha`・`files`（`markdown`・`html` の組）・`deleted_branches` | `GITHUB_TOKEN`（Contents: write） |
@@ -70,7 +67,6 @@ inputs と outputs は、各 action の `action.yml` にあります。振る舞
 | `pecot-board-sync.yml` | variable `PECOT_BOARD_SYNC_APP_CLIENT_ID` と secret `PECOT_BOARD_SYNC_APP_PRIVATE_KEY`。または variable `PECOT_BOARD_SYNC_USE_PAT` と secret `PECOT_BOARD_SYNC_TOKEN` |
 | `pecot-review.yml` | secret `CLAUDE_CODE_OAUTH_TOKEN` か、variable `PECOT_AGENT_ANTHROPIC_*` の 4 つ |
 | `pecot-handoff.yml` | `pecot-review.yml` と同じ |
-| `pecot-auto.yml` | variable `PECOT_AGENT_APP_CLIENT_ID` と secret `PECOT_AGENT_APP_PRIVATE_KEY`。モデルの認証は `pecot-review.yml` と同じ |
 | `pecot-github-ops.yml` | variable `PECOT_AGENT_APP_CLIENT_ID` と secret `PECOT_AGENT_APP_PRIVATE_KEY`。`pr-attach` を使うときだけ、secret `PECOT_ATTACH_TOKEN`（fine-grained PAT）も要る |
 
 `PECOT_ATTACH_TOKEN` の fine-grained PAT は、次の条件で作ります。

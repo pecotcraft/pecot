@@ -28,7 +28,7 @@ PR が閉じた Issue は、PR の closing issues と、head ブランチの名�
 
 認証には、[自動レビューのワークフロー](review-workflow.md) の secret・変数をそのまま使います。自動レビューを入れたリポでは、雛形を置くだけで動きます。
 
-Claude の GitHub App は要りません。実行の `GITHUB_TOKEN` を claude-code-action に渡します。自動処理の鍵（`PECOT_AGENT_APP_*`）を置いても、投稿者は替わりません。
+Claude の GitHub App は要りません。実行の `GITHUB_TOKEN` を claude-code-action に渡します。github-ops の鍵（`PECOT_AGENT_APP_*`）を置いても、投稿者は替わりません。
 
 action は、`github_token` が空だと、OIDC の token を Claude の App の token に交換します。Anthropic の交換の窓口は、`pull_request_target` の token を拒みます（anthropics/claude-code-action#713）。
 

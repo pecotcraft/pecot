@@ -33,7 +33,6 @@ function input(over: Partial<BoardMoveInput> = {}): BoardMoveInput {
     hasStarted: false,
     hasPrerequisites: true,
     readiness: readinessOf('startable'),
-    labelWrittenByAutomation: false,
     available: { blocked: true, needsAttention: true, todo: true },
     ...over,
   }
@@ -177,15 +176,6 @@ describe('decideBoardMove の札', () => {
     })
   })
 
-  it('Needs Attention を自動処理が書いた場合は、Todo に戻さない', async () => {
-    await explains('札の `Needs Attention` を、自動処理が書いた場合のテストです。人の見直しを待っているため、`Todo` に戻さず `undefined` を返すことを確認します。')
-    const move = stepSync('`decide` を呼ぶ', () => decide({ column: 'Ready', label: 'Needs Attention', labelWrittenByAutomation: true }))
-
-    stepSync('結果を比べる', () => {
-      expect(move).toBeUndefined()
-    })
-  })
-
   it('前提を持たない Issue の Needs Attention は、Todo に戻さない', async () => {
     await explains('前提を持たない Issue の札が `Needs Attention` の場合のテストです。前提の判定とは関係がないため、`Todo` に戻さず `undefined` を返すことを確認します。')
     stepSync('`decide` を呼び、結果を比べる', () => {
@@ -226,7 +216,7 @@ describe('設定のキーの対応', () => {
     await explains('列と札の表示名の対応表（`COLUMN_CONFIG_KEYS`・`LABEL_CONFIG_KEYS`）のテストです。表示名が、設定ファイルのキー（`in_review` など）に対応づけられていることを確認します。')
     stepSync('結果を比べる', () => {
       expect(COLUMN_CONFIG_KEYS).toStrictEqual({ 'Blocked': 'blocked', 'In Review': 'in_review', 'Ready': 'ready' })
-      expect(LABEL_CONFIG_KEYS).toStrictEqual({ 'In Progress': 'in_progress', 'Needs Attention': 'needs_attention', 'Todo': 'todo' })
+      expect(LABEL_CONFIG_KEYS).toStrictEqual({ 'Needs Attention': 'needs_attention', 'Todo': 'todo' })
     })
   })
 })

@@ -13,7 +13,6 @@ import {
   configDirectory,
   configSourcePath,
   findConfigFor,
-  findConfigInRepository,
   findConfigsForRepository,
   getActiveConfigPath,
   listProjectConfigEntries,
@@ -500,34 +499,6 @@ describe('configSourcePath', () => {
     stepSync('読み込み元を比べる', () => {
       expect(paths.loaded).toBe(realpathSync(file))
       expect(paths.inMemory).toBeUndefined()
-    })
-  })
-})
-
-describe('findConfigInRepository', () => {
-  it('ルートを渡すと、CLAUDE_PROJECT_DIR と別のリポの設定から選ぶ', async () => {
-    await explains('渡したルートの `.pecot/config/projects` から設定を選ぶ `findConfigInRepository` のテストです。`CLAUDE_PROJECT_DIR` と別のルートを渡した場合に、そのルートの設定だけを候補にすることを確認します。')
-    const { projects } = stepSync('CLAUDE_PROJECT_DIR のプロジェクトを用意する', () => useProject())
-    const other = stepSync('別のルートに設定を 2 つ置く', () => {
-      writeProject(projects, 'own', ['acme/app'])
-      const root = makeTemporaryDirectory()
-      const directory = path.join(root, '.pecot', 'config', 'projects')
-      mkdirSync(directory, { recursive: true })
-      writeProject(directory, 'a', ['acme/app'])
-      writeProject(directory, 'b', ['acme/lib'])
-      return root
-    })
-    const results = stepSync('別のルートで設定を選ぶ', () => ({
-      byRepository: findConfigInRepository(other, TARGET),
-      byName: findConfigInRepository(other, TARGET, 'b'),
-      unknown: findConfigInRepository(other, TARGET, 'own'),
-      empty: findConfigInRepository(makeTemporaryDirectory(), TARGET),
-    }))
-    stepSync('選んだ結果を比べる', () => {
-      expect(results.byRepository).toMatchObject({ kind: 'found', found: { name: 'a' } })
-      expect(results.byName).toMatchObject({ kind: 'not-in-project', found: { name: 'b' } })
-      expect(results.unknown).toEqual({ kind: 'unknown-project', project: 'own' })
-      expect(results.empty).toEqual({ kind: 'none' })
     })
   })
 })

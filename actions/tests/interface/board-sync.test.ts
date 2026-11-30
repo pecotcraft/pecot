@@ -9,7 +9,7 @@ import { describe, expect, it } from 'vitest'
 import { main } from '../../src/board-sync.js'
 import { useIsolatedEnvironment } from '../../../libs/workflow-core/tests/_helpers/environment.js'
 import type { ResponseRule } from '../../../libs/workflow-core/tests/_helpers/fake-github/server.js'
-import { botResult, commentsFailure, commentsRule, humanResult, prerequisitesRule } from '../../../libs/workflow-core/tests/_helpers/prerequisites.js'
+import { prerequisitesRule } from '../../../libs/workflow-core/tests/_helpers/prerequisites.js'
 import type { IssueSpec } from '../../../libs/workflow-core/tests/_helpers/prerequisites.js'
 import { explains } from '../_helpers/explains.js'
 import { verifies } from '../_helpers/verifies.js'
@@ -198,48 +198,14 @@ describe('board sync', () => {
   it('前提がすべて済んだ Issue の Needs Attention を、Todo に戻す', async (context) => {
     await verifies(context, 'PA-BOARD-SYNC-08')
     await explains('`board-sync` の action のテストです。前提がすべて済んだ Issue の Status が `Needs Attention` の場合に、Status を `Todo` に戻すことを確認します。')
-    const result = await sync([rateLimit(100), board(item('PVTI_1', 1, 'Ready')), prerequisitesRule({ number: 1, label: 'Needs Attention', blockedBy: [done] }), commentsRule(1), write('PVTI_1', 'st1'), rateLimit(130)])
+    const result = await sync([rateLimit(100), board(item('PVTI_1', 1, 'Ready')), prerequisitesRule({ number: 1, label: 'Needs Attention', blockedBy: [done] }), write('PVTI_1', 'st1'), rateLimit(130)])
     expect(result.stderr).toBe(`set: Status of #1 to Todo\n${RATE_NOTE}`)
-  })
-
-  it.for(['question', 'failed', 'limit'])('bot が書いた最後の自動処理の結果が %s なら、前提が済んでも Needs Attention を Todo に戻さない', async (result, context) => {
-    await verifies(context, 'PA-BOARD-SYNC-32')
-    await explains(`\`board-sync\` の action のテストです。bot が書いた最後の自動処理の結果が \`${result}\` の場合に、前提が済んでいても \`Needs Attention\` を戻さないことを確認します。`)
-    const comments = [botResult('pr-created'), { body: '答えを書きました' }, botResult(result)]
-    const run = await sync([rateLimit(100), board(item('PVTI_1', 1, 'Ready')), prerequisitesRule({ number: 1, label: 'Needs Attention', blockedBy: [done] }), commentsRule(1, comments), rateLimit(130)])
-    expect(run.code).toBe(0)
-    expect(run.stderr).toBe(RATE_NOTE)
-    expect(writes(run)).toEqual([])
-  })
-
-  it('人が書いた自動処理の結果の目印は見ず、前提がすべて済んだ Issue の Needs Attention を Todo に戻す', async (context) => {
-    await verifies(context, 'PA-BOARD-SYNC-08')
-    await explains('`board-sync` の action のテストです。人が書いたコメントの目印を自動処理の結果と見なさず、前提がすべて済んだ Issue の Status を `Todo` に戻すことを確認します。')
-    const result = await sync([rateLimit(100), board(item('PVTI_1', 1, 'Ready')), prerequisitesRule({ number: 1, label: 'Needs Attention', blockedBy: [done] }), commentsRule(1, [humanResult('question')]), write('PVTI_1', 'st1'), rateLimit(130)])
-    expect(result.stderr).toBe(`set: Status of #1 to Todo\n${RATE_NOTE}`)
-  })
-
-  it('bot が書いた最後の自動処理の結果が人の対応を待たないものなら、Needs Attention を Todo に戻す', async (context) => {
-    await verifies(context, 'PA-BOARD-SYNC-08')
-    await explains('`board-sync` の action のテストです。bot が書いた最後の結果が `out-of-scope` のように人の対応を待たないものの場合に、Status を `Todo` に戻すことを確認します。')
-    const comments = [botResult('question'), botResult('out-of-scope')]
-    const result = await sync([rateLimit(100), board(item('PVTI_1', 1, 'Ready')), prerequisitesRule({ number: 1, label: 'Needs Attention', blockedBy: [done] }), commentsRule(1, comments), write('PVTI_1', 'st1'), rateLimit(130)])
-    expect(result.stderr).toBe(`set: Status of #1 to Todo\n${RATE_NOTE}`)
-  })
-
-  it('札が Needs Attention の Issue のコメントを読めないと、判定を出せない warning を出し、札を戻さない', async (context) => {
-    await verifies(context, 'PA-BOARD-SYNC-23')
-    await explains('`board-sync` の action のテストです。Status が `Needs Attention` の Issue のコメントを取得できない場合に、warning を出力し、Status を戻さないことを確認します。')
-    const result = await sync([rateLimit(100), board(item('PVTI_1', 1, 'Ready')), prerequisitesRule({ number: 1, label: 'Needs Attention', blockedBy: [done] }), commentsFailure(1), rateLimit(130)])
-    expect(result.code).toBe(0)
-    expect(result.stderr).toBe(`warning: could not judge #1: GitHub API error: 500\n${RATE_NOTE}`)
-    expect(writes(result)).toEqual([])
   })
 
   it('dry-run を true にすると、同じ文を dry-run の行で出し、ボードに書かない', async (context) => {
     await verifies(context, 'PA-BOARD-SYNC-09')
     await explains('`board-sync` の action のテストです。input の `dry-run` が `true` の場合に、移動の予定を `dry-run` の行として出力し、ボードには書き込まないことを確認します。')
-    const result = await sync([rateLimit(100), board(item('PVTI_1', 1, 'Ready'), item('PVTI_4', 4, 'Blocked')), prerequisitesRule({ number: 1, label: 'Needs Attention', blockedBy: [{ number: 5, state: 'CLOSED' }] }), commentsRule(1), prerequisitesRule({ number: 4 }), rateLimit(100)], { 'dry-run': 'true' })
+    const result = await sync([rateLimit(100), board(item('PVTI_1', 1, 'Ready'), item('PVTI_4', 4, 'Blocked')), prerequisitesRule({ number: 1, label: 'Needs Attention', blockedBy: [{ number: 5, state: 'CLOSED' }] }), prerequisitesRule({ number: 4 }), rateLimit(100)], { 'dry-run': 'true' })
     expect(result.code).toBe(0)
     expect(result.stderr).toBe(`dry-run: would move #1 Ready -> Blocked (blocked by #5 (closed without merge: #5))\ndry-run: would move #4 Blocked -> Ready (startable)\n${NO_POINTS_USED}`)
     expect(writes(result)).toEqual([])
@@ -248,7 +214,7 @@ describe('board sync', () => {
   it('dry-run で札を変える予定も、dry-run の行で出す', async (context) => {
     await verifies(context, 'PA-BOARD-SYNC-09')
     await explains('`board-sync` の action のテストです。input の `dry-run` が `true` の場合に、Status を変える予定も `dry-run` の行として出力し、ボードには書き込まないことを確認します。')
-    const result = await sync([rateLimit(100), board(item('PVTI_1', 1, 'Ready'), item('PVTI_3', 3, 'Ready')), prerequisitesRule({ number: 1, blockedBy: [{ number: 5, state: 'CLOSED' }] }), prerequisitesRule({ number: 3, label: 'Needs Attention', blockedBy: [done] }), commentsRule(3), rateLimit(100)], { 'dry-run': 'true' })
+    const result = await sync([rateLimit(100), board(item('PVTI_1', 1, 'Ready'), item('PVTI_3', 3, 'Ready')), prerequisitesRule({ number: 1, blockedBy: [{ number: 5, state: 'CLOSED' }] }), prerequisitesRule({ number: 3, label: 'Needs Attention', blockedBy: [done] }), rateLimit(100)], { 'dry-run': 'true' })
     expect(result.stderr).toBe(`dry-run: would move #1 Ready -> Blocked (blocked by #5 (closed without merge: #5))\ndry-run: would set Status of #1 to Needs Attention\ndry-run: would set Status of #3 to Todo\n${NO_POINTS_USED}`)
     expect(writes(result)).toEqual([])
   })

@@ -186,7 +186,6 @@
         "{workspaceRoot}/actions/templates/pecot-review.yml",
         "{workspaceRoot}/actions/templates/pecot-handoff.yml",
         "{workspaceRoot}/actions/templates/pecot-github-ops.yml",
-        "{workspaceRoot}/actions/templates/pecot-auto.yml",
         "{workspaceRoot}/.nx/nx-release/src/dependabot-plans.js",
         "{workspaceRoot}/.github/rulesets/*.json",
         "{workspaceRoot}/.github/board-sync/**/*",

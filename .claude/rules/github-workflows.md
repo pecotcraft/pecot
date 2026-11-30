@@ -59,10 +59,6 @@ step 名は英語で、Actions でよく使う形にする。Actions の画面�
   - 変数 `PECOT_DEPENDABOT_PRS_APP_CLIENT_ID`・`PECOT_SECURITY_ALERTS_APP_CLIENT_ID` が空の間は動かない
 - `pecot-board-sync.yml`: ボードの列と札を判定どおりに直す。`actions/templates/` の雛形の写しで、pecot の action だけ `./actions/<処理>` で呼ぶ
   - PR と Issue のイベントと、Scheduler（毎時）で起動する。変数 `PECOT_BOARD_SYNC_APP_CLIENT_ID` が空の間は動かない
-- `pecot-auto.yml`: 起動ラベル `pecot-auto` の付いた Issue を、w-auto で計画から PR まで進める。`actions/templates/` の雛形の写し
-  - pecot の action は `./actions/<処理>` で呼ぶ。作業ブランチに切り替えた後の Finish だけは、既定のブランチを `.pecot-actions` に置いて呼ぶ
-  - `pecot-auto:prepare`・`pecot-auto:allowed-tools` の囲みに、このリポのテストの準備と許可を書く。写しのテストと `sandbox-diff.sh` は、囲みの中を比べない
-  - 変数 `PECOT_AGENT_APP_CLIENT_ID` が空の間は、足りない設定を Issue に書くだけで動かない
 - `issue-surface-drift.yml`: GitHub の今のスキーマを Issue の機能の写しと比べ、差を Tracker 1 件に書き直してボードに載せる。差が無くなれば閉じる。
   Scheduler（毎時）だけが起こし、変数 `PECOT_ISSUE_SURFACE_DRIFT_APP_CLIENT_ID` が空の間は動かない
 - `release.yml` の push は、リリースの App のトークンで行う
