@@ -65,6 +65,13 @@ function page(cards: readonly Json[], hasNextPage = false): Json {
   return { items: { items: cards, pageInfo: { hasNextPage } } }
 }
 
+// list_project_items・list_project_fields の content の text の形。一覧と pageInfo が最上位に並ぶ
+function textPage(cards: readonly Json[], hasNextPage = false): Json {
+  return { items: cards, pageInfo: { hasNextPage } }
+}
+
+const TEXT_FIELDS = { fields: [WORKFLOW_FIELD, LANE_FIELD].map(field => ({ ...field, project_url: 'https://ghes.example.com/users/acme/projects/1' })), pageInfo: { hasNextPage: false } }
+
 function issueRead(number: number): Json {
   return { issue: { number, title: `Item ${String(number)}`, state: 'open', body: TASK_BODY, html_url: `https://ghes.example.com/acme/demo/issues/${String(number)}` } }
 }
@@ -250,6 +257,23 @@ describe('board_show', () => {
     await step('結果を確かめる', () => {
       expect(itemsOf(outcome).map(item => item['lane'])).toEqual([null, null, null, null, null, null])
       expect(outcome.structured['lanes']).toEqual([])
+    })
+  })
+
+  it('カードと欄の読み取りを content の text の形で渡すと、structuredContent の形と同じ board・lanes・mismatches を返す', async (context) => {
+    await verifies(context, 'PW-COMMON-32')
+    await explains('`reads.items` の各ページと `reads.fields` を `content` の text の形で渡した場合のテストです。`board`・`lanes`・`mismatches` が `structuredContent` の形と同じになり、最後のページの続きも読むことを確認します。')
+    useProject()
+    const structured = await show({ reads: { items: [page(CARDS.slice(0, 3), true), page(CARDS.slice(3))], fields: FIELDS, ...JUDGED_READS } })
+    const text = await show({ reads: { items: [textPage(CARDS.slice(0, 3), true), textPage(CARDS.slice(3))], fields: TEXT_FIELDS, ...JUDGED_READS } })
+    await step('2 つの形の結果を比べる', () => {
+      expect(text.isError).toBe(false)
+      expect(text.structured).toEqual(structured.structured)
+      expect(itemsOf(text).map(item => item['id'])).toEqual([1001, 1007, 1008, 1009, 1020, 1003])
+    })
+    const more = await show({ reads: { items: [textPage(CARDS.slice(0, 2), true)], fields: TEXT_FIELDS } })
+    await step('text の形の最後のページに続きがあるときの warning を確かめる', () => {
+      expect(more.structured['warnings']).toEqual(['the last page in reads.items has more pages: the board shows only the items read so far'])
     })
   })
 
