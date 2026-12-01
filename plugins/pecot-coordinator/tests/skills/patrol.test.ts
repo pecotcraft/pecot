@@ -42,7 +42,7 @@ describe('定期の巡回', () => {
       body = section(readPluginFile(SKILL), '定期の巡回')
     })
     await step('予定タスクを作る・直す・消す行が、すべてスレッドに行わせる文であることを確かめる', () => {
-      const lines = body.split('\n').filter(line => /`(create|update|delete)_trigger`/.test(line))
+      const lines = body.split('\n').filter(line => /`(?:create|update|delete)_trigger`/.test(line))
       expect(lines.length).toBeGreaterThan(0)
       for (const line of lines) expect(line).toContain('スレッド')
     })
