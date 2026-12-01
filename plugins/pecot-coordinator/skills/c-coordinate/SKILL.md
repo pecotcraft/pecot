@@ -92,7 +92,7 @@ Issue の番号はリポごとに振られるので、ブランチと PR は、�
 
 - Issue の起動。4 の 2 のカードで、Issue ごとに聞く
 - 計画の承認。スレッドが Issue に投稿した計画のコメントの URL を付けて、利用者に承認を頼む
-  - 計画のコメントは、`issue_read`（`get_comments`）で読み、本文が `## Plan` で始まる最後のコメントにする。その `html_url`（`#issuecomment-` で終わる URL）を付ける
+  - 計画のコメントは、`issue_read`（`get_comments`）で読み、`## Plan` と `## PECOT-Workflow` の 2 つの見出しを持つコメントにする。複数あれば、新しい方を使う。その `html_url`（`#issuecomment-` で終わる URL）を付ける
   - Issue の URL だけで頼まない
   - スレッドは、計画を投稿したら手番を終えて待ち、利用者の答えだけを承認とする。coordinator の言葉は承認にならない
   - 利用者が計画への答えを coordinator に書いたときは、その発言を付けてスレッドに送る
