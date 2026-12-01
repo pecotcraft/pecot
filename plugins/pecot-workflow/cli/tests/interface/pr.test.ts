@@ -7,9 +7,7 @@ import { describe, expect, it } from 'vitest'
 import { z } from 'zod'
 
 import { step } from '../_helpers/step.js'
-import { installFakeExecutable, prependToPath } from '../../../../../libs/workflow-core/tests/_helpers/fake-executables.js'
 import { useIsolatedEnvironment } from '../../../../../libs/workflow-core/tests/_helpers/environment.js'
-import { makeTemporaryDirectory } from '../../../../../libs/workflow-core/tests/_helpers/temporary.js'
 import { PR_TOOLS } from '../../src/commands/pr.js'
 import { explains } from '../_helpers/explains.js'
 import { verifies } from '../_helpers/verifies.js'
@@ -27,7 +25,6 @@ const THREAD_BRANCH = 'claude/project-thread-abc123'
 const TITLE = 'feat(demo): #12 見本の変更'
 const SCREENSHOT = 'CLI の出力の文を変えない変更のため撮らない'
 const CREATE = 'pecot-template://pr/create'
-const RELEASE = 'pecot-template://pr/release'
 const HEAD_SHA = '89abcdef0123456789abcdef0123456789abcdef'
 
 const BODY_BEFORE_CLOSES = `## Summary — 見本の変更を取り込む
@@ -52,30 +49,6 @@ const BODY_BEFORE_CLOSES = `## Summary — 見本の変更を取り込む
 `
 
 const VALID_BODY = `${BODY_BEFORE_CLOSES}\nCloses #12\n`
-
-const RELEASE_BODY = `## Summary — v0.5.0 の公開
-
-利用者に届く変更の要点
-
-## Changes — CHANGELOG 転記
-
-- 変更1
-- 変更2
-
-## Migration — なし
-
-なし
-
-## Changes
-
-なし
-
-## Verified — 全項目確認済み
-
-- **CHANGELOG.md** — 該当バージョン節の更新を確認
-- **テスト** — run-tests.sh --scope=all で通過を確認
-- **ドキュメント** — 更新不要と判断
-`
 
 const PROBLEMS = z.array(z.record(z.string(), z.unknown()))
 
@@ -193,20 +166,6 @@ function readIssue(isEpic: boolean): Record<string, unknown> {
   return { issue: { number: 12, html_url: `https://${HOST}/acme/demo/issues/12`, issue_type: isEpic ? 'Epic' : 'Task' } }
 }
 
-function installNx(projects: Readonly<Record<string, { readonly root: string, readonly tags: readonly string[] }>>): void {
-  const nodes = Object.fromEntries(Object.entries(projects).map(([name, data]) => [name, { data }]))
-  const bin = makeTemporaryDirectory('pecot-nx-')
-  installFakeExecutable(bin, 'nx', `file="\${2#--file=}"\nprintf '%s' '${JSON.stringify({ graph: { nodes } })}' > "$file"\n`)
-  prependToPath(bin)
-}
-
-const NX_OPTIONS: WorkspaceOptions = {
-  commits: [{ message: 'nx', files: { 'nx.json': '{}\n' } }],
-  branch: BRANCH,
-  branches: [{ name: BRANCH, commits: [{ message: 'change', files: { 'plugins/pecot-workflow/a.txt': 'x\n' } }] }],
-  config: { releaseType: 'nx' },
-}
-
 describe('pr_check', () => {
   describe('create・update の値', () => {
     it('push 済みのブランチで決まりに合う create の値を渡すと、GitHub を読み書きせずに problem の無い結果を返す', async (context) => {
@@ -240,13 +199,13 @@ describe('pr_check', () => {
       })
     })
 
-    it('同梱に無い PR のテンプレートを指定すると、同梱の 2 つを候補に添えて unknown-template の problem を返す', async (context) => {
+    it('同梱に無い PR のテンプレートを指定すると、同梱の create を候補に添えて unknown-template の problem を返す', async (context) => {
       await verifies(context, 'PW-PR-CHECK-02')
-      await explains('`pecot-template://pr/` で始まるが同梱に存在しないテンプレートを指定するテストです。`create` と `release` を候補に含む `unknown-template` の問題を返すことを確認します。')
+      await explains('`pecot-template://pr/` で始まるが同梱に存在しないテンプレートを指定するテストです。同梱の `create` だけを候補に含む `unknown-template` の問題を返すことを確認します。')
       const workspace = pushedBranch()
       const outcome = await check(workspace, createArguments({ template: 'pecot-template://pr/unknown' }))
       await step('結果を確かめる', () => {
-        expect(problemsOf(outcome)).toStrictEqual([expect.objectContaining({ field: 'template', code: 'unknown-template', candidates: [CREATE, RELEASE] })])
+        expect(problemsOf(outcome)).toStrictEqual([expect.objectContaining({ field: 'template', code: 'unknown-template', candidates: [CREATE] })])
       })
     })
 
@@ -366,39 +325,13 @@ describe('pr_check', () => {
       })
     })
 
-    it('リリース PR の値を渡すと、base を release_branch に照らし、Issue と画像の決まりを当てない', async (context) => {
+    it('開発ブランチから release_branch への PR の値を渡すと、Issue と画像の決まりを当てない', async (context) => {
       await verifies(context, 'PW-PR-CHECK-14')
-      await explains('`release` のテンプレートで、開発ブランチから `release_branch` へのリリース PR の値を渡すテストです。`Closes` と画像を求めず、問題の無い結果を返すことを確認します。')
+      await explains('開発ブランチの `main` から `release_branch` の `release` への PR の値を渡すテストです。本文に `Closes` と画像が無く、`screenshot` を省いた場合に、問題の無い結果を返すことを確認します。')
       const workspace = openWorkspace({ config: { releaseBranch: 'release' } })
-      const outcome = await check(workspace, createArguments({ title: 'release: v0.5.0', head: 'main', base: 'release', body: RELEASE_BODY, template: RELEASE, screenshot: undefined }))
+      const outcome = await check(workspace, createArguments({ title: 'chore: v0.5.0 を公開する', head: 'main', base: 'release', body: BODY_BEFORE_CLOSES, screenshot: undefined }))
       await step('結果を確かめる', () => {
         expect(outcome.structured).toStrictEqual({ problems: [] })
-      })
-    })
-
-    it('リリース PR の base が release_branch と違うと、release_branch を候補に base-mismatch の problem を返す', async (context) => {
-      await verifies(context, 'PW-PR-CHECK-14')
-      await explains('`release` のテンプレートで、`base` に `release_branch` と異なるブランチを渡すテストです。`release` を候補に含む `base-mismatch` の問題を返すことを確認します。')
-      const workspace = openWorkspace({ config: { releaseBranch: 'release' }, branches: [{ name: 'other' }] })
-      const outcome = await check(workspace, createArguments({ title: 'release: v0.5.0', head: 'main', base: 'other', body: RELEASE_BODY, template: RELEASE, screenshot: undefined }))
-      await step('結果を確かめる', () => {
-        expect(problemsOf(outcome)).toStrictEqual([expect.objectContaining({ field: 'base', code: 'base-mismatch', candidates: ['release'] })])
-      })
-    })
-
-    it('nx を使うリポで題の scope が変更した nx のプロジェクトと違うと、期待する scope を候補に title-scope の problem を返す', async (context) => {
-      await verifies(context, 'PW-PR-CHECK-15')
-      await explains('nx を使うリポで、`plugins/pecot-workflow` を変更したブランチの題の scope に `pecot` を渡すテストです。`p-w` を候補に含む `title-scope` の問題を返すことを確認します。')
-      installNx({ 'pecot-workflow': { root: 'plugins/pecot-workflow', tags: ['scope:p-w'] } })
-      const workspace = openWorkspace(NX_OPTIONS)
-      const outcome = await check(workspace, createArguments({ title: 'feat(pecot): #12 見本の変更' }))
-      await step('結果を確かめる', () => {
-        expect(problemsOf(outcome)).toStrictEqual([{
-          field: 'title',
-          code: 'title-scope',
-          message: 'PR title scope must be p-w (given: pecot; computed from the tags of the changed nx projects)',
-          candidates: ['p-w'],
-        }])
       })
     })
   })

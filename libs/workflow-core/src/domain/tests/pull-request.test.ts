@@ -80,46 +80,39 @@ describe('hasClosingReference', () => {
 })
 
 describe('isReleasePullRequest', () => {
-  it('テンプレートが release の場合は、リリース PR と判定する', async () => {
-    await explains('リリース PR かどうかを判定する、`isReleasePullRequest` のテストです。テンプレートが `release` の場合に、ブランチにかかわらず `true` を返すことを確認します。')
-    stepSync('isReleasePullRequest を呼び、結果を比べる', () => {
-      expect(isReleasePullRequest('release', 'x', 'y', 'develop', 'main')).toBe(true)
-    })
-  })
-
   it('develop から release のブランチへの PR は、リリース PR と判定する', async () => {
     await explains('リリース PR かどうかを判定する、`isReleasePullRequest` のテストです。head が develop のブランチ、base が release のブランチの場合に、`true` を返すことを確認します。')
     stepSync('isReleasePullRequest を呼び、結果を比べる', () => {
-      expect(isReleasePullRequest('default', 'main', 'develop', 'develop', 'main')).toBe(true)
+      expect(isReleasePullRequest('main', 'develop', 'develop', 'main')).toBe(true)
     })
   })
 
   it('head が develop のブランチでない場合は、リリース PR と判定しない', async () => {
     await explains('リリース PR かどうかを判定する、`isReleasePullRequest` のテストです。head が develop のブランチでない場合に、`false` を返すことを確認します。')
     stepSync('isReleasePullRequest を呼び、結果を比べる', () => {
-      expect(isReleasePullRequest('default', 'main', 'feat/x', 'develop', 'main')).toBe(false)
+      expect(isReleasePullRequest('main', 'feat/x', 'develop', 'main')).toBe(false)
     })
   })
 
   it('base が release のブランチでない場合は、リリース PR と判定しない', async () => {
     await explains('リリース PR かどうかを判定する、`isReleasePullRequest` のテストです。base が release のブランチでない場合に、`false` を返すことを確認します。')
     stepSync('isReleasePullRequest を呼び、結果を比べる', () => {
-      expect(isReleasePullRequest('default', 'develop', 'develop', 'develop', 'main')).toBe(false)
+      expect(isReleasePullRequest('develop', 'develop', 'develop', 'main')).toBe(false)
     })
   })
 
   it('release のブランチが未設定か空の場合は、リリース PR と判定しない', async () => {
     await explains('リリース PR かどうかを判定する、`isReleasePullRequest` のテストです。release のブランチが `undefined` または空文字の場合に、`false` を返すことを確認します。')
     stepSync('isReleasePullRequest を呼び、結果を比べる', () => {
-      expect(isReleasePullRequest('default', 'main', undefined, undefined, undefined)).toBe(false)
-      expect(isReleasePullRequest('default', '', '', '', '')).toBe(false)
+      expect(isReleasePullRequest('main', undefined, undefined, undefined)).toBe(false)
+      expect(isReleasePullRequest('', '', '', '')).toBe(false)
     })
   })
 
   it('head と develop が未設定でも、base が release のブランチの場合は、リリース PR と判定する', async () => {
     await explains('リリース PR かどうかを判定する、`isReleasePullRequest` のテストです。head と develop のブランチが未設定で、base が release のブランチの場合に、`true` を返すことを確認します。')
     stepSync('isReleasePullRequest を呼び、結果を比べる', () => {
-      expect(isReleasePullRequest('default', 'main', undefined, undefined, 'main')).toBe(true)
+      expect(isReleasePullRequest('main', undefined, undefined, 'main')).toBe(true)
     })
   })
 })
@@ -274,14 +267,14 @@ describe('decidePullRequestBase', () => {
   ])('$name の場合は、渡された base をそのまま使い、スタックに登録しない', async ({ name, reading }) => {
     await explains(`PR の base を決める、\`decidePullRequestBase\` のテストです。${name}の場合に、渡された base をそのまま使い、スタックに登録しないことを確認します。`)
     stepSync('結果を比べる', () => {
-      expect(decide(reading, 'develop')).toEqual({ kind: 'use', base: 'develop', stackOn: undefined, stackedBase: undefined, isLowerMerged: false })
+      expect(decide(reading, 'develop')).toEqual({ kind: 'use', base: 'develop', stackOn: undefined, stackedBase: undefined })
     })
   })
 
   it('スタックの記録があり、親 PR が開いている場合は、親ブランチを base にして、その PR のスタックに登録する', async () => {
     await explains('PR の base を決める、`decidePullRequestBase` のテストです。スタックの記録があり、親 PR が開いている場合に、親ブランチを base に使い、その PR のスタックに登録することを確認します。')
     stepSync('結果を比べる', () => {
-      expect(decide(STACKED, 'feat/a/11', lower('OPEN'))).toEqual({ kind: 'use', base: 'feat/a/11', stackOn: 21, stackedBase: 'feat/a/11', isLowerMerged: false })
+      expect(decide(STACKED, 'feat/a/11', lower('OPEN'))).toEqual({ kind: 'use', base: 'feat/a/11', stackOn: 21, stackedBase: 'feat/a/11' })
     })
   })
 
@@ -291,7 +284,7 @@ describe('decidePullRequestBase', () => {
   ])('親 PR がマージ済みで $name を渡した場合は、開発ブランチを base にして、スタックに登録しない', async ({ name, base }) => {
     await explains(`PR の base を決める、\`decidePullRequestBase\` のテストです。親 PR がマージ済みの場合に、${name}を渡しても、開発ブランチを base に使い、スタックに登録しないことを確認します。`)
     stepSync('結果を比べる', () => {
-      expect(decide(STACKED, base, lower('MERGED'))).toEqual({ kind: 'use', base: 'develop', stackOn: undefined, stackedBase: 'feat/a/11', isLowerMerged: true })
+      expect(decide(STACKED, base, lower('MERGED'))).toEqual({ kind: 'use', base: 'develop', stackOn: undefined, stackedBase: 'feat/a/11' })
     })
   })
 
@@ -322,7 +315,7 @@ describe('decidePullRequestBase', () => {
   it('記録の base でも開発ブランチでもない base は、そのまま返し、内容の検証に任せる', async () => {
     await explains('PR の base を決める、`decidePullRequestBase` のテストです。記録の base でも開発ブランチでもない base を渡した場合に、止めずにそのまま使い、エラーの判断を内容の検証に任せることを確認します。')
     stepSync('結果を比べる', () => {
-      expect(decide(STACKED, 'main', lower('OPEN'))).toEqual({ kind: 'use', base: 'main', stackOn: undefined, stackedBase: 'feat/a/11', isLowerMerged: false })
+      expect(decide(STACKED, 'main', lower('OPEN'))).toEqual({ kind: 'use', base: 'main', stackOn: undefined, stackedBase: 'feat/a/11' })
     })
   })
 })

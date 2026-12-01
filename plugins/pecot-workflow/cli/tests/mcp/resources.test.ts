@@ -27,7 +27,6 @@ const TEMPLATES: readonly { readonly kind: TemplateKind, readonly name: string }
   { kind: 'issue', name: 'tracker' },
   { kind: 'issue', name: 'task-implement' },
   { kind: 'pr', name: 'create' },
-  { kind: 'pr', name: 'release' },
 ]
 
 const opened: ConnectedClient[] = []
@@ -71,8 +70,8 @@ describe('instructionsOf', () => {
 })
 
 describe('resources/list', () => {
-  it('一覧を読むと、12 本のテンプレートの URI・名前・Markdown の MIME 型を返す', async () => {
-    await explains('テンプレートの一覧を取得する（`resources/list`）テストです。12 本のテンプレートの URI・名前・MIME 型（`text/markdown`）が返り、すべてに説明が付いていることを確認します。')
+  it('一覧を読むと、11 本のテンプレートの URI・名前・Markdown の MIME 型を返す', async () => {
+    await explains('テンプレートの一覧を取得する（`resources/list`）テストです。11 本のテンプレートの URI・名前・MIME 型（`text/markdown`）が返り、すべてに説明が付いていることを確認します。')
     const { client } = await step('サーバへつなぐ', async () => await connect())
     const { resources } = await step('テンプレートの一覧を取る', async () => await client.listResources())
     stepSync('一覧を比べる', () => {

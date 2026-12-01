@@ -20,8 +20,6 @@ environment:
     effect: '絶対パスで、`CLAUDE_PLUGIN_DATA` と `PLUGIN_DATA` のどちらも使えないときに、`<値>/pecot/pecot-workflow` がデータディレクトリになります。`HOME` より先に使います。'
   - name: HOME
     effect: 'データディレクトリの最後の候補です。絶対パスで、ほかの変数がどれも使えないときに、`<値>/.local/share/pecot/pecot-workflow` がデータディレクトリになります。どの変数も使えないときは、データディレクトリを決められません。'
-  - name: PATH
-    effect: 'git の toplevel の下に `node_modules/.bin/nx` が無いときに、nx の実行ファイルを順に探す場所です。空の要素は、今のディレクトリとして扱います。変数が無いときは、`/bin:/usr/bin` を探します。'
 entries:
   PW-BOARD-CHECK:
     summary: '公式の MCP の `projects_write`（`update_project_item`）に渡す値を、書く前に pecot の決まりに照らします。GitHub を読み書きしません。'
@@ -604,15 +602,14 @@ entries:
       - '値を受けて、決まりに外れた所を `problems` に返します。GitHub を読み書きしません。読み取りが要る決まりは、`reads` の結果で照らします。'
       - '同梱のテンプレートを指すと、本文をテンプレートの見出しと書き方に照らします。テンプレートの先頭の案内のコメントと frontmatter が本文に残っていれば、それも返します。'
       - '差し替えたテンプレートを指すときと、テンプレートを省くときは、本文に見出しの決まりを当てません。'
-      - '`create` では `title`・`head`・`base` が要ります。`update` では `pullNumber` と、その PR の `reads.pull_request` が要ります。`update` で省いた `title`・`base` は、`reads.pull_request` の値で照らします。'
+      - '`create` では `title`・`head`・`base` が要ります。`update` では `pullNumber` と、その PR の `reads.pull_request` が要ります。`update` で省いた `base` は、`reads.pull_request` の値で照らします。'
       - '本文が Issue を閉じず（GitHub が認める 9 つの語か `owner/repo#N`）、ブランチの名前に Issue の番号があれば、`reads.issue` でその Issue を見ます。Epic でなければ、`Closes #N` を候補に `missing-closes` を返します。'
       - '番号の空いた `Closes #` の行が本文に残っていれば、`empty-closes` を返します。'
       - '`create` で、作業ディレクトリに `.pecot/state/.pecot-base` があり、head の末尾に Issue の番号が無いか番号が 0 なら、`head-issue` を返します。リリース PR と fork の head には当てません。'
       - '同梱の `create` のテンプレートで、Summary に画像が無く `screenshot` も空なら、`screenshot` の項目を返します。'
       - 'head が今のブランチなら、作業ディレクトリの `.pecot/state/.pecot-base` を読みます。スタックの記録があれば、`reads.pull_requests` の親 PR から base を決めます。親 PR が開いていれば親ブランチ、マージ済みなら開発ブランチです。'
       - 'スタックの記録が無ければ、base は開発ブランチです。head が今のブランチでなく、記録を読めないときは、base を照らしません。'
-      - 'リリース PR は、base を `release_branch` に照らし、Issue・画像・題の scope を見ません。リリース PR とは、同梱の `release` のテンプレートの PR か、開発ブランチから `release_branch` への PR です。'
-      - 'nx を使うリポでは、題の scope を、変更した nx のプロジェクトの scope と比べます。nx のプロジェクトか差分を読めないときは、題の scope を照らさず、`warnings` に入れます。'
+      - 'リリース PR とは、開発ブランチから `release_branch` への PR です。Issue・画像の決まりを当てません。'
       - '`create` では、push していないか remote とずれたブランチ、変更したファイル、stash の項目を返します。スタックして remote とずれたブランチの直し方は、親 PR と remote の先頭から決めます。'
       - '`merge` では、`reads.pull_request` の PR が開いていて、下書きでなく、衝突していないことを照らします。`expectedHeadSha` が PR の先頭と違えば、`head-moved` を返します。'
       - '`merge` で base が開発ブランチでも `release_branch` でもなければ、`reads.pull_requests` を見ます。base を head に持つ開いた PR が無いことを照らします。'
@@ -635,7 +632,7 @@ entries:
       - kind: content-invalid
         when: 'base の記録の形が誤っています。'
       - kind: repo-setting-missing
-        when: '`develop_branch` が未設定です。リリース PR では `release_branch` が未設定のときです。'
+        when: '`develop_branch` が未設定です。'
       - kind: invalid-input
         when: '引数の形が誤っています。`method` が `create`・`update`・`merge` でないときを含みます。'
       - kind: project-root-not-found
@@ -652,9 +649,6 @@ entries:
       - target: git
         kind: read
         what: '`git status`・`git stash list`・追跡参照との差を読みます。スタックして remote とずれたときは、親ブランチの remote の先頭を問い合わせます。'
-      - target: process
-        kind: read
-        what: 'nx を使うリポでは、`nx graph` でプロジェクトを読みます。'
     prerequisites: []
     idempotent: true
     examples:
@@ -667,7 +661,7 @@ entries:
           base: main
           template: pecot-template://pr/create
           body: '## Summary'
-        note: '本文と base と題を照らし、外れた所を `problems` に返します。'
+        note: '本文と base を照らし、外れた所を `problems` に返します。'
       - arguments:
           method: merge
           owner: acme
@@ -720,10 +714,7 @@ entries:
         statement: 'スタックの記録が無い間、base を開発ブランチに照らします'
       - id: PW-PR-CHECK-14
         pattern: event
-        statement: 'リリース PR の値を受けると、base を `release_branch` に照らし、Issue と画像の決まりを当てません'
-      - id: PW-PR-CHECK-15
-        pattern: unwanted
-        statement: 'もし nx を使うリポで、題の scope が変更した nx のプロジェクトの scope と違うなら、期待する scope を候補に `title-scope` を返します'
+        statement: '開発ブランチから `release_branch` への PR の値を受けると、Issue と画像の決まりを当てません'
       - id: PW-PR-CHECK-16
         pattern: event
         statement: '`create` で、push していないブランチ、変更したファイル、stash があると、それぞれの項目を直し方を添えて返します'
@@ -2151,7 +2142,7 @@ common_behaviors:
     statement: '常に、git remote の URL から、次の 2 つの形で `owner/repo` を読みます。1 つはスキーム付きの `<scheme>://[user@]host[:port]/owner/repo[.git][/]` です。`<scheme>` は `http`・`https`・`ssh`・`git`・`ftp`・`ftps` のどれかです。もう 1 つは scp 形式の `[user@]host:[/]owner/repo[.git][/]` です'
   - id: PW-COMMON-24
     pattern: state
-    statement: 'MCP のツールが子プロセス（fetch・ls-remote・push・`git pull`・`gh auth token`・`nx graph`）を待つ間、ping へすぐ答えます'
+    statement: 'MCP のツールが子プロセス（fetch・ls-remote・push・`git pull`・`gh auth token`）を待つ間、ping へすぐ答えます'
   - id: PW-COMMON-25
     pattern: event
     statement: '子プロセスを待つ MCP のツールが取り消されると、子プロセスをその子ごと止め、ツールの続きを動かしません'
@@ -2235,5 +2226,3 @@ resources:
     summary: '実装計画の 1 つのフェーズを受け持つ、タスクの Issue のテンプレートです。`issue_check` に通してから、`issue_write` で書きます。'
   pecot-template://pr/create:
     summary: 'PR のテンプレートです。`pr_check` に通してから、`create_pull_request`・`update_pull_request` で書きます。'
-  pecot-template://pr/release:
-    summary: 'リリースの PR のテンプレートです。`pr_check` に通してから、`create_pull_request` で書きます。'

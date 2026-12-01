@@ -1,7 +1,7 @@
 /* eslint-disable security/detect-non-literal-fs-filename -- 触るのは一時 root 配下のみ */
 /* eslint-disable @typescript-eslint/prefer-readonly-parameter-types -- SDK の JSON-RPC の型は mutable */
 // 子プロセスを待つ MCP のツールが ping に答え、取り消しで子を止めること（PW-COMMON-24・25）を、同じプロセスのクライアントから確かめる。
-// git のリモートは GIT_SSH、gh と nx は眠る偽物で待たせる。
+// git のリモートは、GIT_SSH に置いた眠る偽物で待たせる。
 import { chmodSync, existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs'
 import path from 'node:path'
 
@@ -269,19 +269,6 @@ it('session_finish が git pull を待つ間、ping に答え、取り消すと�
     return reads
   })
   const observed = await step('ping を送ってから取り消す', () => pingAndCancel({ name: 'session_finish', arguments: { pr_ref: 'acme/demo/21', reads }, sleeper, directory: workspace.directory, state: () => workspace.git(['for-each-ref', '--format=%(refname)', `refs/heads/${UPPER}`]) }))
-  stepSync('ping への応答と取り消しの後の子・状態を確かめる', () => {
-    expect(observed).toEqual(RESPONSIVE)
-  })
-})
-
-it('pr_check の題の scope の確認が nx graph を待つ間、ping に答え、取り消すと nx を止める', { timeout: 30_000 }, async (context) => {
-  await verifies(context, 'PW-COMMON-24')
-  await verifies(context, 'PW-COMMON-25')
-  await explains('`pr_check` が題の scope を確認するために `nx graph` を待っている間の、MCP サーバの応答のテストです。`nx` が応答しない場合は、`ping` へ時間内に答え、呼び出しを取り消すと `nx` のプロセスが終了し、次の呼び出しにすぐ答えることを確認します。')
-  const workspace = openWorkspace({ config: { releaseType: 'nx' }, files: { 'nx.json': '{}\n' }, branch: UPPER, branches: [{ name: UPPER, commits: [{ message: 'change', files: { 'feature.txt': 'x\n' } }] }] })
-  const sleeper = stepSync('応答しない子を置く', () => writeSleeper(path.join(workspace.directory, 'node_modules', '.bin'), 'nx'))
-  const arguments_ = stepSync('pr_check の入力を用意する', () => ({ method: 'create', owner: 'acme', repo: 'demo', title: 'feat(demo): #12 変更', head: UPPER, base: 'main', body: 'body\n\nCloses #12\n' }))
-  const observed = await step('ping を送ってから取り消す', () => pingAndCancel({ name: 'pr_check', arguments: arguments_, sleeper, directory: workspace.directory }))
   stepSync('ping への応答と取り消しの後の子・状態を確かめる', () => {
     expect(observed).toEqual(RESPONSIVE)
   })

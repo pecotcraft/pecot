@@ -109,13 +109,13 @@ describe('exportNames', () => {
 
 describe('exportResources', () => {
   it('テンプレートの resource を、URI・名前・題・説明・MIME 型の形で、登録の順に返す', async () => {
-    await explains('`exportResources` のテストです。テンプレートの resource を書き出した場合に、URI・名前・題・説明・MIME 型の形で、登録の順に 12 件を返すことを確認します。')
+    await explains('`exportResources` のテストです。テンプレートの resource を書き出した場合に、URI・名前・題・説明・MIME 型の形で、登録の順に 11 件を返すことを確認します。')
     const resources = stepSync('テンプレートの resource を書き出す', () => {
       const resources = exportResources()
       return resources
     })
     stepSync('resource の件数と形を比べる', () => {
-      expect(resources).toHaveLength(12)
+      expect(resources).toHaveLength(11)
       expect(resources[0]).toStrictEqual({
         uri: 'pecot-template://comment/plan',
         name: 'comment/plan',
@@ -123,7 +123,7 @@ describe('exportResources', () => {
         description: 'Template of the plan comment posted on an Issue before implementation (issue_comment_check, then add_issue_comment or update_issue_comment)',
         mimeType: 'text/markdown',
       })
-      expect(resources.map(resource => resource.uri).at(-1)).toBe('pecot-template://pr/release')
+      expect(resources.map(resource => resource.uri).at(-1)).toBe('pecot-template://pr/create')
     })
   })
 })
