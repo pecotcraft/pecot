@@ -6,6 +6,7 @@ import { readPluginFile } from '../_helpers/plugin.js'
 import { step } from '../_helpers/step.js'
 
 const SKILL = 'skills/c-coordinate/SKILL.md'
+const THREAD = 'skills/c-coordinate/references/thread.md'
 
 describe('スレッドを立てる場所', () => {
   it('c-coordinate は、作業場所の選び方と端末の一覧の読み方を持たない', async () => {
@@ -22,10 +23,10 @@ describe('スレッドを立てる場所', () => {
   })
 
   it('c-coordinate は、承認された Issue ごとに新しいスレッドを立て、1 つのスレッドで 1 つの Issue と 1 つのリポだけを扱う', async () => {
-    await explains('`c-coordinate` の SKILL.md のテストです。場所に依らない決まりとして、承認された Issue ごとに新しいスレッドを立て、1 つのスレッドで扱う Issue とリポを 1 つずつにすることを確認します。')
+    await explains('`c-coordinate` の references の「スレッドの立て方」のテストです。場所に依らない決まりとして、承認された Issue ごとに新しいスレッドを立て、1 つのスレッドで扱う Issue とリポを 1 つずつにすることを確認します。')
     let text = ''
-    await step('SKILL.md を読む', () => {
-      text = readPluginFile(SKILL)
+    await step('references のスレッドの立て方を読む', () => {
+      text = readPluginFile(THREAD)
     })
     await step('場所に依らない決まりが残っていることを確かめる', () => {
       expect(text).toContain('承認された Issue ごとに新しいスレッドを立て')
