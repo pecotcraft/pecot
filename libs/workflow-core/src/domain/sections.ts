@@ -8,11 +8,9 @@
 //   - 行頭と行末の区切りは `\n` だけにする。JS の m フラグは `\r` や U+2028 でも区切る
 //   - `.` が `\r` や U+2028 を含むかは、s フラグで揃える
 //   - 文字数と位置はコードポイントで数える（絵文字で数がずれない）
-//   - コードブロックは、正規表現ではなく、GitHub と同じ形（CommonMark と GFM）の解析器で見つける
+//   - コードブロックとインラインコードは、正規表現ではなく、GitHub と同じ形（CommonMark と GFM）の解析器で見つける
 
-import { fromMarkdown } from 'mdast-util-from-markdown'
-import type { Token } from 'mdast-util-from-markdown'
-import { gfmFromMarkdown } from 'mdast-util-gfm'
+import { parse, postprocess, preprocess } from 'micromark'
 import { gfm } from 'micromark-extension-gfm'
 
 import { stripLeadingHtmlComment } from './frontmatter.js'
@@ -229,11 +227,21 @@ interface MaskedFences {
   readonly hasUnclosedFence: boolean
 }
 
-// フェンスとインデントのコードブロックの行（`\n` で分けた行の番号）と、閉じていないフェンスの有無
-interface CodeBlockLines {
-  readonly lines: ReadonlySet<number>
-  readonly hasUnclosedFence: boolean
+interface OffsetRange {
+  readonly start: number
+  readonly end: number
 }
+
+// コードブロックの行（`\n` で分けた行の番号）・閉じていないフェンスの有無・コードスパンの字句の範囲・行末の改行がコードスパンの中にある行
+interface CodeRegions {
+  readonly blockLines: ReadonlySet<number>
+  readonly hasUnclosedFence: boolean
+  readonly spans: readonly OffsetRange[]
+  readonly spanBreakLines: ReadonlySet<number>
+}
+
+// コードスパンの字句のうち、置き換えるもの。2 行目以降の頭の `> ` やリストの字下げは別の字句なので残る
+const CODE_SPAN_TOKEN_TYPES: ReadonlySet<string> = new Set(['codeTextSequence', 'codeTextPadding', 'codeTextData'])
 
 // offset の文字が `\n` で分けた何行目にあるか
 function lineIndexAt(body: string, offset: number): number {
@@ -242,105 +250,54 @@ function lineIndexAt(body: string, offset: number): number {
   return line
 }
 
-// GitHub が描く形（CommonMark と GFM）で読み、コードブロックの行を集める。既定の handler を置き換えないよう、拡張は既定に無い codeFencedFenceSequence だけにする
-function findCodeBlockLines(body: string): CodeBlockLines {
+// GitHub が描く形（CommonMark と GFM）で字句に分け、コードブロックとコードスパンの場所を集める
+function findCodeRegions(body: string): CodeRegions {
+  const events = postprocess(parse({ extensions: [gfm()] }).document().write(preprocess()(body, undefined, true)))
+  const blocks: OffsetRange[] = []
   const fenceSequences: number[] = []
-  const tree = fromMarkdown(body, {
-    extensions: [gfm()],
-    mdastExtensions: [gfmFromMarkdown(), {
-      exit: {
-        // eslint-disable-next-line @typescript-eslint/prefer-readonly-parameter-types -- micromark の型は可変
-        codeFencedFenceSequence(token: Token) {
-          fenceSequences.push(token.start.offset)
-        },
-      },
-    }],
-  })
-  type MarkdownNode = typeof tree | (typeof tree)['children'][number]
-  const lines = new Set<number>()
+  const spans: OffsetRange[] = []
+  const spanBreakLines = new Set<number>()
+
+  for (const [kind, token] of events) {
+    if (kind !== 'enter') continue
+    const range = { start: token.start.offset, end: token.end.offset }
+    if (token.type === 'codeFenced' || token.type === 'codeIndented') blocks.push(range)
+    else if (token.type === 'codeFencedFenceSequence') fenceSequences.push(range.start)
+    else if (CODE_SPAN_TOKEN_TYPES.has(token.type)) spans.push(range)
+    else if (token.type === 'codeText') {
+      for (let index = body.indexOf('\n', range.start); index !== -1 && index < range.end; index = body.indexOf('\n', index + 1)) spanBreakLines.add(lineIndexAt(body, index))
+    }
+  }
+
+  const blockLines = new Set<number>()
   let hasUnclosedFence = false
-
-  // eslint-disable-next-line @typescript-eslint/prefer-readonly-parameter-types -- mdast の型は可変
-  const visit = (node: MarkdownNode): void => {
-    const position = node.position
-    if (position !== undefined && node.type === 'code') {
-      const start = position.start.offset ?? 0
-      const end = position.end.offset ?? start
-      const sequences = fenceSequences.filter(offset => offset >= start && offset < end).length
-      if (sequences === 1) hasUnclosedFence = true
-      // 項目や引用が終わって閉じたブロックは、終了の位置が次の行の頭になる
-      const last = lineIndexAt(body, Math.max(start, end - 1))
-      for (let line = lineIndexAt(body, start); line <= last; line += 1) lines.add(line)
-      return
-    }
-    if ('children' in node) {
-      for (const child of node.children) visit(child)
-    }
+  for (const { start, end } of blocks) {
+    if (fenceSequences.filter(offset => offset >= start && offset < end).length === 1) hasUnclosedFence = true
+    // 項目や引用が終わって閉じたブロックは、終了の位置が次の行の頭になる
+    const last = lineIndexAt(body, Math.max(start, end - 1))
+    for (let line = lineIndexAt(body, start); line <= last; line += 1) blockLines.add(line)
   }
-  visit(tree)
-  return { lines, hasUnclosedFence }
+  return { blockLines, hasUnclosedFence, spans, spanBreakLines }
 }
 
-// フェンスとインデントのコードブロックの行を空行に置き換える
-function maskCodeBlocks(body: string): MaskedFences {
-  const { lines: codeLines, hasUnclosedFence } = findCodeBlockLines(body)
-  const lines = body.split('\n').map((line, index) => (codeLines.has(index) ? '' : line))
-  return { lines, hasUnclosedFence }
-}
-
-interface BacktickRun {
-  readonly start: number
-  readonly end: number
-}
-
-// from 以降で最初のバッククォートの連続を探す
-function findBacktickRun(line: string, from: number): BacktickRun | undefined {
-  const start = line.indexOf('`', from)
-  if (start === -1) return undefined
-  let end = start
-  while (line.charAt(end) === '`') end += 1
-  return { start, end }
-}
-
-// opener と同じ長さのバッククォートの連続を、opener の後ろから探す
-function findCloser(line: string, opener: BacktickRun): BacktickRun | undefined {
-  const runLength = opener.end - opener.start
-  let candidate = findBacktickRun(line, opener.end)
-  while (candidate !== undefined && candidate.end - candidate.start !== runLength) candidate = findBacktickRun(line, candidate.end)
-  return candidate
-}
-
-// インラインコードスパンを同じ長さの fill（既定は空白）へ置換する。
-// CommonMark のバッククォート・ラン規則（同じ長さのランで閉じる）に従い、`` `- [ ]` `` や二重バッククォートのスパンを検証対象から外す。
-// 閉じランが同一行に無い場合は暴走を避けてマスクしない
-function maskInlineCode(line: string, fill = ' '): string {
-  let result = ''
+// コードスパンの中身を spanFill に、コードブロックの行を空文字に、HTML コメントの中身を fill に置き換えた行を返す。改行は残す
+function maskWith(body: string, regions: CodeRegions, fill: string, spanFill = fill): readonly string[] {
+  let spanMasked = ''
   let position = 0
-
-  for (;;) {
-    const opener = findBacktickRun(line, position)
-    if (opener === undefined) return result + line.slice(position)
-
-    const closer = findCloser(line, opener)
-    if (closer === undefined) {
-      result += line.slice(position, opener.end)
-      position = opener.end
-      continue
-    }
-
-    result += line.slice(position, opener.start) + fill.repeat(closer.end - opener.start)
-    position = closer.end
+  for (const { start, end } of regions.spans) {
+    spanMasked += body.slice(position, start) + body.slice(start, end).replaceAll(/[^\n\r]/gu, () => spanFill)
+    position = end
   }
+  spanMasked += body.slice(position)
+  return spanMasked.split('\n').map((line, index) => (regions.blockLines.has(index) ? '' : line)).join('\n')
+    .replaceAll(HTML_COMMENT_PATTERN, comment => comment.replaceAll(/[^\n]/gu, () => fill))
+    .split('\n')
 }
 
-// コードブロック・インラインコード・HTML コメントの中身を消した行リストを返す。
-// コードブロックの行は空文字になり、インラインコードと HTML コメントは同じ長さの fill になる（改行は残す）。
-// 水平線の判定だけ fill に '`' を使う（`**`x`**` の外側の `**` を空白にすると水平線に見えるため）
-function maskedLines(body: string, fill = ' '): MaskedFences {
-  const { lines, hasUnclosedFence } = maskCodeBlocks(body)
-  const masked = lines.map(line => maskInlineCode(line, fill)).join('\n')
-    .replaceAll(HTML_COMMENT_PATTERN, comment => comment.replaceAll(/[^\n]/g, () => fill))
-  return { lines: masked.split('\n'), hasUnclosedFence }
+// コードブロック・インラインコード・HTML コメントの中身を空白に置き換えた行リストを返す
+function maskedLines(body: string): MaskedFences {
+  const regions = findCodeRegions(body)
+  return { lines: maskWith(body, regions, ' '), hasUnclosedFence: regions.hasUnclosedFence }
 }
 
 /**
@@ -456,24 +413,27 @@ function isContinuedParagraph(previous: string, line: string): boolean {
 }
 
 /**
-地の文の行を 2 行続けた段落があるか。
-行の種類はマスク済みの行で判定し、行末の明示の改行（空白 2 つか `\\`）は元の行で判定する（インラインコードは空白に置き換わるため、マスク済みの行末では取り違える）
+地の文の行を 2 行続けた段落があるか。行の種類はコードスパンを `` ` `` で埋めた行で、明示の改行（空白 2 つか `\\`）は元の行で判定する。
+コードスパンの中の改行は空白として描かれるので数えない
 */
-function hasSoftBreak(maskedLines: readonly string[], originalLines: readonly string[]): boolean {
-  return maskedLines.some((line, index) => {
-    const previous = maskedLines[index - 1]
+function hasSoftBreak(paragraphLines: readonly string[], originalLines: readonly string[], spanBreakLines: ReadonlySet<number>): boolean {
+  return paragraphLines.some((line, index) => {
+    const previous = paragraphLines[index - 1]
     const originalPrevious = originalLines[index - 1] ?? ''
-    return previous !== undefined && isContinuedParagraph(previous, line) && !originalPrevious.endsWith('  ') && !originalPrevious.endsWith('\\')
+    return previous !== undefined && !spanBreakLines.has(index - 1) && isContinuedParagraph(previous, line)
+      && !originalPrevious.endsWith('  ') && !originalPrevious.endsWith('\\')
   })
 }
 
 export function validateBodyStyle(body: string): readonly string[] {
-  const { lines, hasUnclosedFence } = maskedLines(body)
+  const regions = findCodeRegions(body)
   // 何も言わずに通すとフェンス以降が丸ごと未検証になる（検証バイパス）
-  if (hasUnclosedFence) return ['code fence is not closed']
+  if (regions.hasUnclosedFence) return ['code fence is not closed']
 
   const errors: string[] = []
-  const ruleLines = maskedLines(body, '`').lines
+  const lines = maskWith(body, regions, ' ')
+  // 水平線の判定は '`' で置き換える（`**`x`**` の外側の `**` を空白にすると水平線に見えるため）
+  const ruleLines = maskWith(body, regions, '`')
   const lineRules: readonly (readonly [string, (line: string) => boolean, readonly string[]])[] = [
     [CHECKBOX_ERROR, hasCheckbox, lines],
     [HORIZONTAL_RULE_ERROR, hasHorizontalRule, ruleLines],
@@ -482,7 +442,7 @@ export function validateBodyStyle(body: string): readonly string[] {
   for (const [message, matches, target] of lineRules) {
     if (target.some(line => matches(line))) errors.push(message)
   }
-  if (hasSoftBreak(lines, body.split('\n'))) errors.push(SOFT_BREAK_ERROR)
+  if (hasSoftBreak(maskWith(body, regions, ' ', '`'), body.split('\n'), regions.spanBreakLines)) errors.push(SOFT_BREAK_ERROR)
 
   const seen = new Set<string>()
   for (const line of lines) {

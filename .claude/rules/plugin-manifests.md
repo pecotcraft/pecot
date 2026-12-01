@@ -2,7 +2,6 @@
 paths:
   - "plugins/*/.claude-plugin/plugin.json"
   - "plugins/*/plugin.json"
-  - "plugins/*/.github/plugin/plugin.json"
   - "plugins/*/.mcp.json"
   - "plugins/*/mcp.json"
   - "plugins/*/hooks/hooks*.json"

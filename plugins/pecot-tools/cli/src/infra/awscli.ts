@@ -14,7 +14,7 @@ export const AWSCLI_COMMAND = 'aws'
 const PROBE_TIMEOUT_MS = 15_000
 
 /**
-要求する最低版 [major, minor, patch]（research R5: `--use-device-code` は awscli 2.22 以降）。
+要求する最低版 [major, minor, patch]（`--use-device-code` は awscli 2.22 以降）。
 */
 const MINIMUM_VERSION: readonly [number, number, number] = [2, 22, 0]
 
@@ -26,7 +26,7 @@ const MINIMUM_VERSION_TEXT = MINIMUM_VERSION.join('.')
 const VERSION_PATTERN = /aws-cli\/(\d+)\.(\d+)\.(\d+)/
 
 /**
-awscli 出力の上限（バイト、research R8）。依存方向が infra → mcp を許さないため、定義は infra に置く。
+awscli 出力の上限（バイト）。依存方向が infra → mcp を許さないため、定義は infra に置く。
 */
 export const OUTPUT_LIMIT_BYTES = 256 * 1024
 

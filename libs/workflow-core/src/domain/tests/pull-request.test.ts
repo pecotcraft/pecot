@@ -43,6 +43,8 @@ describe('extractClosingIssueNumbers', () => {
     ['> ```\n> Closes #1\n> ```\n> Closes #2', [2]],
     ['`Closes #1` と Closes #2', [2]],
     ['``Closes #1 ` x`` Closes #2', [2]],
+    ['`x\nCloses #1` と Closes #2', [2]],
+    ['<details>\n`Closes #1`\n</details>', [1]],
     ['<!-- Closes #1 -->\nCloses #2', [2]],
     ['Closes #2\n```\nCloses #1', [2]],
     ['text\n\n    Closes #1\n\nCloses #2', [2]],

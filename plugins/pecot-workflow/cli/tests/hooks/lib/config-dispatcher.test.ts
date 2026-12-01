@@ -242,7 +242,7 @@ describe('hooks-config.json によるスクリプトの無効化', () => {
   })
 })
 
-// 統合テスト: 新規フック追加フロー（US2）
+// 統合テスト: 新規フック追加フロー
 const NEW_HOOK_SCRIPT = `#!/bin/bash
 set -euo pipefail
 SCRIPT_DIR="$(cd "$(dirname "$0")" && pwd)"

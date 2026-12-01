@@ -238,7 +238,7 @@ describe('validateSlideFontSizes', () => {
     })
   })
 
-  describe('宣言ごとの 5 段 (T051)', () => {
+  describe('宣言ごとの 5 段', () => {
     const TEST_SANS_STEPS: ThemeFontSizes = { heading: 18, headingSm: 15, body: 14, bodySm: 11, label: 10 }
 
     it.each([18, 15, 14, 11, 10])('テーマの宣言にある 5 段のサイズ（%ipx）を指定したときは、警告を返さない', async (size) => {

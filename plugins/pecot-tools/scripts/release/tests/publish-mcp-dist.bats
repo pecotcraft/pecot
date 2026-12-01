@@ -11,7 +11,7 @@ PUBLISH="$RELEASE_DIR/publish-mcp-dist.sh"
 FAKE_AWS_DIR="$TOOLS_ROOT/cli/tests/_fixtures/fake-aws"
 # gh の -R は origin の URL から求める。合成した owner/name の URL を置く。
 TEST_SLUG="acme-labs/example-repo"
-# tools/list の期待値は契約書の表（24 件・先頭 aws_sso_login）。配布ツリーから TS ソースを引けないので写している。
+# tools/list の期待値（24 件・先頭 aws_sso_login）。配布ツリーから TS ソースを引けないので写している。
 EXPECTED_TOOL_COUNT=24
 EXPECTED_FIRST_TOOL="aws_sso_login"
 
@@ -550,8 +550,8 @@ process.stdout.write(JSON.stringify({ missing: [...missing].sort(), matchCount }
     [ -x "$SMOKE_BIN" ] || fail "node_modules/.bin/pecot-tools-mcp が無いか、実行できない"
 }
 
-@test "引数なしと mcp を付けた起動のどちらでも、tools/list が契約表の 24 件を契約表の順で返す" {
-    explains '導入した `pecot-tools-mcp` を、引数なしと `mcp` を付けた形で起動するテストです。どちらも MCP サーバとして応答し、`tools/list` が契約表の 24 件を契約表の順で返すことを確認します。'
+@test "引数なしと mcp を付けた起動のどちらでも、tools/list が 24 件を期待する並びで返す" {
+    explains '導入した `pecot-tools-mcp` を、引数なしと `mcp` を付けた形で起動するテストです。どちらも MCP サーバとして応答し、`tools/list` が 24 件を期待する並びで、先頭を `aws_sso_login` にして返すことを確認します。'
     local out
     for out in "$SF/smoke-default.json" "$SF/smoke-mcp.json"; do
         smoke_must_answer "$out"

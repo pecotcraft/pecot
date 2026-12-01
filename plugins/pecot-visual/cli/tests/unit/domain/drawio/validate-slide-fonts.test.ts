@@ -241,7 +241,7 @@ describe('validateSlideFonts', () => {
     })
   })
 
-  describe('宣言ごとの許す書体 (T051)', () => {
+  describe('宣言ごとの許す書体', () => {
     const TEST_SANS: ThemeFonts = { body: ['Test Sans'], eastAsian: 'Test Sans JP' }
 
     it('宣言にある書体には警告を返さず、宣言にない書体には警告を返す', async () => {

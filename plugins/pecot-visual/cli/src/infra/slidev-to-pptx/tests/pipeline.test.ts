@@ -559,7 +559,7 @@ describe('convertToPptx', () => {
     })
   })
 })
-// --- 差分キャッシュ (#896 US1) ---
+// --- 差分キャッシュ ---
 // 共有 fixture の pptx/cache が run 間で残ると判定が汚れるため、ケースごとに mkdtemp した
 // デッキを使う。fake worker は「非空の pptx と prerender PNG/meta」を書く。
 // 保存と復元の処理を実際に通す。復元を怠ると、ppt/media が気づかれずに欠ける。
@@ -1014,7 +1014,7 @@ describe('convertToPptx の差分キャッシュ', () => {
     })
     const isManifestWritten = await step('manifest が書き込まれたかを調べる', async () => await doesManifestExist(deck))
     stepSync('invalidated が all:key で、manifest が書き込まれていないかを見る', () => {
-      // enabled: false は #898 の --no-cache と共通。
+      // enabled: false は --no-cache と共通。
       // ただし invalidated: 'all:key' により、JSON 上で「キー算出失敗による退避」と「意図的な無効化」を区別できる。
       expect(result.cache).toMatchObject({ enabled: false, hits: 0, misses: 2, invalidated: 'all:key' })
       expect(isManifestWritten).toBe(false)
@@ -1243,7 +1243,7 @@ describe('convertToPptx の差分キャッシュ', () => {
 
   it('manifest が破損している場合は、削除済みのスライドの成果物を掃除し、キャッシュに残さない', async () => {
     await explains('manifest が破損していて、すでに存在しないステップ（999）の成果物が残っている場合のテストです。再変換の後で、その成果物がキャッシュから削除され、manifest には 2 つのステップだけが記録されることを確認します。')
-    // FR-010: manifest が読めないと previous:undefined になり、prune と孤児削除が行われない。
+    // manifest が読めないと previous:undefined になり、prune と孤児削除が行われない。
     // 今は無い stepIndex 999（削除済みスライド相当）の残骸を使う。
     // この残骸が manifest 破損後も、cache/ の中で永久に生き残らないことを検証する。
     const deck = await step('1 回目の変換でキャッシュを作り、削除済みスライドの残骸と破損した manifest を置く', async () => {
@@ -1398,7 +1398,7 @@ describe('convertToPptx の差分キャッシュ', () => {
     const remaining = await step('再変換後のキャッシュのファイル名を読み出す', async () => await listCacheDir(deck))
 
     stepSync('変更したステップの余分なファイルが消え、hit したステップのファイルが残ったかを見る', () => {
-      // 生存 stepIndex は prune 対象外のため、差集合を消さないと孤児が堆積する (FR-010)
+      // 生存 stepIndex は prune 対象外のため、差集合を消さないと孤児が堆積する
       expect(remaining.filter(name => name.startsWith('prerender-slide200-'))).toStrictEqual([
         'prerender-slide200-0.meta.json',
         'prerender-slide200-0.png',

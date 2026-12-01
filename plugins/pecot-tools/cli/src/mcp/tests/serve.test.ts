@@ -223,7 +223,7 @@ function makeHarness(overrides: Partial<McpServeDependencies> = {}): Harness {
   const stdin = new PassThrough()
   const stderr = makeTarget()
   const signals = makeSignals()
-  // 後始末は複数登録できる (Phase 4 の SSO レジストリを見越した配列)。全件呼ばれることを見る。
+  // 後始末は複数登録できる (SSO レジストリなど複数の後始末を見越した配列)。全件呼ばれることを見る。
   const shutdownHooks = [vi.fn(), vi.fn()]
   const dependencies: McpServeDependencies = {
     createServer,

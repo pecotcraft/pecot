@@ -21,13 +21,13 @@ const ENTRY: AllowlistEntry = {
 }
 
 /**
-contracts/mcp-tools.md の表のうち、awscli コマンドを包む 22 件を表の順で並べたもの。
+tools/list のツールのうち、awscli コマンドを包む 22 件を、期待する並びで並べたもの。
 
-契約表の先頭にある SSO の 2 件は許可リストに入れない。
+tools/list の先頭にある SSO の 2 件は許可リストに入れない。
 awscli を 1 回起動して出力を返す形ではなく、tests/integration/real-awscli.test.ts が全件を実 awscli へ通すため。
-tools/list の並びは「SSO 2 件 + この 24 件」になる。
+tools/list の並びは「SSO 2 件 + この 22 件」になる。
 */
-const CONTRACT_ORDER: readonly string[] = [
+const EXPECTED_ORDER: readonly string[] = [
   'aws_sts_get_caller_identity',
   'aws_lambda_list_functions',
   'aws_lambda_get_function_configuration',
@@ -81,11 +81,11 @@ describe('findAllowlistEntry', () => {
 })
 
 describe('ALLOWLIST', () => {
-  it('ALLOWLIST は、awscli コマンドの 24 件を契約表の順に並べ、SSO のツールを含めない', async () => {
-    await explains('許可するツールの一覧 `ALLOWLIST` のテストです。ツール名の並びが、契約表（`contracts/mcp-tools.md`）の awscli コマンドの 24 件と同じ順序で一致することを確認します。')
+  it('ALLOWLIST は、awscli コマンドの 22 件を期待する並びで並べ、SSO のツールを含めない', async () => {
+    await explains('許可するツールの一覧 `ALLOWLIST` のテストです。ツール名の並びが、期待する awscli コマンドの並びと同じ順序で一致することを確認します。')
     const names = stepSync('ツール名を並べる', () => ALLOWLIST.map(entry => entry.toolName))
-    stepSync('契約表の順と比べる', () => {
-      expect(names).toEqual(CONTRACT_ORDER)
+    stepSync('期待する並びと比べる', () => {
+      expect(names).toEqual(EXPECTED_ORDER)
     })
   })
 

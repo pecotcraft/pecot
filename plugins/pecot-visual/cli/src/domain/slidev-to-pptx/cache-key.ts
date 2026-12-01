@@ -1,8 +1,7 @@
 // pptx 差分キャッシュの 2 段ハッシュ（デッキ環境ハッシュ / スライド単位ハッシュ）を計算する
 // 純粋関数群。I/O は一切持たない。
 //
-// 設計基準（specs/009-pptx-diff-cache）の用語 envHash を、実装名にもそのまま使う。
-// そのため unicorn/name-replacements を、本ファイルで disable する。
+// manifest の鍵 `envHash` と同じ名前にするため、unicorn/name-replacements を本ファイルで disable する。
 /* eslint-disable unicorn/name-replacements */
 //
 // slides.md の分解は、@slidev/parser の `/fs` `load()`（実ファイル読み取りを伴う）で行う。
@@ -116,7 +115,7 @@ function canonicalJson(value: unknown): string {
 @slidev/parser の raw は、区切り行 `---` の直前の改行 1 個を含まない一方、末尾スライドだけは
 slides.md の終端（最終改行があればそれも）をそのまま持つ（計測）。このため同一内容のスライドでも
 「末尾にあるか」「後続ブロックとの間に空行があるか」で raw の末尾改行が 1 個ずれる。
-正規化しないと、末尾に 1 枚追加しただけで直前のスライドがミス扱いになり、R2 の
+正規化しないと、末尾に 1 枚追加しただけで直前のスライドがミス扱いになり、
 「末尾追加では既存スライドは全ヒット」が成立しない。末尾空白は描画結果に影響しない。
 */
 function normalizeRaw(raw: string): string {

@@ -1,4 +1,4 @@
-// `aws sso login --no-browser --use-device-code` の出力から認証 URL とコードを取り出す（research R5）。
+// `aws sso login --no-browser --use-device-code` の出力から認証 URL とコードを取り出す。
 //
 // awscli はこの 2 値を構造化して返さないため、行の並びからの抽出が唯一の手段になる。
 // 実 awscli 2.36.40 の stdout（採取日 2026-09-07）は次の形で、マーカー行の後に空行を挟んで

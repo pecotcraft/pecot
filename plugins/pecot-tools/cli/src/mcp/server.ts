@@ -18,7 +18,7 @@ progress ハートビートの送出周期 (ms)。クライアントの無音タ
 const PROGRESS_HEARTBEAT_INTERVAL_MS = 10_000
 
 /**
-tools/call の同時実行数の上限 (research R9)。
+tools/call の同時実行数の上限。
 */
 const CONCURRENCY_LIMIT = 4
 

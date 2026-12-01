@@ -1,6 +1,6 @@
 // evidence_create の integration test。
 // 実 PNG / JPEG をテスト内で組み立て、executeEvidenceCreate を実 fs で回す。
-// 生成 xlsx は yauzl + xmldom の XPath で観測する (contracts/evidence-cli.md §3)。
+// 生成 xlsx は yauzl + xmldom の XPath で観測する。
 //
 // XPath は prefix 必須。sheet1.xml / workbook.xml は既定名前空間つき文書なので
 // prefix なしの `//c` はヒットしない (probe/xpath-check.mjs で確認済み)。
@@ -110,13 +110,13 @@ async function runCreate(specPath: string, out: string): Promise<void> {
 function readJsonEvent(): Record<string, unknown> {
   return last.event
 }
-describe('evidence_create — 正常系 (contracts §3 の観測点)', () => {
+describe('evidence_create — 正常系 (観測点)', () => {
   it('画像 3 枚を渡すと、シート 1 枚・No.1 から No.3 の連番・画像 3 件・表示 px × 9525 の EMU・元画像と同じ media の xlsx を出す', async () => {
     await explains('`evidence create` コマンドが、画像から作成する xlsx のテストです。画像 3 枚を `--json` 付きで渡した場合に、シート 1 枚・`No.1` から `No.3` の連番・画像 3 件が出力され、埋め込まれた画像が元の内容と一致することを確認します。')
     const shots = [
       { bytes: buildPng(1920, 1080, [200, 40, 40]), name: '01-login.png', caption: 'ログイン画面を表示' },
       { bytes: buildPng(800, 600, [40, 80, 200]), name: '02-home.png', caption: 'ホーム画面へ遷移' },
-      // caption 省略 → ファイル名 (拡張子除く) から補完される (FR-004)。
+      // caption 省略 → ファイル名 (拡張子除く) から補完される。
       { bytes: buildPng(400, 300, [40, 160, 80]), name: '03-logout.png', caption: undefined },
     ]
     const specPath = stepSync('ログイン・ホーム・ログアウトの画像 3 枚と spec を置く', () => {
@@ -189,7 +189,7 @@ describe('evidence_create — 正常系 (contracts §3 の観測点)', () => {
     })
 
     stepSync('埋め込まれた media が入力の画像と一致するか比べる', () => {
-      // media は rels から解決した格納名で、入力と byte 一致する (FR-005: 無加工)
+      // media は rels から解決した格納名で、入力と byte 一致する
       const drawing = parsePart(entries, 'xl/drawings/drawing1.xml')
       const mediaParts = mediaPartsByRelationship(entries)
       const embeds = drawing.selectNodes('//a:blip', OOXML_NS).map(node => node.getAttr('r:embed') ?? '')
@@ -222,7 +222,7 @@ describe('evidence_create — 正常系 (contracts §3 の観測点)', () => {
   })
 })
 
-describe('evidence_create — 混在入力 (FR-006)', () => {
+describe('evidence_create — 混在入力', () => {
   it('skipped 3 語彙 + 有効 item の再採番で成功する', async () => {
     await explains('`evidence create` コマンドの読み込めない画像のテストです。存在しない画像・画像ではないファイル・途中で切れた画像を含む場合に、`skipped` へ理由を出力し、有効な画像だけを番号を振り直して xlsx に出力することを確認します。')
     const directoryPath = workDirectory('shots')
@@ -302,7 +302,7 @@ function anchorSummaries(drawing: Readonly<XmlDocument>): readonly AnchorSummary
   })
 }
 
-describe('evidence_create — 注記の描画 (FR-010 / SC-006)', () => {
+describe('evidence_create — 注記の描画', () => {
   it('注記ありの画像・注記なしの画像・除外された画像が混在すると、注記図形を注記ありの画像のアンカーにだけ付ける', async () => {
     await explains('画像に付ける注記図形のテストです。注記ありの画像・注記なしの画像・除外された画像が混在した場合に、注記図形が注記ありの画像のアンカーにだけ付き、図形の位置・大きさ・矢印の向き・文言が仕様どおりに出力されることを確認します。')
     const missing = workDirectory('missing.png')
@@ -327,9 +327,9 @@ describe('evidence_create — 注記の描画 (FR-010 / SC-006)', () => {
               { type: 'arrow', from: { x: 0.4, y: 0.6 }, to: { x: 0.25, y: 0.5 } },
             ],
           },
-          // 受入シナリオ 3: 同じ spec に注記なしの画像が含まれても sp は増えない。
+          // 同じ spec に注記なしの画像が含まれても sp は増えない。
           { imagePath: plain, caption: 'ホーム画面へ遷移' },
-          // FR-006 交差: 除外された画像の注記は、注記数と sp の両方から外れる。
+          // 除外された画像の注記は、注記数と sp の両方から外れる。
           {
             imagePath: missing,
             caption: '不在',
@@ -395,7 +395,7 @@ describe('evidence_create — 注記の描画 (FR-010 / SC-006)', () => {
     })
 
     stepSync('吹き出しの文言がエスケープ前の文字列で読めるか比べる', () => {
-      // callout の文言は 5 文字エスケープを通っても元の文字列として読み出せる (SC-006)。
+      // callout の文言は 5 文字エスケープを通っても元の文字列として読み出せる。
       expect(drawing.selectNodes('//xdr:sp//a:t', OOXML_NS).map(node => node.text()))
         .toStrictEqual([`A&B <tag> "q"`])
     })
@@ -409,15 +409,15 @@ describe('evidence_create — 注記の描画 (FR-010 / SC-006)', () => {
   })
 })
 
-describe('evidence_create — US3 ヘッダー・キャプション・並び順の指定', () => {
+describe('evidence_create — ヘッダー・キャプション・並び順の指定', () => {
   it('items の指定順が通し番号になり、caption の明示と省略が混在しても崩れない', async (context) => {
     await verifies(context, 'PV-EVIDENCE-CREATE-01')
-    // 受入シナリオ 1–3 / SC-002: ファイル名の自然順 (01 → 02 → 03) ではなく spec の
+    // ファイル名の自然順 (01 → 02 → 03) ではなく spec の
     // 宣言順 (03 → 01 → 02) が No. と縦並び順になる。extraHeaders は 2 件を宣言順で出す。
     //
     // caption は 2 件目だけファイル名の stem と異なる文言を明示する。全件省略にすると
     // 「明示された caption を無視して常に stem を使う」実装も通ってしまい、明示と補完
-    // (FR-004) の判別ができない。
+    // の判別ができない。
     await explains('画像の並び順と見出しのテストです。`items` を宣言した順に `No.` の通し番号と画像が並び、`caption` を省略した画像にはファイル名が、明示した画像にはその文言が使われることを確認します。')
     const shots = [
       { name: '03-logout.png', bytes: buildPng(1920, 1080, [200, 40, 40]), caption: undefined },

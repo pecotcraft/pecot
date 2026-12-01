@@ -10,6 +10,7 @@ import {
   FOLD_SUMMARY_BY_TEMPLATE,
   hasSummaryImage,
   HORIZONTAL_RULE_ERROR,
+  maskCodeAndComments,
   PLAN_FOLD_SUMMARY,
   SOFT_BREAK_ERROR,
   SUMMARY_MAX_CHARS,
@@ -542,6 +543,45 @@ describe('validateBodyStyle: コードフェンス・インラインコード・
     await explains('複数行にわたる HTML コメントのテストです。コメントの中にある記法やプレースホルダは、行をまたいでも、検証の対象にしないことを確認します。')
     stepSync('結果を比べる', () => {
       expect(validateBodyStyle(`本文\n\n${COMMENT_OPEN}\n書き方:\n- [ ] は使わない\n<プレースホルダ>\n-->\n\n続き\n`)).toEqual([])
+    })
+  })
+
+  it.for([
+    { name: '段落の中', body: '型は `Map\n<K, V>` と書く\n' },
+    { name: 'リストの項目の中', body: '- 項目 `Map\n  <K, V>` と書く\n' },
+    { name: '入れ子のリストの中', body: '1. 手順\n   - 細目 `x\n     <K>` y\n' },
+    { name: '引用の中', body: '> 引用 `a\n> <K>` b\n' },
+    { name: '二重のバッククォート', body: '記法は ``a\n<b> :rocket:`` と書く\n' },
+    { name: '先頭と末尾が改行のもの', body: '型は `\nMap <K, V>\n` と書く\n' },
+  ])('$name で改行をまたぐコードスパンの中身は、検証の対象にしない（#981）', async ({ body }) => {
+    await explains('改行をまたぐインラインコードのテストです。GitHub がコードとして描く範囲が行をまたぐ場合も、中のプレースホルダや絵文字を検証せず、空の配列を返すことを確認します。')
+    stepSync('結果を比べる', () => {
+      expect(validateBodyStyle(body)).toEqual([])
+    })
+  })
+
+  it('先頭と末尾が改行のコードスパンを消しても、行の数は変えない（#981）', async () => {
+    await explains('`maskCodeAndComments` のテストです。端に改行のあるコードスパンの中身を消した場合に、行の数を保ち、中のプレースホルダを残さないことを確認します。')
+    const body = stepSync('本文を用意する', () => 'a `\nb <c>\n` d\nCloses #1\n')
+    stepSync('結果を比べる', () => {
+      const masked = maskCodeAndComments(body)
+      expect(masked.split('\n')).toHaveLength(body.split('\n').length)
+      expect(masked).not.toContain('<c>')
+      expect(masked.split('\n', 4)[3]).toBe('Closes #1')
+    })
+  })
+
+  it('空行をはさんだバッククォートはコードスパンにならず、後ろのプレースホルダを見逃さない（#981）', async () => {
+    await explains('段落をまたぐバッククォートのテストです。空行で段落が分かれる場合はコードスパンとして扱わず、後ろの未編集のプレースホルダを検出することを確認します。')
+    stepSync('結果を比べる', () => {
+      expect(validateBodyStyle('型は `Map\n\n<K, V>` と書く\n')).toContain('unedited placeholder <K, V> remains')
+    })
+  })
+
+  it('HTML のブロックの中のバッククォートはコードスパンにならず、中のプレースホルダを検証する（#981）', async () => {
+    await explains('HTML のブロックのテストです。空行をはさまず `<details>` に続く行は GitHub が HTML として描くので、バッククォートの中も検証することを確認します。')
+    stepSync('結果を比べる', () => {
+      expect(validateBodyStyle('<details>\n<summary>`<K>`</summary>\n</details>\n')).toContain('unedited placeholder <K> remains')
     })
   })
 })
@@ -1125,8 +1165,10 @@ describe('validateBodyStyle: 段落の中の改行（GitHub は改行のまま�
     ['段落', '1 文目。\n2 文目。\n'],
     ['行末のインラインコード', '文 `code`\n続き\n'],
     ['引用', '> 引用の 1 文目。\n> 引用の 2 文目。\n'],
-  ])('%s の中の改行は、エラーにする', async (_name, body) => {
-    await explains('段落の中の改行を検出する `validateBodyStyle` のテストです。段落・行末がインラインコードの行・引用の中で、文の途中に改行がある場合に、改行のエラーを返すことを確認します。')
+    ['改行をまたぐコードスパンの次の行との間', 'a `b\nc` d\ne\n'],
+    ['インラインコードで始まる行の前', '本文\n`code` の続き\n'],
+  ])('%s の改行は、エラーにする', async (_name, body) => {
+    await explains('段落の中の改行を検出する `validateBodyStyle` のテストです。コードスパンの外で、文の途中に改行がある場合に、改行のエラーを返すことを確認します。')
     stepSync('結果を比べる', () => {
       expect(validateBodyStyle(body)).toContain(SOFT_BREAK_ERROR)
     })
@@ -1145,8 +1187,11 @@ describe('validateBodyStyle: 段落の中の改行（GitHub は改行のまま�
     ['画像', ['![a](./a.png)', '本文', ''].join('\n')],
     ['明示の改行', '明示の改行  \n続き\n'],
     ['コメント', '<!--\n冒頭の\n説明\n-->\n'],
+    ['コードスパンの中の改行', '型は `Map\nList` と書く\n'],
+    ['閉じのバッククォートだけが次の行にあるコードスパン', 'a `x\n`z\n'],
+    ['引用の中のコードスパンの中の改行', '> 引用 `a\n> b` c\n'],
   ])('%s は、改行のエラーにしない', async (_name, body) => {
-    await explains('改行のエラーにならない場合のテストです。つなげた段落・箇条書き・表・見出し・コードフェンス・折りたたみ・明示の改行などでは、改行のエラーを返さないことを確認します。')
+    await explains('改行のエラーにならない場合のテストです。箇条書きや表などの段落でない行と、コードスパンの中の改行では、改行のエラーを返さないことを確認します。')
     stepSync('結果を比べる', () => {
       expect(validateBodyStyle(body)).not.toContain(SOFT_BREAK_ERROR)
     })

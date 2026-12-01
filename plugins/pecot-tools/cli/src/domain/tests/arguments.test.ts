@@ -603,7 +603,7 @@ describe('validateInput', () => {
 
   it('shorthand の項目値に , = { } を含むときは、拒否する', async () => {
     await explains('ツールの入力を検証する `validateInput` のテストです。`database` などに `a,Catalog=x` や `x=y` のような区切り文字を含む値を渡した場合は、種類が `invalid-input` の失敗を返すことを確認します。')
-    // 素通しすると `OutputLocation=s3://b/p,ExpectedBucketOwner=…` のように契約外のキーを
+    // 素通しすると `OutputLocation=s3://b/p,ExpectedBucketOwner=…` のように宣言外のキーを
     // 足せる（実 awscli が受理することを確認済み）。
     const entry = shorthandEntry()
 

@@ -107,7 +107,7 @@ describe('writeEvidenceWorkbook — 正常系', () => {
       ])
     })
     stepSync('媒体が元の画像と一致するか比べる', () => {
-      // FR-005: 入力画像は無加工コピー。
+      // 入力画像は無加工コピー。
       expect(entries.get('xl/media/image1.png')?.equals(first)).toBe(true)
       expect(entries.get('xl/media/image2.png')?.equals(second)).toBe(true)
     })

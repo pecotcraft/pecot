@@ -15,6 +15,10 @@ allowed-tools: mcp__plugin_pecot-w_pecot-workflow__session_finish
 
 ## 手順
 
+引数が `resume` なら、決定のカードの答えの後の呼び直しなので、答えを受けた Step から続ける。Step 1 からやり直さない。
+カードの答えで始まるターンでは、[利用者に聞く](../w-help/references/ask-user.md) のとおり、Skill ツールでこのスキルを引数 `resume` で呼び直す。
+Step 1 の一覧から選んだ答えだけは、選んだ Issue を引数にして呼び直す。
+
 ### Step 1: 事前確認と、着手できるタスクの一覧
 
 #### 着手前の確認
@@ -39,7 +43,7 @@ pecot-workflow の MCP ツール `board_show` を使って、いま着手でき�
 値の無い Issue は「値なし」の節にまとめる。着手できる Issue の無い値も節を立て、表の代わりに「なし」と書く。
 `lanes` が空なら、1 つの表のままにする。
 
-表の後に、どれに着手するかを地の文で尋ねる。AskUserQuestion は使わない。
+表の後に、どれに着手するかを決定のカードで聞く。カードの出し方は、[利用者に聞く](../w-help/references/ask-user.md) のとおりにする。
 
 利用者が選んだら、Skill ツールで `pecot-w:w-active` を、選んだ Issue を引数にして呼び直す。allowed-tools の許可は、スキルを呼んだターンの間だけ続くからだ。
 スキルの引数に Issue があるときは、一覧を飛ばして Step 2 から進む。
@@ -91,6 +95,7 @@ Issue の Tasks / Acceptance を起点に、変更対象のファイル・既存
 pecot-workflow の MCP サーバの resource `pecot-template://comment/plan` を読み、plan テンプレのファイルを作る。frontmatter の `owner`・`repo`・`issue_number` には、active Issue を書く。
 
 計画を書く前に、[`w-help/references/plan-clarify.md`](../w-help/references/plan-clarify.md) に従って clarify を行う。Issue と依頼の曖昧な点を利用者に聞き、答えを受けるたびに、できたファイルへ書く。
+質問の決定のカードは、[利用者に聞く](../w-help/references/ask-user.md) のとおりに出す。
 
 できたファイルに、テンプレの見出しと規則のとおりに計画を書く。
 
@@ -119,9 +124,8 @@ tasks.md のチェックはタスクの単位の進捗で、並行で進めら�
 投稿した計画で、利用者の承認を得る。
 
 1. カードの `Status` を `Needs Attention` にする。書き方は [GitHub に公式の MCP と github-ops で書く](../w-help/references/github-write.md) の「列を動かす」にある。ボードに値が無ければ、書かずに進む
-2. 計画のコメントの URL を示して承認を頼み、手番を終える
-   - 環境に、利用者の判断を待つ仕組みがあれば、それで頼む。claude.ai のスレッドでは決定のカードで頼む。カードを出して待つと、スレッドが対応待ちになる
-   - 仕組みが無い環境（端末など）では、地の文で頼む
+2. 計画のコメントの URL を示し、決定のカードで承認を頼み、手番を終える。カードを出して待つと、スレッドが対応待ちになる
+   - カードの出し方は、[利用者に聞く](../w-help/references/ask-user.md) のとおりにする
 
 待つ間は、次の決まりに従う。
 

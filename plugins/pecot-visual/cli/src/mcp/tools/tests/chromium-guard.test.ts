@@ -454,7 +454,7 @@ describe('chromium 未取得時のツール応答', () => {
     await verifies(context, 'PV-DRAWIO-CREATE-07')
     await explains('Chromium を取得していない状態で、PNG を生成する設定の `drawio_create` を呼び出した場合のテストです。エラーにならず、HTML を書き出し、`png` が `null` で `pngFailed` が `true` になり、警告と復旧手段を返すことを確認します。')
     // drawio_export / slide_convert と違い、chromium 無しでも表示用 HTML の生成は成立する。
-    // CLI は PNG 失敗を警告に落として exit 3 を返すので、MCP もそこへ揃える (SC-002)。
+    // CLI は PNG 失敗を警告に落として exit 3 を返すので、MCP もそこへ揃える。
     const outPath = stepSync('Chromium の無い状態と HTML の出力先を用意する', () => {
       stubChromium()
       return path.join(createWorkDirectory(), 'out.drawio.html')

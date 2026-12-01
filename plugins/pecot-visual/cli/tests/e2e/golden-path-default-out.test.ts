@@ -1,7 +1,7 @@
-// Phase 2 受け入れ条件 (a) のうち、`--out` を省略した場合。
+// 黄金パスのうち、`--out` を省略した場合。
 // 既定の出力パスが slides.md の title 由来で決まることを、実 slidev build / Playwright Chromium を通した変換で見る。
 //
-// 同じ受け入れ条件の他 CUJ は、別ファイルで並列に実行される。
+// 黄金パスの他の CUJ は、別ファイルで並列に実行される。
 // 対象は golden-path-create-convert.test.ts、golden-path-hyperlink.test.ts、golden-path-errors.test.ts。
 //
 // timeout 階層の根拠は、vitest.e2e.config.ts のコメントにある。

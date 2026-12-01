@@ -88,7 +88,7 @@ _ptus() {
     assert [ -d "$PROJ/.pecotv/work" ]
 }
 
-# Copilot CLI は名前空間なしのスキル名で届く。同名が複数あるときだけ接頭辞が付く（T050 の観測）。
+# Copilot CLI は名前空間なしのスキル名で届く。同名が複数あるときだけ接頭辞が付く。
 @test "名前空間なしで自プラグインのスキルを呼ぶと、stdout は空で .pecotv/ を作る" {
     explains 'Copilot CLI の形で名前空間なしの `v-drawio` を pre-tool-use-skill.sh に渡すテストです。自プラグインのスキルとして init が呼ばれ、stdout は空であることを確認します。'
     run_attached --separate-stderr _ptus '{"tool_name": "skill", "tool_input": {"skill": "v-drawio"}}'

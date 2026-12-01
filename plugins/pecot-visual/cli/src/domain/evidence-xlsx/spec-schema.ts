@@ -1,6 +1,4 @@
-// evidence-xlsx domain の入力契約 (EvidenceSpec) の型定義と検証。
-// ワイヤ形式の正は specs/010-evidence-xlsx/contracts/evidence-cli.md §2。
-// 検証規則の正は specs/010-evidence-xlsx/data-model.md §1。
+// evidence-xlsx domain の入力 (EvidenceSpec) の型定義と検証。
 //
 // スキルが対話から組み立てた JSON を受けるため、検証は「スキル側のバグを早期に
 // 顕在化させる」向きに倒す: 未知キーは拒否し、エラーは全件集めて一度に返す。
@@ -84,7 +82,7 @@ export interface EvidenceSpec {
 // 必須フィールドはワイヤ形式から Omit で引き継ぎ、二重定義がずれないようにする。
 
 export interface NormalizedEvidenceItem extends Omit<EvidenceItem, 'caption' | 'annotations'> {
-  // 省略時はファイル名 (拡張子除く) から補完済み (FR-004)。
+  // 省略時はファイル名 (拡張子除く) から補完済み。
   readonly caption: string
   readonly annotations: readonly Annotation[]
 }
@@ -95,7 +93,7 @@ export interface NormalizedEvidenceSpec extends Omit<EvidenceSpec, 'extraHeaders
 }
 
 /**
-検証エラー 1 件。`path` は contracts §2 の例示に合わせた JSON Pointer 風表記
+検証エラー 1 件。`path` は JSON Pointer 風表記
 (`items[0].annotations[1].box.x`)。RFC 6901 準拠ではないのでフィールド名は `path` に
 とどめ、ルート自身に対するエラーは空文字にする。
 */
@@ -270,7 +268,7 @@ function parseHeaderField(
   }
   collectUnknownKeys(value, HEADER_FIELD_KEYS, pointer, addError)
   const label = parseNonEmptyString(value['label'], `${pointer}.label`, addError)
-  // value は空文字可 (data-model §1 HeaderField)。
+  // value は空文字可。
   const text = parseString(value['value'], `${pointer}.value`, addError)
   return label === undefined || text === undefined ? undefined : { label, value: text }
 }
@@ -323,8 +321,8 @@ function parseItem(
   }
   collectUnknownKeys(value, ITEM_KEYS, pointer, addError)
   const imagePath = parseNonEmptyString(value['imagePath'], `${pointer}.imagePath`, addError)
-  // caption はキー自体を省略したときだけファイル名から補完する (FR-004)。
-  // 明示された空文字は data-model が禁じていないのでそのまま通す。
+  // caption はキー自体を省略したときだけファイル名から補完する。
+  // 明示された空文字は、禁じる理由が無いのでそのまま通す。
   const rawCaption = value['caption']
   const caption = rawCaption === undefined
     ? undefined
@@ -352,7 +350,7 @@ function parseItem(
 }
 
 /**
-画像ファイル名 (拡張子除く) をキャプションに使う (FR-004)。
+画像ファイル名 (拡張子除く) をキャプションに使う。
 merge.ts が zip エントリ名に path.posix を使うのと違い、ここは実 OS 上の
 ファイルパスを分解するのでプラットフォーム依存版を使う。
 */

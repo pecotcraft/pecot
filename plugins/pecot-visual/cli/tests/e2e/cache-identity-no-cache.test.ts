@@ -1,9 +1,9 @@
-// #898 US3: `--no-cache`。
+// `--no-cache` の確認。
 // 「読まない」が全 miss として観測でき、かつ「保存は動く」ことが次の run の全ヒットとして観測できることを、
 // 実 Chromium で確かめる。
 // 統合テスト側は fake worker のため、実変換でも判定が同じであることは、ここでしか担保されない。
 //
-// 対になる「差分変換の出力 = 全変換の出力」（#897 SC-003）は、cache-identity-full-vs-diff.test.ts が見る。
+// 対になる「差分変換の出力 = 全変換の出力」は、cache-identity-full-vs-diff.test.ts が見る。
 // 同じ 3 枚デッキを使うが run は独立しており、別ファイルにして並列に動かせる。
 // 外部 pptx モードは変換しないので対象外。
 //
@@ -114,7 +114,7 @@ describe.skipIf(externalPair !== undefined || !isChromiumReady)('CUJ: --no-cache
       expect(existsSync(noCacheOut)).toBe(true)
     })
 
-    // 保存・prune・manifest 更新は通常どおり動くため、続く通常 run は全ヒットになる（FR-007）。
+    // 保存・prune・manifest 更新は通常どおり動くため、続く通常 run は全ヒットになる。
     const after = stepSync('指定なしで続けて変換する', () =>
       runPecotv('no-cache/after', ['slide', 'convert', projectDirectory, '--out', afterOut, '--json']))
     stepSync('続けた変換が全ヒットだったことを比べる', () => {

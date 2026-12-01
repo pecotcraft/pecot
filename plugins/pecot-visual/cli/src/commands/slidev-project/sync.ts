@@ -43,7 +43,7 @@ import {
   SlideCreateUsageError,
 } from '../../domain/slidev-project/errors.js'
 import { pluginDependencyRoot, themeStoreRoot } from '../../infra/_shared/dependency-root.js'
-import { resolvePluginRoot } from '../../infra/_shared/plugin-root.js'
+import { resolvePluginRoot, themeGuidePath } from '../../infra/_shared/plugin-root.js'
 import {
   assertDependencyRootAvailable,
   hasSlidesMd,
@@ -264,7 +264,7 @@ async function prepareMigrationTheme(
     warn: context.warn,
   })
 
-  const { warnings } = await readThemeDeclaration(files, fetched.directory)
+  const { warnings } = await readThemeDeclaration(files, fetched.directory, themeGuidePath())
   return {
     name: fetched.name,
     directory: fetched.directory,

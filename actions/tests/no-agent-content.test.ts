@@ -1,5 +1,5 @@
 /* eslint-disable security/detect-non-literal-fs-filename -- 読むのは actions/ の下のファイルだけ */
-// actions/ が AI に向けたものを持たないことを確かめる（FR-011）。雛形の claude-code-action の行だけは AI を呼ぶ。
+// actions/ が AI に向けたものを持たないことを確かめる（spec 031 の FR-010）。雛形の claude-code-action の行だけは AI を呼ぶ。
 import { readdirSync, readFileSync } from 'node:fs'
 import path from 'node:path'
 

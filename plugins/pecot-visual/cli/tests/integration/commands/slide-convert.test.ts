@@ -545,11 +545,11 @@ describe('runSlideConvert (fake DI 経由 / 全分岐)', () => {
     })
   })
 
-  it('結合した後に、フォントの補正と CSS だけの書体の除去が適用される（#391 の回帰防止）', async () => {
+  it('結合した後に、フォントの補正と CSS だけの書体の除去が適用される', async () => {
     // dom-to-pptx が出力する次の内容が、`slide convert` 後の merged PPTX で補正されていることを XPath assertion する。
     // 内容は「日本語テキストに英文専用 ea (Test Display Extended) + CSS-only typeface (-apple-system) + 段落終端 endParaRPr」。
-    // Phase 2 で `--skip-postprocess` を立てた際に slide convert からの font fix chain が
-    // 抜け落ちて Phase 4 で顕在化したバグの回帰防止。
+    // `--skip-postprocess` を立てたときに、slide convert から font fix chain が抜け落ちた
+    // バグの回帰防止。
     await explains('結合後の後処理のテストです。日本語と `-apple-system` の書体を含む PPTX を結合した場合に、`a:ea` が `Noto Sans JP` になり、`-apple-system` が残らないことを確認します。')
     const { projectDirectory, out, slidevRunner, pptxConverter, infra } = stepSync('日本語と CSS だけの書体を含む変換結果を用意する', () => {
       const projectDirectory = makeProjectDirectory(temporaryRoot())
@@ -3104,7 +3104,7 @@ describe('prerender replace (CUJ 1-5)', () => {
   })
 })
 
-// --- 差分キャッシュ (#896 US1) ---
+// --- 差分キャッシュ ---
 // fake pipeline ではキャッシュ判定を通らない。
 // そのため実 convertToPptx に fake playwright を注入した pipeline を組み立てる。
 // convert コマンドの接続と可視化 (JSON / 人間向け) を検証する。
@@ -3129,7 +3129,7 @@ function makeCacheProject(root: string, name: string, bodies: readonly string[])
   mkdirSync(path.join(directory, 'styles'), { recursive: true })
   writeFileSync(path.join(directory, 'slides.md'), cacheDeckMarkdown(bodies))
   // 共有クロージャ（envHash の材料）を持つデッキにする。スライド本文と無関係な入力を
-  // 動かせないと、FR-005 の「本文以外の変化での全無効化」を統合レベルで踏めない。
+  // 動かせないと、「本文以外の変化での全無効化」を統合レベルで踏めない。
   writeFileSync(sharedStylesPathOf(directory), SHARED_STYLES_INITIAL)
   const bundlePath = path.join(directory, 'lib', 'dom-to-pptx.bundle.js')
   writeFileSync(bundlePath, 'globalThis.domToPptx = () => undefined\n')
@@ -4572,9 +4572,9 @@ describe('slide.convert.done の errors 掲載 (#949)', () => {
   })
 })
 
-// --- 出力同一性 / 構成変更 (#897 US2: T011-a / T012) ---
+// --- 出力同一性 / 構成変更 ---
 // 同一ソースを「全変換」と「差分変換」の 2 ルートで変換する。
-// 出力どうしを XPath 抽出値レベルで相互比較する（正解源を持たない自己相対方式。SC-003 / FR-008 の定義そのもの）。
+// 出力どうしを XPath 抽出値レベルで相互比較する（正解源を持たない自己相対方式。出力同一性の定義そのもの）。
 //
 // 上の差分キャッシュ節の fake worker は stepIndex だけを見て pptx を書くため、どのスライドを
 // 復元しても出力が同じになり、同一性比較が恒真になる。
@@ -4985,7 +4985,7 @@ describe('キャッシュ検証デッキの fixture', () => {
   })
 })
 
-describe('slide convert の出力同一性 (T011-a)', () => {
+describe('slide convert の出力同一性', () => {
   const BODIES_BEFORE = ['# 表紙', '# 本編', '# まとめ']
   const BODIES_AFTER = ['# 表紙', '# 本編 改訂', '# まとめ']
 
@@ -5025,12 +5025,12 @@ describe('slide convert の出力同一性 (T011-a)', () => {
     stepSync('差分変換の呼び出しとキャッシュの結果を比べる', () => {
       // ルートモード assert: 差分ルートであること。
       // 通知なしに全 miss へ降格すると A と同モードになる。
-      // その場合は、比較が通っても SC-003 を検証したことにならない。
+      // その場合は、比較が通っても同一性を検証したことにならない。
       expect(diffCalls).toStrictEqual([200])
       expect(diffSummary.cache).toMatchObject({ enabled: true, hits: 2, misses: 1, invalidated: 'partial' })
     })
     const { fullProject, fullOut, fullCalls } = stepSync('全変換のデッキと呼び出しの記録を用意する', () => {
-      // (A) キャッシュを一度も作っていないプロジェクトでの全変換（--no-cache は #898 で未実装）
+      // (A) キャッシュを一度も作っていないプロジェクトでの全変換（--no-cache は使わない）
       const fullProject = makeCacheProject(temporaryRoot(), 'identity-full', BODIES_AFTER)
       const fullOut = temporaryRoot('identity-full.pptx')
       const fullCalls: number[] = []
@@ -5162,7 +5162,7 @@ describe('slide convert の出力同一性 (T011-a)', () => {
 
   it('画像だけのスライドを含むデッキは、スライドごとの退化の検証では失敗し、デッキ全体の退化の検証では成功する', async () => {
     // 実デッキには a:t と xfrm を持たないスライドがあり得る。
-    // 外部 pptx モード（T013）で per-slide の退化検証のまま比較すると、出力が正しくても落ちる。
+    // 外部 pptx モードで per-slide の退化検証のまま比較すると、出力が正しくても落ちる。
     await explains('退化の検証の強さのテストです。画像だけのスライドを含むデッキを比較した場合に、`degeneracyGate` を指定しない場合は例外が発生し、`deck` を指定した場合は成功することを確認します。')
     const { stdout, stderr, left, right, leftOut, rightOut } = stepSync('画像だけのスライドを含む左右のデッキを用意する', () => {
       const stdout = makeStream('stdout')
@@ -5227,7 +5227,7 @@ describe('slide convert の出力同一性 (T011-a)', () => {
   })
 })
 
-describe('slide convert のスライド構成変更 (T012)', () => {
+describe('slide convert のスライド構成変更', () => {
   it('末尾にスライドを追加した場合は、既存のスライドがすべてキャッシュに一致し、追加したスライドだけを変換する', async () => {
     await explains('スライドの末尾の追加のテストです。2 枚のデッキに 1 枚を追加した場合に、変換が `300` の 1 件だけで、`invalidated` が `none` になり、出力の並びが追加後の順になることを確認します。')
     const { stdout, stderr, project, firstOut, secondOut } = stepSync('末尾に 1 枚足すデッキと 1 回目の出力先を用意する', () => {
@@ -5351,7 +5351,7 @@ describe('slide convert のスライド構成変更 (T012)', () => {
       expect(await readSlideMarkers(secondOut)).toStrictEqual([slideMarkerOf('# A'), slideMarkerOf('# C')])
 
       // 残骸なしは manifest だけでなく実ファイルでも確認する（entries から落ちても
-      // ファイルが残れば cache/ が肥大し続ける — FR-010）
+      // ファイルが残れば cache/ が肥大し続ける）
       const cacheDirectory = cacheDirectoryOfProject(project)
       // eslint-disable-next-line no-restricted-syntax -- JSON.parse 戻りの narrowing
       const manifest = JSON.parse(
@@ -5399,7 +5399,7 @@ describe('slide convert のスライド構成変更 (T012)', () => {
       ])
     })
     const { fullProject, fullOut, fullCalls } = stepSync('並べ替え後と同じ内容の全変換のデッキを用意する', () => {
-      // FR-004（構成変更の反映）と FR-008（出力同一性）の交差。マーカーの並びだけでは
+      // 構成変更の反映と出力同一性の交差。マーカーの並びだけでは
       // 座標・typeface・spc・media が新構成に追従しているかを見ていない。
       const fullProject = makeCacheProject(temporaryRoot(), 'compose-reorder-full', ['# A', '# C', '# B'])
       const fullOut = temporaryRoot('reorder-full.pptx')
@@ -5524,7 +5524,7 @@ describe('slide convert のスライド構成変更 (T012)', () => {
   })
 })
 
-describe('slide convert のキャッシュ容量制御 (FR-010)', () => {
+describe('slide convert のキャッシュ容量制御', () => {
   it('残るステップの prerender の枚数が減った場合は、参照されなくなった古いファイルが cache/ から削除される', async () => {
     // prune の対象は、スキャン結果から消えた stepIndex だけ。
     // 同じ stepIndex が生き残ったまま枚数だけ減るケースは、removeUnreferencedArtifacts でしか掃除されない。
@@ -5593,7 +5593,7 @@ function prerenderNamesOf(cacheDirectory: string, stepIndex: number): readonly s
   return readdirSync(cacheDirectory).filter(name => name.startsWith(prefix)).toSorted(compareStrings)
 }
 
-// --- 無効化・フォールバック・--no-cache (#898 US3: T014 / T015 / T016 / T017) ---
+// --- 無効化・フォールバック・--no-cache ---
 
 /**
 cache/manifest.json の entries キーを昇順で取り出す。manifest が無ければ undefined。
@@ -5643,8 +5643,8 @@ function downgradeManifestSchema(project: Readonly<CacheProject>): void {
   writeFileSync(manifestPath, downgraded)
 }
 
-describe('slide convert のキャッシュ無効化とフォールバック (T014 / T015)', () => {
-  it('スライドの本文が同じでも共有の styles/ が変更された場合は、すべてのステップがキャッシュに一致しない（FR-005）', async () => {
+describe('slide convert のキャッシュ無効化とフォールバック', () => {
+  it('スライドの本文が同じでも共有の styles/ が変更された場合は、すべてのステップがキャッシュに一致しない', async () => {
     // 本文由来の slideHash は不変で envHash だけが動くケース。テーマ切替 (F-01) は --theme
     // 引数を材料に取るルートで、デッキ内のファイル内容を材料に取るルートはここでしか通らない。
     await explains('共有のスタイルとキャッシュのテストです。`styles` の内容を変更した場合に、変換が `100` と `200` で、`invalidated` が `all:env` になることを確認します。')
@@ -5685,9 +5685,9 @@ describe('slide convert のキャッシュ無効化とフォールバック (T01
     })
   })
 
-  it('manifest が破損していても、終了コード 0 で PPTX を出力し、警告のうえ manifest を再作成する（FR-006 / SC-004）', async () => {
+  it('manifest が破損していても、終了コード 0 で PPTX を出力し、警告のうえ manifest を再作成する', async () => {
     // pipeline 層の同ルートは pipeline.test.ts が見ている。ここは CLI 層まで通したときに
-    // キャッシュ起因の異常が終了コードへ抜けないこと（contracts/cache-interface.md）を固定する。
+    // キャッシュ起因の異常が終了コードへ抜けないことを固定する。
     await explains('manifest の破損時の動作のテストです。破損した状態で実行した場合に、終了コードが変わらず、警告が標準エラーへ出力され、`invalidated` が `all:manifest` になることを確認します。')
     const { stdout, stderr, project, firstOut, secondOut } = stepSync('manifest を壊す前のデッキと出力先を用意する', () => {
       const stdout = makeStream('stdout')
@@ -5769,7 +5769,7 @@ describe('slide convert のキャッシュ無効化とフォールバック (T01
   })
 })
 
-describe('slide convert の --no-cache (T016 / T017)', () => {
+describe('slide convert の --no-cache', () => {
   it('キャッシュがある状態でも --no-cache ですべてを変換し、完了時の再構築で、次の実行がすべてキャッシュに一致する', async (context) => {
     await verifies(context, 'PV-SLIDE-CONVERT-04')
     await explains('`--no-cache` のテストです。キャッシュがある状態で指定した場合に、`enabled` が偽で 2 件とも変換され、次の通常の実行は変換が 0 件で `hits` が 2 になることを確認します。')
@@ -5809,7 +5809,7 @@ describe('slide convert の --no-cache (T016 / T017)', () => {
       expect(await readSlideMarkers(noCacheOut)).toStrictEqual([slideMarkerOf('# A'), slideMarkerOf('# B')])
     })
     const { afterCalls, afterStdout } = stepSync('--no-cache の後の通常実行の呼び出しの記録を用意する', () => {
-      // 完了時のキャッシュ再構築（FR-007）。読まないだけで保存は動くため、次の通常 run は全ヒット。
+      // 完了時のキャッシュ再構築。読まないだけで保存は動くため、次の通常 run は全ヒット。
       const afterCalls: number[] = []
       const afterStdout = makeStream('afterStdout')
       return { afterCalls, afterStdout }
@@ -5843,7 +5843,7 @@ describe('slide convert の --no-cache (T016 / T017)', () => {
         contentCacheDependencies(project, [], warmStdout, stderr),
       )
       // 削除済みスライド相当の残骸。manifest が読めない run では prune の起点が無いため、
-      // --no-cache でも孤児掃除が働かないと cache/ に永久残留する（FR-010）。
+      // --no-cache でも孤児掃除が働かないと cache/ に永久残留する。
       const cacheDirectory = cacheDirectoryOfProject(project)
       writeFileSync(path.join(cacheDirectory, 'slide-999.pptx'), 'stale-pptx')
       writeFileSync(path.join(cacheDirectory, 'prerender-slide999-0.png'), 'stale-png')
@@ -5908,7 +5908,7 @@ describe('slide convert の --no-cache (T016 / T017)', () => {
     })
   })
 
-  it('スライドを削除して再変換すると、古いスライドの成果物と manifest の項目が残らない（FR-010）', async () => {
+  it('スライドを削除して再変換すると、古いスライドの成果物と manifest の項目が残らない', async () => {
     // hit 判定を飛ばしても prune の起点として前回 manifest は読む、という設計をここで固定する。
     // previous を読まない実装にすると、このテストだけが落ちる。
     await explains('`--no-cache` でのスライドの削除のテストです。3 枚のデッキから 1 枚を削除して `cache: false` で実行した場合に、`manifest` の項目が `100` と `200` だけになり、`slide-300.pptx` が残らないことを確認します。')

@@ -50,3 +50,34 @@ describe('定期の巡回', () => {
     })
   })
 })
+
+describe('利用者に上げる判断', () => {
+  it('c-coordinate は、開いたままの決定のカードで待つスレッドを推奨どおりに再開させない', async () => {
+    await explains('`c-coordinate` の「利用者に上げる判断」の節のテストです。スキルが決定のカードを出して待つスレッドを、推奨どおりに再開させないことを確認します。答えは利用者のものだけを受け、利用者の答えの発言をスレッドに送ることも確認します。')
+    let body = ''
+    await step('SKILL.md から利用者に上げる判断の節を読む', () => {
+      body = section(readPluginFile(SKILL), '利用者に上げる判断')
+    })
+    await step('節に、カードで待つスレッドの扱いがあることを確かめる', () => {
+      expect(body).toContain('スキルが決定のカードで利用者に聞く問い')
+      expect(body).toContain('カードで待つスレッドを、推奨どおりに再開させない')
+      expect(body).toContain('coordinator の言葉は答えにならない')
+      expect(body).toContain('その発言を付けてスレッドに送る')
+      expect(body).toContain('計画の承認と、開いたままの決定のカードで待つスレッド')
+      expect(body).not.toContain('clarify の質問で待つスレッドは除く')
+    })
+  })
+
+  it('c-coordinate は、カードで文を受ける選択肢が選ばれて利用者の文を待つスレッドを再開させず、待たれた文を送る', async () => {
+    await explains('`c-coordinate` の「利用者に上げる判断」の節のテストです。カードで文を受ける選択肢が選ばれた後に利用者の文を待つスレッドを、再開の対象から除くことを確認します。利用者が coordinator 宛てに書いた待たれている文を、スレッドへ送ることも確認します。')
+    let body = ''
+    await step('SKILL.md から利用者に上げる判断の節を読む', () => {
+      body = section(readPluginFile(SKILL), '利用者に上げる判断')
+    })
+    await step('節に、文を待つスレッドの扱いがあることを確かめる', () => {
+      expect(body).toContain('カードで文を受ける選択肢が選ばれて利用者の文を待つスレッドは除く')
+      expect(body).toContain('カードへの答えや待たれている文を coordinator に書いたときは、その発言を付けてスレッドに送る')
+      expect(body).toContain('決定のカードへの答えと、スレッドが待つ文は除く')
+    })
+  })
+})

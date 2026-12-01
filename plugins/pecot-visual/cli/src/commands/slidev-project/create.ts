@@ -29,7 +29,7 @@ import {
 import type { LayoutCatalog } from '../../domain/slidev-theme/references.js'
 import { parseThemeSpec } from '../../domain/slidev-theme/theme-spec.js'
 import { pluginDependencyRoot, themeStoreRoot } from '../../infra/_shared/dependency-root.js'
-import { resolvePluginRoot } from '../../infra/_shared/plugin-root.js'
+import { resolvePluginRoot, themeGuidePath } from '../../infra/_shared/plugin-root.js'
 import {
   assertDependencyRootAvailable,
   linkNodeModules,
@@ -170,7 +170,7 @@ async function generateTalk(
     warn: (message) => { warnings.push(message) },
   })
 
-  const { declaration, warnings: declarationWarnings } = await readThemeDeclaration(files, fetched.directory)
+  const { declaration, warnings: declarationWarnings } = await readThemeDeclaration(files, fetched.directory, themeGuidePath())
   const references = await resolveLayoutReferences(files, {
     themeRoot: fetched.directory,
     talkDirectory: projectAbsolute,

@@ -1,4 +1,4 @@
-// 入力 `repo` と今の Git remote の食い違いの判定。食い違っても、警告を出して `repo` を採る（FR-009b）。
+// 入力 `repo` と今の Git remote の食い違いの判定。食い違っても、警告を出して `repo` を採る。
 // 判定だけの純粋な関数で、stderr への出力と終了は呼ぶ側が行う。
 
 import { globalRepositoryHint, hinted, placeholder } from './command-hint.js'

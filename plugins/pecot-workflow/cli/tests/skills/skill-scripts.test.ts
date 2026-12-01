@@ -191,7 +191,7 @@ describe('w-onboarding の兄弟リポの検出', () => {
     const result = await step('detect-sibling-config.cjs を動かす', () => runScript(script, current))
     await step('一致する設定ファイルが 2 件だと、複数見つかった旨と 2 行のパスを出力することを確かめる', () => {
       expect(result.stdout).toBe(
-        '複数見つかりました（AskUserQuestion で選択）:\n'
+        '複数見つかりました:\n'
         + '  ../a/.pecot/config/projects/p.json\n'
         + '  ../b/.pecot/config/projects/p.json\n',
       )
