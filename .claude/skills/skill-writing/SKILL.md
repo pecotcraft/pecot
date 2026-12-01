@@ -5,75 +5,77 @@ description: pecot のプラグイン（pecot-c・pecot-w・pecot-v）のスキ�
 
 # pecot のスキルの書き方
 
-**試す依頼で今の動きを見る→考え方と既存のスキルを読む→流れを組む→SKILL.md に流れを書く→決まりを references に書く→文を見直す→子の Claude で試して直す→テストを通す。**
+**依頼文を今のプラグインで試す→書き方の根拠と既存のスキルを読む→SKILL.md を書く→references を書く→文を見直す→子の Claude に使わせて直す→テストを通す。**
 
-スキルを読むのは、賢いが pecot を知らない Claude だ。Claude は description をいつも、SKILL.md を使うときに、references を要るときだけ読む。
-だから SKILL.md には毎回通る流れを、references には場面ごとの決まりを書き、どちらにも pecot に固有のことと、その目的を書く。
-書いた側の Claude には、書いた事情が全部見えている。文の抜けは、スキルを知らない子の Claude に流して初めて見つかる。
+スキルを読むのは、賢いが pecot を知らない Claude だ。Claude は description をいつも、SKILL.md をスキルを使うときに、references をリンクに当たったときだけ読む。
+だから SKILL.md には、スキルを使うたびに踏む手順を書き、references には、ある場面でだけ要る決まりを書く。どちらにも、pecot に固有のことと、決まりの目的を書く。
+スキルを書いた Claude には、書いたときの事情が全部見えている。文の抜けは、スキルを知らない子の Claude に使わせて初めて見つかる。
 
 ## 手順
 
-### Step 1: 試す依頼で今の動きを見る
+### Step 1: 依頼文を今のプラグインで試す
 
-スキルが起こされる場面で、利用者が言いそうな依頼を 2〜3 個決める。直すときは、直す Step を通る依頼を 1 個決める。
-新しく書くときと、Step を足す・組み替えるときは、今のプラグインのまま依頼を子の Claude に流し、どこで外れるかを見る。流し方は Step 7 と同じにする。
-書く中身を、思い込みでなく、子の Claude の外れ方から決めるためだ。1 つの Step の中の文を直すときは、決めた依頼を Step 7 で流す。
+利用者がこのスキルを使うときに Claude へ書きそうな依頼文を、2〜3 個決める。例: 「ボードの列ごとに Issue が何件あるか教えて」。
+既存のスキルを直すときは、直す Step まで進む依頼文を 1 個決める。
 
-### Step 2: 考え方と既存のスキルを読む
+新しく書くときと、Step を足す・組み替えるときは、決めた依頼文を今のプラグインのまま子の Claude に渡し、どの Step で手順から外れるかを見る。子の動かし方は Step 6 と同じにする。
+SKILL.md に書く決まりを、思い込みでなく、子の Claude が外れた所から決めるためだ。1 つの Step の中の文を直すときは、今のプラグインで試すのを省き、Step 6 で依頼文を渡す。
 
-[スキルの考え方](references/principles.md) を読む。決まりの多くは Claude がスキルを読む仕組みから出ているので、仕組みを知れば、決まりの無い場面でも同じ判断ができる。
+### Step 2: 書き方の根拠と既存のスキルを読む
 
-続けて、書く・直すスキルと、そのスキルが指す references を読む。新しく書くときと、Step を足す・組み替えるときは、同じプラグインの SKILL.md を 3 つと、それぞれが指す references も読む。3 つに満たなければ、あるものを全部読む。どのプラグインのスキルでも、pecot-w の次の 3 つを読む。
+[スキルの書き方の根拠](references/principles.md) を読む。決まりの多くは、Claude がスキルを読む仕組みから出ている。仕組みが分かれば、どの決まりにも当たらない場面でも同じ判断ができる。
+
+続けて、書く・直すスキルと、そのスキルがリンクする references を読む。新しく書くときと、Step を足す・組み替えるときは、同じプラグインの SKILL.md を 3 つと、それぞれがリンクする references も読む。3 つに満たなければ、あるものを全部読む。どのプラグインのスキルでも、pecot-w の次の 3 つを読む。
 
 - `plugins/pecot-workflow/skills/w-active/SKILL.md`
 - `plugins/pecot-workflow/skills/w-quick/SKILL.md`
 - `plugins/pecot-workflow/skills/w-help/references/ask-user.md`
 
-見出し・Step・リンクの形は、読んだスキルに合わせる。形がそろっていれば、Claude はどのスキルでも同じ所に同じものを探せる。文は Step 6 の決まりに合わせる。
+見出し・Step・リンクの形は、読んだスキルに合わせる。形がそろっていれば、Claude はどのスキルでも同じ所に同じものを探せる。文は Step 5 の決まりに合わせる。
 
-### Step 3: 流れを組む
+### Step 3: SKILL.md を書く
 
-スキルが起こされてから終わるまでにすることを、段に分けて並べる。1 つの段を 1 つの Step にする。
-並べた段の名前を `→` でつなぎ、太字の流れの 1 行にする。Claude は、この 1 行で全体の順番をつかんでから Step を読む。
+スキルが起こされてから終わるまでにすることを、ひとまとまりの作業ごとに分けて並べ、1 つのまとまりを 1 つの Step にする。
+Step の名前を `→` でつないだ太字の 1 行を、題の下に置く。Claude は、この 1 行で全体の順番をつかんでから Step を読む。
 
-### Step 4: SKILL.md に流れを書く
+frontmatter・題・太字の 1 行・Step は、[SKILL.md と references の形](references/skill-md.md) のとおりに書く。
+Claude がスキルを使うかは、ほぼ description だけで決まる。description には、Step 1 で決めた依頼文に出てくる語を入れる。
 
-[SKILL.md と references の形](references/skill-md.md) のとおりに、frontmatter・題・流れの 1 行・Step を書く。
-Claude がスキルを使うかは、ほぼ description だけで決まる。description には、Step 1 の依頼に出てくる語を入れる。
+### Step 4: references を書く
 
-### Step 5: 決まりを references に書く
-
-Step の本文に収まらない決まり・ツールの手順・表・例を、references のページに書く。SKILL.md の本文はスキルを使う間ずっと文脈に残るので、ある場面でだけ要る決まりは、要るときだけ読ませる。
+Step の本文に収まらない決まり・ツールの手順・表・例を、references のページに書く。SKILL.md の本文はスキルを使う間ずっと文脈に残るので、ある場面でだけ要る決まりは、その場面でだけ読ませる。
 置き場所とリンクの形は、[SKILL.md と references の形](references/skill-md.md) の「references」のとおりにする。
 
-### Step 6: 文を見直す
+### Step 5: 文を見直す
 
 書いた SKILL.md と references を、[文の決まり](references/wording.md) の節ごとに読み直して直す。
 
-### Step 7: 子の Claude で試して直す
+### Step 6: 子の Claude に使わせて直す
 
-書いたスキルを作業ツリーのプラグインの置き場所に置き、Step 1 の依頼を子の Claude Code に流す。1 行の直しでも流す。書いた文が読まれ、そのとおりに動くかは、流して初めて分かるからだ。
+書いたスキルを作業ツリーのプラグインの置き場所に置き、Step 1 で決めた依頼文を子の Claude Code に渡す。1 行だけ直したときも渡す。書いた文が読まれ、そのとおりに動くかは、子に使わせて初めて分かるからだ。
 リポのルートで次を打つ。
 
 ```bash
-claude -p "<依頼>" --plugin-dir "$PWD/plugins/<プラグインのディレクトリ>" --output-format stream-json --verbose > .pecot/work/<Issue番号>/<名前>.jsonl
+claude -p "<依頼文>" --plugin-dir "$PWD/plugins/<プラグインのディレクトリ>" --output-format stream-json --verbose > .pecot/work/<Issue番号>/<名前>.jsonl
 ```
 
-権限・出力の読み方は [agent-cli-check](../agent-cli-check/SKILL.md) のとおりにする。
-GitHub やボードに書き込むスキルは、検証用のリポ `pecotcraft/pecot-sandbox` を流す先にして試す。依頼に流す先を書き、[sandbox-check](../sandbox-check/SKILL.md) のとおりに片付ける。出力の `tool_use` を順に読み、次の表で外れた所を直す。直したら、同じ依頼で流し直す。
+権限の渡し方と出力の読み方は、[agent-cli-check](../agent-cli-check/SKILL.md) のとおりにする。
+GitHub やボードに書き込むスキルは、依頼文に検証用のリポ `pecotcraft/pecot-sandbox` を書き、そこに書き込ませる。書き込んだものは [sandbox-check](../sandbox-check/SKILL.md) のとおりに片付ける。
 
-| 見るもの | 外れたときに直す所 |
+出力の `tool_use` を順に読み、次の表で外れた所を直す。直したら、同じ依頼文をもう一度渡す。
+
+| 出力で確かめること | 外れたときに直す所 |
 |:---|:---|
 | スキルが呼ばれたか | `description`・`when_to_use` |
-| Step の順にツールを呼んだか | 流れの 1 行と Step の本文 |
-| 要る references を開いたか | Step の本文のリンクと、リンクを読む場面の文 |
+| Step の順にツールを呼んだか | 太字の 1 行と Step の本文 |
+| その場面で読むべき references を開いたか | Step の本文のリンクと、リンクを読む場面を書いた文 |
 | 開いた references を使ったか、同じファイルを読み直していないか | references の分け方 |
 | 結果が決まりに合うか | 決まりの文と、添えた目的 |
 
-その依頼の語だけを足す直しにせず、外れた理由を決まりの目的として書く。スキルは、試した依頼のほかの多くの依頼でも使われるからだ。
-流した依頼と結果は、PR の Verified に CUJ として載せる。
+依頼文の語だけを足して合わせるのでなく、外れた理由を決まりの目的として書く。スキルは、Step 1 で決めた依頼文のほかの、多くの依頼で使われるからだ。
+渡した依頼文と結果は、PR の Verified に CUJ として載せる。
 
-### Step 8: テストを通す
+### Step 7: テストを通す
 
 変えたスキルのプラグインで、スキルの本文を読むテストを動かす。スキルの名前・見出し・変えた文で検索し、当たるテストのファイルだけを動かす。
 
@@ -83,4 +85,4 @@ GitHub やボードに書き込むスキルは、検証用のリポ `pecotcraft/
 | pecot-c | `plugins/pecot-coordinator/tests/skills/` | `plugins/pecot-coordinator` で `pnpm exec vitest run tests/skills/<ファイル>` |
 | pecot-v | `plugins/pecot-visual/scripts/ci/tests/` | ルートで `BATS_LIB_PATH="$PWD/.githooks/scripts/test_report/bats:$PWD/node_modules" node_modules/.bin/bats plugins/pecot-visual/scripts/ci/tests/<ファイル>` |
 
-テストが本文の文をそのまま確かめているときは、テストと本文を同じ commit で直す。commit すると、pre-commit の文の規則（`check-text`）が SKILL.md と references を確かめる。外れた文は、Step 6 の決まりに合う形で直す。
+テストが本文の文をそのまま確かめているときは、テストと本文を同じ commit で直す。commit すると、pre-commit の文の規則（`check-text`）が SKILL.md と references を確かめる。外れた文は、Step 5 の決まりに合う形で直す。
