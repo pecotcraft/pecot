@@ -1,4 +1,4 @@
-// 配布する自動レビューのワークフローの雛形が、specs/027-auto-revise-on-pr/contracts/workflow-template.md の形を保つことを確かめる。
+// 配布する自動レビューのワークフローの雛形（`cli/templates/workflow/pecot-review.yml`）の形を確かめる。
 // actionlint は pre-commit が掛ける（.pre-commit-config.yaml の actionlint-system が雛形も対象にする）。
 import { execFileSync } from 'node:child_process'
 import { existsSync, readFileSync } from 'node:fs'

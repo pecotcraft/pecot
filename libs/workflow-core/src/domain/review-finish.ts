@@ -1,4 +1,4 @@
-// review finish の結果の決め方と、止まったことを知らせるコメントの本文。決まりは spec 027 の contracts/cli-commands.md。
+// review finish の結果の決め方と、止まったことを知らせるコメントの本文。決まりは actions の定義書（`actions/interface/authored.yaml`）の review-finish。
 // GitHub を読む・書くのは actions/src/commands/review-finish.ts が受け持つ。
 import { isJsonObject, jsonField, tryParseJsonText } from './json.js'
 import { isJsonArray } from './python-format.js'
@@ -107,7 +107,7 @@ function decideFailure(input: Readonly<EnsureInput>): FinishDecision {
 }
 
 /**
-結果を決める。順は spec 027 の contracts/cli-commands.md の表のとおりで、最初に当たった行で決める
+結果を決める。上から順に見て、最初に当たった条件で決める
 */
 export function decideReviewFinish(input: Readonly<FinishInput>): FinishDecision {
   if (input.kind === 'result') {
@@ -122,7 +122,7 @@ export function decideReviewFinish(input: Readonly<FinishInput>): FinishDecision
   if (input.reviewOutcome === 'success' && input.reviewConclusion === '') return { action: 'skip', reason: 'workflow-mismatch' }
   switch (input.jobStatus) {
     case 'success': { return { action: 'skip', reason: 'job-succeeded' } }
-    // 時間の上限と、人が run を取り消したときは同じ cancelled で、見分けない（research の R9）
+    // 時間の上限と、人が run を取り消したときは同じ cancelled で、見分けない
     case 'cancelled': { return write('limit', 'limit') }
     case 'failure': { return decideFailure(input) }
   }
