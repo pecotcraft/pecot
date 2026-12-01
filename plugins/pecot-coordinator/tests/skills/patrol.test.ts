@@ -65,7 +65,8 @@ describe('定期の巡回', () => {
       expect(body).toContain('重ねて出さない')
       expect(body).toContain('聞き直さない')
       expect(body).toContain('プロジェクトのチャットに起動のカードがある Issue として見分ける')
-      expect(body).toContain('`#<Issue の番号> <Issue の題> を始めますか`')
+      expect(body).toContain('`<owner/repo>#<Issue の番号> <Issue の題> を始めますか`')
+      expect(body).toContain('起動のカードは、問いの `<owner/repo>#<Issue の番号>` で見分ける')
       expect(body).not.toContain('この会話の履歴から読む')
       expect(body).toContain('その発言を承認とし、カードを出さない')
       expect(body).toContain('承認された Issue ごとに、新しいスレッドを起こす')
@@ -89,7 +90,7 @@ function steps(body: string): readonly string[] {
 
 describe('巡回で起きたら', () => {
   it('c-coordinate の巡回の手順は、8 つの段を決まった順に持ち、段ごとに読むツールを名指す', async () => {
-    await explains('`c-coordinate` の「巡回で起きたら」の小見出しのテストです。巡回 1 回の手順が、値・準備・チャット・PR・計画の承認・起動・止まったスレッド・投稿しない終わり方の 8 段の順で書かれ、段ごとに読むツールが名指されていることを確認します。')
+    await explains('`c-coordinate` の「巡回で起きたら」の小見出しのテストです。巡回 1 回の手順が、リポとボード・準備・チャット・PR・計画の承認・起動・止まったスレッド・投稿しない終わり方の 8 段の順で書かれ、段ごとに読むツールが名指されていることを確認します。')
     let body = ''
     await step('SKILL.md から巡回で起きたらの小見出しを読む', () => {
       body = subsection(readPluginFile(SKILL), '巡回で起きたら')
@@ -97,7 +98,7 @@ describe('巡回で起きたら', () => {
     await step('段が 8 つあり、決まった順に並ぶことを確かめる', () => {
       const heads = steps(body).map(line => line.replace(/^\d+\. /, '').split('。')[0])
       expect(heads).toEqual([
-        '値を読む',
+        'リポとボードを決める',
         '準備を確かめる',
         'チャットを読む',
         'PR を読む',
@@ -113,7 +114,9 @@ describe('巡回で起きたら', () => {
       expect(lines[2]).toContain('`read_project_chat`')
       expect(lines[3]).toContain('`list_pull_requests`（`state: open`）')
       expect(lines[3]).toContain('`pull_request_read`（`get`）')
-      expect(lines[4]).toContain('`projects_list`（`list_project_items`）')
+      expect(body).toContain('ボードごとに `projects_list`（`list_project_items`）で 1 回読み、開いた Issue のうち次の 2 つを集める')
+      expect(body).toContain('1 段で集めた Issue のうち、一番古いものの作成時刻より前の投稿に届くまで')
+      expect(lines[4]).toContain('1 段で集めた、`Active` で `Needs Attention` の Issue')
       expect(lines[5]).toContain('3 節の 3 つで割り振り済みを除く')
       expect(lines[6]).toContain('`list_threads`')
       expect(lines[6]).toContain('`message_thread`')
@@ -142,7 +145,7 @@ describe('巡回で起きたら', () => {
   })
 
   it('c-coordinate は、利用者の発言で起きたときも、答えた後に依頼の段を行う', async () => {
-    await explains('`c-coordinate` の「利用者の発言で起きたら」の小見出しのテストです。利用者の発言に答えた後、巡回の値・準備・チャット・PR・計画の承認・起動の段を行い、巡回で出していない依頼とカードを出すことを確認します。')
+    await explains('`c-coordinate` の「利用者の発言で起きたら」の小見出しのテストです。利用者の発言に答えた後、巡回のリポとボード・準備・チャット・PR・計画の承認・起動の段を行い、巡回で出していない依頼とカードを出すことを確認します。')
     let body = ''
     await step('SKILL.md から利用者の発言で起きたらの小見出しを読む', () => {
       body = subsection(readPluginFile(SKILL), '利用者の発言で起きたら')
