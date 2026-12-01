@@ -9,17 +9,17 @@ description: pecot のプラグイン（pecot-c・pecot-w・pecot-v）のスキ�
 
 スキルを読むのは、賢いが pecot を知らない Claude だ。Claude は description をいつも、SKILL.md をスキルを使うときに、references をリンクに当たったときだけ読む。
 だから SKILL.md には、スキルを使うたびに踏む手順を書き、references には、ある場面でだけ要る決まりを書く。どちらにも、pecot に固有のことと、決まりの目的を書く。
-スキルを書いた Claude には、書いたときの事情が全部見えている。文の抜けは、スキルを知らない子の Claude に使わせて初めて見つかる。
+スキルを書いた Claude は、なぜそう書いたかを全部知っている。文の抜けは、スキルを知らない子の Claude に使わせて初めて見つかる。
 
 ## 手順
 
 ### Step 1: 依頼文を今のプラグインで試す
 
 利用者がこのスキルを使うときに Claude へ書きそうな依頼文を、2〜3 個決める。例: 「ボードの列ごとに Issue が何件あるか教えて」。
-既存のスキルを直すときは、直す Step まで進む依頼文を 1 個決める。
+既存のスキルを直すときは、子の Claude が直す Step まで進むように、依頼文を 1 個決める。
 
-新しく書くときと、Step を足す・組み替えるときは、決めた依頼文を今のプラグインのまま子の Claude に渡し、どの Step で手順から外れるかを見る。子の動かし方は Step 6 と同じにする。
-SKILL.md に書く決まりを、思い込みでなく、子の Claude が外れた所から決めるためだ。1 つの Step の中の文を直すときは、今のプラグインで試すのを省き、Step 6 で依頼文を渡す。
+新しく書くときと、Step を足す・組み替えるときは、決めた依頼文を今のプラグインのまま子の Claude に渡し、どの Step で手順と違う動きをするかを見る。子の動かし方は Step 6 と同じにする。
+SKILL.md に書く決まりを、思い込みでなく、子の Claude が手順と違う動きをした Step から決めるためだ。1 つの Step の中の文を直すときは、今のプラグインで試すのを省き、Step 6 で依頼文を渡す。
 
 ### Step 2: 書き方の根拠と既存のスキルを読む
 
@@ -62,22 +62,22 @@ claude -p "<依頼文>" --plugin-dir "$PWD/plugins/<プラグインのディレ�
 権限の渡し方と出力の読み方は、[agent-cli-check](../agent-cli-check/SKILL.md) のとおりにする。
 GitHub やボードに書き込むスキルは、依頼文に検証用のリポ `pecotcraft/pecot-sandbox` を書き、そこに書き込ませる。書き込んだものは [sandbox-check](../sandbox-check/SKILL.md) のとおりに片付ける。
 
-出力の `tool_use` を順に読み、次の表で外れた所を直す。直したら、同じ依頼文をもう一度渡す。
+出力の `tool_use` を順に読み、手順と違う動きがあれば、次の表の右の列の箇所を直す。直したら、同じ依頼文をもう一度渡す。
 
-| 出力で確かめること | 外れたときに直す所 |
+| 出力で確かめること | 手順と違ったときに直す箇所 |
 |:---|:---|
 | スキルが呼ばれたか | `description`・`when_to_use` |
 | Step の順にツールを呼んだか | 太字の 1 行と Step の本文 |
-| その場面で読むべき references を開いたか | Step の本文のリンクと、リンクを読む場面を書いた文 |
+| その場面で読むべき references を開いたか | Step の本文のリンクと、いつリンク先を開くかを書いた文 |
 | 開いた references を使ったか、同じファイルを読み直していないか | references の分け方 |
 | 結果が決まりに合うか | 決まりの文と、添えた目的 |
 
-依頼文の語だけを足して合わせるのでなく、外れた理由を決まりの目的として書く。スキルは、Step 1 で決めた依頼文のほかの、多くの依頼で使われるからだ。
+依頼文の語だけを足して合わせるのでなく、子の Claude が手順と違う動きをした理由を、決まりの目的として書く。スキルは、Step 1 で決めた依頼文のほかの、多くの依頼で使われるからだ。
 渡した依頼文と結果は、PR の Verified に CUJ として載せる。
 
 ### Step 7: テストを通す
 
-変えたスキルのプラグインで、スキルの本文を読むテストを動かす。スキルの名前・見出し・変えた文で検索し、当たるテストのファイルだけを動かす。
+変えたスキルのプラグインで、スキルの本文を読むテストを動かす。スキルの名前・見出し・変えた文で検索し、検索で見つかったテストのファイルだけを動かす。
 
 | プラグイン | テストの置き場所 | 動かし方 |
 |:---|:---|:---|
@@ -85,4 +85,4 @@ GitHub やボードに書き込むスキルは、依頼文に検証用のリポ 
 | pecot-c | `plugins/pecot-coordinator/tests/skills/` | `plugins/pecot-coordinator` で `pnpm exec vitest run tests/skills/<ファイル>` |
 | pecot-v | `plugins/pecot-visual/scripts/ci/tests/` | ルートで `BATS_LIB_PATH="$PWD/.githooks/scripts/test_report/bats:$PWD/node_modules" node_modules/.bin/bats plugins/pecot-visual/scripts/ci/tests/<ファイル>` |
 
-テストが本文の文をそのまま確かめているときは、テストと本文を同じ commit で直す。commit すると、pre-commit の文の規則（`check-text`）が SKILL.md と references を確かめる。外れた文は、Step 5 の決まりに合う形で直す。
+テストが本文の文をそのまま確かめているときは、テストと本文を同じ commit で直す。commit すると、pre-commit の文の規則（`check-text`）が SKILL.md と references を確かめる。`check-text` が指摘した文は、Step 5 の決まりに合う形で直す。
