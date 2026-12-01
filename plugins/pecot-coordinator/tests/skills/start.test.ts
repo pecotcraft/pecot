@@ -1,4 +1,4 @@
-// c-start の手順の段と準備の確認、c-patrol の巡回の設定の決まりが、スキルにあるかを確かめる。
+// c-start の手順の段と準備の確認、c-patrol のヘルスチェックと巡回の設定の決まりが、スキルにあるかを確かめる。
 import { describe, expect, it } from 'vitest'
 
 import { explains } from '../_helpers/explains.js'
@@ -7,8 +7,9 @@ import { step } from '../_helpers/step.js'
 
 const SKILL = 'skills/c-start/SKILL.md'
 const PATROL = 'skills/c-patrol/SKILL.md'
+const PATROL_TRIGGER = 'skills/c-patrol/references/patrol-trigger.md'
 const SETUP = 'skills/c-start/references/setup.md'
-const PROMPT = '「Skill ツールで `pecot-c:c-start` を呼ぶ」'
+const PROMPT = '「Skill ツールで `pecot-c:c-patrol` を呼ぶ」'
 
 // 見出しの行から、次の同じ深さか浅い見出しまでの本文を返す。見出しが無ければ空文字
 function section(text: string, heading: string): string {
@@ -84,61 +85,82 @@ describe('手順', () => {
     })
   })
 
-  it('c-start の description は、巡回の通知が届いたときに使うことを持つ', async () => {
-    await explains('`c-start` の description のテストです。巡回は通知として届き、スキルを自分で読み込むかは description で決まるため、巡回の通知が届いたときに使うことが書かれていることを確認します。')
-    let description = ''
-    await step('SKILL.md の frontmatter から description を読む', () => {
-      const text = readPluginFile(SKILL)
-      description = text.slice(0, text.indexOf('\n---', 4))
+  it('c-start は、利用者が書き込んだときに手順を行う', async () => {
+    await explains('`c-start` の冒頭と description のテストです。手順を行うのが、利用者が書き込んだときであることを確認します。')
+    let text = ''
+    await step('SKILL.md を読む', () => {
+      text = readPluginFile(SKILL)
     })
-    await step('description に巡回の通知があることを確かめる', () => {
-      expect(description).toContain('when the scheduled patrol notification arrives')
+    await step('手順を行うときと description を確かめる', () => {
+      expect(text).toContain('利用者が書き込んだときに、この手順を行う')
+      expect(text).toContain('and the user writes in the project')
+    })
+  })
+})
+
+describe('スレッドのヘルスチェック', () => {
+  it('c-patrol は、冒頭の 1 行に流れを持ち、巡回の通知が届いたときに手順を行う', async () => {
+    await explains('`c-patrol` の冒頭と description のテストです。流れの 1 行と Step 1〜3 の見出しが並び、巡回の通知が届いたときに手順を行うことを確認します。')
+    let text = ''
+    await step('SKILL.md を読む', () => {
+      text = readPluginFile(PATROL)
+    })
+    await step('流れと見出しと、手順を行うときを確かめる', () => {
+      expect(text).toContain('**スレッドと PR を読む→止まったスレッドを見つける→担当のスレッドに続きをさせる。**')
+      const heads = text.split('\n').filter(line => line.startsWith('### Step '))
+      expect(heads).toEqual([
+        '### Step 1: スレッドと PR を読む',
+        '### Step 2: 止まったスレッドを見つける',
+        '### Step 3: 担当のスレッドに続きをさせる',
+      ])
+      expect(text).toContain('巡回（coordinator の会話に届く繰り返しの予定タスク）の通知が届いたときに、この手順を行う')
+      expect(text).toContain('when the scheduled patrol notification arrives')
+    })
+  })
+
+  it('c-patrol は、失敗・停止したスレッドと、コンフリクトした PR の担当のスレッドに続きをさせる', async () => {
+    await explains('`c-patrol` の Step 2 と Step 3 のテストです。状態が `failed`・`stopped` のスレッドと、PR が `dirty` のまま動いていないスレッドを止まったスレッドとし、それぞれに続きの作業を送ることを確認します。')
+    let text = ''
+    await step('SKILL.md を読む', () => {
+      text = readPluginFile(PATROL)
+    })
+    await step('止まったスレッドの見分け方と、送ることを確かめる', () => {
+      const find = section(text, '### Step 2: 止まったスレッドを見つける')
+      const send = section(text, '### Step 3: 担当のスレッドに続きをさせる')
+      expect(find).toContain('状態が `failed` か `stopped`')
+      expect(find).toContain('`mergeable_state` が `dirty`（base とコンフリクトしている）で、スレッドの状態が `working` でない')
+      expect(send).toContain('| `failed`・`stopped` | 止まったところから作業を続ける |')
+      expect(send).toContain('base の新しい先頭へ rebase して push し、`/pecot-w:w-pr` で待ち直す')
     })
   })
 })
 
 describe('巡回の設定', () => {
-  it('c-start は、巡回が何を指すかを初出で示し、設定のしかたを c-patrol に任せる', async () => {
-    await explains('`c-start` の冒頭のテストです。巡回が `pecot-c:c-patrol` で設定する繰り返しの予定タスクであることが、初出で書かれていることを確認します。')
+  it('c-patrol は、巡回の設定のしかたを references に持ち、間隔とプロンプトの値を決める', async () => {
+    await explains('`c-patrol` の references の「巡回の予定タスク」のテストです。SKILL.md からのリンクがあり、間隔の既定が 1 時間で、プロンプトが c-patrol を呼ぶ 1 文であることを確認します。')
     let text = ''
-    await step('SKILL.md を読む', () => {
-      text = readPluginFile(SKILL)
-    })
-    await step('巡回の説明があることを確かめる', () => {
-      expect(text).toContain('巡回（`pecot-c:c-patrol` で設定する繰り返しの予定タスク）の通知が届いたとき')
-    })
-  })
-
-  it('c-patrol は、冒頭の 1 行に流れを持ち、間隔とプロンプトの値を決める', async () => {
-    await explains('`c-patrol` の冒頭と Step 1 のテストです。流れの 1 行と Step 1〜4 の見出しが並び、間隔の既定が 1 時間で、プロンプトが c-start を呼ぶ 1 文であることを確認します。')
-    let text = ''
-    await step('SKILL.md を読む', () => {
+    let reference = ''
+    await step('SKILL.md と references を読む', () => {
       text = readPluginFile(PATROL)
+      reference = readPluginFile(PATROL_TRIGGER)
     })
-    await step('流れと見出しと値を確かめる', () => {
-      expect(text).toContain('**頼まれた操作と値を決める→巡回を探す→新しいスレッドに予定タスクを書き換えさせる→結果を伝える。**')
-      const heads = text.split('\n').filter(line => line.startsWith('### Step '))
-      expect(heads).toEqual([
-        '### Step 1: 頼まれた操作と値を決める',
-        '### Step 2: 巡回を探す',
-        '### Step 3: 新しいスレッドに予定タスクを書き換えさせる',
-        '### Step 4: 結果を伝える',
-      ])
-      expect(text).toContain('指定が無ければ 1 時間')
-      expect(text).toContain('24 を割り切る時間（1・2・3・4・6・8・12 時間）だけ')
-      expect(text).toContain(PROMPT)
+    await step('リンクと値を確かめる', () => {
+      expect(text).toContain('(references/patrol-trigger.md)')
+      expect(reference).toContain('指定が無ければ 1 時間')
+      expect(reference).toContain('24 を割り切る時間（1・2・3・4・6・8・12 時間）だけ')
+      expect(reference).toContain(PROMPT)
     })
   })
 
   it('c-patrol は、予定タスクの設定・変更・停止を、新しいスレッドにツールを呼ばせて行う', async () => {
-    await explains('`c-patrol` の Step 2 と Step 3 のテストです。巡回を `list_triggers` と `get_trigger` で探し、予定タスクのツールを新しいスレッドに呼ばせ、届け先を coordinator の会話にすることを確認します。')
-    let text = ''
-    await step('SKILL.md を読む', () => {
-      text = readPluginFile(PATROL)
+    await explains('`c-patrol` の references の「巡回の予定タスク」のテストです。巡回を `list_triggers` と `get_trigger` で探し、予定タスクのツールを新しいスレッドに呼ばせ、届け先を coordinator の会話にすることを確認します。')
+    let reference = ''
+    await step('references を読む', () => {
+      reference = readPluginFile(PATROL_TRIGGER)
     })
     await step('探し方と、スレッドに呼ばせるツールと届け先を確かめる', () => {
-      const find = section(text, '### Step 2: 巡回を探す')
-      const write = section(text, '### Step 3: 新しいスレッドに予定タスクを書き換えさせる')
+      const find = section(reference, '## 巡回の見つけ方')
+      const write = section(reference, '## スレッドに呼ばせるツール')
       expect(find).toContain('`list_triggers`')
       expect(find).toContain('`get_trigger`')
       expect(write).toContain('新しいスレッドを立て')

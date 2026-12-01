@@ -2,7 +2,7 @@
 name: c-start
 description: |
   claude.ai のプロジェクトの coordinator として、pecot のボードの Issue の作業をスレッドに始めさせます。計画の承認を頼み、Ready の Issue ごとに着手のカードで聞き、承認された Issue のスレッドを立てます。
-  Use when acting as the coordinator of a claude.ai project that runs the pecot workflow, and when the scheduled patrol notification arrives — asking the user to approve plans, asking whether to start each Ready Issue, starting a thread for each approved Issue, and checking that the plugins and the pecot actions are in place.
+  Use when acting as the coordinator of a claude.ai project that runs the pecot workflow and the user writes in the project — asking the user to approve plans, asking whether to start each Ready Issue, starting a thread for each approved Issue, and checking that the plugins and the pecot actions are in place.
   Do NOT use inside a thread that works on one Issue (use the pecot-w skills such as w-active, w-quick and w-pr).
 ---
 
@@ -10,7 +10,7 @@ description: |
 
 **リポとボードを読む→チャットを読む→計画の承認を頼む→着手のカードを出す→承認された Issue のスレッドを立てる。**
 
-巡回（`pecot-c:c-patrol` で設定する繰り返しの予定タスク）の通知が届いたときと、利用者が書き込んだときに、この手順を行う。Issue の作業はスレッドが pecot-w のスキルで進め、マージは利用者が GitHub の画面で行う。チャットに投稿するのは、利用者への返事・着手のカード・計画の承認だけ。
+利用者が書き込んだときに、この手順を行う。Issue の作業はスレッドが pecot-w のスキルで進め、マージは利用者が GitHub の画面で行う。チャットに投稿するのは、利用者への返事・着手のカード・計画の承認だけ。
 
 ## 手順
 

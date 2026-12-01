@@ -1,54 +1,36 @@
 ---
 name: c-patrol
 description: |
-  claude.ai のプロジェクトの coordinator として、pecot の巡回（coordinator の会話に届き、pecot-c:c-start を行わせる繰り返しの予定タスク）を設定し、間隔を変え、止めます。
-  Use when the user of a claude.ai project that runs the pecot workflow asks the coordinator to start the scheduled patrol, change its interval, or stop it.
+  claude.ai のプロジェクトの coordinator として、巡回の通知が届いたときに、Issue の作業をするスレッドのヘルスチェックを行い、止まったスレッドとコンフリクトした PR を担当のスレッドに直させます。巡回の設定・間隔の変更・停止も行います。
+  Use when the scheduled patrol notification arrives in the coordinator conversation of a claude.ai project that runs the pecot workflow, and when the user asks to start, change or stop the patrol — checking the health of the threads that work on Issues and having the owning thread resume or fix its PR.
   Do NOT use inside a thread that works on one Issue (use the pecot-w skills such as w-active, w-quick and w-pr).
 ---
 
-# 巡回を設定する
+# スレッドのヘルスチェック
 
-**頼まれた操作と値を決める→巡回を探す→新しいスレッドに予定タスクを書き換えさせる→結果を伝える。**
+**スレッドと PR を読む→止まったスレッドを見つける→担当のスレッドに続きをさせる。**
 
-巡回は、coordinator の会話に届く繰り返しの予定タスクで、届くたびに coordinator が `pecot-c:c-start` を行う。予定タスクのツールはスレッドが呼ぶ。
+巡回（coordinator の会話に届く繰り返しの予定タスク）の通知が届いたときに、この手順を行う。巡回の設定・間隔の変更・停止は、利用者に頼まれたら [巡回の予定タスク](references/patrol-trigger.md) のとおり行う。
 
 ## 手順
 
-### Step 1: 頼まれた操作と値を決める
+### Step 1: スレッドと PR を読む
 
-利用者の言葉から、設定・間隔の変更・停止のどれかを決める。設定と間隔の変更では、次の値を使う。
+`list_threads` で、Issue の作業をしているスレッドを集める。
+つないだリポごとに、開いている PR を `list_pull_requests`（`state: open`）で集め、`pull_request_read`（`get`）で `mergeable_state` を読む。`unknown` なら読み直す。PR の担当のスレッドは、ブランチの名前の末尾の Issue の番号で決める。
 
-- 間隔: 利用者が指定した値。指定が無ければ 1 時間
-  - 設定できるのは、24 を割り切る時間（1・2・3・4・6・8・12 時間）だけ。ほかの間隔を頼まれたら、設定できる間隔を示して選んでもらう
-  - `cron_expression` は、1 時間なら `0 * * * *`、N 時間なら `0 */N * * *`
-- プロンプト: 「Skill ツールで `pecot-c:c-start` を呼ぶ」
+### Step 2: 止まったスレッドを見つける
 
-### Step 2: 巡回を探す
+次のどれかに当たるスレッドを、止まったスレッドとする。
 
-`list_triggers`（`recurring: true`）で繰り返しの予定タスクを一覧し、1 件ずつ `get_trigger` でプロンプトを読む。プロンプトが Step 1 の 1 文のものを、巡回とする。
+- 状態が `failed` か `stopped`
+- 担当の PR の `mergeable_state` が `dirty`（base とコンフリクトしている）で、スレッドの状態が `working` でない
 
-### Step 3: 新しいスレッドに予定タスクを書き換えさせる
+### Step 3: 担当のスレッドに続きをさせる
 
-新しいスレッドを立て、Step 1 の操作と Step 2 の結果に合わせて、次のツールを呼ばせる。
+止まったスレッドごとに、次のことをスレッドに送る。
 
-| 操作 | 巡回の状態 | スレッドに呼ばせるツール |
-|---|---|---|
-| 設定 | 有効 | なし。Step 4 で、もう設定されていることを伝える |
-| 設定 | 無効 | `update_trigger`（`enabled: true`） |
-| 設定 | 無い | `create_trigger` を 1 回。値は下の表 |
-| 間隔の変更 | ある | `update_trigger` で `cron_expression` を変える |
-| 停止 | ある | `delete_trigger` |
-
-`create_trigger` の値は次のとおり。
-
-| 引数 | 値 |
+| 止まり方 | スレッドに送ること |
 |---|---|
-| `persistent_session_id` | この会話。スレッドは、coordinator から届いた指示の送り手のセッション id を渡す |
-| `name` | 「pecot の定期の巡回」 |
-| `cron_expression` | Step 1 の式 |
-| `prompt` | Step 1 のプロンプト |
-| `initiation` | `human_request` |
-
-### Step 4: 結果を伝える
-
-スレッドに、予定タスクの id と `next_run_at` を報告させる。利用者には、間隔と次に実行される時刻、または止めたことを伝える。
+| `failed`・`stopped` | 止まったところから作業を続ける |
+| PR がコンフリクトしている | base の新しい先頭へ rebase して push し、`/pecot-w:w-pr` で待ち直す |
