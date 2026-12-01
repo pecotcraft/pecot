@@ -27,10 +27,30 @@ describe('定期の巡回', () => {
       expect(body).toContain('頼まれる前に置かない')
       expect(body).toContain('言わなければ 1 時間にする')
       expect(body).toContain('`/pecot-c:c-coordinate` で巡回する')
-      expect(body).toContain('既にあれば、足さない')
-      expect(body).toContain('その予定タスクを消す')
+      expect(body).toContain('巡回があり、有効なら、足さない')
+      expect(body).toContain('`delete_trigger` で消す')
       expect(body).toContain('巡回を置いたときの履歴が無ければ')
       expect(body).toContain('カードを出さない')
+    })
+  })
+
+  it('c-coordinate の定期の巡回の節は、予定タスクを作る・直すのをスレッドに任せ、coordinator の会話に届けさせる', async () => {
+    await explains('`c-coordinate` の「定期の巡回」の節のテストです。coordinator の会話に無い `create_trigger`・`update_trigger` を、起こしたスレッドに呼ばせ、届け先を coordinator の会話にすることを確認します。')
+    let body = ''
+    await step('SKILL.md から定期の巡回の節を読む', () => {
+      body = section(readPluginFile(SKILL), '定期の巡回')
+    })
+    await step('予定タスクを作る・直す行が、すべてスレッドに行わせる文であることを確かめる', () => {
+      const lines = body.split('\n').filter(line => /`(create|update)_trigger`/.test(line))
+      expect(lines.length).toBeGreaterThan(0)
+      for (const line of lines) expect(line).toContain('スレッド')
+    })
+    await step('巡回の見つけ方・届け先・止め方のツールがあることを確かめる', () => {
+      expect(body).toContain('`list_triggers`')
+      expect(body).toContain('`get_trigger`')
+      expect(body).toContain('`delete_trigger`')
+      expect(body).toContain('`persistent_session_id`')
+      expect(body).toContain('スレッドは起こさない')
     })
   })
 
