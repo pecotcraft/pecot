@@ -77,7 +77,7 @@ describe('着手のカード', () => {
     })
     await step('節に、カードの問い・割り振り済み・聞き済みの決まりがあることを確かめる', () => {
       expect(body).toContain('Issue ごとに決定のカードを 1 枚出す')
-      expect(body).toContain('`<owner/repo>#<Issue の番号> <Issue の題> を始めますか`')
+      expect(body).toContain('`<owner/repo>#<Issue の番号> <Issue の題> に着手しますか`')
       expect(body).toContain('`list_branches`')
       expect(body).toContain('`list_threads`')
       expect(body).toContain('問いの `<owner/repo>#<Issue の番号>` が同じカードがあれば、出さない')
