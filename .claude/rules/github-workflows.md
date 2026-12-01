@@ -1,6 +1,8 @@
 ---
 paths:
   - ".github/workflows/*.yml"
+  - "**/pecot-review.yml"
+  - "libs/workflow-core/src/domain/review-finish.ts"
 ---
 
 # GitHub Actions の workflow の step 名
@@ -65,3 +67,45 @@ step 名は英語で、Actions でよく使う形にする。Actions の画面�
 - `dependabot-commit.yml` の push と、`dependabot-auto-merge.yml` の auto-merge は、dependabot-update の App で行う
 - 各ワークフローが使う App と鍵の名前は `.claude/rules/github-apps.md` の一覧で決める
 - 試験環境を比べる・片付ける `sandbox-ops.yml` は `pecotcraft/pecot-sandbox` にある。手順は `sandbox-check` スキル
+
+# claude-code-action の版を上げるとき
+
+自動レビューの後始末（pecot の action の review-finish）は、止まった理由を、claude-code-action の公開の出力と step の `outcome` から決める。
+見分け方は action の文書に無く、実装を読んで決めた。版を上げたら、次の 3 つのファイルを読み直す。
+
+| ファイル | 読む所 |
+|---|---|
+| `src/entrypoints/run.ts` | 雛形を変えた PR で飛ばす分岐（`WorkflowValidationSkipError` を受けて `return` する）と、`conclusion` を書く所 |
+| `src/github/token.ts` | Claude の App のトークンを受け取れないときの失敗 |
+| `base-action/src/run-claude-sdk.ts` | Claude Code が失敗で終わったときの例外と、`execution_file` を書く所 |
+
+確かめた版は v1.0.278（2026-11-17）。終わり方ごとの値は次のとおり。
+
+| 終わり方 | 自動レビューの `outcome` | 出力 `conclusion` | 出力 `execution_file` | 出力 `github_token` | 確かめ方 |
+|---|---|---|---|---|---|
+| 雛形を変えた PR で飛ばした | `success` | 空 | 空 | 空 | run 44100602207 |
+| 自動レビューより前の step が失敗した | `skipped` | 空 | 空 | 空 | step の `if` に `always()` が無いので動かない |
+| 時間の上限 | `cancelled` | 空 | 空 | 読んでいない | run 44040534751 |
+| ターンの上限 | `failure` | 空 | 有る | 有る | run 44100285556 |
+| API の失敗 | `failure` | 空 | 有る | 有る | `run.ts` と `run-claude-sdk.ts` を読んだ |
+| Claude の App のトークンを受け取れない | `failure` | 空 | 空 | 空 | `token.ts` と `run.ts` を読んだ |
+| 書いた人の権限で止めた・ほかの準備の失敗 | `failure` | 空 | 空 | 有る | `run.ts` を読んだ |
+| 終えた | `success` | `success` | 有る | 有る | `run.ts` を読んだ |
+
+`execution_file` の最後の `result` は、次のとおり。`subtype` だけでは、API の失敗と終えた場合を見分けられない。
+
+| 終わり方 | `subtype` | `terminal_reason` | `is_error` |
+|---|---|---|---|
+| ターンの上限 | `error_max_turns` | `max_turns` | `true` |
+| API の失敗（認証・クレジット） | `success` | `api_error` | `true`。`result` に API の文が入る |
+| 終えた | `success` | — | `false` |
+
+公開の値では、次の組を見分けられない。
+
+- 時間の上限と、人が run を手で取り消したときは、どちらも job が `cancelled` になる
+- 書いた人の権限で止めた run と、ほかの準備の失敗は、同じ値になる。後始末は `failed` として書く
+
+読み直して値が変わっていたら、同じ PR で次の 2 つを直す。
+
+- `libs/workflow-core/src/domain/review-finish.ts` の判定
+- actions の定義書（`actions/interface/authored.yaml`）の `PA-REVIEW-FINISH-*`

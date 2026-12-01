@@ -47,7 +47,7 @@ const MODEL_AUTH_REQUIREMENT: SettingRequirement = {
 }
 
 /**
-review・handoff はモデルの認証だけを読み、自前の App は読まない（spec 027 の data-model の「エージェント用の認証」）
+review・handoff はモデルの認証だけを読み、自前の App は読まない
 */
 const AGENT_REQUIREMENTS: readonly SettingRequirement[] = [MODEL_AUTH_REQUIREMENT]
 

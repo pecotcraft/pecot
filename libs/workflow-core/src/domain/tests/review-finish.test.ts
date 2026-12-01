@@ -1,5 +1,5 @@
 // review finish の結果の決め方と、止まったことを知らせるコメントの本文を確かめる。
-// 表は specs/027-auto-revise-on-pr/contracts/cli-commands.md の pecot review finish。
+// 表は actions の定義書（`actions/interface/authored.yaml`）の review-finish。
 
 import { describe, expect, it } from 'vitest'
 import { explains } from '../../../tests/_helpers/explains.js'

@@ -16148,7 +16148,7 @@ function stripFrontmatter(content) {
     return match === null ? content : content.slice(match[0].length);
 }
 
-// review finish の結果の決め方と、止まったことを知らせるコメントの本文。決まりは spec 027 の contracts/cli-commands.md。
+// review finish の結果の決め方と、止まったことを知らせるコメントの本文。決まりは actions の定義書（`actions/interface/authored.yaml`）の review-finish。
 // GitHub を読む・書くのは actions/src/commands/review-finish.ts が受け持つ。
 function stringField(object, key) {
     const value = jsonField(object, key);
@@ -16194,7 +16194,7 @@ function decideFailure(input) {
     return write('failed', 'retry', input.reviewOutcome === 'failure' && input.reviewConclusion === '');
 }
 /**
-結果を決める。順は spec 027 の contracts/cli-commands.md の表のとおりで、最初に当たった行で決める
+結果を決める。上から順に見て、最初に当たった条件で決める
 */
 function decideReviewFinish(input) {
     // PR のブランチで雛形を変えた run は、Claude の App がトークンを出さず、action がレビューを飛ばして step を成功で終える
@@ -16204,7 +16204,7 @@ function decideReviewFinish(input) {
         case 'success': {
             return { action: 'skip', reason: 'job-succeeded' };
         }
-        // 時間の上限と、人が run を取り消したときは同じ cancelled で、見分けない（research の R9）
+        // 時間の上限と、人が run を取り消したときは同じ cancelled で、見分けない
         case 'cancelled': {
             return write('limit', 'limit');
         }

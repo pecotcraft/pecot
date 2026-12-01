@@ -39629,7 +39629,7 @@ const MODEL_AUTH_REQUIREMENT = {
     missing: 'secret CLAUDE_CODE_OAUTH_TOKEN or variables PECOT_AGENT_ANTHROPIC_*',
 };
 /**
-review・handoff はモデルの認証だけを読み、自前の App は読まない（spec 027 の data-model の「エージェント用の認証」）
+review・handoff はモデルの認証だけを読み、自前の App は読まない
 */
 const AGENT_REQUIREMENTS = [MODEL_AUTH_REQUIREMENT];
 /**
