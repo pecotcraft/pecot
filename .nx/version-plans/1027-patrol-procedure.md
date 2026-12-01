@@ -1,6 +1,6 @@
 ---
-pecot-coordinator: patch
+pecot-coordinator: minor
 ---
 
-c-coordinate を pecot-w のスキルと同じ Step 1〜5 の手順にし、準備の確認と巡回の予定タスクを references に移す。
-もう出したかはプロジェクトのチャットで判断し、チャットには返事・着手のカード・計画の承認だけを出す。
+`c-coordinate` を、着手させる `c-start` と計画の承認を頼む `c-approval` に分け、Step の手順にする。
+もう出したかはチャットで判断し、チャットには返事・着手のカード・計画の承認だけを出す。
