@@ -77,7 +77,7 @@ describe('定期の巡回', () => {
 // 節の中の小見出しから、次の同じ深さか浅い見出しまでの本文を返す。見出しが無ければ空文字
 function subsection(text: string, heading: string): string {
   const lines = text.split('\n')
-  const start = lines.findIndex(line => line === `### ${heading}`)
+  const start = lines.indexOf(`### ${heading}`)
   if (start === -1) return ''
   const end = lines.findIndex((line, index) => index > start && /^#{2,3} /.test(line))
   return lines.slice(start + 1, end === -1 ? undefined : end).join('\n')
@@ -96,7 +96,7 @@ describe('巡回で起きたら', () => {
       body = subsection(readPluginFile(SKILL), '巡回で起きたら')
     })
     await step('段が 8 つあり、決まった順に並ぶことを確かめる', () => {
-      const heads = steps(body).map(line => line.replace(/^\d+\. /, '').split('。')[0])
+      const heads = steps(body).map(line => line.replace(/^\d+\. /, '').split('。', 1)[0])
       expect(heads).toEqual([
         'リポとボードを決める',
         '準備を確かめる',
