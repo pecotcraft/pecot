@@ -10,7 +10,7 @@
 # Inputs.
 #   operation: the operation to run.
 #   request_id: an ID the caller chooses. It goes into the run name, so the caller can find the run.
-#   params: a JSON object with the values of the operation. actions/README.md of pecotcraft/pecot lists them.
+#   params: a JSON object with the values of the operation. The github-ops action on https://pecotcraft.github.io/pecot/reference/tools/pecot-actions-tools.html lists them.
 # The result is one line of the job log that starts with PECOT_RESULT, followed by JSON.
 # The JSON has ok, and result or error. The job fails when ok is false.
 #

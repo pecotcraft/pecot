@@ -1,4 +1,4 @@
-// c-coordinate の、定期の巡回と起動の承認の決まりが、スキルと README の両方にあるかを確かめる。
+// c-coordinate の、定期の巡回と起動の承認の決まりが、スキルにあるかを確かめる。
 import { describe, expect, it } from 'vitest'
 
 import { explains } from '../_helpers/explains.js'
@@ -47,21 +47,6 @@ describe('定期の巡回', () => {
       expect(body).toContain('この会話の履歴から読む')
       expect(body).toContain('その発言を承認とし、カードを出さない')
       expect(body).toContain('承認された Issue を、空いた作業場所に割り振る')
-    })
-  })
-
-  it('README の定期の巡回の節は、頼み方と、使用量・毎時の上限・止まる場面を持つ', async () => {
-    await explains('README の「定期の巡回」の節のテストです。置く・間隔を変える・止めるの頼み方と、使用量・毎時の上限・巡回の止まる場面を説明していることを確認します。')
-    let body = ''
-    await step('README から定期の巡回の節を読む', () => {
-      body = section(readPluginFile('README.md'), '定期の巡回')
-    })
-    await step('節に、頼み方と制限の説明があることを確かめる', () => {
-      expect(body).toContain('定期の巡回を始めて')
-      expect(body).toContain('巡回を止めて')
-      expect(body).toContain('使用量')
-      expect(body).toContain('毎時の上限')
-      expect(body).toContain('巡回が止まります')
     })
   })
 })

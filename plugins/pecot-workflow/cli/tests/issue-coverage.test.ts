@@ -1,6 +1,6 @@
 /* eslint-disable security/detect-non-literal-fs-filename -- 読むのは interface/ の 2 つのファイルだけ */
 // 写し（interface/github-issue-surface.json）の全項目が、担保の一覧（interface/issue-coverage.yaml）にあることを確かめる。
-// 落ちたときの直し方は CONTRIBUTING.md の「4. GitHub の Issue の機能の写しと担保の一覧」
+// 落ちたときの直し方は リポのルートの `.claude/rules/issue-coverage.md`
 import { readFileSync } from 'node:fs'
 import path from 'node:path'
 

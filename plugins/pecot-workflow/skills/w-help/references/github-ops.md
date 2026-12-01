@@ -15,7 +15,7 @@
 | `pr-attach` | gh が動かないクラウドのスレッドで、PR の本文に画像を載せる（w-pr） | — |
 | `markdown-render` | スクリーンショット用の Markdown を、GitHub と同じ HTML にする（w-pr） | — |
 
-operation ごとの params と result は、pecotcraft/pecot の `actions/README.md` の「github-ops の操作」にある。
+operation ごとの params と返すものは、https://pecotcraft.github.io/pecot/reference/tools/pecot-actions-tools.html の github-ops にある。
 
 ## 起動して結果を読む
 

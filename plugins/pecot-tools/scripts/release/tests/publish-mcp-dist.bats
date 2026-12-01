@@ -269,7 +269,7 @@ run_dryrun_chain() {
     fi
     echo "$rc" > "$SF/smoke-install.rc"
 
-    # 登録例と同じ引数なしの起動、`mcp` を付けた起動、偽 awscli への tools/call を同時に流す。
+    # 引数なしの起動、`mcp` を付けた起動、偽 awscli への tools/call を同時に流す。
     node "$SMOKE_MJS" "$SMOKE_BIN" > "$SF/smoke-default.json" 2> "$SF/smoke-default-stderr.txt" &
     node "$SMOKE_MJS" "$SMOKE_BIN" mcp > "$SF/smoke-mcp.json" 2> "$SF/smoke-mcp-stderr.txt" &
     SMOKE_TOOL_CALLS='[{"name":"aws_s3_ls","arguments":{}},{"name":"aws_athena_start_query_execution","arguments":{"query_string":"DROP TABLE orders"}}]' \
@@ -528,22 +528,15 @@ process.stdout.write(JSON.stringify({ missing: [...missing].sort(), matchCount }
     assert_equal "$(find "$DIST" -iname '*cert*' | wc -l | tr -d ' ')" 0
 }
 
-# --- 3. README の登録例 ---
+# --- 3. README ---
 
-@test "README の登録例が、公開名・--prefix=/・サーバ名 pecot-tools を使い、git の URL とプレースホルダを残さない" {
-    explains '配布ツリーの `README.md` の登録例のテストです。npx の登録例が `--prefix=/` 付きで公開名を指し、サーバ名が `pecot-tools` で、git の URL と未置換のプレースホルダが無いことを確認します。'
+@test "README が公開サイトのプラグインのページを指し、git の URL とプレースホルダを残さない" {
+    explains '配布ツリーの `README.md` のテストです。公開サイトのプラグインのページへのリンクを持ち、git の URL と未置換のプレースホルダが無いことを確認します。'
     local readme
     readme="$(read_output "$DIST/README.md")"
     assert_equal "$(grep -c 'git+' <<< "$readme" || true)" 0
-    # プレースホルダの名前は固定せず、`__` で囲んだ語が未置換で残っていないことを見る。
     assert_equal "$(grep -cE '__[A-Za-z0-9_]+__' <<< "$readme" || true)" 0
-    # 2 件 = npx 起動の登録例 + WSL 経由の登録例（bash -lc の行は引用符が付かず対象外）。
-    assert_equal "$(grep -cF '"--prefix=/", "@pecot/tools-mcp"]' <<< "$readme" || true)" 2
-    # --package= で渡すと子に npm_config_package が残り、子の npx が別のパッケージを実行する。
-    assert_equal "$(grep -cF -- '--package=@' <<< "$readme" || true)" 0
-    assert_equal "$(grep -cF 'npx -y --prefix=/ @pecot/tools-mcp' <<< "$readme" || true)" 1
-    # 3 件 = npx 起動 + 事前インストール後の直接起動 + WSL 経由。
-    assert_equal "$(grep -cF '"pecot-tools":' <<< "$readme" || true)" 3
+    assert_equal "$(grep -cF 'https://pecotcraft.github.io/pecot/reference/tools/pecot-tools.html' <<< "$readme" || true)" 1
 }
 
 # --- 4. 配布物の起動 smoke ---
@@ -558,7 +551,7 @@ process.stdout.write(JSON.stringify({ missing: [...missing].sort(), matchCount }
 }
 
 @test "引数なしと mcp を付けた起動のどちらでも、tools/list が契約表の 24 件を契約表の順で返す" {
-    explains '導入した `pecot-tools-mcp` を、登録例と同じ引数なしと `mcp` を付けた形で起動するテストです。どちらも MCP サーバとして応答し、`tools/list` が契約表の 24 件を契約表の順で返すことを確認します。'
+    explains '導入した `pecot-tools-mcp` を、引数なしと `mcp` を付けた形で起動するテストです。どちらも MCP サーバとして応答し、`tools/list` が契約表の 24 件を契約表の順で返すことを確認します。'
     local out
     for out in "$SF/smoke-default.json" "$SF/smoke-mcp.json"; do
         smoke_must_answer "$out"
@@ -567,13 +560,9 @@ process.stdout.write(JSON.stringify({ missing: [...missing].sort(), matchCount }
     done
 }
 
-@test "README のツール表と登録名が、tools/list の名前の並びと initialize の serverInfo.name と一致する" {
-    explains '配布ツリーの `README.md` と、起動した MCP サーバの応答を比べるテストです。ツール表の名前が `tools/list` の並びと一致し、登録例のサーバ名が `initialize` の `serverInfo.name` と一致することを確認します。'
-    local readme names
+@test "initialize の serverInfo.name が、.mcp.json のサーバ名 pecot-tools と一致する" {
+    explains '導入した MCP サーバの `initialize` の応答のテストです。`serverInfo.name` が、プラグインの `.mcp.json` のサーバ名 `pecot-tools` と一致することを確認します。'
     smoke_must_answer "$SF/smoke-default.json"
-    readme="$(read_output "$DIST/README.md")"
-    names="$(grep -oE '^\| `aws_[A-Za-z0-9_]+`' <<< "$readme" | sed -E 's/^\| `//; s/`$//' | paste -sd, -)"
-    assert_equal "$(smoke_value "$SF/smoke-default.json" toolNames)" "$names"
     assert_equal "$(smoke_value "$SF/smoke-default.json" serverName)" "pecot-tools"
 }
 

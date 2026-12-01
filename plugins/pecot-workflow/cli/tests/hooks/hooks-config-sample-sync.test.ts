@@ -1,6 +1,5 @@
 /* eslint-disable security/detect-non-literal-fs-filename -- 読むのは hooks 配下のみ */
-// hooks-config.json.sample と README の設定キー一覧とスクリプト実体の、三者の突合の静的な確認。
-// 3 つの出所から独立にキーの集合を取り出し、双方向に一致することを見る。
+// hooks-config.json.sample とスクリプト実体の、設定キーの突合の静的な確認。
 import { globSync, readFileSync } from 'node:fs'
 import path from 'node:path'
 
@@ -19,13 +18,6 @@ const ALLOWED_VALUE_DIVERGENCE: ReadonlySet<string> = new Set()
 // 既定の値は省略を許し、省略は別のケースで落とす。必須にすると、呼び出しごとキーが脱落してすり抜ける。
 // eslint-disable-next-line security/detect-unsafe-regex -- 入力は hooks の 1 行。量指定子は固定の区切りで終わり、バックトラックは増えない
 const HOOK_ENABLED = /pecot_hook_enabled\s+(?<quote>["'])(?<key>[^"']+)\k<quote>(?:\s+(?<default>true|false)\b)?/gu
-const README_SECTION_START = '## 設定キー一覧'
-const README_SECTION_END = '## フック実行フロー'
-// 見出しは行単位の完全一致で探す。部分一致だと、接頭辞を保った改名を取り逃がす。
-const README_SECTION_START_PATTERN = /^## 設定キー一覧$/gmu
-const README_SECTION_END_PATTERN = /^## フック実行フロー$/gmu
-// 表のセルの先頭の `key`。注記つきのセルでも先頭のキーを拾う。
-const README_KEY_CELL = /^`(?<key>[^`]+)`/u
 
 interface GateCall {
   readonly key: string
@@ -86,33 +78,6 @@ function scriptDefaults(): Map<string, string> {
   return defaults
 }
 
-// 見出しの行の位置を返す。start は見出しの先頭、end は見出しの末尾。
-// eslint-disable-next-line @typescript-eslint/prefer-readonly-parameter-types -- RegExp は読むだけ
-function findHeading(text: string, pattern: RegExp, from: number): { start: number, end: number } | undefined {
-  for (const match of text.matchAll(pattern)) {
-    if (match.index >= from) return { start: match.index, end: match.index + match[0].length }
-  }
-  return undefined
-}
-
-// README の設定キー一覧の節にある表の第 1 列から、キーを取り出す。
-function readmeKeys(): Set<string> {
-  const text = readFileSync(path.join(hooksDirectory, 'README.md'), 'utf8')
-  const start = findHeading(text, README_SECTION_START_PATTERN, 0)
-  expect(start, `README に見出し \`${README_SECTION_START}\` がありません。見出しを改名した場合は本テストの見出しの定数も更新すること`).toBeDefined()
-  const end = findHeading(text, README_SECTION_END_PATTERN, start?.end ?? 0)
-  expect(end, `README の \`${README_SECTION_START}\` 以降に見出し \`${README_SECTION_END}\` がありません。見出しを改名した場合は本テストの見出しの定数も更新すること`).toBeDefined()
-  const keys = new Set<string>()
-  const sectionLines = splitLines(text.slice(start?.start ?? 0, end?.start ?? 0))
-  for (const line of sectionLines) {
-    if (!line.startsWith('|')) continue
-    const firstCell = (line.trim().replaceAll(/^\|+|\|+$/gu, '').split('|', 1)[0] ?? '').trim()
-    const key = README_KEY_CELL.exec(firstCell)?.groups?.['key']
-    if (key !== undefined) keys.add(key)
-  }
-  return keys
-}
-
 // sample を読む。重複キーは後勝ちで消えるので、先に弾く。sample は値が真偽値だけの平らなオブジェクト。
 function sampleConfig(): Map<string, unknown> {
   const raw = readFileSync(path.join(hooksDirectory, 'hooks-config.json.sample'), 'utf8')
@@ -148,16 +113,6 @@ describe('hooks の設定キー', () => {
     stepSync('sample とスクリプトのキーが一致することを確かめる', () => {
       expect(difference(scripts, sample), 'スクリプトに存在するが sample に無いキー（sample への追記抜け）').toEqual([])
       expect(difference(sample, scripts), 'sample に存在するがスクリプトから呼ばれていないキー（削除抜け）').toEqual([])
-    })
-  })
-
-  it('README の設定キー一覧のキーは、スクリプトが gate するキーと双方向に一致する', async () => {
-    await explains('README の設定キー一覧と、スクリプトが参照する設定キーのテストです。一覧の表に存在するキーの集合と、スクリプトで `pecot_hook_enabled` に渡すキーの集合は、過不足なく一致することを確認します。')
-    const readme = stepSync('README のキーを読む', () => readmeKeys())
-    const scripts = stepSync('スクリプトのキーを集める', () => scriptKeys())
-    stepSync('README とスクリプトのキーが一致することを確かめる', () => {
-      expect(difference(scripts, readme), 'スクリプトに存在するが README 設定キー一覧に無いキー（README への追記抜け）').toEqual([])
-      expect(difference(readme, scripts), 'README 設定キー一覧に存在するがスクリプトから呼ばれていないキー（削除抜け）').toEqual([])
     })
   })
 

@@ -1,5 +1,5 @@
 # GitHub の Issue の機能の写し（github-issue-surface.json）の各項目について、pecot が扱うものと外すものを書く。
-# 照らし合わせは cli/tests/issue-coverage.test.ts。直し方は CONTRIBUTING.md の「4. GitHub の Issue の機能の写しと担保の一覧」。
+# 照らし合わせは cli/tests/issue-coverage.test.ts。直し方は リポのルートの .claude/rules/issue-coverage.md。
 # tool は、その項目を書く前に通すチェックのツール（書くのは GitHub の公式の MCP）か、pecot が自分で書くツール。
 items:
   - id: "graphql:CreateIssueInput.agentAssignment"

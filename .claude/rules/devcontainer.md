@@ -24,7 +24,6 @@ paths:
 - 偽 awscli の fixture は 2.36.40 から採った（`grep -rn 2.36.40 plugins/pecot-tools`）
 - 版を上げるときは、この見出しの版と `devcontainer.json` の `aws-cli` feature の `version` を一緒に直す。直したら実 awscli テストを動かす
 - 落ちたら `cli/src/domain`・`cli/src/infra` を直し、fixture を新しい版から採り直す
-  - 採り方は `cli/tests/_fixtures/fake-aws/fixtures/README.md` の「採取手順」
 - SSO のデバイス認証（`aws sso login --no-browser --use-device-code`）はテストの対象外。SSO 認証できる端末を使い、手で確かめる
 
 ## Node.js

@@ -226,7 +226,7 @@ ENV_JSON="$("${AWS[@]}" lambda get-function-configuration --function-name "$FUNC
     --query 'Environment' --output json)"
 ENV_ERROR="$(jq -r '.Error.ErrorCode // empty' <<<"$ENV_JSON")"
 if [ -n "$ENV_ERROR" ]; then
-    die "関数の環境変数を読めず、反映を確かめられません: $ENV_ERROR。README の「エージェントの権限」のポリシーを入れ直してください"
+    die "関数の環境変数を読めず、反映を確かめられません: $ENV_ERROR。打ったロールが、Lambda を通す kms:Decrypt を拒否していないかを確かめてください"
 fi
 EXPECTED_KEYS="$(sed -n '/^        Variables:$/,/^      [^ ]/p' "$HERE/template.yaml" |
     sed -n 's/^          \([A-Z_][A-Z0-9_]*\):$/\1/p')"

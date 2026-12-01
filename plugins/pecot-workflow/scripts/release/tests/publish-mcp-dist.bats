@@ -535,22 +535,16 @@ SCAN_JS
     assert_equal "$(find "$DIST" -iname '*cert*' | wc -l | tr -d ' ')" 0
 }
 
-# --- 3. README の登録例 ---
+# --- 3. README ---
 
-@test "README の登録例が公開名とサーバ名を使い、--prefix=/ で npx を起動する" {
-    explains "配布ツリーの \`README.md\` の登録例のテストです。未置換のプレースホルダと git の URL が無く、公開名・\`--prefix=/\`・サーバ名を使うことを確認します。"
+@test "README が公開サイトのプラグインのページを指し、git の URL とプレースホルダを残さない" {
+    explains "配布ツリーの \`README.md\` のテストです。公開サイトのプラグインのページへのリンクを持ち、git の URL と未置換のプレースホルダが無いことを確認します。"
     local readme="$DIST/README.md"
     run read_output "$readme"
     assert_success
     assert_equal "$(grep -c 'git+' "$readme" | tr -d ' ')" 0
     assert_equal "$(grep -cE '__[A-Za-z0-9_]+__' "$readme" | tr -d ' ')" 0
-    # 2 件 = npx 起動の登録例 + WSL 経由の登録例（bash -lc の行は引用符が付かず対象外）。
-    assert_equal "$(grep -cF '"--prefix=/", "@pecot/workflow-mcp"]' "$readme" | tr -d ' ')" 2
-    # --package= で渡すと子に npm_config_package が残り、子の npx が別のパッケージを実行する。
-    assert_equal "$(grep -cF -- '--package=@' "$readme" | tr -d ' ')" 0
-    assert_equal "$(grep -cF 'npx -y --prefix=/ @pecot/workflow-mcp' "$readme" | tr -d ' ')" 1
-    # 3 件 = npx 起動 + 事前インストール後の直接起動 + WSL 経由。名前は initialize の serverInfo.name に合わせる。
-    assert_equal "$(grep -cF '"pecot-workflow":' "$readme" | tr -d ' ')" 3
+    assert_equal "$(grep -cF 'https://pecotcraft.github.io/pecot/reference/tools/pecot-workflow.html' "$readme" | tr -d ' ')" 1
 }
 
 # --- 4. 配布物の起動 smoke ---
@@ -568,14 +562,10 @@ SCAN_JS
     [ -x "$SMOKE_BIN" ] || fail "node_modules/.bin/pecot-workflow-mcp が無いか、実行できない"
 }
 
-@test "導入した配布物を引数なしで起動すると、tools/list が README のツール表と同じ順で全ツールを返す" {
-    explains "導入した \`pecot-workflow-mcp\` を、登録例と同じ引数なしで起動するテストです。\`tools/list\` が期待の件数と順で返り、README のツール表とサーバ名に一致することを確認します。"
-    local out="$T/smoke-default.json" readme readme_tool_names
+@test "導入した配布物を引数なしで起動すると、tools/list が全ツールを返し、serverInfo.name が .mcp.json のサーバ名と一致する" {
+    explains "導入した \`pecot-workflow-mcp\` を、引数なしで起動するテストです。\`tools/list\` が期待の件数と先頭で返り、\`serverInfo.name\` が \`.mcp.json\` のサーバ名 \`pecot-workflow\` と一致することを確認します。"
+    local out="$T/smoke-default.json"
     smoke_tools_list "$out" "$SMOKE_BIN"
-    # ツールの追加・改名・順序変更で README の表だけが古くなるのを防ぐ。
-    readme="$(read_output "$DIST/README.md")"
-    readme_tool_names="$(grep -oE '^\| `[a-z][a-z0-9_]+`' <<< "$readme" | sed -E 's/^\| `//; s/`$//' | paste -sd, -)"
-    assert_equal "$(smoke_value "$out" toolNames)" "$readme_tool_names"
     assert_equal "$(smoke_value "$out" serverName)" "pecot-workflow"
 }
 

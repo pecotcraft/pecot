@@ -12,6 +12,8 @@ paths:
   - "README.md"
   - "plugins/*/README.md"
   - "plugins/*/scripts/release/mcp-dist-README.md"
+  - "plugins/*/hooks/README.md"
+  - "actions/README.md"
 ---
 
 # manifest・データ置き場・名前・README を編集する前に
@@ -66,26 +68,16 @@ pecot-visual は `cli/src/infra/_shared/dependency-root.ts` で解決します�
 
 MCP サーバのキーはリポの層（`pecot-visual` / `pecot-visual-playwright` / `pecot-tools`）にします。Copilot CLI はキーを
 そのままツール名の前置きにし、同名のキーは後から読んだものが勝つためです。キー・`MCP_SERVER_NAME`・スキルとエージェント本文の
-サーバ名・単体配布の登録例を同時に揃えます。
+サーバ名を同時に揃えます。
 
 pecot-tools のパッケージ名・配布物名・MCP サーバのキーには `aws` を入れません。awscli 以外の CLI を足すときは、
 ツール名の接頭辞（`aws_` など）だけを分けて同じサーバに同居させます。
 
-## 利用者向け README を書く
+## README は公開サイトへの案内だけにする
 
-対象はルート `README.md`、4 プラグインの `README.md`、単体配布の `scripts/release/mcp-dist-README.md` 3 本です。読者は導入して使う人です。
-各行に「読者がこれで何をするか」があるものだけ残します。
+ルート以外の README は、題・紹介の 1 文・公開サイト（`https://pecotcraft.github.io/pecot/`）の該当ページへのリンク・ライセンスの 1 行だけにします。
 
-骨組みは次のとおりです。持たない節は作りません。
-
-- プラグイン README: 1 文の紹介 → スキル／エージェント／MCP ツール → 動作要件 → 設定（利用者が変えられる環境変数） → ライセンス
-  - pecot-coordinator は、設定の節の代わりに、値の読み先の節（リポ・ボード・RC の作業場所をどこから読むか）を示す
-- 単体配布 README: 1 文の紹介 → 前提 → 登録（版の固定を含む） → 初回の操作 → ツール → 失敗したとき → 版
-- バッジは動作前提 → 技術スタックの順で、shields.io の `flat-square`。
-  バージョンは実際の下限に合わせる。
-  Node.js は `plugins/pecot-visual/cli/src/node-runtime.ts` の表に合わせる
-
-置かないもの:
-
-- 開発者向けの記述（元ファイルのパス、同期機構、実装経緯、ハッシュやロックの内部、開発手順、テストハーネス、リリース手順、命名の理由、「自動生成なので直接編集しない」）。内部の仕組みはソースのコメント、開発手順は `CLAUDE.md` と `.claude/rules/` に書く
-- 旧名からの移行手順。利用者が読む変更点は version-plan（CHANGELOG）に書く
+- 対象は、プラグインの `README.md`・`hooks/README.md`・`scripts/release/mcp-dist-README.md` と、`actions/README.md`
+- リンクはリリース版の URL にする
+- 開発者向けの README と CONTRIBUTING は置かない。開発の決まりは `.claude/rules/`、手順は `.claude/skills/` に書く
+- バッジは置かない

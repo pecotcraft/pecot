@@ -19,7 +19,7 @@ Claude Code / GitHub Copilot CLI 向けプラグインの monorepo（nx workspac
 - `test` target は全量実行（`nx run-many -t test`）の起点で、入力を持たない。`nx affected -t test` は 0 件で成功するので、チェックはレーン名を列挙して `nx affected` で要求する
 - lint は pecot-visual・pecot-workflow が `lint-*` のレーン、interface-spec が `lint`・`lint-defs`、ほかは `lint` 1 つ
   - actions は `lint` に加えて `lint-dist` を持つ。commit した `actions/<処理>/dist` が、build し直したものと同じかを確かめる
-- `interface-spec` の `docs` は、定義書の HTML を作る target で、ci でも `nx affected` でも動かない。公開サイトを作る `pages-build.yml` だけが動かす。手順は `libs/interface-spec/README.md`
+- `interface-spec` の `docs` は、定義書の HTML を作る target で、ci でも `nx affected` でも動かない。公開サイトを作る `pages-build.yml` だけが動かす
 
 ## プラグイン製品としての前提
 
@@ -43,8 +43,8 @@ Claude Code / GitHub Copilot CLI 向けプラグインの monorepo（nx workspac
 - CI の失敗の再現は ci-repro スキルに従う
 - 検証用のリポは `pecotcraft/pecot-sandbox`、ボードは `pecot sandbox`
   - 外へ書き込む CUJ は、検証用を流す先にする。このリポを流す先にしない
-  - 検証用へ書き込む前に、PR を 1 本作るだけのときも、`plugins/pecot-workflow/CONTRIBUTING.md` の「3. 試験環境」を読む
-- 手元の検証は pre-commit（lint は `nx-affected-lint`）と commit-msg が行う。仕組みと手で打つコマンドは `.githooks/README.md`
+  - 検証用へ書き込むときは、PR を 1 本作るだけのときも、`sandbox-check` スキルに従う
+- 手元の検証は pre-commit（lint は `nx-affected-lint`）と commit-msg が行う。hook の一覧は `.pre-commit-config.yaml`
 
 ## 作業ファイルの置き場所
 
