@@ -1,4 +1,4 @@
-# Dependabot の PR に、version plan・playwright-deps の版・actions/<処理>/dist の commit を足す。
+# Dependabot の PR に、version plan・playwright-deps の版・actions/<処理>/dist・配る雛形の action の版の commit を足す。
 # push は App のトークンで行う（GITHUB_TOKEN の push で起きる ci の run は承認待ちで止まる）。
 name: dependabot-commit
 
@@ -49,6 +49,12 @@ jobs:
         continue-on-error: true
         run: node .githooks/scripts/sync-playwright-deps.mjs
 
+      # Dependabot は .github/workflows/ の写しだけを上げる。配る雛形とプラグインの写しへ、同じ版を書き写す。
+      - name: Sync template pins
+        id: pins
+        continue-on-error: true
+        run: pnpm --dir actions run sync-template-pins --write
+
       # nx の build は dependsOn の root の install が scripts 付きで pnpm install をやり直すので使わない。
       # plan は作り直した dist の差分も見るので、plan の前に置く。
       - name: Build actions dist
@@ -71,9 +77,10 @@ jobs:
       - name: Commit generated files
         id: commit
         env:
-          COMMIT_MSG: "chore(repo): version plan・devcontainer の playwright-deps の版・actions の dist を dependabot の更新から作る"
+          COMMIT_MSG: "chore(repo): version plan・playwright-deps の版・actions の dist・雛形の版を dependabot の更新から作る"
         run: |
-          git add -A -- .nx/version-plans .devcontainer/devcontainer.json ':(glob)actions/*/dist/**'
+          git add -A -- .nx/version-plans .devcontainer/devcontainer.json ':(glob)actions/*/dist/**' \
+            actions/templates plugins/pecot-workflow/cli/templates/workflow
           if git diff --cached --quiet; then
             exit 0
           fi
@@ -86,7 +93,7 @@ jobs:
           echo "committed=true" >> "$GITHUB_OUTPUT"
 
       # App の push で起きる run は actor が App になり、Dependabot secrets を読めない。
-      # その run では plan・版・dist の差分が無く push もしないので、トークンを作らない。
+      # その run では plan・版・dist・雛形の差分が無く push もしないので、トークンを作らない。
       - name: Generate GitHub App token
         id: app-token
         if: ${{ github.actor == 'dependabot[bot]' && steps.commit.outputs.committed == 'true' }}
@@ -99,7 +106,7 @@ jobs:
       - name: Fail when App token is missing
         if: ${{ steps.commit.outputs.committed == 'true' && steps.app-token.outputs.token == '' }}
         env:
-          NO_TOKEN_MSG: "App のトークンが無く、plan・版・dist を push できない。PR で @dependabot recreate を打つ"
+          NO_TOKEN_MSG: "App のトークンが無く、plan・版・dist・雛形を push できない。PR で @dependabot recreate を打つ"
         run: |
           echo "::error::${NO_TOKEN_MSG}"
           exit 1
@@ -160,6 +167,14 @@ jobs:
           DIST_FAILED_MSG: "actions の dist を作り直せなかった。version plan と playwright-deps の版は push した。ログを見て、PR で @dependabot recreate を打つ"
         run: |
           echo "::error::${DIST_FAILED_MSG}"
+          exit 1
+
+      - name: Fail when template pins were not synced
+        if: ${{ steps.pins.outcome == 'failure' }}
+        env:
+          PINS_FAILED_MSG: "配る雛形に action の版を書き写せなかった。ほかの生成物は push した。ログを見て、PR で @dependabot recreate を打つ"
+        run: |
+          echo "::error::${PINS_FAILED_MSG}"
           exit 1
 
       - name: Fail when playwright-deps was not synced

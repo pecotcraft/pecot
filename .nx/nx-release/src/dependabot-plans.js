@@ -38,9 +38,13 @@ const GROUP_PATHS = {
   "workflow-core": "libs/workflow-core/",
   "pecot-actions": "actions/",
 };
-// 依存を同梱して commit する dist の glob。dist が変わった PR には、その group の plan を求める
-/** @type {Record<string, string>} */
-const DIST_PATHS = { "pecot-actions": "actions/*/dist" };
+// dependabot-commit.yml が作り直して commit するもの（依存を同梱した dist と、写しの action の版を書き写した雛形）の glob。
+// 変わった PR には、その group の plan を求める
+/** @type {Record<string, string[]>} */
+const GENERATED_PATHS = {
+  "pecot-actions": ["actions/*/dist", "actions/templates"],
+  "pecot-workflow": ["plugins/pecot-workflow/cli/templates/workflow"],
+};
 // 上限は .githooks/pre-commit/check-version-plan-format.sh と同じ値
 const MAX_LINE_CHARS = 100;
 const MAX_BODY_LINES = 3;
@@ -609,7 +613,7 @@ function analyze(cwd, { sha, subject, body }, distDeps) {
       const resolution = resolveGroups(update, ctx);
       if (resolution.reason === "dev") reason = "dev";
       for (const group of resolution.groups) addDep(byGroup, group, dep);
-      for (const group of Object.keys(DIST_PATHS)) if (reaches(update, ctx, group)) addDep(touched, group, dep);
+      for (const group of Object.keys(GENERATED_PATHS)) if (reaches(update, ctx, group)) addDep(touched, group, dep);
       if (!all.some((entry) => entry.name === dep.name && entry.version === dep.version)) all.push(dep);
     }
     return { parsed, byGroup, touched, all, reason };
@@ -619,23 +623,27 @@ function analyze(cwd, { sha, subject, body }, distDeps) {
 }
 
 /**
- * dist が変わった group。範囲は base との merge-base から head まで。
+ * 生成物が変わった group と、変わった glob。範囲は base との merge-base から head まで。
  * @param {string} repoDir リポの root。
  * @param {string} base
  * @param {string} head
  * @param {boolean} worktree true なら、作業ツリーの変更も見る。
- * @returns {string[]}
+ * @returns {Map<string, string[]>}
  */
-function changedDistGroups(repoDir, base, head, worktree) {
-  return Object.entries(DIST_PATHS)
-    .filter(([, glob]) => {
+function changedGeneratedGroups(repoDir, base, head, worktree) {
+  /** @type {Map<string, string[]>} */
+  const changed = new Map();
+  for (const [group, globs] of Object.entries(GENERATED_PATHS)) {
+    const hits = globs.filter((glob) => {
       // pathspec の * は、:(glob) なしで dist の下のファイルに当たらない。
       const pathspec = `:(glob)${glob}/**`;
       const committed = git(repoDir, ["diff", "--name-only", `${base}...${head}`, "--", pathspec]).trim();
       const pending = worktree ? git(repoDir, ["status", "--porcelain", "--", pathspec]).trim() : "";
       return committed !== "" || pending !== "";
-    })
-    .map(([group]) => group);
+    });
+    if (hits.length > 0) changed.set(group, hits);
+  }
+  return changed;
 }
 
 const USAGE =
@@ -738,10 +746,10 @@ async function main(options = {}) {
       }
       if (commits.length > 0) {
         const headSha = git(repoDir, ["rev-parse", head]).trim();
-        for (const group of changedDistGroups(repoDir, base, head, false)) {
+        for (const [group, globs] of changedGeneratedGroups(repoDir, base, head, false)) {
           if (covered.has(group) || missing.has(group)) continue;
           missing.add(group);
-          err(`${headSha.slice(0, 7)}: ${group} の version plan がありません（${DIST_PATHS[group]} が変わっています）`);
+          err(`${headSha.slice(0, 7)}: ${group} の version plan がありません（${globs.join("・")} が変わっています）`);
         }
       }
       return missing.size === 0 ? 0 : 1;
@@ -761,11 +769,11 @@ async function main(options = {}) {
     for (const { byGroup } of analyses) {
       for (const [group, deps] of byGroup) for (const dep of deps) addDep(merged, group, dep);
     }
-    // dist を作り直した group は、届く依存（開発用を含む）で plan を作る。届く依存が無ければ範囲の全部を載せる
+    // 生成物を作り直した group は、届く依存（開発用を含む）で plan を作る。届く依存が無ければ範囲の全部を載せる
     /** @type {Map<string, boolean>} group と、届く依存があったか */
     const rebuilt = new Map();
     if (commits.length > 0) {
-      for (const group of changedDistGroups(repoDir, base, head, true)) {
+      for (const group of changedGeneratedGroups(repoDir, base, head, true).keys()) {
         if (merged.has(group)) continue;
         const reached = analyses.some((analysis) => analysis.touched.has(group));
         rebuilt.set(group, reached);
@@ -825,7 +833,7 @@ async function main(options = {}) {
   }
 }
 
-module.exports = { GROUP_PATHS, DIST_PATHS, groupOf, parseCommit, parseUvLock, resolveGroups, renderPlan, main };
+module.exports = { GROUP_PATHS, GENERATED_PATHS, groupOf, parseCommit, parseUvLock, resolveGroups, renderPlan, main };
 
 if (require.main === module) {
   main().then((code) => {

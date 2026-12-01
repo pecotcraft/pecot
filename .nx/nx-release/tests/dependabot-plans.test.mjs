@@ -1118,7 +1118,7 @@ test("--check: 範囲で actions の dist が変わったのに pecot-actions �
   const missing = await step("plan の無い範囲で --check を実行する", () => run(dir, ["--check", "--base", "HEAD~2"]));
   stepSync("plan の不足を比べる", () => {
     assert.equal(missing.code, 1);
-    assert.match(missing.errors.join("\n"), /pecot-actions の version plan がありません（actions\/\*\/dist が変わっています）/);
+    assert.match(missing.errors.join("\n"), /pecot-actions の version plan がありません（actions\/\*\/dist が変わっています）$/m);
   });
 
   commit(dir, { ".nx/version-plans/72-dependabot-deps.md": "---\npecot-actions: patch\n---\n\n`rollup` を更新。\n" }, "chore(repo): plan");
@@ -1149,6 +1149,91 @@ test("dist が変わり actions に届く依存が無いときは、範囲の更
     const summary = summaryOf(result.lines);
     assert.equal(summary["作らなかった dependabot の PR（開発用）"], 0);
     assert.equal(summary["作らなかった dependabot の PR（どの package にも当たらない）"], 0);
+  });
+});
+
+// PR 957 の dependabot の commit。github-actions の更新は、写しだけを上げる。
+const PINS_SUBJECT = "build(repo): bump the github-actions-minor-patch group with 2 updates (#957)";
+const PINS_BODY = [
+  "Bumps the github-actions-minor-patch group with 2 updates: [actions/create-github-app-token](https://github.com/actions/create-github-app-token) and [anthropics/claude-code-action](https://github.com/anthropics/claude-code-action).",
+  "",
+  "",
+  "Updates `actions/create-github-app-token` from 3.3.0 to 3.4.0",
+  "- [Release notes](https://github.com/actions/create-github-app-token/releases)",
+  "",
+  "Updates `anthropics/claude-code-action` from 1.0.278 to 1.0.290",
+  "- [Release notes](https://github.com/anthropics/claude-code-action/releases)",
+  "",
+  "---",
+  "updated-dependencies:",
+  "- dependency-name: actions/create-github-app-token",
+  "  dependency-version: 3.4.0",
+  "  dependency-type: direct:production",
+  "  update-type: version-update:semver-minor",
+  "  dependency-group: github-actions-minor-patch",
+  "- dependency-name: anthropics/claude-code-action",
+  "  dependency-version: 1.0.290",
+  "  dependency-type: direct:production",
+  "  update-type: version-update:semver-patch",
+  "  dependency-group: github-actions-minor-patch",
+  "...",
+].join("\n");
+const PINS_PLAN_BODY = [
+  "依存パッケージを 2 件更新。",
+  "`actions/create-github-app-token` を 3.3.0 から 3.4.0 に更新。",
+  "`anthropics/claude-code-action` を 1.0.278 から 1.0.290 に更新。",
+].join("\n");
+const TEMPLATE_FILES = (version) => ({
+  "actions/templates/pecot-review.yml": `uses: anthropics/claude-code-action@${version}\n`,
+  "plugins/pecot-workflow/cli/templates/workflow/pecot-review.yml": `uses: anthropics/claude-code-action@${version}\n`,
+});
+
+function pinsRepo() {
+  const dir = makeRepo();
+  onTestFinished(() => fs.rmSync(dir, { recursive: true, force: true }));
+  commit(dir, { ".github/workflows/pecot-review.yml": "uses: anthropics/claude-code-action@v1.0.278\n", ...TEMPLATE_FILES("v1.0.278") }, "chore: init");
+  commit(dir, { ".github/workflows/pecot-review.yml": "uses: anthropics/claude-code-action@v1.0.290\n" }, `${stripPr(PINS_SUBJECT)}\n\n${PINS_BODY}\n`);
+  return dir;
+}
+
+test("github-actions の PR で雛形に版を書き写したら、pecot-actions と pecot-workflow の plan を作る", async () => {
+  await explains("dependabot-commit.yml が写しの action の版を雛形へ書き写した PR を扱う `main` のテストです。github-actions の更新で、作業ツリーの `actions/templates` とプラグインの雛形の写しが変わったとします。その場合は、pecot-actions と pecot-workflow の plan を、範囲の更新を載せて作成することを確認します。");
+  const dir = pinsRepo();
+  writeFiles(dir, TEMPLATE_FILES("v1.0.290"));
+  const result = await step("PR を通す", () => runPr(dir, 957));
+  stepSync("作られた plan と集計を比べる", () => {
+    assert.equal(result.code, 0, result.errors.join("\n"));
+    assert.deepEqual(plansIn(dir), ["957-dependabot-deps-pecot-actions.md", "957-dependabot-deps-pecot-workflow.md"]);
+    for (const group of ["pecot-actions", "pecot-workflow"]) {
+      assert.equal(
+        fs.readFileSync(path.join(dir, `.nx/version-plans/957-dependabot-deps-${group}.md`), "utf8"),
+        `---\n${group}: patch\n---\n\n${PINS_PLAN_BODY}\n`,
+      );
+    }
+    assert.equal(summaryOf(result.lines)["作らなかった dependabot の PR（どの package にも当たらない）"], 0);
+  });
+});
+
+test("--check: 雛形が変わった github-actions の範囲で、plan が無ければ 1、あれば 0", async () => {
+  await explains("`--check` と雛形のテストです。dependabot の github-actions の更新の範囲で、`actions/templates` とプラグインの雛形の写しが変わったとします。pecot-actions と pecot-workflow の plan がない場合は、変わったパスを添えて終了コード 1 で終了することを確認します。plan があれば 0 で終了することも確認します。");
+  const dir = pinsRepo();
+  commit(dir, TEMPLATE_FILES("v1.0.290"), "chore(repo): 雛形の版を書き写す");
+  const missing = await step("plan の無い範囲で --check を実行する", () => run(dir, ["--check", "--base", "HEAD~2"]));
+  stepSync("plan の不足を比べる", () => {
+    assert.equal(missing.code, 1);
+    const errors = missing.errors.join("\n");
+    assert.match(errors, /pecot-actions の version plan がありません（actions\/templates が変わっています）/);
+    assert.match(errors, /pecot-workflow の version plan がありません（plugins\/pecot-workflow\/cli\/templates\/workflow が変わっています）/);
+  });
+
+  commit(
+    dir,
+    Object.fromEntries(["pecot-actions", "pecot-workflow"].map((group) => [`.nx/version-plans/957-dependabot-deps-${group}.md`, `---\n${group}: patch\n---\n\n${PINS_PLAN_BODY}\n`])),
+    "chore(repo): plan",
+  );
+  const covered = await step("plan のある範囲で --check を実行する", () => run(dir, ["--check", "--base", "HEAD~3"]));
+  stepSync("終了コードを比べる", () => {
+    assert.equal(covered.code, 0, covered.errors.join("\n"));
   });
 });
 

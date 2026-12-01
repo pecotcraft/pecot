@@ -106,3 +106,6 @@ run の Summary に、使われたモデルと effort、呼んだツール、拒
 ### 雛形を更新する
 
 雛形の 1 行目の版の目印で、置いた雛形が古いかを確かめます。`workflow_install` の `check: true` と `workflow_doctor` が版を比べます。上書きは `workflow_install` に `force: true` を付けます。
+action の版だけを変えた雛形では、目印の版を上げません。
+`.github/dependabot.yml` に `github-actions` の ecosystem があれば、置いた写しの action の版は利用者の Dependabot が上げます。
+無ければ、`workflow_doctor` は古い action の版を知らせないので、`workflow_install` の `force: true` で置き直します。

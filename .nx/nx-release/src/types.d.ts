@@ -33,7 +33,7 @@ export type Dep = { name: string; from: string | null; version: string };
 export type Analysis = {
   parsed: ParsedCommit;
   byGroup: Map<string, Dep[]>;
-  /** dist を持つ group に、本番・開発用を問わず届く依存 */
+  /** 生成物を持つ group に、本番・開発用を問わず届く依存 */
   touched: Map<string, Dep[]>;
   all: Dep[];
   reason: SkipReason;

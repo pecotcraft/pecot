@@ -12,8 +12,8 @@ _REPO_ROOT = Path(__file__).resolve().parents[2]
 _TEMPLATE = "actions/templates/pecot-board-sync.yml"
 _COPY = ".github/workflows/pecot-board-sync.yml"
 
-# Dependabot は写しの action の版だけを上げ、雛形を上げない。版は比べない。
-_ACTION_REF = re.compile(r"^(\s*(?:- )?uses: [^@\s]+)@.*$", re.MULTILINE)
+# pecot の action のタグはリリースが書き換えるので伏せる。ほかの action は版まで比べる（Dependabot が上げた写しの版は、dependabot-commit.yml が雛形へ書き写す）
+_ACTION_REF = re.compile(r"^(\s*(?:- )?uses: pecotcraft/pecot/actions/[a-z-]+)@.*$", re.MULTILINE)
 # 写しは同じリポの pecot の action を `./actions/<処理>` で呼ぶ。雛形の `pecotcraft/pecot/actions/<処理>@<ref>` に読み替えて比べる
 _LOCAL_ACTION = re.compile(r"^(\s*(?:- )?uses: )\./actions/([a-z-]+)$", re.MULTILINE)
 _USES_LINE = re.compile(r"^\s*(?:- )?uses: (\S+)(.*)$", re.MULTILINE)
@@ -35,19 +35,22 @@ def _masked(path: str) -> str:
     return _to_template_uses(_mask_refs((_REPO_ROOT / path).read_text(encoding="utf-8")))
 
 
-@allure.title("action の行は、@ の後ろの版だけを伏せ字にする")
-def test_ignores_only_the_ref_of_an_action() -> None:
-    """雛形との比較で使う、action の版を伏せる関数（`_mask_refs`）のテストです。`uses:` の行の `@` 以降だけが `<ref>` に置き換わり、`run:` の行は変わらないことを確認します。"""
-    with allure.step("action の行の版の部分を伏せる"):
-        line = "        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1\n"
-        dashed = "      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1\n"
+@allure.title("pecot の action の行は、@ の後ろのタグだけを伏せ字にし、ほかの action の版は残す")
+def test_ignores_only_the_tag_of_a_pecot_action() -> None:
+    """雛形との比較で使う、pecot の action のタグを伏せる関数（`_mask_refs`）のテストです。pecot の action の行の `@` 以降だけが `<ref>` に置き換わり、ほかの action の行と `run:` の行は変わらないことを確認します。"""
+    with allure.step("pecot の action・ほかの action・run の行を伏せる"):
+        pecot = "        uses: pecotcraft/pecot/actions/board-sync@pecot-actions/v1.3.1\n"
+        dashed = "      - uses: pecotcraft/pecot/actions/board-sync@pecot-actions/v1.3.1\n"
+        other = "        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1\n"
         run = "        run: echo uses: x@y\n"
-        masked_line = _mask_refs(line)
+        masked_pecot = _mask_refs(pecot)
         masked_dashed = _mask_refs(dashed)
+        masked_other = _mask_refs(other)
         masked_run = _mask_refs(run)
-    with allure.step("版だけが伏せられ、run の行は変わらないことを確かめる"):
-        assert masked_line == "        uses: actions/checkout@<ref>\n"
-        assert masked_dashed == "      - uses: actions/checkout@<ref>\n"
+    with allure.step("pecot の action のタグだけが伏せられることを確かめる"):
+        assert masked_pecot == "        uses: pecotcraft/pecot/actions/board-sync@<ref>\n"
+        assert masked_dashed == "      - uses: pecotcraft/pecot/actions/board-sync@<ref>\n"
+        assert masked_other == other
         assert masked_run == run
 
 
@@ -60,15 +63,15 @@ def test_reads_a_local_pecot_action_as_the_one_of_the_template() -> None:
         assert read == "        uses: pecotcraft/pecot/actions/board-sync@<ref>\n"
 
 
-@allure.title("board sync のワークフローは、action の版を除いて雛形と一致する")
+@allure.title("board sync のワークフローは、pecot の action のタグを除いて雛形と一致する")
 def test_workflow_is_a_copy_of_the_template() -> None:
-    """`.github/workflows/pecot-board-sync.yml` が、配布する雛形の写しであることのテストです。action の版を伏せ、pecot の action の参照を雛形の形に読み替えた内容が、雛形と一致することを確認します。"""
-    with allure.step("写しと雛形を、版を伏せて読む"):
+    """`.github/workflows/pecot-board-sync.yml` が、配布する雛形の写しであることのテストです。pecot の action のタグを伏せ、その参照を雛形の形に読み替えた内容が、雛形と一致することを確認します。"""
+    with allure.step("写しと雛形を、pecot の action のタグを伏せて読む"):
         copy = _masked(_COPY)
         template = _masked(_TEMPLATE)
     with allure.step("写しが雛形と同じことを確かめる"):
         assert copy == template, (
-            f"{_COPY} が雛形と違う。`cp {_TEMPLATE} {_COPY}` で写し直し、pecot の action を `./actions/<処理>` に替える"
+            f"{_COPY} が雛形と違う。action の版だけが違うなら、`pnpm --dir actions run sync-template-pins --write` で雛形へ書き写す。ほかの違いは `cp {_TEMPLATE} {_COPY}` で写し直し、pecot の action を `./actions/<処理>` に替える"
         )
 
 
