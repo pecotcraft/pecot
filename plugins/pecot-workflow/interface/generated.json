@@ -1678,7 +1678,7 @@
     {
       "id": "PW-PR-CHECK",
       "name": "pr_check",
-      "description": "Check the arguments for create_pull_request, update_pull_request or merge_pull_request against the pecot rules before writing: the bundled PR template the body follows, the Issue the body closes, the base branch of a stacked branch, the title scope, the head branch ends with the Issue number (create), unpushed or uncommitted work (create), and with merge, the state, head, stack position and merge method of the PR. Reads and writes nothing on GitHub; pass the results of the official reads in reads.",
+      "description": "Check the arguments for create_pull_request, update_pull_request or merge_pull_request against the pecot rules before writing: the bundled PR template the body follows, the Issue the body closes, the base branch of a stacked branch, the head branch ends with the Issue number (create), unpushed or uncommitted work (create), and with merge, the state, head, stack position and merge method of the PR. Reads and writes nothing on GitHub; pass the results of the official reads in reads.",
       "surfaces": {
         "mcp": {
           "tool": "pr_check"
@@ -2496,7 +2496,7 @@
     {
       "id": "PW-PROJECT-GET",
       "name": "project_get",
-      "description": "Show the value of a key of the project config (aggregation_repo: the Epic aggregation repository), or without key, the overview of the active project and its registered repositories with their branches and release type",
+      "description": "Show the value of a key of the project config (aggregation_repo: the Epic aggregation repository), or without key, the overview of the active project and its registered repositories with their branches",
       "surfaces": {
         "mcp": {
           "tool": "project_get"
@@ -2596,49 +2596,12 @@
                       "string",
                       "null"
                     ]
-                  },
-                  "release_type": {
-                    "type": "string",
-                    "enum": [
-                      "single",
-                      "multi",
-                      "nx"
-                    ],
-                    "description": "Release type in effect"
-                  },
-                  "packages": {
-                    "type": "array",
-                    "items": {
-                      "type": "object",
-                      "properties": {
-                        "name": {
-                          "type": "string",
-                          "description": "Name of the package (the tag prefix)"
-                        },
-                        "changelog": {
-                          "type": "string",
-                          "description": "Path of the CHANGELOG of the package"
-                        }
-                      },
-                      "required": [
-                        "name",
-                        "changelog"
-                      ],
-                      "additionalProperties": false
-                    },
-                    "description": "Packages of a monorepo (empty when none)"
-                  },
-                  "changelog_file": {
-                    "description": "CHANGELOG path set for a repository without packages (omitted when not set)",
-                    "type": "string"
                   }
                 },
                 "required": [
                   "full_name",
                   "develop_branch",
-                  "release_branch",
-                  "release_type",
-                  "packages"
+                  "release_branch"
                 ],
                 "additionalProperties": false
               }
@@ -2684,33 +2647,13 @@
       "input": {
         "type": "object",
         "properties": {
-          "changelog_file": {
-            "type": "string",
-            "description": "CHANGELOG file name"
-          },
-          "clear_packages": {
-            "type": "boolean",
-            "default": false,
-            "description": "Clear the existing packages setting. After clearing, the CHANGELOG falls back to `changelog_file` or the default CHANGELOG.md"
-          },
           "develop_branch": {
             "type": "string",
             "description": "Development branch name"
           },
-          "package": {
-            "type": "array",
-            "items": {
-              "type": "string"
-            },
-            "description": "Monorepo package to register, as NAME:PATH. Example: pecot:plugins/pecot-workflow/CHANGELOG.md"
-          },
           "release_branch": {
             "type": "string",
             "description": "Release branch name"
-          },
-          "release_type": {
-            "type": "string",
-            "description": "Declare the release method explicitly. single (1 CHANGELOG) / multi (packages) / nx (Nx Release). When omitted, it is inferred from the packages (with packages: multi, without: single)"
           },
           "repo": {
             "type": "string",
@@ -3937,13 +3880,6 @@
       "name": "pr/create",
       "title": "Pull request",
       "description": "Template of a pull request (pr_check, then create_pull_request or update_pull_request)",
-      "mimeType": "text/markdown"
-    },
-    {
-      "uri": "pecot-template://pr/release",
-      "name": "pr/release",
-      "title": "Release pull request",
-      "description": "Template of a release pull request (pr_check, then create_pull_request)",
       "mimeType": "text/markdown"
     }
   ]

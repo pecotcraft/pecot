@@ -7010,9 +7010,6 @@ function parseJsonText(text) {
 // 値が無いこと（null・未指定）は、読んだ後はどちらも undefined になり、保存では出さない。
 const WorkflowStatusSchema = _enum(['backlog', 'pending', 'blocked', 'ready', 'active', 'in_review', 'archived']);
 WorkflowStatusSchema.options;
-const NAME_PATTERN = /^[\w.-]+$/u;
-// zod が issue に入れる pattern（`/source/flags`）→ Python の文に出す正規表現の文字列
-const PYTHON_PATTERN_TEXTS = new Map([[String(NAME_PATTERN), '^[A-Za-z0-9_.-]+$']]);
 const AGGREGATION_REPOSITORY_PATTERN = /^[\w.-]+\/[\w.-]+$/u;
 /**
 オブジェクトの schema。型が違うときの issue の message に、元のクラス名を入れる
@@ -7054,33 +7051,11 @@ const ProjectSchema = model('Project', {
     board_url: optionalString,
     fields: ProjectFieldsSchema,
 }).readonly();
-const PackageSchema = model('Package', {
-    name: string$1().min(1, { abort: true }).regex(NAME_PATTERN),
-    changelog: string$1().min(1),
-}).readonly();
-const ReleaseTypeSchema = _enum(['single', 'multi', 'nx']);
-/**
-release_type の取れる値（single・multi・nx）
-*/
-ReleaseTypeSchema.options;
 const RepositorySchema = model('Repository', {
     owner: string$1(),
     name: string$1(),
     develop_branch: optionalString,
     release_branch: optionalString,
-    changelog_file: optionalString,
-    packages: array(PackageSchema).readonly().nullish().transform(value => value ?? undefined),
-    release_type: ReleaseTypeSchema.nullish().transform(value => value ?? undefined),
-}).superRefine((repository, context) => {
-    // monorepo 構成（packages あり）では CHANGELOG は package ごとに管理するので、リポ全体の changelog_file は意味を持たない
-    const hasPackages = repository.packages !== undefined && repository.packages.length > 0;
-    if (hasPackages && repository.changelog_file !== undefined && repository.changelog_file !== '') {
-        context.addIssue({
-            code: 'custom',
-            message: 'Value error, changelog_file and packages cannot be set together; in a monorepo, use packages[].changelog instead',
-            params: { type: 'value_error' },
-        });
-    }
 }).readonly();
 const ProjectConfigSchema = model('ProjectConfig', {
     host: string$1(),
@@ -7112,11 +7087,6 @@ function valueAt(root, location) {
     }
     return current;
 }
-function quotedChoices(values) {
-    const quoted = values.map(value => pythonStringRepr(String(value)));
-    const last = quoted.at(-1);
-    return last === undefined || quoted.length <= 1 ? quoted.join('') : `${quoted.slice(0, -1).join(', ')} or ${last}`;
-}
 function integerIssue(input) {
     if (typeof input === 'string')
         return { type: 'int_parsing', message: 'Input should be a valid integer, unable to parse string as an integer' };
@@ -7146,17 +7116,6 @@ function toValidationIssue(issue, root) {
         // 値が無いときの input は、その項目を持つはずの親（Python の入力辞書）
         const base = invalidTypeIssue(issue.expected, issue.message, location, input);
         return base.type === 'missing' ? { ...base, input: valueAt(root, location.slice(0, -1)) } : base;
-    }
-    if (issue.code === 'invalid_value')
-        return { type: 'literal_error', location, message: `Input should be ${quotedChoices(issue.values ?? [])}`, input };
-    if (issue.code === 'too_small') {
-        const minimum = Number(issue.minimum);
-        return { type: 'string_too_short', location, message: `String should have at least ${String(minimum)} character${minimum === 1 ? '' : 's'}`, input };
-    }
-    if (issue.code === 'invalid_format') {
-        // Python の文には、Python 側の正規表現の書き方（lint が書き換える前の形）がそのまま入る
-        const pattern = PYTHON_PATTERN_TEXTS.get(String(issue.pattern)) ?? String(issue.pattern);
-        return { type: 'string_pattern_mismatch', location, message: `String should match pattern ${pythonStringRepr(pattern)}`, input };
     }
     return { type: 'value_error', location, message: issue.message, input };
 }
@@ -19436,17 +19395,6 @@ class ReposApi extends GitHubClientBase {
             const conclusion = jsonField(run, 'conclusion');
             return { id: requireNumber(jsonField(run, 'id'), `workflow_runs[${String(index)}].id`), conclusion: typeof conclusion === 'string' ? conclusion : '' };
         });
-    }
-    /**
-    head が base より進んでいる commit の数（REST の compare の ahead_by）。手元の git を使わない。
-    per_page=1 で commit の一覧を削っても、ahead_by は変わらない
-    */
-    async countCommitsAhead(owner, repository, base, head) {
-        const comparison = await this.restJson('GET', `${repositoryPath(owner, repository)}/compare/${encodePath(base)}...${encodePath(head)}`, { params: { per_page: 1 } });
-        const ahead = jsonField(comparison, 'ahead_by');
-        if (typeof ahead !== 'number' || !Number.isSafeInteger(ahead))
-            throw new GitHubAPIError('could not read ahead_by from the compare response');
-        return ahead;
     }
     /**
     Issue に紐づいたブランチを作り、その名前を返す（gh issue develop と同等）。
@@ -52537,7 +52485,7 @@ const TOOL_HINT_COMMANDS = [
     { name: 'project_list', inputs: ['repo', 'directory'] },
     { name: 'project_check', inputs: ['method', 'owner', 'owner_type', 'title', 'project', 'changes', 'lanes', 'reads', 'repo', 'directory'] },
     { name: 'project_activate', inputs: ['project', 'owner', 'owner_type', 'host', 'reads', 'repo', 'directory'] },
-    { name: 'project_link', inputs: ['repo', 'develop_branch', 'release_branch', 'changelog_file', 'package', 'clear_packages', 'release_type', 'directory'] },
+    { name: 'project_link', inputs: ['repo', 'develop_branch', 'release_branch', 'directory'] },
     { name: 'project_get', inputs: ['key', 'repo', 'directory'] },
     { name: 'project_set', inputs: ['key', 'value', 'yes', 'repo', 'directory'] },
     { name: 'project_unset', inputs: ['key', 'repo', 'directory'] },
@@ -52562,7 +52510,7 @@ const ACTION_HINT_COMMANDS = [
     { name: 'board_sync', inputs: ['project', 'dry_run'] },
     { name: 'review_finish', inputs: ['pr', 'job_status', 'execution_file', 'since', 'review_outcome', 'review_conclusion', 'review_has_token'] },
     { name: 'tracker_sync', inputs: ['source', 'surface_file', 'project', 'dry_run'] },
-    { name: 'release_check', inputs: ['version', 'package', 'project', 'log_file'] },
+    { name: 'release_check', inputs: ['project', 'log_file'] },
 ];
 /**
 ツールと actions/ の両方の形を、案内の描き方に登録する。actions/ の処理は、案内を描く前にこれを呼ぶ
