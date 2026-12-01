@@ -536,12 +536,6 @@ importers:
 
   libs/workflow-core:
     dependencies:
-      mdast-util-from-markdown:
-        specifier: ^2.1.0
-        version: 2.1.0(supports-color@7.2.0)
-      mdast-util-gfm:
-        specifier: ^3.1.0
-        version: 3.1.0(supports-color@7.2.0)
       micromark:
         specifier: ^4.0.0
         version: 4.0.3(supports-color@7.2.0)
