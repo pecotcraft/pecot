@@ -4,7 +4,7 @@ import { stepSync } from '../../../tests/_helpers/step.js'
 
 import { parseJson } from '../../../tests/_helpers/json.js'
 import { validationErrorOutput } from '../../../tests/_helpers/python-output.js'
-import { aggregationRepositoryReference, ConfigError, effectiveReleaseType, findPackage, findRepository, getDevelopBranch, getFieldId, getOptionId, getReleaseBranch, parseProjectConfig, serializeProjectConfig, WORKFLOW_STATUSES, parsePackage, withAggregationRepository, withRepositoryAppended, withRepositoryReplaced, projectConfigFileName, workflowFieldId } from '../config.js'
+import { aggregationRepositoryReference, ConfigError, findRepository, getDevelopBranch, getFieldId, getOptionId, getReleaseBranch, parseProjectConfig, serializeProjectConfig, WORKFLOW_STATUSES, withAggregationRepository, withRepositoryAppended, withRepositoryReplaced, projectConfigFileName, workflowFieldId } from '../config.js'
 import type { ProjectConfig } from '../config.js'
 import { InvalidValueError } from '../errors.js'
 import type { JsonValue } from '../python-format.js'
@@ -91,27 +91,35 @@ describe('parseProjectConfig（モデルの値）', () => {
   })
 
   it('任意の項目が null の場合は、undefined として読み取る', async () => {
-    await explains('リポジトリの任意の項目（`develop_branch`・`release_branch`・`packages`）が `null` の場合のテストです。それらの項目は存在しないものとして、`undefined` になることを確認します。')
-    const config = stepSync('`withRepositories` を呼ぶ', () => withRepositories([{ owner: 'a', name: 'b', develop_branch: parseJson('null'), release_branch: parseJson('null'), packages: parseJson('null') }]))
+    await explains('リポジトリの任意の項目（`develop_branch`・`release_branch`）が `null` の場合のテストです。それらの項目は存在しないものとして、`undefined` になることを確認します。')
+    const config = stepSync('`withRepositories` を呼ぶ', () => withRepositories([{ owner: 'a', name: 'b', develop_branch: parseJson('null'), release_branch: parseJson('null') }]))
 
     stepSync('結果を比べる', () => {
       expect(config.repositories[0]).toEqual({ owner: 'a', name: 'b' })
     })
   })
 
-  it('release_branch・changelog_file・packages を指定した場合は値を読み取り、指定しない場合の packages は undefined にする', async () => {
-    await explains('リポジトリに、`release_branch`・`changelog_file`・`packages` を指定した場合のテストです。指定した値をそのまま読み取り、指定しなかったリポジトリの `packages` は `undefined` になることを確認します。')
+  it('release_branch を指定した場合は値を読み取り、指定しない場合は undefined にする', async () => {
+    await explains('リポジトリに `release_branch` を指定した場合のテストです。指定した値をそのまま読み取り、指定しなかったリポジトリでは `undefined` になることを確認します。')
     const config = stepSync('`withRepositories` を呼ぶ', () => withRepositories([
       { owner: 'o', name: 'r1', develop_branch: 'develop', release_branch: 'main' },
-      { owner: 'o', name: 'r2', changelog_file: 'AIST-CHANGELOG.md' },
-      { owner: 'o', name: 'r3', packages: [{ name: 'pecot', changelog: 'plugins/pecot-workflow/CHANGELOG.md' }, { name: 'pecotv', changelog: 'plugins/pecot-visual/CHANGELOG.md' }] },
+      { owner: 'o', name: 'r2' },
     ]))
 
     stepSync('結果を比べる', () => {
       expect(config.repositories[0]?.release_branch).toBe('main')
-      expect(config.repositories[1]?.changelog_file).toBe('AIST-CHANGELOG.md')
-      expect(config.repositories[1]?.packages).toBeUndefined()
-      expect(config.repositories[2]?.packages?.map(item => item.name)).toEqual(['pecot', 'pecotv'])
+      expect(config.repositories[1]?.release_branch).toBeUndefined()
+    })
+  })
+
+  it('廃止した changelog_file・packages・release_type を持つリポジトリも、検証エラーにせずそれらの値を読み捨てる', async () => {
+    await explains('廃止した項目を書いたままの設定のテストです。以前は検証エラーになった値（`changelog_file` と `packages` の併用、範囲外の `release_type`）でも読み取れ、それらの項目が残らないことを確認します。')
+    const config = stepSync('`withRepositories` を呼ぶ', () => withRepositories([
+      { owner: 'o', name: 'r', release_branch: 'main', changelog_file: 'C.md', packages: [{ name: 'a b', changelog: '' }], release_type: 'zz' },
+    ]))
+
+    stepSync('結果を比べる', () => {
+      expect(config.repositories[0]).toEqual({ owner: 'o', name: 'r', release_branch: 'main' })
     })
   })
 
@@ -174,7 +182,7 @@ describe('parseProjectConfig（旧い形）', () => {
 })
 
 describe('parseProjectConfig（検証エラー）', () => {
-  it.each(['config-exclusive', 'config-aggregation-single-segment', 'config-nine-errors'])('検証エラーのメッセージは、%s の入力で Python の実出力と同じになる', async (id) => {
+  it.each(['config-aggregation-single-segment', 'config-nine-errors'])('検証エラーのメッセージは、%s の入力で Python の実出力と同じになる', async (id) => {
     await explains('検証エラーのメッセージのテストです。不正な設定を読み取ったときに、Python の実際の出力（`validationErrorOutput`）と同じメッセージの例外を投げることを確認します。')
     const { input, message } = stepSync('`validationErrorOutput` を呼ぶ', () => validationErrorOutput(id))
 
@@ -419,34 +427,6 @@ describe('リポジトリの検索', () => {
       expect(getReleaseBranch(withRelease, 'test-owner', 'nonexistent')).toBeUndefined()
     })
   })
-
-  it('名前からリポジトリ内のパッケージを探し、存在しない名前の場合や、パッケージを持たないリポジトリの場合は undefined を返す', async () => {
-    await explains('パッケージを探す関数（`findPackage`）のテストです。存在する名前はそのパッケージの変更履歴のパスを返し、存在しない名前や、パッケージを持たないリポジトリの場合は `undefined` を返すことを確認します。')
-    const { repository, plain } = stepSync('入力を用意する', () => {
-      const monorepo = withRepositories([{ owner: 'o', name: 'r', packages: [{ name: 'pecot', changelog: 'plugins/pecot-workflow/CHANGELOG.md' }] }, { owner: 'o', name: 'plain' }])
-      const [repository, plain] = monorepo.repositories
-      return { repository, plain }
-    })
-
-    stepSync('結果を比べる', () => {
-      expect(repository && findPackage(repository, 'pecot')?.changelog).toBe('plugins/pecot-workflow/CHANGELOG.md')
-      expect(repository && findPackage(repository, 'unknown')).toBeUndefined()
-      expect(plain && findPackage(plain, 'pecot')).toBeUndefined()
-    })
-  })
-
-  it('effectiveReleaseType は、指定した値があればその値、なければ packages の有無で決める', async () => {
-    await explains('リリースの種類を決める関数（`effectiveReleaseType`）のテストです。`release_type` を指定したリポジトリはその値（`nx`）、指定せず `packages` を持つ場合は `multi`、持たない場合は `single` を返すことを確認します。')
-    const configWith = stepSync('`withRepositories` を呼ぶ', () => withRepositories([
-      { owner: 'o', name: 'a', release_type: 'nx' },
-      { owner: 'o', name: 'b', packages: [{ name: 'p', changelog: 'c' }] },
-      { owner: 'o', name: 'c' },
-    ]))
-
-    stepSync('結果を比べる', () => {
-      expect(configWith.repositories.map(repository => effectiveReleaseType(repository))).toEqual(['nx', 'multi', 'single'])
-    })
-  })
 })
 
 describe('ConfigError', () => {
@@ -521,9 +501,9 @@ describe('serializeProjectConfig', () => {
   })
 
   it('保存した内容を読み直した場合は、元と同じ設定になる', async () => {
-    await explains('設定を保存する内容に変換し、読み直した場合のテストです。ブランチやパッケージを含めて、元の設定と同じ内容になることを確認します。')
+    await explains('設定を保存する内容に変換し、読み直した場合のテストです。ブランチを含めて、元の設定と同じ内容になることを確認します。')
     const { config, reloaded } = stepSync('`parseProjectConfig` を呼ぶ', () => {
-      const config = withRepositories([{ owner: 'o', name: 'r', develop_branch: 'develop', release_branch: 'main', packages: [{ name: 'pecot', changelog: 'plugins/pecot-workflow/CHANGELOG.md' }] }])
+      const config = withRepositories([{ owner: 'o', name: 'r', develop_branch: 'develop', release_branch: 'main' }])
       const reloaded = parseProjectConfig(parseJson(serializeProjectConfig(config)))
       return { config, reloaded }
     })
@@ -651,14 +631,6 @@ describe('更新（コピーを作る）', () => {
     const updated = stepSync('`withRepositoryReplaced` を呼ぶ', () => withRepositoryReplaced(config, edited))
     stepSync('結果を比べる', () => {
       expect(updated.repositories.map(repository => repository.develop_branch)).toEqual(['edited', undefined, 'second'])
-    })
-  })
-
-  it('parsePackage は、名前の形が不正な場合は、表題が Package の ValidationFailure を投げる', async () => {
-    await explains('パッケージを読み取る関数（`parsePackage`）のテストです。正しい名前はそのまま読み取り、使えない文字を含む名前の場合は、表題が `Package` の検証エラーを投げることを確認します。')
-    stepSync('`parsePackage` を呼び、結果を比べる', () => {
-      expect(parsePackage({ name: 'good.name-1_x', changelog: 'a.md' })).toEqual({ name: 'good.name-1_x', changelog: 'a.md' })
-      expect(() => parsePackage({ name: 'b!d', changelog: 'a.md' })).toThrow(/^1 validation error for Package\nname\n {2}String should match pattern '\^\[A-Za-z0-9_\.-\]\+\$'/u)
     })
   })
 })

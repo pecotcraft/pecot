@@ -35,7 +35,6 @@ export interface ConfigOptions {
   */
   readonly developBranch?: string | false
   readonly releaseBranch?: string
-  readonly releaseType?: 'single' | 'multi' | 'nx'
   /**
   設定のリポジトリを 2 つにする
   */
@@ -58,7 +57,6 @@ export function projectConfigFiles(options: Readonly<ConfigOptions> = {}): Reado
     name: REPOSITORY,
     ...(developBranch !== false && { develop_branch: developBranch }),
     ...(options.releaseBranch !== undefined && { release_branch: options.releaseBranch }),
-    ...(options.releaseType !== undefined && { release_type: options.releaseType }),
   }
   const config = {
     host: HOST,

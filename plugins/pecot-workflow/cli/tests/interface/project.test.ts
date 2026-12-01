@@ -69,11 +69,6 @@ function workflowOptions(result: Readonly<CommandResult>): Json {
   return asJson(asJson(fields['workflow'])['options'])
 }
 
-function repositoryEntries(result: Readonly<CommandResult>): Json[] {
-  const entries = savedConfig(result)['repositories']
-  return Array.isArray(entries) ? entries.map(entry => asJson(entry)) : []
-}
-
 function repositoriesOf(result: Readonly<Pick<CommandResult, 'read'>>, file = CONFIG_FILE): unknown {
   return savedConfig(result, file)['repositories']
 }
@@ -286,15 +281,25 @@ describe('project_activate', () => {
     })
   })
 
-  it('既存の設定ファイルがあるプロジェクトを同期すると、登録したリポジトリと、その branches・changelog_file・packages・release_type を引き継ぐ', async (context) => {
+  it('既存の設定ファイルがあるプロジェクトを同期すると、登録したリポジトリと、その develop_branch・release_branch を引き継ぐ', async (context) => {
     await verifies(context, 'PW-PROJECT-ACTIVATE-08')
-    await explains('`project_activate` の既存の設定の引き継ぎのテストです。既存の設定ファイルがあるプロジェクトを同期した場合は、ボードのリンクを読まずに、登録したリポジトリとその `branches` や `packages` などを引き継ぐことを確認します。')
-    const kept = { owner: 'acme', name: 'demo', develop_branch: 'dev', release_branch: 'rel', packages: [{ name: 'a', changelog: 'a/CHANGELOG.md' }], release_type: 'multi' }
-    const withLog = { owner: 'acme', name: 'logged', changelog_file: 'docs/CHANGELOG.md', release_type: 'nx' }
-    const result = await activateByNumber(existing([kept, withLog]))
+    await explains('`project_activate` の既存の設定の引き継ぎのテストです。既存の設定ファイルがあるプロジェクトを同期した場合は、ボードのリンクを読まずに、登録したリポジトリとその `develop_branch`・`release_branch` を引き継ぐことを確認します。')
+    const kept = { owner: 'acme', name: 'demo', develop_branch: 'dev', release_branch: 'rel' }
+    const plain = { owner: 'acme', name: 'plain' }
+    const result = await activateByNumber(existing([kept, plain]))
     await step('引き継いだリポジトリの設定を確かめる', () => {
       expect(result.code).toBe(0)
-      expect(repositoriesOf(result)).toEqual([kept, withLog])
+      expect(repositoriesOf(result)).toEqual([kept, plain])
+    })
+  })
+
+  it('廃止した changelog_file・packages・release_type を持つ設定ファイルのプロジェクトを同期すると、それらの項目を書かない', async () => {
+    await explains('`project_activate` の廃止した項目のテストです。既存の設定ファイルのリポジトリに `changelog_file`・`packages`・`release_type` がある場合は、失敗せずに同期し、それらの項目を除いて書き直すことを確認します。')
+    const legacy = { owner: 'acme', name: 'demo', develop_branch: 'dev', changelog_file: 'docs/CHANGELOG.md', packages: [{ name: 'a', changelog: 'a/CHANGELOG.md' }], release_type: 'multi' }
+    const result = await activateByNumber(existing([legacy]))
+    await step('書き直したリポジトリの設定を確かめる', () => {
+      expect(result.code).toBe(0)
+      expect(repositoriesOf(result)).toEqual([{ owner: 'acme', name: 'demo', develop_branch: 'dev' }])
     })
   })
 
@@ -617,9 +622,9 @@ describe('project_link', () => {
   it('未登録のリポジトリを足すと、渡したオプションの値を設定ファイルに書く', async (context) => {
     await verifies(context, 'PW-PROJECT-LINK-02')
     await explains('`project_link` の設定ファイルへの追加のテストです。未登録のリポジトリを追加した場合は、指定したオプションの値を含めて設定ファイルに書くことを確認します。')
-    const result = await setRepository({ repo: 'acme/other', develop_branch: 'dev', release_type: 'nx' })
+    const result = await setRepository({ repo: 'acme/other', develop_branch: 'dev', release_branch: 'rel' })
     await step('追加したリポジトリと標準エラーを確かめる', () => {
-      expect(repositoriesOf(result)).toEqual([demo, { owner: 'acme', name: 'other', develop_branch: 'dev', release_type: 'nx' }])
+      expect(repositoriesOf(result)).toEqual([demo, { owner: 'acme', name: 'other', develop_branch: 'dev', release_branch: 'rel' }])
       expect(result.stderr).toBe(`added: acme/other to ${configPathOf(result)}\n`)
     })
   })
@@ -632,83 +637,6 @@ describe('project_link', () => {
       expect(result.code).toBe(0)
       expect(repositoriesOf(result)).toEqual([{ owner: 'acme', name: 'demo', develop_branch: 'dev', release_branch: 'release' }])
       expect(result.stderr).toBe(`updated: acme/demo in ${configPathOf(result)}\n`)
-    })
-  })
-
-  it('登録済みのリポジトリに package を渡すと、packages を置き換える', async (context) => {
-    await verifies(context, 'PW-PROJECT-LINK-04')
-    await explains('`project_link` の `package` のテストです。登録済みのリポジトリに `package` を指定した場合は、`packages` を指定した内容へ置き換えることを確認します。')
-    const result = await setRepository({ repo: 'acme/demo', package: ['a:a/CHANGELOG.md', 'b:b/CHANGELOG.md'] }, withRepository({ ...demo, packages: [{ name: 'old', changelog: 'old.md' }] }))
-    await step('packages を置き換えた設定を確かめる', () => {
-      expect(repositoriesOf(result)).toEqual([{ ...demo, packages: [{ name: 'a', changelog: 'a/CHANGELOG.md' }, { name: 'b', changelog: 'b/CHANGELOG.md' }] }])
-    })
-  })
-
-  it('登録済みのリポジトリに package を渡すと、changelog_file を消す', async (context) => {
-    await verifies(context, 'PW-PROJECT-LINK-05')
-    await explains('`project_link` の `package` のテストです。登録済みのリポジトリに `package` を指定した場合は、`changelog_file` を削除して `packages` を設定することを確認します。')
-    const result = await setRepository({ repo: 'acme/demo', package: ['a:a/CHANGELOG.md'] }, withRepository({ ...demo, changelog_file: 'CHANGELOG.md' }))
-    const [entry] = repositoryEntries(result)
-    await step('changelog_file が消えたことを確かめる', () => {
-      expect(entry).not.toHaveProperty('changelog_file')
-      expect(entry).toHaveProperty('packages')
-    })
-  })
-
-  it('登録済みのリポジトリに clear_packages を付けると、packages を消す', async (context) => {
-    await verifies(context, 'PW-PROJECT-LINK-06')
-    await explains('`project_link` の `clear_packages` のテストです。登録済みのリポジトリに `clear_packages` を指定した場合は、`packages` を削除することを確認します。')
-    const result = await setRepository({ repo: 'acme/demo', clear_packages: true }, withRepository({ ...demo, packages: [{ name: 'a', changelog: 'a.md' }] }))
-    await step('packages が消えたことを確かめる', () => {
-      expect(result.code).toBe(0)
-      expect(repositoriesOf(result)).toEqual([demo])
-    })
-  })
-
-  it('package と changelog_file を一緒に渡すと、終了コード 1 で終わる', async () => {
-    await explains('`project_link` のオプションの組み合わせのテストです。`package` と `changelog_file` を同時に指定した場合は、エラーを出力して終了コード 1 で終わることを確認します。')
-    const result = await setRepository({ repo: 'acme/demo', package: ['a:a.md'], changelog_file: 'C.md' })
-    await step('package と changelog_file の標準エラーを確かめる', () => {
-      expect(result.code).toBe(1)
-      expect(result.stderr).toBe('error: package and changelog_file cannot be used together\n')
-    })
-  })
-
-  it('package と clear_packages を一緒に渡すと、終了コード 1 で終わる', async () => {
-    await explains('`project_link` のオプションの組み合わせのテストです。`package` と `clear_packages` を同時に指定した場合は、エラーを出力して終了コード 1 で終わることを確認します。')
-    const result = await setRepository({ repo: 'acme/demo', package: ['a:a.md'], clear_packages: true })
-    await step('package と clear_packages の標準エラーを確かめる', () => {
-      expect(result.code).toBe(1)
-      expect(result.stderr).toBe('error: package and clear_packages: true cannot be used together\n')
-    })
-  })
-
-  it('package が NAME:PATH の形でないと、終了コード 1 で終わる', async () => {
-    await explains('`project_link` の `package` の形式のテストです。`package` が `NAME:PATH` の形式でない場合は、エラーを出力して終了コード 1 で終わることを確認します。')
-    const result = await setRepository({ repo: 'acme/demo', package: ['nocolon'] })
-    await step('package の書式の標準エラーを確かめる', () => {
-      expect(result.code).toBe(1)
-      expect(result.stderr).toBe('error: give package: <NAME:PATH>: \'nocolon\'\n')
-    })
-  })
-
-  it('package の NAME が重なると、終了コード 1 で終わる', async () => {
-    await explains('`project_link` の `package` の名前のテストです。`package` の `NAME` が重複している場合は、エラーを出力して終了コード 1 で終わることを確認します。')
-    const result = await setRepository({ repo: 'acme/demo', package: ['foo:a.md', 'foo:b.md'] })
-    await step('package の重複の標準エラーを確かめる', () => {
-      expect(result.code).toBe(1)
-      expect(result.stderr).toBe('error: package NAME is duplicated: \'foo\'\n')
-    })
-  })
-
-  it('未登録のリポジトリに不正な package の名前を渡すと、設定ファイルを書き換えずに終了コード 1 で終わる', async () => {
-    await explains('`project_link` の不正な `package` の名前のテストです。未登録のリポジトリに不正な名前を指定した場合は、設定ファイルを書き換えずに終了コード 1 で終わることを確認します。')
-    const result = await setRepository({ repo: 'acme/new', package: ['bad name:p'] })
-    await step('標準エラーのエラー行を確かめる', () => {
-      expect(result.code).toBe(1)
-      expect(result.stdout).toBe('')
-      expect(result.stderr).toMatch(/^error: /u)
-      expect(JSON.parse(result.read(CONFIG_FILE) ?? '')).toEqual(projectConfig())
     })
   })
 
@@ -739,25 +667,6 @@ describe('project_link', () => {
     })
   })
 
-  it('release_type が single・multi・nx のどれでもないと、終了コード 1 で終わる', async () => {
-    await explains('`project_link` の `release_type` のテストです。`single`・`multi`・`nx` のいずれにも該当しない値を指定した場合は、エラーを出力して終了コード 1 で終わることを確認します。')
-    const result = await setRepository({ repo: 'acme/demo', release_type: 'bogus' })
-    await step('release_type の標準エラーを確かめる', () => {
-      expect(result.code).toBe(1)
-      expect(result.stderr).toBe('error: release_type must be one of [\'multi\', \'nx\', \'single\'] (got: \'bogus\')\n')
-    })
-  })
-
-  it('packages を持つリポジトリに changelog_file を渡すと、終了コード 1 で終わる', async () => {
-    await explains('`project_link` の `packages` を持つリポジトリのテストです。`packages` を持つリポジトリに `changelog_file` を指定した場合は、エラーを出力して終了コード 1 で終わり、設定ファイルを書き換えないことを確認します。')
-    const result = await setRepository({ repo: 'acme/demo', changelog_file: 'C.md' }, withRepository({ ...demo, packages: [{ name: 'a', changelog: 'a.md' }] }))
-    await step('packages が残っているときの標準エラーと設定を確かめる', () => {
-      expect(result.code).toBe(1)
-      expect(result.stderr).toBe('error: this repository has packages set\n  call with clear_packages: true before switching to changelog_file\n')
-      expect(repositoriesOf(result)).toEqual([{ ...demo, packages: [{ name: 'a', changelog: 'a.md' }] }])
-    })
-  })
-
   describe('MCP の data', () => {
     it('リポジトリ・プロジェクト番号・change・設定ファイルのパスを返す', async () => {
       await explains('`project_link` の結果のテストです。未登録のリポジトリを追加した場合は、結果にリポジトリとプロジェクト番号と `change` と設定ファイルのパスを含めることを確認します。')
@@ -773,22 +682,6 @@ describe('project_link', () => {
       const result = await tool('project_link', { repo: 'acme/demo', develop_branch: 'dev' })
       await step('update の structuredContent を比べる', () => {
         expect(result.structured).toMatchObject({ repository: 'acme/demo', change: 'update' })
-      })
-    })
-
-    it.for([
-      { name: 'package と changelog_file を一緒に渡す', input: { package: ['a:a.md'], changelog_file: 'C.md' }, id: 'PW-PROJECT-LINK-09' },
-      { name: 'package と clear_packages を一緒に渡す', input: { package: ['a:a.md'], clear_packages: true }, id: 'PW-PROJECT-LINK-10' },
-      { name: 'package の要素が NAME:PATH の形でない', input: { package: ['nocolon'] }, id: 'PW-PROJECT-LINK-11' },
-      { name: 'package の NAME が重なる', input: { package: ['foo:a.md', 'foo:b.md'] }, id: 'PW-PROJECT-LINK-12' },
-      { name: 'release_type が single・multi・nx のどれでもない', input: { release_type: 'bogus' }, id: 'PW-PROJECT-LINK-16' },
-    ])('$name と、kind が invalid-input の失敗を返す', async ({ name, input, id }, context) => {
-      await verifies(context, id)
-      await explains(`\`project_link\` の不正な入力のテストです。条件が「${name}」の場合は、\`kind\` が \`invalid-input\` の失敗を返し、設定ファイルを書き換えないことを確認します。`)
-      const result = await tool('project_link', { repo: 'acme/demo', ...input })
-      await step('invalid-input の失敗と設定ファイルを確かめる', () => {
-        expect(result).toMatchObject({ isError: true, structured: { kind: 'invalid-input' } })
-        expect(JSON.parse(result.read(CONFIG_FILE) ?? '')).toEqual(projectConfig())
       })
     })
 
@@ -817,17 +710,6 @@ describe('project_link', () => {
       const result = await tool('project_link', { repo: 'acme/demo' }, { config: false })
       await step('no-active-project の失敗を確かめる', () => {
         expect(result).toMatchObject({ isError: true, structured: { kind: 'no-active-project' } })
-      })
-    })
-
-    it('packages を持つリポジトリに changelog_file を渡すと、kind が invalid-input の失敗を返し、設定ファイルを書き換えない', async (context) => {
-      await verifies(context, 'PW-PROJECT-LINK-17')
-      await explains('`project_link` の `packages` を持つリポジトリのテストです。`packages` を持つリポジトリに `changelog_file` を指定した場合は、`kind` が `invalid-input` の失敗を返し、設定ファイルを書き換えないことを確認します。')
-      const packaged = { ...demo, packages: [{ name: 'a', changelog: 'a.md' }] }
-      const result = await tool('project_link', { repo: 'acme/demo', changelog_file: 'C.md' }, withRepository(packaged))
-      await step('invalid-input の失敗と packages が残ることを確かめる', () => {
-        expect(result).toMatchObject({ isError: true, structured: { kind: 'invalid-input' } })
-        expect(repositoriesOf(result)).toEqual([packaged])
       })
     })
   })
@@ -1071,12 +953,12 @@ describe('project_get', () => {
 
   it('key を省くと、アクティブなプロジェクトと登録したリポジトリの要約を 1 行ずつ出す', async (context) => {
     await verifies(context, 'PW-PROJECT-GET-05')
-    await explains('`project_get` の `key` を省略した場合のテストです。プロジェクトの名前と host と番号、`aggregation_repo`、リポジトリごとのブランチとリリースの方法を標準出力へ出力することを確認します。')
-    const repositories = [{ owner: 'acme', name: 'demo', develop_branch: 'main', release_branch: 'release' }, { owner: 'acme', name: 'mono', packages: [{ name: 'a', changelog: 'a/CHANGELOG.md' }] }]
+    await explains('`project_get` の `key` を省略した場合のテストです。プロジェクトの名前と host と番号、`aggregation_repo`、リポジトリごとのブランチを標準出力へ出力することを確認します。')
+    const repositories = [{ owner: 'acme', name: 'demo', develop_branch: 'main', release_branch: 'release' }, { owner: 'acme', name: 'mono' }]
     const result = await run('project_get', {}, { config: projectConfig({ repositories, extra: { aggregation_repo: 'acme/roadmap' } }) })
     await step('全体の標準出力を比べる', () => {
       expect(result.code).toBe(0)
-      expect(result.stdout).toBe(`project: ${CONFIG_NAME} (${DEFAULT_HOST}, acme #1)\naggregation_repo: acme/roadmap\nrepositories:\n- acme/demo (develop: main, release: release), release_type: single\n- acme/mono, release_type: multi\n`)
+      expect(result.stdout).toBe(`project: ${CONFIG_NAME} (${DEFAULT_HOST}, acme #1)\naggregation_repo: acme/roadmap\nrepositories:\n- acme/demo (develop: main, release: release)\n- acme/mono\n`)
     })
     const empty = await run('project_get', {}, { config: projectConfig({ repositories: [] }) })
     await step('空のときの標準出力を比べる', () => {
@@ -1115,15 +997,15 @@ describe('project_get', () => {
 
     it('key を省くと、project と repositories に要約を返す', async (context) => {
       await verifies(context, 'PW-PROJECT-GET-05')
-      await explains('`project_get` の `key` を省略した場合の結果のテストです。`project` にプロジェクトの要約を、`repositories` にリポジトリごとのブランチとリリースの方法を含めることを確認します。')
-      const repositories = [{ owner: 'acme', name: 'demo', develop_branch: 'main', changelog_file: 'docs/CHANGELOG.md' }, { owner: 'acme', name: 'mono', packages: [{ name: 'a', changelog: 'a/CHANGELOG.md' }], release_type: 'nx' }]
+      await explains('`project_get` の `key` を省略した場合の結果のテストです。`project` にプロジェクトの要約を、`repositories` にリポジトリごとのブランチを含めることを確認します。')
+      const repositories = [{ owner: 'acme', name: 'demo', develop_branch: 'main' }, { owner: 'acme', name: 'mono', release_branch: 'release' }]
       const result = await tool('project_get', {}, { config: projectConfig({ repositories }) })
       await step('全体の structuredContent を比べる', () => {
         expect(result.structured).toEqual({
           project: { name: CONFIG_NAME, host: DEFAULT_HOST, owner: 'acme', number: 1, aggregation_repo: null },
           repositories: [
-            { full_name: 'acme/demo', develop_branch: 'main', release_branch: null, release_type: 'single', packages: [], changelog_file: 'docs/CHANGELOG.md' },
-            { full_name: 'acme/mono', develop_branch: null, release_branch: null, release_type: 'nx', packages: [{ name: 'a', changelog: 'a/CHANGELOG.md' }] },
+            { full_name: 'acme/demo', develop_branch: 'main', release_branch: null },
+            { full_name: 'acme/mono', develop_branch: null, release_branch: 'release' },
           ],
         })
       })

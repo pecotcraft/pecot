@@ -970,7 +970,7 @@ entries:
       - '設定ファイルのパスかファイル名を渡すときは、`host` と `owner` のどちらも要りません。'
       - '設定ファイルの `board_url` は、所有者の種類で `/users/` か `/orgs/` にします。種類は `owner_type`・`projects_get` の結果・設定ファイルの `board_url` の順に決めます。決まらなければ失敗を返します。'
       - '`reads.views` を渡すと、`board_url` を最初のビューの URL にします。'
-      - '設定ファイルに既にある次の値は残します。登録したリポジトリと、その開発ブランチ・リリースブランチ・`changelog_file`・packages・リリースの種類と、`aggregation_repo` です。'
+      - '設定ファイルに既にある次の値は残します。登録したリポジトリと、その開発ブランチ・リリースブランチと、`aggregation_repo` です。'
       - '同じプロジェクトを指す、別の名前の設定ファイルがあれば、新しい名前に移し、アクティブなプロジェクトも新しい名前にします。`project` の入力と Actions の変数 `PECOT_REVIEW_PROJECT` には、新しい名前を使います。移す元が 2 つ以上あるときは、何も移さずに失敗を返します。移したときは、新しい名前を使う案内を `warnings` に入れます。'
       - '次の選択肢は、ボードにあるときだけ設定ファイルに書きます。pecot-status のフィールドの Blocked と、Status のフィールドの Todo・Needs Attention です。'
       - 'Blocked の選択肢の無いボードも受け付けます。pecot-status のフィールドのほかの 6 つの選択肢は必須です。'
@@ -1043,7 +1043,7 @@ entries:
         statement: '`project` に設定ファイルのパスかファイル名を渡すと、`host` を渡さなくても設定ファイルの `host` で同期します'
       - id: PW-PROJECT-ACTIVATE-08
         pattern: event
-        statement: '既存の設定ファイルがあるプロジェクトを同期すると、リポジトリごとの `branches`・`changelog_file`・`packages`・`release_type` を引き継ぎます'
+        statement: '既存の設定ファイルがあるプロジェクトを同期すると、リポジトリごとの `branches` を引き継ぎます'
       - id: PW-PROJECT-ACTIVATE-09
         pattern: event
         statement: '既存の設定ファイルがあるプロジェクトを同期すると、`aggregation_repo` を引き継ぎます'
@@ -1210,7 +1210,7 @@ entries:
     details:
       - 'アクティブな設定ファイルに保存してある、Epic を集めるリポジトリを `value` に入れて返します。未設定のときは、`value` を入れません。'
       - 'キーは `aggregation_repo` だけです。ほかのキーを渡すと、`kind` が `invalid-input` の失敗を返します。'
-      - '`key` を省くと、設定の名前・host・所有者・番号・`aggregation_repo` を `project` に、リポジトリごとのブランチとリリースの方法を `repositories` に入れます。'
+      - '`key` を省くと、設定の名前・host・所有者・番号・`aggregation_repo` を `project` に、リポジトリごとのブランチを `repositories` に入れます。'
       - '`key` を渡したときの成功の結果の文は、Epic を集めるリポジトリの `owner/repo` です。未設定のときは `none` です。'
     stdin: none
     output:
@@ -1220,7 +1220,7 @@ entries:
         key: '`key` を渡したときだけ入ります。読んだ設定のキーです。今は `aggregation_repo` だけです。'
         value: 'キーの値です。未設定のときと、`key` を省いたときは入りません。'
         project: '`key` を省いたときだけ入ります。設定の名前（`name`）・`host`・`owner`・`number`・`aggregation_repo`（未設定は `null`）です。'
-        repositories: '`key` を省いたときだけ入ります。登録したリポジトリの配列です。要素は `full_name`・`develop_branch`・`release_branch`・`release_type`・`packages` を持ちます。ブランチの未設定は `null` で、`changelog_file` はあるときだけ入ります。'
+        repositories: '`key` を省いたときだけ入ります。登録したリポジトリの配列です。要素は `full_name`・`develop_branch`・`release_branch` を持ちます。ブランチの未設定は `null` です。'
     diagnostics: default
     environment: []
     exit_status:
@@ -1266,26 +1266,18 @@ entries:
         statement: 'もし `aggregation_repo` でないキーを渡したなら、`kind` が `invalid-input` の失敗を返します'
       - id: PW-PROJECT-GET-05
         pattern: event
-        statement: '`key` を省いて呼ぶと、アクティブなプロジェクトの要約を `project` に、登録したリポジトリのブランチとリリースの方法を `repositories` に入れます'
+        statement: '`key` を省いて呼ぶと、アクティブなプロジェクトの要約を `project` に、登録したリポジトリのブランチを `repositories` に入れます'
   PW-PROJECT-LINK:
     summary: プロジェクトの設定ファイルに、リポジトリを足すか更新します。GitHub のボードにはつなぎません。
     arguments:
-      changelog_file: 'CHANGELOG のファイル名です。'
-      clear_packages: '既にある packages の設定を消すかどうかです。消した後の CHANGELOG は、`changelog_file` の値か、既定の `CHANGELOG.md` に戻ります。'
       develop_branch: '開発ブランチの名前です。'
       repo: 'リポジトリの名前です。`owner/repo` の形で渡します。'
-      package: 'monorepo のパッケージです。`NAME:PATH` の形で登録します。配列で複数渡せます。要素の例は `pecot:plugins/pecot-workflow/CHANGELOG.md` です。'
       release_branch: 'リリースブランチの名前です。'
-      release_type: 'リリースの方法の宣言です。`single`（CHANGELOG が 1 つ）・`multi`（packages）・`nx`（Nx Release）のどれかを渡します。'
-    constraints:
-      - conflicts: [package, changelog_file]
-      - conflicts: [package, clear_packages]
+    constraints: []
     details:
       - 'アクティブなプロジェクトの設定ファイルに、リポジトリを足します。GitHub を読み書きしません。'
       - 'リポジトリを GitHub のボードにつなぐのは、github-ops の `project-link` の操作です。'
       - '登録済みのリポジトリでは、渡した引数の設定だけを更新します。'
-      - '`package` を渡すと、登録済みのリポジトリの packages を置き換えます。`changelog_file` を渡していなくても、設定の `changelog_file` を消します。'
-      - '`clear_packages` を渡すと、登録済みのリポジトリの packages を消します。'
       - 'リポジトリの所有者は、プロジェクトの所有者と一致していなければなりません。'
     stdin: none
     output:
@@ -1305,8 +1297,6 @@ entries:
         when: 'アクティブな設定ファイルの内容が不正です。'
       - kind: invalid-input
         when: 'リポジトリが `owner/repo` の形でないか、所有者がプロジェクトの所有者と違います。'
-      - kind: invalid-input
-        when: '`package` を `changelog_file` か `clear_packages` と一緒に渡したか、`package` の形が誤っています。packages を持つリポジトリに `changelog_file` を渡したときと、`release_type` が `single`・`multi`・`nx` のどれでもないときも含みます。'
       - kind: invalid-input
         when: '`repo` が無いか、ほかの引数の誤りがあります。'
       - kind: project-root-not-found
@@ -1332,13 +1322,7 @@ entries:
       - arguments:
           repo: example-org/my-repo
         note: 'リポジトリを登録します。'
-      - arguments:
-          repo: example-org/my-repo
-          package:
-            - pecot:plugins/pecot-workflow/CHANGELOG.md
-        note: 'monorepo のパッケージを登録します。'
-    default_notes:
-      release_type: '省くと、packages から推定します。packages があれば `multi`、無ければ `single` です。'
+    default_notes: {}
     behaviors:
       - id: PW-PROJECT-LINK-01
         pattern: event
@@ -1349,27 +1333,6 @@ entries:
       - id: PW-PROJECT-LINK-03
         pattern: event
         statement: '登録済みのリポジトリを渡すと、渡した引数の値だけを更新します'
-      - id: PW-PROJECT-LINK-04
-        pattern: event
-        statement: '登録済みのリポジトリに `package` を渡すと、`packages` を置き換えます'
-      - id: PW-PROJECT-LINK-05
-        pattern: event
-        statement: '登録済みのリポジトリに `package` を渡すと、設定の `changelog_file` を消します'
-      - id: PW-PROJECT-LINK-06
-        pattern: event
-        statement: '登録済みのリポジトリに `clear_packages` を付けると、`packages` を消します'
-      - id: PW-PROJECT-LINK-09
-        pattern: unwanted
-        statement: 'もし `package` と `changelog_file` を一緒に渡したなら、`kind` が `invalid-input` の失敗を返します'
-      - id: PW-PROJECT-LINK-10
-        pattern: unwanted
-        statement: 'もし `package` と `clear_packages` を一緒に渡したなら、`kind` が `invalid-input` の失敗を返します'
-      - id: PW-PROJECT-LINK-11
-        pattern: unwanted
-        statement: 'もし `package` の要素が `NAME:PATH` の形でないなら、`kind` が `invalid-input` の失敗を返します'
-      - id: PW-PROJECT-LINK-12
-        pattern: unwanted
-        statement: 'もし `package` の要素の `NAME` が重なるなら、`kind` が `invalid-input` の失敗を返します'
       - id: PW-PROJECT-LINK-13
         pattern: unwanted
         statement: 'もしリポジトリの所有者がプロジェクトの所有者と違うなら、`kind` が `invalid-input` の失敗を返します'
@@ -1379,12 +1342,6 @@ entries:
       - id: PW-PROJECT-LINK-15
         pattern: unwanted
         statement: 'もしアクティブなプロジェクトが無いなら、`kind` が `no-active-project` の失敗を返します'
-      - id: PW-PROJECT-LINK-16
-        pattern: unwanted
-        statement: 'もし `release_type` が `single`・`multi`・`nx` のどれでもないなら、`kind` が `invalid-input` の失敗を返します'
-      - id: PW-PROJECT-LINK-17
-        pattern: unwanted
-        statement: 'もし `packages` を持つリポジトリに `changelog_file` を渡したなら、`kind` が `invalid-input` の失敗を返します'
   PW-PROJECT-LIST:
     summary: 使えるプロジェクトを一覧します。
     constraints: []

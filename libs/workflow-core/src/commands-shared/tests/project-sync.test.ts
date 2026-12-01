@@ -169,7 +169,7 @@ describe('buildRepository', () => {
   it('リポジトリの設定は、モデルで定義した順のキーで作成する', async () => {
     await explains('リポジトリの設定を作成する関数（`buildRepository`）のテストです。渡した順序に関係なく、キーが `owner`・`name`・`develop_branch` など、モデルで定義した順序に並ぶことを確認します。')
     stepSync('結果を確認する', () => {
-      expect(Object.keys(buildRepository({ release_type: 'nx', name: 'r', owner: 'o' }))).toEqual(['owner', 'name', 'develop_branch', 'release_branch', 'changelog_file', 'packages', 'release_type'])
+      expect(Object.keys(buildRepository({ release_branch: 'b', name: 'r', owner: 'o' }))).toEqual(['owner', 'name', 'develop_branch', 'release_branch'])
     })
   })
 })

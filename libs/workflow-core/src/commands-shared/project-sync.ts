@@ -178,9 +178,6 @@ export interface RepositoryParts {
   readonly name: string
   readonly develop_branch?: string | undefined
   readonly release_branch?: string | undefined
-  readonly changelog_file?: string | undefined
-  readonly packages?: Repository['packages']
-  readonly release_type?: Repository['release_type']
 }
 
 /**
@@ -192,9 +189,6 @@ export function buildRepository(parts: Readonly<RepositoryParts>): Repository {
     name: parts.name,
     develop_branch: parts.develop_branch,
     release_branch: parts.release_branch,
-    changelog_file: parts.changelog_file,
-    packages: parts.packages,
-    release_type: parts.release_type,
   }
 }
 

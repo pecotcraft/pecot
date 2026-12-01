@@ -3,19 +3,19 @@ import { readdirSync, statSync } from 'node:fs'
 import path from 'node:path'
 import { z } from 'zod'
 
-import { effectiveReleaseType, RELEASE_TYPES, findRepository, parsePackage, withAggregationRepository, withRepositoryAppended, withRepositoryReplaced, parseProjectConfig, serializeProjectConfig } from '@pecot/workflow-core/domain/config.js'
-import type { Package, ProjectConfig, Repository } from '@pecot/workflow-core/domain/config.js'
+import { findRepository, withAggregationRepository, withRepositoryAppended, withRepositoryReplaced, parseProjectConfig, serializeProjectConfig } from '@pecot/workflow-core/domain/config.js'
+import type { ProjectConfig, Repository } from '@pecot/workflow-core/domain/config.js'
 import { JSON_NULL } from '@pecot/workflow-core/domain/json-null.js'
 import { parseJsonText } from '@pecot/workflow-core/domain/json.js'
 import type { JsonObject } from '@pecot/workflow-core/domain/json.js'
-import { compareStrings, pythonStrip, pythonStringRepr } from '@pecot/workflow-core/domain/python-format.js'
+import { compareStrings, pythonStringRepr } from '@pecot/workflow-core/domain/python-format.js'
 import { splitOwnerRepository } from '@pecot/workflow-core/domain/repository-resolver.js'
 import { getActiveConfigPath, loadConfig, projectsDirectory, saveConfig } from '@pecot/workflow-core/infra/config-store.js'
 import { resolveRealPath } from '@pecot/workflow-core/infra/paths.js'
 import { hasErrorCode } from '@pecot/workflow-core/infra/os-error.js'
 import { CommandExit, defineTool } from '@pecot/workflow-core/commands-shared/command-definition.js'
 import type { ToolDefinition } from '@pecot/workflow-core/commands-shared/command-definition.js'
-import { commandHint, hinted, inputHint, inputNameHint, placeholder, RUN } from '@pecot/workflow-core/commands-shared/command-hint.js'
+import { commandHint, hinted, inputHint, inputNameHint } from '@pecot/workflow-core/commands-shared/command-hint.js'
 import { requireActiveConfig, stopWith } from '@pecot/workflow-core/commands-shared/command-stop.js'
 import { createOutput } from '@pecot/workflow-core/commands-shared/output.js'
 import type { Operation, Output } from '@pecot/workflow-core/commands-shared/output.js'
@@ -303,67 +303,18 @@ const activateCommand = defineTool({
 // project link
 
 const LINK_PATH = ['project', 'link']
-const packageList = z.array(z.string())
-
-function parsePackages(out: Readonly<Output>, input: Readonly<{ package?: readonly string[] | undefined, changelog_file?: string | undefined, clear_packages: boolean }>): readonly Package[] | undefined {
-  const specs = input.package
-  if (specs === undefined || specs.length === 0) return undefined
-  const packageFlag = inputNameHint(LINK_PATH, 'package')
-  if (input.changelog_file !== undefined) stopWith(out, hinted`${packageFlag} and ${inputNameHint(LINK_PATH, 'changelog_file')} cannot be used together`, 'invalid-input')
-  if (input.clear_packages) stopWith(out, hinted`${packageFlag} and ${inputHint(LINK_PATH, 'clear_packages')} cannot be used together`, 'invalid-input')
-  const parsed: Package[] = []
-  const seen = new Set<string>()
-  for (const spec of specs) {
-    const separator = spec.indexOf(':')
-    if (separator === -1) stopWith(out, hinted`give ${inputHint(LINK_PATH, 'package', placeholder('NAME:PATH'))}: ${pythonStringRepr(spec)}`, 'invalid-input')
-    const name = pythonStrip(spec.slice(0, separator))
-    const changelog = pythonStrip(spec.slice(separator + 1))
-    if (name === '' || changelog === '') stopWith(out, hinted`${packageFlag} NAME and PATH must not be empty: ${pythonStringRepr(spec)}`, 'invalid-input')
-    if (seen.has(name)) stopWith(out, hinted`${packageFlag} NAME is duplicated: ${pythonStringRepr(name)}`, 'invalid-input')
-    seen.add(name)
-    // Python も Package(...) の作成で NAME の形を確かめるので、設定を読む前に止まる
-    parsed.push(parsePackage({ name, changelog }))
-  }
-  return parsed
-}
-
 interface RepositoryEdit {
   readonly develop_branch?: string | undefined
   readonly release_branch?: string | undefined
-  readonly changelog_file?: string | undefined
-  readonly packages: readonly Package[] | undefined
-  readonly clear_packages: boolean
-  readonly release_type?: string | undefined
 }
 
 // 登録済みのエントリを、指定されたオプションの分だけ更新する
-function updatedRepository(out: Readonly<Output>, existing: Repository, edit: Readonly<RepositoryEdit>): Repository {
-  let { packages, changelog_file: changelogFile } = existing
-  if (edit.packages === undefined) {
-    if (edit.clear_packages) packages = undefined
-  }
-  else {
-    packages = edit.packages
-    changelogFile = undefined
-  }
-  if (edit.changelog_file !== undefined) {
-    if (packages !== undefined && packages.length > 0) {
-      stopWith(out, hinted`this repository has packages set\n${RUN} with ${inputHint(LINK_PATH, 'clear_packages')} before switching to ${inputNameHint(LINK_PATH, 'changelog_file')}`, 'invalid-input')
-    }
-    changelogFile = edit.changelog_file
-  }
+function updatedRepository(existing: Repository, edit: Readonly<RepositoryEdit>): Repository {
   return buildRepository({
     ...existing,
     develop_branch: edit.develop_branch ?? existing.develop_branch,
     release_branch: edit.release_branch ?? existing.release_branch,
-    changelog_file: changelogFile,
-    packages,
-    release_type: toReleaseType(edit.release_type) ?? existing.release_type,
   })
-}
-
-function toReleaseType(value: string | undefined): Repository['release_type'] {
-  return RELEASE_TYPES.find(type => type === value)
 }
 
 const LINK_OUTPUT = z.strictObject({
@@ -384,19 +335,10 @@ const projectLinkCommand = defineTool({
     repo: z.string().describe('Repository name in owner/repo form'),
     develop_branch: z.string().optional().describe('Development branch name'),
     release_branch: z.string().optional().describe('Release branch name'),
-    changelog_file: z.string().optional().describe('CHANGELOG file name'),
-    package: packageList.optional().describe('Monorepo package to register, as NAME:PATH. Example: pecot:plugins/pecot-workflow/CHANGELOG.md'),
-    clear_packages: z.boolean().default(false).describe('Clear the existing packages setting. After clearing, the CHANGELOG falls back to `changelog_file` or the default CHANGELOG.md'),
-    release_type: z.string().optional().describe('Declare the release method explicitly. single (1 CHANGELOG) / multi (packages) / nx (Nx Release). When omitted, it is inferred from the packages (with packages: multi, without: single)'),
   }),
   output: LINK_OUTPUT,
   run: (input, io) => {
     const out = createOutput<z.input<typeof LINK_OUTPUT>>(false, io)
-    if (input.release_type !== undefined && toReleaseType(input.release_type) === undefined) {
-      // Python は sorted() の順（multi, nx, single）で見せる
-      stopWith(out, hinted`${inputNameHint(LINK_PATH, 'release_type')} must be one of [${RELEASE_TYPES.toSorted(compareStrings).map(type => pythonStringRepr(type)).join(', ')}] (got: ${pythonStringRepr(input.release_type)})`, 'invalid-input')
-    }
-    const packages = parsePackages(out, input)
     const { config, configPath } = requireActiveWithPath(out)
 
     const parts = splitOwnerRepository(input.repo)
@@ -413,11 +355,8 @@ const projectLinkCommand = defineTool({
           name,
           develop_branch: input.develop_branch,
           release_branch: input.release_branch,
-          changelog_file: packages === undefined ? input.changelog_file : undefined,
-          packages,
-          release_type: toReleaseType(input.release_type),
         }))
-      : withRepositoryReplaced(config, updatedRepository(out, existing, { ...input, packages }))
+      : withRepositoryReplaced(config, updatedRepository(existing, input))
     const saved: Operation = existing === undefined ? { verb: 'add', target: `${owner}/${name} to ${configPath}` } : { verb: 'update', target: `${owner}/${name} in ${configPath}` }
     const checked = validated(next)
     out.planned(saved)
@@ -446,18 +385,10 @@ interface ConfigKeyOperations {
 
 const CONFIG_KEY_FIELD = z.enum(['aggregation_repo']).describe('Key of the project config')
 
-const SUMMARY_PACKAGE = z.strictObject({
-  name: z.string().describe('Name of the package (the tag prefix)'),
-  changelog: z.string().describe('Path of the CHANGELOG of the package'),
-})
-
 const SUMMARY_REPOSITORY = z.strictObject({
   full_name: z.string().describe('Repository (owner/repo)'),
   develop_branch: z.string().nullable().describe('Develop branch (null when not set)'),
   release_branch: z.string().nullable().describe('Release branch (null when not set)'),
-  release_type: z.enum(['single', 'multi', 'nx']).describe('Release type in effect'),
-  packages: z.array(SUMMARY_PACKAGE).describe('Packages of a monorepo (empty when none)'),
-  changelog_file: z.string().optional().describe('CHANGELOG path set for a repository without packages (omitted when not set)'),
 })
 
 const GET_OUTPUT = z.strictObject({
@@ -549,9 +480,6 @@ function summaryRepository(entry: Repository): z.input<typeof SUMMARY_REPOSITORY
     full_name: `${entry.owner}/${entry.name}`,
     develop_branch: entry.develop_branch ?? JSON_NULL,
     release_branch: entry.release_branch ?? JSON_NULL,
-    release_type: effectiveReleaseType(entry),
-    packages: (entry.packages ?? []).map(item => ({ name: item.name, changelog: item.changelog })),
-    ...entry.changelog_file !== undefined && entry.changelog_file !== '' && { changelog_file: entry.changelog_file },
   }
 }
 
@@ -560,7 +488,7 @@ function repositoryLine(entry: Repository): string {
     ...entry.develop_branch === undefined || entry.develop_branch === '' ? [] : [`develop: ${entry.develop_branch}`],
     ...entry.release_branch === undefined || entry.release_branch === '' ? [] : [`release: ${entry.release_branch}`],
   ]
-  return `- ${entry.owner}/${entry.name}${branches.length > 0 ? ` (${branches.join(', ')})` : ''}, release_type: ${effectiveReleaseType(entry)}`
+  return `- ${entry.owner}/${entry.name}${branches.length > 0 ? ` (${branches.join(', ')})` : ''}`
 }
 
 // key を省いたときの、アクティブな設定の要約
@@ -612,7 +540,7 @@ const projectUnsetCommand = defineTool({
 const projectGetCommand = defineTool({
   name: 'project_get',
   title: 'Get project config',
-  description: 'Show the value of a key of the project config (aggregation_repo: the Epic aggregation repository), or without key, the overview of the active project and its registered repositories with their branches and release type',
+  description: 'Show the value of a key of the project config (aggregation_repo: the Epic aggregation repository), or without key, the overview of the active project and its registered repositories with their branches',
   input: z.strictObject({ key: CONFIG_KEY.optional() }),
   output: GET_OUTPUT,
   run: (input, io) => {

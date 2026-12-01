@@ -10,7 +10,7 @@ export const TOOL_HINT_COMMANDS: readonly HintCommandShape[] = [
   { name: 'project_list', inputs: ['repo', 'directory'] },
   { name: 'project_check', inputs: ['method', 'owner', 'owner_type', 'title', 'project', 'changes', 'lanes', 'reads', 'repo', 'directory'] },
   { name: 'project_activate', inputs: ['project', 'owner', 'owner_type', 'host', 'reads', 'repo', 'directory'] },
-  { name: 'project_link', inputs: ['repo', 'develop_branch', 'release_branch', 'changelog_file', 'package', 'clear_packages', 'release_type', 'directory'] },
+  { name: 'project_link', inputs: ['repo', 'develop_branch', 'release_branch', 'directory'] },
   { name: 'project_get', inputs: ['key', 'repo', 'directory'] },
   { name: 'project_set', inputs: ['key', 'value', 'yes', 'repo', 'directory'] },
   { name: 'project_unset', inputs: ['key', 'repo', 'directory'] },

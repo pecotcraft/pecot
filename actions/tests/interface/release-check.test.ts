@@ -63,7 +63,7 @@ async function check(rules: readonly ResponseRule[], inputs: Readonly<Record<str
 describe('release check', () => {
   it('alert が 0 件なら、3 種の件数を count の行で出して通る', async (context) => {
     await verifies(context, 'PA-RELEASE-CHECK-01')
-    await explains('`release-check` の action のテストです。`release_type` を書かない設定で、3 種類の alert がどれも 0 件のときを確かめます。3 つの `count` の行だけを出し、終了コード 0 で終わることを確認します。')
+    await explains('`release-check` の action のテストです。3 種類の alert がどれも 0 件のときを確かめます。3 つの `count` の行だけを出し、終了コード 0 で終わることを確認します。')
     prepare()
     const result = await check(alertRules())
     expect(result.code).toBe(0)
