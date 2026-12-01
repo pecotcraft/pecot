@@ -36,7 +36,7 @@ describe('計画の承認', () => {
         '- Issue: [#<Issue の番号> を開く](<Issue の URL>)',
         '- Plan: [Plan を開く](<計画のコメントの URL>)',
         '',
-        'Plan をご確認のうえ、承認をお願いいたします。',
+        'ご確認のうえ、承認をお願いいたします。',
       ].join('\n'))
       expect(text).toContain('1 件の Issue につき 1 つにし、次の定型で書く。要点・補足などの文を足さない。')
       expect(text).toContain('計画の承認の投稿だけに使う')
