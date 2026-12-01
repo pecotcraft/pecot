@@ -26,6 +26,7 @@ describe('定期の巡回', () => {
     await step('節に、置く条件・間隔・プロンプト・止め方があることを確かめる', () => {
       expect(body).toContain('頼まれる前に置かない')
       expect(body).toContain('言わなければ 1 時間にする')
+      expect(body).toContain('24 を割り切る時間（1・2・3・4・6・8・12 時間）だけにする')
       expect(body).toContain('`/pecot-c:c-coordinate` で巡回する')
       expect(body).toContain('巡回があり、有効なら、足さない')
       expect(body).toContain('`delete_trigger` で消させる')
