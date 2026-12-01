@@ -1118,7 +1118,7 @@ test("--check: 範囲で actions の dist が変わったのに pecot-actions �
   const missing = await step("plan の無い範囲で --check を実行する", () => run(dir, ["--check", "--base", "HEAD~2"]));
   stepSync("plan の不足を比べる", () => {
     assert.equal(missing.code, 1);
-    assert.match(missing.errors.join("\n"), /pecot-actions の version plan がありません（actions\/\*\/dist が変わっています）/);
+    assert.match(missing.errors.join("\n"), /pecot-actions の version plan がありません（actions\/\*\/dist が変わっています）$/m);
   });
 
   commit(dir, { ".nx/version-plans/72-dependabot-deps.md": "---\npecot-actions: patch\n---\n\n`rollup` を更新。\n" }, "chore(repo): plan");

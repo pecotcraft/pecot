@@ -92,7 +92,8 @@ step 名は英語で、Actions でよく使う形にする。Actions の画面�
 | Claude の App のトークンを受け取れない | `failure` | 空 | 空 | 空 | `token.ts` と `run.ts` を読んだ |
 | 書いた人の権限で止めた・ほかの準備の失敗 | `failure` | 空 | 空 | 有る | `run.ts` を読んだ |
 | 終えた | `success` | `success` | 有る | 有る | `run.ts` を読んだ |
-| fork の PR・fork の PR へのコメントで飛ばした | `success` | 空 | 空 | 空 | `run.ts` を読んだ。雛形の起動条件では届かない |
+| fork の PR で飛ばした | `success` | 空 | 空 | 空 | `run.ts` を読んだ。雛形の起動条件では届かない |
+| fork の PR へのコメントで飛ばした | `success` | 空 | 空 | 空 | `run.ts` を読んだ。雛形の起動条件では届かない |
 | モデレーションのイベントで飛ばした | `success` | 空 | 空 | 有る | `run.ts` を読んだ。雛形の起動条件では届かない |
 
 `execution_file` の最後の `result` は、次のとおり。`subtype` だけでは、API の失敗と終えた場合を見分けられない。

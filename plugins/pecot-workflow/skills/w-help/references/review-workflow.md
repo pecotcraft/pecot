@@ -252,7 +252,7 @@ github.com で確かめた構成です。GHES では確かめていません。
 | 決まり | 形 |
 |---|---|
 | 認証の名前 | エージェント用の変数と secret は、[認証・設定ファイル](auth-config.md) の「エージェント用の認証」の名前を使う。雛形ごとに名前を作らない |
-| 版の目印 | 1 行目のコメントに、雛形の名前と整数の版を書く。版は、雛形の中身を変えるたびに 1 つ上げる。action の版だけの変更では上げない。写しの action の版は、利用者の Dependabot が上げるからだ。`workflow_install` の `check` と `workflow_doctor` が、この版を比べる |
+| 版の目印 | 1 行目のコメントに、雛形の名前と整数の版を書く。版は、雛形の中身を変えるたびに 1 つ上げる。action の版だけの変更では上げない。`.github/dependabot.yml` に `github-actions` の ecosystem があれば、写しの action の版は利用者の Dependabot が上げる。無ければ、`workflow_install` の `force: true` で置き直す。`workflow_install` の `check` と `workflow_doctor` が、この版を比べる |
 | 利用者が足す行の印 | `# pecot-<名前>:<囲み>:begin` と `# pecot-<名前>:<囲み>:end` のコメントで囲む。`workflow_install` の `force` は、囲みの中の行を消す前に出す |
 | 起動する人の確かめ | fork・draft・許していない bot の PR では動かない。コメントでの起動は、`author_association` と、書いた人の権限の `permission`（admin・write。maintain は write で返る）の両方を見る |
 | 許可するツール | `--allowedTools` に、使うツールだけを並べる。これは確認なしで使えるツールの一覧で、境界にはならない |
