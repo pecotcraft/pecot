@@ -23,20 +23,25 @@ CUJ を順に流し、合格基準ごとに合否と根拠を、PR の Verified 
 
 - 変えたものが Claude Code・GitHub Copilot CLI のプラグイン（スキル・hook・MCP サーバ・エージェント）なら、作業ツリーのプラグインで流す。`--plugin-dir` に作業ツリーのプラグインの絶対パスを渡して、新しいセッションを起こす。省くと、インストール版が動く
   - スキル・hook・エージェントは、`--plugin-dir` で作業ツリーのものが動く
-  - MCP サーバは、プラグインの `.mcp.json` が公開したパッケージ（`npx` で起こす npm の版など）で起こすなら、`--plugin-dir` だけでは公開版が動く。次の項目の形で起こす
-- MCP サーバを変えた CUJ（Claude Code）: `.mcp.json` だけを差し替えたプラグインのディレクトリを作り、`--plugin-dir` に渡す
-  - ディレクトリは `.pecot/work/<Issue番号>/plugin-<プラグイン>/` に作る。作業ツリーのプラグインの直下の項目を、`.mcp.json` を除いてシンボリックリンクで置く
-  - `.mcp.json` は写し、変えたサーバの項目だけを、作業ツリーで build したサーバを `node` で起こす形に替える。パスは絶対パスで書く。ほかのサーバの項目は残す
-  - サーバの名前・ツール名（`mcp__plugin_<プラグイン>_<サーバ名>__<ツール>`）・resource・hook は、インストール版と同じ形で動く
-  - スキル・hook・エージェントは、リンクの先の作業ツリーのものが動く。プラグインの直下に項目を足したときと、`.mcp.json` を直したときは、ディレクトリを作り直す
+  - MCP サーバは、プラグインの MCP の設定から起こす。設定のファイルは、Claude Code は `.mcp.json`、GitHub Copilot CLI は `mcp.json`
+  - 設定が公開したパッケージ（`npx` で起こす npm の版など）でサーバを起こすなら、`--plugin-dir` だけでは公開版が動く。次の項目の形で起こす
+- MCP サーバを変えた CUJ: MCP の設定だけを差し替えたプラグインのディレクトリを作り、`--plugin-dir` に渡す。Claude Code と GitHub Copilot CLI で同じディレクトリを使う
+  - ディレクトリは `.pecot/work/<Issue番号>/plugin-<プラグイン>/` に作り、作業ツリーのプラグインを写す。シンボリックリンクで置かない。プラグインの外を指すリンクは、CLI が読まずに拒否する
+  - `.mcp.json` と `mcp.json` の両方で、変えたサーバの項目だけを、作業ツリーで build したサーバを `node` で起こす形に替える。パスは絶対パスで書く。ほかのサーバの項目は残す
+  - サーバの名前・resource・hook は、インストール版と同じ形で動く。ツール名も同じで、Claude Code は `mcp__plugin_<プラグイン>_<サーバ名>__<ツール>`、Copilot CLI は `<サーバ名>-<ツール>`
+  - スキル・hook・エージェントは、写したものが動く。作業ツリーのプラグインを直したときは、ディレクトリを作り直す
 
   ```bash
   P=<作業ツリーの絶対パス>/<プラグイン>
   D=<作業ツリーの絶対パス>/.pecot/work/<Issue番号>/plugin-<プラグイン>
-  rm -rf "$D" && mkdir -p "$D"
-  for e in $(ls -A "$P"); do [ "$e" = .mcp.json ] || ln -s "$P/$e" "$D/$e"; done
-  jq --arg m "$P/<build したサーバ>" '.mcpServers["<サーバ名>"] = {"command": "node", "args": [$m]}' "$P/.mcp.json" > "$D/.mcp.json"
+  rm -rf "$D" && mkdir -p "$D" && cp -R "$P/." "$D/"
+  for f in .mcp.json mcp.json; do
+    jq --arg m "$P/<build したサーバ>" '.mcpServers["<サーバ名>"] = {"type": "stdio", "command": "node", "args": [$m]}' "$P/$f" > "$D/$f"
+  done
+  # Claude Code
   claude --plugin-dir "$D" -p "<自然文の依頼>" --output-format stream-json --verbose
+  # GitHub Copilot CLI
+  COPILOT_PLUGIN_DIR_ONLY=true copilot --plugin-dir "$D" --trust-folder -p "<自然文の依頼>" --output-format json
   ```
 
 - hook: スクリプトを直接叩かない。新しいセッションでスキルを起動し、hook の発火と出力を記録で確かめる。依頼は自然文で書く。スラッシュコマンドでは Skill ツールを経ず、`PostToolUse:Skill` が発火しない
@@ -51,6 +56,7 @@ CUJ を順に流し、合格基準ごとに合否と根拠を、PR の Verified 
   ```
 
 - 子の CLI の `-p` は、承認の要る呼び出しを止まらずに拒否する。使うツールを、Claude Code は `--allowedTools=<ツール>`、GitHub Copilot CLI は `--allow-tool='<ツール>'` で許す
+  - Copilot CLI で MCP のツールを許すときは、ツール名でなく `--allow-tool='<サーバ名>(<ツール>)'` と書く。サーバのツールをすべて許すときは `--allow-tool='<サーバ名>'`
 
 - EnterPlanMode / ExitPlanMode / AskUserQuestion を含む CUJ: `-p` では動かない。tmux の新しい session で対話のセッションを起こし、`send-keys` で依頼を送り、`capture-pane` で画面を読む。tmux が無ければ、手順と合格基準を利用者に示して流してもらう
 - 流す先が検証用の CUJ: 検証用の clone を作業ディレクトリにして流す。プラグインの CUJ は、その clone で子の CLI を起こす
