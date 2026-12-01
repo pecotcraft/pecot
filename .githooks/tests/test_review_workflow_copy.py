@@ -38,7 +38,9 @@ def _masked(path: str) -> str:
     )
 
 
-@allure.title("自動レビューのワークフローは、pecot の action のタグとこのリポだけの step を除いて雛形と一致する")
+@allure.title(
+    "自動レビューのワークフローは、pecot の action のタグとこのリポだけの step を除いて雛形と一致する"
+)
 def test_workflow_is_a_copy_of_the_template() -> None:
     """`.github/workflows/pecot-review.yml` と配布する雛形を比較するテストです。pecot の action のタグと、このリポだけの checkout の step を除いた内容が、雛形と一致することを確認します。"""
     with allure.step("写しと雛形を、pecot の action のタグとこのリポだけの step を伏せて読む"):

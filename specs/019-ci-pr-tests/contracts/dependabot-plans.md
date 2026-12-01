@@ -25,7 +25,9 @@ node .nx/nx-release/src/dependabot-plans.js --check --base <ref> [--head <ref>]
 - `--check` は、範囲で足された plan の中身を、作業ツリーではなく head の commit から読む
 - `git log` で読んだ commit のうち、本文に `updated-dependencies:` だけの行を持つもの。作者では選ばない
 - group と path の対応（`GROUP_PATHS`）。`nx.json` の `release.groups` と同じ group を持ち、path が project の置き場所と合うことを `dependabot-plans.test.mjs` が確かめる
-- `dependabot-commit.yml` が作り直して commit する生成物の pathspec（`GENERATED_PATHS`）。pecot-actions は `actions/*/dist` と `actions/templates`、pecot-workflow は `plugins/pecot-workflow/cli/templates/workflow`。範囲の commit と、plan を作るときは作業ツリーの変更も見る
+- `dependabot-commit.yml` が作り直して commit する生成物の pathspec（`GENERATED_PATHS`）。範囲の commit と、plan を作るときは作業ツリーの変更も見る
+  - pecot-actions は `actions/*/dist` と `actions/templates`
+  - pecot-workflow は `plugins/pecot-workflow/cli/templates/workflow`
 - 配布物の依存名（pecot-visual の `buildDistManifest()` の戻り値のキー）。純関数には引数で渡し、テストでは fixture を渡す
 - 変わった `package.json`・宣言・root の lock（commit の時点のもの）
 
