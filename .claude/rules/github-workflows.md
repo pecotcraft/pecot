@@ -55,6 +55,7 @@ step 名は英語で、Actions でよく使う形にする。Actions の画面�
   - `actions/*/dist` を `paths-ignore` で外す。依存を同梱した生成物で、依存の既知の脆弱性は Dependabot が見る
 - `dependabot-auto-merge.yml`: minor・patch の PR に auto-merge を入れる
 - `dependabot-commit.yml`: version plan と playwright-deps の版を足し、`actions/<処理>/dist` を作り直して、同じブランチへ push する
+  - 写しの action の版を、配る雛形とプラグインの写しへ書き写す（`sync-template-pins`）。Dependabot は写しだけを上げるからだ
 - `dependabot-prs.yml`: 人の判断を待つ dependabot の PR を Tracker 1 件にそろえる
 - `security-alerts.yml`: main の security alert を Tracker 1 件にそろえる
 - 上の 2 本は App の webhook と Scheduler で起動し、cron は補助
@@ -79,18 +80,20 @@ step 名は英語で、Actions でよく使う形にする。Actions の画面�
 | `src/github/token.ts` | Claude の App のトークンを受け取れないときの失敗 |
 | `base-action/src/run-claude-sdk.ts` | Claude Code が失敗で終わったときの例外と、`execution_file` を書く所 |
 
-確かめた版は v1.0.278（2026-11-17）。終わり方ごとの値は次のとおり。
+確かめた版は v1.0.290（2026-12-01）。終わり方ごとの値は次のとおり。
 
 | 終わり方 | 自動レビューの `outcome` | 出力 `conclusion` | 出力 `execution_file` | 出力 `github_token` | 確かめ方 |
 |---|---|---|---|---|---|
 | 雛形を変えた PR で飛ばした | `success` | 空 | 空 | 空 | run 44100602207 |
 | 自動レビューより前の step が失敗した | `skipped` | 空 | 空 | 空 | step の `if` に `always()` が無いので動かない |
-| 時間の上限 | `cancelled` | 空 | 空 | 読んでいない | run 44040534751 |
+| 時間の上限 | `cancelled` | `failure` | 空 | 有る | `run.ts` の `onCancel` を読んだ。v1.0.278 では run 44040534751 で `conclusion` が空 |
 | ターンの上限 | `failure` | 空 | 有る | 有る | run 44100285556 |
 | API の失敗 | `failure` | 空 | 有る | 有る | `run.ts` と `run-claude-sdk.ts` を読んだ |
 | Claude の App のトークンを受け取れない | `failure` | 空 | 空 | 空 | `token.ts` と `run.ts` を読んだ |
 | 書いた人の権限で止めた・ほかの準備の失敗 | `failure` | 空 | 空 | 有る | `run.ts` を読んだ |
 | 終えた | `success` | `success` | 有る | 有る | `run.ts` を読んだ |
+| fork の PR・fork の PR へのコメントで飛ばした | `success` | 空 | 空 | 空 | `run.ts` を読んだ。雛形の起動条件では届かない |
+| モデレーションのイベントで飛ばした | `success` | 空 | 空 | 有る | `run.ts` を読んだ。雛形の起動条件では届かない |
 
 `execution_file` の最後の `result` は、次のとおり。`subtype` だけでは、API の失敗と終えた場合を見分けられない。
 

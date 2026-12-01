@@ -26,7 +26,7 @@ export function staleCopies(source: string = SOURCE, copy: string = COPY): strin
   return [...stale, ...extra].toSorted((a, b) => a.localeCompare(b))
 }
 
-function writeCopies(source: string = SOURCE, copy: string = COPY): void {
+export function writeCopies(source: string = SOURCE, copy: string = COPY): void {
   for (const name of names(source)) copyFileSync(path.join(source, name), path.join(copy, name))
 }
 

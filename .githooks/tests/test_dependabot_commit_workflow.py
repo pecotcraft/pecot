@@ -278,6 +278,38 @@ def test_commit_workflow_rebuilds_actions_dist_before_plans_without_nx() -> None
         assert "nx" not in build["run"].split()
 
 
+@allure.title("dependabot-commit.yml は、plan を作る前に、写しの action の版を配る雛形へ書き写す")
+def test_commit_workflow_syncs_template_pins_before_plans() -> None:
+    """`dependabot-commit.yml` の、配る雛形へ action の版を書き写す step のテストです。依存の導入の後で plan の作成より前にあり、`continue-on-error` を持ち、雛形とプラグインの写しを commit に入れることを確認します。"""
+    with allure.step("書き写しの step と commit の step を読む"):
+        steps = _commit_steps()
+        pins = _step(steps, "Sync template pins")
+        run = _step(steps, "Commit generated files")["run"]
+
+    with allure.step("並び・失敗の扱い・commit に入れるパスを確かめる"):
+        assert _step_index(steps, "Install dependencies") < _step_index(steps, "Sync template pins")
+        assert _step_index(steps, "Sync template pins") < _step_index(steps, "Create version plans")
+        assert pins["continue-on-error"] is True
+        assert pins["run"] == "pnpm --dir actions run sync-template-pins --write"
+        assert "actions/templates plugins/pecot-workflow/cli/templates/workflow" in run
+
+
+@allure.title("dependabot-commit.yml は、雛形への書き写しに失敗しても push し、最後に失敗で終わる")
+def test_commit_workflow_fails_after_push_when_template_pins_were_not_synced() -> None:
+    """`dependabot-commit.yml` の、雛形への書き写しに失敗した場合のテストです。失敗を判定する step が `steps.pins.outcome` を見て、`Push generated files` より後で `exit 1` を実行することを確認します。"""
+    with allure.step("失敗の step を読む"):
+        steps = _commit_steps()
+        pins = _step(steps, "Sync template pins")
+        fail = _step(steps, "Fail when template pins were not synced")
+
+    with allure.step("push の後で書き写しの結果を見て失敗させることを確かめる"):
+        assert f"steps.{pins['id']}.outcome == 'failure'" in fail["if"]
+        assert _step_index(steps, "Push generated files") < _step_index(
+            steps, "Fail when template pins were not synced"
+        )
+        assert "exit 1" in fail["run"]
+
+
 @allure.title("dependabot-commit.yml は、dist の作り直しに失敗しても push し、最後に失敗で終わる")
 def test_commit_workflow_fails_after_push_when_dist_was_not_built() -> None:
     """`dependabot-commit.yml` の、dist の作り直しに失敗した場合のテストです。失敗を判定する step が `steps.dist.outcome` を見て、`Push generated files` より後で `exit 1` を実行することを確認します。"""
