@@ -22,6 +22,23 @@ CUJ ごとに「流す先」を書く。外へ書き込む CUJ は、プロジ�
 CUJ を順に流し、合格基準ごとに合否と根拠を、PR の Verified に書く。残し方は [evidence の残し方](#evidence-の残し方) に従う。
 
 - 変えたものが Claude Code・GitHub Copilot CLI のプラグイン（スキル・hook・MCP サーバ・エージェント）なら、作業ツリーのプラグインで流す。`--plugin-dir` に作業ツリーのプラグインの絶対パスを渡して、新しいセッションを起こす。省くと、インストール版が動く
+  - スキル・hook・エージェントは、`--plugin-dir` で作業ツリーのものが動く
+  - MCP サーバは、プラグインの `.mcp.json` が公開したパッケージ（`npx` で起こす npm の版など）で起こすなら、`--plugin-dir` だけでは公開版が動く。次の項目の形で起こす
+- MCP サーバを変えた CUJ（Claude Code）: `.mcp.json` だけを差し替えたプラグインのディレクトリを作り、`--plugin-dir` に渡す
+  - ディレクトリは `.pecot/work/<Issue番号>/plugin-<プラグイン>/` に作る。作業ツリーのプラグインの直下の項目を、`.mcp.json` を除いてシンボリックリンクで置く
+  - `.mcp.json` は写し、変えたサーバの項目だけを、作業ツリーで build したサーバを `node` で起こす形に替える。パスは絶対パスで書く。ほかのサーバの項目は残す
+  - サーバの名前・ツール名（`mcp__plugin_<プラグイン>_<サーバ名>__<ツール>`）・resource・hook は、インストール版と同じ形で動く
+  - スキル・hook・エージェントは、リンクの先の作業ツリーのものが動く。プラグインの直下に項目を足したときと、`.mcp.json` を直したときは、ディレクトリを作り直す
+
+  ```bash
+  P=<作業ツリーの絶対パス>/<プラグイン>
+  D=<作業ツリーの絶対パス>/.pecot/work/<Issue番号>/plugin-<プラグイン>
+  rm -rf "$D" && mkdir -p "$D"
+  for e in $(ls -A "$P"); do [ "$e" = .mcp.json ] || ln -s "$P/$e" "$D/$e"; done
+  jq --arg m "$P/<build したサーバ>" '.mcpServers["<サーバ名>"] = {"command": "node", "args": [$m]}' "$P/.mcp.json" > "$D/.mcp.json"
+  claude --plugin-dir "$D" -p "<自然文の依頼>" --output-format stream-json --verbose
+  ```
+
 - hook: スクリプトを直接叩かない。新しいセッションでスキルを起動し、hook の発火と出力を記録で確かめる。依頼は自然文で書く。スラッシュコマンドでは Skill ツールを経ず、`PostToolUse:Skill` が発火しない
 
   ```bash
