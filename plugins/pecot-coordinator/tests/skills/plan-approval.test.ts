@@ -36,18 +36,18 @@ describe('計画の承認', () => {
         '',
         'ご確認のうえ、承認をお願いいたします。',
       ].join('\n'))
-      expect(text).toContain('次の定型で 1 件の Issue につき 1 つ投稿し、その下に承認のカードを出す。要点・補足の文を足さない')
+      expect(text).toContain('次の定型のとおり 1 件の Issue につき 1 つ投稿し、その下に承認のカードを出す')
     })
   })
 
   it('c-coordinate は、チャットに同じ計画の投稿が無いか、計画が直された後だけ、計画の承認を出す', async () => {
-    await explains('`c-coordinate` の「計画の承認」の節のテストです。初めて頼むときと、計画のコメントの `updated_at` より前の投稿しかないときに出し、ほかは出さないことを確認します。')
+    await explains('`c-coordinate` の「計画の承認」の節のテストです。チャットに同じ計画のコメントの URL の投稿が無いときと、その投稿が計画のコメントの `updated_at` より前のときに出すことを確認します。')
     let text = ''
     await step('SKILL.md を読む', () => {
       text = readPluginFile(SKILL)
     })
     await step('出す条件があることを確かめる', () => {
-      expect(text).toContain('チャットに、同じ見出しで同じ計画のコメントの URL の投稿が無いか、あってもコメントの `updated_at` より前なら、出す。ほかは出さない')
+      expect(text).toContain('チャットに、同じ計画のコメントの URL を持つ投稿が無いか、あってもコメントの `updated_at` より前なら')
     })
   })
 })

@@ -1,26 +1,18 @@
-# 準備の確かめ
+# 準備の確認
 
-割り振りに要る準備と、欠けていたときの直し方。利用者の発言で起きたときに確かめる。
-
-## 伝え方
-
-- 見出しの投稿にしない。利用者の発言への返事の中で、下の文と直し方を伝える
-- チャットの coordinator の返事に同じ文があれば、繰り返さない
-- 巡回では伝えない
+Issue を割り振るのに必要な準備と、欠けていたときの直し方。利用者が書き込んだときに確認し、返事の中で下の文と直し方を伝える。チャットの coordinator の返事にまだ無い文だけを伝える。
 
 ## 設定の JSON が無いリポ
 
 - 文: `<owner/repo>は pecot のボードにつながっていません`
-- 直し方: スレッドで `/pecot-w:w-onboarding` を流す
+- 直し方: スレッドで `/pecot-w:w-onboarding` を実行する
 
 ## pecot-github-ops.yml が無いリポ
 
-- 確かめ方: `get_file_contents` でリポの `.github/workflows/` を読む
+- 確認のしかた: `get_file_contents` でリポの `.github/workflows/` を読む
 - 文: `<owner/repo>に pecot-github-ops.yml がありません`
 - 直し方: スレッドで、pecot-workflow の MCP ツール `workflow_install`（`name: "github-ops"`）を使って雛形を置く
-  - 雛形の先頭のコメントにある App の variable・secret を登録し、既定のブランチへ取り込むまで、雛形は動かない
-- pecot-w のスキルは、ブランチの作成とボードの欄の書き込みを、この雛形の action で行う。無いリポの Issue を割り振ると、スレッドが止まる
-- `pecot-board-sync.yml` は任意。無くても割り振る
+  - 雛形の先頭のコメントにある App の variable・secret を登録し、既定のブランチに取り込む
 
 ## pecot-c の版
 
@@ -29,5 +21,4 @@
   - `.claude-plugin/marketplace.json` で `pecot-c` の項目の `source` をたどる
   - その下の `.claude-plugin/plugin.json` の `version` を読む
 - 文: `pecot-c <最新の版>が出ています`
-- 直し方: claude.ai の **Customize > Plugins** で **Check for updates** を押し、新しい会話で始め直す
-  - 続いている会話では、版の変わったプラグインのスキルが動かない
+- 直し方: claude.ai の **Customize > Plugins** で **Check for updates** を押し、新しい会話でやり直す
