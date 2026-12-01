@@ -25,11 +25,11 @@ function steps(body: string): readonly string[] {
 
 describe('巡回の予定タスク', () => {
   it('c-coordinate は、利用者が頼んだときだけ巡回を置き、置き方を references に持つ', async () => {
-    await explains('`c-coordinate` の「巡回を置く」の節と、references の「巡回の予定タスク」のテストです。頼まれる前に置かないこと、間隔の既定が 1 時間であること、1 文のプロンプト、止め方が書かれていることを確認します。')
+    await explains('`c-coordinate` の「巡回の予定タスク」の節と、references の「巡回の予定タスク」のテストです。頼まれる前に置かないこと、間隔の既定が 1 時間であること、1 文のプロンプト、止め方が書かれていることを確認します。')
     let body = ''
     let reference = ''
-    await step('SKILL.md の巡回を置く節と、references の巡回の予定タスクを読む', () => {
-      body = section(readPluginFile(SKILL), '巡回を置く')
+    await step('SKILL.md の巡回の予定タスクの節と、references の巡回の予定タスクを読む', () => {
+      body = section(readPluginFile(SKILL), '巡回の予定タスク')
       reference = readPluginFile(PATROL_TRIGGER)
     })
     await step('節に、置く条件と references へのリンクがあることを確かめる', () => {
@@ -70,10 +70,10 @@ describe('巡回の予定タスク', () => {
 
 describe('着手のカード', () => {
   it('c-coordinate は、Issue ごとに決定のカードで着手を聞き、チャットで聞き済みを見分ける', async () => {
-    await explains('`c-coordinate` の「着手のカードで聞く」の節のテストです。Ready の Issue ごとに決定のカードを出し、割り振り済みと聞き済みを除くことを確認します。聞き済みは、チャットにあるカードの `<owner/repo>#<番号>` で見分けます。')
+    await explains('`c-coordinate` の「着手のカード」の節のテストです。Ready の Issue ごとに決定のカードを出し、割り振り済みと聞き済みを除くことを確認します。聞き済みは、チャットにあるカードの `<owner/repo>#<番号>` で見分けます。')
     let body = ''
-    await step('SKILL.md から着手のカードで聞く節を読む', () => {
-      body = section(readPluginFile(SKILL), '着手のカードで聞く')
+    await step('SKILL.md から着手のカードの節を読む', () => {
+      body = section(readPluginFile(SKILL), '着手のカード')
     })
     await step('節に、カードの問い・割り振り済み・聞き済みの決まりがあることを確かめる', () => {
       expect(body).toContain('Issue ごとに決定のカードを 1 枚出す')
@@ -87,12 +87,12 @@ describe('着手のカード', () => {
   })
 })
 
-describe('スレッドを動かし続ける', () => {
+describe('止まったスレッドと PR', () => {
   it('c-coordinate は、利用者を待つスレッドを再開させず、利用者の答えの発言をスレッドに送る', async () => {
-    await explains('`c-coordinate` の「スレッドを動かし続ける」の節のテストです。止まったスレッドを再開させるときに、計画の承認・開いたままの決定のカード・利用者の文を待つスレッドを除くこと、利用者の答えの発言をスレッドに送ることを確認します。')
+    await explains('`c-coordinate` の「止まったスレッドと PR」の節のテストです。止まったスレッドを再開させるときに、計画の承認・開いたままの決定のカード・利用者の文を待つスレッドを除くこと、利用者の答えの発言をスレッドに送ることを確認します。')
     let body = ''
-    await step('SKILL.md からスレッドを動かし続ける節を読む', () => {
-      body = section(readPluginFile(SKILL), 'スレッドを動かし続ける')
+    await step('SKILL.md から止まったスレッドと PR の節を読む', () => {
+      body = section(readPluginFile(SKILL), '止まったスレッドと PR')
     })
     await step('節に、答えの扱いと再開から除くスレッドがあることを確かめる', () => {
       expect(body).toContain('承認と答えは、利用者自身の言葉だけにする')

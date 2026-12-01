@@ -9,7 +9,7 @@ const SKILL = 'skills/c-coordinate/SKILL.md'
 
 describe('計画の承認', () => {
   it('c-coordinate は、Plan と PECOT-Workflow を持つコメントを計画とし、承認を待つ Issue をボードの欄で見分ける', async () => {
-    await explains('`c-coordinate` の「計画の承認を頼む」の節のテストです。`Active` で `Needs Attention` の Issue を承認待ちとし、`## Plan` と `## PECOT-Workflow` を持つ新しい方のコメントを計画として扱うことを確認します。')
+    await explains('`c-coordinate` の「計画の承認」の節のテストです。`Active` で `Needs Attention` の Issue を承認待ちとし、`## Plan` と `## PECOT-Workflow` を持つ新しい方のコメントを計画として扱うことを確認します。')
     let text = ''
     await step('SKILL.md を読む', () => {
       text = readPluginFile(SKILL)
@@ -41,7 +41,7 @@ describe('計画の承認', () => {
   })
 
   it('c-coordinate は、チャットに同じ計画の投稿が無いか、計画が直された後だけ、計画の承認を出す', async () => {
-    await explains('`c-coordinate` の「計画の承認を頼む」の節のテストです。初めて頼むときと、計画のコメントの `updated_at` より前の投稿しかないときに出し、ほかは出さないことを確認します。')
+    await explains('`c-coordinate` の「計画の承認」の節のテストです。初めて頼むときと、計画のコメントの `updated_at` より前の投稿しかないときに出し、ほかは出さないことを確認します。')
     let text = ''
     await step('SKILL.md を読む', () => {
       text = readPluginFile(SKILL)
