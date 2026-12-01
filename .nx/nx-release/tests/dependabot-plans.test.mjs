@@ -1197,7 +1197,7 @@ function pinsRepo() {
 }
 
 test("github-actions の PR で雛形に版を書き写したら、pecot-actions と pecot-workflow の plan を作る", async () => {
-  await explains("dependabot-commit.yml が写しの action の版を雛形へ書き写した PR を扱う `main` のテストです。github-actions の更新でも、作業ツリーの `actions/templates` とプラグインの雛形の写しが変わった場合は、pecot-actions と pecot-workflow の plan を、範囲の更新を載せて作成することを確認します。");
+  await explains("dependabot-commit.yml が写しの action の版を雛形へ書き写した PR を扱う `main` のテストです。github-actions の更新で、作業ツリーの `actions/templates` とプラグインの雛形の写しが変わったとします。その場合は、pecot-actions と pecot-workflow の plan を、範囲の更新を載せて作成することを確認します。");
   const dir = pinsRepo();
   writeFiles(dir, TEMPLATE_FILES("v1.0.290"));
   const result = await step("PR を通す", () => runPr(dir, 957));
@@ -1215,7 +1215,7 @@ test("github-actions の PR で雛形に版を書き写したら、pecot-actions
 });
 
 test("--check: 雛形が変わった github-actions の範囲で、plan が無ければ 1、あれば 0", async () => {
-  await explains("`--check` と雛形のテストです。dependabot の github-actions の更新の範囲で `actions/templates` とプラグインの雛形の写しが変わり、pecot-actions と pecot-workflow の plan がない場合は、変わったパスを添えて終了コード 1 で終了し、plan があれば 0 で終了することを確認します。");
+  await explains("`--check` と雛形のテストです。dependabot の github-actions の更新の範囲で、`actions/templates` とプラグインの雛形の写しが変わったとします。pecot-actions と pecot-workflow の plan がない場合は、変わったパスを添えて終了コード 1 で終了することを確認します。plan があれば 0 で終了することも確認します。");
   const dir = pinsRepo();
   commit(dir, TEMPLATE_FILES("v1.0.290"), "chore(repo): 雛形の版を書き写す");
   const missing = await step("plan の無い範囲で --check を実行する", () => run(dir, ["--check", "--base", "HEAD~2"]));
