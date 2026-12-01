@@ -15,6 +15,8 @@ Epic の AS-IS・TO-BE・GAP と現状のコンテキストをもとに、AIが�
 
 ## 手順
 
+利用者に聞く・承認を頼む手順は、決定のカードで聞く。出し方は [利用者に聞く](../w-help/references/ask-user.md) のとおりにする。
+
 ### Step 1: ボードを確認する
 
 対象Epic・Trackerの配下に既にReady・Active・Pendingのサブタスクがないかを確認し、二重登録を避ける。確認には pecot-workflow の MCP ツール `board_show` を使う。
@@ -27,7 +29,7 @@ Epic の AS-IS・TO-BE・GAP と現状のコンテキストをもとに、AIが�
 
 1. ユーザーが明示的にEpic番号を指定している場合はその値を使用
 2. ユーザーがEpicタイトルを指定している場合はボードから検索
-3. 不明な場合は **AskUserQuestion** ツールでBacklog内のEpicとTrackerをリストアップして選択させる
+3. 不明な場合は、Backlog 内の Epic と Tracker の一覧を返信へ書き、決定のカードで選んでもらう。候補が 4 つを超えうるので、「候補が 4 つを超えるとき」の決まりで、推奨の 3 つと「ほかを言葉で答える」を選択肢にする
 
 公式の MCP の `issue_read`（`get`・`get_sub_issues`）で、Epic・Tracker の本文と sub-issue を読む。
 
@@ -52,7 +54,7 @@ Epic の GAP（AS-IS と TO-BE の状態差）と現状コンテキストをも�
 | スタック不可 | 前提の変更が開発ブランチに入っていないと、手元のブランチと試験環境のどちらでも、実装か確認ができない | `wait: merge` と、待つ理由の 1 文の `reason` |
 
 - 前提が無ければ、`blocked_by` は `[]` のままにする
-- 前提か種類を決められないときは、候補の Issue と迷う理由を地の文で示し、ユーザーに確かめる
+- 前提か種類を決められないときは、候補の Issue と迷う理由を返信に書き、決定のカードで聞く
 - 新しいサブタスクを既存の Issue の前提にしたいときは、作った後で付ける。付け方は [GitHub に公式の MCP と github-ops で書く](../w-help/references/github-write.md) の「前提を付け外しする」
 
 タイトルの番号（`[Task] #353-03: タスク名`）は、Epic の sub-issue の題で使っていない番号のうち、最大の次を 2 桁で書く。
@@ -62,7 +64,7 @@ Epic の GAP（AS-IS と TO-BE の状態差）と現状コンテキストをも�
 **リポジトリの特定方法:**
 
 - サブタスクの `owner`・`repo` は **実装するリポ** を指定する。Epic が `aggregation_repo` にあっても、サブタスクは `aggregation_repo` に作らない（明示的に例外指示がある場合を除く）
-- 判断材料: Epic タイトル / 本文の「対象リポ」記述、または親 Epic を読んだ上でユーザーに確認する
+- 判断材料: Epic タイトル / 本文の「対象リポ」記述、または親 Epic を読んだ上で、決定のカードで聞く
 - 詳細: [Issue/PR フロー基本ルール](../w-help/references/issue-flow-rules.md)
 
 タイプに応じて選び、テンプレートを準備する。

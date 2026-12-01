@@ -21,7 +21,7 @@ github-ops の operation が `github-auth` で止まったときは、[github-op
 `board_show` か、ボードを自動で直すワークフローのログが warning を出したときに行う。warning は、旧い名前の進行の欄と、pecot が使わないフィールド（`pecot-priority`・`pecot-size`）を知らせる。
 
 1. [ボードの欄を足す・直す](#ボードの欄を足す直す) の手順で、名前を移す
-2. `project_check` の結果の `deletable` に名前があれば、その名前を利用者に示し、消してよいか承認を得る。消すと、各 Item のそのフィールドの値も消え、戻せない
+2. `project_check` の結果の `deletable` に名前があれば、その名前を示し、消してよいかを決定のカードで聞く。消すと、各 Item のそのフィールドの値も消え、戻せない
 3. 承認を得たら、`changes` に、その欄を消す変更（`delete`）を足して通し直し、github-ops の `project-fields` を起動する
 
 ## ボードの欄を足す・直す
