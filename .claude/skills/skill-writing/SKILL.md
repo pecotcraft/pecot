@@ -23,7 +23,7 @@ description: pecot のプラグイン（pecot-c・pecot-w・pecot-v）のスキ�
 
 [スキルの考え方](references/principles.md) を読む。決まりの多くは Claude がスキルを読む仕組みから出ているので、仕組みを知れば、決まりの無い場面でも同じ判断ができる。
 
-続けて、書く・直すスキルのほかに、同じプラグインの SKILL.md を 3 つ読み、それぞれが指す references も開く。3 つに満たなければ、あるものを全部読む。どのプラグインのスキルでも、pecot-w の次の 3 つを読む。
+続けて、書く・直すスキルと、そのスキルが指す references を読む。新しく書くときと、Step を足す・組み替えるときは、同じプラグインの SKILL.md を 3 つと、それぞれが指す references も読む。3 つに満たなければ、あるものを全部読む。どのプラグインのスキルでも、pecot-w の次の 3 つを読む。
 
 - `plugins/pecot-workflow/skills/w-active/SKILL.md`
 - `plugins/pecot-workflow/skills/w-quick/SKILL.md`
@@ -58,7 +58,8 @@ Step の本文に収まらない決まり・ツールの手順・表・例を、
 claude -p "<依頼>" --plugin-dir "$PWD/plugins/<プラグインのディレクトリ>" --output-format stream-json --verbose > .pecot/work/<Issue番号>/<名前>.jsonl
 ```
 
-権限・出力の読み方は [agent-cli-check](../agent-cli-check/SKILL.md) のとおりにする。出力の `tool_use` を順に読み、次の表で外れた所を直す。直したら、同じ依頼で流し直す。
+権限・出力の読み方は [agent-cli-check](../agent-cli-check/SKILL.md) のとおりにする。
+GitHub やボードに書き込むスキルは、検証用のリポ `pecotcraft/pecot-sandbox` を流す先にして試す。依頼に流す先を書き、[sandbox-check](../sandbox-check/SKILL.md) のとおりに片付ける。出力の `tool_use` を順に読み、次の表で外れた所を直す。直したら、同じ依頼で流し直す。
 
 | 見るもの | 外れたときに直す所 |
 |:---|:---|
