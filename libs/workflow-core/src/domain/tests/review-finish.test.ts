@@ -31,7 +31,6 @@ interface EnsureValues {
 // 既定は、Claude Code が動いて失敗した run（job と step が failure、conclusion が failure、トークンあり）
 function ensure(values: Readonly<EnsureValues> = {}): FinishInput {
   return {
-    kind: 'ensure',
     jobStatus: values.job ?? 'failure',
     reviewOutcome: values.outcome ?? 'failure',
     reviewConclusion: values.conclusion ?? 'failure',
@@ -78,9 +77,6 @@ describe('readExecution', () => {
 
 describe('decideReviewFinish', () => {
   it.each<[string, FinishInput, StoppedResult, NextStep, boolean]>([
-    ['--result failed', { kind: 'result', result: 'failed' }, 'failed', 'retry', false],
-    ['--result limit', { kind: 'result', result: 'limit' }, 'limit', 'limit', false],
-    ['--result setup-missing', { kind: 'result', result: 'setup-missing' }, 'setup-missing', 'setup-detail', false],
     ['job が cancelled', ensure({ job: 'cancelled', outcome: 'cancelled' }), 'limit', 'limit', false],
     ['api_error（クレジット）', ensure({ execution: executionOf({ subtype: 'success', is_error: true, terminal_reason: 'api_error', result: 'Credit balance is too low' }) }), 'failed', 'retry', false],
     ['api_error（認証。result の文）', ensure({ execution: AUTH_FAILURE }), 'failed', 'auth', false],
@@ -95,7 +91,7 @@ describe('decideReviewFinish', () => {
     ['subtype が success でも、api_error でない（上限を超えたターン数）', ensure({ execution: executionOf({ subtype: 'success', is_error: false, num_turns: 99 }) }), 'failed', 'retry', false],
     ['ほかの subtype', ensure({ execution: executionOf({ subtype: 'error_during_execution', is_error: true }) }), 'failed', 'retry', false],
   ])('%s の場合は、表のとおりの結果と次にすることを決める', async (_name, input, result, next, shouldCheckActor) => {
-    await explains('自動レビューの終了時に、書く内容を決める `decideReviewFinish` のテストです。`--result` の指定や、job と step の結果、Claude Code の実行結果の組み合わせごとに、表のとおりの結果・次にすること・実行者の確認の要否を返すことを確認します。')
+    await explains('自動レビューの終了時に、書く内容を決める `decideReviewFinish` のテストです。job と step の結果、Claude Code の実行結果の組み合わせごとに、表のとおりの結果・次にすること・実行者の確認の要否を返すことを確認します。')
     stepSync('結果を比べる', () => {
       expect(decideReviewFinish(input)).toEqual({ action: 'write', result, next, shouldCheckActor })
     })
@@ -113,13 +109,6 @@ describe('decideReviewFinish', () => {
     stepSync('結果を比べる', () => {
       expect(decideReviewFinish(ensure({ hasToken: false, execution: MAX_TURNS }))).toMatchObject({ result: 'limit' })
       expect(decideReviewFinish(ensure({ hasToken: false, execution: AUTH_FAILURE }))).toMatchObject({ result: 'failed', next: 'auth' })
-    })
-  })
-
-  it('--result が reviewed なら、コメントを書かない', async () => {
-    await explains('`--result reviewed` を渡した場合のテストです。レビューが完了しているため、コメントを書かず、理由を `reviewed` として省略することを確認します。')
-    stepSync('結果を比べる', () => {
-      expect(decideReviewFinish({ kind: 'result', result: 'reviewed' })).toEqual({ action: 'skip', reason: 'reviewed' })
     })
   })
 
@@ -143,7 +132,7 @@ describe('decideReviewFinish', () => {
     })
   })
 
-  it('setup-missing は、--result で指定した場合と、step が failure でトークンが存在しない場合だけ返す', async () => {
+  it('setup-missing は、step が failure でトークンが存在しない場合だけ返す', async () => {
     await explains('`setup-missing` を返さない場合のテストです。トークンがなくても step が失敗していない場合や、step が失敗してもトークンがある場合は、`setup-missing` にならないことを確認します。')
     const results = stepSync('入力の組み合わせを用意する', () => [
       ensure(),
@@ -227,10 +216,10 @@ describe('renderReviewStopped', () => {
     { result: 'failed', next: 'auth', location: 'unknown', triggerPhrase: '@pecotbot review', run: { runId: '1', attempt: '1' } },
     { result: 'limit', next: 'limit', location: 'after-inline', triggerPhrase: '@my-bot review', run: { runId: '2', attempt: '3' } },
     { result: 'setup-missing', next: 'app-token', location: 'before-findings', triggerPhrase: '@pecotbot review' },
-    { result: 'setup-missing', next: 'setup-detail', location: 'unknown', triggerPhrase: '@pecotbot review', detail: 'secret <X> `Y`' },
-    { result: 'setup-missing', next: 'setup-detail', location: 'unknown', triggerPhrase: '@pecotbot review', detail: 'secret X\nと変数 Y' },
+    { result: 'setup-missing', next: 'app-token', location: 'unknown', triggerPhrase: '@<X> `Y` review' },
+    { result: 'failed', next: 'retry', location: 'unknown', triggerPhrase: '@pecotbot\nreview' },
   ])('%$ 番目の例（$result と $next）の本文は、テンプレートの検証を通る', async (values) => {
-    await explains('コメントの本文を作る `renderReviewStopped` のテストです。結果・次にすること・止まった場所・detail の値の組み合わせごとに、作った本文がテンプレートの節・見出し・書式の検証を通ることを確認します。')
+    await explains('コメントの本文を作る `renderReviewStopped` のテストです。結果・次にすること・止まった場所・合言葉の組み合わせごとに、作った本文がテンプレートの節・見出し・書式の検証を通ることを確認します。')
     const body = stepSync('renderReviewStopped を呼ぶ', () => renderReviewStopped(TEMPLATE_BODY, values))
     stepSync('結果を比べる', () => {
       expect(validateSections(body, sections)).toEqual([])
@@ -256,19 +245,11 @@ describe('renderReviewStopped', () => {
     })
   })
 
-  it('setup-missing の detail を、不足している設定の名前として書く', async () => {
-    await explains('`setup-missing` の本文のテストです。`detail` に渡した設定の名前が、不足している設定として本文に含まれることを確認します。')
-    const body = stepSync('renderReviewStopped を呼ぶ', () => renderReviewStopped(TEMPLATE_BODY, { result: 'setup-missing', next: 'setup-detail', location: 'before-findings', triggerPhrase: '@pecotbot review', detail: 'pull-requests: write' }))
+  it('合言葉の改行と続く空白を 1 つの空白にまとめ、バッククォートを引用符に替えて、1 行のコードとして書く', async () => {
+    await explains('改行とバッククォートを含む合言葉の本文のテストです。改行と続く空白を 1 つの空白にまとめ、バッククォートを引用符に替えた 1 行のコードとして、本文に含めることを確認します。')
+    const body = stepSync('renderReviewStopped を呼ぶ', () => renderReviewStopped(TEMPLATE_BODY, { result: 'failed', next: 'retry', location: 'before-findings', triggerPhrase: '@my-bot\n  `review`' }))
     stepSync('結果を比べる', () => {
-      expect(body).toContain('足りない設定は `pull-requests: write` だ。')
-    })
-  })
-
-  it('detail の改行と続く空白は、1 つの空白にまとめ、1 行のコードとして書く', async () => {
-    await explains('改行を含む `detail` の本文のテストです。改行と続く空白を 1 つの空白にまとめ、1 行のコードとして本文に含めることを確認します。')
-    const body = stepSync('renderReviewStopped を呼ぶ', () => renderReviewStopped(TEMPLATE_BODY, { result: 'setup-missing', next: 'setup-detail', location: 'before-findings', triggerPhrase: '@pecotbot review', detail: 'secret X\n  と変数 Y' }))
-    stepSync('結果を比べる', () => {
-      expect(body).toContain('足りない設定は `secret X と変数 Y` だ。')
+      expect(body).toContain('PR に `@my-bot \'review\'` とコメントして起動し直す')
     })
   })
 })

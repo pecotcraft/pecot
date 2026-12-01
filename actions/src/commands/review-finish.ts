@@ -27,11 +27,10 @@ const PATH = ['review', 'finish']
 const TEMPLATE_NAME = 'review-stopped'
 const DEFAULT_TRIGGER_PHRASE = '@pecotbot review'
 
-type SkipReason = 'reviewed' | 'job-succeeded' | 'workflow-mismatch' | 'closed' | 'already-written' | 'actor-without-write'
+type SkipReason = 'job-succeeded' | 'workflow-mismatch' | 'closed' | 'already-written' | 'actor-without-write'
 
 function skipText(reason: SkipReason): string {
   switch (reason) {
-    case 'reviewed': { return 'the review finished' }
     case 'job-succeeded': { return 'the job succeeded' }
     case 'workflow-mismatch': { return 'the workflow file differs from the default branch, so the action skipped the review; a review started by a comment does not run on this PR either' }
     case 'closed': { return 'the PR is closed' }
@@ -79,7 +78,6 @@ function parseSince(out: FinishOutput, since: string | undefined): Date | undefi
 function finishInputOf(input: Readonly<Input>): FinishInput {
   const absent: ExecutionReading = { kind: 'absent' }
   return {
-    kind: 'ensure',
     jobStatus: input.job_status,
     reviewOutcome: input.review_outcome,
     reviewConclusion: input.review_conclusion.trim(),
