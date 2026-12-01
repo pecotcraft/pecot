@@ -133,7 +133,20 @@ claude --plugin-dir <作業ツリー>/plugins/pecot-workflow
 ```
 
 - `--plugin-dir` には、直した作業ツリーの絶対パスを渡す。base など別の checkout を渡すと、直していない版が動く
-- 読み込んだプラグインでも、MCP サーバは `.mcp.json` の npm の版が動く。直したツールは「作業ツリーのツールを呼ぶ」の形で確かめる
+- 読み込んだプラグインでも、MCP サーバは `.mcp.json` の npm の版が動く。直したツールをスキルから呼ばせるときは、cuj-run.md の「MCP サーバを変えた CUJ」の形で、作業ツリーのサーバを渡す
+
+  ```bash
+  cd <作業ツリー>
+  pnpm --filter @pecot/workflow-core-src run build && pnpm --filter @pecot/pecot-workflow-cli run build
+  printf '{"mcpServers":{"pecot-workflow":{"command":"node","args":["%s/plugins/pecot-workflow/cli/dist/main.js"]}}}\n' "$PWD" \
+    > .pecot/work/<Issue番号>/mcp-worktree.json
+  cd .pecot/work/<Issue番号>/pecot-sandbox
+  claude --plugin-dir <作業ツリー>/plugins/pecot-workflow --mcp-config <作業ツリー>/.pecot/work/<Issue番号>/mcp-worktree.json \
+    --disallowedTools "mcp__plugin_pecot-w_pecot-workflow__*"
+  ```
+
+  - ツール名は `mcp__pecot-workflow__<ツール>` になる。`-p` では `--allowedTools` にこの名前を渡す
+  - ツールだけを直に呼ぶときは、「作業ツリーのツールを呼ぶ」の形で呼ぶ
 - スキル・エージェント・`hooks.json`・`.mcp.json` を直したら、`/reload-plugins` で読み直す。フックのスクリプトは読み直さなくてよい
 
 ## 配る自動化を確かめる
