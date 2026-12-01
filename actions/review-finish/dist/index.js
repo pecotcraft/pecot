@@ -16241,7 +16241,7 @@ const LOCATION_LINES = {
 function code$1(text) {
     return `\`${text.replaceAll(/\s+/gu, ' ').replaceAll('`', '\'')}\``;
 }
-function nextLine(next, triggerPhrase, detail) {
+function nextLine(next, triggerPhrase) {
     const retry = `PR に ${code$1(triggerPhrase)} とコメントして起動し直す`;
     switch (next) {
         case 'retry': {
@@ -16256,10 +16256,6 @@ function nextLine(next, triggerPhrase, detail) {
         case 'limit': {
             return `変数 ${code$1('PECOT_REVIEW_MAX_TURNS')}・${code$1('PECOT_REVIEW_TIMEOUT_MINUTES')} で上限を上げる。その後、PR に ${code$1(triggerPhrase)} とコメントして起動し直す`;
         }
-        case 'setup-detail': {
-            const missing = detail === undefined || detail.trim() === '' ? '' : `足りない設定は ${code$1(detail.trim())} だ。`;
-            return `${missing}設定を整えてから、${retry}`;
-        }
     }
 }
 /**
@@ -16271,7 +16267,7 @@ function renderReviewStopped(templateBody, values) {
         .replace(REVIEW_STOPPED_PLACEHOLDERS.summary, () => SUMMARIES[values.result])
         .replace(REVIEW_STOPPED_PLACEHOLDERS.result, () => RESULT_LINES[values.result])
         .replace(REVIEW_STOPPED_PLACEHOLDERS.location, () => LOCATION_LINES[values.location])
-        .replace(REVIEW_STOPPED_PLACEHOLDERS.next, () => nextLine(values.next, values.triggerPhrase, values.detail))
+        .replace(REVIEW_STOPPED_PLACEHOLDERS.next, () => nextLine(values.next, values.triggerPhrase))
         .trim();
     return values.run === undefined ? `${filled}\n` : `${filled}\n\n${stoppedMarker(values.run)}\n`;
 }
@@ -34335,7 +34331,7 @@ function readExecutionFile(path) {
     }
 }
 
-var REVIEW_STOPPED_TEMPLATE = "---\ntemplate: review-stopped\n---\n\n<!--\n読者: 自動レビューが止まった PR の作者。止まった理由と、続きを進める手順を読む。末尾の「例:」の形になる。\n\n書き方:\n- この本文は review-finish の action が埋めて PR に投稿する。エージェントも人も、手で書かない\n- 結果は `failed`・`limit`・`setup-missing` のどれかにする。レビューを終えたとき（`reviewed`）は投稿しない\n- 止まった場所は「指摘を投稿する前」「インラインコメントを投稿した後」「分からない」のどれかにする\n- トークンの値と secret の値を書かない\n- 末尾に、同じ実行で 2 度投稿しないための目印のコメントの行が付く\n\n例:\n\n## Review stopped — 自動レビューがターンか時間の上限で止まった\n\n- 結果 — `limit`（ターンか時間の上限で止まった）\n- 止まった場所 — インラインコメントを投稿した後（指摘の一覧はまだ無い）\n- 次にすること — 変数 `PECOT_REVIEW_MAX_TURNS`・`PECOT_REVIEW_TIMEOUT_MINUTES` で上限を上げる。その後、PR に `@pecotbot review` とコメントして起動し直す\n-->\n\n## Review stopped — <止まった理由を1行で>\n\n- 結果 — <結果>\n- 止まった場所 — <止まった場所>\n- 次にすること — <次にすること>\n";
+var REVIEW_STOPPED_TEMPLATE = "---\ntemplate: review-stopped\n---\n\n<!--\n読者: 自動レビューが止まった PR の作者。止まった理由と、続きを進める手順を読む。末尾の「例:」の形になる。\n\n書き方:\n- この本文は review-finish の action が埋めて PR に投稿する。エージェントも人も、手で書かない\n- 結果は `failed`・`limit`・`setup-missing` のどれかにする。レビューを終えたときは投稿しない\n- 止まった場所は「指摘を投稿する前」「インラインコメントを投稿した後」「分からない」のどれかにする\n- トークンの値と secret の値を書かない\n- 末尾に、同じ実行で 2 度投稿しないための目印のコメントの行が付く\n\n例:\n\n## Review stopped — 自動レビューがターンか時間の上限で止まった\n\n- 結果 — `limit`（ターンか時間の上限で止まった）\n- 止まった場所 — インラインコメントを投稿した後（指摘の一覧はまだ無い）\n- 次にすること — 変数 `PECOT_REVIEW_MAX_TURNS`・`PECOT_REVIEW_TIMEOUT_MINUTES` で上限を上げる。その後、PR に `@pecotbot review` とコメントして起動し直す\n-->\n\n## Review stopped — <止まった理由を1行で>\n\n- 結果 — <結果>\n- 止まった場所 — <止まった場所>\n- 次にすること — <次にすること>\n";
 
 /* eslint-disable @typescript-eslint/prefer-readonly-parameter-types -- GitHubClient は内部の状態を持つ */
 // review-finish の本体。自動レビューが止まったときだけ、止まったことを知らせるコメントを PR に 1 つ書く。
@@ -34344,9 +34340,6 @@ const TEMPLATE_NAME = 'review-stopped';
 const DEFAULT_TRIGGER_PHRASE = '@pecotbot review';
 function skipText(reason) {
     switch (reason) {
-        case 'reviewed': {
-            return 'the review finished';
-        }
         case 'job-succeeded': {
             return 'the job succeeded';
         }
@@ -34393,7 +34386,6 @@ function parseSince(out, since) {
 function finishInputOf(input) {
     const absent = { kind: 'absent' };
     return {
-        kind: 'ensure',
         jobStatus: input.job_status,
         reviewOutcome: input.review_outcome,
         reviewConclusion: input.review_conclusion.trim(),
