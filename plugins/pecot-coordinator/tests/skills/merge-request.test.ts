@@ -6,7 +6,6 @@ import { readPluginFile } from '../_helpers/plugin.js'
 import { step } from '../_helpers/step.js'
 
 const SKILL = 'skills/c-coordinate/SKILL.md'
-const STALLED = 'skills/c-coordinate/references/stalled.md'
 
 describe('マージ', () => {
   it('c-coordinate は、チャットに返事・着手のカード・計画の承認だけを投稿し、マージを頼む定型を持たない', async () => {
@@ -23,13 +22,14 @@ describe('マージ', () => {
   })
 
   it('c-coordinate は、開いた PR の mergeable_state を読み、dirty の PR を担当のスレッドに直させる', async () => {
-    await explains('`c-coordinate` の references の「止まったスレッドと PR」のテストです。開いた PR の `mergeable_state` を読み、`dirty` の PR を担当のスレッドに直させ、PR がマージされるたびにも読み直すことを確認します。')
+    await explains('`c-coordinate` の「コンフリクトした PR を直させる」の段のテストです。開いた PR の `mergeable_state` を読み、`dirty` の PR を担当のスレッドに直させ、PR がマージされるたびにも読み直すことを確認します。')
     let text = ''
-    await step('references の止まったスレッドと PR を読む', () => {
-      text = readPluginFile(STALLED)
+    await step('SKILL.md を読む', () => {
+      text = readPluginFile(SKILL)
     })
     await step('PR を読み直して直させる決まりがあることを確かめる', () => {
-      expect(text).toContain('開いた PR の `mergeable_state` を `pull_request_read`（`get`）で読み、`dirty` の PR は担当のスレッドに直させる。`unknown` なら 1 回だけ読み直す。PR がマージされるたびにも読み直す')
+      expect(text).toContain('`pull_request_read`（`get`）で `mergeable_state` を読む。`dirty` の PR は、担当のスレッドに `message_thread` で直させる。`unknown` なら 1 回だけ読み直す。')
+      expect(text).toContain('PR がマージされるたびにも、開いた PR を読み直す')
     })
   })
 })

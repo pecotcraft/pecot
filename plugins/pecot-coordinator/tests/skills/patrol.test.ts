@@ -1,4 +1,4 @@
-// c-coordinate の、着手のカード・止まったスレッド・巡回の手順と、巡回の予定タスクの決まりが、スキルにあるかを確かめる。
+// c-coordinate の手順の段と、巡回の予定タスク・準備の確認の決まりが、スキルにあるかを確かめる。
 import { describe, expect, it } from 'vitest'
 
 import { explains } from '../_helpers/explains.js'
@@ -8,39 +8,113 @@ import { step } from '../_helpers/step.js'
 const SKILL = 'skills/c-coordinate/SKILL.md'
 const PATROL_TRIGGER = 'skills/c-coordinate/references/patrol-trigger.md'
 const SETUP = 'skills/c-coordinate/references/setup.md'
-const START_CARD = 'skills/c-coordinate/references/start-card.md'
-const STALLED = 'skills/c-coordinate/references/stalled.md'
-const WAKE = 'skills/c-coordinate/references/wake.md'
 const PROMPT = '「Skill ツールで `pecot-c:c-coordinate` を呼ぶ」'
 
-// 見出しから次の同じ深さの見出しまでの本文を返す。見出しの番号は無視する。見出しが無ければ空文字
+// 見出しの行から、次の同じ深さか浅い見出しまでの本文を返す。見出しが無ければ空文字
 function section(text: string, heading: string): string {
   const lines = text.split('\n')
-  const start = lines.findIndex(line => line.startsWith('## ') && line.endsWith(` ${heading}`))
+  const start = lines.indexOf(heading)
   if (start === -1) return ''
-  const end = lines.findIndex((line, index) => index > start && line.startsWith('## '))
+  const depth = heading.indexOf(' ')
+  const end = lines.findIndex((line, index) => index > start && /^#+ /.test(line) && line.indexOf(' ') <= depth)
   return lines.slice(start + 1, end === -1 ? undefined : end).join('\n')
 }
 
-// 番号の付いた段（`1. ` で始まる行）を、番号の順に返す
-function steps(body: string): readonly string[] {
-  return body.split('\n').filter(line => /^\d+\. /.test(line))
-}
+describe('手順', () => {
+  it('c-coordinate は、冒頭の 1 行に流れを持ち、手順の段を同じ順で並べる', async () => {
+    await explains('`c-coordinate` の冒頭と「手順」の節のテストです。冒頭の 1 行の流れと、Step 1〜7 の見出しが同じ順で並ぶことを確認します。')
+    let text = ''
+    await step('SKILL.md を読む', () => {
+      text = readPluginFile(SKILL)
+    })
+    await step('冒頭の流れと、段の見出しの順を確かめる', () => {
+      expect(text).toContain('**リポとボードを読む→チャットを読む→コンフリクトした PR を直させる→計画の承認を頼む→着手のカードを出す→承認された Issue のスレッドを立てる→止まったスレッドを再開させる。**')
+      const heads = text.split('\n').filter(line => line.startsWith('### Step '))
+      expect(heads).toEqual([
+        '### Step 1: リポとボードを読む',
+        '### Step 2: チャットを読む',
+        '### Step 3: コンフリクトした PR を直させる',
+        '### Step 4: 計画の承認を頼む',
+        '### Step 5: 着手のカードを出す',
+        '### Step 6: 承認された Issue のスレッドを立てる',
+        '### Step 7: 止まったスレッドを再開させる',
+      ])
+      expect(text).toContain('もう出したかどうかは、Step 2 で読むプロジェクトのチャットで判断する')
+    })
+  })
 
-describe('巡回の予定タスク', () => {
+  it('c-coordinate は、ボードとチャットを決まったツールと範囲で読む', async () => {
+    await explains('`c-coordinate` の Step 1 と Step 2 のテストです。ボードを `list_project_items` で 1 回ずつ読み、チャットを集めた Issue の作成時刻まで読むことを確認します。')
+    let text = ''
+    await step('SKILL.md を読む', () => {
+      text = readPluginFile(SKILL)
+    })
+    await step('Step 1 と Step 2 の読み方を確かめる', () => {
+      const board = section(text, '### Step 1: リポとボードを読む')
+      const chat = section(text, '### Step 2: チャットを読む')
+      expect(board).toContain('ボードごとに `projects_list`（`list_project_items`）で 1 回読む')
+      expect(board).toContain('利用者が書き込んだときは、[準備の確認](references/setup.md) を行い、直す必要のあるものを返事の中で伝える')
+      expect(chat).toContain('`read_project_chat` を新しい順に読む')
+      expect(chat).toContain('一番古いものの作成時刻より前の投稿まで、cursor で続きを読む')
+    })
+  })
+
+  it('c-coordinate は、Issue ごとに決定のカードで作業を始めるかを聞き、チャットのカードで聞き済みを見分ける', async () => {
+    await explains('`c-coordinate` の Step 5 のテストです。Ready の Issue ごとに決定のカードを出し、割り振り済みと聞き済みを除くことを確認します。聞き済みは、チャットにあるカードの `<owner/repo>#<番号>` で見分けます。')
+    let body = ''
+    await step('SKILL.md から Step 5 を読む', () => {
+      body = section(readPluginFile(SKILL), '### Step 5: 着手のカードを出す')
+    })
+    await step('カードの問いと割り振り済みの決まりがあることを確かめる', () => {
+      expect(body).toContain('Issue ごとに決定のカードを 1 枚出す')
+      expect(body).toContain('`<owner/repo>#<Issue の番号> <Issue の題> の作業を始めますか`')
+      expect(body).toContain('`list_branches`')
+      expect(body).toContain('`list_threads`')
+      expect(body).toContain('問いの `<owner/repo>#<Issue の番号>` が同じカードがある')
+    })
+  })
+
+  it('c-coordinate は、利用者を待っていない止まったスレッドだけを再開させ、利用者の答えの発言をスレッドに送る', async () => {
+    await explains('`c-coordinate` の Step 7 のテストです。利用者の承認・答え・入力を待つスレッドを再開の対象にしないこと、利用者の答えの発言をスレッドに送ることを確認します。')
+    let body = ''
+    await step('SKILL.md から Step 7 を読む', () => {
+      body = section(readPluginFile(SKILL), '### Step 7: 止まったスレッドを再開させる')
+    })
+    await step('答えの扱いと再開させる条件があることを確かめる', () => {
+      expect(body).toContain('承認と答えとして扱うのは、利用者本人の言葉だけ')
+      expect(body).toContain('その発言を添えてスレッドに送る')
+      expect(body).toContain('計画の承認・カードの答え・利用者の入力を待っていない')
+      expect(body).toContain('最新の投稿が、前回送った再開の依頼でない')
+    })
+  })
+
+  it('c-coordinate の description は、巡回の通知が届いたときに使うことを持つ', async () => {
+    await explains('`c-coordinate` の description のテストです。巡回は通知として届き、スキルを自分で読み込むかは description で決まるため、巡回の通知が届いたときに使うことが書かれていることを確認します。')
+    let description = ''
+    await step('SKILL.md の frontmatter から description を読む', () => {
+      const text = readPluginFile(SKILL)
+      description = text.slice(0, text.indexOf('\n---', 4))
+    })
+    await step('description に巡回の通知があることを確かめる', () => {
+      expect(description).toContain('when the scheduled patrol notification arrives')
+    })
+  })
+})
+
+describe('references', () => {
   it('c-coordinate は、利用者に頼まれたら巡回を設定し、設定のしかたを references に持つ', async () => {
-    await explains('`c-coordinate` の「動くとき」の節と、references の「巡回の予定タスク」のテストです。頼まれたら設定すること、間隔の既定が 1 時間であること、1 文のプロンプト、止め方が書かれていることを確認します。')
+    await explains('`c-coordinate` の「巡回の予定タスク」の節と、同じ名前の references のテストです。頼まれたら設定すること、間隔の既定が 1 時間であること、1 文のプロンプト、止め方が書かれていることを確認します。')
     let body = ''
     let reference = ''
-    await step('SKILL.md の動くときの節と、references を読む', () => {
-      body = section(readPluginFile(SKILL), '動くとき')
+    await step('SKILL.md の巡回の予定タスクの節と、references を読む', () => {
+      body = section(readPluginFile(SKILL), '## 巡回の予定タスク')
       reference = readPluginFile(PATROL_TRIGGER)
     })
-    await step('節に、巡回の予定タスクへのリンクがあることを確かめる', () => {
+    await step('節に、設定する条件と references へのリンクがあることを確かめる', () => {
+      expect(body).toContain('利用者に巡回を頼まれたら、coordinator の会話に届く繰り返しの予定タスクを設定する')
       expect(body).toContain('(references/patrol-trigger.md)')
     })
-    await step('references に、設定する条件・間隔・プロンプト・止め方があることを確かめる', () => {
-      expect(reference).toContain('利用者に巡回を頼まれたら、coordinator の会話に届く繰り返しの予定タスクとして設定する')
+    await step('references に、間隔・プロンプト・有効な巡回の扱い・止め方があることを確かめる', () => {
       expect(reference).toContain('指定が無ければ 1 時間')
       expect(reference).toContain('24 を割り切る時間（1・2・3・4・6・8・12 時間）だけ')
       expect(reference).toContain(PROMPT)
@@ -66,108 +140,18 @@ describe('巡回の予定タスク', () => {
       expect(reference).toContain('`persistent_session_id`: この会話')
     })
   })
-})
 
-describe('着手のカード', () => {
-  it('c-coordinate は、Issue ごとに決定のカードで作業を始めるかを聞き、チャットのカードで聞き済みを見分ける', async () => {
-    await explains('`c-coordinate` の references の「着手のカード」のテストです。Ready の Issue ごとに決定のカードを出し、割り振り済みと聞き済みを除くことを確認します。聞き済みは、チャットにあるカードの `<owner/repo>#<番号>` で見分けます。')
-    let body = ''
-    await step('references の着手のカードを読む', () => {
-      body = readPluginFile(START_CARD)
-    })
-    await step('節に、カードの問いと割り振り済みの決まりがあることを確かめる', () => {
-      expect(body).toContain('Issue ごとに決定のカードを 1 枚出す')
-      expect(body).toContain('`<owner/repo>#<Issue の番号> <Issue の題> の作業を始めますか`')
-      expect(body).toContain('`list_branches`')
-      expect(body).toContain('`list_threads`')
-      expect(body).toContain('問いの `<owner/repo>#<Issue の番号>` が同じカードがある')
-      expect(body).toContain('その発言を承認とし、[スレッドを立てる](thread.md)')
-    })
-  })
-})
-
-describe('止まったスレッドと PR', () => {
-  it('c-coordinate は、利用者を待っていない止まったスレッドだけを再開させ、利用者の答えの発言をスレッドに送る', async () => {
-    await explains('`c-coordinate` の references の「止まったスレッドと PR」のテストです。利用者の承認・答え・入力を待つスレッドを再開の対象にしないこと、利用者の答えの発言をスレッドに送ることを確認します。')
-    let body = ''
-    await step('references の止まったスレッドと PR を読む', () => {
-      body = readPluginFile(STALLED)
-    })
-    await step('節に、答えの扱いと再開させる条件があることを確かめる', () => {
-      expect(body).toContain('承認と答えとして扱うのは、利用者本人の言葉だけ')
-      expect(body).toContain('その発言を添えてスレッドに送る')
-      expect(body).toContain('計画の承認・カードの答え・利用者の入力を待っていない')
-      expect(body).toContain('最新の投稿が、前回送った再開の依頼でない')
-    })
-  })
-})
-
-describe('起きたときの手順', () => {
-  it('c-coordinate は、着手のカードからマージまでの流れを、段ごとの references へのリンクと持つ', async () => {
-    await explains('`c-coordinate` の「流れ」の節のテストです。着手のカードからマージまでの 5 段が書かれ、coordinator が行う段から references へリンクしていることを確認します。')
-    let body = ''
-    await step('SKILL.md から流れの節を読む', () => {
-      body = section(readPluginFile(SKILL), '流れ')
-    })
-    await step('流れの段と、references へのリンクがあることを確かめる', () => {
-      expect(steps(body)).toHaveLength(5)
-      expect(body).toContain('(references/start-card.md)')
-      expect(body).toContain('(references/thread.md)')
-      expect(body).toContain('(references/plan-approval.md)')
-      expect(body).toContain('(references/stalled.md)')
-      expect(body).toContain('利用者が GitHub の画面で PR をマージする')
-    })
-  })
-
-  it('c-coordinate は、起きたときの手順の 6 つの段を決まった順に持ち、チャットでもう出したかを判断する', async () => {
-    await explains('`c-coordinate` の references の「起きたときの手順」のテストです。ボード・チャット・PR・計画の承認・着手のカード・止まったスレッドの 6 段がこの順で書かれ、もう出したかをチャットで判断することを確認します。')
-    let body = ''
-    await step('references の起きたときの手順を読む', () => {
-      body = readPluginFile(WAKE)
-    })
-    await step('段が 6 つあり、決まった順に並ぶことを確かめる', () => {
-      const lines = steps(body)
-      expect(lines).toHaveLength(6)
-      expect(lines[0]).toContain('`projects_list`（`list_project_items`）')
-      expect(lines[1]).toContain('`read_project_chat`')
-      expect(lines[2]).toContain('`list_pull_requests`（`state: open`）')
-      expect(lines[3]).toContain('[計画の承認](plan-approval.md) を投稿する')
-      expect(lines[4]).toContain('[着手のカード](start-card.md) を出す')
-      expect(lines[5]).toContain('止まったスレッドを再開させる')
-    })
-    await step('もう出したかをチャットで判断することを確かめる', () => {
-      expect(body).toContain('もう出したかどうかは、プロジェクトのチャットで判断する')
-    })
-  })
-
-  it('c-coordinate は、利用者が書き込んだとき、準備を確認して返事の中で伝え、返事の後に巡回の段を行う', async () => {
-    await explains('`c-coordinate` の references の「起きたときの手順」と「準備の確認」のテストです。利用者が書き込んだときに準備を確認して返事の中で伝え、返事の後に 2〜6 段を行うことを確認します。')
-    let body = ''
+  it('c-coordinate は、準備の不足を、利用者への返事の中の文で伝える', async () => {
+    await explains('references の「準備の確認」のテストです。準備の不足を返事の中の決まった文で伝え、チャットの返事にまだ無い文だけを伝えることを確認します。')
     let setup = ''
-    await step('references の起きたときの手順と準備の確認を読む', () => {
-      body = readPluginFile(WAKE)
+    await step('references の準備の確認を読む', () => {
       setup = readPluginFile(SETUP)
     })
-    await step('利用者が書き込んだときの決まりがあることを確かめる', () => {
-      expect(body).toContain('利用者が書き込んだときは、1 の後に [準備の確認](setup.md) を行い、直す必要のあるものを返事の中で伝えてから、2〜6 を行う')
-    })
-    await step('準備の確認を、返事の中の文で伝えることを確かめる', () => {
+    await step('伝え方と文があることを確かめる', () => {
       expect(setup).toContain('返事の中で下の文と直し方を伝える')
       expect(setup).toContain('チャットの coordinator の返事にまだ無い文だけを伝える')
       expect(setup).toContain('`<owner/repo>に pecot-github-ops.yml がありません`')
       expect(setup).toContain('`pecot-c <最新の版>が出ています`')
-    })
-  })
-
-  it('c-coordinate の description は、巡回の通知が届いたときに使うことを持つ', async () => {
-    await explains('`c-coordinate` の description のテストです。巡回は通知として届き、スキルを自分で読み込むかは description で決まるため、巡回の通知が届いたときに使うことが書かれていることを確認します。')
-    let description = ''
-    await step('SKILL.md の frontmatter から description を読む', () => {
-      const text = readPluginFile(SKILL)
-      description = text.slice(0, text.indexOf('\n---', 4))
-    })
-    await step('description に巡回の通知があることを確かめる', () => {
-      expect(description).toContain('when the scheduled patrol notification arrives')
     })
   })
 })
