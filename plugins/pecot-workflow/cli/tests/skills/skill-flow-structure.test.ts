@@ -1307,6 +1307,7 @@ describe('前提の種類を決める文', () => {
 })
 
 interface GuardRow {
+  readonly line: string
   readonly detector: string
   readonly result: string
 }
@@ -1322,7 +1323,7 @@ function guardRows(): readonly GuardRow[] {
   const length = after.slice(first).findIndex(line => !line.startsWith('|'))
   return after.slice(first + 2, length === -1 ? undefined : first + length).map((line) => {
     const cells = line.split(' | ')
-    return { detector: cells[1] ?? '', result: cells[2] ?? '' }
+    return { line, detector: cells[1] ?? '', result: cells[2] ?? '' }
   })
 }
 
@@ -1341,7 +1342,7 @@ describe('issue-flow-rules のツールのガードの表', () => {
     await step('検出箇所と code の集合を確かめる', () => {
       expect(rows.length).toBeGreaterThan(0)
       expect(rows.map(row => row.detector).join('\n')).not.toContain('session_start')
-      expect(rows.map(row => row.result).join('\n')).not.toContain('--base')
+      expect(rows.map(row => row.line).join('\n')).not.toContain('--base')
       const codes = rows.filter(row => row.detector === '`branch_check`').map(row => /^`([a-z-]+)`/u.exec(row.result)?.[1])
       expect(new Set(codes)).toEqual(expected)
     })
