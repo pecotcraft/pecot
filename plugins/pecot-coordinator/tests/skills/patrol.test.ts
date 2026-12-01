@@ -35,7 +35,7 @@ describe('定期の巡回', () => {
   })
 
   it('c-coordinate の定期の巡回の節は、予定タスクを作る・直す・消すのをスレッドに任せ、coordinator の会話に届けさせる', async () => {
-    await explains('`c-coordinate` の「定期の巡回」の節のテストです。coordinator の会話で使えない `create_trigger`・`update_trigger`・`delete_trigger` を起こしたスレッドに呼ばせ、届け先を coordinator の会話にすることを確認します。')
+    await explains('`c-coordinate` の「定期の巡回」の節のテストです。予定タスクを作る・直す・消すツールを起こしたスレッドに呼ばせ、届け先を coordinator の会話にすることを確認します。')
     let body = ''
     await step('SKILL.md から定期の巡回の節を読む', () => {
       body = section(readPluginFile(SKILL), '定期の巡回')
