@@ -25,7 +25,7 @@ aggregation_repo が雑多な実装サブタスクで埋まり、Epic の俯瞰�
 
 1. pecot-workflow の MCP ツール `project_get` を使い（`key: "aggregation_repo"`）、集約リポを取得
 2. 集約リポと実装リポが異なる場合、サブタスクは実装リポを書く
-3. どちらに作るべきか判断材料が無い場合は AskUserQuestion で確認する（推測で埋めない）
+3. どちらに作るべきか判断材料が無い場合は 決定のカードで聞く（推測で埋めない）
 
 `owner`・`repo` が空のときは、`issue_check` が外れと返す。
 

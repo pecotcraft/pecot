@@ -19,10 +19,11 @@ when_to_use: "PR を作りたい、レビューに出したい、プルリクエ
 
 引数: $ARGUMENTS
 
-引数が `resume` なら、background の待ちが終わった後の呼び直しなので、直前の通知のコマンドに合わせて続ける。
+引数が `resume` なら、background の待ちか、Step 2 の決定のカードの答えの後の呼び直しなので、その続きから進める。
 
 - CI 待ちの `wait-pr.cjs ci` なら、[Step 4](#step-4-ci-を待って直す) の出力を読むところから続ける
 - マージ待ちの `wait-pr.cjs merge` なら、[Step 6](#step-6-マージを待ち受けて片付ける) の出力の表から続ける
+- Step 2 のカードの答えなら、答えに合わせて変更を扱い、[Step 3](#step-3-pr作成) から続ける
 
 公式の MCP の `list_pull_requests`（`head` に `<owner>:<今のブランチ>`、`state: open`）で、ブランチの PR を読む。PR がもうあるときは、Step 2・3 を飛ばして [Step 4](#step-4-ci-を待って直す) から進む。
 
@@ -36,7 +37,8 @@ pecot-workflow の MCP ツール `session_show` で、作業中の Issue と、�
    - **不要な確認はしない**（即座にコミット実行）
 
 2. 変更内容を確認する
-   - 扱いに困る変更（意図不明、関係なさそう等）があればユーザーに確認
+   - 扱いに困る変更（意図不明、関係なさそう等）があれば、どう扱うかを決定のカードで聞く。出し方は [利用者に聞く](../w-help/references/ask-user.md) のとおりにする
+   - カードの答えで始まるターンでは、Skill ツールで `pecot-w:w-pr` を引数 `resume` で呼び直してから続ける
    - 明確な問題がない場合は確認不要
 
 ### Step 3: PR作成
