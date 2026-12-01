@@ -130,14 +130,20 @@ pecot は **1 WT = 1 セッション = 1 Issue = 1 リポ** を前提に状態�
 - remote が無い、または末尾が番号でない（`main` など）ときは、作業中の Issue は無い。ボード Status 列の Active とは別レイヤ。詳細は [`flags.md`](./flags.md)。
 
 ツールのガード（この表が最終の基準）は次のとおり。
+着手の決まりは、ブランチを作る前に `branch_check` が確かめる。`session_start` は着手の記録を手元に書くだけで、確かめない。
+手順は [`github-write.md`](./github-write.md) の「作業を始める」にある。
 
-| 違反 | 検出箇所 | 結果 | バイパス（入力） |
+| 違反 | 検出箇所 | 結果（`problems` の `code` / github-ops の `error.kind`） | 対処 |
 |------|----------|----------|----------|
-| CWD の remote と Issue ref の owner/repo 不一致 | `session_start` の冒頭 | 止まり、対象リポの worktree でセッションを始め直すよう案内する | なし（対象リポの worktree で始め直す） |
-| Issue の判定が blocked | 同上 | 止まり、前提ごとの状態を示す | なし（前提を見直す） |
-| 前提を読めない・判定できない | 同上 | 止まり、読めなかった理由を示す（開発ブランチが原因なら設定の直し方の行も） | なし（エラーの文を利用者に示す） |
-| スタック先のブランチが判定の後に無くなった | `session_start` のブランチ作成前 | 止まり、無くなったブランチを示す | なし（判定をやり直す） |
-| `--base` が判定のスタック先と違う（stackable のときだけ比べる） | 同上 | 止まり、食い違いを示す | `--base` を外す |
+| `base` を省いた。初めは省いて通すので、毎回この行になる | `branch_check` | `required`（`field` は `base`） | エージェントが `candidates` の値を `base` にして通し直す。`candidates` が無い（開発ブランチが設定に無い）ときは、利用者に示して止まる |
+| `base` がスタック先のブランチと違う | `branch_check` | `base-mismatch` | エージェントが `candidates` の値を `base` にして通し直す |
+| 作業ディレクトリの git の remote が、Issue のリポと違う | `branch_check` | `repository-mismatch` | 利用者に示して止まる。Issue のリポの clone で作業する。セッションのディレクトリが別のリポなら、以降のツールすべてに、その clone を `directory` で渡す |
+| Issue のリポが、プロジェクトの設定に無い | `branch_check` | `not-in-project` | 利用者に示して止まる。`project_link` でリポをつなぐか、`project` で設定を選ぶかは利用者が決める |
+| Issue が閉じている | `branch_check` | `issue-closed` | 利用者に示して止まる。開き直すかは利用者が決める |
+| 前提が残っていて、スタックもできない | `branch_check` | `prerequisite-open` | 利用者に示して止まる。前提を外さない。見直すかは利用者が決める |
+| 判定に要る読み取りが `reads` に無い | `branch_check` | `read-required` | 利用者に示して止まる。項目の `message` に、足りない公式の MCP の読み取りがある |
+| ブランチ名の末尾が `/<Issue番号>` でない | `branch_check` | `branch-name` | 利用者に示して止まる |
+| `branch_check` の後に、`base` のブランチが無くなった | github-ops の `link-branch` | 結果の JSON の `error.kind` が `github-not-found` | 利用者に示して止まる。`issue_read` から読み直し、`branch_check` からやり直す |
 
 状況を着手前に把握したいときは、pecot-workflow の MCP ツール `session_show` を使う。作業中の Issue と、その OPEN/CLOSED が分かる。
 
@@ -165,5 +171,5 @@ pecot は **1 WT = 1 セッション = 1 Issue = 1 リポ** を前提に状態�
 他リポへの dirty 残置・直接 commit はいずれも不可。持ち越す手段はパッチ退避だけ。
 
 例外はユーザーの明示指示がある場合のみで、そのときは対象リポの WT へ移って作業する
-（現 WT からは編集しない）。§5 の CLI ガードと同様、バイパスはユーザーの明示指示に限り、
+（現 WT からは編集しない）。§5 のツールのガードと同様、例外はユーザーの明示指示に限り、
 AI 側で例外を作らない。

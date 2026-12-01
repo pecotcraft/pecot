@@ -4,6 +4,10 @@ import { existsSync, readdirSync } from 'node:fs'
 import path from 'node:path'
 
 import { describe, expect, it } from 'vitest'
+import { parse as parseYaml } from 'yaml'
+import { z } from 'zod'
+
+import { FAILURE_KINDS } from '@pecot/workflow-core/commands-shared/failure-kind.js'
 
 import { explains } from '../_helpers/explains.js'
 import { step } from '../_helpers/step.js'
@@ -1298,6 +1302,59 @@ describe('前提の種類を決める文', () => {
     await step('issue-flow-rules の merge の説明は、プラグインをスタック不可の例に挙げないことを確かめる', () => {
       expect(line).toBeDefined()
       expect(line).not.toContain('プラグイン')
+    })
+  })
+})
+
+interface GuardRow {
+  readonly line: string
+  readonly detector: string
+  readonly result: string
+}
+
+const BehaviorSchema = z.object({ statement: z.string() })
+const BranchCheckSchema = z.object({ behaviors: z.array(BehaviorSchema) })
+const BranchCheckEntrySchema = z.object({ entries: z.object({ 'PW-BRANCH-CHECK': BranchCheckSchema }) })
+
+function guardRows(): readonly GuardRow[] {
+  const lines = readPluginFile('skills/w-help/references/issue-flow-rules.md').split('\n')
+  const after = lines.slice(lines.findIndex(line => line.startsWith('ツールのガード')))
+  const first = after.findIndex(line => line.startsWith('|'))
+  const length = after.slice(first).findIndex(line => !line.startsWith('|'))
+  return after.slice(first + 2, length === -1 ? undefined : first + length).map((line) => {
+    const cells = line.split(' | ')
+    return { line, detector: cells[1] ?? '', result: cells[2] ?? '' }
+  })
+}
+
+// 定義書の PW-BRANCH-CHECK の文が「`<code>` の項目」「`<code>` か `<code>` の項目」の形で挙げる code
+function definedBranchCheckCodes(): ReadonlySet<string> {
+  const authored = BranchCheckEntrySchema.parse(parseYaml(readPluginFile('interface/authored.yaml')))
+  const statements = authored.entries['PW-BRANCH-CHECK'].behaviors.map(behavior => behavior.statement)
+  return new Set(statements.flatMap(statement => Array.from(statement.matchAll(/`([a-z-]+)`(?= の項目| か `)/gu), match => match[1] ?? '')))
+}
+
+describe('issue-flow-rules のツールのガードの表', () => {
+  it('検出箇所に session_start を挙げず、branch_check の行の code が定義書の項目とそろう', async () => {
+    await explains('`issue-flow-rules.md` の「ツールのガード」の表のテストです。検出箇所に `session_start` が無く、`branch_check` の行の `code` の集合が、定義書 `PW-BRANCH-CHECK` の項目の `code` の集合と等しいことを確認します。')
+    const rows = await step('表の行を読む', () => guardRows())
+    const expected = await step('定義書の PW-BRANCH-CHECK の code を集める', () => definedBranchCheckCodes())
+    await step('検出箇所と code の集合を確かめる', () => {
+      expect(rows.length).toBeGreaterThan(0)
+      expect(rows.map(row => row.detector).join('\n')).not.toContain('session_start')
+      expect(rows.map(row => row.line).join('\n')).not.toContain('--base')
+      const codes = rows.filter(row => row.detector === '`branch_check`').map(row => /^`([a-z-]+)`/u.exec(row.result)?.[1])
+      expect(new Set(codes)).toEqual(expected)
+    })
+  })
+
+  it('link-branch の行の error.kind が、github-ops の失敗の種類にある', async () => {
+    await explains('`issue-flow-rules.md` の「ツールのガード」の表のテストです。github-ops の `link-branch` の行が書く `error.kind` が、`FAILURE_KINDS` に存在することを確認します。')
+    const rows = await step('表の link-branch の行を読む', () => guardRows().filter(row => row.detector.includes('`link-branch`')))
+    await step('error.kind が FAILURE_KINDS にあることを確かめる', () => {
+      expect(rows).toHaveLength(1)
+      const kind = /`error\.kind` が `([a-z-]+)`/u.exec(rows[0]?.result ?? '')?.[1]
+      expect(FAILURE_KINDS).toContain(kind)
     })
   })
 })
