@@ -15,6 +15,9 @@ argument-hint: "[タスクの内容]"
 
 ## 手順
 
+引数が `resume` なら、決定のカードの答えの後の呼び直しなので、答えを受けた Step から続ける。Step 1 からやり直さない。
+カードの答えで始まるターンでは、[利用者に聞く](../w-help/references/ask-user.md) のとおり、Skill ツールでこのスキルを引数 `resume` で呼び直す。
+
 ### Step 1: Issue作成（issue_write）
 
 公式の MCP の `issue_write` で、Issue を作る。基本形（親Epicなし）は、テンプレを通さない自由形式で作る。
@@ -69,6 +72,7 @@ git checkout feat/description/123
 pecot-workflow の MCP サーバの resource `pecot-template://comment/plan` を読み、plan テンプレのファイルを作る。frontmatter の `owner`・`repo`・`issue_number` には、起票した Issue を書く。
 
 計画を書く前に、[`w-help/references/plan-clarify.md`](../w-help/references/plan-clarify.md) に従って clarify を行う。Issue と依頼の曖昧な点を利用者に聞き、答えを受けるたびに、できたファイルへ書く。
+質問の決定のカードは、[利用者に聞く](../w-help/references/ask-user.md) のとおりに出す。
 
 できたファイルに、テンプレの見出しと規則のとおりに計画を書く。
 
@@ -85,9 +89,8 @@ pecot-workflow の MCP サーバの resource `pecot-template://comment/plan` を
 投稿した計画で、利用者の承認を得る。
 
 1. カードの `Status` を `Needs Attention` にする。書き方は [GitHub に公式の MCP と github-ops で書く](../w-help/references/github-write.md) の「列を動かす」にある。ボードに値が無ければ、書かずに進む
-2. 計画のコメントの URL を示して承認を頼み、手番を終える
-   - 環境に、利用者の判断を待つ仕組みがあれば、それで頼む。claude.ai のスレッドでは決定のカードで頼む。カードを出して待つと、スレッドが対応待ちになる
-   - 仕組みが無い環境（端末など）では、地の文で頼む
+2. 計画のコメントの URL を示し、決定のカードで承認を頼み、手番を終える。カードを出して待つと、スレッドが対応待ちになる
+   - カードの出し方は、[利用者に聞く](../w-help/references/ask-user.md) のとおりにする
 
 待つ間は、次の決まりに従う。
 

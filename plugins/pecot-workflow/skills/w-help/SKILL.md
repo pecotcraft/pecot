@@ -54,6 +54,7 @@ pecot-workflow の MCP ツールとスキル群の使い方で迷ったとき、
 | スキルが起こすエージェントのモデルの決め方 | [エージェントのモデル](references/agent-models.md) |
 | サブエージェントに委譲する条件と、起こす箇所ごとの理由 | [サブエージェントの使い方](references/subagent-usage.md) |
 | 計画を書く前に、Issue と依頼の曖昧な点を利用者に聞く | [計画の前の clarify](references/plan-clarify.md) |
+| スキルが利用者に聞く・承認を頼む（決定のカードの出し方） | [利用者に聞く](references/ask-user.md) |
 | 計画の CUJ を流す（実装の後、PR のレビューで直した後） | [CUJ の流し方](references/cuj-run.md) |
 
 ## よくある操作

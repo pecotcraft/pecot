@@ -66,6 +66,6 @@ else if (matches.length === 1) {
   console.log(`MATCH: ${matches[0]}`)
 }
 else {
-  console.log('複数見つかりました（AskUserQuestion で選択）:')
+  console.log('複数見つかりました:')
   for (const p of matches) console.log(`  ${p}`)
 }
