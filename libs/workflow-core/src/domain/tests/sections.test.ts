@@ -577,6 +577,13 @@ describe('validateBodyStyle: コードフェンス・インラインコード・
       expect(validateBodyStyle('型は `Map\n\n<K, V>` と書く\n')).toContain('unedited placeholder <K, V> remains')
     })
   })
+
+  it('HTML のブロックの中のバッククォートはコードスパンにならず、中のプレースホルダを検証する（#981）', async () => {
+    await explains('HTML のブロックのテストです。空行をはさまず `<details>` に続く行は GitHub が HTML として描くので、バッククォートの中も検証することを確認します。')
+    stepSync('結果を比べる', () => {
+      expect(validateBodyStyle('<details>\n<summary>`<K>`</summary>\n</details>\n')).toContain('unedited placeholder <K> remains')
+    })
+  })
 })
 
 describe('validateBodyStyle: 未編集プレースホルダの検出と正当な `<...>` の通過（#962）', () => {

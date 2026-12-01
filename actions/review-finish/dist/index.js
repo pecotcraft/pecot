@@ -34131,9 +34131,8 @@ function isContinuedParagraph(previous, line) {
     return previousLevel === level && !ALERT_MARKER_PATTERN.test(previousText.trim()) && isParagraphLine(previousText) && isParagraphLine(text);
 }
 /**
-地の文の行を 2 行続けた段落があるか。
-行の種類はインラインコードを空白でない文字に置き換えた行で判定する（空白にすると字下げの行に見える）。
-行末の明示の改行（空白 2 つか `\\`）は元の行で判定する。コードスパンの中の改行は空白として描かれるので数えない
+地の文の行を 2 行続けた段落があるか。行の種類はコードスパンを `` ` `` で埋めた行で、明示の改行（空白 2 つか `\\`）は元の行で判定する。
+コードスパンの中の改行は空白として描かれるので数えない
 */
 function hasSoftBreak(paragraphLines, originalLines, spanBreakLines) {
     return paragraphLines.some((line, index) => {
