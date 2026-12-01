@@ -2,7 +2,7 @@
 // CUJ 1 の合格基準を pin する。
 // 合格基準は、viewbox クエリの文字列が一致することと、`#R<base64>` の復号後 XML が一致すること。
 // Python リファレンス版で事前に生成した golden ファイル（コミット済み）と比較する。
-// そのためテスト実行時に Python を起動しない（acceptance (a) との自己矛盾を避ける）。
+// そのためテスト実行時に Python を起動しない（Python を使わないという決めと矛盾させない）。
 
 /* eslint-disable security/detect-non-literal-fs-filename */
 import { Buffer } from 'node:buffer'

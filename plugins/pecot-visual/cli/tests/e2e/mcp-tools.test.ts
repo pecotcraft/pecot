@@ -841,7 +841,7 @@ describe('MCP のツール (stdio)', () => {
 
       stepSync('1 件目の失敗と、2 件目の成功を比べる', () => {
         expect(failed.isError, `子プロセス stderr: ${readStderr()}`).toBe(true)
-        // 2 件目の応答が返れば、1 件目の失敗でプロセスは落ちていない (SC-005)。
+        // 2 件目の応答が返れば、1 件目の失敗でプロセスは落ちていない。
         expect(succeeded.isError).toBeUndefined()
         expect(dataOf(succeeded)['url']).toEqual(expect.stringContaining('https://'))
       })

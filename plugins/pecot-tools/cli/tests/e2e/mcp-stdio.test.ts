@@ -248,7 +248,7 @@ describe('pecot-tools-mcp (stdio)', () => {
     }
   }, 30_000)
 
-  it('tools/list は、契約表の 24 件のツールを表の順に返す', async () => {
+  it('tools/list は、24 件のツールを期待する並びで返す', async () => {
     await explains('`dist/main.js` を引数なしで実際のプロセスとして起動し、標準入出力（stdio）で通信するテストです。`tools/list` のツール名が、SSO の 2 件、許可リストのツール名の順に並ぶことを確認します。')
     const transport = makeTransport()
     const readStderr = drainStderr(transport.stderr)

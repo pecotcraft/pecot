@@ -1,4 +1,4 @@
-// infra/slidev-theme/store.ts の test（T020）。
+// infra/slidev-theme/store.ts の test。
 //
 // 実 git と実 pnpm で、テーマの置き場への取得を通して見る。
 // 取得元はローカルの bare リポジトリ（`git+file://`）。

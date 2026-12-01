@@ -1,5 +1,4 @@
 // テーマの pecot 用の宣言（pecot-theme.json）を読む。
-// 形の契約は specs/016-slidev-theme-split/contracts/theme-declaration.md。
 // MCP・hooks・lint の規則は、ここの結果を受け取る。
 
 import path from 'node:path'
@@ -14,9 +13,10 @@ import type { ThemeFiles } from './ports.js'
 export const THEME_DECLARATION_FILE_NAME = 'pecot-theme.json'
 export const SUPPORTED_SCHEMA = 1
 
-// 誤りの文言に添える、契約の節の案内。
-const CONTRACT_FILE = 'contracts/theme-declaration.md'
-const SHAPE_SECTION = `the \`${THEME_DECLARATION_FILE_NAME}\` section of ${CONTRACT_FILE}`
+// 誤りの文言に添える、宣言の書き方の文書（THEME.md）の節の案内。
+function shapeSection(guide: string): string {
+  return `the \`${THEME_DECLARATION_FILE_NAME}\` section of ${guide}`
+}
 
 export type LintSeverity = 'error' | 'warn' | 'off'
 
@@ -104,10 +104,11 @@ JSON を読んだ unknown 値を宣言として検証し、省いた項目を既
 - 知らない `schema` は警告し、宣言の中身を使わず既定値で続ける。
 - `lint.rules` の知らない規則名は `unknown-rule` で止める。
 - 形の誤りは、誤りの項目名を含めて `invalid-shape` で止める。
+`guide` は、誤りの文言で案内する宣言の書き方の文書のパス。
 */
-export function parseThemeDeclaration(raw: unknown): ThemeDeclarationResult {
+export function parseThemeDeclaration(raw: unknown, guide: string): ThemeDeclarationResult {
   if (!isRecord(raw)) {
-    throw new ThemeDeclarationError(`${THEME_DECLARATION_FILE_NAME} must be an object (see ${SHAPE_SECTION})`, 'invalid-shape')
+    throw new ThemeDeclarationError(`${THEME_DECLARATION_FILE_NAME} must be an object (see ${shapeSection(guide)})`, 'invalid-shape')
   }
 
   const { schema } = raw
@@ -125,13 +126,13 @@ export function parseThemeDeclaration(raw: unknown): ThemeDeclarationResult {
     const detail = parsed.error.issues
       .map(issue => `${issue.path.map(String).join('.') || '(top level)'}: ${issue.message}`)
       .join('; ')
-    throw new ThemeDeclarationError(`invalid shape of ${THEME_DECLARATION_FILE_NAME}: ${detail} (see ${SHAPE_SECTION})`, 'invalid-shape')
+    throw new ThemeDeclarationError(`invalid shape of ${THEME_DECLARATION_FILE_NAME}: ${detail} (see ${shapeSection(guide)})`, 'invalid-shape')
   }
 
   const unknownRules = Object.keys(parsed.data.lint?.rules ?? {}).filter(id => !KNOWN_RULES.has(id))
   if (unknownRules.length > 0) {
     throw new ThemeDeclarationError(
-      `lint.rules in ${THEME_DECLARATION_FILE_NAME} has rules the deck lint does not have: ${unknownRules.join(', ')} (see the "lint.rules" part of ${SHAPE_SECTION})`,
+      `lint.rules in ${THEME_DECLARATION_FILE_NAME} has rules the deck lint does not have: ${unknownRules.join(', ')} (see the "lint.rules" part of ${shapeSection(guide)})`,
       'unknown-rule',
     )
   }
@@ -140,9 +141,9 @@ export function parseThemeDeclaration(raw: unknown): ThemeDeclarationResult {
 }
 
 /**
-`<themeRoot>/pecot-theme.json` を読む。無ければ警告して既定値で続ける。
+`<themeRoot>/pecot-theme.json` を読む。無ければ警告して既定値で続ける。`guide` は parseThemeDeclaration と同じ。
 */
-export async function readThemeDeclaration(files: ThemeFiles, themeRoot: string): Promise<ThemeDeclarationResult> {
+export async function readThemeDeclaration(files: ThemeFiles, themeRoot: string, guide: string): Promise<ThemeDeclarationResult> {
   const filePath = path.join(themeRoot, THEME_DECLARATION_FILE_NAME)
   const text = await files.readText(filePath)
   if (text === undefined) {
@@ -158,9 +159,9 @@ export async function readThemeDeclaration(files: ThemeFiles, themeRoot: string)
   }
   catch (error: unknown) {
     const reason = error instanceof Error ? error.message : String(error)
-    throw new ThemeDeclarationError(`cannot read ${filePath} as JSON: ${reason} (see ${SHAPE_SECTION})`, 'invalid-shape')
+    throw new ThemeDeclarationError(`cannot read ${filePath} as JSON: ${reason} (see ${shapeSection(guide)})`, 'invalid-shape')
   }
-  return parseThemeDeclaration(raw)
+  return parseThemeDeclaration(raw, guide)
 }
 
 // zod の推論型は配列が mutable なため、readonly 引数の規則から外す。

@@ -2,13 +2,13 @@
 // ファイル読み込みは呼び出し側 (infra) の責務で、domain は fs に依存しない。
 //
 // 寸法は xl/drawings/drawing1.xml の EMU 算出に使う。
-// 算出では DISPLAY_WIDTH_PX 以下へ縦横比を保って縮小する (FR-005)。
+// 算出では DISPLAY_WIDTH_PX 以下へ縦横比を保って縮小する。
 // 形式は xl/media/image<N>.<ext> と [Content_Types].xml の拡張子決定に使う。
-// 拡張子を偽ったファイルをその拡張子で格納すると、Excel が修復ダイアログを出す (SC-005 違反)。
+// 拡張子を偽ったファイルをその拡張子で格納すると、Excel が修復ダイアログを出す。
 // そのため形式はシグネチャから判定する。
 
 /**
-失敗理由。contracts/evidence-cli.md §1 の skip 語彙と 1:1 で対応する。
+失敗理由。workbook-writer の除外理由（skip 語彙）と 1:1 で対応する。
 */
 export type ImageDimensionsFailure = 'unsupported-format' | 'unreadable'
 
@@ -18,7 +18,7 @@ export type ImageDimensionsFailure = 'unsupported-format' | 'unreadable'
 export type ImageFormat = 'png' | 'jpeg'
 
 /**
-寸法読み取りの結果。1 件の失敗で xlsx 生成全体を落とさない (FR-006) ため、
+寸法読み取りの結果。1 件の失敗で xlsx 生成全体を落とさないため、
 例外ではなく ok:false で返す。`message` はそのまま利用者に出せる文言。
 
 `not-found` は fs アクセスの結果であり infra 側の責務なので、ここには持たせない。
@@ -54,7 +54,7 @@ const JPEG_SOF_MINIMUM_LENGTH = 7
 /**
 PNG / JPEG のバイト列から原寸を読み取る。
 
-EXIF の orientation は**適用しない**。入力画像は xl/media/ へ無加工でコピーされる (FR-005)。
+EXIF の orientation は**適用しない**。入力画像は xl/media/ へ無加工でコピーされる。
 Excel / LibreOffice は orientation を解釈せず、SOF / IHDR に格納された寸法で描画する。
 ここで回転後の寸法を返すと、描画される画像と注記の枠だけがずれる。
 */

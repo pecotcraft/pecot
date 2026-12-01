@@ -67,7 +67,7 @@ describe('toPosixPath', () => {
     stepSync('正規化されたパスと、マウントルートの外へ出たパスを比べる', () => {
       expect(conversions.parent).toEqual({ kind: 'converted', path: '/pecotv-mount/c/deck' })
       expect(conversions.doubled).toEqual({ kind: 'converted', path: '/pecotv-mount/c/work/deck' })
-      // サンドボックス境界ではないので mount root の外へ抜ける入力も拒否しない (FR-011 と同じ立場)。
+      // サンドボックス境界ではないので mount root の外へ抜ける入力も拒否しない。
       expect(conversions.escaping).toEqual({ kind: 'converted', path: '/etc/passwd' })
     })
   })

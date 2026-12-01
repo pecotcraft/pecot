@@ -12,7 +12,7 @@ describe('allTools', () => {
     const tools = stepSync('ツールの一覧を作成する', () => allTools())
 
     stepSync('ツールの件数と名前の並びを比べる', () => {
-      // 並びの元は「SSO 2 件 + 許可リスト」。契約表との突き合わせは
+      // 並びの元は「SSO 2 件 + 許可リスト」。定義書との突き合わせは
       // src/mcp/tests/contract.test.ts が持つ。
       expect(tools).toHaveLength(24)
       expect(tools.map(tool => tool.name)).toEqual([

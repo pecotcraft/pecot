@@ -1,8 +1,8 @@
-// Phase 2 受け入れ条件 (d): --force 再生成 + hyperlink 包括ケース。
+// --force 再生成 + hyperlink 包括ケース。
 // xpath-cases.yml の 4 case を、create → convert を通した最終出力へ当てる XPath 定義として流用する。
 // 期待値は project 依存で固定できないため、閾値だけここで与える。
 //
-// 同じ受け入れ条件の他 CUJ は別ファイルで並列に動く。
+// 黄金パスの他の CUJ は、別ファイルで並列に動く。
 // 別ファイルは golden-path-create-convert.test.ts / golden-path-default-out.test.ts。
 // もう 1 本は golden-path-errors.test.ts。
 //

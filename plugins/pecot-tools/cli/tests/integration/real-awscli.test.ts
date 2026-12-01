@@ -83,7 +83,7 @@ function categorize(result: Readonly<SpawnResult>): FailureKind {
 const isolatedHome = useTemporaryDirectory('pecot-tools-real-aws-')
 
 /**
-22 ツールぶんの代表引数。任意入力も含め、契約で公開している引数の並びを実 awscli に通す。
+22 ツールぶんの代表引数。任意入力も含め、定義書で公開している引数の並びを実 awscli に通す。
 
 値は実在しない名前でよい。ここで見たいのは「構文として受理されるか」だけで、
 資格情報が無い以上リクエストは送られない。

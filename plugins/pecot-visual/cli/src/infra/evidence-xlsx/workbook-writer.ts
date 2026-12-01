@@ -5,7 +5,7 @@
 //
 // 処理順は「全画像を読んで skip 分類 → 有効 0 件なら書き出しに触れずエラー →
 // XML 生成 → zip 組立 → 上書き書出」。
-// 有効 0 件で出力を開かないのは、既存の `--out` を truncate しないため (data-model §4: 部分生成物を残さない)。
+// 有効 0 件で出力を開かないのは、既存の `--out` を truncate しないため (部分生成物を残さない)。
 //
 // yazl のラッパは pptx 側の YazlPptxWriter を流用せず、finish の Promise 化だけを書き写している。
 // evidence は media を無圧縮でそのまま入れる / entry 順を固定する、といった要求を持つ。
@@ -48,7 +48,7 @@ import {
 import type { NormalizedEvidenceSpec } from '../../domain/evidence-xlsx/spec-schema.js'
 
 /**
-除外理由。contracts/evidence-cli.md §1 の skip 語彙。
+除外理由（skip 語彙）。
 */
 export type EvidenceSkipReason = 'not-found' | 'unsupported-format' | 'unreadable'
 
@@ -128,7 +128,7 @@ export async function writeEvidenceWorkbook(
     )
   }
 
-  // media 名と No.<n> は、「有効画像だけの連番」で振り直す (contracts §3: 欠番なし)。
+  // media 名と No.<n> は、「有効画像だけの連番」で振り直す (欠番なし)。
   const media = loaded.map((image, offset) => ({
     part: mediaPartName(offset + 1, image.format),
     bytes: image.bytes,
@@ -152,7 +152,7 @@ export async function writeEvidenceWorkbook(
   addText(zip, PART_DRAWING, buildDrawingXml(layout.placements))
   addText(zip, PART_DRAWING_RELS, buildDrawingRelsXml(media.map(entry => entry.part)))
   for (const entry of media) {
-    // 入力画像は無加工コピー (FR-005)。PNG / JPEG は既に圧縮済みで deflate が働かないため、
+    // 入力画像は無加工コピー。PNG / JPEG は既に圧縮済みで deflate が働かないため、
     // 時間と出力サイズを無駄にしないよう compress: false で格納する。
     zip.addBuffer(entry.bytes, entry.part, { compress: false })
   }
@@ -182,7 +182,7 @@ type ReadImageResult
 
 /**
 画像を読む。ENOENT だけを not-found とする。
-EACCES / EISDIR 等の「存在するが読めない」は unreadable に寄せる (contracts §1 の skip 語彙は 3 種のみ)。
+EACCES / EISDIR 等の「存在するが読めない」は unreadable に寄せる (skip 語彙は 3 種のみ)。
 */
 async function readImageFile(imagePath: string): Promise<ReadImageResult> {
   try {

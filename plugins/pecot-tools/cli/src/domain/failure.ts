@@ -1,10 +1,7 @@
-// awscli の失敗理由の種別判定（FR-009 / research R4）。
+// awscli の失敗理由の種別判定。
 //
 // awscli はエラーを構造化して返さないため、終了コードと stderr の文字列比較が唯一の手段になる。
-// 比較表は research R4 の表を元にしている。
-// awscli 2.36.40 の実採取（2026-09-07）で確認した文言を優先して直している。
-// 例えば `Found invalid choice` は、R4 の `Invalid choice` と大小文字が異なる。
-// AccessDenied / ResourceNotFound 系は実アカウントを使っていないため R4 転記のまま。
+// 文言は awscli 2.36.40 の実採取（2026-09-07）を優先している。AccessDenied / ResourceNotFound 系は実アカウントを使っておらず、転記のまま。
 
 import type { FailureKind } from './allowlist.js'
 
@@ -62,7 +59,7 @@ const STDERR_RULES: readonly StderrRule[] = [
       'Unable to locate credentials',
       'Missing the following required SSO configuration',
     ],
-    // R4 の `The config profile (<name>) could not be found`。
+    // `The config profile (<name>) could not be found`。
     // `could not be found` の断片だけでは、リソース不在の stderr も auth-missing になる。
     // 例は `The specified log group could not be found`。
     // aws_sso_login を促す誤案内になるので、文全体で比較する。
@@ -92,13 +89,13 @@ const STDERR_RULES: readonly StderrRule[] = [
     kind: 'invalid-input',
     fragments: [
       'Unknown options',
-      // 実採取は `argument operation: Found invalid choice 'bogus-op'`。R4 転記の
+      // 実採取は `argument operation: Found invalid choice 'bogus-op'`。転記の
       // `Invalid choice` は大小文字が違って掛からないため、両方を並べる。
       'Found invalid choice',
       'Invalid choice',
       'the following arguments are required:',
     ],
-    // R4 の `argument ... is required`（v1 語法）。オプション名が可変なので正規表現で見る。
+    // `argument ... is required`（v1 語法）。オプション名が可変なので正規表現で見る。
     patterns: [/argument .+ is required/],
   },
 ]

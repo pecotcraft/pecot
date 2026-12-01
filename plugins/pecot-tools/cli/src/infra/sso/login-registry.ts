@@ -1,4 +1,4 @@
-// `aws sso login` の子プロセスを預かるレジストリ（research R5 / FR-007）。
+// `aws sso login` の子プロセスを預かるレジストリ。
 // URL とコードが揃った時点で start() を resolve し、子は生かしたまま close とタイマで拾う。
 // 秘匿化はここで、応答の上限はツール層で掛ける（infra から mcp は import できない）。
 
@@ -14,7 +14,7 @@ import { AUTOFILL_MARKER, parseSsoLoginOutput, type SsoLoginPrompt } from '../..
 import { AWSCLI_COMMAND, createCapture, mergeStderr, type OutputCapture } from '../awscli.js'
 
 /**
-開始から時間切れ（`timed-out`）にするまでの上限。値の出所は research R5 の 10 分。
+開始から時間切れ（`timed-out`）にするまでの上限。10 分とする。
 */
 export const SSO_LOGIN_TIMEOUT_MS = 600_000
 
@@ -24,7 +24,7 @@ URL とコードが確定するまでの上限。実行枠を占有し続けな�
 export const SSO_PROMPT_TIMEOUT_MS = 15_000
 
 /**
-セッションの状態（data-model §SsoLoginSession）。
+セッションの状態。
 */
 export type SsoLoginState = 'pending' | 'completed' | 'failed' | 'timed-out'
 
@@ -343,7 +343,7 @@ export function createLoginRegistry(options: Readonly<LoginRegistryOptions> = {}
     const inFlight = starting.get(key)
     if (inFlight !== undefined) return inFlight
 
-    // 同じキーで pending のフローがあれば新規起動せず既存の URL / コードを返す（R5）。
+    // 同じキーで pending のフローがあれば新規起動せず既存の URL / コードを返す。
     const existing = sessions.get(key)
     if (existing !== undefined && !isTerminal(existing.state)) return snapshotOf(existing)
 

@@ -1,4 +1,4 @@
-// slide create のテーマの取得・宣言の失敗が、原因ごとの reason と文言で返ることを固定する（FR-013）。
+// slide create のテーマの取得・宣言の失敗が、原因ごとの reason と文言で返ることを固定する。
 // 取得は fetchTheme の port を差し替える（I/O 境界）。宣言の読み取りは一時ディレクトリの実ファイルを読む。
 // 失敗した create が、生成先に何も残さず、既存の生成先（--force）を壊さないことも見る。
 
@@ -98,7 +98,7 @@ const GIT_FAILURE_CASES: readonly (readonly ['connection' | 'auth' | 'tag' | 'un
   ['unknown', 'theme-unknown', 'git could not fetch the theme source'],
 ]
 
-describe('slide create の失敗 (FR-013)', () => {
+describe('slide create の失敗', () => {
   it.each(GIT_FAILURE_CASES)('取得が %s で失敗した場合は、reason %s と対処の文言を返し、生成先を作成しない', async (kind, reason, advice) => {
     await explains('テーマの取得の失敗のテストです。`connection`・`auth`・`tag`・`unknown` の各失敗の場合に、対応する `reason` と対処の文言が出力され、終了コードが 1 で、生成先が作成されないことを確認します。')
     const { projectDirectory, failure } = stepSync('生成先と、git の失敗で拒否される取得を用意する', () => {

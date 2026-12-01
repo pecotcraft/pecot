@@ -3,7 +3,7 @@
 // integration test は in-process で execute を呼ぶ。
 // そのため dist からの起動と MCP 越しの引数の受け渡しは、
 // この流れでしか観測できない。
-// ヘッダー・キャプション・並び順 (US3) の指定が実プロセスの出力 xlsx まで届くことを、生成物の中身まで見て確かめる。
+// ヘッダー・キャプション・並び順の指定が実プロセスの出力 xlsx まで届くことを、生成物の中身まで見て確かめる。
 
 /* eslint-disable security/detect-non-literal-fs-filename */
 import {
@@ -97,7 +97,7 @@ afterAll(() => {
 describe('evidence_create の実プロセス実行', () => {
   it('画像の指定順と、キャプションの有無が混在し、ヘッダーが複数ある場合も、作業ディレクトリ基準の `out` へ xlsx を書き出す', async () => {
     await explains('`evidence_create` の実際のプロセスでの書き出しのテストです。3 枚の画像を指定順に並べ、キャプションの有無が混在する場合に、xlsx の文字列と画像の順序が指定どおりで、元の画像のバイト列と一致することを確認します。')
-    // caption は 2 件目だけファイル名の stem と異なる文言を明示し、明示と補完 (FR-004) を
+    // caption は 2 件目だけファイル名の stem と異なる文言を明示し、明示と補完を
     // 判別できるようにする。
     const shots = [
       { name: '03-logout.png', bytes: buildPng(1920, 1080, [200, 40, 40]), caption: undefined },
@@ -134,7 +134,7 @@ describe('evidence_create の実プロセス実行', () => {
       expect(result.status).toBe(0)
       const event = readSingleJsonEvent(result.stdout)
       expect(event['event']).toBe('result')
-      // 報告される outPath は指定した絶対パスと一致する (FR-007)。
+      // 報告される outPath は指定した絶対パスと一致する。
       expect(event['outPath']).toBe(workDirectory('evidence.xlsx'))
       expect(event['items']).toBe(3)
       expect(event['skipped']).toStrictEqual([])

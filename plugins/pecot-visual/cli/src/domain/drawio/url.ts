@@ -746,7 +746,7 @@ export function prepareDrawioXml(xml: string, resolveIcon: IconResolver): string
   return resolveIconsInStyle(stripComments(xml), resolveIcon)
 }
 
-// `mode` は cli-surface §2.4 で view/edit を受理する。
+// `mode` は view/edit を受理する。
 // ただし draw.io URL 仕様に mode クエリは存在しないため、生成 URL は同一（no-op）。
 // Python リファレンスも view 固定。
 export function generateDrawioUrl(preparedXml: string, _options: Readonly<GenerateDrawioUrlOptions>): string {

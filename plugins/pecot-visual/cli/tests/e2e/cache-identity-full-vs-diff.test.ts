@@ -1,17 +1,17 @@
-// #897 US2 / T011-b: 実 Chromium での「差分変換の出力 = 全変換の出力」機械検証（SC-003 / FR-008）。
+// 実 Chromium での「差分変換の出力 = 全変換の出力」機械検証。
 //
-// 統合テスト側（tests/integration/commands/slide-convert.test.ts の T011-a）は fake worker で
+// 統合テスト側（tests/integration/commands/slide-convert.test.ts）は fake worker で
 // キャッシュ論理を検証する。
 // ここは実 slidev build + 実 Chromium + 実 dom-to-pptx を通した出力どうしを比較する層。
 // 比較には、同じ比較ヘルパ（tests/_helpers/pptx-compare.ts）を使う。
 //
 // 全変換方式は `<project>/pptx/cache` の削除で作る。
-// `--no-cache`（#898）でも全 miss にはなるが、基準側に使うと、その不具合が基準と差分の両方を同じ向きに汚す。
-// すると SC-003 の比較が恒真になる。
+// `--no-cache` でも全 miss にはなるが、基準側に使うと、その不具合が基準と差分の両方を同じ向きに汚す。
+// すると比較が恒真になる。
 // 基準は、キャッシュ判定を一切通らない形（キャッシュ不在）に保つ。
 // `--no-cache` 自身の挙動は cache-identity-no-cache.test.ts が単独で見る（別ファイルにして並列に動かせる）。
 //
-// 判定は 2 段構成（quickstart シナリオ 4 の基準手順と同じ）。
+// 判定は 2 段構成。
 //   (1) 対照 — 全変換 vs 全変換。ここで出る差分は、実変換自体の非決定性。
 //   (2) 本判定 — 全変換 vs 差分変換。(1) に無い差分だけが、キャッシュ起因。
 // media はこの 2 段構成のうち、byte 比較を (1) との差集合で見る。
@@ -19,7 +19,7 @@
 //
 // 外部 pptx モードでは、環境変数 `PECOTV_CACHE_IDENTITY_A` / `PECOTV_CACHE_IDENTITY_B` を両方与える。
 // その場合、デッキ変換は行わず、その 2 ファイルを比較する。
-// これは、実デッキの 2 出力へ同じ XPath 比較を当てる、T013 実機検証の入り口。
+// これは、実デッキの 2 出力へ同じ XPath 比較を当てる、実機検証の入り口。
 //
 // timeout 階層は vitest.e2e.config.ts のコメントを基準とする。
 // 階層は、it 引数 = testTimeout 660_000 > runPecotv spawnSync 600_000 = cli 内部 SLIDEV_BUILD_TIMEOUT_MS。
@@ -56,7 +56,7 @@ import { step, stepSync } from '../_helpers/step.js'
 
 // hang regression を spawnSync の SIGTERM kill（600s）より手前で落とすための上限。
 // テスト末尾で経過時間を assert する事後チェックであり、性能目標でも SLA でもない
-// （所要時間そのものの合否は SC-002 の担当で、本テストは同一性のみを見る）。
+// （所要時間そのものの合否は別のテストが見る。本テストは同一性のみを見る）。
 // 並列計測（vitest.e2e.config.ts の maxWorkers 構成、N=6 の 7 run 全体から最悪を取る）で本 CUJ 最悪 27.6s。
 // マージン倍率 4.4 倍は 121.4s だが、E2E 中で最も重い CUJ のため切り上げて 130s を採る。
 const DURATION_CEILING_MS = durationCeilingMs(130_000)
@@ -108,11 +108,11 @@ describe.skipIf(externalPair === undefined && !isChromiumReady)('CUJ: 差分変�
     if (externalPair !== undefined) {
       await attachFile('比較した PPTX（A）', externalPair.a)
       await attachFile('比較した PPTX（B）', externalPair.b)
-      // T013 実機検証: 外部から渡された 2 つの pptx を同じ観点で比較する。
+      // 外部から渡された 2 つの pptx を同じ観点で比較する。
       // 実デッキは枚数が事前に確定せず、画像のみのスライド（a:t と xfrm を持たない）が混じる。
       // そのため、退化の判定はデッキ単位へ緩める。
       // media には実変換の非決定性があるため、寸法比較にする。
-      // quickstart の計測では、svg が全変換どうしでも不一致だった。
+      // 計測では、svg が全変換どうしでも不一致だった。
       await step('外部の 2 つの PPTX を比べる', async () => {
         await expectPptxOutputsEquivalent(externalPair.a, externalPair.b, {
           degeneracyGate: 'deck',
@@ -168,7 +168,7 @@ describe.skipIf(externalPair === undefined && !isChromiumReady)('CUJ: 差分変�
       const diffDone = lastEvent(diff.stdout, 'slide.convert.done')
       // 方式モード assert: 差分方式であること。
       // 通知なしに全 miss へ降格した場合、全変換 run と同モードになる。
-      // すると比較が通っても、SC-003 を検証したことにならない。
+      // すると比較が通っても、同一性を検証したことにならない。
       expect(diffDone?.cache).toMatchObject({ enabled: true, hits: SLIDE_COUNT - 1, misses: 1 })
       expect(missKeysOf(diffDone)).toStrictEqual([EDITED_SLIDE_KEY])
       expectConvertRouteFromEnvironment(diffDone)

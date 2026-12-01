@@ -36,7 +36,7 @@ export const PROFILE_INPUT_SHAPE = {
 }
 
 /**
-全ツール共通の任意入力。書式は allowlist.ts の PROFILE_PATTERN / REGION_PATTERN を載せ、tools/list で契約を見せる。
+全ツール共通の任意入力。書式は allowlist.ts の PROFILE_PATTERN / REGION_PATTERN を載せ、tools/list で書式を見せる。
 */
 export const COMMON_INPUT_SHAPE = {
   ...PROFILE_INPUT_SHAPE,

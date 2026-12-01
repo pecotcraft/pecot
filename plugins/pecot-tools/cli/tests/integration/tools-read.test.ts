@@ -71,7 +71,7 @@ MINIMAL_ARGUMENTS と対になる、awscli へ渡るはずの引数配列。
 
 service / subcommand だけを見ると、`function_name` と `qualifier` の写像逆転のような
 取り違えを見逃す。実 awscli でも構文としては受理されるので、252 にならない。
-契約の「対応 awscli 引数」列をここへ写し、呼び出し 1 回ぶんを丸ごと比べる。
+各ツールが組み立てる awscli 引数をここへ写し、呼び出し 1 回ぶんを丸ごと比べる。
 */
 const EXPECTED_ARGUMENTS: Readonly<Record<string, readonly string[]>> = {
   aws_sts_get_caller_identity: ['sts', 'get-caller-identity', '--output', 'json', '--no-cli-pager'],
@@ -352,8 +352,8 @@ function sortedNames(names: readonly string[]): readonly string[] {
 const ALLOWLIST_NAMES = sortedNames(ALLOWLIST.map(entry => entry.toolName))
 
 describe('全 24 ツールの正常系', () => {
-  it.for(TOOL_COMMANDS)('$name が既定 fixture で成功し、引数と structuredContent が契約どおりになる', async (command, context) => {
-    await explains(`偽の awscli を使い、すべてのツールの正常系を MCP 経由で確認する統合のテストです。最小の引数で \`${command.name}\` を呼び出した場合に、エラーにならず、awscli に渡った引数と応答の内容が契約どおりであることを確認します。`)
+  it.for(TOOL_COMMANDS)('$name が既定 fixture で成功し、引数と structuredContent が期待どおりになる', async (command, context) => {
+    await explains(`偽の awscli を使い、すべてのツールの正常系を MCP 経由で確認する統合のテストです。最小の引数で \`${command.name}\` を呼び出した場合に、エラーにならず、awscli に渡った引数と応答の内容が期待どおりであることを確認します。`)
     for (const id of happyPathIdsOf(command.name)) await verifies(context, id)
     const instance = stepSync('偽の awscli を用意する', () => fakeAws.install())
 
@@ -409,8 +409,8 @@ describe('全 24 ツールの正常系', () => {
 })
 
 describe('引数の組み立て', () => {
-  it('aws_logs_describe_log_streams にすべての引数を渡すと、契約で対応する awscli の引数を決まった順に並べて実行する', async () => {
-    await explains('`aws_logs_describe_log_streams` の引数の組み立てのテストです。ロググループ名やプレフィックス、`profile` と `region` などをすべて指定した場合に、awscli へ契約どおりの引数が決まった順に渡されることを確認します。')
+  it('aws_logs_describe_log_streams にすべての引数を渡すと、対応する awscli の引数を決まった順に並べて実行する', async () => {
+    await explains('`aws_logs_describe_log_streams` の引数の組み立てのテストです。ロググループ名やプレフィックス、`profile` と `region` などをすべて指定した場合に、awscli へ期待どおりの引数が決まった順に渡されることを確認します。')
     const instance = stepSync('偽の awscli を用意する', () => fakeAws.install())
 
     await call('aws_logs_describe_log_streams', {
@@ -817,12 +817,12 @@ describe('失敗種別', () => {
 
   it.for(FAILURES)('fixture $fixture の失敗は、失敗の種類 $kind と判定する', async (failure, context) => {
     await verifies(context, 'PT-COMMON-09')
-    await explains(`失敗の種類の判定のテストです。偽の awscli が \`${failure.fixture}\` の失敗を返した場合は、\`${failure.kind}\` と判定してエラーを返し、契約どおりの項目を含むことを確認します。`)
+    await explains(`失敗の種類の判定のテストです。偽の awscli が \`${failure.fixture}\` の失敗を返した場合は、\`${failure.kind}\` と判定してエラーを返し、定義書どおりの項目を含むことを確認します。`)
     stepSync('失敗を返す偽の awscli を用意する', () => fakeAws.install({ fixture: failure.fixture }))
 
     const result = await call('aws_lambda_get_function_configuration', { function_name: 'x' })
 
-    await step('失敗の種類と、契約どおりの項目を確かめる', async () => {
+    await step('失敗の種類と、定義書どおりの項目を確かめる', async () => {
       expect(result.isError).toBe(true)
       expect(result.structured['kind']).toBe(failure.kind)
       expect(await outputIssuesOf('aws_lambda_get_function_configuration', result.structured)).toEqual([])
@@ -862,7 +862,7 @@ describe('失敗種別', () => {
   })
 })
 
-describe('SC-008 失敗の直後も同じ接続が次の呼び出しへ応答する', () => {
+describe('失敗の直後も同じ接続が次の呼び出しへ応答する', () => {
   it('未導入、認証切れ、大量出力の失敗が続いた後でも、同じ接続が成功を返す', async (context) => {
     await verifies(context, 'PT-COMMON-13')
     await explains('失敗の後の接続のテストです。awscli が存在しない場合、認証が切れた場合、出力が上限を超えた場合の順に失敗させても、同じ接続で次の呼び出しが成功し、エラーにならないことを確認します。')

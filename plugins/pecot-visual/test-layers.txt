@@ -5,6 +5,7 @@ integration cli/src/domain/slidev-project/tests/generated-files.test.ts
 integration cli/src/domain/slidev-theme/tests/references.test.ts
 integration cli/src/domain/slidev-theme/tests/talk-theme.test.ts
 integration cli/src/infra/
+unit cli/src/infra/_shared/tests/plugin-root.test.ts
 unit cli/src/infra/playwright/tests/launch.test.ts
 unit cli/src/infra/slidev-to-pptx/tests/concurrency.test.ts
 unit cli/src/infra/slidev-to-pptx/tests/console-logger.test.ts

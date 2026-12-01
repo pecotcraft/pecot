@@ -1,8 +1,7 @@
 // pptx 差分キャッシュの索引 manifest（型・検証・決定論的シリアライズ・prune 計算）。
 // 純粋関数のみで、ファイル入出力は infra/slidev-to-pptx/cache-store.ts が担当する。
 //
-// 設計基準（specs/009-pptx-diff-cache）の用語 envHash を、実装名にもそのまま使う。
-// そのため unicorn/name-replacements を、本ファイルで disable する。
+// manifest の鍵 `envHash` と同じ名前にするため、unicorn/name-replacements を本ファイルで disable する。
 /* eslint-disable unicorn/name-replacements */
 
 import { isRecord } from '../_shared/json.js'
@@ -139,7 +138,7 @@ function parseEntry(value: unknown): SlideCacheEntry | undefined {
 
 /**
 manifest.json のテキストを検証付きで読む。JSON として不正・スキーマ版不一致・
-必須フィールドの欠落 / 型不一致はすべて「manifest なし」と同義に undefined を返す（FR-006）。
+必須フィールドの欠落 / 型不一致はすべて「manifest なし」と同義に undefined を返す。
 */
 export function parseCacheManifest(text: string): CacheManifest | undefined {
   let parsed: unknown

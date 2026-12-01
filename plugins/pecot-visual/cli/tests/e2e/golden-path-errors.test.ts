@@ -1,4 +1,4 @@
-// Phase 2 受け入れ条件のうちエラーパスと Python フリー assertion (strace -f -e execve)。
+// エラーパスと Python フリー assertion (strace -f -e execve)。
 // いずれも実 slidev build / Chromium を起こさない軽い CUJ なので、1 ファイルに束ねる。
 // 重い 3 CUJ は、golden-path-create-convert / golden-path-default-out / golden-path-hyperlink に分かれて並列に動く。
 //
