@@ -13,13 +13,20 @@
 | `allowed-tools` | 承認なしで呼ぶツールがあるスキルだけ | `mcp__plugin_pecot-w_pecot-workflow__session_finish` |
 
 - キーは、Claude Code の Frontmatter reference にあるものから選ぶ。pecot-c では `plugins/pecot-coordinator/tests/skills/skill-format.test.ts` が確かめる
-- `description` と `when_to_use` は、つないで 1536 文字に収める
+- `description` と `when_to_use` は、つないで 1536 文字に収める。Claude Code は、超えた分を切ってスキルの一覧に載せる
+- `description` の 1 行目は、スキルが仕上げるものを、利用者が使う語で書く。2 行目は、スキルを使う場面を具体的に並べる
+- 3 行目には、似た依頼で使う隣のスキルを書く。隣のスキルとの取り違えを防ぐためだ
 - `allowed-tools` を持つスキルは、`## 手順` の直後に次の 2 行を置く
 
   ```markdown
   引数が `resume` なら、決定のカードの答えの後の呼び直しなので、答えを受けた Step から続ける。
   カードの答えで始まるターンでは、[利用者に聞く](../w-help/references/ask-user.md) のとおり、Skill ツールでこのスキルを引数 `resume` で呼び直す。
   ```
+
+## 長さ
+
+- SKILL.md の本文は 500 行に収める。近づいたら、場面ごとの決まりを references に移す
+- 100 行を超える references には、H1 の下に節の目次を置く。Claude が先頭だけを読んでも、ページの全体が分かる
 
 ## 題と流れの 1 行
 
@@ -43,8 +50,9 @@
 
 ## references
 
+- references は、SKILL.md から直接リンクする。references から別の references へのリンクをたどらせると、Claude が先の方を一部しか読まないことがある
 - 1 つのスキルだけが使う決まりは、`plugins/<プラグイン>/skills/<スキル>/references/<名前>.md` に置く
-  - 名前は英小文字とハイフンで、中身を表す語にする。例: `after-merge.md`・`review-viewpoints.md`
+  - 名前は英小文字とハイフンで、中身を表す語にする。Claude は名前を見て開くかを決める。例: `after-merge.md`・`review-viewpoints.md`
 - 複数のスキルが使う決まりは、同じプラグインの中に 1 つ置き、使うスキルからリンクする
   - pecot-w は `plugins/pecot-workflow/skills/w-help/references/` に置く。例: `ask-user.md`（利用者に聞く）・`github-write.md`（GitHub に書く）
 - Issue・PR・コメントの本文の雛形は、`plugins/pecot-workflow/cli/templates/` に置く。スキルは resource（`pecot-template://...`）で読む
