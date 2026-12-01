@@ -22,22 +22,20 @@ function section(text: string, heading: string): string {
 
 describe('手順', () => {
   it('c-coordinate は、冒頭の 1 行に流れを持ち、手順の段を同じ順で並べる', async () => {
-    await explains('`c-coordinate` の冒頭と「手順」の節のテストです。冒頭の 1 行の流れと、Step 1〜7 の見出しが同じ順で並ぶことを確認します。')
+    await explains('`c-coordinate` の冒頭と「手順」の節のテストです。冒頭の 1 行の流れと、Step 1〜5 の見出しが同じ順で並ぶことを確認します。')
     let text = ''
     await step('SKILL.md を読む', () => {
       text = readPluginFile(SKILL)
     })
     await step('冒頭の流れと、段の見出しの順を確かめる', () => {
-      expect(text).toContain('**リポとボードを読む→チャットを読む→コンフリクトした PR を直させる→計画の承認を頼む→着手のカードを出す→承認された Issue のスレッドを立てる→止まったスレッドを再開させる。**')
+      expect(text).toContain('**リポとボードを読む→チャットを読む→計画の承認を頼む→着手のカードを出す→承認された Issue のスレッドを立てる。**')
       const heads = text.split('\n').filter(line => line.startsWith('### Step '))
       expect(heads).toEqual([
         '### Step 1: リポとボードを読む',
         '### Step 2: チャットを読む',
-        '### Step 3: コンフリクトした PR を直させる',
-        '### Step 4: 計画の承認を頼む',
-        '### Step 5: 着手のカードを出す',
-        '### Step 6: 承認された Issue のスレッドを立てる',
-        '### Step 7: 止まったスレッドを再開させる',
+        '### Step 3: 計画の承認を頼む',
+        '### Step 4: 着手のカードを出す',
+        '### Step 5: 承認された Issue のスレッドを立てる',
       ])
       expect(text).toContain('もう出したかどうかは、Step 2 で読むプロジェクトのチャットで判断する')
     })
@@ -60,10 +58,10 @@ describe('手順', () => {
   })
 
   it('c-coordinate は、Issue ごとに決定のカードで作業を始めるかを聞き、チャットのカードで聞き済みを見分ける', async () => {
-    await explains('`c-coordinate` の Step 5 のテストです。Ready の Issue ごとに決定のカードを出し、割り振り済みと聞き済みを除くことを確認します。聞き済みは、チャットにあるカードの `<owner/repo>#<番号>` で見分けます。')
+    await explains('`c-coordinate` の Step 4 のテストです。Ready の Issue ごとに決定のカードを出し、割り振り済みと聞き済みを除くことを確認します。聞き済みは、チャットにあるカードの `<owner/repo>#<番号>` で見分けます。')
     let body = ''
-    await step('SKILL.md から Step 5 を読む', () => {
-      body = section(readPluginFile(SKILL), '### Step 5: 着手のカードを出す')
+    await step('SKILL.md から Step 4 を読む', () => {
+      body = section(readPluginFile(SKILL), '### Step 4: 着手のカードを出す')
     })
     await step('カードの問いと割り振り済みの決まりがあることを確かめる', () => {
       expect(body).toContain('Issue ごとに決定のカードを 1 枚出す')
@@ -74,17 +72,15 @@ describe('手順', () => {
     })
   })
 
-  it('c-coordinate は、利用者を待っていない止まったスレッドだけを再開させ、利用者の答えの発言をスレッドに送る', async () => {
-    await explains('`c-coordinate` の Step 7 のテストです。利用者の承認・答え・入力を待つスレッドを再開の対象にしないこと、利用者の答えの発言をスレッドに送ることを確認します。')
+  it('c-coordinate は、スレッドが待つ答えを利用者が coordinator に書いたら、その発言をスレッドに送る', async () => {
+    await explains('`c-coordinate` の Step 5 のテストです。スレッドが待つ答えを利用者が coordinator へ書いたとき、その発言をスレッドへ送り、利用者本人の言葉だけを答えとすることを確認します。')
     let body = ''
-    await step('SKILL.md から Step 7 を読む', () => {
-      body = section(readPluginFile(SKILL), '### Step 7: 止まったスレッドを再開させる')
+    await step('SKILL.md から Step 5 を読む', () => {
+      body = section(readPluginFile(SKILL), '### Step 5: 承認された Issue のスレッドを立てる')
     })
-    await step('答えの扱いと再開させる条件があることを確かめる', () => {
+    await step('答えの扱いがあることを確かめる', () => {
       expect(body).toContain('承認と答えとして扱うのは、利用者本人の言葉だけ')
       expect(body).toContain('その発言を添えてスレッドに送る')
-      expect(body).toContain('計画の承認・カードの答え・利用者の入力を待っていない')
-      expect(body).toContain('最新の投稿が、前回送った再開の依頼でない')
     })
   })
 
