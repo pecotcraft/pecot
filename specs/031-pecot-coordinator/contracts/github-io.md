@@ -11,11 +11,14 @@ GitHub Actions だけで動く処理（`auto_*`・`review_finish`・`board_sync`
 - このスレッドでの確かめ（2026-11-26）: claude.ai のコネクタの GitHub 公式の MCP で、sandbox の Issue（pecotcraft/pecot-sandbox#632、題に `[cuj 756-m7q2]`）に書いた。クラウドのスレッドと同じく claude.ai のサーバーからつなぐ MCP
 - Phase 2 の確かめ（2026-11-26、#789）: claude.ai のコネクタを toolset ごとに 3 つ（`/x/projects`・`/insiders`・`/x/actions`）つなぎ、sandbox で動かした。操作と結果は [verification/github-io.md](../verification/github-io.md)
 - コネクタを 1 つにまとめる確かめ（2026-11-30、#983）: github/github-mcp-server の commit `1a3b6a7a9151343200f3566ac24ea5db29f7319e` の `docs/remote-server.md`（URL Path Parameters）と `docs/feature-flags.md`（Enabling a flag）
+- Copilot CLI で前提のツールを出す確かめ（2026-12-01、#985）: 端末の GitHub Copilot CLI 1.0.117 で動かした。操作と結果は [verification/github-io.md](../verification/github-io.md) の T015。
+  ツールを名前で指しても feature flag を外さないことは、github/github-mcp-server の commit `1a3b6a7a9151343200f3566ac24ea5db29f7319e` の
+  `pkg/inventory/filters.go`（`isToolEnabled`）と `pkg/github/issue_dependencies.go`（2 つのツールの `FeatureRule`）で読んだ
 
 「手」の列の値:
 
 - `公式の MCP`: GitHub MCP Server の一般のツールにある
-- `features`: `?features=issue_dependencies` で出るツール
+- `features`: features の `issue_dependencies`（claude.ai のコネクタは `?features=`、Copilot CLI は `X-MCP-Features` ヘッダー）で出るツール
 - `actions/`: 公式の MCP に無いので、`actions/` のワークフローの中で行う。スキルが `actions_run_trigger` で起動する（FR-016）
 
 claude.ai のコネクタは、全部の toolset を開く `/x/all` に features を付けた 1 本でつなぐ。
@@ -25,8 +28,20 @@ https://api.githubcopilot.com/mcp/x/all?features=issue_dependencies,mcp_apps_dis
 ```
 
 insiders は使わない。insiders は `list_*` の結果を CSV にし（`csv_output`）、チェックのツールに渡せないため。
-GitHub Copilot CLI は、組み込みの GitHub MCP の全部の toolset を `--enable-all-github-mcp-tools` で開く。
-Copilot CLI で insiders を使わずに前提のツールを出す方法は、まだ確かめていない（#985）。
+GitHub Copilot CLI の組み込みの GitHub MCP（`github-mcp-server`）には、features を渡す設定が無い。
+`--enable-all-github-mcp-tools` で全部の toolset を開いても、前提のツールは出ない。
+GitHub MCP Server は、ツールを名前で指しても feature flag を外さないので、`--add-github-mcp-tool` でも出ない。
+そこで、組み込みのサーバを止め、`/x/all` に `X-MCP-Features` ヘッダーで同じ features を渡すサーバを足す。
+
+```bash
+copilot --disable-mcp-server github-mcp-server \
+  --additional-mcp-config '{"mcpServers":{"github":{"type":"http","url":"https://api.githubcopilot.com/mcp/x/all","headers":{"X-MCP-Features":"issue_dependencies,mcp_apps_disable_form_deferral"},"tools":["*"]}}}' \
+  --mcp-github-auth github=https://api.githubcopilot.com
+```
+
+- 資格情報は、`--mcp-github-auth` で、Copilot CLI にサインインした GitHub のアカウントのものを渡す
+- claude.ai のコネクタと同じ `?features=` の URL は使えない。`--mcp-github-auth` が、query string のある URL を「The MCP endpoint must be a literal, credential-free URL on its approved origin.」で断る
+- 足すサーバの名前は `github` にする。Copilot CLI 向けの custom agent の `tools` にある `github/*` と同じ名前にするため
 
 ## 1. 公式の MCP で行う
 
@@ -56,7 +71,7 @@ Copilot CLI で insiders を使わずに前提のツールを出す方法は、�
 
 | 読み書き | 今の pecot-workflow のツール | GitHub 公式の MCP のツール | 2026-11-26 の実物 |
 |---|---|---|---|
-| 前提（blocked-by）を付ける・外す・読む | `issue_create` の `blocked_by`・`issue_block`・`issue_unblock`・`issue_show` | `issue_dependency_write`・`issue_dependency_read` | `/insiders` のコネクタで通った。前提だけを書くので、カードの `Blocked` への移動は `projects_write` で別に行う |
+| 前提（blocked-by）を付ける・外す・読む | `issue_create` の `blocked_by`・`issue_block`・`issue_unblock`・`issue_show` | `issue_dependency_write`・`issue_dependency_read` | `/insiders` のコネクタで通った。前提だけを書くので、カードの `Blocked` への移動は `projects_write` で別に行う。2026-12-01 に、Copilot CLI 1.0.117 の `X-MCP-Features` ヘッダーの形で `issue_dependency_read` が通った |
 
 ## 3. `actions/` で行う
 

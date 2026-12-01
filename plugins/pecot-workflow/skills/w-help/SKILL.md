@@ -73,6 +73,13 @@ GitHub は、公式の MCP サーバ（github-mcp-server）のツールで読み
   - `actions`: github-ops を起動して結果を読む（`actions_run_trigger`・`get_job_logs` など）
 - リモートのサーバは、全部の toolset を開く次の URL 1 本でつなぐ。手元のサーバは、`--toolsets all` と、同じ値の `--features` を渡す
   - `https://api.githubcopilot.com/mcp/x/all?features=issue_dependencies,mcp_apps_disable_form_deferral`
+- GitHub Copilot CLI は、組み込みのサーバに features を渡せない。組み込みのサーバを止め、`/x/all` に `X-MCP-Features` ヘッダーで同じ features を渡すサーバを足して起動する。`--mcp-github-auth` が query string のある URL を断るので、上の URL は使えない
+
+  ```bash
+  copilot --disable-mcp-server github-mcp-server \
+    --additional-mcp-config '{"mcpServers":{"github":{"type":"http","url":"https://api.githubcopilot.com/mcp/x/all","headers":{"X-MCP-Features":"issue_dependencies,mcp_apps_disable_form_deferral"},"tools":["*"]}}}' \
+    --mcp-github-auth github=https://api.githubcopilot.com
+  ```
 
 公式のツールが無い、または読み取りだけでつながっているときは、書かずに止める。利用者に、上の形で書き込みのできるサーバをつなぐよう伝える。
 

@@ -49,7 +49,7 @@ GitHub が実際に許した scope は、コネクタのツールからは読め
 | T012 | `update_pull_request` の `reviewers` | 通った。App が作った PR に `kouhei0831` を頼めた |
 | T013 | `actions_run_trigger`・`actions_list`・`actions_get`・`get_job_logs` | 通った。結果はログから読む（下の T013） |
 | T014 | `delete_branch_on_merge` を公式の MCP で読む | 読めなかった。試しのワークフローでは読めた（下の T014） |
-| T015 | claude.ai のコネクタと Copilot CLI の GitHub MCP | 手元の Claude Code はコネクタを OAuth で使えた。Copilot CLI は文書で読んだ（下の T015） |
+| T015 | claude.ai のコネクタと Copilot CLI の GitHub MCP | 手元の Claude Code はコネクタを OAuth で使えた。Copilot CLI は 2026-12-01 に 1.0.117 で動かした（下の T015） |
 | T016・T017 | token ごとの Actions の処理 | 下の「token ごとの結果」 |
 | T018 | 公式の MCP だけで Issue を起票から閉じる | pecot-workflow で同じ操作をした Issue と、ラベル・Issue type・Issue fields・カードの欄がそろった（下の T018） |
 
@@ -152,8 +152,49 @@ pecot-workflow の `issue_reopen` は、アーカイブを解き、`Status` の 
 - GitHub Copilot CLI 1.0.114 の `copilot --help` は、組み込みの GitHub MCP の toolset を `--add-github-mcp-toolset <toolset>`（既定の CLI の一部に足す。
   繰り返せる）で足し、`--enable-all-github-mcp-tools` で全部にすると書く。
   `copilot help config` は Insiders を設定の `githubMcpInsiders` で切り替えると書く。
-  Copilot CLI では動かしていない
-- pecot に要る toolset は、既定の toolset に `projects`・`actions` を足したものと、Insiders（前提の手）
+  この日は Copilot CLI では動かしていない。動かした結果は、下の「Copilot CLI で前提のツールを出す」
+- pecot に要る toolset は、既定の toolset に `projects`・`actions` を足したものと、features の `issue_dependencies`（前提の手）
+
+### Copilot CLI で前提のツールを出す（2026-12-01、#985）
+
+| 項目 | 値 |
+|---|---|
+| クライアント | GitHub Copilot CLI 1.0.117（devcontainer の端末。サインイン済み） |
+| 読んだ Issue | pecotcraft/pecot-sandbox#1（前提なし）・#882（前提は #881）。読むだけで、書いていない |
+
+どれも `copilot -p "<依頼>" <オプション> --allow-all-tools --output-format json` で打ち、JSONL を読んだ。
+依頼は「Issue の blocked-by を `issue_dependency_read` で読む。無ければ、issue を含むツールの名前を挙げる」。
+
+| 形 | オプション | 結果 |
+|---|---|---|
+| 組み込みのまま | `--enable-all-github-mcp-tools` | ツールは 117 で、`issue_dependency_read` は無い |
+| URL に features | `--disable-mcp-server github-mcp-server`、`url` が `https://api.githubcopilot.com/mcp/x/all?features=issue_dependencies,mcp_apps_disable_form_deferral` のサーバ `github` を `--additional-mcp-config` で足す、`--mcp-github-auth github=https://api.githubcopilot.com` | 起動の前に終了コード 1 で止まった（下のエラー） |
+| URL に features で、組み込みを上書き | 上の形で、サーバ名を `github-mcp-server` にし、`--disable-mcp-server` を外す | 同じエラーで止まった |
+| ヘッダーに features | `--disable-mcp-server github-mcp-server`、`url` が `https://api.githubcopilot.com/mcp/x/all` で `"headers":{"X-MCP-Features":"issue_dependencies,mcp_apps_disable_form_deferral"}` のサーバ `github` を足す、`--mcp-github-auth github=https://api.githubcopilot.com` | ツールは 119。`issue_dependency_read` を呼べた |
+| ヘッダーに features（ファイル） | 上の形の JSON を、`--additional-mcp-config @<ファイル>` で渡す | 上と同じ |
+
+URL に features を付けた 2 つの形のエラー:
+
+```text
+Invalid --mcp-github-auth configuration: Error: the Copilot SDK reported a failure: RPC error -32603: Request mcpSource.prepareGitHubAuth failed with message: The MCP endpoint must be a literal, credential-free URL on its approved origin.
+```
+
+`/mcp/x/all` を query string なしで渡すと通り（ツールは 117）、`/mcp/?features=issue_dependencies` は同じエラーで断られた。`--mcp-github-auth` は、query string のある URL を断る。
+
+ヘッダーの形の JSONL の抜粋:
+
+```text
+session.mcp_server_tools_loaded {"serverName":"github","toolCount":119}
+tool.execution_start {"toolName":"github-issue_dependency_read","mcpToolName":"issue_dependency_read","arguments":{"issue_number":1,"method":"get_blocked_by","owner":"pecotcraft","perPage":100,"repo":"pecot-sandbox"}}
+tool.execution_complete {"success":true,"content":"{\"issues\":[],\"pageInfo\":{\"hasNextPage\":false,\"nextPage\":0}}"}
+```
+
+- #1 の前提が空なのは実際の値で、REST の `issue_dependencies_summary` も 0 だった
+- #882 では、`issue_dependency_read` が #881 を返し、REST の `/issues/882/dependencies/blocked_by` と同じだった
+- `list_issues` の結果は JSON（`{"issues":[…]}`）で、CSV のテキストではなかった
+- 増えた 2 つのツールは `issue_dependency_read`・`issue_dependency_write`。
+  github/github-mcp-server の commit `1a3b6a7a9151343200f3566ac24ea5db29f7319e` の `pkg/github/issue_dependencies.go` で、
+  2 つのツールの `FeatureRule` がどちらも `featureEnabledRule(FeatureFlagIssueDependencies)`
 
 ## T016・T017: token ごとの結果
 
