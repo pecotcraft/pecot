@@ -18,7 +18,8 @@
 
 **Language/Version**: TypeScript（MCP のサーバ・action のスクリプト・スキルのテスト。vitest）、Markdown（`SKILL.md`・検証の記録）、GitHub Actions の YAML（`action.yml`・雛形）、JSON（マニフェスト・`mcp.json`・marketplace）
 
-**Primary Dependencies**: GitHub 公式の MCP（リモートは `https://api.githubcopilot.com/mcp/x/all?features=issue_dependencies,mcp_apps_disable_form_deferral` の 1 本）、
+**Primary Dependencies**: GitHub 公式の MCP（リモートは `https://api.githubcopilot.com/mcp/x/all?features=issue_dependencies,mcp_apps_disable_form_deferral` の 1 本。
+Copilot CLI は `/x/all` に `X-MCP-Features` ヘッダーで同じ features を渡す）、
 GitHub Actions の JavaScript の action（`runs.using: node24`、rollup でまとめた `dist/`）、claude.ai のプラグイン（Add marketplace）、Claude Code のプラグインの同期（`<name>@synced`）
 
 **Storage**: なし。検証の記録は `specs/031-pecot-coordinator/verification/` に Markdown で置く
