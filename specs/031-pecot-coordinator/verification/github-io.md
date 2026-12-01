@@ -187,7 +187,35 @@ Invalid --mcp-github-auth configuration: Error: the Copilot SDK reported a failu
 組み込みを上書きする形が URL に features のときに断られたのは、URL の query string のためで、サーバ名のためではない。
 契約と w-help には、custom agent にもツールが渡る、組み込みを上書きする形を書いた。
 
-ヘッダーの形の JSONL の抜粋:
+組み込みを上書きする形（契約と w-help に書いた形）の JSONL の抜粋。#882 を読んだ:
+
+```text
+session.mcp_server_status_changed {"serverName":"github-mcp-server","status":"connected","configSource":"user"}
+session.mcp_server_tools_loaded {"serverName":"github-mcp-server","toolCount":119}
+tool.execution_start {"mcpToolName":"issue_dependency_read","arguments":{"method":"get_blocked_by","issue_number":882,"owner":"pecotcraft","page":1,"perPage":100,"repo":"pecot-sandbox"}}
+tool.execution_complete {"success":true,"content":"{\"issues\":[{\"number\":881,…,\"state\":\"CLOSED\",…}],\"pageInfo\":{\"hasNextPage\":false,\"nextPage\":0}}"}
+```
+
+- `configSource` が `user` で、組み込みのサーバが、足した設定で上書きされた
+- debug ログのツールの一覧に、`github-mcp-server-issue_dependency_read`・`github-mcp-server-issue_dependency_write` の両方があった
+
+同じ形に `--agent pecot-w:w-plan-reviewer` を足した JSONL の抜粋:
+
+```text
+subagent.selected {"agentName":"pecot-w:w-plan-reviewer","tools":[…,"github/*"]}
+tool.execution_start {"toolName":"github-mcp-server-issue_dependency_read","arguments":{"issue_number":882,"method":"get_blocked_by","owner":"pecotcraft","repo":"pecot-sandbox"}}
+tool.execution_complete {"success":true, … "issues":[{"number":881, …}]}
+```
+
+- debug ログで、agent に渡ったツールに `github-mcp-server-` のものが 119 あった。別の名前 `github` で足した形では 0 だった
+
+この形で `issue_dependency_read` を呼んだ 6 回のうち、1 回目だけがサーバのエラーで失敗した。同じコマンドを打ち直した 3 回は、どれも通った。
+
+```text
+MCP server 'github-mcp-server': McpError: MCP error -32020: header mismatch: missing Mcp-Param-owner header for parameter "owner"
+```
+
+別の名前 `github` で足した形（最初の確かめ）の JSONL の抜粋。#1 を読んだ:
 
 ```text
 session.mcp_server_tools_loaded {"serverName":"github","toolCount":119}
