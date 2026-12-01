@@ -12,6 +12,8 @@ when_to_use: "pecot を新しいプロジェクトで使い始めたい、ボー
 
 前提: GitHub の公式の MCP サーバが、書き込みのできる形でつながっている。つなぎ方は [w-help](../w-help/SKILL.md) の「公式の MCP をつなぐ」にある。
 
+利用者に聞く・承認を頼む・返事を待つ手順は、決定のカードで聞く。出し方は [利用者に聞く](../w-help/references/ask-user.md) のとおりにする。
+
 ## 手順
 
 ### Step 1: 既存設定を探す
@@ -36,7 +38,7 @@ when_to_use: "pecot を新しいプロジェクトで使い始めたい、ボー
 
 有効にしたら、Step 3 へ進む前に、ボードに `pecot-lane` があるかを見る。
 
-1. 読んだ `fields` に `pecot-lane` が無ければ、ボードを領域のレーンで分けるかを利用者に聞く
+1. 読んだ `fields` に `pecot-lane` が無ければ、決定のカードで、ボードを領域のレーンで分けるかを聞く（選択肢例: 分ける・分けない）
    - 分けるなら、Step 2 と同じく `lanes` の値を決め、Step 2 の「欄とビューを作る」の手順で `pecot-lane` を足す
    - 欄を足したら、`project_activate` を読み直した `fields` で呼び直す
 2. `pecot-lane` があれば、聞かずに Step 3 へ進む
@@ -52,7 +54,7 @@ node <このスキルの base directory>/scripts/detect-sibling-config.cjs
 | 出力 | 対処 |
 |---|---|
 | `MATCH: <パス>` | そのファイルをコピーする |
-| `複数見つかりました` と、パスの一覧 | AskUserQuestion でどれを使うかを選ばせ、選んだファイルをコピーする |
+| `複数見つかりました:` と、パスの一覧 | 決定のカードでどれを使うかを選ばせ、選んだファイルをコピーする。候補が 4 つを超えるときは、一覧を返信に書き、推奨の 3 つと「ほかを言葉で答える」を選択肢にする |
 | `兄弟リポに一致する設定ファイルが見つかりませんでした` | パターン 3 へ |
 | `ERROR:` で始まる行 | その行の理由を利用者に伝え、パターン 3 へ |
 
@@ -67,9 +69,9 @@ cp <出力のパス> .pecot/config/projects/
 
 ### Step 2: プロジェクト新規作成
 
-AskUserQuestion でプロジェクト名を質問する。
+決定のカードでプロジェクト名を聞く。推奨の名前と「言葉で答える」を選択肢にする。
 
-続けて、AskUserQuestion でボードを分ける領域（`lanes` の値）を決める。
+続けて、決定のカードでボードを分ける領域（`lanes` の値）を決める。推奨の値と「言葉で答える」を選択肢にする。
 
 - 値は、作業を分けたい単位（プラグイン・チーム・サービスなど）にする
 - 候補は、カレントリポのディレクトリの分け方（`plugins/` `packages/` `services/` などの下の名前）から挙げる
@@ -79,7 +81,7 @@ AskUserQuestion でプロジェクト名を質問する。
 
 1. owner と、その種類（組織または個人。`owner_type`）を決める。カレントリポの owner を既定にする
 2. `projects_list`（`list_projects`）で、同じ owner のボードを全ページ読む
-3. pecot-workflow の MCP ツール `project_check` に、読んだボード（`reads.projects`）を渡す。`method: "create"`・`owner`・`owner_type`・`title`（プロジェクト名）も渡す。`problems` が返ったら、利用者に示して名前を決め直す
+3. pecot-workflow の MCP ツール `project_check` に、読んだボード（`reads.projects`）を渡す。`method: "create"`・`owner`・`owner_type`・`title`（プロジェクト名）も渡す。`problems` が返ったら、問題を示し、決定のカードで名前を聞き直す。推奨の名前と「言葉で答える」を選択肢にする
 4. `projects_write`（`create_project`）で、同じ `owner`・`owner_type`・`title` のボードを作る。結果の `number` を控える
 
 #### 欄とビューを作る
@@ -87,12 +89,12 @@ AskUserQuestion でプロジェクト名を質問する。
 欄とビューは、github-ops の `project-fields`・`project-view` で書く。手順は [github-ops で書く](../w-help/references/github-ops.md)。
 
 1. カレントリポに `pecot-github-ops.yml` があるかを、pecot-workflow の MCP ツール `workflow_doctor`（`name: "github-ops"`）で見る
-   - 無ければ、`workflow_install`（`name: "github-ops"`）で置く。App の variable と secret の登録と、既定のブランチへの取り込みを利用者に頼み、終わるまで待つ。要るものは、雛形の先頭のコメントと [github-ops で書く](../w-help/references/github-ops.md) にある
+   - 無ければ、`workflow_install`（`name: "github-ops"`）で置く。App の variable と secret の登録と、既定のブランチへの取り込みを利用者に頼む。頼んだ後、決定のカードで終えたかを聞いて待つ（選択肢例: 終えた・後で行う）。要るものは、雛形の先頭のコメントと [github-ops で書く](../w-help/references/github-ops.md) にある
    - github-ops が扱うのは、リポと同じ組織のボードだけになる。個人のアカウントのボードは、3 の `problems` に挙がった欄と選択肢を、利用者に GitHub の画面で足してもらう
 2. `projects_list`（`list_project_fields`）で、ボードの欄を読む
 3. `project_check` に、`method: "fields"`・`owner`・`project`（ボードの番号）・`lanes` と、読んだ欄（`reads.fields`）を渡す
    - `problems` に挙がった欄と選択肢を、github-ops の `project-fields` の `changes` の形で組み立て、`changes` に入れて通し直す。`problems` が空になるまで繰り返す
-   - `deletable` の欄は、利用者が消すと決めたときだけ `changes` に入れる。消すと、その欄の値がすべてのカードから消える
+   - `deletable` の欄は、決定のカードで消すかを聞き、消すと決まったときだけ `changes` に入れる。消すと、その欄の値がすべてのカードから消える
 4. github-ops の `project-fields` を、`params` に `project` と、通した `changes` を入れて起動する
 5. `lanes` を決めたときは、github-ops の `project-view` を、`params` を次の形にして起動する。結果の `url` を Step 4 で示す
 
@@ -111,11 +113,11 @@ AskUserQuestion でプロジェクト名を質問する。
 概略フロー:
 
 1. 現状確認: pecot-workflow の MCP ツール `project_get`（`key: "aggregation_repo"`）
-2. AskUserQuestion Q1 で方針を選択: 使わない / 既存リポを指定（推奨） / 新規リポを作成 / 現状維持（既設定時のみ）
+2. 決定のカードの Q1 で方針を選択: 使わない / 既存のリポ（推奨） / 新しく作る / 今のまま（既設定時のみ）
 3. 選択に応じて集約リポを設定（既存リポ指定 / 新規リポ作成 / スキップ）
 4. `project_get`（`key: "aggregation_repo"`）で設定値を再確認
 
-AskUserQuestion Q1/Q2a/Q2b の仕様・新規リポ作成の手順・`yes: true` 上書きの使い方は [集約リポ設定の詳細](references/aggregation-repo.md) を参照。
+決定のカードの Q1/Q2a/Q2b の仕様・新規リポ作成の手順・`yes: true` 上書きの使い方は [集約リポ設定の詳細](references/aggregation-repo.md) を参照。
 
 ### Step 4: リポの登録と動作確認
 
@@ -125,7 +127,7 @@ pecot-workflow の MCP ツール `project_get` を `key` を省いて呼び、`r
 
 無ければ、次の順に登録する。
 
-1. 開発ブランチ（PR のマージ先）を決める。リポの既定のブランチを既定にし、違うときだけ AskUserQuestion で聞く
+1. 開発ブランチ（PR のマージ先）を決める。リポの既定のブランチを既定にし、違うときだけ決定のカードで聞く。推奨の値と「言葉で答える」を選択肢にする
 2. pecot-workflow の MCP ツール `project_link` を、`repo`（`<owner/repo>`）と `develop_branch` で呼ぶ。設定ファイルにリポが入る
 3. github-ops の `project-link` を、`params` に `project` と `repo`（`<owner/repo>`）を入れて起動する。手順は [github-ops で書く](../w-help/references/github-ops.md)
    - `project` はボードの番号で、`project_link` の結果の `projectNumber` を入れる
@@ -165,7 +167,7 @@ PR を作ると GitHub Actions の上で w-review のレビューを回すワー
    - そのときは、後から `workflow_install`・`workflow_doctor` で入れられることと、[自動レビューのワークフロー](../w-help/references/review-workflow.md) を案内する
 2. その `state` が `missing` でなければ、聞かずに `items` を示して Step 6 へ進む
    - `workflow template review` の項目が `outdated` なら、`workflow_install` の `force: true` で更新できることを添える
-3. `missing` なら、AskUserQuestion で「カレントリポ `<owner/repo>` に自動レビューを入れるか」を聞く。入れないなら、何もせずに Step 6 へ進む
+3. `missing` なら、決定のカードで「カレントリポ `<owner/repo>` に自動レビューを入れるか」を聞く（選択肢例: 入れる・入れない）。入れないなら、何もせずに Step 6 へ進む
 4. 入れるなら、pecot-workflow の MCP ツール `workflow_install`（`name: "review"`）で雛形を置く
 5. 利用者が画面で行う設定を、次の順に示す
    1. Claude の GitHub App をリポに入れる
@@ -175,9 +177,9 @@ PR を作ると GitHub Actions の上で w-review のレビューを回すワー
    詳しい手順と運用は、[自動レビューのワークフロー](../w-help/references/review-workflow.md) にあることを示す
 
    同じ認証で、引き継ぎのワークフローも `workflow_install`（`name: "handoff"`）で入れられることを 1 行で添える。マージした結果を Epic に書くもので、[引き継ぎのワークフロー](../w-help/references/handoff-workflow.md) を示す
-6. 設定の順を示したら、このターンを終えて利用者の返事を待つ。Step 6 へは進まない
-7. 後で設定すると答えたら、`workflow_doctor` を呼ばずに、後から `workflow_doctor`（`name: "review"`）で確かめられることを添えて Step 6 へ進む
-8. 利用者が設定を終えたら、`workflow_doctor` で確かめる。`items` のうち `state` が `missing` か `outdated` の項目の `name` を示す。`skipped` は足りないと数えない
+6. 設定の順を示したら、決定のカードで設定を終えたかを聞き、手番を終えて答えを待つ（選択肢例: 設定した・後で行う）。Step 6 へは進まない
+7. 後で行うと答えたら、`workflow_doctor` を呼ばずに、後から `workflow_doctor`（`name: "review"`）で確かめられることを添えて Step 6 へ進む
+8. 設定したと答えたら、`workflow_doctor` で確かめる。`items` のうち `state` が `missing` か `outdated` の項目の `name` を示す。`skipped` は足りないと数えない
 9. 足りないものが無ければ、既定のブランチへ入れるまで動かないことを添えて、Step 6 へ進む
 
 ### Step 6: 古い雛形を置き換える

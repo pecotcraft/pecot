@@ -6,7 +6,7 @@
 
 pecot-workflow の MCP ツール `project_list` を使う。
 
-設定があれば、AskUserQuestion でどの設定を使うか確認する。設定ファイルの owner と番号のボードを、公式の MCP で読む。
+設定が複数あれば、決定のカードでどの設定を使うかを聞く。候補が 4 つを超えるときは、一覧を返信に書き、推奨の 3 つと「ほかを言葉で答える」を選択肢にする。設定ファイルの owner と番号のボードを、公式の MCP で読む。
 `projects_get` の `get_project` と、`projects_list` の `list_project_fields`・`list_project_views` を使う。
 pecot-workflow の MCP ツール `project_activate` に、設定の名前（`project`）と読んだ結果（`reads`）を渡して有効にし、Step 3 へ進む。
 
@@ -16,9 +16,9 @@ SKILL.md の Step 1 のとおり、スキルの `scripts/detect-sibling-config.c
 
 ## 3. GitHub 上に pecot の欄を持つボードあり
 
-AskUserQuestion でホスト・オーナーを確認してから、公式の MCP の `projects_list`（`list_projects`）で、そのオーナーのボードを全ページ読む。
+決定のカードでホストとオーナーを聞く。推奨の値と「言葉で答える」を選択肢にする。答えを受けてから、公式の MCP の `projects_list`（`list_projects`）で、そのオーナーのボードを全ページ読む。
 
-ボードごとに `projects_list`（`list_project_fields`）で欄を読み、`pecot-status` の欄があるボードを AskUserQuestion で選択させる。
+ボードごとに `projects_list`（`list_project_fields`）で欄を読み、`pecot-status` の欄があるボードを決定のカードで選ばせる。候補が 4 つを超えるときは、一覧を返信に書き、推奨の 3 つと「ほかを言葉で答える」を選択肢にする。
 選んだボードを `projects_get`（`get_project`）と `projects_list`（`list_project_views`）でも読む。
 `project_activate` に、番号（`project: "<番号>"`）・`host`・`owner`・`owner_type` と、読んだ結果（`reads`）を渡して有効にする。
 

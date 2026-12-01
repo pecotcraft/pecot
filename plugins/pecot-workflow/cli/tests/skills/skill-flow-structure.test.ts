@@ -1,6 +1,6 @@
 /* eslint-disable security/detect-non-literal-fs-filename -- 確かめるのはプラグイン内のリンク先のみ */
 // w-active・w-quick・w-review・w-pr・w-issueize・w-breakdown の手順（Step の順序と見出し）が崩れていないことを確かめる。
-import { existsSync } from 'node:fs'
+import { existsSync, readdirSync } from 'node:fs'
 import path from 'node:path'
 
 import { describe, expect, it } from 'vitest'
@@ -188,11 +188,11 @@ describe('w-active の手順', () => {
     })
   })
 
-  it('Step 1 は、着手できる Issue だけを表で表示する', async () => {
-    await explains('`w-active` の Step 1 のテストです。着手できる Issue だけを表で利用者に表示し、`AskUserQuestion` は使わないと書かれていることを確認します。')
-    await step('Step 1 は、着手できる Issue だけを表で表示することを確かめる', () => {
+  it('Step 1 は、着手できる Issue だけを表で表示し、どれに着手するかを決定のカードで聞く', async () => {
+    await explains('`w-active` の Step 1 のテストです。着手できる Issue だけを表で利用者に表示し、どれに着手するかを決定のカードで聞くと書かれていることを確認します。')
+    await step('Step 1 は、表で示した後に決定のカードで聞くことを確かめる', () => {
       expect(text).toContain('着手できる Issue だけを、次の表で利用者に示す')
-      expect(text).toContain('AskUserQuestion は使わない')
+      expect(text).toContain('表の後に、どれに着手するかを決定のカードで聞く')
     })
   })
 
@@ -1098,10 +1098,10 @@ describe('w-breakdown の手順', () => {
   })
 
   it('スタック不可の行の理由が空のときは、ユーザーに質問し、答えを main が理由のセルに書く', async () => {
-    await explains('`w-breakdown` の前提の表を確認する Step のテストです。スタック不可の行の理由が空の場合に、エージェントが理由を作成せず、ユーザーの答えを `main` が理由のセルにそのまま書き、tasks の工程はやり直さないと書かれていることを確認します。')
+    await explains('`w-breakdown` の前提の表を確認する Step のテストです。スタック不可の行の理由が空の場合に、理由を決定のカードで聞き、ユーザーの答えを `main` が理由のセルにそのまま書くと書かれていることを確認します。')
     const body = await step('前提の表を確かめる Step の本文を取り出す', () => sectionBody(text, checkStep()))
     await step('スタック不可の行の理由が空のときは、ユーザーに質問し、答えを main が理由のセルに書くことを確かめる', () => {
-      for (const word of ['開発ブランチに入っていないと進められない訳をユーザーに確かめる', 'エージェントが理由を作らない', 'ユーザーが答えた文を、main がその行の `理由` のセルにそのまま書く', 'tasks の工程はやり直さない', 'やり直しの回数に数えない']) expect(body).toContain(word)
+      for (const word of ['開発ブランチに入っていないと進められない訳を、決定のカードで聞く', 'エージェントが理由を作らない', 'ユーザーが答えた文を、main がその行の `理由` のセルにそのまま書く', 'tasks の工程はやり直さない', 'やり直しの回数に数えない']) expect(body).toContain(word)
       expect(body).not.toContain('main に入っていない')
     })
   })
@@ -1114,10 +1114,10 @@ describe('w-breakdown の手順', () => {
   })
 
   it('analyze の案内は、確認の Step の承認の文より後ろにある', async () => {
-    await explains('`w-breakdown` の前提の表を確認する Step のテストです。`/speckit.analyze` の案内が、`AskUserQuestion` による承認の文より後ろに書かれていることを確認します。')
+    await explains('`w-breakdown` の前提の表を確認する Step のテストです。`/speckit.analyze` の案内が、決定のカードによる承認の文より後ろに書かれていることを確認します。')
     const { body, approval } = await step('確認の Step の本文と承認の文の位置を取り出す', () => {
       const body = sectionBody(text, checkStep())
-      const approval = body.indexOf('AskUserQuestion')
+      const approval = body.indexOf('決定のカードで Step 7 と同じ承認 3 択')
       return { body, approval }
     })
     await step('analyze の案内は、確認の Step の承認の文より後ろにあることを確かめる', () => {
@@ -1298,6 +1298,41 @@ describe('前提の種類を決める文', () => {
     await step('issue-flow-rules の merge の説明は、プラグインをスタック不可の例に挙げないことを確かめる', () => {
       expect(line).toBeDefined()
       expect(line).not.toContain('プラグイン')
+    })
+  })
+})
+
+function skillDocuments(): readonly string[] {
+  return readdirSync(path.join(pluginRoot, 'skills'), { recursive: true, encoding: 'utf8' })
+    .filter(name => name.endsWith('.md'))
+    .map(name => path.posix.join('skills', name.split(path.sep).join('/')))
+}
+
+describe('利用者に聞く手', () => {
+  // ツールを拒む一覧を書く参照と、CUJ の流し方を書く参照は、聞く手順でないので除く
+  const ASK_TOOL_ALLOWED = new Set(['skills/w-help/references/handoff-workflow.md', 'skills/w-help/references/cuj-run.md'])
+  const ASIDE_WORDS = ['地の文で尋ね', '地の文で頼む', 'ユーザーに確認', '判断を仰ぐ']
+
+  it('スキルの Markdown に、AskUserQuestion と決定のカード以外の聞き方が残らない', async () => {
+    await explains('スキルの手順で利用者に聞く手のテストです。`skills` の下の Markdown に、`AskUserQuestion` と、地の文で聞く言い回しが存在しないことを確認します。ツールを拒む一覧と CUJ の流し方を書く参照は除きます。')
+    const documents = await step('skills の下の Markdown を集める', () => skillDocuments())
+    await step('AskUserQuestion と地の文で聞く言い回しが無いことを確かめる', () => {
+      expect(documents.length).toBeGreaterThan(0)
+      const found = documents.flatMap((relative) => {
+        const body = readPluginFile(relative)
+        const words = ASK_TOOL_ALLOWED.has(relative) ? ASIDE_WORDS : ['AskUserQuestion', ...ASIDE_WORDS]
+        return words.filter(word => body.includes(word)).map(word => `${relative}: ${word}`)
+      })
+      expect(found).toEqual([])
+    })
+  })
+
+  it('聞く手順を持つスキルは、SKILL.md から参照「利用者に聞く」を指す', async () => {
+    await explains('スキルの手順で利用者に聞く手のテストです。利用者に聞く手順を持つスキルの `SKILL.md` が、参照 `ask-user.md` へのリンクを持つことを確認します。')
+    const skills = ['w-active', 'w-quick', 'w-pr', 'w-breakdown', 'w-onboarding', 'w-ready', 'w-backlog', 'w-issueize']
+    await step('各 SKILL.md に ask-user.md へのリンクがあることを確かめる', () => {
+      const missing = skills.filter(name => !readSkill(name).includes('](../w-help/references/ask-user.md)'))
+      expect(missing).toEqual([])
     })
   })
 })

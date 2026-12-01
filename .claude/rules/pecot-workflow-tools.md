@@ -12,7 +12,7 @@ paths:
 スキルが作る Issue・PR・コメントの本文の雛形は、`plugins/pecot-workflow/cli/templates/<種別>/<名前>.<ext>` に置きます。スキル（`plugins/pecot-workflow/skills/*/`）には置きません。
 MCP サーバは、雛形を `pecot-template://<種別>/<名前>` の resource として出します。スキルは resource を読んで作業ファイルに写し、書き込んでから、そのパスを投稿のツールに渡します。
 
-雛形の定義元を 1 か所にするための決まりです。対話（AskUserQuestion）を伴う雛形でも、雛形は `cli/templates/` に置き、対話はスキルが受け持ちます。
+雛形の定義元を 1 か所にするための決まりです。利用者に聞く対話を伴う雛形でも、雛形は `cli/templates/` に置き、対話はスキルが受け持ちます。
 
 | 置き場所 | 置くもの |
 |:---|:---|
