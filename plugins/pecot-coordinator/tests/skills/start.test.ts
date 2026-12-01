@@ -136,8 +136,8 @@ describe('スレッドのヘルスチェック', () => {
 })
 
 describe('巡回の設定', () => {
-  it('c-patrol は、巡回の設定のしかたを references に持ち、間隔とプロンプトの値を決める', async () => {
-    await explains('`c-patrol` の references の「巡回の予定タスク」のテストです。SKILL.md からのリンクがあり、間隔の既定が 1 時間で、プロンプトが c-patrol を呼ぶ 1 文であることを確認します。')
+  it('c-patrol は、巡回の設定のしかたを references に持ち、時刻とプロンプトの値を決める', async () => {
+    await explains('`c-patrol` の references の「巡回の予定タスク」のテストです。SKILL.md からのリンクがあり、既定の時刻が 10 時から翌 2 時までの毎時で、プロンプトが c-patrol を呼ぶ 1 文であることを確認します。')
     let text = ''
     let reference = ''
     await step('SKILL.md と references を読む', () => {
@@ -146,8 +146,8 @@ describe('巡回の設定', () => {
     })
     await step('リンクと値を確かめる', () => {
       expect(text).toContain('(references/patrol-trigger.md)')
-      expect(reference).toContain('指定が無ければ 1 時間')
-      expect(reference).toContain('24 を割り切る時間（1・2・3・4・6・8・12 時間）だけ')
+      expect(reference).toContain('利用者の時間帯で、10 時から翌 2 時までの毎時')
+      expect(reference).toContain('`CRON_TZ=<利用者の IANA の時間帯> 53 0,1,10-23 * * *`')
       expect(reference).toContain(PROMPT)
     })
   })
