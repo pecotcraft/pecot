@@ -844,9 +844,11 @@ def test_lane_that_runs_template_eslint_plugins_builds_them_first(
         assert _SLIDEV_BUILD in resolved_targets[project_target]["dependsOn"]
 
 
-@allure.title("pecot-visual:test-cli の inputs は、deck の lint の設定と plugin のソースだけを含む")
+@allure.title(
+    "pecot-visual:test-cli の inputs は、deck の lint の設定と plugin のソースと THEME.md だけを含む"
+)
 def test_cli_test_inputs_take_the_deck_lint_files_but_not_the_layouts(nx_bin: Path) -> None:
-    """`assets/slidev` のうち、`pecot-visual:test-cli` の inputs に含まれるファイルのテストです。`deck-lint` の設定と eslint plugin のソースは含まれ、`templates/` のレイアウトや plugin のテストは含まれないことを確認します。"""
+    """`assets/slidev` のうち、`pecot-visual:test-cli` の inputs に含まれるファイルのテストです。`deck-lint` の設定と eslint plugin のソースと `THEME.md` は含まれ、`templates/` のレイアウトや plugin のテストは含まれないことを確認します。"""
     with allure.step("cli の test の inputs から slidev のファイルを集める"):
         files = [
             f
@@ -860,8 +862,9 @@ def test_cli_test_inputs_take_the_deck_lint_files_but_not_the_layouts(nx_bin: Pa
         assert _SLIDEV + "deck-lint.config.js" in files
         assert _SLIDEV + "deck-lint.env.config.js" in files
         assert _SLIDEV + "scripts/eslint/slidev-pages-lint/index.ts" in files
+        assert _SLIDEV + "THEME.md" in files
         assert not [f for f in files if f.startswith(_SLIDEV + "templates/")]
-        # pecotvPluginTestGlobals の package.json / .npmrc を除くと、残るのは eslint 設定・plugin ソースだけ。
+        # pecotvPluginTestGlobals の package.json / .npmrc を除くと、残るのは eslint 設定・plugin ソース・THEME.md だけ。
         others = [
             f
             for f in files
@@ -870,11 +873,12 @@ def test_cli_test_inputs_take_the_deck_lint_files_but_not_the_layouts(nx_bin: Pa
             not in {
                 _SLIDEV + "deck-lint.config.js",
                 _SLIDEV + "deck-lint.env.config.js",
+                _SLIDEV + "THEME.md",
             }
             and not f.startswith(_SLIDEV + "scripts/eslint/")
         ]
         assert not others, (
-            f"cli の test の inputs に eslint 設定・plugin ソース以外が入っている: {others[:5]}"
+            f"cli の test の inputs に eslint 設定・plugin ソース・THEME.md 以外が入っている: {others[:5]}"
         )
         in_tests = [f for f in files if "/tests/" in f]
         assert not in_tests, f"eslint plugin のテストが inputs に入っている: {in_tests[:3]}"
