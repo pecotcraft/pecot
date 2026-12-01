@@ -28,11 +28,7 @@ screenshot: ""
 - screenshot: 画像を Summary に入れたら空のまま。入れないなら、入れない理由を `"..."` で囲んで書く
   - 例: `"CLI の内部の整理だけで、画面・生成する Markdown・出力の文は変わらない"`
 - title: `"type(scope): #ISSUE タイトル"` の形で `"..."` で囲む（囲まないと ` #ISSUE` 以降が YAML のコメントになる）。type は feat / fix / docs / chore / refactor / test / ci / build / perf / revert
-- title の scope（nx を使うリポ = config の `release_type` が `nx`）: 変更した nx プロジェクトの scope
-  - scope は、プロジェクトの `project.json` の `tags` にある `scope:<名前>` の値。tag が無ければプロジェクト名
-  - 複数は空白なしの `,` 区切り。どのプロジェクトにも属さないファイルがあれば `repo` を加える（`.nx/version-plans/` は数えない）
-  - 食い違うと、`pr_check` が期待する scope を示す
-- title の scope（nx を使わないリポ）: 付けない（`type: #ISSUE タイトル`）
+- title の scope: リポの決まりがあれば従う。無ければ付けない（`type: #ISSUE タイトル`）
 
 例:
 

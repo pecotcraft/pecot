@@ -10,7 +10,7 @@ export const TOOL_HINT_COMMANDS: readonly HintCommandShape[] = [
   { name: 'project_list', inputs: ['repo', 'directory'] },
   { name: 'project_check', inputs: ['method', 'owner', 'owner_type', 'title', 'project', 'changes', 'lanes', 'reads', 'repo', 'directory'] },
   { name: 'project_activate', inputs: ['project', 'owner', 'owner_type', 'host', 'reads', 'repo', 'directory'] },
-  { name: 'project_link', inputs: ['repo', 'develop_branch', 'release_branch', 'changelog_file', 'package', 'clear_packages', 'release_type', 'directory'] },
+  { name: 'project_link', inputs: ['repo', 'develop_branch', 'release_branch', 'directory'] },
   { name: 'project_get', inputs: ['key', 'repo', 'directory'] },
   { name: 'project_set', inputs: ['key', 'value', 'yes', 'repo', 'directory'] },
   { name: 'project_unset', inputs: ['key', 'repo', 'directory'] },
@@ -36,7 +36,7 @@ export const ACTION_HINT_COMMANDS: readonly HintCommandShape[] = [
   { name: 'board_sync', inputs: ['project', 'dry_run'] },
   { name: 'review_finish', inputs: ['pr', 'job_status', 'execution_file', 'since', 'review_outcome', 'review_conclusion', 'review_has_token'] },
   { name: 'tracker_sync', inputs: ['source', 'surface_file', 'project', 'dry_run'] },
-  { name: 'release_check', inputs: ['version', 'package', 'project', 'log_file'] },
+  { name: 'release_check', inputs: ['project', 'log_file'] },
 ]
 
 /**

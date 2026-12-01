@@ -1,8 +1,5 @@
-// pr_check・pr_restack が使う、手元の git と nx の読み取り。GitHub を読まない
-import { statSync } from 'node:fs'
-import path from 'node:path'
-
-import { effectiveReleaseType, findRepository, getDevelopBranch } from '@pecot/workflow-core/domain/config.js'
+// pr_check・pr_restack が使う、手元の git の読み取り。GitHub を読まない
+import { getDevelopBranch } from '@pecot/workflow-core/domain/config.js'
 import type { ProjectConfig } from '@pecot/workflow-core/domain/config.js'
 import { InvalidValueError } from '@pecot/workflow-core/domain/errors.js'
 import { parseRemoteUrl } from '@pecot/workflow-core/domain/git-url.js'
@@ -20,7 +17,6 @@ import { commandHint, hinted, joinHinted } from '@pecot/workflow-core/commands-s
 import type { HintedText } from '@pecot/workflow-core/commands-shared/command-hint.js'
 import { stopWith } from '@pecot/workflow-core/commands-shared/command-stop.js'
 import type { Output } from '@pecot/workflow-core/commands-shared/output.js'
-import { changedFiles, expectedScope, nxProjects, parseTitleScope } from '../infra/nx-scope.js'
 import { readRemoteLocations } from '../infra/remote-config.js'
 import { readBaseRecordAt } from '../infra/state-store.js'
 import { readRestackDecision } from './restack-reading.js'
@@ -104,87 +100,6 @@ export function readHeadBase(directory: string, head: string, out: Readonly<Outp
     hinted`if ${head} was restacked by hand, rewrite the record with: ${commandHint(RESTACK_PATH)}`,
     'otherwise, check the PR in the work directory where session_start wrote .pecot/state/.pecot-base for the branch',
   ]), 'git-unresolved')
-}
-
-// タイトルの scope
-
-/**
-スタックした base のときの題の scope の差分の起点。記録のコミット（親 PR がマージ済みのとき）か、親ブランチ（開いている間）
-*/
-export type StackedScope = { readonly sha: string } | { readonly branch: string }
-
-interface ScopeTarget {
-  readonly toplevel: string
-  /**
-  変更したファイルを求める差分の起点
-  */
-  readonly from: string
-}
-
-// Python の Path.is_file() と同じく、stat の失敗は「無い」と扱う
-function isRegularFile(file: string): boolean {
-  try {
-    // eslint-disable-next-line security/detect-non-literal-fs-filename -- git の toplevel の下の nx.json
-    return statSync(file).isFile()
-  }
-  catch {
-    return false
-  }
-}
-
-// scope を nx のプロジェクトと比べる対象か。release_type が nx で、base が develop かスタックした base で、remote と作業ツリーが対象に合うときだけ。
-// 親 PR を squash でマージした後は、開発ブランチとの差分が親ブランチのファイルも含むので、記録のコミットから比べる
-function nxScopeTarget(query: Readonly<TitleScopeQuery>): ScopeTarget | undefined {
-  const { config, location, base, directory, stacked } = query
-  const configured = findRepository(config, location.owner, location.repository)
-  if (configured === undefined || effectiveReleaseType(configured) !== 'nx' || (stacked === undefined && base !== getDevelopBranch(config, location.owner, location.repository))) return undefined
-  const found = primaryRemote(directory)
-  const remote = found?.location
-  const isSameRepository = remote?.owner.toLowerCase() === location.owner.toLowerCase() && remote.repository.toLowerCase() === location.repository.toLowerCase()
-  if (found === undefined || !isSameRepository) return undefined
-  const toplevel = gitToplevel({ cwd: directory })
-  if (toplevel === undefined || !isRegularFile(path.join(toplevel, 'nx.json'))) return undefined
-  if (stacked === undefined) return { toplevel, from: `${found.name}/${base}` }
-  return { toplevel, from: 'sha' in stacked ? stacked.sha : `${found.name}/${stacked.branch}` }
-}
-
-export interface TitleScopeQuery {
-  readonly config: ProjectConfig
-  readonly location: RepositoryReference
-  readonly title: string
-  readonly base: string
-  /**
-  差分を求める git の参照。fork の head（`owner:branch`）ではブランチ名の部分
-  */
-  readonly headBranch: string
-  readonly directory: string
-  readonly stacked: StackedScope | undefined
-}
-
-export interface TitleScopeMismatch {
-  readonly expected: readonly string[]
-  /**
-  題の scope。無ければ undefined
-  */
-  readonly given: readonly string[] | undefined
-}
-
-/**
-題の scope が、変更した nx のプロジェクトの scope と食い違えば、期待する scope を返す。比べる対象でないか、合えば undefined
-*/
-export async function titleScopeMismatch(query: Readonly<TitleScopeQuery>, out: Readonly<Output>): Promise<TitleScopeMismatch | undefined> {
-  const target = nxScopeTarget(query)
-  if (target === undefined) return undefined
-  const projects = await nxProjects(target.toplevel, { signal: out.signal })
-  const files = projects === undefined ? undefined : changedFiles(target.toplevel, target.from, query.headBranch)
-  if (projects === undefined || files === undefined) {
-    out.warning('cannot read nx projects or the diff; skipped the PR title scope check')
-    return undefined
-  }
-  const expected = expectedScope(files, projects)
-  if (expected.length === 0) return undefined
-  const given = parseTitleScope(query.title)
-  return given !== undefined && new Set(given).size === new Set(expected).size && given.every(scope => expected.includes(scope)) ? undefined : { expected, given }
 }
 
 // preflight

@@ -39,10 +39,10 @@ export function extractClosingIssueNumbers(body: string, repository: Readonly<Re
 }
 
 /**
-リリース PR か。release テンプレート、または develop から release への PR
+リリース PR か。develop から release への PR
 */
-export function isReleasePullRequest(template: string, base: string, head: string | undefined, developBranch: string | undefined, releaseBranch: string | undefined): boolean {
-  return template === 'release' || (releaseBranch !== undefined && releaseBranch !== '' && base === releaseBranch && head === developBranch)
+export function isReleasePullRequest(base: string, head: string | undefined, developBranch: string | undefined, releaseBranch: string | undefined): boolean {
+  return releaseBranch !== undefined && releaseBranch !== '' && base === releaseBranch && head === developBranch
 }
 
 export interface PullRequestBaseInput {
@@ -77,10 +77,6 @@ export interface PullRequestBaseUse {
   スタックの記録の base。スタックしていなければ undefined
   */
   readonly stackedBase: string | undefined
-  /**
-  親 PR がマージ済みか。題の scope を記録のコミットから比べるのは、マージ済みのときだけ
-  */
-  readonly isLowerMerged: boolean
 }
 
 export type PullRequestBaseDecision = PullRequestBaseStop | PullRequestBaseUse
@@ -92,14 +88,14 @@ base の記録と親 PR の状態から、PR を作る base とスタックへ�
 export function decidePullRequestBase(input: Readonly<PullRequestBaseInput>): PullRequestBaseDecision {
   const { reading, base, developBranch } = input
   if (reading.kind === 'malformed') return { kind: 'stop', reason: 'malformed', content: reading.content }
-  if (reading.kind === 'development') return { kind: 'use', base, stackOn: undefined, stackedBase: undefined, isLowerMerged: false }
+  if (reading.kind === 'development') return { kind: 'use', base, stackOn: undefined, stackedBase: undefined }
   const { branch } = reading.record
   const lower = input.lowerPullRequest
   if (lower === undefined || lower.state === 'CLOSED') return { kind: 'stop', reason: 'no-open-pr', branch }
   const isKnownBase = base === branch || base === developBranch
-  if (lower.state === 'MERGED') return { kind: 'use', base: isKnownBase ? developBranch : base, stackOn: undefined, stackedBase: branch, isLowerMerged: true }
+  if (lower.state === 'MERGED') return { kind: 'use', base: isKnownBase ? developBranch : base, stackOn: undefined, stackedBase: branch }
   if (base === developBranch) return { kind: 'stop', reason: 'lower-open', branch, pullRequest: lower.number, base }
-  return { kind: 'use', base, stackOn: base === branch ? lower.number : undefined, stackedBase: branch, isLowerMerged: false }
+  return { kind: 'use', base, stackOn: base === branch ? lower.number : undefined, stackedBase: branch }
 }
 
 const LOWER_STATE_ORDER: readonly PullRequestReadout['state'][] = ['OPEN', 'MERGED', 'CLOSED']

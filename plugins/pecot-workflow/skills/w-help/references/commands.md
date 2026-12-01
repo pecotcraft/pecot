@@ -29,7 +29,7 @@
 
 | ツール | 説明 |
 | --- | --- |
-| `pr_check` | Check the arguments for create_pull_request, update_pull_request or merge_pull_request against the pecot rules before writing: the bundled PR template the body follows, the Issue the body closes, the base branch of a stacked branch, the title scope, the head branch ends with the Issue number (create), unpushed or uncommitted work (create), and with merge, the state, head, stack position and merge method of the PR. Reads and writes nothing on GitHub; pass the results of the official reads in reads. |
+| `pr_check` | Check the arguments for create_pull_request, update_pull_request or merge_pull_request against the pecot rules before writing: the bundled PR template the body follows, the Issue the body closes, the base branch of a stacked branch, the head branch ends with the Issue number (create), unpushed or uncommitted work (create), and with merge, the state, head, stack position and merge method of the PR. Reads and writes nothing on GitHub; pass the results of the official reads in reads. |
 | `pr_restack` | Restack the current branch onto the new position of its base branch. Reads nothing on GitHub; pass the results of the official reads in reads |
 
 ## project
@@ -38,7 +38,7 @@
 | --- | --- |
 | `project_activate` | Write the project config of an initialized board from the official GitHub MCP reads in reads, and make it the active project. The registered repositories are kept from the existing config |
 | `project_check` | Check the arguments for projects_write create_project (the title is free for the owner), or the changes for the project-fields operation of github-ops against the pecot field rules: after the changes, the board has pecot-status, the Needs Attention option of Status and the pecot-lane values. Reads and writes nothing on GitHub; pass the results of the official reads in reads. |
-| `project_get` | Show the value of a key of the project config (aggregation_repo: the Epic aggregation repository), or without key, the overview of the active project and its registered repositories with their branches and release type |
+| `project_get` | Show the value of a key of the project config (aggregation_repo: the Epic aggregation repository), or without key, the overview of the active project and its registered repositories with their branches |
 | `project_link` | Add or update a repository in the project config. It does not link the repository to the board on GitHub; do that with the project-link operation of github-ops |
 | `project_list` | List available projects |
 | `project_set` | Set a key of the project config (aggregation_repo: the Epic aggregation repository) |

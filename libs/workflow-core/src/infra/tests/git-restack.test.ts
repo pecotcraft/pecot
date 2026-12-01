@@ -22,7 +22,6 @@ import {
   rebaseOnto,
   remoteBranchHead,
   remoteOnlyChanges,
-  remoteTagExists,
   resetHardTo,
   resolveCommit,
 } from '../git.js'
@@ -650,53 +649,6 @@ describe('remoteBranchHead', () => {
     const head = await step('存在しない remote のブランチの先頭を求める', async () => await remoteBranchHead(stack.upper, 'no-such-remote', 'lower'))
     await step('結果を比べる', () => {
       expect(head).toEqual({ isReachable: false })
-    })
-  })
-})
-
-describe('remoteTagExists', () => {
-  it('remote にタグが存在する場合は isFound が true、存在しない場合は false を返す', async () => {
-    await explains('remote のタグを確認する `remoteTagExists` のテストです。タグ `v1.0.0` を push した場合に `isFound` が `true`、存在しない `v2.0.0` の場合に `false` を返すことを確認します。')
-    const stack = stepSync('タグを push したスタックを用意する', () => {
-      const created = createStack()
-      gitForTest(created.lower, ['tag', 'v1.0.0'])
-      gitForTest(created.lower, ['push', '-q', 'origin', 'v1.0.0'])
-      return created
-    })
-    const found = await step('存在するタグを確認する', async () => await remoteTagExists(stack.upper, 'origin', 'v1.0.0'))
-    const missing = await step('存在しないタグを確認する', async () => await remoteTagExists(stack.upper, 'origin', 'v2.0.0'))
-    await step('確認の結果を比べる', () => {
-      expect(found).toEqual({ isFound: true })
-      expect(missing).toEqual({ isFound: false })
-    })
-  })
-
-  it('remote に接続できない場合は、failure に git の標準エラーを返す', async () => {
-    await explains('`remoteTagExists` のテストです。存在しない remote を指定した場合に、`failure` に remote 名を含む標準エラーを返すことを確認します。')
-    const stack = stepSync('スタックを用意する', () => createStack())
-    const result = await step('存在しない remote のタグを確認する', async () => await remoteTagExists(stack.upper, 'no-such-remote', 'v1.0.0'))
-    await step('failure を比べる', () => {
-      expect('failure' in result && result.failure).toContain('no-such-remote')
-    })
-  })
-
-  it('取り消すと、待機中の upload-pack ごと停止し、CancelledError を発生させる', async () => {
-    await explains('`remoteTagExists` のテストです。`upload-pack` が応答しない状態で `AbortSignal` により取り消した場合に、`upload-pack` のプロセスも停止し、`CancelledError` が発生することを確認します。')
-    const { stack, hang } = stepSync('応答しない upload-pack を設定したスタックを用意する', () => {
-      const created = createStack()
-      return { stack: created, hang: hangUploadPack(created.upper) }
-    })
-    const controller = new AbortController()
-    const { listing } = await step('remote のタグの確認を始める', () => ({ listing: remoteTagExists(stack.upper, 'origin', 'v1.0.0', controller.signal) }))
-    const pid = await step('upload-pack の pid を読む', async () => await pidOf(hang))
-    await step('確認を取り消す', () => {
-      controller.abort('stop')
-    })
-    await step('取り消しのエラーを確かめる', async () => {
-      await expect(listing).rejects.toThrow(new CancelledError('stop'))
-    })
-    await step('upload-pack が止まったことを確かめる', async () => {
-      await expect.poll(() => isAlive(pid), { timeout: 2000, interval: 20 }).toBe(false)
     })
   })
 })

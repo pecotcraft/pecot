@@ -69,7 +69,7 @@ pecot-workflow の MCP ツール `board_show` を使って、登録済みのリ�
 
 - `autoInit: true` は空リポ回避（README が無い空リポは clone できず、以降の Epic 作成も失敗しやすい）。
 - 4.0 で既に集約リポが設定済みの場合、4 つ目の呼び出しに `yes: true` を足す。
-- 新規リポは集約（ロードマップ）専用のため `release_branch` / `changelog_file` は指定しない。
+- 新規リポは集約（ロードマップ）専用のため `release_branch` は指定しない。
 
 ## 4.3 確認
 

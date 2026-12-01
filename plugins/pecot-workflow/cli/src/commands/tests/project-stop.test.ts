@@ -1,4 +1,4 @@
-// project まわりの、止まり方と上限の振る舞い（保存より前の NAME の検証、パスが辿れない時の案内、並列数の上限、ID の無い Archived）。
+// project まわりの、止まり方と上限の振る舞い（パスが辿れない時の案内、並列数の上限、ID の無い Archived）。
 import { describe, expect, it, vi } from 'vitest'
 
 import { explains } from '../../../tests/_helpers/explains.js'
@@ -13,19 +13,6 @@ import { parseProjectConfig } from '@pecot/workflow-core/domain/config.js'
 import type { BoardItem } from '@pecot/workflow-core/domain/format.js'
 
 useIsolatedEnvironment()
-
-describe('project_link の package', () => {
-  it('NAME の形が不正だと、GitHub を呼ぶ前に終了コード 1 で止まる', async () => {
-    await explains('`project_link` の `package` のテストです。名前の形が不正な場合に、検証エラーを表示して失敗することを確認します。')
-    const result = await step('形の不正な NAME を付けて project_link を動かす', async () => await runCommand({ tool: 'project_link', arguments: { repo: 'acme/other', package: ['b!d:x/CHANGELOG.md'] } }))
-    stepSync('終了コードと出力を比べる', () => {
-      expect(result.code).toBe(1)
-      expect(result.stdout).toBe('')
-      expect(result.stderr).toMatch(/^error: 1 validation error for Package\n {2}name\n {4}String should match pattern '\^\[A-Za-z0-9_\.-\]\+\$'/u)
-      expect(result.stderr).not.toContain('added:')
-    })
-  })
-})
 
 describe('project_activate のパス', () => {
   it('ファイルの下を指すパス（ENOTDIR）は設定ファイルとみなさず、host の案内で終わる', async () => {

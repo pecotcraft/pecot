@@ -23,15 +23,11 @@ import type { TemplateKind } from '../template-store.js'
 
 useIsolatedEnvironment()
 
-const DISTRIBUTED_TEMPLATES: readonly (readonly [TemplateKind, string])[] = [['issue', 'task'], ['issue', 'epic'], ['comment', 'plan'], ['pr', 'create'], ['pr', 'release']]
+const DISTRIBUTED_TEMPLATES: readonly (readonly [TemplateKind, string])[] = [['issue', 'task'], ['issue', 'epic'], ['comment', 'plan'], ['pr', 'create']]
 
 // 配布テンプレート実体の必須セクション。呼ぶたびに読む
 function createSections(): readonly SectionHeading[] {
   return readTemplateSections(templateFile('pr', 'create'))
-}
-
-function releaseSections(): readonly SectionHeading[] {
-  return readTemplateSections(templateFile('pr', 'release'))
 }
 
 function epicSections(): readonly SectionHeading[] {
@@ -58,7 +54,7 @@ describe('templatesDirectory・templateFile', () => {
   })
 
   it('配布するテンプレートのファイルが存在し、見出しを 1 つ以上持つ', async () => {
-    await explains('配布するテンプレートの `issue/task`・`issue/epic`・`comment/plan`・`pr/create`・`pr/release` のテストです。どのファイルからも、1 つ以上の見出しを読み込めることを確認します。')
+    await explains('配布するテンプレートの `issue/task`・`issue/epic`・`comment/plan`・`pr/create` のテストです。どのファイルからも、1 つ以上の見出しを読み込めることを確認します。')
     const counts = stepSync('配布するテンプレートの見出しを読む', () => DISTRIBUTED_TEMPLATES.map(([kind, name]) => readTemplateSections(templateFile(kind, name)).length))
     stepSync('見出しの数を比べる', () => {
       for (const count of counts) {
@@ -144,32 +140,6 @@ describe('pr/create.md の実体と検証器の結合', () => {
       expect(results.sections).toEqual([])
       expect(results.summaries).toEqual([])
       expect(results.style.some(message => message.includes('unedited placeholder'))).toBe(true)
-    })
-  })
-})
-
-describe('pr/release.md の実体から抽出した必須セクション（#958 F-06）', () => {
-  // 全件必須セマンティクスのため、release.md への見出し追加は「全リリース PR に必須節が増える」ことを意味する。増減をここで検出する。
-
-  it('release.md からは、h2 の 4 つの見出しだけを抽出する', async () => {
-    await explains('リリース PR のテンプレート `pr/release.md` から必須の見出しを読み込むテストです。h2 の `Summary`・`Changes`・`Migration`・`Verified` の 4 件だけが、この順に抽出されることを確認します。')
-    const names = stepSync('release.md の見出しを抽出する', () => sectionNames(releaseSections()))
-    stepSync('見出しを比べる', () => {
-      expect(names).toEqual([[2, 'Summary'], [2, 'Changes'], [2, 'Migration'], [2, 'Verified']])
-    })
-  })
-
-  it('4 つの見出しがすべて含まれる場合だけ検証を通り、1 つ不足していればその見出しを返す', async () => {
-    await explains('`pr/release.md` の見出しを使う `validateSections` のテストです。4 つの見出しがすべて含まれる場合は空の配列を返し、`## Migration` が不足している場合は、その見出しを返すことを確認します。')
-    const full = '## Summary\n\n本文\n\n'
-      + '## Changes\n\n本文\n\n'
-      + '## Migration\n\nなし\n\n'
-      + '## Verified\n\n- テスト — pass\n'
-
-    const withoutMigration = full.replace('## Migration\n\nなし\n\n', '')
-    const results = stepSync('全部ある本文と Migration を欠いた本文を検証する', () => [validateSections(full, releaseSections()), validateSections(withoutMigration, releaseSections())])
-    stepSync('不足している見出しを比べる', () => {
-      expect(results).toEqual([[], ['## Migration']])
     })
   })
 })

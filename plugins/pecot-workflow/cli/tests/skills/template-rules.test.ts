@@ -1,5 +1,5 @@
 // 配布するテンプレートの形と、冒頭のコメントの「例:」を確かめる。
-// MCP の resource が配る 12 本は、冒頭のコメントに「読者:」と本文の手本の「例:」を持つ。actions/ に移した review-stopped は、actions のテストが確かめる。
+// MCP の resource が配る 11 本は、冒頭のコメントに「読者:」と本文の手本の「例:」を持つ。actions/ に移した review-stopped は、actions のテストが確かめる。
 // 投稿時に弾く記法は、テンプレートに規則として書かない。
 //
 // 固定するもの
@@ -37,7 +37,7 @@ const PLAN_TEMPLATE = 'cli/templates/comment/plan.md'
 const PR_CREATE_TEMPLATE = 'cli/templates/pr/create.md'
 
 // 見出しの名前だけを使うテンプレート（全文を読む PR、本文に要約を書いて折りたたむ plan、tasks.md を写す task-implement）
-const NAME_ONLY_TEMPLATES: ReadonlySet<string> = new Set([PR_CREATE_TEMPLATE, 'cli/templates/pr/release.md', PLAN_TEMPLATE, 'cli/templates/issue/task-implement.md'])
+const NAME_ONLY_TEMPLATES: ReadonlySet<string> = new Set([PR_CREATE_TEMPLATE, PLAN_TEMPLATE, 'cli/templates/issue/task-implement.md'])
 
 function comment(template: string): string {
   const match = /<!--\n([\s\S]*?)\n-->/u.exec(readPluginFile(template))
@@ -77,10 +77,10 @@ function planSection(heading: string): readonly string[] {
 }
 
 describe('テンプレートの一式', () => {
-  it('issue 5 種・comment 5 種・pr 2 種の 12 本がそろっている', async () => {
-    await explains('配布するテンプレートの一覧のテストです。`cli/templates` の `issue`・`comment`・`pr` の Markdown が合わせて 12 本存在することを確認します。')
-    stepSync('テンプレートが 12 本あることを確かめる', () => {
-      expect(TEMPLATES).toHaveLength(12)
+  it('issue 5 種・comment 5 種・pr 1 種の 11 本がそろっている', async () => {
+    await explains('配布するテンプレートの一覧のテストです。`cli/templates` の `issue`・`comment`・`pr` の Markdown が合わせて 11 本存在することを確認します。')
+    stepSync('テンプレートが 11 本あることを確かめる', () => {
+      expect(TEMPLATES).toHaveLength(11)
     })
   })
 })

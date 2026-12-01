@@ -7188,7 +7188,6 @@ function withUnreadableReason(text, unreadable) {
 // 値が無いこと（null・未指定）は、読んだ後はどちらも undefined になり、保存では出さない。
 const WorkflowStatusSchema$1 = _enum(['backlog', 'pending', 'blocked', 'ready', 'active', 'in_review', 'archived']);
 const WORKFLOW_STATUSES = WorkflowStatusSchema$1.options;
-const NAME_PATTERN = /^[\w.-]+$/u;
 const AGGREGATION_REPOSITORY_PATTERN = /^[\w.-]+\/[\w.-]+$/u;
 /**
 オブジェクトの schema。型が違うときの issue の message に、元のクラス名を入れる
@@ -7230,33 +7229,11 @@ const ProjectSchema = model('Project', {
     board_url: optionalString,
     fields: ProjectFieldsSchema,
 }).readonly();
-const PackageSchema = model('Package', {
-    name: string$3().min(1, { abort: true }).regex(NAME_PATTERN),
-    changelog: string$3().min(1),
-}).readonly();
-const ReleaseTypeSchema = _enum(['single', 'multi', 'nx']);
-/**
-release_type の取れる値（single・multi・nx）
-*/
-ReleaseTypeSchema.options;
 const RepositorySchema = model('Repository', {
     owner: string$3(),
     name: string$3(),
     develop_branch: optionalString,
     release_branch: optionalString,
-    changelog_file: optionalString,
-    packages: array(PackageSchema).readonly().nullish().transform(value => value ?? undefined),
-    release_type: ReleaseTypeSchema.nullish().transform(value => value ?? undefined),
-}).superRefine((repository, context) => {
-    // monorepo 構成（packages あり）では CHANGELOG は package ごとに管理するので、リポ全体の changelog_file は意味を持たない
-    const hasPackages = repository.packages !== undefined && repository.packages.length > 0;
-    if (hasPackages && repository.changelog_file !== undefined && repository.changelog_file !== '') {
-        context.addIssue({
-            code: 'custom',
-            message: 'Value error, changelog_file and packages cannot be set together; in a monorepo, use packages[].changelog instead',
-            params: { type: 'value_error' },
-        });
-    }
 }).readonly();
 model('ProjectConfig', {
     host: string$3(),
@@ -19067,17 +19044,6 @@ class ReposApi extends GitHubClientBase {
             const conclusion = jsonField(run, 'conclusion');
             return { id: requireNumber(jsonField(run, 'id'), `workflow_runs[${String(index)}].id`), conclusion: typeof conclusion === 'string' ? conclusion : '' };
         });
-    }
-    /**
-    head が base より進んでいる commit の数（REST の compare の ahead_by）。手元の git を使わない。
-    per_page=1 で commit の一覧を削っても、ahead_by は変わらない
-    */
-    async countCommitsAhead(owner, repository, base, head) {
-        const comparison = await this.restJson('GET', `${repositoryPath(owner, repository)}/compare/${encodePath(base)}...${encodePath(head)}`, { params: { per_page: 1 } });
-        const ahead = jsonField(comparison, 'ahead_by');
-        if (typeof ahead !== 'number' || !Number.isSafeInteger(ahead))
-            throw new GitHubAPIError('could not read ahead_by from the compare response');
-        return ahead;
     }
     /**
     Issue に紐づいたブランチを作り、その名前を返す（gh issue develop と同等）。
@@ -63292,7 +63258,7 @@ const TOOL_HINT_COMMANDS = [
     { name: 'project_list', inputs: ['repo', 'directory'] },
     { name: 'project_check', inputs: ['method', 'owner', 'owner_type', 'title', 'project', 'changes', 'lanes', 'reads', 'repo', 'directory'] },
     { name: 'project_activate', inputs: ['project', 'owner', 'owner_type', 'host', 'reads', 'repo', 'directory'] },
-    { name: 'project_link', inputs: ['repo', 'develop_branch', 'release_branch', 'changelog_file', 'package', 'clear_packages', 'release_type', 'directory'] },
+    { name: 'project_link', inputs: ['repo', 'develop_branch', 'release_branch', 'directory'] },
     { name: 'project_get', inputs: ['key', 'repo', 'directory'] },
     { name: 'project_set', inputs: ['key', 'value', 'yes', 'repo', 'directory'] },
     { name: 'project_unset', inputs: ['key', 'repo', 'directory'] },
@@ -63317,7 +63283,7 @@ const ACTION_HINT_COMMANDS = [
     { name: 'board_sync', inputs: ['project', 'dry_run'] },
     { name: 'review_finish', inputs: ['pr', 'job_status', 'execution_file', 'since', 'review_outcome', 'review_conclusion', 'review_has_token'] },
     { name: 'tracker_sync', inputs: ['source', 'surface_file', 'project', 'dry_run'] },
-    { name: 'release_check', inputs: ['version', 'package', 'project', 'log_file'] },
+    { name: 'release_check', inputs: ['project', 'log_file'] },
 ];
 /**
 ツールと actions/ の両方の形を、案内の描き方に登録する。actions/ の処理は、案内を描く前にこれを呼ぶ

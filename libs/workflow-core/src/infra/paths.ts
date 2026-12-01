@@ -17,8 +17,6 @@ export const STATE_DIR = `${PECOT_DIR}/state`
 export const WORK_DIR = `${PECOT_DIR}/work`
 // 設定ファイルの置き場
 export const CONFIG_DIR = `${PECOT_DIR}/config`
-// CLI / hooks 専用の一時ファイル置き場
-export const TMP_DIR = `${PECOT_DIR}/tmp`
 
 // .pecot/ 配下の生成物を git 管理外にする ignore（hook が生成）
 export const PECOT_GITIGNORE_FILENAME = `${PECOT_DIR}/.gitignore`

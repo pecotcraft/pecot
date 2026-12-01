@@ -1007,11 +1007,9 @@ entries:
         pattern: unwanted
         statement: 'もし `issue-surface` で、Tracker の作成かボードの Status の書き込みに失敗したなら、`error` の行を出して、step を失敗にします'
   PA-RELEASE-CHECK:
-    summary: 'リリースを出す前の確認をします。open の code scanning と secret scanning の alert があれば止めます。Nx でリリースしないリポジトリでは、CHANGELOG・タグ・リリースするコミットも確かめます。'
+    summary: 'リリースを出す前の確認をします。open の code scanning と secret scanning の alert があれば止めます。'
     arguments:
-      token: 'alert とコミットを読む GitHub トークンです。ワークフローの App のトークンを渡します。'
-      version: 'リリースするバージョンです。省くと、CHANGELOG の最新のバージョンを使います。Nx でリリースするリポジトリでは、省きます。'
-      package: 'monorepo のパッケージ名です。`packages` を設定したリポジトリでは必須です。Nx でリリースするリポジトリでは、省きます。'
+      token: 'alert を読む GitHub トークンです。ワークフローの App のトークンを渡します。'
       project: '`.pecot/config/projects` の下にある、プロジェクトの設定の名前です。`.json` を付けずに渡します。省くと、対象のリポを含む設定を使います。'
       log-file: '出力の行を、実行のログに加えて書くファイルです。同じ順で書き、前の中身は消します。ディレクトリが無ければ作ります。'
     constraints: []
@@ -1020,13 +1018,11 @@ entries:
       - '確かめるのは、Dependabot・code scanning・secret scanning の open の alert です。1 つが失敗しても、残りを確かめてから結果を決めます。'
       - 'open の Dependabot alert は、`warning` の行で知らせるだけで、リリースを止めません。code scanning と secret scanning は、open の alert が 1 件でもあれば止めます。'
       - 'alert の機能が無効のリポジトリは、通します。確かめなかったことを `skipped` の行で知らせます。'
-      - 'プロジェクトの設定で `release_type` が `nx` のリポジトリは、alert だけを確かめて通ります。バージョンは Nx Release が決めます。'
-      - 'ほかのリポジトリは、alert の後に、CHANGELOG・ローカルとリモートのタグ・開発ブランチからリリースブランチへのコミットの数を確かめます。通ると、標準出力に `version:`・`tag:` の行と、リリースノートを出します。'
     stdin: none
     output:
       format: text
-      description: 'outputs はありません。実行のログに、確認ごとの行を出します。Nx でないリポジトリでは、標準出力に `version:`・`tag:` の行と、CHANGELOG の版の節から作ったリリースノートも出します。'
-    diagnostics: '実行のログに、alert の確認ごとに `count`・`skipped`・`warning`・`error` のどれかの行を出します。Nx でないリポジトリでは、リリースするコミットの数を `count` の行で出します。止めるときは、理由を `error` の行に出します。'
+      description: 'outputs はありません。実行のログに、確認ごとの行を出します。'
+    diagnostics: '実行のログに、alert の確認ごとに `count`・`skipped`・`warning`・`error` のどれかの行を出します。止めるときは、理由を `error` の行に出します。'
     environment:
       - name: GITHUB_REPOSITORY
         effect: '対象のリポジトリは、checkout した git の主の remote から決めます。この変数は読みません。'
@@ -1039,14 +1035,10 @@ entries:
         when: '対象のリポを含むプロジェクトの設定がありません。step は失敗になります。'
       - kind: project-not-found
         when: '`project` の名前の設定がありません。step は失敗になります。'
-      - kind: invalid-input
-        when: '`version` の形が誤っているか、`package` の指定が設定と合いません。Nx でリリースするリポジトリで `version` か `package` を渡したときも含みます。step は失敗になります。'
-      - kind: repo-setting-missing
-        when: 'Nx でないリポジトリで、`develop_branch` か `release_branch` がプロジェクトの設定にありません。step は失敗になります。'
       - kind: preflight-failed
-        when: 'open の code scanning か secret scanning の alert があります。Nx でないリポジトリでは、次のときも含みます。CHANGELOG やリリースするコミットが無いとき、同じタグがあるとき、CHANGELOG にバージョンの無いときです。step は失敗になります。'
+        when: 'open の code scanning か secret scanning の alert があるか、その alert を読めません。step は失敗になります。'
       - kind: git-unresolved
-        when: 'checkout したリポジトリのルートか、主の remote のリポジトリを読めません。step は失敗になります。'
+        when: '主の remote のリポジトリを読めません。step は失敗になります。'
       - kind: github-auth
         when: 'GitHub トークンが見つからないか、GitHub がトークンを拒みました。step は失敗になります。'
       - kind: github-not-found
@@ -1063,15 +1055,15 @@ entries:
     effects:
       - target: github
         kind: read
-        what: 'リポジトリの Dependabot・code scanning・secret scanning の open の alert を読みます。Nx でないリポジトリでは、開発ブランチがリリースブランチより進んだコミットの数も読みます。'
+        what: 'リポジトリの Dependabot・code scanning・secret scanning の open の alert を読みます。'
       - target: file
         kind: read
-        what: 'プロジェクトの設定ファイルと、Nx でないリポジトリでは CHANGELOG を読みます。'
+        what: 'プロジェクトの設定ファイルを読みます。'
       - target: file
         kind: write
         what: '`log-file` を渡したときだけ、そのファイルに出力の行を書きます。'
     prerequisites:
-      - 'リポジトリを checkout した後の step で呼びます。Nx でないリポジトリでは、タグを確かめるため、リモートを読める必要があります。'
+      - 'リポジトリを checkout した後の step で呼びます。'
       - '対象のリポを `repositories` に持つプロジェクトの設定が要ります。'
       - 'alert を読む権限を持つ GitHub トークンが要ります。'
     idempotent: true
@@ -1080,12 +1072,7 @@ entries:
           token: '${{ steps.app-token.outputs.token }}'
           log-file: .pecot/tmp/release/preflight.log
         note: 'リリースを始める前に、alert を確かめ、出力を `preflight.log` にも残します。'
-      - arguments:
-          token: '${{ steps.app-token.outputs.token }}'
-          version: 1.2.0
-        note: 'Nx でないリポジトリで、バージョン 1.2.0 のリリースを出せるかを確かめます。'
     default_notes:
-      version: 'CHANGELOG の最新のバージョンを使います。'
       project: '省くと、対象のリポを含む設定を使います。2 つ以上あるときは、その中のアクティブな設定を使います。'
     behaviors:
       - id: PA-RELEASE-CHECK-01
@@ -1103,27 +1090,9 @@ entries:
       - id: PA-RELEASE-CHECK-05
         pattern: unwanted
         statement: 'もし code scanning か secret scanning の alert を読めないなら、理由を `error` の行に出し、残りの確認を続けて、step を失敗にします'
-      - id: PA-RELEASE-CHECK-06
-        pattern: event
-        statement: 'プロジェクトの設定の `release_type` が `nx` のリポジトリで呼ぶと、alert だけを確かめ、CHANGELOG とタグは確かめずに通ります'
-      - id: PA-RELEASE-CHECK-07
-        pattern: unwanted
-        statement: 'もし `release_type` が `nx` のリポジトリで `version` か `package` を渡したなら、alert を読まず、`error` の行を出して step を失敗にします'
-      - id: PA-RELEASE-CHECK-08
-        pattern: event
-        statement: '`release_type` が `nx` でないリポジトリで alert が通ると、リリースするコミットの数を `count` の行で出します。標準出力には `version:`・`tag:` の行とリリースノートを出します'
-      - id: PA-RELEASE-CHECK-09
-        pattern: unwanted
-        statement: 'もし CHANGELOG かリリースするコミットが無いか、同じ名前のタグがすでにあるなら、理由を `error` の行に出して step を失敗にします'
-      - id: PA-RELEASE-CHECK-10
-        pattern: unwanted
-        statement: 'もし `version` の形が誤っているなら、alert を読まず、`error` の行を出して step を失敗にします'
       - id: PA-RELEASE-CHECK-11
         pattern: event
         statement: '`log-file` を渡すと、出力の行を実行のログに加えて、そのファイルに同じ順で書きます'
-      - id: PA-RELEASE-CHECK-12
-        pattern: ubiquitous
-        statement: '常に、リリースノートからは、版の節の本文が使わないリンクと脚注の定義を除きます。ただし、リストや引用の中の定義は残します。節の外にある、本文が使う定義は、本文の末尾に加えます'
   PA-GITHUB-OPS:
     summary: '公式の GitHub の MCP に手の無い GitHub の操作を 1 つ行い、結果を実行のログの `PECOT_RESULT` の行に JSON で出します。'
     arguments:

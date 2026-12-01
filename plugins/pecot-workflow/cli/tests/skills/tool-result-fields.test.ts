@@ -20,7 +20,6 @@ const RESULT_TEXT_PATTERNS: readonly RegExp[] = [
   /Registered repositories|Roadmap repo:|`Parent:`|`Sub-issues:`|Current directory name/u,
   /`## (?:Active Issue|Stack)`/u,
   /\(stacked on/u,
-  /`release_type: (?:<|\w+`\s*→)/u,
   /`(?:develop|release):`|`develop: /u,
   /が返(?:る|って|れば)/u,
   /が表示され/u,
@@ -67,10 +66,10 @@ describe('ツールの結果の読み方', () => {
   })
 
   it('結果の文を読ませていた変更前の行は、どれも検出パターンに一致する', async () => {
-    await explains('検出パターンの感度のテストです。結果の文を読ませていた変更前の 74 行のすべてに、検出パターンが一致することを確認します。')
+    await explains('検出パターンの感度のテストです。結果の文を読ませていた変更前の 71 行のすべてに、検出パターンが一致することを確認します。')
     const unmatched = stepSync('変更前の行を、検出パターンと比べる', () => RESULT_TEXT_BEFORE.filter(line => !isResultText(line)))
-    stepSync('74 行すべてが検出パターンに一致することを確かめる', () => {
-      expect(RESULT_TEXT_BEFORE).toHaveLength(74)
+    stepSync('71 行すべてが検出パターンに一致することを確かめる', () => {
+      expect(RESULT_TEXT_BEFORE).toHaveLength(71)
       expect(unmatched).toEqual([])
     })
   })
