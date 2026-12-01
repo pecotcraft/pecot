@@ -46,7 +46,7 @@ describe('定期の巡回', () => {
       expect(body).toContain('聞き直さない')
       expect(body).toContain('この会話の履歴から読む')
       expect(body).toContain('その発言を承認とし、カードを出さない')
-      expect(body).toContain('承認された Issue を、空いた作業場所に割り振る')
+      expect(body).toContain('承認された Issue ごとに、新しいスレッドを起こす')
     })
   })
 })
