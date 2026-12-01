@@ -557,9 +557,6 @@ describe('MCP ツール (tools/list)', () => {
     // 実処理まで進めば、結果は「入力不在」の失敗。
     // invalid-path を返すこと自体が、実行前の拒否の証拠となる。
     await explains('パスを指定するパラメーターに相対パスを渡した場合のテストです。実際の処理へ進む前に、`invalid-path` の失敗となり、対象のパラメーター名と絶対パスの必要性を示すメッセージが返ることを確認します。')
-    // 必須パラメータは絶対パスで埋め、対象の 1 件だけを相対パスにする。
-    // 実処理まで進めば、結果は「入力不在」の失敗。
-    // invalid-path を返すこと自体が、実行前の拒否の証拠となる。
     const absoluteRequired = Object.fromEntries(contract.required.map(name => [name, ABSOLUTE_PATH]))
 
     const calls = await step('パス引数を 1 件ずつ相対パスにして呼ぶ', async () => {

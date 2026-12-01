@@ -545,11 +545,11 @@ describe('runSlideConvert (fake DI 経由 / 全分岐)', () => {
     })
   })
 
-  it('結合した後に、フォントの補正と CSS だけの書体の除去が適用される（#391 の回帰防止）', async () => {
+  it('結合した後に、フォントの補正と CSS だけの書体の除去が適用される', async () => {
     // dom-to-pptx が出力する次の内容が、`slide convert` 後の merged PPTX で補正されていることを XPath assertion する。
     // 内容は「日本語テキストに英文専用 ea (Test Display Extended) + CSS-only typeface (-apple-system) + 段落終端 endParaRPr」。
-    // Phase 2 で `--skip-postprocess` を立てた際に slide convert からの font fix chain が
-    // 抜け落ちて Phase 4 で顕在化したバグの回帰防止。
+    // `--skip-postprocess` を立てたときに、slide convert から font fix chain が抜け落ちた
+    // バグの回帰防止。
     await explains('結合後の後処理のテストです。日本語と `-apple-system` の書体を含む PPTX を結合した場合に、`a:ea` が `Noto Sans JP` になり、`-apple-system` が残らないことを確認します。')
     const { projectDirectory, out, slidevRunner, pptxConverter, infra } = stepSync('日本語と CSS だけの書体を含む変換結果を用意する', () => {
       const projectDirectory = makeProjectDirectory(temporaryRoot())

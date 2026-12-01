@@ -2,7 +2,7 @@
 // staging / cache ディレクトリを作り、キー算出・成果物の往復・原子性・prune を検証する。
 // 失敗注入（rename / copyFile / writeFile）だけ deps 差し替えを使う。
 //
-// 対象モジュールと同じく、設計上の用語 envHash を使うため name-replacements を disable する。
+// 対象モジュールと同じく、manifest の鍵 `envHash` と同じ名前を使うため name-replacements を disable する。
 /* eslint-disable unicorn/name-replacements */
 
 import { mkdtemp, mkdir, readdir, readFile, rm, stat, symlink, writeFile, copyFile } from 'node:fs/promises'

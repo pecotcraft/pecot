@@ -4,7 +4,7 @@
 // slideHash は、位置依存の挙動（末尾追加・中間挿入・削除・並べ替え）を確認する。
 // どちらも、実データ形式の slides.md 文字列を @slidev/parser で分解して確かめる。
 //
-// 対象モジュールと同じく、設計上の用語 envHash を使うため name-replacements を disable する。
+// 対象モジュールと同じく、manifest の鍵 `envHash` と同じ名前を使うため name-replacements を disable する。
 /* eslint-disable unicorn/name-replacements */
 
 import { createHash } from 'node:crypto'

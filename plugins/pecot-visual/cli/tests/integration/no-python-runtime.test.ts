@@ -1,4 +1,4 @@
-// Phase 4 (#391) acceptance (a)(b) 機械検証 + T321 (Python 未インストール風環境での 0 終了)。
+// Python のランタイムを使わないことの機械検証。Python 未インストール風の環境で 0 終了することも見る。
 // repo 全体から `PECOTV_RUNTIME` 参照ゼロ件を assert する。
 // `plugins/pecot-visual/` 配下から `uv run` / `pyproject` / `engines.python` 参照ゼロ件も assert する。
 // Python 実装ツリーの完全削除も assert する。
@@ -62,7 +62,7 @@ beforeAll(() => {
   }
 })
 
-describe('Phase 4 acceptance: Python ランタイム痕跡ゼロ件', () => {
+describe('Python ランタイム痕跡ゼロ件', () => {
   it('リポジトリ全体に、旧ランタイムの切替変数 PECOTV_RUNTIME への参照が存在しない', async () => {
     // 旧 Python ランタイムの切替変数 PECOTV_RUNTIME が対象。実行用ミラーを指す PECOTV_RUNTIME_DIR (#1230) は別物
     await explains('Python ランタイムを撤去したことのテストです。Git で追跡するファイル全体を検索した場合に、`PECOTV_RUNTIME` への参照が 0 件であることを確認します（`PECOTV_RUNTIME_DIR` は別の変数なので対象外です）。')

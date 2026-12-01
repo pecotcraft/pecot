@@ -1,7 +1,7 @@
-// Phase 2 受け入れ条件 (a): 黄金パス（slide create → convert）と中間ファイルの確認。
+// 黄金パス（slide create → convert）と中間ファイルの確認。
 // `pnpm test:e2e` でのみ起動する重いテスト (実 npx slidev build / Playwright Chromium)。
 //
-// 同じ受け入れ条件の他 CUJ は、別ファイルで並列に実行される。
+// 黄金パスの他の CUJ は、別ファイルで並列に実行される。
 // - `--out` 省略時は、golden-path-default-out.test.ts が見る。
 // - --force 再生成と hyperlink 包括は、golden-path-hyperlink.test.ts が見る。
 // - エラーパスと Python フリーは、golden-path-errors.test.ts が見る。
