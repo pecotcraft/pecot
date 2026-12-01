@@ -128,7 +128,7 @@ describe('巡回で起きたら', () => {
     })
     await step('依頼ごとに、チャットで見分けて出さない条件があることを確かめる', () => {
       expect(body).toContain('依頼済みかは、会話の履歴ではなく、プロジェクトのチャットで見分ける')
-      expect(body).toContain('同じ見出しの投稿がチャットにあれば、出さない')
+      expect(body).toContain('雛形の不足と版のずれは、巡回では投稿しない。利用者の発言で起きたときに、返事の中で伝える')
       expect(body).toContain('その投稿がコメントの `updated_at` より後なら、出さない')
       expect(body).toContain('計画が直されて頼み直されたときだけ、もう一度出す')
       expect(body).toContain('チャットに、その Issue の起動のカードがあれば、出さない')
@@ -150,6 +150,8 @@ describe('巡回で起きたら', () => {
     await step('答えた後に段を行い、出していない依頼だけを出すことを確かめる', () => {
       expect(body).toContain('発言に答えた後に、巡回で起きたときの 1〜6 段を行う')
       expect(body).toContain('巡回で出していない依頼とカードだけが出る')
+      expect(body).toContain('2 段で雛形の不足か版のずれが分かったら、返事の中で 2 節の文で伝える')
+      expect(body).toContain('チャットの coordinator の返事に同じ文があれば、繰り返さない')
     })
   })
 
@@ -193,6 +195,29 @@ describe('利用者に上げる判断', () => {
       expect(body).toContain('カードで文を受ける選択肢が選ばれて利用者の文を待つスレッドは除く')
       expect(body).toContain('カードへの答えや待たれている文を coordinator に書いたときは、その発言を付けてスレッドに送る')
       expect(body).toContain('決定のカードへの答えと、スレッドが待つ文は除く')
+    })
+  })
+
+  it('c-coordinate は、チャットに返事・起動のカード・計画の承認だけを出し、完了とマージと準備の知らせを投稿しない', async () => {
+    await explains('`c-coordinate` の「利用者に上げる判断」の節と準備の節のテストです。チャットに出すものを返事・起動のカード・計画の承認の 3 つに限り、完了・マージ・ボードの変化を報告せず、準備の知らせを見出しの投稿にしないことを確認します。')
+    let text = ''
+    let body = ''
+    await step('SKILL.md と利用者に上げる判断の節を読む', () => {
+      text = readPluginFile(SKILL)
+      body = section(text, '利用者に上げる判断')
+    })
+    await step('チャットに出すものと、報告しないものの決まりがあることを確かめる', () => {
+      expect(body).toContain('プロジェクトのチャットに出すのは、次の 3 つだけにする')
+      expect(body).toContain('計画の承認の投稿とその下のカード（下の「計画の承認の投稿」）')
+      expect(body).toContain('スレッドの完了・PR のマージ・ボードの変化は、利用者に報告しない')
+      expect(body).toContain('### #<Issue の番号>のプランが届いています')
+    })
+    await step('準備の知らせが見出しの投稿でなく返事の中の文になっていることを確かめる', () => {
+      expect(text).toContain('返事の中で `<owner/repo>に pecot-github-ops.yml がありません` と伝え、上の案内を添える')
+      expect(text).toContain('返事の中で `pecot-c <最新の版>が出ています` と伝え、次の行の頼みを添える')
+      expect(text).not.toContain('### <owner/repo>に pecot-github-ops.yml がありません')
+      expect(text).not.toContain('### pecot-c <最新の版>が出ています')
+      expect(text).toContain('巡回は、起動のカードと計画の承認の投稿のほかに何も投稿しない')
     })
   })
 })
