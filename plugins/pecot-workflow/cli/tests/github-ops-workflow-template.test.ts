@@ -46,7 +46,7 @@ const attachJob: Job = workflow.jobs['attach'] ?? { steps: [] }
 const renderJob: Job = workflow.jobs['render'] ?? { steps: [] }
 const allSteps = [...githubTokenJob.steps, ...appJob.steps, ...attachJob.steps, ...renderJob.steps]
 const PECOT_ACTION = /^pecotcraft\/pecot\/actions\/([a-z-]+)@pecot-actions\/v\d+\.\d+\.\d+$/
-const OPERATIONS = ['link-branch', 'stack-register', 'project-fields', 'project-view', 'project-link', 'repo-settings', 'workflow-doctor', 'release-create', 'pr-attach', 'markdown-render']
+const OPERATIONS = ['link-branch', 'stack-register', 'project-fields', 'project-view', 'project-link', 'repo-settings', 'workflow-doctor', 'pr-attach', 'markdown-render']
 const GITHUB_TOKEN_OPERATIONS = ['link-branch', 'stack-register', 'repo-settings']
 const ATTACH_OPERATIONS = ['pr-attach']
 const RENDER_OPERATIONS = ['markdown-render']
@@ -118,7 +118,7 @@ describe('github-ops のワークフローの雛形', () => {
         'owner': '${{ github.repository_owner }}',
         'repositories': '${{ inputs.operation != \'project-link\' && github.event.repository.name || \'\' }}',
         'permission-organization-projects': '${{ contains(fromJSON(\'["project-fields","project-view","project-link"]\'), inputs.operation) && \'write\' || \'\' }}',
-        'permission-contents': '${{ contains(fromJSON(\'["project-link","release-create"]\'), inputs.operation) && \'write\' || \'\' }}',
+        'permission-contents': '${{ inputs.operation == \'project-link\' && \'write\' || \'\' }}',
         'permission-secrets': '${{ inputs.operation == \'workflow-doctor\' && \'read\' || \'\' }}',
         'permission-actions-variables': '${{ inputs.operation == \'workflow-doctor\' && \'read\' || \'\' }}',
       })

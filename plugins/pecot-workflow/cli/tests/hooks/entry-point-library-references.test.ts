@@ -30,7 +30,7 @@ const guardedScripts: readonly string[] = [...entryPoints, ...libraryScripts]
 
 // 列挙が空振りして全件通るのを防ぐ下限。
 const MIN_GUARDED_SCRIPTS = 25
-const MIN_RESOLVED_REFERENCES = 40
+const MIN_RESOLVED_REFERENCES = 39
 
 const CONFIG_FILES: readonly string[] = ['hooks.json', '../com.github.copilot/hooks/hooks.json']
 const PLUGIN_ROOT_PREFIX = '${CLAUDE_PLUGIN_ROOT}/'
@@ -151,7 +151,7 @@ describe('hooks のスクリプトの参照先', () => {
     })
 
     it('全対象を通算した解決参照の数は下限を割らない', async () => {
-      await explains('スクリプトの参照の抽出のテストです。すべての走査対象から解決できた `lib` スクリプトへの参照が、通算で下限の 40 件以上であることを確認します。')
+      await explains('スクリプトの参照の抽出のテストです。すべての走査対象から解決できた `lib` スクリプトへの参照が、通算で下限の 39 件以上であることを確認します。')
       const total = stepSync('全対象の参照を数える', () => guardedScripts
         .map(relative => extractReferences(readText(scriptPath(relative)), path.dirname(scriptPath(relative)), pluginRoot).length)
         .reduce((sum, count) => sum + count, 0))

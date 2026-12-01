@@ -25,30 +25,6 @@ fi
 # Protected branches list
 protected_branches=("main")
 
-# wtブランチは正規表現で判定
-if [[ "$current_branch" =~ ^wt[0-9]+$ ]]; then
-    echo ""
-    echo "=========================================="
-    echo "❌ エラー: $current_branch ブランチへの直接コミットは禁止されています"
-    echo "=========================================="
-    echo ""
-    echo "📋 正しい手順:"
-    echo ""
-    echo "  1. feature branchを作成:"
-    echo "     git checkout -b feat/your-feature-name"
-    echo ""
-    echo "  2. feature branchでコミット:"
-    echo "     git commit -m \"your commit message\""
-    echo ""
-    echo "  3. PRを作成:"
-    echo "     /pecot-w:w-pr"
-    echo ""
-    echo "※ chore(release): から始まる commit（Nx Release）は例外的に許可されます。"
-    echo "=========================================="
-    echo ""
-    exit 1
-fi
-
 for branch in "${protected_branches[@]}"; do
     if [ "$current_branch" = "$branch" ]; then
         echo ""

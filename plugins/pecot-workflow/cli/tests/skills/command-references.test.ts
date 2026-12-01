@@ -1,9 +1,7 @@
 // 本文に書かれたツールの呼び出しを、TOOLS の定義と比べる。
 // - 呼び出しの入力名が、そのツールの入力に実在する
 // - w-help の commands.md に、TOOLS の全ツールが載っている
-// - w-release の release-multi.md が、project_get の repositories の packages の項目名で読む
 import { describe, expect, it } from 'vitest'
-import { z } from 'zod'
 
 import { explains } from '../_helpers/explains.js'
 import { stepSync } from '../_helpers/step.js'
@@ -22,7 +20,7 @@ const INLINE_INPUT = /^`([a-z][a-z_]*): (?:"|true\b|false\b|\[)[^`]*`$/u
 const FENCE = /^(`{3,}|~{3,})/u
 const BLOCK_INPUT = /^ {2}([a-z][a-z_]*):/u
 // 実数 89 件に近い下限（95% 程度の切りのよい数）。実数が大きく増えたら引き上げる
-const COUNT_FLOOR = 70
+const COUNT_FLOOR = 40
 const TEMPLATE_URI = /pecot-template:\/\/[a-z]+\/[a-z-]+/gu
 
 /**
@@ -107,13 +105,13 @@ describe('本文のツールの呼び出し', () => {
     })
   })
 
-  it('本文から 70 件以上のツール呼び出しを抽出できる', async () => {
-    await explains('ツール呼び出しの抽出のテストです。本文から抽出できる呼び出しが 70 件以上あることを確認します。')
+  it('本文から 40 件以上のツール呼び出しを抽出できる', async () => {
+    await explains('ツール呼び出しの抽出のテストです。本文から抽出できる呼び出しが 40 件以上あることを確認します。')
     const count = stepSync('本文を読み、ツール呼び出しを数える', () => {
       const tools = new Set(toolInputs().keys())
       return readDocuments().reduce((sum, { text }) => sum + collectCalls(text, tools).length, 0)
     })
-    stepSync('70 件以上あることを確かめる', () => {
+    stepSync('40 件以上あることを確かめる', () => {
       expect(count).toBeGreaterThanOrEqual(COUNT_FLOOR)
     })
   })
@@ -182,25 +180,6 @@ describe('commands.md', () => {
     const missing = stepSync('TOOLS のツール名を、本文と比べる', () => TOOLS.map(tool => tool.name).filter(name => !document.includes(`\`${name}\``)))
     stepSync('載っていないツールが無いことを確かめる', () => {
       expect(missing).toEqual([])
-    })
-  })
-})
-
-describe('release-multi.md', () => {
-  it('release-multi.md は、対象リポジトリの package の一覧から package を選ぶ書き方になっている', async () => {
-    await explains('w-release の `release-multi.md` のテストです。`project_get` の結果の `repositories` が `packages` の項目を持ち、文書がその項目名を読む書き方で、古い `package: NAME` の書き方が含まれないことを確認します。')
-    const repositoryFields = stepSync('project_get の出力の repositories の項目名を読む', () => {
-      const tool = TOOLS.find(entry => entry.name === 'project_get')
-      // eslint-disable-next-line no-restricted-syntax -- toJSONSchema は形の決まらない JSON Schema を返すので、読む項目だけの形に絞る
-      const schema = z.toJSONSchema(tool?.output ?? z.never()) as { properties?: { repositories?: { items?: { properties?: Record<string, unknown> } } } }
-      return Object.keys(schema.properties?.repositories?.items?.properties ?? {})
-    })
-    const document = stepSync('release-multi.md を読む', () => readPluginFile('skills/w-release/references/release-multi.md'))
-    stepSync('packages の項目を読む書き方で、古い書き方が無いことを確かめる', () => {
-      expect(repositoryFields).toContain('packages')
-      expect(document).toContain('対象リポの package の一覧から、対象の package 名を選ぶ')
-      expect(document).toContain('選んだ要素の `packages` のうち、`name` が `<package>` の要素の `changelog` のファイルを編集する')
-      expect(document).not.toContain('package: NAME')
     })
   })
 })

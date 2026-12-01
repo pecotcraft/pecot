@@ -201,7 +201,6 @@ pecot-workflow の MCP ツールで GitHub に書くのは、remote へ push す
 | `pr_restack` | 手元のブランチの rebase と `git push --force-with-lease` | sweep。対象はスタック PR だけです |
 | `create_project`・github-ops の `project-fields`・`project-view` | org のボードと欄とビュー | 題に `[cuj <Issue番号>-<乱数>]` を入れて作り、`gh project delete <番号> --owner pecotcraft` で消します。`project_activate` で 3 番に戻します |
 | github-ops の `project-link` | リポとボードのつなぎ | `gh project unlink <番号> --owner pecotcraft --repo pecotcraft/pecot-sandbox` |
-| github-ops の `release-create` | `v*` のリリースとタグ | `gh release delete <タグ> --cleanup-tag --yes -R pecotcraft/pecot-sandbox`。版の節を書いた `CHANGELOG.md` を clone に一時的に置いて確かめます |
 | （配る workflow の `pecot-board-sync.yml`） | PR・Issue の変化で、pecot の action の board-sync と session-finish を動かす。マージした PR の閉じる Issue を閉じ、待つ Issue の列を動かす。board-sync は新しい 20 件を超えた Archived のカードを削除します | 「配る自動化を確かめる」の手順で入れて戻します。削除は戻せません |
 | github-ops の `pr-attach` | PR の本文と、一時ブランチ `pecot-attach/*` | sweep は `pecot-attach/*` を消しません。`pr-attach` は渡されたブランチを自分で消し、残ったものは次の `pr-attach` か `markdown-render` が 24 時間より古いものを消します |
 | github-ops の `markdown-render` | 一時ブランチ `pecot-render/*` | sweep は `pecot-render/*` を消しません。渡されたブランチは残り、次の `markdown-render` か `pr-attach` が 24 時間より古いものを消します。CUJ の後に残ったものは `gh api -X DELETE repos/pecotcraft/pecot-sandbox/git/refs/heads/<名前>` で消します |

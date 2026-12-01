@@ -196,7 +196,7 @@ function closesProblems(output: Readonly<Output>, input: Readonly<PrCheckInput>,
   return [{ field: 'body', code: 'missing-closes', message: `the body closes no Issue: add ${line} at the end, so that the merge closes the Issue of the branch`, candidates: [line] }]
 }
 
-// 記録の無い作業（w-release の CHANGELOG の PR など）は、番号の無い head でも止めない
+// 記録の無い作業（リリースの CHANGELOG の PR など）は、番号の無い head でも止めない
 function headIssueProblems(input: Readonly<PrCheckInput>, head: HeadReference, directory: string): readonly CheckProblem[] {
   if (input.method !== 'create' || head.owner !== undefined) return []
   const issueNumber = extractIssueNumberFromBranch(head.branch)

@@ -135,6 +135,7 @@ describe('session_show', () => {
 
   it('開発ブランチの追跡参照が無いと、baseBranch を入れず、warnings に理由を入れて成功を返す', async (context) => {
     await verifies(context, 'PW-SESSION-SHOW-05')
+    await verifies(context, 'PW-COMMON-19')
     await explains('`origin/main` の追跡参照が存在しない場合のテストです。失敗を返さずに `baseBranch` を省き、決められない理由と確認の方法を `warnings` に入れることを確認します。')
     const { repository } = prepare({ isDevelopTracked: false })
     const outcome = await show(repository)

@@ -24,11 +24,6 @@ export const TOOL_HINT_COMMANDS: readonly HintCommandShape[] = [
   { name: 'session_finish', inputs: ['pr_ref', 'project', 'reads', 'repo', 'directory'] },
   { name: 'pr_check', inputs: ['method', 'owner', 'repo', 'title', 'head', 'base', 'draft', 'body', 'pullNumber', 'merge_method', 'expectedHeadSha', 'template', 'template_text', 'screenshot', 'project', 'reads', 'directory'] },
   { name: 'pr_restack', inputs: ['check', 'continue', 'abort', 'project', 'reads', 'repo', 'directory'] },
-  { name: 'release_check', inputs: ['params', 'project', 'reads', 'repo', 'directory'] },
-  { name: 'worktree_add', inputs: ['directory', 'base', 'path', 'no_copy', 'no_link', 'setup', 'allow_existing_branch', 'project', 'repo'] },
-  { name: 'worktree_remove', inputs: ['name', 'directory', 'force', 'keep_branch', 'repo'] },
-  { name: 'worktree_init', inputs: ['directory', 'repo'] },
-  { name: 'worktree_link', inputs: ['directory', 'force', 'all', 'repo'] },
   { name: 'branch_check', inputs: ['owner', 'repo', 'issue', 'branch', 'base', 'project', 'reads', 'directory'] },
   { name: 'workflow_install', inputs: ['name', 'check', 'force', 'directory', 'reads', 'repo'] },
   { name: 'workflow_doctor', inputs: ['name', 'directory', 'reads', 'repo'] },
@@ -41,6 +36,7 @@ export const ACTION_HINT_COMMANDS: readonly HintCommandShape[] = [
   { name: 'board_sync', inputs: ['project', 'dry_run'] },
   { name: 'review_finish', inputs: ['pr', 'job_status', 'execution_file', 'since', 'review_outcome', 'review_conclusion', 'review_has_token'] },
   { name: 'tracker_sync', inputs: ['source', 'surface_file', 'project', 'dry_run'] },
+  { name: 'release_check', inputs: ['version', 'package', 'project', 'log_file'] },
 ]
 
 /**

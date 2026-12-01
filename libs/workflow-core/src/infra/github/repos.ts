@@ -1,22 +1,12 @@
 // リポジトリ・ブランチ・リリース操作の API。cli/core/github/repos.py の移植。
 
 import { jsonField } from '../../domain/json.js'
-import type { JsonObject } from '../../domain/json.js'
 import type { JsonValue } from '../../domain/python-format.js'
 import { GitHubClientBase } from './client.js'
 import { GitHubAPIError, GitHubNotFoundError, GitHubRateLimitError } from './errors.js'
 import { asArray, isTruthy, requireNumber, requireString } from './payload.js'
 import { MUTATION_CREATE_LINKED_BRANCH, QUERY_GET_BRANCH_REF_BY_NODE, QUERY_GET_REPOSITORY_ID } from './queries.js'
 import { encodePath, encodePathSegment, repositoryPath } from './rest-path.js'
-
-export interface CreateReleaseOptions {
-  /**
-  タグのターゲット。既定は main
-  */
-  readonly targetCommitish?: string | undefined
-  readonly draft?: boolean | undefined
-  readonly prerelease?: boolean | undefined
-}
 
 export interface WorkflowRunConclusion {
   readonly id: number
@@ -320,21 +310,6 @@ export class ReposApi extends GitHubClientBase {
   async getMergeBase(owner: string, repository: string, base: string, head: string): Promise<string> {
     const comparison = await this.restJson('GET', `${repositoryPath(owner, repository)}/compare/${encodePath(base)}...${encodePath(head)}`, { params: { per_page: 1 } })
     return requireString(jsonField(jsonField(comparison, 'merge_base_commit'), 'sha'), 'merge_base_commit.sha')
-  }
-
-  /**
-  GitHub のリリースを作る。target_commitish を指定するので、タグも自動で作られる
-  */
-  async createRelease(owner: string, repository: string, tagName: string, name: string, body: string, options: Readonly<CreateReleaseOptions> = {}): Promise<JsonObject> {
-    const data = {
-      tag_name: tagName,
-      name,
-      body,
-      target_commitish: options.targetCommitish ?? 'main',
-      draft: options.draft ?? false,
-      prerelease: options.prerelease ?? false,
-    }
-    return this.restObject('POST', `${repositoryPath(owner, repository)}/releases`, { json: data })
   }
 
   /**

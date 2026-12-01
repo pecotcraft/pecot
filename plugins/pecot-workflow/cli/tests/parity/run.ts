@@ -71,36 +71,13 @@ function collect(baseDirectory: string, relative: string, prefix: string, files:
   }
 }
 
-// 一時 root 直下のサブワークツリー（wt*/<repo>/）の中身。.git は除く。キーは作業リポからの相対にする
-function collectWorktrees(root: string, repositoryDirectory: string, files: Map<string, unknown>): void {
-  const repositoryName = path.basename(repositoryDirectory)
-  for (const name of readdirSync(root).toSorted(compareStrings)) {
-    if (!name.startsWith('wt')) continue
-    const worktreeDirectory = path.join(root, name, repositoryName)
-    const prefix = `${path.relative(repositoryDirectory, worktreeDirectory)}/`
-    let entries: string[]
-    try {
-      entries = readdirSync(worktreeDirectory).toSorted(compareStrings)
-    }
-    catch (error) {
-      // ツールがワークツリーを消した後は、無いものとして次へ進む
-      if (isNotFound(error)) continue
-      throw error
-    }
-    for (const entry of entries) {
-      if (entry !== '.git') collect(worktreeDirectory, entry, prefix, files)
-    }
-  }
-}
-
 function recordOf(value: unknown): Record<string, unknown> {
   return typeof value === 'object' && value !== null ? { ...value } : {}
 }
 
-export function collectFiles(root: string, repositoryDirectory: string, dataDirectory: string, substitutions: readonly Substitution[]): Record<string, unknown> {
+export function collectFiles(repositoryDirectory: string, dataDirectory: string, substitutions: readonly Substitution[]): Record<string, unknown> {
   const files = new Map<string, unknown>()
   collect(repositoryDirectory, '.pecot', '', files)
-  collectWorktrees(root, repositoryDirectory, files)
   for (const name of readdirSync(dataDirectory).toSorted(compareStrings)) {
     if (!DATA_EXCLUDED.has(name)) collect(dataDirectory, name, 'data/', files)
   }
@@ -181,7 +158,7 @@ export async function runScenario(scenario: Scenario, launcher: Launcher): Promi
           ...call.called.text !== undefined && { text: normalizeText(call.called.text, substitutions) },
           structuredContent: recordOf(normalized(call.called.structuredContent)),
           stderr: normalizeText(call.stderr, substitutions),
-          files: collectFiles(sandbox.root, sandbox.repositoryDirectory, sandbox.dataDirectory, substitutions),
+          files: collectFiles(sandbox.repositoryDirectory, sandbox.dataDirectory, substitutions),
         }
     return {
       golden,

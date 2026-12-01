@@ -1,9 +1,9 @@
 pecot-workflow
 ==============
 
-pecot-workflow は、Issue・PR・リリースの運用を管理するためのプラグインです。プラグイン名は ``pecot-w`` です。
-GitHub Projects のボードと連携し、Issue の起票から実装・PR・リリースまでの流れを、Claude Code と GitHub Copilot CLI のスキルで進めます。
-複数のリポジトリを 1 つのボードで管理し、git worktree を使った並行開発に対応します。
+pecot-workflow は、Issue と PR の運用を管理するためのプラグインです。プラグイン名は ``pecot-w`` です。
+GitHub Projects のボードと連携し、Issue の起票から実装・PR までの流れを、Claude Code と GitHub Copilot CLI のスキルで進めます。
+複数のリポジトリを 1 つのボードで管理します。
 
 - :doc:`共通仕様 <pecot-workflow-common>`
 - :doc:`ツール一覧 <pecot-workflow-tools>`
@@ -73,9 +73,6 @@ hooks とエージェントは、Claude Code と GitHub Copilot CLI でだけ動
    * - ``git-no-verify-check``
      - ``--no-verify`` など、git のフックを飛ばす形を止める
      - ``false``
-   * - ``git-worktree-branch-check``
-     - ``wt*`` のブランチへの直接の commit・push を止める
-     - ``true``
    * - ``reviewer-clone-allow``
      - w-plan-reviewer の決まった形の ``git clone`` を、確認なしで許す
      - ``true``
@@ -88,9 +85,6 @@ hooks とエージェントは、Claude Code と GitHub Copilot CLI でだけ動
    * - ``git-sync``
      - セッションの開始で、未コミットの変更が無ければ ``git pull`` する
      - ``false``
-   * - ``worktree-setup``
-     - Claude Code が作る worktree で、最初のセッションの開始に ``worktree-config.json`` の ``setup_command`` を流す
-     - ``true``
    * - ``tmp-path-warner``
      - Bash のコマンドの ``/tmp/<X>`` を見つけ、``.pecot/work/<タスクID>/<X>`` に置き換えるよう促す
      - ``true``

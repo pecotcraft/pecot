@@ -3,7 +3,7 @@ set -euo pipefail
 
 root="$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)"
 
-# CI のコンテナではフックと worktree が要らない。
+# CI のコンテナでは git のフックと worktree の掃除が要らない。
 if [ "${CI:-}" != "true" ]; then
   bash "$root/.devcontainer/scripts/install-git-hooks.sh"
 fi
@@ -28,14 +28,4 @@ fi
 if [ "${CI:-}" != "true" ]; then
   cd "$root"
   git worktree prune
-  pnpm --filter @pecot/workflow-core-src run build
-  pnpm --filter @pecot/pecot-workflow-cli run build
-  # build した pecot-workflow のサーバの worktree_add を呼ぶ。
-  # --prefix=/ は package.json の無いディレクトリで、リポの devEngines で npx が止まらない。
-  args="{\"directory\":\"$root\"}"
-  for _ in 1 2 3 4 5 6 7 8; do
-    npx --prefix=/ -y @modelcontextprotocol/inspector@2.5.0 --cli \
-      node "$root/plugins/pecot-workflow/cli/dist/main.js" \
-      --method tools/call --tool-name worktree_add --tool-args-json "$args" --format json
-  done
 fi

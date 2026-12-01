@@ -19,7 +19,6 @@
 #   pr-attach uses its own token, described below. The other operations use a token of your GitHub App, narrowed to what the operation needs.
 #     project-fields, project-view: Organization projects (write).
 #     project-link: Organization projects (write) and Contents (write).
-#     release-create: Contents (write). Releases made with the GITHUB_TOKEN start no workflow, so on: release would not run.
 #     workflow-doctor: Secrets (read) and Variables (read). It reads only the names, never the values.
 #   The App token covers only this repository.
 #   project-link is the exception, because params.repo can name another repository.
@@ -81,7 +80,6 @@ on:
           - project-link
           - repo-settings
           - workflow-doctor
-          - release-create
           - pr-attach
           - markdown-render
       request_id:
@@ -145,7 +143,7 @@ jobs:
           owner: ${{ github.repository_owner }}
           repositories: ${{ inputs.operation != 'project-link' && github.event.repository.name || '' }}
           permission-organization-projects: ${{ contains(fromJSON('["project-fields","project-view","project-link"]'), inputs.operation) && 'write' || '' }}
-          permission-contents: ${{ contains(fromJSON('["project-link","release-create"]'), inputs.operation) && 'write' || '' }}
+          permission-contents: ${{ inputs.operation == 'project-link' && 'write' || '' }}
           permission-secrets: ${{ inputs.operation == 'workflow-doctor' && 'read' || '' }}
           # create-github-app-token v3.4.0 does not declare this input and warns. The permission is still granted.
           # Upstream: github/rest-api-description#5437, actions/create-github-app-token#231

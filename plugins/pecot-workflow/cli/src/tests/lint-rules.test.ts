@@ -9,7 +9,7 @@ import { explains } from '../../tests/_helpers/explains.js'
 import { step, stepSync } from '../../tests/_helpers/step.js'
 
 const projectDirectory = path.resolve(import.meta.dirname, '../..')
-const infraFile = path.join(projectDirectory, 'src', 'infra', 'worktree.ts')
+const infraFile = path.join(projectDirectory, 'src', 'infra', 'state-store.ts')
 const commandFile = path.join(projectDirectory, 'src', 'commands', 'project.ts')
 const testFile = path.join(projectDirectory, 'tests', 'issue-coverage.test.ts')
 const scriptFile = path.join(projectDirectory, 'scripts', 'export-interface.ts')

@@ -5,14 +5,15 @@ import path from 'node:path'
 
 import ts from 'typescript'
 
-import { FAILURE_KINDS } from '@pecot/workflow-core/commands-shared/failure-kind.js'
+import { ABORTED_KIND, FAILURE_KINDS } from '@pecot/workflow-core/commands-shared/failure-kind.js'
 import { interfaceIdOf } from '@pecot/workflow-core/commands-shared/command-definition.js'
 
 const CLI_ROOT = path.resolve(import.meta.dirname, '../..')
 const COMMANDS_DIRECTORY = path.join(CLI_ROOT, 'src', 'commands') + path.sep
 const LIBRARY_SOURCE = path.resolve(CLI_ROOT, '../../../libs/workflow-core/src')
 const SHARED_DIRECTORY = path.join(LIBRARY_SOURCE, 'commands-shared') + path.sep
-const KNOWN_KINDS: ReadonlySet<string> = new Set(FAILURE_KINDS)
+// FailureKind の全体。型が全体の union なら、名前は型から決まらない
+const KNOWN_KINDS: ReadonlySet<string> = new Set([...FAILURE_KINDS, ABORTED_KIND])
 
 // 参照をたどるディレクトリ。at はこのディレクトリからの相対パス
 function directoryOf(file: string): string | undefined {

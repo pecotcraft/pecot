@@ -12,9 +12,6 @@ import { stepSync } from './_helpers/step.js'
 const CLI_SRC = path.resolve(import.meta.dirname, '../src')
 const CORE_SRC = path.resolve(import.meta.dirname, '../../../../libs/workflow-core/src')
 
-// release_check は、タグとコミットを手元の git と remote で確かめるので、git を直に読んでよい
-const RELEASE_CHECK_FILE = 'commands/release.ts'
-
 // チェックのツールの定義を置くファイル
 const CHECK_TOOL_FILES = [
   'commands/issue-check.ts',
@@ -24,7 +21,6 @@ const CHECK_TOOL_FILES = [
   'commands/branch-check.ts',
   'commands/pr.ts',
   'commands/project-check.ts',
-  RELEASE_CHECK_FILE,
 ].map(file => path.join(CLI_SRC, file))
 
 // ツールを defineTool() で定義するファイルと、ツールを呼ぶ MCP のサーバ
@@ -145,7 +141,7 @@ describe('SC-005: MCP のツールは GitHub に読み書きしない', () => {
     })
   })
 
-  it.each(CHECK_TOOL_FILES.filter(file => file !== path.join(CLI_SRC, RELEASE_CHECK_FILE)).map(file => [path.relative(CLI_SRC, file), file]))('%s が、git と gh を起動するモジュールを直に import しない', async (_name, file) => {
+  it.each(CHECK_TOOL_FILES.map(file => [path.relative(CLI_SRC, file), file]))('%s が、git と gh を起動するモジュールを直に import しない', async (_name, file) => {
     await explains('スキルが呼ぶチェックのツールのテストです。ツールのファイルが、git と gh を起動するモジュールを直に import していないことを確認します。')
     const direct = stepSync('ツールのファイルが直に import するモジュールを集める', () => ({ exists: existsSync(file), targets: valueImports(file).filter(target => isUnder(target, DIRECT_FORBIDDEN)).map(target => path.relative(CLI_SRC, target)) }))
     stepSync('起動するモジュールが無いことを比べる', () => {

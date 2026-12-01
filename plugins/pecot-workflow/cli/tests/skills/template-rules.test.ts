@@ -9,7 +9,7 @@
 // 4. PR テンプレートの Changes には、振る舞いの変化を書く
 //
 // 見出しの順（plan の 7 見出し）は src/infra/tests/template-store.test.ts が確かめる。
-// release の docs PR の例は release-pr-body-examples.test.ts が確かめる。
+
 import { globSync } from 'node:fs'
 
 import { describe, expect, it } from 'vitest'

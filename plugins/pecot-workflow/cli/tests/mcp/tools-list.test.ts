@@ -30,10 +30,10 @@ const WithRepositorySchema = z.object({ properties: z.object({ repo: RepositoryS
 
 const OutputSchemaShape = z.looseObject({ type: z.literal('object'), properties: z.record(z.string(), z.unknown()), additionalProperties: z.unknown() })
 // Issue #771 の、interface/authored.yaml の effects がすべて read のツール
-const READ_ONLY_TOOLS = ['board_check', 'board_show', 'branch_check', 'issue_check', 'issue_comment_check', 'issue_dependency_check', 'pr_check', 'project_check', 'project_get', 'project_list', 'release_check', 'session_show', 'workflow_doctor']
+const READ_ONLY_TOOLS = ['board_check', 'board_show', 'branch_check', 'issue_check', 'issue_comment_check', 'issue_dependency_check', 'pr_check', 'project_check', 'project_get', 'project_list', 'session_show', 'workflow_doctor']
 // 書き込むツールのうち、authored.yaml の effects に destructive が無いものと、idempotent が true のもの
-const ADDITIVE_TOOLS = ['session_start', 'worktree_init']
-const IDEMPOTENT_WRITE_TOOLS = ['pr_restack', 'project_activate', 'project_link', 'project_set', 'project_unset', 'session_finish', 'session_start', 'worktree_link']
+const ADDITIVE_TOOLS = ['session_start']
+const IDEMPOTENT_WRITE_TOOLS = ['pr_restack', 'project_activate', 'project_link', 'project_set', 'project_unset', 'session_finish', 'session_start']
 const ENVELOPE_NAMES: ReadonlySet<string> = new Set(['ok', 'exitCode', 'data', 'artifacts', 'message', 'reason'])
 
 // CLI のフラグ（--name・-m）。前は行頭・空白・括弧・バッククォート
@@ -106,11 +106,11 @@ describe('tools/list', () => {
     return found
   }
 
-  it('TOOLS と同じ 25 個の名前を、同じ並びで返す', async () => {
-    await explains('MCP サーバのツール一覧（`tools/list`）の件数と並びのテストです。ツールの定義（`TOOLS`）と同じ 25 個の名前が、同じ並びで返ることを確認します。')
+  it('TOOLS と同じ 20 個の名前を、同じ並びで返す', async () => {
+    await explains('MCP サーバのツール一覧（`tools/list`）の件数と並びのテストです。ツールの定義（`TOOLS`）と同じ 20 個の名前が、同じ並びで返ることを確認します。')
     const tools = await step('サーバへつないで、ツールの一覧を取る', async () => await listTools())
     stepSync('件数と名前を比べる', () => {
-      expect(tools).toHaveLength(25)
+      expect(tools).toHaveLength(20)
       expect(tools.map(tool => tool.name)).toEqual(TOOLS.map(definition => definition.name))
     })
   })
@@ -165,10 +165,10 @@ describe('tools/list', () => {
   })
 
   // 自分の directory を必須の入力にするツール
-  const REQUIRED_DIRECTORY: ReadonlySet<string> = new Set(['session_show', 'worktree_add', 'worktree_remove', 'worktree_init', 'worktree_link'])
+  const REQUIRED_DIRECTORY: ReadonlySet<string> = new Set(['session_show'])
 
   it.for(TOOLS.map(command => ({ name: command.name, required: REQUIRED_DIRECTORY.has(command.name) })))('$name の入力は、対象の Git リポを指す文字列の directory を持つ', async ({ name, required }) => {
-    await explains(`\`${name}\` の入力のテストです。\`tools/list\` が返す入力に文字列の \`directory\` があり、自分の \`directory\` を必須にする 5 個のツールのほかは省略できることを確認します。`)
+    await explains(`\`${name}\` の入力のテストです。\`tools/list\` が返す入力に文字列の \`directory\` があり、自分の \`directory\` を必須にする \`session_show\` のほかは省略できることを確認します。`)
     const tool = stepSync('ツールの項目を取る', () => toolOf(name))
     stepSync('directory の型と必須を見る', () => {
       expect(tool.inputSchema.properties?.['directory']).toMatchObject({ type: 'string' })
@@ -187,8 +187,8 @@ describe('tools/list', () => {
     })
   })
 
-  it('readOnlyHint: true を返すのは読むだけの 13 個だけで、ほかのツールは false を返す', async () => {
-    await explains('ツールの `readOnlyHint` のテストです。`true` を返すのは読み取り専用の 13 個のツールだけで、ほかのツールは `false` を返すことを確認します。')
+  it('readOnlyHint: true を返すのは読むだけの 12 個だけで、ほかのツールは false を返す', async () => {
+    await explains('ツールの `readOnlyHint` のテストです。`true` を返すのは読み取り専用の 12 個のツールだけで、ほかのツールは `false` を返すことを確認します。')
     const tools = await step('サーバへつないで、ツールの一覧を取る', async () => await listTools())
     stepSync('readOnlyHint を比べる', () => {
       expect(tools.filter(tool => tool.annotations?.readOnlyHint === true).map(tool => tool.name).toSorted(byName)).toEqual(READ_ONLY_TOOLS)
@@ -196,8 +196,8 @@ describe('tools/list', () => {
     })
   })
 
-  it('destructiveHint: false を返すのは足すだけの 2 個だけで、ほかの書き込むツールは true を返す', async () => {
-    await explains('書き込むツールの `destructiveHint` のテストです。`false` を返すのは足すだけの `session_start` と `worktree_init` だけで、ほかの書き込むツールは `true` を返すことを確認します。')
+  it('destructiveHint: false を返すのは足すだけの session_start だけで、ほかの書き込むツールは true を返す', async () => {
+    await explains('書き込むツールの `destructiveHint` のテストです。`false` を返すのは足すだけの `session_start` だけで、ほかの書き込むツールは `true` を返すことを確認します。')
     const tools = await step('サーバへつないで、ツールの一覧を取る', async () => await listTools())
     stepSync('書き込むツールの destructiveHint を比べる', () => {
       const writing = tools.filter(tool => tool.annotations?.readOnlyHint === false)
@@ -206,8 +206,8 @@ describe('tools/list', () => {
     })
   })
 
-  it('idempotentHint: true を返すのは呼び直しても作用が増えない書き込むツールの 8 個だけで、ほかの書き込むツールは false を返す', async () => {
-    await explains('書き込むツールの `idempotentHint` のテストです。`true` を返すのは定義書の `idempotent` が `true` の 8 個だけで、ほかの書き込むツールは `false` を返すことを確認します。')
+  it('idempotentHint: true を返すのは呼び直しても作用が増えない書き込むツールの 7 個だけで、ほかの書き込むツールは false を返す', async () => {
+    await explains('書き込むツールの `idempotentHint` のテストです。`true` を返すのは定義書の `idempotent` が `true` の 7 個だけで、ほかの書き込むツールは `false` を返すことを確認します。')
     const tools = await step('サーバへつないで、ツールの一覧を取る', async () => await listTools())
     stepSync('書き込むツールの idempotentHint を比べる', () => {
       const writing = tools.filter(tool => tool.annotations?.readOnlyHint === false)
@@ -326,20 +326,20 @@ describe('入力の検証の誤り', () => {
   })
 
   it('真偽値に文字列の "true" を渡すと、コマンドを呼ばずに isError で返す', async () => {
-    await explains('真偽値の入力 `force` に文字列の `\'true\'` を指定して `worktree_link` を呼び出した場合のテストです。コマンドを呼ばずに、`force` を示した `invalid-input` のエラーを返すことを確認します。')
+    await explains('真偽値の入力 `json` に文字列の `\'true\'` を指定して `board_show` を呼び出した場合のテストです。コマンドを呼ばずに、`json` を示した `invalid-input` のエラーを返すことを確認します。')
     const client = await step('サーバへつなぐ', async () => await connectClient())
-    const result = await step('ツールを呼ぶ', async () => await client.callTool({ name: 'worktree_link', arguments: { directory: '.', force: 'true' } }))
+    const result = await step('ツールを呼ぶ', async () => await client.callTool({ name: 'board_show', arguments: { json: 'true' } }))
     stepSync('エラーを比べる', () => {
       expect(result.isError).toBe(true)
       expect(structuredOf(result)).toMatchObject({ kind: 'invalid-input' })
-      expect(outcomeOf(result).detail).toContain('force')
+      expect(outcomeOf(result).detail).toContain('json')
     })
   })
 
   it('必須の入力を指定しないと、コマンドを呼ばずに isError で返す', async () => {
-    await explains('必須の入力 `directory` を指定せずに `worktree_link` を呼び出した場合のテストです。コマンドを呼ばずに、`directory` を示した `invalid-input` のエラーを返すことを確認します。')
+    await explains('必須の入力 `directory` を指定せずに `session_show` を呼び出した場合のテストです。コマンドを呼ばずに、`directory` を示した `invalid-input` のエラーを返すことを確認します。')
     const client = await step('サーバへつなぐ', async () => await connectClient())
-    const result = await step('ツールを呼ぶ', async () => await client.callTool({ name: 'worktree_link', arguments: {} }))
+    const result = await step('ツールを呼ぶ', async () => await client.callTool({ name: 'session_show', arguments: {} }))
     stepSync('エラーを比べる', () => {
       expect(result.isError).toBe(true)
       expect(structuredOf(result)).toMatchObject({ kind: 'invalid-input' })
@@ -348,9 +348,9 @@ describe('入力の検証の誤り', () => {
   })
 
   it('repo の形が owner/repo でないと、コマンドを呼ばずに isError で返す', async () => {
-    await explains('`repo` に `owner/repo` の形式でない値を指定して `worktree_link` を呼び出した場合のテストです。コマンドを呼ばずに、`repo` を示した `invalid-input` のエラーを返すことを確認します。')
+    await explains('`repo` に `owner/repo` の形式でない値を指定して `session_show` を呼び出した場合のテストです。コマンドを呼ばずに、`repo` を示した `invalid-input` のエラーを返すことを確認します。')
     const client = await step('サーバへつなぐ', async () => await connectClient())
-    const result = await step('ツールを呼ぶ', async () => await client.callTool({ name: 'worktree_link', arguments: { directory: '.', repo: 'not-a-repo' } }))
+    const result = await step('ツールを呼ぶ', async () => await client.callTool({ name: 'session_show', arguments: { directory: '.', repo: 'not-a-repo' } }))
     stepSync('エラーを比べる', () => {
       expect(result.isError).toBe(true)
       expect(structuredOf(result)).toMatchObject({ kind: 'invalid-input' })

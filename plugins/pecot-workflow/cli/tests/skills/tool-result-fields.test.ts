@@ -76,11 +76,11 @@ describe('ツールの結果の読み方', () => {
   })
 
   it('許可した行は、どれも理由を持ち、今も本文に存在し、検出パターンに一致する', async () => {
-    await explains('許可した行の一覧のテストです。8 件のすべてに理由があり、今も本文に存在し、検出パターンに一致することを確認します。')
+    await explains('許可した行の一覧のテストです。2 件のすべてに理由があり、今も本文に存在し、検出パターンに一致することを確認します。')
     const lines = stepSync('本文を読み、ファイルごとの行を集める', () => new Map(readDocuments().map(({ file, text }) => [file, new Set(text.split('\n').map(line => line.trim()))])))
     const invalid = stepSync('許可した行を、理由・本文・検出パターンと比べる', () => ALLOWED.filter(entry => entry.reason === '' || lines.get(entry.file)?.has(entry.line) !== true || !isResultText(entry.line)))
-    stepSync('8 件すべてに理由があり、本文にあり、パターンに一致することを確かめる', () => {
-      expect(ALLOWED).toHaveLength(8)
+    stepSync('2 件すべてに理由があり、本文にあり、パターンに一致することを確かめる', () => {
+      expect(ALLOWED).toHaveLength(2)
       expect(invalid.map(entry => `${entry.file}: ${entry.line}`)).toEqual([])
     })
   })

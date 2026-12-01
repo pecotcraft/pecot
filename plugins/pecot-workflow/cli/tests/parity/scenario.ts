@@ -44,18 +44,6 @@ export interface TagSetup {
   readonly isPushed: boolean
 }
 
-export interface WorktreeSetup {
-  readonly name: string
-  /**
-  作るブランチ名。無ければ name
-  */
-  readonly branch: string | undefined
-  /**
-  サブワークツリーに置くだけのファイル（コミットしない。worktree を作った後に置く）
-  */
-  readonly files: Readonly<Record<string, FileSpec>>
-}
-
 export interface RepositorySetup {
   readonly owner: string
   readonly name: string
@@ -73,10 +61,6 @@ export interface RepositorySetup {
   */
   readonly branches: readonly BranchSetup[]
   readonly tags: readonly TagSetup[]
-  /**
-  一時 root 直下の <name>/<repo> に作るサブワークツリー。name は wt で始める
-  */
-  readonly worktrees: readonly WorktreeSetup[]
   /**
   作業ツリーに置くだけのファイル（コミットしない）
   */
@@ -211,23 +195,9 @@ function tagSetups(id: string, value: unknown): readonly TagSetup[] {
   })
 }
 
-function worktreeSetups(id: string, value: unknown): readonly WorktreeSetup[] {
-  return listOf(id, value, 'setup.repo.worktrees').map((item: unknown) => {
-    const worktree = recordOf(id, item, 'setup.repo.worktrees[]')
-    assertKeys(id, worktree, ['name', 'branch', 'files'], 'setup.repo.worktrees[]')
-    const name = requiredName(id, worktree, 'setup.repo.worktrees')
-    if (!name.startsWith('wt')) fail(id, `setup.repo.worktrees[].name は wt で始めてください: ${name}`)
-    return {
-      name,
-      branch: worktree['branch'] === undefined ? undefined : optionalString(id, worktree, 'branch', ''),
-      files: fileSpecs(id, worktree['files'], 'setup.repo.worktrees[].files'),
-    }
-  })
-}
-
 function repositorySetup(id: string, value: unknown): RepositorySetup {
   const repository = recordOf(id, value, 'setup.repo')
-  assertKeys(id, repository, ['owner', 'name', 'host', 'branch', 'commits', 'branches', 'tags', 'worktrees', 'files'], 'setup.repo')
+  assertKeys(id, repository, ['owner', 'name', 'host', 'branch', 'commits', 'branches', 'tags', 'files'], 'setup.repo')
   const commits = commitSetups(id, repository['commits'], 'setup.repo.commits')
   return {
     owner: optionalString(id, repository, 'owner', 'acme'),
@@ -237,7 +207,6 @@ function repositorySetup(id: string, value: unknown): RepositorySetup {
     commits,
     branches: branchSetups(id, repository['branches']),
     tags: tagSetups(id, repository['tags']),
-    worktrees: worktreeSetups(id, repository['worktrees']),
     files: fileSpecs(id, repository['files'], 'setup.repo.files'),
   }
 }

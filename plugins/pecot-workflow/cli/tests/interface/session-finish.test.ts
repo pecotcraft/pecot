@@ -1,7 +1,5 @@
-/* eslint-disable security/detect-non-literal-fs-filename -- 触るのは一時 root 配下のみ */
 // session_finish の振る舞いを、ツールをプロセス内で呼んで確かめる。GitHub の読み取りは reads に渡す。
 // git は一時リポ（origin は bare）、設定は一時ディレクトリのファイルにする
-import { writeFileSync } from 'node:fs'
 import path from 'node:path'
 
 import { describe, expect, it } from 'vitest'
@@ -135,33 +133,6 @@ describe('session_finish', () => {
     })
   })
 
-  it('カレントが worktree だと、置き場所の親ディレクトリの名前の wtN のブランチに切り替える', async (context) => {
-    await verifies(context, 'PW-SESSION-FINISH-06')
-    await explains('戻り先のブランチのテストです。カレントが worktree の場合に、置き場所の親ディレクトリの名前に対応する `wtN` のブランチへ切り替えることを確認します。')
-    const workspace = cleanupBranch({ branch: 'main', branches: [{ name: 'wt1' }, { name: BRANCH }], worktrees: [{ name: 'wt1', branch: 'wt1-work', files: {} }] })
-    const worktree = path.join(workspace.root, 'wt1', 'demo')
-    workspace.git(['checkout', '-q', BRANCH], worktree)
-    const outcome = await finish(workspace, {}, worktree)
-    await step('切り替えた先を確かめる', () => {
-      expect(outcome.structured['currentBranch']).toBe('wt1')
-      expect(currentBranch(workspace, worktree)).toBe('wt1')
-    })
-  })
-
-  it('カレントが worktree で add の記録があると、記録の wtN のブランチに切り替える', async (context) => {
-    await verifies(context, 'PW-SESSION-FINISH-06')
-    await explains('戻り先のブランチのテストです。カレントが worktree で追加時の記録がある場合に、記録された `wtN` のブランチへ切り替えることを確認します。')
-    const workspace = cleanupBranch({ branch: 'main', branches: [{ name: 'wt1' }, { name: BRANCH }], worktrees: [{ name: 'wt2', branch: 'wt2-work', files: {} }] })
-    const worktree = path.join(workspace.root, 'wt2', 'demo')
-    workspace.git(['checkout', '-q', BRANCH], worktree)
-    writeFileSync(workspace.git(['rev-parse', '--path-format=absolute', '--git-path', 'pecot-worktree-name'], worktree).trim(), 'wt1\n')
-    const outcome = await finish(workspace, {}, worktree)
-    await step('切り替えた先を確かめる', () => {
-      expect(currentBranch(workspace, worktree)).toBe('wt1')
-      expect(outcome.structured['currentBranch']).toBe('wt1')
-    })
-  })
-
   it.for([
     { name: 'bold-oak', branch: 'worktree-bold-oak' },
     { name: 'team+task', branch: 'worktree-team/task' },
@@ -187,7 +158,7 @@ describe('session_finish', () => {
     workspace.git(['worktree', 'add', '-q', worktree, BRANCH])
     const outcome = await finish(workspace, {}, worktree)
     await step('結果と手元を確かめる', () => {
-      expect(outcome.structured['warnings']).toEqual(['cannot determine the branch to return to in this worktree; skipped local cleanup'])
+      expect(outcome.structured['warnings']).toEqual(['cannot determine the branch to return to in this worktree; skipped local cleanup\n  switch to the branch you keep in this worktree, pull the develop branch, then delete the merged branch with git branch -D'])
       expect(outcome.structured).not.toHaveProperty('currentBranch')
       expect(currentBranch(workspace, worktree)).toBe(BRANCH)
       expect(hasBranch(workspace)).toBe(true)
@@ -247,6 +218,23 @@ describe('session_finish', () => {
     const outcome = await finish(workspace, { pr_ref: 'acme/other/21', reads })
     await step('結果と手元を確かめる', () => {
       expect(outcome.structured['warnings']).toEqual(['current repository (acme/demo) differs from the PR\'s (acme/other); skipped local cleanup'])
+      expect(currentBranch(workspace)).toBe(BRANCH)
+      expect(hasBranch(workspace)).toBe(true)
+    })
+  })
+
+  it.for([
+    { name: 'remote が 1 つも無い', git: ['remote', 'remove', 'origin'], warning: 'cannot read the remote URL; skipped local cleanup' },
+    { name: 'remote の URL がリポジトリの形でない', git: ['remote', 'set-url', 'origin', '/nonexistent/local/path'], warning: 'cannot read the repository from the remote URL; skipped local cleanup' },
+  ])('$name と、warnings に 1 つ入れ、ローカルの片付けを飛ばす', async (row) => {
+    await explains(`手元の remote からリポジトリを読めない場合のテストです。${row.name}ときに、警告を 1 つ入れ、ブランチを切り替えずにローカルの後始末を実施しないことを確認します。`)
+    const workspace = cleanupBranch()
+    stepSync('手元の remote を変える', () => {
+      workspace.git(row.git)
+    })
+    const outcome = await finish(workspace)
+    await step('結果と手元を確かめる', () => {
+      expect(outcome.structured['warnings']).toEqual([row.warning])
       expect(currentBranch(workspace)).toBe(BRANCH)
       expect(hasBranch(workspace)).toBe(true)
     })

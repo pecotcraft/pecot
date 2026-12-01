@@ -1,5 +1,5 @@
 // 独自例外の階層（Python の test_errors.py）。段 1 の範囲の例外だけを並べる。
-// 他の塊の例外（changelog・release・worktree・frontmatter・github など）は、その塊のテストが同じ形で固定する。
+// 他の塊の例外（changelog・release・frontmatter・github など）は、その塊のテストが同じ形で固定する。
 import { describe, expect, it } from 'vitest'
 
 import { ConfigError } from '../src/domain/config.js'

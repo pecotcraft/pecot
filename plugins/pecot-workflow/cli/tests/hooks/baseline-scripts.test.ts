@@ -14,7 +14,6 @@ import { codeLines } from './_helpers/script-references.js'
 // テストが名指しできない lib スクリプトは、別のスクリプトから呼ばれて動く。
 // キーは hooks.scripts の相対パス、値はそれを呼ぶスクリプト。呼ぶ側もテストが名指しするか、この表の別の行にある。
 const INDIRECT_SCRIPTS: Readonly<Record<string, readonly string[]>> = {
-  'hooks/lib/core/git-repo-resolver.sh': ['hooks/lib/core/git-worktree-branch-check.sh'],
   'hooks/lib/core/pecot-dir-init-detect.sh': ['hooks/pre-tool-use-skill.sh', 'hooks/user-prompt-submit.sh'],
   'hooks/lib/core/skill-name.sh': ['hooks/lib/core/pecot-dir-init-detect.sh'],
 }

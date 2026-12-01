@@ -14,7 +14,7 @@ import { TOOL_NAMES } from './tools.js'
 // CLI の使い方の誤りと予行のシナリオを外して、ok か ok 以外の片方だけになったツール
 const ONE_SIDED: ReadonlySet<string> = new Set<string>(['session_show'])
 // 公式の MCP の読み取りを reads で受けるツール。GitHub を呼ばず、振る舞いは tests/interface が確かめる
-const READS_ONLY: ReadonlySet<string> = new Set(['project_check', 'project_activate', 'project_link', 'board_show', 'board_check', 'issue_check', 'issue_dependency_check', 'issue_comment_check', 'session_start', 'session_finish', 'pr_check', 'pr_restack', 'release_check', 'branch_check', 'workflow_install', 'workflow_doctor'])
+const READS_ONLY: ReadonlySet<string> = new Set(['project_check', 'project_activate', 'project_link', 'board_show', 'board_check', 'issue_check', 'issue_dependency_check', 'issue_comment_check', 'session_start', 'session_finish', 'pr_check', 'pr_restack', 'branch_check', 'workflow_install', 'workflow_doctor'])
 
 const MINIMAL = `id: pr-show-ok
 tool: pr_show
@@ -28,7 +28,7 @@ describe('parseScenario', () => {
     stepSync('既定値を比べる', () => {
       expect(scenario.tool).toBe('pr_show')
       expect(scenario.arguments).toEqual({ pr_ref: 'acme/demo#1' })
-      expect(scenario.setup.repo).toEqual({ owner: 'acme', name: 'demo', host: 'ghes.example.com', branch: 'main', commits: [], branches: [], tags: [], worktrees: [], files: {} })
+      expect(scenario.setup.repo).toEqual({ owner: 'acme', name: 'demo', host: 'ghes.example.com', branch: 'main', commits: [], branches: [], tags: [], files: {} })
       expect(scenario.setup.cwd).toBe('.')
       expect(scenario.setup.ghToken).toBeUndefined()
     })
@@ -53,8 +53,6 @@ describe('parseScenario', () => {
     ['GitHub の応答の github', 'pr-show-ok', `${MINIMAL}github: []\n`, 'ルート に未知のキー'],
     ['files の値が文字列でない', 'pr-show-ok', `${MINIMAL}setup:\n  repo:\n    files: { a: 1 }\n`, 'setup.repo.files.a'],
     ['branches に文字列', 'pr-show-ok', `${MINIMAL}setup:\n  repo:\n    branches: [release]\n`, 'name と commits を持つオブジェクト'],
-    ['worktrees の name が wt で始まらない', 'pr-show-ok', `${MINIMAL}setup:\n  repo:\n    worktrees: [{ name: sub }]\n`, 'wt で始めて'],
-    ['worktrees の files の値が文字列でない', 'pr-show-ok', `${MINIMAL}setup:\n  repo:\n    worktrees: [{ name: wt1, files: { a: 1 } }]\n`, 'setup.repo.worktrees[].files.a'],
     ['env の値が文字列でない', 'pr-show-ok', `${MINIMAL}setup:\n  env: { A: 1 }\n`, 'setup.env.A'],
   ])('形式に誤りがあると、例外が発生する: %s', async (_label, id, text, message) => {
     await explains(`シナリオの形式の検証のテストです。\`id\` の不一致や未知のキー、値の型の誤りなど、形式に誤りがある入力を読み込むと、\`${message}\` を含む例外が発生することを確認します。`)
@@ -128,14 +126,14 @@ describe('シナリオの網羅', () => {
     })
   })
 
-  it('tools.ts の 9 個のツールの名前が、本番の登録（TOOLS）から reads を受けるツールを除いた名前と同じ順で一致する', async () => {
+  it('tools.ts の 5 個のツールの名前が、本番の登録（TOOLS）から reads を受けるツールを除いた名前と同じ順で一致する', async () => {
     await explains('シナリオ用のツール一覧（`tools.ts`）のテストです。一覧の名前が、本番のツール登録（`TOOLS`）から公式の MCP の読み取りを `reads` で受けるツールを除いた名前と、過不足なく同じ順で一致することを確認します。')
     const registered = stepSync('本番の登録から、reads を受けるツールを除く', () => ({
       writing: TOOLS.map(definition => definition.name).filter(name => !READS_ONLY.has(name)),
       reading: TOOLS.filter(definition => READS_ONLY.has(definition.name)),
     }))
     stepSync('ツールの名前を比べる', () => {
-      expect(TOOL_NAMES).toHaveLength(9)
+      expect(TOOL_NAMES).toHaveLength(5)
       expect(registered.writing).toEqual(TOOL_NAMES)
       expect(registered.reading).toHaveLength(READS_ONLY.size)
     })

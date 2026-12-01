@@ -471,63 +471,6 @@ describe('commitFiles', () => {
   })
 })
 
-describe('createRelease', () => {
-  it('オプションを省略すると、target_commitish が main で draft と prerelease が false の本文を、Python と同じキー順で送信する', async () => {
-    await explains('リリースを作成する `createRelease` のテストです。オプションを省略した場合に、`target_commitish` が `main`、`draft` と `prerelease` が `false` の本文を、Python と同じキー順で送信することを確認します。')
-    const { response, client, server } = await step('偽の GitHub サーバとクライアントを用意する', async () => {
-      const response = { id: 1, tag_name: 'v0.6.1', name: 'v0.6.1', html_url: 'https://github.com/owner/repo/releases/tag/v0.6.1' }
-      const { client, server } = await startClient([restResponse('POST', '/repos/owner/repo/releases', { status: 201, body: response })])
-      return { response, client, server }
-    })
-    await step('結果を確かめる', async () => {
-      expect(await client.createRelease('owner', 'repo', 'v0.6.1', 'v0.6.1', '### 追加\n\n- 新機能')).toEqual(response)
-    })
-    const [request] = restRequests(server)
-    await step('結果を確かめる', () => {
-      expect(JSON.stringify(request?.body)).toBe(JSON.stringify({
-        tag_name: 'v0.6.1',
-        name: 'v0.6.1',
-        body: '### 追加\n\n- 新機能',
-        target_commitish: 'main',
-        draft: false,
-        prerelease: false,
-      }))
-    })
-  })
-
-  it('targetCommitish・draft・prerelease を指定すると、本文に target_commitish・draft・prerelease として含めて送信する', async () => {
-    await explains('`createRelease` のテストです。`targetCommitish`・`draft`・`prerelease` を指定した場合に、送信する本文に `target_commitish`・`draft`・`prerelease` の値が含まれることを確認します。')
-    const { client, server } = await step('偽の GitHub サーバとクライアントを用意する', async () => {
-      const { client, server } = await startClient([restResponse('POST', '/repos/owner/repo/releases', { status: 201, body: { id: 2, tag_name: 'v1.0.0' } })])
-      return { client, server }
-    })
-    await step('createRelease を呼ぶ', async () => {
-      await client.createRelease('owner', 'repo', 'v1.0.0', 'v1.0.0', 'Release notes', { targetCommitish: 'release', draft: true, prerelease: true })
-    })
-    await step('送った要求を確かめる', () => {
-      expect(restRequests(server).map(({ body }) => body)).toEqual([{
-        tag_name: 'v1.0.0',
-        name: 'v1.0.0',
-        body: 'Release notes',
-        target_commitish: 'release',
-        draft: true,
-        prerelease: true,
-      }])
-    })
-  })
-
-  it('422 が返ると、GitHubAPIError を発生させる', async () => {
-    await explains('`createRelease` のテストです。422 が返った場合に、ステータスコードと応答本文を持つ `GitHubAPIError` が発生することを確認します。')
-    const { client } = await step('偽の GitHub サーバとクライアントを用意する', async () => {
-      const { client } = await startClient([restResponse('POST', '/repos/owner/repo/releases', { status: 422, text: 'Validation Failed' })])
-      return { client }
-    })
-    await step('エラーを確かめる', async () => {
-      expect(await rejection(client.createRelease('owner', 'repo', 'v0.6.1', 'v0.6.1', 'notes'))).toMatchObject(failure(GitHubAPIError, 'GitHub API error: 422', { statusCode: 422, responseBody: 'Validation Failed' }))
-    })
-  })
-})
-
 describe('listOpenDependabotAlerts', () => {
   it('1 ページで終わる場合は、state=open・per_page=100 で 1 回だけ取得する', async () => {
     await explains('オープンな Dependabot alert を取得する `listOpenDependabotAlerts` のテストです。応答が 1 ページで終わる場合に、`state=open`・`per_page=100` で 1 回だけ要求し、alert をすべて返すことを確認します。')

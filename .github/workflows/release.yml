@@ -258,7 +258,7 @@ jobs:
           } > "$d/summary.md"
           cat "$d/summary.md" >> "$GITHUB_STEP_SUMMARY"
 
-      # gh では Step Summary を取れないため、w-release が読む用に artifact にも残す。
+      # gh では Step Summary を取れないため、リリースの手順（`.claude/rules/release.md`）で読むので、artifact にも残す。
       - name: Upload release logs
         if: always()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2

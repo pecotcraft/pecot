@@ -47,7 +47,7 @@ trusted publisher は、レジストリにあるパッケージにしか登録�
 
    npmjs.com の Settings → Trusted publishing で登録するときは、Allowed actions で npm publish を有効にする。既定は stage publish だけで、`publish-npm.yml` の `npm publish` が通らない。
    根拠は npm の文書 `https://docs.npmjs.com/trusted-publishers` にある。2026-09-03 より後に作った設定は、この既定になる。
-4. 登録から 2 日以内に、そのプラグインのリリースを本番で回し、`publish-npm.yml` の publish まで成功させる（手順は w-release スキル）。
+4. 登録から 2 日以内に、そのプラグインのリリースを本番で回し、`publish-npm.yml` の publish まで成功させる（手順は `release.md`）。
 5. placeholder を非推奨にする。OTP を求められる。
 
    ```bash

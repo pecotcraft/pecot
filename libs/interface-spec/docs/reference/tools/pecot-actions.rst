@@ -61,10 +61,6 @@ github-ops の操作
      - なし
      - ``secrets``・``variables`` （名前と ``complete``）・``workflows`` （置いた雛形の目印）
      - App（Secrets: read・Variables: read）
-   * - ``release-create``
-     - ``tag``・``sha``・``body``・``name`` （省くとタグ）・``prerelease``
-     - ``id``・``tag``・``url``
-     - App（Contents: write）
    * - ``pr-attach``
      - ``pr``・``branch`` （``pecot-attach/<ID>``）
      - ``pr``・``files``・``deleted_branches``

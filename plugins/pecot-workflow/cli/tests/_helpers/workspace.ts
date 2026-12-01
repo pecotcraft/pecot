@@ -13,7 +13,7 @@ import { afterEach } from 'vitest'
 import { TOOLS } from '../../src/commands/registry.js'
 import { setEnvironment } from '../../../../../libs/workflow-core/tests/_helpers/environment.js'
 import { gitEnvironment } from '../../../../../libs/workflow-core/tests/_helpers/git-repository.js'
-import type { CommitSetup, Scenario, WorktreeSetup } from '../parity/scenario.js'
+import type { CommitSetup, Scenario } from '../parity/scenario.js'
 import { baseEnvironment, createSandbox, destroySandbox } from '../parity/setup.js'
 import type { Sandbox } from '../parity/setup.js'
 
@@ -87,7 +87,6 @@ export interface WorkspaceOptions extends BaseRecordOption {
   初期コミットの上に積むコミット
   */
   readonly commits?: readonly CommitSetup[]
-  readonly worktrees?: readonly WorktreeSetup[]
   /**
   作業ツリーに置くだけのファイル（コミットしない）
   */
@@ -156,7 +155,6 @@ function scenarioOf(options: Readonly<WorkspaceOptions>): Scenario {
         commits: options.commits ?? [],
         branches: (options.branches ?? []).map(branch => ({ name: branch.name, commits: branch.commits ?? [] })),
         tags: [],
-        worktrees: options.worktrees ?? [],
         files: { ...configFiles, ...developmentRecordOf(options), ...options.files },
       },
       cwd: '.',

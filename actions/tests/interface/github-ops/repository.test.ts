@@ -1,4 +1,4 @@
-// github-ops の repo-settings・workflow-doctor・release-create を確かめる。
+// github-ops の repo-settings・workflow-doctor を確かめる。
 import { readFileSync } from 'node:fs'
 import path from 'node:path'
 
@@ -10,7 +10,7 @@ import type { ResponseRule } from '../../../../libs/workflow-core/tests/_helpers
 import { explains } from '../../_helpers/explains.js'
 import { verifies } from '../../_helpers/verifies.js'
 import { restRule } from '../../_helpers/github-rules.js'
-import { runOperation, SHA } from '../../_helpers/github-ops-case.js'
+import { runOperation } from '../../_helpers/github-ops-case.js'
 
 useIsolatedEnvironment()
 
@@ -83,23 +83,5 @@ describe('github ops', () => {
     const result = await runOperation('workflow-doctor', {}, rules, { environment: { GITHUB_WORKSPACE: makeTemporaryDirectory('github-ops-') } })
     expect(result.code).toBe(0)
     expect(result.result).toMatchObject({ secrets: { names: [], complete: false }, variables: { names: [], complete: true } })
-  })
-
-  it('release-create は、渡したタグ・commit・本文でリリースを作り、id とタグと URL を返す', async (context) => {
-    await verifies(context, 'PA-GITHUB-OPS-14')
-    await explains('`release-create` のテストです。タグ・commit・本文を指定した場合に、その値でリリースを作成し、名前を省いたときはタグを名前に使い、`id`・タグ・URL を返すことを確認します。')
-    const created = restRule('POST', `${REPO}/releases`, 201, { id: 9, tag_name: 'v1.2.0', html_url: 'https://github.com/acme/demo/releases/tag/v1.2.0' })
-    const result = await runOperation('release-create', { tag: 'v1.2.0', sha: SHA, body: '## Changes\n\n- one' }, [created])
-    expect(result.code).toBe(0)
-    expect(result.result).toEqual({ id: 9, tag: 'v1.2.0', url: 'https://github.com/acme/demo/releases/tag/v1.2.0' })
-    expect(result.github.requests()).toMatchObject([{ type: 'rest', method: 'POST', body: { tag_name: 'v1.2.0', name: 'v1.2.0', body: '## Changes\n\n- one', target_commitish: SHA, draft: false, prerelease: false } }])
-  })
-
-  it('release-create で sha が 40 桁の commit でないと、GitHub を呼ばずに invalid-input を返す', async (context) => {
-    await verifies(context, 'PA-GITHUB-OPS-14')
-    await explains('`release-create` の入力のテストです。`sha` にブランチ名や短い commit を指定した場合に、リリースを作成せず、`invalid-input` を返すことを確認します。')
-    const result = await runOperation('release-create', { tag: 'v1.2.0', sha: 'main', body: '' }, [])
-    expect(result.code).toBe(1)
-    expect(result.line).toMatchObject({ ok: false, error: { kind: 'invalid-input' } })
   })
 })

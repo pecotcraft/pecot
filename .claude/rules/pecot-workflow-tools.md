@@ -17,7 +17,7 @@ MCP サーバは、雛形を `pecot-template://<種別>/<名前>` の resource �
 | 置き場所 | 置くもの |
 |:---|:---|
 | `plugins/pecot-workflow/cli/templates/` | Issue・PR・コメントの本文の雛形。複数のスキルが使うテンプレート |
-| `plugins/pecot-workflow/skills/*/` | 手順書（`plugins/pecot-workflow/skills/w-release/references/release-single.md` など）、説明用の例、再利用しない素材 |
+| `plugins/pecot-workflow/skills/*/` | 手順書（`plugins/pecot-workflow/skills/w-help/references/github-write.md` など）、説明用の例、再利用しない素材 |
 
 スキルの下に雛形が紛れていないかは、次のコマンドで候補を一覧にして確かめます。
 
@@ -44,7 +44,6 @@ MCP のツールの名前は、2 語を `_` でつないだ `<対象>_<動詞>` 
 | `pr` | PR そのもの |
 | `release` | リリース |
 | `tracker` | Tracker の Issue の書き直し |
-| `worktree` | worktree |
 | `branch` | リモートのブランチ |
 | `workflow` | 導入先のリポに置く GitHub Actions のワークフロー |
 
@@ -53,7 +52,7 @@ MCP のツールの名前は、2 語を `_` でつないだ `<対象>_<動詞>` 
 | 種類 | 動詞 |
 |:---|:---|
 | 読む | `list`（複数を並べる）・`search`（GitHub を探す）・`show`（1 件を出す）・`get`（設定の値を出す）・`check`（次の操作の前に確かめる）・`doctor`（導入に要る設定がそろっているかを確かめる） |
-| 作る・消す | `create`・`delete`（GitHub のもの）・`add`・`remove`（集まりへの出し入れ）・`init`（既存のものを pecot で使えるようにする）・`install`（雛形をリポに書き出す） |
+| 作る・消す | `create`・`delete`（GitHub のもの）・`install`（雛形をリポに書き出す） |
 | 設定 | `set`・`unset`（キーの値）・`link`（リポをプロジェクトにつなぐ）・`activate`（使うプロジェクトを切り替える） |
 | 作業の流れ | `start`・`restore`・`finish`・`sync`（判定や一覧に合わせて書き直す）・`move`（列を移す）・`merge`（PR を取り込む） |
 
