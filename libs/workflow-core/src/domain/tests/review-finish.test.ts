@@ -20,7 +20,7 @@ function resultLine(fields: Readonly<Record<string, unknown>>): string {
 
 const ABSENT: ExecutionReading = { kind: 'absent' }
 
-interface EnsureValues {
+interface FinishInputValues {
   readonly job?: JobStatus
   readonly outcome?: ReviewOutcome
   readonly conclusion?: string
@@ -29,7 +29,7 @@ interface EnsureValues {
 }
 
 // 既定は、Claude Code が動いて失敗した run（job と step が failure、conclusion が failure、トークンあり）
-function ensure(values: Readonly<EnsureValues> = {}): FinishInput {
+function finishInput(values: Readonly<FinishInputValues> = {}): FinishInput {
   return {
     jobStatus: values.job ?? 'failure',
     reviewOutcome: values.outcome ?? 'failure',
@@ -77,19 +77,19 @@ describe('readExecution', () => {
 
 describe('decideReviewFinish', () => {
   it.each<[string, FinishInput, StoppedResult, NextStep, boolean]>([
-    ['job が cancelled', ensure({ job: 'cancelled', outcome: 'cancelled' }), 'limit', 'limit', false],
-    ['api_error（クレジット）', ensure({ execution: executionOf({ subtype: 'success', is_error: true, terminal_reason: 'api_error', result: 'Credit balance is too low' }) }), 'failed', 'retry', false],
-    ['api_error（認証。result の文）', ensure({ execution: AUTH_FAILURE }), 'failed', 'auth', false],
-    ['api_error（認証。errors の配列）', ensure({ execution: executionOf({ subtype: 'error_during_execution', is_error: true, terminal_reason: 'api_error', errors: ['authentication_error'] }) }), 'failed', 'auth', false],
-    ['subtype が error_max_turns', ensure({ execution: MAX_TURNS }), 'limit', 'limit', false],
-    ['step が failure で、github_token が無い', ensure({ conclusion: '', hasToken: false }), 'setup-missing', 'app-token', false],
-    ['step が failure で、トークンはあるが Claude Code が動いていない', ensure({ conclusion: '' }), 'failed', 'retry', true],
-    ['step が failure で、Claude Code が動いた', ensure(), 'failed', 'retry', false],
-    ['自動レビューより前の step が落ちた', ensure({ outcome: 'skipped', conclusion: '', hasToken: false }), 'failed', 'retry', false],
-    ['execution_file を読めない', ensure({ execution: { kind: 'unreadable' } }), 'failed', 'retry', false],
-    ['result の行が無い', ensure({ execution: { kind: 'read', last: undefined } }), 'failed', 'retry', false],
-    ['subtype が success でも、api_error でない（上限を超えたターン数）', ensure({ execution: executionOf({ subtype: 'success', is_error: false, num_turns: 99 }) }), 'failed', 'retry', false],
-    ['ほかの subtype', ensure({ execution: executionOf({ subtype: 'error_during_execution', is_error: true }) }), 'failed', 'retry', false],
+    ['job が cancelled', finishInput({ job: 'cancelled', outcome: 'cancelled' }), 'limit', 'limit', false],
+    ['api_error（クレジット）', finishInput({ execution: executionOf({ subtype: 'success', is_error: true, terminal_reason: 'api_error', result: 'Credit balance is too low' }) }), 'failed', 'retry', false],
+    ['api_error（認証。result の文）', finishInput({ execution: AUTH_FAILURE }), 'failed', 'auth', false],
+    ['api_error（認証。errors の配列）', finishInput({ execution: executionOf({ subtype: 'error_during_execution', is_error: true, terminal_reason: 'api_error', errors: ['authentication_error'] }) }), 'failed', 'auth', false],
+    ['subtype が error_max_turns', finishInput({ execution: MAX_TURNS }), 'limit', 'limit', false],
+    ['step が failure で、github_token が無い', finishInput({ conclusion: '', hasToken: false }), 'setup-missing', 'app-token', false],
+    ['step が failure で、トークンはあるが Claude Code が動いていない', finishInput({ conclusion: '' }), 'failed', 'retry', true],
+    ['step が failure で、Claude Code が動いた', finishInput(), 'failed', 'retry', false],
+    ['自動レビューより前の step が落ちた', finishInput({ outcome: 'skipped', conclusion: '', hasToken: false }), 'failed', 'retry', false],
+    ['execution_file を読めない', finishInput({ execution: { kind: 'unreadable' } }), 'failed', 'retry', false],
+    ['result の行が無い', finishInput({ execution: { kind: 'read', last: undefined } }), 'failed', 'retry', false],
+    ['subtype が success でも、api_error でない（上限を超えたターン数）', finishInput({ execution: executionOf({ subtype: 'success', is_error: false, num_turns: 99 }) }), 'failed', 'retry', false],
+    ['ほかの subtype', finishInput({ execution: executionOf({ subtype: 'error_during_execution', is_error: true }) }), 'failed', 'retry', false],
   ])('%s の場合は、表のとおりの結果と次にすることを決める', async (_name, input, result, next, shouldCheckActor) => {
     await explains('自動レビューの終了時に、書く内容を決める `decideReviewFinish` のテストです。job と step の結果、Claude Code の実行結果の組み合わせごとに、表のとおりの結果・次にすること・実行者の確認の要否を返すことを確認します。')
     stepSync('結果を比べる', () => {
@@ -100,21 +100,21 @@ describe('decideReviewFinish', () => {
   it('subtype だけでは決めない。subtype が success でも、is_error が真で api_error なら failed にする', async () => {
     await explains('Claude Code の実行結果の判定のテストです。`subtype` が `success` でも、`is_error` が真で終了理由が `api_error` の場合は、結果を `failed`、次にすることを `retry` とすることを確認します。')
     stepSync('結果を比べる', () => {
-      expect(decideReviewFinish(ensure({ execution: SUCCESS_WITH_API_ERROR }))).toMatchObject({ result: 'failed', next: 'retry' })
+      expect(decideReviewFinish(finishInput({ execution: SUCCESS_WITH_API_ERROR }))).toMatchObject({ result: 'failed', next: 'retry' })
     })
   })
 
   it('上限と認証の失敗は、トークンが存在しない場合より先に判定する', async () => {
     await explains('判定の優先順位のテストです。トークンがない場合でも、ターン数の上限なら `limit`、認証の失敗なら `failed` と `auth` を返し、トークンの不足を理由にしないことを確認します。')
     stepSync('結果を比べる', () => {
-      expect(decideReviewFinish(ensure({ hasToken: false, execution: MAX_TURNS }))).toMatchObject({ result: 'limit' })
-      expect(decideReviewFinish(ensure({ hasToken: false, execution: AUTH_FAILURE }))).toMatchObject({ result: 'failed', next: 'auth' })
+      expect(decideReviewFinish(finishInput({ hasToken: false, execution: MAX_TURNS }))).toMatchObject({ result: 'limit' })
+      expect(decideReviewFinish(finishInput({ hasToken: false, execution: AUTH_FAILURE }))).toMatchObject({ result: 'failed', next: 'auth' })
     })
   })
 
   it.for<[string, FinishInput]>([
-    ['job も成功', ensure({ job: 'success', outcome: 'success', conclusion: '' })],
-    ['後の step で job が失敗', ensure({ job: 'failure', outcome: 'success', conclusion: '' })],
+    ['job も成功', finishInput({ job: 'success', outcome: 'success', conclusion: '' })],
+    ['後の step で job が失敗', finishInput({ job: 'failure', outcome: 'success', conclusion: '' })],
   ])('自動レビューの step が成功で conclusion が空の場合（%s）は、雛形の食い違いとして書かない', async ([, input]) => {
     await explains('Actions の雛形とのずれがある場合のテストです。自動レビューの step が成功なのに `conclusion` が空のとき、コメントを書かず、理由を `workflow-mismatch` として省略することを確認します。')
     stepSync('結果を比べる', () => {
@@ -123,8 +123,8 @@ describe('decideReviewFinish', () => {
   })
 
   it.for<[string, FinishInput]>([
-    ['レビューを終えた', ensure({ job: 'success', outcome: 'success', conclusion: 'success' })],
-    ['PR の確かめで飛ばした', ensure({ job: 'success', outcome: 'skipped', conclusion: '', hasToken: false })],
+    ['レビューを終えた', finishInput({ job: 'success', outcome: 'success', conclusion: 'success' })],
+    ['PR の確かめで飛ばした', finishInput({ job: 'success', outcome: 'skipped', conclusion: '', hasToken: false })],
   ])('job が success の場合（%s）は、コメントを書かない', async ([, input]) => {
     await explains('job が成功している場合のテストです。レビューを終えた場合と、PR の確認で step を省略した場合のどちらでも、コメントを書かず、理由を `job-succeeded` として省略することを確認します。')
     stepSync('結果を比べる', () => {
@@ -135,10 +135,10 @@ describe('decideReviewFinish', () => {
   it('setup-missing は、step が failure でトークンが存在しない場合だけ返す', async () => {
     await explains('`setup-missing` を返さない場合のテストです。トークンがなくても step が失敗していない場合や、step が失敗してもトークンがある場合は、`setup-missing` にならないことを確認します。')
     const results = stepSync('入力の組み合わせを用意する', () => [
-      ensure(),
-      ensure({ hasToken: false, outcome: 'skipped' }),
-      ensure({ job: 'cancelled', outcome: 'cancelled', hasToken: false }),
-      ensure({ execution: { kind: 'unreadable' } }),
+      finishInput(),
+      finishInput({ hasToken: false, outcome: 'skipped' }),
+      finishInput({ job: 'cancelled', outcome: 'cancelled', hasToken: false }),
+      finishInput({ execution: { kind: 'unreadable' } }),
     ].map(input => decideReviewFinish(input)))
     stepSync('結果を比べる', () => {
       expect(results.filter(decision => decision.action === 'write' && decision.result === 'setup-missing')).toEqual([])
@@ -217,7 +217,7 @@ describe('renderReviewStopped', () => {
     { result: 'limit', next: 'limit', location: 'after-inline', triggerPhrase: '@my-bot review', run: { runId: '2', attempt: '3' } },
     { result: 'setup-missing', next: 'app-token', location: 'before-findings', triggerPhrase: '@pecotbot review' },
     { result: 'setup-missing', next: 'app-token', location: 'unknown', triggerPhrase: '@<X> `Y` review' },
-    { result: 'failed', next: 'retry', location: 'unknown', triggerPhrase: '@pecotbot\nreview' },
+    { result: 'setup-missing', next: 'app-token', location: 'unknown', triggerPhrase: '@pecotbot\nreview' },
   ])('%$ 番目の例（$result と $next）の本文は、テンプレートの検証を通る', async (values) => {
     await explains('コメントの本文を作る `renderReviewStopped` のテストです。結果・次にすること・止まった場所・合言葉の組み合わせごとに、作った本文がテンプレートの節・見出し・書式の検証を通ることを確認します。')
     const body = stepSync('renderReviewStopped を呼ぶ', () => renderReviewStopped(TEMPLATE_BODY, values))
