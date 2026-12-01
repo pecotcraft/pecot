@@ -8,7 +8,7 @@ import { step } from '../_helpers/step.js'
 const SKILL = 'skills/c-coordinate/SKILL.md'
 const PATROL_TRIGGER = 'skills/c-coordinate/references/patrol-trigger.md'
 const SETUP = 'skills/c-coordinate/references/setup.md'
-const PROMPT = '「Skill ツールで `pecot-c:c-coordinate` を呼び、巡回の手順を行う」'
+const PROMPT = '「Skill ツールで `pecot-c:c-coordinate` を呼ぶ」'
 
 // 見出しから次の同じ深さの見出しまでの本文を返す。見出しの番号は無視する。見出しが無ければ空文字
 function section(text: string, heading: string): string {
@@ -17,6 +17,11 @@ function section(text: string, heading: string): string {
   if (start === -1) return ''
   const end = lines.findIndex((line, index) => index > start && line.startsWith('## '))
   return lines.slice(start + 1, end === -1 ? undefined : end).join('\n')
+}
+
+// 最初の `## ` の見出しより前の本文を返す
+function lead(text: string): string {
+  return text.slice(text.indexOf('# pecot の coordinator'), text.indexOf('\n## '))
 }
 
 // 番号の付いた段（`1. ` で始まる行）を、番号の順に返す
@@ -99,12 +104,12 @@ describe('止まったスレッドと PR', () => {
   })
 })
 
-describe('巡回の手順', () => {
-  it('c-coordinate の巡回の手順は、6 つの段を決まった順に持ち、チャットでもう出したかを判断する', async () => {
-    await explains('`c-coordinate` の「巡回の手順」の節のテストです。ボード・チャット・PR・計画の承認・着手のカード・止まったスレッドの 6 段がこの順で書かれ、もう出したかをチャットで判断することを確認します。')
+describe('起きたときの手順', () => {
+  it('c-coordinate は、冒頭に 6 つの段の手順を決まった順に持ち、チャットでもう出したかを判断する', async () => {
+    await explains('`c-coordinate` の冒頭の手順のテストです。ボード・チャット・PR・計画の承認・着手のカード・止まったスレッドの 6 段がこの順で書かれ、もう出したかをチャットで判断することを確認します。')
     let body = ''
-    await step('SKILL.md から巡回の手順の節を読む', () => {
-      body = section(readPluginFile(SKILL), '巡回の手順')
+    await step('SKILL.md の冒頭を読む', () => {
+      body = lead(readPluginFile(SKILL))
     })
     await step('段が 6 つあり、決まった順に並ぶことを確かめる', () => {
       const lines = steps(body)
@@ -122,15 +127,15 @@ describe('巡回の手順', () => {
   })
 
   it('c-coordinate は、利用者が書き込んだとき、準備を確認して返事の中で伝え、返事の後に巡回の段を行う', async () => {
-    await explains('`c-coordinate` の「巡回の手順」の節と、references の「準備の確認」のテストです。利用者が書き込んだときに準備を確認して返事の中で伝え、返事の後に 2〜6 段を行うことを確認します。')
+    await explains('`c-coordinate` の冒頭の手順と、references の「準備の確認」のテストです。利用者が書き込んだときに準備を確認して返事の中で伝え、返事の後に 2〜6 段を行うことを確認します。')
     let body = ''
     let setup = ''
-    await step('SKILL.md の巡回の手順の節と、references の準備の確認を読む', () => {
-      body = section(readPluginFile(SKILL), '巡回の手順')
+    await step('SKILL.md の冒頭と、references の準備の確認を読む', () => {
+      body = lead(readPluginFile(SKILL))
       setup = readPluginFile(SETUP)
     })
     await step('利用者が書き込んだときの決まりがあることを確かめる', () => {
-      expect(body).toContain('利用者が書き込んだときは、1 と [準備の確認](references/setup.md) を行い、直す必要のあるものを返事の中で伝える。返事の後に 2〜6 を行う')
+      expect(body).toContain('利用者が書き込んだときは、1 の後に [準備の確認](references/setup.md) を行い、直す必要のあるものを返事の中で伝えてから、2〜6 を行う')
     })
     await step('準備の確認を、返事の中の文で伝えることを確かめる', () => {
       expect(setup).toContain('返事の中で下の文と直し方を伝える')
