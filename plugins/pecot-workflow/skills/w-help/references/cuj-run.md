@@ -23,22 +23,20 @@ CUJ を順に流し、合格基準ごとに合否と根拠を、PR の Verified 
 
 - 変えたものが Claude Code・GitHub Copilot CLI のプラグイン（スキル・hook・MCP サーバ・エージェント）なら、作業ツリーのプラグインで流す。`--plugin-dir` に作業ツリーのプラグインの絶対パスを渡して、新しいセッションを起こす。省くと、インストール版が動く
   - スキル・hook・エージェントは、`--plugin-dir` で作業ツリーのものが動く
-  - MCP サーバは、プラグインの設定が公開したパッケージ（`npx` で起こす npm の版など）で起こすなら、`--plugin-dir` だけでは公開版が動く。次の項目の形で起こす
-- MCP サーバを変えた CUJ（Claude Code）: 作業ツリーで build したサーバを `--mcp-config` で渡し、公開版のツールを `--disallowedTools` で外す
-  - 設定のファイルに、build したサーバを起動するコマンドを絶対パスで書く。`${CLAUDE_PLUGIN_ROOT}` などのプラグインの変数は置き換えられない
-  - `--disallowedTools` には `mcp__plugin_<プラグイン>_<サーバ名>__*` を渡す。公開版のツールだけが消え、ほかのサーバのツールは残る
-  - ツール名は `mcp__<サーバ名>__<ツール>` になる。`--allowedTools` もこの名前で渡す。対話のセッションでも渡す
-  - この形で確かめられないこと: サーバの起動の場所（セッションの作業ディレクトリで起動する）、プラグインの環境変数に依る動き、スキルの `allowed-tools` による許可
-
-  ```json
-  {"mcpServers": {"<サーバ名>": {"command": "node", "args": ["<作業ツリーの絶対パス>/<build したサーバ>"]}}}
-  ```
+  - MCP サーバは、プラグインの `.mcp.json` が公開したパッケージ（`npx` で起こす npm の版など）で起こすなら、`--plugin-dir` だけでは公開版が動く。次の項目の形で起こす
+- MCP サーバを変えた CUJ（Claude Code）: `.mcp.json` だけを差し替えたプラグインのディレクトリを作り、`--plugin-dir` に渡す
+  - ディレクトリは `.pecot/work/<Issue番号>/plugin-<プラグイン>/` に作る。作業ツリーのプラグインの直下の項目を、`.mcp.json` を除いてシンボリックリンクで置く
+  - `.mcp.json` は写し、変えたサーバの項目だけを、作業ツリーで build したサーバを `node` で起こす形に替える。パスは絶対パスで書く。ほかのサーバの項目は残す
+  - サーバの名前・ツール名（`mcp__plugin_<プラグイン>_<サーバ名>__<ツール>`）・resource・hook は、インストール版と同じ形で動く
+  - スキル・hook・エージェントは、リンクの先の作業ツリーのものが動く。プラグインの直下に項目を足したときと、`.mcp.json` を直したときは、ディレクトリを作り直す
 
   ```bash
-  claude --plugin-dir <作業ツリーの絶対パス>/<プラグイン> --mcp-config <設定のファイル> \
-    --disallowedTools "mcp__plugin_<プラグイン>_<サーバ名>__*" \
-    --allowedTools "mcp__<サーバ名>__<ツール>" -p "<自然文の依頼>" \
-    --output-format stream-json --verbose
+  P=<作業ツリーの絶対パス>/<プラグイン>
+  D=<作業ツリーの絶対パス>/.pecot/work/<Issue番号>/plugin-<プラグイン>
+  rm -rf "$D" && mkdir -p "$D"
+  for e in $(ls -A "$P"); do [ "$e" = .mcp.json ] || ln -s "$P/$e" "$D/$e"; done
+  jq --arg m "$P/<build したサーバ>" '.mcpServers["<サーバ名>"] = {"command": "node", "args": [$m]}' "$P/.mcp.json" > "$D/.mcp.json"
+  claude --plugin-dir "$D" -p "<自然文の依頼>" --output-format stream-json --verbose
   ```
 
 - hook: スクリプトを直接叩かない。新しいセッションでスキルを起動し、hook の発火と出力を記録で確かめる。依頼は自然文で書く。スラッシュコマンドでは Skill ツールを経ず、`PostToolUse:Skill` が発火しない
