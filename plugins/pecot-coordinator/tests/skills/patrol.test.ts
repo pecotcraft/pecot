@@ -27,11 +27,11 @@ describe('定期の巡回', () => {
       expect(body).toContain('頼まれる前に置かない')
       expect(body).toContain('言わなければ 1 時間にする')
       expect(body).toContain('24 を割り切る時間（1・2・3・4・6・8・12 時間）だけにする')
-      expect(body).toContain('`/pecot-c:c-coordinate` で巡回する')
+      expect(body).toContain('Skill ツールで `pecot-c:c-coordinate` を呼び、巡回の手順で巡回する')
       expect(body).toContain('巡回があり、有効なら、足さない')
       expect(body).toContain('`delete_trigger` で消させる')
-      expect(body).toContain('巡回を置いたときの履歴が無ければ')
-      expect(body).toContain('カードを出さない')
+      expect(body).not.toContain('`/pecot-c:c-coordinate` で巡回する')
+      expect(body).not.toContain('巡回を置いたときの履歴が無ければ')
     })
   })
 
@@ -64,9 +64,105 @@ describe('定期の巡回', () => {
       expect(body).toContain('起動するかを決定のカードで利用者に聞く')
       expect(body).toContain('重ねて出さない')
       expect(body).toContain('聞き直さない')
-      expect(body).toContain('この会話の履歴から読む')
+      expect(body).toContain('プロジェクトのチャットに起動のカードがある Issue として見分ける')
+      expect(body).toContain('`#<Issue の番号> <Issue の題> を始めますか`')
+      expect(body).not.toContain('この会話の履歴から読む')
       expect(body).toContain('その発言を承認とし、カードを出さない')
       expect(body).toContain('承認された Issue ごとに、新しいスレッドを起こす')
+    })
+  })
+})
+
+// 節の中の小見出しから、次の同じ深さか浅い見出しまでの本文を返す。見出しが無ければ空文字
+function subsection(text: string, heading: string): string {
+  const lines = text.split('\n')
+  const start = lines.findIndex(line => line === `### ${heading}`)
+  if (start === -1) return ''
+  const end = lines.findIndex((line, index) => index > start && /^#{2,3} /.test(line))
+  return lines.slice(start + 1, end === -1 ? undefined : end).join('\n')
+}
+
+// 番号の付いた段（`1. ` で始まる行）の先頭の文を、番号の順に返す
+function steps(body: string): readonly string[] {
+  return body.split('\n').filter(line => /^\d+\. /.test(line))
+}
+
+describe('巡回で起きたら', () => {
+  it('c-coordinate の巡回の手順は、8 つの段を決まった順に持ち、段ごとに読むツールを名指す', async () => {
+    await explains('`c-coordinate` の「巡回で起きたら」の小見出しのテストです。巡回 1 回の手順が、値・準備・チャット・PR・計画の承認・起動・止まったスレッド・投稿しない終わり方の 8 段の順で書かれ、段ごとに読むツールが名指されていることを確認します。')
+    let body = ''
+    await step('SKILL.md から巡回で起きたらの小見出しを読む', () => {
+      body = subsection(readPluginFile(SKILL), '巡回で起きたら')
+    })
+    await step('段が 8 つあり、決まった順に並ぶことを確かめる', () => {
+      const heads = steps(body).map(line => line.replace(/^\d+\. /, '').split('。')[0])
+      expect(heads).toEqual([
+        '値を読む',
+        '準備を確かめる',
+        'チャットを読む',
+        'PR を読む',
+        '計画の承認を読む',
+        '起動を聞く',
+        '止まったスレッドを再開させる',
+        '1〜7 段で新しく出したものが無ければ、何も投稿しない',
+      ])
+    })
+    await step('段ごとに、読むツールと読む範囲が書かれていることを確かめる', () => {
+      const lines = steps(body)
+      expect(lines[0]).toContain('当たるボードをすべて読む。ボード 1 つで済ませない')
+      expect(lines[2]).toContain('`read_project_chat`')
+      expect(lines[3]).toContain('`list_pull_requests`（`state: open`）')
+      expect(lines[3]).toContain('`pull_request_read`（`get`）')
+      expect(lines[4]).toContain('`projects_list`（`list_project_items`）')
+      expect(lines[5]).toContain('3 節の 3 つで割り振り済みを除く')
+      expect(lines[6]).toContain('`list_threads`')
+      expect(lines[6]).toContain('`message_thread`')
+    })
+  })
+
+  it('c-coordinate の巡回の手順は、チャットで依頼済みを見分け、出した依頼を重ねて出さない', async () => {
+    await explains('`c-coordinate` の「巡回で起きたら」の小見出しのテストです。マージの依頼・計画の承認・起動のカード・準備の投稿を、プロジェクトのチャットにある投稿で依頼済みと見分けて重ねないこと、計画が直されたときだけ頼み直すことを確認します。')
+    let body = ''
+    await step('SKILL.md から巡回で起きたらの小見出しを読む', () => {
+      body = subsection(readPluginFile(SKILL), '巡回で起きたら')
+    })
+    await step('依頼ごとに、チャットで見分けて出さない条件があることを確かめる', () => {
+      expect(body).toContain('依頼済みかは、会話の履歴ではなく、プロジェクトのチャットで見分ける')
+      expect(body).toContain('同じ見出しの投稿がチャットにあれば、出さない')
+      expect(body).toContain('チャットに、同じ見出しで同じ PR の URL の投稿があれば、出さない')
+      expect(body).toContain('その投稿がコメントの `updated_at` より後なら、出さない')
+      expect(body).toContain('計画が直されて頼み直されたときだけ、もう一度出す')
+      expect(body).toContain('チャットに、その Issue の起動のカードがあれば、出さない')
+    })
+    await step('PR の状態ごとの扱いと、止まったスレッドに送り直さない条件があることを確かめる', () => {
+      expect(body).toContain('`dirty`: 担当のスレッドに `message_thread` で直させる。利用者には出さない')
+      expect(body).toContain('`unknown`: 1 回だけ読み直す。まだ `unknown` なら、次の巡回に回す')
+      expect(body).toContain('前の巡回で送った再開の依頼なら、送り直さない')
+      expect(body).toContain('`blocked` のスレッドは、利用者を待っているので触らない')
+    })
+  })
+
+  it('c-coordinate は、利用者の発言で起きたときも、答えた後に依頼の段を行う', async () => {
+    await explains('`c-coordinate` の「利用者の発言で起きたら」の小見出しのテストです。利用者の発言に答えた後、巡回の値・準備・チャット・PR・計画の承認・起動の段を行い、巡回で出していない依頼とカードを出すことを確認します。')
+    let body = ''
+    await step('SKILL.md から利用者の発言で起きたらの小見出しを読む', () => {
+      body = subsection(readPluginFile(SKILL), '利用者の発言で起きたら')
+    })
+    await step('答えた後に段を行い、出していない依頼だけを出すことを確かめる', () => {
+      expect(body).toContain('発言に答えた後に、巡回で起きたときの 1〜6 段を行う')
+      expect(body).toContain('巡回で出していない依頼とカードだけが出る')
+    })
+  })
+
+  it('c-coordinate の description は、巡回の通知が届いたときに使うことを持つ', async () => {
+    await explains('`c-coordinate` の description のテストです。巡回は通知として届き、スキルを自分で読み込むかは description で決まるため、巡回の通知が届いたときに使うことが書かれていることを確認します。')
+    let description = ''
+    await step('SKILL.md の frontmatter から description を読む', () => {
+      const text = readPluginFile(SKILL)
+      description = text.slice(0, text.indexOf('\n---', 4))
+    })
+    await step('description に巡回の通知があることを確かめる', () => {
+      expect(description).toContain('when the scheduled patrol notification arrives')
     })
   })
 })

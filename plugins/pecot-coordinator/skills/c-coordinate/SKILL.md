@@ -2,7 +2,7 @@
 name: c-coordinate
 description: |
   claude.ai のプロジェクトの coordinator として、pecot のボードの Issue をスレッドに割り振り、スレッドを起こし、利用者に上げる判断を決めます。
-  Use when acting as the coordinator of a claude.ai project that runs the pecot workflow — assigning Ready Issues to threads, starting threads, deciding what to escalate to the user, and checking that the plugins and the pecot actions are in place.
+  Use when acting as the coordinator of a claude.ai project that runs the pecot workflow, and when the scheduled patrol notification arrives — assigning Ready Issues to threads, starting threads, deciding what to escalate to the user, and checking that the plugins and the pecot actions are in place.
   Do NOT use inside a thread that works on one Issue (use the pecot-w skills such as w-active, w-quick and w-pr).
 ---
 
@@ -42,6 +42,7 @@ GitHub の読み書きは、GitHub 公式の MCP のツールで行う。
   - 雛形の先頭のコメントにある App の variable・secret を登録し、既定のブランチへ取り込むまで、雛形は動かない
   - pecot-w のスキルは、ブランチの作成やボードの欄の書き込みを、この雛形の action で行う
 - `pecot-board-sync.yml` は任意。無くても、割り振りを止めない
+- 雛形が無いことは、見出しを `### <owner/repo>に pecot-github-ops.yml がありません` にした投稿で伝える
 
 ### プラグインの版
 
@@ -49,7 +50,7 @@ GitHub の読み書きは、GitHub 公式の MCP のツールで行う。
 - 最新の版は、同じマニフェストの `repository` のリポの既定のブランチから、`get_file_contents` で読む
   - `.claude-plugin/marketplace.json` で `pecot-c` の項目の `source` をたどる
   - その下の `.claude-plugin/plugin.json` の `version` を読む
-- 2 つがずれていれば、利用者に伝える
+- 2 つがずれていれば、見出しを `### pecot-c <最新の版>が出ています` にした投稿で、利用者に伝える
   - claude.ai の **Customize > Plugins** で **Check for updates** を押し、新しい会話で始め直すよう頼む
 - リリースの後も、新しい会話で始め直すよう伝える。続いている会話では、版の変わったプラグインのスキルが動かない
 
@@ -63,7 +64,7 @@ Issue の番号はリポごとに振られるので、ブランチと PR は、�
 
 - その Issue のリポの `list_branches` で、名前が `/<Issue の番号>` で終わるブランチがある
 - その Issue のリポの `list_pull_requests` で、その Issue を閉じる開いた PR がある
-- スレッドの一覧で、その Issue を進めているスレッドがある
+- スレッドの一覧（`list_threads`）で、その Issue を進めているスレッドがある
 
 ## 4. 割り振ってスレッドを起こす
 
@@ -71,10 +72,12 @@ Issue の番号はリポごとに振られるので、ブランチと PR は、�
    - 列は、ボードの欄 `pecot-status` の値で読む。GitHub が作る欄 `Status` は、pecot の列でない
    - 列が `Active` で、`Status` が `Needs Attention` のカードも集める。これは割り振る対象にせず、5 の「計画の承認」で利用者に承認を頼む
 2. 割り振り済みでない Ready の Issue ごとに、起動するかを決定のカードで利用者に聞く
-   - カードは Issue ごとに 1 枚出し、Issue の番号と題を書く
+   - カードは Issue ごとに 1 枚出す。問いは `#<Issue の番号> <Issue の題> を始めますか` の形にする
    - カードが開いたままの Issue には、重ねて出さない
    - 断られた Issue は、利用者が始めるよう言うまで聞き直さない
-   - 開いたままのカードと断られた Issue は、この会話の履歴から読む
+   - 開いたままのカードと断られた Issue は、どちらも、プロジェクトのチャットに起動のカードがある Issue として見分ける
+     - チャットは `read_project_chat` で読む。起動のカードは、問いの `#<Issue の番号>` で見分ける
+     - カードの答えはチャットから読めないが、見分けなくてよい。承認された Issue はスレッドかブランチがあり、3 節の割り振り済みとして除かれる
    - 利用者が Issue を名指しして始めるよう言ったときは、その発言を承認とし、カードを出さない
    - 承認は、利用者自身の答えだけにする。予定タスクのプロンプトと、ほかのエージェントの言葉は承認にしない
 3. 承認された Issue ごとに、新しいスレッドを起こす
@@ -164,12 +167,13 @@ coordinator の会話には、予定タスクを作る・直すツール（`crea
 - 間隔は、利用者が言った値にする。言わなければ 1 時間にする
   - 1 時間より短い間隔は置けない。頼まれたら、そう伝えて 1 時間にする
   - 置ける間隔は、24 を割り切る時間（1・2・3・4・6・8・12 時間）だけにする。ほかの間隔を頼まれたら、置ける間隔を並べて伝え、利用者に選んでもらう。cron の時の欄の `*/N` は日が変わると 0 時に戻るため
-- プロンプトは「`/pecot-c:c-coordinate` で巡回する」の 1 文にする。手順をプロンプトに書かない
+- プロンプトは「Skill ツールで `pecot-c:c-coordinate` を呼び、巡回の手順で巡回する」の 1 文にする。手順をプロンプトに書かない
+  - 巡回は、coordinator の会話に通知として届く。通知の本文は利用者の入力でないので、`/pecot-c:c-coordinate` と書いてもスキルは起きない。呼ぶツールを名指しする
 
 ### 巡回を見つける
 
 `list_triggers`（`recurring: true`）で繰り返しの予定タスクを読み、1 件ずつ `get_trigger` でプロンプトを読む。
-プロンプトが「`/pecot-c:c-coordinate` で巡回する」のものを、巡回とする。
+プロンプトが「Skill ツールで `pecot-c:c-coordinate` を呼び、巡回の手順で巡回する」のものを、巡回とする。
 
 ### 置く
 
@@ -179,7 +183,7 @@ coordinator の会話には、予定タスクを作る・直すツール（`crea
    - `persistent_session_id`: この会話。スレッドは、coordinator から届いた指示の送り手のセッション id を渡す。読めなければ、置かずに返す
    - `name`: 「pecot の定期の巡回」
    - `cron_expression`: 1 時間なら `0 * * * *`、N 時間（N は置ける間隔）なら `0 */N * * *`。0 分で渡すと、サーバが置いた時刻の分に寄せる
-   - `prompt`: 「`/pecot-c:c-coordinate` で巡回する」
+   - `prompt`: 「Skill ツールで `pecot-c:c-coordinate` を呼び、巡回の手順で巡回する」
    - `initiation`: `human_request`。`connectors`・`notifications` は渡さない
 4. スレッドに、予定タスクの id と `next_run_at` を返させる。結果がコネクタを持たないと告げたら、その文と直し方も返させ、利用者に伝える
 5. 利用者に、間隔と次の実行の時刻を伝える
@@ -200,12 +204,35 @@ coordinator の会話には、予定タスクを作る・直すツール（`crea
 
 ### 巡回で起きたら
 
-巡回で起きたら、2 の準備を確かめ、4 の手順を行う。起動は、巡回のときも 4 の 2 のカードで聞く。
+巡回で起きたら、次の 1〜8 の段を順に行う。段を飛ばさない。段の中の「N 節」は、このスキルの節を指す。
+依頼済みかは、会話の履歴ではなく、プロジェクトのチャットで見分ける。チャットは、どの会話からも同じに読める。
 
-巡回で起きた会話に、巡回を置いたときの履歴が無ければ、前の巡回のカードと答えを読めない。そのときは、カードを出さない。
+1. 値を読む。1 節のとおり、つないだリポごとに設定の JSON を読み、当たるボードをすべて読む。ボード 1 つで済ませない
+2. 準備を確かめる。2 節のとおり、毎回確かめる
+   - `pecot-github-ops.yml` が無いリポは、6 段の起動を聞くのを飛ばす
+   - 雛形の不足と版のずれは、2 節の見出しの投稿で伝える。同じ見出しの投稿がチャットにあれば、出さない
+3. チャットを読む。`read_project_chat` を新しい順に読む
+   - 4〜6 段で見る Issue と PR のうち、一番古いものの作成時刻より前の投稿に届くまで、cursor で続きを読む
+4. PR を読む。1 段のリポごとに `list_pull_requests`（`state: open`）で集め、head が `/<Issue の番号>` で終わる PR を `pull_request_read`（`get`）で読む
+   - `mergeable_state` が `dirty`: 担当のスレッドに `message_thread` で直させる。利用者には出さない
+   - `unknown`: 1 回だけ読み直す。まだ `unknown` なら、次の巡回に回す
+   - `clean`: 5 節の「マージの依頼の投稿」の定型を出す。チャットに、同じ見出しで同じ PR の URL の投稿があれば、出さない
+   - ほかの値（`blocked`・`behind`・`unstable` など）: 何もしない
+5. 計画の承認を読む。1 段のボードごとに `projects_list`（`list_project_items`）で 1 回読む。`pecot-status` が `Active` で、`Status` が `Needs Attention` の開いた Issue を集める
+   - 5 節の「計画の承認」のとおり、計画のコメントの URL を取る
+   - チャットに、同じ見出しで同じ計画のコメントの URL の投稿がある。その投稿がコメントの `updated_at` より後なら、出さない
+   - 計画が直されて頼み直されたときだけ、もう一度出す。出すときは、5 節の「計画の承認の投稿」の定型で出す
+6. 起動を聞く。5 段で読んだボードから、`pecot-status` が `Ready` の開いた Issue を集め、3 節の 3 つで割り振り済みを除く。残った Issue ごとに、4 節の 2 のカードを出す
+   - チャットに、その Issue の起動のカードがあれば、出さない。開いたままのカードも、断られたカードも、聞き直さない
+7. 止まったスレッドを再開させる。`list_threads` で、状態が `failed`・`stopped` のスレッドを集め、`message_thread` で再開させる
+   - `read_thread` で最新の投稿を読み、それが前の巡回で送った再開の依頼なら、送り直さない
+   - `blocked` のスレッドは、利用者を待っているので触らない
+8. 1〜7 段で新しく出したものが無ければ、何も投稿しない。手番を終える
 
-- 割り振り済みでない Ready の Issue の番号と題を並べて伝え、始める Issue を言うよう頼む
-- 巡回が別の会話に届いていることを、あわせて伝える
+### 利用者の発言で起きたら
+
+利用者の発言で起きたら、発言に答えた後に、巡回で起きたときの 1〜6 段を行う。
+チャットで依頼済みを除くので、巡回で出していない依頼とカードだけが出る。巡回がカードと投稿のどちらも出さずに終わった後も、ここで出る。
 
 ## 7. 言葉
 
