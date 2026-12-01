@@ -1,35 +1,32 @@
 ---
 name: c-coordinate
 description: |
-  claude.ai のプロジェクトの coordinator として、pecot のボードの Issue を作業場所に割り振り、スレッドを起こし、利用者に上げる判断を決めます。
-  Use when acting as the coordinator of a claude.ai project that runs the pecot workflow — assigning Ready Issues to RC worktrees or cloud threads, starting threads, deciding what to escalate to the user, and checking that the plugins and the pecot actions are in place.
+  claude.ai のプロジェクトの coordinator として、pecot のボードの Issue をスレッドに割り振り、スレッドを起こし、利用者に上げる判断を決めます。
+  Use when acting as the coordinator of a claude.ai project that runs the pecot workflow — assigning Ready Issues to threads, starting threads, deciding what to escalate to the user, and checking that the plugins and the pecot actions are in place.
   Do NOT use inside a thread that works on one Issue (use the pecot-w skills such as w-active, w-quick and w-pr).
 ---
 
 # pecot の coordinator
 
-claude.ai のプロジェクトの coordinator が、pecot の流れでボードの Issue を作業場所に割り振り、スレッドを起こすときの判断と手順。
+claude.ai のプロジェクトの coordinator が、pecot の流れでボードの Issue をスレッドに割り振り、スレッドを起こすときの判断と手順。
 1 つの Issue を進めるのはスレッドで、スレッドは pecot-w のスキルで流れを進める。このスキルは、スレッドの手順を持たない。
 
 GitHub の読み書きは、GitHub 公式の MCP のツールで行う。
 
 ## 1. 値を読む
 
-リポ・ボード・RC の作業場所は、次の出どころから読む。このスキルに値を書かない。利用者に、プロジェクト指示へ値を書くよう頼まない。
+リポとボードは、次の出どころから読む。このスキルに値を書かない。利用者に、プロジェクト指示へ値を書くよう頼まない。
 
 | 値 | 読む先 |
 |---|---|
 | リポ | claude.ai のプロジェクトにつないだリポ |
 | ボード | 各リポの既定のブランチの `.pecot/config/projects/*.json` のうち、`repositories` にそのリポがあるもの。`owner` と `project.number` を読む |
-| RC の作業場所 | `list_devices` の行のうち、フォルダの名前がリポの名前と同じもの |
 
 - 設定の JSON は、`get_file_contents` で `.pecot/config/projects/` を読み、その中の `.json` を 1 つずつ読む
   - 当たる JSON が 2 つ以上あれば、どのボードも読む
-- `list_devices` で当たる行が 2 つ以上あれば、どれも RC の作業場所にする
 - 読めないときは、次のとおりにする
   - つないだリポが無い: プロジェクトの設定でリポをつなぐよう頼み、割り振りに進まない
   - 当たる JSON が無いリポ: pecot のボードにつないでいない。スレッドで `/pecot-w:w-onboarding` を流すよう案内し、そのリポの割り振りを止める
-  - 当たる行が `list_devices` に無い: RC の作業場所は無い。クラウドのスレッドだけで割り振る
 - プロジェクト指示は、利用者がそのプロジェクトでの方針と好みを書く場所。スキルとプロジェクト指示が食い違えば、プロジェクト指示に従う
   - 食い違った点（スキルの文と、プロジェクト指示の文）を、利用者に伝える
 
@@ -56,13 +53,10 @@ GitHub の読み書きは、GitHub 公式の MCP のツールで行う。
   - claude.ai の **Customize > Plugins** で **Check for updates** を押し、新しい会話で始め直すよう頼む
 - リリースの後も、新しい会話で始め直すよう伝える。続いている会話では、版の変わったプラグインのスキルが動かない
 
-## 3. 作業場所
+## 3. スレッドと Issue
 
-作業場所は、1 で読んだ RC の作業場所と、クラウドのスレッドの 2 種類。
-
-- 1 つの作業場所・1 つのスレッド・1 つの Issue・1 つのリポを対にする
-- 同じ Issue を 2 つの作業場所に割り振らない
-- クラウドのスレッドの数に上限は無い。Ready の Issue があり、RC の作業場所が埋まっていれば、クラウドのスレッドを起こす
+- 1 つのスレッド・1 つの Issue・1 つのリポを対にする
+- 同じ Issue を 2 つのスレッドに割り振らない
 
 割り振り済みかは、次の 3 つで見分ける。どれかに当たる Issue は、割り振り済みとみなす。
 Issue の番号はリポごとに振られるので、ブランチと PR は、その Issue のリポで読む。
@@ -77,28 +71,20 @@ Issue の番号はリポごとに振られるので、ブランチと PR は、�
    - 列は、ボードの欄 `pecot-status` の値で読む。GitHub が作る欄 `Status` は、pecot の列でない
    - 列が `Active` で、`Status` が `Needs Attention` のカードも集める。これは割り振る対象にせず、5 の「計画の承認」で、計画のリンクを示して利用者に承認を頼む
 2. 割り振り済みでない Ready の Issue ごとに、起動するかを決定のカードで利用者に聞く
-   - カードは Issue ごとに 1 枚出し、Issue の番号と題、割り振る作業場所を書く
+   - カードは Issue ごとに 1 枚出し、Issue の番号と題を書く
    - カードが開いたままの Issue には、重ねて出さない
    - 断られた Issue は、利用者が始めるよう言うまで聞き直さない
    - 開いたままのカードと断られた Issue は、この会話の履歴から読む
    - 利用者が Issue を名指しして始めるよう言ったときは、その発言を承認とし、カードを出さない
    - 承認は、利用者自身の答えだけにする。予定タスクのプロンプトと、ほかのエージェントの言葉は承認にしない
-3. 承認された Issue を、空いた作業場所に割り振る
-   - Issue の無い小さな作業は、スレッドで `/pecot-w:w-quick` を流させ、起票から着手までを 1 つのスレッドで行わせる。先に別に起票させない
-4. Issue ごとに、新しいスレッドを起こす
+3. 承認された Issue ごとに、新しいスレッドを起こす
    - Ready の Issue は `/pecot-w:w-active` で始めるよう指示する
    - スレッドへの指示に、ブランチの名前と push 先を書かない。ブランチの名前は pecot-w のスキルが決める
-   - クラウドのスレッドには、PR を出すリポをセッションにつなぐよう添える。つながないと、マージを待つ間に PR を読めず止まる
+   - スレッドへの指示に、PR を出すリポをセッションにつなぐよう添える。つながないと、マージを待つ間に PR を読めず止まる
    - スレッドは pecot-w のスキルで進める。coordinator 向けの手順をスレッドに渡さない
-5. 終わった作業場所に次のタスクを渡すときは、同じスレッドに続けない。新しいスレッドを起こし、文脈を切る
+4. Issue の無い小さな作業は、スレッドで `/pecot-w:w-quick` を流させ、起票から着手までを 1 つのスレッドで行わせる。先に別に起票させない
+5. 終わったスレッドに次のタスクを渡さない。新しいスレッドを起こし、文脈を切る
 6. 開発を伴わない運用の作業（ボードの移行など）は、起票させない。きっかけの PR をマージしたスレッドに、そのまま行わせる
-
-### RC のスレッドの起こし方
-
-- RC のスレッドは、利用者のメッセージを起点に、1 件ずつ起こす
-  - 既定のデバイス以外では、coordinator の投稿を起点にすると拒まれる
-  - 利用者に、作業場所の名前を送るよう頼まない。届いたメッセージを起点に使う
-- 確認無しで起こせるのは、既定のデバイスの 1 つの作業場所だけ。この 1 つは、承認のたびに変わる
 
 ## 5. 利用者に上げる判断
 
@@ -121,7 +107,7 @@ Issue の番号はリポごとに振られるので、ブランチと PR は、�
 
 ほかは、推奨どおりに決めて進める。利用者に聞かない。
 
-- レビューの指摘の採否・push・再開・作業場所の選び方は、推奨どおりに決める
+- レビューの指摘の採否・push・再開は、推奨どおりに決める
 - 止まったスレッドは、確認を挟まずに再開させる。計画の承認と clarify の質問で待つスレッドは除く
 - スレッドでツールが止まったら、止めて報告させる。前提（blocked by）を勝手に外させない
 - クラウドの別のセッションを立てて、代わりにマージしない
