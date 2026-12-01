@@ -112,7 +112,7 @@ describe('classifyFailure', () => {
     })
   })
 
-  // research R4 の表からの転記（実 awscli の採取ではない）。実出力での判定は
+  // 文言の転記（実 awscli の採取ではない）。実出力での判定は
   // 「実採取した awscli の失敗」の describe を見る。
   it.each([
     ['Error loading SSO Token: ...', 'auth-expired'],
@@ -196,7 +196,7 @@ describe('実採取した awscli の失敗', () => {
   it('構文不正の stderr は、終了コードが 252 以外でも、invalid-input と判定する', async () => {
     await explains('awscli の失敗の種類を判定する `classifyFailure` のテストです。終了コードが `1` で、stderr に `Found invalid choice` を含む場合に、`invalid-input` を返すことを確認します。')
     // 実採取の構文不正は 252 で先に確定するため、stderr 断片 `Found invalid choice` が
-    // 使われるのは終了コードが違う場合だけになる。R4 転記の `Invalid choice` とは大小文字が違い、
+    // 使われるのは終了コードが違う場合だけになる。転記の `Invalid choice` とは大小文字が違い、
     // 断片を足していないとここで other になる。
     const kind = stepSync('失敗の種類を判定する', () => classifyFailure(signals({
       exitCode: 1,

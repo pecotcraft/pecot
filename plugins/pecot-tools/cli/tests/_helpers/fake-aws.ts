@@ -10,7 +10,7 @@
 //   profile-not-found / sso-token-expired / s3-cp-no-credentials。
 // access-denied は、実アカウントを使わないと出せない。
 // 文言の骨格（`aws: [ERROR]: An error occurred (...)`）だけを実採取に合わせた。
-// 残りは research R4 の転記で、AccessDenied / ResourceNotFound 系は未採取。
+// 残りは転記で、AccessDenied / ResourceNotFound 系は未採取。
 
 /* eslint-disable security/detect-non-literal-fs-filename -- 扱うのは import.meta.dirname 相対と mkdtemp のみ */
 

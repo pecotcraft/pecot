@@ -1,11 +1,11 @@
 // 入力の検証と awscli 引数配列の組み立て。
-// 先頭 '-' の値は原則拒否し、例外の string は `--flag=value` の 1 トークンで渡す（research R3）。
+// 先頭 '-' の値は原則拒否し、例外の string は `--flag=value` の 1 トークンで渡す。
 
 import { PROFILE_INPUT, REGION_INPUT, type AllowlistEntry, type InputSpec } from './allowlist.js'
 import { validateS3ListUri } from './s3-input.js'
 
 /**
-shorthand の値に混入すると構文になる文字。`,` や `=` で契約外のキーを足せるため、組み立て前に弾く。
+shorthand の値に混入すると構文になる文字。`,` や `=` で宣言外のキーを足せるため、組み立て前に弾く。
 */
 const SHORTHAND_SYNTAX = /[,={}]/
 

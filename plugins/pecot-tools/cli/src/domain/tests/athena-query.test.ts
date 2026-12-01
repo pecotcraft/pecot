@@ -14,7 +14,7 @@ function expectEach(queries: readonly string[], expected: Readonly<Record<string
 }
 
 /**
-research R6 が許可すると定めたクエリ。
+許可するクエリ。
 */
 const ALLOWED: readonly string[] = [
   'SELECT 1',
@@ -30,7 +30,7 @@ const ALLOWED: readonly string[] = [
 ]
 
 /**
-research R6 が拒否すると定めたクエリ。
+拒否するクエリ。
 */
 const NOT_READ_ONLY: readonly string[] = [
   'INSERT INTO orders VALUES (1)',

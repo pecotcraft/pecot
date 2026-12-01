@@ -1,4 +1,4 @@
-// 拒否（Athena の変更系 / 複文・`-` 始まりの値・排他など）が awscli を起動せずに失敗することを固定する（SC-002）。
+// 拒否（Athena の変更系 / 複文・`-` 始まりの値・排他など）が awscli を起動せずに失敗することを固定する。
 // 応答が「-32602」「inputSchema 違反の text」「structuredContent の kind」のどの群に入るかも、ここで固定する。
 
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
@@ -97,7 +97,7 @@ async function expectSchemaError(
   })
 }
 
-describe('Athena の変更系・複文（research R6）', () => {
+describe('Athena の変更系・複文', () => {
   const NOT_ALLOWED: readonly (readonly [string, string])[] = [
     ['DROP TABLE orders', 'PT-AWS-ATHENA-START-QUERY-EXECUTION-02'],
     ['INSERT INTO orders VALUES (1)', 'PT-AWS-ATHENA-START-QUERY-EXECUTION-02'],
@@ -141,7 +141,7 @@ describe('Athena の変更系・複文（research R6）', () => {
   it('shorthand 形式に使う項目の値に , を含む場合は、invalid-input として拒否する', async (context) => {
     await verifies(context, 'PT-AWS-ATHENA-START-QUERY-EXECUTION-05')
     await explains('`aws_athena_start_query_execution` の入力検証のテストです。`database` に `analytics,Catalog=injected` のように別のキーを継ぎ足せる値を指定した場合は、`invalid-input` で拒否されることを確認します。')
-    // 素通しすると `Database=a,Catalog=x` のように契約外のキーを注入できる。
+    // 素通しすると `Database=a,Catalog=x` のように宣言外のキーを注入できる。
     const structured = await expectIsError('aws_athena_start_query_execution', {
       query_string: 'SELECT 1',
       database: 'analytics,Catalog=injected',
@@ -205,7 +205,7 @@ describe('Athena の変更系・複文（research R6）', () => {
   })
 })
 
-describe('`-` 始まりの値（research R3）', () => {
+describe('`-` 始まりの値', () => {
   it('位置引数の値が - で始まる場合は、invalid-input として拒否する', async (context) => {
     await verifies(context, 'PT-COMMON-05')
     await explains('`aws_s3_ls` の入力検証のテストです。位置引数の `s3_uri` に `--endpoint-url` のように `-` で始まる値を指定した場合に、失敗の種類が `invalid-input` で、詳細に `-` が含まれることを確認します。')

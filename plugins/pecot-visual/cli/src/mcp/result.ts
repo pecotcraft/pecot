@@ -94,8 +94,8 @@ interface ConvertedPath {
 }
 
 /**
-引数の parse と、パス引数の変換・絶対パスの確認 (FR-011) を 1 つで行う。分けると変換の取りこぼしが起きるため。
-`..` を含む絶対パスは通す。FR-011 は cwd の曖昧さを除く決まりで、アクセス範囲の制限ではない。
+引数の parse と、パス引数の変換・絶対パスの確認を 1 つで行う。分けると変換の取りこぼしが起きるため。
+`..` を含む絶対パスは通す。この確認は cwd の曖昧さを除くためで、アクセス範囲の制限ではない。
 */
 export function parsePathArguments<Output extends Readonly<Record<string, unknown>>>(
   // zod のスキーマはメソッドを持つクラス型で、readonly 化すると parse を呼べない。

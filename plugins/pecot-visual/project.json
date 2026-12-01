@@ -240,6 +240,7 @@
         "{workspaceRoot}/.githooks/scripts/test_report/allure-result.sh",
         "{workspaceRoot}/.githooks/scripts/test_report/bats/**/*",
         "{projectRoot}/scripts/release/**/*",
+        "{projectRoot}/assets/slidev/THEME.md",
         "{projectRoot}/scripts/ci/pnpm-lib.sh",
         "{workspaceRoot}/LICENSE",
         "{workspaceRoot}/.githooks/lib/mcp-publish-common.sh",

@@ -1,4 +1,4 @@
-// 宣言（pecot-theme.json）を省いたテーマに使う、本体の既定値（research R6）。
+// 宣言（pecot-theme.json）を省いたテーマに使う、本体の既定値。
 
 import type { LintSeverity, ResolvedThemeDeclaration } from './declaration.js'
 import { REFERENCE_FREE_RULE_IDS } from './deck-lint-rules.js'

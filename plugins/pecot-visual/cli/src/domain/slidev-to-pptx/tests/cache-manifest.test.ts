@@ -1,5 +1,5 @@
 // CacheManifest の検証・決定論的シリアライズ・prune 計算の純関数テスト。
-// 破損 manifest を「manifest なし」と同義に扱う契約（FR-006）を、必須フィールドの
+// 破損 manifest を「manifest なし」と同義に扱うことを、必須フィールドの
 // 欠落と型不一致それぞれ 1 件ずつで固定する。
 //
 // clickStep の型は number | null。

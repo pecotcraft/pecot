@@ -149,7 +149,7 @@ describe('共通スキーマ', () => {
   })
 
   it('ページ分割の 2 つの方式に、それぞれ入力を用意する', async () => {
-    await explains('全ツールに共通の入力と出力の定義のテストです。`max-items` 方式と `limit` 方式のそれぞれで、ページングの入力名が契約どおりであることを確認します。')
+    await explains('全ツールに共通の入力と出力の定義のテストです。`max-items` 方式と `limit` 方式のそれぞれで、ページングの入力名が定義書どおりであることを確認します。')
     stepSync('ページ分割の入力のキーを比べる', () => {
       expect(Object.keys(MAX_ITEMS_PAGINATION_SHAPE)).toEqual(['max_items', 'starting_token'])
       expect(Object.keys(LIMIT_NEXT_TOKEN_PAGINATION_SHAPE)).toEqual(['limit', 'next_token', 'start_from_head'])
@@ -365,7 +365,7 @@ describe('executeAllowlisted', () => {
   it('成功したときの標準出力に含まれる資格情報も、伏せ字にする', async (context) => {
     await verifies(context, 'PT-COMMON-15')
     await explains('偽の awscli を PATH の先頭に置いて、許可リストのコマンドを実行する `executeAllowlisted` を呼び出すテストです。成功の出力に `AKIA` で始まるアクセスキー ID が含まれる場合に、`data` の値が `[redacted]` に置き換わることを確認します。')
-    // SC-006 は応答全体が対象。log 側だけ固定すると、成功時の退行を見逃す。
+    // 秘匿化は応答全体が対象。log 側だけ固定すると、成功時の退行を見逃す。
     await withFixtureDirectory(async (directory) => {
       stepSync('アクセスキー ID を出力する偽の awscli を用意する', () => {
         writeFileSync(path.join(directory, 'leaky.stdout'), '{"AccessKeyId":"AKIAIOSFODNN7EXAMPLE"}\n')
@@ -868,7 +868,7 @@ describe('allowlistedTool', () => {
 describe('MCP サーバ経由の並行実行', () => {
   it('5 件を同時に呼び出すと、5 件目は先行の呼び出しの完了後に起動する', async () => {
     await explains('MCP サーバ経由の並行実行のテストです。1 秒かかる偽の awscli を 5 件同時に呼び出した場合に、起動するのが 4 件までで、完了後に 5 件目が起動することを確認します。')
-    // research R9: 上限 4 の実行器で「5 件目が 4 件のいずれかの完了後に開始する」ことを
+    // 上限 4 の実行器で「5 件目が 4 件のいずれかの完了後に開始する」ことを
     // 偽 awscli の遅延で固定する。
     const instance = stepSync('1 秒かかる偽の awscli を用意する', () => fakeAws.install({ sleepSeconds: 1 }))
 

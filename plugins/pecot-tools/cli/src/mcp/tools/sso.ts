@@ -1,4 +1,4 @@
-// SSO 認証の 2 段構成（contracts/mcp-tools.md §SSO 認証 / research R5）。開始と完了確認を別ツールに分け、子の保持は login-registry.ts が持つ。
+// SSO 認証の 2 段構成。開始と完了確認を別ツールに分け、子の保持は login-registry.ts が持つ。
 // 許可リストに入れない。実 awscli テストが全件を通すため、入れると実行のたびに本物のデバイス認証が発行される。
 
 import { z } from 'zod'

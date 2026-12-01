@@ -135,11 +135,11 @@ export interface PipelineTiming {
 
 /**
 既存キャッシュエントリの無効化の種別。新規スライドの miss は無効化に数えない
-(末尾追加は `none`)。contracts/cache-interface.md §2 の `cache.invalidated` と同値。
+(末尾追加は `none`)。JSON の `cache.invalidated` と同値。
 
 `all:key` はキー算出失敗（slides.md が読めない等）による全変換フォールバック。
 `enabled: false` と併記される。
-#898 の `--no-cache` は同じく `enabled: false` だが `invalidated: 'none'` なので、JSON 上で区別できる。
+`--no-cache` は同じく `enabled: false` だが `invalidated: 'none'` なので、JSON 上で区別できる。
 
 `all:error` はキャッシュ層の予期しない例外（cache-store の I/O 失敗等）による全変換フォールバック。
 同じく `enabled: false` と併記される。

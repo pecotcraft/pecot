@@ -117,7 +117,7 @@ describe('SSO の 2 段構成', () => {
     stepSync('承認前の状態が pending で、awscli が増えないことを確かめる', () => {
       expect(pending.structured).toMatchObject({ state: 'pending' })
       expect(pending.sentence).toContain('Not approved yet')
-      // 状態確認は awscli を起こさない（契約書 §SSO 認証）。
+      // 状態確認は awscli を起こさない。
       expect(commandCallCount(instance)).toBe(1)
     })
 
@@ -252,7 +252,7 @@ describe('SSO の 2 段構成', () => {
   it('ログインが失敗した直後でも、同じ接続が次の呼び出しに応答する', async (context) => {
     await verifies(context, 'PT-COMMON-13')
     await explains('偽の awscli を PATH の先頭に置き、MCP 経由で SSO の 2 段構成（開始と状態確認）を通すテストです。`auth-missing` で失敗した後に、偽の awscli を差し替えて再度開始した場合に、同じ接続のまま `pending` で認証コードを含む結果を返すことを確認します。')
-    // SC-008。失敗した呼び出しがサーバを畳んでしまうと、再認証の導線が途切れる。
+    // 失敗した呼び出しがサーバを畳んでしまうと、再認証の導線が途切れる。
     stepSync('SSO の設定が無い偽の awscli を用意する', () => fakeAws.install({ fixture: 'sso-login.no-config' }))
     await step('MCP のサーバにつなぐ', async () => connect())
 

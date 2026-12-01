@@ -29,6 +29,7 @@ import {
 } from '../../domain/slidev-theme/references.js'
 import type { LayoutCatalog, LayoutReferences } from '../../domain/slidev-theme/references.js'
 import { resolveTalkTheme } from '../../domain/slidev-theme/talk-theme.js'
+import { themeGuidePath } from '../../infra/_shared/plugin-root.js'
 import { NodeThemeFiles } from '../../infra/slidev-theme/fs.js'
 
 export interface SlideThemeOptions {
@@ -50,8 +51,7 @@ export interface SlideThemeDependencies {
 export interface SlideThemeInfo {
   readonly name: string
   readonly spec: string
-  // pecot-theme.json があるか。キー名は contracts/cli-mcp.md の「宣言の有無」に合わせた JSON の契約
-
+  // pecot-theme.json があるか。キー名は JSON 出力に載る名前そのまま
   readonly declared: boolean
   // テーマ root の絶対パス
   readonly directory: string
@@ -94,7 +94,7 @@ export async function executeSlideTheme(
   const { files } = dependencies
   const talkDirectory = options.dir
   const theme = await resolveTalkTheme(files, talkDirectory)
-  const { declaration, warnings: declarationWarnings } = await readThemeDeclaration(files, theme.directory)
+  const { declaration, warnings: declarationWarnings } = await readThemeDeclaration(files, theme.directory, themeGuidePath())
   const references = await resolveLayoutReferences(files, {
     themeRoot: theme.directory,
     talkDirectory,

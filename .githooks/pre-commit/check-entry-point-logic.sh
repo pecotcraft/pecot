@@ -1,20 +1,10 @@
 #!/bin/bash
-# Check entry point scripts for logic violations.
-# Entry points must be pure dispatchers - logic belongs in lib/ scripts.
-#
-# Usage:
-#   check-entry-point-logic.sh              # Check all entry points.
-#   check-entry-point-logic.sh file1 file2  # Check specified files only.
-#
-# Exit codes:
-#   0 = All files pass
-#   1 = Violations found
+# Entry points must be pure dispatchers; logic belongs in lib/ scripts.
+# Without arguments, checks all entry points; with arguments, checks the given files.
 
 set -euo pipefail
 
-# --- Entry point file list (R-006) ---
-# plugins/pecot-workflow/hooks/*.sh の実ファイル集合と一致させる。
-# 一覧のドリフトは .githooks/tests/test_entry_point_linter.py が双方向で検知する。
+# plugins/pecot-workflow/hooks/*.sh と一致させる。ずれは .githooks/tests/test_entry_point_linter.py が止める。
 CLAUDE_ENTRY_POINTS=(
     "plugins/pecot-workflow/hooks/pre-tool-use-bash.sh"
     "plugins/pecot-workflow/hooks/pre-tool-use-skill.sh"
@@ -25,10 +15,7 @@ CLAUDE_ENTRY_POINTS=(
 
 ALL_ENTRY_POINTS=("${CLAUDE_ENTRY_POINTS[@]}")
 
-# --- Whitelist patterns (ERE) ---
-#
-# Each line of an entry point script must match at least one of these patterns.
-# Patterns are based on contracts/entry-point-contract.md.
+# Each line of an entry point script must match at least one of these patterns (ERE).
 WHITELIST_PATTERNS=(
     # 1. Empty lines and comments
     '^[[:space:]]*$'
@@ -43,10 +30,7 @@ WHITELIST_PATTERNS=(
     # 4. SCRIPT_DIR definition (canonical form)
     '^SCRIPT_DIR="\$\(cd "\$\(dirname "\$0"\)" && pwd\)"$'
 
-    # 5. Variable definition.
-    # Static string or variable expansion, no command substitution.
-    # Matches: VAR="string", VAR="$OTHER/path", VAR="${OTHER}/path".
-    # Does NOT match lines containing command substitution.
+    # 5. Static variable definition without command substitution is checked in is_allowed_line.
 
     # 6. Variable definition (allowed command substitutions only)
     # INPUT=$(cat)

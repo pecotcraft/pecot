@@ -476,6 +476,7 @@ make_test_repo() {
         plugins/pecot-visual/assets/slidev/package.json \
         plugins/pecot-visual/assets/slidev/deck-lint.config.js \
         plugins/pecot-visual/assets/slidev/deck-lint.env.config.js \
+        plugins/pecot-visual/assets/slidev/THEME.md \
         plugins/pecot-visual/assets/slidev/scripts/eslint/_shared \
         plugins/pecot-visual/assets/slidev/scripts/eslint/slidev-pages-lint \
         plugins/pecot-visual/assets/slidev/scripts/eslint/text-constraints \
@@ -952,6 +953,7 @@ process.stdout.write(JSON.stringify(source) === JSON.stringify(dist) ? 'same' : 
     # npm の配布物にソースマップを入れない（spec 018 US4）。
     assert_equal "$(find "$DIST" -name '*.map' -type f | head -n 3)" ""
     [ -f "$DIST/assets/drawio-icons/LICENSE" ] || fail "assets/drawio-icons/LICENSE が配布ツリーに無い"
+    [ -f "$DIST/assets/slidev/THEME.md" ] || fail "assets/slidev/THEME.md が配布ツリーに無い"
 }
 
 # --- 4. specifier 書き換え ---

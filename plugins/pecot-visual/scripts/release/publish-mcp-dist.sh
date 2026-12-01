@@ -159,6 +159,7 @@ git -C "$REPO_ROOT" archive HEAD \
     plugins/pecot-visual/assets/slidev/package.json \
     plugins/pecot-visual/assets/slidev/deck-lint.config.js \
     plugins/pecot-visual/assets/slidev/deck-lint.env.config.js \
+    plugins/pecot-visual/assets/slidev/THEME.md \
     plugins/pecot-visual/assets/slidev/scripts/eslint/_shared \
     plugins/pecot-visual/assets/slidev/scripts/eslint/slidev-pages-lint \
     plugins/pecot-visual/assets/slidev/scripts/eslint/text-constraints \

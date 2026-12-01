@@ -1,5 +1,5 @@
 /* eslint-disable security/detect-non-literal-fs-filename -- 触るのはケースの一時ディレクトリ配下のみ */
-// hooks-config.json 個別無効化のテスト（SC-004）と、撤廃したキーが残る設定のテスト（spec 025 FR-023）。
+// hooks-config.json 個別無効化のテストと、撤廃したキーが残る設定のテスト（spec 025 FR-023）。
 import { mkdirSync, symlinkSync } from 'node:fs'
 import path from 'node:path'
 

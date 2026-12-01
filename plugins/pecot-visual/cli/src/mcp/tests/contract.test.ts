@@ -1,4 +1,4 @@
-// T006: tools/list に載る 11 ツールの契約テスト。フックが呼ぶツールは、公開することだけを見る（応答は file-tools.test.ts）。
+// tools/list に載る 11 ツールのテスト。フックが呼ぶツールは、公開することだけを見る（応答は file-tools.test.ts）。
 // annotations の期待値は、定義書 (interface/authored.yaml) の effects と idempotent の転記。
 
 import { mkdirSync, mkdtempSync, readFileSync, rmSync } from 'node:fs'
@@ -20,14 +20,14 @@ import { compareStrings } from '../../domain/_shared/compare-strings.js'
 import { explains } from '../../../tests/_helpers/explains.js'
 
 /**
-JSON Schema の scalar 型 (契約表の「型」列)。integer は z.number().int() が落ちる先。
+JSON Schema の scalar 型 (期待する表の「型」列)。integer は z.number().int() が落ちる先。
 */
 type ParameterType = 'string' | 'boolean' | 'number' | 'integer'
 
 interface ToolContract {
   readonly name: string
   /**
-  inputSchema のプロパティ全集合と型。契約表の行と 1:1 で、CLI の --json は含めない。
+  inputSchema のプロパティ全集合と型。期待する表の行と 1:1 で、CLI の --json は含めない。
   */
   readonly parameters: Readonly<Record<string, ParameterType>>
   /**
@@ -281,7 +281,7 @@ const CLI_ROOT = path.resolve(import.meta.dirname, '..', '..', '..')
 const MISSING_DIRECTORY = path.join(CLI_ROOT, 'no-such-dir-980')
 
 /**
-相対パスの確認 (FR-011) を突く値。実処理まで進めば「入力不在」の失敗になる。
+相対パスの確認を突く値。実処理まで進めば「入力不在」の失敗になる。
 */
 const RELATIVE_PATH = 'no-such-dir-980/probe'
 /**
@@ -425,7 +425,7 @@ function propertyOf(schema: Readonly<Record<string, unknown>> | undefined, name:
   return property
 }
 
-describe('MCP ツール契約 (tools/list)', () => {
+describe('MCP ツール (tools/list)', () => {
   let listedResult: unknown
   let listed: readonly Tool[] = []
   let connected: ConnectedMcp | undefined
@@ -484,8 +484,8 @@ describe('MCP ツール契約 (tools/list)', () => {
     return found
   }
 
-  it('契約どおりの 11 件と、フックが呼ぶ 3 件のツールを公開する', async () => {
-    await explains('MCP サーバーが公開するツールの一覧（`tools/list`）のテストです。契約の表に定めた 11 件と、フックが呼ぶ 3 件のツールが過不足なく公開されることを確認します。')
+  it('表どおりの 11 件と、フックが呼ぶ 3 件のツールを公開する', async () => {
+    await explains('MCP サーバーが公開するツールの一覧（`tools/list`）のテストです。期待する表に定めた 11 件と、フックが呼ぶ 3 件のツールが過不足なく公開されることを確認します。')
     const all = stepSync('tools/list の全体を取り出す', () => allListed())
 
     stepSync('ツールの件数と名前を比べる', () => {
@@ -494,8 +494,8 @@ describe('MCP ツール契約 (tools/list)', () => {
     })
   })
 
-  it.each(TOOL_CONTRACTS)('$name の inputSchema が契約表と一致する', async (contract) => {
-    await explains('ツールの入力スキーマ（`inputSchema`）のテストです。パラメーターの名前、型、必須かどうか、選択肢が契約の表と一致し、すべてのパラメーターに説明があることを確認します。')
+  it.each(TOOL_CONTRACTS)('$name の inputSchema が期待する表と一致する', async (contract) => {
+    await explains('ツールの入力スキーマ（`inputSchema`）のテストです。パラメーターの名前、型、必須かどうか、選択肢が期待する表と一致し、すべてのパラメーターに説明があることを確認します。')
     const tool = stepSync('tools/list からツールの項目を取り出す', () => toolOf(contract.name))
     const properties = tool.inputSchema.properties
 
@@ -521,12 +521,12 @@ describe('MCP ツール契約 (tools/list)', () => {
     })
   })
 
-  it.each(TOOL_CONTRACTS)('$name の inputSchema が契約表どおりの既定値を持つ', async (contract) => {
-    await explains('ツールの入力スキーマ（`inputSchema`）の既定値のテストです。既定値を持つパラメーターの名前と値が、契約の表と一致することを確認します。')
+  it.each(TOOL_CONTRACTS)('$name の inputSchema が期待する表どおりの既定値を持つ', async (contract) => {
+    await explains('ツールの入力スキーマ（`inputSchema`）の既定値のテストです。既定値を持つパラメーターの名前と値が、期待する表と一致することを確認します。')
     const properties = stepSync('tools/list から入力スキーマのパラメーターを取り出す', () => toolOf(contract.name).inputSchema.properties ?? {})
 
     stepSync('既定値を持つパラメーターの集合と値を比べる', () => {
-      // 契約表に無いパラメータが既定値を持ってしまう退行も見たいので、集合として比べる。
+      // 期待する表に無いパラメータが既定値を持ってしまう退行も見たいので、集合として比べる。
       const withDefault = Object.entries(properties)
         .filter(([, property]) => isRecord(property) && 'default' in property)
         .map(([name]) => name)
@@ -555,11 +555,11 @@ describe('MCP ツール契約 (tools/list)', () => {
     await verifies(context, 'PV-COMMON-03')
     // 必須パラメータは絶対パスで埋め、対象の 1 件だけを相対パスにする。
     // 実処理まで進めば、結果は「入力不在」の失敗。
-    // invalid-path を返すこと自体が、実行前の拒否の証拠となる (FR-011)。
+    // invalid-path を返すこと自体が、実行前の拒否の証拠となる。
     await explains('パスを指定するパラメーターに相対パスを渡した場合のテストです。実際の処理へ進む前に、`invalid-path` の失敗となり、対象のパラメーター名と絶対パスの必要性を示すメッセージが返ることを確認します。')
     // 必須パラメータは絶対パスで埋め、対象の 1 件だけを相対パスにする。
     // 実処理まで進めば、結果は「入力不在」の失敗。
-    // invalid-path を返すこと自体が、実行前の拒否の証拠となる (FR-011)。
+    // invalid-path を返すこと自体が、実行前の拒否の証拠となる。
     const absoluteRequired = Object.fromEntries(contract.required.map(name => [name, ABSOLUTE_PATH]))
 
     const calls = await step('パス引数を 1 件ずつ相対パスにして呼ぶ', async () => {
@@ -769,10 +769,10 @@ describe('MCP ツール契約 (tools/list)', () => {
   })
 
   it.each(TOOL_CONTRACTS)('$name の annotations が実行判断のヒントを持つ', async (contract) => {
-    await explains('ツールの `annotations` のテストです。`readOnlyHint`・`destructiveHint`・`idempotentHint`・`openWorldHint` が、契約の表に定めた値と一致することを確認します。')
+    await explains('ツールの `annotations` のテストです。`readOnlyHint`・`destructiveHint`・`idempotentHint`・`openWorldHint` が、期待する表に定めた値と一致することを確認します。')
     const annotations = stepSync('tools/list から annotations を取り出す', () => toolOf(contract.name).annotations ?? {})
 
-    stepSync('4 つのヒントを契約表と比べる', () => {
+    stepSync('4 つのヒントを期待する表と比べる', () => {
       expect(annotations.readOnlyHint === contract.readOnly).toBe(true)
       expect(annotations.destructiveHint).toBe(contract.destructive ? true : undefined)
       expect(annotations.idempotentHint).toBe(contract.idempotent)

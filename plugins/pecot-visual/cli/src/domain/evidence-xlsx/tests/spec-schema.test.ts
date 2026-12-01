@@ -177,7 +177,7 @@ describe('parseEvidenceSpec — 受理', () => {
 
   it('複数の item の順序を保持し、caption の指定と補完を item ごとに独立して扱う', async () => {
     await explains('エビデンスの定義（spec）を検証する `parseEvidenceSpec` の、受理する場合のテストです。`caption` を省略した item と指定した item が混在する場合に、順序を保ち、省略した item にだけファイル名から補った `caption` を入れることを確認します。')
-    // SC-002: items 配列順 = 通し番号 = シート上の縦並び順。
+    // items 配列順 = 通し番号 = シート上の縦並び順。
     // 並べ替えや、ある item の caption 明示が他 item の補完へ波及しないことを見る。
     const result = stepSync('caption の有無が混在する 3 件の item を検証する', () => parseWith({
       items: [
@@ -211,7 +211,7 @@ describe('parseEvidenceSpec — 受理', () => {
   })
 })
 
-describe('parseEvidenceSpec — caption 補完 (FR-004)', () => {
+describe('parseEvidenceSpec — caption 補完', () => {
   it.each([
     ['日本語ファイル名', '/work/エビデンス/ログイン画面.png', 'ログイン画面'],
     ['複数ドット', '/work/01.login.step.jpeg', '01.login.step'],

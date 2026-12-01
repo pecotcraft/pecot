@@ -12,6 +12,7 @@ import { step, stepSync } from '../../../../tests/_helpers/step.js'
 const THEMES = path.resolve(import.meta.dirname, '..', '..', '..', '..', 'tests', 'fixtures', 'themes')
 const WITH_DECLARATION = path.join(THEMES, 'with-declaration')
 const WITHOUT_DECLARATION = path.join(THEMES, 'without-declaration')
+const GUIDE = '/plugin/assets/slidev/THEME.md'
 
 function filesReturning(text: string | undefined): ThemeFiles {
   return {
@@ -45,7 +46,7 @@ async function thrownByAsync(run: () => Promise<unknown>): Promise<ThemeDeclarat
 describe('readThemeDeclaration', () => {
   it('宣言が存在するテーマでは、宣言の値をそのまま返し、警告を表示しない', async () => {
     await explains('テーマの宣言ファイルを読み込む `readThemeDeclaration` のテストです。`pecot-theme.json` を持つテーマの場合に、スライドの寸法・フォント・lint の規則などが宣言のとおりに返り、警告が空であることを確認します。')
-    const { declaration, warnings } = await step('宣言のあるテーマの宣言を読む', () => readThemeDeclaration(new NodeThemeFiles(), WITH_DECLARATION))
+    const { declaration, warnings } = await step('宣言のあるテーマの宣言を読む', () => readThemeDeclaration(new NodeThemeFiles(), WITH_DECLARATION, GUIDE))
     stepSync('警告が空であることを比べる', () => {
       expect(warnings).toEqual([])
     })
@@ -71,7 +72,7 @@ describe('readThemeDeclaration', () => {
 
   it('宣言が存在しないテーマでは、宣言が存在しない旨の警告を 1 件表示し、既定値を返す', async () => {
     await explains('テーマの宣言ファイルを読み込む `readThemeDeclaration` のテストです。`pecot-theme.json` が存在しない場合に、`has no pecot-theme.json declaration` を含む警告が 1 件返り、宣言は既定値になることを確認します。')
-    const { declaration, warnings } = await step('宣言の無いテーマの宣言を読む', () => readThemeDeclaration(new NodeThemeFiles(), WITHOUT_DECLARATION))
+    const { declaration, warnings } = await step('宣言の無いテーマの宣言を読む', () => readThemeDeclaration(new NodeThemeFiles(), WITHOUT_DECLARATION, GUIDE))
     stepSync('宣言が無い旨の警告が 1 件であることを比べる', () => {
       expect(warnings).toHaveLength(1)
       expect(warnings[0]).toContain('has no pecot-theme.json declaration')
@@ -83,26 +84,26 @@ describe('readThemeDeclaration', () => {
   })
 
   it('JSON として解析できない宣言は、理由 invalid-shape のエラーで処理を止める', async () => {
-    await explains('テーマの宣言ファイルを読み込む `readThemeDeclaration` のテストです。`{ not json` を渡した場合に、理由 `invalid-shape` のエラーが発生し、メッセージに `contracts/theme-declaration.md` が含まれることを確認します。')
-    const error = await step('JSON でない宣言を読み、投げられたエラーを受け取る', () => thrownByAsync(() => readThemeDeclaration(filesReturning('{ not json'), '/theme')))
+    await explains('テーマの宣言ファイルを読み込む `readThemeDeclaration` のテストです。`{ not json` を渡した場合に、理由 `invalid-shape` のエラーが発生し、メッセージに `/plugin/assets/slidev/THEME.md` が含まれることを確認します。')
+    const error = await step('JSON でない宣言を読み、投げられたエラーを受け取る', () => thrownByAsync(() => readThemeDeclaration(filesReturning('{ not json'), '/theme', GUIDE)))
     stepSync('エラーの名前と理由を比べる', () => {
       expect(error).toMatchObject({ name: 'ThemeDeclarationError', reason: 'invalid-shape' })
     })
     stepSync('メッセージに仕様の参照先があることを比べる', () => {
-      expect(error.message).toContain('contracts/theme-declaration.md')
+      expect(error.message).toContain('/plugin/assets/slidev/THEME.md')
     })
   })
 
   it('宣言の形に誤りがある場合は、理由 invalid-shape のエラーに、誤りのある項目名を含める', async () => {
     await explains('テーマの宣言ファイルを読み込む `readThemeDeclaration` のテストです。`fontSizes.heading` に数値でない値を指定した場合に、理由 `invalid-shape` のエラーが発生し、メッセージにその項目名と仕様の参照先が含まれることを確認します。')
     const text = JSON.stringify({ schema: 1, fontSizes: { heading: 'big' } })
-    const error = await step('fontSizes.heading が文字列の宣言を読み、投げられたエラーを受け取る', () => thrownByAsync(() => readThemeDeclaration(filesReturning(text), '/theme')))
+    const error = await step('fontSizes.heading が文字列の宣言を読み、投げられたエラーを受け取る', () => thrownByAsync(() => readThemeDeclaration(filesReturning(text), '/theme', GUIDE)))
     stepSync('理由が invalid-shape であることを比べる', () => {
       expect(error.reason).toBe('invalid-shape')
     })
     stepSync('メッセージの項目名と参照先を比べる', () => {
       expect(error.message).toContain('fontSizes.heading')
-      expect(error.message).toContain('the `pecot-theme.json` section of contracts/theme-declaration.md')
+      expect(error.message).toContain('the `pecot-theme.json` section of /plugin/assets/slidev/THEME.md')
     })
   })
 })
@@ -138,7 +139,7 @@ describe('parseThemeDeclaration', () => {
 
   it('schema だけを指定した宣言は、ほかの項目をすべて既定値にする', async () => {
     await explains('宣言を解析する `parseThemeDeclaration` のテストです。`schema: 1` だけを渡した場合に、警告が空で、結果が既定の宣言と一致することを確認します。')
-    const { declaration, warnings } = stepSync('schema だけの宣言を解析する', () => parseThemeDeclaration({ schema: 1 }))
+    const { declaration, warnings } = stepSync('schema だけの宣言を解析する', () => parseThemeDeclaration({ schema: 1 }, GUIDE))
     stepSync('警告が空であることを比べる', () => {
       expect(warnings).toEqual([])
     })
@@ -154,7 +155,7 @@ describe('parseThemeDeclaration', () => {
       fontSizes: { heading: 20 },
       fonts: { body: ['Foo'] },
       drawio: { markerLayouts: ['x'] },
-    }))
+    }, GUIDE))
     stepSync('フォントサイズの指定と省略の既定値を比べる', () => {
       expect(declaration.fontSizes).toEqual({ heading: 20, headingSm: 13, body: 12, bodySm: 10, label: 9 })
     })
@@ -168,7 +169,7 @@ describe('parseThemeDeclaration', () => {
 
   it('未対応の schema の番号を指定した場合は、警告を表示し、宣言の中身を使わず既定値を返す', async () => {
     await explains('宣言を解析する `parseThemeDeclaration` のテストです。`schema: 2` のように未対応の番号を渡した場合に、`schema` と `2` を含む警告が 1 件返り、宣言は既定値になることを確認します。')
-    const { declaration, warnings } = stepSync('未対応の schema 番号 2 の宣言を解析する', () => parseThemeDeclaration({ schema: 2, fontSizes: { heading: 99 } }))
+    const { declaration, warnings } = stepSync('未対応の schema 番号 2 の宣言を解析する', () => parseThemeDeclaration({ schema: 2, fontSizes: { heading: 99 } }, GUIDE))
     stepSync('schema 番号を含む警告が 1 件であることを比べる', () => {
       expect(warnings).toHaveLength(1)
       expect(warnings[0]).toContain('schema')
@@ -181,7 +182,7 @@ describe('parseThemeDeclaration', () => {
 
   it('schema が存在しない宣言は、理由 invalid-shape のエラーを返す', async () => {
     await explains('宣言を解析する `parseThemeDeclaration` のテストです。`schema` を持たない宣言を渡した場合に、理由 `invalid-shape` のエラーが発生し、メッセージに `schema` が含まれることを確認します。')
-    const error = stepSync('schema の無い宣言を解析し、投げられたエラーを受け取る', () => thrownBy(() => parseThemeDeclaration({ slide: { width: 1, height: 1 } })))
+    const error = stepSync('schema の無い宣言を解析し、投げられたエラーを受け取る', () => thrownBy(() => parseThemeDeclaration({ slide: { width: 1, height: 1 } }, GUIDE)))
     stepSync('理由とメッセージの schema を比べる', () => {
       expect(error.reason).toBe('invalid-shape')
       expect(error.message).toContain('schema')
@@ -191,12 +192,12 @@ describe('parseThemeDeclaration', () => {
   it('オブジェクトでない宣言は、理由 invalid-shape のエラーを返す', async () => {
     await explains('宣言を解析する `parseThemeDeclaration` のテストです。空の配列や文字列のようにオブジェクトでない値を渡した場合に、理由 `invalid-shape` のエラーが発生することを確認します。')
     const [fromArray, fromString] = stepSync('配列と文字列の宣言を解析し、投げられたエラーを受け取る', () => [
-      thrownBy(() => parseThemeDeclaration([])),
-      thrownBy(() => parseThemeDeclaration('x')),
+      thrownBy(() => parseThemeDeclaration([], GUIDE)),
+      thrownBy(() => parseThemeDeclaration('x', GUIDE)),
     ])
     stepSync('配列のエラーの理由と参照先を比べる', () => {
       expect(fromArray.reason).toBe('invalid-shape')
-      expect(fromArray.message).toContain('contracts/theme-declaration.md')
+      expect(fromArray.message).toContain('/plugin/assets/slidev/THEME.md')
     })
     stepSync('文字列のエラーの理由を比べる', () => {
       expect(fromString.reason).toBe('invalid-shape')
@@ -208,13 +209,13 @@ describe('parseThemeDeclaration', () => {
     const error = stepSync('存在しない規則名を含む宣言を解析し、投げられたエラーを受け取る', () => thrownBy(() => parseThemeDeclaration({
       schema: 1,
       lint: { rules: { 'slidev-pages-lint/no-such-rule': 'error' } },
-    })))
+    }, GUIDE)))
     stepSync('理由が unknown-rule であることを比べる', () => {
       expect(error.reason).toBe('unknown-rule')
     })
     stepSync('メッセージの規則名と参照先を比べる', () => {
       expect(error.message).toContain('slidev-pages-lint/no-such-rule')
-      expect(error.message).toContain('the "lint.rules" part of the `pecot-theme.json` section of contracts/theme-declaration.md')
+      expect(error.message).toContain('the "lint.rules" part of the `pecot-theme.json` section of /plugin/assets/slidev/THEME.md')
     })
   })
 
@@ -223,7 +224,7 @@ describe('parseThemeDeclaration', () => {
     const { declaration } = stepSync('warn と off を指定した宣言を解析する', () => parseThemeDeclaration({
       schema: 1,
       lint: { rules: { 'text-constraints/max-chars': 'warn', 'slidev-pages-lint/no-scaled-drawio': 'off' } },
-    }))
+    }, GUIDE))
     stepSync('指定した重さがそのまま返ることを比べる', () => {
       expect(declaration.lint.rules).toEqual({
         'text-constraints/max-chars': 'warn',
@@ -237,7 +238,7 @@ describe('parseThemeDeclaration', () => {
     const error = stepSync('重さに loud を指定した宣言を解析し、投げられたエラーを受け取る', () => thrownBy(() => parseThemeDeclaration({
       schema: 1,
       lint: { rules: { 'text-constraints/max-chars': 'loud' } },
-    })))
+    }, GUIDE)))
     stepSync('理由が invalid-shape であることを比べる', () => {
       expect(error.reason).toBe('invalid-shape')
     })
@@ -245,8 +246,8 @@ describe('parseThemeDeclaration', () => {
 
   it('linkColor は 6 桁の 16 進数だけを受け付ける', async () => {
     await explains('宣言を解析する `parseThemeDeclaration` のテストです。`pptx.linkColor` に `#fff` を指定した場合は理由 `invalid-shape` のエラーになり、`a1B2c3` を指定した場合はそのまま受け付けることを確認します。')
-    const rejected = stepSync('#fff の linkColor を解析し、投げられたエラーを受け取る', () => thrownBy(() => parseThemeDeclaration({ schema: 1, pptx: { linkColor: '#fff' } })))
-    const accepted = stepSync('a1B2c3 の linkColor を解析する', () => parseThemeDeclaration({ schema: 1, pptx: { linkColor: 'a1B2c3' } }))
+    const rejected = stepSync('#fff の linkColor を解析し、投げられたエラーを受け取る', () => thrownBy(() => parseThemeDeclaration({ schema: 1, pptx: { linkColor: '#fff' } }, GUIDE)))
+    const accepted = stepSync('a1B2c3 の linkColor を解析する', () => parseThemeDeclaration({ schema: 1, pptx: { linkColor: 'a1B2c3' } }, GUIDE))
     stepSync('#fff が invalid-shape で拒まれることを比べる', () => {
       expect(rejected.reason).toBe('invalid-shape')
     })
@@ -257,7 +258,7 @@ describe('parseThemeDeclaration', () => {
 
   it('スライドの寸法が正の数でない場合は、理由 invalid-shape のエラーを返す', async () => {
     await explains('宣言を解析する `parseThemeDeclaration` のテストです。`slide.width` に 0 を指定した場合に、理由 `invalid-shape` のエラーが発生し、メッセージに `slide.width` が含まれることを確認します。')
-    const error = stepSync('幅が 0 の宣言を解析し、投げられたエラーを受け取る', () => thrownBy(() => parseThemeDeclaration({ schema: 1, slide: { width: 0, height: 540 } })))
+    const error = stepSync('幅が 0 の宣言を解析し、投げられたエラーを受け取る', () => thrownBy(() => parseThemeDeclaration({ schema: 1, slide: { width: 0, height: 540 } }, GUIDE)))
     stepSync('理由とメッセージの項目名を比べる', () => {
       expect(error.reason).toBe('invalid-shape')
       expect(error.message).toContain('slide.width')

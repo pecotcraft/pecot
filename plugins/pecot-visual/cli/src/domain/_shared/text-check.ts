@@ -17,7 +17,7 @@ export interface TextFindingLike {
 export type LintText = (text: string) => Promise<readonly TextFindingLike[]>
 
 /**
-契約の `violations` の要素。item は文言の場所、text はその文言。
+結果の `violations` の要素。item は文言の場所、text はその文言。
 */
 export interface TextViolation {
   readonly item: string

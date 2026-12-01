@@ -1,7 +1,7 @@
 // computeEnvHash / computeSlideHash の純関数検証。
 // envHash は、次の両面を確認する。
 // 材料 1 つの変化で必ず変わること。入力順やキー順では変わらないこと。
-// slideHash は、R2 の位置依存挙動（末尾追加・中間挿入・削除・並べ替え）を確認する。
+// slideHash は、位置依存の挙動（末尾追加・中間挿入・削除・並べ替え）を確認する。
 // どちらも、実データ形式の slides.md 文字列を @slidev/parser で分解して確かめる。
 //
 // 対象モジュールと同じく、設計上の用語 envHash を使うため name-replacements を disable する。

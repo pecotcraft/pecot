@@ -120,7 +120,7 @@ describe.skipIf(!isChromiumReady)('CUJ: キャッシュ系警告が --json paylo
     const broken = stepSync('キャッシュを壊した後で変換する', () => runPecotv('broken-cleanup', convertArguments(brokenOut)))
     await attachFile('キャッシュを壊した後の PPTX', brokenOut)
     stepSync('変換が成功し、出力が書かれたことを比べる', () => {
-      // キャッシュ由来の失敗で変換自体は落とさない（SC-004）
+      // キャッシュ由来の失敗で変換自体は落とさない
       expect(broken.status).toBe(0)
       expect(existsSync(brokenOut)).toBe(true)
     })

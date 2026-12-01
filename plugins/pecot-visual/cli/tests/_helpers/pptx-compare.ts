@@ -1,12 +1,12 @@
-// 2 つの PPTX を XPath 抽出値レベルで相互比較するヘルパ（#897 US2 / SC-003・FR-008）。
+// 2 つの PPTX を XPath 抽出値レベルで相互比較するヘルパ。
 //
 // 「全変換の出力」と「差分変換の出力」が同じかを、正解源（golden）を持たずに判定するための
 // 共有ロジック。統合テスト（fake 変換）・e2e（実 Chromium）・実機検証（外部 pptx モード）の
 // 3 箇所から同じ観点で使う。
-// pptx 全体のバイト一致は課さない（spec 009-pptx-diff-cache の Assumptions）。
+// pptx 全体のバイト一致は課さない。
 // ただし `ppt/media/` は差分キャッシュの主成果物なので、標準では内容ハッシュまで見る。
 //
-// 比較観点（contracts/cache-interface.md §4）を次に示す。
+// 比較観点を次に示す。
 //   - `p:sldIdLst/p:sldId` の件数。
 //     merge の rebuildSldIdLst が id / r:id を件数から決定論的に再構築する。
 //     そのため、この比較は「枚数が同じ」以上の意味を持たない。

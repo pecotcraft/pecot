@@ -1,7 +1,7 @@
 // drawio_create / evidence_create の文面確認の統合テスト。
 //
 // lintText は実物（辞書同梱）を使う。違反文は literal で持たず、語を分けて組み立てる。
-// SC-002 の比較は、同じ文を止める 8 つの場所が同じ 3 規則名を返すことを確かめる。
+// この比較は、同じ文を止める 8 つの場所が同じ 3 規則名を返すことを確かめる。
 // 期待値は規則名の literal に固定する。lintText の結果を期待値にすると、辞書の更新で当たらなくなったとき
 // 全場所が同じ縮んだ集合のまま通ってしまう。
 // 判定器の失敗（text-lint-failed）は実機で再現できない。ここでだけ lintText を reject させて確かめる。
@@ -297,7 +297,7 @@ describe('evidence_create の文面確認', () => {
   })
 })
 
-// SC-002: 同じ文を止める場所が、同じ規則名の集合を返す。件数・位置は場所ごとに異なるため比べない。
+// 同じ文を止める場所が、同じ規則名の集合を返す。件数・位置は場所ごとに異なるため比べない。
 const REDUNDANT = ['設定を変更', await redundantExpression(), '。'].join('')
 const PARITY_TEXT = HYPE + REDUNDANT
 const PARITY_RULES = new Set(['no-ai-hype-expressions', 'ai-tech-writing-guideline', 'ja-no-redundant-expression'])
@@ -340,7 +340,7 @@ async function slideLintRuleIds(rule: string): Promise<Set<string>> {
   )
 }
 
-describe('SC-002 止める場所ごとの規則名の一致', () => {
+describe('止める場所ごとの規則名の一致', () => {
   // slide_lint の 2 件だけがテンプレート側 eslint plugin の dist を使う
   beforeAll(assertTemplatePluginsBuilt)
 
