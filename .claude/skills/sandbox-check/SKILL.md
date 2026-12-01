@@ -140,7 +140,7 @@ claude --plugin-dir <作業ツリー>/plugins/pecot-workflow
   pnpm --filter @pecot/workflow-core-src run build && pnpm --filter @pecot/pecot-workflow-cli run build
   P=$PWD/plugins/pecot-workflow
   D=$PWD/.pecot/work/<Issue番号>/plugin-pecot-workflow
-  rm -rf "$D" && mkdir -p "$D" && cp -R "$P/." "$D/"
+  rm -rf "$D" && mkdir -p "$D" && cp -R "$P/." "$D/" && find "$D" -type l -delete
   for f in .mcp.json mcp.json; do
     jq --arg m "$P/cli/dist/main.js" '.mcpServers["pecot-workflow"] = {"type": "stdio", "command": "node", "args": [$m]}' "$P/$f" > "$D/$f"
   done

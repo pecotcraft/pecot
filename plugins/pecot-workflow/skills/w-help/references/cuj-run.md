@@ -26,7 +26,8 @@ CUJ を順に流し、合格基準ごとに合否と根拠を、PR の Verified 
   - MCP サーバは、プラグインの MCP の設定から起こす。設定のファイルは、Claude Code は `.mcp.json`、GitHub Copilot CLI は `mcp.json`
   - 設定が公開したパッケージ（`npx` で起こす npm の版など）でサーバを起こすなら、`--plugin-dir` だけでは公開版が動く。次の項目の形で起こす
 - MCP サーバを変えた CUJ: MCP の設定だけを差し替えたプラグインのディレクトリを作り、`--plugin-dir` に渡す。Claude Code と GitHub Copilot CLI で同じディレクトリを使う
-  - ディレクトリは `.pecot/work/<Issue番号>/plugin-<プラグイン>/` に作り、作業ツリーのプラグインを写す。シンボリックリンクで置かない。プラグインの外を指すリンクは、CLI が読まずに拒否する
+  - ディレクトリは `.pecot/work/<Issue番号>/plugin-<プラグイン>/` に作り、作業ツリーのプラグインを写す。写しにはシンボリックリンクを残さない。プラグインの外を指すリンクは、CLI が読まずに拒否する
+    - `vendor/` や `node_modules/` のリンクも消す。サーバは作業ツリーのものを起こすので、写しには要らない
   - `.mcp.json` と `mcp.json` の両方で、変えたサーバの項目だけを、作業ツリーで build したサーバを `node` で起こす形に替える。パスは絶対パスで書く。ほかのサーバの項目は残す
   - サーバの名前・resource・hook は、インストール版と同じ形で動く。ツール名も同じで、Claude Code は `mcp__plugin_<プラグイン>_<サーバ名>__<ツール>`、Copilot CLI は `<サーバ名>-<ツール>`
   - スキル・hook・エージェントは、写したものが動く。作業ツリーのプラグインを直したときは、ディレクトリを作り直す
@@ -34,7 +35,7 @@ CUJ を順に流し、合格基準ごとに合否と根拠を、PR の Verified 
   ```bash
   P=<作業ツリーの絶対パス>/<プラグイン>
   D=<作業ツリーの絶対パス>/.pecot/work/<Issue番号>/plugin-<プラグイン>
-  rm -rf "$D" && mkdir -p "$D" && cp -R "$P/." "$D/"
+  rm -rf "$D" && mkdir -p "$D" && cp -R "$P/." "$D/" && find "$D" -type l -delete
   for f in .mcp.json mcp.json; do
     jq --arg m "$P/<build したサーバ>" '.mcpServers["<サーバ名>"] = {"type": "stdio", "command": "node", "args": [$m]}' "$P/$f" > "$D/$f"
   done
