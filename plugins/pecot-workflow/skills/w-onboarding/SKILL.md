@@ -89,7 +89,9 @@ cp <出力のパス> .pecot/config/projects/
 欄とビューは、github-ops の `project-fields`・`project-view` で書く。手順は [github-ops で書く](../w-help/references/github-ops.md)。
 
 1. カレントリポに `pecot-github-ops.yml` があるかを、pecot-workflow の MCP ツール `workflow_doctor`（`name: "github-ops"`）で見る
-   - 無ければ、`workflow_install`（`name: "github-ops"`）で置く。App の variable と secret の登録と、既定のブランチへの取り込みを利用者に頼む。頼んだ後、決定のカードで終えたかを聞いて待つ（選択肢例: 終えた・後で行う）。要るものは、雛形の先頭のコメントと [github-ops で書く](../w-help/references/github-ops.md) にある
+   - 無ければ、`workflow_install`（`name: "github-ops"`）で置く。App の variable と secret の登録と、既定のブランチへの取り込みを利用者に頼む
+     - 頼んだ後、決定のカードで終えたかを聞いて待つ（選択肢例: 終えた・後で行う）
+     - 要るものは、雛形の先頭のコメントと [github-ops で書く](../w-help/references/github-ops.md) にある
    - github-ops が扱うのは、リポと同じ組織のボードだけになる。個人のアカウントのボードは、3 の `problems` に挙がった欄と選択肢を、利用者に GitHub の画面で足してもらう
 2. `projects_list`（`list_project_fields`）で、ボードの欄を読む
 3. `project_check` に、`method: "fields"`・`owner`・`project`（ボードの番号）・`lanes` と、読んだ欄（`reads.fields`）を渡す
@@ -113,7 +115,7 @@ cp <出力のパス> .pecot/config/projects/
 概略フロー:
 
 1. 現状確認: pecot-workflow の MCP ツール `project_get`（`key: "aggregation_repo"`）
-2. 決定のカードの Q1 で方針を選択: 使わない / 既存のリポ（推奨） / 新しく作る / 今のまま（既設定時のみ）
+2. 決定のカードの Q1 で方針を選択: 既存のリポ / 使わない / 新しく作る / 今のまま（既設定時のみ）。推奨は既存のリポ
 3. 選択に応じて集約リポを設定（既存リポ指定 / 新規リポ作成 / スキップ）
 4. `project_get`（`key: "aggregation_repo"`）で設定値を再確認
 

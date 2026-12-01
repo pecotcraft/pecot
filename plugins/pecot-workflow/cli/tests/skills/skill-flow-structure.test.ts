@@ -1335,4 +1335,16 @@ describe('利用者に聞く手', () => {
       expect(missing).toEqual([])
     })
   })
+
+  it('allowed-tools を持ち、カードで聞くスキルは、引数 resume で呼び直されると答えを受けた所から続ける', async () => {
+    await explains('カードの答えのターンで呼び直すスキルのテストです。`w-active`・`w-quick`・`w-breakdown` の `SKILL.md` が、引数 `resume` の呼び直しを受けて Step 1 からやり直さないことを確認します。')
+    const skills = ['w-active', 'w-quick', 'w-breakdown']
+    await step('各 SKILL.md に resume の扱いがあることを確かめる', () => {
+      const missing = skills.filter((name) => {
+        const body = readSkill(name)
+        return !(body.includes('引数が `resume` なら') && body.includes('Step 1 からやり直さない') && body.includes('引数 `resume` で呼び直す'))
+      })
+      expect(missing).toEqual([])
+    })
+  })
 })

@@ -62,7 +62,7 @@ pecot-workflow の MCP ツール `board_show` を使って、登録済みのリ�
 答えを使って、次の 4 つを **この順序で** 実行する。
 
 1. 公式の MCP の `create_repository` でリポを作る（`name`・`private`・`autoInit: true`。owner が組織なら `organization` も渡す）
-   - `internal` を選んだときは、`create_repository` では作れない。利用者に `https://<host>/new` で、owner と名前を合わせ、可視性を Internal にし、README を付けて作ってもらう
+   - `internal` を選んだときは、`create_repository` では作れない。利用者に `https://<host>/new` で、owner と名前を合わせ、可視性を Internal にし、README を付けて作ってもらう。頼んだ後、決定のカードで作り終えたかを聞いて待つ（選択肢例: 作った・やめる）。やめるの答えなら、2〜4 を飛ばす
 2. pecot-workflow の MCP ツール `project_link` を使う（`repo: "<owner/repo>"`・`develop_branch: "main"`）
 3. github-ops の `project-link` で、リポをボードにつなぐ（`params` に `project`・`repo`）。手順は [github-ops で書く](../../w-help/references/github-ops.md)
 4. `project_set` を使う（`key: "aggregation_repo"`・`value: "<owner/repo>"`）

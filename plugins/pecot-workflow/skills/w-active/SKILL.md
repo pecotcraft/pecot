@@ -15,6 +15,10 @@ allowed-tools: mcp__plugin_pecot-w_pecot-workflow__session_finish
 
 ## 手順
 
+引数が `resume` なら、決定のカードの答えの後の呼び直しなので、答えを受けた Step から続ける。Step 1 からやり直さない。
+カードの答えで始まるターンでは、[利用者に聞く](../w-help/references/ask-user.md) のとおり、Skill ツールでこのスキルを引数 `resume` で呼び直す。
+Step 1 の一覧から選んだ答えだけは、選んだ Issue を引数にして呼び直す。
+
 ### Step 1: 事前確認と、着手できるタスクの一覧
 
 #### 着手前の確認

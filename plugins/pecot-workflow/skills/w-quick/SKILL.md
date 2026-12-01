@@ -15,6 +15,9 @@ argument-hint: "[タスクの内容]"
 
 ## 手順
 
+引数が `resume` なら、決定のカードの答えの後の呼び直しなので、答えを受けた Step から続ける。Step 1 からやり直さない。
+カードの答えで始まるターンでは、[利用者に聞く](../w-help/references/ask-user.md) のとおり、Skill ツールでこのスキルを引数 `resume` で呼び直す。
+
 ### Step 1: Issue作成（issue_write）
 
 公式の MCP の `issue_write` で、Issue を作る。基本形（親Epicなし）は、テンプレを通さない自由形式で作る。

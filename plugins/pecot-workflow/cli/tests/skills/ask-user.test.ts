@@ -91,11 +91,12 @@ describe('ask-user.md', () => {
     })
   })
 
-  it('allowed-tools を持つスキルは、答えのターンの最初にスキルを呼び直す', async () => {
-    await explains('「答えを受ける」の節の記述のテストです。allowed-tools を持つスキルでは、答えで始まるターンの最初に Skill ツールでそのスキルを呼び直すと書かれていることを確認します。')
+  it('allowed-tools を持つスキルは、答えのターンの最初にスキルを resume で呼び直し、答えを受けた Step から続ける', async () => {
+    await explains('「答えを受ける」の節の記述のテストです。答えで始まるターンの最初に、スキルを引数 `resume` で呼び直すことを確認します。呼び直した後は答えを受けた Step から続け、Step 1 からやり直さないことも確認します。')
     const body = stepSync('「答えを受ける」の節を読む', () => section('4. 答えを受ける'))
     stepSync('呼び直しの記述があることを確かめる', () => {
-      expect(body).toContain('allowed-tools を持つスキルでは、答えで始まるターンの最初に、Skill ツールでそのスキルを呼び直す')
+      expect(body).toContain('allowed-tools を持つスキルでは、答えで始まるターンの最初に、Skill ツールでそのスキルを引数 `resume` で呼び直す')
+      expect(body).toContain('手順は答えを受けた Step から続ける。Step 1 からやり直さない')
     })
   })
 })
