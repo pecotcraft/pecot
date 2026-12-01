@@ -113,63 +113,6 @@ describe('getMergeBase', () => {
   })
 })
 
-describe('countCommitsAhead', () => {
-  it('compare の base...head を per_page=1 で取得し、ahead_by を返す', async () => {
-    await explains('ブランチ間の先行コミット数を取得する `countCommitsAhead` のテストです。`main...develop` の比較結果を `per_page=1` で要求し、`ahead_by` の値（4）を返すことを確認します。')
-    const { client, server } = await step('偽の GitHub サーバとクライアントを用意する', async () => {
-      const { client, server } = await startClient([
-        restResponse('GET', '/repos/owner/repo/compare/main...develop', { status: 200, body: { ahead_by: 4, behind_by: 1 } }),
-      ])
-      return { client, server }
-    })
-    await step('送った要求を確かめる', async () => {
-      expect(await client.countCommitsAhead('owner', 'repo', 'main', 'develop')).toBe(4)
-      expect(restRequests(server).map(({ method, path, query }) => [method, path, query])).toEqual([['GET', '/repos/owner/repo/compare/main...develop', { per_page: '1' }]])
-    })
-  })
-
-  it('ahead_by が 0 の場合は、0 を返す', async () => {
-    await explains('`countCommitsAhead` のテストです。応答の `ahead_by` が 0 の場合に、`0` を返すことを確認します。')
-    const { client } = await step('偽の GitHub サーバとクライアントを用意する', async () => {
-      const { client } = await startClient([
-        restResponse('GET', '/repos/owner/repo/compare/main...develop', { status: 200, body: { ahead_by: 0 } }),
-      ])
-      return { client }
-    })
-    await step('結果を確かめる', async () => {
-      expect(await client.countCommitsAhead('owner', 'repo', 'main', 'develop')).toBe(0)
-    })
-  })
-
-  it.each([
-    ['ahead_by が無い', {}],
-    ['ahead_by が文字列', { ahead_by: '4' }],
-    ['ahead_by が整数でない', { ahead_by: 1.5 }],
-  ])('比較の応答で「%s」の場合は、GitHubAPIError を発生させる', async (_label, body) => {
-    await explains(`\`countCommitsAhead\` のテストです。比較の応答で「${_label}」の場合に、\`GitHubAPIError\` が発生することを確認します。`)
-    const { client } = await step('偽の GitHub サーバとクライアントを用意する', async () => {
-      const { client } = await startClient([restResponse('GET', '/repos/owner/repo/compare/main...develop', { status: 200, body })])
-      return { client }
-    })
-    await step('エラーを確かめる', async () => {
-      expect(await rejection(client.countCommitsAhead('owner', 'repo', 'main', 'develop'))).toMatchObject(failure(GitHubAPIError, 'could not read ahead_by from the compare response'))
-    })
-  })
-
-  it('存在しないブランチで 404 が返ると、GitHubNotFoundError を発生させる', async () => {
-    await explains('`countCommitsAhead` のテストです。存在しないブランチを指定して 404 が返った場合に、`GitHubNotFoundError` が発生することを確認します。')
-    const { client } = await step('偽の GitHub サーバとクライアントを用意する', async () => {
-      const { client } = await startClient([
-        restResponse('GET', '/repos/owner/repo/compare/main...nonexistent', { status: 404, body: { message: 'Not Found' } }),
-      ])
-      return { client }
-    })
-    await step('エラーを確かめる', async () => {
-      expect(await rejection(client.countCommitsAhead('owner', 'repo', 'main', 'nonexistent'))).toBeInstanceOf(GitHubNotFoundError)
-    })
-  })
-})
-
 describe('createLinkedBranch', () => {
   const created = { createLinkedBranch: { linkedBranch: { ref: { name: 'feat/test-branch', prefix: 'refs/heads/' } } } }
 

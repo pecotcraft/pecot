@@ -12,7 +12,6 @@ import type { RemoteLocation } from '../domain/git-url.js'
 import { BaseError, InvalidValueError } from '../domain/errors.js'
 import { normalizeNewlines, pythonRepr, pythonStrip } from '../domain/python-format.js'
 import type { IssueReference } from '../domain/reference-parser.js'
-import type { RemoteTagLookup } from '../domain/release.js'
 import { childStdin } from './child-stdin.js'
 import { isFileNotFound, toOsError } from './os-error.js'
 import { MAX_OUTPUT_BYTES, runProcess } from './process-run.js'
@@ -376,14 +375,4 @@ export async function remoteBranchHead(cwd: string, remote: string, branch: stri
   if (listed.exitCode === LS_REMOTE_NOT_FOUND) return { isReachable: true, sha: undefined }
   const [sha] = listed.exitCode === 0 ? listed.stdout.split(/\s/u, 1) : []
   return sha === undefined || sha === '' ? { isReachable: false } : { isReachable: true, sha }
-}
-
-/**
-remote にタグがあるか。届かないか時間切れなら failure に git の stderr を入れる
-*/
-export async function remoteTagExists(cwd: string, remote: string, tagName: string, signal?: Readonly<AbortSignal>): Promise<RemoteTagLookup> {
-  const listed = await runGitAsync(['ls-remote', '--tags', remote, `refs/tags/${tagName}`], { cwd, env: NON_INTERACTIVE_GIT, timeoutMilliseconds: LS_REMOTE_TIMEOUT_MILLISECONDS, signal })
-  if (listed.exitCode === GIT_TIMED_OUT) return { failure: `${listed.stderr}timed out after ${String(LS_REMOTE_TIMEOUT_MILLISECONDS / 1000)} seconds` }
-  if (listed.exitCode !== 0) return { failure: listed.stderr }
-  return { isFound: pythonStrip(listed.stdout) !== '' }
 }

@@ -36,7 +36,7 @@ export const ACTION_HINT_COMMANDS: readonly HintCommandShape[] = [
   { name: 'board_sync', inputs: ['project', 'dry_run'] },
   { name: 'review_finish', inputs: ['pr', 'job_status', 'execution_file', 'since', 'review_outcome', 'review_conclusion', 'review_has_token'] },
   { name: 'tracker_sync', inputs: ['source', 'surface_file', 'project', 'dry_run'] },
-  { name: 'release_check', inputs: ['version', 'package', 'project', 'log_file'] },
+  { name: 'release_check', inputs: ['project', 'log_file'] },
 ]
 
 /**

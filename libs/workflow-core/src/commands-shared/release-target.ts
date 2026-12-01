@@ -1,9 +1,8 @@
-// リリースの対象のリポジトリとブランチを決める。actions/ の release-check が使う
+// リリースの対象のリポジトリを決める。actions/ の release-check が使う
 import { pythonStringRepr } from '../domain/python-format.js'
 import { splitOwnerRepository } from '../domain/repository-resolver.js'
 import type { RepositoryReference } from '../domain/repository-resolver.js'
 import { primaryRemoteRepository } from '../infra/git.js'
-import { commandHint, hinted, placeholder } from './command-hint.js'
 import { stopWith } from './command-stop.js'
 import type { Output } from './output.js'
 
@@ -20,8 +19,4 @@ export function requireReleaseTargetRepository(adopted: RepositoryReference | un
   }
   const remote = primaryRemoteRepository(process.cwd()) ?? stopWith(out, 'could not read the repository from the git remote', 'git-unresolved')
   return { owner: remote.owner, repository: remote.repository }
-}
-
-export function requireBranchSetting(out: Readonly<Output>, branch: string | undefined, kind: 'develop' | 'release', owner: string, repository: string): string {
-  return branch === undefined || branch === '' ? stopWith(out, hinted`${kind}_branch is not set for ${owner}/${repository}\nset it with: ${commandHint(['project', 'link'], { repo: `${owner}/${repository}`, [`${kind}_branch`]: placeholder('branch') })}`, 'repo-setting-missing') : branch
 }

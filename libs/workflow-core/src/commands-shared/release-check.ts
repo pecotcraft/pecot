@@ -1,21 +1,12 @@
-// リリース前の確認の判定。actions/ の release-check が使う。
-// version・package は、案内でなく action の入力の名前をそのまま文に書く。
-import path from 'node:path'
-
+// リリース前の確認の判定。actions/ の release-check が使う
 import { z } from 'zod'
 
-import { InvalidVersionError, validateSemver } from '../domain/changelog.js'
-import { effectiveReleaseType, findPackage, findRepository, getDevelopBranch, getReleaseBranch } from '../domain/config.js'
-import type { ProjectConfig, Repository } from '../domain/config.js'
+import type { ProjectConfig } from '../domain/config.js'
 import { DependabotAlertError, fetchDependabotAlertStatus } from '../domain/dependabot.js'
 import type { DependabotAlertStatus } from '../domain/dependabot.js'
 import { PecotError } from '../domain/errors.js'
-import { ReleaseError, runPreflight } from '../domain/release.js'
-import type { RepositoryReference } from '../domain/repository-resolver.js'
 import { fetchCodeScanningStatus, fetchSecretScanningStatus, SecurityAlertError } from '../domain/security-alerts.js'
 import type { ScanAlertStatus } from '../domain/security-alerts.js'
-import { readChangelogIfExists, resolveChangelogPath } from '../infra/changelog-file.js'
-import { gitRunnerFor, gitToplevel, primaryRemoteName, remoteTagExists } from '../infra/git.js'
 import { TransportFailure } from '../infra/github/client.js'
 import { createDependabotSource } from '../infra/github/dependabot-source.js'
 import { GitHubAPIError } from '../infra/github/errors.js'
@@ -23,70 +14,12 @@ import { createScanAlertSource } from '../infra/github/security-alerts-source.js
 import { CommandExit } from './command-definition.js'
 import type { CommandIo } from './command-definition.js'
 import { hinted } from './command-hint.js'
-import { PROJECT_INPUT, requireConfigFor, stopWith } from './command-stop.js'
-import { kindOfFailure } from './failure.js'
+import { PROJECT_INPUT, requireConfigFor } from './command-stop.js'
 import { createAuthenticatedGitHubClient } from './github-client.js'
 import { createOutput } from './output.js'
 import type { Output } from './output.js'
 import { requireRepositoryMatch } from './repository-match.js'
-import { CHECK_PATH, requireBranchSetting, requireReleaseTargetRepository } from './release-target.js'
-
-export interface ReleaseContext {
-  readonly config: ProjectConfig
-  readonly owner: string
-  readonly repository: string
-  readonly repositoryConfig: Repository | undefined
-  readonly changelogPath: string
-  /**
-  monorepo のときのパッケージ名。タグの接頭辞になる
-  */
-  readonly tagPrefix: string | undefined
-}
-
-export interface ContextOptions {
-  readonly version?: string | undefined
-  readonly nxAlertsOnly?: boolean
-}
-
-// 4 つの場合（packages の有無と package の有無）を分ける。矛盾があれば error の行を出して止める
-function resolvePackageContext(out: Readonly<Output>, repositoryConfig: Repository | undefined, packageName: string | undefined, gitRoot: string, owner: string, repository: string): { readonly changelogPath: string, readonly tagPrefix: string | undefined } {
-  const packages = repositoryConfig?.packages ?? []
-  if (repositoryConfig !== undefined && packages.length > 0) {
-    const names = packages.map(item => item.name).join(', ')
-    if (packageName === undefined) stopWith(out, hinted`${owner}/${repository} is a monorepo\nspecify package (available: ${names})`, 'invalid-input')
-    const found = findPackage(repositoryConfig, packageName) ?? stopWith(out, `package '${packageName}' is not registered in ${owner}/${repository}\navailable: ${names}`, 'invalid-input')
-    return { changelogPath: path.isAbsolute(found.changelog) ? found.changelog : path.join(gitRoot, found.changelog), tagPrefix: found.name }
-  }
-  if (packageName !== undefined) stopWith(out, hinted`${owner}/${repository} has no packages configured\npackage can only be used in a monorepo`, 'invalid-input')
-  return { changelogPath: resolveChangelogPath(gitRoot, repositoryConfig?.changelog_file), tagPrefix: undefined }
-}
-
-export function requireSemver(out: Readonly<Output>, version: string): void {
-  try {
-    validateSemver(version)
-  }
-  catch (error: unknown) {
-    if (!(error instanceof InvalidVersionError)) throw error
-    stopWith(out, error.message, 'invalid-input')
-  }
-}
-
-export function loadReleaseContext(out: Readonly<Output>, adopted: RepositoryReference | undefined, explicit: string | undefined, packageName: string | undefined, project: string | undefined, commandPath: readonly string[], options: Readonly<ContextOptions> = {}): ReleaseContext {
-  const cwd = process.cwd()
-  const gitRoot = gitToplevel({ cwd }) ?? stopWith(out, 'could not find the root directory of the git repository', 'git-unresolved')
-  const target = requireReleaseTargetRepository(adopted, explicit, out)
-  const { owner, repository } = target
-  const config = requireConfigFor(out, target, project, commandPath).config
-
-  const repositoryConfig = findRepository(config, owner, repository)
-  if (repositoryConfig !== undefined && options.nxAlertsOnly === true && effectiveReleaseType(repositoryConfig) === 'nx') {
-    if (packageName !== undefined || options.version !== undefined) {
-      stopWith(out, hinted`version and package cannot be used when release_type is nx\ncall the tool without them (Nx Release decides the version)`, 'invalid-input')
-    }
-    return { config, owner, repository, repositoryConfig, changelogPath: resolveChangelogPath(gitRoot, repositoryConfig.changelog_file), tagPrefix: undefined }
-  }
-  return { config, owner, repository, repositoryConfig, ...resolvePackageContext(out, repositoryConfig, packageName, gitRoot, owner, repository) }
-}
+import { CHECK_PATH, requireReleaseTargetRepository } from './release-target.js'
 
 function alertLabel(number: number, packageName: string | undefined, severity: string | undefined): string {
   const detail = [packageName, severity].filter(value => value !== undefined && value !== '').join(', ')
@@ -204,10 +137,6 @@ async function checkAlerts(out: Readonly<Output>, config: ProjectConfig, owner: 
 }
 
 export const RELEASE_CHECK_OUTPUT = z.strictObject({
-  version: z.string().optional().describe('Version to release (omitted when release_type is nx, where only the alerts are checked)'),
-  tag: z.string().optional().describe('Tag to create (omitted when release_type is nx)'),
-  releaseNotes: z.string().optional().describe('Release notes from the CHANGELOG (omitted when release_type is nx)'),
-  commitCount: z.int().optional().describe('Number of commits from the release branch to the develop branch (omitted when release_type is nx)'),
   skipped: z.array(z.string()).describe('Checks skipped because the feature is disabled, as in the skipped lines (e.g. "Dependabot alerts (feature disabled)")'),
   dependabotAlerts: z.strictObject({
     enabled: z.boolean().describe('Whether Dependabot alerts are enabled'),
@@ -218,8 +147,6 @@ export const RELEASE_CHECK_OUTPUT = z.strictObject({
 })
 
 export const RELEASE_CHECK_INPUT = z.object({
-  version: z.string().optional().describe('Release version (detected from the CHANGELOG when omitted)'),
-  package: z.string().optional().describe('Package name in a monorepo (required for repositories with packages configured)'),
   project: PROJECT_INPUT,
 })
 
@@ -229,51 +156,21 @@ runReleaseCheck の入力。repo は全ツール共通の引数（owner/repo）
 export type ReleaseCheckInput = z.output<typeof RELEASE_CHECK_INPUT> & { readonly repo?: string | undefined }
 
 /**
-リリース前の確認。nx のリポは alert だけを確かめ、それ以外は CHANGELOG・タグ・差分も確かめる。
+リリース前の確認。Dependabot・code scanning・secret scanning の alert を確かめる。
 通れば 0。止まるときは error の行を出して CommandExit を投げる
 */
 export async function runReleaseCheck(input: Readonly<ReleaseCheckInput>, io: CommandIo): Promise<0> {
   const adopted = requireRepositoryMatch(input.repo, io, process.cwd())
   const out = createOutput<z.input<typeof RELEASE_CHECK_OUTPUT>>(false, io)
-  const cwd = process.cwd()
-  const context = loadReleaseContext(out, adopted, input.repo, input.package, input.project, CHECK_PATH, { version: input.version, nxAlertsOnly: true })
-  const { config, owner, repository } = context
-  if (input.version !== undefined) requireSemver(out, input.version)
+  const target = requireReleaseTargetRepository(adopted, input.repo, out)
+  const { config } = requireConfigFor(out, target, input.project, CHECK_PATH)
 
-  const alerts = await checkAlerts(out, config, owner, repository)
+  const alerts = await checkAlerts(out, config, target.owner, target.repository)
   const { dependabot } = alerts
   out.result({
     skipped: [...alerts.skipped],
     ...dependabot !== undefined && { dependabotAlerts: { enabled: dependabot.enabled, openCount: dependabot.openCount, ...dependabot.maxSeverity !== undefined && { maxSeverity: dependabot.maxSeverity }, alertsUrl: dependabot.alertsUrl } },
   })
   if (!alerts.isPassed) throw new CommandExit(1, 'preflight-failed')
-  if (context.repositoryConfig !== undefined && effectiveReleaseType(context.repositoryConfig) === 'nx') return 0
-
-  const developBranch = requireBranchSetting(out, getDevelopBranch(config, owner, repository), 'develop', owner, repository)
-  const releaseBranch = requireBranchSetting(out, getReleaseBranch(config, owner, repository), 'release', owner, repository)
-
-  const remote = primaryRemoteName(cwd) ?? 'origin'
-  try {
-    const client = await createAuthenticatedGitHubClient(out, config.host)
-    const result = await runPreflight({
-      changelogPath: context.changelogPath,
-      changelogContent: readChangelogIfExists(context.changelogPath),
-      developBranch,
-      releaseBranch,
-      version: input.version,
-      tagPrefix: context.tagPrefix,
-      remote,
-    }, gitRunnerFor(cwd), async (name, tagName) => await remoteTagExists(cwd, name, tagName, out.signal), async (base, head) => await client.countCommitsAhead(owner, repository, base, head))
-    out.count(`commits to release (${remote}/${result.developBranch} -> ${remote}/${result.releaseBranch})`, result.diffCount)
-    out.result({ version: result.version, tag: result.tagName, releaseNotes: result.releaseNotes, commitCount: result.diffCount })
-    out.data(`version: ${result.version}\ntag: ${result.tagName}\n\n${result.releaseNotes}`)
-    return 0
-  }
-  catch (error: unknown) {
-    if (error instanceof GitHubAPIError || error instanceof TransportFailure) {
-      return stopWith(out, `could not count the commits from ${releaseBranch} to ${developBranch}: ${error.message}`, kindOfFailure(error))
-    }
-    if (!(error instanceof ReleaseError)) throw error
-    return stopWith(out, error.message, 'preflight-failed')
-  }
+  return 0
 }

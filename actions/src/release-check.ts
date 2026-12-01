@@ -29,8 +29,6 @@ export async function main(io?: CommandIo): Promise<number> {
   const logFile = optionalInput('log-file')
   const base = io ?? actionIo()
   return await runAction({ input: RELEASE_CHECK_INPUT, run: runReleaseCheck }, {
-    version: optionalInput('version'),
-    package: optionalInput('package'),
     project: optionalInput('project'),
   }, logFile === undefined ? base : teeToFile(base, logFile))
 }
