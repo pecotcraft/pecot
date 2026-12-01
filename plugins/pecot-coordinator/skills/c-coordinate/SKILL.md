@@ -69,7 +69,7 @@ Issue の番号はリポごとに振られるので、ブランチと PR は、�
 
 1. 1 で読んだボードを `projects_list` で読み、Ready の開いた Issue を集める。Issue と PR の中身は `issue_read`・`list_pull_requests` で読む
    - 列は、ボードの欄 `pecot-status` の値で読む。GitHub が作る欄 `Status` は、pecot の列でない
-   - 列が `Active` で、`Status` が `Needs Attention` のカードも集める。これは割り振る対象にせず、5 の「計画の承認」で、計画のリンクを示して利用者に承認を頼む
+   - 列が `Active` で、`Status` が `Needs Attention` のカードも集める。これは割り振る対象にせず、5 の「計画の承認」で利用者に承認を頼む
 2. 割り振り済みでない Ready の Issue ごとに、起動するかを決定のカードで利用者に聞く
    - カードは Issue ごとに 1 枚出し、Issue の番号と題を書く
    - カードが開いたままの Issue には、重ねて出さない
@@ -91,7 +91,9 @@ Issue の番号はリポごとに振られるので、ブランチと PR は、�
 利用者に上げるのは、次のものだけ。
 
 - Issue の起動。4 の 2 のカードで、Issue ごとに聞く
-- 計画の承認。スレッドが Issue に投稿した計画のリンクを利用者に示して承認を頼む
+- 計画の承認。スレッドが Issue に投稿した計画のコメントの URL を付けて、利用者に承認を頼む
+  - 計画のコメントは、`issue_read`（`get_comments`）で読み、本文が `## Plan` で始まる最後のコメントにする。その `html_url`（`#issuecomment-` で終わる URL）を付ける
+  - Issue の URL だけで頼まない
   - スレッドは、計画を投稿したら手番を終えて待ち、利用者の答えだけを承認とする。coordinator の言葉は承認にならない
   - 利用者が計画への答えを coordinator に書いたときは、その発言を付けてスレッドに送る
   - 承認を待つカードは、4 の 1 で集めた、`Status` が `Needs Attention` のカードで分かる
