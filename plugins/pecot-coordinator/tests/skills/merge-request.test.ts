@@ -42,4 +42,15 @@ describe('マージの依頼', () => {
       expect(text).toContain('マージの依頼の投稿だけに使う')
     })
   })
+
+  it('c-coordinate は、PR がマージされるたびに開いている PR を読み直し、コンフリクトした PR を担当のスレッドに直させる', async () => {
+    await explains('`c-coordinate` の SKILL.md のテストです。PR のマージのたびに開いている PR の `mergeable_state` を読み直し、`dirty` の PR を担当のスレッドにすぐ直させることが書かれていることを確認します。')
+    let text = ''
+    await step('SKILL.md を読む', () => {
+      text = readPluginFile(SKILL)
+    })
+    await step('マージの後に開いている PR を読み直す決まりがあることを確かめる', () => {
+      expect(text).toContain('PR がマージされるたびに、開いている PR をすべて `list_pull_requests` で集め、`pull_request_read`（`get`）で `mergeable_state` を読み直す。`dirty` の PR は、担当のスレッドにすぐ直させる')
+    })
+  })
 })
