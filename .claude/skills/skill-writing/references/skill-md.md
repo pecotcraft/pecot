@@ -1,6 +1,6 @@
 # SKILL.md と references の形
 
-プラグインのスキルの SKILL.md と references を書くときの形です。例は pecot-w のスキルから取っています。
+プラグインのスキルの SKILL.md と references を書くときの形。例は pecot-w のスキルから取った。
 
 ## frontmatter
 
@@ -14,7 +14,12 @@
 
 - キーは、Claude Code の Frontmatter reference にあるものから選ぶ。pecot-c では `plugins/pecot-coordinator/tests/skills/skill-format.test.ts` が確かめる
 - `description` と `when_to_use` は、つないで 1536 文字に収める
-- `allowed-tools` を持つスキルは、手順の冒頭に、カードの答えの後に引数 `resume` で呼び直す 2 行を置く。文は w-active・w-quick と同じにする
+- `allowed-tools` を持つスキルは、`## 手順` の直後に次の 2 行を置く
+
+  ```markdown
+  引数が `resume` なら、決定のカードの答えの後の呼び直しなので、答えを受けた Step から続ける。
+  カードの答えで始まるターンでは、[利用者に聞く](../w-help/references/ask-user.md) のとおり、Skill ツールでこのスキルを引数 `resume` で呼び直す。
+  ```
 
 ## 題と流れの 1 行
 
@@ -32,19 +37,20 @@
 - 本文は、その段ですることを 1〜3 文で書き、決まりの references にリンクする
 - ツールは名前をコードで書き、出どころを添える
   - 例: 公式の MCP の `issue_write`・pecot-workflow の MCP ツール `issue_check`
-- 利用者に聞く段は、決定のカードで聞く文と、[利用者に聞く](../../../../plugins/pecot-workflow/skills/w-help/references/ask-user.md) へのリンクにする
-  - 例: `決定のカードで聞く。出し方は [利用者に聞く](../w-help/references/ask-user.md) のとおりにする。`
+- 利用者に聞く段は、決定のカードで聞く文と、同じプラグインの中の「利用者に聞く」へのリンクにする
+  - pecot-w: `w-help/references/ask-user.md`。例: `決定のカードで聞く。出し方は [利用者に聞く](../w-help/references/ask-user.md) のとおりにする。`
+  - pecot-v: 各 SKILL.md の `## 利用者に聞く` の節
 
 ## references
 
 - 1 つのスキルだけが使う決まりは、`plugins/<プラグイン>/skills/<スキル>/references/<名前>.md` に置く
   - 名前は英小文字とハイフンで、中身を表す語にする。例: `after-merge.md`・`review-viewpoints.md`
-- 複数のスキルが使う決まりは、`plugins/pecot-workflow/skills/w-help/references/` に 1 つ置き、使うスキルからリンクする
-  - 例: `ask-user.md`（利用者に聞く）・`github-write.md`（GitHub に書く）・`plan-clarify.md`（計画の前の clarify）
+- 複数のスキルが使う決まりは、同じプラグインの中に 1 つ置き、使うスキルからリンクする
+  - pecot-w は `plugins/pecot-workflow/skills/w-help/references/` に置く。例: `ask-user.md`（利用者に聞く）・`github-write.md`（GitHub に書く）
 - Issue・PR・コメントの本文の雛形は、`plugins/pecot-workflow/cli/templates/` に置く。スキルは resource（`pecot-template://...`）で読む
 - スキルが動かすスクリプトは、`plugins/<プラグイン>/skills/<スキル>/scripts/` に置く
 
-ページの形は次のとおりにします。
+ページの形は次のとおりにする。
 
 - H1 は、ページの中身の名前にする。例: `# 利用者に聞く`・`# マージされた後の片付け`
 - H1 の下の 1〜2 文で、どの段で読むページかを書く
@@ -57,3 +63,4 @@
 - 節を指すときは、リンクの後に「の「<節の見出し>」」を添える
   - 例: `[GitHub に公式の MCP と github-ops で書く](../w-help/references/github-write.md) の「作業を始める」`
 - パスは、SKILL.md か references のファイルからの相対パスにする
+- リンクの先は、同じプラグインの中のファイルにする。導入した環境には、プラグインのディレクトリの中だけが写る（[Find plugins on disk](https://code.claude.com/docs/en/plugins/loading)）
