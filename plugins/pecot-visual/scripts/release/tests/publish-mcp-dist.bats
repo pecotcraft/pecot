@@ -906,8 +906,8 @@ process.stdout.write(['eslint', '@eslint/markdown'].filter((name) => dist[name] 
 
 # --- 2-2. README と LICENSE ---
 
-@test "README が公開サイトのインストールのページを指し、LICENSE が HEAD のものと一致する" {
-    explains "配布ツリーの \`README.md\` と \`LICENSE\` のテストです。README が公開サイトのインストールのページを指し、未置換のプレースホルダが無く、\`LICENSE\` が HEAD のものと一致することを確認します。"
+@test "README が公開サイトのプラグインのページを指し、LICENSE が HEAD のものと一致する" {
+    explains "配布ツリーの \`README.md\` と \`LICENSE\` のテストです。README が公開サイトのプラグインのページを指し、未置換のプレースホルダが無く、\`LICENSE\` が HEAD のものと一致することを確認します。"
     local readme="$DIST/README.md"
     run read_output "$readme"
     assert_success
@@ -915,7 +915,7 @@ process.stdout.write(['eslint', '@eslint/markdown'].filter((name) => dist[name] 
     assert_success
     assert_equal "$(grep -cE '__[A-Za-z0-9_]+__' "$readme" | tr -d ' ')" 0
     assert_equal "$(grep -c 'git+' "$readme" | tr -d ' ')" 0
-    assert_equal "$(grep -cF 'https://pecotcraft.github.io/pecot/installation.html' "$readme" | tr -d ' ')" 1
+    assert_equal "$(grep -cF 'https://pecotcraft.github.io/pecot/reference/tools/pecot-visual.html' "$readme" | tr -d ' ')" 1
     assert_equal "$(cksum < "$DIST/LICENSE" 2> /dev/null || echo __NO_LICENSE__)" "$(git -C "$TEST_REPO" show HEAD:LICENSE | cksum)"
 }
 
@@ -1281,7 +1281,7 @@ STUB_NPM
 # --- 9-4b. 添付された tgz を npx で起動する ---
 
 @test "添付した tgz を npx で起動すると、初回と 2 回目のどちらでも同梱の text-rules で文面違反を返す" {
-    explains "添付した tgz を、登録例と同じ \`npx --prefix=/\` で 2 回起動するテストです。初回と 2 回目のどちらでも、同梱の text-rules による \`slide_lint\` が文面違反を返すことを確認します。"
+    explains "添付した tgz を、\`npx --prefix=/\` で 2 回起動するテストです。初回と 2 回目のどちらでも、同梱の text-rules による \`slide_lint\` が文面違反を返すことを確認します。"
     # 依存は PECOT_RELEASE_TEST_NPM_CACHE があればそのキャッシュを優先し、無ければ使い捨てのキャッシュでレジストリから取る。
     local npx_cache="${PECOT_RELEASE_TEST_NPM_CACHE:-$T/npx-cache}" home="$T/home-npx" kind json
     local npx_flags=(--yes "--cache=$npx_cache")

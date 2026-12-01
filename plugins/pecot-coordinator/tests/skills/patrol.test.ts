@@ -1,15 +1,11 @@
-// c-coordinate の、定期の巡回と起動の承認の決まりが、スキルと公開サイトの両方にあるかを確かめる。
-import { readFileSync } from 'node:fs'
-import path from 'node:path'
-
+// c-coordinate の、定期の巡回と起動の承認の決まりが、スキルにあるかを確かめる。
 import { describe, expect, it } from 'vitest'
 
 import { explains } from '../_helpers/explains.js'
-import { pluginRoot, readPluginFile } from '../_helpers/plugin.js'
+import { readPluginFile } from '../_helpers/plugin.js'
 import { step } from '../_helpers/step.js'
 
 const SKILL = 'skills/c-coordinate/SKILL.md'
-const SITE_PAGE = path.join(pluginRoot, '../../libs/interface-spec/docs/reference/tools/pecot-coordinator.rst')
 
 // 見出しから次の同じ深さの見出しまでの本文を返す。見出しの番号は無視する。見出しが無ければ空文字
 function section(text: string, heading: string): string {
@@ -18,16 +14,6 @@ function section(text: string, heading: string): string {
   if (start === -1) return ''
   const end = lines.findIndex((line, index) => index > start && line.startsWith('## '))
   return lines.slice(start + 1, end === -1 ? undefined : end).join('\n')
-}
-
-// reStructuredText の `-` の下線の見出しから、次の同じ見出しまでの本文を返す。見出しが無ければ空文字
-function rstSection(text: string, heading: string): string {
-  const lines = text.split('\n')
-  const isHeading = (index: number) => /^-+$/.test(lines[index + 1] ?? '')
-  const start = lines.findIndex((line, index) => line === heading && isHeading(index))
-  if (start === -1) return ''
-  const end = lines.findIndex((_line, index) => index > start + 1 && isHeading(index))
-  return lines.slice(start + 2, end === -1 ? undefined : end).join('\n')
 }
 
 describe('定期の巡回', () => {
@@ -61,22 +47,6 @@ describe('定期の巡回', () => {
       expect(body).toContain('この会話の履歴から読む')
       expect(body).toContain('その発言を承認とし、カードを出さない')
       expect(body).toContain('承認された Issue を、空いた作業場所に割り振る')
-    })
-  })
-
-  it('公開サイトの定期の巡回の節は、頼み方と、使用量・毎時の上限・止まる場面を持つ', async () => {
-    await explains('公開サイトの pecot-coordinator のページの「定期の巡回」の節のテストです。置く・間隔を変える・止めるの頼み方と、使用量・毎時の上限・巡回の止まる場面を説明していることを確認します。')
-    let body = ''
-    await step('サイトのページから定期の巡回の節を読む', () => {
-      // eslint-disable-next-line security/detect-non-literal-fs-filename -- 読むのはリポの中の決まったページだけ
-      body = rstSection(readFileSync(SITE_PAGE, 'utf8'), '定期の巡回')
-    })
-    await step('節に、頼み方と制限の説明があることを確かめる', () => {
-      expect(body).toContain('定期の巡回を始めて')
-      expect(body).toContain('巡回を止めて')
-      expect(body).toContain('使用量')
-      expect(body).toContain('毎時の上限')
-      expect(body).toContain('巡回が止まります')
     })
   })
 })

@@ -55,7 +55,6 @@
         "{workspaceRoot}/.githooks/scripts/test_report/step-gate.mjs",
         "{workspaceRoot}/.githooks/scripts/test_report/step-gate.sh",
         "{workspaceRoot}/.githooks/scripts/run-pnpm.sh",
-        "{workspaceRoot}/libs/interface-spec/docs/reference/tools/pecot-coordinator.rst",
         "default",
         "runtime",
         "env"

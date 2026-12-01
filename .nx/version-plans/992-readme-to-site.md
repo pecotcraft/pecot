@@ -6,5 +6,5 @@ pecot-actions: patch
 pecot-coordinator: patch
 ---
 
-README と npm のパッケージの README を、公開サイトへの案内だけにした。
-動作要件・設定・npm での登録の仕方・github-ops の操作の一覧は、公開サイトにある。
+README と npm のパッケージの README を、公開サイトの各プラグインのページへの案内だけにした。
+ツールの仕様は、公開サイトの定義書にある。

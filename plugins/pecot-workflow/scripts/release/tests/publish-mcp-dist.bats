@@ -537,14 +537,14 @@ SCAN_JS
 
 # --- 3. README ---
 
-@test "README が公開サイトのインストールのページを指し、git の URL とプレースホルダを残さない" {
-    explains "配布ツリーの \`README.md\` のテストです。公開サイトのインストールのページへのリンクを持ち、git の URL と未置換のプレースホルダが無いことを確認します。"
+@test "README が公開サイトのプラグインのページを指し、git の URL とプレースホルダを残さない" {
+    explains "配布ツリーの \`README.md\` のテストです。公開サイトのプラグインのページへのリンクを持ち、git の URL と未置換のプレースホルダが無いことを確認します。"
     local readme="$DIST/README.md"
     run read_output "$readme"
     assert_success
     assert_equal "$(grep -c 'git+' "$readme" | tr -d ' ')" 0
     assert_equal "$(grep -cE '__[A-Za-z0-9_]+__' "$readme" | tr -d ' ')" 0
-    assert_equal "$(grep -cF 'https://pecotcraft.github.io/pecot/installation.html' "$readme" | tr -d ' ')" 1
+    assert_equal "$(grep -cF 'https://pecotcraft.github.io/pecot/reference/tools/pecot-workflow.html' "$readme" | tr -d ' ')" 1
 }
 
 # --- 4. 配布物の起動 smoke ---
@@ -562,8 +562,8 @@ SCAN_JS
     [ -x "$SMOKE_BIN" ] || fail "node_modules/.bin/pecot-workflow-mcp が無いか、実行できない"
 }
 
-@test "導入した配布物を引数なしで起動すると、tools/list が全ツールを返し、serverInfo.name が登録のサーバ名と一致する" {
-    explains "導入した \`pecot-workflow-mcp\` を、登録例と同じ引数なしで起動するテストです。\`tools/list\` が期待の件数と先頭で返り、\`serverInfo.name\` が登録のサーバ名 \`pecot-workflow\` と一致することを確認します。"
+@test "導入した配布物を引数なしで起動すると、tools/list が全ツールを返し、serverInfo.name が .mcp.json のサーバ名と一致する" {
+    explains "導入した \`pecot-workflow-mcp\` を、引数なしで起動するテストです。\`tools/list\` が期待の件数と先頭で返り、\`serverInfo.name\` が \`.mcp.json\` のサーバ名 \`pecot-workflow\` と一致することを確認します。"
     local out="$T/smoke-default.json"
     smoke_tools_list "$out" "$SMOKE_BIN"
     assert_equal "$(smoke_value "$out" serverName)" "pecot-workflow"

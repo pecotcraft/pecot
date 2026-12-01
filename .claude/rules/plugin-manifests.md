@@ -68,14 +68,14 @@ pecot-visual は `cli/src/infra/_shared/dependency-root.ts` で解決します�
 
 MCP サーバのキーはリポの層（`pecot-visual` / `pecot-visual-playwright` / `pecot-tools`）にします。Copilot CLI はキーを
 そのままツール名の前置きにし、同名のキーは後から読んだものが勝つためです。キー・`MCP_SERVER_NAME`・スキルとエージェント本文の
-サーバ名・単体配布の登録例を同時に揃えます。
+サーバ名を同時に揃えます。
 
 pecot-tools のパッケージ名・配布物名・MCP サーバのキーには `aws` を入れません。awscli 以外の CLI を足すときは、
 ツール名の接頭辞（`aws_` など）だけを分けて同じサーバに同居させます。
 
 ## README は公開サイトへの案内だけにする
 
-ルート以外の README は、題・紹介の 1 文・公開サイト（`https://pecotcraft.github.io/pecot/`）の該当ページへのリンク・ライセンスの 1 行だけにします。利用者が読む中身は、`libs/interface-spec/docs/` の rst に書きます。
+ルート以外の README は、題・紹介の 1 文・公開サイト（`https://pecotcraft.github.io/pecot/`）の該当ページへのリンク・ライセンスの 1 行だけにします。
 
 - 対象は、プラグインの `README.md`・`hooks/README.md`・`scripts/release/mcp-dist-README.md` と、`actions/README.md`
 - リンクはリリース版の URL にする

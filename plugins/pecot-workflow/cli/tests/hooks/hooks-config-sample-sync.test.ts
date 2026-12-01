@@ -1,5 +1,5 @@
 /* eslint-disable security/detect-non-literal-fs-filename -- 読むのは hooks 配下のみ */
-// hooks-config.json.sample と公開サイトの設定キーの表とスクリプト実体の、設定キーの突合の静的な確認。
+// hooks-config.json.sample とスクリプト実体の、設定キーの突合の静的な確認。
 import { globSync, readFileSync } from 'node:fs'
 import path from 'node:path'
 
@@ -18,11 +18,6 @@ const ALLOWED_VALUE_DIVERGENCE: ReadonlySet<string> = new Set()
 // 既定の値は省略を許し、省略は別のケースで落とす。必須にすると、呼び出しごとキーが脱落してすり抜ける。
 // eslint-disable-next-line security/detect-unsafe-regex -- 入力は hooks の 1 行。量指定子は固定の区切りで終わり、バックトラックは増えない
 const HOOK_ENABLED = /pecot_hook_enabled\s+(?<quote>["'])(?<key>[^"']+)\k<quote>(?:\s+(?<default>true|false)\b)?/gu
-const SITE_PAGE = path.resolve(hooksDirectory, '../../../libs/interface-spec/docs/reference/tools/pecot-workflow.rst')
-const SITE_SECTION = 'フックの設定'
-// list-table の行の先頭のセル（`   * - ``key```）と、3 列目の既定の値（`     - ``true```）。
-const SITE_ROW_KEY = /^ {3}\* - ``(?<key>[^`]+)``$/u
-const SITE_ROW_DEFAULT = /^ {5}- ``(?<value>true|false)``$/u
 
 interface GateCall {
   readonly key: string
@@ -83,29 +78,6 @@ function scriptDefaults(): Map<string, string> {
   return defaults
 }
 
-// 公開サイトの「フックの設定」の節の表から、キーと既定の値を取り出す。
-function siteDefaults(): Map<string, string> {
-  const lines = splitLines(readFileSync(SITE_PAGE, 'utf8'))
-  const start = lines.indexOf(SITE_SECTION)
-  expect(start, `公開サイトの pecot-workflow.rst に見出し \`${SITE_SECTION}\` がありません`).toBeGreaterThanOrEqual(0)
-  const defaults = new Map<string, string>()
-  const section = lines.slice(start + 2)
-  let key: string | undefined
-  for (const line of section) {
-    if (/^-{3,}$/u.test(line)) break
-    const row = SITE_ROW_KEY.exec(line)?.groups?.['key']
-    if (row !== undefined) {
-      key = row
-      continue
-    }
-    const value = SITE_ROW_DEFAULT.exec(line)?.groups?.['value']
-    if (key === undefined || value === undefined) continue
-    defaults.set(key, value)
-    key = undefined
-  }
-  return defaults
-}
-
 // sample を読む。重複キーは後勝ちで消えるので、先に弾く。sample は値が真偽値だけの平らなオブジェクト。
 function sampleConfig(): Map<string, unknown> {
   const raw = readFileSync(path.join(hooksDirectory, 'hooks-config.json.sample'), 'utf8')
@@ -141,15 +113,6 @@ describe('hooks の設定キー', () => {
     stepSync('sample とスクリプトのキーが一致することを確かめる', () => {
       expect(difference(scripts, sample), 'スクリプトに存在するが sample に無いキー（sample への追記抜け）').toEqual([])
       expect(difference(sample, scripts), 'sample に存在するがスクリプトから呼ばれていないキー（削除抜け）').toEqual([])
-    })
-  })
-
-  it('公開サイトの設定キーの表は、スクリプトが gate するキーと既定の値に一致する', async () => {
-    await explains('公開サイトの `pecot-workflow.rst` の「フックの設定」の表と、スクリプトが参照する設定キーのテストです。表のキーと既定の値が、スクリプトの `pecot_hook_enabled` に渡すキーと既定の値に、過不足なく一致することを確認します。')
-    const site = stepSync('公開サイトの表を読む', () => siteDefaults())
-    const defaults = stepSync('スクリプトの既定の値を集める', () => scriptDefaults())
-    stepSync('キーと既定の値が一致することを確かめる', () => {
-      expect([...site].toSorted(([a], [b]) => compareStrings(a, b)), '公開サイトの表のキーと既定の値（表への追記抜け・削除抜け・既定の食い違い）').toEqual([...defaults].toSorted(([a], [b]) => compareStrings(a, b)))
     })
   })
 
