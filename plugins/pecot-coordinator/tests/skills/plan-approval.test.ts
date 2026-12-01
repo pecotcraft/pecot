@@ -21,4 +21,25 @@ describe('計画の承認', () => {
       expect(text).toContain('Issue の URL だけで頼まない')
     })
   })
+
+  it('c-coordinate は、計画の承認を頼む投稿を、見出し・題・Issue と計画のリンク・依頼の 1 文の定型で 1 件ずつ出す', async () => {
+    await explains('`c-coordinate` の SKILL.md のテストです。計画の承認を頼む投稿の定型が、見出し・Issue の題・Issue と計画のコメントへのリンク・依頼の 1 文で書かれ、1 件の Issue につき 1 つの投稿にすることを確認します。')
+    let text = ''
+    await step('SKILL.md を読む', () => {
+      text = readPluginFile(SKILL)
+    })
+    await step('定型と、投稿の数と見出しの使い道の決まりがあることを確かめる', () => {
+      expect(text).toContain([
+        '    ### #<Issue の番号>の実装計画が届いています',
+        '    **<Issue の題をそのまま>**',
+        '',
+        '    - Issue: [#<Issue の番号> を開く](<Issue の URL>)',
+        '    - 計画: [計画のコメントを開く](<計画のコメントの URL>)',
+        '',
+        '    計画をご確認のうえ、承認をお願いいたします。',
+      ].join('\n'))
+      expect(text).toContain('1 件の Issue につき 1 つにし、次の定型で書く。要点・補足などの文を足さない')
+      expect(text).toContain('計画の承認の投稿だけに使う')
+    })
+  })
 })
