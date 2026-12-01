@@ -121,7 +121,7 @@ describe('巡回で起きたら', () => {
   })
 
   it('c-coordinate の巡回の手順は、チャットで依頼済みを見分け、出した依頼を重ねて出さない', async () => {
-    await explains('`c-coordinate` の「巡回で起きたら」の小見出しのテストです。マージの依頼・計画の承認・起動のカード・準備の投稿を、プロジェクトのチャットにある投稿で依頼済みと見分けて重ねないこと、計画が直されたときだけ頼み直すことを確認します。')
+    await explains('`c-coordinate` の「巡回で起きたら」の小見出しのテストです。計画の承認・起動のカード・準備の投稿を、プロジェクトのチャットにある投稿で依頼済みと見分けて重ねないこと、計画が直されたときだけ頼み直すことを確認します。')
     let body = ''
     await step('SKILL.md から巡回で起きたらの小見出しを読む', () => {
       body = subsection(readPluginFile(SKILL), '巡回で起きたら')
@@ -129,7 +129,6 @@ describe('巡回で起きたら', () => {
     await step('依頼ごとに、チャットで見分けて出さない条件があることを確かめる', () => {
       expect(body).toContain('依頼済みかは、会話の履歴ではなく、プロジェクトのチャットで見分ける')
       expect(body).toContain('同じ見出しの投稿がチャットにあれば、出さない')
-      expect(body).toContain('チャットに、同じ見出しで同じ PR の URL の投稿があれば、出さない')
       expect(body).toContain('その投稿がコメントの `updated_at` より後なら、出さない')
       expect(body).toContain('計画が直されて頼み直されたときだけ、もう一度出す')
       expect(body).toContain('チャットに、その Issue の起動のカードがあれば、出さない')
