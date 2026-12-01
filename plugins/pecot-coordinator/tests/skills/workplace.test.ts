@@ -22,15 +22,14 @@ describe('スレッドを起こす場所', () => {
   })
 
   it('c-coordinate は、1 つの Issue に 1 つのスレッドと、終わったら新しいスレッドで文脈を切る決まりを持つ', async () => {
-    await explains('`c-coordinate` の SKILL.md のテストです。場所に依らない決まりとして、同じ Issue を 2 つのスレッドに割り振らないことと、終わったスレッドに次のタスクを渡さず新しいスレッドを起こすことが書かれていることを確認します。')
+    await explains('`c-coordinate` の SKILL.md のテストです。場所に依らない決まりとして、Issue ごとに新しいスレッドを起こし、スレッド・Issue・リポを 1 つずつ対にして、終わったスレッドに次のタスクを渡さないことを確認します。')
     let text = ''
     await step('SKILL.md を読む', () => {
       text = readPluginFile(SKILL)
     })
     await step('場所に依らない決まりが残っていることを確かめる', () => {
-      expect(text).toContain('1 つのスレッド・1 つの Issue・1 つのリポを対にする')
-      expect(text).toContain('同じ Issue を 2 つのスレッドに割り振らない')
-      expect(text).toContain('新しいスレッドを起こし、文脈を切る')
+      expect(text).toContain('承認された Issue ごとに新しいスレッドを起こし')
+      expect(text).toContain('1 つのスレッド・1 つの Issue・1 つのリポを対にする。終わったスレッドに次のタスクを渡さない')
     })
   })
 })
