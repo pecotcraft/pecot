@@ -31,17 +31,17 @@ insiders は使わない。insiders は `list_*` の結果を CSV にし（`csv_
 GitHub Copilot CLI の組み込みの GitHub MCP（`github-mcp-server`）には、features を渡す設定が無い。
 `--enable-all-github-mcp-tools` で全部の toolset を開いても、前提のツールは出ない。
 GitHub MCP Server は、ツールを名前で指しても feature flag を外さないので、`--add-github-mcp-tool` でも出ない。
-そこで、組み込みのサーバを止め、`/x/all` に `X-MCP-Features` ヘッダーで同じ features を渡すサーバを足す。
+そこで、同じ名前のサーバで組み込みを上書きし、`/x/all` に `X-MCP-Features` ヘッダーで同じ features を渡す。
 
 ```bash
-copilot --disable-mcp-server github-mcp-server \
-  --additional-mcp-config '{"mcpServers":{"github":{"type":"http","url":"https://api.githubcopilot.com/mcp/x/all","headers":{"X-MCP-Features":"issue_dependencies,mcp_apps_disable_form_deferral"},"tools":["*"]}}}' \
-  --mcp-github-auth github=https://api.githubcopilot.com
+copilot \
+  --additional-mcp-config '{"mcpServers":{"github-mcp-server":{"type":"http","url":"https://api.githubcopilot.com/mcp/x/all","headers":{"X-MCP-Features":"issue_dependencies,mcp_apps_disable_form_deferral"},"tools":["*"]}}}' \
+  --mcp-github-auth github-mcp-server=https://api.githubcopilot.com
 ```
 
 - 資格情報は、`--mcp-github-auth` で、Copilot CLI にサインインした GitHub のアカウントのものを渡す
 - claude.ai のコネクタと同じ `?features=` の URL は使えない。`--mcp-github-auth` が、query string のある URL を「The MCP endpoint must be a literal, credential-free URL on its approved origin.」で断る
-- 足すサーバの名前は `github` にする。Copilot CLI 向けの custom agent の `tools` にある `github/*` と同じ名前にするため
+- サーバの名前は、組み込みと同じ `github-mcp-server` にする。Copilot CLI の custom agent の `tools` にある `github/*` は、組み込みのサーバ `github-mcp-server` を指す。別の名前で足したサーバのツールは、custom agent に渡らない
 
 ## 1. 公式の MCP で行う
 
@@ -71,7 +71,7 @@ copilot --disable-mcp-server github-mcp-server \
 
 | 読み書き | 今の pecot-workflow のツール | GitHub 公式の MCP のツール | 2026-11-26 の実物 |
 |---|---|---|---|
-| 前提（blocked-by）を付ける・外す・読む | `issue_create` の `blocked_by`・`issue_block`・`issue_unblock`・`issue_show` | `issue_dependency_write`・`issue_dependency_read` | `/insiders` のコネクタで通った。前提だけを書くので、カードの `Blocked` への移動は `projects_write` で別に行う。2026-12-01 に、Copilot CLI 1.0.117 の `X-MCP-Features` ヘッダーの形で `issue_dependency_read` が通った |
+| 前提（blocked-by）を付ける・外す・読む | `issue_create` の `blocked_by`・`issue_block`・`issue_unblock`・`issue_show` | `issue_dependency_write`・`issue_dependency_read` | `/insiders` のコネクタで通った。前提だけを書くので、カードの `Blocked` への移動は `projects_write` で別に行う。2026-12-01 に、Copilot CLI 1.0.117 の `X-MCP-Features` ヘッダーの形で `issue_dependency_read` が通った。custom agent の中でも通った |
 
 ## 3. `actions/` で行う
 

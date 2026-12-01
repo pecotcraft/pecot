@@ -172,6 +172,9 @@ pecot-workflow の `issue_reopen` は、アーカイブを解き、`Status` の 
 | URL に features で、組み込みを上書き | 上の形で、サーバ名を `github-mcp-server` にし、`--disable-mcp-server` を外す | 同じエラーで止まった |
 | ヘッダーに features | `--disable-mcp-server github-mcp-server`、`url` が `https://api.githubcopilot.com/mcp/x/all` で `"headers":{"X-MCP-Features":"issue_dependencies,mcp_apps_disable_form_deferral"}` のサーバ `github` を足す、`--mcp-github-auth github=https://api.githubcopilot.com` | ツールは 119。`issue_dependency_read` を呼べた |
 | ヘッダーに features（ファイル） | 上の形の JSON を、`--additional-mcp-config @<ファイル>` で渡す | 上と同じ |
+| ヘッダーに features で、custom agent | 上の形に、`--agent pecot-w:w-plan-reviewer`（`tools` に `github/*`） | サーバ `github` は 119 ツールでつながったが、agent に渡ったツールに `github-` のものは 0 で、`issue_dependency_read` を呼べなかった |
+| 組み込みのまま、custom agent | `--agent pecot-w:w-plan-reviewer` だけ | agent に `github-mcp-server` の既定のツールが渡った。`github/*` は組み込みのサーバ `github-mcp-server` を指す |
+| ヘッダーに features で、組み込みを上書き | `--disable-mcp-server` を外し、ヘッダーの形のサーバ名を `github-mcp-server` にする。`--mcp-github-auth github-mcp-server=https://api.githubcopilot.com` | ツールは 119。`--agent pecot-w:w-plan-reviewer` の中でも `issue_dependency_read` を呼べた |
 
 URL に features を付けた 2 つの形のエラー:
 
@@ -180,6 +183,9 @@ Invalid --mcp-github-auth configuration: Error: the Copilot SDK reported a failu
 ```
 
 `/mcp/x/all` を query string なしで渡すと通り（ツールは 117）、`/mcp/?features=issue_dependencies` は同じエラーで断られた。`--mcp-github-auth` は、query string のある URL を断る。
+
+組み込みを上書きする形が URL に features のときに断られたのは、URL の query string のためで、サーバ名のためではない。
+契約と w-help には、custom agent にもツールが渡る、組み込みを上書きする形を書いた。
 
 ヘッダーの形の JSONL の抜粋:
 
