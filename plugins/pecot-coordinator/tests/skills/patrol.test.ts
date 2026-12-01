@@ -148,7 +148,7 @@ describe('巡回で起きたら', () => {
       body = subsection(readPluginFile(SKILL), '利用者の発言で起きたら')
     })
     await step('答えた後に段を行い、出していない依頼だけを出すことを確かめる', () => {
-      expect(body).toContain('発言に答えた後に、巡回で起きたときの 1〜6 段を行う')
+      expect(body).toContain('発言への返事の後に、巡回で起きたときの 1〜6 段を行う')
       expect(body).toContain('巡回で出していない依頼とカードだけが出る')
       expect(body).toContain('2 段で雛形の不足か版のずれが分かったら、返事の中で 2 節の文で伝える')
       expect(body).toContain('チャットの coordinator の返事に同じ文があれば、繰り返さない')
