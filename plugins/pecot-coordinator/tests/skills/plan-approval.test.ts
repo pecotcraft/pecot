@@ -20,23 +20,16 @@ describe('計画の承認', () => {
     })
   })
 
-  it('c-start は、計画の承認を頼む投稿を、見出し・題・Issue と計画のリンク・依頼の 1 文の定型で 1 件ずつ出す', async () => {
-    await explains('`c-start` の「計画の承認を頼む」の段のテストです。計画の承認を頼む投稿の定型を確かめます。見出し・Issue の題・2 つのリンク・依頼の 1 文で書かれ、1 件の Issue につき 1 つの投稿とその下のカードにすることを確認します。')
+  it('c-start は、計画の承認を頼む投稿を、計画へのリンクを持つ見出しの 1 行で 1 件ずつ出し、その下にスレッドのカードを出す', async () => {
+    await explains('`c-start` の「計画の承認を頼む」の段のテストです。投稿は「プランが届いています」の見出しの 1 行だけで、`#` と番号の間に U+2060 を入れた番号が計画のコメントへのリンクになることを確認します。その下に、スレッドが出したカードを `decision_ids` で出すことも確認します。')
     let text = ''
     await step('SKILL.md を読む', () => {
       text = readPluginFile(SKILL)
     })
-    await step('定型と、投稿の数の決まりがあることを確かめる', () => {
-      expect(text).toContain([
-        '### #<Issue の番号>のプランが届いています',
-        '**<Issue の題をそのまま>**',
-        '',
-        '- Issue: [#<Issue の番号> を開く](<Issue の URL>)',
-        '- Plan: [Plan を開く](<計画のコメントの URL>)',
-        '',
-        'ご確認のうえ、承認をお願いいたします。',
-      ].join('\n'))
-      expect(text).toContain('次の定型のとおり 1 件の Issue につき 1 つ投稿し、その下に承認のカードを出す')
+    await step('定型と、カードの出し方があることを確かめる', () => {
+      expect(text).toContain('### プランが届いています [#\u{2060}<Issue の番号>](<計画のコメントの URL>)\n```')
+      expect(text).toContain('1 件の Issue につき次の 1 行だけを投稿し、その下に、スレッドが出した計画の承認のカードを `decision_ids` で出す')
+      expect(text).toContain('`#` と番号の間に U+2060（word joiner）を入れた')
     })
   })
 
