@@ -1,6 +1,6 @@
 # SKILL.md と references の形
 
-プラグインのスキルの SKILL.md と references を書くときの形。例は pecot-w のスキルから取った。
+プラグインのスキルの SKILL.md と references を、このページの形で書く。例は pecot-w のスキルから取った。
 
 ## frontmatter
 
@@ -15,7 +15,7 @@
 - キーは、Claude Code の Frontmatter reference にあるものから選ぶ。pecot-c では `plugins/pecot-coordinator/tests/skills/skill-format.test.ts` が確かめる
 - `description` と `when_to_use` は、つないで 1536 文字に収める。Claude Code は、超えた分を切ってスキルの一覧に載せる
 - `description` の 1 行目は、スキルが仕上げるものを、利用者が使う語で書く。2 行目は、スキルを使う場面を具体的に並べる
-- 3 行目には、似た依頼で使う隣のスキルを書く。隣のスキルとの取り違えを防ぐためだ
+- 隣のスキルとの取り違えを防ぐため、3 行目には、似た依頼で使う隣のスキルを書く
 - `allowed-tools` を持つスキルは、`## 手順` の直後に次の 2 行を置く
 
   ```markdown
@@ -26,7 +26,7 @@
 ## 長さ
 
 - SKILL.md の本文は 500 行に収める。近づいたら、場面ごとの決まりを references に移す
-- 100 行を超える references には、H1 の下に節の目次を置く。Claude が先頭だけを読んでも、ページの全体が分かる
+- Claude が先頭だけを読んでもページの全体が分かるよう、100 行を超える references には、H1 の下に節の目次を置く
 
 ## 題と太字の 1 行
 
