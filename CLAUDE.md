@@ -1,5 +1,7 @@
 敬語を使ってください。
 
+日本語の文書（設計書・手順書・README・コミットメッセージ・Issue と PR の本文とコメント）を作成する前に、`japanese-writing` スキルを読んでください。
+
 ## リポジトリ構成
 
 Claude Code / GitHub Copilot CLI 向けプラグインの monorepo（nx workspace）。1 ディレクトリ = 1 nx project。
