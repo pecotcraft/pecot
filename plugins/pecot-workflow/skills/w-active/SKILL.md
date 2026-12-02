@@ -125,7 +125,7 @@ tasks.md のチェックはタスクの単位の進捗で、並行で進めら�
 
 1. カードの `Status` を `Needs Attention` にする。書き方は [GitHub に公式の MCP と github-ops で書く](../w-help/references/github-write.md) の「列を動かす」にある。ボードに値が無ければ、書かずに進む
 2. 計画のコメントの URL を示し、決定のカードで承認を頼み、手番を終える。カードを出して待つと、スレッドが対応待ちになる
-   - カードの出し方は、[利用者に聞く](../w-help/references/ask-user.md) のとおりにする
+   - カードの問いは、Issue の題から `[Task]` などの種別の接頭辞を外した文にする。ほかは [利用者に聞く](../w-help/references/ask-user.md) のとおりにする
 
 待つ間は、次の決まりに従う。
 
