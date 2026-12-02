@@ -10,4 +10,4 @@ libs/workflow-core/tests/python-output/**
 .claude/skills/speckit-*/**
 .claude/rules/aws-agent-rules.md
 specs/**
-.claude/skills/japanese-writing/SKILL.md
+.claude/skills/japanese-writing/references/rules.md
