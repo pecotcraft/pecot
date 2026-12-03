@@ -278,13 +278,18 @@ def main(argv: list[str]) -> int:
         findings: dict[str, Finding] = {}
         for path, text in sources:
             detector.scan(path, text, findings)
+        report = detector.report(findings) if findings else None
     except UsageError as error:
         print(error, file=sys.stderr)
         return 2
-    if not findings:
+    except Exception as error:
+        # 捕捉しない例外の終了コード 1 は「検出あり」と区別できないため、2 にそろえる
+        print(f"想定外のエラー: {type(error).__name__}: {error}", file=sys.stderr)
+        return 2
+    if report is None:
         print(f"語義が {THRESHOLD} 以上の動詞はありません。")
         return 0
-    print(detector.report(findings))
+    print(report)
     return 1
 
 
