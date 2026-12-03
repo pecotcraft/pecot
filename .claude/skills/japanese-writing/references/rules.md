@@ -2,7 +2,7 @@
 
 最終更新：2026-12-03
 
-この本文は、Claude Doc「[Claude が日本語を書くときの規則](https://claude.ai/artifact/91nYFj8hLjkYdyVGWnFFtE)」の rev 51 の写しである。japanese-writing スキルの Step 1 で読む。
+この本文は、Claude Doc「[Claude が日本語を書くときの規則](https://claude.ai/artifact/91nYFj8hLjkYdyVGWnFFtE)」の rev 52 の写しである。japanese-writing スキルの Step 1 で読む。
 
 この文書は、Claude がファイルに残す文章（設計書、手順書、README、コミットメッセージなど）の書き方の規則を定める。会話での応答は対象としない。
 
@@ -84,4 +84,4 @@ PR の本文
 - 節の手順どおり、検証用の `pecot-github-ops.yml` をテンプレートと一致させる pecotcraft/pecot-sandbox#897 をマージしてから、シナリオ 1 を実行しました。
 - このリポジトリの開発環境も、worktree の wt1〜wt8 を削除し、base だけにした。
 - README、テンプレート、w-help に記載したサイトの URL ごとに、出力先にページが作成されているかを確認する
-- これまでは、coordinator が予定タスクを作成するツールを持たないため、予定タスクを作成できませんでした。
+- これまでは、coordinator に予定タスクを作成するツールが無いため、予定タスクを作成できませんでした。
