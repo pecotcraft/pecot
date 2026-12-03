@@ -18,9 +18,9 @@ VM の既定の Node は 22 で、このリポの Node の下限に届きませ�
 続けて、japanese-writing スキルの textlint の規則（`libs/ja-writing`）が使う KNP を組み立てます。
 
 - main の `libs/ja-writing/scripts/` を git の sparse checkout で取得し、`setup-resources.sh` を実行する。取得する ref は、環境変数 `PECOT_SETUP_RESOURCES_REF` で変えられる
-- 組み立ては約 3 分（2 分 54 秒の実測）で、snapshot に約 7.8 GB が入る。導入先は `~/.cache/pecot/ja-writing/knp`
+- 組み立ては約 1 分 30 秒（90 秒の実測）で、snapshot に約 7.8 GB が入る。導入先は `~/.cache/pecot/ja-writing/knp`
 - snapshot は Setup script が約 5 分で終わったときだけ残るため、270 秒で打ち切る。打ち切ったときと失敗したときは、理由を出して 0 で終わる。そのときは、スレッドで japanese-writing スキルを使うときに組み立てる
-- KNP の辞書の配布元 `lotus.kuee.kyoto-u.ac.jp` を、**Network access** の **Allowed domains** に置く
+- KNP の辞書は Docker Hub（`registry-1.docker.io`・`auth.docker.io`・`production.cloudfront.docker.com`）から取る。これらのホストは package manager の既定の一覧にあるので、**Network access** の **Allow package managers** を有効のままにする
 
 ## プラグインをリポから読ませる
 

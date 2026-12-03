@@ -1,20 +1,23 @@
 #!/usr/bin/env bash
 # 引数の導入先に、Juman++・KNP・KNP の辞書を組み立てる。手順は ku-nlp/dockerfile-jumanpp-knp の jumanpp-knp.dockerfile と同じ。
-# 異なるのは、辞書の並列の取得、Juman++ の本体だけの組み立て、取得と組み立ての並行、ISA-L での展開。
+# 辞書は、同じ手順で作られた Docker Hub の像の層から取る（配布元の zip は取得が遅い）。Juman++ と KNP は並行して組み立てる。
 set -euo pipefail
 
 dest="$1"
-here="$(cd "$(dirname "$0")" && pwd)"
 
 JUMANPP_URL=https://github.com/ku-nlp/jumanpp/releases/download/v2.0.0-rc4/jumanpp-2.0.0-rc4.tar.xz
 JUMANPP_SHA256=ab2cb499306b1f7cbc3812155ee4c720357e01b408bc2200eebce16c8d9bf32f
 KNP_REPOSITORY=https://github.com/ku-nlp/knp.git
 KNP_COMMIT=bc4cef188669f88cdeb590fe7afb1021ce2ae481
-DICT_URL=https://lotus.kuee.kyoto-u.ac.jp/nl-resource/knp/dict/latest/knp-dict-latest-bin.zip
-DICT_SHA256=b45f6c2777812128b9dedd890d0d6138bdb2b89c480f2844041d06f802c94f69
+# kunlp/jumanpp-knp:ubuntu24.04（linux/amd64）の最後の層。/usr/local の中身で、KNP_COMMIT と同じ版の辞書を含む
+DICT_REPOSITORY=kunlp/jumanpp-knp
+DICT_LAYER=sha256:1d9b56e8f5e147b6c53ba89c6c7c4bc2f95a29c7a650610dfba1a43396d72d59
+DICT_SIZE=3153401863
 DICT_PARTS=16
 ISAL_VERSION=1.9.1
-VERSION="jumanpp-2.0.0-rc4 knp-${KNP_COMMIT} dict-${DICT_SHA256}"
+VERSION="jumanpp-2.0.0-rc4 knp-${KNP_COMMIT} dict-${DICT_LAYER}"
+# KNP の configure が有無を確かめる辞書。KNP は辞書を除いて組み立て、本物の辞書は後に置く
+DICT_CHECKED=(ebcf/cf.dat ebcf/cf.db ebcf/noun.dat ebcf/noun.db ebcf/case.db distsim/mi.db crf.model)
 
 if [ -f "$dest/.version" ] && [ "$(cat "$dest/.version")" = "$VERSION" ]; then
     echo "knp: 導入済みです（$dest）"
@@ -22,7 +25,7 @@ if [ -f "$dest/.version" ] && [ "$(cat "$dest/.version")" = "$VERSION" ]; then
 fi
 
 missing=()
-for tool in curl git cmake make c++ cc autoconf automake libtoolize uv sha256sum xz; do
+for tool in curl git cmake make c++ cc autoconf automake libtoolize uv sha256sum xz tar; do
     command -v "$tool" > /dev/null 2>&1 || missing+=("$tool")
 done
 if [ "${#missing[@]}" -gt 0 ]; then
@@ -47,58 +50,71 @@ started=$SECONDS
 stamp() { echo "knp: [$((SECONDS - started)) 秒] $*"; }
 
 fetch_dict() {
-    local size chunk index first last pids=()
-    size="$(curl -sSfIL "$DICT_URL" | awk 'tolower($1) == "content-length:" { value = $2 } END { print value + 0 }')"
-    [ "$size" -gt 0 ] || { echo "knp: 辞書の大きさを取得できません" >&2; return 2; }
-    chunk=$(( (size + DICT_PARTS - 1) / DICT_PARTS ))
+    local token location chunk index first last pids=()
+    token="$(curl -sSf "https://auth.docker.io/token?service=registry.docker.io&scope=repository:$DICT_REPOSITORY:pull" | sed -n 's/.*"token":"\([^"]*\)".*/\1/p')"
+    location="$(curl -sSf -o /dev/null -w '%{redirect_url}' -H "Authorization: Bearer $token" "https://registry-1.docker.io/v2/$DICT_REPOSITORY/blobs/$DICT_LAYER")"
+    [ -n "$location" ] || { echo "knp: 辞書の層の取得先を得られません" >&2; return 2; }
+    chunk=$(( (DICT_SIZE + DICT_PARTS - 1) / DICT_PARTS ))
+    : > "$work/layer.tar.gz"
     for index in $(seq 0 $((DICT_PARTS - 1))); do
         first=$((index * chunk))
         last=$((first + chunk - 1))
-        [ "$last" -ge "$size" ] && last=$((size - 1))
-        curl -sSf --retry 3 -r "$first-$last" -o "$work/dict.part$(printf %02d "$index")" "$DICT_URL" &
+        [ "$last" -ge "$DICT_SIZE" ] && last=$((DICT_SIZE - 1))
+        curl -sSf --retry 3 -r "$first-$last" -o "$work/layer.part$(printf %02d "$index")" "$location" &
         pids+=($!)
     done
     for index in "${pids[@]}"; do wait "$index" || return 2; done
-    cat "$work"/dict.part?? > "$work/dict.zip"
-    rm -f "$work"/dict.part??
-    echo "$DICT_SHA256  $work/dict.zip" | sha256sum -c --quiet - || { echo "knp: 辞書の sha256 が一致しません" >&2; return 2; }
+    cat "$work"/layer.part?? > "$work/layer.tar.gz"
+    rm -f "$work"/layer.part??
+    sha256sum "$work/layer.tar.gz" > "$work/layer.sha256" &
+    mkdir "$work/layer"
+    uv run --no-project --quiet --with "isal==$ISAL_VERSION" python -I -m isal.igzip -d -c "$work/layer.tar.gz" \
+        | tar -x -C "$work/layer" --strip-components=5 usr/local/share/knp/dict
+    wait $!
+    [ "$(cut -d' ' -f1 "$work/layer.sha256")" = "${DICT_LAYER#sha256:}" ] || { echo "knp: 辞書の層の sha256 が一致しません" >&2; return 2; }
+    rm -f "$work/layer.tar.gz"
 }
 
-fetch_dict &
-fetch_pid=$!
-
-rm -rf "$dest"
-mkdir -p "$dest"
-curl -sSfL --retry 3 -o "$work/jumanpp.tar.xz" "$JUMANPP_URL"
-echo "$JUMANPP_SHA256  $work/jumanpp.tar.xz" | sha256sum -c --quiet - || { echo "knp: Juman++ の sha256 が一致しません" >&2; exit 2; }
-tar -C "$work" -xJf "$work/jumanpp.tar.xz"
-mkdir -p "$work/jumanpp-2.0.0-rc4/build"
-(
+build_jumanpp() {
+    curl -sSfL --retry 3 -o "$work/jumanpp.tar.xz" "$JUMANPP_URL"
+    echo "$JUMANPP_SHA256  $work/jumanpp.tar.xz" | sha256sum -c --quiet - || { echo "knp: Juman++ の sha256 が一致しません" >&2; return 2; }
+    tar -C "$work" -xJf "$work/jumanpp.tar.xz"
+    mkdir -p "$work/jumanpp-2.0.0-rc4/build"
     cd "$work/jumanpp-2.0.0-rc4/build"
     cmake .. -DCMAKE_BUILD_TYPE=Release -DJPP_ENABLE_TESTS=OFF -DCMAKE_INSTALL_PREFIX="$dest" > /dev/null 2>&1
     make -j"$(nproc)" jumanpp_v2 > /dev/null 2>&1
     cmake --install . > /dev/null
-)
-stamp "Juman++ を組み立てました"
+}
 
-git clone -q "$KNP_REPOSITORY" "$work/knp"
-git -C "$work/knp" checkout -q "$KNP_COMMIT"
-(cd "$work/knp" && ./autogen.sh > /dev/null 2>&1)
-stamp "KNP のソースを取得しました"
-
-wait "$fetch_pid" || exit 2
-stamp "辞書を取得しました"
-
-uv run --no-project --quiet --with "isal==$ISAL_VERSION" python -I "$here/extract-zip.py" "$work/dict.zip" "$work/knp"
-rm -f "$work/dict.zip"
-cp -ars "$work/knp/dict-bin/." "$work/knp/dict/"
-stamp "辞書を展開しました"
-
-(
+build_knp() {
+    git clone -q "$KNP_REPOSITORY" "$work/knp"
+    git -C "$work/knp" checkout -q "$KNP_COMMIT"
     cd "$work/knp"
+    sed -i 's/^SUBDIRS += system rule dict doc chinese_rule$/SUBDIRS += system rule/' Makefile.am
+    grep -qx 'SUBDIRS += system rule' Makefile.am
+    ./autogen.sh > /dev/null 2>&1
+    for file in "${DICT_CHECKED[@]}"; do touch "dict/$file"; done
     CFLAGS="-g -O2 -std=gnu89" ./configure --prefix="$dest" > /dev/null
     make -j"$(nproc)" > /dev/null 2>&1
     make install > /dev/null 2>&1
-)
+}
+
+rm -rf "$dest"
+mkdir -p "$dest"
+fetch_dict &
+fetch_pid=$!
+build_jumanpp &
+jumanpp_pid=$!
+build_knp &
+knp_pid=$!
+
+wait "$fetch_pid" || exit 2
+stamp "辞書を取得しました"
+wait "$jumanpp_pid" || { echo "knp: Juman++ の組み立てに失敗しました" >&2; exit 2; }
+stamp "Juman++ を組み立てました"
+wait "$knp_pid" || { echo "knp: KNP の組み立てに失敗しました" >&2; exit 2; }
+stamp "KNP を組み立てました"
+
+mv "$work/layer" "$dest/share/knp/dict"
 printf '%s\n' "$VERSION" > "$dest/.version"
-stamp "KNP を組み立てました（$dest）"
+stamp "導入しました（$dest）"
