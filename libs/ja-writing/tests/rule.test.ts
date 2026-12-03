@@ -19,8 +19,8 @@ describe('no-omitted-argument', () => {
     vi.unstubAllEnvs()
   })
 
-  it('連体修飾節の動詞の必要な格が節にも被修飾名詞にも無いと、節と被修飾名詞の位置に報告する', async () => {
-    await explains('規則 `no-omitted-argument` のテストです。記録した KNP の出力で、項の省略された 4 つの連体修飾節だけを、節と被修飾名詞の位置に報告することを確認します。')
+  it('連体修飾節の動詞の必要な格が節にも被修飾名詞にも無いと、節と被修飾名詞の位置に元の表記で報告する', async () => {
+    await explains('規則 `no-omitted-argument` のテストです。記録した KNP の出力で、項の省略された連体修飾節だけを報告することを確認します。語句は、括弧と助詞を除き、インラインコードを元の表記で示します。')
     const result = await step('記録した解析結果で文書を検査する', () => lintWith(recordedAnalyzer(), fixture('phrases.md')))
     stepSync('報告の位置と文言を比べる', () => {
       expect(result.messages.map(message => [message.loc.start.line, message.range, message.message])).toEqual([
@@ -28,6 +28,8 @@ describe('no-omitted-argument', () => {
         [4, [30, 34], '連体修飾節「試す依頼」の動詞「試す」のヲ格が記載されていません。'],
         [5, [37, 40], '連体修飾節「直す前」の動詞「直す」のヲ格が記載されていません。'],
         [6, [43, 49], '連体修飾節「書いたスキル」の動詞「書いた」のヲ格が記載されていません。'],
+        [9, [74, 79], '連体修飾節「試す依頼」の動詞「試す」のヲ格が記載されていません。'],
+        [10, [85, 101], '連体修飾節「組み立てに使う `cmake`」の動詞「使う」のヲ格が記載されていません。'],
       ])
     })
   })

@@ -6,15 +6,16 @@ import { explains } from './helpers/explains.ts'
 import { temporaryDirectory, writeIn } from './helpers/temporary.ts'
 
 describe('parseKnp', () => {
-  it('基本句の係り先と素性と表層を文ごとに読み、ERROR の文と基本句の無い文を除く', async () => {
-    await explains('KNP の出力を読む `parseKnp` のテストです。基本句ごとに係り先と素性と表層を読み、`ERROR` を含む文と基本句の存在しない文を返さないことを確認します。')
+  it('基本句の係り先と素性と表層と内容語の長さを文ごとに読み、ERROR の文と基本句の無い文を除く', async () => {
+    await explains('KNP の出力を読む `parseKnp` のテストです。基本句ごとに係り先と素性と表層と内容語までの長さを読み、`ERROR` を含む文と基本句の存在しない文を返さないことを確認します。')
     const output = [
       '# S-ID:1 KNP:5.0',
       '* 1D <連体修飾>',
       '+ 1D <係:連格>',
-      '試す ためす 試す 動詞 2 * 0 子音動詞サ行 5 基本形 2',
+      '試す ためす 試す 動詞 2 * 0 子音動詞サ行 5 基本形 2 NIL <内容語>',
       '+ -1D <体言>',
-      '依頼 いらい 依頼 名詞 6 サ変名詞 2 * 0 * 0',
+      '依頼 いらい 依頼 名詞 6 サ変名詞 2 * 0 * 0 NIL <内容語>',
+      'の の の 助詞 9 接続助詞 3 * 0 * 0 NIL <付属>',
       'EOS',
       '# S-ID:2 KNP:5.0 ERROR:Cannot make mrph',
       'EOS',
@@ -25,8 +26,8 @@ describe('parseKnp', () => {
     const sentences = stepSync('KNP の出力を読む', () => parseKnp(output))
     stepSync('読んだ文と基本句を比べる', () => {
       expect(sentences).toEqual([{ id: 1, tags: [
-        { dep: 1, features: '<係:連格>', surface: '試す' },
-        { dep: -1, features: '<体言>', surface: '依頼' },
+        { dep: 1, features: '<係:連格>', surface: '試す', contentLength: 2 },
+        { dep: -1, features: '<体言>', surface: '依頼の', contentLength: 2 },
       ] }])
     })
   })

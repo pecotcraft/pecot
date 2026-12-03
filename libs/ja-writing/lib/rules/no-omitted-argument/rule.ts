@@ -5,6 +5,7 @@ import type { TxtNode, TxtParentNode } from '@textlint/ast-node-types'
 import type { TextlintRuleModule } from '@textlint/types'
 import { findResource, missingMessage } from '../../resources.ts'
 import { sentencesOf } from '../../text/sentences.ts'
+import type { Sentence } from '../../text/sentences.ts'
 import { openCaseFrames } from './case-frames.ts'
 import type { CaseFrames } from './case-frames.ts'
 import { detectOmissions } from './detect.ts'
@@ -29,10 +30,13 @@ export const defaultAnalyzer: Analyzer = {
   caseFrames: root => openCaseFrames(path.join(root, 'share', 'knp', 'dict', 'ebcf')),
 }
 
-interface Target {
+interface Target extends Sentence {
   readonly node: TxtParentNode
-  readonly text: string
-  readonly range: readonly [number, number]
+}
+
+// 報告の文の語句から、両端の括弧と句読点を除く
+function trimSymbols(text: string): string {
+  return text.replaceAll(/^[\p{P}\s]+|[\p{P}\s]+$/gu, '')
 }
 
 function surfaceOf(tags: readonly Tag[]): string {
@@ -41,7 +45,7 @@ function surfaceOf(tags: readonly Tag[]): string {
 
 export function createRule(analyzer: Readonly<Analyzer>): TextlintRuleModule {
   return (context) => {
-    const { Syntax, RuleError, report, locator } = context
+    const { Syntax, RuleError, report, locator, getSource } = context
     const targets: Target[] = []
     const collect = (node: TxtParentNode): void => {
       for (const sentence of sentencesOf(node)) targets.push({ node, ...sentence })
@@ -58,6 +62,7 @@ export function createRule(analyzer: Readonly<Analyzer>): TextlintRuleModule {
       const parsed = new Map(parseKnp(output).map(sentence => [sentence.id, sentence.tags]))
       const caseFrames = analyzer.caseFrames(root)
       for (const [index, { target, text, origins }] of items.entries()) {
+        const rawOrigins = origins.map(position => target.origins.at(position) ?? target.range[0])
         const tags = parsed.get(index + 1)
         if (!tags) {
           report(target.node, new RuleError('KNP が解析できなかった文です。この文の連体修飾節を確かめてください。', { padding: locator.range(target.range) }))
@@ -66,12 +71,17 @@ export function createRule(analyzer: Readonly<Analyzer>): TextlintRuleModule {
         const isAligned = surfaceOf(tags) === text
         for (const omission of detectOmissions(tags, caseFrames)) {
           const [first, last] = omission.tags
-          const phrase = surfaceOf(tags.slice(first, last + 1))
+          // 被修飾名詞は、後ろの助詞と記号を除く
+          const head = tags.at(last)
+          const phrase = surfaceOf(tags.slice(first, last)) + (head ? head.surface.slice(0, head.contentLength) : '')
           const offset = surfaceOf(tags.slice(0, first)).length
-          // 語が元の文とそろわないときは、文全体を示す
-          const [start = 0, end = target.range[1] - target.range[0] - 1] = isAligned ? [origins.at(offset), origins.at(offset + phrase.length - 1)] : []
-          const message = `連体修飾節「${phrase.normalize('NFKC')}」の動詞「${omission.verb.normalize('NFKC')}」の${omission.cases.join('・')}格が記載されていません。`
-          report(target.node, new RuleError(message, { padding: locator.range([target.range[0] + start, target.range[0] + end + 1]) }))
+          // 語が元の文とそろわないときは、文全体を示し、語句は KNP の表層で示す
+          // 終わりは、語句の次の文字の位置とする。インラインコードの中の位置は、raw とずれるため
+          const [start, end] = isAligned ? [rawOrigins.at(offset), rawOrigins.at(offset + phrase.length) ?? target.range[1]] : []
+          const range: readonly [number, number] = start === undefined || end === undefined ? target.range : [start, end]
+          const quoted = start === undefined ? phrase.normalize('NFKC') : getSource(target.node).slice(...range).replaceAll(/\s*\n\s*/gu, '')
+          const message = `連体修飾節「${trimSymbols(quoted)}」の動詞「${trimSymbols(omission.verb.normalize('NFKC'))}」の${omission.cases.join('・')}格が記載されていません。`
+          report(target.node, new RuleError(message, { padding: locator.range(range) }))
         }
       }
     }

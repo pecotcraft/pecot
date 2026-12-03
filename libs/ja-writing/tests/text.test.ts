@@ -15,13 +15,13 @@ function firstParagraph(document: Readonly<TxtDocumentNode>): TxtParentNode {
 
 describe('sentencesOf', () => {
   it('段落を文に分け、インラインコードを同じ長さの文字で埋め、元の位置を返す', async () => {
-    await explains('文を取り出す `sentencesOf` のテストです。段落を文に分け、インラインコードを埋めた文字列と、段落の中での元の位置を返すことを確認します。')
+    await explains('文を取り出す `sentencesOf` のテストです。段落を文に分け、インラインコードを埋めた文字列と、文と各文字の段落の中での元の位置を返すことを確認します。')
     const paragraph = firstParagraph(await step('段落を Markdown から作る', async () => parseMarkdown('`pnpm` を実行する。 **太字**の文。\n')))
     const sentences = stepSync('段落を文に分ける', () => sentencesOf(paragraph))
     stepSync('文と位置を比べる', () => {
       expect(sentences).toEqual([
-        { text: `${CODE_MASK.repeat(4)} を実行する。`, range: [0, 13] },
-        { text: '太字の文。', range: [16, 23] },
+        { text: `${CODE_MASK.repeat(4)} を実行する。`, range: [0, 13], origins: [0, 1, 2, 3, 6, 7, 8, 9, 10, 11, 12] },
+        { text: '太字の文。', range: [16, 23], origins: [16, 17, 20, 21, 22] },
       ])
     })
   })

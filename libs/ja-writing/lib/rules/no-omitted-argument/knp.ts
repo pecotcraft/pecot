@@ -8,6 +8,8 @@ export interface Tag {
   // 基本句の行（素性の並び）
   readonly features: string
   readonly surface: string
+  // surface のうち、最後の内容語までの長さ（後ろの助詞と記号を除く）
+  readonly contentLength: number
 }
 
 export interface ParsedSentence {
@@ -28,7 +30,7 @@ export function parseKnp(output: string): ParsedSentence[] {
   const sentences: ParsedSentence[] = []
   let id: number | undefined
   let hasError = false
-  let tags: { dep: number, features: string, surface: string }[] = []
+  let tags: { dep: number, features: string, surface: string, contentLength: number }[] = []
   for (const line of output.split('\n')) {
     const sid = SID_LINE.exec(line)
     if (sid) {
@@ -44,13 +46,13 @@ export function parseKnp(output: string): ParsedSentence[] {
     }
     const tag = TAG_LINE.exec(line)
     if (tag) {
-      tags.push({ dep: Number(tag[1]), features: tag[2] ?? '', surface: '' })
+      tags.push({ dep: Number(tag[1]), features: tag[2] ?? '', surface: '', contentLength: 0 })
       continue
     }
     const last = tags.at(-1)
-    if (last && line !== '' && !line.startsWith('* ') && !line.startsWith('#')) {
-      last.surface += line.split(' ', 1)[0] ?? ''
-    }
+    if (!last || line === '' || line.startsWith('* ') || line.startsWith('#')) continue
+    last.surface += line.split(' ', 1)[0] ?? ''
+    if (line.includes('<内容語>')) last.contentLength = last.surface.length
   }
   return sentences
 }

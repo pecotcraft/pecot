@@ -12,6 +12,8 @@ export interface Sentence {
   readonly text: string
   // ノードの raw の中での、文の始まりと終わりの位置
   readonly range: readonly [number, number]
+  // text の各 UTF-16 単位の、ノードの raw の中での位置
+  readonly origins: readonly number[]
 }
 
 export function sentencesOf(node: Readonly<TxtParentNode>): Sentence[] {
@@ -23,10 +25,12 @@ export function sentencesOf(node: Readonly<TxtParentNode>): Sentence[] {
   for (const part of split(text)) {
     if (part.type !== SentenceSplitterSyntax.Sentence) continue
     const [start, end] = part.range
-    const originalStart = source.originalIndexFromIndex(start)
     const originalEnd = source.originalIndexFromIndex(end, true)
+    const origins: number[] = []
+    for (let index = start; index < end; index++) origins.push(source.originalIndexFromIndex(index) ?? origins.at(-1) ?? 0)
+    const [originalStart] = origins
     if (originalStart === undefined || originalEnd === undefined) continue
-    sentences.push({ text: text.slice(start, end), range: [originalStart, originalEnd] })
+    sentences.push({ text: text.slice(start, end), range: [originalStart, originalEnd], origins })
   }
   return sentences
 }

@@ -19,7 +19,7 @@ function caseFrames(frames: Readonly<Record<string, Readonly<Record<string, Fram
 }
 
 function tag(dependency: number, surface: string, features: string): Tag {
-  return { dep: dependency, surface, features }
+  return { dep: dependency, surface, features, contentLength: surface.length }
 }
 
 const WRITE = { '書く/かく': { '書く/かく:動1': frame({ ガ: ['1:200'], ヲ: ['2:300', '7:5'], ニ: ['3:40'], デ: ['4:100'] }) } }
