@@ -12,12 +12,12 @@ node22_bin="$root/node22/bin"
 # snapshot は Setup script が約 5 分で終わったときだけ残るため、270 秒で打ち切る。テストの実行（引数あり）では組み立てない
 setup_resources() {
     [ "$#" -eq 0 ] || return 0
-    local ref="${PECOT_SETUP_RESOURCES_REF:-main}" checkout
+    local ref="${PECOT_SETUP_RESOURCES_REF:-main}" checkout code=0
     checkout="$(mktemp -d)"
     if git clone -q --depth 1 --filter=blob:none --sparse --branch "$ref" https://github.com/pecotcraft/pecot.git "$checkout" \
         && git -C "$checkout" sparse-checkout set libs/ja-writing/scripts; then
-        timeout --kill-after=10 270 bash "$checkout/libs/ja-writing/scripts/setup-resources.sh" \
-            || echo "cloud-setup: KNP を組み立てられませんでした（終了コード $?）。japanese-writing スキルが組み立てます" >&2
+        timeout --kill-after=10 270 bash "$checkout/libs/ja-writing/scripts/setup-resources.sh" || code=$?
+        [ "$code" -eq 0 ] || echo "cloud-setup: KNP を組み立てられませんでした（終了コード $code）。japanese-writing スキルが組み立てます" >&2
     else
         echo "cloud-setup: $ref の libs/ja-writing/scripts を取得できないため、KNP を組み立てません" >&2
     fi

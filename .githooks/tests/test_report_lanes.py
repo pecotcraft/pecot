@@ -29,6 +29,7 @@ _INCLUDED = [
     "githooks:test-nx-cache",
     "interface-spec:test-site",
     "interface-spec:test-unit",
+    "ja-writing:test-unit",
     "nx-release:test-unit",
     "pecot-actions:test-unit",
     "pecot-coordinator:test-skills",

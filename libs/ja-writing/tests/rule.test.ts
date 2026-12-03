@@ -19,9 +19,9 @@ describe('no-omitted-argument', () => {
     vi.unstubAllEnvs()
   })
 
-  it('連体修飾節の動詞の必要な格が節にも被修飾名詞にも無いと、節と被修飾名詞の位置に元の表記で報告する', async () => {
+  it('連体修飾節の動詞の必要な格を節と被修飾名詞のどちらも埋めないと、節と被修飾名詞の位置に元の表記で報告する', async () => {
     await explains('規則 `no-omitted-argument` のテストです。記録した KNP の出力で、項の省略された連体修飾節だけを報告することを確認します。語句は、括弧と助詞を除き、インラインコードを元の表記で示します。')
-    const result = await step('記録した解析結果で文書を検査する', () => lintWith(recordedAnalyzer(), fixture('phrases.md')))
+    const result = await step('記録した解析結果で文書に規則を適用する', () => lintWith(recordedAnalyzer(), fixture('phrases.md')))
     stepSync('報告の位置と文言を比べる', () => {
       expect(result.messages.map(message => [message.loc.start.line, message.range, message.message])).toEqual([
         [1, [2, 6], '連体修飾節「動く契機」の動詞「動く」のガ格が記載されていません。'],
@@ -35,19 +35,19 @@ describe('no-omitted-argument', () => {
   })
 
   it('KNP が導入されていないと、導入の手順を文書全体に 1 回だけ報告する', async () => {
-    await explains('規則 `no-omitted-argument` のテストです。KNP が導入されていない場合に、解析を行わず、導入のコマンドを示す文を 1 件だけ報告することを確認します。')
+    await explains('規則 `no-omitted-argument` のテストです。KNP が導入されていない場合に、解析せずに、導入のコマンドを示す文を 1 件だけ報告することを確認します。')
     const parse = vi.fn(() => Promise.resolve(''))
-    const result = await step('KNP の無い解析器で文書を検査する', () => lintWith(recordedAnalyzer({ root: undefined, parse }), '試す依頼。\n\n直す前。\n'))
+    const result = await step('KNP の無い解析器で文書に規則を適用する', () => lintWith(recordedAnalyzer({ root: undefined, parse }), '試す依頼。\n\n直す前。\n'))
     stepSync('報告の数と文言を比べる', () => {
       expect(parse).not.toHaveBeenCalled()
       expect(result.messages.map(message => [message.range, message.message])).toEqual([[[0, 12], missingMessage('KNP', RESOURCE)]])
     })
   })
 
-  it('検査する文が無い文書では、KNP を呼ばずに何も報告しない', async () => {
+  it('対象の文が無い文書では、KNP を呼ばずに何も報告しない', async () => {
     await explains('規則 `no-omitted-argument` のテストです。コードのブロックだけの文書で、解析器を呼ばず、何も報告しないことを確認します。')
     const parse = vi.fn(() => Promise.resolve(''))
-    const result = await step('コードのブロックだけの文書を検査する', () => lintWith(recordedAnalyzer({ root: undefined, parse }), '```sh\nls\n```\n'))
+    const result = await step('コードのブロックだけの文書に規則を適用する', () => lintWith(recordedAnalyzer({ root: undefined, parse }), '```sh\nls\n```\n'))
     stepSync('報告が無いことを比べる', () => {
       expect(parse).not.toHaveBeenCalled()
       expect(result.messages).toEqual([])
@@ -56,7 +56,7 @@ describe('no-omitted-argument', () => {
 
   it('KNP が解析できなかった文は、文全体の位置に確認を促す文言で報告する', async () => {
     await explains('規則 `no-omitted-argument` のテストです。KNP の出力にその文の結果が存在しない場合に、文全体の位置へ確認を促す文言を報告することを確認します。')
-    const result = await step('結果を返さない解析器で文書を検査する', () => lintWith(recordedAnalyzer({ parse: () => Promise.resolve('') }), '前置き。試す依頼。\n'))
+    const result = await step('結果を返さない解析器で文書に規則を適用する', () => lintWith(recordedAnalyzer({ parse: () => Promise.resolve('') }), '前置き。試す依頼。\n'))
     stepSync('報告の位置と文言を比べる', () => {
       expect(result.messages.map(message => [message.range, message.message])).toEqual([
         [[0, 4], 'KNP が解析できなかった文です。この文の連体修飾節を確かめてください。'],
@@ -67,7 +67,7 @@ describe('no-omitted-argument', () => {
 
   it('KNP の出力の語が元の文とそろわないときは、文全体の位置に報告する', async () => {
     await explains('規則 `no-omitted-argument` のテストです。KNP の出力の語をつないだ文字列が元の文と一致しない場合に、文全体の位置へ報告することを確認します。')
-    const result = await step('別の文の解析結果を返す解析器で文書を検査する', () => lintWith(recordedAnalyzer({ parse: parseAnotherSentence }), '試す依頼の件。\n'))
+    const result = await step('別の文の解析結果を返す解析器で文書に規則を適用する', () => lintWith(recordedAnalyzer({ parse: parseAnotherSentence }), '試す依頼の件。\n'))
     stepSync('報告の位置を比べる', () => {
       expect(result.messages.map(message => message.range)).toEqual([[0, 7]])
     })
@@ -99,8 +99,8 @@ describe('defaultAnalyzer', () => {
 })
 
 describe('preset', () => {
-  it('規則 no-omitted-argument を持ち、既定で有効にする', async () => {
-    await explains('textlint のプリセットのテストです。`rules` と `rulesConfig` が、規則 `no-omitted-argument` を持ち、既定で有効にすることを確認します。')
+  it('規則 no-omitted-argument を持ち、設定が無くても有効にする', async () => {
+    await explains('textlint のプリセットのテストです。`rules` と `rulesConfig` が、規則 `no-omitted-argument` を持ち、設定が無くても有効にすることを確認します。')
     stepSync('プリセットの規則と設定を比べる', () => {
       expect(Object.keys(rules)).toEqual(['no-omitted-argument'])
       expect(rulesConfig).toEqual({ 'no-omitted-argument': true })

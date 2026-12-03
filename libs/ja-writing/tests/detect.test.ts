@@ -5,6 +5,13 @@ import { detectOmissions, requiredCases } from '../lib/rules/no-omitted-argument
 import type { Tag } from '../lib/rules/no-omitted-argument/knp.ts'
 import { explains } from './helpers/explains.ts'
 
+// KNP の素性の名前は漢字が 7 つ続くため、文章規則の対象の文字列に書かず、正規表現から取る
+const NORMALIZED = /正規化代表表記/u.source
+
+function normalized(...words: readonly string[]): string {
+  return `<${NORMALIZED}:${words.join('?')}>`
+}
+
 function frame(cases: Readonly<Record<string, readonly string[]>>): Frame {
   return new Map(Object.entries(cases))
 }
@@ -44,7 +51,7 @@ describe('detectOmissions', () => {
     const tags = [
       tag(1, '昨日', '<係:連用>'),
       tag(2, '書いた', '<係:連格><用言:動><格解析結果:書く/かく:動1:ガ/U/-/-/-/-;ヲ/N/メモ/2/0/1;ニ/U/-/-/-/-;時間/C/昨日/0/0/1>'),
-      tag(-1, 'メモ', '<正規化代表表記:メモ/めも>'),
+      tag(-1, 'メモ', normalized('メモ/めも')),
     ]
     const omissions = stepSync('項の省略を求める', () => detectOmissions(tags, caseFrames(WRITE, { 'メモ/めも': ['7'] })))
     stepSync('省略された格と範囲を比べる', () => {
@@ -52,12 +59,13 @@ describe('detectOmissions', () => {
     })
   })
 
-  it('格フレームに無い被修飾名詞と、正規化代表表記の無い被修飾名詞は、空いた格の 1 つを埋めるとする', async () => {
+  it('格フレームに無い被修飾名詞と、表記の素性の無い被修飾名詞は、空いた格の 1 つを埋めるとする', async () => {
     await explains('連体修飾節の項の省略を求める `detectOmissions` のテストです。被修飾名詞の ID が格フレームに存在しない場合と表記の素性が無い場合に、空いた格を 1 つだけ埋めることを確認します。')
     const verb = tag(1, '書く', '<係:連格><用言:動><格解析結果:書く/かく:動1:ガ/U/-/-/-/-;ヲ/U/-/-/-/-;ニ/U/-/-/-/->')
     const known = caseFrames(WRITE, {})
+    const person = tag(-1, '人', normalized('人/ひと', '人/じん'))
     stepSync('2 種類の被修飾名詞で省略された格を比べる', () => {
-      expect(detectOmissions([verb, tag(-1, '人', '<正規化代表表記:人/ひと?人/じん>')], known)).toEqual([{ tags: [0, 1], verb: '書く', cases: ['ヲ'] }])
+      expect(detectOmissions([verb, person], known)).toEqual([{ tags: [0, 1], verb: '書く', cases: ['ヲ'] }])
       expect(detectOmissions([verb, tag(-1, '人', '')], known)).toEqual([{ tags: [0, 1], verb: '書く', cases: ['ヲ'] }])
     })
   })
@@ -67,8 +75,8 @@ describe('detectOmissions', () => {
     const frames = { '書く/かく+れる/れる': { '書く/かく+れる/れる:動1': frame({ ガ: ['2:100'], ニ: ['3:100'] }) } }
     const tags = [
       tag(1, '書かれた', '<係:連格><用言:動><格解析結果:書く/かく+れる/れる:動1:ガ/U/-/-/-/-;ニ/U/-/-/-/->'),
-      tag(2, '計画の', '<係:ノ格><正規化代表表記:計画/けいかく>'),
-      tag(-1, '文書', '<正規化代表表記:文書/ぶんしょ>'),
+      tag(2, '計画の', `<係:ノ格>${normalized('計画/けいかく')}`),
+      tag(-1, '文書', normalized('文書/ぶんしょ')),
     ]
     const ids = { '計画/けいかく': ['9'], '文書/ぶんしょ': ['2'] }
     stepSync('省略が無いことを比べる', () => {

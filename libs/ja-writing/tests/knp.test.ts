@@ -6,8 +6,8 @@ import { explains } from './helpers/explains.ts'
 import { temporaryDirectory, writeIn } from './helpers/temporary.ts'
 
 describe('parseKnp', () => {
-  it('基本句の係り先と素性と表層と内容語の長さを文ごとに読み、ERROR の文と基本句の無い文を除く', async () => {
-    await explains('KNP の出力を読む `parseKnp` のテストです。基本句ごとに係り先と素性と表層と内容語までの長さを読み、`ERROR` を含む文と基本句の存在しない文を返さないことを確認します。')
+  it('文ごとに、基本句の係り先・素性・表層・内容語の長さを読み、ERROR の文と基本句の無い文を除く', async () => {
+    await explains('KNP の出力を読む `parseKnp` のテストです。基本句ごとに係り先・素性・表層・内容語までの長さを読み、`ERROR` を含む文と基本句の存在しない文を返さないことを確認します。')
     const output = [
       '# S-ID:1 KNP:5.0',
       '* 1D <連体修飾>',

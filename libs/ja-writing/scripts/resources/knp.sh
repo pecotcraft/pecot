@@ -48,11 +48,17 @@ trap cleanup EXIT
 trap 'exit 2' INT TERM
 started=$SECONDS
 stamp() { echo "knp: [$((SECONDS - started)) 秒] $*"; }
+# 組み立ての出力はログに書き、失敗したときだけ末尾を示す
+failed() {
+    echo "knp: $1 の組み立てに失敗しました。ログの末尾は次のとおりです" >&2
+    tail -n 20 "$work/$2.log" | sed 's/^/knp:   /' >&2
+    exit 2
+}
 
 fetch_dict() {
-    local token location chunk index first last pids=()
-    token="$(curl -sSf "https://auth.docker.io/token?service=registry.docker.io&scope=repository:$DICT_REPOSITORY:pull" | sed -n 's/.*"token":"\([^"]*\)".*/\1/p')"
-    location="$(curl -sSf -o /dev/null -w '%{redirect_url}' -H "Authorization: Bearer $token" "https://registry-1.docker.io/v2/$DICT_REPOSITORY/blobs/$DICT_LAYER")"
+    local token location chunk index first last sum pids=()
+    token=$(curl -sSf "https://auth.docker.io/token?service=registry.docker.io&scope=repository:$DICT_REPOSITORY:pull" | sed -n 's/.*"token":"\([^"]*\)".*/\1/p')
+    location=$(curl -sSf -o /dev/null -w %{redirect_url} -H "Authorization: Bearer $token" "https://registry-1.docker.io/v2/$DICT_REPOSITORY/blobs/$DICT_LAYER")
     [ -n "$location" ] || { echo "knp: 辞書の層の取得先を得られません" >&2; return 2; }
     chunk=$(( (DICT_SIZE + DICT_PARTS - 1) / DICT_PARTS ))
     : > "$work/layer.tar.gz"
@@ -71,7 +77,8 @@ fetch_dict() {
     uv run --no-project --quiet --with "isal==$ISAL_VERSION" python -I -m isal.igzip -d -c "$work/layer.tar.gz" \
         | tar -x -C "$work/layer" --strip-components=5 usr/local/share/knp/dict
     wait $!
-    [ "$(cut -d' ' -f1 "$work/layer.sha256")" = "${DICT_LAYER#sha256:}" ] || { echo "knp: 辞書の層の sha256 が一致しません" >&2; return 2; }
+    read -r sum _ < "$work/layer.sha256"
+    [ "$sum" = "${DICT_LAYER#sha256:}" ] || { echo "knp: 辞書の層の sha256 が一致しません" >&2; return 2; }
     rm -f "$work/layer.tar.gz"
 }
 
@@ -81,38 +88,38 @@ build_jumanpp() {
     tar -C "$work" -xJf "$work/jumanpp.tar.xz"
     mkdir -p "$work/jumanpp-2.0.0-rc4/build"
     cd "$work/jumanpp-2.0.0-rc4/build"
-    cmake .. -DCMAKE_BUILD_TYPE=Release -DJPP_ENABLE_TESTS=OFF -DCMAKE_INSTALL_PREFIX="$dest" > /dev/null 2>&1
-    make -j"$(nproc)" jumanpp_v2 > /dev/null 2>&1
-    cmake --install . > /dev/null
+    cmake .. -DCMAKE_BUILD_TYPE=Release -DJPP_ENABLE_TESTS=OFF -DCMAKE_INSTALL_PREFIX="$dest"
+    make -j"$(nproc)" jumanpp_v2
+    cmake --install .
 }
 
 build_knp() {
     git clone -q "$KNP_REPOSITORY" "$work/knp"
     git -C "$work/knp" checkout -q "$KNP_COMMIT"
     cd "$work/knp"
-    sed -i 's/^SUBDIRS += system rule dict doc chinese_rule$/SUBDIRS += system rule/' Makefile.am
+    sed -i '/^SUBDIRS += system rule dict doc chinese_rule/s/ dict doc chinese_rule//' Makefile.am
     grep -qx 'SUBDIRS += system rule' Makefile.am
-    ./autogen.sh > /dev/null 2>&1
+    ./autogen.sh
     for file in "${DICT_CHECKED[@]}"; do touch "dict/$file"; done
-    CFLAGS="-g -O2 -std=gnu89" ./configure --prefix="$dest" > /dev/null
-    make -j"$(nproc)" > /dev/null 2>&1
-    make install > /dev/null 2>&1
+    CFLAGS="-g -O2 -std=gnu89" ./configure --prefix="$dest"
+    make -j"$(nproc)"
+    make install
 }
 
 rm -rf "$dest"
 mkdir -p "$dest"
 fetch_dict &
 fetch_pid=$!
-build_jumanpp &
+build_jumanpp > "$work/jumanpp.log" 2>&1 &
 jumanpp_pid=$!
-build_knp &
+build_knp > "$work/knp.log" 2>&1 &
 knp_pid=$!
 
 wait "$fetch_pid" || exit 2
 stamp "辞書を取得しました"
-wait "$jumanpp_pid" || { echo "knp: Juman++ の組み立てに失敗しました" >&2; exit 2; }
+wait "$jumanpp_pid" || failed Juman++ jumanpp
 stamp "Juman++ を組み立てました"
-wait "$knp_pid" || { echo "knp: KNP の組み立てに失敗しました" >&2; exit 2; }
+wait "$knp_pid" || failed KNP knp
 stamp "KNP を組み立てました"
 
 mv "$work/layer" "$dest/share/knp/dict"
