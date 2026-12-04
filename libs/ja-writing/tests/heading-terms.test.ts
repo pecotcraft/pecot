@@ -8,7 +8,7 @@ import { missingMessage, VERSION_FILE } from '../lib/resources.ts'
 import { missingTermsOf } from '../lib/rules/heading-terms/detect.ts'
 import { createRule, defaultSource, RESOURCE } from '../lib/rules/heading-terms/rule.ts'
 import type { Source } from '../lib/rules/heading-terms/rule.ts'
-import { LABELS_FILE, openTerms, TEXT_FILE } from '../lib/rules/heading-terms/terms.ts'
+import { LABELS_FILE, hasWord, openTerms, TEXT_FILE } from '../lib/rules/heading-terms/terms.ts'
 import type { Terms } from '../lib/rules/heading-terms/terms.ts'
 import issueTerms from './fixtures/issue-1039-terms.json' with { type: 'json' }
 import { explains } from './helpers/explains.ts'
@@ -70,6 +70,24 @@ describe('missingTermsOf', () => {
     })
   })
 
+  it('名詞から係る組は、2 字以上の語がどちらも本文にあれば検出せず、1 字の語と動詞から係る組は組のまま探す', async () => {
+    await explains('項目名を調べる `missingTermsOf` のテストです。「計算をキャッシュ」のように組が本文に無くても、2 字以上の語がどちらも本文にある場合は検出しないことを確認します。「全体の形」と「使う側」は、語が本文にあっても組が無いため検出します。')
+    const terms = termsOf([], ['計算の結果をキャッシュする。', '全体の大きさと形。', '使う。', 'クライアント側。'])
+    const results = await step('3 つの項目名を調べる', () => Promise.all(['計算をキャッシュ', '全体の形', '使う側'].map(name => missingTermsOf(name, terms))))
+    stepSync('一覧に無い語を比べる', () => {
+      expect(results).toEqual([[], ['全体の形'], ['使う側']])
+    })
+  })
+
+  it('接続助詞と副詞と読点でつながる組は、項目名の語の組でないため調べない', async () => {
+    await explains('項目名を調べる `missingTermsOf` のテストです。「クリックしても更新されない」のように節や副詞や読点でつながる組は、本文に無くても検出しないことを確認します。')
+    const terms = termsOf(['クリック', '更新', '試す', 'サイト', 'ドメイン', '新しい'], [])
+    const results = await step('3 つの項目名を調べる', () => Promise.all(['クリックしても更新されない', 'すぐ試す', 'サイト、新しいドメイン'].map(name => missingTermsOf(name, terms))))
+    stepSync('一覧に無い語を比べる', () => {
+      expect(results).toEqual([[], [], ['新しいドメイン']])
+    })
+  })
+
   it('項目名の全体が項目名の一覧にあれば、文節の組を調べない', async () => {
     await explains('項目名を調べる `missingTermsOf` のテストです。項目名の全体が一覧にある場合は、本文に組が無くても検出しないことを確認します。')
     const isInText = vi.fn(() => false)
@@ -77,6 +95,21 @@ describe('missingTermsOf', () => {
     stepSync('結果と本文の検索の回数を比べる', () => {
       expect(missing).toEqual([])
       expect(isInText).not.toHaveBeenCalled()
+    })
+  })
+})
+
+describe('hasWord', () => {
+  it('漢字とカタカナで終わる語は、語の途中で終わる一致を数えない', async () => {
+    await explains('一覧の文字列を探す `hasWord` のテストです。「全体の形」が「全体の形式」の中にしか無い場合と、「キャッシュ」が「キャッシュライン」の中にしか無い場合は、一致としないことを確認します。')
+    const results = stepSync('4 つの語を探す', () => [
+      hasWord('列全体の形式が決まる', '全体の形'),
+      hasWord('列全体の形が決まる', '全体の形'),
+      hasWord('キャッシュラインの大きさ', 'キャッシュ'),
+      hasWord('結果をキャッシュする', 'キャッシュ'),
+    ])
+    stepSync('一致の有無を比べる', () => {
+      expect(results).toEqual([false, true, false, true])
     })
   })
 })
