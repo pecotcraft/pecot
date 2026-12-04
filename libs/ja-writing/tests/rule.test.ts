@@ -108,11 +108,11 @@ describe('defaultAnalyzer', () => {
 })
 
 describe('preset', () => {
-  it('規則 no-omitted-argument を持ち、設定が無くても有効にする', async () => {
-    await explains('textlint のプリセットのテストです。`rules` と `rulesConfig` が、規則 `no-omitted-argument` を持ち、設定が無くても有効にすることを確認します。')
+  it('規則 no-omitted-argument と heading-terms を持ち、設定が無くても有効にする', async () => {
+    await explains('textlint のプリセットのテストです。`rules` と `rulesConfig` が、規則 `no-omitted-argument` と `heading-terms` を持ち、設定が無くても有効にすることを確認します。')
     stepSync('プリセットの規則と設定を比べる', () => {
-      expect(Object.keys(rules)).toEqual(['no-omitted-argument'])
-      expect(rulesConfig).toEqual({ 'no-omitted-argument': true })
+      expect(Object.keys(rules)).toEqual(['no-omitted-argument', 'heading-terms'])
+      expect(rulesConfig).toEqual({ 'no-omitted-argument': true, 'heading-terms': true })
     })
   })
 })

@@ -6,15 +6,15 @@ allowed-tools: Bash(bash libs/ja-writing/scripts/setup-resources.sh:*), Bash(pnp
 
 # 日本語の文書の作成
 
-**規則を読む→文書を書く→連体修飾節の項の省略を確かめる。**
+**規則を確認する→文書を書く→textlint の結果を確認する。**
 
-日本語の文書の作成を始めるときに使い、Step 3 の候補をすべて判定したら終わる。
+日本語の文書の作成を始めるときに使い、Step 3 の報告をすべて処理したら終わる。
 
 ## 手順
 
-### Step 1: 規則を読む
+### Step 1: 規則を確認する
 
-リポのルートで `bash libs/ja-writing/scripts/setup-resources.sh` を、Bash の `run_in_background` で起動する。Step 3 で使う KNP を組み立てる。導入済みなら、KNP の辞書を読み込んで終わる。
+リポのルートで `bash libs/ja-writing/scripts/setup-resources.sh` を、Bash の `run_in_background` で起動する。Step 3 で使う KNP と、項目名と比べる一覧を組み立てる。導入済みなら、KNP の辞書を読み込んで終わる。
 
 [Claude が日本語を書くときの規則](references/rules.md) を、最後まで読む。
 
@@ -22,10 +22,18 @@ allowed-tools: Bash(bash libs/ja-writing/scripts/setup-resources.sh:*), Bash(pnp
 
 見出しも含めた文書の全体を、[Claude が日本語を書くときの規則](references/rules.md) に従って書く。
 
-### Step 3: 連体修飾節の項の省略を確かめる
+### Step 3: textlint の結果を確認する
 
 Step 1 で起動した組み立てが終わるのを待ち、リポのルートで、作成した文書のファイルを `pnpm exec textlint --ignore-path /dev/null <ファイル>` に渡す。
 `--ignore-path /dev/null` は、`.textlintignore` に記載した `specs/` などの文書も確かめるために付ける。
 コミットメッセージのように拡張子の無い文書は、`pnpm exec textlint --stdin --stdin-filename message.txt` に標準入力で渡す。
 
-`@pecot/ja-writing/no-omitted-argument` の候補ごとに、[連体修飾節の項の省略の確かめ方](references/omitted-argument-check.md) に従って判定し、省略していれば項を追記する。最後の応答に、候補ごとの行番号・語句・判定を並べる。
+報告は、規則ごとに次のように処理する。
+
+| 規則 | 処理 |
+|---|---|
+| `@pecot/ja-writing/no-omitted-argument` | [連体修飾節の項の省略の確かめ方](references/omitted-argument-check.md) に従って判定し、省略していれば項を追記する |
+| `@pecot/ja-writing/heading-terms` | [heading-terms の結果の確認](references/heading-terms-check.md) に従って、報告された項目名を、参照する文書の語に置き換える |
+
+項目名を置き換えたら、文書をもう一度 `pnpm exec textlint` に渡し、`heading-terms` の報告が無くなるまで繰り返す。
+最後の応答に、報告ごとの行番号・語句・判定と、置き換える前と後の項目名を並べる。
