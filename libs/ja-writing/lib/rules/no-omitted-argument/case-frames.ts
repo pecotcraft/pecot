@@ -1,5 +1,5 @@
 // 京都大学格フレーム（KNP の辞書の dict/ebcf）を読む。
-// cf.db（述語 → cf.dat の位置）と mrph2id.db（語 → ID）は CDB の形式。cf.dat は用法ごとに、格と用例（ID:頻度）を NUL で区切って並べる。
+// cf.db（述語 → cf.dat の位置）は CDB の形式。cf.dat は用法ごとに、格と用例（ID:頻度）を NUL で区切って並べる。
 import { closeSync, openSync, readSync } from 'node:fs'
 import path from 'node:path'
 
@@ -50,8 +50,6 @@ export type Frame = ReadonlyMap<string, readonly string[]>
 export interface CaseFrames {
   // 述語（例: 書く/かく）の用法ごとの格フレーム。キーは用法の ID（例: 書く/かく:動1）
   framesOf: (predicate: string) => ReadonlyMap<string, Frame>
-  // 語（例: スキル/すきる）の ID。格フレームに無い語は空
-  idsOf: (word: string) => readonly string[]
 }
 
 function parseFrame(fields: readonly string[]): Frame {
@@ -67,7 +65,6 @@ function parseFrame(fields: readonly string[]): Frame {
 
 export function openCaseFrames(directory: string): CaseFrames {
   const cache = new Map<string, ReadonlyMap<string, Frame>>()
-  const ids = new Map<string, readonly string[]>()
   return {
     framesOf(predicate) {
       const cached = cache.get(predicate)
@@ -90,13 +87,6 @@ export function openCaseFrames(directory: string): CaseFrames {
       }
       cache.set(predicate, frames)
       return frames
-    },
-    idsOf(word) {
-      const cached = ids.get(word)
-      if (cached) return cached
-      const found = cdbGetAll(path.join(directory, 'mrph2id.db'), word)
-      ids.set(word, found)
-      return found
     },
   }
 }

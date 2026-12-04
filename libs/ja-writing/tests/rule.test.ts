@@ -24,10 +24,8 @@ describe('no-omitted-argument', () => {
     const result = await step('記録した解析結果で文書に規則を適用する', () => lintWith(recordedAnalyzer(), fixture('phrases.md')))
     stepSync('報告の位置と文言を比べる', () => {
       expect(result.messages.map(message => [message.loc.start.line, message.range, message.message])).toEqual([
-        [1, [2, 6], '連体修飾節「動く契機」の動詞「動く」のガ格が記載されていません。'],
         [4, [30, 34], '連体修飾節「試す依頼」の動詞「試す」のヲ格が記載されていません。'],
         [5, [37, 40], '連体修飾節「直す前」の動詞「直す」のヲ格が記載されていません。'],
-        [6, [43, 49], '連体修飾節「書いたスキル」の動詞「書いた」のヲ格が記載されていません。'],
         [9, [74, 79], '連体修飾節「試す依頼」の動詞「試す」のヲ格が記載されていません。'],
         [10, [85, 101], '連体修飾節「組み立てに使う `cmake`」の動詞「使う」のヲ格が記載されていません。'],
       ])
@@ -93,7 +91,7 @@ describe('defaultAnalyzer', () => {
     })
     stepSync('導入先と格フレームの読み手を比べる', () => {
       expect(defaultAnalyzer.root).toBe(knp)
-      expect(defaultAnalyzer.caseFrames(knp).idsOf).toBeTypeOf('function')
+      expect(defaultAnalyzer.caseFrames(knp).framesOf).toBeTypeOf('function')
     })
   })
 })

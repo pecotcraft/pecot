@@ -16,11 +16,10 @@ export function fixture(name: string): string {
 
 interface Recorded {
   readonly frames: Record<string, Record<string, Record<string, string[]>>>
-  readonly ids: Record<string, string[]>
 }
 
 function isRecorded(value: unknown): value is Recorded {
-  return typeof value === 'object' && value !== null && 'frames' in value && 'ids' in value
+  return typeof value === 'object' && value !== null && 'frames' in value
 }
 
 export function recordedCaseFrames(): CaseFrames {
@@ -30,11 +29,7 @@ export function recordedCaseFrames(): CaseFrames {
     predicate,
     new Map(Object.entries(usages).map(([id, cases]): [string, Frame] => [id, new Map(Object.entries(cases))])),
   ]))
-  const ids = new Map(Object.entries(recorded.ids))
-  return {
-    framesOf: predicate => frames.get(predicate) ?? new Map(),
-    idsOf: word => ids.get(word) ?? [],
-  }
+  return { framesOf: predicate => frames.get(predicate) ?? new Map() }
 }
 
 // 記録の KNP の出力から、番号の文を取り出し、新しい番号を付ける。

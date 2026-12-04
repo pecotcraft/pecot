@@ -22,10 +22,9 @@ describe('openCaseFrames', () => {
     const data = Buffer.from(`ほかの記録${RECORD}`, 'utf8')
     const offset = Buffer.byteLength('ほかの記録', 'utf8')
     await writeIn(created, 'cf.dat', data)
-    writeCdb(path.join(created, 'cf.db'), [['直す/なおす', `${String(offset)}:${String(data.length - offset)}`]])
     // 同じ表に入る語を増やし、ハッシュの違う語を飛ばして探す場合も通す
     const others = Array.from({ length: 2000 }, (_, index): [string, string] => [`語${String(index)}/ご`, String(index)])
-    writeCdb(path.join(created, 'mrph2id.db'), [['スキル/すきる', '4257'], ['スキル/すきる', '4258'], ['依頼/いらい', '12'], ...others])
+    writeCdb(path.join(created, 'cf.db'), [['直す/なおす', `${String(offset)}:${String(data.length - offset)}`], ['重複/ちょうふく', '1'], ['重複/ちょうふく', '2'], ...others])
     return created
   }
 
@@ -45,14 +44,13 @@ describe('openCaseFrames', () => {
     })
   })
 
-  it('語の ID をすべて返し、格フレームに無い語には空を返す', async () => {
-    await explains('京都大学格フレームを読む `openCaseFrames` のテストです。`mrph2id.db` から語のすべての ID を返し、存在しない語には空の配列を返すことを確認します。')
-    const caseFrames = openCaseFrames(await step('格フレームの辞書を用意する', () => dictionary()))
-    stepSync('語の ID を比べる', () => {
-      expect(caseFrames.idsOf('スキル/すきる')).toEqual(['4257', '4258'])
-      expect(caseFrames.idsOf('スキル/すきる')).toEqual(['4257', '4258'])
-      expect(caseFrames.idsOf('無い語/ないご')).toEqual([])
-      expect(cdbGetAll(path.join(directory ?? '', 'mrph2id.db'), '依頼/いらい')).toEqual(['12'])
+  it('CDB の同じキーの値をすべて返し、無いキーには空を返す', async () => {
+    await explains('CDB を読む `cdbGetAll` のテストです。同じキーの値を書いた順にすべて返し、存在しないキーには空の配列を返すことを確認します。')
+    const file = path.join(await step('格フレームの辞書を用意する', () => dictionary()), 'cf.db')
+    stepSync('キーの値を比べる', () => {
+      expect(cdbGetAll(file, '重複/ちょうふく')).toEqual(['1', '2'])
+      expect(cdbGetAll(file, '語1999/ご')).toEqual(['1999'])
+      expect(cdbGetAll(file, '無い語/ないご')).toEqual([])
     })
   })
 })
