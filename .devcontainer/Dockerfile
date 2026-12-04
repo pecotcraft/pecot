@@ -5,9 +5,10 @@ LABEL org.opencontainers.image.source=https://github.com/pecotcraft/pecot
 
 # libreoffice・poppler-utils は PPTX→PDF 変換と PDF の抽出のため (#165)。
 # parallel（GNU parallel）は、bats の --jobs で @test を並べて動かすため (#844)。
+# build-essential・cmake・autoconf・automake・libtool・zlib1g-dev は、libs/ja-writing が KNP と Juman++ を組み立てるため (#1040)。
 # --no-install-recommends を付けない。日本語の抽出に要る poppler-data は recommends でしか入らない。
 RUN apt-get update \
-  && DEBIAN_FRONTEND=noninteractive apt-get install -y shellcheck tmux fontconfig fonts-noto-cjk fonts-inter fonts-crosextra-carlito libreoffice-impress libreoffice-calc poppler-utils parallel \
+  && DEBIAN_FRONTEND=noninteractive apt-get install -y shellcheck tmux fontconfig fonts-noto-cjk fonts-inter fonts-crosextra-carlito libreoffice-impress libreoffice-calc poppler-utils parallel build-essential cmake autoconf automake libtool zlib1g-dev \
   && rm -rf /var/lib/apt/lists/*
 
 # PPTX のフォント名を deb の実体へ寄せる。無いと PDF 変換でフォントが崩れる (#728)。

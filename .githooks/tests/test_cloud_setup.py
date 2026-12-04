@@ -118,7 +118,7 @@ def test_carries_over_node22_npmrc(tmp_path: Path, run_script: RunScript) -> Non
 
 @allure.title("切り替えた後に、node22 の bin の node が返す版を出力する")
 def test_prints_node_version_after_switch(tmp_path: Path, run_script: RunScript) -> None:
-    """node22 と node24 を持つディレクトリで `cloud-setup.sh` を実行するテストです。出力の最後の行に、node22 の bin の `node` が返す node24 の版を表示することを確認します。"""
+    """node22 と node24 を持つディレクトリで `cloud-setup.sh` を実行するテストです。標準エラー出力の最後の行に、node22 の bin の `node` が返す node24 の版を表示することを確認します。"""
     with allure.step("node22 と node24 を持つ /opt の代わりを作る"):
         opt = _fake_opt(tmp_path)
 
@@ -126,7 +126,7 @@ def test_prints_node_version_after_switch(tmp_path: Path, run_script: RunScript)
 
     with allure.step("出力の最後の行を確かめる"):
         assert result.returncode == 0, result.stderr
-        assert result.stdout.splitlines()[-1] == "cloud-setup: node v24.22.3"
+        assert result.stderr.splitlines()[-1] == "set: default Node v24.22.3"
 
 
 @allure.title("2 度実行しても、1 度目と同じリンクと npmrc のままで、終了コード 0 で終わる")
@@ -158,7 +158,7 @@ def test_skips_without_node24(tmp_path: Path, run_script: RunScript) -> None:
 
     with allure.step("終了コード・標準エラー出力・ファイルとリンクを確かめる"):
         assert result.returncode == 0
-        assert f"{opt}/node24/bin/node が無い" in result.stderr
+        assert f"warning: {opt}/node24/bin/node not found" in result.stderr
         assert _snapshot(opt) == before
 
 
@@ -175,5 +175,5 @@ def test_skips_without_node22(tmp_path: Path, run_script: RunScript) -> None:
 
     with allure.step("終了コード・標準エラー出力・ファイルとリンクを確かめる"):
         assert result.returncode == 0
-        assert f"{opt}/node22/bin が無い" in result.stderr
+        assert f"warning: {opt}/node22/bin not found" in result.stderr
         assert _snapshot(opt) == before
