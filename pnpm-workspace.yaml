@@ -7,6 +7,7 @@ minimumReleaseAge: 1440
 
 packages:
   - libs/interface-spec
+  - libs/ja-writing
   - libs/text-rules
   - libs/workflow-core
   - actions
