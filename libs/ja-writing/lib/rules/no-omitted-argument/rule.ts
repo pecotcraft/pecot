@@ -39,6 +39,14 @@ function trimSymbols(text: string): string {
   return text.replaceAll(/^[\p{P}\s]+|[\p{P}\s]+$/gu, '')
 }
 
+const UNPARSED = 'KNP could not parse this sentence. Check its noun-modifying clauses yourself.'
+
+// 格の一覧を「the ヲ-case argument」「the ガ- and ヲ-case arguments」の形にする
+export function casesOf(cases: readonly string[]): string {
+  const last = cases.at(-1) ?? ''
+  return cases.length > 1 ? `the ${cases.slice(0, -1).map(kase => `${kase}-`).join(', ')} and ${last}-case arguments` : `the ${last}-case argument`
+}
+
 function surfaceOf(tags: readonly Tag[]): string {
   return tags.map(tag => tag.surface).join('')
 }
@@ -65,7 +73,7 @@ export function createRule(analyzer: Readonly<Analyzer>): TextlintRuleModule {
         const rawOrigins = origins.map(position => target.origins.at(position) ?? target.range[0])
         const tags = parsed.get(index + 1)
         if (!tags) {
-          report(target.node, new RuleError('KNP が解析できなかった文です。この文の連体修飾節を確かめてください。', { padding: locator.range(target.range) }))
+          report(target.node, new RuleError(UNPARSED, { padding: locator.range(target.range) }))
           continue
         }
         const isAligned = surfaceOf(tags) === text
@@ -80,7 +88,7 @@ export function createRule(analyzer: Readonly<Analyzer>): TextlintRuleModule {
           const [start, end] = isAligned ? [rawOrigins.at(offset), rawOrigins.at(offset + phrase.length) ?? target.range[1]] : []
           const range: readonly [number, number] = start === undefined || end === undefined ? target.range : [start, end]
           const quoted = start === undefined ? phrase.normalize('NFKC') : getSource(target.node).slice(...range).replaceAll(/\s*\n\s*/gu, '')
-          const message = `連体修飾節「${trimSymbols(quoted)}」の動詞「${trimSymbols(omission.verb.normalize('NFKC'))}」の${omission.cases.join('・')}格が記載されていません。`
+          const message = `The noun-modifying clause "${trimSymbols(quoted)}" omits ${casesOf(omission.cases)} of the verb "${trimSymbols(omission.verb.normalize('NFKC'))}".`
           report(target.node, new RuleError(message, { padding: locator.range(range) }))
         }
       }

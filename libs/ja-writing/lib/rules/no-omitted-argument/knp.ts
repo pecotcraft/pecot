@@ -71,7 +71,7 @@ function run(command: string, commandArguments: readonly string[], input: string
     child.on('error', reject)
     child.on('close', (code) => {
       if (code === 0) resolve(Buffer.concat(out).toString('utf8'))
-      else reject(new Error(`${path.basename(command)} が終了コード ${String(code)} で終わりました: ${Buffer.concat(error).toString('utf8').trim()}`))
+      else reject(new Error(`${path.basename(command)} exited with code ${String(code)}: ${Buffer.concat(error).toString('utf8').trim()}`))
     })
     child.stdin.end(input)
   })

@@ -20,11 +20,11 @@ VERSION="jumanpp-2.0.0-rc4 knp-${KNP_COMMIT} dict-${DICT_LAYER}"
 DICT_CHECKED=(ebcf/cf.dat ebcf/cf.db ebcf/noun.dat ebcf/noun.db ebcf/case.db distsim/mi.db crf.model)
 
 if [ -f "$dest/.version" ] && [ "$(cat "$dest/.version")" = "$VERSION" ]; then
-    echo "knp: 導入済みです（$dest）。辞書を読み込みます"
+    echo "unchanged: KNP in $dest" >&2
     # 読み込まない辞書は、KNP が解析のたびにディスクから少しずつ読み、最初の解析が約 2 分かかる
     started=$SECONDS
     find "$dest/share/knp/dict" -type f -print0 | xargs -0 -P 8 -n 4 cat > /dev/null
-    echo "knp: [$((SECONDS - started)) 秒] 辞書を読み込みました"
+    echo "note: loaded the KNP dictionary into memory in $((SECONDS - started)) s" >&2
     exit 0
 fi
 
@@ -33,7 +33,7 @@ for tool in curl git cmake make c++ cc autoconf automake libtoolize uv sha256sum
     command -v "$tool" > /dev/null 2>&1 || missing+=("$tool")
 done
 if [ "${#missing[@]}" -gt 0 ]; then
-    echo "knp: 組み立てに要るコマンドがありません: ${missing[*]}" >&2
+    echo "error: missing commands to build KNP: ${missing[*]}" >&2
     exit 2
 fi
 
@@ -44,18 +44,17 @@ cleanup() {
     rm -rf "$work"
     if [ "$status" -ne 0 ]; then
         rm -rf "$dest"
-        echo "knp: 導入に失敗しました（終了コード $status）。途中の導入先を削除しました" >&2
+        echo "error: failed to install KNP (exit code $status); removed $dest" >&2
     fi
     exit "$status"
 }
 trap cleanup EXIT
 trap 'exit 2' INT TERM
 started=$SECONDS
-stamp() { echo "knp: [$((SECONDS - started)) 秒] $*"; }
 # 組み立ての出力はログに書き、失敗したときだけ末尾を示す
 failed() {
-    echo "knp: $1 の組み立てに失敗しました。ログの末尾は次のとおりです" >&2
-    tail -n 20 "$work/$2.log" | sed 's/^/knp:   /' >&2
+    echo "error: failed to build $1; the end of the build log follows" >&2
+    tail -n 20 "$work/$2.log" | sed 's/^/  /' >&2
     exit 2
 }
 
@@ -63,7 +62,7 @@ fetch_dict() {
     local token location chunk index first last sum pids=()
     token=$(curl -sSf "https://auth.docker.io/token?service=registry.docker.io&scope=repository:$DICT_REPOSITORY:pull" | sed -n 's/.*"token":"\([^"]*\)".*/\1/p')
     location=$(curl -sSf -o /dev/null -w %{redirect_url} -H "Authorization: Bearer $token" "https://registry-1.docker.io/v2/$DICT_REPOSITORY/blobs/$DICT_LAYER")
-    [ -n "$location" ] || { echo "knp: 辞書の層の取得先を得られません" >&2; return 2; }
+    [ -n "$location" ] || { echo "error: could not get the download URL of the dictionary layer" >&2; return 2; }
     chunk=$(( (DICT_SIZE + DICT_PARTS - 1) / DICT_PARTS ))
     : > "$work/layer.tar.gz"
     for index in $(seq 0 $((DICT_PARTS - 1))); do
@@ -82,13 +81,13 @@ fetch_dict() {
         | tar -x -C "$work/layer" --strip-components=5 usr/local/share/knp/dict
     wait $!
     read -r sum _ < "$work/layer.sha256"
-    [ "$sum" = "${DICT_LAYER#sha256:}" ] || { echo "knp: 辞書の層の sha256 が一致しません" >&2; return 2; }
+    [ "$sum" = "${DICT_LAYER#sha256:}" ] || { echo "error: sha256 mismatch: dictionary layer" >&2; return 2; }
     rm -f "$work/layer.tar.gz"
 }
 
 build_jumanpp() {
     curl -sSfL --retry 3 -o "$work/jumanpp.tar.xz" "$JUMANPP_URL"
-    echo "$JUMANPP_SHA256  $work/jumanpp.tar.xz" | sha256sum -c --quiet - || { echo "knp: Juman++ の sha256 が一致しません" >&2; return 2; }
+    echo "$JUMANPP_SHA256  $work/jumanpp.tar.xz" | sha256sum -c --quiet - || { echo "error: sha256 mismatch: Juman++ archive" >&2; return 2; }
     tar -C "$work" -xJf "$work/jumanpp.tar.xz"
     mkdir -p "$work/jumanpp-2.0.0-rc4/build"
     cd "$work/jumanpp-2.0.0-rc4/build"
@@ -120,12 +119,12 @@ build_knp > "$work/knp.log" 2>&1 &
 knp_pid=$!
 
 wait "$fetch_pid" || exit 2
-stamp "辞書を取得しました"
+dict_time=$((SECONDS - started))
 wait "$jumanpp_pid" || failed Juman++ jumanpp
-stamp "Juman++ を組み立てました"
+jumanpp_time=$((SECONDS - started))
 wait "$knp_pid" || failed KNP knp
-stamp "KNP を組み立てました"
+knp_time=$((SECONDS - started))
 
 mv "$work/layer" "$dest/share/knp/dict"
 printf '%s\n' "$VERSION" > "$dest/.version"
-stamp "導入しました（$dest）"
+echo "created: KNP in $dest ($((SECONDS - started)) s; dictionary ${dict_time} s, Juman++ ${jumanpp_time} s, KNP ${knp_time} s)" >&2

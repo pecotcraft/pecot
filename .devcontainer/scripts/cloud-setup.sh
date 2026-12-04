@@ -17,20 +17,20 @@ setup_resources() {
     if git clone -q --depth 1 --filter=blob:none --sparse --branch "$ref" https://github.com/pecotcraft/pecot.git "$checkout" \
         && git -C "$checkout" sparse-checkout set libs/ja-writing/scripts; then
         timeout --kill-after=10 270 bash "$checkout/libs/ja-writing/scripts/setup-resources.sh" || code=$?
-        [ "$code" -eq 0 ] || echo "cloud-setup: KNP を組み立てられませんでした（終了コード $code）。japanese-writing スキルが組み立てます" >&2
+        [ "$code" -eq 0 ] || echo "warning: could not build KNP (exit code $code); the japanese-writing skill builds it later" >&2
     else
-        echo "cloud-setup: $ref の libs/ja-writing/scripts を取得できないため、KNP を組み立てません" >&2
+        echo "warning: could not fetch libs/ja-writing/scripts at $ref; skipped building KNP" >&2
     fi
     rm -rf "$checkout"
 }
 
 if [ ! -x "$node24_bin/node" ]; then
-    echo "cloud-setup: $node24_bin/node が無いので、Node を切り替えません" >&2
+    echo "warning: $node24_bin/node not found; kept the default Node" >&2
     setup_resources "$@"
     exit 0
 fi
 if [ ! -d "$node22_bin" ]; then
-    echo "cloud-setup: $node22_bin が無いので、Node を切り替えません" >&2
+    echo "warning: $node22_bin not found; kept the default Node" >&2
     setup_resources "$@"
     exit 0
 fi
@@ -47,6 +47,6 @@ mkdir -p "$root/node24/etc"
     printf 'prefix=%s\n' "$root/node22"
 } > "$root/node24/etc/npmrc.tmp" && mv "$root/node24/etc/npmrc.tmp" "$root/node24/etc/npmrc"
 
-echo "cloud-setup: node $("$node22_bin/node" --version)"
+echo "set: default Node $("$node22_bin/node" --version)" >&2
 setup_resources "$@"
 exit 0

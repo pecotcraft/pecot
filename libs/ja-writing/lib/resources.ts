@@ -29,5 +29,5 @@ export function findResource(name: string, environment: Readonly<NodeJS.ProcessE
 
 // 資源が無いときに、規則が報告する文。どの規則も同じ形にする。
 export function missingMessage(label: string, name: string, environment: Readonly<NodeJS.ProcessEnv> = process.env): string {
-  return `${label} が導入されていないため、この規則で確かめられません。リポのルートで \`bash ${SETUP_SCRIPT} ${name}\` を実行してください（導入先: ${resourcePath(name, environment)}）。`
+  return `${label} is not installed, so this rule cannot check the document. Run \`bash ${SETUP_SCRIPT} ${name}\` at the repository root to install it in ${resourcePath(name, environment)}.`
 }

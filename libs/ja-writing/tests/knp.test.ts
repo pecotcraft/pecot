@@ -68,7 +68,7 @@ describe('runKnp', () => {
     await explains('KNP を動かす `runKnp` のテストです。KNP が失敗した場合に、終了コードと標準エラー出力の内容を含むエラーで終わることを確認します。')
     const root = await step('失敗する KNP を用意する', () => install('cat > /dev/null; echo broken >&2; exit 3'))
     await step('KNP を動かし、エラーを比べる', async () => {
-      await expect(runKnp(root, ['試す依頼'])).rejects.toThrow('knp が終了コード 3 で終わりました: broken')
+      await expect(runKnp(root, ['試す依頼'])).rejects.toThrow('knp exited with code 3: broken')
     })
   })
 })

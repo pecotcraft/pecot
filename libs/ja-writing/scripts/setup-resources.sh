@@ -18,7 +18,7 @@ pids=()
 for name in "${names[@]}"; do
     script="$here/resources/$name.sh"
     if [ ! -f "$script" ]; then
-        echo "setup-resources: 資源 $name はありません" >&2
+        echo "error: unknown resource: $name" >&2
         exit 2
     fi
     (

@@ -32,7 +32,7 @@ describe('resources', () => {
     await step('版の目印の無い資源を用意する', () => writeIn(knp, 'bin/knp', ''))
     stepSync('導入前の結果を比べる', () => {
       expect(findResource('knp', environment)).toBeUndefined()
-      expect(missingMessage('KNP', 'knp', environment)).toBe(`KNP が導入されていないため、この規則で確かめられません。リポのルートで \`bash libs/ja-writing/scripts/setup-resources.sh knp\` を実行してください（導入先: ${knp}）。`)
+      expect(missingMessage('KNP', 'knp', environment)).toBe(`KNP is not installed, so this rule cannot check the document. Run \`bash libs/ja-writing/scripts/setup-resources.sh knp\` at the repository root to install it in ${knp}.`)
     })
     await step('版の目印を書く', () => writeIn(knp, VERSION_FILE, '1\n'))
     stepSync('導入後の結果を比べる', () => {

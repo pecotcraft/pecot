@@ -4,7 +4,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest'
 import { step, stepSync } from '../../interface-spec/src/vitest/step.ts'
 import { rules, rulesConfig } from '../index.ts'
 import { missingMessage, VERSION_FILE } from '../lib/resources.ts'
-import { defaultAnalyzer, RESOURCE } from '../lib/rules/no-omitted-argument/rule.ts'
+import { casesOf, defaultAnalyzer, RESOURCE } from '../lib/rules/no-omitted-argument/rule.ts'
 import { explains } from './helpers/explains.ts'
 import { fixture, lintWith, recordedAnalyzer, recordedSentence } from './helpers/recorded.ts'
 import { temporaryDirectory, writeIn } from './helpers/temporary.ts'
@@ -24,10 +24,10 @@ describe('no-omitted-argument', () => {
     const result = await step('記録した解析結果で文書に規則を適用する', () => lintWith(recordedAnalyzer(), fixture('phrases.md')))
     stepSync('報告の位置と文言を比べる', () => {
       expect(result.messages.map(message => [message.loc.start.line, message.range, message.message])).toEqual([
-        [4, [30, 34], '連体修飾節「試す依頼」の動詞「試す」のヲ格が記載されていません。'],
-        [5, [37, 40], '連体修飾節「直す前」の動詞「直す」のヲ格が記載されていません。'],
-        [9, [74, 79], '連体修飾節「試す依頼」の動詞「試す」のヲ格が記載されていません。'],
-        [10, [85, 101], '連体修飾節「組み立てに使う `cmake`」の動詞「使う」のヲ格が記載されていません。'],
+        [4, [30, 34], 'The noun-modifying clause "試す依頼" omits the ヲ-case argument of the verb "試す".'],
+        [5, [37, 40], 'The noun-modifying clause "直す前" omits the ヲ-case argument of the verb "直す".'],
+        [9, [74, 79], 'The noun-modifying clause "試す依頼" omits the ヲ-case argument of the verb "試す".'],
+        [10, [85, 101], 'The noun-modifying clause "組み立てに使う `cmake`" omits the ヲ-case argument of the verb "使う".'],
       ])
     })
   })
@@ -57,8 +57,8 @@ describe('no-omitted-argument', () => {
     const result = await step('結果を返さない解析器で文書に規則を適用する', () => lintWith(recordedAnalyzer({ parse: () => Promise.resolve('') }), '前置き。試す依頼。\n'))
     stepSync('報告の位置と文言を比べる', () => {
       expect(result.messages.map(message => [message.range, message.message])).toEqual([
-        [[0, 4], 'KNP が解析できなかった文です。この文の連体修飾節を確かめてください。'],
-        [[4, 9], 'KNP が解析できなかった文です。この文の連体修飾節を確かめてください。'],
+        [[0, 4], 'KNP could not parse this sentence. Check its noun-modifying clauses yourself.'],
+        [[4, 9], 'KNP could not parse this sentence. Check its noun-modifying clauses yourself.'],
       ])
     })
   })
@@ -68,6 +68,17 @@ describe('no-omitted-argument', () => {
     const result = await step('別の文の解析結果を返す解析器で文書に規則を適用する', () => lintWith(recordedAnalyzer({ parse: parseAnotherSentence }), '試す依頼の件。\n'))
     stepSync('報告の位置を比べる', () => {
       expect(result.messages.map(message => message.range)).toEqual([[0, 7]])
+    })
+  })
+})
+
+describe('casesOf', () => {
+  it('省略された格の数に応じて、報告の文の格の句を単数と複数で書き分ける', async () => {
+    await explains('報告の文の格の句を作る `casesOf` のテストです。格が 1 つ・2 つ・3 つの場合に、英語の単数と複数の句を返すことを確認します。')
+    stepSync('格の句を比べる', () => {
+      expect(casesOf(['ヲ'])).toBe('the ヲ-case argument')
+      expect(casesOf(['ガ', 'ヲ'])).toBe('the ガ- and ヲ-case arguments')
+      expect(casesOf(['ガ', 'ヲ', 'ニ'])).toBe('the ガ-, ヲ- and ニ-case arguments')
     })
   })
 })
