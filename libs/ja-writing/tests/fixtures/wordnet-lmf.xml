@@ -1,0 +1,41 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE LexicalResource SYSTEM "http://globalwordnet.github.io/schemas/WN-LMF-1.1.dtd">
+<LexicalResource xmlns:dc="https://globalwordnet.github.io/schemas/dc/">
+  <Lexicon id="omw-ja" label="Japanese Wordnet" language="ja" email="test@example.com" license="wordnet" version="1.4">
+    <LexicalEntry id="omw-ja-確認-n">
+      <Lemma writtenForm="確認" partOfSpeech="n" />
+      <Sense id="omw-ja-確認-00000001-n" synset="omw-ja-00000001-n" />
+    </LexicalEntry>
+    <LexicalEntry id="omw-ja-確認-plus-する-v">
+      <Lemma writtenForm="確認+する" partOfSpeech="v" />
+      <Sense id="omw-ja-確認-plus-する-00000001-v" synset="omw-ja-00000001-v" />
+      <Sense id="omw-ja-確認-plus-する-00000002-v" synset="omw-ja-00000002-v" />
+    </LexicalEntry>
+    <LexicalEntry id="omw-ja-確かめる-v">
+      <Lemma writtenForm="確かめる" partOfSpeech="v" />
+      <Sense id="omw-ja-確かめる-00000003-v" synset="omw-ja-00000003-v" />
+      <Sense id="omw-ja-確かめる-00000001-v" synset="omw-ja-00000001-v" />
+    </LexicalEntry>
+    <LexicalEntry id="omw-ja-確かめる-2-v">
+      <Lemma writtenForm="確かめる" partOfSpeech="v" />
+      <Sense id="omw-ja-確かめる-2-00000003-v" synset="omw-ja-00000003-v" />
+      <Sense id="omw-ja-確かめる-2-00000004-v" synset="omw-ja-00000004-v" />
+    </LexicalEntry>
+    <Synset id="omw-ja-00000001-n" ili="i1" partOfSpeech="n" members="omw-ja-確認-00000001-n">
+      <Definition>確かだと認めること</Definition>
+    </Synset>
+    <Synset id="omw-ja-00000001-v" ili="i2" partOfSpeech="v" members="omw-ja-確かめる-00000001-v omw-ja-確認-plus-する-00000001-v">
+      <Definition>正しいかを調べる</Definition>
+      <Example>答えを確かめる</Example>
+    </Synset>
+    <Synset id="omw-ja-00000002-v" ili="i3" partOfSpeech="v" members="omw-ja-確認-plus-する-00000002-v">
+    </Synset>
+    <Synset id="omw-ja-00000003-v" ili="i4" partOfSpeech="v" members="omw-ja-確かめる-00000003-v omw-ja-確かめる-2-00000003-v">
+      <Definition>はっきりさせる</Definition>
+      <Definition>明らかにする</Definition>
+    </Synset>
+    <Synset id="omw-ja-00000004-v" ili="i5" partOfSpeech="v" members="omw-ja-確かめる-2-00000004-v">
+      <Definition>念を押す</Definition>
+    </Synset>
+  </Lexicon>
+</LexicalResource>

@@ -9,9 +9,9 @@ import type { Sentence } from '../../text/sentences.ts'
 import { openCaseFrames } from './case-frames.ts'
 import type { CaseFrames } from './case-frames.ts'
 import { detectOmissions } from './detect.ts'
-import { parseKnp, runKnp } from './knp.ts'
-import type { Tag } from './knp.ts'
-import { normalize } from './normalize.ts'
+import { parseKnp, sharedKnp } from '../../text/knp.ts'
+import type { Tag } from '../../text/knp.ts'
+import { normalize } from '../../text/normalize.ts'
 
 export const RESOURCE = 'knp'
 
@@ -26,7 +26,7 @@ export const defaultAnalyzer: Analyzer = {
   get root() {
     return findResource(RESOURCE)
   },
-  parse: runKnp,
+  parse: sharedKnp,
   caseFrames: root => openCaseFrames(path.join(root, 'share', 'knp', 'dict', 'ebcf')),
 }
 

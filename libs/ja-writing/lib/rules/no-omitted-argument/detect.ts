@@ -1,7 +1,7 @@
 // 連体修飾節の動詞の必要な格のうち、節の中の語と被修飾名詞のどちらも埋めていない格を求める。
 // 必要な格は京都大学格フレームの頻度で決め、節の語と被修飾名詞が埋めた格は KNP の格解析による。
 import type { CaseFrames, Frame } from './case-frames.ts'
-import type { Tag } from './knp.ts'
+import type { Tag } from '../../text/knp.ts'
 
 type CoreCase = 'ガ' | 'ヲ' | 'ニ'
 export const CORE_CASES: readonly CoreCase[] = ['ガ', 'ヲ', 'ニ']

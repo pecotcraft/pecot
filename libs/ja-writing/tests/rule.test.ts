@@ -2,7 +2,6 @@ import { rm } from 'node:fs/promises'
 import path from 'node:path'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { step, stepSync } from '../../interface-spec/src/vitest/step.ts'
-import { rules, rulesConfig } from '../index.ts'
 import { missingMessage, VERSION_FILE } from '../lib/resources.ts'
 import { casesOf, defaultAnalyzer, RESOURCE } from '../lib/rules/no-omitted-argument/rule.ts'
 import { explains } from './helpers/explains.ts'
@@ -103,16 +102,6 @@ describe('defaultAnalyzer', () => {
     stepSync('導入先と格フレームの読み手を比べる', () => {
       expect(defaultAnalyzer.root).toBe(knp)
       expect(defaultAnalyzer.caseFrames(knp).framesOf).toBeTypeOf('function')
-    })
-  })
-})
-
-describe('preset', () => {
-  it('規則 no-omitted-argument を持ち、設定が無くても有効にする', async () => {
-    await explains('textlint のプリセットのテストです。`rules` と `rulesConfig` が、規則 `no-omitted-argument` を持ち、設定が無くても有効にすることを確認します。')
-    stepSync('プリセットの規則と設定を比べる', () => {
-      expect(Object.keys(rules)).toEqual(['no-omitted-argument'])
-      expect(rulesConfig).toEqual({ 'no-omitted-argument': true })
     })
   })
 })

@@ -47,6 +47,7 @@ The noun-modifying clause "試す依頼" omits the ヲ-case argument of the verb
 次のときは、Step 3 の確認ができなかったことと、その理由を最後の応答に記載します。候補が無かったとは記載しません。
 
 - Step 1 の `setup-resources.sh` が 0 以外で終わった。理由は、出力の `error:` で始まる行にある（例: `error: missing commands to build KNP: cmake`）
+  - `error:` の行が日本語 WordNet のものだけのときは、KNP は導入できているため、この規則で確かめられる
 - textlint が `KNP is not installed, so this rule cannot check the document.` と報告した
 
 KNP の組み立ては、辞書の取得（3.2 GB）を含めて約 1 分 30 秒かかり、導入先に約 7.8 GB を使います。
