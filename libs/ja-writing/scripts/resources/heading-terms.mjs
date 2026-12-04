@@ -80,7 +80,7 @@ function markdown(content, labels, lines) {
     }
     const strong = /^\s*[-*]\s+\*\*(.+?)\*\*/u.exec(line)
     if (strong) addLabel(labels, strong[1])
-    for (const match of line.matchAll(/<h[1-6][^>]*>(.*?)<\/h[1-6]>/gu)) addLabel(labels, match[1].replaceAll(/<[^>]*>?/gu, ''))
+    for (const match of line.matchAll(/<h[1-6][^>]*>(.*?)<\/h[1-6]>/gu)) addLabel(labels, match[1].replaceAll(/<[^>]*>/gu, '').replaceAll(/[<>]/gu, ''))
     for (const match of line.matchAll(/<t[dh][^>]*>([^<]{1,20})<\/t[dh]>/gu)) addLabel(labels, match[1])
   }
 }
