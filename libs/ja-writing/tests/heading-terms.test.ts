@@ -37,7 +37,7 @@ function lintWith(source: Readonly<Source>, text: string): Promise<TextlintResul
 }
 
 describe('missingTermsOf', () => {
-  it('規則 2 の悪い例と造語の例は検出し、良い例は検出しない', async () => {
+  it('規則「項目名の造語」の悪い例と造語の例は検出し、良い例は検出しない', async () => {
     await explains('項目名を調べる `missingTermsOf` のテストです。Issue #1039 の 14 語のうち、規則の悪い例 5 語と Issue の造語の例 4 語だけが、一覧に無い語として返ることを確認します。14 語は `fixtures/issue-1039-terms.json` にあります。')
     const { bad, good } = issueTerms
     const results = await step('14 語を調べる', () => Promise.all([...bad, ...good].map(async name => [name, await missingTermsOf(name, TERMS)])))

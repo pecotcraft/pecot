@@ -1,7 +1,7 @@
 ---
 name: japanese-writing
 description: 日本語の文書を作成する手順。設計書・手順書・README・コミットメッセージ・Issue と PR の本文・コメント・SKILL.md を日本語で作成するときに、最初の文を書く前に使う。会話での応答には使わない。
-allowed-tools: Bash(bash libs/ja-writing/scripts/setup-resources.sh:*), Bash(pnpm exec textlint:*)
+allowed-tools: Bash(bash libs/ja-writing/scripts/setup-resources.sh:*), Bash(pnpm exec textlint:*), Bash(grep -F:*)
 ---
 
 # 日本語の文書の作成
