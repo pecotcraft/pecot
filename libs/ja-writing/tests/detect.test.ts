@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest'
 import { stepSync } from '../../interface-spec/src/vitest/step.ts'
 import type { CaseFrames, Frame } from '../lib/rules/no-omitted-argument/case-frames.ts'
 import { detectOmissions, requiredCases } from '../lib/rules/no-omitted-argument/detect.ts'
-import type { Tag } from '../lib/rules/no-omitted-argument/knp.ts'
+import type { Tag } from '../lib/text/knp.ts'
 import { explains } from './helpers/explains.ts'
 
 function frame(cases: Readonly<Record<string, readonly string[]>>): Frame {
@@ -15,7 +15,7 @@ function caseFrames(frames: Readonly<Record<string, Readonly<Record<string, Fram
 }
 
 function tag(dependency: number, surface: string, features: string): Tag {
-  return { dep: dependency, surface, features, contentLength: surface.length }
+  return { dep: dependency, surface, features, contentLength: surface.length, morphemes: [] }
 }
 
 const WRITE = { '書く/かく': { '書く/かく:動1': frame({ ガ: ['1:200'], ヲ: ['2:300', '7:5'], ニ: ['3:40'], デ: ['4:100'] }) } }

@@ -15,13 +15,14 @@ VM の既定の Node は 22 で、このリポの Node の下限に届きませ�
 - npm は global の置き場所と設定ファイルを、`node` の実体の位置から決める。スクリプトは `/opt/node22/etc/npmrc` の設定を `/opt/node24/etc/npmrc` に引き継ぎ、`prefix=/opt/node22` を書く。`npm install -g` の置き場所は PATH の上に戻る
 - 貼った本文はリポの外にあり、リポのファイルとずれてもテストでは見つけられない。スクリプトを変えたら、同じ変更で貼り直す
 
-続けて、japanese-writing スキルの textlint の規則（`libs/ja-writing`）が使う KNP を組み立てます。
+続けて、japanese-writing スキルの textlint の規則（`libs/ja-writing`）が使う KNP を組み立て、日本語 WordNet を導入します。
 
 - main の `libs/ja-writing/scripts/` を git の sparse checkout で取得し、`setup-resources.sh` を実行する。取得する ref は、環境変数 `PECOT_SETUP_RESOURCES_REF` で変えられる
 - 組み立ては約 1 分 30 秒（測った値は 90 秒）で、snapshot に約 7.8 GB が入る。導入先は `~/.cache/pecot/ja-writing/knp`
 - snapshot は Setup script が約 5 分で終わったときだけ残るため、270 秒で打ち切る。打ち切ったときと失敗したときは、理由を出して 0 で終わる。そのときは、スレッドで japanese-writing スキルを使うときに組み立てる
 - `setup-resources.sh` は、KNP と並行して、規則 `heading-terms` が項目名と比べる一覧も作る。作成は約 15 秒で、導入先は `~/.cache/pecot/ja-writing/heading-terms`（約 60 MB）。参照する文書は GitHub から取る
 - KNP の辞書は Docker Hub（`registry-1.docker.io`・`auth.docker.io`・`production.cloudfront.docker.com`）から取る。これらのホストは package manager の既定の一覧にあるので、**Network access** の **Allow package managers** を有効のままにする
+- 日本語 WordNet は、GitHub の release から omw-ja（約 4.3 MB）を取得し、`uv` で約 2 MB の索引を作成する。約 3 秒で完了し、導入先は `~/.cache/pecot/ja-writing/wordnet`
 
 ## プラグインをリポから読ませる
 

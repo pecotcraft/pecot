@@ -1,6 +1,6 @@
 # 文章規則（pecot-text-lint）から外すファイル。commit・push・pecot-visual のフックが、この一覧を読む。
 # 外すのは、生成物と逐語の記録、上流の文書の写し（speckit の配布物・aws-agent-rules.md・japanese-writing の references/rules.md）、spec-kit のテンプレートの形で書く specs/ だ。
-# ja-writing のテストの fixtures は、規則が検出する語の例を Issue から写したもの。
+# ja-writing のテストの fixtures は、規則が検出する語の例と解析の結果を写したもの。
 **/CHANGELOG.md
 plugins/pecot-workflow/cli/tests/parity/golden/**
 actions/*/dist/**

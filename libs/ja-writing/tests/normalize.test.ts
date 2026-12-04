@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { stepSync } from '../../interface-spec/src/vitest/step.ts'
-import { normalize } from '../lib/rules/no-omitted-argument/normalize.ts'
+import { normalize } from '../lib/text/normalize.ts'
 import { explains } from './helpers/explains.ts'
 
 describe('normalize', () => {

@@ -1,13 +1,13 @@
 import { rm } from 'node:fs/promises'
 import { afterEach, describe, expect, it } from 'vitest'
 import { step, stepSync } from '../../interface-spec/src/vitest/step.ts'
-import { knpInput, parseKnp, runKnp } from '../lib/rules/no-omitted-argument/knp.ts'
+import { knpInput, parseKnp, runKnp } from '../lib/text/knp.ts'
 import { explains } from './helpers/explains.ts'
 import { temporaryDirectory, writeIn } from './helpers/temporary.ts'
 
 describe('parseKnp', () => {
-  it('文ごとに、基本句の係り先・素性・表層・内容語の長さを読み、ERROR の文と基本句の無い文を除く', async () => {
-    await explains('KNP の出力を読む `parseKnp` のテストです。基本句ごとに係り先・素性・表層・内容語までの長さを読み、`ERROR` を含む文と基本句の存在しない文を返さないことを確認します。')
+  it('文ごとに、基本句の係り先・素性・表層・内容語の長さ・形態素を読み、ERROR の文と基本句の無い文を除く', async () => {
+    await explains('KNP の出力を読む `parseKnp` のテストです。基本句ごとに係り先・素性・表層・内容語までの長さと、形態素の表層・見出し・品詞を読み、`ERROR` を含む文と基本句の存在しない文を返さないことを確認します。')
     const output = [
       '# S-ID:1 KNP:5.0',
       '* 1D <連体修飾>',
@@ -26,8 +26,13 @@ describe('parseKnp', () => {
     const sentences = stepSync('KNP の出力を読む', () => parseKnp(output))
     stepSync('読んだ文と基本句を比べる', () => {
       expect(sentences).toEqual([{ id: 1, tags: [
-        { dep: 1, features: '<係:連格>', surface: '試す', contentLength: 2 },
-        { dep: -1, features: '<体言>', surface: '依頼の', contentLength: 2 },
+        { dep: 1, features: '<係:連格>', surface: '試す', contentLength: 2, morphemes: [
+          { surface: '試す', base: '試す', pos: '動詞', line: '試す ためす 試す 動詞 2 * 0 子音動詞サ行 5 基本形 2 NIL <内容語>' },
+        ] },
+        { dep: -1, features: '<体言>', surface: '依頼の', contentLength: 2, morphemes: [
+          { surface: '依頼', base: '依頼', pos: '名詞', line: '依頼 いらい 依頼 名詞 6 サ変名詞 2 * 0 * 0 NIL <内容語>' },
+          { surface: 'の', base: 'の', pos: '助詞', line: 'の の の 助詞 9 接続助詞 3 * 0 * 0 NIL <付属>' },
+        ] },
       ] }])
     })
   })
