@@ -30,4 +30,5 @@ Step 1 で起動した組み立てが終わるのを待ち、リポのルート�
 
 `@pecot/ja-writing/no-omitted-argument` の候補ごとに、[連体修飾節の項の省略の確かめ方](references/omitted-argument-check.md) に従って判定し、省略していれば項を追記する。
 `@pecot/ja-writing/no-polysemous-verb` の動詞ごとに、[多義的な動詞の判定の仕方](references/polysemous-verbs.md) に従って判定し、語義が定まらなければ置き換える。
-文書を修正したら、textlint をもう一度実行する。最後の応答に、候補と動詞ごとの行番号・語句・判定を並べる。
+文書を修正したら、textlint をもう一度実行する。
+最後の応答に、`no-omitted-argument` の候補ごとの行番号・語句・判定と、[多義的な動詞の判定の記録](references/polysemous-verbs.md#判定の記録) を並べる。

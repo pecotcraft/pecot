@@ -111,7 +111,7 @@ export function createRule(analyzer: Readonly<Analyzer>): TextlintRuleModule {
       const parsed = new Map(parseKnp(output).map(sentence => [sentence.id, sentence.tags]))
       const wordNet = analyzer.openWordNet(wordNetRoot)
       const source = getSource(document)
-      // 動詞ごとの最初の報告の行。2 件目からは、語義の一覧をこの行の報告に任せる
+      // 動詞と検索した見出しの組ごとの、最初の報告の行。2 件目からは、語義の一覧をこの行の報告に任せる
       const firstLines = new Map<string, number>()
       for (const [index, { target, text, origins }] of items.entries()) {
         const tags = parsed.get(index + 1)
@@ -128,10 +128,11 @@ export function createRule(analyzer: Readonly<Analyzer>): TextlintRuleModule {
           const [start, last] = isAligned ? [rawOrigins.at(verb.offset), rawOrigins.at(verb.offset + verb.length - 1)] : []
           const range: readonly [number, number] = start === undefined || last === undefined ? target.range : [start, last + 1]
           const head = headOf(verb.label, keys, senses.length)
-          const firstLine = firstLines.get(verb.label)
+          const first = [verb.label, ...keys].join('\n')
+          const firstLine = firstLines.get(first)
           let message: string
           if (firstLine === undefined) {
-            firstLines.set(verb.label, lineOf(source, target.node.range[0] + range[0]))
+            firstLines.set(first, lineOf(source, target.node.range[0] + range[0]))
             message = `${head}: ${sensesText(wordNet, senses, keys)}`
           }
           else {

@@ -17,9 +17,9 @@ import { temporaryDirectory, writeIn } from './helpers/temporary.ts'
 
 const SECOND = 'Its senses are listed in the report on line'
 
-// 記録の KNP の出力から、番号の文を取り出し、1 番の文にする
-function firstSentenceOf(name: string, id: number): string {
-  const block = fixture(name).split(/^(?=# S-ID:)/mu).find(item => item.startsWith(`# S-ID:${String(id)} `))
+// 境界の文の KNP の出力から、番号の文を取り出し、1 番の文にする
+function firstSentenceOf(id: number): string {
+  const block = fixture('verbs-boundary.knp').split(/^(?=# S-ID:)/mu).find(item => item.startsWith(`# S-ID:${String(id)} `))
   if (block === undefined) throw new Error(`記録に S-ID:${String(id)} がありません`)
   return block.replace(`# S-ID:${String(id)} `, '# S-ID:1 ')
 }
@@ -117,10 +117,26 @@ describe('no-polysemous-verb', () => {
 
   it('KNP の出力の語が元の文とそろわないときは、文全体の位置に報告する', async () => {
     await explains('規則 `no-polysemous-verb` のテストです。KNP の出力の語をつないだ文字列が元の文と一致しない場合に、文全体の位置へ報告することを確認します。')
-    const parse = vi.fn(() => Promise.resolve(firstSentenceOf('verbs-boundary.knp', 2)))
+    const parse = vi.fn(() => Promise.resolve(firstSentenceOf(2)))
     const result = await step('別の文の解析結果を返す解析器で文書に規則を適用する', () => lintPolysemous(polysemousAnalyzer('verbs.knp', { parse }), 'ログを見ていた件。\n'))
     stepSync('報告の位置を比べる', () => {
       expect(result.messages.map(message => message.range)).toEqual([[0, 9]])
+    })
+  })
+})
+
+describe('no-polysemous-verb の 2 件目の報告', () => {
+  it('同じ表記の動詞でも検索した見出しの組が異なると、2 件目にも語義の一覧を記載する', async () => {
+    await explains('規則 `no-polysemous-verb` のテストです。同じ「やめる」でも、KNP の代表表記の候補が文によって異なる場合に、2 件目の報告にも語義の一覧を記載することを確認します。')
+    const original = firstSentenceOf(4)
+    const narrowed = original.replace('# S-ID:1 ', '# S-ID:2 ').replace(/(<用言代表表記:止める\/やめる~テ形\+いる\/いる)[^>]*>/u, '$1>')
+    const parse = vi.fn(() => Promise.resolve(original + narrowed))
+    const result = await step('候補の異なる 2 文の解析結果で文書に規則を適用する', () => lintPolysemous(polysemousAnalyzer('verbs.knp', { parse }), '手順をやめている。\n\n手順をやめている。\n'))
+    stepSync('2 つの報告の文の先頭を比べる', () => {
+      expect(result.messages.map(message => message.message.split(': 1. ', 1)[0])).toEqual([
+        'The verb "やめる" has 19 senses in Japanese WordNet (entries: 止める, 辞める)',
+        'The verb "やめる" has 16 senses in Japanese WordNet (entry: 止める)',
+      ])
     })
   })
 })
