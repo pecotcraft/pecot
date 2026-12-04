@@ -26,6 +26,12 @@ function trimChars(text, chars) {
   return text.slice(start, end)
 }
 
+// 正規表現の置き換えで外すと、外した後にタグの形が残りうる（CodeQL の incomplete multi-character sanitization）
+function stripTags(html) {
+  const [head, ...rest] = html.split('<')
+  return head + rest.map(part => part.slice(part.indexOf('>') + 1 || part.length)).join('')
+}
+
 function cleanLabel(text) {
   let label = text.normalize('NFKC').trim()
   label = label.replace(/\{#.*?\}$/u, '').trim()
@@ -80,7 +86,7 @@ function markdown(content, labels, lines) {
     }
     const strong = /^\s*[-*]\s+\*\*(.+?)\*\*/u.exec(line)
     if (strong) addLabel(labels, strong[1])
-    for (const match of line.matchAll(/<h[1-6][^>]*>(.*?)<\/h[1-6]>/gu)) addLabel(labels, match[1].replaceAll(/<[^>]*>/gu, '').replaceAll(/[<>]/gu, ''))
+    for (const match of line.matchAll(/<h[1-6][^>]*>(.*?)<\/h[1-6]>/gu)) addLabel(labels, stripTags(match[1]))
     for (const match of line.matchAll(/<t[dh][^>]*>([^<]{1,20})<\/t[dh]>/gu)) addLabel(labels, match[1])
   }
 }
