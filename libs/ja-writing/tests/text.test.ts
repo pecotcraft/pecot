@@ -7,6 +7,14 @@ import { bunsetsuOf, tokensOf } from '../lib/text/tokens.ts'
 import { explains } from './helpers/explains.ts'
 import { parseMarkdown } from './helpers/markdown.ts'
 
+function lastCell(document: Readonly<TxtDocumentNode>): TxtParentNode {
+  const cell = document.children.find(node => node.type === 'Table')
+  const found = cell && 'children' in cell ? cell.children.at(-1) : undefined
+  const last = found && 'children' in found ? found.children.at(-1) : undefined
+  if (last === undefined || !('children' in last)) throw new Error('表のセルがありません')
+  return last
+}
+
 function firstParagraph(document: Readonly<TxtDocumentNode>): TxtParentNode {
   const paragraph = document.children.find(node => node.type === 'Paragraph')
   if (paragraph === undefined || !('children' in paragraph)) throw new Error('段落がありません')
@@ -22,6 +30,17 @@ describe('sentencesOf', () => {
       expect(sentences).toEqual([
         { text: `${CODE_MASK.repeat(4)} を実行する。`, range: [0, 13], origins: [0, 1, 2, 3, 6, 7, 8, 9, 10, 11, 12] },
         { text: '太字の文。', range: [16, 23], origins: [16, 17, 20, 21, 22] },
+      ])
+    })
+  })
+
+  it('表のセルのインラインコードも、バッククォートから数えた元の位置を返す', async () => {
+    await explains('文を取り出す `sentencesOf` のテストです。インラインコードを含む表のセルで、埋めた文字と文の範囲が、セルの中のバッククォートの位置から始まることを確認します。')
+    const document = await step('表を Markdown から作る', async () => parseMarkdown('| a |\n|---|\n| `ls` を使う |\n'))
+    const cell = stepSync('2 行目のセルを取り出す', () => lastCell(document))
+    stepSync('文と位置を比べる', () => {
+      expect(sentencesOf(cell)).toEqual([
+        { text: `${CODE_MASK.repeat(2)} を使う`, range: [2, 10], origins: [2, 3, 6, 7, 8, 9] },
       ])
     })
   })
