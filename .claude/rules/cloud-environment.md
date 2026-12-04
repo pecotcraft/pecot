@@ -21,7 +21,7 @@ VM の既定の Node は 22 で、このリポの Node の下限に届きませ�
 - 組み立ては約 1 分 30 秒（測った値は 90 秒）で、snapshot に約 7.8 GB が入る。導入先は `~/.cache/pecot/ja-writing/knp`
 - snapshot は Setup script が約 5 分で終わったときだけ残るため、270 秒で打ち切る。打ち切ったときと失敗したときは、理由を出して 0 で終わる。そのときは、スレッドで japanese-writing スキルを使うときに組み立てる
 - KNP の辞書は Docker Hub（`registry-1.docker.io`・`auth.docker.io`・`production.cloudfront.docker.com`）から取る。これらのホストは package manager の既定の一覧にあるので、**Network access** の **Allow package managers** を有効のままにする
-- 日本語 WordNet は、GitHub の release から omw-ja（約 4.3 MB）を取得し、約 3 秒で導入先の `~/.cache/pecot/ja-writing/wordnet` に約 2 MB の索引を作成する。索引の作成に `uv` を使う
+- 日本語 WordNet は、GitHub の release から omw-ja（約 4.3 MB）を取得し、`uv` で約 2 MB の索引を作成する。約 3 秒で完了し、導入先は `~/.cache/pecot/ja-writing/wordnet`
 
 ## プラグインをリポから読ませる
 

@@ -133,7 +133,11 @@ describe('sensesText', () => {
       synsets: { a: { definition: '目で知覚する', lemmas: ['見る', '確認+する', '眺める'] }, b: { definition: ' ', lemmas: ['見る'] } },
     })
     stepSync('語義の一覧の文を比べる', () => {
-      expect(sensesText(wordNet, ['a', 'b', 'x'], ['見る'])).toBe('1. 目で知覚する [synonyms: 眺める (1), 確認する (2)]; 2. (no definition) [synonyms: none]; 3. (no definition) [synonyms: none]')
+      expect(sensesText(wordNet, ['a', 'b', 'x'], ['見る']).split('; ')).toEqual([
+        '1. 目で知覚する [synonyms: 眺める (1), 確認する (2)]',
+        '2. (no definition) [synonyms: none]',
+        '3. (no definition) [synonyms: none]',
+      ])
     })
   })
 })

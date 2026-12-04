@@ -97,7 +97,7 @@ export async function runKnp(root: string, sentences: readonly string[]): Promis
 
 export type Parse = (root: string, sentences: readonly string[]) => Promise<string>
 
-// 同じ入力の解析を、実行中の 1 回にまとめる。textlint は全規則の DocumentExit を呼んでから待つため、
+// 同じ入力の解析を、動いている 1 回にまとめる。textlint は全規則の DocumentExit を呼んでから待つため、
 // 2 つの規則が同じ文書の同じ文を渡すと、KNP は 1 回だけ動く。
 export function shareParse(parse: Parse): Parse {
   const running = new Map<string, Promise<string>>()

@@ -11,3 +11,5 @@ libs/workflow-core/tests/python-output/**
 .claude/rules/aws-agent-rules.md
 specs/**
 .claude/skills/japanese-writing/references/rules.md
+libs/ja-writing/tests/fixtures/verbs.md
+libs/ja-writing/tests/fixtures/verbs-wordnet.json
