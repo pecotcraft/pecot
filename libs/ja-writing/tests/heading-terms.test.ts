@@ -10,6 +10,7 @@ import { createRule, defaultSource, RESOURCE } from '../lib/rules/heading-terms/
 import type { Source } from '../lib/rules/heading-terms/rule.ts'
 import { LABELS_FILE, openTerms, TEXT_FILE } from '../lib/rules/heading-terms/terms.ts'
 import type { Terms } from '../lib/rules/heading-terms/terms.ts'
+import issueTerms from './fixtures/issue-1039-terms.json' with { type: 'json' }
 import { explains } from './helpers/explains.ts'
 import { temporaryDirectory, writeIn } from './helpers/temporary.ts'
 
@@ -37,43 +38,27 @@ function lintWith(source: Readonly<Source>, text: string): Promise<TextlintResul
 
 describe('missingTermsOf', () => {
   it('規則 2 の悪い例と造語の例は検出し、良い例は検出しない', async () => {
-    await explains('項目名を調べる `missingTermsOf` のテストです。Issue #1039 の 14 語のうち、規則 2 の悪い例と「入口」「使う側」「読むところ」「全体の形」だけが、一覧に無い語として返ることを確認します。')
-    const bad = ['合否', '通った', '落ちた', '飛ばした', '落ちたケース', '入口', '使う側', '読むところ', '全体の形']
-    const good = ['状態', 'パス', '失敗', 'スキップ', '失敗したすべてのテスト']
+    await explains('項目名を調べる `missingTermsOf` のテストです。Issue #1039 の 14 語のうち、規則の悪い例 5 語と Issue の造語の例 4 語だけが、一覧に無い語として返ることを確認します。14 語は `fixtures/issue-1039-terms.json` にあります。')
+    const { bad, good } = issueTerms
     const results = await step('14 語を調べる', () => Promise.all([...bad, ...good].map(async name => [name, await missingTermsOf(name, TERMS)])))
     stepSync('一覧に無い語を比べる', () => {
-      expect(results).toEqual([
-        ['合否', ['合否']],
-        ['通った', ['通った']],
-        ['落ちた', ['落ちた']],
-        ['飛ばした', ['飛ばした']],
-        ['落ちたケース', ['落ちたケース']],
-        ['入口', ['入口']],
-        ['使う側', ['使う側']],
-        ['読むところ', ['読むところ']],
-        ['全体の形', ['全体の形']],
-        ['状態', []],
-        ['パス', []],
-        ['失敗', []],
-        ['スキップ', []],
-        ['失敗したすべてのテスト', []],
-      ])
+      expect(results).toEqual([...bad.map(name => [name, [name]]), ...good.map(name => [name, []])])
     })
   })
 
   it('先頭の番号を外し、コロンの前後を別の項目名として調べる', async () => {
     await explains('項目名を調べる `missingTermsOf` のテストです。先頭の番号を外し、「:」と「：」の前後を別々に調べ、英字だけの部分は調べないことを確認します。')
-    const results = await step('番号とコロンを含む項目名を調べる', () => Promise.all(['1. 状態: 失敗', '2.a 入口', 'Step 2：入口', 'README'].map(name => missingTermsOf(name, TERMS))))
+    const results = await step('番号とコロンを含む項目名を調べる', () => Promise.all(['1. 状態: 失敗', '2.a 使う側', 'Step 2：使う側', 'README'].map(name => missingTermsOf(name, TERMS))))
     stepSync('一覧に無い語を比べる', () => {
-      expect(results).toEqual([[], ['入口'], ['入口'], []])
+      expect(results).toEqual([[], ['使う側'], ['使う側'], []])
     })
   })
 
   it('複合語は、構成語がそれぞれ項目名の一覧にあれば検出しない', async () => {
     await explains('項目名を調べる `missingTermsOf` のテストです。名詞の続く複合語を 1 つの文節にまとめ、全体が一覧に無くても構成語がすべて一覧にあれば検出せず、無い構成語があれば複合語を返すことを確認します。')
-    const results = await step('2 つの複合語を調べる', () => Promise.all(['テスト状態', 'テスト入口'].map(name => missingTermsOf(name, TERMS))))
+    const results = await step('2 つの複合語を調べる', () => Promise.all(['テスト状態', 'テスト置き場'].map(name => missingTermsOf(name, TERMS))))
     stepSync('一覧に無い語を比べる', () => {
-      expect(results).toEqual([[], ['テスト入口']])
+      expect(results).toEqual([[], ['テスト置き場']])
     })
   })
 
@@ -113,7 +98,7 @@ describe('openTerms', () => {
     })
     const terms = stepSync('一覧を読む', () => openTerms(created))
     stepSync('3 つの一致を比べる', () => {
-      expect([terms.isLabel('状態'), terms.isLabel('テスト'), terms.inLabels('テスト'), terms.inLabels('入口')]).toEqual([true, false, true, false])
+      expect([terms.isLabel('状態'), terms.isLabel('テスト'), terms.inLabels('テスト'), terms.inLabels('置き場')]).toEqual([true, false, true, false])
       expect([terms.inText('クラスターを復元'), terms.inText('使う側')]).toEqual([true, false])
       expect(openTerms(created)).toBe(terms)
     })
@@ -127,7 +112,7 @@ describe('heading-terms', () => {
 
   it('一覧に無い語を含む見出しと表のセルと箇条書きの太字を、その位置に報告する', async () => {
     await explains('規則 `heading-terms` のテストです。見出し・表のセル・箇条書きの先頭の太字のうち、一覧に無い語を含むものだけを、その位置に報告し、段落の文は調べないことを確認します。')
-    const text = ['# 状態', '', '## 全体の形', '', '| 合否 | 状態 |', '|:---|:---|', '', '- **使う側**: 入口の説明', '- **失敗**: 失敗の説明', ''].join('\n')
+    const text = ['# 状態', '', '## 全体の形', '', '| 合否 | 状態 |', '|:---|:---|', '', '- **使う側**: 説明の文', '- **失敗**: 失敗の説明', ''].join('\n')
     const result = await step('文書に規則を適用する', () => lintWith({ root: '/terms', open: () => TERMS }, text))
     stepSync('報告の位置と文言を比べる', () => {
       expect(result.messages.map(message => [message.loc.start.line, message.range, message.message])).toEqual([
@@ -141,7 +126,7 @@ describe('heading-terms', () => {
   it('一覧が導入されていないと、導入の手順を文書全体に 1 回だけ報告する', async () => {
     await explains('規則 `heading-terms` のテストです。比べる先の一覧が導入されていない場合に、一覧を読まずに、導入のコマンドを示す文を 1 件だけ報告することを確認します。')
     const open = vi.fn(() => TERMS)
-    const result = await step('一覧の無い状態で文書に規則を適用する', () => lintWith({ root: undefined, open }, '# 合否\n\n## 入口\n'))
+    const result = await step('一覧の無い状態で文書に規則を適用する', () => lintWith({ root: undefined, open }, '# 合否\n\n## 使う側\n'))
     stepSync('報告の数と文言を比べる', () => {
       expect(open).not.toHaveBeenCalled()
       expect(result.messages.map(message => message.message)).toEqual([missingMessage('The reference list for item names', RESOURCE)])
@@ -151,7 +136,7 @@ describe('heading-terms', () => {
   it('項目名の無い文書では、一覧を読まずに何も報告しない', async () => {
     await explains('規則 `heading-terms` のテストです。段落だけの文書で、一覧を読まず、何も報告しないことを確認します。')
     const open = vi.fn(() => TERMS)
-    const result = await step('段落だけの文書に規則を適用する', () => lintWith({ root: undefined, open }, '入口の説明。\n'))
+    const result = await step('段落だけの文書に規則を適用する', () => lintWith({ root: undefined, open }, '説明の文。\n'))
     stepSync('報告が無いことを比べる', () => {
       expect(open).not.toHaveBeenCalled()
       expect(result.messages).toEqual([])

@@ -6,7 +6,7 @@ import type { Terms } from './terms.ts'
 const JAPANESE = /[\p{Script=Hiragana}\p{Script=Katakana}\p{Script=Han}]/u
 // eslint-disable-next-line security/detect-unsafe-regex -- 先頭に固定し、短い項目名にだけ使う
 const NUMBERING = /^\s*(?:\d+(?:\.[a-z\d]+)*\.?|[a-z]\.)\s+/u
-// 「の」「を」「が」で係る組は、サ変名詞と動詞に係るときに、助詞を替えた形も本文から探す
+// サ変名詞か動詞へ「の」「を」「が」で係る組は、助詞を替えた形も本文から探す
 const SWAPPABLE = new Set(['の', 'を', 'が'])
 
 interface Phrase {

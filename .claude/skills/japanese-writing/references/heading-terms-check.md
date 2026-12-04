@@ -53,13 +53,19 @@ The item name "落ちたケース" uses words not found in the reference documen
 grep -F 'テスト' "${XDG_CACHE_HOME:-$HOME/.cache}/pecot/ja-writing/heading-terms/labels.txt"
 ```
 
-テストレポートの項目名であれば、「合否」は「状態」に、「通った」は「パス」に、「落ちた」は「失敗」に、「飛ばした」は「スキップ」に、「落ちたケース」は「失敗したすべてのテスト」に置き換えます。
+テストレポートの項目名であれば、次のように置き換えます。
+
+- 「合否」は「状態」にする
+- 「通った」は「パス」にする
+- 「落ちた」は「失敗」にする
+- 「飛ばした」は「スキップ」にする
+- 「落ちたケース」は「失敗したすべてのテスト」にする
 
 人が書いた見出しでも、4 割前後が報告されます（Vue の文書の見出し 150 個で 43%）。報告された項目名は、自然に読める語でも置き換えます。
 
 ## 参照する文書を追加する
 
-項目名の語を使う分野の公式の日本語の文書（製品・プロジェクト・標準の開発元が公開する文書）が GitHub のリポジトリにあれば、`heading-terms-sources.json` の `sources` に追加します。各項目には、次のキーを記載します。
+項目名の語を使う分野の公式の日本語の文書が GitHub のリポジトリにあれば、`heading-terms-sources.json` の `sources` に追加します。公式の文書は、製品・プロジェクト・標準の開発元が公開する文書です。各項目には、次のキーを記載します。
 
 | キー | 値 |
 |---|---|
@@ -77,8 +83,8 @@ grep -F 'テスト' "${XDG_CACHE_HOME:-$HOME/.cache}/pecot/ja-writing/heading-te
 
 次のときは、項目名の確認ができなかったことと、その理由を最後の応答に記載します。報告が無かったとは記載しません。
 
-- Step 1 の `setup-resources.sh` が 0 以外で終わった。理由は、出力の `error:` で始まる行にある（例: `error: missing commands to build the reference lists for item names: git`）
-- textlint が `The reference list for item names is not installed, so this rule cannot check the document.` と報告した
+- Step 1 の `setup-resources.sh` が 0 以外で終わった。理由は、出力の `error:` で始まる行にある
+- textlint が、`The reference list for item names is not installed` で始まる文を報告した
 
 一覧の作成は、文書の取得を含めて約 15 秒かかり、導入先に約 60 MB を使います。
 導入先は `${XDG_CACHE_HOME:-~/.cache}/pecot/ja-writing/heading-terms` です。

@@ -252,6 +252,7 @@ _IGNORED_TEXT_PATHS = [
     ".claude/skills/speckit-notes.md",
     ".claude/rules/aws-agent-rules.md",
     "specs/026-pre-merge-test-env/spec.md",
+    "libs/ja-writing/tests/fixtures/issue-1039-terms.json",
 ]
 _KEPT_TEXT_PATHS = [
     "README.md",

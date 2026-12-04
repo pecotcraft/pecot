@@ -47,7 +47,7 @@ describe('sentencesOf', () => {
 })
 
 describe('itemNamesOf', () => {
-  it('見出しと表の列名と行名と箇条書きの先頭の太字を、項目名として返す', async () => {
+  it('見出し・表の列名と行名・箇条書きの先頭の太字を、項目名として返す', async () => {
     await explains('項目名を取り出す `itemNamesOf` のテストです。見出し・表の先頭の行のセル・2 行目からの先頭のセル・箇条書きの先頭の太字を返し、表のほかのセルと空の項目名と途中の太字を含めないことを確認します。')
     const document = await step('文書を Markdown から作る', () => parseMarkdown([
       '# 導入の手順',
