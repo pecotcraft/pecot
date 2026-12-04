@@ -47,13 +47,14 @@ describe('sentencesOf', () => {
 })
 
 describe('itemNamesOf', () => {
-  it('見出しと表のセルと箇条書きの先頭の太字を、項目名として返す', async () => {
-    await explains('項目名を取り出す `itemNamesOf` のテストです。見出し・表のセル・箇条書きの先頭の太字を返し、空の項目名と途中の太字を含めないことを確認します。')
+  it('見出し・表の列名と行名・箇条書きの先頭の太字を、項目名として返す', async () => {
+    await explains('項目名を取り出す `itemNamesOf` のテストです。見出し・表の先頭の行のセル・2 行目からの先頭のセル・箇条書きの先頭の太字を返し、表のほかのセルと空の項目名と途中の太字を含めないことを確認します。')
     const document = await step('文書を Markdown から作る', () => parseMarkdown([
       '# 導入の手順',
       '',
       '| 名前 | |',
       '|:---|:---|',
+      '| 行の名前 | 本文のセル |',
       '',
       '- **前提**: Node.js',
       '- 途中の**太字**',
@@ -64,6 +65,7 @@ describe('itemNamesOf', () => {
       expect(itemNamesOf(document).map(name => [name.kind, name.text])).toEqual([
         ['Header', '導入の手順'],
         ['TableCell', '名前'],
+        ['TableCell', '行の名前'],
         ['Strong', '前提'],
       ])
     })
