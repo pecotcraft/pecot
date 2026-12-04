@@ -209,7 +209,7 @@ describe('no-polysemous-verb の defaultAnalyzer', () => {
 })
 
 describe('preset', () => {
-  it('規則 no-omitted-argument と heading-terms と no-polysemous-verb を持ち、設定が無くても有効にする', async () => {
+  it('3 つの規則（no-omitted-argument・heading-terms・no-polysemous-verb）を持ち、設定が無くても有効にする', async () => {
     await explains('textlint のプリセットのテストです。`rules` と `rulesConfig` が、3 つの規則を持ち、設定が無くても有効にすることを確認します。')
     stepSync('プリセットの規則と設定を比べる', () => {
       expect(Object.keys(rules)).toEqual(['no-omitted-argument', 'heading-terms', 'no-polysemous-verb'])
