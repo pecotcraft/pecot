@@ -14,7 +14,7 @@ allowed-tools: Bash(bash libs/ja-writing/scripts/setup-resources.sh:*), Bash(pnp
 
 ### Step 1: 規則を読む
 
-リポのルートで `bash libs/ja-writing/scripts/setup-resources.sh` を、Bash の `run_in_background` で起動する。Step 3 で使う KNP を組み立てる。導入済みなら、すぐに終わる。
+リポのルートで `bash libs/ja-writing/scripts/setup-resources.sh` を、Bash の `run_in_background` で起動する。Step 3 で使う KNP を組み立てる。導入済みなら、KNP の辞書を読み込んで終わる。
 
 [Claude が日本語を書くときの規則](references/rules.md) を、最後まで読む。
 

@@ -20,7 +20,11 @@ VERSION="jumanpp-2.0.0-rc4 knp-${KNP_COMMIT} dict-${DICT_LAYER}"
 DICT_CHECKED=(ebcf/cf.dat ebcf/cf.db ebcf/noun.dat ebcf/noun.db ebcf/case.db distsim/mi.db crf.model)
 
 if [ -f "$dest/.version" ] && [ "$(cat "$dest/.version")" = "$VERSION" ]; then
-    echo "knp: 導入済みです（$dest）"
+    echo "knp: 導入済みです（$dest）。辞書を読み込みます"
+    # 読み込まない辞書は、KNP が解析のたびにディスクから少しずつ読み、最初の解析が約 2 分かかる
+    started=$SECONDS
+    find "$dest/share/knp/dict" -type f -print0 | xargs -0 -P 8 -n 4 cat > /dev/null
+    echo "knp: [$((SECONDS - started)) 秒] 辞書を読み込みました"
     exit 0
 fi
 
