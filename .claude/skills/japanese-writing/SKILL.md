@@ -1,7 +1,7 @@
 ---
 name: japanese-writing
 description: 日本語の文書を作成する手順。設計書・手順書・README・コミットメッセージ・Issue と PR の本文・コメント・SKILL.md を日本語で作成するときに、最初の文を書く前に使う。会話での応答には使わない。
-allowed-tools: Bash(bash libs/ja-writing/scripts/setup-resources.sh:*), Bash(pnpm exec textlint:*), Bash(grep -F:*), Bash(pnpm dlx skills add nanaism/yomiyasu:*)
+allowed-tools: Bash(bash libs/ja-writing/scripts/setup-resources.sh:*), Bash(pnpm exec textlint:*), Bash(grep -F:*), Bash(pnpm exec skills add nanaism/yomiyasu:*)
 ---
 
 # 日本語の文書の作成
@@ -19,7 +19,7 @@ allowed-tools: Bash(bash libs/ja-writing/scripts/setup-resources.sh:*), Bash(pnp
 次のコマンドも `run_in_background` で起動し、上流の既定のブランチの最新の yomiyasu を `.claude/skills/yomiyasu/` に取得する。
 
 ```bash
-pnpm dlx skills add nanaism/yomiyasu --skill yomiyasu -a claude-code --copy -y
+pnpm exec skills add nanaism/yomiyasu --skill yomiyasu -a claude-code --copy -y
 ```
 
 [Claude が日本語を書くときの規則](references/rules.md) を、最後まで読む。
@@ -46,10 +46,11 @@ Step 1 で起動した組み立てが終わるのを待ち、リポのルート�
 
 ### Step 4: yomiyasu で推敲する
 
-Step 1 の `pnpm dlx skills add` が完了するのを待つ。
+Step 1 の `pnpm exec skills add` が完了するのを待つ。
 取得に失敗したときは、前に取得した `.claude/skills/yomiyasu/` で推敲する。`.claude/skills/yomiyasu/` も無ければ推敲を省き、文書を yomiyasu で推敲できなかったことを最後の応答に記載する。
 
 Skill ツールで yomiyasu スキルを読み込み、Step 3 の処理を完了した文書のファイルを指定して推敲する。
+Skill ツールが `Unknown skill: yomiyasu` を返したときは、`.claude/skills/yomiyasu/SKILL.md` を Read ツールで読み、その手順で推敲する。
 yomiyasu は原文のファイルを書き換えず、最終稿を同じディレクトリに別の名前で保存する。最終稿のファイルで原文のファイルを上書きし、抜き書きのファイル（`<最終稿の名前>.material.txt`）も削除する。
 ファイルに保存しない文書は本文を yomiyasu で推敲し、yomiyasu が応答に出力した最終稿を使用する。コミットメッセージや、Write ツールの無い環境のコメントも、この方法で推敲する。
 
