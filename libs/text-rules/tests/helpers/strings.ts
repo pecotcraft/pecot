@@ -5,7 +5,7 @@ import { buildRules } from '../../lib/rules.js'
 import { redundantExpression } from './redundant-expression.js'
 
 // ja-no-redundant-expression が 1 件返す違反文。語は辞書から組み立てる。
-export const sentence = `${redundantExpression()}。`
+export const sentence = `${await redundantExpression()}。`
 
 export interface Hit {
   readonly ruleId: string

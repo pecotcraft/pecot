@@ -1,5 +1,7 @@
 import { createRequire } from 'node:module'
 
+import { lintText } from '../../lib/lint-text.js'
+
 const RULE_ID = 'ja-no-redundant-expression'
 const KATAKANA_TO_HIRAGANA = 0x60
 // dict2 の助詞の token は表層の値を持たないので、dict2 の _capture_to_expected が使う助詞を使う。
@@ -34,7 +36,8 @@ function dict2Tokens(): readonly unknown[] {
 }
 
 // 違反の文をソースに置かず、辞書の tokens から品詞で語を選んで組み立てる。
-export function redundantExpression(): string {
+// 組み立てた文は lintText に通し、規則の報告が 1 件だけ返ることをここで確かめる。
+export async function redundantExpression(): Promise<string> {
   const tokens = dict2Tokens()
   const verbs = tokens.filter(token => stringOf(token, 'pos') === '動詞')
   const verb = verbs.map(token => stringOf(token, 'surface_form')).find(form => form !== undefined)
@@ -43,5 +46,11 @@ export function redundantExpression(): string {
   if (verb === undefined || noun === undefined || possible === undefined || possible === verb) {
     throw new TypeError(`${RULE_ID} の辞書 dict2 の tokens から動詞・名詞・可能の動詞を選べません。辞書の変更を確認してください`)
   }
-  return verb + toHiragana(noun) + String.fromCodePoint(HIRAGANA_GA) + possible
+  const expression = verb + toHiragana(noun) + String.fromCodePoint(HIRAGANA_GA) + possible
+  const findings = await lintText(`${expression}。`, 'fragment')
+  const hits = findings.filter(finding => finding.ruleId === RULE_ID)
+  if (hits.length !== 1) {
+    throw new Error(`組み立てた文に ${RULE_ID} の報告が ${String(hits.length)} 件返りました（1 件のはず）。辞書 dict2 の変更を確認してください`)
+  }
+  return expression
 }
