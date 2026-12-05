@@ -16,6 +16,12 @@ allowed-tools: Bash(bash libs/ja-writing/scripts/setup-resources.sh:*), Bash(pnp
 
 リポのルートで `bash libs/ja-writing/scripts/setup-resources.sh` を、Bash の `run_in_background` で起動する。Step 3 で使う資源（KNP・日本語 WordNet・項目名と比べる一覧）を導入する。導入済みなら、KNP の辞書を読み込んで完了する。
 
+次のコマンドも `run_in_background` で起動し、上流の既定のブランチの最新の yomiyasu を `.claude/skills/yomiyasu/` に取得する。
+
+```bash
+pnpm dlx skills add nanaism/yomiyasu --skill yomiyasu -a claude-code --copy -y
+```
+
 [Claude が日本語を書くときの規則](references/rules.md) を、最後まで読む。
 
 ### Step 2: 文書を書く
@@ -40,12 +46,7 @@ Step 1 で起動した組み立てが終わるのを待ち、リポのルート�
 
 ### Step 4: yomiyasu で推敲する
 
-リポのルートで次のコマンドを実行し、上流の既定のブランチの最新の yomiyasu を `.claude/skills/yomiyasu/` に取得する。
-
-```bash
-pnpm dlx skills add nanaism/yomiyasu --skill yomiyasu -a claude-code --copy -y
-```
-
+Step 1 の `pnpm dlx skills add` が完了するのを待つ。
 取得に失敗したときは、前に取得した `.claude/skills/yomiyasu/` で推敲する。`.claude/skills/yomiyasu/` も無ければ推敲を省き、文書を yomiyasu で推敲できなかったことを最後の応答に記載する。
 
 Skill ツールで yomiyasu スキルを読み込み、Step 3 の処理を完了した文書のファイルを指定して推敲する。
