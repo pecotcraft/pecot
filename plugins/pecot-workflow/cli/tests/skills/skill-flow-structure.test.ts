@@ -16,7 +16,7 @@ import { pluginRoot, readPluginFile } from './_helpers/documents.js'
 const PARALLEL_SPAWN_NOTE = '1 メッセージ内の複数 `Agent` 呼び出しで spawn する。別メッセージで順に spawn すると直列になる。'
 const SERIAL_REASON_MARKER = '(直列の理由: ...)'
 const STEP_HEADING = /^### Step (\d+)[:：] ?(.+)$/u
-// マージされた後の片付けの手順を、同じ中身の references/after-merge.md で持つスキル
+// マージされた後の片付けの手順を、w-help の references/after-merge.md へのリンクで読ませるスキル
 const AFTER_MERGE_SKILLS = ['w-pr', 'w-active', 'w-quick', 'w-breakdown']
 
 interface Heading {
@@ -619,21 +619,21 @@ describe('w-handoff の手順', () => {
 })
 
 describe('マージされた後の片付け', () => {
-  const link = 'references/after-merge.md'
-  const text = readPluginFile(`skills/w-pr/${link}`)
+  const link = '../w-help/references/after-merge.md'
+  const text = readPluginFile('skills/w-help/references/after-merge.md')
 
-  it.for(AFTER_MERGE_SKILLS)('%s は、片付けの手順を自分の references/after-merge.md で参照させ、リンク先が存在する', async (skill) => {
-    await explains(`マージされた後の片付けの参照のテストです。\`${skill}\` の \`SKILL.md\` が、同じスキルの \`references/after-merge.md\` へのリンクを持ち、そのファイルが存在することを確認します。`)
-    await step('片付けの手順を自分の references/after-merge.md で参照していることを確かめる', () => {
+  it.for(AFTER_MERGE_SKILLS)('%s は、片付けの手順を w-help の references/after-merge.md で参照させ、リンク先が存在する', async (skill) => {
+    await explains(`マージされた後の片付けの参照のテストです。\`${skill}\` の \`SKILL.md\` が、\`w-help/references/after-merge.md\` へのリンクを持ち、そのファイルが存在することを確認します。`)
+    await step('片付けの手順を w-help の references/after-merge.md で参照していることを確かめる', () => {
       expect(readSkill(skill)).toContain(`](${link})`)
       expect(existsSync(path.join(pluginRoot, 'skills', skill, link))).toBe(true)
     })
   })
 
-  it.for(AFTER_MERGE_SKILLS.filter(skill => skill !== 'w-pr'))('%s の写しは、w-pr のものと中身が同じ', async (skill) => {
-    await explains(`\`${skill}\` の \`references/after-merge.md\` のテストです。\`w-pr\` の同じファイルと、内容が一致することを確認します。`)
-    await step('after-merge.md の写しが w-pr のものと同じことを確かめる', () => {
-      expect(readPluginFile(`skills/${skill}/${link}`)).toBe(text)
+  it.for(AFTER_MERGE_SKILLS)('%s は、after-merge.md の写しを自分の references に持たない', async (skill) => {
+    await explains(`\`${skill}\` のテストです。片付けの手順を 1 か所に書くため、スキルの下に \`references/after-merge.md\` の写しが無いことを確認します。`)
+    await step('スキルの下に after-merge.md の写しが無いことを確かめる', () => {
+      expect(existsSync(path.join(pluginRoot, 'skills', skill, 'references', 'after-merge.md'))).toBe(false)
     })
   })
 
@@ -666,7 +666,7 @@ describe('マージされた後の片付け', () => {
     await step('leftovers を、ブランチの切り替えの前に片付けの節で処理すると書いてあることを確かめる', () => {
       expect(leftovers).toBeGreaterThan(body.indexOf('`session_start` を使って'))
       expect(leftovers).toBeLessThan(body.indexOf('git checkout'))
-      expect(body).toContain('PR ごとに [マージされた後の片付け](references/after-merge.md) の「片付け」の節を行う。')
+      expect(body).toContain('PR ごとに [マージされた後の片付け](../w-help/references/after-merge.md) の「片付け」の節を行う。')
       for (const word of ['`cleanup`', 'merge-diff']) expect(body).not.toContain(word)
     })
   })

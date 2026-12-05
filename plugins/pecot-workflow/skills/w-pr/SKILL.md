@@ -302,7 +302,7 @@ Claude Code では、待ちが終わった通知を受けたら、Step 4 と同�
 
 | 出力 | 次の手順 |
 |---|---|
-| `MERGED` | [マージされた後の片付け](references/after-merge.md) に従って片付ける |
+| `MERGED` | [マージされた後の片付け](../w-help/references/after-merge.md) に従って片付ける |
 | `CLOSED` | マージされずに閉じられた旨を利用者に伝えて止まる。片付けない |
 | `CONFLICTING` | base とコンフリクトした。Step 4 に戻り、スタックし直すか base へ rebase してから CI とレビューの指摘に対応し、ここで待ち直す |
 | `CI_FAILED` | CI が通った後で、再実行や push により失敗した。Step 4 に戻り、落ちた check を直してから CI とレビューの指摘に対応し、ここで待ち直す |
