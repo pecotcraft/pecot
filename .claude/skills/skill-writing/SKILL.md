@@ -1,6 +1,6 @@
 ---
 name: skill-writing
-description: pecot のプラグイン（pecot-c・pecot-w・pecot-v）のスキルを作成・修正する手順。plugins/*/skills/ の SKILL.md と references を新しく作成するとき、書き直すとき、一部を修正するときに使う。スキルの見出し・文・description・references の分け方を決めるときや、スキルが期待どおりに動作しない原因を修正するときにも使う。
+description: pecot のプラグインのスキルを作成・修正する手順。plugins/*/skills/ の SKILL.md と references を新しく作成するとき、書き直すとき、一部を修正するときに使う。スキルの見出し・文・description・references の分け方を決めるときや、スキルが期待どおりに動作しない原因を修正するときにも使う。
 ---
 
 # pecot のスキルの作成
