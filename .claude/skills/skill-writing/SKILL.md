@@ -1,15 +1,11 @@
 ---
 name: skill-writing
-description: pecot のプラグイン（pecot-c・pecot-w・pecot-v）のスキルを作成・修正する手順。plugins/*/skills/ の SKILL.md と references を新しく作成するとき、書き直すとき、一部を修正するときに使う。スキルの見出し・文・description・references の分け方を決めるときや、スキルが期待どおりに動作しない原因を修正するときにも使う。
+description: pecot のプラグインのスキルを作成・修正する手順。plugins/*/skills/ の SKILL.md と references を新しく作成するとき、書き直すとき、一部を修正するときに使う。スキルの見出し・文・description・references の分け方を決めるときや、スキルが期待どおりに動作しない原因を修正するときにも使う。
 ---
 
 # pecot のスキルの作成
 
 **評価の作成→書き方の根拠と既存のスキルの確認→SKILL.md の作成→references の作成→文の推敲→子の Claude による評価と修正→テストの実行。**
-
-スキルを読む Claude は、pecot のツールとボードの決まりを知らない。Claude は description を常に読み、SKILL.md をスキルの使用時に読み、references をリンクに当たったときだけ読む。
-そのため SKILL.md には、スキルを使うたびに実行する手順を書き、references には、特定の場面でだけ要る決まりを書く。どちらにも、pecot に固有のことと、決まりの目的を書く。
-スキルを作成・修正した Claude は、文に書いていない前提を補って読む。文の抜けは、スキルを知らない子の Claude に使わせて見つける。
 
 ## 手順
 
@@ -48,7 +44,8 @@ Step の本文に収まらない決まり・ツールの手順・表・例を、
 
 ### Step 5: 文の推敲
 
-作成・修正した SKILL.md と references を、[文の決まり](references/wording.md) の節ごとに読み直して修正する。
+[Claude が日本語を書くときの規則](../japanese-writing/references/rules.md) を、最後まで読む。
+作成・修正した SKILL.md と references を、[文の決まり](references/wording.md) の節ごとと、その規則に照らして読み直し、修正する。
 
 ### Step 6: 子の Claude による評価と修正
 
