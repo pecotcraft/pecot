@@ -362,7 +362,7 @@ describe('w-review の手順', () => {
   })
 
   it('Step 4 は、投稿で終わる', async () => {
-    await explains('`w-review` の Step 4 のテストです。投稿した後は、採否を質問せず、コードの修正やスレッドの resolve を行わずに終了すると書かれていることを確認します。')
+    await explains('`w-review` の Step 4 のテストです。指摘を投稿したら終わり、このスキルの仕事が指摘の投稿までであると書かれていることを確認します。')
     await step('Step 4 は、投稿で終わることを確かめる', () => {
       expect(sectionBody(text, numberIndex(headings, 4))).toContain('投稿したら終わる。このスキルの仕事は、指摘の投稿までとする。')
     })
@@ -438,11 +438,12 @@ describe('w-pr の手順', () => {
     })
   })
 
-  it('Step 5 の CUJ の再実行は、main が CUJ の流し方の参照に従って流し、サブエージェントに渡さない', async () => {
-    await explains('`w-pr` の Step 5 のテストです。CUJ の再実行は `main` が `cuj-run.md` に従って行い、サブエージェントには任せないと書かれていることを確認します。')
+  it('Step 5 の CUJ の再実行は、main だけが CUJ の流し方の参照に従って流し直す', async () => {
+    await explains('`w-pr` の Step 5 のテストです。CUJ の再実行は `main` が `cuj-run.md` に従って行い、流し直しを `main` だけが行うと書かれていることを確認します。')
     const body = await step('Step 5 の本文を取り出す', () => sectionBody(text, numberIndex(headings, 5)))
-    await step('Step 5 の CUJ の再実行は、main が CUJ の流し方の参照に従って流し、サブエージェントに渡さないことを確かめる', () => {
+    await step('Step 5 の CUJ の再実行は、main だけが CUJ の流し方の参照に従って流し直すことを確かめる', () => {
       expect(body).toContain('main が [CUJ の流し方](../w-help/references/cuj-run.md) に従って流し直す。')
+      expect(body).toContain('CUJ の流し直しは main だけが行う。')
     })
   })
 
@@ -608,9 +609,9 @@ describe('w-handoff の手順', () => {
     })
   })
 
-  it('w-handoff は、ファイルを書き換えず、Issue を閉じず、ブランチも消さない', async () => {
-    await explains('`w-handoff` の `SKILL.md` のテストです。`session_finish` や `branch_delete` が含まれず、Epic と後続へのコメントだけを書くと記載されていることを確認します。')
-    await step('w-handoff は、ファイルを書き換えず、Issue を閉じず、ブランチも消さないことを確かめる', () => {
+  it('w-handoff は、片付けのツールを持たず、Epic と後続へのコメントだけを書く', async () => {
+    await explains('`w-handoff` の `SKILL.md` のテストです。`session_finish`・`branch_delete`・`Write`・`AskUserQuestion` が含まれず、Epic と後続へのコメントだけを書くと記載されていることを確認します。')
+    await step('w-handoff は、片付けのツールを持たず、Epic と後続へのコメントだけを書くことを確かめる', () => {
       for (const word of ['session_finish', 'branch_delete', 'Write', 'AskUserQuestion']) expect(text).not.toContain(word)
       expect(text).toContain('このスキルは、Epic と後続へのコメントだけを書く。')
     })
