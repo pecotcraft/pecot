@@ -50,13 +50,14 @@ Step 1 の `pnpm exec skills add` が完了するのを待つ。
 取得に失敗したときは、前に取得した `.claude/skills/yomiyasu/` で推敲する。`.claude/skills/yomiyasu/` も無ければ推敲を省き、文書を yomiyasu で推敲できなかったことを最後の応答に記載する。
 
 Skill ツールで yomiyasu スキルを読み込み、Step 3 の処理を完了した文書のファイルを指定して推敲する。
+最終稿を作成するときに、[Claude が日本語を書くときの規則](references/rules.md) と yomiyasu の書き換えの案が食い違う箇所では、規則に従う。
 Skill ツールが `Unknown skill: yomiyasu` を返したときは、`.claude/skills/yomiyasu/SKILL.md` を Read ツールで読み、その手順で推敲する。
 yomiyasu は原文のファイルを書き換えず、最終稿を同じディレクトリに別の名前で保存する。最終稿のファイルで原文のファイルを上書きし、抜き書きのファイル（`<最終稿の名前>.material.txt`）も削除する。
 ファイルに保存しない文書は本文を yomiyasu で推敲し、yomiyasu が応答に出力した最終稿を使用する。コミットメッセージや、Write ツールの無い環境のコメントも、この方法で推敲する。
 
-[Claude が日本語を書くときの規則](references/rules.md) と yomiyasu の推敲が食い違う箇所では、規則に従う。
+yomiyasu の verify が完了したら、最終稿を完成した文書とし、最後の応答の作成に進む。verify の後に実行する作業は、最後の応答の作成だけにする。
 
-最後の応答に、Step 3 で処理した textlint の報告から次の 3 つを並べる。
+最後の応答に、Step 3 で処理した textlint の報告から次の 3 つを並べる。行番号と列には、文書を yomiyasu で推敲する前の位置を記載する。
 
 - `no-omitted-argument` の候補ごとの行番号・語句・判定
 - [多義的な動詞の判定の記録](references/polysemous-verbs.md#判定の記録)
