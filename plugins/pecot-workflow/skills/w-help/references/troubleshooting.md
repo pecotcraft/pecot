@@ -20,7 +20,7 @@ github-ops の operation が `github-auth` で止まったときは、「github-
 
 ## 旧形式のボードを移行する
 
-`board_show` か、ボードを自動で修復するワークフローのログが warning を出したときに行う。warning は旧い名前の進行の欄と、pecot が使わないフィールド（`pecot-priority`・`pecot-size`）を知らせる。
+`board_show` か、「ボードを自動で修正するワークフロー」のログが warning を出したときに行う。warning は旧い名前の進行の欄と、pecot が使わないフィールド（`pecot-priority`・`pecot-size`）を知らせる。
 
 1. [ボードのフィールドを追加・修正する](#ボードのフィールドを追加修正する) の手順で、名前を移行する
 2. `project_check` の結果の `deletable` に名前があれば、その名前を示し、削除してよいかを決定のカードで聞く。削除すると、各 Item のそのフィールドの値も消え、戻せない

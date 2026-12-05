@@ -113,7 +113,7 @@ node <このスキルの base directory>/scripts/board-url.cjs
 
 Step 2 で `Lanes` のビューを作成したときは、`project-view` の結果の `url` を提示し、領域ごとのレーンでボードを閲覧できることを伝える。
 
-head ブランチの削除は GitHub の「head ブランチを自動で削除する」の設定に任せる。
+head ブランチの削除は GitHub の「head ブランチを自動で消す」の設定に任せる。
 
 1. github-ops の `repo-settings` を起動し、結果の `delete_branch_on_merge` を読む。読むのは、現在のリポジトリの設定だけになる
 2. `false` なら、利用者に設定を頼む。手順は次のとおり
@@ -121,7 +121,7 @@ head ブランチの削除は GitHub の「head ブランチを自動で削除�
    2. 「General」の「Pull Requests」の節で、「Automatically delete head branches」に印を付ける
 3. 開発ブランチとリリースブランチが別のリポでは、開発ブランチの削除を、ブランチの保護か ruleset で禁止するよう添える。リリース PR の head は開発ブランチ自体なので、禁止しないとマージで消える
 
-### Step 5: 自動レビューを入れる（任意）
+### Step 5: 自動レビューを導入する（任意）
 
 PR を作成すると GitHub Actions の上で w-review のレビューを回すワークフローを、現在のリポジトリに導入するかを決める。
 
