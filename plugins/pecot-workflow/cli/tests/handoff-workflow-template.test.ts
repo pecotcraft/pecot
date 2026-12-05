@@ -384,17 +384,17 @@ describe('引き継ぎの導入の説明', () => {
 
   it('許可するツールと拒否するツールが、説明の「権限」の表に記載されている', async () => {
     await explains('引き継ぎの導入の説明の、「権限」の表のテストです。雛形が許可するツールと拒否するツールが、それぞれの行にすべて記載されていることを確認します。')
-    const { allowedRow, deniedRow } = stepSync('許すツールと拒むツールの行を読む', () => ({ allowedRow: tableRow('許すツール'), deniedRow: tableRow('拒むツール') }))
+    const { allowedRow, deniedRow } = stepSync('許可するツールと拒否するツールの行を読む', () => ({ allowedRow: tableRow('許可するツール'), deniedRow: tableRow('拒否するツール') }))
     stepSync('許可するツールが行に記載されていることを比べる', () => {
       for (const tool of toolList('--allowedTools')) {
         const shown = tool.replace(pecot, '').replace(/^Bash\((.*):\*\)$/, '$1')
-        expect(allowedRow, `${tool} が許すツールの行に無い`).toContain(`\`${shown}\``)
+        expect(allowedRow, `${tool} が許可するツールの行に無い`).toContain(`\`${shown}\``)
       }
     })
     stepSync('拒否するツールが行に記載されていることを比べる', () => {
       for (const tool of toolList('--disallowedTools')) {
         const shown = tool === 'Read(//proc/**)' ? '/proc' : tool.replace(/^Bash\((.*):\*\)$/, '$1')
-        expect(deniedRow, `${tool} が拒むツールの行に無い`).toContain(`\`${shown}\``)
+        expect(deniedRow, `${tool} が拒否するツールの行に無い`).toContain(`\`${shown}\``)
       }
     })
   })

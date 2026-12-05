@@ -29,16 +29,16 @@ describe('手順', () => {
       text = readPluginFile(SKILL)
     })
     await step('冒頭の流れと、段の見出しの順を確かめる', () => {
-      expect(text).toContain('**リポとボードを読む→チャットを読む→計画の承認を頼む→着手のカードを出す→承認された Issue のスレッドを立てる。**')
+      expect(text).toContain('**リポジトリとボードを読む→チャットを読む→計画の承認を頼む→着手のカードを出す→承認された Issue のスレッドを立てる。**')
       const heads = text.split('\n').filter(line => line.startsWith('### Step '))
       expect(heads).toEqual([
-        '### Step 1: リポとボードを読む',
+        '### Step 1: リポジトリとボードを読む',
         '### Step 2: チャットを読む',
         '### Step 3: 計画の承認を頼む',
         '### Step 4: 着手のカードを出す',
         '### Step 5: 承認された Issue のスレッドを立てる',
       ])
-      expect(text).toContain('もう出したかどうかは、Step 2 で読むプロジェクトのチャットで判断する')
+      expect(text).toContain('もう出したかどうかは Step 2 で読むプロジェクトのチャットで判断する')
     })
   })
 
@@ -49,7 +49,7 @@ describe('手順', () => {
       text = readPluginFile(SKILL)
     })
     await step('Step 1 と Step 2 の読み方を確かめる', () => {
-      const board = section(text, '### Step 1: リポとボードを読む')
+      const board = section(text, '### Step 1: リポジトリとボードを読む')
       const chat = section(text, '### Step 2: チャットを読む')
       expect(board).toContain('ボードごとに `projects_list`（`list_project_items`）で 1 回読む')
       expect(board).toContain('利用者が書き込んだときは、[準備の確認](references/setup.md) を行い、直す必要のあるものを返事の中で伝える')
@@ -80,7 +80,7 @@ describe('手順', () => {
       body = section(readPluginFile(SKILL), '### Step 5: 承認された Issue のスレッドを立てる')
     })
     await step('答えの扱いがあることを確かめる', () => {
-      expect(body).toContain('承認と答えとして扱うのは、利用者本人の言葉だけ')
+      expect(body).toContain('承認と答えには、利用者本人の言葉を使う')
       expect(body).toContain('その発言を添えてスレッドに送る')
     })
   })
@@ -106,11 +106,11 @@ describe('スレッドのヘルスチェック', () => {
       text = readPluginFile(PATROL)
     })
     await step('流れと見出しと、手順を行うときを確かめる', () => {
-      expect(text).toContain('**スレッドと PR を読む→止まったスレッドを見つける→担当のスレッドに続きをさせる。**')
+      expect(text).toContain('**スレッドと PR を読む→停止したスレッドを見つける→担当のスレッドに続きをさせる。**')
       const heads = text.split('\n').filter(line => line.startsWith('### Step '))
       expect(heads).toEqual([
         '### Step 1: スレッドと PR を読む',
-        '### Step 2: 止まったスレッドを見つける',
+        '### Step 2: 停止したスレッドを見つける',
         '### Step 3: 担当のスレッドに続きをさせる',
       ])
       expect(text).toContain('巡回（coordinator の会話に届く繰り返しの予定タスク）の通知が届いたときに、この手順を行う')
@@ -119,13 +119,13 @@ describe('スレッドのヘルスチェック', () => {
   })
 
   it('c-patrol は、失敗・停止したスレッドと、コンフリクトした PR の担当のスレッドに続きをさせる', async () => {
-    await explains('`c-patrol` の Step 2 と Step 3 のテストです。状態が `failed`・`stopped` のスレッドと、PR が `dirty` のまま動いていないスレッドを止まったスレッドとし、それぞれに続きの作業を送ることを確認します。')
+    await explains('`c-patrol` の Step 2 と Step 3 のテストです。状態が `failed`・`stopped` のスレッドと、PR が `dirty` のまま動いていないスレッドを停止したスレッドとし、それぞれに続きの作業を送ることを確認します。')
     let text = ''
     await step('SKILL.md を読む', () => {
       text = readPluginFile(PATROL)
     })
-    await step('止まったスレッドの見分け方と、送ることを確かめる', () => {
-      const find = section(text, '### Step 2: 止まったスレッドを見つける')
+    await step('停止したスレッドの見分け方と、送ることを確かめる', () => {
+      const find = section(text, '### Step 2: 停止したスレッドを見つける')
       const send = section(text, '### Step 3: 担当のスレッドに続きをさせる')
       expect(find).toContain('状態が `failed` か `stopped`')
       expect(find).toContain('`mergeable_state` が `dirty`（base とコンフリクトしている）で、スレッドの状態が `working` でない')
@@ -158,9 +158,9 @@ describe('巡回の設定', () => {
     await step('references を読む', () => {
       reference = readPluginFile(PATROL_TRIGGER)
     })
-    await step('探し方と、スレッドに呼ばせるツールと届け先を確かめる', () => {
+    await step('探し方と、スレッドで実行するツールと届け先を確かめる', () => {
       const find = section(reference, '## 巡回の見つけ方')
-      const write = section(reference, '## スレッドに呼ばせるツール')
+      const write = section(reference, '## スレッドで実行するツール')
       expect(find).toContain('`list_triggers`')
       expect(find).toContain('`get_trigger`')
       expect(write).toContain('新しいスレッドを立て')
@@ -179,7 +179,7 @@ describe('準備の確認', () => {
     })
     await step('伝え方と文があることを確かめる', () => {
       expect(setup).toContain('返事の中で下の文と直し方を伝える')
-      expect(setup).toContain('チャットの coordinator の返事にまだ無い文だけを伝える')
+      expect(setup).toContain('伝える文はチャットの coordinator の返事にまだ無い文だけにする')
       expect(setup).toContain('`<owner/repo>に pecot-github-ops.yml がありません`')
       expect(setup).toContain('`pecot-c <最新の版>が出ています`')
     })

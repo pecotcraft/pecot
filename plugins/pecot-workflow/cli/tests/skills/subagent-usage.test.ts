@@ -26,8 +26,8 @@ describe('subagent-usage.md', () => {
   })
 
   it('起こす箇所の表は、スキルが起こすエージェントの行をすべて持つ', async () => {
-    await explains('「スキルがサブエージェントを起こす箇所」の表のテストです。`w-plan-reviewer`・`w-implementer`・`v-diagram-creator` の行が表に含まれることを確認します。')
-    const agents = stepSync('起こす箇所の表を読み、エージェントの列を集める', () => section('スキルがサブエージェントを起こす箇所')
+    await explains('「スキルがサブエージェントを起動する箇所」の表のテストです。`w-plan-reviewer`・`w-implementer`・`v-diagram-creator` の行が表に含まれることを確認します。')
+    const agents = stepSync('起こす箇所の表を読み、エージェントの列を集める', () => section('スキルがサブエージェントを起動する箇所')
       .split('\n')
       .filter(line => line.startsWith('|'))
       .map(line => line.split('|', 3)[2]?.trim() ?? ''))

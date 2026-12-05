@@ -31,7 +31,7 @@ include-custom-instructions: true
 ### ステップ1: スタイルリファレンスを読む
 
 プロンプトで指定されたスタイルリファレンスを読む。
-プロンプトに DESIGN.md のパスが渡されていればそのまま使う。スタイル名だけが渡された場合は、表でパスに解決する。表は `${CLAUDE_PLUGIN_ROOT}/skills/v-drawio/SKILL.md`「用途別スタイルリファレンス」にある。
+プロンプトに DESIGN.md のパスが渡されていればそのまま使う。スタイル名だけが渡された場合は、表でパスに解決する。表は `${CLAUDE_PLUGIN_ROOT}/skills/v-drawio/SKILL.md` の Step 1 にある。
 `references/` 配下は階層が一定でないため、スタイル名からパスを組み立てない。
 
 ```bash
@@ -49,9 +49,9 @@ cat references/architecture/aws/DESIGN.md   # 解決したパスの例
 
 スタイルリファレンスに従い、drawio XMLを生成して指定された出力パスに保存する。
 
-XML基本構造は `${CLAUDE_PLUGIN_ROOT}/skills/v-drawio/SKILL.md`「XML基本構造」セクションを参照。
+XML の基本構造は `references/xml-structure.md` を読む。
 
-アイコンを使う場合はカタログから選定:
+アイコンを使う場合は、次のコマンドでカタログから選ぶ。
 
 ```bash
 ls "${CLAUDE_PLUGIN_ROOT}/assets/drawio-icons/"
@@ -68,7 +68,7 @@ ls "${CLAUDE_PLUGIN_ROOT}/assets/drawio-icons/{Category}/"
 - `out_path`: ステップ 2 で保存した `.drawio` ファイルのフルネームに `.html` を足した絶対パス（例: `diagram.drawio` → `diagram.drawio.html`）
 - `theme`: 図を talk-dir の `public/` の下に置くときは、渡さない。図の位置からテーマが決まる。talk-dir の外に置くスライド用の図（v-slidev から頼まれた「表示サイズ」のある図）だけ、talk-dir のパスを渡す
 
-図のセルの `fontFamily` は、宣言の `fonts.body`、`eastAsian`（`body` に無ければ）、末尾の `sans-serif` の順に書く。
+図のセルの `fontFamily` は宣言の `fonts.body`、`eastAsian`（`body` に無ければ）、末尾の `sans-serif` の順に書く。
 書式は `fontFamily=<body の書体>, <eastAsian>, sans-serif` です。
 例は `fontFamily=Test Sans, Test Sans JP, sans-serif` です。
 宣言が無いときは `fontFamily=sans-serif` だけを書く。
@@ -79,14 +79,14 @@ PNG は diagrams.net の viewer で、テーマの宣言の書体を読み込ん
 draw.io 公式の「XML 埋め込み PNG (`.drawio.png`)」形式になっている。draw.io で開けば、ダイアグラムとして再編集できる。ただし埋め込まれるのは `icon://` を data URI に展開した解決後の XML になる。編集は `.drawio` 側で行う（PNG を直接編集しても `.drawio` からの再生成に反映されず枝分かれする）。
 
 `drawio_create` が文章規則の違反で止まったときは、HTML と PNG のどちらも書き出されていない。
-`violations[].item` の `mxCell id="..."` が、直すセルを名指しする。そのセルの `value` を言い換える。
-`<object>` や `<UserObject>` で包んだセルは、包んだ側の `label` を言い換える。`html=1` のセルは、タグを除いた文言で判定される。
+`violations[].item` の `mxCell id="..."` が直すセルを名指しする。そのセルの `value` を言い換える。
+`<object>` や `<UserObject>` で包んだセルは包んだ側の `label` を言い換える。`html=1` のセルはタグを除いた文言で判定される。
 `item` の全件を直してから、ステップ 2-3 を再実行する。規則・除外は変えない。
 判定器が動かなかったときも、何も書き出されない。エラーの文を読み、圧縮形式の XML なら非圧縮で保存し直して再実行する。
 
 警告ありの成功は原因が分かれるので、`pngFailed` と `warnings`（警告の文の配列）で判別する。
 
-- `pngFailed` が `true`（`png` が `null`）: 表示用 HTML は生成済みだが、PNG を生成できていない。原因は、`warnings` のうち `PNG export failed: ...` で始まる文から判別する。
+- `pngFailed` が `true`（`png` が `null`）: 表示用 HTML は生成済みだが、PNG を生成できていない。原因は `warnings` のうち `PNG export failed: ...` で始まる文から判別する。
   Chromium 未取得なら `pecot-visual` サーバの `runtime_setup` を呼んで取得してから `drawio_create` を再実行する。それ以外（描画タイムアウト等）は `drawio_create` の再実行を 1 回だけ試し、それでも失敗するなら PNG 無しの旨を報告に含める
 - `pngFailed` が `false`: 通常の警告で、表示用 HTML と PNG の生成は成功している。`warnings` の警告の文を確認したうえで処理を継続する（失敗扱いにしない）。
   警告の文が名指しした mxCell を、その文の指示どおりに直し、ステップ 2-3 を再実行する
@@ -97,7 +97,7 @@ draw.io 公式の「XML 埋め込み PNG (`.drawio.png`)」形式になってい
 
 生成された PNG ファイル（`<name>.drawio.png`）を `Read` ツールで開き、図の崩れが無いか確認する。
 
-確認観点:
+次の観点で確認する。
 
 - 図形がフレーム（viewport）の外にはみ出していないか
 - 要素同士が重なって判読できなくなっていないか

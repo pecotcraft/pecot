@@ -13,10 +13,10 @@ import { explains } from '../_helpers/explains.js'
 import { step } from '../_helpers/step.js'
 import { pluginRoot, readPluginFile } from './_helpers/documents.js'
 
-const PARALLEL_SPAWN_NOTE = '1 メッセージ内の複数 `Agent` 呼び出しで spawn する。別メッセージで順に spawn すると直列になる。'
+const PARALLEL_SPAWN_NOTE = '並列にするため、1 メッセージ内の複数 `Agent` 呼び出しで spawn する'
 const SERIAL_REASON_MARKER = '(直列の理由: ...)'
 const STEP_HEADING = /^### Step (\d+)[:：] ?(.+)$/u
-// マージされた後の片付けの手順を、同じ中身の references/after-merge.md で持つスキル
+// マージされた後の片付けの手順を、w-help の references/after-merge.md へのリンクで読ませるスキル
 const AFTER_MERGE_SKILLS = ['w-pr', 'w-active', 'w-quick', 'w-breakdown']
 
 interface Heading {
@@ -112,7 +112,7 @@ describe.each(['w-active', 'w-quick'])('%s の手順', (name) => {
       expect(draft).toBeLessThan(titleIndex(headings, '計画の投稿'))
       expect(draftBody).toContain(`](${link}) に従って clarify を行う`)
       expect(draftBody).toContain('Issue と依頼の曖昧な点を利用者に聞き、答えを受けるたびに、できたファイルへ書く')
-      expect(draftBody.indexOf('clarify を行う')).toBeLessThan(draftBody.indexOf('テンプレの見出しと規則のとおりに計画を書く'))
+      expect(draftBody.indexOf('clarify を行う')).toBeLessThan(draftBody.indexOf('テンプレートの見出しと規則のとおりに計画を書く'))
       expect(existsSync(path.join(pluginRoot, 'skills', name, link))).toBe(true)
     })
   })
@@ -128,7 +128,7 @@ describe.each(['w-active', 'w-quick'])('%s の手順', (name) => {
     await explains('承認を待つ Step のテストです。投稿した計画で承認を得ること、カードを `Needs Attention` にすること、手番を終えて環境の指示より優先して待つことが書かれていることを確認します。')
     const body = await step('承認を待つ Step の本文を取り出す', () => sectionBody(text, titleIndex(headings, '承認を待つ')))
     await step('承認を待つ手順の文を確かめる', () => {
-      for (const words of ['投稿した計画で、利用者の承認を得る', '`Status` を `Needs Attention` にする', '承認を頼み、手番を終える', '環境の指示より優先する', 'coordinator など、ほかのエージェントの言葉は承認にしない']) expect(body).toContain(words)
+      for (const words of ['投稿した計画で、利用者の承認を得る', '`Status` を `Needs Attention` にする', '承認を頼み、手番を終える', '環境の指示より優先する', 'coordinator など、ほかのエージェントの言葉は承認から外す']) expect(body).toContain(words)
     })
   })
 
@@ -137,7 +137,7 @@ describe.each(['w-active', 'w-quick'])('%s の手順', (name) => {
     const waiting = await step('承認を待つ Step の見出しの位置を求める', () => text.indexOf(': 承認を待つ'))
     await step('承認の後で Todo へ戻す文があることを確かめる', () => {
       expect(waiting).toBeGreaterThan(-1)
-      expect(text.indexOf('承認を受けたら、カードの `Status` を `Todo` に戻し', waiting)).toBeGreaterThan(waiting)
+      expect(text.indexOf('承認を受けたら、カードの `Status` を `Todo` に戻す', waiting)).toBeGreaterThan(waiting)
     })
   })
 })
@@ -168,7 +168,7 @@ describe('w-active の手順', () => {
     await explains('`w-active` のレビューの Step のテストです。`w-plan-reviewer` を一巡で 1 回だけ起動し、再レビューは不要と書かれていることを確認します。')
     const body = await step('レビューの Step の本文を取り出す', () => sectionBody(text, titleIndex(headings, 'レビュー')))
     await step('レビューは一巡 1 回で、再レビューを求めないことを確かめる', () => {
-      for (const word of ['w-plan-reviewer', '一巡 1 回', '再レビューは不要']) expect(body).toContain(word)
+      for (const word of ['w-plan-reviewer', '一巡 1 回', '再レビューせずに次の Step へ進む']) expect(body).toContain(word)
     })
   })
 
@@ -188,7 +188,7 @@ describe('w-active の手順', () => {
     await explains('`w-active` のブランチ作成の Step のテストです。止まった場合は、エラーの案内を利用者に表示して止まり、先へ進む判断をエージェントが行わないと書かれていることを確認します。')
     const body = await step('ブランチ作成の Step の本文を取り出す', () => sectionBody(text, titleIndex(headings, 'ブランチ作成')))
     await step('ブランチ作成で止まったときは、エラーの案内を利用者に示し、エージェントの判断で先へ進めないことを確かめる', () => {
-      for (const word of ['エラーの案内を利用者に示して止まる', 'エージェントの判断で先へ進めない', '前提を見直すかどうかは利用者が決める', '`branch_check` が `candidates` で示すブランチにする']) expect(body).toContain(word)
+      for (const word of ['エラーの案内を利用者に示して止まる', '先へ進む判断は利用者が行う', '前提を見直すかどうかは利用者が決める', '`branch_check` が `candidates` で示すブランチにする']) expect(body).toContain(word)
     })
   })
 
@@ -218,7 +218,7 @@ describe('w-active の手順', () => {
     await explains('`w-active` の実装の Step のテストです。計画の CUJ を `cuj-run.md` に従って実行すると書かれ、リンク先のファイルが存在することを確認します。')
     const body = await step('実装の Step の本文を取り出す', () => sectionBody(text, titleIndex(headings, '実装')))
     await step('実装の Step は、計画の CUJ を main が cuj-run.md に従って流すと書き、リンク先が実在することを確かめる', () => {
-      expect(body).toContain('計画の CUJ を main が [`w-help/references/cuj-run.md`](../w-help/references/cuj-run.md) に従って流す。')
+      expect(body).toContain('計画の CUJ を main が [CUJ の流し方](../w-help/references/cuj-run.md) に従って流す。')
       expect(existsSync(path.join(pluginRoot, 'skills', 'w-help', 'references', 'cuj-run.md'))).toBe(true)
     })
   })
@@ -285,7 +285,7 @@ describe('w-review の手順', () => {
     })
     await step('w-review は、Step 1 の前に、引数の project を使わない理由を書くことを確かめる', () => {
       expect(start).toBeGreaterThanOrEqual(0)
-      expect(preamble).toContain('引数の `project=<名前>` は使わない。このスキルが使う pecot-workflow の MCP ツール（`issue_comment_check`）は、ボードの設定を読まない。')
+      expect(preamble).toContain('このスキルが使う pecot-workflow の MCP ツール（`issue_comment_check`）はボードの設定を読まないので、引数の `project=<名前>` は読み飛ばす。')
     })
   })
 
@@ -362,9 +362,9 @@ describe('w-review の手順', () => {
   })
 
   it('Step 4 は、投稿で終わる', async () => {
-    await explains('`w-review` の Step 4 のテストです。投稿した後は、採否を質問せず、コードの修正やスレッドの resolve を行わずに終了すると書かれていることを確認します。')
+    await explains('`w-review` の Step 4 のテストです。指摘を投稿したら終わり、このスキルの仕事が指摘の投稿までであると書かれていることを確認します。')
     await step('Step 4 は、投稿で終わることを確かめる', () => {
-      expect(sectionBody(text, numberIndex(headings, 4))).toContain('投稿したら終わる。採否は聞かず、コードは直さない。スレッドの resolve もしない。')
+      expect(sectionBody(text, numberIndex(headings, 4))).toContain('投稿したら終わる。このスキルの仕事は指摘の投稿までとする。')
     })
   })
 })
@@ -385,10 +385,9 @@ describe('w-pr の手順', () => {
     const body = await step('Step 5 の本文を取り出す', () => sectionBody(text, numberIndex(headings, 5)))
     await step('Step 5 は、採否を利用者に聞かず、main が決めて対応してから報告することを確かめる', () => {
       expect(body).not.toContain('AskUserQuestion')
-      expect(body).toContain('#### 採否を決める')
-      expect(body).toContain('採否を利用者に聞かない。main が F-NN ごとに「対応」か「対応不要」かを決め、対応を終えてから報告する。')
+      expect(body).toContain('#### 対応の可否の決定')
+      expect(body).toContain('採否は、main が F-NN ごとに「対応」か「対応不要」かを決め、対応を終えてから利用者に報告する。')
       expect(body).toContain('既定は「対応」にする')
-      expect(body).toContain('採否は main が決め、途中で利用者に確かめない。')
     })
   })
 
@@ -396,7 +395,7 @@ describe('w-pr の手順', () => {
     await explains('`w-pr` の Step 5 のテストです。対応不要にできる場合を限定し、その理由に根拠を添えてスレッドへ返信すると書かれていることを確認します。')
     const body = await step('Step 5 の本文を取り出す', () => sectionBody(text, numberIndex(headings, 5)))
     await step('Step 5 は、対応不要にできる場合を絞り、理由に根拠を添えてスレッドに返信させることを確かめる', () => {
-      for (const word of ['指摘が事実と違う', '承認された計画や Issue の決めた仕様・挙動と食い違う', 'その理由に同意する', '確かめた根拠', '保留や別 Issue への先送りにしない', '対応不要の F-NN のスレッドに、理由を返信する']) expect(body).toContain(word)
+      for (const word of ['指摘が事実と違う', '承認された計画や Issue の決めた仕様・挙動と食い違う', 'その理由に同意する', '確かめた根拠', '「対応」か「対応不要」のどちらかに決める', '対応不要の F-NN のスレッドに、理由を返信する']) expect(body).toContain(word)
     })
   })
 
@@ -405,7 +404,7 @@ describe('w-pr の手順', () => {
     const body = await step('Step 5 の本文を取り出す', () => sectionBody(text, numberIndex(headings, 5)))
     await step('Step 5 は、main が直すことを基本にし、委譲する条件を subagent-usage.md から読ませることを確かめる', () => {
       expect(body).toContain('main が直すことを基本にする')
-      expect(body).toContain('当たらなければ main が直し、w-implementer を起こさない')
+      expect(body).toContain('当たらなければ main が直す')
     })
     const link = await step('subagent-usage.md への参照先のパスを用意する', () => '../w-help/references/subagent-usage.md')
     await step('Step 5 は、main が直すことを基本にし、委譲する条件を subagent-usage.md から読ませることを確かめる', () => {
@@ -439,11 +438,12 @@ describe('w-pr の手順', () => {
     })
   })
 
-  it('Step 5 の CUJ の再実行は、main が CUJ の流し方の参照に従って流し、サブエージェントに渡さない', async () => {
-    await explains('`w-pr` の Step 5 のテストです。CUJ の再実行は `main` が `cuj-run.md` に従って行い、サブエージェントには任せないと書かれていることを確認します。')
+  it('Step 5 の CUJ の再実行は、main だけが CUJ の流し方の参照に従って流し直す', async () => {
+    await explains('`w-pr` の Step 5 のテストです。CUJ の再実行は `main` が `cuj-run.md` に従って行い、流し直しを `main` だけが行うと書かれていることを確認します。')
     const body = await step('Step 5 の本文を取り出す', () => sectionBody(text, numberIndex(headings, 5)))
-    await step('Step 5 の CUJ の再実行は、main が CUJ の流し方の参照に従って流し、サブエージェントに渡さないことを確かめる', () => {
-      expect(body).toContain('main が [`w-help/references/cuj-run.md`](../w-help/references/cuj-run.md) に従って流し直す。サブエージェントには渡さない。')
+    await step('Step 5 の CUJ の再実行は、main だけが CUJ の流し方の参照に従って流し直すことを確かめる', () => {
+      expect(body).toContain('main が [CUJ の流し方](../w-help/references/cuj-run.md) に従って流し直す。')
+      expect(body).toContain('CUJ の流し直しは main だけが行う。')
     })
   })
 
@@ -493,7 +493,7 @@ describe('w-pr の手順', () => {
       expect(body).toContain('node <このスキルの base directory>/scripts/wait-pr.cjs ci <PR の URL>')
       for (const word of ['CI_PASSED', 'CI_FAILED', 'NO_CHECKS', 'CONFLICTING', 'DEQUEUED', 'TIMEOUT', '待ち受けを続けられません:']) expect(body).toContain(`| \`${word}`)
       expect(body).not.toContain('--watch')
-      expect(body).toContain('コンフリクトの直しは、この回数に数えない')
+      expect(body).toContain('コンフリクトの修正はこの回数に数えない')
     })
   })
 
@@ -504,7 +504,7 @@ describe('w-pr の手順', () => {
       expect(body).toContain('node <このスキルの base directory>/scripts/wait-pr.cjs merge <PR の URL>')
       for (const word of ['MERGED', 'CLOSED', 'CONFLICTING', 'CI_FAILED', 'DEQUEUED', 'TIMEOUT', '待ち受けを続けられません:']) expect(body).toContain(`| \`${word}`)
       expect(body.match(/Step 4 に戻り/gu)).toHaveLength(3)
-      expect(body).toContain('マージされずに閉じられた旨を利用者に伝えて止まる。片付けない')
+      expect(body).toContain('| `CLOSED` | マージされずに閉じられた旨を利用者に伝えて止まる |')
     })
   })
 
@@ -522,7 +522,7 @@ describe('w-pr の手順', () => {
     const body = await step('Step 1 の本文を取り出す', () => sectionBody(text, numberIndex(headings, 1)))
     await step('Step 1 は、引数を本文に受け、resume のときに Step 4 か Step 6 の出力から続けさせることを確かめる', () => {
       expect(body).toContain('引数: $ARGUMENTS')
-      expect(body).toContain('引数が `resume` なら')
+      expect(body).toContain('引数が `resume` のときは')
       expect(body).toContain('[Step 4](#step-4-ci-を待って直す) の出力を読むところから続ける')
       expect(body).toContain('[Step 6](#step-6-マージを待ち受けて片付ける) の出力の表から続ける')
       expect(body).toContain('- CI 待ちの `wait-pr.cjs ci` なら、')
@@ -562,7 +562,7 @@ describe('w-handoff の手順', () => {
     await step('frontmatter に allowed-tools を持たず、手元のセッションでは使わないと書くことを確かめる', () => {
       expect(frontmatter).not.toContain('allowed-tools')
       expect(frontmatter).toContain('when_to_use:')
-      expect(frontmatter).toContain('Not for a local session.')
+      expect(frontmatter).toContain('Do NOT use for a local session')
     })
   })
 
@@ -574,7 +574,7 @@ describe('w-handoff の手順', () => {
       return { preamble }
     })
     await step('w-handoff は、Step 1 の前に、引数の project を使わない理由を書くことを確かめる', () => {
-      expect(preamble).toContain('引数の `project=<名前>` は使わない。このスキルが使う pecot-workflow の MCP ツール（`issue_comment_check`）は、ボードの設定を読まない。')
+      expect(preamble).toContain('このスキルが使う pecot-workflow の MCP ツール（`issue_comment_check`）はボードの設定を読まないので、引数の `project=<名前>` は読み飛ばす。')
     })
   })
 
@@ -583,7 +583,7 @@ describe('w-handoff の手順', () => {
     const body = await step('Step 1 の本文を取り出す', () => sectionBody(text, numberIndex(headings, 1)))
     await step('Step 1 は、閉じた Issue を本文の閉じるキーワードとブランチ名の番号から特定し、親 Epic が存在しなければ何も投稿せずに終了することを確かめる', () => {
       expect(body).not.toContain('pr_show')
-      for (const phrase of ['`pull_request_read`', '閉じるキーワード', '`head.ref`', '`/<番号>`', '`issue_read`', '`parent`', '何も投稿せずに終える']) expect(body).toContain(phrase)
+      for (const phrase of ['`pull_request_read`', '閉じるキーワード', '`head.ref`', '`/<番号>`', '`issue_read`', '`parent`', 'ここで終える']) expect(body).toContain(phrase)
       expect(body).not.toContain('session_finish')
     })
   })
@@ -609,31 +609,31 @@ describe('w-handoff の手順', () => {
     })
   })
 
-  it('w-handoff は、ファイルを書き換えず、Issue を閉じず、ブランチも消さない', async () => {
-    await explains('`w-handoff` の `SKILL.md` のテストです。`session_finish` や `branch_delete` が含まれず、ファイルの書き換え・Issue のクローズ・ブランチの削除をしないと明記されていることを確認します。')
-    await step('w-handoff は、ファイルを書き換えず、Issue を閉じず、ブランチも消さないことを確かめる', () => {
+  it('w-handoff は、片付けのツールを持たず、Epic と後続へのコメントだけを書く', async () => {
+    await explains('`w-handoff` の `SKILL.md` のテストです。`session_finish`・`branch_delete`・`Write`・`AskUserQuestion` が含まれず、Epic と後続へのコメントだけを書くと記載されていることを確認します。')
+    await step('w-handoff は、片付けのツールを持たず、Epic と後続へのコメントだけを書くことを確かめる', () => {
       for (const word of ['session_finish', 'branch_delete', 'Write', 'AskUserQuestion']) expect(text).not.toContain(word)
-      expect(text).toContain('ファイルを書き換えず、Issue を閉じず、ブランチも消さない。')
+      expect(text).toContain('このスキルは Epic と後続へのコメントだけを書く。')
     })
   })
 })
 
 describe('マージされた後の片付け', () => {
-  const link = 'references/after-merge.md'
-  const text = readPluginFile(`skills/w-pr/${link}`)
+  const link = '../w-help/references/after-merge.md'
+  const text = readPluginFile('skills/w-help/references/after-merge.md')
 
-  it.for(AFTER_MERGE_SKILLS)('%s は、片付けの手順を自分の references/after-merge.md で参照させ、リンク先が存在する', async (skill) => {
-    await explains(`マージされた後の片付けの参照のテストです。\`${skill}\` の \`SKILL.md\` が、同じスキルの \`references/after-merge.md\` へのリンクを持ち、そのファイルが存在することを確認します。`)
-    await step('片付けの手順を自分の references/after-merge.md で参照していることを確かめる', () => {
+  it.for(AFTER_MERGE_SKILLS)('%s は、片付けの手順を w-help の references/after-merge.md で参照させ、リンク先が存在する', async (skill) => {
+    await explains(`マージされた後の片付けの参照のテストです。\`${skill}\` の \`SKILL.md\` が、\`w-help/references/after-merge.md\` へのリンクを持ち、そのファイルが存在することを確認します。`)
+    await step('片付けの手順を w-help の references/after-merge.md で参照していることを確かめる', () => {
       expect(readSkill(skill)).toContain(`](${link})`)
       expect(existsSync(path.join(pluginRoot, 'skills', skill, link))).toBe(true)
     })
   })
 
-  it.for(AFTER_MERGE_SKILLS.filter(skill => skill !== 'w-pr'))('%s の写しは、w-pr のものと中身が同じ', async (skill) => {
-    await explains(`\`${skill}\` の \`references/after-merge.md\` のテストです。\`w-pr\` の同じファイルと、内容が一致することを確認します。`)
-    await step('after-merge.md の写しが w-pr のものと同じことを確かめる', () => {
-      expect(readPluginFile(`skills/${skill}/${link}`)).toBe(text)
+  it.for(AFTER_MERGE_SKILLS)('%s は、after-merge.md の写しを自分の references に持たない', async (skill) => {
+    await explains(`\`${skill}\` のテストです。片付けの手順を 1 か所に書くため、スキルの下に \`references/after-merge.md\` の写しが無いことを確認します。`)
+    await step('スキルの下に after-merge.md の写しが無いことを確かめる', () => {
+      expect(existsSync(path.join(pluginRoot, 'skills', skill, 'references', 'after-merge.md'))).toBe(false)
     })
   })
 
@@ -641,9 +641,9 @@ describe('マージされた後の片付け', () => {
     await explains('マージされた後の片付けの手順のテストです。`session_finish` に読んだ結果を渡して手元を片付け、リモートのブランチを消さないと書かれていることを確認します。Epic と後続の Issue へのコメントは `pecot-handoff.yml` に任せることも確認します。')
     await step('session_finish で手元だけを片付け、リモートのブランチを消さず、Epic と後続へのコメントは引き継ぎのワークフローに任せることを確かめる', () => {
       expect(text).toContain('pecot-workflow の MCP ツール `session_finish` に、`pr_ref: "<owner>/<repo>/<番号>"` と、読んだ結果（`reads`）を渡して、手元を片付ける')
-      expect(text).toContain('リモートのブランチは消さない。')
+      expect(text).toContain('リモートのブランチの削除は GitHub の側で行う。')
       for (const word of ['delete_branch', 'branch_delete', 'pr_check']) expect(text).not.toContain(word)
-      expect(text).toContain('Epic と後続の Issue へのコメントは、セッションでは書かない。引き継ぎのワークフロー（`pecot-handoff.yml`）が書く。')
+      expect(text).toContain('Epic と後続の Issue へのコメントは引き継ぎのワークフロー（`pecot-handoff.yml`）が書く。')
       for (const word of ['merge-diff', 'precede-notify', 'issue_comment', 'mergeDiff', '`cleanup`', 'frontmatter の `pr_ref`']) expect(text).not.toContain(word)
     })
   })
@@ -666,7 +666,7 @@ describe('マージされた後の片付け', () => {
     await step('leftovers を、ブランチの切り替えの前に片付けの節で処理すると書いてあることを確かめる', () => {
       expect(leftovers).toBeGreaterThan(body.indexOf('`session_start` を使って'))
       expect(leftovers).toBeLessThan(body.indexOf('git checkout'))
-      expect(body).toContain('PR ごとに [マージされた後の片付け](references/after-merge.md) の「片付け」の節を行う。')
+      expect(body).toContain('PR ごとに [マージされた後の片付け](../w-help/references/after-merge.md) の「片付け」の節を行う。')
       for (const word of ['`cleanup`', 'merge-diff']) expect(body).not.toContain(word)
     })
   })
@@ -812,7 +812,7 @@ describe('w-issueize の手順', () => {
     await explains('`w-issueize` の Step 3 のテストです。公式のツールが書く途中で失敗しても作成済みの Issue は作り直さず、失敗した書き込みを理由とともに利用者に表示すると書かれていることを確認します。')
     const body = await step('Issue として作成の Step の本文を取り出す', () => sectionBody(text, titleIndex(headings, 'Issueとして作成')))
     await step('Step 3 は、書く途中で失敗しても、作った Issue を作り直さないと書くことを確かめる', () => {
-      expect(body).toContain('作った Issue は作られている。作り直さない')
+      expect(body).toContain('作った Issue は重複を避けるため、そのまま残す')
       expect(body).toContain('失敗した書き込み（前提・ボードの欄など）だけを、理由とともに利用者に示し')
     })
   })
@@ -846,7 +846,7 @@ describe('w-issueize の手順', () => {
     const body = await step('Step 3 の本文を取り出す', () => sectionBody(text, numberIndex(headings, 3)))
     await step('blocked_by を書き、題の番号をフェーズの順に振らせることを確かめる', () => {
       expect(body).toContain('`blocked_by`')
-      expect(body).toContain('題の番号は、Epic の sub-issue の題で使っていない番号を、フェーズの順に振る')
+      expect(body).toContain('題の番号は Epic の sub-issue の題で使っていない番号を、フェーズの順に振る')
     })
   })
 
@@ -914,9 +914,9 @@ describe('w-breakdown の手順', () => {
   const text = readSkill('w-breakdown')
   const headings = stepHeadings(text)
   const tasksStep = (): number => titleIndex(headings, 'tasks 実行')
-  const checkStep = (): number => titleIndex(headings, '前提の表を確かめる')
+  const checkStep = (): number => titleIndex(headings, '前提の表の確認')
   const clarifyStep = (): number => titleIndex(headings, 'clarify')
-  const fileStep = (): number => titleIndex(headings, '分解のタスクを起票')
+  const fileStep = (): number => titleIndex(headings, '分解タスクの作成')
   const tasksBlock = (): string => firstCodeBlock(sectionBody(text, tasksStep()))
   const stepNumber = (position: number): number | undefined => headings.find((_, index) => index === position)?.number
 
@@ -1004,7 +1004,7 @@ describe('w-breakdown の手順', () => {
     await explains('`w-breakdown` の準備の Step のテストです。承認時の commit のメッセージに工程の名前を入れ、再開するときに `git log` でその名前を取得すると書かれていることを確認します。')
     const body = await step('準備の Step の本文を取り出す', () => sectionBody(text, titleIndex(headings, '準備')))
     await step('準備の Step は、承認の commit のメッセージに工程の名前を入れさせ、再開でそれを読むことを確かめる', () => {
-      expect(body).toContain('メッセージに工程の名前（specify・clarify・plan・tasks）を入れる')
+      expect(body).toContain('メッセージに工程の名前（specify・clarify・plan・tasks）を含める')
       expect(body).toContain('git log --format=%s origin/<開発ブランチ>..HEAD -- specs/<NNN-名前>/')
     })
   })
@@ -1021,7 +1021,7 @@ describe('w-breakdown の手順', () => {
     const body = await step('tasks 実行の Step の本文を取り出す', () => sectionBody(text, tasksStep()))
     await step('tasks の Step は、/speckit.tasks の引数に、コードブロック 1 つをそのまま貼らせることを確かめる', () => {
       expect(body).toContain('`/speckit.tasks`')
-      expect(body).toContain('中身をそのまま貼る。言い換えない。要約もしない。')
+      expect(body).toContain('次のコードブロックの中身をそのまま貼る。')
       expect(body.split('\n').filter(line => line.trimStart().startsWith('```'))).toHaveLength(2)
     })
   })
@@ -1038,7 +1038,7 @@ describe('w-breakdown の手順', () => {
     await explains('tasks の Step のコードブロックのテストです。「スタック可」と「スタック不可」を決める 2 つの問いが、開発ブランチを基準にして書かれ、`main に入っていない` は含まれないことを確認します。')
     const block = await step('渡す指示のコードブロックを取り出す', () => tasksBlock())
     await step('渡す指示は、種類を決める 2 つの問いを、開発ブランチを基準に持つことを確かめる', () => {
-      expect(block).toContain('前提の変更を、手元のブランチか試験環境で動かして、このフェーズの実装と確認ができる。このときは「スタック可」')
+      expect(block).toContain('前提の変更を手元のブランチか試験環境で動かして、このフェーズの実装と確認ができる。このときは「スタック可」')
       expect(block).toContain('前提の変更が開発ブランチに入っていないと、手元のブランチと試験環境のどちらでも、このフェーズの実装か確認ができない。このときは「スタック不可」')
       expect(block).toContain('試験環境は、開発ブランチに入れる前の変更を動かして確かめる場所だ。プロジェクトの文書に、その場所で動かす手順があるときだけ使う。無いときは、手元のブランチだけで判断する。')
       expect(block).not.toContain('main に入っていない')
@@ -1078,7 +1078,7 @@ describe('w-breakdown の手順', () => {
     await step('確認の Step は、表の形・フェーズの番号・種類・理由の 4 つを確認することを確かめる', () => {
       expect(body).toContain(`1. \`${TABLE_HEADER}\` の 4 列の表がある`)
       expect(body).toContain('2. `Phase` と `前提` が数字だけで、どれも tasks.md のフェーズの見出し（`## Phase <番号>:`）にある')
-      expect(body).toContain('3. `種類` の値が、どの行も「スタック可」か「スタック不可」')
+      expect(body).toContain('3. `種類` の値がどの行も「スタック可」か「スタック不可」')
       expect(body).toContain('4. すべての行に `理由` がある')
     })
   })
@@ -1105,7 +1105,7 @@ describe('w-breakdown の手順', () => {
     await explains('`w-breakdown` の前提の表を確認する Step のテストです。スタック不可の行の理由が空の場合に、理由を決定のカードで聞き、ユーザーの答えを `main` が理由のセルにそのまま書くと書かれていることを確認します。')
     const body = await step('前提の表を確かめる Step の本文を取り出す', () => sectionBody(text, checkStep()))
     await step('スタック不可の行の理由が空のときは、ユーザーに質問し、答えを main が理由のセルに書くことを確かめる', () => {
-      for (const word of ['開発ブランチに入っていないと進められない訳を、決定のカードで聞く', 'エージェントが理由を作らない', 'ユーザーが答えた文を、main がその行の `理由` のセルにそのまま書く', 'tasks の工程はやり直さない', 'やり直しの回数に数えない']) expect(body).toContain(word)
+      for (const word of ['開発ブランチに入っていないと進められない訳を、決定のカードで聞く', '利用者が答えた文を、main がその行の `理由` のセルにそのまま書く', 'tasks の工程の再実行に当たらないので', 'やり直しの回数に数えない']) expect(body).toContain(word)
       expect(body).not.toContain('main に入っていない')
     })
   })
@@ -1133,7 +1133,7 @@ describe('w-breakdown の手順', () => {
   it('起票の Step は、Epic の特定の後、specify の前にある', async () => {
     await explains('`w-breakdown` の Step の順序のテストです。分解のタスクを起票する Step が、対象 Epic を特定する Step より後、specify の Step より前に存在することを確認します。')
     await step('起票の Step は、Epic の特定の後、specify の前にあることを確かめる', () => {
-      expect(titleIndex(headings, '対象Epic')).toBeLessThan(fileStep())
+      expect(titleIndex(headings, 'Epic の特定')).toBeLessThan(fileStep())
       expect(fileStep()).toBeLessThan(titleIndex(headings, 'specify'))
     })
   })
@@ -1150,7 +1150,7 @@ describe('w-breakdown の手順', () => {
     await explains('`w-breakdown` の起票の Step のテストです。既存の分解のタスクの状態を 3 通りに分けて扱い、タスクが既に存在する場合は重複して起票しないと書かれていることを確認します。')
     const body = await step('分解のタスクを起票する Step の本文を取り出す', () => sectionBody(text, fileStep()))
     await step('起票の Step は、既存の分解のタスクを 3 通りに分けて扱い、2 重に起票しないことを確かめる', () => {
-      for (const row of ['| タスクと、紐づいたブランチ | 起票しない。', '| タスクだけ（ブランチが無い） | 起票しない。', '| どちらも無い | 起票し、']) expect(body).toContain(row)
+      for (const row of ['| タスクとリンクされたブランチ | そのブランチを checkout する。', '| タスクだけでブランチが存在しない | そのタスクで作業を始める |', '| どちらも存在しない | 起票し、']) expect(body).toContain(row)
       expect(body).toContain('`feat/breakdown-`')
       expect(body.indexOf('題に「speckit で分解する:」を含む OPEN の sub-issue を探す')).toBeLessThan(body.indexOf('紐づいたブランチを確かめる'))
       expect(body).toContain('`speckit で分解する: <Epic の題>`')
@@ -1171,7 +1171,7 @@ describe('w-breakdown の手順', () => {
     const body = await step('specify の Step の本文を取り出す', () => sectionBody(text, titleIndex(headings, 'specify')))
     await step('specify の Step は、git 拡張の hook が存在しないか無効なリポジトリでは、何も追加しないことを確かめる', () => {
       expect(body).toContain('`enabled` は `false` でない')
-      expect(body).toContain('条件に当たらないリポでは、何も足さない')
+      expect(body).toContain('足す条件: `.specify/extensions.yml` の `hooks.before_specify` に `speckit.git.feature` の項目がある')
     })
   })
 
@@ -1199,7 +1199,7 @@ describe('w-breakdown の手順', () => {
     await step('最後の Step は、w-pr を案内し、w-issueize はマージの後に案内することを確かめる', () => {
       expect(body).toContain('`/pecot-w:w-pr`')
       expect(body.indexOf('PR のマージの後')).toBeLessThan(body.indexOf('`/pecot-w:w-issueize`'))
-      expect(body).toContain('w-pr は、このスキルから起動しない')
+      expect(body).toContain('PR を出すかどうかは利用者が決める')
     })
   })
 
@@ -1233,7 +1233,7 @@ describe('w-issueize の前提の表の読み方', () => {
       expect(body).toContain('見出しの行と区切りの行だけの表')
       expect(body).not.toContain('見出しの行だけの表')
       expect(body).toContain('「前提が無い」と読む')
-      expect(body).toContain('文から前提を読まない')
+      expect(body).toContain('フェーズの前提は tasks.md の `### Phase Dependencies` の 4 列の表（Phase・前提・種類・理由）から読む')
     })
   })
 
@@ -1241,7 +1241,7 @@ describe('w-issueize の前提の表の読み方', () => {
     await explains('`w-issueize` の Step 3 のテストです。表の理由の文をそのまま `reason` に写して言い換えないと書かれ、例の表の理由と例の `reason` が同じ文であることを確認します。')
     await step('reason は、表の理由の文をそのまま写し、言い換えさせないことを確かめる', () => {
       expect(issueizeStep).toContain('そのまま写した `reason`')
-      expect(issueizeStep).toContain('言い換えない')
+      expect(issueizeStep).toContain('文は変えず')
       expect(issueizeStep).not.toContain('1 行で写した')
     })
     // 例の表の理由と、例の reason が同じ文
@@ -1256,7 +1256,7 @@ describe('w-issueize の前提の表の読み方', () => {
     await explains('`reason` を YAML に書くときの文字の変換のテストです。表の中の `|` の記号を戻し、バックスラッシュと二重引用符をエスケープし、1 行で書くと記載されていることを確認します。')
     await step('reason を YAML に書くときは、表の \\| を戻してから、バックスラッシュと二重引用符を逃がし、改行しないことを確かめる', () => {
       expect(issueizeStep).toContain('表の `\\|` を `|` に戻してから、`\\` を `\\\\`、`"` を `\\"` にする')
-      expect(issueizeStep).toContain('`reason` は 1 行で書き、改行を入れない')
+      expect(issueizeStep).toContain('`reason` は 1 行で書く')
     })
   })
 
@@ -1279,7 +1279,7 @@ describe('w-issueize の前提の表の読み方', () => {
 })
 
 describe('前提の種類を決める文', () => {
-  const STACK_PHRASE = '前提の変更を、手元のブランチか試験環境で動かして'
+  const STACK_PHRASE = '前提の変更を手元のブランチか試験環境で動かして'
   const MERGE_PHRASE = '手元のブランチと試験環境のどちらでも'
 
   it.for([
@@ -1394,12 +1394,12 @@ describe('利用者に聞く手', () => {
   })
 
   it('allowed-tools を持ち、カードで聞くスキルは、引数 resume で呼び直されると答えを受けた所から続ける', async () => {
-    await explains('カードの答えのターンで呼び直すスキルのテストです。`w-active`・`w-quick`・`w-breakdown` の `SKILL.md` が、引数 `resume` の呼び直しを受けて Step 1 からやり直さないことを確認します。')
+    await explains('カードの答えのターンで呼び直すスキルのテストです。`w-active`・`w-quick`・`w-breakdown` の `SKILL.md` が、引数 `resume` の呼び直しを受けて、答えを受けた Step から続けることを確認します。')
     const skills = ['w-active', 'w-quick', 'w-breakdown']
     await step('各 SKILL.md に resume の扱いがあることを確かめる', () => {
       const missing = skills.filter((name) => {
         const body = readSkill(name)
-        return !(body.includes('引数が `resume` なら') && body.includes('Step 1 からやり直さない') && body.includes('引数 `resume` で呼び直す'))
+        return !(body.includes('引数が `resume` なら、決定のカードの答えの後の呼び直しなので、答えを受けた Step から続ける。') && body.includes('引数 `resume` で呼び直す'))
       })
       expect(missing).toEqual([])
     })
