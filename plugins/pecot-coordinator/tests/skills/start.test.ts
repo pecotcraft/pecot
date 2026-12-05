@@ -88,8 +88,16 @@ describe('手順', () => {
   it('c-start は、利用者が名指しした Epic の分解のスレッドを立て、マージの後に各フェーズを Issue にさせる', async () => {
     await explains('`c-start` の Step 5 の「Epic の分解」のテストです。名指しされた Epic のスレッドに w-breakdown・w-pr・w-issueize の順で作業させることを確認します。つなぐリポが `aggregation_repo` のリポであることと、同じ Epic の分解のスレッドへ発言を送ることも確認します。')
     let body = ''
-    await step('SKILL.md から「Epic の分解」の節を読む', () => {
-      body = section(readPluginFile(SKILL), '#### Epic の分解')
+    let start = ''
+    await step('SKILL.md から Step 5 と「Epic の分解」の節を読む', () => {
+      const text = readPluginFile(SKILL)
+      start = section(text, '### Step 5: 承認された Issue のスレッドを立てる')
+      body = section(text, '#### Epic の分解')
+    })
+    await step('名指しされた Issue が Epic なら、w-active でなく分解のスレッドを立てることを確かめる', () => {
+      expect(start).toContain('利用者が名指しで作業を頼んだ Epic 以外の Issue ごとに')
+      expect(start).toContain('利用者が名指しした Issue が Epic なら、「Epic の分解」の節のとおりにスレッドを立てる')
+      expect(start).toContain('`issue_read`（`get`）で読んだ題が `[Epic]` で始まるか、`issue_type` が `Epic` の Issue を Epic とする')
     })
     await step('分解の順と、つなぐリポと、重なりの扱いを確かめる', () => {
       expect(body).toContain('1. `/pecot-w:w-breakdown` で Epic を分解する')
@@ -97,6 +105,8 @@ describe('手順', () => {
       expect(body).toContain('分解の PR のマージの後に、同じスレッドで `/pecot-w:w-issueize` を実行し')
       expect(body).toContain('スレッドのセッションへつなぐリポは `aggregation_repo` のリポにする。`aggregation_repo` が null なら Epic のリポにする')
       expect(body).toContain('最初の指示に `/pecot-w:w-breakdown` とその Epic があるスレッドには、新しいスレッドを立てずに、利用者の発言を添えて送る')
+      expect(body).toContain('スレッドの題には Epic の `<owner/repo>#<番号>` を含める')
+      expect(body).toContain('`list_threads` で状態が `done` でないスレッドのうち、題に Epic の `<owner/repo>#<番号>` を含むものを `read_thread` で読む')
     })
   })
 

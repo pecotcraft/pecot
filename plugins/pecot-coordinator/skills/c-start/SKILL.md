@@ -23,7 +23,7 @@ when_to_use: "Ready の Issue の作業を始めたい、届いた計画を承�
 |---|---|
 | リポジトリ | claude.ai のプロジェクトにつないだリポ |
 | ボード | 各リポの既定のブランチの `.pecot/config/projects/*.json` のうち、`repositories` にそのリポを含むものすべて。`owner` と `project.number` を読む |
-| 集約リポジトリ | 同じ設定の JSON の `aggregation_repo`。Step 5 の Epic の分解で使う |
+| 集約リポジトリ | Epic が載っているボードの設定の JSON の `aggregation_repo`。Epic が載っているボードは `list_project_items` の結果で判定する。Step 5 の Epic の分解で使う |
 
 ボードごとに `projects_list`（`list_project_items`）で 1 回読む。開いた Issue のうち、`Ready` の Issue と、`Active` で `Needs Attention` の Issue を集める。
 割り振る Issue は、`repositories` にリポを含む設定の JSON と `.github/workflows/pecot-github-ops.yml` があるリポの Issue に絞る。
@@ -59,12 +59,12 @@ when_to_use: "Ready の Issue の作業を始めたい、届いた計画を承�
 
 ### Step 5: 承認された Issue のスレッドを立てる
 
-着手のカードが承認された Issue と、利用者が名指しで作業を頼んだ Issue ごとに、新しいスレッドを立て、`/pecot-w:w-active` で作業を始めるよう指示する。
+着手のカードが承認された Issue と、利用者が名指しで作業を頼んだ Epic 以外の Issue ごとに、新しいスレッドを立て、`/pecot-w:w-active` で作業を始めるよう指示する。
 
 - 1 つのスレッドには 1 つの Issue と 1 つのリポを割り振る
 - 指示には PR を出すリポをスレッドのセッションへつなぐことも添える
 - Issue の無い小さな作業は新しいスレッドで `/pecot-w:w-quick` を実行させる
-- 利用者が名指しで分解を頼んだ Epic は、下の「Epic の分解」のとおりにスレッドを立てる
+- 利用者が名指しした Issue が Epic なら、「Epic の分解」の節のとおりにスレッドを立てる。`issue_read`（`get`）で読んだ題が `[Epic]` で始まるか、`issue_type` が `Epic` の Issue を Epic とする
 - 開発を伴わない運用の作業（ボードの移行など）は、きっかけになった PR をマージしたスレッドに行わせる
 
 立てたスレッドが計画やカードへの答え、入力を待っているとき、利用者がその答えを coordinator に書いたら、その発言を添えてスレッドに送る。承認と答えには、利用者本人の言葉を使う。
@@ -73,7 +73,7 @@ when_to_use: "Ready の Issue の作業を始めたい、届いた計画を承�
 
 #### Epic の分解
 
-利用者が名指しで分解を頼んだ Epic ごとに、新しいスレッドを立て、次の順に作業するよう指示する。スレッドの題には Epic の `<owner/repo>#<番号>` を含める。
+利用者が名指しした Epic ごとに、新しいスレッドを立て、次の順に作業するよう指示する。スレッドの題には Epic の `<owner/repo>#<番号>` を含める。
 
 1. `/pecot-w:w-breakdown` で Epic を分解する
 2. w-breakdown の案内に利用者が PR を作成すると答えたら、`/pecot-w:w-pr` で分解の PR を作成する
