@@ -26,7 +26,7 @@ Ready のタスクへの着手を頼まれたときに使う。計画の承認�
 
 未コミットの差分が残っていたら、commit / stash / 破棄で clean にしてから着手する。前の Issue の差分なら、先にその Issue を終える。
 
-根拠は [Issue/PR フロー基本ルール](../w-help/references/issue-flow-rules.md) の「5. セッションスコープ（着手前の前提）」にある。
+根拠は [Issue/PR フロー基本ルール](../w-help/references/issue-flow-rules.md) の「5. セッションスコープ（着手前の条件）」にある。
 
 #### 着手できるタスクの一覧
 

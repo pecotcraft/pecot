@@ -58,7 +58,7 @@ w-review の Step 1 で、PR が閉じる Issue の計画のコメントを読�
 1. 計画の Files にあって、diff で直していない項目
    - Files の `<details>` の中の、ファイルごとの項目まで照らす
    - ディレクトリの項目は、その下に新しいファイルがあれば、直したとみなす
-   - 照らす対象は、Files の項目にあるファイルだけにする
+   - Files に無いファイルを diff が直したことは、この観点では扱わない
 2. diff の形が、計画の Files の詳細・Approach と違う点
 3. PR の本文の主張（Summary・Changes）と、diff の外に残った記述（spec・README・参照）の食い違い
    - 主張の語でリポを Grep して、diff の外の記述を探す

@@ -15,12 +15,12 @@ argument-hint: "[スライドの内容 または 既存デッキのパス]"
 Slidev プロジェクトの生成・アウトライン設計・`pages/*.md` と `slides.md` の編集・PPTX 変換をするときに使い、利用者が最後の成果物を受け取ったら終わる。
 `layouts/` や `components/` の改修は、参照するテーマのリポジトリへの PR で対応する。
 
-既存の talk-dir のテーマの版上げ・テーマ参照への移行・`node_modules` の張り直しをするときは、Step 1 に進まず、[talk-dir の同期](references/talk-dir-sync.md) を読む。
-
 ## 手順
 
 `pecot-visual` サーバのツールのパス引数（`project_dir` / `dir` / `input_path`）は、すべて絶対パスで渡す。
 ツールが `runtime_setup` の実行を案内したら、`pecot-visual` サーバの `runtime_setup` を呼んでから、同じツールを呼び直す。`slide_convert` の Playwright Chromium の取得では、約 120MB をダウンロードする。
+
+既存の talk-dir のテーマの版上げ・テーマ参照への移行・`node_modules` の張り直しをするときは、Step 1 に進まず、[talk-dir の同期](references/talk-dir-sync.md) を読む。
 
 ### Step 1: プロジェクト生成
 
@@ -135,7 +135,7 @@ PowerPoint のスライドショーでは、装飾目的の CSS アニメーシ�
 
 ## 利用者に聞く
 
-利用者に聞く・承認を頼む・返事を待つときは、決定のカードで聞く。ほかの聞き方は使わない。
+利用者に聞く・承認を頼む・返事を待つときは、決定のカードだけで聞く。
 
 - 決定のカードを 1 枚出し、手番を終える。1 回に聞くのは 1 問にする。次の問いは、前の答えを受けてから出す
 - 質問は、それだけで意味の通る疑問文にする。どの欄も Markdown とバッククォートを使わない
