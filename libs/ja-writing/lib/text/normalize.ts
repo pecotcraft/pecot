@@ -11,8 +11,8 @@ export interface Normalized {
 const FULL_WIDTH_OFFSET = 0xFE_E0
 const IDEOGRAPHIC_SPACE = String.fromCodePoint(0x30_00)
 const DROPPED = new Set(['\n', '\r', '\t'])
-// 全角の英数字と記号の連続（インラインコードを埋めた Ｘ の並びや URL）は、規則が報告する動詞を含まないので、42 字までにしても報告は変わらない。
-// KNP が読める長さ（system/const.h の WORD_LEN_MAX、128 バイト）を超える形態素は、knp.ts の splitLongMorphemes が分割する
+// Juman++ は 4,096 バイトを超える文を解析しないので、全角の英数字と記号の連続（インラインコードを埋めた Ｘ の並びや URL）を短くする。この連続は規則の報告の対象になる動詞を含まない。
+// 42 字（126 バイト）は KNP が読める形態素の長さ（system/const.h の WORD_LEN_MAX、128 バイト）に収まる。超える形態素は knp.ts の splitLongMorphemes が分割する
 const RUN_LIMIT = 42
 
 function isFullWidthAscii(code: number | undefined): boolean {
