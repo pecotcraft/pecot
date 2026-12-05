@@ -1,6 +1,5 @@
-// KNP に渡す文の形。半角の英数字と記号を全角にする（Juman++ と KNP は行頭の #・+・* を特別な行として読む）。
-// 和文に接する半角の空白と改行は除き、英字の語の間の空白は全角の空白にする。
-// 文字の種類ごとに連続の長さを数え、RUNS の上限を超えた文字は除く。
+// KNP に渡す文の形。半角の英数字と記号を全角にし（Juman++ と KNP は行頭の #・+・* を特別な行として読む）、和文に接する半角の空白と改行を除く。
+// 連続は、全角の英数字と記号を KNP の WORD_LEN_MAX のため 42 字、Juman++ が連続のすべての部分を未定義語の候補にする 4 種類をメモリのため 100 字までにする。
 
 export interface Normalized {
   readonly text: string
@@ -25,10 +24,6 @@ interface Run {
   readonly includes: (code: number) => boolean
 }
 
-// 連続の上限を設ける文字の種類。
-// KNP は形態素を 128 バイト（system/const.h の WORD_LEN_MAX）の配列に読み込むため、全角の英数字と記号は 42 字までにする。
-// Juman++ は、辞書の仕様で chunking を指定した種類（jumandic_spec.cc）の連続のすべての部分を未定義語の候補にする。
-// メモリの使用量は連続の長さの 2〜3 乗で増える（漢字 1,000 字で約 6.6 GB）ため、その 4 種類は 100 字までにする。
 // 4 種類の範囲は Juman++ 2.0.0-rc4 の getCodeType（src/util/characters.cc）と同じ。
 const RUNS: readonly Run[] = [
   { limit: 42, includes: code => code >= 0xFF_01 && code <= 0xFF_5E },
