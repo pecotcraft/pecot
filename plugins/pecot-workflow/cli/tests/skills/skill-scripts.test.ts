@@ -29,18 +29,18 @@ function runScript(relative: string, cwd: string) {
 
 describe('スキルの本文とスクリプトのファイル', () => {
   it.for([
-    { skill: 'skills/w-onboarding/SKILL.md', script: 'scripts/detect-sibling-config.cjs' },
+    { skill: 'skills/w-onboarding/references/existing-config-detection.md', script: 'scripts/detect-sibling-config.cjs', skillDirectory: 'skills/w-onboarding' },
     { skill: 'skills/w-onboarding/SKILL.md', script: 'scripts/board-url.cjs' },
-    { skill: 'skills/w-pr/SKILL.md', script: 'scripts/serve-preview.cjs' },
+    { skill: 'skills/w-pr/references/pr-attachments.md', script: 'scripts/serve-preview.cjs', skillDirectory: 'skills/w-pr' },
     { skill: 'skills/w-pr/SKILL.md', script: 'scripts/wait-pr.cjs' },
-    { skill: 'skills/w-pr/SKILL.md', script: 'scripts/push-ops-files.cjs' },
-    { skill: 'skills/w-pr/SKILL.md', script: 'scripts/fetch-render.cjs' },
-  ])('$skill は、base directory の $script を node で実行するよう書き、そのファイルが存在する', async ({ skill, script }) => {
+    { skill: 'skills/w-pr/references/pr-attachments.md', script: 'scripts/push-ops-files.cjs', skillDirectory: 'skills/w-pr' },
+    { skill: 'skills/w-pr/references/pr-attachments.md', script: 'scripts/fetch-render.cjs', skillDirectory: 'skills/w-pr' },
+  ])('$skill は、base directory の $script を node で実行するよう書き、そのファイルが存在する', async ({ skill, script, skillDirectory }) => {
     await explains(`スキルの本文とスクリプトの対応のテストです。\`${skill}\` に \`node <このスキルの base directory>/${script}\` の記述があり、そのスクリプトのファイルが存在することを確認します。`)
     const text = await step('SKILL.md を読む', () => readPluginFile(skill))
     await step('実行の記述とスクリプトのファイルを確かめる', () => {
       expect(text).toContain(`node <このスキルの base directory>/${script}`)
-      const file = path.join(pluginRoot, path.dirname(skill), script)
+      const file = path.join(pluginRoot, skillDirectory ?? path.dirname(skill), script)
       expect(existsSync(file)).toBe(true)
     })
   })

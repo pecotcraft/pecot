@@ -1,12 +1,23 @@
 # 引き継ぎのワークフロー
 
-PR がマージされると、GitHub Actions の上で w-handoff を回し、マージした結果を Epic と後続の Issue にコメントで書く雛形です。置くかどうかは任意です。w-handoff は、この雛形からだけ起こします。
+w-onboarding の Step 5 で引き継ぎを導入するときと、w-help の Step 2 で運用の質問へ回答するときに読む。
+
+PR がマージされると、GitHub Actions の上で w-handoff を回し、マージした結果を Epic と後続の Issue にコメントで書くテンプレートです。置くかどうかは任意です。w-handoff は、このテンプレートからだけ起こします。
+
+## 目次
+
+- [コメントの書き手](#コメントの書き手)
+- [前提条件](#前提条件)
+- [導入](#導入)
+- [起動のトリガー](#起動のトリガー)
+- [権限](#権限)
+- [運用](#運用)
 
 ## コメントの書き手
 
-マージの後の 2 つのコメントは、この雛形だけが書きます。PR を出したセッション（w-pr の待ち受け、w-active などの取りこぼしの片付け）は、手元の片付けと `session_finish` だけを行い、コメントを書きません。
+マージの後の 2 つのコメントは、このテンプレートだけが書きます。PR を出したセッション（w-pr の待ち受け、w-active などの取りこぼしの片付け）が行うのは、手元の片付けと `session_finish` です。
 
-| コメント | 書く先 | 書くとき |
+| コメント | 投稿先 | 投稿するとき |
 |---|---|---|
 | merge-diff | PR が閉じた Issue の親 Epic | 親 Epic があるとき。計画どおりでも書く |
 | precede-notify | 親 Epic の OPEN のサブタスク | speckit 由来のタスクで、後続に影響する変更があるとき |
@@ -14,31 +25,29 @@ PR がマージされると、GitHub Actions の上で w-handoff を回し、マ
 PR が閉じた Issue は、PR の closing issues と、head ブランチの名前の末尾の `/<番号>` から求めます。
 
 - 通知先は、PR が閉じた Issue を blocked by で待つサブタスクにする。無ければ、ほかの OPEN のサブタスクから選ぶ
-- 雛形を置かないリポでは、どちらのコメントも付かない。Issue のクローズとブランチの削除は、コメントと別に行われる
-- 実行が失敗したときに、ほかの道で書き直す仕組みは無い。コメントが無くても、ボードの列と Issue の状態は変わらない
+- テンプレートを置いたリポだけに、2 つのコメントが付く。Issue のクローズとブランチの削除は、コメントと別に行われる
+- 実行が失敗したときは、再実行で書き直す。コメントが無くても、ボードの列と Issue の状態は変わらない
 
-## 前提
+## 前提条件
 
-- pecot-workflow の MCP ツール `workflow_install` と `workflow_doctor` があること。呼んで、ツールが見つからないと言われなければよい
-- リポが github.com にあること。GHES では確かめていない
-- `.pecot/config/projects/<設定名>.json` が既定のブランチに入っていること。手順は [ボードを自動で直すワークフロー](board-sync-workflow.md) の「設定の JSON を既定ブランチに置く」にある
-- 親 Epic・後続の Issue が、雛形を置くリポにあること。雛形の token は、そのリポにしか書けない
+- pecot-workflow の MCP ツール `workflow_install` と `workflow_doctor` を呼べること
+- リポが github.com にあること。GHES は未確認
+- `.pecot/config/projects/<設定名>.json` が既定のブランチに入っていること。手順は [ボードを自動で修正するワークフロー](board-sync-workflow.md) の「設定の JSON を既定ブランチに置く」にある
+- 親 Epic・後続の Issue が、テンプレートを置くリポにあること。テンプレートの token は、そのリポにしか書けない
 
 ## 導入
 
-認証には、[自動レビューのワークフロー](review-workflow.md) の secret・変数をそのまま使います。自動レビューを入れたリポでは、雛形を置くだけで動きます。
+認証には、[自動レビューのワークフロー](review-workflow.md) の secret・変数をそのまま使います。自動レビューを入れたリポでは、テンプレートを置くだけで動きます。
 
-Claude の GitHub App は要りません。実行の `GITHUB_TOKEN` を claude-code-action に渡します。github-ops の鍵（`PECOT_AGENT_APP_*`）を置いても、投稿者は替わりません。
+Claude の GitHub App は使いません。実行の `GITHUB_TOKEN` を claude-code-action に渡します。投稿者は、github-ops の鍵（`PECOT_AGENT_APP_*`）を置いても `github-actions[bot]` のままです。
 
-action は、`github_token` が空だと、OIDC の token を Claude の App の token に交換します。Anthropic の交換の窓口は、`pull_request_target` の token を拒みます（anthropics/claude-code-action#713）。
+### 1. テンプレートを置く
 
-### 1. 雛形を置く
+pecot-workflow の MCP ツール `workflow_install`（`name: "handoff"`）で、テンプレートをリポに書き出します。
 
-pecot-workflow の MCP ツール `workflow_install`（`name: "handoff"`）で、雛形をリポに書き出します。
-
-- 雛形: `${CLAUDE_PLUGIN_ROOT}/cli/templates/workflow/pecot-handoff.yml`
+- テンプレート: `${CLAUDE_PLUGIN_ROOT}/cli/templates/workflow/pecot-handoff.yml`
 - 置き先: 利用者のリポの `.github/workflows/pecot-handoff.yml`
-- 既にファイルがあると、上書きせずに止まる。更新は `force: true` で上書きする
+- 既にファイルがあると止まる。更新は `force: true` で上書きする
 
 ### 2. 認証をそろえる
 
@@ -48,23 +57,23 @@ pecot-workflow の MCP ツール `workflow_install`（`name: "handoff"`）で、
 
 ### 3. 確かめる
 
-pecot-workflow の MCP ツール `workflow_doctor`（`name: "handoff"`）で、雛形と設定がそろっているかを確かめます。見る項目と読み方は、自動レビューと同じです。Claude の GitHub App は使わないので、その項目は出ません。
+pecot-workflow の MCP ツール `workflow_doctor`（`name: "handoff"`）で、テンプレートと設定がそろっているかを確かめます。見る項目と読み方は、自動レビューと同じです。Claude の GitHub App の項目を除いたものが出ます。
 
 ### 4. 既定のブランチへ入れる
 
-雛形をコミットし、既定のブランチへ入れます。入れた後にマージした PR から動きます。
+テンプレートをコミットし、既定のブランチへ入れます。入れた後にマージした PR から動きます。
 
-## 動く契機
+## 起動のトリガー
 
 `pull_request_target` の `closed` で起き、次の 3 つがそろうときだけ動きます。
 
-- PR がマージされた。マージせずに閉じた PR では動かない
-- head が同じリポのブランチ。fork の PR では動かない
-- PR を作ったのが bot でない
+- PR がマージされた（マージせずに閉じた PR は対象外）
+- head が同じリポのブランチ（fork の PR は対象外）
+- PR を作ったのが人（bot は対象外）
 
 merge queue がマージしたときも動きます。
 
-`pull_request_target` は、既定のブランチの雛形で動きます。雛形は PR のコードを checkout せず、設定の JSON のある既定のブランチだけを読みます。PR の変更は `gh pr diff` で読みます。
+`pull_request_target` は、既定のブランチのテンプレートで動きます。テンプレートは PR のコードを checkout せず、設定の JSON のある既定のブランチだけを読みます。PR の変更は `gh pr diff` で読みます。
 
 ## 権限
 
@@ -72,18 +81,18 @@ merge queue がマージしたときも動きます。
 |---|---|
 | job の権限 | `contents: read`・`issues: write`・`pull-requests: read`・`id-token: write` |
 | コメントを書く token | 実行の `GITHUB_TOKEN`（`github-actions[bot]`） |
-| 許すツール | `Read`・`issue_comment_check`・`mcp__github-official__pull_request_read`・`mcp__github-official__issue_read`・`mcp__github-official__issue_dependency_read`・`mcp__github-official__add_issue_comment`・`mcp__github-official__update_issue_comment`・`gh pr diff`・`gh pr view` |
-| 拒むツール | `Edit`・`Write`・`NotebookEdit`・`AskUserQuestion`・`Agent`・`WebFetch`・`WebSearch`・`git clone`・`/proc` の `Read` |
+| 許可するツール | `Read`・`issue_comment_check`・`mcp__github-official__pull_request_read`・`mcp__github-official__issue_read`・`mcp__github-official__issue_dependency_read`・`mcp__github-official__add_issue_comment`・`mcp__github-official__update_issue_comment`・`gh pr diff`・`gh pr view` |
+| 拒否するツール | `Edit`・`Write`・`NotebookEdit`・`AskUserQuestion`・`Agent`・`WebFetch`・`WebSearch`・`git clone`・`/proc` の `Read` |
 
 `id-token` は、Workload Identity Federation だけが使います。
 
-w-handoff は、ファイルを書き換えず、Issue を閉じず、ブランチも消しません。コメントは、`issue_comment_check` に通してから、公式の MCP の `add_issue_comment` で投稿します。
+w-handoff の書き込みは、コメントだけです。コメントは、`issue_comment_check` に通してから、公式の MCP の `add_issue_comment` で投稿します。
 
 ## 運用
 
 ### 変えられる値
 
-リポの変数に置くと、雛形の既定値より優先します。
+リポの変数に置くと、テンプレートの既定値より優先します。
 
 | 変数 | 既定値 | 意味 |
 |---|---|---|
@@ -97,15 +106,15 @@ w-handoff は、ファイルを書き換えず、Issue を閉じず、ブラン�
 
 ### 再実行
 
-Actions の画面で実行をやり直すと、コメントをもう一度書きます。前のコメントは消さず、同じ Epic に 2 つ並びます。要らない方は、画面で消します。
+Actions の画面で実行をやり直すと、コメントをもう一度書きます。前のコメントは残り、同じ Epic に 2 つ並びます。要らない方は、画面で消します。
 
 ### 実行の記録
 
 run の Summary に、使われたモデルと effort、呼んだツール、拒まれた呼び出しが出ます。出し方は、自動レビューの「実行の記録」と同じです。表の見出しは `Handoff run` です。
 
-### 雛形を更新する
+### テンプレートを更新する
 
-雛形の 1 行目の版の目印で、置いた雛形が古いかを確かめます。`workflow_install` の `check: true` と `workflow_doctor` が版を比べます。上書きは `workflow_install` に `force: true` を付けます。
-action の版だけを変えた雛形では、目印の版を上げません。
+テンプレートの 1 行目の版の目印で、置いたテンプレートが古いかを確かめます。`workflow_install` の `check: true` と `workflow_doctor` が版を比べます。上書きは `workflow_install` に `force: true` を付けます。
+action の版だけを変えたテンプレートは、目印の版を据え置きます。
 `.github/dependabot.yml` に `github-actions` の ecosystem があれば、置いた写しの action の版は利用者の Dependabot が上げます。
 無ければ、`workflow_doctor` は古い action の版を知らせないので、`workflow_install` の `force: true` で置き直します。

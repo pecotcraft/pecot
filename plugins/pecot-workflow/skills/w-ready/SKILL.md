@@ -7,11 +7,15 @@ description: |
 when_to_use: "Epic または Tracker の次のサブタスクを 1 件作りたい、前提を付けてボードに積みたい"
 ---
 
-# 作業準備：サブタスクIssueを作成して、Ready か Blocked に配置
+# サブタスク Issue の作成
+
+**ボードを確認する→対象Epic・Trackerを特定→次のサブタスクをAIが計画する→サブタスクIssueを1件作成→完了報告。**
+
+Epic または Tracker の次のサブタスクを 1 件登録するとき、このスキルを使う。Issue を作って `Ready` か `Blocked` に置いたら終わる。
 
 Epic の AS-IS・TO-BE・GAP と現状のコンテキストをもとに、AIが次のサブタスク1件を計画し、Epic配下のIssueとして登録する。
 先に終える Issue があれば前提（`blocked_by`）に書く。前提が済んでいなければ `Blocked`、そのほかは `Ready` に置く。置く列は `issue_check` が確かめる。
-親が Tracker（security alert など）のときは、GAP の代わりに一覧の行から1件を選んで計画する。実装・ブランチ作成・PR作成は行わない。実装は `/pecot-w:w-active` で行う。
+親が Tracker（security alert など）のときは、GAP の代わりに一覧の行から1件を選んで計画する。実装は `/pecot-w:w-active` で行う。
 
 ## 手順
 
@@ -25,11 +29,13 @@ Epic の AS-IS・TO-BE・GAP と現状のコンテキストをもとに、AIが�
 
 ユーザーの指示から対象Epicまたは Tracker を特定する。
 
-**Epicの特定方法:**
+#### Epic・Tracker の特定方法
 
 1. ユーザーが明示的にEpic番号を指定している場合はその値を使用
 2. ユーザーがEpicタイトルを指定している場合はボードから検索
 3. 不明な場合は、Backlog 内の Epic と Tracker の一覧を返信へ書き、決定のカードで選んでもらう。候補が 4 つを超えうるので、「候補が 4 つを超えるとき」の決まりで、推奨の 3 つと「ほかを言葉で答える」を選択肢にする
+
+#### 本文と sub-issue の読み取り
 
 公式の MCP の `issue_read`（`get`・`get_sub_issues`）で、Epic・Tracker の本文と sub-issue を読む。
 
@@ -39,16 +45,18 @@ Epic の AS-IS・TO-BE・GAP と現状のコンテキストをもとに、AIが�
 
 Epic の GAP（AS-IS と TO-BE の状態差）と現状コンテキストをもとに、AIが次に着手すべき1件を計画する。
 
-**計画の流れ:**
+次の順に計画する。
 
 1. Epic の AS-IS・TO-BE・GAP を読み取り、「次にやるべきこと」をAIが判断する
 2. サブタスク1件分のタイトル・概要・ゴールを具体的に策定する
 3. 前提を決める。Epic の開いたサブタスクとほかの Issue から、このサブタスクより先に終える Issue を選ぶ
 
+#### 前提の書き方
+
 前提は `blocked_by` に書く。1 つの前提が 1 要素で、`issue` に `owner/repo/N` を書く。
 種類は、[Issue/PR フロー基本ルール](../w-help/references/issue-flow-rules.md) の「前提（`blocked_by`）と種類」で決める。
 
-| 種類 | 当たるとき | 書き方 |
+| 種類 | 条件 | 書き方 |
 |---|---|---|
 | スタック可 | 前提の変更を、手元のブランチか試験環境で動かして、実装と確認ができる | `wait` を書かない |
 | スタック不可 | 前提の変更が開発ブランチに入っていないと、手元のブランチと試験環境のどちらでも、実装か確認ができない | `wait: merge` と、待つ理由の 1 文の `reason` |
@@ -57,27 +65,33 @@ Epic の GAP（AS-IS と TO-BE の状態差）と現状コンテキストをも�
 - 前提か種類を決められないときは、候補の Issue と迷う理由を返信に書き、決定のカードで聞く
 - 新しいサブタスクを既存の Issue の前提にしたいときは、作った後で付ける。付け方は [GitHub に公式の MCP と github-ops で書く](../w-help/references/github-write.md) の「前提を付け外しする」
 
+#### タイトルの番号
+
 タイトルの番号（`[Task] #353-03: タスク名`）は、Epic の sub-issue の題で使っていない番号のうち、最大の次を 2 桁で書く。
 
 ### Step 4: サブタスクIssueを1件作成
 
-**リポジトリの特定方法:**
+作成先のリポを決め、タイプ別のテンプレートを埋め、`issue_check` に通してから Issue を作る。
 
-- サブタスクの `owner`・`repo` は **実装するリポ** を指定する。Epic が `aggregation_repo` にあっても、サブタスクは `aggregation_repo` に作らない（明示的に例外指示がある場合を除く）
+#### 作成先のリポジトリ
+
+- サブタスクの `owner`・`repo` に、実装するリポを書く。Epic が `aggregation_repo` にあっても、サブタスクは実装するリポに作る（明示的に例外の指示があるときは、その指示のリポ）
 - 判断材料: Epic タイトル / 本文の「対象リポ」記述、または親 Epic を読んだ上で、決定のカードで聞く
 - 詳細: [Issue/PR フロー基本ルール](../w-help/references/issue-flow-rules.md)
 
-タイプに応じて選び、テンプレートを準備する。
+#### テンプレートの記入
 
-pecot-workflow の MCP サーバの resource を読み、テンプレートのファイルを作る。resource は次から選ぶ。
+pecot-workflow の MCP サーバの resource を読み、テンプレートのファイルを作る。resource は、タイプに応じて次から選ぶ。
 
 - 機能追加・改善: `pecot-template://issue/task`
 - バグ修正: `pecot-template://issue/bug`
 
-できたファイルを編集する。本文はテンプレ冒頭コメントの `読者:` に照らして載せる情報を取捨し、`書き方:` の規約に従う。
+できたファイルを編集する。本文はテンプレート冒頭コメントの `読者:` に照らして載せる情報を選び、`書き方:` の規約に従う。
 `title`（必須）・`owner`・`repo`（必須。上の実装するリポ）を設定する。`parent_owner`・`parent_repo`・`parent_issue_number`（必須。親 Epic）を設定し、Step 3 の前提を `blocked_by` に書く。詳細は [Issue/PR フロー基本ルール](../w-help/references/issue-flow-rules.md)。
 
-利用者が分類（`pecot-lane`）の値を言ったときだけ、`project_fields` に書く。言っていなければ書かず、尋ねもしない。
+利用者が分類（`pecot-lane`）の値を言ったときだけ、`project_fields` に書く。言っていなければ `project_fields` を空のままにする。
+
+#### 確認と作成
 
 [GitHub に公式の MCP と github-ops で書く](../w-help/references/github-write.md) の「Issue を作る」の順で、要るものを読み、pecot-workflow の MCP ツール `issue_check` に通す。
 通した題の番号・前提・置く列を、地の文でユーザーに示す。前提が Step 3 で決めたものと食い違えば、直してもう一度通す。

@@ -16,11 +16,11 @@ function section(title: string): string {
 }
 
 describe('plan-clarify.md', () => {
-  it('洗い出す、質問を選ぶ、聞く、計画に書くの順に節が並ぶ', async () => {
-    await explains('w-help の参照 `plan-clarify.md` の構成のテストです。見出しが「洗い出す」「質問を選ぶ」「聞く」「計画に書く」の 4 つで、この順に並んでいることを確認します。')
+  it('抽出する、質問を選ぶ、質問する、計画に書くの順に節が並ぶ', async () => {
+    await explains('w-help の参照 `plan-clarify.md` の構成のテストです。見出しが「抽出する」「質問を選ぶ」「質問する」「計画に書く」の 4 つで、この順に並んでいることを確認します。')
     const titles = stepSync('本文を読み、節の見出しを集める', () => text.split('\n').filter(line => line.startsWith('## ')))
     stepSync('見出しが 4 つの順に並ぶことを確かめる', () => {
-      expect(titles).toEqual(['## 1. 洗い出す', '## 2. 質問を選ぶ', '## 3. 聞く', '## 4. 計画に書く'])
+      expect(titles).toEqual(['## 1. 抽出する', '## 2. 質問を選ぶ', '## 3. 質問する', '## 4. 計画に書く'])
     })
   })
 
@@ -42,19 +42,19 @@ describe('plan-clarify.md', () => {
   })
 
   it('決定のカードで 1 問ずつ聞き、環境ごとの聞き方の分岐を書かない', async () => {
-    await explains('「聞く」の節の記述のテストです。質問を決定のカードで 1 問ずつ聞き、後の質問を先に見せないと書かれていることを確認します。カードの出し方は SKILL.md から指す参照「利用者に聞く」に任せ、この節から参照を指さず、環境ごとの聞き方の分岐も無いことを確認します。')
-    const body = stepSync('「聞く」の節を読む', () => section('3. 聞く'))
+    await explains('「質問する」の節の記述のテストです。質問を決定のカードで 1 問ずつ聞き、次の質問は前の答えを受けてから見せると書かれていることを確認します。カードの出し方は SKILL.md から指す参照「利用者に聞く」に任せ、この節から参照を指さず、環境ごとの聞き方の分岐も無いことを確認します。')
+    const body = stepSync('「質問する」の節を読む', () => section('3. 質問する'))
     stepSync('聞き方の記述があり、参照と分岐が無いことを確かめる', () => {
-      expect(body).toContain('質問は、決定のカードで 1 問ずつ聞く。後の質問を先に見せない')
+      expect(body).toContain('質問は、決定のカードで 1 問ずつ聞く。次の質問は、前の答えを受けてから見せる')
       for (const word of ['AskUserQuestion', 'ask_user', '地の文', 'ask-user.md']) expect(body).not.toContain(word)
     })
   })
 
   it('答えを受けるまで、次の質問と計画の投稿をしない', async () => {
-    await explains('「聞く」の節の記述のテストです。答えを受けるまで、Q と A の行・次の質問・計画の投稿をしないと書かれていることを確認します。')
-    const body = stepSync('「聞く」の節を読む', () => section('3. 聞く'))
+    await explains('「質問する」の節の記述のテストです。答えを受けるまで、Q と A の行・次の質問・計画の投稿をしないと書かれていることを確認します。')
+    const body = stepSync('「質問する」の節を読む', () => section('3. 質問する'))
     stepSync('待つ間の決まりの記述があることを確かめる', () => {
-      expect(body).toContain('答えを受けるまで、`- Q: <質問> → A: <答え>` の行を書かない。次の質問を出さない。計画を Issue に投稿しない')
+      expect(body).toContain('答えを受けてから、`- Q: <質問> → A: <答え>` の行を書き、次の質問を出し、計画を Issue に投稿する')
       expect(body).toContain('重要な点が決まったとき、利用者が切り上げたとき、5 問を聞いたときに終える')
     })
   })

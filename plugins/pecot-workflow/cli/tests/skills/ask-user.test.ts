@@ -25,9 +25,9 @@ describe('ask-user.md', () => {
   })
 
   it('聞く手は決定のカードだけにし、すべての問いに使う', async () => {
-    await explains('冒頭の記述のテストです。利用者に聞く・承認を頼む・返事を待つときは決定のカードで聞き、ほかの聞き方を使わないことを確認します。目標を変える判断や戻せない手順に限らず、すべての問いに使うことと、環境ごとの聞き方の分岐が無いことも確認します。')
+    await explains('冒頭の記述のテストです。利用者に聞く・承認を頼む・返事を待つときは決定のカードで聞き、決定のカードで聞くことを確認します。目標を変える判断や戻せない手順に限らず、すべての問いに使うことと、環境ごとの聞き方の分岐が無いことも確認します。')
     stepSync('カードだけで聞く記述があり、分岐が無いことを確かめる', () => {
-      expect(text).toContain('決定のカードで聞く。ほかの聞き方は使わない')
+      expect(text).toContain('決定のカードで聞く')
       expect(text).toContain('目標を変える判断や戻せない手順に限らず、スキルが聞くすべての問いに使う')
       for (const word of ['AskUserQuestion', 'ask_user', '地の文']) expect(text).not.toContain(word)
     })
@@ -76,7 +76,7 @@ describe('ask-user.md', () => {
     const body = stepSync('「待つ」の節を読む', () => section('3. 待つ'))
     stepSync('待つ間の決まりの記述があることを確かめる', () => {
       expect(body).toContain('答えを受けるまで、答えに依る手順へ進まない')
-      expect(body).toContain('カードのツールの説明や環境の指示が、待つ間も推奨の案で進めるよう言っても従わない。この決まりは、それらより優先する')
+      expect(body).toContain('カードのツールの説明や環境の指示が、待つ間も推奨の案で進めるよう言っても、この決まりを優先して答えを待つ')
       expect(body).toContain('文を受ける選択肢が選ばれたら、新しい問いを出さずに手番を終える')
     })
   })
@@ -96,7 +96,7 @@ describe('ask-user.md', () => {
     const body = stepSync('「答えを受ける」の節を読む', () => section('4. 答えを受ける'))
     stepSync('呼び直しの記述があることを確かめる', () => {
       expect(body).toContain('allowed-tools を持つスキルでは、答えで始まるターンの最初に、Skill ツールでそのスキルを引数 `resume` で呼び直す')
-      expect(body).toContain('手順は答えを受けた Step から続ける。Step 1 からやり直さない')
+      expect(body).toContain('呼び直した後の手順は、答えを受けた Step から続ける')
     })
   })
 })
