@@ -1,6 +1,6 @@
 # 準備の確認
 
-Issue を割り振るのに必要な準備と、欠けていたときの直し方を示す。利用者が書き込んだときに、c-start の Step 1 で読む。
+Issue を割り振るのに必要な準備と、その準備が欠けていたときの直し方を示す。利用者がチャットに書き込んだとき、c-start の Step 1 で読む。
 
 準備を確認し、返事の中で下の文と直し方を伝える。伝える文はチャットの coordinator の返事にまだ無い文だけにする。
 
@@ -18,7 +18,7 @@ Issue を割り振るのに必要な準備と、欠けていたときの直し�
 
 ## pecot-c の版
 
-- 入っている版: `${CLAUDE_PLUGIN_ROOT}/.claude-plugin/plugin.json` の `version`
+- インストール済みの版: `${CLAUDE_PLUGIN_ROOT}/.claude-plugin/plugin.json` の `version`
 - 最新の版: 同じマニフェストの `repository` のリポの既定のブランチを、`get_file_contents` で読む
   - `.claude-plugin/marketplace.json` で `pecot-c` の項目の `source` をたどる
   - その下の `.claude-plugin/plugin.json` の `version` を読む

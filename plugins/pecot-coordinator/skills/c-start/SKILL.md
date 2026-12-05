@@ -11,7 +11,7 @@ when_to_use: "Ready の Issue の作業を始めたい、届いた計画を承�
 
 **リポジトリとボードを読む→チャットを読む→計画の承認を頼む→着手のカードを出す→承認された Issue のスレッドを立てる。**
 
-利用者が書き込んだときに、この手順を行う。Issue の作業はスレッドが pecot-w のスキルで進め、マージは利用者が GitHub の画面で行う。チャットには利用者への返事・着手のカード・計画の承認を投稿する。
+利用者がチャットに書き込んだとき、この手順を行う。Issue の作業はスレッドが pecot-w のスキルで進め、マージは利用者が GitHub の画面で行う。チャットには利用者への返事・着手のカード・計画の承認を投稿する。
 
 ## 手順
 
@@ -25,9 +25,9 @@ when_to_use: "Ready の Issue の作業を始めたい、届いた計画を承�
 | ボード | 各リポの既定のブランチの `.pecot/config/projects/*.json` のうち、`repositories` にそのリポを含むものすべて。`owner` と `project.number` を読む |
 
 ボードごとに `projects_list`（`list_project_items`）で 1 回読む。開いた Issue のうち、`Ready` の Issue と、`Active` で `Needs Attention` の Issue を集める。
-割り振る Issue は該当する設定の JSON と `.github/workflows/pecot-github-ops.yml` があるリポの Issue に絞る。
+割り振る Issue は、`repositories` にリポを含む設定の JSON と `.github/workflows/pecot-github-ops.yml` があるリポの Issue に絞る。
 
-利用者が書き込んだときは、[準備の確認](references/setup.md) を行い、直す必要のあるものを返事の中で伝える。つないだリポが無ければ、プロジェクトの設定でリポをつなぐよう頼む。
+利用者がチャットに書き込んだときは、[準備の確認](references/setup.md) を行い、不備のあるものを返事の中で伝える。つないだリポが無ければ、プロジェクトの設定でリポをつなぐよう頼む。
 
 ### Step 2: チャットを読む
 
@@ -58,7 +58,7 @@ when_to_use: "Ready の Issue の作業を始めたい、届いた計画を承�
 
 ### Step 5: 承認された Issue のスレッドを立てる
 
-着手のカードが承認された Issue と、利用者が名指しで作業を頼んだ Issue ごとに、新しいスレッドを立て、`/pecot-w:w-active` で始めるよう指示する。
+着手のカードが承認された Issue と、利用者が名指しで作業を頼んだ Issue ごとに、新しいスレッドを立て、`/pecot-w:w-active` で作業を始めるよう指示する。
 
 - 1 つのスレッドには 1 つの Issue と 1 つのリポを割り振る
 - 指示には PR を出すリポをスレッドのセッションへつなぐことも添える
