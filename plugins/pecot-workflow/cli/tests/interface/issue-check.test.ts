@@ -36,7 +36,7 @@ const TASK_BODY = [
 ].join('\n')
 const FIRST_BODY = '## Goal — 先の Issue が作られる\n\n先の作業を終える。\n\n## Acceptance — 先の作業が終わる\n\n- 先の作業の成果が出る — 確認: 画面を開く\n'
 const SECOND_BODY = '## Goal — 後の Issue が作られる\n\n{{issue:first}} の完了後に着手する。\n\n## Acceptance — 後の作業が終わる\n\n- 後の作業の成果が出る — 確認: 画面を開く\n'
-const FREEFORM_FOOTER = '<!-- issue_check の自由形式で起票（テンプレートの検証なし）。起票ルール: skills/w-help/references/issue-flow-rules.md#起票時の既定-status -->'
+const FREEFORM_FOOTER = '<!-- issue_check の自由形式で起票（テンプレートの検証なし）。起票ルール: skills/w-help/references/issue-flow-rules.md#既定のステータス -->'
 
 function option(id: string, name: string): Readonly<Record<string, unknown>> {
   return { id, name: { raw: name, html: name } }

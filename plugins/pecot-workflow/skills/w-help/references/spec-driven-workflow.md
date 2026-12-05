@@ -56,7 +56,7 @@ speckit の流れと、前提の PR の上にスタックして進める流れ�
 
 ### 1. 仕様作成（分解のタスク）
 
-仕様書をリポジトリ内で管理する。`/pecot-w:w-breakdown` が、Epic の下に分解のタスクを 1 つ起票し、そのタスクに紐づいたブランチで speckit を進める。
+仕様書をリポジトリ内で管理する。`/pecot-w:w-breakdown` が、Epic の下に分解のタスクを 1 つ起票し、そのタスクにリンクされたブランチで speckit を進める。
 
 ```text
 specs/
@@ -98,7 +98,7 @@ Feature Xの基盤部分を実装する。
 ### 3. サブ Issue の一括登録
 
 全 Phase のサブIssueを一括で投稿する。
-前提が済んでいない Issue は `Blocked`、そのほかは `Ready` に入る。ボードに `Blocked` が無ければ、`Ready` で作る（[トラブルシューティング](troubleshooting.md) の「ボードのフィールドを追加・修正する」で足せる）。
+前提が済んでいない Issue は `Blocked`、そのほかは `Ready` に入る。ボードに `Blocked` が無ければ、`Ready` で作る（「トラブルシューティング」の「ボードのフィールドを追加・修正する」で足せる）。
 
 前提の書き方は次の「前提条件の一覧から Issue を作成するまで」で説明する。
 
@@ -106,7 +106,7 @@ Feature Xの基盤部分を実装する。
 
 1. `/pecot-w:w-active` で、`Ready` から 1 つ選ぶ。一覧の各 Issue には着手の判定が付く
 2. w-active がブランチを作り、Issue を `Active` に移す。base は判定で決まる
-3. 実装・テストの後、`/pecot-w:w-pr` で PR を出す。利用者が GitHub の画面でマージし、w-pr が待ち受けて片付ける
+3. 実装・テストの後、`/pecot-w:w-pr` で PR を作成する。利用者が GitHub の画面でマージし、w-pr が待ち受けて片付ける
 4. 次のサブIssue へ進む
 
 着手の判定は 3 つある。
@@ -117,18 +117,18 @@ Feature Xの基盤部分を実装する。
 | スタックすれば着手できる（`stackable on #N`） | 残る前提が、PR の出ているスタック可の前提だけ | 前提 #N の PR のブランチ |
 | ブロック中（`blocked by #N`） | 済んでいない前提がある | 着手できない。w-active は理由を示して止まる |
 
-判定は前提の Issue に紐づけたブランチと、Development 欄の PR を読んで決める。
+判定は前提の Issue にリンクしたブランチと、Development 欄の PR を読んで決める。
 
 ### 5. 前提条件を満たして次の Phase へ
 
 前の Phase の PR が出る（スタック可の前提）か、マージされる（スタック不可の前提）と、次の Phase の Issue が `Blocked` から `Ready` に移る。
 
 - pecot の操作（一括投稿・PR の作成・前提の変更）と、w-pr の待ち受けがマージの後に行う片付けが、その場で影響を受ける Issue の列を動かす
-- 待ち受けるセッションの無い画面でのマージ・blocked by の付け外し・カードの手での移動でずれた列は、ボードを自動で直すワークフローが直す。導入するかは任意で、置き方は [ボードを自動で直すワークフロー](board-sync-workflow.md) にある
+- w-pr の待ち受けの無い画面でのマージ・blocked by の付け外し・カードの手での移動でずれた列は、ボードを自動で直すワークフローが直す。導入するかは任意で、置き方は「ボードを自動で修正するワークフロー」にある
 
 1. 前提がそろった Issue が `Ready` へ移る。マージの後は、w-pr の待ち受けの片付けが着手できるようになった Issue を報告する
 2. `Ready` から着手する
-3. 全サブIssue の完了後に、Epic本文の完了条件をチェックする
+3. 全サブIssue の完了後に、Epic本文の完了条件を確認する
 
 ## 前提条件の一覧から Issue を作成するまで
 
@@ -161,18 +161,18 @@ Phase の前後関係は tasks.md の前提の表に書く。表が `blocked_by`
 | スタック不可 | 前提の変更が開発ブランチに入っていないと、手元のブランチと試験環境のどちらでも、実装か確認ができない。前提のマージを待つ |
 
 前後関係は前提の表に書く。Issue の本文の末尾に書くのは、スタック不可の前提の節（`issue_check` が返す中身）だけ。
-前提と種類の決まりは、[Issue/PR フロー基本ルール](issue-flow-rules.md) の「前提（`blocked_by`）と種類」が定める。
+前提と種類の決まりは、「Issue/PR フロー基本ルール」の「前提（`blocked_by`）と種類」が定める。
 前提を持つフェーズが 1 つも無いときは、見出しの行と区切りの行だけの表を書く。この表は「前提は無い」と読む。
 この表の Phase は tasks.md のフェーズ（サブ Issue）を指し、Epic の前提はこの表の対象外。
 
 ### 投稿の後に前提を直す
 
-計画が変わったら、[GitHub に公式の MCP と github-ops で書く](github-write.md) の「前提を付け外しする」の手順で前提を直す。
+計画が変わったら、「GitHub に公式の MCP と github-ops で書く」の「前提を付け外しする」の手順で前提を変更する。
 
 - pecot-workflow の MCP ツール `issue_dependency_check` に通してから、公式の MCP の `issue_dependency_write` で付ける・外す
   - 付いている前提の種類（スタック可・スタック不可）と理由を変えるときは、`issue_dependency_check` に新しい種類を渡す。結果の `body`（`## Waits for merge` の節を直した本文）で書き直す
-- `issue_dependency_check` が返す本文の節と置く列で、本文とボードの列をそろえる。輪になる前提は外れとして返る
-- 着手済み（`Active`・`In Review`）の Issue では、置く列の代わりに、残る前提を警告で伝える。ブランチは今の base のまま残る
+- `issue_dependency_check` が返す本文の節と、カードを配置する列で、本文とボードの列をそろえる。輪になる前提は外れとして返る
+- 着手済み（`Active`・`In Review`）の Issue では、カードを配置する列の代わりに、残る前提を警告で伝える。ブランチは今の base のまま残る
 - 1 件ずつサブタスクを作る `/pecot-w:w-ready` も先に終える Issue を `blocked_by` に書いて投稿する
 
 ## スタックして進める
@@ -182,13 +182,13 @@ Phase の前後関係は tasks.md の前提の表に書く。表が `blocked_by`
 
 ### スタックして着手する
 
-1. 前提の PR が出ると、待っていた Issue が `Ready` に移り、判定が `stackable on #N` になる
+1. 前提の PR が出ると、その PR を待っていた Issue が `Ready` に移り、判定が `stackable on #N` になる
 2. `/pecot-w:w-active` で着手する。ブランチは前提の PR のブランチから作られ、w-active はその旨を伝える
 3. base は前提の PR のブランチに決まる。`gh stack` は hook が止める
 
 ### PR を出す
 
-`/pecot-w:w-pr` で PR を出す。スタックしたブランチの PR は、base が親ブランチになり、差分には自分のブランチの変更だけが出る。
+`/pecot-w:w-pr` で PR を作成する。前提のブランチの上にスタックしたブランチの PR は、base が親ブランチになり、差分には自分のブランチの変更だけが出る。
 PR は親 PR とスタックとして並ぶ。親 PR が無いときは止まる。
 
 ### 画面でマージする
@@ -197,27 +197,27 @@ PR は親 PR とスタックとして並ぶ。親 PR が無いときは止まる
 
 - GitHub の文書では、子 PR を押すと、その下の未マージの PR も一緒に、下から順にマージされる。GitHub の stacks の仕様になる（[Merging stacked pull requests](https://docs.github.com/en/pull-requests/how-tos/merge-and-close-pull-requests/merging-stacked-pull-requests)）。
   > You cannot merge a mid-stack pull request in isolation, the pull requests below it will always merge with it.
-- マージ箱は、下の PR がすべて承認され、チェックが通っていることを求める
+- マージ箱は、下の PR がすべて承認され、チェックが通っていることを必要とする
 - 承認を 0 件にした ruleset では、チェックが通っていれば、レビュー中の親 PR も一緒に入る
-- 子 PR を押す前に、親 PR の w-pr が待ち受け（Step 6）に入っていることを確かめる。入る前に押すと、親 PR の w-pr がその後に push する直しは、開発ブランチに入らない
+- 子 PR を押す前に、親 PR の w-pr が待ち受け（Step 6）に入っていることを確かめる。待ち受けの前に押すと、親 PR の w-pr がその後に push する直しは、開発ブランチに入らない
 - merge queue のあるブランチでは、子 PR を押すと、親 PR と子 PR が下から順にキューに入る。ただし、マージされるのは親 PR だけになる
   - 子 PR は理由 `invalid_merge_commit` でキューから外れ、base が開発ブランチに変わる
-  - 子 PR の w-pr の待ち受けは外れを PR の timeline で拾って `DEQUEUED` を受け、もう一度押すよう伝える。キューにいた時間が待ち受けの間隔（60 秒）より短くても拾う
+  - 子 PR の w-pr の待ち受けは外れを PR の timeline の `DEQUEUED` で拾い、子 PR をもう一度押すよう伝える。キューにいた時間が待ち受けの間隔（60 秒）より短くても拾う
   - 知らせを受けたら、子 PR をもう一度押す。押すとマージされる
   - 親 PR のマージの後も、知らせの無いまま子 PR が開いているときは、知らせを待たずに子 PR をもう一度押す
   - 2026-11-25 に GitHub の画面のボタンで確かめた結果は、文書の「一緒にマージされる」と異なる
 
-親 PR をマージすると、次のことが起きる。
+親 PR をマージすると、次のとおりになる。
 
 - GitHub が子 PR の base を開発ブランチへ書き換え、子ブランチをスタックし直して force-push する
 - 各 PR の w-pr の待ち受けが片付けの後に、着手できるようになった Issue と、スタックし直しが要る子 PR を報告する
 
 ### 子ブランチをスタックし直す
 
-子ブランチの作業ディレクトリで、次の作業の前に pecot-workflow の MCP ツール `pr_restack` を呼ぶ。`/pecot-w:w-pr` も、CI を待つ間もコンフリクトを待ち受け、起きたらスタックし直す。
+子ブランチの作業ディレクトリで、次の作業の前に pecot-workflow の MCP ツール `pr_restack` を呼ぶ。`/pecot-w:w-pr` も、CI を待つ間もコンフリクトを待ち受け、検出したらスタックし直す。
 
 - 親ブランチに直しを push したときも、子ブランチで `pr_restack` を呼ぶ。`check: true` で、スタックし直しが要るかだけを確かめられる
-- 衝突で止まったら、衝突したファイルを直して `pr_restack` を `continue: true` で呼ぶ。取りやめるときは `abort: true` で、スタックし直しの前の位置に戻る
+- 衝突で止まったら、衝突したファイルを直して `pr_restack` を `continue: true` で呼ぶ。スタックし直しを取りやめるときは `abort: true` で、スタックし直しの前の位置に戻る
 
 ## ステータス運用
 
@@ -227,7 +227,7 @@ PR は親 PR とスタックとして並ぶ。親 PR が無いときは止まる
 |-----------|------|
 | **Backlog** | Epic（Phase単位）・Tracker置き場 |
 | **Pending** | 人が後回しにしたEpicまたはタスク。Ready／Backlog から手動で移動。人だけが出し入れする |
-| **Blocked** | 前提を待っているサブIssue。pecot が置き、pecot が出す。ボードに無ければ `project_check`（`fields`）と github-ops の `project-fields` で足す |
+| **Blocked** | 前提を待っているサブIssue。pecot が置き、pecot が外す。ボードに無ければ `project_check`（`fields`）と github-ops の `project-fields` で足す |
 | **Ready** | 今、着手できるサブIssue（スタックすれば着手できるものを含む） |
 | **Active** | 作業中（同時1-2個まで） |
 | **In Review** | PR が出ている。スタック PR も同じ列に入る |
@@ -299,4 +299,4 @@ PR は親 PR とスタックとして並ぶ。親 PR が無いときは止まる
 ### Issue 化のタイミング
 
 - 全 Phase のサブIssueを、Issue 化のときに一括で投稿する
-- 前提が済んでいない Issue は `Blocked` に入り、前提がそろうと `Ready` に移る（スタック可の前提は PR が出たとき、スタック不可の前提はマージされたとき）。移すものは「5. 前提がそろう → 次Phase」にある
+- 前提が済んでいない Issue は `Blocked` に入り、前提がすべて完了すると `Ready` に移る（スタック可の前提は PR が出たとき、スタック不可の前提はマージされたとき）。`Ready` に移すものは「5. 前提がそろう → 次Phase」にある

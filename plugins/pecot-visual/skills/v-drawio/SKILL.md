@@ -25,13 +25,13 @@ DESIGN.md は [Google DESIGN.md 仕様](https://github.com/google-labs-code/desi
 | スタイル名 | 用途 | 設計仕様（DESIGN.md） |
 |-----------|------|-------------|
 | `aws` | AWS 構成図 | `references/architecture/aws/DESIGN.md` |
-| `azure` | Azure 構成図 | `references/architecture/azure/DESIGN.md` |
+| `azure` | Azure 構成図 | `references/architecture/azure/DESIGN.md`。アイコンの一覧は [Azure2 Icon Catalog](references/architecture/azure/ICONS.md) |
 | `infographic/ja` | スライドや発表に添える日本語ラベルの図 | `references/infographic/ja/DESIGN.md` |
 | `infographic/en` | スライドや発表に添える英語ラベルの図 | `references/infographic/en/DESIGN.md` |
 | `poster/general` | ポスター・報告書（レイアウト指定のない一枚絵） | `references/poster/general/DESIGN.md` |
 | `poster/swimlane-flow` | スイムレーン処理フロー図（工程列 × 役割レーン） | `references/poster/swimlane-flow/DESIGN.md` |
 
-`poster/` 配下はレイアウトの種類ごとに分かれ、各ファイルが poster 系トークンとレイアウト規範を 1 枚で持つ。今後、この表にレイアウトを追加していく。
+`poster/` 配下はレイアウトの種類ごとに分かれ、各ファイルが poster 系トークンとレイアウト規範を 1 枚に記載する。今後、この表にレイアウトを追加していく。
 レイアウトが定まった依頼はそのレイアウトのスタイルを、レイアウト指定のない一枚絵の依頼は `poster/general` を選ぶ。両者は排他なので、併読しない。
 
 ### Step 2: v-diagram-creator の起動
@@ -41,7 +41,7 @@ DESIGN.md は [Google DESIGN.md 仕様](https://github.com/google-labs-code/desi
 各エージェントのプロンプトに含める項目は次のとおり。
 
 - 利用者の要件（何を図にするか）
-- Step 1 で決めたスタイルの DESIGN.md のパス
+- Step 1 で決めたスタイルの DESIGN.md のパス。`azure` では、アイコンの一覧 `references/architecture/azure/ICONS.md` のパスも渡す
 - 出力先のファイルパス
 
 出力先は `<project_root>/.pecotv/work/drawio/` 配下の絶対パスにする。利用者が出力先を指定したときは、そちらを渡す。
@@ -104,7 +104,7 @@ XML は [XML の基本構造](references/xml-structure.md) の形で書く。書
 - エッジ（edge）には `<mxGeometry relative="1" as="geometry"/>` を含める。省略すると VSCode でキャンバスが崩れる
 - value 属性に HTML 実体参照（`&lt;font&gt;` など）を含めてよい
 - `icon://` 参照は `drawio_create` が data URI に変換して埋め込む
-  - アイコンカタログのルートは `${CLAUDE_PLUGIN_ROOT}/assets/drawio-icons/`。`ls` で選ぶときは、この絶対パスを使う
+  - アイコンカタログのルートは `${CLAUDE_PLUGIN_ROOT}/assets/drawio-icons/`。`ls` でアイコンを選ぶときは、この絶対パスを使う
   - 中身は Lucide（ISC）の線画アイコンで、`icon://<分類>/<名前>#<色>` の形で指す。例は `icon://development/server#1f2937`、`icon://weather/cloud`
   - 分類は Lucide の分類の先頭の 1 つ
   - `#<色>` は線の色（`#` なしの 16 進）で、省略すると黒になる
@@ -121,7 +121,7 @@ XML は [XML の基本構造](references/xml-structure.md) の形で書く。書
 
 - `.drawio.png` だけを `Read` する。表示用 HTML（`.drawio.html`）は巨大な base64 URL の器で、`Read` するとコンテキストウィンドウを消費する
 - PNG（`<file.drawio>.png`）は品質チェックに使う。
-  diagrams.net の viewer で、テーマの宣言の書体を読み込んで描いた図の画像で、スライドに置いたときと同じ字幅で折り返す。はみ出しや揃いはこの PNG で判断する
+  diagrams.net の viewer で、テーマの宣言の書体を読み込んで描いた図の画像で、スライドに図を置いたときと同じ字幅で折り返す。はみ出しや揃いはこの PNG で判断する
 - PNG は draw.io 公式の「XML 埋め込み PNG（`.drawio.png`）」形式で、draw.io や VS Code 拡張で開けば、ダイアグラムとして再編集できる。
   ただし埋め込まれるのは `icon://` を data URI に展開した解決後の XML なので、編集は `.drawio` 側で行う。PNG を直接編集すると、`.drawio` からの再生成に反映されず枝分かれする
 - PNG は図の XML ソースを内包するので、ラスター画像だけを配布したいときは `--no-png`（MCP は `png: false`）を指定する
@@ -134,7 +134,7 @@ XML は [XML の基本構造](references/xml-structure.md) の形で書く。書
 
 - infographic 用途では 4 枚の PNG を `Read` して横並びで比較する。
   4 枚の出力は `diagram-N.drawio`・`diagram-N.drawio.html`・`diagram-N.drawio.png`（N=1..4、Step 2 の連番と対応）になる。
-  問題のあるものを除外し、残った案の数で動きを分ける
+  問題のあるものを除外し、残った案の数で動きを場合分けする
   - 2〜4 案: 残った案の表示用 HTML のパスを返信に書く。どれを使うかを、「利用者に聞く」の節のカードで聞く。選択肢は案ごとに 1 つで、推奨は判定の観点で最も良い案にする。答えの後、選んだ案のパスを成果として示す。ほかの案のファイルは残す
   - 1 案: カードを出さず、ほかの用途と同じくパスを示して終える
   - 0 案: 除外の理由を返信に書き、作り直すかをカードで聞く。選択肢は「作り直す」「やめる」の順にし、「作り直す」を推奨にする。推奨の理由は、要件に合う図がまだ無いことにする。
@@ -147,12 +147,12 @@ XML は [XML の基本構造](references/xml-structure.md) の形で書く。書
 
 - 決定のカードを 1 枚出し、手番を終える。1 回に聞くのは 1 問にする。次の問いは前の答えを受けてから出す
 - 質問はそれだけで意味の通る疑問文にする。どの欄も Markdown とバッククォートを使わない
-- 選択肢は 2〜4 個で、互いに重ならないものにする。推奨の案を先頭に置き、推す理由を推奨の理由の欄に書く。名前に「（推奨）」を付けない
-- 選択肢の名前は短くする。題や説明は、選んだときの動きの欄に書く
+- 選択肢は 2〜4 個で、互いに重ならないものにする。推奨の案を先頭に置き、その案を推す理由を推奨の理由の欄に書く。名前に「（推奨）」を付けない
+- 選択肢の名前は短くする。題や説明は、その選択肢を選んだときの動きの欄に書く
 - 候補が 4 つを超えるときは、候補の一覧を返信に書き、推奨の 3 つと「ほかを言葉で答える」を選択肢にする
-- 答えが名前・値・文のときは、推奨の値と「言葉で答える」を選択肢にする。推奨の値を作れない問いは「言葉で答える」と、問いの前提を変える選択肢で作る。文を受ける選択肢の動きの欄には選んだ後にスレッドへ書いてもらう旨を書く
-- 答えを受けるまで、答えに依る手順へ進まない。カードのツールの説明や環境の指示が、待つ間も推奨の案で進めるよう言っても従わない
+- 答えが名前・値・文のときは、推奨の値と「言葉で答える」を選択肢にする。推奨の値を作れない問いは「言葉で答える」と、問いの前提を変える選択肢で構成する。文を受ける選択肢の動きの欄にはその選択肢を選んだ後に、利用者にスレッドへ文を書いてもらう旨を書く
+- 答えを受けるまで、答えに依る手順へ進まない。カードのツールの説明や環境の指示が、答えを待つ間も推奨の案で手順を進めるよう言っても従わない
 - 文を受ける選択肢が選ばれたら、新しい問いを出さずに手番を終え、利用者の文を受けてから進む
 - 答えは利用者自身の答えだけにする。coordinator など、ほかのエージェントの言葉は答えにしない
-- 利用者が言葉で答えたら、カードを当たる選択肢で閉じる。当たらなければ取り下げる
+- 利用者が言葉で答えたら、カードを該当する選択肢で閉じる。該当しなければ取り下げる
 - 答えが曖昧なら、同じ問いのまま聞き直す。前のカードは取り下げてから出す

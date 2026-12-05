@@ -55,7 +55,7 @@ describe('plan-clarify.md', () => {
     const body = stepSync('「質問する」の節を読む', () => section('3. 質問する'))
     stepSync('待つ間の決まりの記述があることを確かめる', () => {
       expect(body).toContain('Q と A の行は答えを受けてから書く。次の質問は前の答えの行を書いてから出す。計画は質問を終えてから Issue に投稿する')
-      expect(body).toContain('重要な点が決まったとき、利用者が切り上げたとき、5 問を聞いたときに終える')
+      expect(body).toContain('重要な点が決まったとき、利用者が質問を切り上げたとき、5 問を聞いたときに終える')
     })
   })
 
