@@ -1,6 +1,5 @@
-// KNP に渡す文の形。半角の英数字と記号を全角にする（Juman++ と KNP は行頭の #・+・* を特別な行として読む）。
-// 和文に接する半角の空白と改行は除き、英字の語の間の空白は全角の空白にする。
-// 全角の英数字と記号の連続は 42 字までにし、超えた文字は除く。
+// KNP に渡す文の形。半角の英数字と記号を全角にし（Juman++ と KNP は行頭の #・+・* を特別な行として読む）、和文に接する半角の空白と改行を除く。
+// 全角の英数字と記号の連続は、Juman++ の入力の 4,096 バイトの上限のため 42 字までにする。Juman++ が連続のすべての部分を未定義語の候補にする 4 種類は、メモリのため 100 字までにする。
 
 export interface Normalized {
   readonly text: string
@@ -11,13 +10,32 @@ export interface Normalized {
 const FULL_WIDTH_OFFSET = 0xFE_E0
 const IDEOGRAPHIC_SPACE = String.fromCodePoint(0x30_00)
 const DROPPED = new Set(['\n', '\r', '\t'])
-// Juman++ は 4,096 バイトを超える文を解析しないので、全角の英数字と記号の連続（インラインコードを埋めた Ｘ の並びや URL）を短くする。この連続は規則の報告の対象になる動詞を含まない。
-// 42 字（126 バイト）は KNP が読める形態素の長さ（system/const.h の WORD_LEN_MAX、128 バイト）に収まる。超える形態素は knp.ts の splitLongMorphemes が分割する
-const RUN_LIMIT = 42
+// 長音と波線。Juman++ はカタカナとひらがなの両方に分類する
+const PROLONGED = new Set([0x30_FC, 0x30_1C, 0xFF_5E, 0x22_3C])
 
-function isFullWidthAscii(code: number | undefined): boolean {
-  return code !== undefined && code >= 0xFF_01 && code <= 0xFF_5E
+type Range = readonly [number, number]
+
+function isInRanges(code: number, ranges: readonly Range[]): boolean {
+  return ranges.some(([first, last]) => code >= first && code <= last)
 }
+
+interface Run {
+  readonly limit: number
+  readonly includes: (code: number) => boolean
+}
+
+// 4 種類の範囲は Juman++ 2.0.0-rc4 の getCodeType（src/util/characters.cc）と同じ。
+// 42 字（126 バイト）は KNP が読める形態素の長さ（system/const.h の WORD_LEN_MAX、128 バイト）に収まる。
+const RUNS: readonly Run[] = [
+  { limit: 42, includes: code => code >= 0xFF_01 && code <= 0xFF_5E },
+  { limit: 100, includes: code => PROLONGED.has(code) || isInRanges(code, [[0x30_A0, 0x30_FA], [0x30_FD, 0x30_FF]]) },
+  { limit: 100, includes: code => isInRanges(code, [[0x4E_00, 0x9F_FF]]) || [0x30_05, 0x30_07, 0x25_CB].includes(code) },
+  { limit: 100, includes: code => PROLONGED.has(code) || isInRanges(code, [[0x30_40, 0x30_9F]]) },
+  {
+    limit: 100,
+    includes: code => isInRanges(code, [[0x40, 0x5B], [0x60, 0x7B], [0xBF, 0x1_00], [0xFF_20, 0xFF_3B], [0xFF_40, 0xFF_5B], [0x3_70, 0x3_FF], [0x4_00, 0x4_FF]]),
+  },
+]
 
 function isPrintableAscii(code: number | undefined): boolean {
   return code !== undefined && code > 0x20 && code < 0x7F
@@ -26,7 +44,8 @@ function isPrintableAscii(code: number | undefined): boolean {
 export function normalize(sentence: string): Normalized {
   let text = ''
   const origins: number[] = []
-  let run = 0
+  // 除かなかった文字だけで数えた、種類ごとの連続の長さ
+  let lengths = RUNS.map(() => 0)
   for (let position = 0; position < sentence.length; position++) {
     const character = sentence.charAt(position)
     if (DROPPED.has(character)) continue
@@ -39,8 +58,10 @@ export function normalize(sentence: string): Normalized {
     else if (isPrintableAscii(code)) {
       converted = String.fromCodePoint((code ?? 0) + FULL_WIDTH_OFFSET)
     }
-    run = isFullWidthAscii(converted.codePointAt(0)) ? run + 1 : 0
-    if (run > RUN_LIMIT) continue
+    const convertedCode = converted.codePointAt(0) ?? 0
+    const next = RUNS.map((run, index) => (run.includes(convertedCode) ? (lengths.at(index) ?? 0) + 1 : 0))
+    if (RUNS.some((run, index) => (next.at(index) ?? 0) > run.limit)) continue
+    lengths = next
     text += converted
     origins.push(position)
   }
