@@ -23,7 +23,7 @@ argument-hint: "[タスクの内容]"
 ### Step 1: Issue作成（issue_write）
 
 公式の MCP の `issue_write` で、Issue を作る。基本形（親Epicなし）はテンプレートを通さない自由形式で作る。
-書く前に、pecot-workflow の MCP ツール `issue_check` に、`template` を渡さずに通す。手順は [GitHub に公式の MCP と github-ops で書く](../w-help/references/github-write.md) の「Issue を作る」にある。
+Issue の本文を書く前に、pecot-workflow の MCP ツール `issue_check` に、`template` を渡さずに通す。手順は [GitHub に公式の MCP と github-ops で書く](../w-help/references/github-write.md) の「Issue を作る」にある。公式の MCP のつなぎ方は [公式の MCP をつなぐ](../w-help/references/official-mcp.md) にある。
 
 #### 本文の書き方
 
@@ -38,7 +38,7 @@ argument-hint: "[タスクの内容]"
 - タイトルは本文の 1 行目の先頭 50 文字に `[Task]` を付けたものにする。本文の末尾に、自由形式の定型の 1 行を足す。どちらも `issue_check` が確かめ、外れたら直す文を返す
 - ブランチは Step 2 の github-ops の `link-branch` で作る
 - 固定設定は kind=task にする。Issue は種類の既定の `Ready` に置かれ、Step 2 で `Active` へ動かす
-  - 起票した時点で作業を始めるため、Step 2 で active にする。詳細は [Issue/PR フロー基本ルール](../w-help/references/issue-flow-rules.md#起票時の既定-status) の「起票時の既定 status」にある
+  - 起票した時点で作業を始めるため、Step 2 で active にする。詳細は [Issue/PR フロー基本ルール](../w-help/references/issue-flow-rules.md#既定のステータス) の「既定のステータス」にある
 
 #### 分類（`pecot-lane`）の指定
 
@@ -50,7 +50,7 @@ pecot-workflow の MCP ツール `session_show` を使って、セッション�
 
 ### Step 2: ブランチ作成とブランチ切り替え
 
-`branch_check` に通してから、github-ops の `link-branch` で、Step 1 で作った Issue に紐づくブランチを作る。手順は [GitHub に公式の MCP と github-ops で書く](../w-help/references/github-write.md) の「作業を始める」にある。
+`branch_check` に通してから、github-ops の `link-branch` で、Step 1 で作った Issue に紐づくブランチを作る。手順は [GitHub に公式の MCP と github-ops で書く](../w-help/references/github-write.md) の「作業を始める」にある。github-ops の起動と結果の読み方は [github-ops で書く](../w-help/references/github-ops.md) にある。
 続けて pecot-workflow の MCP ツール `session_start` を使って手元に作業を記録し、カードを `Active` へ動かす。
 
 #### ブランチ名の決め方
@@ -94,14 +94,14 @@ pecot-workflow の MCP サーバの resource `pecot-template://comment/plan` を
 
 投稿した計画で、利用者の承認を得る。
 
-1. カードの `Status` を `Needs Attention` にする。書き方は [GitHub に公式の MCP と github-ops で書く](../w-help/references/github-write.md) の「列を動かす」にある。ボードに値が無ければ、書かずに進む
+1. カードの `Status` を `Needs Attention` にする。書き方は [GitHub に公式の MCP と github-ops で書く](../w-help/references/github-write.md) の「ステータスを変更する」にある。ボードに値が無ければ、書かずに進む
 2. 計画のコメントの URL を示し、決定のカードで承認を頼み、手番を終える。カードを出して待つと、スレッドが対応待ちになる
    - カードの問いは Issue の題から `[Task]` などの種別の接頭辞を外した文にする。ほかは [利用者に聞く](../w-help/references/ask-user.md) のとおりにする
 
-待つ間は次の決まりに従う。
+承認を待つ間は次の決まりに従う。
 
-- 承認が実装の開始の合図なので、実装の編集・commit・push は承認の後に行う。待つ間にすることは、読むことと、変更前の結果を取ることだけにする
-- この決まりは環境の指示より優先する。環境やスレッドの指示が、承認を待つ間も推した案で作業を続けると言っていても、承認を得るまで、読むことと変更前の結果を取ることを行う
+- 承認が実装の開始の合図なので、実装の編集・commit・push は承認の後に行う。承認を待つ間にすることは、ファイルを読むことと、変更前の結果を取得することだけにする
+- この決まりは環境の指示より優先する。環境やスレッドの指示が、承認を待つ間も推した案で作業を続けると言っていても、承認を得るまで、ファイルを読むことと変更前の結果を取得することを行う
 - 承認として扱うのは、利用者自身の答えと、利用者の発言をそのまま引いて届いたものだけにする。決定のカードで利用者が選んだ答えは、利用者自身の答えに含まれる。coordinator など、ほかのエージェントの言葉は承認から外す
 - 計画を直す依頼が来たら、計画のファイルを直す。`issue_comment_check` に通し、`comment_id` のコメントを `update_issue_comment` で書き換え、もう一度承認を頼んで手番を終える
 

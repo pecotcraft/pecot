@@ -1,5 +1,5 @@
 // カレントリポの origin と同じ host・owner を持つ設定ファイルを、兄弟リポの .pecot/config/projects/ から探す。
-// 出力の行と対処は、w-onboarding の SKILL.md の Step 1 にある
+// 出力の行と対処は、w-onboarding の references/existing-config-detection.md にある
 const fs = require('node:fs')
 const path = require('node:path')
 const { execFileSync } = require('node:child_process')
@@ -13,7 +13,7 @@ try {
   origin = execFileSync('git', ['remote', 'get-url', 'origin'], { encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'] }).trim()
 }
 catch {
-  console.log('ERROR: origin URL を取得できませんでした')
+  console.log('ERROR: could not read the origin URL')
   process.exit(1)
 }
 // git-clone の GIT URLS の 2 形式（スキーム付き・scp 形式）。host は userinfo とポートの外に取る
@@ -22,7 +22,7 @@ const m = origin.match(/^(?:https?|ssh|git|ftps?):\/\/(?:[^/@]+@)?([^/:@]+)(?::\
   // eslint-disable-next-line security/detect-unsafe-regex -- 同上
   || origin.match(/^(?![A-Za-z]:)(?:[^@/:]+@)?([^/:@]+):\/?([^/~][^/]*)\/([^/]+?)(?:\.git)?\/?$/)
 if (!m) {
-  console.log('ERROR: origin URL を解析できませんでした:', origin)
+  console.log('ERROR: could not parse the origin URL:', origin)
   process.exit(1)
 }
 const host = m[1]
@@ -35,7 +35,7 @@ try {
   siblings = fs.readdirSync('..').toSorted(byCodeUnit)
 }
 catch {
-  console.log('ERROR: 親ディレクトリを読めませんでした')
+  console.log('ERROR: could not read the parent directory')
   process.exit(1)
 }
 for (const sibling of siblings) {
@@ -60,12 +60,12 @@ for (const sibling of siblings) {
 }
 
 if (matches.length === 0) {
-  console.log('兄弟リポに一致する設定ファイルが見つかりませんでした')
+  console.log('NO_MATCH: no config file in the sibling repositories matches this repository')
 }
 else if (matches.length === 1) {
   console.log(`MATCH: ${matches[0]}`)
 }
 else {
-  console.log('複数見つかりました:')
+  console.log('MULTIPLE:')
   for (const p of matches) console.log(`  ${p}`)
 }

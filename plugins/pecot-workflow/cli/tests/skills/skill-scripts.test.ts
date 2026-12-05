@@ -191,7 +191,7 @@ describe('w-onboarding の兄弟リポの検出', () => {
     const result = await step('detect-sibling-config.cjs を動かす', () => runScript(script, current))
     await step('一致する設定ファイルが 2 件だと、複数見つかった旨と 2 行のパスを出力することを確かめる', () => {
       expect(result.stdout).toBe(
-        '複数見つかりました:\n'
+        'MULTIPLE:\n'
         + '  ../a/.pecot/config/projects/p.json\n'
         + '  ../b/.pecot/config/projects/p.json\n',
       )
@@ -205,7 +205,7 @@ describe('w-onboarding の兄弟リポの検出', () => {
     await step('一致する設定ファイルが存在しないと、見つからなかった旨を出力することを確かめる', () => {
       expect(result).toMatchObject({
         status: 0,
-        stdout: '兄弟リポに一致する設定ファイルが見つかりませんでした\n',
+        stdout: 'NO_MATCH: no config file in the sibling repositories matches this repository\n',
       })
     })
   })
@@ -239,7 +239,7 @@ describe('w-onboarding の兄弟リポの検出', () => {
     const { current } = stepSync('兄弟リポの配置を用意する', () => layout('gh-alias:pecotcraft/cur.git', { a: mine }))
     const result = await step('detect-sibling-config.cjs を動かす', () => runScript(script, current))
     await step('別名の origin では、host が別名になり、一致する設定ファイルが存在しなくなることを確かめる', () => {
-      expect(result.stdout).toBe('兄弟リポに一致する設定ファイルが見つかりませんでした\n')
+      expect(result.stdout).toBe('NO_MATCH: no config file in the sibling repositories matches this repository\n')
     })
   })
 
@@ -268,19 +268,19 @@ describe('w-onboarding の兄弟リポの検出', () => {
   })
 
   it.for(['foo', 'git@github.com:~pecotcraft/cur.git', 'C:/pecotcraft/cur.git'])('origin が %s だと、解析できない旨の ERROR の行を出力して終了コード 1 で止まる', async (origin) => {
-    await explains(`\`detect-sibling-config.cjs\` のテストです。\`origin\` が \`${origin}\` のように解析できない形式の場合に、\`ERROR: origin URL を解析できませんでした\` を出力し、終了コード 1 で終了することを確認します。`)
+    await explains(`\`detect-sibling-config.cjs\` のテストです。\`origin\` が \`${origin}\` のように解析できない形式の場合に、解析できない旨の \`ERROR:\` の行を出力して終了することを確認します。`)
     const { current } = stepSync('兄弟リポの配置を用意する', () => layout(origin, { a: mine }))
     const result = await step('detect-sibling-config.cjs を動かす', () => runScript(script, current))
     await step('終了コードと標準出力を比べる', () => {
       expect(result).toMatchObject({
         status: 1,
-        stdout: `ERROR: origin URL を解析できませんでした: ${origin}\n`,
+        stdout: `ERROR: could not parse the origin URL: ${origin}\n`,
       })
     })
   })
 
   it('origin が存在しないと、取得できない旨の ERROR の行を出力して終了コード 1 で止まる', async () => {
-    await explains('`detect-sibling-config.cjs` のテストです。リポジトリに `origin` が存在しない場合は、`ERROR: origin URL を取得できませんでした` を出力し、終了コード 1 で終了することを確認します。')
+    await explains('`detect-sibling-config.cjs` のテストです。リポジトリに `origin` が存在しない場合は、`ERROR: could not read the origin URL` を出力し、終了コード 1 で終了することを確認します。')
     const current = stepSync('origin の無いリポを用意する', () => {
       const created = makeTemporaryDirectory()
       git(created, 'init', '-q')
@@ -290,7 +290,7 @@ describe('w-onboarding の兄弟リポの検出', () => {
     await step('origin が存在しないと、取得できない旨の ERROR の行を出力して終了コード 1 で止まることを確かめる', () => {
       expect(result).toMatchObject({
         status: 1,
-        stdout: 'ERROR: origin URL を取得できませんでした\n',
+        stdout: 'ERROR: could not read the origin URL\n',
       })
     })
   })
@@ -590,22 +590,22 @@ describe('w-pr の CI とマージの待ち受け', () => {
     await explains('`wait-pr.cjs` のテストです。`gh` の呼び出しが 3 回続けて失敗した場合に、失敗の理由を標準エラーに出力し、終了コード 1 で終了することを確認します。')
     const result = waitPr(['fail'])
     stepSync('出力と呼び出しの回数を比べる', () => {
-      expect(result).toMatchObject({ status: 1, stdout: '', stderr: '待ち受けを続けられません: HTTP 502\n' })
+      expect(result).toMatchObject({ status: 1, stdout: '', stderr: 'ERROR: cannot keep waiting: HTTP 502\n' })
       expect(result.calls).toHaveLength(3)
     })
   })
 
   it.for([
-    { name: '待ち方が無い', arguments_: [], message: '待ち方が ci でも merge でもありません（）' },
-    { name: '待ち方の代わりに URL', arguments_: [url], message: `待ち方が ci でも merge でもありません（${url}）` },
-    { name: '間隔が 0', arguments_: ['merge', url, '0'], message: '間隔が正の数ではありません（0）' },
-    { name: '上限が数でない', arguments_: ['ci', url, '1', 'abc'], message: '上限が正の数ではありません（abc）' },
-    { name: 'URL が PR を指さない', arguments_: ['merge', 'https://github.com/pecotcraft/pecot-sandbox/issues/12'], message: 'PR の URL ではありません（https://github.com/pecotcraft/pecot-sandbox/issues/12）' },
+    { name: '待ち方が無い', arguments_: [], message: 'the wait mode must be ci or merge ()' },
+    { name: '待ち方の代わりに URL', arguments_: [url], message: `the wait mode must be ci or merge (${url})` },
+    { name: '間隔が 0', arguments_: ['merge', url, '0'], message: 'the interval must be a positive number (0)' },
+    { name: '上限が数でない', arguments_: ['ci', url, '1', 'abc'], message: 'the limit must be a positive number (abc)' },
+    { name: 'URL が PR を指さない', arguments_: ['merge', 'https://github.com/pecotcraft/pecot-sandbox/issues/12'], message: 'not a pull request URL (https://github.com/pecotcraft/pecot-sandbox/issues/12)' },
   ])('$name だと、gh を呼ばずに終了コード 1 で止まる', async ({ name, arguments_, message }) => {
     await explains(`\`wait-pr.cjs\` の引数の検証のテストです。「${name}」の場合に、\`gh\` を呼ばず、「${message}」を標準エラーに出力して、終了コード 1 で終了することを確認します。`)
     const result = waitPr([{}], arguments_)
     stepSync('出力を比べる', () => {
-      expect(result).toMatchObject({ status: 1, stdout: '', stderr: `待ち受けを続けられません: ${message}\n`, calls: [] })
+      expect(result).toMatchObject({ status: 1, stdout: '', stderr: `ERROR: cannot keep waiting: ${message}\n`, calls: [] })
     })
   })
 })

@@ -172,13 +172,13 @@ describe('model フィールド', () => {
     })
   })
 
-  it.for(['w-plan-reviewer'])('%s の model は、agent-models.md の「役ごとのモデル」の表と一致する', async (agent) => {
-    await explains(`エージェント定義の \`model\` と、\`agent-models.md\` の「役ごとのモデル」の表のテストです。\`${agent}\` の定義の \`model\` が、表に記載された値と一致することを確認します。`)
+  it.for(['w-plan-reviewer'])('%s の model は、agent-models.md の「役割ごとのモデル」の表と一致する', async (agent) => {
+    await explains(`エージェント定義の \`model\` と、\`agent-models.md\` の「役割ごとのモデル」の表のテストです。\`${agent}\` の定義の \`model\` が、表に記載された値と一致することを確認します。`)
     const lines = stepSync('agent-models.md を読む', () => splitLines(readFileSync(path.join(agentsDirectory, '..', 'skills', 'w-help', 'references', 'agent-models.md'), 'utf8')))
     const model = stepSync('定義の model を読む', () => modelOf(path.join(agentsDirectory, `${agent}.md`)))
     stepSync('表の model と定義の model を比べる', () => {
-      const start = lines.indexOf('## 役ごとのモデル')
-      expect(start, '「## 役ごとのモデル」の節が無い').toBeGreaterThanOrEqual(0)
+      const start = lines.indexOf('## 役割ごとのモデル')
+      expect(start, '「## 役割ごとのモデル」の節が無い').toBeGreaterThanOrEqual(0)
       const next = lines.findIndex((line, index) => index > start && line.startsWith('## '))
       const section = lines.slice(start, next === -1 ? lines.length : next)
       const cells = section

@@ -57,7 +57,7 @@ Epic の作成先を決めるため、pecot-workflow の MCP ツール `project_
 2. できたファイルを編集する
    - YAMLフロントマターを設定する
    - Issue本文を記述する（テンプレート冒頭コメントの `読者:`・`書き方:` に従う）
-3. pecot-workflow の MCP ツール `issue_check` に通してから、公式の MCP の `issue_write` で作り、`projects_write` でボードに足して欄を書く。手順は [GitHub に公式の MCP と github-ops で書く](../w-help/references/github-write.md) の「Issue を作る」
+3. pecot-workflow の MCP ツール `issue_check` に通してから、公式の MCP の `issue_write` で作り、`projects_write` でボードに足して欄を書く。手順は [GitHub に公式の MCP と github-ops で書く](../w-help/references/github-write.md) の「Issue を作る」。公式の MCP のつなぎ方は [公式の MCP をつなぐ](../w-help/references/official-mcp.md) にある
 
 ツールが出力したファイルのセクション構造を保って本文を埋める。テンプレート冒頭コメントの `読者:`（Epic を分解する人）の判断に使う情報だけを書く。
 

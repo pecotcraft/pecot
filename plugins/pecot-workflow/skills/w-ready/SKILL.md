@@ -14,7 +14,7 @@ when_to_use: "Epic または Tracker の次のサブタスクを 1 件作りた�
 Epic または Tracker の次のサブタスクを 1 件登録するとき、このスキルを使う。Issue を作って `Ready` か `Blocked` に置いたら終わる。
 
 Epic の AS-IS・TO-BE・GAP と現状のコンテキストをもとに、AIが次のサブタスク1件を計画し、Epic配下のIssueとして登録する。
-先に終える Issue があれば前提（`blocked_by`）に書く。前提が済んでいなければ `Blocked`、そのほかは `Ready` に置く。置く列は `issue_check` が確かめる。
+先に終える Issue があれば前提（`blocked_by`）に書く。前提が済んでいなければ `Blocked`、そのほかは `Ready` に置く。Issue を置く列は `issue_check` が確かめる。
 親が Tracker（security alert など）のときは、GAP の代わりに一覧の行から1件を選んで計画する。実装は `/pecot-w:w-active` で行う。
 
 ## 手順
@@ -59,11 +59,11 @@ Epic の GAP（AS-IS と TO-BE の状態差）と現状コンテキストをも�
 | 種類 | 条件 | 書き方 |
 |---|---|---|
 | スタック可 | 前提の変更を手元のブランチか試験環境で動かして、実装と確認ができる | `wait` を書かない |
-| スタック不可 | 前提の変更が開発ブランチに入っていないと、手元のブランチと試験環境のどちらでも、実装か確認ができない | `wait: merge` と、待つ理由の 1 文の `reason` |
+| スタック不可 | 前提の変更が開発ブランチに入っていないと、手元のブランチと試験環境のどちらでも、実装か確認ができない | `wait: merge` と、マージを待つ理由の 1 文の `reason` |
 
 - 前提が無ければ、`blocked_by` は `[]` のままにする
-- 前提か種類を決められないときは、候補の Issue と迷う理由を返信に書き、決定のカードで聞く
-- 新しいサブタスクを既存の Issue の前提にしたいときは、作った後で付ける。付け方は [GitHub に公式の MCP と github-ops で書く](../w-help/references/github-write.md) の「前提を付け外しする」
+- 前提か種類を決められないときは、候補の Issue と、前提や種類に迷う理由を返信に書き、決定のカードで聞く
+- 新しいサブタスクを既存の Issue の前提にしたいときは、サブタスクを作った後で付ける。付け方は [GitHub に公式の MCP と github-ops で書く](../w-help/references/github-write.md) の「前提を付け外しする」
 
 #### タイトルの番号
 
@@ -93,15 +93,15 @@ pecot-workflow の MCP サーバの resource を読み、テンプレートの�
 
 #### 確認と作成
 
-[GitHub に公式の MCP と github-ops で書く](../w-help/references/github-write.md) の「Issue を作る」の順で、要るものを読み、pecot-workflow の MCP ツール `issue_check` に通す。
-通した題の番号・前提・置く列を、地の文でユーザーに示す。前提が Step 3 で決めたものと食い違えば、直してもう一度通す。
+[GitHub に公式の MCP と github-ops で書く](../w-help/references/github-write.md) の「Issue を作る」の順で、要るものを読み、pecot-workflow の MCP ツール `issue_check` に通す。公式の MCP のつなぎ方は [公式の MCP をつなぐ](../w-help/references/official-mcp.md) にある。
+通した題の番号・前提・Issue を置く列を、地の文でユーザーに示す。前提が Step 3 で決めたものと食い違えば、直してもう一度通す。
 
 通したら、公式の MCP の `issue_write` で作り、`issue_dependency_write` で前提を、`projects_write` でボードの欄を書く。
 
 ### Step 5: 完了報告
 
-作成したIssue番号・タイトルと、タスクで何を実現するかを1段落で報告する。あわせて、置いた列を伝える。
-ボードに足せなかった・列を書けなかったときは、そのことと、公式のツールが返した理由を伝える。
+作成したIssue番号・タイトルと、タスクで何を実現するかを1段落で報告する。あわせて、Issue を置いた列を伝える。
+Issue をボードに足せなかったとき、または列を書けなかったときは、そのことと、公式のツールが返した理由を伝える。
 
-- `Ready` に置いたとき: 実装を始めるには `/pecot-w:w-active` を使うよう案内する
-- `Blocked` に置いたとき: 待つ前提の Issue と種類を伝える。スタック可の前提は PR が出たとき、スタック不可の前提はマージされたときに、`Ready` に移る
+- Issue を `Ready` に置いたとき: 実装を始めるには `/pecot-w:w-active` を使うよう案内する
+- Issue を `Blocked` に置いたとき: 待つ前提の Issue と種類を伝える。スタック可の前提は PR が出たとき、スタック不可の前提はマージされたときに、`Ready` に移る
