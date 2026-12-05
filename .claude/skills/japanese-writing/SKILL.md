@@ -6,9 +6,9 @@ allowed-tools: Bash(bash libs/ja-writing/scripts/setup-resources.sh:*), Bash(pnp
 
 # 日本語の文書の作成
 
-**規則を確認する→文書を書く→textlint の結果を確認する。**
+**規則を確認する→文書を書く→textlint の結果を確認する→yomiyasu で推敲する。**
 
-日本語の文書の作成を始めるときに使い、Step 3 の報告をすべて処理したら終わる。
+日本語の文書の作成を始めるときに使い、Step 4 の textlint の報告をすべて処理したら終わる。
 
 ## 手順
 
@@ -37,4 +37,18 @@ Step 1 で起動した組み立てが終わるのを待ち、リポのルート�
 | `@pecot/ja-writing/heading-terms` | [heading-terms の結果の確認](references/heading-terms-check.md) に従って、報告された項目名を、参照する文書の語に置き換える |
 
 文書を修正したら、textlint をもう一度実行する。`heading-terms` の報告が無くなるまで繰り返す。
-最後の応答に、`no-omitted-argument` の候補ごとの行番号・語句・判定と、[多義的な動詞の判定の記録](references/polysemous-verbs.md#判定の記録)と、置き換える前と後の項目名を並べる。
+
+### Step 4: yomiyasu で推敲する
+
+Skill ツールで yomiyasu スキルを読み込み、Step 3 の処理を完了した文書のファイルを指定して推敲する。
+yomiyasu は原文のファイルを書き換えず、最終稿を同じディレクトリに別の名前で保存する。最終稿のファイルで原文のファイルを上書きし、抜き書きのファイル（`<最終稿の名前>.material.txt`）も削除する。
+ファイルに保存しない文書は本文を yomiyasu で推敲し、yomiyasu が応答に出力した最終稿を使用する。コミットメッセージや、Write ツールの無い環境のコメントも、この方法で推敲する。
+
+推敲した文書に Step 3 の textlint をもう一度実行し、報告を Step 3 の表のとおりに処理する。textlint の報告で文書を修正した後は、yomiyasu の run と verify をやり直さない。
+[Claude が日本語を書くときの規則](references/rules.md) と yomiyasu の推敲が食い違う箇所では、規則に従う。
+
+最後の応答に、Step 4 の textlint の結果から次の 3 つを並べる。
+
+- `no-omitted-argument` の候補ごとの行番号・語句・判定
+- [多義的な動詞の判定の記録](references/polysemous-verbs.md#判定の記録)
+- 置き換える前と後の項目名
