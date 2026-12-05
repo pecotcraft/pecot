@@ -135,6 +135,21 @@ describe('no-polysemous-verb', () => {
       ])
     })
   })
+
+  it('辞書に無い漢字・カタカナ・漢数字などの長い並びを含む文でも、動詞を元の表記の位置に報告する', async () => {
+    await explains('実際の KNP の記録で、規則 `no-polysemous-verb` を確かめるテストです。Juman++ が 128 バイトを超える 1 つの形態素にする並びを含む 5 つの文で、「解析できなかった文」の報告をせず、動詞「見る」の位置へ報告することを確認します。')
+    const text = fixture('long-kanji.md')
+    const result = await step('記録した解析結果で長い文字の並びの文に規則を適用する', () => lintPolysemous(polysemousAnalyzer('long-kanji.knp'), text))
+    stepSync('報告の行と位置と表記を比べる', () => {
+      expect(result.messages.map(message => [message.loc.start.line, message.loc.start.column, text.slice(...message.range)])).toEqual([
+        [3, 102, '見る'],
+        [5, 62, '見る'],
+        [7, 72, '見る'],
+        [9, 102, '見る'],
+        [11, 52, '見る'],
+      ])
+    })
+  })
 })
 
 describe('no-polysemous-verb の 2 件目の報告', () => {
