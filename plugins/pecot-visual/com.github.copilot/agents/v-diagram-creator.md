@@ -31,7 +31,7 @@ include-custom-instructions: true
 ### ステップ1: スタイルリファレンスを読む
 
 プロンプトで指定されたスタイルリファレンスを読む。
-プロンプトに DESIGN.md のパスが渡されていればそのまま使う。スタイル名だけが渡された場合は、表でパスに解決する。表は `${CLAUDE_PLUGIN_ROOT}/skills/v-drawio/SKILL.md`「用途別スタイルリファレンス」にある。
+プロンプトに DESIGN.md のパスが渡されていればそのまま使う。スタイル名だけが渡された場合は、表でパスに解決する。表は `${CLAUDE_PLUGIN_ROOT}/skills/v-drawio/SKILL.md` の Step 1 にある。
 `references/` 配下は階層が一定でないため、スタイル名からパスを組み立てない。
 
 ```bash
@@ -49,7 +49,7 @@ cat references/architecture/aws/DESIGN.md   # 解決したパスの例
 
 スタイルリファレンスに従い、drawio XMLを生成して指定された出力パスに保存する。
 
-XML基本構造は `${CLAUDE_PLUGIN_ROOT}/skills/v-drawio/SKILL.md`「XML基本構造」セクションを参照。
+XML の基本構造は `references/xml-structure.md` を読む。
 
 アイコンを使う場合はカタログから選定:
 
