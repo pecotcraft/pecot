@@ -95,8 +95,7 @@ describe('手順', () => {
       body = section(text, '#### Epic の分解')
     })
     await step('名指しされた Issue が Epic なら、w-active でなく分解のスレッドを立てることを確かめる', () => {
-      expect(start).toContain('利用者が名指しで作業を頼んだ Epic 以外の Issue ごとに')
-      expect(start).toContain('利用者が名指しした Issue が Epic なら、「Epic の分解」の節のとおりにスレッドを立てる')
+      expect(start).toContain('利用者が名指しした Issue が Epic なら、`/pecot-w:w-active` の代わりに「Epic の分解」の節のとおりにスレッドを立てる')
       expect(start).toContain('`issue_read`（`get`）で読んだ題が `[Epic]` で始まるか、`issue_type` が `Epic` の Issue を Epic とする')
     })
     await step('分解の順と、つなぐリポと、重なりの扱いを確かめる', () => {
