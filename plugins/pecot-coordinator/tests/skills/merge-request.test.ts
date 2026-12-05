@@ -15,7 +15,7 @@ describe('マージ', () => {
       text = readPluginFile(SKILL)
     })
     await step('投稿するものの決まりがあり、マージを頼む定型が無いことを確かめる', () => {
-      expect(text).toContain('チャットに投稿するのは、利用者への返事・着手のカード・計画の承認だけ')
+      expect(text).toContain('チャットには、利用者への返事・着手のカード・計画の承認を投稿する')
       expect(text).not.toContain('PRが提出されています')
       expect(text).not.toContain('マージの依頼の投稿')
     })
