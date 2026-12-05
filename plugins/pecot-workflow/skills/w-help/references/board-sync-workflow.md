@@ -123,7 +123,9 @@ Actions の checkout には `.active` が入りません。`.pecot/config/projec
 - リポの variable `PECOT_BOARD_SYNC_USE_PAT` に `true` を置く
 - リポの secret `PECOT_BOARD_SYNC_TOKEN` に PAT を置く
 
-この 2 つの場面では、classic PAT を使います。fine-grained PAT は、個人のアカウントの Projects を扱えず、持ち主の違うリポとボードをまたげません（GitHub の [personal access token の文書](https://docs.github.com/en/authentication/keeping-your-account-and-data-secure/managing-your-personal-access-tokens)）。ボードとリポが同じ組織なら、PAT より GitHub App を使います。
+この 2 つの場面では、classic PAT を使います。
+fine-grained PAT は、個人のアカウントの Projects を扱えず、持ち主の違うリポとボードをまたげません（GitHub の [personal access token の文書](https://docs.github.com/en/authentication/keeping-your-account-and-data-secure/managing-your-personal-access-tokens)）。
+ボードとリポが同じ組織なら、PAT より GitHub App を使います。
 
 ## 実行の結果
 

@@ -52,7 +52,8 @@ PR が閉じた Issue を、公式の MCP の `issue_read` で 1 つずつ読む
 
 speckit 由来のタスクで、後続のタスクに影響する変更があるときだけ行う。speckit 由来とは、PR が閉じた Issue の本文か、親 Epic のほかのサブタスクが `specs/`・`.specify/` に触れているものを指す。どちらでもなければ、ここで終える。
 
-1. 親 Epic の sub-issue を `issue_read`（`get_sub_issues`）で読む。OPEN のものの前提を、`issue_dependency_read`（`get_blocked_by`）で 1 つずつ読む。ボードの同期のワークフローが Issue を閉じている途中でも通知先がぶれないよう、Step 1 で求めた PR が閉じた Issue は、まだ OPEN でも候補から除く
+1. 親 Epic の sub-issue を `issue_read`（`get_sub_issues`）で読む。OPEN のものの前提を、`issue_dependency_read`（`get_blocked_by`）で 1 つずつ読む。
+   ボードの同期のワークフローが Issue を閉じている途中でも通知先がぶれないよう、Step 1 で求めた PR が閉じた Issue は、まだ OPEN でも候補から除く
 2. 通知する Issue を選ぶ。前提に、PR が閉じた Issue を持つものを選ぶ。無ければ、1 で残った OPEN のサブタスクのすべてを選ぶ
 3. 選んだ Issue のうち、Step 2 で読んだ変更の影響を受けるものだけに絞る。影響を受けるものが無ければ、ここで終える
 4. pecot-workflow の MCP サーバの resource `pecot-template://comment/precede-notify` を読む。そのガイドに従って、Issue ごとに本文を書く

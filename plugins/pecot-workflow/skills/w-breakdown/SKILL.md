@@ -30,7 +30,9 @@ speckit の成果物（`specs/` 配下のファイル）は、w-breakdown を実
 
 ### Step 3: Epic の特定
 
-利用者の指示から対象 Epic を特定する。Epic 番号かタイトルの指定があれば、それを使う。不明なときは、Backlog 内の Epic を決定のカードで選んでもらう。候補が 4 つを超えうるので、[利用者に聞く](../w-help/references/ask-user.md) の「候補が 4 つを超えるとき」のとおりにする。公式の MCP の `issue_read`（`get`・`get_sub_issues`）で、その Epic と sub-issue を読む。
+利用者の指示から対象 Epic を特定する。Epic 番号かタイトルの指定があれば、それを使う。不明なときは、Backlog 内の Epic を決定のカードで選んでもらう。
+候補が 4 つを超えうるので、[利用者に聞く](../w-help/references/ask-user.md) の「候補が 4 つを超えるとき」のとおりにする。
+公式の MCP の `issue_read`（`get`・`get_sub_issues`）で、その Epic と sub-issue を読む。
 
 `owner/repo` は Epic Issue が置かれているリポを指す。speckit の成果物の作成先は、Step 2 で決めたリポにする。
 
