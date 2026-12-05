@@ -89,10 +89,47 @@ function run(command: string, commandArguments: readonly string[], input: string
   })
 }
 
+// KNP は形態素の表層・読み・見出しを 128 バイト（system/const.h の WORD_LEN_MAX）の配列に読み込む
+const WORD_BYTES_MAX = 128
+
+function isTooLong(fields: readonly string[]): boolean {
+  return fields.slice(0, 3).some(field => Buffer.byteLength(field, 'utf8') > WORD_BYTES_MAX)
+}
+
+function piecesOf(word: string): string[] {
+  const pieces: string[] = []
+  let piece = ''
+  let bytes = 0
+  for (const character of word) {
+    const size = Buffer.byteLength(character, 'utf8')
+    if (bytes + size > WORD_BYTES_MAX) {
+      pieces.push(piece)
+      piece = ''
+      bytes = 0
+    }
+    piece += character
+    bytes += size
+  }
+  return [...pieces, piece]
+}
+
+// Juman++ の出力で 128 バイトを超える形態素を、表層・読み・見出しが 128 バイト以下の形態素に分ける。
+// 超えるのは未定義語と数詞で、読みと見出しは表層と同じ。超える別の候補（@ の行）は除く。
+export function splitLongMorphemes(output: string): string {
+  return output.split('\n').flatMap((line) => {
+    if (line === 'EOS' || line.startsWith('#')) return line
+    if (line.startsWith('@ ')) return isTooLong(line.slice(2).split(' ')) ? [] : line
+    const fields = line.split(' ')
+    if (!isTooLong(fields)) return line
+    const rest = fields.slice(3).join(' ')
+    return piecesOf(fields[0] ?? '').map(piece => `${piece} ${piece} ${piece} ${rest}`)
+  }).join('\n')
+}
+
 // 導入先の Juman++ と KNP で文を解析し、KNP の出力を返す。
 export async function runKnp(root: string, sentences: readonly string[]): Promise<string> {
   const morphemes = await run(path.join(root, 'bin', 'jumanpp'), [], knpInput(sentences))
-  return run(path.join(root, 'bin', 'knp'), ['-tab'], morphemes)
+  return run(path.join(root, 'bin', 'knp'), ['-tab'], splitLongMorphemes(morphemes))
 }
 
 export type Parse = (root: string, sentences: readonly string[]) => Promise<string>

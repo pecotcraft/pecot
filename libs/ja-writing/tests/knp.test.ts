@@ -1,7 +1,7 @@
 import { rm } from 'node:fs/promises'
 import { afterEach, describe, expect, it } from 'vitest'
 import { step, stepSync } from '../../interface-spec/src/vitest/step.ts'
-import { knpInput, parseKnp, runKnp } from '../lib/text/knp.ts'
+import { knpInput, parseKnp, runKnp, splitLongMorphemes } from '../lib/text/knp.ts'
 import { explains } from './helpers/explains.ts'
 import { temporaryDirectory, writeIn } from './helpers/temporary.ts'
 
@@ -45,6 +45,52 @@ describe('parseKnp', () => {
   })
 })
 
+// Juman++ の未定義語の行。表層・読み・見出しに同じ文字列を記載する
+function unknownLine(word: string, rest = '未定義語 15 その他 1 * 0 * 0 "未知語:漢字 品詞推定:名詞"'): string {
+  return `${word} ${word} ${word} ${rest}`
+}
+
+describe('splitLongMorphemes', () => {
+  it('表層が 128 バイトを超える形態素を、128 バイト以下の形態素に分け、品詞以降の欄を引き継ぐ', async () => {
+    await explains('KNP に渡す前の Juman++ の出力を直す `splitLongMorphemes` のテストです。漢字 100 字の未定義語と漢数字 50 字の数詞を、128 バイト以下の形態素に分割し、品詞以降の欄が元の行のまま残ることを確認します。')
+    const number = '名詞 6 数詞 7 * 0 * 0 "カテゴリ:数量 未知語:数字"'
+    const digits = ['一二三四五', '六七八九十'].join('')
+    const output = stepSync('漢字 100 字と漢数字 50 字の行を分ける', () => splitLongMorphemes([unknownLine('漢'.repeat(100)), unknownLine(digits.repeat(5), number), 'EOS'].join('\n')))
+    stepSync('分けた行を比べる', () => {
+      expect(output.split('\n')).toEqual([
+        unknownLine('漢'.repeat(42)),
+        unknownLine('漢'.repeat(42)),
+        unknownLine('漢'.repeat(16)),
+        unknownLine(digits.repeat(4) + digits.slice(0, 2), number),
+        unknownLine(digits.slice(2), number),
+        'EOS',
+      ])
+    })
+  })
+
+  it('2 バイトの文字は 64 字ずつ、4 バイトの文字は 32 字ずつに分け、サロゲートペアの文字を分けない', async () => {
+    await explains('KNP に渡す前の Juman++ の出力を直す `splitLongMorphemes` のテストです。文字の UTF-8 のバイト数で区切り、キリル文字を 64 字ずつ、`𠮷` を 32 字ずつに分けることを確認します。今の Juman++ は `𠮷` を 1 字ずつの形態素にするため、組み立てた行で確かめます。')
+    const output = stepSync('キリル文字 70 字と 𠮷 40 字の行を分ける', () => splitLongMorphemes([unknownLine('ж'.repeat(70)), unknownLine('𠮷'.repeat(40))].join('\n')))
+    stepSync('分けた行を比べる', () => {
+      expect(output.split('\n')).toEqual([
+        unknownLine('ж'.repeat(64)),
+        unknownLine('ж'.repeat(6)),
+        unknownLine('𠮷'.repeat(32)),
+        unknownLine('𠮷'.repeat(8)),
+      ])
+    })
+  })
+
+  it('128 バイト以下の形態素と S-ID と EOS の行は変えず、128 バイトを超える別の候補の行を除く', async () => {
+    await explains('KNP に渡す前の Juman++ の出力を直す `splitLongMorphemes` のテストです。128 バイトちょうどの形態素や `# S-ID` と `EOS` の行が変わらず、128 バイトを超える `@` の行（形態素の別の候補）が除かれることを確認します。')
+    const lines = ['# S-ID:1', unknownLine('ж'.repeat(64)), `@ ${unknownLine('漢'.repeat(50))}`, `@ ${unknownLine('漢')}`, 'EOS', '']
+    const output = stepSync('分ける対象の無い行と別の候補の行を渡す', () => splitLongMorphemes(lines.join('\n')))
+    stepSync('除いた行のほかが変わらないことを比べる', () => {
+      expect(output).toBe(['# S-ID:1', unknownLine('ж'.repeat(64)), `@ ${unknownLine('漢')}`, 'EOS', ''].join('\n'))
+    })
+  })
+})
+
 describe('runKnp', () => {
   let directory: string | undefined
 
@@ -52,10 +98,10 @@ describe('runKnp', () => {
     if (directory !== undefined) await rm(directory, { recursive: true, force: true })
   })
 
-  async function install(knp: string): Promise<string> {
+  async function install(knp: string, jumanpp = 'sed "s/^/juman:/"'): Promise<string> {
     const created = await temporaryDirectory()
     directory = created
-    await writeIn(created, 'bin/jumanpp', '#!/bin/sh\nsed "s/^/juman:/"\n', 0o755)
+    await writeIn(created, 'bin/jumanpp', `#!/bin/sh\n${jumanpp}\n`, 0o755)
     await writeIn(created, 'bin/knp', `#!/bin/sh\n${knp}\n`, 0o755)
     return created
   }
@@ -66,6 +112,16 @@ describe('runKnp', () => {
     const output = await step('KNP を動かす', () => runKnp(root, ['試す依頼']))
     stepSync('KNP の出力を比べる', () => {
       expect(output).toBe('-tab\njuman:# S-ID:1\njuman:試す依頼\n')
+    })
+  })
+
+  it('Juman++ の出力の 128 バイトを超える形態素を分けてから KNP に渡す', async () => {
+    await explains('KNP を動かす `runKnp` のテストです。Juman++ が漢字 50 字の形態素を出力した場合に、42 字と 8 字の形態素に分けた行が `knp -tab` に届くことを確認します。')
+    const long = unknownLine('漢'.repeat(50))
+    const root = await step('長い形態素を出力する Juman++ と、入力を写す KNP を用意する', () => install('cat', String.raw`cat > /dev/null; printf '%s\nEOS\n' '${long}'`))
+    const output = await step('KNP を動かす', () => runKnp(root, ['漢']))
+    stepSync('KNP に届いた行を比べる', () => {
+      expect(output).toBe([unknownLine('漢'.repeat(42)), unknownLine('漢'.repeat(8)), 'EOS', ''].join('\n'))
     })
   })
 
