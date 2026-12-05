@@ -5,9 +5,9 @@ default_stages: [pre-commit]
 # language: unsupported / unsupported_script（旧 system / script）は pre-commit 4.4.0 から使える。
 minimum_pre_commit_version: "4.4.0"
 
-# speckit の配布物（.specify/ と speckit のスキル）は上流のファイルで、speckit の更新で上書きされる。
+# speckit の配布物（.specify/ と speckit のスキル）と yomiyasu のスキルは上流のファイルで、上流の更新で上書きされる。
 # そのため、すべての hook の対象から外す。
-exclude: ^(\.specify/|\.claude/skills/speckit-)
+exclude: ^(\.specify/|\.claude/skills/speckit-|\.claude/skills/yomiyasu/)
 
 repos:
   - repo: local
