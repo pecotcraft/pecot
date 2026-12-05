@@ -93,7 +93,8 @@ pecot-workflow の MCP サーバの resource を読み、テンプレートの�
 
 #### 確認と作成
 
-[GitHub に公式の MCP と github-ops で書く](../w-help/references/github-write.md) の「Issue を作る」の順で、要るものを読み、pecot-workflow の MCP ツール `issue_check` に通す。公式の MCP のつなぎ方は [公式の MCP をつなぐ](../w-help/references/official-mcp.md) にある。
+[GitHub に公式の MCP と github-ops で書く](../w-help/references/github-write.md) の「Issue を作る」の順で、要るものを読み、pecot-workflow の MCP ツール `issue_check` に通す。
+公式の MCP のつなぎ方は [公式の MCP をつなぐ](../w-help/references/official-mcp.md) にある。
 通した題の番号・前提・Issue を置く列を、地の文でユーザーに示す。前提が Step 3 で決めたものと食い違えば、直してもう一度通す。
 
 通したら、公式の MCP の `issue_write` で作り、`issue_dependency_write` で前提を、`projects_write` でボードの欄を書く。

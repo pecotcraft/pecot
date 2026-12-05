@@ -140,7 +140,8 @@ PR を作成すると GitHub Actions の上で w-review のレビューを回す
 
    詳しい手順と運用は、[自動レビューのワークフロー](../w-help/references/review-workflow.md) にあることを案内する。テンプレートが読む secret と変数の名前は、[認証・設定ファイル](../w-help/references/auth-config.md) の「エージェント用の認証」にある
 
-   同じ認証で、引き継ぎのワークフローも `workflow_install`（`name: "handoff"`）で導入できることを 1 行で添える。PR をマージした結果を Epic に投稿するもので、[引き継ぎのワークフロー](../w-help/references/handoff-workflow.md) を案内する。引き継ぎのワークフローが読む設定の JSON の置き方は [ボードを自動で修正するワークフロー](../w-help/references/board-sync-workflow.md) にある
+   同じ認証で、引き継ぎのワークフローも `workflow_install`（`name: "handoff"`）で導入できることを 1 行で添える。PR をマージした結果を Epic に投稿するもので、[引き継ぎのワークフロー](../w-help/references/handoff-workflow.md) を案内する。
+   引き継ぎのワークフローが読む設定の JSON の置き方は [ボードを自動で修正するワークフロー](../w-help/references/board-sync-workflow.md) にある
 6. 設定の順を提示したら、決定のカードで設定を終えたかを聞き、手番を終えて答えを待つ（選択肢例: 設定した・後で実施する）。答えを受け取ってから Step 6 へ進む
 7. 後で実施すると答えたら、`workflow_doctor` を実行せずに、後から `workflow_doctor`（`name: "review"`）で設定を確かめられることを添えて Step 6 へ進む
 8. 設定したと答えたら、`workflow_doctor` で確かめる。`items` のうち `state` が `missing` か `outdated` の項目の `name` を提示する。`skipped` は足りないと数えない

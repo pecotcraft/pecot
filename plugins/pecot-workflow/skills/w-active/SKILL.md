@@ -55,7 +55,8 @@ allowed-tools の許可はスキルを呼んだターンの間だけ続く。そ
 
 ### Step 3: ブランチ作成
 
-`branch_check` に通してから、github-ops の `link-branch` で Issue に紐づくブランチを作る。手順は [GitHub に公式の MCP と github-ops で書く](../w-help/references/github-write.md) の「作業を始める」にある。github-ops の起動と結果の読み方は [github-ops で書く](../w-help/references/github-ops.md) にある。公式の MCP のつなぎ方は [公式の MCP をつなぐ](../w-help/references/official-mcp.md) にある。
+`branch_check` に通してから、github-ops の `link-branch` で Issue に紐づくブランチを作る。手順は [GitHub に公式の MCP と github-ops で書く](../w-help/references/github-write.md) の「作業を始める」にある。
+github-ops の起動と結果の読み方は [github-ops で書く](../w-help/references/github-ops.md) にある。公式の MCP のつなぎ方は [公式の MCP をつなぐ](../w-help/references/official-mcp.md) にある。
 続けて pecot-workflow の MCP ツール `session_start` を使って手元に作業を記録し、カードを `Active` へ動かす。
 
 #### ブランチ名の決め方
@@ -139,6 +140,7 @@ w-issueize で作ったフェーズの Issue は、Artifacts に speckit の一�
 
 承認を受けたら、カードの `Status` を `Todo` に戻す。承認が実装の開始の合図なので、同じターンのまま実装を始める。
 
-main が実装するか、w-implementer に任せるかは、[サブエージェントの使い方](../w-help/references/subagent-usage.md) の「実装と修正を委譲する条件」で決める。w-implementer に任せるときの起こし方は同じページの「w-implementer への引き渡し」にある。任せるときのモデルの基準は [エージェントのモデル](../w-help/references/agent-models.md) にある。
+main が実装するか、w-implementer に任せるかは、[サブエージェントの使い方](../w-help/references/subagent-usage.md) の「実装と修正を委譲する条件」で決める。w-implementer に任せるときの起こし方は同じページの「w-implementer への引き渡し」にある。
+任せるときのモデルの基準は [エージェントのモデル](../w-help/references/agent-models.md) にある。
 
 実装の後、計画の CUJ を main が [CUJ の流し方](../w-help/references/cuj-run.md) に従って流す。

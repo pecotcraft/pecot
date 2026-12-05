@@ -21,7 +21,8 @@ Issue のクローズとブランチの削除は、ボードの同期のワー�
 
 このスキルが使う pecot-workflow の MCP ツール（`issue_comment_check`）はボードの設定を読まないので、引数の `project=<名前>` は読み飛ばす。
 
-Issue とコメントは GitHub の公式の MCP のツールで読み書きする。Issue とコメントを書く前に pecot-workflow のチェックのツールに通す。手順は [GitHub に公式の MCP と github-ops で書く](../w-help/references/github-write.md)。公式の MCP のつなぎ方は [公式の MCP をつなぐ](../w-help/references/official-mcp.md) にある。
+Issue とコメントは GitHub の公式の MCP のツールで読み書きする。Issue とコメントを書く前に pecot-workflow のチェックのツールに通す。手順は [GitHub に公式の MCP と github-ops で書く](../w-help/references/github-write.md)。
+公式の MCP のつなぎ方は [公式の MCP をつなぐ](../w-help/references/official-mcp.md) にある。
 
 ### Step 1: PR・閉じた Issue・親 Epic を読む
 

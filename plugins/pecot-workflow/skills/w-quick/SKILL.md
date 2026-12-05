@@ -23,7 +23,8 @@ argument-hint: "[タスクの内容]"
 ### Step 1: Issue作成（issue_write）
 
 公式の MCP の `issue_write` で、Issue を作る。基本形（親Epicなし）はテンプレートを通さない自由形式で作る。
-Issue の本文を書く前に、pecot-workflow の MCP ツール `issue_check` に、`template` を渡さずに通す。手順は [GitHub に公式の MCP と github-ops で書く](../w-help/references/github-write.md) の「Issue を作る」にある。公式の MCP のつなぎ方は [公式の MCP をつなぐ](../w-help/references/official-mcp.md) にある。
+Issue の本文を書く前に、pecot-workflow の MCP ツール `issue_check` に、`template` を渡さずに通す。手順は [GitHub に公式の MCP と github-ops で書く](../w-help/references/github-write.md) の「Issue を作る」にある。
+公式の MCP のつなぎ方は [公式の MCP をつなぐ](../w-help/references/official-mcp.md) にある。
 
 #### 本文の書き方
 
@@ -50,7 +51,8 @@ pecot-workflow の MCP ツール `session_show` を使って、セッション�
 
 ### Step 2: ブランチ作成とブランチ切り替え
 
-`branch_check` に通してから、github-ops の `link-branch` で、Step 1 で作った Issue に紐づくブランチを作る。手順は [GitHub に公式の MCP と github-ops で書く](../w-help/references/github-write.md) の「作業を始める」にある。github-ops の起動と結果の読み方は [github-ops で書く](../w-help/references/github-ops.md) にある。
+`branch_check` に通してから、github-ops の `link-branch` で、Step 1 で作った Issue に紐づくブランチを作る。手順は [GitHub に公式の MCP と github-ops で書く](../w-help/references/github-write.md) の「作業を始める」にある。
+github-ops の起動と結果の読み方は [github-ops で書く](../w-help/references/github-ops.md) にある。
 続けて pecot-workflow の MCP ツール `session_start` を使って手元に作業を記録し、カードを `Active` へ動かす。
 
 #### ブランチ名の決め方
