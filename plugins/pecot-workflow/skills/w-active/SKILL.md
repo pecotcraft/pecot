@@ -141,6 +141,6 @@ w-issueize で作ったフェーズの Issue は、Artifacts に speckit の一�
 承認を受けたら、カードの `Status` を `Todo` に戻す。承認が実装の開始の合図なので、同じターンのまま実装を始める。
 
 main が実装するか、w-implementer に任せるかは、[サブエージェントの使い方](../w-help/references/subagent-usage.md) の「実装と修正を委譲する条件」で決める。w-implementer に任せるときの起こし方は同じページの「w-implementer への引き渡し」にある。
-任せるときのモデルの基準は [エージェントのモデル](../w-help/references/agent-models.md) にある。
+w-implementer に任せるときのモデルの基準は [エージェントのモデル](../w-help/references/agent-models.md) にある。
 
 実装の後、計画の CUJ を main が [CUJ の流し方](../w-help/references/cuj-run.md) に従って流す。
