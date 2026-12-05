@@ -27,8 +27,8 @@ interface Run {
 
 // 連続の上限を設ける文字の種類。
 // KNP は形態素を 128 バイト（system/const.h の WORD_LEN_MAX）の配列に読み込むため、全角の英数字と記号は 42 字までにする。
-// Juman++ は、辞書の仕様で chunking を指定した種類（jumandic_spec.cc）の連続のすべての部分を未定義語の候補にし、
-// メモリの使用量は連続の長さの 2〜3 乗で増える（漢字 1,000 字で約 6.6 GB）。その 4 種類は 100 字までにする。
+// Juman++ は、辞書の仕様で chunking を指定した種類（jumandic_spec.cc）の連続のすべての部分を未定義語の候補にする。
+// メモリの使用量は連続の長さの 2〜3 乗で増える（漢字 1,000 字で約 6.6 GB）ため、その 4 種類は 100 字までにする。
 // 4 種類の範囲は Juman++ 2.0.0-rc4 の getCodeType（src/util/characters.cc）と同じ。
 const RUNS: readonly Run[] = [
   { limit: 42, includes: code => code >= 0xFF_01 && code <= 0xFF_5E },
