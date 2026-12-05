@@ -175,7 +175,8 @@ describe('hook-input.sh', () => {
       const hookCase = stepSync('フックの試験環境を用意する', () => createHookCase())
       // json.dumps(…, ensure_ascii=False) と同じバイト列にする（区切りは ", " と ": "、非 ASCII はそのまま）
       const payload = `{"tool_input": {"command": ${JSON.stringify(row.command)}}}`
-      const out = stepSync('長さの違うコマンドを読み込む', () => runShell(hookCase, SIZE_IN_SHELL, [HOOK_INPUT, payload]))
+      // 手順の ${#PECOT_HOOK_COMMAND} は文字数を数えるので、ロケールを UTF-8 に固定する
+      const out = stepSync('長さの違うコマンドを読み込む', () => runShell(hookCase, SIZE_IN_SHELL, [HOOK_INPUT, payload], { env: { LC_ALL: 'C.UTF-8' } }))
       stepSync('文字数と OVERSIZE と子の長さを比べる', () => {
         expect(out).toMatchObject({ exitCode: 0 })
         expect(out.stdout).toBe(`${String(row.chars)}|${row.oversize}|${String(row.childLength)}`)

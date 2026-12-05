@@ -22,7 +22,7 @@ function scriptPath(relative: string): string {
 }
 
 function runScript(relative: string, cwd: string) {
-  const result = spawnSync(process.execPath, [scriptPath(relative)], { cwd, encoding: 'utf8' })
+  const result = spawnSync(process.execPath, [scriptPath(relative)], { cwd, encoding: 'utf8', env: gitEnvironment() })
   attachOutput(`node ${relative}`, result.status ?? undefined, result.stdout, result.stderr)
   return { status: result.status, stdout: result.stdout, stderr: result.stderr }
 }
@@ -116,7 +116,7 @@ describe('w-onboarding Step 4 のボード URL の取得', () => {
 })
 
 function git(cwd: string, ...arguments_: readonly string[]): void {
-  const result = spawnSync('git', arguments_, { cwd, encoding: 'utf8' })
+  const result = spawnSync('git', arguments_, { cwd, encoding: 'utf8', env: gitEnvironment() })
   if (result.status !== 0) throw new Error(result.stderr)
 }
 
