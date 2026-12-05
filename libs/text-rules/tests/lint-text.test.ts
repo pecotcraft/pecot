@@ -1,20 +1,18 @@
 import { describe, expect, it } from 'vitest'
 import { buildRules, EXCLUDED_RULE_IDS, lintText } from '../index.js'
 import type { TextMode } from '../index.js'
-import { pickWord } from './helpers/dictionary.js'
+import { sentence } from './helpers/strings.js'
 import { step, stepSync } from '../../interface-spec/src/vitest/step.js'
 import { explains } from './helpers/explains.js'
 
-const word = pickWord()
-const sentence = `${word}を使う。`
 const modes: readonly TextMode[] = ['fragment', 'markdown']
 
 describe('lintText', () => {
-  it.each(modes)('AI の文章で多用される語を含む文を %s モードで渡すと、no-ai-words の指摘を返す', async (mode) => {
-    await explains(`文章の規則違反を返す \`lintText\` のテストです。AI の文章で多用される語を含む文を \`${mode}\` モードで渡した場合に、規則 \`no-ai-words\` の指摘が含まれることを確認します。`)
+  it.each(modes)('冗長な表現を含む文を %s モードで渡すと、ja-no-redundant-expression の指摘を返す', async (mode) => {
+    await explains(`文章の規則違反を返す \`lintText\` のテストです。冗長な表現を含む文を \`${mode}\` モードで渡した場合に、規則 \`ja-no-redundant-expression\` の指摘が含まれることを確認します。`)
     const findings = await step('規則にかける', () => lintText(sentence, mode))
     stepSync('結果の規則 ID を比べる', () => {
-      expect(findings.map(finding => finding.ruleId)).toContain('no-ai-words')
+      expect(findings.map(finding => finding.ruleId)).toContain('ja-no-redundant-expression')
     })
   })
 
@@ -73,7 +71,7 @@ describe('lintText', () => {
     await explains('文章の規則違反を返す `lintText` のテストです。`textlint-disable` のコメントの次の行に違反がある場合に、指摘が無効にならず、行番号が 2 になることを確認します。')
     const findings = await step('規則にかける', () => lintText(`<!-- textlint-disable -->\n${sentence}`, 'markdown'))
     stepSync('結果の指摘を比べる', () => {
-      const found = findings.find(finding => finding.ruleId === 'no-ai-words')
+      const found = findings.find(finding => finding.ruleId === 'ja-no-redundant-expression')
       expect(found?.line).toBe(2)
     })
   })
@@ -82,7 +80,7 @@ describe('lintText', () => {
     await explains('文章の規則違反を返す `lintText` のテストです。先頭に空行が 2 つある文を渡した場合に、指摘の行番号が 3、桁が 1 になることを確認します。')
     const findings = await step('規則にかける', () => lintText(`\n\n${sentence}`, 'markdown'))
     stepSync('結果の指摘を比べる', () => {
-      const found = findings.find(finding => finding.ruleId === 'no-ai-words')
+      const found = findings.find(finding => finding.ruleId === 'ja-no-redundant-expression')
       expect(found).toMatchObject({ line: 3, column: 1 })
     })
   })
@@ -92,7 +90,7 @@ describe('lintText', () => {
     const prefix = '短い文です。'
     const findings = await step('規則にかける', () => lintText(`${prefix}${sentence}`, 'markdown'))
     stepSync('結果の指摘を比べる', () => {
-      const found = findings.find(finding => finding.ruleId === 'no-ai-words')
+      const found = findings.find(finding => finding.ruleId === 'ja-no-redundant-expression')
       expect(found?.column).toBe(prefix.length + 1)
     })
   })
