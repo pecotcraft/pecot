@@ -7,10 +7,6 @@ description: pecot のプラグイン（pecot-c・pecot-w・pecot-v）のスキ�
 
 **評価の作成→書き方の根拠と既存のスキルの確認→SKILL.md の作成→references の作成→文の推敲→子の Claude による評価と修正→テストの実行。**
 
-スキルを読む Claude は、pecot のツールとボードの決まりを知らない。Claude は description を常に読み、SKILL.md をスキルの使用時に読み、references をリンクに当たったときだけ読む。
-そのため SKILL.md には、スキルを使うたびに実行する手順を書き、references には、特定の場面でだけ要る決まりを書く。どちらにも、pecot に固有のことと、決まりの目的を書く。
-スキルを作成・修正した Claude は、文に書いていない前提を補って読む。文の抜けは、スキルを知らない子の Claude に使わせて見つける。
-
 ## 手順
 
 ### Step 1: 評価の作成
