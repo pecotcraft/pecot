@@ -1,0 +1,1 @@
+added: acme/other to /tmp/pecot-repo-R3v2Dv/.pecot/config/projects/ghes.example.com_acme_1.json

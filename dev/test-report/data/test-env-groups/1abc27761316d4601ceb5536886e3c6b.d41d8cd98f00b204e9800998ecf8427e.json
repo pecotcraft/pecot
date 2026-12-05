@@ -1,0 +1,1 @@
+{"id":"1abc27761316d4601ceb5536886e3c6b.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/pecot-coordinator-plugin:tests/skills/plan-approval.test.ts#計画の承認 c-start は、チャットに同じ計画の投稿が無いか、計画が直された後だけ、計画の承認を出す","name":"c-start は、チャットに同じ計画の投稿が無いか、計画が直された後だけ、計画の承認を出す","status":"passed","testResultsByEnv":{"default":"45ab8d6ae3c8a8d98722063cc1072fd0"}}

@@ -1,0 +1,1 @@
+{"id":"2dee56adde9dbb3a6cac714d953cd875.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/pecot-workflow-cli:src/mcp/tests/server.test.ts#入力 directory セッションのディレクトリが git の外なら、directory の無い呼び出しは理由と案内を返し、渡した呼び出しは動く","name":"セッションのディレクトリが git の外なら、directory の無い呼び出しは理由と案内を返し、渡した呼び出しは動く","status":"passed","testResultsByEnv":{"default":"f1602a8cfe9ecaada81768d46fd104c7"}}

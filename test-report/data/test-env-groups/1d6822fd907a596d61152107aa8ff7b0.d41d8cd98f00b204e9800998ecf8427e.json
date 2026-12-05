@@ -1,0 +1,1 @@
+{"id":"1d6822fd907a596d61152107aa8ff7b0.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/pecot-actions:tests/interface/auto-gate.test.ts#auto gate 実物の workflow_run のイベント 直した後の CI が通った実物のイベントで、ci-passed の結果のコメントを書く","name":"直した後の CI が通った実物のイベントで、ci-passed の結果のコメントを書く","status":"passed","testResultsByEnv":{"default":"24499e598edaee846d36f57b4dfd88be"}}

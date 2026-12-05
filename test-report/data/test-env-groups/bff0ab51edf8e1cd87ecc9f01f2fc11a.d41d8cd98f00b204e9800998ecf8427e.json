@@ -1,0 +1,1 @@
+{"id":"bff0ab51edf8e1cd87ecc9f01f2fc11a.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/pecot-actions:tests/auto-result-template.test.ts#auto-result.md limit の本文は、テンプレートに合わないスキルの本文をコードブロックに入れると、テンプレートの検証を通る","name":"limit の本文は、テンプレートに合わないスキルの本文をコードブロックに入れると、テンプレートの検証を通る","status":"passed","testResultsByEnv":{"default":"f487db66c50e41af64fb5eb29bf966b9"}}

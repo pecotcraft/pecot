@@ -1,0 +1,1 @@
+{"id":"685aea41f7d468a1e728c490339d524c.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/pecot-workflow-cli:src/infra/tests/remote-config.test.ts#readRemoteLocations git リポジトリの外では、空の一覧を返す","name":"git リポジトリの外では、空の一覧を返す","status":"passed","testResultsByEnv":{"default":"52a932196b3488c58121bf2fcb34584e"}}

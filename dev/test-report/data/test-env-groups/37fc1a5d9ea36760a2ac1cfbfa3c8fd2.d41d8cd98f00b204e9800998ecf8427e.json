@@ -1,0 +1,1 @@
+{"id":"37fc1a5d9ea36760a2ac1cfbfa3c8fd2.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/textlint-rule-preset-ja-writing:tests/polysemous-verb.test.ts#no-polysemous-verb KNP と日本語 WordNet が導入されていないと、それぞれの導入の手順を文書全体に 1 回だけ報告する","name":"KNP と日本語 WordNet が導入されていないと、それぞれの導入の手順を文書全体に 1 回だけ報告する","status":"passed","testResultsByEnv":{"default":"806f2ba5dbd280368408857d75ed9777"}}

@@ -1,0 +1,1 @@
+error: pecot-attach/k3v9q2xa has entries that cannot be attached: my shot.png has a name other than letters, digits, _, . and -

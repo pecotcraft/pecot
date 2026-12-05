@@ -1,0 +1,1 @@
+{"id":"150d107629c7db884db83764e37857d3.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/textlint-rule-preset-ja-writing:tests/heading-terms.test.ts#missingTermsOf 項目名の全体が項目名の一覧にあれば、文節の組を調べない","name":"項目名の全体が項目名の一覧にあれば、文節の組を調べない","status":"passed","testResultsByEnv":{"default":"5fc8bcdae5dbd547109bdcf5f064ed3e"}}

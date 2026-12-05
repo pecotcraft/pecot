@@ -1,0 +1,1 @@
+{"id":"0e2c6f672f71eb7bdbda82713e0adeb9.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/pecot-workflow-cli:tests/sandbox/sandbox-diff.test.ts#sandbox-diff.sh pecot-auto.yml の囲みに end の目印が無いと、囲みの中身も比較して差異に表示する","name":"pecot-auto.yml の囲みに end の目印が無いと、囲みの中身も比較して差異に表示する","status":"passed","testResultsByEnv":{"default":"f6a91fc78b2b043f8cb0623265326b62"}}

@@ -1,0 +1,1 @@
+{"id":"835f20b99f1c0fd2ed60963e6a6d39eb.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/workflow-core-src:src/infra/github/tests/repos.test.ts#getTreeEntries tree の直下の項目の名前・種類・mode・SHA を返す","name":"tree の直下の項目の名前・種類・mode・SHA を返す","status":"passed","testResultsByEnv":{"default":"ba20f6c5d94032be2a9ca54794feaab7"}}

@@ -1,0 +1,1 @@
+{"id":"a392a6e2d4e826e616aa8dd268e112f0.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/pecot-workflow-cli:tests/interface/workflow-doctor.test.ts#workflow_doctor auto の設定 名前の設定が無い と、設定の項目を missing にし、待ちの値と既定の自動化を skipped にする","name":"名前の設定が無い と、設定の項目を missing にし、待ちの値と既定の自動化を skipped にする","status":"passed","testResultsByEnv":{"default":"a8cfba29a1765588b728dda38e0d4048"}}

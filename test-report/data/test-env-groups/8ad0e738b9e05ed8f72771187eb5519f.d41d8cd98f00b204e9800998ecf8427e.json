@@ -1,0 +1,1 @@
+{"id":"8ad0e738b9e05ed8f72771187eb5519f.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/pecot-workflow-cli:tests/hooks/lib/session-title.test.ts#session-title.sh SessionStart の source が fork のとき、セッション名を出す","name":"SessionStart の source が fork のとき、セッション名を出す","status":"passed","testResultsByEnv":{"default":"f1ea7f81bbe56d4d83a61b6028904dad"}}

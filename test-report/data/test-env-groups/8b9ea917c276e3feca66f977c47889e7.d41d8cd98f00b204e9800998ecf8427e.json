@@ -1,0 +1,1 @@
+{"id":"8b9ea917c276e3feca66f977c47889e7.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/pecot-workflow-cli:src/commands/tests/official-reads.test.ts#issueFieldDefinitionsOf 結果が null なら、空の配列を返す","name":"結果が null なら、空の配列を返す","status":"passed","testResultsByEnv":{"default":"f7c09e92a1c14209e8c2ec9fa29e77bc"}}

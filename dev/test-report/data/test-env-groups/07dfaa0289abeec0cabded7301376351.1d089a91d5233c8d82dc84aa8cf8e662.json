@@ -1,0 +1,1 @@
+{"id":"07dfaa0289abeec0cabded7301376351.1d089a91d5233c8d82dc84aa8cf8e662","fullName":".githooks.tests.test_claude_worktree_setup#test_skips_outside_claude_worktree","name":"compact の後のセッション開始 では setup.sh を流さない","status":"passed","testResultsByEnv":{"default":"bebacbaca4e1a0ded0bb9b9f273b3846"}}

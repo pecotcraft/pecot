@@ -1,0 +1,1 @@
+{"id":"fa1c179574e740641c49ac1506db504c.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/pecot-workflow-cli:tests/review-workflow-template.test.ts#review のワークフローの雛形 許可するツールは仕様で定めたものだけで、マージ・クローズ・リリースのツールを含まない","name":"許可するツールは仕様で定めたものだけで、マージ・クローズ・リリースのツールを含まない","status":"passed","testResultsByEnv":{"default":"2bd3fa356d822ac1316111488ed191ea"}}

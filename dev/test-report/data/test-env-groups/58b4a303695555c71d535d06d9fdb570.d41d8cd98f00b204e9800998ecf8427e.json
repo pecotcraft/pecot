@@ -1,0 +1,1 @@
+{"id":"58b4a303695555c71d535d06d9fdb570.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/pecot-workflow-cli:tests/sandbox/sandbox-diff.test.ts#sandbox-diff.sh マージの設定は、REST の repos/<repo> を呼ばず GraphQL で読む","name":"マージの設定は、REST の repos/<repo> を呼ばず GraphQL で読む","status":"passed","testResultsByEnv":{"default":"47cde0cd99916f15f68ee8af27397ee4"}}

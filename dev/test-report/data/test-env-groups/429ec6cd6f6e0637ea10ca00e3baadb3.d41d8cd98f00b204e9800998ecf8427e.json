@@ -1,0 +1,1 @@
+{"id":"429ec6cd6f6e0637ea10ca00e3baadb3.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/textlint-rule-preset-ja-writing:tests/heading-terms.test.ts#missingTermsOf 接続助詞と副詞と読点でつながる組は、項目名の語の組でないため調べない","name":"接続助詞と副詞と読点でつながる組は、項目名の語の組でないため調べない","status":"passed","testResultsByEnv":{"default":"ab4bcc4b9359d5132557fd4ff048ccaa"}}

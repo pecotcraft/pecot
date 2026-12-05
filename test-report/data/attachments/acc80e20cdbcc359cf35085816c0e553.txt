@@ -1,0 +1,1 @@
+stage=manual|args=run --hook-stage manual --from-ref d6096b923b68f1f3c217df65dbddb3eba96eb025 --to-ref 12b0959c207ab96f8f5ca87d5c8d8126686565a0 --show-diff-on-failure --color=never|SKIP=check-version-plan-required|PVB=d6096b923b68f1f3c217df65dbddb3eba96eb025|TO=unset|NXC=true|NXCI=1|LANE=pecot-visual:test-cli|SRV=unset|NXCF=unset

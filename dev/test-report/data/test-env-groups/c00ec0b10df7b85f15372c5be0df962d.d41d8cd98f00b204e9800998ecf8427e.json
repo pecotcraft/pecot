@@ -1,0 +1,1 @@
+{"id":"c00ec0b10df7b85f15372c5be0df962d.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/pecot-workflow-cli:tests/skills/skill-scripts.test.ts#w-pr の描いた Markdown の取り出し sha が短い と、取らずに終了コード 1 で止まる","name":"sha が短い と、取らずに終了コード 1 で止まる","status":"passed","testResultsByEnv":{"default":"d9284f3895353f783efb8df04bdca0b1"}}

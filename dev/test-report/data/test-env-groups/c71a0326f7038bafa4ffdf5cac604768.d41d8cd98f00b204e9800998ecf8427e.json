@@ -1,0 +1,1 @@
+{"id":"c71a0326f7038bafa4ffdf5cac604768.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/pecot-workflow-cli:tests/skills/ask-user.test.ts#ask-user.md 候補が 4 つを超えるときは、一覧を返信に書き、4 つ目を言葉で答える選択肢にする","name":"候補が 4 つを超えるときは、一覧を返信に書き、4 つ目を言葉で答える選択肢にする","status":"passed","testResultsByEnv":{"default":"dc9d0810ef098a7d53bf169b0c5bd97a"}}

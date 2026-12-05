@@ -1,0 +1,1 @@
+{"id":"3fefd8ce12f2aa798767d029e7efc106.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/pecotv-cli:tests/integration/no-python-runtime.test.ts#Python ランタイム痕跡ゼロ件 plugins/pecot-visual に pyproject.toml が存在しない","name":"plugins/pecot-visual に pyproject.toml が存在しない","status":"passed","testResultsByEnv":{"default":"0841861093f7e43e88fa020635b59151"}}

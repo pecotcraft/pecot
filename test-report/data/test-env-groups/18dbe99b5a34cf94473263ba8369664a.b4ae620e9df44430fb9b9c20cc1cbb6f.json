@@ -1,0 +1,1 @@
+{"id":"18dbe99b5a34cf94473263ba8369664a.b4ae620e9df44430fb9b9c20cc1cbb6f","fullName":".githooks.tests.test_auto_workflow_copy#test_early_steps_call_the_workspace_action","name":"gate の Decide は、同じリポの action を ./actions/ で呼ぶ","status":"passed","testResultsByEnv":{"default":"c2dc2ece165edd9ce41107ead36ad15f"}}

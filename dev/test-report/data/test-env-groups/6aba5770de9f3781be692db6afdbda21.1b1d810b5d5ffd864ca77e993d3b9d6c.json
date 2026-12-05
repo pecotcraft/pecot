@@ -1,0 +1,1 @@
+{"id":"6aba5770de9f3781be692db6afdbda21.1b1d810b5d5ffd864ca77e993d3b9d6c","fullName":".githooks.tests.test_nx_task_cache#test_cacheable_target_declares_runtime_and_env","name":"ja-writing:test-unit は、キャッシュを有効にし、runtime と環境変数を入力に宣言する","status":"passed","testResultsByEnv":{"default":"9be6d9296950c7474943688ce2628289"}}

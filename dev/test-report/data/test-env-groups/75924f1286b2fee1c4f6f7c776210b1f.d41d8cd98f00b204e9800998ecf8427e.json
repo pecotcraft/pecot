@@ -1,0 +1,1 @@
+{"id":"75924f1286b2fee1c4f6f7c776210b1f.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/pecot-actions:tests/interface/github-ops/attach.test.ts#github ops pr-attach で attach-token が空だと、gh を起こさずに github-auth を返し、ブランチを消す","name":"pr-attach で attach-token が空だと、gh を起こさずに github-auth を返し、ブランチを消す","status":"passed","testResultsByEnv":{"default":"a05d07667e9920cef375ec6ca7290a93"}}

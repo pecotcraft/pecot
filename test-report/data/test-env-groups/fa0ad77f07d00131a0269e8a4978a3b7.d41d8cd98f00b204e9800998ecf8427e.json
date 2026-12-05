@@ -1,0 +1,1 @@
+{"id":"fa0ad77f07d00131a0269e8a4978a3b7.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/pecotv-cli:tests/unit/english-only.test.ts#判定器 ソースが const a = `ひらがな ${x}` のとき、日本語を含むリテラルを 1 件見つける","name":"ソースが const a = `ひらがな ${x}` のとき、日本語を含むリテラルを 1 件見つける","status":"passed","testResultsByEnv":{"default":"53ef43a8a8222b8103f7296b2d5d4908"}}

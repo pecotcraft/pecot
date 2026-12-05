@@ -1,0 +1,3 @@
+release view pecot-tools-v0.0.0-test2725 -R acme-labs/example-repo
+release upload pecot-tools-v0.0.0-test2725 /tmp/tmp.i5Q5K3hLT3/pecot-tools-mcp-0.0.0-test2725.tgz --clobber -R acme-labs/example-repo
+workflow run publish-npm.yml -f tag=pecot-tools-v0.0.0-test2725 --ref pecot-tools-v0.0.0-test2725 -R acme-labs/example-repo

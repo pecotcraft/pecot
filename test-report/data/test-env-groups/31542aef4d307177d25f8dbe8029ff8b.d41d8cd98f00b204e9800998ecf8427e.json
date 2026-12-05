@@ -1,0 +1,1 @@
+{"id":"31542aef4d307177d25f8dbe8029ff8b.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/workflow-core-src:src/domain/tests/auto-result.test.ts#fencedResultBody コードブロックに入れた本文を埋めると、外れた段落があってもテンプレートの検証を通る","name":"コードブロックに入れた本文を埋めると、外れた段落があってもテンプレートの検証を通る","status":"passed","testResultsByEnv":{"default":"eb28dc2db40390d308440b3010149bad"}}

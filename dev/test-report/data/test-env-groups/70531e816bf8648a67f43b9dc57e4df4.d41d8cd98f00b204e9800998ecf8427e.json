@@ -1,0 +1,1 @@
+{"id":"70531e816bf8648a67f43b9dc57e4df4.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/pecot-actions:tests/interface/session-finish.test.ts#session finish 閉じた Issue があると、close を送らず、unchanged の行を出す","name":"閉じた Issue があると、close を送らず、unchanged の行を出す","status":"passed","testResultsByEnv":{"default":"a8c6f202b5f89943da738fe2941524cc"}}

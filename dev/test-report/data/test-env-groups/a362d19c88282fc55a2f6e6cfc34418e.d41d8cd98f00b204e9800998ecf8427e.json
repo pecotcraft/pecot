@@ -1,0 +1,1 @@
+{"id":"a362d19c88282fc55a2f6e6cfc34418e.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/textlint-rule-preset-ja-writing:tests/polysemous-verb.test.ts#sensesText 語義ごとに定義と同義語を並べ、定義と同義語の無い語義もその旨を示す","name":"語義ごとに定義と同義語を並べ、定義と同義語の無い語義もその旨を示す","status":"passed","testResultsByEnv":{"default":"45ee498ac3536ee18b20d6e734ffe358"}}

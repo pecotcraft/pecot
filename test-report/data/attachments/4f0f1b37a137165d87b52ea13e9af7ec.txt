@@ -1,0 +1,2 @@
+-C	/tmp/pecot-hooks-5LSMKB/wt	rev-parse	--show-toplevel	
+-C	/tmp/pecot-hooks-5LSMKB/base/.pecot/work/1244/clone	rev-parse	--show-toplevel	

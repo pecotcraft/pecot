@@ -1,0 +1,1 @@
+stage=manual|args=run --hook-stage manual --from-ref b32c59fd00549cdc512b97fa59d388b8b69c7718 --to-ref 93e307c803dfc3a69d98bbd1c2d3fadde59e8013 --show-diff-on-failure --color=never|SKIP=check-version-plan-required|PVB=b32c59fd00549cdc512b97fa59d388b8b69c7718|TO=unset|NXC=true|NXCI=1|LANE=unset|SRV=unset|NXCF=unset

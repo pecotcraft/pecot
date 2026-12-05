@@ -1,0 +1,1 @@
+{"id":"b8317031c6d5747c4839ffaeb4be1785.d41d8cd98f00b204e9800998ecf8427e","fullName":".githooks.tests.test_issue_surface_workflow#test_permissions_are_contents_read_only_at_top","name":"issue-surface-drift.yml の権限は、トップレベルの contents: read だけにする","status":"passed","testResultsByEnv":{"default":"a25e017ed8d2593feac234883f0d40ca"}}

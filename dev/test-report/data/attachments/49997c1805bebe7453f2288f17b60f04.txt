@@ -1,0 +1,1 @@
+written: /tmp/bats-run-UOHYno/test/3/px.md

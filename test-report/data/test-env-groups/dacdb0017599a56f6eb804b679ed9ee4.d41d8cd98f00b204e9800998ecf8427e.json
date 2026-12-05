@@ -1,0 +1,1 @@
+{"id":"dacdb0017599a56f6eb804b679ed9ee4.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/pecot-workflow-cli:tests/interface/workflow-doctor.test.ts#workflow_doctor auto の設定 reads.workflows が一覧の途中までなら、見つからない名前を skipped にする","name":"reads.workflows が一覧の途中までなら、見つからない名前を skipped にする","status":"passed","testResultsByEnv":{"default":"66e9ea56612bde4a6ea14393c419b8fc"}}

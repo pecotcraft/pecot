@@ -1,0 +1,2 @@
+WARN: --pr-main・--queue-base・head のどれかが commit として読めません。積を取らず通常のモードに戻します。
+モード: 通常（nx affected -t test-cli,test-hooks,test-unit --base=c7cedebc1a7abf401310e518200a37435515c9ce --head=c7cedebc1a7abf401310e518200a37435515c9ce）

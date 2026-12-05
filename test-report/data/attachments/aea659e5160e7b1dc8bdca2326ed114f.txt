@@ -1,0 +1,4 @@
+ずれは 1 件
+workflows / pecot-auto.yml
+  このリポ: blob dbbe5d4ff2d6、18 行目:         uses: anthropics/claude-code-action@0
+  検証用: blob 0fd0fe06ca60、16 行目:         uses: anthropics/claude-code-action@1

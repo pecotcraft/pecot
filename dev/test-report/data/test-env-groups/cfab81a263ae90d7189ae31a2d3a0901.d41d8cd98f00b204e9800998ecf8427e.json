@@ -1,0 +1,1 @@
+{"id":"cfab81a263ae90d7189ae31a2d3a0901.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/pecot-workflow-cli:tests/review-workflow-template.test.ts#review のワークフローの雛形 自前の GitHub App のトークンを発行するステップを持たず、PECOT_AGENT_APP_* を読まない","name":"自前の GitHub App のトークンを発行するステップを持たず、PECOT_AGENT_APP_* を読まない","status":"passed","testResultsByEnv":{"default":"e39f6ade92706bf604e667965290a022"}}

@@ -1,0 +1,1 @@
+{"id":"bc9c763eb51cfdeb5ee816c894d48611.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/textlint-rule-preset-ja-writing:tests/polysemous-verb.test.ts#no-polysemous-verb の defaultAnalyzer 索引の形が違うと、導入先を示すエラーにする","name":"索引の形が違うと、導入先を示すエラーにする","status":"passed","testResultsByEnv":{"default":"5584662aff1e1ffedc420fc86e13e0c5"}}

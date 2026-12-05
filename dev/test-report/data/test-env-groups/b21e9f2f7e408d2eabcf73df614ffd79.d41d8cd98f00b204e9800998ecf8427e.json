@@ -1,0 +1,1 @@
+{"id":"b21e9f2f7e408d2eabcf73df614ffd79.d41d8cd98f00b204e9800998ecf8427e","fullName":".githooks.tests.test_cloud_setup#test_prints_node_version_after_switch","name":"切り替えた後に、node22 の bin の node が返す版を出力する","status":"passed","testResultsByEnv":{"default":"7028510afcce29020a26860cf6c7acb1"}}

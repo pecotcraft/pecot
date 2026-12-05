@@ -1,0 +1,1 @@
+{"id":"5230f1b785c78006b160717af573e823.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/pecotv-cli:src/mcp/tests/text-violation.test.ts#止める場所ごとの規則名の一致 fragment を lintText に渡すと、ほかの止める場所と同じ 3 つの規則名を返す","name":"fragment を lintText に渡すと、ほかの止める場所と同じ 3 つの規則名を返す","status":"passed","testResultsByEnv":{"default":"5da8144cc444b0c661e1966dcb833a93"}}

@@ -1,0 +1,1 @@
+cloud-setup: /tmp/pytest-of-vscode/pytest-0/popen-gw1/test_skips_without_node240/opt/node24/bin/node が無いので、Node を切り替えません

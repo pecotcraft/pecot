@@ -1,0 +1,1 @@
+{"id":"a9fc88f3bb66b2901e595e726d846f4f.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/workflow-core-src:src/domain/tests/sections.test.ts#validateBodyStyle: 段落の中の改行（GitHub は改行のまま表示する） 行末のインラインコード の改行は、エラーにする","name":"行末のインラインコード の改行は、エラーにする","status":"passed","testResultsByEnv":{"default":"b8c26e34e038be5ee921c0390d02c402"}}

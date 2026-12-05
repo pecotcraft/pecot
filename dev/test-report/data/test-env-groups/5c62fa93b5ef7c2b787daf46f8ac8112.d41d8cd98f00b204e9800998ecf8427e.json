@@ -1,0 +1,1 @@
+{"id":"5c62fa93b5ef7c2b787daf46f8ac8112.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/workflow-core-src:src/domain/tests/review-finish.test.ts#renderReviewStopped 合言葉の改行と続く空白を 1 つの空白にまとめ、バッククォートを引用符に替えて、1 行のコードとして書く","name":"合言葉の改行と続く空白を 1 つの空白にまとめ、バッククォートを引用符に替えて、1 行のコードとして書く","status":"passed","testResultsByEnv":{"default":"871a1ac73b9b8ce2e801736272911afc"}}

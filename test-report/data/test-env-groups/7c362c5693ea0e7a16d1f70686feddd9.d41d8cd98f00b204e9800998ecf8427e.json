@@ -1,0 +1,1 @@
+{"id":"7c362c5693ea0e7a16d1f70686feddd9.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/pecot-actions:tests/interface/auto-finish.test.ts#auto finish 結果が out-of-scope なら、Status を書かない","name":"結果が out-of-scope なら、Status を書かない","status":"passed","testResultsByEnv":{"default":"6562b5784a900d077ab3f37d0d627c82"}}

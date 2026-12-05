@@ -1,0 +1,1 @@
+{"id":"256755a107c92375447286d5ac8908c5.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/workflow-core-src:src/domain/tests/python-format.test.ts#pythonStrip \"　 x \" を渡すと、Python の str.strip() と同じ結果を返す","name":"\"　 x \" を渡すと、Python の str.strip() と同じ結果を返す","status":"passed","testResultsByEnv":{"default":"637439a4e3781626d1a2b7e0bc5b36e0"}}

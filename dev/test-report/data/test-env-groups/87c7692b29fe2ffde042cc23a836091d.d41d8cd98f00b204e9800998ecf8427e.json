@@ -1,0 +1,1 @@
+{"id":"87c7692b29fe2ffde042cc23a836091d.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/pecot-workflow-cli:tests/skills/skill-flow-structure.test.ts#w-active の手順 承認を受けたら、カードの Status を Todo に戻してから実装を始める","name":"承認を受けたら、カードの Status を Todo に戻してから実装を始める","status":"passed","testResultsByEnv":{"default":"57525a5d8003cdd71f24438e97a2bf8e"}}

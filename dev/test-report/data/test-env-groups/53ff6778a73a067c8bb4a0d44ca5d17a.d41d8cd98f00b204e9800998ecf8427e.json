@@ -1,0 +1,1 @@
+{"id":"53ff6778a73a067c8bb4a0d44ca5d17a.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/workflow-core-src:src/domain/tests/repository-policy.test.ts#remote の URL を読めない remote の URL を読めなくても、repo があれば、警告を出して指定したリポジトリを採用して続行する","name":"remote の URL を読めなくても、repo があれば、警告を出して指定したリポジトリを採用して続行する","status":"passed","testResultsByEnv":{"default":"4a2d2a8cfe48038a2e3a74b4a7b7f419"}}

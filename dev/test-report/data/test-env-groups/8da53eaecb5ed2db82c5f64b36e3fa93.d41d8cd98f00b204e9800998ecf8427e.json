@@ -1,0 +1,1 @@
+{"id":"8da53eaecb5ed2db82c5f64b36e3fa93.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/workflow-core-src:src/commands-shared/tests/release-check.test.ts#runReleaseCheck alert が 0 件なら、3 種の件数を出して通る","name":"alert が 0 件なら、3 種の件数を出して通る","status":"passed","testResultsByEnv":{"default":"752811f24699e2b623efaad4c517b30f"}}

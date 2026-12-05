@@ -1,0 +1,1 @@
+{"id":"0209e3743bba6454651298a11387292d.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/pecotv-cli:src/domain/slidev-theme/tests/store-layout.test.ts#parseThemeStamp スタンプの内容が「JSON でない」の場合は、undefined を返す","name":"スタンプの内容が「JSON でない」の場合は、undefined を返す","status":"passed","testResultsByEnv":{"default":"9267cccce6c24afcfe3588ebc83d28b0"}}

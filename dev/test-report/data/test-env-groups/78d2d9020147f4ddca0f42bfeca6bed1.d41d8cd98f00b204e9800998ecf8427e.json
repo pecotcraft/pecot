@@ -1,0 +1,1 @@
+{"id":"78d2d9020147f4ddca0f42bfeca6bed1.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/textlint-rule-preset-ja-writing:tests/knp.test.ts#splitLongMorphemes 2 バイトの文字は 64 字ずつ、4 バイトの文字は 32 字ずつに分け、サロゲートペアの文字を分けない","name":"2 バイトの文字は 64 字ずつ、4 バイトの文字は 32 字ずつに分け、サロゲートペアの文字を分けない","status":"passed","testResultsByEnv":{"default":"39480a8b2a204efe93212fe3311a826f"}}

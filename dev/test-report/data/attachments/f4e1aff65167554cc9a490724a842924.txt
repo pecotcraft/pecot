@@ -1,0 +1,1 @@
+-C	/tmp/pecot-hooks-tsjcAk/proj	rev-parse	--show-toplevel	

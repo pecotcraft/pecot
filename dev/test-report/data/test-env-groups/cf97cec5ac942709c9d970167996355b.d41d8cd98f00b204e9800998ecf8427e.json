@@ -1,0 +1,1 @@
+{"id":"cf97cec5ac942709c9d970167996355b.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/pecotv-cli:tests/unit/domain/drawio/validate-slide-fonts.test.ts#validateSlideFonts 宣言ごとの許す書体 宣言にある書体には警告を返さず、宣言にない書体には警告を返す","name":"宣言にある書体には警告を返さず、宣言にない書体には警告を返す","status":"passed","testResultsByEnv":{"default":"c0354579d1388fbd6511c80b48ba27c9"}}

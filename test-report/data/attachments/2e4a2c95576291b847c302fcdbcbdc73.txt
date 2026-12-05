@@ -1,0 +1,1 @@
+{"issue":"acme/demo/7","number":7,"kind":"","proceed":false,"reason":"acme/demo is not in project config github.com_acme_board_acme","branch":"","pr":0,"ci_attempts":0}

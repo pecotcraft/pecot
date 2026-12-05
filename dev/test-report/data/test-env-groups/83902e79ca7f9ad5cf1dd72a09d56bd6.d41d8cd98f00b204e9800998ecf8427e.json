@@ -1,0 +1,1 @@
+{"id":"83902e79ca7f9ad5cf1dd72a09d56bd6.d41d8cd98f00b204e9800998ecf8427e","fullName":".githooks.tests.test_claude_worktree_setup#test_failure_leaves_no_marker_and_retries","name":"setup.sh が失敗すると、印を置かずに warning とログのパスを出し、次のセッション開始でもう一度流す","status":"passed","testResultsByEnv":{"default":"429c1df3007ec2bf5811428edeb5822f"}}

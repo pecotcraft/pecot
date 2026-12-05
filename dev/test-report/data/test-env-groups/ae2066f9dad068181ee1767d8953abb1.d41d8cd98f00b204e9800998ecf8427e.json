@@ -1,0 +1,1 @@
+{"id":"ae2066f9dad068181ee1767d8953abb1.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/pecotv-cli:src/infra/playwright/tests/chromium.test.ts#isChromiumInstalled 取得完了のマーカーが存在する場合は、取得済みと判定する","name":"取得完了のマーカーが存在する場合は、取得済みと判定する","status":"passed","testResultsByEnv":{"default":"7d29354d79306a7bb602c7a92480c48e"}}

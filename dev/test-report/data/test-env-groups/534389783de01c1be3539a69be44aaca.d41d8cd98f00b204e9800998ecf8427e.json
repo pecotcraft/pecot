@@ -1,0 +1,1 @@
+{"id":"534389783de01c1be3539a69be44aaca.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/textlint-rule-preset-ja-writing:tests/case-frames.test.ts#openCaseFrames CDB の同じキーの値をすべて返し、無いキーには空を返す","name":"CDB の同じキーの値をすべて返し、無いキーには空を返す","status":"passed","testResultsByEnv":{"default":"14a6b70bafa731578e2fe1101fa20453"}}

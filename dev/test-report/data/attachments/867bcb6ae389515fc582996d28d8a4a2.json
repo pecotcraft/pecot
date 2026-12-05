@@ -1,0 +1,18 @@
+{
+  "content": [
+    {
+      "type": "text",
+      "text": "slide_dev: stopped (/tmp/pecotv-test-e2e-MDzIZi/dev-talk)"
+    },
+    {
+      "type": "text",
+      "text": "{\"event\":\"slide.dev.stopped\",\"dir\":\"/tmp/pecotv-test-e2e-MDzIZi/dev-talk\",\"stopped\":true,\"port\":39057}"
+    }
+  ],
+  "structuredContent": {
+    "event": "slide.dev.stopped",
+    "dir": "/tmp/pecotv-test-e2e-MDzIZi/dev-talk",
+    "stopped": true,
+    "port": 39057
+  }
+}

@@ -1,0 +1,1 @@
+{"id":"e87cf5ead56e5251c308fcfbb5213218.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/pecotv-cli:tests/unit/domain/drawio/validate-slide-fonts.test.ts#validateSlideFonts 宣言ごとの許す書体 書体名は、大文字と小文字の違いや引用符の有無にかかわらず、宣言の書体と一致するものとして扱う","name":"書体名は、大文字と小文字の違いや引用符の有無にかかわらず、宣言の書体と一致するものとして扱う","status":"passed","testResultsByEnv":{"default":"5d921b332061bdacdfdb845a2252d879"}}

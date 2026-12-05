@@ -1,0 +1,1 @@
+{"id":"d0621efd65f86767090df4d0d0ce3519.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/pecot-workflow-cli:src/infra/tests/nx-scope.test.ts#changedFiles（実 git） git が存在しない場合は、undefined を返す","name":"git が存在しない場合は、undefined を返す","status":"passed","testResultsByEnv":{"default":"2e7b145b633fb9069d2663c710bc3527"}}

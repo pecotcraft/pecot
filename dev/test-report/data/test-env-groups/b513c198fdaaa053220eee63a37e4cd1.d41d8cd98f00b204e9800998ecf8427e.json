@@ -1,0 +1,1 @@
+{"id":"b513c198fdaaa053220eee63a37e4cd1.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/pecot-workflow-cli:tests/interface/issue-check.test.ts#issue_check ボードの欄と列 Status の欄を書くと、pecot が書く欄として problem にする","name":"Status の欄を書くと、pecot が書く欄として problem にする","status":"passed","testResultsByEnv":{"default":"ee0e2abf70fae6ae591893dce1fac6f0"}}

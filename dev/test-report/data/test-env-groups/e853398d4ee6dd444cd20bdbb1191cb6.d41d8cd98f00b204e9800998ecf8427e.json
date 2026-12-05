@@ -1,0 +1,1 @@
+{"id":"e853398d4ee6dd444cd20bdbb1191cb6.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/textlint-rule-preset-ja-writing:tests/knp.test.ts#splitLongMorphemes 128 バイト以下の形態素と S-ID と EOS の行は変えず、128 バイトを超える別の候補の行を除く","name":"128 バイト以下の形態素と S-ID と EOS の行は変えず、128 バイトを超える別の候補の行を除く","status":"passed","testResultsByEnv":{"default":"2c7aef718d0f822621cbb313849b7485"}}

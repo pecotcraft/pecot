@@ -1,0 +1,1 @@
+{"id":"39334248154d7bd95c368cf180396cec.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/pecot-workflow-cli:tests/skills/plan-clarify.test.ts#plan-clarify.md 決定のカードで 1 問ずつ聞き、環境ごとの聞き方の分岐を書かない","name":"決定のカードで 1 問ずつ聞き、環境ごとの聞き方の分岐を書かない","status":"passed","testResultsByEnv":{"default":"bac536f17b52ccf8e8a1ebf5976c7f19"}}

@@ -1,0 +1,39 @@
+=== stage: manual (通常) ===
+=== stage: manual 終了 exit=0 ===
+## 検証の結果（tests）
+
+### 範囲
+
+- base: `0de4ff0e2264b6a874aca122d813cc73929751e9`
+- head: `3b1da6f26bee4992cd5ff2ecf0ea0eeca8a6469f`（PR では head は merge commit）
+- モード: 通常
+
+| stage | 成否 |
+|---|---|
+| manual | 成功 |
+
+全体: 成功
+
+### レーン
+
+対象なし（成功）
+
+### 失敗
+
+- proj-a:test-cli
+- proj-b:test-unit
+
+ログは artifact `ci-logs-tests` と、`Run checks` の step のログの `=== 失敗レーン: ... ===` を見る。
+
+### skip
+
+| レーン | skip |
+|---|---|
+| proj-a:test-cli | 0 |
+
+### 環境
+
+- イメージ: -
+- node: v24.22.1
+- aws: aws-cli/2.39.4 Python/3.14.8 Linux/7.0.0-1020-azure exe/x86_64.ubuntu.26
+- actionlint: 1.7.12

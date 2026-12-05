@@ -1,0 +1,1 @@
+{"id":"4c87e1b8f4b992e3ceaca3402deb2af6.d41d8cd98f00b204e9800998ecf8427e","fullName":".githooks.tests.test_marketplace_parity#test_claude_plugins_are_copilot_plugins_plus_pecot_c","name":"Claude Code 用の marketplace.json の plugins は、Copilot CLI 用の plugins の後ろへ pecot-c を 1 つ加えた形と一致する","status":"passed","testResultsByEnv":{"default":"6947d960f5d2cf0e46e837cb56e6e611"}}

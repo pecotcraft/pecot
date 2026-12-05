@@ -1,0 +1,1 @@
+{"id":"94064b36251cfe94231b0aa098deb5b8.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/pecotv-cli:tests/integration/commands/slide-convert.test.ts#slide convert の --no-cache スライドを削除して再変換すると、古いスライドの成果物と manifest の項目が残らない","name":"スライドを削除して再変換すると、古いスライドの成果物と manifest の項目が残らない","status":"passed","testResultsByEnv":{"default":"33781c9c8eda89810554caf50a5bb252"}}

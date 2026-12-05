@@ -1,0 +1,1 @@
+{"id":"dba838113eea2c4cb2e74e953556a132.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/pecotv-cli:src/mcp/tests/contract.test.ts#MCP ツール (tools/list) slide_convert のパスを指定するパラメータに相対パスを渡すと、実際の処理の前に invalid-path で失敗する","name":"slide_convert のパスを指定するパラメータに相対パスを渡すと、実際の処理の前に invalid-path で失敗する","status":"passed","testResultsByEnv":{"default":"05df32cc972de7bb4b02753baab7334d"}}

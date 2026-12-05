@@ -1,0 +1,1 @@
+{"id":"d98373e5d61de133e6a9016007efbe97.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/workflow-core-src:src/infra/github/tests/pulls.test.ts#listOpenDependabotPullRequests 次のページは、endCursor を after に指定して取得する","name":"次のページは、endCursor を after に指定して取得する","status":"passed","testResultsByEnv":{"default":"a1ae1a71d09c3652664c0a5823ae9845"}}

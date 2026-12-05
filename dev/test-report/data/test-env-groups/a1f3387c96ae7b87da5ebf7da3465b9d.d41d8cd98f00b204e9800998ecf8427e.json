@@ -1,0 +1,1 @@
+{"id":"a1f3387c96ae7b87da5ebf7da3465b9d.d41d8cd98f00b204e9800998ecf8427e","fullName":".githooks.tests.test_board_sync_workflow_copy#test_ignores_only_the_tag_of_a_pecot_action","name":"pecot の action の行は、@ の後ろのタグだけを伏せ字にし、ほかの action の版は残す","status":"passed","testResultsByEnv":{"default":"b6b8f0146d7580381737ae67ebf5e3e6"}}

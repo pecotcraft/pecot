@@ -1,0 +1,1 @@
+{"id":"770bb8ba7bf06dd4cdd9634af2e84868.d41d8cd98f00b204e9800998ecf8427e","fullName":".githooks.tests.test_auto_workflow_copy#test_no_workspace_action_after_fix","name":"run の job は、Fix より後で作業ブランチの actions を呼ばない","status":"passed","testResultsByEnv":{"default":"ad38b4e6c24f2d664c2fe8b00cabef36"}}

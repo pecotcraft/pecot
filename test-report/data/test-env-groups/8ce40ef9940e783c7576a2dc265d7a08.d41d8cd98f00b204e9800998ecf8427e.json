@@ -1,0 +1,1 @@
+{"id":"8ce40ef9940e783c7576a2dc265d7a08.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/pecot-workflow-cli:tests/skills/skill-scripts.test.ts#w-pr の描いた Markdown の取り出し commit に .md が無い と、何も書かずに終了コード 1 で止まる","name":"commit に .md が無い と、何も書かずに終了コード 1 で止まる","status":"passed","testResultsByEnv":{"default":"27b2b5ff227f27ae5bbb5d6b0eb6f0dd"}}

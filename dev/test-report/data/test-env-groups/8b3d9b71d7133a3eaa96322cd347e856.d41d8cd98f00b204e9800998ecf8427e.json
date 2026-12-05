@@ -1,0 +1,1 @@
+{"id":"8b3d9b71d7133a3eaa96322cd347e856.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/workflow-core-src:src/domain/tests/repository-policy.test.ts#共通の分岐 repo を指定し、現在のリポジトリの解決元が current-git でなければ、比較せず指定したリポジトリを採用する","name":"repo を指定し、現在のリポジトリの解決元が current-git でなければ、比較せず指定したリポジトリを採用する","status":"passed","testResultsByEnv":{"default":"b1b4881e74084e03844dcde2f0beca29"}}

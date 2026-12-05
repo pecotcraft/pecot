@@ -1,0 +1,1 @@
+{"id":"4fe8072fda4270236812c41d19ae6a58.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/pecot-coordinator-plugin:tests/skills/start.test.ts#スレッドのヘルスチェック c-patrol は、失敗・停止したスレッドと、コンフリクトした PR の担当のスレッドに続きをさせる","name":"c-patrol は、失敗・停止したスレッドと、コンフリクトした PR の担当のスレッドに続きをさせる","status":"passed","testResultsByEnv":{"default":"77a88560bee6a28bfbd7862ead59e1a5"}}

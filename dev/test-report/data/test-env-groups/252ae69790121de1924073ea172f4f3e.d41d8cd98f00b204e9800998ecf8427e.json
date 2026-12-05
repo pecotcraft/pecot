@@ -1,0 +1,1 @@
+{"id":"252ae69790121de1924073ea172f4f3e.d41d8cd98f00b204e9800998ecf8427e","fullName":".githooks.tests.test_nx_cache_server#test_concurrent_puts_one_wins","name":"同じ hash への PUT が同時に 8 件あっても、成功するのは 1 件だけにする","status":"passed","testResultsByEnv":{"default":"3c2176d0d1c8c41b4cc442ace06e133e"}}

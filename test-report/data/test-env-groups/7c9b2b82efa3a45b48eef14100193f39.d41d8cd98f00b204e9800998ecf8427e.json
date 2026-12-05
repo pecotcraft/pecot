@@ -1,0 +1,1 @@
+{"id":"7c9b2b82efa3a45b48eef14100193f39.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/workflow-core-src:src/domain/tests/sections.test.ts#validateBodyStyle: 水平線（#1185） 普通の引用・リスト行は通る: \"> | a | b |\"","name":"普通の引用・リスト行は通る: \"> | a | b |\"","status":"passed","testResultsByEnv":{"default":"6f3bef2edb79d5370394eada1e713b86"}}

@@ -1,0 +1,4 @@
+モード: 積（PR: nx affected --base=8f42cb17401182bd8b3a927fefb9dea667cdf5e1 --head=662794af284c4cdc6ca9b7252cdd1686447825a3 / main: 8f42cb17401182bd8b3a927fefb9dea667cdf5e1..8f42cb17401182bd8b3a927fefb9dea667cdf5e1）
+PR の変更のレーン: p:test-cli,q:test-hooks
+main の変更のレーン: なし
+積: なし

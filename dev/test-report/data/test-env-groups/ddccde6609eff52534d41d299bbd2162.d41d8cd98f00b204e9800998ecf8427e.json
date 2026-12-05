@@ -1,0 +1,1 @@
+{"id":"ddccde6609eff52534d41d299bbd2162.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/pecot-workflow-cli:tests/skills/tool-names.test.ts#pecot の起動のランチャー スキルに、ランチャー変数（PECOT=... と $PECOT）を書かない","name":"スキルに、ランチャー変数（PECOT=... と $PECOT）を書かない","status":"passed","testResultsByEnv":{"default":"3ade57789fb7f0b16c7d3ab81def1ffc"}}

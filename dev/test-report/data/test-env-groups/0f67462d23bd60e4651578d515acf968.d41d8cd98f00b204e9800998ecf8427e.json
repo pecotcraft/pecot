@@ -1,0 +1,1 @@
+{"id":"0f67462d23bd60e4651578d515acf968.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/pecot-workflow-cli:tests/skills/skill-flow-structure.test.ts#利用者に聞く手 聞く手順を持つスキルは、SKILL.md から参照「利用者に聞く」を指す","name":"聞く手順を持つスキルは、SKILL.md から参照「利用者に聞く」を指す","status":"passed","testResultsByEnv":{"default":"84139662a752c2cbbb2b6da3f3afb02d"}}

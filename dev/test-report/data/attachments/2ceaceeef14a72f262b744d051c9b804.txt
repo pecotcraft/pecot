@@ -1,0 +1,1 @@
+/tmp/pytest-of-vscode/pytest-0/popen-gw2/test_timeout_stops_setup0/repo/.git/worktrees/w1

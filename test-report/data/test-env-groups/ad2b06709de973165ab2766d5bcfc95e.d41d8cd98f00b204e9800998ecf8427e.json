@@ -1,0 +1,1 @@
+{"id":"ad2b06709de973165ab2766d5bcfc95e.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/pecot-workflow-cli:tests/skills/skill-scripts.test.ts#w-pr の CI とマージの待ち受け merge の待ちで、最初の回の読み取りに失敗すると、次に読めた回の外れの数を基準にする","name":"merge の待ちで、最初の回の読み取りに失敗すると、次に読めた回の外れの数を基準にする","status":"passed","testResultsByEnv":{"default":"515f1d40fbe9a01e184c809d5fc2f50b"}}

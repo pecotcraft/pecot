@@ -1,0 +1,1 @@
+{"id":"e95d3af261793a378bcb60dac8196ebf.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/pecot-workflow-cli:src/infra/tests/claude-worktree.test.ts#claudeWorktreeBranch メインの worktree では、undefined を返す","name":"メインの worktree では、undefined を返す","status":"passed","testResultsByEnv":{"default":"442b3c81212cbf9b098dfea2673ccd14"}}

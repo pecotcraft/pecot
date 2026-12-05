@@ -1,0 +1,1 @@
+{"id":"2a295f54401bf3ca63b98aa6cc828a0c.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/pecot-workflow-cli:tests/skills/skill-scripts.test.ts#w-pr の描いた Markdown の取り出し ブランチが pecot-render/ で始まらない と、取らずに終了コード 1 で止まる","name":"ブランチが pecot-render/ で始まらない と、取らずに終了コード 1 で止まる","status":"passed","testResultsByEnv":{"default":"d73e1509773d4a8959a5f467b55f495f"}}

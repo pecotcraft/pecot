@@ -1,0 +1,1 @@
+{"id":"5afa794112f773d5a74ec16b11ba6385.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/pecot-actions:tests/interface/github-ops/attach.test.ts#github ops pr-attach を呼ぶと、pecot-render のブランチのうち 24 時間より古いものも消す","name":"pr-attach を呼ぶと、pecot-render のブランチのうち 24 時間より古いものも消す","status":"passed","testResultsByEnv":{"default":"192460a88b1cf2eb5f7aa8d135c39c88"}}

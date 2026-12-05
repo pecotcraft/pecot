@@ -1,0 +1,4 @@
+-C	/tmp/pecot-hooks-ZN47nT/sync-repo	diff	--quiet	
+-C	/tmp/pecot-hooks-ZN47nT/sync-repo	diff	--staged	--quiet	
+-C	/tmp/pecot-hooks-ZN47nT/sync-repo	branch	--show-current	
+pull	

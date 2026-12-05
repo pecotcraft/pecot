@@ -1,0 +1,1 @@
+error: pecotcraft/pecot-sandbox のマージの設定 を読めません（gh: Could not resolve to a Repository with the name 'pecotcraft/pecot-sandbox'.）

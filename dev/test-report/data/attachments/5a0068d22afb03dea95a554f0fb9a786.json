@@ -1,0 +1,17 @@
+{
+  "content": [
+    {
+      "type": "text",
+      "text": "cannot determine the target repository: COPILOT_SESSION_CWD is not a usable directory: /tmp/pecot-cli-3RpjDq: EACCES\n  call hello with directory: <absolute path of the target Git repository>"
+    },
+    {
+      "type": "text",
+      "text": "{\"kind\":\"session-directory-unresolved\",\"detail\":\"cannot determine the target repository: COPILOT_SESSION_CWD is not a usable directory: /tmp/pecot-cli-3RpjDq: EACCES\\n  call hello with directory: <absolute path of the target Git repository>\"}"
+    }
+  ],
+  "structuredContent": {
+    "kind": "session-directory-unresolved",
+    "detail": "cannot determine the target repository: COPILOT_SESSION_CWD is not a usable directory: /tmp/pecot-cli-3RpjDq: EACCES\n  call hello with directory: <absolute path of the target Git repository>"
+  },
+  "isError": true
+}

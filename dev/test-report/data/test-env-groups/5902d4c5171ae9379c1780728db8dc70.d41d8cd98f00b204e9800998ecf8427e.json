@@ -1,0 +1,1 @@
+{"id":"5902d4c5171ae9379c1780728db8dc70.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/pecot-workflow-cli:src/infra/tests/claude-worktree.test.ts#isWorktreeEnvironment git が存在しなければ、OsError を投げる","name":"git が存在しなければ、OsError を投げる","status":"passed","testResultsByEnv":{"default":"7d792834c0861a51e966ef2e171e1331"}}

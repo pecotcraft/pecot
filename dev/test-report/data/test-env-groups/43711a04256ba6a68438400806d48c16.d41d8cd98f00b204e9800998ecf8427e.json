@@ -1,0 +1,1 @@
+{"id":"43711a04256ba6a68438400806d48c16.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/pecot-workflow-cli:tests/hooks/lib/reviewer-clone-allow.test.ts#reviewer-clone-allow.sh core: 定型の外 コマンドが定型の外（&& でコマンドを連結している）のとき、許可せず何も出力しない","name":"コマンドが定型の外（&& でコマンドを連結している）のとき、許可せず何も出力しない","status":"passed","testResultsByEnv":{"default":"1cda7b6dc81a2d0855bf2251d1704f74"}}

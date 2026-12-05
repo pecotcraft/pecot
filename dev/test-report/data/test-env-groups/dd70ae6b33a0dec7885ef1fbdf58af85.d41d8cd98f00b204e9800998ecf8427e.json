@@ -1,0 +1,1 @@
+{"id":"dd70ae6b33a0dec7885ef1fbdf58af85.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/workflow-core-src:src/domain/tests/config.test.ts#parseProjectConfig（モデルの値） release_branch を指定した場合は値を読み取り、指定しない場合は undefined にする","name":"release_branch を指定した場合は値を読み取り、指定しない場合は undefined にする","status":"passed","testResultsByEnv":{"default":"ca28377000a9b8d0925670e0c24cdfc4"}}

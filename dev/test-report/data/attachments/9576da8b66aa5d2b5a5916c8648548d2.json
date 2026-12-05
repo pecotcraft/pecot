@@ -1,0 +1,30 @@
+{
+  "content": [
+    {
+      "type": "text",
+      "text": "# Session status"
+    },
+    {
+      "type": "text",
+      "text": "{\"branch\":\"feat/demo/7\",\"repository\":\"acme/demo\",\"activeIssue\":{\"reference\":\"acme/demo/7\"},\"stack\":{\"branch\":\"feat/3\",\"stackedOn\":\"acme/demo/3\",\"sha\":\"31fd4fb76d3a52fc6b1c09497a1371ab111d441b\"},\"baseBranch\":\"origin/feat/3\",\"worktree\":{\"list\":\"/tmp/pecot-project-WwB6Fi 31fd4fb [feat/demo/7]\",\"directoryName\":\"pecot-project-WwB6Fi\",\"isWorktree\":false}}"
+    }
+  ],
+  "structuredContent": {
+    "branch": "feat/demo/7",
+    "repository": "acme/demo",
+    "activeIssue": {
+      "reference": "acme/demo/7"
+    },
+    "stack": {
+      "branch": "feat/3",
+      "stackedOn": "acme/demo/3",
+      "sha": "31fd4fb76d3a52fc6b1c09497a1371ab111d441b"
+    },
+    "baseBranch": "origin/feat/3",
+    "worktree": {
+      "list": "/tmp/pecot-project-WwB6Fi 31fd4fb [feat/demo/7]",
+      "directoryName": "pecot-project-WwB6Fi",
+      "isWorktree": false
+    }
+  }
+}

@@ -1,0 +1,1 @@
+{"id":"ce2dc26fc898ccb4c9eb7447255b2335.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/workflow-core-src:src/domain/tests/repository-policy.test.ts#共通の分岐 repo を指定し、Git リポジトリの外で実行すると、指定したリポジトリを採用して続行する","name":"repo を指定し、Git リポジトリの外で実行すると、指定したリポジトリを採用して続行する","status":"passed","testResultsByEnv":{"default":"ff1fa56393f8e709ed547cc73528e4a6"}}

@@ -1,0 +1,1 @@
+{"id":"9d888f5b5f92256742188186d5306eec.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/pecot-actions:tests/interface/github-ops/attach.test.ts#github ops pr-attach を呼ぶと、本文で載せる画像を指すリンクを画像の記法に直した本文を、gh に渡す","name":"pr-attach を呼ぶと、本文で載せる画像を指すリンクを画像の記法に直した本文を、gh に渡す","status":"passed","testResultsByEnv":{"default":"90cddf0a9a94edf4c323fc7d1baa4bbb"}}

@@ -1,0 +1,1 @@
+{"id":"818f4b9fef3af18635ddd0d5b1042440.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/pecotv-cli:src/domain/evidence-xlsx/tests/image-dimensions.test.ts#readImageDimensions — JPEG JPEG は、SOF がなく DHT だけで終わる場合は、読み取れないものとして扱う","name":"JPEG は、SOF がなく DHT だけで終わる場合は、読み取れないものとして扱う","status":"passed","testResultsByEnv":{"default":"a8e4466eeb6626882d1caa197f3ef269"}}

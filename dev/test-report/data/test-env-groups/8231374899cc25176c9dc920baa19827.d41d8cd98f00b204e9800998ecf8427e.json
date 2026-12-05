@@ -1,0 +1,1 @@
+{"id":"8231374899cc25176c9dc920baa19827.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/pecot-workflow-cli:tests/direct-hint-lint.test.ts#案内の文字列を止める lint src/infra/state-store.ts のパス テンプレートの固定部分 でコマンドの案内を書くと、lint が 1 件報告する","name":"テンプレートの固定部分 でコマンドの案内を書くと、lint が 1 件報告する","status":"passed","testResultsByEnv":{"default":"fa2d15cc4e16c44917c398e5407626b0"}}

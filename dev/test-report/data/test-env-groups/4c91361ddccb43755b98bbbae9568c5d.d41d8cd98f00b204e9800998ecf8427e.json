@@ -1,0 +1,1 @@
+{"id":"4c91361ddccb43755b98bbbae9568c5d.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/workflow-core-src:src/domain/tests/sections.test.ts#validateBodyStyle: 段落の中の改行（GitHub は改行のまま表示する） 閉じのバッククォートだけが次の行にあるコードスパン は、改行のエラーにしない","name":"閉じのバッククォートだけが次の行にあるコードスパン は、改行のエラーにしない","status":"passed","testResultsByEnv":{"default":"fd25ebb5da46bd65182a00dc221d0955"}}

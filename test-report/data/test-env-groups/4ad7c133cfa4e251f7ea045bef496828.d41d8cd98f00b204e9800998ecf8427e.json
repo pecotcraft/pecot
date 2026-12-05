@@ -1,0 +1,1 @@
+{"id":"4ad7c133cfa4e251f7ea045bef496828.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/pecot-workflow-cli:tests/interface/project.test.ts#project_link 未登録のリポジトリを渡すと、ボードへのリンクの要求を送らずに設定ファイルへ足す","name":"未登録のリポジトリを渡すと、ボードへのリンクの要求を送らずに設定ファイルへ足す","status":"passed","testResultsByEnv":{"default":"01a71dbba8e0f0f1a6f4bf9a3a4daa07"}}

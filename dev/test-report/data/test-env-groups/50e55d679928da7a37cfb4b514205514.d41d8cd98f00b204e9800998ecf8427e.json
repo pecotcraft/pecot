@@ -1,0 +1,1 @@
+{"id":"50e55d679928da7a37cfb4b514205514.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/pecot-tools-cli:tests/integration/tools-reject.test.ts#Athena の変更系・複文 shorthand 形式に使う項目の値に , を含む場合は、invalid-input として拒否する","name":"shorthand 形式に使う項目の値に , を含む場合は、invalid-input として拒否する","status":"passed","testResultsByEnv":{"default":"749abf194adf0a9866e60f6788a82dae"}}

@@ -1,0 +1,1 @@
+{"id":"5ce7648268deb46b85f78e1cde6321c5.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/workflow-core-src:src/domain/tests/sections.test.ts#validateBodyStyle: コードフェンス・インラインコード・HTML コメントのマスク（#962） 引用の中 で改行をまたぐコードスパンの中身は、検証の対象にしない（#981）","name":"引用の中 で改行をまたぐコードスパンの中身は、検証の対象にしない（#981）","status":"passed","testResultsByEnv":{"default":"33c1a691dd2982ca48a7aa82a2611afb"}}

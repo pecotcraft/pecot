@@ -1,0 +1,1 @@
+{"id":"551847b62bcac523a48ac6646c02925a.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/pecot-actions:tests/interface/auto-start.test.ts#auto start issue に owner/repo/N を渡すと、そのリポの Issue を読む","name":"issue に owner/repo/N を渡すと、そのリポの Issue を読む","status":"passed","testResultsByEnv":{"default":"0b5f56ef94c11081e94b0e247db3e105"}}

@@ -1,0 +1,1 @@
+{"id":"99e353321fe6f05bf6c2ae5242a5267a.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/pecotv-cli:tests/unit/commands/slide-create.test.ts#slide create の失敗 取得に失敗した場合も、--force で指定した既存の生成先を削除しない","name":"取得に失敗した場合も、--force で指定した既存の生成先を削除しない","status":"passed","testResultsByEnv":{"default":"b79fd419c5b323e0f7f7b9ab8311d73a"}}

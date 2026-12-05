@@ -1,0 +1,1 @@
+{"id":"19dc6f0e0d3bc28e924cf776c6e7495a.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/workflow-core-src:src/domain/tests/sections.test.ts#validateBodyStyle: 段落の中の改行（GitHub は改行のまま表示する） 改行をまたぐコードスパンの次の行との間 の改行は、エラーにする","name":"改行をまたぐコードスパンの次の行との間 の改行は、エラーにする","status":"passed","testResultsByEnv":{"default":"3fd9868d087973183117d49cecb5364a"}}

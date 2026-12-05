@@ -1,0 +1,1 @@
+{"id":"c7bf4df642a2562d54f7505605e954b9.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/pecotv-cli:tests/unit/commands/slide-create.test.ts#slide create の失敗 取得が unknown で失敗した場合は、reason theme-unknown と対処の文言を返し、生成先を作成しない","name":"取得が unknown で失敗した場合は、reason theme-unknown と対処の文言を返し、生成先を作成しない","status":"passed","testResultsByEnv":{"default":"9086a1fbd4066252ee8965cd419f4672"}}

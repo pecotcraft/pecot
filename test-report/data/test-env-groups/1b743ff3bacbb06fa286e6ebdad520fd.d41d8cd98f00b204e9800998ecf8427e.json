@@ -1,0 +1,1 @@
+{"id":"1b743ff3bacbb06fa286e6ebdad520fd.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/pecot-workflow-cli:tests/hooks/lib/hooks-definitions.test.ts#SessionStart セッション名のエントリは、Claude の定義にだけ置く","name":"セッション名のエントリは、Claude の定義にだけ置く","status":"passed","testResultsByEnv":{"default":"dd8f834253a757a820a0e6c53dd1082a"}}

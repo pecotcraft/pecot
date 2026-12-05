@@ -1,0 +1,1 @@
+{"id":"b043c48f572193d277eaba1d3c04e8cb.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/workflow-core-src:src/infra/tests/config-store.test.ts#アクティブ設定 アクティブな設定が存在しない場合は、undefined を返す","name":"アクティブな設定が存在しない場合は、undefined を返す","status":"passed","testResultsByEnv":{"default":"cd5bd299929170999aac4ccb81b1f8ae"}}

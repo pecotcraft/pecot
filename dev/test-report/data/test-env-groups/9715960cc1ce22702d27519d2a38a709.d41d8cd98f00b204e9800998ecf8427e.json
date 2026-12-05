@@ -1,0 +1,1 @@
+{"id":"9715960cc1ce22702d27519d2a38a709.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/workflow-core-src:src/domain/tests/readiness.test.ts#toIssueFacts 前提の読み取りに失敗した場合は、read-failed を返す","name":"前提の読み取りに失敗した場合は、read-failed を返す","status":"passed","testResultsByEnv":{"default":"6e0c25d30e6c2b4127107a6ccba0cccd"}}

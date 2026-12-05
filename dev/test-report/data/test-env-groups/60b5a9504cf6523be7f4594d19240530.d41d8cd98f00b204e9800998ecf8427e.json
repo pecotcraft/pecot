@@ -1,0 +1,1 @@
+{"id":"60b5a9504cf6523be7f4594d19240530.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/textlint-rule-preset-ja-writing:tests/polysemous-verb.test.ts#no-polysemous-verb 規則の例のうち、悪い例の動詞だけを、語義の数と日本語の定義を添えて元の表記の位置に報告する","name":"規則の例のうち、悪い例の動詞だけを、語義の数と日本語の定義を添えて元の表記の位置に報告する","status":"passed","testResultsByEnv":{"default":"7b1e1f436005bed02ac649e33940a176"}}

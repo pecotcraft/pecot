@@ -1,0 +1,1 @@
+{"id":"dd51ad1388775a4cbb67d7e3f5381647.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/pecot-tools-cli:src/domain/tests/athena-query.test.ts#classifyAthenaQuery EXPLAIN の修飾語とオプションを取り除き、内側のクエリで判定する","name":"EXPLAIN の修飾語とオプションを取り除き、内側のクエリで判定する","status":"passed","testResultsByEnv":{"default":"641cf0159abae603916ced00442c40c4"}}

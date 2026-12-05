@@ -1,0 +1,1 @@
+{"id":"621b40e4983152342f81b708d4bd9f66.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/pecot-workflow-cli:tests/hooks/lib/project-root.test.ts#project-root.sh すべて git の外のとき、渡された CLAUDE_PROJECT_DIR を保つ","name":"すべて git の外のとき、渡された CLAUDE_PROJECT_DIR を保つ","status":"passed","testResultsByEnv":{"default":"f9e5e8a41c023581466b0dd0361710a4"}}

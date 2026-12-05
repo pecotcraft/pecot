@@ -1,0 +1,77 @@
+{
+  "content": [
+    {
+      "type": "text",
+      "text": "ok: .github/workflows/pecot-auto.yml"
+    },
+    {
+      "type": "text",
+      "text": "{\"repository\":\"acme/demo\",\"items\":[{\"name\":\".github/workflows/pecot-auto.yml\",\"state\":\"ok\"},{\"name\":\"workflow template auto\",\"state\":\"ok\"},{\"name\":\".github/workflows/pecot-auto.yml calls the pecot actions, not npx @pecot/workflow-mcp\",\"state\":\"ok\"},{\"name\":\"variable PECOT_AGENT_APP_CLIENT_ID\",\"state\":\"skipped\"},{\"name\":\"secret PECOT_AGENT_APP_PRIVATE_KEY\",\"state\":\"skipped\"},{\"name\":\"secret CLAUDE_CODE_OAUTH_TOKEN or variables PECOT_AGENT_ANTHROPIC_*\",\"state\":\"skipped\"},{\"name\":\"trigger label\",\"state\":\"skipped\"},{\"name\":\"project config fields.status\",\"state\":\"ok\"},{\"name\":\"Status option Needs Attention\",\"state\":\"ok\"},{\"name\":\"project workflow Item added to project\",\"state\":\"skipped\"},{\"name\":\"project workflow Pull request linked to issue\",\"state\":\"skipped\"},{\"name\":\"project workflow Item closed\",\"state\":\"skipped\"},{\"name\":\"workflow named CI\",\"state\":\"ok\"},{\"name\":\"GitHub App permissions\",\"state\":\"skipped\"}],\"ready\":true,\"warnings\":[\"github-ops rejected the params with invalid-input; a workflow file older than version 5 does not take params.project\\n  update it with: workflow_install with name: \\\"github-ops\\\", force: true\"]}"
+    }
+  ],
+  "structuredContent": {
+    "repository": "acme/demo",
+    "items": [
+      {
+        "name": ".github/workflows/pecot-auto.yml",
+        "state": "ok"
+      },
+      {
+        "name": "workflow template auto",
+        "state": "ok"
+      },
+      {
+        "name": ".github/workflows/pecot-auto.yml calls the pecot actions, not npx @pecot/workflow-mcp",
+        "state": "ok"
+      },
+      {
+        "name": "variable PECOT_AGENT_APP_CLIENT_ID",
+        "state": "skipped"
+      },
+      {
+        "name": "secret PECOT_AGENT_APP_PRIVATE_KEY",
+        "state": "skipped"
+      },
+      {
+        "name": "secret CLAUDE_CODE_OAUTH_TOKEN or variables PECOT_AGENT_ANTHROPIC_*",
+        "state": "skipped"
+      },
+      {
+        "name": "trigger label",
+        "state": "skipped"
+      },
+      {
+        "name": "project config fields.status",
+        "state": "ok"
+      },
+      {
+        "name": "Status option Needs Attention",
+        "state": "ok"
+      },
+      {
+        "name": "project workflow Item added to project",
+        "state": "skipped"
+      },
+      {
+        "name": "project workflow Pull request linked to issue",
+        "state": "skipped"
+      },
+      {
+        "name": "project workflow Item closed",
+        "state": "skipped"
+      },
+      {
+        "name": "workflow named CI",
+        "state": "ok"
+      },
+      {
+        "name": "GitHub App permissions",
+        "state": "skipped"
+      }
+    ],
+    "ready": true,
+    "warnings": [
+      "github-ops rejected the params with invalid-input; a workflow file older than version 5 does not take params.project\n  update it with: workflow_install with name: \"github-ops\", force: true"
+    ]
+  }
+}

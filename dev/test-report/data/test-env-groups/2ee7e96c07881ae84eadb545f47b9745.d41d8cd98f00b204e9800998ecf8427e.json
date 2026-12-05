@@ -1,0 +1,1 @@
+{"id":"2ee7e96c07881ae84eadb545f47b9745.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/pecotv-cli:tests/unit/domain/drawio/validate-slide-font-sizes.test.ts#validateSlideFontSizes 宣言ごとの 5 段 同じ図でも、渡した宣言が違えば判定の結果が変わる","name":"同じ図でも、渡した宣言が違えば判定の結果が変わる","status":"passed","testResultsByEnv":{"default":"fb5058d349e2917a294afa7a71cc9445"}}

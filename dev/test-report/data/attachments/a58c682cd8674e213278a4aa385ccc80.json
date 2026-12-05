@@ -1,0 +1,22 @@
+{
+  "content": [
+    {
+      "type": "text",
+      "text": "# Session status"
+    },
+    {
+      "type": "text",
+      "text": "{\"branch\":\"topic\",\"repository\":\"acme/demo\",\"baseBranch\":\"origin/main\",\"worktree\":{\"list\":\"/tmp/pecot-project-wiiknS 4bdb79e [topic]\",\"directoryName\":\"pecot-project-wiiknS\",\"isWorktree\":false}}"
+    }
+  ],
+  "structuredContent": {
+    "branch": "topic",
+    "repository": "acme/demo",
+    "baseBranch": "origin/main",
+    "worktree": {
+      "list": "/tmp/pecot-project-wiiknS 4bdb79e [topic]",
+      "directoryName": "pecot-project-wiiknS",
+      "isWorktree": false
+    }
+  }
+}

@@ -1,0 +1,1 @@
+{"id":"07dfaa0289abeec0cabded7301376351.6b3f8ea63e1df06c4f54a995265d2bf4","fullName":".githooks.tests.test_claude_worktree_setup#test_skips_outside_claude_worktree","name":"main の作業ツリー では setup.sh を流さない","status":"passed","testResultsByEnv":{"default":"fcae6f9ff237eb0bb17e6424bbfb70ac"}}

@@ -1,0 +1,1 @@
+{"id":"0635cd9c4d9d5f64dec13f20032b7126.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/textlint-rule-preset-ja-writing:tests/heading-terms.test.ts#missingTermsOf 規則「項目名の造語」の悪い例と造語の例は検出し、良い例は検出しない","name":"規則「項目名の造語」の悪い例と造語の例は検出し、良い例は検出しない","status":"passed","testResultsByEnv":{"default":"cdca841bb4e547d5ed464ec3bd160096"}}

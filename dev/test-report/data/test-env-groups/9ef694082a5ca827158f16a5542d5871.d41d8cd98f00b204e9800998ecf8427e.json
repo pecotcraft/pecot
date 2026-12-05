@@ -1,0 +1,1 @@
+{"id":"9ef694082a5ca827158f16a5542d5871.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/pecot-workflow-cli:src/infra/tests/state-store.test.ts#writeSessionTitle プロジェクトルートを特定できない場合は、ProjectRootNotFoundError を送出する","name":"プロジェクトルートを特定できない場合は、ProjectRootNotFoundError を送出する","status":"passed","testResultsByEnv":{"default":"d783327bbb58ccbef7ce437a56e696ea"}}

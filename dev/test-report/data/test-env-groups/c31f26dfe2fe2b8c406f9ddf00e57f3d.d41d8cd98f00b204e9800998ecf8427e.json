@@ -1,0 +1,1 @@
+{"id":"c31f26dfe2fe2b8c406f9ddf00e57f3d.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/pecot-workflow-cli:src/infra/tests/claude-worktree.test.ts#isWorktreeEnvironment サブディレクトリでは、相対パスをプロセスの作業ディレクトリ基準で解決する（Python と同じ挙動）","name":"サブディレクトリでは、相対パスをプロセスの作業ディレクトリ基準で解決する（Python と同じ挙動）","status":"passed","testResultsByEnv":{"default":"e1d3003ac4304c665a98d9ab151d7a11"}}

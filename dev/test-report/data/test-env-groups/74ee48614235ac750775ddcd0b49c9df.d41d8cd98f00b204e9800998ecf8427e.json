@@ -1,0 +1,1 @@
+{"id":"74ee48614235ac750775ddcd0b49c9df.d41d8cd98f00b204e9800998ecf8427e","fullName":".githooks.tests.test_claude_worktree_setup#test_settings_registers_session_start_hook","name":"settings.json は、compact を除くセッション開始で、600 秒の timeout でスクリプトを呼ぶ","status":"passed","testResultsByEnv":{"default":"9726f87c47748f5fdc39c4a75b03c83c"}}

@@ -1,0 +1,1 @@
+{"id":"579a1a7ef41a309046f67e94cf63dfec.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/pecot-workflow-cli:tests/interface/session-finish.test.ts#session_finish remote が 1 つも無い と、warnings に 1 つ入れ、ローカルの片付けを飛ばす","name":"remote が 1 つも無い と、warnings に 1 つ入れ、ローカルの片付けを飛ばす","status":"passed","testResultsByEnv":{"default":"a7121203e62507f9a3239e67a0a040e9"}}

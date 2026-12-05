@@ -1,0 +1,1 @@
+{"id":"23edfc6fd389178ea548b8e46f7f833b.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/pecot-workflow-cli:tests/auto-workflow-template.test.ts#auto のワークフローの雛形 workflow_run の workflows の行は、CI の名前の囲みの中に仮の名前で 1 行だけある","name":"workflow_run の workflows の行は、CI の名前の囲みの中に仮の名前で 1 行だけある","status":"passed","testResultsByEnv":{"default":"d0e557a94353fb3c194aa7887b06da3c"}}

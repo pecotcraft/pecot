@@ -1,0 +1,1 @@
+{"id":"d6bb7a6bf70102b4025c94e0b0e4f1cb.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/pecotv-cli:tests/unit/commands/slide-create.test.ts#slide create の失敗 取得に失敗した場合は、失敗の前に出た取得中の警告を標準エラーに出力する","name":"取得に失敗した場合は、失敗の前に出た取得中の警告を標準エラーに出力する","status":"passed","testResultsByEnv":{"default":"c543b54ee76641224aea45ebada08d2e"}}

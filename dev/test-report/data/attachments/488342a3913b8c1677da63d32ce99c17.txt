@@ -1,0 +1,1 @@
+project.board_url がありません: /tmp/pecot-cli-MqmlO0/.pecot/config/projects/p.json

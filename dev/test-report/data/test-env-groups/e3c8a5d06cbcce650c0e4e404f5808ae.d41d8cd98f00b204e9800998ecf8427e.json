@@ -1,0 +1,1 @@
+{"id":"e3c8a5d06cbcce650c0e4e404f5808ae.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/pecotv-cli:tests/integration/commands/slide-convert.test.ts#slide convert の出力同一性 同じテキストの hrefMap を後勝ちで集約した値と、ハイパーリンクの復元も、差分変換で全変換と一致する","name":"同じテキストの hrefMap を後勝ちで集約した値と、ハイパーリンクの復元も、差分変換で全変換と一致する","status":"passed","testResultsByEnv":{"default":"30bf936123a260857e1f3535afc17257"}}

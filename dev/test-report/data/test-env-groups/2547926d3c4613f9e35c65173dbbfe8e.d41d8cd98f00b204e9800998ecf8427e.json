@@ -1,0 +1,1 @@
+{"id":"2547926d3c4613f9e35c65173dbbfe8e.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/pecot-workflow-cli:tests/hooks/lib/core.test.ts#claude-bash-guards.sh claude-bash-guards をプラグインの環境で動かすとき、--no-verify を deny で止める","name":"claude-bash-guards をプラグインの環境で動かすとき、--no-verify を deny で止める","status":"passed","testResultsByEnv":{"default":"df2e298ca8ca453a53a41048c264ef7f"}}

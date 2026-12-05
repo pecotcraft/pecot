@@ -1,0 +1,1 @@
+{"id":"ba8fe95aacf084433cf02997fe0b520d.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/pecot-workflow-cli:src/commands/tests/input-schema.test.ts#normalizeInput 共通の repo と directory は外し、自分の入力として持つ項目だけを残す（hasOwnDirectory）","name":"共通の repo と directory は外し、自分の入力として持つ項目だけを残す（hasOwnDirectory）","status":"passed","testResultsByEnv":{"default":"64431b96be8b832ef7a904f88fc5890f"}}

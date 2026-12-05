@@ -1,0 +1,1 @@
+{"id":"86905443a726671add3717b16b744064.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/pecotv-cli:src/mcp/tests/contract.test.ts#MCP ツール (tools/list) slide_lint は失敗した場合に、ok や stdout などの項目を含めず、kind と detail だけを返す","name":"slide_lint は失敗した場合に、ok や stdout などの項目を含めず、kind と detail だけを返す","status":"passed","testResultsByEnv":{"default":"253be1239ee164b784027f08cb96580e"}}

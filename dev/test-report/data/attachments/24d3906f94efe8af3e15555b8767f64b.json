@@ -1,0 +1,24 @@
+{
+  "content": [
+    {
+      "type": "text",
+      "text": "# Session status"
+    },
+    {
+      "type": "text",
+      "text": "{\"branch\":\"main\",\"repository\":\"acme/session-repo\",\"worktree\":{\"list\":\"/tmp/pecot-repo-yMrVGw 0e5b29a [main]\",\"directoryName\":\"pecot-repo-yMrVGw\",\"isWorktree\":false},\"warnings\":[\"baseBranch is not decided: acme/session-repo is not in any project config\\n  available: (none)\"]}"
+    }
+  ],
+  "structuredContent": {
+    "branch": "main",
+    "repository": "acme/session-repo",
+    "worktree": {
+      "list": "/tmp/pecot-repo-yMrVGw 0e5b29a [main]",
+      "directoryName": "pecot-repo-yMrVGw",
+      "isWorktree": false
+    },
+    "warnings": [
+      "baseBranch is not decided: acme/session-repo is not in any project config\n  available: (none)"
+    ]
+  }
+}

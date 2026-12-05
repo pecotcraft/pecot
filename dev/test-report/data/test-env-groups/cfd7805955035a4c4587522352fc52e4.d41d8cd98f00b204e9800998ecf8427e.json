@@ -1,0 +1,1 @@
+{"id":"cfd7805955035a4c4587522352fc52e4.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/workflow-core-src:src/domain/tests/reference-parser.test.ts#parseIssueReference owner/repo/N の形の参照では、基準リポジトリを指定しても無視する","name":"owner/repo/N の形の参照では、基準リポジトリを指定しても無視する","status":"passed","testResultsByEnv":{"default":"5e837bee7d7cac190f6f4aaa029d8f49"}}

@@ -1,0 +1,1 @@
+{"id":"bfd94ec26e0bbf5ea70b1f221fe56652.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/textlint-rule-preset-ja-writing:tests/polysemous-verb.test.ts#no-polysemous-verb 辞書に無い漢字・カタカナ・漢数字などの長い並びを含む文でも、動詞を元の表記の位置に報告する","name":"辞書に無い漢字・カタカナ・漢数字などの長い並びを含む文でも、動詞を元の表記の位置に報告する","status":"passed","testResultsByEnv":{"default":"82601af05c0353a502aa8459c4487cf3"}}

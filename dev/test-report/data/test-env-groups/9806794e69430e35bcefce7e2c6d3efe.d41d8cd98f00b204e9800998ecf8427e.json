@@ -1,0 +1,1 @@
+{"id":"9806794e69430e35bcefce7e2c6d3efe.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/textlint-rule-preset-ja-writing:tests/text.test.ts#bunsetsuOf 内容語の前で文節に分け、機能語と記号と接頭詞に続く語を前の文節に付ける","name":"内容語の前で文節に分け、機能語と記号と接頭詞に続く語を前の文節に付ける","status":"passed","testResultsByEnv":{"default":"5749f4d6e4ca0cc2edc7c0b8b096df0a"}}

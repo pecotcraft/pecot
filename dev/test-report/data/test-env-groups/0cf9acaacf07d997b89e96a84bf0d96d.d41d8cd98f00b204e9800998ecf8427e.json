@@ -1,0 +1,1 @@
+{"id":"0cf9acaacf07d997b89e96a84bf0d96d.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/pecot-workflow-cli:tests/skills/ask-user.test.ts#ask-user.md 答えが名前・値・文のときは、言葉で答える選択肢を置く","name":"答えが名前・値・文のときは、言葉で答える選択肢を置く","status":"passed","testResultsByEnv":{"default":"2934b573f1c209b7a630fa65dea36efa"}}

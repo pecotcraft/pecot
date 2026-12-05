@@ -1,0 +1,1 @@
+{"id":"24c2cb27b5b82b6ce60ea26d69014834.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/pecot-tools-cli:tests/integration/tools-reject.test.ts#Athena の変更系・複文 参照だけの単一のクエリは、拒否せずに実行する","name":"参照だけの単一のクエリは、拒否せずに実行する","status":"passed","testResultsByEnv":{"default":"a8b879ddf069282a5d076fb265b515bf"}}

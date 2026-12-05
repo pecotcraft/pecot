@@ -1,0 +1,1 @@
+/tmp/pecot-hooks-I68kVD/entry/entry.sh: line 2: /tmp/pecot-hooks-I68kVD/scripts/nonexistent.sh: No such file or directory

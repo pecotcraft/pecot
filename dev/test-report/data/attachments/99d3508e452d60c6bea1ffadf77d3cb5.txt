@@ -1,0 +1,1 @@
+warning: /tmp/pytest-of-vscode/pytest-0/popen-gw0/test_skips_without_node240/opt/node24/bin/node not found; kept the default Node

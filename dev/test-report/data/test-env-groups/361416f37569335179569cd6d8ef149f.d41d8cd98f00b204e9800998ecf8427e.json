@@ -1,0 +1,1 @@
+{"id":"361416f37569335179569cd6d8ef149f.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/textlint-rule-preset-ja-writing:tests/detect.test.ts#detectOmissions 被修飾名詞は、KNP が格を当てたときだけ空いた格の 1 つを埋め、外の関係のときは埋めない","name":"被修飾名詞は、KNP が格を当てたときだけ空いた格の 1 つを埋め、外の関係のときは埋めない","status":"passed","testResultsByEnv":{"default":"f757bb67bd4ee39e3e7cdc53e75fceb3"}}

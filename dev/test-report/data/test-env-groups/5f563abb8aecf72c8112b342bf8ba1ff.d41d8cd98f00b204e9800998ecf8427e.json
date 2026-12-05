@@ -1,0 +1,1 @@
+{"id":"5f563abb8aecf72c8112b342bf8ba1ff.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/pecot-workflow-cli:tests/skills/ask-user.test.ts#ask-user.md 聞くのは main だけで、サブエージェントは問いを main に返す","name":"聞くのは main だけで、サブエージェントは問いを main に返す","status":"passed","testResultsByEnv":{"default":"89bcb526ed8022ea43e957935a621ff9"}}

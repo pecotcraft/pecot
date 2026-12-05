@@ -1,0 +1,1 @@
+{"id":"2358bedd30c2bd688d7073a9843bed96.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/pecot-workflow-cli:src/mcp/tests/server.test.ts#入力 directory 起動のときに決められなかった理由があっても、directory に絶対パスを渡せば動く","name":"起動のときに決められなかった理由があっても、directory に絶対パスを渡せば動く","status":"passed","testResultsByEnv":{"default":"79bdb21c2b7e1fddbc21c2ed8c837f5e"}}

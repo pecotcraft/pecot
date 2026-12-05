@@ -1,0 +1,1 @@
+{"id":"b7629ba8ceb47d0e1135ff74e777b4ea.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/pecotv-cli:src/mcp/tests/windows-path.test.ts#toPosixPath POSIX の絶対パスは、変換しない","name":"POSIX の絶対パスは、変換しない","status":"passed","testResultsByEnv":{"default":"8f40f84cc3714b4aea6ffecce116a0b7"}}

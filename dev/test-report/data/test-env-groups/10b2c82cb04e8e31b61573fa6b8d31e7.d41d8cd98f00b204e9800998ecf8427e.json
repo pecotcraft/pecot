@@ -1,0 +1,1 @@
+{"id":"10b2c82cb04e8e31b61573fa6b8d31e7.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/pecotv-cli:src/domain/drawio/tests/export.test.ts#readSvgPixelSize SVG のルート要素が存在しない場合は、例外が発生する","name":"SVG のルート要素が存在しない場合は、例外が発生する","status":"passed","testResultsByEnv":{"default":"4076e039d22336c0ea8dd1725f82d3d2"}}

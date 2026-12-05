@@ -1,0 +1,1 @@
+{"id":"56f0857edf1d84c87ec27cb33ec0e0ed.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/pecot-workflow-cli:tests/skills/skill-scripts.test.ts#w-pr の CI とマージの待ち受け merge の待ちで、マージに続いて queue から外れた出来事が足されても、MERGED を出力する","name":"merge の待ちで、マージに続いて queue から外れた出来事が足されても、MERGED を出力する","status":"passed","testResultsByEnv":{"default":"b3df6ab53280ca2c615d7e4ff60925f9"}}

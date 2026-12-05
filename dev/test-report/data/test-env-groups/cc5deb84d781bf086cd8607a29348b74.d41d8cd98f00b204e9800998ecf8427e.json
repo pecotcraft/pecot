@@ -1,0 +1,1 @@
+{"id":"cc5deb84d781bf086cd8607a29348b74.d41d8cd98f00b204e9800998ecf8427e","fullName":".githooks.tests.test_claude_worktree_setup#test_timeout_stops_setup","name":"setup.sh が打ち切りの秒数を超えると、打ち切って印を置かずに warning を出す","status":"passed","testResultsByEnv":{"default":"dbaec77fe2bcc960cfc7991aeffe3e35"}}
