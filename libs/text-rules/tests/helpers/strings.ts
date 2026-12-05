@@ -2,11 +2,10 @@ import { TextlintKernel } from '@textlint/kernel'
 import { SUMMARY_PREFIX } from '../../lib/findings.js'
 import strings from '../../lib/plugins/strings.js'
 import { buildRules } from '../../lib/rules.js'
-import { pickWord } from './dictionary.js'
+import { redundantExpression } from './redundant-expression.js'
 
-export const word = pickWord()
-// no-ai-words が 1 件返す違反文。語は辞書から組み立てる。
-export const sentence = `${word}を使う。`
+// ja-no-redundant-expression が 1 件返す違反文。語は辞書から組み立てる。
+export const sentence = `${redundantExpression()}。`
 
 export interface Hit {
   readonly ruleId: string
@@ -33,11 +32,11 @@ export async function lintAll(text: string, extension: string): Promise<Hit[]> {
     .map(message => ({ ruleId: message.ruleId, line: message.loc.start.line, column: message.loc.start.column }))
 }
 
-export async function lint(text: string, extension: string, ruleId = 'no-ai-words'): Promise<Hit[]> {
+export async function lint(text: string, extension: string, ruleId = 'ja-no-redundant-expression'): Promise<Hit[]> {
   const hits = await lintAll(text, extension)
   return hits.filter(hit => hit.ruleId === ruleId)
 }
 
 export function at(line: number, column: number): Hit {
-  return { ruleId: 'no-ai-words', line, column }
+  return { ruleId: 'ja-no-redundant-expression', line, column }
 }

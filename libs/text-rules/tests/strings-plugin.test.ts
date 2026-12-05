@@ -5,7 +5,7 @@ import { loadCommentsPlugin, loadPlugin } from '../lib/plugins/load.js'
 import strings, { documentOf, stringParagraphs } from '../lib/plugins/strings.js'
 import { lintText } from '../lib/lint-text.js'
 import { buildRules } from '../lib/rules.js'
-import { at, lint, sentence, word } from './helpers/strings.js'
+import { at, lint, sentence } from './helpers/strings.js'
 import type { Hit } from './helpers/strings.js'
 import { step, stepSync } from '../../interface-spec/src/vitest/step.js'
 import { explains } from './helpers/explains.js'
@@ -229,7 +229,7 @@ describe('strings plugin: YAML', () => {
   it('YAML のキーは対象にせず、# のコメントは、コメントとして 1 件だけ返す', async () => {
     await explains('YAML ファイルの値から文を取り出す strings plugin のテストです。キーに違反のある文がある場合は指摘が返らず、`#` のコメントに違反がある場合は、コメントとして 1 件だけ指摘を返すことを確認します。')
     await step('キーを規則にかけ、指摘が無いかを比べる', async () => {
-      expect(await lint(`${word}: 1\n`, '.yml')).toEqual([])
+      expect(await lint(`${sentence}: 1\n`, '.yml')).toEqual([])
     })
     await step('コメントを規則にかけ、指摘の位置を比べる', async () => {
       expect(await lint(`# ${sentence}\n`, '.yaml')).toEqual([at(1, 3)])

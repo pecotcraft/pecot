@@ -12,12 +12,10 @@ import { buildDescriptor } from '../lib/descriptor.js'
 import { formatMessage, main, parseArgv, REAL_DEPS, relativeToCwd, stripCommitComments } from '../lib/main.js'
 import type { IgnoreCheck, MainDependencies } from '../lib/main.js'
 import { buildRules } from '../lib/rules.js'
-import { pickWord } from './helpers/dictionary.js'
+import { sentence } from './helpers/strings.js'
 import { step, stepSync } from '../../interface-spec/src/vitest/step.js'
 import { explains } from './helpers/explains.js'
 
-const word = pickWord()
-const sentence = `${word}を使う。`
 // 感嘆符の literal は日本語の文字列で no-exclamation-question-mark に止められるので、入力例は日本語を含まない定数に置く。
 const BREAKING = 'feat!:'
 const BREAKING_SCOPED = 'feat(x)!:'
@@ -62,7 +60,7 @@ async function run(argv: readonly string[], files: Readonly<Record<string, strin
 }
 
 function wordLines(result: Run): string[] {
-  return result.stdout.filter(line => line.includes(' no-ai-words '))
+  return result.stdout.filter(line => line.includes(' ja-no-redundant-expression '))
 }
 
 describe('main', () => {
@@ -77,7 +75,7 @@ describe('main', () => {
         expect(line).toMatch(/^sample\.py:\d+:\d+ \S+ [^\n]+\n$/)
       }
       expect(wordLines(result)).toHaveLength(1)
-      expect(wordLines(result)[0]).toMatch(/^sample\.py:1:6 no-ai-words /)
+      expect(wordLines(result)[0]).toMatch(/^sample\.py:1:6 ja-no-redundant-expression /)
     })
   })
 
@@ -90,19 +88,19 @@ describe('main', () => {
   })
 
   it('.go ファイルのコメントに違反があると、その位置を指摘として返す', async () => {
-    await explains('文章の規則違反を 1 行ずつ出力するコマンド `pecot-text-lint` の `main` のテストです。`.go` ファイルのコメントに違反がある場合に、コメントの 1 行目 4 桁の `no-ai-words` の指摘を返し、終了コードが 1 になることを確認します。')
+    await explains('文章の規則違反を 1 行ずつ出力するコマンド `pecot-text-lint` の `main` のテストです。`.go` ファイルのコメントに違反がある場合に、コメントの 1 行目 4 桁の `ja-no-redundant-expression` の指摘を返し、終了コードが 1 になることを確認します。')
     const result = await step('規則にかける', () => run(['main.go'], { 'main.go': `// ${sentence}\npackage main\n` }))
     stepSync('結果を比べる', () => {
       expect(result.code).toBe(1)
-      expect(wordLines(result)[0]).toMatch(/^main\.go:1:4 no-ai-words /)
+      expect(wordLines(result)[0]).toMatch(/^main\.go:1:4 ja-no-redundant-expression /)
     })
   })
 
   it.each([
-    ['a.ts', `export const a = '${sentence}'\n`, /^a\.ts:1:19 no-ai-words /],
-    ['App.vue', `<template>\n  <p>${sentence}</p>\n</template>\n`, /^App\.vue:2:6 no-ai-words /],
+    ['a.ts', `export const a = '${sentence}'\n`, /^a\.ts:1:19 ja-no-redundant-expression /],
+    ['App.vue', `<template>\n  <p>${sentence}</p>\n</template>\n`, /^App\.vue:2:6 ja-no-redundant-expression /],
   ])('%s の文字列に違反があると、その位置を指摘として返す', async (file, content, expected) => {
-    await explains(`文章の規則違反を 1 行ずつ出力するコマンド \`pecot-text-lint\` の \`main\` のテストです。\`${file}\` の文字列に違反がある場合に、文字列の位置の \`no-ai-words\` の指摘を返し、終了コードが 1 になることを確認します。`)
+    await explains(`文章の規則違反を 1 行ずつ出力するコマンド \`pecot-text-lint\` の \`main\` のテストです。\`${file}\` の文字列に違反がある場合に、文字列の位置の \`ja-no-redundant-expression\` の指摘を返し、終了コードが 1 になることを確認します。`)
     const result = await step('規則にかける', () => run([file], { [file]: content }))
     stepSync('結果を比べる', () => {
       expect(result.code).toBe(1)
@@ -361,7 +359,8 @@ describe('main --commit-msg の type(scope)', () => {
 
   it('本文の段落に違反があると、その行番号を付けて、終了コード 1 を返す', async () => {
     await explains('`--commit-msg` を付けて、コミットメッセージを調べる `main` のテストです。件名の後ろの本文の段落に違反がある場合に、3 行目の指摘を出力し、終了コードが 1 になることを確認します。')
-    const result = await step('規則にかける', () => run(['--commit-msg', file], { [file]: `${scoped} 対応する\n\n${sentence}\n` }))
+    // 件名が「する」で終わると、ja-no-redundant-expression が次の段落の違反を見逃すので、件名は別の動詞で終える。
+    const result = await step('規則にかける', () => run(['--commit-msg', file], { [file]: `${scoped} 設定を直す\n\n${sentence}\n` }))
     stepSync('結果を比べる', () => {
       expect(result.code).toBe(1)
       expect(wordLines(result)[0]).toContain(`${file}:3:`)
@@ -409,7 +408,7 @@ describe('main --commit-msg', () => {
     stepSync('結果を比べる', () => {
       expect(result.code).toBe(1)
       expect(wordLines(result)).toHaveLength(1)
-      expect(wordLines(result)[0]).toMatch(/^\.git\/COMMIT_EDITMSG:3:1 no-ai-words /)
+      expect(wordLines(result)[0]).toMatch(/^\.git\/COMMIT_EDITMSG:3:1 ja-no-redundant-expression /)
     })
   })
 
@@ -418,7 +417,7 @@ describe('main --commit-msg', () => {
     const result = await step('規則にかける', () => run(['--commit-msg', file], { [file]: `件名です\n# ${sentence}\n${sentence}\n` }))
     stepSync('結果を比べる', () => {
       expect(wordLines(result)).toHaveLength(1)
-      expect(wordLines(result)[0]).toMatch(/^\.git\/COMMIT_EDITMSG:3:1 no-ai-words /)
+      expect(wordLines(result)[0]).toMatch(/^\.git\/COMMIT_EDITMSG:3:1 ja-no-redundant-expression /)
     })
   })
 
@@ -427,7 +426,7 @@ describe('main --commit-msg', () => {
     const result = await step('規則にかける', () => run(['--commit-msg', file], { [file]: `件名です\r\n\r\n${sentence}\r\n# ${sentence}\r\n${SCISSORS}\r\n${sentence}\r\n` }))
     stepSync('結果を比べる', () => {
       expect(wordLines(result)).toHaveLength(1)
-      expect(wordLines(result)[0]).toMatch(/^\.git\/COMMIT_EDITMSG:3:1 no-ai-words /)
+      expect(wordLines(result)[0]).toMatch(/^\.git\/COMMIT_EDITMSG:3:1 ja-no-redundant-expression /)
     })
   })
 })
@@ -537,7 +536,7 @@ describe('コマンドの実体', () => {
     stepSync('結果を比べる', () => {
       expect(result.code).toBe(1)
       expect(failureLines(result.stderr)).toEqual([])
-      expect(result.stdout).toContain(`${file}:1:7 no-ai-words `)
+      expect(result.stdout).toContain(`${file}:1:7 ja-no-redundant-expression `)
     })
   })
 
@@ -594,7 +593,7 @@ describe('コマンドの実体', () => {
       const result = await step('dist の bin を動かす', () => runBin(path.join(repository, 'docs/a.md'), repository))
       stepSync('結果を比べる', () => {
         expect(result.code).toBe(1)
-        expect(result.stdout).toContain('docs/a.md:1:1 no-ai-words ')
+        expect(result.stdout).toContain('docs/a.md:1:1 ja-no-redundant-expression ')
       })
     })
 

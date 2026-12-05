@@ -31,7 +31,6 @@
     "@textlint/module-interop": "^15.8.0",
     "@textlint/textlint-plugin-markdown": "^15.8.0",
     "textlint": "^15.8.0",
-    "textlint-rule-preset-ai-words-ja": "1.2.1",
     "textlint-rule-preset-ja-technical-writing": "^12.1.0",
     "web-tree-sitter": "0.27.1",
     "yaml": "2.9.1"
