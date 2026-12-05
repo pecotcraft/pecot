@@ -1,5 +1,6 @@
 // KNP に渡す文の形。半角の英数字と記号を全角にする（Juman++ と KNP は行頭の #・+・* を特別な行として読む）。
 // 和文に接する半角の空白と改行は除き、英字の語の間の空白は全角の空白にする。
+// 全角の英数字と記号の連続は 42 字までにし、超えた文字は除く。
 
 export interface Normalized {
   readonly text: string
@@ -10,6 +11,12 @@ export interface Normalized {
 const FULL_WIDTH_OFFSET = 0xFE_E0
 const IDEOGRAPHIC_SPACE = String.fromCodePoint(0x30_00)
 const DROPPED = new Set(['\n', '\r', '\t'])
+// KNP は形態素を 128 バイト（system/const.h の WORD_LEN_MAX）の配列に読み込む。全角の文字は 3 バイト
+const RUN_LIMIT = 42
+
+function isFullWidthAscii(code: number | undefined): boolean {
+  return code !== undefined && code >= 0xFF_01 && code <= 0xFF_5E
+}
 
 function isPrintableAscii(code: number | undefined): boolean {
   return code !== undefined && code > 0x20 && code < 0x7F
@@ -18,6 +25,7 @@ function isPrintableAscii(code: number | undefined): boolean {
 export function normalize(sentence: string): Normalized {
   let text = ''
   const origins: number[] = []
+  let run = 0
   for (let position = 0; position < sentence.length; position++) {
     const character = sentence.charAt(position)
     if (DROPPED.has(character)) continue
@@ -30,6 +38,8 @@ export function normalize(sentence: string): Normalized {
     else if (isPrintableAscii(code)) {
       converted = String.fromCodePoint((code ?? 0) + FULL_WIDTH_OFFSET)
     }
+    run = isFullWidthAscii(converted.codePointAt(0)) ? run + 1 : 0
+    if (run > RUN_LIMIT) continue
     text += converted
     origins.push(position)
   }

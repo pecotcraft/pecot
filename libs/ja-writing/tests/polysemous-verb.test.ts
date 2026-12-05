@@ -123,6 +123,18 @@ describe('no-polysemous-verb', () => {
       expect(result.messages.map(message => message.range)).toEqual([[0, 9]])
     })
   })
+
+  it('150 字のインラインコードと、空白で並べた 45 字のインラインコード 3 つを含む文でも、動詞を元の表記の位置に報告する', async () => {
+    await explains('規則 `no-polysemous-verb` のテストです。長いインラインコードを含む文を、実際の KNP の記録で確かめ、「解析できなかった文」の報告をせずに、動詞「見る」の位置へ報告することを確認します。')
+    const text = fixture('long-code.md')
+    const result = await step('記録した解析結果で長いインラインコードの文に規則を適用する', () => lintPolysemous(polysemousAnalyzer('long-code.knp'), text))
+    stepSync('報告の行と動詞と位置の表記を比べる', () => {
+      expect(result.messages.map(message => [message.loc.start.line, verbOfMessage(message.message), text.slice(...message.range)])).toEqual([
+        [3, '見る', '見る'],
+        [5, '見る', '見る'],
+      ])
+    })
+  })
 })
 
 describe('no-polysemous-verb の 2 件目の報告', () => {
