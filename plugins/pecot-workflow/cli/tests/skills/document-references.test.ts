@@ -162,6 +162,31 @@ describe('skills の相対リンク', () => {
       expect(offenders).toEqual([])
     })
   })
+
+  it('references の本文は、別の references へのリンクを持たない', async () => {
+    await explains('スキルの references の Markdown のリンクのテストです。references の本文に、別の references のページへの相対リンクが存在しないことを確認します。')
+    const offenders: string[] = []
+    let files = 0
+    await step('references の Markdown の相対リンクの参照先を調べる', () => {
+      for (const file of glob('skills/*/references/**/*.md')) {
+        files += 1
+        const lines = nonFencedLines(readPluginFile(file))
+        for (const { number, text } of lines) {
+          const scrubbed = text.replaceAll(INLINE_CODE, '')
+          for (const match of scrubbed.matchAll(MD_LINK)) {
+            const target = (match[1] ?? '').trim()
+            if (/^(?:https?:\/\/|mailto:|#)/u.test(target) || !target.includes('.md')) continue
+            const resolved = path.relative(pluginRoot, path.resolve(pluginRoot, path.dirname(file), target.split('#', 1)[0] ?? ''))
+            if (/^skills\/[^/]+\/references\//u.test(resolved)) offenders.push(`${file}:${String(number)} -> ${target}`)
+          }
+        }
+      }
+    })
+    await step('references から references へのリンクが無いことを確かめる', () => {
+      expect(files).toBeGreaterThan(10)
+      expect(offenders).toEqual([])
+    })
+  })
 })
 
 describe('起票ルールの参照', () => {

@@ -17,7 +17,7 @@ pecot-workflow の MCP ツールとスキルの使い方で迷ったとき、何
 
 ### Step 1: 質問からページを選ぶ
 
-利用者の質問を Step 2 の 2 つの表のどちらかの行に当てる。スキルで済む質問は「スキルを探す」、仕組みや決まりの質問は「トピック別リファレンス」から選ぶ。
+利用者の質問を Step 2 の 2 つの表のどちらかの行に対応させる。スキルで済む質問は「スキルを探す」、仕組みや決まりの質問は「トピック別リファレンス」から選ぶ。
 
 ### Step 2: ページを読む
 
@@ -42,7 +42,7 @@ pecot-workflow の MCP ツールとスキルの使い方で迷ったとき、何
 | Issue の機能の値を名前で変更したい・削除したい | MCP ツール `issue_check` の後に、公式の MCP の `issue_write`・`projects_write`。[Issue の機能を名前で指定する](references/issue-attributes.md) |
 | 閉じた Issue を開き直したい | [Issue を開き直す](references/issue-reopen.md) |
 | スタック PR を再スタックしたい | `/pecot-w:w-pr`、または MCP ツール `pr_restack` |
-| リポジトリをプロジェクトに追加したい | `/pecot-w:w-onboarding`（足すリポで動かす） |
+| リポジトリをプロジェクトに追加したい | `/pecot-w:w-onboarding`（足すリポで実行する） |
 
 #### トピック別リファレンス
 
@@ -57,8 +57,8 @@ pecot-workflow の MCP ツールとスキルの使い方で迷ったとき、何
 | ボードのステータス（`Blocked` と `Ready` の違い、ステータスを変更するもの） | [ボードステータス](references/board-status.md) |
 | ステータスを自動で修正するワークフローを配置したい | [ボードを自動で修正するワークフロー](references/board-sync-workflow.md) |
 | PR の作成時に自動でレビューを実行するワークフローを配置・運用したい | [自動レビューのワークフロー](references/review-workflow.md) |
-| マージした結果を Epic と後続の Issue に記録するワークフローを配置・運用したい | [引き継ぎのワークフロー](references/handoff-workflow.md) |
-| マージされた後に手元を片付ける | [マージされた後の片付け](references/after-merge.md) |
+| PR をマージした結果を Epic と後続の Issue に記録するワークフローを配置・運用したい | [引き継ぎのワークフロー](references/handoff-workflow.md) |
+| PR がマージされた後に手元を片付ける | [マージされた後の片付け](references/after-merge.md) |
 | マージ方法の使い分け | [マージ方法の使い分け](references/merge-strategy.md) |
 | スキル一覧・役割 | [スキル一覧](references/skills.md) |
 | 認証・設定ファイル | [認証・設定ファイル](references/auth-config.md) |
@@ -67,10 +67,10 @@ pecot-workflow の MCP ツールとスキルの使い方で迷ったとき、何
 | speckit / 仕様駆動開発、前提の PR にスタックする手順（着手、PR、マージ、再スタック） | [仕様駆動開発フロー](references/spec-driven-workflow.md) |
 | Issue/PR フロー基本ルール | [Issue/PR フロー基本ルール](references/issue-flow-rules.md) |
 | スキルが起動するエージェントのモデルの選択 | [エージェントのモデル](references/agent-models.md) |
-| サブエージェントに委譲する条件と、起動する箇所ごとの理由 | [サブエージェントの使い方](references/subagent-usage.md) |
+| サブエージェントに委譲する条件と、サブエージェントを起動する箇所ごとの理由 | [サブエージェントの使い方](references/subagent-usage.md) |
 | 計画を書く前に、Issue と依頼の曖昧な点を利用者に聞く | [計画前の clarify](references/plan-clarify.md) |
 | スキルが利用者に質問する・承認を求める | [利用者に聞く](references/ask-user.md) |
-| 計画の CUJ を実行する（実装の後、PR のレビューで修正した後） | [CUJ の流し方](references/cuj-run.md) |
+| 計画の CUJ を実行する（実装の後、PR のレビューの指摘を修正した後） | [CUJ の流し方](references/cuj-run.md) |
 
 ### Step 3: 質問に答える
 

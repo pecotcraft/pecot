@@ -2,22 +2,22 @@
 // 引数は待ち方（ci か merge）・PR の URL・任意の間隔と上限（秒）。クラウドのプロキシが GraphQL を止めるので REST で読む
 const { execFile } = require('node:child_process')
 const fail = (message) => {
-  console.error(`待ち受けを続けられません: ${message}`)
+  console.error(`ERROR: cannot keep waiting: ${message}`)
   process.exit(1)
 }
 const [mode = '', url = '', intervalArgument, limitArgument] = process.argv.slice(2)
-if (mode !== 'ci' && mode !== 'merge') fail(`待ち方が ci でも merge でもありません（${mode}）`)
+if (mode !== 'ci' && mode !== 'merge') fail(`the wait mode must be ci or merge (${mode})`)
 const match = /^https?:\/\/([^/]+)\/([^/]+)\/([^/]+)\/pull\/(\d+)\/?$/u.exec(url)
-if (match === null) fail(`PR の URL ではありません（${url}）`)
+if (match === null) fail(`not a pull request URL (${url})`)
 const [, host, owner, repository, number] = match
 const seconds = (value, fallback, name) => {
   if (value === undefined) return fallback
   const parsed = Number(value)
-  if (!Number.isFinite(parsed) || parsed <= 0) fail(`${name}が正の数ではありません（${value}）`)
+  if (!Number.isFinite(parsed) || parsed <= 0) fail(`${name} must be a positive number (${value})`)
   return parsed
 }
-const interval = seconds(intervalArgument, 60, '間隔')
-const limit = seconds(limitArgument, 1500, '上限')
+const interval = seconds(intervalArgument, 60, 'the interval')
+const limit = seconds(limitArgument, 1500, 'the limit')
 const MAX_FAILURES = 3
 // head に CI が 1 つも無い回がこの数だけ続いたら、CI の無いリポとみなす
 const MAX_EMPTY = 3
@@ -32,7 +32,7 @@ const api = (path, isPaginated = false) => new Promise((resolve, reject) => {
       resolve(JSON.parse(stdout))
     }
     catch {
-      reject(new Error(`gh の出力を読めません: ${stdout.trim()}`))
+      reject(new Error(`cannot parse gh output: ${stdout.trim()}`))
     }
   })
 })

@@ -343,7 +343,7 @@ describe('引き継ぎの導入の説明', () => {
     const names = stepSync('雛形が参照する変数と secret の名前を集める', () => new Set(Array.from(active.matchAll(/\b(?:vars|secrets)\.([A-Z][A-Z0-9_]+)/g), match => match[1] ?? '')))
     stepSync('名前が説明に記載されていることを比べる', () => {
       for (const name of names) {
-        const isDocumented = document.includes(`\`${name}\``) || (name.startsWith('PECOT_AGENT_') && document.includes('review-workflow.md'))
+        const isDocumented = document.includes(`\`${name}\``) || (name.startsWith('PECOT_AGENT_') && document.includes('「自動レビューのワークフロー」'))
         expect(isDocumented, `${name} が説明に無い`).toBe(true)
       }
       expect([...names].filter(name => name.startsWith('PECOT_HANDOFF_')).toSorted((a, b) => a.localeCompare(b))).toEqual([
@@ -356,11 +356,11 @@ describe('引き継ぎの導入の説明', () => {
     })
   })
 
-  it('変数の既定値が、説明の「変えられる値」の表の同じ行にある', async () => {
-    await explains('引き継ぎの導入の説明の、「変えられる値」の表のテストです。雛形の変数の既定値が、説明の表の同じ変数の行に記載されていることを確認します。')
+  it('変数の既定値が、説明の「設定値」の表の同じ行にある', async () => {
+    await explains('引き継ぎの導入の説明の、「設定値」の表のテストです。雛形の変数の既定値が、説明の表の同じ変数の行に記載されていることを確認します。')
     const { defaults, rows } = stepSync('雛形の既定値と説明の表を読む', () => ({
       defaults: new Map(Array.from(active.matchAll(/vars\.(PECOT_HANDOFF_[A-Z_]+) \|\| '([^']*)'/g), match => [match[1] ?? '', match[2] ?? ''])),
-      rows: markdownSection(document, '### 変えられる値').split('\n'),
+      rows: markdownSection(document, '### 設定値').split('\n'),
     }))
     stepSync('既定値と表の行を比べる', () => {
       expect(new Set(defaults.keys())).toEqual(new Set(['PECOT_HANDOFF_EFFORT', 'PECOT_HANDOFF_MAX_TURNS', 'PECOT_HANDOFF_MODEL', 'PECOT_HANDOFF_TIMEOUT_MINUTES']))

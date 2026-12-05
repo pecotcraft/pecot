@@ -23,8 +23,8 @@ pecot-workflow の MCP ツール `project_list` を使う。
 
 ## 2. 兄弟リポジトリに同一プロジェクトの設定がある
 
-このスキルの base directory にある `scripts/detect-sibling-config.cjs` を動かし、その出力の行で決める。
-作業ディレクトリは現在のリポジトリのままにし、base directory から組んだ絶対パスで打つ。
+このスキルの base directory にある `scripts/detect-sibling-config.cjs` を実行し、その出力の行で決める。
+作業ディレクトリは現在のリポジトリのままにし、base directory から組んだ絶対パスで実行する。
 兄弟リポジトリはスクリプトの出力だけで調べる。
 
 ```bash
@@ -34,8 +34,8 @@ node <このスキルの base directory>/scripts/detect-sibling-config.cjs
 | 出力 | 対処 |
 |---|---|
 | `MATCH: <パス>` | そのファイルをコピーする |
-| `複数見つかりました:` と、パスの一覧 | 決定のカードでどれを使うかを選ばせ、選んだファイルをコピーする。候補が 4 つを超えるときは、一覧を返信に書き、推奨の 3 つと「ほかを言葉で答える」を選択肢にする |
-| `兄弟リポに一致する設定ファイルが見つかりませんでした` | 3 へ |
+| `MULTIPLE:` と、パスの一覧 | 決定のカードでどれを使うかを選ばせ、選んだファイルをコピーする。候補が 4 つを超えるときは、一覧を返信に書き、推奨の 3 つと「ほかを言葉で答える」を選択肢にする |
+| `NO_MATCH:` で始まる行 | 3 へ |
 | `ERROR:` で始まる行 | その行の理由を利用者に伝え、3 へ |
 
 コピーは次のとおり。コピーしたら `project_activate` を使い（`project: "<コピーしたファイル名（拡張子なし）>"`）、Step 3 へ進む。
@@ -47,11 +47,11 @@ cp <出力のパス> .pecot/config/projects/
 
 ## 3. GitHub のボード
 
-pecot の欄を持つボードが GitHub 上にあるかを探す。決定のカードでホストとオーナーを聞く。推奨の値と「言葉で答える」を選択肢にする。答えを受けてから、公式の MCP の `projects_list`（`list_projects`）で、そのオーナーのボードを全ページ読む。
+pecot の欄を持つボードが GitHub 上にあるかを探す。決定のカードでホストとオーナーを聞く。推奨の値と「言葉で答える」を選択肢にする。答えを受け取ってから、公式の MCP の `projects_list`（`list_projects`）で、そのオーナーのボードを全ページ読む。
 
 ボードごとに `projects_list`（`list_project_fields`）で欄を読み、`pecot-status` の欄があるボードを決定のカードで選ばせる。候補が 4 つを超えるときは、一覧を返信に書き、推奨の 3 つと「ほかを言葉で答える」を選択肢にする。
 選んだボードを `projects_get`（`get_project`）と `projects_list`（`list_project_views`）でも読む。
-`project_activate` に、番号（`project: "<番号>"`）・`host`・`owner`・`owner_type` と、読んだ結果（`reads`）を渡して有効にし、Step 3 へ進む。
+`project_activate` に、番号（`project: "<番号>"`）・`host`・`owner`・`owner_type` と、読み取り結果（`reads`）を渡して有効にし、Step 3 へ進む。
 
 ## 既存設定が見つからなかった場合
 
@@ -59,9 +59,9 @@ Step 2 へ進む。
 
 ## ボードのレーンの確認
 
-1・2・3 のどれかで有効にしたら、ボードに `pecot-lane` があるかを見てから Step 3 へ進む。
+1・2・3 のどれかで有効にしたら、ボードに `pecot-lane` があるかを確認してから Step 3 へ進む。
 
-1. 読んだ `fields` に `pecot-lane` が無ければ、決定のカードで、ボードを領域のレーンで分けるかを聞く（選択肢例: 分ける・分けない）
-   - 分けるなら、Step 2 と同じく `lanes` の値を決め、Step 2 の「フィールドとビューの作成」の手順で `pecot-lane` を足す
+1. 読んだ `fields` に `pecot-lane` が無ければ、決定のカードで、ボードに領域のレーンを設けるかを聞く（選択肢例: 設ける・設けない）
+   - 設けるなら、Step 2 と同じく `lanes` の値を決め、Step 2 の「フィールドとビューの作成」の手順で `pecot-lane` を足す
    - 欄を足したら、`project_activate` を読み直した `fields` で呼び直す
 2. `pecot-lane` があれば、聞かずに Step 3 へ進む

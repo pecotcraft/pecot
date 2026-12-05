@@ -23,7 +23,7 @@ Epic と、task / bug / tracker で、作るリポの決め方が異なる。
 | 種類 | 作成先のリポジトリの決まり方 |
 |------|-----------------|
 | Epic | `aggregation_repo` が設定済みなら **そこに集約する**。例外時のみ、ほかのリポを書く。pecot-workflow の MCP ツール `issue_check` は警告を出して通す |
-| 通常 Issue（task / bug） | **実装が行われるリポ** を書く。Epic が aggregation_repo に置かれていても、その配下のサブタスクは実装リポに作る |
+| 通常 Issue（task / bug） | **実装が行われるリポ** を書く。Epic が aggregation_repo に起票されていても、その配下のサブタスクは実装リポに作る |
 | Tracker | task と同じく実装リポに作る。security alert の Tracker は、pecot の action の tracker-sync が、`source` を `security` にして実装リポに立てる |
 
 ユーザー指示が無いときは、次の手順で決める。
@@ -37,10 +37,10 @@ Epic と、task / bug / tracker で、作るリポの決め方が異なる。
 ## 2. 親 Epic（`parent_owner`・`parent_repo`・`parent_issue_number`）
 
 親 Epic は frontmatter の `parent_owner`・`parent_repo`・`parent_issue_number` に書く。公式の MCP の `issue_write`（`create`）の引数と同じ名前になる。
-集約リポに置いた Epic の配下に、別リポのサブタスクを作るとき（典型的な pecot 運用）も、Epic のリポを `parent_owner`・`parent_repo` に書く。
+集約リポに起票した Epic の配下に、別リポのサブタスクを作るとき（典型的な pecot 運用）も、Epic のリポを `parent_owner`・`parent_repo` に書く。
 
-親 Epic は作るときに `issue_write` の `parent_*` で付く。`issue_fields` を書いたときだけ、`issue_write` が `parent_*` と一緒に受けないので、作った後に `sub_issue_write` で付ける。
-手順は [GitHub に公式の MCP と github-ops で書く](github-write.md) にある。
+親 Epic は、サブタスクを作るときに `issue_write` の `parent_*` で付く。`issue_fields` を書いたときだけ、`issue_write` が `parent_*` と一緒に受け付けないので、サブタスクを作った後に `sub_issue_write` で付ける。
+手順は「GitHub に公式の MCP と github-ops で書く」にある。
 
 ## 3. タイトルの番号と前提条件
 
@@ -56,9 +56,9 @@ task / bug の題は親 Epic の配下のサブタスクの通し番号を持つ
 
 番号の決め方は次のとおり。
 
-- 親 Epic の sub-issue を、公式の MCP の `issue_read`（`get_sub_issues`）で読む。OPEN / CLOSED を問わず、題で使っている番号の最大の次から振る
+- 親 Epic の sub-issue を、公式の MCP の `issue_read`（`get_sub_issues`）で読む。OPEN / CLOSED を問わず、題で使っている番号の最大の次から割り当てる
 - 使った番号は CLOSED でも使用済みとして数える
-- 一括で作るときは、ファイルの順に振る。前後関係は前提（`blocked_by`）で書く
+- Issue を一括で作るときは、ファイルの順に番号を割り当てる。前後関係は前提（`blocked_by`）で書く
 - 枝の文字の付いた既存の番号（`18a` など）は、数字の部分で数える。新しい番号は数字だけにする
 
 `issue_check` は、読んだ sub-issue の題と比べ、題の形・番号の重複・番号の再利用を外れとして返す。
@@ -77,10 +77,10 @@ Epic と Tracker の題は `[Epic]`・`[Tracker]` で始める。
 
 - 前提にされるファイルを、それを待つファイルより前に並べる。後ろを指す前提と輪は、`issue_check` が外れとして返す
 - `stack`（スタック可）は前提の変更を手元のブランチか試験環境で動かして、実装と確認ができる前提。前提の PR の上にスタックして着手できる
-- `merge`（スタック不可）は、前提の変更が開発ブランチに入っていないと、手元のブランチと試験環境のどちらでも、実装か確認ができない前提。開発ブランチは config の `develop_branch`（trunk-based では main）。既定のブランチから配られるもの（action・公開したパッケージ）を使うときや、リリースの後の実物で確かめるときが当たる
+- `merge`（スタック不可）は、前提の変更が開発ブランチに入っていないと、手元のブランチと試験環境のどちらでも、実装か確認ができない前提。開発ブランチは config の `develop_branch`（trunk-based では main）。既定のブランチから配られるもの（action・公開したパッケージ）を使うときや、リリースの後の実物で動作を確かめるときが該当する
   - 本文の末尾に `## Waits for merge` の節が要る。行は `- #N: 理由` の形。起票では `issue_check` が書く行を候補で返し、前提の付け外しでは `issue_dependency_check` が直した本文を返す
-- 試験環境は開発ブランチに入れる前の変更を動かして確かめる場所。プロジェクトの文書に、その場所で動かす手順があるときだけ使う。無いときは、手元のブランチだけで判断する
-- 置く列（`pecot-status`）は、前提があれば `Blocked`、無ければ `Ready`。`issue_check` が `project_fields` の値を確かめる
+- 試験環境は開発ブランチにマージする前の変更の動作を確かめる場所。プロジェクトの文書に、その場所で実行する手順があるときだけ使う。無いときは、手元のブランチだけで判断する
+- Issue のカードを配置する列（`pecot-status`）は、前提があれば `Blocked`、無ければ `Ready`。`issue_check` が `project_fields` の値を確かめる
 - 投稿の後の前提の見直しは、利用者が決める
 
 ## 4. テンプレート選択
@@ -101,23 +101,23 @@ Epic と Tracker の題は `[Epic]`・`[Tracker]` で始める。
 - `task.md`: 新機能・改善・リファクタ・タスク追加など、**達成したい状態** が主軸
 - `bug.md`: 既存挙動が期待値と乖離している事象の修正。**Problem（Expected / Actual を対置する表 + Repro）** が主軸
 
-`tracker.md` は、複数の作業を束ねる Tracker を起こすときのテンプレートで、Backlog に置く。
+`tracker.md` は、複数の作業を束ねる Tracker を作成するときのテンプレートで、Backlog に配置する。
 security alert の Tracker の本文は、pecot の action の tracker-sync が作る。
 
 `task-implement.md` は w-issueize 固有の「実装フェーズを順に展開する」フォーマットで、一括の起票に使う。
 
 各テンプレート本文の `<!-- フィールド: -->` ブロックには、このファイルへの参照行が入っている。
 このファイルの場所は `skills/w-help/references/issue-flow-rules.md`。
-テンプレートの resource を写したファイルを見れば、AI は判定基準に辿り着ける。
+テンプレートの resource を写したファイルを読めば、AI は判定基準に辿り着ける。
 
-### 起票時の既定 status
+### 既定のステータス
 
 本節は §4「テンプレート選択」の一部で、各テンプレートで起票したときの既定 status を扱う。
 
-計画起票（w-backlog / w-ready / w-issueize）は、型の既定の status で起票する。置く列は frontmatter の `project_fields` に書く。
+計画起票（w-backlog / w-ready / w-issueize）は、型の既定の status で起票する。Issue のカードを配置する列は frontmatter の `project_fields` に書く。
 既定は task/bug=ready（`blocked_by` があれば blocked）、epic=backlog、tracker=backlog。
 `issue_check` は、型の既定以外の status を外れとして返す。
-これらは未着手の置き場であり、着手時にスキルがカードを `Active` へ動かす。手順は [GitHub に公式の MCP と github-ops で書く](github-write.md) の「作業を始める」にある。
+これらは未着手の置き場であり、着手時にスキルがカードを `Active` へ動かす。手順は「GitHub に公式の MCP と github-ops で書く」の「作業を始める」にある。
 
 テンプレートを通さない自由形式の起票（w-quick・w-breakdown）も、task/bug を型の既定の status で起票する。
 即着手フロー（w-quick）も起票の直後に同じ手順でカードを `Active` へ動かす。
@@ -127,15 +127,15 @@ security alert の Tracker の本文は、pecot の action の tracker-sync が�
 
 pecot は **1 WT = 1 セッション = 1 Issue = 1 リポ** を前提に状態を持つ。並行作業は別 WT で行う。
 
-作業中の Issue は次のように求める。
+作業中の Issue は次のように特定する。
 
-- git の remote（origin、無ければ最初）のリポと、ブランチ名の末尾の `/<番号>` から求める
-- Issue に紐づくブランチの名前は、末尾が `/<Issue番号>` になる。名前はスキルの指示で組み、`branch_check` が確かめる
-- remote が無い、または末尾が番号でない（`main` など）ときは、作業中の Issue は無い。ボードの Status 列の Active とは別のものになる。詳細は [フラグ一覧](flags.md) にある。
+- git の remote（origin、無ければ最初）のリポと、ブランチ名の末尾の `/<番号>` から特定する
+- Issue にリンクされるブランチの名前は、末尾が `/<Issue番号>` になる。名前はスキルの指示で組み、`branch_check` が確かめる
+- remote が無い、または末尾が番号でない（`main` など）ときは、作業中の Issue は無い。ボードの Status 列の Active とは別のものになる。詳細は「フラグ一覧」にある。
 
 ツールのガード（この表が最終の基準）は次のとおり。
 着手の決まりはブランチを作る前に `branch_check` が確かめる。`session_start` は着手の記録を手元に書くだけで、確かめない。
-手順は [GitHub に公式の MCP と github-ops で書く](github-write.md) の「作業を始める」にある。
+手順は「GitHub に公式の MCP と github-ops で書く」の「作業を始める」にある。
 
 | 違反 | 検出箇所 | 結果（`problems` の `code` / github-ops の `error.kind`） | 対処 |
 |------|----------|----------|----------|
@@ -160,12 +160,12 @@ pecot は **1 WT = 1 セッション = 1 Issue = 1 リポ** を前提に状態�
 
 判定手段は次の 2 つ。
 
-- git の remote（origin、無ければ最初）の owner/repo を見る
+- git の remote（origin、無ければ最初）の owner/repo を取得する
 - `session_show` を使って、作業中の Issue と状態を確認する
 
 他リポの変更が必要になったときの手順は次のとおり。
 
-1. 変更内容は当該リポの外で unified diff に書き起こし、`.pecot/work/<Issue番号>/<slug>.patch` に退避する。当該リポの作業ツリーは diff を取る目的でも編集せずに置く
+1. 変更内容は当該リポの外で unified diff に書き起こし、`.pecot/work/<Issue番号>/<slug>.patch` に退避する。当該リポの作業ツリーは diff を作成する目的でも編集しない
 2. 当該リポへの Issue 起票を提案する（起票するかはユーザーが判断する）
 
 他リポの変更を持ち越す手段はパッチ退避だけにする。

@@ -11,7 +11,7 @@ when_to_use: "自動レビューのワークフローが PR をレビューす�
 
 **PR 情報を取得→前回のレビューの確認（2 巡目以降）→diff をレビュー→指摘の番号付けと投稿。**
 
-自動レビューのワークフロー（GitHub Actions）が、PR を作ったときに起こす。PR の diff を main がレビューし、指摘を PR に投稿して終わる。コードの修正と指摘への対応は、PR を出した側が w-pr の Step 5 で行う。
+自動レビューのワークフロー（GitHub Actions）が、PR を作成したときに起動する。PR の diff を main がレビューし、指摘を PR に投稿して終わる。コードの修正と指摘への対応は、PR を作成した側が w-pr の Step 5 で実施する。
 
 ## 手順
 
@@ -31,7 +31,7 @@ PR の本文の閉じるキーワード（`Closes #N`・`Fixes #N`・`Resolves #
 
 閉じる Issue が無いときと、計画のコメントが見つからないときは、計画と照らす手順を飛ばしてレビューを続ける。
 
-前の自動レビューの `review-findings` と、書き手が対応を書いたコメント（`## Resolution`）は、次のコマンドで読む。PR のコメントには CUJ のログもあるので、`## Findings` か `## Resolution` で始まるコメントだけを出す。`review-findings` があれば、この実行は 2 巡目以降になる。
+前の自動レビューの `review-findings` と、書き手が対応を書いたコメント（`## Resolution`）は、次のコマンドで読む。PR のコメントには CUJ のログもあるので、`## Findings` か `## Resolution` で始まるコメントだけを出力する。`review-findings` があれば、この実行は 2 巡目以降になる。
 
 ```bash
 gh pr view <PR番号> --repo <owner/repo> --json comments --jq '.comments[] | select(.body | test("\\A\\s*## (Findings|Resolution)")) | .body'
@@ -42,19 +42,19 @@ gh pr view <PR番号> --repo <owner/repo> --json comments --jq '.comments[] | se
 前の `review-findings` の Disposition に並ぶ F-NN のうち、スレッドが未解決のものと、インラインでないものを、今の diff で確かめる。
 
 - F-NN ごとに、直ったか・直っていないかを決める
-- 直ったかの判断は指摘の要旨と今のコードで行う
+- 直ったかは指摘の要旨と今のコードで判断する
 
 1 巡目はこの Step を飛ばす。
 
 ### Step 3: diff をレビュー
 
-Step 1 の情報で、main が diff をレビューする。視点・返し方・調べ方は [レビューの視点](references/review-viewpoints.md) に従う。Step 1 で計画のコメントを読めたときは、その参照の「計画と照らす」にも従う。
+Step 1 の情報で、main が diff をレビューする。視点・返し方・調べ方は [レビューの視点](references/review-viewpoints.md) に従う。Step 1 で main が計画のコメントを読めたときは、その参照の「計画と照らす」にも従う。
 
 前の指摘と同じ趣旨のものは、Step 2 の結果に含める。
 
 ### Step 4: 指摘の番号付けと投稿
 
-新しい指摘と、まだ番号の無い外部レビューコメントに、F-NN の続きの番号を振る。1 巡目は `F-01` から振る。2 巡目以降は前の `review-findings` とスレッドにある最大の番号の次から振る。番号は PR の中の通し番号にし、振り直さない。
+新しい指摘と、まだ番号の無い外部レビューコメントに、F-NN の続きの番号を付与する。1 巡目は `F-01` から付与する。2 巡目以降は前の `review-findings` とスレッドにある最大の番号の次から付与する。番号は PR の中の通し番号にし、付与し直さない。
 
 投稿先は次のとおり。外部レビュアーの指摘は `review-findings` の Disposition の表に、F-NN を元スレッドへのリンクにして並べる。
 
@@ -71,11 +71,11 @@ action に同梱の MCP ツール `create_inline_comment` で、1 件ずつ投�
 
 #### `review-findings` を投稿
 
-テンプレートを取り、ガイドに従って書いて投稿する。General にはインラインにできなかった指摘だけを書く。Disposition は表にして全 F-NN を 1 行ずつ並べ、F-NN の欄をコメントへのリンクにする。指摘が 0 件でも、0 件の文言で投稿する。
+テンプレートを取得し、ガイドに従って書いて投稿する。General にはインラインにできなかった指摘だけを書く。Disposition は表にして全 F-NN を 1 行ずつ並べ、F-NN の欄をコメントへのリンクにする。指摘が 0 件でも、0 件の文言で投稿する。
 
-2 巡目以降は Step 2 で見た前の F-NN も Disposition に並べる。
+2 巡目以降は Step 2 で確認した F-NN のうち前の巡目のものも Disposition に並べる。
 
-- F-NN の欄は前のスレッドのコメントへのリンクにする。URL は `get_review_comments` の行コメントの `html_url` から取る
+- F-NN の欄は前のスレッドのコメントへのリンクにする。URL は `get_review_comments` の行コメントの `html_url` から取得する
 - 直ったものは想定する方針の欄を「直った」にする
 - 直っていないものは「対応」にする
 

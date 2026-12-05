@@ -3,12 +3,12 @@
 w-onboarding を始めるときと、GitHub の公式の MCP のツールで読み書きできないときに読む。
 
 GitHub は公式の MCP サーバ（github-mcp-server）のツールで読み書きする。スキルは公式のツールをツール名（`issue_read`・`issue_write` など）で指す。
-書き込みのツールは先にチェックのツール（`issue_check`・`issue_dependency_check` など）に通してから呼ぶ。手順は [GitHub に公式の MCP と github-ops で書く](github-write.md) にある。
+書き込みのツールは先にチェックのツール（`issue_check`・`issue_dependency_check` など）に通してから呼び出す。手順は「GitHub に公式の MCP と github-ops で書く」にある。
 
 ## 使う toolset と features
 
 - 前提のツール（`issue_dependency_read`・`issue_dependency_write`）は、features の `issue_dependencies` で有効にする
-- `issue_write` が書かずに入力の画面へ回さないよう、features に `mcp_apps_disable_form_deferral` も足す
+- `issue_write` が書かずに、呼び出しを入力の画面へ回さないよう、features に `mcp_apps_disable_form_deferral` も足す
 - `list_*` の結果をチェックのツールに渡せるよう、insiders のモードでなく通常のモードでつなぐ。insiders のモードは `list_*` の結果を CSV のテキストにする
 - 既定の toolset のほかに、次の toolset を使う
   - `projects`: ボードを読み書きする（`projects_list`・`projects_write` など）
@@ -22,8 +22,8 @@ GitHub は公式の MCP サーバ（github-mcp-server）のツールで読み書
 
 ## GitHub Copilot CLI でつなぐ
 
-GitHub Copilot CLI は組み込みのサーバ（`github-mcp-server`）に features を渡す設定を持たない。同じ名前のサーバで組み込みを上書きし、`/x/all` に `X-MCP-Features` ヘッダーで同じ features を渡して起動する。
-`--mcp-github-auth` が query string のある URL を断るので、上の URL でなく、ヘッダーを渡す次の形を使う。
+GitHub Copilot CLI は組み込みのサーバ（`github-mcp-server`）に features を渡す設定が無い。同じ名前のサーバで組み込みを上書きし、`/x/all` に `X-MCP-Features` ヘッダーで同じ features を渡して起動する。
+`--mcp-github-auth` が query string のある URL を断るので、上の URL でなく、サーバにヘッダーを渡す次の形を使う。
 
 ```bash
 copilot \
@@ -31,9 +31,9 @@ copilot \
   --mcp-github-auth github-mcp-server=https://api.githubcopilot.com
 ```
 
-## 書き込めないとき
+## 書き込みができない場合
 
-公式のツールが無い、または読み取りだけでつながっているときは、書かずに止める。利用者に、上の形で書き込みのできるサーバをつなぐよう伝える。
+公式のツールが無い、または読み取りだけでつながっているときは、書かずに中断する。利用者に、上の形で書き込みのできるサーバをつなぐよう伝える。
 
 ## Dependabot の alert を読む
 

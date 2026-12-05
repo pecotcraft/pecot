@@ -51,7 +51,7 @@ const PLACEHOLDER_PATTERN = /\{\{issue:([^{}\s]+)\}\}/gu
 // eslint-disable-next-line no-control-regex -- Python の空白に含まれる制御文字
 const PYTHON_WHITESPACE_RUN = /[\p{White_Space}\u{1C}\u{1D}\u{1E}\u{1F}]+/gu
 // テンプレートを使わない自由形式でも、起票の決まりへの参照を本文の末尾に残す
-const FREEFORM_FOOTER = '<!-- issue_check の自由形式で起票（テンプレートの検証なし）。起票ルール: skills/w-help/references/issue-flow-rules.md#起票時の既定-status -->'
+const FREEFORM_FOOTER = '<!-- issue_check の自由形式で起票（テンプレートの検証なし）。起票ルール: skills/w-help/references/issue-flow-rules.md#既定のステータス -->'
 const FREEFORM_TITLE_LENGTH = 50
 // GitHub が 1 つの Issue に付けられる blocked by の数と担当の数
 const MAX_BLOCKED_BY = 50

@@ -728,10 +728,10 @@ describe('自動レビューの導入の説明', () => {
     })
   })
 
-  it('変数 PECOT_REVIEW_PROJECT が、説明の「変えられる値」の表に記載されている', async () => {
-    await explains('導入の説明の表のテストです。変数 `PECOT_REVIEW_PROJECT` の行が、「変えられる値」の節の表に含まれることを確認します。')
+  it('変数 PECOT_REVIEW_PROJECT が、説明の「設定値」の表に記載されている', async () => {
+    await explains('導入の説明の表のテストです。変数 `PECOT_REVIEW_PROJECT` の行が、「設定値」の節の表に含まれることを確認します。')
     stepSync('PECOT_REVIEW_PROJECT の行を比べる', () => {
-      const rows = markdownSection(document, '### 変えられる値').split('\n')
+      const rows = markdownSection(document, '### 設定値').split('\n')
       expect(rows.some(line => line.startsWith('| `PECOT_REVIEW_PROJECT` |'))).toBe(true)
     })
   })
