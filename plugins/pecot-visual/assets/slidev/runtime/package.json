@@ -27,7 +27,7 @@
     "dom-to-pptx": "2.1.2"
   },
   "overrides": {
-    "dompurify": "^3.4.17",
+    "dompurify": "^3.5.1",
     "puppeteer": "npm:puppeteer-core@25.16.0",
     "image-size": "^2.0.3"
   },
