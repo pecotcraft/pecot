@@ -16,7 +16,7 @@ argument-hint: "[Epic の内容]"
 
 ## 手順
 
-利用者に聞く・承認を頼む手順は、決定のカードで聞く。出し方は [利用者に聞く](../w-help/references/ask-user.md) のとおりにする。
+利用者に聞く・承認を頼む手順は決定のカードで聞く。出し方は [利用者に聞く](../w-help/references/ask-user.md) のとおりにする。
 
 ### Step 1: ボードを確認する
 

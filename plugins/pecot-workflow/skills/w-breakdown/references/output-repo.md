@@ -6,7 +6,7 @@ w-breakdown の Step 2 で、speckit の成果物（`specs/` 配下のファイ�
 
 ## 現在のリポジトリの読み方
 
-CWD のリポは、pecot-workflow の MCP ツール `session_show` の `repository` で読む。`repository` は、git の remote から求めた `owner/repo` を指す。
+CWD のリポは pecot-workflow の MCP ツール `session_show` の `repository` で読む。`repository` は、git の remote から求めた `owner/repo` を指す。
 
 `repository` が無いとき（GitHub remote 未設定など）は、CWD のリポを自動で判定できない旨を利用者に伝え、現在地が想定のリポかを決定のカードで聞く。
 

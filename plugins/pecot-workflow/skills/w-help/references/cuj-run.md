@@ -17,21 +17,21 @@ CUJ ごとに「流す先」を書く。外へ書き込む CUJ は、プロジ�
 外へ書き込むとは、Issue・PR・ブランチ・ボード・リリースなど、リポの外から見えるものを作る・変えることを指す。
 
 合格基準は、利用者が観測する出力・状態で書く。
-合格基準の語・書式は、plan テンプレート（`cli/templates/comment/plan.md`）など配布物に実在するものを使う。定義の無い語は判定できないため。
+合格基準の語・書式は plan テンプレート（`cli/templates/comment/plan.md`）など配布物に実在するものを使う。定義の無い語は判定できないため。
 
 ## 実行方法
 
 CUJ を順に流し、合格基準ごとに合否と根拠を、PR の Verified に書く。残し方は [evidence の残し方](#evidence-の残し方) に従う。
 
 - 変えたものが Claude Code・GitHub Copilot CLI のプラグイン（スキル・hook・MCP サーバ・エージェント）なら、作業ツリーのプラグインで流す。`--plugin-dir` に作業ツリーのプラグインの絶対パスを渡して、新しいセッションを起こす。省くと、インストール版が動く
-  - スキル・hook・エージェントは、`--plugin-dir` で作業ツリーのものが動く
-  - MCP サーバは、プラグインの MCP の設定から起こす。設定のファイルは、Claude Code は `.mcp.json`、GitHub Copilot CLI は `mcp.json`
+  - スキル・hook・エージェントは `--plugin-dir` で作業ツリーのものが動く
+  - MCP サーバはプラグインの MCP の設定から起こす。設定のファイルは、Claude Code は `.mcp.json`、GitHub Copilot CLI は `mcp.json`
   - 設定が公開したパッケージ（`npx` で起こす npm の版など）でサーバを起こすなら、`--plugin-dir` だけでは公開版が動く。次の項目の形で起こす
 - MCP サーバを変えた CUJ: MCP の設定だけを差し替えたプラグインのディレクトリを作り、`--plugin-dir` に渡す。Claude Code と GitHub Copilot CLI で同じディレクトリを使う
   - ディレクトリは `.pecot/work/<Issue番号>/plugin-<プラグイン>/` に作り、作業ツリーのプラグインを写す。写しのシンボリックリンクはすべて削除する。プラグインの外を指すリンクを、CLI は読まずに拒否するため
     - `vendor/` や `node_modules/` のリンクも消す。サーバは作業ツリーのものを起こす
   - `.mcp.json` と `mcp.json` の両方で、変えたサーバの項目だけを、作業ツリーで build したサーバを `node` で起こす形に替える。パスは絶対パスで書く。ほかのサーバの項目は残す
-  - サーバの名前・resource・hook は、インストール版と同じ形で動く。ツール名も同じで、Claude Code は `mcp__plugin_<プラグイン>_<サーバ名>__<ツール>`、Copilot CLI は `<サーバ名>-<ツール>`
+  - サーバの名前・resource・hook はインストール版と同じ形で動く。ツール名も同じで、Claude Code は `mcp__plugin_<プラグイン>_<サーバ名>__<ツール>`、Copilot CLI は `<サーバ名>-<ツール>`
   - スキル・hook・エージェントは、写したものが動く。作業ツリーのプラグインを直したときは、ディレクトリを作り直す
 
   ```bash
@@ -58,13 +58,13 @@ CUJ を順に流し、合格基準ごとに合否と根拠を、PR の Verified 
     --trust-folder -p "<自然文の依頼>" --output-format json
   ```
 
-- 子の CLI の `-p` は、承認の要る呼び出しを止まらずに拒否する。使うツールを、Claude Code は `--allowedTools=<ツール>`、GitHub Copilot CLI は `--allow-tool='<ツール>'` で許す
+- 子の CLI の `-p` は承認の要る呼び出しを止まらずに拒否する。使うツールを、Claude Code は `--allowedTools=<ツール>`、GitHub Copilot CLI は `--allow-tool='<ツール>'` で許す
   - Copilot CLI で MCP のツールを許すときは、ツール名でなく `--allow-tool='<サーバ名>(<ツール>)'` と書く。サーバのツールをすべて許すときは `--allow-tool='<サーバ名>'`
 
 - EnterPlanMode / ExitPlanMode / AskUserQuestion を含む CUJ: `-p` では動かない。tmux の新しい session で対話のセッションを起こし、`send-keys` で依頼を送り、`capture-pane` で画面を読む。tmux が無ければ、手順と合格基準を利用者に示して流してもらう
-- 流す先が検証用の CUJ: 検証用の clone を作業ディレクトリにして流す。プラグインの CUJ は、その clone で子の CLI を起こす
-  - clone の作り方・書き込む前の確かめ・作るものの名前の形・片付けは、プロジェクトの指示に従う。指示に片付けが無ければ、作ったものを Verified に並べる
-  - 子の CLI の中の MCP ツールは、clone の設定で動く。clone でプロジェクトが有効でなければ、先に `project_activate` を呼ばせる
+- 流す先が検証用の CUJ: 検証用の clone を作業ディレクトリにして流す。プラグインの CUJ はその clone で子の CLI を起こす
+  - clone の作り方・書き込む前の確認・作るものの名前の形・片付けは、プロジェクトの指示に従う。指示に片付けが無ければ、作ったものを Verified に並べる
+  - 子の CLI の中の MCP ツールは clone の設定で動く。clone でプロジェクトが有効でなければ、先に `project_activate` を呼ばせる
   - 今のセッションの MCP ツールで検証用を扱うときは、検証用の clone を `directory` に渡す。MCP ツールは `directory` のリポ（省くとセッションのリポ）の設定でボードを決めるため、`repo` だけで検証用を指すと止まる
   - Verified に、できたものの URL を載せる
 - 流す先が作業中のリポの CUJ: 作業中のリポに書き込む。作ったものを Verified に並べる
@@ -80,4 +80,4 @@ CUJ の evidence は、PR を読む人が開ける場所に、中身で残す。
 | 画像・動画 | Summary か Verified に載せる。載せ方は w-pr スキルの references の「PR に添付するログとスクリーンショット」の「スクリーンショット」 |
 | テキストでないファイル（HTML のレポート・xlsx など） | 開いた画面のスクリーンショットにして、画像と同じく載せる |
 
-`.pecot/work/<Issue番号>/` は、CUJ を流す間のスクラッチ（検証用の clone・書き出したファイル）の置き場所にする。PR に載せた後は、消えてもよい。
+`.pecot/work/<Issue番号>/` は、CUJ を流す間のスクラッチ（検証用の clone・書き出したファイル）の置き場所にする。PR に載せた後は消えてもよい。

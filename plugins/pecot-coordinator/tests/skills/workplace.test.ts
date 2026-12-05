@@ -29,7 +29,7 @@ describe('スレッドを立てる場所', () => {
     })
     await step('場所に依らない決まりが残っていることを確かめる', () => {
       expect(text).toContain('利用者が名指しで作業を頼んだ Issue ごとに、新しいスレッドを立て')
-      expect(text).toContain('1 つのスレッドには、1 つの Issue と 1 つのリポを割り振る')
+      expect(text).toContain('1 つのスレッドには 1 つの Issue と 1 つのリポを割り振る')
     })
   })
 })

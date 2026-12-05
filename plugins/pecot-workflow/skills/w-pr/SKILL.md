@@ -48,15 +48,15 @@ pecot-workflow の MCP ツール `session_show` で、作業中の Issue と、�
 1. pecot-workflow の MCP サーバの resource `pecot-template://pr/create` を読み、`.pecot/tmp/output/` にテンプレートのファイルを作る
 2. できたファイルを編集する
    - 冒頭の <!-- 読者: / 書き方: / フィールド: --> ガイドコメントに従って YAML フロントマターと本文を記述する
-   - Verified の evidence は、[CUJ の流し方](../w-help/references/cuj-run.md) の「evidence の残し方」に従って載せる
+   - Verified の evidence は [CUJ の流し方](../w-help/references/cuj-run.md) の「evidence の残し方」に従って載せる
    - 本文に収まらないログと、結果のスクリーンショットは、[PR に添付するログとスクリーンショット](references/pr-attachments.md) のとおりにする。ログと画像は、PR を作った後に載せる
 3. [GitHub に公式の MCP と github-ops で書く](../w-help/references/github-write.md) の「PR を作る・書き換える」に従い、`pr_check` に通してから `create_pull_request` で作る。スタックしたブランチではスタックに入れ、カードを `In Review` へ動かす
 
 `pr_check` が外れた項目を返したら、指摘を直して通し直す。
 親 PR が開いていないと返ったら、その文を利用者に示して止まる。`base` の扱いは利用者が決める。
-`head` の `head-issue` が返ったら、その文を利用者に示して止まる。push 先は、計画の Notes に書いたブランチとする。
+`head` の `head-issue` が返ったら、その文を利用者に示して止まる。push 先は計画の Notes に書いたブランチとする。
 
-PR を作った後は、結果を見て利用者に伝える。
+PR を作った後は結果を見て利用者に伝える。
 
 - PR がスタックに入ったら、その旨を伝える
 - `stack-register` が失敗したら、実行の URL と `error` を利用者に示す。PR は作られているので、スタックと PR はそのままにする
@@ -65,7 +65,7 @@ PR を作った後は、結果を見て利用者に伝える。
 
 #### Closing Issue キーワードと Epic
 
-- テンプレートの `Closes #` には、`session_show` の作業中の Issue の番号を書く
+- テンプレートの `Closes #` には `session_show` の作業中の Issue の番号を書く
 - 作業中の Issue が Epic（sub-issue を持つ親 Issue）なら、`Closes #` の行を消す
 - ブランチ名末尾の `<num>` も sub-issue 番号にする
 
@@ -83,7 +83,7 @@ node <このスキルの base directory>/scripts/wait-pr.cjs ci <PR の URL>
 
 間隔と上限は [Step 6](#step-6-マージを待ち受けて片付ける) と同じで、3 つ目と 4 つ目の引数に秒で渡せる。
 
-allowed-tools の許可は、スキルを呼んだターンの間だけ続き、通知で始まるターンでは切れている。そのため、Claude Code では、待ちが終わった通知を受けたら、出力を読む前に、Skill ツールで `pecot-w:w-pr` を引数 `resume` で呼び直す。GitHub Copilot CLI では呼び直さず、そのまま出力を読む。
+allowed-tools の許可はスキルを呼んだターンの間だけ続き、通知で始まるターンでは切れている。そのため、Claude Code では、待ちが終わった通知を受けたら、出力を読む前に、Skill ツールで `pecot-w:w-pr` を引数 `resume` で呼び直す。GitHub Copilot CLI では呼び直さず、そのまま出力を読む。
 
 | 出力 | 次の手順 |
 |---|---|
@@ -95,13 +95,13 @@ allowed-tools の許可は、スキルを呼んだターンの間だけ続き、
 | `TIMEOUT` | 同じコマンドで待ち直す |
 | `待ち受けを続けられません:` で始まる | 文を利用者に伝えて止まる |
 
-CI の失敗を直すのは 3 回までにする。超えたら状況を利用者に伝えて止まる。コンフリクトの直しは、この回数に数えない。
+CI の失敗を直すのは 3 回までにする。超えたら状況を利用者に伝えて止まる。コンフリクトの修正はこの回数に数えない。
 
 ### Step 5: レビューの指摘に対応
 
 CI が通ったら、PR に付いたレビューの指摘に対応する。自動レビューのワークフローがあるリポでは、その job も Step 4 の checks の 1 つとして待ち終えている。
 
-対応する指摘は、次の 2 つから読む。
+対応する指摘は次の 2 つから読む。
 
 - PR の未解決のスレッドのうち、先頭が `^\*\*F-\d+` に一致するもの
 - 後ろに `review-resolution` の無い `review-findings`
@@ -109,7 +109,7 @@ CI が通ったら、PR に付いたレビューの指摘に対応する。自�
 公式の MCP の `pull_request_read` で、PR のスレッドとコメントを読む。スレッドは `get_review_comments`、`review-findings` などのコメントは `get_comments` で読む。
 指摘が無ければ、その旨を伝えて [Step 6](#step-6-マージを待ち受けて片付ける) へ進む。
 
-最新の `review-findings` の Disposition で「直った」とされた F-NN は、採否を決める対象から外す。この F-NN は、スレッドを resolve する対象にし、`review-resolution` の Applied に書く。
+最新の `review-findings` の Disposition で「直った」とされた F-NN は採否を決める対象から外す。この F-NN はスレッドを resolve する対象にし、`review-resolution` の Applied に書く。
 
 #### F-NN とスレッド ID の対応表
 
@@ -130,8 +130,8 @@ CI が通ったら、PR に付いたレビューの指摘に対応する。自�
   - 指摘が事実と違う
   - 直すと、承認された計画や Issue の決めた仕様・挙動と食い違う
   - `review-findings` の Disposition が「対応不要」で、その理由に同意する
-- 「対応不要」の理由には、確かめた根拠（読んだコード・仕様の文・計画）を添える。理由は、スレッドの返信と Declined に書く
-- 指摘は、「対応」か「対応不要」のどちらかに決める
+- 「対応不要」の理由には確かめた根拠（読んだコード・仕様の文・計画）を添える。理由はスレッドの返信と Declined に書く
+- 指摘は「対応」か「対応不要」のどちらかに決める
 
 指摘が 0 件の `review-findings` なら、`review-resolution` を 0 件の文言で投稿し、この後の修正と resolve を飛ばして Step 6 へ進む。
 
@@ -145,7 +145,7 @@ CI が通ったら、PR に付いたレビューの指摘に対応する。自�
 
 「対応」の F-NN が無ければ、ここで「スレッドを一括 resolve」へ進む。採用分があれば、main が直すことを基本にする。
 
-委譲するかは、[サブエージェントの使い方](../w-help/references/subagent-usage.md) の「実装と修正を委譲する条件」で決める。当たらなければ main が直す。
+委譲するかは [サブエージェントの使い方](../w-help/references/subagent-usage.md) の「実装と修正を委譲する条件」で決める。当たらなければ main が直す。
 
 条件に当たって委譲するときは、次のとおりにする。
 
@@ -156,14 +156,14 @@ CI が通ったら、PR に付いたレビューの指摘に対応する。自�
 - 並列にするため、1 メッセージ内の複数 `Agent` 呼び出しで spawn する
 - 全員の結果がそろったら、main が 1 コミットにまとめる
 
-コミットメッセージには、対応した F-NN を書く。
+コミットメッセージには対応した F-NN を書く。
 
-採用した指摘は、この PR の中で直しきる。
+採用した指摘はこの PR の中で直しきる。
 
 #### CUJ 再実行
 
 計画の CUJ（実装の後に実行したもの）が、直したファイルを読むなら、main が [CUJ の流し方](../w-help/references/cuj-run.md) に従って流し直す。CUJ の流し直しは main だけが行う。結果が不合格なら修正に戻る。
-流し直した結果で、Verified を書き直す。コメントに分けたログは、[PR に添付するログとスクリーンショット](references/pr-attachments.md) の「本文に収まらないログ」の手順で新しいコメントに載せ、Verified のリンクを差し替える。
+流し直した結果で、Verified を書き直す。コメントに分けたログは [PR に添付するログとスクリーンショット](references/pr-attachments.md) の「本文に収まらないログ」の手順で新しいコメントに載せ、Verified のリンクを差し替える。
 
 #### スレッドを一括 resolve
 
@@ -178,7 +178,7 @@ CI が通ったら、PR に付いたレビューの指摘に対応する。自�
 
 #### `review-resolution` を投稿
 
-書き始めたファイルを、テンプレートのガイドに従って仕上げて投稿する。本文は、コミットの sha とコミットメッセージにある対応内容を除いた内容にする。投稿は、pecot-workflow の MCP ツール `issue_comment_check` に通してから、公式の MCP の `add_issue_comment` で行う。
+書き始めたファイルを、テンプレートのガイドに従って仕上げて投稿する。本文はコミットの sha とコミットメッセージにある対応内容を除いた内容にする。投稿は pecot-workflow の MCP ツール `issue_comment_check` に通してから、公式の MCP の `add_issue_comment` で行う。
 
 対応を終えたら、チャットに `review-resolution` の本文をそのまま示して報告する。
 

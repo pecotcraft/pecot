@@ -69,7 +69,7 @@ specs/
 ポイントは次のとおり。
 
 - 分解のタスクを閉じる PR で、レビュー・承認を経て開発ブランチにマージする。base は config の develop_branch で、pecot-workflow の MCP ツール `board_show` で確認する
-- ボードに載る Issue は、分解のタスク 1 つ。仕様の工程は、そのタスクの中で進める
+- ボードに載る Issue は分解のタスク 1 つ。仕様の工程はそのタスクの中で進める
 - マージの後に、`/pecot-w:w-issueize` で実装フェーズへ
 
 ### 2. Epic作成（Phase単位）
@@ -100,7 +100,7 @@ Feature Xの基盤部分を実装する。
 全 Phase のサブIssueを一括で投稿する。
 前提が済んでいない Issue は `Blocked`、そのほかは `Ready` に入る。ボードに `Blocked` が無ければ、`Ready` で作る（[トラブルシューティング](troubleshooting.md) の「ボードのフィールドを追加・修正する」で足せる）。
 
-前提の書き方は、次の「前提条件の一覧から Issue を作成するまで」で説明する。
+前提の書き方は次の「前提条件の一覧から Issue を作成するまで」で説明する。
 
 ### 4. 作業実行
 
@@ -117,7 +117,7 @@ Feature Xの基盤部分を実装する。
 | スタックすれば着手できる（`stackable on #N`） | 残る前提が、PR の出ているスタック可の前提だけ | 前提 #N の PR のブランチ |
 | ブロック中（`blocked by #N`） | 済んでいない前提がある | 着手できない。w-active は理由を示して止まる |
 
-判定は、前提の Issue に紐づけたブランチと、Development 欄の PR を読んで決める。
+判定は前提の Issue に紐づけたブランチと、Development 欄の PR を読んで決める。
 
 ### 5. 前提条件を満たして次の Phase へ
 
@@ -126,17 +126,17 @@ Feature Xの基盤部分を実装する。
 - pecot の操作（一括投稿・PR の作成・前提の変更）と、w-pr の待ち受けがマージの後に行う片付けが、その場で影響を受ける Issue の列を動かす
 - 待ち受けるセッションの無い画面でのマージ・blocked by の付け外し・カードの手での移動でずれた列は、ボードを自動で直すワークフローが直す。導入するかは任意で、置き方は [ボードを自動で直すワークフロー](board-sync-workflow.md) にある
 
-1. 前提がそろった Issue が `Ready` へ移る。マージの後は、w-pr の待ち受けの片付けが、着手できるようになった Issue を報告する
+1. 前提がそろった Issue が `Ready` へ移る。マージの後は、w-pr の待ち受けの片付けが着手できるようになった Issue を報告する
 2. `Ready` から着手する
 3. 全サブIssue の完了後に、Epic本文の完了条件をチェックする
 
 ## 前提条件の一覧から Issue を作成するまで
 
-Phase の前後関係は、tasks.md の前提の表に書く。表が `blocked_by` になり、`Blocked` と `Ready` の振り分けを決める。
+Phase の前後関係は tasks.md の前提の表に書く。表が `blocked_by` になり、`Blocked` と `Ready` の振り分けを決める。
 
-1. w-breakdown が、tasks の工程に、`### Phase Dependencies` の下の 4 列の表（Phase・前提・種類・理由）を書かせる
-2. w-issueize が、表の行を Issue ファイルの `blocked_by` に写す
-3. pecot-workflow の MCP ツール `issue_check` を使い、投稿される前提と tasks.md の表を並べて確かめる。食い違いは、投稿の前に直す
+1. w-breakdown が tasks の工程に、`### Phase Dependencies` の下の 4 列の表（Phase・前提・種類・理由）を書かせる
+2. w-issueize が表の行を Issue ファイルの `blocked_by` に写す
+3. pecot-workflow の MCP ツール `issue_check` を使い、投稿される前提と tasks.md の表を並べて確かめる。食い違いは投稿の前に直す
 4. 投稿する。前提が済んでいない Issue は `Blocked`、そのほかは `Ready` に入る。ボードに `Blocked` が無ければ `Ready` で作る
 
 表の例を挙げる。
@@ -149,21 +149,21 @@ Phase の前後関係は、tasks.md の前提の表に書く。表が `blocked_b
 | 4 | 2 | スタック不可 | action は、既定のブランチのプラグインを入れる |
 ```
 
-- 1 行は、フェーズと前提の 1 組を表す。行を書くのは、前提を持つフェーズだけ
-- `Phase` と `前提` は、フェーズの番号だけを書く。直接の前提だけを書く
+- 1 行はフェーズと前提の 1 組を表す。行を書くのは、前提を持つフェーズだけ
+- `Phase` と `前提` はフェーズの番号だけを書く。直接の前提だけを書く
 - `理由` は、すべての行に書く
 
-`種類` には、次の 2 つのどちらかを書く。
+`種類` には次の 2 つのどちらかを書く。
 
 | 種類 | 意味 |
 |---|---|
-| スタック可 | 前提の変更を、手元のブランチか試験環境で動かして、実装と確認ができる。前提の PR の上にスタックして着手できる |
+| スタック可 | 前提の変更を手元のブランチか試験環境で動かして、実装と確認ができる。前提の PR の上にスタックして着手できる |
 | スタック不可 | 前提の変更が開発ブランチに入っていないと、手元のブランチと試験環境のどちらでも、実装か確認ができない。前提のマージを待つ |
 
-前後関係は、前提の表に書く。Issue の本文の末尾に書くのは、スタック不可の前提の節（`issue_check` が返す中身）だけ。
+前後関係は前提の表に書く。Issue の本文の末尾に書くのは、スタック不可の前提の節（`issue_check` が返す中身）だけ。
 前提と種類の決まりは、[Issue/PR フロー基本ルール](issue-flow-rules.md) の「前提（`blocked_by`）と種類」が定める。
 前提を持つフェーズが 1 つも無いときは、見出しの行と区切りの行だけの表を書く。この表は「前提は無い」と読む。
-この表の Phase は tasks.md のフェーズ（サブ Issue）を指し、Epic の前提は、この表の対象外。
+この表の Phase は tasks.md のフェーズ（サブ Issue）を指し、Epic の前提はこの表の対象外。
 
 ### 投稿の後に前提を直す
 
@@ -172,8 +172,8 @@ Phase の前後関係は、tasks.md の前提の表に書く。表が `blocked_b
 - pecot-workflow の MCP ツール `issue_dependency_check` に通してから、公式の MCP の `issue_dependency_write` で付ける・外す
   - 付いている前提の種類（スタック可・スタック不可）と理由を変えるときは、`issue_dependency_check` に新しい種類を渡す。結果の `body`（`## Waits for merge` の節を直した本文）で書き直す
 - `issue_dependency_check` が返す本文の節と置く列で、本文とボードの列をそろえる。輪になる前提は外れとして返る
-- 着手済み（`Active`・`In Review`）の Issue では、置く列の代わりに、残る前提を警告で伝える。ブランチは、今の base のまま残る
-- 1 件ずつサブタスクを作る `/pecot-w:w-ready` も、先に終える Issue を `blocked_by` に書いて投稿する
+- 着手済み（`Active`・`In Review`）の Issue では、置く列の代わりに、残る前提を警告で伝える。ブランチは今の base のまま残る
+- 1 件ずつサブタスクを作る `/pecot-w:w-ready` も先に終える Issue を `blocked_by` に書いて投稿する
 
 ## スタックして進める
 
@@ -184,16 +184,16 @@ Phase の前後関係は、tasks.md の前提の表に書く。表が `blocked_b
 
 1. 前提の PR が出ると、待っていた Issue が `Ready` に移り、判定が `stackable on #N` になる
 2. `/pecot-w:w-active` で着手する。ブランチは前提の PR のブランチから作られ、w-active はその旨を伝える
-3. base は、前提の PR のブランチに決まる。`gh stack` は hook が止める
+3. base は前提の PR のブランチに決まる。`gh stack` は hook が止める
 
 ### PR を出す
 
 `/pecot-w:w-pr` で PR を出す。スタックしたブランチの PR は、base が親ブランチになり、差分には自分のブランチの変更だけが出る。
-PR は、親 PR とスタックとして並ぶ。親 PR が無いときは止まる。
+PR は親 PR とスタックとして並ぶ。親 PR が無いときは止まる。
 
 ### 画面でマージする
 
-マージは GitHub の画面で行う。スタックの PR も、画面で押す。
+マージは GitHub の画面で行う。スタックの PR も画面で押す。
 
 - GitHub の文書では、子 PR を押すと、その下の未マージの PR も一緒に、下から順にマージされる。GitHub の stacks の仕様になる（[Merging stacked pull requests](https://docs.github.com/en/pull-requests/how-tos/merge-and-close-pull-requests/merging-stacked-pull-requests)）。
   > You cannot merge a mid-stack pull request in isolation, the pull requests below it will always merge with it.
@@ -201,16 +201,16 @@ PR は、親 PR とスタックとして並ぶ。親 PR が無いときは止ま
 - 承認を 0 件にした ruleset では、チェックが通っていれば、レビュー中の親 PR も一緒に入る
 - 子 PR を押す前に、親 PR の w-pr が待ち受け（Step 6）に入っていることを確かめる。入る前に押すと、親 PR の w-pr がその後に push する直しは、開発ブランチに入らない
 - merge queue のあるブランチでは、子 PR を押すと、親 PR と子 PR が下から順にキューに入る。ただし、マージされるのは親 PR だけになる
-  - 子 PR は、理由 `invalid_merge_commit` でキューから外れ、base が開発ブランチに変わる
-  - 子 PR の w-pr の待ち受けは、外れを PR の timeline で拾って `DEQUEUED` を受け、もう一度押すよう伝える。キューにいた時間が待ち受けの間隔（60 秒）より短くても拾う
+  - 子 PR は理由 `invalid_merge_commit` でキューから外れ、base が開発ブランチに変わる
+  - 子 PR の w-pr の待ち受けは外れを PR の timeline で拾って `DEQUEUED` を受け、もう一度押すよう伝える。キューにいた時間が待ち受けの間隔（60 秒）より短くても拾う
   - 知らせを受けたら、子 PR をもう一度押す。押すとマージされる
   - 親 PR のマージの後も、知らせの無いまま子 PR が開いているときは、知らせを待たずに子 PR をもう一度押す
   - 2026-11-25 に GitHub の画面のボタンで確かめた結果は、文書の「一緒にマージされる」と異なる
 
 親 PR をマージすると、次のことが起きる。
 
-- GitHub が、子 PR の base を開発ブランチへ書き換え、子ブランチをスタックし直して force-push する
-- 各 PR の w-pr の待ち受けが、片付けの後に、着手できるようになった Issue と、スタックし直しが要る子 PR を報告する
+- GitHub が子 PR の base を開発ブランチへ書き換え、子ブランチをスタックし直して force-push する
+- 各 PR の w-pr の待ち受けが片付けの後に、着手できるようになった Issue と、スタックし直しが要る子 PR を報告する
 
 ### 子ブランチをスタックし直す
 
@@ -274,7 +274,7 @@ PR は、親 PR とスタックとして並ぶ。親 PR が無いときは止ま
 ### 対策3: 並列可能タスクの明示
 
 前提の表に行が無いフェーズ同士は、互いを待たずに、並列で着手できる。
-前提の無い Issue は、一括で投稿したとき `Ready` に並ぶ。
+前提の無い Issue は一括で投稿したとき `Ready` に並ぶ。
 
 ## 運用ルール
 

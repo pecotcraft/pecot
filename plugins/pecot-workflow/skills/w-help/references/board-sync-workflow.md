@@ -20,7 +20,7 @@ pecot の action `board-sync` と `session-finish` を GitHub Actions で呼ぶ�
 
 ## 前提条件
 
-- テンプレートは、pecot の action を `pecotcraft/pecot/actions/<処理>` で呼ぶ。`workflow_install` が、リリースのタグを commit の SHA に直して置く
+- テンプレートは pecot の action を `pecotcraft/pecot/actions/<処理>` で呼ぶ。`workflow_install` が、リリースのタグを commit の SHA に直して置く
 - 利用者のリポが GHES にあるときは、次の 2 つも前提になる
   - SHA で固定した版の action（`actions/checkout`・`actions/create-github-app-token`）を使える
   - github.com の pecot の action を使える。GitHub Connect で github.com の action を取れるようにするか、`actions-sync` で写す
@@ -30,7 +30,7 @@ pecot の action `board-sync` と `session-finish` を GitHub Actions で呼ぶ�
 - 置き方: pecot-workflow の MCP ツール `workflow_install` を `name: board-sync` で呼ぶ
 - テンプレート: `${CLAUDE_PLUGIN_ROOT}/cli/templates/workflow/pecot-board-sync.yml`
 - 置き先: 利用者のリポの `.github/workflows/pecot-board-sync.yml`
-- 置くファイルは、`workflow_install` が書いたものにする。書き換える箇所は次の 3 つに限る
+- 置くファイルは `workflow_install` が書いたものにする。書き換える箇所は次の 3 つに限る
   - `schedule` のコメントを外して、cron の間隔を選ぶ
   - 設定が 2 つ以上あるとき、`board-sync` と `session-finish` の step の `with:` へ `project` を足す
   - 試すとき、`board-sync` の step の `with:` へ `dry-run: 'true'` を足す
@@ -54,21 +54,21 @@ pecot の action `board-sync` と `session-finish` を GitHub Actions で呼ぶ�
 PR を merge queue がマージしたときも、`pull_request_target` の `closed` の実行が起き、secret が渡ります。
 
 - 確かめた実行では、actor は PR を出して queue へ入れた人と同じだった。違う場合は未確認
-- `Closes #N` で閉じた Issue の `issues` の実行も、別に起きる。同じ group の実行は順に動き、どちらも成功する
+- `Closes #N` で閉じた Issue の `issues` の実行も別に起きる。同じ group の実行は順に動き、どちらも成功する
 
 ## マージで閉じた PR の片付け
 
 PR がマージされると、`finish` の job が、`sync` の job の前に `session-finish` の action を呼びます。PR を出したセッションが片付けずに終わっても、GitHub 側が片付きます。
 
 - PR が閉じる Issue を閉じ、その Issue を待っていた Issue を動かす。手元の片付けは、セッションが行う
-- head ブランチは、リポの Settings の General にある「Automatically delete head branches」を有効にして、GitHub に消させる
+- head ブランチはリポの Settings の General にある「Automatically delete head branches」を有効にして、GitHub に消させる
 - セッションが先に片付けていれば、閉じた Issue は `unchanged` と出て、そのまま成功する
-- 列は、続く `sync` が、閉じた Issue のカードを直して動かす
+- 列は、続く `sync` が閉じた Issue のカードを直して動かす
 
 `finish` が動くのは、次の 3 つがそろうときだけです。
 
 - `pull_request_target` の `closed` で、PR がマージされた
-- head が同じリポのブランチ。fork の PR は、同じ名前の Issue に触れるので対象外
+- head が同じリポのブランチ。fork の PR は同じ名前の Issue に触れるので対象外
 - head ブランチの名前の末尾が `/<番号>`（pecot のタスクのブランチの形）。2 ブランチのモードのリリースの PR は head が開発ブランチ（例: `develop`）なので、片付けの対象から外れる
 
 token の変数がそろっていないときは、`finish` も飛びます。
@@ -77,19 +77,19 @@ token の変数がそろっていないときは、`finish` も飛びます。
 
 `finish` は、実行の `GITHUB_TOKEN` を使います。job の権限は `contents: read`・`issues: write`・`pull-requests: read` で、Issue のクローズに要る分だけです。
 
-- ボードの GitHub App と PAT の権限は、今のままで足りる
+- ボードの GitHub App と PAT の権限は今のままで足りる
 - workflow 全体の権限は `contents: read` のまま。`finish` の job だけが広げる
 - `finish` は concurrency の group の外で動く。マージの直後に続く `issues` の実行に、片付けを取り消されないようにするため
 - `finish` が失敗しても、`sync` は動く
 
 ## ボードに複数のリポジトリがあるとき
 
-契機が拾うのは、テンプレートを置いたリポの PR と Issue だけです。ほかのリポの変化は、そのリポにテンプレートを置くか、`schedule` で補います。
+契機が拾うのは、テンプレートを置いたリポの PR と Issue だけです。ほかのリポの変化はそのリポにテンプレートを置くか、`schedule` で補います。
 
 - 全部のリポにテンプレートを置く
 - 1 つのリポに置き、ほかのリポの変化は `schedule` で補う
 
-設定の JSON は、テンプレートを置くリポごとに置きます。
+設定の JSON はテンプレートを置くリポごとに置きます。
 
 ## 設定の JSON を既定ブランチに置く
 
@@ -123,8 +123,8 @@ Actions の checkout には `.active` が入りません。`.pecot/config/projec
 - リポの variable `PECOT_BOARD_SYNC_USE_PAT` に `true` を置く
 - リポの secret `PECOT_BOARD_SYNC_TOKEN` に PAT を置く
 
-この 2 つの場面では、classic PAT を使います。
-fine-grained PAT は、個人のアカウントの Projects を扱えず、持ち主の違うリポとボードをまたげません（GitHub の [personal access token の文書](https://docs.github.com/en/authentication/keeping-your-account-and-data-secure/managing-your-personal-access-tokens)）。
+この 2 つの場面では classic PAT を使います。
+fine-grained PAT は個人のアカウントの Projects を扱えず、持ち主の違うリポとボードをまたげません（GitHub の [personal access token の文書](https://docs.github.com/en/authentication/keeping-your-account-and-data-secure/managing-your-personal-access-tokens)）。
 ボードとリポが同じ組織なら、PAT より GitHub App を使います。
 
 ## 実行の結果
@@ -136,12 +136,12 @@ fine-grained PAT は、個人のアカウントの Projects を扱えず、持�
 テンプレートの `schedule` はコメントです。使うときは、コメントを外して cron の間隔を選びます。
 
 - `schedule` で、画面での blocked by の付け外しと、カードの手での移動も拾える
-- private のリポでは、1 回の実行が切り上げで 1 分と数えられる。毎時の実行は、月で約 720 回
+- private のリポでは、1 回の実行が切り上げで 1 分と数えられる。毎時の実行は月で約 720 回
 - 料金は GitHub の Actions の料金のページで確かめる
 
 ### GraphQL の点数
 
-1 回の実行で使う点数は、ボードの大きさで決まります。GitHub の点数の計算法でクエリを数えると、上限は次の式です。
+1 回の実行で使う点数はボードの大きさで決まります。GitHub の点数の計算法でクエリを数えると、上限は次の式です。
 
 `4 × ⌈N / 100⌉ + R + W + S`
 

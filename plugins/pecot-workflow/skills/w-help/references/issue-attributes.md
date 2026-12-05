@@ -2,8 +2,8 @@
 
 Issue の機能（フィールド・担当者・マイルストーンなど）の値を、名前で設定する・変える・外すときに読む。w-ready・w-issueize・w-quick の Issue の作成でも使う。
 
-Issue には、ボードのフィールド・Issue fields・担当者・マイルストーン・Issue type・ラベルなどの機能が付く。
-どの機能も、GitHub の公式の MCP のツールで、名前で値を入れる。書く前に pecot-workflow の `issue_check` に通すと、名前と値が定義に合うかを確かめ、外れたら候補を返す。
+Issue にはボードのフィールド・Issue fields・担当者・マイルストーン・Issue type・ラベルなどの機能が付く。
+どの機能も GitHub の公式の MCP のツールで、名前で値を入れる。書く前に pecot-workflow の `issue_check` に通すと、名前と値が定義に合うかを確かめ、外れたら候補を返す。
 
 | 目的 | 使うツール |
 |---|---|
@@ -14,4 +14,4 @@ Issue には、ボードのフィールド・Issue fields・担当者・マイ�
 
 - 名前はボードや Issue fields の表示のとおりに書く。値を外すときは、`issue_fields` は `delete: true`、ボードの欄は `value` に null を書く
 - どの機能を使うかは、プロジェクトが決める。指定しなかった機能は空のままにする
-- 進行の欄と組み込みの Status は、[GitHub に公式の MCP と github-ops で書く](github-write.md) の「列を動かす」で動かす。親 Epic と前提は、起票のときのテンプレートか、[GitHub に公式の MCP と github-ops で書く](github-write.md) の「前提を付け外しする」で付ける
+- 進行の欄と組み込みの Status は、[GitHub に公式の MCP と github-ops で書く](github-write.md) の「列を動かす」で動かす。親 Epic と前提は起票のときのテンプレートか、[GitHub に公式の MCP と github-ops で書く](github-write.md) の「前提を付け外しする」で付ける

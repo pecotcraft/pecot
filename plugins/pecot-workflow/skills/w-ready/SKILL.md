@@ -19,7 +19,7 @@ Epic の AS-IS・TO-BE・GAP と現状のコンテキストをもとに、AIが�
 
 ## 手順
 
-利用者に聞く・承認を頼む手順は、決定のカードで聞く。出し方は [利用者に聞く](../w-help/references/ask-user.md) のとおりにする。
+利用者に聞く・承認を頼む手順は決定のカードで聞く。出し方は [利用者に聞く](../w-help/references/ask-user.md) のとおりにする。
 
 ### Step 1: ボードを確認する
 
@@ -54,11 +54,11 @@ Epic の GAP（AS-IS と TO-BE の状態差）と現状コンテキストをも�
 #### 前提の書き方
 
 前提は `blocked_by` に書く。1 つの前提が 1 要素で、`issue` に `owner/repo/N` を書く。
-種類は、[Issue/PR フロー基本ルール](../w-help/references/issue-flow-rules.md) の「前提（`blocked_by`）と種類」で決める。
+種類は [Issue/PR フロー基本ルール](../w-help/references/issue-flow-rules.md) の「前提（`blocked_by`）と種類」で決める。
 
 | 種類 | 条件 | 書き方 |
 |---|---|---|
-| スタック可 | 前提の変更を、手元のブランチか試験環境で動かして、実装と確認ができる | `wait` を書かない |
+| スタック可 | 前提の変更を手元のブランチか試験環境で動かして、実装と確認ができる | `wait` を書かない |
 | スタック不可 | 前提の変更が開発ブランチに入っていないと、手元のブランチと試験環境のどちらでも、実装か確認ができない | `wait: merge` と、待つ理由の 1 文の `reason` |
 
 - 前提が無ければ、`blocked_by` は `[]` のままにする
@@ -81,7 +81,7 @@ Epic の GAP（AS-IS と TO-BE の状態差）と現状コンテキストをも�
 
 #### テンプレートの記入
 
-pecot-workflow の MCP サーバの resource を読み、テンプレートのファイルを作る。resource は、タイプに応じて次から選ぶ。
+pecot-workflow の MCP サーバの resource を読み、テンプレートのファイルを作る。resource はタイプに応じて次から選ぶ。
 
 - 機能追加・改善: `pecot-template://issue/task`
 - バグ修正: `pecot-template://issue/bug`

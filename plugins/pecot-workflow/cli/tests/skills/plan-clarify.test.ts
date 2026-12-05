@@ -45,7 +45,7 @@ describe('plan-clarify.md', () => {
     await explains('「質問する」の節の記述のテストです。質問を決定のカードで 1 問ずつ聞き、次の質問は前の答えを受けてから見せると書かれていることを確認します。カードの出し方は SKILL.md から指す参照「利用者に聞く」に任せ、この節から参照を指さず、環境ごとの聞き方の分岐も無いことを確認します。')
     const body = stepSync('「質問する」の節を読む', () => section('3. 質問する'))
     stepSync('聞き方の記述があり、参照と分岐が無いことを確かめる', () => {
-      expect(body).toContain('質問は、決定のカードで 1 問ずつ聞く。次の質問は、前の答えを受けてから見せる')
+      expect(body).toContain('質問は決定のカードで 1 問ずつ聞く。次の質問は前の答えを受けてから見せる')
       for (const word of ['AskUserQuestion', 'ask_user', '地の文', 'ask-user.md']) expect(body).not.toContain(word)
     })
   })
@@ -54,7 +54,7 @@ describe('plan-clarify.md', () => {
     await explains('「質問する」の節の記述のテストです。Q と A の行は答えを受けてから書き、次の質問はその行の後に出し、計画は質問を終えてから投稿すると書かれていることを確認します。')
     const body = stepSync('「質問する」の節を読む', () => section('3. 質問する'))
     stepSync('待つ間の決まりの記述があることを確かめる', () => {
-      expect(body).toContain('Q と A の行は、答えを受けてから書く。次の質問は、前の答えの行を書いてから出す。計画は、質問を終えてから Issue に投稿する')
+      expect(body).toContain('Q と A の行は答えを受けてから書く。次の質問は前の答えの行を書いてから出す。計画は質問を終えてから Issue に投稿する')
       expect(body).toContain('重要な点が決まったとき、利用者が切り上げたとき、5 問を聞いたときに終える')
     })
   })

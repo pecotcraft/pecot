@@ -11,14 +11,14 @@ when_to_use: "巡回の通知が届いた、停止したスレッドを再開さ
 
 **スレッドと PR を読む→停止したスレッドを見つける→担当のスレッドに続きをさせる。**
 
-巡回（coordinator の会話に届く繰り返しの予定タスク）の通知が届いたときに、この手順を行う。巡回の設定・時刻の変更・停止は、利用者に頼まれたら [巡回の予定タスク](references/patrol-trigger.md) のとおり行う。
+巡回（coordinator の会話に届く繰り返しの予定タスク）の通知が届いたときに、この手順を行う。巡回の設定・時刻の変更・停止は利用者に頼まれたら [巡回の予定タスク](references/patrol-trigger.md) のとおり行う。
 
 ## 手順
 
 ### Step 1: スレッドと PR を読む
 
 `list_threads` で、Issue の作業をしているスレッドを集める。
-つないだリポごとに、開いている PR を `list_pull_requests`（`state: open`）で集め、`pull_request_read`（`get`）で `mergeable_state` を読む。`unknown` なら読み直す。PR の担当のスレッドは、ブランチの名前の末尾の Issue の番号で決める。
+つないだリポごとに、開いている PR を `list_pull_requests`（`state: open`）で集め、`pull_request_read`（`get`）で `mergeable_state` を読む。`unknown` なら読み直す。PR の担当のスレッドはブランチの名前の末尾の Issue の番号で決める。
 
 ### Step 2: 停止したスレッドを見つける
 

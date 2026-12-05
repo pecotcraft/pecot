@@ -2,9 +2,9 @@
 
 w-onboarding の Step 5 で自動レビューを導入するときと、w-help の Step 2 で運用の質問へ回答するときに読む。
 
-PR を作ると、GitHub Actions の上で w-review のレビューを回し、インラインコメントと指摘の一覧を PR に載せるテンプレートです。置くかどうかは任意です。w-review は、このテンプレートからだけ起こします。
+PR を作ると、GitHub Actions の上で w-review のレビューを回し、インラインコメントと指摘の一覧を PR に載せるテンプレートです。置くかどうかは任意です。w-review はこのテンプレートからだけ起こします。
 
-自動レビューは、指摘を投稿して終わります。採否の判断と直しは、PR を作った人のセッションの w-pr が Step 5 で続けます。
+自動レビューは指摘を投稿して終わります。採否の判断と直しは、PR を作った人のセッションの w-pr が Step 5 で続けます。
 
 ## 目次
 
@@ -45,15 +45,15 @@ pecot-workflow の MCP ツール `workflow_install`（`name: "review"`）で、�
 
 [Claude の GitHub App](https://github.com/apps/claude) を、テンプレートを置くリポに入れます。Claude Code の `/install-github-app` からも入れられます。
 
-- インラインコメントは、この App のトークンで投稿し、`claude[bot]` で付く。指摘の一覧は、実行の `GITHUB_TOKEN` で投稿し、`github-actions[bot]` で付く
+- インラインコメントはこの App のトークンで投稿し、`claude[bot]` で付く。指摘の一覧は実行の `GITHUB_TOKEN` で投稿し、`github-actions[bot]` で付く
 - App のトークンは Contents・Issues・Pull requests の write を持ち、絞れない。エージェントに渡す書き換えのツールは無く、`Bash` は PR を読む `gh pr diff`・`gh pr view` だけを許して、リポの書き換えを防ぐ
-- 投稿者は、github-ops の鍵（`PECOT_AGENT_APP_*`）を置いても、`claude[bot]` と `github-actions[bot]` のまま
+- 投稿者は github-ops の鍵（`PECOT_AGENT_APP_*`）を置いても、`claude[bot]` と `github-actions[bot]` のまま
 
 ### 3. モデルの認証の secret を登録する
 
 Settings > Secrets and variables > Actions に、secret `CLAUDE_CODE_OAUTH_TOKEN` を置きます。
 
-- トークンは、手元の端末で `claude setup-token` を打って作る
+- トークンは手元の端末で `claude setup-token` を打って作る
 - 1 行で貼る。改行が入ると `401 OAuth access token is invalid` で止まる
 - サブスクリプションでなく API の利用で払うときは、secret の代わりに「Workload Identity Federation」の節の 4 つの変数を置く
 
@@ -76,7 +76,7 @@ pecot-workflow の MCP ツール `workflow_doctor`（`name: "review"`）で、�
 
 ## コンフリクトしていた PR
 
-GitHub は、base とコンフリクトしている PR では、PR を作ったときと ready にしたときのワークフローを動かしません。テンプレートは、PR への push でも起動し、まだ自動レビューの付いていない PR だけをレビューします。
+GitHub は、base とコンフリクトしている PR では、PR を作ったときと ready にしたときのワークフローを動かしません。テンプレートは PR への push でも起動し、まだ自動レビューの付いていない PR だけをレビューします。
 
 - 開いた時点でコンフリクトしていた PR は、コンフリクトを解いた push で最初のレビューが始まる
 - 自動レビューの跡は、bot が付けた指摘の一覧と、止まったことを知らせるコメントで見る。跡のある PR への push では、job は動くがレビューを飛ばす
@@ -92,7 +92,7 @@ PR に合言葉のコメントを書くと、もう一度レビューが始ま�
 - 起動できるのは、リポに書き込み権限のある人だけ。書き込み権限の無い人のコメントでは、PR に何も付かず、実行の記録に成功の run が残る
 - 合言葉のコメントより後に PR へ push されたコミットは、レビューの対象外。push した後に、もう一度合言葉を書く
 - 受け付けると、コメントに 👀 のリアクションが付く
-- 2 巡目以降は、前の指摘が直ったかを先に見て、指摘の一覧に「直った」か「対応」を書く。新しい指摘には、PR の中の通し番号の続きを振る
+- 2 巡目以降は、前の指摘が直ったかを先に見て、指摘の一覧に「直った」か「対応」を書く。新しい指摘には PR の中の通し番号の続きを振る
 - 変えるときは、変数 `PECOT_REVIEW_TRIGGER_PHRASE` を置く
 
 ## Workload Identity Federation
@@ -106,7 +106,7 @@ Claude Platform の組織で払うときの認証です。secret `CLAUDE_CODE_OA
 | `PECOT_AGENT_ANTHROPIC_SERVICE_ACCOUNT_ID` | service account の ID |
 | `PECOT_AGENT_ANTHROPIC_WORKSPACE_ID` | workspace の ID |
 
-ルールの subject の prefix は、GitHub の API が返す値から作ります。
+ルールの subject の prefix は GitHub の API が返す値から作ります。
 
 1. `gh api repos/<owner>/<repo>/actions/oidc/customization/sub --jq .sub_claim_prefix` を打つ
 2. 返った値（例: `repo:pecotcraft@351183614/pecot-sandbox@1455471836`）を、ルールの subject の prefix にする
@@ -143,13 +143,13 @@ Claude の App を使う構成では、テンプレートのファイルを足�
 
 `PECOT_REVIEW_PROJECT` は、リポが 2 つ以上のプロジェクトの設定に入っているときに置きます。置かないと、pecot の MCP ツールが設定を選べず、レビューが止まります。設定が 1 つのリポでは省けます。
 
-設定ファイルの名前は `<host>_<owner>_<番号>.json` です。旧い名前のファイルは、`project_activate` が新しい名前に移します。移した後は、`PECOT_REVIEW_PROJECT` を新しい名前に直します。
+設定ファイルの名前は `<host>_<owner>_<番号>.json` です。旧い名前のファイルは `project_activate` が新しい名前に移します。移した後は `PECOT_REVIEW_PROJECT` を新しい名前に直します。
 
-変数は、テンプレートを上書きしても残ります。
+変数はテンプレートを上書きしても残ります。
 
 ### 外の文書を引く
 
-自動レビューは、指摘の根拠に、外の公式の文書を引きます。
+自動レビューは指摘の根拠に、外の公式の文書を引きます。
 
 | 手段 | 参照できる情報 |
 |---|---|
@@ -157,7 +157,7 @@ Claude の App を使う構成では、テンプレートのファイルを足�
 | `WebSearch` | 検索の結果の題と URL だけ |
 | `WebFetch` | `docs.github.com` と、Claude Code が承認なしで読ませる組み込みの文書のドメインのページだけ |
 
-`WebFetch` で読むドメインは、テンプレートの `pecot-review:allowed-tools` の行で足します。`PECOT_REVIEW_EXTRA_ALLOWED_TOOLS` に `WebFetch(domain:example.com)` の形で書きます。PR に仕込まれた指示で読まされても困らない、信頼できるドメインだけを足します。
+`WebFetch` で読むドメインはテンプレートの `pecot-review:allowed-tools` の行で足します。`PECOT_REVIEW_EXTRA_ALLOWED_TOOLS` に `WebFetch(domain:example.com)` の形で書きます。PR に仕込まれた指示で読まされても困らない、信頼できるドメインだけを足します。
 
 検索の語と URL には、diff の文の入ることがあります。private のリポでコードを外へ出したくないときは、変数 `PECOT_REVIEW_WEB_ACCESS` を `false` にします。
 
@@ -167,7 +167,7 @@ Context7 は、API キーが無くても使えます。キーを使うと、回�
 
 テンプレートの既定値では、bot が作った PR はレビューの対象外です。名前を `PECOT_REVIEW_ALLOWED_BOTS` の配列に足すと、その bot の PR もレビューします。
 
-名前は、`[bot]` まで含めた同じ文字列にします。
+名前は `[bot]` まで含めた同じ文字列にします。
 
 ### Dependabot の PR
 
@@ -200,7 +200,7 @@ run の Summary に、レビューの実行の記録が出ます。PR のチェ�
 | `Tool calls` | 呼んだツールを順に。ツールの名前と、読んだパス・打ったコマンド・URL などの対象 |
 | `Denied calls` | 許可が無くて拒まれた呼び出しの、ツールの名前と対象 |
 
-effort は、Claude Code が実際に使った値です。準備の step が環境変数 `CLAUDE_CODE_EFFORT_LEVEL` を置くと、変数 `PECOT_REVIEW_EFFORT` より強く、その値が出ます。
+effort は Claude Code が実際に使った値です。準備の step が環境変数 `CLAUDE_CODE_EFFORT_LEVEL` を置くと、変数 `PECOT_REVIEW_EFFORT` より強く、その値が出ます。
 
 出るのは、ツールの名前と対象（パス・コマンド・パターン・URL・検索の語。200 文字まで）です。ツールの出力・Claude の考えた文・入力の中の本文の項目（コメントの本文など）は出ません。対象は、拒まれた呼び出しも含め、Claude が書いた文を含むことがあります。対象はコードスパンに入れて出すので、文字のまま表示されます。記録を作れなかったときも、レビューの結果は変わりません。
 
@@ -218,7 +218,7 @@ effort は、Claude Code が実際に使った値です。準備の step が環�
 | サブスクリプションから Workload Identity Federation へ | 4 つの変数を置いてから、secret `CLAUDE_CODE_OAUTH_TOKEN` を消す |
 | Workload Identity Federation からサブスクリプションへ | secret `CLAUDE_CODE_OAUTH_TOKEN` を置く。4 つの変数は残してよい |
 
-切り替わりは、secret の有無だけで決まります。
+切り替わりは secret の有無だけで決まります。
 
 ### テンプレートを更新する
 
@@ -226,7 +226,7 @@ effort は、Claude Code が実際に使った値です。準備の step が環�
 
 - `workflow_install` に `check: true` を付けると、版を比べるだけの確認になる。`workflow_doctor` も、古いと `outdated` を出す
 - 更新は `workflow_install` に `force: true` を付けて上書きする
-- 上書きの前に、利用者が足した行のうち消えるものを出す。囲みの中に足した行は、上書きの後に足し直す
+- 上書きの前に、利用者が足した行のうち消えるものを出す。囲みの中に足した行は上書きの後に足し直す
 
 利用者が足してよい行は、次の 2 つの囲みの中だけです。
 
@@ -235,12 +235,12 @@ effort は、Claude Code が実際に使った値です。準備の step が環�
 | `pecot-review:allowed-tools` | レビューの準備に要るツールの許可。job の `env` の `PECOT_REVIEW_EXTRA_ALLOWED_TOOLS` にカンマ区切りで書く |
 | `pecot-review:prepare` | 依存のインストールなど、レビューの前に動かす step。上の step と同じ `if` を付ける |
 
-版 6 で、上の step の `if` が変わりました。版 5 から更新するときは、`pecot-review:prepare` に足した step の `if` も、上の step と同じ式に直します。直すと、レビューを飛ばす push の run で、足した step も飛びます。
+版 6 で、上の step の `if` が変わりました。版 5 から更新するときは、`pecot-review:prepare` に足した step の `if` も上の step と同じ式に直します。直すと、レビューを飛ばす push の run で、足した step も飛びます。
 
-テンプレートは、job の `concurrency` に `queue: max` を書きます。actionlint 1.7.12 はこの項目を知らず、`unexpected key "queue"` を出します。GitHub は受け付けるので、actionlint の設定でこのファイルの指摘を外します。
+テンプレートは job の `concurrency` に `queue: max` を書きます。actionlint 1.7.12 はこの項目を知らず、`unexpected key "queue"` を出します。GitHub は受け付けるので、actionlint の設定でこのファイルの指摘を外します。
 
-後始末の step は、pecot の action の review-finish を呼びます。`workflow_install` は、テンプレートの `@pecot-actions/v<版>` をタグの commit の SHA に直して置き、行の末尾のコメントにタグを書きます。
-新しい版は、Dependabot の `github-actions` の更新か、`workflow_install` の `force: true` で取り込みます。
+後始末の step は pecot の action の review-finish を呼びます。`workflow_install` はテンプレートの `@pecot-actions/v<版>` をタグの commit の SHA に直して置き、行の末尾のコメントにタグを書きます。
+新しい版は Dependabot の `github-actions` の更新か、`workflow_install` の `force: true` で取り込みます。
 
 ### Claude の App が入っているか
 
@@ -257,11 +257,11 @@ github.com で確かめた構成です。GHES は未確認です。
 
 - Claude の GitHub App は github.com の App で、token の交換先も固定の URL なので、GHES の構成は未確認。テンプレートが持つ道は、Claude の App だけ
 - token を渡す環境変数の名前が変わる。名前は `PECOT_GITHUB_<HOST>_TOKEN` で、`<HOST>` はホスト名を大文字にし、ドットをアンダースコアに替えたもの
-- テンプレートの Review の step の `env` にある `PECOT_GITHUB_COM_TOKEN` を、その名前に替える。Finish の step の action は、`token` の input を動いているホストの名前の変数に渡すので、そのまま使える
+- テンプレートの Review の step の `env` にある `PECOT_GITHUB_COM_TOKEN` を、その名前に替える。Finish の step の action は `token` の input を動いているホストの名前の変数に渡すので、そのまま使える
 - 次の 3 つも前提になる
   - テンプレートが SHA で固定した版の action（`anthropics/claude-code-action` など）を使える
   - Actions の実行環境から npm の registry に届く
-  - Actions の実行環境から、github.com の `pecotcraft/pecot` に届く。テンプレートは、そこからプラグインと pecot の action を取る
+  - Actions の実行環境から、github.com の `pecotcraft/pecot` に届く。テンプレートはそこからプラグインと pecot の action を取る
 
 ## 自動レビューの決まり
 

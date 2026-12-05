@@ -2,7 +2,7 @@
 
 w-pr の Step 3 や w-onboarding の Step 2・4 などで、公式の MCP に書く手が無い操作を github-ops で書くときに読む。
 
-公式の MCP に書く手が無い操作は、導入先のリポの `pecot-github-ops.yml` が 1 つずつ行う。スキルは、公式の MCP の Actions のツールで起動し、job のログから結果を読んで先へ進む。
+公式の MCP に書く手が無い操作は、導入先のリポの `pecot-github-ops.yml` が 1 つずつ行う。スキルは公式の MCP の Actions のツールで起動し、job のログから結果を読んで先へ進む。
 
 | operation | 使う場面 | 事前のチェック |
 |---|---|---|

@@ -38,7 +38,7 @@ describe('手順', () => {
         '### Step 4: 着手のカードを出す',
         '### Step 5: 承認された Issue のスレッドを立てる',
       ])
-      expect(text).toContain('もう出したかどうかは、Step 2 で読むプロジェクトのチャットで判断する')
+      expect(text).toContain('もう出したかどうかは Step 2 で読むプロジェクトのチャットで判断する')
     })
   })
 
@@ -179,7 +179,7 @@ describe('準備の確認', () => {
     })
     await step('伝え方と文があることを確かめる', () => {
       expect(setup).toContain('返事の中で下の文と直し方を伝える')
-      expect(setup).toContain('伝える文は、チャットの coordinator の返事にまだ無い文だけにする')
+      expect(setup).toContain('伝える文はチャットの coordinator の返事にまだ無い文だけにする')
       expect(setup).toContain('`<owner/repo>に pecot-github-ops.yml がありません`')
       expect(setup).toContain('`pecot-c <最新の版>が出ています`')
     })

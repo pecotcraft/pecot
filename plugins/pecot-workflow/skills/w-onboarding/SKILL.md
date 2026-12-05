@@ -12,7 +12,7 @@ when_to_use: "pecot を新しいプロジェクトで使い始めたい、ボー
 
 新しいプロジェクトへ pecot を導入する場面で使う。ボードと設定ファイルを用意し、現在のリポジトリを登録したら終わる。別のリポを足すときは、足すリポでこのスキルを動かす。
 
-前提: GitHub の公式の MCP サーバが、書き込みのできる形でつながっている。つなぎ方は [公式の MCP をつなぐ](../w-help/references/official-mcp.md) にある。
+前提: GitHub の公式の MCP サーバが書き込みのできる形でつながっている。つなぎ方は [公式の MCP をつなぐ](../w-help/references/official-mcp.md) にある。
 
 利用者に聞く・承認を頼む・返事を待つ手順は、決定のカードで聞く。出し方は [利用者に聞く](../w-help/references/ask-user.md) のとおりにする。
 
@@ -27,7 +27,7 @@ when_to_use: "pecot を新しいプロジェクトで使い始めたい、ボー
 3. GitHub 上に pecot の欄を持つボードあり → そのボードを有効にする → Step 3 へ
 4. どれもない → Step 2 へ
 
-最初のチェックには、pecot-workflow の MCP ツール `project_list` を使う。
+最初のチェックには pecot-workflow の MCP ツール `project_list` を使う。
 有効にしたら、[既存設定検出の詳細](references/existing-config-detection.md) の「ボードのレーンの確認」を行ってから Step 3 へ進む。
 
 ### Step 2: プロジェクト新規作成
@@ -36,8 +36,8 @@ when_to_use: "pecot を新しいプロジェクトで使い始めたい、ボー
 
 続けて、決定のカードでボードを分ける領域（`lanes` の値）を決める。推奨の値と「言葉で答える」を選択肢にする。
 
-- 値は、作業を分けたい単位（プラグイン・チーム・サービスなど）にする
-- 候補は、現在のリポジトリのディレクトリの分け方（`plugins/` `packages/` `services/` などの下の名前）から挙げる
+- 値は作業を分けたい単位（プラグイン・チーム・サービスなど）にする
+- 候補は現在のリポジトリのディレクトリの分け方（`plugins/` `packages/` `services/` などの下の名前）から挙げる
 - GitHub の画面に出るので、英語の名前にする
 
 #### ボードを作る
@@ -54,14 +54,14 @@ when_to_use: "pecot を新しいプロジェクトで使い始めたい、ボー
 1. 現在のリポジトリに `pecot-github-ops.yml` があるかを、pecot-workflow の MCP ツール `workflow_doctor`（`name: "github-ops"`）で見る
    - 無ければ、`workflow_install`（`name: "github-ops"`）で置く。App の variable と secret の登録と、既定のブランチへの取り込みを利用者に頼む
      - 頼んだ後、決定のカードで終えたかを聞いて待つ（選択肢例: 終えた・後で行う）
-     - 要るものは、テンプレートの先頭のコメントと [github-ops で書く](../w-help/references/github-ops.md) にある
+     - 要るものはテンプレートの先頭のコメントと [github-ops で書く](../w-help/references/github-ops.md) にある
    - github-ops が扱うのは、リポと同じ組織のボードだけになる。個人のアカウントのボードは、3 の `problems` に挙がった欄と選択肢を、利用者に GitHub の画面で足してもらう
 2. `projects_list`（`list_project_fields`）で、ボードの欄を読む
 3. `project_check` に、`method: "fields"`・`owner`・`project`（ボードの番号）・`lanes` と、読んだ欄（`reads.fields`）を渡す
    - `problems` に挙がった欄と選択肢を、github-ops の `project-fields` の `changes` の形で組み立て、`changes` に入れて通し直す。`problems` が空になるまで繰り返す
-   - `deletable` の欄は、決定のカードで消すかを聞き、消すと決まったときだけ `changes` に入れる。消すと、その欄の値がすべてのカードから消える
+   - `deletable` の欄は決定のカードで消すかを聞き、消すと決まったときだけ `changes` に入れる。消すと、その欄の値がすべてのカードから消える
 4. github-ops の `project-fields` を、`params` に `project` と、通した `changes` を入れて起動する
-5. `lanes` を決めたときは、github-ops の `project-view` を、`params` を次の形にして起動する。結果の `url` を Step 4 で示す
+5. `lanes` を決めたときは github-ops の `project-view` を、`params` を次の形にして起動する。結果の `url` を Step 4 で示す
 
    ```text
    {"project": <ボードの番号>, "name": "Lanes", "column": "pecot-status", "row": "pecot-lane"}
@@ -71,7 +71,7 @@ when_to_use: "pecot を新しいプロジェクトで使い始めたい、ボー
 
 ### Step 3: Epic 集約リポジトリの設定（任意）
 
-マルチリポ運用では、Epic を 1 つの集約リポジトリに集約する。集約リポジトリを設定すると、w-backlog が Epic をそのリポに作る。pecot-workflow の MCP ツール `issue_check` は、Epic を集約リポジトリの外に作ろうとすると警告する。
+マルチリポ運用では Epic を 1 つの集約リポジトリに集約する。集約リポジトリを設定すると、w-backlog が Epic をそのリポに作る。pecot-workflow の MCP ツール `issue_check` は、Epic を集約リポジトリの外に作ろうとすると警告する。
 未設定のときは、Epic の作成のたびに作成先のリポを決める。既存 Epic の移送を避けるため、このスキルで設定する。
 
 次の順に進める。
@@ -105,7 +105,7 @@ pecot-workflow の MCP ツール `project_get` を `key` を省いて呼び、`r
 `projects_list`（`list_project_fields`）でボードの欄を読み直し、`project_check`（`method: "fields"`）に渡す。`problems` が空なら、ボードに pecot の欄がそろっている。
 
 設定ファイルからボード URL を取得してユーザーに提示し、ブックマークを促す。
-URL は、このスキルの base directory にある `scripts/board-url.cjs` を、現在のリポジトリで動かして得る。出力の 1 行が URL。
+URL はこのスキルの base directory にある `scripts/board-url.cjs` を、現在のリポジトリで動かして得る。出力の 1 行が URL。
 
 ```bash
 node <このスキルの base directory>/scripts/board-url.cjs
@@ -113,7 +113,7 @@ node <このスキルの base directory>/scripts/board-url.cjs
 
 Step 2 で `Lanes` のビューを作ったときは、`project-view` の結果の `url` を示し、領域ごとのレーンで見られることを伝える。
 
-head ブランチの削除は、GitHub の「head ブランチを自動で消す」の設定に任せる。
+head ブランチの削除は GitHub の「head ブランチを自動で消す」の設定に任せる。
 
 1. github-ops の `repo-settings` を起動し、結果の `delete_branch_on_merge` を読む。読むのは、現在のリポジトリの設定だけになる
 2. `false` なら、利用者に設定を頼む。手順は次のとおり
@@ -167,7 +167,7 @@ PR を作ると GitHub Actions の上で w-review のレビューを回すワー
    - Step 2 で作った設定ファイル（`.pecot/config/projects/` の下）がまだコミットされていなければ、同じ PR に入れる
    - [PR を作る・書き換える](../w-help/references/github-write.md#pr-を作る書き換える) の手順で、`pr_check` に通してから `create_pull_request` で作る
    - 紐づく Issue は無いので、本文の末尾の `Closes #` の行を消す
-   - 本文には、置き直したテンプレートの名前と、npx の行が pecot の action の呼び出しに替わったことを書く
+   - 本文には置き直したテンプレートの名前と、npx の行が pecot の action の呼び出しに替わったことを書く
 
 6. PR の URL を示し、GitHub の画面でマージすると新しいテンプレートで動くことを添えて、Step 7 へ進む
 

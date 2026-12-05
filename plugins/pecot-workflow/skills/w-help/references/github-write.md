@@ -14,8 +14,8 @@ w-quick・w-active・w-pr・w-ready・w-issueize・w-backlog・w-breakdown・w-o
 - [PR をマージする](#pr-をマージする)
 - [ボードを作る](#ボードを作る)
 
-スキルは、GitHub の公式の MCP のツールで読み書きする。書く前に、pecot-workflow のチェックのツールに通す。
-チェックのツールは、書く手に渡すのと同じ値と、公式の MCP で読んだ結果（`reads`）を受け、pecot の決まりに合うかを返す。`problems` が空なら、同じ値をそのまま書く手に渡す。
+スキルは GitHub の公式の MCP のツールで読み書きする。書く前に、pecot-workflow のチェックのツールに通す。
+チェックのツールは書く手に渡すのと同じ値と、公式の MCP で読んだ結果（`reads`）を受け、pecot の決まりに合うかを返す。`problems` が空なら、同じ値をそのまま書く手に渡す。
 公式の MCP に書く手が無い操作は、`pecot-github-ops.yml` の operation で書く。起動と結果の読み方は [github-ops で書く](github-ops.md) にある。
 
 | 書くもの | 事前のチェック | 書き込み手段 |
@@ -35,12 +35,12 @@ w-quick・w-active・w-pr・w-ready・w-issueize・w-backlog・w-breakdown・w-o
 | ボードのフィールド | `project_check`（`fields`） | github-ops の `project-fields` |
 | ボードのビューとリポジトリのリンク | — | github-ops の `project-view`・`project-link` |
 
-公式のツールは、つなぎ先（claude.ai のコネクタ・手元の MCP サーバ・Actions のテンプレートのサーバ）で接続の名前が違っても、ツール名で指す。
+公式のツールはつなぎ先（claude.ai のコネクタ・手元の MCP サーバ・Actions のテンプレートのサーバ）で接続の名前が違っても、ツール名で指す。
 公式のツールが無い、または読み取りだけのときは、書かずに止める。利用者に、GitHub の公式の MCP サーバを書き込みのできる形でつなぐよう伝える。つなぎ方は [公式の MCP をつなぐ](official-mcp.md) にある。
 
 ## Issue を作る
 
-1. テンプレートを読む。pecot-workflow の MCP サーバの resource `pecot-template://issue/<名前>` を `.pecot/tmp/output/` に写す。frontmatter と本文を埋める。frontmatter の鍵は、書く公式のツールの引数の名前になっている
+1. テンプレートを読む。pecot-workflow の MCP サーバの resource `pecot-template://issue/<名前>` を `.pecot/tmp/output/` に写す。frontmatter と本文を埋める。frontmatter の鍵は書く公式のツールの引数の名前になっている
 2. 決まりに要るものを読む。書く値に関わるものだけを読む
 
    | 取得する情報 | 公式のツール |
@@ -59,7 +59,7 @@ w-quick・w-active・w-pr・w-ready・w-issueize・w-backlog・w-breakdown・w-o
    2. `issue_fields` があったときだけ、`sub_issue_write`（`add`）で親に付ける。`sub_issue_id` は、`issue_write` の結果の `issue.id`
    3. `blocked_by` の前提ごとに、`issue_dependency_write`（`add`・`type: blocked_by`）
    4. `projects_write` の `add_project_item` でボードに足し、`project_fields` を 1 つずつ `update_project_item` で書く
-5. 担当を書いたときは、`issue_read`（`get`）で担当が残ったかを確かめる。残らなかった人は、利用者に伝える
+5. 担当を書いたときは、`issue_read`（`get`）で担当が残ったかを確かめる。残らなかった人は利用者に伝える
 
 一括で作るとき（w-issueize）は、全部の Issue を 1 回の `issue_check` に通してから、1 件ずつ書く。書いた Issue の番号で、後の Issue の本文の `{{issue:<key>}}` と `blocked_by` の key を置き換えてから書く。
 
@@ -101,7 +101,7 @@ Issue につないだブランチを作り、手元に作業を記録し、カ�
    - `branch` は、`feat/` などの接頭辞と短い英語のケバブケースの説明に、`/<Issue番号>` を続けた名前にする
    - セッションの git の決まりが push 先のブランチを決めているときは、接頭辞と説明の代わりに、push 先の名前に `/<Issue番号>` を続けて `branch` にする
      - 例: プロジェクトのスレッドの push 先が `claude/project-thread-xnr2k9` なら、`claude/project-thread-xnr2k9/928`
-     - push 先の名前そのもののブランチは、作る・push する対象にしない
+     - push 先の名前そのもののブランチは作る・push する対象にしない
      - 手元の push 先の名前のブランチに base からの commit が無ければ、`git switch --detach` で出てから消し、紐づくブランチへ切り替える
      - 手元の push 先の名前のブランチに base からの commit があるか、remote にそのブランチがあれば、利用者に示して止まる
    - `base` は、まず省いて通す。`problems` の `base` の項目の `candidates` を `base` にして通し直す。前提の上にスタックするときは前提のブランチ、ほかは開発ブランチになる
@@ -111,9 +111,9 @@ Issue につないだブランチを作り、手元に作業を記録し、カ�
    - `reads.pull_requests` に、今のブランチの PR を `list_pull_requests`（`head` に `<owner>:<今のブランチ>`、`state: all`）で読んで渡す。前にマージされた PR の片付けが残っていれば、結果の `leftovers` に出る
 5. [列を動かす](#列を動かす) の手順で、カードを `Active` へ動かす
 
-commit と push は、Issue に紐づくブランチで行う。
-セッションの git の決まりが、明示の許可なしにほかのブランチへ push しないよう求めるときは、利用者の承認をその許可にする。
-push は、承認を取ってから行う。w-active・w-quick は計画の Notes に push するブランチを書き、計画の承認を許可にする。
+commit と push は Issue に紐づくブランチで行う。
+セッションの git の決まりが明示の許可なしにほかのブランチへ push しないよう求めるときは、利用者の承認をその許可にする。
+push は承認を取ってから行う。w-active・w-quick は計画の Notes に push するブランチを書き、計画の承認を許可にする。
 
 ## PR を作る・書き換える
 
@@ -123,17 +123,17 @@ push は、承認を取ってから行う。w-active・w-quick は計画の Note
    - 本文の末尾の `Closes #` に、作業中の Issue の番号を書く
 2. 決まりに要るものを読む
    - head のブランチ名の末尾の番号の Issue を `issue_read`（`get`）で読む
-   - スタックしたブランチでは、親のブランチの PR を `list_pull_requests`（`head` に `<owner>:<base>`、`state: all`）で読む
+   - スタックしたブランチでは親のブランチの PR を `list_pull_requests`（`head` に `<owner>:<base>`、`state: all`）で読む
 3. `pr_check` に `method: create` で、frontmatter の値・本文（`body`）・読んだ結果（`reads`）を渡す。外れた項目が返ったら、直して通し直す
-   - `base-mismatch` には、`candidates` のブランチに直す
+   - `base-mismatch` には `candidates` のブランチに直す
    - 親の PR が開いていないと返ったら、利用者に示して止まる
    - `head-issue` が返ったら、利用者に示して止まる
      - 作業の記録（`session_start` が書き、`session_finish` が消す）がある作業ツリーでは、`/<Issue番号>` で終わらない head から PR を作れない
 4. 通した値から `template` と `screenshot` を除いて、`create_pull_request` に渡す
-5. スタックしたブランチでは、github-ops の `stack-register` で、作った PR（`pr`）を親の PR（`parent_pr`）のスタックに入れる
+5. スタックしたブランチでは github-ops の `stack-register` で、作った PR（`pr`）を親の PR（`parent_pr`）のスタックに入れる
 6. [列を動かす](#列を動かす) の手順で、作業の Issue のカードを `In Review` へ動かす
 
-書き換えは、`pull_request_read`（`get`）で PR を読み、`pr_check` に `method: update` で通してから、`update_pull_request` で書く。
+書き換えは `pull_request_read`（`get`）で PR を読み、`pr_check` に `method: update` で通してから、`update_pull_request` で書く。
 
 ## PR をマージする
 

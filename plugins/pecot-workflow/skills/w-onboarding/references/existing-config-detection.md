@@ -25,7 +25,7 @@ pecot-workflow の MCP ツール `project_list` を使う。
 
 このスキルの base directory にある `scripts/detect-sibling-config.cjs` を動かし、その出力の行で決める。
 作業ディレクトリは現在のリポジトリのままにし、base directory から組んだ絶対パスで打つ。
-兄弟リポジトリは、スクリプトの出力だけで調べる。
+兄弟リポジトリはスクリプトの出力だけで調べる。
 
 ```bash
 node <このスキルの base directory>/scripts/detect-sibling-config.cjs

@@ -2,7 +2,7 @@
 
 PR のマージ方法の質問へ回答するときと、develop → release の PR をマージするときに読む。
 
-マージ方法は、ブランチモードで決まる。リポのブランチモードは、pecot-workflow の MCP ツール `project_get` を `key` を省いて呼んだ結果で判定する。
+マージ方法はブランチモードで決まる。リポのブランチモードは pecot-workflow の MCP ツール `project_get` を `key` を省いて呼んだ結果で判定する。
 `repositories` のうち対象リポの要素で、`develop_branch` と `release_branch` を比べる。
 異なれば2ブランチ、同じ（両方 `main`）なら単一ブランチになる。
 表の `session_finish` は pecot-workflow の MCP ツール、`merge_pull_request` は GitHub の公式の MCP のツールの名前。feature PR のマージは GitHub の画面で行う。

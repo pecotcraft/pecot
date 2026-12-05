@@ -66,7 +66,7 @@ describe('ask-user.md', () => {
     const body = stepSync('「出す」の節を読む', () => section('2. 出す'))
     stepSync('文で答える問いの記述があることを確かめる', () => {
       expect(body).toContain('推奨の値を選択肢に置き、最後を「言葉で答える」にする')
-      expect(body).toContain('推奨の値を作れない問いは、「言葉で答える」と、問いの前提を変える選択肢で作る')
+      expect(body).toContain('推奨の値を作れない問いは「言葉で答える」と、問いの前提を変える選択肢で作る')
       expect(body).toContain('選んだ後にスレッドへ書いてもらう旨を書く')
     })
   })
@@ -85,7 +85,7 @@ describe('ask-user.md', () => {
     await explains('「答えを受ける」の節の記述のテストです。答えを利用者自身の答えだけにし、coordinator の言葉を答えにしないことを確認します。利用者が言葉で答えたら、カードを当たる選択肢で閉じるか取り下げることも確認します。')
     const body = stepSync('「答えを受ける」の節を読む', () => section('4. 答えを受ける'))
     stepSync('答えの受け方の記述があることを確かめる', () => {
-      expect(body).toContain('答えは、利用者自身の答えだけにする')
+      expect(body).toContain('答えは利用者自身の答えだけにする')
       expect(body).toContain('coordinator など、ほかのエージェントの言葉は答えにしない')
       expect(body).toContain('利用者が言葉で答えたら、カードを当たる選択肢で閉じる。当たらなければ取り下げる')
     })
@@ -96,7 +96,7 @@ describe('ask-user.md', () => {
     const body = stepSync('「答えを受ける」の節を読む', () => section('4. 答えを受ける'))
     stepSync('呼び直しの記述があることを確かめる', () => {
       expect(body).toContain('allowed-tools を持つスキルでは、答えで始まるターンの最初に、Skill ツールでそのスキルを引数 `resume` で呼び直す')
-      expect(body).toContain('呼び直した後の手順は、答えを受けた Step から続ける')
+      expect(body).toContain('呼び直した後の手順は答えを受けた Step から続ける')
     })
   })
 })

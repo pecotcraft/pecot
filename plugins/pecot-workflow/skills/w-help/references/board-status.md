@@ -40,21 +40,21 @@
 
 ## 領域のレーン（`pecot-lane`）
 
-`pecot-lane` は、作業の領域を表す single select のフィールドです。ボードの `Lanes` のビューが、列を `pecot-status`、横のレーンを `pecot-lane` に分けて出し、着手できるタスクの無い領域を示します。
+`pecot-lane` は、作業の領域を表す single select のフィールドです。ボードの `Lanes` のビューが列を `pecot-status`、横のレーンを `pecot-lane` に分けて出し、着手できるタスクの無い領域を示します。
 
 - 値は利用者が決める。プラグイン・チーム・サービスなど、作業を分けたい単位にする。GitHub の画面に出るので、英語の名前にする
-- 値は、pecot-workflow の MCP ツール `project_check`（`fields`）の `lanes` で渡す。`lanes` を渡したときだけ、`project_check` は既存の値を残して、足りない値を `problems` に挙げる。
+- 値は pecot-workflow の MCP ツール `project_check`（`fields`）の `lanes` で渡す。`lanes` を渡したときだけ、`project_check` は既存の値を残して、足りない値を `problems` に挙げる。
   足すのは github-ops の `project-fields`（[トラブルシューティング](troubleshooting.md) の「ボードのフィールドを追加・修正する」）
-- `Lanes` のビューは、github-ops の `project-view` で作り、結果の `url` で開く。`params` は次の形にする
+- `Lanes` のビューは github-ops の `project-view` で作り、結果の `url` で開く。`params` は次の形にする
 
   ```text
   {"project": <ボードの番号>, "name": "Lanes", "column": "pecot-status", "row": "pecot-lane"}
   ```
 
-- 値の無い Issue は、ビューの「No pecot-lane」のレーンに入る
+- 値の無い Issue はビューの「No pecot-lane」のレーンに入る
 
 ## フィールドの値が無いとき
 
-`Blocked` と `Needs Attention` は、あれば使う値です。無いボードでは、pecot は列を動かさずに進みます。
+`Blocked` と `Needs Attention` はあれば使う値です。無いボードでは、pecot は列を動かさずに進みます。
 
 値を足すときは、[トラブルシューティング](troubleshooting.md) の「ボードのフィールドを追加・修正する」の手順で足す。

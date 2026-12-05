@@ -8,7 +8,7 @@ w-pr の Step 3 で、PR の本文に収まらないログと、結果のスク�
 
 1. ログを `<details>` で包んだファイルを作る。1 件のコメントも 65,536 文字までなので、超えるならファイルを分ける
 2. ファイルごとに、pecot-workflow の MCP ツール `issue_comment_check` に `method: add` で通す。通ったら、公式の MCP の `add_issue_comment` で PR に書く。`issue_number` は PR の番号にする。結果のコメントの URL を控える
-3. Verified の CUJ の節に、控えたコメントへのリンクを足す。PR の本文の書き換えは、[GitHub に公式の MCP と github-ops で書く](../../w-help/references/github-write.md) の「PR を作る・書き換える」に従う
+3. Verified の CUJ の節に、控えたコメントへのリンクを足す。PR の本文の書き換えは [GitHub に公式の MCP と github-ops で書く](../../w-help/references/github-write.md) の「PR を作る・書き換える」に従う
 
 ## スクリーンショット
 
@@ -24,8 +24,8 @@ Summary に画像があるときは、`screenshot` を空にする。画像と�
 
 撮り方は次のとおり。
 
-1. Markdown は、下の「Markdown を描く」の手順で、GitHub と同じ HTML の下見のページにする
-2. CLI の出力は、打ったコマンドと出力を ```` ```console ```` のフェンスで囲み、同じ手順で描画する
+1. Markdown は下の「Markdown を描く」の手順で、GitHub と同じ HTML の下見のページにする
+2. CLI の出力は打ったコマンドと出力を ```` ```console ```` のフェンスで囲み、同じ手順で描画する
 3. 下の配信のスクリプトで、`.pecot/work/<Issue番号>` を起点に静的配信を立てる。
    Playwright MCP は初期設定で `file://` を開けないので、http で配信する。
    background で立てる（Claude Code は Bash の background 実行、GitHub Copilot CLI は非同期の実行）。撮り終えたら止める
@@ -36,7 +36,7 @@ Summary に画像があるときは、`screenshot` を空にする。画像と�
 5. screenshot のツールの `filename` に相対名を渡すと、workspace root（セッションの作業ディレクトリ）を起点に解かれる。
    `.playwright-mcp/<名前>.png` を渡す。名前だけを渡すと、作業ディレクトリの直下に保存され、`git add` の対象に含まれる
 
-手順 3. の配信は、このスキルの base directory にある `scripts/serve-preview.cjs` を動かして立てる。
+手順 3. の配信はこのスキルの base directory にある `scripts/serve-preview.cjs` を動かして立てる。
 作業ディレクトリはリポのルートのままにし、base directory から組んだ絶対パスで打つ。引数は配信の起点と port。
 
 ```bash
@@ -45,7 +45,7 @@ node <このスキルの base directory>/scripts/serve-preview.cjs .pecot/work/<
 
 ### Markdown を描く
 
-Markdown は、github-ops の `markdown-render` に GitHub の描画（`POST /markdown`）で HTML にさせる。端末でもクラウドのスレッドでも、この手順だけで描く。
+Markdown は github-ops の `markdown-render` に GitHub の描画（`POST /markdown`）で HTML にさせる。端末でもクラウドのスレッドでも、この手順だけで描く。
 クラウドのスレッドでは、セッションのプロキシが `POST /markdown` を止める。GitHub での見え方と合わせるため、手元のライブラリでなく `markdown-render` で描く。
 リポに `pecot-github-ops.yml` の版 4 以上が要る。
 
@@ -67,11 +67,11 @@ Markdown は、github-ops の `markdown-render` に GitHub の描画（`POST /ma
    - 止まるのは、起動を断られた・実行が見つからない・`ok: false`・10 分で終わらない、のどれかのとき
    - 起動を断られたか実行が見つからないときは、テンプレートが無いか古い。`workflow_install` で `github-ops` を置き直すよう、利用者に伝える
 
-`pecot-render/<ID>` のブランチは、取った後も残り、次の `markdown-render` か `pr-attach` が、24 時間より古いものを消す。
+`pecot-render/<ID>` のブランチは取った後も残り、次の `markdown-render` か `pr-attach` が 24 時間より古いものを消す。
 
 ### 画像を載せる
 
-画像は、本文から `![説明](./画像のファイル名)` で参照し、PR を作った後に gh で載せる。
+画像は本文から `![説明](./画像のファイル名)` で参照し、PR を作った後に gh で載せる。
 gh v2.99.0 以上が要る。GHES のリポでは `--attach` が使えない。`screenshot` に理由を書くか、Web の画面で画像を貼る。
 
 ```bash
@@ -79,14 +79,14 @@ gh pr view <PR番号> --json body -q .body > .playwright-mcp/body.md
 gh pr edit <PR番号> --body-file .playwright-mcp/body.md --attach .playwright-mcp/<名前>.png
 ```
 
-`--attach` は画像ごとに繰り返す。パスには、screenshot のツールの結果に出たパスを使う。本文の画像のパスは、アップロード後の URL に書き換わる。
+`--attach` は画像ごとに繰り返す。パスには screenshot のツールの結果に出たパスを使う。本文の画像のパスはアップロード後の URL に書き換わる。
 gh は本文の `./<名前>.png` を body.md のディレクトリを起点に解くので、body.md は画像と同じ `.playwright-mcp/` に保存する。
 別の場所に保存すると参照が書き換わらず、画像は本文の末尾に足される。
 
 `gh pr edit` が PR を引けずに止まったときだけ、Actions に画像を載せさせる。クラウドのスレッドでは、セッションのプロキシが GraphQL を 403 で止める。
-リポに `pecot-github-ops.yml` と secret `PECOT_ATTACH_TOKEN` が要る。無いことは、起動して初めて分かる（実行が見つからない、`error.kind` が `github-auth` になる）。
+リポに `pecot-github-ops.yml` と secret `PECOT_ATTACH_TOKEN` が要る。無いことは起動して初めて分かる（実行が見つからない、`error.kind` が `github-auth` になる）。
 
-1. 次を打って画像を送り、標準出力の `id=` の ID を控える。本文の `./<名前>.png` の参照は、PR の本文に残す
+1. 次を打って画像を送り、標準出力の `id=` の ID を控える。本文の `./<名前>.png` の参照は PR の本文に残す
    - クラウドで保存した本文では、参照の先頭の `!` が落ちてリンクになる。`pr-attach` が画像の記法に戻すので、本文はそのままにする
 
    ```bash

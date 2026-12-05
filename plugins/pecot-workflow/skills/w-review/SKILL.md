@@ -27,7 +27,7 @@ diff は `gh pr diff <PR番号> --repo <owner/repo>` で読む。長い diff が
 
 PR の本文の閉じるキーワード（`Closes #N`・`Fixes #N`・`Resolves #N` など）が指す Issue だけを、PR が閉じる Issue とする。公式の MCP の `issue_read` で、それも読む。本文は `get`、コメントは `get_comments` で読む。
 
-読んだ Issue のコメントから、計画のコメントを探す。計画のコメントは、`## Plan` と `## PECOT-Workflow` の 2 つの見出しを持つ。複数あれば、新しい方を使う。Issue が複数あれば、Issue ごとに探す。
+読んだ Issue のコメントから、計画のコメントを探す。計画のコメントは `## Plan` と `## PECOT-Workflow` の 2 つの見出しを持つ。複数あれば、新しい方を使う。Issue が複数あれば、Issue ごとに探す。
 
 閉じる Issue が無いときと、計画のコメントが見つからないときは、計画と照らす手順を飛ばしてレビューを続ける。
 
@@ -42,9 +42,9 @@ gh pr view <PR番号> --repo <owner/repo> --json comments --jq '.comments[] | se
 前の `review-findings` の Disposition に並ぶ F-NN のうち、スレッドが未解決のものと、インラインでないものを、今の diff で確かめる。
 
 - F-NN ごとに、直ったか・直っていないかを決める
-- 直ったかの判断は、指摘の要旨と今のコードで行う
+- 直ったかの判断は指摘の要旨と今のコードで行う
 
-1 巡目は、この Step を飛ばす。
+1 巡目はこの Step を飛ばす。
 
 ### Step 3: diff をレビュー
 
@@ -54,9 +54,9 @@ Step 1 の情報で、main が diff をレビューする。視点・返し方�
 
 ### Step 4: 指摘の番号付けと投稿
 
-新しい指摘と、まだ番号の無い外部レビューコメントに、F-NN の続きの番号を振る。1 巡目は `F-01` から振る。2 巡目以降は、前の `review-findings` とスレッドにある最大の番号の次から振る。番号は PR の中の通し番号にし、振り直さない。
+新しい指摘と、まだ番号の無い外部レビューコメントに、F-NN の続きの番号を振る。1 巡目は `F-01` から振る。2 巡目以降は前の `review-findings` とスレッドにある最大の番号の次から振る。番号は PR の中の通し番号にし、振り直さない。
 
-投稿先は次のとおり。外部レビュアーの指摘は、`review-findings` の Disposition の表に、F-NN を元スレッドへのリンクにして並べる。
+投稿先は次のとおり。外部レビュアーの指摘は `review-findings` の Disposition の表に、F-NN を元スレッドへのリンクにして並べる。
 
 | レビューの指摘 | 投稿先 |
 |---|---|
@@ -73,14 +73,14 @@ action に同梱の MCP ツール `create_inline_comment` で、1 件ずつ投�
 
 テンプレートを取り、ガイドに従って書いて投稿する。General にはインラインにできなかった指摘だけを書く。Disposition は表にして全 F-NN を 1 行ずつ並べ、F-NN の欄をコメントへのリンクにする。指摘が 0 件でも、0 件の文言で投稿する。
 
-2 巡目以降は、Step 2 で見た前の F-NN も Disposition に並べる。
+2 巡目以降は Step 2 で見た前の F-NN も Disposition に並べる。
 
-- F-NN の欄は、前のスレッドのコメントへのリンクにする。URL は `get_review_comments` の行コメントの `html_url` から取る
-- 直ったものは、想定する方針の欄を「直った」にする
+- F-NN の欄は前のスレッドのコメントへのリンクにする。URL は `get_review_comments` の行コメントの `html_url` から取る
+- 直ったものは想定する方針の欄を「直った」にする
 - 直っていないものは「対応」にする
 
 1. pecot-workflow の MCP サーバの resource `pecot-template://comment/review-findings` を読み、ガイドを読む
 2. このワークフローにはファイルを書く許可が無いので、本文を直接書く
-3. 本文を、この PR の `owner`・`repo`・`issue_number` と一緒に、pecot-workflow の MCP ツール `issue_comment_check` に渡す。通ったら、公式の MCP の `add_issue_comment` で投稿する
+3. 本文をこの PR の `owner`・`repo`・`issue_number` と一緒に、pecot-workflow の MCP ツール `issue_comment_check` に渡す。通ったら、公式の MCP の `add_issue_comment` で投稿する
 
-投稿したら終わる。このスキルの仕事は、指摘の投稿までとする。
+投稿したら終わる。このスキルの仕事は指摘の投稿までとする。

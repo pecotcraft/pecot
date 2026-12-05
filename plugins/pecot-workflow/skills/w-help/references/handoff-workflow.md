@@ -2,7 +2,7 @@
 
 w-onboarding の Step 5 で引き継ぎを導入するときと、w-help の Step 2 で運用の質問へ回答するときに読む。
 
-PR がマージされると、GitHub Actions の上で w-handoff を回し、マージした結果を Epic と後続の Issue にコメントで書くテンプレートです。置くかどうかは任意です。w-handoff は、このテンプレートからだけ起こします。
+PR がマージされると、GitHub Actions の上で w-handoff を回し、マージした結果を Epic と後続の Issue にコメントで書くテンプレートです。置くかどうかは任意です。w-handoff はこのテンプレートからだけ起こします。
 
 ## 目次
 
@@ -33,13 +33,13 @@ PR が閉じた Issue は、PR の closing issues と、head ブランチの名�
 - pecot-workflow の MCP ツール `workflow_install` と `workflow_doctor` を呼べること
 - リポが github.com にあること。GHES は未確認
 - `.pecot/config/projects/<設定名>.json` が既定のブランチに入っていること。手順は [ボードを自動で修正するワークフロー](board-sync-workflow.md) の「設定の JSON を既定ブランチに置く」にある
-- 親 Epic・後続の Issue が、テンプレートを置くリポにあること。テンプレートの token は、そのリポにしか書けない
+- 親 Epic・後続の Issue がテンプレートを置くリポにあること。テンプレートの token はそのリポにしか書けない
 
 ## 導入
 
-認証には、[自動レビューのワークフロー](review-workflow.md) の secret・変数をそのまま使います。自動レビューを入れたリポでは、テンプレートを置くだけで動きます。
+認証には [自動レビューのワークフロー](review-workflow.md) の secret・変数をそのまま使います。自動レビューを入れたリポではテンプレートを置くだけで動きます。
 
-Claude の GitHub App は使いません。実行の `GITHUB_TOKEN` を claude-code-action に渡します。投稿者は、github-ops の鍵（`PECOT_AGENT_APP_*`）を置いても `github-actions[bot]` のままです。
+Claude の GitHub App は使いません。実行の `GITHUB_TOKEN` を claude-code-action に渡します。投稿者は github-ops の鍵（`PECOT_AGENT_APP_*`）を置いても `github-actions[bot]` のままです。
 
 ### 1. テンプレートを置く
 
@@ -86,7 +86,7 @@ merge queue がマージしたときも動きます。
 
 `id-token` は、Workload Identity Federation だけが使います。
 
-w-handoff の書き込みは、コメントだけです。コメントは、`issue_comment_check` に通してから、公式の MCP の `add_issue_comment` で投稿します。
+w-handoff の書き込みはコメントだけです。コメントは `issue_comment_check` に通してから、公式の MCP の `add_issue_comment` で投稿します。
 
 ## 運用
 
@@ -106,11 +106,11 @@ w-handoff の書き込みは、コメントだけです。コメントは、`iss
 
 ### 再実行
 
-Actions の画面で実行をやり直すと、コメントをもう一度書きます。前のコメントは残り、同じ Epic に 2 つ並びます。要らない方は、画面で消します。
+Actions の画面で実行をやり直すと、コメントをもう一度書きます。前のコメントは残り、同じ Epic に 2 つ並びます。要らない方は画面で消します。
 
 ### 実行の記録
 
-run の Summary に、使われたモデルと effort、呼んだツール、拒まれた呼び出しが出ます。出し方は、自動レビューの「実行の記録」と同じです。表の見出しは `Handoff run` です。
+run の Summary に、使われたモデルと effort、呼んだツール、拒まれた呼び出しが出ます。出し方は自動レビューの「実行の記録」と同じです。表の見出しは `Handoff run` です。
 
 ### テンプレートを更新する
 
