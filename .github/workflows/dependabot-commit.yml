@@ -99,7 +99,7 @@ jobs:
           echo "committed=true" >> "$GITHUB_OUTPUT"
 
       # App の push で起きる run は actor が App になり、Dependabot secrets を読めない。
-      # その run では plan・版・dist・雛形の差分が無く push もしないので、トークンを作らない。
+      # その run では plan・版・override・dist・雛形の差分が無く push もしないので、トークンを作らない。
       - name: Generate GitHub App token
         id: app-token
         if: ${{ github.actor == 'dependabot[bot]' && steps.commit.outputs.committed == 'true' }}
@@ -112,7 +112,7 @@ jobs:
       - name: Fail when App token is missing
         if: ${{ steps.commit.outputs.committed == 'true' && steps.app-token.outputs.token == '' }}
         env:
-          NO_TOKEN_MSG: "App のトークンが無く、plan・版・dist・雛形を push できない。PR で @dependabot recreate を打つ"
+          NO_TOKEN_MSG: "App のトークンが無く、plan・版・override・dist・雛形を push できない。PR で @dependabot recreate を打つ"
         run: |
           echo "::error::${NO_TOKEN_MSG}"
           exit 1

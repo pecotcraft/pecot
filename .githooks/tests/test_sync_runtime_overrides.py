@@ -175,20 +175,24 @@ def test_several_differing_keys_are_updated_in_one_run(repo: Path) -> None:
         assert result.stderr.count("updated: ") == 2
 
 
-@allure.title("値が同じなら unchanged を出力し、2 回目の実行でもファイルを書き込まない")
-def test_same_values_are_left_unchanged(repo: Path) -> None:
-    """override の値が 2 か所で同じ場合のテストです。`unchanged:` の 1 行を出力し、ファイルの内容と更新時刻が変わらないことを確認します。"""
-    with allure.step(
-        "同じ値の workspace・lock・runtime を置き、sync-runtime-overrides.mjs を動かす"
-    ):
-        paths = _setup(repo, _workspace("^3.5.1"), _lock("^3.5.1"), _runtime("^3.5.1"))
-        before = {name: path.stat().st_mtime_ns for name, path in paths.items()}
-        result = _run(repo)
-    with allure.step("ファイルを書き込まず、unchanged を出力したことを確かめる"):
-        assert result.returncode == 0, result.stderr
-        assert result.stderr.startswith("unchanged: ")
-        assert {name: path.stat().st_mtime_ns for name, path in paths.items()} == before
-        assert read_output(paths["workspace"]) == _workspace("^3.5.1")
+@allure.title("更新した後にもう一度動かすと、unchanged を出力し、ファイルを書き込まない")
+def test_second_run_after_update_leaves_files_unchanged(repo: Path) -> None:
+    """古い override を更新した後に、スクリプトをもう一度実行した場合のテストです。2 回目は `unchanged:` の 1 行を出力し、ファイルの内容と更新時刻が 1 回目の後から変わらないことを確認します。"""
+    with allure.step("古い値の workspace と lock を置き、sync-runtime-overrides.mjs を 1 回動かす"):
+        paths = _setup(repo, _workspace("^3.4.17"), _lock("^3.4.17"), _runtime("^3.5.1"))
+        first = _run(repo)
+        assert first.returncode == 0, first.stderr
+        assert first.stderr.startswith("updated: ")
+        contents = {name: read_output(path) for name, path in paths.items()}
+        mtimes = {name: path.stat().st_mtime_ns for name, path in paths.items()}
+    with allure.step("sync-runtime-overrides.mjs をもう一度動かす"):
+        second = _run(repo)
+    with allure.step("2 回目はファイルを書き込まず、unchanged を出力したことを確かめる"):
+        assert second.returncode == 0, second.stderr
+        assert second.stderr.startswith("unchanged: ")
+        assert {name: path.stat().st_mtime_ns for name, path in paths.items()} == mtimes
+        assert {name: read_output(path) for name, path in paths.items()} == contents
+        assert contents["workspace"] == _workspace("^3.5.1")
 
 
 @allure.title("{case} のとき、エラーで止まり、どのファイルも変更しない")
@@ -206,6 +210,13 @@ def test_same_values_are_left_unchanged(repo: Path) -> None:
             "^x.y.z でない値が食い違う",
             _workspace("^3.5.1"),
             _lock("^3.5.1"),
+            _runtime("^3.5.1", puppeteer="npm:puppeteer-core@25.17.0"),
+            "puppeteer override differs and is not in ^x.y.z form",
+        ),
+        (
+            "更新できるキーと、そろえられないキーが両方ある",
+            _workspace("^3.4.17"),
+            _lock("^3.4.17"),
             _runtime("^3.5.1", puppeteer="npm:puppeteer-core@25.17.0"),
             "puppeteer override differs and is not in ^x.y.z form",
         ),
