@@ -374,3 +374,41 @@ def test_commit_workflow_stops_before_image_when_app_token_is_missing() -> None:
         assert _step_index(steps, "Fail when App token is missing") < _step_index(
             steps, "Log in to GHCR"
         )
+
+
+@allure.title("dependabot-commit.yml は、依存の導入と pnpm の実行より前に override をそろえる")
+def test_commit_workflow_syncs_runtime_overrides_before_pnpm_runs() -> None:
+    """`dependabot-commit.yml` の、override をそろえる step のテストです。`sync-runtime-overrides.mjs` を実行し、`pnpm` を実行するどの step よりも前にあり、`continue-on-error` を持つことを確認します。"""
+    with allure.step("override をそろえる step と、pnpm を実行する step を読む"):
+        steps = _commit_steps()
+        sync = _step(steps, "Sync runtime overrides")
+        first_pnpm = next(i for i, s in enumerate(steps) if "pnpm" in s.get("run", ""))
+
+    with allure.step("pnpm より前で、実在するスクリプトを失敗を許して動かすことを確かめる"):
+        assert sync["run"] == "node .githooks/scripts/sync-runtime-overrides.mjs"
+        assert (_REPO_ROOT / ".githooks/scripts/sync-runtime-overrides.mjs").is_file()
+        assert sync["continue-on-error"] is True
+        assert _step_index(steps, "Sync runtime overrides") < first_pnpm
+        assert _step_index(steps, "Sync runtime overrides") < _step_index(
+            steps, "Install dependencies"
+        )
+
+
+@allure.title(
+    "dependabot-commit.yml は、そろえた override をコミットし、そろえられなければ push の後に失敗する"
+)
+def test_commit_workflow_commits_overrides_and_fails_after_push_when_not_synced() -> None:
+    """`dependabot-commit.yml` の、override をそろえた結果の扱いのテストです。`pnpm-workspace.yaml` と `pnpm-lock.yaml` をコミットに加えることと、そろえられない場合に push の後の step が job を失敗にすることを確認します。"""
+    with allure.step("コミットの step と、失敗の step を読む"):
+        steps = _commit_steps()
+        sync = _step(steps, "Sync runtime overrides")
+        run = _step(steps, "Commit generated files")["run"]
+        fail = _step(steps, "Fail when runtime overrides were not synced")
+
+    with allure.step("2 つのファイルを add し、push の後で失敗させることを確かめる"):
+        assert "pnpm-workspace.yaml pnpm-lock.yaml" in run
+        assert f"steps.{sync['id']}.outcome == 'failure'" in fail["if"]
+        assert _step_index(steps, "Push generated files") < _step_index(
+            steps, "Fail when runtime overrides were not synced"
+        )
+        assert "exit 1" in fail["run"]
