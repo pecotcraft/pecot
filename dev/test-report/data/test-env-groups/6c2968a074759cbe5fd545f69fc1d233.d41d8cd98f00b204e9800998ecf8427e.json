@@ -1,0 +1,1 @@
+{"id":"6c2968a074759cbe5fd545f69fc1d233.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/pecot-workflow-cli:tests/interface/pr.test.ts#pr_check create・update の値 開発ブランチから release_branch への PR の値を渡すと、Issue と画像の決まりを当てない","name":"開発ブランチから release_branch への PR の値を渡すと、Issue と画像の決まりを当てない","status":"passed","testResultsByEnv":{"default":"fb2ccaf0a79cc387edcc5db9b579bc28"}}

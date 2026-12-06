@@ -1,0 +1,1 @@
+{"id":"59f6cbd52132b4c595eb56c2db9f9d13.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/pecot-workflow-cli:tests/parity/scenario.test.ts#シナリオの網羅 tools.ts の 5 個のツールの名前が、本番の登録（TOOLS）から reads を受けるツールを除いた名前と同じ順で一致する","name":"tools.ts の 5 個のツールの名前が、本番の登録（TOOLS）から reads を受けるツールを除いた名前と同じ順で一致する","status":"passed","testResultsByEnv":{"default":"02bbfdded98035c88cfbb4e46e2691aa"}}

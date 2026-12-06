@@ -1,0 +1,17 @@
+{
+  "content": [
+    {
+      "type": "text",
+      "text": "invalid input: reads.label: Unrecognized keys: \"name\", \"color\", \"description\""
+    },
+    {
+      "type": "text",
+      "text": "{\"kind\":\"invalid-input\",\"detail\":\"invalid input: reads.label: Unrecognized keys: \\\"name\\\", \\\"color\\\", \\\"description\\\"\"}"
+    }
+  ],
+  "structuredContent": {
+    "kind": "invalid-input",
+    "detail": "invalid input: reads.label: Unrecognized keys: \"name\", \"color\", \"description\""
+  },
+  "isError": true
+}

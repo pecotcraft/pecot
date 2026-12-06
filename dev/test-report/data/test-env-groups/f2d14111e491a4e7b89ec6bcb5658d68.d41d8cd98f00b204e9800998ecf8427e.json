@@ -1,0 +1,1 @@
+{"id":"f2d14111e491a4e7b89ec6bcb5658d68.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/pecotv-cli:tests/unit/commands/slide-create.test.ts#slide create の失敗 pnpm install などの失敗は、theme-install として、取得側の文言をそのまま返す","name":"pnpm install などの失敗は、theme-install として、取得側の文言をそのまま返す","status":"passed","testResultsByEnv":{"default":"d348fb7aeb9a4aa2bfab5bf44df124ad"}}

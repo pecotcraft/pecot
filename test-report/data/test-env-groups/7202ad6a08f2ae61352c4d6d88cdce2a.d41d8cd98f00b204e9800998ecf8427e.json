@@ -1,0 +1,1 @@
+{"id":"7202ad6a08f2ae61352c4d6d88cdce2a.d41d8cd98f00b204e9800998ecf8427e","fullName":"pecot:.nx/nx-release/tests/dependabot-plans.test.mjs#uv の indirect は、プロジェクトの本番の依存から届くときだけ作る。dev からだけなら「開発用」","name":"uv の indirect は、プロジェクトの本番の依存から届くときだけ作る。dev からだけなら「開発用」","status":"passed","testResultsByEnv":{"default":"3251f4f2b941ae603167d3403e3f91ce"}}

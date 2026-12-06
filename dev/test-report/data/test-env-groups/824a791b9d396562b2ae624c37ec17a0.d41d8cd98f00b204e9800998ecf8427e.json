@@ -1,0 +1,1 @@
+{"id":"824a791b9d396562b2ae624c37ec17a0.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/textlint-rule-preset-ja-writing:tests/knp.test.ts#parseKnp 文ごとに、基本句の係り先・素性・表層・内容語の長さ・形態素を読み、ERROR の文と基本句の無い文を除く","name":"文ごとに、基本句の係り先・素性・表層・内容語の長さ・形態素を読み、ERROR の文と基本句の無い文を除く","status":"passed","testResultsByEnv":{"default":"bd064041e3f7cece5ce5b42c84dbc284"}}

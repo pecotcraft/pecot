@@ -1,0 +1,1 @@
+{"id":"fb66348e8fd2b1c3eb85d8e3251b6f7d.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/pecot-actions:tests/templates.test.ts#sync-template-pins 写しの中で同じ action の版が割れていたら止まる","name":"写しの中で同じ action の版が割れていたら止まる","status":"passed","testResultsByEnv":{"default":"a30404b51a102303d596145667fb0e7b"}}

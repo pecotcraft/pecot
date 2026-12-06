@@ -1,0 +1,1 @@
+{"id":"c267e53888789ee77cafee5b16f73241.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/workflow-core-src:tests/direct-hint-lint.test.ts#案内の文字列を止める lint グループ worktree の案内を書くと、lint の違反になる","name":"グループ worktree の案内を書くと、lint の違反になる","status":"passed","testResultsByEnv":{"default":"8c1ebb6a17f7db43ae52776d14aa03f7"}}

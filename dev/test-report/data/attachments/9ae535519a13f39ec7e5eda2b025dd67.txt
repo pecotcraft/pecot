@@ -1,0 +1,1 @@
+ERROR: --out-dir の親ディレクトリがありません: /tmp/bats-run-2c2IpC/test/9/no-such-parent

@@ -1,0 +1,1 @@
+{"id":"d3f204d4160a38a361be0e121fa73f93.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/pecot-workflow-cli:src/infra/tests/worktree.test.ts#filterCopyableFiles Claude Code の作る worktree の下のファイルは、除外パターンに無くても除く","name":"Claude Code の作る worktree の下のファイルは、除外パターンに無くても除く","status":"passed","testResultsByEnv":{"default":"c9b4f4e73038bf9cbe2010c98c18b1a3"}}

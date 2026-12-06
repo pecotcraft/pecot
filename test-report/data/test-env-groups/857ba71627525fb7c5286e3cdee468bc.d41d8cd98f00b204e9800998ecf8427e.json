@@ -1,0 +1,1 @@
+{"id":"857ba71627525fb7c5286e3cdee468bc.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/workflow-core-src:src/domain/tests/sections.test.ts#validateBodyStyle: コードフェンス・インラインコード・HTML コメントのマスク（#962） 改行が CRLF のフェンス の中身は、検証の対象にしない（#956）","name":"改行が CRLF のフェンス の中身は、検証の対象にしない（#956）","status":"passed","testResultsByEnv":{"default":"47542b9f5bb820208d085e8342c11831"}}

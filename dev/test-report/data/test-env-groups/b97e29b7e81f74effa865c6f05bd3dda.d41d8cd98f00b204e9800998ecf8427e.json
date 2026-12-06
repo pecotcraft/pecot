@@ -1,0 +1,1 @@
+{"id":"b97e29b7e81f74effa865c6f05bd3dda.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/pecot-actions:tests/interface/github-ops/attach.test.ts#github ops pr-attach のブランチに サブツリーがある と、gh を起こさずに invalid-input を返し、ブランチを消す","name":"pr-attach のブランチに サブツリーがある と、gh を起こさずに invalid-input を返し、ブランチを消す","status":"passed","testResultsByEnv":{"default":"79484e09b71e949788015623c111e312"}}

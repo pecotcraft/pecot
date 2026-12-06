@@ -1,0 +1,1 @@
+ERROR: --dist がディレクトリではありません: /tmp/bats-run-czgf2k/test/8/no-such-dir

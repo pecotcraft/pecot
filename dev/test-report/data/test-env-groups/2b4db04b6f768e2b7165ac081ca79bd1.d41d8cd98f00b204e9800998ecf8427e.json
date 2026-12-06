@@ -1,0 +1,1 @@
+{"id":"2b4db04b6f768e2b7165ac081ca79bd1.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/pecotv-cli:tests/unit/domain/drawio/validate-slide-fonts.test.ts#validateSlideFonts 宣言ごとの許す書体 宣言に和文用の書体がない場合は、和文を含むセルでも和文用の書体を確認しない","name":"宣言に和文用の書体がない場合は、和文を含むセルでも和文用の書体を確認しない","status":"passed","testResultsByEnv":{"default":"a01f9fd88844fe9936ca73d0c51bf45e"}}

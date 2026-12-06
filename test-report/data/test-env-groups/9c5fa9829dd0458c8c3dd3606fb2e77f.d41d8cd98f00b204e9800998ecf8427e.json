@@ -1,0 +1,1 @@
+{"id":"9c5fa9829dd0458c8c3dd3606fb2e77f.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/workflow-core-src:src/infra/github/tests/client.test.ts#executeGraphql errors の日本語と改行 のとき、GitHubAPIError が発生する","name":"errors の日本語と改行 のとき、GitHubAPIError が発生する","status":"passed","testResultsByEnv":{"default":"f1ae6f73fcf30e3a0ac1b9dcde8d2b42"}}

@@ -1,0 +1,1 @@
+{"id":"8213c06f09a7a2ea076102dd96851efa.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/pecot-workflow-cli:tests/skills/tool-names.test.ts#本文のツール名 ツールではない語の一覧は、どれもツール名らしい語の正規表現に一致する","name":"ツールではない語の一覧は、どれもツール名らしい語の正規表現に一致する","status":"passed","testResultsByEnv":{"default":"d85ad3d61de3d95c0c4d5a66ab48a8a0"}}

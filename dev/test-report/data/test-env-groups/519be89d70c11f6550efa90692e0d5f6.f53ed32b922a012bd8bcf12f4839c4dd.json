@@ -1,0 +1,1 @@
+{"id":"519be89d70c11f6550efa90692e0d5f6.f53ed32b922a012bd8bcf12f4839c4dd","fullName":".githooks.tests.test_nx_affected_mapping#test_outside_project_file_affects_only_the_root_project","name":"プラグインの外の .pecot/config/projects/github.com_pecotcraft_1.json を変更すると、ルートの project だけが affected になる","status":"passed","testResultsByEnv":{"default":"127848cdf8bec69854dcac284a1c4221"}}

@@ -1,0 +1,1 @@
+{"id":"0d7ecce4603c08af3703a5f619bb4d07.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/workflow-core-src:src/infra/github/tests/client.test.ts#executeGraphql errors が文字列なら先頭の 1 文字 のとき、GitHubAPIError が発生する","name":"errors が文字列なら先頭の 1 文字 のとき、GitHubAPIError が発生する","status":"passed","testResultsByEnv":{"default":"f4c2d7d268d2b821c04b61adce9a449b"}}

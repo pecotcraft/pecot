@@ -1,0 +1,1 @@
+{"id":"62a35dc7338dc727117705b4a069f1e6.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/pecotv-cli:tests/integration/commands/slide-convert.test.ts#slide convert の出力同一性 同じテキストの letterSpacing を後勝ちで集約した値は、差分変換でも全変換と同じ値になる","name":"同じテキストの letterSpacing を後勝ちで集約した値は、差分変換でも全変換と同じ値になる","status":"passed","testResultsByEnv":{"default":"5ab18221da10a54241a4dcab1d5a97ad"}}

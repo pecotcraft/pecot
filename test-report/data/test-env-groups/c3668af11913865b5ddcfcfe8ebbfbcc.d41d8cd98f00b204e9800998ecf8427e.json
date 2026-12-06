@@ -1,0 +1,1 @@
+{"id":"c3668af11913865b5ddcfcfe8ebbfbcc.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/pecotv-cli:src/infra/slidev-to-pptx/tests/server.test.ts#startServer `..` を含む要求には、dist の外のファイルを返さず 404 を返す","name":"`..` を含む要求には、dist の外のファイルを返さず 404 を返す","status":"passed","testResultsByEnv":{"default":"17588bea3a456d3ddd002253724c4efa"}}

@@ -1,0 +1,1 @@
+{"id":"7e1f97288ba52c5ce24bde4900af4e4f.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/textlint-rule-preset-ja-writing:tests/normalize.test.ts#normalize カタカナ・キリル文字・ひらがなの連続も、それぞれ 100 字までにする","name":"カタカナ・キリル文字・ひらがなの連続も、それぞれ 100 字までにする","status":"passed","testResultsByEnv":{"default":"c5df9b149e95c3a043b40d2c263d7d84"}}

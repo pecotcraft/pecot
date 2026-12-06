@@ -1,0 +1,1 @@
+{"id":"dcd01f2a3de5c5c563885813c2b1d695.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/textlint-rule-preset-ja-writing:tests/resources.test.ts#resources 版の目印がある資源だけを導入済みとし、無ければ導入のコマンドを示す文を作る","name":"版の目印がある資源だけを導入済みとし、無ければ導入のコマンドを示す文を作る","status":"passed","testResultsByEnv":{"default":"7f3a4ef7dc13558e194cfb1f8123cdf1"}}

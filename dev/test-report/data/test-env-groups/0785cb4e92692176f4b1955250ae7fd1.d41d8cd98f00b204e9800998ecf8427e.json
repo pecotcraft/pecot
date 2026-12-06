@@ -1,0 +1,1 @@
+{"id":"0785cb4e92692176f4b1955250ae7fd1.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/workflow-core-src:src/tests/lint-rules.test.ts#domain の依存方向 domain から node:fs を import すると、no-restricted-imports の違反になる","name":"domain から node:fs を import すると、no-restricted-imports の違反になる","status":"passed","testResultsByEnv":{"default":"cbe7a8bf91cb0ce644cb4c6813fe465e"}}

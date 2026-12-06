@@ -1,0 +1,1 @@
+{"id":"908881c48217afccb15d2fe89d210764.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/workflow-core-src:src/domain/tests/sections.test.ts#validateBodyStyle: コードフェンス・インラインコード・HTML コメントのマスク（#962） 先頭と末尾が改行のコードスパンを消しても、行の数は変えない（#981）","name":"先頭と末尾が改行のコードスパンを消しても、行の数は変えない（#981）","status":"passed","testResultsByEnv":{"default":"dea09d70ab1f116606a246cdcf7f8da9"}}

@@ -1,0 +1,1 @@
+{"id":"673a6670949a3b3ad154e44d36f3d822.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/workflow-core-src:src/domain/tests/sections.test.ts#validateBodyStyle: コードフェンス・インラインコード・HTML コメントのマスク（#962） タブ で字下げした行は、フェンスとして開かない（#956）","name":"タブ で字下げした行は、フェンスとして開かない（#956）","status":"passed","testResultsByEnv":{"default":"cd67bda1557db3f2e034fa66178cfbf0"}}

@@ -1,0 +1,1 @@
+{"id":"26988926c6aca538b5cf49c43873fa15.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/workflow-core-src:src/infra/github/tests/auth.test.ts#ホスト設定 hosts.json が存在する場合は、ホスト設定を読み込む","name":"hosts.json が存在する場合は、ホスト設定を読み込む","status":"passed","testResultsByEnv":{"default":"85bf7ef27ee3556c8abff91d5113c7ab"}}

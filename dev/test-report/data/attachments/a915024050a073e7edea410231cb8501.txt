@@ -1,0 +1,3 @@
+release view pecot-workflow-v0.0.0-test2848 -R acme-labs/example-repo
+release upload pecot-workflow-v0.0.0-test2848 /tmp/tmp.wMR4ZRDTwX/pecot-workflow-mcp-0.0.0-test2848.tgz --clobber -R acme-labs/example-repo
+workflow run publish-npm.yml -f tag=pecot-workflow-v0.0.0-test2848 --ref pecot-workflow-v0.0.0-test2848 -R acme-labs/example-repo

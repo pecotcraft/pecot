@@ -1,0 +1,1 @@
+{"id":"a94c94ff5ca831811a36639c3d9846fc.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/pecotv-cli:tests/integration/commands/evidence-create.test.ts#evidence_create — 注記の描画 注記ありの画像・注記なしの画像・除外された画像が混在すると、注記図形を注記ありの画像のアンカーにだけ付ける","name":"注記ありの画像・注記なしの画像・除外された画像が混在すると、注記図形を注記ありの画像のアンカーにだけ付ける","status":"passed","testResultsByEnv":{"default":"ddbcc79fb9e60fd8203347508194a2f4"}}

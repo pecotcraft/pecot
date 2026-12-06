@@ -1,0 +1,1 @@
+{"id":"959748cc311854005ba02b05ffee3a36.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/pecot-workflow-cli:src/mcp/tests/server.test.ts#対象のリポを決められなかったとき bug ツールはコマンドを実行せず、directory を渡す案内と理由を detail に持つ失敗を返す","name":"bug ツールはコマンドを実行せず、directory を渡す案内と理由を detail に持つ失敗を返す","status":"passed","testResultsByEnv":{"default":"7a2f45ffbc05c4b2236cb62740875fb5"}}

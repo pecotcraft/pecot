@@ -1,0 +1,17 @@
+{
+  "content": [
+    {
+      "type": "text",
+      "text": "the result of list_workflows in reads.workflows is not in the shape of the official GitHub MCP server\n  workflows: Invalid input: expected array, received undefined"
+    },
+    {
+      "type": "text",
+      "text": "{\"kind\":\"github-mcp-shape\",\"detail\":\"the result of list_workflows in reads.workflows is not in the shape of the official GitHub MCP server\\n  workflows: Invalid input: expected array, received undefined\"}"
+    }
+  ],
+  "structuredContent": {
+    "kind": "github-mcp-shape",
+    "detail": "the result of list_workflows in reads.workflows is not in the shape of the official GitHub MCP server\n  workflows: Invalid input: expected array, received undefined"
+  },
+  "isError": true
+}

@@ -1,0 +1,4 @@
+warning: the project config has no Status field (fields.status)
+  call project_activate with project: "1", owner: "acme"
+created: auto result comment (setup-missing) on Issue acme/demo/7
+removed: label pecot-auto from Issue acme/demo/7

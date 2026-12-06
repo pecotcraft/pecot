@@ -1,0 +1,1 @@
+{"id":"4395e62252d1d8adcde0a4b40eb82e04.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/pecot-coordinator-plugin:tests/skills/skill-format.test.ts#スキルの本文のリンク SKILL.md と references の相対リンクは、参照先のファイルと見出しが存在する","name":"SKILL.md と references の相対リンクは、参照先のファイルと見出しが存在する","status":"passed","testResultsByEnv":{"default":"8be17499c74a2e21904fd1d7a3a1e9b4"}}

@@ -1,0 +1,1 @@
+{"id":"c2a44b8ca817b83ddeee84e1f60656b0.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/pecot-actions:tests/interface/auto-finish.test.ts#auto finish 設定を選べないとき result を渡さない形で 名前の設定が無い と、何も読まずに止まる","name":"result を渡さない形で 名前の設定が無い と、何も読まずに止まる","status":"passed","testResultsByEnv":{"default":"6bb536d15d4933ed4f3fdaec6d9b827b"}}

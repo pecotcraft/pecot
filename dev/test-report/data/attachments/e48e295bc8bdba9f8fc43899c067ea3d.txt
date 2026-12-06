@@ -1,0 +1,1 @@
+written: /tmp/bats-run-zExEMB/test/6/rgba.md

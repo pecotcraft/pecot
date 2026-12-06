@@ -1,0 +1,1 @@
+{"id":"c382ecdfe49b3990246144a845006a2d.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/pecot-workflow-cli:tests/sandbox/sandbox-diff.test.ts#sandbox-diff.sh マージの設定の GraphQL が errors を返すと、gh のメッセージを表示して終了コード 2 で止まる","name":"マージの設定の GraphQL が errors を返すと、gh のメッセージを表示して終了コード 2 で止まる","status":"passed","testResultsByEnv":{"default":"744eb472cb2d1ae29d94ce52dfdf4fce"}}

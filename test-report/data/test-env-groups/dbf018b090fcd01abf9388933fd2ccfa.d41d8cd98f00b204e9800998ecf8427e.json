@@ -1,0 +1,1 @@
+{"id":"dbf018b090fcd01abf9388933fd2ccfa.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/pecot-workflow-cli:tests/interface/workflow-doctor.test.ts#workflow_doctor auto の設定 reads.label が別のラベルなら、ラベルの項目を skipped にして warnings に入れる","name":"reads.label が別のラベルなら、ラベルの項目を skipped にして warnings に入れる","status":"passed","testResultsByEnv":{"default":"1a41ed9bb96bec78a4c45eb9c8d4575f"}}

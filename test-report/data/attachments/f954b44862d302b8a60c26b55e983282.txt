@@ -1,0 +1,4 @@
+ずれは 1 件
+workflows / pecot-auto.yml
+  このリポ: blob dbbe5d4ff2d6、1 行目: name: pecot auto
+  検証用: なし

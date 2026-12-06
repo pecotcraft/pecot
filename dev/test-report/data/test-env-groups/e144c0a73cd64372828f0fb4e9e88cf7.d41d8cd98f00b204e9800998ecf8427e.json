@@ -1,0 +1,1 @@
+{"id":"e144c0a73cd64372828f0fb4e9e88cf7.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/pecotv-cli:src/infra/slidev-to-pptx/tests/single-pass-worker.test.ts#partitionStepsBySlide スライド順の連続した区間に分け、グループごとのステップ数をほぼ均等にする","name":"スライド順の連続した区間に分け、グループごとのステップ数をほぼ均等にする","status":"passed","testResultsByEnv":{"default":"8c4a028dd13c2e90de008c4f7ad0318b"}}

@@ -1,0 +1,1 @@
+{"id":"64a6d1d5b63b3407667f9ee0c3fd7655.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/pecot-workflow-cli:src/infra/tests/nx-scope.test.ts#nxProjects scope の tag が複数ある場合は先頭のものを使い、文字列でない tag は無視する","name":"scope の tag が複数ある場合は先頭のものを使い、文字列でない tag は無視する","status":"passed","testResultsByEnv":{"default":"bf0b5a219b6006cc28ad7d0c8fcdd7dd"}}

@@ -1,0 +1,1 @@
+{"id":"fb04ac53a2460dc4c84e576407d68957.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/textlint-rule-preset-ja-writing:tests/case-frames.test.ts#openCaseFrames 述語の用法ごとに、格と用例を読み、格の印の＊を外して最初の並びだけを残す","name":"述語の用法ごとに、格と用例を読み、格の印の＊を外して最初の並びだけを残す","status":"passed","testResultsByEnv":{"default":"df648fbee82d8b408865aca449857c78"}}

@@ -1,0 +1,1 @@
+{"id":"8c9eba0959ac04ab9820d1fc4e4d7b6f.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/pecot-workflow-cli:tests/skills/runtime-commands.test.ts#本文が呼ぶ実行環境 スキルとエージェントの本文に python の語が含まれない","name":"スキルとエージェントの本文に python の語が含まれない","status":"passed","testResultsByEnv":{"default":"dac705172afdde56dfaea55d1785e0a9"}}

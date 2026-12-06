@@ -1,0 +1,20 @@
+{
+  "content": [
+    {
+      "type": "text",
+      "text": "slide_dev: reusing the running server http://localhost:42923"
+    },
+    {
+      "type": "text",
+      "text": "{\"event\":\"slide.dev.reused\",\"dir\":\"/tmp/pecotv-test-e2e-tTc7Nv/dev-talk\",\"url\":\"http://localhost:42923\",\"port\":42923,\"reused\":true,\"pid\":7846}"
+    }
+  ],
+  "structuredContent": {
+    "event": "slide.dev.reused",
+    "dir": "/tmp/pecotv-test-e2e-tTc7Nv/dev-talk",
+    "url": "http://localhost:42923",
+    "port": 42923,
+    "reused": true,
+    "pid": 7846
+  }
+}

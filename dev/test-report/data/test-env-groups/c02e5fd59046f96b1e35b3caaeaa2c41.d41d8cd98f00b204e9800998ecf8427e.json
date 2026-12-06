@@ -1,0 +1,1 @@
+{"id":"c02e5fd59046f96b1e35b3caaeaa2c41.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/pecotv-cli:tests/unit/domain/drawio/validate-slide-font-sizes.test.ts#validateSlideFontSizes 宣言ごとの 5 段 テーマの宣言にある 5 段のサイズ（14px）を指定したときは、警告を返さない","name":"テーマの宣言にある 5 段のサイズ（14px）を指定したときは、警告を返さない","status":"passed","testResultsByEnv":{"default":"c438703093af48bdc7f5bd1029c908b3"}}

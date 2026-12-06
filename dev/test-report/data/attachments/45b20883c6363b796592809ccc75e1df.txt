@@ -1,0 +1,1 @@
+/tmp/pytest-of-vscode/pytest-0/popen-gw2/test_failure_leaves_no_marker_0/repo/.git/worktrees/w1

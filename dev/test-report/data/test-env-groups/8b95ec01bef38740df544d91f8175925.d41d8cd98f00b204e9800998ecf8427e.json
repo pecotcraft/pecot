@@ -1,0 +1,1 @@
+{"id":"8b95ec01bef38740df544d91f8175925.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/pecotv-cli:tests/unit/commands/slide-create.test.ts#slide create の失敗 宣言の形が誤っている場合は、theme-invalid-shape として、誤った項目名を示す","name":"宣言の形が誤っている場合は、theme-invalid-shape として、誤った項目名を示す","status":"passed","testResultsByEnv":{"default":"e02ea5d68cc06023bec755bfb2647999"}}

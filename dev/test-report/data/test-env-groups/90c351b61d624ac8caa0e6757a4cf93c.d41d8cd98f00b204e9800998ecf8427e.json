@@ -1,0 +1,1 @@
+{"id":"90c351b61d624ac8caa0e6757a4cf93c.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/pecot-workflow-cli:tests/interface/project.test.ts#project_activate MCP の data 設定ファイルを作ると、その絶対パスを configPath に入れ、設定の名前と change も返す","name":"設定ファイルを作ると、その絶対パスを configPath に入れ、設定の名前と change も返す","status":"passed","testResultsByEnv":{"default":"7a905a6fc0234b4fbccaf506765ab964"}}

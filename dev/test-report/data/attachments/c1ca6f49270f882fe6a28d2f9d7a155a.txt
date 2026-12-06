@@ -1,0 +1,1 @@
+ERROR: --out-dir がディレクトリではありません: /tmp/bats-run-Ot4w1Q/test/22/plain-file

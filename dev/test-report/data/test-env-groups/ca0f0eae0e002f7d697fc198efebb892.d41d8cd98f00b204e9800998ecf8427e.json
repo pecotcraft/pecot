@@ -1,0 +1,1 @@
+{"id":"ca0f0eae0e002f7d697fc198efebb892.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/pecotv-cli:tests/interface-export.test.ts#generated.json の書き出し legacy と modern のどちらの世代で取得しても、同じバイト列を書き出す","name":"legacy と modern のどちらの世代で取得しても、同じバイト列を書き出す","status":"passed","testResultsByEnv":{"default":"5b1c2e44d6a7fa66f842b1f16545cbe9"}}

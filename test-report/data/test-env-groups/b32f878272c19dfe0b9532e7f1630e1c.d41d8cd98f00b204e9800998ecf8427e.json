@@ -1,0 +1,1 @@
+{"id":"b32f878272c19dfe0b9532e7f1630e1c.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/pecot-workflow-cli:tests/interface/workflow-doctor.test.ts#workflow_doctor auto の設定 github-ops の結果の trigger_label で替えた名前を、ラベルの項目に使う","name":"github-ops の結果の trigger_label で替えた名前を、ラベルの項目に使う","status":"passed","testResultsByEnv":{"default":"03bf3b6f6e92d0a1c885aa69aa7e21e8"}}

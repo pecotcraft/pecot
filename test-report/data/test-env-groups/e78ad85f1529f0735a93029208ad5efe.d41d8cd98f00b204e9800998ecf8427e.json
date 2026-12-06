@@ -1,0 +1,1 @@
+{"id":"e78ad85f1529f0735a93029208ad5efe.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/pecot-workflow-cli:tests/interface/workflow-doctor.test.ts#workflow_doctor auto の設定 project を省くと、github-ops の auto_project の名前の設定を選ぶ","name":"project を省くと、github-ops の auto_project の名前の設定を選ぶ","status":"passed","testResultsByEnv":{"default":"bc06b9d582169fd2116f41a0891417b9"}}

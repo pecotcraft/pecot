@@ -1,0 +1,1 @@
+{"id":"2e9c67ac37aa88fa6a69a70b77bf8499.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/pecotv-cli:tests/unit/infra/fs-sync.test.ts#talkDirectoryExists ディレクトリが存在しない場合は、exists を false にする","name":"ディレクトリが存在しない場合は、exists を false にする","status":"passed","testResultsByEnv":{"default":"336e8292ed3126d8f6be19d2bd8e4af2"}}

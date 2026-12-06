@@ -1,0 +1,17 @@
+{
+  "content": [
+    {
+      "type": "text",
+      "text": "cannot determine the target repository: the session directory /tmp/pecot-nogit-m43jPA is not in a Git repository\n  Git repositories directly under /tmp/pecot-nogit-m43jPA: /tmp/pecot-nogit-m43jPA/alpha (acme/alpha), /tmp/pecot-nogit-m43jPA/beta (acme/beta)\n  call project_list with directory: <path of the target Git repository>"
+    },
+    {
+      "type": "text",
+      "text": "{\"kind\":\"session-directory-unresolved\",\"detail\":\"cannot determine the target repository: the session directory /tmp/pecot-nogit-m43jPA is not in a Git repository\\n  Git repositories directly under /tmp/pecot-nogit-m43jPA: /tmp/pecot-nogit-m43jPA/alpha (acme/alpha), /tmp/pecot-nogit-m43jPA/beta (acme/beta)\\n  call project_list with directory: <path of the target Git repository>\"}"
+    }
+  ],
+  "structuredContent": {
+    "kind": "session-directory-unresolved",
+    "detail": "cannot determine the target repository: the session directory /tmp/pecot-nogit-m43jPA is not in a Git repository\n  Git repositories directly under /tmp/pecot-nogit-m43jPA: /tmp/pecot-nogit-m43jPA/alpha (acme/alpha), /tmp/pecot-nogit-m43jPA/beta (acme/beta)\n  call project_list with directory: <path of the target Git repository>"
+  },
+  "isError": true
+}

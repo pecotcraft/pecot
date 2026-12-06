@@ -1,0 +1,1 @@
+{"id":"08a0c6cf346efcdcee5279d4d8edf8b5.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/workflow-core-src:src/domain/tests/sections.test.ts#validateClosedHeadings（テンプレに無い ## / ### 見出し #1330） レベルが違えば、テンプレートにない見出しとして扱う","name":"レベルが違えば、テンプレートにない見出しとして扱う","status":"passed","testResultsByEnv":{"default":"cb5d2fa15a42de21ab701c3c2565497b"}}

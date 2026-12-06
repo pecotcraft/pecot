@@ -1,0 +1,1 @@
+{"id":"8ba6ada0dbd491fbd07fae7c46587a59.d41d8cd98f00b204e9800998ecf8427e","fullName":".githooks.tests.test_claude_worktree_setup#test_marker_skips_second_run","name":"印があると、次のセッション開始では setup.sh を流さない","status":"passed","testResultsByEnv":{"default":"f0a6caa6d1e7cd14977268421992a6a6"}}

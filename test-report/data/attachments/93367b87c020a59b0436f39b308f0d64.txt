@@ -1,0 +1,9 @@
+==> @pecot/visual-mcp 配布ツリーを構築 (version=0.0.0-test1521 / dry-run=false)
+specifier 書き換え: 31 ファイル
+manifest 生成: @pecot/visual-mcp@0.0.0-test1521 / deps 23 件
+==> npm-shrinkwrap.json を生成
+==> npm レジストリへ依存を解決中
+==> 配布ツリーの指紋: 9caad7cb1999fea30e5519c9516dae0a1b324a9acc71d7421adf8f50de54719b
+ERROR: 監査した依存ツリーと配布ツリーが一致しません（監査 ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff / 配布 9caad7cb1999fea30e5519c9516dae0a1b324a9acc71d7421adf8f50de54719b）。
+       release commit 上で audit-mcp-dist.sh を再実行して記録を作り直し、
+       pnpm exec nx release publish を再実行してください。

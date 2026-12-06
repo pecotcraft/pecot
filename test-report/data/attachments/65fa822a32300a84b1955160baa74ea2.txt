@@ -1,0 +1,3 @@
+warning: acme/demo is not in any project config
+  available: (none)
+skipped: automated fix for Issue acme/demo/7 (setup-missing was already written for feat/fix-x/7)

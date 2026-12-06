@@ -1,0 +1,1 @@
+{"id":"28157accc906672e728bfc08069ac24e.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/textlint-rule-preset-ja-writing:tests/heading-terms.test.ts#missingTermsOf サ変名詞に係る「の」は「を」に替えた形も本文から探し、英字の語は調べない","name":"サ変名詞に係る「の」は「を」に替えた形も本文から探し、英字の語は調べない","status":"passed","testResultsByEnv":{"default":"4fea47a22a8d5b471c77a994cbcd49fd"}}

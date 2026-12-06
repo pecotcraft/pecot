@@ -1,0 +1,1 @@
+{"id":"c10abaa657573227809f9b9a307c1e5c.d41d8cd98f00b204e9800998ecf8427e","fullName":"pecot-visual:test-compare plugins/pecot-visual/scripts/page-compare/tests/compare-pages.bats#寸法が違うページは、FAIL と判定し、寸法の変化を表に出す","name":"寸法が違うページは、FAIL と判定し、寸法の変化を表に出す","status":"passed","testResultsByEnv":{"default":"31413719d583571abba9337037690ada"}}

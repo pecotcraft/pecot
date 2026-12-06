@@ -1,0 +1,1 @@
+{"id":"3c0ec6de06f3b629b6902c8e20a2383f.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/pecot-tools-cli:src/domain/tests/arguments.test.ts#buildArguments shorthand-list の入力が配列でないときは、フラグごと引数に含めない","name":"shorthand-list の入力が配列でないときは、フラグごと引数に含めない","status":"passed","testResultsByEnv":{"default":"e2d95174fb253eea18d12d71b6116e7d"}}

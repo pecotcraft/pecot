@@ -1,0 +1,1 @@
+{"id":"4d4e2f36fe6895c313d4382b266f639a.d41d8cd98f00b204e9800998ecf8427e","fullName":".githooks.tests.test_dependabot_commit_workflow#test_commit_workflow_fails_after_push_when_template_pins_were_not_synced","name":"dependabot-commit.yml は、雛形への書き写しに失敗しても push し、最後に失敗で終わる","status":"passed","testResultsByEnv":{"default":"241753bee120675792920a9251e10d7c"}}

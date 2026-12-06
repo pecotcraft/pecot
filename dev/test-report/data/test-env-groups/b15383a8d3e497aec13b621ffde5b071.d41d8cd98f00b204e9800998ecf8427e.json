@@ -1,0 +1,1 @@
+{"id":"b15383a8d3e497aec13b621ffde5b071.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/textlint-rule-preset-ja-writing:tests/rule.test.ts#no-omitted-argument KNP の出力の語が元の文とそろわないときは、文全体の位置に報告する","name":"KNP の出力の語が元の文とそろわないときは、文全体の位置に報告する","status":"passed","testResultsByEnv":{"default":"8ec32e3bc3e13376d03e8c1174b5f7ab"}}

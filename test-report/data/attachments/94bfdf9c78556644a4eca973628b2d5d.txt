@@ -1,0 +1,3 @@
+affected -t test-cli,test-hooks,test-unit --base=f5b818d2436b16b7ff113626196bd18759cfa4b2 --head=31c9bf18dd5eff0abc903844c0112e21312bc18a --parallel=4 --output-style=static
+ENV PECOTV_PM_GUARD_BEHAVIOR=0
+ENV NO_COLOR=1

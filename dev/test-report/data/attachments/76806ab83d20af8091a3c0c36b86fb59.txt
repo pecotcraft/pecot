@@ -1,0 +1,1 @@
+アクティブなプロジェクトの指定を読めません: /tmp/pecot-cli-Ef61x9/.pecot/config/projects/.active

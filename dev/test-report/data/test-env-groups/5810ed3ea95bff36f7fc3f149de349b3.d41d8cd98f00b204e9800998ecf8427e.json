@@ -1,0 +1,1 @@
+{"id":"5810ed3ea95bff36f7fc3f149de349b3.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/pecot-actions:tests/interface/session-finish.test.ts#session finish 待っている Issue 判定が変わらない待つ Issue は、Readiness changed の節に出さない","name":"判定が変わらない待つ Issue は、Readiness changed の節に出さない","status":"passed","testResultsByEnv":{"default":"7d96f26f9a51f1727e5b379e0c32c2ed"}}

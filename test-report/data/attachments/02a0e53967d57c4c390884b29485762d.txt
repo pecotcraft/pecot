@@ -1,0 +1,2 @@
+count: symlinks created in /tmp/pecot-cli-hSaA57/workspaces/wt1/demo: 0
+skipped: symlink /tmp/pecot-cli-hSaA57/workspaces/wt1/demo/CLAUDE.local.md (a real file exists: /tmp/pecot-cli-hSaA57/workspaces/wt1/demo/CLAUDE.local.md)

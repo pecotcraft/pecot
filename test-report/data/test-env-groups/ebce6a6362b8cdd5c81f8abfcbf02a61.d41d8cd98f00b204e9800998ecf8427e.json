@@ -1,0 +1,1 @@
+{"id":"ebce6a6362b8cdd5c81f8abfcbf02a61.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/pecot-actions:tests/interface/auto-gate.test.ts#auto gate 設定を選べないとき ラベルを付けたのが [bot] なら、warning と skipped の行だけを出し、何も書かずに成功する","name":"ラベルを付けたのが [bot] なら、warning と skipped の行だけを出し、何も書かずに成功する","status":"passed","testResultsByEnv":{"default":"fb7a7e89332386a00d3dcaf76c19951c"}}

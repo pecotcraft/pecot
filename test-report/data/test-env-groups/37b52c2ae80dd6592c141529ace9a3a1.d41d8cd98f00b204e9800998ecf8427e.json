@@ -1,0 +1,1 @@
+{"id":"37b52c2ae80dd6592c141529ace9a3a1.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/pecot-actions:tests/interface/auto-gate.test.ts#auto gate 設定を選べないとき 閉じた Issue なら、設定を選べなくても out-of-scope の結果のコメントを書く","name":"閉じた Issue なら、設定を選べなくても out-of-scope の結果のコメントを書く","status":"passed","testResultsByEnv":{"default":"c0bed32bbdfda475ee827fba75e6765f"}}

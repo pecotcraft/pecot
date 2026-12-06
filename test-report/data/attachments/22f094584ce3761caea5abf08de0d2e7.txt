@@ -1,0 +1,1 @@
+count: symlinks created in /tmp/pecot-cli-16qJhg/workspaces/wt1/demo: 1

@@ -1,0 +1,1 @@
+{"id":"b27b7b5927f75935d4ddbf71fcab9426.d41d8cd98f00b204e9800998ecf8427e","fullName":"pecot-workflow:test-release plugins/pecot-workflow/scripts/release/tests/publish-mcp-dist.bats#HEAD にリリースタグが無いと、gh を呼ばず配布ツリーも作らずに正常終了する","name":"HEAD にリリースタグが無いと、gh を呼ばず配布ツリーも作らずに正常終了する","status":"passed","testResultsByEnv":{"default":"f98c07ee15c36d273d5ad00de7664687"}}

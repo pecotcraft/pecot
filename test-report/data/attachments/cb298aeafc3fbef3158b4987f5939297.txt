@@ -1,0 +1,1 @@
+-C	/tmp/pecot-hooks-fUyzpB/compact	rev-parse	--show-toplevel	

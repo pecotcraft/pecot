@@ -1,0 +1,1 @@
+{"id":"396b4379e87ffab80beb5493d09e45d6.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/pecot-coordinator-plugin:tests/skills/skill-format.test.ts#スキルの frontmatter どのスキルの name も、64 文字以内の英小文字・数字・ハイフンで、親ディレクトリの名前と同じ","name":"どのスキルの name も、64 文字以内の英小文字・数字・ハイフンで、親ディレクトリの名前と同じ","status":"passed","testResultsByEnv":{"default":"0cd7b6e56900c01ffea3f1b0f02697bd"}}

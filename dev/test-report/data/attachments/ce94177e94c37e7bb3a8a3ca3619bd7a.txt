@@ -1,0 +1,11 @@
+==> bats /tmp/pytest-of-vscode/pytest-0/popen-gw3/test_attach_file_uses_content_0/suite/sample.bats
+1..2
+# pecot-description: 型のあるファイルのテストです。
+# pecot-attachment: cda59b7f-257c-4a1f-aac3-07de331ae5c9-attachment.png image/png x.png
+ok 1 型がある # in 192 ms
+# pecot-description: 型の無いファイルのテストです。
+not ok 2 型が無い # in 129 ms
+# (from function `attach_file' in file .githooks/scripts/test_report/bats/pecot-bats/load.bash, line 81,
+#  in test file suite/sample.bats, line 14)
+#   `attach_file "$BATS_TEST_TMPDIR/x.log"' failed
+# attach_file: 添付の型が決まっていない拡張子: .log

@@ -1,0 +1,1 @@
+{"id":"81b2969a6ef46661c9a1720247aeca63.df61b73d387246c3a209caffba936145","fullName":".githooks.tests.test_pages_release#test_units_fail_for_wrong_release_group","name":"nx.json のグループが no-pattern の場合、単位の決定で理由を示す例外が発生する","status":"passed","testResultsByEnv":{"default":"ca1c351b2a8fff7b63a7c551e14baf25"}}

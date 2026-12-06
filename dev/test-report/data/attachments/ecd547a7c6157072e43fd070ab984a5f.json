@@ -1,0 +1,38 @@
+{
+  "content": [
+    {
+      "type": "text",
+      "text": "ok: .github/workflows/pecot-github-ops.yml"
+    },
+    {
+      "type": "text",
+      "text": "{\"repository\":\"acme/demo\",\"items\":[{\"name\":\".github/workflows/pecot-github-ops.yml\",\"state\":\"ok\"},{\"name\":\"workflow template github-ops\",\"state\":\"ok\"},{\"name\":\".github/workflows/pecot-github-ops.yml calls the pecot actions, not npx @pecot/workflow-mcp\",\"state\":\"ok\"},{\"name\":\"variable PECOT_AGENT_APP_CLIENT_ID\",\"state\":\"ok\"},{\"name\":\"secret PECOT_AGENT_APP_PRIVATE_KEY\",\"state\":\"ok\"}],\"ready\":true}"
+    }
+  ],
+  "structuredContent": {
+    "repository": "acme/demo",
+    "items": [
+      {
+        "name": ".github/workflows/pecot-github-ops.yml",
+        "state": "ok"
+      },
+      {
+        "name": "workflow template github-ops",
+        "state": "ok"
+      },
+      {
+        "name": ".github/workflows/pecot-github-ops.yml calls the pecot actions, not npx @pecot/workflow-mcp",
+        "state": "ok"
+      },
+      {
+        "name": "variable PECOT_AGENT_APP_CLIENT_ID",
+        "state": "ok"
+      },
+      {
+        "name": "secret PECOT_AGENT_APP_PRIVATE_KEY",
+        "state": "ok"
+      }
+    ],
+    "ready": true
+  }
+}

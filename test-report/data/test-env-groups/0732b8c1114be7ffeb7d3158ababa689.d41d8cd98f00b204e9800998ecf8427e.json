@@ -1,0 +1,1 @@
+{"id":"0732b8c1114be7ffeb7d3158ababa689.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/pecot-workflow-cli:tests/interface/workflow-doctor.test.ts#workflow_doctor auto の設定 reads.label が 見つからない error なら、ラベルの項目を missing にする","name":"reads.label が 見つからない error なら、ラベルの項目を missing にする","status":"passed","testResultsByEnv":{"default":"9ef9932a77031ed623ba1e3f1c37af45"}}

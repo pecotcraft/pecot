@@ -1,0 +1,1 @@
+{"id":"24459f1fbcdb703b10dcf19a1bdc5419.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/textlint-rule-preset-ja-writing:tests/knp.test.ts#runKnp 導入先の Juman++ の出力を KNP の -tab に渡し、KNP の出力を返す","name":"導入先の Juman++ の出力を KNP の -tab に渡し、KNP の出力を返す","status":"passed","testResultsByEnv":{"default":"0c0a7f44ce1812351b1f623018c29c54"}}

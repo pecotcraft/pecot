@@ -1,0 +1,1 @@
+{"id":"51678906ed062f6fc85e6e2ce899515e.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/workflow-core-src:src/domain/tests/branch-name.test.ts#extractIssueNumberFromBranch ブランチ \"feat/12a\" のように、末尾が数字だけの区切りでない場合は、undefined を返す","name":"ブランチ \"feat/12a\" のように、末尾が数字だけの区切りでない場合は、undefined を返す","status":"passed","testResultsByEnv":{"default":"095b8b02443a01ea9761e16d8a4177c7"}}

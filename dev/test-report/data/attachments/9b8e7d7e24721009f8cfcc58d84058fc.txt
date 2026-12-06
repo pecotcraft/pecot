@@ -1,0 +1,40 @@
+=== stage: manual (通常) ===
+=== stage: manual 終了 exit=0 ===
+## 検証の結果（tests）
+
+### 範囲
+
+- base: `46284d926c25a94fbb5ce97b9b8f33a464b1991d`
+- head: `10b54af932dfdaeb2758b8f83fa486592cc2f97c`（PR では head は merge commit）
+- モード: 通常
+
+| stage | 成否 |
+|---|---|
+| manual | 成功 |
+
+全体: 成功
+
+### レーン
+
+対象なし（成功）
+
+キャッシュ: 取り込みなし（記録なし）
+
+- キャッシュの入力: 取り込み元の tree -、自分の tree 8f0d807782de480588a2c721089cadf31fe64f7a
+- キャッシュの入力: pnpm-lock.yaml の hash -
+- キャッシュの入力: apt のパッケージ一覧の hash -
+
+### 失敗
+
+なし
+
+### skip
+
+なし
+
+### 環境
+
+- イメージ: -
+- node: なし
+- aws: なし
+- actionlint: なし

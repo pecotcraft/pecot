@@ -1,0 +1,1 @@
+{"id":"a48b94970a1300483ac001b51bb3c157.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/workflow-core-src:src/commands-shared/tests/release-target.test.ts#requireReleaseTargetRepository 採用済みのリポジトリがあると、repo や remote を見ずにそれを返す","name":"採用済みのリポジトリがあると、repo や remote を見ずにそれを返す","status":"passed","testResultsByEnv":{"default":"c0bc2f48b7cad6c92cda98dea123fa39"}}

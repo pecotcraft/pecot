@@ -1,0 +1,1 @@
+{"id":"0b676cf230bc89058ed0f2b4928c80b0.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/textlint-rule-preset-ja-writing:tests/polysemous-verb.test.ts#no-polysemous-verb KNP の出力の語が元の文とそろわないときは、文全体の位置に報告する","name":"KNP の出力の語が元の文とそろわないときは、文全体の位置に報告する","status":"passed","testResultsByEnv":{"default":"fa0700eadef1628005e290df3e93b8d9"}}

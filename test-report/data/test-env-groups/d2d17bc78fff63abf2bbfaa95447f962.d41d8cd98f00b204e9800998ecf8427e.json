@@ -1,0 +1,1 @@
+{"id":"d2d17bc78fff63abf2bbfaa95447f962.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/pecot-actions:tests/interface/auto-gate.test.ts#auto gate 実物の workflow_run のイベント fork の PR の実物のイベントで、何も読まずに proceed を偽にする","name":"fork の PR の実物のイベントで、何も読まずに proceed を偽にする","status":"passed","testResultsByEnv":{"default":"5da02c04a90825966f8cecb7ff8bd925"}}

@@ -1,0 +1,1 @@
+{"id":"dd351532262ed21785abf6abcc35f900.d41d8cd98f00b204e9800998ecf8427e","fullName":".githooks.tests.test_allure_report_labels#test_run_sh_in_nx_lane_passes_alluredir_and_labels","name":"nx のレーンから run.sh を実行すると、前回の結果を削除し、--alluredir と project・lane の -o を pytest に渡す","status":"passed","testResultsByEnv":{"default":"3e2f27fbe12c024b547053fa9a2c5c6e"}}

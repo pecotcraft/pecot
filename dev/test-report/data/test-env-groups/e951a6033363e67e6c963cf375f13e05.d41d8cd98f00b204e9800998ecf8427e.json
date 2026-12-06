@@ -1,0 +1,1 @@
+{"id":"e951a6033363e67e6c963cf375f13e05.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/pecot-workflow-cli:tests/skills/skill-scripts.test.ts#w-pr の描いた Markdown の取り出し 書き出す先が無い と、取らずに終了コード 1 で止まる","name":"書き出す先が無い と、取らずに終了コード 1 で止まる","status":"passed","testResultsByEnv":{"default":"08de85c021d2cb2bb9297cf2de46fbfe"}}

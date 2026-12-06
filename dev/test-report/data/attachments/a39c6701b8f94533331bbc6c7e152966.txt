@@ -1,0 +1,1 @@
+/tmp/pecot-text-lint-wVZmUK/repository/specs/a.md:1:1 ja-no-redundant-expression 【dict2】 "することができる。"は冗長な表現です。"することが"を省き簡潔な表現にすると文章が明瞭になります。 解説: https://github.com/textlint-ja/textlint-rule-ja-no-redundant-expression#dict2

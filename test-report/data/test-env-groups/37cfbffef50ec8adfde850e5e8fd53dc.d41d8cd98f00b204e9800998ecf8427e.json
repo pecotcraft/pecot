@@ -1,0 +1,1 @@
+{"id":"37cfbffef50ec8adfde850e5e8fd53dc.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/pecot-workflow-cli:tests/interface/workflow-doctor.test.ts#workflow_doctor auto の設定 reads.workflows の無い呼び出し では、その項目を skipped にし、足りないと数えない","name":"reads.workflows の無い呼び出し では、その項目を skipped にし、足りないと数えない","status":"passed","testResultsByEnv":{"default":"8b5b4ccf0df546736fb4acf100054999"}}

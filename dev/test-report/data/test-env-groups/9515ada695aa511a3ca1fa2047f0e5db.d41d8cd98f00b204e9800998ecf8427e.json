@@ -1,0 +1,1 @@
+{"id":"9515ada695aa511a3ca1fa2047f0e5db.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/pecot-actions:tests/interface/board-sync.test.ts#board sync dry-run を true にすると、Archived の項目を削除せず、削除する件数を dry-run の行で出す","name":"dry-run を true にすると、Archived の項目を削除せず、削除する件数を dry-run の行で出す","status":"passed","testResultsByEnv":{"default":"c2fe1fef4ee4ef7eca01b9cd36aa5112"}}

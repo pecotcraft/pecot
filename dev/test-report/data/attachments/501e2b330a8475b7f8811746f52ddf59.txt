@@ -1,0 +1,4 @@
+To /tmp/pytest-of-vscode/pytest-0/popen-gw0/test_run_cmd_production_lands_0/origin.git
+ * [new branch]      release/run-1-1 -> release/run-1-1
+ * [new tag]         v1.0.0 -> v1.0.0
+landed: d717689a1988c20ef99f3df34015a6a3b37a4335 (fast-forward)

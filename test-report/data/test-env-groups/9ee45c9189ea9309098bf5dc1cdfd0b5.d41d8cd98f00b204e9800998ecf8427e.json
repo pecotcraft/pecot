@@ -1,0 +1,1 @@
+{"id":"9ee45c9189ea9309098bf5dc1cdfd0b5.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/pecot-actions:tests/interface/github-ops/branch-and-stack.test.ts#github ops stack-register で子が既に親の直後にあると、書き込まず unchanged を返す","name":"stack-register で子が既に親の直後にあると、書き込まず unchanged を返す","status":"passed","testResultsByEnv":{"default":"abf66f188b1f716f7f97638c1eecb043"}}

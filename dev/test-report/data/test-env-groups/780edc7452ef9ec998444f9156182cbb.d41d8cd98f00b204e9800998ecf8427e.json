@@ -1,0 +1,1 @@
+{"id":"780edc7452ef9ec998444f9156182cbb.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/textlint-rule-preset-ja-writing:tests/knp.test.ts#runKnp KNP が 0 でない終了コードで終わると、終了コードと標準エラー出力を含むエラーにする","name":"KNP が 0 でない終了コードで終わると、終了コードと標準エラー出力を含むエラーにする","status":"passed","testResultsByEnv":{"default":"c55b89078f10ae706bcf0cd006739b68"}}

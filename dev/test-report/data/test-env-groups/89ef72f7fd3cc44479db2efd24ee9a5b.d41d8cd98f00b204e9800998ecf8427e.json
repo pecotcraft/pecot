@@ -1,0 +1,1 @@
+{"id":"89ef72f7fd3cc44479db2efd24ee9a5b.d41d8cd98f00b204e9800998ecf8427e","fullName":".githooks.tests.test_pages_workflows#test_deploy_publishes_pages_store","name":"公開の job は、pages-store を checkout して Pages に公開する","status":"passed","testResultsByEnv":{"default":"e7e4764920680e9f68cd135ce220a633"}}

@@ -1,0 +1,1 @@
+{"id":"d5bd665d5ddd54d489e5cf2cac7bf964.976fd1aeeb8ac99e94e98b20fa222a69","fullName":".githooks.tests.test_nx_affected_mapping#test_plugin_source_affects_own_projects","name":"libs/text-rules/index.ts を変更すると、そのソースを持つ project が affected になる","status":"passed","testResultsByEnv":{"default":"6c1c77d5f7f50b6cd029039667bd3af6"}}

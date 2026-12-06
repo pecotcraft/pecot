@@ -1,0 +1,1 @@
+{"id":"569d79fb380be1c44eea83e303bd7040.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/pecotv-cli:tests/integration/no-python-runtime.test.ts#Python ランタイム痕跡ゼロ件 plugins/pecot-visual/cli に、Python の実装が存在しない","name":"plugins/pecot-visual/cli に、Python の実装が存在しない","status":"passed","testResultsByEnv":{"default":"ac9488d42ec64bdf8eb9f386f4d1603e"}}

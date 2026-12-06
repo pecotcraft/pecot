@@ -1,0 +1,2 @@
+["api","--hostname","github.com","--paginate","--slurp","repos/pecotcraft/pecot-sandbox/issues/12/timeline?per_page=100"]
+["api","--hostname","github.com","repos/pecotcraft/pecot-sandbox/pulls/12"]

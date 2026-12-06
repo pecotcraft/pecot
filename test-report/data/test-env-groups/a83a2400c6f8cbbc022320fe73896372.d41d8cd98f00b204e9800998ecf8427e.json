@@ -1,0 +1,1 @@
+{"id":"a83a2400c6f8cbbc022320fe73896372.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/workflow-core-src:src/domain/tests/workflow-template.test.ts#自動処理の確かめ 起動ラベルの既定は pecot-auto で、確かめるボードの既定の自動化は 3 つになる","name":"起動ラベルの既定は pecot-auto で、確かめるボードの既定の自動化は 3 つになる","status":"passed","testResultsByEnv":{"default":"9ed10f9a9644e78f38e966097221373b"}}

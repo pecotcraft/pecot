@@ -1,0 +1,1 @@
+{"id":"6c0c23195a59e0b483168145f598002a.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/pecot-workflow-cli:tests/skills/tool-names.test.ts#本文のツール名 スキルの allowed-tools は、1 行で書くときにカンマで区切らない","name":"スキルの allowed-tools は、1 行で書くときにカンマで区切らない","status":"passed","testResultsByEnv":{"default":"79505efbd3431ac4ee0e2c13f13a2fc4"}}

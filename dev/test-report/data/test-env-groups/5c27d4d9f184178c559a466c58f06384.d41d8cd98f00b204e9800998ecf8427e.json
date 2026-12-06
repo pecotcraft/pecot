@@ -1,0 +1,1 @@
+{"id":"5c27d4d9f184178c559a466c58f06384.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/textlint-rule-preset-ja-writing:tests/knp.test.ts#splitLongMorphemes 表層が 128 バイトを超える形態素を、128 バイト以下の形態素に分け、品詞以降の欄を引き継ぐ","name":"表層が 128 バイトを超える形態素を、128 バイト以下の形態素に分け、品詞以降の欄を引き継ぐ","status":"passed","testResultsByEnv":{"default":"38caef77ac0fb0236d7a0c5b38fa440b"}}

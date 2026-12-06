@@ -1,0 +1,1 @@
+{"id":"caef0563992ce01b495f83d1deda6e2c.d41d8cd98f00b204e9800998ecf8427e","fullName":".githooks.tests.test_dependabot_commit_workflow#test_commit_workflow_syncs_template_pins_before_plans","name":"dependabot-commit.yml は、plan を作る前に、写しの action の版を配る雛形へ書き写す","status":"passed","testResultsByEnv":{"default":"28ccedb5158b8f16ef55766e7f34b738"}}

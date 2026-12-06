@@ -1,0 +1,1 @@
+{"id":"875ad6d5e503dd24c67ccb4f9064a106.d41d8cd98f00b204e9800998ecf8427e","fullName":"pecot-visual:test-hooks plugins/pecot-visual/hooks/tests/plugin-update-notice.bats#session-start.sh 経由でも更新案内を出し、.pecotv は作らない","name":"session-start.sh 経由でも更新案内を出し、.pecotv は作らない","status":"passed","testResultsByEnv":{"default":"a27dad9d7f3d1d058cac6d93107281b5"}}

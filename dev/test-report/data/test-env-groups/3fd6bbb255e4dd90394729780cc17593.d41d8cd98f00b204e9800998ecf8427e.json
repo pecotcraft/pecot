@@ -1,0 +1,1 @@
+{"id":"3fd6bbb255e4dd90394729780cc17593.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/pecot-coordinator-plugin:tests/skills/start.test.ts#手順 c-start は、利用者が名指しした Epic の分解のスレッドを立て、マージの後に各フェーズを Issue にさせる","name":"c-start は、利用者が名指しした Epic の分解のスレッドを立て、マージの後に各フェーズを Issue にさせる","status":"passed","testResultsByEnv":{"default":"96cba6c72de5a79f32b3f310d76cb98d"}}

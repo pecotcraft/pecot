@@ -1,0 +1,1 @@
+{"id":"f786760615dd253042175dfccf852829.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/workflow-core-src:src/domain/tests/dependabot.test.ts#open な alert がある open な alert が 0 件の場合は、enabled を true、maxSeverity を未設定として返す","name":"open な alert が 0 件の場合は、enabled を true、maxSeverity を未設定として返す","status":"passed","testResultsByEnv":{"default":"a9583a0ff16c09e20be3ffb9be14da6d"}}

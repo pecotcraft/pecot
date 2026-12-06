@@ -1,0 +1,1 @@
+{"id":"6a63768825fe161a8005a6af47dd1af5.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/textlint-rule-preset-ja-writing:tests/detect.test.ts#detectOmissions 節の中の語と被修飾名詞で埋まらない必要な格を、節の始まりから被修飾名詞までの範囲で返す","name":"節の中の語と被修飾名詞で埋まらない必要な格を、節の始まりから被修飾名詞までの範囲で返す","status":"passed","testResultsByEnv":{"default":"b6c8ff5313bfffb6ec168fb76cfa1d0b"}}

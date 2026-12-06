@@ -1,0 +1,1 @@
+{"id":"0a30787c168c831182a8eb0bc21a4f22.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/pecotv-cli:tests/unit/commands/slide-create.test.ts#slide create の失敗 取得が auth で失敗した場合は、reason theme-auth と対処の文言を返し、生成先を作成しない","name":"取得が auth で失敗した場合は、reason theme-auth と対処の文言を返し、生成先を作成しない","status":"passed","testResultsByEnv":{"default":"096f0b7519cf65381f658bb79d606d7d"}}

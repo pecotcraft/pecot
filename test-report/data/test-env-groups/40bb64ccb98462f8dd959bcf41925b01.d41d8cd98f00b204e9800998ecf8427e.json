@@ -1,0 +1,1 @@
+{"id":"40bb64ccb98462f8dd959bcf41925b01.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/pecot-actions:tests/interface/auto-gate.test.ts#auto gate 実物の workflow_run のイベント 人が作った PR の CI が失敗した実物のイベントで、何も書かずに proceed を偽にする","name":"人が作った PR の CI が失敗した実物のイベントで、何も書かずに proceed を偽にする","status":"passed","testResultsByEnv":{"default":"46d4f3c396fb5aae5f0e5d66e397def0"}}

@@ -1,0 +1,1 @@
+{"id":"31933b0807a9efab8546b9423ed3446b.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/textlint-rule-preset-ja-writing:tests/text.test.ts#sentencesOf 表のセルのインラインコードも、バッククォートから数えた元の位置を返す","name":"表のセルのインラインコードも、バッククォートから数えた元の位置を返す","status":"passed","testResultsByEnv":{"default":"a90117f032a54c2a40a41e9478815a95"}}

@@ -1,0 +1,1 @@
+{"id":"c128746af88f7547673c86b0823f8e0e.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/workflow-core-src:src/domain/tests/issue-rules.test.ts#epicTargetRepository リポジトリを指定しない場合は、aggregation_repo を作成先にする","name":"リポジトリを指定しない場合は、aggregation_repo を作成先にする","status":"passed","testResultsByEnv":{"default":"2a88303b7b99fd97e3cf9a88bf4f95cd"}}

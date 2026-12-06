@@ -1,0 +1,1 @@
+{"id":"69c83b5510ad7dbe1c18b673eac8ebc1.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/textlint-rule-preset-ja-writing:tests/heading-terms.test.ts#missingTermsOf 複合語は、構成語がそれぞれ項目名の一覧にあれば検出しない","name":"複合語は、構成語がそれぞれ項目名の一覧にあれば検出しない","status":"passed","testResultsByEnv":{"default":"7018dffe30b0a59475a3af71f22aa3ca"}}

@@ -1,0 +1,1 @@
+{"id":"9d35d2ff6faadb910e2f6822461c9cdd.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/pecot-actions:tests/interface/release-check.test.ts#release check alert が 0 件なら、3 種の件数を count の行で出して通る","name":"alert が 0 件なら、3 種の件数を count の行で出して通る","status":"passed","testResultsByEnv":{"default":"fe0cae10322b7aad83d4c2090d7c1818"}}

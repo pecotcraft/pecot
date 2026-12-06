@@ -1,0 +1,1 @@
+{"id":"707c125e03f5f220544727330c3744ce.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/pecotv-cli:tests/unit/infra/patch-apply.test.ts#scanPatchDigests パッチファイルを読み取れなければ、理由を返して、結果を空にする","name":"パッチファイルを読み取れなければ、理由を返して、結果を空にする","status":"passed","testResultsByEnv":{"default":"db7ed4a49544a8509b2704db8171a635"}}

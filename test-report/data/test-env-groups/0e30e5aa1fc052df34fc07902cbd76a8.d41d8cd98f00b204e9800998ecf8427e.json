@@ -1,0 +1,1 @@
+{"id":"0e30e5aa1fc052df34fc07902cbd76a8.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/pecot-workflow-cli:tests/mcp/tools-list.test.ts#tools/list worktree_remove の入力は、対象の Git リポを指す文字列の directory を持つ","name":"worktree_remove の入力は、対象の Git リポを指す文字列の directory を持つ","status":"passed","testResultsByEnv":{"default":"3d88aa47e6f151c18c76491f05902e9a"}}

@@ -1,0 +1,1 @@
+{"id":"d3b8fcb2845c9333feb42d91d1717bd2.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/workflow-core-src:src/domain/tests/sections.test.ts#validateBodyStyle: コードフェンス・インラインコード・HTML コメントのマスク（#962） コードブロックの中の、空白 4 個で字下げした行では、ブロックを閉じない（#956）","name":"コードブロックの中の、空白 4 個で字下げした行では、ブロックを閉じない（#956）","status":"passed","testResultsByEnv":{"default":"9750ae4de71df33e7d378df34f5830d0"}}

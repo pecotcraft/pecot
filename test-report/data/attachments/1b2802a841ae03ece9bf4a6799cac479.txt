@@ -1,0 +1,2 @@
+error: project config not found: no-such
+  available: github.com_acme_board_acme

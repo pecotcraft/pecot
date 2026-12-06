@@ -1,0 +1,1 @@
+{"id":"1fe39b3833895e6d196f82211b56bc80.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/pecot-workflow-cli:tests/interface/worktree.test.ts#worktree_add セッションのディレクトリが別のリポでも、repo は directory のリポの remote と比べる","name":"セッションのディレクトリが別のリポでも、repo は directory のリポの remote と比べる","status":"passed","testResultsByEnv":{"default":"1637e1249a23369a7aae0cc60810d652"}}

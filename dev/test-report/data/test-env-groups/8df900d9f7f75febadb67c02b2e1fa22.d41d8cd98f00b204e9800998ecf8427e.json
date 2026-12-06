@@ -1,0 +1,1 @@
+{"id":"8df900d9f7f75febadb67c02b2e1fa22.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/pecotv-cli:src/infra/slidev-to-pptx/tests/dom-converter.test.ts#readSlidesTitle frontmatter が存在しない場合は、null を返す","name":"frontmatter が存在しない場合は、null を返す","status":"passed","testResultsByEnv":{"default":"eee750d9b60e9e7c20b7e27a5bd1c2e6"}}

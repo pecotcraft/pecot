@@ -1,0 +1,1 @@
+/tmp/pecot-hooks-Glv6ms/my-plugin/hooks

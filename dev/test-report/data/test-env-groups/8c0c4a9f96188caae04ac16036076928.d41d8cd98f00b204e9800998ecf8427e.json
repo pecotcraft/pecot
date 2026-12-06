@@ -1,0 +1,1 @@
+{"id":"8c0c4a9f96188caae04ac16036076928.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/workflow-core-src:src/domain/tests/repository-resolver.test.ts#parseOwnerRepository（失敗） \"owner/..\" を渡すと、値が不正として例外が発生する","name":"\"owner/..\" を渡すと、値が不正として例外が発生する","status":"passed","testResultsByEnv":{"default":"088b33ab0d3144b2a1949a6698e46b9b"}}

@@ -1,0 +1,1 @@
+{"id":"2eb69769c6f95f0dc1139ad9e59ed86d.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/pecotv-cli:tests/integration/commands/slide-convert.test.ts#runSlideConvert (fake DI 経由 / 全分岐) 結合した後に、フォントの補正と CSS だけの書体の除去が適用される","name":"結合した後に、フォントの補正と CSS だけの書体の除去が適用される","status":"passed","testResultsByEnv":{"default":"45ab351f1fae25755ec053020ce1774d"}}

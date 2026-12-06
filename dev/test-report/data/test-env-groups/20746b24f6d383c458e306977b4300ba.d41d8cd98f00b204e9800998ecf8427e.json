@@ -1,0 +1,1 @@
+{"id":"20746b24f6d383c458e306977b4300ba.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/pecot-actions:tests/hint-catalog.test.ts#ACTION_HINT_COMMANDS release-check の形の inputs が、action.yml の token 以外の inputs と同じになる","name":"release-check の形の inputs が、action.yml の token 以外の inputs と同じになる","status":"passed","testResultsByEnv":{"default":"e62c0fb2e07046c2c2c311381c10f949"}}

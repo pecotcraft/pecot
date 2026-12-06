@@ -1,0 +1,1 @@
+{"id":"8121f379f3d20ab1e295f2ac4f9671d6.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/workflow-core-src:src/domain/tests/repository-policy.test.ts#共通の分岐 repo の指定が現在の Git の remote と一致すれば、そのリポジトリを採用して続行する","name":"repo の指定が現在の Git の remote と一致すれば、そのリポジトリを採用して続行する","status":"passed","testResultsByEnv":{"default":"91dff22a813aa52c4516d9822fee5369"}}

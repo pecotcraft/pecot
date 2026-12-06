@@ -1,0 +1,11 @@
+{
+  "tags": {
+    "a": "a-v1.9.0",
+    "b": "b-v0.2.0"
+  },
+  "commits": {
+    "a": "74aa590831729abd1c94020f498c10f07727e28f",
+    "b": "feef9716fb32a298bdd73bba315b97dd13a7022f"
+  },
+  "skeleton": "feef9716fb32a298bdd73bba315b97dd13a7022f"
+}

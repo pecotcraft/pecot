@@ -1,0 +1,1 @@
+{"id":"aa20d655870b26493e4f8a0b1703d617.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/text-rules-src:tests/lint-text.test.ts#lintText 冗長な表現を含む文を fragment モードで渡すと、ja-no-redundant-expression の指摘を返す","name":"冗長な表現を含む文を fragment モードで渡すと、ja-no-redundant-expression の指摘を返す","status":"passed","testResultsByEnv":{"default":"9b59db448be585bdf697765fb692748c"}}

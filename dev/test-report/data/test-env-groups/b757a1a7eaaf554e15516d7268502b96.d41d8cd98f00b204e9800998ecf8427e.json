@@ -1,0 +1,1 @@
+{"id":"b757a1a7eaaf554e15516d7268502b96.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/pecot-workflow-cli:tests/skills/skill-flow-structure.test.ts#w-quick の手順 承認を待つ手順は、投稿した計画で承認を得て、Needs Attention にして手番を終える","name":"承認を待つ手順は、投稿した計画で承認を得て、Needs Attention にして手番を終える","status":"passed","testResultsByEnv":{"default":"067151ea41ff84aebdb75a9f2134ed4e"}}

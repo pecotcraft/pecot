@@ -1,0 +1,1 @@
+{"id":"b28b94f2cd5e58d141423002321363f9.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/workflow-core-src:src/domain/tests/workflow-template.test.ts#自動処理の確かめ ワークフローの名前 CI+ は、glob の文字を含むかで true を返す","name":"ワークフローの名前 CI+ は、glob の文字を含むかで true を返す","status":"passed","testResultsByEnv":{"default":"305874be7a96f1ae55f1d78591545f7e"}}

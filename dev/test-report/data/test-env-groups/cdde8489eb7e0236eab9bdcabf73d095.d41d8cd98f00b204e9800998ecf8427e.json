@@ -1,0 +1,1 @@
+{"id":"cdde8489eb7e0236eab9bdcabf73d095.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/pecotv-cli:tests/unit/domain/drawio/validate-slide-fonts.test.ts#validateSlideFonts 宣言ごとの許す書体 直し方の並びは sans-serif で終え、宣言がすでに総称の書体で終わる場合は追加しない","name":"直し方の並びは sans-serif で終え、宣言がすでに総称の書体で終わる場合は追加しない","status":"passed","testResultsByEnv":{"default":"aa768c6f5f6188130d2cfef70f428309"}}

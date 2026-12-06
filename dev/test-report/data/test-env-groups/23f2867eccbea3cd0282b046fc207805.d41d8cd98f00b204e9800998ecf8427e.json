@@ -1,0 +1,1 @@
+{"id":"23f2867eccbea3cd0282b046fc207805.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/workflow-core-src:src/domain/tests/config.test.ts#aggregation_repo aggregation_repo が配列の場合は、文字列ではないため検証エラーを返す","name":"aggregation_repo が配列の場合は、文字列ではないため検証エラーを返す","status":"passed","testResultsByEnv":{"default":"06eb4516a52c1dbf73c06f7a80e1c576"}}

@@ -1,0 +1,1 @@
+{"id":"5ea3bb7dac3274b9b8e4302025996b97.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/pecot-workflow-cli:tests/skills/ask-user.test.ts#ask-user.md 答えは利用者自身の答えだけにし、言葉で答えたらカードを閉じる","name":"答えは利用者自身の答えだけにし、言葉で答えたらカードを閉じる","status":"passed","testResultsByEnv":{"default":"91d6b6df57b69fdaba59f1187f01e255"}}

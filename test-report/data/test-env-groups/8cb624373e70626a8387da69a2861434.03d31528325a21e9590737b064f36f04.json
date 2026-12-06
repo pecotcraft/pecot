@@ -1,0 +1,1 @@
+{"id":"8cb624373e70626a8387da69a2861434.03d31528325a21e9590737b064f36f04","fullName":".githooks.tests.test_auto_workflow_copy#test_no_step_runs_the_npm_package","name":"actions/templates/pecot-auto.yml は、npm のパッケージを呼ぶ step を持たない","status":"passed","testResultsByEnv":{"default":"6317ed4684ab69bf443a35c01e7554fe"}}

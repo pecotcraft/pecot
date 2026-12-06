@@ -1,0 +1,1 @@
+{"id":"0bde6f80f21f205196d541d74819d61d.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/pecotv-cli:src/mcp/tests/text-violation.test.ts#止める場所ごとの規則名の一致 pecot-text-lint（bin）の .vue の template のとき、ほかの止める場所と同じ 3 つの規則名を返す","name":"pecot-text-lint（bin）の .vue の template のとき、ほかの止める場所と同じ 3 つの規則名を返す","status":"passed","testResultsByEnv":{"default":"23e9ee3248cc10ad5c3dd0506d9b6750"}}

@@ -1,0 +1,1 @@
+{"id":"f7bf4d0ce5d152975b616d1d45352764.d41d8cd98f00b204e9800998ecf8427e","fullName":".githooks.tests.test_claude_worktree_setup#test_runs_setup_when_only_cwd_points_at_worktree","name":"CLAUDE_PROJECT_DIR が main の作業ツリーでも、入力の cwd が worktree の中なら、worktree のルートで setup.sh を流す","status":"passed","testResultsByEnv":{"default":"a2913574c727a1fab0b77dc5da469e85"}}

@@ -1,0 +1,1 @@
+{"id":"0bba5b0b4c5a3ce383c29bf62cd41ab3.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/pecot-workflow-cli:tests/github-ops-workflow-template.test.ts#github-ops のワークフローの雛形 workflow-doctor を params で起動すると、Projects の権限を にする","name":"workflow-doctor を params で起動すると、Projects の権限を にする","status":"passed","testResultsByEnv":{"default":"18a2194606d6ab0a6a0be48cf9a5e6df"}}

@@ -1,0 +1,1 @@
+{"id":"a3e59c3919988987732b521525407549.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/textlint-rule-preset-ja-writing:tests/normalize.test.ts#normalize 除いた空白の前後と、記号を挟んだ英字の連続も、合わせて 42 字までにする","name":"除いた空白の前後と、記号を挟んだ英字の連続も、合わせて 42 字までにする","status":"passed","testResultsByEnv":{"default":"13da69cb85387b6c41968c07ba598315"}}

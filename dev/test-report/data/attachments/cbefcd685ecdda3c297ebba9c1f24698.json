@@ -1,0 +1,20 @@
+{
+  "content": [
+    {
+      "type": "text",
+      "text": "slide_dev: started http://localhost:42923"
+    },
+    {
+      "type": "text",
+      "text": "{\"event\":\"slide.dev.started\",\"dir\":\"/tmp/pecotv-test-e2e-tTc7Nv/dev-talk\",\"url\":\"http://localhost:42923\",\"port\":42923,\"reused\":false,\"pid\":7846}"
+    }
+  ],
+  "structuredContent": {
+    "event": "slide.dev.started",
+    "dir": "/tmp/pecotv-test-e2e-tTc7Nv/dev-talk",
+    "url": "http://localhost:42923",
+    "port": 42923,
+    "reused": false,
+    "pid": 7846
+  }
+}

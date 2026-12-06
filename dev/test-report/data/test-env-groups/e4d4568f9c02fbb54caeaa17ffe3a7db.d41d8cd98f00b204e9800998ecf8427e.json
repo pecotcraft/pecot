@@ -1,0 +1,1 @@
+{"id":"e4d4568f9c02fbb54caeaa17ffe3a7db.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/textlint-rule-preset-ja-writing:tests/resources.test.ts#resources XDG_CACHE_HOME が絶対パスならその下を、それ以外なら ~/.cache の下を導入先にする","name":"XDG_CACHE_HOME が絶対パスならその下を、それ以外なら ~/.cache の下を導入先にする","status":"passed","testResultsByEnv":{"default":"d6ef625a9800badbb047229162a81f9b"}}

@@ -1,0 +1,1 @@
+written: /tmp/bats-run-WIjkDX/test/8/font-rename.md

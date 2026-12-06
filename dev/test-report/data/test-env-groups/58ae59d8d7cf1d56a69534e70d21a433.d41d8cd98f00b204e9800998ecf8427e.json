@@ -1,0 +1,1 @@
+{"id":"58ae59d8d7cf1d56a69534e70d21a433.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/textlint-rule-preset-ja-writing:tests/polysemous-verb.test.ts#no-polysemous-verb 補助動詞・複合辞・かぎ括弧の 1 語・連用形の名詞・副詞を除き、2 件目からは最初の報告の行を示す","name":"補助動詞・複合辞・かぎ括弧の 1 語・連用形の名詞・副詞を除き、2 件目からは最初の報告の行を示す","status":"passed","testResultsByEnv":{"default":"8505ed5eda96464c8de5add6035182bc"}}

@@ -1,0 +1,1 @@
+{"id":"adbed216af5f058d23aa731bbf5edea3.d41d8cd98f00b204e9800998ecf8427e","fullName":".githooks.tests.test_cloud_setup#test_carries_over_node22_npmrc","name":"node22 に npm の設定ファイルがあると、prefix の行だけを差し替えて node24 の npmrc に引き継ぐ","status":"passed","testResultsByEnv":{"default":"f408550de461c5e99e271cf0c1095d51"}}

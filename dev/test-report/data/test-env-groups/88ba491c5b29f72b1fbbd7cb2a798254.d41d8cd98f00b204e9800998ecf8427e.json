@@ -1,0 +1,1 @@
+{"id":"88ba491c5b29f72b1fbbd7cb2a798254.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/pecot-actions:tests/interface/github-ops/attach.test.ts#github ops pr-attach で古いブランチの削除が 422 のほかで断られると、画像を載せずに失敗を返し、渡したブランチを消す","name":"pr-attach で古いブランチの削除が 422 のほかで断られると、画像を載せずに失敗を返し、渡したブランチを消す","status":"passed","testResultsByEnv":{"default":"760fcfb4e013833dc62fc36285446568"}}

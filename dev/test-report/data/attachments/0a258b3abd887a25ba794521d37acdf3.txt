@@ -1,0 +1,1 @@
+cp: not writing through dangling symlink '/tmp/bats-run-8W2MWM/test/6/proj/.pecotv/README.md'

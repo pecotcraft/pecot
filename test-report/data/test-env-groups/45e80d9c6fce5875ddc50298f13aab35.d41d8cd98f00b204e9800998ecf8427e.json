@@ -1,0 +1,1 @@
+{"id":"45e80d9c6fce5875ddc50298f13aab35.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/pecot-workflow-cli:tests/sandbox/sandbox-diff.test.ts#sandbox-diff.sh pecot-auto.yml の囲みの後ろの行が違うと、ファイルの行番号で違う最初の行を表示する","name":"pecot-auto.yml の囲みの後ろの行が違うと、ファイルの行番号で違う最初の行を表示する","status":"passed","testResultsByEnv":{"default":"63b7fcc8853550e68df30ea3e30c0b59"}}

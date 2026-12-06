@@ -1,0 +1,1 @@
+{"id":"7af23ada238d61958a3eec1b9a25dadc.d41d8cd98f00b204e9800998ecf8427e","fullName":".githooks.tests.test_nx_task_cache#test_failed_lint_is_rerun_until_fixed","name":"失敗した lint は、直るまで再利用せずに再実行する","status":"passed","testResultsByEnv":{"default":"d9a2f0b48610a2fe4f4925933a9d33c5"}}

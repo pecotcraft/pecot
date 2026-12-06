@@ -1,0 +1,1 @@
+ERROR: 想定外のエラー: ENOENT: no such file or directory, open '/tmp/bats-run-Q8FH8W/test/15/no-such-dir/out.md'

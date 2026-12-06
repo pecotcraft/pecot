@@ -1,0 +1,1 @@
+written: /tmp/bats-run-zExEMB/test/1/same.md
