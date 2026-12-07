@@ -13,7 +13,7 @@
 
 ## Requirement Completeness
 
-- [ ] No [NEEDS CLARIFICATION] markers remain
+- [x] No [NEEDS CLARIFICATION] markers remain
 - [x] Requirements are testable and unambiguous
 - [x] Success criteria are measurable
 - [x] Success criteria are technology-agnostic (no implementation details)
@@ -31,5 +31,5 @@
 
 ## Notes
 
-- FR-005（一時コードの交換と secret への登録を実行する場所）と FR-007（App の名前の案と鍵の名前）に、[NEEDS CLARIFICATION] が残っている。どちらも利用者が決める値なので、`/speckit-clarify` で利用者に聞く
+- FR-005（交換と登録を実行する場所）と FR-007（App と鍵の名前）は、2026-12-07 の clarify で利用者が決めた
 - variable・secret・`workflow_doctor`・雛形の名前は、利用者が操作する pecot の製品の名前として記載している。実装の方式（言語・ライブラリ・API の呼び方）は記載していない
