@@ -73,7 +73,7 @@ ESLint の `RuleTester` のケースは、`name` が題になります。`name` 
 ### vitest
 
 テストの本体の先頭で、`explains` に説明を渡します。`verifies` を呼ぶテストは、その直後に呼びます。
-各 project の `tests/_helpers/explains.ts`（text-rules と ja-writing は `tests/helpers/explains.ts`）から import します。本体は `libs/interface-spec/src/vitest/explains.ts` にあり、nx のレーンの中でだけ Allure の `description` を呼びます。
+各 project の `tests/_helpers/explains.ts` から import します。text-rules と ja-writing は `tests/helpers/explains.ts` から import します。本体は `libs/interface-spec/src/vitest/explains.ts` にあり、nx のレーンの中でだけ Allure の `description` を呼びます。
 
 ```ts
 it('バケット名に大文字があると、awscli を呼ばずに入力エラーを返す', async (ctx) => {

@@ -21,7 +21,7 @@ Claude Code / GitHub Copilot CLI 向けプラグインの monorepo（nx workspac
 | `.nx/nx-release` | nx release で project ごとに版を更新する処理（`VersionActions`）と、dependabot の PR の commit から version plan を生成する処理。配布しない | `nx-release` | `test-unit` |
 
 - `test` target は全量実行（`nx run-many -t test`）の起点で、入力を持たない。`nx affected -t test` は 0 件で成功するので、チェックはレーン名を列挙して `nx affected` で要求する
-- lint は pecot-visual・pecot-workflow・nx-release が `lint-*` のレーン、interface-spec が `lint`・`lint-defs`、ほかは `lint` 1 つ
+- lint は pecot-visual・pecot-workflow・nx-release が `lint-*` のレーンに分かれる。interface-spec は `lint`・`lint-defs`、ほかは `lint` 1 つ
   - actions は `lint` に加えて `lint-dist` を持つ。commit した `actions/<処理>/dist` が、build し直したものと同じかを確かめる
 - `interface-spec` の `docs` は、定義書の HTML を作る target で、ci でも `nx affected` でも動かない。公開サイトを作る `pages-build.yml` だけが動かす
 
@@ -59,7 +59,7 @@ Claude Code / GitHub Copilot CLI 向けプラグインの monorepo（nx workspac
 
 ## リリース
 
-- `main` の trunk-based。公式の MCP の `actions_run_trigger` で `release.yml` の dry-run を起動して案を確かめてから、dry-run の run の `head_sha` を `sha` に指定して本番を起動する。手元で `nx release` を打たない
+- `main` の trunk-based。dry-run は、公式の MCP の `actions_run_trigger` で `release.yml` を起動する。案を確かめてから、dry-run の run の `head_sha` を `sha` に指定して本番を起動する。手元で `nx release` を打たない
 - 手順とやり直しは `.claude/rules/release.md`
 
 ## 環境の既知事項
