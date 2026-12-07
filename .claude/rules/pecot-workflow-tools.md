@@ -27,11 +27,11 @@ find plugins/pecot-workflow/skills -type f \( -name "*.json" -o -name "*.yaml" -
 
 ## ツール名の決まり
 
-MCP のツールの名前は、2 語を `_` でつないだ `<対象>_<動詞>` にします。前が対象、後ろが動詞と読めます。
+MCP のツールの名前は、グループと動詞を `_` でつないだ `<グループ>_<動詞>` にします。名前の最後の `_` の前がグループ、後ろが動詞です。
 
-- どちらの語も `^[a-z]+$` に合わせる。ハイフンと数字は使わない
-- 1 語目は次のグループ、2 語目は次の動詞の語彙から選ぶ
-- 同じ対象を扱うツールは、同じ 1 語目に置く
+- グループは次のグループの表、動詞は次の動詞の語彙の表から選ぶ。どちらも英小文字と `_` だけで構成し、ハイフンと数字は使わない
+- グループには `issue_dependency` のように `_` を含むものがある。公式の MCP のツールの対象（`issue_dependency_write` の `issue_dependency`）と一致させるため
+- 同じ対象を扱うツールは同じグループを使う
 
 ### グループ
 
@@ -40,21 +40,22 @@ MCP のツールの名前は、2 語を `_` でつないだ `<対象>_<動詞>` 
 | `project` | プロジェクトへの接続と設定ファイル。ボードの上の Issue には触りません |
 | `board` | ボードの上の Issue の置き場所。設定ファイルは書きません |
 | `issue` | Issue そのもの |
-| `session` | 1 つの Issue の作業の始まりから終わりまで（`start`・`show`・`restore`・`finish`） |
+| `issue_dependency` | Issue の前提（blocked by） |
+| `issue_comment` | Issue のコメント |
+| `session` | 1 つの Issue の作業の始まりから終わりまで（`start`・`show`・`finish`） |
 | `pr` | PR そのもの |
 | `release` | リリース |
-| `tracker` | Tracker の Issue の書き直し |
-| `branch` | リモートのブランチ |
+| `branch` | Issue につないだブランチ |
 | `workflow` | 導入先のリポに置く GitHub Actions のワークフロー |
 
 ### 動詞の語彙
 
 | 種類 | 動詞 |
 |:---|:---|
-| 読む | `list`（複数を並べる）・`search`（GitHub を探す）・`show`（1 件を出す）・`get`（設定の値を出す）・`check`（次の操作の前に確かめる）・`doctor`（導入に要る設定がそろっているかを確かめる） |
-| 作る・消す | `create`・`delete`（GitHub のもの）・`install`（雛形をリポに書き出す） |
+| 読む | `list`（複数を並べる）・`show`（1 件を出す）・`get`（設定の値を出す）・`check`（次の操作の前に確かめる）・`doctor`（導入に要る設定がそろっているかを確かめる） |
+| 書き出す | `install`（雛形をリポに書き出す） |
 | 設定 | `set`・`unset`（キーの値）・`link`（リポをプロジェクトにつなぐ）・`activate`（使うプロジェクトを切り替える） |
-| 作業の流れ | `start`・`restore`・`finish`・`sync`（判定や一覧に合わせて書き直す）・`move`（列を移す）・`merge`（PR を取り込む） |
+| 作業の流れ | `start`（作業を始める）・`finish`（作業を終えて片付ける）・`restack`（スタックしたブランチを、base の新しい位置へスタックし直す） |
 
 読む動詞のツールは、何も書き換えません。書き込むツールは、ほかの種類の動詞に置きます。
 語彙に無い語を使うときは、先に `libs/workflow-core/src/commands-shared/names.ts` の一覧へ意味と一緒に追加します。追加しないとテストが失敗します。
