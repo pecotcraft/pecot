@@ -1,0 +1,189 @@
+# Feature Specification: 利用者が作成する GitHub App を 1 つにする
+
+**Feature Branch**: `claude/project-thread-aw1so0/1078`
+
+**Created**: 2026-12-06
+
+**Status**: Draft
+
+**Input**: Epic #969「利用者は pecot の配る設計図から GitHub App を 1 つ作るだけで、github-ops とボードの同期が動く」の本文と、分解のタスク #1078
+
+## スコープ
+
+| 機能 | 現在の認証 | 変更後の認証 |
+|---|---|---|
+| github-ops | 利用者が作成する App `pecot-agent` | 利用者が作成する 1 つの App |
+| ボードの同期 | 利用者が作成する App `pecot-board-sync`（個人のアカウントのボードは PAT） | 同じ 1 つの App（個人のアカウントのボードは PAT のまま） |
+| 自動レビュー | Claude の GitHub App | 変更しない。利用者が作成する App ではない |
+| 引き継ぎ | Claude の GitHub App | 変更しない。利用者が作成する App ではない |
+| pr-attach | PAT（`PECOT_ATTACH_TOKEN`） | 変更しない。PR の本文に画像を添付する操作で、GitHub App のトークンでは画像をアップロードできない |
+
+## 背景
+
+| 項目 | 現状 |
+|---|---|
+| github-ops の App | 利用者が手で作成する `pecot-agent` の App を使う。鍵は variable `PECOT_AGENT_APP_CLIENT_ID` と secret `PECOT_AGENT_APP_PRIVATE_KEY`。w-onboarding は、雛形の先頭のコメントのとおりに App を作成し、鍵をリポに登録するよう利用者に依頼する |
+| ボードの同期の App | 利用者が手で作成する別の App `pecot-board-sync` を使う。鍵は `PECOT_BOARD_SYNC_APP_CLIENT_ID`・`PECOT_BOARD_SYNC_APP_PRIVATE_KEY`。個人のアカウントのボード向けに、PAT（`PECOT_BOARD_SYNC_USE_PAT`・`PECOT_BOARD_SYNC_TOKEN`）を使う方法もある |
+| App を 2 つに分割した理由 | `.claude/rules/github-apps.md` の「App は役割ごとに 1 つ作る」だけ。どちらの App も組織の Projects への書き込みが必要で、インストール先のリポも同じ。権限は、job ごとに発行するトークンで制限している |
+| App が必要な理由 | ワークフローの実行の `GITHUB_TOKEN` では、組織の Projects を読み書きできず、secret と variable の名前も読めない |
+| App の処理 | 処理の中身は、pecot が配布する action と雛形にある。App の設定は名前と権限だけなので、処理の修正は action の版の更新で利用者に届く。利用者の操作が必要なのは、権限を追加するときだけ |
+| 雛形のコメント | `pecot-review.yml`・`pecot-handoff.yml` の先頭のコメントに、廃止した自動処理の `PECOT_AGENT_APP_*` への言及が残っている |
+| manifest | 利用者が manifest を含む作成画面で「Create GitHub App」を押すと、GitHub は manifest の `redirect_url` へ、一時コードを付加してリダイレクトする。一時コードは 1 時間以内に `POST /app-manifests/{code}/conversions` で App の ID・Client ID・秘密鍵に交換する（GitHub Docs「Registering a GitHub App from a manifest」） |
+| App の名前 | GitHub 全体で一意でなければならない。2 人目の利用者は 1 人目と同じ名前の App を作成できない |
+
+この spec で使う言葉:
+
+| 言葉 | 意味 |
+|---|---|
+| 利用者 | 自分のリポとボードに pecot を導入する人。リポの owner の組織で、App を作成する権限がある |
+| 保守者 | pecot のリポ（`pecotcraft/pecot`）を開発し、pecot を配布する人 |
+| pecot の App | この spec で利用者が 1 つだけ作成する GitHub App。github-ops とボードの同期が使う |
+| manifest | GitHub App の名前・権限などを記載する、GitHub の定めた設計図。pecot が配布する |
+| 作成画面 | manifest の内容を入力済みの、GitHub の App の作成画面 |
+| 一時コード | 利用者が作成画面で App を作成した後に、GitHub が返す使い捨ての値。秘密鍵と交換できる |
+| 鍵 | pecot の App の Client ID（variable）と秘密鍵（secret） |
+| 権限の不足 | pecot の処理に必要な権限のうち、利用者の App に付与されていない権限 |
+
+## User Scenarios & Testing *(mandatory)*
+
+### User Story 1 - GitHub App の作成と認証情報の登録 (Priority: P1)
+
+利用者は pecot が提示するリンクから作成画面を開き、「Create GitHub App」を押して App を作成する。次に、App を使うリポにインストールする。
+App の Client ID と秘密鍵は、利用者が値をコピーしなくても、使うリポの variable と secret に登録される。
+
+**Why this priority**: Epic の目的そのもの。今の導入では、利用者が 2 つの App の権限を 1 つずつ選び、鍵を 4 つ手で登録している。
+
+**Independent Test**: 検証用の組織で、作成画面を開いてから鍵が登録されるまでの手順を実行する。利用者が値を手で入力・コピーしていないことと、秘密鍵が pecot の運営する場所に記録されていないことを確認する。
+
+**Acceptance Scenarios**:
+
+1. **Given** 利用者が pecot の導入先のリポを決めている、**When** 利用者が pecot の提示するリンクを開く、**Then** manifest の名前と権限を入力済みの作成画面が開く
+2. **Given** 作成画面が開いている、**When** 利用者が「Create GitHub App」を押す、**Then** App が作成され、その Client ID と秘密鍵が使うリポの variable と secret に登録される
+3. **Given** 鍵が登録された、**When** 利用者が App を使うリポにインストールする、**Then** 利用者が設定する値は残っていない
+4. **Given** 鍵が登録された、**When** 保守者が pecot の運営するサーバ・保存先・ログを確認する、**Then** 秘密鍵はどこにも記録されていない
+
+---
+
+### User Story 2 - github-ops とボードの同期の認証 (Priority: P1)
+
+利用者のリポの github-ops とボードの同期は、User Story 1 で作成した 1 つの App の鍵で実行される。個人のアカウントのボードを使う利用者は、今と同じく PAT でボードの同期を実行できる。
+
+**Why this priority**: App を 1 つにしても、2 つの雛形が別の鍵の名前を読む限り、利用者は 2 組の鍵を登録しなければならない。
+
+**Independent Test**: 検証用のリポに 1 つの App の鍵だけを登録し、github-ops の App を使う操作（`project-fields`・`project-view`・`project-link`・`workflow-doctor`）とボードの同期を実行する。すべての操作が成功することを確認する。
+
+**Acceptance Scenarios**:
+
+1. **Given** 1 つの App の鍵だけが登録されている、**When** github-ops の App を使う操作を実行する、**Then** 操作が成功する
+2. **Given** 1 つの App の鍵だけが登録されている、**When** PR のマージでボードの同期が起動する、**Then** ボードの列が更新される
+3. **Given** 利用者が個人のアカウントのボードを使い、リポに PAT を登録している、**When** ボードの同期が起動する、**Then** PAT でボードの列が更新される
+4. **Given** pecot の配布物の雛形がある、**When** 雛形から鍵の名前を検索する、**Then** github-ops とボードの同期の雛形は同じ 1 組の鍵の名前を読み、廃止した自動処理への言及は無い
+
+---
+
+### User Story 3 - 権限の不足の通知 (Priority: P2)
+
+pecot が新しい版で App の権限を追加したとき、利用者は追加する権限と、App の設定画面で権限を追加する手順を、案内で受け取る。
+
+**Why this priority**: App の処理の修正は action の版の更新で届くが、権限の追加には利用者の操作が必要になる。案内が無いと、利用者はワークフローの失敗で初めて不足に気づく。
+
+**Independent Test**: manifest の権限を 1 つ外して App を作成し、その App の鍵を検証用のリポに登録する。`workflow_doctor` が、不足した権限と追加の手順を利用者に報告することを確認する。
+
+**Acceptance Scenarios**:
+
+1. **Given** 利用者の App に権限の不足がある、**When** 利用者が `workflow_doctor` を実行する、**Then** 不足した権限の名前と、App の設定画面で権限を追加する手順が報告される
+2. **Given** 利用者の App に権限の不足が無い、**When** 利用者が `workflow_doctor` を実行する、**Then** 権限の項目は合格になる
+3. **Given** pecot の新しい版が権限を追加した、**When** 利用者がリリースノートを読む、**Then** 追加した権限と、利用者の実行する手順が記載されている
+
+---
+
+### User Story 4 - 導入の手順と決まりの更新 (Priority: P2)
+
+利用者は w-onboarding の手順だけで、User Story 1 の方法で App を作成できる。保守者は `.claude/rules/github-apps.md` の「配布するもの」の表から、利用者が作成する App が 1 つであることを確認できる。
+
+**Why this priority**: 仕組みを用意しても、w-onboarding・`workflow_doctor`・決まりが 2 つの App の手作業を案内していれば、利用者は古い手順で導入する。
+
+**Independent Test**: 検証用の組織で w-onboarding を最初から実行し、App の作成と鍵の登録の Step が User Story 1 の方法になっていることを確認する。`.claude/rules/github-apps.md` と pecot の配布物の文書を検索し、利用者が作成する 2 つの App への言及が無いことを確認する。
+
+**Acceptance Scenarios**:
+
+1. **Given** 利用者が w-onboarding を実行する、**When** App の作成の Step に進む、**Then** 作成画面のリンクが提示され、利用者への質問は決定のカードだけで実行される
+2. **Given** リポに前の形の鍵（`PECOT_BOARD_SYNC_APP_*` など）が残っている、**When** 利用者が `workflow_doctor` を実行する、**Then** 古い鍵の名前と、新しい形への移行の手順が報告される
+3. **Given** 保守者が `.claude/rules/github-apps.md` を読む、**When** 「配布するもの」の表を確認する、**Then** 利用者が作成する App は 1 つで、その名前と鍵の名前が記載されている
+
+---
+
+### User Story 5 - 既存のリポジトリの移行 (Priority: P3)
+
+保守者はこのリポ（`pecotcraft/pecot`）と検証用のリポ（`pecotcraft/pecot-sandbox`）の App を、User Story 1 の方法で作成した 1 つの App に移行する。
+
+**Why this priority**: 検証用のリポの App が新しい形と違うと、配布物の変更を検証用のリポで確認できない。このリポも配布物の雛形の写しを使っている。
+
+**Independent Test**: 検証用のリポの 2 つの App（`pecot-agent-sandbox`・`pecot-board-sync-sandbox`）を削除する。その状態で、新しい App だけで github-ops とボードの同期が成功することを確認する。
+
+**Acceptance Scenarios**:
+
+1. **Given** 検証用のリポに新しい App だけがインストールされている、**When** sandbox-check の手順で github-ops とボードの同期を実行する、**Then** すべての操作が成功する
+2. **Given** このリポに新しい App だけがインストールされている、**When** PR のマージでボードの同期が起動する、**Then** ボードの列が更新される
+3. **Given** 移行が完了した、**When** 保守者が `.claude/rules/github-apps.md` の「このリポ」と「試験環境」の表を読む、**Then** 表の内容が実際の App の名前・鍵の名前・鍵の登録先と一致している
+
+### Edge Cases
+
+- 一時コードの有効期限（1 時間）が過ぎてから交換を実行すると、交換は失敗する。利用者には作成済みの App を削除し、App を作成し直す手順が案内される
+- 利用者が作成画面で「Create GitHub App」を押さずに画面を閉じた場合、App は作成されない。リンクをもう一度開けば、最初からやり直せる
+- 作成画面で利用者が App の名前を変更した場合も、App が作成されれば鍵は登録される
+- App の名前が GitHub の既存の App と重複する場合、作成画面に、名前が使用済みであることが表示される。pecot の名前の案は利用者ごとに重複しない形にする
+- 秘密鍵の交換は成功し、secret への登録が失敗した場合、秘密鍵はどこにも記録されない。利用者には App の設定画面で新しい秘密鍵を生成し、リポに登録する手順が案内される
+- 利用者に、組織の App を作成する権限（組織の owner、または App の管理者）が無い場合、作成画面は開けない。利用者には必要な権限と、権限のある人に App の作成を依頼する方法が案内される
+- 同じ組織で App の作成を 2 回実行すると、App が 2 つ作成される。`workflow_doctor` は、リポに登録された鍵の App だけを確認する
+- リポの owner が個人のアカウントの場合、GitHub App は個人のアカウントの Projects に書き込めない。ボードの同期は PAT で実行し、github-ops のボードの操作は今と同じく対象外とする
+
+## Requirements *(mandatory)*
+
+### Functional Requirements
+
+- **FR-001**: pecot は github-ops とボードの同期の処理に必要な権限の和を、過不足なく manifest に記載し、その manifest を配布しなければならない
+- **FR-002**: manifest は webhook を使わない App を記載しなければならない
+- **FR-003**: 利用者は pecot の提示する 1 つのリンクから、manifest の内容を入力済みの作成画面を開けなければならない。組織が owner のリポと、個人のアカウントが owner のリポの両方に対応する
+- **FR-004**: 利用者が作成画面で App を作成した後、App の Client ID は使うリポの variable に、秘密鍵は secret に、利用者が値をコピーせずに登録されなければならない
+- **FR-005**: 秘密鍵は利用者の GitHub（App の設定と、リポの secret）と、交換を実行する場所の外に記録されてはならない。pecot は秘密鍵を受け取るサーバ・保存先・交換のサービスを運営してはならない。交換を実行する場所は [NEEDS CLARIFICATION: 一時コードを秘密鍵に交換し、secret に登録する処理を、どこで実行するか。利用者の端末の CLI か、利用者のブラウザで開く pecot の静的なページか、クラウドのスレッドのエージェントか]
+- **FR-006**: 交換が失敗したとき（期限切れ・登録の失敗）、利用者には原因と、やり直しの手順が案内されなければならない
+- **FR-007**: github-ops とボードの同期の雛形は同じ 1 組の鍵の名前を読まなければならない。App の名前の案と鍵の名前は [NEEDS CLARIFICATION: pecot の App の名前の案と、鍵の名前をどうするか]
+- **FR-008**: ボードの同期の雛形は個人のアカウントのボード向けの PAT の設定を、今と同じ名前で受け付けなければならない
+- **FR-009**: pecot の配布物の雛形の先頭のコメントは、1 つの App の作成の手順と鍵の名前を記載し、廃止した自動処理への言及を含んではならない
+- **FR-010**: `workflow_doctor` は、pecot の App の鍵が登録されているかと、権限の不足が無いかを確認し、不足した権限の名前と追加の手順を報告しなければならない
+- **FR-011**: リポに前の形の鍵の名前が残っているとき、`workflow_doctor` は、古い鍵の名前と移行の手順を報告しなければならない
+- **FR-012**: pecot が manifest に権限を追加する版では、リリースノートに、追加した権限と利用者の実行する手順を記載しなければならない
+- **FR-013**: w-onboarding は App の作成と鍵の登録を FR-003・FR-004 の方法で案内しなければならない。利用者への質問は決定のカードだけで実行する
+- **FR-014**: `.claude/rules/github-apps.md` の「配布するもの」の表には、利用者が作成する App を 1 つだけ記載しなければならない。決まりの 1 番は利用者に配布する App と、このリポだけが使う App の扱いを区別できる文に変更する
+- **FR-015**: 検証用のリポの `pecot-agent-sandbox`・`pecot-board-sync-sandbox` と、このリポの `pecot-board-sync` は、FR-003・FR-004 の方法で作成した 1 つの App に置き換えなければならない。`.claude/rules/github-apps.md` の「このリポ」と「試験環境」の表も、同じ変更で更新する
+- **FR-016**: github-ops の操作の一覧の文書（公開サイトの pecot-actions-tools の参照）と、w-help の認証の文書（`auth-config.md`・`board-sync-workflow.md` など）は、1 つの App の形で記載されなければならない
+
+### Key Entities
+
+- **manifest**: pecot の App の名前の案と権限を記載し、webhook を使わないことを指定する設計図。pecot の版と一緒に配布される。権限の追加は manifest の版の更新として配布される
+- **pecot の App**: 利用者が manifest から作成する GitHub App。1 つの組織（または個人のアカウント）に 1 つあり、使うリポにインストールされる
+- **一時コード**: App の作成の直後に GitHub が返す値。1 時間以内に 1 回だけ、App の Client ID と秘密鍵に交換できる
+- **鍵**: pecot の App の Client ID（variable）と秘密鍵（secret）。使うリポごとに登録される
+- **権限の不足**: manifest の権限と、利用者の App に付与された権限の差
+
+## Success Criteria *(mandatory)*
+
+### Measurable Outcomes
+
+- **SC-001**: App の作成から鍵の登録までに、利用者が手で入力またはコピーする値の数が 0 になる
+- **SC-002**: 利用者が作成する GitHub App の数が 2 から 1 になり、利用者がリポに手で登録する鍵の数が 4 から 0 になる
+- **SC-003**: 利用者が作成画面を開いてから、最初のボードの同期が成功するまでを、10 分以内に完了できる
+- **SC-004**: 検証用の組織での確認で、秘密鍵が pecot の運営する場所に記録された回数が 0 回である
+- **SC-005**: manifest の権限を 1 つずつ外した App のすべてで、`workflow_doctor` が不足した権限を報告する
+- **SC-006**: pecot の配布物の雛形・スキル・w-help の文書で、利用者が作成する 2 つの App（`pecot-agent`・`pecot-board-sync`）への言及が 0 件になる
+
+## Assumptions
+
+- 利用者のリポとボードは、同じ組織が owner である。組織が異なるボードは、今と同じく対象外とする
+- 利用者には組織で App を作成する権限（組織の owner、または App の管理者）がある。権限の無い利用者は、権限のある人に App の作成を依頼する
+- 対象は github.com だけで、GitHub Enterprise Server は対象外とする
+- 前の形の鍵を使っている利用者は、破壊的変更の版で新しい形に移行する。前の形の鍵の名前を読む互換の処理は実装せず、`workflow_doctor` が利用者に移行の手順を報告する（FR-011）
+- pr-attach が使う PAT（`PECOT_ATTACH_TOKEN`）と、自動レビュー・引き継ぎが使う Claude の GitHub App とモデルの認証は、この spec の対象外とする
+- このリポだけが使う App（`pecot-release`・`pecot-dependabot-update` など）は、App を役割ごとに 1 つ作成する今の決まりに従う
+- App の処理の修正は今と同じく action の版の更新で利用者に届く。利用者の操作が必要なのは、権限の追加だけである
