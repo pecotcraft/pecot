@@ -1,4 +1,4 @@
-# Dependabot の PR に、version plan・playwright-deps の版・actions/<処理>/dist・配る雛形の action の版の commit を足す。
+# Dependabot の PR に、version plan・playwright-deps の版・override・actions/<処理>/dist・雛形の action の版を足す。
 # push は App のトークンで行う（GITHUB_TOKEN の push で起きる ci の run は承認待ちで止まる）。
 name: dependabot-commit
 
@@ -41,6 +41,12 @@ jobs:
       - name: Enable Corepack
         run: corepack enable
 
+      # 後の pnpm run は、overrides が変わると scripts 付きの install をやり直すので、install の前に置く。
+      - name: Sync runtime overrides
+        id: overrides
+        continue-on-error: true
+        run: node .githooks/scripts/sync-runtime-overrides.mjs
+
       - name: Install dependencies
         run: pnpm install --frozen-lockfile --ignore-scripts
 
@@ -77,10 +83,10 @@ jobs:
       - name: Commit generated files
         id: commit
         env:
-          COMMIT_MSG: "chore(repo): version plan・playwright-deps の版・actions の dist・雛形の版を dependabot の更新から作る"
+          COMMIT_MSG: "chore(repo): version plan・playwright-deps の版・override・actions の dist・雛形の版を dependabot の更新から作る"
         run: |
           git add -A -- .nx/version-plans .devcontainer/devcontainer.json ':(glob)actions/*/dist/**' \
-            actions/templates plugins/pecot-workflow/cli/templates/workflow
+            actions/templates plugins/pecot-workflow/cli/templates/workflow pnpm-workspace.yaml pnpm-lock.yaml
           if git diff --cached --quiet; then
             exit 0
           fi
@@ -93,7 +99,7 @@ jobs:
           echo "committed=true" >> "$GITHUB_OUTPUT"
 
       # App の push で起きる run は actor が App になり、Dependabot secrets を読めない。
-      # その run では plan・版・dist・雛形の差分が無く push もしないので、トークンを作らない。
+      # その run では plan・版・override・dist・雛形の差分が無く push もしないので、トークンを作らない。
       - name: Generate GitHub App token
         id: app-token
         if: ${{ github.actor == 'dependabot[bot]' && steps.commit.outputs.committed == 'true' }}
@@ -106,7 +112,7 @@ jobs:
       - name: Fail when App token is missing
         if: ${{ steps.commit.outputs.committed == 'true' && steps.app-token.outputs.token == '' }}
         env:
-          NO_TOKEN_MSG: "App のトークンが無く、plan・版・dist・雛形を push できない。PR で @dependabot recreate を打つ"
+          NO_TOKEN_MSG: "App のトークンが無く、plan・版・override・dist・雛形を push できない。PR で @dependabot recreate を打つ"
         run: |
           echo "::error::${NO_TOKEN_MSG}"
           exit 1
@@ -156,7 +162,7 @@ jobs:
       - name: Fail when version plans were not created
         if: ${{ steps.plans.outcome == 'failure' }}
         env:
-          PLANS_FAILED_MSG: "version plan を作れなかった。playwright-deps の版と actions の dist は push した。ログを見て、PR で @dependabot recreate を打つ"
+          PLANS_FAILED_MSG: "version plan を作れなかった。playwright-deps の版・override・actions の dist は push した。ログを見て、PR で @dependabot recreate を打つ"
         run: |
           echo "::error::${PLANS_FAILED_MSG}"
           exit 1
@@ -164,7 +170,7 @@ jobs:
       - name: Fail when actions dist was not built
         if: ${{ steps.dist.outcome == 'failure' }}
         env:
-          DIST_FAILED_MSG: "actions の dist を作り直せなかった。version plan と playwright-deps の版は push した。ログを見て、PR で @dependabot recreate を打つ"
+          DIST_FAILED_MSG: "actions の dist を作り直せなかった。version plan・playwright-deps の版・override は push した。ログを見て、PR で @dependabot recreate を打つ"
         run: |
           echo "::error::${DIST_FAILED_MSG}"
           exit 1
@@ -180,7 +186,15 @@ jobs:
       - name: Fail when playwright-deps was not synced
         if: ${{ steps.sync.outcome == 'failure' }}
         env:
-          SYNC_FAILED_MSG: "playwright-deps の版を同期できなかった。version plan と actions の dist は push した。ログを見て、PR で @dependabot recreate を打つ"
+          SYNC_FAILED_MSG: "playwright-deps の版を同期できなかった。version plan・override・actions の dist は push した。ログを見て、PR で @dependabot recreate を打つ"
         run: |
           echo "::error::${SYNC_FAILED_MSG}"
+          exit 1
+
+      - name: Fail when runtime overrides were not synced
+        if: ${{ steps.overrides.outcome == 'failure' }}
+        env:
+          OVERRIDES_FAILED_MSG: "pnpm-workspace.yaml と pnpm-lock.yaml の override を runtime の package.json にそろえられなかった。ほかの生成物は push した。ログを見て、手で直す"
+        run: |
+          echo "::error::${OVERRIDES_FAILED_MSG}"
           exit 1
