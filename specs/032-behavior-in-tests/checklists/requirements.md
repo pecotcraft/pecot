@@ -13,7 +13,7 @@
 
 ## Requirement Completeness
 
-- [ ] No [NEEDS CLARIFICATION] markers remain
+- [x] No [NEEDS CLARIFICATION] markers remain
 - [x] Requirements are testable and unambiguous
 - [x] Success criteria are measurable
 - [x] Success criteria are technology-agnostic (no implementation details)
@@ -31,5 +31,5 @@
 
 ## Notes
 
-- [NEEDS CLARIFICATION] は 2 件（FR-005 既存のテストへの適用の範囲、FR-034 利用者への配布の範囲）。どちらも範囲を決める問いなので、`/speckit-clarify` で利用者に聞く
+- specify の時点の [NEEDS CLARIFICATION] 2 件（FR-005・FR-034）は、2026-12-07 の clarify で利用者の答えを反映した
 - FR-026 の `claude plugin eval` と FR-004 の `.claude/rules/test-conventions.md` は、Epic と憲章の原則 IV（公式の手段に従う）が名指しする既存の仕組みなので、実装の詳細でなく制約として記載した
