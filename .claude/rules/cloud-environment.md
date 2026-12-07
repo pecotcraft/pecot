@@ -40,7 +40,6 @@ CLAUDE_CODE_PLUGIN_DIRS=/home/user/pecot/plugins/pecot-workflow:/home/user/pecot
 - pecot-c は coordinator が読むので、claude.ai の **Customize > Plugins** で account に入れる
 - 環境変数は、スレッドを起こしたときに読まれる。動いているスレッドには、VM が戻るか作り直されるまで届かない
 - 新しいスレッドでは、`claude plugin list` で 3 つが `@inline` の行に出る。pecot-c だけが account から読まれる
-- pecot-w の context7 は、Network access が Limited だとプロキシに拒まれてつながらない。流れには使わない
 
 ## 環境を作る
 

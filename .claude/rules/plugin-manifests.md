@@ -43,7 +43,6 @@ pecot-coordinator は MCP サーバと hooks を持たず、同じ 2 つの `plu
 ## データ置き場は 3 段で解決する
 
 解決順は次のとおりです。
-pecot-workflow は `libs/workflow-core/src/infra/paths.ts` の `dataDirectory` で解決します。
 pecot-visual は `cli/src/infra/_shared/dependency-root.ts` で解決します。
 
 1. `CLAUDE_PLUGIN_DATA`
