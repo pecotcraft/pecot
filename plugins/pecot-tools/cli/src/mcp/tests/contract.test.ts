@@ -15,7 +15,7 @@ import { COMMON_OUTPUT_SHAPE } from '../tools/_shared.js'
 import { closeMcp, connectMcp, type ConnectedMcp } from './_client.js'
 import { compareStrings } from '../../../tests/_helpers/compare-strings.js'
 import { explains } from '../../../tests/_helpers/explains.js'
-import { stepSync } from '../../../tests/_helpers/step.js'
+import { givenStepSync, thenStepSync, whenStepSync } from '../../../tests/_helpers/step.js'
 
 const PROFILE_SCHEMA_PATTERN = String.raw`^[\w.-]+$`
 const REGION_SCHEMA_PATTERN = String.raw`^[a-z]{2,4}(?:-[a-z]+)+-\d$`
@@ -115,12 +115,12 @@ describe('MCP ツール契約 (tools/list)', () => {
   it('tools/list のツール名の集合が、interface/generated.json の項目と一致する', async () => {
     // 24 はツールを足す人が直す値。generated.json を書き出し直しても、直し忘れはここで止まる。
     await explains('MCP サーバの `tools/list` が返すツールの契約のテストです。返されたツールが 24 件で、ツール名の集合が `interface/generated.json` の項目名の集合と一致することを確認します。')
-    const all = stepSync('tools/list の結果を取り出す', () => allListed())
+    const all = givenStepSync('MCP サーバが tools/list でツールを返している', () => allListed())
+    const generatedNames = whenStepSync('generated.json の項目名を取り出す', () => GENERATED_TOOLS.map(tool => tool.name))
 
-    stepSync('ツール名の集合を generated.json の項目名と比べる', () => {
+    thenStepSync('ツールが 24 件で、ツール名の集合が generated.json の項目名の集合と一致する', () => {
       expect(all).toHaveLength(24)
       const listedNames = all.map(tool => tool.name)
-      const generatedNames = GENERATED_TOOLS.map(tool => tool.name)
 
       expect(sorted(listedNames)).toEqual(sorted(generatedNames))
     })
@@ -129,35 +129,41 @@ describe('MCP ツール契約 (tools/list)', () => {
   it('tools/list の SSO の 2 件に続くツールの並びが、許可リストの並びと一致する', async () => {
     // 許可リストは SSO の 2 件を持たず、tools/list は SSO の 2 件を先頭に置く。
     await explains('MCP サーバの `tools/list` が返すツールの契約のテストです。先頭の 2 件が SSO のツールで、その後ろのツール名が `ALLOWLIST` のツール名と同じ順序であることを確認します。')
-    const names = stepSync('tools/list のツール名を取り出す', () => allListed().map(tool => tool.name))
+    const names = givenStepSync('MCP サーバが tools/list でツールを返している', () => allListed().map(tool => tool.name))
+    const allowlistedNames = whenStepSync('許可リストのツール名を取り出す', () => ALLOWLIST.map(entry => entry.toolName))
 
-    stepSync('ツール名の並びを SSO の 2 件と許可リストの並びと比べる', () => {
+    thenStepSync('先頭の 2 件が SSO のツールで、その後ろが許可リストのツール名と同じ順序になる', () => {
       expect(names.slice(0, SSO_TOOL_NAMES.length)).toEqual(SSO_TOOL_NAMES)
-      expect(ALLOWLIST.map(entry => entry.toolName)).toEqual(names.slice(SSO_TOOL_NAMES.length))
+      expect(allowlistedNames).toEqual(names.slice(SSO_TOOL_NAMES.length))
     })
   })
 
   it('SSO の 2 件のツールは、許可リストに含めない', async () => {
     // 載せると tests/integration/real-awscli.test.ts が実行のたびに本物のデバイス認証を発行する。
     await explains('MCP サーバの `tools/list` が返すツールの契約のテストです。SSO のツール 2 件のどちらも、`ALLOWLIST` のツール名に含まれないことを確認します。')
-    const allowlisted = stepSync('許可リストのツール名を集める', () => new Set(ALLOWLIST.map(entry => entry.toolName)))
+    const allowlisted = givenStepSync('許可リストがある', () => new Set(ALLOWLIST.map(entry => entry.toolName)))
+    const ssoNames = whenStepSync('SSO のツール名を取り出す', () => [...SSO_TOOL_NAMES])
 
-    stepSync('SSO のツール名が許可リストに無いことを比べる', () => {
-      for (const name of SSO_TOOL_NAMES) expect(allowlisted.has(name)).toBe(false)
+    thenStepSync('SSO のツール名がどれも許可リストに含まれない', () => {
+      for (const name of ssoNames) expect(allowlisted.has(name)).toBe(false)
     })
   })
 
   it.each(GENERATED_TOOLS)('ツール $name の名前は、aws_ で始まる', async ({ name }) => {
     await explains('MCP サーバの `tools/list` が返すツールの契約のテストです。`interface/generated.json` にあるすべてのツールの名前が、`aws_` で始まることを確認します。')
-    stepSync('ツール名の接頭辞を比べる', () => {
-      expect(name).toMatch(/^aws_/)
+    const toolName = givenStepSync('generated.json のツールがある', () => name)
+    const target = whenStepSync('ツールの名前を取り出す', () => toolName)
+
+    thenStepSync('名前が aws_ で始まる', () => {
+      expect(target).toMatch(/^aws_/)
     })
   })
 
   it.each(GENERATED_TOOLS)('ツール $name のすべてのパラメータは、空でない description を持つ', async ({ name }) => {
     await explains('MCP サーバの `tools/list` が返すツールの契約のテストです。入力スキーマのすべてのパラメータと、配列の要素の項目が、空白以外の文字を含む `description` を持つことを確認します。')
-    const descriptions = stepSync('パラメータと配列の要素の description を集める', () => {
-      const properties = propertiesOf(toolOf(name).inputSchema)
+    const tool = givenStepSync('tools/list にツールの項目がある', () => toolOf(name))
+    const descriptions = whenStepSync('パラメータと配列の要素の description を集める', () => {
+      const properties = propertiesOf(tool.inputSchema)
       const described = Object.values(properties).map(property => descriptionOf(property))
       const itemFields = Object.values(properties)
         .map(property => itemsOf(property))
@@ -166,7 +172,7 @@ describe('MCP ツール契約 (tools/list)', () => {
       return [...described, ...itemFields]
     })
 
-    stepSync('description が空白以外の文字を含むことを比べる', () => {
+    thenStepSync('すべての description が空白以外の文字を含む', () => {
       for (const description of descriptions) {
         expect(description).toEqual(expect.stringMatching(/\S/))
       }
@@ -175,18 +181,20 @@ describe('MCP ツール契約 (tools/list)', () => {
 
   it.each(GENERATED_TOOLS)('ツール $name の profile は、共通規約の書式を公開する', async ({ name }) => {
     await explains('MCP サーバの `tools/list` が返すツールの契約のテストです。すべてのツールで、入力スキーマの `profile` の `pattern` が、共通規約の `^[\\w.-]+$` と一致することを確認します。')
-    const properties = stepSync('入力スキーマのパラメータを取り出す', () => propertiesOf(toolOf(name).inputSchema))
+    const tool = givenStepSync('tools/list にツールの項目がある', () => toolOf(name))
+    const properties = whenStepSync('入力スキーマのパラメータを取り出す', () => propertiesOf(tool.inputSchema))
 
-    stepSync('profile の pattern を共通規約と比べる', () => {
+    thenStepSync('profile の pattern が共通規約の書式と一致する', () => {
       expect(patternOf(properties, 'profile')).toBe(PROFILE_SCHEMA_PATTERN)
     })
   })
 
   it.each(REGION_TOOLS)('ツール $name の region は、共通規約の書式を公開する', async ({ name }) => {
     await explains('MCP サーバの `tools/list` が返すツールの契約のテストです。SSO 以外のすべてのツールで、入力スキーマの `region` の `pattern` が、共通規約の書式と一致することを確認します。')
-    const properties = stepSync('入力スキーマのパラメータを取り出す', () => propertiesOf(toolOf(name).inputSchema))
+    const tool = givenStepSync('tools/list にツールの項目がある', () => toolOf(name))
+    const properties = whenStepSync('入力スキーマのパラメータを取り出す', () => propertiesOf(tool.inputSchema))
 
-    stepSync('region の pattern を共通規約と比べる', () => {
+    thenStepSync('region の pattern が共通規約の書式と一致する', () => {
       expect(patternOf(properties, 'region')).toBe(REGION_SCHEMA_PATTERN)
     })
   })
@@ -194,9 +202,10 @@ describe('MCP ツール契約 (tools/list)', () => {
   it('SSO の 2 件のツールは、入力スキーマに region を含めない', async () => {
     await explains('MCP サーバの `tools/list` が返すツールの契約のテストです。SSO のツール 2 件の入力スキーマのプロパティに、`region` が含まれないことを確認します。')
     for (const name of SSO_TOOL_NAMES) {
-      const properties = stepSync(`${name} の入力スキーマのパラメータを取り出す`, () => propertiesOf(toolOf(name).inputSchema))
+      const tool = givenStepSync('tools/list に SSO のツールの項目がある', () => toolOf(name))
+      const properties = whenStepSync('入力スキーマのパラメータを取り出す', () => propertiesOf(tool.inputSchema))
 
-      stepSync(`${name} の入力スキーマに region が無いことを比べる`, () => {
+      thenStepSync('入力スキーマのプロパティに region が含まれない', () => {
         expect(Object.keys(properties)).not.toContain('region')
       })
     }
@@ -204,23 +213,25 @@ describe('MCP ツール契約 (tools/list)', () => {
 
   it.each(GENERATED_TOOLS)('ツール $name は、配列の要素のオブジェクトに宣言外のキーを許可しない', async ({ name }) => {
     await explains('MCP サーバの `tools/list` が返すツールの契約のテストです。入力スキーマの配列の要素が `object` の場合に、`additionalProperties` が `false` であることを確認します。')
-    const items = stepSync('配列の要素のオブジェクトの additionalProperties を集める', () => {
-      return Object.values(propertiesOf(toolOf(name).inputSchema))
+    const tool = givenStepSync('tools/list にツールの項目がある', () => toolOf(name))
+    const items = whenStepSync('配列の要素のオブジェクトの additionalProperties を集める', () => {
+      return Object.values(propertiesOf(tool.inputSchema))
         .map(property => itemsOf(property))
         .filter(item => item?.['type'] === 'object')
         .map(item => item?.['additionalProperties'])
     })
 
-    stepSync('additionalProperties がすべて false であることを比べる', () => {
+    thenStepSync('additionalProperties がすべて false になる', () => {
       expect(items.every(value => value === false)).toBe(true)
     })
   })
 
   it.each(GENERATED_TOOLS)('ツール $name の outputSchema は、共通の 4 項目を持ち、必須の項目を持たない閉じた object になる', async ({ name }) => {
     await explains('MCP サーバの `tools/list` が返すツールの契約のテストです。出力スキーマが `object` で共通の出力の項目をすべて含み、`required` が空、`additionalProperties` が `false` で、真偽値のスキーマを含まないことを確認します。')
-    const outputSchema = stepSync('tools/list から outputSchema を取り出す', () => toolOf(name).outputSchema)
+    const tool = givenStepSync('tools/list にツールの項目がある', () => toolOf(name))
+    const outputSchema = whenStepSync('outputSchema を取り出す', () => tool.outputSchema)
 
-    stepSync('outputSchema の形を比べる', () => {
+    thenStepSync('outputSchema が、共通の出力の項目を持ち、必須の項目を持たない閉じた object になる', () => {
       const names = Object.keys(propertiesOf(outputSchema))
 
       expect(outputSchema?.['type']).toBe('object')
@@ -234,9 +245,10 @@ describe('MCP ツール契約 (tools/list)', () => {
 
   it.each(GENERATED_TOOLS)('ツール $name の outputSchema の anyOf は、成功の必須項目か kind と detail を求める', async ({ name }) => {
     await explains('MCP サーバの `tools/list` が返すツールの契約のテストです。出力スキーマの `anyOf` が、成功時の必須項目の表と、失敗時の `kind` と `detail` から作った条件と一致し、表にないツールには `anyOf` がないことを確認します。')
-    const outputSchema = stepSync('tools/list から outputSchema を取り出す', () => toolOf(name).outputSchema)
+    const tool = givenStepSync('tools/list にツールの項目がある', () => toolOf(name))
+    const outputSchema = whenStepSync('outputSchema を取り出す', () => tool.outputSchema)
 
-    stepSync('anyOf を成功の必須項目の表から作った条件と比べる', () => {
+    thenStepSync('anyOf が成功の必須項目の表と kind・detail から作った条件と一致する', () => {
       // eslint-disable-next-line security/detect-object-injection -- name は generated.json 由来のツール名
       const success = SUCCESS_REQUIRED[name]
       const expected = success === undefined ? undefined : [...success, ['kind', 'detail']].map(required => ({ required }))
@@ -247,28 +259,31 @@ describe('MCP ツール契約 (tools/list)', () => {
 
   it('成功の必須項目の表に載せたツールは、すべて tools/list に含まれる', async () => {
     await explains('MCP サーバの `tools/list` が返すツールの契約のテストです。成功時の必須項目の表に挙げたツール名が、すべて `tools/list` の結果に含まれることを確認します。')
-    const names = stepSync('tools/list のツール名を集める', () => new Set(allListed().map(tool => tool.name)))
+    const names = givenStepSync('MCP サーバが tools/list でツールを返している', () => new Set(allListed().map(tool => tool.name)))
+    const tableNames = whenStepSync('成功の必須項目の表のツール名を取り出す', () => Object.keys(SUCCESS_REQUIRED))
 
-    stepSync('表のツール名が tools/list に含まれることを比べる', () => {
-      expect(Object.keys(SUCCESS_REQUIRED).filter(name => !names.has(name))).toEqual([])
+    thenStepSync('表のツール名がすべて tools/list に含まれる', () => {
+      expect(tableNames.filter(name => !names.has(name))).toEqual([])
     })
   })
 
   it.each(REGION_TOOLS)('ツール $name の outputSchema は、awscli の出力から作る項目を持つ', async ({ name }) => {
     await explains('MCP サーバの `tools/list` が返すツールの契約のテストです。SSO 以外のすべてのツールの出力スキーマが、`lines`、`output`、`truncated` の項目を持つことを確認します。')
-    const names = stepSync('outputSchema の項目名を取り出す', () => Object.keys(propertiesOf(toolOf(name).outputSchema)))
+    const tool = givenStepSync('tools/list にツールの項目がある', () => toolOf(name))
+    const names = whenStepSync('outputSchema の項目名を取り出す', () => Object.keys(propertiesOf(tool.outputSchema)))
 
-    stepSync('項目名に lines・output・truncated が含まれることを比べる', () => {
+    thenStepSync('項目名に lines・output・truncated が含まれる', () => {
       expect(names).toEqual(expect.arrayContaining(['lines', 'output', 'truncated']))
     })
   })
 
   it.each(REGION_TOOLS)('ツール $name の outputSchema は、max-items で分割するツールだけが nextToken を持つ', async ({ name }) => {
     await explains('MCP サーバの `tools/list` が返すツールの契約のテストです。許可リストでページ分割の方式が `max-items` のツールだけが、出力スキーマに `nextToken` と `NextToken` を持つことを確認します。')
-    const entry = stepSync('許可リストの項目を取り出す', () => ALLOWLIST.find(item => item.toolName === name))
-    const names = stepSync('outputSchema の項目名を取り出す', () => Object.keys(propertiesOf(toolOf(name).outputSchema)))
+    const entry = givenStepSync('許可リストにツールの項目がある', () => ALLOWLIST.find(item => item.toolName === name))
+    const tool = givenStepSync('tools/list にツールの項目がある', () => toolOf(name))
+    const names = whenStepSync('outputSchema の項目名を取り出す', () => Object.keys(propertiesOf(tool.outputSchema)))
 
-    stepSync('nextToken の有無をページ分割の方式と比べる', () => {
+    thenStepSync('nextToken と NextToken を、max-items のツールだけが持つ', () => {
       expect(names.includes('nextToken')).toBe(entry?.pagination === 'max-items')
       expect(names.includes('NextToken')).toBe(entry?.pagination === 'max-items')
     })
@@ -276,9 +291,10 @@ describe('MCP ツール契約 (tools/list)', () => {
 
   it.each(GENERATED_TOOLS)('ツール $name の title は定義書の mcp.title と一致し、description は空でなく、openWorldHint は true になる', async ({ name, title }) => {
     await explains('MCP サーバの `tools/list` が返すツールの契約のテストです。定義書の `mcp.title` が最上位の `title` と一致し、`description` が空でなく、`openWorldHint` が `true` であることを確認します。')
-    const tool = stepSync('tools/list からツールの項目を取り出す', () => toolOf(name))
+    const found = givenStepSync('tools/list にツールの項目がある', () => toolOf(name))
+    const tool = whenStepSync('ツールの項目を取り出す', () => found)
 
-    stepSync('title・description・openWorldHint を比べる', () => {
+    thenStepSync('title が mcp.title と一致し、description が空でなく、openWorldHint が true になる', () => {
       expect(title).toEqual(expect.stringMatching(/\S/))
       expect(tool.title).toBe(title)
       expect(tool.annotations?.title).toBeUndefined()
@@ -289,9 +305,10 @@ describe('MCP ツール契約 (tools/list)', () => {
 
   it.each(GENERATED_TOOLS)('ツール $name の annotations は generated.json と同じで、読むだけなら destructiveHint と idempotentHint を持たない', async ({ name, annotations }) => {
     await explains('MCP サーバの `tools/list` が返すツールの `annotations` のテストです。`generated.json` の値と一致し、`generated.json` で読むだけのツールは `destructiveHint`・`idempotentHint` を持たないことを確認します。')
-    const listedAnnotations = stepSync('tools/list から annotations を取り出す', () => toolOf(name).annotations)
+    const tool = givenStepSync('tools/list にツールの項目がある', () => toolOf(name))
+    const listedAnnotations = whenStepSync('annotations を取り出す', () => tool.annotations)
 
-    stepSync('annotations を generated.json の値と比べる', () => {
+    thenStepSync('annotations が generated.json と同じで、読むだけなら destructiveHint と idempotentHint を持たない', () => {
       const expectedKeys = annotations?.['readOnlyHint'] === true
         ? ['openWorldHint', 'readOnlyHint']
         : ['destructiveHint', 'idempotentHint', 'openWorldHint', 'readOnlyHint']

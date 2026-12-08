@@ -116,13 +116,14 @@
 
 **Independent Test**: Phase 2 と同じ比較で、3 つの project の対象のレーンの差が 0 件になる
 
-- [ ] T036 [US1] 3 つの project の対象のレーンを実行し、書き直しの前の JUnit の結果を保存する
-- [ ] T037 [P] [US1] pecot-visual の bats のテストを書き直す
-- [ ] T038 [P] [US1] `plugins/pecot-tools/cli/` の vitest と bats のテストを書き直す
-- [ ] T039 [P] [US1] `plugins/pecot-coordinator/tests/` のテストを書き直す
-- [ ] T040 [US1] `plugins/pecot-tools/cli/eslint.config.js` と `plugins/pecot-coordinator/eslint.config.js` で `test-scenario/steps` を有効にし、
-      `check-bats-scenarios.py` と `step-gate.mjs` の対象の一覧に 3 つの project を追加する
-- [ ] T041 [US1] 書き直しの後の JUnit の結果を前と比較し、差が 0 件であることとカバレッジの値を PR の Verified に記載する
+- [x] T036 [US1] 3 つの project の対象のレーンを実行し、書き直しの前の Allure の結果を保存する
+- [x] T037 [P] [US1] pecot-visual の bats のテストを書き直す
+- [x] T038 [P] [US1] `plugins/pecot-tools/cli/` の vitest と bats のテストを書き直す
+- [x] T039 [P] [US1] `plugins/pecot-coordinator/tests/` のテストを書き直す
+- [x] T040 [US1] `plugins/pecot-tools/cli/eslint.config.js` と `plugins/pecot-coordinator/eslint.config.js` で `test-scenario/steps` を有効にし、
+      `check-bats-scenarios.py` の対象の一覧に pecot-visual と pecot-tools を、`step-gate.mjs` の対象の一覧に pecot-tools と pecot-coordinator を追加する。
+      pecot-visual の bats のレーンは `step-gate.sh` を呼び出さないので、`step-gate.mjs` の pecot-visual は T034 で追加する
+- [x] T041 [US1] 書き直しの後の Allure の結果を前と比較し、差が 0 件であることとカバレッジの値を PR の Verified に記載する
 
 ---
 

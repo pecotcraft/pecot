@@ -91,8 +91,10 @@ setup_file() {
 
 @test "hooks の非コメント行には、例外の 1 行を除いて日本語を含めない" {
     explains "\`hooks/\` の \`.sh\`・\`.mjs\` と 2 つの \`hooks.json\` を調べるテストです。コメント以外の行に日本語が無く、例外の 1 行だけが除かれることを確認します。"
+    given_step "hooks の .sh・.mjs と 2 つの hooks.json の調べる一覧がある"
     cd "$PLUGIN_ROOT" || fail "プラグインの根に入れない"
     local tmp="$BATS_TEST_TMPDIR" candidates="$BATS_TEST_TMPDIR/candidates.txt"
+    when_step "コメント以外の行から日本語を含む行を探し、例外の 1 行を外す"
     : > "$candidates"
     # 候補を作れなかったときは、日本語の有無を判定できないので落とす。
     # shellcheck disable=SC2046
@@ -126,6 +128,7 @@ setup_file() {
         printf '%s\n' "$hit" >> "$filtered"
     done < "$tmp/hits.txt"
 
+    then_step "日本語を含む行が 1 行も残らない"
     if [ -s "$filtered" ]; then
         local listing
         listing=$(sed -E 's/^([^:]*):([0-9]+):/    \1:\2: /' "$filtered")

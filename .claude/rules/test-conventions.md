@@ -455,8 +455,13 @@ it('Ready の Issue が 2 件あると、番号の順に並べて返す', async 
 - 本体が同じファイルの関数を呼び出すだけのテスト（表を回すテストの共通の関数など）は、その関数の中の補助の呼び出しを数える
 - 関数を同じファイルの中で読めないときは、その関数の名前を表示して止める
 - step gate は、passed のテストのいちばん外の step の名前を見る。落ちたテストと skip は見ない
-- 規則は、テストを書き直した project から有効にする。いまは text-rules・ja-writing・workflow-core・interface-spec・pecot-actions・nx-release で有効にしている
-- 「lint が止めるもの」の節の 11 個の eslint の設定のうち、この 6 つの project の設定が `scenarioStepsConfig` を読み込む。pytest の hook の一覧は interface-spec だけを持つ
+- 規則は、テストを書き直した project から有効にする。いま有効にしている project は次のとおり
+  - ESLint の規則（`scenarioStepsConfig` を読み込む eslint の設定）: text-rules・ja-writing・workflow-core・interface-spec
+    - pecot-actions・nx-release・pecot-tools・pecot-coordinator も同じ
+  - `check-pytest-scenarios`: interface-spec
+  - `check-bats-scenarios`: pecot-tools・pecot-visual
+  - step gate: ESLint の規則と同じ 8 つの project
+  - pecot-visual の bats のレーンは step gate を呼び出さない
 - ほかの project は、テストを書き直した後に、eslint の設定と `SCENARIO_PROJECTS` に加える
 
 | 起きること | 出る文言 |

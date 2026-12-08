@@ -8,7 +8,7 @@ import { z } from 'zod'
 
 import { MCP_SERVER_NAME } from '../src/mcp/server.js'
 import { explains } from './_helpers/explains.js'
-import { stepSync } from './_helpers/step.js'
+import { givenStepSync, thenStepSync, whenStepSync } from './_helpers/step.js'
 
 const PLUGIN_ROOT = path.resolve(import.meta.dirname, '../..')
 const PACKAGE_NAME = '@pecot/tools-mcp'
@@ -53,26 +53,34 @@ const byCodePoint = (a: string, b: string): number => (a < b ? -1 : Number(a > b
 describe('プラグインの 2 組の manifest', () => {
   it('.claude-plugin/plugin.json の name は pecot-t', async () => {
     await explains('Claude Code 向けの `.claude-plugin/plugin.json` のテストです。`name` がプラグインの名前 `pecot-t` であることを確認します。')
-    stepSync('name を比べる', () => {
-      expect(claudeManifest.name).toBe(PLUGIN_NAME)
+    const manifestName = givenStepSync('Claude Code 向けの plugin.json がある', () => claudeManifest)
+    const name = whenStepSync('name を取り出す', () => manifestName.name)
+    thenStepSync('name がプラグインの名前 pecot-t と一致する', () => {
+      expect(name).toBe(PLUGIN_NAME)
     })
   })
 
   it('plugin.json の name・version が .claude-plugin/plugin.json と一致する', async () => {
     await explains('Agent Plugins 向けの `plugin.json` のテストです。`name` と `version` が、`.claude-plugin/plugin.json` の値と一致することを確認します。')
-    stepSync('name と version を比べる', () => {
-      expect([manifest.name, manifest.version]).toEqual([claudeManifest.name, claudeManifest.version])
+    const manifests = givenStepSync('2 組の plugin.json がある', () => ({ agentPlugins: manifest, claudeCode: claudeManifest }))
+    const [actual, expected] = whenStepSync('2 組の name と version を取り出す', () => [
+      [manifests.agentPlugins.name, manifests.agentPlugins.version],
+      [manifests.claudeCode.name, manifests.claudeCode.version],
+    ])
+    thenStepSync('name と version が 2 組で一致する', () => {
+      expect(actual).toEqual(expected)
     })
   })
 
   it('plugin.json と mcp.json の $schema が、同じ版の Agent Plugins のスキーマを指す', async () => {
     await explains('`plugin.json` と `mcp.json` の `$schema` のテストです。どちらも Agent Plugins のスキーマを指し、スキーマの版が同じであることを確認します。')
-    const pluginVersion = stepSync('plugin.json のスキーマの版を取り出す', () =>
-      PLUGIN_SCHEMA.exec(manifest.$schema ?? '')?.[1])
-    const mcpVersion = stepSync('mcp.json のスキーマの版を取り出す', () =>
-      MCP_SCHEMA.exec(mcp.$schema ?? '')?.[1])
+    const schemas = givenStepSync('plugin.json と mcp.json に $schema がある', () => ({ plugin: manifest.$schema ?? '', mcp: mcp.$schema ?? '' }))
+    const pluginVersion = whenStepSync('plugin.json のスキーマの版を取り出す', () =>
+      PLUGIN_SCHEMA.exec(schemas.plugin)?.[1])
+    const mcpVersion = whenStepSync('mcp.json のスキーマの版を取り出す', () =>
+      MCP_SCHEMA.exec(schemas.mcp)?.[1])
 
-    stepSync('スキーマの版を比べる', () => {
+    thenStepSync('2 つのスキーマの版が一致する', () => {
       expect(pluginVersion).toBeDefined()
       expect(mcpVersion).toBe(pluginVersion)
     })
@@ -80,29 +88,32 @@ describe('プラグインの 2 組の manifest', () => {
 
   it('plugin.json は 1.0 の閉じたスキーマに無いキーを持たず、description を持つ', async () => {
     await explains('Agent Plugins 1.0 の閉じたスキーマに対する `plugin.json` のテストです。許可されたキー以外を持たず、`description` が空でないことを確認します。')
-    const unknownKeys = stepSync('許可されていないキーを集める', () =>
-      Object.keys(manifest).filter(key => !ALLOWED_MANIFEST_KEYS.has(key)))
-    stepSync('キーと description を比べる', () => {
+    const pluginManifest = givenStepSync('Agent Plugins 向けの plugin.json がある', () => manifest)
+    const unknownKeys = whenStepSync('許可されていないキーを集める', () =>
+      Object.keys(pluginManifest).filter(key => !ALLOWED_MANIFEST_KEYS.has(key)))
+    thenStepSync('許可されていないキーが無く、description が空でない', () => {
       expect(unknownKeys).toEqual([])
-      expect(manifest.description).toMatch(/\S/)
+      expect(pluginManifest.description).toMatch(/\S/)
     })
   })
 
   it('mcp.json は $schema と mcpServers だけを持つ', async () => {
     await explains('`mcp.json` のキーのテストです。最上位のキーが `$schema` と `mcpServers` の 2 つだけであることを確認します。')
-    const keys = stepSync('最上位のキーを集める', () => Object.keys(mcpRaw).toSorted(byCodePoint))
-    stepSync('キーを比べる', () => {
+    const raw = givenStepSync('Agent Plugins 向けの mcp.json がある', () => mcpRaw)
+    const keys = whenStepSync('最上位のキーを集める', () => Object.keys(raw).toSorted(byCodePoint))
+    thenStepSync('最上位のキーとして $schema と mcpServers の 2 つだけを持つ', () => {
       expect(keys).toEqual(['$schema', 'mcpServers'])
     })
   })
 
   it('MCP のサーバは 2 組とも MCP_SERVER_NAME の 1 つだけ', async () => {
     await explains('MCP のサーバの登録のテストです。`mcp.json` と `.mcp.json` のどちらにも、`MCP_SERVER_NAME` のサーバだけが登録されていることを確認します。')
-    const [agentPlugins, claudeCode] = stepSync('登録されたサーバの名前を集める', () => [
-      Object.keys(mcp.mcpServers),
-      Object.keys(claudeMcp.mcpServers),
+    const servers = givenStepSync('2 組の MCP の設定ファイルがある', () => ({ agentPlugins: mcp.mcpServers, claudeCode: claudeMcp.mcpServers }))
+    const [agentPlugins, claudeCode] = whenStepSync('登録されたサーバの名前を集める', () => [
+      Object.keys(servers.agentPlugins),
+      Object.keys(servers.claudeCode),
     ])
-    stepSync('サーバの名前を比べる', () => {
+    thenStepSync('どちらも MCP_SERVER_NAME のサーバだけを登録している', () => {
       expect(agentPlugins).toEqual([MCP_SERVER_NAME])
       expect(claudeCode).toEqual([MCP_SERVER_NAME])
     })
@@ -110,8 +121,9 @@ describe('プラグインの 2 組の manifest', () => {
 
   it('旧 .github/plugin/plugin.json を持たない（1.0 形式では Copilot CLI が読まない）', async () => {
     await explains('旧形式のマニフェストのテストです。`.github/plugin/plugin.json` が存在しないことを確認します。')
-    const isExists = stepSync('旧形式のファイルの有無を調べる', () => hasPluginFile('.github/plugin/plugin.json'))
-    stepSync('有無を比べる', () => {
+    const file = givenStepSync('プラグインの直下に旧形式の manifest の置き場所がある', () => '.github/plugin/plugin.json')
+    const isExists = whenStepSync('旧形式のファイルの有無を調べる', () => hasPluginFile(file))
+    thenStepSync('旧形式のファイルが存在しない', () => {
       expect(isExists).toBe(false)
     })
   })
@@ -122,34 +134,40 @@ describe('MCP のサーバの起動', () => {
 
   it('.mcp.json は npx で、plugin.json と同じ版の npm の package を起動する', async () => {
     await explains('Claude Code 向けの `.mcp.json` のテストです。`npx` で、`plugin.json` と同じ版の npm のパッケージを起動する設定になっていることを確認します。')
-    stepSync('起動の設定を比べる', () => {
-      expect(claudeServer).toEqual({ command: 'npx', args: ['--prefix=${CLAUDE_PLUGIN_DATA}', '-y', pinned] })
+    const server = givenStepSync('Claude Code 向けの .mcp.json にサーバの設定がある', () => claudeServer)
+    const actual = whenStepSync('起動の設定を取り出す', () => server)
+    thenStepSync('npx で plugin.json と同じ版のパッケージを起動する設定になっている', () => {
+      expect(actual).toEqual({ command: 'npx', args: ['--prefix=${CLAUDE_PLUGIN_DATA}', '-y', pinned] })
     })
   })
 
   it('mcp.json は stdio の npx で、plugin.json と同じ版の npm の package を起動する', async () => {
     await explains('Agent Plugins 向けの `mcp.json` のテストです。stdio の `npx` で、`plugin.json` と同じ版の npm のパッケージを起動する設定になっていることを確認します。')
-    stepSync('起動の設定を比べる', () => {
-      expect(agentPluginsServer).toEqual({ type: 'stdio', command: 'npx', args: ['--prefix=${PLUGIN_DATA}', '-y', pinned] })
+    const server = givenStepSync('Agent Plugins 向けの mcp.json にサーバの設定がある', () => agentPluginsServer)
+    const actual = whenStepSync('起動の設定を取り出す', () => server)
+    thenStepSync('stdio の npx で plugin.json と同じ版のパッケージを起動する設定になっている', () => {
+      expect(actual).toEqual({ type: 'stdio', command: 'npx', args: ['--prefix=${PLUGIN_DATA}', '-y', pinned] })
     })
   })
 
   it('2 組の args は、データ置き場の変数名だけが違う', async () => {
     await explains('2 組の `mcp.json` の `args` のテストです。データ置き場の変数名を除いた引数の並びが、2 組で一致することを確認します。')
-    const [agentPlugins, claudeCode] = stepSync('変数名を伏せた引数を作る', () => [
-      maskDataDirectory(agentPluginsServer?.args ?? []),
-      maskDataDirectory(claudeServer?.args ?? []),
+    const servers = givenStepSync('2 組の MCP の設定ファイルにサーバの設定がある', () => ({ agentPlugins: agentPluginsServer, claudeCode: claudeServer }))
+    const [agentPlugins, claudeCode] = whenStepSync('変数名を伏せた引数を作る', () => [
+      maskDataDirectory(servers.agentPlugins?.args ?? []),
+      maskDataDirectory(servers.claudeCode?.args ?? []),
     ])
 
-    stepSync('引数を比べる', () => {
+    thenStepSync('伏せた引数の並びが 2 組で一致する', () => {
       expect(agentPlugins).toEqual(claudeCode)
     })
   })
 
   it('プラグインの直下に bin/ を持たない', async () => {
     await explains('CLI の廃止後のプラグインの構成のテストです。プラグインの直下に `bin` ディレクトリが存在しないことを確認します。')
-    const isExists = stepSync('bin の有無を調べる', () => hasPluginFile('bin'))
-    stepSync('有無を比べる', () => {
+    const directory = givenStepSync('CLI を廃止したプラグインがある', () => 'bin')
+    const isExists = whenStepSync('bin の有無を調べる', () => hasPluginFile(directory))
+    thenStepSync('bin が存在しない', () => {
       expect(isExists).toBe(false)
     })
   })
