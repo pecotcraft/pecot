@@ -699,8 +699,8 @@ run_publish_chain() {
 
 @test "監査スキップの記録では、dry-run が突合を省略して配布ツリーの指紋を出力する" {
     explains "監査スキップの記録で \`--dry-run\` を実行するテストです。突合を省略して正常終了し、生成した shrinkwrap と同じ 64 桁の指紋を出力することを確認します。"
-    given_step "監査スキップの記録で実行した dry-run の記録がある"
-    when_step "dry-run の記録を読む"
+    given_step "監査をスキップした監査記録がある"
+    when_step "dry-run を実行する"
     run read_output "$SF/dryrun-skipped.log"
     then_step "突合を省略したと示し、配布ツリーの shrinkwrap と同じ 64 桁の指紋を出力している"
     assert_success
@@ -712,8 +712,8 @@ run_publish_chain() {
 
 @test "監査記録の指紋が一致すると、dry-run が突合を通り、同じ指紋の配布ツリーを構築する" {
     explains "監査スキップの dry-run が出力した指紋で監査記録を作り、\`--dry-run\` をもう一度実行するテストです。記録が由来の印を持ち、同じ指紋で監査記録との一致を出力することを確認します。"
-    given_step "指紋の一致する監査記録で実行した dry-run の記録がある"
-    when_step "dry-run の記録を読む"
+    given_step "監査スキップの dry-run が出力した指紋で作った監査記録がある"
+    when_step "dry-run をもう一度実行する"
     then_step "記録が由来の印を持ち、同じ指紋で監査記録との一致を出力している"
     # teardown_file の陽性側。印が載らなくなると teardown_file の確かめが常に通るので、ここで固定する。
     attach_file "$SF/record-dryrun.json"
@@ -739,9 +739,9 @@ run_publish_chain() {
 
 @test "dry-run は gh を呼ばず、実行予定の gh コマンドと tgz の中身を表示する" {
     explains "\`--dry-run\` が表示する内容のテストです。\`gh\` を呼ばずに予定の \`gh\` コマンドと tgz の中身を表示し、中身にソースマップと証明書が無いことを確認します。"
-    given_step "dry-run の記録がある"
+    given_step "指紋の一致する監査記録がある"
     local log="$SF/dryrun.log"
-    when_step "dry-run の記録を読む"
+    when_step "dry-run を実行する"
     read_gh_log "$SF/gh-calls-dryrun.txt"
     then_step "gh を呼ばず、予定の gh コマンドと tgz の中身を表示し、ソースマップと証明書を含めない"
     assert_equal "$gh_count" 0
@@ -860,9 +860,9 @@ FAKE_PNPM_FAIL
 
 @test "生成する package.json が公開名・版・依存を宣言し、shrinkwrap と plugin.json が実版で揃う" {
     explains "配布ツリーに生成する \`package.json\` のテストです。公開名・版・\`bin\`・依存がソースの宣言と一致し、shrinkwrap と \`plugin.json\` が実版で揃うことを確認します。"
-    given_step "dry-run で構築した配布ツリーがある"
+    given_step "指紋の一致する監査記録がある"
     local manifest="$DIST/package.json" dist_deps dep
-    when_step "生成した package.json・shrinkwrap・plugin.json を読む"
+    when_step "dry-run で配布ツリーを構築する"
     attach_file "$manifest"
     attach_file "$DIST/npm-shrinkwrap.json"
     attach_file "$DIST/.claude-plugin/plugin.json"
@@ -933,9 +933,9 @@ process.stdout.write(['eslint', '@eslint/markdown'].filter((name) => dist[name] 
 
 @test "README が公開サイトのプラグインのページを指し、LICENSE が HEAD のものと一致する" {
     explains "配布ツリーの \`README.md\` と \`LICENSE\` のテストです。README が公開サイトのプラグインのページを指し、未置換のプレースホルダが無く、\`LICENSE\` が HEAD のものと一致することを確認します。"
-    given_step "dry-run で構築した配布ツリーがある"
+    given_step "指紋の一致する監査記録がある"
     local readme="$DIST/README.md"
-    when_step "README と LICENSE を読む"
+    when_step "dry-run で配布ツリーを構築する"
     run read_output "$readme"
     then_step "README が公開サイトのページを指し、LICENSE が HEAD のものと一致する"
     assert_success
@@ -951,9 +951,9 @@ process.stdout.write(['eslint', '@eslint/markdown'].filter((name) => dist[name] 
 
 @test "配布ツリーが eslint プラグインの dist・icon カタログ・runtime の manifest を同梱し、不要なファイルを含まない" {
     explains "配布ツリーに同梱するもののテストです。eslint プラグインの dist と icon カタログがあり、runtime の manifest が HEAD の catalog で解決されることを確認します。"
-    given_step "dry-run で構築した配布ツリーがある"
+    given_step "指紋の一致する監査記録がある"
     local pkg runtime_diff dist_vite
-    when_step "配布ツリーの中身を調べる"
+    when_step "dry-run で配布ツリーを構築する"
     then_step "eslint プラグインの dist と icon カタログと runtime の manifest を同梱し、不要なファイルを含まない"
     assert_equal "$(find "$DIST" -name '.gitignore' | wc -l | tr -d ' ')" 0
     for pkg in $ESLINT_PKGS; do
@@ -990,7 +990,7 @@ process.stdout.write(JSON.stringify(source) === JSON.stringify(dist) ? 'same' : 
 
 @test "配布ツリーの import を、同梱の text-rules への相対パスに書き換える" {
     explains "配布ツリーの import の書き換えのテストです。\`@v-slidev\` と \`@pecot/text-rules\` の bare import が残らず、同梱の text-rules を相対パスで読み込むことを確認します。"
-    given_step "dry-run で構築した配布ツリーがある"
+    given_step "指紋の一致する監査記録がある"
     count_js_containing() {
         grep -rl --include='*.js' --include='*.mjs' "$2" "$1" 2> /dev/null | wc -l | tr -d ' '
     }
@@ -1000,7 +1000,7 @@ process.stdout.write(JSON.stringify(source) === JSON.stringify(dist) ? 'same' : 
     count_file_deps() {
         find "$1" -name 'package.json' -print0 | xargs -0 grep -l '"file:' 2> /dev/null | wc -l | tr -d ' '
     }
-    when_step "配布ツリーの import を調べる"
+    when_step "dry-run で配布ツリーを構築する"
     then_step "bare import が残らず、同梱の text-rules を相対パスで読み込む"
     assert_equal "$(count_file_deps "$DIST")" 0
     # 実行時に node が解決するのは .js だけなので、.d.ts と package.json の workspace: 宣言は書き換えの対象外。
@@ -1026,8 +1026,8 @@ process.stdout.write(JSON.stringify(source) === JSON.stringify(dist) ? 'same' : 
 
 @test "配布 package.json の依存が、すべてローカルの実体に解決できる" {
     explains "配布ツリーの \`node_modules\` を symlink で再現するテストです。配布 \`package.json\` のすべての依存に、ローカルの実体が見つかることを確認します。"
-    given_step "配布ツリーの node_modules を symlink で再現した記録がある"
-    when_step "再現の記録を読む"
+    given_step "dry-run で構築した配布ツリーがある"
+    when_step "配布ツリーの node_modules を symlink で再現する"
     run read_output "$SF/missing-links.txt"
     then_step "すべての依存にローカルの実体が見つかり、欠けが無い"
     assert_success
@@ -1057,8 +1057,8 @@ process.stdout.write(JSON.stringify(source) === JSON.stringify(dist) ? 'same' : 
 
 @test "配布ツリーが、スキルの指示文・cli の TypeScript ソース・eslint プラグインの tests を含まない" {
     explains "配布ツリーから除外するもののテストです。\`SKILL.md\` と cli の TypeScript ソースと eslint プラグインの \`tests/\` が、配布ツリーに無いことを確認します。"
-    given_step "dry-run で構築した配布ツリーがある"
-    when_step "配布ツリーの中身を調べる"
+    given_step "指紋の一致する監査記録がある"
+    when_step "dry-run で配布ツリーを構築する"
     then_step "SKILL.md と cli の TypeScript ソースと eslint プラグインの tests を含まない"
     assert_equal "$(find "$DIST" -name 'SKILL.md' | wc -l | tr -d ' ')" 0
     assert_equal "$(find "$DIST/cli" -maxdepth 1 -name 'src' | wc -l | tr -d ' ')" 0
@@ -1070,8 +1070,8 @@ process.stdout.write(JSON.stringify(source) === JSON.stringify(dist) ? 'same' : 
 
 @test "配布ツリーが引数なしで MCP サーバとして起動し、drawio 系と slide_lint の tools/call に応答する" {
     explains "配布ツリーの MCP サーバを引数なしで起動し、JSON-RPC で呼び出すテストです。\`tools/list\` と drawio 系のツールと \`slide_lint\` が期待どおりの結果を返すことを確認します。"
-    given_step "配布ツリーを引数なしで起動して要求を送った smoke の結果がある"
-    when_step "smoke の結果を読む"
+    given_step "dry-run で構築した配布ツリーと、偽の chromium がある"
+    when_step "配布ツリーの MCP サーバを引数なしで起動し、tools/list と tools/call を送る"
     local json="$SF/smoke.json" tools_error hash_default hash_explicit hash_empty detail chromium_err main_js
     # tsc の出力は実行権を持たず、npm の bin-links が導入時に付ける。ここでは node の shebang を見る。
     then_step "起動に成功し、tools/list と drawio 系と slide_lint の呼び出しが期待どおりの結果を返す"
@@ -1307,9 +1307,9 @@ STUB_NPM
 
 @test "指紋が監査記録と一致しないと、gh を呼ばずに非ゼロ終了し、配布ツリーの指紋を出力する" {
     explains "指紋が配布ツリーと一致しない監査記録で本実行するテストです。理由と配布ツリーの指紋を出力して \`gh\` を呼ばずに止まり、\`vite\` が HEAD の catalog で解決されることを確認します。"
-    given_step "指紋が配布ツリーと一致しない監査記録で実行した本実行の記録がある"
+    given_step "リリースタグのある HEAD と、指紋の一致しない監査記録がある"
     local tagged_vite rc
-    when_step "本実行の記録を読む"
+    when_step "版を指定して本実行する"
     rc="$(read_output "$SF/mismatch.rc")"
     then_step "非ゼロ終了で理由と配布ツリーの指紋を出力し、gh を呼ばず、vite が HEAD の catalog で解決される"
     assert_equal "$rc" 1
@@ -1330,11 +1330,11 @@ STUB_NPM
 
 @test "監査時 HEAD が現在の HEAD の親でも publish が通り、gh で tgz を Release に添えてワークフローを起動する" {
     explains "監査時 HEAD を親 commit にした監査記録で本実行するテストです。突合を通り、\`gh\` を確認・添付・ワークフローの起動の順に 3 回呼び、添付した tgz に配布物が入ることを確認します。"
-    given_step "監査時 HEAD が親 commit の監査記録で実行した本実行の記録がある"
+    given_step "リリースタグのある HEAD と、監査時 HEAD を親 commit にした監査記録がある"
     local calls="$SF/gh-calls-publish.txt" tgz="$SF/uploaded.tgz" list="$T/uploaded-files.txt"
     local tag="pecot-visual-v$TEST_VERSION" tgz_name="pecot-visual-mcp-$TEST_VERSION.tgz" upload_line rc
     local uploaded_manifest="$T/uploaded-package.json"
-    when_step "本実行の記録と添付した tgz を読む"
+    when_step "版を指定して本実行する"
     rc="$(read_output "$SF/publish1.rc")"
     then_step "突合を通り、gh を確認・添付・ワークフローの起動の順に 3 回呼び、tgz に配布物が入る"
     assert_equal "$rc" 0

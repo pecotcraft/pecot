@@ -510,71 +510,70 @@ describe('pecot-tools-mcp (stdio)', () => {
     }
   }, 30_000)
 
-  describe('プロトコルの版 2026-07-28 で接続しても、tools/list と tools/call が成功する', () => {
-    // 既定の Client は 2025 系で握手する。serveStdio は 2026-07-28 の開幕 (server/discover) にも
-    // 応答するので、実プロセス越しにこちらの世代でも一覧と呼び出しが通ることを固定する。
-    const EXPLAINS_BASE = '`dist/main.js` を引数なしで実際のプロセスとして起動し、標準入出力（stdio）で通信するテストです。版を `2026-07-28` に固定して接続した場合に、'
+  const MODERN_TITLE = 'プロトコルの版 2026-07-28 で接続しても、tools/list と tools/call が成功する'
+  // 既定の Client は 2025 系で握手する。serveStdio は 2026-07-28 の開幕 (server/discover) にも
+  // 応答するので、実プロセス越しにこちらの世代でも一覧と呼び出しが通ることを固定する。
+  const EXPLAINS_BASE = '`dist/main.js` を引数なしで実際のプロセスとして起動し、標準入出力（stdio）で通信するテストです。版を `2026-07-28` に固定して接続した場合に、'
 
-    it('プロトコルの版 2026-07-28 で接続しても、tools/list と tools/call が成功する（ネゴシエーションした版が 2026-07-28 になる）', async () => {
-      await explains(`${EXPLAINS_BASE}ネゴシエーションした版が \`2026-07-28\` になり、\`serverInfo\` が \`plugin.json\` の版と一致することを確認します。`)
-      const { fake, transport, client } = givenStepSync('版を 2026-07-28 に固定して接続するクライアントがある', () => prepareModern())
+  it(`${MODERN_TITLE}（ネゴシエーションした版が 2026-07-28 になる）`, async () => {
+    await explains(`${EXPLAINS_BASE}ネゴシエーションした版が \`2026-07-28\` になり、\`serverInfo\` が \`plugin.json\` の版と一致することを確認します。`)
+    const { fake, transport, client } = givenStepSync('版を 2026-07-28 に固定して接続するクライアントがある', () => prepareModern())
 
-      try {
-        await whenStep('版を 2026-07-28 に固定して MCP のサーバにつなぐ', async () => client.connect(transport, { timeout: REQUEST_TIMEOUT_MS }))
-        thenStepSync('ネゴシエーションした版が 2026-07-28 で、serverInfo が plugin.json の版を返す', () => {
-          expect(client.getNegotiatedProtocolVersion()).toBe(MODERN_PROTOCOL_VERSION)
-          expect(client.getServerVersion()).toMatchObject({
-            name: MCP_SERVER_NAME,
-            version: loadVersionFromPluginJson(PLUGIN_MANIFEST),
-          })
+    try {
+      await whenStep('版を 2026-07-28 に固定して MCP のサーバにつなぐ', async () => client.connect(transport, { timeout: REQUEST_TIMEOUT_MS }))
+      thenStepSync('ネゴシエーションした版が 2026-07-28 で、serverInfo が plugin.json の版を返す', () => {
+        expect(client.getNegotiatedProtocolVersion()).toBe(MODERN_PROTOCOL_VERSION)
+        expect(client.getServerVersion()).toMatchObject({
+          name: MCP_SERVER_NAME,
+          version: loadVersionFromPluginJson(PLUGIN_MANIFEST),
         })
-      }
-      finally {
-        await client.close()
-        rmSync(fake.directory, { recursive: true, force: true })
-      }
-    }, 30_000)
+      })
+    }
+    finally {
+      await client.close()
+      rmSync(fake.directory, { recursive: true, force: true })
+    }
+  }, 30_000)
 
-    it('プロトコルの版 2026-07-28 で接続しても、tools/list と tools/call が成功する（tools/list がツール名を期待する並びで返す）', async () => {
-      await explains(`${EXPLAINS_BASE}\`tools/list\` が、SSO の 2 件、許可リストのツール名の順にツール名を返すことを確認します。`)
-      const { fake, transport, readStderr, client } = givenStepSync('版を 2026-07-28 に固定して接続するクライアントがある', () => prepareModern())
+  it(`${MODERN_TITLE}（tools/list がツール名を期待する並びで返す）`, async () => {
+    await explains(`${EXPLAINS_BASE}\`tools/list\` が、SSO の 2 件、許可リストのツール名の順にツール名を返すことを確認します。`)
+    const { fake, transport, readStderr, client } = givenStepSync('版を 2026-07-28 に固定して接続するクライアントがある', () => prepareModern())
 
-      try {
-        await givenStep('版を 2026-07-28 に固定して MCP のサーバにつないである', async () => client.connect(transport, { timeout: REQUEST_TIMEOUT_MS }))
-        const listed = await whenStep('MCP で tools/list を呼ぶ', async () => client.listTools(undefined, { timeout: REQUEST_TIMEOUT_MS }))
-        thenStepSync('SSO の 2 件、許可リストのツール名の順にツール名を返す', () => {
-          expect(listed.tools.map(tool => tool.name), `子プロセス stderr: ${readStderr()}`)
-            .toEqual([...SSO_TOOL_NAMES, ...ALLOWLIST.map(entry => entry.toolName)])
-        })
-      }
-      finally {
-        await client.close()
-        rmSync(fake.directory, { recursive: true, force: true })
-      }
-    }, 30_000)
+    try {
+      await givenStep('版を 2026-07-28 に固定して MCP のサーバにつないである', async () => client.connect(transport, { timeout: REQUEST_TIMEOUT_MS }))
+      const listed = await whenStep('MCP で tools/list を呼ぶ', async () => client.listTools(undefined, { timeout: REQUEST_TIMEOUT_MS }))
+      thenStepSync('SSO の 2 件、許可リストのツール名の順にツール名を返す', () => {
+        expect(listed.tools.map(tool => tool.name), `子プロセス stderr: ${readStderr()}`)
+          .toEqual([...SSO_TOOL_NAMES, ...ALLOWLIST.map(entry => entry.toolName)])
+      })
+    }
+    finally {
+      await client.close()
+      rmSync(fake.directory, { recursive: true, force: true })
+    }
+  }, 30_000)
 
-    it('プロトコルの版 2026-07-28 で接続しても、tools/list と tools/call が成功する（tools/call が実行結果を返す）', async () => {
-      await explains(`${EXPLAINS_BASE}偽の awscli で \`aws_sts_get_caller_identity\` を呼ぶと、\`isError\` が無く、\`Account\` を含み \`ok\` を含まないことを確認します。`)
-      const { fake, transport, readStderr, client } = givenStepSync('版を 2026-07-28 に固定して接続するクライアントがある', () => prepareModern())
+  it(`${MODERN_TITLE}（tools/call が実行結果を返す）`, async () => {
+    await explains(`${EXPLAINS_BASE}偽の awscli で \`aws_sts_get_caller_identity\` を呼ぶと、\`isError\` が無く、\`Account\` を含み \`ok\` を含まないことを確認します。`)
+    const { fake, transport, readStderr, client } = givenStepSync('版を 2026-07-28 に固定して接続するクライアントがある', () => prepareModern())
 
-      try {
-        await givenStep('版を 2026-07-28 に固定して MCP のサーバにつないである', async () => client.connect(transport, { timeout: REQUEST_TIMEOUT_MS }))
-        const result = await whenStep('MCP で aws_sts_get_caller_identity を呼ぶ', async () => client.callTool(
-          { name: 'aws_sts_get_caller_identity', arguments: { region: 'ap-northeast-1' } },
-          { timeout: REQUEST_TIMEOUT_MS },
-        ))
-        thenStepSync('エラーにならず、Account を含み、ok を含まない実行結果を返す', () => {
-          expect(result.isError, `子プロセス stderr: ${readStderr()}`).toBeUndefined()
-          expect(result.structuredContent).toStrictEqual(expect.objectContaining({ Account: '123456789012' }))
-          expect(result.structuredContent).not.toHaveProperty('ok')
-        })
-      }
-      finally {
-        await client.close()
-        rmSync(fake.directory, { recursive: true, force: true })
-      }
-    }, 30_000)
-  })
+    try {
+      await givenStep('版を 2026-07-28 に固定して MCP のサーバにつないである', async () => client.connect(transport, { timeout: REQUEST_TIMEOUT_MS }))
+      const result = await whenStep('MCP で aws_sts_get_caller_identity を呼ぶ', async () => client.callTool(
+        { name: 'aws_sts_get_caller_identity', arguments: { region: 'ap-northeast-1' } },
+        { timeout: REQUEST_TIMEOUT_MS },
+      ))
+      thenStepSync('エラーにならず、Account を含み、ok を含まない実行結果を返す', () => {
+        expect(result.isError, `子プロセス stderr: ${readStderr()}`).toBeUndefined()
+        expect(result.structuredContent).toStrictEqual(expect.objectContaining({ Account: '123456789012' }))
+        expect(result.structuredContent).not.toHaveProperty('ok')
+      })
+    }
+    finally {
+      await client.close()
+      rmSync(fake.directory, { recursive: true, force: true })
+    }
+  }, 30_000)
 
   const CANCEL_TITLE = 'tools/call の実行中にクライアントがキャンセルすると、awscli のプロセスが終了し、次の呼び出しに応答する [%s]'
   const CANCEL_EXPLAINS_BASE = '`dist/main.js` を引数なしで実際のプロセスとして起動し、標準入出力（stdio）で通信するテストです。終了しない awscli の実行中にクライアントがキャンセルした場合に、'

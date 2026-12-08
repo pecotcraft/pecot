@@ -400,9 +400,9 @@ reject_out_dir() {
 
 @test "dry-run は、gh を呼ばずに、実行予定の gh コマンドと tgz の名前・中身を表示する" {
     explains '`--dry-run` で配布ツリーを構築するテストです。正常終了し、`gh` を呼ばずに予定の `gh` コマンドと tgz の名前・中身を表示し、中身にソースマップと証明書が無いことを確認します。'
-    given_step "--dry-run で配布ツリーを構築して実行した記録がある"
+    given_step "build 済みの cli/dist を持つリポジトリ本体がある"
     local log="$SF/dryrun.txt"
-    when_step "dry-run の出力を読む"
+    when_step "--dry-run で publish を動かす"
     run read_output "$log"
     then_step "成功し、予定の gh コマンドと tgz の名前・中身を表示し、gh を呼ばない"
     assert_success
@@ -423,8 +423,8 @@ reject_out_dir() {
 
 @test "NX_DRY_RUN=1 だけを渡しても、dry-run として gh を呼ばずに終わる" {
     explains '`--dry-run` を付けずに環境変数 `NX_DRY_RUN=1` だけで publish を動かすテストです。nx が引数を渡さない本番の起動でも、正常終了して dry-run と表示し、`gh` を呼ばないことを確認します。'
-    given_step "NX_DRY_RUN=1 だけで publish を動かした記録がある"
-    when_step "出力を読む"
+    given_step "build 済みの cli/dist を持つリポジトリ本体がある"
+    when_step "--dry-run を付けず、NX_DRY_RUN=1 だけ渡して publish を動かす"
     run read_output "$SF/nxdryrun.txt"
     then_step "正常終了し、dry-run と表示して、gh を呼ばない"
     assert_equal "$(read_rc "$SF/nxdryrun.rc")" 0
@@ -488,8 +488,8 @@ process.stdout.write(JSON.stringify({ missing: [...missing].sort(), matchCount }
 
 @test "生成する package.json が、公開名・プラグイン版・bin・license・repository を持ち、engines を node だけにする" {
     explains 'dry-run で作った配布ツリーの `package.json` のテストです。公開名・プラグイン版・起動ファイル・公開リポを持ち、`engines` が node だけで、`devEngines` と `scripts` を持たないことを確認します。'
-    given_step "dry-run で作った配布ツリーがある"
-    when_step "配布 package.json を読む"
+    given_step "build 済みの cli/dist を持つリポジトリ本体がある"
+    when_step "--dry-run で配布ツリーを構築する"
     attach_file "$DIST/package.json"
     then_step "公開名・版・bin・license・repository を持ち、engines が node だけで、devEngines と scripts が無い"
     assert_equal "$(read_manifest name)" "@pecot/tools-mcp"
@@ -505,9 +505,9 @@ process.stdout.write(JSON.stringify({ missing: [...missing].sort(), matchCount }
 
 @test "配布 package.json の依存が、cli/package.json の dependencies と一致し、commander を含まない" {
     explains '配布ツリーの `package.json` の依存のテストです。`cli/package.json` の `dependencies` と同じ名前の集合で、引数の解釈に使う `commander` を含まないことを確認します。'
-    given_step "dry-run で作った配布ツリーがある"
+    given_step "build 済みの cli/dist を持つリポジトリ本体がある"
     local deps cli_deps
-    when_step "配布 package.json と cli/package.json の依存を読む"
+    when_step "--dry-run で配布ツリーを構築する"
     attach_file "$DIST/package.json"
     deps="$(read_manifest deps)"
     cli_deps="$(node -e "process.stdout.write(Object.keys(require('$TOOLS_ROOT/cli/package.json').dependencies).sort().join(','))")"
@@ -521,9 +521,9 @@ process.stdout.write(JSON.stringify({ missing: [...missing].sort(), matchCount }
 
 @test "cli/dist の bare import が、すべて配布 package.json で宣言されている" {
     explains '配布ツリーの `cli/dist` の JS が読む bare import のテストです。npm の hoisting を当てにせず解決できるよう、すべてが配布 `package.json` で宣言され、走査が 1 件以上を検出することを確認します。'
-    given_step "dry-run で作った配布ツリーがある"
+    given_step "build 済みの cli/dist を持つリポジトリ本体がある"
     local scan
-    when_step "cli/dist の JS が読む bare import を走査する"
+    when_step "--dry-run で配布ツリーを構築する"
     attach_file "$DIST/package.json"
     scan="$(scan_bare_imports)"
     then_step "走査が 1 件以上を検出し、bare import がすべて配布 package.json で宣言されている"
@@ -536,8 +536,8 @@ process.stdout.write(JSON.stringify({ missing: [...missing].sort(), matchCount }
 
 @test "npm-shrinkwrap.json が lockfileVersion 3 で生成され、plugin.json が実版を持つ" {
     explains '配布ツリーの `npm-shrinkwrap.json` と `.claude-plugin/plugin.json` のテストです。shrinkwrap が `lockfileVersion` 3 で生成され、`plugin.json` がプラグインの実版を持つことを確認します。'
-    given_step "dry-run で作った配布ツリーがある"
-    when_step "npm-shrinkwrap.json と plugin.json を読む"
+    given_step "build 済みの cli/dist を持つリポジトリ本体がある"
+    when_step "--dry-run で配布ツリーを構築する"
     attach_file "$DIST/npm-shrinkwrap.json"
     attach_file "$DIST/.claude-plugin/plugin.json"
     then_step "shrinkwrap が lockfileVersion 3 で、plugin.json がプラグインの実版を持つ"
@@ -547,9 +547,9 @@ process.stdout.write(JSON.stringify({ missing: [...missing].sort(), matchCount }
 
 @test "配布ツリーが、MCP サーバの起動に要る cli/dist のファイルとルートの LICENSE を持ち、.gitignore・ソースマップ・証明書を含まない" {
     explains '配布ツリーのファイルの構成のテストです。起動に要る `cli/dist` の 4 つのファイルとルートと同じ `LICENSE` を持ち、`.gitignore` とソースマップと証明書を含まないことを確認します。'
-    given_step "dry-run で作った配布ツリーがある"
+    given_step "build 済みの cli/dist を持つリポジトリ本体がある"
     local entry
-    when_step "配布ツリーのファイルの一覧を作る"
+    when_step "--dry-run で配布ツリーを構築する"
     find "$DIST" -path "$DIST/node_modules" -prune -o -print | sed "s|^$DIST/||" | LC_ALL=C sort > "$T/dist-files.txt"
     attach_file "$T/dist-files.txt"
     then_step "起動に要る 4 つのファイルとルートと同じ LICENSE を持ち、.gitignore・ソースマップ・証明書を含まない"
@@ -568,9 +568,9 @@ process.stdout.write(JSON.stringify({ missing: [...missing].sort(), matchCount }
 
 @test "README が公開サイトのプラグインのページを指し、git の URL とプレースホルダを残さない" {
     explains '配布ツリーの `README.md` のテストです。公開サイトのプラグインのページへのリンクを持ち、git の URL と未置換のプレースホルダが無いことを確認します。'
-    given_step "dry-run で作った配布ツリーがある"
+    given_step "build 済みの cli/dist を持つリポジトリ本体がある"
     local readme
-    when_step "配布ツリーの README.md を読む"
+    when_step "--dry-run で配布ツリーを構築する"
     readme="$(read_output "$DIST/README.md")"
     then_step "公開サイトのページへのリンクを持ち、git の URL と未置換のプレースホルダが無い"
     assert_equal "$(grep -c 'git+' <<< "$readme" || true)" 0
@@ -582,8 +582,8 @@ process.stdout.write(JSON.stringify({ missing: [...missing].sort(), matchCount }
 
 @test "配布物の tgz を npm install すると、実行できる node_modules/.bin/pecot-tools-mcp を張る" {
     explains '配布ツリーを `npm pack` した tgz を、リポの外で `npm install` するテストです。導入が成功し、`node_modules/.bin/pecot-tools-mcp` が実行できる形で張られることを確認します。'
-    given_step "配布ツリーを npm pack した tgz を、リポの外で npm install した記録がある"
-    when_step "導入の出力と終了コードを読む"
+    given_step "--dry-run で構築した配布ツリーがある"
+    when_step "配布ツリーを npm pack した tgz を、リポの外で npm install する"
     attach_file "$SF/smoke-pack-stderr.txt"
     attach_file "$SF/smoke-install.txt"
     then_step "導入が成功し、実行できる node_modules/.bin/pecot-tools-mcp が張られている"
@@ -594,9 +594,9 @@ process.stdout.write(JSON.stringify({ missing: [...missing].sort(), matchCount }
 
 @test "引数なしと mcp を付けた起動のどちらでも、tools/list が 24 件を期待する並びで返す" {
     explains '導入した `pecot-tools-mcp` を、引数なしと `mcp` を付けた形で起動するテストです。どちらも MCP サーバとして応答し、`tools/list` が 24 件を期待する並びで、先頭を `aws_sso_login` にして返すことを確認します。'
-    given_step "導入した pecot-tools-mcp を、引数なしと mcp 付きで起動した結果がある"
+    given_step "配布ツリーの tgz から導入した pecot-tools-mcp がある"
     local out
-    when_step "起動した結果を読む"
+    when_step "引数なしと mcp 付きの 2 通りで pecot-tools-mcp を起動する"
     for out in "$SF/smoke-default.json" "$SF/smoke-mcp.json"; do
         smoke_must_answer "$out"
         then_step "どちらも MCP サーバとして応答し、tools/list が 24 件で先頭が aws_sso_login になる"
@@ -607,8 +607,8 @@ process.stdout.write(JSON.stringify({ missing: [...missing].sort(), matchCount }
 
 @test "initialize の serverInfo.name が、.mcp.json のサーバ名 pecot-tools と一致する" {
     explains '導入した MCP サーバの `initialize` の応答のテストです。`serverInfo.name` が、プラグインの `.mcp.json` のサーバ名 `pecot-tools` と一致することを確認します。'
-    given_step "導入した pecot-tools-mcp を引数なしで起動した結果がある"
-    when_step "initialize の応答を読む"
+    given_step "配布ツリーの tgz から導入した pecot-tools-mcp がある"
+    when_step "引数なしで起動した pecot-tools-mcp へ initialize を送る"
     smoke_must_answer "$SF/smoke-default.json"
     then_step "serverInfo.name が pecot-tools になる"
     assert_equal "$(smoke_value "$SF/smoke-default.json" serverName)" "pecot-tools"
@@ -616,9 +616,9 @@ process.stdout.write(JSON.stringify({ missing: [...missing].sort(), matchCount }
 
 @test "配布ツリーへの tools/call で、読み取りは成功し、DROP TABLE は not-allowed で拒否される" {
     explains '偽の awscli を置いて、導入した MCP サーバへ `tools/call` を送るテストです。`cli/dist` の外を読まずに、`aws_s3_ls` が成功し、Athena の `DROP TABLE` が `not-allowed` で拒否されることを確認します。'
-    given_step "偽の awscli を置いて、導入した MCP サーバへ tools/call を送った結果がある"
+    given_step "偽の awscli と、配布ツリーの tgz から導入した pecot-tools-mcp がある"
     local out="$SF/smoke-calls.json"
-    when_step "tools/call の応答を読む"
+    when_step "aws_s3_ls と DROP TABLE の Athena 照会を tools/call で送る"
     smoke_must_answer "$out"
     then_step "aws_s3_ls は成功し、DROP TABLE は not-allowed で拒否される"
     assert_equal "$(call_value "$out" 0 isError)" "false"
@@ -643,8 +643,8 @@ process.stdout.write(JSON.stringify({ missing: [...missing].sort(), matchCount }
 
 @test "タグがあると、gh で tgz を Release に添えてワークフローを起動する" {
     explains 'HEAD にリリースタグのある使い捨てリポで、本実行の publish を動かすテストです。正常終了し、`gh` を `release view`・`release upload`・`workflow run` の順に、origin の owner/name を `-R` に付けて呼ぶことを確認します。'
-    given_step "HEAD にリリースタグのある使い捨てリポで、本実行の publish を動かした記録がある"
-    when_step "終了コードと出力を読む"
+    given_step "HEAD にリリースタグのある使い捨てリポがある"
+    when_step "版を指定して本実行の publish を動かす"
     run read_output "$SF/publish1.txt"
     then_step "正常終了し、gh を release view・release upload・workflow run の順に -R 付きで呼ぶ"
     assert_equal "$(read_rc "$SF/publish1.rc")" 0
@@ -664,10 +664,10 @@ process.stdout.write(JSON.stringify({ missing: [...missing].sort(), matchCount }
 
 @test "Release に添えた tgz が、配布に要るファイルを持ち、ソース・node_modules・ソースマップ・証明書を含まない" {
     explains '本実行の publish が `gh release upload` に渡した tgz の中身のテストです。公開名と版の `package.json` と配布に要る 6 つのファイルを持ち、ソースと `node_modules` とソースマップと証明書を含まないことを確認します。'
-    given_step "本実行の publish が gh release upload に渡した tgz がある"
+    given_step "HEAD にリリースタグのある使い捨てリポがある"
     local tgz="$SF/gh-publish1/uploaded.tgz" tree entry excluded
     [ -f "$tgz" ] || fail "upload された tgz が無い"
-    when_step "tgz のファイルの一覧を読む"
+    when_step "本実行の publish を動かし、tgz を Release に添える"
     tar -tzf "$tgz" > "$T/tgz-list.txt" 2> /dev/null
     tree="$(read_output "$T/tgz-list.txt")"
     then_step "公開名と版の package.json と配布に要る 6 つのファイルを持ち、ソース・node_modules・ソースマップ・証明書を含まない"
@@ -687,8 +687,8 @@ process.stdout.write(JSON.stringify({ missing: [...missing].sort(), matchCount }
 
 @test "同じ版で再実行しても、gh を 3 回呼んで正常終了し、リポジトリ本体に検証用タグを残さない" {
     explains '同じ版の本実行の publish を続けて 2 回動かすテストです。2 回目も `gh` を 3 回呼んで正常終了し、検証用のタグを使い捨てリポにだけ立てて、リポジトリ本体に残さないことを確認します。'
-    given_step "同じ版の本実行の publish を続けて 2 回動かした記録がある"
-    when_step "2 回目の出力と gh の記録を読む"
+    given_step "HEAD にリリースタグのある使い捨てリポがある"
+    when_step "同じ版の本実行の publish を続けて 2 回動かす"
     attach_file "$SF/publish2.txt"
     read_gh_log "$SF/gh-publish2"
     then_step "2 回目も gh を 3 回呼んで正常終了し、リポジトリ本体に検証用タグが残らない"
@@ -700,8 +700,8 @@ process.stdout.write(JSON.stringify({ missing: [...missing].sort(), matchCount }
 
 @test "版が上がると、新しい版のタグと tgz で publish する" {
     explains 'プラグインの版を上げた commit にタグを立てた使い捨てリポで、本実行の publish を動かすテストです。正常終了し、`workflow run` が新しい版のタグを指し、添えた tgz の版が新しい版になることを確認します。'
-    given_step "版を上げた使い捨てリポで、本実行の publish を動かした記録がある"
-    when_step "出力と gh の記録を読む"
+    given_step "プラグインの版を上げた commit にタグを立てた使い捨てリポがある"
+    when_step "新しい版を指定して本実行の publish を動かす"
     attach_file "$SF/publish3.txt"
     read_gh_log "$SF/gh-publish3"
     then_step "正常終了し、workflow run が新しい版のタグを指し、添えた tgz の版が新しい版になる"
