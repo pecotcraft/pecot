@@ -168,8 +168,10 @@ pecot が新しい版で App の権限を追加したとき、利用者は追加
 - **FR-001**: pecot は github-ops とボードの同期の処理に必要な権限の和を、過不足なく manifest に記載し、その manifest を配布しなければならない
 - **FR-002**: manifest は webhook を使わない App を記載しなければならない
 - **FR-003**: 利用者は端末の Claude Code で pecot の CLI を 1 回実行し、CLI の提示する 1 つのリンクから、manifest の内容を入力済みの作成画面を開けなければならない。組織が owner のリポと、個人のアカウントが owner のリポの両方に対応する
-- **FR-004**: 利用者が作成画面で App を作成した後、App の Client ID は variable に、秘密鍵は secret に、利用者が値をコピーせずに登録されなければならない。組織が owner のリポでは、組織の variable と secret に、使うリポを公開先にして登録する。組織の secret を読めないリポ（GitHub Free の組織の private のリポ）と、個人のアカウントのリポでは、リポの variable と secret に登録する。CLI は、作成画面を開く前に、登録に要る権限（組織の owner であることと gh の `admin:org` のスコープ）を確かめる
-- **FR-005**: 秘密鍵は利用者の GitHub（App の設定と、リポの secret）と、交換を実行する場所の外に記録されてはならない。pecot は秘密鍵を受け取るサーバ・保存先・交換のサービスを運営してはならない。交換と secret への登録は、利用者の端末で実行する。端末の CLI が一時コードを localhost で受け取り、秘密鍵を端末のメモリの中だけで扱い、利用者の gh のログインで secret に登録する。秘密鍵をファイルに保存しない。例外は、組織に登録できないリポを後から使い始めるときと、登録が失敗したときに、利用者が App の設定画面で秘密鍵を生成し直す場合だけとする
+- **FR-004**: 利用者が作成画面で App を作成した後、App の Client ID は variable に、秘密鍵は secret に、利用者が値をコピーせずに登録されなければならない。組織が owner のリポでは、組織の variable と secret に、使うリポを公開先にして登録する。
+  組織の secret を読めないリポ（GitHub Free の組織の private のリポ）と、個人のアカウントのリポでは、リポの variable と secret に登録する。CLI は、作成画面を開く前に、登録に要る権限（組織の owner であることと gh の `admin:org` のスコープ）を確かめる
+- **FR-005**: 秘密鍵は利用者の GitHub（App の設定と、リポの secret）と、交換を実行する場所の外に記録されてはならない。pecot は秘密鍵を受け取るサーバ・保存先・交換のサービスを運営してはならない。交換と secret への登録は、利用者の端末で実行する。
+  端末の CLI が一時コードを localhost で受け取り、秘密鍵を端末のメモリの中だけで扱い、利用者の gh のログインで secret に登録する。秘密鍵をファイルに保存しない。例外は、組織に登録できないリポを後から使い始めるときと、登録が失敗したときに、利用者が App の設定画面で秘密鍵を生成し直す場合だけとする
 - **FR-006**: 交換が失敗したとき（期限切れ・登録の失敗）、利用者には原因と、やり直しの手順が案内されなければならない
 - **FR-007**: github-ops とボードの同期の雛形は同じ 1 組の鍵の名前を読まなければならない。App の名前の案は `pecot-<owner>`（`<owner>` はリポの owner の名前）とし、鍵の名前は variable `PECOT_APP_CLIENT_ID` と secret `PECOT_APP_PRIVATE_KEY` とする
 - **FR-008**: ボードの同期の雛形は個人のアカウントのボード向けの PAT の設定を、今と同じ名前で受け付けなければならない
@@ -178,8 +180,11 @@ pecot が新しい版で App の権限を追加したとき、利用者は追加
 - **FR-011**: リポに前の形の鍵の名前が残っているとき、`workflow_doctor` は、古い鍵の名前と移行の手順を報告しなければならない
 - **FR-012**: pecot が manifest に権限を追加する版では、リリースノートに、追加した権限と利用者の実行する手順を記載しなければならない
 - **FR-013**: w-onboarding は App の作成と鍵の登録を FR-003・FR-004 の方法で案内しなければならない。組織に pecot の App と鍵があるときは、App のインストールと、鍵の公開先にリポを足す手順を案内する。利用者への質問は決定のカードだけで実行する
-- **FR-014**: `.claude/rules/github-apps.md` の「配布するもの」の表には、利用者が作成する App を 1 つだけ記載し、鍵の登録先を組織（例外はリポ）と記載しなければならない。決まりの 1 番は利用者に配布する App と、このリポだけが使う App の扱いを区別できる文に変更する。決まりの 5 番の「組織に置いた鍵と同じ名前の鍵を、リポ・Environment に置かない」は、組織の鍵の公開先のリポに限る文に変更する
-- **FR-015**: 検証用のリポの `pecot-agent-sandbox`・`pecot-board-sync-sandbox` と、このリポの `pecot-board-sync` は、FR-003・FR-004 の方法で作成した 1 つの App に置き換えなければならない。このリポの App は `pecot-pecotcraft`、検証用のリポの App は `.claude/rules/github-apps.md` の決まりの 4 番に従って `pecot-pecotcraft-sandbox` とし、鍵の名前はどちらも FR-007 の名前とする。このリポの鍵は組織に登録して公開先を `pecotcraft/pecot` だけにし、検証用のリポの鍵はリポに登録する。組織には同じ名前の鍵を 1 組しか登録できないため、検証用の鍵はリポに登録する。`.claude/rules/github-apps.md` の「このリポ」と「試験環境」の表も、同じ変更で更新する
+- **FR-014**: `.claude/rules/github-apps.md` の「配布するもの」の表には、利用者が作成する App を 1 つだけ記載し、鍵の登録先を組織（例外はリポ）と記載しなければならない。決まりの 1 番は利用者に配布する App と、このリポだけが使う App の扱いを区別できる文に変更する。
+  決まりの 5 番の「組織に置いた鍵と同じ名前の鍵を、リポ・Environment に置かない」は、組織の鍵の公開先のリポに限る文に変更する
+- **FR-015**: 検証用のリポの `pecot-agent-sandbox`・`pecot-board-sync-sandbox` と、このリポの `pecot-board-sync` は、FR-003・FR-004 の方法で作成した 1 つの App に置き換えなければならない。
+  このリポの App は `pecot-pecotcraft`、検証用のリポの App は `.claude/rules/github-apps.md` の決まりの 4 番に従って `pecot-pecotcraft-sandbox` とし、鍵の名前はどちらも FR-007 の名前とする。
+  このリポの鍵は組織に登録して公開先を `pecotcraft/pecot` だけにし、検証用のリポの鍵はリポに登録する。組織には同じ名前の鍵を 1 組しか登録できないため、検証用の鍵はリポに登録する。`.claude/rules/github-apps.md` の「このリポ」と「試験環境」の表も、同じ変更で更新する
 - **FR-016**: github-ops の操作の一覧の文書（公開サイトの pecot-actions-tools の参照）と、w-help の認証の文書（`auth-config.md`・`board-sync-workflow.md` など）は、1 つの App の形で記載されなければならない
 
 ### Key Entities
