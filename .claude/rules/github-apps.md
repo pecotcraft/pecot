@@ -49,7 +49,7 @@ App や鍵を足す・変えるときは、先にこのページの表を読み�
 |:---|:---|:---|:---|:---|
 | board-sync | `pecot-board-sync` | `PECOT_BOARD_SYNC_APP_*` | リポ | `pecot-board-sync.yml`（配布物の写し）。PAT の `PECOT_BOARD_SYNC_USE_PAT`・`PECOT_BOARD_SYNC_TOKEN` は置かない |
 | agent | まだ置かない | `PECOT_AGENT_APP_*` はまだ置かない | — | 配布物の写しの `pecot-github-ops.yml` が読む |
-| attach | 置かない | `PECOT_ATTACH_TOKEN` は置かない | — | 配布物の写しの `pecot-github-ops.yml` の `pr-attach` が読む |
+| attach | PAT | `PECOT_ATTACH_TOKEN` | リポ | 配布物の写しの `pecot-github-ops.yml` の `pr-attach` |
 | review | Claude の GitHub App | 名前は登録しない | — | 配布物の写しの `pecot-review.yml` |
 | モデル | — | `CLAUDE_CODE_OAUTH_TOKEN` | 組織の secret | 配布物の写しの `pecot-review.yml`・`pecot-handoff.yml` |
 | Context7 | API キー | `CONTEXT7_API_KEY` | Actions は組織の secret で、公開先は `pecotcraft/pecot`・`pecotcraft/pecot-sandbox`。開発環境は、devcontainer の `containerEnv` がホストの環境変数から渡す。クラウドの環境は Network secrets（`cloud-environment.md`） | 配布物の写しの `pecot-review.yml`、pecot-workflow の `context7` |

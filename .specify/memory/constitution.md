@@ -2,20 +2,25 @@
   =========================================================================
   Sync Impact Report
   =========================================================================
-  Version change: 5.0.1 → 5.0.2
+  Version change: 5.0.2 → 6.0.0
   Modified principles:
-    - V. 品質の自動チェック（明確化。CI の必須チェックに CodeQL の言語ごとの解析を足す）
-  Reason: merge queue が CodeQL の解析を待たずにマージし、merge_group の解析が落ちていた（#855）
-  Backward compatibility: 原則は変わらない
+    - III. テストファースト（再定義。利用者の承認を、計画の承認からシナリオの合意に改める。
+      合意したシナリオを規約の「シナリオの書式」でテストに記述し、失敗を確かめてから実装する）
+    - IX. 統合を先にするテスト（再定義。計画の CUJ で確かめる決まりを、シナリオごとに選んだテストで確かめる決まりに改める）
+  Reason: 振る舞いをテストだけで記述し、合意したシナリオを記述したテストから実装する（Epic #1071、#1088）
+  Backward compatibility: 計画の CUJ を書く手順（w-active・w-quick・計画と PR のテンプレート・cuj-run.md）は、
+    Epic #1071 の後のフェーズで改める。それまでの計画は、今の手順のまま進める
   Added principles: なし
   Removed principles: なし
   Templates requiring updates:
-    - .specify/templates/plan-template.md ✅ 更新不要
+    - .specify/templates/plan-template.md ✅ 更新不要（Constitution Check は憲法から決まる）
     - .specify/templates/spec-template.md ✅ 更新不要
-    - .specify/templates/tasks-template.md ✅ 更新不要
+    - .specify/templates/tasks-template.md ✅ 更新不要（Spec Kit の上流の雛形。テストのタスクの扱いは今回の改正で変わらない）
     - .specify/templates/checklist-template.md ✅ 更新不要
-    - CLAUDE.md ✅ 更新済み（必須チェックの一覧）
-  Follow-up TODOs: なし
+    - CLAUDE.md ✅ 更新不要（検証用のリポに流す決まりは IX と同じ）
+    - .claude/rules/test-conventions.md ✅ 更新済み（「テストの分け方」「シナリオの書式」）
+  Follow-up TODOs:
+    - w-active・w-quick の計画の手順と、計画・PR のテンプレートを III・IX に合わせる（Epic #1071）
   =========================================================================
 -->
 
@@ -67,7 +72,9 @@ Actions のプロジェクト（`actions/`）は action で公開する。
 
 **このリポジトリでは**:
 
-- 利用者の承認は、テストの方針を書いた計画の承認で兼ねる
+- 手順 2 の利用者の承認は、利用者と合意したシナリオで兼ねる
+- 合意したシナリオは、`.claude/rules/test-conventions.md` の「シナリオの書式」でテストに記述し、
+  失敗を確かめてから実装する（MUST）
 - カバレッジの閾値を下回ると、テストを失敗させる（MUST）。値の正は各 `vitest.config.ts` の `thresholds` とする。
   Python のテストには閾値を置いていない
 - 公開面（コマンド・MCP ツール・hook）の振る舞いは、各プラグインの `interface/` の定義書に項目として書く（MUST）。
@@ -173,8 +180,8 @@ Actions のプロジェクト（`actions/`）は action で公開する。
   - vitest: `toBeDefined()`・`toBeTruthy()`・`toBeInstanceOf()`・`length` が 0 より大きいことだけの確認
   - pytest: `assert result is not None`・`assert isinstance(...)`・`assert len(...) > 0`
 - テストの入力は、実際の使い方を反映させる。ハッピーパスだけを通る作為的な例にしない
-- 単体テストの通過は、正しさの十分な証拠にならない。変更は、計画の CUJ で実際のスキル・MCP ツール・
-  コマンドを動かして確かめる（MUST）。外へ書き込む CUJ は、検証用のリポ `pecotcraft/pecot-sandbox` に流す
+- 単体テストの通過は、正しさの十分な証拠にならない。変更は、`.claude/rules/test-conventions.md` の
+  「シナリオごとのテストの選び方」で選んだテストで確かめる（MUST）。外へ書き込む CUJ のテストは、検証用のリポ `pecotcraft/pecot-sandbox` に流す
 
 ## ガバナンス
 
@@ -192,4 +199,4 @@ Spec Kit の成果物（仕様・計画・タスク・チェックリスト）�
 - **版**: セマンティック バージョニング（MAJOR.MINOR.PATCH）に従う。
   MAJOR は原則の削除・再定義、MINOR は追加・拡張、PATCH は明確化・誤字の修正とする
 
-**Version**: 5.0.2 | **Ratified**: 2026-02-21 | **Last Amended**: 2026-11-27
+**Version**: 6.0.0 | **Ratified**: 2026-02-21 | **Last Amended**: 2026-12-08

@@ -109,6 +109,7 @@ export default defineConfig(
       'src/domain/issues.ts',
       'src/domain/validate.ts',
       'src/eslint/describe-title.ts',
+      'src/eslint/scenario-steps.ts',
       'src/eslint/table-key.ts',
       'src/eslint/test-description.ts',
       'src/vitest/rule-tester.ts',

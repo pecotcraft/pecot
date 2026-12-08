@@ -3,7 +3,7 @@ import { getGlobalTestRuntime, MessageHolderTestRuntime, setGlobalTestRuntime } 
 import type { SyncTestRuntime } from 'allure-js-commons/sdk/runtime'
 import { afterEach, describe, expect, it, TestRunner, vi } from 'vitest'
 import { explains } from '../src/vitest/explains.js'
-import { step, stepInTest, stepSync, stepSyncInTest } from '../src/vitest/step.js'
+import { givenStep, givenStepSync, step, stepInTest, stepSync, stepSyncInTest, thenStep, thenStepSync, whenStep, whenStepSync } from '../src/vitest/step.js'
 
 // allure-js-commons 3.15.0 の sync の型（undefined を含む）は、exactOptionalPropertyTypes の下で TestRuntime に合わない。
 class HolderRuntime extends MessageHolderTestRuntime {
@@ -152,6 +152,52 @@ describe('stepSyncInTest', () => {
   it('テストの外（beforeAll など）では、step を送らずに本体の値を返す', async () => {
     await explains('補助が使う `stepSyncInTest` のテストです。`beforeAll` のようにテストの外で呼んだ場合に、step を送信せず、本体の値だけを返すことを確認します。')
     const result = await recorded('test-unit', () => outsideTest(() => stepSyncInTest('テーマを写す', () => 7)))
+    stepSync('値と、送った step が無いことを確かめる', () => {
+      expect(result).toEqual({ value: 7, steps: [] })
+    })
+  })
+})
+
+const SCENARIO_STEPS = [
+  { helper: 'givenStep', marker: 'Given', run: givenStep },
+  { helper: 'whenStep', marker: 'When', run: whenStep },
+  { helper: 'thenStep', marker: 'Then', run: thenStep },
+] as const
+
+const SCENARIO_SYNC_STEPS = [
+  { helper: 'givenStepSync', marker: 'Given', run: givenStepSync },
+  { helper: 'whenStepSync', marker: 'When', run: whenStepSync },
+  { helper: 'thenStepSync', marker: 'Then', run: thenStepSync },
+] as const
+
+describe('シナリオの step の補助', () => {
+  it.for(SCENARIO_STEPS)('$helper は、レーンの中で目印を付けた名前の step を始めて閉じ、本体の値を返す', async ({ helper, marker, run }) => {
+    await explains(`シナリオの書式の \`${helper}\` のテストです。レーンの中で、名前の先頭に「${marker}: 」を付けた step を開始して終了し、本体の値を返すことを確認します。`)
+    const result = await recorded('test-unit', () => run('ボードに Issue が 2 件ある', () => Promise.resolve(42)))
+    await step('送った step と値を比べる', () => {
+      expect(result).toEqual({ value: 42, steps: [{ type: 'step_start', name: `${marker}: ボードに Issue が 2 件ある` }, { type: 'step_stop', status: 'passed' }] })
+    })
+  })
+
+  it.for(SCENARIO_SYNC_STEPS)('$helper は、レーンの中で目印を付けた名前の step を始めて閉じ、本体の値をそのまま返す', async ({ helper, marker, run }) => {
+    await explains(`シナリオの書式の \`${helper}\` のテストです。レーンの中で、名前の先頭に「${marker}: 」を付けた step を開始して終了し、本体の値をそのまま返すことを確認します。`)
+    const result = await recorded('test-unit', () => run('規則にかける', () => 'ok'))
+    stepSync('送った step と値を比べる', () => {
+      expect(result).toEqual({ value: 'ok', steps: [{ type: 'step_start', name: `${marker}: 規則にかける` }, { type: 'step_stop', status: 'passed' }] })
+    })
+  })
+
+  it.for(SCENARIO_STEPS)('$helper は、NX_TASK_TARGET_TARGET が空だと step を送らずに本体の値を返す', async ({ helper, run }) => {
+    await explains(`シナリオの書式の \`${helper}\` のテストです。\`NX_TASK_TARGET_TARGET\` が空の場合に、step を送信せず、本体の値だけを返すことを確認します。`)
+    const result = await recorded('', () => run('ボードに Issue が 2 件ある', () => 'done'))
+    await step('値と、送った step が無いことを確かめる', () => {
+      expect(result).toEqual({ value: 'done', steps: [] })
+    })
+  })
+
+  it.for(SCENARIO_SYNC_STEPS)('$helper は、NX_TASK_TARGET_TARGET が空だと step を送らずに本体の値を返す', async ({ helper, run }) => {
+    await explains(`シナリオの書式の \`${helper}\` のテストです。\`NX_TASK_TARGET_TARGET\` が空の場合に、step を送信せず、本体の値だけを返すことを確認します。`)
+    const result = await recorded('', () => run('規則にかける', () => 7))
     stepSync('値と、送った step が無いことを確かめる', () => {
       expect(result).toEqual({ value: 7, steps: [] })
     })

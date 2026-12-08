@@ -37,6 +37,38 @@ const namedStepsRule = {
   },
 };
 
+// Given・When・Then の step を確かめる project。テストを書き直した project から足す（.claude/rules/test-conventions.md の「シナリオの書式」）。
+const SCENARIO_PROJECTS = new Set([]);
+const SCENARIO_KINDS = ["Given", "When", "Then"];
+const SCENARIO_CONVENTION = '(see "シナリオの書式" in .claude/rules/test-conventions.md)';
+
+const projectOf = (tr) => (tr.labels ?? []).find((label) => label.name === "project")?.value;
+
+const missingKinds = (steps) =>
+  SCENARIO_KINDS.filter(
+    (kind) => !steps.some((step) => step.type === "step" && step.name.startsWith(`${kind}: `)),
+  );
+
+const scenarioStepsRule = {
+  rule: "scenarioSteps",
+  message: ({ actual }) =>
+    [
+      `${actual.length} passed test(s) lack top-level Given, When and Then steps ${SCENARIO_CONVENTION}`,
+      ...actual.map((line) => `   ${line}`),
+    ].join("\n"),
+  successMessage: () => "every passed test has top-level Given, When and Then steps",
+  validate: async ({ trs }) => {
+    const missing = trs
+      .map((tr) => ({ tr, kinds: missingKinds(tr.steps ?? []) }))
+      .filter(({ kinds }) => kinds.length > 0);
+    return {
+      success: missing.length === 0,
+      actual: missing.map(({ tr, kinds }) => `${title(tr)}: missing ${kinds.join(", ")}`).sort(),
+      testResults: missing.map(({ tr }) => tr.id),
+    };
+  },
+};
+
 // allure quality-gate は結果を output に書く。step-gate.sh が一時ディレクトリを渡す。
 const output = process.env.PECOT_STEP_GATE_OUTPUT;
 
@@ -44,7 +76,10 @@ export default defineConfig({
   ...(output ? { output } : {}),
   qualityGate: {
     // 落ちたテストと skip は、最初の step の前で止まることがあり、欠けと見分けられない。
-    rules: [{ namedSteps: true, filter: (tr) => tr.status === "passed" }],
-    use: [namedStepsRule],
+    rules: [
+      { namedSteps: true, filter: (tr) => tr.status === "passed" },
+      { id: "scenario", scenarioSteps: true, filter: (tr) => tr.status === "passed" && SCENARIO_PROJECTS.has(projectOf(tr)) },
+    ],
+    use: [namedStepsRule, scenarioStepsRule],
   },
 });

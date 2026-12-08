@@ -125,6 +125,7 @@ def test_ini_labels_are_added_to_every_result(tmp_path: Path) -> None:
 | pytest の `test_*` 関数に、文字列を渡す `@allure.title` が無い（hook `check-pytest-titles`） | `文字列を渡す @allure.title（題）が無い` |
 | pytest の `test_*` 関数の docstring が無い、改行で始まる、空行を含む（同上） | `docstring（説明）が無い` など |
 | bats の `@test` の本体の最初のコマンドが `explains` でない（hook `check-bats-explains`） | `本体の最初のコマンドが explains（説明）でない` など |
+| 対象の project のテストの本体に、Given・When・Then の step がそろわない（ESLint の `test-scenario/steps`、hook `check-pytest-scenarios`・`check-bats-scenarios`） | `missing Then step` など。「シナリオの書式」の節に一覧がある |
 
 日本語が無く、しかも句点で終わる題では、句点の文言だけが出ます。
 
@@ -222,6 +223,38 @@ ID を 2 つ以上持つテストは、feature・story を 1 組だけ持ちま�
 | vitest | `libs/interface-spec/src/vitest/allure-reporter.ts`（値は `report-labels.ts`） |
 | pytest | `.githooks/tests/conftest.py`・`libs/interface-spec/docs/tests/conftest.py` |
 | bash | `.githooks/scripts/test_report/allure-result.sh`（bats の formatter と `run.sh` が呼ぶ） |
+
+## テストの分け方
+
+テストは、出典のある次の 2 つの分け方だけで分けます。手動テスト（人の目視で合否を判定する確認）は設けません。
+
+| 分け方 | 区分 | 出典 |
+|---|---|---|
+| 合否を決めるもの | 自動テスト（テストのコードの assert）・eval（`graders/` の言葉の基準による採点） | 自動テストは ISTQB の用語集。eval は Claude Code の `claude plugin eval` |
+| 自動テストが動かす範囲（層） | unit・integration・e2e | 「テストの層」の節（『Software Engineering at Google』11 章、Fowler の「The Practical Test Pyramid」） |
+
+CUJ のテストは、CUJ を 1 本記述した、e2e の層の自動テストを呼ぶ名前です。分類の 1 つではありません。
+CUJ は、利用者（人かエージェント）が製品の起点から始め、利用者が観測する結果で終わる操作フローです。定義は `plugins/pecot-workflow/skills/w-help/references/cuj-run.md` にあります。
+
+| | CUJ のテスト | eval |
+|---|---|---|
+| 確かめること | 操作フローが観測結果に届いたか | Claude が作成した成果物（計画のコメント・Issue の本文・スライドなど）がどれだけよいか |
+| 合否の決め方 | 観測結果の値を assert で判定する。1 回の実行で決まる | 言葉の基準で採点する。複数回の実行の通過率と、プラグインを読み込まない実行の通過率との差で決まる |
+| 対象 | 起点が何であってもよい | Claude が成果物を作成するスキルだけ |
+
+CUJ のテストは Gherkin で記述します。CUJ を記述しないテストは、題と「シナリオの書式」の step で記述します。
+Gherkin の書式の節は、Epic #1071 の CUJ のテストの作業で、この規約に追加します。
+
+### シナリオごとのテストの選び方
+
+CUJ のテストは、毎回の Issue に要るものではありません。利用者と合意したシナリオごとに、次の順で決めます。
+
+1. Then が Claude の成果物の質で、言葉の基準でしか採点できない → eval
+2. Then が、途中を偽物に置き換えると観測できない → CUJ のテスト。SKILL.md・hook の設定・テンプレート・MCP のツールの説明など Claude が読んで振る舞いを決めるもの、GitHub・ボードへの実際の書き込み、配布物の読み込みの変更が当たる
+3. それ以外 → Then を観測できるいちばん低い層の自動テスト
+
+- 3 は、Fowler の「The Practical Test Pyramid」の「テストはピラミッドのできるだけ下に置く」に従う。上の層で確かめる振る舞いを、下の層で重ねて確かめない
+- 利用者が観測する振る舞いを変えない Issue では、シナリオもテストの追加も無く、今のテストがパスし続けることだけを確かめる
 
 ## テストの層
 
@@ -366,6 +399,72 @@ passed のテストのうち、名前の付いた step を 1 つも持たない�
   - `pecot-coordinator:test-skills`
   - `nx-release:test-unit`
 - ほかのレーンは、テストに step を書き終えたら、コマンドの最後に gate を足す
+
+## シナリオの書式
+
+CUJ を記述しないテスト（vitest・pytest・bats）の本体を、Given・When・Then の 3 種類の step に分けます。利用者と合意したシナリオを、テストとテストレポートでそのまま読めるようにするためです。
+題と説明の決まりは変わりません。step の名前の先頭の目印（`Given:` など）は、このリポ独自の決まりです。Allure・vitest・pytest・bats のどれにも、Given・When・Then の標準の目印はありません。
+
+| 部分 | 名前の形式 | 例 |
+|---|---|---|
+| Given | `Given: <状態の 1 文>` | `Given: ボードに Ready の Issue が 2 件ある` |
+| When | `When: <操作の 1 文>` | `When: board_show を呼び出す` |
+| Then | `Then: <観測結果の 1 文>` | `Then: 2 件を番号の順に返す` |
+
+- 3 種類の step を 1 つ以上ずつ、Given・When・Then の順に配置する
+- 同じ種類の step は、続けて複数配置できる。When → Then → When → Then のように、Then の後に When を再び配置する場合は、テストを分割する
+- step の中に、`step`・`stepSync`・`allure.step` の名前付きの step を入れ子で配置できる。入れ子の step には目印を付与しない
+- 目印の後の文は、題と同じく、コードの中の名前を知らなくても読める日本語で書く
+
+```ts
+it('Ready の Issue が 2 件あると、番号の順に並べて返す', async () => {
+  explains('board_show の一覧の並びのテストです。Ready の Issue が複数ある場合に、番号の小さい順に返すことを確認します。')
+  const board = await givenStep('ボードに Ready の Issue が 2 件ある', () => makeBoard([12, 7]))
+  const result = await whenStep('board_show を呼び出す', () => boardShow(board))
+  await thenStep('2 件を番号の順に返す', () => {
+    expect(result.items.map((item) => item.number)).toEqual([7, 12])
+  })
+})
+```
+
+### 補助
+
+| テスト | 補助 | 書き方 |
+|---|---|---|
+| vitest | `libs/interface-spec/src/vitest/step.ts` の `givenStep`・`whenStep`・`thenStep` と、同期の版の `givenStepSync`・`whenStepSync`・`thenStepSync` | `await givenStep('…', async () => { … })` |
+| pytest | `.githooks/scripts/test_report/pytest/scenario.py` の `given_step`・`when_step`・`then_step` | `with given_step("…"):`。`from scenario import given_step` で読み込む |
+| bats | `.githooks/scripts/test_report/bats/pecot-bats/load.bash` の `given_step`・`when_step`・`then_step` | `given_step "…"`。呼び出した所から、次の目印かテストの終わりまでを 1 つの step にする |
+
+- 補助には、目印を含めない名前を渡す。補助が目印を付与する
+- pytest の補助の置き場は、githooks では `.githooks/tests/run.sh` が環境変数 `PYTHONPATH` に加える
+- interface-spec の docs では、`libs/interface-spec/docs/pyproject.toml` が pytest の `pythonpath` に加える
+- bats の補助は、nx のレーンの中でだけ fd 3 に `# pecot-step: <開始の時刻（ミリ秒）> Given: <名前>` の行を書く
+- formatter（`allure-formatter.sh`）は、この行から step を作る。テストが失敗したときは、最後に開始した step を失敗にする
+
+### 書式を守らないテストを止める
+
+| テスト | 止めるもの | 対象の project の一覧 |
+|---|---|---|
+| vitest | ESLint の規則 `test-scenario/steps`（`libs/interface-spec/src/eslint/scenario-steps.ts`） | eslint の設定で `scenarioStepsConfig(files)` を読み込む |
+| pytest | hook `check-pytest-scenarios`（`.githooks/pre-commit/check-pytest-scenarios.py`） | hook の先頭の `SCENARIO_PROJECTS` |
+| bats | hook `check-bats-scenarios`（`.githooks/pre-commit/check-bats-scenarios.py`） | hook の先頭の `SCENARIO_PROJECTS` |
+| レーンの結果 | step gate（`step-gate.mjs`）の規則 `scenario` | `step-gate.mjs` の `SCENARIO_PROJECTS` |
+
+- ESLint の規則と hook は、`it`・`test`・`def test_`・`@test` の本体の補助の呼び出しを数える。続けて並ぶ同じ種類の呼び出しは、1 つとして数える
+- 本体が同じファイルの関数を呼び出すだけのテスト（表を回すテストの共通の関数など）は、その関数の中の補助の呼び出しを数える
+- 関数を同じファイルの中で読めないときは、その関数の名前を表示して止める
+- step gate は、passed のテストのいちばん外の step の名前を見る。落ちたテストと skip は見ない
+- 規則は、テストを書き直した project から有効にする。いまは、どの project でも有効にしていない。上の 11 個の eslint の設定も、まだ `scenarioStepsConfig` を読み込んでいない
+
+| 起きること | 出る文言 |
+|---|---|
+| 3 種類のうち欠けた step がある | `missing Then step`・`missing Given and Then steps`・`missing Given, When and Then steps` |
+| 本体が呼び出す関数を同じファイルで読めない | 上の文言の後ろに `; cannot read function 'x' in this file` |
+| 順序が違う | `steps out of order: When, Given, Then; expected Given, When, Then` |
+| step gate で 3 種類がそろわない passed のテストがある | `N passed test(s) lack top-level Given, When and Then steps` と、テストごとの `<名前>: missing Then` |
+
+文言の後ろには `(see "シナリオの書式" in .claude/rules/test-conventions.md)` が付きます。
+hook は `error: <パス>:<行>: <題>: <文言>` の形で表示し、ESLint は規則の位置に文言を表示します。
 
 ## テストから bash を呼ぶ
 

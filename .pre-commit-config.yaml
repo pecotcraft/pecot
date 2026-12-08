@@ -160,9 +160,25 @@ repos:
         exclude: /fixtures/
         stages: [pre-commit]
 
+      - id: check-pytest-scenarios
+        name: pytest Given/When/Then steps
+        entry: .githooks/pre-commit/check-pytest-scenarios.py
+        language: unsupported
+        files: (^|/)test_[^/]*\.py$
+        exclude: /fixtures/
+        stages: [pre-commit]
+
       - id: check-bats-explains
         name: bats test descriptions
         entry: .githooks/pre-commit/check-bats-explains.py
+        language: unsupported
+        files: \.bats$
+        exclude: /fixtures/
+        stages: [pre-commit]
+
+      - id: check-bats-scenarios
+        name: bats Given/When/Then steps
+        entry: .githooks/pre-commit/check-bats-scenarios.py
         language: unsupported
         files: \.bats$
         exclude: /fixtures/

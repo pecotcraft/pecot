@@ -110,6 +110,7 @@
         "{workspaceRoot}/plugins/*/interface/generated.json",
         "{workspaceRoot}/.githooks/scripts/test_report/step-gate.mjs",
         "{workspaceRoot}/.githooks/scripts/test_report/step-gate.sh",
+        "{workspaceRoot}/.githooks/scripts/test_report/pytest/scenario.py",
         "{workspaceRoot}/.githooks/scripts/run-pnpm.sh",
         "env"
       ],

@@ -518,6 +518,170 @@ def test_explains_rejects_bad_value(tmp_path: Path, argument: str) -> None:
         assert "空でなく改行の無い説明を 1 つ渡してください" in result["statusDetails"]["trace"]
 
 
+_SCENARIO = (
+    'given_step "前提 1"',
+    'given_step "前提 2"',
+    'when_step "操作"',
+    'then_step "結果"',
+)
+
+
+@allure.title(
+    "given_step・when_step・then_step を呼ぶと、目印の付いた名前の step を呼んだ順に並べる"
+)
+def test_steps_in_order(tmp_path: Path) -> None:
+    """`given_step`・`when_step`・`then_step` を順に呼ぶ passed の `@test` のテストです。結果の `steps` に、`Given:` などの目印を付けた名前の step が呼んだ順に並び、どれも passed で終わった形であることを確認します。"""
+    test = _write_test(
+        tmp_path / "suite", _case("場面", 'explains "場面のテストです。"', *_SCENARIO)
+    )
+    done = _run(tmp_path, test, results=tmp_path / "results")
+    [result] = _results(tmp_path / "results").values()
+
+    with allure.step("step の名前・状態・形を比べる"):
+        assert done.returncode == 0, done.stdout + done.stderr
+        got = [(s["name"], s["status"], s["stage"], s["steps"]) for s in result["steps"]]
+        assert got == [
+            ("Given: 前提 1", "passed", "finished", []),
+            ("Given: 前提 2", "passed", "finished", []),
+            ("When: 操作", "passed", "finished", []),
+            ("Then: 結果", "passed", "finished", []),
+        ]
+
+
+@allure.title("各 step は次の step の開始で終わり、最後の step はテストの終わりで終わる")
+def test_step_times(tmp_path: Path) -> None:
+    """step の間に待ち時間を置いた `@test` のテストです。各 step の終了の時刻が次の step の開始の時刻に等しく、最後の step がテストの終了の時刻で終わり、テストの開始が最初の step より後にならないことを確認します。"""
+    test = _write_test(
+        tmp_path / "suite",
+        _case(
+            "時刻",
+            'explains "step の時刻のテストです。"',
+            'given_step "前提"',
+            "sleep 0.05",
+            'when_step "操作"',
+            "sleep 0.05",
+            'then_step "結果"',
+        ),
+    )
+    _run(tmp_path, test, results=tmp_path / "results")
+    [result] = _results(tmp_path / "results").values()
+
+    with allure.step("step とテストの開始と終了の時刻の並びを比べる"):
+        steps = result["steps"]
+        assert [s["stop"] for s in steps[:-1]] == [s["start"] for s in steps[1:]]
+        assert steps[-1]["stop"] == result["stop"]
+        assert result["start"] <= steps[0]["start"]
+        assert all(s["start"] < s["stop"] for s in steps[:-1])
+        assert all(isinstance(s["start"], int) and s["start"] > 1_000_000_000_000 for s in steps)
+
+
+@allure.title(
+    "Then の step で失敗した @test は、最後の step を failed にして失敗の理由を付け、前の step を passed にする"
+)
+def test_failed_test_fails_last_step(tmp_path: Path) -> None:
+    """`then_step` の後の `assert_equal` で失敗する `@test` のテストです。テストが failed になり、最後の Then の step が failed、前の Given と When の step が passed になることを確認します。失敗の理由と trace は、テストと同じものを最後の step にも付けます。"""
+    test = _write_test(
+        tmp_path / "suite",
+        _case("失敗", 'explains "失敗する場面のテストです。"', *_SCENARIO, 'assert_equal "a" "b"'),
+    )
+    _run(tmp_path, test, results=tmp_path / "results")
+    [result] = _results(tmp_path / "results").values()
+
+    with allure.step("テストと step の状態を比べる"):
+        assert result["status"] == "failed"
+        assert [(s["name"], s["status"]) for s in result["steps"]] == [
+            ("Given: 前提 1", "passed"),
+            ("Given: 前提 2", "passed"),
+            ("When: 操作", "passed"),
+            ("Then: 結果", "failed"),
+        ]
+        details = result["statusDetails"]
+        assert result["steps"][-1]["statusDetails"] == {
+            "message": details["message"],
+            "trace": details["trace"],
+        }
+        assert result["steps"][0]["statusDetails"] == {}
+
+
+@allure.title("時間の上限で打ち切られた @test は、最後の step を broken にする")
+def test_timeout_breaks_last_step(tmp_path: Path) -> None:
+    """When の step の中で `BATS_TEST_TIMEOUT` を超えて打ち切られた `@test` のテストです。テストが broken になり、最後の When の step が broken、前の Given の step が passed になることを確認します。"""
+    test = _write_test(
+        tmp_path / "suite",
+        _case(
+            "長い",
+            'explains "打ち切られる場面のテストです。"',
+            'given_step "前提"',
+            'when_step "操作"',
+            "sleep 5",
+        ),
+    )
+    _run(tmp_path, test, results=tmp_path / "results", env={"BATS_TEST_TIMEOUT": "1"})
+    [result] = _results(tmp_path / "results").values()
+
+    with allure.step("テストと step の状態を比べる"):
+        assert result["status"] == "broken"
+        assert [(s["name"], s["status"]) for s in result["steps"]] == [
+            ("Given: 前提", "passed"),
+            ("When: 操作", "broken"),
+        ]
+
+
+@allure.title("step を呼ばない @test の結果には steps を書かない")
+def test_no_steps_without_helpers(tmp_path: Path) -> None:
+    """step の補助を呼ばない `@test` と呼ぶ `@test` を、同じファイルで並べて実行するテストです。補助を呼ばない `@test` の結果に `steps` の項目が無く、ほかの `@test` の step が混ざらないことを確認します。"""
+    test = _write_test(
+        tmp_path / "suite",
+        _case("無い", 'explains "step の無いテストです。"'),
+        _case("有る", 'explains "step の有るテストです。"', *_SCENARIO),
+    )
+    _run(tmp_path, test, results=tmp_path / "results")
+    results = _results(tmp_path / "results")
+
+    with allure.step("steps の有無と数を比べる"):
+        assert "steps" not in results["無い"]
+        assert len(results["有る"]["steps"]) == 4
+
+
+@allure.title("結果のディレクトリを渡さないと、step の補助は何も書かずに通る")
+def test_steps_outside_lane_write_nothing(tmp_path: Path) -> None:
+    """`PECOT_REPORT_RESULTS` を渡さずに、step の補助を呼ぶ `@test` を `run.sh` で実行するテストです。`@test` が通り、bats の出力に step の行が表示されず、結果のファイルを書かないことを確認します。"""
+    test = _write_test(
+        tmp_path / "suite", _case("外", 'explains "レーンの外のテストです。"', *_SCENARIO)
+    )
+    done = _run(tmp_path, test, results=None)
+
+    with allure.step("終了コード・出力・結果が無いことを比べる"):
+        assert done.returncode == 0, done.stdout + done.stderr
+        assert "ok 1 外" in done.stdout
+        assert "pecot-step" not in done.stdout + done.stderr
+        assert not (tmp_path / "results").exists()
+
+
+@allure.title("given_step に {param_id} の値を渡すと、その @test を失敗にする")
+@pytest.mark.parametrize(
+    "argument",
+    [
+        pytest.param("", id="無い"),
+        pytest.param('""', id="空"),
+        pytest.param("\"$(printf 'a\\nb')\"", id="改行を含む"),
+        pytest.param('"a" "b"', id="2 つ"),
+    ],
+)
+def test_given_step_rejects_bad_value(tmp_path: Path, argument: str) -> None:
+    """`given_step` に値を渡さない場合・空の値・改行を含む値・2 つの値を渡した `@test` のテストです。`given_step` が理由を出して失敗し、その `@test` が failed になることを確認します。"""
+    test = _write_test(
+        tmp_path / "suite",
+        _case("不正な名前", 'explains "不正な名前のテストです。"', f"given_step {argument}"),
+    )
+    _run(tmp_path, test, results=tmp_path / "results")
+    [result] = _results(tmp_path / "results").values()
+
+    with allure.step("状態と trace を比べる"):
+        assert result["status"] == "failed"
+        assert "given_step: pass one non-empty single-line name" in result["statusDetails"]["trace"]
+
+
 def _attachments(directory: Path, result: dict[str, Any]) -> list[tuple[str, str, str]]:
     """結果の attachments を、名前・型・添付のファイルの中身の組にする。"""
     with allure.step("結果の添付と、添付のファイルの中身を読む"):
@@ -782,3 +946,45 @@ def test_real_allure_reads_the_results(tmp_path: Path) -> None:
             "text/plain",
         )
         assert read_output(report / "data/attachments" / f"{link['id']}{link['ext']}") == "hi"
+
+
+@allure.title(
+    "実際の Allure で結果を読み込むと、Given・When・Then の step と状態がレポートに含まれる"
+)
+@pytest.mark.skipif(shutil.which("pnpm") is None, reason="pnpm が要る")
+def test_real_allure_reads_the_steps(tmp_path: Path) -> None:
+    """step の補助を呼ぶ `@test` の結果を、実際の Allure 3 で `allure generate` して読み込んだ場合のテストです。失敗した `@test` の step の名前と状態が、呼んだ順にレポートに含まれることを確認します。"""
+    test = _write_test(
+        tmp_path / "suite",
+        _case("失敗", 'explains "失敗する場面のテストです。"', *_SCENARIO, 'assert_equal "a" "b"'),
+    )
+    _run(tmp_path, test, results=tmp_path / "results")
+    report = tmp_path / "report"
+    with allure.step("allure generate でレポートを作る"):
+        done = run_attached(
+            [
+                "pnpm",
+                "exec",
+                "allure",
+                "generate",
+                "--output",
+                str(report),
+                str(tmp_path / "results"),
+            ],
+            cwd=_REPO,
+            capture_output=True,
+            text=True,
+        )
+    with allure.step("レポートが読んだテストの結果を集める"):
+        assert done.returncode == 0, done.stdout + done.stderr
+        [read] = [
+            json.loads(read_output(path)) for path in (report / "data/test-results").glob("*.json")
+        ]
+
+    with allure.step("step の種類・名前・状態を比べる"):
+        assert [(s["type"], s["name"], s["status"]) for s in read["steps"]] == [
+            ("step", "Given: 前提 1", "passed"),
+            ("step", "Given: 前提 2", "passed"),
+            ("step", "When: 操作", "passed"),
+            ("step", "Then: 結果", "failed"),
+        ]

@@ -1,8 +1,10 @@
 # bats のテストのファイルが setup で `bats_load_library pecot-bats` と読むライブラリ。
-# bats-support・bats-assert と、テストレポートに説明を付ける explains を読み込む。BATS_LIB_PATH は run.sh が置く。
+# bats-support・bats-assert と、テストレポートに説明を付ける explains・step の補助を読み込む。BATS_LIB_PATH は run.sh が置く。
 
 bats_load_library bats-support
 bats_load_library bats-assert
+# shellcheck source=../../allure-result.sh
+. "${BASH_SOURCE[0]%/*}/../../allure-result.sh"
 
 # explains <説明>: @test の本体の先頭で 1 回呼び、何を確認するテストかをテストレポートの説明に付ける。
 # nx のレーンの中（run.sh が PECOT_BATS_REPORT を置く）でだけ、fd 3 に書いて formatter に渡す。
@@ -13,6 +15,23 @@ explains() {
     fi
     [ -n "${PECOT_BATS_REPORT:-}" ] || return 0
     printf '# pecot-description: %s\n' "$1" >&3
+}
+
+# given_step・when_step・then_step <名前>: 本体を Given・When・Then の step に分ける。次の step かテストの終わりまでが 1 つの step になる。
+# --jobs では fd 3 の行がテストの後に formatter へ届くので、開始の時刻はここで取って行に書く。
+given_step() { _pecot_bats_step given_step Given "$@"; }
+when_step() { _pecot_bats_step when_step When "$@"; }
+then_step() { _pecot_bats_step then_step Then "$@"; }
+
+_pecot_bats_step() { # <関数名> <種類> <名前>
+    local caller="$1" kind="$2"
+    shift 2
+    if [ "$#" -ne 1 ] || [ -z "$1" ] || [[ "$1" == *$'\n'* ]]; then
+        echo "$caller: pass one non-empty single-line name" >&2
+        return 1
+    fi
+    [ -n "${PECOT_BATS_REPORT:-}" ] || return 0
+    printf '# pecot-step: %s %s: %s\n' "$(allure_result_now_ms)" "$kind" "$1" >&3
 }
 
 # severity <段階>: 場所から決まる重大度の代わりに、この @test にこの段階を付ける。本体の explains の後で呼ぶ。

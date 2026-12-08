@@ -47,7 +47,7 @@ def then_step(name: str) -> AbstractContextManager[None]: ...
 ```
 
 - `with given_step("…"):` の形で使う。中身は `allure.step(f"Given: {name}")` を返す
-- `.githooks/tests/conftest.py` と `libs/interface-spec/docs/tests/conftest.py` が読み込む
+- `.githooks/tests/run.sh` は環境変数 `PYTHONPATH` に、`libs/interface-spec/docs/pyproject.toml` は pytest の ini の `pythonpath` に、このディレクトリを加える。テストは `from scenario import given_step` で読み込む
 
 ### bats（`.githooks/scripts/test_report/bats/pecot-bats/load.bash`）
 
@@ -57,7 +57,8 @@ when_step "<名前>"
 then_step "<名前>"
 ```
 
-- 呼び出すと、nx のレーンの中でだけ fd 3 に `# pecot-step: Given: <名前>` の形で書く。次の目印か、テストの終わりまでを 1 つの step にする
+- 呼び出すと、nx のレーンの中でだけ fd 3 に `# pecot-step: <開始の時刻（エポックからのミリ秒）> Given: <名前>` の形で書く。次の目印か、テストの終わりまでを 1 つの step にする
+- 時刻を行に含めるのは、`--jobs` で並列に動かすと fd 3 の行がテストの終わりの後に届くため
 - formatter（`allure-formatter.sh`）は、`pecot-step:` で始まる行を step にし、テストが失敗したときは最後に開始した step を失敗にする
 
 ## 検査

@@ -22,6 +22,8 @@ package = false
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]
+# シナリオの補助（scenario.py）の置き場。rootdir（このディレクトリ）からの相対。
+pythonpath = ["../../../.githooks/scripts/test_report/pytest"]
 filterwarnings = [
   "ignore::DeprecationWarning",
   "ignore:.*deprecated:sphinx.deprecation.RemovedInSphinx11Warning",
