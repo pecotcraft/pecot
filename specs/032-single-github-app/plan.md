@@ -7,7 +7,7 @@
 ## Summary
 
 pecot-workflow に、manifest から GitHub App を作成するツール `app_create` を追加します。利用者は、端末で実行する Claude Code のセッションで `app_create` を実行し、提示された URL を開いて「Create GitHub App」を押します。
-ツールは一時コードを localhost で受け取って交換し、Client ID と秘密鍵を gh でリポに登録します。
+ツールは一時コードを localhost で受け取って交換し、Client ID と秘密鍵を gh で組織の variable と secret に登録します。公開先は使うリポにします。組織に登録できないリポ（GitHub Free の組織の private のリポ、個人のアカウントのリポ）だけ、リポに登録します。
 github-ops とボードの同期の雛形は、鍵 `PECOT_APP_CLIENT_ID`・`PECOT_APP_PRIVATE_KEY` を読むよう変更します。
 `workflow_doctor` は、鍵の有無・権限の不足・前の形の鍵の名前を報告します。
 最後に、このリポと検証用のリポの App を、`app_create` で作成した App に移行します。
@@ -16,13 +16,13 @@ github-ops とボードの同期の雛形は、鍵 `PECOT_APP_CLIENT_ID`・`PECO
 
 **Language/Version**: TypeScript（Node.js 24）。pecot-workflow の `cli/` と `actions/` の既存の構成に従う
 
-**Primary Dependencies**: `@modelcontextprotocol/server`（MCP のサーバと elicitation。pecot-workflow が使っている版）、Node の `node:http`（localhost の HTTP サーバー）、gh（利用者の端末で secret と variable を登録する）。新しい npm の依存は追加しない
+**Primary Dependencies**: `@modelcontextprotocol/server`（MCP のサーバと elicitation。pecot-workflow が使っている版）、Node の `node:http`（localhost の HTTP サーバ）、gh（利用者の端末で secret と variable を登録する）。新しい npm の依存は追加しない
 
 **Storage**: なし。秘密鍵はツールのプロセスのメモリだけで扱い、ファイルに保存しない
 
 **Testing**: vitest。モックは HTTP と外部プロセス（gh）の境界だけに使い、manifest の組み立て・state の照合・権限の比較は実際の値でテストする（原則 IX）。公開面の振る舞いは `plugins/pecot-workflow/interface/` の定義書に項目として記載し、テストの `verifies` で ID を参照する
 
-**Target Platform**: 利用者の端末（macOS・Linux・Windows）で実行する Claude Code。GitHub Actions のランナー（`actions/`）
+**Target Platform**: 利用者の端末（macOS・Linux・Windows）で実行する Claude Code。GitHub Actions のランナー（`actions/`）。`app_create` は GitHub Copilot CLI を対象外とし、elicitation の URL モードを宣言しないクライアントでは止まる（research の R10）
 
 **Project Type**: Claude Code のプラグインの MCP サーバと、GitHub Actions の action と雛形
 
@@ -39,11 +39,11 @@ github-ops とボードの同期の雛形は、鍵 `PECOT_APP_CLIENT_ID`・`PECO
 | 原則 | 判定 | 理由 |
 |---|---|---|
 | I. ライブラリ優先 | 合格 | manifest の組み立てと権限の比較は `libs/workflow-core/src/domain/` のモジュールに記述し、MCP のツールの定義には、そのモジュールの呼び出しだけを記述する |
-| II. テキストのインタフェース | 合格 | MCP のツールで公開し、CLI のコマンドを追加しない。clarify の「端末の CLI」は、端末で実行する MCP のツールとして実装する（research の R1） |
+| II. テキストのインタフェース | 合格 | MCP のツールで公開し、CLI のコマンドを追加しない。clarify の「端末の CLI」は、端末で実行する MCP のツールとして実装する（research の R1）。`app_create` と `workflow_doctor` は、build したサーバを MCP Inspector の `--cli` で起動して呼ぶ（tasks の T016・T035） |
 | III. テストファースト | 合格 | フェーズごとに、テストを先に作成し、失敗を確かめてから実装する。定義書の項目と `verifies` を記載する |
 | IV. 標準準拠 | 合格 | URL の提示に MCP の elicitation の URL モードを使う。Claude Code の対応は 2026-12-08 に確かめた（R2）。App の作成は GitHub の manifest の流れに従う（R3） |
 | V. 品質の自動チェック | 合格 | 既存の lint・knip・型の検査の対象に含まれる |
-| VI. 層の分離 | 合格 | localhost の HTTP サーバーと gh の実行はインフラ層、manifest と権限の比較はドメイン層に記述する |
+| VI. 層の分離 | 合格 | localhost の HTTP サーバと gh の実行はインフラ層、manifest と権限の比較はドメイン層に記述する |
 | VII. シンプルさ | 合格 | 新しい nx project を追加しない |
 | VIII. 抽象化しない | 合格 | MCP の SDK と gh を直接使う |
 | IX. 統合テスト | 合格 | CUJ は検証用のリポで、実物の App の作成から github-ops とボードの同期の実行までを確かめる |
@@ -70,12 +70,14 @@ plugins/pecot-workflow/
 ├── cli/
 │   ├── src/
 │   │   ├── commands/            # app_create の MCP のツールの定義、workflow_doctor の報告の追加
-│   │   └── infra/               # localhost の HTTP サーバー、state の照合、conversions の呼び出し、gh の実行
+│   │   └── infra/               # localhost の HTTP サーバ、state の照合、conversions の呼び出し、gh の実行
 │   ├── templates/
 │   │   ├── app/manifest.json    # 配布する manifest（新規）
 │   │   └── workflow/            # actions/templates の写し
 │   └── tests/
+│       └── parity/              # tools.ts の TOOL_NAMES・シナリオ・golden に app_create を追加
 ├── interface/authored.yaml      # app_create と workflow_doctor の項目
+├── .mcp.json                    # pecot-workflow のサーバの timeout
 └── skills/
     ├── w-onboarding/SKILL.md
     └── w-help/references/       # auth-config.md・board-sync-workflow.md・github-ops.md など
@@ -86,6 +88,7 @@ libs/workflow-core/src/domain/
 
 actions/
 ├── templates/                   # pecot-github-ops.yml・pecot-board-sync.yml・pecot-review.yml・pecot-handoff.yml
+├── interface/authored.yaml      # workflow-doctor の操作の結果にインストールの権限を追加
 └── src/commands/github-ops.ts   # workflow-doctor の操作がインストールの権限を返す
 
 .claude/rules/github-apps.md     # 配布するもの・決まりの 1 番・このリポ・試験環境の表
@@ -99,7 +102,7 @@ actions/
 |---|---|---|
 | 1 | manifest と、manifest と雛形の権限の一致のテスト | FR-001・FR-002 |
 | 2 | `app_create` | FR-003〜FR-006 |
-| 3 | このリポと検証用のリポに、`app_create` で新しい App と鍵を用意する | FR-015 |
+| 3 | このリポと検証用のリポに、`app_create` で新しい App と鍵を用意する。このリポの鍵は組織に、検証用のリポの鍵はリポに登録する | FR-015 |
 | 4 | 4 つの雛形を `PECOT_APP_*` に変更する | FR-007〜FR-009 |
 | 5 | `workflow_doctor` と github-ops の `workflow-doctor` の操作 | FR-010・FR-011 |
 | 6 | 文書。w-onboarding・w-help・`.claude/rules/github-apps.md`・公開サイトの参照 | FR-012〜FR-014・FR-016 |
@@ -113,8 +116,8 @@ Claude Code の elicitation の URL モードへの対応・ツールの打ち�
 
 検証用のリポ `pecotcraft/pecot-sandbox` とボード pecot sandbox で、sandbox-check のスキルに従って確かめます。
 
-1. 利用者の端末の Claude Code のセッションで `app_create` を実行し、作成画面を開いて App を作成する。鍵が登録され、利用者が値を手で入力・コピーしていないことを確認する（SC-001・SC-002）
-2. 作成した App を検証用のリポにインストールし、github-ops の `project-fields`・`project-view`・`project-link`・`workflow-doctor` と、ボードの同期を実行する。どの操作の結果も成功であることを確認する（User Story 2）
+1. 利用者の端末の Claude Code のセッションで `app_create` を実行し、作成画面を開いて App を作成する。鍵が登録され、利用者が値を手で入力・コピーしていないことを確認する（SC-001・SC-002）。作成画面を開いてから鍵の登録までの時間を記録する
+2. 作成した App を検証用のリポにインストールし、github-ops の `project-fields`・`project-view`・`project-link`・`workflow-doctor` と、ボードの同期を実行する。どの操作の結果も成功であることを確認する（User Story 2）。App のインストールからボードの同期の成功までの時間を記録し、1 の時間との合計が 10 分以内であることを確認する（SC-003）。1 と 2 は、雛形の変更のリリースを挟むので、続けて実行しない
 3. App の設定画面で権限を 1 つずつ削除し、`workflow_doctor` が不足した権限を報告することを確認する（SC-005）
 4. 前の形の鍵を登録したリポで `workflow_doctor` を実行し、移行の手順が報告されることを確認する（FR-011）
 5. ツールの出力・Claude Code の会話の記録・Actions のログを検索し、秘密鍵が含まれていないことを確認する（SC-004）

@@ -12,10 +12,10 @@ plan の CUJ を実行するときの前提と手順です。値の定義は [da
 
 手順ごとに、次の結果になることを確かめます。
 
-1. 端末のセッションで、`app_create` を `repos: [pecotcraft/pecot-sandbox]`・`owner_type: organization`・`name: pecot-pecotcraft-sandbox` で実行する。
+1. 端末のセッションで、`app_create` を `repos: [pecotcraft/pecot-sandbox]`・`owner_type: organization`・`registration: repository`・`name: pecot-pecotcraft-sandbox` で実行する。組織の鍵はこのリポの App が使うので、検証用の鍵はリポに登録する。
    結果: elicitation で、127.0.0.1 の URL が提示される
 2. URL を開き、作成画面で「Create GitHub App」を押す。
-   結果: ツールが完了し、`registered` に `PECOT_APP_CLIENT_ID` と `PECOT_APP_PRIVATE_KEY` が含まれる
+   結果: ツールが完了し、`registered` に、登録先 `repository` の `PECOT_APP_CLIENT_ID` と `PECOT_APP_PRIVATE_KEY` が含まれる
 3. 結果の `install_url` を開き、App を検証用のリポにインストールする。
    結果: インストールの画面のほかに、利用者が入力する値が無い
 4. github-ops の `project-fields`・`project-view`・`project-link`・`workflow-doctor` を実行する。

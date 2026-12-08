@@ -31,15 +31,23 @@ GitHub Docs「Registering a GitHub App from a manifest」の手順に従いま�
 
 - 作成画面を開く方法は、`manifest` パラメタを `https://github.com/organizations/<組織>/settings/apps/new`（個人のアカウントは `https://github.com/settings/apps/new`）へ POST するフォームにする。GET のリンクでは開けないので、localhost のページがフォームを自動で送信する
 - `state` パラメタに乱数を指定する。GitHub Docs の例のとおり、`state` はフォームの送信先の URL のクエリ（`.../settings/apps/new?state=<乱数>`）に指定する。リダイレクトで戻った値が一致しない場合は、交換しない
-- `redirect_url` は `http://127.0.0.1:<空いているポート>/callback` にする。Probot のセットアップも、`http://localhost:3000` で同じ流れを実行している（Probot の docs/development.md）。実物の作成画面でのリダイレクトは、`app_create` で検証用の App を作成するとき（tasks の T015）に確かめる。このスレッドからは利用者のブラウザを操作できなかったため
+- `redirect_url` は `http://127.0.0.1:<空いているポート>/callback` にする。Probot のセットアップも、`http://localhost:3000` で同じ流れを実行している（Probot の docs/development.md）。実物の作成画面でのリダイレクトは、`app_create` で検証用の App を作成するとき（tasks の T018）に確かめる。このスレッドからは利用者のブラウザを操作できなかったため
 - 一時コードは 1 時間以内に `POST /app-manifests/{code}/conversions` で交換する。応答には App の ID・`slug`・`client_id`・`client_secret`・`webhook_secret`・`pem`（秘密鍵）が含まれる。REST API の文書は `client_id` を必須の項目としている。`client_secret`・`webhook_secret`・`pem` は結果に含めない
 - manifest に `hook_attributes` を記載せず、webhook を使わない（FR-002）。`public` は `false` にする
 
 ## R4. 登録
 
-- **Decision**: `gh secret set PECOT_APP_PRIVATE_KEY --repo <owner>/<repo>` に、秘密鍵を標準入力で入力する。Client ID は `gh variable set PECOT_APP_CLIENT_ID --repo <owner>/<repo> --body <値>` で登録する
-- **Rationale**: 利用者の gh のログインで登録できる。秘密鍵をコマンドの引数に含めないので、プロセスの一覧に表示されない。秘密鍵はファイルに保存しない
-- **Alternatives considered**: REST の API で、リポの公開鍵で暗号化して登録する。暗号化の処理を実装することになり、gh で足りる（原則 VIII）
+- **Decision**: 組織が owner のリポでは、鍵を組織の secret・variable に 1 組だけ登録し、公開先を `repos` のリポにする。`gh secret set PECOT_APP_PRIVATE_KEY --org <組織> --repos <リポ>,<リポ>` に秘密鍵を標準入力で入力し、Client ID は `gh variable set PECOT_APP_CLIENT_ID --org <組織> --repos <リポ>,<リポ> --body <値>` で登録する
+- 例外として、次のリポには `--repo <owner>/<repo>` でリポに登録する
+  - GitHub Free の組織の private のリポ。GitHub Docs は、GitHub Free の組織の secret・variable を private のリポから読めないと記載している。`app_create` は `GET /orgs/{org}` の `plan.name` と、`GET /repos/{owner}/{repo}` の `visibility` で見分ける。`plan` は組織の owner に返される
+  - 個人のアカウントのリポ。組織の secret が無い
+  - 引数の `registration` に `repository` を指定したリポ。同じ組織に、同じ鍵の名前の App が 2 つあるとき（このリポと検証用のリポ）に使う
+- 組織への登録には、組織の owner の権限と、gh のログインの `admin:org` のスコープが要る。`app_create` は、作成画面の URL を提示する前に、`GET /user/memberships/orgs/{org}` の `role` が `admin` であることと、gh のスコープを確かめる。足りなければ、App を作成せずに止まる
+- **Rationale**: 後から同じ組織の別のリポで使い始めるとき、公開先にリポを足すだけで済み、鍵を作り直さない（clarify の 2026-12-08 の答え）。`.claude/rules/github-apps.md` の決まりの 5 番の「同じ値を複数のリポで使う鍵は、組織に 1 つ置く」とも合う。秘密鍵をコマンドの引数に含めないので、プロセスの一覧に表示されない。秘密鍵はファイルに保存しない
+- 公開先にリポを足す操作は、組織の設定画面の「Secrets and variables」か、`PUT /orgs/{org}/actions/secrets/{name}/repositories/{repository_id}`（variable は `.../actions/variables/...`）で実行でき、鍵の値は要らない
+- **Alternatives considered**:
+  - すべてリポに登録する: 後から使うリポを足すたびに、App の設定画面で秘密鍵を生成し、ファイルで受け取ることになる（FR-005 と SC-001 に反する）
+  - REST の API で、組織の公開鍵で暗号化して登録する: 暗号化の処理を実装することになり、gh で足りる（原則 VIII）
 
 ## R5. manifest の権限
 
@@ -77,5 +85,13 @@ manifest と雛形の権限が一致することは、pecot-workflow のテス�
 ## R9. このリポジトリの移行
 
 - App の名前は、このリポが `pecot-pecotcraft`、検証用のリポが `pecot-pecotcraft-sandbox` にする（spec の FR-015）
-- App の作成画面で「Create GitHub App」を押す操作は、利用者の端末の Claude のブラウザで、利用者のログインのまま実行する
+- このリポの鍵は組織に登録し、公開先を `pecotcraft/pecot` だけにする。配布する既定の登録の形を、このリポで使う。検証用のリポの鍵は、`registration: repository` でリポに登録する。組織には同じ名前の鍵を 1 組しか登録できないため
+- App の作成画面で「Create GitHub App」を押す操作は、利用者の端末のブラウザで、利用者のログインのまま実行する
 - 移行の後に、`pecot-agent-sandbox`・`pecot-board-sync-sandbox`・`pecot-board-sync` の App と、前の形の鍵を削除する。削除は戻せない操作なので、削除の前に利用者に承認を依頼する
+- 鍵は gh で削除する。REST API の文書には、App のインストールを削除する操作（`DELETE /app/installations/{installation_id}`）だけがあり、App の登録を削除する操作が無い。App の登録の削除は、App の設定画面の「Delete GitHub App」で利用者が実行する。このスレッドからは利用者のブラウザを操作できなかったため、設定画面のリンクを決定のカードに記載して依頼する
+
+## R10. Claude Code のほかのクライアント
+
+- **Decision**: `app_create` は、クライアントが `initialize` で elicitation の URL モードを宣言したときだけ実行する。宣言が無いクライアントでは、App を作成せずに、`elicitation-unsupported` の `problems` を返し、Claude Code での実行を案内する
+- **Rationale**: pecot-workflow は Copilot CLI にも配る（`plugins/pecot-workflow/mcp.json`）。Copilot CLI の URL モードへの対応は確かめていない。宣言の有無で分ければ、確かめていないクライアントでも、App を作成した後に鍵を受け取れない状態にならない
+- constitution の原則 II の MCP Inspector の `--cli` での呼び出しでは、作成画面の操作に進まない入力で確かめる。持ち主の違う 2 つのリポを `repos` に渡し、App を作成せずに `invalid-repos` の `problems` が返ることを確かめる。作成画面の操作を伴う確かめは、利用者の端末の Claude Code で実行する（tasks の T018）
