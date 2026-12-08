@@ -36,6 +36,16 @@ async function run(body: () => unknown): Promise<Outcome> {
   }
 }
 
+// RuleTester の 1 つのケースを、説明と Given・When・Then の step を付けて動かす。比較の失敗は Then の step の失敗になる。
+export async function runRuleCase(rule: string, kind: string, title: string, body: () => unknown): Promise<void> {
+  await explains(descriptionOf(rule, kind))
+  await givenStep(givenOf(rule, kind), () => title)
+  const outcome = await whenStep('規則でコードを解析し、結果をケースと比較する', () => run(body))
+  await thenStep(thenOf(kind), () => {
+    if (outcome.failed) throw outcome.error
+  })
+}
+
 // RuleTester は describe(規則の名前) の中に describe('valid') と describe('invalid') を作り、その中でケースごとに it を呼ぶ。
 // vitest は describe の本体を後で呼ぶので、呼ばれた時点の題の並びを本体ごとに持たせる。
 export function useExplainedRuleTester(tester: typeof RuleTester): void {
@@ -43,14 +53,7 @@ export function useExplainedRuleTester(tester: typeof RuleTester): void {
   const register = (isOnly: boolean) => (title: string, body: () => unknown): void => {
     const [rule = '', kind = ''] = scopes
     const define = isOnly ? it.only : it
-    define(title, async () => {
-      await explains(descriptionOf(rule, kind))
-      await givenStep(givenOf(rule, kind), () => title)
-      const outcome = await whenStep('規則でコードを解析し、結果をケースと比較する', () => run(body))
-      await thenStep(thenOf(kind), () => {
-        if (outcome.failed) throw outcome.error
-      })
-    })
+    define(title, () => runRuleCase(rule, kind, title, body))
   }
   tester.describe = (title: string, body: () => void): void => {
     const path = [...scopes, title]

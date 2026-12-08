@@ -9,6 +9,7 @@ unit tests/explains.test.ts
 unit tests/field-map.test.ts
 unit tests/issues.test.ts
 unit tests/output-shape.test.ts
+unit tests/rule-tester.test.ts
 unit tests/sample-files.test.ts
 unit tests/step.test.ts
 unit tests/verifies.test.ts
