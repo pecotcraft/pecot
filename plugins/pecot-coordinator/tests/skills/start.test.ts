@@ -137,8 +137,8 @@ describe('手順', () => {
 })
 
 describe('スレッドのヘルスチェック', () => {
-  it('c-patrol は、冒頭の 1 行に流れを持ち、巡回の通知が届いたときに手順を行う', async () => {
-    await explains('`c-patrol` の冒頭と description のテストです。流れの 1 行と Step 1〜3 の見出しが並び、巡回の通知が届いたときに手順を行うことを確認します。')
+  it('c-patrol は、冒頭の 1 行に流れを持ち、巡回の通知が届くたびに Step 1 から手順を行う', async () => {
+    await explains('`c-patrol` の冒頭と description のテストです。流れの 1 行と Step 1〜3 の見出しが並び、巡回の通知が届くたびに Step 1 から読み直すことを確認します。')
     let text = ''
     await step('SKILL.md を読む', () => {
       text = readPluginFile(PATROL)
@@ -181,7 +181,7 @@ describe('スレッドのヘルスチェック', () => {
     await step('PR を読むツールと、毎回読む決まりを確かめる', () => {
       expect(body).toContain('開いている PR を `list_pull_requests`（`state: open`）で集める')
       expect(body).toContain('スレッドの状態にかかわらず毎回、PR ごとに `pull_request_read`（`get`）で `mergeable_state` を読む')
-      expect(body).toContain('PR の一覧と `mergeable_state` は、`list_threads` の結果でなく、この 2 つのツールで読む')
+      expect(body).toContain('PR の一覧と `mergeable_state` は、`list_threads` の `include_pull_requests` で返る PR でなく、この 2 つのツールで読む')
     })
   })
 })

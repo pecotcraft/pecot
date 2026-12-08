@@ -22,7 +22,7 @@ when_to_use: "巡回の通知が届いた、停止したスレッドを再開さ
 `list_threads` で、Issue の作業をしているスレッドを集める。
 つないだリポごとに、開いている PR を `list_pull_requests`（`state: open`）で集める。
 スレッドの状態にかかわらず毎回、PR ごとに `pull_request_read`（`get`）で `mergeable_state` を読む。`unknown` なら読み直す。
-PR の一覧と `mergeable_state` は、`list_threads` の結果でなく、この 2 つのツールで読む。PR の担当のスレッドはブランチの名前の末尾の Issue の番号で決める。
+PR の一覧と `mergeable_state` は、`list_threads` の `include_pull_requests` で返る PR でなく、この 2 つのツールで読む。PR の担当のスレッドはブランチの名前の末尾の Issue の番号で決める。
 
 ### Step 2: 停止したスレッドを見つける
 
