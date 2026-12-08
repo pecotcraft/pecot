@@ -3,14 +3,14 @@
   "kind": "cuj",
   "scenario": "plugins/pecot-workflow/cli/tests/cuj/w-help-answers-start-skill.feature",
   "result": "passed",
-  "commit": "0180179a647a737832d49a3da18e1e9088f28af8",
-  "executed_at": "2026-12-08T09:57:59.039Z",
+  "commit": "c554461bf711fff87752f179b7ee7b1c298149f4",
+  "executed_at": "2026-12-08T10:18:37.835Z",
   "read_files": {
     "known": true,
     "files": [
       {
         "path": "libs/scenario-runs/src/cucumber/hooks.ts",
-        "blob": "13a8a953244ef5d4d63033d6ece537b313939cda"
+        "blob": "9980059bad103767162692c1fba9d5155bd6defc"
       },
       {
         "path": "libs/scenario-runs/src/cucumber/index.ts",
@@ -18,7 +18,7 @@
       },
       {
         "path": "libs/scenario-runs/src/cucumber/steps/session.ts",
-        "blob": "8c31dc1f3af7fb400316e01709aed8239482063d"
+        "blob": "98bdc698f916e243d70382440328ed54de55ce3a"
       },
       {
         "path": "libs/scenario-runs/src/cucumber/tsx-register.mjs",
@@ -27,6 +27,14 @@
       {
         "path": "libs/scenario-runs/src/cucumber/world.ts",
         "blob": "b9dd0cbdcac103d69eaccfdf50542c486c0bfb71"
+      },
+      {
+        "path": "libs/scenario-runs/src/infra/copy-plugin.ts",
+        "blob": "d10a3cf98d4d63ab30b4d94fc2fc537503fcd1ad"
+      },
+      {
+        "path": "libs/scenario-runs/src/infra/run-claude.ts",
+        "blob": "78261e7a82d98537da1e1872db4a9b18688ccf89"
       },
       {
         "path": "plugins/pecot-workflow/.claude-plugin/plugin.json",
