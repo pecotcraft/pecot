@@ -6,18 +6,17 @@
 
 from __future__ import annotations
 
-import json
 import re
 import sys
 from dataclasses import dataclass, field
 from pathlib import Path
 
+sys.path.insert(0, str(Path(__file__).resolve().parent.parent / "lib"))
+from scenario_steps import CONVENTION, HELPERS, problem, project_of  # noqa: E402
+
 # 書式を求める project の名前（project.json の name）。書き直しの済んだ project を足す。
 SCENARIO_PROJECTS: frozenset[str] = frozenset()
 
-CONVENTION = '(see "シナリオの書式" in .claude/rules/test-conventions.md)'
-HELPERS = {"given_step": "Given", "when_step": "When", "then_step": "Then"}
-ORDER = ["Given", "When", "Then"]
 # 補助を呼ばない、bats・bats-assert・pecot-bats の関数。assert_*・refute_*・bats_* も同じ扱いにする。
 LIBRARY = frozenset(
     {
@@ -48,15 +47,6 @@ _HEREDOC = re.compile(
     r"(?<!<)<<(?!<)(?P<dash>-?)[ \t]*(?:'(?P<s>[^']+)'|\"(?P<d>[^\"]+)\"|\\?(?P<w>[A-Za-z_]\w*))"
 )
 _FIRST_WORD = re.compile(r"^[ \t]*(?P<word>[A-Za-z_][\w-]*)(?=[ \t;]|$)")
-
-
-def project_of(path: Path) -> str | None:
-    for directory in path.resolve().parents:
-        manifest = directory / "project.json"
-        if manifest.is_file():
-            name = json.loads(manifest.read_text(encoding="utf-8")).get("name")
-            return name if isinstance(name, str) else None
-    return None
 
 
 def _title(raw: str) -> str:
@@ -128,25 +118,6 @@ class _Walker:
             self.reading.discard(name)
 
 
-def _joined(names: list[str]) -> str:
-    return names[0] if len(names) == 1 else f"{', '.join(names[:-1])} and {names[-1]}"
-
-
-def _problem(kinds: list[str], unreadable: list[str]) -> str | None:
-    collapsed = [kind for index, kind in enumerate(kinds) if index == 0 or kinds[index - 1] != kind]
-    if collapsed == ORDER:
-        return None
-    missing = [kind for kind in ORDER if kind not in collapsed]
-    if not missing:
-        return f"steps out of order: {', '.join(collapsed)}; expected {', '.join(ORDER)}"
-    problem = f"missing {_joined(missing)} step{'s' if len(missing) > 1 else ''}"
-    if unreadable:
-        noun = "function" if len(unreadable) == 1 else "functions"
-        quoted = ", ".join(f"'{name}'" for name in unreadable)
-        problem += f"; cannot read {noun} {quoted} in this file"
-    return problem
-
-
 def problems(path: Path) -> list[str]:
     if project_of(path) not in SCENARIO_PROJECTS:
         return []
@@ -179,9 +150,9 @@ def problems(path: Path) -> list[str]:
             kinds = walker.called(title)
             if title not in functions and title not in walker.unreadable:
                 walker.unreadable.append(title)
-        problem = _problem(kinds, walker.unreadable)
-        if problem is not None:
-            found.append(f"error: {path}:{index + 1}: {title}: {problem} {CONVENTION}")
+        found_problem = problem(kinds, walker.unreadable)
+        if found_problem is not None:
+            found.append(f"error: {path}:{index + 1}: {title}: {found_problem} {CONVENTION}")
     return found
 
 

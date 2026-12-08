@@ -6,6 +6,7 @@ hook を一時ディレクトリへ写し、SCENARIO_PROJECTS を書き換えた
 from __future__ import annotations
 
 import json
+import shutil
 import subprocess
 import sys
 from pathlib import Path
@@ -17,6 +18,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 
 from attach import run_attached  # noqa: E402
 
+_SHARED = Path(__file__).resolve().parents[1] / "lib" / "scenario_steps.py"
 _HOOK = Path(__file__).resolve().parents[1] / "pre-commit" / "check-bats-scenarios.py"
 _EMPTY_LIST = "SCENARIO_PROJECTS: frozenset[str] = frozenset()"
 _SEE = '(see "シナリオの書式" in .claude/rules/test-conventions.md)'
@@ -33,6 +35,8 @@ def _hook_listing(tmp_path: Path, projects: set[str]) -> Path:
     hook = tmp_path / "hook" / _HOOK.name
     hook.parent.mkdir()
     hook.write_text(text.replace(_EMPTY_LIST, f"SCENARIO_PROJECTS = frozenset({projects!r})"))
+    (tmp_path / "lib").mkdir()
+    shutil.copy(_SHARED, tmp_path / "lib" / _SHARED.name)
     return hook
 
 

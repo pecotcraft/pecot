@@ -96,7 +96,7 @@ libs/scenario-runs/                    # 新しい nx project。配布しない
 ├── pre-commit/check-pytest-scenarios.py   # pytest のシナリオの書式の検査
 ├── pre-commit/check-bats-scenarios.py     # bats のシナリオの書式の検査
 ├── pre-commit/check-cuj-features.mjs      # CUJ のテストの .feature の書式の検査
-├── scripts/test_report/pytest/scenario.py # pytest の given_step・when_step・then_step。2 つの conftest が読み込む
+├── scripts/test_report/pytest/scenario.py # pytest の given_step・when_step・then_step。run.sh の PYTHONPATH と docs の pyproject.toml が置き場を加える
 ├── scripts/test_report/bats/              # pecot-bats に given_step などを追加し、formatter が step の目印を読む
 ├── scripts/test_report/                   # リリース版の作成で、CUJ のテストと eval の記録を Allure の結果に加える
 └── lib/nx-lanes.sh・ci/list-test-lanes.sh  # test-cuj・test-eval をレーンの対象から外す

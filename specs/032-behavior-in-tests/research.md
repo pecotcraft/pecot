@@ -32,7 +32,9 @@
 ## R3. Given/When/Then の補助
 
 - **Decision**: 今の `step`・`stepSync`（`libs/interface-spec/src/vitest/step.ts`）の隣に、`givenStep`・`whenStep`・`thenStep` と、同期の `givenStepSync`・`whenStepSync`・`thenStepSync` を追加する。
-  中身は名前の先頭に `Given:` などの目印を付けて `step` を呼ぶだけにする。pytest は `allure.step` を同じ形で包む `given_step`・`when_step`・`then_step` を `.githooks/scripts/test_report/pytest/scenario.py` に置き、2 つの conftest が読み込む。
+  中身は名前の先頭に `Given:` などの目印を付けて `step` を呼ぶだけにする。
+  pytest は `allure.step` を同じ形で包む `given_step`・`when_step`・`then_step` を `.githooks/scripts/test_report/pytest/scenario.py` に置く。
+  置き場は、githooks では `run.sh` の `PYTHONPATH`、interface-spec の docs では `pyproject.toml` の pytest の `pythonpath` に加える。
   bats は `pecot-bats` のライブラリに `given_step`・`when_step`・`then_step` を追加し、`.githooks/scripts/test_report/bats/` の formatter が step の目印を読む
   - 名前を `then` にしない。ES のモジュールが `then` を export すると、動的な import の結果が thenable として扱われる。bash では `then` が予約語で、関数の名前にできない
   - pytest の補助の置き場所は bats の `pecot-bats` と同じく、テストレポートの共通の仕組みの下にする。`.githooks/tests` と `libs/interface-spec/docs/tests` の 2 つの project が使う

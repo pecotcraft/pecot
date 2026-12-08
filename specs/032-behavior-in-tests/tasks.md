@@ -45,7 +45,8 @@
 - [x] T008 [US1] `libs/interface-spec/src/vitest/step.ts` に `givenStep`・`whenStep`・`thenStep`・`givenStepSync`・`whenStepSync`・`thenStepSync` を追加する。
       `then` の名前は使わない（ES のモジュールの `then` の export が import の結果を thenable にするため）
 - [x] T009 [US1] `libs/interface-spec/src/eslint/scenario-steps.ts` に規則 `test-scenario/steps` を作成し、`table-key.ts` と同じ形で config を export する
-- [x] T010 [P] [US1] `.githooks/scripts/test_report/pytest/scenario.py` に `given_step`・`when_step`・`then_step` を作成し、`.githooks/tests/conftest.py` と `libs/interface-spec/docs/tests/conftest.py` から読み込む
+- [x] T010 [P] [US1] `.githooks/scripts/test_report/pytest/scenario.py` に `given_step`・`when_step`・`then_step` を作成し、
+      `.githooks/tests/run.sh` の `PYTHONPATH` と `libs/interface-spec/docs/pyproject.toml` の pytest の `pythonpath` に置き場を加える
 - [x] T011 [P] [US1] `.githooks/scripts/test_report/bats/pecot-bats/load.bash` に `given_step`・`when_step`・`then_step` を追加し、
       `.githooks/scripts/test_report/bats/allure-formatter.sh` の `bats_tap_stream_comment` で `pecot-step:` で始まる行を step に変換する
 - [x] T012 [P] [US1] `.githooks/pre-commit/check-pytest-scenarios.py` と `.githooks/pre-commit/check-bats-scenarios.py` を、`check-pytest-titles.py`・`check-bats-explains.py` と同じ形で作成する。

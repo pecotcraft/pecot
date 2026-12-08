@@ -6,6 +6,7 @@ hook を一時ディレクトリへ写し、SCENARIO_PROJECTS を書き換えた
 from __future__ import annotations
 
 import json
+import shutil
 import subprocess
 import sys
 from pathlib import Path
@@ -17,6 +18,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 
 from attach import run_attached  # noqa: E402
 
+_SHARED = Path(__file__).resolve().parents[1] / "lib" / "scenario_steps.py"
 _HOOK = Path(__file__).resolve().parents[1] / "pre-commit" / "check-pytest-scenarios.py"
 _EMPTY_LIST = "SCENARIO_PROJECTS: frozenset[str] = frozenset()"
 _SEE = '(see "シナリオの書式" in .claude/rules/test-conventions.md)'
@@ -38,6 +40,8 @@ def _hook_listing(tmp_path: Path, projects: set[str]) -> Path:
     hook = tmp_path / "hook" / _HOOK.name
     hook.parent.mkdir()
     hook.write_text(text.replace(_EMPTY_LIST, f"SCENARIO_PROJECTS = frozenset({projects!r})"))
+    (tmp_path / "lib").mkdir()
+    shutil.copy(_SHARED, tmp_path / "lib" / _SHARED.name)
     return hook
 
 
@@ -127,6 +131,18 @@ _COMPLETE = (
             '        with then_step("t"):',
             "            pass",
         ),
+        (
+            "def test_a() -> None:",
+            "    def check(value: int) -> None:",
+            '        with then_step("t"):',
+            "            assert value == 2",
+            "",
+            '    with given_step("g"):',
+            "        value = 1",
+            '    with when_step("w"):',
+            "        value += 1",
+            "    check(value)",
+        ),
     ],
     ids=[
         "3 種類がそろったテスト",
@@ -134,10 +150,11 @@ _COMPLETE = (
         "入れ子の allure.step を含むテスト",
         "同じファイルの補助の関数を呼ぶ parametrize のテスト",
         "Test クラスの中のテスト",
+        "本体の中で定義した関数を呼ぶテスト",
     ],
 )
 def test_passes_scenarios_in_order(tmp_path: Path, lines: tuple[str, ...]) -> None:
-    """Given・When・Then の step がこの順にそろったテストのファイルを、一覧に project を入れた hook の写しに渡すテストです。同じ種類が続く形、入れ子の step、同じファイルの関数の中の補助、クラスの中のテストのどれでも、終了コード 0 で終わり、標準エラーに何も出力しないことを確認します。"""
+    """Given・When・Then の step がこの順にそろったテストのファイルを、一覧に project を入れた hook の写しに渡すテストです。同じ種類が続く形、入れ子の step、同じファイルや本体の中で定義した関数の中の補助、クラスの中のテストのどれでも、終了コード 0 で終わることを確認します。標準エラーには何も出力しません。"""
     with allure.step("一覧に sample を入れた hook の写しと、sample の project のテストを用意する"):
         hook = _hook_listing(tmp_path, {"sample"})
         target = _test_file(tmp_path, _source(*lines))
