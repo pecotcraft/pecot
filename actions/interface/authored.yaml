@@ -26,14 +26,6 @@ environment:
     effect: '`github.com` の GitHub トークンです。`token` の input が空で、`PECOT_GITHUB_COM_TOKEN` も無いときに使います。'
   - name: CLAUDE_PROJECT_DIR
     effect: 'あれば、プロジェクトのルートにします。無ければ、作業ディレクトリの git の toplevel を使います。`.pecot/config/projects` の設定は、この下で探します。'
-  - name: CLAUDE_PLUGIN_DATA
-    effect: '共有のライブラリが、データディレクトリを決めるときに読みます。どの action も、データディレクトリを使いません。'
-  - name: PLUGIN_DATA
-    effect: '共有のライブラリが、データディレクトリを決めるときに読みます。どの action も、データディレクトリを使いません。'
-  - name: XDG_DATA_HOME
-    effect: '共有のライブラリが、データディレクトリを決めるときに読みます。どの action も、データディレクトリを使いません。'
-  - name: HOME
-    effect: '共有のライブラリが、データディレクトリを決めるときに読みます。どの action も、データディレクトリを使いません。'
 common_behaviors: []
 entries:
   PA-BOARD-SYNC:
