@@ -7,7 +7,7 @@ import type { ScenarioWorld } from './world.js'
 // 子のセッションは数分を要する。Cucumber.js の既定の 5 秒では足りない
 setDefaultTimeout(30 * 60 * 1000)
 
-After(function (this: ScenarioWorld, { pickle, result }) {
+After({ name: '実行の記録を書き込む' }, function (this: ScenarioWorld, { pickle, result }) {
   if (this.streamFile === undefined && this.commands.length === 0) {
     return
   }
