@@ -51,6 +51,9 @@ _EXEMPT: dict[str, str] = {
     "PECOT_RELEASE_TEST_NPM_CACHE": (
         "test-release の command が必ず絶対パスで渡し、レーンの外からは値が変わらない"
     ),
+    "CLAUDE_CODE_PLUGIN_DIRS": (
+        "run-claude.test.ts が vi.stubEnv で上書きし、偽の claude が子の env に残っていないことを読む。外の値は読まれない"
+    ),
     "NPM_STUB_LOG": "テストが export し、heredoc で書く npm スタブが実行時に読む。外の値は読まれない",
     "FAKE_PNPM_CALLS": "dev-install-lib.bats が export し、heredoc で書く偽の pnpm が実行時に読む。外の値は読まれない",
     "FAKE_PNPM_CWD": "FAKE_PNPM_CALLS と同じ",
