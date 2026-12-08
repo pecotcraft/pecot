@@ -7,7 +7,7 @@ import { describe, expect, it } from 'vitest'
 
 import { explains } from '../_helpers/explains.js'
 import { glob, isRecord, readPluginFile, skillFiles } from '../_helpers/plugin.js'
-import { step } from '../_helpers/step.js'
+import { givenStep, thenStep, whenStep } from '../_helpers/step.js'
 
 // 表の 1 行目「Claude Code skills at any level, including plugin skills」に従う。pecot-c はプラグインとして配る。
 // スキルの upload・Skills API の 6 つのキーの制限（Using skill frontmatter outside Claude Code）は当てない
@@ -166,11 +166,9 @@ function checkLinks(files: readonly string[]): LinkCheck {
 describe('スキルの frontmatter', () => {
   it('どのスキルの frontmatter も、Claude Code の文書の表にあるキーだけを持つ', async () => {
     await explains('`skills/*/SKILL.md` の frontmatter のキーのテストです。キーが、Claude Code の文書の Frontmatter reference の表にある 20 個の中に限られることを確認します。')
-    let skills: readonly Skill[] = []
-    await step('スキルの frontmatter を読む', () => {
-      skills = readSkills()
-    })
-    await step('表に無いキーが無いことを確かめる', () => {
+    await givenStep('skills の下に SKILL.md がある', () => skillFiles())
+    const skills = await whenStep('スキルの frontmatter を読む', () => readSkills())
+    await thenStep('表に無いキーを持つスキルが無い', () => {
       expect(skills.length).toBeGreaterThan(0)
       const extra = skills.flatMap(skill => Object.keys(skill.frontmatter).filter(key => !ALLOWED_KEYS.has(key)).map(key => `${skill.file}: ${key}`))
       expect(extra).toEqual([])
@@ -179,11 +177,9 @@ describe('スキルの frontmatter', () => {
 
   it('どのスキルの name も、64 文字以内の英小文字・数字・ハイフンで、親ディレクトリの名前と同じ', async () => {
     await explains('`skills/*/SKILL.md` の `name` のテストです。1〜64 文字の英小文字・数字・ハイフンだけで、親ディレクトリの名前と一致することを確認します。')
-    let skills: readonly Skill[] = []
-    await step('スキルの frontmatter を読む', () => {
-      skills = readSkills()
-    })
-    await step('name の決まりに外れたスキルが無いことを確かめる', () => {
+    await givenStep('skills の下に SKILL.md がある', () => skillFiles())
+    const skills = await whenStep('スキルの frontmatter を読む', () => readSkills())
+    await thenStep('name の決まりに外れたスキルが無い', () => {
       expect(skills.length).toBeGreaterThan(0)
       expect(skills.flatMap(skill => nameProblems(skill))).toEqual([])
     })
@@ -191,11 +187,9 @@ describe('スキルの frontmatter', () => {
 
   it('どのスキルの description も 1024 文字以内の空でない文字列で、when_to_use とつないで 1536 文字以内になり、< と > を含まない', async () => {
     await explains('`skills/*/SKILL.md` の `description` と `when_to_use` のテストです。`description` が 1〜1024 文字で、`when_to_use` とつないで 1536 文字以内になることを確認します。どちらも `<`・`>` を含まないことも確認します。')
-    let skills: readonly Skill[] = []
-    await step('スキルの frontmatter を読む', () => {
-      skills = readSkills()
-    })
-    await step('description と when_to_use の決まりに外れたスキルが無いことを確かめる', () => {
+    await givenStep('skills の下に SKILL.md がある', () => skillFiles())
+    const skills = await whenStep('スキルの frontmatter を読む', () => readSkills())
+    await thenStep('description と when_to_use の決まりに外れたスキルが無い', () => {
       expect(skills.length).toBeGreaterThan(0)
       expect(skills.flatMap(skill => descriptionProblems(skill))).toEqual([])
     })
@@ -203,11 +197,9 @@ describe('スキルの frontmatter', () => {
 
   it('compatibility は 500 文字以内の文字列で、metadata は frontmatter のキーの名前を使わないマッピングになる', async () => {
     await explains('`skills/*/SKILL.md` の任意のキーのテストです。`compatibility` があれば 500 文字以内の文字列で、`metadata` があれば frontmatter のキーの名前をキーに使わないマッピングであることを確認します。')
-    let skills: readonly Skill[] = []
-    await step('スキルの frontmatter を読む', () => {
-      skills = readSkills()
-    })
-    await step('任意のキーの決まりに外れたスキルが無いことを確かめる', () => {
+    await givenStep('skills の下に SKILL.md がある', () => skillFiles())
+    const skills = await whenStep('スキルの frontmatter を読む', () => readSkills())
+    await thenStep('任意のキーの決まりに外れたスキルが無い', () => {
       expect(skills.length).toBeGreaterThan(0)
       expect(skills.flatMap(skill => optionalFieldProblems(skill))).toEqual([])
     })
@@ -217,13 +209,9 @@ describe('スキルの frontmatter', () => {
 describe('スキルの本文のリンク', () => {
   it('SKILL.md と references の相対リンクは、参照先のファイルと見出しが存在する', async () => {
     await explains('`skills/` の下の Markdown の相対リンクのテストです。読んだファイルが 1 つ以上あり、相対リンクの参照先のファイルと、`#` で指す見出しがすべて存在することを確認します。')
-    let files: readonly string[] = []
-    let result: LinkCheck = { checked: 0, missing: [] }
-    await step('skills の下の Markdown の相対リンクを集めて参照先を調べる', () => {
-      files = glob('skills/**/*.md')
-      result = checkLinks(files)
-    })
-    await step('読んだファイルが 1 つ以上あり、参照先の無いリンクが無いことを確かめる', () => {
+    const files = await givenStep('skills の下に Markdown のファイルがある', () => glob('skills/**/*.md'))
+    const result = await whenStep('相対リンクを集めて参照先を調べる', () => checkLinks(files))
+    await thenStep('読んだファイルが 1 つ以上あり、参照先の無いリンクが無い', () => {
       // 走査が空振りして通るのを止める。今のスキルは相対リンクを持たないので、ファイルの数で止める
       expect(files.length).toBeGreaterThan(0)
       expect(result.missing).toEqual([])

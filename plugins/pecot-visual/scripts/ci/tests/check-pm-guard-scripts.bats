@@ -30,17 +30,15 @@ setup() {
 
 # ---- 表の確かめ（pm-guard-lib.sh） ----
 
-# $1=scripts の JSON。$BATS_TEST_TMPDIR/package.json に書き、list_pm_invoking_scripts の結果を $output・$lines に置く。
-run_list_violations() {
-    printf '{"name":"probe","scripts":%s}\n' "$1" > "$BATS_TEST_TMPDIR/package.json"
-    run --separate-stderr list_pm_invoking_scripts "$BATS_TEST_TMPDIR/package.json"
-    assert_success
-}
-
 # $1=scripts の JSON $2=違反の件数
 assert_scripts_violation() {
     explains "package manager を呼ぶ scripts を持つ \`package.json\` を、\`list_pm_invoking_scripts\` で読むテストです。呼び出しを含む script が、期待した件数だけ違反として返ることを確認します。"
-    run_list_violations "$1"
+    given_step "package manager を呼ぶ scripts を持つ package.json がある"
+    printf '{"name":"probe","scripts":%s}\n' "$1" > "$BATS_TEST_TMPDIR/package.json"
+    when_step "list_pm_invoking_scripts で package.json を読む"
+    run --separate-stderr list_pm_invoking_scripts "$BATS_TEST_TMPDIR/package.json"
+    then_step "成功し、期待した件数だけ違反を返す"
+    assert_success
     assert_equal "${#lines[@]}" "$2"
 }
 
@@ -68,7 +66,12 @@ bats_test_function --description "違反の script が 2 つあると、違反�
 # $1=scripts の JSON
 refute_scripts_violation() {
     explains "package manager を呼ばない scripts を持つ \`package.json\` を、\`list_pm_invoking_scripts\` で読むテストです。語やパスの一部に \`npm\` や \`pnpm\` を含んでも、違反が返らないことを確認します。"
-    run_list_violations "$1"
+    given_step "package manager を呼ばない scripts を持つ package.json がある"
+    printf '{"name":"probe","scripts":%s}\n' "$1" > "$BATS_TEST_TMPDIR/package.json"
+    when_step "list_pm_invoking_scripts で package.json を読む"
+    run --separate-stderr list_pm_invoking_scripts "$BATS_TEST_TMPDIR/package.json"
+    then_step "成功し、違反を 1 件も返さない"
+    assert_success
     assert_output ""
 }
 
@@ -82,8 +85,11 @@ bats_test_function --description "scripts の無い package.json は、違反を
 # $1=package.json の JSON $2=期待値（<形>|<name>|<version>|<onFail>|<engines の node 以外>|<packageManager>）
 assert_pm_declaration() {
     explains "\`read_pm_declaration\` で \`package.json\` の宣言を読むテストです。\`devEngines.packageManager\` の形と値、\`engines\` の \`node\` 以外のキー、\`packageManager\` が、決まった順に区切られて返ることを確認します。"
+    given_step "宣言を持つ package.json がある"
     printf '%s\n' "$1" > "$BATS_TEST_TMPDIR/package.json"
+    when_step "read_pm_declaration で package.json の宣言を読む"
     run --separate-stderr read_pm_declaration "$BATS_TEST_TMPDIR/package.json"
+    then_step "成功し、決まった順に区切った宣言を返す"
     assert_success
     assert_output "$2"
 }
@@ -98,8 +104,11 @@ bats_test_function --description "engines が node だけなら、余分なキ�
 # $1=pnpm-workspace.yaml の中身（\n で改行） $2=nodeLinker の期待値
 assert_workspace_setting() {
     explains "\`read_workspace_setting\` で \`pnpm-workspace.yaml\` の \`nodeLinker\` を読むテストです。トップレベルのキーの値だけが YAML として読まれ、コメントの行と入れ子のキーは読まれないことを確認します。"
+    given_step "nodeLinker の行を含む pnpm-workspace.yaml がある"
     printf '%b\n' "$1" > "$BATS_TEST_TMPDIR/pnpm-workspace.yaml"
+    when_step "read_workspace_setting で nodeLinker を読む"
     run --separate-stderr read_workspace_setting "$BATS_TEST_TMPDIR/pnpm-workspace.yaml" nodeLinker
+    then_step "成功し、トップレベルのキーの値だけを返す"
     assert_success
     assert_output "$2"
 }
@@ -135,11 +144,14 @@ replace_line() {
 # 静的確認の 1 行。$1=落ちるときの文言（空なら通る） $2...=書き換えの手順
 # まっさらな複製を写して書き換え、子の bash で guard を読んで run_static_check を動かす。
 static_case() {
+    given_step "現行ツリーの package.json などを複製した fixture があり、手順で書き換えてある"
     local needle="$1" fix="$BATS_TEST_TMPDIR/fix"
     shift
     cp -R "$BATS_FILE_TMPDIR/pristine" "$fix"
     (cd "$fix" && "$@") || fail "fixture を書き換えられない: $*"
+    when_step "fixture に対して静的確認を動かす"
     run_attached bash "$STATIC_RUNNER" "$GUARD" "$fix"
+    then_step "通る場合は成功の文言を出し、落ちる場合は失敗して理由の文言を出す"
     if [ -z "$needle" ]; then
         assert_success
         assert_output --partial "OK: 全 package.json の宣言と .npmrc"
@@ -243,7 +255,10 @@ bats_test_function --description "種類を分けられない package.json が�
 
 @test "現行ツリーの pnpm-workspace.yaml は、nodeLinker に hoisted を宣言している" {
     explains "リポジトリの \`pnpm-workspace.yaml\` を \`read_workspace_setting\` で読むテストです。\`nodeLinker\` の値が \`hoisted\` であることを確認します。"
+    given_step "リポジトリの pnpm-workspace.yaml がある"
+    when_step "read_workspace_setting で nodeLinker を読む"
     run --separate-stderr read_workspace_setting "$REPO_ROOT/pnpm-workspace.yaml" nodeLinker
+    then_step "成功し、hoisted を返す"
     assert_success
     assert_output hoisted
 }
@@ -251,7 +266,10 @@ bats_test_function --description "種類を分けられない package.json が�
 # $1=repo root からの相対パス
 refute_tree_scripts_violation() {
     explains "リポジトリの root と workspace のメンバーの \`package.json\` を読むテストです。\`scripts\` が package manager を呼んでいないことを確認します。"
+    given_step "リポジトリの root か workspace のメンバーの package.json がある"
+    when_step "list_pm_invoking_scripts で package.json を読む"
     run --separate-stderr list_pm_invoking_scripts "$REPO_ROOT/$1/package.json"
+    then_step "成功し、違反を 1 件も返さない"
     assert_success
     assert_output ""
 }
