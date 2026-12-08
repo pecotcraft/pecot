@@ -4,10 +4,11 @@ import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs'
 import path from 'node:path'
 
 import { describe, expect, it } from 'vitest'
-import { stepSync } from '../../../tests/_helpers/step.js'
+import { givenStepSync, outcomeOf, replay, thenStepSync, whenStepSync } from '../../../tests/_helpers/step.js'
 import { explains } from '../../../tests/_helpers/explains.js'
 
 import { setEnvironment } from '../../../tests/_helpers/environment.js'
+import { parseJson } from '../../../tests/_helpers/json.js'
 import { makeTemporaryDirectory } from '../../../tests/_helpers/temporary.js'
 import { capture } from '../../../tests/_helpers/captured-io.js'
 import type { CapturedIo } from '../../../tests/_helpers/captured-io.js'
@@ -93,8 +94,10 @@ describe('textOf', () => {
     { name: '真偽値', value: true, expected: 'True' },
   ])('$name を指定すると、Python の str() と同じ文字列に変換する', async ({ name, value, expected }) => {
     await explains(`値を文字列に変換する関数（\`textOf\`）のテストです。${name}を指定した場合に、Python の \`str()\` と同じ文字列（\`${expected}\`）になることを確認します。`)
-    stepSync('結果を確認する', () => {
-      expect(textOf(value)).toBe(expected)
+    const input = givenStepSync(`${name}の値がある`, () => value)
+    const text = whenStepSync('値を文字列に変換する', () => textOf(input))
+    thenStepSync(`Python の str() と同じ文字列 ${expected} を返す`, () => {
+      expect(text).toBe(expected)
     })
   })
 })
@@ -102,13 +105,13 @@ describe('textOf', () => {
 describe('failApi', () => {
   it('API のエラーに状態コードがある場合はメッセージに付け、ない場合は付けずに止める', async () => {
     await explains('API の失敗を報告して止める関数（`failApi`）のテストです。HTTP の状態コードを持つエラーでは `(status 502)` を付け、持たないエラーでは付けずに、`CommandExit` が発生することを確認します。')
-    const withStatus = captured()
-    stepSync('結果を確認する', () => {
-      expect(() => failApi(withStatus.out, 'read the board', new GitHubAPIError('boom', { statusCode: 502 }))).toThrow(CommandExit)
-    })
-    const withoutStatus = captured()
-    stepSync('結果を確認する', () => {
-      expect(() => failApi(withoutStatus.out, 'read the board', new GitHubAPIError('boom'))).toThrow(CommandExit)
+    const withStatus = givenStepSync('状態コードを持つエラーの出力を捕捉している', () => captured())
+    const withoutStatus = givenStepSync('状態コードを持たないエラーの出力を捕捉している', () => captured())
+    const outcomeWithStatus = whenStepSync('状態コード 502 を持つエラーで API の失敗を報告する', () => outcomeOf(() => failApi(withStatus.out, 'read the board', new GitHubAPIError('boom', { statusCode: 502 }))))
+    const outcomeWithoutStatus = whenStepSync('状態コードを持たないエラーで API の失敗を報告する', () => outcomeOf(() => failApi(withoutStatus.out, 'read the board', new GitHubAPIError('boom'))))
+    thenStepSync('どちらも例外で止め、状態コードがある場合だけメッセージに状態コードを付ける', () => {
+      expect(() => replay(outcomeWithStatus)).toThrow(CommandExit)
+      expect(() => replay(outcomeWithoutStatus)).toThrow(CommandExit)
       expect([withStatus.io.err.join(''), withoutStatus.io.err.join('')]).toEqual([
         'error: could not read the board (status 502): boom\n',
         'error: could not read the board: boom\n',
@@ -120,12 +123,14 @@ describe('failApi', () => {
 describe('進行の欄の判定', () => {
   it('選択肢を持つフィールドの名前から、そのまま使う・改名する・新規に作成する、のいずれかを決める', async () => {
     await explains('ワークフローのフィールドの扱いを決める関数（`planWorkflowFieldOf`）のテストです。現在の名前のフィールドはそのまま使い、旧い名前のフィールドは改名し、どちらも存在しなければ新規に作成すると判定することを確認します。')
-    stepSync('結果を確認する', () => {
-      expect([
-        planWorkflowFieldOf([workflowField()]),
-        planWorkflowFieldOf([workflowField(WORKFLOW_NAMES, 'pecot-workflow-acme'), { name: 'Title' }]),
-        planWorkflowFieldOf([{ name: 'Title' }, 'x']),
-      ]).toEqual([
+    const fieldLists = givenStepSync('現在の名前・旧い名前・どちらも無い場合のフィールドの一覧がある', () => [
+      [workflowField()],
+      [workflowField(WORKFLOW_NAMES, 'pecot-workflow-acme'), { name: 'Title' }],
+      [{ name: 'Title' }, 'x'],
+    ])
+    const plans = whenStepSync('それぞれのフィールドの一覧から扱いを決める', () => fieldLists.map(fields => planWorkflowFieldOf(fields)))
+    thenStepSync('そのまま使う・改名する・新規に作成する、の順に判定する', () => {
+      expect(plans).toEqual([
         { kind: 'current', use: 'pecot-status' },
         { kind: 'rename', from: 'pecot-workflow-acme', use: 'pecot-status' },
         { kind: 'create', use: 'pecot-status' },
@@ -135,29 +140,36 @@ describe('進行の欄の判定', () => {
 
   it('fields.nodes を取り出し、存在しない場合は空の配列にする', async () => {
     await explains('プロジェクトからフィールドの一覧を取り出す関数（`fieldNodesOf`）のテストです。`fields.nodes` が存在する場合はその配列を返し、存在しない場合は空の配列を返すことを確認します。')
-    stepSync('結果を確認する', () => {
-      expect([fieldNodesOf({ fields: { nodes: [{ name: 'a' }] } }), fieldNodesOf({})]).toEqual([[{ name: 'a' }], []])
+    const projects = givenStepSync('fields.nodes がある場合と無い場合のプロジェクトがある', () => [{ fields: { nodes: [{ name: 'a' }] } }, {}])
+    const nodes = whenStepSync('それぞれのプロジェクトからフィールドを取り出す', () => projects.map(project => fieldNodesOf(project)))
+    thenStepSync('ある場合はその配列を返し、無い場合は空の配列を返す', () => {
+      expect(nodes).toEqual([[{ name: 'a' }], []])
     })
   })
 
   it('同じ名前で選択肢を持つフィールドが複数ある場合は後のものを返し、選択肢を持たないフィールドは選ばない', async () => {
     await explains('名前でフィールドを探す関数（`lastFieldNamed`）のテストです。同じ名前で選択肢を持つフィールドが 2 つある場合は後のものを返し、選択肢を持たないフィールドは選ばず `undefined` を返すことを確認します。')
-    const later = { name: 'Status', options: [], id: 'later' }
-    stepSync('結果を確認する', () => {
-      expect([
-        lastFieldNamed([{ name: 'Status', options: [], id: 'first' }, later], 'Status'),
-        lastFieldNamed([{ name: 'Status', id: 'plain' }], 'Status'),
-      ]).toEqual([later, undefined])
+    const later = givenStepSync('同じ名前で選択肢を持つ後のフィールドがある', () => ({ name: 'Status', options: [], id: 'later' }))
+    const withOptions = givenStepSync('同じ名前で選択肢を持つ 2 つのフィールドの一覧がある', () => [{ name: 'Status', options: [], id: 'first' }, later])
+    const withoutOptions = givenStepSync('選択肢を持たないフィールドの一覧がある', () => [{ name: 'Status', id: 'plain' }])
+    const found = whenStepSync('それぞれの一覧から Status を名前で探す', () => [
+      lastFieldNamed(withOptions, 'Status'),
+      lastFieldNamed(withoutOptions, 'Status'),
+    ])
+    thenStepSync('後のフィールドを返し、選択肢を持たないフィールドは選ばず undefined を返す', () => {
+      expect(found).toEqual([later, undefined])
     })
   })
 
   it('必須の選択肢の不足を、大文字と小文字を区別せず、必要な順に返す', async () => {
     await explains('不足している必須の選択肢を求める関数（`missingRequiredOptions`）のテストです。`backlog` や `READY` のように大文字と小文字が違う名前は存在するものとして扱い、不足分を必要な順に返すことを確認します。')
-    stepSync('結果を確認する', () => {
-      expect([
-        missingRequiredOptions({ options: options(['backlog', 'READY', 'Active']) }),
-        missingRequiredOptions({ options: [{ id: 'x' }] }),
-      ]).toEqual([
+    const fields = givenStepSync('大文字と小文字が違う選択肢を持つフィールドと、名前の無い選択肢を持つフィールドがある', () => [
+      { options: options(['backlog', 'READY', 'Active']) },
+      { options: [{ id: 'x' }] },
+    ])
+    const missing = whenStepSync('それぞれのフィールドから不足分を求める', () => fields.map(field => missingRequiredOptions(field)))
+    thenStepSync('大文字と小文字を区別せずに数え、不足分を必要な順に返す', () => {
+      expect(missing).toEqual([
         ['Pending', 'In Review', 'Archived'],
         ['Pending', 'Backlog', 'Ready', 'Active', 'In Review', 'Archived'],
       ])
@@ -168,8 +180,10 @@ describe('進行の欄の判定', () => {
 describe('buildRepository', () => {
   it('リポジトリの設定は、モデルで定義した順のキーで作成する', async () => {
     await explains('リポジトリの設定を作成する関数（`buildRepository`）のテストです。渡した順序に関係なく、キーが `owner`・`name`・`develop_branch` など、モデルで定義した順序に並ぶことを確認します。')
-    stepSync('結果を確認する', () => {
-      expect(Object.keys(buildRepository({ release_branch: 'b', name: 'r', owner: 'o' }))).toEqual(['owner', 'name', 'develop_branch', 'release_branch'])
+    const input = givenStepSync('キーの順序を入れ替えたリポジトリの値がある', () => ({ release_branch: 'b', name: 'r', owner: 'o' }))
+    const built = whenStepSync('リポジトリの設定を作成する', () => buildRepository(input))
+    thenStepSync('キーをモデルで定義した順に並べる', () => {
+      expect(Object.keys(built)).toEqual(['owner', 'name', 'develop_branch', 'release_branch'])
     })
   })
 })
@@ -177,27 +191,29 @@ describe('buildRepository', () => {
 describe('placeProjectConfig', () => {
   it('同じボードを指す旧い名前の設定ファイルが 1 つの場合は、移動元にする', async () => {
     await explains('設定ファイルの置き場所を決める関数（`placeProjectConfig`）のテストです。同じボードを指す旧い名前のファイルが 1 つだけの場合に、新しい名前（`github.com_acme_1.json`）への移動元として返すことを確認します。')
-    const directory = stepSync('プロジェクトの設定を用意する', () => useProjectRoot())
-    stepSync('設定のファイルを用意する', () => {
+    const directory = givenStepSync('プロジェクトの設定の置き場所がある', () => useProjectRoot())
+    givenStepSync('同じボードを指す旧い名前の設定ファイルが 1 つある', () => {
       writeConfig(directory, 'old.json', boardConfig())
     })
-    stepSync('結果を確認する', () => {
-      expect(placeProjectConfig(captured().out, { host: HOST, owner: 'acme', number: 1 })).toEqual({ configPath: path.join(directory, 'github.com_acme_1.json'), movedFrom: path.join(directory, 'old.json') })
+    const placed = whenStepSync('設定ファイルの置き場所を決める', () => placeProjectConfig(captured().out, { host: HOST, owner: 'acme', number: 1 }))
+    thenStepSync('新しい名前のパスと、旧い名前のファイルを移動元として返す', () => {
+      expect(placed).toEqual({ configPath: path.join(directory, 'github.com_acme_1.json'), movedFrom: path.join(directory, 'old.json') })
     })
   })
 
   it('同じボードを指す旧い名前の設定ファイルが 2 つ以上の場合は、ファイル名を並べて止める', async () => {
     await explains('同じボードを指す設定ファイルが 2 つ存在する場合のテストです。移動元を決められないため、ファイル名を並べたエラーを表示し、`CommandExit` が発生することを確認します。')
-    const directory = stepSync('プロジェクトの設定を用意する', () => useProjectRoot())
-    stepSync('設定のファイルを用意する', () => {
+    const directory = givenStepSync('プロジェクトの設定の置き場所がある', () => useProjectRoot())
+    givenStepSync('同じボードを指す設定ファイル a.json がある', () => {
       writeConfig(directory, 'a.json', boardConfig())
     })
-    stepSync('設定のファイルを用意する', () => {
+    givenStepSync('同じボードを指す設定ファイル b.json がある', () => {
       writeConfig(directory, 'b.json', boardConfig())
     })
-    const { io, out } = stepSync('出力の捕捉を用意する', () => captured())
-    stepSync('結果を確認する', () => {
-      expect(() => placeProjectConfig(out, { host: HOST, owner: 'acme', number: 1 })).toThrow(CommandExit)
+    const { io, out } = givenStepSync('出力を捕捉している', () => captured())
+    const outcome = whenStepSync('設定ファイルの置き場所を決める', () => outcomeOf(() => placeProjectConfig(out, { host: HOST, owner: 'acme', number: 1 })))
+    thenStepSync('ファイル名を並べたエラーを表示し、例外で止める', () => {
+      expect(() => replay(outcome)).toThrow(CommandExit)
       expect(io.err.join('')).toBe('error: several config files point to project #1:\n  - a.json\n  - b.json\n  remove all but one, then run again; it is moved to github.com_acme_1.json\n')
     })
   })
@@ -206,15 +222,15 @@ describe('placeProjectConfig', () => {
 describe('reportConfigMove', () => {
   it('移動元が存在しない場合は何も表示せず、dry-run の場合は予定の行を表示する', async () => {
     await explains('設定ファイルの移動を報告する関数（`reportConfigMove`）のテストです。移動元が存在しない場合は何も表示せず、`dry-run` の場合は移動の予定と、新しい名前に関する警告を表示することを確認します。')
-    const none = captured()
-    stepSync('設定の移動を報告する', () => {
+    const none = givenStepSync('移動元が無い場合の出力を捕捉している', () => captured())
+    const planned = givenStepSync('dry-run の場合の出力を捕捉している', () => captured(true))
+    whenStepSync('移動元が無い設定の移動を報告する', () => {
       reportConfigMove(none.out, { configPath: '/p/new.json', movedFrom: undefined }, false)
     })
-    const planned = captured(true)
-    stepSync('設定の移動を報告する', () => {
+    whenStepSync('移動元がある設定の移動を dry-run で報告する', () => {
       reportConfigMove(planned.out, { configPath: '/p/new.json', movedFrom: '/p/old.json' }, true)
     })
-    stepSync('結果を確認する', () => {
+    thenStepSync('移動元が無い場合は何も表示せず、dry-run の場合は移動の予定と新しい名前の警告を表示する', () => {
       expect([none.io.err.join(''), planned.io.err.join('')]).toEqual([
         '',
         'dry-run: would move config file /p/old.json to /p/new.json\nwarning: the project config is now named new\n  use this name for the project input and the PECOT_REVIEW_PROJECT variable\n',
@@ -226,13 +242,15 @@ describe('reportConfigMove', () => {
 describe('syncProjectConfig', () => {
   it('設定ファイルが存在しない場合は、読んだボードの値から作成してアクティブにする', async () => {
     await explains('プロジェクトの設定ファイルを同期する関数（`syncProjectConfig`）のテストです。設定ファイルが存在しない場合に、読んだボードのフィールド・選択肢から新規に作成し、リポジトリは空のまま、アクティブなプロジェクトに設定することを確認します。')
-    const directory = stepSync('プロジェクトの設定を用意する', () => useProjectRoot())
-    const { io, out } = stepSync('出力の捕捉を用意する', () => captured())
-    const result = stepSync('プロジェクトの設定を同期する', () => syncProjectConfig(out, board([{ id: 'PVTF_title', name: 'Title' }, workflowField([...WORKFLOW_NAMES, 'Blocked']), statusField]), { owner: 'acme', host: HOST }))
+    const directory = givenStepSync('プロジェクトの設定の置き場所がある', () => useProjectRoot())
+    const { io, out } = givenStepSync('出力を捕捉している', () => captured())
+    const result = whenStepSync('設定ファイルが無い状態でボードの値を同期する', () => syncProjectConfig(out, board([{ id: 'PVTF_title', name: 'Title' }, workflowField([...WORKFLOW_NAMES, 'Blocked']), statusField]), { owner: 'acme', host: HOST }))
     const configPath = path.join(directory, 'github.com_acme_1.json')
-    stepSync('結果を確認する', () => {
+    const created = whenStepSync('作成された設定ファイルを読む', () => parseJson(readFileSync(configPath, 'utf8')))
+    const active = whenStepSync('アクティブなプロジェクトの記録を読む', () => readFileSync(path.join(directory, '.active'), 'utf8'))
+    thenStepSync('ボードの値から設定ファイルを作成し、リポジトリは空のままアクティブにして、作成とアクティブ化の行を表示する', () => {
       expect(result).toEqual({ configPath, change: 'create', activeProject: 'github.com_acme_1', movedFrom: undefined })
-      expect(JSON.parse(readFileSync(configPath, 'utf8'))).toEqual({
+      expect(created).toEqual({
         host: HOST,
         owner: 'acme',
         project: {
@@ -246,20 +264,20 @@ describe('syncProjectConfig', () => {
         },
         repositories: [],
       })
-      expect(readFileSync(path.join(directory, '.active'), 'utf8')).toBe('github.com_acme_1.json\n')
+      expect(active).toBe('github.com_acme_1.json\n')
       expect(io.err.join('')).toBe(`created: config file ${configPath}\nset: active project to github.com_acme_1\n`)
     })
   })
 
   it('ビューの番号が無い場合は、絞り込みだけの URL にし、既存の設定のリポジトリをそのまま引き継ぐ', async () => {
     await explains('ビューの番号を読めず、設定ファイルが既に存在する場合のテストです。URL は絞り込みだけの形になり、既存のリポジトリの順序と値と集約リポジトリがそのまま引き継がれることを確認します。')
-    const directory = stepSync('プロジェクトの設定を用意する', () => useProjectRoot())
-    const repositories = [{ owner: 'acme', name: 'kept', develop_branch: 'develop' }, { owner: 'acme', name: 'other' }]
-    const configPath = stepSync('既存の設定ファイルを書く', () => writeConfig(directory, 'github.com_acme_1.json', { ...boardConfig(repositories), aggregation_repo: 'acme/roadmap' }))
-    const { io, out } = stepSync('出力の捕捉を用意する', () => captured())
-    const result = stepSync('プロジェクトの設定を同期する', () => syncProjectConfig(out, board([workflowField()], {}), { owner: 'acme', host: HOST }))
-    const saved: unknown = JSON.parse(readFileSync(configPath, 'utf8'))
-    stepSync('結果を確認する', () => {
+    const directory = givenStepSync('プロジェクトの設定の置き場所がある', () => useProjectRoot())
+    const repositories = givenStepSync('順序と値を持つ 2 つのリポジトリがある', () => [{ owner: 'acme', name: 'kept', develop_branch: 'develop' }, { owner: 'acme', name: 'other' }])
+    const configPath = givenStepSync('集約リポジトリを持つ既存の設定ファイルがある', () => writeConfig(directory, 'github.com_acme_1.json', { ...boardConfig(repositories), aggregation_repo: 'acme/roadmap' }))
+    const { io, out } = givenStepSync('出力を捕捉している', () => captured())
+    const result = whenStepSync('ビューの番号が無いボードの値を同期する', () => syncProjectConfig(out, board([workflowField()], {}), { owner: 'acme', host: HOST }))
+    const saved = whenStepSync('更新された設定ファイルを読む', () => parseJson(readFileSync(configPath, 'utf8')))
+    thenStepSync('絞り込みだけの URL にし、既存のリポジトリと集約リポジトリを引き継いで更新の行を表示する', () => {
       expect({ result, saved }).toEqual({
         result: { configPath, change: 'update', activeProject: 'github.com_acme_1', movedFrom: undefined },
         saved: {
@@ -281,14 +299,15 @@ describe('syncProjectConfig', () => {
 
   it('旧い名前の設定ファイルを新しい名前へ移動し、旧いファイルを削除する', async () => {
     await explains('旧い名前の設定ファイルが存在する場合のテストです。内容を新しい名前のファイルへ移して旧いファイルを削除し、移動と警告のメッセージを表示することを確認します。')
-    const directory = stepSync('プロジェクトの設定を用意する', () => useProjectRoot())
-    const old = stepSync('旧い名前の設定ファイルを書く', () => writeConfig(directory, 'old.json', boardConfig([{ owner: 'acme', name: 'demo', release_branch: 'main' }])))
-    const { io, out } = stepSync('出力の捕捉を用意する', () => captured())
-    const result = stepSync('プロジェクトの設定を同期する', () => syncProjectConfig(out, board([workflowField()]), { owner: 'acme', host: HOST }))
+    const directory = givenStepSync('プロジェクトの設定の置き場所がある', () => useProjectRoot())
+    const old = givenStepSync('旧い名前の設定ファイルがある', () => writeConfig(directory, 'old.json', boardConfig([{ owner: 'acme', name: 'demo', release_branch: 'main' }])))
+    const { io, out } = givenStepSync('出力を捕捉している', () => captured())
+    const result = whenStepSync('旧い名前の設定ファイルがある状態でボードの値を同期する', () => syncProjectConfig(out, board([workflowField()]), { owner: 'acme', host: HOST }))
     const configPath = path.join(directory, 'github.com_acme_1.json')
-    const saved: unknown = JSON.parse(readFileSync(configPath, 'utf8'))
-    stepSync('結果を確認する', () => {
-      expect({ result, oldExists: existsSync(old), saved }).toMatchObject({
+    const saved = whenStepSync('新しい名前の設定ファイルを読む', () => parseJson(readFileSync(configPath, 'utf8')))
+    const isOldExisting = whenStepSync('旧い名前のファイルが残っているか調べる', () => existsSync(old))
+    thenStepSync('内容を新しい名前のファイルへ移して旧いファイルを削除し、移動と警告の行を表示する', () => {
+      expect({ result, oldExists: isOldExisting, saved }).toMatchObject({
         result: { configPath, change: 'update', activeProject: 'github.com_acme_1', movedFrom: old },
         oldExists: false,
         saved: { repositories: [{ owner: 'acme', name: 'demo', release_branch: 'main' }] },
@@ -306,12 +325,13 @@ describe('syncProjectConfig', () => {
 
   it('dry-run の場合は、設定ファイルを書かず、予定の行を表示する', async () => {
     await explains('`dry-run` を指定した場合のテストです。設定ファイルを書き込まず、作成とアクティブ化の予定を表示することを確認します。')
-    const directory = stepSync('プロジェクトの設定を用意する', () => useProjectRoot())
-    const { io, out } = stepSync('出力の捕捉を用意する', () => captured(true))
-    const result = stepSync('プロジェクトの設定を同期する', () => syncProjectConfig(out, board([workflowField()]), { owner: 'acme', host: HOST, isDryRun: true }))
+    const directory = givenStepSync('プロジェクトの設定の置き場所がある', () => useProjectRoot())
+    const { io, out } = givenStepSync('dry-run の出力を捕捉している', () => captured(true))
+    const result = whenStepSync('dry-run でボードの値を同期する', () => syncProjectConfig(out, board([workflowField()]), { owner: 'acme', host: HOST, isDryRun: true }))
     const configPath = path.join(directory, 'github.com_acme_1.json')
-    stepSync('結果を確認する', () => {
-      expect({ result, written: existsSync(configPath) }).toEqual({ result: { configPath, change: 'create', activeProject: 'github.com_acme_1', movedFrom: undefined }, written: false })
+    const isWritten = whenStepSync('設定ファイルが書かれたか調べる', () => existsSync(configPath))
+    thenStepSync('設定ファイルを書かず、作成とアクティブ化の予定の行を表示する', () => {
+      expect({ result, written: isWritten }).toEqual({ result: { configPath, change: 'create', activeProject: 'github.com_acme_1', movedFrom: undefined }, written: false })
       expect(io.err.join('')).toBe(`dry-run: would create config file ${configPath}\ndry-run: would set active project to github.com_acme_1\n`)
     })
   })
@@ -323,8 +343,10 @@ describe('syncProjectConfig', () => {
       { name: 'dry-run の場合はアクティブにする予定を表示する', extra: { activateIfUnchanged: true, isDryRun: true }, expected: { second: { configPath: 'github.com_acme_1.json', change: 'unchanged', activeProject: 'github.com_acme_1', movedFrom: undefined }, err: 'dry-run: would leave config file <dir>/github.com_acme_1.json unchanged\ndry-run: would set active project to github.com_acme_1\n', isActivated: false } },
     ])('設定の内容が変わらない場合は、設定ファイルを書き込まず、$name', async ({ name, extra, expected }) => {
       await explains(`ボードの内容が前回と同じ場合の同期のテストです。設定ファイルを書き込まず、${name}ことを確認します。`)
-      stepSync('結果を確認する', () => {
-        expect(syncTwice(extra)).toEqual(expected)
+      const input = givenStepSync(`同期の指定 ${name} がある`, () => extra)
+      const second = whenStepSync('同じボードを 2 回同期する', () => syncTwice(input))
+      thenStepSync('2 回目は設定ファイルを変えず、アクティブなプロジェクトと表示を指定に応じて決める', () => {
+        expect(second).toEqual(expected)
       })
     })
   })
@@ -343,11 +365,13 @@ describe('syncProjectConfig', () => {
       },
     ])('$name 場合は、エラーの行を表示して止め、設定ファイルを書かない', async ({ name, fields, message }) => {
       await explains(`設定ファイルを同期できない場合のテストです。${name}場合は、エラーの行を表示して、例外（\`CommandExit\`）で止まり、設定ファイルを書かないことを確認します。`)
-      const directory = stepSync('プロジェクトの設定を用意する', () => useProjectRoot())
-      const { io, out } = stepSync('出力の捕捉を用意する', () => captured())
-      stepSync('結果を確認する', () => {
-        expect(() => syncProjectConfig(out, board(fields), { owner: 'acme', host: HOST })).toThrow(CommandExit)
-        expect({ err: io.err.join(''), written: existsSync(path.join(directory, 'github.com_acme_1.json')) }).toEqual({ err: message, written: false })
+      const directory = givenStepSync('プロジェクトの設定の置き場所がある', () => useProjectRoot())
+      const { io, out } = givenStepSync('出力を捕捉している', () => captured())
+      const outcome = whenStepSync(`${name}ボードの値を同期する`, () => outcomeOf(() => syncProjectConfig(out, board(fields), { owner: 'acme', host: HOST })))
+      const isWritten = whenStepSync('設定ファイルが書かれたか調べる', () => existsSync(path.join(directory, 'github.com_acme_1.json')))
+      thenStepSync('エラーの行を表示して例外で止め、設定ファイルを書かない', () => {
+        expect(() => replay(outcome)).toThrow(CommandExit)
+        expect({ err: io.err.join(''), written: isWritten }).toEqual({ err: message, written: false })
       })
     })
   })
