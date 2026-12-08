@@ -16,7 +16,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parent.parent / "lib"))
 from scenario_steps import CONVENTION, HELPERS, problem, project_of  # noqa: E402
 
 # 書式を求める project の名前（project.json の name）。書き直しの済んだ project を足す。
-SCENARIO_PROJECTS: frozenset[str] = frozenset()
+SCENARIO_PROJECTS: frozenset[str] = frozenset({"pecot-tools", "pecot-visual"})
 
 # 補助を呼ばない、bats・bats-assert・pecot-bats の関数。assert_*・refute_*・bats_* も同じ扱いにする。
 LIBRARY = frozenset(

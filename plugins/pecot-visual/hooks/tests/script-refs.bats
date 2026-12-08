@@ -197,8 +197,10 @@ hooks_command_problems() {
 # $1=PLUGIN_ROOT からの hooks 設定のパス。command が 3 件あり、全件が hooks/ 直下の実在エントリポイントを指すこと。
 assert_hooks_config() {
     local cmds="$BATS_TEST_TMPDIR/cmds.txt"
+    when_step "hooks 設定の command を jq で取り出し、参照先の問題を調べる"
     run --separate-stderr jq -r '.hooks | to_entries[] | .value[] | .hooks[] | select(.type == "command") | .command' \
         "$PLUGIN_ROOT/$1"
+    then_step "command が 3 件あり、すべてが hooks 直下の実在するエントリポイントを指す"
     assert_success
     assert_equal "${#lines[@]}" 3
     printf '%s\n' "$output" > "$cmds"
@@ -219,16 +221,21 @@ self_root() {
 
 # $1=合成スクリプト $2=トークン $3=期待する状態。本番の走査と同じ scan_file を通す（恒真化防止）。
 assert_self_status() {
+    when_step "合成スクリプトを走査する"
     run scan_file "$1" "$SELF"
     assert_success
+    then_step "指定したトークンの状態が $3 になる"
     run awk -F'\t' -v t="$2" '$2 == t { print $1 }' <<< "$output"
     assert_output "$3"
 }
 
 @test "ガード対象のスクリプトを 10 本以上列挙し、tests 配下を含めない" {
     explains "\`hooks/\` 直下と \`hooks/lib/\` 配下から、参照を調べるスクリプトを列挙するテストです。10 本以上が列挙され、\`tests/\` 配下のファイルが含まれないことを確認します。"
+    given_step "hooks 直下と lib 配下を走査して列挙した、ガード対象の一覧がある"
     local count
+    when_step "一覧の本数を数え、tests 配下のパスを探す"
     count=$(wc -l < "$BATS_FILE_TMPDIR/targets.txt")
+    then_step "10 本以上あり、tests 配下のファイルを含まない"
     ((count >= 10)) || fail "列挙が崩れている: count=$count"
     run grep '/tests/' "$BATS_FILE_TMPDIR/targets.txt"
     assert_failure 1
@@ -236,22 +243,31 @@ assert_self_status() {
 
 @test "hooks スクリプトの参照は、すべて解決でき、解決先が実在する" {
     explains "hooks のスクリプトに書かれた \`.sh\` と \`.mjs\` の参照を走査するテストです。すべての参照の基底が解決でき、解決先のファイルが存在することを確認します。"
+    given_step "実物の hooks を走査した参照の一覧がある"
+    when_step "OK でない参照を探す"
     run awk -F'\t' '$2 != "OK" { print $1 ": " $2 ": " $3 " -> " $4 }' "$BATS_FILE_TMPDIR/refs.tsv"
+    then_step "すべての参照が解決でき、解決先が実在する"
     assert_success
     refute_output
 }
 
 @test "解決済みの参照の出現の総数が、下限の 10 件を満たす" {
     explains "抽出器の空振りを検知するため、解決できた参照の数を数えるテストです。同じ参照の重複も含めた出現の総数が、10 件以上であることを確認します。"
+    given_step "実物の hooks を走査した参照の一覧がある"
     local count
+    when_step "解決できた参照の出現を数える"
     count=$(awk -F'\t' '$2 == "OK"' "$BATS_FILE_TMPDIR/refs.tsv" | wc -l)
+    then_step "出現の総数が 10 件以上ある"
     ((count >= 10)) || fail "$count 件しかない。抽出器の空振りが原因の可能性がある"
 }
 
 @test "hooks 直下のエントリポイント 3 本が、それぞれ解決済みの参照を 1 件以上持つ" {
     explains "\`hooks/\` 直下のエントリポイントごとに、解決できた参照を数えるテストです。エントリポイントが 3 本あり、どれも 1 件以上の参照を持つことを確認します。"
-    assert_equal "$(wc -l < "$BATS_FILE_TMPDIR/entry-refs.tsv")" 3
+    given_step "hooks 直下のエントリポイントごとに、解決済みの参照を数えた一覧がある"
+    when_step "一覧の行数と、参照が 0 件の行を調べる"
     run awk -F'\t' '$2 < 1 { print $1 ": 解決済み参照が 0 件" }' "$BATS_FILE_TMPDIR/entry-refs.tsv"
+    then_step "エントリポイントが 3 本あり、どれも 1 件以上の参照を持つ"
+    assert_equal "$(wc -l < "$BATS_FILE_TMPDIR/entry-refs.tsv")" 3
     assert_success
     refute_output
 }
@@ -259,28 +275,34 @@ assert_self_status() {
 # 名指しの @test が確かめるのはこの 2 本だけなので、hooks*.json が増えたらここで落とす。
 @test "hooks 設定のファイルは、command を確かめる 2 本だけを列挙する" {
     explains "Claude Code 向けと Copilot CLI 向けの hooks 設定のファイルを列挙するテストです。\`hooks*.json\` の一覧が、\`command\` を確かめる 2 本とちょうど一致することを確認します。2 本は \`hooks/hooks.json\` と \`com.github.copilot/hooks/hooks.json\` です。"
+    given_step "hooks 直下と com.github.copilot/hooks 直下に hooks*.json がある"
     local listed
+    when_step "hooks*.json を探して一覧にする"
     listed=$(
         {
             find "$HOOKS_DIR" -maxdepth 1 -type f -name 'hooks*.json'
             find "$PLUGIN_ROOT/com.github.copilot/hooks" -maxdepth 1 -type f -name 'hooks*.json' 2> /dev/null || true
         } | sed "s|^$PLUGIN_ROOT/||" | LC_ALL=C sort
     )
+    then_step "一覧が hooks/hooks.json と com.github.copilot/hooks/hooks.json の 2 本とちょうど一致する"
     assert_equal "$listed" "$(printf '%s\n' com.github.copilot/hooks/hooks.json hooks/hooks.json)"
 }
 
 @test "Claude Code 向けの hooks.json の command は、3 件とも hooks 直下の実在するエントリポイントを指す" {
     explains "\`hooks/hooks.json\` の \`command\` を読むテストです。\`command\` が 3 件あり、どれも \`\${CLAUDE_PLUGIN_ROOT}/hooks/\` 直下の実在するスクリプトを指すことを確認します。"
+    given_step "Claude Code 向けの hooks/hooks.json がある"
     assert_hooks_config hooks/hooks.json
 }
 
 @test "Copilot CLI 向けの hooks.json の command は、3 件とも hooks 直下の実在するエントリポイントを指す" {
     explains "\`com.github.copilot/hooks/hooks.json\` の \`command\` を読むテストです。\`command\` が 3 件あり、どれも \`hooks/\` 直下の実在するスクリプトを指すことを確認します。"
+    given_step "Copilot CLI 向けの com.github.copilot/hooks/hooks.json がある"
     assert_hooks_config com.github.copilot/hooks/hooks.json
 }
 
 @test "実在しない sh の参照は、MISSING と判定する" {
     explains "存在しないファイルを \`\$SCRIPT_DIR/\` 起点で参照する合成スクリプトのテストです。走査の結果が \`MISSING\` になることを確認します。"
+    given_step "存在しないファイルを $SCRIPT_DIR/ 起点で参照する合成スクリプトがある"
     self_root
     cat > "$SELF/s-missing.sh" << 'EOF'
 #!/bin/bash
@@ -292,6 +314,7 @@ EOF
 
 @test "未知の変数で始まる参照は、UNRESOLVED と判定する" {
     explains "既知のイディオムに無い \`\$FOO_DIR/\` 起点の参照を持つ合成スクリプトのテストです。走査の結果が \`UNRESOLVED\` になることを確認します。"
+    given_step "既知のイディオムに無い $FOO_DIR/ 起点の参照を持つ合成スクリプトがある"
     self_root
     cat > "$SELF/s-unknown-var.sh" << 'EOF'
 #!/bin/bash
@@ -303,6 +326,7 @@ EOF
 
 @test "変数で始まらない裸の参照は、UNRESOLVED と判定する" {
     explains "\`lib/core/probe.sh\` のように変数を付けずに書いた参照を持つ合成スクリプトのテストです。走査の結果が \`UNRESOLVED\` になることを確認します。"
+    given_step "変数を付けずに lib/core/probe.sh と書いた参照を持つ合成スクリプトがある"
     self_root
     cat > "$SELF/s-bare.sh" << 'EOF'
 #!/bin/bash
@@ -314,6 +338,7 @@ EOF
 
 @test "起動したスクリプトのパスから SCRIPT_DIR を代入したファイルでは、SCRIPT_DIR で始まる参照を解決する" {
     explains "\`\$0\` から \`SCRIPT_DIR\` を代入する合成スクリプトのテストです。実在するファイルへの \`\$SCRIPT_DIR/\` 起点の参照が \`OK\` になることを確認します。"
+    given_step "$0 から SCRIPT_DIR を代入し、実在するファイルを $SCRIPT_DIR/ 起点で参照する合成スクリプトがある"
     self_root
     cat > "$SELF/s-dollar0.sh" << 'EOF'
 #!/bin/bash
@@ -325,6 +350,7 @@ EOF
 
 @test "BASH_SOURCE の形で SCRIPT_DIR を代入したファイルでも、参照を解決する" {
     explains "\`\${BASH_SOURCE[0]}\` から \`SCRIPT_DIR\` を代入する合成スクリプトのテストです。\`\${SCRIPT_DIR}/\` 起点の参照が \`OK\` になることを確認します。"
+    given_step "BASH_SOURCE から SCRIPT_DIR を代入し、実在するファイルを ${SCRIPT_DIR}/ 起点で参照する合成スクリプトがある"
     self_root
     cat > "$SELF/s-bash-source.sh" << 'EOF'
 #!/bin/bash
@@ -336,6 +362,7 @@ EOF
 
 @test "SCRIPT_DIR の末尾の 1 段を削った参照は、1 段上のディレクトリから解決する" {
     explains "\`\${SCRIPT_DIR%/*}/\` 起点の参照を持つ、サブディレクトリの合成スクリプトのテストです。1 段上にある実在するファイルとして \`OK\` になることを確認します。"
+    given_step "サブディレクトリに、${SCRIPT_DIR%/*}/ 起点で 1 段上の実在するファイルを参照する合成スクリプトがある"
     self_root
     cat > "$SELF/sub/s-parent.sh" << 'EOF'
 #!/bin/bash
@@ -347,6 +374,7 @@ EOF
 
 @test "LIB_DIR の代入が 2 件あるファイルでは、LIB_DIR で始まる参照を UNRESOLVED と判定する" {
     explains "\`LIB_DIR\` を 2 回代入する合成スクリプトのテストです。代入がちょうど 1 件でない場合に、\`\$LIB_DIR/\` 起点の参照が \`UNRESOLVED\` になることを確認します。"
+    given_step "LIB_DIR を 2 回代入し、$LIB_DIR/ 起点で参照する合成スクリプトがある"
     self_root
     cat > "$SELF/s-lib-dup.sh" << 'EOF'
 #!/bin/bash
@@ -360,6 +388,7 @@ EOF
 
 @test "CLAUDE_PLUGIN_ROOT で始まる参照は、プラグインの root から解決する" {
     explains "\`\${CLAUDE_PLUGIN_ROOT}/\` 起点の参照を持つ合成スクリプトのテストです。プラグインの root にある実在するファイルとして \`OK\` になることを確認します。"
+    given_step "${CLAUDE_PLUGIN_ROOT}/ 起点で実在するファイルを参照する合成スクリプトがある"
     self_root
     cat > "$SELF/s-plugin-root.sh" << 'EOF'
 #!/bin/bash
@@ -370,6 +399,7 @@ EOF
 
 @test "LIB_DIR の代入が 1 件のファイルでは、LIB_DIR で始まる参照を解決する" {
     explains "\`LIB_DIR\` を \`\$SCRIPT_DIR/libsub\` に 1 回だけ代入する合成スクリプトのテストです。\`\$LIB_DIR/\` 起点の参照が \`OK\` になることを確認します。"
+    given_step "LIB_DIR を 1 回だけ代入し、$LIB_DIR/ 起点で実在するファイルを参照する合成スクリプトがある"
     self_root
     cat > "$SELF/s-lib-single.sh" << 'EOF'
 #!/bin/bash
@@ -382,6 +412,7 @@ EOF
 
 @test "SCRIPT_DIR を代入しないファイルでは、SCRIPT_DIR で始まる参照を UNRESOLVED と判定する" {
     explains "\`SCRIPT_DIR\` の代入が無い合成スクリプトのテストです。実在するファイルを指していても、\`\$SCRIPT_DIR/\` 起点の参照が \`UNRESOLVED\` になることを確認します。"
+    given_step "SCRIPT_DIR を代入せず、$SCRIPT_DIR/ 起点で実在するファイルを参照する合成スクリプトがある"
     self_root
     cat > "$SELF/s-no-script-dir.sh" << 'EOF'
 #!/bin/bash
@@ -392,6 +423,7 @@ EOF
 
 @test "mjs の参照も、実在するかを調べる対象にする" {
     explains "実在する \`.mjs\` を \`node\` で起動する合成スクリプトのテストです。\`.mjs\` の参照も抽出され、\`OK\` になることを確認します。"
+    given_step "実在する .mjs を node で起動する合成スクリプトがある"
     self_root
     cat > "$SELF/s-mjs-ok.sh" << 'EOF'
 #!/bin/bash
@@ -403,6 +435,7 @@ EOF
 
 @test "実在しない mjs の参照は、MISSING と判定する" {
     explains "存在しない \`.mjs\` を \`node\` で起動する合成スクリプトのテストです。走査の結果が \`MISSING\` になることを確認します。"
+    given_step "存在しない .mjs を node で起動する合成スクリプトがある"
     self_root
     cat > "$SELF/s-mjs-missing.sh" << 'EOF'
 #!/bin/bash
@@ -415,6 +448,7 @@ EOF
 # 除外が外れると裸トークンとして UNRESOLVED になり、talk-dir 探索を持つ hook 3 本が一斉に失敗する。
 @test "talk-dir のマーカーの start.mjs は、参照として抽出しない" {
     explains "talk-dir のマーカーの \`start.mjs\` を調べる合成スクリプトのテストです。プラグインの中の資産ではないので、参照として抽出されないことを確認します。"
+    given_step "talk-dir のマーカー start.mjs を参照する合成スクリプトがある"
     self_root
     cat > "$SELF/s-marker.sh" << 'EOF'
 #!/bin/bash
@@ -423,13 +457,16 @@ if [ -f "$DIR/start.mjs" ]; then
     echo "talk-dir マーカー (start.mjs) を検出"
 fi
 EOF
+    when_step "合成スクリプトから参照を抽出する"
     run extract_sh_tokens < "$SELF/s-marker.sh"
+    then_step "参照を 1 件も抽出しない"
     assert_success
     refute_output
 }
 
 @test "SCRIPT_DIR に末尾の 1 段を削る形のほかの % の修飾を付けた参照は、UNRESOLVED と判定する" {
     explains "\`\${SCRIPT_DIR%/lib/*}/\` のように \`%/*\` 以外の修飾を持つ参照の合成スクリプトのテストです。走査の結果が \`UNRESOLVED\` になることを確認します。"
+    given_step "${SCRIPT_DIR%/lib/*}/ 起点の参照を持つ合成スクリプトがある"
     self_root
     cat > "$SELF/s-percent-other.sh" << 'EOF'
 #!/bin/bash

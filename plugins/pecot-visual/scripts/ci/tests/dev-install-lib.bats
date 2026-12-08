@@ -39,7 +39,10 @@ calls() {
 
 @test "plugin root を渡すと、リポジトリの root で frozen install を 1 回だけ動かす" {
     explains "成功する偽の \`pnpm\` で \`pecotv_dev_install\` を呼ぶテストです。リポジトリの root で \`pnpm install --frozen-lockfile\` を 1 回だけ実行し、終了コード 0 を返すことを確認します。"
+    given_step "成功する偽の pnpm と、plugin root のディレクトリがある"
+    when_step "plugin root と pnpm を渡して pecotv_dev_install を呼ぶ"
     run pecotv_dev_install "$ROOT" pnpm
+    then_step "リポジトリの root で frozen install を 1 回だけ動かし、終了コード 0 を返す"
     assert_success
     assert_equal "$(calls)" "pnpm install --frozen-lockfile"
     assert_equal "$(cat "$FAKE_PNPM_CWD")" "$REPO"
@@ -47,22 +50,31 @@ calls() {
 
 @test "install が失敗すると、その終了コードをそのまま返し、後の呼び出しをしない" {
     explains "終了コード 7 で失敗する偽の \`pnpm\` で \`pecotv_dev_install\` を呼ぶテストです。7 をそのまま返し、install の後に \`pnpm\` を呼ばないことを確認します。"
+    given_step "終了コード 7 で失敗する偽の pnpm がある"
     export FAKE_PNPM_RC=7
+    when_step "plugin root と pnpm を渡して pecotv_dev_install を呼ぶ"
     run pecotv_dev_install "$ROOT" pnpm
+    then_step "終了コード 7 を返し、install の後に pnpm を呼ばない"
     assert_failure 7
     assert_equal "$(calls)" "pnpm install --frozen-lockfile"
 }
 
 @test "起動コマンドが corepack pnpm の 2 語でも、分けて install を動かす" {
     explains "起動コマンドに \`corepack pnpm\` を渡して \`pecotv_dev_install\` を呼ぶテストです。2 語に分けて起動され、\`pnpm\` を渡したときと同じ install を実行して 0 を返すことを確認します。"
+    given_step "偽の corepack と pnpm、plugin root のディレクトリがある"
+    when_step "起動コマンドに corepack pnpm を渡して pecotv_dev_install を呼ぶ"
     run pecotv_dev_install "$ROOT" "corepack pnpm"
+    then_step "pnpm を渡したときと同じ install を動かし、終了コード 0 を返す"
     assert_success
     assert_equal "$(calls)" "pnpm install --frozen-lockfile"
 }
 
 @test "plugin root が無いと、install を動かさずに失敗を返す" {
     explains "存在しない plugin root を渡して \`pecotv_dev_install\` を呼ぶテストです。\`pnpm\` を呼ばずに、0 以外の終了コードを返すことを確認します。"
+    given_step "存在しない plugin root がある"
+    when_step "存在しない plugin root を渡して pecotv_dev_install を呼ぶ"
     run pecotv_dev_install "$BATS_TEST_TMPDIR/missing/plugins/pecot-visual" pnpm
+    then_step "pnpm を呼ばずに、0 以外の終了コードを返す"
     assert_failure
     assert_equal "$(calls)" ""
 }

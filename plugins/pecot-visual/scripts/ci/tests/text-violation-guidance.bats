@@ -18,10 +18,13 @@ setup() {
 # $1=文書の相対パス $2...=目印
 expect_markers() {
     explains "配布文書に、文面の違反を直す手順の目印があるかを調べるテストです。文書があり、目印の語がすべて含まれることを確認します。"
+    given_step "配布文書がある"
     local rel="$1"
     shift
     local file="$PECOTV_ROOT/$rel"
     local marker
+    when_step "文書の中で、直し方の目印の語を探す"
+    then_step "文書があり、目印の語がすべて含まれる"
     [ -f "$file" ] || fail "$rel が無い"
     for marker in "$@"; do
         grep -qF -- "$marker" "$file" || fail "$rel に「$marker」が見つからない"
