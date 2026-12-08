@@ -67,8 +67,7 @@ describe('手順', () => {
     await step('カードの問いと割り振り済みの決まりがあることを確かめる', () => {
       expect(body).toContain('Issue ごとに決定のカードを 1 枚出す')
       expect(body).toContain('`<owner/repo>#<Issue の番号> <Issue の題> の作業を始めますか`')
-      expect(body).toContain('`list_branches`')
-      expect(body).toContain('`list_threads`')
+      expect(body).toContain('カードを出す前に、そのターンに Issue のリポごとに `list_branches` と `list_pull_requests`（`state: open`）を読む。プロジェクトの `list_threads` も読む')
       expect(body).toContain('問いの `<owner/repo>#<Issue の番号>` が同じカードがある')
     })
   })
@@ -123,15 +122,16 @@ describe('手順', () => {
     })
   })
 
-  it('c-start は、利用者が書き込んだときに手順を行う', async () => {
-    await explains('`c-start` の冒頭と description のテストです。手順を行うのが、利用者が書き込んだときであることを確認します。')
+  it('c-start は、スキルを使うターンでは毎回 Step 1 から手順を行う', async () => {
+    await explains('`c-start` の冒頭と description のテストです。スキルを使うターンでは、利用者の書き込みとスレッドからの依頼のどちらでも、毎回 Step 1 から読み直すことを確認します。')
     let text = ''
     await step('SKILL.md を読む', () => {
       text = readPluginFile(SKILL)
     })
     await step('手順を行うときと description を確かめる', () => {
-      expect(text).toContain('利用者がチャットに書き込んだとき、この手順を行う')
-      expect(text).toContain('and the user writes in the project')
+      expect(text).toContain('このスキルを使うターンでは毎回、Step 1 から手順を行い、そのターンに読んだボード・チャット・ブランチ・PR・スレッドをもとに判断する')
+      expect(text).toContain('利用者の書き込み、スレッドからの依頼、Skill ツールでの再度の呼び出しのターンも含む')
+      expect(text).toContain('each time the user writes in the project or a thread asks for it')
     })
   })
 })
@@ -151,8 +151,8 @@ describe('スレッドのヘルスチェック', () => {
         '### Step 2: 停止したスレッドを見つける',
         '### Step 3: 担当のスレッドに続きをさせる',
       ])
-      expect(text).toContain('巡回（coordinator の会話に届く繰り返しの予定タスク）の通知が届いたときに、この手順を行う')
-      expect(text).toContain('when the scheduled patrol notification arrives')
+      expect(text).toContain('巡回（coordinator の会話に届く繰り返しの予定タスク）の通知が届くたびに、Step 1 から手順を行い、そのターンに読んだスレッドと PR をもとに判断する')
+      expect(text).toContain('each time the scheduled patrol notification arrives')
     })
   })
 
@@ -169,6 +169,19 @@ describe('スレッドのヘルスチェック', () => {
       expect(find).toContain('`mergeable_state` が `dirty`（base とコンフリクトしている）で、スレッドの状態が `working` でない')
       expect(send).toContain('| `failed`・`stopped` | 作業が止まったところから続ける |')
       expect(send).toContain('base の新しい先頭へ rebase して push し、`/pecot-w:w-pr` で待ち直す')
+    })
+  })
+
+  it('c-patrol は、スレッドの状態にかかわらず毎回、開いた PR の mergeable_state を PR のツールで読む', async () => {
+    await explains('`c-patrol` の Step 1 のテストです。スレッドがすべて作業中でも、開いた PR を `list_pull_requests` で集め、`pull_request_read` で `mergeable_state` を読むことを確認します。')
+    let body = ''
+    await step('SKILL.md から Step 1 を読む', () => {
+      body = section(readPluginFile(PATROL), '### Step 1: スレッドと PR を読む')
+    })
+    await step('PR を読むツールと、毎回読む決まりを確かめる', () => {
+      expect(body).toContain('開いている PR を `list_pull_requests`（`state: open`）で集める')
+      expect(body).toContain('スレッドの状態にかかわらず毎回、PR ごとに `pull_request_read`（`get`）で `mergeable_state` を読む')
+      expect(body).toContain('PR の一覧と `mergeable_state` は、`list_threads` の結果でなく、この 2 つのツールで読む')
     })
   })
 })

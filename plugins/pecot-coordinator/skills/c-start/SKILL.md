@@ -2,7 +2,7 @@
 name: c-start
 description: |
   claude.ai のプロジェクトの coordinator として、pecot のボードの Issue の作業をスレッドに始めさせます。計画の承認を頼み、Ready の Issue ごとに着手のカードで聞き、承認された Issue のスレッドを立てます。利用者が名指しした Epic の分解のスレッドも立てます。
-  Use when acting as the coordinator of a claude.ai project that runs the pecot workflow and the user writes in the project — asking the user to approve plans, asking whether to start each Ready Issue, starting a thread for each approved Issue and a thread that breaks down an Epic the user names, and checking that the plugins and the pecot actions are in place.
+  Use when acting as the coordinator of a claude.ai project that runs the pecot workflow, each time the user writes in the project or a thread asks for it — asking the user to approve plans, asking whether to start each Ready Issue, starting a thread for each approved Issue and a thread that breaks down an Epic the user names, and checking that the plugins and the pecot actions are in place.
   Do NOT use inside a thread that works on one Issue (use the pecot-w skills such as w-active, w-quick, w-breakdown and w-pr).
 when_to_use: "Ready の Issue の作業を始めたい、届いた計画を承認したい、ボードの Issue をスレッドに割り振りたい、Epic の分解をスレッドに始めさせたい"
 ---
@@ -11,7 +11,9 @@ when_to_use: "Ready の Issue の作業を始めたい、届いた計画を承�
 
 **リポジトリとボードを読む→チャットを読む→計画の承認を頼む→着手のカードを出す→承認された Issue のスレッドを立てる。**
 
-利用者がチャットに書き込んだとき、この手順を行う。Issue の作業はスレッドが pecot-w のスキルで進め、マージは利用者が GitHub の画面で行う。チャットには利用者への返事・着手のカード・計画の承認を投稿する。
+このスキルを使うターンでは毎回、Step 1 から手順を行い、そのターンに読んだボード・チャット・ブランチ・PR・スレッドをもとに判断する。利用者の書き込み、スレッドからの依頼、Skill ツールでの再度の呼び出しのターンも含む。前のターンの後に、スレッドはブランチや PR を作成し、利用者はカードに答えるので、前のターンに読んだボードやスレッドの状態では割り振り済みを判定できない。
+
+Issue の作業はスレッドが pecot-w のスキルで進め、マージは利用者が GitHub の画面で行う。チャットには利用者への返事・着手のカード・計画の承認を投稿する。
 
 ## 手順
 
@@ -50,7 +52,7 @@ when_to_use: "Ready の Issue の作業を始めたい、届いた計画を承�
 
 `Ready` の Issue のうち、まだ割り振っていないものに、Issue ごとに決定のカードを 1 枚出す。問いは `<owner/repo>#<Issue の番号> <Issue の題> の作業を始めますか` の形にする。
 
-次のどれかに当たる Issue は割り振り済みとする。ブランチと PR はその Issue のリポで調べる。
+カードを出す前に、そのターンに Issue のリポごとに `list_branches` と `list_pull_requests`（`state: open`）を読む。プロジェクトの `list_threads` も読む。次のどれかに当たる Issue は割り振り済みとする。
 
 - `list_branches` で、名前が `/<Issue の番号>` で終わるブランチがある
 - `list_pull_requests` で、その Issue を閉じる開いた PR がある
