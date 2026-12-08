@@ -15,7 +15,8 @@
 | `allure` | `--out <Allure の結果のディレクトリ>`、`--project <nx project>` と `--version <版>` の組（単位ごと） | 書き出したファイルの数 | `--out` の下の `*-result.json` と添付 |
 
 - 記録の形は [data-model.md](../data-model.md) の「実行の記録」
-- `record` は、作業ツリーに commit していない変更があると中止する。記録の blob の SHA が実行したコミットの内容と一致しなくなるため
+- 記録の blob の SHA を実行したコミットの内容と一致させるため、`record` は、記録する `read_files.files` のどれかが作業ツリーで `HEAD` と違うときに中止する。
+  `*/cuj/runs/`・`*/evals/runs/` の記録のファイルは比べないので、1 回の `test-cuj` で複数の CUJ のテストを続けて記録できる
 - `allure` は、CUJ のテストと eval の記録を、Allure の結果のファイルに変換する。eval の結果には、通過率・プラグインを読み込まない実行の通過率・前回の通過率を、結果の欄（`parameters`）に記載する
 - `select` の `changed` は、記録の `read_files.files` のどれかで、今のコミットの blob の SHA が記録と違う（ファイルが消えた場合を含む）ことを示す
 

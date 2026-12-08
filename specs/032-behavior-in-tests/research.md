@@ -78,7 +78,8 @@
 ## R7. 実行の記録の保存先と形式
 
 - **Decision**: 実行の記録は JSON のファイルとしてリポに commit する。置き場所は CUJ のテストと eval のケースの隣の `runs/` とし、シナリオ 1 本につき 1 ファイルにする。記録には、合否・実行したコミット・実行した日時・読み込まれたファイルのパスと blob の SHA・eval では通過率を含める
-  - 読み込まれたファイルは、子のセッションの stream-json の tool の呼び出し（`Read`・`Skill`・MCP のツール）から求める。MCP のツールを呼んだときは、そのサーバの `cli/src/` 全体を読み込まれたファイルとして扱う。プラグインの manifest とすべての `SKILL.md` は、起動のときに読み込まれるので常に含める
+  - 読み込まれたファイルは、子のセッションの stream-json の tool の呼び出し（`Read`・`Skill`・MCP のツール）から求める。MCP のツールを呼んだときは、そのサーバを持つ nx project の build の入力と `cli/templates/` を読み込まれたファイルとして扱う。
+    プラグインの manifest・すべての `SKILL.md`・`hooks/`・`agents/`・`.mcp.json` は、起動のときに読み込まれるので常に含める
   - eval では、`--json` の出力の各実行の記録から同じ方法で求める。読み込まれたファイルを求められないときは、読み込まれたファイルを空にして記録し、FR-029 に従い毎回再実行の対象にする
 - **Rationale**: 記録の作成は、クラウドのスレッドと開発者の端末で行う。どちらもブランチの push と PR はできるが、テストレポートの履歴の S3（Environment `test-report-history` の AWS のロール）には書き込めない。リポに commit すると、PR で記録をレビューでき、リリース版のテストレポートがタグのコミットから記録を取得できる
 - **Alternatives considered**: S3 の `test-report-history` のバケットに保存する案。

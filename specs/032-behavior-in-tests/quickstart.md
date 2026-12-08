@@ -53,4 +53,4 @@ sandbox の Issue を 2 件使い、クラウドのスレッドで w-quick を�
 2. 期待: job summary に、再実行する CUJ のテストと全件の eval が単位ごとに表示される。リリースは中止されない
 3. `scenario-runs allure` の出力を、手元のテストレポートの作成に加える
 4. 期待: CUJ のテストが Given・When・Then の step を持つテストとして、eval が通過率を結果の欄に持つテストとして、自動テストと並んで表示される
-5. 期待: 各プラグインの tests に `manual/` が無く、`.claude/rules/release.md` に人が目視で確認する手順が無い
+5. 期待: `.claude/rules/release.md` に人が目視で確認する手順が無い

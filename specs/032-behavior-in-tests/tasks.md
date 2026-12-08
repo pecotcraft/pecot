@@ -195,10 +195,11 @@
 
 - [ ] T066 [P] [US6] 再実行の選択（`no-record`・`changed`・`unknown-files`・`release` の判定）の domain のテストを `libs/scenario-runs/tests/select.test.ts` に作成する。記録の後に変更して元に戻したファイルを選ばないケースを含める
 - [ ] T067 [P] [US4] `stream-json` の出力から読み込まれたファイルを求める domain のテストを `libs/scenario-runs/tests/read-files.test.ts` に作成する。入力は実際の `claude -p --output-format stream-json --verbose` の出力を fixtures に保存して使う。
-      [data-model.md](data-model.md) の「読み込まれたファイルの求め方」の 4 つの取得元と、求められない場合を含める
+      [data-model.md](data-model.md) の「読み込まれたファイルの求め方」の 5 つの取得元と、求められない場合を含める。
+      MCP のツールを呼んだ記録が、`libs/workflow-core` と `cli/templates/` のファイルを含むケースを含める
 - [ ] T068 [P] [US4] 実行の記録の JSON の組み立てのテストを `libs/scenario-runs/tests/record.test.ts` に作成する。
       data-model の欄（`schema` は 1、`kind` は `cuj` か `eval`、`result` は `passed` か `failed`、`read_files.known` が `false` のとき `files` は空）を確かめる
-- [ ] T069 [P] [US4] コマンドラインの `list`・`select`・`record cuj` のテストを `libs/scenario-runs/tests/cli.test.ts` に作成する。作業ツリーに commit していない変更があると `record` が中止するケースを含める
+- [ ] T069 [P] [US4] コマンドラインの `list`・`select`・`record cuj` のテストを `libs/scenario-runs/tests/cli.test.ts` に作成する。記録する `read_files.files` のどれかが作業ツリーで `HEAD` と違うと `record` が中止するケースと、同じ実行で 2 本の CUJ のテストを続けて記録できるケースを含める
 - [ ] T070 [P] [US4] `.githooks/pre-commit/check-cuj-features.mjs` のテストを `.githooks/tests/test_check_cuj_features.py` に作成する。
       [contracts/scenario-format.md](contracts/scenario-format.md) の検査の条件（Scenario が 1 つ・Given・When・Then の順・When の doc string・`And` と `But` の数え方）のケースを含める
 
@@ -206,7 +207,9 @@
 
 - [ ] T071 [US4] `@cucumber/cucumber` と `allure-cucumberjs`（`allure-js-commons` と同じ版）を Context7 で今の文書を読んでから依存に追加する。追加先は `libs/scenario-runs/package.json` とし、Dependabot のアラートの無い版にする
 - [ ] T072 [US4] `libs/scenario-runs` の nx project を作成する（`project.json`・`package.json`・`tsconfig`・`vitest.config.ts`・`eslint.config.js`・knip の設定）。
-      `eslint.config.js` では最初から `test-scenario/steps` を有効にする。`CLAUDE.md` のリポジトリ構成の表に行を追加する
+      `eslint.config.js` では最初から `test-scenario/steps` を有効にする。`package.json` で `scenario-runs` の `bin` を宣言する。
+      `pnpm-workspace.yaml` の `packages` に `libs/scenario-runs` を、ルートの `package.json` の `devDependencies` に `workspace:*` で足す。
+      `CLAUDE.md` のリポジトリ構成の表に行を追加する
 - [ ] T073 [US6] `libs/scenario-runs/src/domain/` に再実行の選択と記録の組み立てを作成する。I/O を含めない
 - [ ] T074 [US4] `libs/scenario-runs/src/infra/` に git の blob の SHA の読み取り・記録のファイルの読み書き・`stream-json` の読み取り・子の `claude` の起動を作成する
 - [ ] T075 [US4] `libs/scenario-runs/src/cli.ts` に `list`・`select`・`record cuj` を [contracts/scenario-runs-cli.md](contracts/scenario-runs-cli.md) のとおりに作成する
@@ -299,8 +302,7 @@
 | 9 | 1 | スタック可 | `libs/scenario-runs` のテストを Phase 1 の補助で記述し、書式の検査を最初から有効にする |
 | 10 | 9 | スタック可 | CUJ のテストを Phase 9 の共通のステップ定義と `test-cuj` で実行し、手元のブランチで記録できる |
 | 11 | 9 | スタック可 | eval の記録に Phase 9 の記録と選択の仕組みを使い、手元のブランチで実行できる |
-| 12 | 11 | スタック可 | リリースの前の表示に、Phase 11 の `select --release` と eval の記録の形を使う。T096 までは手元のブランチで確認できる |
-| 12 | 9 | スタック不可 | release.yml の dry-run と test-report.yml のリリース版は main からしか起動できず、Phase 9 の `scenario-runs` の CLI が main に無いと T102 の確認ができない |
+| 12 | 11 | スタック可 | リリースの前の表示に、Phase 11 の `select --release` と eval の記録の形を使う。T095〜T101 は手元のブランチで確認でき、T102 は Phase 12 の PR を main にマージした後に確認する |
 
 ### Within Each Phase
 
