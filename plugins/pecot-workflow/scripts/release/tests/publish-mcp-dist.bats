@@ -824,10 +824,9 @@ fs.writeFileSync(file, JSON.stringify(m, null, 2) + '\n')
     then_step "どのパスも --out-dir の誤りとして拒否し、空でないディレクトリの中身を消さない"
     # --out-dir のガードで止まることを確かめる。構築前に rm -rf する引数のため、消してはいけない場所を弾く。
     for index in "${!targets[@]}"; do
-        status="${statuses[$index]}"
-        output="${outputs[$index]}"
-        assert_failure
-        assert_output --partial "ERROR: --out-dir"
+        [ "${statuses[$index]}" -ne 0 ] || fail "--out-dir=${targets[$index]} を拒否しなかった"
+        [[ "${outputs[$index]}" == *"ERROR: --out-dir"* ]] \
+            || fail "--out-dir=${targets[$index]} の拒否の文言に ERROR: --out-dir が無い: ${outputs[$index]}"
     done
     assert_equal "$(ls -A "$T/nonempty" | wc -l | tr -d ' ')" 1
 }

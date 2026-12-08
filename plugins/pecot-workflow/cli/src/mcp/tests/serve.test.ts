@@ -301,10 +301,17 @@ describe('runMcpServe の失敗', () => {
       })
       return { client: new AttachingClient({ name: 'test-client', version: '0.0.0' }), clientTransport: transport }
     })
-    await whenStep('クライアントを接続する', async () => {
-      await expect(client.connect(clientTransport, { timeout: 2000 })).rejects.toThrow()
+    const failure = await whenStep('クライアントを接続する', async () => {
+      try {
+        await client.connect(clientTransport, { timeout: 2000 })
+      }
+      catch (error: unknown) {
+        return error
+      }
+      return
     })
     thenStepSync('接続が失敗し、終了コードが 1 になる', () => {
+      expect(failure).toBeInstanceOf(Error)
       expect(process.exitCode).toBe(1)
     })
   })

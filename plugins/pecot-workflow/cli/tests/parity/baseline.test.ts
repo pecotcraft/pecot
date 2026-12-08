@@ -8,11 +8,10 @@ describe('baseline.json', () => {
   it('キーが measuredAt / commit / cli / hooks だけで、各階層のキーも揃っている', async () => {
     await explains('ベースラインの記録（`baseline.json`）のキーのテストです。トップレベルのキーが `measuredAt`・`commit`・`cli`・`hooks` だけで、読み込み時に例外が発生しないことを確認します。')
     // 余分なキー・欠けたキー・型違いは readBaseline が TypeError で止める。
-    const expectedKeys = givenStepSync('トップレベルのキーが measuredAt・commit・cli・hooks になっている', () => ['cli', 'commit', 'hooks', 'measuredAt'])
-    const baseline = whenStepSync('ベースラインを読む', () => readBaseline())
-    thenStepSync('読み込みで例外が発生せず、キーが期待と一致する', () => {
-      expect(() => readBaseline()).not.toThrow()
-      expect(Object.keys(baseline).toSorted(compareStrings)).toEqual(expectedKeys)
+    const load = givenStepSync('リポにベースラインの記録がある', () => readBaseline)
+    const baseline = whenStepSync('ベースラインを読む', () => load())
+    thenStepSync('例外が発生せず、トップレベルのキーが measuredAt・commit・cli・hooks だけになっている', () => {
+      expect(Object.keys(baseline).toSorted(compareStrings)).toEqual(['cli', 'commit', 'hooks', 'measuredAt'])
     })
   })
 
