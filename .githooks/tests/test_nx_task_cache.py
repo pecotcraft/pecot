@@ -38,6 +38,7 @@ import pytest
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 
 from attach import attach_json, attach_output, read_output, run_attached  # noqa: E402
+from lane_targets import excluded_lane_targets  # noqa: E402
 
 # parents[0]=tests, [1]=.githooks, [2]=リポルート。
 _REPO_ROOT = Path(__file__).resolve().parents[2]
@@ -646,8 +647,16 @@ def _project_jsons() -> list[Path]:
     return found
 
 
+_EXCLUDED_LANE_TARGETS = excluded_lane_targets()
+
+
 def _is_test_or_lint(target: str) -> bool:
-    """push / commit のチェックが実行する target（起点の test / lint と、レーンの test-* / lint-*）。"""
+    """push / commit のチェックが実行する target（起点の test / lint と、レーンの test-* / lint-*）。
+
+    nx-lanes.sh がレーンから除く target（test-cuj など）は、チェックが実行しないので含めない。
+    """
+    if target in _EXCLUDED_LANE_TARGETS:
+        return False
     return target in {"test", "lint"} or target.startswith(("test-", "lint-"))
 
 
@@ -750,7 +759,7 @@ def test_entry_targets_only_bundle_lanes(resolved_targets: dict[str, dict]) -> N
             lanes = {
                 t
                 for k, t in (s.split(":", 1) for s in resolved_targets)
-                if k == project and t.startswith(f"{target}-")
+                if k == project and t.startswith(f"{target}-") and _is_test_or_lint(t)
             }
             assert set(config.get("dependsOn", [])) == lanes, key
 
@@ -967,6 +976,10 @@ def test_runtime_commands_exit_zero_and_print_a_version(nx_bin: Path) -> None:
         "text-rules:install",
         "text-rules:build",
         "text-rules:test",
+        "pecot-workflow:test-cuj",
+        "pecot-visual:test-cuj",
+        "pecot-tools:test-cuj",
+        "pecot-coordinator:test-cuj",
     ],
 )
 def test_non_cacheable_target_says_cache_false(

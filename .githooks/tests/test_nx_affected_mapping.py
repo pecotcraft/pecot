@@ -33,6 +33,7 @@ import yaml
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 
 from attach import attach_json, attach_output, run_attached  # noqa: E402
+from lane_targets import excluded_lane_targets  # noqa: E402
 
 # parents[0]=tests, [1]=.githooks, [2]=リポルート。
 _REPO_ROOT = Path(__file__).resolve().parents[2]
@@ -54,6 +55,7 @@ _EXPECTED_PROJECTS = {
     "pecot-tools",
     "pecot-visual",
     "pecot-workflow",
+    "scenario-runs",
     "text-rules",
     "workflow-core",
 }
@@ -270,7 +272,7 @@ def _nx(nx_bin: Path, *args: str, attach: bool = True) -> str:
 
 @pytest.fixture(scope="module")
 def lane_input_files(nx_bin: Path, tmp_path_factory: pytest.TempPathFactory) -> dict[str, set[str]]:
-    """全 project の test-* レーン（`project:target`）→ そのレーンの inputs に入るファイル。"""
+    """全 project の test-* レーン（`project:target`）→ そのレーンの inputs に入るファイル。nx-lanes.sh が除く target は数えない。"""
     graph_file = tmp_path_factory.mktemp("graph") / "graph.json"
     _nx(nx_bin, "graph", f"--file={graph_file}")
     nodes = json.loads(graph_file.read_text(encoding="utf-8"))["graph"]["nodes"]
@@ -278,7 +280,7 @@ def lane_input_files(nx_bin: Path, tmp_path_factory: pytest.TempPathFactory) -> 
         f"{project}:{target}"
         for project, node in nodes.items()
         for target in node["data"]["targets"]
-        if target.startswith("test-")
+        if target.startswith("test-") and target not in excluded_lane_targets()
     ]
     attach_json("graph.json の test- のレーン", lanes)
     return {
@@ -395,6 +397,7 @@ def _lanes_reading(lane_input_files: dict[str, set[str]], changed_file: str) -> 
                     "pecot-workflow:test-hooks",
                     "pecot-workflow:test-skills",
                     "ja-writing:test-unit",
+                    "scenario-runs:test-unit",
                     "text-rules:test-unit",
                     "workflow-core:test-unit",
                 },
@@ -415,6 +418,7 @@ def _lanes_reading(lane_input_files: dict[str, set[str]], changed_file: str) -> 
                     "pecot-workflow:test-hooks",
                     "pecot-workflow:test-skills",
                     "ja-writing:test-unit",
+                    "scenario-runs:test-unit",
                     "text-rules:test-unit",
                     "workflow-core:test-unit",
                 },
@@ -442,6 +446,7 @@ def _lanes_reading(lane_input_files: dict[str, set[str]], changed_file: str) -> 
                     "pecot-workflow:test-hooks",
                     "pecot-workflow:test-skills",
                     "ja-writing:test-unit",
+                    "scenario-runs:test-unit",
                     "text-rules:test-unit",
                     "workflow-core:test-unit",
                 },
@@ -466,6 +471,7 @@ def _lanes_reading(lane_input_files: dict[str, set[str]], changed_file: str) -> 
                     "pecot-workflow:test-hooks",
                     "pecot-workflow:test-skills",
                     "ja-writing:test-unit",
+                    "scenario-runs:test-unit",
                     "text-rules:test-unit",
                     "workflow-core:test-unit",
                 },
@@ -758,6 +764,7 @@ def _graph_lane_names(nx_bin: Path, tmp_path: Path, kind: str) -> list[str]:
 
     対象は、名前が `^test(-|$)`（test の場合）か `^lint(-|$)`（lint の場合）に合う target とする。
     ただし executor が nx:noop（起点の target）の場合と、nx:run-script（package.json の scripts 由来）の場合は除く。
+    nx-lanes.sh の NX_LANE_EXCLUDED_TARGETS にある target（test-cuj など）も除く。
     """
     pattern = re.compile(r"^test(-|$)" if kind == "test" else r"^lint(-|$)")
     graph_file = tmp_path / f"graph-{kind}.json"
@@ -767,7 +774,9 @@ def _graph_lane_names(nx_bin: Path, tmp_path: Path, kind: str) -> list[str]:
         target
         for node in nodes.values()
         for target, config in node["data"]["targets"].items()
-        if pattern.match(target) and config.get("executor") not in ("nx:noop", "nx:run-script")
+        if pattern.match(target)
+        and config.get("executor") not in ("nx:noop", "nx:run-script")
+        and target not in excluded_lane_targets()
     }
     attach_json(f"graph.json の {kind} のレーン", sorted(names))
     assert names, f"{kind} のレーンが graph に無い"
@@ -1399,6 +1408,7 @@ def test_graph_lanes_read_every_workspace_package_json(
                     "pecot-visual:lint-slidev",
                     "pecot-workflow:lint-cli",
                     "ja-writing:lint",
+                    "scenario-runs:lint",
                     "text-rules:lint",
                     "workflow-core:lint",
                 },
@@ -1416,6 +1426,7 @@ def test_graph_lanes_read_every_workspace_package_json(
                     "pecot-visual:lint-slidev",
                     "pecot-workflow:lint-cli",
                     "ja-writing:lint",
+                    "scenario-runs:lint",
                     "text-rules:lint",
                     "workflow-core:lint",
                 },

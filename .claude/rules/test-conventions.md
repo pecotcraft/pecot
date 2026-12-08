@@ -126,6 +126,7 @@ def test_ini_labels_are_added_to_every_result(tmp_path: Path) -> None:
 | pytest の `test_*` 関数の docstring が無い、改行で始まる、空行を含む（同上） | `docstring（説明）が無い` など |
 | bats の `@test` の本体の最初のコマンドが `explains` でない（hook `check-bats-explains`） | `本体の最初のコマンドが explains（説明）でない` など |
 | 対象の project のテストの本体に、Given・When・Then の step がそろわない（ESLint の `test-scenario/steps`、hook `check-pytest-scenarios`・`check-bats-scenarios`） | `missing Then step` など。「シナリオの書式」の節に一覧がある |
+| CUJ のテストの `.feature` が、Scenario 1 つと Given・When・Then の step を持たない（hook `check-cuj-features`） | `found 2 scenarios; …` など。「CUJ のテストの書式」の節に一覧がある |
 
 日本語が無く、しかも句点で終わる題では、句点の文言だけが出ます。
 
@@ -243,7 +244,7 @@ CUJ は、利用者（人かエージェント）が製品の起点から始め�
 | 対象 | 起点が何であってもよい | Claude が成果物を作成するスキルだけ |
 
 CUJ のテストは Gherkin で記述します。CUJ を記述しないテストは、題と「シナリオの書式」の step で記述します。
-Gherkin の書式の節は、Epic #1071 の CUJ のテストの作業で、この規約に追加します。
+Gherkin の書式は「CUJ のテストの書式」の節にあります。
 
 ### シナリオごとのテストの選び方
 
@@ -450,6 +451,7 @@ it('Ready の Issue が 2 件あると、番号の順に並べて返す', async 
 | pytest | hook `check-pytest-scenarios`（`.githooks/pre-commit/check-pytest-scenarios.py`） | hook の先頭の `SCENARIO_PROJECTS` |
 | bats | hook `check-bats-scenarios`（`.githooks/pre-commit/check-bats-scenarios.py`） | hook の先頭の `SCENARIO_PROJECTS` |
 | レーンの結果 | step gate（`step-gate.mjs`）の規則 `scenario` | `step-gate.mjs` の `SCENARIO_PROJECTS` |
+| CUJ のテスト | hook `check-cuj-features`（`.githooks/pre-commit/check-cuj-features.mjs`）。「CUJ のテストの書式」の節 | すべての project。hook の `files` が `cuj/` の直下の `.feature` を選ぶ |
 
 - ESLint の規則と hook は、`it`・`test`・`def test_`・`@test` の本体の補助の呼び出しを数える。続けて並ぶ同じ種類の呼び出しは、1 つとして数える
 - 本体が同じファイルの関数を呼び出すだけのテスト（表を回すテストの共通の関数など）は、その関数の中の補助の呼び出しを数える
@@ -457,10 +459,10 @@ it('Ready の Issue が 2 件あると、番号の順に並べて返す', async 
 - step gate は、passed のテストのいちばん外の step の名前を見る。落ちたテストと skip は見ない
 - 規則は、テストを書き直した project から有効にする。いま有効にしている project は次のとおり
   - ESLint の規則（`scenarioStepsConfig` を読み込む eslint の設定）: text-rules・ja-writing・workflow-core・interface-spec
-    - pecot-actions・nx-release・pecot-tools・pecot-coordinator も同じ
+    - pecot-actions・nx-release・pecot-tools・pecot-coordinator・scenario-runs も同じ
   - `check-pytest-scenarios`: interface-spec
   - `check-bats-scenarios`: pecot-tools・pecot-visual
-  - step gate: ESLint の規則と同じ 8 つの project
+  - step gate: ESLint の規則と同じ 9 つの project
   - pecot-visual の bats のレーンは step gate を呼び出さない
 - ほかの project は、テストを書き直した後に、eslint の設定と `SCENARIO_PROJECTS` に加える
 
@@ -475,6 +477,51 @@ it('Ready の Issue が 2 件あると、番号の順に並べて返す', async 
 閉じない行の文言を除き、文言の後ろには `(see "シナリオの書式" in .claude/rules/test-conventions.md)` が付きます。
 閉じない行の文言は、閉じない状態が始まった行を示します。その行より後ろの `@test` は確認されません。
 hook は `error: <パス>:<行>: <題>: <文言>` の形で表示し、ESLint は規則の位置に文言を表示します。
+
+## CUJ のテストの書式
+
+CUJ のテストは、Gherkin の `.feature` に記述し、Cucumber.js で実行します。各プラグインの tests の `cuj/` に置きます。
+
+```gherkin
+Feature: w-quick
+
+  Scenario: 小さな修正を頼むと、Issue と計画のコメントが検証用のリポに作成される
+    Given 利用者がクラウドのスレッドで pecot-workflow を読み込んでいる
+    And 流す先に検証用のリポとボードを使う
+    When 利用者が次の依頼を送る
+      """
+      README の誤字を直す Issue を作って、すぐに着手してください
+      """
+    Then 検証用のリポに Issue が 1 件作成され、ボードの進行の欄が Active になる
+    And Issue に計画のコメントが投稿される
+```
+
+- 1 つのファイルに Feature と Scenario を 1 つずつ記述する。実行の記録はファイルの単位で作成する
+- When の step の doc string が、起点への入力になる。起点がスキルなら子のセッションに入力する依頼の文、利用者が打つコマンドならその行を記述する。ほかの step の文は起点に入力しない
+- Cucumber.js の設定は各プラグインの `cuj/cucumber.mjs` に置き、`format` に `allure-cucumberjs/reporter` を指定する
+- ステップ定義は Cucumber.js の `Given`・`When`・`Then` で記述し、包む層を作らない
+
+### 書式を守らない `.feature` を止める
+
+`cuj/` の直下の `.feature` は、pre-commit の hook `check-cuj-features` が止めます。本体は `.githooks/pre-commit/check-cuj-features.mjs` です。
+hook は、`@cucumber/gherkin` で読み、Cucumber.js が実行する単位（pickle）で判定します。
+
+- `Background` の step は、Scenario の step の前に並べて数える。`Rule` の中の `Background` も同じ
+- `And`・`But` の step は、直前の step と同じ種類として数える
+- `Scenario Outline` は、`Examples` の行ごとに Scenario 1 つと数える
+
+| 起きること | 出る文言 |
+|---|---|
+| Gherkin として読めない | `cannot parse: …` |
+| Feature が無い | `no Feature` |
+| Scenario が 1 つでない。`Examples` が 2 行以上ある場合も含む | `found 2 scenarios; write exactly 1 Scenario (each Examples row of a Scenario Outline counts as one)` |
+| 3 種類のうち欠けた step がある | `missing Given step`・`missing When and Then steps` など |
+| 順序が違う | `steps out of order: Given, Then, When; expected Given, When, Then` |
+| 種類の決まらない step がある（`*` の step、Scenario の先頭の `And`・`But`） | `step '* …' has no Given, When or Then kind` |
+| When の step に doc string が無い | `When step 'When …' has no doc string` |
+
+文言の後ろには `(see "CUJ のテストの書式" in .claude/rules/test-conventions.md)` が付きます。
+hook は `error: <パス>:<行>: <文言>` の形で表示します。
 
 ## テストから bash を呼ぶ
 

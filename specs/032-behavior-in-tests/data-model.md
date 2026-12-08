@@ -140,11 +140,18 @@ CUJ のテストと eval の実行の記録は次の JSON にする。
 
 | 取得元 | 記録するファイル |
 |---|---|
+| シナリオ | CUJ のテストの `.feature`・`libs/scenario-runs/src/cucumber/` の下・そのプラグインの tests の `cuj/steps/` の下。シナリオとステップ定義を書き換えたときに、再実行の対象に選ぶ |
 | 起動のとき | プラグインの manifest（`.claude-plugin/plugin.json`）・すべての `SKILL.md`・`hooks/` と `agents/` の下のファイル・`.mcp.json`。これらは tool の呼び出しが無くても子のセッションに読み込まれる |
 | `Read` の tool の呼び出し | 呼び出しの `file_path` のうち、作業ツリーのプラグインの写しの中にあるもの。写しのパスをリポのパスに戻して記録する |
 | `Skill` の tool の呼び出し | 呼び出したスキルのディレクトリの下のすべてのファイル |
-| MCP のツールの呼び出し | そのサーバを持つ nx project の build の入力（`production` と依存先の `^production`）に含まれるファイルと、`cli/templates/` の下のファイル。nx の project graph から求める。同梱するライブラリ（`libs/workflow-core`・`libs/text-rules`）は `^production` から入る。`cli/templates/` は `production` が除く `*.md` なので、別に加える |
-| 利用者が打つコマンド | そのコマンドを持つ nx project のファイル。求め方は MCP のツールと同じ |
+| MCP のツールの呼び出し | そのサーバを持つ nx project の build の入力（`production` と依存先の `^production`）に含まれるファイルと、`cli/templates/` の下のファイル。`nx show target inputs <project>:build-cli --json` の `files` で求め、`sharedGlobals` のファイルも含める。同梱するライブラリ（`libs/workflow-core`・`libs/text-rules`）は `^production` から入る。`cli/templates/` は `production` が除く `*.md` なので、別に加える |
+| 利用者が打つコマンド | 先頭の語を `package.json` の `bin` で宣言した nx project のファイル。求め方は MCP のツールと同じ |
+
+次の場合は、`read_files.known` を `false` にする。
+
+- `stream-json` に `system` の `init` か `result` が無い
+- 写しの中のファイルを `Bash`・`Grep`・`Glob` で読み込んだ
+- pecot のサーバかコマンドを build する target を決められない
 
 リリース版のテストレポートを作成するとき、CUJ のテストと eval の記録を Allure の結果のファイル（`*-result.json`）に変換する。
 

@@ -39,6 +39,17 @@
         "description": "CI と manual の stage の nx-affected-tests が起動する起点の target。レーン（test-*）はそれぞれの inputs でキャッシュされ、入力の変わったレーンだけが実行される。"
       }
     },
+    "test-cuj": {
+      "executor": "nx:run-commands",
+      "cache": false,
+      "dependsOn": ["install", "build-cli"],
+      "metadata": {
+        "description": "CUJ のテストを Cucumber.js で実行し、記録を tests の cuj/runs/ に書く。再実行の選択で選んだものだけを実行し、--all で全件を実行する。モデルの出力は同じ入力でも変わるので、キャッシュしない。CI と test の全量実行では動かさない。"
+      },
+      "options": {
+        "command": "node libs/scenario-runs/bin/test-cuj.mjs --project pecot-tools"
+      }
+    },
     "test-cli": {
       "executor": "nx:run-commands",
       "inputs": [
