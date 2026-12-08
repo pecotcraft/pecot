@@ -70,18 +70,20 @@ _finish() { # <status> <題> <理由>
     step_names=()
 }
 
-# 各 step は次の step の開始かテストの終わりまで。テストが failed・broken なら最後の step を同じ状態にする。
+# 各 step は次の step の開始かテストの終わりまで。テストが failed・broken なら最後の step を同じ状態にし、_flush の理由と trace を付ける。
 _steps_json() {
-    local count="${#pending_step_starts[@]}" i stop status json=""
+    local count="${#pending_step_starts[@]}" i stop status reason json=""
     for ((i = 0; i < count; i++)); do
         stop="$pending_stop"
         status=passed
+        reason=()
         if [ "$((i + 1))" -lt "$count" ]; then
             stop="${pending_step_starts[i + 1]}"
         elif [ "$pending_status" = failed ] || [ "$pending_status" = broken ]; then
             status="$pending_status"
+            reason=("$message" "$trace")
         fi
-        json+="${json:+,}$(allure_result_step "${pending_step_names[i]}" "$status" "${pending_step_starts[i]}" "$stop")"
+        json+="${json:+,}$(allure_result_step "${pending_step_names[i]}" "$status" "${pending_step_starts[i]}" "$stop" "${reason[@]}")"
     done
     printf '%s' "$json"
 }

@@ -137,9 +137,17 @@ allure_result_attachment() {
     printf '{"name":%s,"source":%s,"type":%s}' "$(allure_result_json "$1")" "$(allure_result_json "$2")" "$(allure_result_json "$3")"
 }
 
-# allure_result_step <名前> <status> <start> <stop>: 結果の steps に入れる 1 件の JSON を印字する。
+# allure_result_step <名前> <status> <start> <stop> [<理由> <trace>]: 結果の steps に入れる 1 件の JSON を印字する。
 allure_result_step() {
-    printf '{"name":%s,"status":"%s","stage":"finished","start":%s,"stop":%s,"steps":[]}' "$(allure_result_json "$1")" "$2" "$3" "$4"
+    local details=""
+    if [ -n "${5:-}" ]; then
+        details="\"message\":$(allure_result_json "$5")"
+    fi
+    if [ -n "${6:-}" ]; then
+        details="${details:+$details,}\"trace\":$(allure_result_json "$6")"
+    fi
+    printf '{"name":%s,"status":"%s","stage":"finished","statusDetails":{%s},"start":%s,"stop":%s,"steps":[]}' \
+        "$(allure_result_json "$1")" "$2" "$details" "$3" "$4"
 }
 
 # allure_result_split <report の行のファイル> <結果のディレクトリ>: `{"uuid":"…"` で始まる行を、uuid ごとの結果のファイルに書く。

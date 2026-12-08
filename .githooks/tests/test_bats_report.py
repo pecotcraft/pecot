@@ -576,10 +576,10 @@ def test_step_times(tmp_path: Path) -> None:
 
 
 @allure.title(
-    "Then の step で失敗した @test は、最後の step を failed にし、前の step を passed にする"
+    "Then の step で失敗した @test は、最後の step を failed にして失敗の理由を付け、前の step を passed にする"
 )
 def test_failed_test_fails_last_step(tmp_path: Path) -> None:
-    """`then_step` の後の `assert_equal` で失敗する `@test` のテストです。テストが failed になり、最後の Then の step が failed、前の Given と When の step が passed になることを確認します。"""
+    """`then_step` の後の `assert_equal` で失敗する `@test` のテストです。テストが failed になり、最後の Then の step が failed、前の Given と When の step が passed になることを確認します。失敗の理由と trace は、テストと同じものを最後の step にも付けます。"""
     test = _write_test(
         tmp_path / "suite",
         _case("失敗", 'explains "失敗する場面のテストです。"', *_SCENARIO, 'assert_equal "a" "b"'),
@@ -595,6 +595,12 @@ def test_failed_test_fails_last_step(tmp_path: Path) -> None:
             ("When: 操作", "passed"),
             ("Then: 結果", "failed"),
         ]
+        details = result["statusDetails"]
+        assert result["steps"][-1]["statusDetails"] == {
+            "message": details["message"],
+            "trace": details["trace"],
+        }
+        assert result["steps"][0]["statusDetails"] == {}
 
 
 @allure.title("時間の上限で打ち切られた @test は、最後の step を broken にする")
