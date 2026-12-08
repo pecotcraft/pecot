@@ -31,35 +31,35 @@
 
 ### テスト
 
-- [ ] T001 [P] [US1] `givenStep`・`whenStep`・`thenStep` と同期の版が、名前の先頭に `Given:`・`When:`・`Then:` と空白 1 つを付与した step を作成すること、reporter の無い所で本体だけを呼び出すことのテストを `libs/interface-spec/tests/step.test.ts` に追加する
-- [ ] T002 [P] [US1] ESLint の規則 `test-scenario/steps` の RuleTester のテストを `libs/interface-spec/tests/eslint-scenario-steps.test.ts` に作成する。
+- [x] T001 [P] [US1] `givenStep`・`whenStep`・`thenStep` と同期の版が、名前の先頭に `Given:`・`When:`・`Then:` と空白 1 つを付与した step を作成すること、reporter の無い所で本体だけを呼び出すことのテストを `libs/interface-spec/tests/step.test.ts` に追加する
+- [x] T002 [P] [US1] ESLint の規則 `test-scenario/steps` の RuleTester のテストを `libs/interface-spec/tests/eslint-scenario-steps.test.ts` に作成する。
       3 種類がそろったテスト・1 種類が欠けたテスト・順序の違うテスト・Then の後に When を再び配置したテスト・同じファイルの補助の関数を呼び出す表のテスト・補助の関数を同じファイルで読めないテストのケースを含める
-- [ ] T003 [P] [US1] pytest の `given_step`・`when_step`・`then_step` が、目印を付与した `allure.step` を作成するテストを `.githooks/tests/test_report_pytest_scenario.py` に作成する
-- [ ] T004 [P] [US1] bats の `given_step`・`when_step`・`then_step` の出力を formatter が step に変換し、失敗したテストでは最後に開始した step を失敗にするテストを `.githooks/tests/test_bats_report.py` に追加する
-- [ ] T005 [P] [US1] `check-pytest-scenarios.py` のテストを `.githooks/tests/test_check_pytest_scenarios.py` に作成する。ケースは T002 と同じ観点にする
-- [ ] T006 [P] [US1] `check-bats-scenarios.py` のテストを `.githooks/tests/test_check_bats_scenarios.py` に作成する。ケースは T002 と同じ観点にする
-- [ ] T007 [P] [US1] Allure の quality gate に、Given・When・Then の 3 種類の step が無い passed のテストを検出する規則を追加したときのテストを、今の `step-gate.mjs` のテストと同じ場所に追加する。検査を有効にした project の結果だけを対象にするケースを含める
+- [x] T003 [P] [US1] pytest の `given_step`・`when_step`・`then_step` が、目印を付与した `allure.step` を作成するテストを `.githooks/tests/test_report_pytest_scenario.py` に作成する
+- [x] T004 [P] [US1] bats の `given_step`・`when_step`・`then_step` の出力を formatter が step に変換し、失敗したテストでは最後に開始した step を失敗にするテストを `.githooks/tests/test_bats_report.py` に追加する
+- [x] T005 [P] [US1] `check-pytest-scenarios.py` のテストを `.githooks/tests/test_check_pytest_scenarios.py` に作成する。ケースは T002 と同じ観点にする
+- [x] T006 [P] [US1] `check-bats-scenarios.py` のテストを `.githooks/tests/test_check_bats_scenarios.py` に作成する。ケースは T002 と同じ観点にする
+- [x] T007 [P] [US1] Allure の quality gate に、Given・When・Then の 3 種類の step が無い passed のテストを検出する規則を追加したときのテストを、今の `step-gate.mjs` のテストと同じ場所に追加する。検査を有効にした project の結果だけを対象にするケースを含める
 
 ### 実装
 
-- [ ] T008 [US1] `libs/interface-spec/src/vitest/step.ts` に `givenStep`・`whenStep`・`thenStep`・`givenStepSync`・`whenStepSync`・`thenStepSync` を追加する。
+- [x] T008 [US1] `libs/interface-spec/src/vitest/step.ts` に `givenStep`・`whenStep`・`thenStep`・`givenStepSync`・`whenStepSync`・`thenStepSync` を追加する。
       `then` の名前は使わない（ES のモジュールの `then` の export が import の結果を thenable にするため）
-- [ ] T009 [US1] `libs/interface-spec/src/eslint/scenario-steps.ts` に規則 `test-scenario/steps` を作成し、`table-key.ts` と同じ形で config を export する
-- [ ] T010 [P] [US1] `.githooks/scripts/test_report/pytest/scenario.py` に `given_step`・`when_step`・`then_step` を作成し、`.githooks/tests/conftest.py` と `libs/interface-spec/docs/tests/conftest.py` から読み込む
-- [ ] T011 [P] [US1] `.githooks/scripts/test_report/bats/pecot-bats/load.bash` に `given_step`・`when_step`・`then_step` を追加し、
+- [x] T009 [US1] `libs/interface-spec/src/eslint/scenario-steps.ts` に規則 `test-scenario/steps` を作成し、`table-key.ts` と同じ形で config を export する
+- [x] T010 [P] [US1] `.githooks/scripts/test_report/pytest/scenario.py` に `given_step`・`when_step`・`then_step` を作成し、`.githooks/tests/conftest.py` と `libs/interface-spec/docs/tests/conftest.py` から読み込む
+- [x] T011 [P] [US1] `.githooks/scripts/test_report/bats/pecot-bats/load.bash` に `given_step`・`when_step`・`then_step` を追加し、
       `.githooks/scripts/test_report/bats/allure-formatter.sh` の `bats_tap_stream_comment` で `pecot-step:` で始まる行を step に変換する
-- [ ] T012 [P] [US1] `.githooks/pre-commit/check-pytest-scenarios.py` と `.githooks/pre-commit/check-bats-scenarios.py` を、`check-pytest-titles.py`・`check-bats-explains.py` と同じ形で作成する。
+- [x] T012 [P] [US1] `.githooks/pre-commit/check-pytest-scenarios.py` と `.githooks/pre-commit/check-bats-scenarios.py` を、`check-pytest-titles.py`・`check-bats-explains.py` と同じ形で作成する。
       対象の project はファイルの先頭の一覧で決め、Phase 1 では空にする
-- [ ] T013 [US1] `.pre-commit-config.yaml` に `check-pytest-scenarios` と `check-bats-scenarios` を、`check-pytest-titles`・`check-bats-explains` の隣に追加する
-- [ ] T014 [US1] `.githooks/scripts/test_report/step-gate.mjs` に、Given・When・Then の 3 種類の step が無い passed のテストを検出する規則を追加する。対象の project は T012 と同じく一覧で決め、Phase 1 では空にする
-- [ ] T015 [US1] `.claude/rules/test-conventions.md` に「テストの分け方」の節と「シナリオの書式」の節を追加する。
+- [x] T013 [US1] `.pre-commit-config.yaml` に `check-pytest-scenarios` と `check-bats-scenarios` を、`check-pytest-titles`・`check-bats-explains` の隣に追加する
+- [x] T014 [US1] `.githooks/scripts/test_report/step-gate.mjs` に、Given・When・Then の 3 種類の step が無い passed のテストを検出する規則を追加する。対象の project は T012 と同じく一覧で決め、Phase 1 では空にする
+- [x] T015 [US1] `.claude/rules/test-conventions.md` に「テストの分け方」の節と「シナリオの書式」の節を追加する。
       「テストの分け方」は [data-model.md](data-model.md) の同じ節（合否を決めるもので分ける自動テスト・eval と、今の「テストの層」の節の unit・integration・e2e）を、出典と一緒に写し、手動テストを設けないこと（FR-031）を記載する。
       step の名前の形式・順序・入れ子の step・補助の一覧・検査の一覧を [contracts/scenario-format.md](contracts/scenario-format.md) から写し、research の R1 のとおり step の目印はこのリポ独自の決まりであることと、
       CUJ のテストは Gherkin で記述すること（書式の節は Phase 9 で追加する）を記載する
-- [ ] T016 [US1] `.specify/memory/constitution.md` の原則 III を、合意したシナリオを記述したテストを先に記述し、失敗を確かめてから実装する順序に改める。利用者の承認はシナリオの合意で行う。
+- [x] T016 [US1] `.specify/memory/constitution.md` の原則 III を、合意したシナリオを記述したテストを先に記述し、失敗を確かめてから実装する順序に改める。利用者の承認はシナリオの合意で行う。
       原則 IX の「変更は、計画の CUJ で実際のスキル・MCP ツール・コマンドを動かして確かめる」を、[data-model.md](data-model.md) の「シナリオごとのテストの選び方」で選んだテストで確かめる決まりに改める。版を 6.0.0 にし、先頭の Sync Impact Report を書き直す。
       `.specify/templates/` と `CLAUDE.md` の更新の要否も Sync Impact Report に記載する
-- [ ] T017 [US1] [quickstart.md](quickstart.md) の「1. シナリオの書式」の確認を手元で実行し、結果を PR の Verified に記載する
+- [x] T017 [US1] [quickstart.md](quickstart.md) の「1. シナリオの書式」の確認を手元で実行し、結果を PR の Verified に記載する
 
 ---
 

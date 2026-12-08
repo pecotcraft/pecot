@@ -52,7 +52,7 @@ for file in "$@"; do
         rel="$(allure_result_relpath "$file" "$ROOT")"
         allure_result_write "$RESULTS" "$rel" bats broken "読み込む" \
             "bats がテストを読み込めず、終了コード $rc で終わった" "$start" "$(allure_result_now_ms)" "" \
-            "$(tail -n 20 "$work/stderr" 2> /dev/null)" "$(allure_result_layer "$rel" "$ROOT")" "" ""
+            "$(tail -n 20 "$work/stderr" 2> /dev/null)" "$(allure_result_layer "$rel" "$ROOT")" "" "" ""
     fi
     while IFS= read -r line; do
         missing+=("${line#missing-description: }")

@@ -43,6 +43,10 @@ uv pip install --quiet --python "$VENV_DIR/bin/python" "gitlint==$GITLINT_VERSIO
 # そのため cwd を / にして呼ぶ。パスは絶対パスで渡す。
 REPO_ROOT="$PWD"
 ( cd / && npx --yes pyright@1.1.410 --pythonpath "$REPO_ROOT/$VENV_DIR/bin/python" --project "$REPO_ROOT/.githooks/gitlint" )
-# pages_site と test_report は標準ライブラリだけを使うので、venv を渡さない。
+# pages_site は標準ライブラリだけを使うので、venv を渡さない。
 ( cd / && npx --yes pyright@1.1.410 --project "$REPO_ROOT/.githooks/scripts/pages_site" )
-( cd / && npx --yes pyright@1.1.410 --project "$REPO_ROOT/.githooks/scripts/test_report" )
+# test_report/pytest/scenario.py は allure を読むので、tests/run.sh と同じ版の allure-pytest の venv を渡す。
+REPORT_VENV_DIR=".githooks/scripts/.venv"
+uv venv "$REPORT_VENV_DIR" --quiet --allow-existing --python 3.12
+uv pip install --quiet --python "$REPORT_VENV_DIR/bin/python" "allure-pytest==2.16.2"
+( cd / && npx --yes pyright@1.1.410 --pythonpath "$REPO_ROOT/$REPORT_VENV_DIR/bin/python" --project "$REPO_ROOT/.githooks/scripts/test_report" )

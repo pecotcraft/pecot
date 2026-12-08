@@ -26,3 +26,34 @@ export async function stepInTest<T>(name: string, body: () => T | PromiseLike<T>
 export function stepSyncInTest<T>(name: string, body: () => T): T {
   return TestRunner.getCurrentTest() === undefined ? body() : stepSync(name, body)
 }
+
+// シナリオの書式の step（.claude/rules/test-conventions.md）。`then` という名前の export は、module を thenable にするので作らない。
+type Marker = 'Given' | 'When' | 'Then'
+
+function marked(marker: Marker, name: string): string {
+  return `${marker}: ${name}`
+}
+
+export async function givenStep<T>(name: string, body: () => T | PromiseLike<T>): Promise<T> {
+  return await step(marked('Given', name), body)
+}
+
+export async function whenStep<T>(name: string, body: () => T | PromiseLike<T>): Promise<T> {
+  return await step(marked('When', name), body)
+}
+
+export async function thenStep<T>(name: string, body: () => T | PromiseLike<T>): Promise<T> {
+  return await step(marked('Then', name), body)
+}
+
+export function givenStepSync<T>(name: string, body: () => T): T {
+  return stepSync(marked('Given', name), body)
+}
+
+export function whenStepSync<T>(name: string, body: () => T): T {
+  return stepSync(marked('When', name), body)
+}
+
+export function thenStepSync<T>(name: string, body: () => T): T {
+  return stepSync(marked('Then', name), body)
+}
