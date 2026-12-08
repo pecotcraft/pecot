@@ -173,4 +173,5 @@ Verified の先頭に、シナリオごとの節を配置する（FR-014）。
 
 ## cuj-run.md
 
-`plugins/pecot-workflow/skills/w-help/references/cuj-run.md` は、CUJ を計画の手順から実行する形から、計画の Scenarios の CUJ を、利用者のリポのテストの道具で起点から実行する形に変更する。このリポの `test-cuj` の仕組みは前提にしない（FR-034）。プラグインの写し方と evidence の残し方の節は残す。
+`plugins/pecot-workflow/skills/w-help/references/cuj-run.md` は、CUJ を計画の手順から実行する形から、計画の Scenarios の CUJ を、利用者のリポのテストの道具で起点から実行する形に変更する。このリポの `test-cuj` の仕組みは前提にしない（FR-034）。
+プラグインの写し方と evidence の残し方の節は残す。

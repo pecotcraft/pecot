@@ -35,7 +35,7 @@ export function whenStepSync<T>(name: string, body: () => T): T
 export function thenStepSync<T>(name: string, body: () => T): T
 ```
 
-- `name` には目印を含めない。補助が `Given: ` などを付与して `step`・`stepSync` を呼び出す
+- `name` には目印を含めない。補助が `Given:` などの目印を付与して `step`・`stepSync` を呼び出す
 - Allure の reporter の無い所では、今の `step` と同じく本体を呼び出すだけにする
 
 ### pytest（`.githooks/scripts/test_report/pytest/scenario.py`）
@@ -58,7 +58,7 @@ then_step "<名前>"
 ```
 
 - 呼び出すと、nx のレーンの中でだけ fd 3 に `# pecot-step: Given: <名前>` の形で書く。次の目印か、テストの終わりまでを 1 つの step にする
-- formatter（`allure-formatter.sh`）は、`pecot-step: ` の行を step にし、テストが失敗したときは最後に開始した step を失敗にする
+- formatter（`allure-formatter.sh`）は、`pecot-step:` で始まる行を step にし、テストが失敗したときは最後に開始した step を失敗にする
 
 ## 検査
 

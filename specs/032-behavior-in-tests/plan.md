@@ -8,17 +8,22 @@
 
 この Epic は次の 5 つの塊で進める。調査の結果と判断の理由は [research.md](research.md) に記載した。
 
-1. **シナリオの書式**: テストの範囲で書式を分ける。CUJ のテストは Gherkin の `.feature` に記述し、ほかのテストは題を今の規約のまま 1 文で書き、本体を `Given:`・`When:`・`Then:` の 3 つの Allure の step に分ける。補助を `libs/interface-spec` と pytest・bats の共通の場所に追加し、commit の前の検証で書式の抜けを検出する（R1〜R3）
+1. **シナリオの書式**: テストの範囲で書式を分ける。CUJ のテストは Gherkin の `.feature` に記述し、ほかのテストは題を今の規約のまま 1 文で書き、本体を `Given:`・`When:`・`Then:` の 3 つの Allure の step に分ける。
+   補助を `libs/interface-spec` と pytest・bats の共通の場所に追加し、commit の前の検証で書式の抜けを検出する（R1〜R3）
 2. **既存のテストの書き直し**: vitest 約 8,000 件・pytest 約 1,200 件・bats 約 320 件を、振る舞いを変えずにシナリオの書式に書き直す。project ごとに、書き直しの前と後のテストの題と合否が同じことを確かめる
-3. **発見とテストファーストの手順**: w-active と w-quick に、計画の前にシナリオの案を提示して合意を得る Step と、テストを最初に commit する Step を追加する。計画と PR のテンプレートを変更し、憲章の原則 III をテストから始める順序に改め、原則 IX の CUJ の決まりをシナリオごとのテストの選び方に合わせる。利用者に配布するのはこの塊だけにする（R9）
-4. **CUJ のテストと eval**: CUJ を各プラグインの `tests/cuj/` に `.feature` として記述し、Cucumber.js のステップ定義から子の `claude -p` を起動して実行する。eval は `claude plugin eval` の形式で `tests/evals/` に記述する。どちらも CI のレーンにせず、nx の `test-cuj`・`test-eval` で実行する（R4〜R6）
+3. **発見とテストファーストの手順**: w-active と w-quick に、計画の前にシナリオの案を提示して合意を得る Step と、テストを最初に commit する Step を追加する。計画と PR のテンプレートを変更し、憲章の原則 III をテストから始める順序に改め、原則 IX の CUJ の決まりをシナリオごとのテストの選び方に合わせる。
+   利用者に配布するのはこの塊だけにする（R9）
+4. **CUJ のテストと eval**: CUJ を各プラグインの `tests/cuj/` に `.feature` として記述し、Cucumber.js のステップ定義から子の `claude -p` を起動して実行する。eval は `claude plugin eval` の形式で `tests/evals/` に記述する。
+   どちらも CI のレーンにせず、nx の `test-cuj`・`test-eval` で実行する（R4〜R6）
 5. **実行の記録とリリース**: 実行の記録をリポに commit し、読み込まれたファイルの blob の SHA で再実行するシナリオを選ぶ。CUJ のテストと eval の記録を、リリース版のテストレポートに自動テストと並べて表示する。手動テストは設けず、今目視で確認している項目は自動テストか eval に置き換える（R7・R8・FR-031）
 
 ## Technical Context
 
 **Language/Version**: TypeScript（vitest の補助・ESLint の規則・`libs/scenario-runs`）、Python（pytest の補助・commit の前の検査・テストレポートの作成）、Bash（bats の補助と formatter）、Markdown（スキル・テンプレート・eval のケース）、JSON（実行の記録）
 
-**Primary Dependencies**: Cucumber.js（`@cucumber/cucumber`）と `allure-cucumberjs`（CUJ のテスト。新しく追加する）、`@cucumber/gherkin`（`.feature` の検査）、vitest と `allure-vitest`・`allure-js-commons`（今の版）、`allure-pytest`、bats と今の Allure の formatter（`.githooks/scripts/test_report/bats/allure-formatter.sh`）、ESLint（今の `test-title` の規則と同じ置き場所）、Claude Code の CLI（`claude -p --plugin-dir --output-format stream-json`・`claude plugin eval`）、git（blob の SHA）、Allure Report（今のテストレポート）。`allure-cucumberjs` の版は `allure-js-commons` と揃える
+**Primary Dependencies**: Cucumber.js（`@cucumber/cucumber`）と `allure-cucumberjs`（CUJ のテスト。新しく追加する）、`@cucumber/gherkin`（`.feature` の検査）、vitest と `allure-vitest`・`allure-js-commons`（今の版）、
+`allure-pytest`、bats と今の Allure の formatter（`.githooks/scripts/test_report/bats/allure-formatter.sh`）、ESLint（今の `test-title` の規則と同じ置き場所）、
+Claude Code の CLI（`claude -p --plugin-dir --output-format stream-json`・`claude plugin eval`）、git（blob の SHA）、Allure Report（今のテストレポート）。`allure-cucumberjs` の版は `allure-js-commons` と揃える
 
 **Storage**: リポに commit するファイルだけを使う。CUJ のテストと eval の実行の記録は `tests/cuj/runs/`・`tests/evals/runs/` に JSON で保存する（[data-model.md](data-model.md)）
 
@@ -30,9 +35,12 @@
 
 **Performance Goals**: SC-006（リリースの前の再実行が、全数の実行より短い）。CUJ のテストは 1 本に数分を要する前提で、選択によって実行の本数を減らす
 
-**Constraints**: 書き直しで振る舞いを変えない（FR-005）。CUJ のテストの起点には When の doc string だけを入力する（FR-018）。外への書き込みは検証用のリポとボードだけ（FR-019）。eval は `claude plugin eval` の形式に従う（FR-026）。配布物の変更は発見とテストファーストの手順だけ（FR-034）。`test-cuj`・`test-eval` は CI のレーンと `test` の全量実行の起点に含めない。ルート直下のディレクトリを増やさない
+**Constraints**: 書き直しで振る舞いを変えない（FR-005）。CUJ のテストの起点には When の doc string だけを入力する（FR-018）。外への書き込みは検証用のリポとボードだけ（FR-019）。eval は `claude plugin eval` の形式に従う（FR-026）。配布物の変更は発見とテストファーストの手順だけ（FR-034）。
+`test-cuj`・`test-eval` は CI のレーンと `test` の全量実行の起点に含めない。ルート直下のディレクトリを増やさない
 
-**Scale/Scope**: シナリオの書式に書き直すテストは、vitest が約 8,076 件（pecot-visual 3,033・workflow-core 1,835・pecot-workflow 1,740・pecot-tools 437・actions 313・interface-spec 277・text-rules 214・`.nx` 71・ja-writing 67・pecot-coordinator 32）、pytest が約 1,217 件（`.githooks` 1,166・interface-spec 51）、bats が約 321 件（pecot-visual 241・pecot-workflow 30・pecot-tools 30・`.githooks` 20）。eval は pecot-workflow のスキルの 3 つ以上（SC-005）
+**Scale/Scope**: シナリオの書式に書き直すテストは、
+vitest が約 8,076 件（pecot-visual 3,033・workflow-core 1,835・pecot-workflow 1,740・pecot-tools 437・actions 313・interface-spec 277・text-rules 214・`.nx` 71・ja-writing 67・pecot-coordinator 32）、
+pytest が約 1,217 件（`.githooks` 1,166・interface-spec 51）、bats が約 321 件（pecot-visual 241・pecot-workflow 30・pecot-tools 30・`.githooks` 20）。eval は pecot-workflow のスキルの 3 つ以上（SC-005）
 
 ## Constitution Check
 

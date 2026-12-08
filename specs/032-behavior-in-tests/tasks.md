@@ -31,8 +31,9 @@
 
 ### テスト
 
-- [ ] T001 [P] [US1] `givenStep`・`whenStep`・`thenStep` と同期の版が、名前の先頭に `Given: `・`When: `・`Then: ` を付与した step を作成すること、reporter の無い所で本体だけを呼び出すことのテストを `libs/interface-spec/tests/step.test.ts` に追加する
-- [ ] T002 [P] [US1] ESLint の規則 `test-scenario/steps` の RuleTester のテストを `libs/interface-spec/tests/eslint-scenario-steps.test.ts` に作成する。3 種類がそろったテスト・1 種類が欠けたテスト・順序の違うテスト・Then の後に When を再び配置したテスト・同じファイルの補助の関数を呼び出す表のテスト・補助の関数を同じファイルで読めないテストのケースを含める
+- [ ] T001 [P] [US1] `givenStep`・`whenStep`・`thenStep` と同期の版が、名前の先頭に `Given:`・`When:`・`Then:` と空白 1 つを付与した step を作成すること、reporter の無い所で本体だけを呼び出すことのテストを `libs/interface-spec/tests/step.test.ts` に追加する
+- [ ] T002 [P] [US1] ESLint の規則 `test-scenario/steps` の RuleTester のテストを `libs/interface-spec/tests/eslint-scenario-steps.test.ts` に作成する。
+      3 種類がそろったテスト・1 種類が欠けたテスト・順序の違うテスト・Then の後に When を再び配置したテスト・同じファイルの補助の関数を呼び出す表のテスト・補助の関数を同じファイルで読めないテストのケースを含める
 - [ ] T003 [P] [US1] pytest の `given_step`・`when_step`・`then_step` が、目印を付与した `allure.step` を作成するテストを `.githooks/tests/test_report_pytest_scenario.py` に作成する
 - [ ] T004 [P] [US1] bats の `given_step`・`when_step`・`then_step` の出力を formatter が step に変換し、失敗したテストでは最後に開始した step を失敗にするテストを `.githooks/tests/test_bats_report.py` に追加する
 - [ ] T005 [P] [US1] `check-pytest-scenarios.py` のテストを `.githooks/tests/test_check_pytest_scenarios.py` に作成する。ケースは T002 と同じ観点にする
@@ -41,15 +42,23 @@
 
 ### 実装
 
-- [ ] T008 [US1] `libs/interface-spec/src/vitest/step.ts` に `givenStep`・`whenStep`・`thenStep`・`givenStepSync`・`whenStepSync`・`thenStepSync` を追加する。`then` の名前は使わない（ES のモジュールの `then` の export が import の結果を thenable にするため）
+- [ ] T008 [US1] `libs/interface-spec/src/vitest/step.ts` に `givenStep`・`whenStep`・`thenStep`・`givenStepSync`・`whenStepSync`・`thenStepSync` を追加する。
+      `then` の名前は使わない（ES のモジュールの `then` の export が import の結果を thenable にするため）
 - [ ] T009 [US1] `libs/interface-spec/src/eslint/scenario-steps.ts` に規則 `test-scenario/steps` を作成し、`table-key.ts` と同じ形で config を export する
 - [ ] T010 [P] [US1] `.githooks/scripts/test_report/pytest/scenario.py` に `given_step`・`when_step`・`then_step` を作成し、`.githooks/tests/conftest.py` と `libs/interface-spec/docs/tests/conftest.py` から読み込む
-- [ ] T011 [P] [US1] `.githooks/scripts/test_report/bats/pecot-bats/load.bash` に `given_step`・`when_step`・`then_step` を追加し、`.githooks/scripts/test_report/bats/allure-formatter.sh` の `bats_tap_stream_comment` で `pecot-step: ` の行を step に変換する
-- [ ] T012 [P] [US1] `.githooks/pre-commit/check-pytest-scenarios.py` と `.githooks/pre-commit/check-bats-scenarios.py` を、`check-pytest-titles.py`・`check-bats-explains.py` と同じ形で作成する。対象の project はファイルの先頭の一覧で決め、Phase 1 では空にする
+- [ ] T011 [P] [US1] `.githooks/scripts/test_report/bats/pecot-bats/load.bash` に `given_step`・`when_step`・`then_step` を追加し、
+      `.githooks/scripts/test_report/bats/allure-formatter.sh` の `bats_tap_stream_comment` で `pecot-step:` で始まる行を step に変換する
+- [ ] T012 [P] [US1] `.githooks/pre-commit/check-pytest-scenarios.py` と `.githooks/pre-commit/check-bats-scenarios.py` を、`check-pytest-titles.py`・`check-bats-explains.py` と同じ形で作成する。
+      対象の project はファイルの先頭の一覧で決め、Phase 1 では空にする
 - [ ] T013 [US1] `.pre-commit-config.yaml` に `check-pytest-scenarios` と `check-bats-scenarios` を、`check-pytest-titles`・`check-bats-explains` の隣に追加する
 - [ ] T014 [US1] `.githooks/scripts/test_report/step-gate.mjs` に、Given・When・Then の 3 種類の step が無い passed のテストを検出する規則を追加する。対象の project は T012 と同じく一覧で決め、Phase 1 では空にする
-- [ ] T015 [US1] `.claude/rules/test-conventions.md` に「テストの分け方」の節と「シナリオの書式」の節を追加する。「テストの分け方」は [data-model.md](data-model.md) の同じ節（合否を決めるもので分ける自動テスト・eval と、今の「テストの層」の節の unit・integration・e2e）を、出典と一緒に写し、手動テストを設けないこと（FR-031）を記載する。step の名前の形式・順序・入れ子の step・補助の一覧・検査の一覧を [contracts/scenario-format.md](contracts/scenario-format.md) から写し、research の R1 のとおり step の目印はこのリポ独自の決まりであることと、CUJ のテストは Gherkin で記述すること（書式の節は Phase 9 で追加する）を記載する
-- [ ] T016 [US1] `.specify/memory/constitution.md` の原則 III を、合意したシナリオを記述したテストを先に記述し、失敗を確かめてから実装する順序に改める。利用者の承認はシナリオの合意で行う。原則 IX の「変更は、計画の CUJ で実際のスキル・MCP ツール・コマンドを動かして確かめる」を、[data-model.md](data-model.md) の「シナリオごとのテストの選び方」で選んだテストで確かめる決まりに改める。版を 6.0.0 にし、先頭の Sync Impact Report を書き直す。`.specify/templates/` と `CLAUDE.md` の更新の要否も Sync Impact Report に記載する
+- [ ] T015 [US1] `.claude/rules/test-conventions.md` に「テストの分け方」の節と「シナリオの書式」の節を追加する。
+      「テストの分け方」は [data-model.md](data-model.md) の同じ節（合否を決めるもので分ける自動テスト・eval と、今の「テストの層」の節の unit・integration・e2e）を、出典と一緒に写し、手動テストを設けないこと（FR-031）を記載する。
+      step の名前の形式・順序・入れ子の step・補助の一覧・検査の一覧を [contracts/scenario-format.md](contracts/scenario-format.md) から写し、research の R1 のとおり step の目印はこのリポ独自の決まりであることと、
+      CUJ のテストは Gherkin で記述すること（書式の節は Phase 9 で追加する）を記載する
+- [ ] T016 [US1] `.specify/memory/constitution.md` の原則 III を、合意したシナリオを記述したテストを先に記述し、失敗を確かめてから実装する順序に改める。利用者の承認はシナリオの合意で行う。
+      原則 IX の「変更は、計画の CUJ で実際のスキル・MCP ツール・コマンドを動かして確かめる」を、[data-model.md](data-model.md) の「シナリオごとのテストの選び方」で選んだテストで確かめる決まりに改める。版を 6.0.0 にし、先頭の Sync Impact Report を書き直す。
+      `.specify/templates/` と `CLAUDE.md` の更新の要否も Sync Impact Report に記載する
 - [ ] T017 [US1] [quickstart.md](quickstart.md) の「1. シナリオの書式」の確認を手元で実行し、結果を PR の Verified に記載する
 
 ---
@@ -94,7 +103,8 @@
 - [ ] T031 [P] [US1] `plugins/pecot-visual/cli/tests/unit/` のテストを書き直す
 - [ ] T032 [P] [US1] `plugins/pecot-visual/cli/tests/` のうち `unit/` 以外のテストを書き直す
 - [ ] T033 [P] [US1] `plugins/pecot-visual/assets/slidev/scripts/` のテストを書き直す
-- [ ] T034 [US1] `plugins/pecot-visual/cli/eslint.config.js` と `plugins/pecot-visual/assets/slidev/eslint.config.js` で `test-scenario/steps` を有効にし、`step-gate.mjs` の対象の一覧に pecot-visual を追加する。今は `test-title` の規則を読み込んでいないので、`plugins/pecot-workflow/cli/eslint.config.js` と同じ形で読み込む
+- [ ] T034 [US1] `plugins/pecot-visual/cli/eslint.config.js` と `plugins/pecot-visual/assets/slidev/eslint.config.js` で `test-scenario/steps` を有効にし、`step-gate.mjs` の対象の一覧に pecot-visual を追加する。
+      今は `test-title` の規則を読み込んでいないので、`plugins/pecot-workflow/cli/eslint.config.js` と同じ形で読み込む
 - [ ] T035 [US1] 書き直しの後の JUnit の結果を前と比較し、差が 0 件であることとカバレッジの値を PR の Verified に記載する
 
 ---
@@ -109,7 +119,8 @@
 - [ ] T037 [P] [US1] pecot-visual の bats のテストを書き直す
 - [ ] T038 [P] [US1] `plugins/pecot-tools/cli/` の vitest と bats のテストを書き直す
 - [ ] T039 [P] [US1] `plugins/pecot-coordinator/tests/` のテストを書き直す
-- [ ] T040 [US1] `plugins/pecot-tools/cli/eslint.config.js` と `plugins/pecot-coordinator/eslint.config.js` で `test-scenario/steps` を有効にし、`check-bats-scenarios.py` と `step-gate.mjs` の対象の一覧に 3 つの project を追加する
+- [ ] T040 [US1] `plugins/pecot-tools/cli/eslint.config.js` と `plugins/pecot-coordinator/eslint.config.js` で `test-scenario/steps` を有効にし、
+      `check-bats-scenarios.py` と `step-gate.mjs` の対象の一覧に 3 つの project を追加する
 - [ ] T041 [US1] 書き直しの後の JUnit の結果を前と比較し、差が 0 件であることとカバレッジの値を PR の Verified に記載する
 
 ---
@@ -158,13 +169,17 @@
 
 ### 実装
 
-- [ ] T057 [US2] `plugins/pecot-workflow/skills/w-help/references/plan-clarify.md` に発見の手順を追加する。シナリオの案の形（Gherkin の記法の Scenario と Given・When・Then、正常の例と境界か失敗の例を 1 つ以上ずつ）、合意のカードの出し方、振る舞いを変更しない Issue で発見を省く条件と、シナリオごとのテストの選び方（[data-model.md](data-model.md) の同じ節）を記載する
-- [ ] T058 [US2] `plugins/pecot-workflow/skills/w-active/SKILL.md` と `plugins/pecot-workflow/skills/w-quick/SKILL.md` に、調査の後に発見の Step を追加する。詳細は T057 の references へのリンクにする。スキルの書き方は `skill-writing` スキルに従う
+- [ ] T057 [US2] `plugins/pecot-workflow/skills/w-help/references/plan-clarify.md` に発見の手順を追加する。
+      シナリオの案の形（Gherkin の記法の Scenario と Given・When・Then、正常の例と境界か失敗の例を 1 つ以上ずつ）、合意のカードの出し方、振る舞いを変更しない Issue で発見を省く条件と、シナリオごとのテストの選び方（[data-model.md](data-model.md) の同じ節）を記載する
+- [ ] T058 [US2] `plugins/pecot-workflow/skills/w-active/SKILL.md` と `plugins/pecot-workflow/skills/w-quick/SKILL.md` に、調査の後に発見の Step を追加する。詳細は T057 の references へのリンクにする。
+      スキルの書き方は `skill-writing` スキルに従う
 - [ ] T059 [US3] 同じ 2 つの SKILL.md の実装の Step に、テストを最初に commit し、失敗の出力を保存する手順と、実装の後にパスの出力を保存する手順を追加する
-- [ ] T060 [US2] `plugins/pecot-workflow/cli/templates/comment/plan.md` を、[contracts/distributed-templates.md](contracts/distributed-templates.md) の「計画のテンプレート」のとおりに変更する。要約・Scenarios・Approach・Files・Verification の変更と、書き方のコメントの例の書き直しを含める。`plugins/pecot-workflow/skills/w-help/references/plan-clarify.md` の見出しの名前（E2E）も直す
+- [ ] T060 [US2] `plugins/pecot-workflow/cli/templates/comment/plan.md` を、[contracts/distributed-templates.md](contracts/distributed-templates.md) の「計画のテンプレート」のとおりに変更する。
+      要約・Scenarios・Approach・Files・Verification の変更と、書き方のコメントの例の書き直しを含める。`plugins/pecot-workflow/skills/w-help/references/plan-clarify.md` の見出しの名前（E2E）も直す
 - [ ] T061 [US3] `plugins/pecot-workflow/cli/templates/pr/create.md` の Verified に、シナリオごとの節（テスト・失敗の記録・パスの記録）を追加し、今の「CUJ n」の節をシナリオの節にまとめる
 - [ ] T062 [US2] `plugins/pecot-workflow/skills/w-help/references/cuj-run.md` を、計画の Scenarios の CUJ を、利用者のリポのテストの道具で起点から実行する形に変更する。このリポの `test-cuj` の仕組みは前提にしない（FR-034）。プラグインの写し方と evidence の残し方の節は残す
-- [ ] T063 [US2] w-plan-reviewer のエージェントの観点に、次の 4 つを追加する。計画の Scenarios の節が合意したシナリオと一致し、シナリオごとに自動テスト（層）か eval かとテストのファイルがあること。Approach が、どの変更でどのシナリオをパスさせるかを書いていること。Verification がテストの commit・実装・パスの確認の順になっていること。あわせて、CUJ の Scenario の Given に誰が・流す先が、When に起点が、Then に観測結果があること（FR-017）
+- [ ] T063 [US2] w-plan-reviewer のエージェントの観点に、次の 4 つを追加する。計画の Scenarios の節が合意したシナリオと一致し、シナリオごとに自動テスト（層）か eval かとテストのファイルがあること。Approach が、どの変更でどのシナリオをパスさせるかを書いていること。
+      Verification がテストの commit・実装・パスの確認の順になっていること。あわせて、CUJ の Scenario の Given に誰が・流す先が、When に起点が、Then に観測結果があること（FR-017）
 - [ ] T064 [US2] pecot-workflow の version plan を `.nx/version-plans/` に追加する。計画と PR のテンプレートの節の変更を、利用者向けの変更点として記載する
 - [ ] T065 [US2] [quickstart.md](quickstart.md) の「3. 発見とテストファースト」を sandbox で実行し、結果を PR の Verified に記載する
 
@@ -179,21 +194,27 @@
 ### テスト
 
 - [ ] T066 [P] [US6] 再実行の選択（`no-record`・`changed`・`unknown-files`・`release` の判定）の domain のテストを `libs/scenario-runs/tests/select.test.ts` に作成する。記録の後に変更して元に戻したファイルを選ばないケースを含める
-- [ ] T067 [P] [US4] `stream-json` の出力から読み込まれたファイルを求める domain のテストを `libs/scenario-runs/tests/read-files.test.ts` に作成する。入力は実際の `claude -p --output-format stream-json --verbose` の出力を fixtures に保存して使う。[data-model.md](data-model.md) の「読み込まれたファイルの求め方」の 4 つの取得元と、求められない場合を含める
-- [ ] T068 [P] [US4] 実行の記録の JSON の組み立てのテストを `libs/scenario-runs/tests/record.test.ts` に作成する。data-model の欄（`schema` は 1、`kind` は `cuj` か `eval`、`result` は `passed` か `failed`、`read_files.known` が `false` のとき `files` は空）を確かめる
+- [ ] T067 [P] [US4] `stream-json` の出力から読み込まれたファイルを求める domain のテストを `libs/scenario-runs/tests/read-files.test.ts` に作成する。入力は実際の `claude -p --output-format stream-json --verbose` の出力を fixtures に保存して使う。
+      [data-model.md](data-model.md) の「読み込まれたファイルの求め方」の 4 つの取得元と、求められない場合を含める
+- [ ] T068 [P] [US4] 実行の記録の JSON の組み立てのテストを `libs/scenario-runs/tests/record.test.ts` に作成する。
+      data-model の欄（`schema` は 1、`kind` は `cuj` か `eval`、`result` は `passed` か `failed`、`read_files.known` が `false` のとき `files` は空）を確かめる
 - [ ] T069 [P] [US4] コマンドラインの `list`・`select`・`record cuj` のテストを `libs/scenario-runs/tests/cli.test.ts` に作成する。作業ツリーに commit していない変更があると `record` が中止するケースを含める
-- [ ] T070 [P] [US4] `.githooks/pre-commit/check-cuj-features.mjs` のテストを `.githooks/tests/test_check_cuj_features.py` に作成する。[contracts/scenario-format.md](contracts/scenario-format.md) の検査の条件（Scenario が 1 つ・Given・When・Then の順・When の doc string・`And` と `But` の数え方）のケースを含める
+- [ ] T070 [P] [US4] `.githooks/pre-commit/check-cuj-features.mjs` のテストを `.githooks/tests/test_check_cuj_features.py` に作成する。
+      [contracts/scenario-format.md](contracts/scenario-format.md) の検査の条件（Scenario が 1 つ・Given・When・Then の順・When の doc string・`And` と `But` の数え方）のケースを含める
 
 ### 実装
 
 - [ ] T071 [US4] `@cucumber/cucumber` と `allure-cucumberjs`（`allure-js-commons` と同じ版）を Context7 で今の文書を読んでから依存に追加する。追加先は `libs/scenario-runs/package.json` とし、Dependabot のアラートの無い版にする
-- [ ] T072 [US4] `libs/scenario-runs` の nx project を作成する（`project.json`・`package.json`・`tsconfig`・`vitest.config.ts`・`eslint.config.js`・knip の設定）。`eslint.config.js` では最初から `test-scenario/steps` を有効にする。`CLAUDE.md` のリポジトリ構成の表に行を追加する
+- [ ] T072 [US4] `libs/scenario-runs` の nx project を作成する（`project.json`・`package.json`・`tsconfig`・`vitest.config.ts`・`eslint.config.js`・knip の設定）。
+      `eslint.config.js` では最初から `test-scenario/steps` を有効にする。`CLAUDE.md` のリポジトリ構成の表に行を追加する
 - [ ] T073 [US6] `libs/scenario-runs/src/domain/` に再実行の選択と記録の組み立てを作成する。I/O を含めない
 - [ ] T074 [US4] `libs/scenario-runs/src/infra/` に git の blob の SHA の読み取り・記録のファイルの読み書き・`stream-json` の読み取り・子の `claude` の起動を作成する
 - [ ] T075 [US4] `libs/scenario-runs/src/cli.ts` に `list`・`select`・`record cuj` を [contracts/scenario-runs-cli.md](contracts/scenario-runs-cli.md) のとおりに作成する
-- [ ] T076 [US4] `libs/scenario-runs/src/cucumber/` に、複数のプラグインが使うステップ定義（プラグインの写し・検証用のリポの用意・依頼の文を子のセッションに入力する When・コマンドの行を実行する When）と、`After` の hook から `record cuj` を呼び出す処理を作成する。子のセッションには When の step の doc string だけを入力し、`setDefaultTimeout` で step の timeout を延ばす。TypeScript は Cucumber.js の公式の手順どおり `tsx` の ESM の登録で読み込む
+- [ ] T076 [US4] `libs/scenario-runs/src/cucumber/` に、複数のプラグインが使うステップ定義（プラグインの写し・検証用のリポの用意・依頼の文を子のセッションに入力する When・コマンドの行を実行する When）と、`After` の hook から `record cuj` を呼び出す処理を作成する。
+      子のセッションには When の step の doc string だけを入力し、`setDefaultTimeout` で step の timeout を延ばす。TypeScript は Cucumber.js の公式の手順どおり `tsx` の ESM の登録で読み込む
 - [ ] T077 [US4] `.githooks/pre-commit/check-cuj-features.mjs` を `@cucumber/gherkin` で作成し、`.pre-commit-config.yaml` の `files` を `(^|/)cuj/[^/]*\.feature$` にして追加する
-- [ ] T078 [US4] 各プラグインの `project.json` に `test-cuj` を追加する（`cache: false`）。各プラグインの tests の `cuj/cucumber.mjs` に、`format` の `allure-cucumberjs/reporter` と、共通と固有のステップ定義の `import` を記述する。`test` の `dependsOn` に含めず、`.githooks/lib/nx-lanes.sh` のレーンの名前の集め方と `.githooks/ci/list-test-lanes.sh` の対象から外す。`test-cuj` をレーンから外したことを確かめるテストを `.githooks/tests/test_list_test_lanes.py` に追加する
+- [ ] T078 [US4] 各プラグインの `project.json` に `test-cuj` を追加する（`cache: false`）。各プラグインの tests の `cuj/cucumber.mjs` に、`format` の `allure-cucumberjs/reporter` と、共通と固有のステップ定義の `import` を記述する。
+      `test` の `dependsOn` に含めず、`.githooks/lib/nx-lanes.sh` のレーンの名前の集め方と `.githooks/ci/list-test-lanes.sh` の対象から外す。`test-cuj` をレーンから外したことを確かめるテストを `.githooks/tests/test_list_test_lanes.py` に追加する
 - [ ] T079 [US4] `.claude/rules/test-conventions.md` に「CUJ のテストの書式」の節を追加する。[contracts/scenario-format.md](contracts/scenario-format.md) の同じ節を写す
 - [ ] T080 [US4] pecot-workflow の CUJ のテストを 1 本 `plugins/pecot-workflow/cli/tests/cuj/` に `.feature` で作成し、[quickstart.md](quickstart.md) の「4. CUJ のテストと、再実行の選択」の 1〜10 を実行して、結果を PR の Verified に記載する
 
@@ -222,12 +243,15 @@
 
 ### テスト
 
-- [ ] T087 [P] [US5] `claude plugin eval --json` の実際の出力を fixtures に保存し、`record eval` が `runs`・`pass_rate`・`threshold`・`without_plugin_pass_rate`・`previous_pass_rate` を写すテストを `libs/scenario-runs/tests/record-eval.test.ts` に作成する。前の記録が無いとき `previous_pass_rate` が `null` になるケースを含める
+- [ ] T087 [P] [US5] `claude plugin eval --json` の実際の出力を fixtures に保存し、
+      `record eval` が `runs`・`pass_rate`・`threshold`・`without_plugin_pass_rate`・`previous_pass_rate` を写すテストを `libs/scenario-runs/tests/record-eval.test.ts` に作成する。
+      前の記録が無いとき `previous_pass_rate` が `null` になるケースを含める
 - [ ] T088 [P] [US6] `select --kind eval --release` がファイルの比較に関わらず全件を選ぶテストを `libs/scenario-runs/tests/select.test.ts` に追加する
 
 ### 実装
 
-- [ ] T089 [US5] `claude plugin eval` の help と公式の文書を読み、ケースの形・`--eval-dir`・`--runs`・`--threshold`・`--json`・`--mocks` の今の仕様を `.pecot/work/<Issue番号>/eval-spec.md` に記録する。research の R6 と違う点があれば research に追記する
+- [ ] T089 [US5] `claude plugin eval` の help と公式の文書を読み、ケースの形・`--eval-dir`・`--runs`・`--threshold`・`--json`・`--mocks` の今の仕様を `.pecot/work/<Issue番号>/eval-spec.md` に記録する。
+      research の R6 と違う点があれば research に追記する
 - [ ] T090 [US5] `libs/scenario-runs/src/cli.ts` に `record eval` を追加し、`select` に `--release` を追加する
 - [ ] T091 [US5] 対象のスキルを 3 つ以上選ぶ。案は w-quick（Issue と計画の作成）・w-ready（サブタスクの作成）・w-pr（PR の題と説明の作成）とし、GitHub への書き込みは `--mocks` で置き換える。選んだスキルと理由を PR に記載する
 - [ ] T092 [P] [US5] 選んだスキルごとに `plugins/pecot-workflow/cli/tests/evals/<ケース>/prompt.md` と `graders/*.md` を `claude plugin eval init` の形で作成する。前提は frontmatter と scaffold、操作は本文、結果は graders に記述する
@@ -244,7 +268,8 @@
 
 ### テスト
 
-- [ ] T095 [P] [US6] `allure` のコマンドが、CUJ のテストの記録を Given・When・Then の step を持つ Allure の結果に、eval の記録を通過率を `parameters` に持つ結果に変換するテストを `libs/scenario-runs/tests/allure.test.ts` に作成する。出力を実際の `allure generate` に読ませるケースを含める
+- [ ] T095 [P] [US6] `allure` のコマンドが、CUJ のテストの記録を Given・When・Then の step を持つ Allure の結果に、eval の記録を通過率を `parameters` に持つ結果に変換するテストを `libs/scenario-runs/tests/allure.test.ts` に作成する。
+      出力を実際の `allure generate` に読ませるケースを含める
 - [ ] T096 [P] [US6] release.yml の dry-run が、単位ごとに `select --kind cuj`・`select --kind eval --release` の結果を job summary に表示することを確かめるテストを、release.yml の今のテストと同じ場所に追加する
 
 ### 実装

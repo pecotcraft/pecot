@@ -60,9 +60,9 @@ CUJ のテストは毎回の Issue に要るものではない。発見で合意
 |---|---|---|
 | 題 | 今の規約のまま、「どのとき、どうするか」の 1 文 | `.claude/rules/test-conventions.md` |
 | 説明 | 今の規約のまま、1〜2 文 | 同上 |
-| Given | 名前が `Given: ` で始まる step。1 つ以上 | [contracts/scenario-format.md](contracts/scenario-format.md) |
-| When | 名前が `When: ` で始まる step。1 つ以上 | 同上 |
-| Then | 名前が `Then: ` で始まる step。1 つ以上 | 同上 |
+| Given | 名前が `Given:` と空白 1 つで始まる step。1 つ以上 | [contracts/scenario-format.md](contracts/scenario-format.md) |
+| When | 名前が `When:` と空白 1 つで始まる step。1 つ以上 | 同上 |
+| Then | 名前が `Then:` と空白 1 つで始まる step。1 つ以上 | 同上 |
 
 - 3 つの部分は Given・When・Then の順に並べる。同じ種類の step を続けて複数配置できる
 - 操作の無い純粋な関数のテストでも、関数の呼び出しを When の step に配置する
