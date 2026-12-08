@@ -11,7 +11,7 @@ import { collectTextViolations } from '../../src/domain/_shared/text-check.js'
 import { labelTexts } from '../../src/domain/drawio/label-text.js'
 import { defaultLintText } from '../../src/infra/text-lint.js'
 import { explains } from '../_helpers/explains.js'
-import { step, stepSync } from '../_helpers/step.js'
+import { givenStepSync, thenStepSync, whenStep, whenStepSync } from '../_helpers/step.js'
 
 // tests/unit → cli/ → plugins/pecot-visual
 const PLUGIN_ROOT = path.resolve(import.meta.dirname, '..', '..', '..')
@@ -30,15 +30,18 @@ const FILES = BUNDLED_ROOTS.flatMap(root => drawioFilesUnder(path.join(PLUGIN_RO
 describe('同梱の .drawio の文面', () => {
   it('同梱の .drawio が 1 件以上存在する', async () => {
     await explains('同梱の `.drawio` の検出のテストです。`skills` と `assets` の下を走査した場合に、以降の文面のチェックが 0 件で通らないよう、`.drawio` が 1 件以上見つかることを確認します。')
-    stepSync('見つかった .drawio の件数を比べる', () => {
-      expect(FILES.length).toBeGreaterThan(0)
+    const files = givenStepSync('skills と assets の下に同梱の .drawio がある', () => FILES)
+    const count = whenStepSync('見つかった .drawio の件数を数える', () => files.length)
+    thenStepSync('1 件以上見つかる', () => {
+      expect(count).toBeGreaterThan(0)
     })
   })
 
   it.each(FILES.map(file => [path.relative(PLUGIN_ROOT, file), file]))('同梱の .drawio（%s）は、文面の違反が 0 件になる', async (_name, file) => {
     await explains('同梱の `.drawio` の文面のテストです。図のラベルの文章に、実際の文章の規則を適用した場合に、違反が 0 件であることを確認します。')
-    const violations = await step('図のラベルの文章に文章規則を適用する', async () => collectTextViolations(labelTexts(readFileSync(file, 'utf8')), defaultLintText))
-    stepSync('違反が無いことを比べる', () => {
+    const source = givenStepSync('同梱の .drawio のファイルがある', () => readFileSync(file, 'utf8'))
+    const violations = await whenStep('図のラベルの文章に文章規則を適用する', async () => collectTextViolations(labelTexts(source), defaultLintText))
+    thenStepSync('違反が 0 件である', () => {
       expect(violations).toStrictEqual([])
     })
   })

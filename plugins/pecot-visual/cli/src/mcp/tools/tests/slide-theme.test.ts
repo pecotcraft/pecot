@@ -1,8 +1,5 @@
-// slide_theme ツールのハンドラ単体テスト。
-//
-// fixture テーマ（with-declaration）を node_modules/<name> に symlink した一時 talk-dir に対して
-// ハンドラを直接呼び、応答の data を見る。子プロセスは起こさない。
-// tools/list に載る形は、src/mcp/tests/contract.test.ts が pin する。
+// slide_theme ツールのハンドラ単体テスト。fixture テーマ（with-declaration）を node_modules/<name> に symlink した一時 talk-dir に対し、ハンドラを直接呼ぶ。
+// tools/list に載る形は src/mcp/tests/contract.test.ts が pin する。
 
 /* eslint-disable security/detect-non-literal-fs-filename -- 触るのは一時ディレクトリ配下の fixture のみ */
 import { mkdirSync, rmSync, symlinkSync, writeFileSync } from 'node:fs'
@@ -13,7 +10,7 @@ import { afterEach, describe, expect, it } from 'vitest'
 import { isRecord } from '../../../../tests/_helpers/records.js'
 import { verifies } from '../../../../tests/_helpers/verifies.js'
 import { explains } from '../../../../tests/_helpers/explains.js'
-import { step, stepSync } from '../../../../tests/_helpers/step.js'
+import { givenStepSync, thenStepSync, whenStep, whenStepSync } from '../../../../tests/_helpers/step.js'
 import { snapshotTree } from './tree-snapshot.js'
 import { useTemporaryDirectory } from '../../../../tests/_helpers/temporary-directory.js'
 import { slideThemeDefaultDependencies } from '../../../commands/slidev-project/theme.js'
@@ -67,18 +64,20 @@ function sentenceOf(result: { readonly content?: unknown }): string {
 describe('slide_theme の定義', () => {
   it('ツールの定義が、名前・3 文の description・読み取り専用の注釈を持つ', async () => {
     await explains('`slide_theme` ツールの定義のテストです。名前が `slide_theme` で、`description` が決まった 3 文であり、注釈が読み取り専用であることを確認します。')
-    stepSync('ツールの名前を比べる', () => {
-      expect(tool.name).toBe('slide_theme')
+    const definition = givenStepSync('slide_theme ツールの定義がある', () => tool)
+    const config = whenStepSync('ツールの定義を読む', () => ({ name: definition.name, config: definition.config }))
+    thenStepSync('ツールの名前が slide_theme である', () => {
+      expect(config.name).toBe('slide_theme')
     })
-    stepSync('description を比べる', () => {
-      expect(tool.config.description).toBe(
+    thenStepSync('description が、決まった 3 文である', () => {
+      expect(config.config.description).toBe(
         'Returns the theme declaration referenced by a talk-dir and the list of layouts. '
         + 'The declaration covers fonts, font sizes, PPTX fonts and link colors, and lint rules. '
         + 'Skills use it to obtain theme values.',
       )
     })
-    stepSync('注釈を比べる', () => {
-      expect(tool.config.annotations).toEqual({ readOnlyHint: true, openWorldHint: false })
+    thenStepSync('注釈が、読み取り専用で外部に開かれていないことを示す', () => {
+      expect(config.config.annotations).toEqual({ readOnlyHint: true, openWorldHint: false })
     })
   })
 })
@@ -87,10 +86,10 @@ describe('slide_theme の成功', () => {
   it('theme・declaration・layouts・warnings と lint を返す', async (context) => {
     await verifies(context, 'PV-SLIDE-THEME-01')
     await explains('`slide_theme` ツールの成功時の結果のテストです。テーマを張った talk-dir を渡した場合に、`theme`・`declaration`・`layouts`・`lint` を返し、`warnings` が空であることを確認します。')
-    const talk = stepSync('テーマを張った talk-dir を作る', () => makeTalk())
-    const result = await step('テーマを張った talk-dir で slide_theme を呼ぶ', async () => tool.handler({ dir: talk }, CALL))
+    const talk = givenStepSync('テーマを張った talk-dir を作ってある', () => makeTalk())
+    const result = await whenStep('テーマを張った talk-dir で slide_theme を呼ぶ', async () => tool.handler({ dir: talk }, CALL))
 
-    stepSync('応答の形を比べる', () => {
+    thenStepSync('応答が kind を持たず、文に theme 名と 8 layouts が含まれ、エラーではない', () => {
       const structured = structuredOf(result)
       expect(structured).not.toHaveProperty('kind')
       expect(sentenceOf(result)).toBe(`slide_theme: ${THEME_NAME} (8 layouts)`)
@@ -98,7 +97,7 @@ describe('slide_theme の成功', () => {
     })
 
     const data = dataOf(result)
-    stepSync('theme と declaration を比べる', () => {
+    thenStepSync('theme が talk-dir に張られた宣言済みのテーマを示し、declaration が東アジアのフォントと PPTX のリンク色を持つ', () => {
       expect(data['event']).toBe('slide.theme.done')
       expect(data['theme']).toEqual({
         name: THEME_NAME,
@@ -112,7 +111,7 @@ describe('slide_theme の成功', () => {
         pptx: { eastAsianFont: 'Test Sans JP', linkColor: '0A7F3F' },
       })
     })
-    stepSync('layouts を比べる', () => {
+    thenStepSync('layouts が、text と figure のカテゴリの 8 種類を、legacy-panel を非推奨として返す', () => {
       expect(data['layouts']).toEqual([
         expect.objectContaining({ layout: 'cover', category: 'text', filename: 'cover.yaml' }),
         expect.objectContaining({ layout: 'end', category: 'text', filename: 'end.yaml' }),
@@ -124,7 +123,7 @@ describe('slide_theme の成功', () => {
         expect.objectContaining({ layout: 'legacy-panel', category: 'figure', filename: 'legacy-panel.yaml', deprecated: true }),
       ])
     })
-    stepSync('lint・warnings・categories を比べる', () => {
+    thenStepSync('lint が参照ディレクトリ・パネル・マーカーのレイアウト・規則を持ち、warnings が空で、categories が text と figure である', () => {
       expect(data['lint']).toEqual({
         referencesDirectories: [
           path.join(talk, 'references'),
@@ -149,12 +148,12 @@ describe('slide_theme の成功', () => {
   it('呼んでも talk-dir のファイルは変わらない', async (context) => {
     await verifies(context, 'PV-SLIDE-THEME-02')
     await explains('`slide_theme` ツールが talk-dir を変更しないことのテストです。ツールを呼び出した場合に、talk-dir 内のファイルの構成と内容が呼び出しの前後で変わらないことを確認します。')
-    const talk = stepSync('テーマを張った talk-dir を作る', () => makeTalk())
-    const before = stepSync('呼ぶ前の talk-dir の構成を取る', () => snapshotTree(talk))
+    const talk = givenStepSync('テーマを張った talk-dir を作ってある', () => makeTalk())
+    const before = whenStepSync('呼ぶ前の talk-dir の構成を取る', () => snapshotTree(talk))
 
-    const result = await step('構成を控えた talk-dir で slide_theme を呼ぶ', async () => tool.handler({ dir: talk }, CALL))
+    const result = await whenStep('構成を控えた talk-dir で slide_theme を呼ぶ', async () => tool.handler({ dir: talk }, CALL))
 
-    stepSync('成功し、構成が変わらないことを確かめる', () => {
+    thenStepSync('成功し、構成が変わらない', () => {
       expect(structuredOf(result)).not.toHaveProperty('kind')
       expect(snapshotTree(talk)).toEqual(before)
     })
@@ -166,11 +165,11 @@ describe('slide_theme の失敗', () => {
     await verifies(context, 'PV-SLIDE-THEME-02')
     await explains('`slide_theme` ツールのテーマが張られていない場合のテストです。`node_modules` にテーマがないときに、`theme-unlinked` のエラーと `slide_sync` の案内を返し、talk-dir を変更しないことを確認します。')
     await verifies(context, 'PV-SLIDE-THEME-04')
-    const talk = stepSync('テーマを張っていない talk-dir を作る', () => makeTalk({ link: false }))
-    const before = stepSync('呼ぶ前の talk-dir の構成を取る', () => snapshotTree(talk))
-    const result = await step('テーマの無い talk-dir で slide_theme を呼ぶ', async () => tool.handler({ dir: talk }, CALL))
+    const talk = givenStepSync('テーマを張っていない talk-dir を作ってある', () => makeTalk({ link: false }))
+    const before = whenStepSync('呼ぶ前の talk-dir の構成を取る', () => snapshotTree(talk))
+    const result = await whenStep('テーマの無い talk-dir で slide_theme を呼ぶ', async () => tool.handler({ dir: talk }, CALL))
 
-    stepSync('theme-unlinked のエラーと slide_sync の案内を比べる', () => {
+    thenStepSync('theme-unlinked のエラーが返り、detail に node_modules_only が、文に slide_sync の案内が含まれる', () => {
       const structured = structuredOf(result)
       expect(structured).toHaveProperty('kind')
       expect(result.isError).toBe(true)
@@ -180,7 +179,7 @@ describe('slide_theme の失敗', () => {
       expect(data['detail']).toEqual(expect.stringContaining('node_modules_only'))
       expect(sentenceOf(result)).toEqual(expect.stringContaining('slide_sync'))
     })
-    stepSync('talk-dir の構成が変わらないことを確かめる', () => {
+    thenStepSync('talk-dir の構成が変わらない', () => {
       // 張り直しと取得をしないので、node_modules は作られない。
       expect(snapshotTree(talk)).toEqual(before)
     })
@@ -189,10 +188,10 @@ describe('slide_theme の失敗', () => {
   it('theme: none で宣言も無ければ theme-none で、slide_sync の theme を案内する', async (context) => {
     await verifies(context, 'PV-SLIDE-THEME-03')
     await explains('`slide_theme` ツールのテーマが指定されていない場合のテストです。`theme: none` で宣言もないときに、`theme-none` のエラーと `slide sync --theme` の案内を返すことを確認します。')
-    const talk = stepSync('theme: none の talk-dir を作る', () => makeTalk({ theme: 'none' }))
-    const result = await step('theme: none の talk-dir で slide_theme を呼ぶ', async () => tool.handler({ dir: talk }, CALL))
+    const talk = givenStepSync('theme: none の talk-dir を作ってある', () => makeTalk({ theme: 'none' }))
+    const result = await whenStep('theme: none の talk-dir で slide_theme を呼ぶ', async () => tool.handler({ dir: talk }, CALL))
 
-    stepSync('theme-none のエラーと theme の案内を比べる', () => {
+    thenStepSync('theme-none のエラーが返り、detail に theme を指定した slide_sync の案内が含まれる', () => {
       expect(structuredOf(result)).toHaveProperty('kind')
       const data = dataOf(result)
       expect(data['kind']).toBe('theme-none')
@@ -202,7 +201,7 @@ describe('slide_theme の失敗', () => {
 
   it('宣言に未知の lint ルールがあると、theme-unknown-rule のエラーを返す', async () => {
     await explains('`slide_theme` ツールのテーマの宣言の検証のテストです。宣言の `lint.rules` に存在しないルールが含まれる場合に、`kind` が `theme-unknown-rule` のエラーを返すことを確認します。')
-    const talk = stepSync('未知の lint ルールを持つテーマを張った talk-dir を作る', () => {
+    const talk = givenStepSync('未知の lint ルールを持つテーマを張った talk-dir を作ってある', () => {
       const talk = makeTalk()
       const broken = temporaryRoot('broken-theme')
       mkdirSync(broken)
@@ -213,8 +212,8 @@ describe('slide_theme の失敗', () => {
       return talk
     })
 
-    const result = await step('未知の lint ルールのあるテーマで slide_theme を呼ぶ', async () => tool.handler({ dir: talk }, CALL))
-    stepSync('theme-unknown-rule のエラーを比べる', () => {
+    const result = await whenStep('未知の lint ルールのあるテーマで slide_theme を呼ぶ', async () => tool.handler({ dir: talk }, CALL))
+    thenStepSync('theme-unknown-rule のエラーが返る', () => {
       expect(dataOf(result)['kind']).toBe('theme-unknown-rule')
     })
   })
@@ -222,7 +221,7 @@ describe('slide_theme の失敗', () => {
   it('宣言の形が決まった形でなければ theme-invalid-shape で返す', async (context) => {
     await verifies(context, 'PV-SLIDE-THEME-05')
     await explains('`slide_theme` ツールのテーマの宣言の形式の検証のテストです。`slide.width` に負の値を指定した宣言の場合に、`theme-invalid-shape` のエラーを返すことを確認します。')
-    const talk = stepSync('形の違う宣言のテーマを張った talk-dir を作る', () => {
+    const talk = givenStepSync('形の違う宣言のテーマを張った talk-dir を作ってある', () => {
       const talk = makeTalk()
       const broken = temporaryRoot('broken-shape-theme')
       mkdirSync(broken)
@@ -233,9 +232,9 @@ describe('slide_theme の失敗', () => {
       return talk
     })
 
-    const result = await step('形の違う宣言のテーマで slide_theme を呼ぶ', async () => tool.handler({ dir: talk }, CALL))
+    const result = await whenStep('形の違う宣言のテーマで slide_theme を呼ぶ', async () => tool.handler({ dir: talk }, CALL))
 
-    stepSync('theme-invalid-shape のエラーを比べる', () => {
+    thenStepSync('theme-invalid-shape のエラーが返る', () => {
       expect(result.isError).toBe(true)
       expect(structuredOf(result)).toMatchObject({ event: 'slide.theme.error', kind: 'theme-invalid-shape' })
     })
@@ -243,8 +242,9 @@ describe('slide_theme の失敗', () => {
 
   it('相対パスの dir は invalid-path で拒む', async () => {
     await explains('`slide_theme` ツールの入力パスの検証のテストです。`dir` に相対パスを指定した場合に、`invalid-path` のエラーを返すことを確認します。')
-    const result = await step('相対パスの dir で slide_theme を呼ぶ', async () => tool.handler({ dir: 'relative/talk' }, CALL))
-    stepSync('invalid-path のエラーを比べる', () => {
+    const relative = givenStepSync('相対パスの dir がある', () => 'relative/talk')
+    const result = await whenStep('相対パスの dir で slide_theme を呼ぶ', async () => tool.handler({ dir: relative }, CALL))
+    thenStepSync('invalid-path のエラーが返る', () => {
       expect(structuredOf(result)['kind']).toBe('invalid-path')
     })
   })

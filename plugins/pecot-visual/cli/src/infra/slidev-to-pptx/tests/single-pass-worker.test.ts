@@ -28,7 +28,8 @@ import { FakeBrowser, FakeElementHandle, FakePage } from './support/fake-playwri
 import { makeLogger } from './support/logger.js'
 import { compareStrings } from '../../../domain/_shared/compare-strings.js'
 import { explains } from '../../../../tests/_helpers/explains.js'
-import { step, stepSync } from '../../../../tests/_helpers/step.js'
+import { rejectionOf } from '../../../../tests/_helpers/rejection.js'
+import { givenStep, givenStepSync, thenStep, thenStepSync, whenStep, whenStepSync } from '../../../../tests/_helpers/step.js'
 
 const BASE_URL = 'http://localhost:4001'
 
@@ -57,9 +58,7 @@ const prerender: PrerenderConfig = {
 }
 
 /**
-print ページ相当の DOM。
-print.vue のルート（`#page-root`）と PrintContainer.vue（`#print-container`）の下へ置く。
-置くのは、各コンテナ 1 つの可視 `.slidev-page`。
+print ページ相当の DOM。print.vue の `#page-root` と PrintContainer.vue の `#print-container` の下へ、各 1 つの可視 `.slidev-page` を置く。
 */
 function printDom(containers: readonly Readonly<{ id: string, inner?: string }>[]): string {
   const body = containers
@@ -116,11 +115,15 @@ function makeResult(step: Readonly<SlideStep>): SlideConvertResult {
 describe('printContainerId / containerScopeSelector', () => {
   it('print ページのコンテナの id は、スライド番号を 3 桁で表し、末尾はクリック数が null なら 01、N なら N+1 にする', async () => {
     await explains('print ページのコンテナの id を求める `printContainerId` のテストです。クリック数が `null` の場合は `001-01`、スライド 12 のクリック 2 の場合は `012-03` になることを確認します。')
-    const ids = stepSync('クリック数が null のステップとクリック 2 のステップの id を求める', () => ({
-      withoutClick: printContainerId({ slideNumber: 1, clickStep: null, url: '' }),
-      withClick: printContainerId({ slideNumber: 12, clickStep: 2, url: '' }),
+    const steps = givenStepSync('クリック数が null のステップとクリック 2 のステップがある', () => ({
+      withoutClick: { slideNumber: 1, clickStep: null, url: '' },
+      withClick: { slideNumber: 12, clickStep: 2, url: '' },
     }))
-    stepSync('null のときは 01、クリック 2 のときは 03 の末尾になるかを見る', () => {
+    const ids = whenStepSync('それぞれのコンテナの id を求める', () => ({
+      withoutClick: printContainerId(steps.withoutClick),
+      withClick: printContainerId(steps.withClick),
+    }))
+    thenStepSync('null のときは 01、クリック 2 のときは 03 の末尾になる', () => {
       expect(ids.withoutClick).toBe('001-01')
       expect(ids.withClick).toBe('012-03')
     })
@@ -128,29 +131,31 @@ describe('printContainerId / containerScopeSelector', () => {
 
   it('数字で始まる id は、属性セレクタで指定する', async () => {
     await explains('コンテナを指定するセレクタを作成する `containerScopeSelector` のテストです。数字で始まる id（`005-02`）を、`[id="005-02"]` の属性セレクタで指定することを確認します。')
-    const selector = stepSync('数字で始まる id のセレクタを作成する', () => containerScopeSelector('005-02'))
-    stepSync('属性セレクタになっているかを見る', () => {
+    const id = givenStepSync('数字で始まる id がある', () => '005-02')
+    const selector = whenStepSync('コンテナを指定するセレクタを求める', () => containerScopeSelector(id))
+    thenStepSync('属性セレクタになっている', () => {
       expect(selector).toBe('[id="005-02"]')
     })
   })
 
   it('グループに含まれるコンテナを、:is() でまとめて指定する', async () => {
     await explains('複数のコンテナをまとめて指定する `groupScopeSelector` のテストです。2 つのコンテナの id を、`:is()` を使った 1 つのセレクタにまとめることを確認します。')
-    const selector = stepSync('2 つのコンテナをまとめるセレクタを作成する', () => groupScopeSelector(['001-01', '002-02']))
-    stepSync(':is() で 1 つにまとまっているかを見る', () => {
+    const ids = givenStepSync('2 つのコンテナの id がある', () => ['001-01', '002-02'])
+    const selector = whenStepSync('グループのセレクタを求める', () => groupScopeSelector(ids))
+    thenStepSync(':is() で 1 つにまとまっている', () => {
       expect(selector).toBe(':is([id="001-01"], [id="002-02"])')
     })
   })
 
   it('グループに含まれないコンテナだけを display: none にする CSS を返す', async () => {
     await explains('グループ以外のコンテナを隠す `otherContainersHiddenCss` のテストです。返された CSS のセレクタが、グループに含まれないコンテナだけに一致することを確認します。')
-    const css = stepSync('グループ外を隠す CSS を作成する', () => otherContainersHiddenCss(['001-01', '002-02']))
-    const matched = stepSync('4 つのコンテナを持つ DOM で CSS のセレクタに一致する要素を集める', () => {
+    const css = givenStepSync('グループ外を隠す CSS がある', () => otherContainersHiddenCss(['001-01', '002-02']))
+    const matched = whenStepSync('4 つのコンテナを持つ DOM で CSS のセレクタに一致する要素を集める', () => {
       document.body.innerHTML = printDom([{ id: '001-01' }, { id: '002-01' }, { id: '002-02' }, { id: '003-01' }])
       const selector = css.slice(0, css.indexOf(' {'))
       return [...document.querySelectorAll(selector)].map(element => element.id)
     })
-    stepSync('CSS の内容と、グループ外のコンテナだけが一致したかを見る', () => {
+    thenStepSync('CSS の内容と、グループ外のコンテナだけが一致した', () => {
       expect(css).toBe('.print-slide-container:not([id="001-01"], [id="002-02"]) { display: none !important; }')
       expect(matched).toStrictEqual(['002-01', '003-01'])
     })
@@ -178,21 +183,24 @@ function slidesOfGroups(groups: readonly (readonly SlideStep[])[]): number[][] {
 describe('partitionStepsBySlide', () => {
   it('グループ数が 1 の場合は、すべてのステップを入力の順のまま 1 つのグループにする', async () => {
     await explains('ステップをスライド単位のグループに分ける `partitionStepsBySlide` のテストです。グループ数を 1 にすると、すべてのステップが入力の順のまま 1 つのグループになることを確認します。')
-    const input = stepSync('3 スライドのステップ列を用意する', () => stepsOf([1, 3, 2]))
-    const groups = stepSync('グループ数 1 で分ける', () => partitionStepsBySlide(input, 1))
-    stepSync('入力の順のまま 1 つのグループになったかを見る', () => {
+    const input = givenStepSync('3 スライドのステップ列がある', () => stepsOf([1, 3, 2]))
+    const groups = whenStepSync('グループ数 1 で分ける', () => partitionStepsBySlide(input, 1))
+    thenStepSync('入力の順のまま 1 つのグループになった', () => {
       expect(groups).toStrictEqual([input])
     })
   })
 
   it('スライド順の連続した区間に分け、グループごとのステップ数をほぼ均等にする', async () => {
     await explains('グループ数を指定してステップを分ける場合のテストです。スライド順の連続した区間に分かれ、グループごとのステップ数ができるだけ均等になることを確認します。')
-    const eightSlides = Array.from({ length: 8 }, () => 1)
-    const grouped = stepSync('1 ステップずつの 8 スライドを 4 グループに、ステップ数の偏る 6 スライドを 2 グループに分ける', () => ({
-      evenGroups: partitionStepsBySlide(stepsOf(eightSlides), 4),
-      groups: partitionStepsBySlide(stepsOf([3, 1, 1, 1, 3, 1]), 2),
+    const inputs = givenStepSync('1 ステップずつの 8 スライドと、ステップ数の偏る 6 スライドがある', () => ({
+      even: stepsOf(Array.from({ length: 8 }, () => 1)),
+      uneven: stepsOf([3, 1, 1, 1, 3, 1]),
     }))
-    stepSync('スライド順の連続した区間に、ほぼ均等に分かれたかを見る', () => {
+    const grouped = whenStepSync('8 スライドを 4 グループに、6 スライドを 2 グループに分ける', () => ({
+      evenGroups: partitionStepsBySlide(inputs.even, 4),
+      groups: partitionStepsBySlide(inputs.uneven, 2),
+    }))
+    thenStepSync('スライド順の連続した区間に、ほぼ均等に分かれた', () => {
       expect(slidesOfGroups(grouped.evenGroups))
         .toStrictEqual([[1, 2], [3, 4], [5, 6], [7, 8]])
       // ステップ数は 3 / 1 / 1 / 1 / 3 / 1 で計 10。累積が 10/2 を超えたところで切る
@@ -203,9 +211,9 @@ describe('partitionStepsBySlide', () => {
 
   it('同じスライドのステップは同じグループに入れ、グループ内の順序は入力のままにする', async () => {
     await explains('1 つのスライドに複数のステップがある場合のテストです。同じスライドのステップが別のグループに分かれず、グループ内の順序が入力のままになることを確認します。')
-    const input = stepSync('2 つ目のスライドに 5 ステップあるステップ列を用意する', () => stepsOf([1, 5, 1]))
-    const groups = stepSync('3 グループに分ける', () => partitionStepsBySlide(input, 3))
-    stepSync('スライドごとに 1 グループとなり、順序が入力のままかを見る', () => {
+    const input = givenStepSync('2 つ目のスライドに 5 ステップあるステップ列がある', () => stepsOf([1, 5, 1]))
+    const groups = whenStepSync('3 グループに分ける', () => partitionStepsBySlide(input, 3))
+    thenStepSync('スライドごとに 1 グループとなり、順序が入力のままになっている', () => {
       expect(slidesOfGroups(groups)).toStrictEqual([[1], [2], [3]])
       expect(groups.flat()).toStrictEqual(input)
     })
@@ -213,11 +221,15 @@ describe('partitionStepsBySlide', () => {
 
   it('ステップ数の多いスライドが先頭や末尾にあっても、スライド数が足りる限り指定したグループ数にする', async () => {
     await explains('ステップ数の多いスライドが先頭にある場合と、末尾にある場合のテストです。どちらも、スライド数が足りる限り、指定したグループ数（3）に分かれることを確認します。')
-    const grouped = stepSync('ステップの多いスライドが先頭のものと末尾のものを 3 グループに分ける', () => ({
-      bigFirst: partitionStepsBySlide(stepsOf([10, 1, 1]), 3),
-      bigLast: partitionStepsBySlide(stepsOf([1, 1, 10]), 3),
+    const inputs = givenStepSync('ステップの多いスライドが先頭のものと末尾のものがある', () => ({
+      bigFirst: stepsOf([10, 1, 1]),
+      bigLast: stepsOf([1, 1, 10]),
     }))
-    stepSync('どちらも 3 グループに分かれたかを見る', () => {
+    const grouped = whenStepSync('それぞれを 3 グループに分ける', () => ({
+      bigFirst: partitionStepsBySlide(inputs.bigFirst, 3),
+      bigLast: partitionStepsBySlide(inputs.bigLast, 3),
+    }))
+    thenStepSync('どちらも 3 グループに分かれた', () => {
       expect(slidesOfGroups(grouped.bigFirst)).toStrictEqual([[1], [2], [3]])
       expect(slidesOfGroups(grouped.bigLast)).toStrictEqual([[1], [2], [3]])
     })
@@ -225,12 +237,13 @@ describe('partitionStepsBySlide', () => {
 
   it('グループ数はスライド数を超えず、1 未満を指定した場合は 1 として扱う', async () => {
     await explains('グループ数の上限と下限のテストです。スライド数より多いグループ数を指定するとスライド数のグループになり、0 を指定すると 1 グループになり、ステップが空なら結果も空になることを確認します。')
-    const grouped = stepSync('グループ数の過大な場合・0 の場合と、ステップが空の場合に分ける', () => ({
-      tooMany: partitionStepsBySlide(stepsOf([2, 1]), 4),
-      zero: partitionStepsBySlide(stepsOf([2, 1]), 0),
+    const input = givenStepSync('2 スライドのステップ列がある', () => stepsOf([2, 1]))
+    const grouped = whenStepSync('グループ数の過大な場合・0 の場合と、ステップが空の場合に分ける', () => ({
+      tooMany: partitionStepsBySlide(input, 4),
+      zero: partitionStepsBySlide(input, 0),
       empty: partitionStepsBySlide([], 4),
     }))
-    stepSync('スライド数まで、1 グループ、空の結果になったかを見る', () => {
+    thenStepSync('スライド数まで、1 グループ、空の結果になった', () => {
       expect(grouped.tooMany).toHaveLength(2)
       expect(grouped.zero).toHaveLength(1)
       expect(grouped.empty).toStrictEqual([])
@@ -239,9 +252,9 @@ describe('partitionStepsBySlide', () => {
 
   it('同じ入力には同じ分け方を返す', async () => {
     await explains('同じ入力を 2 回渡した場合のテストです。2 回とも同じグループの分け方になることを確認します。')
-    const input = stepSync('7 スライドのステップ列を用意する', () => stepsOf([2, 1, 4, 1, 1, 3, 1]))
-    const runs = stepSync('同じ入力を 2 回分ける', () => [partitionStepsBySlide(input, 3), partitionStepsBySlide(input, 3)])
-    stepSync('2 回の分け方が一致するかを見る', () => {
+    const input = givenStepSync('7 スライドのステップ列がある', () => stepsOf([2, 1, 4, 1, 1, 3, 1]))
+    const runs = whenStepSync('同じ入力を 2 回分ける', () => [partitionStepsBySlide(input, 3), partitionStepsBySlide(input, 3)])
+    thenStepSync('2 回の分け方が一致する', () => {
       expect(runs[0]).toStrictEqual(runs[1])
     })
   })
@@ -265,14 +278,8 @@ function missFirstGroupDetection(page: FakePage): void {
 }
 
 /**
-遅延ロードする要素の fake。
-対象は、IntersectionObserver で viewport に入ってから読み込む LDrawioDiagramBare 等。
-最後に scrollIntoView されたコンテナを「viewport 先頭」とする。
-待ち戦略の待ち（strategySel を持つ waitForFunction）が実行された時点で、先頭にあるコンテナの overlay だけを外す。
-`neverLoads` なら外さない。
-`loadsOnWait: n` なら、各コンテナの n 回目の待ちで初めて外す。それまでの待ちは時間切れになる。
-待ちの判定が偽なら、時間切れとして投げる。実 Playwright の timeout 相当で、fake の既定は投げない。
-戻り値の events にはスクロールと待ちを、timeouts には待ちごとの timeout を順に記録する。
+IntersectionObserver で viewport に入ってから読み込む要素（LDrawioDiagramBare 等）の fake。最後に scrollIntoView されたコンテナを「viewport 先頭」とし、
+待ち（strategySel を持つ waitForFunction）の時点で先頭のコンテナの overlay を外す。`neverLoads` なら外さず、`loadsOnWait: n` なら n 回目の待ちで外す。
 */
 function installLazyLoading(
   // eslint-disable-next-line @typescript-eslint/prefer-readonly-parameter-types -- test 内 stub
@@ -390,7 +397,7 @@ describe('convertStepsSinglePass', () => {
 
   it('prerender 対象が無ければページ A だけを開き、goto / addScriptTag 各 1 回で全ステップを順に変換する', async () => {
     await explains('prerender の対象がない場合に、`convertStepsSinglePass` が行う変換のテストです。ページ A だけを開いてページ遷移とスクリプトの追加を 1 回ずつ行い、3 つのステップを順に変換することを確認します。')
-    const { pageA, browser, progress, request } = stepSync('対象の無い DOM と、ページ A だけの fake ブラウザを用意する', () => {
+    const { pageA, browser, progress, request } = givenStepSync('対象の無い DOM と、ページ A だけの fake ブラウザがある', () => {
       document.body.innerHTML = printDom(plainContainers)
       const page = new FakePage()
       const fakeBrowser = new FakeBrowser({ pages: [page] })
@@ -398,14 +405,14 @@ describe('convertStepsSinglePass', () => {
       return { pageA: page, browser: fakeBrowser, progress: labels, request: makeRequest(fakeBrowser, { onProgress: (label) => { labels.push(label) } }) }
     })
 
-    const outcome = await step('3 ステップを 1 パスで変換する', async () => await convertExpectingConverted(request))
+    const outcome = await whenStep('3 ステップを 1 パスで変換する', async () => await convertExpectingConverted(request))
 
-    const viewerRoute = await step('draw.io viewer の URL を context の route に流す', async () => await browser.contexts[0]!.dispatch('https://viewer.diagrams.net/js/viewer-static.min.js'))
+    const viewerRoute = await whenStep('draw.io viewer の URL を context の route に流す', async () => await browser.contexts[0]!.dispatch('https://viewer.diagrams.net/js/viewer-static.min.js'))
 
-    stepSync('3 ステップとも変換に成功したかを見る', () => {
+    thenStepSync('3 ステップとも変換に成功した', () => {
       expect(outcome.results.map(r => r.status)).toStrictEqual(['fulfilled', 'fulfilled', 'fulfilled'])
     })
-    stepSync('context を 1 回だけ作り、viewer の取得を遮断し、run の終わりに閉じたかを見る', () => {
+    thenStepSync('context を 1 回だけ作り、viewer の取得を遮断し、run の終わりに閉じた', () => {
       // ページ A 用の context を 1 回だけ作り、draw.io viewer の取得を遮断する。run の終わりに閉じる
       expect(browser.newContextCalls).toStrictEqual([undefined])
       expect(browser.contexts[0]?.routes.map(route => route.url)).toStrictEqual(['https://viewer.diagrams.net/**'])
@@ -414,7 +421,7 @@ describe('convertStepsSinglePass', () => {
       expect(browser.newPageCalls).toHaveLength(0)
       expect(browser.createdPages).toStrictEqual([pageA])
     })
-    stepSync('ページ A の遷移先・viewport・init script・スクリプト追加・クローズを見る', () => {
+    thenStepSync('ページ A が print の URL へ遷移し、viewport・init script・スクリプト追加・クローズが想定のものになっている', () => {
       expect(pageA.gotoCalls.map(call => call.url)).toStrictEqual([`${BASE_URL}/print?print=clicks`])
       expect(pageA.viewportSizeValue).toStrictEqual({ width: 960, height: 540 * 3 })
       // goto の前にグループ外のコンテナを隠す init script を入れる（このグループは全コンテナを担当）
@@ -424,7 +431,7 @@ describe('convertStepsSinglePass', () => {
       expect(pageA.scriptTagCalls).toStrictEqual([{ path: '/lib.js' }])
       expect(pageA.closed).toBe(true)
     })
-    stepSync('対象以外のコンテナだけが除外目印を持ち、変換後に目印が消えたかを見る', () => {
+    thenStepSync('対象以外のコンテナだけが除外目印を持ち、変換後に目印が消えた', () => {
       // 対象コンテナの .slidev-page を渡し、対象以外のコンテナだけが除外目印を持つ
       expect(exportCalls).toStrictEqual([
         { container: '001-01', ignored: ['002-01', '002-02'] },
@@ -433,12 +440,12 @@ describe('convertStepsSinglePass', () => {
       ])
       expect(document.querySelectorAll('[data-html2canvas-ignore]')).toHaveLength(0)
     })
-    stepSync('3 つのステップの pptx が出力されたかを見る', () => {
+    thenStepSync('3 つのステップの pptx が出力された', () => {
       expect(existsSync(path.join(slidesDir, 'slide-100.pptx'))).toBe(true)
       expect(existsSync(path.join(slidesDir, 'slide-200.pptx'))).toBe(true)
       expect(existsSync(path.join(slidesDir, 'slide-201.pptx'))).toBe(true)
     })
-    stepSync('timing がページ A だけの 1 グループで、退避が無いかを見る', () => {
+    thenStepSync('timing がページ A だけの 1 グループで、退避が無い', () => {
       const first = outcome.results[0]
       expect(first?.status === 'fulfilled' ? first.value.phases : undefined).toMatchObject({ newPage: 0, goto: 0, inject: 0 })
       expect(outcome.timing.groups).toHaveLength(1)
@@ -448,7 +455,7 @@ describe('convertStepsSinglePass', () => {
       expect(Object.keys(outcome.timing.groups[0]?.pageA ?? {}).toSorted(compareStrings)).toStrictEqual(['cssSettle', 'goto', 'iframeLoad', 'inject', 'visible'])
       expect(outcome.timing.fallbackSteps).toStrictEqual([])
     })
-    stepSync('進捗が通知され、従来の worker が呼ばれなかったかを見る', () => {
+    thenStepSync('進捗が通知され、従来の worker が呼ばれなかった', () => {
       expect(progress).toContain('slide #2/1 converted')
       expect(request.fallbackRunner).not.toHaveBeenCalled()
     })
@@ -456,7 +463,7 @@ describe('convertStepsSinglePass', () => {
 
   it('prerender 対象があればページ B を dsf 5 で 1 回だけ開き、selectorState の待ちは対象を含むコンテナごと・fixed の待ちは 1 回にまとめる', async () => {
     await explains('prerender の対象がある場合に、高解像度のページ B を開く処理のテストです。ページ B を倍率 5 で 1 回だけ開き、対象を含むコンテナだけで読み込みの完了を待つことと、撮影した画像のメタ情報が正しいことを確認します。')
-    const fixture = stepSync('対象を持つ DOM と、ページ A・B の対象の位置を用意する', () => {
+    const fixture = givenStepSync('対象を持つ DOM と、ページ A・B の対象の位置がある', () => {
       document.body.innerHTML = printDom([
         { id: '001-01' },
         { id: '002-01', inner: '<div class="point-number">1</div>' },
@@ -479,9 +486,9 @@ describe('convertStepsSinglePass', () => {
     })
     const { pageB, browser } = fixture
 
-    const outcome = await step('対象を持つ 3 ステップを 1 パスで変換する', async () => await convertExpectingConverted(makeRequest(browser)))
+    const outcome = await whenStep('対象を持つ 3 ステップを 1 パスで変換する', async () => await convertExpectingConverted(makeRequest(browser)))
 
-    stepSync('ページ B が dsf 5 の別 context から 1 回だけ開かれ、viewer は遮断されないかを見る', () => {
+    thenStepSync('ページ B が dsf 5 の別 context から 1 回だけ開かれ、viewer は遮断されない', () => {
       // ページ B は dsf 5 の別 context から開く（deviceScaleFactor は context 単位の設定）。viewer は遮断しない
       expect(browser.newContextCalls).toStrictEqual([undefined, { viewport: { width: 960, height: 540 }, deviceScaleFactor: 5 }])
       expect(browser.contexts[1]?.pages).toStrictEqual([pageB])
@@ -494,7 +501,7 @@ describe('convertStepsSinglePass', () => {
       expect(pageB.scriptTagCalls).toHaveLength(0)
       expect(pageB.closed).toBe(true)
     })
-    stepSync('selectorState の待ちが対象を含むコンテナだけで 2 回、fixed の待ちが 1 回かを見る', () => {
+    thenStepSync('selectorState の待ちが対象を含むコンテナだけで 2 回、fixed の待ちが 1 回になっている', () => {
       // selectorState は待つセレクタごとに対象を束ね、対象を含むコンテナ（002-02）だけで待つ。
       // ウォームアップで 1 回、撮影前の保険で 1 回。fixed / settleDelay は最大値で 1 回
       const strategyCalls = pageB.evaluateCalls
@@ -506,28 +513,27 @@ describe('convertStepsSinglePass', () => {
       ])
       expect(pageB.waitForTimeoutCalls).toStrictEqual([300])
     })
-    stepSync('ウォームアップと撮影で、コンテナを先頭へスクロールした回数を見る', () => {
+    thenStepSync('ウォームアップと撮影で、コンテナを先頭へスクロールした回数が 3 + 2 回になっている', () => {
       // ウォームアップで全コンテナを 1 つずつ先頭へスクロールし、撮影するステップでも対象コンテナを先頭へスクロールする
       expect(pageB.evaluateCalls.filter(call => typeof call.arg === 'string' && /^\[id="\d{3}-\d{2}"\]$/.test(call.arg)).map(call => call.arg))
         .toStrictEqual(['[id="001-01"]', '[id="002-01"]', '[id="002-02"]', '[id="002-01"]', '[id="002-02"]'])
       expect(scrollIntoView.mock.calls.length).toBe(3 + 2)
     })
-    const metas = await step('撮影した画像のメタ情報を読む', async () => {
-      const meta200 = JSON.parse(await readFile(path.join(slidesDir, 'prerender-slide200-0.meta.json'), 'utf8')) as Record<string, unknown>
-      const meta201 = JSON.parse(await readFile(path.join(slidesDir, 'prerender-slide201-0.meta.json'), 'utf8')) as Record<string, unknown>
-      return { meta200, meta201 }
-    })
-    stepSync('meta.json の位置がコンテナ基準で、通番がステップごとに 0 からかを見る', () => {
+    await thenStep('meta.json の位置がコンテナ基準で、通番がステップごとに 0 から始まる', async () => {
+      const metas = {
+        meta200: JSON.parse(await readFile(path.join(slidesDir, 'prerender-slide200-0.meta.json'), 'utf8')) as Record<string, unknown>,
+        meta201: JSON.parse(await readFile(path.join(slidesDir, 'prerender-slide201-0.meta.json'), 'utf8')) as Record<string, unknown>,
+      }
       // meta.json の left / top はコンテナ基準。通番はステップごとに 0 から
       expect(metas.meta200).toMatchObject({ left: 30, top: 40, selector: '.point-number' })
       expect(metas.meta201).toMatchObject({ left: 100, top: 10, selector: '.diagram-block' })
     })
-    stepSync('2 つ目のステップの撮影が成功し、ページ B の timing が記録されたかを見る', () => {
+    thenStepSync('2 つ目のステップの撮影が成功し、ページ B の timing が記録された', () => {
       const second = outcome.results[1]
       expect(second?.status === 'fulfilled' ? second.value.prerenderResults.map(r => r.success) : []).toStrictEqual([true])
       expect(outcome.timing.groups[0]?.pageB).toBeDefined()
     })
-    stepSync('スライド要素と対象のハンドルがすべて解放されたかを見る', () => {
+    thenStepSync('スライド要素と対象のハンドルがすべて解放された', () => {
       // ページ A / B を使い続けるため、スライド要素と対象のハンドルは処理後に解放する
       const handles = fixture.handles.flatMap(h => [h.slide, h.target])
       for (const handle of handles) {
@@ -538,7 +544,7 @@ describe('convertStepsSinglePass', () => {
 
   it('対象のセレクタリストはリスト全体をグループのコンテナ内に限って検出する', async () => {
     await explains('prerender の対象に `.x, .y` のように複数のセレクタを指定した場合のテストです。コンテナの外にだけ存在する `.y` は検出されず、ページ B を開かないことを確認します。')
-    const { browser, config } = stepSync('`.y` がコンテナの外にだけある DOM と、`.x, .y` を対象にした設定を用意する', () => {
+    const { browser, config } = givenStepSync('`.y` がコンテナの外にだけある DOM と、`.x, .y` を対象にした設定がある', () => {
       // `.x, .y` の `.y` はコンテナの外にだけある
       document.body.innerHTML = printDom(plainContainers) + '<div class="y"></div>'
       return {
@@ -547,9 +553,9 @@ describe('convertStepsSinglePass', () => {
       }
     })
 
-    const outcome = await step('セレクタリストを対象にして変換する', async () => await convertExpectingConverted(makeRequest(browser, { prerenderConfig: config })))
+    const outcome = await whenStep('セレクタリストを対象にして変換する', async () => await convertExpectingConverted(makeRequest(browser, { prerenderConfig: config })))
 
-    stepSync('ページ B を開かず、3 ステップとも変換に成功したかを見る', () => {
+    thenStepSync('ページ B を開かず、3 ステップとも変換に成功した', () => {
       expect(browser.createdPages).toHaveLength(1)
       expect(outcome.results.map(r => r.status)).toStrictEqual(['fulfilled', 'fulfilled', 'fulfilled'])
     })
@@ -557,7 +563,7 @@ describe('convertStepsSinglePass', () => {
 
   it('print ルートはあるが print コンテナが 5 秒以内に表示されない場合は、グループ全体を従来の worker で変換し、ページを閉じる', async () => {
     await explains('print ルートは存在するが、print コンテナが 5 秒以内に表示されない場合のテストです。グループ全体のステップを従来の worker で変換し、ページを閉じることを確認します。')
-    const { pageA, request } = stepSync('コンテナが空で、2 回目の待ちが時間切れになるページ A を用意する', () => {
+    const { pageA, request } = givenStepSync('コンテナが空で、2 回目の待ちが時間切れになるページ A がある', () => {
       document.body.innerHTML = '<div id="page-root"><div id="print-container"></div></div>'
       const page = new FakePage()
       // 1: print ルートの判定 / 2: コンテナ出現（時間切れ）
@@ -565,17 +571,17 @@ describe('convertStepsSinglePass', () => {
       return { pageA: page, request: makeRequest(new FakeBrowser({ pages: [page] })) }
     })
 
-    const outcome = await step('コンテナが現れない状態で変換する', async () => await convertExpectingConverted(request))
+    const outcome = await whenStep('コンテナが現れない状態で変換する', async () => await convertExpectingConverted(request))
 
-    stepSync('コンテナ未出現の警告が出て、ページが閉じたかを見る', () => {
+    thenStepSync('コンテナ未出現の警告が出て、ページが閉じた', () => {
       expect(outcome.fallbacks).toStrictEqual([expect.stringMatching(/^slide 1,2: print container did not appear within 5 s/)])
       expect(pageA.closed).toBe(true)
     })
-    stepSync('全ステップが従来の worker に渡されたかを見る', () => {
+    thenStepSync('全ステップが従来の worker に渡された', () => {
       expect(vi.mocked(request.fallbackRunner).mock.calls.map(call => call[1])).toStrictEqual(steps)
       expect(outcome.results.map(r => r.status)).toStrictEqual(['fulfilled', 'fulfilled', 'fulfilled'])
     })
-    stepSync('timing にグループ単位の退避が記録されたかを見る', () => {
+    thenStepSync('timing にグループ単位の退避が記録された', () => {
       expect(outcome.timing.groups[0]).toMatchObject({ slides: [1, 2], steps: 3, fallback: expect.stringContaining('print container did not appear') })
       expect(outcome.timing.groups[0]?.pageA).toBeUndefined()
       expect(outcome.timing.fallbackSteps).toStrictEqual(['1', '2', '2/1'])
@@ -584,35 +590,35 @@ describe('convertStepsSinglePass', () => {
 
   it('コンテナ数がステップ数と一致しない場合は、従来の worker で変換する', async () => {
     await explains('print ページのコンテナ数がステップ数と一致しない場合のテストです。コンテナ数 2、ステップ数 3 の場合は、その内容を理由として、従来の worker で変換することを確認します。')
-    const browser = stepSync('コンテナが 2 つだけの DOM を用意する', () => {
+    const browser = givenStepSync('コンテナが 2 つだけの DOM がある', () => {
       document.body.innerHTML = printDom([{ id: '001-01' }, { id: '002-01' }])
       return new FakeBrowser({ pages: [new FakePage()] })
     })
 
-    const outcome = await step('ステップ数 3 の入力を変換する', async () => await convertExpectingConverted(makeRequest(browser)))
+    const outcome = await whenStep('ステップ数 3 の入力を変換する', async () => await convertExpectingConverted(makeRequest(browser)))
 
-    stepSync('コンテナ数とステップ数を理由にした警告が出たかを見る', () => {
+    thenStepSync('コンテナ数とステップ数を理由にした警告が出た', () => {
       expect(outcome.fallbacks).toStrictEqual([expect.stringContaining('2 containers, 3 steps')])
     })
   })
 
   it('コンテナの id がステップに対応しない場合は、従来の worker で変換する', async () => {
     await explains('コンテナの数は合っているが、id がステップに対応しない場合のテストです。存在しない `002-02` を理由として、従来の worker で変換することを確認します。')
-    const browser = stepSync('002-02 を欠き 003-01 を含む DOM を用意する', () => {
+    const browser = givenStepSync('002-02 を欠き 003-01 を含む DOM がある', () => {
       document.body.innerHTML = printDom([{ id: '001-01' }, { id: '002-01' }, { id: '003-01' }])
       return new FakeBrowser({ pages: [new FakePage()] })
     })
 
-    const outcome = await step('id の合わないコンテナを変換する', async () => await convertExpectingConverted(makeRequest(browser)))
+    const outcome = await whenStep('id の合わないコンテナを変換する', async () => await convertExpectingConverted(makeRequest(browser)))
 
-    stepSync('存在しない 002-02 を理由にした警告が出たかを見る', () => {
+    thenStepSync('存在しない 002-02 を理由にした警告が出た', () => {
       expect(outcome.fallbacks).toStrictEqual([expect.stringContaining('002-02')])
     })
   })
 
   it('スライドの読み込みが完了しない場合は、従来の worker で変換する', async () => {
     await explains('スライドの読み込みが完了しない場合のテストです。時間切れになった場合は、読み込みが完了しなかった旨を理由として、従来の worker で変換することを確認します。')
-    const browser = stepSync('読み込み完了の待ちが時間切れになるページ A を用意する', () => {
+    const browser = givenStepSync('読み込み完了の待ちが時間切れになるページ A がある', () => {
       document.body.innerHTML = printDom(plainContainers)
       const pageA = new FakePage()
       // 1: print ルートの判定 / 2: コンテナ出現 / 3: 期待数到達 / 4: .slidev-slide-loading の消滅
@@ -620,16 +626,16 @@ describe('convertStepsSinglePass', () => {
       return new FakeBrowser({ pages: [pageA] })
     })
 
-    const outcome = await step('読み込みが終わらない状態で変換する', async () => await convertExpectingConverted(makeRequest(browser)))
+    const outcome = await whenStep('読み込みが終わらない状態で変換する', async () => await convertExpectingConverted(makeRequest(browser)))
 
-    stepSync('読み込み未完了を理由にした警告が出たかを見る', () => {
+    thenStepSync('読み込み未完了を理由にした警告が出た', () => {
       expect(outcome.fallbacks).toStrictEqual([expect.stringContaining('slide did not finish loading within')])
     })
   })
 
   it('高解像度ページにコンテナが表示されない場合は、prerender の対象を持つステップだけを従来の worker で変換し、両方のページを閉じる', async () => {
     await explains('高解像度ページ（ページ B）にコンテナが表示されない場合のテストです。prerender の対象を持つステップだけを従来の worker で変換し、ほかのステップは 1 パスのまま変換して、両方のページを閉じることを確認します。')
-    const { pageA, pageB, browser, request } = stepSync('1 つ目のステップだけが対象を持つ DOM と、コンテナが現れないページ B を用意する', () => {
+    const { pageA, pageB, browser, request } = givenStepSync('1 つ目のステップだけが対象を持つ DOM と、コンテナが現れないページ B がある', () => {
       document.body.innerHTML = printDom([{ id: '001-01', inner: '<div class="point-number">1</div>' }, { id: '002-01' }, { id: '002-02' }])
       const page = new FakePage()
       const pageHiRes = new FakePage()
@@ -638,21 +644,21 @@ describe('convertStepsSinglePass', () => {
       return { pageA: page, pageB: pageHiRes, browser: fakeBrowser, request: makeRequest(fakeBrowser) }
     })
 
-    const outcome = await step('ページ B にコンテナが現れない状態で変換する', async () => await convertExpectingConverted(request))
+    const outcome = await whenStep('ページ B にコンテナが現れない状態で変換する', async () => await convertExpectingConverted(request))
 
-    stepSync('警告が 1 件で、対象を持つステップだけが従来の worker に渡されたかを見る', () => {
+    thenStepSync('警告が 1 件で、対象を持つステップだけが従来の worker に渡された', () => {
       // グループは退避せず、対象の無いステップは 1 パスのまま。ページ B は開き直さない
       expect(outcome.fallbacks).toStrictEqual([expect.stringMatching(/^slide #1: hiRes page: print container did not appear/)])
       expect(vi.mocked(request.fallbackRunner).mock.calls.map(call => call[1])).toStrictEqual([steps[0]])
       expect(exportCalls.map(call => call.container)).toStrictEqual(['002-01', '002-02'])
       expect(browser.createdPages).toHaveLength(2)
     })
-    stepSync('timing にステップ単位の退避だけが記録されたかを見る', () => {
+    thenStepSync('timing にステップ単位の退避だけが記録された', () => {
       expect(outcome.timing.groups[0]?.fallback).toBeUndefined()
       expect(outcome.timing.groups[0]?.pageB).toBeUndefined()
       expect(outcome.timing.fallbackSteps).toStrictEqual(['1'])
     })
-    stepSync('ページ A・B の両方が閉じたかを見る', () => {
+    thenStepSync('ページ A・B の両方が閉じた', () => {
       expect(pageA.closed).toBe(true)
       expect(pageB.closed).toBe(true)
     })
@@ -660,7 +666,7 @@ describe('convertStepsSinglePass', () => {
 
   it('高解像度ページを開く途中で例外が発生した場合も、prerender の対象を持つステップだけを従来の worker で変換する', async () => {
     await explains('高解像度ページを開く途中で例外が発生した場合のテストです。prerender の対象を持つステップだけを従来の worker で変換し、その理由を警告として表示することを確認します。')
-    const { logger, request } = stepSync('ページ遷移で例外を投げるページ B を用意する', () => {
+    const { logger, request } = givenStepSync('ページ遷移で例外を投げるページ B がある', () => {
       document.body.innerHTML = printDom([{ id: '001-01' }, { id: '002-01', inner: '<div class="point-number">1</div>' }, { id: '002-02' }])
       const pageB = new FakePage()
       pageB.goto = async () => { throw new Error('page crashed') }
@@ -668,28 +674,28 @@ describe('convertStepsSinglePass', () => {
       return { logger: fakeLogger, request: makeRequest(new FakeBrowser({ pages: [new FakePage(), pageB] }), { logger: fakeLogger }) }
     })
 
-    const outcome = await step('ページ B の遷移が失敗する状態で変換する', async () => await convertExpectingConverted(request))
+    const outcome = await whenStep('ページ B の遷移が失敗する状態で変換する', async () => await convertExpectingConverted(request))
 
-    stepSync('失敗の内容を理由にした警告が、対象を持つステップだけに付いたかを見る', () => {
+    thenStepSync('失敗の内容を理由にした警告が、対象を持つステップだけに付いた', () => {
       expect(outcome.fallbacks).toStrictEqual(['slide #2: cannot prepare the hiRes page: page crashed'])
       expect(vi.mocked(request.fallbackRunner).mock.calls.map(call => call[1])).toStrictEqual([steps[1]])
     })
-    stepSync('logger に理由つきの警告が出たかを見る', () => {
+    thenStepSync('logger に理由つきの警告が出た', () => {
       expect(logger.warn).toHaveBeenCalledWith('single-pass: cannot prepare the hiRes page: page crashed; steps with prerender targets are converted with the current method')
     })
   })
 
   it('print ページの準備中に例外が発生した場合は、従来の worker で変換する', async () => {
     await explains('print ページの準備中にページ遷移が失敗した場合のテストです。失敗の内容を理由として、従来の worker で変換し、ページを閉じることを確認します。')
-    const { pageA, browser } = stepSync('ページ遷移が接続拒否で失敗するページ A を用意する', () => {
+    const { pageA, browser } = givenStepSync('ページ遷移が接続拒否で失敗するページ A がある', () => {
       const page = new FakePage()
       page.goto = async () => { throw new Error('net::ERR_CONNECTION_REFUSED') }
       return { pageA: page, browser: new FakeBrowser({ pages: [page] }) }
     })
 
-    const outcome = await step('ページ遷移が失敗する状態で変換する', async () => await convertExpectingConverted(makeRequest(browser)))
+    const outcome = await whenStep('ページ遷移が失敗する状態で変換する', async () => await convertExpectingConverted(makeRequest(browser)))
 
-    stepSync('失敗の内容を理由にした警告が出て、ページが閉じたかを見る', () => {
+    thenStepSync('失敗の内容を理由にした警告が出て、ページが閉じた', () => {
       expect(outcome.fallbacks).toStrictEqual(['slide 1,2: cannot prepare the print page: net::ERR_CONNECTION_REFUSED'])
       expect(pageA.closed).toBe(true)
     })
@@ -697,7 +703,7 @@ describe('convertStepsSinglePass', () => {
 
   it('init script は、グループ外のコンテナを隠すスタイルシートを document.adoptedStyleSheets に追加する', async () => {
     await explains('ページに登録する init script のテストです。実行すると、すでにあるスタイルシートを残したまま、グループ外のコンテナを隠すスタイルシートが `document.adoptedStyleSheets` に追加されることを確認します。')
-    const { existing, pageGroup1, browser } = stepSync('既存のスタイルシートを持つ DOM と、2 グループ分のページを用意する', () => {
+    const { existing, pageGroup1, browser } = givenStepSync('既存のスタイルシートを持つ DOM と、2 グループ分のページがある', () => {
       document.body.innerHTML = printDom(plainContainers)
       const sheet = new CSSStyleSheet()
       document.adoptedStyleSheets = [sheet]
@@ -705,12 +711,12 @@ describe('convertStepsSinglePass', () => {
       return { existing: sheet, pageGroup1: page, browser: new FakeBrowser({ pages: [page, new FakePage()] }) }
     })
     try {
-      await step('2 グループで変換し、グループ 1 の init script を実行する', async () => {
+      await whenStep('2 グループで変換し、グループ 1 の init script を実行する', async () => {
         await convertExpectingConverted(makeRequest(browser, { concurrency: 2 }))
         const [call] = pageGroup1.initScriptCalls
         ;(call?.script as (css: unknown) => void)(call?.arg)
       })
-      stepSync('既存のスタイルシートが残り、グループ外を隠す規則が追加されたかを見る', () => {
+      thenStepSync('既存のスタイルシートが残り、グループ外を隠す規則が追加された', () => {
         expect(document.adoptedStyleSheets).toHaveLength(2)
         expect(document.adoptedStyleSheets[0]).toBe(existing)
         expect([...document.adoptedStyleSheets[1]!.cssRules].map(rule => rule.cssText)).toStrictEqual([
@@ -725,7 +731,7 @@ describe('convertStepsSinglePass', () => {
 
   it('各グループは range なしで print ページを開き、グループ外のコンテナを隠して自グループのコンテナだけを変換する', async () => {
     await explains('並列数を 2 にして、ステップを 2 つのグループに分けて変換する場合のテストです。各グループが自分のコンテナだけを変換し、ほかのグループのコンテナを隠した状態で、すべてのステップが 1 回ずつ変換されることを確認します。')
-    const { pageGroup1, pageGroup2, browser, request } = stepSync('対象の無い DOM と、2 グループ分のページを用意する', () => {
+    const { pageGroup1, pageGroup2, browser, request } = givenStepSync('対象の無い DOM と、2 グループ分のページがある', () => {
       document.body.innerHTML = printDom(plainContainers)
       const page1 = new FakePage()
       const page2 = new FakePage()
@@ -733,13 +739,13 @@ describe('convertStepsSinglePass', () => {
       return { pageGroup1: page1, pageGroup2: page2, browser: fakeBrowser, request: makeRequest(fakeBrowser, { concurrency: 2 }) }
     })
 
-    const outcome = await step('並列数 2 で 3 ステップを変換する', async () => await convertExpectingConverted(request))
+    const outcome = await whenStep('並列数 2 で 3 ステップを変換する', async () => await convertExpectingConverted(request))
 
-    stepSync('全ステップの変換結果が成功で、元の順かを見る', () => {
+    thenStepSync('全ステップの変換結果が成功で、元の順になっている', () => {
       expect(outcome.results.map(r => r.status)).toStrictEqual(['fulfilled', 'fulfilled', 'fulfilled'])
       expect(outcome.results.map(r => (r.status === 'fulfilled' ? r.value.step : undefined))).toStrictEqual(steps)
     })
-    stepSync('各グループが range なしの URL を開き、自分の分だけ隠す init script と viewport を持つかを見る', () => {
+    thenStepSync('各グループが range なしの URL を開き、自分の分だけ隠す init script と viewport を持っている', () => {
       expect(pageGroup1.gotoCalls.map(call => call.url)).toStrictEqual([`${BASE_URL}/print?print=clicks`])
       expect(pageGroup2.gotoCalls.map(call => call.url)).toStrictEqual([`${BASE_URL}/print?print=clicks`])
       // グループ外のコンテナは goto の前に入れる init script で隠し、viewport の高さはグループのステップ数分
@@ -752,19 +758,19 @@ describe('convertStepsSinglePass', () => {
       expect(pageGroup1.viewportSizeValue).toStrictEqual({ width: 960, height: 540 * 1 })
       expect(pageGroup2.viewportSizeValue).toStrictEqual({ width: 960, height: 540 * 2 })
     })
-    stepSync('各ステップが 1 回だけ変換され、他グループ分も含めて除外目印が付いたかを見る', () => {
+    thenStepSync('各ステップが 1 回だけ変換され、他グループ分も含めて除外目印が付いた', () => {
       // 各ステップは自グループの 1 回だけ変換され、対象以外の全コンテナ（他グループ分を含む）に除外目印が付く
       expect(exportCalls.map(call => call.container ?? '').toSorted(compareStrings)).toStrictEqual(['001-01', '002-01', '002-02'])
       for (const call of exportCalls) expect(call.ignored).toHaveLength(2)
       expect(pageGroup1.scriptTagCalls).toHaveLength(1)
       expect(pageGroup2.scriptTagCalls).toHaveLength(1)
     })
-    stepSync('2 ページが 1 つの context から開かれたかを見る', () => {
+    thenStepSync('2 ページが 1 つの context から開かれた', () => {
       // 両グループのページ A は run で 1 つの context から開く（HTTP キャッシュを共有する）
       expect(browser.newContextCalls).toHaveLength(1)
       expect(browser.contexts[0]?.pages).toStrictEqual([pageGroup1, pageGroup2])
     })
-    stepSync('timing のグループ分けと、ログ・退避の有無を見る', () => {
+    thenStepSync('timing のグループが slide 1（1 ステップ）と slide 2（2 ステップ）に分かれ、退避が無い', () => {
       expect(outcome.timing.groups.map(group => ({ slides: group.slides, steps: group.steps }))).toStrictEqual([
         { slides: [1], steps: 1 },
         { slides: [2], steps: 2 },
@@ -777,7 +783,7 @@ describe('convertStepsSinglePass', () => {
 
   it('1 つのグループが従来の worker に切り替わっても、ほかのグループは 1 パスで変換を続ける', async () => {
     await explains('並列数を 2 にして、一方のグループだけ print コンテナが表示されない場合のテストです。そのグループのステップだけが従来の worker で変換され、もう一方のグループは 1 パスのまま変換されることを確認します。')
-    const request = stepSync('グループ 1 だけコンテナ待ちが時間切れになる 2 ページを用意する', () => {
+    const request = givenStepSync('グループ 1 だけコンテナ待ちが時間切れになる 2 ページがある', () => {
       document.body.innerHTML = printDom(plainContainers)
       const pageGroup1 = new FakePage()
       // 1: print ルートの判定 / 2: コンテナ出現（時間切れ）
@@ -785,14 +791,14 @@ describe('convertStepsSinglePass', () => {
       return makeRequest(new FakeBrowser({ pages: [pageGroup1, new FakePage()] }), { concurrency: 2 })
     })
 
-    const outcome = await step('並列数 2 で変換する', async () => await convertExpectingConverted(request))
+    const outcome = await whenStep('並列数 2 で変換する', async () => await convertExpectingConverted(request))
 
-    stepSync('グループ 1 のステップだけが従来の worker で変換されたかを見る', () => {
+    thenStepSync('グループ 1 のステップだけが従来の worker で変換された', () => {
       expect(vi.mocked(request.fallbackRunner).mock.calls.map(call => call[1])).toStrictEqual([steps[0]])
       expect(exportCalls.map(call => call.container)).toStrictEqual(['002-01', '002-02'])
       expect(outcome.results.map(r => r.status)).toStrictEqual(['fulfilled', 'fulfilled', 'fulfilled'])
     })
-    stepSync('グループ 1 の退避理由と、グループ 2 の 1 パス継続が timing に出たかを見る', () => {
+    thenStepSync('グループ 1 の退避理由と、グループ 2 の 1 パス継続が timing に出た', () => {
       expect(outcome.fallbacks).toStrictEqual([expect.stringMatching(/^slide 1: print container did not appear within 5 s/)])
       expect(outcome.timing.groups[0]?.fallback).toContain('print container did not appear')
       expect(outcome.timing.groups[1]?.pageA).toBeDefined()
@@ -803,20 +809,20 @@ describe('convertStepsSinglePass', () => {
 
   it('コンテナ数は、変換するステップ数ではなく、全体のステップ総数と比較する', async () => {
     await explains('キャッシュを使い、一部のステップだけを変換する場合のテストです。print ページのコンテナ数を変換対象のステップ数ではなく全体のステップ総数と比較し、キャッシュ済みのスライドのコンテナを隠すことを確認します。')
-    const { pageA, request } = stepSync('slide 1 が hit で 2 ステップだけ miss の入力を用意する', () => {
+    const { pageA, request } = givenStepSync('slide 1 が hit で 2 ステップだけ miss の入力がある', () => {
       document.body.innerHTML = printDom(plainContainers)
       const page = new FakePage()
       // slide 1 はキャッシュ hit、miss は slide 2 の 2 ステップ。print ページには 3 コンテナが出る
       return { pageA: page, request: makeRequest(new FakeBrowser({ pages: [page] }), { steps: [steps[1]!, steps[2]!], totalSteps: 3 }) }
     })
 
-    const outcome = await step('miss の 2 ステップだけを変換する', async () => await convertExpectingConverted(request))
+    const outcome = await whenStep('miss の 2 ステップだけを変換する', async () => await convertExpectingConverted(request))
 
-    stepSync('退避が無く、miss の 2 コンテナだけが変換されたかを見る', () => {
+    thenStepSync('退避が無く、miss の 2 コンテナだけが変換された', () => {
       expect(outcome.fallbacks).toStrictEqual([])
       expect(exportCalls.map(call => call.container)).toStrictEqual(['002-01', '002-02'])
     })
-    stepSync('hit の slide 1 のコンテナを隠し、viewport が 2 ステップ分かを見る', () => {
+    thenStepSync('hit の slide 1 のコンテナを隠し、viewport が 2 ステップ分になっている', () => {
       // 隠すのは hit の slide 1 のコンテナ。viewport は miss の 2 ステップ分
       expect(pageA.initScriptCalls.map(({ arg }) => arg)).toStrictEqual([otherContainersHiddenCss(['002-01', '002-02'])])
       expect(pageA.viewportSizeValue).toStrictEqual({ width: 960, height: 540 * 2 })
@@ -825,29 +831,29 @@ describe('convertStepsSinglePass', () => {
 
   it('コンテナ数が全体のステップ総数と一致しない場合は、従来の worker で変換する', async () => {
     await explains('コンテナ数が、全体のステップ総数と一致しない場合のテストです。コンテナ数 3、ステップ総数 4 の場合は、その内容を理由として、従来の worker で変換することを確認します。')
-    const browser = stepSync('3 コンテナの DOM を用意する', () => {
+    const browser = givenStepSync('3 コンテナの DOM がある', () => {
       document.body.innerHTML = printDom(plainContainers)
       return new FakeBrowser({ pages: [new FakePage()] })
     })
 
-    const outcome = await step('総数を 4 として変換する', async () => await convertExpectingConverted(makeRequest(browser, { totalSteps: 4 })))
+    const outcome = await whenStep('総数を 4 として変換する', async () => await convertExpectingConverted(makeRequest(browser, { totalSteps: 4 })))
 
-    stepSync('コンテナ数と総数の不一致を理由にした警告が出たかを見る', () => {
+    thenStepSync('コンテナ数と総数の不一致を理由にした警告が出た', () => {
       expect(outcome.fallbacks).toStrictEqual([expect.stringContaining('print container count does not match the step count of the full scan: 3 containers, 4 steps')])
     })
   })
 
   it('自分のステップの id に対応するコンテナが存在しないグループだけ従来の worker で変換し、ほかのグループは 1 パスで続ける', async () => {
     await explains('並列数を 2 にして、一方のグループのコンテナの id が存在しない場合のテストです。そのグループだけが従来の worker で変換され、ほかのグループは 1 パスのまま変換されることを確認します。')
-    const request = stepSync('総数は合うが 002-02 が無い DOM と、2 グループ分のページを用意する', () => {
+    const request = givenStepSync('総数は合うが 002-02 が無い DOM と、2 グループ分のページがある', () => {
       // 総数は合うが 002-02 が無い
       document.body.innerHTML = printDom([{ id: '001-01' }, { id: '002-01' }, { id: '099-01' }])
       return makeRequest(new FakeBrowser({ pages: [new FakePage(), new FakePage()] }), { concurrency: 2 })
     })
 
-    const outcome = await step('並列数 2 で変換する', async () => await convertExpectingConverted(request))
+    const outcome = await whenStep('並列数 2 で変換する', async () => await convertExpectingConverted(request))
 
-    stepSync('コンテナの無いグループだけが警告され、もう一方が 1 パスで変換されたかを見る', () => {
+    thenStepSync('コンテナの無いグループだけが警告され、もう一方が 1 パスで変換された', () => {
       expect(outcome.fallbacks).toStrictEqual([expect.stringMatching(/^slide 2: print container not found for steps: 002-02/)])
       expect(exportCalls.map(call => call.container)).toStrictEqual(['001-01'])
       expect(vi.mocked(request.fallbackRunner).mock.calls.map(call => call[1])).toStrictEqual([steps[1], steps[2]])
@@ -856,8 +862,8 @@ describe('convertStepsSinglePass', () => {
   })
 
   it('グループのすべてのコンテナでスライドが描画されるまで、prerender の対象の検出に進まない', async () => {
-    await explains('スライドの描画の完了を判定する処理のテストです。スライドが描画されていないコンテナがある間は、prerender の対象の検出に進まず、子要素のないスライドや読み込み中の表示があるコンテナは未完了と判定することを確認します。')
-    const { pageA, browser } = stepSync('002-02 の .slidev-page に子が無い DOM と、描画完了の待ちが時間切れになるページ A を用意する', () => {
+    await explains('スライドの描画の完了を判定する処理のテストです。スライドが描画されていないコンテナがある間は、prerender の対象の検出と高解像度ページ（ページ B）に進まないことを確認します。')
+    const { pageA, browser } = givenStepSync('002-02 の .slidev-page に子が無い DOM と、描画完了の待ちが時間切れになるページ A がある', () => {
       // 002-02 は .slidev-page に子が無い（非同期コンポーネントの未マウント）
       document.body.innerHTML = printDom([{ id: '001-01' }, { id: '002-01', inner: '<div class="point-number">1</div>' }])
       document.querySelector('#print-container')!.insertAdjacentHTML('beforeend', '<div class="print-slide-container" id="002-02"><div class="slidev-page" style="display:block"></div></div>')
@@ -867,30 +873,38 @@ describe('convertStepsSinglePass', () => {
       return { pageA: page, browser: new FakeBrowser({ pages: [page] }) }
     })
 
-    const outcome = await step('描画が完了しない状態で変換する', async () => await convertExpectingConverted(makeRequest(browser)))
+    const outcome = await whenStep('描画が完了しない状態で変換する', async () => await convertExpectingConverted(makeRequest(browser)))
 
-    stepSync('描画未完了の警告が出て、対象の検出とページ B に進まなかったかを見る', () => {
+    thenStepSync('描画未完了の警告が出て、対象の検出とページ B に進まなかった', () => {
       expect(outcome.fallbacks).toStrictEqual([expect.stringContaining('slide did not finish loading within')])
       // 検出（selectors を渡す evaluate）は実行されず、ページ B も開かない
       expect(pageA.evaluateCalls.some(call => (call.arg as { selectors?: unknown } | undefined)?.selectors !== undefined)).toBe(false)
       expect(browser.createdPages).toHaveLength(1)
       expect(browser.newContextCalls).toHaveLength(1)
     })
+  })
 
-    // 待ちの判定では、子の無い .slidev-page を未完了とみなす。
-    // 読み込み中の目印があるコンテナも、未完了とみなす。
+  it('子の無いスライドや読み込み中の表示があるコンテナは、描画未完了と判定する', async () => {
+    await explains('スライドの描画の完了を判定する処理のテストです。子要素のないスライドや読み込み中の表示があるコンテナは未完了と判定し、スライドが描画されると完了と判定することを確認します。')
+    givenStepSync('002-02 の .slidev-page に子が無い DOM がある', () => {
+      // 002-02 は .slidev-page に子が無い（非同期コンポーネントの未マウント）
+      document.body.innerHTML = printDom([{ id: '001-01' }, { id: '002-01', inner: '<div class="point-number">1</div>' }])
+      document.querySelector('#print-container')!.insertAdjacentHTML('beforeend', '<div class="print-slide-container" id="002-02"><div class="slidev-page" style="display:block"></div></div>')
+    })
+
+    // 待ちの判定は、子の無い .slidev-page と、読み込み中の目印があるコンテナを未完了とみなす。
     // （fake は時間切れを積むと判定関数を呼ばずに throw するため、判定関数は別の run で取り出す）
-    const renderedCall = await step('別の run で、描画完了の判定関数を取り出す', async () => {
+    const renderedCall = await whenStep('別の run で、描画完了の判定関数を取り出す', async () => {
       const probePage = new FakePage()
       await convertStepsSinglePass(makeRequest(new FakeBrowser({ pages: [probePage] })))
       return probePage.evaluateCalls.find(call => (call.arg as { visibleFn?: unknown } | undefined)?.visibleFn !== undefined && (call.arg as { scope?: unknown }).scope !== undefined)
     })
     const judge = (): unknown => (renderedCall?.fn as (argument: unknown) => unknown)(renderedCall?.arg)
-    stepSync('判定の対象が 3 コンテナで、子の無いスライドは未完了と判定されるかを見る', () => {
+    thenStepSync('判定の対象が 3 コンテナで、子の無いスライドは未完了と判定される', () => {
       expect((renderedCall?.arg as { scope: string }).scope).toBe(':is([id="001-01"], [id="002-01"], [id="002-02"])')
       expect(judge()).toBe(false)
     })
-    stepSync('読み込み中の目印があると未完了で、スライドが描画されると完了と判定されるかを見る', () => {
+    thenStepSync('読み込み中の目印があると未完了で、スライドが描画されると完了と判定される', () => {
       document.querySelector('[id="002-02"] .slidev-page')!.innerHTML = '<div class="slidev-slide-loading"></div>'
       expect(judge()).toBe(false)
       document.querySelector('[id="002-02"] .slidev-page')!.innerHTML = '<span>ok</span>'
@@ -900,16 +914,16 @@ describe('convertStepsSinglePass', () => {
 
   it('高解像度ページでスライドが描画されない場合は、失敗の内容を理由として、該当するステップを従来の worker で変換する', async () => {
     await explains('高解像度ページ（ページ B）でスライドが描画されない場合のテストです。待機の失敗内容を理由として、prerender の対象を持つステップを従来の worker で変換することを確認します。')
-    const browser = stepSync('ページ B の描画完了の待ちが時間切れになる fake ブラウザを用意する', () => {
+    const browser = givenStepSync('ページ B の描画完了の待ちが時間切れになる fake ブラウザがある', () => {
       document.body.innerHTML = printDom([{ id: '001-01', inner: '<div class="point-number">1</div>' }, { id: '002-01' }, { id: '002-02' }])
       const pageB = new FakePage()
       pageB.waitForFunctionResolves = [true, true, false]
       return new FakeBrowser({ pages: [new FakePage(), pageB] })
     })
 
-    const outcome = await step('ページ B の描画が完了しない状態で変換する', async () => await convertExpectingConverted(makeRequest(browser)))
+    const outcome = await whenStep('ページ B の描画が完了しない状態で変換する', async () => await convertExpectingConverted(makeRequest(browser)))
 
-    stepSync('待機の失敗内容を理由にした警告が出たかを見る', () => {
+    thenStepSync('待機の失敗内容を理由にした警告が出た', () => {
       expect(outcome.fallbacks).toStrictEqual([
         expect.stringMatching(/^slide #1: hiRes page: slide did not finish loading within .* s: waitForFunction timed out \(fake, queued\)$/),
       ])
@@ -918,7 +932,7 @@ describe('convertStepsSinglePass', () => {
 
   it('準備の時点で対象を検出できなくても、コンテナに対象があれば、高解像度ページを後から開いて撮影する', async () => {
     await explains('準備の時点では prerender の対象が検出できず、変換の途中でコンテナに対象が見つかった場合のテストです。高解像度ページ（ページ B）をその時点で開き、画像を撮影してメタ情報を保存することを確認します。')
-    const { pageB, browser, logger } = stepSync('最初の検出を外すページ A と、対象の位置を持つページ B を用意する', () => {
+    const { pageB, browser, logger } = givenStepSync('最初の検出を外すページ A と、対象の位置を持つページ B がある', () => {
       document.body.innerHTML = printDom([{ id: '001-01' }, { id: '002-01', inner: '<div class="point-number">1</div>' }, { id: '002-02' }])
       const pageA = new FakePage()
       missFirstGroupDetection(pageA)
@@ -928,20 +942,20 @@ describe('convertStepsSinglePass', () => {
       return { pageB: page, browser: new FakeBrowser({ pages: [pageA, page] }), logger: makeLogger() }
     })
 
-    const outcome = await step('対象の検出を外した状態で変換する', async () => await convertExpectingConverted(makeRequest(browser, { logger })))
+    const outcome = await whenStep('対象の検出を外した状態で変換する', async () => await convertExpectingConverted(makeRequest(browser, { logger })))
 
-    stepSync('ページ B が dsf 5 の context から 1 回開かれ、警告が出たかを見る', () => {
+    thenStepSync('ページ B が dsf 5 の context から 1 回開かれ、警告が出た', () => {
       expect(browser.newContextCalls[1]).toStrictEqual({ viewport: { width: 960, height: 540 }, deviceScaleFactor: 5 })
       expect(browser.contexts[1]?.pages).toStrictEqual([pageB])
       expect(pageB.gotoCalls).toHaveLength(1)
       expect(logger.warn).toHaveBeenCalledWith(expect.stringContaining('container 002-01 has prerender targets, so opening the hiRes page'))
     })
-    stepSync('2 つ目のステップの撮影が成功し、メタ情報が保存されたかを見る', () => {
+    thenStepSync('2 つ目のステップの撮影が成功し、メタ情報が保存された', () => {
       const second = outcome.results[1]
       expect(second?.status === 'fulfilled' ? second.value.prerenderResults.map(r => r.success) : []).toStrictEqual([true])
       expect(existsSync(path.join(slidesDir, 'prerender-slide200-0.meta.json'))).toBe(true)
     })
-    stepSync('timing に後から開いた記録があり、退避が無いかを見る', () => {
+    thenStepSync('timing に後から開いた記録があり、退避が無い', () => {
       expect(outcome.timing.groups[0]).toMatchObject({ lazyPageB: true, pageB: expect.any(Object) })
       expect(outcome.fallbacks).toStrictEqual([])
     })
@@ -949,7 +963,7 @@ describe('convertStepsSinglePass', () => {
 
   it('高解像度ページを後から開くのに失敗した場合は、該当するステップを従来の worker で変換し、再度は開かない', async () => {
     await explains('高解像度ページ（ページ B）を後から開くのに失敗した場合のテストです。該当するステップを従来の worker で変換し、以降のステップでは開き直さないことを確認します。')
-    const { browser, request } = stepSync('対象を持つ 2 コンテナと、コンテナが現れないページ B を用意する', () => {
+    const { browser, request } = givenStepSync('対象を持つ 2 コンテナと、コンテナが現れないページ B がある', () => {
       document.body.innerHTML = printDom([
         { id: '001-01' },
         { id: '002-01', inner: '<div class="point-number">1</div>' },
@@ -963,18 +977,18 @@ describe('convertStepsSinglePass', () => {
       return { browser: fakeBrowser, request: makeRequest(fakeBrowser) }
     })
 
-    const outcome = await step('ページ B を後から開けない状態で変換する', async () => await convertExpectingConverted(request))
+    const outcome = await whenStep('ページ B を後から開けない状態で変換する', async () => await convertExpectingConverted(request))
 
-    stepSync('ページ B を 1 回しか開かず、対象を持つ 2 ステップが従来の worker に渡されたかを見る', () => {
+    thenStepSync('ページ B を 1 回しか開かず、対象を持つ 2 ステップが従来の worker に渡された', () => {
       expect(browser.createdPages).toHaveLength(2)
       expect(vi.mocked(request.fallbackRunner).mock.calls.map(call => call[1])).toStrictEqual([steps[1], steps[2]])
       expect(outcome.timing.fallbackSteps).toStrictEqual(['2', '2/1'])
     })
-    stepSync('timing に pageB が無く、全ステップの結果が成功かを見る', () => {
+    thenStepSync('timing に pageB が無く、全ステップの結果が成功になっている', () => {
       expect(outcome.timing.groups[0]?.pageB).toBeUndefined()
       expect(outcome.results.map(r => r.status)).toStrictEqual(['fulfilled', 'fulfilled', 'fulfilled'])
     })
-    stepSync('ステップ単位の退避が利用者向けの警告に載ったかを見る', () => {
+    thenStepSync('ステップ単位の退避が利用者向けの警告に載った', () => {
       // ステップ単位の退避も利用者向けの警告に載る
       expect(outcome.fallbacks).toStrictEqual([
         expect.stringMatching(/^slide #2: hiRes page: print container did not appear/),
@@ -985,7 +999,7 @@ describe('convertStepsSinglePass', () => {
 
   it('変換に失敗したステップだけを従来の worker で変換し、失敗した場合も除外の属性と差し替えを元に戻す', async () => {
     await explains('1 つのステップの変換が失敗した場合のテストです。そのステップだけを従来の worker で変換し、除外の属性と差し替えた画像が元に戻り、前回の撮影画像が削除されることを確認します。')
-    const { existedAtFallback, fallbackRunner, browser, logger } = await step('002-01 の変換が失敗する DOM と、前回の撮影画像を用意する', async () => {
+    const { existedAtFallback, fallbackRunner, browser, logger } = await givenStep('002-01 の変換が失敗する DOM と、前回の撮影画像がある', async () => {
       document.body.innerHTML = printDom([
         { id: '001-01' },
         { id: '002-01', inner: '<img data-prerender-img="true" src="x.png"><div data-prerender-hidden="true" style="display:none"></div>' },
@@ -1003,25 +1017,25 @@ describe('convertStepsSinglePass', () => {
       return { existedAtFallback: existed, fallbackRunner: runner, browser: new FakeBrowser({ pages: [new FakePage()] }), logger: makeLogger() }
     })
 
-    const outcome = await step('002-01 の変換が失敗する状態で変換する', async () => await convertExpectingConverted(makeRequest(browser, { fallbackRunner, logger })))
+    const outcome = await whenStep('002-01 の変換が失敗する状態で変換する', async () => await convertExpectingConverted(makeRequest(browser, { fallbackRunner, logger })))
 
-    stepSync('失敗した 1 ステップだけが従来の worker に渡され、前回の画像が先に消えたかを見る', () => {
+    thenStepSync('失敗した 1 ステップだけが従来の worker に渡され、前回の画像が先に消えた', () => {
       expect(fallbackRunner).toHaveBeenCalledTimes(1)
       expect(fallbackRunner.mock.calls[0]?.[1]).toStrictEqual(steps[1])
       expect(existedAtFallback).toStrictEqual([false])
       expect(existsSync(path.join(slidesDir, 'prerender-slide2000-0.png'))).toBe(true)
     })
-    stepSync('従来の worker の結果が採用され、退避が記録されたかを見る', () => {
+    thenStepSync('従来の worker の結果が採用され、退避が記録された', () => {
       const second = outcome.results[1]
       expect(second?.status === 'fulfilled' ? second.value.elapsed : undefined).toBe(999)
       expect(outcome.timing.fallbackSteps).toStrictEqual(['2'])
     })
-    stepSync('除外の属性と差し替えが元に戻り、全コンテナを変換しようとしたかを見る', () => {
+    thenStepSync('除外の属性と差し替えが元に戻り、全コンテナを変換しようとした', () => {
       expect(document.querySelectorAll('[data-html2canvas-ignore]')).toHaveLength(0)
       expect(document.querySelectorAll('[data-prerender-img], [data-prerender-hidden]')).toHaveLength(0)
       expect(exportCalls.map(call => call.container)).toStrictEqual(['001-01', '002-01', '002-02'])
     })
-    stepSync('再変換の警告と、失敗の理由が記録されたかを見る', () => {
+    thenStepSync('再変換の警告と、失敗の理由が記録された', () => {
       expect(logger.warn).toHaveBeenCalledWith(expect.stringContaining('slide #2 conversion failed, so converting again with the current method'))
       expect(outcome.fallbacks).toStrictEqual(['slide #2: export failed: 002-01'])
     })
@@ -1029,7 +1043,7 @@ describe('convertStepsSinglePass', () => {
 
   it('後処理の一部が失敗しても、残りの後処理を実行し、元の失敗を従来の worker へ切り替える理由とする', async () => {
     await explains('ステップの変換が失敗し、さらに除外の属性の解除も失敗した場合のテストです。残りの後処理（画像の差し替えの復元）を実行し、元の変換の失敗を従来の worker に切り替える理由として記録することを確認します。')
-    const { browser, logger } = stepSync('002-01 の変換が失敗し、除外目印の解除も失敗するページ A を用意する', () => {
+    const { browser, logger } = givenStepSync('002-01 の変換が失敗し、除外目印の解除も失敗するページ A がある', () => {
       document.body.innerHTML = printDom([
         { id: '001-01' },
         { id: '002-01', inner: '<img data-prerender-img="true" src="x.png">' },
@@ -1046,13 +1060,13 @@ describe('convertStepsSinglePass', () => {
       return { browser: new FakeBrowser({ pages: [pageA] }), logger: makeLogger() }
     })
 
-    const outcome = await step('後処理が失敗する状態で変換する', async () => await convertExpectingConverted(makeRequest(browser, { logger })))
+    const outcome = await whenStep('後処理が失敗する状態で変換する', async () => await convertExpectingConverted(makeRequest(browser, { logger })))
 
-    stepSync('元の変換の失敗が理由として記録され、解除の失敗が警告されたかを見る', () => {
+    thenStepSync('元の変換の失敗が理由として記録され、解除の失敗が警告された', () => {
       expect(outcome.fallbacks).toStrictEqual(['slide #2: export failed: 002-01'])
       expect(logger.warn).toHaveBeenCalledWith('single-pass: clearing exclusion marks (container 002-01) failed: target closed')
     })
-    stepSync('差し替えの復元が実行されたかを見る', () => {
+    thenStepSync('差し替えの復元が実行された', () => {
       // 差し替えの復元は、除外目印の解除の失敗とは無関係に実行される
       expect(document.querySelectorAll('[data-prerender-img]')).toHaveLength(0)
     })
@@ -1060,7 +1074,7 @@ describe('convertStepsSinglePass', () => {
 
   it('従来の worker でも失敗したステップは、rejected として返す', async () => {
     await explains('1 パスの変換と従来の worker の両方で失敗したステップのテストです。そのステップの結果が `rejected` になり、進捗に失敗が表示されることを確認します。')
-    const { browser, progress, fallbackRunner } = stepSync('002-02 の変換と従来の worker がどちらも失敗する状態を用意する', () => {
+    const { browser, progress, fallbackRunner } = givenStepSync('002-02 の変換と従来の worker がどちらも失敗する状態がある', () => {
       document.body.innerHTML = printDom(plainContainers)
       failContainer = '002-02'
       return {
@@ -1070,19 +1084,19 @@ describe('convertStepsSinglePass', () => {
       }
     })
 
-    const outcome = await step('1 パスと従来の worker の双方が失敗する状態で変換する', async () => await convertExpectingConverted(makeRequest(browser, { fallbackRunner, onProgress: (label) => { progress.push(label) } })))
+    const outcome = await whenStep('1 パスと従来の worker の双方が失敗する状態で変換する', async () => await convertExpectingConverted(makeRequest(browser, { fallbackRunner, onProgress: (label) => { progress.push(label) } })))
 
-    stepSync('失敗したステップが rejected で返ったかを見る', () => {
+    thenStepSync('失敗したステップが rejected で返った', () => {
       expect(outcome.results[2]).toStrictEqual({ status: 'rejected', reason: new Error('worker-failed') })
     })
-    stepSync('進捗に失敗が通知されたかを見る', () => {
+    thenStepSync('進捗に失敗が通知された', () => {
       expect(progress).toContain('slide #2/1 conversion failed')
     })
   })
 
   it('onStepDone は 1 パスで終えたステップと現行 worker で終えたステップを 1 回ずつ報告し、1 パスでの失敗では呼ばない (#1160)', async () => {
     await explains('ステップの完了を通知する `onStepDone` のテストです。1 パスで変換したステップと従来の worker で変換したステップを 1 回ずつ通知し、1 パスで失敗したステップについては通知しないことを確認します。')
-    const { browser, done, fallbackRunner } = stepSync('002-02 が 1 パスで失敗し、従来の worker でも失敗する状態を用意する', () => {
+    const { browser, done, fallbackRunner } = givenStepSync('002-02 が 1 パスで失敗し、従来の worker でも失敗する状態がある', () => {
       document.body.innerHTML = printDom(plainContainers)
       failContainer = '002-02'
       return {
@@ -1092,11 +1106,11 @@ describe('convertStepsSinglePass', () => {
       }
     })
 
-    await step('完了の通知を集めながら変換する', async () => {
+    await whenStep('完了の通知を集めながら変換する', async () => {
       await convertExpectingConverted(makeRequest(browser, { fallbackRunner, onStepDone: (s) => { done.push(stepKeyOf(s)) } }))
     })
 
-    stepSync('各ステップが 1 回ずつ通知されたかを見る', () => {
+    thenStepSync('各ステップが 1 回ずつ通知された', () => {
       // 2/1 は 1 パスで失敗 → 現行 worker で失敗。報告は現行 worker の完了時の 1 回だけ。
       expect(done.toSorted(compareStrings)).toStrictEqual(['1', '2', '2/1'])
     })
@@ -1104,18 +1118,18 @@ describe('convertStepsSinglePass', () => {
 
   it('hash ルータを使うデッキは、フラグメントの前に print=clicks を置いた URL で print ページを開く', async () => {
     await explains('hash ルータを使うデッキのテストです。フラグメントの前に `print=clicks` を付けた URL（`/?print=clicks#/print`）で print ページを開くことを確認します。')
-    const { pageA, browser } = stepSync('対象の無い DOM と、ページ A だけの fake ブラウザを用意する', () => {
+    const { pageA, browser } = givenStepSync('対象の無い DOM と、ページ A だけの fake ブラウザがある', () => {
       document.body.innerHTML = printDom(plainContainers)
       const page = new FakePage()
       return { pageA: page, browser: new FakeBrowser({ pages: [page] }) }
     })
 
-    const outcome = await step('hash ルータのデッキとして変換する', async () => await convertExpectingConverted(makeRequest(browser, { urlFormat: { hash: true } })))
+    const outcome = await whenStep('hash ルータのデッキとして変換する', async () => await convertExpectingConverted(makeRequest(browser, { urlFormat: { hash: true } })))
 
-    stepSync('print=clicks がフラグメントの前に置かれた URL で開いたかを見る', () => {
+    thenStepSync('print=clicks がフラグメントの前に置かれた URL で開いた', () => {
       expect(pageA.gotoCalls.map(call => call.url)).toStrictEqual([`${BASE_URL}/?print=clicks#/print`])
     })
-    stepSync('全ステップが変換に成功し、退避が無いかを見る', () => {
+    thenStepSync('全ステップが変換に成功し、退避が無い', () => {
       expect(outcome.results.map(r => r.status)).toStrictEqual(['fulfilled', 'fulfilled', 'fulfilled'])
       expect(outcome.fallbacks).toStrictEqual([])
     })
@@ -1123,22 +1137,22 @@ describe('convertStepsSinglePass', () => {
 
   it('print ルートが存在しない場合は、各グループが即時に判定し、何も変換せずに不在を示す結果を返す', async () => {
     await explains('デッキのビルドに print ルートが存在しない場合のテストです。各グループが `#page-root` の表示で判定し、変換せずに `printRouteMissing` を返してページを閉じることを確認します。')
-    const { pageGroup1, pageGroup2, request } = stepSync('print ルートの無い DOM と、2 グループ分のページを用意する', () => {
+    const { pageGroup1, pageGroup2, request } = givenStepSync('print ルートの無い DOM と、2 グループ分のページがある', () => {
       document.body.innerHTML = PLAY_DOM
       const page1 = new FakePage()
       const page2 = new FakePage()
       return { pageGroup1: page1, pageGroup2: page2, request: makeRequest(new FakeBrowser({ pages: [page1, page2] }), { concurrency: 2 }) }
     })
 
-    const outcome = await step('print ルートの無いデッキを変換する', async () => await convertStepsSinglePass(request))
+    const outcome = await whenStep('print ルートの無いデッキを変換する', async () => await convertStepsSinglePass(request))
 
-    stepSync('不在を示す結果が返ったかを見る', () => {
+    thenStepSync('不在を示す結果が返った', () => {
       expect(outcome).toStrictEqual({
         kind: 'printRouteMissing',
         timing: { kind: 'printRouteMissing', fallback: 'the deck build has no print route', detectMs: expect.any(Number) },
       })
     })
-    stepSync('各グループが 1 回ずつ判定し、後続の処理に進まずページを閉じたかを見る', () => {
+    thenStepSync('各グループが 1 回ずつ判定し、後続の処理に進まずページを閉じた', () => {
       // 判定は各グループで 1 回ずつ（並列）。コンテナ待ち・注入・現行 worker には進まない
       for (const page of [pageGroup1, pageGroup2]) {
         expect(page.gotoCalls).toHaveLength(1)
@@ -1148,7 +1162,7 @@ describe('convertStepsSinglePass', () => {
         expect(page.evaluateCalls.some(call => call.arg === '.print-slide-container')).toBe(false)
       }
     })
-    stepSync('従来の worker の呼び出しと変換が無かったかを見る', () => {
+    thenStepSync('従来の worker の呼び出しと変換が無かった', () => {
       expect(request.fallbackRunner).not.toHaveBeenCalled()
       expect(exportCalls).toHaveLength(0)
     })
@@ -1156,21 +1170,21 @@ describe('convertStepsSinglePass', () => {
 
   it('print ルートの判定に使う要素が 5 秒以内に表示されない場合は、不在と判定せず、グループ単位で従来の worker で変換する', async () => {
     await explains('print ルートの判定に使う要素が 5 秒以内に表示されない場合のテストです。print ルートが存在しないとは判定せず、グループ全体を従来の worker で変換することを確認します。')
-    const { pageA, request } = stepSync('空の DOM と、判定の待ちが時間切れになるページ A を用意する', () => {
+    const { pageA, request } = givenStepSync('空の DOM と、判定の待ちが時間切れになるページ A がある', () => {
       document.body.replaceChildren()
       const page = new FakePage()
       page.waitForFunctionResolves = [false]
       return { pageA: page, request: makeRequest(new FakeBrowser({ pages: [page] })) }
     })
 
-    const outcome = await step('判定に使う要素が現れない状態で変換する', async () => await convertExpectingConverted(request))
+    const outcome = await whenStep('判定に使う要素が現れない状態で変換する', async () => await convertExpectingConverted(request))
 
-    stepSync('不在とは判定されず、時間切れを理由にした警告が出たかを見る', () => {
+    thenStepSync('不在とは判定されず、時間切れを理由にした警告が出た', () => {
       const reason = 'cannot detect the print route; #print-container, #page-root did not appear within 5 s'
       expect(outcome.fallbacks).toStrictEqual([`slide 1,2: ${reason}`])
       expect(outcome.timing.groups[0]).toMatchObject({ slides: [1, 2], steps: 3, fallback: reason })
     })
-    stepSync('全ステップが従来の worker に渡され、ページが閉じたかを見る', () => {
+    thenStepSync('全ステップが従来の worker に渡され、ページが閉じた', () => {
       expect(outcome.timing.fallbackSteps).toStrictEqual(['1', '2', '2/1'])
       expect(vi.mocked(request.fallbackRunner).mock.calls.map(call => call[1])).toStrictEqual(steps)
       expect(pageA.closed).toBe(true)
@@ -1179,7 +1193,7 @@ describe('convertStepsSinglePass', () => {
 
   it('一部のグループだけが print ルートの不在と判定した場合は、そのグループのステップを従来の worker で変換する', async () => {
     await explains('並列数を 2 にして、一方のグループだけ print ルートが存在しないと判定した場合のテストです。そのグループのステップだけを従来の worker で変換し、もう一方のグループは 1 パスのまま変換することを確認します。')
-    const request = stepSync('グループ 1 だけ print ルートの不在と判定するページを用意する', () => {
+    const request = givenStepSync('グループ 1 だけ print ルートの不在と判定するページがある', () => {
       document.body.innerHTML = printDom(plainContainers)
       const pageGroup1 = new FakePage()
       const original = pageGroup1.evaluate.bind(pageGroup1)
@@ -1189,14 +1203,14 @@ describe('convertStepsSinglePass', () => {
       return makeRequest(new FakeBrowser({ pages: [pageGroup1, new FakePage()] }), { concurrency: 2 })
     })
 
-    const outcome = await step('並列数 2 で変換する', async () => await convertExpectingConverted(request))
+    const outcome = await whenStep('並列数 2 で変換する', async () => await convertExpectingConverted(request))
 
-    stepSync('グループ 1 のステップだけが従来の worker で、グループ 2 が 1 パスで変換されたかを見る', () => {
+    thenStepSync('グループ 1 のステップだけが従来の worker で、グループ 2 が 1 パスで変換された', () => {
       expect(vi.mocked(request.fallbackRunner).mock.calls.map(call => call[1])).toStrictEqual([steps[0]])
       expect(exportCalls.map(call => call.container)).toStrictEqual(['002-01', '002-02'])
       expect(outcome.results.map(r => r.status)).toStrictEqual(['fulfilled', 'fulfilled', 'fulfilled'])
     })
-    stepSync('不在の理由が警告と timing に記録されたかを見る', () => {
+    thenStepSync('不在の理由が警告と timing に記録された', () => {
       expect(outcome.fallbacks).toStrictEqual(['slide 1: the deck build has no print route'])
       expect(outcome.timing.groups[0]).toMatchObject({ slides: [1], steps: 1, fallback: 'the deck build has no print route' })
       expect(outcome.timing.fallbackSteps).toStrictEqual(['1'])
@@ -1205,7 +1219,7 @@ describe('convertStepsSinglePass', () => {
 
   it('事前の読み込みでは、遅延ロードする要素を含むコンテナごとに、先頭へスクロールした状態でオーバーレイが消えるのを待つ', async () => {
     await explains('遅延ロードする要素を含むコンテナの、事前の読み込みのテストです。コンテナごとに表示領域の先頭へスクロールし、オーバーレイが消えるまで待ってから次へ進むことと、撮影前にも同じ待機を繰り返すことを確認します。')
-    const { events, logger, request } = stepSync('遅延ロードする対象を持つ DOM と、オーバーレイが待てば消えるページ B を用意する', () => {
+    const { events, logger, request } = givenStepSync('遅延ロードする対象を持つ DOM と、オーバーレイが待てば消えるページ B がある', () => {
       document.body.innerHTML = printDom(lazyDiagramContainers)
       const pageA = new FakePage()
       const pageB = new FakePage()
@@ -1218,9 +1232,9 @@ describe('convertStepsSinglePass', () => {
       return { events: lazy.events, logger: fakeLogger, request: makeRequest(new FakeBrowser({ pages: [pageA, pageB] }), { logger: fakeLogger }) }
     })
 
-    const outcome = await step('遅延ロードする対象を持つステップを変換する', async () => await convertExpectingConverted(request))
+    const outcome = await whenStep('遅延ロードする対象を持つステップを変換する', async () => await convertExpectingConverted(request))
 
-    stepSync('スクロールと待機が、ウォームアップと撮影前の順で記録されたかを見る', () => {
+    thenStepSync('スクロールと待機が、ウォームアップと撮影前の順で記録された', () => {
       // スクロールだけでは次へ進まない。そのコンテナが先頭にある間は待つ。
       // 対象の無い 001-01 は待たない
       expect(events).toStrictEqual([
@@ -1236,11 +1250,11 @@ describe('convertStepsSinglePass', () => {
         'wait [id="002-02"] .slidev-page',
       ])
     })
-    stepSync('時間切れの警告が無く、描画完了の検出がログに出たかを見る', () => {
+    thenStepSync('時間切れの警告が無く、描画完了の検出がログに出た', () => {
       expect(logger.warn).not.toHaveBeenCalledWith(expect.stringContaining('timed out'))
       expect(logger.info).toHaveBeenCalledWith('  container 002-01: render completion detected: .diagram-block')
     })
-    stepSync('従来の worker に退避せず、全コンテナが 1 パスで変換されたかを見る', () => {
+    thenStepSync('従来の worker に退避せず、全コンテナが 1 パスで変換された', () => {
       expect(request.fallbackRunner).not.toHaveBeenCalled()
       expect(outcome.fallbacks).toStrictEqual([])
       expect(exportCalls.map(call => call.container)).toStrictEqual(['001-01', '002-01', '002-02'])
@@ -1249,7 +1263,7 @@ describe('convertStepsSinglePass', () => {
 
   it('オーバーレイが消えないコンテナは撮影せず、従来の worker で変換し、コンテナの id を付けて警告する', async () => {
     await explains('遅延ロードのオーバーレイが消えないコンテナのテストです。読み込み中の状態を撮影せず、該当するステップだけを従来の worker で変換し、コンテナの id を付けた警告を表示することを確認します。')
-    const { logger, request } = stepSync('遅延ロードする対象を持つ DOM と、オーバーレイが消えないページ B を用意する', () => {
+    const { logger, request } = givenStepSync('遅延ロードする対象を持つ DOM と、オーバーレイが消えないページ B がある', () => {
       document.body.innerHTML = printDom(lazyDiagramContainers)
       const pageA = new FakePage()
       const pageB = new FakePage()
@@ -1262,21 +1276,21 @@ describe('convertStepsSinglePass', () => {
       return { logger: fakeLogger, request: makeRequest(new FakeBrowser({ pages: [pageA, pageB] }), { logger: fakeLogger }) }
     })
 
-    const outcome = await step('オーバーレイが消えない状態で変換する', async () => await convertExpectingConverted(request))
+    const outcome = await whenStep('オーバーレイが消えない状態で変換する', async () => await convertExpectingConverted(request))
 
-    stepSync('時間切れの警告にコンテナの id が付いたかを見る', () => {
+    thenStepSync('時間切れの警告にコンテナの id が付いた', () => {
       // ウォームアップの時間切れはどのコンテナで残ったかを示す
       expect(logger.warn).toHaveBeenCalledWith(expect.stringMatching(/^ {2}container 002-01: render wait timed out: \.diagram-block: \.loading-overlay did not disappear within 1 s/))
       expect(logger.warn).toHaveBeenCalledWith(expect.stringMatching(/^ {2}container 002-02: render wait timed out/))
     })
-    stepSync('読み込み中の状態を撮影せず、該当ステップだけが従来の worker に渡されたかを見る', () => {
+    thenStepSync('読み込み中の状態を撮影せず、該当ステップだけが従来の worker に渡された', () => {
       // Loading 状態を撮影・変換せず、該当ステップだけ現行 worker に回す
       expect(exportCalls.map(call => call.container)).toStrictEqual(['001-01'])
       expect(vi.mocked(request.fallbackRunner).mock.calls.map(call => call[1])).toStrictEqual([steps[1], steps[2]])
       expect(outcome.results.map(r => r.status)).toStrictEqual(['fulfilled', 'fulfilled', 'fulfilled'])
       expect(outcome.timing.fallbackSteps).toStrictEqual(['2', '2/1'])
     })
-    stepSync('利用者向けの警告に理由が載り、撮影画像が残らなかったかを見る', () => {
+    thenStepSync('利用者向けの警告に理由が載り、撮影画像が残らなかった', () => {
       expect(outcome.fallbacks).toStrictEqual([
         expect.stringMatching(/^slide #2: prerender targets did not finish loading on the hiRes page: container 002-01: \.diagram-block: \.loading-overlay did not disappear within 1 s/),
         expect.stringMatching(/^slide #2\/1: prerender targets did not finish loading on the hiRes page: container 002-02: /),
@@ -1287,7 +1301,7 @@ describe('convertStepsSinglePass', () => {
 
   it('事前の読み込みで時間切れになったコンテナは、撮影前の再待機の上限を 2 秒に短縮する', async () => {
     await explains('事前の読み込みでオーバーレイが消えず、時間切れになった場合のテストです。撮影前の再待機の上限が、戦略の設定（15 秒）ではなく 2 秒になることを確認します。')
-    const { events, timeouts, request } = stepSync('待ちの上限が 15 秒の戦略と、オーバーレイが消えないページ B を用意する', () => {
+    const { events, timeouts, request } = givenStepSync('待ちの上限が 15 秒の戦略と、オーバーレイが消えないページ B がある', () => {
       document.body.innerHTML = printDom(lazyDiagramContainers)
       const pageA = new FakePage()
       const pageB = new FakePage()
@@ -1304,14 +1318,14 @@ describe('convertStepsSinglePass', () => {
       return { events: lazy.events, timeouts: lazy.timeouts, request: makeRequest(new FakeBrowser({ pages: [pageA, pageB] }), { prerenderConfig: config }) }
     })
 
-    const outcome = await step('オーバーレイが消えない状態で変換する', async () => await convertExpectingConverted(request))
+    const outcome = await whenStep('オーバーレイが消えない状態で変換する', async () => await convertExpectingConverted(request))
 
-    stepSync('待機が 4 回で、上限が 15 秒 2 回のあと 2 秒 2 回になったかを見る', () => {
+    thenStepSync('待機が 4 回で、上限が 15 秒 2 回のあと 2 秒 2 回になった', () => {
       // ウォームアップは戦略の timeout、撮影前の再待ちは 2 秒
       expect(events.filter(event => event.startsWith('wait '))).toHaveLength(4)
       expect(timeouts).toStrictEqual([15_000, 15_000, 2000, 2000])
     })
-    stepSync('2 秒で時間切れになった警告が出て、該当ステップが従来の worker に渡されたかを見る', () => {
+    thenStepSync('2 秒で時間切れになった警告が出て、該当ステップが従来の worker に渡された', () => {
       expect(outcome.fallbacks).toStrictEqual([
         expect.stringMatching(/^slide #2: prerender targets did not finish loading on the hiRes page: container 002-01: \.diagram-block: \.loading-overlay did not disappear within 2 s/),
         expect.stringMatching(/^slide #2\/1: prerender targets did not finish loading on the hiRes page: container 002-02: \.diagram-block: \.loading-overlay did not disappear within 2 s/),
@@ -1322,7 +1336,7 @@ describe('convertStepsSinglePass', () => {
 
   it('事前の読み込みで時間切れになっても、撮影前の再待機で読み込みが完了すれば、1 パスのまま撮影する', async () => {
     await explains('事前の読み込みでは時間切れになるが、撮影前の再待機でオーバーレイが消える場合のテストです。従来の worker に切り替えず、1 パスのまま撮影することを確認します。')
-    const { events, logger, request } = stepSync('002-01 だけが遅延ロードし、2 回目の待ちで消えるページ B を用意する', () => {
+    const { events, logger, request } = givenStepSync('002-01 だけが遅延ロードし、2 回目の待ちで消えるページ B がある', () => {
       // 遅延ロードする要素は 002-01 だけ。
       // ウォームアップの 1 回目の待ちは時間切れになり、撮影前の 2 回目で消える
       document.body.innerHTML = printDom([
@@ -1339,20 +1353,20 @@ describe('convertStepsSinglePass', () => {
       return { events: lazy.events, logger: fakeLogger, request: makeRequest(new FakeBrowser({ pages: [pageA, pageB] }), { logger: fakeLogger }) }
     })
 
-    const outcome = await step('1 回目の待ちが時間切れになる状態で変換する', async () => await convertExpectingConverted(request))
+    const outcome = await whenStep('1 回目の待ちが時間切れになる状態で変換する', async () => await convertExpectingConverted(request))
 
-    stepSync('待機が 2 回で、時間切れの警告が 1 回だけかを見る', () => {
+    thenStepSync('待機が 2 回で、時間切れの警告が 1 回だけになっている', () => {
       expect(events.filter(event => event.startsWith('wait '))).toStrictEqual(['wait [id="002-01"] .slidev-page', 'wait [id="002-01"] .slidev-page'])
       const timeoutWarnings = logger.warn.mock.calls.filter(call => String(call[0]).includes('timed out'))
       expect(timeoutWarnings).toStrictEqual([[expect.stringMatching(/^ {2}container 002-01: render wait timed out/)]])
     })
-    stepSync('従来の worker に切り替えず、全コンテナを 1 パスで変換したかを見る', () => {
+    thenStepSync('従来の worker に切り替えず、全コンテナを 1 パスで変換した', () => {
       expect(request.fallbackRunner).not.toHaveBeenCalled()
       expect(outcome.fallbacks).toStrictEqual([])
       expect(outcome.timing.fallbackSteps).toStrictEqual([])
       expect(exportCalls.map(call => call.container)).toStrictEqual(['001-01', '002-01', '002-02'])
     })
-    stepSync('2 つ目のステップの撮影が成功したかを見る', () => {
+    thenStepSync('2 つ目のステップの撮影が成功した', () => {
       const second = outcome.results[1]
       expect(second?.status === 'fulfilled' ? second.value.prerenderResults.map(r => r.success) : []).toStrictEqual([true])
     })
@@ -1360,7 +1374,7 @@ describe('convertStepsSinglePass', () => {
 
   it('selectorState 戦略の対象を含まないコンテナでは、読み込みを待たない', async () => {
     await explains('`selectorState` 戦略の対象を含むコンテナと含まないコンテナがある場合のテストです。対象を含むコンテナだけで読み込みの完了を待ち、含まないコンテナでは待たないことを確認します。')
-    const { pageB, events, browser } = stepSync('fixed 戦略の対象と selectorState 戦略の対象を別のコンテナに持つ DOM を用意する', () => {
+    const { pageB, events, browser } = givenStepSync('fixed 戦略の対象と selectorState 戦略の対象を別のコンテナに持つ DOM がある', () => {
       // 002-01 は fixed 戦略の対象（.point-number）だけ、002-02 は selectorState 戦略の対象を持つ
       document.body.innerHTML = printDom([
         { id: '001-01' },
@@ -1372,16 +1386,16 @@ describe('convertStepsSinglePass', () => {
       return { pageB: page, events: lazy.events, browser: new FakeBrowser({ pages: [new FakePage(), page] }) }
     })
 
-    await step('2 種類の戦略の対象を持つステップを変換する', async () => {
+    await whenStep('2 種類の戦略の対象を持つステップを変換する', async () => {
       await convertExpectingConverted(makeRequest(browser))
     })
 
-    stepSync('ウォームアップの待ちが、selectorState の対象を持つ 002-02 だけかを見る', () => {
+    thenStepSync('ウォームアップの待ちが、selectorState の対象を持つ 002-02 だけになっている', () => {
       const warmupWaits = events.slice(0, events.indexOf('scroll 002-02') + 2)
       expect(warmupWaits).toStrictEqual(['scroll 001-01', 'scroll 002-01', 'scroll 002-02', 'wait [id="002-02"] .slidev-page'])
       expect(events.filter(event => event.startsWith('wait ') && !event.includes('002-02'))).toStrictEqual([])
     })
-    stepSync('fixed 戦略の待ちが最大値の 300 で 1 回だけかを見る', () => {
+    thenStepSync('fixed 戦略の待ちが最大値の 300 で 1 回だけになっている', () => {
       // fixed 戦略の待ち（.point-number の既定 200 と .diagram-block の settleDelay 300 の最大値）は最後に 1 回
       expect(pageB.waitForTimeoutCalls).toStrictEqual([300])
     })
@@ -1389,7 +1403,7 @@ describe('convertStepsSinglePass', () => {
 
   it('signal が中断済みの場合は、変換を始めずに例外を発生させ、ページを閉じる', async () => {
     await explains('`signal` が中断済みの状態で `convertStepsSinglePass` を呼び出した場合のテストです。変換せずに `aborted` の例外が発生し、ページが閉じられることを確認します。')
-    const { pageA, request } = stepSync('中断済みの signal と、ページ A だけの fake ブラウザを用意する', () => {
+    const { pageA, request } = givenStepSync('中断済みの signal と、ページ A だけの fake ブラウザがある', () => {
       document.body.innerHTML = printDom(plainContainers)
       const page = new FakePage()
       const controller = new AbortController()
@@ -1397,11 +1411,10 @@ describe('convertStepsSinglePass', () => {
       return { pageA: page, request: makeRequest(new FakeBrowser({ pages: [page] }), { signal: controller.signal }) }
     })
 
-    await step('中断済みの signal で変換すると aborted の例外になる', async () => {
-      await expect(convertStepsSinglePass(request)).rejects.toThrow('aborted')
-    })
+    const error = await whenStep('中断済みの signal で変換する', async () => await rejectionOf(convertStepsSinglePass(request)))
 
-    stepSync('ページが閉じ、変換が始まらなかったかを見る', () => {
+    thenStepSync('aborted の例外が発生し、ページが閉じて変換が始まっていない', () => {
+      expect(error).toEqual(expect.objectContaining({ message: expect.stringContaining('aborted') }))
       expect(pageA.closed).toBe(true)
       expect(exportCalls).toHaveLength(0)
     })
@@ -1409,7 +1422,7 @@ describe('convertStepsSinglePass', () => {
 
   it('1 パスで失敗したステップを従来の worker で変換する前に中断された場合は、例外を発生させる', async () => {
     await explains('1 パスで失敗したステップを従来の worker で変換する前に、`signal` が中断された場合のテストです。`aborted` の例外が発生し、従来の worker が呼び出されないことを確認します。')
-    const { browser, controller, fallbackRunner } = stepSync('002-02 の変換が失敗する DOM と、失敗の通知で中断できる signal を用意する', () => {
+    const { browser, controller, fallbackRunner } = givenStepSync('002-02 の変換が失敗する DOM と、失敗の通知で中断できる signal がある', () => {
       document.body.innerHTML = printDom(plainContainers)
       failContainer = '002-02'
       return {
@@ -1419,15 +1432,14 @@ describe('convertStepsSinglePass', () => {
       }
     })
 
-    await step('失敗の通知で中断すると、従来の worker の前に aborted の例外になる', async () => {
-      await expect(convertStepsSinglePass(makeRequest(browser, {
-        signal: controller.signal,
-        fallbackRunner,
-        onProgress: (label) => { if (label.includes('single-pass conversion failed')) controller.abort() },
-      }))).rejects.toThrow('aborted')
-    })
+    const error = await whenStep('失敗の通知で中断させて変換する', async () => await rejectionOf(convertStepsSinglePass(makeRequest(browser, {
+      signal: controller.signal,
+      fallbackRunner,
+      onProgress: (label) => { if (label.includes('single-pass conversion failed')) controller.abort() },
+    }))))
 
-    stepSync('従来の worker が呼ばれなかったかを見る', () => {
+    thenStepSync('aborted の例外が発生し、従来の worker が呼ばれていない', () => {
+      expect(error).toEqual(expect.objectContaining({ message: expect.stringContaining('aborted') }))
       expect(fallbackRunner).not.toHaveBeenCalled()
     })
   })

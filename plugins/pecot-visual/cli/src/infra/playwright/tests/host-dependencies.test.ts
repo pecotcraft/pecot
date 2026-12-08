@@ -23,7 +23,7 @@ import {
   type HostDependenciesStampStatus,
 } from '../host-dependencies.js'
 import { explains } from '../../../../tests/_helpers/explains.js'
-import { step, stepSync } from '../../../../tests/_helpers/step.js'
+import { givenStepSync, thenStepSync, whenStep, whenStepSync } from '../../../../tests/_helpers/step.js'
 
 vi.mock('../../_shared/plugin-root.js', async (importOriginal) => {
   const { pluginRootMock } = await import('../../../../tests/_helpers/plugin-root-stub.js')
@@ -132,24 +132,27 @@ function fakeDependencies(options: FakeOptions = {}): {
 describe('missingSharedLibraries', () => {
   it('読み込めなかったライブラリ名を重複なく取り出す', async () => {
     await explains('起動失敗の出力から不足したライブラリを取り出す `missingSharedLibraries` のテストです。`libatk-1.0.so.0` が 2 回出る出力を渡した場合に、重複を除いた `libatk-1.0.so.0` と `libasound.so.2` を返すことを確認します。')
-    const libraries = stepSync('起動失敗の出力から不足したライブラリを取り出す', () => missingSharedLibraries(`${LIBATK_FAILURE}\n... error while loading shared libraries: libasound.so.2: cannot open`))
-    stepSync('ライブラリ名を比べる', () => {
+    const output = givenStepSync('libatk-1.0.so.0 が 2 回、libasound.so.2 が 1 回出る起動失敗の出力がある', () => `${LIBATK_FAILURE}\n... error while loading shared libraries: libasound.so.2: cannot open`)
+    const libraries = whenStepSync('起動失敗の出力から不足したライブラリを取り出す', () => missingSharedLibraries(output))
+    thenStepSync('不足しているライブラリ名が libatk-1.0.so.0 と libasound.so.2 になっている', () => {
       expect(libraries).toEqual(['libatk-1.0.so.0', 'libasound.so.2'])
     })
   })
 
   it('ライブラリの不足ではない失敗からは、ライブラリ名を取り出さない', async () => {
     await explains('起動失敗の出力から不足したライブラリを取り出す `missingSharedLibraries` のテストです。`Executable doesn\'t exist` のようにライブラリと無関係な出力を渡した場合に、空の配列を返すことを確認します。')
-    const libraries = stepSync('ライブラリと無関係な出力から不足したライブラリを取り出す', () => missingSharedLibraries('browserType.launch: Executable doesn\'t exist at /x/chrome'))
-    stepSync('空であることを比べる', () => {
+    const output = givenStepSync('ライブラリと無関係な起動失敗の出力がある', () => 'browserType.launch: Executable doesn\'t exist at /x/chrome')
+    const libraries = whenStepSync('ライブラリと無関係な出力から不足したライブラリを取り出す', () => missingSharedLibraries(output))
+    thenStepSync('空である', () => {
       expect(libraries).toEqual([])
     })
   })
 
   it('起動前の依存確認が枠付きで並べるライブラリ名も、取り出す', async () => {
     await explains('起動失敗の出力から不足したライブラリを取り出す `missingSharedLibraries` のテストです。枠で囲んでライブラリ名を並べる形式の出力を渡した場合に、`libatk-1.0.so.0` と `libasound.so.2` を返すことを確認します。')
-    const libraries = stepSync('枠付きの出力から不足したライブラリを取り出す', () => missingSharedLibraries(BOXED_MISSING_LIBRARIES))
-    stepSync('ライブラリ名を比べる', () => {
+    const output = givenStepSync('枠付きでライブラリ名を並べた出力がある', () => BOXED_MISSING_LIBRARIES)
+    const libraries = whenStepSync('枠付きの出力から不足したライブラリを取り出す', () => missingSharedLibraries(output))
+    thenStepSync('不足しているライブラリ名が libatk-1.0.so.0 と libasound.so.2 になっている', () => {
       expect(libraries).toEqual(['libatk-1.0.so.0', 'libasound.so.2'])
     })
   })
@@ -158,12 +161,13 @@ describe('missingSharedLibraries', () => {
 describe('isMissingHostDependencies', () => {
   it('ライブラリ名を取り出せる失敗と、パッケージの案内だけの枠付きの失敗は、どちらも依存の不足と判定する', async () => {
     await explains('依存の不足かどうかを判定する `isMissingHostDependencies` のテストです。ライブラリ名を含む 2 種類の出力と、インストールの案内だけの出力のすべてで、`true` を返すことを確認します。')
-    const results = stepSync('3 種類の出力を判定する', () => ({
-      libatk: isMissingHostDependencies(LIBATK_FAILURE),
-      boxedLibraries: isMissingHostDependencies(BOXED_MISSING_LIBRARIES),
-      boxedHint: isMissingHostDependencies(BOXED_INSTALL_HINT),
+    const outputs = givenStepSync('ライブラリ名を含む 2 種類の出力と、インストールの案内だけの出力がある', () => ({ libatk: LIBATK_FAILURE, boxedLibraries: BOXED_MISSING_LIBRARIES, boxedHint: BOXED_INSTALL_HINT }))
+    const results = whenStepSync('3 種類の出力を判定する', () => ({
+      libatk: isMissingHostDependencies(outputs.libatk),
+      boxedLibraries: isMissingHostDependencies(outputs.boxedLibraries),
+      boxedHint: isMissingHostDependencies(outputs.boxedHint),
     }))
-    stepSync('どれも不足と判定されることを比べる', () => {
+    thenStepSync('どれも不足と判定される', () => {
       expect(results.libatk).toBe(true)
       expect(results.boxedLibraries).toBe(true)
       expect(results.boxedHint).toBe(true)
@@ -172,8 +176,9 @@ describe('isMissingHostDependencies', () => {
 
   it('依存の不足と無関係な失敗は、不足と判定しない', async () => {
     await explains('依存の不足かどうかを判定する `isMissingHostDependencies` のテストです。`Executable doesn\'t exist` のように無関係な出力を渡した場合に、`false` を返すことを確認します。')
-    const isMissing = stepSync('無関係な出力を判定する', () => isMissingHostDependencies('browserType.launch: Executable doesn\'t exist at /x/chrome'))
-    stepSync('不足でないことを比べる', () => {
+    const output = givenStepSync('依存の不足と無関係な出力がある', () => 'browserType.launch: Executable doesn\'t exist at /x/chrome')
+    const isMissing = whenStepSync('無関係な出力を判定する', () => isMissingHostDependencies(output))
+    thenStepSync('不足でない', () => {
       expect(isMissing).toBe(false)
     })
   })
@@ -182,16 +187,18 @@ describe('isMissingHostDependencies', () => {
 describe('hostPackagesFromDryRun', () => {
   it('フォントと X サーバのパッケージを除き、共有ライブラリのパッケージだけを返す', async () => {
     await explains('`install-deps` の出力から入れるパッケージを取り出す `hostPackagesFromDryRun` のテストです。フォントと X サーバを含む出力を渡した場合に、`libatk1.0-0t64` などの共有ライブラリ 4 件だけを返すことを確認します。')
-    const packages = stepSync('dry-run の出力から入れるパッケージを取り出す', () => hostPackagesFromDryRun(DRY_RUN_OUTPUT))
-    stepSync('パッケージ名を比べる', () => {
+    const output = givenStepSync('フォントと X サーバを含む dry-run の出力がある', () => DRY_RUN_OUTPUT)
+    const packages = whenStepSync('dry-run の出力から入れるパッケージを取り出す', () => hostPackagesFromDryRun(output))
+    thenStepSync('フォントと X サーバを除いた共有ライブラリのパッケージ 4 件になっている', () => {
       expect(packages).toEqual(['at-spi2-common', 'libatk1.0-0t64', 'libpango-1.0-0', 'libxdamage1'])
     })
   })
 
   it('不足パッケージの見出しが存在しない出力では、空の配列を返す', async () => {
     await explains('`install-deps` の出力から入れるパッケージを取り出す `hostPackagesFromDryRun` のテストです。`ERROR: Unsupported OS` のように見出しが存在しない出力を渡した場合に、空の配列を返すことを確認します。')
-    const packages = stepSync('見出しが存在しない出力から入れるパッケージを取り出す', () => hostPackagesFromDryRun('ERROR: Unsupported OS'))
-    stepSync('空であることを比べる', () => {
+    const output = givenStepSync('不足パッケージの見出しが存在しない出力がある', () => 'ERROR: Unsupported OS')
+    const packages = whenStepSync('見出しが存在しない出力から入れるパッケージを取り出す', () => hostPackagesFromDryRun(output))
+    thenStepSync('空である', () => {
       expect(packages).toEqual([])
     })
   })
@@ -203,9 +210,9 @@ const APT = 'env DEBIAN_FRONTEND=noninteractive apt-get -o DPkg::Lock::Timeout=1
 describe('ensureChromiumHostDependencies', () => {
   it('Linux 以外の OS では、起動の確認もせずに ok を返す', async () => {
     await explains('Chromium の依存を整える `ensureChromiumHostDependencies` のテストです。`darwin` の場合に、結果が `ok` で、コマンドが 1 つも実行されないことを確認します。')
-    const { deps, calls } = stepSync('darwin の依存を用意する', () => fakeDependencies({ platform: 'darwin', probes: [LIBATK_FAILURE] }))
-    const outcome = await step('darwin で Chromium の依存を整える', async () => await ensureChromiumHostDependencies(deps))
-    stepSync('ok が返り、コマンドは実行されないことを比べる', () => {
+    const { deps, calls } = givenStepSync('darwin の依存がある', () => fakeDependencies({ platform: 'darwin', probes: [LIBATK_FAILURE] }))
+    const outcome = await whenStep('darwin で Chromium の依存を整える', async () => await ensureChromiumHostDependencies(deps))
+    thenStepSync('ok が返り、コマンドは実行されない', () => {
       expect(outcome).toEqual({ status: 'ok' })
       expect(calls).toEqual([])
     })
@@ -213,9 +220,9 @@ describe('ensureChromiumHostDependencies', () => {
 
   it('Chromium を起動できた場合は、何も導入せずに ok を返す', async () => {
     await explains('Chromium の依存を整える `ensureChromiumHostDependencies` のテストです。起動の確認が成功した場合に、結果が `ok` で、コマンドが 1 つも実行されないことを確認します。')
-    const { deps, calls } = stepSync('起動に成功する依存を用意する', () => fakeDependencies())
-    const outcome = await step('起動できる環境で Chromium の依存を整える', async () => await ensureChromiumHostDependencies(deps))
-    stepSync('ok が返り、コマンドは実行されないことを比べる', () => {
+    const { deps, calls } = givenStepSync('起動に成功する依存がある', () => fakeDependencies())
+    const outcome = await whenStep('起動できる環境で Chromium の依存を整える', async () => await ensureChromiumHostDependencies(deps))
+    thenStepSync('ok が返り、コマンドは実行されない', () => {
       expect(outcome).toEqual({ status: 'ok' })
       expect(calls).toEqual([])
     })
@@ -223,9 +230,9 @@ describe('ensureChromiumHostDependencies', () => {
 
   it('ライブラリの不足以外の起動失敗は、launch-failed として返し、何も導入しない', async () => {
     await explains('Chromium の依存を整える `ensureChromiumHostDependencies` のテストです。`Executable doesn\'t exist` の失敗の場合に、状態が `launch-failed` で、コマンドが 1 つも実行されないことを確認します。')
-    const { deps, calls } = stepSync('ライブラリ以外の理由で起動に失敗する依存を用意する', () => fakeDependencies({ probes: ['browserType.launch: Executable doesn\'t exist at /x/chrome'] }))
-    const outcome = await step('起動に失敗する環境で Chromium の依存を整える', async () => await ensureChromiumHostDependencies(deps))
-    stepSync('launch-failed が返り、コマンドは実行されないことを比べる', () => {
+    const { deps, calls } = givenStepSync('ライブラリ以外の理由で起動に失敗する依存がある', () => fakeDependencies({ probes: ['browserType.launch: Executable doesn\'t exist at /x/chrome'] }))
+    const outcome = await whenStep('起動に失敗する環境で Chromium の依存を整える', async () => await ensureChromiumHostDependencies(deps))
+    thenStepSync('launch-failed が返り、コマンドは実行されない', () => {
       expect(outcome).toMatchObject({ status: 'launch-failed' })
       expect(calls).toEqual([])
     })
@@ -233,9 +240,9 @@ describe('ensureChromiumHostDependencies', () => {
 
   it('sudo を使える場合は、権限を確認し、フォントと X サーバを除いて apt-get で導入し、起動を再確認する', async () => {
     await explains('Chromium の依存を整える `ensureChromiumHostDependencies` のテストです。不足がある環境で `sudo` を使える場合に、権限の確認・不足の判定・`apt-get update`・`install` の順に実行され、通知が 1 件出ることを確認します。')
-    const { deps, calls, notices } = stepSync('sudo を使える依存を用意する', () => fakeDependencies({ probes: [LIBATK_FAILURE, undefined] }))
-    const outcome = await step('不足を導入して Chromium の依存を整える', async () => await ensureChromiumHostDependencies(deps))
-    stepSync('結果・実行したコマンド・通知を比べる', () => {
+    const { deps, calls, notices } = givenStepSync('sudo を使える依存がある', () => fakeDependencies({ probes: [LIBATK_FAILURE, undefined] }))
+    const outcome = await whenStep('不足を導入して Chromium の依存を整える', async () => await ensureChromiumHostDependencies(deps))
+    thenStepSync('installed の結果になり、sudo の確認・dry-run・update・install の順にコマンドが実行されている', () => {
       expect(outcome).toEqual({ status: 'installed', packages: PACKAGES.split(' ') })
       expect(calls).toEqual([
         'sudo -n true',
@@ -250,9 +257,9 @@ describe('ensureChromiumHostDependencies', () => {
 
   it('root の場合は、sudo を使わずに導入する', async () => {
     await explains('Chromium の依存を整える `ensureChromiumHostDependencies` のテストです。root で実行している場合に、`sudo` を確認せず、`apt-get update` と `install` が直接実行されることを確認します。')
-    const { deps, calls } = stepSync('root の依存を用意する', () => fakeDependencies({ isRoot: true, probes: [LIBATK_FAILURE, undefined] }))
-    const outcome = await step('root で Chromium の依存を整える', async () => await ensureChromiumHostDependencies(deps))
-    stepSync('sudo を挟まない導入のコマンドを比べる', () => {
+    const { deps, calls } = givenStepSync('root の依存がある', () => fakeDependencies({ isRoot: true, probes: [LIBATK_FAILURE, undefined] }))
+    const outcome = await whenStep('root で Chromium の依存を整える', async () => await ensureChromiumHostDependencies(deps))
+    thenStepSync('installed の結果になり、sudo を挟まずに update と install のコマンドが実行されている', () => {
       expect(outcome).toMatchObject({ status: 'installed' })
       expect(calls.slice(1)).toEqual([
         `${APT} update`,
@@ -263,12 +270,12 @@ describe('ensureChromiumHostDependencies', () => {
 
   it('実行する子プロセスのすべてに、signal を渡す', async () => {
     await explains('Chromium の依存を整える `ensureChromiumHostDependencies` のテストです。`AbortController` の `signal` を渡した場合に、実行した 4 つの子プロセスのすべてに同じ `signal` が渡ることを確認します。')
-    const { deps, signals } = stepSync('4 つの子プロセスを起こす依存を用意する', () => fakeDependencies({ probes: [LIBATK_FAILURE, undefined] }))
+    const { deps, signals } = givenStepSync('4 つの子プロセスを起こす依存がある', () => fakeDependencies({ probes: [LIBATK_FAILURE, undefined] }))
     const controller = new AbortController()
-    await step('signal を渡して Chromium の依存を整える', async () => {
+    await whenStep('signal を渡して Chromium の依存を整える', async () => {
       await ensureChromiumHostDependencies(deps, controller.signal)
     })
-    stepSync('子プロセスに渡った signal を比べる', () => {
+    thenStepSync('4 つの子プロセスすべてに、渡した signal が渡っている', () => {
       expect(signals).toHaveLength(4)
       expect(signals.every(signal => signal === controller.signal)).toBe(true)
     })
@@ -276,12 +283,12 @@ describe('ensureChromiumHostDependencies', () => {
 
   it('apt のパッケージ一覧が空で dry-run が失敗する環境では、update してから不足パッケージを調べ直す', async () => {
     await explains('Chromium の依存を整える `ensureChromiumHostDependencies` のテストです。最初の `--dry-run` が失敗する場合に、`apt-get update` の後でもう一度 `--dry-run` を実行し、導入まで進むことを確認します。')
-    const { deps, calls } = stepSync('最初の dry-run が失敗する依存を用意する', () => fakeDependencies({
+    const { deps, calls } = givenStepSync('最初の dry-run が失敗する依存がある', () => fakeDependencies({
       probes: [LIBATK_FAILURE, undefined],
       dryRuns: [spawnResult({ exitCode: 1, stderr: '\'apt-get install -s\' exited with code 100' })],
     }))
-    const outcome = await step('dry-run の失敗を挟んで Chromium の依存を整える', async () => await ensureChromiumHostDependencies(deps))
-    stepSync('update の後に dry-run をやり直したコマンドの順を比べる', () => {
+    const outcome = await whenStep('dry-run の失敗を挟んで Chromium の依存を整える', async () => await ensureChromiumHostDependencies(deps))
+    thenStepSync('installed の結果になり、update の後に dry-run をやり直してから install している', () => {
       expect(outcome).toMatchObject({ status: 'installed', packages: PACKAGES.split(' ') })
       expect(calls).toEqual([
         'sudo -n true',
@@ -295,9 +302,9 @@ describe('ensureChromiumHostDependencies', () => {
 
   it('sudo を使えない場合は、導入せず、不足しているライブラリと導入のコマンドを案内する', async () => {
     await explains('Chromium の依存を整える `ensureChromiumHostDependencies` のテストです。`sudo -n true` が失敗する場合に、状態が `missing` で、`detail` に導入のコマンドが含まれ、`apt-get` が実行されないことを確認します。')
-    const { deps, calls } = stepSync('sudo を使えない依存を用意する', () => fakeDependencies({ probes: [LIBATK_FAILURE], results: { 'sudo -n true': spawnResult({ exitCode: 1 }) } }))
-    const outcome = await step('sudo を使えない環境で Chromium の依存を整える', async () => await ensureChromiumHostDependencies(deps))
-    stepSync('結果と案内と実行したコマンドを比べる', () => {
+    const { deps, calls } = givenStepSync('sudo を使えない依存がある', () => fakeDependencies({ probes: [LIBATK_FAILURE], results: { 'sudo -n true': spawnResult({ exitCode: 1 }) } }))
+    const outcome = await whenStep('sudo を使えない環境で Chromium の依存を整える', async () => await ensureChromiumHostDependencies(deps))
+    thenStepSync('missing の結果になり、apt のコマンドを案内して apt-get を実行していない', () => {
       expect(outcome).toMatchObject({ status: 'missing', libraries: ['libatk-1.0.so.0'] })
       if (outcome.status !== 'missing') return
       expect(outcome.detail).toContain(aptInstallCommand(PACKAGES.split(' ')))
@@ -307,9 +314,9 @@ describe('ensureChromiumHostDependencies', () => {
 
   it('不足パッケージを調べられない OS では、不足しているライブラリを示して返す', async () => {
     await explains('Chromium の依存を整える `ensureChromiumHostDependencies` のテストです。`--dry-run` が `Unsupported OS` で失敗する場合に、状態が `missing` で、`detail` にライブラリ名と `Unsupported OS` が含まれることを確認します。')
-    const { deps } = stepSync('dry-run が Unsupported OS で失敗する依存を用意する', () => fakeDependencies({ probes: [LIBATK_FAILURE], results: { '--dry-run': spawnResult({ exitCode: 1, stderr: 'ERROR: Unsupported OS' }) } }))
-    const outcome = await step('不足パッケージを調べられない OS で依存を整える', async () => await ensureChromiumHostDependencies(deps))
-    stepSync('missing とライブラリ名と Unsupported OS の案内を比べる', () => {
+    const { deps } = givenStepSync('dry-run が Unsupported OS で失敗する依存がある', () => fakeDependencies({ probes: [LIBATK_FAILURE], results: { '--dry-run': spawnResult({ exitCode: 1, stderr: 'ERROR: Unsupported OS' }) } }))
+    const outcome = await whenStep('不足パッケージを調べられない OS で依存を整える', async () => await ensureChromiumHostDependencies(deps))
+    thenStepSync('missing の結果になり、ライブラリ名と Unsupported OS の案内が含まれている', () => {
       expect(outcome).toMatchObject({ status: 'missing', packages: [] })
       if (outcome.status !== 'missing') return
       expect(outcome.detail).toContain('libatk-1.0.so.0')
@@ -319,9 +326,9 @@ describe('ensureChromiumHostDependencies', () => {
 
   it('apt-get update が失敗しても install まで進み、install が成功した場合は、導入済みとして扱う', async () => {
     await explains('Chromium の依存を整える `ensureChromiumHostDependencies` のテストです。`update` が終了コード 100 で失敗する場合でも、`install` が実行され、状態が `installed` になることを確認します。')
-    const { deps, calls } = stepSync('apt-get update が失敗する依存を用意する', () => fakeDependencies({ probes: [LIBATK_FAILURE, undefined], results: { 'apt-get -o DPkg::Lock::Timeout=120 update': spawnResult({ exitCode: 100, stderr: 'NO_PUBKEY' }) } }))
-    const outcome = await step('update の失敗を挟んで Chromium の依存を整える', async () => await ensureChromiumHostDependencies(deps))
-    stepSync('installed と install の実行を比べる', () => {
+    const { deps, calls } = givenStepSync('apt-get update が失敗する依存がある', () => fakeDependencies({ probes: [LIBATK_FAILURE, undefined], results: { 'apt-get -o DPkg::Lock::Timeout=120 update': spawnResult({ exitCode: 100, stderr: 'NO_PUBKEY' }) } }))
+    const outcome = await whenStep('update の失敗を挟んで Chromium の依存を整える', async () => await ensureChromiumHostDependencies(deps))
+    thenStepSync('installed の結果になり、ロック待ちを指定した apt-get install が実行されている', () => {
       expect(outcome).toMatchObject({ status: 'installed' })
       expect(calls.some(line => line.includes('apt-get -o DPkg::Lock::Timeout=120 install'))).toBe(true)
     })
@@ -329,15 +336,15 @@ describe('ensureChromiumHostDependencies', () => {
 
   it('update と install の両方が失敗した場合は、両方の理由と導入のコマンドを添えて返す', async () => {
     await explains('Chromium の依存を整える `ensureChromiumHostDependencies` のテストです。`update` と `install` がどちらも失敗する場合に、状態が `missing` で、`detail` に両方のエラーと導入のコマンドが含まれることを確認します。')
-    const { deps } = stepSync('update と install が失敗する依存を用意する', () => fakeDependencies({
+    const { deps } = givenStepSync('update と install が失敗する依存がある', () => fakeDependencies({
       probes: [LIBATK_FAILURE],
       results: {
         'Timeout=120 update': spawnResult({ exitCode: 100, stderr: 'Temporary failure resolving' }),
         'Timeout=120 install': spawnResult({ exitCode: 100, stderr: 'E: Unable to locate package' }),
       },
     }))
-    const outcome = await step('両方の失敗を挟んで Chromium の依存を整える', async () => await ensureChromiumHostDependencies(deps))
-    stepSync('missing と両方の理由と導入のコマンドを比べる', () => {
+    const outcome = await whenStep('両方の失敗を挟んで Chromium の依存を整える', async () => await ensureChromiumHostDependencies(deps))
+    thenStepSync('missing の結果になり、導入と update の両方の失敗の理由と導入のコマンドが含まれている', () => {
       expect(outcome).toMatchObject({ status: 'missing' })
       if (outcome.status !== 'missing') return
       expect(outcome.detail).toContain('Unable to locate package')
@@ -348,9 +355,9 @@ describe('ensureChromiumHostDependencies', () => {
 
   it('apt-get install がタイムアウトした場合は、その旨を添えて返す', async () => {
     await explains('Chromium の依存を整える `ensureChromiumHostDependencies` のテストです。`install` がタイムアウトした場合に、状態が `missing` で、`detail` に `did not finish in time` が含まれることを確認します。')
-    const { deps } = stepSync('install がタイムアウトする依存を用意する', () => fakeDependencies({ probes: [LIBATK_FAILURE], results: { 'Timeout=120 install': spawnResult({ exitCode: 100, timedOut: true, stderr: 'dpkg lock' }) } }))
-    const outcome = await step('タイムアウトを挟んで Chromium の依存を整える', async () => await ensureChromiumHostDependencies(deps))
-    stepSync('missing とタイムアウトの案内を比べる', () => {
+    const { deps } = givenStepSync('install がタイムアウトする依存がある', () => fakeDependencies({ probes: [LIBATK_FAILURE], results: { 'Timeout=120 install': spawnResult({ exitCode: 100, timedOut: true, stderr: 'dpkg lock' }) } }))
+    const outcome = await whenStep('タイムアウトを挟んで Chromium の依存を整える', async () => await ensureChromiumHostDependencies(deps))
+    thenStepSync('missing の結果になり、時間内に終わらなかった旨の案内が含まれている', () => {
       expect(outcome).toMatchObject({ status: 'missing' })
       if (outcome.status !== 'missing') return
       expect(outcome.detail).toContain('did not finish in time')
@@ -359,36 +366,36 @@ describe('ensureChromiumHostDependencies', () => {
 
   it('導入した後もライブラリが不足している場合は、missing を返す', async () => {
     await explains('Chromium の依存を整える `ensureChromiumHostDependencies` のテストです。導入した後の起動の確認が、再びライブラリの不足で失敗する場合に、状態が `missing` になることを確認します。')
-    const { deps } = stepSync('導入後も不足が続く依存を用意する', () => fakeDependencies({ probes: [LIBATK_FAILURE, LIBATK_FAILURE] }))
-    const outcome = await step('導入後も不足が続く環境で依存を整える', async () => await ensureChromiumHostDependencies(deps))
-    stepSync('missing が返ることを比べる', () => {
+    const { deps } = givenStepSync('導入後も不足が続く依存がある', () => fakeDependencies({ probes: [LIBATK_FAILURE, LIBATK_FAILURE] }))
+    const outcome = await whenStep('導入後も不足が続く環境で依存を整える', async () => await ensureChromiumHostDependencies(deps))
+    thenStepSync('missing が返る', () => {
       expect(outcome).toMatchObject({ status: 'missing' })
     })
   })
 
   it('導入した後の失敗がライブラリの不足でない場合は、launch-failed を返す', async () => {
     await explains('Chromium の依存を整える `ensureChromiumHostDependencies` のテストです。導入した後の起動の確認が `browserType.launch: crashed` で失敗する場合に、状態が `launch-failed` で、その出力が `detail` に入ることを確認します。')
-    const { deps } = stepSync('導入後に別の失敗が出る依存を用意する', () => fakeDependencies({ probes: [LIBATK_FAILURE, 'browserType.launch: crashed'] }))
-    const outcome = await step('導入後に別の失敗が出る環境で依存を整える', async () => await ensureChromiumHostDependencies(deps))
-    stepSync('launch-failed とその出力を比べる', () => {
+    const { deps } = givenStepSync('導入後に別の失敗が出る依存がある', () => fakeDependencies({ probes: [LIBATK_FAILURE, 'browserType.launch: crashed'] }))
+    const outcome = await whenStep('導入後に別の失敗が出る環境で依存を整える', async () => await ensureChromiumHostDependencies(deps))
+    thenStepSync('launch-failed の結果になり、起動の失敗の出力が含まれている', () => {
       expect(outcome).toEqual({ status: 'launch-failed', detail: 'browserType.launch: crashed' })
     })
   })
 
   it('起動前の依存確認が枠付きで返すライブラリの不足も、不足として導入する', async () => {
     await explains('Chromium の依存を整える `ensureChromiumHostDependencies` のテストです。起動前の確認が枠付きでライブラリの不足を返す場合に、導入が行われ、状態が `installed` になることを確認します。')
-    const { deps } = stepSync('枠付きの不足を返す依存を用意する', () => fakeDependencies({ probes: [BOXED_MISSING_LIBRARIES, undefined] }))
-    const outcome = await step('枠付きの不足がある環境で依存を整える', async () => await ensureChromiumHostDependencies(deps))
-    stepSync('installed が返ることを比べる', () => {
+    const { deps } = givenStepSync('枠付きの不足を返す依存がある', () => fakeDependencies({ probes: [BOXED_MISSING_LIBRARIES, undefined] }))
+    const outcome = await whenStep('枠付きの不足がある環境で依存を整える', async () => await ensureChromiumHostDependencies(deps))
+    thenStepSync('installed が返る', () => {
       expect(outcome).toMatchObject({ status: 'installed' })
     })
   })
 
   it('ライブラリ名を含まない枠付きの失敗でも、ライブラリ名なしの不足として案内する', async () => {
     await explains('Chromium の依存を整える `ensureChromiumHostDependencies` のテストです。インストールの案内だけの枠付きの出力で `sudo` を使えない場合に、状態が `missing` で、`libraries` が空になり、`detail` に不足の説明が含まれることを確認します。')
-    const { deps } = stepSync('案内だけの枠付きの失敗を返し、sudo を使えない依存を用意する', () => fakeDependencies({ probes: [BOXED_INSTALL_HINT], results: { 'sudo -n true': spawnResult({ exitCode: 1 }) } }))
-    const outcome = await step('案内だけの枠付きの失敗で依存を整える', async () => await ensureChromiumHostDependencies(deps))
-    stepSync('missing とライブラリ名なしの説明を比べる', () => {
+    const { deps } = givenStepSync('案内だけの枠付きの失敗を返し、sudo を使えない依存がある', () => fakeDependencies({ probes: [BOXED_INSTALL_HINT], results: { 'sudo -n true': spawnResult({ exitCode: 1 }) } }))
+    const outcome = await whenStep('案内だけの枠付きの失敗で依存を整える', async () => await ensureChromiumHostDependencies(deps))
+    thenStepSync('missing の結果になり、ライブラリ名が空で、不足の説明が含まれている', () => {
       expect(outcome).toMatchObject({ status: 'missing', libraries: [] })
       if (outcome.status !== 'missing') return
       expect(outcome.detail).toContain('OS libraries required to launch Chromium are missing; ')
@@ -415,39 +422,37 @@ describe('recordHostDependenciesResult', () => {
 
   it('リビジョン・結果・epoch 秒を 1 行にして、依存ルートの node_modules に書き込む', async () => {
     await explains('確認結果を記録する `recordHostDependenciesResult` のテストです。`missing` と時刻を渡した場合に、リビジョン・結果・秒単位の時刻が 1 行で書き込まれることを確認します。')
-    const root = stepSync('node_modules を持つプラグインルートを用意する', () => pluginRootWithNodeModules(true))
-    const revision = stepSync('Chromium のリビジョンを求める', () => chromiumRevision())
-    stepSync('リビジョンの形を比べる', () => {
-      expect(revision).toMatch(/^\d+$/)
-    })
+    const root = givenStepSync('node_modules を持つプラグインルートがある', () => pluginRootWithNodeModules(true))
+    const revision = givenStepSync('Chromium のリビジョンが分かっている', () => chromiumRevision())
 
-    stepSync('missing と時刻を記録する', () => {
+    whenStepSync('missing と時刻を記録する', () => {
       recordHostDependenciesResult('missing', 1_700_000_000_999)
     })
 
-    const content = stepSync('記録した 1 行を読む', () => readFileSync(path.join(root, 'node_modules', HOST_DEPS_STAMP), 'utf8'))
-    stepSync('内容を比べる', () => {
+    const content = whenStepSync('記録した 1 行を読む', () => readFileSync(path.join(root, 'node_modules', HOST_DEPS_STAMP), 'utf8'))
+    thenStepSync('リビジョンが数字で、記録が「リビジョン missing 時刻」の 1 行になっている', () => {
+      expect(revision).toMatch(/^\d+$/)
       expect(content).toBe(`${revision ?? ''} missing 1700000000\n`)
     })
   })
 
   it('結果の値を書き分け、記録し直した場合は上書きする', async () => {
     await explains('確認結果を記録する `recordHostDependenciesResult` のテストです。`launch-failed` の後に `ok` を記録した場合に、ファイルの内容が後の `ok` と時刻で上書きされることを確認します。')
-    const root = stepSync('上書き確認用のプラグインルートを用意する', () => pluginRootWithNodeModules(true))
-    stepSync('launch-failed の後に ok を記録する', () => {
+    const root = givenStepSync('上書き確認用のプラグインルートがある', () => pluginRootWithNodeModules(true))
+    whenStepSync('launch-failed の後に ok を記録する', () => {
       recordHostDependenciesResult('launch-failed', 1_000_000)
       recordHostDependenciesResult('ok', 2_000_000)
     })
-    const content = stepSync('上書き後の記録を読む', () => readFileSync(path.join(root, 'node_modules', HOST_DEPS_STAMP), 'utf8'))
-    stepSync('後の記録で上書きされた内容を比べる', () => {
+    const content = whenStepSync('上書き後の記録を読む', () => readFileSync(path.join(root, 'node_modules', HOST_DEPS_STAMP), 'utf8'))
+    thenStepSync('後の記録の「リビジョン ok 時刻」で上書きされている', () => {
       expect(content).toBe(`${chromiumRevision() ?? ''} ok 2000\n`)
     })
   })
 
   it('依存ルートに node_modules が存在しない場合は、記録せず、エラーにもしない', async () => {
     await explains('確認結果を記録する `recordHostDependenciesResult` のテストです。`node_modules` が存在しない場合に、例外が発生せず、記録のファイルも作成されないことを確認します。')
-    const root = stepSync('node_modules を持たないプラグインルートを用意する', () => pluginRootWithNodeModules(false))
-    const thrown = stepSync('記録する', () => {
+    const root = givenStepSync('node_modules を持たないプラグインルートがある', () => pluginRootWithNodeModules(false))
+    const thrown = whenStepSync('記録する', () => {
       const home = process.env['HOME']
       process.env['HOME'] = root
       try {
@@ -462,7 +467,7 @@ describe('recordHostDependenciesResult', () => {
         else process.env['HOME'] = home
       }
     })
-    stepSync('例外が発生せず、記録のファイルが無いことを比べる', () => {
+    thenStepSync('例外が発生せず、記録のファイルが無い', () => {
       expect(thrown).toBeUndefined()
       expect(() => readFileSync(path.join(root, 'node_modules', HOST_DEPS_STAMP), 'utf8')).toThrow()
     })

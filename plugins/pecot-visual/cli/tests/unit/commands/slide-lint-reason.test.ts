@@ -9,7 +9,7 @@ import { SlideLintRuntimeError, SlideLintUsageError } from '../../../src/domain/
 import { ThemeDeclarationError } from '../../../src/domain/slidev-theme/declaration.js'
 import { ThemeResolveError } from '../../../src/domain/slidev-theme/talk-theme.js'
 import { explains } from '../../_helpers/explains.js'
-import { stepSync } from '../../_helpers/step.js'
+import { givenStepSync, thenStepSync, whenStepSync } from '../../_helpers/step.js'
 
 describe('errorToReason', () => {
   it.each([
@@ -23,8 +23,9 @@ describe('errorToReason', () => {
     [new Error('x'), 'unknown'],
   ])('例外 %s に対して、reason %s を返す', async (error, reason) => {
     await explains('`errorToReason` のテストです。lint・生成・テーマの解決・テーマの宣言の各例外を渡した場合に、対応する `reason` が返り、テーマの宣言の例外には `theme-` が付き、想定外の例外は `unknown` になることを確認します。')
-    const actual = stepSync('例外を reason に変える', () => errorToReason(error))
-    stepSync('reason を比べる', () => {
+    const thrown = givenStepSync('lint・生成・テーマの解決・テーマの宣言のいずれかの例外がある', () => error)
+    const actual = whenStepSync('例外を reason に変える', () => errorToReason(thrown))
+    thenStepSync('例外に対応する reason を返す', () => {
       expect(actual).toBe(reason)
     })
   })

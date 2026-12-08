@@ -1,4 +1,4 @@
-import { test, beforeAll, afterAll } from 'vitest';
+import { test, beforeAll, afterAll, afterEach } from 'vitest';
 import { Linter } from 'eslint';
 import markdown from '@eslint/markdown';
 import assert from 'node:assert/strict';
@@ -11,7 +11,7 @@ import { redundantExpression } from './redundant-expression.ts';
 import plugin from '../index.ts';
 import { useWorkerForTest } from '../lib/textlint/client.ts';
 import { explains } from '../../../../../../../../libs/interface-spec/src/vitest/explains.js';
-import { step, stepSync } from '../../../../../../../../libs/interface-spec/src/vitest/step.js';
+import { givenStepSync, whenStep, whenStepSync, thenStepSync } from '../../../../../../../../libs/interface-spec/src/vitest/step.js';
 
 let fixtureRoot: string;
 let pagesDir: string;
@@ -55,6 +55,11 @@ afterAll(() => {
   fs.rmSync(fixtureRoot, { recursive: true, force: true });
 });
 
+// worker の差し替えを、テストごとに既定へ戻す
+afterEach(() => {
+  useWorkerForTest();
+});
+
 interface CapturedReport {
   messageId: string;
   data: { fieldPath: string; message: string; ruleId: string };
@@ -85,8 +90,9 @@ const REDUNDANT = ['設定を変更', await redundantExpression(), '。'].join('
 
 test('誇張表現があると、項目名を付けて報告する', async () => {
   await explains('項目の文章を textlint で解析する規則のテストです。誇張表現が含まれる場合に、項目名を付けて `no-ai-hype-expressions` の指摘が報告されることを確認します。');
-  const reports = await step('runRule を呼ぶ', () => runRule(['layout: tl-basic', `title: '${HYPE}'`]));
-  stepSync('結果を比べる', () => {
+  const input = givenStepSync('誇張表現を含む title の frontmatter がある', () => ['layout: tl-basic', `title: '${HYPE}'`]);
+  const reports = await whenStep('frontmatter を規則で検証する', () => runRule(input));
+  thenStepSync('項目名を付けて報告する', () => {
     assert.deepEqual(found(reports), ['title:no-ai-hype-expressions']);
     assert.equal(reports[0]?.messageId, 'textlint');
   });
@@ -94,8 +100,9 @@ test('誇張表現があると、項目名を付けて報告する', async () =>
 
 test('冗長な助動詞の表現があると、報告する', async () => {
   await explains('冗長な助動詞の表現が含まれる場合に、`ja-no-redundant-expression` の指摘が報告されることを確認します。');
-  const reports = await step('runRule を呼ぶ', () => runRule(['layout: tl-basic', `title: '${REDUNDANT}'`]));
-  stepSync('結果を比べる', () => {
+  const input = givenStepSync('冗長な助動詞の表現を含む title の frontmatter がある', () => ['layout: tl-basic', `title: '${REDUNDANT}'`]);
+  const reports = await whenStep('frontmatter を規則で検証する', () => runRule(input));
+  thenStepSync('報告する', () => {
     assert.ok(found(reports).includes('title:ja-no-redundant-expression'), found(reports).join(','));
   });
 });
@@ -104,9 +111,10 @@ test('冗長な助動詞の表現があると、報告する', async () => {
 // 項目ごとに付く【テクニカルライティング品質分析】の件数要約だけが指摘の重複なので除く
 test('ai-tech-writing-guideline の指摘があると、指摘は残し、件数の要約だけを除く', async () => {
   await explains('`ai-tech-writing-guideline` の指摘を扱うテストです。具体的な指摘（`【簡潔性】`）は報告に残り、件数の要約（`【テクニカルライティング品質分析】`）だけが除かれることを確認します。');
-  const reports = await step('runRule を呼ぶ', () => runRule(['layout: tl-basic', `title: '${REDUNDANT}'`]));
+  const input = givenStepSync('冗長な助動詞の表現を含み、ai-tech-writing-guideline が指摘する title の frontmatter がある', () => ['layout: tl-basic', `title: '${REDUNDANT}'`]);
+  const reports = await whenStep('frontmatter を規則で検証する', () => runRule(input));
   const guideline = reports.filter((r) => r.data.ruleId === 'ai-tech-writing-guideline');
-  stepSync('結果を比べる', () => {
+  thenStepSync('指摘は残し、件数の要約だけを除く', () => {
     assert.equal(guideline.length, 1, found(reports).join(','));
     assert.match(guideline[0]!.data.message, /^【簡潔性】/);
     assert.ok(reports.every((r) => !r.data.message.startsWith('【テクニカルライティング品質分析】')));
@@ -118,8 +126,9 @@ test('ai-tech-writing-guideline の指摘があると、指摘は残し、件数
 for (const prefix of ['1. ', '- ', '+ ', '* ', '> ', '| ']) {
   test(`行頭が「${prefix}」だと、Markdown の記法として解釈しない`, async () => {
     await explains(`項目の文字列を Markdown として渡す際の、行頭の記法のテストです。行頭が \`${prefix}\` の場合に、リストや引用などとして解釈されず、指摘が報告されないことを確認します。`);
-    const reports = await step('runRule を呼ぶ', () => runRule(['layout: tl-basic', `title: '${prefix}概要を説明します'`]));
-    stepSync('結果を比べる', () => {
+    const input = givenStepSync(`行頭が「${prefix}」の title の frontmatter がある`, () => ['layout: tl-basic', `title: '${prefix}概要を説明します'`]);
+    const reports = await whenStep('frontmatter を規則で検証する', () => runRule(input));
+    thenStepSync('Markdown の記法として解釈しない', () => {
       assert.deepEqual(found(reports), []);
     });
   });
@@ -127,46 +136,50 @@ for (const prefix of ['1. ', '- ', '+ ', '* ', '> ', '| ']) {
 
 test('行頭が「# 」だと、見出しとして解釈しない', async () => {
   await explains('項目の文字列を Markdown として渡す際の、行頭の記法のテストです。行頭が `# ` の場合に、見出しとして解釈されず、指摘が報告されないことを確認します。');
-  const reports = await step('runRule を呼ぶ', () => runRule(['layout: tl-basic', "title: '# 概要を説明します'"]));
-  stepSync('結果を比べる', () => {
+  const input = givenStepSync('行頭が「# 」の title の frontmatter がある', () => ['layout: tl-basic', "title: '# 概要を説明します'"]);
+  const reports = await whenStep('frontmatter を規則で検証する', () => runRule(input));
+  thenStepSync('見出しとして解釈しない', () => {
     assert.deepEqual(found(reports), []);
   });
 });
 
 test('配列の要素に違反があると、HTML タグを除いて確認し、添字付きの項目名で報告する', async () => {
   await explains('配列の要素に違反がある場合のテストです。HTML タグを除いて解析し、添字付きの項目名（`items[1].description`）で報告されることを確認します。');
-  const reports = await step('runRule を呼ぶ', () => runRule([
+  const input = givenStepSync('配列の要素に誇張表現を含むものがある frontmatter がある', () => [
     'layout: tl-basic',
     'items:',
     "  - description: '<strong>正常</strong>な説明です。'",
     `  - description: '<strong>${HYPE_WORD}</strong>となる基盤です。'`,
-  ]));
-  stepSync('結果を比べる', () => {
+  ]);
+  const reports = await whenStep('frontmatter を規則で検証する', () => runRule(input));
+  thenStepSync('HTML タグを除いて確認し、添字付きの項目名で報告する', () => {
     assert.deepEqual(found(reports), ['items[1].description:no-ai-hype-expressions']);
   });
 });
 
 test('[] の付かないパスに配列が渡されると、要素ごとに確認する', async () => {
   await explains('`[]` の付かないパスに配列が渡された場合に、要素ごとに解析され、添字付きの項目名（`bullets[1]`）で報告されることを確認します。');
-  const reports = await step('runRule を呼ぶ', () => runRule([
+  const input = givenStepSync('[] の付かないパスの配列に、誇張表現を含む要素がある frontmatter がある', () => [
     'layout: tl-basic',
     'bullets:',
     "  - '正常な項目です。'",
     `  - '${HYPE}'`,
-  ]));
-  stepSync('結果を比べる', () => {
+  ]);
+  const reports = await whenStep('frontmatter を規則で検証する', () => runRule(input));
+  thenStepSync('誇張表現のある要素を bullets[1] として報告する', () => {
     assert.deepEqual(found(reports), ['bullets[1]:no-ai-hype-expressions']);
   });
 });
 
 test('強調の <strong> を含む正常な文だと、報告しない', async () => {
   await explains('強調の `<strong>` を含む正常な文の場合に、指摘が報告されないことを確認します。');
-  const reports = await step('runRule を呼ぶ', () => runRule([
+  const input = givenStepSync('強調の <strong> を含む正常な文の frontmatter がある', () => [
     'layout: tl-basic',
     'items:',
     "  - description: '<strong>認証なし</strong>で到達できます。'",
-  ]));
-  stepSync('結果を比べる', () => {
+  ]);
+  const reports = await whenStep('frontmatter を規則で検証する', () => runRule(input));
+  thenStepSync('報告しない', () => {
     assert.deepEqual(found(reports), []);
   });
 });
@@ -174,73 +187,81 @@ test('強調の <strong> を含む正常な文だと、報告しない', async (
 // ja-no-mixed-period だけを除外している。見出し・ラベル等の断片文は句点が無くて正しい
 test('句点の無い断片の文だと、報告しない', async () => {
   await explains('見出しやラベルのように句点のない断片の文の場合に、`ja-no-mixed-period` の指摘が除外され、報告されないことを確認します。');
-  const reports = await step('runRule を呼ぶ', () => runRule(['layout: tl-basic', "title: '処理の流れ'"]));
-  stepSync('結果を比べる', () => {
+  const input = givenStepSync('句点の無い断片の title の frontmatter がある', () => ['layout: tl-basic', "title: '処理の流れ'"]);
+  const reports = await whenStep('frontmatter を規則で検証する', () => runRule(input));
+  thenStepSync('報告しない', () => {
     assert.deepEqual(found(reports), []);
   });
 });
 
 test('宣言が重なる項目だと、1 度だけ報告する', async () => {
   await explains('`notes` と `notes[]` のように宣言が重なる項目の場合に、同じ違反が 1 度だけ報告されることを確認します。');
-  const reports = await step('runRule を呼ぶ', () => runRule(['layout: tl-overlap', 'notes:', `  - '${HYPE}'`]));
-  stepSync('結果を比べる', () => {
+  const input = givenStepSync('宣言が重なる notes に誇張表現がある frontmatter がある', () => ['layout: tl-overlap', 'notes:', `  - '${HYPE}'`]);
+  const reports = await whenStep('frontmatter を規則で検証する', () => runRule(input));
+  thenStepSync('1 度だけ報告する', () => {
     assert.deepEqual(found(reports), ['notes[0]:no-ai-hype-expressions']);
   });
 });
 
 test('text_constraints に載らない項目だと、確認しない', async () => {
   await explains('`text_constraints` に載っていない項目の場合に、違反する文があっても対象にならず、報告されないことを確認します。');
-  const reports = await step('runRule を呼ぶ', () => runRule(['layout: tl-basic', `unlisted: '${HYPE}'`]));
-  stepSync('結果を比べる', () => {
+  const input = givenStepSync('text_constraints に載らない項目に誇張表現がある frontmatter がある', () => ['layout: tl-basic', `unlisted: '${HYPE}'`]);
+  const reports = await whenStep('frontmatter を規則で検証する', () => runRule(input));
+  thenStepSync('何も報告しない', () => {
     assert.deepEqual(found(reports), []);
   });
 });
 
 test('layout が無いか未知の layout だと、何も報告しない', async () => {
   await explains('`layout` が指定されていない場合や、未知の `layout` の場合に、何も報告されないことを確認します。');
-  stepSync('結果を比べる', () => {
-    assert.deepEqual(found(runRule([`title: '${HYPE}'`])), []);
-    assert.deepEqual(found(runRule(['layout: unknown-layout', `title: '${HYPE}'`])), []);
+  const { withoutLayout, unknownLayout } = givenStepSync('layout が無い frontmatter と未知の layout の frontmatter がある', () => ({
+    withoutLayout: [`title: '${HYPE}'`],
+    unknownLayout: ['layout: unknown-layout', `title: '${HYPE}'`],
+  }));
+  const fromWithoutLayout = whenStepSync('layout が無い frontmatter を規則で検証する', () => runRule(withoutLayout));
+  const fromUnknownLayout = whenStepSync('未知の layout の frontmatter を規則で検証する', () => runRule(unknownLayout));
+  thenStepSync('何も報告しない', () => {
+    assert.deepEqual(found(fromWithoutLayout), []);
+    assert.deepEqual(found(fromUnknownLayout), []);
   });
 });
 
 test('worker を起動できないと、該当する項目ごとに実行不能を 1 件報告する', async () => {
   await explains('textlint の worker を起動できない場合のテストです。該当する項目ごとに、実行不能（`textlintFailed`）が 1 件ずつ報告され、理由が含まれることを確認します。');
-  useWorkerForTest(new URL('file:///nonexistent/worker.ts'));
-  try {
-    const reports = await step('runRule を呼ぶ', () => runRule(['layout: tl-basic', `title: '${HYPE}'`, "bullets:", "  - '正常な項目です。'"]));
-    stepSync('結果を比べる', () => {
-      assert.deepEqual(
-        reports.map((r) => `${r.messageId}:${r.data.fieldPath}`),
-        ['textlintFailed:title', 'textlintFailed:bullets[0]'],
-      );
-      assert.ok(reports.every((r) => (r.data as { reason?: string }).reason));
-    });
-  } finally {
-    useWorkerForTest();
-  }
+  const frontmatter = givenStepSync('worker を起動できない状態で、違反する項目を含む frontmatter がある', () => {
+    useWorkerForTest(new URL('file:///nonexistent/worker.ts'));
+    return ['layout: tl-basic', `title: '${HYPE}'`, "bullets:", "  - '正常な項目です。'"];
+  });
+  const reports = whenStepSync('frontmatter を規則で検証する', () => runRule(frontmatter));
+  thenStepSync('該当する項目ごとに実行不能を 1 件報告する', () => {
+    assert.deepEqual(
+      reports.map((r) => `${r.messageId}:${r.data.fieldPath}`),
+      ['textlintFailed:title', 'textlintFailed:bullets[0]'],
+    );
+    assert.ok(reports.every((r) => (r.data as { reason?: string }).reason));
+  });
 });
 
 // recommended 設定から ESLint を通し、利用者が見るメッセージの形を固定する
 test('recommended 設定で ESLint を通すと、「項目名: 指摘（規則名）」の形のメッセージを返す', async () => {
   await explains('`recommended` 設定を使って ESLint を実行する場合のテストです。利用者に表示するメッセージは、「項目名: 指摘 (規則名)」の形で 1 件だけになることを確認します。');
-  clearCache();
-  const text = ['---', 'layout: tl-basic', `title: '${HYPE}'`, '---', ''].join('\n');
-  const linter = new Linter({ cwd: fixtureRoot });
-  const messages = await step('ESLint で deck を読む', () => linter.verify(
-    text,
-    [
-      {
-        files: ['**/*.md'],
-        settings: { 'slidev-theme': { referencesDirectories: [path.join(pagesDir, '_references')] } },
-        plugins: { markdown, ...plugin.configs.recommended!.plugins },
-        language: 'markdown/commonmark',
-        rules: plugin.configs.recommended!.rules,
-      },
-    ] as never,
-    { filename: path.join(pagesDir, 'case.md') },
-  ));
-  stepSync('結果を比べる', () => {
+  const { linter, args } = givenStepSync('誇張表現を含む title の frontmatter と、recommended 設定の ESLint がある', () => {
+    clearCache();
+    const text = ['---', 'layout: tl-basic', `title: '${HYPE}'`, '---', ''].join('\n');
+    const linter = new Linter({ cwd: fixtureRoot });
+    const args: Parameters<typeof linter.verify> = [text, [
+        {
+          files: ['**/*.md'],
+          settings: { 'slidev-theme': { referencesDirectories: [path.join(pagesDir, '_references')] } },
+          plugins: { markdown, ...plugin.configs.recommended!.plugins },
+          language: 'markdown/commonmark',
+          rules: plugin.configs.recommended!.rules,
+        },
+      ] as never, { filename: path.join(pagesDir, 'case.md') }];
+    return { linter, args };
+  });
+  const messages = await whenStep('ESLint で deck を検証する', () => linter.verify(...args));
+  thenStepSync('「項目名: 指摘（規則名）」の形のメッセージを返す', () => {
     assert.equal(messages.length, 1, JSON.stringify(messages));
     assert.match(messages[0]!.message, /^title: .+ \(no-ai-hype-expressions\)$/);
   });

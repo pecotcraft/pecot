@@ -14,7 +14,7 @@ import { allTools } from '../tools/index.js'
 import { attachJson } from '../../../tests/_helpers/attach.js'
 import { isRecord } from '../../../tests/_helpers/records.js'
 import { verifies } from '../../../tests/_helpers/verifies.js'
-import { step, stepSync } from '../../../tests/_helpers/step.js'
+import { givenStepSync, thenStepSync, whenStep, whenStepSync } from '../../../tests/_helpers/step.js'
 import { closeMcp, connectMcp, type ConnectedMcp } from './_client.js'
 import { compareStrings } from '../../domain/_shared/compare-strings.js'
 import { explains } from '../../../tests/_helpers/explains.js'
@@ -298,10 +298,7 @@ const TAGGED_THEME = 'git+https://example.invalid/org/theme.git#v1.0.0'
 const ABSOLUTE_PATH = path.join(MISSING_DIRECTORY, 'probe')
 
 /**
-即失敗テーブルの対象外にするツール。`runtime_setup` は引数を取らないため、入力起因の即失敗を作れない。
-失敗させるには、実際に Chromium の取得を動かすしかない (取得先の細工が要る)。
-出力捕捉を含む runtime_setup の応答は src/mcp/tools/tests/setup.test.ts が見る。
-`slide_theme` は読み取りだけで出力を捕捉しないため、対象外にする。
+即失敗テーブルの対象外にするツール。`runtime_setup` は入力起因の即失敗を作れず（応答は src/mcp/tools/tests/setup.test.ts が見る）、`slide_theme` は出力を捕捉しない。
 */
 const NO_FAST_FAILURE = new Set(['runtime_setup', 'slide_theme'])
 
@@ -337,20 +334,12 @@ const FAST_FAILURES: readonly { readonly name: string, readonly arguments: Reado
 ]
 
 /**
-Windows 形式の表記 2 種。どちらも `<mount root>/c/pecotv-1094/missing` に畳まれる。
-
-Windows のクライアントは区切りをバックスラッシュで組むが、JSON の手書きを嫌って
-スラッシュで送るクライアントもあるため、両方を同じ結果に落とすことを見る。
+Windows 形式の表記 2 種。どちらも `<mount root>/c/pecotv-1094/missing` に畳まれる（バックスラッシュ区切りとスラッシュ区切りのクライアントがある）。
 */
 const WINDOWS_PATHS = [String.raw`C:\pecotv-1094\missing`, 'C:/pecotv-1094/missing']
 
 /**
-Windows 形式の変換を観測するための、ツールごとの基本の引数。
-
-対象のパス引数だけを Windows 形式に差し替えて呼ぶ。
-FAST_FAILURES と分けているのは、変換後のパスが応答に現れるところまで見たいため。
-slide_create は生成先が既にあるとき、取得の前に止まる。
-drawio_export は print_hash を使って chromium を避ける。
+Windows 形式の変換を観測するための、ツールごとの基本の引数。FAST_FAILURES と分けているのは、変換後のパスが応答に現れるところまで見たいため。
 */
 const WINDOWS_BASE_ARGUMENTS: Readonly<Record<string, Readonly<Record<string, unknown>>>> = {
   slide_create: { project_dir: path.join(MISSING_DIRECTORY, 'deck'), theme: TAGGED_THEME },
@@ -372,14 +361,8 @@ const WINDOWS_BASE_ARGUMENTS: Readonly<Record<string, Readonly<Record<string, un
 const SINGLE_PATH_CONTRACTS = TOOL_CONTRACTS.filter(contract => contract.pathParameters.length === 1)
 
 /**
-SINGLE_PATH_CONTRACTS の各ツールが、変換後のパス (実在する空ディレクトリ) を受け取ったときに、
-実処理へ進んで即座に失敗する reason。測定結果 (#1094 F-15) は次のとおり。
-  - slide_create は dest dir が既に存在するため usage エラー。
-  - slide_sync / slide_lint / slide_dev / slide_page は、空ディレクトリが talk-dir の体をなしていないため実行時エラー。
-
-「空ディレクトリを受理する」方向へ挙動が変わると、このテーブルとの不一致でテストが落ちる。
-その変化に気付かないまま実行を続けると、表記 2 種ぶんの実 scaffold / dev サーバ起動が毎回動く、
-重いテストへ静かに変わってしまう。
+SINGLE_PATH_CONTRACTS の各ツールが、変換後のパス (実在する空ディレクトリ) を受け取って実処理へ進み、即座に失敗する reason (#1094 F-15)。
+空ディレクトリを受理する方向へ挙動が変わると、このテーブルとの不一致で落ちる。気付かないと、実 scaffold / dev サーバ起動を伴う重いテストへ静かに変わる。
 */
 const SINGLE_PATH_IMMEDIATE_FAILURE: Readonly<Record<string, string>> = {
   slide_create: 'dest-exists',
@@ -429,9 +412,8 @@ describe('MCP ツール (tools/list)', () => {
   let listedResult: unknown
   let listed: readonly Tool[] = []
   let connected: ConnectedMcp | undefined
-  // 即失敗テーブルは、chromium 依存ツールも実処理へ入れて出力捕捉を観測する。
-  // 実行ホストが chromium 未取得だと、実行時ガードが捕捉前に返してしまう。そのため取得済みに固定する
-  // (ガードそのものの確認は tools/tests/chromium-guard.test.ts が持つ)。
+  // 即失敗テーブルは chromium 依存ツールも実処理へ入れて出力捕捉を観測するため、取得済みに固定する
+  // （未取得だと実行時ガードが捕捉前に返す。ガード自体は tools/tests/chromium-guard.test.ts が見る）。
   let chromiumCacheDirectory = ''
   // Windows 形式の変換先。実行ホストが WSL でも `C:\` 実体へ書かないよう mount root を差し替える。
   let mountRoot = ''
@@ -441,8 +423,7 @@ describe('MCP ツール (tools/list)', () => {
     chromiumCacheDirectory = createChromiumCacheDirectory(true)
     mountRoot = mkdtempSync(path.join(tmpdir(), 'pecotv-1094-mount-'))
     convertedPath = path.join(mountRoot, 'c', 'pecotv-1094', 'missing')
-    // 実体を置くのは、変換後のパスが下流の応答に現れる失敗 (既存ディレクトリ / talk-dir でない)
-    // まで進ませるため。無いと、最初のパス確認より後ろを観測できないツールがある。
+    // 実体を置くのは、変換後のパスが下流の応答に現れる失敗 (既存ディレクトリ / talk-dir でない) まで進ませるため。
     // eslint-disable-next-line security/detect-non-literal-fs-filename -- mkdtemp で作った tmp 配下の固定名
     mkdirSync(convertedPath, { recursive: true })
     connected = await connectMcp(allTools())
@@ -486,9 +467,10 @@ describe('MCP ツール (tools/list)', () => {
 
   it('表どおりの 11 件と、フックが呼ぶ 3 件のツールを公開する', async () => {
     await explains('MCP サーバーが公開するツールの一覧（`tools/list`）のテストです。期待する表に定めた 11 件と、フックが呼ぶ 3 件のツールが過不足なく公開されることを確認します。')
-    const all = stepSync('tools/list の全体を取り出す', () => allListed())
+    givenStepSync('MCP サーバが接続済みで、tools/list の結果がある', () => listed)
+    const all = whenStepSync('tools/list の全体を取り出す', () => allListed())
 
-    stepSync('ツールの件数と名前を比べる', () => {
+    thenStepSync('ツールの件数と名前が、表の 11 件とフックが呼ぶ 3 件に一致する', () => {
       expect(all).toHaveLength(TOOL_CONTRACTS.length + HOOK_TOOL_NAMES.length)
       expect(sorted(all.map(tool => tool.name))).toEqual(sorted([...TOOL_CONTRACTS.map(contract => contract.name), ...HOOK_TOOL_NAMES]))
     })
@@ -496,15 +478,16 @@ describe('MCP ツール (tools/list)', () => {
 
   it.each(TOOL_CONTRACTS)('$name の inputSchema が期待する表と一致する', async (contract) => {
     await explains('ツールの入力スキーマ（`inputSchema`）のテストです。パラメーターの名前、型、必須かどうか、選択肢が期待する表と一致し、すべてのパラメーターに説明があることを確認します。')
-    const tool = stepSync('tools/list からツールの項目を取り出す', () => toolOf(contract.name))
+    givenStepSync('MCP サーバが接続済みで、tools/list の結果と表のツールの期待値がある', () => contract)
+    const tool = whenStepSync('tools/list からツールの項目を取り出す', () => toolOf(contract.name))
     const properties = tool.inputSchema.properties
 
-    stepSync('パラメーターの名前と必須の集合を比べる', () => {
+    thenStepSync('パラメーターの名前と必須の集合が表と一致する', () => {
       expect(sorted(Object.keys(properties ?? {}))).toEqual(sorted(Object.keys(contract.parameters)))
       expect(sorted(tool.inputSchema.required ?? [])).toEqual(sorted(contract.required))
     })
 
-    stepSync('パラメーターの型と説明を比べる', () => {
+    thenStepSync('パラメーターの型が表と一致し、すべてに説明がある', () => {
       for (const [name, type] of Object.entries(contract.parameters)) {
         const property = propertyOf(properties, name)
         expect(property['type']).toBe(type)
@@ -514,7 +497,7 @@ describe('MCP ツール (tools/list)', () => {
       }
     })
 
-    stepSync('列挙値の選択肢を比べる', () => {
+    thenStepSync('列挙値の選択肢が表と一致する', () => {
       for (const [name, values] of Object.entries(contract.enums)) {
         expect(propertyOf(properties, name)['enum']).toEqual(values)
       }
@@ -523,9 +506,10 @@ describe('MCP ツール (tools/list)', () => {
 
   it.each(TOOL_CONTRACTS)('$name の inputSchema が期待する表どおりの既定値を持つ', async (contract) => {
     await explains('ツールの入力スキーマ（`inputSchema`）の既定値のテストです。既定値を持つパラメーターの名前と値が、期待する表と一致することを確認します。')
-    const properties = stepSync('tools/list から入力スキーマのパラメーターを取り出す', () => toolOf(contract.name).inputSchema.properties ?? {})
+    givenStepSync('MCP サーバが接続済みで、tools/list の結果と表のツールの期待値がある', () => contract)
+    const properties = whenStepSync('tools/list から入力スキーマのパラメーターを取り出す', () => toolOf(contract.name).inputSchema.properties ?? {})
 
-    stepSync('既定値を持つパラメーターの集合と値を比べる', () => {
+    thenStepSync('既定値を持つパラメーターの集合と値が表と一致する', () => {
       // 期待する表に無いパラメータが既定値を持ってしまう退行も見たいので、集合として比べる。
       const withDefault = Object.entries(properties)
         .filter(([, property]) => isRecord(property) && 'default' in property)
@@ -540,9 +524,10 @@ describe('MCP ツール (tools/list)', () => {
 
   it.each(TOOL_CONTRACTS)('$name のパスを指定するパラメータの description に、絶対パスが必要であることと Windows 形式も使えることが書いてある', async (contract) => {
     await explains('パスを指定するパラメーターの説明文のテストです。説明文に、絶対パスが必要であることと、Windows 形式のパスも指定できることが書かれていることを確認します。')
-    const properties = stepSync('tools/list からパスのパラメーターを取り出す', () => toolOf(contract.name).inputSchema.properties)
+    givenStepSync('MCP サーバが接続済みで、tools/list の結果と表のツールの期待値がある', () => contract)
+    const properties = whenStepSync('tools/list からパスのパラメーターを取り出す', () => toolOf(contract.name).inputSchema.properties)
 
-    stepSync('説明文の Absolute path と Windows の記述を確かめる', () => {
+    thenStepSync('説明文に Absolute path と Windows の記述がある', () => {
       for (const name of contract.pathParameters) {
         expect(propertyOf(properties, name)['description']).toContain('Absolute path')
         // 受理する形は description が唯一の手掛かりなので、Windows 形式も同じ行に書く (#1094)。
@@ -554,12 +539,11 @@ describe('MCP ツール (tools/list)', () => {
   it.for(TOOL_CONTRACTS)('$name のパスを指定するパラメータに相対パスを渡すと、実際の処理の前に invalid-path で失敗する', async (contract, context) => {
     await verifies(context, 'PV-COMMON-03')
     // 必須パラメータは絶対パスで埋め、対象の 1 件だけを相対パスにする。
-    // 実処理まで進めば、結果は「入力不在」の失敗。
-    // invalid-path を返すこと自体が、実行前の拒否の証拠となる。
+    // 実処理まで進めば結果は「入力不在」の失敗なので、invalid-path を返すこと自体が実行前の拒否の証拠になる。
     await explains('パスを指定するパラメーターに相対パスを渡した場合のテストです。実際の処理へ進む前に、`invalid-path` の失敗となり、対象のパラメーター名と絶対パスの必要性を示すメッセージが返ることを確認します。')
-    const absoluteRequired = Object.fromEntries(contract.required.map(name => [name, ABSOLUTE_PATH]))
+    const absoluteRequired = givenStepSync('必須のパラメーターを絶対パスで埋めた引数がある', () => Object.fromEntries(contract.required.map(name => [name, ABSOLUTE_PATH])))
 
-    const calls = await step('パス引数を 1 件ずつ相対パスにして呼ぶ', async () => {
+    const calls = await whenStep('パス引数を 1 件ずつ相対パスにして呼ぶ', async () => {
       const results: { readonly name: string, readonly called: Awaited<ReturnType<ConnectedMcp['client']['callTool']>> }[] = []
       for (const name of contract.pathParameters) {
         results.push({
@@ -573,7 +557,7 @@ describe('MCP ツール (tools/list)', () => {
       return results
     })
 
-    stepSync('invalid-path の失敗と、絶対パスが必要という detail を比べる', () => {
+    thenStepSync('invalid-path の失敗になり、detail が絶対パスの必要性を示す', () => {
       for (const { name, called } of calls) {
         const { detail, ...structured } = structuredOf(called)
 
@@ -589,14 +573,15 @@ describe('MCP ツール (tools/list)', () => {
 
   it('Windows 形式のパスのテストは、パスを指定するパラメータを持つすべてのツールを対象にしている', async () => {
     await explains('Windows 形式のパスを検証する対象のテストです。検証の対象が、パスを指定するパラメーターを持つすべてのツールと一致することを確認します。')
-    const [covered, expected] = stepSync('検証の対象と、パス引数を持つツールの名前を並べる', () => [
+    givenStepSync('Windows 形式のパスの検証の対象と、ツールの期待値の表がある', () => TOOL_CONTRACTS)
+    const [covered, expected] = whenStepSync('検証の対象と、パス引数を持つツールの名前を並べる', () => [
       sorted([...SINGLE_PATH_CONTRACTS, ...MULTI_PATH_CONTRACTS].map(contract => contract.name)),
       sorted(TOOL_CONTRACTS
         .filter(contract => contract.pathParameters.length > 0)
         .map(contract => contract.name)),
     ])
 
-    stepSync('ツール名の並びを比べる', () => {
+    thenStepSync('ツール名の並びが一致する', () => {
       expect(covered).toEqual(expected)
     })
   })
@@ -606,9 +591,9 @@ describe('MCP ツール (tools/list)', () => {
     // パス引数が 1 件のツールは、変換後の値がそのまま下流へ渡るので応答 (detail やツールの項目) に現れる。
     await explains('パスを 1 つだけ指定するツールに、Windows 形式のパスを渡した場合のテストです。パスが変換されて処理に渡され、応答に変換後のパスが含まれることと、`invalid-path` にならないことを確認します。')
     // パス引数が 1 件のツールは、変換後の値がそのまま下流へ渡るので応答 (detail やツールの項目) に現れる。
-    const base = windowsBaseArgumentsOf(contract.name)
+    const base = givenStepSync('ツールごとの基本の引数と、変換先の空ディレクトリがある', () => windowsBaseArgumentsOf(contract.name))
 
-    const responses = await step('パス引数に Windows 形式のパスを 1 つずつ渡して呼ぶ', async () => {
+    const responses = await whenStep('パス引数に Windows 形式のパスを 1 つずつ渡して呼ぶ', async () => {
       const results: { readonly label: string, readonly response: Awaited<ReturnType<ConnectedMcp['client']['callTool']>> }[] = []
       for (const windowsPath of WINDOWS_PATHS) {
         for (const name of contract.pathParameters) {
@@ -623,17 +608,16 @@ describe('MCP ツール (tools/list)', () => {
       }
       return results
     })
-    const structuredList = stepSync('応答から structuredContent を取り出す', () => responses.map(({ label, response }) => ({ label, structured: structuredOf(response) })))
+    const structuredList = whenStepSync('応答から structuredContent を取り出す', () => responses.map(({ label, response }) => ({ label, structured: structuredOf(response) })))
 
-    stepSync('変換後のパスと、即時の失敗の kind を比べる', () => {
+    thenStepSync('応答に変換後のパスが含まれ、即時の失敗の kind が表と一致する', () => {
       for (const { label, structured } of structuredList) {
         // 変換に失敗していれば最初のガードで弾かれ、ここに invalidPaths が載る。
         expect(structured, `対象: ${label}`).not.toHaveProperty('invalidPaths')
         expect(JSON.stringify(structured), `対象: ${label}`).toContain(convertedPath)
 
-        // 変換後のパス (実在する空ディレクトリ) を受けて実処理へ進み、即座に失敗している前提を
-        // 明示的に pin する (#1094 F-15)。空ディレクトリを受理する方向へ挙動が変わっても
-        // ここで検知できないと、実 scaffold / dev サーバ起動を伴う重いテストへ静かに変わる。
+        // 変換後のパス (実在する空ディレクトリ) を受けて実処理へ進み即座に失敗している前提を pin する (#1094 F-15)。
+        // 空ディレクトリを受理する方向へ変わると、実 scaffold / dev サーバ起動を伴う重いテストへ静かに変わる。
         const expectedReason = SINGLE_PATH_IMMEDIATE_FAILURE[contract.name]
         if (expectedReason === undefined) throw new Error(`${contract.name} の即失敗 reason が SINGLE_PATH_IMMEDIATE_FAILURE に未定義です`)
         expect(structured['kind'], `対象: ${label}`).toBe(expectedReason)
@@ -643,20 +627,14 @@ describe('MCP ツール (tools/list)', () => {
 
   it.for(MULTI_PATH_CONTRACTS)('$name は Windows 形式のパスを変換して受理する', async (contract, context) => {
     await verifies(context, 'PV-COMMON-04')
-    // パス引数が 2 件以上のツールには、下流が out_path 等を応答に載せない場合がある。
-    // 「変換後のパスが応答に現れる」だけでは、全引数を覆えない。
-    // そこで 2 点で引数ごとに変換を観測する。
-    // 1 点目は、受理されること (invalidPaths が無いこと)。
-    // 2 点目は、別のパス引数を相対パスにして拒否させたときの convertedPaths (元値 → 変換後)。
+    // パス引数が 2 件以上のツールは、下流が out_path 等を応答に載せない場合があるため、引数ごとに 2 点で変換を観測する。
+    // 1 点目は受理されること (invalidPaths が無い)、2 点目は別のパス引数を相対パスにして拒否させたときの convertedPaths (元値 → 変換後)。
     await explains('パスを複数指定するツールに、Windows 形式のパスを渡した場合のテストです。パスが受理されることと、別のパスを相対パスにして拒否させたときに、変換前後のパスが応答に含まれることを確認します。')
-    // パス引数が 2 件以上のツールには、下流が out_path 等を応答に載せない場合がある。
-    // 「変換後のパスが応答に現れる」だけでは、全引数を覆えない。
-    // そこで 2 点で引数ごとに変換を観測する。
-    // 1 点目は、受理されること (invalidPaths が無いこと)。
-    // 2 点目は、別のパス引数を相対パスにして拒否させたときの convertedPaths (元値 → 変換後)。
-    const base = windowsBaseArgumentsOf(contract.name)
+    // パス引数が 2 件以上のツールは、下流が out_path 等を応答に載せない場合があるため、引数ごとに 2 点で変換を観測する。
+    // 1 点目は受理されること (invalidPaths が無い)、2 点目は別のパス引数を相対パスにして拒否させたときの convertedPaths (元値 → 変換後)。
+    const base = givenStepSync('ツールごとの基本の引数と、変換先の空ディレクトリがある', () => windowsBaseArgumentsOf(contract.name))
 
-    const responses = await step('パス引数に Windows 形式のパスを渡した呼び出しと、相方を相対パスにした呼び出しをする', async () => {
+    const responses = await whenStep('パス引数に Windows 形式のパスを渡した呼び出しと、相方を相対パスにした呼び出しをする', async () => {
       const results: {
         readonly label: string
         readonly name: string
@@ -683,7 +661,7 @@ describe('MCP ツール (tools/list)', () => {
       return results
     })
 
-    stepSync('受理の応答と、拒否の応答の convertedPaths を比べる', () => {
+    thenStepSync('受理され、拒否の応答の convertedPaths に変換前後のパスが入る', () => {
       for (const { label, name, windowsPath, companion, accepted, rejected } of responses) {
         expect(structuredOf(accepted), `対象: ${label}`).not.toHaveProperty('invalidPaths')
 
@@ -699,28 +677,24 @@ describe('MCP ツール (tools/list)', () => {
   })
 
   it('drawio_create の out_path に Windows 形式のパスを指定すると、変換後のパスに出力し、file に変換後のパスを返す', async () => {
-    // 直前の 2 テストは、「受理されること (invalidPaths 無し)」までしか見ていない。
-    // out_path が実際に下流 (成果物の書き出し先) で使われることまでは、テストで覆えていなかった。
-    // 対象は drawio_create / drawio_export / slide_convert の out_path。
-    // 下流利用まで見ていたのは、evidence_create の E2E だけだった。
-    // そこで Chromium を要らない設定 (png: false) の drawio_create を 1 件足す。
+    // 直前の 2 テストは受理 (invalidPaths 無し) までしか見ず、out_path が下流で使われることは evidence_create の E2E だけが見ていた。
+    // 対象は drawio_create / drawio_export / slide_convert の out_path で、Chromium が要らない設定 (png: false) の drawio_create を 1 件足す。
     await explains('`drawio_create` の出力先（`out_path`）に Windows 形式のパスを指定した場合のテストです。変換後のパスの配下に出力され、応答の `file` に変換後のパスが含まれることを確認します。')
-    // 直前の 2 テストは、「受理されること (invalidPaths 無し)」までしか見ていない。
-    // out_path が実際に下流 (成果物の書き出し先) で使われることまでは、テストで覆えていなかった。
-    // 対象は drawio_create / drawio_export / slide_convert の out_path。
-    // 下流利用まで見ていたのは、evidence_create の E2E だけだった。
-    // そこで Chromium を要らない設定 (png: false) の drawio_create を 1 件足す。
-    const inputPath = path.join(CLI_ROOT, 'tests', 'fixtures', 'drawio', 'minimal.drawio')
-    const windowsOutPath = String.raw`C:\pecotv-1094\missing\diagram.drawio.html`
-    const expectedOutPath = path.join(convertedPath, 'diagram.drawio.html')
+    // 直前の 2 テストは受理 (invalidPaths 無し) までしか見ず、out_path が下流で使われることは evidence_create の E2E だけが見ていた。
+    // 対象は drawio_create / drawio_export / slide_convert の out_path で、Chromium が要らない設定 (png: false) の drawio_create を 1 件足す。
+    const { inputPath, windowsOutPath, expectedOutPath } = givenStepSync('変換元の図と、Windows 形式の出力先と、変換後の出力先がある', () => ({
+      inputPath: path.join(CLI_ROOT, 'tests', 'fixtures', 'drawio', 'minimal.drawio'),
+      windowsOutPath: String.raw`C:\pecotv-1094\missing\diagram.drawio.html`,
+      expectedOutPath: path.join(convertedPath, 'diagram.drawio.html'),
+    }))
 
-    const response = await step('out_path に Windows 形式のパスを指定して drawio_create を呼ぶ', async () => client().callTool({
+    const response = await whenStep('out_path に Windows 形式のパスを指定して drawio_create を呼ぶ', async () => client().callTool({
       name: 'drawio_create',
       arguments: { input_path: inputPath, out_path: windowsOutPath, png: false },
     }))
-    const structured = stepSync('応答から structuredContent を取り出す', () => structuredOf(response))
+    const structured = whenStepSync('応答から structuredContent を取り出す', () => structuredOf(response))
 
-    stepSync('kind の無いことと、file の変換後のパスを比べる', () => {
+    thenStepSync('失敗の kind が無く、file が変換後のパスになる', () => {
       expect(structured).not.toHaveProperty('kind')
       expect(structured['file']).toBe(expectedOutPath)
     })
@@ -728,15 +702,16 @@ describe('MCP ツール (tools/list)', () => {
 
   it.each(TOOL_CONTRACTS)('$name の outputSchema は、宣言した項目だけを許す object で、共通の 4 項目を持ち、成功の必須項目か kind と detail のどちらかを求める', async (contract) => {
     await explains('ツールの出力スキーマ（`outputSchema`）の構造のテストです。宣言していない項目を許さない `object` であり、共通の 4 項目を持ち、`anyOf` で成功時の必須項目か `kind` と `detail` のいずれかを求めることを確認します。')
-    const outputSchema = stepSync('tools/list から出力スキーマを取り出す', () => toolOf(contract.name).outputSchema)
-    const { names, success, failure, anyOf } = stepSync('出力スキーマの項目名と anyOf の 2 分岐を取り出す', () => {
+    givenStepSync('MCP サーバが接続済みで、tools/list の結果と表のツールの期待値がある', () => contract)
+    const outputSchema = whenStepSync('tools/list から出力スキーマを取り出す', () => toolOf(contract.name).outputSchema)
+    const { names, success, failure, anyOf } = whenStepSync('出力スキーマの項目名と anyOf の 2 分岐を取り出す', () => {
       const properties = outputSchema?.['properties']
       const parsed = OutputBranchesSchema.parse(outputSchema)
       const [first, second] = parsed.anyOf
       return { names: Object.keys(isRecord(properties) ? properties : {}), success: first, failure: second, anyOf: parsed.anyOf }
     })
 
-    stepSync('出力スキーマの構造を比べる', () => {
+    thenStepSync('出力スキーマが宣言した項目だけを許し、成功の必須項目か kind と detail を求める', () => {
       expect(outputSchema?.['type']).toBe('object')
       expect(names).toEqual(expect.arrayContaining(COMMON_OUTPUT_ITEMS))
       expect(outputSchema?.['additionalProperties']).toBe(false)
@@ -753,9 +728,10 @@ describe('MCP ツール (tools/list)', () => {
 
   it.each(TOOL_CONTRACTS)('$name の outputSchema は、共通の 4 項目を省略可の型で持つ', async (contract) => {
     await explains('ツールの出力スキーマ（`outputSchema`）の共通項目のテストです。`warnings`、`kind`、`detail`、`log` の 4 項目が、それぞれ決まった型で定義されていることを確認します。')
-    const properties = stepSync('tools/list から出力スキーマの項目を取り出す', () => toolOf(contract.name).outputSchema?.['properties'])
+    givenStepSync('MCP サーバが接続済みで、tools/list の結果と表のツールの期待値がある', () => contract)
+    const properties = whenStepSync('tools/list から出力スキーマの項目を取り出す', () => toolOf(contract.name).outputSchema?.['properties'])
 
-    stepSync('共通の 4 項目の型を比べる', () => {
+    thenStepSync('共通の 4 項目が決まった型で定義されている', () => {
       expect(properties).toMatchObject({
         warnings: { type: 'array', items: { type: 'string' } },
         kind: { type: 'string' },
@@ -767,9 +743,10 @@ describe('MCP ツール (tools/list)', () => {
 
   it.each(TOOL_CONTRACTS)('$name の annotations が実行判断のヒントを持つ', async (contract) => {
     await explains('ツールの `annotations` のテストです。`readOnlyHint`・`destructiveHint`・`idempotentHint`・`openWorldHint` が、期待する表に定めた値と一致することを確認します。')
-    const annotations = stepSync('tools/list から annotations を取り出す', () => toolOf(contract.name).annotations ?? {})
+    givenStepSync('MCP サーバが接続済みで、tools/list の結果と表のツールの期待値がある', () => contract)
+    const annotations = whenStepSync('tools/list から annotations を取り出す', () => toolOf(contract.name).annotations ?? {})
 
-    stepSync('4 つのヒントを期待する表と比べる', () => {
+    thenStepSync('4 つのヒントが期待する表の値と一致する', () => {
       expect(annotations.readOnlyHint === contract.readOnly).toBe(true)
       expect(annotations.destructiveHint).toBe(contract.destructive ? true : undefined)
       expect(annotations.idempotentHint).toBe(contract.idempotent)
@@ -779,10 +756,11 @@ describe('MCP ツール (tools/list)', () => {
 
   it.each(TOOL_CONTRACTS)('$name が定義書の mcp.title と同じ最上位の title と description を持つ', async (contract) => {
     await explains('ツールの題名と説明のテストです。最上位の `title` が、インタフェース定義書の `mcp.title` と同じ値で、`description` が空でないことを確認します。')
-    const tool = stepSync('tools/list からツールの項目を取り出す', () => toolOf(contract.name))
-    const title = stepSync('定義書から mcp.title を読む', () => generatedTitleOf(contract.name))
+    givenStepSync('MCP サーバが接続済みで、tools/list の結果と表のツールの期待値がある', () => contract)
+    const tool = whenStepSync('tools/list からツールの項目を取り出す', () => toolOf(contract.name))
+    const title = whenStepSync('定義書から mcp.title を読む', () => generatedTitleOf(contract.name))
 
-    stepSync('title と description を比べる', () => {
+    thenStepSync('title が定義書の mcp.title と同じで、description が空でない', () => {
       expect(title).toEqual(expect.stringMatching(/\S/))
       expect(tool.title).toBe(title)
       expect(tool.annotations?.title).toBeUndefined()
@@ -795,23 +773,25 @@ describe('MCP ツール (tools/list)', () => {
     // 違反で生成されないことを、呼び出す側が description から読み取れるようにする。
     await explains('`drawio_create` と `evidence_create` の説明文のテストです。生成の前に文章規則で確認し、違反があれば何も生成しないことが、説明文に書かれていることを確認します。')
     // 違反で生成されないことを、呼び出す側が description から読み取れるようにする。
-    const tool = stepSync('tools/list からツールの項目を取り出す', () => toolOf(name))
+    givenStepSync('MCP サーバが接続済みで、tools/list の結果がある', () => listed)
+    const tool = whenStepSync('tools/list からツールの項目を取り出す', () => toolOf(name))
 
-    stepSync('説明文の文章規則の記述を確かめる', () => {
+    thenStepSync('説明文に文章規則の確認と、違反時に何も生成しない記述がある', () => {
       expect(tool.description).toContain('against the text rules and generates nothing if there is a violation')
     })
   })
 
   it('すぐに失敗するケースの表は、runtime_setup 以外のすべてのツールを対象にしている', async () => {
     await explains('すぐに失敗するケースの表のテストです。表の対象が、`runtime_setup` を除くすべてのツールと一致することを確認します。')
-    const [covered, expected] = stepSync('表のツール名と、runtime_setup 以外のツール名を並べる', () => [
+    givenStepSync('すぐに失敗するケースの表と、ツールの期待値の表がある', () => FAST_FAILURES)
+    const [covered, expected] = whenStepSync('表のツール名と、runtime_setup 以外のツール名を並べる', () => [
       sorted(FAST_FAILURES.map(entry => entry.name)),
       sorted(TOOL_CONTRACTS
         .map(contract => contract.name)
         .filter(name => !NO_FAST_FAILURE.has(name))),
     ])
 
-    stepSync('ツール名の並びを比べる', () => {
+    thenStepSync('ツール名の並びが一致する', () => {
       expect(covered).toEqual(expected)
     })
   })
@@ -822,9 +802,10 @@ describe('MCP ツール (tools/list)', () => {
     await explains('`runtime_setup` ツールの宣言のテストです。引数を持たず、`destructiveHint` と `openWorldHint` が `true` で、説明文にダウンロードの量（`120MB` と `600MB`）が書かれていることを確認します。')
     // Claude Code は annotations から自動承認の可否を組み立てるため、Chromium を
     // ダウンロードする本ツールが読み取り専用や非破壊に見えてはいけない。
-    const tool = stepSync('tools/list から runtime_setup の項目を取り出す', () => toolOf('runtime_setup'))
+    givenStepSync('MCP サーバが接続済みで、tools/list の結果がある', () => listed)
+    const tool = whenStepSync('tools/list から runtime_setup の項目を取り出す', () => toolOf('runtime_setup'))
 
-    stepSync('引数の無いことと、annotations と説明文のダウンロード量を比べる', () => {
+    thenStepSync('引数が無く、annotations が破壊的かつ外部到達で、説明文にダウンロード量がある', () => {
       expect(Object.keys(tool.inputSchema.properties ?? {})).toEqual([])
       expect(tool.annotations?.readOnlyHint).toBe(false)
       expect(tool.annotations?.destructiveHint).toBe(true)
@@ -842,13 +823,14 @@ describe('MCP ツール (tools/list)', () => {
     // 相対パス拒否は実処理の前に返るので、実処理へ入る引数 (絶対パスだが実在しない入力) を使う。
     await explains('実際の処理に進んで失敗した場合の応答のテストです。`ok`、`stdout`、`stderr`、`reason` などの項目を含まず、文字列の `kind` と `detail` を返すことを確認します。')
     // 相対パス拒否は実処理の前に返るので、実処理へ入る引数 (絶対パスだが実在しない入力) を使う。
-    const response = await step('実在しない絶対パスの入力で呼ぶ', async () => client().callTool({
+    givenStepSync('実在しない絶対パスの入力がある', () => failure.arguments)
+    const response = await whenStep('実在しない絶対パスの入力で呼ぶ', async () => client().callTool({
       name: failure.name,
       arguments: { ...failure.arguments },
     }))
-    const structured = stepSync('応答から structuredContent を取り出す', () => structuredOf(response))
+    const structured = whenStepSync('応答から structuredContent を取り出す', () => structuredOf(response))
 
-    stepSync('失敗の応答に載る項目と載らない項目を比べる', () => {
+    thenStepSync('失敗の応答が kind と detail だけを持ち、ok や stdout などを含まない', () => {
       expect(structured, `${failure.name} が実処理へ入っていない`).not.toHaveProperty('invalidPaths')
       for (const key of ['ok', 'exitCode', 'artifacts', 'data', 'message', 'stdout', 'stderr', 'reason']) {
         expect(structured, `${failure.name}.${key}`).not.toHaveProperty(key)

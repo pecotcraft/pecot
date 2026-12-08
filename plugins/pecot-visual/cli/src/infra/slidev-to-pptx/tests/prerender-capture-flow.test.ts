@@ -12,7 +12,7 @@ import type { PrerenderConfig, PrerenderTarget } from '../prerender-config.js'
 import { FakeElementHandle, FakePage, applyDomReplacementOn } from './support/fake-playwright.js'
 import { makeLogger } from './support/logger.js'
 import { explains } from '../../../../tests/_helpers/explains.js'
-import { step, stepSync } from '../../../../tests/_helpers/step.js'
+import { givenStepSync, thenStep, thenStepSync, whenStep } from '../../../../tests/_helpers/step.js'
 
 const baseConfig: PrerenderConfig = {
   targets: [],
@@ -38,7 +38,7 @@ describe('captureAndReplaceElements', () => {
 
   it('通常の撮影では、高解像度のスクリーンショットから画像と meta.json を出力する', async () => {
     await explains('プリレンダの撮影処理 `captureAndReplaceElements` の、通常の流れのテストです。1 つの要素について、画像（`.png`）と `.meta.json` が出力され、エラーがなく、`meta.json` に `selector` が記録されることを確認します。')
-    const { target, elementHandle, hiResHandle, hiResPage } = stepSync('.foo の要素と高解像度側のハンドルを用意する', () => {
+    const { target, elementHandle, hiResHandle, hiResPage } = givenStepSync('.foo の要素と高解像度側のハンドルがある', () => {
       const target: PrerenderTarget = { selector: '.foo' }
       document.body.innerHTML = '<div class="foo">orig</div>'
       const elementOnPage = document.querySelector('.foo')!
@@ -58,7 +58,7 @@ describe('captureAndReplaceElements', () => {
       return { target, elementHandle, hiResHandle, hiResPage }
     })
 
-    const result = await step('要素を撮影して画像に置き換える', async () => await captureAndReplaceElements({
+    const result = await whenStep('要素を撮影して画像に置き換える', async () => await captureAndReplaceElements({
       hiResPage: hiResPage.asPage(),
       elements: [elementHandle.asElementHandle()],
       hiResElements: [hiResHandle.asElementHandle()],
@@ -69,37 +69,32 @@ describe('captureAndReplaceElements', () => {
       globalIndex: 0,
       logger: makeLogger(),
     }))
-    stepSync('成功の件数とエラーの無さを比べる', () => {
+    thenStepSync('成功が 1 件で、エラーが無く、処理済みが 1 件になっている', () => {
       expect(result.count).toBe(1)
       expect(result.errors).toHaveLength(0)
       expect(result.results[0]?.success).toBe(true)
       expect(result.processedCount).toBe(1)
     })
-    const files = await step('出力ディレクトリのファイルを列挙する', async () => await readdir(outDir))
-    stepSync('png と meta.json が出力されたかを見る', () => {
+    await thenStep('png と meta.json が出力され、meta.json の selector が .foo である', async () => {
+      const files = await readdir(outDir)
       expect(files.some(f => f.endsWith('.png'))).toBe(true)
       expect(files.some(f => f.endsWith('.meta.json'))).toBe(true)
-    })
-
-    const meta = await step('meta.json を読み取る', async () => {
       const metaFile = files.find(f => f.endsWith('.meta.json'))!
-      return JSON.parse(await readFile(path.join(outDir, metaFile), 'utf8')) as Record<string, unknown>
-    })
-    stepSync('meta.json の selector を比べる', () => {
+      const meta = JSON.parse(await readFile(path.join(outDir, metaFile), 'utf8')) as Record<string, unknown>
       expect(meta['selector']).toBe('.foo')
     })
   })
 
   it('origin を渡した場合の meta.json は、left と top が原点基準の値になる', async () => {
     await explains('撮影時に原点（`origin`）を渡した場合のテストです。`meta.json` の `left` と `top` が、渡した原点を基準にした値（25 と 20）になることを確認します。')
-    const { target, elementHandle, hiResHandle, hiResPage } = stepSync('原点からずれた位置の要素を用意する', () => {
+    const { target, elementHandle, hiResHandle, hiResPage } = givenStepSync('原点からずれた位置の要素がある', () => {
       const target: PrerenderTarget = { selector: '.origin' }
       const elementHandle = new FakeElementHandle({ boundingBoxes: [{ x: 25, y: 1100, width: 80, height: 60 }] })
       const hiResHandle = new FakeElementHandle({ boundingBoxes: [{ x: 25, y: 20, width: 80, height: 60 }] })
       return { target, elementHandle, hiResHandle, hiResPage: new FakePage() }
     })
 
-    await step('原点を渡して要素を撮影する', async () => {
+    await whenStep('原点を渡して要素を撮影する', async () => {
       await captureAndReplaceElements({
         hiResPage: hiResPage.asPage(),
         elements: [elementHandle.asElementHandle()],
@@ -113,15 +108,15 @@ describe('captureAndReplaceElements', () => {
         origin: { x: 0, y: 1080 },
       })
     })
-    const meta = await step('meta.json を読み取る', async () => JSON.parse(await readFile(path.join(outDir, 'prerender-slide701-0.meta.json'), 'utf8')) as Record<string, unknown>)
-    stepSync('原点基準の left・top と大きさを比べる', () => {
+    const meta = await whenStep('meta.json を読み取る', async () => JSON.parse(await readFile(path.join(outDir, 'prerender-slide701-0.meta.json'), 'utf8')) as Record<string, unknown>)
+    thenStepSync('left・top・width・height が原点基準の 25・20・160・120 になっている', () => {
       expect(meta).toMatchObject({ left: 25, top: 20, width: 160, height: 120 })
     })
   })
 
   it('clipPadding を指定した場合は、余白を含めた範囲を指定して撮影する', async () => {
     await explains('対象に `clipPadding` を指定した場合のテストです。要素の位置に余白を加えた範囲（`clip`）を指定して、スクリーンショットが撮影されることを確認します。')
-    const { elementHandle, hiResHandle, hiResPage } = stepSync('余白付きの撮影に使う要素を用意する', () => {
+    const { elementHandle, hiResHandle, hiResPage } = givenStepSync('余白付きの撮影に使う要素がある', () => {
       document.body.innerHTML = '<div class="foo"></div>'
       const elementOnPage = document.querySelector('.foo')!
       const elementHandle = new FakeElementHandle({
@@ -138,7 +133,7 @@ describe('captureAndReplaceElements', () => {
     })
 
     const target: PrerenderTarget = { selector: '.foo', clipPadding: { left: 4, right: 4, top: 4, bottom: 4 } }
-    const result = await step('clipPadding を指定して要素を撮影する', async () => await captureAndReplaceElements({
+    const result = await whenStep('clipPadding を指定して要素を撮影する', async () => await captureAndReplaceElements({
       hiResPage: hiResPage.asPage(),
       elements: [elementHandle.asElementHandle()],
       hiResElements: [hiResHandle.asElementHandle()],
@@ -149,7 +144,7 @@ describe('captureAndReplaceElements', () => {
       globalIndex: 10,
       logger: makeLogger(),
     }))
-    stepSync('撮影の clip に余白が含まれたかを比べる', () => {
+    thenStepSync('成功が 1 件で、撮影の clip に余白が含まれている', () => {
       expect(result.count).toBe(1)
       expect(hiResPage.screenshotCalls[0]?.clip).toMatchObject({ x: 6, y: 6, width: 108, height: 88 })
     })
@@ -157,7 +152,7 @@ describe('captureAndReplaceElements', () => {
 
   it('boundingBox の取得に失敗した場合は、警告を出力し、results にエラーを 1 件だけ含める', async () => {
     await explains('要素の位置（`boundingBox`）の取得が例外で失敗する場合のテストです。`boundingBox lookup failed` を含む警告が出力され、`results` に同じ要素の失敗が重複せず 1 件だけ記録されることを確認します。')
-    const { failingHandle, hiResHandle, hiResPage, logger } = stepSync('boundingBox が例外になる要素を用意する', () => {
+    const { failingHandle, hiResHandle, hiResPage, logger } = givenStepSync('boundingBox が例外になる要素がある', () => {
       const failingHandle = new FakeElementHandle()
       failingHandle.boundingBox = async () => { throw new Error('bbox-fail') }
       const hiResHandle = new FakeElementHandle({ boundingBoxes: [{ x: 0, y: 0, width: 50, height: 50 }] })
@@ -165,7 +160,7 @@ describe('captureAndReplaceElements', () => {
       hiResPage.viewportSizeValue = { width: 960, height: 540 }
       return { failingHandle, hiResHandle, hiResPage, logger: makeLogger() }
     })
-    const result = await step('boundingBox が失敗する要素を撮影する', async () => await captureAndReplaceElements({
+    const result = await whenStep('boundingBox が失敗する要素を撮影する', async () => await captureAndReplaceElements({
       hiResPage: hiResPage.asPage(),
       elements: [failingHandle.asElementHandle()],
       hiResElements: [hiResHandle.asElementHandle()],
@@ -176,7 +171,7 @@ describe('captureAndReplaceElements', () => {
       globalIndex: 0,
       logger,
     }))
-    stepSync('警告と失敗が 1 件だけ記録されたかを比べる', () => {
+    thenStepSync('boundingBox の失敗が警告され、失敗が 1 件だけ結果に記録されている', () => {
       expect(logger.warn).toHaveBeenCalledWith(expect.stringContaining('boundingBox lookup failed'))
       // box が null + screenshot は成功するが phase 3 で「boundingBox is null」となり成功カウント 0
       expect(result.results.some(r => r.error?.includes('boundingBox lookup failed'))).toBe(true)
@@ -189,7 +184,7 @@ describe('captureAndReplaceElements', () => {
 
   it('高解像度のスクリーンショットに失敗した場合は、警告を出力し、その要素を処理しない', async () => {
     await explains('高解像度のスクリーンショットの撮影が例外で失敗する場合のテストです。`hiRes screenshot failed` を含む警告が出力され、処理に成功した要素の数が 0 になることを確認します。')
-    const { elementHandle, hiResHandle, hiResPage, logger } = stepSync('撮影が例外になる高解像度側のハンドルを用意する', () => {
+    const { elementHandle, hiResHandle, hiResPage, logger } = givenStepSync('撮影が例外になる高解像度側のハンドルがある', () => {
       document.body.innerHTML = '<div class="x"></div>'
       const elementHandle = new FakeElementHandle({ boundingBoxes: [{ x: 0, y: 0, width: 50, height: 50 }] })
       const hiResHandle = new FakeElementHandle({ boundingBoxes: [{ x: 0, y: 0, width: 50, height: 50 }] })
@@ -198,7 +193,7 @@ describe('captureAndReplaceElements', () => {
       hiResPage.viewportSizeValue = { width: 960, height: 540 }
       return { elementHandle, hiResHandle, hiResPage, logger: makeLogger() }
     })
-    const result = await step('撮影が失敗する要素を撮影する', async () => await captureAndReplaceElements({
+    const result = await whenStep('撮影が失敗する要素を撮影する', async () => await captureAndReplaceElements({
       hiResPage: hiResPage.asPage(),
       elements: [elementHandle.asElementHandle()],
       hiResElements: [hiResHandle.asElementHandle()],
@@ -209,7 +204,7 @@ describe('captureAndReplaceElements', () => {
       globalIndex: 0,
       logger,
     }))
-    stepSync('撮影失敗の警告と成功 0 件を比べる', () => {
+    thenStepSync('撮影失敗が警告され、成功が 0 件になっている', () => {
       expect(logger.warn).toHaveBeenCalledWith(expect.stringContaining('hiRes screenshot failed'))
       expect(result.count).toBe(0)
     })
@@ -217,7 +212,7 @@ describe('captureAndReplaceElements', () => {
 
   it('要素が表示領域の外にある場合は、transform を一時的に解除して撮影する', async () => {
     await explains('要素が表示領域の外にあり、祖先に `transform` がある場合のテストです。`transform` を一時的に解除した後に撮影が成功し、描画を待つために 100 ミリ秒待機することを確認します。')
-    const { elementHandle, hiResHandle, hiResPage, logger } = stepSync('画面外の要素と transform を持つ祖先を用意する', () => {
+    const { elementHandle, hiResHandle, hiResPage, logger } = givenStepSync('画面外の要素と transform を持つ祖先がある', () => {
       document.body.innerHTML = `
       <div style="transform: translateX(10px); overflow: hidden">
         <div class="x">offscreen</div>
@@ -257,7 +252,7 @@ describe('captureAndReplaceElements', () => {
       hiResPage.screenshotResults = [Buffer.from('reposition-shot')]
       return { elementHandle, hiResHandle, hiResPage, logger: makeLogger() }
     })
-    const result = await step('画面外の要素を撮影する', async () => await captureAndReplaceElements({
+    const result = await whenStep('画面外の要素を撮影する', async () => await captureAndReplaceElements({
       hiResPage: hiResPage.asPage(),
       elements: [elementHandle.asElementHandle()],
       hiResElements: [hiResHandle.asElementHandle()],
@@ -268,7 +263,7 @@ describe('captureAndReplaceElements', () => {
       globalIndex: 0,
       logger,
     }))
-    stepSync('撮影の成功と 100 ミリ秒の待機を比べる', () => {
+    thenStepSync('撮影が 1 件成功し、100 ミリ秒待機している', () => {
       expect(result.count).toBe(1)
       expect(hiResPage.waitForTimeoutCalls).toContain(100)
     })
@@ -276,7 +271,7 @@ describe('captureAndReplaceElements', () => {
 
   it('要素が表示領域の外にあり、clipPadding を指定した場合は、移動後の位置に余白を加えた範囲で撮影する', async () => {
     await explains('要素が表示領域の外にあり、`clipPadding` を指定した場合のテストです。一時的に移動した後の位置に余白を加えた範囲（`clip`）で、スクリーンショットが撮影されることを確認します。')
-    const { elementHandle, hiResHandle, hiResPage } = stepSync('画面外から移動する要素を用意する', () => {
+    const { elementHandle, hiResHandle, hiResPage } = givenStepSync('画面外から移動する要素がある', () => {
       document.body.innerHTML = `<div class="x"></div>`
       const elementOnPage = document.querySelector('.x')!
       const elementHandle = new FakeElementHandle({ boundingBoxes: [{ x: 0, y: 0, width: 50, height: 50 }] })
@@ -293,7 +288,7 @@ describe('captureAndReplaceElements', () => {
       hiResPage.screenshotResults = [Buffer.from('shot')]
       return { elementHandle, hiResHandle, hiResPage }
     })
-    const result = await step('clipPadding を指定して画面外の要素を撮影する', async () => await captureAndReplaceElements({
+    const result = await whenStep('clipPadding を指定して画面外の要素を撮影する', async () => await captureAndReplaceElements({
       hiResPage: hiResPage.asPage(),
       elements: [elementHandle.asElementHandle()],
       hiResElements: [hiResHandle.asElementHandle()],
@@ -304,7 +299,7 @@ describe('captureAndReplaceElements', () => {
       globalIndex: 0,
       logger: makeLogger(),
     }))
-    stepSync('移動後の位置に余白を加えた clip を比べる', () => {
+    thenStepSync('成功が 1 件で、clip が移動後の位置に余白を加えたものになっている', () => {
       expect(result.count).toBe(1)
       expect(hiResPage.screenshotCalls[0]?.clip).toMatchObject({ x: 8, y: 8, width: 54, height: 54 })
     })
@@ -312,7 +307,7 @@ describe('captureAndReplaceElements', () => {
 
   it('DOM の置き換えで例外が発生した場合は、errors にエラーを追加する', async () => {
     await explains('撮影後の DOM の置き換えが例外で失敗する場合のテストです。`errors` にエラーが追加され、`results` に `replace-fail` を含む失敗が記録されることを確認します。')
-    const { elementHandle, hiResHandle, hiResPage, logger } = stepSync('DOM の置き換えが例外になる要素を用意する', () => {
+    const { elementHandle, hiResHandle, hiResPage, logger } = givenStepSync('DOM の置き換えが例外になる要素がある', () => {
       document.body.innerHTML = '<div class="x"></div>'
       const elementHandle = new FakeElementHandle({ boundingBoxes: [{ x: 0, y: 0, width: 50, height: 50 }] })
       elementHandle.evaluate = async <R>(_fn: any, _arg?: unknown): Promise<R> => {
@@ -324,7 +319,7 @@ describe('captureAndReplaceElements', () => {
       hiResPage.screenshotResults = [Buffer.from('shot')]
       return { elementHandle, hiResHandle, hiResPage, logger: makeLogger() }
     })
-    const result = await step('置き換えが失敗する要素を撮影する', async () => await captureAndReplaceElements({
+    const result = await whenStep('置き換えが失敗する要素を撮影する', async () => await captureAndReplaceElements({
       hiResPage: hiResPage.asPage(),
       elements: [elementHandle.asElementHandle()],
       hiResElements: [hiResHandle.asElementHandle()],
@@ -335,7 +330,7 @@ describe('captureAndReplaceElements', () => {
       globalIndex: 0,
       logger,
     }))
-    stepSync('errors と results の replace-fail を見る', () => {
+    thenStepSync('errors が 1 件以上あり、結果に replace-fail が記録されている', () => {
       expect(result.errors.length).toBeGreaterThan(0)
       expect(result.results.some(r => r.error?.includes('replace-fail'))).toBe(true)
     })
@@ -344,7 +339,7 @@ describe('captureAndReplaceElements', () => {
   it('高解像度側の boundingBox が null の場合は、撮影せずに、非表示の要素として失敗を記録する', async () => {
     await explains('高解像度側の要素の位置（`boundingBox`）が `null` の場合のテストです。スクリーンショットを撮影せずに、`element is not visible` を含む失敗が記録され、警告が出力されることを確認します。')
     const counter = { screenshotCalls: 0 }
-    const { elementHandle, hiResHandle, hiResPage, logger } = stepSync('boundingBox が null の高解像度側のハンドルを用意する', () => {
+    const { elementHandle, hiResHandle, hiResPage, logger } = givenStepSync('boundingBox が null の高解像度側のハンドルがある', () => {
       document.body.innerHTML = '<div class="x"></div>'
       const elementHandle = new FakeElementHandle({ boundingBoxes: [{ x: 0, y: 0, width: 50, height: 50 }] })
       const hiResHandle = new FakeElementHandle({ boundingBoxes: [null] })
@@ -356,7 +351,7 @@ describe('captureAndReplaceElements', () => {
       hiResPage.viewportSizeValue = { width: 960, height: 540 }
       return { elementHandle, hiResHandle, hiResPage, logger: makeLogger() }
     })
-    const result = await step('boundingBox が null の要素を撮影する', async () => await captureAndReplaceElements({
+    const result = await whenStep('boundingBox が null の要素を撮影する', async () => await captureAndReplaceElements({
       hiResPage: hiResPage.asPage(),
       elements: [elementHandle.asElementHandle()],
       hiResElements: [hiResHandle.asElementHandle()],
@@ -367,7 +362,7 @@ describe('captureAndReplaceElements', () => {
       globalIndex: 0,
       logger,
     }))
-    stepSync('撮影されず非表示の失敗と警告が記録されたかを比べる', () => {
+    thenStepSync('撮影されず、非表示による失敗が結果に記録され、警告が出ている', () => {
       // 撮れないことは box の時点で確定しており、Playwright の可視化待ちに入らせない
       expect(counter.screenshotCalls).toBe(0)
       expect(hiResPage.screenshotCalls).toHaveLength(0)
@@ -381,7 +376,7 @@ describe('captureAndReplaceElements', () => {
     await explains('表示領域の外にある要素を一時的に移動しても、位置が取得できない場合のテストです。撮影せずに失敗を記録し、解除した `transform` を元に戻す処理が 1 回呼ばれることを確認します。')
     const counter = { screenshotCalls: 0 }
     const restoreArguments: unknown[] = []
-    const { elementHandle, hiResHandle, hiResPage } = stepSync('移動後も boundingBox が null の要素を用意する', () => {
+    const { elementHandle, hiResHandle, hiResPage } = givenStepSync('移動後も boundingBox が null の要素がある', () => {
       document.body.innerHTML = '<div class="x"></div>'
       const elementHandle = new FakeElementHandle({ boundingBoxes: [{ x: 0, y: 0, width: 50, height: 50 }] })
       const hiResHandle = new FakeElementHandle({
@@ -407,7 +402,7 @@ describe('captureAndReplaceElements', () => {
       hiResPage.viewportSizeValue = { width: 100, height: 100 }
       return { elementHandle, hiResHandle, hiResPage }
     })
-    const result = await step('移動後に位置が取れない要素を撮影する', async () => await captureAndReplaceElements({
+    const result = await whenStep('移動後に位置が取れない要素を撮影する', async () => await captureAndReplaceElements({
       hiResPage: hiResPage.asPage(),
       elements: [elementHandle.asElementHandle()],
       hiResElements: [hiResHandle.asElementHandle()],
@@ -418,7 +413,7 @@ describe('captureAndReplaceElements', () => {
       globalIndex: 0,
       logger: makeLogger(),
     }))
-    stepSync('撮影なし・transform の復元 1 回・失敗の記録を比べる', () => {
+    thenStepSync('撮影されず、transform の復元が 1 回行われ、失敗が結果に記録されている', () => {
       expect(counter.screenshotCalls).toBe(0)
       // 復元を飛ばすと同一 hiResPage 上の後続要素が transform 解除のまま破損する
       expect(restoreArguments).toHaveLength(1)
@@ -429,7 +424,7 @@ describe('captureAndReplaceElements', () => {
   it('移動後の撮影で例外が発生した場合も、解除した transform を元に戻す', async () => {
     await explains('表示領域の外にある要素を一時的に移動した後の撮影が、例外で失敗する場合のテストです。解除した `transform` を元に戻す処理が 1 回呼ばれ、失敗の理由（`shot-fail`）が記録されることを確認します。')
     const restoreArguments: unknown[] = []
-    const { elementHandle, hiResHandle, hiResPage } = stepSync('移動後の撮影が例外になる要素を用意する', () => {
+    const { elementHandle, hiResHandle, hiResPage } = givenStepSync('移動後の撮影が例外になる要素がある', () => {
       document.body.innerHTML = '<div class="x"></div>'
       const elementHandle = new FakeElementHandle({ boundingBoxes: [{ x: 0, y: 0, width: 50, height: 50 }] })
       const hiResHandle = new FakeElementHandle({
@@ -452,7 +447,7 @@ describe('captureAndReplaceElements', () => {
       hiResPage.viewportSizeValue = { width: 100, height: 100 }
       return { elementHandle, hiResHandle, hiResPage }
     })
-    const result = await step('移動後の撮影が失敗する要素を撮影する', async () => await captureAndReplaceElements({
+    const result = await whenStep('移動後の撮影が失敗する要素を撮影する', async () => await captureAndReplaceElements({
       hiResPage: hiResPage.asPage(),
       elements: [elementHandle.asElementHandle()],
       hiResElements: [hiResHandle.asElementHandle()],
@@ -463,7 +458,7 @@ describe('captureAndReplaceElements', () => {
       globalIndex: 0,
       logger: makeLogger(),
     }))
-    stepSync('transform の復元 1 回と shot-fail の記録を比べる', () => {
+    thenStepSync('transform の復元が 1 回行われ、成功が 0 件で、shot-fail が結果に記録されている', () => {
       // throw で復元を飛ばすと同一 hiResPage 上の後続要素が transform 解除のまま破損する
       expect(restoreArguments).toHaveLength(1)
       expect(result.count).toBe(0)
@@ -473,7 +468,7 @@ describe('captureAndReplaceElements', () => {
   it('撮影中だけ .marker-overlay を非表示にし、撮影後に元の表示状態へ戻す', async () => {
     await explains('ページに `.marker-overlay` の要素がある場合のテストです。撮影の間だけ `visibility` が `hidden` になり、撮影後に元の `visible` へ戻り、一時的に記録した値も残らないことを確認します。')
     const visibilityAtShot: string[] = []
-    const { overlay, elementHandle, hiResHandle, hiResPage } = stepSync('marker-overlay のあるページを用意する', () => {
+    const { overlay, elementHandle, hiResHandle, hiResPage } = givenStepSync('marker-overlay のあるページがある', () => {
       document.body.innerHTML = '<div class="diagram-bare">図</div><div class="marker-overlay" style="visibility: visible">1</div>'
       const overlay = document.querySelector<HTMLElement>('.marker-overlay')!
       const elementHandle = new FakeElementHandle({ boundingBoxes: [{ x: 5, y: 5, width: 80, height: 60 }] })
@@ -488,7 +483,7 @@ describe('captureAndReplaceElements', () => {
       return { overlay, elementHandle, hiResHandle, hiResPage }
     })
 
-    const result = await step('marker-overlay のあるページの要素を撮影する', async () => await captureAndReplaceElements({
+    const result = await whenStep('marker-overlay のあるページの要素を撮影する', async () => await captureAndReplaceElements({
       hiResPage: hiResPage.asPage(),
       elements: [elementHandle.asElementHandle()],
       hiResElements: [hiResHandle.asElementHandle()],
@@ -499,7 +494,7 @@ describe('captureAndReplaceElements', () => {
       globalIndex: 0,
       logger: makeLogger(),
     }))
-    stepSync('撮影中の hidden と撮影後の visible を比べる', () => {
+    thenStepSync('撮影中は hidden で、撮影後は visible に戻り、退避用の値が残っていない', () => {
       expect(result.count).toBe(1)
       expect(visibilityAtShot).toEqual(['hidden'])
       expect(overlay.style.visibility).toBe('visible')
@@ -509,7 +504,7 @@ describe('captureAndReplaceElements', () => {
 
   it('撮影で例外が発生した場合も、非表示にした .marker-overlay を元に戻す', async () => {
     await explains('撮影が例外で失敗する場合の `.marker-overlay` のテストです。非表示にした `visibility` が元の値に戻り、一時的に記録した値も残らないことを確認します。')
-    const { overlay, elementHandle, hiResHandle, hiResPage } = stepSync('撮影が例外になる marker-overlay のあるページを用意する', () => {
+    const { overlay, elementHandle, hiResHandle, hiResPage } = givenStepSync('撮影が例外になる marker-overlay のあるページがある', () => {
       document.body.innerHTML = '<div class="diagram-bare">図</div><div class="marker-overlay">1</div>'
       const overlay = document.querySelector<HTMLElement>('.marker-overlay')!
       const elementHandle = new FakeElementHandle({ boundingBoxes: [{ x: 5, y: 5, width: 80, height: 60 }] })
@@ -522,7 +517,7 @@ describe('captureAndReplaceElements', () => {
       return { overlay, elementHandle, hiResHandle, hiResPage }
     })
 
-    const result = await step('撮影が失敗するページの要素を撮影する', async () => await captureAndReplaceElements({
+    const result = await whenStep('撮影が失敗するページの要素を撮影する', async () => await captureAndReplaceElements({
       hiResPage: hiResPage.asPage(),
       elements: [elementHandle.asElementHandle()],
       hiResElements: [hiResHandle.asElementHandle()],
@@ -533,7 +528,7 @@ describe('captureAndReplaceElements', () => {
       globalIndex: 0,
       logger: makeLogger(),
     }))
-    stepSync('visibility が元の値に戻ったかを比べる', () => {
+    thenStepSync('成功が 0 件で、visibility が元の値に戻り、退避用の値が残っていない', () => {
       expect(result.count).toBe(0)
       expect(overlay.style.visibility).toBe('')
       expect(overlay.dataset['prerenderOverlayVisibility']).toBeUndefined()

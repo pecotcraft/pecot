@@ -1,20 +1,5 @@
-// CUJ: 利用者が drawio_export を呼ぶ。
-// SVG と、兄弟ファイルの PDF（拡張子を .pdf に置換）を受け取る。
-//
-// 守る対象は、src/infra/drawio/pdf.ts を実 chromium で通す処理。
-// exportViaEmbed で得た SVG を、ローカル chromium で 1 ページの PDF に印刷する。
-// 単体・統合テストは playwright を vi.mock か DI スタブで置き換える。
-// そのため、実際に PDF が 1 ページで、SVG の寸法どおりの用紙で出ているかは、誰も見ていない。
-// A4 フォールバックや、空白の 2 ページ目が付いていないかも同様。
-//
-// 外部依存: SVG は embed.diagrams.net へ実アクセスして得る（drawio-png-chromium.test.ts と同じ）。
-// skip 条件を「chromium 未取得」に閉じ、ネットワーク不通は skip しない。
-// 不通を skip 条件に足すと、この流れが通知なしに評価されなくなるため。
-//
-// fixture はリポジトリに置かず一時ディレクトリへ書き出す。PDF から日本語ラベルが文字として
-// 抽出できること（ベクタのまま印刷されていること）まで見るため、日本語 value を持つ図が要る。
-// 両セルの書体は v-drawio の DESIGN.md が利用者の図に指定する並びと同じにし、日本語が
-// Noto Sans CJK JP で描かれることまで見る。
+// CUJ: drawio_export が SVG と兄弟の PDF を返す。src/infra/drawio/pdf.ts を実 chromium で通し、1 ページで SVG の寸法どおりか、日本語が文字として抽出できるかを見る。
+// SVG は embed.diagrams.net へ実アクセスして得る。ネットワーク不通を skip 条件に足すと流れが通知なしに評価されなくなるため、skip は「chromium 未取得」だけにする。
 
 /* eslint-disable security/detect-non-literal-fs-filename -- 読み書きするのは mkdtemp で作った一時ディレクトリ配下のみ */
 import { spawnSync } from 'node:child_process'
@@ -29,7 +14,7 @@ import { attachFile, attachOutput, readOutput } from '../_helpers/attach.js'
 import { useTemporaryDirectory } from '../_helpers/temporary-directory.js'
 import { durationCeilingMs } from '../_helpers/duration-ceiling.js'
 import { explains } from '../_helpers/explains.js'
-import { stepSync } from '../_helpers/step.js'
+import { givenStepSync, thenStep, thenStepSync, whenStepSync } from '../_helpers/step.js'
 
 const HERE = import.meta.dirname
 const CLI_TS_ROOT = path.resolve(HERE, '..', '..')
@@ -173,20 +158,23 @@ describe.skipIf(!isChromiumReady)('CUJ: drawio export が実 chromium で SVG �
 
   it('日本語入りの図から exit 0 で SVG と 1 ページの PDF を書き出す', async () => {
     await explains('`drawio export` の実際の Chromium での書き出しのテストです。日本語を含む図の場合に、終了コード 0 で SVG と 1 ページの PDF を書き出し、PDF の用紙の大きさが SVG の寸法と一致することを確認します。')
-    const run = stepSync('日本語入りの図を書き出す', () => runExport('success'))
-    const caseDirectory = workDirectory('success')
+    const caseDirectory = givenStepSync('日本語入りの図の作業ディレクトリがある', () => workDirectory('success'))
     const svgPath = path.join(caseDirectory, 'out.svg')
     const pdfPath = path.join(caseDirectory, 'out.pdf')
-    await attachFile('書き出した SVG', svgPath)
-    await attachFile('書き出した PDF', pdfPath)
+    const run = whenStepSync('日本語入りの図を書き出す', () => runExport('success'))
+
+    await thenStep('書き出した SVG と PDF を添付する', async () => {
+      await attachFile('書き出した SVG', svgPath)
+      await attachFile('書き出した PDF', pdfPath)
+    })
     if (run.status !== 0) {
       console.error(`[drawio-pdf] 失敗 exit=${String(run.status)}\n${formatOutputTails(run.stdout, run.stderr)}`)
     }
-    stepSync('書き出しの終了コード 0 を比べる', () => {
+    thenStepSync('書き出しの終了コードは 0 である', () => {
       expect(run.status, `stderr tail: ${run.stderr.slice(-2000)}`).toBe(0)
     })
 
-    stepSync('done の結果を比べる', () => {
+    thenStepSync('done の結果が SVG と PDF のパスを返す', () => {
       const done = parseDone(run.stdout)
       expect(done.event).toBe('drawio.export.done')
       expect(done.pdfFailed, `stderr tail: ${run.stderr.slice(-2000)}`).toBe(false)
@@ -196,19 +184,18 @@ describe.skipIf(!isChromiumReady)('CUJ: drawio export が実 chromium で SVG �
       expect(done.warnings).toBeUndefined()
     })
 
-    const pdfBytes = stepSync('書き出した PDF を読む', () => {
+    thenStepSync('PDF のシグネチャが正しく、ページ数が 1 である', () => {
       expect(existsSync(svgPath)).toBe(true)
       expect(existsSync(pdfPath)).toBe(true)
-      return readFileSync(pdfPath)
-    })
-    const pdf = pdfBytes.toString('latin1')
-    stepSync('PDF のシグネチャとページ数を比べる', () => {
+      const pdfBytes = readFileSync(pdfPath)
+      const pdf = pdfBytes.toString('latin1')
       expect(pdfBytes.subarray(0, 5).toString('latin1')).toBe('%PDF-')
       // `/Pages` を拾わないよう語境界で切る。空白の 2 ページ目が付く回帰をここで検出する。
       expect(pdf.match(/\/Type\s*\/Page\b/g) ?? []).toHaveLength(1)
     })
 
-    stepSync('PDF の用紙の大きさを SVG の寸法と比べる', () => {
+    thenStepSync('PDF の用紙の大きさが SVG の寸法と一致する', () => {
+      const pdf = readFileSync(pdfPath).toString('latin1')
       const size = readSvgSize(readOutput(svgPath))
       expect(size.width).toBeGreaterThan(0)
       expect(size.height).toBeGreaterThan(0)
@@ -220,7 +207,7 @@ describe.skipIf(!isChromiumReady)('CUJ: drawio export が実 chromium で SVG �
       expect(Math.abs((y1 - y0) - size.height * PT_PER_PX)).toBeLessThanOrEqual(MEDIA_BOX_TOLERANCE_PT)
     })
 
-    stepSync('所要時間が上限に収まることを比べる', () => {
+    thenStepSync('所要時間が上限に収まる', () => {
       expect(run.elapsedMs).toBeLessThan(DURATION_CEILING_MS)
     })
     successPdfPath = pdfPath
@@ -228,14 +215,17 @@ describe.skipIf(!isChromiumReady)('CUJ: drawio export が実 chromium で SVG �
 
   it.skipIf(!isCommandAvailable('pdftotext'))('書き出した PDF から日本語ラベルが文字として抽出できる', async () => {
     await explains('書き出した PDF の文字のテストです。`pdftotext` で抽出した本文に、図の日本語のラベルが含まれることを確認します。')
-    stepSync('成功ケースの PDF があることを比べる', () => {
-      expect(successPdfPath, '成功ケースの PDF が無い（先行 it の失敗を参照）').not.toBe('')
+    const pdfPath = givenStepSync('成功ケースの PDF がある', () => successPdfPath)
+    const extracted = whenStepSync('pdftotext で PDF の文字を抽出する', () =>
+      spawnSync('pdftotext', [pdfPath, '-'], { encoding: 'utf8' }))
+    thenStepSync('成功ケースの PDF のパスは空でない', () => {
+      expect(pdfPath, '成功ケースの PDF が無い（先行 it の失敗を参照）').not.toBe('')
     })
-    await attachFile('書き出した PDF', successPdfPath)
-    const extracted = stepSync('pdftotext で PDF の文字を抽出する', () =>
-      spawnSync('pdftotext', [successPdfPath, '-'], { encoding: 'utf8' }))
-    attachOutput('pdftotext', extracted.status ?? undefined, extracted.stdout, extracted.stderr)
-    stepSync('抽出した文字に日本語のラベルが含まれることを比べる', () => {
+    await thenStep('書き出した PDF と抽出結果を添付する', async () => {
+      await attachFile('書き出した PDF', pdfPath)
+      attachOutput('pdftotext', extracted.status ?? undefined, extracted.stdout, extracted.stderr)
+    })
+    thenStepSync('抽出した文字に日本語のラベルが含まれる', () => {
       expect(extracted.status, `pdftotext stderr: ${extracted.stderr}`).toBe(0)
       // pdftotext は折り返し位置で改行を入れるため、空白を除いてから比較する。
       const text = extracted.stdout.replaceAll(/\s+/g, '')
@@ -246,14 +236,17 @@ describe.skipIf(!isChromiumReady)('CUJ: drawio export が実 chromium で SVG �
 
   it.skipIf(!isCommandAvailable('pdffonts') || !hasNotoSansCjkJp())('日本語ラベルは Noto Sans CJK JP を埋め込んで描かれる', async () => {
     await explains('書き出した PDF のフォントのテストです。`pdffonts` の一覧に、Noto Sans CJK JP が埋め込まれていることを確認します。')
-    stepSync('成功ケースの PDF があることを比べる', () => {
-      expect(successPdfPath, '成功ケースの PDF が無い（先行 it の失敗を参照）').not.toBe('')
+    const pdfPath = givenStepSync('成功ケースの PDF がある', () => successPdfPath)
+    const listed = whenStepSync('pdffonts で PDF のフォントを一覧する', () =>
+      spawnSync('pdffonts', [pdfPath], { encoding: 'utf8' }))
+    thenStepSync('成功ケースの PDF のパスは空でない', () => {
+      expect(pdfPath, '成功ケースの PDF が無い（先行 it の失敗を参照）').not.toBe('')
     })
-    await attachFile('書き出した PDF', successPdfPath)
-    const listed = stepSync('pdffonts で PDF のフォントを一覧する', () =>
-      spawnSync('pdffonts', [successPdfPath], { encoding: 'utf8' }))
-    attachOutput('pdffonts', listed.status ?? undefined, listed.stdout, listed.stderr)
-    stepSync('埋め込まれたフォントに Noto Sans CJK JP が含まれることを比べる', () => {
+    await thenStep('書き出した PDF と一覧を添付する', async () => {
+      await attachFile('書き出した PDF', pdfPath)
+      attachOutput('pdffonts', listed.status ?? undefined, listed.stdout, listed.stderr)
+    })
+    thenStepSync('埋め込まれたフォントに Noto Sans CJK JP が含まれる', () => {
       expect(listed.status, `pdffonts stderr: ${listed.stderr}`).toBe(0)
       // 1, 2 行目は見出しと罫線。各行の先頭列がフォント名。
       const fontNames = listed.stdout.split('\n').slice(2).map(line => line.split(/\s+/, 1)[0] ?? '').filter(name => name !== '')
@@ -263,16 +256,18 @@ describe.skipIf(!isChromiumReady)('CUJ: drawio export が実 chromium で SVG �
 
   it('PDF の生成に失敗した場合、SVG だけを残し、`pdfFailed` が `true` の結果と警告を 1 件返す', async () => {
     await explains('`drawio_export` の PDF の生成に失敗した場合のテストです。PDF の生成を強制的に失敗させた場合に、SVG だけを残し、終了コード 0 で `pdfFailed` が `true`、警告が 1 件の結果を返すことを確認します。')
-    const run = stepSync('PDF の生成を失敗させて図を書き出す', () =>
+    const caseDirectory = givenStepSync('PDF の生成を失敗させる図の作業ディレクトリがある', () => workDirectory('degrade'))
+    const run = whenStepSync('PDF の生成を失敗させて図を書き出す', () =>
       runExport('degrade', { PECOTV_FORCE_PDF_FAIL: '1' }))
-    const caseDirectory = workDirectory('degrade')
-    await attachFile('degrade で残った SVG', path.join(caseDirectory, 'out.svg'))
+    await thenStep('degrade で残った SVG を添付する', async () => {
+      await attachFile('degrade で残った SVG', path.join(caseDirectory, 'out.svg'))
+    })
     // --json の失敗理由（SVG export の時間切れ等）は stdout に出るため、stderr と並べて残す。
-    stepSync('PDF 失敗時の終了コード 0 を比べる', () => {
+    thenStepSync('PDF 失敗時の終了コードは 0 である', () => {
       expect(run.status, `stdout tail: ${run.stdout.slice(-2000)}\nstderr tail: ${run.stderr.slice(-2000)}`).toBe(0)
     })
 
-    stepSync('done の結果と残ったファイルを比べる', () => {
+    thenStepSync('done の結果が PDF の失敗を示し、SVG だけが残る', () => {
       const done = parseDone(run.stdout)
       expect(done.event).toBe('drawio.export.done')
       expect(done.pdfFailed).toBe(true)
@@ -283,7 +278,7 @@ describe.skipIf(!isChromiumReady)('CUJ: drawio export が実 chromium で SVG �
       expect(existsSync(path.join(caseDirectory, 'out.pdf'))).toBe(false)
     })
 
-    stepSync('所要時間が上限に収まることを比べる', () => {
+    thenStepSync('所要時間が上限に収まる', () => {
       expect(run.elapsedMs).toBeLessThan(DURATION_CEILING_MS)
     })
   }, DURATION_CEILING_MS + 30_000)

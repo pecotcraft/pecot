@@ -1,6 +1,5 @@
-// drawio url の書体・文字サイズの確認が、テーマの宣言（pecot-theme.json）から取る値で動くことを確かめる。
-// 宣言の決め方は、theme > 図の祖先の talk-dir > 本体の既定値の順。
-// 実ファイルを一時ディレクトリに作り、モックはテーマの取得（fetchTheme）と PNG の撮影（capturePng）に限る。
+// drawio url の書体・文字サイズの確認が、テーマの宣言（pecot-theme.json）から取る値で動くことを確かめる（優先順は theme > 図の祖先の talk-dir > 本体の既定値）。
+// モックはテーマの取得（fetchTheme）と PNG の撮影（capturePng）だけ。
 
 /* eslint-disable security/detect-non-literal-fs-filename -- 一時ディレクトリの組み立てのみ */
 import { cpSync, existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
@@ -26,7 +25,7 @@ import { rejectionOf } from '../../_helpers/rejection.js'
 import { asStream, makeStream } from '../../_helpers/talk-directory.js'
 import { copyFixtureTheme } from '../../_helpers/theme-fixtures.js'
 import { explains } from '../../_helpers/explains.js'
-import { step, stepSync } from '../../_helpers/step.js'
+import { givenStepSync, thenStepSync, whenStep, whenStepSync } from '../../_helpers/step.js'
 
 const PLUGIN_ROOT = path.resolve(import.meta.dirname, '..', '..', '..', '..')
 const TEST_THEME_NAME = 'slidev-theme-pecotv-test-declared'
@@ -103,6 +102,13 @@ function diagramIn(talk: string, xml = CHECK_XML): string {
   return writeDiagram(path.join(talk, 'public', 'slides', 'diagrams'), xml)
 }
 
+function placeLegacyDiagram(): string {
+  const talk = path.join(state.root, 'talk-legacy')
+  mkdirSync(talk, { recursive: true })
+  writeFileSync(path.join(talk, 'slides.md'), '---\ntheme: none\n---\n\n# t\n')
+  return diagramIn(talk, diagram(cell('a', 'Alpha', 52, 'html=1;fontFamily=sans-serif;')))
+}
+
 function dependencies(overrides: Partial<DrawioUrlDependencies> = {}): DrawioUrlDependencies {
   return {
     pluginRoot: PLUGIN_ROOT,
@@ -144,10 +150,10 @@ function warnLines(stderr: string): readonly string[] {
 describe('宣言の値が違う 2 つのテーマの talk-dir', () => {
   it('テーマが Test Sans の talk-dir では、宣言した書体と文字サイズ 18・15・14・11・10 を基準に警告する', async () => {
     await explains('`drawio url` のテーマの宣言に基づく警告のテストです。宣言した書体と文字サイズを持つ talk-dir の図の場合に、結果の `theme` が宣言どおりになり、書体の警告 4 件とサイズの警告 1 件を出して、終了コードが 3 になることを確認します。')
-    const talk = stepSync('Test Sans を宣言したテーマの talk-dir を作る', () => makeTalk('talk-test', makeTheme('test-sans')))
-    const { execution, theme, stderr } = await step('talk-dir の図の URL を求める', async () => await run(diagramIn(talk)))
+    const talk = givenStepSync('Test Sans を宣言したテーマの talk-dir がある', () => makeTalk('talk-test', makeTheme('test-sans')))
+    const { execution, theme, stderr } = await whenStep('talk-dir の図の URL を求める', async () => await run(diagramIn(talk)))
 
-    stepSync('結果の theme が宣言どおりか比べる', () => {
+    thenStepSync('結果の theme が宣言した書体とサイズの値になる', () => {
       expect(theme).toEqual({
         source: 'talk-dir',
         name: TEST_THEME_NAME,
@@ -155,8 +161,8 @@ describe('宣言の値が違う 2 つのテーマの talk-dir', () => {
         fontSizes: { heading: 18, headingSm: 15, body: 14, bodySm: 11, label: 10 },
       })
     })
-    const warnings = stepSync('標準エラー出力の警告の行を取り出す', () => warnLines(stderr))
-    stepSync('書体の警告 4 件とサイズの警告 1 件を比べる', () => {
+    thenStepSync('書体の警告 4 件とサイズの警告 1 件が標準エラー出力に出る', () => {
+      const warnings = warnLines(stderr)
       // 3 セルすべての書体、ja の和文の書体、16px のサイズ
       expect(warnings.filter(line => line.includes('first font'))).toHaveLength(3)
       expect(warnings.filter(line => line.includes('has no Test Sans JP'))).toHaveLength(1)
@@ -164,18 +170,18 @@ describe('宣言の値が違う 2 つのテーマの talk-dir', () => {
       expect(sizeWarnings).toHaveLength(1)
       expect(sizeWarnings[0]).toContain('mxCell id=s16')
     })
-    stepSync('警告の件数が行の数と一致するか比べる', () => {
+    thenStepSync('警告の件数が警告の行の数と一致する', () => {
       expect(execution.warningCount).toBeGreaterThan(0)
-      expect(execution.warningCount).toBe(warnings.length)
+      expect(execution.warningCount).toBe(warnLines(stderr).length)
     })
   })
 
   it('既定と同じ書体を宣言した talk-dir では、書体の警告を出さず、文字サイズの警告だけを出す', async () => {
     await explains('`drawio url` のテーマの宣言に基づく警告のテストです。宣言の書体が既定と同じ場合に、書体の警告を出さず、文字サイズの警告が `ja` と `s14` の 2 件になり、終了コードが 3 になることを確認します。')
-    const talk = stepSync('既定と同じ書体を宣言したテーマの talk-dir を作る', () => makeTalk('talk-default-fonts', makeTheme('two-fonts', TWO_FONTS)))
-    const { execution, theme, stderr } = await step('talk-dir の図の URL を求める', async () => await run(diagramIn(talk)))
+    const talk = givenStepSync('既定と同じ書体を宣言したテーマの talk-dir がある', () => makeTalk('talk-default-fonts', makeTheme('two-fonts', TWO_FONTS)))
+    const { execution, theme, stderr } = await whenStep('talk-dir の図の URL を求める', async () => await run(diagramIn(talk)))
 
-    stepSync('結果の theme が宣言どおりか比べる', () => {
+    thenStepSync('結果の theme が宣言した書体とサイズの値になる', () => {
       expect(theme).toEqual({
         source: 'talk-dir',
         name: TEST_THEME_NAME,
@@ -183,8 +189,8 @@ describe('宣言の値が違う 2 つのテーマの talk-dir', () => {
         fontSizes: { heading: 16, headingSm: 13, body: 12, bodySm: 10, label: 9 },
       })
     })
-    const warnings = stepSync('標準エラー出力の警告の行を取り出す', () => warnLines(stderr))
-    stepSync('書体の警告が無く、サイズの警告が ja と s14 だけか比べる', () => {
+    thenStepSync('書体の警告が無く、サイズの警告が ja と s14 の 2 件だけ出る', () => {
+      const warnings = warnLines(stderr)
       expect(warnings.filter(line => /first font|font list/.test(line))).toEqual([])
       expect(warnings.filter(line => line.includes('not a theme size')).map(line => /mxCell id=(\w+)/.exec(line)?.[1] ?? '').toSorted(compareStrings)).toEqual(['ja', 's14'])
       expect(execution.warningCount).toBeGreaterThan(0)
@@ -193,10 +199,10 @@ describe('宣言の値が違う 2 つのテーマの talk-dir', () => {
 
   it('宣言に合う図は警告 0', async () => {
     await explains('`drawio url` の書体とサイズの検証のテストです。talk-dir のテーマの宣言と合う書体とサイズの図の場合は、標準エラー出力へ何も出力せず、警告が 0 件であることを確認します。')
-    const talk = stepSync('Test Sans を宣言したテーマの talk-dir を作る', () => makeTalk('talk-test', makeTheme('test-sans')))
+    const talk = givenStepSync('Test Sans を宣言したテーマの talk-dir がある', () => makeTalk('talk-test', makeTheme('test-sans')))
     const xml = diagram(cell('a', 'Alpha', 14, 'html=1;fontFamily=Test Sans;'), cell('b', '構成', 18, 'html=1;whiteSpace=wrap;fontFamily=Test Sans, Test Sans JP;'))
-    const { execution, stderr } = await step('宣言に合う図の URL を求める', async () => await run(diagramIn(talk, xml)))
-    stepSync('標準エラー出力が空で警告が 0 件か比べる', () => {
+    const { execution, stderr } = await whenStep('宣言に合う図の URL を求める', async () => await run(diagramIn(talk, xml)))
+    thenStepSync('標準エラー出力が空で警告が 0 件である', () => {
       expect(stderr).toBe('')
       expect(execution.warningCount).toBe(0)
     })
@@ -211,13 +217,13 @@ describe('talk-dir の外', () => {
 
   it('theme 無しは既定値で、書体だけを確かめる。data.theme に name と fontSizes を載せない', async () => {
     await explains('`drawio url` のテーマの決め方のテストです。テーマを指定せず talk-dir の外にある図の場合は、既定の宣言で書体だけを検証し、結果の `theme` へ `name` と `fontSizes` を含めないことを確認します。')
-    const input = stepSync('talk-dir の外にポスターの図を置く', () => writeDiagram(path.join(state.root, 'outside'), POSTER, 'poster.drawio'))
-    const { execution, theme, stderr } = await step('theme を指定せず図の URL を求める', async () => await run(input))
+    const input = givenStepSync('talk-dir の外にポスターの図が置かれている', () => writeDiagram(path.join(state.root, 'outside'), POSTER, 'poster.drawio'))
+    const { execution, theme, stderr } = await whenStep('theme を指定せず図の URL を求める', async () => await run(input))
 
-    stepSync('結果の theme が既定の書体だけか比べる', () => {
+    thenStepSync('結果の theme が既定の書体だけである', () => {
       expect(theme).toEqual({ source: 'default', fonts: { body: ['sans-serif'] } })
     })
-    stepSync('書体の警告が 1 件でサイズを確かめていないか比べる', () => {
+    thenStepSync('書体の警告が 1 件でサイズを確かめていない', () => {
       expect(warnLines(stderr)).toHaveLength(1)
       expect(stderr).toContain('mxCell id=big')
       expect(stderr).toContain('the default font')
@@ -228,26 +234,26 @@ describe('talk-dir の外', () => {
 
   it('`public/` の外の図は、祖先に `slides.md` があっても既定の宣言を使う', async () => {
     await explains('`drawio url` のテーマの決め方のテストです。talk-dir の `public/` の外にある図の場合に、祖先に `slides.md` があっても、結果の `theme.source` が `default` になることを確認します。')
-    const talk = stepSync('Test Sans を宣言したテーマの talk-dir を作る', () => makeTalk('talk-test', makeTheme('test-sans')))
-    const input = stepSync('talk-dir の public の外に図を置く', () => writeDiagram(path.join(talk, '.pecotv', 'work'), CHECK_XML))
-    const { theme } = await step('図の URL を求める', async () => await run(input))
-    stepSync('theme.source が default か比べる', () => {
+    const talk = givenStepSync('Test Sans を宣言したテーマの talk-dir がある', () => makeTalk('talk-test', makeTheme('test-sans')))
+    const input = givenStepSync('talk-dir の public の外に図が置かれている', () => writeDiagram(path.join(talk, '.pecotv', 'work'), CHECK_XML))
+    const { theme } = await whenStep('図の URL を求める', async () => await run(input))
+    thenStepSync('theme.source が default である', () => {
       expect(theme.source).toBe('default')
     })
   })
 
   it('theme にテーマの talk-dir を渡すと、その宣言で書体とサイズを確かめる', async () => {
     await explains('`drawio url` の `theme` オプションのテストです。テーマの talk-dir を `theme` へ指定した場合は、その宣言に基づく書体とサイズの警告を表示し、`theme.source` が `option` になることを確認します。')
-    const talk = stepSync('Test Sans を宣言したテーマの talk-dir を作る', () => makeTalk('talk-test', makeTheme('test-sans')))
-    const input = stepSync('talk-dir の外にポスターの図を置く', () => writeDiagram(path.join(state.root, 'outside'), POSTER, 'poster.drawio'))
-    const { theme, stderr } = await step('theme に talk-dir を渡して図の URL を求める', async () => await run(input, { theme: talk }))
+    const talk = givenStepSync('Test Sans を宣言したテーマの talk-dir がある', () => makeTalk('talk-test', makeTheme('test-sans')))
+    const input = givenStepSync('talk-dir の外にポスターの図が置かれている', () => writeDiagram(path.join(state.root, 'outside'), POSTER, 'poster.drawio'))
+    const { theme, stderr } = await whenStep('theme に talk-dir を渡して図の URL を求める', async () => await run(input, { theme: talk }))
 
-    stepSync('theme の出どころ・名前・サイズを比べる', () => {
+    thenStepSync('theme が option 由来の名前とサイズを持つ', () => {
       expect(theme.source).toBe('option')
       expect(theme.name).toBe(TEST_THEME_NAME)
       expect(theme.fontSizes).toEqual(TEST_SANS.fontSizes)
     })
-    stepSync('2 つのセルの書体とサイズの警告があるか比べる', () => {
+    thenStepSync('2 つのセルの書体とサイズの警告がある', () => {
       const warnings = warnLines(stderr)
       expect(warnings.some(line => line.includes('id=big') && /first font|font list/.test(line))).toBe(true)
       expect(warnings.some(line => line.includes('id=big') && line.includes('52px'))).toBe(true)
@@ -258,10 +264,10 @@ describe('talk-dir の外', () => {
 
   it('theme はテーマ root（pecot-theme.json を持つ dir）も受ける。相対パスは currentDirectory を基準にする', async () => {
     await explains('`drawio url` の `theme` オプションのテストです。テーマの root（`pecot-theme.json` を持つディレクトリ）を相対パスで指定した場合に、`currentDirectory` を基準に解決し、宣言の書体が結果に含まれることを確認します。')
-    const themeRoot = stepSync('テーマの root を作る', () => makeTheme('test-sans'))
-    const input = stepSync('talk-dir の外にポスターの図を置く', () => writeDiagram(path.join(state.root, 'outside'), POSTER, 'poster.drawio'))
-    const { theme } = await step('theme にテーマの root の相対パスを渡して図の URL を求める', async () => await run(input, { theme: path.relative(state.root, themeRoot) }))
-    stepSync('theme の出どころ・名前・書体を比べる', () => {
+    const themeRoot = givenStepSync('テーマの root がある', () => makeTheme('test-sans'))
+    const input = givenStepSync('talk-dir の外にポスターの図が置かれている', () => writeDiagram(path.join(state.root, 'outside'), POSTER, 'poster.drawio'))
+    const { theme } = await whenStep('theme にテーマの root の相対パスを渡して図の URL を求める', async () => await run(input, { theme: path.relative(state.root, themeRoot) }))
+    thenStepSync('theme が option 由来の名前と書体を持つ', () => {
       expect(theme.source).toBe('option')
       expect(theme.name).toBe(TEST_THEME_NAME)
       expect(theme.fonts).toEqual({ body: ['Test Sans'], eastAsian: 'Test Sans JP' })
@@ -270,12 +276,12 @@ describe('talk-dir の外', () => {
 
   it('theme file:<dir> は pecot-theme.json を直接読み、取得（install）を呼ばない', async () => {
     await explains('`drawio url` の `theme` オプションのテストです。`file:` で始まるディレクトリを指定した場合に、`pecot-theme.json` を直接読み込み、テーマの取得処理を呼び出さないことを確認します。')
-    const themeRoot = stepSync('テーマの root を作る', () => makeTheme('test-sans'))
+    const themeRoot = givenStepSync('テーマの root がある', () => makeTheme('test-sans'))
     const fetchTheme = vi.fn<FetchTheme>().mockRejectedValue(new Error('呼ばれない'))
-    const input = stepSync('talk-dir の外にポスターの図を置く', () => writeDiagram(path.join(state.root, 'outside'), POSTER, 'poster.drawio'))
-    const { theme } = await step('theme に file: の指定を渡して図の URL を求める', async () => await run(input, { theme: `file:${themeRoot}` }, { fetchTheme }))
+    const input = givenStepSync('talk-dir の外にポスターの図が置かれている', () => writeDiagram(path.join(state.root, 'outside'), POSTER, 'poster.drawio'))
+    const { theme } = await whenStep('theme に file: の指定を渡して図の URL を求める', async () => await run(input, { theme: `file:${themeRoot}` }, { fetchTheme }))
 
-    stepSync('取得が呼ばれず、theme が宣言から読まれたか比べる', () => {
+    thenStepSync('取得が呼ばれず、theme が宣言から読まれた', () => {
       expect(fetchTheme).not.toHaveBeenCalled()
       expect(theme).toMatchObject({ source: 'option', name: TEST_THEME_NAME, fontSizes: TEST_SANS.fontSizes })
     })
@@ -283,23 +289,23 @@ describe('talk-dir の外', () => {
 
   it('theme git+...#tag は fetchTheme で置き場から取り、signal と置き場を渡す。取得の警告は [info] で stderr へ', async () => {
     await explains('`drawio url` の `theme` オプションのテストです。`git+` で始まるタグつきの指定の場合に、`fetchTheme` を 1 回呼び出して置き場と `signal` を渡し、取得時の警告を標準エラー出力へ `[info]` で表示することを確認します。')
-    const themeRoot = stepSync('テーマの root を作る', () => makeTheme('test-sans'))
+    const themeRoot = givenStepSync('テーマの root がある', () => makeTheme('test-sans'))
     const fetchTheme = vi.fn<FetchTheme>().mockImplementation((_spec, options) => {
       options.warn?.('キャッシュを使います')
       return Promise.resolve({ name: TEST_THEME_NAME, directory: themeRoot, reused: true })
     })
     const controller = new AbortController()
-    const input = stepSync('talk-dir の外にポスターの図を置く', () => writeDiagram(path.join(state.root, 'outside'), POSTER, 'poster.drawio'))
+    const input = givenStepSync('talk-dir の外にポスターの図が置かれている', () => writeDiagram(path.join(state.root, 'outside'), POSTER, 'poster.drawio'))
     const spec = 'git+file:///themes/test-sans.git#v1.0.0'
-    const { theme, stderr, execution } = await step('theme に git+ のタグ付きの指定を渡して図の URL を求める', async () => await run(input, { theme: spec }, { fetchTheme, signal: controller.signal }))
+    const { theme, stderr, execution } = await whenStep('theme に git+ のタグ付きの指定を渡して図の URL を求める', async () => await run(input, { theme: spec }, { fetchTheme, signal: controller.signal }))
 
-    stepSync('fetchTheme の呼び出しと渡した引数を比べる', () => {
+    thenStepSync('fetchTheme が 1 回だけ、指定の spec とオプションで呼ばれる', () => {
       expect(fetchTheme).toHaveBeenCalledTimes(1)
       const [passedSpec, passedOptions] = fetchTheme.mock.calls[0] ?? []
       expect(passedSpec).toEqual({ kind: 'git', url: 'file:///themes/test-sans.git', tag: 'v1.0.0' })
       expect(passedOptions).toMatchObject({ storeRoot: path.join(state.root, 'store'), dependencyRoot: PLUGIN_ROOT, signal: controller.signal })
     })
-    stepSync('theme の値と、取得の警告の扱いを比べる', () => {
+    thenStepSync('theme が取得できた値を持ち、標準エラーはキャッシュの注意だけを出して警告を出さない', () => {
       expect(theme).toMatchObject({ source: 'option', name: TEST_THEME_NAME, fontSizes: TEST_SANS.fontSizes })
       expect(stderr).toContain('note: キャッシュを使います')
       expect(warnLines(stderr).every(line => !line.includes('キャッシュ'))).toBe(true)
@@ -309,12 +315,12 @@ describe('talk-dir の外', () => {
 
   it('theme は図の祖先の talk-dir より優先する', async () => {
     await explains('`drawio url` のテーマの優先順位のテストです。`theme` を指定した場合に、図の祖先の talk-dir のテーマよりも指定したテーマの宣言を使うことを確認します。')
-    const { talkTest, twoFonts } = stepSync('Test Sans の talk-dir と、既定と同じ書体のテーマの root を作る', () => ({
+    const { talkTest, twoFonts } = givenStepSync('Test Sans の talk-dir と、既定と同じ書体のテーマの root がある', () => ({
       talkTest: makeTalk('talk-test', makeTheme('test-sans')),
       twoFonts: makeTheme('two-fonts', TWO_FONTS),
     }))
-    const { theme } = await step('theme を指定して talk-dir の図の URL を求める', async () => await run(diagramIn(talkTest), { theme: twoFonts }))
-    stepSync('指定したテーマの宣言が使われたか比べる', () => {
+    const { theme } = await whenStep('theme を指定して talk-dir の図の URL を求める', async () => await run(diagramIn(talkTest), { theme: twoFonts }))
+    thenStepSync('指定したテーマの宣言が使われた', () => {
       expect(theme.source).toBe('option')
       expect(theme.fonts.body).toEqual(['Inter', 'Noto Sans JP'])
     })
@@ -322,19 +328,19 @@ describe('talk-dir の外', () => {
 
   it('宣言の無いテーマは既定値で続け、欠落は [info] にして 警告の件数に数えない', async () => {
     await explains('`drawio url` の宣言のないテーマのテストです。`pecot-theme.json` が存在しないテーマを指定した場合に、既定の宣言で処理を続け、欠落を `[info]` として表示し、警告の件数には数えないことを確認します。')
-    const themeRoot = stepSync('宣言を外したテーマの root を作る', () => {
+    const themeRoot = givenStepSync('宣言を外したテーマの root がある', () => {
       const root = makeTheme('no-declaration')
       rmSync(path.join(root, 'pecot-theme.json'))
       return root
     })
     const xml = diagram(cell('a', 'Alpha', 12, 'html=1;fontFamily=sans-serif;'))
-    const input = stepSync('talk-dir の外に図を置く', () => writeDiagram(path.join(state.root, 'outside'), xml, 'a.drawio'))
-    const { theme, stderr, execution } = await step('宣言の無いテーマを指定して図の URL を求める', async () => await run(input, { theme: `file:${themeRoot}` }))
+    const input = givenStepSync('talk-dir の外に図が置かれている', () => writeDiagram(path.join(state.root, 'outside'), xml, 'a.drawio'))
+    const { theme, stderr, execution } = await whenStep('宣言の無いテーマを指定して図の URL を求める', async () => await run(input, { theme: `file:${themeRoot}` }))
 
-    stepSync('theme が既定の宣言で続いているか比べる', () => {
+    thenStepSync('theme が既定の宣言で続いている', () => {
       expect(theme).toMatchObject({ source: 'option', name: TEST_THEME_NAME, fonts: { body: ['sans-serif'] }, fontSizes: { heading: 16, headingSm: 13, body: 12, bodySm: 10, label: 9 } })
     })
-    stepSync('欠落が note で、警告に数えられていないか比べる', () => {
+    thenStepSync('欠落が note で、警告に数えられていない', () => {
       expect(stderr).toContain('note:')
       expect(stderr).toContain('pecot-theme.json')
       expect(warnLines(stderr)).toEqual([])
@@ -344,11 +350,11 @@ describe('talk-dir の外', () => {
 
   it('schema 違いの宣言の警告も [info] で、警告の件数に数えない', async () => {
     await explains('`drawio url` の `schema` の版が異なる宣言のテストです。宣言の `schema` が未対応の版の場合に、警告を `[info]` として表示し、警告の件数には数えないことを確認します。')
-    const themeRoot = stepSync('schema が 2 の宣言を持つテーマの root を作る', () => makeTheme('future', { schema: 2 }))
+    const themeRoot = givenStepSync('schema が 2 の宣言を持つテーマの root がある', () => makeTheme('future', { schema: 2 }))
     const xml = diagram(cell('a', 'Alpha', 12, 'html=1;fontFamily=sans-serif;'))
-    const input = stepSync('talk-dir の外に図を置く', () => writeDiagram(path.join(state.root, 'outside'), xml, 'a.drawio'))
-    const { stderr, execution } = await step('schema 違いのテーマを指定して図の URL を求める', async () => await run(input, { theme: themeRoot }))
-    stepSync('警告が note で、件数に数えられていないか比べる', () => {
+    const input = givenStepSync('talk-dir の外に図が置かれている', () => writeDiagram(path.join(state.root, 'outside'), xml, 'a.drawio'))
+    const { stderr, execution } = await whenStep('schema 違いのテーマを指定して図の URL を求める', async () => await run(input, { theme: themeRoot }))
+    thenStepSync('警告が note で、件数に数えられていない', () => {
       expect(stderr).toContain('note:')
       expect(warnLines(stderr)).toEqual([])
       expect(execution.warningCount).toBe(0)
@@ -357,32 +363,29 @@ describe('talk-dir の外', () => {
 })
 
 describe('移行前の talk-dir と、解けないテーマ', () => {
-  it('theme: none の talk-dir は既定値で続け、[info] で slide_sync の theme を案内する', async () => {
+  it('theme: none の talk-dir は、出力を書かない場合に既定値で続け、[info] で slide_sync の theme を案内する', async () => {
     await explains('`drawio url` の移行前の talk-dir のテストです。`slides.md` の `theme` が `none` の talk-dir の場合に、既定の宣言で処理を続け、`slide_sync` の `theme` を案内する `[info]` を表示することを確認します。')
-    const talk = path.join(state.root, 'talk-legacy')
-    const xml = diagram(cell('a', 'Alpha', 52, 'html=1;fontFamily=sans-serif;'))
-    const output = path.join(talk, 'public', 'slides', 'diagrams', 'check.html')
-    const input = stepSync('theme: none の slides.md を持つ talk-dir に図を置く', () => {
-      mkdirSync(talk, { recursive: true })
-      writeFileSync(path.join(talk, 'slides.md'), '---\ntheme: none\n---\n\n# t\n')
-      return diagramIn(talk, xml)
-    })
-    const pngs: string[] = []
-    const capturePng = vi.fn<CapturePng>().mockImplementation((_xml, png) => {
-      pngs.push(png)
-      return Promise.resolve()
-    })
-    const { theme, stderr, execution } = await step('出力を書かずに図の URL を求める', async () => await run(input, {}, { capturePng }))
-    stepSync('theme の値と、slide_sync を案内する note を比べる', () => {
+    const input = givenStepSync('theme: none の slides.md を持つ talk-dir に図が置かれている', () => placeLegacyDiagram())
+    const { theme, stderr, execution } = await whenStep('出力を書かずに図の URL を求める', async () => await run(input, {}, {}))
+    thenStepSync('theme が既定値になり、slide_sync を案内する note が出て、警告が 0 件である', () => {
       expect(theme).toEqual({ source: 'default', fonts: { body: ['sans-serif'] } })
       expect(stderr).toContain('note:')
       expect(stderr).toContain('slide_sync')
       expect(execution.warningCount).toBe(0)
     })
+  })
 
-    // 出力を書く場合でも止まらない
-    const written = await step('出力と PNG を書いて図の URL を求める', async () => await executeDrawioUrl(input, { mode: 'view', png: true, output }, dependencies({ capturePng })))
-    stepSync('出力と PNG が作られ、警告が 0 件か比べる', () => {
+  it('theme: none の talk-dir は、出力と PNG を書く場合でも止まらない', async () => {
+    await explains('`drawio url` の移行前の talk-dir のテストです。`slides.md` の `theme` が `none` の talk-dir に、出力と PNG の書き出しを指定した場合に、止まらず出力と PNG を作り、警告が 0 件であることを確認します。')
+    const input = givenStepSync('theme: none の slides.md を持つ talk-dir に図が置かれている', () => placeLegacyDiagram())
+    const output = path.join(path.dirname(input), 'check.html')
+    const pngs: string[] = []
+    const capturePng = vi.fn<CapturePng>().mockImplementation((_xml, png) => {
+      pngs.push(png)
+      return Promise.resolve()
+    })
+    const written = await whenStep('出力と PNG を書いて図の URL を求める', async () => await executeDrawioUrl(input, { mode: 'view', png: true, output }, dependencies({ capturePng })))
+    thenStepSync('出力と PNG が作られ、警告が 0 件である', () => {
       expect(existsSync(output)).toBe(true)
       expect(pngs).toEqual([path.join(path.dirname(output), 'check.png')])
       expect(written.warningCount).toBe(0)
@@ -391,7 +394,7 @@ describe('移行前の talk-dir と、解けないテーマ', () => {
 
   it('`node_modules` にテーマがない場合は、`theme-unlinked` で止まり、HTML と PNG を作らない', async () => {
     await explains('`drawio url` のテーマが張られていない場合のテストです。`node_modules` にテーマがない talk-dir の場合に、`theme-unlinked` の終了コード 1 で失敗し、HTML を書き出さず、PNG の撮影を呼ばないことを確認します。')
-    const talk = stepSync('node_modules のテーマを消した talk-dir を作る', () => {
+    const talk = givenStepSync('node_modules のテーマを消した talk-dir がある', () => {
       const made = makeTalk('talk-unlinked', makeTheme('test-sans'))
       rmSync(path.join(made, 'node_modules', TEST_THEME_NAME), { recursive: true })
       return made
@@ -400,12 +403,12 @@ describe('移行前の talk-dir と、解けないテーマ', () => {
     const output = path.join(path.dirname(input), 'check.html')
     const capturePng = vi.fn<CapturePng>().mockResolvedValue()
 
-    const error = await step('出力と PNG を指定して図の URL を求め、拒否された理由を受け取る', async () => await rejectionOf(executeDrawioUrl(input, { mode: 'view', png: true, output }, dependencies({ capturePng }))))
-    stepSync('エラーの型と理由を比べる', () => {
+    const error = await whenStep('出力と PNG を指定して図の URL を求め、拒否された理由を受け取る', async () => await rejectionOf(executeDrawioUrl(input, { mode: 'view', png: true, output }, dependencies({ capturePng }))))
+    thenStepSync('ThemeResolveError が theme-unlinked の理由で投げられ、HTML が作られない', () => {
       expect(error).toBeInstanceOf(ThemeResolveError)
       expect(errorToReason(error)).toBe('theme-unlinked')
     })
-    stepSync('HTML の有無と PNG の撮影の呼び出しを比べる', () => {
+    thenStepSync('HTML が作られず、PNG の撮影が呼ばれず、ThemeFetchError が投げられる', () => {
       expect(existsSync(output)).toBe(false)
       expect(capturePng).not.toHaveBeenCalled()
     })
@@ -414,9 +417,9 @@ describe('移行前の talk-dir と、解けないテーマ', () => {
   it('取得の失敗は theme-<reason>', async () => {
     await explains('`drawio url` のテーマの取得に失敗した場合のテストです。`fetchTheme` が `ThemeFetchError` で失敗した場合に、例外の理由が `theme-tag` になることを確認します。')
     const fetchTheme = vi.fn<FetchTheme>().mockRejectedValue(new ThemeFetchError('タグがありません', 'tag'))
-    const input = stepSync('talk-dir の外に図を置く', () => writeDiagram(path.join(state.root, 'outside')))
-    const error = await step('取得が失敗する git+ の指定で図の URL を求め、拒否された理由を受け取る', async () => await rejectionOf(run(input, { theme: 'git+file:///x.git#v9.9.9' }, { fetchTheme })))
-    stepSync('エラーの型と理由 theme-tag を比べる', () => {
+    const input = givenStepSync('talk-dir の外に図が置かれている', () => writeDiagram(path.join(state.root, 'outside')))
+    const error = await whenStep('取得が失敗する git+ の指定で図の URL を求め、拒否された理由を受け取る', async () => await rejectionOf(run(input, { theme: 'git+file:///x.git#v9.9.9' }, { fetchTheme })))
+    thenStepSync('ThemeFetchError が theme-tag の理由で投げられる', () => {
       expect(error).toBeInstanceOf(ThemeFetchError)
       expect(errorToReason(error)).toBe('theme-tag')
     })
@@ -424,10 +427,10 @@ describe('移行前の talk-dir と、解けないテーマ', () => {
 
   it('宣言の誤り（形の誤り）は theme-invalid-shape', async () => {
     await explains('`drawio url` の宣言の検証のテストです。テーマの宣言の形が不正な場合に、`ThemeDeclarationError` が発生し、理由が `theme-invalid-shape` になることを確認します。')
-    const themeRoot = stepSync('形の不正な宣言を持つテーマの root を作る', () => makeTheme('broken', { schema: 1, fonts: { body: [] } }))
-    const input = stepSync('talk-dir の外に図を置く', () => writeDiagram(path.join(state.root, 'outside')))
-    const error = await step('形の不正な宣言のテーマで図の URL を求め、拒否された理由を受け取る', async () => await rejectionOf(run(input, { theme: themeRoot })))
-    stepSync('エラーの型と理由 theme-invalid-shape を比べる', () => {
+    const themeRoot = givenStepSync('形の不正な宣言を持つテーマの root がある', () => makeTheme('broken', { schema: 1, fonts: { body: [] } }))
+    const input = givenStepSync('talk-dir の外に図が置かれている', () => writeDiagram(path.join(state.root, 'outside')))
+    const error = await whenStep('形の不正な宣言のテーマで図の URL を求め、拒否された理由を受け取る', async () => await rejectionOf(run(input, { theme: themeRoot })))
+    thenStepSync('ThemeDeclarationError が theme-invalid-shape の理由で投げられる', () => {
       expect(error).toBeInstanceOf(ThemeDeclarationError)
       expect(errorToReason(error)).toBe('theme-invalid-shape')
     })
@@ -435,9 +438,9 @@ describe('移行前の talk-dir と、解けないテーマ', () => {
 
   it('指定の誤り（ThemeSpecError）は theme-tag-required', async () => {
     await explains('`drawio url` の `theme` の指定の検証のテストです。タグのない `git+` の指定の場合に、`ThemeSpecError` が発生し、理由が `theme-tag-required` になることを確認します。')
-    const input = stepSync('talk-dir の外に図を置く', () => writeDiagram(path.join(state.root, 'outside')))
-    const error = await step('タグのない git+ の指定で図の URL を求め、拒否された理由を受け取る', async () => await rejectionOf(run(input, { theme: 'git+https://example.com/x.git' })))
-    stepSync('エラーの型と理由 theme-tag-required を比べる', () => {
+    const input = givenStepSync('talk-dir の外に図が置かれている', () => writeDiagram(path.join(state.root, 'outside')))
+    const error = await whenStep('タグのない git+ の指定で図の URL を求め、拒否された理由を受け取る', async () => await rejectionOf(run(input, { theme: 'git+https://example.com/x.git' })))
+    thenStepSync('ThemeSpecError が theme-tag-required の理由で投げられる', () => {
       expect(error).toBeInstanceOf(ThemeSpecError)
       expect(errorToReason(error)).toBe('theme-tag-required')
     })
@@ -446,12 +449,12 @@ describe('移行前の talk-dir と、解けないテーマ', () => {
   it('slides.md も pecot-theme.json も無いパスは invalid-theme の usage error', async () => {
     await explains('`drawio url` の `theme` の指定の検証のテストです。`slides.md` と `pecot-theme.json` が存在しないパスの場合は、`DrawioUrlUsageError` が発生し、理由が `invalid-theme` になることを確認します。')
     const empty = path.join(state.root, 'empty')
-    const input = stepSync('空のディレクトリと、talk-dir の外の図を用意する', () => {
+    const input = givenStepSync('空のディレクトリと、talk-dir の外の図がある', () => {
       mkdirSync(empty)
       return writeDiagram(path.join(state.root, 'outside'))
     })
-    const error = await step('空のディレクトリを theme に渡して図の URL を求め、拒否された理由を受け取る', async () => await rejectionOf(run(input, { theme: empty })))
-    stepSync('エラーの型と理由 invalid-theme を比べる', () => {
+    const error = await whenStep('空のディレクトリを theme に渡して図の URL を求め、拒否された理由を受け取る', async () => await rejectionOf(run(input, { theme: empty })))
+    thenStepSync('DrawioUrlUsageError が invalid-theme の理由で投げられる', () => {
       expect(error).toBeInstanceOf(DrawioUrlUsageError)
       expect(errorToReason(error)).toBe('invalid-theme')
     })
@@ -459,9 +462,9 @@ describe('移行前の talk-dir と、解けないテーマ', () => {
 
   it('file: の指定先に pecot-theme.json も package.json も無ければ invalid-theme', async () => {
     await explains('`drawio url` の `theme` の指定の検証のテストです。`file:` の指定先へ宣言と `package.json` が存在しない場合は、`DrawioUrlUsageError` が発生し、理由が `invalid-theme` になることを確認します。')
-    const input = stepSync('talk-dir の外に図を置く', () => writeDiagram(path.join(state.root, 'outside')))
-    const error = await step('存在しない file: の指定で図の URL を求め、拒否された理由を受け取る', async () => await rejectionOf(run(input, { theme: `file:${path.join(state.root, 'missing')}` })))
-    stepSync('エラーの型と理由 invalid-theme を比べる', () => {
+    const input = givenStepSync('talk-dir の外に図が置かれている', () => writeDiagram(path.join(state.root, 'outside')))
+    const error = await whenStep('存在しない file: の指定で図の URL を求め、拒否された理由を受け取る', async () => await rejectionOf(run(input, { theme: `file:${path.join(state.root, 'missing')}` })))
+    thenStepSync('DrawioUrlUsageError が invalid-theme の理由で投げられる', () => {
       expect(error).toBeInstanceOf(DrawioUrlUsageError)
       expect(errorToReason(error)).toBe('invalid-theme')
     })
@@ -469,31 +472,32 @@ describe('移行前の talk-dir と、解けないテーマ', () => {
 
   it('テーマの root の `package.json` を読めないときは、ディレクトリ名をテーマの名前にする', async () => {
     await explains('`drawio url` のテーマの名前の決め方のテストです。テーマの root の `package.json` が JSON として不正な場合に、`theme.name` がディレクトリ名になることを確認します。')
-    const themeRoot = stepSync('package.json が不正な JSON のテーマの root を作る', () => {
+    const themeRoot = givenStepSync('package.json が不正な JSON のテーマの root がある', () => {
       const root = makeTheme('broken-package')
       writeFileSync(path.join(root, 'package.json'), '{')
       return root
     })
-    const input = stepSync('talk-dir の外に図を置く', () => writeDiagram(path.join(state.root, 'outside')))
-    const { theme } = await step('file: の指定で図の URL を求める', async () => await run(input, { theme: `file:${themeRoot}` }))
-    stepSync('テーマの名前がディレクトリ名か比べる', () => {
+    const input = givenStepSync('talk-dir の外に図が置かれている', () => writeDiagram(path.join(state.root, 'outside')))
+    const { theme } = await whenStep('file: の指定で図の URL を求める', async () => await run(input, { theme: `file:${themeRoot}` }))
+    thenStepSync('テーマの名前がディレクトリ名である', () => {
       expect(theme.name).toBe('broken-package')
     })
   })
 
   it('テーマ以外の例外の reason は unknown', async () => {
     await explains('`errorToReason` の理由の分類のテストです。テーマに関係しない例外を渡した場合に、理由が `unknown` になることを確認します。')
-    const reason = stepSync('テーマに関係しない例外の理由を求める', () => errorToReason(new Error('予期しない失敗')))
-    stepSync('理由が unknown か比べる', () => {
+    const input = givenStepSync('errorToReason に渡す入力がある', () => [new Error('予期しない失敗')] satisfies Parameters<typeof errorToReason>)
+    const reason = whenStepSync('テーマに関係しない例外の理由を求める', () => errorToReason(...input))
+    thenStepSync('理由が unknown である', () => {
       expect(reason).toBe('unknown')
     })
   })
 
   it('置き場を決められない git の指定は theme-unknown', async () => {
     await explains('`drawio url` のテーマの取得先の検証のテストです。取得先の置き場を決められない `git+` の指定の場合に、`DrawioUrlRuntimeError` が発生し、理由が `theme-unknown` になることを確認します。')
-    const input = stepSync('talk-dir の外に図を置く', () => writeDiagram(path.join(state.root, 'outside')))
-    const error = await step('置き場の無い状態で git+ の指定の図の URL を求め、拒否された理由を受け取る', async () => await rejectionOf(run(input, { theme: 'git+file:///x.git#v1.0.0' }, { themeStoreRoot: NO_STORE_ROOT })))
-    stepSync('エラーの型と理由 theme-unknown を比べる', () => {
+    const input = givenStepSync('talk-dir の外に図が置かれている', () => writeDiagram(path.join(state.root, 'outside')))
+    const error = await whenStep('置き場の無い状態で git+ の指定の図の URL を求め、拒否された理由を受け取る', async () => await rejectionOf(run(input, { theme: 'git+file:///x.git#v1.0.0' }, { themeStoreRoot: NO_STORE_ROOT })))
+    thenStepSync('DrawioUrlRuntimeError が theme-unknown の理由で投げられる', () => {
       expect(error).toBeInstanceOf(DrawioUrlRuntimeError)
       expect(errorToReason(error)).toBe('theme-unknown')
     })
@@ -503,13 +507,13 @@ describe('移行前の talk-dir と、解けないテーマ', () => {
 describe('PNG の書体', () => {
   it('`capturePng` に、宣言の書体（`body` と `eastAsian`）を渡す', async () => {
     await explains('`drawio url` の PNG の撮影のテストです。talk-dir の図で PNG を撮影する場合に、`capturePng` を 1 回呼び、宣言した本文の書体と東アジア文字の書体を渡すことを確認します。')
-    const talk = stepSync('Test Sans を宣言したテーマの talk-dir を作る', () => makeTalk('talk-test', makeTheme('test-sans')))
+    const talk = givenStepSync('Test Sans を宣言したテーマの talk-dir がある', () => makeTalk('talk-test', makeTheme('test-sans')))
     const input = diagramIn(talk)
     const capturePng = vi.fn<CapturePng>().mockResolvedValue()
-    await step('PNG ありで図の URL を求める', async () => {
+    await whenStep('PNG ありで図の URL を求める', async () => {
       await executeDrawioUrl(input, { mode: 'view', png: true, output: path.join(path.dirname(input), 'check.html') }, dependencies({ capturePng }))
     })
-    stepSync('撮影が 1 回で、渡された書体が宣言どおりか比べる', () => {
+    thenStepSync('撮影が 1 回で、渡された書体が宣言どおりである', () => {
       expect(capturePng).toHaveBeenCalledTimes(1)
       expect(capturePng.mock.calls[0]?.[2]).toEqual(['Test Sans', 'Test Sans JP'])
     })
@@ -517,12 +521,12 @@ describe('PNG の書体', () => {
 
   it('talk-dir の外で theme 無しなら既定の書体を渡す', async () => {
     await explains('`drawio url` の PNG の撮影のテストです。talk-dir の外でテーマを指定しない場合に、`capturePng` へ既定の書体 `sans-serif` を渡すことを確認します。')
-    const input = stepSync('talk-dir の外に図を置く', () => writeDiagram(path.join(state.root, 'outside')))
+    const input = givenStepSync('talk-dir の外に図が置かれている', () => writeDiagram(path.join(state.root, 'outside')))
     const capturePng = vi.fn<CapturePng>().mockResolvedValue()
-    await step('theme を指定せず PNG ありで図の URL を求める', async () => {
+    await whenStep('theme を指定せず PNG ありで図の URL を求める', async () => {
       await executeDrawioUrl(input, { mode: 'view', png: true, output: path.join(state.root, 'outside', 'check.html') }, dependencies({ capturePng }))
     })
-    stepSync('渡された書体が既定か比べる', () => {
+    thenStepSync('渡された書体が既定である', () => {
       expect(capturePng.mock.calls[0]?.[2]).toEqual(['sans-serif'])
     })
   })

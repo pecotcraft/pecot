@@ -11,7 +11,7 @@ import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 import { NodeThemeFiles } from '../fs.js'
 import { explains } from '../../../../tests/_helpers/explains.js'
 import { rejectionOf } from '../../../../tests/_helpers/rejection.js'
-import { step, stepSync } from '../../../../tests/_helpers/step.js'
+import { givenStepSync, thenStepSync, whenStep } from '../../../../tests/_helpers/step.js'
 
 const state = { root: '' }
 
@@ -26,15 +26,15 @@ afterEach(() => {
 describe('NodeThemeFiles', () => {
   it('readText は、存在しないファイルと、ファイルを親に持つパスの場合に undefined を返す', async () => {
     await explains('`NodeThemeFiles.readText` のテストです。存在しないファイルと、通常のファイルの配下を指すパスの場合に、例外ではなく `undefined` を返すことを確認します。')
-    const files = new NodeThemeFiles()
-    stepSync('通常のファイルを置く', () => {
+    const files = givenStepSync('通常のファイルが 1 つあるディレクトリがある', () => {
       writeFileSync(path.join(state.root, 'file.txt'), 'x')
+      return new NodeThemeFiles()
     })
-    const results = await step('存在しないファイルとファイルの配下を読む', async () => ({
+    const results = await whenStep('存在しないファイルとファイルの配下を読む', async () => ({
       missing: await files.readText(path.join(state.root, 'none.txt')),
       underFile: await files.readText(path.join(state.root, 'file.txt', 'child')),
     }))
-    stepSync('どちらも undefined であることを比べる', () => {
+    thenStepSync('どちらも undefined である', () => {
       expect(results.missing).toBeUndefined()
       expect(results.underFile).toBeUndefined()
     })
@@ -43,29 +43,29 @@ describe('NodeThemeFiles', () => {
   it('readText は、ENOENT と ENOTDIR 以外の失敗の場合に例外を発生させる', async () => {
     await explains('`NodeThemeFiles.readText` にディレクトリを渡した場合のテストです。`EISDIR` のエラーは握りつぶされず、例外が発生することを確認します。')
     // ディレクトリを読むと EISDIR になる
-    stepSync('ディレクトリを置く', () => {
+    givenStepSync('ディレクトリがある', () => {
       mkdirSync(path.join(state.root, 'dir'))
     })
-    const rejected = await step('ディレクトリを読む', async () => await rejectionOf(new NodeThemeFiles().readText(path.join(state.root, 'dir'))))
-    stepSync('例外が発生したことを比べる', () => {
+    const rejected = await whenStep('ディレクトリを読む', async () => await rejectionOf(new NodeThemeFiles().readText(path.join(state.root, 'dir'))))
+    thenStepSync('例外が発生する', () => {
       expect(rejected).toBeInstanceOf(Error)
     })
   })
 
   it('listFiles は、ディレクトリを除いたファイル名を名前順で返し、存在しない場合は空の一覧を返す', async () => {
     await explains('`NodeThemeFiles.listFiles` のテストです。サブディレクトリを除いたファイル名が名前順に並び、存在しないパスとファイルを指すパスの場合は空の一覧を返すことを確認します。')
-    const files = new NodeThemeFiles()
-    stepSync('サブディレクトリと 2 つのファイルを置く', () => {
+    const files = givenStepSync('サブディレクトリと 2 つのファイルがあるディレクトリがある', () => {
       mkdirSync(path.join(state.root, 'sub'))
       writeFileSync(path.join(state.root, 'b.txt'), '')
       writeFileSync(path.join(state.root, 'a.txt'), '')
+      return new NodeThemeFiles()
     })
-    const listed = await step('ディレクトリ・存在しないパス・ファイルの一覧を求める', async () => ({
+    const listed = await whenStep('ディレクトリ・存在しないパス・ファイルの一覧を求める', async () => ({
       directory: await files.listFiles(state.root),
       missing: await files.listFiles(path.join(state.root, 'none')),
       file: await files.listFiles(path.join(state.root, 'a.txt')),
     }))
-    stepSync('一覧を比べる', () => {
+    thenStepSync('ディレクトリの一覧はファイル名の名前順で、ほかは空である', () => {
       expect(listed.directory).toEqual(['a.txt', 'b.txt'])
       expect(listed.missing).toEqual([])
       expect(listed.file).toEqual([])
@@ -75,8 +75,9 @@ describe('NodeThemeFiles', () => {
   it('listFiles は、ENOENT と ENOTDIR 以外の失敗の場合に例外を発生させる', async () => {
     await explains('`NodeThemeFiles.listFiles` に NUL 文字を含むパスを渡した場合のテストです。引数のエラーは握りつぶされず、例外が発生することを確認します。')
     // NUL を含むパスは、OS へ渡る前に引数エラーで弾かれる
-    const rejected = await step('NUL 文字を含むパスの一覧を求める', async () => await rejectionOf(new NodeThemeFiles().listFiles('bad\0path')))
-    stepSync('例外が発生したことを比べる', () => {
+    const files = givenStepSync('テーマのファイルを読む部品がある', () => new NodeThemeFiles())
+    const rejected = await whenStep('NUL 文字を含むパスの一覧を求める', async () => await rejectionOf(files.listFiles('bad\0path')))
+    thenStepSync('例外が発生する', () => {
       expect(rejected).toBeInstanceOf(Error)
     })
   })

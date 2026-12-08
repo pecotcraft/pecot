@@ -2,13 +2,15 @@ import { describe, expect, it } from 'vitest'
 
 import { timeouts, type OnlySlideSpec, type PipelineConfig } from '../config.js'
 import { explains } from '../../../../tests/_helpers/explains.js'
-import { stepSync } from '../../../../tests/_helpers/step.js'
+import { givenStepSync, thenStepSync, whenStepSync } from '../../../../tests/_helpers/step.js'
 
 describe('timeouts', () => {
   it('Slidev の変換処理で使う固定のタイムアウト値を、定めた値のまま保持する', async () => {
     await explains('変換処理の設定 `timeouts` のテストです。`slidevReady`・`slideVisibility`・`fontsReady` などの各値が、定めた値と一致することを確認します。')
-    stepSync('タイムアウト値を定めた値と比べる', () => {
-      expect(timeouts).toStrictEqual({
+    const settings = givenStepSync('変換処理のタイムアウト設定が定義されている', () => timeouts)
+    const values = whenStepSync('設定のすべての項目を読み出す', () => ({ ...settings }))
+    thenStepSync('すべての項目が、定めた値と一致する', () => {
+      expect(values).toStrictEqual({
         slidevReady: 30_000,
         scanStepNavigation: 5000,
         slideVisibility: 30_000,
@@ -25,8 +27,10 @@ describe('timeouts', () => {
 
   it('タイムアウトの値は、すべて 0 以上の有限の数になる', async () => {
     await explains('変換処理の設定 `timeouts` のテストです。すべての値が有限の数で、0 以上であることを確認します。')
-    stepSync('すべての値が有限で 0 以上であることを比べる', () => {
-      for (const value of Object.values(timeouts)) {
+    const settings = givenStepSync('変換処理のタイムアウト設定が定義されている', () => timeouts)
+    const values = whenStepSync('設定のすべての値を読み出す', () => Object.values(settings))
+    thenStepSync('すべての値が有限の数で、0 以上である', () => {
+      for (const value of values) {
         expect(Number.isFinite(value)).toBe(true)
         expect(value).toBeGreaterThanOrEqual(0)
       }
@@ -37,7 +41,7 @@ describe('timeouts', () => {
 describe('PipelineConfig 型', () => {
   it('必須の項目をすべて指定した設定は、presDir と onlySlide が指定した値のままになる', async () => {
     await explains('変換処理の設定の型 `PipelineConfig` のテストです。必須の項目をすべて指定した場合に、`presDir` が指定した値で、`onlySlide` が `null` になることを確認します。')
-    const config: PipelineConfig = stepSync('必須の項目をすべて指定した設定を作る', () => ({
+    const config: PipelineConfig = givenStepSync('必須の項目をすべて指定した変換処理の設定がある', () => ({
       presDir: '/abs/pres',
       templatePath: 'dist',
       outputDir: 'pptx',
@@ -48,15 +52,16 @@ describe('PipelineConfig 型', () => {
       concurrency: 4,
       logLevel: 'normal',
     }))
-    stepSync('presDir と onlySlide を比べる', () => {
-      expect(config.presDir).toBe('/abs/pres')
-      expect(config.onlySlide).toBeNull()
+    const { presDir, onlySlide } = whenStepSync('設定の presDir と onlySlide を読み取る', () => config)
+    thenStepSync('presDir は指定した値で、onlySlide は未指定を表す null になっている', () => {
+      expect(presDir).toBe('/abs/pres')
+      expect(onlySlide).toBeNull()
     })
   })
 
   it('onlySlide・onlySteps・skipPostprocess は、省略できる項目として受け付ける', async () => {
     await explains('変換処理の設定の型 `PipelineConfig` のテストです。`onlySlide`・`onlySteps`・`skipPostprocess` を指定した設定が作成でき、指定した値がそのまま読み取れることを確認します。')
-    const config: PipelineConfig = stepSync('省略できる項目を指定した設定を作る', () => {
+    const config: PipelineConfig = givenStepSync('省略できる項目を指定した変換処理の設定がある', () => {
       const onlySlide: OnlySlideSpec = { slide: 5, click: 3 }
       return {
         presDir: '/abs',
@@ -71,10 +76,15 @@ describe('PipelineConfig 型', () => {
         onlySteps: [1, 2, 3],
       }
     })
-    stepSync('指定した値を比べる', () => {
-      expect(config.onlySlide?.slide).toBe(5)
-      expect(config.skipPostprocess).toBe(true)
-      expect(config.onlySteps).toStrictEqual([1, 2, 3])
+    const read = whenStepSync('設定の onlySlide・skipPostprocess・onlySteps を読み取る', () => ({
+      slide: config.onlySlide?.slide,
+      skipPostprocess: config.skipPostprocess,
+      onlySteps: config.onlySteps,
+    }))
+    thenStepSync('指定した値のまま読み取れる', () => {
+      expect(read.slide).toBe(5)
+      expect(read.skipPostprocess).toBe(true)
+      expect(read.onlySteps).toStrictEqual([1, 2, 3])
     })
   })
 })
