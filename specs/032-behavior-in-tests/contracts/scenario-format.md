@@ -1,6 +1,13 @@
-# シナリオのテストの書式・補助・検査
+# テストの書式・補助・検査
 
-シナリオのテストの本体を、前提・操作・結果の 3 種類の Allure の step に分ける決まりを記載する。題と説明の決まりは、今の `.claude/rules/test-conventions.md` のまま変えない。
+テストを Given・When・Then に分ける決まりを記載する。書式はテストの範囲で 2 つに分かれる（research の R1）。
+
+| 範囲 | 書式 | 節 |
+|---|---|---|
+| CUJ のテスト | Gherkin の `.feature` と Cucumber.js のステップ定義 | 「CUJ のテストの書式」 |
+| ほかのテスト（vitest・pytest・bats） | テストの題と、3 種類の Allure の step | 「step の名前」から「例」まで |
+
+ほかのテストの題と説明の決まりは、今の `.claude/rules/test-conventions.md` のまま変えない。
 
 ## step の名前
 
@@ -60,8 +67,10 @@ then_step "<名前>"
 | vitest | ESLint の規則 `test-scenario/steps`（`libs/interface-spec/src/eslint/scenario-steps.ts`） | `it`・`test` の本体に、`givenStep`・`whenStep`・`thenStep`（同期の版を含む）の呼び出しが 1 つ以上ずつ無い。Given・When・Then の順に並んでいない |
 | pytest | `.githooks/pre-commit/check-pytest-scenarios.py` | `def test_` の本体に `with given_step`・`with when_step`・`with then_step` が 1 つ以上ずつ無い。順に並んでいない |
 | bats | `.githooks/pre-commit/check-bats-scenarios.py` | `@test` の本体に `given_step`・`when_step`・`then_step` が 1 つ以上ずつ無い。順に並んでいない |
+| CUJ のテスト | `.githooks/pre-commit/check-cuj-features.mjs`（`@cucumber/gherkin` で読む） | 1 つのファイルに Feature と Scenario が 1 つずつ無い。Scenario に Given・When・Then の step が 1 つ以上ずつ無い。順に並んでいない。When の step に doc string が無い |
 
-- 検査は本体を直接読む。本体が補助の関数を呼び出すだけのテスト（表を回すテストの共通の関数など）は、その関数の中の補助の呼び出しを数える。検査が関数を同じファイルの中で読めないときは、commit を中止させる
+- `And`・`But` の step は、直前の step と同じ種類として数える
+- vitest・pytest・bats の検査は本体を直接読む。本体が補助の関数を呼び出すだけのテスト（表を回すテストの共通の関数など）は、その関数の中の補助の呼び出しを数える。検査が関数を同じファイルの中で読めないときは、commit を中止させる
 - 規則は書き直しの済んだ project から有効にする。全 project の書き直しが済んだ後は、すべての project で有効にする
 - commit を中止させたときのメッセージは、欠けた部分と `.claude/rules/test-conventions.md` の節を表示する
 
@@ -77,3 +86,24 @@ it('Ready の Issue が 2 件あると、番号の順に並べて返す', async 
   })
 })
 ```
+
+## CUJ のテストの書式
+
+```gherkin
+Feature: w-quick
+
+  Scenario: 小さな修正を頼むと、Issue と計画のコメントが検証用のリポに作成される
+    Given 利用者がクラウドのスレッドで pecot-workflow を読み込んでいる
+    And 流す先は検証用のリポとボードである
+    When 利用者が次の依頼を送る
+      """
+      README の誤字を直す Issue を作って、すぐに着手してください
+      """
+    Then 検証用のリポに Issue が 1 件作成され、ボードの進行の欄が Active になる
+    And Issue に計画のコメントが投稿される
+```
+
+- 1 つのファイルに Feature と Scenario を 1 つずつ記述する。実行の記録はファイルの単位で作成する
+- When の step の doc string が、起点への入力になる。起点がスキルなら子のセッションに入力する依頼の文、利用者が打つコマンドならその行を記述する。ほかの step の文は起点に入力しない（FR-018）
+- Cucumber.js の設定は各プラグインの `cuj/cucumber.mjs` に置き、`format` に `allure-cucumberjs/reporter` を指定する
+- ステップ定義は Cucumber.js の `Given`・`When`・`Then` で記述し、包む層を作らない

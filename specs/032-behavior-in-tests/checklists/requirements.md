@@ -1,4 +1,4 @@
-# Specification Quality Checklist: 振る舞いをテストだけで記述し、利用者と合意したシナリオのテストから実装する
+# Specification Quality Checklist: 振る舞いをテストだけで記述し、利用者と合意したシナリオを記述したテストから実装する
 
 **Purpose**: Validate specification completeness and quality before proceeding to planning
 **Created**: 2026-12-06

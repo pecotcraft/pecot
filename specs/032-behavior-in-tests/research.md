@@ -1,4 +1,4 @@
-# Research: 振る舞いをテストだけで記述し、利用者と合意したシナリオのテストから実装する
+# Research: 振る舞いをテストだけで記述し、利用者と合意したシナリオを記述したテストから実装する
 
 **Spec**: [spec.md](./spec.md) | **Date**: 2026-12-07
 
@@ -6,20 +6,24 @@
 
 ## R1. シナリオの書式
 
-- **Decision**: テストの題と step の書式にする。テストの題（`it`・`def test_`・`@test`）は今の規約のまま 1 文で書き、本体を「前提」「操作」「結果」の 3 つの Allure の step に分ける。step の名前の先頭に `Given:`・`When:`・`Then:` を付け、テストレポートでも 3 つを区別して表示する。2026-12-07 に利用者がカードで選択した
-  - テストを前提・操作・結果に分けること自体は、Arrange/Act/Assert や Four-Phase Test と同じ一般的な構造で、Spock は `given:`・`when:`・`then:` のブロックを言語の機能として持つ。一方、Allure の step の名前の先頭の目印で 3 つを表す形は、Allure の公式の文書に無いこのリポ独自の決まりにする。Allure が公式に Given/When/Then を表示するのは、Cucumber.js や Behave などの Gherkin の道具とつないだときだけになる
+- **Decision**: テストの範囲で書式を分ける。2026-12-07 に利用者が「一般的な使い分け」を選んだ（最初のカードの「題と step」を見直した）
+  - CUJ のテスト（利用者の操作から観測結果までの受け入れの範囲）は、Gherkin の `.feature` のファイルに記述し、Cucumber.js のステップ定義で実行する。Allure には公式の連携 `allure-cucumberjs` で結果を渡し、Given・When・Then をテストレポートに表示する
+  - ほかのテスト（vitest・pytest・bats）は、テストの題を今の規約のまま 1 文で書き、本体を Given・When・Then の 3 つの Allure の step に分ける。step の名前の先頭に `Given:`・`When:`・`Then:` を付ける
+  - テストを前提・操作・結果に分ける構造は、Arrange/Act/Assert や Four-Phase Test と同じ一般的な構造で、Spock は `given:`・`when:`・`then:` のブロックを言語の機能として持つ。一方、Allure の step の名前の先頭の目印で 3 つを表す形は、Allure の公式の文書に無いこのリポ独自の決まりにする
   - Spock と違い、1 つのテストに When と Then の組を複数配置せず、テストを分割する
-- **Rationale**: 既存のテストは vitest が約 8,000 件、pytest が約 1,200 件、bats が約 320 件あり、すべてを書き直す（clarify の決定）。3 つのテストの道具に同じ形で適用でき、依存を追加しない。テストレポート（Allure Report）は step を入れ子で表示するので、表示の仕組みを新しく作らずに済む
+- **Rationale**: 受け入れの範囲を Gherkin で記述し、単体の範囲を Arrange/Act/Assert の形で記述する使い分けが一般的である。CUJ のテストは Allure が公式に Given/When/Then を表示する経路（Gherkin の道具との連携）に揃う。単体の範囲の約 9,600 件は、1 件ごとに `.feature` とステップ定義の 2 か所に分けると記述が倍になり、bats（約 320 件）には Gherkin の道具が無いので、3 つの道具に共通の step の形にする
 - **Alternatives considered**:
-  - Gherkin のファイルとステップ定義。vitest は `@amiceli/vitest-cucumber`（シナリオを `describe`、各ステップを `test` に対応させる）か `quickpickle`（Vite のプラグインで `.feature` を実行する）、pytest は `pytest-bdd` で実行できる。bats には対応する道具が無い。各ステップが別のテストになる道具では、1 つのシナリオがテストレポートで複数のテストに分かれる。利用者が選ばなかった
-  - CUJ のテストと eval だけ Gherkin にする案。書式が 2 つになり、規約と lint も 2 つ要る。利用者が選ばなかった
+  - すべてのテストを Gherkin にする案。vitest は `@amiceli/vitest-cucumber`（シナリオを `describe`、各ステップを `test` に対応させる）か `quickpickle`（Vite のプラグインで `.feature` を実行する）、pytest は `pytest-bdd` で実行できる。bats には対応する道具が無い。`@amiceli/vitest-cucumber` は各ステップを別のテストにするので、1 つのシナリオがテストレポートで複数のテストに分かれる。`quickpickle` のテストレポートでの表示は確かめていない。利用者が選ばなかった
+  - すべてのテストを題と step にする案。最初のカードで選ばれたが、CUJ のテストが Allure の公式の表示から外れるので、利用者が見直した
+  - CUJ のテストを vitest の `quickpickle` や `@amiceli/vitest-cucumber` で実行する案。CUJ のテストは単体のテストと別のターゲットで実行するので、vitest に載せる利点が無い。Cucumber.js は Cucumber の公式の実装で、Allure の公式の連携がある
 
 ## R2. 書式の強制
 
-- **Decision**: commit の前の検証で、シナリオのテストの本体に Given・When・Then の step が 1 つ以上ずつ、この順序で存在することを確かめる
+- **Decision**: commit の前の検証で、テストの本体に Given・When・Then の step が 1 つ以上ずつ、この順序で存在することを確かめる
   - vitest: `libs/interface-spec/src/eslint/` に ESLint の規則を追加する。今の `test-title/table-key` と同じ置き場所で、各 project の `eslint.config.js` が読み込む
   - pytest: `.githooks/pre-commit/check-pytest-titles.py` と同じ形の検査を追加する
   - bats: `.githooks/pre-commit/check-bats-explains.py` と同じ形の検査を追加する
+  - CUJ のテストの `.feature`: Cucumber の公式のパーサ `@cucumber/gherkin` で読み、1 つのファイルに Scenario が 1 つで、Given・When・Then の step が 1 つ以上ずつこの順序にあることを確かめる hook を追加する。`And`・`But` は直前の種類として数える
 - **Rationale**: 規約（`.claude/rules/test-conventions.md`）の題と説明は、今も lint と hook が抜けを検出し、commit を中止させている。同じ置き場所に揃えると、規約の正と検査が 1 か所ずつになる
 - **Alternatives considered**: テストの実行の中で検査する案。テストを実行しないと書式の抜けに気づけず、commit の前に中止させられない
 
@@ -47,10 +51,12 @@
 
 ## R5. CUJ のテストの実行の仕方
 
-- **Decision**: CUJ のテストは vitest のテストとして記述し、nx の新しいターゲット `test-cuj` で実行する。テストは、作業ツリーのプラグインを `.pecot/work/` に写したディレクトリを `--plugin-dir` に渡して子の `claude -p` を起動し、`--output-format stream-json` の出力と、検証用のリポとボードの状態で Then を確かめる。写し方は `plugins/pecot-workflow/skills/w-help/references/cuj-run.md` の手順に従う
-  - 子のセッションに入力するのは、CUJ のテストの When に記述した依頼の文だけにする。実装者の計画や会話は入力しない（FR-018）
-  - `test-cuj` は CI のレーンにしない。`.githooks/ci/list-test-lanes.sh` の対象から外し、`test` の全量実行の起点にも含めない
-- **Rationale**: 1 本に数分を要し、モデルの利用料が発生する（spec の Assumptions）。vitest で記述すると、R1 の書式と R2 の lint がそのまま CUJ のテストにも適用される
+- **Decision**: CUJ のテストは `.feature` に記述し、nx の新しいターゲット `test-cuj` で Cucumber.js（`@cucumber/cucumber`）を実行する。ステップ定義は TypeScript で記述し、Cucumber.js の公式の手順どおり `tsx` の ESM の登録を `import` の先頭に置いて読み込む。結果は `allure-cucumberjs/reporter` の formatter で Allure に渡す
+  - ステップ定義は、作業ツリーのプラグインを `.pecot/work/` に写したディレクトリを `--plugin-dir` に渡して子の `claude -p` を起動し、`--output-format stream-json` の出力と、検証用のリポとボードの状態で Then を確かめる。写し方は `plugins/pecot-workflow/skills/w-help/references/cuj-run.md` の手順に従う
+  - 起点に入力するのは、When の step の doc string に記述した依頼の文かコマンドの行だけにする。実装者の計画や会話は入力しない（FR-018）
+  - 子のセッションは数分を要するので、ステップ定義の timeout を `setDefaultTimeout` で既定の 5 秒から延ばす
+  - `test-cuj` は CI のレーンにしない。`.githooks/lib/nx-lanes.sh` のレーンの名前の集め方と `.githooks/ci/list-test-lanes.sh` の対象から外し、`test` の全量実行の起点にも含めない
+- **Rationale**: 1 本に数分を要し、モデルの利用料が発生する（spec の Assumptions）。R1 のとおり、CUJ のテストは Cucumber の公式の実装と Allure の公式の連携で実行し、独自の表示の仕組みを作らない
 - **Alternatives considered**: CUJ の手順を Markdown に記述し、エージェントが読んで実行する案。合否の判定がエージェントの判断になり、FR-018 の独立性を確保できない
 
 ## R6. eval の実行の仕方
@@ -71,30 +77,22 @@
 
 ## R8. 再実行の選択
 
-- **Decision**: 記録の各ファイルの blob の SHA と、今のコミットの blob の SHA を比較し、1 つでも違うか、記録が無いシナリオのテストを選ぶ。eval は、clarify の決定に従い、リリースの前にはファイルの比較に関わらず全件を選ぶ
+- **Decision**: 記録の各ファイルの blob の SHA と、今のコミットの blob の SHA を比較し、1 つでも違うか、記録が無いテストを選ぶ。eval は、clarify の決定に従い、リリースの前にはファイルの比較に関わらず全件を選ぶ
 - **Rationale**: コミットの差分でなく blob の SHA で比較すると、記録の後に変更して元に戻したファイルを再実行の対象にしない
 - **Alternatives considered**: 前回の実行のコミットからの `git diff` で選ぶ案。記録の後に入って戻った変更も対象になる
 
-## R9. 手動テストの記録とテストレポートへの表示
-
-- **Decision**: 手動の試験項目は、各プラグインの tests の下の `manual/` に、Given・When・Then と合格の基準を記述した Markdown で記述する。合否・確認した人・エビデンスは、同じ置き場所の `runs/` に、リリースの前の commit として記録する。リリース版のテストレポートを作成するとき、`runs/` の記録を Allure の結果のファイル（`*-result.json` と添付）に変換し、自動のテストと並べて表示する
-  - エビデンスはスクリーンショットの画像にする。v-evidence の xlsx は、テストレポートで画像として表示できないので使わない
-  - リリースの開始の前に、前回のリリースのタグの後の記録が無い手動の試験項目を、release.yml の dry-run の出力に表示する（FR-033）
-- **Rationale**: clarify で、記録先を公開サイトのリリース版のテストレポートに決めた。リリース版のテストレポートはタグのコミットから作成されるので（specs/030-allure-test-report）、記録をリポに commit すると、作成の仕組みを変えずに記録を取得できる
-- **Alternatives considered**: v-evidence の xlsx を添付する案。テストレポートでは添付のファイルとしてしか表示されず、合否の画面で画像を読めない
-
-## R10. 発見とテストファーストの手順の配布
+## R9. 発見とテストファーストの手順の配布
 
 - **Decision**: 配布物の変更は次に限る（clarify の決定、FR-034）
-  - w-active と w-quick: 計画のドラフトの前に「発見」の Step を追加する。シナリオの案を返信に記載し、合意の決定のカードを表示する。実装の Step で、最初の commit をシナリオのテストにし、失敗の記録を残す
-  - 計画のテンプレート（`plugins/pecot-workflow/cli/templates/comment/plan.md`）: CUJ の節を「シナリオ」の節に変更する。シナリオごとに Given/When/Then、テストの種類、記述するテストのファイルを記載する。CUJ は種類の 1 つになる
-  - PR のテンプレート（`plugins/pecot-workflow/cli/templates/pr/create.md`）: Verified に、シナリオのテストの失敗の記録とパスの記録を記載する欄を追加する
-  - `plan-clarify.md` と `cuj-run.md`: 発見の手順を追加し、CUJ の種類のシナリオを実行する手順に変更する
-- **Rationale**: 利用者のリポには CUJ のテストの仕組み（R5）が無い。テンプレートは、CUJ を「シナリオの種類」とし、記述するテストを利用者のリポのテストのファイルで記載する形にすると、仕組みの有無に関わらず同じ手順で使える
+  - w-active と w-quick: 計画のドラフトの前に「発見」の Step を追加する。シナリオの案を返信に記載し、合意の決定のカードを表示する。実装の Step で、最初の commit をテストにし、失敗の記録を残す
+  - 計画のテンプレート（`plugins/pecot-workflow/cli/templates/comment/plan.md`）: 計画をシナリオから始まる形に変更する。Context の直後に Scenarios の節を置き、E2E の節を Verification の節に変える。シナリオごとに Given/When/Then、自動テスト（とその層）か eval か、記述するテストのファイルを記載する。CUJ は e2e の自動テストのシナリオとして記載する
+  - PR のテンプレート（`plugins/pecot-workflow/cli/templates/pr/create.md`）: Verified に、テストの失敗の記録とパスの記録を記載する欄を追加する
+  - `plan-clarify.md` と `cuj-run.md`: 発見の手順を追加し、CUJ を記述した自動テストを実行する手順に変更する
+- **Rationale**: 利用者のリポには CUJ のテストの仕組み（R5）が無い。テンプレートは、CUJ を e2e の自動テストのシナリオとし、記述するテストを利用者のリポのテストのファイルで記載する形にすると、仕組みの有無に関わらず同じ手順で使える
 - **Alternatives considered**: テンプレートに、CUJ のテストの仕組みがあるリポと無いリポの 2 通りを記載する案。スキルに環境の差による分岐を記載しない、という利用者の方針（2026-11-30）に反する
 
-## R11. 新しい nx project
+## R10. 新しい nx project
 
-- **Decision**: CUJ のテストの実行の補助・実行の記録・再実行の選択・手動テストの記録の変換を、新しいライブラリ `libs/scenario-runs` にまとめる。Given/When/Then の補助と lint の規則は、今のテストの補助がある `libs/interface-spec` に追加する
+- **Decision**: CUJ のテストの実行の補助・実行の記録・再実行の選択・記録の Allure の結果への変換を、新しいライブラリ `libs/scenario-runs` にまとめる。Given/When/Then の補助と lint の規則は、今のテストの補助がある `libs/interface-spec` に追加する
 - **Rationale**: 憲章の原則 I に従い、機能はライブラリとして作成する。新しい nx project は 1 つで、原則 VII の上限（3 つ）に収まる。ルート直下のディレクトリは増えない（`.claude/rules/repo-root-layout.md`）
 - **Alternatives considered**: すべてを `libs/interface-spec` に追加する案。interface-spec の役割（インタフェース定義書の形式と検証）から外れる
