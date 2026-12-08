@@ -9,7 +9,13 @@ export interface RunClaudeInput {
   readonly prompt: string
   readonly cwd: string
   readonly streamFile: string
+  /**
+  子を止めるまでの時間。省くと 25 分。step の timeout（30 分）より前に止める
+  */
+  readonly timeoutMs?: number
 }
+
+const DEFAULT_TIMEOUT_MS = 25 * 60 * 1000
 
 export interface RunClaudeResult {
   readonly exitCode: number
@@ -78,16 +84,31 @@ export async function runClaude(input: RunClaudeInput): Promise<RunClaudeResult>
   child.stderr.on('data', (chunk: string) => {
     errors += chunk
   })
+  const timeoutMs = input.timeoutMs ?? DEFAULT_TIMEOUT_MS
+  const state = { wasStopped: false }
+  const timer = setTimeout(() => {
+    state.wasStopped = true
+    child.kill('SIGKILL')
+  }, timeoutMs)
   child.stdin.end(userMessage(input.prompt))
-  const exitCode = await new Promise<number>((resolve, reject) => {
-    child.on('error', reject)
-    child.on('close', (code) => {
-      resolve(code ?? 1)
+  let exitCode: number
+  try {
+    exitCode = await new Promise<number>((resolve, reject) => {
+      child.on('error', reject)
+      child.on('close', (code) => {
+        resolve(code ?? 1)
+      })
     })
-  })
+  }
+  finally {
+    clearTimeout(timer)
+  }
   writeFileSync(input.streamFile, output)
   if (errors !== '') {
     writeFileSync(`${input.streamFile}.stderr`, errors)
+  }
+  if (state.wasStopped) {
+    throw new Error(`子の claude が ${String(timeoutMs)} ミリ秒で終わらないので停止しました`)
   }
   return { exitCode, lines: parseLines(output) }
 }

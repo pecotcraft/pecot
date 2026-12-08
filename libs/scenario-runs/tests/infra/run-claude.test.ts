@@ -24,6 +24,12 @@ process.stdin.on('end', () => {
 })
 `
 
+// 出力を 1 行だけ書いて、終わらない偽の claude
+const HANGING_CLAUDE = `#!/usr/bin/env node
+process.stdout.write('{"type":"system","subtype":"init"}\\n')
+setInterval(() => {}, 1000)
+`
+
 function temporaryDirectory(): string {
   const directory = mkdtempSync(path.join(tmpdir(), 'scenario-runs-claude-'))
   onTestFinished(() => {
@@ -104,6 +110,31 @@ describe('runClaude', () => {
       })
       expect(readFileSync(path.join(setup.root, 'out/stream.jsonl'), 'utf8')).toBe('{"type":"system","subtype":"init"}\n\n{"type":"result"}\n')
       expect(readFileSync(path.join(setup.root, 'out/stream.jsonl.stderr'), 'utf8')).toBe('warning\n')
+    })
+  })
+
+  it('期限までに終わらない claude は止めて、それまでの出力を保存して失敗にする', async () => {
+    await explains('子の claude の起動のテストです。偽の `claude` が終わらない場合に、期限で子を止め、それまでの出力を保存し、期限を含むエラーで失敗することを確認します。')
+    const root = await givenStep('出力を 1 行書いて終わらない偽の claude がある', () => {
+      const directory = temporaryDirectory()
+      const bin = path.join(directory, 'bin')
+      write(path.join(bin, 'claude'), HANGING_CLAUDE)
+      chmodSync(path.join(bin, 'claude'), 0o755)
+      stubPath(bin)
+      return directory
+    })
+    const message = await whenStep('期限を 500 ミリ秒にして子を起動する', async () => {
+      try {
+        await runClaude({ pluginDirs: [], prompt: 'x', cwd: path.join(root, 'work'), streamFile: path.join(root, 'stream.jsonl'), timeoutMs: 500 })
+        return 'resolved'
+      }
+      catch (error) {
+        return error instanceof Error ? error.message : String(error)
+      }
+    })
+    await thenStep('期限を含むエラーで失敗し、止めるまでの出力を保存する', () => {
+      expect(message).toBe('子の claude が 500 ミリ秒で終わらないので停止しました')
+      expect(readFileSync(path.join(root, 'stream.jsonl'), 'utf8')).toBe('{"type":"system","subtype":"init"}\n')
     })
   })
 

@@ -1,6 +1,6 @@
 /* eslint-disable security/detect-non-literal-fs-filename -- パスはリポの外の実行のディレクトリ */
 import { spawnSync } from 'node:child_process'
-import { mkdirSync } from 'node:fs'
+import { mkdirSync, writeFileSync } from 'node:fs'
 import path from 'node:path'
 
 import { Given, Then, When } from '@cucumber/cucumber'
@@ -54,11 +54,18 @@ When('利用者が次の依頼を送る', async function (this: ScenarioWorld, p
 
 When('利用者が次のコマンドを実行する', function (this: ScenarioWorld, block: string) {
   const lines = block.split('\n').map(text => text.trim()).filter(text => text !== '')
-  for (const line of lines) {
+  mkdirSync(this.runDirectory, { recursive: true })
+  for (const [index, line] of lines.entries()) {
     this.commands.push(line)
-    const run = spawnSync('bash', ['-c', line], { cwd: REPO_ROOT, encoding: 'utf8' })
+    const script = path.join(this.runDirectory, `command-${String(index + 1)}.sh`)
+    writeFileSync(script, `${line}\n`)
+    const run = spawnSync('bash', [script], { cwd: REPO_ROOT, encoding: 'utf8' })
     this.commandOutput += `${run.stdout}${run.stderr}`
     this.commandExitCode = run.status ?? 1
+    // 失敗した行の終了コードを Then に残す
+    if (this.commandExitCode !== 0) {
+      break
+    }
   }
   this.attach(this.commandOutput, { mediaType: 'text/plain', fileName: 'コマンドの出力' })
 })

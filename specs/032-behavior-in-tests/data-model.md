@@ -140,7 +140,7 @@ CUJ のテストと eval の実行の記録は次の JSON にする。
 
 | 取得元 | 記録するファイル |
 |---|---|
-| シナリオ | CUJ のテストの `.feature`・`libs/scenario-runs/src/cucumber/` の下・そのプラグインの tests の `cuj/steps/` の下。シナリオとステップ定義を書き換えたときに、再実行の対象に選ぶ |
+| シナリオ | CUJ のテストの `.feature`・`libs/scenario-runs/src/cucumber/` の下・ステップ定義が呼ぶ `libs/scenario-runs/src/infra/` の `copy-plugin.ts` と `run-claude.ts`・そのプラグインの tests の `cuj/steps/` の下。シナリオとステップ定義と子の起動の仕方を書き換えたときに、再実行の対象に選ぶ |
 | 起動のとき | プラグインの manifest（`.claude-plugin/plugin.json`）・すべての `SKILL.md`・`hooks/` と `agents/` の下のファイル・`.mcp.json`。これらは tool の呼び出しが無くても子のセッションに読み込まれる |
 | `Read` の tool の呼び出し | 呼び出しの `file_path` のうち、作業ツリーのプラグインの写しの中にあるもの。写しのパスをリポのパスに戻して記録する |
 | `Skill` の tool の呼び出し | 呼び出したスキルのディレクトリの下のすべてのファイル |

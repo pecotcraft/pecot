@@ -49,7 +49,12 @@ export interface ReadFilesInput {
   readonly targetInputs?: ReadonlyMap<string, readonly string[]> | undefined
 }
 
-const SHARED_STEPS = 'libs/scenario-runs/src/cucumber/'
+// 共通のステップ定義と、ステップ定義が呼ぶ子の起動・プラグインの写し。子のセッションの条件を決める
+const SHARED_STEPS: readonly string[] = [
+  'libs/scenario-runs/src/cucumber/',
+  'libs/scenario-runs/src/infra/copy-plugin.ts',
+  'libs/scenario-runs/src/infra/run-claude.ts',
+]
 const MCP_PREFIX = 'mcp__plugin_'
 // 写しの中をこれらで読むと、読んだファイルを入力から決められない
 const UNTRACEABLE_TOOLS: ReadonlySet<string> = new Set(['Bash', 'Grep', 'Glob'])
@@ -258,7 +263,7 @@ function analyze(input: ReadFilesInput): Analysis {
   if (fromStream === undefined || fromCommands === undefined) return UNKNOWN
   const files = new Set([
     input.scenario,
-    ...filesUnder(input.repoFiles, SHARED_STEPS),
+    ...SHARED_STEPS.flatMap(prefix => filesUnder(input.repoFiles, prefix)),
     ...filesUnder(input.repoFiles, `${path.posix.dirname(input.scenario)}/steps/`),
     ...fromStream.files,
   ])

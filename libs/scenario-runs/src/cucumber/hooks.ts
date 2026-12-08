@@ -1,3 +1,6 @@
+/* eslint-disable security/detect-non-literal-fs-filename -- パスはリポの外の実行のディレクトリ */
+import { existsSync } from 'node:fs'
+
 import { After, setDefaultTimeout, Status } from '@cucumber/cucumber'
 
 import { recordCuj } from '../commands.js'
@@ -9,6 +12,10 @@ setDefaultTimeout(30 * 60 * 1000)
 
 After({ name: '実行の記録を書き込む' }, function (this: ScenarioWorld, { pickle, result }) {
   if (this.streamFile === undefined && this.commands.length === 0) {
+    return
+  }
+  // 子を起動できなかったときは stream が無く、記録する中身が無い
+  if (this.streamFile !== undefined && !existsSync(this.streamFile)) {
     return
   }
   const record = recordCuj({

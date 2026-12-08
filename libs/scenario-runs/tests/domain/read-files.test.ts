@@ -12,7 +12,11 @@ import { givenStepSync, thenStepSync, whenStepSync } from '../_helpers/step.js'
 
 const FEATURE = 'plugins/pecot-workflow/cli/tests/cuj/w-help.feature'
 const STEPS = 'plugins/pecot-workflow/cli/tests/cuj/steps/w-help.ts'
-const SHARED = 'libs/scenario-runs/src/cucumber/world.ts'
+const SHARED: readonly string[] = [
+  'libs/scenario-runs/src/cucumber/world.ts',
+  'libs/scenario-runs/src/infra/copy-plugin.ts',
+  'libs/scenario-runs/src/infra/run-claude.ts',
+]
 const ROOT = 'plugins/pecot-workflow'
 const STARTUP = [
   `${ROOT}/.claude-plugin/plugin.json`,
@@ -31,7 +35,8 @@ const TEMPLATE = `${ROOT}/cli/templates/issue.md`
 const REPO_FILES: readonly string[] = [
   FEATURE,
   STEPS,
-  SHARED,
+  ...SHARED,
+  'libs/scenario-runs/src/domain/select.ts',
   ...STARTUP,
   ...W_HELP,
   `${ROOT}/skills/w-pr/references/review.md`,
@@ -76,11 +81,11 @@ const PECOT_W = { name: 'pecot-w', path: COPY }
 
 describe('readFiles', () => {
   it('子を起動しないシナリオは、.feature とステップ定義だけを読み込まれたファイルにする', async () => {
-    await explains('読み込まれたファイルの求め方のテストです。依頼の文とコマンドのどちらも存在しない場合に、シナリオの `.feature`・共通のステップ定義・プラグインの `cuj/steps/` の下だけを返すことを確認します。')
+    await explains('読み込まれたファイルの求め方のテストです。依頼の文とコマンドのどちらも存在しない場合に、シナリオの `.feature`・共通のステップ定義と、それが呼ぶ子の起動と写しの処理・`cuj/steps/` の下だけを返すことを確認します。')
     const input = givenStepSync('stream-json とコマンドの無い CUJ のテストがある', () => base({}))
     const read = whenStepSync('読み込まれたファイルを求める', () => readFiles(input))
     thenStepSync('シナリオとステップ定義だけをパスの順に返す', () => {
-      expect(read).toEqual({ known: true, files: [SHARED, STEPS, FEATURE] })
+      expect(read).toEqual({ known: true, files: sorted([...SHARED, STEPS, FEATURE]) })
     })
   })
 
@@ -89,7 +94,7 @@ describe('readFiles', () => {
     const input = givenStepSync('w-help を呼んで references を読んだ stream-json がある', () => base({ stream: fixture('skill-and-read') }))
     const read = whenStepSync('読み込まれたファイルを求める', () => readFiles(input))
     thenStepSync('ほかのスキルの references とほかのプラグインを含めずに返す', () => {
-      expect(read).toEqual({ known: true, files: sorted([SHARED, FEATURE, STEPS, ...STARTUP, ...W_HELP.slice(1)]) })
+      expect(read).toEqual({ known: true, files: sorted([...SHARED, FEATURE, STEPS, ...STARTUP, ...W_HELP.slice(1)]) })
     })
   })
 
@@ -98,7 +103,7 @@ describe('readFiles', () => {
     const input = givenStepSync('tool を呼ばずに答えた stream-json がある', () => base({ stream: fixture('no-skill') }))
     const read = whenStepSync('読み込まれたファイルを求める', () => readFiles(input))
     thenStepSync('シナリオのファイルと起動のときのファイルを返す', () => {
-      expect(read).toEqual({ known: true, files: sorted([SHARED, FEATURE, STEPS, ...STARTUP]) })
+      expect(read).toEqual({ known: true, files: sorted([...SHARED, FEATURE, STEPS, ...STARTUP]) })
     })
   })
 
@@ -111,7 +116,7 @@ describe('readFiles', () => {
     const read = whenStepSync('読み込まれたファイルを求める', () => ({ projects: requiredProjects(input), files: readFiles(input) }))
     thenStepSync('build の入力と cli/templates の下を含めて返す', () => {
       expect(read.projects).toEqual([PECOT_WORKFLOW])
-      expect(read.files).toEqual({ known: true, files: sorted([SHARED, FEATURE, STEPS, ...STARTUP, ...BUILD_INPUTS, TEMPLATE]) })
+      expect(read.files).toEqual({ known: true, files: sorted([...SHARED, FEATURE, STEPS, ...STARTUP, ...BUILD_INPUTS, TEMPLATE]) })
     })
   })
 
@@ -125,7 +130,7 @@ describe('readFiles', () => {
     const read = whenStepSync('読み込まれたファイルを求める', () => ({ projects: requiredProjects(input), files: readFiles(input) }))
     thenStepSync('pecot-workflow の build の入力を返す', () => {
       expect(read.projects).toEqual([PECOT_WORKFLOW])
-      expect(read.files).toEqual({ known: true, files: sorted([SHARED, FEATURE, STEPS, ...BUILD_INPUTS, TEMPLATE]) })
+      expect(read.files).toEqual({ known: true, files: sorted([...SHARED, FEATURE, STEPS, ...BUILD_INPUTS, TEMPLATE]) })
     })
   })
 
@@ -147,7 +152,7 @@ describe('readFiles', () => {
     }))
     const read = whenStepSync('読み込まれたファイルを求める', () => readFiles(input))
     thenStepSync('シナリオのファイルと起動のときのファイルだけを返す', () => {
-      expect(read).toEqual({ known: true, files: sorted([SHARED, FEATURE, STEPS, ...STARTUP]) })
+      expect(read).toEqual({ known: true, files: sorted([...SHARED, FEATURE, STEPS, ...STARTUP]) })
     })
   })
 
