@@ -1419,7 +1419,7 @@ def test_graph_lanes_read_every_workspace_package_json(
                     "workflow-core:lint",
                 },
             ),
-            # シナリオの書式の規則は、interface-spec の lint と、これを読む 2 つの lint に届く。
+            # シナリオの書式の規則は、interface-spec の lint と、これを読む 3 つの lint に届く。
             (
                 "libs/interface-spec/src/eslint/scenario-steps.ts",
                 {
@@ -1427,6 +1427,7 @@ def test_graph_lanes_read_every_workspace_package_json(
                     "interface-spec:lint",
                     "interface-spec:lint-defs",
                     "pecot-tools:lint",
+                    "workflow-core:lint",
                 },
             ),
             (
