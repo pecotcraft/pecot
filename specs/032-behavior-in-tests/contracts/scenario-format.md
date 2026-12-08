@@ -47,7 +47,7 @@ def then_step(name: str) -> AbstractContextManager[None]: ...
 ```
 
 - `with given_step("…"):` の形で使う。中身は `allure.step(f"Given: {name}")` を返す
-- `.githooks/tests/run.sh` と `libs/interface-spec/docs/pyproject.toml` が、pytest の ini の `pythonpath` にこのディレクトリを加える。テストは `from scenario import given_step` で読み込む
+- `.githooks/tests/run.sh` は環境変数 `PYTHONPATH` に、`libs/interface-spec/docs/pyproject.toml` は pytest の ini の `pythonpath` に、このディレクトリを加える。テストは `from scenario import given_step` で読み込む
 
 ### bats（`.githooks/scripts/test_report/bats/pecot-bats/load.bash`）
 

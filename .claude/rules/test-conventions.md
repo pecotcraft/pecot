@@ -436,7 +436,8 @@ it('Ready の Issue が 2 件あると、番号の順に並べて返す', async 
 | bats | `.githooks/scripts/test_report/bats/pecot-bats/load.bash` の `given_step`・`when_step`・`then_step` | `given_step "…"`。呼び出した所から、次の目印かテストの終わりまでを 1 つの step にする |
 
 - 補助には、目印を含めない名前を渡す。補助が目印を付与する
-- pytest の補助の置き場は、pytest の `pythonpath` に加えてある。加えているのは `.githooks/tests/run.sh` と `libs/interface-spec/docs/pyproject.toml`
+- pytest の補助の置き場は、githooks では `.githooks/tests/run.sh` が環境変数 `PYTHONPATH` に加える
+- interface-spec の docs では、`libs/interface-spec/docs/pyproject.toml` が pytest の `pythonpath` に加える
 - bats の補助は、nx のレーンの中でだけ fd 3 に `# pecot-step: <開始の時刻（ミリ秒）> Given: <名前>` の行を書く
 - formatter（`allure-formatter.sh`）は、この行から step を作る。テストが失敗したときは、最後に開始した step を失敗にする
 

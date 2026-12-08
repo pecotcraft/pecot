@@ -22,12 +22,13 @@ if [ -n "${NX_TASK_TARGET_TARGET:-}" ]; then
     report=(--alluredir "$results" -o "pecot_report_project=${NX_TASK_TARGET_PROJECT:-}" -o "pecot_report_lane=$NX_TASK_TARGET_TARGET")
 fi
 
-# シナリオの補助（scenario.py）を `from scenario import ...` で読めるようにする。pytest は値を shlex で分けるので、空白に備えて引用する。
-scenario="$(dirname "$TESTS_DIR")/scripts/test_report/pytest"
+# シナリオの補助（scenario.py）を `from scenario import ...` で読めるようにする。-o は nx のレーンの報告の値だけに使うので、PYTHONPATH で渡す。
+PYTHONPATH="$(dirname "$TESTS_DIR")/scripts/test_report/pytest${PYTHONPATH:+:$PYTHONPATH}"
+export PYTHONPATH
 
 echo "==> pytest ${targets[*]}"
 uvx --python 3.12 --with pytest-xdist==3.8.0 --with packaging==26.3 --with pyyaml==6.0.3 --with allure-pytest==2.16.2 \
-    pytest==9.2.0 "${targets[@]}" "${report[@]}" -q --import-mode=importlib -n auto -p no:cacheprovider -o "pythonpath='$scenario'"
+    pytest==9.2.0 "${targets[@]}" "${report[@]}" -q --import-mode=importlib -n auto -p no:cacheprovider
 
 if [ "${#report[@]}" -gt 0 ]; then
     bash "$(dirname "$TESTS_DIR")/scripts/test_report/step-gate.sh" "$results"
