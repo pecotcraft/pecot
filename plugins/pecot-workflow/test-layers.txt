@@ -9,6 +9,7 @@ integration cli/src/mcp/tests/
 unit cli/src/mcp/tests/result.test.ts
 integration cli/src/tests/version.test.ts
 integration cli/tests/
+unit cli/tests/app-manifest-permissions.test.ts
 unit cli/tests/coverage-include.test.ts
 unit cli/tests/direct-hint-lint.test.ts
 unit cli/tests/direct-output-lint.test.ts

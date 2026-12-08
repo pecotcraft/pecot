@@ -32,14 +32,16 @@ description: "利用者が作成する GitHub App を 1 つにするタスクの
 
 **Purpose**: app_create（US1）と workflow_doctor（US3）が共有する manifest と、権限の比較の処理を作成する
 
-- [ ] T001 [P] manifest の組み立てのテストを libs/workflow-core/src/domain/tests/app-manifest.test.ts に作成する。
-  `name` が `pecot-<owner>` に、`redirect_url` が `http://127.0.0.1:<port>/callback` に置き換わること、`public` が `false` であること、`hook_attributes` と `default_events` が無いことを確かめる
-- [ ] T002 [P] manifest と雛形の権限の一致のテストを plugins/pecot-workflow/cli/tests/app-manifest-permissions.test.ts に作成する。
-  `default_permissions` が、`actions/templates/pecot-github-ops.yml` と `actions/templates/pecot-board-sync.yml` のトークンの発行の `permission-*` の和と一致し、値が雛形の指定する最も強い値（`contents` は `write`）であることを確かめる
-- [ ] T003 [P] 権限の比較のテストを libs/workflow-core/src/domain/tests/app-permissions.test.ts に作成する。インストールの `permissions` を manifest の権限と比べ、無い権限と弱い権限（`read` と `write`）を不足として返すことを確かめる
-- [ ] T004 manifest を plugins/pecot-workflow/cli/templates/app/manifest.json に作成する。`name`・`url`・`redirect_url`・`public` は data-model.md の manifest の表のとおり、
+- [x] T001 [P] manifest の組み立てのテストを libs/workflow-core/src/domain/tests/app-manifest.test.ts に作成する。
+  `name` が `pecot-<owner>` に、`redirect_url` が `http://127.0.0.1:<port>/callback` に置き換わること、ほかの項目が同梱の manifest の値から変わらないことを確かめる
+- [x] T002 [P] manifest と雛形の権限の一致のテストを plugins/pecot-workflow/cli/tests/app-manifest-permissions.test.ts に作成する。
+  `default_permissions` が、`plugins/pecot-workflow/cli/templates/workflow/` の `pecot-github-ops.yml` と `pecot-board-sync.yml`（`actions/templates/` の写し）の
+  トークンの発行の `permission-*` の和と一致し、値が雛形の指定する最も強い値（`contents` は `write`）であることを確かめる。
+  同梱の manifest の `public` が `false` であること、`hook_attributes` と `default_events` が無いことも確かめる
+- [x] T003 [P] 権限の比較のテストを libs/workflow-core/src/domain/tests/app-permissions.test.ts に作成する。インストールの `permissions` を manifest の権限と比べ、無い権限と弱い権限（`read` と `write`）を不足として返すことを確かめる
+- [x] T004 manifest を plugins/pecot-workflow/cli/templates/app/manifest.json に作成する。`name`・`url`・`redirect_url`・`public` は data-model.md の manifest の表のとおり、
   権限は research の R5 の表のとおり（`organization_projects: write`・`contents: write`・`issues: read`・`pull_requests: read`・`secrets: read`・`actions_variables: read`）にする
-- [ ] T005 manifest の組み立てと権限の比較を libs/workflow-core/src/domain/app-manifest.ts に実装し、T001〜T003 のテストを通す
+- [x] T005 manifest の組み立てと権限の比較を libs/workflow-core/src/domain/app-manifest.ts に実装し、T001〜T003 のテストを通す
 
 **Checkpoint**: manifest と雛形の権限の一致を、テストが確かめる
 
