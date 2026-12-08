@@ -353,7 +353,6 @@
         "plugins/pecot-visual/scripts/pptx-compare/",
         "plugins/pecot-visual/scripts/page-compare/",
         "plugins/*/cli/eslint.config.js",
-        "plugins/pecot-visual/assets/slidev/eslint.config.js",
         "plugins/pecot-coordinator/eslint.config.js",
         "libs/text-rules/eslint.config.js",
         "libs/workflow-core/eslint.config.js",
