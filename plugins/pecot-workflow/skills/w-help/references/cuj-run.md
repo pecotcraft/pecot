@@ -66,7 +66,8 @@ CUJ のテストは、Given に誰が・流す先を、When に起点を、Then 
 - 子の CLI の `-p` は承認の要る呼び出しを止まらずに拒否する。使うツールを、Claude Code は `--allowedTools=<ツール>`、GitHub Copilot CLI は `--allow-tool='<ツール>'` で許可する
   - Copilot CLI で MCP のツールを許可するときは、ツール名でなく `--allow-tool='<サーバ名>(<ツール>)'` と書く。サーバのツールをすべて許可するときは `--allow-tool='<サーバ名>'`
 
-- EnterPlanMode / ExitPlanMode / AskUserQuestion を含む CUJ: `-p` では動かない。tmux の新しい session で対話のセッションを起動し、`send-keys` で依頼を送り、`capture-pane` で画面を読む。tmux が無ければ、手順と Then を利用者に示して流してもらう
+- EnterPlanMode / ExitPlanMode / AskUserQuestion を含む CUJ: `-p` では動かない。tmux の新しい session で対話のセッションを起動し、`send-keys` で依頼を送り、`capture-pane` で画面を読む
+  - tmux が無ければ、tmux を導入してから流す。導入できなければ、その CUJ のテストを書けない理由を計画の Scenarios に書く
 - 流す先が検証用の CUJ: 検証用の clone を作業ディレクトリにして流す。プラグインの CUJ はその clone で子の CLI を起動する
   - clone の作り方・検証用のリポに書き込む前の確認・作るものの名前の形・片付けは、プロジェクトの指示に従う。指示に片付けが無ければ、作ったものを Verified に並べる
   - 子の CLI の中の MCP ツールは clone の設定で動く。clone でプロジェクトが有効でなければ、先に `project_activate` を呼び出させる

@@ -22,7 +22,7 @@ comment_id: null
   - CUJ でないシナリオ: 見出しの括弧に自動テストの層を、続けてテストのファイルを書く。テストでは、Scenario の題をテストの題にし、Given・When・Then を step に写す
   - eval: When にスキルへの依頼の文を、Then に採点の基準を書く。見出しの括弧に「eval」と、ケースのディレクトリと通過の閾値を書く
 - 発見を省いた Issue は、Scenarios に「なし」と省いた理由を書く。Verification には、今のテストがパスし続けることを確かめるコマンドを書く
-- Verification は、テストの commit と失敗の確認・実装・パスの確認の 3 段で書く。各段で打つコマンドと、PR の Verified に載せる出力を書く。合格の基準は Scenarios の Then に書き、Verification には重ねて書かない
+- Verification は、テストの commit と失敗の確認・実装・パスの確認の 3 段で書く。各段で打つコマンドと、PR の Verified に載せる出力を書く。今の振る舞いを保つシナリオは、テストの commit の段で失敗の代わりにパスを確かめる。合格の基準は Scenarios の Then に書き、Verification には重ねて書かない
 
 CUJ = 利用者（人またはエージェント）が製品の起点から始め、利用者が観測する結果で終わる操作フロー。
 起点はスキル起動・MCP ツール呼出・実ツール発火による hook・利用者が打つ CLI コマンドのいずれか。
@@ -117,6 +117,7 @@ Feature: mytool export
 - `tests/test_export.py`
 - `src/export.py`
 - `src/writers/csv.py`（新規）
+- `src/writers/json.py`（新規）
 
 <details>
 <summary align="right">詳細はこちら</summary>
@@ -134,6 +135,8 @@ Feature: mytool export
   - 書き出しの処理を、選んだ形式の書き手に渡す
 - `src/writers/csv.py`（新規）
   - `write_csv(rows, columns, out)` を足す。`columns` は `mytool list` と同じ `LIST_COLUMNS` を使う
+- `src/writers/json.py`（新規）
+  - `src/export.py` の JSON を書き出す処理を、出力を変えずに `write_json(rows, out)` として移す
 
 </details>
 
@@ -150,7 +153,7 @@ Issue の Acceptance にある「表計算ソフトで開ける」は、CSV の�
 
 ## PECOT-Workflow
 
-シナリオのテスト 3 件を先に commit して失敗を確かめ、実装の後に 3 件のパスを確かめる。
+シナリオのテスト 3 件を先に commit してシナリオ 1・2 の失敗を確かめ、実装の後に 3 件のパスを確かめる。
 
 ### Verification
 
@@ -159,7 +162,7 @@ Issue の Acceptance にある「表計算ソフトで開ける」は、CSV の�
 <details>
 <summary align="right">詳細はこちら</summary>
 
-1. テストの commit — シナリオ 1〜3 のテストを commit し、`pytest tests/test_export.py` と CUJ のテストの実行のコマンドで、3 件の失敗を確かめる
+1. テストの commit — シナリオ 1〜3 のテストを commit し、`pytest tests/test_export.py` と CUJ のテストの実行のコマンドで、シナリオ 1・2 の失敗と、今の振る舞いを保つシナリオ 3 のパスを確かめる
 2. 実装 — Files の作業単位の順に実装する
 3. パスの確認 — 1 と同じコマンドで、3 件のパスを確かめる
 

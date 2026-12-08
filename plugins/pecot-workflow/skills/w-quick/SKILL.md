@@ -118,7 +118,7 @@ pecot-workflow の MCP サーバの resource `pecot-template://comment/plan` を
 
 承認を受けたら、カードの `Status` を `Todo` に戻す。承認が実装の開始の合図なので、同じターンのまま、計画の Verification の 3 段で main が実装する。
 
-1. テストの commit と失敗の確認 — 計画の Scenarios のシナリオを記述したテストを書き、実装より前に commit する。Verification のコマンドでテストを実行し、失敗を確かめる
+1. テストの commit と失敗の確認 — 計画の Scenarios のシナリオを記述したテストを書き、実装より前に commit する。Verification のコマンドでテストを実行し、失敗を確かめる。今の振る舞いを保つシナリオは、この時点でパスすることを確かめる
 2. 実装 — 計画の Files のとおりに実装する
 3. パスの確認 — 1 と同じコマンドでテストを実行し、パスを確かめる
 
