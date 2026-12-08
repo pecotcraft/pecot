@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 
 import { explains } from '../../../tests/_helpers/explains.js'
-import { step, stepSync } from '../../../tests/_helpers/step.js'
+import { givenStepSync, thenStepSync, whenStep, whenStepSync } from '../../../tests/_helpers/step.js'
 import type { DependabotAlert, DependabotFailure, DependabotResult, DependabotSource } from '../dependabot-source.js'
 import { DependabotAlertError, fetchDependabotAlertStatus } from '../dependabot.js'
 import type { DependabotAlertStatus } from '../dependabot.js'
@@ -91,8 +91,10 @@ async function messageForFailure(failure: DependabotFailure): Promise<string | u
 describe('DependabotAlertError', () => {
   it('DependabotAlertError は PecotError を継承する', async () => {
     await explains('Dependabot の alert の取得に失敗したときの例外 `DependabotAlertError` のテストです。`PecotError` を継承していることを確認します。')
-    stepSync('結果を比べる', () => {
-      expect(new DependabotAlertError('x')).toBeInstanceOf(PecotError)
+    const message = givenStepSync('例外のメッセージ x がある', () => 'x')
+    const error = whenStepSync('DependabotAlertError を作る', () => new DependabotAlertError(message))
+    thenStepSync('PecotError のインスタンスになる', () => {
+      expect(error).toBeInstanceOf(PecotError)
     })
   })
 })
@@ -100,19 +102,19 @@ describe('DependabotAlertError', () => {
 describe('open な alert がある', () => {
   it('open な alert が複数ある場合は、最も高い severity を critical として返し、有効かどうかの判定を呼ばない', async () => {
     await explains('Dependabot の alert の状況を取得する、`fetchDependabotAlertStatus` のテストです。severity が `low` や `critical` などの open な alert が複数ある場合に、最も高い `critical` を返すことを確認します。')
-    const fake = stepSync('`sourceWithSeverities` を呼ぶ', () => sourceWithSeverities('low', 'critical', 'high', 'medium'))
-
-    await step('結果を比べる', async () => {
-      expect(await fetchStatus(fake)).toStrictEqual({ enabled: true, openCount: 4, maxSeverity: 'critical', alertsUrl: URL, openAlerts: [{ number: 1, package: undefined, severity: 'low' }, { number: 1, package: undefined, severity: 'critical' }, { number: 1, package: undefined, severity: 'high' }, { number: 1, package: undefined, severity: 'medium' }] })
+    const fake = givenStepSync('severity が low・critical・high・medium の open な alert が 4 件ある取得元がある', () => sourceWithSeverities('low', 'critical', 'high', 'medium'))
+    const status = await whenStep('alert の状況を取得する', async () => await fetchStatus(fake))
+    thenStepSync('最も高い severity を critical として返し、有効かどうかの判定を呼ばない', () => {
+      expect(status).toStrictEqual({ enabled: true, openCount: 4, maxSeverity: 'critical', alertsUrl: URL, openAlerts: [{ number: 1, package: undefined, severity: 'low' }, { number: 1, package: undefined, severity: 'critical' }, { number: 1, package: undefined, severity: 'high' }, { number: 1, package: undefined, severity: 'medium' }] })
       expect(fake.enabledCalls).toStrictEqual([])
     })
   })
 
   it('未知の severity は、エラーにせず最も低い順位として扱う', async () => {
     await explains('Dependabot の alert の状況を取得する、`fetchDependabotAlertStatus` のテストです。`moderate` や `weird` のように定義にない severity を含む場合に、エラーにせず最も低い順位として扱うことを確認します。')
-    const status = await step('`fetchStatus` を呼ぶ', async () => await fetchStatus(sourceWithSeverities('moderate', 'medium', 'weird')))
-
-    stepSync('結果を比べる', () => {
+    const fake = givenStepSync('severity moderate・medium・weird の alert を持つ取得元がある', () => sourceWithSeverities('moderate', 'medium', 'weird'))
+    const status = await whenStep('alert の状況を取得する', async () => await fetchStatus(fake))
+    thenStepSync('エラーにせず、未知の severity を最も低い順位として扱う', () => {
       expect(status.openCount).toBe(3)
       expect(status.maxSeverity).toBe('medium')
     })
@@ -120,13 +122,9 @@ describe('open な alert がある', () => {
 
   it('severity が未知の値か欠落だけの場合は、先に現れた未知の値を最も高い severity とする', async () => {
     await explains('Dependabot の alert の状況を取得する、`fetchDependabotAlertStatus` のテストです。severity が未知の値、欠落、`null` だけの場合に、先に現れた未知の値（`moderate`）を最も高い severity として返すことを確認します。')
-    const { status } = await step('`fetchStatus` を呼ぶ', async () => {
-      const alerts = [alert('moderate'), { number: 2 }, alertWithNullSeverity()]
-      const status = await fetchStatus(fakeSource(ok(alerts)))
-      return { status }
-    })
-
-    stepSync('結果を比べる', () => {
+    const alerts = givenStepSync('severity が未知の値の alert と、欠落した alert と、null の alert がある', () => [alert('moderate'), { number: 2 }, alertWithNullSeverity()])
+    const status = await whenStep('alert の状況を取得する', async () => await fetchStatus(fakeSource(ok(alerts))))
+    thenStepSync('先に現れた未知の値を最も高い severity とする', () => {
       expect(status.openCount).toBe(3)
       expect(status.maxSeverity).toBe('moderate')
     })
@@ -134,28 +132,25 @@ describe('open な alert がある', () => {
 
   it('順位が同じ severity は、先に現れたものを最も高い severity とする', async () => {
     await explains('Dependabot の alert の状況を取得する、`fetchDependabotAlertStatus` のテストです。未知の値どうし、既知の値どうしのようにseverity の順位が同じ場合に、先に現れたものを最も高い severity として返すことを確認します。')
-    const unknown = await step('`fetchStatus` を呼ぶ', async () => await fetchStatus(sourceWithSeverities('weird', 'moderate')))
-
-    stepSync('結果を比べる', () => {
-      expect(unknown.maxSeverity).toBe('weird')
-    })
-
-    const known = await step('`fetchStatus` を呼ぶ', async () => await fetchStatus(sourceWithSeverities('high', 'high')))
-
-    stepSync('結果を比べる', () => {
-      expect(known.maxSeverity).toBe('high')
+    const sources = givenStepSync('未知の severity の alert 2 つの取得元と、同じ severity の alert 2 つの取得元がある', () => ({
+      unknown: sourceWithSeverities('weird', 'moderate'),
+      known: sourceWithSeverities('high', 'high'),
+    }))
+    const statuses = await whenStep('それぞれの alert の状況を取得する', async () => ({
+      unknown: await fetchStatus(sources.unknown),
+      known: await fetchStatus(sources.known),
+    }))
+    thenStepSync('どちらも先に現れたものを最も高い severity とする', () => {
+      expect(statuses.unknown.maxSeverity).toBe('weird')
+      expect(statuses.known.maxSeverity).toBe('high')
     })
   })
 
   it('security_vulnerability がオブジェクトでない alert は、severity の判定に含めない', async () => {
     await explains('Dependabot の alert の状況を取得する、`fetchDependabotAlertStatus` のテストです。`security_vulnerability` が文字列や配列などオブジェクトでない alert がある場合に、件数には数えるが severity の判定には含めないことを確認します。')
-    const { status } = await step('`fetchStatus` を呼ぶ', async () => {
-      const alerts = ['x', { security_vulnerability: 'y' }, [], alert('low')]
-      const status = await fetchStatus(fakeSource(ok(alerts)))
-      return { status }
-    })
-
-    stepSync('結果を比べる', () => {
+    const alerts = givenStepSync('security_vulnerability がオブジェクトでない alert と、severity が low の alert がある', () => ['x', { security_vulnerability: 'y' }, [], alert('low')])
+    const status = await whenStep('alert の状況を取得する', async () => await fetchStatus(fakeSource(ok(alerts))))
+    thenStepSync('件数には数え、severity の判定には含めない', () => {
       expect(status.openCount).toBe(4)
       expect(status.maxSeverity).toBe('low')
     })
@@ -163,18 +158,18 @@ describe('open な alert がある', () => {
 
   it('open な alert が 0 件の場合は、enabled を true、maxSeverity を未設定として返す', async () => {
     await explains('Dependabot の alert の状況を取得する、`fetchDependabotAlertStatus` のテストです。open な alert が 0 件の場合に、`enabled` が `true`、`maxSeverity` が未設定、`openAlerts` が空の状況を返すことを確認します。')
-    const status = await step('`fetchStatus` を呼ぶ', async () => await fetchStatus(fakeSource(ok([]))))
-
-    stepSync('結果を比べる', () => {
+    const fake = givenStepSync('open な alert が 0 件の取得元がある', () => fakeSource(ok([])))
+    const status = await whenStep('alert の状況を取得する', async () => await fetchStatus(fake))
+    thenStepSync('有効で、最も高い severity が未設定の状況を返す', () => {
       expect(status).toStrictEqual({ enabled: true, openCount: 0, maxSeverity: undefined, alertsUrl: URL, openAlerts: [] })
     })
   })
 
   it('alertsUrl を host・owner・repository から作成する', async () => {
     await explains('Dependabot の alert の状況を取得する、`fetchDependabotAlertStatus` のテストです。ホスト名・owner・リポジトリ名の場合に、`alertsUrl` が `https://<host>/<owner>/<repo>/security/dependabot` の形になることを確認します。')
-    const status = await step('`fetchDependabotAlertStatus` を呼ぶ', async () => await fetchDependabotAlertStatus(fakeSource(ok([])).source, 'ghe.example.com', 'org', 'proj'))
-
-    stepSync('結果を比べる', () => {
+    const fake = givenStepSync('open な alert が 0 件の取得元と、ホスト名 ghe.example.com と、owner org とリポジトリ proj がある', () => fakeSource(ok([])))
+    const status = await whenStep('alert の状況を取得する', async () => await fetchDependabotAlertStatus(fake.source, 'ghe.example.com', 'org', 'proj'))
+    thenStepSync('ホスト名・owner・リポジトリ名から作った URL を返す', () => {
       expect(status.alertsUrl).toBe('https://ghe.example.com/org/proj/security/dependabot')
     })
   })
@@ -183,13 +178,9 @@ describe('open な alert がある', () => {
 describe('一覧が 403', () => {
   it('alert の一覧が 403 で、vulnerability-alerts が 404 の場合は、無効として返す', async () => {
     await explains('Dependabot の alert の状況を取得する、`fetchDependabotAlertStatus` のテストです。alert の一覧の取得が 403 で、続けて呼ぶ有効かどうかの判定が「無効」を返す場合に、`enabled` が `false` の状況を返すことを確認します。')
-    const { fake, status } = await step('`fetchStatus` を呼ぶ', async () => {
-      const fake = fakeSource(FORBIDDEN_RESULT, { kind: 'ok', value: false })
-      const status = await fetchStatus(fake)
-      return { fake, status }
-    })
-
-    stepSync('結果を比べる', () => {
+    const fake = givenStepSync('一覧の取得が 403 で、有効かどうかの判定が無効を返す取得元がある', () => fakeSource(FORBIDDEN_RESULT, { kind: 'ok', value: false }))
+    const status = await whenStep('alert の状況を取得する', async () => await fetchStatus(fake))
+    thenStepSync('無効の状況を返し、有効かどうかの判定を 1 回呼ぶ', () => {
       expect(status).toStrictEqual({ enabled: false, openCount: 0, maxSeverity: undefined, alertsUrl: URL, openAlerts: [] })
       expect(fake.enabledCalls).toStrictEqual([['owner', 'repo']])
     })
@@ -197,9 +188,9 @@ describe('一覧が 403', () => {
 
   it('Dependabot が有効なのに一覧が取得できない場合は、権限不足の可能性を示すエラーにする', async () => {
     await explains('Dependabot の alert の状況を取得する、`fetchDependabotAlertStatus` のテストです。一覧の取得が 403 で、有効かどうかの判定が「有効」を返す場合に、権限が不足している可能性を示すメッセージで `DependabotAlertError` の例外が発生することを確認します。')
-    const error = await step('`fetchError` を呼ぶ', async () => await fetchError(fakeSource(FORBIDDEN_RESULT, { kind: 'ok', value: true })))
-
-    stepSync('結果を比べる', () => {
+    const fake = givenStepSync('一覧の取得が 403 で、有効かどうかの判定が有効を返す取得元がある', () => fakeSource(FORBIDDEN_RESULT, { kind: 'ok', value: true }))
+    const error = await whenStep('alert の状況を取得して、発生した例外を受ける', async () => await fetchError(fake))
+    thenStepSync('権限が不足している可能性を示すメッセージで DependabotAlertError が発生する', () => {
       expect(error).toBeInstanceOf(DependabotAlertError)
       expect(error).toHaveProperty('message', 'owner/repo: Dependabot alerts are enabled but the list cannot be fetched (permission may be missing)')
     })
@@ -207,48 +198,42 @@ describe('一覧が 403', () => {
 
   it('有効かどうかの判定が失敗した場合は、応答本文の message を添えたエラーにする', async () => {
     await explains('Dependabot の alert の状況を取得する、`fetchDependabotAlertStatus` のテストです。一覧の取得が 403 で、有効かどうかの判定が失敗した場合に、応答本文の `message` を末尾に添えたメッセージで例外が発生することを確認します。')
-    const { error } = await step('`fetchError` を呼ぶ', async () => {
+    const fake = givenStepSync('一覧の取得が 403 で、有効かどうかの判定が本文に message を持つ失敗を返す取得元がある', () => {
       const failure: DependabotFailure = { message: 'GitHub API error: 500', statusCode: 500, responseBody: '{"message":"boom"}' }
-      const error = await fetchError(fakeSource(FORBIDDEN_RESULT, { kind: 'failure', failure }))
-      return { error }
+      return fakeSource(FORBIDDEN_RESULT, { kind: 'failure', failure })
     })
-
-    stepSync('結果を比べる', () => {
+    const error = await whenStep('alert の状況を取得して、発生した例外を受ける', async () => await fetchError(fake))
+    thenStepSync('応答本文の message を末尾に添えたメッセージで例外が発生する', () => {
       expect(error).toHaveProperty('message', 'owner/repo: GitHub API error: 500 boom')
     })
   })
 
   it('有効かどうかの判定も 403 の場合は、API のエラーとして例外にする', async () => {
     await explains('Dependabot の alert の状況を取得する、`fetchDependabotAlertStatus` のテストです。一覧の取得も有効かどうかの判定も 403 の場合に、判定の失敗の文と応答本文の `message` をつないだメッセージで例外が発生することを確認します。')
-    const { error } = await step('`fetchError` を呼ぶ', async () => {
+    const fake = givenStepSync('一覧の取得も有効かどうかの判定も 403 を返す取得元がある', () => {
       const failure: DependabotFailure = { ...FORBIDDEN, responseBody: '{"message":"Resource not accessible"}' }
-      const error = await fetchError(fakeSource(FORBIDDEN_RESULT, { kind: 'forbidden', failure }))
-      return { error }
+      return fakeSource(FORBIDDEN_RESULT, { kind: 'forbidden', failure })
     })
-
-    stepSync('結果を比べる', () => {
+    const error = await whenStep('alert の状況を取得して、発生した例外を受ける', async () => await fetchError(fake))
+    thenStepSync('判定の失敗の文と応答本文の message をつないだメッセージで例外が発生する', () => {
       expect(error).toHaveProperty('message', 'owner/repo: access denied Resource not accessible')
     })
   })
 
   it('有効かどうかの判定がレート制限の場合は、エラーにする', async () => {
     await explains('Dependabot の alert の状況を取得する、`fetchDependabotAlertStatus` のテストです。一覧の取得が 403 で、有効かどうかの判定がレート制限だった場合に、レート制限を示すメッセージで例外が発生することを確認します。')
-    const error = await step('`fetchError` を呼ぶ', async () => await fetchError(fakeSource(FORBIDDEN_RESULT, { kind: 'rateLimited', failure: RATE_LIMITED })))
-
-    stepSync('結果を比べる', () => {
+    const fake = givenStepSync('一覧の取得が 403 で、有効かどうかの判定がレート制限を返す取得元がある', () => fakeSource(FORBIDDEN_RESULT, { kind: 'rateLimited', failure: RATE_LIMITED }))
+    const error = await whenStep('alert の状況を取得して、発生した例外を受ける', async () => await fetchError(fake))
+    thenStepSync('レート制限を示すメッセージで例外が発生する', () => {
       expect(error).toHaveProperty('message', 'owner/repo: API rate limit reached')
     })
   })
 
   it('一覧の取得がレート制限の場合は、有効かどうかの判定を呼ばず、エラーとして扱う', async () => {
     await explains('Dependabot の alert の状況を取得する、`fetchDependabotAlertStatus` のテストです。一覧の取得がレート制限だった場合に、無効や権限不足の分類をせず、有効かどうかの判定も呼ばず、`rate limit` を含むメッセージで例外が発生することを確認します。')
-    const { fake, error } = await step('`fetchError` を呼ぶ', async () => {
-      const fake = fakeSource({ kind: 'rateLimited', failure: RATE_LIMITED })
-      const error = await fetchError(fake)
-      return { fake, error }
-    })
-
-    stepSync('結果を比べる', () => {
+    const fake = givenStepSync('一覧の取得がレート制限を返す取得元がある', () => fakeSource({ kind: 'rateLimited', failure: RATE_LIMITED }))
+    const error = await whenStep('alert の状況を取得して、発生した例外を受ける', async () => await fetchError(fake))
+    thenStepSync('有効かどうかの判定を呼ばず、rate limit を含むメッセージで例外が発生する', () => {
       expect(error).toBeInstanceOf(DependabotAlertError)
       expect(error).toHaveProperty('message', expect.stringContaining('rate limit'))
       expect(fake.enabledCalls).toStrictEqual([])
@@ -257,9 +242,9 @@ describe('一覧が 403', () => {
 
   it('有効かどうかの判定で通信に失敗した場合は、通信の失敗を示すエラーにする', async () => {
     await explains('Dependabot の alert の状況を取得する、`fetchDependabotAlertStatus` のテストです。一覧の取得が 403 で、有効かどうかの判定で通信が失敗した場合に、`request failed:` と原因を並べたメッセージの例外が発生することを確認します。')
-    const error = await step('`fetchError` を呼ぶ', async () => await fetchError(fakeSource(FORBIDDEN_RESULT, { kind: 'network', message: 'down' })))
-
-    stepSync('結果を比べる', () => {
+    const fake = givenStepSync('一覧の取得で 403 を返し、有効性の判定で通信に失敗する取得元がある', () => fakeSource(FORBIDDEN_RESULT, { kind: 'network', message: 'down' }))
+    const error = await whenStep('alert の状況を取得して、発生した例外を受ける', async () => await fetchError(fake))
+    thenStepSync('通信の失敗を示すメッセージで例外が発生する', () => {
       expect(error).toHaveProperty('message', 'owner/repo: request failed: down')
     })
   })
@@ -268,19 +253,15 @@ describe('一覧が 403', () => {
 describe('openAlerts', () => {
   it('openAlerts には、番号が整数の alert の番号・パッケージ名・severity を含める', async () => {
     await explains('Dependabot の alert の状況を取得する、`fetchDependabotAlertStatus` のテストです。番号が整数でない alert を除き、整数の alert から番号・パッケージ名・severity を `openAlerts` に含めることを確認します。')
-    const { status } = await step('`fetchStatus` を呼ぶ', async () => {
-      const alerts = [
-        { number: 3, dependency: { package: { name: 'lodash' } }, security_vulnerability: { severity: 'high' } },
-        { number: 4 },
-        { number: 'x', dependency: { package: { name: 'skip' } } },
-        { number: 1.5 },
-        { number: 5, dependency: { package: { name: 1 } }, security_vulnerability: { severity: 7 } },
-      ]
-      const status = await fetchStatus(fakeSource(ok(alerts)))
-      return { status }
-    })
-
-    stepSync('結果を比べる', () => {
+    const alerts = givenStepSync('整数の番号の alert と、整数でない番号の alert がある', () => [
+      { number: 3, dependency: { package: { name: 'lodash' } }, security_vulnerability: { severity: 'high' } },
+      { number: 4 },
+      { number: 'x', dependency: { package: { name: 'skip' } } },
+      { number: 1.5 },
+      { number: 5, dependency: { package: { name: 1 } }, security_vulnerability: { severity: 7 } },
+    ])
+    const status = await whenStep('alert の状況を取得する', async () => await fetchStatus(fakeSource(ok(alerts))))
+    thenStepSync('整数の alert の番号・パッケージ名・severity を含める', () => {
       expect(status.openCount).toBe(5)
       expect(status.openAlerts).toStrictEqual([
         { number: 3, package: 'lodash', severity: 'high' },
@@ -294,42 +275,46 @@ describe('openAlerts', () => {
 describe('エラー', () => {
   it('応答本文に errors の message がある場合は、それも添えたエラーにする', async () => {
     await explains('Dependabot の alert の状況を取得する、`fetchDependabotAlertStatus` のテストです。失敗の応答本文が JSON で、`message` に加えて `errors` の各 `message` を持つ場合に、それらを順につないだメッセージで例外が発生することを確認します。')
-    const body = stepSync('入力を用意する', () => '{"message":"Validation Failed","errors":[{"message":"detail"}]}')
-
-    await step('結果を比べる', async () => {
-      expect(await messageForFailure({ message: 'GitHub API error: 422', statusCode: 422, responseBody: body })).toBe('owner/repo: GitHub API error: 422 Validation Failed detail')
+    const body = givenStepSync('message と errors の message を持つ JSON の応答本文がある', () => '{"message":"Validation Failed","errors":[{"message":"detail"}]}')
+    const message = await whenStep('失敗から作ったエラーのメッセージを受ける', async () => await messageForFailure({ message: 'GitHub API error: 422', statusCode: 422, responseBody: body }))
+    thenStepSync('message と errors の各 message を順につないだメッセージで例外が発生する', () => {
+      expect(message).toBe('owner/repo: GitHub API error: 422 Validation Failed detail')
     })
   })
 
   it('応答本文が JSON の場合は、message だけを添えたエラーにする', async () => {
     await explains('Dependabot の alert の状況を取得する、`fetchDependabotAlertStatus` のテストです。失敗の応答本文が JSON の場合に、`documentation_url` などの項目は添えず、`message` だけを添えたメッセージで例外が発生することを確認します。')
-    const body = stepSync('入力を用意する', () => '{"message":"Server Error","documentation_url":"https://docs"}')
-
-    await step('結果を比べる', async () => {
-      expect(await messageForFailure({ message: 'GitHub API error: 500', statusCode: 500, responseBody: body })).toBe('owner/repo: GitHub API error: 500 Server Error')
+    const body = givenStepSync('message と documentation_url を持つ JSON の応答本文がある', () => '{"message":"Server Error","documentation_url":"https://docs"}')
+    const message = await whenStep('失敗から作ったエラーのメッセージを受ける', async () => await messageForFailure({ message: 'GitHub API error: 500', statusCode: 500, responseBody: body }))
+    thenStepSync('message だけを添えたメッセージで例外が発生する', () => {
+      expect(message).toBe('owner/repo: GitHub API error: 500 Server Error')
     })
   })
 
   it('応答本文の message は、前後の空白を除いて添える', async () => {
     await explains('Dependabot の alert の状況を取得する、`fetchDependabotAlertStatus` のテストです。応答本文の `message` の前後に空白や改行がある場合に、それらを除いた文字列を添えたメッセージで例外が発生することを確認します。')
-    await step('`messageForFailure` を呼び、結果を比べる', async () => {
-      expect(await messageForFailure({ message: 'm', statusCode: 500, responseBody: '{"message":"  x \\n"}' })).toBe('owner/repo: m x')
+    const failure = givenStepSync('message の前後に空白と改行がある JSON の応答本文の失敗がある', (): DependabotFailure => ({ message: 'm', statusCode: 500, responseBody: '{"message":"  x \\n"}' }))
+    const message = await whenStep('失敗から作ったエラーのメッセージを受ける', async () => await messageForFailure(failure))
+    thenStepSync('空白を除いた message を添えたメッセージで例外が発生する', () => {
+      expect(message).toBe('owner/repo: m x')
     })
   })
 
   it('応答本文が HTML の場合は、本文を添えず、エラーにする', async () => {
     await explains('Dependabot の alert の状況を取得する、`fetchDependabotAlertStatus` のテストです。失敗の応答本文が HTML の場合に、本文を添えず、失敗の文だけのメッセージで例外が発生することを確認します。')
-    const failure: DependabotFailure = stepSync('入力を用意する', () => ({ message: 'GitHub API error: 502', statusCode: 502, responseBody: '<html><body>Bad Gateway</body></html>' }))
-
-    await step('結果を比べる', async () => {
-      expect(await messageForFailure(failure)).toBe('owner/repo: GitHub API error: 502')
+    const failure = givenStepSync('応答本文が HTML の失敗がある', (): DependabotFailure => ({ message: 'GitHub API error: 502', statusCode: 502, responseBody: '<html><body>Bad Gateway</body></html>' }))
+    const message = await whenStep('失敗から作ったエラーのメッセージを受ける', async () => await messageForFailure(failure))
+    thenStepSync('本文を添えず、失敗の文だけのメッセージで例外が発生する', () => {
+      expect(message).toBe('owner/repo: GitHub API error: 502')
     })
   })
 
   it('応答本文が存在しない場合は、本文を添えず、エラーにする', async () => {
     await explains('Dependabot の alert の状況を取得する、`fetchDependabotAlertStatus` のテストです。失敗の応答に本文が存在しない場合に、失敗の文だけのメッセージで例外が発生することを確認します。')
-    await step('`messageForFailure` を呼び、結果を比べる', async () => {
-      expect(await messageForFailure({ message: 'リソースが見つかりません', statusCode: 404, responseBody: undefined })).toBe('owner/repo: リソースが見つかりません')
+    const failure = givenStepSync('応答本文を持たない失敗がある', (): DependabotFailure => ({ message: 'リソースが見つかりません', statusCode: 404, responseBody: undefined }))
+    const message = await whenStep('失敗から作ったエラーのメッセージを受ける', async () => await messageForFailure(failure))
+    thenStepSync('本文を添えず、失敗の文だけのメッセージで例外が発生する', () => {
+      expect(message).toBe('owner/repo: リソースが見つかりません')
     })
   })
 
@@ -342,16 +327,18 @@ describe('エラー', () => {
     ['空文字列', ''],
   ])('応答本文が「%s」の場合は、本文を添えず、エラーにする', async (_name, body) => {
     await explains(`Dependabot の alert の状況を取得する、\`fetchDependabotAlertStatus\` のテストです。失敗の応答本文が「${_name}」の場合に、本文を添えず、失敗の文だけのメッセージで例外が発生することを確認します。`)
-    await step('`messageForFailure` を呼び、結果を比べる', async () => {
-      expect(await messageForFailure({ message: 'm', statusCode: 500, responseBody: body })).toBe('owner/repo: m')
+    const failure = givenStepSync(`応答本文が「${_name}」の失敗がある`, (): DependabotFailure => ({ message: 'm', statusCode: 500, responseBody: body }))
+    const message = await whenStep('失敗から作ったエラーのメッセージを受ける', async () => await messageForFailure(failure))
+    thenStepSync('本文を添えず、失敗の文だけのメッセージで例外が発生する', () => {
+      expect(message).toBe('owner/repo: m')
     })
   })
 
   it('一覧の取得で通信に失敗した場合は、通信の失敗を示すエラーにする', async () => {
     await explains('Dependabot の alert の状況を取得する、`fetchDependabotAlertStatus` のテストです。一覧の取得で通信が失敗した場合に、`request failed:` と原因を並べたメッセージの `DependabotAlertError` が発生することを確認します。')
-    const error = await step('`fetchError` を呼ぶ', async () => await fetchError(fakeSource({ kind: 'network', message: 'connection refused' })))
-
-    stepSync('結果を比べる', () => {
+    const fake = givenStepSync('通信に失敗する一覧の取得元がある', () => fakeSource({ kind: 'network', message: 'connection refused' }))
+    const error = await whenStep('alert の状況を取得して、発生した例外を受ける', async () => await fetchError(fake))
+    thenStepSync('通信の失敗を示すメッセージで DependabotAlertError が発生する', () => {
       expect(error).toBeInstanceOf(DependabotAlertError)
       expect(error).toHaveProperty('message', 'owner/repo: request failed: connection refused')
     })

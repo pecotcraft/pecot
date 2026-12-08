@@ -172,15 +172,18 @@ def test_writes_the_report_to_a_temporary_directory_and_removes_it(tmp_path: Pat
 
 
 def _scenario_gate(tmp_path: Path, results: Path) -> subprocess.CompletedProcess[str]:
-    """SCENARIO_PROJECTS に alpha を加えた step-gate.mjs の写しで、allure quality-gate を動かす。"""
-    with allure.step("一覧に alpha を加えた step-gate.mjs の写しを用意する"):
+    """SCENARIO_PROJECTS を alpha だけにした step-gate.mjs の写しで、allure quality-gate を動かす。"""
+    with allure.step("一覧を alpha だけにした step-gate.mjs の写しを用意する"):
         gate = tmp_path / "gate"
         gate.mkdir()
         source = (_REPO / ".githooks/scripts/test_report/step-gate.mjs").read_text("utf-8")
-        assert "new Set([])" in source
-        (gate / "step-gate.mjs").write_text(
-            source.replace("new Set([])", 'new Set(["alpha"])'), "utf-8"
+        replaced, count = re.subn(
+            r"const SCENARIO_PROJECTS = new Set\(\[[^\]]*\]\);",
+            'const SCENARIO_PROJECTS = new Set(["alpha"]);',
+            source,
         )
+        assert count == 1
+        (gate / "step-gate.mjs").write_text(replaced, "utf-8")
         (gate / "node_modules").symlink_to(_REPO / "node_modules")
         (tmp_path / "out").mkdir()
     with allure.step("写しの設定で allure quality-gate を動かす"):
@@ -212,14 +215,20 @@ def _scenario_result(
     )
 
 
-@allure.title("一覧が空の今の gate は、Given・When・Then の step が無いテストでも成功で終わる")
-def test_scenario_rule_checks_no_project_while_the_list_is_empty(tmp_path: Path) -> None:
-    """`step-gate.mjs` の Given・When・Then の規則の対象の一覧が空の場合のテストです。名前の付いた step はあるが Given・When・Then の step が無いテストを渡しても、gate が終了コード 0 で終わることを確認します。"""
-    with allure.step("Given・When・Then の無い、名前の付いた step だけの結果を書く"):
-        _write(tmp_path / "results", _scenario_result("1", "a", "alpha", "CLI を動かす"))
+@allure.title(
+    "今の gate は、workflow-core の passed のテストに Then の step が無いと、失敗で終わる"
+)
+def test_scenario_rule_checks_workflow_core(tmp_path: Path) -> None:
+    """`step-gate.mjs` の Given・When・Then の規則の対象の一覧に、`workflow-core` が含まれることのテストです。`workflow-core` の passed のテストに Then の step が無い結果を渡した場合に、gate が失敗の終了コードで終わり、欠けた種類を出力することを確認します。"""
+    with allure.step("workflow-core の、Then の無い結果を書く"):
+        _write(
+            tmp_path / "results",
+            _scenario_result("1", "a", "workflow-core", "Given: a", "When: b"),
+        )
     done = _gate(tmp_path / "results", tmp_path)
-    with allure.step("終了コードを確かめる"):
-        assert done.returncode == 0, done.stdout + done.stderr
+    with allure.step("終了コードと、欠けた種類を確かめる"):
+        assert done.returncode != 0
+        assert "missing Then" in re.sub(r"\x1b\[[0-9;]*m", "", done.stderr)
 
 
 @allure.title(

@@ -26,7 +26,7 @@ import {
   resolveCommit,
 } from '../git.js'
 import { explains } from '../../../tests/_helpers/explains.js'
-import { step, stepSync } from '../../../tests/_helpers/step.js'
+import { givenStep, givenStepSync, outcomeOf, replay, replayAsync, settledOf, thenStep, thenStepSync, whenStep, whenStepSync } from '../../../tests/_helpers/step.js'
 
 useIsolatedEnvironment()
 
@@ -160,12 +160,12 @@ function createConflictingStack(): Stack {
 describe('rebaseOnto', () => {
   it('親ブランチにコミットを追加すると、子ブランチを記録した位置から親ブランチの新しい先頭へスタックし直す', async () => {
     await explains('子ブランチを親ブランチの上に載せ直す `rebaseOnto` のテストです。親ブランチにコミットを追加した場合に、`done` を返し、子ブランチの 2 つのコミットが親ブランチの新しい先頭の上に載ることを確認します。')
-    const { stack, newLower } = stepSync('親ブランチにコミットを追加したスタックを用意する', () => {
+    const { stack, newLower } = givenStepSync('親ブランチにコミットを追加したスタックがある', () => {
       const created = createStack()
       return { stack: created, newLower: commitFile(created.lower, 'lower2.txt', 'l2\n', 'L2') }
     })
-    const outcome = stepSync('子ブランチをスタックし直す', () => rebaseOnto(stack.upper, 'lower', stack.recordedBase))
-    stepSync('スタックし直した結果を比べる', () => {
+    const outcome = whenStepSync('子ブランチをスタックし直す', () => rebaseOnto(stack.upper, 'lower', stack.recordedBase))
+    thenStepSync('done を返し、子ブランチの 2 つのコミットが親ブランチの新しい先頭の上に載る', () => {
       expect(outcome).toBe('done')
       expect(sha(stack.upper, 'HEAD~2')).toBe(newLower)
       expect(subjects(stack.upper, 'lower..HEAD')).toEqual(['U2', 'U1'])
@@ -174,17 +174,17 @@ describe('rebaseOnto', () => {
 
   it('親ブランチを squash で開発ブランチに統合した後は、子ブランチを開発ブランチの上に載せ、親ブランチのコミットを除外する', async () => {
     await explains('`rebaseOnto` のテストです。親ブランチを squash で開発ブランチへ統合した場合に、子ブランチのコミットだけを `origin/main` の上に載せ、親ブランチのコミットは含めないことを確認します。')
-    const stack = stepSync('親ブランチを squash で統合したスタックを用意する', () => {
+    const stack = givenStepSync('親ブランチを squash で統合したスタックがある', () => {
       const created = createStack()
       squashLowerIntoMain(created)
       return created
     })
-    const fetched = await step('remote から取得する', async () => await fetchRemote(stack.upper, 'origin'))
-    await step('取得の成功を確かめる', () => {
+    const fetched = await givenStep('remote から取得する', async () => await fetchRemote(stack.upper, 'origin'))
+    await givenStep('取得に成功している', () => {
       expect(fetched).toMatchObject({ succeeded: true })
     })
-    const outcome = stepSync('子ブランチをスタックし直す', () => rebaseOnto(stack.upper, 'origin/main', stack.recordedBase))
-    stepSync('スタックし直した結果を比べる', () => {
+    const outcome = whenStepSync('子ブランチをスタックし直す', () => rebaseOnto(stack.upper, 'origin/main', stack.recordedBase))
+    thenStepSync('done を返し、子ブランチのコミットだけが origin/main の上に載り、親ブランチのコミットは含まれない', () => {
       expect(outcome).toBe('done')
       expect(sha(stack.upper, 'HEAD~2')).toBe(sha(stack.upper, 'origin/main'))
       expect(subjects(stack.upper, 'origin/main..HEAD')).toEqual(['U2', 'U1'])
@@ -194,15 +194,15 @@ describe('rebaseOnto', () => {
 
   it('親ブランチの作業ディレクトリの未コミットの変更とブランチの位置を、変更しない', async () => {
     await explains('`rebaseOnto` のテストです。親ブランチの作業ディレクトリに未コミットの変更と未追跡のファイルがある場合に、スタックし直した後も、その状態とブランチの位置が変わらないことを確認します。')
-    const { stack, statusBefore, lowerBefore } = stepSync('未コミットの変更がある親ブランチのスタックを用意する', () => {
+    const { stack, statusBefore, lowerBefore } = givenStepSync('未コミットの変更がある親ブランチのスタックがある', () => {
       const created = createStack()
       commitFile(created.lower, 'lower2.txt', 'l2\n', 'L2')
       writeFileSync(path.join(created.lower, 'lower.txt'), 'edited\n')
       writeFileSync(path.join(created.lower, 'untracked.txt'), 'u\n')
       return { stack: created, statusBefore: gitForTest(created.lower, ['status', '--porcelain']), lowerBefore: sha(created.lower, 'lower') }
     })
-    const outcome = stepSync('子ブランチをスタックし直す', () => rebaseOnto(stack.upper, 'lower', stack.recordedBase))
-    stepSync('親ブランチが変わっていないことを確かめる', () => {
+    const outcome = whenStepSync('子ブランチをスタックし直す', () => rebaseOnto(stack.upper, 'lower', stack.recordedBase))
+    thenStepSync('done を返し、親ブランチの未コミットの変更とブランチの位置が変わらない', () => {
       expect(outcome).toBe('done')
       expect(gitForTest(stack.lower, ['status', '--porcelain'])).toBe(statusBefore)
       expect(sha(stack.lower, 'lower')).toBe(lowerBefore)
@@ -212,7 +212,7 @@ describe('rebaseOnto', () => {
 
   it('rebase.updateRefs を true に設定していても、範囲内の別のローカルブランチを更新しない', async () => {
     await explains('`rebaseOnto` のテストです。`rebase.updateRefs` を `true` に設定し、範囲内のコミットを指す別のブランチ（`marker`）がある場合に、スタックし直した後も `marker` の位置が変わらないことを確認します。')
-    const { stack, markerBefore } = stepSync('marker ブランチと updateRefs を設定したスタックを用意する', () => {
+    const { stack, markerBefore } = givenStepSync('marker ブランチと updateRefs を設定したスタックがある', () => {
       const created = createStack()
       gitForTest(created.upper, ['config', 'rebase.updateRefs', 'true'])
       gitForTest(created.upper, ['branch', 'marker', 'HEAD~1'])
@@ -220,8 +220,8 @@ describe('rebaseOnto', () => {
       commitFile(created.lower, 'lower2.txt', 'l2\n', 'L2')
       return { stack: created, markerBefore: before }
     })
-    const outcome = stepSync('子ブランチをスタックし直す', () => rebaseOnto(stack.upper, 'lower', stack.recordedBase))
-    stepSync('marker の位置が変わらないことを確かめる', () => {
+    const outcome = whenStepSync('子ブランチをスタックし直す', () => rebaseOnto(stack.upper, 'lower', stack.recordedBase))
+    thenStepSync('done を返し、marker の位置が変わらず、子ブランチが親ブランチの上に載る', () => {
       expect(outcome).toBe('done')
       expect(sha(stack.upper, 'marker')).toBe(markerBefore)
       expect(sha(stack.upper, 'HEAD~2')).toBe(sha(stack.upper, 'lower'))
@@ -230,38 +230,46 @@ describe('rebaseOnto', () => {
 
   it('衝突すると conflict を返し、conflictedFiles が衝突したファイルを返す', async () => {
     await explains('`rebaseOnto` と `conflictedFiles` のテストです。子ブランチと親ブランチが同じ行を変更している場合に、`rebaseOnto` が `conflict` を返し、`conflictedFiles` が `base.txt` を返すことを確認します。')
-    const stack = stepSync('衝突するスタックを用意する', () => createConflictingStack())
-    const outcome = stepSync('子ブランチをスタックし直す', () => rebaseOnto(stack.upper, 'lower', stack.recordedBase))
-    const files = stepSync('衝突したファイルを求める', () => conflictedFiles(stack.upper))
-    stepSync('結果を比べる', () => {
-      expect(outcome).toBe('conflict')
-      expect(files).toEqual(['base.txt'])
+    const stack = givenStepSync('衝突するスタックがある', () => createConflictingStack())
+    const result = whenStepSync('子ブランチをスタックし直し、衝突したファイルを求める', () => ({
+      outcome: rebaseOnto(stack.upper, 'lower', stack.recordedBase),
+      files: conflictedFiles(stack.upper),
+    }))
+    thenStepSync('衝突を返し、衝突したファイルが base.txt だけになる', () => {
+      expect(result.outcome).toBe('conflict')
+      expect(result.files).toEqual(['base.txt'])
     })
   })
 
   it('衝突以外で失敗すると、GitCommandError を発生させる', async () => {
     await explains('`rebaseOnto` のテストです。存在しないブランチを指定するなど、衝突以外の原因で失敗した場合に、`GitCommandError` が発生し、スタックし直しが途中で残らないことを確認します。')
-    const stack = stepSync('スタックを用意する', () => createStack())
-    stepSync('エラーの種類を確かめる', () => {
-      expect(() => rebaseOnto(stack.upper, 'no-such-branch', stack.recordedBase)).toThrow(GitCommandError)
-    })
-    stepSync('スタックし直しが残っていないことを確かめる', () => {
-      expect(isRebaseInProgress(stack.upper)).toBe(false)
+    const stack = givenStepSync('スタックがある', () => createStack())
+    const result = whenStepSync('存在しないブランチへスタックし直す', () => ({
+      outcome: outcomeOf(() => rebaseOnto(stack.upper, 'no-such-branch', stack.recordedBase)),
+      isInProgress: isRebaseInProgress(stack.upper),
+    }))
+    thenStepSync('GitCommandError が発生し、スタックし直しが残らない', () => {
+      expect(() => {
+        replay(result.outcome)
+      }).toThrow(GitCommandError)
+      expect(result.isInProgress).toBe(false)
     })
   })
 
   it('既にスタックし直しの途中の場合は、衝突とは扱わず GitCommandError を発生させる', async () => {
     await explains('`rebaseOnto` のテストです。衝突でスタックし直しが途中で止まっている状態で再度実行した場合に、`conflict` ではなく `GitCommandError` が発生し、途中の状態が残ることを確認します。')
-    const stack = stepSync('衝突するスタックを用意する', () => createConflictingStack())
-    const first = stepSync('子ブランチをスタックし直して衝突させる', () => rebaseOnto(stack.upper, 'lower', stack.recordedBase))
-    stepSync('衝突を確かめる', () => {
-      expect(first).toBe('conflict')
-    })
-    stepSync('途中の状態でもう一度スタックし直す', () => {
-      expect(() => rebaseOnto(stack.upper, 'lower', stack.recordedBase)).toThrow(GitCommandError)
-    })
-    stepSync('スタックし直しが途中のまま残ることを確かめる', () => {
-      expect(isRebaseInProgress(stack.upper)).toBe(true)
+    const stack = givenStepSync('衝突するスタックがある', () => createConflictingStack())
+    const result = whenStepSync('衝突させた後、途中の状態でもう一度スタックし直す', () => ({
+      first: rebaseOnto(stack.upper, 'lower', stack.recordedBase),
+      second: outcomeOf(() => rebaseOnto(stack.upper, 'lower', stack.recordedBase)),
+      isInProgress: isRebaseInProgress(stack.upper),
+    }))
+    thenStepSync('最初は衝突し、2 回目は GitCommandError になり、途中のまま残る', () => {
+      expect(result.first).toBe('conflict')
+      expect(() => {
+        replay(result.second)
+      }).toThrow(GitCommandError)
+      expect(result.isInProgress).toBe(true)
     })
   })
 })
@@ -269,16 +277,16 @@ describe('rebaseOnto', () => {
 describe('abortRebase と continueRebase', () => {
   it('衝突の後に abortRebase を呼ぶと、スタックし直す前の位置に戻る', async () => {
     await explains('`abortRebase` のテストです。衝突で止まったスタックし直しを中止した場合に、子ブランチの先頭がスタックし直す前の位置に戻り、ブランチ `upper` に戻ることを確認します。')
-    const { stack, before } = stepSync('衝突で止まったスタックを用意する', () => {
+    const { stack, before } = givenStepSync('衝突で止まったスタックがある', () => {
       const created = createConflictingStack()
       const head = sha(created.upper, 'HEAD')
       expect(rebaseOnto(created.upper, 'lower', created.recordedBase)).toBe('conflict')
       return { stack: created, before: head }
     })
-    stepSync('スタックし直しを中止する', () => {
+    whenStepSync('スタックし直しを中止する', () => {
       abortRebase(stack.upper)
     })
-    stepSync('元の位置とブランチに戻ったことを確かめる', () => {
+    thenStepSync('先頭が元の SHA に戻り、ブランチが upper に戻る', () => {
       expect(sha(stack.upper, 'HEAD')).toBe(before)
       expect(gitForTest(stack.upper, ['rev-parse', '--abbrev-ref', 'HEAD']).trim()).toBe('upper')
     })
@@ -286,13 +294,13 @@ describe('abortRebase と continueRebase', () => {
 
   it('衝突を解決せずに continueRebase を呼ぶと、conflict を返す', async () => {
     await explains('`continueRebase` のテストです。衝突を解決せずに続行した場合は、`conflict` を返し、スタックし直しが途中の状態のまま残ることを確認します。')
-    const stack = stepSync('衝突で止まったスタックを用意する', () => {
+    const stack = givenStepSync('衝突で止まったスタックがある', () => {
       const created = createConflictingStack()
       rebaseOnto(created.upper, 'lower', created.recordedBase)
       return created
     })
-    const outcome = stepSync('スタックし直しを続行する', () => continueRebase(stack.upper))
-    stepSync('結果を比べる', () => {
+    const outcome = whenStepSync('スタックし直しを続行する', () => continueRebase(stack.upper))
+    thenStepSync('conflict を返し、スタックし直しが途中のまま残る', () => {
       expect(outcome).toBe('conflict')
       expect(isRebaseInProgress(stack.upper)).toBe(true)
     })
@@ -300,7 +308,7 @@ describe('abortRebase と continueRebase', () => {
 
   it('衝突を解決して continueRebase を呼ぶと、エディタを開かずに done を返す', async () => {
     await explains('`continueRebase` のテストです。衝突を解決してファイルを追加した後に続行した場合は、エディタを開かずに `done` を返し、スタックし直しを完了することを確認します。')
-    const stack = stepSync('衝突を解決したスタックを用意する', () => {
+    const stack = givenStepSync('衝突を解決したスタックがある', () => {
       const created = createConflictingStack()
       rebaseOnto(created.upper, 'lower', created.recordedBase)
       writeFileSync(path.join(created.upper, 'base.txt'), 'resolved\n')
@@ -308,8 +316,8 @@ describe('abortRebase と continueRebase', () => {
       setEnvironment({ GIT_EDITOR: 'false' })
       return created
     })
-    const outcome = stepSync('スタックし直しを続行する', () => continueRebase(stack.upper))
-    stepSync('完了した結果を比べる', () => {
+    const outcome = whenStepSync('スタックし直しを続行する', () => continueRebase(stack.upper))
+    thenStepSync('done を返し、3 つのコミットが親ブランチの上に載り、スタックし直しが終わる', () => {
       expect(outcome).toBe('done')
       expect(sha(stack.upper, 'HEAD~3')).toBe(sha(stack.upper, 'lower'))
       expect(subjects(stack.upper, 'lower..HEAD')).toEqual(['U3 edits base', 'U2', 'U1'])
@@ -321,24 +329,20 @@ describe('abortRebase と continueRebase', () => {
 describe('isRebaseInProgress', () => {
   it('.git がファイルの worktree でも、衝突中は true を返し、衝突の前と中止した後は false を返す', async () => {
     await explains('スタックし直しが途中かを判定する `isRebaseInProgress` のテストです。`.git` がファイルの worktree で、衝突中は `true`、衝突の前と中止した後は `false` を返すことを確認します。')
-    const stack = stepSync('衝突するスタックを用意する', () => createConflictingStack())
-    const isBefore = stepSync('衝突の前に判定する', () => isRebaseInProgress(stack.upper))
-    stepSync('衝突の前の判定を比べる', () => {
-      expect(statSync(path.join(stack.upper, '.git')).isFile()).toBe(true)
-      expect(isBefore).toBe(false)
-    })
-    const outcome = stepSync('子ブランチをスタックし直す', () => rebaseOnto(stack.upper, 'lower', stack.recordedBase))
-    const during = stepSync('衝突中に判定する', () => ({ upper: isRebaseInProgress(stack.upper), lower: isRebaseInProgress(stack.lower) }))
-    stepSync('衝突中の判定を比べる', () => {
-      expect(outcome).toBe('conflict')
-      expect(during).toEqual({ upper: true, lower: false })
-    })
-    stepSync('スタックし直しを中止する', () => {
+    const stack = givenStepSync('衝突するスタックがある', () => createConflictingStack())
+    const result = whenStepSync('衝突の前、衝突中、中止した後に判定する', () => {
+      const isBefore = isRebaseInProgress(stack.upper)
+      const outcome = rebaseOnto(stack.upper, 'lower', stack.recordedBase)
+      const during = { upper: isRebaseInProgress(stack.upper), lower: isRebaseInProgress(stack.lower) }
       abortRebase(stack.upper)
+      return { isBefore, outcome, during, isAfter: isRebaseInProgress(stack.upper) }
     })
-    const isAfter = stepSync('中止した後に判定する', () => isRebaseInProgress(stack.upper))
-    stepSync('中止した後の判定を比べる', () => {
-      expect(isAfter).toBe(false)
+    thenStepSync('衝突中だけ true になり、衝突の前と中止した後は false になる', () => {
+      expect(statSync(path.join(stack.upper, '.git')).isFile()).toBe(true)
+      expect(result.isBefore).toBe(false)
+      expect(result.outcome).toBe('conflict')
+      expect(result.during).toEqual({ upper: true, lower: false })
+      expect(result.isAfter).toBe(false)
     })
   })
 })
@@ -346,27 +350,26 @@ describe('isRebaseInProgress', () => {
 describe('hasSameTree と resetHardTo', () => {
   it('スタックし直した結果が origin の子ブランチと同じ内容の場合は true を返し、resetHardTo の後は origin と同じ SHA になる', async () => {
     await explains('`hasSameTree` と `resetHardTo` のテストです。スタックし直した結果が `origin/upper` と同じ内容の場合に `true` を返し、`resetHardTo` の後に `origin/upper` と同じ SHA になることを確認します。')
-    const stack = stepSync('親ブランチを統合し、remote の子ブランチを書き換えたスタックを用意する', () => {
+    const stack = givenStepSync('親ブランチを統合し、remote の子ブランチを書き換えたスタックがある', () => {
       const created = createStack()
       squashLowerIntoMain(created)
       rewriteRemoteUpperOntoMain(created)
       return created
     })
-    const fetched = await step('remote から取得する', async () => await fetchRemote(stack.upper, 'origin'))
-    const outcome = stepSync('子ブランチをスタックし直す', () => rebaseOnto(stack.upper, 'origin/main', stack.recordedBase))
-    await step('取得とスタックし直しの結果を比べる', () => {
+    const fetched = await givenStep('remote から取得する', async () => await fetchRemote(stack.upper, 'origin'))
+    const outcome = givenStepSync('子ブランチをスタックし直す', () => rebaseOnto(stack.upper, 'origin/main', stack.recordedBase))
+    await givenStep('取得に成功し、スタックし直しが済んで origin/upper と先頭が異なる', () => {
       expect(fetched).toMatchObject({ succeeded: true })
       expect(outcome).toBe('done')
       expect(sha(stack.upper, 'HEAD')).not.toBe(sha(stack.upper, 'origin/upper'))
     })
-    const isSame = stepSync('内容が同じかを判定する', () => hasSameTree(stack.upper, 'HEAD', 'origin/upper'))
-    stepSync('同じ内容であることを確かめる', () => {
-      expect(isSame).toBe(true)
-    })
-    stepSync('origin の子ブランチへ reset する', () => {
+    const isSame = whenStepSync('内容が同じかを判定し、origin の子ブランチへ reset する', () => {
+      const isEqual = hasSameTree(stack.upper, 'HEAD', 'origin/upper')
       resetHardTo(stack.upper, 'origin/upper')
+      return isEqual
     })
-    stepSync('SHA とブランチを比べる', () => {
+    thenStepSync('同じ内容と判定され、reset 後の SHA が origin/upper と同じで、ブランチが upper になる', () => {
+      expect(isSame).toBe(true)
       expect(sha(stack.upper, 'HEAD')).toBe(sha(stack.upper, 'origin/upper'))
       expect(gitForTest(stack.upper, ['rev-parse', '--abbrev-ref', 'HEAD']).trim()).toBe('upper')
     })
@@ -374,14 +377,14 @@ describe('hasSameTree と resetHardTo', () => {
 
   it('内容が異なる場合は、hasSameTree が false を返す', async () => {
     await explains('`hasSameTree` のテストです。スタックし直した結果と `origin/upper` の内容が異なる場合に、`false` を返すことを確認します。')
-    const stack = stepSync('親ブランチにコミットを追加したスタックを用意する', () => {
+    const stack = givenStepSync('親ブランチにコミットを追加したスタックがある', () => {
       const created = createStack()
       commitFile(created.lower, 'lower2.txt', 'l2\n', 'L2')
       return created
     })
-    const outcome = stepSync('子ブランチをスタックし直す', () => rebaseOnto(stack.upper, 'lower', stack.recordedBase))
-    const isSame = stepSync('内容が同じかを判定する', () => hasSameTree(stack.upper, 'HEAD', 'origin/upper'))
-    stepSync('結果を比べる', () => {
+    const outcome = givenStepSync('子ブランチをスタックし直す', () => rebaseOnto(stack.upper, 'lower', stack.recordedBase))
+    const isSame = whenStepSync('内容が同じかを判定する', () => hasSameTree(stack.upper, 'HEAD', 'origin/upper'))
+    thenStepSync('done を返し、内容が異なると判定される', () => {
       expect(outcome).toBe('done')
       expect(isSame).toBe(false)
     })
@@ -389,9 +392,12 @@ describe('hasSameTree と resetHardTo', () => {
 
   it('比較する ref が存在しない場合は、GitCommandError を発生させる', async () => {
     await explains('`hasSameTree` のテストです。存在しない ref（`origin/no-such-branch`）を指定した場合に、`GitCommandError` が発生することを確認します。')
-    const stack = stepSync('スタックを用意する', () => createStack())
-    stepSync('エラーの種類を確かめる', () => {
-      expect(() => hasSameTree(stack.upper, 'HEAD', 'origin/no-such-branch')).toThrow(GitCommandError)
+    const stack = givenStepSync('スタックがある', () => createStack())
+    const outcome = whenStepSync('存在しない ref と比較する', () => outcomeOf(() => hasSameTree(stack.upper, 'HEAD', 'origin/no-such-branch')))
+    thenStepSync('GitCommandError が発生する', () => {
+      expect(() => {
+        replay(outcome)
+      }).toThrow(GitCommandError)
     })
   })
 })
@@ -399,15 +405,15 @@ describe('hasSameTree と resetHardTo', () => {
 describe('pushWithLease', () => {
   it('期待する SHA が remote と同じ場合は、push して remote を手元の SHA にする', async () => {
     await explains('`pushWithLease` のテストです。期待する SHA が remote の先頭と同じ場合に、`pushed` が `true` の結果を返し、remote の子ブランチが手元の先頭と同じ SHA になることを確認します。')
-    const { stack, expected } = stepSync('スタックし直した子ブランチを用意する', () => {
+    const { stack, expected } = givenStepSync('スタックし直した子ブランチがある', () => {
       const created = createStack()
       commitFile(created.lower, 'lower2.txt', 'l2\n', 'L2')
       const head = sha(created.upper, 'origin/upper')
       expect(rebaseOnto(created.upper, 'lower', created.recordedBase)).toBe('done')
       return { stack: created, expected: head }
     })
-    const result = await step('lease つきで push する', async () => await pushWithLease(stack.upper, 'origin', 'upper', expected))
-    await step('push の結果と remote の SHA を比べる', () => {
+    const result = await whenStep('lease つきで push する', async () => await pushWithLease(stack.upper, 'origin', 'upper', expected))
+    await thenStep('pushed が true になり、remote の upper が手元の先頭と同じ SHA になる', () => {
       expect(result).toEqual({ pushed: true })
       expect(sha(stack.origin, 'upper')).toBe(sha(stack.upper, 'HEAD'))
     })
@@ -415,14 +421,14 @@ describe('pushWithLease', () => {
 
   it('期待する SHA が remote の先頭と一致しない場合は、push を拒否し、remote を変更しない', async () => {
     await explains('`pushWithLease` のテストです。期待する SHA が remote の先頭と一致しない場合に、`rejected` として拒否され、標準エラーに `stale info` を含み、remote が変更されないことを確認します。')
-    const { stack, remoteBefore } = stepSync('ローカルにだけコミットがあるスタックを用意する', () => {
+    const { stack, remoteBefore } = givenStepSync('ローカルだけにコミットを持つスタックを置いてある', () => {
       const created = createStack()
       const before = sha(created.origin, 'upper')
       commitFile(created.upper, 'local.txt', 'x\n', 'local')
       return { stack: created, remoteBefore: before }
     })
-    const result = await step('古い SHA を期待して push する', async () => await pushWithLease(stack.upper, 'origin', 'upper', stack.recordedBase))
-    await step('拒否の結果と remote を比べる', () => {
+    const result = await whenStep('古い SHA を期待して push する', async () => await pushWithLease(stack.upper, 'origin', 'upper', stack.recordedBase))
+    await thenStep('stale info を含む rejected の結果を返し、remote の upper が変わらない', () => {
       expect(result).toMatchObject({ pushed: false, reason: 'rejected' })
       expect(result.pushed ? '' : result.stderr).toContain('stale info')
       expect(sha(stack.origin, 'upper')).toBe(remoteBefore)
@@ -431,51 +437,46 @@ describe('pushWithLease', () => {
 
   it('pre-push のフックが時間切れを超えると、フックごと git を停止してすぐに timed-out を返し、remote を変更しない', async () => {
     await explains('`pushWithLease` のテストです。`pre-push` のフックが指定した時間を超えて動き続ける場合に、フックごと git を停止し、`timed-out` を短時間で返し、remote が変更されないことを確認します。')
-    const { stack, remoteBefore, hook } = stepSync('遅い pre-push のフックを置いたスタックを用意する', () => {
+    const { stack, remoteBefore, hook } = givenStepSync('遅い pre-push のフックを置いたスタックがある', () => {
       const created = createStack()
       const before = sha(created.origin, 'upper')
       commitFile(created.upper, 'local.txt', 'x\n', 'local')
       return { stack: created, remoteBefore: before, hook: installSlowPrePush(created.upper) }
     })
-    const started = Date.now()
-    const result = await step('時間切れを指定して push する', async () => await pushWithLease(stack.upper, 'origin', 'upper', remoteBefore, { timeoutMilliseconds: 2000 }))
-    const elapsed = Date.now() - started
-    await step('時間切れの結果と remote を比べる', () => {
-      expect(elapsed).toBeLessThan(HOOK_SECONDS * 1000 / 2)
-      expect(result).toMatchObject({ pushed: false, reason: 'timed-out' })
-      expect(sha(stack.origin, 'upper')).toBe(remoteBefore)
+    const measured = await whenStep('時間切れを指定して push する', async () => {
+      const started = Date.now()
+      const result = await pushWithLease(stack.upper, 'origin', 'upper', remoteBefore, { timeoutMilliseconds: 2000 })
+      return { result, elapsed: Date.now() - started }
     })
-    await step('フックが止まったことを確かめる', async () => {
+    await thenStep('時間切れの結果をすぐに返し、remote を変更せず、フックが止まる', async () => {
+      expect(measured.elapsed).toBeLessThan(HOOK_SECONDS * 1000 / 2)
+      expect(measured.result).toMatchObject({ pushed: false, reason: 'timed-out' })
+      expect(sha(stack.origin, 'upper')).toBe(remoteBefore)
       await expect.poll(() => isRunning(hook.pid())).toBe(false)
     })
   })
 
   it('push の待機中に取り消されると、フックごと git を停止してすぐに CancelledError を発生させ、remote を変更しない', async () => {
     await explains('`pushWithLease` のテストです。`pre-push` のフックの実行中に取り消した場合は、フックごと git を停止して `CancelledError` を発生させ、remote を変更しないことを確認します。')
-    const { stack, remoteBefore, hook } = stepSync('遅い pre-push のフックを置いたスタックを用意する', () => {
+    const { stack, remoteBefore, hook } = givenStepSync('遅い pre-push のフックを置いたスタックがある', () => {
       const created = createStack()
       const before = sha(created.origin, 'upper')
       commitFile(created.upper, 'local.txt', 'x\n', 'local')
       return { stack: created, remoteBefore: before, hook: installSlowPrePush(created.upper) }
     })
-    const controller = new AbortController()
-    const started = Date.now()
-    const { pending } = await step('push を始める', () => ({ pending: pushWithLease(stack.upper, 'origin', 'upper', remoteBefore, { signal: controller.signal }) }))
-    await step('フックの起動を待つ', async () => {
+    const controller = givenStepSync('取り消しに使う AbortController がある', () => new AbortController())
+    const measured = await whenStep('push を始め、フックが起きてから取り消す', async () => {
+      const started = Date.now()
+      const running = settledOf(async () => await pushWithLease(stack.upper, 'origin', 'upper', remoteBefore, { signal: controller.signal }))
       await expect.poll(() => hook.pid()).toBeDefined()
-    })
-    await step('push を取り消す', () => {
       controller.abort('stop')
+      const result = await running
+      return { result, elapsed: Date.now() - started }
     })
-    await step('取り消しのエラーを確かめる', async () => {
-      await expect(pending).rejects.toThrow(new CancelledError('stop'))
-    })
-    const elapsed = Date.now() - started
-    await step('経過時間と remote を比べる', () => {
-      expect(elapsed).toBeLessThan(HOOK_SECONDS * 1000 / 2)
+    await thenStep('CancelledError をすぐに発生させ、remote を変更せず、フックが止まる', async () => {
+      await expect(replayAsync(measured.result)).rejects.toThrow(new CancelledError('stop'))
+      expect(measured.elapsed).toBeLessThan(HOOK_SECONDS * 1000 / 2)
       expect(sha(stack.origin, 'upper')).toBe(remoteBefore)
-    })
-    await step('フックが止まったことを確かめる', async () => {
       await expect.poll(() => isRunning(hook.pid())).toBe(false)
     })
   })
@@ -513,15 +514,15 @@ function isRunning(pid: number | undefined): boolean {
 describe('remoteOnlyChanges', () => {
   it('GitHub が書き換えた子ブランチのコミットと、親ブランチ・開発ブランチのコミットは、一覧に含めない', async () => {
     await explains('remote にだけ存在するコミットを返す `remoteOnlyChanges` のテストです。GitHub が子ブランチを書き換えただけの場合に、書き換えたコミットと親・開発ブランチのコミットを除いた、空の一覧を返すことを確認します。')
-    const stack = stepSync('親ブランチを統合し、remote の子ブランチを書き換えたスタックを用意する', () => {
+    const stack = givenStepSync('親ブランチを統合し、remote の子ブランチを書き換えたスタックがある', () => {
       const created = createStack()
       squashLowerIntoMain(created)
       rewriteRemoteUpperOntoMain(created)
       return created
     })
-    const fetched = await step('remote から取得する', async () => await fetchRemote(stack.upper, 'origin'))
-    const changes = stepSync('remote にだけあるコミットを求める', () => remoteOnlyChanges(stack.upper, 'HEAD', 'origin/upper', [stack.recordedBase, 'origin/main']))
-    await step('一覧が空であることを確かめる', () => {
+    const fetched = await givenStep('remote から取得する', async () => await fetchRemote(stack.upper, 'origin'))
+    const changes = whenStepSync('remote にだけあるコミットを求める', () => remoteOnlyChanges(stack.upper, 'HEAD', 'origin/upper', [stack.recordedBase, 'origin/main']))
+    await thenStep('取得に成功し、remote にだけあるコミットの一覧が空になる', () => {
       expect(fetched).toMatchObject({ succeeded: true })
       expect(changes).toEqual([])
     })
@@ -529,7 +530,7 @@ describe('remoteOnlyChanges', () => {
 
   it('親ブランチの修正が子ブランチの変更の近くに入った場合は、書き換えたコミットはスタックし直す前の HEAD とは一致せず、スタックし直した後の HEAD とは一致する', async () => {
     await explains('`remoteOnlyChanges` のテストです。親ブランチの修正が子ブランチの変更に近い場合は、スタックし直す前の HEAD では書き換えたコミットが 1 件残り、直した後の HEAD では空の一覧を返すことを確認します。')
-    const { stack, rewritten } = stepSync('親ブランチの修正が子ブランチの変更に近いスタックを用意する', () => {
+    const { stack, rewritten } = givenStepSync('親ブランチの修正が子ブランチの変更に近いスタックがある', () => {
       const initial = createStack()
       commitFile(initial.lower, 'f.txt', numbered({}), 'L2')
       gitForTest(initial.upper, ['rebase', '-q', 'lower'])
@@ -542,29 +543,31 @@ describe('remoteOnlyChanges', () => {
       rewriteRemoteUpperOntoMain(created)
       return { stack: created, rewritten: commit }
     })
-    const fetched = await step('remote から取得する', async () => await fetchRemote(stack.upper, 'origin'))
+    const fetched = await givenStep('remote から取得する', async () => await fetchRemote(stack.upper, 'origin'))
     const excluded = [stack.recordedBase, 'origin/main']
-    const beforeRebase = stepSync('スタックし直す前の HEAD で remote にだけあるコミットを求める', () => remoteOnlyChanges(stack.upper, rewritten, 'origin/upper', excluded))
-    const outcome = stepSync('子ブランチをスタックし直す', () => rebaseOnto(stack.upper, 'origin/main', stack.recordedBase))
-    const afterRebase = stepSync('スタックし直した後の HEAD で remote にだけあるコミットを求める', () => remoteOnlyChanges(stack.upper, 'HEAD', 'origin/upper', excluded))
-    await step('前後の一覧を比べる', () => {
+    const changes = whenStepSync('スタックし直す前と後の HEAD で remote にだけあるコミットを求める', () => ({
+      beforeRebase: remoteOnlyChanges(stack.upper, rewritten, 'origin/upper', excluded),
+      outcome: rebaseOnto(stack.upper, 'origin/main', stack.recordedBase),
+      afterRebase: remoteOnlyChanges(stack.upper, 'HEAD', 'origin/upper', excluded),
+    }))
+    await thenStep('スタックし直す前は 1 件、完了後は空の一覧になる', () => {
       expect(fetched).toMatchObject({ succeeded: true })
-      expect(beforeRebase).toHaveLength(1)
-      expect(outcome).toBe('done')
-      expect(afterRebase).toEqual([])
+      expect(changes.beforeRebase).toHaveLength(1)
+      expect(changes.outcome).toBe('done')
+      expect(changes.afterRebase).toEqual([])
     })
   })
 
   it('remote の子ブランチにだけ追加されたコミットは、一覧に含める', async () => {
     await explains('`remoteOnlyChanges` のテストです。GitHub の書き換えに加えて、remote の子ブランチにだけコミット（`apply suggestion`）が追加された場合に、そのコミットだけを返すことを確認します。')
-    const { stack, suggestion } = stepSync('remote の子ブランチにだけコミットを追加したスタックを用意する', () => {
+    const { stack, suggestion } = givenStepSync('remote の子ブランチにだけコミットを追加したスタックがある', () => {
       const created = createStack()
       squashLowerIntoMain(created)
       return { stack: created, suggestion: rewriteRemoteUpperOntoMain(created, 'apply suggestion') }
     })
-    const fetched = await step('remote から取得する', async () => await fetchRemote(stack.upper, 'origin'))
-    const changes = stepSync('remote にだけあるコミットを求める', () => remoteOnlyChanges(stack.upper, 'HEAD', 'origin/upper', [stack.recordedBase, 'origin/main']))
-    await step('追加したコミットだけが返ることを確かめる', () => {
+    const fetched = await givenStep('remote から取得する', async () => await fetchRemote(stack.upper, 'origin'))
+    const changes = whenStepSync('remote にだけあるコミットを求める', () => remoteOnlyChanges(stack.upper, 'HEAD', 'origin/upper', [stack.recordedBase, 'origin/main']))
+    await thenStep('取得に成功し、apply suggestion のコミットだけを返す', () => {
       expect(fetched).toMatchObject({ succeeded: true })
       expect(changes).toEqual([suggestion])
     })
@@ -572,7 +575,7 @@ describe('remoteOnlyChanges', () => {
 
   it('書き換えがない remote の子ブランチにだけ追加されたコミットは、一覧に含め、親ブランチの新しいコミットは含めない', async () => {
     await explains('`remoteOnlyChanges` のテストです。書き換えがなく remote の子ブランチにだけコミットが追加された場合に、そのコミットだけを返し、親ブランチの新しいコミットを含めないことを確認します。')
-    const { stack, suggestion } = stepSync('書き換えの無い remote の子ブランチにコミットを追加したスタックを用意する', () => {
+    const { stack, suggestion } = givenStepSync('書き換えの無い remote の子ブランチにコミットを追加したスタックがある', () => {
       const created = createStack()
       commitFile(created.lower, 'lower2.txt', 'l2\n', 'L2')
       gitForTest(created.lower, ['push', '-q', 'origin', 'lower'])
@@ -583,9 +586,9 @@ describe('remoteOnlyChanges', () => {
       gitForTest(scratch, ['push', '-q', 'origin', 'upper'])
       return { stack: created, suggestion: commit }
     })
-    const fetched = await step('remote から取得する', async () => await fetchRemote(stack.upper, 'origin'))
-    const changes = stepSync('remote にだけあるコミットを求める', () => remoteOnlyChanges(stack.upper, 'HEAD', 'origin/upper', [stack.recordedBase, 'origin/lower']))
-    await step('追加したコミットだけが返ることを確かめる', () => {
+    const fetched = await givenStep('remote から取得する', async () => await fetchRemote(stack.upper, 'origin'))
+    const changes = whenStepSync('remote にだけあるコミットを求める', () => remoteOnlyChanges(stack.upper, 'HEAD', 'origin/upper', [stack.recordedBase, 'origin/lower']))
+    await thenStep('取得に成功し、apply suggestion のコミットだけを返す', () => {
       expect(fetched).toMatchObject({ succeeded: true })
       expect(changes).toEqual([suggestion])
     })
@@ -595,9 +598,9 @@ describe('remoteOnlyChanges', () => {
 describe('fetchRemote', () => {
   it('remote が存在しない場合は、失敗と標準エラーを返す', async () => {
     await explains('remote から取得する `fetchRemote` のテストです。存在しない remote を指定した場合に、`succeeded` が `false` の結果と、remote 名を含む標準エラーを返すことを確認します。')
-    const stack = stepSync('スタックを用意する', () => createStack())
-    const result = await step('存在しない remote から取得する', async () => await fetchRemote(stack.upper, 'no-such-remote'))
-    await step('失敗と標準エラーを比べる', () => {
+    const stack = givenStepSync('スタックがある', () => createStack())
+    const result = await whenStep('存在しない remote から取得する', async () => await fetchRemote(stack.upper, 'no-such-remote'))
+    await thenStep('succeeded が false で、標準エラーに remote 名を含む', () => {
       expect(result.succeeded).toBe(false)
       expect(result.stderr).toContain('no-such-remote')
     })
@@ -605,21 +608,20 @@ describe('fetchRemote', () => {
 
   it('取り消すと、待機中の upload-pack ごと停止し、CancelledError を発生させる', async () => {
     await explains('`fetchRemote` のテストです。`upload-pack` が応答しない状態で `AbortSignal` により取り消した場合に、`upload-pack` のプロセスも停止し、`CancelledError` が発生することを確認します。')
-    const { stack, hang } = stepSync('応答しない upload-pack を設定したスタックを用意する', () => {
+    const { stack, hang } = givenStepSync('応答しない upload-pack を設定したスタックがある', () => {
       const created = createStack()
       return { stack: created, hang: hangUploadPack(created.upper) }
     })
-    const controller = new AbortController()
-    const { fetching } = await step('remote からの取得を始める', () => ({ fetching: fetchRemote(stack.upper, 'origin', controller.signal) }))
-    const pid = await step('upload-pack の pid を読む', async () => await pidOf(hang))
-    await step('取得を取り消す', () => {
+    const controller = givenStepSync('取り消しに使う AbortController がある', () => new AbortController())
+    const measured = await whenStep('取得を始め、upload-pack が起きてから取り消す', async () => {
+      const running = settledOf(async () => await fetchRemote(stack.upper, 'origin', controller.signal))
+      const pid = await pidOf(hang)
       controller.abort('stop')
+      return { result: await running, pid }
     })
-    await step('取り消しのエラーを確かめる', async () => {
-      await expect(fetching).rejects.toThrow(new CancelledError('stop'))
-    })
-    await step('upload-pack が止まったことを確かめる', async () => {
-      await expect.poll(() => isAlive(pid), { timeout: 2000, interval: 20 }).toBe(false)
+    await thenStep('CancelledError を発生させ、upload-pack が止まる', async () => {
+      await expect(replayAsync(measured.result)).rejects.toThrow(new CancelledError('stop'))
+      await expect.poll(() => isAlive(measured.pid), { timeout: 2000, interval: 20 }).toBe(false)
     })
   })
 })
@@ -627,27 +629,27 @@ describe('fetchRemote', () => {
 describe('remoteBranchHead', () => {
   it('remote にブランチが存在する場合は、その先頭の SHA を返す', async () => {
     await explains('remote のブランチの先頭を返す `remoteBranchHead` のテストです。remote にブランチが存在する場合に、`isReachable` が `true` で、その先頭の SHA を返すことを確認します。')
-    const stack = stepSync('スタックを用意する', () => createStack())
-    const head = await step('remote のブランチの先頭を求める', async () => await remoteBranchHead(stack.upper, 'origin', 'lower'))
-    await step('先頭を比べる', () => {
+    const stack = givenStepSync('スタックがある', () => createStack())
+    const head = await whenStep('remote のブランチの先頭を求める', async () => await remoteBranchHead(stack.upper, 'origin', 'lower'))
+    await thenStep('isReachable が true で、lower の先頭の SHA を返す', () => {
       expect(head).toEqual({ isReachable: true, sha: stack.recordedBase })
     })
   })
 
   it('remote にブランチが存在しない場合は、sha が undefined の結果を返す', async () => {
     await explains('`remoteBranchHead` のテストです。remote に指定したブランチが存在しない場合に、`isReachable` が `true` で `sha` が `undefined` の結果を返すことを確認します。')
-    const stack = stepSync('スタックを用意する', () => createStack())
-    const head = await step('存在しないブランチの先頭を求める', async () => await remoteBranchHead(stack.upper, 'origin', 'no-such-branch'))
-    await step('結果を比べる', () => {
+    const stack = givenStepSync('スタックがある', () => createStack())
+    const head = await whenStep('存在しないブランチの先頭を求める', async () => await remoteBranchHead(stack.upper, 'origin', 'no-such-branch'))
+    await thenStep('isReachable が true で、sha が undefined になる', () => {
       expect(head).toEqual({ isReachable: true, sha: undefined })
     })
   })
 
   it('remote に接続できない場合は、isReachable が false の結果を返す', async () => {
     await explains('`remoteBranchHead` のテストです。存在しない remote を指定した場合に、`isReachable` が `false` の結果を返すことを確認します。')
-    const stack = stepSync('スタックを用意する', () => createStack())
-    const head = await step('存在しない remote のブランチの先頭を求める', async () => await remoteBranchHead(stack.upper, 'no-such-remote', 'lower'))
-    await step('結果を比べる', () => {
+    const stack = givenStepSync('スタックがある', () => createStack())
+    const head = await whenStep('存在しない remote のブランチの先頭を求める', async () => await remoteBranchHead(stack.upper, 'no-such-remote', 'lower'))
+    await thenStep('isReachable が false になる', () => {
       expect(head).toEqual({ isReachable: false })
     })
   })
@@ -656,9 +658,9 @@ describe('remoteBranchHead', () => {
 describe('resolveCommit と mergeBase', () => {
   it('ref の SHA を返し、存在しない ref は undefined を返す', async () => {
     await explains('ref を SHA に解決する `resolveCommit` のテストです。存在する ref の場合に SHA を返し、存在しない ref の場合に `undefined` を返すことを確認します。')
-    const stack = stepSync('スタックを用意する', () => createStack())
-    const resolved = stepSync('ref を SHA に解決する', () => ({ existing: resolveCommit(stack.upper, 'lower'), missing: resolveCommit(stack.upper, 'no-such-branch') }))
-    stepSync('解決した結果を比べる', () => {
+    const stack = givenStepSync('スタックがある', () => createStack())
+    const resolved = whenStepSync('ref を SHA に解決する', () => ({ existing: resolveCommit(stack.upper, 'lower'), missing: resolveCommit(stack.upper, 'no-such-branch') }))
+    thenStepSync('存在する ref は SHA、存在しない ref は undefined になる', () => {
       expect(resolved.existing).toBe(stack.recordedBase)
       expect(resolved.missing).toBeUndefined()
     })
@@ -666,18 +668,18 @@ describe('resolveCommit と mergeBase', () => {
 
   it('2 つの ref の merge-base を返し、共通の祖先がない場合は undefined を返す', async () => {
     await explains('`mergeBase` のテストです。共通の祖先を持つ 2 つの ref の場合に merge-base の SHA を返し、孤立したブランチで共通の祖先がない場合に `undefined` を返すことを確認します。')
-    const stack = stepSync('スタックを用意する', () => createStack())
-    const shared = stepSync('共通の祖先を持つ 2 つの ref の merge-base を求める', () => mergeBase(stack.upper, 'upper', 'main'))
-    stepSync('merge-base を比べる', () => {
-      expect(shared).toBe(sha(stack.upper, 'main'))
-    })
-    stepSync('孤立したブランチを作る', () => {
+    const stack = givenStepSync('スタックがある', () => createStack())
+    givenStepSync('孤立したブランチがある', () => {
       gitForTest(stack.upper, ['switch', '-q', '--orphan', 'orphan'])
       commitFile(stack.upper, 'orphan.txt', 'o\n', 'orphan')
     })
-    const isolated = stepSync('孤立したブランチの merge-base を求める', () => mergeBase(stack.upper, 'orphan', 'main'))
-    stepSync('merge-base が無いことを確かめる', () => {
-      expect(isolated).toBeUndefined()
+    const bases = whenStepSync('共通の祖先を持つ 2 つの ref と孤立したブランチの merge-base を求める', () => ({
+      shared: mergeBase(stack.upper, 'upper', 'main'),
+      isolated: mergeBase(stack.upper, 'orphan', 'main'),
+    }))
+    thenStepSync('共通の祖先がある場合は main の SHA、孤立したブランチは undefined になる', () => {
+      expect(bases.shared).toBe(sha(stack.upper, 'main'))
+      expect(bases.isolated).toBeUndefined()
     })
   })
 })

@@ -1,7 +1,7 @@
 // リリース前の確認 runReleaseCheck。GitHub は偽サーバ、作業場所は一時リポにする。
 import { afterEach, describe, expect, it } from 'vitest'
 
-import { step, stepSync } from '../../../tests/_helpers/step.js'
+import { givenStepSync, thenStepSync, whenStep } from '../../../tests/_helpers/step.js'
 import { capture } from '../../../tests/_helpers/captured-io.js'
 import { setEnvironment } from '../../../tests/_helpers/environment.js'
 import { explains } from '../../../tests/_helpers/explains.js'
@@ -78,11 +78,11 @@ const stderrOf = (outcome: Readonly<Outcome>): string => outcome.stderr
 describe('runReleaseCheck', () => {
   it('alert が 0 件なら、3 種の件数を出して通る', async () => {
     await explains('リリース前の確認 `runReleaseCheck` のテストです。alert が 0 件の場合に、3 つの `count` の行を出し、標準出力に何も出さずに 0 を返すことを確認します。')
-    stepSync('リポジトリを用意する', () => {
+    givenStepSync('open の alert が無い、origin を持つ一時のリポジトリがある', () => {
       prepare()
     })
-    const outcome = await step('リリース前の確認を呼ぶ', async () => await check(alertRules()))
-    stepSync('結果を確認する', () => {
+    const outcome = await whenStep('リリース前の点検をする', async () => await check(alertRules()))
+    thenStepSync('3 つの count の行を出し、標準出力には何も出さずに 0 を返す', () => {
       expect(outcome.code).toBe(0)
       expect(stderrOf(outcome)).toBe(COUNTS)
       expect(outcome.stdout).toBe('')
@@ -91,12 +91,12 @@ describe('runReleaseCheck', () => {
 
   it('Dependabot の open の alert は、件数と重大度を warning に出して通る', async () => {
     await explains('リリース前の確認 `runReleaseCheck` のテストです。open の Dependabot alert が 2 件ある場合に、重大度と一覧を `warning` の行に出し、止めずに 0 を返すことを確認します。')
-    stepSync('リポジトリを用意する', () => {
+    givenStepSync('origin を持つ一時のリポジトリがある', () => {
       prepare()
     })
-    const alerts = [{ number: 3, dependency: { package: { name: 'glob' } }, security_vulnerability: { severity: 'critical' } }, { number: 4 }]
-    const outcome = await step('リリース前の確認を呼ぶ', async () => await check(alertRules({ dependabot: listRule('dependabot', OPEN, alerts) })))
-    stepSync('結果を確認する', () => {
+    const alerts = givenStepSync('open の Dependabot alert が 2 件（重大度 critical の 3 番と、重大度の無い 4 番）ある', () => [{ number: 3, dependency: { package: { name: 'glob' } }, security_vulnerability: { severity: 'critical' } }, { number: 4 }])
+    const outcome = await whenStep('リリース前の点検をする', async () => await check(alertRules({ dependabot: listRule('dependabot', OPEN, alerts) })))
+    thenStepSync('重大度と一覧を warning の行に出し、止めずに 0 を返す', () => {
       expect(outcome.code).toBe(0)
       expect(stderrOf(outcome)).toContain('warning: 2 open Dependabot alerts (highest severity: critical). The release is not blocked.\n  #3 (glob, critical)\n  #4\n')
     })
@@ -104,11 +104,12 @@ describe('runReleaseCheck', () => {
 
   it('Dependabot の alert が 1 件で重大度が無ければ、単数形で重大度を省いた warning を出す', async () => {
     await explains('リリース前の確認 `runReleaseCheck` のテストです。重大度の無い open の Dependabot alert が 1 件ある場合に、単数形で重大度の無い `warning` の行を出すことを確認します。')
-    stepSync('リポジトリを用意する', () => {
+    givenStepSync('origin を持つ一時のリポジトリがある', () => {
       prepare()
     })
-    const outcome = await step('リリース前の確認を呼ぶ', async () => await check(alertRules({ dependabot: listRule('dependabot', OPEN, [{ number: 8 }]) })))
-    stepSync('結果を確認する', () => {
+    const rules = givenStepSync('重大度の無い open の Dependabot alert が 1 件ある', () => alertRules({ dependabot: listRule('dependabot', OPEN, [{ number: 8 }]) }))
+    const outcome = await whenStep('リリース前の点検をする', async () => await check(rules))
+    thenStepSync('単数形で重大度の無い warning の行を出す', () => {
       expect(outcome.code).toBe(0)
       expect(stderrOf(outcome)).toContain('warning: 1 open Dependabot alert. The release is not blocked.\n  #8\n')
     })
@@ -116,11 +117,12 @@ describe('runReleaseCheck', () => {
 
   it('Dependabot の alert が無効のリポジトリでは、skip の行を出して通る', async () => {
     await explains('リリース前の確認 `runReleaseCheck` のテストです。Dependabot alert の機能が無効のリポジトリで、`skipped` の行を出して 0 を返すことを確認します。')
-    stepSync('リポジトリを用意する', () => {
+    givenStepSync('origin を持つ一時のリポジトリがある', () => {
       prepare()
     })
-    const outcome = await step('リリース前の確認を呼ぶ', async () => await check([...alertRules({ dependabot: listRule('dependabot', OPEN, { message: 'disabled' }, 403) }), { match: { method: 'GET', path: `${REPOSITORY}/vulnerability-alerts` }, respond: { status: 404, body: { message: 'Not Found' } }, times: 1 }]))
-    stepSync('結果を確認する', () => {
+    const rules = givenStepSync('Dependabot alert の機能が無効のリポジトリを返す偽の GitHub のサーバの応答がある', () => [...alertRules({ dependabot: listRule('dependabot', OPEN, { message: 'disabled' }, 403) }), { match: { method: 'GET', path: `${REPOSITORY}/vulnerability-alerts` }, respond: { status: 404, body: { message: 'Not Found' } }, times: 1 }])
+    const outcome = await whenStep('リリース前の点検をする', async () => await check(rules))
+    thenStepSync('skipped の行を出して 0 を返す', () => {
       expect(outcome.code).toBe(0)
       expect(stderrOf(outcome)).toContain('skipped: Dependabot alerts (feature disabled)')
     })
@@ -128,11 +130,12 @@ describe('runReleaseCheck', () => {
 
   it('Dependabot alert を読めなくても、理由を warning に出して通る', async () => {
     await explains('リリース前の確認 `runReleaseCheck` のテストです。Dependabot alert の取得が 502 で失敗した場合に、理由を `warning` の行に出し、残りの確認を続けて 0 を返すことを確認します。')
-    stepSync('リポジトリを用意する', () => {
+    givenStepSync('origin を持つ一時のリポジトリがある', () => {
       prepare()
     })
-    const outcome = await step('リリース前の確認を呼ぶ', async () => await check(alertRules({ dependabot: listRule('dependabot', OPEN, { message: 'Bad Gateway' }, 502) })))
-    stepSync('結果を確認する', () => {
+    const rules = givenStepSync('Dependabot alert の取得が 502 になる偽の GitHub のサーバの応答がある', () => alertRules({ dependabot: listRule('dependabot', OPEN, { message: 'Bad Gateway' }, 502) }))
+    const outcome = await whenStep('リリース前の点検をする', async () => await check(rules))
+    thenStepSync('理由を warning の行に出し、残りの確認を続けて 0 を返す', () => {
       expect(outcome.code).toBe(0)
       expect(stderrOf(outcome)).toMatch(/^warning: could not check Dependabot alerts\. The release is not blocked\.\n {2}reason: .*502/u)
     })
@@ -140,11 +143,12 @@ describe('runReleaseCheck', () => {
 
   it('code scanning に open の alert があると、error を出して失敗にするが、残りの確認は続ける', async () => {
     await explains('リリース前の確認 `runReleaseCheck` のテストです。code scanning に open の alert が 1 件ある場合に、`error` の行を出して終了コード 1 で止め、secret scanning の確認は続けることを確認します。')
-    stepSync('リポジトリを用意する', () => {
+    givenStepSync('origin を持つ一時のリポジトリがある', () => {
       prepare()
     })
-    const outcome = await step('リリース前の確認を呼ぶ', async () => await check(alertRules({ codeScanning: listRule('code-scanning', OPEN, [{ number: 10, rule: { severity: 'error' } }]) })))
-    stepSync('結果を確認する', () => {
+    const rules = givenStepSync('open の code scanning alert が 1 件ある偽の GitHub のサーバの応答がある', () => alertRules({ codeScanning: listRule('code-scanning', OPEN, [{ number: 10, rule: { severity: 'error' } }]) }))
+    const outcome = await whenStep('リリース前の点検をする', async () => await check(rules))
+    thenStepSync('error の行を出して終了コード 1 で止め、secret scanning の確認は続ける', () => {
       expect(outcome.code).toBe(1)
       expect(outcome.kind).toBe('preflight-failed')
       expect(stderrOf(outcome)).toContain('error: code scanning has 1 open alert\n  #10\n')
@@ -154,11 +158,12 @@ describe('runReleaseCheck', () => {
 
   it('secret scanning に open の alert が複数あると、複数形の error を出して失敗にする', async () => {
     await explains('リリース前の確認 `runReleaseCheck` のテストです。secret scanning に open の alert が 2 件ある場合に、複数形の `error` の行を出して終了コード 1 で止めることを確認します。')
-    stepSync('リポジトリを用意する', () => {
+    givenStepSync('origin を持つ一時のリポジトリがある', () => {
       prepare()
     })
-    const outcome = await step('リリース前の確認を呼ぶ', async () => await check(alertRules({ secretScanning: listRule('secret-scanning', SECRET, [{ number: 4 }, { number: 5 }]) })))
-    stepSync('結果を確認する', () => {
+    const rules = givenStepSync('open の secret scanning alert が 2 件ある偽の GitHub のサーバの応答がある', () => alertRules({ secretScanning: listRule('secret-scanning', SECRET, [{ number: 4 }, { number: 5 }]) }))
+    const outcome = await whenStep('リリース前の点検をする', async () => await check(rules))
+    thenStepSync('複数形の error の行を出して終了コード 1 で止める', () => {
       expect(outcome.code).toBe(1)
       expect(stderrOf(outcome)).toContain('error: secret scanning has 2 open alerts\n  #4\n  #5\n')
     })
@@ -166,11 +171,12 @@ describe('runReleaseCheck', () => {
 
   it('code scanning の alert を読めないと、理由を error に出して失敗にする', async () => {
     await explains('リリース前の確認 `runReleaseCheck` のテストです。code scanning の取得が権限不足の 403 で失敗した場合に、理由を `error` の行に出して終了コード 1 で止めることを確認します。')
-    stepSync('リポジトリを用意する', () => {
+    givenStepSync('origin を持つ一時のリポジトリがある', () => {
       prepare()
     })
-    const outcome = await step('リリース前の確認を呼ぶ', async () => await check(alertRules({ codeScanning: listRule('code-scanning', OPEN, { message: 'Resource not accessible by integration' }, 403) })))
-    stepSync('結果を確認する', () => {
+    const rules = givenStepSync('code scanning の取得が権限不足の 403 になる偽の GitHub のサーバの応答がある', () => alertRules({ codeScanning: listRule('code-scanning', OPEN, { message: 'Resource not accessible by integration' }, 403) }))
+    const outcome = await whenStep('リリース前の点検をする', async () => await check(rules))
+    thenStepSync('理由を error の行に出して終了コード 1 で止める', () => {
       expect(outcome.code).toBe(1)
       expect(stderrOf(outcome)).toContain('error: could not check code scanning:')
     })
@@ -178,11 +184,11 @@ describe('runReleaseCheck', () => {
 
   it('repo の形が誤っていると、error を出して失敗にする', async () => {
     await explains('リリース前の確認 `runReleaseCheck` のテストです。`repo` が `owner/repo` の形でない場合に、形式を案内する `error` の行を出して終了コード 1 で止めることを確認します。')
-    stepSync('リポジトリを用意する', () => {
+    givenStepSync('origin を持つ一時のリポジトリがある', () => {
       prepare()
     })
-    const outcome = await step('リリース前の確認を呼ぶ', async () => await check([], { repo: 'not-a-repo' }))
-    stepSync('結果を確認する', () => {
+    const outcome = await whenStep('owner/repo の形でない repo を指定してリリース前の点検をする', async () => await check([], { repo: 'not-a-repo' }))
+    thenStepSync('形式を案内する error の行を出して終了コード 1 で止める', () => {
       expect(outcome.code).toBe(1)
       expect(outcome.kind).toBe('invalid-input')
       expect(stderrOf(outcome)).toContain('repo has an invalid form')
@@ -191,11 +197,11 @@ describe('runReleaseCheck', () => {
 
   it('対象のリポジトリを決められないと、error を出して失敗にする', async () => {
     await explains('リリース前の確認 `runReleaseCheck` のテストです。`repo` を渡さず、git の remote も無い場合に、リポジトリを読めない旨の `error` の行を出して終了コード 1 で止めることを確認します。')
-    stepSync('リポジトリを用意する', () => {
+    givenStepSync('git の remote を持たない一時のリポジトリがある', () => {
       prepare({ origin: false })
     })
-    const outcome = await step('リリース前の確認を呼ぶ', async () => await check([]))
-    stepSync('結果を確認する', () => {
+    const outcome = await whenStep('repo を指定せずにリリース前の点検をする', async () => await check([]))
+    thenStepSync('リポジトリを読めない旨の error の行を出して終了コード 1 で止める', () => {
       expect(outcome.code).toBe(1)
       expect(outcome.kind).toBe('git-unresolved')
       expect(stderrOf(outcome)).toContain('the repository is ambiguous')

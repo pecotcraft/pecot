@@ -13,6 +13,7 @@ import stylistic from '@stylistic/eslint-plugin'
 import { describeTitleConfig } from '../interface-spec/src/eslint/describe-title.ts'
 import { tableKeyConfig } from '../interface-spec/src/eslint/table-key.ts'
 import { testDescriptionConfig } from '../interface-spec/src/eslint/test-description.ts'
+import { scenarioStepsConfig } from '../interface-spec/src/eslint/scenario-steps.ts'
 
 const JA = String.raw`[\p{Script=Hiragana}\p{Script=Katakana}\p{Script=Han}]`
 const NO_JA = '題に日本語が無い（.claude/rules/test-conventions.md）'
@@ -183,6 +184,7 @@ export default defineConfig(
   // 表の題の $キー が、キーとして読める形かを確かめる。規則は libs/interface-spec/src/eslint/table-key.ts にある。
   tableKeyConfig(['src/**/tests/**/*.ts', '**/*.test.ts']),
   testDescriptionConfig(['src/**/tests/**/*.ts', '**/*.test.ts']),
+  scenarioStepsConfig(['src/**/tests/**/*.ts', '**/*.test.ts']),
   {
     files: ['**/*.js', '**/*.mjs', '**/*.cjs'],
     ...tsConfigs.disableTypeChecked,

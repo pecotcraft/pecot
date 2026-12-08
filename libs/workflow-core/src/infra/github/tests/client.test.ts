@@ -12,7 +12,7 @@ import path from 'node:path'
 
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { explains } from '../../../../tests/_helpers/explains.js'
-import { step } from '../../../../tests/_helpers/step.js'
+import { givenStep, givenStepSync, outcomeOf, replay, replayAsync, settledOf, thenStep, thenStepSync, whenStep, whenStepSync } from '../../../../tests/_helpers/step.js'
 
 import { createOutput } from '../../../commands-shared/output.js'
 import { isAvoidedPort, startFakeGithub } from '../../../../tests/_helpers/fake-github/server.js'
@@ -144,14 +144,25 @@ async function startRawServer(handler: (request: RawRequest, response: ServerRes
   }
 }
 
+function caught(body: () => unknown): unknown {
+  try {
+    body()
+  }
+  catch (error: unknown) {
+    return error
+  }
+  return undefined
+}
+
 describe('resolveApiUrlOverride', () => {
   it.each([undefined, ''])('未設定・空文字（%j）は undefined', async (value) => {
     await explains('`PECOT_GITHUB_API_URL` を読み取る関数のテストです。未設定の場合と空文字の場合に、`undefined` を返すことを確認します。')
-    await step('作業場所と環境を用意する', () => {
+    givenStepSync('API の URL を上書きする環境変数が未設定か空文字になっている', () => {
       setEnvironment({ PECOT_GITHUB_API_URL: value })
     })
-    await step('結果を確かめる', () => {
-      expect(resolveApiUrlOverride()).toBeUndefined()
+    const result = whenStepSync('上書きの URL を読み取る', () => resolveApiUrlOverride())
+    thenStepSync('undefined を返す', () => {
+      expect(result).toBeUndefined()
     })
   })
 
@@ -175,11 +186,12 @@ describe('resolveApiUrlOverride', () => {
     ['http://127.0.0.1\n:80', 'http://127.0.0.1\n:80'],
   ])('%j を受け付け、末尾の / を取り除いて返す', async (value, expected) => {
     await explains('`PECOT_GITHUB_API_URL` を読み取る関数のテストです。`http://127.0.0.1` や `http://localhost` の URL を受け付け、末尾の `/` を取り除いて返すことを確認します。')
-    await step('作業場所と環境を用意する', () => {
+    givenStepSync(`API の URL を上書きする環境変数に ${JSON.stringify(value)} が設定されている`, () => {
       setEnvironment({ PECOT_GITHUB_API_URL: value })
     })
-    await step('結果を確かめる', () => {
-      expect(resolveApiUrlOverride()).toBe(expected)
+    const result = whenStepSync('上書きの URL を読み取る', () => resolveApiUrlOverride())
+    thenStepSync(`末尾の / を取り除いた ${JSON.stringify(expected)} を返す`, () => {
+      expect(result).toBe(expected)
     })
   })
 
@@ -217,21 +229,23 @@ describe('resolveApiUrlOverride', () => {
     'http://127.0.0.1.evil.example',
   ])('%j を渡すと、ValueError と同じ文の InvalidValueError が発生する', async (value) => {
     await explains('`PECOT_GITHUB_API_URL` を読み取る関数のテストです。`http://127.0.0.1` と `http://localhost` 以外の URL の場合に、`InvalidValueError` が発生することを確認します。')
-    await step('作業場所と環境を用意する', () => {
+    givenStepSync(`API の URL を上書きする環境変数に受け付けない ${JSON.stringify(value)} が設定されている`, () => {
       setEnvironment({ PECOT_GITHUB_API_URL: value })
     })
-    await step('エラーを確かめる', () => {
-      expect(() => resolveApiUrlOverride()).toThrow(new InvalidValueError(`PECOT_GITHUB_API_URL accepts only an http://127.0.0.1 or http://localhost URL: ${value}`))
+    const outcome = whenStepSync('上書きの URL を読み取る', () => outcomeOf(() => resolveApiUrlOverride()))
+    thenStepSync('不正な URL を示す InvalidValueError の例外を発生させる', () => {
+      expect(() => replay(outcome)).toThrow(new InvalidValueError(`PECOT_GITHUB_API_URL accepts only an http://127.0.0.1 or http://localhost URL: ${value}`))
     })
   })
 
   it('不正な値を指定すると、クライアントの構築で InvalidValueError が発生する', async () => {
     await explains('`PECOT_GITHUB_API_URL` を読み取る関数のテストです。不正な値を指定した場合に、クライアントの構築で `InvalidValueError` が発生することを確認します。')
-    await step('作業場所と環境を用意する', () => {
+    givenStepSync('API の URL を上書きする環境変数に受け付けない値が設定されている', () => {
       setEnvironment({ PECOT_GITHUB_API_URL: 'http://127.1:8080' })
     })
-    await step('エラーを確かめる', () => {
-      expect(() => new GitHubClientBase({ diagnostics: ignoredDiagnostics, token: 't' })).toThrow(InvalidValueError)
+    const outcome = whenStepSync('クライアントを作る', () => outcomeOf(() => new GitHubClientBase({ diagnostics: ignoredDiagnostics, token: 't' })))
+    thenStepSync('InvalidValueError の例外を発生させる', () => {
+      expect(() => replay(outcome)).toThrow(InvalidValueError)
     })
   })
 })
@@ -239,8 +253,9 @@ describe('resolveApiUrlOverride', () => {
 describe('初期化の URL', () => {
   it('host が github.com のとき、API と GraphQL の URL を github.com のものにする', async () => {
     await explains('GitHub クライアントの URL のテストです。host が `github.com` の場合に、API と GraphQL の URL が `github.com` のものになり、タイムアウトの既定値が 30 秒になることを確認します。')
-    const client = new GitHubClientBase({ diagnostics: ignoredDiagnostics, host: 'github.com', token: 'test_token' })
-    await step('結果を確かめる', () => {
+    const options = givenStepSync('host が github.com でトークンが test_token のクライアントの指定がある', (): GitHubClientOptions => ({ diagnostics: ignoredDiagnostics, host: 'github.com', token: 'test_token' }))
+    const client = whenStepSync('クライアントを作る', () => new GitHubClientBase(options))
+    thenStepSync('host・トークン・API の URL・GraphQL の URL・タイムアウトの既定値が github.com のものになる', () => {
       expect(client.host).toBe('github.com')
       expect(client.token).toBe('test_token')
       expect(client.apiUrl).toBe('https://api.github.com')
@@ -251,15 +266,18 @@ describe('初期化の URL', () => {
 
   it('host の既定は github.com', async () => {
     await explains('GitHub クライアントの URL のテストです。host を省略した場合に、既定の host が `github.com` になることを確認します。')
-    await step('結果を確かめる', () => {
-      expect(new GitHubClientBase({ diagnostics: ignoredDiagnostics, token: 't' }).host).toBe('github.com')
+    const options = givenStepSync('host を省略したクライアントの指定がある', (): GitHubClientOptions => ({ diagnostics: ignoredDiagnostics, token: 't' }))
+    const client = whenStepSync('クライアントを作る', () => new GitHubClientBase(options))
+    thenStepSync('host が github.com になる', () => {
+      expect(client.host).toBe('github.com')
     })
   })
 
   it('GitHub Enterprise Server は /api/v3 と /api/graphql', async () => {
     await explains('GitHub クライアントの URL のテストです。GitHub Enterprise Server の host の場合に、API の URL が `/api/v3`、GraphQL の URL が `/api/graphql` になることを確認します。')
-    const client = new GitHubClientBase({ diagnostics: ignoredDiagnostics, host: 'ghes.example.com', token: 'test_token' })
-    await step('結果を確かめる', () => {
+    const options = givenStepSync('GitHub Enterprise Server の host を持つクライアントの指定がある', (): GitHubClientOptions => ({ diagnostics: ignoredDiagnostics, host: 'ghes.example.com', token: 'test_token' }))
+    const client = whenStepSync('クライアントを作る', () => new GitHubClientBase(options))
+    thenStepSync('API の URL が /api/v3、GraphQL の URL が /api/graphql になる', () => {
       expect(client.apiUrl).toBe('https://ghes.example.com/api/v3')
       expect(client.graphqlUrl).toBe('https://ghes.example.com/api/graphql')
     })
@@ -267,12 +285,12 @@ describe('初期化の URL', () => {
 
   it.each(['127.0.0.1', 'localhost'])('PECOT_GITHUB_API_URL に %s を指定すると、host が GHE でも REST と GraphQL の URL を組み立てる', async (host) => {
     await explains('GitHub クライアントの URL のテストです。`PECOT_GITHUB_API_URL` に `localhost` などを指定した場合に、host の種類によらず、その URL が REST と GraphQL の基準になることを確認します。')
-    const { client } = await step('作業場所と環境を用意する', () => {
+    const options = givenStepSync(`API の URL の上書きに ${host} がある状態で、GitHub Enterprise Server の host を持つクライアントの指定がある`, (): GitHubClientOptions => {
       setEnvironment({ PECOT_GITHUB_API_URL: `http://${host}:8123` })
-      const client = new GitHubClientBase({ diagnostics: ignoredDiagnostics, host: 'ghes.example.com', token: 't' })
-      return { client }
+      return { diagnostics: ignoredDiagnostics, host: 'ghes.example.com', token: 't' }
     })
-    await step('結果を確かめる', () => {
+    const client = whenStepSync('クライアントを作る', () => new GitHubClientBase(options))
+    thenStepSync('REST と GraphQL の URL が上書きの URL を基準にし、host は変わらない', () => {
       expect(client.apiUrl).toBe(`http://${host}:8123`)
       expect(client.graphqlUrl).toBe(`http://${host}:8123/graphql`)
       expect(client.host).toBe('ghes.example.com')
@@ -281,12 +299,12 @@ describe('初期化の URL', () => {
 
   it('PECOT_GITHUB_API_URL の指定で、REST の base と GraphQL の URL を差し替える', async () => {
     await explains('GitHub クライアントの URL のテストです。`PECOT_GITHUB_API_URL` を指定した場合に、REST のベース URL と GraphQL の URL を差し替え、指定したタイムアウトを保持することを確認します。')
-    const { client } = await step('作業場所と環境を用意する', () => {
+    const options = givenStepSync('API の URL の上書きに /api/v3/ 付きの URL がある状態で、タイムアウトを指定したクライアントの指定がある', (): GitHubClientOptions => {
       setEnvironment({ PECOT_GITHUB_API_URL: 'http://127.0.0.1:8080/api/v3/' })
-      const client = new GitHubClientBase({ diagnostics: ignoredDiagnostics, host: 'ghes.example.com', token: 't', timeoutMilliseconds: 5 })
-      return { client }
+      return { diagnostics: ignoredDiagnostics, host: 'ghes.example.com', token: 't', timeoutMilliseconds: 5 }
     })
-    await step('結果を確かめる', () => {
+    const client = whenStepSync('クライアントを作る', () => new GitHubClientBase(options))
+    thenStepSync('REST と GraphQL の URL が上書きの URL になり、指定したタイムアウトを保持する', () => {
       expect(client.apiUrl).toBe('http://127.0.0.1:8080/api/v3')
       expect(client.graphqlUrl).toBe('http://127.0.0.1:8080/api/v3/graphql')
       expect(client.timeoutMilliseconds).toBe(5)
@@ -297,138 +315,148 @@ describe('初期化の URL', () => {
 describe('トークンの取得', () => {
   it('hosts.json の env_var が示す環境変数にトークンが存在する場合は、それを使い、gh を呼び出さない', async () => {
     await explains('トークンの取得のテストです。`hosts.json` の `env_var` が示す環境変数にトークンが存在する場合に、そのトークンを使い、`gh` を呼び出さないことを確認します。')
-    const { bin } = await step('作業場所と環境を用意する', () => {
+    const bin = givenStepSync('hosts.json が指す環境変数にトークンがあり、gh も別のトークンを返せる', () => {
       useProject({ 'ghes.example.com': { env_var: 'PECOT_GITHUB_GHES_TOKEN', token_url: 'https://ghes.example.com/settings/tokens' } })
       setEnvironment({ PECOT_GITHUB_GHES_TOKEN: 'env_token_from_test' })
-      const bin = useFakeGh('gh_token')
-      return { bin }
+      return useFakeGh('gh_token')
     })
-    await step('外部コマンドの呼び出しを確かめる', async () => {
-      expect(await tokenOf({ diagnostics: ignoredDiagnostics, host: 'ghes.example.com' })).toBe('env_token_from_test')
-      expect(readFakeCalls(bin, 'gh')).toEqual([])
+    const token = await whenStep('トークンを取得する', () => tokenOf({ diagnostics: ignoredDiagnostics, host: 'ghes.example.com' }))
+    const calls = whenStepSync('gh の呼び出しの記録を読む', () => readFakeCalls(bin, 'gh'))
+    thenStepSync('環境変数のトークンを使い、gh を呼び出さない', () => {
+      expect(token).toBe('env_token_from_test')
+      expect(calls).toEqual([])
     })
   })
 
   it('config/.env のファイルからトークンを取得し、process.env にも設定する', async () => {
     await explains('トークンの取得のテストです。`config/.env` ファイルにトークンがある場合に、そのトークンを使い、`process.env` にも設定することを確認します。')
-    const { bin } = await step('作業場所と環境を用意する', () => {
+    const bin = givenStepSync('設定ディレクトリの .env にトークンがあり、gh も別のトークンを返せる', () => {
       const { config } = useProject({ 'github.com': { env_var: 'PECOT_GITHUB_COM_TOKEN', token_url: 'https://github.com/settings/tokens' } })
       vi.stubEnv('PECOT_GITHUB_COM_TOKEN', undefined)
       writeFileSync(path.join(config, '.env'), 'PECOT_GITHUB_COM_TOKEN=token_from_env_file\n')
-      const bin = useFakeGh('gh_token')
-      return { bin }
+      return useFakeGh('gh_token')
     })
-    await step('外部コマンドの呼び出しを確かめる', async () => {
-      expect(await tokenOf({ diagnostics: ignoredDiagnostics, host: 'github.com' })).toBe('token_from_env_file')
+    const token = await whenStep('トークンを取得する', () => tokenOf({ diagnostics: ignoredDiagnostics, host: 'github.com' }))
+    const calls = whenStepSync('gh の呼び出しの記録を読む', () => readFakeCalls(bin, 'gh'))
+    thenStepSync('.env のトークンを使い、プロセスの環境にも設定し、gh を呼び出さない', () => {
+      expect(token).toBe('token_from_env_file')
       expect(process.env['PECOT_GITHUB_COM_TOKEN']).toBe('token_from_env_file')
-      expect(readFakeCalls(bin, 'gh')).toEqual([])
+      expect(calls).toEqual([])
     })
   })
 
   it('config/.env にトークンが存在しない場合は、ルートの .env の GITHUB_COM_TOKEN を使う', async () => {
     await explains('トークンの取得のテストです。`config/.env` にトークンが存在しない場合に、ルートの `.env` の `GITHUB_COM_TOKEN` を使うことを確認します。')
-    await step('作業場所と環境を用意する', () => {
+    givenStepSync('設定ディレクトリの .env が無く、ルートの .env にトークンがある', () => {
       const { root } = useProject()
       writeFileSync(path.join(root, '.env'), 'GITHUB_COM_TOKEN=root_token\n')
     })
-    await step('結果を確かめる', async () => {
-      expect(await tokenOf({ diagnostics: ignoredDiagnostics, host: 'github.com' })).toBe('root_token')
+    const token = await whenStep('トークンを取得する', () => tokenOf({ diagnostics: ignoredDiagnostics, host: 'github.com' }))
+    thenStepSync('ルートの .env のトークンを返す', () => {
+      expect(token).toBe('root_token')
     })
   })
 
   it('config/.env のトークンがルート .env より優先される', async () => {
     await explains('トークンの取得のテストです。`config/.env` とルートの `.env` の両方にトークンがある場合に、`config/.env` のトークンを優先することを確認します。')
-    await step('作業場所と環境を用意する', () => {
+    givenStepSync('設定ディレクトリの .env とルートの .env の両方にトークンがある', () => {
       const { root, config } = useProject({ 'github.com': { env_var: 'PECOT_GITHUB_COM_TOKEN', token_url: 'https://github.com/settings/tokens' } })
       writeFileSync(path.join(config, '.env'), 'PECOT_GITHUB_COM_TOKEN=config_token\n')
       writeFileSync(path.join(root, '.env'), 'GITHUB_COM_TOKEN=root_token\n')
     })
-    await step('結果を確かめる', async () => {
-      expect(await tokenOf({ diagnostics: ignoredDiagnostics, host: 'github.com' })).toBe('config_token')
+    const token = await whenStep('トークンを取得する', () => tokenOf({ diagnostics: ignoredDiagnostics, host: 'github.com' }))
+    thenStepSync('設定ディレクトリの .env のトークンを返す', () => {
+      expect(token).toBe('config_token')
     })
   })
 
   it('ルート .env のトークンが gh auth token より優先される（gh は呼ばれない）', async () => {
     await explains('トークンの取得のテストです。ルートの `.env` にトークンがある場合に、`gh auth token` より優先し、`gh` を呼び出さないことを確認します。')
-    const { bin } = await step('作業場所と環境を用意する', () => {
+    const bin = givenStepSync('ルートの .env にトークンがあり、gh も別のトークンを返せる', () => {
       const { root } = useProject({ 'github.com': { env_var: 'PECOT_GITHUB_COM_TOKEN', token_url: 'https://github.com/settings/tokens' } })
       writeFileSync(path.join(root, '.env'), 'GITHUB_COM_TOKEN=root_com_token\n')
-      const bin = useFakeGh('gh_token_should_not_be_used')
-      return { bin }
+      return useFakeGh('gh_token_should_not_be_used')
     })
-    await step('外部コマンドの呼び出しを確かめる', async () => {
-      expect(await tokenOf({ diagnostics: ignoredDiagnostics, host: 'github.com' })).toBe('root_com_token')
-      expect(readFakeCalls(bin, 'gh')).toEqual([])
+    const token = await whenStep('トークンを取得する', () => tokenOf({ diagnostics: ignoredDiagnostics, host: 'github.com' }))
+    const calls = whenStepSync('gh の呼び出しの記録を読む', () => readFakeCalls(bin, 'gh'))
+    thenStepSync('ルートの .env のトークンを使い、gh を呼び出さない', () => {
+      expect(token).toBe('root_com_token')
+      expect(calls).toEqual([])
     })
   })
 
   it('ルート .env の値が空なら gh にフォールバックする', async () => {
     await explains('トークンの取得のテストです。ルートの `.env` のトークンの値が空の場合に、`gh auth token` の結果にフォールバックすることを確認します。')
-    await step('作業場所と環境を用意する', () => {
+    givenStepSync('ルートの .env のトークンの値が空で、gh がトークンを返せる', () => {
       const { root } = useProject()
       writeFileSync(path.join(root, '.env'), 'GITHUB_COM_TOKEN=\n')
       useFakeGh('gh_token')
     })
-    await step('結果を確かめる', async () => {
-      expect(await tokenOf({ diagnostics: ignoredDiagnostics, host: 'github.com' })).toBe('gh_token')
+    const token = await whenStep('トークンを取得する', () => tokenOf({ diagnostics: ignoredDiagnostics, host: 'github.com' }))
+    thenStepSync('gh のトークンを返す', () => {
+      expect(token).toBe('gh_token')
     })
   })
 
   it('ルート .env に対応しないホストは gh auth token -h <host> にフォールバックする', async () => {
     await explains('トークンの取得のテストです。ルートの `.env` に対応しないホストの場合に、`gh auth token -h <host>` にフォールバックすることを確認します。')
-    const { bin } = await step('作業場所と環境を用意する', () => {
+    const bin = givenStepSync('ルートの .env に対象のホストのトークンが無く、gh がトークンを返せる', () => {
       const { root } = useProject()
       writeFileSync(path.join(root, '.env'), 'SOME_TOKEN=unused\n')
-      const bin = useFakeGh('gh_fallback_token')
-      return { bin }
+      return useFakeGh('gh_fallback_token')
     })
-    await step('外部コマンドの呼び出しを確かめる', async () => {
-      expect(await tokenOf({ diagnostics: ignoredDiagnostics, host: 'gitlab.example.com' })).toBe('gh_fallback_token')
-      expect(readFakeCalls(bin, 'gh')).toEqual([['auth', 'token', '-h', 'gitlab.example.com']])
+    const token = await whenStep('別のホストのトークンを取得する', () => tokenOf({ diagnostics: ignoredDiagnostics, host: 'gitlab.example.com' }))
+    const calls = whenStepSync('gh の呼び出しの記録を読む', () => readFakeCalls(bin, 'gh'))
+    thenStepSync('ホストを指定した gh のトークンを使う', () => {
+      expect(token).toBe('gh_fallback_token')
+      expect(calls).toEqual([['auth', 'token', '-h', 'gitlab.example.com']])
     })
   })
 
   it('github.com は gh auth token（-h なし）', async () => {
     await explains('トークンの取得のテストです。host が `github.com` の場合に、`-h` を付けない `gh auth token` でトークンを取得することを確認します。')
-    const { bin } = await step('作業場所と環境を用意する', () => {
+    const bin = givenStepSync('環境にトークンが無く、gh がトークンを返せる', () => {
       useProject()
-      const bin = useFakeGh('gh_token_123')
-      return { bin }
+      return useFakeGh('gh_token_123')
     })
-    await step('外部コマンドの呼び出しを確かめる', async () => {
-      expect(await tokenOf({ diagnostics: ignoredDiagnostics, host: 'github.com' })).toBe('gh_token_123')
-      expect(readFakeCalls(bin, 'gh')).toEqual([['auth', 'token']])
+    const token = await whenStep('github.com のトークンを取得する', () => tokenOf({ diagnostics: ignoredDiagnostics, host: 'github.com' }))
+    const calls = whenStepSync('gh の呼び出しの記録を読む', () => readFakeCalls(bin, 'gh'))
+    thenStepSync('ホストを指定せずに gh のトークンを使う', () => {
+      expect(token).toBe('gh_token_123')
+      expect(calls).toEqual([['auth', 'token']])
     })
   })
 
   it('GHES は gh auth token -h ghes.example.com', async () => {
     await explains('トークンの取得のテストです。host が GitHub Enterprise Server の場合に、`gh auth token -h ghes.example.com` でトークンを取得することを確認します。')
-    const { bin } = await step('作業場所と環境を用意する', () => {
+    const bin = givenStepSync('環境にトークンが無く、gh がトークンを返せる', () => {
       useProject()
-      const bin = useFakeGh('ghes_token_456')
-      return { bin }
+      return useFakeGh('ghes_token_456')
     })
-    await step('外部コマンドの呼び出しを確かめる', async () => {
-      expect(await tokenOf({ diagnostics: ignoredDiagnostics, host: 'ghes.example.com' })).toBe('ghes_token_456')
-      expect(readFakeCalls(bin, 'gh')).toEqual([['auth', 'token', '-h', 'ghes.example.com']])
+    const token = await whenStep('GitHub Enterprise Server のトークンを取得する', () => tokenOf({ diagnostics: ignoredDiagnostics, host: 'ghes.example.com' }))
+    const calls = whenStepSync('gh の呼び出しの記録を読む', () => readFakeCalls(bin, 'gh'))
+    thenStepSync('ホストを指定した gh のトークンを使う', () => {
+      expect(token).toBe('ghes_token_456')
+      expect(calls).toEqual([['auth', 'token', '-h', 'ghes.example.com']])
     })
   })
 
   it('token に空文字を渡したときは、指定なしと同じに取得する', async () => {
     await explains('トークンの取得のテストです。`token` に空文字を指定した場合に、指定しなかった場合と同じ方法でトークンを取得することを確認します。')
-    await step('作業場所と環境を用意する', () => {
+    givenStepSync('環境にトークンが無く、gh がトークンを返せる', () => {
       useProject()
       useFakeGh('gh_token')
     })
-    await step('結果を確かめる', async () => {
-      expect(await tokenOf({ diagnostics: ignoredDiagnostics, host: 'github.com', token: '' })).toBe('gh_token')
+    const token = await whenStep('空文字のトークンを指定してトークンを取得する', () => tokenOf({ diagnostics: ignoredDiagnostics, host: 'github.com', token: '' }))
+    thenStepSync('gh のトークンを返す', () => {
+      expect(token).toBe('gh_token')
     })
   })
 
   // 期待値は Python の _build_auth_error_message の出力
   it('gh が失敗した場合は、手順を案内する GitHubAuthError が発生し、.env を生成する', async () => {
     await explains('トークンを取得できない場合のテストです。`gh` が失敗した場合に、手順を案内するメッセージの `GitHubAuthError` が発生し、`.env` を生成することを確認します。')
-    const { root, file } = await step('作業場所と環境を用意する', () => {
+    const file = givenStepSync('環境にトークンが無く、gh が失敗し、ホストの案内情報がある', () => {
       const { root, config } = useProject({
         'ghes.example.com': {
           env_var: 'PECOT_GITHUB_GHES_TOKEN',
@@ -439,20 +467,19 @@ describe('トークンの取得', () => {
       })
       useFakeGh()
       const file = path.join(config, '.env')
-      return { root, file }
-    })
-    await step('結果を確かめる', () => {
       expect(file).toBe(path.join(root, '.pecot', 'config', '.env'))
+      return file
     })
-    const thrown = ensured({ diagnostics: ignoredDiagnostics, host: 'ghes.example.com' })
-    await step('エラーとファイルを確かめる', async () => {
-      await expect(thrown).rejects.toBeInstanceOf(GitHubAuthError)
-      await expect(thrown).rejects.toHaveProperty('message',
+    const outcome = await whenStep('トークンを取得する', () => settledOf(() => ensured({ diagnostics: ignoredDiagnostics, host: 'ghes.example.com' })))
+    const environmentContent = whenStepSync('生成された .env を読む', () => readFileSync(file, 'utf8'))
+    await thenStep('手順を案内するメッセージの GitHubAuthError の例外を発生させ、.env を生成する', async () => {
+      await expect(replayAsync(outcome)).rejects.toBeInstanceOf(GitHubAuthError)
+      await expect(replayAsync(outcome)).rejects.toHaveProperty('message',
         `authentication error: could not get a GitHub API token\n\n${file} was generated. Set the token as follows:\n\n`
         + `1. get a token: https://ghes.example.com/settings/tokens\n   required scopes: repo, read:org, project\n\n`
         + `2. edit ${file} and set the token in PECOT_GITHUB_GHES_TOKEN\n\nor authenticate with the GitHub CLI:\n   gh auth login -h ghes.example.com`,
       )
-      expect(readFileSync(file, 'utf8')).toBe(
+      expect(environmentContent).toBe(
         '# pecot-cli 認証設定\n# 各トークンの値を設定してください\n#\n# トークン作成時は必要なスコープを付与してください\n\n'
         + '# GitHub Enterprise Server\n# 取得先: https://ghes.example.com/settings/tokens\n# 必要なスコープ: repo, read:org, project\nPECOT_GITHUB_GHES_TOKEN=\n',
       )
@@ -461,34 +488,36 @@ describe('トークンの取得', () => {
 
   it('設定ディレクトリが存在しない場合は、.env を作成せずに gh auth login と起動前の環境変数を案内する', async () => {
     await explains('トークンを取得できない場合のテストです。設定ディレクトリが存在しない場合に、`.env` を作成せず、`gh auth login` と起動前に環境変数を設定する方法を案内することを確認します。')
-    const { root } = await step('作業場所と環境を用意する', () => {
+    const root = givenStepSync('設定ディレクトリが無く、gh が失敗する', () => {
       const root = makeTemporaryDirectory()
       setEnvironment({ CLAUDE_PROJECT_DIR: root })
       useFakeGh()
-      return { root }
+      return root
     })
-    await step('エラーとファイルを確かめる', async () => {
-      await expect(ensured({ diagnostics: ignoredDiagnostics, host: 'github.com' })).rejects.toThrow(new GitHubAuthError(
+    const outcome = await whenStep('トークンを取得する', () => settledOf(() => ensured({ diagnostics: ignoredDiagnostics, host: 'github.com' })))
+    const wasCreated = whenStepSync('.pecot ディレクトリがあるかを調べる', () => existsSync(path.join(root, '.pecot')))
+    await thenStep('gh auth login と起動前の環境変数を案内する GitHubAuthError の例外を発生させ、.env を作成しない', async () => {
+      await expect(replayAsync(outcome)).rejects.toThrow(new GitHubAuthError(
         'authentication error: could not get a GitHub API token\n\n'
         + 'authenticate with the GitHub CLI:\n   gh auth login -h github.com\n\n'
         + 'or set a token in an environment variable:\n'
         + '1. get a token: https://github.com/settings/tokens\n'
         + '2. set it in PECOT_GITHUB_COM_TOKEN before starting pecot (for the MCP server, before starting the session)',
       ))
-      expect(existsSync(path.join(root, '.pecot'))).toBe(false)
+      expect(wasCreated).toBe(false)
     })
   })
 
   it('スコープを持たないホストは、案内のスコープの行が空行になる', async () => {
     await explains('トークンを取得できない場合のテストです。スコープを持たないホストの場合に、案内するメッセージのスコープの行が空行になることを確認します。')
-    const { file } = await step('作業場所と環境を用意する', () => {
+    const file = givenStepSync('環境にトークンが無く、gh が失敗し、スコープを持たないホストを使う', () => {
       const { config } = useProject()
       useFakeGh()
-      const file = path.join(config, '.env')
-      return { file }
+      return path.join(config, '.env')
     })
-    await step('エラーを確かめる', async () => {
-      await expect(ensured({ diagnostics: ignoredDiagnostics, host: 'gitlab.example.com' })).rejects.toThrow(
+    const outcome = await whenStep('トークンを取得する', () => settledOf(() => ensured({ diagnostics: ignoredDiagnostics, host: 'gitlab.example.com' })))
+    await thenStep('スコープの行が空行の案内を持つ例外を発生させる', async () => {
+      await expect(replayAsync(outcome)).rejects.toThrow(
         `authentication error: could not get a GitHub API token\n\n${file} was generated. Set the token as follows:\n\n`
         + `1. get a token: https://gitlab.example.com/settings/tokens\n\n\n`
         + `2. edit ${file} and set the token in PECOT_GITHUB_GITLAB_EXAMPLE_COM_TOKEN\n\nor authenticate with the GitHub CLI:\n   gh auth login -h gitlab.example.com`,
@@ -498,17 +527,16 @@ describe('トークンの取得', () => {
 
   it('gh が見つからない場合も、手順を案内する GitHubAuthError が発生し、.env を生成する', async () => {
     await explains('トークンを取得できない場合のテストです。`gh` が見つからない場合にも、手順を案内するメッセージの `GitHubAuthError` が発生し、`.env` を生成することを確認します。')
-    const { config } = await step('作業場所と環境を用意する', () => {
+    const config = givenStepSync('環境にトークンが無く、gh が見つからない', () => {
       const { config } = useProject({ 'github.com': { env_var: 'PECOT_GITHUB_COM_TOKEN', token_url: 'https://github.com/settings/tokens', description: 'GitHub.com', scopes: ['repo'] } })
       // gh を含まない PATH にする
       setEnvironment({ PATH: makeTemporaryDirectory() })
-      return { config }
+      return config
     })
-    await step('エラーを確かめる', async () => {
-      await expect(ensured({ diagnostics: ignoredDiagnostics, host: 'github.com' })).rejects.toThrow(GitHubAuthError)
-    })
-    const content = readFileSync(path.join(config, '.env'), 'utf8')
-    await step('結果を確かめる', () => {
+    const outcome = await whenStep('トークンを取得する', () => settledOf(() => ensured({ diagnostics: ignoredDiagnostics, host: 'github.com' })))
+    const content = whenStepSync('生成された .env を読む', () => readFileSync(path.join(config, '.env'), 'utf8'))
+    await thenStep('GitHubAuthError の例外を発生させ、トークンの項目とスコープを書いた .env を生成する', async () => {
+      await expect(replayAsync(outcome)).rejects.toThrow(GitHubAuthError)
       expect(content).toContain('PECOT_GITHUB_COM_TOKEN=')
       expect(content).toContain('# 必要なスコープ: repo')
     })
@@ -516,124 +544,142 @@ describe('トークンの取得', () => {
 
   it('gh が空のトークンを出力した場合は、gh が失敗した場合と同じ GitHubAuthError が発生し、.env を生成する', async () => {
     await explains('トークンを取得できない場合のテストです。`gh` が空のトークンを出力した場合に、`gh` が失敗した場合と同じメッセージの `GitHubAuthError` が発生し、`.env` を生成することを確認します。')
-    const { config } = await step('作業場所と環境を用意する', () => {
+    const config = givenStepSync('環境にトークンが無く、gh が空のトークンを出力する', () => {
       const { config } = useProject()
       const bin = makeTemporaryDirectory()
       installFakeGh(bin, { token: '' })
       prependToPath(bin)
-      return { config }
+      return config
     })
-    await step('エラーとファイルを確かめる', async () => {
-      await expect(ensured({ diagnostics: ignoredDiagnostics, host: 'github.com' })).rejects.toThrow(GitHubAuthError)
-      await expect(ensured({ diagnostics: ignoredDiagnostics, host: 'github.com' })).rejects.toThrow('authentication error: could not get a GitHub API token')
-      expect(existsSync(path.join(config, '.env'))).toBe(true)
+    const { first, second } = await whenStep('トークンを 2 回取得する', async () => {
+      const first = await settledOf(() => ensured({ diagnostics: ignoredDiagnostics, host: 'github.com' }))
+      const second = await settledOf(() => ensured({ diagnostics: ignoredDiagnostics, host: 'github.com' }))
+      return { first, second }
+    })
+    const wasGenerated = whenStepSync('.env があるかを調べる', () => existsSync(path.join(config, '.env')))
+    await thenStep('どちらも GitHubAuthError の例外を発生させ、.env を生成する', async () => {
+      await expect(replayAsync(first)).rejects.toThrow(GitHubAuthError)
+      await expect(replayAsync(second)).rejects.toThrow('authentication error: could not get a GitHub API token')
+      expect(wasGenerated).toBe(true)
     })
   })
 
   it('gh が空白だけを出力した場合も、GitHubAuthError が発生する', async () => {
     await explains('トークンを取得できない場合のテストです。`gh` が空白だけを出力した場合にも、`GitHubAuthError` が発生することを確認します。')
-    await step('作業場所と環境を用意する', () => {
+    givenStepSync('環境にトークンが無く、gh が空白だけを出力する', () => {
       useProject()
       const bin = makeTemporaryDirectory()
       installFakeExecutable(bin, 'gh', 'printf \'  \\n\'\n')
       prependToPath(bin)
     })
-    await step('エラーを確かめる', async () => {
-      await expect(ensured({ diagnostics: ignoredDiagnostics, host: 'github.com' })).rejects.toThrow(GitHubAuthError)
+    const outcome = await whenStep('トークンを取得する', () => settledOf(() => ensured({ diagnostics: ignoredDiagnostics, host: 'github.com' })))
+    await thenStep('GitHubAuthError の例外を発生させる', async () => {
+      await expect(replayAsync(outcome)).rejects.toThrow(GitHubAuthError)
     })
   })
 
   it('gh が時間切れになった場合は、gh が失敗した場合と同じ GitHubAuthError が発生する', async () => {
     await explains('トークンを取得できない場合のテストです。`gh` が時間切れになった場合は、指定した時間で打ち切り、`gh` が失敗した場合と同じ `GitHubAuthError` が発生することを確認します。')
-    const { started } = await step('作業場所と環境を用意する', () => {
+    givenStepSync('環境にトークンが無く、gh が応答しない', () => {
       useProject()
       const bin = makeTemporaryDirectory()
       // exec で sleep に置き換え、時間切れの kill で出力の管も閉じるようにする
       installFakeExecutable(bin, 'gh', 'exec sleep 5\n')
       prependToPath(bin)
-      const started = Date.now()
-      return { started }
     })
-    await step('エラーを確かめる', async () => {
-      await expect(ensured({ diagnostics: ignoredDiagnostics, host: 'github.com', ghTimeoutMilliseconds: 100 })).rejects.toThrow(GitHubAuthError)
-      expect(Date.now() - started).toBeLessThan(3000)
+    const { outcome, elapsed } = await whenStep('gh の待ち時間を 100 ミリ秒に指定してトークンを取得する', async () => {
+      const started = Date.now()
+      const outcome = await settledOf(() => ensured({ diagnostics: ignoredDiagnostics, host: 'github.com', ghTimeoutMilliseconds: 100 }))
+      return { outcome, elapsed: Date.now() - started }
+    })
+    await thenStep('3 秒未満で GitHubAuthError の例外を発生させる', async () => {
+      await expect(replayAsync(outcome)).rejects.toThrow(GitHubAuthError)
+      expect(elapsed).toBeLessThan(3000)
     })
   })
 
   it('環境にトークンが存在しなくても、構築では gh を呼び出さず、認証エラーも発生しない', async () => {
     await explains('クライアントの構築のテストです。環境にトークンが存在しない場合でも、構築の時点では `gh` を呼び出さず、認証エラーも発生しないことを確認します。')
-    const { bin } = await step('作業場所と環境を用意する', () => {
+    const bin = givenStepSync('環境にトークンが無く、gh が失敗する', () => {
       useProject()
-      const bin = useFakeGh()
-      return { bin }
+      return useFakeGh()
     })
-    await step('外部コマンドの呼び出しを確かめる', () => {
-      expect(new GitHubClientBase({ diagnostics: ignoredDiagnostics, host: 'github.com' }).token).toBe('')
-      expect(readFakeCalls(bin, 'gh')).toEqual([])
+    const client = whenStepSync('クライアントを作る', () => new GitHubClientBase({ diagnostics: ignoredDiagnostics, host: 'github.com' }))
+    const calls = whenStepSync('gh の呼び出しの記録を読む', () => readFakeCalls(bin, 'gh'))
+    thenStepSync('トークンは空のままで、gh を呼び出さない', () => {
+      expect(client.token).toBe('')
+      expect(calls).toEqual([])
     })
   })
 
   it('ensureToken を重ねて呼んでも、gh auth token は 1 回だけ読む', async () => {
     await explains('`ensureToken` のテストです。重ねて呼び出した場合でも、`gh auth token` の読み取りが 1 回だけになることを確認します。')
-    const { bin, client } = await step('作業場所と環境を用意する', () => {
+    const { bin, client } = givenStepSync('環境にトークンが無く、gh がトークンを返せるクライアントがある', () => {
       useProject()
       const bin = useFakeGh('gh_token')
       const client = new GitHubClientBase({ diagnostics: ignoredDiagnostics, host: 'github.com' })
       return { bin, client }
     })
-    await step('ensureToken を呼ぶ', async () => {
+    await whenStep('トークンの取得を重ねて呼ぶ', async () => {
       await Promise.all([client.ensureToken(), client.ensureToken()])
       await client.ensureToken()
     })
-    await step('外部コマンドの呼び出しを確かめる', () => {
+    const calls = whenStepSync('gh の呼び出しの記録を読む', () => readFakeCalls(bin, 'gh'))
+    thenStepSync('gh のトークンを保持し、gh の呼び出しは 1 回だけになる', () => {
       expect(client.token).toBe('gh_token')
-      expect(readFakeCalls(bin, 'gh')).toEqual([['auth', 'token']])
+      expect(calls).toEqual([['auth', 'token']])
     })
   })
 
   it('ensureToken を呼ばずに要求すると、要求の前に gh のトークンを読んでヘッダに付ける', async () => {
     await explains('REST の要求のテストです。`ensureToken` を呼ばないまま要求した場合は、要求の前に `gh` のトークンを取得し、`Authorization` ヘッダへ設定することを確認します。')
-    const { raw } = await step('偽の GitHub サーバを用意する', async () => {
+    const raw = await givenStep('gh がトークンを返せ、要求を記録する偽の GitHub サーバがある', async () => {
       useProject()
       useFakeGh('gh_token')
       const raw = await startRawServer((_request, response) => {
         response.writeHead(200, { 'Content-Type': 'application/json' }).end('{}')
       })
       setEnvironment({ PECOT_GITHUB_API_URL: raw.url })
-      return { raw }
+      return raw
     })
-    await step('クライアントを作る', async () => {
+    await whenStep('トークンの取得を呼ばずに REST の要求を送る', async () => {
       await new GitHubClientBase({ diagnostics: ignoredDiagnostics, host: 'github.com' }).restRequest('GET', '/user')
     })
-    await step('送った要求を確かめる', () => {
+    await thenStep('gh のトークンを Authorization ヘッダに付けて送る', () => {
       expect(raw.requests.map(request => request.headers.authorization)).toEqual(['Bearer gh_token'])
     })
   })
 
   it('gh を待つ間に取り消すと、GitHubAuthError でなく CancelledError が発生し、.env を作成しない', async () => {
     await explains('トークンの取得のテストです。`gh` の完了を待つ間の取り消しでは、`GitHubAuthError` ではなく `CancelledError` が発生し、`.env` を作成しないことを確認します。')
-    const { config, bin, controller, started, pending } = await step('作業場所と環境を用意する', () => {
+    const { config, bin, controller } = givenStepSync('環境にトークンが無く、gh が応答せず、取り消しの合図がある', () => {
       const { config } = useProject()
       const bin = makeTemporaryDirectory()
       installFakeExecutable(bin, 'gh', 'exec sleep 5\n')
       prependToPath(bin)
       const controller = new AbortController()
-      const started = Date.now()
-      const pending = ensured({ diagnostics: ignoredDiagnostics, host: 'github.com', signal: controller.signal })
-      return { config, bin, controller, started, pending }
+      return { config, bin, controller }
     })
-    await step('外部コマンドの呼び出しを確かめる', async () => {
+    const { pending, started } = await whenStep('トークンの取得を始め、gh が起動するまで待つ', async () => {
+      const started = Date.now()
+      const pending = settledOf(() => ensured({ diagnostics: ignoredDiagnostics, host: 'github.com', signal: controller.signal }))
       await vi.waitFor(() => {
         expect(readFakeCalls(bin, 'gh')).toHaveLength(1)
       })
+      return { pending, started }
     })
-    await step('abort を呼ぶ', () => {
+    whenStepSync('取り消しの合図を出す', () => {
       controller.abort('stopped by test')
     })
-    await step('エラーとファイルを確かめる', async () => {
-      await expect(pending).rejects.toThrow(new CancelledError('stopped by test'))
-      expect(Date.now() - started).toBeLessThan(3000)
-      expect(existsSync(path.join(config, '.env'))).toBe(false)
+    const { outcome, elapsed } = await whenStep('トークンの取得の結果を待つ', async () => {
+      const outcome = await pending
+      return { outcome, elapsed: Date.now() - started }
+    })
+    const wasCreated = whenStepSync('.env があるかを調べる', () => existsSync(path.join(config, '.env')))
+    await thenStep('3 秒未満で CancelledError の例外を発生させ、.env を作成しない', async () => {
+      await expect(replayAsync(outcome)).rejects.toThrow(new CancelledError('stopped by test'))
+      expect(elapsed).toBeLessThan(3000)
+      expect(wasCreated).toBe(false)
     })
   })
 })
@@ -646,19 +692,16 @@ describe('handleHttpError', () => {
   const client = new GitHubClientBase({ diagnostics: ignoredDiagnostics, token: 'test_token' })
 
   function failure(target: RestResponse): unknown {
-    try {
+    return caught(() => {
       client.handleHttpError(target)
-    }
-    catch (error: unknown) {
-      return error
-    }
-    return undefined
+    })
   }
 
   it('401 は GitHubAuthError', async () => {
     await explains('HTTP エラーの変換のテストです。401 の場合に、`GitHubAuthError` に変換し、状態コードと本文を保持することを確認します。')
-    const error = failure(responseOf(401, 'Unauthorized'))
-    await step('結果を確かめる', () => {
+    const response = givenStepSync('状態コード 401 で本文が Unauthorized の応答がある', () => responseOf(401, 'Unauthorized'))
+    const error = whenStepSync('応答を例外に変換する', () => failure(response))
+    thenStepSync('状態コードと本文を持つ GitHubAuthError になる', () => {
       expect(error).toBeInstanceOf(GitHubAuthError)
       expect(error).toMatchObject({ message: 'authentication failed: check the token', statusCode: 401, responseBody: 'Unauthorized' })
     })
@@ -666,8 +709,9 @@ describe('handleHttpError', () => {
 
   it('404 は URL を含む GitHubNotFoundError', async () => {
     await explains('HTTP エラーの変換のテストです。404 の場合は、要求した URL をメッセージに含む `GitHubNotFoundError` へ変換することを確認します。')
-    const error = failure(responseOf(404, 'Not Found'))
-    await step('結果を確かめる', () => {
+    const response = givenStepSync('状態コード 404 で本文が Not Found の応答がある', () => responseOf(404, 'Not Found'))
+    const error = whenStepSync('応答を例外に変換する', () => failure(response))
+    thenStepSync('要求した URL を含む GitHubNotFoundError になる', () => {
       expect(error).toBeInstanceOf(GitHubNotFoundError)
       expect(error).toMatchObject({ message: 'resource not found: https://api.github.com/repos/test/test', statusCode: 404, responseBody: 'Not Found' })
     })
@@ -675,8 +719,9 @@ describe('handleHttpError', () => {
 
   it('403 で本文に rate limit があれば GitHubRateLimitError。大文字小文字は区別しない', async () => {
     await explains('HTTP エラーの変換のテストです。403 で本文に `rate limit` を含む場合に、大文字と小文字を区別せず `GitHubRateLimitError` に変換することを確認します。')
-    const error = failure(responseOf(403, 'API Rate Limit exceeded'))
-    await step('結果を確かめる', () => {
+    const response = givenStepSync('状態コード 403 で本文に大文字交じりの rate limit を含む応答がある', () => responseOf(403, 'API Rate Limit exceeded'))
+    const error = whenStepSync('応答を例外に変換する', () => failure(response))
+    thenStepSync('GitHubRateLimitError になる', () => {
       expect(error).toBeInstanceOf(GitHubRateLimitError)
       expect(error).toMatchObject({ message: 'API rate limit reached', statusCode: 403 })
     })
@@ -684,8 +729,9 @@ describe('handleHttpError', () => {
 
   it('429 は GitHubRateLimitError（本文は問わない）', async () => {
     await explains('HTTP エラーの変換のテストです。429 の場合は、本文の内容によらず `GitHubRateLimitError` へ変換することを確認します。')
-    const error = failure(responseOf(429, 'Too Many Requests'))
-    await step('結果を確かめる', () => {
+    const response = givenStepSync('状態コード 429 の応答がある', () => responseOf(429, 'Too Many Requests'))
+    const error = whenStepSync('応答を例外に変換する', () => failure(response))
+    thenStepSync('GitHubRateLimitError になる', () => {
       expect(error).toBeInstanceOf(GitHubRateLimitError)
       expect(error).toMatchObject({ message: 'API rate limit reached', statusCode: 429, responseBody: 'Too Many Requests' })
     })
@@ -693,8 +739,9 @@ describe('handleHttpError', () => {
 
   it('403 以外の状態で本文に rate limit があっても、レート制限にはしない', async () => {
     await explains('HTTP エラーの変換のテストです。403 以外の状態コードでは、本文に `rate limit` を含んでいても `GitHubRateLimitError` に変換しないことを確認します。')
-    const error = failure(responseOf(500, 'rate limit'))
-    await step('結果を確かめる', () => {
+    const response = givenStepSync('状態コード 500 で本文に rate limit を含む応答がある', () => responseOf(500, 'rate limit'))
+    const error = whenStepSync('応答を例外に変換する', () => failure(response))
+    thenStepSync('GitHubRateLimitError にならない', () => {
       expect(error).not.toBeInstanceOf(GitHubRateLimitError)
       expect(error).toMatchObject({ message: 'GitHub API error: 500' })
     })
@@ -702,8 +749,9 @@ describe('handleHttpError', () => {
 
   it('403 のそれ以外は GitHubAPIError（サブクラスではない）', async () => {
     await explains('HTTP エラーの変換のテストです。403 で本文にレート制限を含まない場合に、`GitHubRateLimitError` ではない `GitHubAPIError` に変換することを確認します。')
-    const error = failure(responseOf(403, 'Forbidden'))
-    await step('結果を確かめる', () => {
+    const response = givenStepSync('状態コード 403 で本文が Forbidden の応答がある', () => responseOf(403, 'Forbidden'))
+    const error = whenStepSync('応答を例外に変換する', () => failure(response))
+    thenStepSync('GitHubRateLimitError ではない GitHubAPIError になる', () => {
       expect(error).toBeInstanceOf(GitHubAPIError)
       expect(error).not.toBeInstanceOf(GitHubRateLimitError)
       expect(error).toMatchObject({ message: 'access denied', statusCode: 403, responseBody: 'Forbidden' })
@@ -712,8 +760,9 @@ describe('handleHttpError', () => {
 
   it.each([500, 301, 422])('%i は GitHub API error: <status code>', async (statusCode) => {
     await explains('HTTP エラーの変換のテストです。500・301・422 の場合に、メッセージが `GitHub API error: <状態コード>` の `GitHubAPIError` に変換することを確認します。')
-    const error = failure(responseOf(statusCode, 'x'))
-    await step('結果を確かめる', () => {
+    const response = givenStepSync(`状態コード ${String(statusCode)} の応答がある`, () => responseOf(statusCode, 'x'))
+    const error = whenStepSync('応答を例外に変換する', () => failure(response))
+    thenStepSync('状態コードを含むメッセージの GitHubAPIError になる', () => {
       expect(error).toBeInstanceOf(GitHubAPIError)
       expect(error).toMatchObject({ message: `GitHub API error: ${String(statusCode)}`, statusCode, responseBody: 'x' })
     })
@@ -723,13 +772,13 @@ describe('handleHttpError', () => {
 describe('REST の要求', () => {
   it('POST は JSON の本文を送信し、Bearer で認証する（github.com）', async () => {
     await explains('REST の要求のテストです。POST の場合に、JSON の本文を送信し、`Bearer` で認証する（github.com の場合）ことを確認します。')
-    const { server, client } = await step('偽の GitHub サーバを用意する', async () => {
+    const { server, client } = await givenStep('Issue の作成に 201 を返す偽の GitHub サーバと、github.com のクライアントがある', async () => {
       const server = await serve([rule({ method: 'POST', path: '/repos/owner/repo/issues' }, { status: 201, body: { number: 124 } })])
       const client = new GitHubClientBase({ diagnostics: ignoredDiagnostics, host: 'github.com', token: 't' })
       return { server, client }
     })
-    const response = await step('restRequest を呼ぶ', async () => await client.restRequest('POST', '/repos/owner/repo/issues', { json: { title: 'New Issue', body: 'Body', labels: ['bug'] } }))
-    await step('送った要求を確かめる', () => {
+    const response = await whenStep('JSON の本文を付けて POST の要求を送る', () => client.restRequest('POST', '/repos/owner/repo/issues', { json: { title: 'New Issue', body: 'Body', labels: ['bug'] } }))
+    await thenStep('201 の応答を受け取り、JSON の本文を Bearer の認証で送る', () => {
       expect(response.statusCode).toBe(201)
       expect(response.isSuccess).toBe(true)
       expect(response.json()).toEqual({ number: 124 })
@@ -742,30 +791,31 @@ describe('REST の要求', () => {
 
   it('GHE は token で認証し、base の /api/v3 を保ったまま path を連結する', async () => {
     await explains('REST の要求のテストです。GitHub Enterprise Server の場合に、`token` で認証し、ベース URL の `/api/v3` を保ったまま path を連結することを確認します。')
-    const { server, client } = await step('偽の GitHub サーバを用意する', async () => {
+    const { server, client } = await givenStep('/api/v3 付きの URL で応答する偽の GitHub サーバと、GitHub Enterprise Server のクライアントがある', async () => {
       const server = await serve([rule({ method: 'GET', path: '/api/v3/user' }, { status: 200, body: { login: 'u' } })], '/api/v3/')
       const client = new GitHubClientBase({ diagnostics: ignoredDiagnostics, host: 'ghes.example.com', token: 't' })
       return { server, client }
     })
-    await step('送った要求を確かめる', async () => {
+    const user = await whenStep('ユーザーを JSON で取得する', () => client.restJson('GET', '/user'))
+    await thenStep('/api/v3 を保った URL に、token の認証で要求する', () => {
       expect(client.apiUrl).toBe(`${server.url}/api/v3`)
-      expect(await client.restJson('GET', '/user')).toEqual({ login: 'u' })
+      expect(user).toEqual({ login: 'u' })
       expect(server.requests()).toEqual([{ type: 'rest', method: 'GET', path: '/api/v3/user', query: {}, auth: 'token' }])
     })
   })
 
   it('先頭の / が無い path も同じ URL になる', async () => {
     await explains('REST の要求のテストです。先頭の `/` がない path でも、同じ URL に要求することを確認します。')
-    const { server, client } = await step('偽の GitHub サーバを用意する', async () => {
+    const { server, client } = await givenStep('/api/v3 付きの URL で応答する偽の GitHub サーバと、クライアントがある', async () => {
       const server = await serve([rule({ path: '/api/v3/user' }, { status: 200, body: {} }, 2)], '/api/v3')
       const client = new GitHubClientBase({ diagnostics: ignoredDiagnostics, token: 't' })
       return { server, client }
     })
-    await step('restRequest を呼ぶ', async () => {
+    await whenStep('先頭の / が無い path と、ある path で要求を送る', async () => {
       await client.restRequest('GET', 'user')
       await client.restRequest('GET', '/user')
     })
-    await step('送った要求を確かめる', () => {
+    await thenStep('2 回とも同じ URL に要求し、問題を記録しない', () => {
       expect(server.problems()).toEqual([])
       expect(server.requests()).toHaveLength(2)
     })
@@ -774,15 +824,15 @@ describe('REST の要求', () => {
   // 期待値は httpx の build_request が作る URL
   it('params を httpx と同じ表記のクエリにする（真偽値は小文字、undefined と空白は httpx の表記、予約文字は %XX）', async () => {
     await explains('REST の要求のテストです。`params` から作成するクエリ文字列が、httpx と同じ表記（真偽値は小文字、予約文字は `%XX`）になることを確認します。')
-    const { server, client } = await step('偽の GitHub サーバを用意する', async () => {
+    const { server, client } = await givenStep('応答する偽の GitHub サーバと、クライアントがある', async () => {
       const server = await serve([rule({ method: 'GET', path: '/x' }, { status: 200, body: {} })])
       const client = new GitHubClientBase({ diagnostics: ignoredDiagnostics, token: 't' })
       return { server, client }
     })
-    await step('restRequest を呼ぶ', async () => {
+    await whenStep('真偽値・未定義・予約文字を含むクエリの指定で要求を送る', async () => {
       await client.restRequest('GET', '/x', { params: { 'a': true, 'b': false, 'c': undefined, 'd 1': 'é~*!x y&=', 'e': 1.5, 'f': 100 } })
     })
-    await step('送った要求を確かめる', () => {
+    await thenStep('httpx と同じ表記のクエリで要求する', () => {
       expect(server.requests()).toEqual([{
         type: 'rest',
         method: 'GET',
@@ -795,29 +845,29 @@ describe('REST の要求', () => {
 
   it('params を指定すると、URL に書かれたクエリは置き換わる（httpx と同じ）。空の params は URL のクエリを消す', async () => {
     await explains('REST の要求のテストです。`params` を指定した場合に、URL に書いたクエリを置き換え、空の `params` では URL のクエリを消すことを確認します（httpx と同じ）。')
-    const { server, client } = await step('偽の GitHub サーバを用意する', async () => {
+    const { server, client } = await givenStep('応答する偽の GitHub サーバと、クライアントがある', async () => {
       const server = await serve([rule({ path: '/x' }, { status: 200, body: {} }, 2)])
       const client = new GitHubClientBase({ diagnostics: ignoredDiagnostics, token: 't' })
       return { server, client }
     })
-    await step('restRequest を呼ぶ', async () => {
+    await whenStep('クエリ付きの URL に、クエリの指定ありと空の指定で要求を送る', async () => {
       await client.restRequest('GET', '/x?y=1', { params: { z: 2 } })
       await client.restRequest('GET', '/x?y=1', { params: {} })
     })
-    await step('送った要求を確かめる', () => {
+    await thenStep('1 回目は指定のクエリに置き換わり、2 回目はクエリが消える', () => {
       expect(server.requests().map(request => request.type === 'rest' ? request.query : undefined)).toEqual([{ z: '2' }, {}])
     })
   })
 
   it('絶対 URL は base を付けずにそのまま使う', async () => {
     await explains('REST の要求のテストです。絶対 URL を指定した場合に、ベース URL を付けずにそのまま使うことを確認します。')
-    const { server, client } = await step('偽の GitHub サーバを用意する', async () => {
+    const { server, client } = await givenStep('/api/v3 付きの URL と別の path で応答する偽の GitHub サーバと、クライアントがある', async () => {
       const server = await serve([rule({ path: '/other/page', query: { after: 'abc' } }, { status: 200, body: ['page2'] })], '/api/v3')
       const client = new GitHubClientBase({ diagnostics: ignoredDiagnostics, token: 't' })
       return { server, client }
     })
-    const response = await step('restRequest を呼ぶ', async () => await client.restRequest('GET', `${server.url}/other/page?after=abc`))
-    await step('送った要求を確かめる', () => {
+    const response = await whenStep('絶対 URL で要求を送る', () => client.restRequest('GET', `${server.url}/other/page?after=abc`))
+    await thenStep('ベース URL を付けずにその URL へ 1 回要求する', () => {
       expect(response.json()).toEqual(['page2'])
       expect(server.requests()).toHaveLength(1)
     })
@@ -827,15 +877,16 @@ describe('REST の要求', () => {
     ['別のホスト', 'http://evil.example/x'],
     ['同じホストの別のポート', 'http://127.0.0.1:1/x'],
     ['同じホストの別のスキーム', 'https://127.0.0.1/x'],
-  ])('絶対 URL が API と同じ origin でなければ（%s）、Authorization を送らず GitHubAPIError', async (_name, target) => {
+  ])('絶対 URL が API と同じ origin でなければ（%s）、Authorization を送らず GitHubAPIError', async (name, target) => {
     await explains('REST の要求のテストです。絶対 URL が API と同じ origin でない場合（別のホスト・別のポート・別のスキーム）に、`Authorization` を送信せず `GitHubAPIError` が発生することを確認します。')
-    const { server, client } = await step('偽の GitHub サーバを用意する', async () => {
+    const { server, client } = await givenStep('何も応答しない偽の GitHub サーバと、クライアントがある', async () => {
       const server = await serve([])
       const client = new GitHubClientBase({ diagnostics: ignoredDiagnostics, token: 't' })
       return { server, client }
     })
-    await step('エラーと送った要求を確かめる', async () => {
-      await expect(client.restRequest('GET', target)).rejects.toThrow(
+    const outcome = await whenStep(`API と異なる origin（${name}）の絶対 URL で要求を送る`, () => settledOf(() => client.restRequest('GET', target)))
+    await thenStep('GitHubAPIError の例外を発生させ、要求を送らない', async () => {
+      await expect(replayAsync(outcome)).rejects.toThrow(
         new GitHubAPIError(`refusing to follow a URL on a different host than the API: ${target}`),
       )
       expect(server.requests()).toEqual([])
@@ -845,7 +896,7 @@ describe('REST の要求', () => {
   // 期待値は httpx の Response.links
   it('Link ヘッダの next を、次の要求の絶対 URL に使える', async () => {
     await explains('ページ送りのテストです。`Link` ヘッダの `next` の URL を、次の要求の絶対 URL として使えることを確認します。')
-    const { server, client } = await step('偽の GitHub サーバを用意する', async () => {
+    const { server, client } = await givenStep('Link ヘッダで次のページを示す偽の GitHub サーバと、クライアントがある', async () => {
       const server = await serve([
         rule({ path: '/repos/o/r/dependabot/alerts', query: { state: 'open', per_page: '100' } }, {
           status: 200,
@@ -857,14 +908,11 @@ describe('REST の要求', () => {
       const client = new GitHubClientBase({ diagnostics: ignoredDiagnostics, token: 't' })
       return { server, client }
     })
-    const first = await step('restRequest を呼ぶ', async () => await client.restRequest('GET', '/repos/o/r/dependabot/alerts', { params: { state: 'open', per_page: 100 } }))
-    const next = first.links.get('next')
-    await step('結果を確かめる', () => {
-      expect(next).toEqual({ url: `${server.url}/repos/o/r/dependabot/alerts?after=abc`, rel: 'next' })
+    const first = await whenStep('1 ページ目を要求する', () => client.restRequest('GET', '/repos/o/r/dependabot/alerts', { params: { state: 'open', per_page: 100 } }))
+    const second = await whenStep('Link ヘッダの next の URL で 2 ページ目を要求する', () => client.restRequest('GET', first.links.get('next')?.url ?? '', { params: undefined }))
+    await thenStep('next と last の Link を読み取り、next の URL で 2 ページ目を取得する', () => {
+      expect(first.links.get('next')).toEqual({ url: `${server.url}/repos/o/r/dependabot/alerts?after=abc`, rel: 'next' })
       expect(Object.keys(Object.fromEntries(first.links))).toEqual(['next', 'last'])
-    })
-    const second = await step('restRequest を呼ぶ', async () => await client.restRequest('GET', next?.url ?? '', { params: undefined }))
-    await step('結果を確かめる', () => {
       expect(second.json()).toEqual([{ number: 2 }])
       expect(second.links.size).toBe(0)
       expect(server.problems()).toEqual([])
@@ -886,36 +934,41 @@ describe('REST の要求', () => {
     ['<https://x/a>; a=b=c; rel=next', { 'https://x/a': { url: 'https://x/a' } }],
   ])('Link ヘッダ %j の読み方は httpx と同じ', async (header, expected) => {
     await explains('`Link` ヘッダを解析するテストです。`rel` の有無や引用符、複数の項目などのさまざまな書き方が、httpx と同じ読み取り結果になることを確認します。')
-    const response = new RestResponse({ statusCode: 200, statusText: 'OK', url: 'u', text: '', headers: new Map([['link', header]]) })
-    await step('結果を確かめる', () => {
-      expect(Object.fromEntries(response.links)).toEqual(expected)
+    const response = givenStepSync(`Link ヘッダが ${JSON.stringify(header)} の応答がある`, () => new RestResponse({ statusCode: 200, statusText: 'OK', url: 'u', text: '', headers: new Map([['link', header]]) }))
+    const links = whenStepSync('Link ヘッダを読み取る', () => Object.fromEntries(response.links))
+    thenStepSync('httpx と同じ読み取り結果になる', () => {
+      expect(links).toEqual(expected)
     })
   })
 
   it('Link ヘッダが無ければ links は空。header() は大文字小文字を区別しない', async () => {
     await explains('`Link` ヘッダを解析するテストです。`Link` ヘッダが存在しない場合は `links` が空になり、`header()` が大文字小文字を区別しないことを確認します。')
-    const response = new RestResponse({ statusCode: 200, statusText: 'OK', url: 'u', text: '', headers: new Map([['x-test', 'v']]) })
-    await step('結果を確かめる', () => {
-      expect(response.links.size).toBe(0)
-      expect(response.header('X-Test')).toBe('v')
-      expect(response.header('missing')).toBeUndefined()
+    const response = givenStepSync('Link ヘッダが無く、x-test ヘッダを持つ応答がある', () => new RestResponse({ statusCode: 200, statusText: 'OK', url: 'u', text: '', headers: new Map([['x-test', 'v']]) }))
+    const read = whenStepSync('Link の数と、大文字小文字を変えたヘッダの値を読む', () => ({ size: response.links.size, found: response.header('X-Test'), missing: response.header('missing') }))
+    thenStepSync('Link は空で、ヘッダの名前の大文字小文字を区別しない', () => {
+      expect(read.size).toBe(0)
+      expect(read.found).toBe('v')
+      expect(read.missing).toBeUndefined()
     })
   })
 
   it('リダイレクトは辿らず、そのまま返す。失敗として扱う', async () => {
     await explains('REST の要求のテストです。リダイレクトの応答を、辿らずにそのまま返し、失敗として扱うことを確認します。')
-    const { server, client } = await step('偽の GitHub サーバを用意する', async () => {
+    const { server, client } = await givenStep('301 でリダイレクトを返す偽の GitHub サーバと、クライアントがある', async () => {
       const server = await serve([rule({ path: '/old' }, { status: 301, body: {}, headers: { Location: '/new' } })])
       const client = new GitHubClientBase({ diagnostics: ignoredDiagnostics, token: 't' })
       return { server, client }
     })
-    const response = await step('restRequest を呼ぶ', async () => await client.restRequest('GET', '/old'))
-    await step('エラーと送った要求を確かめる', () => {
+    const response = await whenStep('リダイレクトされる URL に要求を送る', () => client.restRequest('GET', '/old'))
+    const outcome = whenStepSync('応答を例外に変換する', () => outcomeOf(() => {
+      client.handleHttpError(response)
+    }))
+    thenStepSync('リダイレクト先へ辿らず、失敗の応答として GitHub API error: 301 の例外を発生させる', () => {
       expect(response.statusCode).toBe(301)
       expect(response.isSuccess).toBe(false)
       expect(response.header('location')).toBe('/new')
       expect(() => {
-        client.handleHttpError(response)
+        replay(outcome)
       }).toThrow('GitHub API error: 301')
       expect(server.requests()).toHaveLength(1)
     })
@@ -927,7 +980,7 @@ describe('REST の要求', () => {
     [500, GitHubAPIError, 'GitHub API error: 500'],
   ])('%i の応答を handleHttpError に渡すと対応する例外になる', async (status, errorClass, message) => {
     await explains('REST の要求のテストです。401・404・500 の応答を `handleHttpError` に渡した場合は、対応する例外が発生することを確認します。')
-    const { server, client } = await step('偽の GitHub サーバを用意する', async () => {
+    const { server, client } = await givenStep(`状態コード ${String(status)} を返す偽の GitHub サーバと、クライアントがある`, async () => {
       const server = await serve([rule({ path: '/repos/test/test' }, { status, text: 'body text' })])
       // 401 でも gh には切り替えない
       useFakeGh()
@@ -935,20 +988,12 @@ describe('REST の要求', () => {
       const client = new GitHubClientBase({ diagnostics: ignoredDiagnostics, token: 't' })
       return { server, client }
     })
-    const response = await step('restRequest を呼ぶ', async () => await client.restRequest('GET', '/repos/test/test'))
-    await step('結果を確かめる', () => {
+    const response = await whenStep('要求を送る', () => client.restRequest('GET', '/repos/test/test'))
+    const thrown = whenStepSync('応答を例外に変換する', () => caught(() => {
+      client.handleHttpError(response)
+    }))
+    thenStepSync('本文を保持し、状態コードごとの例外になる', () => {
       expect(response.text).toBe('body text')
-    })
-    let thrown: unknown
-    await step('handleHttpError を呼ぶ', () => {
-      try {
-        client.handleHttpError(response)
-      }
-      catch (error: unknown) {
-        thrown = error
-      }
-    })
-    await step('結果を確かめる', () => {
       expect(thrown).toBeInstanceOf(errorClass)
       expect(thrown).toMatchObject({ message: message.replace('{{URL}}', () => server.url), statusCode: status, responseBody: 'body text' })
     })
@@ -956,18 +1001,20 @@ describe('REST の要求', () => {
 
   it('JSON でない本文を json() で読むと InvalidValueError', async () => {
     await explains('REST の要求のテストです。JSON でない本文を `json()` で読み取った場合に、`InvalidValueError` が発生することを確認します。')
-    await step('偽の GitHub サーバを用意する', async () => {
+    const client = await givenStep('JSON でない本文を返す偽の GitHub サーバと、クライアントがある', async () => {
       await serve([rule({ path: '/x' }, { status: 200, text: 'not json' })])
+      return new GitHubClientBase({ diagnostics: ignoredDiagnostics, token: 't' })
     })
-    const response = await step('クライアントを作る', async () => await new GitHubClientBase({ diagnostics: ignoredDiagnostics, token: 't' }).restRequest('GET', '/x'))
-    await step('エラーを確かめる', () => {
-      expect(() => response.json()).toThrow(InvalidValueError)
+    const response = await whenStep('要求を送る', () => client.restRequest('GET', '/x'))
+    const outcome = whenStepSync('本文を JSON として読む', () => outcomeOf(() => response.json()))
+    thenStepSync('InvalidValueError の例外を発生させる', () => {
+      expect(() => replay(outcome)).toThrow(InvalidValueError)
     })
   })
 
   it('Authorization・Accept・X-GitHub-Api-Version を付け、JSON の本文は余分な空白を含まない形にして Content-Type を付ける', async () => {
     await explains('REST の要求のヘッダのテストです。`Authorization`・`Accept`・`X-GitHub-Api-Version` を付け、JSON の本文は余分な空白を含まない形で、`Content-Type` を付けて送信することを確認します。')
-    const { raw, client } = await step('偽の GitHub サーバを用意する', async () => {
+    const { raw, client } = await givenStep('要求を記録する偽の GitHub サーバと、github.com のクライアントがある', async () => {
       const raw = await startRawServer((_request, response) => {
         response.writeHead(200, { 'content-type': 'application/json' }).end('{}')
       })
@@ -975,12 +1022,12 @@ describe('REST の要求', () => {
       const client = new GitHubClientBase({ diagnostics: ignoredDiagnostics, host: 'github.com', token: 'tok' })
       return { raw, client }
     })
-    await step('restRequest を呼ぶ', async () => {
+    await whenStep('本文なしの GET と、JSON の本文つきの PUT を送る', async () => {
       await client.restRequest('GET', '/user')
       await client.restRequest('PUT', '/x', { json: { a: ['日本語', 1, true], b: JSON_NULL } })
     })
-    const [get, put] = raw.requests
-    await step('結果を確かめる', () => {
+    await thenStep('必要なヘッダを付け、JSON の本文だけに Content-Type を付けて、空白を含まない本文を送る', () => {
+      const [get, put] = raw.requests
       expect(get?.headers).toMatchObject({ 'authorization': 'Bearer tok', 'accept': 'application/vnd.github+json', 'x-github-api-version': '2022-11-28' })
       expect(get?.headers['content-type']).toBeUndefined()
       expect(get?.body).toBe('')
@@ -992,50 +1039,48 @@ describe('REST の要求', () => {
 
   it.each(['ghes.example.com', 'ghe.example.org'])('GHE（%s）の認証ヘッダは token <値>', async (host) => {
     await explains('REST の要求のヘッダのテストです。GitHub Enterprise Server の host の場合に、認証ヘッダが `token <値>` の形になることを確認します。')
-    const { raw } = await step('偽の GitHub サーバを用意する', async () => {
+    const raw = await givenStep('要求を記録する偽の GitHub サーバがある', async () => {
       const raw = await startRawServer((_request, response) => {
         response.writeHead(200).end('{}')
       })
       setEnvironment({ PECOT_GITHUB_API_URL: raw.url })
-      return { raw }
+      return raw
     })
-    await step('クライアントを作る', async () => {
+    await whenStep(`host が ${host} のクライアントで要求を送る`, async () => {
       await new GitHubClientBase({ diagnostics: ignoredDiagnostics, host, token: 'tok' }).restRequest('GET', '/user')
     })
-    await step('送った要求を確かめる', () => {
+    await thenStep('認証ヘッダを token の形で送る', () => {
       expect(raw.requests[0]?.headers.authorization).toBe('token tok')
     })
   })
 
   it('接続できないときは TransportFailure（Python の ConnectError の文）', async () => {
     await explains('REST の要求のテストです。接続できない場合に、Python の `ConnectError` と同じ文の `TransportFailure` が発生することを確認します。')
-    const closed = await step('偽の GitHub サーバを用意する', async () => await startFakeGithub([]))
-    await step('close を呼ぶ', async () => {
+    const client = await givenStep('接続を受け付けない URL を指すクライアントがある', async () => {
+      const closed = await startFakeGithub([])
       await closed.close()
-    })
-    const { request } = await step('作業場所と環境を用意する', () => {
       setEnvironment({ PECOT_GITHUB_API_URL: closed.url })
-      const request = new GitHubClientBase({ diagnostics: ignoredDiagnostics, token: 't' }).restRequest('GET', '/user')
-      return { request }
+      return new GitHubClientBase({ diagnostics: ignoredDiagnostics, token: 't' })
     })
-    await step('エラーを確かめる', async () => {
-      await expect(request).rejects.toBeInstanceOf(TransportFailure)
-      await expect(request).rejects.toThrow('[Errno 111] Connection refused')
+    const outcome = await whenStep('要求を送る', () => settledOf(() => client.restRequest('GET', '/user')))
+    await thenStep('接続拒否の文の TransportFailure の例外を発生させる', async () => {
+      await expect(replayAsync(outcome)).rejects.toBeInstanceOf(TransportFailure)
+      await expect(replayAsync(outcome)).rejects.toThrow('[Errno 111] Connection refused')
     })
   })
 
   it('時間切れは TransportFailure（Python の ReadTimeout の文）', async () => {
     await explains('REST の要求のテストです。時間切れの場合に、Python の `ReadTimeout` と同じ文の `TransportFailure` が発生することを確認します。')
-    const { client } = await step('偽の GitHub サーバを用意する', async () => {
+    const client = await givenStep('応答しない偽の GitHub サーバと、短いタイムアウトのクライアントがある', async () => {
       const raw = await startRawServer(() => {
         // 応答しない
       })
       setEnvironment({ PECOT_GITHUB_API_URL: raw.url })
-      const client = new GitHubClientBase({ diagnostics: ignoredDiagnostics, token: 't', timeoutMilliseconds: 50 })
-      return { client }
+      return new GitHubClientBase({ diagnostics: ignoredDiagnostics, token: 't', timeoutMilliseconds: 50 })
     })
-    await step('エラーを確かめる', async () => {
-      await expect(client.restRequest('GET', '/user')).rejects.toThrow(new TransportFailure('timed out'))
+    const outcome = await whenStep('要求を送る', () => settledOf(() => client.restRequest('GET', '/user')))
+    await thenStep('timed out の TransportFailure の例外を発生させる', async () => {
+      await expect(replayAsync(outcome)).rejects.toThrow(new TransportFailure('timed out'))
     })
   })
 })
@@ -1043,7 +1088,7 @@ describe('REST の要求', () => {
 describe('401 のときの gh auth token への切り替え', () => {
   it('REST: 1 回だけ gh のトークンに切り替え、警告を診断の出力先に渡して再試行する', async () => {
     await explains('401 の応答のテストです。REST の要求が 401 の場合に、1 回だけ `gh` のトークンに切り替え、警告を出力して再試行することを確認します。')
-    const { bin, recorded, server, client } = await step('偽の GitHub サーバを用意する', async () => {
+    const { bin, recorded, server, client } = await givenStep('1 回目に 401、2 回目に成功を返す偽の GitHub サーバと、古いトークンのクライアントがあり、gh が新しいトークンを返せる', async () => {
       useProject()
       const bin = useFakeGh('gh_new_token')
       const recorded = recordDiagnostics()
@@ -1054,18 +1099,20 @@ describe('401 のときの gh auth token への切り替え', () => {
       const client = new GitHubClientBase({ diagnostics: recorded.diagnostics, token: 'env_old_token' })
       return { bin, recorded, server, client }
     })
-    await step('送った要求と外部コマンドの呼び出しを確かめる', async () => {
-      expect(await client.restJson('GET', '/user')).toEqual({ login: 'u' })
+    const user = await whenStep('ユーザーを JSON で取得する', () => client.restJson('GET', '/user'))
+    const calls = whenStepSync('gh の呼び出しの記録を読む', () => readFakeCalls(bin, 'gh'))
+    thenStepSync('gh のトークンに 1 回だけ切り替え、警告を出して再試行する', () => {
+      expect(user).toEqual({ login: 'u' })
       expect(client.token).toBe('gh_new_token')
       expect(recorded.lines).toEqual([`warning: ${FALLBACK_WARNING}`])
-      expect(readFakeCalls(bin, 'gh')).toEqual([['auth', 'token']])
+      expect(calls).toEqual([['auth', 'token']])
       expect(server.requests()).toHaveLength(2)
     })
   })
 
   it('診断の出力先に createOutput を渡すと、stderr に変更前と同じ 2 行の警告を出力する', async () => {
     await explains('401 の応答のテストです。診断の出力先に `createOutput` を渡した場合に、stderr に変更前と同じ 2 行の警告を出力することを確認します。')
-    const { stderr, output } = await step('偽の GitHub サーバを用意する', async () => {
+    const { stderr, output } = await givenStep('1 回目に 401、2 回目に成功を返す偽の GitHub サーバがあり、標準エラーの出力を捕捉できる', async () => {
       useProject()
       useFakeGh('gh_new_token')
       const stderr: string[] = []
@@ -1083,17 +1130,17 @@ describe('401 のときの gh auth token への切り替え', () => {
       ])
       return { stderr, output }
     })
-    await step('クライアントを作る', async () => {
+    await whenStep('診断を捕捉する出力先を渡して、ユーザーを取得する', async () => {
       await new GitHubClientBase({ diagnostics: output, token: 'env_old_token' }).restJson('GET', '/user')
     })
-    await step('結果を確かめる', () => {
+    thenStepSync('標準エラーに 2 行の警告を出力する', () => {
       expect(stderr.join('')).toBe('warning: the token in the environment variable is invalid (401 Unauthorized); fell back to gh auth token\n  update or remove the token in .env\n')
     })
   })
 
   it('切り替えは 1 回だけ。再試行も 401 なら、そのまま 401 を返し、以後 gh は呼ばない', async () => {
     await explains('401 の応答のテストです。切り替えは 1 回だけであり、再試行も 401 の場合に、そのまま 401 を返し、以後 `gh` を呼び出さないことを確認します。')
-    const { bin, recorded, server, client } = await step('偽の GitHub サーバを用意する', async () => {
+    const { bin, recorded, server, client } = await givenStep('401 を返し続ける偽の GitHub サーバと、古いトークンのクライアントがあり、gh が新しいトークンを返せる', async () => {
       useProject()
       const bin = useFakeGh('gh_new_token')
       const recorded = recordDiagnostics()
@@ -1101,58 +1148,61 @@ describe('401 のときの gh auth token への切り替え', () => {
       const client = new GitHubClientBase({ diagnostics: recorded.diagnostics, token: 'env_old_token' })
       return { bin, recorded, server, client }
     })
-    const { first, second } = await step('restRequest を呼ぶ', async () => {
+    const { first, second } = await whenStep('要求を 2 回送る', async () => {
       const first = await client.restRequest('GET', '/user')
       const second = await client.restRequest('GET', '/user')
       return { first, second }
     })
-    await step('送った要求と外部コマンドの呼び出しを確かめる', () => {
+    const calls = whenStepSync('gh の呼び出しの記録を読む', () => readFakeCalls(bin, 'gh'))
+    thenStepSync('どちらも 401 を返し、gh は 1 回だけ呼び、警告も 1 回だけ出す', () => {
       expect([first.statusCode, second.statusCode]).toEqual([401, 401])
       expect(server.requests()).toHaveLength(3)
-      expect(readFakeCalls(bin, 'gh')).toEqual([['auth', 'token']])
+      expect(calls).toEqual([['auth', 'token']])
       expect(recorded.lines).toEqual([`warning: ${FALLBACK_WARNING}`])
     })
   })
 
   it('gh のトークンが現在のトークンと同じ場合は、再試行せず、警告も出力しない', async () => {
     await explains('401 の応答のテストです。`gh` のトークンが現在のトークンと同じ場合に、再試行せず、警告も出力しないことを確認します。')
-    const { bin, recorded, server } = await step('偽の GitHub サーバを用意する', async () => {
+    const { bin, recorded, server } = await givenStep('401 を返す偽の GitHub サーバがあり、gh が現在と同じトークンを返せる', async () => {
       useProject()
       const bin = useFakeGh('same_token')
       const recorded = recordDiagnostics()
       const server = await serve([rule({ path: '/user' }, { status: 401, text: 'Unauthorized' })])
       return { bin, recorded, server }
     })
-    const response = await step('クライアントを作る', async () => await new GitHubClientBase({ diagnostics: recorded.diagnostics, token: 'same_token' }).restRequest('GET', '/user'))
-    await step('送った要求と外部コマンドの呼び出しを確かめる', () => {
+    const response = await whenStep('同じトークンのクライアントで要求を送る', () => new GitHubClientBase({ diagnostics: recorded.diagnostics, token: 'same_token' }).restRequest('GET', '/user'))
+    const calls = whenStepSync('gh の呼び出しの記録を読む', () => readFakeCalls(bin, 'gh'))
+    thenStepSync('再試行せずに 401 を返し、警告を出さない', () => {
       expect(response.statusCode).toBe(401)
       expect(server.requests()).toHaveLength(1)
-      expect(readFakeCalls(bin, 'gh')).toEqual([['auth', 'token']])
+      expect(calls).toEqual([['auth', 'token']])
       expect(recorded.lines).toEqual([])
     })
   })
 
   it('gh が使えない場合は、再試行せず、.env を作成せずに 401 を返す', async () => {
     await explains('401 の応答のテストです。`gh` が使えない場合に、再試行せず、`.env` を作成せずに 401 を返すことを確認します。')
-    const { config, recorded, server } = await step('偽の GitHub サーバを用意する', async () => {
+    const { config, recorded, server } = await givenStep('401 を返す偽の GitHub サーバがあり、gh が失敗する', async () => {
       const { config } = useProject()
       useFakeGh()
       const recorded = recordDiagnostics()
       const server = await serve([rule({ path: '/user' }, { status: 401, text: 'Unauthorized' })])
       return { config, recorded, server }
     })
-    const response = await step('クライアントを作る', async () => await new GitHubClientBase({ diagnostics: recorded.diagnostics, token: 'old' }).restRequest('GET', '/user'))
-    await step('送った要求とファイルを確かめる', () => {
+    const response = await whenStep('古いトークンのクライアントで要求を送る', () => new GitHubClientBase({ diagnostics: recorded.diagnostics, token: 'old' }).restRequest('GET', '/user'))
+    const wasCreated = whenStepSync('.env があるかを調べる', () => existsSync(path.join(config, '.env')))
+    thenStepSync('再試行せずに 401 を返し、.env を作成せず、警告も出さない', () => {
       expect(response.statusCode).toBe(401)
       expect(server.requests()).toHaveLength(1)
-      expect(existsSync(path.join(config, '.env'))).toBe(false)
+      expect(wasCreated).toBe(false)
       expect(recorded.lines).toEqual([])
     })
   })
 
   it('GraphQL: 401 のあと gh のトークンで成功する', async () => {
     await explains('401 の応答のテストです。GraphQL の要求が 401 の場合に、`gh` のトークンに切り替えて再試行し、成功することを確認します。')
-    const { bin, recorded, server, client } = await step('偽の GitHub サーバを用意する', async () => {
+    const { bin, recorded, server, client } = await givenStep('1 回目に 401、2 回目に成功を返す GraphQL の偽サーバと、古いトークンのクライアントがあり、gh が新しいトークンを返せる', async () => {
       useProject()
       const bin = useFakeGh('gh_new_token')
       const recorded = recordDiagnostics()
@@ -1163,11 +1213,13 @@ describe('401 のときの gh auth token への切り替え', () => {
       const client = new GitHubClientBase({ diagnostics: recorded.diagnostics, token: 'old' })
       return { bin, recorded, server, client }
     })
-    await step('送った要求と外部コマンドの呼び出しを確かめる', async () => {
-      expect(await client.executeGraphql(QUERY_GET_PROJECT_ID_USER, { owner: 'x', projectNumber: 1 })).toEqual({ user: { id: 'U_1' } })
+    const data = await whenStep('GraphQL のクエリを実行する', () => client.executeGraphql(QUERY_GET_PROJECT_ID_USER, { owner: 'x', projectNumber: 1 }))
+    const calls = whenStepSync('gh の呼び出しの記録を読む', () => readFakeCalls(bin, 'gh'))
+    thenStepSync('gh のトークンに切り替えて再試行し、成功の結果を返す', () => {
+      expect(data).toEqual({ user: { id: 'U_1' } })
       expect(client.token).toBe('gh_new_token')
       expect(recorded.lines).toEqual([`warning: ${FALLBACK_WARNING}`])
-      expect(readFakeCalls(bin, 'gh')).toEqual([['auth', 'token']])
+      expect(calls).toEqual([['auth', 'token']])
       expect(server.requests()).toEqual([
         { type: 'graphql', operation: 'GetProjectIdUser', variables: { owner: 'x', projectNumber: 1 }, auth: 'Bearer' },
         { type: 'graphql', operation: 'GetProjectIdUser', variables: { owner: 'x', projectNumber: 1 }, auth: 'Bearer' },
@@ -1179,27 +1231,26 @@ describe('401 のときの gh auth token への切り替え', () => {
     ['401 のまま', { status: 401, text: 'nope' }, GitHubAuthError, `GraphQL authentication error: ${statusSentence('Client error', 401, 'Unauthorized')}`],
     ['500', { status: 500, text: 'boom' }, GitHubAPIError, `GraphQL query error: ${statusSentence('Server error', 500, 'Internal Server Error')}`],
     ['rate limit', { status: 200, body: { errors: [{ message: 'API rate limit exceeded' }] } }, GitHubRateLimitError, 'GraphQL rate limit error: {\'message\': \'API rate limit exceeded\'}'],
-  ])('GraphQL: 再試行の失敗（%s）も同じ規則で分類する', async (_name, retry, errorClass, message) => {
+  ])('GraphQL: 再試行の失敗（%s）も同じ規則で分類する', async (name, retry, errorClass, message) => {
     await explains('401 の応答のテストです。GraphQL の再試行が失敗した場合（401 のまま・500・レート制限）に、通常と同じ規則で例外に分類することを確認します。')
-    const { server, failure } = await step('偽の GitHub サーバを用意する', async () => {
+    const server = await givenStep(`1 回目に 401、再試行に ${name} を返す GraphQL の偽サーバがあり、gh が新しいトークンを返せる`, async () => {
       useProject()
       useFakeGh('gh_new_token')
-      const server = await serve([
+      return await serve([
         rule({ operation: 'GetProjectIdUser' }, { status: 401, text: 'Unauthorized' }),
         rule({ operation: 'GetProjectIdUser' }, retry),
       ])
-      const failure = new GitHubClientBase({ diagnostics: ignoredDiagnostics, token: 'old' }).executeGraphql(QUERY_GET_PROJECT_ID_USER, { owner: 'x', projectNumber: 1 })
-      return { server, failure }
     })
-    await step('エラーを確かめる', async () => {
-      await expect(failure).rejects.toBeInstanceOf(errorClass)
-      await expect(failure).rejects.toThrow(message.replace('{{GRAPHQL}}', () => `${server.url}/graphql`))
+    const outcome = await whenStep('古いトークンのクライアントで GraphQL のクエリを実行する', () => settledOf(() => new GitHubClientBase({ diagnostics: ignoredDiagnostics, token: 'old' }).executeGraphql(QUERY_GET_PROJECT_ID_USER, { owner: 'x', projectNumber: 1 })))
+    await thenStep('通常と同じ規則で分類した例外を発生させる', async () => {
+      await expect(replayAsync(outcome)).rejects.toBeInstanceOf(errorClass)
+      await expect(replayAsync(outcome)).rejects.toThrow(message.replace('{{GRAPHQL}}', () => `${server.url}/graphql`))
     })
   })
 
   it('GraphQL: errors の文言に 401 があるだけの失敗では、gh に切り替えない', async () => {
     await explains('401 の応答のテストです。GraphQL の `errors` のメッセージに 401 を含むだけの失敗では、`gh` のトークンに切り替えないことを確認します。')
-    const { bin, recorded, client } = await step('偽の GitHub サーバを用意する', async () => {
+    const { bin, recorded, client } = await givenStep('文言に 401 を含むだけの errors を 200 で返す GraphQL の偽サーバと、クライアントがあり、gh が新しいトークンを返せる', async () => {
       useProject()
       const bin = useFakeGh('gh_new_token')
       const recorded = recordDiagnostics()
@@ -1207,24 +1258,26 @@ describe('401 のときの gh auth token への切り替え', () => {
       const client = new GitHubClientBase({ diagnostics: recorded.diagnostics, token: 'old' })
       return { bin, recorded, client }
     })
-    await step('エラーと外部コマンドの呼び出しを確かめる', async () => {
-      await expect(client.executeGraphql(QUERY_GET_PROJECT_ID_USER, { owner: 'x', projectNumber: 1 })).rejects.toMatchObject({ name: 'GitHubAPIError' })
+    const outcome = await whenStep('GraphQL のクエリを実行する', () => settledOf(() => client.executeGraphql(QUERY_GET_PROJECT_ID_USER, { owner: 'x', projectNumber: 1 })))
+    const calls = whenStepSync('gh の呼び出しの記録を読む', () => readFakeCalls(bin, 'gh'))
+    await thenStep('GitHubAPIError の例外を発生させ、トークンを切り替えず、gh も呼ばない', async () => {
+      await expect(replayAsync(outcome)).rejects.toMatchObject({ name: 'GitHubAPIError' })
       expect(client.token).toBe('old')
-      expect(readFakeCalls(bin, 'gh')).toEqual([])
+      expect(calls).toEqual([])
       expect(recorded.lines).toEqual([])
     })
   })
 
   it('GraphQL: 切り替えられないとき（gh 失敗）は最初の失敗の文で認証エラーにする', async () => {
     await explains('401 の応答のテストです。GraphQL で `gh` のトークンへ切り替えられない場合は、最初の失敗のメッセージを持つ認証エラーが発生することを確認します。')
-    const { server } = await step('偽の GitHub サーバを用意する', async () => {
+    const server = await givenStep('401 を返す GraphQL の偽サーバがあり、gh が失敗する', async () => {
       useProject()
       useFakeGh()
-      const server = await serve([rule({ operation: 'GetProjectIdUser' }, { status: 401, text: 'Unauthorized' })])
-      return { server }
+      return await serve([rule({ operation: 'GetProjectIdUser' }, { status: 401, text: 'Unauthorized' })])
     })
-    await step('エラーを確かめる', async () => {
-      await expect(new GitHubClientBase({ diagnostics: ignoredDiagnostics, token: 'old' }).executeGraphql(QUERY_GET_PROJECT_ID_USER, { owner: 'x', projectNumber: 1 })).rejects.toThrow(
+    const outcome = await whenStep('古いトークンのクライアントで GraphQL のクエリを実行する', () => settledOf(() => new GitHubClientBase({ diagnostics: ignoredDiagnostics, token: 'old' }).executeGraphql(QUERY_GET_PROJECT_ID_USER, { owner: 'x', projectNumber: 1 })))
+    await thenStep('最初の失敗の文を持つ GitHubAuthError の例外を発生させる', async () => {
+      await expect(replayAsync(outcome)).rejects.toThrow(
         new GitHubAuthError(`GraphQL authentication error: ${statusSentence('Client error', 401, 'Unauthorized').replace('{{GRAPHQL}}', () => `${server.url}/graphql`)}`),
       )
     })
@@ -1308,24 +1361,28 @@ describe('executeGraphqlTolerating', () => {
 
   it('すべての errors が許容する道筋の場合は、data と errors を返す', async () => {
     await explains('許容する道筋を指定した GraphQL の実行のテストです。すべての `errors` が許容する道筋の場合に、`data` と `errors` を返すことを確認します。')
-    const errors = [{ message: 'a', path: ['user', 'id'] }, { message: 'b', path: ['user', 'x', 0] }]
-    await step('結果を確かめる', async () => {
-      expect(await runTolerating({ data: { user: JSON_NULL }, errors })).toEqual({ data: { user: JSON_NULL }, errors })
+    const errors = givenStepSync('許容する道筋だけを指す errors が 2 件ある', () => [{ message: 'a', path: ['user', 'id'] }, { message: 'b', path: ['user', 'x', 0] }])
+    const result = await whenStep('許容する道筋を指定して GraphQL のクエリを実行する', () => runTolerating({ data: { user: JSON_NULL }, errors }))
+    thenStepSync('data と errors を返す', () => {
+      expect(result).toEqual({ data: { user: JSON_NULL }, errors })
     })
   })
 
   it('errors が存在しない場合は、errors は空になる', async () => {
     await explains('許容する道筋を指定した GraphQL の実行のテストです。`errors` が存在しない場合に、`errors` を空の配列として返すことを確認します。')
-    await step('結果を確かめる', async () => {
-      expect(await runTolerating({ data: { user: { id: 'U' } } })).toEqual({ data: { user: { id: 'U' } }, errors: [] })
+    const body = givenStepSync('errors を持たない応答の本文がある', () => ({ data: { user: { id: 'U' } } }))
+    const result = await whenStep('許容する道筋を指定して GraphQL のクエリを実行する', () => runTolerating(body))
+    thenStepSync('data と空の errors を返す', () => {
+      expect(result).toEqual({ data: { user: { id: 'U' } }, errors: [] })
     })
   })
 
   it('許容しない道筋の errors が 1 つでもある場合は、executeGraphql と同じ例外が発生する', async () => {
     await explains('許容する道筋を指定した GraphQL の実行のテストです。許容しない道筋の `errors` が 1 つでもある場合に、`executeGraphql` と同じ例外が発生することを確認します。')
-    const errors = [{ message: 'a', path: ['user', 'id'] }, { message: 'b', path: ['organization'] }]
-    await step('エラーを確かめる', async () => {
-      await expect(runTolerating({ data: { user: JSON_NULL }, errors })).rejects.toBeInstanceOf(GitHubAPIError)
+    const errors = givenStepSync('許容する道筋と許容しない道筋の errors がある', () => [{ message: 'a', path: ['user', 'id'] }, { message: 'b', path: ['organization'] }])
+    const outcome = await whenStep('許容する道筋を指定して GraphQL のクエリを実行する', () => settledOf(() => runTolerating({ data: { user: JSON_NULL }, errors })))
+    await thenStep('GitHubAPIError の例外を発生させる', async () => {
+      await expect(replayAsync(outcome)).rejects.toBeInstanceOf(GitHubAPIError)
     })
   })
 
@@ -1333,17 +1390,21 @@ describe('executeGraphqlTolerating', () => {
     ['path が無い', [{ message: 'a' }]],
     ['path が配列でない', [{ message: 'a', path: 'user' }]],
     ['errors の要素が辞書でない', ['a']],
-  ])('%s の errors の場合は、例外が発生する', async (_name, errors) => {
+  ])('%s の errors の場合は、例外が発生する', async (name, errors) => {
     await explains('許容する道筋を指定した GraphQL の実行のテストです。`path` が存在しない場合、`path` が配列でない場合、`errors` の要素がオブジェクトでない場合に、例外が発生することを確認します。')
-    await step('エラーを確かめる', async () => {
-      await expect(runTolerating({ data: { user: JSON_NULL }, errors })).rejects.toBeInstanceOf(GitHubAPIError)
+    const given = givenStepSync(`形が不正な errors（${name}）がある`, () => errors)
+    const outcome = await whenStep('許容する道筋を指定して GraphQL のクエリを実行する', () => settledOf(() => runTolerating({ data: { user: JSON_NULL }, errors: given })))
+    await thenStep('GitHubAPIError の例外を発生させる', async () => {
+      await expect(replayAsync(outcome)).rejects.toBeInstanceOf(GitHubAPIError)
     })
   })
 
   it('data が存在しない場合は、許容する道筋の errors でも例外が発生する', async () => {
     await explains('許容する道筋を指定した GraphQL の実行のテストです。`data` が存在しない場合に、許容する道筋の `errors` だけでも例外が発生することを確認します。')
-    await step('エラーを確かめる', async () => {
-      await expect(runTolerating({ errors: [{ message: 'a', path: ['user'] }] })).rejects.toBeInstanceOf(GitHubAPIError)
+    const body = givenStepSync('data を持たず、許容する道筋の errors だけを持つ応答の本文がある', () => ({ errors: [{ message: 'a', path: ['user'] }] }))
+    const outcome = await whenStep('許容する道筋を指定して GraphQL のクエリを実行する', () => settledOf(() => runTolerating(body)))
+    await thenStep('GitHubAPIError の例外を発生させる', async () => {
+      await expect(replayAsync(outcome)).rejects.toBeInstanceOf(GitHubAPIError)
     })
   })
 })
@@ -1355,53 +1416,51 @@ describe('executeGraphql', () => {
     useFakeGh()
   })
 
-  it.each(GRAPHQL_SUCCESSES)('$name のとき、data を返す', async ({ respond, data }) => {
+  it.each(GRAPHQL_SUCCESSES)('$name のとき、data を返す', async ({ name, respond, data }) => {
     await explains('GraphQL の実行のテストです。成功の応答（`data` が空のリストの場合や、`errors` が空や `null` の場合を含む）に対して、`data` を返すことを確認します。')
-    const { server, client } = await step('偽の GitHub サーバを用意する', async () => {
+    const { server, client } = await givenStep(`応答が「${name}」の GraphQL の偽サーバと、クライアントがある`, async () => {
       const server = await serve([rule({ operation: 'GetProjectIdUser' }, respond)])
       const client = new GitHubClientBase({ diagnostics: ignoredDiagnostics, token: 't' })
       return { server, client }
     })
-    await step('結果を確かめる', async () => {
-      expect(await client.executeGraphql(QUERY_GET_PROJECT_ID_USER, { owner: 'x', projectNumber: 1 })).toEqual(data)
+    const result = await whenStep('GraphQL のクエリを実行する', () => client.executeGraphql(QUERY_GET_PROJECT_ID_USER, { owner: 'x', projectNumber: 1 }))
+    thenStepSync('data を返し、問題を記録しない', () => {
+      expect(result).toEqual(data)
       expect(server.problems()).toEqual([])
     })
   })
 
-  it.each(GRAPHQL_FAILURES)('$name のとき、$expected.error.name が発生する', async ({ respond, expected }) => {
+  it.each(GRAPHQL_FAILURES)('$name のとき、$expected.error.name が発生する', async ({ name, respond, expected }) => {
     await explains('GraphQL の実行のテストです。失敗の応答（状態コード・`errors`・本文の形ごとの失敗）を、Python と同じクラスとメッセージの例外に分類することを確認します。')
-    const { server, client } = await step('偽の GitHub サーバを用意する', async () => {
+    const { server, client } = await givenStep(`応答が「${name}」の GraphQL の偽サーバと、クライアントがある`, async () => {
       const server = await serve([rule({ operation: 'GetProjectIdUser' }, respond)])
       const client = new GitHubClientBase({ diagnostics: ignoredDiagnostics, token: 't' })
       return { server, client }
     })
-    const { execution } = await step('executeGraphql を呼ぶ', () => {
-      const execution = client.executeGraphql(QUERY_GET_PROJECT_ID_USER, { owner: 'x', projectNumber: 1 })
-      return { execution }
-    })
-    await step('エラーを確かめる', async () => {
-      await expect(execution).rejects.toBeInstanceOf(expected.error)
-      await expect(execution).rejects.toMatchObject({ message: expected.message.replace('{{GRAPHQL}}', () => `${server.url}/graphql`) })
+    const outcome = await whenStep('GraphQL のクエリを実行する', () => settledOf(() => client.executeGraphql(QUERY_GET_PROJECT_ID_USER, { owner: 'x', projectNumber: 1 })))
+    await thenStep('Python と同じクラスとメッセージの例外を発生させる', async () => {
+      await expect(replayAsync(outcome)).rejects.toBeInstanceOf(expected.error)
+      await expect(replayAsync(outcome)).rejects.toMatchObject({ message: expected.message.replace('{{GRAPHQL}}', () => `${server.url}/graphql`) })
       expect(server.problems()).toEqual([])
     })
   })
 
   it('変数を省略すると、空のオブジェクトを送信する', async () => {
     await explains('GraphQL の実行のテストです。変数を省略した場合に、空のオブジェクトを送信することを確認します。')
-    const server = await step('偽の GitHub サーバを用意する', async () => await serve([rule({ operation: 'GetProjectIdUser' }, { status: 200, body: { data: { user: { id: 'U' } } } })]))
-    await step('クライアントを作る', async () => {
+    const server = await givenStep('成功を返す GraphQL の偽サーバがある', async () => await serve([rule({ operation: 'GetProjectIdUser' }, { status: 200, body: { data: { user: { id: 'U' } } } })]))
+    await whenStep('変数を省略して GraphQL のクエリを実行する', async () => {
       await new GitHubClientBase({ diagnostics: ignoredDiagnostics, token: 't' }).executeGraphql(QUERY_GET_PROJECT_ID_USER)
     })
-    await step('送った要求を確かめる', () => {
+    await thenStep('空のオブジェクトの変数で要求する', () => {
       expect(server.requests()).toEqual([{ type: 'graphql', operation: 'GetProjectIdUser', variables: {}, auth: 'Bearer' }])
     })
   })
 
   it('null の変数をそのまま送信する', async () => {
     await explains('GraphQL の実行のテストです。`null` の変数を、そのまま送信することを確認します。')
-    const server = await step('偽の GitHub サーバを用意する', async () => await serve([rule({ operation: 'GetProjectIdUser' }, { status: 200, body: { data: { user: JSON_NULL } } })]))
-    const result = await step('クライアントを作る', async () => await new GitHubClientBase({ diagnostics: ignoredDiagnostics, token: 't' }).executeGraphql(QUERY_GET_PROJECT_ID_USER, { owner: JSON_NULL, projectNumber: 1 }))
-    await step('送った要求を確かめる', () => {
+    const server = await givenStep('null を含む data を返す GraphQL の偽サーバがある', async () => await serve([rule({ operation: 'GetProjectIdUser' }, { status: 200, body: { data: { user: JSON_NULL } } })]))
+    const result = await whenStep('null の変数を指定して GraphQL のクエリを実行する', () => new GitHubClientBase({ diagnostics: ignoredDiagnostics, token: 't' }).executeGraphql(QUERY_GET_PROJECT_ID_USER, { owner: JSON_NULL, projectNumber: 1 }))
+    await thenStep('null の変数をそのまま送り、null を含む結果を返す', () => {
       expect(result).toEqual({ user: JSON_NULL })
       expect(server.requests()).toEqual([{ type: 'graphql', operation: 'GetProjectIdUser', variables: { owner: JSON_NULL, projectNumber: 1 }, auth: 'Bearer' }])
     })
@@ -1409,7 +1468,7 @@ describe('executeGraphql', () => {
 
   it('GraphQL の要求は POST で、query と variables を JSON で送信する', async () => {
     await explains('GraphQL の実行のテストです。要求が POST で、`query` と `variables` を JSON で送信し、URL とヘッダが正しいことを確認します。')
-    const { raw, client } = await step('偽の GitHub サーバを用意する', async () => {
+    const { raw, client } = await givenStep('要求を記録する偽の GitHub サーバと、GitHub Enterprise Server のクライアントがある', async () => {
       const raw = await startRawServer((_request, response) => {
         response.writeHead(200, { 'content-type': 'application/json' }).end('{"data":{}}')
       })
@@ -1417,14 +1476,12 @@ describe('executeGraphql', () => {
       const client = new GitHubClientBase({ diagnostics: ignoredDiagnostics, host: 'ghes.example.com', token: 'tok' })
       return { raw, client }
     })
-    await step('executeGraphql を呼ぶ', async () => {
+    await whenStep('変数を指定して GraphQL のクエリを実行する', async () => {
       await client.executeGraphql('query { viewer { login } }', { a: 1 })
     })
-    await step('送った要求を確かめる', () => {
+    await thenStep('1 回の POST で、query と variables を JSON の本文にして送る', () => {
       expect(raw.requests).toHaveLength(1)
-    })
-    const [request] = raw.requests
-    await step('結果を確かめる', () => {
+      const [request] = raw.requests
       expect(request?.method).toBe('POST')
       expect(request?.url).toBe('/api/v3/graphql')
       expect(request?.headers).toMatchObject({ 'authorization': 'token tok', 'content-type': 'application/json', 'accept': 'application/vnd.github+json', 'x-github-api-version': '2022-11-28' })
@@ -1434,72 +1491,71 @@ describe('executeGraphql', () => {
 
   it('接続できないときは Python と同じ文（[Errno 111] Connection refused）で GraphQLクエリ実行エラー', async () => {
     await explains('GraphQL の実行のテストです。接続できない場合に、Python と同じ文（`[Errno 111] Connection refused`）の GraphQL クエリ実行エラーが発生することを確認します。')
-    const closed = await step('偽の GitHub サーバを用意する', async () => await startFakeGithub([]))
-    await step('close を呼ぶ', async () => {
+    const client = await givenStep('接続を受け付けない URL を指すクライアントがある', async () => {
+      const closed = await startFakeGithub([])
       await closed.close()
-    })
-    const { execution } = await step('作業場所と環境を用意する', () => {
       setEnvironment({ PECOT_GITHUB_API_URL: closed.url })
-      const execution = new GitHubClientBase({ diagnostics: ignoredDiagnostics, token: 't' }).executeGraphql(QUERY_GET_PROJECT_ID_USER, { owner: 'x', projectNumber: 1 })
-      return { execution }
+      return new GitHubClientBase({ diagnostics: ignoredDiagnostics, token: 't' })
     })
-    await step('エラーを確かめる', async () => {
-      await expect(execution).rejects.toBeInstanceOf(GitHubAPIError)
-      await expect(execution).rejects.toMatchObject({ message: 'GraphQL query error: [Errno 111] Connection refused' })
+    const outcome = await whenStep('GraphQL のクエリを実行する', () => settledOf(() => client.executeGraphql(QUERY_GET_PROJECT_ID_USER, { owner: 'x', projectNumber: 1 })))
+    await thenStep('接続拒否の文の GitHubAPIError の例外を発生させる', async () => {
+      await expect(replayAsync(outcome)).rejects.toBeInstanceOf(GitHubAPIError)
+      await expect(replayAsync(outcome)).rejects.toMatchObject({ message: 'GraphQL query error: [Errno 111] Connection refused' })
     })
   })
 
   it('時間切れは Python と同じ文（timed out）で GraphQLクエリ実行エラー', async () => {
     await explains('GraphQL の実行のテストです。時間切れの場合に、Python と同じ文（`timed out`）の GraphQL クエリ実行エラーが発生することを確認します。')
-    const { client } = await step('偽の GitHub サーバを用意する', async () => {
+    const client = await givenStep('応答しない偽の GitHub サーバと、短いタイムアウトのクライアントがある', async () => {
       const raw = await startRawServer(() => {
         // 応答しない
       })
       setEnvironment({ PECOT_GITHUB_API_URL: raw.url })
-      const client = new GitHubClientBase({ diagnostics: ignoredDiagnostics, token: 't', timeoutMilliseconds: 50 })
-      return { client }
+      return new GitHubClientBase({ diagnostics: ignoredDiagnostics, token: 't', timeoutMilliseconds: 50 })
     })
-    await step('エラーを確かめる', async () => {
-      await expect(client.executeGraphql(QUERY_GET_PROJECT_ID_USER, { owner: 'x', projectNumber: 1 })).rejects.toMatchObject({ message: 'GraphQL query error: timed out' })
+    const outcome = await whenStep('GraphQL のクエリを実行する', () => settledOf(() => client.executeGraphql(QUERY_GET_PROJECT_ID_USER, { owner: 'x', projectNumber: 1 })))
+    await thenStep('timed out の文の例外を発生させる', async () => {
+      await expect(replayAsync(outcome)).rejects.toMatchObject({ message: 'GraphQL query error: timed out' })
     })
   })
 
   it('要求の応答を待つ間に取り消すと、GraphQL の失敗に包まず CancelledError を投げる', async () => {
     await explains('GraphQL の実行のテストです。応答を待つ間の取り消しでは、GraphQL の失敗に包まず `CancelledError` が発生することを確認します。')
-    const { raw, controller, execution } = await step('偽の GitHub サーバを用意する', async () => {
+    const { raw, controller } = await givenStep('応答しない偽の GitHub サーバと、取り消しの合図がある', async () => {
       const raw = await startRawServer(() => {
         // 応答しない
       })
       setEnvironment({ PECOT_GITHUB_API_URL: raw.url })
-      const controller = new AbortController()
-      const execution = new GitHubClientBase({ diagnostics: ignoredDiagnostics, token: 't', signal: controller.signal }).executeGraphql(QUERY_GET_PROJECT_ID_USER, { owner: 'x', projectNumber: 1 })
-      return { raw, controller, execution }
+      return { raw, controller: new AbortController() }
     })
-    await step('送った要求を確かめる', async () => {
+    const { execution } = await whenStep('GraphQL のクエリの実行を始め、サーバに要求が届くまで待つ', async () => {
+      const execution = settledOf(() => new GitHubClientBase({ diagnostics: ignoredDiagnostics, token: 't', signal: controller.signal }).executeGraphql(QUERY_GET_PROJECT_ID_USER, { owner: 'x', projectNumber: 1 }))
       await vi.waitFor(() => {
         expect(raw.requests).toHaveLength(1)
       })
+      return { execution }
     })
-    await step('abort を呼ぶ', () => {
+    whenStepSync('取り消しの合図を出す', () => {
       controller.abort('stopped by test')
     })
-    await step('エラーを確かめる', async () => {
-      await expect(execution).rejects.toThrow(new CancelledError('stopped by test'))
+    const outcome = await whenStep('GraphQL のクエリの結果を待つ', () => execution)
+    await thenStep('GraphQL の失敗に包まず CancelledError の例外を発生させる', async () => {
+      await expect(replayAsync(outcome)).rejects.toThrow(new CancelledError('stopped by test'))
     })
   })
 
   it('時間切れは、signal を渡していても取り消しでなく timed out の失敗にする', async () => {
     await explains('GraphQL の実行のテストです。`signal` を渡していても、時間切れの場合は取り消しではなく `timed out` の失敗になることを確認します。')
-    const { client } = await step('偽の GitHub サーバを用意する', async () => {
+    const client = await givenStep('応答しない偽の GitHub サーバと、短いタイムアウトと取り消しの合図を持つクライアントがある', async () => {
       const raw = await startRawServer(() => {
         // 応答しない
       })
       setEnvironment({ PECOT_GITHUB_API_URL: raw.url })
-      const client = new GitHubClientBase({ diagnostics: ignoredDiagnostics, token: 't', timeoutMilliseconds: 50, signal: new AbortController().signal })
-      return { client }
+      return new GitHubClientBase({ diagnostics: ignoredDiagnostics, token: 't', timeoutMilliseconds: 50, signal: new AbortController().signal })
     })
-    await step('エラーを確かめる', async () => {
-      await expect(client.executeGraphql(QUERY_GET_PROJECT_ID_USER, { owner: 'x', projectNumber: 1 })).rejects.toMatchObject({ message: 'GraphQL query error: timed out' })
+    const outcome = await whenStep('GraphQL のクエリを実行する', () => settledOf(() => client.executeGraphql(QUERY_GET_PROJECT_ID_USER, { owner: 'x', projectNumber: 1 })))
+    await thenStep('取り消しでなく timed out の文の例外を発生させる', async () => {
+      await expect(replayAsync(outcome)).rejects.toMatchObject({ message: 'GraphQL query error: timed out' })
     })
   })
 })
