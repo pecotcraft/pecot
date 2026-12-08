@@ -8,7 +8,7 @@ import { describe, expect, it } from 'vitest'
 import { parse } from 'yaml'
 
 import { explains } from './_helpers/explains.js'
-import { stepSync } from './_helpers/step.js'
+import { givenStepSync, thenStepSync, whenStepSync } from './_helpers/step.js'
 import { stoppedMarker } from '@pecot/workflow-core/domain/review-finish.js'
 import { attachOutput } from '../../../../libs/interface-spec/src/vitest/attach.js'
 import { markdownSection } from './_helpers/markdown-section.js'
@@ -69,7 +69,6 @@ const review = stepUsing('anthropics/claude-code-action')
 const reviewInputs = review.with ?? {}
 const claudeArguments = text(reviewInputs['claude_args'])
 const finish = steps.find(step => step.uses?.startsWith('pecotcraft/pecot/actions/review-finish@') === true) ?? {}
-const finishInputs = finish.with ?? {}
 const checkPr = steps.find(step => step.id === 'pr') ?? {}
 const checkFirst = steps.find(step => step.id === 'first') ?? {}
 const record = steps.find(step => step.name === 'Record the run') ?? {}
@@ -95,38 +94,47 @@ function toolList(flag: string): string[] {
 describe('review のワークフローの雛形', () => {
   it('1 行目に、テンプレートの名前と版を示すコメントが存在する', async () => {
     await explains('`pecot-review.yml` テンプレートの 1 行目のテストです。`# pecot-workflow-template: review <版の数字>` の形のコメントが存在することを確認します。')
-    stepSync('1 行目を比べる', () => {
-      expect(template.split('\n', 1)[0]).toMatch(/^# pecot-workflow-template: review \d+$/)
+    const text = givenStepSync('review のワークフローの雛形の本文がある', () => template)
+    const first = whenStepSync('雛形の 1 行目を読む', () => text.split('\n', 1)[0])
+    thenStepSync('1 行目が、テンプレートの名前と版を示すコメントになっている', () => {
+      expect(first).toMatch(/^# pecot-workflow-template: review \d+$/)
     })
   })
 
   it('YAML として読み込め、review の job にステップが存在する', async () => {
     await explains('`pecot-review.yml` の構造のテストです。YAML として読み込め、`review` の job に 1 つ以上のステップが存在することを確認します。')
-    stepSync('step の有無を比べる', () => {
-      expect(steps.length).toBeGreaterThan(0)
+    const parsed = givenStepSync('review のワークフローの雛形を YAML として読んだ結果がある', () => workflow)
+    const reviewSteps = whenStepSync('review の job の step を読む', () => parsed.jobs['review']?.steps ?? [])
+    thenStepSync('step が 1 つ以上ある', () => {
+      expect(reviewSteps.length).toBeGreaterThan(0)
     })
   })
 
   it('pull_request_target のトリガーを持たない', async () => {
     await explains('ワークフローのトリガーのテストです。`on` に `pull_request_target` が含まれないことを確認します。')
-    stepSync('トリガーに無いものを比べる', () => {
-      expect(workflow.on).not.toHaveProperty('pull_request_target')
+    const parsed = givenStepSync('review のワークフローの雛形を YAML として読んだ結果がある', () => workflow)
+    const triggers = whenStepSync('トリガーを読む', () => parsed.on)
+    thenStepSync('トリガーに pull_request_target が無い', () => {
+      expect(triggers).not.toHaveProperty('pull_request_target')
     })
   })
 
   it('トリガーは pull_request の opened', async () => {
     await explains('ワークフローのトリガーのテストです。`on` が `pull_request` と `issue_comment` だけで、種類が `opened`・`ready_for_review`・`synchronize`・`created` だけであることを確認します。')
-    stepSync('トリガーの種類を比べる', () => {
-      expect(Object.keys(workflow.on).toSorted((a, b) => a.localeCompare(b))).toEqual(['issue_comment', 'pull_request'])
-      expect(workflow.on['pull_request']?.types).toEqual(['opened', 'ready_for_review', 'synchronize'])
-      expect(workflow.on['issue_comment']?.types).toEqual(['created'])
+    const parsed = givenStepSync('review のワークフローの雛形を YAML として読んだ結果がある', () => workflow)
+    const triggers = whenStepSync('トリガーを読む', () => parsed.on)
+    thenStepSync('トリガーが pull_request と issue_comment だけで、種類が決まったものだけになっている', () => {
+      expect(Object.keys(triggers).toSorted((a, b) => a.localeCompare(b))).toEqual(['issue_comment', 'pull_request'])
+      expect(triggers['pull_request']?.types).toEqual(['opened', 'ready_for_review', 'synchronize'])
+      expect(triggers['issue_comment']?.types).toEqual(['created'])
     })
   })
 
   it('pull_request の場合の条件は、fork・draft・bot の判定を持つ', async () => {
     await explains('job の `if` のうち、`pull_request` の側の条件のテストです。fork のリポジトリ・draft の PR・許可していない bot を除く判定が含まれることを確認します。')
-    stepSync('pull_request の側の条件を比べる', () => {
-      const pullRequest = branch('pull_request')
+    const event = givenStepSync('review の job の if に pull_request の枝がある', () => 'pull_request')
+    const pullRequest = whenStepSync('if の pull_request の側の条件を読む', () => branch(event))
+    thenStepSync('条件が fork・draft・許可していない bot を除く判定を含む', () => {
       expect(pullRequest).toContain('github.event.pull_request.head.repo.full_name == github.repository')
       expect(pullRequest).toContain('github.event.pull_request.draft')
       expect(pullRequest).toContain('contains(fromJSON(vars.PECOT_REVIEW_ALLOWED_BOTS || \'[]\'), github.event.pull_request.user.login)')
@@ -135,8 +143,9 @@ describe('review のワークフローの雛形', () => {
 
   it('issue_comment の場合の条件は、PR へのコメント・人・author_association・起動用のフレーズの 4 つの判定を持つ', async () => {
     await explains('job の `if` のうち、`issue_comment` の側の条件のテストです。PR へのコメントであること、Bot でないこと、`author_association`、起動用のフレーズに一致することの判定が含まれることを確認します。')
-    stepSync('issue_comment の側の条件を比べる', () => {
-      const comment = branch('issue_comment')
+    const event = givenStepSync('review の job の if に issue_comment の枝がある', () => 'issue_comment')
+    const comment = whenStepSync('if の issue_comment の側の条件を読む', () => branch(event))
+    thenStepSync('条件が PR へのコメント・Bot でないこと・author_association・起動用のフレーズの判定を含む', () => {
       expect(comment).toContain('github.event.issue.pull_request')
       expect(comment).toContain('github.event.comment.user.type != \'Bot\'')
       expect(comment).toContain('contains(fromJSON(\'["OWNER","MEMBER","COLLABORATOR"]\'), github.event.comment.author_association)')
@@ -149,14 +158,15 @@ describe('review のワークフローの雛形', () => {
 
   it('issue_comment のときは PR の状態を確認し、checkout はその head.sha を使う', async () => {
     await explains('`issue_comment` で起動した場合のテストです。PR を確認するステップが結果を出力し、`checkout` がその `head.sha` を指定し、後続のステップが確認の結果に従うことを確認します。')
-    stepSync('PR の確認ステップと checkout の指定を比べる', () => {
-      expect(checkPr.if).toContain('github.event_name == \'issue_comment\'')
-      expect(checkPr.run).toContain('GITHUB_OUTPUT')
-      const checkout = stepUsing('actions/checkout')
+    const check = givenStepSync('雛形に PR の確認ステップがある', () => checkPr)
+    const checkout = whenStepSync('checkout の step を読む', () => stepUsing('actions/checkout'))
+    thenStepSync('PR の確認ステップが結果を出力し、checkout が head.sha を指定し、後続の step が確認の結果に従う', () => {
+      expect(check.if).toContain('github.event_name == \'issue_comment\'')
+      expect(check.run).toContain('GITHUB_OUTPUT')
       expect(checkout.with?.['ref']).toBe('${{ github.event.pull_request.head.sha || steps.pr.outputs.sha }}')
       expect(checkout.with?.['fetch-depth']).toBe(1)
       expect(checkout.with?.['persist-credentials']).toBe(false)
-      const afterCheck = steps.slice(steps.indexOf(checkPr) + 1)
+      const afterCheck = steps.slice(steps.indexOf(check) + 1)
       for (const step of afterCheck) {
         if (step === finish || step === record) continue
         expect(step.if, `${step.name ?? ''} が PR の確かめの結果を見ない`).toContain('steps.pr.outputs.ok == \'true\'')
@@ -166,175 +176,201 @@ describe('review のワークフローの雛形', () => {
 
   it('前のレビューの確認ステップは、synchronize のときだけ動き、トークンと PR 番号を env で受け取る', async () => {
     await explains('前回のレビューの有無を確認するステップのテストです。`synchronize` のときだけ動き、トークンと PR 番号を環境変数で受け取って、結果を `GITHUB_OUTPUT` に書くことを確認します。')
-    stepSync('確認ステップの条件と env を比べる', () => {
-      expect(checkFirst.if).toBe('${{ github.event.action == \'synchronize\' }}')
-      expect(steps.indexOf(checkFirst)).toBeGreaterThan(steps.findIndex(step => step.name === 'Record the start time'))
-      expect(checkFirst.env).toEqual({ GH_TOKEN: '${{ github.token }}', PR: '${{ github.event.pull_request.number }}' })
-      expect(checkFirst.run).toContain('gh api --paginate "repos/$GITHUB_REPOSITORY/issues/$PR/comments"')
-      expect(checkFirst.run).toContain('echo "ok=$ok" >> "$GITHUB_OUTPUT"')
+    const check = givenStepSync('雛形に前のレビューの確認ステップがある', () => checkFirst)
+    const recordStart = whenStepSync('開始時刻を記録する step の位置を読む', () => steps.findIndex(step => step.name === 'Record the start time'))
+    thenStepSync('確認ステップが synchronize のときだけ動き、トークンと PR 番号を env で受け取って結果を GITHUB_OUTPUT に書く', () => {
+      expect(check.if).toBe('${{ github.event.action == \'synchronize\' }}')
+      expect(steps.indexOf(check)).toBeGreaterThan(recordStart)
+      expect(check.env).toEqual({ GH_TOKEN: '${{ github.token }}', PR: '${{ github.event.pull_request.number }}' })
+      expect(check.run).toContain('gh api --paginate "repos/$GITHUB_REPOSITORY/issues/$PR/comments"')
+      expect(check.run).toContain('echo "ok=$ok" >> "$GITHUB_OUTPUT"')
     })
   })
 
   it('前のレビューの確認ステップは、API の失敗を隠すパイプとプロセス置換を使わない', async () => {
     await explains('前回のレビューの有無を確認するステップのテストです。式の埋め込み・プロセス置換・パイプが含まれず、API の失敗が隠れないことを確認します。')
-    stepSync('確認ステップの run の書き方を比べる', () => {
-      expect(checkFirst.run).not.toContain('${{')
-      expect(checkFirst.run).not.toContain('< <(')
-      expect(checkFirst.run?.replace(/--jq '[^']*'/, '')).not.toContain('|')
+    const check = givenStepSync('雛形に前のレビューの確認ステップがある', () => checkFirst)
+    const script = whenStepSync('確認ステップの run を読む', () => check.run)
+    thenStepSync('run が式の埋め込み・プロセス置換・パイプを含まない', () => {
+      expect(script).not.toContain('${{')
+      expect(script).not.toContain('< <(')
+      expect(script?.replace(/--jq '[^']*'/, '')).not.toContain('|')
     })
   })
 
   it('前のレビューの確認ステップの jq は、Bot の指摘の一覧と、レビューが止まったことを示すコメントだけを抽出する', async () => {
     await explains('前回のレビューの有無を確認する jq のテストです。Bot が投稿した指摘の一覧と、止まったことを示すコメントの ID だけを抽出し、人が書いたコメントは抽出しないことを確認します。')
-    const filter = /--jq '([^']*)'/.exec(checkFirst.run ?? '')?.[1] ?? ''
-    const comments = [
-      { id: 1, user: { type: 'Bot' }, body: '\n## Findings — 先頭に改行がある' },
-      { id: 2, user: { type: 'Bot' }, body: `止まった\n\n${stoppedMarker({ runId: '9', attempt: '1' })}\n` },
-      { id: 3, user: { type: 'User' }, body: '## Findings — 人が書いた' },
-      { id: 4, user: { type: 'Bot' }, body: '## Resolution — 関係の無いコメント' },
-      { id: 5, user: { type: 'User' }, body: stoppedMarker({ runId: '9', attempt: '1' }) },
-    ]
-    const found = stepSync('前回のレビューの確認の jq にコメントを渡す', () => runJq(['-r', filter], JSON.stringify(comments)))
-    stepSync('抽出したコメントの ID を比べる', () => {
+    const { filter, comments } = givenStepSync('Bot の指摘・止まったことを示すコメント・人が書いたコメントと、確認ステップの jq の式がある', () => ({
+      filter: /--jq '([^']*)'/.exec(checkFirst.run ?? '')?.[1] ?? '',
+      comments: [
+        { id: 1, user: { type: 'Bot' }, body: '\n## Findings — 先頭に改行がある' },
+        { id: 2, user: { type: 'Bot' }, body: `止まった\n\n${stoppedMarker({ runId: '9', attempt: '1' })}\n` },
+        { id: 3, user: { type: 'User' }, body: '## Findings — 人が書いた' },
+        { id: 4, user: { type: 'Bot' }, body: '## Resolution — 関係の無いコメント' },
+        { id: 5, user: { type: 'User' }, body: stoppedMarker({ runId: '9', attempt: '1' }) },
+      ],
+    }))
+    const found = whenStepSync('確認ステップの jq にコメントを渡す', () => runJq(['-r', filter], JSON.stringify(comments)))
+    thenStepSync('抽出したコメントの ID が、Bot の指摘と止まったことを示すコメントの 2 件になっている', () => {
       expect(found.trim().split('\n')).toEqual(['1', '2'])
     })
   })
 
   it('w-review が前回の指摘を取得する jq は、指摘の一覧と対応のコメントだけを抽出し、ログのコメントは抽出しない', async () => {
     await explains('`w-review` の `SKILL.md` にある、前回の指摘を取得する jq のテストです。`## Findings` と `## Resolution` のコメントだけを抽出し、CUJ のログに含まれる同じ見出しは抽出しないことを確認します。')
-    const skill = readFileSync(path.join(pluginRoot, 'skills/w-review/SKILL.md'), 'utf8')
-    const filter = /gh pr view [^\n]*--jq '([^']*)'/.exec(skill)?.[1] ?? ''
-    const comments = [
-      { body: '\n## Findings — 先頭に改行がある' },
-      { body: '## Resolution — 書き手の対応' },
-      { body: '<details>\n<summary>CUJ 1 のログ</summary>\n\n```text\n## Findings — ログの途中の行\n```\n\n</details>' },
-      { body: 'ふつうのコメント' },
-    ]
-    const found = stepSync('前回の指摘を取得する jq にコメントを渡す', () => runJq(['-r', filter], JSON.stringify({ comments })))
-    stepSync('抽出したコメントを比べる', () => {
+    const { filter, comments } = givenStepSync('指摘・対応・CUJ のログ・ふつうのコメントと、w-review の SKILL.md の jq の式がある', () => ({
+      filter: /gh pr view [^\n]*--jq '([^']*)'/.exec(readFileSync(path.join(pluginRoot, 'skills/w-review/SKILL.md'), 'utf8'))?.[1] ?? '',
+      comments: [
+        { body: '\n## Findings — 先頭に改行がある' },
+        { body: '## Resolution — 書き手の対応' },
+        { body: '<details>\n<summary>CUJ 1 のログ</summary>\n\n```text\n## Findings — ログの途中の行\n```\n\n</details>' },
+        { body: 'ふつうのコメント' },
+      ],
+    }))
+    const found = whenStepSync('前回の指摘を取得する jq にコメントを渡す', () => runJq(['-r', filter], JSON.stringify({ comments })))
+    thenStepSync('抽出したコメントが、指摘の一覧と対応のコメントだけになっている', () => {
       expect(found.trim().split('\n')).toEqual(['## Findings — 先頭に改行がある', '## Resolution — 書き手の対応'])
     })
   })
 
   it('前のレビューの確認ステップが探す文字列は、指摘の一覧のテンプレートと、止まったことを示す目印の書き出しに一致する', async () => {
     await explains('前回のレビューの有無を確認するステップの検索文字列のテストです。指摘の一覧のテンプレートの見出し `## Findings` と、止まったことを示す目印の書き出しが、検索する文字列と一致することを確認します。')
-    stepSync('検索する文字列を比べる', () => {
-      const findings = readFileSync(path.join(pluginRoot, 'cli/templates/comment/review-findings.md'), 'utf8')
+    const check = givenStepSync('雛形に前のレビューの確認ステップがある', () => checkFirst)
+    const findings = whenStepSync('指摘の一覧のテンプレートを読む', () => readFileSync(path.join(pluginRoot, 'cli/templates/comment/review-findings.md'), 'utf8'))
+    thenStepSync('確認ステップの検索文字列が、指摘の一覧の見出しと、止まったことを示す目印の書き出しに一致する', () => {
       // 書き方の説明のコメントの後ろにある、本文の最初の見出しを読む
       const heading = /^## \S+/mu.exec(findings.slice(findings.indexOf('-->')))?.[0]
       expect(heading).toBe('## Findings')
-      expect(checkFirst.run).toContain('test("\\\\A\\\\s*## Findings")')
+      expect(check.run).toContain('test("\\\\A\\\\s*## Findings")')
       expect(stoppedMarker({ runId: '1', attempt: '1' }).startsWith('<!-- pecot-review-stopped ')).toBe(true)
-      expect(checkFirst.run).toContain('contains("<!-- pecot-review-stopped ")')
+      expect(check.run).toContain('contains("<!-- pecot-review-stopped ")')
     })
   })
 
   it('Checkout から Review までのステップは、前回のレビューがある場合と、PR の確認を通らなかった場合に動かない', async () => {
     await explains('Checkout から Review までのステップのテストです。前回のレビューがある場合と PR の確認を通らなかった場合に動かない条件を持つことを確認します。')
-    stepSync('後続の step の条件を比べる', () => {
-      for (const action of ['actions/checkout', 'actions/setup-node', 'anthropics/claude-code-action']) {
-        expect(stepUsing(action).if).toBe(laterCondition)
-      }
+    const actions = givenStepSync('Checkout・Setup Node・Review の 3 つの action がある', () => ['actions/checkout', 'actions/setup-node', 'anthropics/claude-code-action'])
+    const conditions = whenStepSync('それぞれの step の if を読む', () => actions.map(action => stepUsing(action).if))
+    thenStepSync('どの step の if も、前回のレビューがある場合と PR の確認を通らなかった場合は動かない条件を持つ', () => {
+      for (const condition of conditions) expect(condition).toBe(laterCondition)
     })
   })
 
   it('PR の確認ステップは、コメントした人の permission を取得し、admin か write の場合だけ通す', async () => {
     await explains('PR を確認するステップのテストです。コメントした人の権限を取得し、`admin` と `write` の場合だけ通し、`role_name` は使わないことを確認します。')
-    stepSync('PR の確認ステップの permission の取得を比べる', () => {
-      expect(checkPr.env?.['COMMENTER']).toBe('${{ github.event.comment.user.login }}')
-      expect(checkPr.run).toContain('collaborators/$COMMENTER/permission" --jq .permission)')
-      expect(checkPr.run).toContain('case "$permission" in admin|write) ok=true')
+    const check = givenStepSync('雛形に PR の確認ステップがある', () => checkPr)
+    const script = whenStepSync('確認ステップの run を読む', () => check.run)
+    thenStepSync('確認ステップが、コメントした人の権限を取得し、admin か write の場合だけ通し、role_name を使わない', () => {
+      expect(check.env?.['COMMENTER']).toBe('${{ github.event.comment.user.login }}')
+      expect(script).toContain('collaborators/$COMMENTER/permission" --jq .permission)')
+      expect(script).toContain('case "$permission" in admin|write) ok=true')
       // role_name はカスタムロールの名前を返すので、書き込みを基にしたカスタムロールの人が止まる
-      expect(checkPr.run).not.toContain('role_name')
+      expect(script).not.toContain('role_name')
     })
   })
 
   it('PR の確認ステップは、起動用のコメントより後のコミットが head の場合は通さない', async () => {
     await explains('PR を確認するステップのテストです。起動用のコメントより後に作成されたコミットが head の場合に通さないよう、コメントとコミットの時刻を比較していることを確認します。')
-    stepSync('起動用コメントより後のコミットの扱いを比べる', () => {
-      expect(checkPr.env?.['COMMENT_AT']).toBe('${{ github.event.comment.created_at }}')
+    const check = givenStepSync('雛形に PR の確認ステップがある', () => checkPr)
+    const script = whenStepSync('確認ステップの run を読む', () => check.run)
+    thenStepSync('確認ステップが、コメントとコミットの時刻を比べて、後のコミットが head の場合は通さない', () => {
+      expect(check.env?.['COMMENT_AT']).toBe('${{ github.event.comment.created_at }}')
       // CodeQL の CommentVsHeadDateCheck は、`date -d` で *_at を読む 2 つのコマンドを確かめと認める
-      expect(checkPr.run).toContain('commit_time=$(date -d "$COMMIT_AT" +%s)')
-      expect(checkPr.run).toContain('comment_time=$(date -d "$COMMENT_AT" +%s)')
-      expect(checkPr.run).toContain('[ "$commit_time" -le "$comment_time" ]')
+      expect(script).toContain('commit_time=$(date -d "$COMMIT_AT" +%s)')
+      expect(script).toContain('comment_time=$(date -d "$COMMENT_AT" +%s)')
+      expect(script).toContain('[ "$commit_time" -le "$comment_time" ]')
     })
   })
 
   it('PR の確認ステップは、API の失敗をプロセス置換で隠さない', async () => {
     await explains('PR を確認するステップのテストです。プロセス置換と式の埋め込みを使わず、`gh api` の結果を変数に受け取っていることを確認します。')
-    stepSync('PR の確認ステップの run の書き方を比べる', () => {
-      expect(checkPr.run).not.toContain('< <(')
-      expect(checkPr.run).toContain('pr=$(gh api "repos/$GITHUB_REPOSITORY/pulls/$PR")')
-      expect(checkPr.run).not.toContain('${{')
+    const check = givenStepSync('雛形に PR の確認ステップがある', () => checkPr)
+    const script = whenStepSync('確認ステップの run を読む', () => check.run)
+    thenStepSync('run がプロセス置換と式の埋め込みを使わず、gh api の結果を変数に受け取る', () => {
+      expect(script).not.toContain('< <(')
+      expect(script).toContain('pr=$(gh api "repos/$GITHUB_REPOSITORY/pulls/$PR")')
+      expect(script).not.toContain('${{')
     })
   })
 
   it('job の if・timeout-minutes・concurrency は、env を参照しない', async () => {
     await explains('job の設定のテストです。`if`・`timeout-minutes`・`concurrency` が `env` を参照しないことを確認します。')
-    stepSync('job の if・timeout-minutes・concurrency を比べる', () => {
-      expect(condition).not.toContain('env.')
-      expect(job['timeout-minutes']).not.toContain('env.')
-      expect(JSON.stringify(job.concurrency)).not.toContain('env.')
+    const reviewJob = givenStepSync('雛形に review の job がある', () => job)
+    const settings = whenStepSync('if・timeout-minutes・concurrency を読む', () => ({ condition: reviewJob.if, timeout: reviewJob['timeout-minutes'], concurrency: reviewJob.concurrency }))
+    thenStepSync('どれも env を参照しない', () => {
+      expect(settings.condition).not.toContain('env.')
+      expect(settings.timeout).not.toContain('env.')
+      expect(JSON.stringify(settings.concurrency)).not.toContain('env.')
     })
   })
 
   it('利用者が変える 6 つの変数に、既定値の式がある', async () => {
     await explains('テンプレートの変数のテストです。利用者が変える 6 つの変数それぞれに、`vars.<名前> || \'<既定値>\'` の形で既定値を指定していることを確認します。')
-    stepSync('既定値の式を比べる', () => {
-      expect(template).toContain(phrase)
-      expect(template).toContain('vars.PECOT_REVIEW_ALLOWED_BOTS || \'[]\'')
-      expect(template).toContain('vars.PECOT_REVIEW_MODEL || \'opus\'')
-      expect(template).toContain('vars.PECOT_REVIEW_EFFORT || \'high\'')
-      expect(template).toContain('vars.PECOT_REVIEW_MAX_TURNS || \'60\'')
-      expect(template).toContain('vars.PECOT_REVIEW_TIMEOUT_MINUTES || \'30\'')
+    const text = givenStepSync('review のワークフローの雛形の本文がある', () => template)
+    const expressions = whenStepSync('雛形に書かれた既定値の式を読む', () => text)
+    thenStepSync('6 つの変数それぞれに、既定値の式がある', () => {
+      expect(expressions).toContain(phrase)
+      expect(expressions).toContain('vars.PECOT_REVIEW_ALLOWED_BOTS || \'[]\'')
+      expect(expressions).toContain('vars.PECOT_REVIEW_MODEL || \'opus\'')
+      expect(expressions).toContain('vars.PECOT_REVIEW_EFFORT || \'high\'')
+      expect(expressions).toContain('vars.PECOT_REVIEW_MAX_TURNS || \'60\'')
+      expect(expressions).toContain('vars.PECOT_REVIEW_TIMEOUT_MINUTES || \'30\'')
     })
   })
 
   it('timeout-minutes は、変数を fromJSON で数値に変換する', async () => {
     await explains('job の `timeout-minutes` のテストです。変数 `PECOT_REVIEW_TIMEOUT_MINUTES` を `fromJSON` で数値に変換し、既定値を 30 とした式であることを確認します。')
-    stepSync('timeout-minutes を比べる', () => {
-      expect(job['timeout-minutes']).toBe('${{ fromJSON(vars.PECOT_REVIEW_TIMEOUT_MINUTES || \'30\') }}')
+    const reviewJob = givenStepSync('雛形に review の job がある', () => job)
+    const timeout = whenStepSync('timeout-minutes を読む', () => reviewJob['timeout-minutes'])
+    thenStepSync('timeout-minutes が、変数を fromJSON で数値に変換する式となっている', () => {
+      expect(timeout).toBe('${{ fromJSON(vars.PECOT_REVIEW_TIMEOUT_MINUTES || \'30\') }}')
     })
   })
 
   it('action に、書き込み権限を持たない人を通す入力・追跡のモード・API キーを渡さない', async () => {
     await explains('`claude-code-action` の入力のテストです。`allowed_non_write_users`・`track_progress`・`anthropic_api_key`・`restrict_untrusted_prs` が含まれないことを確認します。')
-    stepSync('action の入力に無いキーを比べる', () => {
-      for (const key of ['allowed_non_write_users', 'track_progress', 'anthropic_api_key', 'restrict_untrusted_prs']) {
-        expect(reviewInputs).not.toHaveProperty(key)
+    const keys = givenStepSync('渡さないキーの一覧がある', () => ['allowed_non_write_users', 'track_progress', 'anthropic_api_key', 'restrict_untrusted_prs'])
+    const actionInputs = whenStepSync('action の入力を読む', () => reviewInputs)
+    thenStepSync('どのキーも action の入力に無い', () => {
+      for (const key of keys) {
+        expect(actionInputs).not.toHaveProperty(key)
       }
     })
   })
 
   it('OAuth のトークンを渡し、その secret が空の場合だけ Workload Identity Federation の 4 つの入力に変数の値を渡す', async () => {
     await explains('`claude-code-action` の認証の入力のテストです。OAuth のトークンを渡し、その secret が空の場合だけ Workload Identity Federation の入力を渡すことを確認します。')
-    stepSync('認証の入力を比べる', () => {
-      expect(reviewInputs['claude_code_oauth_token']).toBe('${{ secrets.CLAUDE_CODE_OAUTH_TOKEN }}')
-      const federation: [string, string][] = [
-        ['anthropic_federation_rule_id', 'FEDERATION_RULE_ID'],
-        ['anthropic_organization_id', 'ORGANIZATION_ID'],
-        ['anthropic_service_account_id', 'SERVICE_ACCOUNT_ID'],
-        ['anthropic_workspace_id', 'WORKSPACE_ID'],
-      ]
+    const federation = givenStepSync('Workload Identity Federation の 4 つの入力がある', (): [string, string][] => [
+      ['anthropic_federation_rule_id', 'FEDERATION_RULE_ID'],
+      ['anthropic_organization_id', 'ORGANIZATION_ID'],
+      ['anthropic_service_account_id', 'SERVICE_ACCOUNT_ID'],
+      ['anthropic_workspace_id', 'WORKSPACE_ID'],
+    ])
+    const actionInputs = whenStepSync('action の入力を読む', () => reviewInputs)
+    thenStepSync('OAuth のトークンを渡し、その secret が空の場合だけ 4 つの入力に変数の値を渡す', () => {
+      expect(actionInputs['claude_code_oauth_token']).toBe('${{ secrets.CLAUDE_CODE_OAUTH_TOKEN }}')
       for (const [input, variable] of federation) {
-        expect(new Map(Object.entries(reviewInputs)).get(input)).toBe(`\${{ secrets.CLAUDE_CODE_OAUTH_TOKEN == '' && vars.PECOT_AGENT_ANTHROPIC_${variable} || '' }}`)
+        expect(new Map(Object.entries(actionInputs)).get(input)).toBe(`\${{ secrets.CLAUDE_CODE_OAUTH_TOKEN == '' && vars.PECOT_AGENT_ANTHROPIC_${variable} || '' }}`)
       }
     })
   })
 
   it('classify_inline_comments には "false" を指定する', async () => {
     await explains('`claude-code-action` の入力のテストです。`classify_inline_comments` に文字列 `false` を指定していることを確認します。')
-    stepSync('classify_inline_comments を比べる', () => {
-      expect(reviewInputs['classify_inline_comments']).toBe('false')
+    const actionInputs = givenStepSync('review の step の with がある', () => reviewInputs)
+    const value = whenStepSync('classify_inline_comments の入力を読む', () => actionInputs['classify_inline_comments'])
+    thenStepSync('classify_inline_comments が文字列 false になっている', () => {
+      expect(value).toBe('false')
     })
   })
 
   it('issue_comment のときは、PR の確認の後で、起動用のコメントに eyes のリアクションを付ける', async () => {
     await explains('`issue_comment` で起動した場合のテストです。PR の確認ステップより後に、起動用のコメントへ `eyes` のリアクションを付けるステップがあり、確認を通った場合だけ動くことを確認します。')
-    stepSync('eyes のリアクションの step を比べる', () => {
-      const acknowledge = steps.find(step => step.run?.includes('content=eyes') === true)
+    const jobSteps = givenStepSync('review の job の step がある', () => steps)
+    const acknowledge = whenStepSync('eyes のリアクションを付ける step を探す', () => jobSteps.find(step => step.run?.includes('content=eyes') === true))
+    thenStepSync('PR の確認ステップより後に、確認を通った場合だけ動く eyes のリアクションの step がある', () => {
       expect(acknowledge).toBeDefined()
-      expect(steps.indexOf(acknowledge ?? {})).toBeGreaterThan(steps.indexOf(checkPr))
+      expect(jobSteps.indexOf(acknowledge ?? {})).toBeGreaterThan(jobSteps.indexOf(checkPr))
       expect(acknowledge?.if).toContain('github.event_name == \'issue_comment\'')
       expect(acknowledge?.if).toContain('steps.pr.outputs.ok == \'true\'')
       expect(acknowledge?.run).not.toContain('${{')
@@ -343,8 +379,9 @@ describe('review のワークフローの雛形', () => {
 
   it('prompt は、PR の本文・タイトル・ブランチ名・コメントを埋め込まない', async () => {
     await explains('`claude-code-action` の `prompt` のテストです。`/pecot-w:w-review ` で始まり、PR の本文・タイトル・ブランチ名・コメントを埋め込まないことを確認します。')
-    stepSync('prompt に埋め込まない式を比べる', () => {
-      const prompt = text(reviewInputs['prompt'])
+    const actionInputs = givenStepSync('review の step の with がある', () => reviewInputs)
+    const prompt = whenStepSync('prompt の入力を読む', () => text(actionInputs['prompt']))
+    thenStepSync('prompt が /pecot-w:w-review で始まり、PR の本文・タイトル・ブランチ名・コメントを埋め込まない', () => {
       expect(prompt).toContain('/pecot-w:w-review ')
       for (const field of ['pull_request.body', 'pull_request.title', 'head.ref', 'comment.body', 'issue.title', 'issue.body']) {
         expect(prompt).not.toContain(field)
@@ -354,44 +391,61 @@ describe('review のワークフローの雛形', () => {
 
   it('prompt は、変数 PECOT_REVIEW_PROJECT が設定されているときだけ、末尾に project=<名前> を追加する', async () => {
     await explains('`prompt` の末尾のテストです。変数 `PECOT_REVIEW_PROJECT` が空でない場合だけ、末尾に ` project=<名前>` を追加する式であることを確認します。')
-    stepSync('prompt の project の指定を比べる', () => {
-      const prompt = text(reviewInputs['prompt'])
+    const actionInputs = givenStepSync('review の step の with がある', () => reviewInputs)
+    const prompt = whenStepSync('prompt の入力を読む', () => text(actionInputs['prompt']))
+    thenStepSync('prompt の末尾が、変数が空でない場合だけ project=<名前> を追加する式になっている', () => {
       expect(prompt.endsWith('${{ vars.PECOT_REVIEW_PROJECT != \'\' && format(\' project={0}\', vars.PECOT_REVIEW_PROJECT) || \'\' }}')).toBe(true)
     })
   })
 
   it('job の permissions は contents: read・pull-requests: write・issues: read・id-token: write だけになる', async () => {
     await explains('job の `permissions` のテストです。`contents: read`・`pull-requests: write`・`issues: read`・`id-token: write` の 4 つだけであることを確認します。')
-    stepSync('job の permissions を比べる', () => {
-      expect(job.permissions).toEqual({ 'contents': 'read', 'pull-requests': 'write', 'issues': 'read', 'id-token': 'write' })
+    const reviewJob = givenStepSync('雛形に review の job がある', () => job)
+    const permissions = whenStepSync('job の permissions を読む', () => reviewJob.permissions)
+    thenStepSync('permissions が 4 つだけになっている', () => {
+      expect(permissions).toEqual({ 'contents': 'read', 'pull-requests': 'write', 'issues': 'read', 'id-token': 'write' })
     })
   })
 
   it('自前の GitHub App のトークンを発行するステップを持たず、PECOT_AGENT_APP_* を読まない', async () => {
     await explains('投稿者を決めるトークンのテストです。`actions/create-github-app-token` のステップが存在せず、変数と secret の `PECOT_AGENT_APP_*` を読まないことを確認します。')
-    stepSync('トークン発行のステップと PECOT_AGENT_APP_* の参照を比べる', () => {
-      expect(steps.some(step => step.uses?.startsWith('actions/create-github-app-token@') === true)).toBe(false)
-      expect(steps.some(step => step.id === 'token')).toBe(false)
-      expect(template.split('\n').filter(line => !line.trimStart().startsWith('#')).join('\n')).not.toContain('PECOT_AGENT_APP_')
+    const jobSteps = givenStepSync('review の job の step がある', () => steps)
+    const found = whenStepSync('トークン発行の step と PECOT_AGENT_APP_* の参照を探す', () => ({
+      hasAppToken: jobSteps.some(step => step.uses?.startsWith('actions/create-github-app-token@') === true),
+      hasTokenStep: jobSteps.some(step => step.id === 'token'),
+      readsAgentApp: template.split('\n').filter(line => !line.trimStart().startsWith('#')).join('\n').includes('PECOT_AGENT_APP_'),
+    }))
+    thenStepSync('トークン発行の step が無く、PECOT_AGENT_APP_* を読まない', () => {
+      expect(found).toEqual({ hasAppToken: false, hasTokenStep: false, readsAgentApp: false })
     })
   })
 
   it('github_token を渡さず、GH_TOKEN・PECOT_GITHUB_COM_TOKEN・後始末の token には github.token を渡す', async () => {
     await explains('トークンの受け渡しのテストです。`github_token` は渡さず、`GH_TOKEN`・`PECOT_GITHUB_COM_TOKEN`・後始末の `token` に `github.token` を渡すことを確認します。')
-    stepSync('token の受け渡しを比べる', () => {
-      expect(Object.keys(reviewInputs)).not.toContain('github_token')
-      expect(review.env?.['PECOT_GITHUB_COM_TOKEN']).toBe('${{ github.token }}')
-      expect(finishInputs['token']).toBe('${{ github.token }}')
-      expect(checkPr.env?.['GH_TOKEN']).toBe('${{ github.token }}')
-      expect(checkFirst.env?.['GH_TOKEN']).toBe('${{ github.token }}')
+    const sources = givenStepSync('review・後始末・PR の確認・前のレビューの確認の step がある', () => ({ review, finish, checkPr, checkFirst }))
+    const passed = whenStepSync('各 step の入力と env を読む', () => ({
+      inputs: Object.keys(sources.review.with ?? {}),
+      reviewToken: sources.review.env?.['PECOT_GITHUB_COM_TOKEN'],
+      finishToken: sources.finish.with?.['token'],
+      checkPrToken: sources.checkPr.env?.['GH_TOKEN'],
+      checkFirstToken: sources.checkFirst.env?.['GH_TOKEN'],
+    }))
+    thenStepSync('github_token が渡されず、github.token が GH_TOKEN・PECOT_GITHUB_COM_TOKEN・後始末の token に渡される', () => {
+      expect(passed.inputs).not.toContain('github_token')
+      expect(passed.reviewToken).toBe('${{ github.token }}')
+      expect(passed.finishToken).toBe('${{ github.token }}')
+      expect(passed.checkPrToken).toBe('${{ github.token }}')
+      expect(passed.checkFirstToken).toBe('${{ github.token }}')
     })
   })
 
   it('job に timeout-minutes と PR 番号ごとの concurrency があり、待機中の job を取り消さない', async () => {
     await explains('job の同時実行の設定のテストです。`timeout-minutes` が存在し、`concurrency` が PR 番号ごとのグループで、実行待ちの job を取り消さない設定であることを確認します。')
-    stepSync('timeout-minutes と concurrency を比べる', () => {
-      expect(job).toHaveProperty('timeout-minutes')
-      expect(job.concurrency).toEqual({
+    const reviewJob = givenStepSync('雛形に review の job がある', () => job)
+    const settings = whenStepSync('timeout-minutes と concurrency を読む', () => ({ hasTimeout: 'timeout-minutes' in reviewJob, concurrency: reviewJob.concurrency }))
+    thenStepSync('timeout-minutes があり、concurrency が PR 番号ごとのグループで、待機中の job を取り消さない', () => {
+      expect(settings.hasTimeout).toBe(true)
+      expect(settings.concurrency).toEqual({
         'group': 'pecot-review-${{ github.event.pull_request.number || github.event.issue.number }}',
         'cancel-in-progress': false,
         'queue': 'max',
@@ -401,22 +455,24 @@ describe('review のワークフローの雛形', () => {
 
   it('claude_args は権限モード・ターン数の上限・許可・拒否を持ち、コメントの行を含まない', async () => {
     await explains('`claude_args` のテストです。権限モード・ターン数の上限・モデル・effort・許可・拒否を指定し、`#` のコメントを含まないことを確認します。')
-    stepSync('claude_args のオプションを比べる', () => {
-      expect(claudeArguments).toContain('--permission-mode default')
-      expect(claudeArguments).toContain('--max-turns ${{ vars.PECOT_REVIEW_MAX_TURNS || \'60\' }}')
-      expect(claudeArguments).toContain('--model ${{ vars.PECOT_REVIEW_MODEL || \'opus\' }}')
-      expect(claudeArguments).toContain('--effort ${{ vars.PECOT_REVIEW_EFFORT || \'high\' }}')
-      expect(claudeArguments).toContain('--allowedTools "')
-      expect(claudeArguments).toContain('--disallowedTools "')
-      expect(claudeArguments).not.toContain('#')
+    const arguments_ = givenStepSync('雛形に claude_args の入力がある', () => claudeArguments)
+    const specified = whenStepSync('claude_args の指定を読む', () => arguments_)
+    thenStepSync('claude_args が権限モード・ターン数の上限・モデル・effort・許可・拒否を持ち、# のコメントを含まない', () => {
+      expect(specified).toContain('--permission-mode default')
+      expect(specified).toContain('--max-turns ${{ vars.PECOT_REVIEW_MAX_TURNS || \'60\' }}')
+      expect(specified).toContain('--model ${{ vars.PECOT_REVIEW_MODEL || \'opus\' }}')
+      expect(specified).toContain('--effort ${{ vars.PECOT_REVIEW_EFFORT || \'high\' }}')
+      expect(specified).toContain('--allowedTools "')
+      expect(specified).toContain('--disallowedTools "')
+      expect(specified).not.toContain('#')
     })
   })
 
   it('Edit と Write を拒否し、Bash は PR を読み取る gh のコマンドだけを許可する', async () => {
     await explains('ツールの許可と拒否のテストです。`Edit` と `Write` は拒否し、`Bash` は `gh pr diff` と `gh pr view` だけを許可して、`gh api` や `git` は許可しないことを確認します。')
-    stepSync('Edit・Write の拒否と Bash の許可を比べる', () => {
-      const allowed = toolList('--allowedTools')
-      const disallowed = toolList('--disallowedTools')
+    const flags = givenStepSync('claude_args に許可と拒否のツールの指定がある', () => ({ allowedFlag: '--allowedTools', disallowedFlag: '--disallowedTools' }))
+    const { allowed, disallowed } = whenStepSync('許可するツールと拒否するツールの一覧を読む', () => ({ allowed: toolList(flags.allowedFlag), disallowed: toolList(flags.disallowedFlag) }))
+    thenStepSync('Edit と Write が拒否され、Bash は gh pr diff と gh pr view だけが許可される', () => {
       for (const tool of ['Edit', 'Write']) {
         expect(allowed.filter(entry => entry.startsWith(tool))).toEqual([])
         expect(disallowed).toContain(tool)
@@ -431,8 +487,10 @@ describe('review のワークフローの雛形', () => {
 
   it('hook が許可を返す git clone と、環境変数を読み取れる /proc を拒否する', async () => {
     await explains('`--disallowedTools` の内容のテストです。`Edit`・`Write`・`NotebookEdit`・`AskUserQuestion`・`Agent` に加え、`Bash(git clone:*)` と `Read(//proc/**)` を拒否することを確認します。')
-    stepSync('git clone と /proc の拒否を比べる', () => {
-      expect(toolList('--disallowedTools')).toEqual([
+    const flag = givenStepSync('claude_args に拒否するツールの指定 --disallowedTools がある', () => '--disallowedTools')
+    const disallowed = whenStepSync('拒否するツールの一覧を読む', () => toolList(flag))
+    thenStepSync('Edit・Write・NotebookEdit・AskUserQuestion・Agent に加え、git clone と /proc の読み取りを拒否する', () => {
+      expect(disallowed).toEqual([
         'Edit',
         'Write',
         'NotebookEdit',
@@ -446,44 +504,52 @@ describe('review のワークフローの雛形', () => {
 
   it('PECOT_REVIEW_WEB_ACCESS が false でないとき、Context7 を追加し、WebSearch・docs.github.com・Context7 のツールを許可する', async () => {
     await explains('変数 `PECOT_REVIEW_WEB_ACCESS` が `false` でない場合のテストです。Context7 の MCP 設定を追加し、`WebSearch`・`docs.github.com` の `WebFetch`・Context7 のツールを許可する式であることを確認します。')
-    stepSync('Web アクセスを許す場合の指定を比べる', () => {
-      expect(claudeArguments).toContain('${{ vars.PECOT_REVIEW_WEB_ACCESS != \'false\' && format(\'--mcp-config \'\'{0}\'\'\', secrets.CONTEXT7_API_KEY != \'\' && env.PECOT_REVIEW_CONTEXT7_WITH_KEY || env.PECOT_REVIEW_CONTEXT7) || \'\' }}')
-      expect(claudeArguments).toContain('${{ vars.PECOT_REVIEW_WEB_ACCESS != \'false\' && \',WebSearch,WebFetch(domain:docs.github.com),mcp__context7__resolve-library-id,mcp__context7__query-docs\' || \'\' }}')
+    const arguments_ = givenStepSync('雛形に claude_args の入力がある', () => claudeArguments)
+    const specified = whenStepSync('claude_args の指定を読む', () => arguments_)
+    thenStepSync('Context7 の MCP 設定を追加し、WebSearch・docs.github.com の WebFetch・Context7 のツールを許可する式になっている', () => {
+      expect(specified).toContain('${{ vars.PECOT_REVIEW_WEB_ACCESS != \'false\' && format(\'--mcp-config \'\'{0}\'\'\', secrets.CONTEXT7_API_KEY != \'\' && env.PECOT_REVIEW_CONTEXT7_WITH_KEY || env.PECOT_REVIEW_CONTEXT7) || \'\' }}')
+      expect(specified).toContain('${{ vars.PECOT_REVIEW_WEB_ACCESS != \'false\' && \',WebSearch,WebFetch(domain:docs.github.com),mcp__context7__resolve-library-id,mcp__context7__query-docs\' || \'\' }}')
     })
   })
 
   it('WebFetch は docs.github.com だけをドメインつきで許可し、すべてのドメインは許可しない', async () => {
     await explains('`WebFetch` の許可のテストです。`--allowedTools` に含まれる `WebFetch` が、`WebFetch(domain:docs.github.com)` だけであることを確認します。')
-    stepSync('WebFetch の許可を比べる', () => {
-      const allowed = /--allowedTools "([^"]*)"/.exec(claudeArguments)?.[1] ?? ''
+    const arguments_ = givenStepSync('雛形に claude_args の入力がある', () => claudeArguments)
+    const allowed = whenStepSync('許可するツールの指定を読む', () => /--allowedTools "([^"]*)"/.exec(arguments_)?.[1] ?? '')
+    thenStepSync('許可する WebFetch が WebFetch(domain:docs.github.com) だけになっている', () => {
       expect(Array.from(allowed.matchAll(/WebFetch[^,']*/g), match => match[0])).toEqual(['WebFetch(domain:docs.github.com)'])
     })
   })
 
   it('PECOT_REVIEW_WEB_ACCESS が false のとき、WebFetch と WebSearch を拒否する', async () => {
     await explains('変数 `PECOT_REVIEW_WEB_ACCESS` が `false` の場合のテストです。`--disallowedTools` に `WebFetch` と `WebSearch` を追加する式であることを確認します。')
-    stepSync('Web アクセスを止める場合の拒否を比べる', () => {
-      expect(claudeArguments).toContain('Agent${{ vars.PECOT_REVIEW_WEB_ACCESS == \'false\' && \',WebFetch,WebSearch\' || \'\' }},Bash(git clone:*)')
+    const arguments_ = givenStepSync('雛形に claude_args の入力がある', () => claudeArguments)
+    const specified = whenStepSync('claude_args の指定を読む', () => arguments_)
+    thenStepSync('--disallowedTools に WebFetch と WebSearch を追加する式になっている', () => {
+      expect(specified).toContain('Agent${{ vars.PECOT_REVIEW_WEB_ACCESS == \'false\' && \',WebFetch,WebSearch\' || \'\' }},Bash(git clone:*)')
     })
   })
 
   it('Context7 には OAuth を使わない URL で接続し、キーは step の env の CONTEXT7_API_KEY から渡す', async () => {
     await explains('Context7 の MCP 設定のテストです。`https://mcp.context7.com/mcp` に接続し、キーがある場合だけ `Authorization` ヘッダーに `CONTEXT7_API_KEY` を渡すことを確認します。')
-    stepSync('Context7 の接続を比べる', () => {
-      const withoutKey: unknown = JSON.parse(job.env?.['PECOT_REVIEW_CONTEXT7'] ?? '')
-      const withKey: unknown = JSON.parse(job.env?.['PECOT_REVIEW_CONTEXT7_WITH_KEY'] ?? '')
+    const environment = givenStepSync('review の job と step の env に Context7 の設定がある', () => ({ job: job.env, review: review.env }))
+    const { withoutKey, withKey } = whenStepSync('Context7 の MCP 設定を JSON として読む', (): { withoutKey: unknown, withKey: unknown } => ({
+      withoutKey: JSON.parse(environment.job?.['PECOT_REVIEW_CONTEXT7'] ?? ''),
+      withKey: JSON.parse(environment.job?.['PECOT_REVIEW_CONTEXT7_WITH_KEY'] ?? ''),
+    }))
+    thenStepSync('OAuth を使わない URL に接続し、キーを step の env の CONTEXT7_API_KEY から渡す', () => {
       const server = { type: 'http', url: 'https://mcp.context7.com/mcp' }
       expect(withoutKey).toEqual({ mcpServers: { context7: server } })
       expect(withKey).toEqual({ mcpServers: { context7: { ...server, headers: { Authorization: 'Bearer ${CONTEXT7_API_KEY}' } } } })
-      expect(review.env?.['CONTEXT7_API_KEY']).toBe('${{ secrets.CONTEXT7_API_KEY }}')
+      expect(environment.review?.['CONTEXT7_API_KEY']).toBe('${{ secrets.CONTEXT7_API_KEY }}')
     })
   })
 
   it('公式の GitHub の MCP サーバを digest で固定した docker で起動し、ツールを絞って --mcp-config で渡す', async () => {
     await explains('公式の GitHub の MCP サーバの設定のテストです。`github-official` が docker で `ghcr.io/github/github-mcp-server` の v2.3.0 を digest つきで起動することを確認します。token・ホスト・ツールを env で渡し、`--mcp-config` に job の env の値を渡すことも確認します。')
-    stepSync('MCP サーバの設定と --mcp-config の指定を比べる', () => {
-      const server: unknown = JSON.parse(job.env?.['PECOT_REVIEW_GITHUB_MCP'] ?? '')
-      const image = 'ghcr.io/github/github-mcp-server:v2.3.0@sha256:f8ee4dedc7d5c8cb32854ab91cc92a31c55a8a5510708cf8742e9f9427588ca6'
+    const image = givenStepSync('GitHub の MCP サーバの image が v2.3.0 の digest つきで決まっている', () => 'ghcr.io/github/github-mcp-server:v2.3.0@sha256:f8ee4dedc7d5c8cb32854ab91cc92a31c55a8a5510708cf8742e9f9427588ca6')
+    const server = whenStepSync('job の env から MCP サーバの設定を読む', (): unknown => JSON.parse(job.env?.['PECOT_REVIEW_GITHUB_MCP'] ?? ''))
+    thenStepSync('docker が image を digest つきで起動し、token・ホスト・ツールを env で渡し、--mcp-config に job の env の値を渡す', () => {
       expect(server).toEqual({
         mcpServers: {
           'github-official': {
@@ -504,8 +570,9 @@ describe('review のワークフローの雛形', () => {
 
   it('許可するツールは仕様で定めたものだけで、マージ・クローズ・リリースのツールを含まない', async () => {
     await explains('`--allowedTools` の内容のテストです。`Read`・`Glob`・`Grep` と、PR・Issue の参照とコメントのツールなど 11 件だけで、マージ・クローズ・リリースに関わるツールを含まないことを確認します。')
-    stepSync('許可するツールを比べる', () => {
-      const allowed = toolList('--allowedTools')
+    const flag = givenStepSync('claude_args に許可するツールの指定 --allowedTools がある', () => '--allowedTools')
+    const allowed = whenStepSync('許可するツールの一覧を読む', () => toolList(flag))
+    thenStepSync('許可するツールが仕様で定めた 11 件だけで、マージ・クローズ・リリースのツールを含まない', () => {
       const pecot = 'mcp__plugin_pecot-w_pecot-workflow__'
       const official = 'mcp__github-official__'
       expect(allowed).toEqual([
@@ -527,19 +594,23 @@ describe('review のワークフローの雛形', () => {
 
   it('利用者が追加する許可は、job の env の変数から --allowedTools の末尾に追加する', async () => {
     await explains('利用者によるツールの追加のテストです。job の `env` の `PECOT_REVIEW_EXTRA_ALLOWED_TOOLS` が空で、値があるときだけ `--allowedTools` の末尾に追加する式であることを確認します。')
-    stepSync('追加する許可の式を比べる', () => {
-      expect(job.env?.['PECOT_REVIEW_EXTRA_ALLOWED_TOOLS']).toBe('')
-      expect(Object.keys(job.env ?? {})).toEqual(['PECOT_REVIEW_GITHUB_MCP', 'PECOT_REVIEW_EXTRA_ALLOWED_TOOLS', 'PECOT_REVIEW_CONTEXT7', 'PECOT_REVIEW_CONTEXT7_WITH_KEY'])
+    const reviewJob = givenStepSync('雛形に review の job がある', () => job)
+    const environment = whenStepSync('job の env を読む', () => reviewJob.env)
+    thenStepSync('PECOT_REVIEW_EXTRA_ALLOWED_TOOLS は空で、値のあるときだけ --allowedTools の末尾へ追加する式を持つ', () => {
+      expect(environment?.['PECOT_REVIEW_EXTRA_ALLOWED_TOOLS']).toBe('')
+      expect(Object.keys(environment ?? {})).toEqual(['PECOT_REVIEW_GITHUB_MCP', 'PECOT_REVIEW_EXTRA_ALLOWED_TOOLS', 'PECOT_REVIEW_CONTEXT7', 'PECOT_REVIEW_CONTEXT7_WITH_KEY'])
       expect(claudeArguments).toContain('${{ env.PECOT_REVIEW_EXTRA_ALLOWED_TOOLS != \'\' && format(\',{0}\', env.PECOT_REVIEW_EXTRA_ALLOWED_TOOLS) || \'\' }}"')
     })
   })
 
   it('利用者が追加する行の範囲は、開始と終了を示すコメントで囲む', async () => {
     await explains('利用者が追加する行の範囲のテストです。`allowed-tools` と `prepare` のそれぞれに、開始と終了のコメント（`# pecot-review:<名前>:begin` と `:end`）が存在することを確認します。')
-    stepSync('追加する行の範囲の印を比べる', () => {
-      for (const area of ['allowed-tools', 'prepare']) {
-        const begin = template.indexOf(`# pecot-review:${area}:begin`)
-        const end = template.indexOf(`# pecot-review:${area}:end`)
+    const areas = givenStepSync('利用者が追加する行の範囲の名前がある', () => ['allowed-tools', 'prepare'])
+    const text = whenStepSync('雛形の本文を読む', () => template)
+    thenStepSync('どの範囲にも、開始と終了のコメントがこの順で存在する', () => {
+      for (const area of areas) {
+        const begin = text.indexOf(`# pecot-review:${area}:begin`)
+        const end = text.indexOf(`# pecot-review:${area}:end`)
         expect(begin, `${area} の開始の印が無い`).toBeGreaterThanOrEqual(0)
         expect(end, `${area} の終了の印が無い`).toBeGreaterThan(begin)
       }
@@ -548,23 +619,27 @@ describe('review のワークフローの雛形', () => {
 
   it('後始末の step は、前のレビューの跡で飛ばした run のほかは if: always() で動き、PR の番号を with で渡す', async () => {
     await explains('後始末のステップ（`review-finish` の action）のテストです。前回のレビューがあった場合を除いて `always()` で動き、`run` を持たず、PR の番号を `with` で渡すことを確認します。')
-    stepSync('後始末の step の条件と入力を比べる', () => {
-      expect(finish.if).toBe('${{ always() && steps.first.outputs.ok != \'false\' }}')
-      expect(finish.run).toBeUndefined()
-      expect(finishInputs['pr']).toBe('${{ github.event.pull_request.number || github.event.issue.number }}')
+    const finishStep = givenStepSync('雛形に review-finish の action の step がある', () => finish)
+    const inputsOfFinish = whenStepSync('後始末の step の with を読む', () => finishStep.with ?? {})
+    thenStepSync('後始末の step が、前回のレビューがあった場合を除いて always() で動き、run を持たず、PR の番号を with で渡す', () => {
+      expect(finishStep.if).toBe('${{ always() && steps.first.outputs.ok != \'false\' }}')
+      expect(finishStep.run).toBeUndefined()
+      expect(inputsOfFinish['pr']).toBe('${{ github.event.pull_request.number || github.event.issue.number }}')
     })
   })
 
   it('後始末の step は自動レビューの 4 つの値を with で受け、自動レビューのトークンの値そのものは受けない', async () => {
     await explains('後始末のステップの入力のテストです。job の状態など 4 つの値を `with` で受け取り、トークンの値そのものは受け取らないことを確認します。')
-    stepSync('後始末の step の自動レビューの値を比べる', () => {
-      expect(finishInputs).toMatchObject({
+    const finishStep = givenStepSync('雛形に review-finish の action の step がある', () => finish)
+    const inputsOfFinish = whenStepSync('後始末の step の with を読む', () => finishStep.with ?? {})
+    thenStepSync('後始末の step が 4 つの値を with で受け、トークンの値そのものは受けない', () => {
+      expect(inputsOfFinish).toMatchObject({
         'job-status': '${{ job.status }}',
         'review-outcome': '${{ steps.claude.outcome }}',
         'review-conclusion': '${{ steps.claude.outputs.conclusion }}',
         'review-has-token': '${{ steps.claude.outputs.github_token != \'\' }}',
       })
-      const finishValues = [...Object.values(finishInputs), ...Object.values(finish.env ?? {})]
+      const finishValues = [...Object.values(inputsOfFinish), ...Object.values(finishStep.env ?? {})]
       for (const value of finishValues) {
         expect(value).not.toBe('${{ steps.claude.outputs.github_token }}')
       }
@@ -573,21 +648,24 @@ describe('review のワークフローの雛形', () => {
 
   it('後始末の step は、実行のファイルと最初の step が記録した開始時刻を with で、合言葉の変数を env で受ける', async () => {
     await explains('後始末のステップの入力のテストです。実行結果のファイルと開始時刻を `with` で、起動用のフレーズの変数を `env` で受け取ることを確認します。')
-    stepSync('後始末の step の実行ファイルと開始時刻の入力を比べる', () => {
+    const finishStep = givenStepSync('雛形に review-finish の action の step がある', () => finish)
+    const inputsOfFinish = whenStepSync('後始末の step の with を読む', () => finishStep.with ?? {})
+    thenStepSync('実行結果のファイルと開始時刻を with で、起動用のフレーズの変数を env で受ける', () => {
       expect(steps[0]?.id).toBe('start')
       expect(steps[0]?.run).toBe('echo "time=$(date -u +%Y-%m-%dT%H:%M:%SZ)" >> "$GITHUB_OUTPUT"')
-      expect(finishInputs).toMatchObject({
+      expect(inputsOfFinish).toMatchObject({
         'execution-file': '${{ steps.claude.outputs.execution_file }}',
         'since': '${{ steps.start.outputs.time }}',
       })
-      expect(finish.env).toEqual({ PECOT_REVIEW_TRIGGER_PHRASE: '${{ vars.PECOT_REVIEW_TRIGGER_PHRASE }}' })
+      expect(finishStep.env).toEqual({ PECOT_REVIEW_TRIGGER_PHRASE: '${{ vars.PECOT_REVIEW_TRIGGER_PHRASE }}' })
     })
   })
 
   it('Review の settings は、使われた effort を RUNNER_TEMP のファイルに書き出す PreToolUse の hook だけを持つ', async () => {
     await explains('Review ステップの `settings` のテストです。使われた effort を `RUNNER_TEMP` のファイルへ書き出す `PreToolUse` の hook だけを持つことを確認します。')
-    stepSync('Review の settings を比べる', () => {
-      const settings: unknown = JSON.parse(text(reviewInputs['settings']))
+    const raw = givenStepSync('review の step に settings の入力がある', () => text(reviewInputs['settings']))
+    const settings = whenStepSync('settings を JSON として読む', (): unknown => JSON.parse(raw))
+    thenStepSync('settings が、effort を RUNNER_TEMP のファイルに書き出す PreToolUse の hook だけを持つ', () => {
       expect(settings).toEqual({
         hooks: {
           PreToolUse: [{ hooks: [{ type: 'command', command: 'printf %s "$CLAUDE_EFFORT" > "$RUNNER_TEMP/pecot-review-effort"' }] }],
@@ -598,36 +676,40 @@ describe('review のワークフローの雛形', () => {
 
   it('記録のステップは、Review の直後に置かれ、実行結果のファイルがある場合に動き、失敗しても job を失敗にしない', async () => {
     await explains('記録のステップ（`Record the run`）のテストです。Review の直後にあり、実行結果のファイルがある場合に動き、`continue-on-error` で job を失敗にしないことを確認します。')
-    stepSync('記録の step の位置と指定を比べる', () => {
-      expect(steps[steps.indexOf(review) + 1]).toBe(record)
-      expect(record.if).toBe('${{ always() && steps.claude.outputs.execution_file != \'\' }}')
-      expect(record['continue-on-error']).toBe(true)
-      expect(record.env).toEqual({ EXECUTION_FILE: '${{ steps.claude.outputs.execution_file }}' })
-      expect(record.run).not.toContain('${{')
+    const recordStep = givenStepSync('雛形に実行を記録する step がある', () => record)
+    const next = whenStepSync('Review の次の step を読む', () => steps[steps.indexOf(review) + 1])
+    thenStepSync('記録の step が Review の直後にあり、実行結果のファイルがある場合に動き、失敗しても job を失敗にしない', () => {
+      expect(next).toBe(recordStep)
+      expect(recordStep.if).toBe('${{ always() && steps.claude.outputs.execution_file != \'\' }}')
+      expect(recordStep['continue-on-error']).toBe(true)
+      expect(recordStep.env).toEqual({ EXECUTION_FILE: '${{ steps.claude.outputs.execution_file }}' })
+      expect(recordStep.run).not.toContain('${{')
     })
   })
 
   it('記録の jq は、モデル・effort・ツールの呼び出し・拒否を表に表示し、出力と本文は表示しない', async () => {
     await explains('記録のステップの jq のテストです。実行結果からモデル・effort・ツールの呼び出し・拒否を Markdown の表に出力し、AI の発言やツールの出力、コメントの本文は出力しないことを確認します。')
-    const filter = /jq -r --arg effort "\$effort" '([^']*)'/.exec(record.run ?? '')?.[1] ?? ''
-    const execution = [
-      { type: 'system', subtype: 'init', model: 'claude-opus-5-5' },
-      { type: 'assistant', message: { content: [
-        { type: 'text', text: '考えた文' },
-        { type: 'tool_use', name: 'Read', input: { file_path: 'src/a|b.ts' } },
-        { type: 'tool_use', name: 'mcp__pecot-workflow__issue_comment', input: { issue_ref: 'o/r/1', message: '本文の中身' } },
-      ] } },
-      { type: 'user', message: { content: [{ type: 'tool_result', content: 'ファイルの中身' }] } },
-      { type: 'assistant', message: { content: [
-        { type: 'tool_use', name: 'Bash', input: { command: 'echo ![x](https://example.com/a.png)\n<b>`x`' } },
-        { type: 'tool_use', name: 'Other', input: { body: 'コメントの本文', line: 3 } },
-      ] } },
-      { type: 'result', subtype: 'error_max_turns', num_turns: 4, permission_denials: [
-        { tool_name: 'Bash', tool_use_id: 't1', tool_input: { command: 'gh pr merge 1' } },
-      ] },
-    ]
-    const summary = stepSync('模擬した実行ログを記録の jq に渡す', () => runJq(['-r', '--arg', 'effort', 'high', filter], JSON.stringify(execution)))
-    stepSync('要約の表を比べる', () => {
+    const { filter, execution } = givenStepSync('モデル・effort・ツールの呼び出し・拒否を含む模擬した実行ログと、記録の jq の式がある', () => ({
+      filter: /jq -r --arg effort "\$effort" '([^']*)'/.exec(record.run ?? '')?.[1] ?? '',
+      execution: [
+        { type: 'system', subtype: 'init', model: 'claude-opus-5-5' },
+        { type: 'assistant', message: { content: [
+          { type: 'text', text: '考えた文' },
+          { type: 'tool_use', name: 'Read', input: { file_path: 'src/a|b.ts' } },
+          { type: 'tool_use', name: 'mcp__pecot-workflow__issue_comment', input: { issue_ref: 'o/r/1', message: '本文の中身' } },
+        ] } },
+        { type: 'user', message: { content: [{ type: 'tool_result', content: 'ファイルの中身' }] } },
+        { type: 'assistant', message: { content: [
+          { type: 'tool_use', name: 'Bash', input: { command: 'echo ![x](https://example.com/a.png)\n<b>`x`' } },
+          { type: 'tool_use', name: 'Other', input: { body: 'コメントの本文', line: 3 } },
+        ] } },
+        { type: 'result', subtype: 'error_max_turns', num_turns: 4, permission_denials: [
+          { tool_name: 'Bash', tool_use_id: 't1', tool_input: { command: 'gh pr merge 1' } },
+        ] },
+      ],
+    }))
+    const summary = whenStepSync('実行ログを記録の jq に渡す', () => runJq(['-r', '--arg', 'effort', 'high', filter], JSON.stringify(execution)))
+    thenStepSync('要約の表が、モデル・effort・ツールの呼び出し・拒否を出し、AI の発言・ツールの出力・コメントの本文を出さない', () => {
       expect(summary).toContain('| `claude-opus-5-5` | `high` | `4` | `error_max_turns` |')
       expect(summary).toContain('| 1 | `Read` | `src/a\\|b.ts` |')
       expect(summary).toContain('| 2 | `mcp__pecot-workflow__issue_comment` | `o/r/1` |')
@@ -640,9 +722,12 @@ describe('review のワークフローの雛形', () => {
 
   it('記録の jq は、ツールの呼び出しと拒否が存在しない場合は、None. を表示する', async () => {
     await explains('記録のステップの jq のテストです。ツールの呼び出しと拒否が存在しない場合に、それぞれの表の代わりに `None.` を 2 回出力することを確認します。')
-    const filter = /jq -r --arg effort "\$effort" '([^']*)'/.exec(record.run ?? '')?.[1] ?? ''
-    const summary = stepSync('空の実行ログを記録の jq に渡す', () => runJq(['-r', '--arg', 'effort', 'unknown', filter], '[]'))
-    stepSync('要約の表と None. の数を比べる', () => {
+    const { filter, execution } = givenStepSync('ツールの呼び出しと拒否が無い空の実行ログと、記録の jq の式がある', () => ({
+      filter: /jq -r --arg effort "\$effort" '([^']*)'/.exec(record.run ?? '')?.[1] ?? '',
+      execution: '[]',
+    }))
+    const summary = whenStepSync('実行ログを記録の jq に渡す', () => runJq(['-r', '--arg', 'effort', 'unknown', filter], execution))
+    thenStepSync('要約の表が出力され、None. が 2 回出力される', () => {
       expect(summary).toContain('| `unknown` | `unknown` |  |  |')
       expect(summary.match(/^None\.$/gm)).toHaveLength(2)
     })
@@ -650,15 +735,18 @@ describe('review のワークフローの雛形', () => {
 
   it('setup-node は、npm のキャッシュを復元せず、保存しない', async () => {
     await explains('`actions/setup-node` のテストです。secret を扱う job のため、`package-manager-cache` を `false` にして、キャッシュを復元せず保存しないことを確認します。')
-    stepSync('setup-node の指定を比べる', () => {
-      expect(stepUsing('actions/setup-node').with?.['package-manager-cache']).toBe(false)
+    const action = givenStepSync('雛形に actions/setup-node の step がある', () => 'actions/setup-node')
+    const setupNode = whenStepSync('setup-node の step を読む', () => stepUsing(action))
+    thenStepSync('package-manager-cache が false になっている', () => {
+      expect(setupNode.with?.['package-manager-cache']).toBe(false)
     })
   })
 
   it('pecot の action のほかは、すべての action を 40 桁の SHA で固定する', async () => {
     await explains('ステップが使う action のテストです。`pecotcraft/pecot/actions/` の action を除くすべての `uses` が、40 桁の SHA で固定されていることを確認します。')
-    stepSync('action の指定を比べる', () => {
-      const uses = steps.map(step => step.uses).filter(use => use !== undefined && !use.startsWith('pecotcraft/pecot/actions/'))
+    const jobSteps = givenStepSync('review の job の step がある', () => steps)
+    const uses = whenStepSync('pecot の action 以外の step が使う action を集める', () => jobSteps.map(step => step.uses).filter(use => use !== undefined && !use.startsWith('pecotcraft/pecot/actions/')))
+    thenStepSync('すべての action が 40 桁の SHA で固定されている', () => {
       expect(uses.length).toBeGreaterThan(0)
       for (const action of uses) expect(action).toMatch(/@[0-9a-f]{40}$/)
     })
@@ -666,8 +754,10 @@ describe('review のワークフローの雛形', () => {
 
   it('後始末の step は、pecot の action の review-finish を、リリースのタグで呼ぶ', async () => {
     await explains('後始末のステップの action のテストです。`pecotcraft/pecot/actions/review-finish` を、`pecot-actions/v<版>` のリリースのタグで指定して呼ぶことを確認します。')
-    stepSync('review-finish のタグを比べる', () => {
-      expect(finish.uses).toMatch(/^pecotcraft\/pecot\/actions\/review-finish@pecot-actions\/v\d+\.\d+\.\d+$/)
+    const finishStep = givenStepSync('雛形に後始末の step がある', () => finish)
+    const uses = whenStepSync('後始末の step の action の指定を読む', () => finishStep.uses)
+    thenStepSync('review-finish がリリースのタグで指定されている', () => {
+      expect(uses).toMatch(/^pecotcraft\/pecot\/actions\/review-finish@pecot-actions\/v\d+\.\d+\.\d+$/)
     })
   })
 })
@@ -678,15 +768,18 @@ describe('自動レビューの導入の説明', () => {
 
   it('導入の説明のファイルが、w-help の参照に存在する', async () => {
     await explains('自動レビューの導入の説明のテストです。`skills/w-help/references/review-workflow.md` が存在することを確認します。')
-    stepSync('説明のファイルの有無を比べる', () => {
-      expect(existsSync(documentPath)).toBe(true)
+    givenStepSync('説明のファイルのパスが skills/w-help/references/review-workflow.md になっている', () => documentPath)
+    const isExisting = whenStepSync('そのファイルの有無を調べる', () => existsSync(documentPath))
+    thenStepSync('ファイルが存在する', () => {
+      expect(isExisting).toBe(true)
     })
   })
 
   it('テンプレートの変数と secret の名前が、すべて説明に記載されている', async () => {
     await explains('導入の説明の網羅のテストです。テンプレートが使う変数と secret の 14 個の名前が、すべて説明にバッククォートつきで記載されていることを確認します。')
-    stepSync('変数と secret の名前を説明と比べる', () => {
-      const names = new Set(Array.from(active.matchAll(/\b(?:vars|secrets)\.([A-Z][A-Z0-9_]+)/g), match => match[1] ?? ''))
+    const text = givenStepSync('雛形のコメントを除いた記述がある', () => active)
+    const names = whenStepSync('雛形が参照する変数と secret の名前を集める', () => new Set(Array.from(text.matchAll(/\b(?:vars|secrets)\.([A-Z][A-Z0-9_]+)/g), match => match[1] ?? '')))
+    thenStepSync('名前が 14 個あり、すべて説明にバッククォートつきで記載されている', () => {
       expect([...names].toSorted((a, b) => a.localeCompare(b))).toEqual([
         'CLAUDE_CODE_OAUTH_TOKEN',
         'CONTEXT7_API_KEY',
@@ -709,8 +802,12 @@ describe('自動レビューの導入の説明', () => {
 
   it('利用者が変える 6 つの変数の既定値が、説明の表の同じ行に記載されている', async () => {
     await explains('導入の説明の表のテストです。利用者が変える 6 つの変数について、テンプレートの既定値が、説明の表の変数と同じ行に記載されていることを確認します。')
-    stepSync('変数の既定値を説明の表と比べる', () => {
-      const defaults = new Map(Array.from(active.matchAll(/vars\.(PECOT_REVIEW_[A-Z_]+) \|\| '([^']*)'/g), match => [match[1] ?? '', match[2] ?? '']))
+    const text = givenStepSync('雛形のコメントを除いた記述と説明がある', () => ({ template: active, document }))
+    const { defaults, rows } = whenStepSync('雛形の既定値と説明の表の行を読む', () => ({
+      defaults: new Map(Array.from(text.template.matchAll(/vars\.(PECOT_REVIEW_[A-Z_]+) \|\| '([^']*)'/g), match => [match[1] ?? '', match[2] ?? ''])),
+      rows: text.document.split('\n').filter(line => line.startsWith('|')),
+    }))
+    thenStepSync('6 つの変数の既定値が、説明の表の同じ行に記載されている', () => {
       expect(new Set(defaults.keys())).toEqual(new Set([
         'PECOT_REVIEW_ALLOWED_BOTS',
         'PECOT_REVIEW_EFFORT',
@@ -719,7 +816,6 @@ describe('自動レビューの導入の説明', () => {
         'PECOT_REVIEW_TIMEOUT_MINUTES',
         'PECOT_REVIEW_TRIGGER_PHRASE',
       ]))
-      const rows = document.split('\n').filter(line => line.startsWith('|'))
       for (const [name, value] of defaults) {
         const row = rows.find(line => line.startsWith(`| \`${name}\` |`))
         expect(row, `${name} の行が説明の表に無い`).toBeDefined()
@@ -730,16 +826,19 @@ describe('自動レビューの導入の説明', () => {
 
   it('変数 PECOT_REVIEW_PROJECT が、説明の「設定値」の表に記載されている', async () => {
     await explains('導入の説明の表のテストです。変数 `PECOT_REVIEW_PROJECT` の行が、「設定値」の節の表に含まれることを確認します。')
-    stepSync('PECOT_REVIEW_PROJECT の行を比べる', () => {
-      const rows = markdownSection(document, '### 設定値').split('\n')
+    const text = givenStepSync('導入の説明がある', () => document)
+    const rows = whenStepSync('「設定値」の節の表の行を読む', () => markdownSection(text, '### 設定値').split('\n'))
+    thenStepSync('PECOT_REVIEW_PROJECT の行が含まれる', () => {
       expect(rows.some(line => line.startsWith('| `PECOT_REVIEW_PROJECT` |'))).toBe(true)
     })
   })
 
   it('利用者が追加する行の印の名前が、説明に記載されている', async () => {
     await explains('導入の説明のテストです。`pecot-review:allowed-tools` と `pecot-review:prepare` の印の名前が、説明に記載されていることを確認します。')
-    stepSync('印の名前を説明と比べる', () => {
-      for (const area of ['allowed-tools', 'prepare']) expect(document).toContain(`pecot-review:${area}`)
+    const areas = givenStepSync('利用者が追加する行の範囲の名前がある', () => ['allowed-tools', 'prepare'])
+    const text = whenStepSync('導入の説明の本文を読む', () => document)
+    thenStepSync('どの範囲の印の名前も説明に記載されている', () => {
+      for (const area of areas) expect(text).toContain(`pecot-review:${area}`)
     })
   })
 })

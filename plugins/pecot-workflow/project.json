@@ -228,6 +228,9 @@
         "{projectRoot}/test-layers.txt",
         "{workspaceRoot}/.githooks/scripts/test_report/allure-result.sh",
         "{workspaceRoot}/.githooks/scripts/test_report/bats/**/*",
+        "{workspaceRoot}/.githooks/scripts/test_report/step-gate.mjs",
+        "{workspaceRoot}/.githooks/scripts/test_report/step-gate.sh",
+        "{workspaceRoot}/.githooks/scripts/run-pnpm.sh",
         "{workspaceRoot}/package.json",
         "{projectRoot}/scripts/release/**/*",
         "{projectRoot}/cli/templates/**/*",
@@ -254,7 +257,7 @@
         "description": "MCP 単体配布の publish スクリプトの確認。npm の依存解決でレジストリの状態を読むが、入力ハッシュには表せない。それでもキャッシュするのは、cli/src の 1 行修正のたびに実行しないため。レジストリ側の変化はリリース時の dry-run で拾う。ツールの一覧が決まる cli/src/commands・mcp/server.ts・template-store.ts だけを入力に置く。配布ツリーに同梱する libs/workflow-core は ^production で取り込み、dist は workflow-core:build が作る。dist は build-cli の dependsOn が用意する。npm の依存解決のキャッシュは PECOT_RELEASE_TEST_NPM_CACHE で永続化する。"
       },
       "options": {
-        "command": "rm -rf test-results/test-release/allure-results && PECOT_WORKFLOW_SKIP_INSTALL=1 PECOT_RELEASE_TEST_NPM_CACHE=\"$PWD/../../.pecot/tmp/release-npm-cache/pecot-workflow\" bash scripts/ci/run-tests.sh --scope=release",
+        "command": "rm -rf test-results/test-release/allure-results && PECOT_WORKFLOW_SKIP_INSTALL=1 PECOT_RELEASE_TEST_NPM_CACHE=\"$PWD/../../.pecot/tmp/release-npm-cache/pecot-workflow\" bash scripts/ci/run-tests.sh --scope=release && bash ../../.githooks/scripts/test_report/step-gate.sh test-results/test-release/allure-results",
         "cwd": "plugins/pecot-workflow"
       }
     },
@@ -279,6 +282,7 @@
         "{projectRoot}/scripts/ci/run-lint.sh",
         "{workspaceRoot}/libs/interface-spec/src/eslint/describe-title.ts",
         "{workspaceRoot}/libs/interface-spec/src/eslint/table-key.ts",
+        "{workspaceRoot}/libs/interface-spec/src/eslint/scenario-steps.ts",
         "{workspaceRoot}/libs/interface-spec/src/eslint/test-description.ts",
         "{workspaceRoot}/libs/interface-spec/src/vitest/allure-reporter.ts",
         "{workspaceRoot}/libs/interface-spec/src/vitest/report-labels.ts",

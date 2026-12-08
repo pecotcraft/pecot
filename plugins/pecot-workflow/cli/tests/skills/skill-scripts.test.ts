@@ -15,7 +15,7 @@ import { createGitRepository, gitEnvironment, gitForTest } from '../../../../../
 import { makeTemporaryDirectory, writeTree } from '../../../../../libs/workflow-core/tests/_helpers/temporary.js'
 import { pluginRoot, readDocuments, readPluginFile } from './_helpers/documents.js'
 import { explains } from '../_helpers/explains.js'
-import { step, stepSync } from '../_helpers/step.js'
+import { givenStep, givenStepSync, thenStep, thenStepSync, whenStep, whenStepSync } from '../_helpers/step.js'
 
 function scriptPath(relative: string): string {
   return path.join(pluginRoot, relative)
@@ -37,20 +37,21 @@ describe('スキルの本文とスクリプトのファイル', () => {
     { skill: 'skills/w-pr/references/pr-attachments.md', script: 'scripts/fetch-render.cjs', skillDirectory: 'skills/w-pr' },
   ])('$skill は、base directory の $script を node で実行するよう書き、そのファイルが存在する', async ({ skill, script, skillDirectory }) => {
     await explains(`スキルの本文とスクリプトの対応のテストです。\`${skill}\` に \`node <このスキルの base directory>/${script}\` の記述があり、そのスクリプトのファイルが存在することを確認します。`)
-    const text = await step('SKILL.md を読む', () => readPluginFile(skill))
-    await step('実行の記述とスクリプトのファイルを確かめる', () => {
-      expect(text).toContain(`node <このスキルの base directory>/${script}`)
-      const file = path.join(pluginRoot, skillDirectory ?? path.dirname(skill), script)
-      expect(existsSync(file)).toBe(true)
+    const target = await givenStep('確かめるスキルの文書とスクリプトのパスがある', () => ({ skill, script, file: path.join(pluginRoot, skillDirectory ?? path.dirname(skill), script) }))
+    const text = await whenStep('スキルの文書を読む', () => readPluginFile(target.skill))
+    await thenStep('文書に実行の記述があり、スクリプトのファイルが存在する', () => {
+      expect(text).toContain(`node <このスキルの base directory>/${target.script}`)
+      expect(existsSync(target.file)).toBe(true)
     })
   })
 
   it('スキルとエージェントの本文に、node で実行するスクリプトを埋め込まない', async () => {
     await explains('スキルとエージェントの本文のテストです。`node --eval` や `node -p` などで、スクリプトを本文に直接書いた記述が含まれないことを確認します。')
-    const embedded = await step('スキル・エージェントの本文から、埋め込みの記述を探す', () => readDocuments()
-      .filter(({ text }) => /node (?:--input-type|--eval|-[ep] |- <<)/u.test(text))
+    const pattern = await givenStep('スクリプトの埋め込みを表す正規表現がある', () => /node (?:--input-type|--eval|-[ep] |- <<)/u)
+    const embedded = await whenStep('スキル・エージェントの本文から、埋め込みの記述を探す', () => readDocuments()
+      .filter(({ text }) => pattern.test(text))
       .map(({ file }) => file))
-    await step('埋め込みが無いことを確かめる', () => {
+    await thenStep('埋め込みが無い', () => {
       expect(embedded).toStrictEqual([])
     })
   })
@@ -68,37 +69,37 @@ describe('w-onboarding Step 4 のボード URL の取得', () => {
 
   it('相対パスの .active から、ボード URL を 1 行で出力する', async () => {
     await explains('`board-url.cjs` のテストです。`.active` に相対パスが書かれている場合に、設定ファイルの `board_url` を 1 行で標準出力に出力し、終了コード 0 で終了することを確認します。')
-    const directory = stepSync('相対パスの .active と設定ファイルを用意する', () => repositoryWith({
+    const directory = givenStepSync('相対パスの .active と設定ファイルを用意する', () => repositoryWith({
       '.pecot/config/projects/.active': 'p.json\n',
       '.pecot/config/projects/p.json': JSON.stringify({ project: { board_url: url } }),
     }))
-    const result = await step('board-url.cjs を動かす', () => runScript(script, directory))
-    await step('相対パスの .active から、ボード URL を 1 行で出力することを確かめる', () => {
+    const result = await whenStep('board-url.cjs を動かす', () => runScript(script, directory))
+    await thenStep('相対パスの .active から、ボード URL を 1 行で出力する', () => {
       expect(result).toMatchObject({ status: 0, stdout: `${url}\n` })
     })
   })
 
   it('絶対パスの .active でも、ボード URL を 1 行で出力する', async () => {
     await explains('`board-url.cjs` のテストです。`.active` に絶対パスが書かれている場合でも、設定ファイルの `board_url` を 1 行で出力し、終了コード 0 で終了することを確認します。')
-    const directory = stepSync('絶対パスの .active と設定ファイルを用意する', () => {
+    const directory = givenStepSync('絶対パスの .active と設定ファイルを用意する', () => {
       const created = repositoryWith({ '.pecot/config/projects/p.json': JSON.stringify({ project: { board_url: url } }) })
       writeTree(created, { '.pecot/config/projects/.active': `${path.join(created, '.pecot/config/projects/p.json')}\n` })
       return created
     })
-    const result = await step('board-url.cjs を動かす', () => runScript(script, directory))
-    await step('絶対パスの .active でも、ボード URL を 1 行で出力することを確かめる', () => {
+    const result = await whenStep('board-url.cjs を動かす', () => runScript(script, directory))
+    await thenStep('絶対パスの .active でも、ボード URL を 1 行で出力する', () => {
       expect(result).toMatchObject({ status: 0, stdout: `${url}\n` })
     })
   })
 
   it('board_url が存在しないと、終了コード 1 で止まる', async () => {
     await explains('`board-url.cjs` のテストです。設定ファイルに `board_url` が存在しない場合は、何も出力せず、終了コード 1 で終了することを確認します。')
-    const directory = stepSync('board_url の無い設定ファイルを用意する', () => repositoryWith({
+    const directory = givenStepSync('board_url の無い設定ファイルを用意する', () => repositoryWith({
       '.pecot/config/projects/.active': 'p.json\n',
       '.pecot/config/projects/p.json': JSON.stringify({ project: {} }),
     }))
-    const result = await step('board-url.cjs を動かす', () => runScript(script, directory))
-    await step('board_url が存在しないと、終了コード 1 で止まることを確かめる', () => {
+    const result = await whenStep('board-url.cjs を動かす', () => runScript(script, directory))
+    await thenStep('board_url が存在しないと、終了コード 1 で止まる', () => {
       expect(result.status).toBe(1)
       expect(result.stdout).toBe('')
     })
@@ -106,9 +107,9 @@ describe('w-onboarding Step 4 のボード URL の取得', () => {
 
   it('.active が存在しないと、終了コード 1 で止まる', async () => {
     await explains('`board-url.cjs` のテストです。`.active` のファイルが存在しない場合に、何も出力せず、終了コード 1 で終了することを確認します。')
-    const directory = stepSync('.active の無い空のリポを用意する', () => repositoryWith({}))
-    const result = await step('board-url.cjs を動かす', () => runScript(script, directory))
-    await step('.active が存在しないと、終了コード 1 で止まることを確かめる', () => {
+    const directory = givenStepSync('.active の無い空のリポを用意する', () => repositoryWith({}))
+    const result = await whenStep('board-url.cjs を動かす', () => runScript(script, directory))
+    await thenStep('.active が存在しないと、終了コード 1 で止まる', () => {
       expect(result.status).toBe(1)
       expect(result.stdout).toBe('')
     })
@@ -175,9 +176,9 @@ describe('w-onboarding の兄弟リポの検出', () => {
 
   it('一致する設定ファイルが 1 件だと、MATCH の行でそのパスを出力する', async () => {
     await explains('`detect-sibling-config.cjs` のテストです。同じ owner の設定ファイルを持つ兄弟のリポジトリが 1 件だけの場合に、`MATCH: ` に続けてそのパスを出力することを確認します。')
-    const { current } = stepSync('兄弟リポの配置を用意する', () => layout(https, { a: mine, b: other }))
-    const result = await step('detect-sibling-config.cjs を動かす', () => runScript(script, current))
-    await step('一致する設定ファイルが 1 件だと、MATCH の行でそのパスを出力することを確かめる', () => {
+    const { current } = givenStepSync('兄弟リポの配置を用意する', () => layout(https, { a: mine, b: other }))
+    const result = await whenStep('detect-sibling-config.cjs を動かす', () => runScript(script, current))
+    await thenStep('一致する設定ファイルが 1 件だと、MATCH の行でそのパスを出力する', () => {
       expect(result).toMatchObject({
         status: 0,
         stdout: 'MATCH: ../a/.pecot/config/projects/p.json\n',
@@ -187,9 +188,9 @@ describe('w-onboarding の兄弟リポの検出', () => {
 
   it('一致する設定ファイルが 2 件だと、複数見つかった旨と 2 行のパスを出力する', async () => {
     await explains('`detect-sibling-config.cjs` のテストです。同じ owner の設定ファイルを持つ兄弟のリポジトリが 2 件の場合に、複数見つかった旨のメッセージと、2 行のパスを出力することを確認します。')
-    const { current } = stepSync('兄弟リポの配置を用意する', () => layout(https, { a: mine, b: mine }))
-    const result = await step('detect-sibling-config.cjs を動かす', () => runScript(script, current))
-    await step('一致する設定ファイルが 2 件だと、複数見つかった旨と 2 行のパスを出力することを確かめる', () => {
+    const { current } = givenStepSync('兄弟リポの配置を用意する', () => layout(https, { a: mine, b: mine }))
+    const result = await whenStep('detect-sibling-config.cjs を動かす', () => runScript(script, current))
+    await thenStep('一致する設定ファイルが 2 件だと、複数見つかった旨と 2 行のパスを出力する', () => {
       expect(result.stdout).toBe(
         'MULTIPLE:\n'
         + '  ../a/.pecot/config/projects/p.json\n'
@@ -200,9 +201,9 @@ describe('w-onboarding の兄弟リポの検出', () => {
 
   it('一致する設定ファイルが存在しないと、見つからなかった旨を出力する', async () => {
     await explains('`detect-sibling-config.cjs` のテストです。同じ owner の設定ファイルを持つ兄弟のリポジトリが存在しない場合に、見つからなかった旨のメッセージを出力し、終了コード 0 で終了することを確認します。')
-    const { current } = stepSync('兄弟リポの配置を用意する', () => layout(https, { b: other }))
-    const result = await step('detect-sibling-config.cjs を動かす', () => runScript(script, current))
-    await step('一致する設定ファイルが存在しないと、見つからなかった旨を出力することを確かめる', () => {
+    const { current } = givenStepSync('兄弟リポの配置を用意する', () => layout(https, { b: other }))
+    const result = await whenStep('detect-sibling-config.cjs を動かす', () => runScript(script, current))
+    await thenStep('一致する設定ファイルが存在しないと、見つからなかった旨を出力する', () => {
       expect(result).toMatchObject({
         status: 0,
         stdout: 'NO_MATCH: no config file in the sibling repositories matches this repository\n',
@@ -212,9 +213,9 @@ describe('w-onboarding の兄弟リポの検出', () => {
 
   it('ssh 形式の origin でも、一致する設定ファイルを 1 件と数える', async () => {
     await explains('`detect-sibling-config.cjs` のテストです。`origin` が `git@github.com:pecotcraft/cur.git` の形でも、同じ owner の兄弟のリポジトリを 1 件検出することを確認します。')
-    const { current } = stepSync('兄弟リポの配置を用意する', () => layout('git@github.com:pecotcraft/cur.git', { a: mine }))
-    const result = await step('detect-sibling-config.cjs を動かす', () => runScript(script, current))
-    await step('ssh 形式の origin でも、一致する設定ファイルを 1 件と数えることを確かめる', () => {
+    const { current } = givenStepSync('兄弟リポの配置を用意する', () => layout('git@github.com:pecotcraft/cur.git', { a: mine }))
+    const result = await whenStep('detect-sibling-config.cjs を動かす', () => runScript(script, current))
+    await thenStep('ssh 形式の origin でも、一致する設定ファイルを 1 件と数える', () => {
       expect(result.stdout).toBe('MATCH: ../a/.pecot/config/projects/p.json\n')
     })
   })
@@ -227,51 +228,51 @@ describe('w-onboarding の兄弟リポの検出', () => {
     'https://github.com/pecotcraft/cur/',
   ])('origin が %s でも、一致する設定ファイルを 1 件と数える', async (origin) => {
     await explains(`\`detect-sibling-config.cjs\` の \`origin\` の形式のテストです。\`origin\` が \`${origin}\` の場合でも、同じ owner の兄弟のリポジトリを 1 件検出することを確認します。`)
-    const { current } = stepSync('兄弟リポの配置を用意する', () => layout(origin, { a: mine }))
-    const result = await step('detect-sibling-config.cjs を動かす', () => runScript(script, current))
-    await step('標準出力を比べる', () => {
+    const { current } = givenStepSync('兄弟リポの配置を用意する', () => layout(origin, { a: mine }))
+    const result = await whenStep('detect-sibling-config.cjs を動かす', () => runScript(script, current))
+    await thenStep('標準出力が MATCH の行で兄弟のパスを 1 件出力する', () => {
       expect(result.stdout).toBe('MATCH: ../a/.pecot/config/projects/p.json\n')
     })
   })
 
   it('別名の origin では、host が別名になり、一致する設定ファイルが存在しなくなる', async () => {
     await explains('`detect-sibling-config.cjs` のテストです。`origin` が `gh-alias:pecotcraft/cur.git` の別名の場合に、host が別名として扱われ、見つからなかった旨を出力することを確認します。')
-    const { current } = stepSync('兄弟リポの配置を用意する', () => layout('gh-alias:pecotcraft/cur.git', { a: mine }))
-    const result = await step('detect-sibling-config.cjs を動かす', () => runScript(script, current))
-    await step('別名の origin では、host が別名になり、一致する設定ファイルが存在しなくなることを確かめる', () => {
+    const { current } = givenStepSync('兄弟リポの配置を用意する', () => layout('gh-alias:pecotcraft/cur.git', { a: mine }))
+    const result = await whenStep('detect-sibling-config.cjs を動かす', () => runScript(script, current))
+    await thenStep('別名の origin では、host が別名になり、一致する設定ファイルが存在しなくなる', () => {
       expect(result.stdout).toBe('NO_MATCH: no config file in the sibling repositories matches this repository\n')
     })
   })
 
   it('シンボリックリンクの兄弟リポジトリも、一致する設定ファイルとして数える', async () => {
     await explains('`detect-sibling-config.cjs` のテストです。兄弟のディレクトリがシンボリックリンクの場合でも、そのリンク先の設定ファイルを検出することを確認します。')
-    const { current } = stepSync('シンボリックリンクの兄弟リポを用意する', () => {
+    const { current } = givenStepSync('シンボリックリンクの兄弟リポを用意する', () => {
       const { parent, current: created } = layout(https, {})
       const outer = makeTemporaryDirectory()
       writeTree(outer, { '.pecot/config/projects/p.json': mine })
       symlinkSync(outer, path.join(parent, 'lnk'))
       return { current: created }
     })
-    const result = await step('detect-sibling-config.cjs を動かす', () => runScript(script, current))
-    await step('シンボリックリンクの兄弟リポジトリも、一致する設定ファイルとして数えることを確かめる', () => {
+    const result = await whenStep('detect-sibling-config.cjs を動かす', () => runScript(script, current))
+    await thenStep('シンボリックリンクの兄弟リポジトリも、一致する設定ファイルとして数える', () => {
       expect(result.stdout).toBe('MATCH: ../lnk/.pecot/config/projects/p.json\n')
     })
   })
 
   it('解析できない JSON は、一致する設定ファイルの数に入れない', async () => {
     await explains('`detect-sibling-config.cjs` のテストです。JSON として解析できない設定ファイルが兄弟にあっても、一致の件数に入れず、正しい設定ファイルだけを検出することを確認します。')
-    const { current } = stepSync('兄弟リポの配置を用意する', () => layout(https, { a: mine, broken: '{"host":' }))
-    const result = await step('detect-sibling-config.cjs を動かす', () => runScript(script, current))
-    await step('解析できない JSON は、一致する設定ファイルの数に入れないことを確かめる', () => {
+    const { current } = givenStepSync('兄弟リポの配置を用意する', () => layout(https, { a: mine, broken: '{"host":' }))
+    const result = await whenStep('detect-sibling-config.cjs を動かす', () => runScript(script, current))
+    await thenStep('解析できない JSON は、一致する設定ファイルの数に入れない', () => {
       expect(result.stdout).toBe('MATCH: ../a/.pecot/config/projects/p.json\n')
     })
   })
 
   it.for(['foo', 'git@github.com:~pecotcraft/cur.git', 'C:/pecotcraft/cur.git'])('origin が %s だと、解析できない旨の ERROR の行を出力して終了コード 1 で止まる', async (origin) => {
     await explains(`\`detect-sibling-config.cjs\` のテストです。\`origin\` が \`${origin}\` のように解析できない形式の場合に、解析できない旨の \`ERROR:\` の行を出力して終了することを確認します。`)
-    const { current } = stepSync('兄弟リポの配置を用意する', () => layout(origin, { a: mine }))
-    const result = await step('detect-sibling-config.cjs を動かす', () => runScript(script, current))
-    await step('終了コードと標準出力を比べる', () => {
+    const { current } = givenStepSync('兄弟リポの配置を用意する', () => layout(origin, { a: mine }))
+    const result = await whenStep('detect-sibling-config.cjs を動かす', () => runScript(script, current))
+    await thenStep('終了コードが 1 で、標準出力が解析できない旨の ERROR の行になっている', () => {
       expect(result).toMatchObject({
         status: 1,
         stdout: `ERROR: could not parse the origin URL: ${origin}\n`,
@@ -281,13 +282,13 @@ describe('w-onboarding の兄弟リポの検出', () => {
 
   it('origin が存在しないと、取得できない旨の ERROR の行を出力して終了コード 1 で止まる', async () => {
     await explains('`detect-sibling-config.cjs` のテストです。リポジトリに `origin` が存在しない場合は、`ERROR: could not read the origin URL` を出力し、終了コード 1 で終了することを確認します。')
-    const current = stepSync('origin の無いリポを用意する', () => {
+    const current = givenStepSync('origin の無いリポを用意する', () => {
       const created = makeTemporaryDirectory()
       git(created, 'init', '-q')
       return created
     })
-    const result = await step('detect-sibling-config.cjs を動かす', () => runScript(script, current))
-    await step('origin が存在しないと、取得できない旨の ERROR の行を出力して終了コード 1 で止まることを確かめる', () => {
+    const result = await whenStep('detect-sibling-config.cjs を動かす', () => runScript(script, current))
+    await thenStep('origin が存在しないと、取得できない旨の ERROR の行を出力して終了コード 1 で止まる', () => {
       expect(result).toMatchObject({
         status: 1,
         stdout: 'ERROR: could not read the origin URL\n',
@@ -332,9 +333,9 @@ describe('w-pr のプレビューの配信', () => {
 
   it('.html のファイルには、text/html の Content-Type で 200 を返す', async () => {
     await explains('`serve-preview.cjs` のテストです。`.html` のファイルを要求すると、ステータス 200 と `text/html` の Content-Type で、日本語の本文を返すことを確認します。')
-    const port = await step('プレビューの配信を起動する', serve)
-    const response = await step('/index.html を要求する', () => get(port, '/index.html'))
-    await step('状態・Content-Type・本文を比べる', () => {
+    const port = await givenStep('プレビューの配信が起動している', serve)
+    const response = await whenStep('/index.html を要求する', () => get(port, '/index.html'))
+    await thenStep('ステータスが 200 で、Content-Type が text/html で、本文に日本語がある', () => {
       expect(response.status).toBe(200)
       expect(response.contentType).toContain('text/html')
       expect(response.body).toContain('日本語')
@@ -343,47 +344,56 @@ describe('w-pr のプレビューの配信', () => {
 
   it('..%2f で配信の起点の外を指定すると、403 を返す', async () => {
     await explains('`serve-preview.cjs` のテストです。`..%2f` を使って配信するディレクトリの外のファイルを要求すると、ステータス 403 を返すことを確認します。')
-    const port = await step('プレビューの配信を起動する', serve)
-    const response = await step('配信の起点の外のファイルを要求する', () => get(port, '/..%2f..%2f..%2fsecret.txt'))
-    await step('..%2f で配信の起点の外を指定すると、403 を返すことを確かめる', () => {
+    const port = await givenStep('プレビューの配信が起動している', serve)
+    const response = await whenStep('配信の起点の外のファイルを要求する', () => get(port, '/..%2f..%2f..%2fsecret.txt'))
+    await thenStep('..%2f で配信の起点の外を指定すると、403 を返す', () => {
       expect(response.status).toBe(403)
     })
   })
 
   it('存在しないパスには、404 を返す', async () => {
     await explains('`serve-preview.cjs` のテストです。存在しないパスを要求すると、ステータス 404 を返すことを確認します。')
-    const port = await step('プレビューの配信を起動する', serve)
-    const response = await step('存在しないパスを要求する', () => get(port, '/nope.html'))
-    await step('存在しないパスには、404 を返すことを確かめる', () => {
+    const port = await givenStep('プレビューの配信が起動している', serve)
+    const response = await whenStep('存在しないパスを要求する', () => get(port, '/nope.html'))
+    await thenStep('存在しないパスには、404 を返す', () => {
       expect(response.status).toBe(404)
     })
   })
 
   it('配信を止めると、接続を受け付けなくなる', async () => {
     await explains('`serve-preview.cjs` のテストです。起動したプロセスを止めた後に同じポートへ接続すると、接続に失敗することを確認します。')
-    const port = await step('プレビューの配信を起動する', serve)
-    await step('配信のプロセスを止める', async () => {
+    const port = await givenStep('プレビューの配信が起動している', serve)
+    await whenStep('配信のプロセスを止める', async () => {
       if (server?.pid !== undefined) process.kill(-server.pid)
       await sleep(300)
     })
-    await step('同じポートへの接続が失敗することを確かめる', async () => {
-      await expect(fetch(`http://127.0.0.1:${String(port)}/index.html`)).rejects.toThrow()
+    const error = await whenStep('同じポートへ接続する', async () => {
+      try {
+        await fetch(`http://127.0.0.1:${String(port)}/index.html`)
+      }
+      catch (error: unknown) {
+        return error
+      }
+      return
+    })
+    await thenStep('同じポートへの接続が失敗する', () => {
+      expect(error).toBeInstanceOf(Error)
     })
   })
 
   it.for(['70000', '-1', 'abc'])('port が %s だと、配信を立てられない旨を出力して終了コード 1 で止まる', async (port) => {
     await explains(`\`serve-preview.cjs\` のポートの検証のテストです。ポートに \`${port}\` を指定すると、0〜65535 の整数ではない旨を標準エラーに出力し、終了コード 1 で終了することを確認します。`)
-    const repository = stepSync('配信するディレクトリを用意する', () => {
+    const repository = givenStepSync('配信するディレクトリを用意する', () => {
       const created = makeTemporaryDirectory()
       writeTree(created, { '.pecot/work/399/index.html': '<p>x</p>\n' })
       return created
     })
-    const result = await step('serve-preview.cjs を動かす', () => {
+    const result = await whenStep('serve-preview.cjs を動かす', () => {
       const spawned = spawnSync(process.execPath, [script, '.pecot/work/399', port], { cwd: repository, encoding: 'utf8' })
       attachOutput(`node serve-preview.cjs .pecot/work/399 ${port}`, spawned.status ?? undefined, spawned.stdout, spawned.stderr)
       return spawned
     })
-    await step('終了コードと標準エラーを比べる', () => {
+    await thenStep('終了コードが 1 で、標準エラーが配信を立てられない旨になっている', () => {
       expect(result.status).toBe(1)
       expect(result.stderr).toBe(`配信を立てられません: port が 0〜65535 の整数ではありません（${port}）\n`)
     })
@@ -420,13 +430,13 @@ describe('w-pr の CI とマージの待ち受け', () => {
   const fakeGh = readFileSync(path.join(import.meta.dirname, 'fixtures/fake-gh.mjs'), 'utf8')
 
   function waitPr(responses: readonly (Round | 'fail')[], arguments_: readonly string[] = ['merge', url, '0.05', '2']) {
-    const bin = stepSync('偽の gh と応答を用意する', () => {
+    const bin = givenStepSync('偽の gh と応答を用意する', () => {
       const directory = makeTemporaryDirectory()
       writeTree(directory, { 'gh': `#!/bin/sh\nexec "${process.execPath}" "$(dirname "$0")/fake-gh.mjs" "$@"\n`, 'fake-gh.mjs': fakeGh, 'responses.json': JSON.stringify(responses) })
       chmodSync(path.join(directory, 'gh'), 0o755)
       return directory
     })
-    return stepSync('wait-pr.cjs を動かす', () => {
+    return whenStepSync('wait-pr.cjs を動かす', () => {
       const result = spawnSync(process.execPath, [script, ...arguments_], {
         encoding: 'utf8',
         env: { ...process.env, PATH: `${bin}${path.delimiter}${process.env['PATH'] ?? ''}` },
@@ -448,7 +458,7 @@ describe('w-pr の CI とマージの待ち受け', () => {
   ])('merge の待ちで、PR が $name なら、$word を 1 行出力して終了コード 0 で終了する', async ({ name, responses, word }) => {
     await explains(`\`wait-pr.cjs\` の merge の待ちのテストです。PR が「${name}」の状態の場合は、\`${word}\` を 1 行出力し、標準エラーには何も出力せず、終了コード 0 で終了することを確認します。`)
     const result = waitPr(responses)
-    stepSync('出力を比べる', () => {
+    thenStepSync('標準出力が状態の語の 1 行で、標準エラーが空で、終了コードが 0 になっている', () => {
       expect(result).toMatchObject({ status: 0, stdout: `${word}\n`, stderr: '' })
     })
   })
@@ -469,7 +479,7 @@ describe('w-pr の CI とマージの待ち受け', () => {
   ])('ci の待ちで、$name なら、$word を 1 行出力して終了コード 0 で終了する', async ({ name, responses, word }) => {
     await explains(`\`wait-pr.cjs\` の ci の待ちのテストです。「${name}」場合は、\`${word}\` を 1 行出力し、標準エラーには何も出力せず、終了コード 0 で終了することを確認します。`)
     const result = waitPr(responses, ['ci', url, '0.05', '2'])
-    stepSync('出力を比べる', () => {
+    thenStepSync('標準出力が状態の語の 1 行で、標準エラーが空で、終了コードが 0 になっている', () => {
       expect(result).toMatchObject({ status: 0, stdout: `${word}\n`, stderr: '' })
     })
   })
@@ -477,7 +487,7 @@ describe('w-pr の CI とマージの待ち受け', () => {
   it('ci の待ちで、CI の無い回が続いても、途中で CI が現れたら数え直す', async () => {
     await explains('`wait-pr.cjs` の ci の待ちのテストです。CI の無い回が 2 回続いた後に CI が現れると、CI の無い回を数え直し、`NO_CHECKS` を出さずに CI の結果を待つことを確認します。')
     const result = waitPr([{}, {}, ci('running'), {}, ci('success')], ['ci', url, '0.05', '2'])
-    stepSync('出力と読んだ回数を比べる', () => {
+    thenStepSync('CI_PASSED を出力し、読んだ回数が 5 回になっている', () => {
       expect(result).toMatchObject({ status: 0, stdout: 'CI_PASSED\n' })
       expect(result.rounds).toBe(5)
     })
@@ -489,7 +499,7 @@ describe('w-pr の CI とマージの待ち受け', () => {
   ])('ci の待ちで、$name ときも、全ページを読んで最後のページの失敗を拾う', async ({ name, responses }) => {
     await explains(`\`wait-pr.cjs\` のページ送りのテストです。${name}場合に、最後のページにある失敗を読み、\`CI_FAILED\` を出力することを確認します。`)
     const result = waitPr(responses, ['ci', url, '0.05', '2'])
-    stepSync('出力を比べる', () => {
+    thenStepSync('標準出力が CI_FAILED の 1 行で、標準エラーが空で、終了コードが 0 になっている', () => {
       expect(result).toMatchObject({ status: 0, stdout: 'CI_FAILED\n', stderr: '' })
     })
   })
@@ -497,7 +507,7 @@ describe('w-pr の CI とマージの待ち受け', () => {
   it('merge の待ちで、queue に入って外れたのが 1 回の間隔の中でも、DEQUEUED を出力する', async () => {
     await explains('`wait-pr.cjs` の merge の待ちのテストです。前の回に無かった queue への出入りの出来事が、次の回でまとめて現れた場合は、`DEQUEUED` を出力することを確認します。')
     const result = waitPr([{ timeline: [] }, { timeline: [added, removed] }])
-    stepSync('出力を比べる', () => {
+    thenStepSync('DEQUEUED を出力する', () => {
       expect(result).toMatchObject({ status: 0, stdout: 'DEQUEUED\n' })
     })
   })
@@ -505,7 +515,7 @@ describe('w-pr の CI とマージの待ち受け', () => {
   it('merge の待ちで、待ち始める前に queue から外れていても、DEQUEUED を出力しない', async () => {
     await explains('`wait-pr.cjs` の merge の待ちのテストです。最初に読んだ回で既に外れの出来事がある場合は、それを外れとせず、マージされた時点で `MERGED` を出力することを確認します。')
     const result = waitPr([{ timeline: [added, removed] }, { timeline: [added, removed] }, merged])
-    stepSync('出力を比べる', () => {
+    thenStepSync('MERGED を出力する', () => {
       expect(result).toMatchObject({ status: 0, stdout: 'MERGED\n' })
     })
   })
@@ -514,7 +524,7 @@ describe('w-pr の CI とマージの待ち受け', () => {
     await explains('`wait-pr.cjs` の merge の待ちのテストです。外れの出来事の後に queue へ入れ直す出来事がある場合は、外れとせずに待ち、マージで `MERGED` を出力することを確認します。')
     const requeued = { timeline: [added, removed, added] }
     const result = waitPr([{ timeline: [added] }, requeued, requeued, merged])
-    stepSync('出力と読んだ回数を比べる', () => {
+    thenStepSync('MERGED を出力し、読んだ回数が 4 回になっている', () => {
       expect(result).toMatchObject({ status: 0, stdout: 'MERGED\n' })
       expect(result.rounds).toBe(4)
     })
@@ -523,7 +533,7 @@ describe('w-pr の CI とマージの待ち受け', () => {
   it('merge の待ちで、最初の回の読み取りに失敗すると、次に読めた回の外れの数を基準にする', async () => {
     await explains('`wait-pr.cjs` の merge の待ちのテストです。最初の回の `gh` が失敗した場合に、次に読めた回にある外れの出来事を外れとせず、`MERGED` を出力することを確認します。')
     const result = waitPr(['fail', { timeline: [added, removed] }, { timeline: [added, removed] }, merged])
-    stepSync('出力を比べる', () => {
+    thenStepSync('MERGED を出力し、標準エラーが空になっている', () => {
       expect(result).toMatchObject({ status: 0, stdout: 'MERGED\n', stderr: '' })
     })
   })
@@ -531,7 +541,7 @@ describe('w-pr の CI とマージの待ち受け', () => {
   it('merge の待ちで、マージに続いて queue から外れた出来事が足されても、MERGED を出力する', async () => {
     await explains('`wait-pr.cjs` の merge の待ちのテストです。マージの後で timeline へ外れの出来事が足された場合も、`DEQUEUED` ではなく `MERGED` を出力することを確認します。')
     const result = waitPr([{ timeline: [added] }, { ...merged, timeline: [added, { event: 'merged' }, removed] }])
-    stepSync('出力を比べる', () => {
+    thenStepSync('DEQUEUED でなく MERGED を出力する', () => {
       expect(result).toMatchObject({ status: 0, stdout: 'MERGED\n' })
     })
   })
@@ -539,7 +549,7 @@ describe('w-pr の CI とマージの待ち受け', () => {
   it('merge の待ちで、timeline にマージが載り、PR がまだ開いたままでも、MERGED を出力する', async () => {
     await explains('`wait-pr.cjs` の merge の待ちのテストです。timeline にマージと外れの出来事が載った回で、PR の状態の反映が遅れて開いたままの場合も、`DEQUEUED` ではなく `MERGED` を出力することを確認します。')
     const result = waitPr([{ timeline: [added] }, { timeline: [added, { event: 'merged' }, removed] }])
-    stepSync('出力を比べる', () => {
+    thenStepSync('DEQUEUED でなく MERGED を出力する', () => {
       expect(result).toMatchObject({ status: 0, stdout: 'MERGED\n' })
     })
   })
@@ -547,7 +557,7 @@ describe('w-pr の CI とマージの待ち受け', () => {
   it('merge の待ちでは、CI が通っても、CI が無くても抜けずに待ち続ける', async () => {
     await explains('`wait-pr.cjs` の merge の待ちのテストです。CI が通った回や CI の無い回では何も出力せず、マージされた時点で `MERGED` を出力することを確認します。')
     const result = waitPr([{}, {}, {}, ci('success'), merged])
-    stepSync('出力と読んだ回数を比べる', () => {
+    thenStepSync('MERGED を出力し、読んだ回数が 5 回になっている', () => {
       expect(result).toMatchObject({ status: 0, stdout: 'MERGED\n' })
       expect(result.rounds).toBe(5)
     })
@@ -556,7 +566,7 @@ describe('w-pr の CI とマージの待ち受け', () => {
   it('PR が開いたまま待ち時間の上限に達すると、TIMEOUT を出力して終了コード 0 で終了する', async () => {
     await explains('`wait-pr.cjs` のテストです。PR が開いたまま待ち時間の上限に達した場合は、`TIMEOUT` を出力し、終了コード 0 で終了することを確認します。')
     const result = waitPr([ci('running')], ['ci', url, '0.05', '0.3'])
-    stepSync('出力と読んだ回数を比べる', () => {
+    thenStepSync('TIMEOUT を出力し、読んだ回数が 1 回を超える', () => {
       expect(result).toMatchObject({ status: 0, stdout: 'TIMEOUT\n' })
       expect(result.rounds).toBeGreaterThan(1)
     })
@@ -565,7 +575,7 @@ describe('w-pr の CI とマージの待ち受け', () => {
   it('PR の URL のホスト・owner・repo・番号を指定して、GraphQL を使わずに REST で状態と CI を取得する', async () => {
     await explains('`wait-pr.cjs` の `gh` の呼び出しのテストです。timeline・PR・check run・commit status を REST で読み、必須チェックと GraphQL を呼ばないことを確認します。')
     const result = waitPr([ci('success')], ['ci', url, '0.05', '2'])
-    stepSync('呼び出しの引数を比べる', () => {
+    thenStepSync('gh の呼び出しが REST の 4 件で、GraphQL を含まない', () => {
       const repository = 'repos/pecotcraft/pecot-sandbox'
       expect(result.calls).toEqual(expect.arrayContaining([
         ['api', '--hostname', 'github.com', '--paginate', '--slurp', `${repository}/issues/12/timeline?per_page=100`],
@@ -581,7 +591,7 @@ describe('w-pr の CI とマージの待ち受け', () => {
   it('gh が 1 回失敗しても、状態を取得し直して続ける', async () => {
     await explains('`wait-pr.cjs` のテストです。`gh` の呼び出しが 1 回失敗しても、取得し直して続け、マージされた場合に `MERGED` を出力することを確認します。')
     const result = waitPr(['fail', merged])
-    stepSync('出力を比べる', () => {
+    thenStepSync('MERGED を出力する', () => {
       expect(result).toMatchObject({ status: 0, stdout: 'MERGED\n' })
     })
   })
@@ -589,7 +599,7 @@ describe('w-pr の CI とマージの待ち受け', () => {
   it('gh が 3 回続けて失敗すると、理由を標準エラーに出力して終了コード 1 で止まる', async () => {
     await explains('`wait-pr.cjs` のテストです。`gh` の呼び出しが 3 回続けて失敗した場合に、失敗の理由を標準エラーに出力し、終了コード 1 で終了することを確認します。')
     const result = waitPr(['fail'])
-    stepSync('出力と呼び出しの回数を比べる', () => {
+    thenStepSync('終了コードが 1 で、標準エラーに失敗の理由があり、gh の呼び出しが 3 回となっている', () => {
       expect(result).toMatchObject({ status: 1, stdout: '', stderr: 'ERROR: cannot keep waiting: HTTP 502\n' })
       expect(result.calls).toHaveLength(3)
     })
@@ -604,7 +614,7 @@ describe('w-pr の CI とマージの待ち受け', () => {
   ])('$name だと、gh を呼ばずに終了コード 1 で止まる', async ({ name, arguments_, message }) => {
     await explains(`\`wait-pr.cjs\` の引数の検証のテストです。「${name}」の場合に、\`gh\` を呼ばず、「${message}」を標準エラーに出力して、終了コード 1 で終了することを確認します。`)
     const result = waitPr([{}], arguments_)
-    stepSync('出力を比べる', () => {
+    thenStepSync('終了コードが 1 で、標準エラーが引数の誤りの理由で、gh を呼んでいない', () => {
       expect(result).toMatchObject({ status: 1, stdout: '', stderr: `ERROR: cannot keep waiting: ${message}\n`, calls: [] })
     })
   })
@@ -612,7 +622,7 @@ describe('w-pr の CI とマージの待ち受け', () => {
 
 // origin を手元の bare リポにし、commit 済みのファイル・index だけの変更・未追跡の画像を置く。
 function prepareAttach(images: Readonly<Record<string, string>>): { origin: string, repository: string } {
-  return stepSync('origin と作業のリポを用意する', () => {
+  return givenStepSync('origin と作業のリポを用意する', () => {
     const origin = makeTemporaryDirectory('pecot-origin-')
     gitForTest(origin, ['init', '-q', '--bare'])
     const repository = createGitRepository({ 'README.md': 'x\n' })
@@ -624,11 +634,11 @@ function prepareAttach(images: Readonly<Record<string, string>>): { origin: stri
 }
 
 function snapshot(repository: string): { head: string, index: string, status: string } {
-  return stepSync('作業ツリー・index・HEAD を読む', () => ({
+  return {
     head: gitForTest(repository, ['rev-parse', 'HEAD']),
     index: gitForTest(repository, ['write-tree']),
     status: gitForTest(repository, ['status', '--porcelain', '--untracked-files=all']),
-  }))
+  }
 }
 
 function temporaryIndexes(repository: string): readonly string[] {
@@ -640,7 +650,7 @@ describe('w-pr の github-ops に渡すファイルの一時ブランチへの�
   const png = '\u{89}PNG\r\n\u{1A}\nfake'
 
   async function pushOpsFiles(repository: string, arguments_: readonly string[]) {
-    return await step('push-ops-files.cjs を動かす', () => {
+    return await whenStep('push-ops-files.cjs を動かす', () => {
       const result = spawnSync(process.execPath, [script, ...arguments_], { cwd: repository, encoding: 'utf8', env: gitEnvironment() })
       attachOutput(`node push-ops-files.cjs ${arguments_.join(' ')}`, result.status ?? undefined, result.stdout, result.stderr)
       return { status: result.status, stdout: result.stdout, stderr: result.stderr }
@@ -654,14 +664,14 @@ describe('w-pr の github-ops に渡すファイルの一時ブランチへの�
     await explains(`\`push-ops-files.cjs\` の \`${operation}\` のテストです。2 つのファイルの名前だけを持ち親の無い commit が、origin の \`${prefix}/\` のブランチに入ることを確認します。メッセージが \`${operation} <ID> [skip ci]\` であることも確認します。`)
     const { origin, repository } = prepareAttach(files)
     const result = await pushOpsFiles(repository, [operation, ...Object.keys(files)])
-    const id = stepSync('標準出力を比べる', () => {
+    const id = thenStepSync('標準出力が ID とブランチ名の 2 行になっている', () => {
       expect(result).toMatchObject({ status: 0, stderr: '' })
       const match = /^id=([0-9a-z]{8})\nbranch=(\S+)\n$/u.exec(result.stdout)
       expect(match?.[2]).toBe(`${prefix}/${match?.[1] ?? ''}`)
       return match?.[1] ?? ''
     })
     const branch = `refs/heads/${prefix}/${id}`
-    stepSync('origin のブランチの tree・親・メッセージを比べる', () => {
+    thenStepSync('origin のブランチが、渡したファイルだけの tree・親の無い commit・期待のメッセージを持つ', () => {
       expect(gitForTest(origin, ['for-each-ref', '--format=%(refname)'])).toBe(`${branch}\n`)
       expect(gitForTest(origin, ['ls-tree', '--format=%(objectmode) %(objecttype) %(path)', branch])).toBe(names.map(name => `100644 blob ${name}\n`).join(''))
       expect(gitForTest(origin, ['cat-file', 'blob', `${branch}:${names[0] ?? ''}`])).toBe(Object.values(files)[0])
@@ -674,7 +684,7 @@ describe('w-pr の github-ops に渡すファイルの一時ブランチへの�
     await explains('`push-ops-files.cjs` のテストです。`.gitattributes` が `*.png` を `text` にしている場合に、CRLF を含む画像が LF に変換されず、元のバイト列のまま origin のブランチに入ることを確認します。')
     const { origin, repository } = prepareAttach({ '.gitattributes': '*.png text\n', 'a.png': png })
     const result = await pushOpsFiles(repository, ['pr-attach', 'a.png'])
-    stepSync('origin のブランチの画像のバイト列を比べる', () => {
+    thenStepSync('origin のブランチの画像のバイト列が元のままになっている', () => {
       expect(result.status).toBe(0)
       const branch = /^branch=(\S+)$/mu.exec(result.stdout)?.[1] ?? ''
       expect(gitForTest(origin, ['cat-file', 'blob', `refs/heads/${branch}:a.png`])).toBe(png)
@@ -687,11 +697,12 @@ describe('w-pr の github-ops に渡すファイルの一時ブランチへの�
   ])('$operation でファイルを送っても、作業ツリー・index・HEAD を変えず、一時の index と remote-tracking のブランチを残さない', async ({ operation, file }) => {
     await explains(`\`push-ops-files.cjs\` の \`${operation}\` のテストです。送信の前後で \`git status\`・\`git write-tree\`・\`HEAD\` の結果が変わらないことを確認します。git dir の一時の index のファイルと、\`refs/remotes/origin/\` の参照が存在しないことを確認します。`)
     const { repository } = prepareAttach({ [file]: png })
-    const before = snapshot(repository)
+    const before = givenStepSync('送信前の作業ツリー・index・HEAD の状態がある', () => snapshot(repository))
     const result = await pushOpsFiles(repository, [operation, file])
-    stepSync('前後の状態を比べる', () => {
+    const after = whenStepSync('送信後の作業ツリー・index・HEAD を読む', () => snapshot(repository))
+    thenStepSync('前後で作業ツリー・index・HEAD が同じで、一時の index と remote-tracking のブランチが無い', () => {
       expect(result.status).toBe(0)
-      expect(snapshot(repository)).toStrictEqual(before)
+      expect(after).toStrictEqual(before)
       expect(temporaryIndexes(repository)).toStrictEqual([])
       expect(gitForTest(repository, ['for-each-ref', '--format=%(refname)', 'refs/remotes/origin/'])).toBe('')
     })
@@ -709,7 +720,7 @@ describe('w-pr の github-ops に渡すファイルの一時ブランチへの�
     await explains(`\`push-ops-files.cjs\` の引数の検証のテストです。「${name}」の場合に、origin にブランチを作らず、「${message}」を標準エラーに出力して、終了コード 1 で終了することを確認します。`)
     const { origin, repository } = prepareAttach({ 'a/shot.png': png, 'b/shot.png': png, 'a/shot.md': '# a\n' })
     const result = await pushOpsFiles(repository, arguments_)
-    stepSync('終了コード・標準エラー・origin のブランチを比べる', () => {
+    thenStepSync('終了コードが 1 で、標準エラーに理由があり、origin にブランチが無い', () => {
       expect(result).toMatchObject({ status: 1, stdout: '', stderr: `ファイルを送れません: ${message}\n` })
       expect(gitForTest(origin, ['for-each-ref'])).toBe('')
     })
@@ -717,10 +728,13 @@ describe('w-pr の github-ops に渡すファイルの一時ブランチへの�
 
   it('origin へ送れないと、git の理由を標準エラーに出力し、一時の index を残さずに終了コード 1 で止まる', async () => {
     await explains('`push-ops-files.cjs` のテストです。`origin` が存在しない場合に、`git push` の失敗を標準エラーに出力し、git dir に一時の index を残さずに終了コード 1 で終了することを確認します。')
-    const repository = createGitRepository()
-    writeTree(repository, { 'a.png': png })
+    const repository = givenStepSync('origin の無い作業のリポがある', () => {
+      const created = createGitRepository()
+      writeTree(created, { 'a.png': png })
+      return created
+    })
     const result = await pushOpsFiles(repository, ['pr-attach', 'a.png'])
-    stepSync('終了コード・標準エラー・git dir を比べる', () => {
+    thenStepSync('終了コードが 1 で、標準エラーに git push の失敗の理由があり、一時の index が無い', () => {
       expect(result).toMatchObject({ status: 1, stdout: '' })
       expect(result.stderr).toMatch(/^ファイルを送れません: git push が失敗しました: /u)
       expect(temporaryIndexes(repository)).toStrictEqual([])
@@ -730,7 +744,7 @@ describe('w-pr の github-ops に渡すファイルの一時ブランチへの�
 
 // markdown-render が積んだ形の commit を、origin の pecot-render/<ID> に置く。
 function prepareRender(files: Readonly<Record<string, string>>): { repository: string, branch: string, sha: string } {
-  return stepSync('origin の描画のブランチと作業のリポを用意する', () => {
+  return givenStepSync('origin の描画のブランチと作業のリポを用意する', () => {
     const origin = makeTemporaryDirectory('pecot-origin-')
     gitForTest(origin, ['init', '-q', '--bare'])
     const rendered = createGitRepository(files)
@@ -757,7 +771,7 @@ describe('w-pr の描いた Markdown の取り出し', () => {
   })
 
   async function serveCss(body: string): Promise<string> {
-    return await step('CSS の配信を立てる', async () => {
+    return await givenStep('CSS の配信が立っている', async () => {
       const started = createHttpServer((_request, response) => {
         response.writeHead(200, { 'Content-Type': 'text/plain; charset=utf-8' }).end(body)
       })
@@ -772,7 +786,7 @@ describe('w-pr の描いた Markdown の取り出し', () => {
 
   // CSS の配信が同じプロセスにあるので、spawnSync でなく spawn で動かす。
   async function fetchRender(repository: string, arguments_: readonly string[], cssUrl: string) {
-    return await step('fetch-render.cjs を動かす', async () => {
+    return await whenStep('fetch-render.cjs を動かす', async () => {
       // nx のレーンは NO_COLOR と FORCE_COLOR を両方渡し、fetch を使う node はその警告を標準エラーに出すので、FORCE_COLOR を外す
       const environment: Record<string, string | undefined> = { ...gitEnvironment(), FORCE_COLOR: undefined, PECOT_RENDER_CSS_URL: cssUrl }
       const child = spawn(process.execPath, [script, ...arguments_], { cwd: repository, env: environment })
@@ -826,8 +840,9 @@ ${css.trimEnd()}
   it('描いた HTML を github-markdown-css で包んだページを書き出す先に書き、そのパスを 1 行ずつ出力する', async () => {
     await explains('`fetch-render.cjs` のテストです。`.md` と対の `.html` を持つ commit を渡した場合に、CSS を埋め込んで `article` で包んだページを `.html` ごとに書き、そのパスを標準出力に出力することを確認します。')
     const { repository, branch, sha } = prepareRender({ 'a.md': '# 見出し\n', 'a.html': html, 'b.md': '- b\n', 'b.html': '<ul>\n<li>b</li>\n</ul>\n' })
-    const result = await fetchRender(repository, [branch, sha, '.pecot/work/915'], await serveCss(css))
-    stepSync('標準出力と書いたページを比べる', () => {
+    const cssUrl = await serveCss(css)
+    const result = await fetchRender(repository, [branch, sha, '.pecot/work/915'], cssUrl)
+    thenStepSync('標準出力にページのパスが並び、書いたページが期待の HTML となっている', () => {
       expect(result).toMatchObject({ status: 0, stdout: '.pecot/work/915/a.html\n.pecot/work/915/b.html\n', stderr: '' })
       expect(readdirSync(path.join(repository, '.pecot/work/915'))).toStrictEqual(['a.html', 'b.html'])
       expect(readOutput(path.join(repository, '.pecot/work/915/a.html'))).toBe(expectedPage('a.html', html))
@@ -838,11 +853,14 @@ ${css.trimEnd()}
   it('取り出しても、作業ツリー・index・HEAD を変えず、remote-tracking のブランチを作らない', async () => {
     await explains('`fetch-render.cjs` のテストです。リポの外へ書き出したときの前後で、`git status`・`git write-tree`・`HEAD` の結果が変わらず、`refs/remotes/` の参照が存在しないことを確認します。')
     const { repository, branch, sha } = prepareRender({ 'a.md': '# 見出し\n', 'a.html': html })
-    const before = snapshot(repository)
-    const result = await fetchRender(repository, [branch, sha, makeTemporaryDirectory()], await serveCss(css))
-    stepSync('前後の状態と参照を比べる', () => {
+    const before = givenStepSync('取り出す前の作業ツリー・index・HEAD の状態がある', () => snapshot(repository))
+    const destination = givenStepSync('リポの外の書き出す先のディレクトリがある', () => makeTemporaryDirectory())
+    const cssUrl = await serveCss(css)
+    const result = await fetchRender(repository, [branch, sha, destination], cssUrl)
+    const after = whenStepSync('取り出した後の作業ツリー・index・HEAD を読む', () => snapshot(repository))
+    thenStepSync('前後で作業ツリー・index・HEAD が同じで、remote-tracking のブランチが無い', () => {
       expect(result.status).toBe(0)
-      expect(snapshot(repository)).toStrictEqual(before)
+      expect(after).toStrictEqual(before)
       expect(gitForTest(repository, ['for-each-ref', '--format=%(refname)'])).toBe('refs/heads/main\n')
     })
   })
@@ -854,9 +872,10 @@ ${css.trimEnd()}
   ])('$name と、何も書かずに終了コード 1 で止まる', async ({ name, files, message, sha }) => {
     await explains(`\`fetch-render.cjs\` の commit の検証のテストです。「${name}」場合に、書き出す先に何も書かず、理由を標準エラーに出力して、終了コード 1 で終了することを確認します。`)
     const prepared = prepareRender(files)
-    const destination = makeTemporaryDirectory()
-    const result = await fetchRender(prepared.repository, [prepared.branch, sha ?? prepared.sha, destination], await serveCss(css))
-    stepSync('終了コード・標準エラー・書き出す先を比べる', () => {
+    const destination = givenStepSync('書き出す先のディレクトリがある', () => makeTemporaryDirectory())
+    const cssUrl = await serveCss(css)
+    const result = await fetchRender(prepared.repository, [prepared.branch, sha ?? prepared.sha, destination], cssUrl)
+    thenStepSync('終了コードが 1 で、標準エラーに理由があり、書き出す先に何も無い', () => {
       expect(result).toMatchObject({ status: 1, stdout: '', stderr: `描画を取り出せません: ${message.replace('<sha>', () => prepared.sha)}\n` })
       expect(readdirSync(destination)).toStrictEqual([])
     })
@@ -865,10 +884,11 @@ ${css.trimEnd()}
   it('取った CSS の sha256 が版の固定の値と違うと、何も書かずに終了コード 1 で止まる', async () => {
     await explains('`fetch-render.cjs` のテストです。配信された CSS の sha256 がスクリプトに書いた値と違う場合に、ページを書かず、取った CSS の sha256 を標準エラーに出力して、終了コード 1 で終了することを確認します。')
     const { repository, branch, sha } = prepareRender({ 'a.md': '# a\n', 'a.html': html })
-    const destination = makeTemporaryDirectory()
+    const destination = givenStepSync('書き出す先のディレクトリがある', () => makeTemporaryDirectory())
     const tampered = `${css}\n.markdown-body { color: red; }\n`
-    const result = await fetchRender(repository, [branch, sha, destination], await serveCss(tampered))
-    stepSync('終了コード・標準エラー・書き出す先を比べる', () => {
+    const cssUrl = await serveCss(tampered)
+    const result = await fetchRender(repository, [branch, sha, destination], cssUrl)
+    thenStepSync('終了コードが 1 で、標準エラーに理由があり、書き出す先に何も無い', () => {
       const digest = createHash('sha256').update(tampered).digest('hex')
       expect(result).toMatchObject({ status: 1, stdout: '', stderr: `描画を取り出せません: CSS の sha256 が違います（${digest}）\n` })
       expect(readdirSync(destination)).toStrictEqual([])
@@ -882,8 +902,9 @@ ${css.trimEnd()}
   ])('$name と、取らずに終了コード 1 で止まる', async ({ name, arguments_, message }) => {
     await explains(`\`fetch-render.cjs\` の引数の検証のテストです。「${name}」の場合に、origin から取らず、「${message}」を標準エラーに出力して、終了コード 1 で終了することを確認します。`)
     const { repository } = prepareRender({ 'a.md': '# a\n', 'a.html': html })
-    const result = await fetchRender(repository, arguments_, await serveCss(css))
-    stepSync('終了コード・標準エラー・FETCH_HEAD を比べる', () => {
+    const cssUrl = await serveCss(css)
+    const result = await fetchRender(repository, arguments_, cssUrl)
+    thenStepSync('終了コードが 1 で、標準エラーに理由があり、FETCH_HEAD が無い', () => {
       expect(result).toMatchObject({ status: 1, stdout: '', stderr: `描画を取り出せません: ${message}\n` })
       expect(existsSync(path.join(repository, '.git/FETCH_HEAD'))).toBe(false)
     })

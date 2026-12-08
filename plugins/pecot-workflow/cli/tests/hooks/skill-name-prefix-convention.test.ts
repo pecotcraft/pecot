@@ -8,7 +8,7 @@ import { describe, expect, it } from 'vitest'
 import { compareStrings } from '../parity/baseline.js'
 import { pluginRoot } from './_helpers/paths.js'
 import { explains } from '../_helpers/explains.js'
-import { stepSync } from '../_helpers/step.js'
+import { givenStepSync, thenStepSync, whenStepSync } from '../_helpers/step.js'
 
 const skillsDirectory = path.join(pluginRoot, 'skills')
 const SKILL_PREFIX = 'w-'
@@ -16,17 +16,18 @@ const SKILL_PREFIX = 'w-'
 const MIN_SKILLS = 10
 
 // skills/ 直下のスキルディレクトリ。テスト資材の tests は除く。
-function skillNames(): string[] {
-  return readdirSync(skillsDirectory)
-    .filter(name => name !== 'tests' && statSync(path.join(skillsDirectory, name)).isDirectory())
+function skillNames(directory: string): string[] {
+  return readdirSync(directory)
+    .filter(name => name !== 'tests' && statSync(path.join(directory, name)).isDirectory())
     .toSorted(compareStrings)
 }
 
 describe('スキル名の規約', () => {
   it('すべてのスキル名が w- で始まる', async () => {
     await explains('スキル名の規約のテストです。すべてのスキル名を列挙した場合に、全部が `w-` プレフィックスで始まることを確認します。')
-    const names = stepSync('スキル名を列挙する', () => skillNames())
-    stepSync('すべてが w- で始まることを確かめる', () => {
+    const directory = givenStepSync('skills ディレクトリがある', () => skillsDirectory)
+    const names = whenStepSync('スキル名を列挙する', () => skillNames(directory))
+    thenStepSync('すべてのスキル名が w- で始まる', () => {
       const violations = names.filter(name => !name.startsWith(SKILL_PREFIX))
       expect(violations, `${SKILL_PREFIX} で始まらないスキルがあります。hooks の短縮形検知はこのプレフィックスで pecot コマンドを判別します`).toEqual([])
     })
@@ -34,8 +35,9 @@ describe('スキル名の規約', () => {
 
   it('スキルの列挙は下限を割らない', async () => {
     await explains('スキル名の規約のテストです。スキルを列挙した場合に、件数が下限（`MIN_SKILLS`）を割らないことを確認します。')
-    const skills = stepSync('スキル名を列挙する', () => skillNames())
-    stepSync('スキルの件数が下限以上であることを確かめる', () => {
+    const directory = givenStepSync('skills ディレクトリがある', () => skillsDirectory)
+    const skills = whenStepSync('スキル名を列挙する', () => skillNames(directory))
+    thenStepSync('スキルの件数が下限以上になっている', () => {
       expect(skills.length, `スキルが ${String(skills.length)} 件しか列挙できていません。探索先 ${skillsDirectory} を確認してください`).toBeGreaterThanOrEqual(MIN_SKILLS)
     })
   })

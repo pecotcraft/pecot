@@ -10,7 +10,7 @@ import path from 'node:path'
 import { describe, expect, it } from 'vitest'
 
 import { explains } from '../_helpers/explains.js'
-import { step } from '../_helpers/step.js'
+import { givenStep, thenStep, whenStep } from '../_helpers/step.js'
 import { compareStrings } from '../parity/baseline.js'
 import { pluginRoot, readPluginFile } from './_helpers/documents.js'
 
@@ -135,10 +135,11 @@ function missingRulesTargets(label: string, text: string): readonly string[] {
 describe('skills の相対リンク', () => {
   it('skills/**/*.md の相対 markdown リンクと anchor が実在する', async () => {
     await explains('スキルの Markdown のリンクのテストです。`skills` 配下の相対リンクの参照先のファイルと anchor がすべて存在することを確認し、リンクが 10 件を超えることも確認します。')
-    const offenders: string[] = []
-    let checked = 0
-    await step('skills 配下の Markdown の相対リンクの参照先を調べる', () => {
-      for (const file of glob('skills/**/*.md')) {
+    const pattern = await givenStep('確かめる文書が skills 配下の Markdown になっている', () => 'skills/**/*.md')
+    const { offenders, checked } = await whenStep('skills 配下の Markdown の相対リンクの参照先を調べる', () => {
+      const offenders: string[] = []
+      let checked = 0
+      for (const file of glob(pattern)) {
         const lines = nonFencedLines(readPluginFile(file))
         for (const { number, text } of lines) {
           // リンクのテキストに ` を含む例があるので、inline code を除いてからリンクを拾う。除いても (path) の構造は残る
@@ -155,8 +156,9 @@ describe('skills の相対リンク', () => {
           }
         }
       }
+      return { offenders, checked }
     })
-    await step('リンクの件数と、参照先の無いリンクが無いことを確かめる', () => {
+    await thenStep('リンクが 10 件を超え、参照先の無いリンクが無い', () => {
       // 走査が空振りして通るのを止める
       expect(checked).toBeGreaterThan(10)
       expect(offenders).toEqual([])
@@ -165,10 +167,11 @@ describe('skills の相対リンク', () => {
 
   it('references の本文は、別の references へのリンクを持たない', async () => {
     await explains('スキルの references の Markdown のリンクのテストです。references の本文に、別の references のページへの相対リンクが存在しないことを確認します。')
-    const offenders: string[] = []
-    let files = 0
-    await step('references の Markdown の相対リンクの参照先を調べる', () => {
-      for (const file of glob('skills/*/references/**/*.md')) {
+    const pattern = await givenStep('確かめる文書が references の Markdown になっている', () => 'skills/*/references/**/*.md')
+    const { offenders, files } = await whenStep('references の Markdown の相対リンクの参照先を調べる', () => {
+      const offenders: string[] = []
+      let files = 0
+      for (const file of glob(pattern)) {
         files += 1
         const lines = nonFencedLines(readPluginFile(file))
         for (const { number, text } of lines) {
@@ -181,8 +184,9 @@ describe('skills の相対リンク', () => {
           }
         }
       }
+      return { offenders, files }
     })
-    await step('references から references へのリンクが無いことを確かめる', () => {
+    await thenStep('references から references へのリンクが無い', () => {
       expect(files).toBeGreaterThan(10)
       expect(offenders).toEqual([])
     })
@@ -192,12 +196,9 @@ describe('skills の相対リンク', () => {
 describe('起票ルールの参照', () => {
   it('freeform の本文のフッターが指すパスと anchor が実在する', async () => {
     await explains('`issue-check.ts` の `FREEFORM_FOOTER` のテストです。フッターが指す `skills/` 配下のパスと anchor が存在することを確認します。')
-    let footer: string | undefined
-    await step('issue-check.ts を読み、FREEFORM_FOOTER を取り出す', () => {
-      const source = readPluginFile(FREEFORM_SOURCE)
-      footer = /const FREEFORM_FOOTER = '([^']*)'/u.exec(source)?.[1]
-    })
-    await step('フッターが指すパスと anchor が実在することを確かめる', () => {
+    const source = await givenStep('確かめるソースが issue-check.ts になっている', () => FREEFORM_SOURCE)
+    const footer = await whenStep('issue-check.ts を読み、FREEFORM_FOOTER を取り出す', () => /const FREEFORM_FOOTER = '([^']*)'/u.exec(readPluginFile(source))?.[1])
+    await thenStep('フッターが指すパスと anchor が実在する', () => {
       expect(footer).toContain('skills/')
       expect(missingRulesTargets('FREEFORM_FOOTER', footer ?? '')).toEqual([])
     })
@@ -205,33 +206,36 @@ describe('起票ルールの参照', () => {
 
   it('issue テンプレート内の skills/...md のパスと anchor が実在する', async () => {
     await explains('Issue のテンプレートのテストです。テンプレートの本文にある `skills/` 配下の Markdown のパスと anchor が、すべて存在することを確認します。')
-    const offenders: string[] = []
-    await step('issue テンプレートの skills/...md のパスと anchor を調べる', () => {
-      for (const file of glob('cli/templates/issue/*.md')) {
+    const pattern = await givenStep('確かめる文書が issue テンプレートになっている', () => 'cli/templates/issue/*.md')
+    const offenders = await whenStep('issue テンプレートの skills/...md のパスと anchor を調べる', () => {
+      const found: string[] = []
+      for (const file of glob(pattern)) {
         const lines = nonFencedLines(readPluginFile(file))
         for (const { number, text } of lines) {
-          offenders.push(...missingRulesTargets(`${file}:${String(number)}`, text))
+          found.push(...missingRulesTargets(`${file}:${String(number)}`, text))
         }
       }
+      return found
     })
-    await step('参照先の無いパスと anchor が無いことを確かめる', () => {
+    await thenStep('参照先の無いパスと anchor が無い', () => {
       expect(offenders).toEqual([])
     })
   })
 
   it('issue テンプレートの冒頭のコメントに「読者:」と「例:」のラベルがある', async () => {
     await explains('Issue のテンプレートの冒頭のコメントのテストです。すべてのテンプレートに「読者:」と「例:」のラベルが含まれることを確認します。')
-    let files: readonly string[] = []
-    const offenders: string[] = []
-    await step('issue テンプレートを読み、ラベルの有無を調べる', () => {
-      files = glob('cli/templates/issue/*.md')
-      for (const file of files) {
+    const pattern = await givenStep('確かめる文書が issue テンプレートになっている', () => 'cli/templates/issue/*.md')
+    const { files, offenders } = await whenStep('issue テンプレートを読み、ラベルの有無を調べる', () => {
+      const found: string[] = []
+      const templates = glob(pattern)
+      for (const file of templates) {
         const text = readPluginFile(file)
-        if (!text.includes('読者:')) offenders.push(`${file}: missing \`読者:\` label`)
-        if (!text.includes('例:')) offenders.push(`${file}: missing \`例:\` label`)
+        if (!text.includes('読者:')) found.push(`${file}: missing \`読者:\` label`)
+        if (!text.includes('例:')) found.push(`${file}: missing \`例:\` label`)
       }
+      return { files: templates, offenders: found }
     })
-    await step('テンプレートがあり、ラベルの欠けが無いことを確かめる', () => {
+    await thenStep('テンプレートがあり、ラベルの欠けが無い', () => {
       expect(files.length).toBeGreaterThan(0)
       expect(offenders).toEqual([])
     })
@@ -239,10 +243,11 @@ describe('起票ルールの参照', () => {
 
   it('issue-flow-rules のパスの近くの §N が、`## N.` の見出しと対応し、anchor の節と一致する', async () => {
     await explains('`issue-flow-rules.md` の節番号の参照のテストです。パスの近くに書かれた `§N` が `## N.` の見出しに対応し、同じ行の anchor が同じ番号の節に属することを確認します。')
-    const offenders: string[] = []
-    await step('issue-flow-rules.md の節と、参照元の §N・anchor を照らし合わせる', () => {
-      const numbers = headingNumbers(RULES_DOC)
-      const sectionOf = slugToSection(RULES_DOC)
+    const rulesDocument = await givenStep('確かめる文書が issue-flow-rules.md になっている', () => RULES_DOC)
+    const offenders = await whenStep('issue-flow-rules.md の節と、参照元の §N・anchor を照らし合わせる', () => {
+      const found: string[] = []
+      const numbers = headingNumbers(rulesDocument)
+      const sectionOf = slugToSection(rulesDocument)
       // agent 定義も §N で本体を参照する。
       // パスは backtick の外に置く規約。inline code は § の探索の前に除くので、backtick の中に入れると検知から外れる
       const sources = [
@@ -254,7 +259,7 @@ describe('起票ルールの参照', () => {
 
       for (const source of sources) {
         // issue-flow-rules.md 自身は「（§5）」などの自己言及を含むので対象外
-        if (source === RULES_DOC) continue
+        if (source === rulesDocument) continue
         const text = readPluginFile(source)
         const lines = source.endsWith('.md')
           ? nonFencedLines(text)
@@ -264,7 +269,7 @@ describe('起票ルールの参照', () => {
           const where = `${source}:${String(number)}`
           const sectionNumbers = Array.from(line.replaceAll(INLINE_CODE, '').matchAll(SECTION_SIGN_NEAR_PATH), match => match[1] ?? '')
           for (const value of sectionNumbers) {
-            if (!numbers.has(value)) offenders.push(`${where}: §${value} has no \`## ${value}.\``)
+            if (!numbers.has(value)) found.push(`${where}: §${value} has no \`## ${value}.\``)
           }
           // 同じ行に rules への anchor 付きの参照があれば、その anchor の見出しが §N と同じ `## N.` の節の下にあることを確かめる
           for (const match of line.matchAll(RULES_ANCHOR)) {
@@ -272,13 +277,14 @@ describe('起票ルールの参照', () => {
             const anchorSection = sectionOf.get(anchor)
             if (anchorSection === undefined) continue
             for (const value of sectionNumbers) {
-              if (anchorSection !== value) offenders.push(`${where}: anchor #${anchor} (§${anchorSection}) mismatches §${value}`)
+              if (anchorSection !== value) found.push(`${where}: anchor #${anchor} (§${anchorSection}) mismatches §${value}`)
             }
           }
         }
       }
+      return found
     })
-    await step('節と対応しない §N・anchor が無いことを確かめる', () => {
+    await thenStep('節と対応しない §N・anchor が無い', () => {
       expect(offenders).toEqual([])
     })
   })
@@ -287,10 +293,10 @@ describe('起票ルールの参照', () => {
 describe('スキルの参照', () => {
   it('配布する文書とソースの /pecot-w:<スキル名> が、skills/<スキル名>/SKILL.md として存在する', async () => {
     await explains('スキルの参照のテストです。配布する文書とソースに書かれた `/pecot-w:<スキル名>` が、すべて `skills/<スキル名>/SKILL.md` として存在することを確認します。')
-    const offenders: string[] = []
-    let skills = new Set<string>()
-    await step('スキルの一覧と、参照元の /pecot-w:<スキル名> を調べる', () => {
-      skills = new Set(glob('skills/*/SKILL.md').map(file => path.basename(path.dirname(file))))
+    const pattern = await givenStep('確かめるスキルの定義が skills/*/SKILL.md になっている', () => 'skills/*/SKILL.md')
+    const { skills, offenders } = await whenStep('スキルの一覧と、参照元の /pecot-w:<スキル名> を調べる', () => {
+      const found: string[] = []
+      const skills = new Set(glob(pattern).map(file => path.basename(path.dirname(file))))
       const sources = [
         'README.md',
         ...glob('skills/**/*.md'),
@@ -302,11 +308,12 @@ describe('スキルの参照', () => {
       for (const source of sources) {
         for (const match of readPluginFile(source).matchAll(SKILL_REFERENCE)) {
           const name = match[1] ?? ''
-          if (!skills.has(name)) offenders.push(`${source}: /pecot-w:${name}`)
+          if (!skills.has(name)) found.push(`${source}: /pecot-w:${name}`)
         }
       }
+      return { skills, offenders: found }
     })
-    await step('スキルがあり、存在しない参照が無いことを確かめる', () => {
+    await thenStep('スキルがあり、存在しない参照が無い', () => {
       expect(skills.size).toBeGreaterThan(0)
       expect(offenders).toEqual([])
     })

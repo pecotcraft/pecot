@@ -14,7 +14,7 @@ import { run, runHookEntry } from '../_helpers/run.js'
 import type { RunResult } from '../_helpers/run.js'
 import { containing, parseJson } from '../_helpers/text.js'
 import { explains } from '../../_helpers/explains.js'
-import { stepSync } from '../../_helpers/step.js'
+import { givenStepSync, thenStepSync, whenStepSync } from '../../_helpers/step.js'
 
 interface Client {
   readonly client: string
@@ -107,15 +107,15 @@ describe('pre-tool-use-bash.sh の応答形式', () => {
     { label: 'pecot issue show 1' },
   ]))('$clientName の入力でコマンドが $label のとき、何も返さない', async (row) => {
     await explains(`Bash の PreToolUse フック（\`pre-tool-use-bash.sh\`）の応答のテストです。${row.clientName} の入力で、コマンドが \`${row.label}\` の場合に、標準出力に何も出力しないことを確認します。`)
-    const { hookCase, project } = stepSync('feat ブランチのプロジェクトを用意する', () => {
+    const { hookCase, project } = givenStepSync('feat ブランチのプロジェクトがある', () => {
       const hookCase = createHookCase()
       const project = setUpProject(hookCase)
       return { hookCase, project }
     })
-    const result = stepSync('pre-tool-use-bash.sh を動かす', () => {
+    const result = whenStepSync('pre-tool-use-bash.sh を動かす', () => {
       return runBashEntry(hookCase, row.client, row.label, project)
     })
-    stepSync('応答を比べる', () => {
+    thenStepSync('何も返さない', () => {
       expect(result.exitCode).toBe(0)
       expect(result.stdout.trim()).toBe('')
     })
@@ -124,16 +124,16 @@ describe('pre-tool-use-bash.sh の応答形式', () => {
   // deny（禁止操作）は hookSpecificOutput.permissionDecision で出す。
   it.for(CLIENTS)('$clientName の入力で git-no-verify-check を有効にして git commit に --no-verify が付くとき、deny を返す', async (row) => {
     await explains(`Bash の PreToolUse フック（\`pre-tool-use-bash.sh\`）の応答のテストです。${row.clientName} の入力で、\`git-no-verify-check\` を有効にして \`git commit --no-verify\` を実行しようとした場合に、\`deny\`（拒否）の判定を返すことを確認します。`)
-    const { hookCase, project } = stepSync('git-no-verify-check を有効にしたプロジェクトを用意する', () => {
+    const { hookCase, project } = givenStepSync('git-no-verify-check を有効にしたプロジェクトがある', () => {
       const hookCase = createHookCase()
       const project = setUpProject(hookCase)
       hooksConfig(hookCase).write({ 'git-no-verify-check': true })
       return { hookCase, project }
     })
-    const result = stepSync('pre-tool-use-bash.sh を動かす', () => {
+    const result = whenStepSync('pre-tool-use-bash.sh を動かす', () => {
       return runBashEntry(hookCase, row.client, 'git commit --no-verify -m x', project)
     })
-    stepSync('deny を返すことを確かめる', () => {
+    thenStepSync('deny を返す', () => {
       expect(result.exitCode).toBe(0)
       assertDecision(result, 'deny', 'git-no-verify-check')
     })
@@ -141,15 +141,15 @@ describe('pre-tool-use-bash.sh の応答形式', () => {
 
   it.for(CLIENTS)('$clientName の入力で git-no-verify-check が初期値のまま git commit に --no-verify が付くとき、何も返さない', async (row) => {
     await explains(`Bash の PreToolUse フック（\`pre-tool-use-bash.sh\`）の応答のテストです。${row.clientName} の入力で、\`git-no-verify-check\` を初期値のまま \`git commit --no-verify\` を実行しようとした場合に、標準出力に何も出力しないことを確認します。`)
-    const { hookCase, project } = stepSync('feat ブランチのプロジェクトを用意する', () => {
+    const { hookCase, project } = givenStepSync('feat ブランチのプロジェクトがある', () => {
       const hookCase = createHookCase()
       const project = setUpProject(hookCase)
       return { hookCase, project }
     })
-    const result = stepSync('pre-tool-use-bash.sh を動かす', () => {
+    const result = whenStepSync('pre-tool-use-bash.sh を動かす', () => {
       return runBashEntry(hookCase, row.client, 'git commit --no-verify -m x', project)
     })
-    stepSync('何も返さないことを確かめる', () => {
+    thenStepSync('何も返さない', () => {
       expect(result.exitCode).toBe(0)
       expect(result.stdout.trim()).toBe('')
     })
@@ -160,15 +160,15 @@ describe('pre-tool-use-bash.sh の応答形式', () => {
     { label: 'gh issue create --title t', marker: 'gh-issue-create-check' },
   ]))('$clientName の入力でコマンドが $label のとき、deny を返す', async (row) => {
     await explains(`Bash の PreToolUse フック（\`pre-tool-use-bash.sh\`）の応答のテストです。${row.clientName} の入力で、コマンドが \`${row.label}\` の場合に、\`deny\`（拒否）の判定を返し、理由に \`${row.marker}\` を含めることを確認します。`)
-    const { hookCase, project } = stepSync('feat ブランチのプロジェクトを用意する', () => {
+    const { hookCase, project } = givenStepSync('feat ブランチのプロジェクトがある', () => {
       const hookCase = createHookCase()
       const project = setUpProject(hookCase)
       return { hookCase, project }
     })
-    const result = stepSync('pre-tool-use-bash.sh を動かす', () => {
+    const result = whenStepSync('pre-tool-use-bash.sh を動かす', () => {
       return runBashEntry(hookCase, row.client, row.label, project)
     })
-    stepSync('理由に印を含む deny を返すことを確かめる', () => {
+    thenStepSync('理由に印を含む deny を返す', () => {
       expect(result.exitCode).toBe(0)
       assertDecision(result, 'deny', row.marker)
     })
@@ -177,16 +177,16 @@ describe('pre-tool-use-bash.sh の応答形式', () => {
   // allow は理由が残る。
   it.for(CLIENTS)('$clientName の入力で reviewer の作業場所へ clone するとき、理由つきで allow を返す', async (row) => {
     await explains(`Bash の PreToolUse フック（\`pre-tool-use-bash.sh\`）の応答のテストです。${row.clientName} の入力で、reviewer の作業場所へ \`git clone\` を実行しようとした場合に、\`allow\`（許可）の判定を理由つきで返すことを確認します。`)
-    const { hookCase, project, command } = stepSync('feat ブランチのプロジェクトを用意する', () => {
+    const { hookCase, project, command } = givenStepSync('feat ブランチのプロジェクトがある', () => {
       const hookCase = createHookCase()
       const project = setUpProject(hookCase)
       const command = 'git clone https://github.com/owner/repo.git .pecot/work/1229/reviewer/repo'
       return { hookCase, project, command }
     })
-    const result = stepSync('pre-tool-use-bash.sh を動かす', () => {
+    const result = whenStepSync('pre-tool-use-bash.sh を動かす', () => {
       return runBashEntry(hookCase, row.client, command, project)
     })
-    stepSync('理由つきで allow を返すことを確かめる', () => {
+    thenStepSync('理由つきで allow を返す', () => {
       expect(result.exitCode).toBe(0)
       assertDecision(result, 'allow', 'reviewer-clone-allow')
     })
@@ -196,16 +196,16 @@ describe('pre-tool-use-bash.sh の応答形式', () => {
   // リマインダーは、/tmp/... に当たる tmp-path-warner だけになる。
   it.for(CLIENTS)('$clientName の入力でリマインダーと gh pr merge が同時に当たるとき、判定を付けずにリマインダーだけを載せる', async (row) => {
     await explains(`Bash の PreToolUse フック（\`pre-tool-use-bash.sh\`）の応答のテストです。${row.clientName} の入力で、\`/tmp/\` を使う警告と \`gh pr merge\` が同時に当たる場合に、判定は付けず、警告だけを \`additionalContext\` に載せることを確認します。`)
-    const { hookCase, project, command } = stepSync('feat ブランチのプロジェクトを用意する', () => {
+    const { hookCase, project, command } = givenStepSync('feat ブランチのプロジェクトがある', () => {
       const hookCase = createHookCase()
       const project = setUpProject(hookCase)
       const command = 'git switch feat/other; gh pr merge 999999 --body-file /tmp/note-1229'
       return { hookCase, project, command }
     })
-    const result = stepSync('pre-tool-use-bash.sh を動かす', () => {
+    const result = whenStepSync('pre-tool-use-bash.sh を動かす', () => {
       return runBashEntry(hookCase, row.client, command, project)
     })
-    stepSync('判定を付けずにリマインダーだけを載せることを確かめる', () => {
+    thenStepSync('判定を付けずにリマインダーだけを載せる', () => {
       const output = assertHookOutput(result)
       assertReminders(output)
       expect(getPath(output, ['hookSpecificOutput', 'permissionDecision'])).toBeUndefined()
@@ -214,17 +214,17 @@ describe('pre-tool-use-bash.sh の応答形式', () => {
 
   it.for(CLIENTS)('$clientName の入力でリマインダーと deny が同時に当たるとき、deny を落とさず両方を載せる', async (row) => {
     await explains(`Bash の PreToolUse フック（\`pre-tool-use-bash.sh\`）の応答のテストです。${row.clientName} の入力で、\`/tmp/\` を使う警告と \`deny\`（拒否）の判定が同時に当たる場合に、判定を落とさず、警告も \`additionalContext\` に載せることを確認します。`)
-    const { hookCase, project, command } = stepSync('git-no-verify-check を有効にしたプロジェクトを用意する', () => {
+    const { hookCase, project, command } = givenStepSync('git-no-verify-check を有効にしたプロジェクトがある', () => {
       const hookCase = createHookCase()
       const project = setUpProject(hookCase)
       hooksConfig(hookCase).write({ 'git-no-verify-check': true })
       const command = 'git switch feat/other; git commit --no-verify -F /tmp/note-1229'
       return { hookCase, project, command }
     })
-    const result = stepSync('pre-tool-use-bash.sh を動かす', () => {
+    const result = whenStepSync('pre-tool-use-bash.sh を動かす', () => {
       return runBashEntry(hookCase, row.client, command, project)
     })
-    stepSync('deny を落とさず両方を載せることを確かめる', () => {
+    thenStepSync('deny を落とさず両方を載せる', () => {
       expect(result.exitCode).toBe(0)
       assertReminders(assertDecision(result, 'deny', 'git-no-verify-check'))
     })
@@ -232,15 +232,15 @@ describe('pre-tool-use-bash.sh の応答形式', () => {
 
   it.for(CLIENTS)('$clientName の入力で /tmp/ のパスを使うとき、Bash のエントリ経由でも警告を届ける', async (row) => {
     await explains(`Bash の PreToolUse フック（\`pre-tool-use-bash.sh\`）の応答のテストです。${row.clientName} の入力で、\`/tmp/\` のパスを使うコマンドを実行しようとした場合に、判定は付けず、警告を \`additionalContext\` に載せることを確認します。`)
-    const { hookCase, project } = stepSync('feat ブランチのプロジェクトを用意する', () => {
+    const { hookCase, project } = givenStepSync('feat ブランチのプロジェクトがある', () => {
       const hookCase = createHookCase()
       const project = setUpProject(hookCase)
       return { hookCase, project }
     })
-    const result = stepSync('pre-tool-use-bash.sh を動かす', () => {
+    const result = whenStepSync('pre-tool-use-bash.sh を動かす', () => {
       return runBashEntry(hookCase, row.client, 'cat /tmp/x-1229', project)
     })
-    stepSync('Bash のエントリ経由でも警告を届けることを確かめる', () => {
+    thenStepSync('Bash のエントリ経由でも警告を届ける', () => {
       const output = assertHookOutput(result)
       expect(getPath(output, ['hookSpecificOutput', 'hookEventName'])).toBe('PreToolUse')
       expect(getPath(output, ['hookSpecificOutput', 'additionalContext'])).toEqual(containing('/tmp/'))
@@ -250,15 +250,15 @@ describe('pre-tool-use-bash.sh の応答形式', () => {
 
   it.for(CLIENTS)('$clientName の入力で判定とリマインダーのどちらにも当たらないとき、何も出力しない', async (row) => {
     await explains(`Bash の PreToolUse フック（\`pre-tool-use-bash.sh\`）の応答のテストです。${row.clientName} の入力で、判定と警告のどちらにも当たらないコマンド（\`echo hi\`）を実行しようとした場合に、標準出力に何も出力しないことを確認します。`)
-    const { hookCase, project } = stepSync('feat ブランチのプロジェクトを用意する', () => {
+    const { hookCase, project } = givenStepSync('feat ブランチのプロジェクトがある', () => {
       const hookCase = createHookCase()
       const project = setUpProject(hookCase)
       return { hookCase, project }
     })
-    const result = stepSync('pre-tool-use-bash.sh を動かす', () => {
+    const result = whenStepSync('pre-tool-use-bash.sh を動かす', () => {
       return runBashEntry(hookCase, row.client, 'echo hi', project)
     })
-    stepSync('何も出力しないことを確かめる', () => {
+    thenStepSync('何も出力しない', () => {
       expect(result.exitCode).toBe(0)
       expect(result.stdout.trim()).toBe('')
     })

@@ -14,17 +14,15 @@ import { pluginRoot } from '../_helpers/paths.js'
 import { runHookEntry } from '../_helpers/run.js'
 import type { RunResult } from '../_helpers/run.js'
 import { explains } from '../../_helpers/explains.js'
-import { stepSync } from '../../_helpers/step.js'
+import { givenStepSync, thenStepSync, whenStepSync } from '../../_helpers/step.js'
 
 // CLAUDE_PROJECT_DIR を git リポに向け、スキルの実在確認に使う CLAUDE_PLUGIN_ROOT を設定する。
 function setUpProject(hookCase: HookCase): string {
-  return stepSync('スキルのプロジェクトを用意する', () => {
-    const repository = gitRepository(hookCase, 'skill-proj')
-    hookCase.setEnv('CLAUDE_PROJECT_DIR', repository)
-    // スキルの実在確認は CLAUDE_PLUGIN_ROOT/skills/<名前>/SKILL.md を見る。
-    hookCase.setEnv('CLAUDE_PLUGIN_ROOT', pluginRoot)
-    return repository
-  })
+  const repository = gitRepository(hookCase, 'skill-proj')
+  hookCase.setEnv('CLAUDE_PROJECT_DIR', repository)
+  // スキルの実在確認は CLAUDE_PLUGIN_ROOT/skills/<名前>/SKILL.md を見る。
+  hookCase.setEnv('CLAUDE_PLUGIN_ROOT', pluginRoot)
+  return repository
 }
 
 function runEntry(hookCase: HookCase, skill: string, cwd: string): RunResult {
@@ -48,13 +46,13 @@ describe('pre-tool-use-skill.sh', () => {
     { label: '名前空間付き', skill: 'pecot-w:w-help' },
   ])('自プラグインのスキル（$label）のとき、何も出力せず、.pecot を初期化する', async (row) => {
     await explains(`Copilot CLI の Skill 入力に対する、\`pre-tool-use-skill.sh\` のテストです。自プラグインのスキル（${row.label}）の場合に、標準出力に何も出力せず、\`.pecot\` ディレクトリを初期化することを確認します。`)
-    const hookCase = stepSync('フックの試験環境を用意する', () => createHookCase())
-    const project = setUpProject(hookCase)
-    stepSync('.pecot がまだ無いことを確かめる', () => {
+    const hookCase = givenStepSync('フックの試験環境がある', () => createHookCase())
+    const project = givenStepSync('スキルのプロジェクトがある', () => setUpProject(hookCase))
+    givenStepSync('.pecot がまだ無い', () => {
       expect(existsSync(path.join(project, '.pecot'))).toBe(false)
     })
-    const result = stepSync('Skill 入力を PreToolUse フックへ渡す', () => runEntry(hookCase, row.skill, project))
-    stepSync('出力が無く、.pecot ができたことを比べる', () => {
+    const result = whenStepSync('Skill 入力を PreToolUse フックへ渡す', () => runEntry(hookCase, row.skill, project))
+    thenStepSync('出力が無く、.pecot ができている', () => {
       expect(result.exitCode).toBe(0)
       expect(result.stdout).toBe('')
       expect(isDirectory(path.join(project, '.pecot'))).toBe(true)
@@ -73,10 +71,10 @@ describe('pre-tool-use-skill.sh', () => {
     { label: '空文字', skill: '' },
   ])('このプラグインのものでないスキル（$label）のとき、何も出力せず、.pecot も作らない', async (row) => {
     await explains(`Copilot CLI の Skill 入力に対する、\`pre-tool-use-skill.sh\` のテストです。このプラグインのものでないスキル（${row.label}）の場合に、標準出力に何も出力せず、\`.pecot\` ディレクトリを作成しないことを確認します。`)
-    const hookCase = stepSync('フックの試験環境を用意する', () => createHookCase())
-    const project = setUpProject(hookCase)
-    const result = stepSync('Skill 入力を PreToolUse フックへ渡す', () => runEntry(hookCase, row.skill, project))
-    stepSync('出力が無く、.pecot も無いことを比べる', () => {
+    const hookCase = givenStepSync('フックの試験環境がある', () => createHookCase())
+    const project = givenStepSync('スキルのプロジェクトがある', () => setUpProject(hookCase))
+    const result = whenStepSync('Skill 入力を PreToolUse フックへ渡す', () => runEntry(hookCase, row.skill, project))
+    thenStepSync('出力が無く、.pecot も無い', () => {
       expect(result.exitCode).toBe(0)
       expect(result.stdout).toBe('')
       expect(existsSync(path.join(project, '.pecot'))).toBe(false)

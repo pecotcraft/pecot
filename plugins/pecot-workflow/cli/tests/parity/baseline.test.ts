@@ -2,23 +2,25 @@ import { describe, expect, it } from 'vitest'
 
 import { compareStrings, readBaseline } from './baseline.js'
 import { explains } from '../_helpers/explains.js'
-import { stepSync } from '../_helpers/step.js'
+import { givenStepSync, thenStepSync, whenStepSync } from '../_helpers/step.js'
 
 describe('baseline.json', () => {
   it('キーが measuredAt / commit / cli / hooks だけで、各階層のキーも揃っている', async () => {
     await explains('ベースラインの記録（`baseline.json`）のキーのテストです。トップレベルのキーが `measuredAt`・`commit`・`cli`・`hooks` だけで、読み込み時に例外が発生しないことを確認します。')
     // 余分なキー・欠けたキー・型違いは readBaseline が TypeError で止める。
-    const baseline = stepSync('ベースラインを読む', () => readBaseline())
-    stepSync('キーを比べる', () => {
+    const expectedKeys = givenStepSync('トップレベルのキーが measuredAt・commit・cli・hooks になっている', () => ['cli', 'commit', 'hooks', 'measuredAt'])
+    const baseline = whenStepSync('ベースラインを読む', () => readBaseline())
+    thenStepSync('読み込みで例外が発生せず、キーが期待と一致する', () => {
       expect(() => readBaseline()).not.toThrow()
-      expect(Object.keys(baseline).toSorted(compareStrings)).toEqual(['cli', 'commit', 'hooks', 'measuredAt'])
+      expect(Object.keys(baseline).toSorted(compareStrings)).toEqual(expectedKeys)
     })
   })
 
   it('commit は 40 桁の SHA で、measuredAt は ISO 8601 の UTC', async () => {
     await explains('ベースラインに記録した `commit` と `measuredAt` の形式のテストです。`commit` が 40 桁の SHA で、`measuredAt` が ISO 8601 の UTC 形式であることを確認します。')
-    const baseline = stepSync('ベースラインを読む', () => readBaseline())
-    stepSync('commit と measuredAt の形を確かめる', () => {
+    const load = givenStepSync('ベースラインの記録を読む手続きがある', () => readBaseline)
+    const baseline = whenStepSync('ベースラインを読む', () => load())
+    thenStepSync('commit が 40 桁の SHA で、measuredAt が ISO 8601 の UTC になっている', () => {
       expect(baseline.commit).toMatch(/^[0-9a-f]{40}$/)
       expect(baseline.measuredAt).toMatch(/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}Z$/)
     })
@@ -26,8 +28,9 @@ describe('baseline.json', () => {
 
   it('行カバレッジは 0 超 100 以下で、hooks のテスト件数は正の整数', async () => {
     await explains('ベースラインに記録した行カバレッジと、hooks のテスト件数のテストです。行カバレッジが 0 より大きく 100 以下で、テスト件数が正の整数であることを確認します。')
-    const baseline = stepSync('ベースラインを読む', () => readBaseline())
-    stepSync('行カバレッジとテスト件数の範囲を確かめる', () => {
+    const load = givenStepSync('ベースラインの記録を読む手続きがある', () => readBaseline)
+    const baseline = whenStepSync('ベースラインを読む', () => load())
+    thenStepSync('行カバレッジが 0 超 100 以下で、テスト件数が正の整数になっている', () => {
       expect(baseline.cli.lineCoverage).toBeGreaterThan(0)
       expect(baseline.cli.lineCoverage).toBeLessThanOrEqual(100)
       expect(Number.isSafeInteger(baseline.hooks.testCount)).toBe(true)
@@ -37,8 +40,9 @@ describe('baseline.json', () => {
 
   it('hooks.scripts は hooks/ 配下の .sh で、重複なく昇順に並ぶ', async () => {
     await explains('ベースラインに記録した `hooks.scripts` のテストです。すべての要素が `hooks/` 配下の `.sh` のパスで、重複がなく昇順に並んでいることを確認します。')
-    const { scripts } = stepSync('ベースラインを読む', () => readBaseline().hooks)
-    stepSync('スクリプトのパスと並びを確かめる', () => {
+    const load = givenStepSync('ベースラインの記録を読む手続きがある', () => readBaseline)
+    const { scripts } = whenStepSync('ベースラインの hooks を読む', () => load().hooks)
+    thenStepSync('すべてが hooks/ 配下の .sh で、重複なく昇順に並ぶ', () => {
       expect(scripts.length).toBeGreaterThan(0)
       for (const script of scripts) expect(script).toMatch(/^hooks\/.+\.sh$/)
       expect(scripts).toEqual([...new Set(scripts)].toSorted(compareStrings))
