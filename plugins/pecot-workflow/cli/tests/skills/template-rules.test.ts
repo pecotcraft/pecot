@@ -8,7 +8,7 @@
 // 3. plan テンプレートの折りたたみのサマリの形と区分・Files の書き方・CUJ の規則が雛形にある
 // 4. PR テンプレートの Changes には、振る舞いの変化を書く
 //
-// 見出しの順（plan の 7 見出し）は src/infra/tests/template-store.test.ts が確かめる。
+// 見出しの順（plan の 8 見出し）は src/infra/tests/template-store.test.ts が確かめる。
 
 import { globSync } from 'node:fs'
 
@@ -25,7 +25,7 @@ import {
   validateSections,
 } from '@pecot/workflow-core/domain/sections.js'
 import { explains } from '../_helpers/explains.js'
-import { stepSync } from '../_helpers/step.js'
+import { givenStepSync, stepSync, thenStepSync, whenStepSync } from '../_helpers/step.js'
 import { compareStrings } from '../parity/baseline.js'
 import { pluginRoot, readPluginFile } from './_helpers/documents.js'
 
@@ -130,7 +130,7 @@ describe('plan テンプレート', () => {
     })
   })
 
-  it.each(['### Approach', '### Files', '### Notes', '### E2E'])('%s の節は、要約を外に置き、末尾に <details> を 1 つ置く', async (heading) => {
+  it.each(['### Scenarios', '### Approach', '### Files', '### Notes', '### Verification'])('%s の節は、要約を外に置き、末尾に <details> を 1 つ置く', async (heading) => {
     await explains(`plan テンプレートの \`${heading}\` の節のテストです。節の先頭が \`<details>\` ではなく、\`<details>\` が 1 つだけあり、節の末尾が \`</details>\` であることを確認します。`)
     const lines = stepSync('plan テンプレートの節を読む', () => planSection(heading))
     stepSync('先頭が <details> でなく、<details> が 1 つで、末尾が </details> であることを確かめる', () => {
@@ -201,26 +201,34 @@ describe('plan テンプレート', () => {
     })
   })
 
-  it('E2E の詳細は、「CUJ 1」の行の下に 誰が・起点・流す先・テスト手順・合格基準 をこの順に並べる', async () => {
-    await explains('plan テンプレートの E2E の節のテストです。「CUJ 1」の行の下に、誰が・起点・流す先・テスト手順・合格基準の項目が、この順に並んでいることを確認します。')
-    const lines = stepSync('plan テンプレートの E2E の節を読む', () => planSection('### E2E'))
-    const start = lines.indexOf('CUJ 1')
-    const labels = ['- 誰が — ', '- 起点 — ', '- 流す先 — ', '- テスト手順', '- 合格基準 — ']
-    const found = stepSync('「CUJ 1」の行の下の項目の位置を調べる', () => labels.map(label => ({ label, at: lines.slice(start).findIndex(line => line.startsWith(label)) })))
-    stepSync('5 つの項目がそろい、この順に並ぶことを確かめる', () => {
-      expect(start).toBeGreaterThanOrEqual(0)
-      expect(found.filter(({ at }) => at === -1).map(({ label }) => label)).toEqual([])
-      expect(found.toSorted((a, b) => a.at - b.at).map(({ label }) => label)).toEqual(labels)
+  it('計画のテンプレートに、Scenarios と Verification の節がある', async () => {
+    await explains('plan テンプレートの節の並びのテストです。本文の見出しで Context の直後が Scenarios、PECOT-Workflow の下が Verification で、E2E が無いことを確認します。Files の作業単位の表の先頭の行が、シナリオのテストの作成であることも確認します。')
+    const text = givenStepSync('配布する comment/plan.md がある', () => body(PLAN_TEMPLATE))
+    const { headings, firstRow } = whenStepSync('テンプレートの本文の見出しと、Files の作業単位の表を読む', () => {
+      const files = planSection('### Files')
+      return {
+        headings: text.split('\n').filter(line => /^#{2,3} /u.test(line)),
+        firstRow: files[files.indexOf('|---|---|---|') + 1] ?? '',
+      }
+    })
+    thenStepSync('Context の直後が Scenarios で、PECOT-Workflow の下が Verification で、E2E が無い', () => {
+      expect(headings[headings.indexOf('### Context') + 1]).toBe('### Scenarios')
+      expect(headings[headings.indexOf('## PECOT-Workflow') + 1]).toBe('### Verification')
+      expect(headings).not.toContain('### E2E')
+    })
+    thenStepSync('作業単位の表の先頭の行が、シナリオのテストの作成になっている', () => {
+      expect(firstRow).toContain('シナリオのテスト')
+      expect(firstRow).toContain('実装の前に commit する')
     })
   })
 
-  it('例の CUJ は、どれも流す先を「手元」と書く', async () => {
-    await explains('plan テンプレートの「例:」のテストです。例に書かれたすべての CUJ で、流す先が「手元」と記載されていることを確認します。')
+  it('例の CUJ のシナリオは、どれも流す先を「手元」と書く', async () => {
+    await explains('plan テンプレートの「例:」のテストです。例の Scenarios にある CUJ のシナリオのすべてで、Given に流す先が「手元」と記載されていることを確認します。')
     const text = stepSync('plan テンプレートの「例:」を読む', () => example(PLAN_TEMPLATE))
-    const cujCount = stepSync('例の CUJ の数を数える', () => text.match(/^CUJ \d+$/gmu)?.length ?? 0)
-    stepSync('CUJ があり、どれも流す先が「手元」であることを確かめる', () => {
+    const cujCount = stepSync('例の CUJ のシナリオの数を数える', () => text.match(/^シナリオ \d+（CUJ）/gmu)?.length ?? 0)
+    stepSync('CUJ のシナリオがあり、どれも流す先が「手元」であることを確かめる', () => {
       expect(cujCount).toBeGreaterThan(0)
-      expect(text.match(/^- 流す先 — 手元$/gmu)?.length ?? 0).toBe(cujCount)
+      expect(text.match(/^ {4}And 流す先は手元である$/gmu)?.length ?? 0).toBe(cujCount)
     })
   })
 })
@@ -250,6 +258,22 @@ describe.each(['cli/templates/issue/task.md', 'cli/templates/issue/bug.md'])('%s
 })
 
 describe('pr/create テンプレート', () => {
+  it('PR のテンプレートの Verified に、シナリオごとの記録の欄がある', async () => {
+    await explains('`pr/create` テンプレートの「例:」の Verified のテストです。シナリオの節に、テスト・失敗の記録・パスの記録の 3 項目がこの順に並んでいることを確認します。')
+    const text = givenStepSync('配布する pr/create.md がある', () => example(PR_CREATE_TEMPLATE))
+    const labels = ['- テスト — ', '- 失敗の記録 — ', '- パスの記録 — ']
+    const found = whenStepSync('テンプレートの「例:」の Verified を読む', () => {
+      const verified = (text.split('\n## Verified\n', 2)[1] ?? '').split(/\n## /u, 1)[0] ?? ''
+      const scenario = (verified.split(/^### シナリオ \d+ — /mu, 2)[1] ?? '').split(/^### /mu, 1)[0] ?? ''
+      const lines = scenario.split('\n')
+      return labels.map(label => ({ label, at: lines.findIndex(line => line.startsWith(label)) }))
+    })
+    thenStepSync('シナリオの節に、テスト・失敗の記録・パスの記録の 3 項目がこの順に並んでいる', () => {
+      expect(found.filter(({ at }) => at === -1).map(({ label }) => label)).toEqual([])
+      expect(found.toSorted((a, b) => a.at - b.at).map(({ label }) => label)).toEqual(labels)
+    })
+  })
+
   it('Changes に振る舞いの変化を書くことと、Closes # に入れる番号を書く', async () => {
     await explains('`pr/create` テンプレートの「書き方」のテストです。Changes には振る舞いの変化を書くことと、`Closes #` には sub-issue の番号だけを入れることが記載されていることを確認します。')
     const rules = stepSync('pr/create テンプレートの「書き方」を読む', () => writingRules(PR_CREATE_TEMPLATE))

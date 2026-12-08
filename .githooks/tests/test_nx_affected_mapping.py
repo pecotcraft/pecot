@@ -1419,6 +1419,17 @@ def test_graph_lanes_read_every_workspace_package_json(
                     "workflow-core:lint",
                 },
             ),
+            # シナリオの書式の規則は、interface-spec の lint と、これを読む 3 つの lint に届く。
+            (
+                "libs/interface-spec/src/eslint/scenario-steps.ts",
+                {
+                    "pecot-coordinator:lint",
+                    "interface-spec:lint",
+                    "interface-spec:lint-defs",
+                    "pecot-tools:lint",
+                    "workflow-core:lint",
+                },
+            ),
             (
                 "plugins/pecot-workflow/skills/w-help/references/commands.md",
                 {"interface-spec:lint-defs"},

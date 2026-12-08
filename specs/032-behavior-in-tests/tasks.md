@@ -116,13 +116,14 @@
 
 **Independent Test**: Phase 2 と同じ比較で、3 つの project の対象のレーンの差が 0 件になる
 
-- [ ] T036 [US1] 3 つの project の対象のレーンを実行し、書き直しの前の JUnit の結果を保存する
-- [ ] T037 [P] [US1] pecot-visual の bats のテストを書き直す
-- [ ] T038 [P] [US1] `plugins/pecot-tools/cli/` の vitest と bats のテストを書き直す
-- [ ] T039 [P] [US1] `plugins/pecot-coordinator/tests/` のテストを書き直す
-- [ ] T040 [US1] `plugins/pecot-tools/cli/eslint.config.js` と `plugins/pecot-coordinator/eslint.config.js` で `test-scenario/steps` を有効にし、
-      `check-bats-scenarios.py` と `step-gate.mjs` の対象の一覧に 3 つの project を追加する
-- [ ] T041 [US1] 書き直しの後の JUnit の結果を前と比較し、差が 0 件であることとカバレッジの値を PR の Verified に記載する
+- [x] T036 [US1] 3 つの project の対象のレーンを実行し、書き直しの前の Allure の結果を保存する
+- [x] T037 [P] [US1] pecot-visual の bats のテストを書き直す
+- [x] T038 [P] [US1] `plugins/pecot-tools/cli/` の vitest と bats のテストを書き直す
+- [x] T039 [P] [US1] `plugins/pecot-coordinator/tests/` のテストを書き直す
+- [x] T040 [US1] `plugins/pecot-tools/cli/eslint.config.js` と `plugins/pecot-coordinator/eslint.config.js` で `test-scenario/steps` を有効にし、
+      `check-bats-scenarios.py` の対象の一覧に pecot-visual と pecot-tools を、`step-gate.mjs` の対象の一覧に pecot-tools と pecot-coordinator を追加する。
+      pecot-visual の bats のレーンは `step-gate.sh` を呼び出さないので、`step-gate.mjs` の pecot-visual は T034 で追加する
+- [x] T041 [US1] 書き直しの後の Allure の結果を前と比較し、差が 0 件であることとカバレッジの値を PR の Verified に記載する
 
 ---
 
@@ -164,25 +165,25 @@
 
 ### テスト
 
-- [ ] T054 [P] [US2] w-active と w-quick の SKILL.md に、発見の Step が調査の後・計画のドラフトの前にあることと、シナリオの合意のカードの手順があることを確かめるテストを `plugins/pecot-workflow/cli/tests/skills/` に追加する
-- [ ] T055 [P] [US2] 計画のテンプレートが `### Context` の直後に `### Scenarios` を持ち、`## PECOT-Workflow` の下が `### Verification` で `### E2E` が無く、`### Files` の作業単位の表の先頭がテストの作成であることを確かめるテストを、テンプレートの今のテストと同じ場所に追加する
-- [ ] T056 [P] [US3] PR のテンプレートの Verified に、テストの失敗の記録とパスの記録の欄があることを確かめるテストを、テンプレートの今のテストと同じ場所に追加する
+- [x] T054 [P] [US2] w-active と w-quick の SKILL.md に、発見の Step が調査の後・計画のドラフトの前にあることと、シナリオの合意のカードの手順があることを確かめるテストを `plugins/pecot-workflow/cli/tests/skills/` に追加する
+- [x] T055 [P] [US2] 計画のテンプレートが `### Context` の直後に `### Scenarios` を持ち、`## PECOT-Workflow` の下が `### Verification` で `### E2E` が無く、`### Files` の作業単位の表の先頭がテストの作成であることを確かめるテストを、テンプレートの今のテストと同じ場所に追加する
+- [x] T056 [P] [US3] PR のテンプレートの Verified に、テストの失敗の記録とパスの記録の欄があることを確かめるテストを、テンプレートの今のテストと同じ場所に追加する
 
 ### 実装
 
-- [ ] T057 [US2] `plugins/pecot-workflow/skills/w-help/references/plan-clarify.md` に発見の手順を追加する。
+- [x] T057 [US2] `plugins/pecot-workflow/skills/w-help/references/plan-clarify.md` に発見の手順を追加する。
       シナリオの案の形（Gherkin の記法の Scenario と Given・When・Then、正常の例と境界か失敗の例を 1 つ以上ずつ）、合意のカードの出し方、振る舞いを変更しない Issue で発見を省く条件と、シナリオごとのテストの選び方（[data-model.md](data-model.md) の同じ節）を記載する
-- [ ] T058 [US2] `plugins/pecot-workflow/skills/w-active/SKILL.md` と `plugins/pecot-workflow/skills/w-quick/SKILL.md` に、調査の後に発見の Step を追加する。詳細は T057 の references へのリンクにする。
+- [x] T058 [US2] `plugins/pecot-workflow/skills/w-active/SKILL.md` と `plugins/pecot-workflow/skills/w-quick/SKILL.md` に、調査の後に発見の Step を追加する。詳細は T057 の references へのリンクにする。
       スキルの書き方は `skill-writing` スキルに従う
-- [ ] T059 [US3] 同じ 2 つの SKILL.md の実装の Step に、テストを最初に commit し、失敗の出力を保存する手順と、実装の後にパスの出力を保存する手順を追加する
-- [ ] T060 [US2] `plugins/pecot-workflow/cli/templates/comment/plan.md` を、[contracts/distributed-templates.md](contracts/distributed-templates.md) の「計画のテンプレート」のとおりに変更する。
+- [x] T059 [US3] 同じ 2 つの SKILL.md の実装の Step に、テストを最初に commit し、失敗の出力を保存する手順と、実装の後にパスの出力を保存する手順を追加する
+- [x] T060 [US2] `plugins/pecot-workflow/cli/templates/comment/plan.md` を、[contracts/distributed-templates.md](contracts/distributed-templates.md) の「計画のテンプレート」のとおりに変更する。
       要約・Scenarios・Approach・Files・Verification の変更と、書き方のコメントの例の書き直しを含める。`plugins/pecot-workflow/skills/w-help/references/plan-clarify.md` の見出しの名前（E2E）も直す
-- [ ] T061 [US3] `plugins/pecot-workflow/cli/templates/pr/create.md` の Verified に、シナリオごとの節（テスト・失敗の記録・パスの記録）を追加し、今の「CUJ n」の節をシナリオの節にまとめる
-- [ ] T062 [US2] `plugins/pecot-workflow/skills/w-help/references/cuj-run.md` を、計画の Scenarios の CUJ を、利用者のリポのテストの道具で起点から実行する形に変更する。このリポの `test-cuj` の仕組みは前提にしない（FR-034）。プラグインの写し方と evidence の残し方の節は残す
-- [ ] T063 [US2] w-plan-reviewer のエージェントの観点に、次の 4 つを追加する。計画の Scenarios の節が合意したシナリオと一致し、シナリオごとに自動テスト（層）か eval かとテストのファイルがあること。Approach が、どの変更でどのシナリオをパスさせるかを書いていること。
+- [x] T061 [US3] `plugins/pecot-workflow/cli/templates/pr/create.md` の Verified に、シナリオごとの節（テスト・失敗の記録・パスの記録）を追加し、今の「CUJ n」の節をシナリオの節にまとめる
+- [x] T062 [US2] `plugins/pecot-workflow/skills/w-help/references/cuj-run.md` を、計画の Scenarios の CUJ を、利用者のリポのテストの道具で起点から実行する形に変更する。このリポの `test-cuj` の仕組みは前提にしない（FR-034）。プラグインの写し方と evidence の残し方の節は残す
+- [x] T063 [US2] w-plan-reviewer のエージェントの観点に、次の 4 つを追加する。計画の Scenarios の節が合意したシナリオと一致し、シナリオごとに自動テスト（層）か eval かとテストのファイルがあること。Approach が、どの変更でどのシナリオをパスさせるかを書いていること。
       Verification がテストの commit・実装・パスの確認の順になっていること。あわせて、CUJ の Scenario の Given に誰が・流す先が、When に起点が、Then に観測結果があること（FR-017）
-- [ ] T064 [US2] pecot-workflow の version plan を `.nx/version-plans/` に追加する。計画と PR のテンプレートの節の変更を、利用者向けの変更点として記載する
-- [ ] T065 [US2] [quickstart.md](quickstart.md) の「3. 発見とテストファースト」を sandbox で実行し、結果を PR の Verified に記載する
+- [x] T064 [US2] pecot-workflow の version plan を `.nx/version-plans/` に追加する。計画と PR のテンプレートの節の変更を、利用者向けの変更点として記載する
+- [x] T065 [US2] [quickstart.md](quickstart.md) の「3. 発見とテストファースト」を sandbox で実行し、結果を PR の Verified に記載する
 
 ---
 

@@ -1,1 +1,1 @@
-export { step, stepSync, givenStepSync, whenStepSync, thenStepSync } from '../../../../../libs/interface-spec/src/vitest/step.js'
+export { givenStep, givenStepSync, step, stepSync, thenStep, thenStepSync, whenStep, whenStepSync } from '../../../../../libs/interface-spec/src/vitest/step.js'

@@ -11,6 +11,7 @@ import security from 'eslint-plugin-security'
 import vitest from '@vitest/eslint-plugin'
 import stylistic from '@stylistic/eslint-plugin'
 import { describeTitleConfig } from '../../libs/interface-spec/src/eslint/describe-title.ts'
+import { scenarioStepsConfig } from '../../libs/interface-spec/src/eslint/scenario-steps.ts'
 import { tableKeyConfig } from '../../libs/interface-spec/src/eslint/table-key.ts'
 import { testDescriptionConfig } from '../../libs/interface-spec/src/eslint/test-description.ts'
 
@@ -90,6 +91,8 @@ export default defineConfig(
   // 表の題の $キー が、キーとして読める形かを確かめる。規則は libs/interface-spec/src/eslint/table-key.ts にある。
   tableKeyConfig(['**/*.test.ts']),
   testDescriptionConfig(['**/*.test.ts']),
+  // it・test の本体が Given・When・Then の step を持つかを確かめる。規則は libs/interface-spec/src/eslint/scenario-steps.ts にある。
+  scenarioStepsConfig(['**/*.test.ts']),
   {
     files: ['**/*.js', '**/*.mjs', '**/*.cjs'],
     ...tsConfigs.disableTypeChecked,
