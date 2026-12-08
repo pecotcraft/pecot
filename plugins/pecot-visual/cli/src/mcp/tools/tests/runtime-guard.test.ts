@@ -1,5 +1,5 @@
 // 実行時依存 (永続層) の実行時ガード (src/mcp/tools/_shared.ts の ensureRuntimeDependencies) の単体テスト。
-// 単体配布ルートは `runtime_setup` を呼ぶまで依存を解決できない（@slidev/types 経由で monaco-editor / mermaid が乗り、起動が接続タイムアウトを超える）。
+// 単体配布ルートは `runtime_setup` を呼ぶまで依存を解決できない。@slidev/types 経由で monaco-editor / mermaid が乗り、起動が接続タイムアウトを超えるため。
 // そのとき slide_convert が例外で止まらず、`runtime_setup` を案内する ToolResult で返ることを固定する。
 
 // SDK の CallToolResult は mutable メンバを持つ。
@@ -94,7 +94,7 @@ describe('ensureRuntimeDependencies', () => {
     const dependencies = givenStepSync('取得先を特定できない偽の依存を用意してある', () => fakeRuntimeDependencies(false, () => undefined))
     const result = whenStepSync('取得先が特定できない状態で ensureRuntimeDependencies を呼ぶ', () => ensureRuntimeDependencies('slide_convert', dependencies))
 
-    thenStepSync('expectedAt がプレースホルダである', () => {
+    thenStepSync('expectedAt がプレースホルダになる', () => {
       expect(result?.data['expectedAt']).toBe(RUNTIME_ROOT_PLACEHOLDER)
     })
   })
@@ -108,7 +108,7 @@ function buildFailingDependencies(): never {
 }
 
 describe('slide_create / slide_sync / slide_dev への接続', () => {
-  // 4 ツールとも依存ルートの実体が要る（create / sync は node_modules symlink、convert は pipeline の実行時解決、dev は @slidev/cli の bin）。
+  // 4 ツールとも依存ルートの実体が要る。create / sync は node_modules symlink、convert は pipeline の実行時解決、dev は @slidev/cli の bin を使う。
   // 同じ「未取得」でも、kind と event がツールごとに別物となる。
 
   it('slide_create は生成を始めず ToolResult 契約で返す', async (context) => {
@@ -121,7 +121,7 @@ describe('slide_create / slide_sync / slide_dev への接続', () => {
 
     const result = await whenStep('まだ無い talk-dir を指定して slide_create を呼ぶ', async () => withOutputCheck(tool).handler({ project_dir: projectDirectory, theme: THEME_SPEC, force: false }, CALL))
 
-    thenStepSync('エラーの結果が runtime-dependencies-not-installed の種類と unavailable の event を持ち、文に runtime_setup ツールの呼び出しが案内されている', () => {
+    thenStepSync('エラーの結果が runtime-dependencies-not-installed と unavailable の event を持ち、文に runtime_setup の呼び出しが案内される', () => {
       expect(result.isError).toBe(true)
       expect(structuredOf(result)['kind']).toBe('runtime-dependencies-not-installed')
       expect(dataOf(result)['event']).toBe('runtime-dependencies.unavailable')
@@ -142,7 +142,7 @@ describe('slide_create / slide_sync / slide_dev への接続', () => {
 
     const result = await whenStep('最小のデッキで slide_sync を呼ぶ', async () => withOutputCheck(tool).handler({ dir: talk, node_modules_only: false }, CALL))
 
-    thenStepSync('エラーの結果が runtime-dependencies-not-installed の種類と unavailable の event を持ち、文に runtime_setup ツールの呼び出しが案内されている', () => {
+    thenStepSync('エラーの結果が runtime-dependencies-not-installed と unavailable の event を持ち、文に runtime_setup の呼び出しが案内される', () => {
       expect(result.isError).toBe(true)
       expect(structuredOf(result)['kind']).toBe('runtime-dependencies-not-installed')
       expect(dataOf(result)['event']).toBe('runtime-dependencies.unavailable')
@@ -161,7 +161,7 @@ describe('slide_create / slide_sync / slide_dev への接続', () => {
 
     const result = await whenStep('slide_dev を呼ぶ', async () => withOutputCheck(tool).handler({ dir: path.join(CLI_ROOT, 'tests', 'fixtures'), stop: false }, CALL))
 
-    thenStepSync('エラーの結果が runtime-dependencies-not-installed の種類と unavailable の event を持ち、文に runtime_setup ツールの呼び出しが案内されている', () => {
+    thenStepSync('エラーの結果が runtime-dependencies-not-installed と unavailable の event を持ち、文に runtime_setup の呼び出しが案内される', () => {
       expect(result.isError).toBe(true)
       expect(structuredOf(result)['kind']).toBe('runtime-dependencies-not-installed')
       expect(dataOf(result)['event']).toBe('runtime-dependencies.unavailable')
@@ -195,7 +195,7 @@ describe('slide_create / slide_sync / slide_dev への接続', () => {
     })
 
     const normalized = new Set<string>()
-    thenStepSync('各ツールのエラーが runtime-dependencies-not-installed の種類で、文にツール名を含み、名前以外は同じ文言である', () => {
+    thenStepSync('各ツールのエラーが runtime-dependencies-not-installed の種類で、文にツール名を含み、名前以外は同じ文言になる', () => {
       for (const { name, result } of results) {
         expect(result.isError).toBe(true)
         expect(structuredOf(result)['kind']).toBe('runtime-dependencies-not-installed')
@@ -204,7 +204,7 @@ describe('slide_create / slide_sync / slide_dev への接続', () => {
         normalized.add(message.replaceAll(name, '<tool>'))
       }
     })
-    thenStepSync('ツール名を伏せた文言が 1 種類である', () => {
+    thenStepSync('ツール名を伏せた文言が 1 種類になる', () => {
       expect(normalized.size, 'ツール名を伏せると 4 件とも同じ文言').toBe(1)
     })
   })

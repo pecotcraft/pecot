@@ -17,7 +17,7 @@ describe('buildSlideUrl', () => {
 
   it('history ルータの場合は、clicks をクエリに含めた URL を作成する', async () => {
     await explains('スライドの URL を作成する `buildSlideUrl` のテストです。`hash: false` で `clicks: 2` を指定した場合に、`?clicks=2` が付いた URL を返すことを確認します。')
-    const baseUrl = givenStepSync('ベース URL とスライド番号 5 と clicks 2 がある', () => 'http://localhost:3002')
+    const baseUrl = givenStepSync('ベース URL・スライド番号 5・clicks 2 がある', () => 'http://localhost:3002')
     const actual = whenStepSync('clicks 付きの history ルータの URL を作る', () => buildSlideUrl(baseUrl, 5, { hash: false, clicks: 2 }))
     thenStepSync('clicks をクエリに含めた URL が返る', () => {
       expect(actual).toBe('http://localhost:3002/5?clicks=2')
@@ -35,7 +35,7 @@ describe('buildSlideUrl', () => {
 
   it('hash ルータの場合は、clicks をフラグメント内のクエリに含めた URL を作成する', async () => {
     await explains('スライドの URL を作成する `buildSlideUrl` のテストです。`hash: true` で `clicks: 1` を指定した場合に、`#/4?clicks=1` の形の URL を返すことを確認します。')
-    const baseUrl = givenStepSync('ベース URL とスライド番号 4 と clicks 1 がある', () => 'http://localhost:3002')
+    const baseUrl = givenStepSync('ベース URL・スライド番号 4・clicks 1 がある', () => 'http://localhost:3002')
     const actual = whenStepSync('clicks 付きの hash ルータの URL を作る', () => buildSlideUrl(baseUrl, 4, { hash: true, clicks: 1 }))
     thenStepSync('フラグメント内のクエリに clicks を含めた URL が返る', () => {
       expect(actual).toBe('http://localhost:3002/#/4?clicks=1')
@@ -44,7 +44,7 @@ describe('buildSlideUrl', () => {
 
   it('clicks が 0 の場合も、クエリに含める（省略するのは clicks を指定しない場合だけ）', async () => {
     await explains('スライドの URL を作成する `buildSlideUrl` のテストです。`clicks: 0` を指定した場合に、`?clicks=0` が省略されずに URL へ含まれることを確認します。')
-    const baseUrl = givenStepSync('ベース URL とスライド番号 4 と clicks 0 がある', () => 'http://localhost:3002')
+    const baseUrl = givenStepSync('ベース URL・スライド番号 4・clicks 0 がある', () => 'http://localhost:3002')
     const actual = whenStepSync('clicks が 0 の hash ルータの URL を作る', () => buildSlideUrl(baseUrl, 4, { hash: true, clicks: 0 }))
     thenStepSync('clicks=0 が省略されない URL が返る', () => {
       expect(actual).toBe('http://localhost:3002/#/4?clicks=0')
@@ -56,7 +56,7 @@ describe('buildSlideUrl', () => {
     const baseUrl = givenStepSync('末尾にスラッシュのあるベース URL とスライド番号 5 がある', () => 'http://localhost:3002/')
     const actual0 = whenStepSync('hash ルータの URL を作る', () => buildSlideUrl(baseUrl, 5, { hash: true }))
     const actual1 = whenStepSync('history ルータの URL を作る', () => buildSlideUrl(baseUrl, 5, { hash: false }))
-    thenStepSync('どちらも、スラッシュが重ならない URL が返る', () => {
+    thenStepSync('どちらも、スラッシュの重ならない URL が返る', () => {
       expect(actual0).toBe('http://localhost:3002/#/5')
       expect(actual1).toBe('http://localhost:3002/5')
     })
@@ -92,7 +92,7 @@ describe('parseSlideUrl', () => {
 
   it('クエリに clicks=N がある URL は、N を clickStep として解析する', async () => {
     await explains('スライドの URL を解析する `parseSlideUrl` のテストです。`/5?clicks=3` を渡した場合に、`slideNumber` が 5 で、`clickStep` が 3 になることを確認します。')
-    const url = givenStepSync('クエリに clicks=3 がある URL がある', () => 'http://localhost:3002/5?clicks=3')
+    const url = givenStepSync('クエリに clicks=3 を持つ URL がある', () => 'http://localhost:3002/5?clicks=3')
     const actual = whenStepSync('clicks=3 付きの URL を解析する', () => parseSlideUrl(url))
     thenStepSync('スライド番号が 5 で、clickStep が 3 になる', () => {
       expect(actual).toStrictEqual({
@@ -105,7 +105,7 @@ describe('parseSlideUrl', () => {
 
   it('パスが数値でない URL は、スライド番号 1 として解析する', async () => {
     await explains('スライドの URL を解析する `parseSlideUrl` のテストです。`/foo` のように数値でないパスを渡した場合に、`slideNumber` が 1 になることを確認します。')
-    const url = givenStepSync('パスが数値でない URL がある', () => 'http://localhost:3002/foo')
+    const url = givenStepSync('パスに数値以外を含む URL がある', () => 'http://localhost:3002/foo')
     const result = whenStepSync('数値でないパスの URL を解析する', () => parseSlideUrl(url))
     thenStepSync('スライド番号が 1 になる', () => {
       expect(result.slideNumber).toBe(1)
@@ -224,7 +224,7 @@ describe('buildPrintUrl', () => {
     await explains('印刷用の URL を作成する `buildPrintUrl` のテストです。`hash: false` の場合に、`/print?print=clicks` が返り、`range` が含まれないことを確認します。')
     const baseUrl = givenStepSync('ベース URL がある', () => 'http://localhost:3002')
     const actual = whenStepSync('history ルータの印刷用 URL を作る', () => buildPrintUrl(baseUrl, { hash: false }))
-    thenStepSync('/print に print=clicks が付き、range が付かない URL が返る', () => {
+    thenStepSync('/print に print=clicks が付き、range は付かない URL を返す', () => {
       expect(actual).toBe('http://localhost:3002/print?print=clicks')
     })
   })
@@ -243,7 +243,7 @@ describe('buildPrintUrl', () => {
     const baseUrls = givenStepSync('末尾にスラッシュのあるベース URL が 2 つある', () => ({ single: 'http://localhost:3002/', double: 'http://localhost:3002//' }))
     const actual0 = whenStepSync('history ルータの印刷用 URL を作る', () => buildPrintUrl(baseUrls.single, { hash: false }))
     const actual1 = whenStepSync('hash ルータの印刷用 URL を作る', () => buildPrintUrl(baseUrls.double, { hash: true }))
-    thenStepSync('どちらも、スラッシュが重ならない印刷用 URL が返る', () => {
+    thenStepSync('どちらも、スラッシュの重ならない印刷用 URL が返る', () => {
       expect(actual0).toBe('http://localhost:3002/print?print=clicks')
       expect(actual1).toBe('http://localhost:3002/?print=clicks#/print')
     })

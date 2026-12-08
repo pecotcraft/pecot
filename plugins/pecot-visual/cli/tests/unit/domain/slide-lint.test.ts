@@ -72,7 +72,7 @@ function dependencies(
 describe('runSlideLint 集計', () => {
   it('違反がなければ、outcome を clean にして、lint した件数を返す', async () => {
     await explains('スライドを lint する `runSlideLint` のテストです。eslint の結果が、2 つのファイルでどちらもエラーと警告が 0 件の場合に、`outcome` が `clean` になり、`lintedFileCount` が 2、違反の一覧が空になることを確認します。')
-    const stdout = givenStepSync('eslint の結果が、2 つのファイルでどちらもエラーと警告が 0 件である', () => JSON.stringify([
+    const stdout = givenStepSync('eslint の結果として、2 つのファイルのどちらもエラー 0 件・警告 0 件の JSON がある', () => JSON.stringify([
       { filePath: `${TALK_DIR}/pages/cover.md`, errorCount: 0, warningCount: 0, messages: [] },
       { filePath: `${TALK_DIR}/slides.md`, errorCount: 0, warningCount: 0, messages: [] },
     ]))
@@ -127,7 +127,7 @@ describe('runSlideLint 集計', () => {
 
   it('eslint の結果に件数の項目がなければ、0 件で違反なしとして扱う', async () => {
     await explains('スライドを lint する `runSlideLint` のテストです。eslint の結果が `[{}]` のように件数の項目を持たない場合に、`lintedFileCount` が 1、エラーと警告が 0 件、`outcome` が `clean` になることを確認します。')
-    const stdout = givenStepSync('eslint の結果が、件数の項目を持たない [{}] である', () => '[{}]')
+    const stdout = givenStepSync('eslint の結果として、件数の項目を持たない [{}] がある', () => '[{}]')
     const summary = await whenStep('lint を集計する', async () => await runSlideLint({ directory: TALK_DIR }, dependencies(spawnResult({ stdout }))))
 
     thenStepSync('lint した件数が 1、エラーと警告が 0 件で、outcome が clean になる', () => {
@@ -140,7 +140,7 @@ describe('runSlideLint 集計', () => {
 
   it('lint の対象のファイルが 0 件なら、違反が 0 件の場合と区別して、outcome を no-target にする', async () => {
     await explains('スライドを lint する `runSlideLint` のテストです。eslint の結果が空の配列の場合に、`outcome` が `no-target` になり、`lintedFileCount` とエラーの件数が 0 になることを確認します。')
-    const stdout = givenStepSync('eslint の結果が空の配列である', () => '[]')
+    const stdout = givenStepSync('eslint の結果として空の配列がある', () => '[]')
     const summary = await whenStep('lint を集計する', async () => await runSlideLint({ directory: TALK_DIR }, dependencies(spawnResult({ stdout }))))
 
     thenStepSync('outcome が no-target で、lint した件数とエラーの件数が 0 になる', () => {
@@ -163,7 +163,7 @@ describe('runSlideLint 集計', () => {
     }))
     const summary = await whenStep('lint を集計する', async () => await runSlideLint({ directory: TALK_DIR }, dependencies(spawnResult({ stdout }), fs)))
 
-    thenStepSync('結果の skippedSymlinkDirectories に載り、outcome は clean のままである', () => {
+    thenStepSync('結果の skippedSymlinkDirectories に載り、outcome は clean のままになる', () => {
       expect(summary.skippedSymlinkDirectories).toStrictEqual(['pages/sub'])
       expect(summary.outcome).toBe('clean')
     })
@@ -214,13 +214,13 @@ describe('runSlideLint 集計', () => {
 describe('runSlideLint の eslint 実行失敗の分岐', () => {
   it('eslint が時間切れになった場合は、終了コードが null でも、時間切れの例外を発生させる', async () => {
     await explains('スライドを lint する `runSlideLint` のテストです。`timedOut` が `true` で終了コードが `null` の場合に、`SlideLintRuntimeError` が発生することを確認します。')
-    const result = givenStepSync('eslint が時間切れになり、終了コードが null で、標準エラーが空である', () => {
+    const result = givenStepSync('eslint が時間切れになり、終了コードが null、標準エラーが空の結果がある', () => {
       // eslint-disable-next-line unicorn/no-null -- SIGTERM 終了時の SpawnResult 契約
       return spawnResult({ exitCode: null, timedOut: true, stderr: '' })
     })
     const error = await whenStep('lint を実行する', async () => rejectionOf(runSlideLint({ directory: TALK_DIR }, dependencies(result))))
 
-    thenStepSync('時間切れの例外が発生し、メッセージに stderr が無い旨が含まれる', () => {
+    thenStepSync('時間切れの例外が発生し、メッセージは stderr の無い旨を含む', () => {
       expect(error).toBeInstanceOf(SlideLintRuntimeError)
       expect(error).toHaveProperty('message', expect.stringContaining('(no stderr)'))
     })
@@ -241,7 +241,7 @@ describe('runSlideLint の eslint 実行失敗の分岐', () => {
 
   it('eslint が終了コード 2 で終了した場合は、使い方の誤りと区別して、理由が eslint-failed の例外を発生させる', async () => {
     await explains('スライドを lint する `runSlideLint` のテストです。eslint の終了コードが 2 で、標準出力が空の場合に、理由が `eslint-failed` の例外が発生することを確認します。')
-    const result = givenStepSync('eslint が終了コード 2 で終了し、標準出力が空である', () => spawnResult({ exitCode: 2, stdout: '', stderr: 'Oops! Something went wrong!' }))
+    const result = givenStepSync('eslint が終了コード 2 を返し、標準出力が空の結果がある', () => spawnResult({ exitCode: 2, stdout: '', stderr: 'Oops! Something went wrong!' }))
     const error = await whenStep('lint を実行する', async () => rejectionOf(runSlideLint({ directory: TALK_DIR }, dependencies(result))))
 
     thenStepSync('理由が eslint-failed の例外が発生する', () => {
@@ -251,7 +251,7 @@ describe('runSlideLint の eslint 実行失敗の分岐', () => {
 
   it('標準エラーが長い場合は、一部を抜粋してメッセージに載せる', async () => {
     await explains('スライドを lint する `runSlideLint` のテストです。標準エラーが 1000 文字の `x` の場合に、発生する例外のメッセージに省略を表す `...` が含まれることを確認します。')
-    const result = givenStepSync('eslint の標準エラーが 1000 文字の x である', () => {
+    const result = givenStepSync('eslint の標準エラーが 1000 文字の x になっている', () => {
       // eslint-disable-next-line unicorn/no-null -- 起動失敗時の SpawnResult 契約
       return spawnResult({ exitCode: null, stderr: 'x'.repeat(1000) })
     })
@@ -264,7 +264,7 @@ describe('runSlideLint の eslint 実行失敗の分岐', () => {
 
   it('標準出力が JSON として読み取れない場合は、理由が invalid-report の例外を発生させる', async () => {
     await explains('スライドを lint する `runSlideLint` のテストです。eslint の標準出力が `not json` の場合に、理由が `invalid-report` の例外が発生することを確認します。')
-    const result = givenStepSync('eslint の標準出力が JSON ではない not json である', () => spawnResult({ stdout: 'not json' }))
+    const result = givenStepSync('eslint の標準出力が JSON ではない not json になっている', () => spawnResult({ stdout: 'not json' }))
     const error = await whenStep('lint を実行する', async () => rejectionOf(runSlideLint({ directory: TALK_DIR }, dependencies(result))))
 
     thenStepSync('理由が invalid-report の例外が発生する', () => {
@@ -274,7 +274,7 @@ describe('runSlideLint の eslint 実行失敗の分岐', () => {
 
   it('標準出力が配列ではない JSON の場合も、理由が invalid-report の例外を発生させる', async () => {
     await explains('スライドを lint する `runSlideLint` のテストです。eslint の標準出力が `{"a":1}` のように配列ではない JSON の場合に、理由が `invalid-report` の例外が発生することを確認します。')
-    const result = givenStepSync('eslint の標準出力が配列ではない JSON である', () => spawnResult({ stdout: '{"a":1}' }))
+    const result = givenStepSync('eslint の標準出力が配列ではない JSON になっている', () => spawnResult({ stdout: '{"a":1}' }))
     const error = await whenStep('lint を実行する', async () => rejectionOf(runSlideLint({ directory: TALK_DIR }, dependencies(result))))
 
     thenStepSync('理由が invalid-report の例外が発生する', () => {

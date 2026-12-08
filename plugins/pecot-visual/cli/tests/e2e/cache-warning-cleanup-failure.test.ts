@@ -104,7 +104,7 @@ describe.skipIf(!isChromiumReady)('CUJ: キャッシュ系警告が --json paylo
       expect(existsSync(brokenOut)).toBe(true)
     })
 
-    thenStepSync('done の結果に警告 2 件があり、invalidated が all:error である', () => {
+    thenStepSync('done の結果に警告 2 件があり、invalidated が all:error になる', () => {
       const done = lastEvent(broken.stdout, 'slide.convert.done')
       expect(done).toBeDefined()
       // 掃除より前に積んだ manifest 警告と、退避の理由である外側 catch の警告が両方残る
@@ -116,7 +116,7 @@ describe.skipIf(!isChromiumReady)('CUJ: キャッシュ系警告が --json paylo
       expect(done?.errors).toStrictEqual([])
     })
 
-    thenStepSync('2 回の変換の合計時間が上限以内である', () => {
+    thenStepSync('2 回の変換の合計時間が上限以内に収まる', () => {
       const totalMs = performance.now() - itT0
       console.info(`[cache-warning/cleanup] CUJ-A 合計 ${(totalMs / 1000).toFixed(1)}s (ceiling ${String(TWO_CONVERT_CEILING_MS / 1000)}s)`)
       expect(totalMs).toBeLessThan(TWO_CONVERT_CEILING_MS)

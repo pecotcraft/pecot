@@ -46,7 +46,7 @@ test('mtime が変わらない図を 2 回読むと、解析結果を使い回�
 
 test('mtime が変わった図を読むと、解析し直す', async () => {
   await explains('図を更新したときの、キャッシュの無効化のテストです。更新時刻（mtime）が新しくなった図を読み込んだ場合に、解析し直して更新後の幅を返すことを確認します。');
-  const { file, before } = givenStepSync('幅 100 の図のファイルを読み込み済みである', () => {
+  const { file, before } = givenStepSync('幅 100 の図のファイルを読み込み済みの状態がある', () => {
     const file = path.join(dir, 'changed.drawio');
     fs.writeFileSync(file, diagram(100));
     const before = loadModel(file);

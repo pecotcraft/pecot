@@ -249,7 +249,7 @@ test('ネストした schema を渡すと、ツリーとして取得する', asy
     },
   }));
   const tree = whenStepSync('getLayoutPropTree を呼ぶ', () => getLayoutPropTree(reference));
-  thenStepSync('ネストを保ったツリーを返し、items 宣言の無い Array<String> は props も items も持たない', () => {
+  thenStepSync('ネストを保ったツリーを返し、items 宣言の無い Array<String> は props を持たず、items も持たない', () => {
     assert.deepStrictEqual(Object.keys(tree), ['titleContent', 'steps', 'checks']);
     assert.strictEqual(tree.titleContent.type, 'Object');
     assert.deepStrictEqual(Object.keys(tree.titleContent.props ?? {}), ['label']);
@@ -424,7 +424,7 @@ test('標準キーだと、降下しない', async () => {
 
 test('items 宣言が無い Array だと、skip する', async () => {
   await explains('`collectUnknownProps` が `items` を宣言していない `Array` を扱うテストです。`items` の宣言が存在しない `Array` の場合に、検証をスキップして検出が 0 件であることを確認します。');
-  const input = givenStepSync('items を宣言していない Array の下に値がある frontmatter がある', () => ({
+  const input = givenStepSync('items を宣言していない Array の下に値を持つ frontmatter がある', () => ({
     frontmatter: { radarIndicators: [{ foo: 1 }] },
     tree: { radarIndicators: { type: 'Array' } },
   }));
@@ -436,7 +436,7 @@ test('items 宣言が無い Array だと、skip する', async () => {
 
 test('Array<String>（スカラー配列）だと、skip する', async () => {
   await explains('`collectUnknownProps` がスカラーの配列を扱うテストです。`Array<String>` の場合に、検証をスキップして検出が 0 件であることを確認します。');
-  const input = givenStepSync('Array<String> の下に文字列の配列がある frontmatter がある', () => ({
+  const input = givenStepSync('Array<String> の下に文字列の配列を持つ frontmatter がある', () => ({
     frontmatter: { tags: ['a', 'b'] },
     tree: { tags: { type: 'Array<String>' } },
   }));
@@ -448,7 +448,7 @@ test('Array<String>（スカラー配列）だと、skip する', async () => {
 
 test('props 宣言が無い Object だと、skip する', async () => {
   await explains('`collectUnknownProps` が `props` を宣言していない `Object` を扱うテストです。`props` の宣言が存在しない `Object` の場合に、検証をスキップして検出が 0 件であることを確認します。');
-  const input = givenStepSync('props を宣言していない Object の下に値がある frontmatter がある', () => ({
+  const input = givenStepSync('props を宣言していない Object の下に値を持つ frontmatter がある', () => ({
     frontmatter: { meta: { anything: 1 } },
     tree: { meta: { type: 'Object' } },
   }));

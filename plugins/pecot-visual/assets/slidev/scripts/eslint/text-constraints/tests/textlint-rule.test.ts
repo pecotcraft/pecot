@@ -145,7 +145,7 @@ test('行頭が「# 」だと、見出しとして解釈しない', async () => 
 
 test('配列の要素に違反があると、HTML タグを除いて確認し、添字付きの項目名で報告する', async () => {
   await explains('配列の要素に違反がある場合のテストです。HTML タグを除いて解析し、添字付きの項目名（`items[1].description`）で報告されることを確認します。');
-  const input = givenStepSync('配列の要素に誇張表現を含むものがある frontmatter がある', () => [
+  const input = givenStepSync('誇張表現を含む要素を配列に持つ frontmatter がある', () => [
     'layout: tl-basic',
     'items:',
     "  - description: '<strong>正常</strong>な説明です。'",
@@ -159,7 +159,7 @@ test('配列の要素に違反があると、HTML タグを除いて確認し、
 
 test('[] の付かないパスに配列が渡されると、要素ごとに確認する', async () => {
   await explains('`[]` の付かないパスに配列が渡された場合に、要素ごとに解析され、添字付きの項目名（`bullets[1]`）で報告されることを確認します。');
-  const input = givenStepSync('[] の付かないパスの配列に、誇張表現を含む要素がある frontmatter がある', () => [
+  const input = givenStepSync('[] の付かないパスの配列に、誇張表現を含む要素を持つ frontmatter がある', () => [
     'layout: tl-basic',
     'bullets:',
     "  - '正常な項目です。'",
@@ -196,7 +196,7 @@ test('句点の無い断片の文だと、報告しない', async () => {
 
 test('宣言が重なる項目だと、1 度だけ報告する', async () => {
   await explains('`notes` と `notes[]` のように宣言が重なる項目の場合に、同じ違反が 1 度だけ報告されることを確認します。');
-  const input = givenStepSync('宣言が重なる notes に誇張表現がある frontmatter がある', () => ['layout: tl-overlap', 'notes:', `  - '${HYPE}'`]);
+  const input = givenStepSync('宣言の重なる notes に誇張表現を含む frontmatter がある', () => ['layout: tl-overlap', 'notes:', `  - '${HYPE}'`]);
   const reports = await whenStep('frontmatter を規則で検証する', () => runRule(input));
   thenStepSync('1 度だけ報告する', () => {
     assert.deepEqual(found(reports), ['notes[0]:no-ai-hype-expressions']);
@@ -205,7 +205,7 @@ test('宣言が重なる項目だと、1 度だけ報告する', async () => {
 
 test('text_constraints に載らない項目だと、確認しない', async () => {
   await explains('`text_constraints` に載っていない項目の場合に、違反する文があっても対象にならず、報告されないことを確認します。');
-  const input = givenStepSync('text_constraints に載らない項目に誇張表現がある frontmatter がある', () => ['layout: tl-basic', `unlisted: '${HYPE}'`]);
+  const input = givenStepSync('text_constraints 未掲載の項目に誇張表現を含む frontmatter がある', () => ['layout: tl-basic', `unlisted: '${HYPE}'`]);
   const reports = await whenStep('frontmatter を規則で検証する', () => runRule(input));
   thenStepSync('何も報告しない', () => {
     assert.deepEqual(found(reports), []);

@@ -278,7 +278,7 @@ function missFirstGroupDetection(page: FakePage): void {
 }
 
 /**
-IntersectionObserver で viewport に入ってから読み込む要素（LDrawioDiagramBare 等）の fake。最後に scrollIntoView されたコンテナを「viewport 先頭」とし、
+IntersectionObserver で viewport に入ってから読み込む要素（LDrawioDiagramBare 等）の fake。最後に scrollIntoView されたコンテナを「viewport 先頭」とする。
 待ち（strategySel を持つ waitForFunction）の時点で先頭のコンテナの overlay を外す。`neverLoads` なら外さず、`loadsOnWait: n` なら n 回目の待ちで外す。
 */
 function installLazyLoading(
@@ -635,7 +635,7 @@ describe('convertStepsSinglePass', () => {
 
   it('高解像度ページにコンテナが表示されない場合は、prerender の対象を持つステップだけを従来の worker で変換し、両方のページを閉じる', async () => {
     await explains('高解像度ページ（ページ B）にコンテナが表示されない場合のテストです。prerender の対象を持つステップだけを従来の worker で変換し、ほかのステップは 1 パスのまま変換して、両方のページを閉じることを確認します。')
-    const { pageA, pageB, browser, request } = givenStepSync('1 つ目のステップだけが対象を持つ DOM と、コンテナが現れないページ B がある', () => {
+    const { pageA, pageB, browser, request } = givenStepSync('1 つ目のステップだけ対象を持つ DOM と、コンテナの現れないページ B がある', () => {
       document.body.innerHTML = printDom([{ id: '001-01', inner: '<div class="point-number">1</div>' }, { id: '002-01' }, { id: '002-02' }])
       const page = new FakePage()
       const pageHiRes = new FakePage()
@@ -863,7 +863,7 @@ describe('convertStepsSinglePass', () => {
 
   it('グループのすべてのコンテナでスライドが描画されるまで、prerender の対象の検出に進まない', async () => {
     await explains('スライドの描画の完了を判定する処理のテストです。スライドが描画されていないコンテナがある間は、prerender の対象の検出と高解像度ページ（ページ B）に進まないことを確認します。')
-    const { pageA, browser } = givenStepSync('002-02 の .slidev-page に子が無い DOM と、描画完了の待ちが時間切れになるページ A がある', () => {
+    const { pageA, browser } = givenStepSync('002-02 の .slidev-page に子の無い DOM と、描画完了の待ちが時間切れになるページ A がある', () => {
       // 002-02 は .slidev-page に子が無い（非同期コンポーネントの未マウント）
       document.body.innerHTML = printDom([{ id: '001-01' }, { id: '002-01', inner: '<div class="point-number">1</div>' }])
       document.querySelector('#print-container')!.insertAdjacentHTML('beforeend', '<div class="print-slide-container" id="002-02"><div class="slidev-page" style="display:block"></div></div>')
@@ -886,7 +886,7 @@ describe('convertStepsSinglePass', () => {
 
   it('子の無いスライドや読み込み中の表示があるコンテナは、描画未完了と判定する', async () => {
     await explains('スライドの描画の完了を判定する処理のテストです。子要素のないスライドや読み込み中の表示があるコンテナは未完了と判定し、スライドが描画されると完了と判定することを確認します。')
-    givenStepSync('002-02 の .slidev-page に子が無い DOM がある', () => {
+    givenStepSync('002-02 の .slidev-page に子の無い DOM がある', () => {
       // 002-02 は .slidev-page に子が無い（非同期コンポーネントの未マウント）
       document.body.innerHTML = printDom([{ id: '001-01' }, { id: '002-01', inner: '<div class="point-number">1</div>' }])
       document.querySelector('#print-container')!.insertAdjacentHTML('beforeend', '<div class="print-slide-container" id="002-02"><div class="slidev-page" style="display:block"></div></div>')
@@ -963,7 +963,7 @@ describe('convertStepsSinglePass', () => {
 
   it('高解像度ページを後から開くのに失敗した場合は、該当するステップを従来の worker で変換し、再度は開かない', async () => {
     await explains('高解像度ページ（ページ B）を後から開くのに失敗した場合のテストです。該当するステップを従来の worker で変換し、以降のステップでは開き直さないことを確認します。')
-    const { browser, request } = givenStepSync('対象を持つ 2 コンテナと、コンテナが現れないページ B がある', () => {
+    const { browser, request } = givenStepSync('対象を持つ 2 コンテナと、コンテナの現れないページ B がある', () => {
       document.body.innerHTML = printDom([
         { id: '001-01' },
         { id: '002-01', inner: '<div class="point-number">1</div>' },
@@ -1263,7 +1263,7 @@ describe('convertStepsSinglePass', () => {
 
   it('オーバーレイが消えないコンテナは撮影せず、従来の worker で変換し、コンテナの id を付けて警告する', async () => {
     await explains('遅延ロードのオーバーレイが消えないコンテナのテストです。読み込み中の状態を撮影せず、該当するステップだけを従来の worker で変換し、コンテナの id を付けた警告を表示することを確認します。')
-    const { logger, request } = givenStepSync('遅延ロードする対象を持つ DOM と、オーバーレイが消えないページ B がある', () => {
+    const { logger, request } = givenStepSync('遅延ロードする対象を持つ DOM と、オーバーレイの消えないページ B がある', () => {
       document.body.innerHTML = printDom(lazyDiagramContainers)
       const pageA = new FakePage()
       const pageB = new FakePage()
@@ -1301,7 +1301,7 @@ describe('convertStepsSinglePass', () => {
 
   it('事前の読み込みで時間切れになったコンテナは、撮影前の再待機の上限を 2 秒に短縮する', async () => {
     await explains('事前の読み込みでオーバーレイが消えず、時間切れになった場合のテストです。撮影前の再待機の上限が、戦略の設定（15 秒）ではなく 2 秒になることを確認します。')
-    const { events, timeouts, request } = givenStepSync('待ちの上限が 15 秒の戦略と、オーバーレイが消えないページ B がある', () => {
+    const { events, timeouts, request } = givenStepSync('待ちの上限を 15 秒にした戦略と、オーバーレイの消えないページ B がある', () => {
       document.body.innerHTML = printDom(lazyDiagramContainers)
       const pageA = new FakePage()
       const pageB = new FakePage()

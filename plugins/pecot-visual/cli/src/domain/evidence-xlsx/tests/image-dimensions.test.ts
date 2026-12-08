@@ -170,7 +170,7 @@ describe('readImageDimensions — JPEG', () => {
 
   it('JPEG は、APP0 と DQT のセグメントを読み飛ばして、後ろにある SOF から幅と高さを読み取る', async () => {
     await explains('画像データの幅と高さを読み取る `readImageDimensions` の、JPEG に対するテストです。APP0 と DQT のセグメントの後ろに SOF がある場合に、SOF の値（2000x1500）を返すことを確認します。')
-    const jpeg = givenStepSync('APP0 と DQT のセグメントの後ろに SOF がある JPEG がある', () => buildJpeg(
+    const jpeg = givenStepSync('APP0 と DQT のセグメントの後ろに SOF を持つ JPEG がある', () => buildJpeg(
       // APP0 (JFIF ヘッダー相当のダミーペイロード)
       segment(0xE0, [0x4A, 0x46, 0x49, 0x46, 0x00, 0x01, 0x01]),
       // DQT
@@ -218,7 +218,7 @@ describe('readImageDimensions — JPEG', () => {
     await explains('画像データの幅と高さを読み取る `readImageDimensions` の、JPEG に対するテストです。SOF と同じ `0xC0` 台の `0xC4`（DHT）、`0xC8`（JPG）、`0xCC`（DAC）のセグメントがある場合に、読み飛ばして SOF の値（320x240）を返すことを確認します。')
     // いずれも 0xCn 帯だが SOF ではない。範囲判定で受理すると
     // ハフマンテーブルの中身を寸法として読んでしまう。
-    const jpeg = givenStepSync('DHT・JPG・DAC のセグメントの後ろに SOF がある JPEG がある', () => buildJpeg(
+    const jpeg = givenStepSync('DHT・JPG・DAC のセグメントの後ろに SOF を持つ JPEG がある', () => buildJpeg(
       segment(0xC4, [0x00, 0x01, 0x02, 0x03, 0x04, 0x05]),
       segment(0xC8, [0x11, 0x22, 0x33, 0x44]),
       segment(0xCC, [0x55, 0x66, 0x77, 0x88]),
@@ -268,7 +268,7 @@ describe('readImageDimensions — JPEG', () => {
     ['SOI (0xD8)', 0xD8],
   ])('JPEG は、長さのフィールドを持たない単独のマーカー（%s）を読み飛ばして、SOF を読み取る', async (_label, marker) => {
     await explains('画像データの幅と高さを読み取る `readImageDimensions` の、JPEG に対するテストです。長さのフィールドを持たない単独のマーカー（`TEM` や `RST0` など）が SOF の前にある場合は、読み飛ばして SOF の値（64x32）を返すことを確認します。')
-    const jpeg = givenStepSync('SOF の前に、長さのフィールドを持たない単独のマーカーがある JPEG がある', () => buildJpeg([0xFF, marker], segment(0xC0, sofPayload(64, 32))))
+    const jpeg = givenStepSync('SOF の前に、長さのフィールドを持たない単独のマーカーを置いた JPEG がある', () => buildJpeg([0xFF, marker], segment(0xC0, sofPayload(64, 32))))
 
     const dimensions = whenStepSync('幅と高さを読み取る', () => readImageDimensions(jpeg))
     thenStepSync('単独のマーカーを読み飛ばして SOF の値（64x32）を返す', () => {
@@ -284,7 +284,7 @@ describe('readImageDimensions — JPEG', () => {
   it('JPEG は、SOS に到達した場合は、SOF の探索をやめて、読み取れないものとして扱う', async () => {
     await explains('画像データの幅と高さを読み取る `readImageDimensions` の、JPEG に対するテストです。SOF より先に SOS がある場合は、SOS より後ろを探索せず、`reason` が `unreadable` で、`reached SOS` を含む結果を返すことを確認します。')
     // SOS 以降はエントロピー符号化データで、そこを走査すると偶然の 0xFFC0 を拾う。
-    const jpeg = givenStepSync('SOF より先に SOS がある JPEG がある', () => buildJpeg(
+    const jpeg = givenStepSync('SOF より先に SOS を持つ JPEG がある', () => buildJpeg(
       segment(0xDA, [0x01, 0x01, 0x00]),
       segment(0xC0, sofPayload(999, 999)),
     ))
@@ -369,7 +369,7 @@ describe('readImageDimensions — JPEG', () => {
 
   it('JPEG は、マーカーの位置に 0xFF がない場合は、読み取れないものとして扱う', async () => {
     await explains('画像データの幅と高さを読み取る `readImageDimensions` の、JPEG に対するテストです。先頭の後ろに `0xFF` ではないバイトが続く場合に、`reason` が `unreadable` の結果を返すことを確認します。')
-    const jpeg = givenStepSync('先頭の後ろに 0xFF ではないバイトが続く JPEG がある', () => buildJpeg([0x12, 0x34, 0x56]))
+    const jpeg = givenStepSync('先頭の後ろに 0xFF ではないバイトを続けた JPEG がある', () => buildJpeg([0x12, 0x34, 0x56]))
 
     const result = whenStepSync('幅と高さを読み取る', () => readImageDimensions(jpeg))
     thenStepSync('読み取れないものとして、reason が unreadable の失敗を返す', () => {
@@ -389,7 +389,7 @@ describe('readImageDimensions — JPEG', () => {
 
   it('JPEG は、SOF が現れないままデータの末尾に達した場合は、読み取れないものとして扱う', async () => {
     await explains('画像データの幅と高さを読み取る `readImageDimensions` の、JPEG に対するテストです。APP0 のセグメントだけで終わり、SOF がない JPEG を渡した場合に、`reason` が `unreadable` の結果を返すことを確認します。')
-    const jpeg = givenStepSync('APP0 のセグメントだけで終わり、SOF がない JPEG がある', () => buildJpeg(segment(0xE0, [0x4A, 0x46, 0x49, 0x46])))
+    const jpeg = givenStepSync('APP0 のセグメントだけで終わり、SOF を持たない JPEG がある', () => buildJpeg(segment(0xE0, [0x4A, 0x46, 0x49, 0x46])))
 
     const result = whenStepSync('幅と高さを読み取る', () => readImageDimensions(jpeg))
     thenStepSync('読み取れないものとして、reason が unreadable の失敗を返す', () => {

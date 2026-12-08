@@ -302,7 +302,7 @@ describe('existingDependencyNodeModules', () => {
 
   it('どちらにも依存が存在しなければ、undefined を返す', async () => {
     await explains('`existingDependencyNodeModules` のテストです。プラグイン側と永続層のどちらにも依存が存在しない場合は、`undefined` を返すことを確認します。')
-    givenStepSync('プラグイン側にも永続層にも依存がない状態', () => {
+    givenStepSync('プラグイン側と永続層の両方に依存が無い状態', () => {
       stubPluginRoot(temporaryRoot('absent'))
       vi.stubEnv('CLAUDE_PLUGIN_DATA', temporaryRoot('empty-data'))
     })
@@ -453,7 +453,7 @@ describe('開発ツリーの workspace root', () => {
 
   it('packages から除外されたルートは、その workspace を使わず、undefined を返す', async () => {
     await explains('`resolveTalkDirectoryNodeModules` のテストです。上位の `packages` に `!plugins/pecot-visual` のような除外の指定がある場合に、その `node_modules` を使わず `undefined` を返すことを確認します。')
-    const plugin = givenStepSync('対象のルートを !plugins/pecot-visual で除外した上位の workspace', () => {
+    const plugin = givenStepSync('対象のルートを否定の指定（plugins/pecot-visual）で除外した上位の workspace', () => {
       const { plugin } = createWorkspace(['plugins/*', '!plugins/pecot-visual'])
       vi.stubEnv('CLAUDE_PLUGIN_DATA', temporaryRoot('no-data'))
       return plugin

@@ -29,8 +29,9 @@ const THEME_NAME = 'slidev-theme-pecotv-test-declared'
 const BARE_NAME = 'slidev-theme-pecotv-test-bare'
 
 /**
-応答 1 件あたりのサイズ予算 (JSON.stringify 後の文字数)。toCallToolResult() は content と structuredContent の双方に同じ JSON を載せる (src/mcp/result.ts) ため、
-クライアントへ渡る量はこの倍になる。参照 yaml が肥大したときに気づくよう、fixture テーマの応答（数千文字）に余裕を見た上限を置く。
+応答 1 件あたりのサイズ予算 (JSON.stringify 後の文字数)。
+toCallToolResult() は content と structuredContent の双方に同じ JSON を載せる (src/mcp/result.ts)。
+クライアントへ渡る量は、この倍になる。参照 yaml が肥大したときに気づくよう、fixture テーマの応答（数千文字）に余裕を見た上限を置く。
 */
 const DATA_SIZE_BUDGET = 40_000
 
@@ -150,7 +151,7 @@ describe('slide_page の成功ルート', () => {
       expect(written).toBe(data['skeleton'])
       expect(written).toBe('---\nlayout: plain\nheading: 見出しの例\nbody: 本文の例\n---\n')
     })
-    thenStepSync('reference と includes が参照 yaml の全文である', () => {
+    thenStepSync('reference と includes が参照 yaml の全文と一致する', () => {
       // reference は参照 yaml の全文、includes は宣言された共通仕様 yaml の全文マップ。
       expect(data['reference']).toBe(readFileSync(path.join(THEME_FIXTURE, 'references', 'plain.yaml'), 'utf8'))
       const includes = data['includes']
@@ -197,7 +198,7 @@ describe('slide_page の成功ルート', () => {
       expect(dataOf(omitted)['path']).toBe(path.join(directory, 'pages', 'chapter.md'))
       expect(dataOf(explicit)['path']).toBe(path.join(directory, 'pages', 'chapter-2.md'))
     })
-    thenStepSync('2 つの雛形が同じである', () => {
+    thenStepSync('2 つの雛形が同じになる', () => {
       expect(dataOf(omitted)['skeleton']).toBe(dataOf(explicit)['skeleton'])
     })
   })
@@ -218,7 +219,7 @@ describe('slide_page の成功ルート', () => {
 
     const result = await whenStep('cover レイアウトで slide_page を呼ぶ', async () => tool.handler({ layout: 'cover', dir: directory, file: 'legacy' }, CALL))
 
-    thenStepSync('成功して category が uncategorized である', () => {
+    thenStepSync('成功して category が uncategorized になる', () => {
       expect(structuredOf(result)).not.toHaveProperty('kind')
       expect(dataOf(result)['category']).toBe('uncategorized')
     })
@@ -235,7 +236,7 @@ describe('slide_page の成功ルート', () => {
 
     const result = await whenStep('非推奨の cover レイアウトで slide_page を呼ぶ', async () => tool.handler({ layout: 'cover', dir: directory, file: 'legacy-cover' }, CALL))
 
-    thenStepSync('成功して deprecated が true である', () => {
+    thenStepSync('成功して deprecated が true になる', () => {
       expect(structuredOf(result)).not.toHaveProperty('kind')
       expect(dataOf(result)['deprecated']).toBe(true)
     })
@@ -260,11 +261,11 @@ describe('slide_page の成功ルート', () => {
     const result = await whenStep('plain レイアウトで slide_page を呼ぶ', async () => tool.handler({ layout: 'plain', dir: directory, file: 'override' }, CALL))
     const data = dataOf(result)
 
-    thenStepSync('雛形が talk-dir 側のものである', () => {
+    thenStepSync('雛形が talk-dir 側のものになる', () => {
       expect(structuredOf(result)).not.toHaveProperty('kind')
       expect(data['skeleton']).toBe('---\nlayout: plain\nheading: talk-dir の雛形\n---\n')
     })
-    thenStepSync('includes の共通仕様が talk-dir 側のものである', () => {
+    thenStepSync('includes の共通仕様が talk-dir 側のものになる', () => {
       const includes = data['includes']
       if (!isRecord(includes)) throw new Error('includes が返っていません')
       expect(includes['_common']).toBe('description: talk-dir の共通仕様\n')
@@ -309,7 +310,7 @@ describe('slide_page の成功ルート', () => {
       if (!isRecord(includes)) throw new Error(`${entry.layout}: includes が返っていません`)
       expect(Object.keys(includes).toSorted(compareStrings), `layout: ${entry.layout}`).toEqual(declaredNames.toSorted(compareStrings))
     })
-    thenStepSync('応答のサイズが予算以内である', () => {
+    thenStepSync('応答のサイズが予算以内に収まる', () => {
       // 応答サイズ予算。将来 yaml が肥大したらここで落ちる。
       expect(JSON.stringify(structuredOf(result)).length, `layout: ${entry.layout}`).toBeLessThan(DATA_SIZE_BUDGET)
     })
@@ -435,7 +436,7 @@ describe('slide_page のテーマの失敗', () => {
       expect(dataOf(result)['event']).toBe('slide.page.error')
       expect(structuredOf(result)['kind']).toBe('theme-unlinked')
     })
-    thenStepSync('detail に slide_sync と node_modules_only の案内が含まれ、結果の項目は detail・event・kind だけである', () => {
+    thenStepSync('detail に slide_sync と node_modules_only の案内が含まれ、結果の項目は detail・event・kind だけになる', () => {
       const detail = textOf(dataOf(result)['detail'])
       expect(detail).toContain('slide_sync')
       expect(detail).toContain('node_modules_only: true')
@@ -493,7 +494,7 @@ describe('slide_page のテーマの失敗', () => {
 
     const result = await whenStep('参照 yaml の無いテーマで slide_page を呼ぶ', async () => tool.handler({ layout: 'one', dir: directory, file: 'page' }, CALL))
 
-    thenStepSync('skeleton-unavailable のエラーが返り、detail に参照 yaml が無いことが含まれる', () => {
+    thenStepSync('skeleton-unavailable のエラーが返り、detail に参照 yaml が無い旨を含む', () => {
       expect(structuredOf(result)['kind']).toBe('skeleton-unavailable')
       expect(textOf(dataOf(result)['detail'])).toContain('no reference yaml')
     })
@@ -683,7 +684,7 @@ describe('slide_page の失敗ルート', () => {
     const result = await whenStep('別のキーで終わる includes のレイアウトで slide_page を呼ぶ', async () => tool.handler({ layout: 'terminated', dir: directory, file: 'page' }, CALL))
     const includes = dataOf(result)['includes']
 
-    thenStepSync('成功して includes が _common だけである', () => {
+    thenStepSync('成功して includes が _common だけになる', () => {
       expect(structuredOf(result)).not.toHaveProperty('kind')
       if (!isRecord(includes)) throw new Error('includes が返っていません')
       expect(Object.keys(includes)).toEqual(['_common'])
@@ -705,7 +706,7 @@ describe('slide_page の失敗ルート', () => {
 
     const result = await whenStep('includes の無いレイアウトで slide_page を呼ぶ', async () => tool.handler({ layout: 'standalone', dir: directory, file: 'page' }, CALL))
 
-    thenStepSync('成功して includes が空である', () => {
+    thenStepSync('成功して includes が空になる', () => {
       expect(structuredOf(result)).not.toHaveProperty('kind')
       expect(dataOf(result)['includes']).toEqual({})
     })

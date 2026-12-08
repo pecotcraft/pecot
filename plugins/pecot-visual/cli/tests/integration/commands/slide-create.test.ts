@@ -1,5 +1,6 @@
 // commands/slidev-project/create.ts の integration test。テーマは `file:` で指し、fixture テーマを一時ディレクトリへ写す（file: の取得は install しないため）。
-// plugin-root が pnpm install 済みでないと node_modules の張り先を realpath で解決できないため、plugins/pecot-visual に node_modules が存在する前提。
+// plugin-root が pnpm install 済みでないと、node_modules の張り先を realpath で解決できない。
+// そのため plugins/pecot-visual に node_modules が存在する前提とする。
 
 /* eslint-disable security/detect-non-literal-fs-filename */
 import {
@@ -94,7 +95,7 @@ describe('executeSlideCreate (smoke)', () => {
       expect(summary.projectDirectory).toBe(projectDirectory)
     })
 
-    thenStepSync('生成したファイルの一覧が決まった 7 つだけである', () => {
+    thenStepSync('生成したファイルの一覧が決まった 7 つだけになる', () => {
       // 生成するもの: slides.md・package.json・pages・public/slides・start.mjs・vite.config.ts・node_modules だけ。
       expect(readdirSync(projectDirectory).toSorted(compareStrings)).toEqual([
         'node_modules', 'package.json', 'pages', 'public', 'slides.md', 'start.mjs', 'vite.config.ts',
@@ -133,7 +134,7 @@ describe('executeSlideCreate (smoke)', () => {
       expect(slidesMd).not.toMatch(/canvasWidth|aspectRatio|routerMode/)
     })
 
-    thenStepSync('package.json の依存がテーマ 1 つだけである', () => {
+    thenStepSync('package.json の依存がテーマ 1 つだけになる', () => {
       // package.json: 依存はテーマ 1 つ。file: は talk-dir からの相対で書く。
       expect(readJson(path.join(projectDirectory, 'package.json'))).toEqual({
         name: 'sample',
@@ -144,7 +145,7 @@ describe('executeSlideCreate (smoke)', () => {
       })
     })
 
-    thenStepSync('vite.config.ts と start.mjs が本体の生成物と同じである', () => {
+    thenStepSync('vite.config.ts と start.mjs が本体の生成物と一致する', () => {
       // vite.config.ts と start.mjs は本体が生成した中身であること
       expect(readOutput(path.join(projectDirectory, 'vite.config.ts'))).toBe(viteConfigSource({ themeName: DECLARED_THEME_NAME }))
       expect(readOutput(path.join(projectDirectory, 'start.mjs'))).toBe(START_SCRIPT_SOURCE)
@@ -178,7 +179,7 @@ describe('executeSlideCreate (smoke)', () => {
       expect(names).not.toContain('scratch')
     })
 
-    thenStepSync('分類の並びが宣言順である', () => {
+    thenStepSync('分類の並びが宣言順になる', () => {
       // 分類の並びは _common.yaml の layout_categories の宣言順。
       expect(categories.map(category => category.label)).toEqual(['文章', '図'])
     })
@@ -225,7 +226,7 @@ describe('executeSlideCreate (smoke)', () => {
         .toBe(viteConfigSource({ themeName: DECLARED_THEME_NAME }))
     })
 
-    thenStepSync('結果のイベント・テーマ・レイアウトの一覧が宣言どおりである', () => {
+    thenStepSync('結果のイベント・テーマ・レイアウトの一覧が宣言どおりになる', () => {
       // 一覧の出どころはテーマの宣言。レイアウト名・分類・並びが宣言どおり。
       expect(data['event']).toBe('slide.create.done')
       expect(data['theme']).toEqual({ name: DECLARED_THEME_NAME, spec: `file:${path.relative(projectDirectory, theme.directory)}` })
@@ -476,7 +477,7 @@ describe('executeSlideCreate の結果と失敗', () => {
       buildDependencies(),
     )))
 
-    thenStepSync('失敗の理由が dest-exists で Error である', () => {
+    thenStepSync('失敗の理由が dest-exists の Error になる', () => {
       expect(errorToReason(error)).toBe('dest-exists')
       expect(error).toBeInstanceOf(Error)
     })
@@ -538,7 +539,7 @@ describe('pages/ の再生成 (slide_create の force 経由)', () => {
       )
     })
 
-    thenStepSync('pages が初期ページの 3 枚だけである', () => {
+    thenStepSync('pages が初期ページの 3 枚だけになる', () => {
       expect(readdirSync(path.join(projectDirectory, 'pages')).toSorted(compareStrings)).toEqual(['cover.md', 'end.md', 'section.md'])
     })
   })

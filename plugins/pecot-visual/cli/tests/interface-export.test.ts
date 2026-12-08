@@ -74,7 +74,7 @@ describe('generated.json の書き出し', () => {
     await explains('`title` の書き出しのテストです。`slide_theme` の `title` が `mcp.title` と一致し、`title` を変更した場合に、差分の行が変更前と変更後の値を含む `mcp.title` の 1 行になることを確認します。')
     const input = givenStepSync('map に渡す入力がある', () => [tool => tool.name === 'slide_theme' ? { ...tool, title: 'Probe title' } : tool] satisfies Parameters<typeof tools.map>)
     const changed = whenStepSync('slide_theme の title を変えたツールを作る', () => tools.map(...input))
-    thenStepSync('書き出した title は元のツールの title と一致し、差分は変えた title の 1 行だけである', () => {
+    thenStepSync('書き出した title が元のツールの title と一致し、差分が変えた title の 1 行だけになる', () => {
       expect(buildGenerated(tools).entries.find(entry => entry.name === 'slide_theme')?.mcp?.title).toBe(tools.find(tool => tool.name === 'slide_theme')?.title)
       expect(diffGenerated(buildGenerated(tools), buildGenerated(changed))).toEqual([`PV-SLIDE-THEME: mcp.title: ${JSON.stringify(tools.find(tool => tool.name === 'slide_theme')?.title)} -> "Probe title"`])
     })
@@ -93,10 +93,10 @@ describe('generated.json の書き出し', () => {
     await explains('`names` の語彙のテストです。区切りが `_` で 2 語であり、1 語目が `drawio`・`evidence`・`slide`・`runtime` になり、すべてのツール名の各語が語彙に含まれることを確認します。')
     const toolNames = givenStepSync('tools/list のツール名がある', () => tools.map(tool => tool.name))
     const names = whenStepSync('語彙の names を読む', () => exportNames())
-    thenStepSync('区切りが _ で、位置が 2 つである', () => {
+    thenStepSync('区切りが _ で、位置が 2 つになる', () => {
       expect({ separator: names.separator, rest: names.rest, count: names.positions.length }).toEqual({ separator: '_', rest: false, count: 2 })
     })
-    thenStepSync('先頭の位置の語が drawio・evidence・slide・runtime・file である', () => {
+    thenStepSync('先頭の位置の語が drawio・evidence・slide・runtime・file になる', () => {
       expect(names.positions[0]?.map(item => item.word)).toEqual(['drawio', 'evidence', 'slide', 'runtime', 'file'])
     })
     thenStepSync('すべてのツール名の各語が語彙に含まれる', () => {
@@ -144,7 +144,7 @@ describe('generated.json の書き出し', () => {
     await explains('`--check` の一致時のテストです。リポジトリの `generated.json` に対して実行した場合に、終了コードが 0 で、標準出力と標準エラーが空であることを確認します。')
     const argv = givenStepSync('--check の引数がある', () => ['--check'])
     const result = await whenStep('リポジトリのファイルに対して --check を実行する', async () => await capture(argv))
-    thenStepSync('終了コードが 0 で、標準出力と標準エラーが空である', () => {
+    thenStepSync('終了コードが 0 で、標準出力と標準エラーが空になる', () => {
       expect(result).toEqual({ code: 0, stdout: '', stderr: '' })
     })
   })

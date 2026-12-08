@@ -1,5 +1,6 @@
 // Issue #1029 — 固定書式（帯・罫線・画像枠）が実レンダラを通しても消えないことの e2e（`pnpm test:e2e` のみ）。evidence_create の xlsx を soffice で PDF 化し、色ヒストグラムと帯の水平方向の幾何を見る。
-// skip 判定は evidence-xlsx-soffice.test.ts と同じ CSV 変換スモークに pdftoppm の有無を足したもの（生成 xlsx を probe にすると欠陥を skip で隠す）。
+// skip 判定は evidence-xlsx-soffice.test.ts と同じ CSV 変換スモークに、pdftoppm の有無を足したもの。
+// 生成 xlsx を probe にすると、欠陥を skip で隠してしまう。
 
 /* eslint-disable security/detect-non-literal-fs-filename */
 import { spawnSync } from 'node:child_process'

@@ -67,7 +67,7 @@ describe('resolvePnpmCommand', () => {
 
   it('packageManager を読み取れなければ、定数の既定の版を使う', async () => {
     await explains('使う pnpm のコマンドを決める `resolvePnpmCommand` のテストです。`package.json` がない場合と `packageManager` がない場合に、`FALLBACK_PNPM_VERSION` の版を指定した `npx` の引数を返すことを確認します。')
-    const roots = givenStepSync('package.json が無い root と、packageManager の無い package.json がある root があり、npx だけが使える', () => {
+    const roots = givenStepSync('package.json の無い root と、packageManager の無い package.json を持つ root があり、npx だけが使える', () => {
       mkdirSync(temporaryRoot('without-manifest'), { recursive: true })
       return { missing: temporaryRoot('without-manifest'), withoutPackageManager: writeManifest('{ "name": "x" }') }
     })

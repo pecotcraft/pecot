@@ -53,7 +53,7 @@ describe('viteConfigSource', () => {
     await explains('talk-dir の `vite.config.ts` を生成する `viteConfigSource` の、`dedupe` のテストです。テーマ名を指定した場合に、`dedupe: themePeers` が含まれることを確認します。')
     const options = givenStepSync('テーマ名を指定する', () => ({ themeName: 'slidev-theme-x' }))
     const source = whenStepSync('vite.config.ts の中身を生成する', () => viteConfigSource(options))
-    thenStepSync('dedupe に読み込み時に求めた peer が渡される', () => {
+    thenStepSync('dedupe へ、読み込み時に求めた peer が渡される', () => {
       expect(source).toContain('dedupe: themePeers')
     })
   })

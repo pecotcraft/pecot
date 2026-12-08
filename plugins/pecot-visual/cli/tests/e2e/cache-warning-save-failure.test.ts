@@ -86,7 +86,7 @@ describe.skipIf(!isChromiumReady)('CUJ: キャッシュ系警告が --json paylo
       expect(existsSync(saveFailOut)).toBe(true)
     })
 
-    thenStepSync('done の結果に、保存と更新の失敗の警告があり、invalidated が all:manifest である', () => {
+    thenStepSync('done の結果に、保存と更新の失敗の警告があり、invalidated が all:manifest になる', () => {
       const done = lastEvent(saveFail.stdout, 'slide.convert.done')
       expect(done).toBeDefined()
       expect(warningsStartingWith(done?.warnings, MANIFEST_INVALID_PREFIX)).toHaveLength(1)
@@ -100,7 +100,7 @@ describe.skipIf(!isChromiumReady)('CUJ: キャッシュ系警告が --json paylo
       expect(done?.errors).toStrictEqual([])
     })
 
-    thenStepSync('変換 1 回の時間が上限以内である', () => {
+    thenStepSync('変換 1 回の時間が上限以内になる', () => {
       const totalMs = performance.now() - itT0
       console.info(`[cache-warning/save] CUJ-B 合計 ${(totalMs / 1000).toFixed(1)}s (ceiling ${String(SINGLE_CONVERT_CEILING_MS / 1000)}s)`)
       expect(totalMs).toBeLessThan(SINGLE_CONVERT_CEILING_MS)

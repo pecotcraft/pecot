@@ -124,7 +124,7 @@ describe('scanSlideSteps', () => {
       return { page, logger: makeLogger() }
     })
     const steps = await whenStep('スライドのステップを走査する', async () => await scanSlideSteps(page.asPage(), 10, logger))
-    thenStepSync('ステップが 1 件以上 2 件以下である', () => {
+    thenStepSync('ステップが 1 件以上 2 件以下になる', () => {
       // 最初の URL は parseSlideUrl で push、ArrowRight で 1 件 → URL 変化なしで終了
       expect(steps.length).toBeGreaterThanOrEqual(1)
       expect(steps.length).toBeLessThanOrEqual(2)
@@ -139,7 +139,7 @@ describe('scanSlideSteps', () => {
       return { page, logger: makeLogger() }
     })
     const steps = await whenStep('最大ステップ数 2 で走査する', async () => await scanSlideSteps(page.asPage(), 2, logger))
-    thenStepSync('ステップが 2 件である', () => {
+    thenStepSync('ステップが 2 件になる', () => {
       expect(steps).toHaveLength(2)
     })
   })
@@ -157,7 +157,7 @@ describe('scanSlideSteps', () => {
       return page
     })
     const steps = await whenStep('スライドのステップを走査する', async () => await scanSlideSteps(page.asPage(), 10, makeLogger()))
-    thenStepSync('ステップが（1, null）（2, null）（2, 1）（3, null）の順になっている', () => {
+    thenStepSync('ステップが（1-null）（2-null）（2-1）（3-null）の順になっている', () => {
       expect(steps.map(s => [s.slideNumber, s.clickStep])).toStrictEqual([
         [1, null],
         [2, null],

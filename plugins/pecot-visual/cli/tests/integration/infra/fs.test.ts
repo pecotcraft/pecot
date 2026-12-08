@@ -115,7 +115,7 @@ describe('listSkippedSymlinkPageDirectories', () => {
       mkdirSync(talk)
     })
     const skipped = await whenStep('スキップされる symlink を列挙する', async () => await listSkippedSymlinkPageDirectories(talk))
-    thenStepSync('空の配列である', () => {
+    thenStepSync('空の配列になる', () => {
       expect(skipped).toStrictEqual([])
     })
   })
@@ -128,7 +128,7 @@ describe('listSkippedSymlinkPageDirectories', () => {
       writeFileSync(path.join(talk, 'pages', 'sub', 'a.md'), 'x')
     })
     const skipped = await whenStep('スキップされる symlink を列挙する', async () => await listSkippedSymlinkPageDirectories(talk))
-    thenStepSync('空の配列である', () => {
+    thenStepSync('空の配列になる', () => {
       expect(skipped).toStrictEqual([])
     })
   })
@@ -142,7 +142,7 @@ describe('listSkippedSymlinkPageDirectories', () => {
       symlinkSync(external, path.join(talk, 'pages', 'sub'), 'dir')
     })
     const skipped = await whenStep('スキップされる symlink を列挙する', async () => await listSkippedSymlinkPageDirectories(talk))
-    thenStepSync('talk-dir からの相対パスである', () => {
+    thenStepSync('talk-dir からの相対パスになる', () => {
       expect(skipped).toStrictEqual([path.join('pages', 'sub')])
     })
   })
@@ -157,7 +157,7 @@ describe('listSkippedSymlinkPageDirectories', () => {
       symlinkSync(external, path.join(talk, 'pages', 'deep', 'sub'), 'dir')
     })
     const skipped = await whenStep('スキップされる symlink を列挙する', async () => await listSkippedSymlinkPageDirectories(talk))
-    thenStepSync('talk-dir からの相対パスである', () => {
+    thenStepSync('talk-dir からの相対パスになる', () => {
       expect(skipped).toStrictEqual([path.join('pages', 'deep', 'sub')])
     })
   })
@@ -173,7 +173,7 @@ describe('listSkippedSymlinkPageDirectories', () => {
       symlinkSync(externalFile, path.join(talk, 'pages', 'linked.md'), 'file')
     })
     const skipped = await whenStep('スキップされる symlink を列挙する', async () => await listSkippedSymlinkPageDirectories(talk))
-    thenStepSync('空の配列である', () => {
+    thenStepSync('空の配列になる', () => {
       expect(skipped).toStrictEqual([])
     })
   })
@@ -185,7 +185,7 @@ describe('listSkippedSymlinkPageDirectories', () => {
       symlinkSync(temporaryRoot('gone'), path.join(talk, 'pages', 'dangling'), 'dir')
     })
     const skipped = await whenStep('スキップされる symlink を列挙する', async () => await listSkippedSymlinkPageDirectories(talk))
-    thenStepSync('空の配列である', () => {
+    thenStepSync('空の配列になる', () => {
       expect(skipped).toStrictEqual([])
     })
   })
@@ -213,10 +213,10 @@ describe('listSkippedSymlinkPageDirectories', () => {
 
 describe('SlideCreateRuntimeError', () => {
   it('reason の値を、name や message とは別に取得できる', async () => {
-    await explains('`SlideCreateRuntimeError` のテストです。`reason` に `copy-failed` を指定して作成した場合に、`reason` がその値になり、`message` と `name` は別の値のままであることを確認します。')
+    await explains('`SlideCreateRuntimeError` のテストです。`reason` に `copy-failed` を指定して作成した場合に、`reason` がその値になり、`message` と `name` は別の値のままになることを確認します。')
     const message = givenStepSync('例外の message がある', () => 'msg')
     const error = whenStepSync('reason に copy-failed を指定して例外を作る', () => new SlideCreateRuntimeError(message, 'copy-failed'))
-    thenStepSync('reason が copy-failed で、message と name は別の値のままである', () => {
+    thenStepSync('reason が copy-failed で、message と name は別の値のままになる', () => {
       expect(error.reason).toBe('copy-failed')
       expect(error.message).toBe('msg')
       expect(error.name).toBe('SlideCreateRuntimeError')

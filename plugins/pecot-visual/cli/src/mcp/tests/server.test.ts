@@ -61,7 +61,7 @@ function echoTool(name: string): ToolDefinition {
 /**
 止まったままのツール。ハンドラが始まると started に signal を渡し、中断されるまで返らない。
 */
-// eslint-disable-next-line @typescript-eslint/prefer-readonly-parameter-types -- PromiseWithResolvers は書き換えを前提にしている
+// eslint-disable-next-line @typescript-eslint/prefer-readonly-parameter-types -- 可変な引数
 function hangingToolOf(started: PromiseWithResolvers<AbortSignal>): ToolDefinition {
   return {
     name: 'hanging',
@@ -81,7 +81,7 @@ function hangingToolOf(started: PromiseWithResolvers<AbortSignal>): ToolDefiniti
 /**
 既定の周期（10 秒）のハートビートの確認用。タイマーを偽にして gated につなぎ、最初の通知が届くまで進める。
 */
-// eslint-disable-next-line @typescript-eslint/prefer-readonly-parameter-types -- received と gate は書き換えを前提にしている
+// eslint-disable-next-line @typescript-eslint/prefer-readonly-parameter-types -- 可変な引数
 async function startDefaultIntervalCall(received: Progress[], gate: PromiseWithResolvers<void>): Promise<{ connected: Awaited<ReturnType<typeof connectMcp>>, pending: Promise<unknown> }> {
   const gated: ToolDefinition = {
     name: 'gated',
@@ -106,7 +106,7 @@ async function startDefaultIntervalCall(received: Progress[], gate: PromiseWithR
 describe('createMcpServer', () => {
   it('サーバー名とプラグインの版を、serverInfo として公開する', async () => {
     await explains('MCP サーバーを作成する `createMcpServer` のテストです。`CLAUDE_PLUGIN_ROOT` に指定したプラグインの版（`1.2.3`）が、サーバー名とともに `serverInfo` としてクライアントから取得できることを確認します。')
-    const version = givenStepSync('プラグインの版が 1.2.3 である', () => '1.2.3')
+    const version = givenStepSync('プラグインの版が 1.2.3 になっている', () => '1.2.3')
     const serverInfo = await whenStep('プラグインの版を 1.2.3 に向けてサーバーにつなぎ、serverInfo を読む', async () => {
       let info: unknown
       await withPluginRoot(version, async () => {
@@ -127,9 +127,9 @@ describe('createMcpServer', () => {
   })
 
   it('サーバー名は、.mcp.json の登録キーと一致する', async () => {
-    // initialize の serverInfo.name・ツール名の名前空間 (mcp__plugin_pecot-v_<サーバ名>__*) と .mcp.json のキーが食い違うと、クライアント側の表示が噛み合わない。
+    // serverInfo.name とツール名の名前空間 (mcp__plugin_pecot-v_<サーバ名>__*) は、.mcp.json のキーと一致させる。
+    // 食い違うと、クライアント側の表示が噛み合わない。
     await explains('プラグインの `.mcp.json` のテストです。`mcpServers` の登録キーに、サーバー名（`MCP_SERVER_NAME`）が含まれることを確認します。')
-    // initialize の serverInfo.name・ツール名の名前空間 (mcp__plugin_pecot-v_<サーバ名>__*) と .mcp.json のキーが食い違うと、クライアント側の表示が噛み合わない。
     const manifestPath = givenStepSync('プラグインの .mcp.json がある', () => path.resolve(import.meta.dirname, '..', '..', '..', '..', '.mcp.json'))
     const manifest = whenStepSync('.mcp.json を読む', () => {
       // eslint-disable-next-line security/detect-non-literal-fs-filename -- 固定の相対パス
@@ -153,7 +153,7 @@ describe('createMcpServer', () => {
     const create = givenStepSync('MCP サーバーを作る関数がある', () => createMcpServer)
     const { first, second } = whenStepSync('createMcpServer を 2 回呼ぶ', () => ({ first: create(), second: create() }))
 
-    thenStepSync('2 つのインスタンスが別物である', () => {
+    thenStepSync('2 つのインスタンスが互いに別物になる', () => {
       expect(first).not.toBe(second)
     })
   })
@@ -167,7 +167,7 @@ describe('createMcpServer', () => {
       const capabilities = whenStepSync('サーバーの capability を読む', () => connected.client.getServerCapabilities())
       const listed = await whenStep('tools/list を直接要求する', async () => connected.client.request({ method: 'tools/list', params: {} }))
 
-      thenStepSync('tools の capability を持ち、一覧が空である', () => {
+      thenStepSync('tools の capability を持ち、一覧が空になる', () => {
         expect(capabilities?.tools).toEqual({})
         expect(listed).toMatchObject({ tools: [] })
       })
@@ -246,7 +246,7 @@ describe('createMcpServer', () => {
     try {
       await whenStep('probe を呼び出す', async () => connected.client.callTool({ name: 'probe', arguments: {} }))
 
-      thenStepSync('ハンドラが受け取った signal が、中断されていない AbortSignal である', () => {
+      thenStepSync('ハンドラが受け取った signal が、中断されていない AbortSignal になる', () => {
         expect(received?.signal).toBeInstanceOf(AbortSignal)
         expect(received?.signal.aborted).toBe(false)
       })
@@ -287,7 +287,7 @@ describe('createMcpServer', () => {
       const connected = await givenStep('止まったままの hanging ツールを登録してサーバーにつないである', async () => connectMcp([hangingToolOf(started)], { era }))
       const controller = new AbortController()
       try {
-        const { outcome, signal } = await givenStep('hanging の呼び出しが始まり、ハンドラが処理中である', async () => {
+        const { outcome, signal } = await givenStep('hanging の呼び出しが始まり、ハンドラが処理中になっている', async () => {
           const pending = callToolWithoutStep(connected.client, { name: 'hanging', arguments: {} }, { signal: controller.signal })
           const caught = rejectionOf(pending)
           return { outcome: caught, signal: await started.promise }
@@ -451,7 +451,7 @@ describe('createMcpServer', () => {
       const { tools } = await whenStep('tools/list で一覧を取得する', async () => connected.client.listTools())
       const properties = whenStepSync('hook の outputSchema の項目を取り出す', () => tools[0]?.outputSchema?.['properties'] ?? {})
 
-      thenStepSync('項目が hookSpecificOutput だけである', () => {
+      thenStepSync('項目が hookSpecificOutput だけになる', () => {
         expect(Object.keys(properties)).toEqual(['hookSpecificOutput'])
       })
     }
@@ -598,7 +598,7 @@ describe('createMcpServer の progress ハートビート', () => {
     }
   })
 
-  it('周期を指定しない場合は、10 秒に達する前に 2 回目の進捗を通知しない', async (context) => {
+  it('周期を指定しない場合は、10 秒に達するまで 2 回目の進捗を通知しない', async (context) => {
     await verifies(context, 'PV-COMMON-09')
     await explains('進捗の周期を指定せずにツールを呼び出した場合のテストです。最初の通知の後、タイマーを 10 秒に達する直前まで進めても、2 回目が通知されないことを確認します。')
     const received: Progress[] = []
@@ -610,7 +610,7 @@ describe('createMcpServer の progress ハートビート', () => {
         await delay(20)
       })
 
-      thenStepSync('通知が 1 回だけである', () => {
+      thenStepSync('通知が 1 回だけ届く', () => {
         expect(received).toHaveLength(1)
       })
     }
@@ -817,7 +817,7 @@ describe('createMcpServer の progress ハートビート', () => {
     try {
       const called = await whenStep('progressToken を付けずに probe を呼び出す', async () => connected.client.callTool({ name: 'probe', arguments: {} }))
 
-      thenStepSync('クライアントのエラーが無いことと、結果が成功である', () => {
+      thenStepSync('クライアントのエラーが無いことと、結果が成功になる', () => {
         expect(errors).toEqual([])
         expect(called.isError).toBeUndefined()
       })

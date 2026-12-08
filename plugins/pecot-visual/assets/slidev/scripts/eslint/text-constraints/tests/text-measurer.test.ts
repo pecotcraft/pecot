@@ -41,7 +41,7 @@ describe('stripHtmlTags', () => {
 
   it('タグが無い文字列を渡すと、そのまま返す', async () => {
     await explains('`stripHtmlTags` にタグを含まない文字列を渡すテストです。タグが存在しない文字列を渡した場合に、入力と同じ文字列が返ることを確認します。');
-    const input = givenStepSync('タグが無い文字列がある', () => 'plain text');
+    const input = givenStepSync('タグの無い文字列がある', () => 'plain text');
     const result = whenStepSync('HTML タグを除去する', () => stripHtmlTags(input));
     thenStepSync('そのまま返す', () => {
       assert.strictEqual(result, 'plain text');
@@ -274,7 +274,7 @@ describe('hasBoldEmphasis', () => {
 
   it('<strong> の中身が入れ子のタグでも、周囲に地の文があると、true を返す', async () => {
     await explains('`hasBoldEmphasis` が入れ子のタグを判定するテストです。`<strong>` の中身が `<span>` の場合でも、周囲に地の文があれば `true` が返ることを確認します。');
-    const input = givenStepSync('入れ子のタグを <strong> の中に持ち、周囲に地の文がある文字列がある', () => '要点は<strong><span>ここ</span></strong>です');
+    const input = givenStepSync('入れ子のタグを <strong> の中に持ち、周囲を地の文で囲まれた文字列がある', () => '要点は<strong><span>ここ</span></strong>です');
     const result = whenStepSync('<strong> による強調の有無を判定する', () => hasBoldEmphasis(input));
     thenStepSync('周囲に地の文があると、true を返す', () => {
       assert.strictEqual(result, true);
@@ -310,7 +310,7 @@ describe('hasBoldEmphasis', () => {
 
   it('<strong> の外に地の文が 1 文字でもあると、true を返す', async () => {
     await explains('`hasBoldEmphasis` が `<strong>` の外の地の文を判定するテストです。外に地の文が 1 文字でもある場合に、`true` が返ることを確認します。');
-    const input = givenStepSync('<strong> の外に地の文が 1 文字ある文字列がある', () => '<strong>ほぼ全文太字</strong>。');
+    const input = givenStepSync('<strong> の外に地の文を 1 文字持つ文字列がある', () => '<strong>ほぼ全文太字</strong>。');
     const result = whenStepSync('<strong> による強調の有無を判定する', () => hasBoldEmphasis(input));
     thenStepSync('true を返す', () => {
       assert.strictEqual(result, true);

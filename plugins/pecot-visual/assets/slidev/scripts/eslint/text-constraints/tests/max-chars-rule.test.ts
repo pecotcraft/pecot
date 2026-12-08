@@ -248,7 +248,7 @@ test('&lt;strong&gt; のようにエンティティになっていると、太�
 
 test('<strong class="x"> のように属性が付いていても、太字の強調とみなして報告しない', async () => {
   await explains('太字として認める記法のテストです。`<strong class="hl">` のように属性が付いた場合でも、太字とみなして報告しないことを確認します。');
-  const input = givenStepSync('description の <strong> に属性が付いたデータがある', () => [
+  const input = givenStepSync('description の <strong> に属性の付いたデータがある', () => [
     'layout: tc-bold',
     'items:',
     '  - description: \'<strong class="hl">要点</strong>のある説明文\'',
@@ -274,7 +274,7 @@ test('<STRONG> のように大文字だと、太字の強調とみなして報�
 
 test('bold_required を宣言していないフィールドだと、太字の検証をしない', async () => {
   await explains('`bold_required` を宣言していないフィールドのテストです。太字が含まれない値でも、太字の検証をしないことを確認します。');
-  const input = givenStepSync('bold_required を宣言していないフィールドに太字の無い値があるデータがある', () => [
+  const input = givenStepSync('bold_required を宣言していないフィールドに、太字の無い値を含むデータがある', () => [
     'layout: tc-bold',
     'items:',
     "  - description: '<strong>要点</strong>あり'",
@@ -303,7 +303,7 @@ test('配列の要素に太字の無いものが複数あると、要素ごと�
 
 test('max_chars を伴わず bold_required だけを宣言していても、太字の検証をする', async () => {
   await explains('`max_chars` を伴わず `bold_required` だけを宣言した制約のテストです。太字が含まれない値は報告し、含まれる値は報告しないことを確認します。');
-  const input = givenStepSync('max_chars を伴わず bold_required だけを宣言したフィールドの値に太字が無いデータがある', () => ['layout: tc-bold-only', "summary: '太字のない要約'"]);
+  const input = givenStepSync('max_chars を伴わず bold_required だけを宣言したフィールドの値に太字の無いデータがある', () => ['layout: tc-bold-only', "summary: '太字のない要約'"]);
   const reports = await whenStep('frontmatter を規則で検証する', () => runRule(input));
   thenStepSync('太字の無い値は summary として報告し、太字のある値は報告しない', () => {
     assert.deepEqual(boldPaths(reports), ['summary']);
@@ -316,7 +316,7 @@ test('max_chars を伴わず bold_required だけを宣言していても、太�
 
 test('max_items を併記した制約でも、要素の太字を検証する', async () => {
   await explains('`max_items` と `bold_required` を併記した制約のテストです。太字を含まない要素だけを `boldRequired` として報告し、`maxItems` は報告しないことを確認します。');
-  const input = givenStepSync('max_items を併記した制約で、要素に太字が無いデータがある', () => [
+  const input = givenStepSync('max_items を併記した制約で、要素に太字の無いデータがある', () => [
     'layout: tc-bold-items',
     'items:',
     "  - '太字なし1つ目'",
@@ -435,7 +435,7 @@ test('値が空白だけだと、minChars を重ねて報告しない', async ()
 // F-14: ドット区切りの非配列パス
 test('ドット区切りで配列でないパスの値に太字が無いと、報告する', async () => {
   await explains('ドット区切りで配列を含まないパス（`methodA.details1`）のテストです。値に太字が含まれない場合に、そのパスで `boldRequired` を報告することを確認します。');
-  const input = givenStepSync('ドット区切りの配列でないパスの値に太字が無いデータがある', () => ['layout: tc-dotted', 'methodA:', "  details1: '太字のない要点'"]);
+  const input = givenStepSync('ドット区切りの配列でないパスの値に太字の無いデータがある', () => ['layout: tc-dotted', 'methodA:', "  details1: '太字のない要点'"]);
   const reports = await whenStep('frontmatter を規則で検証する', () => runRule(input));
   thenStepSync('報告する', () => {
     assert.deepEqual(boldPaths(reports), ['methodA.details1']);
@@ -444,7 +444,7 @@ test('ドット区切りで配列でないパスの値に太字が無いと、�
 
 test('ドット区切りで配列でないパスの値に <strong> があると、報告しない', async () => {
   await explains('ドット区切りで配列を含まないパス（`methodA.details1`）のテストです。値が `<strong>` を含む場合に、何も報告しないことを確認します。');
-  const input = givenStepSync('ドット区切りの配列でないパスの値に <strong> があるデータがある', () => [
+  const input = givenStepSync('ドット区切りの配列でないパスの値に <strong> を含むデータがある', () => [
     'layout: tc-dotted',
     'methodA:',
     "  details1: '運用工数を<strong>80%削減</strong>'",
@@ -457,7 +457,7 @@ test('ドット区切りで配列でないパスの値に <strong> があると�
 
 test('ドット区切りで宣言の無い兄弟のフィールドだと、検証しない', async () => {
   await explains('ドット区切りのパスのテストです。`bold_required` を宣言していない兄弟のフィールドに太字が含まれなくても、検証しないことを確認します。');
-  const input = givenStepSync('ドット区切りで宣言の無い兄弟のフィールドに太字の無い値があるデータがある', () => [
+  const input = givenStepSync('ドット区切りで宣言の無い兄弟のフィールドに、太字の無い値を含むデータがある', () => [
     'layout: tc-dotted',
     'methodA:',
     "  details1: '運用工数を<strong>80%削減</strong>'",
@@ -472,7 +472,7 @@ test('ドット区切りで宣言の無い兄弟のフィールドだと、検�
 // F-16: [] の付かないパスに配列が来た場合
 test('[] の付かないパスに配列が渡されると、要素ごとに太字を検証する', async () => {
   await explains('`[]` の付かないパスに配列が渡された場合のテストです。要素ごとに太字を検証し、太字を含まない要素の位置を報告することを確認します。');
-  const input = givenStepSync('[] の付かないパスに、太字の無い要素を持つ配列が渡されたデータがある', () => [
+  const input = givenStepSync('[] の付かないパスに、太字の無い要素を持つ配列を与えたデータがある', () => [
     'layout: tc-bare-array',
     'bulletItems:',
     "  - '太字なし1つ目'",
@@ -487,7 +487,7 @@ test('[] の付かないパスに配列が渡されると、要素ごとに太�
 
 test('[] の付かないパスの配列に文字列でない要素や空白の要素があると、その要素を飛ばす', async () => {
   await explains('`[]` の付かないパスに渡された配列のテストです。文字列でない要素や空白だけの要素を検証の対象から除き、残りの要素だけを報告することを確認します。');
-  const input = givenStepSync('[] の付かないパスに、文字列でない要素や空白の要素を含む配列が渡されたデータがある', () => [
+  const input = givenStepSync('[] の付かないパスに、文字列でない要素や空白の要素を含む配列を与えたデータがある', () => [
     'layout: tc-bare-array',
     'bulletItems:',
     "  - '   '",
@@ -575,7 +575,7 @@ test('<em> が無いと、emDisallowed を報告しない', async () => {
 
 test('[] の付かないパスに配列が渡されると、要素ごとに <em> を検出する', async () => {
   await explains('`[]` の付かないパスに配列が渡された場合のテストです。要素ごとに `<em>` を検出し、含まれる要素の位置を報告することを確認します。');
-  const input = givenStepSync('[] の付かないパスに、<em> を含む要素の配列が渡されたデータがある', () => [
+  const input = givenStepSync('[] の付かないパスに、<em> を含む要素の配列を与えたデータがある', () => [
     'layout: tc-bare-array',
     'bulletItems:',
     "  - '<strong>要点</strong>のある1つ目'",
@@ -613,7 +613,7 @@ test('sourceCode.getText が例外を投げると、何も報告しない', asyn
 
 test('frontmatter に layout が無いと、検証しない', async () => {
   await explains('frontmatter の `layout` が存在しない場合に、検証せず何も報告しないことを確認します。');
-  const input = givenStepSync('layout が無い frontmatter がある', () => ["summary: '太字のない要約'"]);
+  const input = givenStepSync('layout の無い frontmatter がある', () => ["summary: '太字のない要約'"]);
   const result = whenStepSync('frontmatter を規則で検証する', () => runRule(input));
   thenStepSync('何も報告しない', () => {
     assert.deepEqual(result, []);
@@ -679,7 +679,7 @@ test('reference の text_constraints が空だと、検証しない', async () =
 
 test('制約のあるフィールドが frontmatter に無いと、報告しない', async () => {
   await explains('制約を宣言したフィールドが frontmatter にない場合は、何も報告しないことを確認します。');
-  const input = givenStepSync('制約のあるフィールドが無い frontmatter がある', () => ['layout: tc-bold-only', "title: 'サマリ未設定'"]);
+  const input = givenStepSync('制約を持つフィールドを含まない frontmatter がある', () => ['layout: tc-bold-only', "title: 'サマリ未設定'"]);
   const result = whenStepSync('frontmatter を規則で検証する', () => runRule(input));
   thenStepSync('報告しない', () => {
     assert.deepEqual(result, []);
@@ -697,7 +697,7 @@ test('値が文字列でないと、検証しない', async () => {
 
 test('要素の数が max_items を超えると、要素に違反が無ければ maxItems だけを報告する', async () => {
   await explains('`max_items` の検証のテストです。要素の数が上限を超え、かつ各要素に違反がない場合に、`maxItems` だけを報告することを確認します。');
-  const input = givenStepSync('要素の数が max_items を超える配列で、各要素に違反が無い frontmatter がある', () => [
+  const input = givenStepSync('max_items を超える数の要素を持つ配列で、各要素に違反の無い frontmatter がある', () => [
     'layout: tc-items-limit',
     'chatMessages:',
     "  - 'a'",
@@ -866,7 +866,7 @@ test('値が配列でないと、件数の判定をしない', async () => {
 
 test('min_items を持つフィールドがページに無いと、0 件として minItems を報告する', async () => {
   await explains('`min_items` を持つフィールドがページに存在しない場合のテストです。0 件として扱い、`minItems` を報告することを確認します。');
-  const input = givenStepSync('min_items を持つフィールドが無い frontmatter がある', () => ['layout: tc-items-min', "title: 'x'"]);
+  const input = givenStepSync('min_items を持つフィールドの無い frontmatter がある', () => ['layout: tc-items-min', "title: 'x'"]);
   const reports = whenStepSync('規則で検証し、件数の報告を取り出す', () => itemReports(runRule(input)));
   thenStepSync('0 件として minItems を報告する', () => {
     assert.deepEqual(
@@ -888,7 +888,7 @@ test('[] を含むパスの親の配列が空だと、件数を報告しない',
 // fixture deck の実 reference（axis-table.yaml）を読む
 test('fixture deck の axis-table.yaml で行を 2 件・列を 1 件にすると、rows と columns の minItems を報告する', async () => {
   await explains('fixture deck の実際の reference（`axis-table.yaml`）を使った、件数の検証のテストです。行が 2 件で列が 1 件の場合に、行と列のそれぞれで `minItems` を報告することを確認します。');
-  const { frontmatter, realPage, references } = givenStepSync('fixture deck の axis-table を使い、行が 2 件・列が 1 件のページがある', () => ({
+  const { frontmatter, realPage, references } = givenStepSync('fixture deck の axis-table を使い、行 2 件・列 1 件のページがある', () => ({
     frontmatter: [
       'layout: axis-table',
       'tableContent:',
@@ -915,7 +915,7 @@ test('fixture deck の axis-table.yaml で行を 2 件・列を 1 件にする�
 
 test('fixture deck の axis-table.yaml で行を 3 件・列を 2 件にすると、件数の違反を報告しない', async () => {
   await explains('fixture deck の実際の reference（`axis-table.yaml`）を使った、件数の検証のテストです。行が 3 件で列が 2 件の場合に、件数の違反を報告しないことを確認します。');
-  const { frontmatter, realPage, references } = givenStepSync('fixture deck の axis-table を使い、行が 3 件・列が 2 件のページがある', () => ({
+  const { frontmatter, realPage, references } = givenStepSync('fixture deck の axis-table を使い、行 3 件・列 2 件のページがある', () => ({
     frontmatter: [
       'layout: axis-table',
       'tableContent:',
@@ -938,7 +938,7 @@ test('fixture deck の axis-table.yaml で行を 3 件・列を 2 件にする�
 
 test('max_items だけの制約でも、要素に <em> があると要素ごとに検出する', async () => {
   await explains('`max_items` だけを宣言した制約のテストです。要素が `<em>` を含む場合に、要素ごとに `emDisallowed` を検出することを確認します。');
-  const input = givenStepSync('max_items だけの制約を持つ配列に、<em> を含む要素がある frontmatter がある', () => [
+  const input = givenStepSync('max_items だけの制約を持つ配列の要素に <em> を含む frontmatter がある', () => [
     'layout: tc-items-limit',
     'chatMessages:',
     "  - 'a'",

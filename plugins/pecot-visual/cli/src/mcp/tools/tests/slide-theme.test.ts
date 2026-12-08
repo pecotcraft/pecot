@@ -66,10 +66,10 @@ describe('slide_theme の定義', () => {
     await explains('`slide_theme` ツールの定義のテストです。名前が `slide_theme` で、`description` が決まった 3 文であり、注釈が読み取り専用であることを確認します。')
     const definition = givenStepSync('slide_theme ツールの定義がある', () => tool)
     const config = whenStepSync('ツールの定義を読む', () => ({ name: definition.name, config: definition.config }))
-    thenStepSync('ツールの名前が slide_theme である', () => {
+    thenStepSync('ツールの名前が slide_theme になる', () => {
       expect(config.name).toBe('slide_theme')
     })
-    thenStepSync('description が、決まった 3 文である', () => {
+    thenStepSync('description が、決まった 3 文になる', () => {
       expect(config.config.description).toBe(
         'Returns the theme declaration referenced by a talk-dir and the list of layouts. '
         + 'The declaration covers fonts, font sizes, PPTX fonts and link colors, and lint rules. '
@@ -123,7 +123,7 @@ describe('slide_theme の成功', () => {
         expect.objectContaining({ layout: 'legacy-panel', category: 'figure', filename: 'legacy-panel.yaml', deprecated: true }),
       ])
     })
-    thenStepSync('lint が参照ディレクトリ・パネル・マーカーのレイアウト・規則を持ち、warnings が空で、categories が text と figure である', () => {
+    thenStepSync('lint が参照ディレクトリ・パネル・マーカーのレイアウト・規則を持ち、warnings が空で、categories が text と figure になる', () => {
       expect(data['lint']).toEqual({
         referencesDirectories: [
           path.join(talk, 'references'),

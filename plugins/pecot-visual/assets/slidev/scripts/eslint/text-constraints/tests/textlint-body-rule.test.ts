@@ -57,7 +57,7 @@ afterEach(() => {
 
 test('本文に違反があると、ファイル行の位置に「body L<ファイル行>」で報告する', async () => {
   await explains('ページ本文の textlint 検証を報告する、ESLint ルール `textlint-body` のテストです。本文に違反がある場合に、ファイル上の行番号を付けた `body L7: …` の形式で報告することを確認します。');
-  const input = givenStepSync('本文に違反がある Markdown がある', () => [...FM, '', CLEAN, '', HYPE]);
+  const input = givenStepSync('本文に違反を含む Markdown がある', () => [...FM, '', CLEAN, '', HYPE]);
   const reported = await whenStep('Markdown を規則で検証する', () => lint(input));
   thenStepSync('ファイル行の位置に「body L<ファイル行>」で報告する', () => {
     assert.equal(reported.length, 1, JSON.stringify(reported));
@@ -69,7 +69,7 @@ test('本文に違反があると、ファイル行の位置に「body L<ファ�
 
 test('発表者ノートに違反があると、「speaker notes L<ファイル行>」で報告する', async () => {
   await explains('ページ本文の textlint 検証を報告する、ESLint ルール `textlint-body` のテストです。発表者ノート（HTML コメント）に違反がある場合に、`speaker notes L7: …` の形式で報告することを確認します。');
-  const input = givenStepSync('発表者ノートに違反がある Markdown がある', () => [...FM, CLEAN, '<!--', 'メモです。', HYPE, '-->']);
+  const input = givenStepSync('発表者ノートに違反を含む Markdown がある', () => [...FM, CLEAN, '<!--', 'メモです。', HYPE, '-->']);
   const reported = await whenStep('Markdown を規則で検証する', () => lint(input));
   thenStepSync('「speaker notes L<ファイル行>」で報告する', () => {
     assert.equal(reported.length, 1, JSON.stringify(reported));
@@ -81,7 +81,7 @@ test('発表者ノートに違反があると、「speaker notes L<ファイル�
 
 test('1 行のコメントに違反があると、桁にコメント開始記号の分を加えて報告する', async () => {
   await explains('発表者ノートの桁位置のテストです。1 行のコメントに違反がある場合に、コメント開始記号の分を加えた桁で報告することを確認します。');
-  const input = givenStepSync('1 行のコメントに違反がある Markdown がある', () => [...FM, `<!-- ${HYPE} -->`]);
+  const input = givenStepSync('1 行のコメントに違反を含む Markdown がある', () => [...FM, `<!-- ${HYPE} -->`]);
   const reported = await whenStep('Markdown を規則で検証する', () => lint(input));
   thenStepSync('桁にコメント開始記号の分を加えて報告する', () => {
     assert.equal(reported.length, 1, JSON.stringify(reported));
@@ -94,7 +94,7 @@ test('1 行のコメントに違反があると、桁にコメント開始記号
 
 test('本文とノートの両方に違反があると、それぞれを報告する', async () => {
   await explains('本文とノートの両方に違反がある場合に、それぞれを別の報告にすることを確認します。');
-  const input = givenStepSync('本文とノートの両方に違反がある Markdown がある', () => [...FM, HYPE, '', `<!-- ${HYPE} -->`]);
+  const input = givenStepSync('本文とノートの両方に違反を含む Markdown がある', () => [...FM, HYPE, '', `<!-- ${HYPE} -->`]);
   const reported = await whenStep('Markdown を規則で検証する', () => lint(input));
   thenStepSync('それぞれを報告する', () => {
     assert.deepEqual(reported.map((r) => `${r.messageId}:${r.line}`), ['textlintBody:4', 'textlintNotes:6']);
@@ -103,7 +103,7 @@ test('本文とノートの両方に違反があると、それぞれを報告�
 
 test('本文とノートに違反が無いと、報告しない', async () => {
   await explains('本文とノートに違反がない場合に、何も報告しないことを確認します。');
-  const input = givenStepSync('本文とノートに違反が無い Markdown がある', () => [...FM, CLEAN, '', `<!-- ${CLEAN} -->`]);
+  const input = givenStepSync('本文とノートのどちらにも違反の無い Markdown がある', () => [...FM, CLEAN, '', `<!-- ${CLEAN} -->`]);
   const result = whenStepSync('Markdown を規則で検証する', () => lint(input));
   thenStepSync('報告しない', () => {
     assert.deepEqual(result, []);
@@ -112,7 +112,7 @@ test('本文とノートに違反が無いと、報告しない', async () => {
 
 test('frontmatter に違反があっても、報告しない', async () => {
   await explains('frontmatter に違反があっても、検証の対象外として何も報告しないことを確認します。');
-  const input = givenStepSync('frontmatter だけに違反がある Markdown がある', () => ['---', 'layout: cover', `title: '${HYPE}'`, '---', CLEAN]);
+  const input = givenStepSync('frontmatter だけに違反を含む Markdown がある', () => ['---', 'layout: cover', `title: '${HYPE}'`, '---', CLEAN]);
   const result = whenStepSync('Markdown を規則で検証する', () => lint(input));
   thenStepSync('報告しない', () => {
     assert.deepEqual(result, []);
@@ -121,7 +121,7 @@ test('frontmatter に違反があっても、報告しない', async () => {
 
 test('本文に箇条書きの書式の違反があると、markdown モードで確認して本文の行で報告する', async () => {
   await explains('箇条書きの書式の違反（`no-ai-list-formatting`）のテストです。本文に該当する行がある場合に、markdown モードで検証し、本文の行番号で報告することを確認します。');
-  const input = givenStepSync('本文に箇条書きの書式の違反がある Markdown がある', () => [...FM, CLEAN, '', ...LIST_LINES]);
+  const input = givenStepSync('本文に箇条書きの書式の違反を含む Markdown がある', () => [...FM, CLEAN, '', ...LIST_LINES]);
   const reported = await whenStep('Markdown を規則で検証する', () => lint(input));
   const list = reported.filter((r) => r.message.includes(` (${LIST_ID})`));
   thenStepSync('markdown モードで確認して本文の行で報告する', () => {
@@ -132,7 +132,7 @@ test('本文に箇条書きの書式の違反があると、markdown モード�
 
 test('コメントの後ろに本文が続く行だと、本文として確認し、ノートにしない', async () => {
   await explains('コメントの後ろに本文が続く行のテストです。続く部分を本文として検証し、ノートとしては扱わないことを確認します。');
-  const input = givenStepSync('コメントの後ろに違反のある本文が続く行がある Markdown がある', () => [...FM, `<!-- メモ --> ${HYPE}`]);
+  const input = givenStepSync('コメントの後ろに違反のある本文を持つ行の Markdown がある', () => [...FM, `<!-- メモ --> ${HYPE}`]);
   const reported = await whenStep('Markdown を規則で検証する', () => lint(input));
   thenStepSync('本文として確認し、ノートにしない', () => {
     assert.deepEqual(reported.map((r) => `${r.messageId}:${r.line}`), ['textlintBody:4']);
@@ -141,7 +141,7 @@ test('コメントの後ろに本文が続く行だと、本文として確認�
 
 test('1 行に 2 件のコメントが並ぶと、別々のノートとして確認する', async () => {
   await explains('1 行に 2 件のコメントが並ぶ場合に、別々のノートとして検証することを確認します。');
-  const input = givenStepSync('1 行に 2 件のコメントが並び、後ろのコメントに違反がある Markdown がある', () => [...FM, `<!-- ${CLEAN} --><!-- ${HYPE} -->`]);
+  const input = givenStepSync('1 行に 2 件のコメントを並べ、後ろのコメントに違反を含む Markdown がある', () => [...FM, `<!-- ${CLEAN} --><!-- ${HYPE} -->`]);
   const reported = await whenStep('Markdown を規則で検証する', () => lint(input));
   thenStepSync('後ろのコメントの違反を 4 行目の textlintNotes として 1 件報告する', () => {
     assert.deepEqual(reported.map((r) => `${r.messageId}:${r.line}`), ['textlintNotes:4']);
@@ -150,7 +150,7 @@ test('1 行に 2 件のコメントが並ぶと、別々のノートとして確
 
 test('同じ行のコメントより後ろの本文に違反があると、元の桁で報告する', async () => {
   await explains('同じ行にコメントと本文が並ぶ場合のテストです。コメントより後ろの本文に違反があるときに、元の行での桁位置で報告することを確認します。');
-  const { prefix, input } = givenStepSync('同じ行のコメントより後ろの本文に違反がある Markdown がある', () => {
+  const { prefix, input } = givenStepSync('同じ行のコメントより後ろの本文に違反を含む Markdown がある', () => {
     const prefix = '前置きです。<!-- メモ -->';
     const input = [...FM, prefix + HYPE];
     return { prefix, input };
@@ -166,7 +166,7 @@ test('同じ行のコメントより後ろの本文に違反があると、元�
 
 test('空の frontmatter の後に本文があると、その本文も確認する', async () => {
   await explains('空の frontmatter の後に本文がある場合に、その本文も検証することを確認します。');
-  const input = givenStepSync('空の frontmatter の後に違反のある本文が続く Markdown がある', () => ['---', '---', HYPE]);
+  const input = givenStepSync('空の frontmatter の後ろに違反のある本文を置いた Markdown がある', () => ['---', '---', HYPE]);
   const reported = await whenStep('Markdown を規則で検証する', () => lint(input));
   thenStepSync('3 行目の本文の違反を textlintBody として 1 件報告する', () => {
     assert.deepEqual(reported.map((r) => `${r.messageId}:${r.line}`), ['textlintBody:3']);
@@ -175,7 +175,7 @@ test('空の frontmatter の後に本文があると、その本文も確認す�
 
 test('コードフェンス・インラインコード・字下げコードの中の違反は、本文とノートのどちらにも報告しない', async () => {
   await explains('コードフェンス・インラインコード・字下げコードの中の違反は、本文とノートのどちらにも報告しないことを確認します。');
-  const input = givenStepSync('コードフェンス・インラインコード・字下げコードの中だけに違反がある Markdown がある', () => [
+  const input = givenStepSync('コードフェンス・インラインコード・字下げコードの中だけに違反を含む Markdown がある', () => [
     ...FM,
     CLEAN,
     '',

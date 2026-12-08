@@ -20,7 +20,7 @@ describe('vendor/text-rules', () => {
     const entries = whenStepSync('git の index の登録を読む', () => execFileSync('git', ['ls-files', '--stage', '--', pathspec], { cwd: PLUGIN_ROOT, encoding: 'utf8' })
       .split('\n')
       .filter(line => line !== ''))
-    thenStepSync('登録が mode 120000 の 1 件だけである', () => {
+    thenStepSync('登録が mode 120000 の 1 件だけになる', () => {
       expect(entries.map(line => line.split(' ', 1)[0])).toEqual(['120000'])
     })
   })

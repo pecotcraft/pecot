@@ -30,7 +30,7 @@ describe('文章規則パッケージの参照', () => {
     const referencing = whenStepSync('本番のソースから、パッケージ名を含むファイルを探す', () => sources
       .filter(file => readFileSync(file, 'utf8').includes(PACKAGE_NAME))
       .map(file => path.relative(SOURCE_ROOT, file).split(path.sep).join('/')))
-    thenStepSync('該当するファイルは infra/text-lint.ts だけである', () => {
+    thenStepSync('該当するファイルが infra/text-lint.ts だけになる', () => {
       expect(referencing).toStrictEqual(['infra/text-lint.ts'])
     })
   })

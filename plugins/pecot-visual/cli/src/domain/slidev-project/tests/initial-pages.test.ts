@@ -68,7 +68,7 @@ describe('buildInitialPages', () => {
 
   it('cover・agenda・section・end のうち、参照に宣言が存在しないものと examples が存在しないものは、ページを作成しない', async () => {
     await explains('テーマのレイアウト参照から、talk-dir の最初のページを作成する `buildInitialPages` のテストです。`section` の参照に `examples` が存在せず、`agenda` の参照が存在しない場合に、`cover.md` と `end.md` だけが作成され、警告が出ないことを確認します。')
-    const texts = givenStepSync('agenda の参照が無く、section の参照に examples が無いレイアウト参照がある', () => ({
+    const texts = givenStepSync('agenda の参照を持たず、section の参照に examples の無いレイアウト参照がある', () => ({
       '/theme/references/cover.yaml': referenceText('cover', skeletonOf('cover', '表紙')),
       '/theme/references/section.yaml': referenceText('section', undefined),
       '/theme/references/end.yaml': referenceText('end', skeletonOf('end', '終わり')),
@@ -198,7 +198,7 @@ describe('nameToTitle', () => {
 
   it('既に大文字と小文字が併存していても各単語先頭を大文字にする', async () => {
     await explains('talk-dir の名前から、スライドの題を作成する `nameToTitle` のテストです。`quick-START` のように大文字と小文字が混在する名前の場合に、すでに大文字の部分を変えず、各単語の先頭が大文字の `Quick START` を返すことを確認します。')
-    const name = givenStepSync('大文字と小文字が混在する名前がある', () => 'quick-START')
+    const name = givenStepSync('大文字と小文字の混在する名前がある', () => 'quick-START')
     const title = whenStepSync('名前から題を作る', () => nameToTitle(name))
     thenStepSync('大文字の部分を変えず、各単語の先頭が大文字の題になる', () => {
       expect(title).toBe('Quick START')

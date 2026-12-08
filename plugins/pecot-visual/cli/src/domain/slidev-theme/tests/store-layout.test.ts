@@ -132,7 +132,7 @@ const FAILURES: readonly (readonly [string, string, string])[] = [
 describe('classifyGitFailure', () => {
   it.each(FAILURES)('git の失敗の出力が「%s」の場合は、原因の種類に分類する', async (_label, stderr, expected) => {
     await explains(`git の失敗の出力を分類する \`classifyGitFailure\` のテストです。標準エラー出力が「${_label}」の場合に、原因の種類が \`${expected}\` に分類されることを確認します。`)
-    const output = givenStepSync(`git の失敗の標準エラー出力が「${_label}」である`, () => stderr)
+    const output = givenStepSync(`git の失敗の標準エラー出力が「${_label}」になっている`, () => stderr)
     const actual = whenStepSync('git の失敗の出力を分類する', () => classifyGitFailure(output))
     thenStepSync('期待した原因の種類に分類される', () => {
       expect(actual).toBe(expected)

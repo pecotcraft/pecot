@@ -1,4 +1,4 @@
-// drawio url の書体・文字サイズの確認が、テーマの宣言（pecot-theme.json）から取る値で動くことを確かめる（優先順は theme > 図の祖先の talk-dir > 本体の既定値）。
+// drawio url の書体・文字サイズの確認が、テーマの宣言（pecot-theme.json）から取る値で動くことを確かめる。優先順は theme > 図の祖先の talk-dir > 本体の既定値。
 // モックはテーマの取得（fetchTheme）と PNG の撮影（capturePng）だけ。
 
 /* eslint-disable security/detect-non-literal-fs-filename -- 一時ディレクトリの組み立てのみ */
@@ -202,7 +202,7 @@ describe('宣言の値が違う 2 つのテーマの talk-dir', () => {
     const talk = givenStepSync('Test Sans を宣言したテーマの talk-dir がある', () => makeTalk('talk-test', makeTheme('test-sans')))
     const xml = diagram(cell('a', 'Alpha', 14, 'html=1;fontFamily=Test Sans;'), cell('b', '構成', 18, 'html=1;whiteSpace=wrap;fontFamily=Test Sans, Test Sans JP;'))
     const { execution, stderr } = await whenStep('宣言に合う図の URL を求める', async () => await run(diagramIn(talk, xml)))
-    thenStepSync('標準エラー出力が空で警告が 0 件である', () => {
+    thenStepSync('標準エラー出力が空で警告が 0 件になる', () => {
       expect(stderr).toBe('')
       expect(execution.warningCount).toBe(0)
     })
@@ -220,7 +220,7 @@ describe('talk-dir の外', () => {
     const input = givenStepSync('talk-dir の外にポスターの図が置かれている', () => writeDiagram(path.join(state.root, 'outside'), POSTER, 'poster.drawio'))
     const { execution, theme, stderr } = await whenStep('theme を指定せず図の URL を求める', async () => await run(input))
 
-    thenStepSync('結果の theme が既定の書体だけである', () => {
+    thenStepSync('結果の theme が既定の書体だけになる', () => {
       expect(theme).toEqual({ source: 'default', fonts: { body: ['sans-serif'] } })
     })
     thenStepSync('書体の警告が 1 件でサイズを確かめていない', () => {
@@ -237,7 +237,7 @@ describe('talk-dir の外', () => {
     const talk = givenStepSync('Test Sans を宣言したテーマの talk-dir がある', () => makeTalk('talk-test', makeTheme('test-sans')))
     const input = givenStepSync('talk-dir の public の外に図が置かれている', () => writeDiagram(path.join(talk, '.pecotv', 'work'), CHECK_XML))
     const { theme } = await whenStep('図の URL を求める', async () => await run(input))
-    thenStepSync('theme.source が default である', () => {
+    thenStepSync('theme.source が default になる', () => {
       expect(theme.source).toBe('default')
     })
   })
@@ -367,7 +367,7 @@ describe('移行前の talk-dir と、解けないテーマ', () => {
     await explains('`drawio url` の移行前の talk-dir のテストです。`slides.md` の `theme` が `none` の talk-dir の場合に、既定の宣言で処理を続け、`slide_sync` の `theme` を案内する `[info]` を表示することを確認します。')
     const input = givenStepSync('theme: none の slides.md を持つ talk-dir に図が置かれている', () => placeLegacyDiagram())
     const { theme, stderr, execution } = await whenStep('出力を書かずに図の URL を求める', async () => await run(input, {}, {}))
-    thenStepSync('theme が既定値になり、slide_sync を案内する note が出て、警告が 0 件である', () => {
+    thenStepSync('theme が既定値を指し、slide_sync を案内する note が出て、警告が 0 件になる', () => {
       expect(theme).toEqual({ source: 'default', fonts: { body: ['sans-serif'] } })
       expect(stderr).toContain('note:')
       expect(stderr).toContain('slide_sync')
@@ -385,7 +385,7 @@ describe('移行前の talk-dir と、解けないテーマ', () => {
       return Promise.resolve()
     })
     const written = await whenStep('出力と PNG を書いて図の URL を求める', async () => await executeDrawioUrl(input, { mode: 'view', png: true, output }, dependencies({ capturePng })))
-    thenStepSync('出力と PNG が作られ、警告が 0 件である', () => {
+    thenStepSync('出力と PNG が作られ、警告が 0 件になる', () => {
       expect(existsSync(output)).toBe(true)
       expect(pngs).toEqual([path.join(path.dirname(output), 'check.png')])
       expect(written.warningCount).toBe(0)
@@ -479,7 +479,7 @@ describe('移行前の talk-dir と、解けないテーマ', () => {
     })
     const input = givenStepSync('talk-dir の外に図が置かれている', () => writeDiagram(path.join(state.root, 'outside')))
     const { theme } = await whenStep('file: の指定で図の URL を求める', async () => await run(input, { theme: `file:${themeRoot}` }))
-    thenStepSync('テーマの名前がディレクトリ名である', () => {
+    thenStepSync('テーマの名前がディレクトリ名になる', () => {
       expect(theme.name).toBe('broken-package')
     })
   })
@@ -488,7 +488,7 @@ describe('移行前の talk-dir と、解けないテーマ', () => {
     await explains('`errorToReason` の理由の分類のテストです。テーマに関係しない例外を渡した場合に、理由が `unknown` になることを確認します。')
     const input = givenStepSync('errorToReason に渡す入力がある', () => [new Error('予期しない失敗')] satisfies Parameters<typeof errorToReason>)
     const reason = whenStepSync('テーマに関係しない例外の理由を求める', () => errorToReason(...input))
-    thenStepSync('理由が unknown である', () => {
+    thenStepSync('理由が unknown になる', () => {
       expect(reason).toBe('unknown')
     })
   })
@@ -513,7 +513,7 @@ describe('PNG の書体', () => {
     await whenStep('PNG ありで図の URL を求める', async () => {
       await executeDrawioUrl(input, { mode: 'view', png: true, output: path.join(path.dirname(input), 'check.html') }, dependencies({ capturePng }))
     })
-    thenStepSync('撮影が 1 回で、渡された書体が宣言どおりである', () => {
+    thenStepSync('撮影が 1 回で、渡された書体が宣言どおりになる', () => {
       expect(capturePng).toHaveBeenCalledTimes(1)
       expect(capturePng.mock.calls[0]?.[2]).toEqual(['Test Sans', 'Test Sans JP'])
     })
@@ -526,7 +526,7 @@ describe('PNG の書体', () => {
     await whenStep('theme を指定せず PNG ありで図の URL を求める', async () => {
       await executeDrawioUrl(input, { mode: 'view', png: true, output: path.join(state.root, 'outside', 'check.html') }, dependencies({ capturePng }))
     })
-    thenStepSync('渡された書体が既定である', () => {
+    thenStepSync('渡された書体が既定になる', () => {
       expect(capturePng.mock.calls[0]?.[2]).toEqual(['sans-serif'])
     })
   })

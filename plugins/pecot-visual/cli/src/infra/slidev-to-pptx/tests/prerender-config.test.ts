@@ -14,7 +14,7 @@ describe('prerenderConfig', () => {
       deviceScaleFactor: config.deviceScaleFactor,
       pptxImageScale: config.pptxImageScale,
     }))
-    thenStepSync('対象が 1 件以上あり、待機方法が fixed で、倍率が正の数である', () => {
+    thenStepSync('対象が 1 件以上あり、待機方法が fixed で、倍率が正の数になる', () => {
       expect(summary.targetCount).toBeGreaterThan(0)
       expect(summary.waitType).toBe('fixed')
       expect(summary.deviceScaleFactor).toBeGreaterThan(0)
@@ -26,7 +26,7 @@ describe('prerenderConfig', () => {
     await explains('`prerenderConfig.targets` の各要素のテストです。すべての対象が文字列の `selector` を持ち、`waitStrategy` を指定した対象の `type` が `selectorState` か `fixed` のいずれかであることを確認します。')
     const targets = givenStepSync('プリレンダの対象の一覧がある', () => prerenderConfig.targets)
     const inspected = whenStepSync('各対象の selector と待機方法を取り出す', () => targets.map(target => ({ selector: target.selector, waitStrategy: target.waitStrategy })))
-    thenStepSync('各対象の selector が文字列で、待機方法の種別が fixed か selectorState である', () => {
+    thenStepSync('各対象の selector が文字列で、待機方法の種別が fixed か selectorState になる', () => {
       for (const target of inspected) {
         expect(typeof target.selector).toBe('string')
         if (target.waitStrategy) {
@@ -51,7 +51,7 @@ describe('prerenderConfig', () => {
       return { target, sel, config }
     })
     const read = whenStepSync('作った値の selector・type・倍率を取り出す', () => ({ selector: target.selector, type: sel.type, deviceScaleFactor: config.deviceScaleFactor }))
-    thenStepSync('入れた selector・type・倍率のままである', () => {
+    thenStepSync('入れた selector・type・倍率のままになる', () => {
       expect(read).toEqual({ selector: '.foo', type: 'selectorState', deviceScaleFactor: 2 })
     })
   })

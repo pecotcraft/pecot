@@ -65,7 +65,7 @@ describe('CUJ 3: エラーパス + Python フリー', () => {
       expect(second.status).toBe(1)
       expect(lastKind(second.stdout)).toBe('dest-exists')
     })
-    thenStepSync('この CUJ の所要時間が上限以内である', () => {
+    thenStepSync('この CUJ の所要時間が上限以内に収まる', () => {
       expect(performance.now() - itT0).toBeLessThan(PER_IT_CEILING_MS)
     })
   }, 240_000)
@@ -80,11 +80,11 @@ describe('CUJ 3: エラーパス + Python フリー', () => {
       '--json',
     ]] satisfies Parameters<typeof runPecotv>)
     const result = whenStepSync('存在しないプロジェクトを slide convert に渡す', () => runPecotv(...input))
-    thenStepSync('終了コードは 1 で、最後のエラーの種別は project-not-found である', () => {
+    thenStepSync('終了コードは 1 で、最後のエラーの種別は project-not-found になる', () => {
       expect(result.status).toBe(1)
       expect(lastKind(result.stdout)).toBe('project-not-found')
     })
-    thenStepSync('この CUJ の所要時間が上限以内である', () => {
+    thenStepSync('この CUJ の所要時間が上限以内に収まる', () => {
       expect(performance.now() - itT0).toBeLessThan(PER_IT_CEILING_MS)
     })
   }, 60_000)
@@ -108,7 +108,7 @@ describe('CUJ 3: エラーパス + Python フリー', () => {
       expect(result.status).toBe(1)
       expect(lastKind(result.stdout)).toBe('invalid-theme')
     })
-    thenStepSync('この CUJ の所要時間が上限以内である', () => {
+    thenStepSync('この CUJ の所要時間が上限以内に収まる', () => {
       expect(performance.now() - itT0).toBeLessThan(PER_IT_CEILING_MS)
     })
   }, 60_000)
@@ -132,13 +132,13 @@ describe('CUJ 3: エラーパス + Python フリー', () => {
           timeoutMs: 180_000,
         },
       ))
-    thenStepSync('終了コードと Python の起動が 0 件である', () => {
+    thenStepSync('終了コードと Python の起動が 0 件になる', () => {
       expect(result.exitCode).toBe(0)
       // 一部のシステム呼び出しでは strace 自身が python を起動しないことを念のため確認
       expect(parsePythonExecves(result.stderr)).toEqual([])
       expect(result.pythonExecves).toEqual([])
     })
-    thenStepSync('この CUJ の所要時間が上限以内である', () => {
+    thenStepSync('この CUJ の所要時間が上限以内に収まる', () => {
       expect(performance.now() - itT0).toBeLessThan(PER_IT_CEILING_MS)
     })
   }, 240_000)
@@ -164,7 +164,7 @@ describe('CUJ 3: エラーパス + Python フリー', () => {
           timeoutMs: 30_000,
         },
       ))
-    thenStepSync('終了コードと Python の起動が 0 件である', () => {
+    thenStepSync('終了コードと Python の起動が 0 件になる', () => {
       expect(result.exitCode).toBe(0)
       expect(parsePythonExecves(result.stderr)).toEqual([])
       expect(result.pythonExecves).toEqual([])
@@ -177,7 +177,7 @@ describe('CUJ 3: エラーパス + Python フリー', () => {
       expect(parsed.event).toBe('drawio.url.done')
       expect(parsed.url.startsWith('https://app.diagrams.net/')).toBe(true)
     })
-    thenStepSync('この CUJ の所要時間が上限以内である', () => {
+    thenStepSync('この CUJ の所要時間が上限以内に収まる', () => {
       expect(performance.now() - itT0).toBeLessThan(PER_IT_CEILING_MS)
     })
   }, 60_000)

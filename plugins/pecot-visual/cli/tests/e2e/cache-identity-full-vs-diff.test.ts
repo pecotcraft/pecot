@@ -121,7 +121,7 @@ describe.skipIf(externalPair === undefined && !isChromiumReady)('CUJ: 差分変�
     })
     const diff = whenStepSync('差分変換する', () => runPecotv('diff', convertArguments(diffOut)))
     await attachFile('差分変換の PPTX', diffOut)
-    thenStepSync('検証用デッキの作成が成功し、初回変換が全 miss である', () => {
+    thenStepSync('検証用デッキの作成が成功し、初回変換が全 miss になる', () => {
       expect(created.status).toBe(0)
       expect(warm.status).toBe(0)
       const warmDone = lastEvent(warm.stdout, 'slide.convert.done')
@@ -130,7 +130,7 @@ describe.skipIf(externalPair === undefined && !isChromiumReady)('CUJ: 差分変�
       // 差分変換は miss の 1 ステップだけを、1 パス方式に渡す。
       expectConvertRouteFromEnvironment(warmDone)
     })
-    thenStepSync('差分変換が hit と miss の混在である', () => {
+    thenStepSync('差分変換が hit と miss の混在になる', () => {
       expect(diff.status).toBe(0)
       const diffDone = lastEvent(diff.stdout, 'slide.convert.done')
       // 通知なしに全 miss へ降格すると全変換 run と同モードになり、比較が通っても同一性を検証したことにならないため、差分方式であることを assert する。
@@ -191,7 +191,7 @@ describe.skipIf(externalPair === undefined && !isChromiumReady)('CUJ: 差分変�
       expect(readFileSync(slidesPath, 'utf8')).toContain('改訂')
     })
 
-    thenStepSync('全変換・差分変換の合計時間が上限以内である', () => {
+    thenStepSync('全変換・差分変換の合計時間が上限以内に収まる', () => {
       const totalMs = performance.now() - itT0
       console.info(`[cache-identity/full-vs-diff] 合計 ${(totalMs / 1000).toFixed(1)}s (ceiling ${String(DURATION_CEILING_MS / 1000)}s)`)
       expect(totalMs).toBeLessThan(DURATION_CEILING_MS)

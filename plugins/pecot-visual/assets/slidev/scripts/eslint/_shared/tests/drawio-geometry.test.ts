@@ -190,7 +190,7 @@ describe('drawioGeometry: フィットモデル', () => {
 
   it('外接矩形に端数があると、原点の平行移動を切り捨て、キャンバスの寸法を切り上げる', async () => {
     await explains('図をパネルに収める、`fitDiagram` のテストです。外接矩形に端数がある場合に、原点の平行移動を切り捨て、キャンバスの寸法を切り上げることを確認します。');
-    const input = givenStepSync('外接矩形に端数がある図がある', () => wrap(vertex('a', 100.3, 100, 100, 50) + vertex('b', 400.4, 300, 100, 50)));
+    const input = givenStepSync('外接矩形に端数のある図がある', () => wrap(vertex('a', 100.3, 100, 100, 50) + vertex('b', 400.4, 300, 100, 50)));
     const model = whenStepSync('端数のある図を読む', () => parseDrawio(input));
     const fit = whenStepSync('図をパネルに収める', () => fitDiagram(model.visualBounds!, PANEL));
     thenStepSync('原点の平行移動を切り捨て、キャンバスの寸法を切り上げる', () => {
@@ -268,7 +268,7 @@ describe('drawioGeometry: セル解決', () => {
 
   it('複数のレイヤに図形があると、すべて解決して外接矩形に含める', async () => {
     await explains('セルの位置を求める、`resolveCellRect` のテストです。複数のレイヤに図形がある場合に、すべてを外接矩形に含め、レイヤ自体の ID には `not-vertex` のエラーを投げることを確認します。');
-    const xml = givenStepSync('複数のレイヤに図形がある図がある', () => wrap(
+    const xml = givenStepSync('複数のレイヤに図形を配置した図がある', () => wrap(
       vertex('a', 0, 0, 10, 10) +
         '<mxCell id="layer2" parent="0"/>' +
         '<mxCell id="b" value="" style="strokeColor=none;" vertex="1" parent="layer2">' +
@@ -285,7 +285,7 @@ describe('drawioGeometry: セル解決', () => {
 
   it('visible="0" の図形と非表示のレイヤの子があると、除外する', async () => {
     await explains('セルの位置を求める、`resolveCellRect` のテストです。`visible="0"` の図形と非表示のレイヤの子がある場合に、外接矩形から除き、ID を指定すると `hidden-cell` のエラーを投げることを確認します。');
-    const xml = givenStepSync('visible="0" の図形と非表示のレイヤの子がある図がある', () => wrap(
+    const xml = givenStepSync('visible="0" の図形と非表示のレイヤの子を含む図がある', () => wrap(
       vertex('a', 0, 0, 10, 10) +
         vertex('hidden', 500, 500, 10, 10, 'visible="0"') +
         '<mxCell id="layer2" parent="0" visible="0"/>' +
@@ -403,7 +403,7 @@ describe('drawioGeometry: 非対応形式', () => {
 
   it('ページが複数あると、multi-page のエラーを投げる', async () => {
     await explains('非対応の形式を読み込む、`parseDrawio` のテストです。ページが複数ある場合に、`multi-page` のエラーを投げることを確認します。');
-    const xml = givenStepSync('ページが複数ある図がある', () => {
+    const xml = givenStepSync('ページを複数持つ図がある', () => {
       const page = '<diagram name="p"><mxGraphModel><root><mxCell id="0"/></root></mxGraphModel></diagram>';
       return `<mxfile>${page}${page}</mxfile>`;
     });
@@ -431,7 +431,7 @@ describe('drawioGeometry: 非対応形式', () => {
 describe('drawioGeometry: XML コメント', () => {
   it('コメントの中にセルがあると、無視し、外のセルを読む', async () => {
     await explains('XML コメントの扱いのテストです。コメントの中にセルがある場合に、そのセルを無視して外側のセルだけを読むことを確認します。');
-    const xml = givenStepSync('コメントの中にセルがある図がある', () => wrap(
+    const xml = givenStepSync('コメントの中にセルを含む図がある', () => wrap(
       '<!-- ' + vertex('hidden', 0, 0, 10, 10) + ' -->' + vertex('a', 100, 100, 50, 40),
     ));
     const model = whenStepSync('コメントの中にセルがある図を読む', () => parseDrawio(xml));

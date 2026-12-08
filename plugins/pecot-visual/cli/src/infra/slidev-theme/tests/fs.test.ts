@@ -26,7 +26,7 @@ afterEach(() => {
 describe('NodeThemeFiles', () => {
   it('readText は、存在しないファイルと、ファイルを親に持つパスの場合に undefined を返す', async () => {
     await explains('`NodeThemeFiles.readText` のテストです。存在しないファイルと、通常のファイルの配下を指すパスの場合に、例外ではなく `undefined` を返すことを確認します。')
-    const files = givenStepSync('通常のファイルが 1 つあるディレクトリがある', () => {
+    const files = givenStepSync('通常のファイルを 1 つ含むディレクトリがある', () => {
       writeFileSync(path.join(state.root, 'file.txt'), 'x')
       return new NodeThemeFiles()
     })
@@ -34,7 +34,7 @@ describe('NodeThemeFiles', () => {
       missing: await files.readText(path.join(state.root, 'none.txt')),
       underFile: await files.readText(path.join(state.root, 'file.txt', 'child')),
     }))
-    thenStepSync('どちらも undefined である', () => {
+    thenStepSync('どちらも undefined になる', () => {
       expect(results.missing).toBeUndefined()
       expect(results.underFile).toBeUndefined()
     })
@@ -54,7 +54,7 @@ describe('NodeThemeFiles', () => {
 
   it('listFiles は、ディレクトリを除いたファイル名を名前順で返し、存在しない場合は空の一覧を返す', async () => {
     await explains('`NodeThemeFiles.listFiles` のテストです。サブディレクトリを除いたファイル名が名前順に並び、存在しないパスとファイルを指すパスの場合は空の一覧を返すことを確認します。')
-    const files = givenStepSync('サブディレクトリと 2 つのファイルがあるディレクトリがある', () => {
+    const files = givenStepSync('サブディレクトリと 2 つのファイルを含むディレクトリがある', () => {
       mkdirSync(path.join(state.root, 'sub'))
       writeFileSync(path.join(state.root, 'b.txt'), '')
       writeFileSync(path.join(state.root, 'a.txt'), '')
@@ -65,7 +65,7 @@ describe('NodeThemeFiles', () => {
       missing: await files.listFiles(path.join(state.root, 'none')),
       file: await files.listFiles(path.join(state.root, 'a.txt')),
     }))
-    thenStepSync('ディレクトリの一覧はファイル名の名前順で、ほかは空である', () => {
+    thenStepSync('ディレクトリの一覧はファイル名の名前順で、ほかは空になる', () => {
       expect(listed.directory).toEqual(['a.txt', 'b.txt'])
       expect(listed.missing).toEqual([])
       expect(listed.file).toEqual([])

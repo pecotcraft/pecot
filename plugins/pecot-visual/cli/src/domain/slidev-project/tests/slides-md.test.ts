@@ -50,7 +50,7 @@ describe('slidesMdSource', () => {
 
   it('ページが存在しない場合は、frontmatter に src を作成しない', async () => {
     await explains('talk-dir の `slides.md` を作成する `slidesMdSource` のテストです。ページの一覧が空の場合に、`theme` と `title` だけの frontmatter になることを確認します。')
-    const options = givenStepSync('題とテーマがあり、ページの名前が空である', () => ({ title: 'T', theme: 'slidev-theme-x', pages: [] }))
+    const options = givenStepSync('題とテーマがあり、ページの名前が空になっている', () => ({ title: 'T', theme: 'slidev-theme-x', pages: [] }))
     const result = whenStepSync('slides.md の中身を作る', () => slidesMdSource(options))
     thenStepSync('theme と title だけの frontmatter になる', () => {
       expect(result).toBe(
@@ -155,7 +155,7 @@ describe('setSlidesTheme', () => {
     }))
     const withFrontmatter = whenStepSync('frontmatter がある slides.md の theme: の値を書き換える', () => setSlidesTheme(sources.withFrontmatter, 'slidev-theme-sample'))
     const withoutFrontmatter = whenStepSync('frontmatter が存在しない slides.md の theme: の値を書き換える', () => setSlidesTheme(sources.withoutFrontmatter, 'slidev-theme-sample'))
-    thenStepSync('どちらの出力も改行がすべて CRLF のままである', () => {
+    thenStepSync('どちらの出力も改行がすべて CRLF のままになる', () => {
       expect(withFrontmatter).toBe('---\r\ntheme: slidev-theme-sample\r\ntitle: A\r\n---\r\n# 表紙\r\n')
       expect(withoutFrontmatter).toBe('---\r\ntheme: slidev-theme-sample\r\n---\r\n# 表紙\r\n')
     })

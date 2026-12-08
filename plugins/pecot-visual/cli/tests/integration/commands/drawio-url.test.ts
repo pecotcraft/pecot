@@ -116,7 +116,7 @@ describe('runDrawioUrl', () => {
       view: await runDrawioUrl(fixture, { mode: 'view', png: true }, buildDependencies()),
       edit: await runDrawioUrl(fixture, { mode: 'edit', png: true }, buildDependencies()),
     }))
-    thenStepSync('view と edit の URL が同じである', () => {
+    thenStepSync('view と edit の URL が一致する', () => {
       expect(urls.view.url).toBe(urls.edit.url)
     })
   })
@@ -143,7 +143,7 @@ describe('runDrawioUrl', () => {
       readFile: () => Promise.resolve(`<root><mxCell id="x" style="fontFamily=sans-serif;" value="&lt;font weight=&quot;bold&quot;&gt;X&lt;/font&gt;"/></root>`),
     })] satisfies Parameters<typeof runDrawioUrl>)
     const summary = await whenStep('対応しない font の属性を含む図を URL にする', async () => await runDrawioUrl(...input))
-    thenStepSync('標準エラー出力に font 属性の警告が出て、warningCount は 1 である', () => {
+    thenStepSync('標準エラー出力へ font 属性の警告が出て、warningCount が 1 になる', () => {
       expect(stderr.chunks.join('')).toContain('unsupported <font> attribute')
       expect(summary.warningCount).toBe(1)
     })
@@ -158,7 +158,7 @@ describe('runDrawioUrl', () => {
       readFile: () => Promise.resolve(wrapMissingXml),
     })] satisfies Parameters<typeof runDrawioUrl>)
     const summary = await whenStep('whiteSpace=wrap の無いセルを含む図を URL にする', async () => await runDrawioUrl(...input))
-    thenStepSync('標準エラー出力に whiteSpace=wrap とセルの id が出て、warningCount は 1 である', () => {
+    thenStepSync('標準エラー出力へ whiteSpace=wrap とセルの id が出て、warningCount が 1 になる', () => {
       expect(stderr.chunks.join('')).toContain('whiteSpace=wrap')
       expect(stderr.chunks.join('')).toContain('mxCell id=cellA')
       expect(summary.warningCount).toBe(1)
@@ -174,7 +174,7 @@ describe('runDrawioUrl', () => {
       readFile: () => Promise.resolve(wrapPresentXml),
     })] satisfies Parameters<typeof runDrawioUrl>)
     const summary = await whenStep('whiteSpace=wrap を持つセルだけの図を URL にする', async () => await runDrawioUrl(...input))
-    thenStepSync('折り返しの警告が無く warningCount が 0 である', () => {
+    thenStepSync('折り返しの警告が無く warningCount が 0 になる', () => {
       expect(stderr.chunks.join('')).not.toContain('whiteSpace=wrap')
       expect(summary.warningCount).toBe(0)
     })
@@ -189,7 +189,7 @@ describe('runDrawioUrl', () => {
       buildDependencies({ stderr: asStream(stderr) }),
     ))
     const stderrText = whenStepSync('標準エラー出力の内容を取り出す', () => stderr.chunks.join(''))
-    thenStepSync('icon not found の警告が 1 件で warningCount が 1 である', () => {
+    thenStepSync('icon not found の警告が 1 件あり warningCount が 1 になる', () => {
       expect(stderrText.match(/icon not found/g)).toHaveLength(1)
       expect(summary.warningCount).toBe(1)
     })
@@ -204,7 +204,7 @@ describe('runDrawioUrl', () => {
       buildDependencies({ stderr: asStream(stderr) }),
     ))
     const stderrText = whenStepSync('標準エラー出力の内容を取り出す', () => stderr.chunks.join(''))
-    thenStepSync('警告が種類ごとに 2 件で warningCount が 2 である', () => {
+    thenStepSync('警告が種類ごとの 2 件で warningCount が 2 になる', () => {
       expect(stderrText.match(/icon not found/g)).toHaveLength(2)
       expect(summary.warningCount).toBe(2)
     })
@@ -214,7 +214,7 @@ describe('runDrawioUrl', () => {
     await explains('`runDrawioUrl` の警告の件数のテストです。警告のない最小の図の場合に、`warningCount` が 0 になることを確認します。')
     const input = givenStepSync('runDrawioUrl に渡す入力がある', () => [MINIMAL_FIXTURE, { mode: 'view', png: true }, buildDependencies()] satisfies Parameters<typeof runDrawioUrl>)
     const summary = await whenStep('警告のない最小の図を URL にする', async () => await runDrawioUrl(...input))
-    thenStepSync('warningCount が 0 である', () => {
+    thenStepSync('warningCount が 0 になる', () => {
       expect(summary.warningCount).toBe(0)
     })
   })
@@ -272,7 +272,7 @@ describe('executeDrawioUrl', () => {
         view: await executeDrawioUrl(fixture, { mode: 'view', png: true }, buildDependencies()),
         edit: await executeDrawioUrl(fixture, { mode: 'edit', png: true }, buildDependencies()),
       }))
-      thenStepSync('edit の URL が view と同じである', () => {
+      thenStepSync('edit の URL が view と一致する', () => {
         expect(executions.edit.url).toBe(executions.view.url)
       })
     })
@@ -294,7 +294,7 @@ describe('executeDrawioUrl', () => {
       await explains('`drawio url` コマンドの入力ファイルの検証のテストです。存在しない入力ファイルを指定した場合に、エラーのイベントの理由が `input-not-found` になることを確認します。')
       const input = givenStepSync('executeDrawioUrl に渡す入力がある', () => ['/no/such/file.drawio', { mode: 'view', png: true }, buildDependencies()] satisfies Parameters<typeof executeDrawioUrl>)
       const failure = await whenStep('存在しない入力で実行し、拒否された理由を受け取る', async () => await rejectionOf(executeDrawioUrl(...input)))
-      thenStepSync('エラーのイベントの理由が input-not-found である', () => {
+      thenStepSync('エラーのイベントの理由が input-not-found になる', () => {
         expect(errorData(failure)).toMatchObject({ event: 'drawio.url.error', reason: 'input-not-found' })
       })
     })
@@ -344,7 +344,7 @@ describe('executeDrawioUrl', () => {
       const badPath = path.join(temporaryWorkDirectory(), 'nonexistent-dir', 'out.drawio.html')
       const input = givenStepSync('executeDrawioUrl に渡す入力がある', () => [MINIMAL_FIXTURE, { mode: 'view', png: false, output: badPath }, buildDependencies()] satisfies Parameters<typeof executeDrawioUrl>)
       const failure = await whenStep('書き込めないパスを output にして実行し、拒否された理由を受け取る', async () => await rejectionOf(executeDrawioUrl(...input)))
-      thenStepSync('エラーのイベントの理由が output-write-failed である', () => {
+      thenStepSync('エラーのイベントの理由が output-write-failed になる', () => {
         expect(errorData(failure)).toMatchObject({ event: 'drawio.url.error', reason: 'output-write-failed' })
       })
     })
@@ -367,7 +367,7 @@ describe('executeDrawioUrl', () => {
     it('警告ありの XML でも output にはファイルを書き出す', async () => {
       await explains('`drawio url` コマンドの警告と書き出しのテストです。警告の対象になる XML でも `output` を指定した場合に、ファイルを書き出し、警告が 1 件になることを確認します。')
       const outPath = path.join(temporaryWorkDirectory(), 'out.drawio.html')
-      const execution = await givenStep('警告の対象になる XML が output に書き出されている', async () => await executeDrawioUrl(
+      const execution = await givenStep('警告の対象とする XML が output に書き出されている', async () => await executeDrawioUrl(
         MINIMAL_FIXTURE,
         { mode: 'view', png: true, output: outPath },
         buildDependencies({ readFile: () => Promise.resolve(WARN_XML) }),
@@ -398,7 +398,7 @@ describe('executeDrawioUrl', () => {
       await explains('`drawio url` コマンドの警告の件数のテストです。警告がない場合でも、結果のイベントに `warnings: 0` が含まれることを確認します。')
       const input = givenStepSync('executeDrawioUrl に渡す入力がある', () => [MINIMAL_FIXTURE, { mode: 'view', png: true }, buildDependencies()] satisfies Parameters<typeof executeDrawioUrl>)
       const execution = await whenStep('警告のない最小の図で実行する', async () => await executeDrawioUrl(...input))
-      thenStepSync('data の warnings と warningCount が 0 である', () => {
+      thenStepSync('data の warnings と warningCount が 0 になる', () => {
         expect(execution.data['warnings']).toBe(0)
         expect(execution.warningCount).toBe(0)
       })
@@ -455,7 +455,7 @@ describe('executeDrawioUrl', () => {
       const stderr = makeStream('stderr')
       const input = givenStepSync('executeDrawioUrl に渡す入力がある', () => [MINIMAL_FIXTURE, { mode: 'view', png: false, output: outPath }, buildDependencies({ stderr: asStream(stderr) })] satisfies Parameters<typeof executeDrawioUrl>)
       const execution = await whenStep('.html の output で実行する', async () => await executeDrawioUrl(...input))
-      thenStepSync('標準エラー出力に警告が無く warningCount が 0 である', () => {
+      thenStepSync('標準エラー出力に警告が無く warningCount が 0 になる', () => {
         expect(stderr.chunks.join('')).not.toContain('warning:')
         expect(execution.warningCount).toBe(0)
       })
@@ -498,7 +498,7 @@ describe('executeDrawioUrl', () => {
         expect(call?.[0]).toMatch(/<mxfile/)
         expect(call?.[1]).toBe(expectedPngPath)
       })
-      thenStepSync('成果物が HTML と PNG である', () => {
+      thenStepSync('成果物が HTML と PNG になる', () => {
         expect(execution.artifacts).toStrictEqual([outPath, expectedPngPath])
       })
     })
@@ -520,7 +520,7 @@ describe('executeDrawioUrl', () => {
 
     it('output 指定時に capturePng へ渡る XML は icon:// が data URI に解決済 (回帰防止)', async () => {
       await explains('`drawio url` コマンドの PNG の撮影のテストです。`icon://` を含む図で `output` を指定した場合に、`capturePng` に渡す XML の `icon://` が data URI に解決済みであることを確認します。')
-      // embed.diagrams.net の editor は独自スキーム `icon://` を解決できず、fallback アイコンが出るため、capturePng の前に resolveIconsInStyle で data URI へ変換する。
+      // embed.diagrams.net の editor は独自スキーム `icon://` を解決できず、fallback アイコンが出る。そのため capturePng の前に resolveIconsInStyle で data URI へ変換する。
       const { outPath, capturePng } = givenStepSync('出力先と PNG の撮影のスパイがある', () => ({
         outPath: path.join(temporaryWorkDirectory(), 'out.drawio.html'),
         capturePng: pngSpy(),
@@ -610,7 +610,7 @@ describe('executeDrawioUrl', () => {
       const expectedPngPath = path.join(workDirectory, 'out.drawio.png')
       const input = givenStepSync('executeDrawioUrl に渡す入力がある', () => [MINIMAL_FIXTURE, { mode: 'view', png: true, output: outPath }, buildDependencies({ capturePng: pngSpy() })] satisfies Parameters<typeof executeDrawioUrl>)
       const execution = await whenStep('PNG の撮影が成功する状態で output を指定して実行する', async () => await executeDrawioUrl(...input))
-      thenStepSync('done のイベントは png のパスを持ち、pngFailed は false で、警告は 0 件である', () => {
+      thenStepSync('done のイベントが png のパスを持ち、pngFailed が false で、警告が 0 件になる', () => {
         expect(execution.data).toMatchObject({
           event: 'drawio.url.done',
           file: outPath,
@@ -650,7 +650,7 @@ describe('error types', () => {
     await explains('`DrawioUrlUsageError` のテストです。メッセージと `invalid-mode` を渡して作った場合に、`reason` が `invalid-mode` で、`name` が `DrawioUrlUsageError` になることを確認します。')
     const message = givenStepSync('例外の message がある', () => 'm')
     const error = whenStepSync('invalid-mode を渡して DrawioUrlUsageError を作る', () => new DrawioUrlUsageError(message, 'invalid-mode'))
-    thenStepSync('reason が invalid-mode で、name が DrawioUrlUsageError である', () => {
+    thenStepSync('reason が invalid-mode で、name が DrawioUrlUsageError になる', () => {
       expect(error.reason).toBe('invalid-mode')
       expect(error.name).toBe('DrawioUrlUsageError')
     })
@@ -660,7 +660,7 @@ describe('error types', () => {
     await explains('`DrawioUrlRuntimeError` のテストです。メッセージと `input-not-found` を渡した場合に、`reason` が `input-not-found`、`name` が `DrawioUrlRuntimeError` になることを確認します。')
     const message = givenStepSync('例外の message がある', () => 'm')
     const error = whenStepSync('input-not-found を渡して DrawioUrlRuntimeError を作る', () => new DrawioUrlRuntimeError(message, 'input-not-found'))
-    thenStepSync('reason が input-not-found で、name が DrawioUrlRuntimeError である', () => {
+    thenStepSync('reason が input-not-found で、name が DrawioUrlRuntimeError になる', () => {
       expect(error.reason).toBe('input-not-found')
       expect(error.name).toBe('DrawioUrlRuntimeError')
     })
@@ -769,7 +769,7 @@ describe('talk-dir の外で --theme 無し（本体の既定値）', () => {
     const stderr = makeStream('stderr')
     const input = givenStepSync('runDrawioUrl に渡す入力がある', () => [MINIMAL_FIXTURE, { mode: 'view', png: true }, buildDependencies({ stderr: asStream(stderr), readFile: () => Promise.resolve(OFF_STEPS_XML) })] satisfies Parameters<typeof runDrawioUrl>)
     const summary = await whenStep('52px の sans-serif と 14px の等幅を含む図を URL にする', async () => await runDrawioUrl(...input))
-    thenStepSync('標準エラー出力が空で、警告が 0 件、theme が既定である', () => {
+    thenStepSync('標準エラー出力が空で、警告が 0 件、theme が既定になる', () => {
       expect(stderr.chunks.join('')).toBe('')
       expect(summary.warningCount).toBe(0)
       expect(summary.theme).toEqual({ source: 'default', fonts: { body: ['sans-serif'] } })
@@ -785,7 +785,7 @@ describe('talk-dir の外で --theme 無し（本体の既定値）', () => {
       { mode: 'view', png: true },
       buildDependencies({ stderr: asStream(stderr), readFile: () => Promise.resolve(xml) }),
     ))
-    thenStepSync('Helvetica の警告が 1 件である', () => {
+    thenStepSync('Helvetica の警告が 1 件になる', () => {
       expect(summary.warningCount).toBe(1)
       expect(stderr.chunks.join('')).toContain('Helvetica')
       expect(stderr.chunks.join('')).toContain('the default font')
@@ -797,7 +797,7 @@ describe('talk-dir の外で --theme 無し（本体の既定値）', () => {
     const stderr = makeStream('stderr')
     const input = givenStepSync('runDrawioUrl に渡す入力がある', () => [SWIMLANE_SAMPLE, { mode: 'view', png: true }, buildDependencies({ stderr: asStream(stderr) })] satisfies Parameters<typeof runDrawioUrl>)
     const summary = await whenStep('同梱の swimlane-flow の見本を URL にする', async () => await runDrawioUrl(...input))
-    thenStepSync('標準エラー出力が空で警告が 0 件である', () => {
+    thenStepSync('標準エラー出力が空で警告が 0 件になる', () => {
       expect(stderr.chunks.join('')).toBe('')
       expect(summary.warningCount).toBe(0)
     })

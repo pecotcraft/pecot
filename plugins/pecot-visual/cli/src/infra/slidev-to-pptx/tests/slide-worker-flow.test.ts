@@ -92,7 +92,7 @@ describe('convertSingleSlideWithRetry', () => {
       outDir,
       makeLogger(),
     ))
-    thenStepSync('クリック数が null のまま結果に含まれ、所要時間が 0 以上である', () => {
+    thenStepSync('クリック数が null のまま結果に含まれ、所要時間が 0 以上になる', () => {
       expect(r1.step.clickStep).toBeNull()
       // clickStep null → stepIndex = 5*100 = 500
       expect(r1.elapsed).toBeGreaterThanOrEqual(0)

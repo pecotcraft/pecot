@@ -123,7 +123,7 @@ describe('drawio_create', () => {
     const result = await whenStep('out_path を省略して drawio_create を呼ぶ', async () => drawioCreateTool.handler(toolArguments, CALL))
     const data = dataOf(result)
 
-    thenStepSync('エラーが無く、結果の項目が event・theme・url だけである', () => {
+    thenStepSync('エラーが無く、結果の項目が event・theme・url だけになる', () => {
       expect(result.isError).toBeUndefined()
       expect(structuredOf(result)).not.toHaveProperty('kind')
       expect(Object.keys(data).toSorted(compareStrings)).toEqual(['event', 'theme', 'url'])
@@ -174,7 +174,7 @@ describe('drawio_create', () => {
     const result = await whenStep('解決できない icon:// を含む図で drawio_create を呼ぶ', async () => drawioCreateTool.handler(toolArguments, CALL))
     const structured = structuredOf(result)
 
-    thenStepSync('エラーにならず成功のままである', () => {
+    thenStepSync('エラーにならず、成功のまま保たれる', () => {
       // 実行そのものは完了しているので isError を立てない。
       expect(result.isError).toBeUndefined()
       expect(structured).not.toHaveProperty('kind')
@@ -204,7 +204,7 @@ describe('drawio_create', () => {
       const themeDirectory = givenStepSync('宣言を持つテーマを一時ディレクトリへ写してある', () => makeThemeDirectory())
       const poster = givenStepSync('書体と 52px の文字を含む poster の図がある', () => writePoster())
       const result = await whenStep('テーマのパスを渡して poster の図で drawio_create を呼ぶ', async () => drawioCreateTool.handler({ input_path: poster, theme: themeDirectory }, CALL))
-      thenStepSync('警告が書体とサイズの 2 件である', () => {
+      thenStepSync('警告が書体とサイズの 2 件になる', () => {
         expect(structuredOf(result)['warnings']).not.toEqual([])
         expect(dataOf(result)['warnings']).toHaveLength(2)
         expect(sentenceOf(result)).toContain('(2 warnings; see warnings)')
@@ -306,7 +306,7 @@ describe('drawio_create', () => {
       // 生成できなかった PNG は png に載せない。
       expect(existsSync(path.join(directory, 'out.drawio.png'))).toBe(false)
     })
-    thenStepSync('結果の png が null で pngFailed が true である', () => {
+    thenStepSync('結果の png が null になり、pngFailed が true になる', () => {
       expect(dataOf(result)).toEqual({
         event: 'drawio.url.done',
         file: outPath,
@@ -361,7 +361,7 @@ describe('drawio_export', () => {
     const explicit = await whenStep('icons_dir を明示して print_hash で drawio_export を呼ぶ', async () => drawioExportTool.handler(hashArguments.explicit, CALL))
     const omitted = await whenStep('icons_dir を省略して print_hash で drawio_export を呼ぶ', async () => drawioExportTool.handler(hashArguments.omitted, CALL))
 
-    thenStepSync('省略時もエラーが無く、sourceSha256 が明示時と同じである', () => {
+    thenStepSync('省略時もエラーが無く、sourceSha256 が明示時と同じになる', () => {
       expect(structuredOf(omitted)).not.toHaveProperty('kind')
       expect(dataOf(omitted)['sourceSha256']).toBe(dataOf(explicit)['sourceSha256'])
     })
@@ -396,7 +396,7 @@ describe('drawio_export', () => {
     })
     const fromFakeRoot = await whenStep('向け先を変えて print_hash の drawio_export を呼ぶ', async () => drawioExportTool.handler(hashArguments, CALL))
 
-    thenStepSync('向け先を変えても sourceSha256 が同じである', () => {
+    thenStepSync('向け先を変えても sourceSha256 が同じになる', () => {
       expect(structuredOf(fromFakeRoot)).not.toHaveProperty('kind')
       expect(dataOf(fromFakeRoot)['sourceSha256']).toBe(dataOf(bundled)['sourceSha256'])
     })
@@ -417,7 +417,7 @@ describe('drawio_export', () => {
       expect(structuredOf(result)).not.toHaveProperty('kind')
       expect(existsSync(outPath)).toBe(false)
     })
-    thenStepSync('結果の項目がハッシュの 4 つだけである', () => {
+    thenStepSync('結果の項目がハッシュの 4 つだけになる', () => {
       expect(Object.keys(data).toSorted(compareStrings)).toEqual(['event', 'file', 'icons', 'sourceSha256'])
       expect(data['event']).toBe('drawio.export.hash')
       expect(data['file']).toBe(ICON_RESOLVABLE)

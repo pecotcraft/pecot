@@ -8,7 +8,7 @@ import { givenStepSync, whenStepSync, thenStepSync } from '../../../../../../../
 
 test('余分な --- が無い正常な frontmatter だと、検出しない', async () => {
   await explains('frontmatter の余分な `---` を検出する、`findExtraSeparators` のテストです。余分な `---` がない正常な frontmatter の場合に、空配列を返すことを確認します。');
-  const code = givenStepSync('余分な --- が無い正常な frontmatter がある', () => `---
+  const code = givenStepSync('余分な --- を含まない正常な frontmatter がある', () => `---
 layout: default
 ---
 `);
@@ -59,7 +59,7 @@ layout: x
 
 test('余分な --- が 1 箇所（3 個の --- 行）あると、その行を検出する', async () => {
   await explains('frontmatter の余分な `---` を検出する、`findExtraSeparators` のテストです。`---` の行が 3 つある場合に、余分な 3 つ目の行番号（5）を返すことを確認します。');
-  const code = givenStepSync('--- の行が 3 つある frontmatter がある', () => `---
+  const code = givenStepSync('--- の行を 3 つ持つ frontmatter がある', () => `---
 title: "test"
 ---
 layout: default
@@ -74,7 +74,7 @@ layout: default
 
 test('余分な --- が 2 箇所（4 個の --- 行）あると、2 箇所とも検出する', async () => {
   await explains('frontmatter の余分な `---` を検出する、`findExtraSeparators` のテストです。`---` の行が 4 つある場合に、余分な 2 か所の行番号（5 と 7）を返すことを確認します。');
-  const code = givenStepSync('--- の行が 4 つある frontmatter がある', () => `---
+  const code = givenStepSync('--- の行を 4 つ持つ frontmatter がある', () => `---
 title: "test"
 ---
 layout: default
@@ -92,7 +92,7 @@ description: "more"
 
 test('末尾にスペースが付いた "--- " でも、検出する', async () => {
   await explains('frontmatter の余分な `---` を検出する、`findExtraSeparators` のテストです。末尾に空白が付いた `--- ` の場合でも、余分な区切りとして検出することを確認します。');
-  const code = givenStepSync('3 つ目の --- の末尾に空白が付いた frontmatter がある', () => `---
+  const code = givenStepSync('3 つ目の --- の末尾に空白を持つ frontmatter がある', () => `---
 title: "test"
 ---
 layout: default

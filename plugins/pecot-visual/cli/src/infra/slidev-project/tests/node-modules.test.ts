@@ -77,12 +77,12 @@ describe('linkNodeModules (依存ルートの項目)', () => {
     const result = await whenStep('依存ルートから node_modules を張る', async () => await linkNodeModules(talk, pluginRoot, []))
 
     const nodeModules = path.join(talk, 'node_modules')
-    thenStepSync('node_modules が symlink でなく実ディレクトリである', () => {
+    thenStepSync('node_modules が symlink でなく実ディレクトリになる', () => {
       const info = lstatSync(nodeModules)
       expect(info.isDirectory()).toBe(true)
       expect(info.isSymbolicLink()).toBe(false)
     })
-    thenStepSync('各項目が依存ルートへ解決する相対 symlink である', () => {
+    thenStepSync('各項目が依存ルートへ解決する相対 symlink になる', () => {
       for (const name of ['plain-pkg', '@slidev', 'dom-to-pptx']) {
         const link = path.join(nodeModules, name)
         const target = readlinkSync(link)
@@ -106,7 +106,7 @@ describe('linkNodeModules (依存ルートの項目)', () => {
 
     const bin = path.join(talk, 'node_modules', '.bin')
     const scope = path.join(talk, 'node_modules', '@scope')
-    thenStepSync('.bin と @scope が 1 本の symlink である', () => {
+    thenStepSync('.bin と @scope が 1 本の symlink になる', () => {
       expect(lstatSync(bin).isSymbolicLink()).toBe(true)
       expect(lstatSync(scope).isSymbolicLink()).toBe(true)
       expect(realpathSync(bin)).toBe(path.join(dependencyNodeModules, '.bin'))
@@ -325,7 +325,7 @@ describe('linkNodeModules (張り直し)', () => {
   })
 
   it('実ディレクトリの中身を破棄して作り直し、2 回続けて実行しても同じ結果になる', async () => {
-    await explains('`node_modules` が古い項目を含む実ディレクトリである場合のテストです。古い項目が残らず、2 回続けて実行しても一覧が一致し、依存ルートの項目が残ることを確認します。')
+    await explains('`node_modules` が古い項目を含む実ディレクトリになる場合のテストです。古い項目が残らず、2 回続けて実行しても一覧が一致し、依存ルートの項目が残ることを確認します。')
     const pluginRoot = temporaryRoot('plugin')
     const dependencyNodeModules = givenStepSync('plain-pkg を含む依存ルートがある', () => seedFullDependencyRoot(pluginRoot))
     const talk = givenStepSync('古い項目を持つ node_modules の talk-dir がある', () => {
@@ -461,7 +461,7 @@ describe('linkNodeModules (テーマ)', () => {
     })
 
     const link = path.join(talk, 'node_modules', 'theme-a')
-    thenStepSync('テーマの項目が置き場への相対 symlink である', () => {
+    thenStepSync('テーマの項目が置き場への相対 symlink になる', () => {
       expect(lstatSync(link).isSymbolicLink()).toBe(true)
       expect(path.isAbsolute(readlinkSync(link))).toBe(false)
       expect(realpathSync(link)).toBe(directory)

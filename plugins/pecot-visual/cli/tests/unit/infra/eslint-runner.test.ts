@@ -350,7 +350,7 @@ describe('resolveEslintBin', () => {
       return { assetsManifest, resolved }
     })
 
-    thenStepSync('assets の宣言も、解決した eslint のメジャーも 10 系である', () => {
+    thenStepSync('assets の宣言も、解決した eslint のメジャーも 10 系になる', () => {
       expect(assetsManifest.devDependencies['eslint']).toMatch(/^\^?10\./)
       expect(resolved.version.split('.', 1)[0]).toBe('10')
     })

@@ -21,7 +21,7 @@ function compressed(id: string, cells: string): string {
 describe('labelTexts', () => {
   it('セルの value を、セルの id を示す item と組にして返す', async () => {
     await explains('draw.io の図のセルが表示する文章を取り出す `labelTexts` のテストです。`value` を持つセルが 1 つの場合に、セルの id を示す `item` と文章を組にした配列を返すことを確認します。')
-    const xml = givenStepSync('value を持つセルが 1 つある図がある', () => diagram('<mxCell id="n1" value="処理の流れ" style="rounded=1;" vertex="1" parent="1"/>'))
+    const xml = givenStepSync('value を持つセルを 1 つ含む図がある', () => diagram('<mxCell id="n1" value="処理の流れ" style="rounded=1;" vertex="1" parent="1"/>'))
     const texts = whenStepSync('図のセルの文章を取り出す', () => labelTexts(xml))
     thenStepSync('セルの id を示す item と文章を組にした配列を返す', () => {
       expect(texts).toStrictEqual([{ item: 'mxCell id="n1"', text: '処理の流れ' }])
@@ -45,7 +45,7 @@ describe('labelTexts', () => {
 
   it('style に html=1 があるセルは、HTML として解釈し、文字参照を復号してタグを取り除く', async () => {
     await explains('draw.io の図のセルが表示する文章を取り出す `labelTexts` のテストです。`html=1` のセルの `value` に、タグと `&amp;` や `&lt;` などの文字参照が含まれる場合に、タグを取り除き、文字参照を復号した文章を返すことを確認します。')
-    const xml = givenStepSync('html=1 のセルの value に、タグと文字参照が含まれる図がある', () => diagram(
+    const xml = givenStepSync('html=1 のセルの value に、タグと文字参照を含む図がある', () => diagram(
       '<mxCell id="n1" value="&lt;b&gt;太字&lt;/b&gt;と&amp;amp;と&amp;lt;記号&amp;gt;&amp;nbsp;末尾" style="html=1;" vertex="1" parent="1"/>',
     ))
     const texts = whenStepSync('図のセルの文章を取り出す', () => labelTexts(xml))
@@ -73,7 +73,7 @@ describe('labelTexts', () => {
 
   it('style に html=1 がない value は、タグのように見える文字も、そのまま返す', async () => {
     await explains('draw.io の図のセルが表示する文章を取り出す `labelTexts` のテストです。`html=1` がないセルの `value` に `<b>` のような文字が含まれる場合に、HTML として解釈せず、文字のまま返すことを確認します。')
-    const xml = givenStepSync('html=1 がないセルの value に、タグのように見える文字が含まれる図がある', () => diagram('<mxCell id="n1" value="a &lt;b&gt; c" style="rounded=1;" vertex="1" parent="1"/>'))
+    const xml = givenStepSync('html=1 を持たないセルの value に、タグのように見える文字を含む図がある', () => diagram('<mxCell id="n1" value="a &lt;b&gt; c" style="rounded=1;" vertex="1" parent="1"/>'))
     const texts = whenStepSync('図のセルの文章を取り出す', () => labelTexts(xml))
     thenStepSync('文字のまま返す', () => {
       expect(texts).toStrictEqual([{ item: 'mxCell id="n1"', text: 'a <b> c' }])
@@ -82,7 +82,7 @@ describe('labelTexts', () => {
 
   it('閉じられていないタグを含む HTML は、タグだけを取り除いて返す', async () => {
     await explains('draw.io の図のセルが表示する文章を取り出す `labelTexts` のテストです。`html=1` のセルの `value` が `<b>太字` のように閉じられていないタグを含む場合に、タグだけを取り除いた文章を返すことを確認します。')
-    const xml = givenStepSync('html=1 のセルの value に、閉じられていないタグが含まれる図がある', () => diagram('<mxCell id="n1" value="&lt;b&gt;太字" style="html=1;" vertex="1" parent="1"/>'))
+    const xml = givenStepSync('html=1 のセルの value に、閉じられていないタグを含む図がある', () => diagram('<mxCell id="n1" value="&lt;b&gt;太字" style="html=1;" vertex="1" parent="1"/>'))
     const texts = whenStepSync('図のセルの文章を取り出す', () => labelTexts(xml))
     thenStepSync('タグだけを取り除いた文章を返す', () => {
       expect(texts).toStrictEqual([{ item: 'mxCell id="n1"', text: '太字' }])
@@ -91,7 +91,7 @@ describe('labelTexts', () => {
 
   it('HTML として解釈できない場合の代替処理でも、主な文字参照を 1 回だけ復号する', async () => {
     await explains('draw.io の図のセルが表示する文章を取り出す `labelTexts` のテストです。HTML として解釈できない場合の代替処理でも、`&amp;` や `&lt;` などの主な文字参照を復号し、`&amp;nbsp;` を二重に復号しないことを確認します。')
-    const xml = givenStepSync('html=1 のセルの value に、主な文字参照が含まれる図がある', () => diagram(
+    const xml = givenStepSync('html=1 のセルの value に、主な文字参照を含む図がある', () => diagram(
       '<mxCell id="n1" value="&lt;b&gt;A&amp;amp;B&amp;nbsp;C&amp;lt;D&amp;gt;E&amp;quot;F&amp;#39;G&amp;amp;nbsp;H" style="html=1;" vertex="1" parent="1"/>',
     ))
     const texts = whenStepSync('図のセルの文章を取り出す', () => labelTexts(xml))
@@ -102,7 +102,7 @@ describe('labelTexts', () => {
 
   it('空の value と、タグだけで文字のない HTML は、結果に含めない', async () => {
     await explains('draw.io の図のセルが表示する文章を取り出す `labelTexts` のテストです。`value` が空のセルと、`<br>` のようにタグだけで文字を含まない HTML のセルを渡した場合に、空の配列を返すことを確認します。')
-    const xml = givenStepSync('value が空のセルと、タグだけの HTML のセルがある図がある', () => diagram(
+    const xml = givenStepSync('value が空のセルと、タグだけの HTML のセルを含む図がある', () => diagram(
       '<mxCell id="n1" value="" vertex="1" parent="1"/>'
       + '<mxCell id="n2" vertex="1" parent="1"/>'
       + '<mxCell id="n3" value="&lt;br&gt;" style="html=1;" vertex="1" parent="1"/>',
@@ -115,7 +115,7 @@ describe('labelTexts', () => {
 
   it('同じ文章を持つセルが 2 つある場合は、2 件返す', async () => {
     await explains('draw.io の図のセルが表示する文章を取り出す `labelTexts` のテストです。同じ文章を持つセルが 2 つある場合に、まとめず、それぞれの `item` を持つ 2 件を返すことを確認します。')
-    const xml = givenStepSync('同じ文章を持つセルが 2 つある図がある', () => diagram(
+    const xml = givenStepSync('同じ文章を持つセルを 2 つ含む図がある', () => diagram(
       '<mxCell id="a" value="同じ文言" vertex="1" parent="1"/><mxCell id="b" value="同じ文言" vertex="1" parent="1"/>',
     ))
     const items = whenStepSync('図のセルの item を取り出す', () => labelTexts(xml).map(label => label.item))

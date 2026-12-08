@@ -143,7 +143,7 @@ describe('missingSharedLibraries', () => {
     await explains('起動失敗の出力から不足したライブラリを取り出す `missingSharedLibraries` のテストです。`Executable doesn\'t exist` のようにライブラリと無関係な出力を渡した場合に、空の配列を返すことを確認します。')
     const output = givenStepSync('ライブラリと無関係な起動失敗の出力がある', () => 'browserType.launch: Executable doesn\'t exist at /x/chrome')
     const libraries = whenStepSync('ライブラリと無関係な出力から不足したライブラリを取り出す', () => missingSharedLibraries(output))
-    thenStepSync('空である', () => {
+    thenStepSync('空の配列を返す', () => {
       expect(libraries).toEqual([])
     })
   })
@@ -196,9 +196,9 @@ describe('hostPackagesFromDryRun', () => {
 
   it('不足パッケージの見出しが存在しない出力では、空の配列を返す', async () => {
     await explains('`install-deps` の出力から入れるパッケージを取り出す `hostPackagesFromDryRun` のテストです。`ERROR: Unsupported OS` のように見出しが存在しない出力を渡した場合に、空の配列を返すことを確認します。')
-    const output = givenStepSync('不足パッケージの見出しが存在しない出力がある', () => 'ERROR: Unsupported OS')
+    const output = givenStepSync('不足パッケージの見出しを含まない出力がある', () => 'ERROR: Unsupported OS')
     const packages = whenStepSync('見出しが存在しない出力から入れるパッケージを取り出す', () => hostPackagesFromDryRun(output))
-    thenStepSync('空である', () => {
+    thenStepSync('空の配列を返す', () => {
       expect(packages).toEqual([])
     })
   })
@@ -366,7 +366,7 @@ describe('ensureChromiumHostDependencies', () => {
 
   it('導入した後もライブラリが不足している場合は、missing を返す', async () => {
     await explains('Chromium の依存を整える `ensureChromiumHostDependencies` のテストです。導入した後の起動の確認が、再びライブラリの不足で失敗する場合に、状態が `missing` になることを確認します。')
-    const { deps } = givenStepSync('導入後も不足が続く依存がある', () => fakeDependencies({ probes: [LIBATK_FAILURE, LIBATK_FAILURE] }))
+    const { deps } = givenStepSync('導入後も不足の続く依存がある', () => fakeDependencies({ probes: [LIBATK_FAILURE, LIBATK_FAILURE] }))
     const outcome = await whenStep('導入後も不足が続く環境で依存を整える', async () => await ensureChromiumHostDependencies(deps))
     thenStepSync('missing が返る', () => {
       expect(outcome).toMatchObject({ status: 'missing' })
@@ -375,7 +375,7 @@ describe('ensureChromiumHostDependencies', () => {
 
   it('導入した後の失敗がライブラリの不足でない場合は、launch-failed を返す', async () => {
     await explains('Chromium の依存を整える `ensureChromiumHostDependencies` のテストです。導入した後の起動の確認が `browserType.launch: crashed` で失敗する場合に、状態が `launch-failed` で、その出力が `detail` に入ることを確認します。')
-    const { deps } = givenStepSync('導入後に別の失敗が出る依存がある', () => fakeDependencies({ probes: [LIBATK_FAILURE, 'browserType.launch: crashed'] }))
+    const { deps } = givenStepSync('導入後に別の失敗を出す依存がある', () => fakeDependencies({ probes: [LIBATK_FAILURE, 'browserType.launch: crashed'] }))
     const outcome = await whenStep('導入後に別の失敗が出る環境で依存を整える', async () => await ensureChromiumHostDependencies(deps))
     thenStepSync('launch-failed の結果になり、起動の失敗の出力が含まれている', () => {
       expect(outcome).toEqual({ status: 'launch-failed', detail: 'browserType.launch: crashed' })

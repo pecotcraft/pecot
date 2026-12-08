@@ -240,7 +240,8 @@ describe('InProcessSlidevPptxPipeline', () => {
   })
 
   it('タイムアウトで中断された場合は、PipelineTimeoutError で失敗する', async () => {
-    // idle 上限の setTimeout が発火した後、runner が signal.aborted で reject し、pipeline.convert が PipelineTimeoutError に wrap して再 throw する流れを観測する。
+    // idle 上限の setTimeout が発火した後、runner が signal.aborted で reject する。
+    // pipeline.convert が PipelineTimeoutError に wrap して再 throw する流れを観測する。
     await explains('無通信の上限（`idleTimeoutMs`）を過ぎて中断された場合のテストです。runner が中断を検知して失敗したときに、`convert` が `PipelineTimeoutError` で失敗することを確認します。')
     const pipeline = givenStepSync('中断を検知して失敗する runner のパイプラインがある', () => new InProcessSlidevPptxPipeline({ convertToPptxRunner: abortAwareRunner }))
 

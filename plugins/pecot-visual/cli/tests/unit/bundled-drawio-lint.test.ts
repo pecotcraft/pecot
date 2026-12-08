@@ -38,10 +38,10 @@ describe('同梱の .drawio の文面', () => {
   })
 
   it.each(FILES.map(file => [path.relative(PLUGIN_ROOT, file), file]))('同梱の .drawio（%s）は、文面の違反が 0 件になる', async (_name, file) => {
-    await explains('同梱の `.drawio` の文面のテストです。図のラベルの文章に、実際の文章の規則を適用した場合に、違反が 0 件であることを確認します。')
+    await explains('同梱の `.drawio` の文面のテストです。図のラベルの文章に、実際の文章の規則を適用した場合に、違反が 0 件になることを確認します。')
     const source = givenStepSync('同梱の .drawio のファイルがある', () => readFileSync(file, 'utf8'))
     const violations = await whenStep('図のラベルの文章に文章規則を適用する', async () => collectTextViolations(labelTexts(source), defaultLintText))
-    thenStepSync('違反が 0 件である', () => {
+    thenStepSync('違反が 0 件になる', () => {
       expect(violations).toStrictEqual([])
     })
   })

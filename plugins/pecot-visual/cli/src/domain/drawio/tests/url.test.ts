@@ -98,7 +98,7 @@ describe('stripComments', () => {
 
   it('コメントを取り除いた結果として新たに現れるコメントも、取り除く', async () => {
     await explains('XML からコメントを取り除く `stripComments` のテストです。コメントの中にコメントの一部が入り込んでいて、取り除くと新しいコメントができる場合に、その新しいコメントも取り除くことを確認します。')
-    const input = givenStepSync('取り除くと新しいコメントができる文字列がある', () => 'a<!-<!-- x -->- y -->b')
+    const input = givenStepSync('取り除くと新しいコメントの形になる文字列がある', () => 'a<!-<!-- x -->- y -->b')
     const result = whenStepSync('コメントを取り除く', () => stripComments(input))
     thenStepSync('新しく現れたコメントも取り除いた文字列を返す', () => {
       expect(result).toBe('ab')
@@ -172,9 +172,9 @@ describe('validateHtml', () => {
 
   it('id 属性がない mxCell は、メッセージの中で id の代わりに疑問符を表示する', async () => {
     await explains('セルのラベルに含まれる HTML の問題を検出する `validateHtml` のテストです。`id` 属性がない `mxCell` の場合に、メッセージの中で `mxCell id=?` と表し、`[warn]` や `[info]` のような接頭辞を含めないことを確認します。')
-    const xml = givenStepSync('id 属性がなく、対応していない属性を持つ font タグのセルがある XML がある', () => `<root><mxCell value="&lt;font weight=&quot;bold&quot;&gt;X&lt;/font&gt;"/></root>`)
+    const xml = givenStepSync('id 属性を持たず、対応していない属性を持つ font タグのセルを含む XML がある', () => `<root><mxCell value="&lt;font weight=&quot;bold&quot;&gt;X&lt;/font&gt;"/></root>`)
     const warnings = whenStepSync('HTML を検証する', () => validateHtml(xml))
-    thenStepSync('メッセージの中で mxCell id=? と表し、接頭辞を含めない', () => {
+    thenStepSync('メッセージの中で mxCell の id が疑問符で表され、接頭辞を含まない', () => {
       expect(warnings.some(w => w.message.includes('mxCell id=?'))).toBe(true)
       expect(warnings.every(w => !w.message.includes('[warn]') && !w.message.includes('[info]'))).toBe(true)
     })
@@ -191,7 +191,7 @@ describe('validateHtml', () => {
 
   it('ルート要素がない XML を渡した場合は、例外が発生せず、空の配列を返す', async () => {
     await explains('セルのラベルに含まれる HTML の問題を検出する `validateHtml` のテストです。XML 宣言だけでルート要素がない文字列を渡した場合に、例外が発生せず、空の配列を返すことを確認します。')
-    const xml = givenStepSync('XML 宣言だけでルート要素がない文字列がある', () => '<?xml version="1.0"?>')
+    const xml = givenStepSync('XML 宣言だけで、ルート要素を持たない文字列がある', () => '<?xml version="1.0"?>')
     const warnings = whenStepSync('HTML を検証する', () => validateHtml(xml))
     thenStepSync('例外が発生せず、空の配列を返す', () => {
       expect(warnings).toEqual([])
@@ -200,7 +200,7 @@ describe('validateHtml', () => {
 
   it('先頭に BOM がある XML でも、解釈に成功し、警告を検出する', async () => {
     await explains('セルのラベルに含まれる HTML の問題を検出する `validateHtml` のテストです。先頭に BOM（U+FEFF）がある XML を渡した場合でも、解釈に成功し、`unsupported <font> attribute` の警告を検出することを確認します。')
-    const xml = givenStepSync('先頭に BOM がある XML がある', () => '\u{FEFF}<root><mxCell id="a" value="&lt;font weight=&quot;bold&quot;&gt;X&lt;/font&gt;"/></root>')
+    const xml = givenStepSync('先頭に BOM を持つ XML がある', () => '\u{FEFF}<root><mxCell id="a" value="&lt;font weight=&quot;bold&quot;&gt;X&lt;/font&gt;"/></root>')
     const warnings = whenStepSync('HTML を検証する', () => validateHtml(xml))
     thenStepSync('unsupported <font> attribute の警告を検出する', () => {
       expect(warnings.some(w => w.message.includes('unsupported <font> attribute'))).toBe(true)
@@ -267,7 +267,7 @@ describe('calcViewbox', () => {
 
   it('ルート要素がない XML の場合は、空文字を返す', async () => {
     await explains('図の表示範囲のクエリを作成する `calcViewbox` のテストです。XML 宣言だけでルート要素がない文字列を渡した場合に、空文字を返すことを確認します。')
-    const xml = givenStepSync('XML 宣言だけでルート要素がない文字列がある', () => '<?xml version="1.0"?>')
+    const xml = givenStepSync('XML 宣言だけで、ルート要素を持たない文字列がある', () => '<?xml version="1.0"?>')
     const result = whenStepSync('表示範囲のクエリを作成する', () => calcViewbox(xml))
     thenStepSync('空文字を返す', () => {
       expect(result).toBe('')
@@ -294,7 +294,7 @@ describe('calcViewbox', () => {
 
   it('属性が存在しない場合は、0 として扱う', async () => {
     await explains('図の表示範囲のクエリを作成する `calcViewbox` のテストです。`x` と `y` がない `mxGeometry` を渡した場合に、0 として扱い、`viewbox=` を含むクエリを返すことを確認します。')
-    const xml = givenStepSync('x と y がない mxGeometry がある', () => '<root><mxGeometry width="50" height="40" as="geometry"/></root>')
+    const xml = givenStepSync('x と y を持たない mxGeometry がある', () => '<root><mxGeometry width="50" height="40" as="geometry"/></root>')
     const result = whenStepSync('表示範囲のクエリを作成する', () => calcViewbox(xml))
     thenStepSync('0 として扱い、viewbox= を含むクエリを返す', () => {
       expect(result).toContain('viewbox=')
@@ -412,7 +412,7 @@ describe('renderRedirectHtml', () => {
 
   it('URL は、meta refresh と表示用のリンクの 2 箇所だけに、同じエスケープ済みの文字列で出力する', async () => {
     await explains('リダイレクト用の HTML を作成する `renderRedirectHtml` のテストです。`&` や `"` などを含む URL を渡した場合に、エスケープした URL が meta refresh と表示用のリンクの 2 箇所だけに現れ、エスケープ前の URL は含まれないことを確認します。')
-    const url = givenStepSync('& や " などを含む URL がある', () => RAW_URL)
+    const url = givenStepSync('& や二重引用符などを含む URL がある', () => RAW_URL)
     const html = whenStepSync('リダイレクト用の HTML を作成する', () => renderRedirectHtml(url))
     thenStepSync('エスケープした URL が meta refresh と表示用のリンクの 2 箇所だけに現れ、エスケープ前の URL は含まれない', () => {
       expect(html).toContain(`<meta http-equiv="refresh" content="0;url=${ESCAPED_URL}">`)
@@ -426,7 +426,7 @@ describe('renderRedirectHtml', () => {
 
   it('JavaScript に URL を埋め込まず、表示用のリンクの href を読み取って遷移する', async () => {
     await explains('リダイレクト用の HTML を作成する `renderRedirectHtml` のテストです。`script` 要素が `location.replace` でリンクの `href` を参照し、URL そのものを含まないことを確認します。')
-    const url = givenStepSync('& や " などを含む URL がある', () => RAW_URL)
+    const url = givenStepSync('& や二重引用符などを含む URL がある', () => RAW_URL)
     const html = whenStepSync('リダイレクト用の HTML を作成する', () => renderRedirectHtml(url))
     thenStepSync('script 要素がリンクの href を参照し、URL そのものを含まない', () => {
       expect(html).toContain(`<script>location.replace(document.getElementById('target').href)</script>`)
@@ -448,7 +448,7 @@ describe('renderRedirectHtml', () => {
 
   it('同じ URL からは、常に同じバイト列の HTML を出力する', async () => {
     await explains('リダイレクト用の HTML を作成する `renderRedirectHtml` のテストです。同じ URL を 2 回渡した場合に、毎回同じ内容の HTML を返すことを確認します。')
-    const url = givenStepSync('& や " などを含む URL がある', () => RAW_URL)
+    const url = givenStepSync('& や二重引用符などを含む URL がある', () => RAW_URL)
     const htmls = whenStepSync('同じ URL のリダイレクト用の HTML を 2 回作成する', () => [renderRedirectHtml(url), renderRedirectHtml(url)])
     thenStepSync('2 回の HTML が同じ内容になる', () => {
       expect(htmls[0]).toBe(htmls[1])
@@ -457,7 +457,7 @@ describe('renderRedirectHtml', () => {
 
   it('BOM を付けず、改行を LF にし、末尾の改行を 1 つにする', async () => {
     await explains('リダイレクト用の HTML を作成する `renderRedirectHtml` のテストです。HTML が `<!doctype html>` で始まり、BOM と CR を含まず、`</html>` の後ろの改行が 1 つだけであることを確認します。')
-    const url = givenStepSync('& や " などを含む URL がある', () => RAW_URL)
+    const url = givenStepSync('& や二重引用符などを含む URL がある', () => RAW_URL)
     const html = whenStepSync('リダイレクト用の HTML を作成する', () => renderRedirectHtml(url))
     thenStepSync('HTML が doctype で始まり、BOM と CR を含まず、末尾の改行が 1 つになる', () => {
       expect(html.startsWith('<!doctype html>\n')).toBe(true)

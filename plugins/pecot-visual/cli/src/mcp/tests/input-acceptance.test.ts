@@ -278,7 +278,7 @@ describe.each(PROTOCOL_ERAS)('MCP ツールの入力の受理・拒否 (クラ�
       const before = givenStepSync('MCP サーバへ接続していて、記録済みの呼び出しの件数を控えてある', () => mcp.calls.length)
       const outcome = await whenStep('必須パラメーターだけで呼ぶ', async () => classifyCall(mcp.client, table.tool, table.minimal))
 
-      thenStepSync('受理され、既定値が補われた引数がハンドラへ届く', () => {
+      thenStepSync('受理され、既定値を補った引数がハンドラへ届く', () => {
         expect(outcome).toBe('accepted')
         expect(mcp.calls.slice(before)).toEqual([{ name: table.tool, arguments: table.delivered }])
       })
@@ -301,7 +301,7 @@ describe.each(PROTOCOL_ERAS)('MCP ツールの入力の受理・拒否 (クラ�
       const before = givenStepSync('MCP サーバへ接続していて、記録済みの呼び出しの件数を控えてある', () => mcp.calls.length)
       const outcome = await whenStep('宣言していないキーを加えて呼ぶ', async () => classifyCall(mcp.client, table.tool, { ...table.minimal, ...UNEXPECTED }))
 
-      thenStepSync('受理され、宣言外のキーが除かれた引数がハンドラへ届く', () => {
+      thenStepSync('受理され、宣言外のキーを除いた引数がハンドラへ届く', () => {
         expect(outcome).toBe('accepted')
         expect(mcp.calls.slice(before)).toEqual([{ name: table.tool, arguments: table.delivered }])
       })

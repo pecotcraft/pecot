@@ -234,7 +234,7 @@ describe('prerenderComplexElements', () => {
     await explains('プリレンダの出力先ディレクトリのテストです。処理の後でもディレクトリが存在し、ファイルの一覧を配列として取得できることを確認します。')
     const dir = givenStepSync('プリレンダの出力先ディレクトリがある', () => outDir)
     const files = await whenStep('出力ディレクトリを読み取る', async () => await readdir(dir))
-    thenStepSync('一覧が配列である', () => {
+    thenStepSync('一覧が配列になる', () => {
       expect(Array.isArray(files)).toBe(true)
     })
   })

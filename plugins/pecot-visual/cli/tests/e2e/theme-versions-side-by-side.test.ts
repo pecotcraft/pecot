@@ -122,7 +122,7 @@ describe('テーマの版の違う talk-dir を続けて描画する', () => {
   }, 660_000)
 
   it('v1.0.0 の後に v1.0.1 のテーマで build すると、v1.0.1 の印だけが出力に入り、テーマは置き場の v1.0.1 を指す', async () => {
-    await explains('テーマの版が違う talk-dir を続けて描画するテストです。`v1.0.0` の後に `v1.0.1` で描画した場合に、`v1.0.1` の印だけが出力に含まれ、talk-dir のテーマが置き場の `v1.0.1` の package を指すことを確認します。')
+    await explains('テーマの版が違う talk-dir を続けて描画するテストです。`v1.0.0` の後で `v1.0.1` を描画すると、出力へ含まれるのは `v1.0.1` の印だけで、talk-dir のテーマは置き場の `v1.0.1` の package を指すことを確認します。')
     const url = givenStepSync('v1.0.0 と v1.0.1 のタグを持つテーマのリポジトリがある', () =>
       createRepository(['v1.0.0', 'v1.0.1']))
     await givenStep('v1.0.0 のテーマで build した talk-dir がある', async () => {

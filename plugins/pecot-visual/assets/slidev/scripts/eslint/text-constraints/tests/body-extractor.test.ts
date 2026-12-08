@@ -28,7 +28,7 @@ test('frontmatter だけだと、本文は空でノートは 0 件にする', as
 
 test('frontmatter の後に本文があると、終端の次の行を本文の開始行にする', async () => {
   await explains('`extractBody` が本文の開始行を求めるテストです。frontmatter の後に本文が続く場合に、frontmatter の終端の次の行を開始行とし、本文を取り出すことを確認します。');
-  const input = givenStepSync('frontmatter の後に本文が続く文書がある', () => ['---', 'layout: cover', 'title: a', '---', '本文です。', '二行目です。'].join('\n'));
+  const input = givenStepSync('frontmatter の後に本文を置いた文書がある', () => ['---', 'layout: cover', 'title: a', '---', '本文です。', '二行目です。'].join('\n'));
   const result = await whenStep('本文を抽出する', () => extract(input));
   thenStepSync('終端の次の行を本文の開始行にする', () => {
     assert.equal(result.bodyStartLine, 5);
@@ -67,7 +67,7 @@ test('終端の無い --- は、frontmatter とみなさない', async () => {
 
 test('コメントが 1 件あると、本文から消してノートにし、開始行と桁を持たせる', async () => {
   await explains('`extractBody` が HTML コメントをノートとして取り出すテストです。コメントが 1 件ある場合に、本文からコメントを除去し、ノートの文字列・開始行・桁を返すことを確認します。');
-  const { text } = givenStepSync('HTML コメントが 1 件ある文書がある', () => {
+  const { text } = givenStepSync('HTML コメントを 1 件含む文書がある', () => {
     const text = ['---', 'layout: cover', '---', '本文です。', '<!-- ノートです。 -->'].join('\n');
     return { text };
   });
@@ -81,7 +81,7 @@ test('コメントが 1 件あると、本文から消してノートにし、�
 
 test('複数行のコメントがあると、行数を保ったまま本文から消し、ノートに内側の開始位置を持たせる', async () => {
   await explains('`extractBody` が複数行の HTML コメントを扱うテストです。複数行のコメントがある場合に、本文の行数を保ったままコメントを除去し、ノートに内側の開始位置を持たせることを確認します。');
-  const { text } = givenStepSync('複数行にわたる HTML コメントがある文書がある', () => {
+  const { text } = givenStepSync('複数行にわたる HTML コメントを含む文書がある', () => {
     const text = ['---', '---', '前です。', '<!--', 'ノート一行目。', 'ノート二行目。', '-->', '後です。'].join('\n');
     return { text };
   });
@@ -94,7 +94,7 @@ test('複数行のコメントがあると、行数を保ったまま本文か�
 
 test('段落の中のコメントを消しても、後続の本文の行をずらさない', async () => {
   await explains('`extractBody` が段落の途中にある HTML コメントを扱うテストです。文の途中のコメントを除去した場合に、後続の本文の行がずれず、ノートの位置も正しいことを確認します。');
-  const { text } = givenStepSync('段落の中に HTML コメントがある文書がある', () => {
+  const { text } = givenStepSync('段落の中に HTML コメントを含む文書がある', () => {
     const text = ['---', '---', '前の文です。<!-- メモ -->', '後の文です。'].join('\n');
     return { text };
   });
@@ -108,7 +108,7 @@ test('段落の中のコメントを消しても、後続の本文の行をず�
 
 test('frontmatter の中にコメントがあっても、ノートにしない', async () => {
   await explains('`extractBody` が frontmatter の内側にあるコメントを扱うテストです。frontmatter の中の `#` で始まる記述にコメントが含まれていても、ノートとして取り出さないことを確認します。');
-  const { text } = givenStepSync('frontmatter の中に HTML コメントがある文書がある', () => {
+  const { text } = givenStepSync('frontmatter の中に HTML コメントを含む文書がある', () => {
     const text = ['---', '# <!-- yaml のコメント -->', '---', '本文です。'].join('\n');
     return { text };
   });
@@ -121,7 +121,7 @@ test('frontmatter の中にコメントがあっても、ノートにしない',
 
 test('コメントの範囲を渡さないと、コードブロックの中の記述を本文に残し、ノートにしない', async () => {
   await explains('`extractBody` がコメントの範囲を受け取らない場合のテストです。コードブロックの中に HTML コメントの記述があっても、本文にそのまま残し、ノートとして取り出さないことを確認します。');
-  const { text } = givenStepSync('コードブロックの中に HTML コメントの記述がある文書がある', () => {
+  const { text } = givenStepSync('コードブロックの中に HTML コメントの記述を含む文書がある', () => {
     const text = ['---', '---', '```html', '<!-- コード -->', '```'].join('\n');
     return { text };
   });
@@ -134,7 +134,7 @@ test('コメントの範囲を渡さないと、コードブロックの中の�
 
 test('コメントが閉じていないと、末尾までをノートにする', async () => {
   await explains('`extractBody` が閉じていない HTML コメントを扱うテストです。コメントの終端が存在しない場合に、末尾までをノートとして取り出すことを確認します。');
-  const { text } = givenStepSync('閉じていない HTML コメントがある文書がある', () => {
+  const { text } = givenStepSync('閉じていない HTML コメントを含む文書がある', () => {
     const text = ['---', '---', '<!-- 閉じ忘れ'].join('\n');
     return { text };
   });
@@ -146,7 +146,7 @@ test('コメントが閉じていないと、末尾までをノートにする',
 
 test('改行が CRLF だと、CRLF のまま保つ', async () => {
   await explains('`extractBody` が CRLF の改行を扱うテストです。改行が CRLF の文書からコメントを除去した場合に、本文の改行を CRLF のまま保つことを確認します。');
-  const { text } = givenStepSync('改行が CRLF で、HTML コメントがある文書がある', () => {
+  const { text } = givenStepSync('改行が CRLF で、HTML コメントを含む文書がある', () => {
     const text = ['---', '---', '前です。', '<!-- ノート -->', '後です。'].join('\r\n');
     return { text };
   });
@@ -158,7 +158,7 @@ test('改行が CRLF だと、CRLF のまま保つ', async () => {
 
 test('コメントを消すと、消した範囲をファイルの行・元の桁・長さで返す', async () => {
   await explains('`extractBody` が除去したコメントの範囲を返すテストです。複数のコメントを除去した場合に、`removed` に、ファイル上の行・元の桁・長さを返すことを確認します。');
-  const { text } = givenStepSync('複数の HTML コメントがある文書がある', () => {
+  const { text } = givenStepSync('複数の HTML コメントを含む文書がある', () => {
     const text = ['---', '---', '前です。<!-- メモ -->後です。', '<!--', '二行目', '-->末尾'].join('\n');
     return { text };
   });
@@ -175,7 +175,7 @@ test('コメントを消すと、消した範囲をファイルの行・元の�
 
 test('開始行に空白があるか空行を含む frontmatter だと、共有の抽出器と同じ終端行で判定する', async () => {
   await explains('`extractBody` が、空行や末尾に空白を含む frontmatter を扱うテストです。そのような frontmatter の場合にも、共有の抽出器と同じ終端行を判定し、本文の開始行と本文が一致することを確認します。');
-  const { blankLineText, spacedText } = givenStepSync('空行を含む frontmatter と、開始行と終端行の末尾に空白がある frontmatter がある', () => ({
+  const { blankLineText, spacedText } = givenStepSync('空行を含む frontmatter と、開始行と終端行の末尾に空白のある frontmatter がある', () => ({
     blankLineText: ['---', '', '---', '本文です。'].join('\n'),
     spacedText: ['--- ', 'a: 1', '---  ', '本文です。'].join('\n'),
   }));

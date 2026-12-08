@@ -26,10 +26,10 @@ describe('timeouts', () => {
   })
 
   it('タイムアウトの値は、すべて 0 以上の有限の数になる', async () => {
-    await explains('変換処理の設定 `timeouts` のテストです。すべての値が有限の数で、0 以上であることを確認します。')
+    await explains('変換処理の設定 `timeouts` のテストです。すべての値が有限の数で、0 以上になることを確認します。')
     const settings = givenStepSync('変換処理のタイムアウト設定が定義されている', () => timeouts)
     const values = whenStepSync('設定のすべての値を読み出す', () => Object.values(settings))
-    thenStepSync('すべての値が有限の数で、0 以上である', () => {
+    thenStepSync('すべての値が有限の数で、0 以上になる', () => {
       for (const value of values) {
         expect(Number.isFinite(value)).toBe(true)
         expect(value).toBeGreaterThanOrEqual(0)

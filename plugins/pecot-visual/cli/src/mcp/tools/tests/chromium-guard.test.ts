@@ -341,7 +341,7 @@ describe('ensureChromium: PECOTV_AUTO_INSTALL_BROWSER=1 で自動取得する', 
 
     await whenStep('signal を渡して ensureChromium を呼ぶ', async () => ensureChromium('drawio_export', deps, controller.signal))
 
-    thenStepSync('取得のコマンドへ渡された signal が、呼び出し元の signal と同じである', () => {
+    thenStepSync('取得のコマンドへ渡された signal が、呼び出し元の signal と同じになる', () => {
       expect(installSignal()).toBe(controller.signal)
     })
   })

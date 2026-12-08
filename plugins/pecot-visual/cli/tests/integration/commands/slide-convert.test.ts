@@ -1,4 +1,5 @@
-// commands/slidev-to-pptx/convert.ts の分岐網羅テスト。SlidevRunner / SlidevPptxPipeline / PptxArchive / XmlEngine を DI して全 reason code を観測する（実 spawn は tests/integration/infra/）。
+// commands/slidev-to-pptx/convert.ts の分岐網羅テスト。
+// SlidevRunner / SlidevPptxPipeline / PptxArchive / XmlEngine を DI して全 reason code を観測する。実 spawn は tests/integration/infra/ にある。
 
 // SpawnResult 契約上 exitCode / signal は null を取り得るため、本ファイル全体で no-null を許可する。
 // fs path も全て temp 由来でリテラルではないため non-literal-fs-filename も全体で許可する。
@@ -539,7 +540,8 @@ describe('runSlideConvert (fake DI 経由 / 全分岐)', () => {
   })
 
   it('結合した後に、フォントの補正と CSS だけの書体の除去が適用される', async () => {
-    // `--skip-postprocess` を立てたとき、slide convert から font fix chain が抜け落ちた回帰を防ぐ（merged PPTX の補正を XPath で assert する）。
+    // `--skip-postprocess` を立てたときに、font fix chain が slide convert から抜け落ちた回帰を防ぐ。
+    // merged PPTX の補正は XPath で assert する。
     await explains('結合後の後処理のテストです。日本語と `-apple-system` の書体を含む PPTX を結合した場合に、`a:ea` が `Noto Sans JP` になり、`-apple-system` が残らないことを確認します。')
     const { projectDirectory, out, slidevRunner, pptxConverter, infra } = givenStepSync('日本語と CSS だけの書体を含む変換結果がある', () => {
       const projectDirectory = makeProjectDirectory(temporaryRoot())
@@ -685,7 +687,7 @@ describe('runSlideConvert (fake DI 経由 / 全分岐)', () => {
         },
       )
     })
-    thenStepSync('テーマの取得先がプロジェクトで、宣言の読み込み先が ensureThemeLinked の返したディレクトリである', () => {
+    thenStepSync('テーマの取得先がプロジェクトで、宣言の読み込み先が ensureThemeLinked の返したディレクトリになる', () => {
       expect(ensured).toStrictEqual([path.resolve(projectDirectory)])
       expect(read).toStrictEqual(['/store/theme/package'])
     })
@@ -752,7 +754,7 @@ describe('runSlideConvert (fake DI 経由 / 全分岐)', () => {
 
   it('pptx の値が揃っている場合は、省略の警告を出力しない', async () => {
     await explains('省略の警告が出ない場合のテストです。`linkColor` と `eastAsianFont` を持つ宣言を使った場合に、標準エラーに `is omitted, so` が含まれないことを確認します。')
-    const { projectDirectory, out, infra, stderr } = givenStepSync('pptx の値が揃った宣言がある', () => {
+    const { projectDirectory, out, infra, stderr } = givenStepSync('pptx の値を全て含む宣言がある', () => {
       const projectDirectory = makeProjectDirectory(temporaryRoot())
       const out = temporaryRoot('out', 'no-warnings.pptx')
       const infra = realInfra()
@@ -2534,7 +2536,7 @@ describe('slide convert の実行と結果 (execute 経由)', () => {
 
   it('--out を指定せず slides.md に title が存在しない場合は、basename を元にした既定のパスに書き出す', async () => {
     // readFile は成功するが parseSlidesTitle が undefined を返す接続 (title 不在 → basename fallback)。
-    await explains('`title` が存在しない場合の既定のパスのテストです。`slides.md` に `title` がない場合に、ディレクトリ名の PPTX が作成され、標準エラーが空であることを確認します。')
+    await explains('`title` が存在しない場合の既定のパスのテストです。`slides.md` に `title` がない場合に、ディレクトリ名の PPTX が作成され、標準エラーが空になることを確認します。')
     const { projectDirectory, stdout, stderr, command } = givenStepSync('title の無い frontmatter のデッキがある', () => {
       const projectDirectory = makeProjectDirectoryWithSlides(temporaryRoot(), '---\ntheme: default\n---\n\n# body')
       const stdout = makeStream('stdout')
@@ -2548,7 +2550,7 @@ describe('slide convert の実行と結果 (execute 経由)', () => {
       const expectedOut = path.join(projectDirectory, 'pptx', `${path.basename(projectDirectory)}.pptx`)
       return { expectedOut }
     })
-    thenStepSync('basename 由来の出力先の有無と、標準エラーが空である', () => {
+    thenStepSync('basename 由来の出力先が存在し、標準エラーが空になる', () => {
       expect(existsSync(expectedOut)).toBe(true)
       expect(stdout.chunks.join('')).toContain(expectedOut)
       // 読取失敗ではないため stderr に診断は出ない
@@ -2596,7 +2598,7 @@ describe('slide convert の実行と結果 (execute 経由)', () => {
       const expectedOut = path.join(projectDirectory, 'pptx', '2026_Q1 レポート.pptx')
       return { expectedOut }
     })
-    thenStepSync('`_` に置き換えた出力先に PPTX が書き出され、標準出力がそのパスを示す', () => {
+    thenStepSync('`_` に置き換えた出力先へ PPTX を書き出し、標準出力がそのパスを示す', () => {
       expect(existsSync(expectedOut)).toBe(true)
       expect(stdout.chunks.join('')).toContain(expectedOut)
     })
@@ -2812,7 +2814,9 @@ interface MultiSlidePrerenderEntry {
 }
 
 /**
-複数スライド対応の prerender converter。`originalSlideNumber` を個別指定でき（100 刻みなど連番でないケース）、`slide-<n>.pptx` と prerender の PNG / `.meta.json` を staging に書く。
+複数スライド対応の prerender converter。
+`originalSlideNumber` を個別指定できる（100 刻みなど連番でないケース）。
+`slide-<n>.pptx` と prerender の PNG / `.meta.json` を staging に書く。
 */
 function createMultiSlidePrerenderConverter(
   entries: readonly Readonly<MultiSlidePrerenderEntry>[],
@@ -2929,7 +2933,7 @@ describe('prerender replace (CUJ 1-5)', () => {
 
   it('prerender のファイルが存在しない場合は、何も差し替えず、画像の大きさが変わらない（CUJ 2）', async () => {
     await explains('高解像度の画像がない場合のテストです。prerender のファイルが存在しない場合に、`image1-s1.png` の大きさが入力の 400 x 300 のままであることを確認します。')
-    const { projectDirectory, out, slidevRunner, pptxConverter, infra } = givenStepSync('prerender のファイルが無い変換結果がある', () => {
+    const { projectDirectory, out, slidevRunner, pptxConverter, infra } = givenStepSync('prerender のファイルを含まない変換結果がある', () => {
       const projectDirectory = makeProjectDirectory(temporaryRoot())
       const out = temporaryRoot('out', 'noop.pptx')
       const slidevRunner = createSuccessRunner()
@@ -2965,7 +2969,7 @@ describe('prerender replace (CUJ 1-5)', () => {
       const dims = readPngDimensions(mediaBuffer)
       return { dims }
     })
-    thenStepSync('画像の大きさが元のままである', () => {
+    thenStepSync('画像の大きさが元のまま残る', () => {
       // 入力 PNG (400 x 300) のまま
       expect(dims).toStrictEqual({ width: 400, height: 300 })
     })
@@ -3140,7 +3144,8 @@ describe('prerender replace (CUJ 1-5)', () => {
 })
 
 // --- 差分キャッシュ ---
-// fake pipeline はキャッシュ判定を通らないため、実 convertToPptx に fake playwright を注入した pipeline で、convert コマンドの接続と可視化を検証する。
+// fake pipeline はキャッシュ判定を通らない。
+// そのため、実 convertToPptx に fake playwright を注入した pipeline で、convert コマンドの接続と可視化を検証する。
 
 function cacheDeckMarkdown(bodies: readonly string[]): string {
   return ['---', 'theme: none', 'title: Cache Deck', '---', '', bodies.join('\n\n---\n\n'), ''].join('\n')
@@ -3652,7 +3657,7 @@ describe('slide convert の差分キャッシュ', () => {
       expect(secondMediaCount).toBe(firstMediaCount)
       expect(firstMediaCount).toBe(2)
     })
-    await thenStep('2 回目の出力の 2 枚の画像が高解像度版の 1200 × 900 のままである', async () => {
+    await thenStep('2 回目の出力の 2 枚の画像が高解像度版の 1200 × 900 のまま残る', async () => {
       const secondMedia1 = await step('2 回目の 1 枚目の画像を読む', () => readMediaImage(secondOut, 'ppt/media/image1-s1.png'))
       const secondMedia2 = await step('2 回目の 2 枚目の画像を読む', () => readMediaImage(secondOut, 'ppt/media/image1-s2.png'))
       expect(readPngDimensions(secondMedia1)).toStrictEqual({ width: 1200, height: 900 })
@@ -3689,7 +3694,7 @@ describe('slide convert の差分キャッシュ', () => {
 
   it('--theme を変更するとすべてのキャッシュが無効になる（F-01）', async () => {
     // --theme は envHash の材料に含めないと、テーマ切替後に旧テーマの描画が通知なしにヒットする。
-    await explains('`--theme` とキャッシュのテストです。`seriph` で結合した後に `sample-theme` に変更した場合は、`invalidated` が `all:env` で 2 件とも変換されることを確認します。')
+    await explains('`--theme` とキャッシュのテストです。`seriph` で結合した後、`sample-theme` に変更した場合は、`invalidated` が `all:env` で 2 件とも変換されることを確認します。')
     const { project, out, stdout, stderr } = await givenStep('--theme seriph で 1 回結合した結果がある', async () => {
       const project = makeCacheProject(temporaryRoot(), 'cache-deck', ['# スライド1', '# スライド2'])
       const out = temporaryRoot('cache-theme.pptx')
@@ -3825,7 +3830,7 @@ describe('slide convert の差分キャッシュ', () => {
       const done = parseEvents(stdout).find(event => event.event === 'slide.convert.done')
       return { done }
     })
-    thenStepSync('done の warnings が空である', () => {
+    thenStepSync('done の warnings が空になる', () => {
       expect(done?.warnings).toStrictEqual([])
     })
   })
@@ -4300,7 +4305,8 @@ describe('slide.convert.error の errors 掲載 (#945)', () => {
 })
 
 // --- idle timeout の文言 (#1097 F-05) ---
-// PipelineTimeoutError.message（進捗なしと最終進捗ラベル）を SlideConvertRuntimeError に包み、detail として --json の error イベントへ渡すルートを固定する。
+// PipelineTimeoutError.message を SlideConvertRuntimeError に包む。
+// 進捗なしと最終進捗ラベルを、detail として --json の error イベントへ渡すルートを固定する。
 
 describe('slide.convert.error の detail (idle timeout) (#1097 F-05)', () => {
   it('PipelineTimeoutError の elapsedMs と lastProgress が、detail に「進捗なし」の経過時間と最後の進捗として含まれる', async () => {
@@ -4499,7 +4505,8 @@ describe('runSlideConvert のキャンセル (#1228)', () => {
 })
 
 // --- 成功完走した run の errors 掲載 (#949) ---
-// level=element のエラーは success を落とさず、集約出力は人間可読なので、done payload が唯一の機械可読な観測ルートになる。
+// level=element のエラーは success を落とさない。
+// 集約出力は人間可読なので、done payload が唯一の機械可読な観測ルートになる。
 
 describe('slide.convert.done の errors 掲載 (#949)', () => {
   it('要素のエラーだけで成功した実行でも、その errors を done イベントに含める', async () => {
@@ -4547,7 +4554,7 @@ describe('slide.convert.done の errors 掲載 (#949)', () => {
       const done = parseEvents(stdout).find(event => event.event === 'slide.convert.done')
       return { done }
     })
-    thenStepSync('done の errors が空である', () => {
+    thenStepSync('done の errors が空になる', () => {
       expect(done?.errors).toStrictEqual([])
     })
   })
@@ -5420,7 +5427,7 @@ describe('slide convert のスライド構成変更', () => {
   it('src で分離したデッキを並べ替えた場合も、位置の変わったスライドだけキャッシュに一致せず、本文は新しい構成に従う', async () => {
     // 実デッキは本文を pages/*.md へ分けた src 分離構成で、slideHash の bodyRaw 側が動く。inline デッキだけではこのルートを通らない。
     await explains('`src` で分離したデッキの並べ替えのテストです。`pages` の参照順を `a`・`c`・`b` に変えた場合は、変換が `200` と `300` になり、出力の本文の並びが新しい順になることを確認します。')
-    const { stdout, stderr, project, secondOut, firstMarkers } = await givenStep('src で分離した 3 枚のデッキを 1 回結合した後に参照順を a、c、b に入れ替えてある', async () => {
+    const { stdout, stderr, project, secondOut, firstMarkers } = await givenStep('`src` で分離した 3 枚のデッキを 1 回結合した後で、参照順を `a`・`c`・`b` に入れ替えてある', async () => {
       const stdout = makeStream('stdout')
       const stderr = makeStream('stderr')
       const pages = [
@@ -5649,7 +5656,7 @@ describe('slide convert のキャッシュ無効化とフォールバック', ()
       { out: secondOut },
       contentCacheDependencies(project, calls, stdout, stderr),
     ))
-    thenStepSync('1 回目も 2 回目も 100 と 200 を変換し、2 回目はキャッシュが all:env で無効になる', () => {
+    thenStepSync('1・2 回目とも 100 と 200 を変換し、2 回目はキャッシュが all:env で無効になる', () => {
       expect(firstCalls).toStrictEqual([100, 200])
       expect(calls).toStrictEqual([100, 200])
       expect(summary.cache).toMatchObject({ enabled: true, hits: 0, misses: 2, invalidated: 'all:env' })

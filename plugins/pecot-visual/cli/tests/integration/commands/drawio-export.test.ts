@@ -209,7 +209,7 @@ describe('runDrawioExport', () => {
     const input = givenStepSync('runDrawioExport に渡す入力がある', () => [ICON_INCLUDED_FIXTURE, { icons: ICON_ROOT, output: undefined, printHash: true, pdf: true }, buildDependencies()] satisfies Parameters<typeof runDrawioExport>)
     const summary = await whenStep('解決できない icon:// を含む図に printHash を指定して書き出す', async () => await runDrawioExport(...input))
 
-    thenStepSync('ハッシュが 64 桁の 16 進数である', () => {
+    thenStepSync('ハッシュが 64 桁の 16 進数になる', () => {
       expect(summary.sourceSha256).toMatch(/^[\da-f]{64}$/)
     })
   })
@@ -271,7 +271,7 @@ describe('executeDrawioExport の結果', () => {
     const input = givenStepSync('executeDrawioExport に渡す入力がある', () => [RESOLVABLE_FIXTURE, { icons: ICON_ROOT, output: outputPath, printHash: false, pdf: false }, buildDependencies()] satisfies Parameters<typeof executeDrawioExport>)
     const execution = await whenStep('PDF なしで図を書き出す', async () => await executeDrawioExport(...input))
 
-    thenStepSync('done のイベントは出力先とアイコン数 2 を持ち、警告は 0 件である', () => {
+    thenStepSync('done のイベントは出力先とアイコン数 2 を持ち、警告は 0 件になる', () => {
       expect(execution.data).toMatchObject({ event: 'drawio.export.done', file: outputPath, icons: 2 })
       expect(execution.warningCount).toBe(0)
     })
@@ -302,7 +302,7 @@ describe('executeDrawioExport の結果', () => {
     ] satisfies Parameters<typeof executeDrawioExport>)
     const error = await whenStep('解決できない icon:// を含む図を書き出して、拒否された理由を受け取る', async () => await rejectionOf(executeDrawioExport(...input)))
 
-    thenStepSync('DrawioExportRuntimeError で、理由は icon-unresolved である', () => {
+    thenStepSync('DrawioExportRuntimeError になり、理由が icon-unresolved になる', () => {
       expect(error).toBeInstanceOf(DrawioExportRuntimeError)
       expect(errorToReason(error)).toBe('icon-unresolved')
     })
@@ -327,13 +327,13 @@ describe('兄弟 PDF', () => {
       expect(exportPdf).toHaveBeenCalledTimes(1)
       expect(exportPdf.mock.calls[0]?.[1]).toBe(pdfPath)
     })
-    thenStepSync('PDF の生成へ渡された SVG が書き出した SVG と同じ内容である', () => {
+    thenStepSync('PDF の生成へ渡された SVG が、書き出した SVG と同じ内容になる', () => {
       const passedSvg = exportPdf.mock.calls[0]?.[0] ?? ''
       expect(passedSvg).toBe(readOutput(outputPath))
       expect(passedSvg).toContain(SOURCE_HASH_ATTRIBUTE)
       expect(passedSvg).toContain('color-scheme: light;')
     })
-    thenStepSync('summary の PDF のパスは出力先と一致し、PDF の失敗は無く、警告は 0 件である', () => {
+    thenStepSync('summary の PDF のパスは出力先と一致し、PDF の失敗は無く、警告は 0 件になる', () => {
       expect(summary).toMatchObject({ pdfFile: pdfPath, pdfFailed: false, warningCount: 0 })
     })
   })
@@ -451,7 +451,7 @@ describe('兄弟 PDF', () => {
     const input = givenStepSync('runDrawioExport に渡す入力がある', () => [RESOLVABLE_FIXTURE, { icons: ICON_ROOT, output: path.join(directory, 'diagram.drawio.svg'), printHash: false, pdf: true }, buildDependencies({ exportPdf })] satisfies Parameters<typeof runDrawioExport>)
     const summary = await whenStep('出力先を diagram.drawio.svg にして書き出す', async () => await runDrawioExport(...input))
 
-    thenStepSync('PDF のパスが diagram.drawio.pdf である', () => {
+    thenStepSync('PDF のパスが diagram.drawio.pdf になる', () => {
       expect(summary.pdfFile).toBe(path.join(directory, 'diagram.drawio.pdf'))
       expect(exportPdf.mock.calls[0]?.[1]).toBe(path.join(directory, 'diagram.drawio.pdf'))
     })
@@ -465,7 +465,7 @@ describe('兄弟 PDF', () => {
     const input = givenStepSync('runDrawioExport に渡す入力がある', () => [RESOLVABLE_FIXTURE, { icons: ICON_ROOT, output: path.join(directory, '.svg'), printHash: false, pdf: true }, buildDependencies({ exportPdf })] satisfies Parameters<typeof runDrawioExport>)
     const summary = await whenStep('出力先を .svg にして書き出す', async () => await runDrawioExport(...input))
 
-    thenStepSync('出力先が .svg で PDF のパスが .svg.pdf である', () => {
+    thenStepSync('出力先が .svg なら、PDF のパスが .svg.pdf になる', () => {
       expect(summary.outputFile).toBe(path.join(directory, '.svg'))
       expect(summary.pdfFile).toBe(path.join(directory, '.svg.pdf'))
     })
@@ -482,7 +482,7 @@ describe('兄弟 PDF', () => {
 
     const summary = await whenStep('出力先を省略して PDF ありで書き出す', async () => await runDrawioExport(inputPath, { icons: ICON_ROOT, output: undefined, printHash: false, pdf: true }, buildDependencies({ exportPdf })))
 
-    thenStepSync('PDF のパスが入力に .pdf を付けた形である', () => {
+    thenStepSync('PDF のパスが、入力に .pdf を付けた形になる', () => {
       expect(summary.pdfFile).toBe(path.join(directory, 'diagram.drawio.pdf'))
     })
   })
@@ -500,7 +500,7 @@ describe('兄弟 PDF', () => {
       { icons: ICON_ROOT, output: outputPath, printHash: false, pdf: true },
       buildDependencies({ readFile }),
     )))
-    thenStepSync('DrawioExportUsageError で、理由は invalid-output-extension である', () => {
+    thenStepSync('DrawioExportUsageError になり、理由が invalid-output-extension になる', () => {
       expect(rejected).toMatchObject({ name: 'DrawioExportUsageError', reason: 'invalid-output-extension' })
     })
     thenStepSync('入力が読まれていない', () => {
@@ -536,7 +536,7 @@ describe('兄弟 PDF', () => {
     const input = givenStepSync('executeDrawioExport に渡す入力がある', () => [RESOLVABLE_FIXTURE, { icons: ICON_ROOT, output: undefined, printHash: true, pdf: true }, buildDependencies({ exportPdf })] satisfies Parameters<typeof executeDrawioExport>)
     const execution = await whenStep('PDF ありで printHash を指定して実行する', async () => await executeDrawioExport(...input))
 
-    thenStepSync('PDF の生成が呼ばれず、結果のキーと成果物が従来どおりである', () => {
+    thenStepSync('PDF の生成が呼ばれず、結果のキーと成果物が従来どおりに残る', () => {
       expect(exportPdf).not.toHaveBeenCalled()
       expect(Object.keys(execution.data).toSorted(compareStrings)).toEqual(['event', 'file', 'icons', 'sourceSha256'])
       expect(execution.artifacts).toEqual([])
@@ -552,7 +552,7 @@ describe('executeDrawioExport の PDF', () => {
     const input = givenStepSync('executeDrawioExport に渡す入力がある', () => [RESOLVABLE_FIXTURE, { icons: ICON_ROOT, output: outputPath, printHash: false, pdf: true }, buildDependencies()] satisfies Parameters<typeof executeDrawioExport>)
     const execution = await whenStep('PDF ありで図を書き出す', async () => await executeDrawioExport(...input))
 
-    thenStepSync('done のイベントは PDF のパスを持ち、PDF の失敗は無く、警告は 0 件である', () => {
+    thenStepSync('done のイベントは PDF のパスを持ち、PDF の失敗は無く、警告は 0 件になる', () => {
       expect(execution.data).toMatchObject({
         event: 'drawio.export.done',
         file: outputPath,
@@ -596,7 +596,7 @@ describe('executeDrawioExport の PDF', () => {
     ))
 
     const written = whenStepSync('標準エラー出力の内容を取り出す', () => stderr.chunks.join(''))
-    thenStepSync('警告の文言に理由があり、PDF のパスが無く、警告が 1 件である', () => {
+    thenStepSync('警告の文言に理由があり、PDF のパスが無く、警告が 1 件になる', () => {
       expect(written).toContain('warning: PDF export failed: forced PDF failure')
       expect(written).not.toContain('.pdf')
       expect(execution.warningCount).toBe(1)

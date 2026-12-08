@@ -40,7 +40,8 @@ const MIXED_SLIDE_PART = 'ppt/slides/slide3.xml'
 const SINGLE_SLIDE_PART = 'ppt/slides/slide1.xml'
 
 /**
-除去前の section スライドを読む staging 出力（`<slidePrefix><stepIndex>.pptx`。v-click 無しの stepIndex は slideNumber * 100 で、section は 200）。
+除去前の section スライドを読む staging 出力。
+ファイル名は `<slidePrefix><stepIndex>.pptx` で、v-click 無しの stepIndex は slideNumber * 100（section は 200）。
 */
 const SECTION_STAGING_PPTX = path.join('pptx', 'slides', 'slide-200.pptx')
 
@@ -173,7 +174,9 @@ function effectRowsOf(slide: Readonly<XmlDocument>): readonly EffectRow[] {
 }
 
 /**
-混在ページで固定する 4 効果。`presetID` / `presetSubtype` は dom-to-pptx 2.1.1 の実測値で、この 2 値だけが落ちたら上流 `PRESETS` の変更を疑う（pecotv の退行なら件数・順序・nodeType・delay も崩れる）。
+混在ページで固定する 4 効果。
+`presetID` / `presetSubtype` は dom-to-pptx 2.1.1 の実測値で、この 2 値だけが落ちたら上流 `PRESETS` の変更を疑う。
+pecotv の退行なら、件数・順序・nodeType・delay も崩れる。
 */
 const EXPECTED_MIXED_EFFECTS: readonly EffectRow[] = [
   {
@@ -385,7 +388,7 @@ describe.skipIf(!isChromiumReady)('CUJ: 明示指定のアニメーションだ�
   }, 660_000)
 
   it('キャッシュを使った 2 回目の変換でも、装飾だけのスライドの `p:timing` は無く、混在するスライドの 4 つの効果は同じ順序で残る', async () => {
-    await explains('アニメーションの方針のテストです。キャッシュを作った後の 2 回目の変換が全ヒットになり、キャッシュ経由でも混在スライドの 4 つの効果と、装飾だけのスライドに `p:timing` が無いことが同じであることを確認します。')
+    await explains('アニメーションの方針のテストです。キャッシュを作った後の 2 回目の変換が全ヒットになることを確認します。キャッシュ経由でも、混在スライドの 4 つの効果は同じで、装飾だけのスライドに `p:timing` が無いことも変わらないことを確認します。')
     expect.hasAssertions()
     await runAnimationPolicyCachedCuj('animation-policy-cached', [])
   }, 660_000)
@@ -399,7 +402,7 @@ describe.skipIf(!isChromiumReady)('CUJ: 明示指定のアニメーションだ�
   }, 660_000)
 
   it('`--no-single-pass` のキャッシュを使った 2 回目の変換でも、装飾だけのスライドの `p:timing` は無く、混在するスライドの 4 つの効果は同じ順序で残る', async () => {
-    await explains('アニメーションの方針のテストです。`--no-single-pass` でキャッシュを作った後の 2 回目の変換が全ヒットになり、キャッシュ経由でも混在スライドの 4 つの効果と、装飾だけのスライドに `p:timing` が無いことが同じであることを確認します。')
+    await explains('アニメーションの方針のテストです。`--no-single-pass` でキャッシュを作った後の 2 回目の変換が全ヒットになることを確認します。キャッシュ経由でも、混在スライドの 4 つの効果は同じで、装飾だけのスライドに `p:timing` が無いことも変わらないことを確認します。')
     expect.hasAssertions()
     await runAnimationPolicyCachedCuj('animation-policy-per-step-cached', ['--no-single-pass'])
   }, 660_000)

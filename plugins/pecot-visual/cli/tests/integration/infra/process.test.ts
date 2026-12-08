@@ -51,7 +51,7 @@ describe('mergeStderr (純粋関数)', () => {
     await explains('`mergeStderr` のテストです。取得した標準エラーと追加のメッセージの両方がある場合に、改行でつないだ文字列が返ることを確認します。')
     const input = givenStepSync('mergeStderr に渡す入力がある', () => ['captured', 'extra'] satisfies Parameters<typeof mergeStderr>)
     const merged = whenStepSync('標準エラーと追加のメッセージを合わせる', () => mergeStderr(...input))
-    thenStepSync('改行でつないだ文字列である', () => {
+    thenStepSync('改行でつないだ文字列になる', () => {
       expect(merged).toBe('captured\nextra')
     })
   })
@@ -59,7 +59,7 @@ describe('mergeStderr (純粋関数)', () => {
     await explains('`mergeStderr` のテストです。取得した標準エラーと追加のメッセージがどちらも空の場合に、空文字列が返ることを確認します。')
     const input = givenStepSync('mergeStderr に渡す入力がある', () => ['', ''] satisfies Parameters<typeof mergeStderr>)
     const merged = whenStepSync('標準エラーと追加のメッセージを合わせる', () => mergeStderr(...input))
-    thenStepSync('空文字列である', () => {
+    thenStepSync('空文字列になる', () => {
       expect(merged).toBe('')
     })
   })
@@ -98,7 +98,7 @@ describe('spawnPromise', () => {
       timeoutMs: 10_000,
     }] satisfies Parameters<typeof spawnPromise>)
     const result = await whenStep('作業ディレクトリを指定して現在のディレクトリを出力させる', async () => await spawnPromise(...input))
-    thenStepSync('標準出力は /tmp である', () => {
+    thenStepSync('標準出力は /tmp になる', () => {
       expect(result.stdout).toBe('/tmp')
     })
   })
@@ -110,7 +110,7 @@ describe('spawnPromise', () => {
       timeoutMs: 10_000,
     }] satisfies Parameters<typeof spawnPromise>)
     const result = await whenStep('環境変数を指定して値を出力させる', async () => await spawnPromise(...input))
-    thenStepSync('標準出力は present である', () => {
+    thenStepSync('標準出力は present になる', () => {
       expect(result.stdout).toBe('present')
     })
   })
@@ -138,10 +138,12 @@ describe('spawnPromise', () => {
 
   it('標準エラーへ出力して終了するコマンドは、出力した内容をそのまま標準エラーとして返す', async () => {
     await explains('`spawnPromise` の標準エラーの取得のテストです。標準エラーへ `captured` を出力するコマンドを実行した場合に、標準エラーが `captured` と一致することを確認します。')
-    // exit 後に発火する error は実環境では起きないため、mergeStderr の captured + extra 両方が非空のルートは、`process.stderr.write` 後に `process.exit(0)` する node で作る。
+    // exit 後に発火する error は、実環境では起きない。
+    // そのため、mergeStderr の captured + extra 両方が非空のルートは、
+    // `process.stderr.write` 後に `process.exit(0)` する node で作る。
     const input = givenStepSync('spawnPromise に渡す入力がある', () => ['node', ['-e', 'process.stderr.write("captured");'], { timeoutMs: 10_000 }] satisfies Parameters<typeof spawnPromise>)
     const result = await whenStep('標準エラーへ captured を出力するコマンドを実行する', async () => await spawnPromise(...input))
-    thenStepSync('標準エラーは captured である', () => {
+    thenStepSync('標準エラーは captured になる', () => {
       expect(result.stderr).toBe('captured')
     })
   })

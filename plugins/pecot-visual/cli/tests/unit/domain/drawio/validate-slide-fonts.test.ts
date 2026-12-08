@@ -505,7 +505,7 @@ describe('validateSlideFonts', () => {
         outer: check(xmls.outer),
       }))
 
-      thenStepSync('外側が宣言どおりなら警告が返らず、外側が規定外なら警告が返る', () => {
+      thenStepSync('外側が宣言どおりなら警告を返さず、規定外なら警告を返す', () => {
         expect(results.declared).toEqual([])
         expect(results.outer.length).toBeGreaterThan(0)
       })

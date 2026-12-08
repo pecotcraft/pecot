@@ -369,7 +369,7 @@ describe('XmldomXmlEngine', () => {
         withoutDeclaration: engine.serialize(withoutDeclaration).toString('utf8'),
       }
     })
-    thenStepSync('どちらも宣言の次の行に root が続き、末尾が改行 1 つである', () => {
+    thenStepSync('どちらも宣言の次の行に root が続き、末尾が改行 1 つになる', () => {
       expect(outputs.withDeclaration)
         .toBe('<?xml version="1.0" encoding="UTF-8" standalone="yes"?>\n<root/>\n')
       expect(outputs.withoutDeclaration)

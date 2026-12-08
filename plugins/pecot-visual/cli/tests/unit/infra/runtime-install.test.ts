@@ -117,7 +117,7 @@ function workspacePackageDirectories(): readonly string[] {
   return directories
 }
 
-// レジストリ外へ出る specifier の判定。`https:` の tarball のほか、`git+https:` / `git+ssh:` / `github:` / `git:` / `ssh:` も外部ホストへ取りに行くため同じ網に入れる。
+// レジストリ外へ出る specifier の判定。`https:` の tarball のほか、`git+https:` / `git+ssh:` / `github:` / `git:` / `ssh:` も外部ホストから取得するので、同じ網に入れる。
 const NON_REGISTRY_SPECIFIER = /^(?:https?|git|git\+[a-z]+|github|ssh):/
 
 /**
@@ -554,8 +554,8 @@ describe('runtimeInstallLockPath', () => {
 describe('本体の runtime manifest との整合', () => {
   it('manifest の runtime 依存は、すべてインストール対象に含まれる', async () => {
     await explains('本体の runtime の `package.json` とインストール対象の整合のテストです。`dependencies` に宣言された各パッケージ（`workspace:` 参照を除く）が、すべてインストール対象の指定に含まれることを確認します。')
-    // talk-dir は依存ルートの node_modules へ symlink を張り slidev build を回すため、
-    // manifest が宣言している runtime 依存はすべて永続層に要る。
+    // talk-dir は依存ルートの node_modules へ symlink を張って slidev build を回す。
+    // そのため manifest が宣言している runtime 依存はすべて永続層に要る。
     const manifestPath = givenStepSync('本体の runtime の package.json', () => RUNTIME_MANIFEST)
 
     const { manifest, specs } = whenStepSync('宣言された依存と、インストール対象を読む', () => ({
@@ -640,7 +640,7 @@ describe('本体の runtime manifest との整合', () => {
       return cliManifest
     })
 
-    thenStepSync('@slidev/parser の版が、runtime の @slidev/cli の版と同じである', () => {
+    thenStepSync('@slidev/parser の版が、runtime の @slidev/cli の版と一致する', () => {
       expect(cliManifest.dependencies['@slidev/parser']).toBe(CORE_VERSION)
     })
   })
@@ -688,7 +688,7 @@ describe('本体の runtime manifest との整合', () => {
       return { cliManifest, overridden }
     })
 
-    thenStepSync('zod の override に ^ を付けた値が、cli の zod の宣言と同じである', () => {
+    thenStepSync('zod の override に ^ を付けた値が、cli の zod の宣言と一致する', () => {
       expect(overridden, 'zod の override が宣言されていない').not.toBe('')
       expect(cliManifest.dependencies['zod']).toBe(`^${overridden}`)
     })
@@ -799,7 +799,7 @@ describe('本体の runtime manifest との整合', () => {
       }
     })
 
-    thenStepSync('workspace の override が ^1.2.3 の形で、manifest の値と同じである', () => {
+    thenStepSync('workspace の override が ^1.2.3 の形で、manifest の値と一致する', () => {
       expect(overridden, 'pnpm-workspace.yaml が image-size の override を宣言していない').toMatch(/^\^\d+\.\d+\.\d+$/)
       expect(manifestValue, `pnpm-workspace.yaml と ${RUNTIME_MANIFEST} で override 値が食い違う`)
         .toBe(overridden)
@@ -851,7 +851,7 @@ describe('本体の runtime manifest との整合', () => {
       }
     })
 
-    thenStepSync('workspace の override が ^1.2.3 の形で、manifest の値と同じである', () => {
+    thenStepSync('workspace の override が ^1.2.3 の形で、manifest の値と一致する', () => {
       expect(overridden, 'pnpm-workspace.yaml が dompurify の override を宣言していない').toMatch(/^\^\d+\.\d+\.\d+$/)
       expect(manifestValue, `pnpm-workspace.yaml と ${RUNTIME_MANIFEST} で override 値が食い違う`)
         .toBe(overridden)
@@ -985,7 +985,7 @@ describe('本体の runtime manifest との整合', () => {
       return pluginManifest
     })
 
-    thenStepSync('devDependencies の patch-package の範囲が PATCH_PACKAGE_RANGE と同じである', () => {
+    thenStepSync('devDependencies の patch-package の範囲が PATCH_PACKAGE_RANGE と一致する', () => {
       expect(PATCH_PACKAGE_RANGE).toBe(pluginManifest.devDependencies['patch-package'])
     })
   })
@@ -1039,7 +1039,7 @@ function readStubNpmOutput(stdout: string): { argv: string[], extraCaCerts: stri
 describe('installRuntimeDependencies', () => {
   it.each(['catalog:', 'catalog:named'])('dependencies に %s が残る manifest では、npm を起動せずに失敗を返す', async (range) => {
     await explains('永続層へ依存をインストールする `installRuntimeDependencies` のテストです。`vite` の版が `catalog:` のまま残っている場合に、npm を起動せず `package.json` も作成せず、終了コードが `null` で、標準エラーに `vite` が含まれることを確認します。')
-    const { data, manifestPath } = givenStepSync('データ置き場と catalog: が残った manifest がある', () => {
+    const { data, manifestPath } = givenStepSync('データ置き場と catalog: の参照を残した manifest がある', () => {
       const data = temporaryRoot('data-catalog')
       mkdirSync(data, { recursive: true })
       vi.stubEnv('CLAUDE_PLUGIN_DATA', data)
@@ -1061,7 +1061,7 @@ describe('installRuntimeDependencies', () => {
 
   it('optionalDependencies に catalog: が残る場合も、npm を起動せずに失敗を返す', async () => {
     await explains('永続層へ依存をインストールする `installRuntimeDependencies` のテストです。`optionalDependencies` の `fsevents` が `catalog:` の場合に、npm を起動せず、標準エラーに `fsevents` が含まれることを確認します。')
-    const { data, manifestPath } = givenStepSync('データ置き場と catalog: が残った optionalDependencies がある', () => {
+    const { data, manifestPath } = givenStepSync('データ置き場と catalog: の参照を残した optionalDependencies がある', () => {
       const data = temporaryRoot('data-catalog-optional')
       mkdirSync(data, { recursive: true })
       vi.stubEnv('CLAUDE_PLUGIN_DATA', data)
@@ -1105,7 +1105,7 @@ describe('installRuntimeDependencies', () => {
     thenStepSync('終了コード 0 を返す', () => {
       expect(result.exitCode).toBe(0)
     })
-    thenStepSync('stub npm が install と --prefix と永続層を先頭に受け、依存の版つき指定を引数に含む', () => {
+    thenStepSync('stub npm の先頭の引数が install・--prefix・永続層で、依存の版つき指定も引数に含まれる', () => {
       expect(argv.slice(0, 3)).toEqual(['install', '--prefix', runtimeRoot])
       expect(argv).toContain('vue@^3.5.13')
       expect(argv).toContain(`@slidev/parser@${TEST_CORE}`)
@@ -1260,7 +1260,7 @@ describe('installRuntimeDependencies', () => {
 
   it('NODE_EXTRA_CA_CERTS が設定されていなければ、未設定のまま npm に渡す', async () => {
     await explains('永続層へ依存をインストールする `installRuntimeDependencies` のテストです。環境変数 `NODE_EXTRA_CA_CERTS` が未設定の場合に、起動した npm にも `null`（未設定）として渡ることを確認します。')
-    const manifestPath = givenStepSync('NODE_EXTRA_CA_CERTS が未設定である', () => {
+    const manifestPath = givenStepSync('NODE_EXTRA_CA_CERTS が未設定の環境がある', () => {
       // pecot は証明書を足さない。空文字とも区別するため、npm 代役は未設定を null で返す。
       const data = temporaryRoot('data-ca')
       mkdirSync(data, { recursive: true })
@@ -1269,7 +1269,7 @@ describe('installRuntimeDependencies', () => {
       return writeManifestWithCore({ dependencies: {} })
     })
     const result = await whenStep('npm の代役でインストールを呼ぶ', async () => await installRuntimeDependencies({ manifestPath, npmCommand: writeStubNpm(temporaryRoot()) }))
-    thenStepSync('npm に渡った NODE_EXTRA_CA_CERTS が null である', () => {
+    thenStepSync('npm へ渡った NODE_EXTRA_CA_CERTS が null になる', () => {
       expect(readStubNpmOutput(result.stdout).extraCaCerts).toBeNull()
     })
   })
@@ -1285,7 +1285,7 @@ describe('installRuntimeDependencies', () => {
       return writeManifestWithCore({ dependencies: {} })
     })
     const result = await whenStep('npm の代役でインストールを呼ぶ', async () => await installRuntimeDependencies({ manifestPath, npmCommand: writeStubNpm(temporaryRoot()) }))
-    thenStepSync('npm に渡った NODE_EXTRA_CA_CERTS が /etc/ssl/corp.pem である', () => {
+    thenStepSync('npm へ渡った NODE_EXTRA_CA_CERTS が /etc/ssl/corp.pem になる', () => {
       expect(readStubNpmOutput(result.stdout).extraCaCerts).toBe('/etc/ssl/corp.pem')
     })
   })

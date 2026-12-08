@@ -107,7 +107,7 @@ type RawServer = ReturnType<typeof startRawServer>
 /**
 標準入力を閉じてサーバーの終了を待ち、終了コードを返す。
 */
-// eslint-disable-next-line @typescript-eslint/prefer-readonly-parameter-types -- ChildProcess は mutable
+// eslint-disable-next-line @typescript-eslint/prefer-readonly-parameter-types -- ChildProcess は可変
 async function closeServer(server: RawServer): Promise<number | undefined> {
   server.child.stdin.end()
   const exitCode = await server.exited
@@ -279,7 +279,7 @@ describe('MCP サーバ (stdio)', () => {
     /**
     server/discover に続けて initialize を送り、initialize の応答を返す。
     */
-    // eslint-disable-next-line @typescript-eslint/prefer-readonly-parameter-types -- ChildProcess は mutable
+    // eslint-disable-next-line @typescript-eslint/prefer-readonly-parameter-types -- ChildProcess は可変
     const handshake = async (server: RawServer): Promise<Record<string, unknown>> => {
       server.send({
         id: 1,

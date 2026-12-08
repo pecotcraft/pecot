@@ -136,7 +136,7 @@ describe('resolveLayoutReferences', () => {
       referencesDirectory: 'references',
     }))
     const result = await whenStep('talk-dir とテーマの参照を集める', () => resolveLayoutReferences(new NodeThemeFiles(), options))
-    thenStepSync('探したディレクトリが talk-dir、テーマの順である', () => {
+    thenStepSync('探したディレクトリが talk-dir、テーマの順になる', () => {
       expect(result.directories).toEqual([
         path.join(state.talk, 'references'),
         path.join(WITH_DECLARATION, 'references'),
@@ -146,7 +146,7 @@ describe('resolveLayoutReferences', () => {
 
   it('themeRoot と talkDirectory が同じ場合は、directories を 1 つにまとめる', async () => {
     await explains('テーマのレイアウト参照を集める `resolveLayoutReferences` のテストです。`themeRoot` と `talkDirectory` に同じパスを渡した場合に、`directories` が 1 件だけになることを確認します。')
-    const options = givenStepSync('themeRoot と talkDirectory が同じパスである', () => ({
+    const options = givenStepSync('themeRoot と talkDirectory が同じパスを指す', () => ({
       themeRoot: WITH_DECLARATION,
       talkDirectory: WITH_DECLARATION,
       referencesDirectory: 'references',
@@ -168,7 +168,7 @@ describe('resolveLayoutReferences', () => {
       referencesDirectory: 'references',
     }))
     const panel = whenStepSync('一覧から panel を取り出す', () => result.entries.find(entry => entry.name === 'panel'))
-    thenStepSync('panel が talk-dir の宣言の内容である', () => {
+    thenStepSync('panel が talk-dir の宣言の内容になる', () => {
       expect(panel).toEqual({
         name: 'panel',
         description: 'talk-dir で上書きした説明',
@@ -283,7 +283,7 @@ describe('resolveLayoutReferences の status', () => {
         'section': 'stable',
       })
     })
-    thenStepSync('警告が空である', () => {
+    thenStepSync('警告が空になる', () => {
       expect(result.warnings).toEqual([])
     })
   })
@@ -349,7 +349,7 @@ describe('readLayoutCategories', () => {
     await explains('レイアウトの分類を読み込む `readLayoutCategories` のテストです。`_common.yaml` が存在しない場合に、分類が空になり、読めない旨と対処のヒントを含む警告が 1 件返ることを確認します。')
     const directory = givenStepSync('_common.yaml の無いディレクトリがある', () => path.join(state.talk, 'none'))
     const result = await whenStep('_common.yaml の無いディレクトリの分類を読む', () => readLayoutCategories(new NodeThemeFiles(), [directory]))
-    thenStepSync('分類が空である', () => {
+    thenStepSync('分類が空になる', () => {
       expect(result.categories).toEqual([])
     })
     thenStepSync('読めない旨・ファイルのパス・ヒントを含む警告が 1 件返る', () => {
@@ -364,7 +364,7 @@ describe('readLayoutCategories', () => {
     await explains('レイアウトの分類を読み込む `readLayoutCategories` のテストです。`layout_categories` を持たない `_common.yaml` の場合に、分類が空になり、配列が見つからない旨の警告が返ることを確認します。')
     const directory = givenStepSync('layout_categories の無い _common.yaml がある', () => writeCommon(path.join(state.talk, 'bad'), `description: 'x'\n`))
     const result = await whenStep('配列でない layout_categories の分類を読む', () => readLayoutCategories(new NodeThemeFiles(), [directory]))
-    thenStepSync('分類が空である', () => {
+    thenStepSync('分類が空になる', () => {
       expect(result.categories).toEqual([])
     })
     thenStepSync('配列が見つからない旨の警告が返る', () => {
@@ -376,7 +376,7 @@ describe('readLayoutCategories', () => {
     await explains('レイアウトの分類を読み込む `readLayoutCategories` のテストです。`layout_categories` の 2 要素がどちらも使えない場合に、分類が空になり、件数（0 of 2）を含む警告が 1 件だけ返ることを確認します。')
     const directory = givenStepSync('使えない要素だけの _common.yaml がある', () => writeCommon(path.join(state.talk, 'zero'), `layout_categories:\n  - { id: x }\n  - 3\n`))
     const result = await whenStep('使えない要素だけの分類を読む', () => readLayoutCategories(new NodeThemeFiles(), [directory]))
-    thenStepSync('分類が空である', () => {
+    thenStepSync('分類が空になる', () => {
       expect(result.categories).toEqual([])
     })
     thenStepSync('0 of 2 を含む警告が 1 件だけ返る', () => {
@@ -408,10 +408,10 @@ describe('readLayoutCategories', () => {
     await explains('レイアウトの分類を読み込む `readLayoutCategories` のテストです。閉じていない配列のように YAML として不正な場合に、分類が空になり、警告が 1 件返ることを確認します。')
     const directory = givenStepSync('閉じていない配列の _common.yaml がある', () => writeCommon(path.join(state.talk, 'broken'), 'layout_categories: [unclosed\n'))
     const result = await whenStep('YAML として不正な _common.yaml の分類を読む', () => readLayoutCategories(new NodeThemeFiles(), [directory]))
-    thenStepSync('分類が空である', () => {
+    thenStepSync('分類が空になる', () => {
       expect(result.categories).toEqual([])
     })
-    thenStepSync('警告が 1 件である', () => {
+    thenStepSync('警告が 1 件になる', () => {
       expect(result.warnings).toHaveLength(1)
       expect(result.warnings[0]).toContain('cannot read the layout categories')
     })
@@ -439,7 +439,7 @@ describe('buildLayoutCatalog', () => {
         { layout: 'a-figure-old', description: 'a-figure-old の説明', category: 'figure', deprecated: true, filename: 'a-figure-old.yaml' },
       ])
     })
-    thenStepSync('警告が空である', () => {
+    thenStepSync('警告が空になる', () => {
       expect(catalog.warnings).toEqual([])
     })
   })
@@ -489,13 +489,13 @@ describe('buildLayoutCatalog', () => {
     await explains('レイアウトの一覧を作成する `buildLayoutCatalog` のテストです。分類が 1 件も存在しない場合に、すべてのレイアウトが `uncategorized` になり、警告が空であることを確認します。')
     const entries = givenStepSync('分類が 1 件も存在しない状態で、2 つのレイアウトがある', () => [reference('one', 'text'), reference('two', 'uncategorized')])
     const catalog = whenStepSync('分類を空のままレイアウトの一覧を作る', () => buildLayoutCatalog(references(entries), []))
-    thenStepSync('警告が空である', () => {
+    thenStepSync('警告が空になる', () => {
       expect(catalog.warnings).toEqual([])
     })
-    thenStepSync('すべてのレイアウトが uncategorized である', () => {
+    thenStepSync('すべてのレイアウトが uncategorized になる', () => {
       expect(catalog.layouts.every(entry => entry.category === 'uncategorized')).toBe(true)
     })
-    thenStepSync('分類が uncategorized だけである', () => {
+    thenStepSync('分類が uncategorized だけになる', () => {
       expect(catalog.categories.map(category => category.id)).toEqual(['uncategorized'])
     })
   })
@@ -504,7 +504,7 @@ describe('buildLayoutCatalog', () => {
     await explains('レイアウトの一覧を作成する `buildLayoutCatalog` のテストです。すべてのレイアウトが宣言済みの分類に属する場合は、分類の一覧が渡した分類のままであることを確認します。')
     const entries = givenStepSync('宣言済みの分類に属するレイアウトだけがある', () => [reference('one', 'text')])
     const catalog = whenStepSync('レイアウトの一覧を作る', () => buildLayoutCatalog(references(entries), [TEXT]))
-    thenStepSync('分類が渡したままである', () => {
+    thenStepSync('分類が渡したままになる', () => {
       expect(catalog.categories).toEqual([TEXT])
     })
   })
@@ -516,7 +516,7 @@ describe('buildLayoutCatalog', () => {
     thenStepSync('上流の警告が先頭にある', () => {
       expect(catalog.warnings[0]).toBe('upstream')
     })
-    thenStepSync('警告が合計 2 件である', () => {
+    thenStepSync('警告が合計 2 件になる', () => {
       expect(catalog.warnings).toHaveLength(2)
     })
   })

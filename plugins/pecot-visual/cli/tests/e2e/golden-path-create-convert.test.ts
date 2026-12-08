@@ -83,7 +83,7 @@ describe.skipIf(!isChromiumReady)('CUJ 1: 黄金パス (slide create → convert
   }, 660_000)
 
   it('`slide create` で作ったデッキを `slide convert` すると成功し、PPTX の画像のメディアに連番を付けた名前へ変える', async () => {
-    await explains('スライドの変換のテストです。`slide create` で作って画像のページを 2 件足したデッキを `slide convert` した場合に、終了コード 0 で `done` が出力され、PPTX の画像のメディアが連番つきの名前になることを確認します。')
+    await explains('スライドの変換のテストです。`slide create` で作ったデッキへ画像のページを 2 件足し、`slide convert` した場合に、終了コード 0 で `done` が出力されることを確認します。PPTX の画像のメディアが連番つきの名前になることも確認します。')
     const itT0 = performance.now()
     const { projectDirectory, pptxOut, create } = givenStepSync('画像のページを 2 件足した、`slide create` 済みのデッキがある', () => {
       const projectDirectory = temporaryRoot('sample-cuj1')

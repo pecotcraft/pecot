@@ -73,7 +73,7 @@ describe('ensureTalkThemeLinked', () => {
       return { dependencies, fetchTheme, isLinkCurrent, linkNodeModules }
     })
     const result = await whenStep('talk-dir を渡して ensureTalkThemeLinked を呼ぶ', async () => await ensureTalkThemeLinked(TALK, dependencies))
-    thenStepSync('張り直して、取得したテーマの名前と spec と directory と node_modules の向き先を返す', () => {
+    thenStepSync('張り直して、取得したテーマの名前・spec・directory・node_modules の向き先を返す', () => {
       expect(result).toStrictEqual({
         relinked: true,
         regenerated: false,
@@ -114,7 +114,7 @@ describe('ensureTalkThemeLinked', () => {
 
   it('リンクが一致していても生成ファイルを書き直した場合は、regenerated を真にし、警告で知らせる', async () => {
     await explains('生成ファイルの再生成のテストです。`vite.config.ts` と `start.mjs` を書き直した場合に、`regenerated` が真になり、書き直したファイル名を含む警告が 1 回だけ表示されることを確認します。')
-    const { dependencies, linkNodeModules, syncGeneratedFiles, warn } = givenStepSync('リンクが一致し、生成ファイルが書き換わる依存がある', () => {
+    const { dependencies, linkNodeModules, syncGeneratedFiles, warn } = givenStepSync('リンクが一致し、生成ファイルを書き換える依存がある', () => {
       const { dependencies, linkNodeModules, syncGeneratedFiles, warn } = probes({ current: true, written: ['vite.config.ts', 'start.mjs'] })
       return { dependencies, linkNodeModules, syncGeneratedFiles, warn }
     })
@@ -138,7 +138,7 @@ describe('ensureTalkThemeLinked', () => {
 
   it('生成ファイルが現在の内容と同じ場合は、regenerated を偽にし、警告も表示しない', async () => {
     await explains('生成ファイルを書き直さない場合のテストです。`syncGeneratedFiles` が空の一覧を返した場合に、`regenerated` が偽になり、`warn` が呼び出されないことを確認します。')
-    const { dependencies, warn } = givenStepSync('リンクが一致し、生成ファイルが変わらない依存がある', () => {
+    const { dependencies, warn } = givenStepSync('リンクが一致し、生成ファイルの変わらない依存がある', () => {
       const { dependencies, warn } = probes({ current: true, written: [] })
       return { dependencies, warn }
     })
@@ -156,7 +156,7 @@ describe('ensureTalkThemeLinked', () => {
       return dependencies
     })
     const result = await whenStep('talk-dir を渡して ensureTalkThemeLinked を呼ぶ', async () => await ensureTalkThemeLinked(TALK, dependencies))
-    thenStepSync('relinked と regenerated がどちらも真である', () => {
+    thenStepSync('relinked と regenerated がどちらも真になる', () => {
       expect(result).toMatchObject({ relinked: true, regenerated: true })
     })
   })
@@ -256,7 +256,7 @@ describe('ensureTalkThemeLinked', () => {
 
   it('dependencies のキーと取得したテーマの name が一致しない場合は、リンクせずに theme-name-mismatch で終わる', async () => {
     await explains('テーマの名前の整合のテストです。取得したテーマの名前が `dependencies` のキーと異なる場合に、`theme-name-mismatch` の例外が発生し、`linkNodeModules` が呼び出されないことを確認します。')
-    const { dependencies, linkNodeModules } = givenStepSync('取得したテーマの名前が食い違う依存がある', () => {
+    const { dependencies, linkNodeModules } = givenStepSync('取得したテーマの名前に食い違いを持つ依存がある', () => {
       const { dependencies, linkNodeModules } = probes({ fetchedName: 'slidev-theme-other' })
       return { dependencies, linkNodeModules }
     })
@@ -322,7 +322,7 @@ describe('ensureTalkThemeLinked', () => {
 
   it('取得しない指定のテーマの解決で想定外の読み取りエラーが発生した場合は、握りつぶさずに送出する', async () => {
     await explains('想定外の読み取りエラーのテストです。`node_modules` 配下の読み取りが `EACCES` で失敗した場合に、`EACCES` を含む例外がそのまま発生することを確認します。')
-    const files = givenStepSync('node_modules の読み取りが EACCES で失敗する talk-dir がある', () => {
+    const files = givenStepSync('node_modules の読み取りを EACCES で失敗させる talk-dir がある', () => {
       const base = themedTalk('^0.25.0')
       const files: ThemeFiles = {
         listFiles: directory => base.listFiles(directory),

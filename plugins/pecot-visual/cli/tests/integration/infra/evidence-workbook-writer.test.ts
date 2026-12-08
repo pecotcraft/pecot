@@ -235,7 +235,7 @@ describe('writeEvidenceWorkbook — 正常系', () => {
     })
     const entries = await whenStep('上書き後の xlsx のエントリを読み直す', async () => await readZipEntries(out))
 
-    thenStepSync('2 回目のファイルが小さく、媒体が 1 件だけである', () => {
+    thenStepSync('2 回目のファイルが小さく、媒体が 1 件だけになる', () => {
       expect(statSync(out).size).toBeLessThan(firstSize)
       expect(entries.keys().filter(name => name.startsWith('xl/media/')).toArray()).toStrictEqual([
         'xl/media/image1.png',
@@ -418,7 +418,7 @@ describe('writeEvidenceWorkbook — skip 分類', () => {
       expect(sheet).toContain('<t>No.1 有効な 1 枚</t>')
       expect(sheet).not.toContain('No.2')
     })
-    thenStepSync('媒体と画像が 1 件だけである', () => {
+    thenStepSync('媒体と画像が 1 件だけになる', () => {
       expect(entries.keys().filter(name => name.startsWith('xl/media/')).toArray()).toStrictEqual([
         'xl/media/image1.png',
       ])
@@ -440,7 +440,7 @@ describe('writeEvidenceWorkbook — 失敗ルート', () => {
       missingItem('missing1.png'),
       missingItem('missing2.png'),
     ], out)))
-    thenStepSync('EvidenceWorkbookError で、理由は no-valid-images である', () => {
+    thenStepSync('EvidenceWorkbookError になり、理由が no-valid-images になる', () => {
       expect(rejected).toMatchObject({
         name: 'EvidenceWorkbookError',
         reason: 'no-valid-images',
@@ -458,7 +458,7 @@ describe('writeEvidenceWorkbook — 失敗ルート', () => {
     const out = workDirectory('no-such-directory', 'evidence.xlsx')
     const items = givenStepSync('有効な画像が置かれている', () => [placedItem('01.png', buildPng(100, 100))])
     const caught = await whenStep('存在しないディレクトリの下へ書き出し、拒否された理由を受け取る', async () => await rejectionOf(writeItems(items, out)))
-    thenStepSync('output-write-failed のエラーである', () => {
+    thenStepSync('output-write-failed のエラーになる', () => {
       expect(caught).toBeInstanceOf(EvidenceWorkbookError)
       expect(caught).toMatchObject({ reason: 'output-write-failed' })
     })

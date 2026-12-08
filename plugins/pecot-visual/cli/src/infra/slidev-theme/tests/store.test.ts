@@ -215,7 +215,7 @@ describe('fetchTheme（git）', () => {
     await explains('`patch` を適用したファイルのテストです。リンク数が 1 であり、元のディレクトリや pnpm の store と実体を共有していないことを確認します。')
     const options = givenStepSync('git の取得元と、空の置き場の根がある', () => optionsFor('links'))
     const result = await whenStep('テーマを取得する', async () => await fetchTheme(okSpec(), options))
-    thenStepSync('patch を適用したファイルのリンク数が 1 である', () => {
+    thenStepSync('patch を適用したファイルのリンク数が 1 になる', () => {
       const linkCount = statSync(path.join(result.directory, 'node_modules', 'pecotv-test-theme-dep', 'index.js')).nlink
       expect(linkCount).toBe(1)
     })
@@ -224,7 +224,7 @@ describe('fetchTheme（git）', () => {
   it('2 回目の取得は stamp.json を使って再利用し、子プロセスを起動しない', async () => {
     await explains('同じテーマを 2 回取得するテストです。2 回目は `reused` が `true` になり、`git` や `pnpm` などの子プロセスを一度も起動しないことを確認します。')
     const options = givenStepSync('git の取得元と、空の置き場の根がある', () => optionsFor('reuse'))
-    await givenStep('1 回目のテーマを取得済みである', async () => {
+    await givenStep('1 回目のテーマを取得済みの状態がある', async () => {
       await fetchTheme(okSpec(), options)
     })
 
@@ -461,7 +461,7 @@ describe('fetchTheme（失敗）', () => {
   it('接続できない場合は、connection で失敗する', async () => {
     await explains('接続できない取得元 `https://127.0.0.1:1/x/y.git` で、プロキシ設定を空にして取得する場合のテストです。理由 `connection` の `ThemeFetchError` が発生することを確認します。')
     // プロキシ経由だと stderr がプロキシの応答になり、分類が変わる。
-    givenStepSync('プロキシ設定が空である', () => {
+    givenStepSync('プロキシ設定が空の状態がある', () => {
       for (const name of ['https_proxy', 'HTTPS_PROXY', 'http_proxy', 'HTTP_PROXY']) vi.stubEnv(name, '')
       vi.stubEnv('NO_PROXY', '127.0.0.1')
     })

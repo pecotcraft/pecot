@@ -1,5 +1,6 @@
 // ChildProcessSlidevRunner: `node <slidev-bin> build` 起動の引数組立てと spawn ルートを確認する。
-// 本物の bin は重い（Slidev 全体を解決する）ため、SlidevBinResolver port で fake bin（引数を echo して exit する node script）を inject する。
+// 本物の bin は重い（Slidev 全体を解決する）。
+// そのため、SlidevBinResolver port で fake bin（引数を echo して exit する node script）を inject する。
 
 // 全ての fs path は temp ディレクトリ由来でリテラルではないため、ファイル全体で許可する。
 /* eslint-disable security/detect-non-literal-fs-filename */

@@ -41,7 +41,7 @@ layout: default
 
 test('frontmatter が無いファイルを渡すと、対象外として先頭に内容なしと判定する', async () => {
   await explains('`hasContentBeforeFrontmatter` が、frontmatter を持たないファイルを判定するテストです。frontmatter が存在しない場合は対象外として、`false` を返すことを確認します。');
-  const { code } = givenStepSync('frontmatter が無いファイルがある', () => {
+  const { code } = givenStepSync('frontmatter の無いファイルがある', () => {
     const code = `# No frontmatter
 Just content.
 `;
@@ -78,7 +78,7 @@ test('null と undefined を渡すと、先頭に内容なしと判定する', a
 
 test('HTML コメントの後に frontmatter があると、先頭に内容ありと判定する', async () => {
   await explains('`hasContentBeforeFrontmatter` が、frontmatter より前の HTML コメントを判定するテストです。コメントの後に frontmatter が続く場合に、内容ありとして `true` を返すことを確認します。');
-  const { code } = givenStepSync('HTML コメントの後に frontmatter があるファイルがある', () => {
+  const { code } = givenStepSync('HTML コメントの後に frontmatter を置いたファイルがある', () => {
     const code = `<!-- comment -->
 ---
 layout: default
@@ -94,7 +94,7 @@ layout: default
 
 test('テキストの後に frontmatter があると、先頭に内容ありと判定する', async () => {
   await explains('`hasContentBeforeFrontmatter` が、frontmatter より前の文字列を判定するテストです。テキストの後に frontmatter が続く場合に、内容ありとして `true` を返すことを確認します。');
-  const { code } = givenStepSync('テキストの後に frontmatter があるファイルがある', () => {
+  const { code } = givenStepSync('テキストの後に frontmatter を置いたファイルがある', () => {
     const code = `some text
 ---
 layout: default
@@ -110,7 +110,7 @@ layout: default
 
 test('空行の後に frontmatter があると、先頭に内容ありと判定する', async () => {
   await explains('`hasContentBeforeFrontmatter` が、frontmatter より前の空行を判定するテストです。空行の後に frontmatter が続く場合に、内容ありとして `true` を返すことを確認します。');
-  const { code } = givenStepSync('空行の後に frontmatter があるファイルがある', () => {
+  const { code } = givenStepSync('空行の後に frontmatter を置いたファイルがある', () => {
     const code = `
 ---
 layout: default
@@ -126,7 +126,7 @@ layout: default
 
 test('複数行のコメントの後に frontmatter があると、先頭に内容ありと判定する', async () => {
   await explains('`hasContentBeforeFrontmatter` が、複数行にわたる HTML コメントを判定するテストです。複数行のコメントの後に frontmatter が続く場合に、内容ありとして `true` を返すことを確認します。');
-  const { code } = givenStepSync('複数行のコメントの後に frontmatter があるファイルがある', () => {
+  const { code } = givenStepSync('複数行のコメントの後に frontmatter を置いたファイルがある', () => {
     const code = `<!--
   multi-line comment
 -->
@@ -144,7 +144,7 @@ layout: default
 
 test('複数の空行の後に frontmatter があると、先頭に内容ありと判定する', async () => {
   await explains('`hasContentBeforeFrontmatter` が、連続する空行を判定するテストです。複数の空行の後に frontmatter が続く場合に、内容ありとして `true` を返すことを確認します。');
-  const { code } = givenStepSync('複数の空行の後に frontmatter があるファイルがある', () => {
+  const { code } = givenStepSync('複数の空行の後に frontmatter を置いたファイルがある', () => {
     const code = `
 
 

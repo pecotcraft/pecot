@@ -53,7 +53,7 @@ describe('parseFieldPath', () => {
 
   it('ネストの途中に配列があると、prop と array を順に並べた配列を返す', async () => {
     await explains('`parseFieldPath` がネストの途中にある配列を解析するテストです。`leftContent.items[].title` を渡した場合に、`prop` と `array` が順に並んだ配列が返ることを確認します。');
-    const input = givenStepSync('ネストの途中に配列があるパスがある', () => 'leftContent.items[].title');
+    const input = givenStepSync('ネストの途中に配列を含むパスがある', () => 'leftContent.items[].title');
     const result = await whenStep('フィールドのパスを解析する', () => parseFieldPath(input));
     thenStepSync('prop と array を順に並べた配列を返す', () => {
       assert.deepStrictEqual(result, [
@@ -197,7 +197,7 @@ describe('resolveFieldValues', () => {
 
   it('配列のはずのプロパティが配列でないと、空の配列を返す', async () => {
     await explains('`resolveFieldValues` が配列でない値を配列として指定した場合のテストです。`items[]` を指定したプロパティが文字列の場合に、空の配列が返ることを確認します。');
-    const { fm } = givenStepSync('配列のはずのプロパティが配列でない frontmatter がある', () => {
+    const { fm } = givenStepSync('配列のはずのプロパティに、配列でない値を持つ frontmatter がある', () => {
       const fm = { items: 'not an array' };
       return { fm };
     });

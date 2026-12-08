@@ -113,8 +113,9 @@ describe('toPosixPath', () => {
   it('ディストリビューション名の後ろの区切り文字が混在していても、変換できる', async () => {
     await explains('ディストリビューション名の後ろだけスラッシュで書いた UNC パスを渡した場合のテストです。ディストリビューション名に後続のパスが含まれず、`/home/alice` に変換されることを確認します。')
     const environment = givenStepSync('WSL のマウントルートとディストリビューション名を設定した環境がある', () => TEST_ENV)
-    // ドライブレター形式は `[/\\]` で両区切りを受理している。distro 名の後ろだけバックスラッシュ限定だと、
-    // `\\wsl.localhost\Ubuntu-24.04/home/alice` のような混在表記で distro 名に `/home/alice` まで巻き込んでしまう。
+    // ドライブレター形式は `[/\\]` で両区切りを受理している。
+    // distro 名の後ろだけバックスラッシュ限定だと、混在表記で巻き込みが起きる。
+    // 例は `\\wsl.localhost\Ubuntu-24.04/home/alice` で、distro 名に `/home/alice` まで含まれてしまう。
     const conversion = whenStepSync('区切りが混在した UNC パスを変換する', () => toPosixPath(String.raw`\\wsl.localhost\Ubuntu-24.04/home/alice`, environment))
     thenStepSync('ディストリビューション名に後続が含まれず /home/alice になる', () => {
       expect(conversion).toEqual({ kind: 'converted', path: '/home/alice' })

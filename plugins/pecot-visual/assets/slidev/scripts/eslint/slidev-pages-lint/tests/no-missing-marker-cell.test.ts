@@ -106,7 +106,7 @@ test('edge の ID を渡すと、edge だと伝えて invalidCell を報告す�
 
 test('xmlSrc の図が無いと、図ごとに 1 回だけ missingDiagram を報告する（陰性対照 3）', async () => {
   await explains('`no-missing-marker-cell` ルールが存在しない図を参照した場合のテストです。`xmlSrc` の図が存在しない場合に、図ごとに 1 回だけ `missingDiagram` が報告されることを確認します。');
-  const text = givenStepSync('xmlSrc の図が存在しない見本頁がある', () => page(diagramPage(['api-gateway', 'order-db'], '/assets/diagrams/missing.drawio')));
+  const text = givenStepSync('xmlSrc の図の存在しない見本頁がある', () => page(diagramPage(['api-gateway', 'order-db'], '/assets/diagrams/missing.drawio')));
   const reports = whenStepSync('規則で検証する', () => run(text));
   thenStepSync('図ごとに 1 回だけ missingDiagram を報告する', () => {
     assert.strictEqual(reports.length, 1);

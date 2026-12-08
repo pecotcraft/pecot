@@ -30,7 +30,7 @@ describe('checkNodeRuntime', () => {
       await explains('Node.js の最低版を確認する `checkNodeRuntime` のテストです。脆弱性の修正を含む版を渡した場合に、`checkNodeRuntime` と `nodeRuntimeGuidance` が `undefined` を返し、起動を許可することを確認します。')
       givenStepSync('脆弱性の修正を含む版の Node.js がある', () => version)
       const results = whenStepSync('起動の可否と案内を求める', () => ({ check: checkNodeRuntime(version), guidance: nodeRuntimeGuidance(version) }))
-      thenStepSync('どちらも undefined である', () => {
+      thenStepSync('どちらも undefined になる', () => {
         expect(results.check).toBeUndefined()
         expect(results.guidance).toBeUndefined()
       })
@@ -127,7 +127,7 @@ describe('最低版の記述の整合', () => {
       const hook = readRelative('../../../../../.githooks/pre-commit/check-engines-node-drift.sh')
       return /^EXPECTED_ENGINES_NODE="([^"]*)"$/m.exec(hook)
     })
-    thenStepSync('EXPECTED_ENGINES_NODE が最低版の表から組み立てた範囲と同じである', () => {
+    thenStepSync('EXPECTED_ENGINES_NODE が最低版の表から組み立てた範囲と同じになる', () => {
       expect(match?.[1]).toBe(expectedEngines())
     })
   })
@@ -136,7 +136,7 @@ describe('最低版の記述の整合', () => {
     await explains('最低版の記述の整合のテストです。pecotv と pecot-tools の `node-runtime.ts` の内容が同一であることを確認します。')
     const paths = givenStepSync('pecotv と pecot-tools の node-runtime.ts がある', () => ({ tools: '../../../../pecot-tools/cli/src/node-runtime.ts', visual: '../node-runtime.ts' }))
     const sources = whenStepSync('2 つの node-runtime.ts を読む', () => ({ tools: readRelative(paths.tools), visual: readRelative(paths.visual) }))
-    thenStepSync('2 つの node-runtime.ts の内容が同じである', () => {
+    thenStepSync('2 つの node-runtime.ts の内容が同じになる', () => {
       expect(sources.tools).toBe(sources.visual)
     })
   })
@@ -144,9 +144,9 @@ describe('最低版の記述の整合', () => {
   it('pecot-tools 配下の git 管理下の package.json の engines.node がすべて表と一致する', async () => {
     await explains('最低版の記述の整合のテストです。pecot-tools の配下で git が管理するすべての `package.json` の `engines.node` が、最低版の表から組み立てた範囲と一致することを確認します。')
     // pecot-tools は pre-commit フックの対象外のため、ここで確かめる。pre-push から実行されると GIT_DIR 等でリポジトリの扱いがずれるので、GIT_* を外して cwd から解決させる。
-    // interface-env: none
     const { root, gitEnvironment } = givenStepSync('pecot-tools の配下を git の環境変数なしで調べる', () => ({
       root: fileURLToPath(new URL('../../../../pecot-tools/', import.meta.url)),
+      // interface-env: none
       gitEnvironment: Object.fromEntries(Object.entries(process.env).filter(([key]) => !key.startsWith('GIT_'))),
     }))
     const files = whenStepSync('git 管理下の package.json を列挙する', () => {
@@ -156,7 +156,7 @@ describe('最低版の記述の整合', () => {
         .split('\n')
         .filter(file => file !== '' && !file.includes('node_modules/'))
     })
-    thenStepSync('列挙に主要な package.json が含まれ、すべての engines.node が最低版の表と同じである', () => {
+    thenStepSync('列挙に主要な package.json が含まれ、すべての engines.node が最低版の表と同じになる', () => {
       expect(files).toContain('package.json')
       expect(files).toContain('cli/package.json')
       const manifests = files.map((file) => {

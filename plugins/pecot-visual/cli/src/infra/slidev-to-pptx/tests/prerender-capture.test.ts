@@ -9,7 +9,7 @@ describe('isElementOffscreen', () => {
 
   it('要素が表示領域の左側に全体がはみ出している場合は、true を返す', async () => {
     await explains('要素が表示領域の外にあるかを判定する `isElementOffscreen` のテストです。要素の右端が表示領域の左端と重なるか、それより左にある場合は、`true` を返すことを確認します。')
-    const rect = givenStepSync('表示領域の左側に全体がはみ出した要素がある', () => ({ x: -50, y: 10, width: 50, height: 10 }))
+    const rect = givenStepSync('表示領域の左側へ丸ごとはみ出した要素がある', () => ({ x: -50, y: 10, width: 50, height: 10 }))
     const isResult = whenStepSync('左側にはみ出した要素を判定する', () => isElementOffscreen(rect, viewport))
     thenStepSync('左にはみ出した要素が画面外と判定されている', () => {
       expect(isResult).toBe(true)
@@ -18,7 +18,7 @@ describe('isElementOffscreen', () => {
 
   it('要素が表示領域の右側に全体がはみ出している場合は、true を返す', async () => {
     await explains('要素が表示領域の外にあるかを判定する `isElementOffscreen` のテストです。要素の左端が表示領域の右端と重なるか、それより右にある場合は、`true` を返すことを確認します。')
-    const rect = givenStepSync('表示領域の右側に全体がはみ出した要素がある', () => ({ x: 100, y: 10, width: 10, height: 10 }))
+    const rect = givenStepSync('表示領域の右側へ丸ごとはみ出した要素がある', () => ({ x: 100, y: 10, width: 10, height: 10 }))
     const isResult = whenStepSync('右側にはみ出した要素を判定する', () => isElementOffscreen(rect, viewport))
     thenStepSync('右にはみ出した要素が画面外と判定されている', () => {
       expect(isResult).toBe(true)
@@ -27,7 +27,7 @@ describe('isElementOffscreen', () => {
 
   it('要素が表示領域の上側に全体がはみ出している場合は、true を返す', async () => {
     await explains('要素が表示領域の外にあるかを判定する `isElementOffscreen` のテストです。要素の下端が表示領域の上端と重なるか、それより上にある場合は、`true` を返すことを確認します。')
-    const rect = givenStepSync('表示領域の上側に全体がはみ出した要素がある', () => ({ x: 10, y: -10, width: 10, height: 10 }))
+    const rect = givenStepSync('表示領域の上側へ丸ごとはみ出した要素がある', () => ({ x: 10, y: -10, width: 10, height: 10 }))
     const isResult = whenStepSync('上側にはみ出した要素を判定する', () => isElementOffscreen(rect, viewport))
     thenStepSync('上にはみ出した要素が画面外と判定されている', () => {
       expect(isResult).toBe(true)
@@ -36,7 +36,7 @@ describe('isElementOffscreen', () => {
 
   it('要素が表示領域の下側に全体がはみ出している場合は、true を返す', async () => {
     await explains('要素が表示領域の外にあるかを判定する `isElementOffscreen` のテストです。要素の上端が表示領域の下端と重なるか、それより下にある場合は、`true` を返すことを確認します。')
-    const rect = givenStepSync('表示領域の下側に全体がはみ出した要素がある', () => ({ x: 10, y: 100, width: 10, height: 10 }))
+    const rect = givenStepSync('表示領域の下側へ丸ごとはみ出した要素がある', () => ({ x: 10, y: 100, width: 10, height: 10 }))
     const isResult = whenStepSync('下側にはみ出した要素を判定する', () => isElementOffscreen(rect, viewport))
     thenStepSync('下にはみ出した要素が画面外と判定されている', () => {
       expect(isResult).toBe(true)

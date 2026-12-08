@@ -34,7 +34,7 @@ describe('readSlidesTitle', () => {
     await explains('スライドのタイトルを読み取る `readSlidesTitle` のテストです。`slides.md` の frontmatter に `title` がある場合に、その値を返すことを確認します。')
     const distDir = await givenStep('title を持つ slides.md を書く', async () => await writeSlidesMd('---\ntitle: Hello World\n---\n\n# Hi'))
     const title = await whenStep('スライドのタイトルを読み取る', async () => await readSlidesTitle(distDir, logger))
-    await thenStep('タイトルが Hello World である', () => {
+    await thenStep('タイトルが Hello World になる', () => {
       expect(title).toBe('Hello World')
     })
   })
@@ -43,7 +43,7 @@ describe('readSlidesTitle', () => {
     await explains('`slides.md` の frontmatter の `title` が引用符で囲まれている場合のテストです。引用符を取り除いた値（`Quoted Title`）を返すことを確認します。')
     const distDir = await givenStep('引用符付きの title を持つ slides.md を書く', async () => await writeSlidesMd('---\ntitle: \'Quoted Title\'\n---\n'))
     const title = await whenStep('スライドのタイトルを読み取る', async () => await readSlidesTitle(distDir, logger))
-    await thenStep('タイトルが Quoted Title である', () => {
+    await thenStep('タイトルが Quoted Title になる', () => {
       expect(title).toBe('Quoted Title')
     })
   })
@@ -52,7 +52,7 @@ describe('readSlidesTitle', () => {
     await explains('`slides.md` に frontmatter が存在しない場合の、`readSlidesTitle` のテストです。`null` を返すことを確認します。')
     const distDir = await givenStep('frontmatter の無い slides.md を書く', async () => await writeSlidesMd('# No frontmatter\n'))
     const title = await whenStep('スライドのタイトルを読み取る', async () => await readSlidesTitle(distDir, logger))
-    await thenStep('タイトルが null である', () => {
+    await thenStep('タイトルが null になる', () => {
       expect(title).toBeNull()
     })
   })
@@ -61,7 +61,7 @@ describe('readSlidesTitle', () => {
     await explains('`slides.md` の frontmatter に `title` が存在しない場合の、`readSlidesTitle` のテストです。`null` を返すことを確認します。')
     const distDir = await givenStep('title の無い frontmatter の slides.md を書く', async () => await writeSlidesMd('---\ntheme: default\n---\n# Hi'))
     const title = await whenStep('スライドのタイトルを読み取る', async () => await readSlidesTitle(distDir, logger))
-    await thenStep('タイトルが null である', () => {
+    await thenStep('タイトルが null になる', () => {
       expect(title).toBeNull()
     })
   })

@@ -259,7 +259,7 @@ describe('runtime_setup: chromium', () => {
     const result = await whenStep('取得が失敗する状態で runtime_setup を呼ぶ', async () => callSetup(deps))
     const structured = structuredOf(result)
 
-    thenStepSync('chromium-install-failed の setup.error が返り、reason は無く、Chromium の段が未取得である', () => {
+    thenStepSync('chromium-install-failed の setup.error が返り、reason は無く、Chromium の段が未取得になる', () => {
       expect(result.isError).toBe(true)
       expect(structured).toMatchObject({ event: 'setup.error', kind: 'chromium-install-failed' })
       expect(structured).not.toHaveProperty('reason')
@@ -374,7 +374,7 @@ describe('runtime_setup: 実行時依存 (永続層)', () => {
     await whenStep('1 回目の runtime_setup を呼ぶ', async () => tool.handler({}, CALL))
     const second = await whenStep('2 回目の runtime_setup を呼ぶ', async () => tool.handler({}, CALL))
 
-    thenStepSync('install が 1 回だけで、2 回目がダウンロードなしである', () => {
+    thenStepSync('install が 1 回だけで、2 回目がダウンロードなしになる', () => {
       expect(runtime.installCalls(), '1 回目の取得で解決できるようになるため 2 回目は動かない').toBe(1)
       expect(stageOf(second, 'runtime')).toMatchObject({ installed: true, downloaded: false })
     })
@@ -659,7 +659,7 @@ describe('runtime_setup: 両系統が失敗した場合', () => {
     const failing = givenStepSync('実行時依存と Chromium の取得がどちらも失敗する偽の依存がある', () => bothFailingDependencies())
     const result = await whenStep('両系統が失敗する状態で runtime_setup を呼ぶ', async () => callSetup(failing.chromium, failing.runtime.deps))
 
-    thenStepSync('実行時依存と Chromium の installed が false である', () => {
+    thenStepSync('実行時依存と Chromium の installed が false になる', () => {
       expect(stageOf(result, 'runtime')['installed']).toBe(false)
       expect(stageOf(result, 'chromium')['installed']).toBe(false)
     })
@@ -688,7 +688,7 @@ describe('runtime_setup: Chromium の OS ライブラリ', () => {
 
     const result = await whenStep('OS ライブラリが足りない状態で runtime_setup を呼ぶ', async () => callSetup(fakeDependencies({ installed: true }).deps, fakeRuntimeDependencies().deps, host.deps))
 
-    thenStepSync('成功の結果が kind を持たず、OS ライブラリの導入と導入したパッケージ名を文に示し、hostDeps の段が導入済みである', () => {
+    thenStepSync('成功の結果が kind を持たず、OS ライブラリの導入と導入したパッケージ名を文に示し、hostDeps の段が導入済みになる', () => {
       expect(structuredOf(result)).not.toHaveProperty('kind')
       expect(sentenceOf(result)).toContain('OS libraries required to launch Chromium installed')
       expect(sentenceOf(result)).toContain('libatk1.0-0t64')
@@ -705,7 +705,7 @@ describe('runtime_setup: Chromium の OS ライブラリ', () => {
 
     const result = await whenStep('OS ライブラリだけを導入する状態で runtime_setup を呼ぶ', async () => callSetup(fakeDependencies({ installed: true }).deps, fakeRuntimeDependencies().deps, host.deps))
 
-    thenStepSync('event が setup.done である', () => {
+    thenStepSync('event が setup.done になる', () => {
       expect(dataOf(result)['event']).toBe('setup.done')
     })
   })
@@ -729,11 +729,11 @@ describe('runtime_setup: Chromium の OS ライブラリ', () => {
 
     const result = await whenStep('sudo を使えない状態で runtime_setup を呼ぶ', async () => callSetup(fakeDependencies({ installed: true }).deps, fakeRuntimeDependencies().deps, host.deps))
 
-    thenStepSync('chromium-host-deps-missing のエラーが返り、hostDeps の段が未導入である', () => {
+    thenStepSync('chromium-host-deps-missing のエラーが返り、hostDeps の段が未導入になる', () => {
       expect(structuredOf(result)['kind']).toBe('chromium-host-deps-missing')
       expect(stageOf(result, 'hostDeps')['installed']).toBe(false)
     })
-    thenStepSync('導入コマンドの案内が前置きなしで 1 回だけである', () => {
+    thenStepSync('導入コマンドの案内が前置きなしで 1 回だけになる', () => {
       expect(sentenceOf(result)).toContain('sudo apt-get install -y --no-install-recommends libatk1.0-0t64')
       expect(sentenceOf(result), '取得の失敗ではなく不足として、前置きなしで 1 回だけ案内する')
         .toMatch(/^OS libraries required to launch Chromium are missing \(libatk-1\.0\.so\.0\); (?!.*OS libraries required)/)

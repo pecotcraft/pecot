@@ -250,7 +250,7 @@ test('_references/ 配下だと、frontmatter と本文を skip する', async (
     frontmatterReports: runOnText(input.text, referencesPage),
     bodyReports: runOnImage(input.node, referencesPage),
   }));
-  thenStepSync('frontmatter も本文も何も報告しない', () => {
+  thenStepSync('frontmatter と本文のどちらからも報告が出ない', () => {
     assert.strictEqual(result.frontmatterReports.length, 0);
     assert.strictEqual(result.bodyReports.length, 0);
   });

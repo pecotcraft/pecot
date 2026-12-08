@@ -68,7 +68,7 @@ describe('installStdoutGuard', () => {
       await writeAndFlush(protocolStdout)
     })
 
-    thenStepSync('書き込んだ行が元の標準出力に届き、標準エラー出力は空である', () => {
+    thenStepSync('書き込んだ行が元の標準出力に届き、標準エラー出力は空になる', () => {
       expect(stdout.chunks).toEqual(['{"jsonrpc":"2.0","id":1}\n'])
       expect(stderr.chunks).toEqual([])
     })
@@ -83,7 +83,7 @@ describe('installStdoutGuard', () => {
       stdout.write('console.log 相当の混入\n')
     })
 
-    thenStepSync('書き込んだ内容が標準エラー出力へ回り、元の標準出力は空である', () => {
+    thenStepSync('書き込んだ内容が標準エラー出力へ回り、元の標準出力は空になる', () => {
       expect(stderr.chunks).toEqual(['console.log 相当の混入\n'])
       // 元の stdout には JSON-RPC 以外が一切載らない。
       expect(stdout.chunks).toEqual([])
@@ -275,7 +275,7 @@ describe('runMcpServe', () => {
     const harness = givenStepSync('テスト用の依存を持つサーバーとクライアントがある', () => makeHarness())
     const handle = await whenStep('サーバーを起動し、クライアントをトランスポートへ接続する', async () => serveAndConnect(harness))
     try {
-      thenStepSync('サーバー情報にサーバー名が含まれ、サーバーが接続済みである', () => {
+      thenStepSync('サーバー情報にサーバー名が含まれ、サーバーが接続済みになる', () => {
         expect(harness.client.getServerVersion()).toMatchObject({ name: MCP_SERVER_NAME })
         expect(harness.servers[0]?.isConnected()).toBe(true)
       })
@@ -304,11 +304,11 @@ describe('runMcpServe', () => {
   })
 
   it('標準入力が終了する前は、サーバーを接続済みのままにする', async () => {
-    await explains('標準入力が終了（EOF）する前のテストです。クライアントを接続した後、標準入力を閉じていない間は、サーバーが接続済みのままであることを確認します。')
+    await explains('標準入力が終了（EOF）する前のテストです。クライアントを接続した後、標準入力を閉じていない間は、サーバーが接続済みのままになることを確認します。')
     const harness = givenStepSync('テスト用の依存を持つサーバーとクライアントがある', () => makeHarness())
     const handle = await whenStep('サーバーを起動し、クライアントをトランスポートへ接続する', async () => serveAndConnect(harness))
     try {
-      thenStepSync('サーバーが接続済みである', () => {
+      thenStepSync('サーバーが接続済みになる', () => {
         expect(harness.servers[0]?.isConnected()).toBe(true)
       })
     }
@@ -519,7 +519,7 @@ describe('executeMcpServe', () => {
   })
 
   it('サーバーを起動する', async () => {
-    await explains('サーバーを起動する `executeMcpServe` のテストです。クライアントが接続でき、サーバーが接続済みになり、終了コードが 0 のままであることを確認します。')
+    await explains('サーバーを起動する `executeMcpServe` のテストです。クライアントが接続でき、サーバーが接続済みになり、終了コードが 0 のままになることを確認します。')
     const harness = givenStepSync('テスト用の依存を持つサーバーとクライアントがある', () => makeHarness())
 
     await whenStep('executeMcpServe でサーバーを起動し、クライアントをトランスポートへ接続する', async () => {
@@ -527,7 +527,7 @@ describe('executeMcpServe', () => {
       await harness.client.connect(harness.clientTransport)
     })
     try {
-      thenStepSync('サーバーが接続済みで、終了コードが 0 のままである', () => {
+      thenStepSync('サーバーが接続済みで、終了コードが 0 のままになる', () => {
         expect(harness.servers[0]?.isConnected()).toBe(true)
         expect(process.exitCode ?? 0).toBe(0)
       })
@@ -539,7 +539,7 @@ describe('executeMcpServe', () => {
 
   it('起動に失敗した場合は、標準エラー出力へ出力し、終了コードを 1 にする', async () => {
     await explains('トランスポートの作成が失敗する場合のテストです。標準エラー出力に、`error:` で始まる失敗の内容が出力され、終了コードが 1 になることを確認します。')
-    const harness = givenStepSync('トランスポートの作成が失敗する依存がある', () => makeHarness({
+    const harness = givenStepSync('トランスポートの作成に失敗する依存がある', () => makeHarness({
       createTransport: () => {
         throw new Error('transport 生成に失敗')
       },
@@ -576,7 +576,7 @@ describe('executeMcpServe', () => {
 
   it('サーバーのインスタンスの作成に失敗した場合は、標準エラー出力へ 1 行出力し、終了コードを 1 にして、接続を閉じる', async () => {
     await explains('サーバーのインスタンスの作成が失敗する場合のテストです。クライアントの接続が失敗し、標準エラー出力に失敗の内容が 1 行だけ出力され、終了コードが 1 になることを確認します。')
-    const harness = givenStepSync('インスタンスの作成が失敗する依存がある', () => makeHarness({
+    const harness = givenStepSync('インスタンスの作成に失敗する依存がある', () => makeHarness({
       createServer: () => {
         throw new Error('インスタンス生成に失敗')
       },

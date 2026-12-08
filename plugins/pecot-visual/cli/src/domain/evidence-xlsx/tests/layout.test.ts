@@ -51,7 +51,7 @@ function captionRowNumbers(layout: Readonly<EvidenceLayout>): readonly number[] 
 describe('buildEvidenceLayout — ヘッダー行割付', () => {
   it('1 行目にタイトルの帯、2 行目に作成日、3 行目以降に extraHeaders の項目を配置する', async () => {
     await explains('エビデンスのシートの行と画像の配置を作成する `buildEvidenceLayout` の、ヘッダー部分のテストです。タイトルと作成日、値が空のものを含む `extraHeaders` を渡した場合に、1 行目から順に行を配置し、最終行が 4 行目になることを確認します。')
-    const input = givenStepSync<LayoutInput>('タイトルと作成日と、値が空のものを含む extraHeaders があり、画像が無い入力がある', () => ({
+    const input = givenStepSync<LayoutInput>('タイトルと作成日と、値が空のものを含む extraHeaders があり、画像を持たない入力がある', () => ({
       ...HEADER,
       extraHeaders: [
         { label: '作成者', value: 'K. Hayakawa' },
@@ -109,7 +109,7 @@ describe('buildEvidenceLayout — ヘッダー行割付', () => {
 
   it('extraHeaders がない場合は、ヘッダーを 2 行にし、最終行を 2 行目にする', async () => {
     await explains('エビデンスのシートの行と画像の配置を作成する `buildEvidenceLayout` の、ヘッダー部分のテストです。`extraHeaders` が空の場合に、行がタイトルと作成日の 2 行だけになり、`lastRow` が 2 になることを確認します。')
-    const input = givenStepSync<LayoutInput>('extraHeaders が空で、画像が無い入力がある', () => ({ ...HEADER, extraHeaders: [], images: [] }))
+    const input = givenStepSync<LayoutInput>('extraHeaders が空で、画像を持たない入力がある', () => ({ ...HEADER, extraHeaders: [], images: [] }))
     const layout = whenStepSync('シートの行と画像の配置を作成する', () => buildEvidenceLayout(input))
 
     thenStepSync('行がタイトルと作成日の 2 行だけになり、最終行が 2 行目になる', () => {
@@ -122,7 +122,7 @@ describe('buildEvidenceLayout — ヘッダー行割付', () => {
 describe('buildEvidenceLayout — 帯と行高', () => {
   it('キャプションの行は、キャプション用の書式を持つ 2 つのセルで帯にする', async () => {
     await explains('エビデンスのシートの行と画像の配置を作成する `buildEvidenceLayout` の、帯と行の高さのテストです。画像が 1 枚の場合に、キャプションの行が `No.1` から始まる文章と、値の列まで帯を伸ばす 2 つのセルになることを確認します。')
-    const input = givenStepSync<LayoutInput>('画像が 1 枚ある入力がある', () => ({
+    const input = givenStepSync<LayoutInput>('画像を 1 枚含む入力がある', () => ({
       ...HEADER,
       extraHeaders: [],
       images: [image(800, 600, 'ログイン画面を表示')],
@@ -143,7 +143,7 @@ describe('buildEvidenceLayout — 帯と行高', () => {
 
   it('タイトルの帯だけ行の高さを高くし、ほかの行は共通の高さにする', async () => {
     await explains('エビデンスのシートの行と画像の配置を作成する `buildEvidenceLayout` の、帯と行の高さのテストです。タイトルの行が 24 ポイント、そのほかの行が 18 ポイントになることを確認します。')
-    const input = givenStepSync<LayoutInput>('画像が 1 枚と extraHeaders がある入力がある', () => ({
+    const input = givenStepSync<LayoutInput>('画像 1 枚と extraHeaders を含む入力がある', () => ({
       ...HEADER,
       extraHeaders: [{ label: '作成者', value: 'K. Hayakawa' }],
       images: [image(800, 600)],
@@ -162,7 +162,7 @@ describe('buildEvidenceLayout — 帯と行高', () => {
 
   it('値を持たない装飾用のセルは、タイトルとキャプションの帯だけに配置する', async () => {
     await explains('エビデンスのシートの行と画像の配置を作成する `buildEvidenceLayout` の、帯と行の高さのテストです。文章を持たないセルが、タイトルの帯とキャプションの帯の右側だけにあり、ヘッダーの表には存在しないことを確認します。')
-    const input = givenStepSync<LayoutInput>('画像が 1 枚と extraHeaders がある入力がある', () => ({
+    const input = givenStepSync<LayoutInput>('画像 1 枚と extraHeaders を含む入力がある', () => ({
       ...HEADER,
       extraHeaders: [{ label: '環境', value: 'staging' }],
       images: [image(800, 600)],
@@ -183,7 +183,7 @@ describe('buildEvidenceLayout — 帯と行高', () => {
 describe('buildEvidenceLayout — 縮小と EMU', () => {
   it('幅 1920 の画像は 960 に縮小し、ext の値を、ピクセル数に 9525 を掛けた EMU にする', async () => {
     await explains('エビデンスのシートの行と画像の配置を作成する `buildEvidenceLayout` の、縮小と EMU のテストです。1920x1080 の画像を渡した場合に、960x540 に縮小し、表示の大きさを EMU に換算して、キャプションの行と画像の位置、最終行を求めることを確認します。')
-    const input = givenStepSync<LayoutInput>('1920x1080 の画像が 1 枚ある入力がある', () => ({
+    const input = givenStepSync<LayoutInput>('1920x1080 の画像を 1 枚含む入力がある', () => ({
       ...HEADER,
       extraHeaders: [{ label: '作成者', value: 'K. Hayakawa' }],
       images: [image(1920, 1080, 'ログイン画面を表示')],
@@ -213,7 +213,7 @@ describe('buildEvidenceLayout — 縮小と EMU', () => {
 
   it('幅が 960 以下の画像は、拡大せず、原寸のまま配置する', async () => {
     await explains('エビデンスのシートの行と画像の配置を作成する `buildEvidenceLayout` の、縮小と EMU のテストです。800x600 の画像を渡した場合に、表示の大きさが 800x600 のままで、占有する行数と最終行を求めることを確認します。')
-    const input = givenStepSync<LayoutInput>('800x600 の画像が 1 枚ある入力がある', () => ({ ...HEADER, extraHeaders: [], images: [image(800, 600)] }))
+    const input = givenStepSync<LayoutInput>('800x600 の画像を 1 枚含む入力がある', () => ({ ...HEADER, extraHeaders: [], images: [image(800, 600)] }))
     const layout = whenStepSync('シートの行と画像の配置を作成する', () => buildEvidenceLayout(input))
 
     thenStepSync('800x600 のままの表示の大きさと、占有する行数と最終行を返す', () => {
@@ -232,7 +232,7 @@ describe('buildEvidenceLayout — 縮小と EMU', () => {
 
   it('キャプションの行と画像の間に、空行を 1 行入れる', async () => {
     await explains('エビデンスのシートの行と画像の配置を作成する `buildEvidenceLayout` の、縮小と EMU のテストです。キャプションの行と画像の開始行の差が 2 になり、間に空行が 1 行入ることを確認します。')
-    const input = givenStepSync<LayoutInput>('800x600 の画像が 1 枚ある入力がある', () => ({ ...HEADER, extraHeaders: [], images: [image(800, 600)] }))
+    const input = givenStepSync<LayoutInput>('800x600 の画像を 1 枚含む入力がある', () => ({ ...HEADER, extraHeaders: [], images: [image(800, 600)] }))
     const layout = whenStepSync('シートの行と画像の配置を作成する', () => buildEvidenceLayout(input))
 
     // 画像の開始行とキャプション行の差は、空行 1 行ぶんを含めて 2。
@@ -246,7 +246,7 @@ describe('buildEvidenceLayout — 縮小と EMU', () => {
 
   it('幅が 960 の画像は、縮小せず、原寸のまま配置する', async () => {
     await explains('エビデンスのシートの行と画像の配置を作成する `buildEvidenceLayout` の、縮小と EMU のテストです。幅が 960 の画像を渡した場合に、縮小せず、原寸の大きさのまま配置することを確認します。')
-    const input = givenStepSync<LayoutInput>('幅が 960 の画像が 1 枚ある入力がある', () => ({ ...HEADER, extraHeaders: [], images: [image(960, 100)] }))
+    const input = givenStepSync<LayoutInput>('幅が 960 の画像を 1 枚含む入力がある', () => ({ ...HEADER, extraHeaders: [], images: [image(960, 100)] }))
     const atLimit = whenStepSync('シートの行と画像の配置を作成する', () => buildEvidenceLayout(input))
     thenStepSync('画像の表示の大きさが 960x100 のままになる', () => {
       expect(atLimit.placements[0]?.anchor.displayWidthPx).toBe(960)
@@ -256,7 +256,7 @@ describe('buildEvidenceLayout — 縮小と EMU', () => {
 
   it('幅が 961 の画像は、幅を 960 に縮小して配置する', async () => {
     await explains('エビデンスのシートの行と画像の配置を作成する `buildEvidenceLayout` の、縮小と EMU のテストです。幅が 961 の画像を渡した場合に、幅が 960 になるように縮小して配置することを確認します。')
-    const input = givenStepSync<LayoutInput>('幅が 961 の画像が 1 枚ある入力がある', () => ({ ...HEADER, extraHeaders: [], images: [image(961, 961)] }))
+    const input = givenStepSync<LayoutInput>('幅が 961 の画像を 1 枚含む入力がある', () => ({ ...HEADER, extraHeaders: [], images: [image(961, 961)] }))
     const overLimit = whenStepSync('シートの行と画像の配置を作成する', () => buildEvidenceLayout(input))
     thenStepSync('画像の表示の大きさが 960x960 に縮小される', () => {
       expect(overLimit.placements[0]?.anchor.displayWidthPx).toBe(960)
@@ -266,7 +266,7 @@ describe('buildEvidenceLayout — 縮小と EMU', () => {
 
   it('縮尺が整数にならない画像（1000x333）は、表示の大きさを四捨五入してから EMU に換算する', async () => {
     await explains('エビデンスのシートの行と画像の配置を作成する `buildEvidenceLayout` の、縮小と EMU のテストです。1000x333 の画像の高さが 319.68 になる場合は、320 へ丸めてから EMU へ換算し、占有する行数を求めることを確認します。')
-    const input = givenStepSync<LayoutInput>('1000x333 の画像が 1 枚ある入力がある', () => ({ ...HEADER, extraHeaders: [], images: [image(1000, 333)] }))
+    const input = givenStepSync<LayoutInput>('1000x333 の画像を 1 枚含む入力がある', () => ({ ...HEADER, extraHeaders: [], images: [image(1000, 333)] }))
     const layout = whenStepSync('シートの行と画像の配置を作成する', () => buildEvidenceLayout(input))
 
     thenStepSync('表示の高さを四捨五入した 320 にし、EMU と占有する行数を求める', () => {
@@ -279,18 +279,18 @@ describe('buildEvidenceLayout — 縮小と EMU', () => {
 
   it('高さが 540 の画像は、表示の高さを行の高さで割り切れる 27 行を占有する', async () => {
     await explains('エビデンスのシートの行と画像の配置を作成する `buildEvidenceLayout` の、縮小と EMU のテストです。高さが 540 の画像を渡した場合に、表示の高さを行の高さで割った 27 行を占有することを確認します。')
-    const input = givenStepSync<LayoutInput>('高さが 540 の画像が 1 枚ある入力がある', () => ({ ...HEADER, extraHeaders: [], images: [image(800, 540)] }))
+    const input = givenStepSync<LayoutInput>('高さが 540 の画像を 1 枚含む入力がある', () => ({ ...HEADER, extraHeaders: [], images: [image(800, 540)] }))
     const exact = whenStepSync('シートの行と画像の配置を作成する', () => buildEvidenceLayout(input))
-    thenStepSync('画像が占有する行数が 27 になる', () => {
+    thenStepSync('画像の占有行数が 27 になる', () => {
       expect(exact.placements[0]?.occupiedRows).toBe(27)
     })
   })
 
   it('高さが 541 の画像は、表示の高さを行の高さで割った値を切り上げて 28 行を占有する', async () => {
     await explains('エビデンスのシートの行と画像の配置を作成する `buildEvidenceLayout` の、縮小と EMU のテストです。高さが 541 の画像を渡した場合に、表示の高さを行の高さで割った値を切り上げた 28 行を占有することを確認します。')
-    const input = givenStepSync<LayoutInput>('高さが 541 の画像が 1 枚ある入力がある', () => ({ ...HEADER, extraHeaders: [], images: [image(800, 541)] }))
+    const input = givenStepSync<LayoutInput>('高さが 541 の画像を 1 枚含む入力がある', () => ({ ...HEADER, extraHeaders: [], images: [image(800, 541)] }))
     const remainder = whenStepSync('シートの行と画像の配置を作成する', () => buildEvidenceLayout(input))
-    thenStepSync('画像が占有する行数が切り上がって 28 になる', () => {
+    thenStepSync('画像の占有行数が切り上がって 28 になる', () => {
       expect(remainder.placements[0]?.occupiedRows).toBe(28)
     })
   })
@@ -447,7 +447,7 @@ describe('buildEvidenceLayout — 注記図形の導出', () => {
     ['左上向き', { x: 0.6, y: 0.6 }, { x: 0.2, y: 0.2 }, true, true],
   ])('arrow の向き（%s）が変わった場合は、位置と大きさは同じで、flip だけが変わる', async (_label, from, to, flipH, flipV) => {
     await explains('画像の上に重ねる注記の図形を求める `buildEvidenceLayout` の、`arrow` のテストです。始点と終点の位置関係が右下、左下、右上、左上のいずれの場合も、位置と大きさは同じになり、`flipH` と `flipV` だけが向きに合わせて変わることを確認します。')
-    const annotations = givenStepSync<readonly Annotation[]>('始点と終点の位置関係が変わる arrow がある', () => [{ type: 'arrow', from, to }])
+    const annotations = givenStepSync<readonly Annotation[]>('始点と終点の位置関係の異なる arrow がある', () => [{ type: 'arrow', from, to }])
     const shapes = whenStepSync('注記の図形を求める', () => shapesOf(annotations))
 
     thenStepSync('位置と大きさは同じで、flipH と flipV だけが向きに合わせて変わる', () => {
@@ -468,7 +468,7 @@ describe('buildEvidenceLayout — 注記図形の導出', () => {
     ['左向き', { x: 0.6, y: 0.4 }, { x: 0.2, y: 0.4 }, true],
   ])('水平な arrow（%s）は、高さだけを最小の長さにする', async (_label, from, to, flipH) => {
     await explains('画像の上に重ねる注記の図形を求める `buildEvidenceLayout` の、`arrow` のテストです。始点と終点の高さが同じ `arrow` の場合に、高さを最小の長さ（1 EMU）にし、左向きのときだけ `flipH` が `true` になることを確認します。')
-    const annotations = givenStepSync<readonly Annotation[]>('始点と終点の高さが同じ arrow がある', () => [{ type: 'arrow', from, to }])
+    const annotations = givenStepSync<readonly Annotation[]>('始点と終点が同じ高さの arrow がある', () => [{ type: 'arrow', from, to }])
     const shapes = whenStepSync('注記の図形を求める', () => shapesOf(annotations))
 
     thenStepSync('高さが最小の長さ（1 EMU）になり、左向きのときだけ flipH が true になる', () => {
@@ -489,7 +489,7 @@ describe('buildEvidenceLayout — 注記図形の導出', () => {
     ['上向き', { x: 0.4, y: 0.6 }, { x: 0.4, y: 0.2 }, true],
   ])('垂直な arrow（%s）は、幅だけを最小の長さにする', async (_label, from, to, flipV) => {
     await explains('画像の上に重ねる注記の図形を求める `buildEvidenceLayout` の、`arrow` のテストです。始点と終点の幅が同じ `arrow` の場合に、幅を最小の長さ（1 EMU）にし、上向きのときだけ `flipV` が `true` になることを確認します。')
-    const annotations = givenStepSync<readonly Annotation[]>('始点と終点の幅が同じ arrow がある', () => [{ type: 'arrow', from, to }])
+    const annotations = givenStepSync<readonly Annotation[]>('始点と終点が同じ幅の arrow がある', () => [{ type: 'arrow', from, to }])
     const shapes = whenStepSync('注記の図形を求める', () => shapesOf(annotations))
 
     thenStepSync('幅が最小の長さ（1 EMU）になり、上向きのときだけ flipV が true になる', () => {
@@ -552,7 +552,7 @@ describe('buildEvidenceLayout — 注記図形の導出', () => {
 describe('buildEvidenceLayout — 複数項目の行送り', () => {
   it('項目の間に ITEM_GAP_ROWS の空行を入れ、通し番号を 1 から順に付ける', async () => {
     await explains('エビデンスのシートの行と画像の配置を作成する `buildEvidenceLayout` の、複数の項目のテストです。画像が 3 枚ある場合に、項目の間へ空行を入れ、通し番号を 1 から順に付けて、キャプションと画像の位置、最終行を求めることを確認します。')
-    const input = givenStepSync<LayoutInput>('画像が 3 枚ある入力がある', () => ({
+    const input = givenStepSync<LayoutInput>('画像を 3 枚含む入力がある', () => ({
       ...HEADER,
       extraHeaders: [],
       images: [image(800, 600, '1 枚目'), image(1920, 1080, '2 枚目'), image(800, 600, '3 枚目')],
@@ -566,7 +566,8 @@ describe('buildEvidenceLayout — 複数項目の行送り', () => {
         'No.2 2 枚目',
         'No.3 3 枚目',
       ])
-      // 1 枚目は caption 5 / 空行 6 / 画像 7–36、2 枚目は caption 39 / 空行 40 / 画像 41–67、3 枚目は caption 70 / 空行 71 / 画像 72–101（枚の間に空行 2）。
+      // 1 枚目は caption 5 / 空行 6 / 画像 7–36、2 枚目は caption 39 / 空行 40 / 画像 41–67。
+      // 3 枚目は caption 70 / 空行 71 / 画像 72–101。枚の間に空行が 2 行ある。
       expect(captionRowNumbers(layout)).toStrictEqual([5, 39, 70])
       // anchor.row は 0-based なので 1-based の画像開始行より 1 小さい。
       expect(layout.placements.map(p => p.anchor.row)).toStrictEqual([6, 40, 71])
@@ -590,7 +591,7 @@ describe('buildEvidenceLayout — 寸法によらない不変条件', () => {
 
   it.each(CASES)('%s の場合は、行が昇順で重複せず、各行のセルが列の昇順に並ぶ', async (_label, sizes) => {
     await explains('エビデンスのシートの行と画像の配置を作成する `buildEvidenceLayout` の、画像の大きさによらない条件のテストです。極端な大きさの画像でも、行番号が昇順で重複せず、各行のセルが列の昇順に並び、セルの行番号が所属する行と一致することを確認します。')
-    const input = givenStepSync<LayoutInput>('極端な大きさの画像と extraHeaders がある入力がある', () => ({
+    const input = givenStepSync<LayoutInput>('極端な大きさの画像と extraHeaders を含む入力がある', () => ({
       ...HEADER,
       extraHeaders: [{ label: '作成者', value: 'K. Hayakawa' }],
       images: sizes.map(([width, height]) => image(width, height)),
@@ -613,7 +614,7 @@ describe('buildEvidenceLayout — 寸法によらない不変条件', () => {
 
   it.each(CASES)('%s の場合は、占有する行の区間が重ならずに増えていき、最終行が画像の終わりの行以上になる', async (_label, sizes) => {
     await explains('エビデンスのシートの行と画像の配置を作成する `buildEvidenceLayout` の、画像の大きさによらない条件のテストです。極端な大きさの画像でも、項目ごとの占有する行が重ならずに増え、`lastRow` が最後の画像の終わりの行以上になることを確認します。')
-    const input = givenStepSync<LayoutInput>('極端な大きさの画像と extraHeaders がある入力がある', () => ({
+    const input = givenStepSync<LayoutInput>('極端な大きさの画像と extraHeaders を含む入力がある', () => ({
       ...HEADER,
       extraHeaders: [{ label: '作成者', value: 'K. Hayakawa' }],
       images: sizes.map(([width, height]) => image(width, height)),

@@ -26,15 +26,15 @@ describe('executeDrawioUrl (integration)', () => {
   })
 
   it('output に親ディレクトリが存在しないパスを指定した場合でも、出力ファイルを作成する', async () => {
-    await explains('draw.io の表示用 HTML を出力する `executeDrawioUrl` を、既定の依存関係のまま実行するテストです。`output` に親ディレクトリが存在しないパスを指定した場合に、ディレクトリを作成して出力ファイルを書き込み、警告が 0 件であることを確認します。')
-    const { inputFile, outputFile } = await givenStep('親ディレクトリが存在しない出力先と、最小の draw.io ファイルがある', () => ({
+    await explains('draw.io の表示用 HTML を出力する `executeDrawioUrl` を、既定の依存関係のまま実行するテストです。`output` に親ディレクトリの存在しないパスを指定した場合に、ディレクトリを作成して出力ファイルを書き込み、警告が 0 件であることを確認します。')
+    const { inputFile, outputFile } = await givenStep('親ディレクトリの存在しない出力先と、最小の draw.io ファイルがある', () => ({
       inputFile: path.resolve(__dirname, '../../../../tests/fixtures/drawio/minimal.drawio'),
       outputFile: path.join(workDirectory, 'nested', 'sub', 'output.drawio.html'),
     }))
 
     const execution = await whenStep('親ディレクトリが無い output を指定して表示用 HTML を出力する', async () => await executeDrawioUrl(inputFile, { mode: 'view', png: false, output: outputFile }, drawioUrlDefaultDependencies()))
 
-    await thenStep('出力ファイルが作られ、表示用 HTML が refresh とリンクを持ち、警告が 0 件である', async () => {
+    await thenStep('出力ファイルが作られ、表示用 HTML が refresh とリンクを持ち、警告が 0 件になる', async () => {
       const written = await stat(outputFile)
       const content = await readFile(outputFile, 'utf8')
       expect(written.isFile()).toBe(true)
@@ -62,8 +62,8 @@ describe('drawioUrlDefaultDependencies.writeFile', () => {
   })
 
   it('親ディレクトリが存在しない場合でも、ファイルの書き込みに成功する', async () => {
-    await explains('出力先のファイルを書き込む `drawioUrlDefaultDependencies.writeFile` のテストです。親ディレクトリが存在しない場合でも、ディレクトリを作成して書き込みに成功することを確認します。')
-    const { dependencies, target } = await givenStep('親ディレクトリが存在しない書き込み先がある', () => ({
+    await explains('出力先のファイルを書き込む `drawioUrlDefaultDependencies.writeFile` のテストです。親ディレクトリの存在しない場合でも、ディレクトリを作成して書き込みに成功することを確認します。')
+    const { dependencies, target } = await givenStep('親ディレクトリの存在しない書き込み先がある', () => ({
       dependencies: drawioUrlDefaultDependencies(),
       target: path.join(workDirectory, '.pecotv', 'work', 'drawio', 'test.drawio.html'),
     }))
@@ -79,8 +79,8 @@ describe('drawioUrlDefaultDependencies.writeFile', () => {
   })
 
   it('親ディレクトリが既に存在する場合は、同じパスのファイルを上書きできる', async () => {
-    await explains('出力先のファイルを書き込む `drawioUrlDefaultDependencies.writeFile` のテストです。親ディレクトリが既に存在する場合に、同じパスへ 2 回書き込むと、2 回目の内容で上書きされることを確認します。')
-    const { dependencies, target } = await givenStep('親ディレクトリが既に存在する書き込み先がある', () => ({
+    await explains('出力先のファイルを書き込む `drawioUrlDefaultDependencies.writeFile` のテストです。親ディレクトリの既に存在する場合に、同じパスへ 2 回書き込むと、2 回目の内容で上書きされることを確認します。')
+    const { dependencies, target } = await givenStep('親ディレクトリの既に存在する書き込み先がある', () => ({
       dependencies: drawioUrlDefaultDependencies(),
       target: path.join(workDirectory, 'test.drawio.html'),
     }))
@@ -90,7 +90,7 @@ describe('drawioUrlDefaultDependencies.writeFile', () => {
       await dependencies.writeFile(target, 'second\n')
     })
 
-    await thenStep('書き込んだファイルの内容が 2 回目の内容である', async () => {
+    await thenStep('書き込んだファイルの内容が 2 回目の内容になる', async () => {
       const content = await readFile(target, 'utf8')
       expect(content).toBe('second\n')
     })

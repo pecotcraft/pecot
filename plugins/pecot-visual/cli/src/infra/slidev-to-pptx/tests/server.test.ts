@@ -133,7 +133,7 @@ describe('startServer', () => {
     port = givenStepSync('配信用のポートが決まっている', () => 39_006)
     server = await whenStep('サーバーを起動する', async () => await startServer(emptyDir, port, silentLogger))
     const r = await whenStep('存在しないパスを要求する', async () => await fetchText(port, '/whatever'))
-    thenStepSync('index.html が無いとき 404 が返っている', () => {
+    thenStepSync('index.html の無い場合に 404 が返っている', () => {
       expect(r.status).toBe(404)
     })
   })

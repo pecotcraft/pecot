@@ -36,7 +36,7 @@ describe('locateTargetsInVisibleSlides', () => {
     })
 
     const handles = await whenStep('表示中のスライドの対象の要素を取得する', async () => await locateTargetsInVisibleSlides(page.asPage(), '.target'))
-    thenStepSync('取得したハンドルが 3 件（s0 の 2 件と s2 の 1 件）である', () => {
+    thenStepSync('取得したハンドルが 3 件（s0 の 2 件と s2 の 1 件）になる', () => {
       expect(handles).toHaveLength(3) // s0 の 2 件 + s2 の 1 件
     })
   })
@@ -51,7 +51,7 @@ describe('locateTargetsInVisibleSlides', () => {
       return page
     })
     const handles = await whenStep('対象の要素を取得する', async () => await locateTargetsInVisibleSlides(page.asPage(), '.x'))
-    thenStepSync('取得したハンドルが 0 件である', () => {
+    thenStepSync('取得したハンドルが 0 件になる', () => {
       expect(handles).toHaveLength(0)
     })
   })
@@ -148,7 +148,7 @@ describe('waitForCssAnimations', () => {
 
   it('アニメーションの完了待ちが失敗しても、エラーにせず待機済みとして数える', async () => {
     await explains('アニメーションの `finished` が失敗する場合のテストです。エラーとして扱わず、`waited` が 1、`timedOut` が `false` になることを確認します。')
-    givenStepSync('完了待ちが失敗するアニメーションがある', () => {
+    givenStepSync('完了待ちで失敗するアニメーションがある', () => {
       const failingAnim = {
         constructor: { name: 'CSSTransition' },
         effect: { getTiming: () => ({ iterations: 1 }) },
@@ -233,7 +233,7 @@ describe('waitForIframeLoad', () => {
 
   it('読み込みの待機が失敗した場合は、タイムアウトをログに記録する', async () => {
     await explains('iframe が存在し、読み込みの待機が失敗する場合のテストです。例外を発生させずに、`timed out` を含む情報がログに出力されることを確認します。')
-    const { page, logger } = givenStepSync('読み込みの待機が失敗するページがある', () => {
+    const { page, logger } = givenStepSync('読み込みの待機で失敗するページがある', () => {
       document.body.innerHTML = '<iframe class="artifact-iframe"></iframe>'
       const page = new FakePage()
       page.waitForFunctionThrows = true
@@ -345,7 +345,7 @@ function markRendered(selector: string): void {
 describe('waitForDataWaitfor', () => {
   it('data-waitfor の要素が存在しない場合は、0 件として即座に終了する', async () => {
     await explains('`data-waitfor` で描画の完了を待つ `waitForDataWaitfor` のテストです。`data-waitfor` を持つ要素が存在しない場合に、`0 done` を含む情報がログに出力され、警告は出力されないことを確認します。')
-    const { page, logger } = givenStepSync('data-waitfor の要素が無い DOM がある', () => {
+    const { page, logger } = givenStepSync('data-waitfor の要素の無い DOM がある', () => {
       document.body.innerHTML = '<div class="slidev-page" style="display:block"><span></span></div>'
       return { page: new FakePage(), logger: makeLogger() }
     })

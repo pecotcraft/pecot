@@ -1001,7 +1001,7 @@ describe('applyPrerenderImageReplace', () => {
     ))
 
     thenStepSync('1 件を差し替え、パーツが 1 件目の画像になる', () => {
-      // 1 件目は 1 段目ヒット。2 件目は唯一の候補が matched 入りで 1 段目も 2 段目も undefined になり、pic_media_map.length>0 でも 3 段目は発動しない。
+      // 1 件目は 1 段目ヒット。2 件目は唯一の候補が matched 入りで、1 段目と 2 段目は undefined になる。pic_media_map.length>0 でも、3 段目は発動しない。
       expect(result).toStrictEqual({ replaced: 1 })
       expect(partMap.get('ppt/media/image1.png')).toStrictEqual(hires1)
     })

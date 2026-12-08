@@ -105,7 +105,7 @@ describe('drawio_export の兄弟 PDF', () => {
       expect(structuredOf(result)).toMatchObject({ event: 'drawio.export.done', file: svgPath, pdf: pdfPath, pdfFailed: false })
       expect(sentenceOf(result)).toBe(`wrote SVG to ${svgPath} (PDF: ${pdfPath})`)
     })
-    thenStepSync('書き出した SVG が light の配色で、PDF が書き出した PDF の内容である', () => {
+    thenStepSync('書き出した SVG が light の配色で、PDF が書き出した PDF の内容になる', () => {
       expect(readFileSync(svgPath, 'utf8')).toContain('color-scheme: light;')
       expect(readFileSync(pdfPath)).toEqual(PDF_BYTES)
     })

@@ -86,7 +86,7 @@ describe('プラグインの 2 組の manifest', () => {
     await explains('Claude Code 向けの manifest（`.claude-plugin/plugin.json`）のテストです。`name` がプラグインの名前 `pecot-v` であることを確認します。')
     const loaded = givenStepSync('Claude Code の manifest がある', () => claudeManifest)
     const name = whenStepSync('manifest の name を読む', () => loaded.name)
-    thenStepSync('name がプラグインの名前 pecot-v である', () => {
+    thenStepSync('name がプラグインの名前 pecot-v になる', () => {
       expect(name).toBe(PLUGIN_NAME)
     })
   })
@@ -134,7 +134,7 @@ describe('プラグインの 2 組の manifest', () => {
     await explains('Agent Plugins 向けの `mcp.json` の項目のテストです。最上位のキーが `$schema` と `mcpServers` だけであることを確認します。')
     const raw = givenStepSync('Agent Plugins 向けの mcp.json がある', () => mcpRaw)
     const keys = whenStepSync('mcp.json の最上位のキーを並べる', () => Object.keys(raw).toSorted(byCodePoint))
-    thenStepSync('最上位のキーが $schema と mcpServers だけである', () => {
+    thenStepSync('最上位のキーが $schema と mcpServers だけになる', () => {
       expect(keys).toEqual(['$schema', 'mcpServers'])
     })
   })
@@ -146,7 +146,7 @@ describe('プラグインの 2 組の manifest', () => {
       agentPlugins: Object.keys(definitions.agentPlugins).toSorted(byCodePoint),
       claudeCode: Object.keys(definitions.claudeCode).toSorted(byCodePoint),
     }))
-    thenStepSync('2 組のサーバ名が MCP_SERVER_NAME と playwright の 2 つである', () => {
+    thenStepSync('2 組のサーバ名が MCP_SERVER_NAME と playwright の 2 つになる', () => {
       const expected = [MCP_SERVER_NAME, PLAYWRIGHT_SERVER_NAME].toSorted(byCodePoint)
       expect(names.agentPlugins).toEqual(expected)
       expect(names.claudeCode).toEqual(expected)
@@ -243,7 +243,7 @@ describe('Copilot CLI 向けの定義', () => {
       originalFiles: agentFiles(directories.original),
       copyFiles: agentFiles(directories.copy),
     }))
-    thenStepSync('実ディレクトリで、ファイル名の集合が agents/*.md と同じである', () => {
+    thenStepSync('実ディレクトリで、ファイル名の集合が agents/*.md と一致する', () => {
       expect(isRealDirectory).toBe(true)
       expect(originalFiles.length).toBeGreaterThan(0)
       expect(copyFiles).toEqual(originalFiles)
@@ -259,7 +259,7 @@ describe('Copilot CLI 向けの定義', () => {
       const original = splitDefinition(readText(paths.original))
       return { copy, original }
     })
-    thenStepSync('model が無く、name・description・本文が元の定義と同じである', () => {
+    thenStepSync('model が無く、name・description・本文が元の定義と一致する', () => {
       expect(copy?.keys.has('model')).toBe(false)
       expect([copy?.keys.get('name'), copy?.keys.get('description'), copy?.body]).toEqual([original?.keys.get('name'), original?.keys.get('description'), original?.body])
     })

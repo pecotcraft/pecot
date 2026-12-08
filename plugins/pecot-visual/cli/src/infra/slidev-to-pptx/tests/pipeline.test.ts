@@ -1156,7 +1156,7 @@ describe('convertToPptx の差分キャッシュ', () => {
 
   it('環境のハッシュ（envHash）が一致しない場合は、すべてのステップを miss として変換する', async () => {
     await explains('manifest に保存された `envHash` が、今回の環境と一致しない場合のテストです。すべてのステップが `miss` になり、`invalidated` が `all:env` で、新しい `envHash` で manifest が書き直されることを確認します。')
-    const deck = await givenStep('1 回目の変換でキャッシュが作られ、manifest の envHash が書き換えられたデッキがある', async () => {
+    const deck = await givenStep('1 回目の変換でキャッシュを作り、manifest の envHash を書き換えたデッキを用意している', async () => {
       const prepared = await setupCacheDeck()
       await runCached(prepared)
       const manifestPath = path.join(cacheDirOf(prepared), 'manifest.json')
@@ -1341,7 +1341,7 @@ describe('convertToPptx の差分キャッシュ', () => {
       names: await listCacheDir(deck),
     }))
 
-    thenStepSync('削除前はスライド 3 の成果物があり、残った 2 つのステップが hit で worker が呼ばれていない', () => {
+    thenStepSync('削除前のスライド 3 に成果物があり、残った 2 つのステップが hit で、worker を呼んでいない', () => {
       expect(before.keys).toStrictEqual(['100', '200', '300'])
       expect(before.names.some(name => name.includes('300'))).toBe(true)
       expect(second.calls).toStrictEqual([])
@@ -1532,7 +1532,7 @@ describe('convertToPptx の差分キャッシュ', () => {
 
   it('エラーを記録した後に失敗する場合も、内訳を出力し、PipelineRuntimeError に含める', async () => {
     await explains('スライドの失敗と要素のエラーが記録された後に、処理の中断で失敗する場合のテストです。`PipelineRuntimeError` の `errors` に両方が含まれ、内訳が `=== conversion errors ===` の見出し付きで 1 回だけ出力されることを確認します。')
-    // 変換が失敗したときに errors ごと失われると、どのスライド・要素が落ちたのかを stderr 側も `--json` 側も観測できない。
+    // errors が失敗時に失われると、落ちたスライドと要素を stderr と `--json` のどちらからも観測できない。
     // slide と element の双方を積ませ、worker 実行中に abort させて Phase 2 の直前で throw させる。
     const deck = await givenStep('キャッシュの無いデッキがある', async () => await setupCacheDeck())
     const controller = new AbortController()

@@ -1,5 +1,6 @@
 // Issue #491 — InProcessSlidevPptxPipeline（subprocess 撤去後）の smoke（`pnpm test:e2e` のみ）。minimal Slidev project から PPTX を生成し、旧 subprocess 方式が cli bundle に無いこと・done event・slide1.xml を確かめる。
-// #1147: 変換方式（既定 = 1 パス方式 / `--no-single-pass`・`PECOTV_SINGLE_PASS=0`）も done payload で確かめ、print ルートの無い deck が現行の方式へ即時に退避することも見る。
+// #1147: 変換方式（既定 = 1 パス方式 / `--no-single-pass`・`PECOTV_SINGLE_PASS=0`）も done payload で確かめる。
+// あわせて、print ルートの無い deck が現行の方式へ即時に退避することも見る。
 
 /* eslint-disable security/detect-non-literal-fs-filename */
 /* eslint-disable vitest/no-disabled-tests -- context.skip() は Chromium 未 install 時の実行時 skip。
@@ -42,7 +43,8 @@ const HERE = import.meta.dirname
 const CLI_ROOT = path.resolve(HERE, '..', '..')
 const PLUGIN_ROOT = path.resolve(CLI_ROOT, '..')
 const CLI_DIST = path.join(CLI_ROOT, 'dist', 'main.js')
-// fixture は元位置で実行し、staging artifact（dist/, pptx/, index.html）を afterEach で消す（tmp コピーは pnpm hoist された deps を解決できず theme-default not found になる）。
+// fixture は元位置で実行し、staging artifact（dist/, pptx/, index.html）を afterEach で消す。
+// tmp コピーは pnpm hoist された deps を解決できず、theme-default not found になる。
 // この fixture を書き換え・掃除するのは本ファイルだけにする（共有すると並列実行で一方の cleanup が他方の成果物を消す。新規 e2e は専用 fixture を使う）。
 const FIXTURE_DIR = path.join(CLI_ROOT, 'tests', 'fixtures', 'minimal-slidev')
 const FIXTURE_STAGING_PATHS: readonly string[] = ['dist', 'pptx', 'index.html']
@@ -138,7 +140,8 @@ afterEach(() => {
 
 describe('Issue #491 — slidev-to-pptx in-process pipeline smoke', () => {
   it('`cli/dist/` 配下の `.js` に、旧い子プロセス方式の `convert-slidev-to-pptx` が含まれない', async () => {
-    // 旧 sub-package は撤去済みで、dist の任意の .js に "convert-slidev-to-pptx" の痕跡が残れば回帰（per-file 出力のため commands/*.js / infra/**/*.js を walk する）。
+    // 旧 sub-package は撤去済みなので、dist の任意の .js に "convert-slidev-to-pptx" の痕跡が残れば回帰とみなす。
+    // per-file 出力のため、commands/*.js / infra/**/*.js を walk する。
     await explains('ビルド成果物のテストです。`cli/dist/` 配下のすべての `.js` を読んだ場合に、旧い子プロセス方式の名前 `convert-slidev-to-pptx` を含むファイルが存在しないことを確認します。')
     const distributionRoot = givenStepSync('dist のルートがある', () => path.dirname(CLI_DIST))
     const offenders = whenStepSync('dist 配下の .js から旧い名前を探す', () => {

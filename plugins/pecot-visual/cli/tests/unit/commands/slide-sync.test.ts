@@ -86,7 +86,7 @@ describe('executeSlideSync の入力エラー', () => {
     await explains('`executeSlideSync` の `dir` の検証のテストです。相対パスの `dir` を指定した場合に、例外が発生し、理由が `relative-dir` になることを確認します。')
     givenStepSync('相対パスの dir がある', () => 'relative/path')
     const error = await whenStep('相対パスの dir で executeSlideSync を呼んで失敗を受け取る', async () => await rejectionOf(executeSlideSync({ dir: 'relative/path', nodeModulesOnly: false }, dependencies())))
-    thenStepSync('reason が relative-dir である', () => {
+    thenStepSync('reason が relative-dir になる', () => {
       expect(errorToReason(error)).toBe('relative-dir')
     })
   })
@@ -95,7 +95,7 @@ describe('executeSlideSync の入力エラー', () => {
     await explains('`executeSlideSync` の `dir` の検証のテストです。存在しない絶対パスを指定した場合に、例外が発生し、理由が `dir-not-found` になることを確認します。')
     const missing = givenStepSync('存在しない絶対パスがある', () => temporaryRoot('never-exists'))
     const error = await whenStep('存在しない絶対パスで executeSlideSync を呼んで失敗を受け取る', async () => await rejectionOf(executeSlideSync({ dir: missing, nodeModulesOnly: false }, dependencies())))
-    thenStepSync('reason が dir-not-found である', () => {
+    thenStepSync('reason が dir-not-found になる', () => {
       expect(errorToReason(error)).toBe('dir-not-found')
     })
   })
@@ -108,7 +108,7 @@ describe('executeSlideSync の入力エラー', () => {
       return empty
     })
     const error = await whenStep('その dir で executeSlideSync を呼んで失敗を受け取る', async () => await rejectionOf(executeSlideSync({ dir: empty, nodeModulesOnly: false }, dependencies())))
-    thenStepSync('reason が not-talk-dir である', () => {
+    thenStepSync('reason が not-talk-dir になる', () => {
       expect(errorToReason(error)).toBe('not-talk-dir')
     })
   })
@@ -121,7 +121,7 @@ describe('executeSlideSync の入力エラー', () => {
       return filePath
     })
     const error = await whenStep('そのファイルで executeSlideSync を呼んで失敗を受け取る', async () => await rejectionOf(executeSlideSync({ dir: filePath, nodeModulesOnly: false }, dependencies())))
-    thenStepSync('reason が not-a-directory である', () => {
+    thenStepSync('reason が not-a-directory になる', () => {
       expect(errorToReason(error)).toBe('not-a-directory')
     })
   })
@@ -172,7 +172,7 @@ describe('executeSlideSync の結果とテーマ', () => {
       const { data } = await executeSlideSync({ dir: talk, nodeModulesOnly: false }, buildDependencies(relinkedTheme))
       return data
     })
-    thenStepSync('event が slide.sync.done で、theme に name・spec・directory を載せ、nodeModulesTarget を返し、移行の情報は null である', () => {
+    thenStepSync('event が slide.sync.done で、theme に name・spec・directory を載せ、nodeModulesTarget を返し、移行の情報が null になる', () => {
       expect(data['event']).toBe('slide.sync.done')
       expect(data['theme']).toStrictEqual({ name: THEME_NAME, spec: THEME_SPEC, directory: THEME_DIRECTORY })
       expect(data['nodeModulesTarget']).toBe('/runtime/current/node_modules')
@@ -209,7 +209,7 @@ describe('executeSlideSync の結果とテーマ', () => {
       )
       return data
     })
-    thenStepSync('theme が null で、nodeModulesTarget が依存ルートの node_modules である', () => {
+    thenStepSync('theme が null で、nodeModulesTarget が依存ルートの node_modules になる', () => {
       expect(data['theme']).toBeNull()
       expect(data['nodeModulesTarget']).toBe(path.join(pluginRoot, 'node_modules'))
     })
@@ -301,7 +301,7 @@ describe('slide_sync の theme 指定 (移行前の talk-dir)', () => {
       const failure = await failureOf({ dir: talk, theme: 'file:/abs/theme', nodeModulesOnly: true })
       return failure
     })
-    thenStepSync('reason が theme-with-node-modules-only である', () => {
+    thenStepSync('reason が theme-with-node-modules-only になる', () => {
       expect(failure.error).toBeInstanceOf(Error)
       expect(failure.reason).toBe('theme-with-node-modules-only')
     })
@@ -314,7 +314,7 @@ describe('slide_sync の theme 指定 (移行前の talk-dir)', () => {
       const failure = await failureOf({ dir: talk, theme: 'git+https://example.com/org/theme.git', nodeModulesOnly: false })
       return failure
     })
-    thenStepSync('reason が theme-tag-required で、layouts が残り、slides.md が theme: none のままである', () => {
+    thenStepSync('reason が theme-tag-required で、layouts が残り、slides.md が theme: none のままになる', () => {
       expect(failure.error).toBeInstanceOf(Error)
       expect(failure.reason).toBe('theme-tag-required')
       expect(existsSync(path.join(talk, 'layouts'))).toBe(true)
@@ -380,7 +380,7 @@ describe('slide_sync の theme 指定 (移行前の talk-dir)', () => {
       )
       return data
     })
-    thenStepSync('event が slide.sync.done で、消した名前と theme の name・spec・directory を載せ、警告は空である', () => {
+    thenStepSync('event が slide.sync.done で、消した名前と theme の name・spec・directory を載せ、警告が空になる', () => {
       expect(data['event']).toBe('slide.sync.done')
       expect(data['migration']).toStrictEqual({ removed: ['layouts', 'pages/_references', 'public/assets'] })
       expect(data['theme']).toStrictEqual({
@@ -549,7 +549,7 @@ describe('slideSyncDefaultDependencies', () => {
         vi.unstubAllEnvs()
       }
     })
-    thenStepSync('pluginRoot がサーバ自身の置き場所で、標準出力と標準エラー出力が process のものである', () => {
+    thenStepSync('pluginRoot がサーバ自身の置き場所になり、標準出力と標準エラー出力が process のものになる', () => {
       expect(dependencies.pluginRoot).toBe(resolvePluginRoot())
       expect(dependencies.stdout).toBe(process.stdout)
       expect(dependencies.stderr).toBe(process.stderr)

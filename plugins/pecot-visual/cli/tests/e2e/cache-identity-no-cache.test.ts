@@ -78,7 +78,7 @@ describe.skipIf(externalPair !== undefined || !isChromiumReady)('CUJ: --no-cache
         ['slide', 'convert', projectDirectory, '--out', noCacheOut, '--no-cache', '--json'],
       ))
     await attachFile('--no-cache で変換した PPTX', noCacheOut)
-    thenStepSync('検証用デッキの作成が成功し、初回変換が全 miss である', () => {
+    thenStepSync('検証用デッキの作成が成功し、初回変換が全 miss になる', () => {
       expect(created.status).toBe(0)
       expect(warm.status).toBe(0)
       expect(lastEvent(warm.stdout, 'slide.convert.done')?.cache).toMatchObject({ enabled: true, hits: 0, misses: SLIDE_COUNT })
@@ -100,7 +100,7 @@ describe.skipIf(externalPair !== undefined || !isChromiumReady)('CUJ: --no-cache
       expect(existsSync(noCacheOut)).toBe(true)
     })
 
-    thenStepSync('--no-cache の run の合計時間が上限以内である', () => {
+    thenStepSync('--no-cache の run の合計時間が上限以内に収まる', () => {
       const totalMs = performance.now() - itT0
       console.info(`[cache-identity/no-cache] --no-cache 合計 ${(totalMs / 1000).toFixed(1)}s (ceiling ${String(NO_CACHE_DURATION_CEILING_MS / 1000)}s)`)
       expect(totalMs).toBeLessThan(NO_CACHE_DURATION_CEILING_MS)
@@ -108,7 +108,7 @@ describe.skipIf(externalPair !== undefined || !isChromiumReady)('CUJ: --no-cache
   }, 660_000)
 
   it('`--no-cache` で変換した直後に指定なしで変換すると、全ステップがキャッシュに一致する', async () => {
-    await explains('`--no-cache` を指定したスライド変換の後のテストです。`--no-cache` の変換の直後に指定なしで変換した場合に、全スライドがキャッシュに一致し、変換し直すステップが 0 件になることを確認します。')
+    await explains('`--no-cache` を指定したスライド変換の後のテストです。`--no-cache` の変換に続けて、指定なしで変換した場合は、全スライドがキャッシュと一致し、変換し直すステップが 0 件になることを確認します。')
     const itT0 = performance.now()
     const projectDirectory = temporaryRoot('no-cache-deck')
     const slidesPath = path.join(projectDirectory, 'slides.md')
@@ -138,7 +138,7 @@ describe.skipIf(externalPair !== undefined || !isChromiumReady)('CUJ: --no-cache
       expect(warm.status).toBe(0)
       expect(noCache.status).toBe(0)
     })
-    thenStepSync('続けた変換が全ヒットである', () => {
+    thenStepSync('続けた変換が全ヒットになる', () => {
       expect(after.status).toBe(0)
       const afterDone = lastEvent(after.stdout, 'slide.convert.done')
       expect(afterDone?.cache).toMatchObject({
@@ -150,7 +150,7 @@ describe.skipIf(externalPair !== undefined || !isChromiumReady)('CUJ: --no-cache
       expect(missKeysOf(afterDone)).toStrictEqual([])
     })
 
-    thenStepSync('3 回の変換の合計時間が上限以内である', () => {
+    thenStepSync('3 回の変換の合計時間が上限以内に収まる', () => {
       const totalMs = performance.now() - itT0
       console.info(`[cache-identity/no-cache] 続けた変換 合計 ${(totalMs / 1000).toFixed(1)}s (ceiling ${String(NO_CACHE_DURATION_CEILING_MS / 1000)}s)`)
       expect(totalMs).toBeLessThan(NO_CACHE_DURATION_CEILING_MS)

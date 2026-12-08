@@ -75,7 +75,7 @@ describe('captureAndReplaceElements', () => {
       expect(result.results[0]?.success).toBe(true)
       expect(result.processedCount).toBe(1)
     })
-    await thenStep('png と meta.json が出力され、meta.json の selector が .foo である', async () => {
+    await thenStep('png と meta.json が出力され、meta.json の selector が .foo になる', async () => {
       const files = await readdir(outDir)
       expect(files.some(f => f.endsWith('.png'))).toBe(true)
       expect(files.some(f => f.endsWith('.meta.json'))).toBe(true)

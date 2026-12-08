@@ -52,7 +52,8 @@ beforeAll(assertTemplatePluginsBuilt)
 const state = { temporaryRoot: '' }
 
 beforeEach(() => {
-  // tmpdir 自体が symlink になる環境（macOS の /var → /private/var 等）では、eslint が返す realpath の filePath を相対化できないため、物理パスへ正規化する。
+  // tmpdir 自体が symlink になる環境がある（macOS の /var → /private/var 等）。
+// その環境では eslint が返す realpath の filePath を相対化できないため、物理パスへ正規化する。
   const created = mkdtempSync(path.join(tmpdir(), 'pecotv-slide-lint-'))
   state.temporaryRoot = realpathSync(created)
 })
@@ -119,7 +120,8 @@ function quietDependencies(): ReturnType<typeof lintDependencies> {
 }
 
 /**
-sync の依存。fixture は node_modules が無く実の取得（install を要求する）に通せないため、取得と張り直しの port は node_modules に張った fixture テーマをそのまま返す。
+sync の依存。fixture は node_modules が無く、実の取得（install を要求する）に通せない。
+そのため、取得と張り直しの port は、node_modules に張った fixture テーマをそのまま返す。
 */
 function syncDependencies(
   talk: string,
@@ -232,7 +234,7 @@ describe('runSlideLintDirectly (実 eslint)', () => {
     // slides.md は talk-dir マーカーなので残る。--no-error-on-unmatched-pattern により
     // pages が 0 件でも異常終了せず、残った slides.md の違反が報告される。
     const summary = await whenStep('ページの無い talk-dir を eslint で lint する', async () => await runSlideLintDirectly(talk, quietDependencies()))
-    thenStepSync('対象が slides.md の 1 件で、違反がすべて slides.md のものである', () => {
+    thenStepSync('対象が slides.md の 1 件で、違反がすべて slides.md のものになる', () => {
       expect(summary.lintedFileCount).toBe(1)
       expect(summary.outcome).toBe('violations')
       expect(summary.violations.every(v => v.file === 'slides.md')).toBe(true)
@@ -241,7 +243,8 @@ describe('runSlideLintDirectly (実 eslint)', () => {
 })
 
 // symlink 経由の talk-dir 指定の回帰テスト。本番の構成は、worktree の `.pecot/work` が base リポへの symlink（トポロジ B）と、`pages/<subdir>` が symlink（トポロジ E）。
-// トポロジ A（`pages/` が symlink）と D（ページファイルが symlink）は、glob が symlink を辿り filePath を論理パスで返す eslint の内部仕様に依存して免疫なので、caret bump の退行検知のため固定する。
+// トポロジ A（`pages/` が symlink）と D（ページファイルが symlink）は、eslint の内部仕様により免疫になる。
+// glob が symlink を辿り、filePath を論理パスで返すので、caret bump の退行検知のために固定する。
 describe('symlink 経由の talk-dir', () => {
   it('pages がディレクトリ外への symlink でも、配下のページを lint する', async () => {
     await explains('`pages` ディレクトリ自体が、talk-dir の外への symlink である場合の、lint のテストです。symlink の先に置いたページを含む 6 件が対象になり、そのページの違反が報告され、symlink の警告は出ないことを確認します。')
@@ -327,7 +330,8 @@ describe('symlink 経由の talk-dir', () => {
         .toStrictEqual(new Set(physical.violations.map(v => v.rule)))
     })
     thenStepSync('違反のファイルが絶対パスで報告される', () => {
-      // symlink 経由では eslint の filePath が論理 talk-dir の外に出て絶対パスになる設計のため、完全一致は環境依存なので、絶対パスであることと区切り込みのサフィックスで形の drift を見る。
+      // symlink 経由では、eslint の filePath が論理 talk-dir の外に出て、絶対パスになる。
+      // 完全一致は環境依存になるので、絶対パスであることと区切り込みのサフィックスで形の drift を見る。
       const ghost = viaSymlink.violations.find(v => v.rule === 'slidev-pages-lint/no-missing-page')
       expect(ghost).toBeDefined()
       expect(path.isAbsolute(ghost?.file ?? '')).toBe(true)
@@ -355,7 +359,7 @@ describe('symlink 経由の talk-dir', () => {
     thenStepSync('スキップした symlink のディレクトリが報告され、outcome が clean になる', () => {
       expect(summary.skippedSymlinkDirectories).toStrictEqual([path.join('pages', 'sub')])
     })
-    thenStepSync('対象が 5 件のままで clean である', () => {
+    thenStepSync('対象が 5 件のままで clean になる', () => {
       // symlink 配下の 01-hidden.md は lint されない。件数と outcome は変わらない。
       expect(summary.lintedFileCount).toBe(5)
       expect(summary.outcome).toBe('clean')
@@ -413,7 +417,7 @@ describe('テーマの宣言で動く lint (実 eslint)', () => {
       )
     })
     const summary = await whenStep('宣言した規則で talk-dir を eslint で lint する', async () => await runSlideLintDirectly(talk, quietDependencies()))
-    thenStepSync('max-chars の違反が section ページだけである', () => {
+    thenStepSync('max-chars の違反が section ページだけに出る', () => {
       expect(summary.outcome).toBe('violations')
       const maxChars = summary.violations.filter(v => v.rule === 'text-constraints/max-chars')
       expect(maxChars.map(v => v.file)).toStrictEqual([path.join('pages', 'section.md')])
@@ -428,7 +432,7 @@ describe('テーマの宣言で動く lint (実 eslint)', () => {
       appendFileSync(slidesPathOf(talk), '\n---\nsrc: ./pages/01-intro.md\n---\n', 'utf8')
     })
     const summary = await whenStep('宣言した規則で talk-dir を eslint で lint する', async () => await runSlideLintDirectly(talk, quietDependencies()))
-    thenStepSync('連番の違反が報告されず clean である', () => {
+    thenStepSync('連番の違反が報告されず clean になる', () => {
       expect(summary.violations.map(v => v.rule)).not.toContain('slidev-pages-lint/no-numeric-filename-prefix')
       expect(summary.outcome).toBe('clean')
     })
@@ -569,7 +573,7 @@ describe('executeSlideLint', () => {
     ] satisfies Parameters<typeof executeSlideLint>)
     const error = await whenStep('相対パスの dir で slide_lint を実行し、拒否された理由を受け取る', async () => await rejectionOf(executeSlideLint(...input)))
 
-    thenStepSync('失敗の理由が relative-dir である', () => {
+    thenStepSync('失敗の理由が relative-dir になる', () => {
       expect(slideLintErrorToReason(error)).toBe('relative-dir')
     })
   })
@@ -676,7 +680,7 @@ describe('create / sync 末尾の自動 deck lint', () => {
 
     const { data } = await whenStep('違反のない talk-dir を nodeModulesOnly で同期する', async () => await executeSlideSync({ dir: talk, nodeModulesOnly: true }, syncDependencies(talk, makeStream(), makeStream())))
 
-    thenStepSync('lint の要約が clean である', () => {
+    thenStepSync('lint の要約が clean になる', () => {
       expect(data['lint']).toMatchObject({ skipped: false, outcome: 'clean' })
     })
   })
@@ -696,7 +700,7 @@ describe('create / sync 末尾の自動 deck lint', () => {
       syncDependencies(talk, makeStream(), makeStream(), brokenRoot),
     ))
 
-    thenStepSync('sync の done と、lint が skipped である', () => {
+    thenStepSync('sync が done になり、lint が skipped になる', () => {
       expect(data['event']).toBe('slide.sync.done')
       expect(data['lint']).toMatchObject({ skipped: true })
     })
@@ -725,7 +729,7 @@ describe('slideLintDefaultDependencies', () => {
     })
     try {
       const dependencies = whenStepSync('既定の依存を作る', () => slideLintDefaultDependencies())
-      thenStepSync('pluginRoot がサーバ自身の置き場所から求めた値である', () => {
+      thenStepSync('pluginRoot がサーバ自身の置き場所から求めた値と一致する', () => {
         expect(dependencies.pluginRoot).toBe(resolvePluginRoot())
       })
     }

@@ -516,7 +516,7 @@ describe('mergePptxFiles: 埋め込みフォントの統合', () => {
     ])
 
     const result = whenStepSync('書体の異なる 2 枚のスライドをマージする', () => mergePptxFiles(inputs, engine))
-    thenStepSync('すべての書体が残り、書体ごとに embeddedFont が 1 つになり、字形が regular、bold の順に並ぶ', () => {
+    thenStepSync('すべての書体が残り、書体ごとの embeddedFont は 1 つで、字形は regular、bold の順に並ぶ', () => {
       const partMap = new Map(result.files.map(f => [f.part, f.buffer]))
       const presXml = partMap.get('ppt/presentation.xml')?.toString('utf8') ?? ''
 
@@ -586,7 +586,7 @@ describe('mergePptxFiles: 埋め込みフォントの統合', () => {
     ])
 
     const result = whenStepSync('埋め込みフォントの無い 2 枚のスライドをマージする', () => mergePptxFiles(inputs, engine))
-    thenStepSync('fonts の part も embeddedFontLst も出力されず、警告もない', () => {
+    thenStepSync('fonts の part と embeddedFontLst は出力されず、警告もない', () => {
       const partMap = new Map(result.files.map(f => [f.part, f.buffer]))
 
       expect(result.files.some(f => f.part.startsWith('ppt/fonts/'))).toBe(false)

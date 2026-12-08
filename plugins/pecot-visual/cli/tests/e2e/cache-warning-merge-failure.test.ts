@@ -79,7 +79,7 @@ describe.skipIf(!isChromiumReady)('CUJ: キャッシュ系警告が --json paylo
 
     const failed = whenStepSync('出力先がディレクトリのまま変換する', () =>
       runPecotv('merge-fail', ['slide', 'convert', projectDirectory(), '--out', outAsDirectory, '--json']))
-    thenStepSync('検証用デッキの作成が成功し、保存先がファイルのままである', () => {
+    thenStepSync('検証用デッキの作成が成功し、保存先がファイルのまま残る', () => {
       expect(created.status).toBe(0)
       expect(existsSync(cacheDirectory)).toBe(true)
     })
@@ -100,7 +100,7 @@ describe.skipIf(!isChromiumReady)('CUJ: キャッシュ系警告が --json paylo
       expect(error?.errors).toStrictEqual([])
     })
 
-    thenStepSync('変換 1 回の時間が上限以内である', () => {
+    thenStepSync('変換 1 回の時間が上限以内に収まる', () => {
       const totalMs = performance.now() - itT0
       console.info(`[cache-warning/merge] CUJ-C 合計 ${(totalMs / 1000).toFixed(1)}s (ceiling ${String(SINGLE_CONVERT_CEILING_MS / 1000)}s)`)
       expect(totalMs).toBeLessThan(SINGLE_CONVERT_CEILING_MS)

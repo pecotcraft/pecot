@@ -170,7 +170,7 @@ describe.skipIf(!isChromiumReady)('CUJ: drawio export が実 chromium で SVG �
     if (run.status !== 0) {
       console.error(`[drawio-pdf] 失敗 exit=${String(run.status)}\n${formatOutputTails(run.stdout, run.stderr)}`)
     }
-    thenStepSync('書き出しの終了コードは 0 である', () => {
+    thenStepSync('書き出しの終了コードは 0 になる', () => {
       expect(run.status, `stderr tail: ${run.stderr.slice(-2000)}`).toBe(0)
     })
 
@@ -184,7 +184,7 @@ describe.skipIf(!isChromiumReady)('CUJ: drawio export が実 chromium で SVG �
       expect(done.warnings).toBeUndefined()
     })
 
-    thenStepSync('PDF のシグネチャが正しく、ページ数が 1 である', () => {
+    thenStepSync('PDF のシグネチャが正しく、ページ数が 1 になる', () => {
       expect(existsSync(svgPath)).toBe(true)
       expect(existsSync(pdfPath)).toBe(true)
       const pdfBytes = readFileSync(pdfPath)
@@ -263,7 +263,7 @@ describe.skipIf(!isChromiumReady)('CUJ: drawio export が実 chromium で SVG �
       await attachFile('degrade で残った SVG', path.join(caseDirectory, 'out.svg'))
     })
     // --json の失敗理由（SVG export の時間切れ等）は stdout に出るため、stderr と並べて残す。
-    thenStepSync('PDF 失敗時の終了コードは 0 である', () => {
+    thenStepSync('PDF 失敗時の終了コードは 0 になる', () => {
       expect(run.status, `stdout tail: ${run.stdout.slice(-2000)}\nstderr tail: ${run.stderr.slice(-2000)}`).toBe(0)
     })
 

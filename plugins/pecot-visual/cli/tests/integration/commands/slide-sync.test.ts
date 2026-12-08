@@ -1,5 +1,6 @@
 // commands/slidev-project/sync.ts の integration test。移行前の talk-dir（テンプレートのコピーを持つ形）を tmp 配下に用意し、実ファイル・実 symlink で sync を実行する。
-// plugin/node_modules を realpath で解決するため、cli/package.json の install 経由で plugin root の node_modules が存在する前提。
+// plugin/node_modules を realpath で解決する。
+// そのため cli/package.json の install で、plugin root の node_modules が存在する前提とする。
 
 /* eslint-disable security/detect-non-literal-fs-filename */
 import {
@@ -169,7 +170,7 @@ describe('runSlideSyncDirectly (smoke)', () => {
         expect(existsSync(path.join(talk, name)), `${name} が残っている`).toBe(false)
       }
     })
-    thenStepSync('残ったファイルが作品・生成物・.gitignore・本体の書いたものだけである', () => {
+    thenStepSync('残ったファイルが作品・生成物・.gitignore・本体の書いたものだけになる', () => {
       // 残るのは作品・生成物・.gitignore・本体が書いたファイル・node_modules だけ
       expect(readdirSync(talk).toSorted(compareStrings)).toStrictEqual(
         ['.gitignore', 'node_modules', 'package.json', 'pages', 'pptx', 'public', 'slides.md', 'start.mjs', 'vite.config.ts'],
@@ -320,7 +321,7 @@ describe('runSlideSyncDirectly (smoke)', () => {
       return collected
     })
 
-    thenStepSync('同期のたびに node_modules が symlink でなく実ディレクトリである', () => {
+    thenStepSync('同期のたび、node_modules が symlink でなく実ディレクトリになる', () => {
       expect(wasSymlink).toBe(true)
       expect(shapes).toStrictEqual([
         { isDirectory: true, isSymbolicLink: false },
@@ -356,7 +357,7 @@ describe('runSlideSyncDirectly (smoke)', () => {
         stderr: asStream(makeStream()),
       })
     })
-    thenStepSync('2 回目の vue のリンク先と項目の一覧が 1 回目と同じである', () => {
+    thenStepSync('2 回目の vue のリンク先と項目の一覧が 1 回目と一致する', () => {
       const target2 = readlinkSync(path.join(talk, 'node_modules', 'vue'))
       expect(first.target).toBe(target2)
       expect(readdirSync(path.join(talk, 'node_modules')).toSorted(compareStrings)).toStrictEqual(first.items)
@@ -379,7 +380,7 @@ describe('runSlideSyncDirectly (smoke)', () => {
 
     const second = await whenStep('同じ --theme で talk-dir を 2 回目に移行する', async () => await runSlideSyncDirectly(talk, { nodeModulesOnly: false, theme: themeSpec() }, migrateDependencies()))
 
-    thenStepSync('2 回目が relink で、削除なし・警告 1 件である', () => {
+    thenStepSync('2 回目の結果が relink で、削除なし・警告 1 件を返す', () => {
       expect(second.mode).toBe('relink')
       expect(second.removed).toStrictEqual([])
       expect(second.warnings).toHaveLength(1)
@@ -407,7 +408,7 @@ describe('runSlideSyncDirectly (smoke)', () => {
         stderr: asStream(makeStream()),
       })
     })
-    thenStepSync('node_modules が実ディレクトリで、項目が相対パスのリンクである', () => {
+    thenStepSync('node_modules が実ディレクトリで、項目が相対パスのリンクになる', () => {
       expect(lstatSync(path.join(talk, 'node_modules')).isDirectory()).toBe(true)
       expect(readlinkSync(path.join(talk, 'node_modules', 'vue')).startsWith('/')).toBe(false)
     })
@@ -437,7 +438,7 @@ describe('executeSlideSync (smoke)', () => {
     ] satisfies Parameters<typeof executeSlideSync>)
     const error = await whenStep('存在しない dir で slide_sync を実行し、拒否された理由を受け取る', async () => await rejectionOf(executeSlideSync(...input)))
 
-    thenStepSync('失敗の理由が dir-not-found である', () => {
+    thenStepSync('失敗の理由が dir-not-found になる', () => {
       expect(errorToReason(error)).toBe('dir-not-found')
     })
   })
@@ -471,7 +472,7 @@ describe('executeSlideSync (smoke)', () => {
       { ...plainDependencies(), stderr: asStream(stderr) },
     ))
 
-    thenStepSync('レイアウトの一覧・分類・移行の情報が空である', () => {
+    thenStepSync('レイアウトの一覧・分類・移行の情報が空になる', () => {
       expect(data['categories']).toEqual([])
       expect(data['layouts']).toEqual([])
       expect(data['migration']).toBeNull()
@@ -696,7 +697,7 @@ describe('slide sync (移行済みの talk-dir で、依存の版を替えて通
       await executeSlideSync({ dir: talk, nodeModulesOnly }, buildDependencies())
     })
 
-    thenStepSync('vite.config.ts と start.mjs が本体の今の内容に戻り、start.mjs が実行可能である', () => {
+    thenStepSync('vite.config.ts と start.mjs が本体の今の内容に戻り、start.mjs が実行可能になる', () => {
       expect(readOutput(configPath)).toBe(fixture.expectedConfig)
       expect(readOutput(startPath)).toBe(START_SCRIPT_SOURCE)
       expect(statSync(startPath).mode & 0o777).toBe(0o755)
@@ -752,7 +753,7 @@ describe('slide sync (移行済みの talk-dir で、依存の版を替えて通
     })
     const error = await whenStep('package.json が不正な talk-dir を同期し、拒否された理由を受け取る', async () => await rejectionOf(executeSlideSync({ dir: talk, nodeModulesOnly: false }, buildDependencies())))
 
-    thenStepSync('失敗の理由が theme-unlinked である', () => {
+    thenStepSync('失敗の理由が theme-unlinked になる', () => {
       expect(errorToReason(error)).toBe('theme-unlinked')
     })
     thenStepSync('package.json とファイルが書き換わっていない', () => {

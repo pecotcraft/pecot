@@ -48,8 +48,8 @@ const resolveNone: IconResolver = () => undefined
 
 describe('collectIconReferences', () => {
   it('icon:// の参照が重複している場合は、重複を残したまま、出現順に返す', async () => {
-    await explains('draw.io の XML から `icon://` の参照を集める `collectIconReferences` のテストです。同じ参照が複数回現れる XML を渡した場合に、重複を残したまま、出現した順に返すことを確認します。')
-    const xml = givenStepSync('同じ icon:// の参照が複数回現れる XML がある', () => ICON_XML)
+    await explains('draw.io の XML から `icon://` の参照を集める `collectIconReferences` のテストです。同じ参照を複数回含む XML を渡した場合に、重複を残したまま、出現した順に返すことを確認します。')
+    const xml = givenStepSync('同じ icon:// の参照を複数回含む XML がある', () => ICON_XML)
     const references = whenStepSync('icon:// の参照を集める', () => collectIconReferences(xml))
     thenStepSync('重複を残したまま、出現順に参照を返す', () => {
       expect(references).toEqual([
@@ -328,7 +328,7 @@ describe('readSvgPixelSize', () => {
 
   it('ルート要素以外の width と height は、読み取らない', async () => {
     await explains('SVG のルート要素の大きさを読み取る `readSvgPixelSize` のテストです。子の要素に `width` と `height` がある場合に、ルート要素の値だけを返すことを確認します。')
-    const svg = givenStepSync('子の要素にも width と height がある SVG がある', () => '<svg width="10px" height="20px"><rect width="999" height="999"/></svg>')
+    const svg = givenStepSync('子の要素にも width と height を持つ SVG がある', () => '<svg width="10px" height="20px"><rect width="999" height="999"/></svg>')
 
     const size = whenStepSync('大きさを読み取る', () => readSvgPixelSize(svg))
     thenStepSync('ルート要素の値だけを返す', () => {

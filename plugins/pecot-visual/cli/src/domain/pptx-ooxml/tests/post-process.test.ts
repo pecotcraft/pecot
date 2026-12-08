@@ -250,7 +250,7 @@ describe('applyJapaneseFontFix', () => {
 
   it('endParaRPr: 段落が英数字だけの場合は、既存の ea を変更しない', async () => {
     await explains('スライドの日本語の書体を補正する `applyJapaneseFontFix` の、段落末尾の `a:endParaRPr` のテストです。段落のテキストが英数字だけの場合に、`a:endParaRPr` の `a:ea` が元の `Original` のまま残ることを確認します。')
-    const slide = givenStepSync('英数字の段落に Original の a:ea があるスライドがある', () => parseTestXml(`
+    const slide = givenStepSync('英数字の段落に Original の a:ea を持つスライドがある', () => parseTestXml(`
       <p:sld ${SLIDE_NS_DECL}>
         <p:cSld><p:spTree>
           <p:sp><p:txBody>
@@ -905,9 +905,10 @@ describe('applyTransition', () => {
 
   it('AlternateContent の中に transition がある場合は、AlternateContent ごと削除して追加し直す', async () => {
     await explains('スライドへ切り替え効果を追加する `applyTransition` の、置き換えのテストです。`transition` を含む `mc:AlternateContent` がある場合に、全体を削除して新しいものを 1 つ追加し、古い `p14:dur` が存在しないことを確認します。')
-    // dom-to-pptx の applySlideTransitions がライブラリとして出し得る形（AC に xmlns:mc / xmlns:p、Choice に xmlns:p14、Fallback の transition に spd）。
+    // dom-to-pptx の applySlideTransitions がライブラリとして出し得る形を使う。
+    // 属性は、AC に xmlns:mc / xmlns:p、Choice に xmlns:p14、Fallback の transition に spd を付ける。
     // pecotv は `_slideTransitions` を渡さず実出力には現れないが、属性の付き方が違っても AC ごと除去できることを固定する。
-    const slide = givenStepSync('AlternateContent の中に transition があるスライドがある', () => parseTestXml(`
+    const slide = givenStepSync('AlternateContent の中に transition を含むスライドがある', () => parseTestXml(`
       <p:sld ${SLIDE_NS_DECL}>
         <p:cSld><p:spTree/></p:cSld>
         <mc:AlternateContent xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006" xmlns:p="http://schemas.openxmlformats.org/presentationml/2006/main">

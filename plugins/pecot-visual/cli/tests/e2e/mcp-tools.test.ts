@@ -1,4 +1,5 @@
-// CUJ: MCP クライアントが `node dist/main.js` へ stdio 接続し、drawio_create / drawio_export（chromium 取得済みのみ）/ evidence_create / slide_dev / slide_page を呼ぶ（slide_convert は数分かかるため含めない）。
+// CUJ: MCP クライアントが `node dist/main.js` へ stdio 接続し、次のツールを呼ぶ。
+// drawio_create / drawio_export（chromium 取得済みのみ）/ evidence_create / slide_dev / slide_page。slide_convert は数分かかるため含めない。
 // slide_dev の子プロセスの起動・ポートの占有と解放・孤児を残さないことは、deps 注入では観測できない。
 
 /* eslint-disable security/detect-non-literal-fs-filename */
@@ -273,7 +274,7 @@ describe('MCP のツール (stdio)', () => {
       const called = await whenStep('out_path なしで drawio_create を呼ぶ', async () =>
         await client.callTool({ name: 'drawio_create', arguments: input }, { timeout: REQUEST_TIMEOUT_MS }))
 
-      thenStepSync('event と theme と url の 3 キーだけを返し、url は https:// で始まる', () => {
+      thenStepSync('event・theme・url の 3 キーだけを返し、url が https:// で始まる', () => {
         expect(called.isError, `子プロセス stderr: ${readStderr()}`).toBeUndefined()
         const data = dataOf(called)
         // out_path を省略した分岐の data は、event / theme / url の 3 キーだけ。
@@ -317,7 +318,7 @@ describe('MCP のツール (stdio)', () => {
       await attachFile('書き出した SVG', outPath)
       await attachFile('書き出した PDF', pdfPath)
 
-      thenStepSync('エラーなく drawio.export.done を返し、SVG と PDF のパスが出力先と一致して pdfFailed は false である', () => {
+      thenStepSync('エラーなく drawio.export.done を返し、SVG と PDF のパスが出力先と一致して pdfFailed が false になる', () => {
         expect(called.isError, `子プロセス stderr: ${readStderr()}`).toBeUndefined()
         expect(dataOf(called)).toMatchObject({
           event: 'drawio.export.done',
@@ -366,7 +367,7 @@ describe('MCP のツール (stdio)', () => {
   }, DRAWIO_EXPORT_TIMEOUT_MS + 30_000)
 
   it('`evidence_create` は、入力の仕様から xlsx を実際のファイルに書き出す', async () => {
-    // 成果物をファイルとして書くツールを実プロセスで 1 本通す（dist 経由のサーバが xlsx を残すかは、ここでしか見られない）。Chromium も LibreOffice も使わない。
+    // 成果物をファイルとして書くツールを実プロセスで 1 本通す（dist 経由のサーバが xlsx を残すかは、ここでしか見られない）。Chromium と LibreOffice は使わない。
     await explains('`evidence_create` ツールのテストです。画像 1 枚を含む仕様を渡した場合に、エラーにならず、`out_path` へ空でない xlsx を書き出し、結果に項目数 1 と空の `skipped` を返すことを確認します。')
     const imagePath = workDirectory('01-login.png')
     const specPath = workDirectory('spec.json')
@@ -385,7 +386,7 @@ describe('MCP のツール (stdio)', () => {
       const called = await whenStep('仕様を指して evidence_create を呼ぶ', async () => await client.callTool(...input))
       await attachFile('エビデンスの xlsx', outPath)
 
-      thenStepSync('エラーなく結果を返し、項目数は 1 で skipped は空である', () => {
+      thenStepSync('エラーなく結果を返し、項目数が 1 で skipped が空になる', () => {
         expect(called.isError, `子プロセス stderr: ${readStderr()}`).toBeUndefined()
         expect(structuredOf(called)).not.toHaveProperty('kind')
         expect(dataOf(called)).toMatchObject({ event: 'result', outPath, items: 1, skipped: [] })
@@ -399,7 +400,7 @@ describe('MCP のツール (stdio)', () => {
 
   it('`slide_create` が返すレイアウトは、宣言した分類の順に並び、同じ分類では stable が deprecated より先に来る', async () => {
     // 群化順も実プロセス経由で押さえる。スキル指示文は「分類を決めてから、その分類のレイアウトを数える」と書いており、並びが崩れると数える範囲がずれる。
-    await explains('`slide_create` ツールのテストです。実プロセスで作った talk-dir の応答に、宣言どおりの分類の id と、いずれかの分類に属するレイアウトが載り、レイアウトが分類の順に並び、同一分類の中で stable が deprecated に先行することを確認します。')
+    await explains('`slide_create` ツールのテストです。実プロセスで作った talk-dir の応答に、宣言どおりの分類の id と、いずれかの分類に属するレイアウトが載ることを確認します。レイアウトが分類の順に並び、同一分類の中で stable が deprecated に先行することも確認します。')
     const talkDirectory = workDirectory('order-talk')
 
     await withClient(async (client, readStderr) => {
@@ -486,7 +487,7 @@ describe('MCP のツール (stdio)', () => {
   }, 120_000)
 
   it('`slide_page` で既存のページを `force` なしで指定すると、`file-exists` で失敗し、既存のページを変えない', async () => {
-    await explains('`slide_page` ツールのテストです。書き出し済みのページを `force` なしで別のレイアウトに指定した場合に、`file-exists` として失敗し、既存のページの内容が変わらないことを確認します。')
+    await explains('`slide_page` ツールのテストです。書き出し済みのページを `force` なしで別のレイアウトを指定した場合に、`file-exists` として失敗し、既存のページの内容が変わらないことを確認します。')
     const talkDirectory = workDirectory('refuse-talk')
     const existing = path.join(talkDirectory, 'pages', 'e2e-cover.md')
 
@@ -513,7 +514,7 @@ describe('MCP のツール (stdio)', () => {
   }, 120_000)
 
   it('`slide_page` で既存のページを `force: true` で指定すると、上書きする', async () => {
-    await explains('`slide_page` ツールのテストです。書き出し済みのページを `force: true` で別のレイアウトに指定した場合に、エラーにならず、ページの内容がそのレイアウトに上書きされることを確認します。')
+    await explains('`slide_page` ツールのテストです。書き出し済みのページを `force: true` で別のレイアウトを指定したとき、エラーにならず、ページの内容がそのレイアウトへ上書きされることを確認します。')
     const talkDirectory = workDirectory('overwrite-talk')
     const existing = path.join(talkDirectory, 'pages', 'e2e-cover.md')
 
@@ -661,7 +662,7 @@ describe('MCP のツール (stdio)', () => {
   }, 120_000)
 
   it('`slide_dev` は起動中のデッキへ呼び直すと、新しく起こさず同じポートで再利用する', async () => {
-    await explains('`slide_dev` ツールのテストです。起動中の talk-dir へポートを指定せずに呼び直した場合に、新しく起こさず、同じポートで再利用したことを返すことを確認します。')
+    await explains('`slide_dev` ツールのテストです。起動中の talk-dir へポートを指定せずに呼び直したとき、新しく起こさず、同じポートで再利用したことを返すことを確認します。')
     const talkDirectory = workDirectory('dev-reuse-talk')
 
     await withClient(async (client) => {
@@ -884,7 +885,7 @@ describe('MCP のツール (stdio)', () => {
   }, 60_000)
 
   it.skipIf(!isChromiumReady)('`runtime_setup` は、Chromium が取得済みならダウンロードせずに成功を返す', async () => {
-    // runtime_setup が dist に含まれ、引数なしで通ることを見る。取得済みでも `playwright install chromium` を実行するため、未取得ホストでは 120MB の実ダウンロードになるので skip する（bootstrap CUJ 13 が持つ）。
+    // runtime_setup が dist に含まれ、引数なしで通ることを見る。取得済みでも `playwright install chromium` を実行し、未取得ホストでは 120MB を実ダウンロードする。そのため skip する（bootstrap CUJ 13 が持つ）。
     // browsers root は上書きしない（上書きすると必ず実ダウンロードになる）。
     await explains('`runtime_setup` ツールのテストです。Chromium が取得済みの場合に、`setup.skipped` を返し、ランタイムと Chromium のどちらもダウンロードしないことを確認します。')
     await withClient(async (client, readStderr) => {

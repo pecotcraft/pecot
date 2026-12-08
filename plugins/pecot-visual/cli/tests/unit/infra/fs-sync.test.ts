@@ -1,4 +1,5 @@
-// infra/slidev-project/fs.ts の sync helper（`removeTemplateEntries`・`writeGeneratedFiles`・`talkDirectoryExists`・`hasSlidesMd`）を一時 dir で単独検証する。
+// infra/slidev-project/fs.ts の sync helper を一時 dir で単独検証する。
+// 対象は `removeTemplateEntries`・`writeGeneratedFiles`・`talkDirectoryExists`・`hasSlidesMd`。
 
 /* eslint-disable security/detect-non-literal-fs-filename */
 import {
@@ -136,7 +137,7 @@ describe('removeTemplateEntries', () => {
   })
 
   it('すでに削除した後の 2 回目の実行では、何も削除しない', async () => {
-    await explains('talk-dir からテンプレート由来のファイルを消す `removeTemplateEntries` のテストです。`layouts` と `.npmrc` を 1 回削除した後にもう一度実行した場合に、何も削除せず空の配列を返すことを確認します。')
+    await explains('talk-dir からテンプレート由来のファイルを消す `removeTemplateEntries` のテストです。`layouts` と `.npmrc` を 1 回削除した後でもう一度実行した場合に、何も削除せず空の配列を返すことを確認します。')
     const talk = await givenStep('layouts と .npmrc だけがある talk-dir から、テンプレート由来の名前を 1 回削除してある', async () => {
       const talk = path.join(state.temporaryRoot, 'talk')
       mkdirSync(path.join(talk, 'pages'), { recursive: true })
@@ -153,7 +154,7 @@ describe('removeTemplateEntries', () => {
 
   it('親の pages や public が存在しなくても、エラーにならない', async () => {
     await explains('talk-dir からテンプレート由来のファイルを消す `removeTemplateEntries` のテストです。`pages` と `public` が存在しない talk-dir を渡した場合に、例外が発生せず、空の配列を返すことを確認します。')
-    const talk = givenStepSync('pages と public が無い talk-dir がある', () => {
+    const talk = givenStepSync('pages と public を持たない talk-dir がある', () => {
       const talk = path.join(state.temporaryRoot, 'talk')
       mkdirSync(talk, { recursive: true })
       return talk
@@ -166,7 +167,7 @@ describe('removeTemplateEntries', () => {
 
   it('入れ子の名前の親がシンボリックリンクなら、リンク先の中は削除しない', async () => {
     await explains('talk-dir からテンプレート由来のファイルを消す `removeTemplateEntries` のテストです。`pages` が外部のディレクトリへのシンボリックリンクで、その先に `_references` がある場合に、何も削除せず、リンク先のファイルが残ることを確認します。')
-    const { talk, outside } = givenStepSync('pages が外のディレクトリへのリンクで、その先に _references がある talk-dir がある', () => {
+    const { talk, outside } = givenStepSync('pages が外のディレクトリへのリンクで、その先に _references を持つ talk-dir がある', () => {
       const talk = path.join(state.temporaryRoot, 'talk')
       const outside = path.join(state.temporaryRoot, 'outside')
       mkdirSync(path.join(outside, '_references'), { recursive: true })
@@ -205,7 +206,7 @@ describe('removeTemplateEntries', () => {
 describe('writeGeneratedFiles', () => {
   it('vite.config.ts と start.mjs を本体の生成内容で書き、同名のファイルがあれば置き換える', async () => {
     await explains('talk-dir に生成ファイルを書く `writeGeneratedFiles` のテストです。古い内容の `vite.config.ts` と `start.mjs` がある場合に、`viteConfigSource` と `START_SCRIPT_SOURCE` の内容に書き換えることを確認します。')
-    const talk = givenStepSync('古い内容の vite.config.ts と start.mjs がある talk-dir がある', () => {
+    const talk = givenStepSync('古い内容の vite.config.ts と start.mjs を持つ talk-dir がある', () => {
       const talk = path.join(state.temporaryRoot, 'talk')
       mkdirSync(talk, { recursive: true })
       writeFileSync(path.join(talk, 'vite.config.ts'), 'OLD-VITE')
@@ -223,7 +224,7 @@ describe('writeGeneratedFiles', () => {
 
   it('start.mjs は、実行権限を付けて書く', async () => {
     await explains('talk-dir に生成ファイルを書く `writeGeneratedFiles` のテストです。実行権限のない `start.mjs` がある場合に、書き込んだ後のファイルのモードが `0o755` になることを確認します。')
-    const talk = givenStepSync('実行権限の無い start.mjs がある talk-dir がある', () => {
+    const talk = givenStepSync('実行権限の無い start.mjs を持つ talk-dir がある', () => {
       const talk = path.join(state.temporaryRoot, 'talk')
       mkdirSync(talk, { recursive: true })
       writeFileSync(path.join(talk, 'start.mjs'), 'OLD-START', { mode: 0o644 })
@@ -243,7 +244,7 @@ describe('syncGeneratedFiles', () => {
 
   it('内容が違うファイルだけを本体の現在の内容で書き直し、書いたファイル名を返す', async () => {
     await explains('生成ファイルを本体の内容と同期する `syncGeneratedFiles` のテストです。`vite.config.ts` が古く、`start.mjs` が最新の場合に、`vite.config.ts` だけを書き直して返すことを確認します。')
-    const talk = givenStepSync('内容の違う vite.config.ts と、内容が一致する start.mjs がある talk-dir がある', () => {
+    const talk = givenStepSync('内容の違う vite.config.ts と、内容が一致する start.mjs を持つ talk-dir がある', () => {
       const talk = path.join(state.temporaryRoot, 'talk')
       mkdirSync(talk, { recursive: true })
       writeFileSync(path.join(talk, 'vite.config.ts'), 'OLD-CONFIG')
@@ -307,7 +308,7 @@ describe('syncGeneratedFiles', () => {
 
   it('実行権限のない start.mjs を書き直す場合も、実行権限を付ける', async () => {
     await explains('生成ファイルを本体の内容と同期する `syncGeneratedFiles` のテストです。実行権限のない古い `start.mjs` がある場合に、最新の内容に書き直し、モードを `0o755` にすることを確認します。')
-    const talk = givenStepSync('実行権限の無い古い start.mjs がある talk-dir がある', () => {
+    const talk = givenStepSync('実行権限の無い古い start.mjs を持つ talk-dir がある', () => {
       const talk = path.join(state.temporaryRoot, 'talk')
       mkdirSync(talk, { recursive: true })
       writeFileSync(path.join(talk, 'start.mjs'), 'OLD-START', { mode: 0o644 })

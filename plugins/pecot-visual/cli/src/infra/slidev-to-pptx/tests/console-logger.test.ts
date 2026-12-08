@@ -86,7 +86,7 @@ describe('createLogger', () => {
       logger.verbose('hidden')
     })
 
-    thenStepSync('標準エラー出力が空である', () => {
+    thenStepSync('標準エラー出力が空になる', () => {
       expect(stderr.text()).toBe('')
     })
   })
@@ -95,7 +95,7 @@ describe('createLogger', () => {
     await explains('ログレベルと出力先を省略した場合のテストです。`createLogger()` が、`info` と `warn` を関数として持つロガーを返すことを確認します。')
     const noArguments = givenStepSync('ログレベルと出力先を指定しない引数がある', (): readonly [] => [])
     const logger = whenStepSync('引数を省略してロガーを作成する', () => createLogger(...noArguments))
-    thenStepSync('info と warn が関数である', () => {
+    thenStepSync('info と warn が関数として定義されている', () => {
       expect(typeof logger.info).toBe('function')
       expect(typeof logger.warn).toBe('function')
     })

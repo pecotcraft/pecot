@@ -1,4 +1,6 @@
-// Issue #971 — routerMode: hash のデッキを変換する e2e（`pnpm test:e2e` のみ）。hash の URL を pathname / searchParams だけで解析すると stepIndex が衝突するため、`ppt/slides/slideN.xml` の件数と各 slideN.xml の固有文字列の分布で見る。
+// Issue #971 — routerMode: hash のデッキを変換する e2e（`pnpm test:e2e` のみ）。
+// hash の URL を pathname / searchParams だけで解析すると、stepIndex が衝突する。
+// そのため、`ppt/slides/slideN.xml` の件数と各 slideN.xml の固有文字列の分布で見る。
 // CLI の full scan がビルドした dist を使い回して convertToPptx を直接呼び、onlySteps / onlySlide の URL 組み立ても確かめる。
 
 /* eslint-disable security/detect-non-literal-fs-filename */

@@ -86,7 +86,7 @@ describe('診断行の共通の関数（error・warning・note）', () => {
     await explains('診断行の期待値の一覧 `tests/diagnostics-cases.json` の件数のテストです。一覧に 13 件の期待値が含まれることを確認します。')
     const loaded = givenStepSync('期待の行の一覧を読み込んである', () => cases)
     const count = whenStepSync('一覧の件数を数える', () => loaded.length)
-    thenStepSync('件数は 13 件である', () => {
+    thenStepSync('件数は 13 件になる', () => {
       expect(count).toBe(13)
     })
   })

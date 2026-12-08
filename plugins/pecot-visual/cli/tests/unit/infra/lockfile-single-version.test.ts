@@ -1,4 +1,5 @@
-// lock の shiki / @shikijs/* / vite が各 1 版であること (#1233) と、vite の範囲が catalog の 1 か所で @slidev/cli の範囲内にあること (#170) を見る。
+// lock の shiki / @shikijs/* / vite が各 1 版であること (#1233) を見る。
+// あわせて、vite の範囲が catalog の 1 か所で @slidev/cli の範囲内にあること (#170) を見る。
 // 永続層 (npm install) は実取得を伴うので、ここでは lock と宣言の範囲一致だけを見る。
 
 /* eslint-disable security/detect-non-literal-fs-filename -- 触るのはリポジトリ内の追跡ファイルと install 済み manifest のみ */
@@ -80,11 +81,11 @@ function catalogViteOutside(catalogVite: string, slidevVite: string): string | u
 
 describe('固定対象の単一版 (#1233)', () => {
   it('ロックファイルでは、shiki・@shikijs/*・vite が、パッケージごとに 1 つの版だけになる', async () => {
-    await explains('`pnpm-lock.yaml` の `packages` を調べるテストです。`shiki`・`vite`・`@shikijs/` で始まるパッケージのそれぞれについて、版が 1 つだけであることを確認します。')
+    await explains('`pnpm-lock.yaml` の `packages` を調べるテストです。`shiki`・`vite`・`@shikijs/` で始まるパッケージのそれぞれについて、版が 1 つだけになることを確認します。')
     const lockfile = givenStepSync('pnpm-lock.yaml がある', () => LOCKFILE)
     const versions = whenStepSync('lock の shiki・shikijs・vite の版を集める', () => pinnedVersionsByPackage(lockfile))
 
-    thenStepSync('チェックが空振りせず、パッケージごとに版が 1 つだけである', () => {
+    thenStepSync('チェックが空振りせず、パッケージごとに版が 1 つだけになる', () => {
       // チェックが空振りしていないこと (キーの切り方が破損すると全件 0 件で通ってしまう)
       expect(versions.keys().toArray()).toEqual(expect.arrayContaining(['shiki', 'vite', '@shikijs/core', '@shikijs/langs']))
 
@@ -161,7 +162,7 @@ describe('vite の範囲の一元化 (#170)', () => {
       return { packages, nonStrings, violations, manifests }
     })
 
-    thenStepSync('vite の範囲が、すべてのメンバーで catalog: の参照だけである', () => {
+    thenStepSync('vite の範囲が、すべてのメンバーで catalog: の参照だけになる', () => {
       for (const { exists, file } of manifests) {
         expect(exists, `未 install または不在: ${file}`).toBe(true)
       }
@@ -198,7 +199,7 @@ describe('vite の範囲の一元化 (#170)', () => {
 describe('catalogViteOutside', () => {
   it('catalog の vite の下限が @slidev/cli の範囲以上なら、範囲に収まると判定する', async () => {
     await explains('`catalogViteOutside` のテストです。`^8.3.7` を `@slidev/cli` の `^8.3.6` と比較した場合に、範囲に収まるものとして `undefined` を返すことを確認します。')
-    const ranges = givenStepSync('catalog の vite が ^8.3.7 で、@slidev/cli の範囲が ^8.3.6 である', () => ({ catalogVite: '^8.3.7', slidevVite: '^8.3.6' }))
+    const ranges = givenStepSync('catalog の vite が ^8.3.7 で、@slidev/cli の範囲が ^8.3.6 の組がある', () => ({ catalogVite: '^8.3.7', slidevVite: '^8.3.6' }))
     const reason = whenStepSync('catalog の vite が範囲の外かどうかを判定する', () => catalogViteOutside(ranges.catalogVite, ranges.slidevVite))
     thenStepSync('範囲に収まると判定される', () => {
       expect(reason).toBeUndefined()
@@ -207,7 +208,7 @@ describe('catalogViteOutside', () => {
 
   it('下限が同じなら、範囲に収まると判定する', async () => {
     await explains('`catalogViteOutside` のテストです。`^8.3.6` を `@slidev/cli` の `^8.3.6` と比較した場合に、範囲に収まるものとして `undefined` を返すことを確認します。')
-    const ranges = givenStepSync('catalog の vite と @slidev/cli の範囲が、どちらも ^8.3.6 である', () => ({ catalogVite: '^8.3.6', slidevVite: '^8.3.6' }))
+    const ranges = givenStepSync('catalog の vite と @slidev/cli の範囲が、どちらも ^8.3.6 の組がある', () => ({ catalogVite: '^8.3.6', slidevVite: '^8.3.6' }))
     const reason = whenStepSync('catalog の vite が範囲の外かどうかを判定する', () => catalogViteOutside(ranges.catalogVite, ranges.slidevVite))
     thenStepSync('範囲に収まると判定される', () => {
       expect(reason).toBeUndefined()
@@ -216,7 +217,7 @@ describe('catalogViteOutside', () => {
 
   it('catalog の vite の下限が @slidev/cli より低ければ、範囲の外と判定する', async () => {
     await explains('`catalogViteOutside` のテストです。`^8.3.5` を `@slidev/cli` の `^8.3.6` と比較した場合に、範囲の外であることを示す理由を返すことを確認します。')
-    const ranges = givenStepSync('catalog の vite が ^8.3.5 で、@slidev/cli の範囲が ^8.3.6 である', () => ({ catalogVite: '^8.3.5', slidevVite: '^8.3.6' }))
+    const ranges = givenStepSync('catalog の vite が ^8.3.5 で、@slidev/cli の範囲が ^8.3.6 の組がある', () => ({ catalogVite: '^8.3.5', slidevVite: '^8.3.6' }))
     const reason = whenStepSync('catalog の vite が範囲の外かどうかを判定する', () => catalogViteOutside(ranges.catalogVite, ranges.slidevVite))
     thenStepSync('範囲の外であることを示す理由を返す', () => {
       expect(reason).toBeDefined()
@@ -225,7 +226,7 @@ describe('catalogViteOutside', () => {
 
   it('2 つの引数を逆にして渡すと、範囲の外と判定する', async () => {
     await explains('`catalogViteOutside` のテストです。引数の順序が catalog の値、`@slidev/cli` の値の順であるため、`^8.3.6` と `^8.3.7` を逆にして渡すと、範囲の外であることを示す理由を返すことを確認します。')
-    const ranges = givenStepSync('catalog の vite が ^8.3.6 で、@slidev/cli の範囲が ^8.3.7 である', () => ({ catalogVite: '^8.3.6', slidevVite: '^8.3.7' }))
+    const ranges = givenStepSync('catalog の vite が ^8.3.6 で、@slidev/cli の範囲が ^8.3.7 の組がある', () => ({ catalogVite: '^8.3.6', slidevVite: '^8.3.7' }))
     const reason = whenStepSync('catalog の vite が範囲の外かどうかを判定する', () => catalogViteOutside(ranges.catalogVite, ranges.slidevVite))
     thenStepSync('範囲の外であることを示す理由を返す', () => {
       expect(reason).toBeDefined()

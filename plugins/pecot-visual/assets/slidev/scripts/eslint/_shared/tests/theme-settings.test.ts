@@ -8,7 +8,7 @@ import { givenStepSync, thenStepSync, whenStepSync } from '../../../../../../../
 describe('readThemeSettings', () => {
   it('settings が無いと、空の値を返す', async () => {
     await explains('テーマの設定を読み出す、`readThemeSettings` のテストです。settings が存在しない場合に、`referencesDirectories`・`panels`・`markerLayouts` がすべて空の値で返ることを確認します。');
-    const input = givenStepSync('settings が空のオブジェクトである', () => ({}));
+    const input = givenStepSync('settings が空のオブジェクトになっている', () => ({}));
     const result = whenStepSync('テーマの設定を読み出す', () => readThemeSettings(input));
     thenStepSync('空の値を返す', () => {
       assert.deepEqual(result, { referencesDirectories: [], panels: {}, markerLayouts: [] });
@@ -17,7 +17,7 @@ describe('readThemeSettings', () => {
 
   it("settings['slidev-theme'] に 3 項目があると、3 項目とも読む", async () => {
     await explains('テーマの設定を読み出す、`readThemeSettings` のテストです。`slidev-theme` の設定に 3 項目が指定されている場合に、3 項目とも読み出すことを確認します。');
-    const input = givenStepSync('slidev-theme に 3 項目が指定された settings がある', () => ({
+    const input = givenStepSync('slidev-theme に 3 項目を指定した settings がある', () => ({
       settings: {
         'slidev-theme': {
           referencesDirectories: ['/talk/references', '/theme/references'],

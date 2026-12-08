@@ -165,7 +165,7 @@ describe('resolveTalkTheme の上位の node_modules', () => {
       return deck
     })
     const result = await whenStep('talk-dir のテーマを解決する', () => resolveTalkTheme(new NodeThemeFiles(), talk))
-    thenStepSync('talk-dir 直下の root が選ばれ、linked が true である', () => {
+    thenStepSync('talk-dir 直下の root が選ばれ、linked が true になる', () => {
       expect(result.directory).toBe(path.join(talk, 'node_modules', 'acme'))
       expect(result.linked).toBe(true)
     })
@@ -181,7 +181,7 @@ describe('resolveTalkTheme の上位の node_modules', () => {
       state.talk = talk
     })
     const error = await whenStep('見つからないテーマの解決を試み、エラーを受け取る', () => rejection())
-    thenStepSync('理由が theme-unlinked である', () => {
+    thenStepSync('理由が theme-unlinked になる', () => {
       expect(error.reason).toBe('theme-unlinked')
     })
     thenStepSync('上位の node_modules も探した旨を含むエラーメッセージになる', () => {
@@ -197,7 +197,7 @@ describe('resolveTalkTheme の候補名とパス形式', () => {
       writeTalk('theme: slidev-theme-x', { other: '1' })
     })
     const error = await whenStep('存在しないテーマの解決を試み、エラーを受け取る', () => rejection())
-    thenStepSync('理由が theme-unlinked である', () => {
+    thenStepSync('理由が theme-unlinked になる', () => {
       expect(error.reason).toBe('theme-unlinked')
     })
     thenStepSync('探した名前が 1 つだけで、接頭辞を重ねた名前が無い', () => {
@@ -213,7 +213,7 @@ describe('resolveTalkTheme の候補名とパス形式', () => {
       writeTalk('theme: \'@pecot/missing\'', { other: '1' })
     })
     const error = await whenStep('存在しないスコープ付きテーマの解決を試み、エラーを受け取る', () => rejection())
-    thenStepSync('探した名前が 1 つだけである', () => {
+    thenStepSync('探した名前が 1 つだけになる', () => {
       expect(error.message).toContain('searched names: @pecot/missing)')
     })
   })
@@ -224,7 +224,7 @@ describe('resolveTalkTheme の候補名とパス形式', () => {
       writeTalk('theme: x', { other: '1' })
     })
     const error = await whenStep('存在しない短い名前のテーマの解決を試み、エラーを受け取る', () => rejection())
-    thenStepSync('探した名前が 3 つの候補の順である', () => {
+    thenStepSync('探した名前が 3 つの候補の順に並ぶ', () => {
       expect(error.message).toContain('searched names: @slidev/theme-x, slidev-theme-x, x)')
     })
   })
@@ -237,7 +237,7 @@ describe('resolveTalkTheme の候補名とパス形式', () => {
         writeTalk(`theme: '${theme}'`, { [theme]: 'file:../x' })
       })
       const error = await whenStep('パス形式のテーマの解決を試み、エラーを受け取る', () => rejection())
-      thenStepSync('理由が theme-none である', () => {
+      thenStepSync('理由が theme-none になる', () => {
         expect(error.reason).toBe('theme-none')
       })
       thenStepSync('パスと伝え、slide_sync の案内がある', () => {
@@ -268,7 +268,7 @@ describe('resolveTalkTheme の失敗', () => {
       writeTalk('theme: slidev-theme-acme', { 'slidev-theme-acme': 'file:../acme' })
     })
     const error = await whenStep('root の無いテーマの解決を試み、エラーを受け取る', () => rejection())
-    thenStepSync('理由が theme-unlinked である', () => {
+    thenStepSync('理由が theme-unlinked になる', () => {
       expect(error.reason).toBe('theme-unlinked')
     })
     thenStepSync('同期の案内と探した root のパスを含むエラーメッセージになる', () => {
@@ -283,7 +283,7 @@ describe('resolveTalkTheme の失敗', () => {
       writeTalk('theme: acme', { other: 'file:../other' })
     })
     const error = await whenStep('依存に無いテーマの解決を試み、エラーを受け取る', () => rejection())
-    thenStepSync('理由が theme-unlinked である', () => {
+    thenStepSync('理由が theme-unlinked になる', () => {
       expect(error.reason).toBe('theme-unlinked')
     })
     thenStepSync('dependencies の確認とテーマ名を含むエラーメッセージになる', () => {
@@ -298,7 +298,7 @@ describe('resolveTalkTheme の失敗', () => {
       writeTalk('theme: acme', undefined)
     })
     const error = await whenStep('package.json の無い talk-dir のテーマの解決を試み、エラーを受け取る', () => rejection())
-    thenStepSync('理由が theme-unlinked である', () => {
+    thenStepSync('理由が theme-unlinked になる', () => {
       expect(error.reason).toBe('theme-unlinked')
     })
     thenStepSync('メッセージに package.json がある', () => {
@@ -313,7 +313,7 @@ describe('resolveTalkTheme の失敗', () => {
       writeFileSync(path.join(state.talk, 'package.json'), '{ broken')
     })
     const error = await whenStep('不正な package.json のテーマの解決を試み、エラーを受け取る', () => rejection())
-    thenStepSync('理由が theme-unlinked である', () => {
+    thenStepSync('理由が theme-unlinked になる', () => {
       expect(error.reason).toBe('theme-unlinked')
     })
     thenStepSync('メッセージに JSON がある', () => {
@@ -327,7 +327,7 @@ describe('resolveTalkTheme の失敗', () => {
       writeTalk('theme: none', { 'slidev-theme-acme': 'file:../acme' })
     })
     const error = await whenStep('theme: none のテーマの解決を試み、エラーを受け取る', () => rejection())
-    thenStepSync('理由が theme-none である', () => {
+    thenStepSync('理由が theme-none になる', () => {
       expect(error.reason).toBe('theme-none')
     })
     thenStepSync('slide_sync で theme を指定する案内を含むエラーメッセージになる', () => {
@@ -341,7 +341,7 @@ describe('resolveTalkTheme の失敗', () => {
       writeTalk('title: 無題', {})
     })
     const error = await whenStep('theme: の無い talk-dir のテーマの解決を試み、エラーを受け取る', () => rejection())
-    thenStepSync('理由が theme-none である', () => {
+    thenStepSync('理由が theme-none になる', () => {
       expect(error.reason).toBe('theme-none')
     })
   })
@@ -352,7 +352,7 @@ describe('resolveTalkTheme の失敗', () => {
       writeTalk(undefined, {})
     })
     const error = await whenStep('slides.md の無い talk-dir のテーマの解決を試み、エラーを受け取る', () => rejection())
-    thenStepSync('理由が theme-none である', () => {
+    thenStepSync('理由が theme-none になる', () => {
       expect(error.reason).toBe('theme-none')
     })
   })
@@ -363,7 +363,7 @@ describe('resolveTalkTheme の失敗', () => {
       writeFileSync(path.join(state.talk, 'slides.md'), '---\ntheme: [unclosed\n---\n')
     })
     const error = await whenStep('不正な frontmatter のテーマの解決を試み、エラーを受け取る', () => rejection())
-    thenStepSync('理由が theme-none である', () => {
+    thenStepSync('理由が theme-none になる', () => {
       expect(error.reason).toBe('theme-none')
     })
   })
@@ -377,7 +377,7 @@ describe('resolveTalkTheme: pecot-theme.json を持つ dir', () => {
       writeFileSync(path.join(state.talk, 'pecot-theme.json'), '{"schema":1}')
     })
     const error = await whenStep('テーマの dir 自身のテーマの解決を試み、エラーを受け取る', () => rejection())
-    thenStepSync('理由が theme-none である', () => {
+    thenStepSync('理由が theme-none になる', () => {
       expect(error.reason).toBe('theme-none')
     })
     thenStepSync('テーマの dir だと伝え、移行の案内を出さない', () => {
@@ -421,7 +421,7 @@ describe('findTalkThemeDependency', () => {
       writeTalk('theme: none', {})
     })
     const found = await whenStep('theme: none の依存を探す', () => findTalkThemeDependency(new NodeThemeFiles(), state.talk))
-    thenStepSync('undefined である', () => {
+    thenStepSync('undefined になる', () => {
       expect(found).toBeUndefined()
     })
   })
@@ -432,7 +432,7 @@ describe('findTalkThemeDependency', () => {
       writeTalk('theme: sample', { other: '1.0.0' })
     })
     const failure = await whenStep('対応する依存の無いテーマを探し、エラーを受け取る', () => rejectionOf(findTalkThemeDependency(new NodeThemeFiles(), state.talk)))
-    thenStepSync('理由が theme-unlinked である', () => {
+    thenStepSync('理由が theme-unlinked になる', () => {
       expect(failure).toMatchObject({ reason: 'theme-unlinked' })
     })
   })
@@ -449,7 +449,7 @@ describe('classifyTalkTheme', () => {
       writeTalk('theme: sample', { 'slidev-theme-sample': 'file:../sample' })
     })
     const kind = await whenStep('talk-dir の種類を判定する', () => classified())
-    thenStepSync('migrated である', () => {
+    thenStepSync('migrated になる', () => {
       expect(kind).toBe('migrated')
     })
   })
@@ -462,7 +462,7 @@ describe('classifyTalkTheme', () => {
         writeTalk(frontmatter, {})
       })
       const kind = await whenStep('talk-dir の種類を判定する', () => classified())
-      thenStepSync('legacy である', () => {
+      thenStepSync('legacy になる', () => {
         expect(kind).toBe('legacy')
       })
     },
@@ -474,7 +474,7 @@ describe('classifyTalkTheme', () => {
       writeTalk('theme: none', undefined)
     })
     const kind = await whenStep('package.json の無い talk-dir の種類を判定する', () => classified())
-    thenStepSync('legacy である', () => {
+    thenStepSync('legacy になる', () => {
       expect(kind).toBe('legacy')
     })
   })
@@ -486,7 +486,7 @@ describe('classifyTalkTheme', () => {
       writeFileSync(path.join(state.talk, 'pecot-theme.json'), '{}')
     })
     const kind = await whenStep('テーマ自身の dir の種類を判定する', () => classified())
-    thenStepSync('theme-root である', () => {
+    thenStepSync('theme-root になる', () => {
       expect(kind).toBe('theme-root')
     })
   })
@@ -497,7 +497,7 @@ describe('classifyTalkTheme', () => {
       writeTalk('theme: sample', { other: '1.0.0' })
     })
     const failure = await whenStep('依存に無いテーマの種類の判定を試み、エラーを受け取る', () => rejectionOf(classified()))
-    thenStepSync('理由が theme-unlinked である', () => {
+    thenStepSync('理由が theme-unlinked になる', () => {
       expect(failure).toMatchObject({ reason: 'theme-unlinked' })
     })
   })

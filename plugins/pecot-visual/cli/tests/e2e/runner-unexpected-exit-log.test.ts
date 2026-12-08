@@ -1,5 +1,7 @@
 // 共有 runner（createPecotvRunner）が想定外終了時に残す一次情報の契約。
-// stderr が空でも失敗理由は stdout の structuredContent にあるため、stdout tail が event と kind を保って出ること、想定どおりの終了では何も足されないことを守る（#1131）。切り出し関数は tests/unit/helpers/pecotv-run-output.test.ts が持つ。
+// stderr が空でも失敗理由は stdout の structuredContent にある。
+// そのため stdout tail が event と kind を保って出ること、想定どおりの終了では何も足されないことを守る（#1131）。
+// 切り出し関数は tests/unit/helpers/pecotv-run-output.test.ts が持つ。
 
 import { rmSync } from 'node:fs'
 import path from 'node:path'

@@ -134,7 +134,7 @@ describe('executeSlideTheme（宣言のあるテーマ）', () => {
         { layout: 'legacy-panel', description: '【非推奨】品質が水準に達していないため選ばない、見出しだけの枠。', category: 'figure', deprecated: true, filename: 'legacy-panel.yaml' },
       ])
     })
-    thenStepSync('lint の references の置き場・枠・印のレイアウト・規則を返し、警告は空である', () => {
+    thenStepSync('lint の references の置き場・枠・印のレイアウト・規則を返し、警告は空になる', () => {
       expect(data.lint).toEqual({
         referencesDirectories: [path.join(talk, 'references'), path.join(themeRoot, 'references')],
         panels: { panel: { width: 400, height: 300 } },
@@ -396,7 +396,7 @@ describe('errorToReason', () => {
     await explains('`errorToReason` が、通常の `Error` を受け取った場合のテストです。テーマの解決や宣言に由来しない例外は、`unknown` を返すことを確認します。')
     const error = givenStepSync('テーマに由来しない通常の Error がある', () => new Error('x'))
     const reason = whenStepSync('errorToReason を呼ぶ', () => errorToReason(error))
-    thenStepSync('reason は unknown である', () => {
+    thenStepSync('reason は unknown になる', () => {
       expect(reason).toBe('unknown')
     })
   })

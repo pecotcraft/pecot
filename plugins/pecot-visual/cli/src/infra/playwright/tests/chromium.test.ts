@@ -1,5 +1,7 @@
-// Playwright Chromium の取得状態判定（chromium.executablePath() と INSTALLATION_COMPLETE マーカー）と取得コマンド組み立ての単体テスト。
-// ホストの chromium の有無に依存しないよう、`playwright` は一時ディレクトリを指す mock（tests/_helpers/chromium-cache.ts）に差し替え、実ダウンロードには到達しない。
+// Playwright Chromium の取得状態判定と、取得コマンド組み立ての単体テスト。
+// 判定は chromium.executablePath() と INSTALLATION_COMPLETE マーカーで行う。
+// ホストの chromium の有無に依存しないよう、`playwright` は mock に差し替える。
+// mock は一時ディレクトリを指し（tests/_helpers/chromium-cache.ts）、実ダウンロードには到達しない。
 
 /* eslint-disable security/detect-non-literal-fs-filename -- 触るのは mkdtemp で作った一時ディレクトリ配下のみ */
 import { mkdirSync, mkdtempSync, writeFileSync } from 'node:fs'
@@ -81,7 +83,7 @@ describe('browsersRoot', () => {
 
   it('PLAYWRIGHT_BROWSERS_PATH が 0 の場合は、場所を特定できないため undefined を返す', async () => {
     await explains('ブラウザの置き場を求める `browsersRoot` のテストです。`PLAYWRIGHT_BROWSERS_PATH` が `0` の場合は、`undefined` が返ることを確認します。')
-    givenStepSync('PLAYWRIGHT_BROWSERS_PATH が 0 である', () => {
+    givenStepSync('PLAYWRIGHT_BROWSERS_PATH が 0 に設定されている', () => {
       vi.stubEnv('PLAYWRIGHT_BROWSERS_PATH', '0')
     })
 
@@ -94,7 +96,7 @@ describe('browsersRoot', () => {
 
   it('PLAYWRIGHT_BROWSERS_PATH と HOME のどちらも未設定の場合は、undefined を返す', async () => {
     await explains('ブラウザの置き場を求める `browsersRoot` のテストです。`PLAYWRIGHT_BROWSERS_PATH` と `HOME` がどちらも空の場合に、`undefined` が返ることを確認します。')
-    givenStepSync('PLAYWRIGHT_BROWSERS_PATH と HOME が空である', () => {
+    givenStepSync('PLAYWRIGHT_BROWSERS_PATH と HOME が空に設定されている', () => {
       vi.stubEnv('PLAYWRIGHT_BROWSERS_PATH', '')
       vi.stubEnv('HOME', '')
     })
@@ -110,7 +112,7 @@ describe('browsersRoot', () => {
 describe('isChromiumInstalled', () => {
   it('取得完了のマーカーが存在する場合は、取得済みと判定する', async () => {
     await explains('Chromium の取得状態を判定する `isChromiumInstalled` のテストです。ブラウザの置き場に取得完了のマーカーがある場合に、`true` を返すことを確認します。')
-    givenStepSync('取得完了のマーカーがある置き場がある', () => {
+    givenStepSync('取得完了のマーカーを含む置き場がある', () => {
       stubBrowsersRoot(true)
     })
 
@@ -125,7 +127,7 @@ describe('isChromiumInstalled', () => {
     // Playwright は zip の展開先を先に作るため、ディレクトリの存在だけでは
     // ダウンロード途中の半端な状態を取得済みと誤判定する。
     await explains('Chromium の取得状態を判定する `isChromiumInstalled` のテストです。ディレクトリだけがあり、マーカーが存在しない場合に `false` を返すことを確認します。')
-    givenStepSync('マーカーが無い置き場がある', () => stubBrowsersRoot(false))
+    givenStepSync('マーカーを含まない置き場がある', () => stubBrowsersRoot(false))
 
     const isBefore = await whenStep('マーカーが無い置き場で取得状態を判定する', async () => await isChromiumInstalled())
     thenStepSync('マーカーが無ければ未取得と判定される', () => {
@@ -238,7 +240,7 @@ describe('installLockPath', () => {
 
     const lockPath = whenStepSync('プラグインルート配下のロックの場所を求める', () => installLockPath())
 
-    thenStepSync('プラグインルートの node_modules 内である', () => {
+    thenStepSync('プラグインルートの node_modules 内を指す', () => {
       expect(lockPath).toBe(path.join(pluginRoot, 'node_modules', '.pecotv-chromium-install.lock'))
     })
   })
@@ -255,7 +257,7 @@ describe('installLockPath', () => {
 
     const lockPath = whenStepSync('永続層のロックの場所を求める', () => installLockPath())
 
-    thenStepSync('永続層の mcp-dist 内である', () => {
+    thenStepSync('永続層の mcp-dist 内を指す', () => {
       expect(lockPath)
         .toBe(path.join(data, 'mcp-dist', 'node_modules', '.pecotv-chromium-install.lock'))
     })
@@ -279,7 +281,7 @@ describe('installLockPath', () => {
     await explains('Playwright の CLI の場所を求める `resolvePlaywrightCli` のテストです。返るパスが、`playwright` パッケージの直下の `cli.js` を指すことを確認します。')
     givenStepSync('playwright パッケージが導入されている', () => 'playwright')
     const cliPath = whenStepSync('Playwright の CLI の場所を求める', () => resolvePlaywrightCli())
-    thenStepSync('パスが playwright 直下の cli.js である', () => {
+    thenStepSync('パスが playwright 直下の cli.js を指す', () => {
       expect(cliPath).toMatch(/[/\\]playwright[/\\]cli\.js$/)
     })
   })
@@ -313,8 +315,8 @@ function throwText(): never {
 
 describe('installChromium', () => {
   it('playwright を解決できない場合は、例外を投げず、起動失敗を表す SpawnResult を返す', async () => {
-    // ここで throw すると MCP ハンドラの外へ出て、SDK が structuredContent 無しのエラーに変え、
-    // reason と `runtime_setup` 誘導という ToolResult の契約が失われる。
+    // ここで throw すると MCP ハンドラの外へ出る。
+    // SDK が structuredContent 無しのエラーに変え、reason と `runtime_setup` 誘導という ToolResult の契約が失われる。
     await explains('Chromium を取得する `installChromium` のテストです。`playwright` を解決できず例外が発生する場合に、終了コードが `null` で、`stderr` に `playwright` を含む結果が返ることを確認します。')
     const resolveCli = givenStepSync('playwright を解決できずに例外を投げる解決の処理がある', () => throwModuleNotFound)
     const result = await whenStep('playwright を解決できない状態で Chromium を取得する', async () => await installChromium({ resolveCli }))

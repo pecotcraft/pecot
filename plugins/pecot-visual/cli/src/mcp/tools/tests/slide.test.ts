@@ -97,7 +97,8 @@ function textOf(value: unknown): string {
 }
 
 const temporaryRoot = useTemporaryDirectory('pecotv-test-slide-')
-// slide_convert の実行時ガードは playwright の browsers root を見るため、取得済みの一時ディレクトリへ向ける（ガード自体は chromium-guard.test.ts が見る）。
+// slide_convert の実行時ガードは playwright の browsers root を見る。そのため取得済みの一時ディレクトリへ向ける。
+// ガード自体は chromium-guard.test.ts が見る。
 useInstalledChromiumCache()
 
 afterEach(() => {
@@ -382,7 +383,7 @@ describe('slide_create', () => {
     }))
     const structured = structuredOf(result)
 
-    thenStepSync('エラーが無く、生成先が projectDir に返り、event が slide.create.done である', () => {
+    thenStepSync('エラーが無く、生成先が projectDir に返り、event が slide.create.done になる', () => {
       expect(result.isError).toBeUndefined()
       expect(structured).not.toHaveProperty('kind')
       expect(structured['projectDir']).toBe(projectDirectory)
@@ -506,7 +507,7 @@ describe('slide_create', () => {
       project_dir: projectDirectory,
       theme,
     }))
-    thenStepSync('dest-exists のエラーが返り、talk-dir の中身が呼び出し前と同じである', () => {
+    thenStepSync('dest-exists のエラーが返り、talk-dir の中身が呼び出し前と一致する', () => {
       expect(structuredOf(rejected)['kind']).toBe('dest-exists')
       expect(snapshotTree(projectDirectory)).toEqual(before)
     })
@@ -547,7 +548,7 @@ describe('slide_sync', () => {
     const result = await whenStep('node_modules_only: true で slide_sync を呼ぶ', async () => call(createSyncTool(makePluginRoot()), { dir: talk, node_modules_only: true }))
     const structured = structuredOf(result)
 
-    thenStepSync('エラーが無く、event が slide.sync.done で、theme と migration が null である', () => {
+    thenStepSync('エラーが無く、event が slide.sync.done で、theme と migration が null になる', () => {
       expect(structured).not.toHaveProperty('kind')
       expect(dataOf(result)).toMatchObject({
         event: 'slide.sync.done',
@@ -582,7 +583,7 @@ describe('slide_sync', () => {
       expect(structured).not.toHaveProperty('kind')
       expect(textOf(sentenceOf(result))).toBe(`slide_sync: succeeded (${talk}); theme: ${THEME_NAME} (${spec})`)
     })
-    thenStepSync('結果の data に、テーマの名前・取得元・ディレクトリが載り、migration が null である', () => {
+    thenStepSync('結果の data に、テーマの名前・取得元・ディレクトリが載り、migration が null になる', () => {
       expect(dataOf(result)).toMatchObject({
         event: 'slide.sync.done',
         nodeModulesOnly: false,
@@ -738,7 +739,7 @@ describe('slide_lint', () => {
     const result = await whenStep('違反の無い talk-dir で slide_lint を呼ぶ', async () => call(createLintTool(eslint), { dir: talk }))
     const structured = structuredOf(result)
 
-    thenStepSync('エラーが無く、event が slide.lint.done で outcome が clean である', () => {
+    thenStepSync('エラーが無く、event が slide.lint.done で outcome が clean になる', () => {
       expect(structured).not.toHaveProperty('kind')
       expect(dataOf(result)).toMatchObject({ event: 'slide.lint.done', outcome: 'clean' })
     })
@@ -765,7 +766,7 @@ describe('slide_lint', () => {
       expect(result.isError).toBeUndefined()
       expect(structured).not.toHaveProperty('kind')
     })
-    thenStepSync('文に違反の検出が含まれ、event が slide.lint.violations で errorCount が 1 である', () => {
+    thenStepSync('文に違反の検出が含まれ、event が slide.lint.violations で errorCount が 1 になる', () => {
       expect(textOf(sentenceOf(result))).toContain('violations found')
       expect(dataOf(result)).toMatchObject({
         event: 'slide.lint.violations',
@@ -883,7 +884,7 @@ describe('slide_convert', () => {
       expect(data['event']).toBe('slide.convert.done')
       expect(data['output']).toBe(out)
     })
-    thenStepSync('warnings がキャッシュ再利用の警告とテーマ宣言の警告の順に並び、errors が空である', () => {
+    thenStepSync('warnings がキャッシュ再利用の警告とテーマ宣言の警告の順に並び、errors が空になる', () => {
       // pipeline の警告の後に、テーマの宣言の警告 (捕捉した warning の行) が続く。
       expect(data['warnings']).toEqual([
         'キャッシュ再利用のため要素診断をスキップしました',
@@ -985,7 +986,7 @@ describe('slide_convert', () => {
     const structured = structuredOf(result)
     const data = dataOf(result)
 
-    thenStepSync('エラーが返り、event が slide.convert.error で kind が pptx-convert-failed である', () => {
+    thenStepSync('エラーが返り、event が slide.convert.error で kind が pptx-convert-failed になる', () => {
       expect(result.isError).toBe(true)
       expect(structured).toHaveProperty('kind')
       expect(data['event']).toBe('slide.convert.error')

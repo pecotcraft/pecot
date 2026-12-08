@@ -412,7 +412,8 @@ describe('MCP ツール (tools/list)', () => {
   let listedResult: unknown
   let listed: readonly Tool[] = []
   let connected: ConnectedMcp | undefined
-  // 即失敗テーブルは chromium 依存ツールも実処理へ入れて出力捕捉を観測するため、取得済みに固定する
+  // 即失敗テーブルは chromium 依存ツールも実処理へ入れ、出力捕捉を観測する。
+  // そのため、取得済みに固定する
   // （未取得だと実行時ガードが捕捉前に返す。ガード自体は tools/tests/chromium-guard.test.ts が見る）。
   let chromiumCacheDirectory = ''
   // Windows 形式の変換先。実行ホストが WSL でも `C:\` 実体へ書かないよう mount root を差し替える。
@@ -678,10 +679,12 @@ describe('MCP ツール (tools/list)', () => {
 
   it('drawio_create の out_path に Windows 形式のパスを指定すると、変換後のパスに出力し、file に変換後のパスを返す', async () => {
     // 直前の 2 テストは受理 (invalidPaths 無し) までしか見ず、out_path が下流で使われることは evidence_create の E2E だけが見ていた。
-    // 対象は drawio_create / drawio_export / slide_convert の out_path で、Chromium が要らない設定 (png: false) の drawio_create を 1 件足す。
+    // 対象は drawio_create / drawio_export / slide_convert の out_path。
+    // Chromium が要らない設定 (png: false) の drawio_create を 1 件足す。
     await explains('`drawio_create` の出力先（`out_path`）に Windows 形式のパスを指定した場合のテストです。変換後のパスの配下に出力され、応答の `file` に変換後のパスが含まれることを確認します。')
     // 直前の 2 テストは受理 (invalidPaths 無し) までしか見ず、out_path が下流で使われることは evidence_create の E2E だけが見ていた。
-    // 対象は drawio_create / drawio_export / slide_convert の out_path で、Chromium が要らない設定 (png: false) の drawio_create を 1 件足す。
+    // 対象は drawio_create / drawio_export / slide_convert の out_path。
+    // Chromium が要らない設定 (png: false) の drawio_create を 1 件足す。
     const { inputPath, windowsOutPath, expectedOutPath } = givenStepSync('変換元の図と、Windows 形式の出力先と、変換後の出力先がある', () => ({
       inputPath: path.join(CLI_ROOT, 'tests', 'fixtures', 'drawio', 'minimal.drawio'),
       windowsOutPath: String.raw`C:\pecotv-1094\missing\diagram.drawio.html`,

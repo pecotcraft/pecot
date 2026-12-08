@@ -57,7 +57,7 @@ describe('createIconResolver', () => {
       const resolve = createIconResolver(temporaryRoot())
       return { bare: resolve('foo'), withExtension: resolve('foo.svg') }
     })
-    thenStepSync('どちらも data URI である', () => {
+    thenStepSync('どちらも data URI になる', () => {
       expect(results.bare).toMatch(/^data:image\/svg\+xml,/)
       expect(results.withExtension).toMatch(/^data:image\/svg\+xml,/)
     })

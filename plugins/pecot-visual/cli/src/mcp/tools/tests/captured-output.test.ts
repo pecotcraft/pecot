@@ -23,7 +23,7 @@ const FAILED: ToolResult = {
 describe('warningsOf', () => {
   it('warning の行だけを、接頭辞を外した文の配列にする', async () => {
     await explains('標準出力や標準エラー出力から警告を取り出す `warningsOf` のテストです。`warning:` で始まる行だけが取り出され、接頭辞を除いた文の配列になることを確認します。')
-    const output = givenStepSync('note・warning・error の行が混じった出力がある', () => 'note: started\nwarning: icon not found\nerror: other\nwarning: font missing\n')
+    const output = givenStepSync('note・warning・error の行の混じった出力がある', () => 'note: started\nwarning: icon not found\nerror: other\nwarning: font missing\n')
     const warnings = whenStepSync('複数の行から警告を取り出す', () => warningsOf(output))
     thenStepSync('warning の行だけが、接頭辞を外した文の配列になる', () => {
       expect(warnings).toEqual(['icon not found', 'font missing'])
@@ -32,7 +32,7 @@ describe('warningsOf', () => {
 
   it('続きの行（先頭に空白が 2 つある行）は、同じ警告の文に含める', async () => {
     await explains('`warning:` の次の行が、空白 2 つで始まる場合の `warningsOf` のテストです。その行が前の警告の続きとして、改行でつながった 1 つの文になることを確認します。')
-    const output = givenStepSync('warning の次に、空白 2 つで始まる続きの行がある出力がある', () => 'warning: first line\n  second line\nnote: next\n')
+    const output = givenStepSync('warning の次に、空白 2 つで始まる続きの行を含む出力がある', () => 'warning: first line\n  second line\nnote: next\n')
     const warnings = whenStepSync('続きの行を持つ警告を取り出す', () => warningsOf(output))
     thenStepSync('続きの行が、改行でつながった 1 つの文になる', () => {
       expect(warnings).toEqual(['first line\nsecond line'])
@@ -50,7 +50,7 @@ describe('warningsOf', () => {
 
   it('接頭辞だけの warning の行は、空の文として取り除く', async () => {
     await explains('`warning:` だけの行を含む入力を、`warningsOf` に渡した場合のテストです。空の警告は取り除かれ、内容のある警告だけが残ることを確認します。')
-    const output = givenStepSync('接頭辞だけの warning の行と、内容のある warning の行がある出力がある', () => 'warning: \nwarning: real one\n')
+    const output = givenStepSync('接頭辞だけの warning の行と、内容のある warning の行を含む出力がある', () => 'warning: \nwarning: real one\n')
     const warnings = whenStepSync('接頭辞だけの行を含む入力から警告を取り出す', () => warningsOf(output))
     thenStepSync('空の文が取り除かれ、内容のある警告だけが残る', () => {
       expect(warnings).toEqual(['real one'])
@@ -59,7 +59,7 @@ describe('warningsOf', () => {
 
   it('同じ文の warning は、1 つにまとめる', async () => {
     await explains('同じ内容の `warning:` の行が 2 回ある入力を、`warningsOf` に渡した場合のテストです。重複が取り除かれ、1 つの文だけになることを確認します。')
-    const output = givenStepSync('同じ内容の warning の行が 2 回ある出力がある', () => 'warning: same\nnote: x\nwarning: same\n')
+    const output = givenStepSync('同じ内容の warning の行を 2 回含む出力がある', () => 'warning: same\nnote: x\nwarning: same\n')
     const warnings = whenStepSync('同じ文の警告を含む入力から警告を取り出す', () => warningsOf(output))
     thenStepSync('重複が取り除かれ、1 つの文だけになる', () => {
       expect(warnings).toEqual(['same'])
@@ -77,7 +77,7 @@ describe('createWarningCollector', () => {
 
     const warnings = whenStepSync('警告の一覧を取る', () => collector.list())
 
-    thenStepSync('先頭の 100 件が保たれ、101 件目が 5 件を省いたことを知らせる文である', () => {
+    thenStepSync('先頭の 100 件が保たれ、101 件目が 5 件を省いたことを知らせる文になる', () => {
       expect(warnings).toHaveLength(101)
       expect(warnings[99]).toBe('w99')
       expect(warnings[100]).toMatch(/^5 more warnings were omitted/v)
@@ -117,7 +117,7 @@ describe('createWarningCollector', () => {
 describe('withCapturedOutput', () => {
   it('成功のときは、warning の行を warnings に入れ、log は追加しない', async () => {
     await explains('出力を結果に反映する `withCapturedOutput` の、成功時のテストです。標準エラー出力の警告が `warnings` に入り、`log` が追加されないことを確認します。')
-    const output = givenStepSync('標準出力に通常の行、標準エラー出力に警告の行がある出力がある', () => ({ stdout: 'progress\n', stderr: 'warning: icon not found\n' }))
+    const output = givenStepSync('標準出力に通常の行、標準エラー出力に警告の行を持つ出力がある', () => ({ stdout: 'progress\n', stderr: 'warning: icon not found\n' }))
     const result = whenStepSync('警告を含む出力を成功の結果に反映する', () => withCapturedOutput(SUCCEEDED, output))
 
     thenStepSync('警告が warnings に入り、log は追加されない', () => {
@@ -158,7 +158,7 @@ describe('withCapturedOutput', () => {
 
   it('失敗のときは、標準出力と標準エラー出力をつないで log に入れ、ツールの項目は残す', async () => {
     await explains('`withCapturedOutput` の、失敗時のテストです。標準出力と標準エラー出力が改行でつながって `log` に入り、元のツールの項目も残ることを確認します。')
-    const output = givenStepSync('標準出力と標準エラー出力に行がある出力がある', () => ({ stdout: 'out line', stderr: 'error: boom\n' }))
+    const output = givenStepSync('標準出力と標準エラー出力に行を含む出力がある', () => ({ stdout: 'out line', stderr: 'error: boom\n' }))
     const result = whenStepSync('出力を失敗の結果に反映する', () => withCapturedOutput(FAILED, output))
 
     thenStepSync('log に 2 つの出力が改行でつながって入り、ツールの項目が残る', () => {
@@ -316,7 +316,7 @@ describe('captureCommandOutput', () => {
 
     const log = whenStepSync('両方の出力が上限超過の失敗の結果を finish に渡す', () => String(dataOf(output.finish(FAILED).structuredContent)['log']))
 
-    thenStepSync('log の冒頭に切り詰めの表示が 1 つだけ付き、末尾が標準エラー出力の内容である', () => {
+    thenStepSync('log の冒頭に切り詰めの表示が 1 つだけ付き、末尾が標準エラー出力の内容になる', () => {
       expect(log.startsWith(MARKER_HEAD)).toBe(true)
       expect(log.split(MARKER_HEAD)).toHaveLength(2)
       expect(log.endsWith('e')).toBe(true)
@@ -365,7 +365,7 @@ describe('withSpawnOutput', () => {
 
   it('標準エラー出力が上限を超えても、先に出力された warning は warnings に残す', async () => {
     await explains('標準エラー出力が上限を超える、失敗した子プロセスの結果を、`withSpawnOutput` に渡した場合のテストです。先頭の警告が `warnings` に残り、`log` の冒頭に切り詰めの表示が付くことを確認します。')
-    const stderr = givenStepSync('警告の後に、上限を超える出力が続く標準エラー出力がある', () => `warning: early\n${'x'.repeat(LIMIT_BYTES * 2)}\n`)
+    const stderr = givenStepSync('警告に続けて、上限を超える出力を含む標準エラー出力がある', () => `warning: early\n${'x'.repeat(LIMIT_BYTES * 2)}\n`)
     // eslint-disable-next-line unicorn/no-null -- SpawnResult は signal を null で表す
     const result = whenStepSync('子プロセスの出力を失敗の結果に反映する', () => withSpawnOutput(FAILED, { exitCode: 1, signal: null, stdout: '', stderr, timedOut: false }))
 

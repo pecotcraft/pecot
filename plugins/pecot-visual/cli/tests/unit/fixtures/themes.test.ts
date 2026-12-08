@@ -153,7 +153,7 @@ describe('package.json', () => {
     givenStepSync('テーマのディレクトリがある', () => root)
     const packageJson = whenStepSync('テーマの package.json を読む', () => readPackage(path.join(root, 'package.json')))
 
-    thenStepSync('名前と版と private と type を決めた値で持ち、peerDependencies に vue と @slidev/client を持ち、scripts を持たず、engines に node だけを持つ', () => {
+    thenStepSync('名前・版・private・type を決めた値で持ち、peerDependencies に vue と @slidev/client を持ち、scripts は無く、engines は node だけ', () => {
       expect(packageJson.name).toBe(name)
       expect(packageJson.version).toBe('0.0.0')
       expect(packageJson.private).toBe(true)
@@ -192,7 +192,7 @@ describe('package.json', () => {
 
     const files = whenStepSync('依存のディレクトリの下のファイルを一覧にする', () => listFiles(dependency))
 
-    thenStepSync('名前と engines と peerDependencies を決めた値で持ち、dependencies を持たず、ファイルは index.js と package.json の 2 つだけである', () => {
+    thenStepSync('名前と engines と peerDependencies を決めた値で持ち、dependencies を持たず、ファイルが index.js と package.json の 2 つだけになる', () => {
       expect(packageJson.name).toBe('pecotv-test-theme-dep')
       expect(packageJson.engines).toEqual({ node: '^24.22.1 || >=26.12.1' })
       expect(packageJson.peerDependencies).toEqual({ vue: '^3.5.44' })
@@ -287,7 +287,7 @@ describe('references', () => {
     const reference = whenStepSync('references の宣言を読む', () => readYaml(path.join(directory, `${name}.yaml`)))
     const categories = whenStepSync('_common.yaml のカテゴリの id を集める', () => (readYaml(path.join(directory, '_common.yaml')).layout_categories ?? []).map(category => category.id))
 
-    thenStepSync('layout と description と props と text_constraints を持ち、includes は _common だけで、category は _common のカテゴリにある', () => {
+    thenStepSync('layout・description・props・text_constraints を持ち、includes が _common だけで、category が _common のカテゴリにある', () => {
       expect(reference.layout).toBe(name)
       expect(reference.description).toEqual(expect.any(String))
       expect(reference.includes).toEqual(['_common'])

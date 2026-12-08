@@ -306,7 +306,7 @@ test('宣言した枠が 400×300 だと、上限 340×240 で判定する', asy
 
 test('宣言に無いレイアウトだと、他のテーマで枠を持つレイアウト名でも確認しない', async () => {
   await explains('テーマの宣言に存在しないレイアウトの場合に、ほかのテーマで枠を持つレイアウト名（`topic-intro`）であっても、指摘されないことを確認します。');
-  const lines = givenStepSync('枠の宣言に無い topic-intro に、900×900 の大きな図を置いた頁がある', () => topicIntro(writeDiagram('t-big.drawio', 900, 900)));
+  const lines = givenStepSync('枠の宣言の無い topic-intro へ、900×900 の大きな図を置いた頁がある', () => topicIntro(writeDiagram('t-big.drawio', 900, 900)));
   const reports = whenStepSync('宣言したテーマの値で規則にかける', () => run(lines, fixturePanels));
   thenStepSync('何も報告しない', () => {
     assert.deepStrictEqual(reports, []);

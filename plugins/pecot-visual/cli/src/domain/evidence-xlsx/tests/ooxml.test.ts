@@ -881,7 +881,7 @@ describe('buildDrawingXml — 注記図形', () => {
     }]).placements)
     const xml = whenStepSync('特殊文字と制御文字を含む callout の drawing を作る', () => buildDrawingXml(placements))
 
-    thenStepSync('制御文字が除かれ、特殊文字がエスケープされた文章が a:t に出力される', () => {
+    thenStepSync('制御文字の除去と特殊文字のエスケープを済ませた文章が a:t に出力される', () => {
       expect(xml).toContain(`<a:t>A&amp;B &lt;tag&gt; &quot;q&quot; &apos;a&apos;</a:t>`)
     })
   })

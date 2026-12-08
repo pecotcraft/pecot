@@ -82,7 +82,8 @@ describe.skipIf(!isChromiumReady)('CUJ 2: --force 再生成 + hyperlink 包括',
   it('リンクのレイアウトにハイパーリンクを加え、`--force` で再生成してから変換すると、PPTX にリンクが反映される', async () => {
     await explains('ハイパーリンクの変換のテストです。リンクのレイアウトを加えて `--force` で再生成し、変換した場合に、PPTX に宣言した東アジア文字のフォントとリンク先が含まれ、画面切り替えの効果は含まれないことを確認します。')
     const itT0 = performance.now()
-    // fixture テーマの link layout を直接書き込んで slides.md に include する（cover layout は markdown 末尾の `[Spec](url)` を render しない: #506）。
+    // fixture テーマの link layout を直接書き込んで slides.md に include する。
+    // cover layout は markdown 末尾の `[Spec](url)` を render しない（#506）。
     // YAML literal は配列 .join('\n') で組み立てる。値に YAML 特殊文字を入れる場合は yaml.stringify を使うこと。
     const linkFrontmatter = [
       '---',
@@ -126,7 +127,8 @@ describe.skipIf(!isChromiumReady)('CUJ 2: --force 再生成 + hyperlink 包括',
       expect(lastEvent(convert.stdout, 'slide.convert.done')).toBeDefined()
     })
 
-    // 以降 4 件はいずれも create → convert を通した最終出力に対する assert（font-fix / hyperlink / transition は convert が内部で適用する）。
+    // 以降 4 件はいずれも create → convert を通した最終出力に対する assert。
+    // font-fix / hyperlink / transition は convert が内部で適用する。
     await thenStep('日本語テキストの East Asian フォントが、テーマの宣言（pptx.eastAsianFont）に置換される', async () => {
       const fontCase = cases.cases.find(c => c.id === 'east-asian-declared-font')
       if (fontCase === undefined) throw new Error('xpath-cases.yml に east-asian-declared-font が無い')
@@ -178,7 +180,7 @@ describe.skipIf(!isChromiumReady)('CUJ 2: --force 再生成 + hyperlink 包括',
       expect(aggregateCount(hlinkClickValues)).toBeGreaterThanOrEqual(1)
     })
 
-    await thenStep('fade が既定のため、morph の画面切り替えが 0 件である', async () => {
+    await thenStep('fade が既定のため、morph の画面切り替えが 0 件になる', async () => {
       // morph option 利用時は >0 になるが、本 CUJ は fade default で convert している。
       const transitionCase = cases.cases.find(c => c.id === 'transition-type-morph-presence')
       if (transitionCase === undefined) throw new Error('xpath-cases.yml に transition-type-morph-presence が無い')

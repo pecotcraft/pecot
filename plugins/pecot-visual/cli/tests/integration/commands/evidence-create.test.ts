@@ -143,7 +143,7 @@ describe('evidence_create — 正常系 (観測点)', () => {
       expect(event['skipped']).toStrictEqual([])
     })
 
-    thenStepSync('シートが Evidence の 1 枚だけである', () => {
+    thenStepSync('シートが Evidence の 1 枚だけになる', () => {
       const workbook = parsePart(entries, 'xl/workbook.xml')
       const sheets = workbook.selectNodes('//s:sheets/s:sheet', OOXML_NS)
       expect(sheets).toHaveLength(1)
@@ -209,7 +209,7 @@ describe('evidence_create — 正常系 (観測点)', () => {
     })
 
     const entries = await whenStep('作った xlsx の zip を読む', async () => await readZipEntries(out))
-    thenStepSync('media の格納名と中身が JPEG のままである', () => {
+    thenStepSync('media の格納名と中身が JPEG のままになる', () => {
       const mediaParts = mediaPartsByRelationship(entries)
       expect(mediaParts.values().toArray()).toStrictEqual(['xl/media/image1.jpeg'])
       expect(entries.get('xl/media/image1.jpeg')?.equals(jpeg)).toBe(true)
@@ -381,7 +381,7 @@ describe('evidence_create — 注記の描画', () => {
       ])
     })
 
-    thenStepSync('矢印の向きを示す flip が向きに応じた値になる', () => {
+    thenStepSync('矢印の向きを示す flip が、向きに応じた値を取る', () => {
       // 矢印の向きは flip で表す (左上向きなので両方立つ)。
       const arrow = drawing.selectNodes('//xdr:sp[.//a:prstGeom/@prst="line"]//a:xfrm', OOXML_NS)[0]
       expect([arrow?.getAttr('flipH'), arrow?.getAttr('flipV')]).toStrictEqual(['1', '1'])
@@ -479,7 +479,7 @@ describe('evidence_create — ヘッダー・キャプション・並び順の�
     })
 
     const entries = await whenStep('作った xlsx の zip を読む', async () => await readZipEntries(out))
-    thenStepSync('ヘッダーがタイトルと作成日だけである', () => {
+    thenStepSync('ヘッダーがタイトルと作成日だけになる', () => {
       const sheet = parsePart(entries, 'xl/worksheets/sheet1.xml')
       // 追加ヘッダー行が 1 行も無いことを全文一致で見る (部分一致だと余分な行を見逃す)。
       expect(inlineStringTexts(sheet)).toStrictEqual([

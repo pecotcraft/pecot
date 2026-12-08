@@ -40,7 +40,7 @@ describe('createExecutionQueue', () => {
       return await Promise.all([first, second, third])
     })
 
-    thenStepSync('結果と実行の順が追加した順である', () => {
+    thenStepSync('結果と実行の順が追加した順になる', () => {
       expect(results).toEqual(['a', 'b', 'c'])
       expect(order).toEqual(['first', 'second', 'third'])
     })

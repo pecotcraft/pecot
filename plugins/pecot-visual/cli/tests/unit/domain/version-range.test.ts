@@ -81,7 +81,7 @@ describe('doesRangeAllowMajor: 比較子なし / ワイルドカード', () => {
       allow(range, 42, true),
     ]))
     const actual = whenStepSync('表記とメジャーバージョンごとに許可を判定する', () => allowedBy(cases))
-    thenStepSync('どの表記もどのメジャーバージョンも許可する', () => {
+    thenStepSync('どの表記でもどのメジャーバージョンも許可する', () => {
       expect(actual).toEqual(cases.map(({ isAllowed }) => isAllowed))
     })
   })
@@ -110,7 +110,7 @@ describe('doesRangeAllowMajor: 比較子なし / ワイルドカード', () => {
       allow(range, 42, true),
     ]))
     const actual = whenStepSync('表記とメジャーバージョンごとに許可を判定する', () => allowedBy(cases))
-    thenStepSync('どの表記もどのメジャーバージョンも許可する', () => {
+    thenStepSync('どの表記でもどのメジャーバージョンも許可する', () => {
       expect(actual).toEqual(cases.map(({ isAllowed }) => isAllowed))
     })
   })

@@ -403,7 +403,7 @@ describe('convertSlide', () => {
   it('アニメーションの明示指定と装飾が混在するスライドは、明示指定ありと判定する', async () => {
     await explains('明示的なアニメーションの指定と、装飾用のクラスだけの要素が同じスライドにある場合のテストです。`hasExplicitAnimation` が `true` になることを確認します。')
     // 粒度はスライド単位。混在時は p:timing をまるごと残すため、装飾分の効果も残る。
-    const page = givenStepSync('明示指定と装飾の要素が混在するスライドがある', () => {
+    const page = givenStepSync('明示指定と装飾の要素を混在させたスライドがある', () => {
       document.body.innerHTML = `
       <div class="slidev-page" style="display:block">
         <div class="section-accent-line">装飾のみ</div>

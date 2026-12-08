@@ -63,7 +63,7 @@ describe('runWithConcurrency', () => {
     await whenStep('4 つのタスクを同時実行数 1 で実行する', async () => {
       await runWithConcurrency([task, task, task, task], 1)
     })
-    thenStepSync('同時に動いたタスクの最大数が 1 である', () => {
+    thenStepSync('同時に動いたタスクの最大数が 1 になる', () => {
       expect(maxActive).toBe(1)
     })
   })
@@ -83,7 +83,7 @@ describe('runWithConcurrency', () => {
     await whenStep('6 つのタスクを同時実行数 3 で実行する', async () => {
       await runWithConcurrency(tasks, 3)
     })
-    thenStepSync('同時に動いたタスクの最大数が 2 以上 3 以下である', () => {
+    thenStepSync('同時に動いたタスクの最大数が 2 以上 3 以下になる', () => {
       expect(maxActive).toBeLessThanOrEqual(3)
       expect(maxActive).toBeGreaterThanOrEqual(2)
     })
@@ -93,7 +93,7 @@ describe('runWithConcurrency', () => {
     await explains('タスクが 1 つもない場合の戻り値のテストです。空のタスクリストを渡した場合に、空の配列を返すことを確認します。')
     const tasks = givenStepSync('空のタスクリストがある', (): (() => Promise<number>)[] => [])
     const results = await whenStep('空のタスクリストを実行する', async () => await runWithConcurrency(tasks, 4))
-    thenStepSync('結果が空の配列である', () => {
+    thenStepSync('結果が空の配列になる', () => {
       expect(results).toStrictEqual([])
     })
   })

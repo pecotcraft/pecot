@@ -167,7 +167,7 @@ describe('file_lint', () => {
   it('talk-dir のページに違反があると、eslint の違反を知らせる', async (context) => {
     await verifies(context, 'PV-FILE-LINT-01')
     await explains('フックが呼ぶ `file_lint` の、talk-dir のページの lint のテストです。見出しが長すぎるページを渡した場合に、`eslint` の違反（`text-constraints/max-chars`）を通知することを確認します。')
-    const page = givenStepSync('見出しが長すぎるページが talk-dir に書かれている', () =>
+    const page = givenStepSync('talk-dir に、見出しの長すぎるページが書かれている', () =>
       writePage(shared.talk, 'long.md', ['layout: plain', `heading: ${LONG_HEADING}`]))
 
     const notice = await whenStep('長い見出しのページを file_lint に渡す', () => callHook('file_lint', { file_path: page }))
@@ -254,7 +254,7 @@ describe('file_lint', () => {
 
     const notice = await whenStep('テーマが未リンクの talk-dir のページを file_lint に渡す', () => callHook('file_lint', { file_path: page }))
 
-    thenStepSync('eslint を実行しなかった通知が、見出しと理由と slide_sync の案内と末尾の文を含む', () => {
+    thenStepSync('eslint を実行しなかった通知が、見出し・理由・slide_sync の案内・末尾の文を含む', () => {
       expect(notice?.split('\n', 1)[0]).toBe(`warning: eslint not run: ${page}`)
       expect(notice).toContain('(reason: theme-unlinked)')
       expect(notice).toContain(SLIDE_SYNC_LINE)
@@ -321,7 +321,7 @@ describe('file_lint', () => {
 
     const notice = await whenStep('違反が多数あるページを file_lint に渡す', () => callHook('file_lint', { file_path: page }))
 
-    thenStepSync('通知の末尾が 3500 バイトの切り詰めと残りの件数である', () => {
+    thenStepSync('通知の末尾が 3500 バイトの切り詰めと残りの件数になる', () => {
       expect(notice?.split('\n').at(-1)).toMatch(/^ {2}Truncated at 3500 bytes: \d+ more violations not shown\.$/)
     })
   })
@@ -466,7 +466,7 @@ describe('file_lint', () => {
 
     const notice = await whenStep('文章の違反が多数ある文書を file_lint に渡す', () => callHook('file_lint', { file_path: note }))
 
-    thenStepSync('通知の末尾が 3000 バイトの切り詰めと残りの件数である', () => {
+    thenStepSync('通知の末尾が 3000 バイトの切り詰めと残りの件数になる', () => {
       expect(notice?.split('\n').at(-1)).toMatch(/^ {2}Truncated at 3000 bytes: \d+ more violations not shown\.$/)
     })
   })
@@ -474,7 +474,7 @@ describe('file_lint', () => {
   it('調べる途中で例外が起きても、失敗にせず調べなかったことを返す', async (context) => {
     await verifies(context, 'PV-FILE-LINT-06')
     await explains('フックが呼ぶ `file_lint` の、lint の途中で例外が発生した場合のテストです。失敗として返さず、lint を実行しなかったことと例外の内容を通知することを確認します。')
-    const note = givenStepSync('pecot-text-lint の起動が例外で落ちる状態で、文書が書かれている', () => {
+    const note = givenStepSync('pecot-text-lint の起動が例外を出す状態で、文書が書かれている', () => {
       interceptSpawn('pecot-text-lint.js', () => Promise.reject(new Error('spawn exploded')))
       return writeFile(workDirectory('exception', 'note.md'), '# 見出し\n')
     })
@@ -604,7 +604,7 @@ describe('file_validate', () => {
 
     const notice = await whenStep('テーマが未リンクの talk-dir の yaml を file_validate に渡す', () => callHook('file_validate', { file_path: yaml }))
 
-    thenStepSync('検証しなかった通知が、見出しと理由と slide_sync の案内と末尾の文を含む', () => {
+    thenStepSync('検証しなかった通知が、見出し・理由・slide_sync の案内・末尾の文を含む', () => {
       const lines = notice?.split('\n') ?? []
       expect(lines[0]).toBe(`warning: references validation not run: ${yaml}`)
       expect(notice).toContain('(reason: theme-unlinked)')

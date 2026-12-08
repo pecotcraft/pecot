@@ -305,7 +305,7 @@ describe('parseEvidenceSpec — ルートの検証', () => {
 
   it('最初のエラーで打ち切らず、すべてのエラーを返す', async () => {
     await explains('エビデンスの定義（spec）を検証する `parseEvidenceSpec` の、ルートの検証のテストです。`title` が空、`createdDate` が不正、`items` が空の定義を渡した場合に、3 つのパスのエラーをすべて返すことを確認します。')
-    const input = givenStepSync('エラーが複数ある定義がある', () => ({ title: '', createdDate: '2026/08/07', items: [] }))
+    const input = givenStepSync('エラーを複数含む定義がある', () => ({ title: '', createdDate: '2026/08/07', items: [] }))
     const result = whenStepSync('定義を検証する', () => parseEvidenceSpec(input))
 
     thenStepSync('エラーのパスを順に比べる', () => {
@@ -736,7 +736,7 @@ describe('parseEvidenceSpec — annotations', () => {
   describe('arrow', () => {
     it('arrow の from と to が同じ座標の場合は、拒否する', async () => {
       await explains('エビデンスの定義（spec）を検証する `parseEvidenceSpec` の、`arrow` の検証のテストです。始点と終点が同じ座標の `arrow` を渡した場合に、`arrow from and to must not be the same point` のエラーを返すことを確認します。')
-      const input = givenStepSync('始点と終点が同じ arrow がある', () => [{
+      const input = givenStepSync('始点と終点を同じ位置に置いた arrow がある', () => [{
         type: 'arrow',
         from: { x: 0.2, y: 0.5 },
         to: { x: 0.2, y: 0.5 },

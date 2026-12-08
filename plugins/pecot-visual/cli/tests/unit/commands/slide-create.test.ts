@@ -235,7 +235,7 @@ describe('slide create の失敗', () => {
       }
       return { fetchTheme, dependencies }
     })
-    givenStepSync('データ置き場が空である', () => {
+    givenStepSync('データ置き場が空になっている', () => {
       vi.stubEnv('CLAUDE_PLUGIN_DATA', temporaryRoot('empty-data'))
     })
     const payload = await whenStep('--force 付きで create を実行して失敗を受け取る', async () => {
@@ -294,13 +294,13 @@ describe('slide create の失敗', () => {
   })
 
   it('executeSlideCreate は、取得に失敗した場合は、その例外をそのまま送出し、警告がなければ標準エラーが空になる', async () => {
-    await explains('`executeSlideCreate` の例外の扱いのテストです。`ThemeFetchError` で失敗した場合に、同じ例外が発生し、標準エラーが空であることを確認します。')
+    await explains('`executeSlideCreate` の例外の扱いのテストです。`ThemeFetchError` で失敗した場合に、同じ例外が発生し、標準エラーが空になることを確認します。')
     const { stderr, failure } = givenStepSync('標準エラーと、接続で失敗する取得がある', () => {
       const stderr = makeStream()
       const failure = new ThemeFetchError(gitFailureAdvice('connection', GIT_SPEC), 'connection')
       return { stderr, failure }
     })
-    const dependencies = givenStepSync('取得が失敗する依存がある', () => dependenciesWith(rejecting(failure), makeStream(), stderr))
+    const dependencies = givenStepSync('取得を失敗させる依存がある', () => dependenciesWith(rejecting(failure), makeStream(), stderr))
     const thrown = await whenStep('create を実行して失敗を受け取る', async () => await rejectionOf(executeSlideCreate(
       temporaryRoot('talk'),
       { theme: SPEC, force: false },
@@ -309,7 +309,7 @@ describe('slide create の失敗', () => {
     thenStepSync('取得の失敗と同じ例外をそのまま送出する', () => {
       expect(thrown).toBe(failure)
     })
-    thenStepSync('標準エラーが空である', () => {
+    thenStepSync('標準エラーが空になる', () => {
       expect(stderr.chunks).toEqual([])
     })
   })

@@ -1,5 +1,6 @@
 // CacheManifest の検証・決定論的シリアライズ・prune 計算の純関数テスト。破損 manifest を「manifest なし」と同義に扱うことを固定する。
-// clickStep は number | null で domain では null リテラルを書けないため、fixture は JSON テキストを parseCacheManifest に通して作る。
+// clickStep は number | null で、domain では null リテラルを書けない。
+// そのため、fixture は JSON テキストを parseCacheManifest に通して作る。
 
 import { describe, expect, it } from 'vitest'
 
@@ -275,7 +276,7 @@ describe('computePruneTargets / removeEntries', () => {
     await explains('削除対象を求める `computePruneTargets` のテストです。manifest の `stepIndex` がすべて生存している場合に、キーとファイルのどちらも空で返ることを確認します。')
     const alive = givenStepSync('manifest のすべての stepIndex が生存している', () => [100, 200])
     const targets = whenStepSync('削除対象を求める', () => computePruneTargets(manifest, alive))
-    thenStepSync('キーもファイルも空で返る', () => {
+    thenStepSync('キーとファイルのどちらも空で返る', () => {
       expect(targets).toStrictEqual({ stepKeys: [], files: [] })
     })
   })

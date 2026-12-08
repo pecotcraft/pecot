@@ -38,7 +38,7 @@ describe('parseSlidesTitle', () => {
     await explains('`slides.md` から題を取り出す `parseSlidesTitle` のテストです。`title: \'Quoted Title\'` の場合に、引用符を除いた `Quoted Title` を返すことを確認します。')
     const markdown = givenStepSync('title が単一引用符で囲まれた frontmatter を持つ slides.md がある', () => '---\ntitle: \'Quoted Title\'\n---\n')
     const actual = whenStepSync('単一引用符の title を取り出す', () => parseSlidesTitle(markdown))
-    thenStepSync('引用符が取り除かれた Quoted Title が返る', () => {
+    thenStepSync('引用符を取り除いた Quoted Title が返る', () => {
       expect(actual).toBe('Quoted Title')
     })
   })
@@ -47,7 +47,7 @@ describe('parseSlidesTitle', () => {
     await explains('`slides.md` から題を取り出す `parseSlidesTitle` のテストです。`title: "Quoted Title"` の場合に、引用符を除いた `Quoted Title` を返すことを確認します。')
     const markdown = givenStepSync('title が二重引用符で囲まれた frontmatter を持つ slides.md がある', () => '---\ntitle: "Quoted Title"\n---\n')
     const actual = whenStepSync('二重引用符の title を取り出す', () => parseSlidesTitle(markdown))
-    thenStepSync('引用符が取り除かれた Quoted Title が返る', () => {
+    thenStepSync('引用符を取り除いた Quoted Title が返る', () => {
       expect(actual).toBe('Quoted Title')
     })
   })

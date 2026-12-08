@@ -202,7 +202,7 @@ describe('semantic-validator', () => {
 
     it('例の文に太字の強調が無いと、エラーを返す', async () => {
       await explains('`text-constraints/bold-required` 規則のテストです。例の文に太字の強調が存在しない場合に、エラーが 1 件返り、項目名（`items[0].description`）がメッセージに含まれることを確認します。');
-      const input = givenStepSync('例の文に太字の強調が無いデータがある', () => makeData(['"太字のない説明"']));
+      const input = givenStepSync('例の文に太字の強調の無いデータがある', () => makeData(['"太字のない説明"']));
       const errors = whenStepSync('例の文の太字の必須を検証する', () => boldErrors(input));
       thenStepSync('エラーを返す', () => {
         assert.equal(errors.length, 1);
@@ -221,7 +221,7 @@ describe('semantic-validator', () => {
 
     it('配列の要素に太字の無いものがあると、要素ごとにエラーを返す', async () => {
       await explains('配列の例の文に対する、`text-constraints/bold-required` 規則のテストです。太字のない要素（1 件目と 3 件目）ごとにエラーが返り、添字付きの項目名がメッセージに含まれることを確認します。');
-      const input = givenStepSync('配列の要素のうち太字の無いものがあるデータがある', () => makeData(['"太字なし"', '"<strong>要点</strong>あり"', '"これも太字なし"']));
+      const input = givenStepSync('配列の要素のうち太字の無いものを含むデータがある', () => makeData(['"太字なし"', '"<strong>要点</strong>あり"', '"これも太字なし"']));
       const errors = whenStepSync('例の文の太字の必須を検証する', () => boldErrors(input));
       thenStepSync('要素ごとにエラーを返す', () => {
         assert.equal(errors.length, 2);
@@ -256,7 +256,7 @@ describe('semantic-validator', () => {
   describe('includes/file-exists', () => {
     it('includes のファイルがすべてあると、エラーを返さない', async () => {
       await explains('`includes` に指定した共有ファイルの存在を検証する、`includes/file-exists` 規則のテストです。指定したファイルがすべて存在する場合に、エラーが返らないことを確認します。');
-      const args = givenStepSync('includes のファイルがすべて存在するデータがある', () => {
+      const args = givenStepSync('includes のファイルがすべて存在するデータになっている', () => {
         const data = {
           layout: 'cover',
           includes: ['_common', '_footer'],
@@ -372,7 +372,7 @@ describe('semantic-validator', () => {
 
     it('includes のファイルが props を持たないと、props の重なりを検証しない', async () => {
       await explains('`includes/props-collision` 規則のテストです。共有ファイルが存在せず `props` を読み込めない場合に、重複の検証が行われず、エラーが返らないことを確認します。');
-      const args = givenStepSync('props を持たない includes のファイルがあるデータがある', () => {
+      const args = givenStepSync('props を持たない includes のファイルを含むデータがある', () => {
         const data = {
           layout: 'test',
           includes: ['_nonexistent'],
@@ -686,7 +686,7 @@ describe('semantic-validator', () => {
     // 報告は _common.yaml 自身の検証（語彙不在）と loader の parse 層（構文エラー）が担う。
     it('隣の _common.yaml が無いと、category のエラーを返さない', async () => {
       await explains('`category/known` 規則のテストです。隣の `_common.yaml` が存在しない場合に、レイアウトごとに重複して報告しないよう、`category/` 系のエラーを返さないことを確認します。');
-      const args = givenStepSync('隣の _common.yaml が無いレイアウトがある', () => {
+      const args = givenStepSync('隣に _common.yaml の無いレイアウトがある', () => {
         const refsDir = makeRefsDir(null);
         const args: Parameters<typeof validateSemantics> = [{ layout: 'test', category: 'figure' }, join(refsDir, 'test.yaml')];
         return args;
@@ -938,7 +938,7 @@ describe('semantic-validator', () => {
 
     it('ganttchart 以外のレイアウトだと、検証しない', async () => {
       await explains('`ganttchart` 以外のレイアウトの場合に、`ganttchart/max-tasks` の検証が行われないことを確認します。');
-      const args = givenStepSync('ganttchart 以外のレイアウトでタスクが多いデータがある', () => {
+      const args = givenStepSync('ganttchart 以外のレイアウトで、タスクの多いデータがある', () => {
         const data = {
           layout: 'other',
           examples: [
@@ -1221,7 +1221,7 @@ describe('semantic-validator', () => {
 
     it('examples に text_constraints が無いと、文字数の検証をしない', async () => {
       await explains('`text_constraints` を持たない場合に、`examples` の文字数の検証が行われず、エラーが返らないことを確認します。');
-      const args = givenStepSync('text_constraints が無い examples がある', () => {
+      const args = givenStepSync('text_constraints の無い examples がある', () => {
         const data = {
           layout: 'test',
           examples: [{ name: 'a', frontmatter: '---\nlayout: test\ntitle: abcdef\n---' }],

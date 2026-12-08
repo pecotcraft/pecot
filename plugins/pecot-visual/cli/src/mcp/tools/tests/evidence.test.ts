@@ -107,7 +107,7 @@ describe('evidence_create ツール', () => {
 
     const result = await whenStep('out_path を省略して evidence_create を呼ぶ', async () => callEvidenceCreate({ input_path: specPath }))
 
-    thenStepSync('結果の outPath が既定の出力先である', () => {
+    thenStepSync('結果の outPath が既定の出力先になる', () => {
       expect(structuredOf(result)['outPath']).toBe(expectedOut)
     })
     thenStepSync('既定の出力先に xlsx がある', () => {
@@ -242,7 +242,7 @@ describe('evidence_create ツール', () => {
 
     const structured = await whenStep('evidence_create を呼んで結果の項目を取り出す', async () => structuredOf(await callEvidenceCreate({ input_path: specPath })))
 
-    thenStepSync('結果の項目名が 5 つだけである', () => {
+    thenStepSync('結果の項目名が 5 つだけになる', () => {
       expect(Object.keys(structured).toSorted(compareStrings)).toEqual(['annotations', 'event', 'items', 'outPath', 'skipped'])
     })
   })

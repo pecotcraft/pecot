@@ -130,7 +130,7 @@ describe('YauzlYazlPptxArchive', () => {
       return opened
     })
     const rejected = await whenStep('entries を呼び、例外を受け取る', async () => await rejectionOf(Promise.try(() => reader.entries())))
-    thenStepSync('closed を含むエラーである', () => {
+    thenStepSync('closed を含むエラーになる', () => {
       expect(rejected instanceof Error ? rejected.message : '').toMatch(/closed/)
     })
   })

@@ -62,7 +62,7 @@ describe('scanPatchDigests', () => {
 describe('applyPatches', () => {
   it('適用するパッチがなければ、何もしない', async () => {
     await explains('パッチを適用する `applyPatches` のテストです。パッチの一覧が空の場合に、何も実行せず `undefined` で完了することを確認します。')
-    const patches = givenStepSync('適用するパッチの一覧が空である', () => [])
+    const patches = givenStepSync('適用するパッチの一覧が空になっている', () => [])
     const result = await whenStep('パッチを適用する', async () => applyPatches({
       root: temporaryRoot(),
       patchesDirectory: temporaryRoot('patches'),

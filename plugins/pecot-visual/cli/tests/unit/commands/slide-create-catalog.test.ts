@@ -84,7 +84,7 @@ describe('fixture テーマの一覧', () => {
       expect(layouts.filter(entry => entry.deprecated).map(entry => entry.layout).toSorted(compareStrings))
         .toEqual(selectable.filter(entry => entry.status === 'deprecated').map(entry => entry.layout))
     })
-    thenStepSync('分類の語彙が text と figure だけである', () => {
+    thenStepSync('分類の語彙が text と figure だけになる', () => {
       // 語彙は _common.yaml が基準。uncategorized は 1 件も出ない。
       expect(data.categories.map(category => category.id)).toEqual(['text', 'figure'])
     })

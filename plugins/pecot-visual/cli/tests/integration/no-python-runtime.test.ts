@@ -1,4 +1,6 @@
-// Python のランタイムを使わないことの機械検証（Python 未インストール風の環境で 0 終了、`PECOTV_RUNTIME` 参照ゼロ、`uv run` / `pyproject` / `engines.python` 参照ゼロ、Python 実装ツリーの削除）。
+// Python のランタイムを使わないことの機械検証。
+// 項目は、Python 未インストール風の環境での 0 終了と、`PECOTV_RUNTIME` 参照ゼロ。
+// `uv run` / `pyproject` / `engines.python` 参照ゼロと、Python 実装ツリーの削除も確かめる。
 // 走査は git grep で追跡ファイルだけを対象にする（#703。追跡外のローカル状態に依存しない）。untracked の新規ファイルは対象外。
 
 /* eslint-disable security/detect-non-literal-fs-filename -- テスト内のファイル参照は信頼できる */
@@ -60,7 +62,7 @@ describe('Python ランタイム痕跡ゼロ件', () => {
     await explains('Python ランタイムを撤去したことのテストです。Git で追跡するファイル全体を検索した場合に、`PECOTV_RUNTIME` への参照が 0 件であることを確認します（`PECOTV_RUNTIME_DIR` は別の変数なので対象外です）。')
     const input = givenStepSync('grepHits に渡す入力がある', () => [String.raw`PECOTV_RUNTIME\b`, { extended: true }] satisfies Parameters<typeof grepHits>)
     const hits = whenStepSync('追跡ファイル全体から PECOTV_RUNTIME を検索する', () => grepHits(...input))
-    thenStepSync('ヒットが 0 件である', () => {
+    thenStepSync('ヒットが 0 件になる', () => {
       expect(hits).toEqual([])
     })
   })
@@ -69,7 +71,7 @@ describe('Python ランタイム痕跡ゼロ件', () => {
     await explains('Python ランタイムを撤去したことのテストです。`plugins/pecot-visual` 配下の追跡ファイルを検索した場合に、`uv run`・`pyproject`・`engines.python` への参照が 0 件であることを確認します。')
     const input = givenStepSync('grepHits に渡す入力がある', () => [String.raw`uv run|pyproject|engines\.python`, { scope: 'plugins/pecot-visual', extended: true }] satisfies Parameters<typeof grepHits>)
     const hits = whenStepSync('plugins/pecot-visual 配下から uv run・pyproject・engines.python を検索する', () => grepHits(...input))
-    thenStepSync('ヒットが 0 件である', () => {
+    thenStepSync('ヒットが 0 件になる', () => {
       expect(hits).toEqual([])
     })
   })
@@ -83,7 +85,7 @@ describe('Python ランタイム痕跡ゼロ件', () => {
       source: globSync('cli/src/**/*.py', { cwd: PLUGIN_ROOT }),
       scripts: globSync('cli/scripts/**/*.py', { cwd: PLUGIN_ROOT }),
     }))
-    thenStepSync('pyproject.toml が無く、src と scripts の下の *.py が 0 件である', () => {
+    thenStepSync('pyproject.toml が無く、src と scripts の下の *.py が 0 件になる', () => {
       expect(found.pyproject).toBe(false)
       expect(found.source).toEqual([])
       expect(found.scripts).toEqual([])
@@ -131,7 +133,7 @@ describe('Python ランタイム痕跡ゼロ件', () => {
       attachOutput('dist/main.js（PATH 制限・stdin は EOF）', spawned.status ?? undefined, spawned.stdout, spawned.stderr)
       return spawned
     })
-    thenStepSync('終了コードが 0 で、標準出力が空である', () => {
+    thenStepSync('終了コードが 0 になり、標準出力が空になる', () => {
       expect(result.status).toBe(0)
       expect(result.stdout).toBe('')
     })

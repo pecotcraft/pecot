@@ -1,5 +1,5 @@
 // CUJ: Windows の MCP クライアント（WSL2 経由）が、パス引数に `C:\...` や `\\wsl.localhost\<distro>\...` のまま渡して成果物を得る。mount root は PECOTV_WSL_MOUNT_ROOT、distro 名は WSL_DISTRO_NAME で実プロセスへ注入する。
-// mcp-tools.test.ts が e2e lane の最長側のため別ファイルにする（#1084）。呼ぶのは Chromium も Slidev も起こさない evidence_create だけ。
+// mcp-tools.test.ts が e2e lane の最長側のため別ファイルにする（#1084）。呼ぶのは Chromium と Slidev を起こさない evidence_create だけ。
 
 /* eslint-disable security/detect-non-literal-fs-filename */
 import { existsSync, mkdirSync, mkdtempSync, rmSync, statSync, writeFileSync } from 'node:fs'
@@ -101,7 +101,7 @@ describe('MCP サーバが Windows 形式のパス引数を変換する (stdio)'
 
   it('別のディストリビューションを指す UNC 形式の入力は、`invalid-path` で拒否する', async () => {
     // 別 distro の UNC は解決不能として invalid-path で拒否される (#1094 F-14)。
-    await explains('`pecotv mcp` の Windows 形式のパスの変換のテストです。別のディストリビューションを指す `\\\\wsl.localhost\\…` 形式の入力を渡した場合に、`invalid-path` で拒否し、詳細に解決できないパスとその distro 名を含めることを確認します。')
+    await explains('`pecotv mcp` の Windows 形式のパスの変換のテストです。別のディストリビューションを指す `\\\\wsl.localhost\\…` 形式の入力を渡した場合に、`invalid-path` で拒否します。詳細に、解決できないパスとその distro 名を含めることも確認します。')
     const otherDistro = `${DISTRO}-other`
     const otherDistroPath = `\\\\wsl.localhost\\${otherDistro}${specPath().replaceAll('/', '\\')}`
 
@@ -130,7 +130,7 @@ describe('MCP サーバが Windows 形式のパス引数を変換する (stdio)'
   }, 120_000)
 
   it('仕様の中の `imagePath` は変換せず、Windows 形式のまま渡すと `not-found` として除外する', async () => {
-    // 変換が働くのはツール引数だけで、EvidenceSpec の imagePath は変換しない。POSIX と混在すると成功のまま当該画像だけ skipped に入り（成果物が静かに欠ける）、その混在ケースを pin する。
+    // 変換が働くのはツール引数だけで、EvidenceSpec の imagePath は変換しない。POSIX との混在では成功のまま当該画像だけ skipped に入り（成果物が静かに欠ける）、その混在ケースを pin する。
     await explains('`pecotv mcp` のパスの変換の範囲のテストです。仕様ファイルの中の画像のパスが Windows 形式の場合に、変換せず、存在しない画像として `skipped` に `not-found` を含め、存在する画像だけで xlsx を書き出すことを確認します。')
     const mixedRoot = mkdtempSync(path.join(tmpdir(), 'pecotv-1094-e2e-mixed-'))
     const validImagePath = path.join(mixedRoot, '01-login.png')

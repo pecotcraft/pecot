@@ -138,7 +138,7 @@ describe('createDevServerRegistry', () => {
 
     const started = await whenStep('talk-dir を指定してサーバを起動する', async () => registry.start(TALK_DIRECTORY))
 
-    thenStepSync('起動結果が URL http://localhost:3030・ポート 3030・pid 4242 の新規起動である', () => {
+    thenStepSync('起動結果が URL http://localhost:3030・ポート 3030・pid 4242 の新規起動になる', () => {
       expect(started).toEqual({ ok: true, url: 'http://localhost:3030', port: 3030, pid: 4242, reused: false })
     })
     thenStepSync('spawn に talk-dir とポート 3030 が渡される', () => {
@@ -165,7 +165,7 @@ describe('createDevServerRegistry', () => {
     thenStepSync('2 回目の結果が reused: true で、ポート 3030 を返す', () => {
       expect(second).toMatchObject({ ok: true, reused: true, port: 3030 })
     })
-    thenStepSync('1 回目の結果が reused: false である', () => {
+    thenStepSync('1 回目の結果が reused: false になる', () => {
       expect(first).toMatchObject({ reused: false })
     })
   })
@@ -269,7 +269,7 @@ describe('createDevServerRegistry', () => {
     const create = givenStepSync('既定の依存を作る devServerDefaultDependencies がある', () => devServerDefaultDependencies)
     const dependencies = whenStepSync('既定の依存を取り出す', () => create())
 
-    thenStepSync('ready を待つ時間が 15000 ミリ秒である', () => {
+    thenStepSync('ready を待つ時間が 15000 ミリ秒になる', () => {
       expect(dependencies.readyTimeoutMs).toBe(15_000)
     })
   })
@@ -279,7 +279,7 @@ describe('createDevServerRegistry', () => {
     const create = givenStepSync('既定の依存を作る devServerDefaultDependencies がある', () => devServerDefaultDependencies)
     const dependencies = whenStepSync('既定の依存を取り出す', () => create())
 
-    thenStepSync('既定のポートの候補が 3030 から 3034 の 5 つである', () => {
+    thenStepSync('既定のポートの候補が 3030 から 3034 の 5 つになる', () => {
       expect(dependencies.defaultPorts).toEqual([3030, 3031, 3032, 3033, 3034])
     })
   })
@@ -1219,7 +1219,7 @@ describe('slideDevTool', () => {
 
     const result = await whenStep('slide_dev で talk-dir を起動する', async () => toolWith(registry).handler({ dir: talkDirectory, stop: false }, CALL))
 
-    thenStepSync('エラーが無く、data が started の event・dir・URL・ポート・reused: false・pid の項目である', () => {
+    thenStepSync('エラーが無く、data が started の event・dir・URL・ポート・reused: false・pid の項目を持つ', () => {
       expect(result.isError).toBeUndefined()
       expect(dataOf(result)).toEqual({
         event: 'slide.dev.started',
@@ -1287,7 +1287,7 @@ describe('slideDevTool', () => {
 
     const result = await whenStep('起動済みの talk-dir で slide_dev を呼び直す', async () => tool.handler({ dir: talkDirectory, stop: false }, CALL))
 
-    thenStepSync('event が slide.dev.reused で、reused が true、ポートが 3030 である', () => {
+    thenStepSync('event が slide.dev.reused で、reused が true、ポートが 3030 になる', () => {
       expect(dataOf(result)).toMatchObject({ event: 'slide.dev.reused', reused: true, port: 3030 })
     })
   })
@@ -1355,7 +1355,7 @@ describe('slideDevTool', () => {
 
     const result = await whenStep('stop: true で slide_dev を呼ぶ', async () => tool.handler({ dir: talkDirectory, stop: true }, CALL))
 
-    thenStepSync('エラーが無く、event が slide.dev.stopped で stopped が true である', () => {
+    thenStepSync('エラーが無く、event が slide.dev.stopped で stopped が true になる', () => {
       expect(result.isError).toBeUndefined()
       expect(dataOf(result)).toMatchObject({ event: 'slide.dev.stopped', stopped: true })
     })
@@ -1374,7 +1374,7 @@ describe('slideDevTool', () => {
 
     const result = await whenStep('削除済みの talk-dir で stop: true の slide_dev を呼ぶ', async () => tool.handler({ dir: talkDirectory, stop: true }, CALL))
 
-    thenStepSync('エラーが無く、結果が event が slide.dev.stopped・stopped が true・ポート 3030 の項目だけである', () => {
+    thenStepSync('エラーが無く、結果が slide.dev.stopped の event・stopped が true・ポート 3030 の項目だけを持つ', () => {
       expect(result.isError).toBeUndefined()
       expect(dataOf(result)).toEqual({
         event: 'slide.dev.stopped',
@@ -1392,7 +1392,7 @@ describe('slideDevTool', () => {
 
     const result = await whenStep('起動していない talk-dir で stop: true の slide_dev を呼ぶ', async () => toolWith(registry).handler({ dir: talkDirectory, stop: true }, CALL))
 
-    thenStepSync('エラーが無く、event が slide.dev.stopped で stopped が false である', () => {
+    thenStepSync('エラーが無く、event が slide.dev.stopped で stopped が false になる', () => {
       expect(result.isError).toBeUndefined()
       expect(dataOf(result)).toEqual({ event: 'slide.dev.stopped', dir: talkDirectory, stopped: false })
     })

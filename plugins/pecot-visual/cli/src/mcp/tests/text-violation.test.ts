@@ -206,7 +206,7 @@ describe('evidence_create の文面確認', () => {
       expect(dataOf(result)['event']).toBe('evidence.create.error')
       expect(structuredOf(result)['kind']).toBe('text-violation')
     })
-    thenStepSync('違反の項目が title だけである', () => {
+    thenStepSync('違反の項目が title だけになる', () => {
       expect(violationsOf(result).map(v => [v['item'], v['ruleId'], v['text']])).toStrictEqual([
         ['title', HYPE_ID, HYPE],
       ])
