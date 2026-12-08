@@ -42,6 +42,7 @@ const ELEMENT_ERROR_CEILING_MS = durationCeilingMs(55_000)
 
 const temporaryRoot = useTemporaryDirectory('pecotv-element-error-', { hook: 'all' })
 const projectDirectory = (): string => temporaryRoot('element-error-deck')
+const cachedProjectDirectory = (): string => temporaryRoot('element-error-cached-deck')
 
 const runPecotv = createPecotvRunner({
   logPrefix: 'element-error',
@@ -152,19 +153,19 @@ describe.skipIf(!isChromiumReady)('CUJ: element エラーが成功 run の done 
     await explains('要素単位の失敗の出力のテストです。表示されない要素を含むスライドを一度変換した後にキャッシュを使って変換した場合に、終了コード 0 のまま `errors` を空にし、診断を再実行していない警告を出すことを確認します。')
     const itT0 = performance.now()
     const cachedOutPath = givenStepSync('表示されない要素を含むスライドを 1 回変換したデッキがある', () => {
-      const outPath = temporaryRoot('element-error.pptx')
-      const themeSpec = createFixtureThemeSpec(temporaryRoot('theme'))
-      runPecotv('create', ['slide', 'create', projectDirectory(), '--theme', themeSpec])
-      writeFileSync(path.join(projectDirectory(), 'slides.md'), deckMarkdown())
+      const outPath = temporaryRoot('element-error-first.pptx')
+      const themeSpec = createFixtureThemeSpec(temporaryRoot('theme-cached'))
+      runPecotv('create', ['slide', 'create', cachedProjectDirectory(), '--theme', themeSpec])
+      writeFileSync(path.join(cachedProjectDirectory(), 'slides.md'), deckMarkdown())
       runPecotv('convert', [
-        'slide', 'convert', projectDirectory(), '--out', outPath, '--json', '--no-cache',
+        'slide', 'convert', cachedProjectDirectory(), '--out', outPath, '--json', '--no-cache',
       ])
       return temporaryRoot('element-error-cached.pptx')
     })
     // 1 回目が残したキャッシュにヒットさせるため、`--no-cache` を外す。
     const cached = await whenStep('キャッシュを使って変換する', async () => {
       const cached = runPecotv('convert-cached', [
-        'slide', 'convert', projectDirectory(), '--out', cachedOutPath, '--json',
+        'slide', 'convert', cachedProjectDirectory(), '--out', cachedOutPath, '--json',
       ])
       await attachFile('キャッシュヒット run の PPTX', cachedOutPath)
       return cached

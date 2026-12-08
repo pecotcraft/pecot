@@ -110,13 +110,13 @@ describe.skipIf(externalPair !== undefined || !isChromiumReady)('CUJ: --no-cache
   it('`--no-cache` で変換した直後に指定なしで変換すると、全ステップがキャッシュに一致する', async () => {
     await explains('`--no-cache` を指定したスライド変換の後のテストです。`--no-cache` の変換に続けて、指定なしで変換した場合は、全スライドがキャッシュと一致し、変換し直すステップが 0 件になることを確認します。')
     const itT0 = performance.now()
-    const projectDirectory = temporaryRoot('no-cache-deck')
+    const projectDirectory = temporaryRoot('no-cache-deck-after')
     const slidesPath = path.join(projectDirectory, 'slides.md')
-    const warmOut = temporaryRoot('no-cache-warm.pptx')
-    const noCacheOut = temporaryRoot('no-cache-run.pptx')
+    const warmOut = temporaryRoot('no-cache-warm-after.pptx')
+    const noCacheOut = temporaryRoot('no-cache-run-after.pptx')
     const afterOut = temporaryRoot('no-cache-after.pptx')
 
-    const themeSpec = createFixtureThemeSpec(temporaryRoot('theme'))
+    const themeSpec = createFixtureThemeSpec(temporaryRoot('theme-after'))
     const created = givenStepSync('--no-cache の検証用デッキを作った', () =>
       runPecotv('no-cache/create', ['slide', 'create', projectDirectory, '--theme', themeSpec]))
     givenStepSync('2 枚目の見出しが --no-cache 用になっている', () => {
