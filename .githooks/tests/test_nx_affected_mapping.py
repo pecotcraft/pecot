@@ -450,6 +450,7 @@ def _lanes_reading(lane_input_files: dict[str, set[str]], changed_file: str) -> 
             (
                 ".githooks/scripts/test_report/step-gate.mjs",
                 {
+                    "pecot-actions:test-unit",
                     "githooks:test-checks",
                     "githooks:test-ci",
                     "githooks:test-nx-affected",

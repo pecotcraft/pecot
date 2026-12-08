@@ -39,7 +39,8 @@
         { "runtime": "node -p \"require('eslint/package.json').version\"" },
         "{workspaceRoot}/libs/interface-spec/src/eslint/describe-title.ts",
         "{workspaceRoot}/libs/interface-spec/src/eslint/table-key.ts",
-        "{workspaceRoot}/libs/interface-spec/src/eslint/test-description.ts"
+        "{workspaceRoot}/libs/interface-spec/src/eslint/test-description.ts",
+        "{workspaceRoot}/libs/interface-spec/src/eslint/scenario-steps.ts"
       ],
       "dependsOn": [{ "projects": ["pecot"], "target": "install" }],
       "metadata": {

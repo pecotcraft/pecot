@@ -17,7 +17,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parent.parent / "lib"))
 from scenario_steps import CONVENTION, HELPERS, problem, project_of  # noqa: E402
 
 # 書式を求める project の名前（project.json の name）。書き直しの済んだ project を足す。
-SCENARIO_PROJECTS: frozenset[str] = frozenset()
+SCENARIO_PROJECTS: frozenset[str] = frozenset({"interface-spec"})
 
 BUILTINS = frozenset(dir(builtins))
 

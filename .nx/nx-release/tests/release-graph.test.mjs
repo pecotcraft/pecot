@@ -5,7 +5,7 @@ import path from "node:path";
 import { test } from "vitest";
 
 import { explains } from "../../../libs/interface-spec/src/vitest/explains.js";
-import { step, stepSync } from "../../../libs/interface-spec/src/vitest/step.js";
+import { givenStepSync, thenStepSync, whenStep } from "../../../libs/interface-spec/src/vitest/step.js";
 
 // nx の release の内部は CommonJS なので、Node の require で読む。
 const require = createRequire(import.meta.url);
@@ -57,8 +57,9 @@ test.for([
   { name: "pecot-workflow・pecot-actions が先頭の並び", leading: ["pecot-workflow", "pecot-actions"] },
 ])("release.groups が $name のときも、implicitDependencies の依存先のグループを先に処理する", async ({ leading }) => {
   await explains("実際の project graph と `nx.json` から作る、release のグループの処理順のテストです。`release.groups` の並びに関わらず、`implicitDependencies` と static の依存先のグループが先に処理されることを確認します。");
-  const { configured, sorted } = await step("release のグループの処理順を作る", () => sortedGroups(leading));
-  stepSync("グループの並びと処理順を比べる", () => {
+  givenStepSync("先頭に並べる group の名前がある", () => leading);
+  const { configured, sorted } = await whenStep("release のグループの処理順を作る", () => sortedGroups(leading));
+  thenStepSync("グループの並びと処理順を比べる", () => {
     assert.deepEqual(configured.slice(0, leading.length), leading);
     assertBefore(sorted, "workflow-core", "pecot-actions");
     assertBefore(sorted, "pecot-actions", "pecot-workflow");

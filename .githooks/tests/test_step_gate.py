@@ -177,10 +177,14 @@ def _scenario_gate(tmp_path: Path, results: Path) -> subprocess.CompletedProcess
         gate = tmp_path / "gate"
         gate.mkdir()
         source = (_REPO / ".githooks/scripts/test_report/step-gate.mjs").read_text("utf-8")
-        assert "new Set([])" in source
-        (gate / "step-gate.mjs").write_text(
-            source.replace("new Set([])", 'new Set(["alpha"])'), "utf-8"
+        listing, count = re.subn(
+            r"^const SCENARIO_PROJECTS = new Set\(\[.*\]\);$",
+            'const SCENARIO_PROJECTS = new Set(["alpha"]);',
+            source,
+            flags=re.MULTILINE,
         )
+        assert count == 1
+        (gate / "step-gate.mjs").write_text(listing, "utf-8")
         (gate / "node_modules").symlink_to(_REPO / "node_modules")
         (tmp_path / "out").mkdir()
     with allure.step("写しの設定で allure quality-gate を動かす"):
@@ -212,9 +216,11 @@ def _scenario_result(
     )
 
 
-@allure.title("一覧が空の今の gate は、Given・When・Then の step が無いテストでも成功で終わる")
-def test_scenario_rule_checks_no_project_while_the_list_is_empty(tmp_path: Path) -> None:
-    """`step-gate.mjs` の Given・When・Then の規則の対象の一覧が空の場合のテストです。名前の付いた step はあるが Given・When・Then の step が無いテストを渡しても、gate が終了コード 0 で終わることを確認します。"""
+@allure.title(
+    "配る gate は、一覧に無い project のテストに Given・When・Then の step が無くても成功で終わる"
+)
+def test_shipped_scenario_rule_skips_unlisted_projects(tmp_path: Path) -> None:
+    """書き換えていない `step-gate.mjs` の Given・When・Then の規則のテストです。配る一覧に無い project（`alpha`）の、Given・When・Then の step が無いテストを渡した場合に、gate が終了コード 0 で終わることを確認します。"""
     with allure.step("Given・When・Then の無い、名前の付いた step だけの結果を書く"):
         _write(tmp_path / "results", _scenario_result("1", "a", "alpha", "CLI を動かす"))
     done = _gate(tmp_path / "results", tmp_path)

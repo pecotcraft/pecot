@@ -4,9 +4,10 @@ import { describe, expect, it } from 'vitest'
 import { useIsolatedEnvironment } from '../../../../libs/workflow-core/tests/_helpers/environment.js'
 import type { RecordedRequest, ResponseRule } from '../../../../libs/workflow-core/tests/_helpers/fake-github/server.js'
 import { explains } from '../../_helpers/explains.js'
+import { givenStep, thenStep, whenStep } from '../../_helpers/step.js'
 import { verifies } from '../../_helpers/verifies.js'
 import { restRule } from '../../_helpers/github-rules.js'
-import { runOperation, writesOf } from '../../_helpers/github-ops-case.js'
+import { callOperation, startOperation, writesOf } from '../../_helpers/github-ops-case.js'
 import type { OpsResult } from '../../_helpers/github-ops-case.js'
 import { blob, commitAt, deleted, file, OPS_REPO as REPO, opsBranches, treeOf } from '../../_helpers/ops-branch-rules.js'
 
@@ -38,7 +39,8 @@ function bodyOf(requests: readonly RecordedRequest[], method: string, requestPat
 }
 
 async function render(rules: readonly ResponseRule[], branch = BRANCH): Promise<OpsResult> {
-  return runOperation('markdown-render', { branch }, rules)
+  const github = await givenStep('一時ブランチの応答を返す偽の GitHub を起動する', async () => await startOperation(rules))
+  return await whenStep('markdown-render を呼び出す', async () => await callOperation('markdown-render', { branch }, github))
 }
 
 describe('github ops', () => {
@@ -55,20 +57,22 @@ describe('github ops', () => {
       ...committed(),
     ]
     const result = await render(rules)
-    expect(result.code).toBe(0)
-    expect(result.result).toEqual({ branch: BRANCH, sha: NEW_COMMIT, files: [{ markdown: 'cuj915.md', html: 'cuj915.html' }, { markdown: 'notes.md', html: 'notes.html' }], deleted_branches: [] })
-    const requests = result.github.requests()
-    expect(writesOf(requests)).toEqual(['POST /markdown', 'POST /markdown', `POST ${REPO}/git/trees`, `POST ${REPO}/git/commits`, `PATCH ${REF}`])
-    expect(bodyOf(requests, 'POST', '/markdown')).toEqual({ text: '# 見出し\n\n- [x] 済み\n', mode: 'gfm', context: 'acme/demo' })
-    expect(bodyOf(requests, 'POST', `${REPO}/git/trees`)).toEqual({
-      base_tree: `tree-${HEAD.slice(0, 4)}`,
-      tree: [
-        { path: 'cuj915.html', mode: '100644', type: 'blob', content: '<h1>見出し</h1>\n' },
-        { path: 'notes.html', mode: '100644', type: 'blob', content: '<p>See #1</p>\n' },
-      ],
+    await thenStep('終了コード 0 で、描いた html を足した commit の SHA を返し、ブランチを消さない', () => {
+      expect(result.code).toBe(0)
+      expect(result.result).toEqual({ branch: BRANCH, sha: NEW_COMMIT, files: [{ markdown: 'cuj915.md', html: 'cuj915.html' }, { markdown: 'notes.md', html: 'notes.html' }], deleted_branches: [] })
+      const requests = result.github.requests()
+      expect(writesOf(requests)).toEqual(['POST /markdown', 'POST /markdown', `POST ${REPO}/git/trees`, `POST ${REPO}/git/commits`, `PATCH ${REF}`])
+      expect(bodyOf(requests, 'POST', '/markdown')).toEqual({ text: '# 見出し\n\n- [x] 済み\n', mode: 'gfm', context: 'acme/demo' })
+      expect(bodyOf(requests, 'POST', `${REPO}/git/trees`)).toEqual({
+        base_tree: `tree-${HEAD.slice(0, 4)}`,
+        tree: [
+          { path: 'cuj915.html', mode: '100644', type: 'blob', content: '<h1>見出し</h1>\n' },
+          { path: 'notes.html', mode: '100644', type: 'blob', content: '<p>See #1</p>\n' },
+        ],
+      })
+      expect(bodyOf(requests, 'POST', `${REPO}/git/commits`)).toEqual({ message: 'markdown-render k3v9q2xa [skip ci]', tree: 'u'.repeat(40), parents: [HEAD] })
+      expect(bodyOf(requests, 'PATCH', REF)).toEqual({ sha: NEW_COMMIT, force: false })
     })
-    expect(bodyOf(requests, 'POST', `${REPO}/git/commits`)).toEqual({ message: 'markdown-render k3v9q2xa [skip ci]', tree: 'u'.repeat(40), parents: [HEAD] })
-    expect(bodyOf(requests, 'PATCH', REF)).toEqual({ sha: NEW_COMMIT, force: false })
   })
 
   it('markdown-render を呼ぶと、渡したブランチのほかの pecot-attach と pecot-render のブランチのうち、24 時間より古いものだけを消す', async (context) => {
@@ -92,9 +96,11 @@ describe('github ops', () => {
       ...committed(),
     ]
     const result = await render(rules)
-    expect(result.code).toBe(0)
-    expect(result.result).toMatchObject({ deleted_branches: [oldAttach, oldRender] })
-    expect(writesOf(result.github.requests()).filter(label => label.startsWith('DELETE'))).toEqual([`DELETE ${REPO}/git/refs/heads/${oldAttach}`, `DELETE ${REPO}/git/refs/heads/${oldRender}`])
+    await thenStep('終了コード 0 で、古い 2 つのブランチだけを消す', () => {
+      expect(result.code).toBe(0)
+      expect(result.result).toMatchObject({ deleted_branches: [oldAttach, oldRender] })
+      expect(writesOf(result.github.requests()).filter(label => label.startsWith('DELETE'))).toEqual([`DELETE ${REPO}/git/refs/heads/${oldAttach}`, `DELETE ${REPO}/git/refs/heads/${oldRender}`])
+    })
   })
 
   it('markdown-render で古いブランチをほかの実行が先に消していると、消した一覧から外して続ける', async (context) => {
@@ -111,8 +117,10 @@ describe('github ops', () => {
       ...committed(),
     ]
     const result = await render(rules)
-    expect(result.code).toBe(0)
-    expect(result.result).toMatchObject({ sha: NEW_COMMIT, deleted_branches: [] })
+    await thenStep('終了コード 0 で、消した一覧から外し、commit の SHA を返す', () => {
+      expect(result.code).toBe(0)
+      expect(result.result).toMatchObject({ sha: NEW_COMMIT, deleted_branches: [] })
+    })
   })
 
   it.for([
@@ -127,20 +135,24 @@ describe('github ops', () => {
     await verifies(context, 'PA-GITHUB-OPS-23')
     await explains('`markdown-render` のファイルの形のテストです。一時ブランチの直下に描けないものがある場合に、描画と commit をせずに `invalid-input` を返し、ブランチを残すことを確認します。')
     const result = await render([...opsBranches([], [[BRANCH, HEAD]]), treeOf(HEAD, entries)])
-    expect(result.code).toBe(1)
-    expect(result.line).toMatchObject({ ok: false, error: { kind: 'invalid-input' } })
-    expect(result.message).toContain(reason)
-    expect(writesOf(result.github.requests())).toEqual([])
+    await thenStep('終了コード 1 で、invalid-input を返し、書き込まない', () => {
+      expect(result.code).toBe(1)
+      expect(result.line).toMatchObject({ ok: false, error: { kind: 'invalid-input' } })
+      expect(result.message).toContain(reason)
+      expect(writesOf(result.github.requests())).toEqual([])
+    })
   })
 
   it('markdown-render のブランチの md が UTF-8 でないと、描かずに invalid-input を返す', async (context) => {
     await verifies(context, 'PA-GITHUB-OPS-23')
     await explains('`markdown-render` の文字コードのテストです。`.md` の中身が UTF-8 として読めない場合に、`POST /markdown` を呼ばず、commit もせずに `invalid-input` を返すことを確認します。')
     const result = await render([...opsBranches([], [[BRANCH, HEAD]]), treeOf(HEAD, [file('cuj915.md', 'b1')]), blob('b1', [0x82, 0xA0, 0xFF])])
-    expect(result.code).toBe(1)
-    expect(result.line).toMatchObject({ ok: false, error: { kind: 'invalid-input' } })
-    expect(result.message).toBe('cuj915.md is not UTF-8')
-    expect(writesOf(result.github.requests())).toEqual([])
+    await thenStep('終了コード 1 で、UTF-8 でないと伝える invalid-input を返し、書き込まない', () => {
+      expect(result.code).toBe(1)
+      expect(result.line).toMatchObject({ ok: false, error: { kind: 'invalid-input' } })
+      expect(result.message).toBe('cuj915.md is not UTF-8')
+      expect(writesOf(result.github.requests())).toEqual([])
+    })
   })
 
   it.for([
@@ -151,20 +163,24 @@ describe('github ops', () => {
     await verifies(context, 'PA-GITHUB-OPS-24')
     await explains('`markdown-render` の入力のテストです。`pecot-render/` の一時ブランチの名前でないものを渡した場合に、GitHub を呼ばずに `invalid-input` を返すことを確認します。')
     const result = await render([], branch)
-    expect(result.code).toBe(1)
-    expect(result.line).toMatchObject({ ok: false, error: { kind: 'invalid-input' } })
-    expect(result.message).toContain('a branch name that starts with pecot-render/')
-    expect(result.github.requests()).toEqual([])
+    await thenStep('終了コード 1 で、invalid-input を返し、GitHub へ要求を送らない', () => {
+      expect(result.code).toBe(1)
+      expect(result.line).toMatchObject({ ok: false, error: { kind: 'invalid-input' } })
+      expect(result.message).toContain('a branch name that starts with pecot-render/')
+      expect(result.github.requests()).toEqual([])
+    })
   })
 
   it('markdown-render で渡したブランチが無いと、描かずに github-not-found を返す', async (context) => {
     await verifies(context, 'PA-GITHUB-OPS-25')
     await explains('`markdown-render` のブランチの不在のテストです。渡した `pecot-render/` のブランチが存在しない場合に、何も描かずに `github-not-found` を返すことを確認します。')
     const result = await render(opsBranches([], []))
-    expect(result.code).toBe(1)
-    expect(result.line).toMatchObject({ ok: false, error: { kind: 'github-not-found' } })
-    expect(result.message).toContain(`branch not found: ${BRANCH}`)
-    expect(writesOf(result.github.requests())).toEqual([])
+    await thenStep('終了コード 1 で、github-not-found を返し、書き込まない', () => {
+      expect(result.code).toBe(1)
+      expect(result.line).toMatchObject({ ok: false, error: { kind: 'github-not-found' } })
+      expect(result.message).toContain(`branch not found: ${BRANCH}`)
+      expect(writesOf(result.github.requests())).toEqual([])
+    })
   })
 
   it('markdown-render でブランチの更新を GitHub が断ると、github-api を返し、ブランチを消さない', async (context) => {
@@ -178,10 +194,12 @@ describe('github ops', () => {
       ...committed(422),
     ]
     const result = await render(rules)
-    expect(result.code).toBe(1)
-    expect(result.line).toMatchObject({ ok: false, error: { kind: 'github-api' } })
-    expect(writesOf(result.github.requests()).at(-1)).toBe(`PATCH ${REF}`)
-    expect(writesOf(result.github.requests())).not.toContain(`DELETE ${REF}`)
+    await thenStep('終了コード 1 で、github-api を返し、ブランチを消さない', () => {
+      expect(result.code).toBe(1)
+      expect(result.line).toMatchObject({ ok: false, error: { kind: 'github-api' } })
+      expect(writesOf(result.github.requests()).at(-1)).toBe(`PATCH ${REF}`)
+      expect(writesOf(result.github.requests())).not.toContain(`DELETE ${REF}`)
+    })
   })
 
   it('markdown-render で POST /markdown を GitHub が断ると、commit せずに失敗を返す', async (context) => {
@@ -194,8 +212,10 @@ describe('github ops', () => {
       { match: { method: 'POST', path: '/markdown' }, respond: { status: 403, body: { message: 'Resource not accessible by integration' } }, times: 1 },
     ]
     const result = await render(rules)
-    expect(result.code).toBe(1)
-    expect(result.line).toMatchObject({ ok: false })
-    expect(writesOf(result.github.requests())).toEqual(['POST /markdown'])
+    await thenStep('終了コード 1 で、ok: false を返し、描画の要求だけを書き込む', () => {
+      expect(result.code).toBe(1)
+      expect(result.line).toMatchObject({ ok: false })
+      expect(writesOf(result.github.requests())).toEqual(['POST /markdown'])
+    })
   })
 })

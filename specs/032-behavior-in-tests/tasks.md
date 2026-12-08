@@ -132,13 +132,13 @@
 
 **Independent Test**: Phase 2 と同じ比較で、対象のすべてのレーンの差が 0 件になる
 
-- [ ] T042 [US1] 対象のレーンを実行し、書き直しの前の JUnit の結果を保存する
-- [ ] T043 [P] [US1] `libs/text-rules` と `libs/ja-writing` のテストを書き直す
-- [ ] T044 [P] [US1] `libs/interface-spec/tests/` の vitest と `libs/interface-spec/docs/tests/` の pytest を書き直す。Phase 1 で追加した補助のテストも書式に合わせる
-- [ ] T045 [P] [US1] `actions/` のテストを書き直す
-- [ ] T046 [P] [US1] `.nx/nx-release/tests/` のテストを書き直す
-- [ ] T047 [US1] 各 project の `eslint.config.js`（`.nx/nx-release/eslint.config.mjs` を含む）で `test-scenario/steps` を有効にし、`check-pytest-scenarios.py` と `step-gate.mjs` の対象の一覧に追加する
-- [ ] T048 [US1] 書き直しの後の JUnit の結果を前と比較し、差が 0 件であることとカバレッジの値を PR の Verified に記載する
+- [x] T042 [US1] 対象のレーンを実行し、書き直しの前の JUnit の結果を保存する
+- [x] T043 [P] [US1] `libs/text-rules` と `libs/ja-writing` のテストを書き直す
+- [x] T044 [P] [US1] `libs/interface-spec/tests/` の vitest と `libs/interface-spec/docs/tests/` の pytest を書き直す。Phase 1 で追加した補助のテストも書式に合わせる
+- [x] T045 [P] [US1] `actions/` のテストを書き直す
+- [x] T046 [P] [US1] `.nx/nx-release/tests/` のテストを書き直す
+- [x] T047 [US1] 各 project の `eslint.config.js`（`.nx/nx-release/eslint.config.mjs` を含む）で `test-scenario/steps` を有効にし、`check-pytest-scenarios.py` と `step-gate.mjs` の対象の一覧に追加する
+- [x] T048 [US1] 書き直しの後の JUnit の結果を前と比較し、差が 0 件であることとカバレッジの値を PR の Verified に記載する
 
 ---
 

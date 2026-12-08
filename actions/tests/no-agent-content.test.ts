@@ -6,6 +6,7 @@ import path from 'node:path'
 import { describe, expect, it } from 'vitest'
 
 import { explains } from './_helpers/explains.js'
+import { givenStep, thenStep, whenStep } from './_helpers/step.js'
 
 const ACTIONS_ROOT = path.resolve(import.meta.dirname, '..')
 const AGENT_FILES = new Set(['SKILL.md', 'plugin.json', '.mcp.json', 'mcp.json'])
@@ -27,20 +28,30 @@ const SHIPPED = ALL.filter(file => /^(?:src\/|[a-z-]+\/(?:action\.yml|dist\/)|pa
 describe('actions/ の中身', () => {
   it('SKILL.md・agents/・plugin.json・.mcp.json・mcp.json を持たない', async () => {
     await explains('`actions/` の下のファイルの一覧のテストです。エージェントに向けた `SKILL.md`・`agents/`・`plugin.json`・`.mcp.json`・`mcp.json` が存在しないことを確認します。')
-    expect(ALL.filter(file => AGENT_FILES.has(path.basename(file)) || path.basename(file) === 'agents').map(file => relative(file))).toEqual([])
+    await givenStep('actions の下のファイルの一覧がある', () => ALL)
+    const found = await whenStep('エージェント向けのファイルとディレクトリを抽出する', () => ALL.filter(file => AGENT_FILES.has(path.basename(file)) || path.basename(file) === 'agents').map(file => relative(file)))
+    await thenStep('エージェント向けのものが 1 つも無い', () => {
+      expect(found).toEqual([])
+    })
   })
 
   it('action の中身と package.json に、MCP の SDK と mcp__ のツール名が無い', async () => {
     await explains('action として配る `src/`・`action.yml`・`dist/`・`package.json` のテストです。MCP の SDK（`@modelcontextprotocol/`）と `mcp__` で始まるツール名が含まれないことを確認します。')
-    const found = SHIPPED.filter(file => /@modelcontextprotocol\/|\bmcp__/u.test(readFileSync(file, 'utf8')))
-    expect(found.map(file => relative(file))).toEqual([])
+    await givenStep('配布する action の中身のファイルの一覧がある', () => SHIPPED)
+    const found = await whenStep('MCP の SDK か mcp__ のツール名を含むファイルを抽出する', () => SHIPPED.filter(file => /@modelcontextprotocol\/|\bmcp__/u.test(readFileSync(file, 'utf8'))).map(file => relative(file)))
+    await thenStep('該当するファイルが 1 つも無い', () => {
+      expect(found).toEqual([])
+    })
   })
 
   it('雛形の mcp__ のツール名は、claude-code-action の --allowedTools の行にだけ出る', async () => {
     await explains('利用者のリポに置くワークフローの雛形（`templates/`）のテストです。`mcp__` のツール名が 1 行以上あり、どれも claude-code-action の `--allowedTools` の行にだけ現れることを確認します。')
-    const lines = ALL.filter(file => relative(file).startsWith('templates'))
-      .flatMap(file => readFileSync(file, 'utf8').split('\n').filter(line => line.includes('mcp__')).map(line => `${relative(file)}: ${line.trim()}`))
-    expect(lines.length).toBeGreaterThan(0)
-    expect(lines.filter(line => !line.includes('--allowedTools'))).toEqual([])
+    await givenStep('雛形のファイルの一覧がある', () => ALL.filter(file => relative(file).startsWith('templates')))
+    const lines = await whenStep('雛形から mcp__ を含む行を抽出する', () => ALL.filter(file => relative(file).startsWith('templates'))
+      .flatMap(file => readFileSync(file, 'utf8').split('\n').filter(line => line.includes('mcp__')).map(line => `${relative(file)}: ${line.trim()}`)))
+    await thenStep('mcp__ を含む行は 1 行以上あり、すべて --allowedTools の行になっている', () => {
+      expect(lines.length).toBeGreaterThan(0)
+      expect(lines.filter(line => !line.includes('--allowedTools'))).toEqual([])
+    })
   })
 })

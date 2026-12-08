@@ -6,6 +6,7 @@ hook を一時ディレクトリへ写し、SCENARIO_PROJECTS を書き換えた
 from __future__ import annotations
 
 import json
+import re
 import shutil
 import subprocess
 import sys
@@ -20,7 +21,7 @@ from attach import run_attached  # noqa: E402
 
 _SHARED = Path(__file__).resolve().parents[1] / "lib" / "scenario_steps.py"
 _HOOK = Path(__file__).resolve().parents[1] / "pre-commit" / "check-pytest-scenarios.py"
-_EMPTY_LIST = "SCENARIO_PROJECTS: frozenset[str] = frozenset()"
+_LIST = re.compile(r"^SCENARIO_PROJECTS: frozenset\[str\] = .*$", re.MULTILINE)
 _SEE = '(see "シナリオの書式" in .claude/rules/test-conventions.md)'
 
 _IMPORTS = (
@@ -36,10 +37,11 @@ def _source(*lines: str) -> str:
 
 def _hook_listing(tmp_path: Path, projects: set[str]) -> Path:
     text = _HOOK.read_text(encoding="utf-8")
-    assert _EMPTY_LIST in text
+    listing, count = _LIST.subn(f"SCENARIO_PROJECTS = frozenset({projects!r})", text)
+    assert count == 1
     hook = tmp_path / "hook" / _HOOK.name
     hook.parent.mkdir()
-    hook.write_text(text.replace(_EMPTY_LIST, f"SCENARIO_PROJECTS = frozenset({projects!r})"))
+    hook.write_text(listing)
     (tmp_path / "lib").mkdir()
     shutil.copy(_SHARED, tmp_path / "lib" / _SHARED.name)
     return hook
@@ -272,9 +274,9 @@ def test_skips_files_outside_listed_projects(tmp_path: Path, project: str | None
         assert (result.returncode, result.stderr) == (0, "")
 
 
-@allure.title("配る hook の一覧は空で、どの project のファイルも読まない")
-def test_shipped_list_is_empty(tmp_path: Path) -> None:
-    """step の無いテストのファイルを、書き換えていない hook に渡すテストです。このフェーズでは一覧が空なので、project.json のある project のファイルでも、終了コード 0 で終わることを確認します。"""
+@allure.title("配る hook は、一覧に無い project のファイルを読まない")
+def test_shipped_hook_skips_unlisted_projects(tmp_path: Path) -> None:
+    """step の無いテストのファイルを、書き換えていない hook に渡すテストです。配る一覧に無い project（`sample`）のファイルを渡した場合は、終了コード 0 で終わることを確認します。"""
     with allure.step("step の無い sample の project のテストを用意する"):
         target = _test_file(tmp_path, _source("def test_a() -> None:", "    pass"))
     with allure.step("書き換えていない hook を動かす"):
