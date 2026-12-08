@@ -167,6 +167,24 @@ _COMPLETE = (
             '    then_step "結果"',
             "}",
         ),
+        (
+            '@test "case" {',
+            '    given_step "前提"',
+            "    local text=$'it\\'s {",
+            "}",
+            "'",
+            '    when_step "操作"',
+            '    then_step "結果"',
+            "}",
+        ),
+        (
+            '@test "case" {',
+            '    given_step "前提"',
+            '    local n="${text//"\'"/}"',
+            '    when_step "操作"',
+            '    then_step "結果"',
+            "}",
+        ),
     ],
     ids=[
         "3 種類がそろったテスト",
@@ -179,6 +197,8 @@ _COMPLETE = (
         "二重引用符の複数行の文字列の中に } だけの行があるテスト",
         "コマンド置換の中の複数行の文字列に } だけの行があるテスト",
         "コメントに単一引用符があるテスト",
+        "ANSI-C の引用符の複数行の文字列に、エスケープした引用符と } だけの行があるテスト",
+        "二重引用符の中の ${…} に引用符を入れ子にしたテスト",
     ],
 )
 def test_passes_scenarios_in_order(tmp_path: Path, lines: tuple[str, ...]) -> None:
@@ -331,6 +351,30 @@ def test_reports_missing_or_unordered_steps(
     with allure.step("終了コードと標準エラーの行を比べる"):
         assert result.returncode == 1
         assert result.stderr.splitlines() == [f"error: {target}:{line}: {title}: {message} {_SEE}"]
+
+
+@allure.title("{param_id}を、閉じていない行の場所を添えて止める")
+@pytest.mark.parametrize(
+    "lines",
+    [
+        (*_COMPLETE, "TEXT='", '@test "later" {', "    run true", "}"),
+        (*_COMPLETE, "    cat <<EOF", '@test "later" {', "    run true", "}"),
+    ],
+    ids=["ファイルの終わりまで単一引用符が閉じないテスト", "heredoc の終わりの行が無いテスト"],
+)
+def test_reports_quote_left_open_at_end_of_file(tmp_path: Path, lines: tuple[str, ...]) -> None:
+    """引用符か heredoc がファイルの終わりまで閉じない `.bats` を、一覧に project を入れた hook の写しに渡すテストです。終了コード 1 で終わり、閉じていない状態が始まった行を標準エラーの 1 行で報告することを確認します。"""
+    with allure.step("一覧に sample を入れた hook の写しと、sample の project のテストを用意する"):
+        hook = _hook_listing(tmp_path, {"sample"})
+        target = _test_file(tmp_path, _source(*lines))
+    with allure.step("hook の写しを動かす"):
+        result = _run(hook, target)
+    with allure.step("終了コードと標準エラーの行を比べる"):
+        assert result.returncode == 1
+        assert result.stderr.splitlines() == [
+            f"error: {target}:14: a quote, $(...), ${{...}} or heredoc is not closed"
+            " by the end of the file; tests after this line are not checked"
+        ]
 
 
 @allure.title("{param_id}のテストのファイルは、step が無くても読まずに通す")
