@@ -10,7 +10,7 @@ import { z } from 'zod'
 import { FAILURE_KINDS } from '@pecot/workflow-core/commands-shared/failure-kind.js'
 
 import { explains } from '../_helpers/explains.js'
-import { step } from '../_helpers/step.js'
+import { givenStep, step, thenStep, whenStep } from '../_helpers/step.js'
 import { pluginRoot, readPluginFile } from './_helpers/documents.js'
 
 const PARALLEL_SPAWN_NOTE = '並列にするため、1 メッセージ内の複数 `Agent` 呼び出しで spawn する'
@@ -117,6 +117,38 @@ describe.each(['w-active', 'w-quick'])('%s の手順', (name) => {
     })
   })
 
+  it('調査と計画ドラフトの間に発見の Step がある', async () => {
+    await explains('`w-active` と `w-quick` の発見とテストファーストの手順のテストです。発見の Step が調査と計画ドラフトの間にあり、`plan-clarify.md` の「発見」へのリンクと合意の決定のカードが書かれていることを確認します。実装の Step に、テストの commit・失敗の確認・パスの確認がこの順に書かれていることも確認します。')
+    const link = '../w-help/references/plan-clarify.md'
+    const skill = await givenStep(`配布する ${name} の SKILL.md がある`, () => ({ text, headings }))
+    const { order, discovery, implementation } = await whenStep('Step の見出しと、発見の Step と実装の Step の本文を読む', () => {
+      const position = skill.headings.findIndex(heading => heading.title.includes('発見'))
+      return {
+        order: {
+          research: titleIndex(skill.headings, '調査'),
+          discovery: position,
+          draft: titleIndex(skill.headings, '計画ドラフト'),
+        },
+        discovery: position === -1 ? '' : sectionBody(skill.text, position),
+        implementation: sectionBody(skill.text, titleIndex(skill.headings, '実装')),
+      }
+    })
+    await thenStep('発見の Step が調査と計画ドラフトの間にあり、合意の決定のカードと plan-clarify.md へのリンクがある', () => {
+      expect(order.discovery).toBe(order.research + 1)
+      expect(order.draft).toBe(order.discovery + 1)
+      expect(discovery).toContain(`](${link}) の「発見」に従って`)
+      expect(discovery).toContain('合意の決定のカード')
+      expect(existsSync(path.join(pluginRoot, 'skills', name, link))).toBe(true)
+    })
+    await thenStep('実装の Step に、テストの commit・失敗の確認・パスの確認がこの順にある', () => {
+      const lines = implementation.split('\n')
+      const stages = ['1. テストの commit と失敗の確認 — ', '2. 実装 — ', '3. パスの確認 — ']
+      const found = stages.map(stage => lines.findIndex(line => line.startsWith(stage)))
+      expect(found.filter(at => at === -1)).toEqual([])
+      expect(found).toEqual(found.toSorted((a, b) => a - b))
+    })
+  })
+
   it('承認をプランモードに頼らず、EnterPlanMode と ExitPlanMode を手順と frontmatter に書かない', async () => {
     await explains('`w-active` と `w-quick` の `SKILL.md` のテストです。プランモードを使えないクライアントでも同じ形で承認を得るため、`EnterPlanMode` と `ExitPlanMode` が含まれないことを確認します。')
     await step('EnterPlanMode と ExitPlanMode が含まれないことを確かめる', () => {
@@ -214,11 +246,11 @@ describe('w-active の手順', () => {
     })
   })
 
-  it('実装の Step は、計画の CUJ を main が cuj-run.md に従って流すと書き、リンク先が実在する', async () => {
-    await explains('`w-active` の実装の Step のテストです。計画の CUJ を `cuj-run.md` に従って実行すると書かれ、リンク先のファイルが存在することを確認します。')
+  it('実装の Step は、CUJ のテストを main が cuj-run.md に従って実行すると書き、リンク先が実在する', async () => {
+    await explains('`w-active` の実装の Step のテストです。計画の Scenarios の CUJ のテストを `cuj-run.md` に従って実行すると書かれ、リンク先のファイルが存在することを確認します。')
     const body = await step('実装の Step の本文を取り出す', () => sectionBody(text, titleIndex(headings, '実装')))
-    await step('実装の Step は、計画の CUJ を main が cuj-run.md に従って流すと書き、リンク先が実在することを確かめる', () => {
-      expect(body).toContain('計画の CUJ を main が [CUJ の流し方](../w-help/references/cuj-run.md) に従って流す。')
+    await step('実装の Step は、CUJ のテストを main が cuj-run.md に従って実行すると書き、リンク先が実在することを確かめる', () => {
+      expect(body).toContain('CUJ のテストは、main が [CUJ の流し方](../w-help/references/cuj-run.md) に従って実行する。')
       expect(existsSync(path.join(pluginRoot, 'skills', 'w-help', 'references', 'cuj-run.md'))).toBe(true)
     })
   })
@@ -438,12 +470,13 @@ describe('w-pr の手順', () => {
     })
   })
 
-  it('Step 5 の CUJ の再実行は、main だけが CUJ の流し方の参照に従って流し直す', async () => {
-    await explains('`w-pr` の Step 5 のテストです。CUJ の再実行は `main` が `cuj-run.md` に従って行い、流し直しを `main` だけが行うと書かれていることを確認します。')
+  it('Step 5 のシナリオのテストの再実行は、main だけが計画の Verification と同じコマンドで実行する', async () => {
+    await explains('`w-pr` の Step 5 のテストです。修正がシナリオのテストの対象に触れるときは、`main` が計画の Verification と同じコマンドでテストを再実行すると書かれていることを確認します。CUJ のテストは `cuj-run.md` に従い、再実行を `main` だけが行うと書かれていることも確認します。')
     const body = await step('Step 5 の本文を取り出す', () => sectionBody(text, numberIndex(headings, 5)))
-    await step('Step 5 の CUJ の再実行は、main だけが CUJ の流し方の参照に従って流し直すことを確かめる', () => {
-      expect(body).toContain('main が [CUJ の流し方](../w-help/references/cuj-run.md) に従って流し直す。')
-      expect(body).toContain('CUJ の流し直しは main だけが実施する。')
+    await step('Step 5 のシナリオのテストの再実行の文を確かめる', () => {
+      expect(body).toContain('main が計画の Verification と同じコマンドでテストを再実行する。')
+      expect(body).toContain('CUJ のテストは [CUJ の流し方](../w-help/references/cuj-run.md) に従って実行する。')
+      expect(body).toContain('テストの再実行は main だけが実施する。')
     })
   })
 

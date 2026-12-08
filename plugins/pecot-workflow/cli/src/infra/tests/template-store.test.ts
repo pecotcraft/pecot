@@ -183,18 +183,19 @@ describe('issue/epic.md の実体（AS-IS / TO-BE / GAP）と検証器の結合'
 })
 
 describe('comment/plan.md の実体の見出しの集合（#1330）', () => {
-  it('plan.md の見出しは 7 つで、先頭のガイドコメントの見出しは含まない', async () => {
-    await explains('コメントのテンプレート `comment/plan.md` から見出しを読み込むテストです。`Plan` と `PECOT-Workflow` の h2 と、`Context`・`Approach`・`Files`・`Notes`・`E2E` の h3 の 7 件が、この順に抽出されることを確認します。')
+  it('plan.md の見出しは 8 つで、先頭のガイドコメントの見出しは含まない', async () => {
+    await explains('コメントのテンプレート `comment/plan.md` から見出しを読み込むテストです。h2 の `Plan`・`PECOT-Workflow` と、h3 の 6 件の見出しを、この順に抽出することを確認します。h3 は `Context`・`Scenarios`・`Approach`・`Files`・`Notes`・`Verification` です。')
     const sections = stepSync('plan.md の見出しを読む', () => readTemplateSections(templateFile('comment', 'plan')))
     stepSync('見出しを比べる', () => {
       expect(sectionNames(sections)).toEqual([
         [2, 'Plan'],
         [3, 'Context'],
+        [3, 'Scenarios'],
         [3, 'Approach'],
         [3, 'Files'],
         [3, 'Notes'],
         [2, 'PECOT-Workflow'],
-        [3, 'E2E'],
+        [3, 'Verification'],
       ])
     })
   })

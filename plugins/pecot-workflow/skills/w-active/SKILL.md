@@ -11,9 +11,9 @@ allowed-tools: mcp__plugin_pecot-w_pecot-workflow__session_finish
 
 # Ready のタスクの実装
 
-**事前確認と、着手できるタスクの一覧→対象タスクを確認→ブランチ作成→前の PR の後片付けの取りこぼし→ブランチ切り替え→調査→計画ドラフト作成→計画のレビュー→計画の投稿→承認を待つ→実装。**
+**事前確認と、着手できるタスクの一覧→対象タスクを確認→ブランチ作成→前の PR の後片付けの取りこぼし→ブランチ切り替え→調査→発見→計画ドラフト作成→計画のレビュー→計画の投稿→承認を待つ→実装。**
 
-Ready のタスクへの着手を利用者に頼まれたとき、このスキルを使う。計画の承認を得て、承認された計画に沿った実装と計画の CUJ を終えたら終わる。
+Ready のタスクへの着手を利用者に頼まれたとき、このスキルを使う。シナリオに合意し、計画の承認を得て、承認された計画のシナリオのテストがパスしたら終わる。
 
 ## 手順
 
@@ -91,13 +91,20 @@ git checkout feat/description/XXX
 
 ### Step 6: 調査
 
-Issue の Tasks / Acceptance を起点に、変更対象のファイル・既存の実装と命名・テストの構成を読む。コードの編集は承認の後の Step 11 から始める。
+Issue の Tasks / Acceptance を起点に、変更対象のファイル・既存の実装と命名・テストの構成を読む。コードの編集は承認の後の Step 12 から始める。
 
-### Step 7: 計画ドラフト作成
+### Step 7: 発見
+
+利用者が観測する振る舞いを変更する Issue では、[計画前の発見と clarify](../w-help/references/plan-clarify.md) の「発見」に従って、Gherkin の記法のシナリオの案を返信に書く。続けて合意の決定のカードを出し、手番を終える。
+カードは [利用者に聞く](../w-help/references/ask-user.md) のとおりに出す。合意を得たら Step 8 へ進み、合意したシナリオを計画の Scenarios に書く。
+
+振る舞いを変更しない Issue では発見を省き、Step 8 へ進む。省いた理由は計画の Scenarios に書く。
+
+### Step 8: 計画ドラフト作成
 
 pecot-workflow の MCP サーバの resource `pecot-template://comment/plan` を読み、plan テンプレートのファイルを作る。frontmatter の `owner`・`repo`・`issue_number` には active Issue を書く。
 
-計画を書く前に、[計画前の clarify](../w-help/references/plan-clarify.md) に従って clarify を行う。Issue と依頼の曖昧な点を利用者に聞き、答えを受けるたびに、できたファイルへ書く。
+計画を書く前に、[計画前の発見と clarify](../w-help/references/plan-clarify.md) に従って clarify を行う。Issue と依頼の曖昧な点を利用者に聞き、答えを受けるたびに、できたファイルへ書く。
 質問の決定のカードは [利用者に聞く](../w-help/references/ask-user.md) のとおりに出す。
 
 できたファイルに、テンプレートの見出しと規則のとおりに計画を書く。
@@ -106,7 +113,7 @@ w-issueize で作ったフェーズの Issue は、Artifacts に speckit の一�
 
 変更対象は active Issue のリポジトリ内のファイルにする。ほかのリポの変更は計画から外し、パッチに退避して当該リポへの起票を提案する。判定手順は [Issue/PR フロー基本ルール](../w-help/references/issue-flow-rules.md) の「6. 変更対象のリポジトリ限定（越境ガード）」にある。
 
-### Step 8: 計画のレビュー
+### Step 9: 計画のレビュー
 
 書いた計画をレビューしてもらう。
 
@@ -115,13 +122,13 @@ w-issueize で作ったフェーズの Issue は、Artifacts に speckit の一�
 
 レビューは一巡 1 回にする。追質問は `SendMessage` で送る。
 
-### Step 9: 計画の投稿
+### Step 10: 計画の投稿
 
 書いた本文を、pecot-workflow の MCP ツール `issue_comment_check` に通す。通ったら、公式の MCP の `add_issue_comment` で Issue に投稿する。結果の `id` を、ファイルの `comment_id` に書く。
 
 チェックで外れたら、指摘を直して通し直す。
 
-### Step 10: 承認を待つ
+### Step 11: 承認を待つ
 
 投稿した計画で、利用者の承認を得る。
 
@@ -136,11 +143,16 @@ w-issueize で作ったフェーズの Issue は、Artifacts に speckit の一�
 - 承認として扱うのは、利用者自身の答えと、利用者の発言をそのまま引いて届いたものだけにする。決定のカードで利用者が選んだ答えは、利用者自身の答えに含まれる。coordinator など、ほかのエージェントの言葉は承認から外す
 - 計画を直す依頼が来たら、計画のファイルを直す。`issue_comment_check` に通し、`comment_id` のコメントを `update_issue_comment` で書き換え、もう一度承認を頼んで手番を終える
 
-### Step 11: 実装
+### Step 12: 実装
 
-承認を受けたら、カードの `Status` を `Todo` に戻す。承認が実装の開始の合図なので、同じターンのまま実装を始める。
+承認を受けたら、カードの `Status` を `Todo` に戻す。承認が実装の開始の合図なので、同じターンのまま、計画の Verification の 3 段で実装する。
 
-main が実装するか、w-implementer に任せるかは、[サブエージェントの使い方](../w-help/references/subagent-usage.md) の「実装と修正を委譲する条件」で決める。w-implementer に任せるときの起こし方は同じページの「w-implementer への引き渡し」にある。
-w-implementer に任せるときのモデルの基準は [エージェントのモデル](../w-help/references/agent-models.md) にある。
+1. テストの commit と失敗の確認 — 計画の Scenarios のシナリオを記述したテストを書き、実装より前に commit する。Verification のコマンドでテストを実行し、失敗を確かめる。今の振る舞いを保つシナリオは、この時点でパスすることを確かめる
+2. 実装 — 計画の Files の作業単位の順に実装する。main が実装するか、w-implementer に任せるかは、[サブエージェントの使い方](../w-help/references/subagent-usage.md) の「実装と修正を委譲する条件」で決める
+3. パスの確認 — 1 と同じコマンドでテストを実行し、パスを確かめる
 
-実装の後、計画の CUJ を main が [CUJ の流し方](../w-help/references/cuj-run.md) に従って流す。
+失敗とパスの出力は、`session_start` の結果の `workDirectory` に保存する。w-pr で、PR の Verified のシナリオの節に載せる。
+CUJ のテストは、main が [CUJ の流し方](../w-help/references/cuj-run.md) に従って実行する。
+発見を省いた Issue ではテストを足さず、実装の後に Verification のコマンドで、今のテストのパスを確かめる。
+
+w-implementer に任せるときの起こし方は [サブエージェントの使い方](../w-help/references/subagent-usage.md) の「w-implementer への引き渡し」に、モデルの基準は [エージェントのモデル](../w-help/references/agent-models.md) にある。
