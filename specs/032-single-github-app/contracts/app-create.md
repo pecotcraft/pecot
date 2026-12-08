@@ -18,6 +18,7 @@ pecot-workflow の MCP サーバのツールです。利用者の端末で実行
    - クライアントが `initialize` で elicitation の URL モードを宣言している
    - `repos` の持ち主がどれも同じ
    - 登録先が組織なら、`GET /user/memberships/orgs/{org}` の `role` が `admin` で、gh のログインに `admin:org` のスコープがある
+   - 登録先が組織なら、`GET /orgs/{org}/actions/variables/PECOT_APP_CLIENT_ID` が 404 で、組織に鍵が無い
 2. 登録先が組織なら、リポごとに組織の鍵を読めるかを決める。`GET /orgs/{org}` の `plan.name` が `free` で、`GET /repos/{owner}/{repo}` の `visibility` が `private` のリポは、リポに登録する
 3. 127.0.0.1 の空いているポートで HTTP サーバを起動する
 4. elicitation の URL モードで、HTTP サーバのページの URL を提示する。`message` に、App の名前と、鍵を登録するリポと登録先を記載する
@@ -48,6 +49,7 @@ pecot-workflow の MCP サーバのツールです。利用者の端末で実行
 | `elicitation-unsupported` | クライアントが URL モードを宣言していない | 何も作成していない。Claude Code のセッションで実行する |
 | `invalid-repos` | `repos` が空か、持ち主が違うリポを含む | 何も作成していない。同じ持ち主のリポを指定して、もう一度実行する |
 | `permission-missing` | 組織の owner でないか、gh のスコープが足りない | 何も作成していない。組織の owner に実行を依頼するか、`gh auth refresh -s admin:org` の後に、もう一度実行する |
+| `already-registered` | 組織に `PECOT_APP_*` が登録済み | 何も作成していない。組織の鍵の値と公開先を上書きしないため止まった。下の「リポジトリの追加」の手順で、公開先にリポを足す |
 | `declined` | 利用者が URL を開くことを拒否した | 何も作成していない。もう一度 `app_create` を実行する |
 | `timeout` | 10 分のうちにリダイレクトが届かなかった | 作成画面で App を作成していれば、その App を削除してから、もう一度実行する |
 | `state-mismatch` | state が一致しない | 交換していない。もう一度実行する |

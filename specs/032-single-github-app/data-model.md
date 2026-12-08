@@ -55,7 +55,7 @@
 
 | 状態 | 条件 | 失敗の扱い |
 |---|---|---|
-| 事前の確認 | URL モードの宣言・`repos` の持ち主・組織の owner の権限と gh のスコープが揃った | 何も作成せずに、`elicitation-unsupported`・`invalid-repos`・`permission-missing` を返す |
+| 事前の確認 | URL モードの宣言・`repos` の持ち主・組織の owner の権限と gh のスコープが揃い、組織に鍵が無い | 何も作成せずに、`elicitation-unsupported`・`invalid-repos`・`permission-missing`・`already-registered` を返す |
 | 登録先の決定 | リポごとに、組織かリポかを決めた | ツールのエラーとして返す |
 | サーバの起動 | 127.0.0.1 の空いているポートで HTTP サーバが起動した | ツールのエラーとして返す |
 | URL の提示 | 利用者が elicitation で URL を開くことに同意した | 利用者が拒否したら、何も作成せずに終了する |
