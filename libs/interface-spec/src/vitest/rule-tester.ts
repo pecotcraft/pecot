@@ -3,12 +3,8 @@ import type { RuleTester } from 'eslint'
 import { describe, it } from 'vitest'
 
 import { explains } from './explains.js'
+import { replay, settledOf } from './outcome.js'
 import { givenStep, thenStep, whenStep } from './step.js'
-
-interface Outcome {
-  readonly failed: boolean
-  readonly error: unknown
-}
 
 function descriptionOf(rule: string, kind: string): string {
   return kind === 'invalid'
@@ -24,25 +20,14 @@ function thenOf(kind: string): string {
   return kind === 'invalid' ? 'ケースに書いたエラーを、種類と位置のとおりに報告する' : 'エラーを 1 つも報告しない'
 }
 
-// RuleTester の渡す関数は、規則でコードを解析し、結果をケースと比較して、違えば例外を投げる。
-// 例外を When の中で受け取り、Then で投げ直して、比較の失敗を Then の step の失敗として残す。
-async function run(body: () => unknown): Promise<Outcome> {
-  try {
-    await body()
-    return { failed: false, error: undefined }
-  }
-  catch (error: unknown) {
-    return { failed: true, error }
-  }
-}
-
-// RuleTester の 1 つのケースを、説明と Given・When・Then の step を付けて動かす。比較の失敗は Then の step の失敗になる。
+// RuleTester の 1 つのケースを、説明と Given・When・Then の step を付けて動かす。
+// RuleTester の本体は、比較が違うと例外を投げる。例外を When で受け取り、Then で投げ直して、Then の step の失敗にする。
 export async function runRuleCase(rule: string, kind: string, title: string, body: () => unknown): Promise<void> {
   await explains(descriptionOf(rule, kind))
   await givenStep(givenOf(rule, kind), () => title)
-  const outcome = await whenStep('規則でコードを解析し、結果をケースと比較する', () => run(body))
+  const outcome = await whenStep('規則でコードを解析し、結果をケースと比較する', () => settledOf(body))
   await thenStep(thenOf(kind), () => {
-    if (outcome.failed) throw outcome.error
+    replay(outcome)
   })
 }
 

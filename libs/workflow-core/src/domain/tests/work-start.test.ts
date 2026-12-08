@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { explains } from '../../../tests/_helpers/explains.js'
-import { stepSync } from '../../../tests/_helpers/step.js'
+import { givenStepSync, thenStepSync, whenStepSync } from '../../../tests/_helpers/step.js'
 
 import '../../../tests/_helpers/hint-commands.js'
 import { formatHinted } from '../command-hint.js'
@@ -28,8 +28,10 @@ describe('decideStart', () => {
 
   it('マージ済みの PR を持つ open の前提で止める場合は、Issue を close するか再実行するよう案内する', async () => {
     await explains('着手の可否を決める関数のテストです。マージ済みの PR を持つ open の前提で止める場合に、Issue を close するか再実行するよう案内する文を表示することを確認します。')
-    stepSync('結果を比べる', () => {
-      expect(blockedText(mergedOpen)).toBe([
+    const prerequisite = givenStepSync('マージ済みの PR を持つ open の前提がある', () => mergedOpen)
+    const text = whenStepSync('着手の可否を決める', () => blockedText(prerequisite))
+    thenStepSync('Issue を close するか再実行するよう案内する文を表示する', () => {
+      expect(text).toBe([
         '#7 is blocked by #3 (not in review: #3 (PR merged, Issue open))',
         '- #3: PR merged, Issue open',
         '#3 has a merged PR: close #3, or retry once it closes',
@@ -40,8 +42,10 @@ describe('decideStart', () => {
 
   it('スタックできない前提でも PR がマージ済みの場合は、マージ済みと表示し、スタックへ切り替える案内を表示しない', async () => {
     await explains('着手の可否を決める関数のテストです。スタックできない前提でも PR がマージ済みの場合に、マージ済みと表示し、スタックへ切り替える案内を表示しないことを確認します。')
-    stepSync('結果を比べる', () => {
-      expect(blockedText({ ...mergedOpen, wait: 'merge', reason: '理由' })).toBe([
+    const prerequisite = givenStepSync('スタックできないが、PR がマージ済みの前提がある', (): Prerequisite => ({ ...mergedOpen, wait: 'merge', reason: '理由' }))
+    const text = whenStepSync('着手の可否を決める', () => blockedText(prerequisite))
+    thenStepSync('マージ済みと表示し、スタックへ切り替える案内を表示しない', () => {
+      expect(text).toBe([
         '#7 is blocked by #3 (not in review: #3 (PR merged, Issue open))',
         '- #3: PR merged, Issue open',
         '#3 has a merged PR: close #3, or retry once it closes',
@@ -52,9 +56,10 @@ describe('decideStart', () => {
 
   it('マージ済みの PR を持つ前提でも列が Pending の場合は、in Pending と表示し、マージ済みの案内の行を表示しない', async () => {
     await explains('着手の可否を決める関数のテストです。マージ済みの PR を持つ前提でも列が `Pending` の場合に、`in Pending` と表示し、マージ済みの案内の行を表示しないことを確認します。')
-    const pending: Prerequisite = stepSync('保留の前提を用意する', () => ({ ...mergedOpen, issue: { ...mergedOpen.issue, column: 'Pending' } }))
-    stepSync('結果を比べる', () => {
-      expect(blockedText(pending)).toBe([
+    const pending = givenStepSync('マージ済みの PR を持ち、列が Pending の前提がある', (): Prerequisite => ({ ...mergedOpen, issue: { ...mergedOpen.issue, column: 'Pending' } }))
+    const text = whenStepSync('着手の可否を決める', () => blockedText(pending))
+    thenStepSync('in Pending と表示し、マージ済みの案内の行を表示しない', () => {
+      expect(text).toBe([
         '#7 is blocked by #3 (not in review: #3 (in Pending))',
         '- #3: in Pending',
         unblockHint,

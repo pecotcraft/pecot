@@ -436,6 +436,7 @@ it('Ready の Issue が 2 件あると、番号の順に並べて返す', async 
 | bats | `.githooks/scripts/test_report/bats/pecot-bats/load.bash` の `given_step`・`when_step`・`then_step` | `given_step "…"`。呼び出した所から、次の目印かテストの終わりまでを 1 つの step にする |
 
 - 補助には、目印を含めない名前を渡す。補助が目印を付与する
+- 例外を確かめる vitest のテストは、When で `outcomeOf`・`settledOf` を使い、結果か例外を値として受ける。Then で `replay`・`replayAsync` に渡し、例外を投げ直して今の matcher で確かめる。補助は `libs/interface-spec/src/vitest/outcome.ts` にある
 - pytest の補助の置き場は、githooks では `.githooks/tests/run.sh` が環境変数 `PYTHONPATH` に加える
 - interface-spec の docs では、`libs/interface-spec/docs/pyproject.toml` が pytest の `pythonpath` に加える
 - bats の補助は、nx のレーンの中でだけ fd 3 に `# pecot-step: <開始の時刻（ミリ秒）> Given: <名前>` の行を書く
@@ -454,8 +455,9 @@ it('Ready の Issue が 2 件あると、番号の順に並べて返す', async 
 - 本体が同じファイルの関数を呼び出すだけのテスト（表を回すテストの共通の関数など）は、その関数の中の補助の呼び出しを数える
 - 関数を同じファイルの中で読めないときは、その関数の名前を表示して止める
 - step gate は、passed のテストのいちばん外の step の名前を見る。落ちたテストと skip は見ない
-- 規則は、テストを書き直した project から有効にする。いまは text-rules・ja-writing・interface-spec・pecot-actions・nx-release で有効にしている
-- 「lint が止めるもの」の節の 11 個の eslint の設定のうち、この 5 つの project の設定が `scenarioStepsConfig` を読み込む。pytest の hook の一覧は interface-spec だけを持つ
+- 規則は、テストを書き直した project から有効にする。いまは text-rules・ja-writing・workflow-core・interface-spec・pecot-actions・nx-release で有効にしている
+- 「lint が止めるもの」の節の 11 個の eslint の設定のうち、この 6 つの project の設定が `scenarioStepsConfig` を読み込む。pytest の hook の一覧は interface-spec だけを持つ
+- ほかの project は、テストを書き直した後に、eslint の設定と `SCENARIO_PROJECTS` に加える
 
 | 起きること | 出る文言 |
 |---|---|

@@ -70,10 +70,10 @@
 
 **Independent Test**: [quickstart.md](quickstart.md) の「2. 既存のテストの書き直し」で、書き直しの前と後の JUnit の結果（テストの数・題・合否）が一致し、検査を有効にした lint が通る
 
-- [ ] T018 [US1] `libs/workflow-core` の `test-unit` を実行し、書き直しの前の JUnit の結果を `.pecot/work/<Issue番号>/before/` に保存する
-- [ ] T019 [US1] `libs/workflow-core/src/` と `libs/workflow-core/tests/` のテストを、ディレクトリごとに書き直す。題と `explains` は変えない
-- [ ] T020 [US1] `libs/workflow-core/eslint.config.js` で `test-scenario/steps` を有効にし、`step-gate.mjs` の対象の一覧に workflow-core を追加する
-- [ ] T021 [US1] 書き直しの後の JUnit の結果を前と比較し、差が 0 件であることとカバレッジの値を PR の Verified に記載する
+- [x] T018 [US1] `libs/workflow-core` の `test-unit` を実行し、書き直しの前の JUnit の結果を `.pecot/work/<Issue番号>/before/` に保存する
+- [x] T019 [US1] `libs/workflow-core/src/` と `libs/workflow-core/tests/` のテストを、ディレクトリごとに書き直す。題と `explains` は変えない
+- [x] T020 [US1] `libs/workflow-core/eslint.config.js` で `test-scenario/steps` を有効にし、`step-gate.mjs` の対象の一覧に workflow-core を追加する
+- [x] T021 [US1] 書き直しの後の JUnit の結果を前と比較し、差が 0 件であることとカバレッジの値を PR の Verified に記載する
 
 ---
 
