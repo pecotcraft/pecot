@@ -16,7 +16,7 @@ github-ops とボードの同期の雛形は、鍵 `PECOT_APP_CLIENT_ID`・`PECO
 
 **Language/Version**: TypeScript（Node.js 24）。pecot-workflow の `cli/` と `actions/` の既存の構成に従う
 
-**Primary Dependencies**: `@modelcontextprotocol/sdk`（MCP のサーバと elicitation）、Node の `node:http`（localhost の HTTP サーバー）、gh（利用者の端末で secret と variable を登録する）。新しい npm の依存は追加しない
+**Primary Dependencies**: `@modelcontextprotocol/server`（MCP のサーバと elicitation。pecot-workflow が使っている版）、Node の `node:http`（localhost の HTTP サーバー）、gh（利用者の端末で secret と variable を登録する）。新しい npm の依存は追加しない
 
 **Storage**: なし。秘密鍵はツールのプロセスのメモリだけで扱い、ファイルに保存しない
 
@@ -30,7 +30,7 @@ github-ops とボードの同期の雛形は、鍵 `PECOT_APP_CLIENT_ID`・`PECO
 
 **Constraints**: 一時コードの有効期限は 1 時間。ツールの待ち時間の上限は 10 分。秘密鍵をモデルとの会話・ログ・ファイルに含めない
 
-**Scale/Scope**: 変更する nx project は pecot-workflow・pecot-actions の 2 つ。新しい nx project は追加しない
+**Scale/Scope**: 変更する nx project は pecot-workflow・pecot-actions・workflow-core の 3 つ。新しい nx project は追加しない
 
 ## Constitution Check
 
@@ -38,10 +38,10 @@ github-ops とボードの同期の雛形は、鍵 `PECOT_APP_CLIENT_ID`・`PECO
 
 | 原則 | 判定 | 理由 |
 |---|---|---|
-| I. ライブラリ優先 | 合格 | `app_create` の処理は `cli/src/` のドメインのモジュールに記述し、MCP のツールの定義には、そのモジュールの呼び出しだけを記述する |
+| I. ライブラリ優先 | 合格 | manifest の組み立てと権限の比較は `libs/workflow-core/src/domain/` のモジュールに記述し、MCP のツールの定義には、そのモジュールの呼び出しだけを記述する |
 | II. テキストのインタフェース | 合格 | MCP のツールで公開し、CLI のコマンドを追加しない。clarify の「端末の CLI」は、端末で実行する MCP のツールとして実装する（research の R1） |
 | III. テストファースト | 合格 | フェーズごとに、テストを先に作成し、失敗を確かめてから実装する。定義書の項目と `verifies` を記載する |
-| IV. 標準準拠 | 条件付きで合格 | URL の提示に MCP の elicitation の URL モードを使う（R2）。App の作成は GitHub の manifest の流れに従う（R3）。Claude Code が URL モードに対応していない場合は、代わりの方法を特別採用として利用者に提示する |
+| IV. 標準準拠 | 合格 | URL の提示に MCP の elicitation の URL モードを使う。Claude Code の対応は 2026-12-08 に確かめた（R2）。App の作成は GitHub の manifest の流れに従う（R3） |
 | V. 品質の自動チェック | 合格 | 既存の lint・knip・型の検査の対象に含まれる |
 | VI. 層の分離 | 合格 | localhost の HTTP サーバーと gh の実行はインフラ層、manifest と権限の比較はドメイン層に記述する |
 | VII. シンプルさ | 合格 | 新しい nx project を追加しない |
@@ -70,8 +70,7 @@ plugins/pecot-workflow/
 ├── cli/
 │   ├── src/
 │   │   ├── commands/            # app_create の MCP のツールの定義、workflow_doctor の報告の追加
-│   │   ├── domain/              # manifest の組み立て、state の照合、権限の比較
-│   │   └── infra/               # localhost の HTTP サーバー、conversions の呼び出し、gh の実行
+│   │   └── infra/               # localhost の HTTP サーバー、state の照合、conversions の呼び出し、gh の実行
 │   ├── templates/
 │   │   ├── app/manifest.json    # 配布する manifest（新規）
 │   │   └── workflow/            # actions/templates の写し
@@ -81,6 +80,10 @@ plugins/pecot-workflow/
     ├── w-onboarding/SKILL.md
     └── w-help/references/       # auth-config.md・board-sync-workflow.md・github-ops.md など
 
+libs/workflow-core/src/domain/
+├── app-manifest.ts              # manifest の組み立て、権限の比較（新規）
+└── workflow-template.ts         # 雛形の要る設定を PECOT_APP_* に変更
+
 actions/
 ├── templates/                   # pecot-github-ops.yml・pecot-board-sync.yml・pecot-review.yml・pecot-handoff.yml
 └── src/commands/github-ops.ts   # workflow-doctor の操作がインストールの権限を返す
@@ -88,20 +91,23 @@ actions/
 .claude/rules/github-apps.md     # 配布するもの・決まりの 1 番・このリポ・試験環境の表
 ```
 
-**Structure Decision**: pecot-workflow の `cli/` と `actions/` の既存の構成に追加します。manifest はそれを読む `app_create` と `workflow_doctor` がある pecot-workflow に含め、雛形の写しと同じ `cli/templates/` の下に配置します。
+**Structure Decision**: pecot-workflow の `cli/`・`libs/workflow-core`・`actions/` の既存の構成に追加します。ドメインの処理は、既存の雛形の処理と同じ `libs/workflow-core/src/domain/` に記述します。manifest はそれを読む `app_create` と `workflow_doctor` がある pecot-workflow に含め、雛形の写しと同じ `cli/templates/` の下に配置します。
 
 ## 実装の順序
 
 | 順 | 内容 | 主な FR |
 |---|---|---|
-| 1 | 実物での確認。Claude Code の elicitation の URL モードへの対応、ツールの打ち切りまでの時間、`redirect_url` に localhost を指定できること、conversions の応答の項目 | FR-003・FR-005 |
-| 2 | manifest と雛形。manifest を作成し、4 つの雛形を `PECOT_APP_*` に変更する。manifest と雛形の権限の一致をテストする | FR-001・FR-002・FR-007〜FR-009 |
-| 3 | `app_create` | FR-003〜FR-006 |
-| 4 | `workflow_doctor` と github-ops の `workflow-doctor` の操作 | FR-010・FR-011 |
-| 5 | 文書。w-onboarding・w-help・`.claude/rules/github-apps.md`・公開サイトの参照 | FR-012〜FR-014・FR-016 |
-| 6 | このリポと検証用のリポの移行と、CUJ | FR-015、SC-001〜SC-006 |
+| 1 | manifest と、manifest と雛形の権限の一致のテスト | FR-001・FR-002 |
+| 2 | `app_create` | FR-003〜FR-006 |
+| 3 | このリポと検証用のリポに、`app_create` で新しい App と鍵を用意する | FR-015 |
+| 4 | 4 つの雛形を `PECOT_APP_*` に変更する | FR-007〜FR-009 |
+| 5 | `workflow_doctor` と github-ops の `workflow-doctor` の操作 | FR-010・FR-011 |
+| 6 | 文書。w-onboarding・w-help・`.claude/rules/github-apps.md`・公開サイトの参照 | FR-012〜FR-014・FR-016 |
+| 7 | 前の形の App と鍵の削除と、CUJ | FR-015、SC-001〜SC-006 |
 
-順 2 の雛形の変更は前の形の鍵を読まなくなる破壊的変更です。`pecot-actions` と `pecot-workflow` の major のバージョンを更新します。
+Claude Code の elicitation の URL モードへの対応・ツールの打ち切りまでの時間・conversions の応答の項目は、2026-12-08 に確かめた（research の R2・R3）。
+
+順 4 の雛形の変更は前の形の鍵を読まなくなる破壊的変更です。`pecot-actions` と `pecot-workflow` の major のバージョンを更新します。
 
 ## CUJ
 

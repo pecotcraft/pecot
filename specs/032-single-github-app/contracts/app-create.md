@@ -15,15 +15,15 @@ pecot-workflow の MCP サーバのツールです。利用者の端末で実行
 
 1. 127.0.0.1 の空いているポートで HTTP サーバーを起動する
 2. elicitation の URL モードで、HTTP サーバーのページの URL を提示する
-3. HTTP サーバーのページが manifest と state を作成画面へ POST する
-4. `/callback` で一時コードと state を受け取り、state を照合する
+3. HTTP サーバーのページが、manifest を作成画面へ POST する。state は送信先の URL のクエリに指定する
+4. `/callback` で一時コードと state を受け取り、`notifications/elicitation/complete` を送ってから、state を照合する
 5. `POST /app-manifests/{code}/conversions` で交換する
 6. `repos` のリポごとに、`gh variable set PECOT_APP_CLIENT_ID` と `gh secret set PECOT_APP_PRIVATE_KEY` を実行する。秘密鍵は標準入力で入力する
 7. HTTP サーバーを停止し、結果を返す
 
 ## 結果
 
-秘密鍵と webhook の secret は結果に含めません。
+秘密鍵・client secret・webhook の secret は結果に含めません。
 
 | 項目 | 説明 |
 |---|---|

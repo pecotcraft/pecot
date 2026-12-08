@@ -12,11 +12,17 @@ spec の FR の実装の方式を決めるための調査の結果です。出�
 
 ## R2. 作成画面の URL を利用者に提示する方法
 
-- **Decision**: MCP の elicitation の URL モード（`elicitation/create` の `mode: "url"`）で、ツールの処理の途中に、localhost のページの URL を利用者に提示する。Claude Code が URL モードに対応していることは、tasks の最初のフェーズで確かめる
+- **Decision**: MCP の elicitation の URL モード（`elicitation/create` の `mode: "url"`）で、ツールの処理の途中に、localhost のページの URL を利用者に提示する
 - **Rationale**: MCP の仕様（2025-11-25 から）は、資格情報を扱う操作を URL モードで扱うよう定めている（「Servers MUST use URL mode for interactions involving such sensitive information」）。URL モードでは、URL のほかのデータがクライアントに渡らない。秘密鍵をモデルとの会話に通さないという clarify の判断と一致する
-- ツールは、利用者が作成画面で App を作成し、localhost にリダイレクトされるまで待つ。待つ時間の上限は、一時コードの有効期限より短い 10 分にする。Claude Code がツールの呼び出しを打ち切るまでの時間も、最初のフェーズで確かめる
+- ツールは、利用者が作成画面で App を作成し、localhost にリダイレクトされるまで待つ。待つ時間の上限は、一時コードの有効期限より短い 10 分にする
+- 2026-12-08 に、Claude Code v2.1.339 と最小の MCP サーバ（`--plugin-dir` で読み込んだプラグインの stdio サーバ）で、次のとおり確かめた
+  - Claude Code は、`initialize` で `elicitation: {form: {}, url: {}}` を宣言した。公式の文書（`https://code.claude.com/docs/en/mcp.md` の「Elicitation modes Claude Code declares」）は、v2.1.287 以降の stdio サーバへの宣言として記載している
+  - URL モードの要求で、Claude Code は URL と `message` の文を表示し、Accept と Decline を選ばせた。Accept の後は「Waiting for the server to confirm completion」を表示し、サーバの `notifications/elicitation/complete` を受信してダイアログを閉じた。`app_create` は、`/callback` を受け取ったときにこの通知を送る
+  - ツールの呼び出しの打ち切りは、環境変数 `MCP_TOOL_TIMEOUT` で決まる。既定は約 28 時間で、クラウドの環境は 60 秒に設定している。60 秒の環境では、150 秒待つツールが 60 秒で打ち切られた。サーバの設定の `timeout`（ミリ秒）は環境変数より優先され、`900000` を指定すると 92 秒待つツールが成功した。pecot-workflow の `.mcp.json` の pecot-workflow のサーバに `timeout: 900000` を指定する
+  - stdio のサーバの無応答の打ち切り（既定 30 分）と、2 分を過ぎた呼び出しのバックグラウンドへの移動は、10 分の待機の間には発生しない。公式の文書は、elicitation のダイアログを開いている間はバックグラウンドへ移動しないと記載している
+  - URL の長さの上限は約 8,000 字で、localhost のページの URL はこれより短い
 - **Alternatives considered**:
-  - ツールの結果のテキストで URL を返し、別のツールの呼び出しで完了を待つ: 仕様に URL モードがあるので、同じ役割の独自の手順を追加することになる（原則 IV）。Claude Code が URL モードに対応していないことを確かめた場合だけ、この方法を利用者に特別採用として提示する
+  - ツールの結果のテキストで URL を返し、別のツールの呼び出しで完了を待つ: 仕様に URL モードがあり、Claude Code も対応しているので、同じ役割の独自の手順を追加することになる（原則 IV）
   - form モードで一時コードを入力させる: 仕様は資格情報を form モードで扱うことを禁じている。利用者が値をコピーすることにもなる
 
 ## R3. manifest の流れ
@@ -24,9 +30,9 @@ spec の FR の実装の方式を決めるための調査の結果です。出�
 GitHub Docs「Registering a GitHub App from a manifest」の手順に従います。
 
 - 作成画面を開く方法は、`manifest` パラメタを `https://github.com/organizations/<組織>/settings/apps/new`（個人のアカウントは `https://github.com/settings/apps/new`）へ POST するフォームにする。GET のリンクでは開けないので、localhost のページがフォームを自動で送信する
-- `state` パラメタに乱数を指定する。リダイレクトで戻った値が一致しない場合は、交換しない
-- `redirect_url` は `http://127.0.0.1:<空いているポート>/callback` にする。Probot のセットアップも localhost で同じ流れを実行している
-- 一時コードは 1 時間以内に `POST /app-manifests/{code}/conversions` で交換する。応答には App の ID・`pem`（秘密鍵）・`webhook_secret` などが含まれる。Client ID が応答に含まれることは、tasks の最初のフェーズで実物で確かめる
+- `state` パラメタに乱数を指定する。GitHub Docs の例のとおり、`state` はフォームの送信先の URL のクエリ（`.../settings/apps/new?state=<乱数>`）に指定する。リダイレクトで戻った値が一致しない場合は、交換しない
+- `redirect_url` は `http://127.0.0.1:<空いているポート>/callback` にする。Probot のセットアップも、`http://localhost:3000` で同じ流れを実行している（Probot の docs/development.md）。実物の作成画面でのリダイレクトは、`app_create` で検証用の App を作成するとき（tasks の T015）に確かめる。このスレッドからは利用者のブラウザを操作できなかったため
+- 一時コードは 1 時間以内に `POST /app-manifests/{code}/conversions` で交換する。応答には App の ID・`slug`・`client_id`・`client_secret`・`webhook_secret`・`pem`（秘密鍵）が含まれる。REST API の文書は `client_id` を必須の項目としている。`client_secret`・`webhook_secret`・`pem` は結果に含めない
 - manifest に `hook_attributes` を記載せず、webhook を使わない（FR-002）。`public` は `false` にする
 
 ## R4. 登録
