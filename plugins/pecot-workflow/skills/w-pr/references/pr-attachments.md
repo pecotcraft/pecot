@@ -8,7 +8,7 @@ w-pr の Step 3 で、PR の本文に収まらないログと、結果のスク�
 
 1. ログを `<details>` で包んだファイルを作成する。1 件のコメントも 65,536 文字までなので、超えるならファイルを分割する
 2. ファイルごとに、pecot-workflow の MCP ツール `issue_comment_check` に `method: add` で通す。通ったら、公式の MCP の `add_issue_comment` で PR に投稿する。`issue_number` は PR の番号にする。結果のコメントの URL を控える
-3. Verified の CUJ の節に、控えたコメントへのリンクを足す。PR の本文の書き換えは「GitHub に公式の MCP と github-ops で書く」の「PR の作成と更新」に従う
+3. Verified のシナリオの節に、控えたコメントへのリンクを足す。PR の本文の書き換えは「GitHub に公式の MCP と github-ops で書く」の「PR の作成と更新」に従う
 
 ## スクリーンショット
 

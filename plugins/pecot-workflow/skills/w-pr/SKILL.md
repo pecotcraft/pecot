@@ -48,7 +48,7 @@ pecot-workflow の MCP ツール `session_show` で、作業中の Issue と、�
 1. pecot-workflow の MCP サーバの resource `pecot-template://pr/create` を読み、`.pecot/tmp/output/` にテンプレートの写しを作成する
 2. できたファイルを編集する
    - 冒頭の <!-- 読者: / 書き方: / フィールド: --> ガイドコメントに従って YAML フロントマターと本文を記述する
-   - Verified の evidence は [CUJ の流し方](../w-help/references/cuj-run.md) の「evidence の残し方」に従って載せる
+   - Verified には、シナリオのテストの失敗とパスの出力を、シナリオごとの節に載せる。載せ方は [CUJ の流し方](../w-help/references/cuj-run.md) の「evidence の残し方」に従う
    - 本文に収まらないログと、結果のスクリーンショットは、[PR に添付するログとスクリーンショット](references/pr-attachments.md) のとおりにする。ログと画像は、PR を作成した後に載せる。
      Markdown の描画と画像の添付で起動する github-ops の操作は、[github-ops で書く](../w-help/references/github-ops.md) のとおりに起動し、結果を読む
 3. [GitHub に公式の MCP と github-ops で書く](../w-help/references/github-write.md) の「PR の作成と更新」に従い、`pr_check` に通してから `create_pull_request` で作成する。別のブランチの上にスタックしたブランチではスタックに登録し、カードを `In Review` へ移動する。
@@ -162,10 +162,10 @@ CI が成功したら、PR に付いたレビューの指摘に対応する。�
 
 採用した指摘はこの PR の中で直しきる。
 
-#### CUJ 再実行
+#### シナリオのテストの再実行
 
-計画の CUJ（実装の後に実行したもの）が、修正したファイルを読むなら、main が [CUJ の流し方](../w-help/references/cuj-run.md) に従って流し直す。CUJ の流し直しは main だけが実施する。結果が不合格なら修正に戻る。
-CUJ を再実行した結果で、Verified を書き直す。コメントに分割したログは [PR に添付するログとスクリーンショット](references/pr-attachments.md) の「ログ」の手順で新しいコメントに載せ、Verified のリンクを差し替える。
+修正が、計画の Scenarios のシナリオのテストの対象に触れるなら、main が計画の Verification と同じコマンドでテストを再実行する。CUJ のテストは [CUJ の流し方](../w-help/references/cuj-run.md) に従って実行する。テストの再実行は main だけが実施する。結果が失敗なら修正に戻る。
+再実行した結果で、Verified のパスの記録を書き直す。コメントに分割したログは [PR に添付するログとスクリーンショット](references/pr-attachments.md) の「ログ」の手順で新しいコメントに載せ、Verified のリンクを差し替える。
 
 #### スレッドを一括 resolve
 
