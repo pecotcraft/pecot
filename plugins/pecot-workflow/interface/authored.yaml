@@ -12,14 +12,6 @@ environment:
     effect: 'MCP のサーバが起動時に読み、値があるかどうかだけを見ます。あれば、GitHub Copilot CLI がサーバを起動したとみなし、セッションのディレクトリを決めるのに `CLAUDE_PROJECT_DIR` を使いません。空の値は無視します。'
   - name: COPILOT_SESSION_CWD
     effect: 'MCP のサーバが起動時に読みます。サーバがプラグインのディレクトリ（`CLAUDE_PLUGIN_ROOT`）の中で起動されたときに、起動時に 1 回だけこのディレクトリへ移り、セッションのディレクトリとして扱います。`CLAUDE_PROJECT_DIR` より先に使います。値が既にあるディレクトリでないと、`directory` に絶対パスを渡さない呼び出しは、`kind` が `session-directory-unresolved` の失敗を返します。`detail` には、変数の名前と値が出ます。この変数が無い 1.0.106 より古い GitHub Copilot CLI でも、同じ呼び出しは同じ `kind` の失敗を返します。`detail` は、アップグレードか `directory` を渡すことを求めます。空の値は無視します。'
-  - name: CLAUDE_PLUGIN_DATA
-    effect: '絶対パスのときに、データディレクトリになります。`PLUGIN_DATA`・`XDG_DATA_HOME`・`HOME` より先に使う、最初の候補です。場所を調べるだけでは、ディレクトリを作りません。'
-  - name: PLUGIN_DATA
-    effect: '絶対パスで、`CLAUDE_PLUGIN_DATA` が無いか使えないときに、データディレクトリになります。`XDG_DATA_HOME` と `HOME` より先に使います。'
-  - name: XDG_DATA_HOME
-    effect: '絶対パスで、`CLAUDE_PLUGIN_DATA` と `PLUGIN_DATA` のどちらも使えないときに、`<値>/pecot/pecot-workflow` がデータディレクトリになります。`HOME` より先に使います。'
-  - name: HOME
-    effect: 'データディレクトリの最後の候補です。絶対パスで、ほかの変数がどれも使えないときに、`<値>/.local/share/pecot/pecot-workflow` がデータディレクトリになります。どの変数も使えないときは、データディレクトリを決められません。'
 entries:
   PW-BOARD-CHECK:
     summary: '公式の MCP の `projects_write`（`update_project_item`）に渡す値を、書く前に pecot の決まりに照らします。GitHub を読み書きしません。'
