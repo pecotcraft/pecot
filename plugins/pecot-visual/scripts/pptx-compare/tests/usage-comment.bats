@@ -13,10 +13,13 @@ header_of() {
 
 # $1=スクリプト名 $2...=必要な見出し（`# ` 付き）
 assert_headings() {
+    given_step "スクリプトの先頭に、使い方のコメントブロックがある"
     local name="$1"
     shift
     local header heading
+    when_step "先頭のコメントブロックを取り出す"
     header="$(header_of "$name")"
+    then_step "コメントブロックがあり、必要な見出しがすべて含まれる"
     [ -n "$header" ] || fail "$name の先頭に、/** で始まるコメントブロックが無い"
     for heading in "$@"; do
         run grep -F -- "$heading" <<< "$header"

@@ -37,7 +37,10 @@ run_guard() {
 
 @test "PECOTV_PM_GUARD_BEHAVIOR が未設定なら、静的確認と挙動確認の両方をして成功する" {
     explains "\`PECOTV_PM_GUARD_BEHAVIOR\` を設定せずに \`check-pm-guard.sh\` を起動するテストです。終了コード 0 で、静的確認と挙動確認の両方の見出しが出力されることを確認します。"
+    given_step "npm・yarn・pnpm を含まない PATH があり、PECOTV_PM_GUARD_BEHAVIOR を設定していない"
+    when_step "check-pm-guard.sh を起動する"
     run_guard ""
+    then_step "終了コード 0 で、静的確認と挙動確認の見出しを出力する"
     assert_success
     assert_output --partial "$STATIC_HEADING"
     assert_output --partial "$BEHAVIOR_HEADING"
@@ -45,7 +48,10 @@ run_guard() {
 
 @test "PECOTV_PM_GUARD_BEHAVIOR が 1 なら、未設定と同じく両方の確認をして成功する" {
     explains "\`PECOTV_PM_GUARD_BEHAVIOR=1\` で \`check-pm-guard.sh\` を起動するテストです。未設定の場合と同じく、終了コード 0 で両方の見出しが出力されることを確認します。"
+    given_step "npm・yarn・pnpm を含まない PATH があり、PECOTV_PM_GUARD_BEHAVIOR に 1 を設定している"
+    when_step "check-pm-guard.sh を起動する"
     run_guard 1
+    then_step "終了コード 0 で、静的確認と挙動確認の見出しを出力する"
     assert_success
     assert_output --partial "$STATIC_HEADING"
     assert_output --partial "$BEHAVIOR_HEADING"
@@ -53,7 +59,10 @@ run_guard() {
 
 @test "PECOTV_PM_GUARD_BEHAVIOR が 0 なら、静的確認だけをして挙動確認を飛ばした理由をログに出す" {
     explains "\`PECOTV_PM_GUARD_BEHAVIOR=0\` で \`check-pm-guard.sh\` を起動するテストです。終了コード 0 で静的確認の見出しだけが出力され、挙動確認を省いた理由がログに表示されることを確認します。"
+    given_step "npm・yarn・pnpm を含まない PATH があり、PECOTV_PM_GUARD_BEHAVIOR に 0 を設定している"
+    when_step "check-pm-guard.sh を起動する"
     run_guard 0
+    then_step "終了コード 0 で、静的確認の見出しだけを出力し、挙動確認を飛ばした理由を出す"
     assert_success
     assert_output --partial "$STATIC_HEADING"
     refute_output --partial "$BEHAVIOR_HEADING"

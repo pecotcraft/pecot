@@ -688,7 +688,10 @@ run_publish_chain() {
 
 @test "監査記録が無いと、dry-run でも配布ツリーを構築せずに止まる" {
     explains "監査記録が存在しない状態で \`--dry-run\` を実行するテストです。終了コード 1 で記録が無い理由を表示し、配布ツリーを構築しないことを確認します。"
+    given_step "監査記録を置いていない"
+    when_step "dry-run を実行する"
     run_attached bash "$PUBLISH" --dry-run --skip-build --out-dir="$T/dist-norecord"
+    then_step "終了コード 1 で記録が無いと示し、配布ツリーを構築しない"
     assert_failure 1
     assert_output --partial "監査記録がありません"
     [ ! -d "$T/dist-norecord" ] || fail "記録が無いのに配布ツリーを構築した"
@@ -696,7 +699,10 @@ run_publish_chain() {
 
 @test "監査スキップの記録では、dry-run が突合を省略して配布ツリーの指紋を出力する" {
     explains "監査スキップの記録で \`--dry-run\` を実行するテストです。突合を省略して正常終了し、生成した shrinkwrap と同じ 64 桁の指紋を出力することを確認します。"
+    given_step "監査スキップの記録で実行した dry-run の記録がある"
+    when_step "dry-run の記録を読む"
     run read_output "$SF/dryrun-skipped.log"
+    then_step "突合を省略したと示し、配布ツリーの shrinkwrap と同じ 64 桁の指紋を出力している"
     assert_success
     assert_output --partial "突合を省略"
     assert_regex "$DIST_FP" '^[0-9a-f]{64}$'
@@ -706,6 +712,9 @@ run_publish_chain() {
 
 @test "監査記録の指紋が一致すると、dry-run が突合を通り、同じ指紋の配布ツリーを構築する" {
     explains "監査スキップの dry-run が出力した指紋で監査記録を作り、\`--dry-run\` をもう一度実行するテストです。記録が由来の印を持ち、同じ指紋で監査記録との一致を出力することを確認します。"
+    given_step "指紋の一致する監査記録で実行した dry-run の記録がある"
+    when_step "dry-run の記録を読む"
+    then_step "記録が由来の印を持ち、同じ指紋で監査記録との一致を出力している"
     # teardown_file の陽性側。印が載らなくなると teardown_file の確かめが常に通るので、ここで固定する。
     attach_file "$SF/record-dryrun.json"
     assert_equal "$(record_registry "$SF/record-dryrun.json")" "$TEST_REGISTRY"
@@ -717,8 +726,11 @@ run_publish_chain() {
 
 @test "high の残る監査記録でも、dry-run は件数を警告して正常終了する" {
     explains "\`high\` の脆弱性が残る監査記録で \`--dry-run\` を実行するテストです。件数を含む警告を表示して正常終了することを確認します。"
+    given_step "high の脆弱性を 2 件残した監査記録を用意する"
     write_audit_record "$DIST_FP" "$REPO_HEAD" 0 2
+    when_step "dry-run を実行する"
     run_attached bash "$PUBLISH" --dry-run --skip-build --out-dir="$T/dist-dev-high"
+    then_step "件数を含む警告を表示して正常終了し、gh を呼ばない"
     assert_success
     assert_output --partial "WARNING: 監査記録に high 以上の脆弱性が残っています (2 件)"
     read_gh_log
@@ -727,8 +739,11 @@ run_publish_chain() {
 
 @test "dry-run は gh を呼ばず、実行予定の gh コマンドと tgz の中身を表示する" {
     explains "\`--dry-run\` が表示する内容のテストです。\`gh\` を呼ばずに予定の \`gh\` コマンドと tgz の中身を表示し、中身にソースマップと証明書が無いことを確認します。"
+    given_step "dry-run の記録がある"
     local log="$SF/dryrun.log"
+    when_step "dry-run の記録を読む"
     read_gh_log "$SF/gh-calls-dryrun.txt"
+    then_step "gh を呼ばず、予定の gh コマンドと tgz の中身を表示し、ソースマップと証明書を含めない"
     assert_equal "$gh_count" 0
     # dry-run の表示は、タグの版が nx の上げる前の値であることを添える。
     run read_output "$log"
@@ -750,6 +765,7 @@ run_publish_chain() {
 
 @test "build を伴う dry-run は、install・text-rules・cli・eslint プラグインの順に pnpm を呼ぶ" {
     explains "偽の \`pnpm\` を置いて、build を伴う \`--dry-run\` を実行するテストです。\`install\`・text-rules・cli・eslint プラグインの順に呼び、本体ツリーの dist に触れないことを確認します。"
+    given_step "偽の pnpm と、build の前後で dist を調べる仕組みがあり、監査記録がある"
     local pkg PNPM_CALLS="$T/pnpm-calls.txt" ESLINT_TREE="$T/eslint-tree" ESLINT_BACKUP="$T/eslint-dist-backup" ESLINT_DIST_AT_BUILD="$T/eslint-dist-at-build.txt"
     local calls="$PNPM_CALLS" tree="$ESLINT_TREE" backup="$ESLINT_BACKUP" at_build="$ESLINT_DIST_AT_BUILD"
     local source_before text_rules_line cli_line
@@ -782,10 +798,12 @@ exit 0
 FAKE_PNPM
     chmod +x "$T/bin/pnpm"
     : > "$calls"
+    when_step "build を伴う dry-run を実行する"
     run_attached env PECOTV_ESLINT_PLUGINS_DIR="$tree" PNPM_CALLS="$calls" \
         ESLINT_TREE="$tree" ESLINT_BACKUP="$backup" ESLINT_DIST_AT_BUILD="$at_build" \
         ESLINT_PKGS="$ESLINT_PKGS" PATH="$T/bin:$PATH" \
         bash "$PUBLISH" --dry-run --out-dir="$T/dist-build"
+    then_step "install・text-rules・cli・eslint プラグインの順に pnpm を呼び、本体ツリーの dist を変えない"
     assert_success
     run read_output "$calls"
     assert_success
@@ -812,6 +830,7 @@ FAKE_PNPM
 
 @test "pnpm の install が失敗すると、build へ進まずに非ゼロ終了する" {
     explains "\`install --frozen-lockfile\` が失敗する偽の \`pnpm\` で \`--dry-run\` を実行するテストです。非ゼロで終了し、build を呼ばないことを確認します。"
+    given_step "install が失敗する偽の pnpm と、監査記録がある"
     local PNPM_CALLS="$T/pnpm-calls.txt"
     local calls="$PNPM_CALLS"
     write_audit_record "$DIST_FP" "$REPO_HEAD" 0
@@ -826,7 +845,9 @@ exit 0
 FAKE_PNPM_FAIL
     chmod +x "$T/bin/pnpm"
     : > "$calls"
+    when_step "build を伴う dry-run を実行する"
     run_attached env PNPM_CALLS="$calls" PATH="$T/bin:$PATH" bash "$PUBLISH" --dry-run --out-dir="$T/dist-install-fail"
+    then_step "非ゼロで終了し、build を呼ばない"
     assert_failure
     run read_output "$calls"
     assert_success
@@ -839,7 +860,9 @@ FAKE_PNPM_FAIL
 
 @test "生成する package.json が公開名・版・依存を宣言し、shrinkwrap と plugin.json が実版で揃う" {
     explains "配布ツリーに生成する \`package.json\` のテストです。公開名・版・\`bin\`・依存がソースの宣言と一致し、shrinkwrap と \`plugin.json\` が実版で揃うことを確認します。"
+    given_step "dry-run で構築した配布ツリーがある"
     local manifest="$DIST/package.json" dist_deps dep
+    when_step "生成した package.json・shrinkwrap・plugin.json を読む"
     attach_file "$manifest"
     attach_file "$DIST/npm-shrinkwrap.json"
     attach_file "$DIST/.claude-plugin/plugin.json"
@@ -857,6 +880,7 @@ else if (q === 'hasDevEngines') process.stdout.write(String('devEngines' in m))
 else if (q === 'deps') process.stdout.write(Object.keys(m.dependencies).sort().join(','))
 " "$manifest" "$1"
     }
+    then_step "公開名・版・bin・依存がソースの宣言と一致し、shrinkwrap と plugin.json が実版で揃う"
     assert_equal "$(read_manifest version)" "$PLUGIN_VERSION"
     assert_equal "$(read_manifest name)" "@pecot/visual-mcp"
     assert_equal "$(read_manifest bin)" '{"pecot-visual-mcp":"cli/dist/main.js"}'
@@ -909,8 +933,11 @@ process.stdout.write(['eslint', '@eslint/markdown'].filter((name) => dist[name] 
 
 @test "README が公開サイトのプラグインのページを指し、LICENSE が HEAD のものと一致する" {
     explains "配布ツリーの \`README.md\` と \`LICENSE\` のテストです。README が公開サイトのプラグインのページを指し、未置換のプレースホルダが無く、\`LICENSE\` が HEAD のものと一致することを確認します。"
+    given_step "dry-run で構築した配布ツリーがある"
     local readme="$DIST/README.md"
+    when_step "README と LICENSE を読む"
     run read_output "$readme"
+    then_step "README が公開サイトのページを指し、LICENSE が HEAD のものと一致する"
     assert_success
     run read_output "$DIST/LICENSE"
     assert_success
@@ -924,7 +951,10 @@ process.stdout.write(['eslint', '@eslint/markdown'].filter((name) => dist[name] 
 
 @test "配布ツリーが eslint プラグインの dist・icon カタログ・runtime の manifest を同梱し、不要なファイルを含まない" {
     explains "配布ツリーに同梱するもののテストです。eslint プラグインの dist と icon カタログがあり、runtime の manifest が HEAD の catalog で解決されることを確認します。"
+    given_step "dry-run で構築した配布ツリーがある"
     local pkg runtime_diff dist_vite
+    when_step "配布ツリーの中身を調べる"
+    then_step "eslint プラグインの dist と icon カタログと runtime の manifest を同梱し、不要なファイルを含まない"
     assert_equal "$(find "$DIST" -name '.gitignore' | wc -l | tr -d ' ')" 0
     for pkg in $ESLINT_PKGS; do
         [ -f "$DIST_ESLINT/$pkg/dist/index.js" ] \
@@ -960,6 +990,7 @@ process.stdout.write(JSON.stringify(source) === JSON.stringify(dist) ? 'same' : 
 
 @test "配布ツリーの import を、同梱の text-rules への相対パスに書き換える" {
     explains "配布ツリーの import の書き換えのテストです。\`@v-slidev\` と \`@pecot/text-rules\` の bare import が残らず、同梱の text-rules を相対パスで読み込むことを確認します。"
+    given_step "dry-run で構築した配布ツリーがある"
     count_js_containing() {
         grep -rl --include='*.js' --include='*.mjs' "$2" "$1" 2> /dev/null | wc -l | tr -d ' '
     }
@@ -969,6 +1000,8 @@ process.stdout.write(JSON.stringify(source) === JSON.stringify(dist) ? 'same' : 
     count_file_deps() {
         find "$1" -name 'package.json' -print0 | xargs -0 grep -l '"file:' 2> /dev/null | wc -l | tr -d ' '
     }
+    when_step "配布ツリーの import を調べる"
+    then_step "bare import が残らず、同梱の text-rules を相対パスで読み込む"
     assert_equal "$(count_file_deps "$DIST")" 0
     # 実行時に node が解決するのは .js だけなので、.d.ts と package.json の workspace: 宣言は書き換えの対象外。
     assert_equal "$(count_js_containing "$DIST_ESLINT" '@v-slidev/')" 0
@@ -993,7 +1026,10 @@ process.stdout.write(JSON.stringify(source) === JSON.stringify(dist) ? 'same' : 
 
 @test "配布 package.json の依存が、すべてローカルの実体に解決できる" {
     explains "配布ツリーの \`node_modules\` を symlink で再現するテストです。配布 \`package.json\` のすべての依存に、ローカルの実体が見つかることを確認します。"
+    given_step "配布ツリーの node_modules を symlink で再現した記録がある"
+    when_step "再現の記録を読む"
     run read_output "$SF/missing-links.txt"
+    then_step "すべての依存にローカルの実体が見つかり、欠けが無い"
     assert_success
     assert_output ""
 }
@@ -1002,10 +1038,13 @@ process.stdout.write(JSON.stringify(source) === JSON.stringify(dist) ? 'same' : 
 
 @test "書き換え後の配布ツリーの lint が、プラグイン側と同じ既知違反と文面違反を検出する" {
     explains "既知の違反を含む talk-dir を、プラグイン側と配布ツリー側の lint で調べるテストです。frontmatter の違反と文面違反を、両方が同じ rule ID で検出することを確認します。"
+    given_step "既知の違反を含む talk-dir と、プラグイン側と配布ツリー側の lint の設定がある"
+    when_step "プラグイン側と配布ツリー側の lint を実行する"
     local plugin_rules dist_rules err_tail
     plugin_rules="$(rule_ids "$DECK_LINT_SOURCE" "$T/lint-plugin.json")"
     dist_rules="$(rule_ids "$DIST/assets/slidev/deck-lint.env.config.js" "$T/lint-dist.json")"
     err_tail="$(tail -n 3 "$T/lint-dist.json.err" | tr '\n' ' ')"
+    then_step "両方が同じ rule ID で、frontmatter の違反と文面違反を検出する"
     assert_equal "$plugin_rules" "slidev-pages-lint/no-triple-hyphen-in-frontmatter"
     [ "$plugin_rules" = "$dist_rules" ] \
         || fail "lint 結果が不一致 (plugin='$plugin_rules' dist='$dist_rules'): $err_tail"
@@ -1018,6 +1057,9 @@ process.stdout.write(JSON.stringify(source) === JSON.stringify(dist) ? 'same' : 
 
 @test "配布ツリーが、スキルの指示文・cli の TypeScript ソース・eslint プラグインの tests を含まない" {
     explains "配布ツリーから除外するもののテストです。\`SKILL.md\` と cli の TypeScript ソースと eslint プラグインの \`tests/\` が、配布ツリーに無いことを確認します。"
+    given_step "dry-run で構築した配布ツリーがある"
+    when_step "配布ツリーの中身を調べる"
+    then_step "SKILL.md と cli の TypeScript ソースと eslint プラグインの tests を含まない"
     assert_equal "$(find "$DIST" -name 'SKILL.md' | wc -l | tr -d ' ')" 0
     assert_equal "$(find "$DIST/cli" -maxdepth 1 -name 'src' | wc -l | tr -d ' ')" 0
     # eslint プラグインの tests/ は skills/ を逆参照するテストを含み、配布ツリーでは必ず落ちる。
@@ -1028,8 +1070,11 @@ process.stdout.write(JSON.stringify(source) === JSON.stringify(dist) ? 'same' : 
 
 @test "配布ツリーが引数なしで MCP サーバとして起動し、drawio 系と slide_lint の tools/call に応答する" {
     explains "配布ツリーの MCP サーバを引数なしで起動し、JSON-RPC で呼び出すテストです。\`tools/list\` と drawio 系のツールと \`slide_lint\` が期待どおりの結果を返すことを確認します。"
+    given_step "配布ツリーを引数なしで起動して要求を送った smoke の結果がある"
+    when_step "smoke の結果を読む"
     local json="$SF/smoke.json" tools_error hash_default hash_explicit hash_empty detail chromium_err main_js
     # tsc の出力は実行権を持たず、npm の bin-links が導入時に付ける。ここでは node の shebang を見る。
+    then_step "起動に成功し、tools/list と drawio 系と slide_lint の呼び出しが期待どおりの結果を返す"
     main_js="$(read_output "$DIST/cli/dist/main.js")"
     assert_equal "$(head -n 1 <<< "$main_js")" "#!/usr/bin/env node"
     chromium_err="$(tail -n 2 "$SF/fake-chromium.err" | tr '\n' ' ')"
@@ -1068,26 +1113,27 @@ process.stdout.write(JSON.stringify(source) === JSON.stringify(dist) ? 'same' : 
 
 @test "CLAUDE_PLUGIN_ROOT が別の場所を指しても、既定の icons root が配布ツリーを指す" {
     explains "\`CLAUDE_PLUGIN_ROOT\` を別の場所に向けて、配布ツリーの \`drawio_export\` を呼び出すテストです。既定の icons root が配布ツリーのカタログを指し、明示した場合と同じハッシュになることを確認します。"
+    given_step "icons_dir を明示した drawio_export のハッシュを取った smoke の結果がある"
     local hash_explicit
     # npx の起動でも、Claude Code は導入済みのプラグインの置き場所を CLAUDE_PLUGIN_ROOT に渡す。サーバはそれを読まない。
     attach_file "$SF/smoke.json"
     hash_explicit="$(smoke_value "$SF/smoke.json" 4.call.data.sourceSha256)"
     [ -n "$hash_explicit" ] || fail "比較対象（icons_dir 明示のハッシュ）が smoke から取れていない"
+    when_step "CLAUDE_PLUGIN_ROOT を別の場所に向けて、icons_dir を省略した drawio_export を呼び出す"
     mkdir -p "$T/other-plugin-root"
     cp -a "$SF/home-smoke" "$T/home-smoke"
     write_requests "$T/direct-requests.json" \
         tools/call "$(call_params drawio_export "{\"input_path\":\"$SMOKE_FIXTURE\",\"print_hash\":true}")"
     env -u CLAUDE_PLUGIN_DATA -u PLUGIN_DATA -u XDG_DATA_HOME HOME="$T/home-smoke" CLAUDE_PLUGIN_ROOT="$T/other-plugin-root" \
         node "$SMOKE_MJS" "$T/direct-requests.json" "$DIST/cli/dist/main.js" > "$T/direct.json" 2> "$T/direct.err" || true
+    then_step "起動に成功し、既定の icons root が配布ツリーを指して、明示した場合と同じハッシュを返す"
     smoke_must_start "$T/direct.json" "$T/direct.err"
     assert_equal "$(smoke_value "$T/direct.json" 2.call.data.sourceSha256)" "$hash_explicit"
 }
 
-# --- 8-3. runtime_setup が利用者の NODE_EXTRA_CA_CERTS をそのまま取得プロセスへ渡す ---
-
-@test "runtime_setup が、利用者の NODE_EXTRA_CA_CERTS をそのまま渡し、PLUGIN_DATA に従う置き場へ実行時依存を入れる" {
-    explains "偽の \`npm\` を置いて、配布ツリーの \`runtime_setup\` を呼び出すテストです。\`NODE_EXTRA_CA_CERTS\` をそのまま渡し、\`PLUGIN_DATA\` の有無で決まる置き場へ実行時依存を入れることを確認します。"
-    local location entries=0 missing=0 json detail npm_env preset_ca="$T/preset-ca.pem"
+# runtime_setup の取得を試す前に、偽の npm と chromium の完了マーカーと要求ファイルを用意する。
+prepare_runtime_setup_stub() {
+    local location entries=0 missing=0 detail
     # 取得は単体配布でだけ動く。npm の代役は受け取った値を記録し、RUNTIME_DEPENDENCY_PROBES を満たす最小の node_modules を作る。
     mkdir -p "$T/bin"
     cat > "$T/bin/npm" << 'STUB_NPM'
@@ -1139,8 +1185,18 @@ STUB_NPM
     [ "$entries" -gt 0 ] && [ "$missing" -eq 0 ] \
         || fail "完了マーカーを用意できない (entries=$entries missing=$missing): $detail"
     write_requests "$T/setup-requests.json" tools/call "$(call_params runtime_setup '{}')"
+}
 
+# --- 8-3. runtime_setup が利用者の NODE_EXTRA_CA_CERTS をそのまま取得プロセスへ渡す ---
+
+@test "runtime_setup が、利用者の NODE_EXTRA_CA_CERTS をそのまま渡し、PLUGIN_DATA に従う置き場へ実行時依存を入れる（未設定なら既定の置き場へ入れる）" {
+    explains "偽の \`npm\` を置いて、\`NODE_EXTRA_CA_CERTS\` を設定せずに配布ツリーの \`runtime_setup\` を呼び出すテストです。未設定のまま渡し、既定の置き場へ実行時依存を入れることを確認します。"
+    given_step "偽の npm と、完了マーカーを置いた chromium のキャッシュがあり、利用者は NODE_EXTRA_CA_CERTS を設定していない"
+    local json npm_env
+    prepare_runtime_setup_stub
+    when_step "runtime_setup を呼び出す"
     run_setup_smoke unset ""
+    then_step "未設定のまま npm へ渡し、patch-package を起動せず、既定の置き場へ実行時依存を入れる"
     json="$T/setup-unset.json"
     smoke_must_start "$json" "$T/setup-unset.err"
     assert_equal "ok=$(smoke_value "$json" 2.call.ok) event=$(smoke_value "$json" 2.call.data.event)" "ok=true event=setup.done"
@@ -1150,16 +1206,30 @@ STUB_NPM
     assert_equal "$(patch_launch_count "$T/patch-record-unset.jsonl")" 0
     [ -f "$T/home-unset/.local/share/pecot/pecot-visual/mcp-dist/node_modules/@slidev/cli/package.json" ] \
         || fail "永続層ルートに実行時依存が入っていない"
+}
 
-    # 利用者が設定済みの NODE_EXTRA_CA_CERTS を、pecot は書き換えずに子へ渡す。
+@test "runtime_setup が、利用者の NODE_EXTRA_CA_CERTS をそのまま渡し、PLUGIN_DATA に従う置き場へ実行時依存を入れる（設定済みの値を書き換えずに渡す）" {
+    explains "偽の \`npm\` を置いて、\`NODE_EXTRA_CA_CERTS\` を設定した状態で配布ツリーの \`runtime_setup\` を呼び出すテストです。設定済みの値を書き換えずに、取得プロセスへ渡すことを確認します。"
+    given_step "偽の npm と、完了マーカーを置いた chromium のキャッシュがあり、利用者は NODE_EXTRA_CA_CERTS を設定している"
+    local npm_env preset_ca="$T/preset-ca.pem"
+    prepare_runtime_setup_stub
     printf '%s\n' 'test-ca-bundle' > "$preset_ca"
+    when_step "runtime_setup を呼び出す"
     run_setup_smoke preset "$preset_ca"
+    then_step "設定済みの値を書き換えずに npm へ渡す"
     smoke_must_start "$T/setup-preset.json" "$T/setup-preset.err"
     npm_env="$(read_output "$T/npm-env-preset")"
     assert_equal "$npm_env" "$preset_ca"
+}
 
-    # 単体配布の登録の `env` に PLUGIN_DATA を書けば、そこが置き場になる（既定の場所は作られない）。
+@test "runtime_setup が、利用者の NODE_EXTRA_CA_CERTS をそのまま渡し、PLUGIN_DATA に従う置き場へ実行時依存を入れる（PLUGIN_DATA の置き場へ入れる）" {
+    explains "偽の \`npm\` を置いて、\`PLUGIN_DATA\` を設定して配布ツリーの \`runtime_setup\` を呼び出すテストです。指定した場所へ実行時依存を入れ、既定の場所を作らないことを確認します。"
+    given_step "偽の npm と、完了マーカーを置いた chromium のキャッシュがあり、登録の env に PLUGIN_DATA がある"
+    local json
+    prepare_runtime_setup_stub
+    when_step "runtime_setup を呼び出す"
     run_setup_smoke pdata "" "$T/sa-data"
+    then_step "PLUGIN_DATA の下へ実行時依存を入れ、既定の場所を作らない"
     json="$T/setup-pdata.json"
     smoke_must_start "$json" "$T/setup-pdata.err"
     assert_equal "ok=$(smoke_value "$json" 2.call.ok) event=$(smoke_value "$json" 2.call.data.event)" "ok=true event=setup.done"
@@ -1171,9 +1241,12 @@ STUB_NPM
 
 @test "HEAD にリリースタグが無いと、gh を呼ばず配布ツリーも作らずに正常終了する" {
     explains "リリースタグの無い HEAD で本実行するテストです。\`gh\` を呼ばず、配布ツリーも構築せずに正常終了することを確認します。"
+    given_step "リリースタグの無い HEAD と、スキップの監査記録がある"
     # 記録は pecot 単独リリースの実態に合わせて skipped を置く。冪等性の確認は監査記録の確認より先に働く。
     write_skipped_audit_record "$REPO_HEAD"
+    when_step "本実行する"
     run_attached publish_real bash "$PUBLISH" --version="$TEST_VERSION" --skip-build --out-dir="$T/dist-gate"
+    then_step "正常終了して、gh を呼ばず、配布ツリーも構築しない"
     assert_success
     assert_output --partial "スキップ"
     [ ! -d "$T/dist-gate" ] || fail "リリースタグが無いのに配布ツリーを構築した"
@@ -1183,6 +1256,9 @@ STUB_NPM
 
 @test "素性を満たさない監査記録では、本実行が gh を呼ばずに publish を拒否する" {
     explains "素性を満たさない監査記録で本実行するテストです。記録が無い・破損・旧形式・HEAD の不一致・\`high\` の残存のどれでも、\`gh\` を呼ばずに拒否することを確認します。"
+    given_step "記録が無い・スキップ・破損・旧形式・HEAD の不一致・high の残存の監査記録が 7 種類ある"
+    when_step "記録ごとに本実行する"
+    then_step "どの記録でも、理由を示して gh を呼ばずに publish を拒否する"
     # いずれも pack / upload より前で止まる (#1059)。
     reject_record "監査記録がありません" "$T/dist-rec-none"
     write_skipped_audit_record "$TEST_HEAD"
@@ -1204,6 +1280,7 @@ STUB_NPM
 
 @test "親 commit の無いリポでも、HEAD が一致しない監査記録で publish を拒否する" {
     explains "親 commit を持たない使い捨てのリポで本実行するテストです。HEAD の一致しない監査記録を理由とともに拒否し、\`gh\` と配布ツリーの構築に進まないことを確認します。"
+    given_step "親 commit の無いリポと、HEAD の一致しない監査記録がある"
     local solo="$T/solo-repo"
     # publish は記録の確認で止まるので、起動に要る scripts/release とリリースタグだけを置く。
     mkdir -p "$solo/plugins/pecot-visual/scripts" "$solo/.githooks/lib"
@@ -1215,8 +1292,10 @@ STUB_NPM
     git -C "$solo" tag "pecot-visual-v$TEST_VERSION" HEAD
     assert_equal "$(git -C "$solo" rev-parse -q --verify HEAD^ || true)" ""
     write_audit_record "$DUMMY_FP" "$UNRELATED_SHA" 0
+    when_step "本実行する"
     run_attached publish_real bash "$solo/plugins/pecot-visual/scripts/release/publish-mcp-dist.sh" --version="$TEST_VERSION" \
         --skip-build --out-dir="$T/dist-solo"
+    then_step "終了コード 1 で HEAD の不一致を示して拒否し、gh も配布ツリーの構築も行わない"
     assert_failure 1
     assert_output --partial "対応しません"
     read_gh_log
@@ -1228,8 +1307,11 @@ STUB_NPM
 
 @test "指紋が監査記録と一致しないと、gh を呼ばずに非ゼロ終了し、配布ツリーの指紋を出力する" {
     explains "指紋が配布ツリーと一致しない監査記録で本実行するテストです。理由と配布ツリーの指紋を出力して \`gh\` を呼ばずに止まり、\`vite\` が HEAD の catalog で解決されることを確認します。"
+    given_step "指紋が配布ツリーと一致しない監査記録で実行した本実行の記録がある"
     local tagged_vite rc
+    when_step "本実行の記録を読む"
     rc="$(read_output "$SF/mismatch.rc")"
+    then_step "非ゼロ終了で理由と配布ツリーの指紋を出力し、gh を呼ばず、vite が HEAD の catalog で解決される"
     assert_equal "$rc" 1
     run read_output "$SF/mismatch.log"
     assert_success
@@ -1248,10 +1330,13 @@ STUB_NPM
 
 @test "監査時 HEAD が現在の HEAD の親でも publish が通り、gh で tgz を Release に添えてワークフローを起動する" {
     explains "監査時 HEAD を親 commit にした監査記録で本実行するテストです。突合を通り、\`gh\` を確認・添付・ワークフローの起動の順に 3 回呼び、添付した tgz に配布物が入ることを確認します。"
+    given_step "監査時 HEAD が親 commit の監査記録で実行した本実行の記録がある"
     local calls="$SF/gh-calls-publish.txt" tgz="$SF/uploaded.tgz" list="$T/uploaded-files.txt"
     local tag="pecot-visual-v$TEST_VERSION" tgz_name="pecot-visual-mcp-$TEST_VERSION.tgz" upload_line rc
     local uploaded_manifest="$T/uploaded-package.json"
+    when_step "本実行の記録と添付した tgz を読む"
     rc="$(read_output "$SF/publish1.rc")"
+    then_step "突合を通り、gh を確認・添付・ワークフローの起動の順に 3 回呼び、tgz に配布物が入る"
     assert_equal "$rc" 0
     run read_output "$SF/publish1.log"
     assert_success
@@ -1284,6 +1369,7 @@ STUB_NPM
 
 @test "添付した tgz を npx で起動すると、初回と 2 回目のどちらでも同梱の text-rules で文面違反を返す" {
     explains "添付した tgz を、\`npx --prefix=/\` で 2 回起動するテストです。初回と 2 回目のどちらでも、同梱の text-rules による \`slide_lint\` が文面違反を返すことを確認します。"
+    given_step "添付した tgz と、pnpm の devEngines を宣言した利用者のリポジトリがある"
     # 依存は PECOT_RELEASE_TEST_NPM_CACHE があればそのキャッシュを優先し、無ければ使い捨てのキャッシュでレジストリから取る。
     local npx_cache="${PECOT_RELEASE_TEST_NPM_CACHE:-$T/npx-cache}" home="$T/home-npx" kind json
     local npx_flags=(--yes "--cache=$npx_cache")
@@ -1301,6 +1387,8 @@ STUB_NPM
     run_attached env HOME="$home" npx --yes "--cache=$npx_cache" node -v
     assert_failure
     assert_output --partial EBADDEVENGINES
+    when_step "tgz を npx で初回と 2 回目に起動する"
+    then_step "どちらも同梱の text-rules による slide_lint が、文面違反を返す"
     for kind in cold warm; do
         json="$T/npx-$kind.json"
         env -u CLAUDE_PLUGIN_DATA -u PLUGIN_DATA -u XDG_DATA_HOME -u CLAUDE_PLUGIN_ROOT HOME="$home" \
@@ -1322,10 +1410,13 @@ STUB_NPM
 
 @test "同じ版で再実行しても、初回と同じ gh の呼び出しで正常終了する" {
     explains "同じ版で本実行をやり直すテストです。正常終了し、初回と同じ Release の確認とワークフローの起動を含む 3 回の \`gh\` を呼ぶことを確認します。"
+    given_step "初回の本実行と同じ版の監査記録がある"
     local first="$SF/gh-calls-publish.txt" first_log
     # --clobber で上書きし、publish 済みの版はワークフローが飛ばす。
     write_audit_record "$TEST_FP" "$TEST_HEAD" 0
+    when_step "同じ版で本実行をやり直す"
     run_attached publish_real bash "$TAGGED_PUBLISH" --version="$TEST_VERSION" --skip-build --out-dir="$T/dist-2"
+    then_step "正常終了し、初回と同じ Release の確認とワークフローの起動を含む 3 回の gh を呼ぶ"
     assert_success
     read_gh_log "$first"
     first_log="$gh_log"
@@ -1340,9 +1431,12 @@ STUB_NPM
 
 @test "Release が無いと、添付もワークフローの起動もせずに非ゼロ終了する" {
     explains "\`gh release view\` が失敗する状態で本実行するテストです。理由と \`gh\` の標準エラーを表示し、確認の 1 回だけで非ゼロ終了することを確認します。"
+    given_step "gh release view が失敗する状態と、監査記録がある"
     write_audit_record "$TEST_FP" "$TEST_HEAD" 0
     export GH_VIEW_RC=1
+    when_step "本実行する"
     run_attached publish_real bash "$TAGGED_PUBLISH" --version="$TEST_VERSION" --skip-build --out-dir="$T/dist-norelease"
+    then_step "終了コード 1 で理由を表示し、確認の 1 回だけで添付もワークフローの起動もしない"
     assert_failure 1
     assert_output --partial "Release pecot-visual-v$TEST_VERSION を確認できません"
     assert_output --partial "release not found"
@@ -1355,12 +1449,15 @@ STUB_NPM
 
 @test "作業ツリーが HEAD と乖離していると、gh を呼ばずに publish を拒否する" {
     explains "作業ツリーに未コミットの変更がある使い捨てのリポで本実行するテストです。\`gh\` を呼ばずに、未コミットの変更を理由に拒否することを確認します。"
+    given_step "未コミットの変更がある使い捨てのリポと、監査記録がある"
     # タグの指すコミットに対応しない配布物を防ぐ。共有のリポを汚さないよう、写しで動かす。
     cp -a "$TEST_REPO" "$T/repo"
     printf '\ndirty\n' >> "$T/repo/plugins/pecot-visual/scripts/release/mcp-dist-README.md"
     write_audit_record "$TEST_FP" "$TEST_HEAD" 0
+    when_step "本実行する"
     run_attached publish_real bash "$T/repo/plugins/pecot-visual/scripts/release/publish-mcp-dist.sh" --version="$TEST_VERSION" \
         --skip-build --out-dir="$T/dist-dirty"
+    then_step "未コミットの変更を理由に拒否し、gh を呼ばない"
     assert_failure
     assert_output --partial "未コミットの変更"
     read_gh_log
@@ -1371,13 +1468,19 @@ STUB_NPM
 
 @test "廃止した --repo を、未対応の引数として拒否する" {
     explains "廃止した \`--repo\` を渡して \`--dry-run\` を実行するテストです。未対応の引数として拒否することを確認します。"
+    given_step "廃止した --repo の引数がある"
+    when_step "--repo を渡して dry-run を実行する"
     run_attached bash "$PUBLISH" --dry-run --skip-build --repo=owner/name --out-dir="$T/dist-oldflag"
+    then_step "未対応の引数として拒否する"
     assert_failure
     assert_output --partial "未対応の引数: --repo=owner/name"
 }
 
 @test "--out-dir が消してはいけない場所を指すと、消さずに拒否する" {
     explains "\`--out-dir\` に消してはいけない場所を渡すテストです。リポジトリの中・ルート・空でないディレクトリ・symlink 経由のパスを拒否し、対象を消さないことを確認します。"
+    given_step "リポジトリの中・ルート・空でないディレクトリ・symlink 経由のパスがある"
+    when_step "パスごとに dry-run を実行する"
+    then_step "どのパスも拒否し、対象を消さない"
     # 構築前に rm -rf する引数のため、消してはいけない場所を弾けることを固定する。
     reject_out_dir "$REPO_ROOT/plugins/pecot-visual/scripts"
     reject_out_dir "$REPO_ROOT"

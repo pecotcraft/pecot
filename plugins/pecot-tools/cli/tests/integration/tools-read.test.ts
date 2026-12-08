@@ -17,7 +17,7 @@ import { FAKE_AWS_FIXTURE_DIR, useFakeAws, type FakeAws } from '../_helpers/fake
 import { isRecord } from '../_helpers/records.js'
 import { useTemporaryDirectory } from '../_helpers/temporary-directory.js'
 import { explains } from '../../tests/_helpers/explains.js'
-import { step, stepSync } from '../_helpers/step.js'
+import { givenStep, givenStepSync, step, thenStep, thenStepSync, whenStep, whenStepSync } from '../_helpers/step.js'
 import { verifies } from '../_helpers/verifies.js'
 import { compareStrings } from '../_helpers/compare-strings.js'
 
@@ -274,6 +274,22 @@ function client(): ConnectedMcp['client'] {
 }
 
 /**
+MCP のサーバへ接続済みであることを確かめたうえで、偽の awscli を PATH の先頭に置く。
+*/
+function installed(options: Parameters<typeof fakeAws.install>[0] = {}): FakeAws {
+  client()
+  return fakeAws.install(options)
+}
+
+/**
+MCP のサーバへ接続済みであることを確かめたうえで、awscli が無い PATH にする。
+*/
+function withoutAwscli(): FakeAws {
+  client()
+  return fakeAws.withoutAws()
+}
+
+/**
 `--version` の確認呼び出しを除いた awscli 呼び出し。
 */
 function commandCalls(instance: Readonly<FakeAws>): readonly (readonly string[])[] {
@@ -355,12 +371,12 @@ describe('全 24 ツールの正常系', () => {
   it.for(TOOL_COMMANDS)('$name が既定 fixture で成功し、引数と structuredContent が期待どおりになる', async (command, context) => {
     await explains(`偽の awscli を使い、すべてのツールの正常系を MCP 経由で確認する統合のテストです。最小の引数で \`${command.name}\` を呼び出した場合に、エラーにならず、awscli に渡った引数と応答の内容が期待どおりであることを確認します。`)
     for (const id of happyPathIdsOf(command.name)) await verifies(context, id)
-    const instance = stepSync('偽の awscli を用意する', () => fakeAws.install())
+    const instance = givenStepSync('偽の awscli があり、MCP のサーバにつながっている', () => installed())
 
-    const result = await call(command.name, MINIMAL_ARGUMENTS[command.name] ?? {})
+    const result = await whenStep('最小の引数でツールを呼ぶ', async () => call(command.name, MINIMAL_ARGUMENTS[command.name] ?? {}))
     const structured = result.structured
 
-    await step('結果と awscli に渡った引数を比べる', async () => {
+    await thenStep('エラーにならず、期待どおりの引数で awscli を動かし、期待どおりの応答を返す', async () => {
       expect(result.isError, `${command.name}: ${JSON.stringify(structured)}`).toBeUndefined()
       expect(structured['kind']).toBeUndefined()
       for (const key of ['ok', 'exitCode', 'data', 'artifacts', 'message']) expect(structured).not.toHaveProperty(key)
@@ -374,35 +390,44 @@ describe('全 24 ツールの正常系', () => {
 
   it('最小引数の表が許可リストと 1:1 で対応する', async () => {
     await explains('ツールを呼び出す最小の引数の表のテストです。表のキーが許可リスト `ALLOWLIST` のツール名と過不足なく一致することを確認します。')
-    stepSync('表のキーと許可リストのツール名を比べる', () => {
-      expect(sortedNames(Object.keys(MINIMAL_ARGUMENTS))).toEqual(ALLOWLIST_NAMES)
+    const table = givenStepSync('ツールごとの表と許可リストがある', () => MINIMAL_ARGUMENTS)
+    const names = whenStepSync('表のキーを並べ替える', () => sortedNames(Object.keys(table)))
+    thenStepSync('表のキーが許可リストのツール名と過不足なく一致する', () => {
+      expect(names).toEqual(ALLOWLIST_NAMES)
     })
   })
 
   it('正常系の ID の表が許可リストと 1:1 で対応する', async () => {
     await explains('正常系の項目 ID の表のテストです。表のキーが許可リスト `ALLOWLIST` のツール名と過不足なく一致することを確認します。')
-    stepSync('表のキーと許可リストのツール名を比べる', () => {
-      expect(sortedNames(Object.keys(HAPPY_PATH_IDS))).toEqual(ALLOWLIST_NAMES)
+    const table = givenStepSync('ツールごとの表と許可リストがある', () => HAPPY_PATH_IDS)
+    const names = whenStepSync('表のキーを並べ替える', () => sortedNames(Object.keys(table)))
+    thenStepSync('表のキーが許可リストのツール名と過不足なく一致する', () => {
+      expect(names).toEqual(ALLOWLIST_NAMES)
     })
   })
 
   it('期待 argv の表が許可リストと 1:1 で対応する', async () => {
     await explains('期待する awscli の引数の表のテストです。表のキーが許可リスト `ALLOWLIST` のツール名と過不足なく一致することを確認します。')
-    stepSync('表のキーと許可リストのツール名を比べる', () => {
-      expect(sortedNames(Object.keys(EXPECTED_ARGUMENTS))).toEqual(ALLOWLIST_NAMES)
+    const table = givenStepSync('ツールごとの表と許可リストがある', () => EXPECTED_ARGUMENTS)
+    const names = whenStepSync('表のキーを並べ替える', () => sortedNames(Object.keys(table)))
+    thenStepSync('表のキーが許可リストのツール名と過不足なく一致する', () => {
+      expect(names).toEqual(ALLOWLIST_NAMES)
     })
   })
 
   it('項目 ID がツール名から作る接頭辞で始まる', async () => {
     await explains('項目 ID の表のテストです。正常系とページングの表に含まれるすべての項目 ID が、ツール名を大文字にして `_` を `-` に置き換えた接頭辞で始まることを確認します。')
-    stepSync('項目 ID の接頭辞を比べる', () => {
-      const rows = [
-        ...Object.entries(HAPPY_PATH_IDS).flatMap(([name, ids]) => ids.map(id => ({ name, id }))),
-        ...PAGINATED_ROWS,
-      ]
-      for (const row of rows) {
-        const prefix = `PT-${row.name.toUpperCase().replaceAll('_', '-')}-`
-        expect(row.id.startsWith(prefix), `${row.id} は ${prefix} で始まる`).toBe(true)
+    const rows = givenStepSync('正常系とページングの項目 ID の表がある', () => [
+      ...Object.entries(HAPPY_PATH_IDS).flatMap(([name, ids]) => ids.map(id => ({ name, id }))),
+      ...PAGINATED_ROWS,
+    ])
+    const prefixed = whenStepSync('項目 ID とツール名から作る接頭辞を組にする', () => rows.map(row => ({
+      id: row.id,
+      prefix: `PT-${row.name.toUpperCase().replaceAll('_', '-')}-`,
+    })))
+    thenStepSync('すべての項目 ID が、ツール名から作る接頭辞で始まる', () => {
+      for (const row of prefixed) {
+        expect(row.id.startsWith(row.prefix), `${row.id} は ${row.prefix} で始まる`).toBe(true)
       }
     })
   })
@@ -411,9 +436,9 @@ describe('全 24 ツールの正常系', () => {
 describe('引数の組み立て', () => {
   it('aws_logs_describe_log_streams にすべての引数を渡すと、対応する awscli の引数を決まった順に並べて実行する', async () => {
     await explains('`aws_logs_describe_log_streams` の引数の組み立てのテストです。ロググループ名やプレフィックス、`profile` と `region` などをすべて指定した場合に、awscli へ期待どおりの引数が決まった順に渡されることを確認します。')
-    const instance = stepSync('偽の awscli を用意する', () => fakeAws.install())
+    const instance = givenStepSync('偽の awscli があり、MCP のサーバにつながっている', () => installed())
 
-    await call('aws_logs_describe_log_streams', {
+    await whenStep('aws_logs_describe_log_streams を呼ぶ', async () => call('aws_logs_describe_log_streams', {
       log_group_name: '/aws/lambda/order-notifier',
       log_stream_name_prefix: '2026/09',
       order_by: 'LastEventTime',
@@ -422,9 +447,9 @@ describe('引数の組み立て', () => {
       starting_token: 'token-1',
       profile: 'dev',
       region: 'ap-northeast-1',
-    })
+    }))
 
-    stepSync('awscli に渡った引数を比べる', () => {
+    thenStepSync('ロググループ名などの指定が決まった順の引数で awscli に渡る', () => {
       expect(commandCalls(instance)).toEqual([[
         'logs', 'describe-log-streams',
         '--log-group-name', '/aws/lambda/order-notifier',
@@ -443,11 +468,11 @@ describe('引数の組み立て', () => {
   it('descending を指定しない場合は、--no-descending を付けて実行する', async (context) => {
     await verifies(context, 'PT-AWS-LOGS-DESCRIBE-LOG-STREAMS-02')
     await explains('`aws_logs_describe_log_streams` の引数の組み立てのテストです。`descending` を指定しない場合に、awscli へ `--no-descending` が渡されることを確認します。')
-    const instance = stepSync('偽の awscli を用意する', () => fakeAws.install())
+    const instance = givenStepSync('偽の awscli があり、MCP のサーバにつながっている', () => installed())
 
-    await call('aws_logs_describe_log_streams', { log_group_name: 'g' })
+    await whenStep('aws_logs_describe_log_streams を呼ぶ', async () => call('aws_logs_describe_log_streams', { log_group_name: 'g' }))
 
-    stepSync('awscli に渡った引数を比べる', () => {
+    thenStepSync('--no-descending 付きの引数が awscli に渡る', () => {
       expect(commandCalls(instance)).toEqual([[
         'logs', 'describe-log-streams',
         '--log-group-name', 'g',
@@ -460,15 +485,15 @@ describe('引数の組み立て', () => {
   it('start_from_head を指定しない場合は、--no-start-from-head を付けて実行する', async (context) => {
     await verifies(context, 'PT-AWS-LOGS-GET-LOG-EVENTS-02')
     await explains('`aws_logs_get_log_events` の引数の組み立てのテストです。真偽値の `start_from_head` を指定しない場合に、awscli へ `--no-start-from-head` が渡されることを確認します。')
-    const instance = stepSync('偽の awscli を用意する', () => fakeAws.install())
+    const instance = givenStepSync('偽の awscli があり、MCP のサーバにつながっている', () => installed())
 
-    await call('aws_logs_get_log_events', {
+    await whenStep('aws_logs_get_log_events を呼ぶ', async () => call('aws_logs_get_log_events', {
       log_group_name: 'g',
       log_stream_name: 's',
       limit: 10,
-    })
+    }))
 
-    stepSync('awscli に渡った引数を比べる', () => {
+    thenStepSync('--no-start-from-head 付きの引数が awscli に渡る', () => {
       expect(commandCalls(instance)).toEqual([[
         'logs', 'get-log-events',
         '--log-group-name', 'g',
@@ -483,14 +508,14 @@ describe('引数の組み立て', () => {
   it('function_name と qualifier を渡すと、--function-name と --qualifier を付けて実行する', async (context) => {
     await verifies(context, 'PT-AWS-LAMBDA-GET-FUNCTION-CONFIGURATION-02')
     await explains('`aws_lambda_get_function_configuration` の引数の組み立てのテストです。`function_name` と `qualifier` を指定した場合に、awscli へ `--function-name` と `--qualifier` が渡されることを確認します。')
-    const instance = stepSync('偽の awscli を用意する', () => fakeAws.install())
+    const instance = givenStepSync('偽の awscli があり、MCP のサーバにつながっている', () => installed())
 
-    await call('aws_lambda_get_function_configuration', {
+    await whenStep('aws_lambda_get_function_configuration を呼ぶ', async () => call('aws_lambda_get_function_configuration', {
       function_name: 'order-notifier',
       qualifier: 'live',
-    })
+    }))
 
-    stepSync('awscli に渡った引数を比べる', () => {
+    thenStepSync('--function-name と --qualifier 付きの引数が awscli に渡る', () => {
       expect(commandCalls(instance)).toEqual([[
         'lambda', 'get-function-configuration',
         '--function-name', 'order-notifier',
@@ -502,17 +527,17 @@ describe('引数の組み立て', () => {
 
   it('aws_logs_filter_log_events に文字列の一覧を渡すと、1 要素ごとに 1 つの引数として並べて実行する', async () => {
     await explains('`aws_logs_filter_log_events` の引数の組み立てのテストです。`log_stream_names` に 2 つの値を指定した場合に、awscli の引数として 1 つの値ごとに別の要素で渡されることを確認します。')
-    const instance = stepSync('偽の awscli を用意する', () => fakeAws.install())
+    const instance = givenStepSync('偽の awscli があり、MCP のサーバにつながっている', () => installed())
 
-    await call('aws_logs_filter_log_events', {
+    await whenStep('aws_logs_filter_log_events を呼ぶ', async () => call('aws_logs_filter_log_events', {
       log_group_name: 'g',
       log_stream_names: ['a', 'b'],
       filter_pattern: 'ERROR',
       start_time: 1_756_684_800_000,
       end_time: 1_756_688_400_000,
-    })
+    }))
 
-    stepSync('awscli に渡った引数を比べる', () => {
+    thenStepSync('文字列の一覧が 1 要素ごとの引数になって awscli に渡る', () => {
       expect(commandCalls(instance)).toEqual([[
         'logs', 'filter-log-events',
         '--log-group-name', 'g',
@@ -528,13 +553,13 @@ describe('引数の組み立て', () => {
   it('attribute_names を指定しない場合は、既定値の All を付けて実行する', async (context) => {
     await verifies(context, 'PT-AWS-SQS-GET-QUEUE-ATTRIBUTES-02')
     await explains('`aws_sqs_get_queue_attributes` の引数の組み立てのテストです。`attribute_names` を指定しない場合に、awscli へ既定値の `All` が `--attribute-names` として渡されることを確認します。')
-    const instance = stepSync('偽の awscli を用意する', () => fakeAws.install())
+    const instance = givenStepSync('偽の awscli があり、MCP のサーバにつながっている', () => installed())
 
-    await call('aws_sqs_get_queue_attributes', {
+    await whenStep('aws_sqs_get_queue_attributes を呼ぶ', async () => call('aws_sqs_get_queue_attributes', {
       queue_url: 'https://sqs.ap-northeast-1.amazonaws.com/123456789012/order-events',
-    })
+    }))
 
-    stepSync('awscli に渡った引数を比べる', () => {
+    thenStepSync('既定値の All が --attribute-names として awscli に渡る', () => {
       expect(commandCalls(instance)).toEqual([[
         'sqs', 'get-queue-attributes',
         '--queue-url', 'https://sqs.ap-northeast-1.amazonaws.com/123456789012/order-events',
@@ -546,17 +571,17 @@ describe('引数の組み立て', () => {
 
   it('Athena のクエリ開始で database・catalog・output_location を指定すると、shorthand 形式の 2 つのオプションにまとめて実行する', async () => {
     await explains('`aws_athena_start_query_execution` の引数の組み立てのテストです。`database` などを指定した場合は、`--query-execution-context` と `--result-configuration` にまとめて渡されることを確認します。')
-    const instance = stepSync('偽の awscli を用意する', () => fakeAws.install())
+    const instance = givenStepSync('偽の awscli があり、MCP のサーバにつながっている', () => installed())
 
-    await call('aws_athena_start_query_execution', {
+    await whenStep('aws_athena_start_query_execution を呼ぶ', async () => call('aws_athena_start_query_execution', {
       query_string: 'SELECT 1',
       work_group: 'primary',
       database: 'analytics',
       catalog: 'awsdatacatalog',
       output_location: 's3://example-athena-results/',
-    })
+    }))
 
-    stepSync('awscli に渡った引数を比べる', () => {
+    thenStepSync('--query-execution-context と --result-configuration にまとめた引数が awscli に渡る', () => {
       expect(commandCalls(instance)).toEqual([[
         'athena', 'start-query-execution',
         '--query-string', 'SELECT 1',
@@ -570,11 +595,11 @@ describe('引数の組み立て', () => {
 
   it('Athena のクエリ開始で database などを指定しない場合は、shorthand 形式のオプションを付けずに実行する', async () => {
     await explains('`aws_athena_start_query_execution` の引数の組み立てのテストです。`query_string` だけを指定した場合は、shorthand 形式のオプションが awscli の引数に含まれないことを確認します。')
-    const instance = stepSync('偽の awscli を用意する', () => fakeAws.install())
+    const instance = givenStepSync('偽の awscli があり、MCP のサーバにつながっている', () => installed())
 
-    await call('aws_athena_start_query_execution', { query_string: 'SELECT 1' })
+    await whenStep('aws_athena_start_query_execution を呼ぶ', async () => call('aws_athena_start_query_execution', { query_string: 'SELECT 1' }))
 
-    stepSync('awscli に渡った引数を比べる', () => {
+    thenStepSync('shorthand 形式のオプションを含まない引数が awscli に渡る', () => {
       expect(commandCalls(instance)).toEqual([[
         'athena', 'start-query-execution',
         '--query-string', 'SELECT 1',
@@ -585,9 +610,9 @@ describe('引数の組み立て', () => {
 
   it('dimensions のような配列の入力は、配列全体を JSON の 1 つの引数にして実行する', async () => {
     await explains('`aws_cloudwatch_get_metric_statistics` の引数の組み立てのテストです。`dimensions` に配列を指定した場合に、awscli へ配列全体が JSON 文字列の 1 つの引数として渡され、キー名が `Name` と `Value` に変換されることを確認します。')
-    const instance = stepSync('偽の awscli を用意する', () => fakeAws.install())
+    const instance = givenStepSync('偽の awscli があり、MCP のサーバにつながっている', () => installed())
 
-    await call('aws_cloudwatch_get_metric_statistics', {
+    await whenStep('aws_cloudwatch_get_metric_statistics を呼ぶ', async () => call('aws_cloudwatch_get_metric_statistics', {
       namespace: 'AWS/SQS',
       metric_name: 'NumberOfMessagesSent',
       dimensions: [{ name: 'QueueName', value: 'order-events' }],
@@ -596,9 +621,9 @@ describe('引数の組み立て', () => {
       period: 300,
       statistics: ['Sum', 'Average'],
       unit: 'Count',
-    })
+    }))
 
-    stepSync('awscli に渡った引数を比べる', () => {
+    thenStepSync('配列全体が JSON の 1 つの引数になって awscli に渡る', () => {
       expect(commandCalls(instance)).toEqual([[
         'cloudwatch', 'get-metric-statistics',
         '--namespace', 'AWS/SQS',
@@ -616,18 +641,18 @@ describe('引数の組み立て', () => {
 
   it('filters のような配列の入力に配列の値が含まれる場合は、JSON の配列として載せて実行する', async () => {
     await explains('`aws_ec2_describe_instances` の引数の組み立てのテストです。`filters` の各項目が複数の値の配列を持つ場合に、awscli へ `Name` と `Values` を持つ JSON の配列として渡されることを確認します。')
-    const instance = stepSync('偽の awscli を用意する', () => fakeAws.install())
+    const instance = givenStepSync('偽の awscli があり、MCP のサーバにつながっている', () => installed())
 
-    await call('aws_ec2_describe_instances', {
+    await whenStep('aws_ec2_describe_instances を呼ぶ', async () => call('aws_ec2_describe_instances', {
       instance_ids: ['i-0a1b2c3d4e5f60718'],
       filters: [
         { name: 'instance-state-name', values: ['running', 'stopped'] },
         { name: 'tag:Name', values: ['order-api-01'] },
       ],
       max_items: 5,
-    })
+    }))
 
-    stepSync('awscli に渡った引数を比べる', () => {
+    thenStepSync('配列の値を持つ filters が JSON の配列になって awscli に渡る', () => {
       expect(commandCalls(instance)).toEqual([[
         'ec2', 'describe-instances',
         '--instance-ids', 'i-0a1b2c3d4e5f60718',
@@ -642,16 +667,16 @@ describe('引数の組み立て', () => {
   it('ECR のイメージ取得で tag_status を指定すると、shorthand 形式の --filter にまとめて実行する', async (context) => {
     await verifies(context, 'PT-AWS-ECR-DESCRIBE-IMAGES-02')
     await explains('`aws_ecr_describe_images` の引数の組み立てのテストです。`tag_status` に `TAGGED` を指定した場合は、awscli へ `--filter tagStatus=TAGGED` が渡されることを確認します。')
-    const instance = stepSync('偽の awscli を用意する', () => fakeAws.install())
+    const instance = givenStepSync('偽の awscli があり、MCP のサーバにつながっている', () => installed())
 
-    await call('aws_ecr_describe_images', {
+    await whenStep('aws_ecr_describe_images を呼ぶ', async () => call('aws_ecr_describe_images', {
       repository_name: 'order-api',
       registry_id: '123456789012',
       image_ids: [{ image_tag: '2026.09.01' }, { image_digest: 'sha256:0a1b' }],
       tag_status: 'TAGGED',
-    })
+    }))
 
-    stepSync('awscli に渡った引数を比べる', () => {
+    thenStepSync('--filter tagStatus=TAGGED を含む引数が awscli に渡る', () => {
       expect(commandCalls(instance)).toEqual([[
         'ecr', 'describe-images',
         '--repository-name', 'order-api',
@@ -665,11 +690,11 @@ describe('引数の組み立て', () => {
 
   it('S3 の一覧では、位置引数を先に置き、--output json を付けずに実行する', async () => {
     await explains('`aws_s3_ls` の引数の組み立てのテストです。`s3_uri` を指定した場合に、awscli へ `s3 ls` の直後に S3 の URI を置いた引数が渡され、`--output json` が含まれないことを確認します。')
-    const instance = stepSync('偽の awscli を用意する', () => fakeAws.install())
+    const instance = givenStepSync('偽の awscli があり、MCP のサーバにつながっている', () => installed())
 
-    await call('aws_s3_ls', { s3_uri: 's3://example-bucket/logs/' })
+    await whenStep('aws_s3_ls を呼ぶ', async () => call('aws_s3_ls', { s3_uri: 's3://example-bucket/logs/' }))
 
-    stepSync('awscli に渡った引数を比べる', () => {
+    thenStepSync('位置引数を先に置き、--output json を含まない引数が awscli に渡る', () => {
       expect(commandCalls(instance)).toEqual([
         ['s3', 'ls', 's3://example-bucket/logs/', '--no-cli-pager'],
       ])
@@ -680,12 +705,12 @@ describe('引数の組み立て', () => {
 describe('応答の中身', () => {
   it('JSON を出力するツールの結果は、structuredContent の最上位にそのまま含める', async () => {
     await explains('`aws_athena_get_query_execution` の応答のテストです。awscli が JSON を出力した場合は、`structuredContent` の最上位に `QueryExecution` が含まれ、その内容が出力と一致することを確認します。')
-    stepSync('偽の awscli を用意する', () => fakeAws.install())
+    givenStepSync('偽の awscli があり、MCP のサーバにつながっている', () => installed())
 
-    const structured = await callMinimal('aws_athena_get_query_execution')
+    const structured = await whenStep('最小の引数で aws_athena_get_query_execution を呼ぶ', async () => callMinimal('aws_athena_get_query_execution'))
     const execution = structured['QueryExecution']
 
-    stepSync('QueryExecution の ID を比べる', () => {
+    thenStepSync('最上位の QueryExecution が出力の内容と一致する', () => {
       expect(isRecord(execution) ? execution['QueryExecutionId'] : undefined)
         .toBe('b1c2d3e4-f5a6-4b7c-8d9e-0f1a2b3c4d5e')
     })
@@ -694,10 +719,10 @@ describe('応答の中身', () => {
   it('aws_s3_ls は JSON を出力しないため、出力を 1 行ごとの配列にして lines に載せる', async (context) => {
     await verifies(context, 'PT-AWS-S3-LS-02')
     await explains('`aws_s3_ls` の応答のテストです。`s3_uri` を指定せずに実行した場合は、awscli の出力が 1 行ごとの要素を持つ `lines` として返ることを確認します。')
-    const instance = stepSync('偽の awscli を用意する', () => fakeAws.install())
-    const structured = await callMinimal('aws_s3_ls')
+    const instance = givenStepSync('偽の awscli があり、MCP のサーバにつながっている', () => installed())
+    const structured = await whenStep('s3_uri を指定せずに aws_s3_ls を呼ぶ', async () => callMinimal('aws_s3_ls'))
 
-    stepSync('awscli に渡った引数と、lines を比べる', () => {
+    thenStepSync('出力を 1 行ごとの配列にして lines に載せる', () => {
       expect(commandCalls(instance)).toEqual([['s3', 'ls', '--no-cli-pager']])
       expect(structured).toEqual({
         lines: ['2026-09-01 10:00:00       1024 report.json', '                           PRE logs/'],
@@ -708,11 +733,11 @@ describe('応答の中身', () => {
   it('s3_uri を渡すと、出力を 1 行 1 要素にして lines に載せる', async (context) => {
     await verifies(context, 'PT-AWS-S3-LS-01')
     await explains('`aws_s3_ls` の応答のテストです。`s3_uri` を指定して実行した場合に、awscli の出力が 1 行を 1 要素とする `lines` として返り、`s3_uri` が awscli の引数に含まれることを確認します。')
-    const instance = stepSync('偽の awscli を用意する', () => fakeAws.install())
+    const instance = givenStepSync('偽の awscli があり、MCP のサーバにつながっている', () => installed())
 
-    const result = await call('aws_s3_ls', { s3_uri: 's3://example-bucket/logs/' })
+    const result = await whenStep('s3_uri を指定して aws_s3_ls を呼ぶ', async () => call('aws_s3_ls', { s3_uri: 's3://example-bucket/logs/' }))
 
-    stepSync('awscli に渡った引数と、lines を比べる', () => {
+    thenStepSync('s3_uri を引数に含め、出力を 1 行 1 要素にして lines に載せる', () => {
       expect(commandCalls(instance)).toEqual([['s3', 'ls', 's3://example-bucket/logs/', '--no-cli-pager']])
       expect(result.structured).toEqual({
         lines: ['2026-09-01 10:00:00       1024 report.json', '                           PRE logs/'],
@@ -723,11 +748,11 @@ describe('応答の中身', () => {
   it.for(PAGINATED_ROWS)('$name の NextToken を nextToken へ転記する', async (row, context) => {
     await verifies(context, row.id)
     await explains(`ページングを持つツールの応答のテストです。awscli の出力が \`NextToken\` を含む場合は、\`${row.name}\` の \`nextToken\` が同じ値になり、\`outputSchema\` に適合することを確認します。`)
-    stepSync('NextToken を含む出力を返す偽の awscli を用意する', () => fakeAws.install({ fixture: row.fixture ?? 'paginated' }))
+    givenStepSync('NextToken を含む出力を返す偽の awscli があり、MCP のサーバにつながっている', () => installed({ fixture: row.fixture ?? 'paginated' }))
 
-    const structured = await callMinimal(row.name)
+    const structured = await whenStep('最小の引数でツールを呼ぶ', async () => callMinimal(row.name))
 
-    await step('nextToken と、outputSchema への適合を確かめる', async () => {
+    await thenStep('nextToken に同じ値を載せ、outputSchema に適合する', async () => {
       expect(structured['nextToken']).toBe('eyJuZXh0IjogMX0=')
       expect(structured).not.toHaveProperty('warnings')
       expect(await outputIssuesOf(row.name, structured)).toEqual([])
@@ -736,23 +761,25 @@ describe('応答の中身', () => {
 
   it('NextToken の表が max-items のツールと 1:1 で対応する', async () => {
     await explains('ページングのテストが使う表のテストです。表のツール名が、許可リストでページング方式を `max-items` とするツールの名前と過不足なく一致することを確認します。')
-    stepSync('表のツール名と許可リストのツール名を比べる', () => {
-      expect(PAGINATED_ROWS.map(row => row.name).toSorted(compareStrings))
-        .toEqual(
-          ALLOWLIST.filter(entry => entry.pagination === 'max-items')
-            .map(entry => entry.toolName)
-            .toSorted(compareStrings),
-        )
+    const rows = givenStepSync('NextToken の表と許可リストがある', () => PAGINATED_ROWS)
+    const [tableNames, paginatedNames] = whenStepSync('表のツール名と、ページング方式が max-items のツール名を集める', () => [
+      rows.map(row => row.name).toSorted(compareStrings),
+      ALLOWLIST.filter(entry => entry.pagination === 'max-items')
+        .map(entry => entry.toolName)
+        .toSorted(compareStrings),
+    ])
+    thenStepSync('表のツール名が、ページング方式が max-items のツール名と過不足なく一致する', () => {
+      expect(tableNames).toEqual(paginatedNames)
     })
   })
 
   it('ページングを持たないツールは、出力に NextToken があっても nextToken を作らない', async () => {
     await explains('`aws_athena_get_query_execution` の応答のテストです。ページングを持たないツールで `NextToken` を含む出力を返した場合に、`structuredContent` に `nextToken` が含まれないことを確認します。')
-    stepSync('NextToken を含む出力を返す偽の awscli を用意する', () => fakeAws.install({ fixture: 'paginated' }))
+    givenStepSync('NextToken を含む出力を返す偽の awscli があり、MCP のサーバにつながっている', () => installed({ fixture: 'paginated' }))
 
-    const structured = await callMinimal('aws_athena_get_query_execution')
+    const structured = await whenStep('最小の引数で aws_athena_get_query_execution を呼ぶ', async () => callMinimal('aws_athena_get_query_execution'))
 
-    stepSync('nextToken が無いことを確かめる', () => {
+    thenStepSync('nextToken を含めない', () => {
       expect(structured).not.toHaveProperty('nextToken')
     })
   })
@@ -760,11 +787,11 @@ describe('応答の中身', () => {
   it('JSON に宣言されていない最上位のキーがある場合は、そのキーを除き、warnings にキー名を表示する', async (context) => {
     await verifies(context, 'PT-COMMON-16')
     await explains('`aws_sts_get_caller_identity` の応答のテストです。awscli の出力に `FutureField` のように宣言されていない最上位のキーが含まれる場合に、そのキーが応答から除かれ、`warnings` にキー名が含まれることを確認します。')
-    stepSync('宣言にないキーを含む出力を返す偽の awscli を用意する', () => fakeAws.install({ fixture: 'undeclared-key' }))
+    givenStepSync('宣言にないキーを含む出力を返す偽の awscli があり、MCP のサーバにつながっている', () => installed({ fixture: 'undeclared-key' }))
 
-    const result = await call('aws_sts_get_caller_identity')
+    const result = await whenStep('aws_sts_get_caller_identity を呼ぶ', async () => call('aws_sts_get_caller_identity'))
 
-    await step('残ったキーと warnings、outputSchema への適合を確かめる', async () => {
+    await thenStep('宣言にないキーを除き、warnings にキー名を載せ、outputSchema に適合する', async () => {
       expect(result.isError).toBeUndefined()
       expect(result.structured).toEqual({
         UserId: 'AIDAEXAMPLEUSERID',
@@ -778,11 +805,11 @@ describe('応答の中身', () => {
 
   it('JSON を出力するツールの出力が空の場合は、空の lines を返し、outputSchema に適合する', async () => {
     await explains('`aws_lambda_list_functions` の応答のテストです。awscli が何も出力せず正常終了した場合は、`lines` が空の配列で返り、`outputSchema` に適合することを確認します。')
-    stepSync('何も出力しない偽の awscli を用意する', () => fakeAws.install({ fixture: 'empty-output', fixtureDir: emptyOutputDirectory() }))
+    givenStepSync('何も出力しない偽の awscli があり、MCP のサーバにつながっている', () => installed({ fixture: 'empty-output', fixtureDir: emptyOutputDirectory() }))
 
-    const result = await call('aws_lambda_list_functions')
+    const result = await whenStep('aws_lambda_list_functions を呼ぶ', async () => call('aws_lambda_list_functions'))
 
-    await step('空の lines と、outputSchema への適合を確かめる', async () => {
+    await thenStep('空の lines を返し、outputSchema に適合する', async () => {
       expect(result.isError).toBeUndefined()
       expect(result.structured).toEqual({ lines: [] })
       expect(await outputIssuesOf('aws_lambda_list_functions', result.structured)).toEqual([])
@@ -791,11 +818,11 @@ describe('応答の中身', () => {
 
   it('ファイルへの書き出しを伴わないツールの結果には、file を含めない', async () => {
     await explains('`aws_sts_get_caller_identity` の応答のテストです。ファイルへ書き出さないツールを実行した場合に、`structuredContent` に `file` が含まれないことを確認します。')
-    stepSync('偽の awscli を用意する', () => fakeAws.install())
+    givenStepSync('偽の awscli があり、MCP のサーバにつながっている', () => installed())
 
-    const structured = await callMinimal('aws_sts_get_caller_identity')
+    const structured = await whenStep('最小の引数で aws_sts_get_caller_identity を呼ぶ', async () => callMinimal('aws_sts_get_caller_identity'))
 
-    stepSync('file が無いことを確かめる', () => {
+    thenStepSync('file を含めない', () => {
       expect(structured).not.toHaveProperty('file')
     })
   })
@@ -818,11 +845,11 @@ describe('失敗種別', () => {
   it.for(FAILURES)('fixture $fixture の失敗は、失敗の種類 $kind と判定する', async (failure, context) => {
     await verifies(context, 'PT-COMMON-09')
     await explains(`失敗の種類の判定のテストです。偽の awscli が \`${failure.fixture}\` の失敗を返した場合は、\`${failure.kind}\` と判定してエラーを返し、定義書どおりの項目を含むことを確認します。`)
-    stepSync('失敗を返す偽の awscli を用意する', () => fakeAws.install({ fixture: failure.fixture }))
+    givenStepSync('失敗を返す偽の awscli があり、MCP のサーバにつながっている', () => installed({ fixture: failure.fixture }))
 
-    const result = await call('aws_lambda_get_function_configuration', { function_name: 'x' })
+    const result = await whenStep('aws_lambda_get_function_configuration を呼ぶ', async () => call('aws_lambda_get_function_configuration', { function_name: 'x' }))
 
-    await step('失敗の種類と、定義書どおりの項目を確かめる', async () => {
+    await thenStep('失敗の種類を判定し、定義書どおりの項目を含むエラーを返す', async () => {
       expect(result.isError).toBe(true)
       expect(result.structured['kind']).toBe(failure.kind)
       expect(await outputIssuesOf('aws_lambda_get_function_configuration', result.structured)).toEqual([])
@@ -838,11 +865,11 @@ describe('失敗種別', () => {
 
   it('高レベルの s3 コマンドが終了コード 1 で失敗した場合も、標準エラー出力から失敗の種類を判定する', async () => {
     await explains('失敗の種類の判定のテストです。`aws_s3_ls` が終了コード `1` で資格情報の不足を示すメッセージを出力した場合に、`auth-missing` と判定されることを確認します。')
-    stepSync('資格情報の不足を出力する偽の awscli を用意する', () => fakeAws.install({ fixture: 's3-cp-no-credentials' }))
+    givenStepSync('資格情報の不足を出力する偽の awscli があり、MCP のサーバにつながっている', () => installed({ fixture: 's3-cp-no-credentials' }))
 
-    const result = await call('aws_s3_ls', { s3_uri: 's3://example-bucket/' })
+    const result = await whenStep('aws_s3_ls を呼ぶ', async () => call('aws_s3_ls', { s3_uri: 's3://example-bucket/' }))
 
-    stepSync('失敗の種類を比べる', () => {
+    thenStepSync('auth-missing と判定する', () => {
       expect(result.structured).toMatchObject({ kind: 'auth-missing' })
     })
   })
@@ -850,13 +877,11 @@ describe('失敗種別', () => {
   it('awscli が導入されていない場合は、失敗の種類を awscli-missing と判定する', async (context) => {
     await verifies(context, 'PT-COMMON-07')
     await explains('失敗の種類の判定のテストです。PATH に awscli が存在しない状態でツールを呼び出した場合に、失敗の種類が `awscli-missing` になることを確認します。')
-    stepSync('awscli が無い PATH を用意する', () => {
-      fakeAws.withoutAws()
-    })
+    givenStepSync('awscli を含まない PATH で、MCP のサーバにつながっている', () => withoutAwscli())
 
-    const result = await call('aws_sts_get_caller_identity', {})
+    const result = await whenStep('aws_sts_get_caller_identity を呼ぶ', async () => call('aws_sts_get_caller_identity', {}))
 
-    stepSync('失敗の種類を比べる', () => {
+    thenStepSync('awscli-missing と判定する', () => {
       expect(result.structured).toMatchObject({ kind: 'awscli-missing' })
     })
   })
@@ -866,35 +891,24 @@ describe('失敗の直後も同じ接続が次の呼び出しへ応答する', (
   it('未導入、認証切れ、大量出力の失敗が続いた後でも、同じ接続が成功を返す', async (context) => {
     await verifies(context, 'PT-COMMON-13')
     await explains('失敗の後の接続のテストです。awscli が存在しない場合、認証が切れた場合、出力が上限を超えた場合の順に失敗させても、同じ接続で次の呼び出しが成功し、エラーにならないことを確認します。')
-    stepSync('awscli が無い PATH を用意する', () => {
-      fakeAws.withoutAws()
-    })
-    const missing = await call('aws_sts_get_caller_identity', {})
-    stepSync('awscli が無い失敗を確かめる', () => {
+    await givenStep('awscli の未導入、認証切れ、大量出力の失敗が続き、正常な偽の awscli に差し替えてある', async () => {
+      withoutAwscli()
+      const missing = await call('aws_sts_get_caller_identity', {})
       expect(missing.structured['kind']).toBe('awscli-missing')
-    })
 
-    stepSync('認証切れを返す偽の awscli に差し替える', () => {
       reinstall({ fixture: 'sso-token-expired' })
-    })
-    const expired = await call('aws_sts_get_caller_identity', {})
-    stepSync('認証切れの失敗を確かめる', () => {
+      const expired = await call('aws_sts_get_caller_identity', {})
       expect(expired.structured['kind']).toBe('auth-expired')
-    })
 
-    stepSync('大量の出力を返す偽の awscli に差し替える', () => {
       reinstall({ fixture: 'large-output', fixtureDir: largeOutputDirectory() })
-    })
-    const truncated = await call('aws_lambda_list_functions', {})
-    stepSync('出力が切り詰められたことを確かめる', () => {
+      const truncated = await call('aws_lambda_list_functions', {})
       expect(truncated.structured).toMatchObject({ truncated: true })
-    })
 
-    stepSync('正常な偽の awscli に差し替える', () => {
       reinstall()
     })
-    const recovered = await call('aws_sts_get_caller_identity', {})
-    stepSync('同じ接続が成功を返すことを確かめる', () => {
+
+    const recovered = await whenStep('同じ接続で aws_sts_get_caller_identity を呼ぶ', async () => call('aws_sts_get_caller_identity', {}))
+    thenStepSync('成功を返す', () => {
       expect(recovered.isError).toBeUndefined()
     })
   })
@@ -904,18 +918,16 @@ describe('失敗の直後も同じ接続が次の呼び出しへ応答する', (
     await explains('失敗の後の接続のテストです。応答しない awscli で時間切れ（`timeout`）になった後、偽の awscli を差し替えて再度呼び出した場合は、同じ接続で成功することを確認します。')
     await verifies(context, 'PT-COMMON-08')
     // hang する偽 awscli を使う it は 1 本に限る（SIGTERM 待ちの分だけ実行時間が伸びる）。
-    stepSync('応答しない偽の awscli を用意する', () => fakeAws.install({ hang: true }))
-    const timedOut = await call('aws_sts_get_caller_identity', {})
-
-    stepSync('時間切れの失敗を確かめる', () => {
+    await givenStep('応答しない偽の awscli で時間切れになり、正常な偽の awscli に差し替えてある', async () => {
+      installed({ hang: true })
+      const timedOut = await call('aws_sts_get_caller_identity', {})
       expect(timedOut.structured).toMatchObject({ kind: 'timeout' })
-    })
 
-    stepSync('正常な偽の awscli に差し替える', () => {
       reinstall()
     })
-    const recovered = await call('aws_sts_get_caller_identity', {})
-    stepSync('同じ接続が成功を返すことを確かめる', () => {
+
+    const recovered = await whenStep('同じ接続で aws_sts_get_caller_identity を呼ぶ', async () => call('aws_sts_get_caller_identity', {}))
+    thenStepSync('成功を返す', () => {
       expect(recovered.isError).toBeUndefined()
     })
   }, 30_000)
