@@ -179,7 +179,7 @@ describe('rebaseOnto', () => {
       squashLowerIntoMain(created)
       return created
     })
-    const fetched = await givenStep('remote から取得する', async () => await fetchRemote(stack.upper, 'origin'))
+    const fetched = await givenStep('remote の内容を取得している', async () => await fetchRemote(stack.upper, 'origin'))
     await givenStep('取得に成功している', () => {
       expect(fetched).toMatchObject({ succeeded: true })
     })
@@ -258,14 +258,16 @@ describe('rebaseOnto', () => {
 
   it('既にスタックし直しの途中の場合は、衝突とは扱わず GitCommandError を発生させる', async () => {
     await explains('`rebaseOnto` のテストです。衝突でスタックし直しが途中で止まっている状態で再度実行した場合に、`conflict` ではなく `GitCommandError` が発生し、途中の状態が残ることを確認します。')
-    const stack = givenStepSync('衝突するスタックがある', () => createConflictingStack())
-    const result = whenStepSync('衝突させた後、途中の状態でもう一度スタックし直す', () => ({
-      first: rebaseOnto(stack.upper, 'lower', stack.recordedBase),
+    const stack = givenStepSync('衝突でスタックし直しが途中で止まっている', () => {
+      const created = createConflictingStack()
+      expect(rebaseOnto(created.upper, 'lower', created.recordedBase)).toBe('conflict')
+      return created
+    })
+    const result = whenStepSync('途中の状態でもう一度スタックし直す', () => ({
       second: outcomeOf(() => rebaseOnto(stack.upper, 'lower', stack.recordedBase)),
       isInProgress: isRebaseInProgress(stack.upper),
     }))
-    thenStepSync('最初は衝突し、2 回目は GitCommandError になり、途中のまま残る', () => {
-      expect(result.first).toBe('conflict')
+    thenStepSync('GitCommandError が発生し、途中のまま残る', () => {
       expect(() => {
         replay(result.second)
       }).toThrow(GitCommandError)
@@ -356,8 +358,8 @@ describe('hasSameTree と resetHardTo', () => {
       rewriteRemoteUpperOntoMain(created)
       return created
     })
-    const fetched = await givenStep('remote から取得する', async () => await fetchRemote(stack.upper, 'origin'))
-    const outcome = givenStepSync('子ブランチをスタックし直す', () => rebaseOnto(stack.upper, 'origin/main', stack.recordedBase))
+    const fetched = await givenStep('remote の内容を取得している', async () => await fetchRemote(stack.upper, 'origin'))
+    const outcome = givenStepSync('子ブランチをスタックし直している', () => rebaseOnto(stack.upper, 'origin/main', stack.recordedBase))
     await givenStep('取得に成功し、スタックし直しが済んで origin/upper と先頭が異なる', () => {
       expect(fetched).toMatchObject({ succeeded: true })
       expect(outcome).toBe('done')
@@ -377,15 +379,14 @@ describe('hasSameTree と resetHardTo', () => {
 
   it('内容が異なる場合は、hasSameTree が false を返す', async () => {
     await explains('`hasSameTree` のテストです。スタックし直した結果と `origin/upper` の内容が異なる場合に、`false` を返すことを確認します。')
-    const stack = givenStepSync('親ブランチにコミットを追加したスタックがある', () => {
+    const stack = givenStepSync('親ブランチにコミットを追加し、子ブランチをスタックし直したスタックがある', () => {
       const created = createStack()
       commitFile(created.lower, 'lower2.txt', 'l2\n', 'L2')
+      expect(rebaseOnto(created.upper, 'lower', created.recordedBase)).toBe('done')
       return created
     })
-    const outcome = givenStepSync('子ブランチをスタックし直す', () => rebaseOnto(stack.upper, 'lower', stack.recordedBase))
     const isSame = whenStepSync('内容が同じかを判定する', () => hasSameTree(stack.upper, 'HEAD', 'origin/upper'))
-    thenStepSync('done を返し、内容が異なると判定される', () => {
-      expect(outcome).toBe('done')
+    thenStepSync('内容が異なると判定される', () => {
       expect(isSame).toBe(false)
     })
   })
@@ -520,7 +521,7 @@ describe('remoteOnlyChanges', () => {
       rewriteRemoteUpperOntoMain(created)
       return created
     })
-    const fetched = await givenStep('remote から取得する', async () => await fetchRemote(stack.upper, 'origin'))
+    const fetched = await givenStep('remote の内容を取得している', async () => await fetchRemote(stack.upper, 'origin'))
     const changes = whenStepSync('remote にだけあるコミットを求める', () => remoteOnlyChanges(stack.upper, 'HEAD', 'origin/upper', [stack.recordedBase, 'origin/main']))
     await thenStep('取得に成功し、remote にだけあるコミットの一覧が空になる', () => {
       expect(fetched).toMatchObject({ succeeded: true })
@@ -543,7 +544,7 @@ describe('remoteOnlyChanges', () => {
       rewriteRemoteUpperOntoMain(created)
       return { stack: created, rewritten: commit }
     })
-    const fetched = await givenStep('remote から取得する', async () => await fetchRemote(stack.upper, 'origin'))
+    const fetched = await givenStep('remote の内容を取得している', async () => await fetchRemote(stack.upper, 'origin'))
     const excluded = [stack.recordedBase, 'origin/main']
     const changes = whenStepSync('スタックし直す前と後の HEAD で remote にだけあるコミットを求める', () => ({
       beforeRebase: remoteOnlyChanges(stack.upper, rewritten, 'origin/upper', excluded),
@@ -565,7 +566,7 @@ describe('remoteOnlyChanges', () => {
       squashLowerIntoMain(created)
       return { stack: created, suggestion: rewriteRemoteUpperOntoMain(created, 'apply suggestion') }
     })
-    const fetched = await givenStep('remote から取得する', async () => await fetchRemote(stack.upper, 'origin'))
+    const fetched = await givenStep('remote の内容を取得している', async () => await fetchRemote(stack.upper, 'origin'))
     const changes = whenStepSync('remote にだけあるコミットを求める', () => remoteOnlyChanges(stack.upper, 'HEAD', 'origin/upper', [stack.recordedBase, 'origin/main']))
     await thenStep('取得に成功し、apply suggestion のコミットだけを返す', () => {
       expect(fetched).toMatchObject({ succeeded: true })
@@ -586,7 +587,7 @@ describe('remoteOnlyChanges', () => {
       gitForTest(scratch, ['push', '-q', 'origin', 'upper'])
       return { stack: created, suggestion: commit }
     })
-    const fetched = await givenStep('remote から取得する', async () => await fetchRemote(stack.upper, 'origin'))
+    const fetched = await givenStep('remote の内容を取得している', async () => await fetchRemote(stack.upper, 'origin'))
     const changes = whenStepSync('remote にだけあるコミットを求める', () => remoteOnlyChanges(stack.upper, 'HEAD', 'origin/upper', [stack.recordedBase, 'origin/lower']))
     await thenStep('取得に成功し、apply suggestion のコミットだけを返す', () => {
       expect(fetched).toMatchObject({ succeeded: true })

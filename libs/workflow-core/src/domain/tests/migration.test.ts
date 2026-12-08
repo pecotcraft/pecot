@@ -12,7 +12,7 @@ describe('planWorkflowField', () => {
     { name: 'どちらも存在しない', fields: ['Status', 'pecot-workflow-'], expected: { kind: 'create', use: 'pecot-status' } },
   ])('$name のボードでは、決まった扱いを返す', async ({ fields, expected }) => {
     await explains(`ボードのフィールドの一覧から、ワークフロー用のフィールドの扱いを決める、\`planWorkflowField\` のテストです。フィールドが \`${JSON.stringify(fields)}\` の場合に、\`kind\` が \`${expected.kind}\` の扱いを返すことを確認します。`)
-    const names = givenStepSync(`フィールド ${JSON.stringify(fields)} を持つボードを用意する`, () => fields)
+    const names = givenStepSync(`フィールド ${JSON.stringify(fields)} を持つボードがある`, () => fields)
     const plan = whenStepSync('ワークフロー用のフィールドの扱いを決める', () => planWorkflowField(names))
     thenStepSync(`${expected.kind} の扱いを返す`, () => {
       expect(plan).toEqual(expected)
@@ -63,7 +63,7 @@ describe('planConfigMove', () => {
 
   it('持ち主か番号が異なるファイルは、移す元に含めない', async () => {
     await explains('ボードの設定ファイルの移行を計画する、`planConfigMove` のテストです。持ち主（owner）か番号が異なるボードのファイルがある場合に、それらが移す元に含まれないことを確認します。')
-    const entries = givenStepSync('持ち主の異なるファイルと、番号の異なるファイルを用意する', () => [entry('x.json', 3, 'other'), entry('y.json', 5)])
+    const entries = givenStepSync('持ち主の異なるファイルと、番号の異なるファイルがある', () => [entry('x.json', 3, 'other'), entry('y.json', 5)])
     const plan = whenStepSync('設定ファイルの移行を計画する', () => planConfigMove(board, entries))
     thenStepSync('どちらも移す元に含めない', () => {
       expect(plan.from).toEqual([])

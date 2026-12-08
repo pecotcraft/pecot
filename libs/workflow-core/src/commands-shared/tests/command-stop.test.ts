@@ -23,7 +23,7 @@ function started(): { readonly io: ReturnType<typeof capture>, readonly output: 
 describe('stopWith', () => {
   it('エラーの行を標準エラー出力へ表示し、原因の種類と既定の終了コード 1 で処理を止める', async () => {
     await explains('コマンドをエラーで止める関数（`stopWith`）のテストです。終了コードを省略した場合に、`error: boom` の行を表示し、終了コード 1 と指定した原因の種類を持つ例外が発生することを確認します。')
-    const { io, output } = givenStepSync('出力の捕捉を用意する', () => started())
+    const { io, output } = givenStepSync('出力を捕捉している', () => started())
     const outcome = whenStepSync('終了コードを省略して、メッセージ boom と原因の種類 other で処理を止める', () => outcomeOf(() => stopWith(output, 'boom', 'other')))
     thenStepSync('error: boom の行を表示し、終了コード 1 と原因の種類 other を持つ例外を発生させる', () => {
       expect(() => replay(outcome)).toThrow(expect.objectContaining({ exitCode: 1, kind: 'other' }))
@@ -33,7 +33,7 @@ describe('stopWith', () => {
 
   it('終了コードを指定した場合は、その終了コードで処理を止める', async () => {
     await explains('`stopWith` に終了コード 2 を指定した場合のテストです。指定した終了コードと原因の種類を持つ例外が発生し、エラーの行を表示することを確認します。')
-    const { io, output } = givenStepSync('出力の捕捉を用意する', () => started())
+    const { io, output } = givenStepSync('出力を捕捉している', () => started())
     const outcome = whenStepSync('終了コード 2 を指定して処理を止める', () => outcomeOf(() => stopWith(output, 'bad usage', 'invalid-input', 2)))
     thenStepSync('error: bad usage の行を表示し、指定した終了コード 2 と原因の種類を持つ例外を発生させる', () => {
       expect(() => replay(outcome)).toThrow(expect.objectContaining({ exitCode: 2, kind: 'invalid-input' }))
@@ -48,7 +48,7 @@ describe('requireActiveConfig', () => {
     givenStepSync('アクティブなプロジェクトが存在しないプロジェクトのルートがある', () => {
       setEnvironment({ CLAUDE_PROJECT_DIR: makeTemporaryDirectory() })
     })
-    const { io, output } = givenStepSync('出力の捕捉を用意する', () => started())
+    const { io, output } = givenStepSync('出力を捕捉している', () => started())
     const outcome = whenStepSync('アクティブなプロジェクトの設定を取得する', () => outcomeOf(() => requireActiveConfig(output)))
     thenStepSync('project_activate の案内付きのエラーを表示し、終了コード 1 の例外を発生させる', () => {
       expect(() => replay(outcome)).toThrow(expect.objectContaining({ exitCode: 1, kind: 'no-active-project' }))
@@ -86,7 +86,7 @@ describe('requireConfigFor', () => {
     givenStepSync('acme/app を含む設定 board と、含まない設定 other がある', () => {
       useProjects({ board: ['acme/app'], other: ['acme/lib'] })
     })
-    const { output } = givenStepSync('出力の捕捉を用意する', () => started())
+    const { output } = givenStepSync('出力を捕捉している', () => started())
     const config = whenStepSync('acme/app の設定を選ぶ', () => requireConfigFor(output, TARGET, undefined, PATH))
     thenStepSync('.active が無くても設定 board を返す', () => {
       expect(config.name).toBe('board')
@@ -98,7 +98,7 @@ describe('requireConfigFor', () => {
     givenStepSync('acme/app を含まない設定 other だけがある', () => {
       useProjects({ other: ['acme/lib'] })
     })
-    const { io, output } = givenStepSync('出力の捕捉を用意する', () => started())
+    const { io, output } = givenStepSync('出力を捕捉している', () => started())
     const outcome = whenStepSync('acme/app の設定を選ぶ', () => outcomeOf(() => requireConfigFor(output, TARGET, undefined, PATH)))
     thenStepSync('どのプロジェクトにも含まれないと候補の一覧を表示し、種類 repo-not-in-project の例外を発生させる', () => {
       expect(() => replay(outcome)).toThrow(expect.objectContaining({ exitCode: 1, kind: 'repo-not-in-project' }))
@@ -112,7 +112,7 @@ describe('requireConfigFor', () => {
       const projects = useProjects({ a: ['acme/app'], b: ['acme/app'] })
       writeFileSync(path.join(projects, '.active'), 'b.json\n')
     })
-    const { output } = givenStepSync('出力の捕捉を用意する', () => started())
+    const { output } = givenStepSync('出力を捕捉している', () => started())
     const config = whenStepSync('acme/app の設定を選ぶ', () => requireConfigFor(output, TARGET, undefined, PATH))
     thenStepSync('.active の指す設定 b を返す', () => {
       expect(config.name).toBe('b')
@@ -125,7 +125,7 @@ describe('requireConfigFor', () => {
       const projects = useProjects({ a: ['acme/app'], b: ['acme/app'], c: ['acme/lib'] })
       writeFileSync(path.join(projects, '.active'), 'c.json\n')
     })
-    const { io, output } = givenStepSync('出力の捕捉を用意する', () => started())
+    const { io, output } = givenStepSync('出力を捕捉している', () => started())
     const outcome = whenStepSync('acme/app の設定を選ぶ', () => outcomeOf(() => requireConfigFor(output, TARGET, undefined, PATH)))
     thenStepSync('候補の一覧と project の指定方法を表示し、種類 no-active-project の例外を発生させる', () => {
       expect(() => replay(outcome)).toThrow(expect.objectContaining({ exitCode: 1, kind: 'no-active-project' }))
@@ -138,7 +138,7 @@ describe('requireConfigFor', () => {
     givenStepSync('acme/app を含む設定 a と b がある', () => {
       useProjects({ a: ['acme/app'], b: ['acme/app'] })
     })
-    const { output } = givenStepSync('出力の捕捉を用意する', () => started())
+    const { output } = givenStepSync('出力を捕捉している', () => started())
     const config = whenStepSync('project に b.json を指定して acme/app の設定を選ぶ', () => requireConfigFor(output, TARGET, 'b.json', PATH))
     thenStepSync('指定した設定 b を返す', () => {
       expect(config.name).toBe('b')
@@ -150,7 +150,7 @@ describe('requireConfigFor', () => {
     givenStepSync('設定 a だけがある', () => {
       useProjects({ a: ['acme/app'] })
     })
-    const { io, output } = givenStepSync('出力の捕捉を用意する', () => started())
+    const { io, output } = givenStepSync('出力を捕捉している', () => started())
     const outcome = whenStepSync('存在しない project に missing を指定して設定を選ぶ', () => outcomeOf(() => requireConfigFor(output, TARGET, 'missing', PATH)))
     thenStepSync('設定が見つからないと候補の一覧を表示し、種類 project-not-found の例外を発生させる', () => {
       expect(() => replay(outcome)).toThrow(expect.objectContaining({ exitCode: 1, kind: 'project-not-found' }))
@@ -163,7 +163,7 @@ describe('requireConfigFor', () => {
     givenStepSync('acme/app を含む設定 a と、含まない設定 c がある', () => {
       useProjects({ a: ['acme/app'], c: ['acme/lib'] })
     })
-    const { io, output } = givenStepSync('出力の捕捉を用意する', () => started())
+    const { io, output } = givenStepSync('出力を捕捉している', () => started())
     const outcome = whenStepSync('project に c を指定して設定を選ぶ', () => outcomeOf(() => requireConfigFor(output, TARGET, 'c', PATH)))
     thenStepSync('指定した設定に含まれないと表示し、種類 repo-not-in-project の例外を発生させる', () => {
       expect(() => replay(outcome)).toThrow(expect.objectContaining({ exitCode: 1, kind: 'repo-not-in-project' }))
@@ -178,7 +178,7 @@ describe('requireConfigFor', () => {
       writeFileSync(path.join(directory, 'broken.json'), '{}')
       return directory
     })
-    const { output } = givenStepSync('出力の捕捉を用意する', () => started())
+    const { output } = givenStepSync('出力を捕捉している', () => started())
     const outcome = whenStepSync('acme/app の設定を選ぶ', () => outcomeOf(() => requireConfigFor(output, TARGET, undefined, PATH)))
     thenStepSync('不正なファイルのパスを含む例外を発生させる', () => {
       expect(() => replay(outcome)).toThrow(path.join(projects, 'broken.json'))

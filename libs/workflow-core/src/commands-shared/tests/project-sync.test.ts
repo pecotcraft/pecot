@@ -105,8 +105,8 @@ describe('textOf', () => {
 describe('failApi', () => {
   it('API のエラーに状態コードがある場合はメッセージに付け、ない場合は付けずに止める', async () => {
     await explains('API の失敗を報告して止める関数（`failApi`）のテストです。HTTP の状態コードを持つエラーでは `(status 502)` を付け、持たないエラーでは付けずに、`CommandExit` が発生することを確認します。')
-    const withStatus = givenStepSync('状態コードを持つエラーの出力の捕捉を用意する', () => captured())
-    const withoutStatus = givenStepSync('状態コードを持たないエラーの出力の捕捉を用意する', () => captured())
+    const withStatus = givenStepSync('状態コードを持つエラーの出力を捕捉している', () => captured())
+    const withoutStatus = givenStepSync('状態コードを持たないエラーの出力を捕捉している', () => captured())
     const outcomeWithStatus = whenStepSync('状態コード 502 を持つエラーで API の失敗を報告する', () => outcomeOf(() => failApi(withStatus.out, 'read the board', new GitHubAPIError('boom', { statusCode: 502 }))))
     const outcomeWithoutStatus = whenStepSync('状態コードを持たないエラーで API の失敗を報告する', () => outcomeOf(() => failApi(withoutStatus.out, 'read the board', new GitHubAPIError('boom'))))
     thenStepSync('どちらも例外で止め、状態コードがある場合だけメッセージに状態コードを付ける', () => {
@@ -210,7 +210,7 @@ describe('placeProjectConfig', () => {
     givenStepSync('同じボードを指す設定ファイル b.json がある', () => {
       writeConfig(directory, 'b.json', boardConfig())
     })
-    const { io, out } = givenStepSync('出力の捕捉を用意する', () => captured())
+    const { io, out } = givenStepSync('出力を捕捉している', () => captured())
     const outcome = whenStepSync('設定ファイルの置き場所を決める', () => outcomeOf(() => placeProjectConfig(out, { host: HOST, owner: 'acme', number: 1 })))
     thenStepSync('ファイル名を並べたエラーを表示し、例外で止める', () => {
       expect(() => replay(outcome)).toThrow(CommandExit)
@@ -222,8 +222,8 @@ describe('placeProjectConfig', () => {
 describe('reportConfigMove', () => {
   it('移動元が存在しない場合は何も表示せず、dry-run の場合は予定の行を表示する', async () => {
     await explains('設定ファイルの移動を報告する関数（`reportConfigMove`）のテストです。移動元が存在しない場合は何も表示せず、`dry-run` の場合は移動の予定と、新しい名前に関する警告を表示することを確認します。')
-    const none = givenStepSync('移動元が無い場合の出力の捕捉を用意する', () => captured())
-    const planned = givenStepSync('dry-run の場合の出力の捕捉を用意する', () => captured(true))
+    const none = givenStepSync('移動元が無い場合の出力を捕捉している', () => captured())
+    const planned = givenStepSync('dry-run の場合の出力を捕捉している', () => captured(true))
     whenStepSync('移動元が無い設定の移動を報告する', () => {
       reportConfigMove(none.out, { configPath: '/p/new.json', movedFrom: undefined }, false)
     })
@@ -243,7 +243,7 @@ describe('syncProjectConfig', () => {
   it('設定ファイルが存在しない場合は、読んだボードの値から作成してアクティブにする', async () => {
     await explains('プロジェクトの設定ファイルを同期する関数（`syncProjectConfig`）のテストです。設定ファイルが存在しない場合に、読んだボードのフィールド・選択肢から新規に作成し、リポジトリは空のまま、アクティブなプロジェクトに設定することを確認します。')
     const directory = givenStepSync('プロジェクトの設定の置き場所がある', () => useProjectRoot())
-    const { io, out } = givenStepSync('出力の捕捉を用意する', () => captured())
+    const { io, out } = givenStepSync('出力を捕捉している', () => captured())
     const result = whenStepSync('設定ファイルが無い状態でボードの値を同期する', () => syncProjectConfig(out, board([{ id: 'PVTF_title', name: 'Title' }, workflowField([...WORKFLOW_NAMES, 'Blocked']), statusField]), { owner: 'acme', host: HOST }))
     const configPath = path.join(directory, 'github.com_acme_1.json')
     const created = whenStepSync('作成された設定ファイルを読む', () => parseJson(readFileSync(configPath, 'utf8')))
@@ -274,7 +274,7 @@ describe('syncProjectConfig', () => {
     const directory = givenStepSync('プロジェクトの設定の置き場所がある', () => useProjectRoot())
     const repositories = givenStepSync('順序と値を持つ 2 つのリポジトリがある', () => [{ owner: 'acme', name: 'kept', develop_branch: 'develop' }, { owner: 'acme', name: 'other' }])
     const configPath = givenStepSync('集約リポジトリを持つ既存の設定ファイルがある', () => writeConfig(directory, 'github.com_acme_1.json', { ...boardConfig(repositories), aggregation_repo: 'acme/roadmap' }))
-    const { io, out } = givenStepSync('出力の捕捉を用意する', () => captured())
+    const { io, out } = givenStepSync('出力を捕捉している', () => captured())
     const result = whenStepSync('ビューの番号が無いボードの値を同期する', () => syncProjectConfig(out, board([workflowField()], {}), { owner: 'acme', host: HOST }))
     const saved = whenStepSync('更新された設定ファイルを読む', () => parseJson(readFileSync(configPath, 'utf8')))
     thenStepSync('絞り込みだけの URL にし、既存のリポジトリと集約リポジトリを引き継いで更新の行を表示する', () => {
@@ -301,7 +301,7 @@ describe('syncProjectConfig', () => {
     await explains('旧い名前の設定ファイルが存在する場合のテストです。内容を新しい名前のファイルへ移して旧いファイルを削除し、移動と警告のメッセージを表示することを確認します。')
     const directory = givenStepSync('プロジェクトの設定の置き場所がある', () => useProjectRoot())
     const old = givenStepSync('旧い名前の設定ファイルがある', () => writeConfig(directory, 'old.json', boardConfig([{ owner: 'acme', name: 'demo', release_branch: 'main' }])))
-    const { io, out } = givenStepSync('出力の捕捉を用意する', () => captured())
+    const { io, out } = givenStepSync('出力を捕捉している', () => captured())
     const result = whenStepSync('旧い名前の設定ファイルがある状態でボードの値を同期する', () => syncProjectConfig(out, board([workflowField()]), { owner: 'acme', host: HOST }))
     const configPath = path.join(directory, 'github.com_acme_1.json')
     const saved = whenStepSync('新しい名前の設定ファイルを読む', () => parseJson(readFileSync(configPath, 'utf8')))
@@ -326,7 +326,7 @@ describe('syncProjectConfig', () => {
   it('dry-run の場合は、設定ファイルを書かず、予定の行を表示する', async () => {
     await explains('`dry-run` を指定した場合のテストです。設定ファイルを書き込まず、作成とアクティブ化の予定を表示することを確認します。')
     const directory = givenStepSync('プロジェクトの設定の置き場所がある', () => useProjectRoot())
-    const { io, out } = givenStepSync('dry-run の出力の捕捉を用意する', () => captured(true))
+    const { io, out } = givenStepSync('dry-run の出力を捕捉している', () => captured(true))
     const result = whenStepSync('dry-run でボードの値を同期する', () => syncProjectConfig(out, board([workflowField()]), { owner: 'acme', host: HOST, isDryRun: true }))
     const configPath = path.join(directory, 'github.com_acme_1.json')
     const isWritten = whenStepSync('設定ファイルが書かれたか調べる', () => existsSync(configPath))
@@ -366,7 +366,7 @@ describe('syncProjectConfig', () => {
     ])('$name 場合は、エラーの行を表示して止め、設定ファイルを書かない', async ({ name, fields, message }) => {
       await explains(`設定ファイルを同期できない場合のテストです。${name}場合は、エラーの行を表示して、例外（\`CommandExit\`）で止まり、設定ファイルを書かないことを確認します。`)
       const directory = givenStepSync('プロジェクトの設定の置き場所がある', () => useProjectRoot())
-      const { io, out } = givenStepSync('出力の捕捉を用意する', () => captured())
+      const { io, out } = givenStepSync('出力を捕捉している', () => captured())
       const outcome = whenStepSync(`${name}ボードの値を同期する`, () => outcomeOf(() => syncProjectConfig(out, board(fields), { owner: 'acme', host: HOST })))
       const isWritten = whenStepSync('設定ファイルが書かれたか調べる', () => existsSync(path.join(directory, 'github.com_acme_1.json')))
       thenStepSync('エラーの行を表示して例外で止め、設定ファイルを書かない', () => {

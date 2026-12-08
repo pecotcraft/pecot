@@ -135,7 +135,7 @@ function session(): Session {
 describe('abortUnconfirmed', () => {
   it('問いの文を失敗の文に渡し、code を持たない AbortedError を発生させる', async () => {
     await explains('`abortUnconfirmed` のテストです。問いの文を `io.error` に渡し、`code` を持たない `AbortedError` が発生し、標準出力と標準エラーへは何も出力しないことを確認します。')
-    const { io, out, errors, failures } = givenStepSync('出力の捕捉を用意する', () => session())
+    const { io, out, errors, failures } = givenStepSync('出力を捕捉している', () => session())
     const outcome = whenStepSync('問いの文を渡して確認の中止を呼ぶ', () => outcomeOf(() => abortUnconfirmed(io, 'go?')))
     const caught = outcome.threw ? outcome.error : undefined
     thenStepSync('問いの文を失敗の文に渡し、code を持たない AbortedError を発生させる', () => {
@@ -150,7 +150,7 @@ describe('abortUnconfirmed', () => {
 describe('reportAborted', () => {
   it('Aborted. を標準エラーに出力し、終了コード 1 を返す', async () => {
     await explains('`reportAborted` のテストです。実行すると `Aborted.` を標準エラーへ出力し、終了コード 1 を返すことを確認します。')
-    const { io, errors } = givenStepSync('出力の捕捉を用意する', () => session())
+    const { io, errors } = givenStepSync('出力を捕捉している', () => session())
     const code = whenStepSync('中止を報告する', () => reportAborted(io))
     thenStepSync('Aborted. を標準エラーに出力し、終了コード 1 を返す', () => {
       expect(code).toBe(1)

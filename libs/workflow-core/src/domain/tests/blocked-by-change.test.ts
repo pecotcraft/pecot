@@ -18,7 +18,7 @@ describe('decideBlock', () => {
 
   it('stack で新しく前提を付ける場合は、本文を変えずに add を返す', async () => {
     await explains('前提を付ける変更を決める関数（`decideBlock`）のテストです。前提がまだ付いていない Issue に、`stack` で付ける場合に、本文を変えず `add` を返すことを確認します。')
-    const input = givenStepSync('前提が付いていない Issue の本文があり、stack で付ける', (): BlockInput => ({ ...base, body: '本文\n', wait: 'stack' }))
+    const input = givenStepSync('前提が付いていない Issue の本文と、stack で付ける指定がある', (): BlockInput => ({ ...base, body: '本文\n', wait: 'stack' }))
     const result = whenStepSync('前提を付ける変更を決める', () => decideBlock(input))
     thenStepSync('本文を変えずに add を返す', () => {
       expect(result).toEqual({ kind: 'add', body: '本文\n' })
@@ -27,7 +27,7 @@ describe('decideBlock', () => {
 
   it('merge で新しく前提を付ける場合は、節に行を追加した本文で add を返す', async () => {
     await explains('前提がまだ付いていない Issue に、`merge` で理由を添えて付ける場合のテストです。本文に `Waits for merge` の節を作成して、前提と理由の行を追加した本文で `add` を返すことを確認します。')
-    const input = givenStepSync('前提が付いていない Issue の本文があり、理由を添えて merge で付ける', (): BlockInput => ({ ...base, body: '本文\n', wait: 'merge', reason: '理由' }))
+    const input = givenStepSync('前提が付いていない Issue の本文と、理由を添えて merge で付ける指定がある', (): BlockInput => ({ ...base, body: '本文\n', wait: 'merge', reason: '理由' }))
     const result = whenStepSync('前提を付ける変更を決める', () => decideBlock(input))
     thenStepSync('節に前提と理由の行を追加した本文で add を返す', () => {
       expect(result).toEqual({ kind: 'add', body: '本文\n\n## Waits for merge\n\n- #5: 理由\n' })
@@ -36,7 +36,7 @@ describe('decideBlock', () => {
 
   it('stack で前提を付ける場合は、節に残った同じ前提の行を取り除く', async () => {
     await explains('`Waits for merge` の節に、同じ前提の行が残っている場合のテストです。`stack` で付けるときは、節からその行を取り除いた本文で `add` を返すことを確認します。')
-    const input = givenStepSync('節に同じ前提の行が残っている Issue の本文があり、stack で付ける', (): BlockInput => ({ ...base, body: `本文\n\n${SECTION}`, wait: 'stack' }))
+    const input = givenStepSync('節に同じ前提の行が残っている Issue の本文と、stack で付ける指定がある', (): BlockInput => ({ ...base, body: `本文\n\n${SECTION}`, wait: 'stack' }))
     const result = whenStepSync('前提を付ける変更を決める', () => decideBlock(input))
     thenStepSync('節から行を取り除いた本文で add を返す', () => {
       expect(result).toEqual({ kind: 'add', body: '本文\n' })
@@ -57,7 +57,7 @@ describe('decideBlock', () => {
 
   it('前提が付いていて、理由が違う場合は、行の理由だけを書き換えて update を返す', async () => {
     await explains('`merge` の前提がすでに付いている Issue に、別の理由で付けようとした場合のテストです。節の行の理由だけを書き換えた本文で、`update` を返すことを確認します。')
-    const input = givenStepSync('merge の前提が付いている Issue の本文があり、別の理由で付けようとする', (): BlockInput => ({ ...base, isLinked: true, body: `本文\n\n${SECTION}`, wait: 'merge', reason: '別の理由' }))
+    const input = givenStepSync('merge の前提が付いている Issue の本文と、別の理由で付ける指定がある', (): BlockInput => ({ ...base, isLinked: true, body: `本文\n\n${SECTION}`, wait: 'merge', reason: '別の理由' }))
     const result = whenStepSync('前提を付ける変更を決める', () => decideBlock(input))
     thenStepSync('行の理由だけを書き換えた本文で update を返す', () => {
       expect(result).toEqual({ kind: 'update', body: '本文\n\n## Waits for merge\n\n- #5: 別の理由\n' })
@@ -66,7 +66,7 @@ describe('decideBlock', () => {
 
   it('前提が付いていて、stack から merge に変える場合は、節に行を追加して update を返す', async () => {
     await explains('`stack` の前提がすでに付いている Issue を、`merge` に変える場合のテストです。節に前提と理由の行を追加した本文で、`update` を返すことを確認します。')
-    const input = givenStepSync('stack の前提が付いている Issue の本文があり、merge に変えようとする', (): BlockInput => ({ ...base, isLinked: true, body: '本文\n', wait: 'merge', reason: '理由' }))
+    const input = givenStepSync('stack の前提が付いている Issue の本文と、merge に変える指定がある', (): BlockInput => ({ ...base, isLinked: true, body: '本文\n', wait: 'merge', reason: '理由' }))
     const result = whenStepSync('前提を付ける変更を決める', () => decideBlock(input))
     thenStepSync('節に前提と理由の行を追加した本文で update を返す', () => {
       expect(result).toEqual({ kind: 'update', body: '本文\n\n## Waits for merge\n\n- #5: 理由\n' })
@@ -75,7 +75,7 @@ describe('decideBlock', () => {
 
   it('前提が付いていて、merge から stack に変える場合は、節から行を取り除いて update を返す', async () => {
     await explains('`merge` の前提がすでに付いている Issue を、`stack` に変える場合のテストです。節からその行を取り除いた本文で、`update` を返すことを確認します。')
-    const input = givenStepSync('merge の前提が付いている Issue の本文があり、stack に変えようとする', (): BlockInput => ({ ...base, isLinked: true, body: `本文\n\n${SECTION}`, wait: 'stack' }))
+    const input = givenStepSync('merge の前提が付いている Issue の本文と、stack に変える指定がある', (): BlockInput => ({ ...base, isLinked: true, body: `本文\n\n${SECTION}`, wait: 'stack' }))
     const result = whenStepSync('前提を付ける変更を決める', () => decideBlock(input))
     thenStepSync('節から行を取り除いた本文で update を返す', () => {
       expect(result).toEqual({ kind: 'update', body: '本文\n' })
@@ -84,7 +84,7 @@ describe('decideBlock', () => {
 
   it('前後の空白だけが違う理由は、同じ理由として扱う', async () => {
     await explains('指定した理由の前後に、空白が含まれる場合のテストです。空白を取り除いて比較し、同じ理由とみなして `unchanged` を返すことを確認します。')
-    const input = givenStepSync('merge の前提が付いている Issue の本文があり、前後に空白のある同じ理由で付けようとする', (): BlockInput => ({ ...base, isLinked: true, body: `本文\n\n${SECTION}`, wait: 'merge', reason: '  main の版が要る ' }))
+    const input = givenStepSync('merge の前提が付いている Issue の本文と、前後に空白のある同じ理由で付ける指定がある', (): BlockInput => ({ ...base, isLinked: true, body: `本文\n\n${SECTION}`, wait: 'merge', reason: '  main の版が要る ' }))
     const result = whenStepSync('前提を付ける変更を決める', () => decideBlock(input))
     thenStepSync('同じ理由とみなして unchanged を返す', () => {
       expect(result).toEqual({ kind: 'unchanged' })
@@ -93,7 +93,7 @@ describe('decideBlock', () => {
 
   it('節を解釈できない場合は、理由を添えて malformed を返す', async () => {
     await explains('`Waits for merge` の節に、リストの形ではない文章が含まれる場合のテストです。節を解釈できないため、理由（`not a list item`）を添えて `malformed` を返すことを確認します。')
-    const input = givenStepSync('節にリストの形ではない文章がある Issue の本文があり、stack で付ける', (): BlockInput => ({ ...base, body: '## Waits for merge\n\nplain text\n', wait: 'stack' }))
+    const input = givenStepSync('節にリストの形ではない文章がある Issue の本文と、stack で付ける指定がある', (): BlockInput => ({ ...base, body: '## Waits for merge\n\nplain text\n', wait: 'stack' }))
     const result = whenStepSync('前提を付ける変更を決める', () => decideBlock(input))
     thenStepSync('理由を添えて malformed を返す', () => {
       expect(result).toEqual({ kind: 'malformed', reason: 'not a list item: plain text' })

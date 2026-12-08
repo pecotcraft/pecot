@@ -62,7 +62,7 @@ describe('defineTool', () => {
 
   it('入力を検証して既定値を補い、ツールの本体の終了コードを返す', async () => {
     await explains('定義の `run` のテストです。省略した入力の既定値（`comment_limit` の 5）を補ってツールの本体を実行し、本体が返した終了コード 3 を返すことを確認します。')
-    const io = givenStepSync('出力の捕捉を用意する', () => capture())
+    const io = givenStepSync('出力を捕捉している', () => capture())
     const code = await whenStep('comment_limit を省略してツールを実行する', async () => await definition.run({ issue_ref: 'a/b/1', repo: 'x/y' }, io))
     thenStepSync('既定値 5 を補って本体を実行し、本体が返した終了コード 3 を返す', () => {
       expect(code).toBe(3)
@@ -72,7 +72,7 @@ describe('defineTool', () => {
 
   it('repo を指定しない場合は、undefined のままツールの本体へ渡す', async () => {
     await explains('`repo` を指定せずに `run` を呼んだ場合のテストです。`repo` に既定値を補わず、ツールの本体には `undefined` として渡されることを確認します。')
-    const io = givenStepSync('出力の捕捉を用意する', () => capture())
+    const io = givenStepSync('出力を捕捉している', () => capture())
     await whenStep('repo を指定せずにツールを実行する', async () => {
       await definition.run({ issue_ref: 'a/b/1', comment_limit: 2 }, io)
     })
@@ -83,7 +83,7 @@ describe('defineTool', () => {
 
   it('入力が不正な場合は、ツールの本体を実行せず、ZodError が発生する', async () => {
     await explains('必須の `issue_ref` を指定しない場合のテストです。`ZodError` が発生し、ツールの本体が実行されない（出力が空である）ことを確認します。')
-    const io = givenStepSync('出力の捕捉を用意する', () => capture())
+    const io = givenStepSync('出力を捕捉している', () => capture())
     const outcome = await whenStep('必須の issue_ref を指定せずにツールを実行する', async () => await settledOf(async () => await definition.run({ comment_limit: 2 }, io)))
     await thenStep('本体を実行せず、ZodError を発生させる', async () => {
       await expect(replayAsync(outcome)).rejects.toBeInstanceOf(z.ZodError)
@@ -267,7 +267,7 @@ describe('defineTool', () => {
 
   it('parse は本体を実行せず、検証した入力を持つ実行準備済みのツール（PreparedCommand）を返す', async () => {
     await explains('定義の `parse` のテストです。`parse` の時点ではツールの本体が実行されず、返された `PreparedCommand` の `run` を呼ぶと終了コード 3 を返すことを確認します。')
-    const io = givenStepSync('出力の捕捉を用意する', () => capture())
+    const io = givenStepSync('出力を捕捉している', () => capture())
     const prepared = whenStepSync('入力を解析する', () => definition.parse({ issue_ref: 'a/b/1' }))
     const before = whenStepSync('解析の時点の出力を控える', () => [...io.out])
     const code = await whenStep('解析済みのツールを実行する', async () => await prepared.run(io))

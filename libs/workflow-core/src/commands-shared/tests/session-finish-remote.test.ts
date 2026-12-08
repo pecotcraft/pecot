@@ -133,7 +133,7 @@ describe('requireMergedPullRequest', () => {
     givenStepSync('GitHub のトークンの環境変数がある', () => {
       setEnvironment({ PECOT_GITHUB_COM_TOKEN: 'test_token' })
     })
-    const { io, out } = givenStepSync('出力の捕捉を用意する', () => captured())
+    const { io, out } = givenStepSync('出力を捕捉している', () => captured())
     const error = await whenStep('マージ済みの PR を確かめる', async () => await rejection(requireMergedPullRequest(out, config(), LOCATION)))
     thenStepSync(`error の行を出力し、種類 ${row.kind} で終了コード 1 の CommandExit で止める`, () => {
       expect(error).toBeInstanceOf(CommandExit)

@@ -64,7 +64,7 @@ describe('hasReportedTemplateTextViolations', () => {
 
   it('文字列のテンプレートの見出しを持つ本文は、何も出さずに false を返す', async () => {
     await explains('本文がテンプレートに沿うかを確認する `hasReportedTemplateTextViolations` のテストです。文字列のテンプレートの見出しをすべて持つ本文の場合に、何も出力せず `false` を返すことを確認します。')
-    const { io, output } = givenStepSync('出力の捕捉を用意する', () => started())
+    const { io, output } = givenStepSync('出力を捕捉している', () => started())
     const isReported = whenStepSync('テンプレートの見出しをすべて持つ本文を確認する', () => hasReportedTemplateTextViolations(output, '## Note — 要約\n\n- 中身 — 本文\n', 'note', TEMPLATE))
     thenStepSync('何も出力せず false を返す', () => {
       expect(isReported).toBe(false)
@@ -74,7 +74,7 @@ describe('hasReportedTemplateTextViolations', () => {
 
   it('見出しが無い本文は、テンプレートの名前と不足を出して true を返す', async () => {
     await explains('本文がテンプレートに沿うかを確認する `hasReportedTemplateTextViolations` のテストです。見出しの無い本文の場合に、テンプレートの名前と不足している見出しを出力し、`true` を返すことを確認します。')
-    const { io, output } = givenStepSync('出力の捕捉を用意する', () => started())
+    const { io, output } = givenStepSync('出力を捕捉している', () => started())
     const isReported = whenStepSync('見出しの無い本文を確認する', () => hasReportedTemplateTextViolations(output, 'ただの本文', 'note', TEMPLATE))
     thenStepSync('テンプレートの名前と不足している見出しを出力して true を返す', () => {
       expect(isReported).toBe(true)
@@ -86,7 +86,7 @@ describe('hasReportedTemplateTextViolations', () => {
 describe('Issue 参照と設定', () => {
   it('repo を基準にして、短縮形と owner/repo/N の形を区別して解釈する', async () => {
     await explains('Issue の参照を解釈する関数（`parseIssueReferenceOrExit`）のテストです。番号だけの短縮形は `repo` のリポジトリの Issue になり、`owner/repo/N` の形は指定したリポジトリの Issue になることを確認します。')
-    const { output } = givenStepSync('出力の捕捉を用意する', () => started())
+    const { output } = givenStepSync('出力を捕捉している', () => started())
     const short = whenStepSync('番号だけの短縮形を解釈する', () => parseIssueReferenceOrExit(output, 'o/r', '5'))
     const full = whenStepSync('owner/repo/N の形を解釈する', () => parseIssueReferenceOrExit(output, 'o/r', 'x/y/7'))
     thenStepSync('短縮形は repo の Issue に、完全な形は指定したリポジトリの Issue になる', () => {
@@ -97,7 +97,7 @@ describe('Issue 参照と設定', () => {
 
   it('不正な参照を指定した場合は、エラーの行を表示して終了コード 2 で止める', async () => {
     await explains('解釈できない参照（`zzz`）を指定した場合のテストです。`error:` で始まる行を表示し、終了コード 2 の `CommandExit` が発生することを確認します。')
-    const { io, output } = givenStepSync('出力の捕捉を用意する', () => started())
+    const { io, output } = givenStepSync('出力を捕捉している', () => started())
     const outcome = whenStepSync('解釈できない参照を解釈する', () => outcomeOf(() => parseIssueReferenceOrExit(output, 'o/r', 'zzz')))
     thenStepSync('error の行を表示し、終了コード 2 の例外を発生させる', () => {
       expect(() => replay(outcome)).toThrow(expect.objectContaining({ exitCode: 2 }))

@@ -510,7 +510,7 @@ describe('トークンの取得', () => {
 
   it('スコープを持たないホストは、案内のスコープの行が空行になる', async () => {
     await explains('トークンを取得できない場合のテストです。スコープを持たないホストの場合に、案内するメッセージのスコープの行が空行になることを確認します。')
-    const file = givenStepSync('環境にトークンが無く、gh が失敗し、スコープを持たないホストを使う', () => {
+    const file = givenStepSync('環境にトークンが無く、gh が失敗し、スコープを持たないホストを使っている', () => {
       const { config } = useProject()
       useFakeGh()
       return path.join(config, '.env')

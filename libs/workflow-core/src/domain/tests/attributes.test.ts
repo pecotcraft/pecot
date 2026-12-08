@@ -215,7 +215,7 @@ describe('validateAttributes', () => {
 
   it('source を指定して名前が存在しない場合は、その source の名前だけを候補にする', async () => {
     await explains('名前と `source` を両方指定した場合のテストです。名前が存在しない場合は、指定した `source` の定義の名前だけを候補に示すことを確認します。')
-    const inputs = givenStepSync('名前が存在しない入力を、source を project と issue_field にして用意する', (): readonly (readonly AttributeInput[])[] => [
+    const inputs = givenStepSync('存在しない名前の入力が、source を project と issue_field にして 1 つずつある', (): readonly (readonly AttributeInput[])[] => [
       [{ name: 'Prioriti', value: 'High', source: 'project' }],
       [{ name: 'Prioriti', value: 'High', source: 'issue_field' }],
     ])

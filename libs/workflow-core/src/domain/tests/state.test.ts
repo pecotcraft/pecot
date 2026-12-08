@@ -125,7 +125,7 @@ describe('workDirectoryName', () => {
 
   it('参照の末尾にスラッシュが続く場合は、無視して番号を返す', async () => {
     await explains('作業ディレクトリ名を求める関数のテストです。参照の末尾にスラッシュが続く場合に、スラッシュを無視して番号を返すことを確認します。')
-    const reference = givenStepSync('末尾にスラッシュを持つ参照 o/r/7// を用意する', () => 'o/r/7//')
+    const reference = givenStepSync('末尾にスラッシュを持つ参照 o/r/7// がある', () => 'o/r/7//')
     const name = whenStepSync('作業ディレクトリ名を求める', () => workDirectoryName(reference))
     thenStepSync('スラッシュを無視して番号を返す', () => {
       expect(name).toBe('7')
@@ -146,7 +146,7 @@ describe('workDirectoryName', () => {
 
   it('末尾が番号でない参照を渡すと、undefined を返す', async () => {
     await explains('作業ディレクトリ名を求める関数のテストです。末尾が番号でない参照を渡した場合に、`undefined` を返すことを確認します。')
-    const reference = givenStepSync('末尾に番号を持たない参照 not-a-ref を用意する', () => 'not-a-ref')
+    const reference = givenStepSync('末尾に番号を持たない参照 not-a-ref がある', () => 'not-a-ref')
     const name = whenStepSync('作業ディレクトリ名を求める', () => workDirectoryName(reference))
     thenStepSync('何も返さない', () => {
       expect(name).toBeUndefined()
@@ -175,7 +175,7 @@ describe('planWorkTarget', () => {
 
   it('番号が数字でない場合は、Python の int() と同じ文の InvalidValueError が発生する', async () => {
     await explains('着手対象からセッション名を作成する関数のテストです。番号が数字でない場合に、`InvalidValueError` が発生し、メッセージが Python の `int()` と同じ文になることを確認します。')
-    const reference = givenStepSync('番号の部分に数字以外を持つ参照 owner/repo/abc を用意する', () => 'owner/repo/abc')
+    const reference = givenStepSync('番号の部分に数字以外を持つ参照 owner/repo/abc がある', () => 'owner/repo/abc')
     const outcome = whenStepSync('着手対象からセッション名を作成する', () => outcomeOf(() => planWorkTarget(reference, '題名')))
     thenStepSync('Python の int() と同じ文の InvalidValueError を発生させる', () => {
       expect(() => replay(outcome)).toThrow(InvalidValueError)

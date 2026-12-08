@@ -92,7 +92,7 @@ describe('pythonRepr', () => {
 
   it('小数点位置が 16 桁以内の大きい実数は、固定表記にして整数値には .0 を付ける', async () => {
     await explains('Python の `repr` に合わせて実数を文字列にする、`pythonFloatRepr` のテストです。`1e15` のように小数点位置が 16 桁以内の大きい実数を渡した場合に、指数表記にせず、末尾に `.0` を付けた固定表記で返すことを確認します。')
-    const values = givenStepSync('小数点位置が 16 桁以内の大きい実数を 2 つ用意する', () => [1e15, -2.5e15])
+    const values = givenStepSync('小数点位置が 16 桁以内の大きい実数が 2 つある', () => [1e15, -2.5e15])
     const texts = whenStepSync('それぞれを実数の repr にする', () => values.map(value => pythonFloatRepr(value)))
     thenStepSync('指数表記にせず、末尾に .0 を付けた固定表記で返す', () => {
       expect(texts[0]).toBe('1000000000000000.0')
@@ -102,7 +102,7 @@ describe('pythonRepr', () => {
 
   it('文字列の repr は、引用符の選び方が Python と同じになる', async () => {
     await explains('Python の `repr` に合わせて文字列を文字列にする、`pythonStringRepr` のテストです。空文字と、一重引用符と二重引用符の両方を含む文字列を渡した場合に、Python と同じ引用符とエスケープで返すことを確認します。')
-    const values = givenStepSync('空文字と、一重引用符と二重引用符の両方を含む文字列を用意する', () => ['', 'a\'b"c'])
+    const values = givenStepSync('空文字と、一重引用符と二重引用符の両方を含む文字列がある', () => ['', 'a\'b"c'])
     const texts = whenStepSync('それぞれを文字列の repr にする', () => values.map(value => pythonStringRepr(value)))
     thenStepSync('Python と同じ引用符とエスケープで返す', () => {
       expect(texts[0]).toBe('\'\'')
@@ -190,7 +190,7 @@ describe('pythonStrip', () => {
 describe('splitCodePoints / truncateCodePoints', () => {
   it('絵文字を 1 文字として数え、切り取る位置もずれない', async () => {
     await explains('文字列をコードポイント単位で扱う、`splitCodePoints` と `truncateCodePoints` のテストです。絵文字を含む文字列の場合に、絵文字を 1 文字として分割し、指定した文字数で切り取っても、絵文字の途中で切れないことを確認します。')
-    const texts = givenStepSync('絵文字を含む文字列を 2 つ用意する', () => ({ mixed: 'a\u{1F600}b', emojis: '\u{1F600}\u{1F600}\u{1F600}' }))
+    const texts = givenStepSync('絵文字を含む文字列が 2 つある', () => ({ mixed: 'a\u{1F600}b', emojis: '\u{1F600}\u{1F600}\u{1F600}' }))
     const results = whenStepSync('1 つは分割し、もう 1 つは 2 文字に切り取る', () => ({
       split: splitCodePoints(texts.mixed),
       truncated: truncateCodePoints(texts.emojis, 2),
@@ -389,7 +389,7 @@ describe('normalizeNewlines', () => {
 describe('compareStrings', () => {
   it('2 つの文字列が等しい場合は 0、小さい場合は負、大きい場合は正の値を返す', async () => {
     await explains('文字列を比較する `compareStrings` のテストです。等しい場合は `0`、前が小さい場合は `-1`、前が大きい場合は `1` を返すことを確認します。')
-    const pairs = givenStepSync('等しい組と、前の小さい組と、前の大きい組を用意する', () => [{ left: 'a', right: 'a' }, { left: 'a', right: 'b' }, { left: 'b', right: 'a' }])
+    const pairs = givenStepSync('等しい組と、前の小さい組と、前の大きい組がある', () => [{ left: 'a', right: 'a' }, { left: 'a', right: 'b' }, { left: 'b', right: 'a' }])
     const results = whenStepSync('それぞれの組を比較する', () => pairs.map(pair => compareStrings(pair.left, pair.right)))
     thenStepSync('等しい場合は 0、前が小さい場合は -1、前が大きい場合は 1 を返す', () => {
       expect(results[0]).toBe(0)

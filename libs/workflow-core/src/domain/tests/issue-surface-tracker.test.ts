@@ -12,7 +12,7 @@ const LIST_END = '<!-- pecot-issue-surface: list-end -->'
 describe('renderTrackerBody', () => {
   it('既存の本文が存在しない場合は、Tracker のマーカーの後ろに、取得元と増えた・消えた項目の一覧だけを置く', async () => {
     await explains('Tracker の本文を作成する `renderTrackerBody` のテストです。既存の本文を渡さない場合に、Tracker のマーカーに続けて、`Source`・`Added`・`Removed` の節だけの本文を作成することを確認します。')
-    const diff = givenStepSync('増えた項目 2 件と、空の消えた項目を持つ差を用意する', () => ({ added: ['graphql:A.b', 'graphql:A.c'], removed: new Array<string>() }))
+    const diff = givenStepSync('増えた項目 2 件と、空の消えた項目を持つ差がある', () => ({ added: ['graphql:A.b', 'graphql:A.c'], removed: new Array<string>() }))
     const body = whenStepSync('既存の本文を渡さずに、Tracker の本文を作る', () => renderTrackerBody(diff, SOURCES))
     thenStepSync('マーカーに続けて、取得元と増えた・消えた項目の一覧だけの本文を返す', () => {
       expect(TRACKER_PATTERN.test(body)).toBe(true)

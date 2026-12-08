@@ -235,7 +235,7 @@ def test_scenario_rule_checks_workflow_core(tmp_path: Path) -> None:
     "一覧にある project の passed のテストに Given・When・Then の step が欠けると、欠けた種類を添えて出力する"
 )
 def test_scenario_rule_names_tests_missing_kinds(tmp_path: Path) -> None:
-    """一覧に `alpha` を加えた gate の写しに、Given・When・Then の step の一部が欠けた結果を渡すテストです。欠けたテストの名前と欠けた種類が出力され、3 種類がそろったテストと入れ子にだけ目印を持つテストの扱いが正しいことを確認します。"""
+    """一覧を `alpha` だけにした gate の写しに、Given・When・Then の step の一部が欠けた結果を渡すテストです。欠けたテストの名前と欠けた種類が出力され、3 種類がそろったテストと入れ子にだけ目印を持つテストの扱いが正しいことを確認します。"""
     with allure.step("3 種類がそろった結果・Then の欠けた結果・入れ子にだけ目印のある結果を書く"):
         nested = _result(
             "3",
@@ -264,7 +264,7 @@ def test_scenario_rule_names_tests_missing_kinds(tmp_path: Path) -> None:
     "一覧に無い project のテストと passed でないテストは、Given・When・Then の規則の対象にしない"
 )
 def test_scenario_rule_ignores_other_projects_and_unpassed_tests(tmp_path: Path) -> None:
-    """一覧に `alpha` を加えた gate の写しに、一覧に無い project のテストと、失敗したテストを渡すテストです。どちらも Given・When・Then の step が無くても対象にならず、gate が終了コード 0 で終わることを確認します。"""
+    """一覧を `alpha` だけにした gate の写しに、一覧に無い project のテストと、失敗したテストを渡すテストです。どちらも Given・When・Then の step が無くても対象にならず、gate が終了コード 0 で終わることを確認します。"""
     with allure.step("一覧に無い project の結果と、alpha の失敗した結果を書く"):
         _write(
             tmp_path / "results",

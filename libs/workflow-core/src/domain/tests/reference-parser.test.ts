@@ -112,7 +112,7 @@ describe('parseIssueReference', () => {
 
   it('形式が不正な参照を渡すと、受理する 2 種類の形式を並べた例外メッセージを返す', async () => {
     await explains('形式が不正な参照を渡した場合のメッセージのテストです。受理する形式として、フル形式と短縮形の 2 種類が並び、`owner/repo#N` は含まれないことを、Python の実際の出力と同じ文で確認します。')
-    const raw = givenStepSync('不正な形式の Issue 参照 owner//5 を用意する', () => 'owner//5')
+    const raw = givenStepSync('不正な形式の Issue 参照 owner//5 がある', () => 'owner//5')
     const error = whenStepSync('Issue 参照を解析して例外を受け取る', () => thrownBy(() => parseIssueReference(raw)))
     thenStepSync('受理する 2 種類の形式を並べたメッセージを返す', () => {
       expect(error.message)
@@ -122,7 +122,7 @@ describe('parseIssueReference', () => {
 
   it('末尾に改行がある参照も、Python の $ と同じように受理する', async () => {
     await explains('末尾に改行がある参照のテストです。`owner/repo/7` の後ろに改行を付けて渡した場合も、Python の正規表現の `$` と同じように受理し、番号 7 を返すことを確認します。')
-    const raw = givenStepSync('末尾に改行を持つ Issue 参照 owner/repo/7 を用意する', () => 'owner/repo/7\n')
+    const raw = givenStepSync('末尾に改行を持つ Issue 参照 owner/repo/7 がある', () => 'owner/repo/7\n')
     const reference = whenStepSync('Issue 参照を解析する', () => parseIssueReference(raw))
     thenStepSync('番号 7 を返す', () => {
       expect(reference.number).toBe(7)
@@ -194,7 +194,7 @@ describe('parsePullRequestReference', () => {
 
   it('形式が不正な参照を渡すと、参照エラーの例外が発生する', async () => {
     await explains('`parsePullRequestReference` に、形式が不正な参照を渡した場合のテストです。参照エラーの例外が発生することを確認します。')
-    const raw = givenStepSync('不正な形式の Pull Request 参照 invalid-format を用意する', () => 'invalid-format')
+    const raw = givenStepSync('不正な形式の Pull Request 参照 invalid-format がある', () => 'invalid-format')
     const outcome = whenStepSync('Pull Request 参照を解析する', () => outcomeOf(() => parsePullRequestReference(raw)))
     thenStepSync('参照エラーの例外を発生させる', () => {
       expect(() => replay(outcome)).toThrow(ReferenceParseError)

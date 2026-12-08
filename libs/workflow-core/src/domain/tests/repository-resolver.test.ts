@@ -125,8 +125,8 @@ describe('parseOwnerRepository（失敗）', () => {
 
   it('スラッシュの数が違うときのメッセージは、Python と同じ文にする', async () => {
     await explains('スラッシュの数が正しくない場合のメッセージのテストです。スラッシュがない場合と 2 つ以上ある場合に、Python と同じ `invalid owner/repo form` の文で例外が発生することを確認します。')
-    const noSlash = givenStepSync('スラッシュを含まない文字列 ownerrepo を用意する', () => 'ownerrepo')
-    const twoSlashes = givenStepSync('スラッシュを 2 つ含む文字列 owner/repo/extra を用意する', () => 'owner/repo/extra')
+    const noSlash = givenStepSync('スラッシュを含まない文字列 ownerrepo がある', () => 'ownerrepo')
+    const twoSlashes = givenStepSync('スラッシュを 2 つ含む文字列 owner/repo/extra がある', () => 'owner/repo/extra')
     const noSlashOutcome = whenStepSync('スラッシュが無い文字列を解析する', () => outcomeOf(() => parseOwnerRepository(noSlash)))
     const twoSlashesOutcome = whenStepSync('スラッシュが 2 つある文字列を解析する', () => outcomeOf(() => parseOwnerRepository(twoSlashes)))
     thenStepSync('どちらも Python と同じ文の例外を発生させる', () => {
@@ -237,7 +237,7 @@ describe('createResolvedRepository', () => {
 
   it('解決元が current-git の場合は、remoteName を持つ', async () => {
     await explains('解決元が `current-git` の場合の、`createResolvedRepository` のテストです。`remoteName` に `origin` を渡した場合に、その値を保持することを確認します。')
-    const input = givenStepSync('解決元を current-git、remoteName を origin にする', (): ResolvedInput => ({ repository, source: 'current-git', remoteName: 'origin' }))
+    const input = givenStepSync('解決元が current-git で、remoteName が origin の入力がある', (): ResolvedInput => ({ repository, source: 'current-git', remoteName: 'origin' }))
     const resolved = whenStepSync('解決したリポジトリを作る', () => createResolvedRepository(input))
     thenStepSync('remoteName に origin を保持する', () => {
       expect(resolved.remoteName).toBe('origin')
@@ -256,7 +256,7 @@ describe('createResolvedRepository', () => {
 
   it('解決元が current-git で remoteName が空文字でも、例外が発生する', async () => {
     await explains('解決元が `current-git` で、`remoteName` が空文字の場合のテストです。`InvalidValueError` の例外が発生することを確認します。')
-    const input = givenStepSync('解決元を current-git、remoteName を空文字にする', (): ResolvedInput => ({ repository, source: 'current-git', remoteName: '' }))
+    const input = givenStepSync('解決元が current-git で、remoteName が空文字の入力がある', (): ResolvedInput => ({ repository, source: 'current-git', remoteName: '' }))
     const outcome = whenStepSync('解決したリポジトリを作る', () => outcomeOf(() => createResolvedRepository(input)))
     thenStepSync('値が不正として例外を発生させる', () => {
       expect(() => replay(outcome)).toThrow(InvalidValueError)
@@ -265,7 +265,7 @@ describe('createResolvedRepository', () => {
 
   it('解決元が explicit で remoteName を指定すると、例外が発生する', async () => {
     await explains('解決元が `explicit` で、`remoteName` を指定した場合のテストです。`remote_name must be None` を含むメッセージで、例外が発生することを確認します。')
-    const input = givenStepSync('解決元が explicit で、remoteName に origin を指定する', (): ResolvedInput => ({ repository, source: 'explicit', remoteName: 'origin' }))
+    const input = givenStepSync('解決元が explicit で、remoteName に origin を指定した入力がある', (): ResolvedInput => ({ repository, source: 'explicit', remoteName: 'origin' }))
     const outcome = whenStepSync('解決したリポジトリを作る', () => outcomeOf(() => createResolvedRepository(input)))
     thenStepSync('remote_name は指定できないというメッセージで例外を発生させる', () => {
       expect(() => replay(outcome)).toThrow('remote_name must be None when source=EXPLICIT')
@@ -454,7 +454,7 @@ describe('pickPrimaryRemote', () => {
     [[], undefined],
   ])('remote が %j のとき、%j を選ぶ', async (remotes, expected) => {
     await explains('主に使う remote を選ぶ `pickPrimaryRemote` のテストです。`origin` があればそれを優先し、なければ先頭の remote を選び、remote が存在しなければ `undefined` を返すことを確認します。')
-    const names = givenStepSync(`remote に ${JSON.stringify(remotes)} を指定する`, () => remotes)
+    const names = givenStepSync(`remote ${JSON.stringify(remotes)} がある`, () => remotes)
     const picked = whenStepSync('主に使う remote を選ぶ', () => pickPrimaryRemote(names))
     thenStepSync(`${String(expected)} を選ぶ`, () => {
       expect(picked).toBe(expected)

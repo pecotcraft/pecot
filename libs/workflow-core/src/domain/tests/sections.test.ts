@@ -37,7 +37,7 @@ function heading(level: number, name: string): SectionHeading {
 describe('extractSectionsFromTemplate', () => {
   it('テンプレートの見出しを渡すと、レベルと名前を取り出す', async () => {
     await explains('テンプレートから見出しを取り出す `extractSectionsFromTemplate` のテストです。フロントマターと本文を持つテンプレートを渡した場合に、見出しのレベルと名前を、現れた順に返すことを確認します。')
-    const template = givenStepSync('雛形を用意する', () => '---\nissue_ref: ""\n---\n\n### 完了した作業\n- 内容\n\n#### 残タスク\n- なし\n')
+    const template = givenStepSync('雛形がある', () => '---\nissue_ref: ""\n---\n\n### 完了した作業\n- 内容\n\n#### 残タスク\n- なし\n')
     const result = whenStepSync('雛形から見出しを取り出す', () => extractSectionsFromTemplate(template))
     thenStepSync('レベル 3 の完了した作業とレベル 4 の残タスクを、この順に返す', () => {
       expect(result).toEqual([heading(3, '完了した作業'), heading(4, '残タスク')])
@@ -46,7 +46,7 @@ describe('extractSectionsFromTemplate', () => {
 
   it('em-dash 一行サマリは切り落とさずそのまま返す（検証側が要否を判断する）', async () => {
     await explains('見出しに `—` で区切った一行の要約が付いている場合の、`extractSectionsFromTemplate` のテストです。要約の部分を切り落とさず、見出しの名前としてそのまま返すことを確認します。')
-    const template = givenStepSync('雛形を用意する', () => '---\n---\n\n## Verified — <何を検証したか>\n## Risks\n')
+    const template = givenStepSync('雛形がある', () => '---\n---\n\n## Verified — <何を検証したか>\n## Risks\n')
     const result = whenStepSync('雛形から見出しを取り出す', () => extractSectionsFromTemplate(template))
     thenStepSync('Verified — <何を検証したか> を切り落とさない名前として、Risks とともに返す', () => {
       expect(result).toEqual([heading(2, 'Verified — <何を検証したか>'), heading(2, 'Risks')])
@@ -55,7 +55,7 @@ describe('extractSectionsFromTemplate', () => {
 
   it('## から ###### までの見出しを渡すと、すべてのレベルを取り出す', async () => {
     await explains('見出しのレベルの範囲のテストです。`##` から `######` までのすべてのレベルの見出しを、レベルと名前に分けて返すことを確認します。')
-    const template = givenStepSync('雛形を用意する', () => '---\n---\n\n## レベル2\n### レベル3\n#### レベル4\n##### レベル5\n###### レベル6\n')
+    const template = givenStepSync('雛形がある', () => '---\n---\n\n## レベル2\n### レベル3\n#### レベル4\n##### レベル5\n###### レベル6\n')
     const result = whenStepSync('雛形から見出しを取り出す', () => extractSectionsFromTemplate(template))
     thenStepSync('レベル 2 から 6 の見出しを、現れた順に返す', () => {
       expect(result).toEqual([
@@ -115,7 +115,7 @@ describe('extractSectionsFromTemplate', () => {
 
   it('冒頭の書き方ガイド（HTML コメント）の中の見出し行は抽出しない', async () => {
     await explains('冒頭に書き方の説明（HTML コメント）がある場合のテストです。コメントの中にある見出しの形の行は取り出さず、コメントの外の見出しだけを返すことを確認します。')
-    const template = givenStepSync('雛形を用意する', () => `---\nissue_ref: ""\n---\n\n${COMMENT_OPEN}\n書き方:\n### 例の見出し — コメントの中\n-->\n\n### Done — <完了>\n`)
+    const template = givenStepSync('雛形がある', () => `---\nissue_ref: ""\n---\n\n${COMMENT_OPEN}\n書き方:\n### 例の見出し — コメントの中\n-->\n\n### Done — <完了>\n`)
     const result = whenStepSync('雛形から見出しを取り出す', () => extractSectionsFromTemplate(template))
     thenStepSync('HTML コメントの外の見出しだけを返す', () => {
       expect(result).toEqual([heading(3, 'Done — <完了>')])
@@ -135,7 +135,7 @@ describe('extractSectionsFromTemplate', () => {
 describe('validateSections（必須セクション検証: 見出しレベル・em-dash サマリ）', () => {
   it('必須の見出しがすべて正しいレベルで存在すれば、空の配列を返す', async () => {
     await explains('必須の節を検証する `validateSections` のテストです。必須の見出しがすべて正しいレベルで本文にある場合は、空の配列を返すことを確認します。')
-    const body = givenStepSync('本文を用意する', () => '\n### 完了した作業\n- タスク1\n\n### 現在の状態\n- 状態1\n')
+    const body = givenStepSync('本文がある', () => '\n### 完了した作業\n- タスク1\n\n### 現在の状態\n- 状態1\n')
     const result = whenStepSync('必須の節の不足を検証する', () => validateSections(body, [heading(3, '完了した作業'), heading(3, '現在の状態')]))
     thenStepSync('空の配列を返す', () => {
       expect(result).toEqual([])
@@ -144,7 +144,7 @@ describe('validateSections（必須セクション検証: 見出しレベル・e
 
   it('必須の見出しが不足していると、レベルを付けて返す', async () => {
     await explains('本文に必須の見出しが不足している場合の、`validateSections` のテストです。不足している見出しを、`### 現在の状態` のようにレベルを付けた文字列で返すことを確認します。')
-    const body = givenStepSync('本文を用意する', () => '\n### 完了した作業\n- タスク1\n')
+    const body = givenStepSync('本文がある', () => '\n### 完了した作業\n- タスク1\n')
     const result = whenStepSync('必須の節の不足を検証する', () => validateSections(body, [heading(3, '完了した作業'), heading(3, '現在の状態')]))
     thenStepSync('不足している ### 現在の状態 だけを返す', () => {
       expect(result).toEqual(['### 現在の状態'])
@@ -153,7 +153,7 @@ describe('validateSections（必須セクション検証: 見出しレベル・e
 
   it('見出しのレベルが違う場合は、不足として検出する', async () => {
     await explains('見出しのレベルが異なる場合の、`validateSections` のテストです。同じ名前でも、レベルが期待と異なる見出しは、不足している見出しとして返すことを確認します。')
-    const body = givenStepSync('本文を用意する', () => '\n## サマリー\nテスト\n\n## 完了した作業\n- タスク1\n')
+    const body = givenStepSync('本文がある', () => '\n## サマリー\nテスト\n\n## 完了した作業\n- タスク1\n')
     const result = whenStepSync('必須の節の不足を検証する', () => validateSections(body, [heading(2, 'サマリー'), heading(3, '完了した作業')]))
     thenStepSync('不足している ### 完了した作業 だけを返す', () => {
       // テンプレートでは ### (level 3) を期待、## があっても不足
@@ -175,7 +175,7 @@ describe('validateSections（必須セクション検証: 見出しレベル・e
 
   it('最初の h2 が存在しなければ、その名前の見出しの不足として検出する', async () => {
     await explains('最初の `##` 見出しが存在しない場合の、`validateSections` のテストです。期待する名前の `## サマリー` を、不足している見出しとして返すことを確認します。')
-    const body = givenStepSync('本文を用意する', () => '\n### 完了した作業\n- タスク1\n')
+    const body = givenStepSync('本文がある', () => '\n### 完了した作業\n- タスク1\n')
     const result = whenStepSync('必須の節の不足を検証する', () => validateSections(body, [heading(2, 'サマリー'), heading(3, '完了した作業')]))
     thenStepSync('## サマリー を不足として含む配列を返す', () => {
       expect(result).toContain('## サマリー')
@@ -202,7 +202,7 @@ describe('validateSections（必須セクション検証: 見出しレベル・e
 
   it('レベルの違う見出しが並ぶ場合は、本文に存在しない見出しだけを不足として返す', async () => {
     await explains('レベルの異なる見出しが並ぶ場合のテストです。本文に存在する見出しは返さず、存在しない `#### 確認事項` だけを不足として返すことを確認します。')
-    const body = givenStepSync('本文を用意する', () => '\n### 完了した作業\n- タスク1\n\n#### 残タスク\n- なし\n')
+    const body = givenStepSync('本文がある', () => '\n### 完了した作業\n- タスク1\n\n#### 残タスク\n- なし\n')
     const result = whenStepSync('必須の節の不足を検証する', () => validateSections(body, [heading(3, '完了した作業'), heading(4, '残タスク'), heading(4, '確認事項')]))
     thenStepSync('不足している #### 確認事項 だけを返す', () => {
       expect(result).toEqual(['#### 確認事項'])
@@ -259,7 +259,7 @@ describe('validateSections（必須セクション検証: 見出しレベル・e
 
   it('見出しが存在すれば、要約の規則違反は不足に数えない（validateHeadingSummaries の担当）', async () => {
     await explains('要約の規則に違反する見出しの扱いのテストです。見出しが存在すれば、要約が長いなどの違反があっても、`validateSections` は不足として返さないことを確認します。')
-    const over = givenStepSync('上限を超える要約を用意する', () => `${'a'.repeat(SUMMARY_MAX_CHARS + 1)}。b`)
+    const over = givenStepSync('上限を超える要約がある', () => `${'a'.repeat(SUMMARY_MAX_CHARS + 1)}。b`)
     const input = givenStepSync('検証する本文がある', () => `## Verified — ${over}`)
     const result = whenStepSync('必須の節の不足を検証する', () => validateSections(input, [heading(2, 'Verified — <summary>')]))
     thenStepSync('空の配列を返す', () => {
@@ -269,7 +269,7 @@ describe('validateSections（必須セクション検証: 見出しレベル・e
 
   it('未編集のプレースホルダが残っていても、unedited placeholder を含むメッセージは返さない', async () => {
     await explains('未編集のプレースホルダが残っている場合の、`validateSections` のテストです。見出しの検証だけを行い、プレースホルダの検出のメッセージ（`unedited placeholder`）は返さないことを確認します。')
-    const body = givenStepSync('本文を用意する', () => '## Verified — <何を検証したかを1行で>\n\n<details><summary>log</summary></details>')
+    const body = givenStepSync('本文がある', () => '## Verified — <何を検証したかを1行で>\n\n<details><summary>log</summary></details>')
     const result = whenStepSync('必須の節の不足を検証する', () => validateSections(body, [heading(2, 'Verified — <summary>')]))
     thenStepSync('unedited placeholder を含むメッセージを 1 件も返さない', () => {
       expect(result.every(message => !message.includes('unedited placeholder'))).toBe(true)
@@ -282,7 +282,7 @@ describe('validateHeadingSummaries（em-dash サマリは 50 文字以内・日�
 
   it('要約が上限を超えると、文字数を付けて返す', async () => {
     await explains('見出しの要約を検証する `validateHeadingSummaries` のテストです。要約の文字数が上限を超える場合に、実際の文字数と上限を含むエラーを返すことを確認します。')
-    const over = givenStepSync('上限を 1 字超える要約を用意する', () => 'あ'.repeat(SUMMARY_MAX_CHARS + 1))
+    const over = givenStepSync('上限を 1 字超える要約がある', () => 'あ'.repeat(SUMMARY_MAX_CHARS + 1))
     const input = givenStepSync('検証する本文がある', () => `## Verified — ${over}`)
     const result = whenStepSync('見出しの要約を検証する', () => validateHeadingSummaries(input, required))
     thenStepSync('上限を 1 字超えた要約の文字数と上限を含むエラーを返す', () => {
@@ -294,7 +294,7 @@ describe('validateHeadingSummaries（em-dash サマリは 50 文字以内・日�
 
   it('文字数はコードポイントで数える', async () => {
     await explains('文字数の数え方のテストです。絵文字を含む要約の文字数を、コードポイントの数で数え、上限を超える場合だけエラーを返すことを確認します。')
-    const emoji = givenStepSync('絵文字だけの要約を用意する', () => '\u{1F600}'.repeat(SUMMARY_MAX_CHARS))
+    const emoji = givenStepSync('絵文字だけの要約がある', () => '\u{1F600}'.repeat(SUMMARY_MAX_CHARS))
     const input = givenStepSync('検証する本文がある', () => `## Verified — ${emoji}あ`)
     const input2 = givenStepSync('検証する本文がある', () => `## Verified — ${'\u{1F600}'.repeat(SUMMARY_MAX_CHARS - 1)}あ`)
     const result = whenStepSync('見出しの要約を検証する', () => validateHeadingSummaries(input, required))
@@ -403,7 +403,7 @@ describe('validateHeadingSummaries（em-dash サマリは 50 文字以内・日�
 
   it('文字数と文の数の違反が重なるときは、同じ見出しについてすべて返す', async () => {
     await explains('違反が複数ある場合のテストです。文字数の超過と複数の文が重なる要約について、2 件のエラーを、同じ見出しに対して順に返すことを確認します。')
-    const summary = givenStepSync('上限ちょうどの要約を用意する', () => `${'あ'.repeat(SUMMARY_MAX_CHARS - 1)}。いい`)
+    const summary = givenStepSync('上限ちょうどの要約がある', () => `${'あ'.repeat(SUMMARY_MAX_CHARS - 1)}。いい`)
     const input = givenStepSync('検証する本文がある', () => `## Verified — ${summary}`)
     const result = whenStepSync('見出しの要約を検証する', () => validateHeadingSummaries(input, required))
     thenStepSync('文字数のエラーと複数の文のエラーを、この順に返す', () => {
@@ -688,7 +688,7 @@ describe('validateBodyStyle: コードフェンス・インラインコード・
 
   it('先頭と末尾が改行のコードスパンを消しても、行の数は変えない（#981）', async () => {
     await explains('`maskCodeAndComments` のテストです。端に改行のあるコードスパンの中身を消した場合に、行の数を保ち、中のプレースホルダを残さないことを確認します。')
-    const body = givenStepSync('本文を用意する', () => 'a `\nb <c>\n` d\nCloses #1\n')
+    const body = givenStepSync('本文がある', () => 'a `\nb <c>\n` d\nCloses #1\n')
     const masked = whenStepSync('コードスパンの中身を消す', () => maskCodeAndComments(body))
     thenStepSync('本文の行の数を保ち、中のプレースホルダを含まず、後ろの行を残した文字列を返す', () => {
       expect(masked.split('\n')).toHaveLength(body.split('\n').length)
@@ -759,7 +759,7 @@ describe('validateBodyStyle: 未編集プレースホルダの検出と正当な
 
   it('許可された HTML タグは通す', async () => {
     await explains('許可された HTML タグのテストです。`details`・`summary`・`br`・`kbd`・`a`・`img` のタグは、プレースホルダとして扱わず、空の配列を返すことを確認します。')
-    const body = givenStepSync('本文を用意する', () => `<details><summary>ログ</summary>\n\n本文<br>続き\n\n</details>\n<kbd>Ctrl</kbd> と <a href="${QUERY_URL}">リンク</a>\n<img src="https://example.com/i.png" alt="図" />\n`)
+    const body = givenStepSync('本文がある', () => `<details><summary>ログ</summary>\n\n本文<br>続き\n\n</details>\n<kbd>Ctrl</kbd> と <a href="${QUERY_URL}">リンク</a>\n<img src="https://example.com/i.png" alt="図" />\n`)
     const result = whenStepSync('本文の書式を検証する', () => validateBodyStyle(body))
     thenStepSync('空の配列を返す', () => {
       expect(result).toEqual([])
@@ -786,7 +786,7 @@ describe('validateBodyStyle: 未編集プレースホルダの検出と正当な
 
   it('CHANGELOG を転記した本文（リリースの PR の Changes の節）は、誤検出しない', async () => {
     await explains('CHANGELOG を転記した本文のテストです。リリースの PR の Changes の節にあるバージョンの範囲の表記を、プレースホルダとして誤検出しないことを確認します。')
-    const body = givenStepSync('本文を用意する', () => '## Changes — リリース内容\n\n'
+    const body = givenStepSync('本文がある', () => '## Changes — リリース内容\n\n'
       + '- pecotv 全 package に **engines "<0.0.0" + engine-strict** で npm / yarn 混入を block し、\n'
       + '  repo root には逆方向に **pnpm / yarn を block**（npm の既定の流れは温存）するガードを追加。\n')
     const result = whenStepSync('本文の書式を検証する', () => validateBodyStyle(body))
@@ -797,7 +797,7 @@ describe('validateBodyStyle: 未編集プレースホルダの検出と正当な
 
   it('見出しのプレースホルダは、見出しのものと明示してエラーにする', async () => {
     await explains('見出しに残ったプレースホルダのテストです。エラーのメッセージで、見出しのプレースホルダであることを示し、`details` などの正当なタグは含めないことを確認します。')
-    const body = givenStepSync('本文を用意する', () => '## Verified — <何を検証したかを1行で>\n\n<details><summary>log</summary></details>')
+    const body = givenStepSync('本文がある', () => '## Verified — <何を検証したかを1行で>\n\n<details><summary>log</summary></details>')
     const result = whenStepSync('本文の書式を検証する', () => validateBodyStyle(body))
     thenStepSync('見出しのプレースホルダと明示したメッセージを返し、details を含むメッセージを返さない', () => {
       expect(result.some(message => message.includes('heading') && message.startsWith('unedited placeholder'))).toBe(true)
@@ -835,7 +835,7 @@ describe('validateBodyStyle: 未編集プレースホルダの検出と正当な
 
   it('問題のない本文は、エラーにしない', async () => {
     await explains('問題のない本文のテストです。節・要約・箇条書き・コードを含む、正しい書式の本文について、空の配列を返すことを確認します。')
-    const body = givenStepSync('本文を用意する', () => '## Verified — テスト通過\n\n'
+    const body = givenStepSync('本文がある', () => '## Verified — テスト通過\n\n'
       + 'pytest を全件流した。\n\n'
       + '- **単体テスト** — `run-tests.sh --scope=py` が 0 exit\n\n'
       + '## Risks — なし\n\n'
@@ -1071,7 +1071,7 @@ describe('validateBodyStyle: 絵文字（#1185）', () => {
 describe('validateBodyStyle: 記法違反が複数あるとき全種を 1 件ずつ返す', () => {
   it('複数の規則に違反しても、すべてを決まった順で 1 件ずつ報告する', async () => {
     await explains('複数の規則に違反する本文のテストです。チェックボックス・水平線・絵文字・未編集のプレースホルダの 4 種類を、決まった順に 1 件ずつ返すことを確認します。')
-    const body = givenStepSync('本文を用意する', () => '## Progress — 途中\n\n1. [ ] a\n\n---\n\n- ✅ b\n- <未編集>\n')
+    const body = givenStepSync('本文がある', () => '## Progress — 途中\n\n1. [ ] a\n\n---\n\n- ✅ b\n- <未編集>\n')
     const result = whenStepSync('本文の書式を検証する', () => validateBodyStyle(body))
     thenStepSync('チェックボックス・水平線・絵文字・未編集のプレースホルダのエラーを、この順に返す', () => {
       expect(result).toEqual([
@@ -1381,7 +1381,7 @@ describe('validateFoldSummaries（折りたたみの開閉部分 <summary> の�
 
   it('複数行に分けた summary は不可', async () => {
     await explains('`summary` を複数行で書いたときのテストです。開きタグ・文言・閉じタグが別の行にある場合は、開きタグの行を含むエラーを返すことを確認します。')
-    const body = givenStepSync('本文を用意する', () => '<details>\n<summary align="right">\n詳細はこちら\n</summary>\n\n本文\n\n</details>\n')
+    const body = givenStepSync('本文がある', () => '<details>\n<summary align="right">\n詳細はこちら\n</summary>\n\n本文\n\n</details>\n')
     const result = whenStepSync('折りたたみの要約の形を検証する', () => validateFoldSummaries(body, PLAN_FOLD_SUMMARY))
     thenStepSync('開きタグの行を含むエラーを返す', () => {
       expect(result).toEqual([failure('<summary align="right">')])

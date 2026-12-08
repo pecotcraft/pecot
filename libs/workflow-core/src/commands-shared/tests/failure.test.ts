@@ -22,7 +22,7 @@ function withKinds(): { readonly io: CapturedIo, readonly kinds: FailureKind[] }
 describe('exitCodeOfFailure', () => {
   it('使い方の誤りは、メッセージを標準エラー出力へ表示して終了コード 2 を返す', async () => {
     await explains('失敗から終了コードを求める関数（`exitCodeOfFailure`）のテストです。使い方の誤り（`UsageError`）の場合に、メッセージを標準エラー出力へ表示し、終了コード 2 を返すことを確認します。')
-    const io = givenStepSync('出力の捕捉を用意する', () => capture())
+    const io = givenStepSync('出力を捕捉している', () => capture())
     const failure = givenStepSync('メッセージ bad の使い方の誤りがある', () => new UsageError('bad'))
     const code = whenStepSync('失敗を終了コードにする', () => exitCodeOfFailure(failure, io))
     thenStepSync('メッセージを標準エラー出力へ表示して、終了コード 2 を返す', () => {
@@ -33,7 +33,7 @@ describe('exitCodeOfFailure', () => {
 
   it('確認が中止された場合は、Aborted. と表示して終了コード 1 を返す', async () => {
     await explains('利用者が確認を中止した場合（`AbortedError`）のテストです。`Aborted.` を標準エラー出力へ表示し、終了コード 1 を返すことを確認します。')
-    const io = givenStepSync('出力の捕捉を用意する', () => capture())
+    const io = givenStepSync('出力を捕捉している', () => capture())
     const failure = givenStepSync('利用者が確認を中止した失敗がある', () => new AbortedError())
     const code = whenStepSync('失敗を終了コードにする', () => exitCodeOfFailure(failure, io))
     thenStepSync('Aborted. を標準エラー出力へ表示して、終了コード 1 を返す', () => {
@@ -44,7 +44,7 @@ describe('exitCodeOfFailure', () => {
 
   it('報告できる失敗の場合は、error: で始まる行を表示して終了コード 1 を返す', async () => {
     await explains('報告できる失敗（`PecotError` と `InvalidValueError`）のテストです。どちらも `error:` で始まる行を標準エラー出力へ表示し、終了コード 1 を返すことを確認します。')
-    const io = givenStepSync('出力の捕捉を用意する', () => capture())
+    const io = givenStepSync('出力を捕捉している', () => capture())
     const failures = givenStepSync('メッセージ x の報告できる失敗と、メッセージ y の値の誤りがある', () => ({ pecot: new PecotError('x'), invalid: new InvalidValueError('y') }))
     const codes = whenStepSync('それぞれの失敗を終了コードにする', () => [exitCodeOfFailure(failures.pecot, io), exitCodeOfFailure(failures.invalid, io)])
     thenStepSync('error: で始まる行を標準エラー出力へ表示して、どちらも終了コード 1 を返す', () => {
@@ -64,7 +64,7 @@ describe('exitCodeOfFailure', () => {
 
   it('失敗の原因の種類を、io.failureKind に渡す', async () => {
     await explains('失敗の原因の種類を通知する処理のテストです。使い方の誤り・中止・認証の失敗・その他の失敗が、`invalid-input`・`aborted`・`github-auth`・`other` として `io.failureKind` に渡されることを確認します。')
-    const { io, kinds } = givenStepSync('失敗の原因の種類を集める出力の捕捉を用意する', () => withKinds())
+    const { io, kinds } = givenStepSync('失敗の原因の種類を集める出力を捕捉している', () => withKinds())
     whenStepSync('使い方の誤りを終了コードにする', () => exitCodeOfFailure(new UsageError('bad'), io))
     whenStepSync('中止を終了コードにする', () => exitCodeOfFailure(new AbortedError(), io))
     whenStepSync('認証の失敗を終了コードにする', () => exitCodeOfFailure(new GitHubAuthError('no token'), io))

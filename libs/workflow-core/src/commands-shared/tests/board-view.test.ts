@@ -86,7 +86,7 @@ describe('pruneArchivedItems', () => {
   it('Archived 列の項目が 20 件以下の場合は、何も削除しない', async () => {
     await explains('ボードの `Archived` 列の項目を整理する処理（`pruneArchivedItems`）のテストです。項目が 20 件の場合に、API を呼び出さず、削除した件数と失敗した件数がどちらも 0 になることを確認します。')
     const { client } = await givenStep('何も応答しない偽の GitHub のサーバがある', async () => await startClient([]))
-    const out = givenStepSync('出力の捕捉を用意する', () => createOutput(false, capture()))
+    const out = givenStepSync('出力を捕捉している', () => createOutput(false, capture()))
     const items = givenStepSync('Archived 列の項目が 20 件ある', () => archivedItems().slice(2))
     const result = await whenStep('アーカイブ済みの項目を取り除く', async () => await pruneArchivedItems(out, client, config(), items, false))
     thenStepSync('API を呼び出さず、削除した件数と失敗した件数をどちらも 0 にする', () => {
@@ -97,7 +97,7 @@ describe('pruneArchivedItems', () => {
   it('dry-run の場合は、削除せず、削除する予定の件数を表示する', async () => {
     await explains('`Archived` 列の項目が 22 件ある状態で、`dry-run` を指定した場合のテストです。削除は行わず、古い 2 件を削除する予定であることを標準エラー出力に表示することを確認します。')
     const { client } = await givenStep('何も応答しない偽の GitHub のサーバがある', async () => await startClient([]))
-    const io = givenStepSync('出力の捕捉を用意する', () => capture())
+    const io = givenStepSync('出力を捕捉している', () => capture())
     const items = givenStepSync('Archived 列の項目が 22 件ある', () => archivedItems())
     const result = await whenStep('dry-run を指定してアーカイブ済みの項目を取り除く', async () => await pruneArchivedItems(createOutput(true, io), client, config(), items, true))
     thenStepSync('削除せず、古い 2 件を削除する予定であることを標準エラー出力に表示する', () => {
@@ -108,7 +108,7 @@ describe('pruneArchivedItems', () => {
   it('削除に失敗した項目と ID が文字列でない項目の件数を、警告として表示する', async () => {
     await explains('古い 2 件の削除がどちらも失敗する場合のテストです。1 件は API が HTTP 500 を返し、もう 1 件は ID が文字列でないため、失敗が 2 件になり、その件数を警告として表示することを確認します。')
     const { client } = await givenStep('項目 PVTI_2 の削除が HTTP 500 になる偽の GitHub のサーバがある', async () => await startClient([deletion('PVTI_2', false)]))
-    const io = givenStepSync('出力の捕捉を用意する', () => capture())
+    const io = givenStepSync('出力を捕捉している', () => capture())
     const items = givenStepSync('Archived 列の項目が 22 件あり、いちばん古い項目の ID が文字列でない', () => archivedItems(archived(1, 5)))
     const result = await whenStep('アーカイブ済みの項目を取り除く', async () => await pruneArchivedItems(createOutput(false, io), client, config(), items, false))
     thenStepSync('失敗を 2 件にして、その件数を警告として表示する', () => {
@@ -119,7 +119,7 @@ describe('pruneArchivedItems', () => {
   it('削除に成功した場合は、削除した件数を表示する', async () => {
     await explains('古い 2 件の削除がどちらも成功する場合のテストです。削除した件数が 2 件になり、その件数を標準エラー出力に表示することを確認します。')
     const { client } = await givenStep('項目 PVTI_1 と PVTI_2 の削除を受け付ける偽の GitHub のサーバがある', async () => await startClient([deletion('PVTI_1'), deletion('PVTI_2')]))
-    const io = givenStepSync('出力の捕捉を用意する', () => capture())
+    const io = givenStepSync('出力を捕捉している', () => capture())
     const items = givenStepSync('Archived 列の項目が 22 件ある', () => archivedItems())
     const result = await whenStep('アーカイブ済みの項目を取り除く', async () => await pruneArchivedItems(createOutput(false, io), client, config(), items, false))
     thenStepSync('削除した件数を 2 件にして、その件数を標準エラー出力に表示する', () => {
@@ -171,7 +171,7 @@ describe('warnOldFieldName', () => {
     { name: 'ワークフローのフィールドが見つからない場合は、不要なフィールドだけを知らせる', workflowFieldName: undefined, unused: ['pecot-size'], expected: 'warning: this board still has fields pecot does not use: pecot-size\n  call project_check with method: "fields", owner: "acme", project: 1 and apply the changes it asks for with the project-fields operation of github-ops, then project_activate with project: "1", owner: "acme" to read the board into the project config\n' },
   ])('移行の警告は、$name', async ({ name, workflowFieldName, unused, expected }) => {
     await explains(`ボードのフィールド名に関する、移行の警告のテストです。移行の警告は、${name}ことを確認します。`)
-    const io = givenStepSync('出力の捕捉を用意する', () => capture())
+    const io = givenStepSync('出力を捕捉している', () => capture())
     const boardRead = givenStepSync(`ワークフローのフィールド名が ${String(workflowFieldName)} で、使われていないフィールドが ${String(unused.length)} 個あるボードの読み込み結果がある`, () => read(workflowFieldName, unused))
     whenStepSync('古い名前の警告を出す', () => {
       warnOldFieldName(createOutput(false, io), config(), boardRead)

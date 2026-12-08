@@ -115,7 +115,7 @@ describe('isReleasePullRequest', () => {
 
   it('release のブランチが未設定か空の場合は、リリース PR と判定しない', async () => {
     await explains('リリース PR かどうかを判定する、`isReleasePullRequest` のテストです。release のブランチが `undefined` または空文字の場合に、`false` を返すことを確認します。')
-    const settings = givenStepSync('release のブランチが未設定の場合と、空文字の場合を用意する', () => [
+    const settings = givenStepSync('release のブランチが未設定の場合と、空文字の場合がある', () => [
       { base: 'main', head: undefined, develop: undefined, release: undefined },
       { base: '', head: '', develop: '', release: '' },
     ])
@@ -326,7 +326,7 @@ describe('decidePullRequestBase', () => {
     { name: '開発ブランチ', base: 'develop' },
   ])('親 PR がマージ済みで $name を渡した場合は、開発ブランチを base にして、スタックに登録しない', async ({ name, base }) => {
     await explains(`PR の base を決める、\`decidePullRequestBase\` のテストです。親 PR がマージ済みの場合に、${name}を渡しても、開発ブランチを base に使い、スタックに登録しないことを確認します。`)
-    const parent = givenStepSync('スタックの記録と、マージ済みの親 PR を用意する', () => lower('MERGED'))
+    const parent = givenStepSync('スタックの記録と、マージ済みの親 PR がある', () => lower('MERGED'))
     const decision = whenStepSync(`${name}を渡して、PR の base を決める`, () => decide(STACKED, base, parent))
     thenStepSync('開発ブランチを base に使い、スタックに登録しない', () => {
       expect(decision).toEqual({ kind: 'use', base: 'develop', stackOn: undefined, stackedBase: 'feat/a/11' })

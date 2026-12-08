@@ -185,7 +185,7 @@ describe('putOnBoard', () => {
       graphqlData('GetIssueProjectItems', projectItems(filledFieldIds)),
       ...expected.length === 0 ? [] : [updateRule(expected.length)],
     ]))
-    const out = givenStepSync('出力の捕捉を用意する', () => createOutput(false, capture()))
+    const out = givenStepSync('出力を捕捉している', () => createOutput(false, capture()))
     const failures = await whenStep('onlyIfEmpty を指定して Issue をボードへ載せる', async () => await putOnBoard(out, client, config(), 'o', 'r', 5, { onlyIfEmpty: true }))
     thenStepSync('Status が空のときだけ設定し、失敗は 0 件にする', () => {
       expect(failures).toBe(0)
@@ -207,7 +207,7 @@ describe('putOnBoard', () => {
     await explains('Status の書き込みが、選択肢の ID の不一致（`VALIDATION`）で失敗した場合のテストです。エラーの行と、ボードの選択肢を作り直したときの案内を 1 回ずつ表示し、失敗の件数 1 を返すことを確認します。')
     const stale: ReturnType<typeof graphqlData> = { ...STALE_UPDATES, times: 1 }
     const { client, server } = await givenStep('Status の書き込みが VALIDATION で失敗する偽の GitHub のサーバがある', async () => await startClient([ISSUE_NODE_ID, ADD_TO_PROJECT, stale]))
-    const io = givenStepSync('出力の捕捉を用意する', () => capture())
+    const io = givenStepSync('出力を捕捉している', () => capture())
     const failures = await whenStep('Issue をボードへ載せる', async () => await putOnBoard(createOutput(false, io), client, config(), 'o', 'r', 5, { onlyIfEmpty: false }))
     thenStepSync('エラーと案内を 1 回ずつ表示し、失敗の件数 1 を返す', () => {
       const stderr = io.err.join('')
@@ -221,7 +221,7 @@ describe('putOnBoard', () => {
   it('Status の書き込みが VALIDATION 以外で失敗した場合は、エラーだけを表示し、案内なしで 1 を返す', async () => {
     await explains('Status の書き込みが `VALIDATION` 以外のエラーで失敗した場合のテストです。エラーの行だけを表示して案内は表示せず、失敗の件数 1 を返すことを確認します。')
     const { client } = await givenStep('Status の書き込みが VALIDATION 以外のエラーになる偽の GitHub のサーバがある', async () => await startClient([ISSUE_NODE_ID, ADD_TO_PROJECT, graphqlError('UpdateProjectItemField', 'boom')]))
-    const io = givenStepSync('出力の捕捉を用意する', () => capture())
+    const io = givenStepSync('出力を捕捉している', () => capture())
     const failures = await whenStep('Issue をボードへ載せる', async () => await putOnBoard(createOutput(false, io), client, config(), 'o', 'r', 5, { onlyIfEmpty: false }))
     thenStepSync('エラーの行だけを表示して案内は表示せず、失敗の件数 1 を返す', () => {
       expect(failures).toBe(1)
@@ -232,7 +232,7 @@ describe('putOnBoard', () => {
   it('ボードへの追加に失敗した場合は、Status を書き込まずに GitHubAPIError が発生する', async () => {
     await explains('ボードへの追加に失敗した場合のテストです。Status の書き込みは行わず、`GitHubAPIError` が発生し、標準エラー出力には何も表示しないことを確認します。')
     const { client, server } = await givenStep('ボードへの追加がエラーになる偽の GitHub のサーバがある', async () => await startClient([ISSUE_NODE_ID, graphqlError('AddToProject', 'boom')]))
-    const io = givenStepSync('出力の捕捉を用意する', () => capture())
+    const io = givenStepSync('出力を捕捉している', () => capture())
     const error = await whenStep('Issue をボードへ載せる', async () => await rejection(putOnBoard(createOutput(false, io), client, config(), 'o', 'r', 5, { onlyIfEmpty: false })))
     thenStepSync('Status を書き込まずに GitHubAPIError を発生させ、標準エラー出力には何も表示しない', () => {
       expect(error).toBeInstanceOf(GitHubAPIError)
@@ -254,7 +254,7 @@ describe('applyBoardMove', () => {
   it('列を移動し、移動先の列と moved の行を返す', async () => {
     await explains('判定した移動をボードへ反映する関数（`applyBoardMove`）のテストです。`Ready` から `Blocked` へ列を移動し、移動の結果を返して、`moved:` の行を表示することを確認します。')
     const { client, server } = await givenStep('項目の更新を 1 回受け付ける偽の GitHub のサーバがある', async () => await startClient([updateRule(1)]))
-    const io = givenStepSync('出力の捕捉を用意する', () => capture())
+    const io = givenStepSync('出力を捕捉している', () => capture())
     const applied = await whenStep('Ready から Blocked への列の移動を適用する', async () => await applyBoardMove(createOutput(false, io), client, withBlocked, 'ITEM', target, { column: { from: 'Ready', to: 'Blocked', reason: { kind: 'blocked', stackOn: undefined, reason: undefined, needsReview: false, attention: [] } }, missing: [] }, 'blocked by #3'))
     thenStepSync('Blocked 列へ移動した結果を返し、moved の行を表示する', () => {
       expect(applied).toEqual({ column: 'Blocked', missing: [], hasFailed: false, written: { issue: '#7', column: { from: 'Ready', to: 'Blocked' }, label: undefined, reason: 'blocked by #3' } })
@@ -266,7 +266,7 @@ describe('applyBoardMove', () => {
   it('書き込みに失敗した場合は、警告を表示し、元の列のままにする', async () => {
     await explains('列の書き込みが失敗した場合のテストです。`warning: could not move #7` の行を表示し、移動後の列を返さず、失敗として扱うことを確認します。')
     const { client } = await givenStep('項目の更新がエラーになる偽の GitHub のサーバがある', async () => await startClient([graphqlError('UpdateProjectItemField', 'boom')]))
-    const io = givenStepSync('出力の捕捉を用意する', () => capture())
+    const io = givenStepSync('出力を捕捉している', () => capture())
     const applied = await whenStep('Ready から Blocked への列の移動を適用する', async () => await applyBoardMove(createOutput(false, io), client, withBlocked, 'ITEM', target, { column: { from: 'Ready', to: 'Blocked', reason: { kind: 'blocked', stackOn: undefined, reason: undefined, needsReview: false, attention: [] } }, missing: [] }, 't'))
     thenStepSync('could not move の警告を表示し、移動後の列を返さず、失敗として扱う', () => {
       expect(applied).toEqual({ column: undefined, missing: [], hasFailed: true })
@@ -277,8 +277,8 @@ describe('applyBoardMove', () => {
   it('書き込みが VALIDATION で失敗した場合は、案内を表示し、2 回目以降の失敗では案内を重ねて表示しない', async () => {
     await explains('2 件の移動がどちらも `VALIDATION` で失敗する場合のテストです。同じ案内の状態を渡すと、案内は 1 回だけ、2 件目の警告より前に表示されることを確認します。')
     const { client } = await givenStep('2 件の項目の更新がどちらも VALIDATION で失敗する偽の GitHub のサーバがある', async () => await startClient([STALE_UPDATES]))
-    const io = givenStepSync('出力の捕捉を用意する', () => capture())
-    const out = givenStepSync('出力に使う設定を用意する', () => createOutput(false, io))
+    const io = givenStepSync('出力を捕捉している', () => capture())
+    const out = givenStepSync('出力に使う設定がある', () => createOutput(false, io))
     const move = givenStepSync('Ready から Blocked への列の移動がある', (): BoardMove => ({ column: { from: 'Ready', to: 'Blocked', reason: { kind: 'blocked', stackOn: undefined, reason: undefined, needsReview: false, attention: [] } }, missing: [] }))
     const hint = givenStepSync('まだ案内を表示していない状態がある', () => newHint())
     const first = await whenStep('Issue 7 の列の移動を適用する', async () => await applyBoardMove(out, client, withBlocked, 'ITEM', target, move, 't', hint))
@@ -298,7 +298,7 @@ describe('applyBoardMove', () => {
   it('Status の値だけを移動する場合は、set の行を表示し、列は移動しない', async () => {
     await explains('列の移動を伴わず、Status の値（`Todo`）だけを更新する場合のテストです。`set: Status of #7 to Todo` の行を表示し、列は更新しないことを確認します。')
     const { client, server } = await givenStep('項目の更新を 1 回受け付ける偽の GitHub のサーバがある', async () => await startClient([updateRule(1)]))
-    const io = givenStepSync('出力の捕捉を用意する', () => capture())
+    const io = givenStepSync('出力を捕捉している', () => capture())
     const applied = await whenStep('Status の値 Todo だけの移動を適用する', async () => await applyBoardMove(createOutput(false, io), client, withBlocked, 'ITEM', target, { label: 'Todo', missing: [] }, 'startable'))
     thenStepSync('set の行を表示し、列は更新しない', () => {
       expect(applied).toEqual({ column: undefined, missing: [], hasFailed: false, written: { issue: '#7', column: undefined, label: 'Todo', reason: 'startable' } })
@@ -310,7 +310,7 @@ describe('applyBoardMove', () => {
   it('Active 列の Issue が blocked と判定された場合は、警告を表示し、列を移動しない', async () => {
     await explains('着手済み（`Active` 列）の Issue が、未完了の前提を持つと判定された場合のテストです。警告を表示するだけで列を移動せず、書き込みの API も呼び出さないことを確認します。')
     const { client, server } = await givenStep('何も応答しない偽の GitHub のサーバがある', async () => await startClient([]))
-    const io = givenStepSync('出力の捕捉を用意する', () => capture())
+    const io = givenStepSync('出力を捕捉している', () => capture())
     const blocker = givenStepSync('Issue 7 の前提になっている Issue o/other#3 がある', () => createIssueReference(createRepositoryReference('o', 'other'), 3))
     const applied = await whenStep('Active 列の Issue が blocked と判定された移動を適用する', async () => await applyBoardMove(createOutput(false, io), client, withBlocked, 'ITEM', target, { conflict: { column: 'Active', issues: [blocker] }, missing: [] }, 'blocked by o/other#3'))
     thenStepSync('警告を表示するだけで列を移動せず、書き込みの API も呼び出さない', () => {
@@ -322,7 +322,7 @@ describe('applyBoardMove', () => {
 
   it('planBoardMove は、applyBoardMove と同じ内容を dry-run の行で表示し、書き込まずに予定の列と Status を返す', async () => {
     await explains('`dry-run` で移動の予定を作成する関数（`planBoardMove`）のテストです。書き込みは行わず、予定の列と Status の値を返し、`dry-run: would move` などの行を表示することを確認します。')
-    const io = givenStepSync('出力の捕捉を用意する', () => capture())
+    const io = givenStepSync('出力を捕捉している', () => capture())
     const move = givenStepSync('Ready から Blocked への列の移動と、Status の値 Todo がある', (): BoardMove => {
       const reason: Readiness = { kind: 'blocked', stackOn: undefined, reason: undefined, needsReview: true, attention: [] }
       return { column: { from: 'Ready', to: 'Blocked', reason }, label: 'Todo', missing: [] }

@@ -143,7 +143,7 @@ describe('applyJudgedMoves', () => {
   it('判定の結果に従って列を更新し、更新した内容を返す', async () => {
     await explains('判定の結果をボードへ反映する処理のテストです。未着手の Issue を前提に持つ Issue を `Blocked` 列へ移動し、移動した内容と標準エラー出力のメッセージを返すことを確認します。')
     const { client, judged } = await givenStep('未着手の Issue 2 を前提に持つ Issue 1 の判定結果と、列の更新を受け付ける偽の GitHub のサーバがある', async () => await judge([blockedRule(), write('PVTI_1', 'ob')]))
-    const io = givenStepSync('出力の捕捉を用意する', () => capture())
+    const io = givenStepSync('出力を捕捉している', () => capture())
     const result = await whenStep('判定の結果を適用する', async () => await applyJudgedMoves({ out: createOutput(false, io), client, config: config(), home: HOME }, judged))
     thenStepSync('Issue 1 を Blocked 列へ移動して、移動した内容と標準エラー出力のメッセージを返す', () => {
       expect({ failures: result.failures, moves: result.moves.map(move => [move.issue, move.column]), err: io.err.join('') }).toEqual({
@@ -157,7 +157,7 @@ describe('applyJudgedMoves', () => {
   it('dry-run の場合は、列を更新せず、移動の予定だけを表示する', async () => {
     await explains('`dry-run` を指定した場合のテストです。ボードへ書き込まず、移動の予定（`Ready` から `Blocked`）を標準エラー出力に表示することを確認します。')
     const { client, judged } = await givenStep('未着手の Issue 2 を前提に持つ Issue 1 の判定結果がある', async () => await judge([blockedRule()]))
-    const io = givenStepSync('出力の捕捉を用意する', () => capture())
+    const io = givenStepSync('出力を捕捉している', () => capture())
     const result = await whenStep('dry-run を指定して判定の結果を適用する', async () => await applyJudgedMoves({ out: createOutput(true, io), client, config: config(), home: HOME }, judged, true))
     thenStepSync('ボードへ書き込まず、Ready から Blocked への移動の予定を標準エラー出力に表示する', () => {
       expect({ moves: result.moves.map(move => move.column), err: io.err.join('') }).toEqual({ moves: [{ from: 'Ready', to: 'Blocked' }], err: 'dry-run: would move #1 Ready -> Blocked (blocked by #2 (not in review: #2 (not started)))\n' })
@@ -176,7 +176,7 @@ describe('applyJudgedMoves', () => {
   it('ボードに存在しない列への移動は、最後に警告を 1 行だけ表示する', async () => {
     await explains('移動先の `Blocked` 列がボードに存在しない場合のテストです。書き込みは行わず、不足している列を知らせる警告を 1 行だけ表示することを確認します。')
     const { client, judged } = await givenStep('Blocked 列が無いボードで、未着手の Issue 2 を前提に持つ Issue 1 の判定結果がある', async () => await judge([blockedRule()], false))
-    const io = givenStepSync('出力の捕捉を用意する', () => capture())
+    const io = givenStepSync('出力を捕捉している', () => capture())
     const result = await whenStep('Blocked 列が無い設定で判定の結果を適用する', async () => await applyJudgedMoves({ out: createOutput(false, io), client, config: config(false), home: HOME }, judged))
     thenStepSync('書き込まず、不足している列を知らせる警告を 1 行だけ表示する', () => {
       expect({ result, err: io.err.join('') }).toEqual({ result: { failures: 0, moves: [] }, err: 'warning: the board has no option Blocked; add it with project_check with method: "fields" and apply the changes it asks for with the project-fields operation of github-ops, then project_activate to read the board into the project config\n' })
@@ -185,7 +185,7 @@ describe('applyJudgedMoves', () => {
 
   it('判定できなかった Issue は、理由の空白を 1 つにまとめた警告を表示する', async () => {
     await explains('判定できなかった Issue がある場合の警告のテストです。理由に含まれる改行と連続した空白が 1 つの空白にまとめられ、警告に表示されることを確認します。')
-    const io = givenStepSync('出力の捕捉を用意する', () => capture())
+    const io = givenStepSync('出力を捕捉している', () => capture())
     const { client } = await givenStep('何も応答しない偽の GitHub のサーバがある', async () => await startClient([]))
     const judged = givenStepSync('判定できなかった理由が改行と連続した空白を含む Issue 1 がある', (): readonly JudgedTarget[] => {
       const target: BoardTarget = { item: item(1, 'Ready'), key: 'acme/demo#1', ref: { repository: HOME, number: 1 } }
@@ -200,7 +200,7 @@ describe('applyJudgedMoves', () => {
   it('列を移動する必要がない判定の場合は、何も書き込まない', async () => {
     await explains('移動が不要と判定された Issue のテストです。書き込みや出力をせず、`boardMoveOf` が `undefined` を返すことを確認します。')
     const { client, judged } = await givenStep('前提を持たない Issue 1 の判定結果がある', async () => await judge([prerequisitesRule({ number: 1, column: 'Ready' })]))
-    const io = givenStepSync('出力の捕捉を用意する', () => capture())
+    const io = givenStepSync('出力を捕捉している', () => capture())
     const result = await whenStep('判定の結果を適用する', async () => await applyJudgedMoves({ out: createOutput(false, io), client, config: config(), home: HOME }, judged))
     const move = whenStepSync('判定の結果から列の移動を求める', () => {
       const [first] = judged

@@ -49,7 +49,7 @@ describe('共通の分岐', () => {
 
   it('repo を指定し、現在のリポジトリの解決元が current-git でなければ、比較せず指定したリポジトリを採用する', async () => {
     await explains('リポジトリの解決元が、現在の Git の remote ではなく、明示した指定だった場合のテストです。現在のリポジトリと比較せず、`repo` で指定したリポジトリを採用して続行することを確認します。')
-    const input = givenStepSync('repo に a/b を指定し、現在のリポジトリの解決元を明示の指定にする', (): PolicyInput => ({ explicit: 'a/b', resolved: EXPLICIT_SOURCE }))
+    const input = givenStepSync('repo に a/b を指定し、現在のリポジトリの解決元が明示の指定になっている', (): PolicyInput => ({ explicit: 'a/b', resolved: EXPLICIT_SOURCE }))
     const result = whenStepSync('リポジトリの扱いを決める', () => policy(input))
     thenStepSync('比較せず、指定したリポジトリを採用して続行する', () => {
       expect(result).toStrictEqual({ kind: 'proceed', adopted: { owner: 'a', repository: 'b' }, stderr: [] })

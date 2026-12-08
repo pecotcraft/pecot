@@ -64,7 +64,7 @@ describe('readWaitsForMerge', () => {
 
   it('理由は最初の ": " で区切り、後ろの ": " は理由に含める', async () => {
     await explains('Issue の本文の `## Waits for merge` 節を読む、`readWaitsForMerge` のテストです。`- #1: a: b` のように `: ` が複数ある行の場合に、最初の `: ` で参照と理由を区切り、残りを理由として読み取ることを確認します。')
-    const body = givenStepSync('理由の中に ": " を含む行を持つ節を用意する', () => sectionBody('- #1: a: b'))
+    const body = givenStepSync('理由の中に ": " を含む行を持つ節がある', () => sectionBody('- #1: a: b'))
     const result = whenStepSync('本文の節を読む', () => readWaitsForMerge(body, repository_))
     thenStepSync('最初の ": " で区切り、残りを理由として読み取る', () => {
       expect(result).toEqual({ kind: 'ok', lines: [lineOf(1, 'a: b')] })
@@ -109,7 +109,7 @@ describe('readWaitsForMerge', () => {
     { name: 'リポ名が . の参照', line: '- acme/.#1: a' },
   ])('$name がある場合は、malformed を返す', async ({ name, line }) => {
     await explains(`Issue の本文の \`## Waits for merge\` 節を読む、\`readWaitsForMerge\` のテストです。節に${name}がある場合に、\`kind\` が \`malformed\` の結果を返すことを確認します。`)
-    const body = givenStepSync(`節に${name}を持つ本文を用意する`, () => sectionBody(line))
+    const body = givenStepSync(`節に${name}を持つ本文がある`, () => sectionBody(line))
     const result = whenStepSync('本文の節を読む', () => readWaitsForMerge(body, repository_))
     thenStepSync('malformed を返す', () => {
       expect(result.kind).toBe('malformed')
@@ -118,7 +118,7 @@ describe('readWaitsForMerge', () => {
 
   it('同じ参照の行が 2 行ある場合は、malformed を返す', async () => {
     await explains('Issue の本文の `## Waits for merge` 節を読む、`readWaitsForMerge` のテストです。`#1` と `acme/app#1` のように、同じ Issue を指す行が 2 行ある場合に、`kind` が `malformed` の結果を返すことを確認します。')
-    const body = givenStepSync('同じ Issue を指す行を 2 行持つ節を用意する', () => sectionBody('- #1: a', '- acme/app#1: b'))
+    const body = givenStepSync('同じ Issue を指す行を 2 行持つ節がある', () => sectionBody('- #1: a', '- acme/app#1: b'))
     const result = whenStepSync('本文の節を読む', () => readWaitsForMerge(body, repository_))
     thenStepSync('malformed を返す', () => {
       expect(result.kind).toBe('malformed')
@@ -127,7 +127,7 @@ describe('readWaitsForMerge', () => {
 
   it('見出しが 2 つある場合は、malformed を返す', async () => {
     await explains('Issue の本文の `## Waits for merge` 節を読む、`readWaitsForMerge` のテストです。`## Waits for merge` の見出しが 2 つある場合に、`kind` が `malformed` の結果を返すことを確認します。')
-    const body = givenStepSync('見出しを 2 つ持つ本文を用意する', () => `${sectionBody('- #1: a')}\n\n${sectionBody('- #2: b')}`)
+    const body = givenStepSync('見出しを 2 つ持つ本文がある', () => `${sectionBody('- #1: a')}\n\n${sectionBody('- #2: b')}`)
     const result = whenStepSync('本文の節を読む', () => readWaitsForMerge(body, repository_))
     thenStepSync('malformed を返す', () => {
       expect(result.kind).toBe('malformed')
@@ -147,7 +147,7 @@ describe('readWaitsForMerge', () => {
 describe('upsertWaitsForMerge', () => {
   it('節が存在しない本文には、末尾に空行を挟んで節を追加する', async () => {
     await explains('Issue の本文の `## Waits for merge` 節へ行を追加する、`upsertWaitsForMerge` のテストです。節が存在しない本文に行を追加する場合に、本文の末尾に空行を挟んで、見出しと追加した行を持つ節を追加することを確認します。')
-    const body = givenStepSync('節を持たない本文を用意する', () => '## Goal\n\ntext\n')
+    const body = givenStepSync('節を持たない本文がある', () => '## Goal\n\ntext\n')
     const result = whenStepSync('節へ行を追加する', () => upsertWaitsForMerge(body, repository_, reference(5), '理由'))
     thenStepSync('末尾に空行を挟んで、見出しと追加した行を持つ節を追加する', () => {
       expect(result).toBe(`## Goal\n\ntext\n\n${WAITS_FOR_MERGE_HEADING}\n\n- #5: 理由\n`)
@@ -156,7 +156,7 @@ describe('upsertWaitsForMerge', () => {
 
   it('末尾に改行がない本文に追加した節は、改行なしで終える', async () => {
     await explains('Issue の本文の `## Waits for merge` 節へ行を追加する、`upsertWaitsForMerge` のテストです。末尾に改行がない本文に節を追加する場合に、追加した節の最後にも改行を付けないことを確認します。')
-    const body = givenStepSync('末尾に改行を持たない本文を用意する', () => 'text')
+    const body = givenStepSync('末尾に改行を持たない本文がある', () => 'text')
     const result = whenStepSync('節へ行を追加する', () => upsertWaitsForMerge(body, repository_, reference(5), '理由'))
     thenStepSync('追加した節の最後に改行を付けない', () => {
       expect(result).toBe(`text\n\n${WAITS_FOR_MERGE_HEADING}\n\n- #5: 理由`)
@@ -201,7 +201,7 @@ describe('upsertWaitsForMerge', () => {
 
   it('節がある本文では、最後の行の後ろに追加し、後ろの節と空行を変更しない', async () => {
     await explains('Issue の本文の `## Waits for merge` 節へ行を追加する、`upsertWaitsForMerge` のテストです。節の後ろに別の節がある本文に行を追加する場合に、既存の最後の行の直後に追加し、後ろの節と空行をそのまま残すことを確認します。')
-    const before = givenStepSync('節の後ろに別の節を持つ本文を用意する', () => `## Goal\n\n${WAITS_FOR_MERGE_HEADING}\n\n- #1: a\n\n## Artifacts\n\nend`)
+    const before = givenStepSync('節の後ろに別の節を持つ本文がある', () => `## Goal\n\n${WAITS_FOR_MERGE_HEADING}\n\n- #1: a\n\n## Artifacts\n\nend`)
     const after = whenStepSync('節へ行を追加する', () => upsertWaitsForMerge(before, repository_, reference(2), 'b'))
     thenStepSync('既存の最後の行の直後に追加し、後ろの節と空行を残す', () => {
       expect(after).toBe(`## Goal\n\n${WAITS_FOR_MERGE_HEADING}\n\n- #1: a\n- #2: b\n\n## Artifacts\n\nend`)
@@ -210,7 +210,7 @@ describe('upsertWaitsForMerge', () => {
 
   it('見出しだけの節には、見出しの直後に追加する', async () => {
     await explains('Issue の本文の `## Waits for merge` 節へ行を追加する、`upsertWaitsForMerge` のテストです。行が 1 つもない節に行を追加する場合に、見出しの直後に追加することを確認します。')
-    const body = givenStepSync('行を 1 つも持たない節を用意する', () => `${WAITS_FOR_MERGE_HEADING}\n\n## Next\n`)
+    const body = givenStepSync('行を 1 つも持たない節がある', () => `${WAITS_FOR_MERGE_HEADING}\n\n## Next\n`)
     const result = whenStepSync('節へ行を追加する', () => upsertWaitsForMerge(body, repository_, reference(2), 'b'))
     thenStepSync('見出しの直後に追加する', () => {
       expect(result).toBe(`${WAITS_FOR_MERGE_HEADING}\n- #2: b\n\n## Next\n`)
@@ -317,7 +317,7 @@ describe('upsertWaitsForMerge の改行', () => {
 describe('節の見出しの見分け', () => {
   it('コードフェンスの中の見出しも、節として読む', async () => {
     await explains('Issue の本文の `## Waits for merge` 節を読む、`readWaitsForMerge` のテストです。コードフェンスの中に見出しがある場合に、フェンスの行を箇条書きでない行として扱い、`malformed` を返すことを確認します。')
-    const body = givenStepSync('コードフェンスの中に見出しを持つ本文を用意する', () => '```\n' + sectionBody('- #1: a') + '\n```\n')
+    const body = givenStepSync('コードフェンスの中に見出しを持つ本文がある', () => '```\n' + sectionBody('- #1: a') + '\n```\n')
     const result = whenStepSync('本文の節を読む', () => readWaitsForMerge(body, repository_))
     thenStepSync('フェンスの行を箇条書きでない行として扱い、malformed を返す', () => {
       expect(result).toEqual({ kind: 'malformed', reason: 'not a list item: ```' })
@@ -326,7 +326,7 @@ describe('節の見出しの見分け', () => {
 
   it('見出しの末尾に空白がある場合は、節として扱わず、追加すると別の節を作成する', async () => {
     await explains('Issue の本文の `## Waits for merge` 節を読む、`readWaitsForMerge` のテストです。見出しの末尾に空白がある場合に、`absent` を返し、行を追加するときは既存の部分を残したまま新しい節を作成することを確認します。')
-    const body = givenStepSync('見出しの末尾に空白を持つ本文を用意する', () => `${WAITS_FOR_MERGE_HEADING} \n\n- #1: a\n`)
+    const body = givenStepSync('見出しの末尾に空白を持つ本文がある', () => `${WAITS_FOR_MERGE_HEADING} \n\n- #1: a\n`)
     const read = whenStepSync('本文の節を読む', () => readWaitsForMerge(body, repository_))
     const added = whenStepSync('節へ行を追加する', () => upsertWaitsForMerge(body, repository_, reference(2), 'b'))
     thenStepSync('absent を返し、既存の部分を残して新しい節を作成する', () => {
@@ -366,7 +366,7 @@ describe('removeWaitsForMerge', () => {
 
   it('節の後ろに別の節がある場合は、後ろの節の手前の空行を残して、節だけを削除する', async () => {
     await explains('Issue の本文の `## Waits for merge` 節から行を削除する、`removeWaitsForMerge` のテストです。節の後ろに別の節がある本文で最後の行を削除した場合に、節だけを削除し、後ろの節の手前の空行を残すことを確認します。')
-    const before = givenStepSync('行を 1 つだけ持ち、後ろに別の節が続く節を用意する', () => `text\n\n${WAITS_FOR_MERGE_HEADING}\n\n- #1: a\n\n## Next\n\nend`)
+    const before = givenStepSync('行を 1 つだけ持つ節と、その後ろの別の節がある', () => `text\n\n${WAITS_FOR_MERGE_HEADING}\n\n- #1: a\n\n## Next\n\nend`)
     const after = whenStepSync('最後の 1 行を削除する', () => removeWaitsForMerge(before, repository_, reference(1)))
     thenStepSync('後ろの節の手前の空行を残して、節だけを削除する', () => {
       expect(after).toBe('text\n\n## Next\n\nend')
@@ -375,7 +375,7 @@ describe('removeWaitsForMerge', () => {
 
   it('節だけの本文から最後の行を削除すると、本文が空になる', async () => {
     await explains('Issue の本文の `## Waits for merge` 節から行を削除する、`removeWaitsForMerge` のテストです。本文が節だけで、その最後の行を削除した場合に、本文が空文字になることを確認します。')
-    const body = givenStepSync('行を 1 つだけ持つ節だけの本文を用意する', () => sectionBody('- #1: a'))
+    const body = givenStepSync('行を 1 つだけ持つ節だけの本文がある', () => sectionBody('- #1: a'))
     const after = whenStepSync('最後の行を削除する', () => removeWaitsForMerge(body, repository_, reference(1)))
     thenStepSync('本文が空文字になる', () => {
       expect(after).toBe('')
@@ -393,7 +393,7 @@ describe('removeWaitsForMerge', () => {
 
   it('節が存在しない本文は、変更しない', async () => {
     await explains('Issue の本文の `## Waits for merge` 節から行を削除する、`removeWaitsForMerge` のテストです。本文に節が存在しない場合に、本文をそのまま返すことを確認します。')
-    const body = givenStepSync('節を持たない本文を用意する', () => 'text')
+    const body = givenStepSync('節を持たない本文がある', () => 'text')
     const after = whenStepSync('行を削除する', () => removeWaitsForMerge(body, repository_, reference(1)))
     thenStepSync('本文をそのまま返す', () => {
       expect(after).toBe('text')

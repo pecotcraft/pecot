@@ -60,7 +60,7 @@ describe('parseRemoteUrl', () => {
     'ssh://git@github.com:２２/o/r.git',
   ])('%j を渡すと、形式が不正として例外が発生する', async (url) => {
     await explains(`Git のリモート URL を分解する、\`parseRemoteUrl\` のテストです。形式が不正な \`${JSON.stringify(url)}\` を渡した場合に、\`RemoteUrlFormatError\` の例外が発生することを確認します。`)
-    const input = givenStepSync(`形式が不正なリモート URL ${JSON.stringify(url)} を用意する`, () => url)
+    const input = givenStepSync(`不正な形式のリモート URL ${JSON.stringify(url)} がある`, () => url)
     const outcome = whenStepSync('リモート URL を分解する', () => outcomeOf(() => parseRemoteUrl(input)))
     thenStepSync('RemoteUrlFormatError の例外を発生させる', () => {
       expect(() => replay(outcome)).toThrow(RemoteUrlFormatError)
@@ -94,7 +94,7 @@ describe('parseRemoteUrl', () => {
 
   it('エラー文には、前後の空白を除いた URL を含める（Python と同じ）', async () => {
     await explains('Git のリモート URL を分解する、`parseRemoteUrl` のテストです。前後に空白がある不正な URL を渡した場合に、例外のメッセージに空白を除いた URL が含まれることを確認します。')
-    const input = givenStepSync('前後に空白を持つ不正な URL を用意する', () => '  foo  ')
+    const input = givenStepSync('前後に空白を持つ不正な URL がある', () => '  foo  ')
     const outcome = whenStepSync('URL を分解する', () => outcomeOf(() => parseRemoteUrl(input)))
     thenStepSync('空白を除いた URL を含むメッセージで、例外を発生させる', () => {
       expect(() => replay(outcome)).toThrow('unexpected remote URL format: foo')

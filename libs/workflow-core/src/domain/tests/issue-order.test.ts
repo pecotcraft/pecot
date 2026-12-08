@@ -128,7 +128,7 @@ describe('findBatchDuplicate', () => {
 
   it('重複する番号が存在しない場合は、undefined を返す', async () => {
     await explains('一括で作成するファイルの番号の重複を検出する、`findBatchDuplicate` のテストです。番号の重複がない場合に、`undefined` を返すことを確認します。')
-    const files = givenStepSync('番号が重複しない 2 つのファイルを用意する', () => [{ file: 'a.md', order: 4 }, { file: 'b.md', order: undefined }])
+    const files = givenStepSync('番号が重複しない 2 つのファイルがある', () => [{ file: 'a.md', order: 4 }, { file: 'b.md', order: undefined }])
     const duplicate = whenStepSync('一括の中の番号の重複を検出する', () => findBatchDuplicate(files))
     thenStepSync('重複を返さない', () => {
       expect(duplicate).toBeUndefined()

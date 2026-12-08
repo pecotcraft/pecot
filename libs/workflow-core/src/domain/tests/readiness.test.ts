@@ -98,7 +98,7 @@ function judge(prerequisites: readonly Prerequisite[] | 'read-failed', over: { t
 describe('isDone・isInReview・hasStarted', () => {
   it('PR を持たない closed の Issue と、merged の PR だけを持つ open の Issue は、済んだとみなさない', async () => {
     await explains('Issue が済んだ状態かどうかを判定する、`isDone` のテストです。PR を持たない closed の Issue や、merged の PR だけを持つ open の Issue が、済んだ状態にならないことを確認します。')
-    const facts = givenStepSync('PR を持たない closed の Issue と、merged の PR だけを持つ open の Issue と、済んだ Issue を用意する', () => ({
+    const facts = givenStepSync('PR を持たない closed の Issue と、merged の PR だけを持つ open の Issue と、済んだ Issue がある', () => ({
       closedWithoutPullRequest: issue(1, { state: 'closed' }),
       mergedOpen: issue(1, { pullRequests: [pullRequest(1, 'a', DEV, { state: 'merged' })] }),
       done: merged(1),
@@ -117,7 +117,7 @@ describe('isDone・isInReview・hasStarted', () => {
 
   it('open の PR をちょうど 1 本持ち、fork からの PR でない Issue は、PR 中と判定する', async () => {
     await explains('Issue が PR 中かどうかを判定する、`isInReview` のテストです。open の PR が 1 本だけの Issue が PR 中になり、PR が存在しない場合や closed の場合などは PR 中にならないことを確認します。')
-    const facts = givenStepSync('PR の持ち方が異なる 5 件の Issue を用意する', () => ({
+    const facts = givenStepSync('PR の持ち方が異なる 5 件の Issue がある', () => ({
       single: inReview(1),
       none: issue(1),
       closed: inReview(1, DEV, { state: 'closed' }),
@@ -142,7 +142,7 @@ describe('isDone・isInReview・hasStarted', () => {
 
   it('ドラフトの PR を持つ Issue と、open と closed の PR を 1 本ずつ持つ Issue は、PR 中と判定する', async () => {
     await explains('PR 中に数える境界の場合の、`isInReview` のテストです。ドラフトの PR を持つ Issue と、open と closed の PR を 1 本ずつ持つ Issue が、どちらも PR 中になることを確認します。')
-    const facts = givenStepSync('ドラフトの PR を持つ Issue と、open と closed の PR を 1 本ずつ持つ Issue を用意する', () => ({
+    const facts = givenStepSync('ドラフトの PR を持つ Issue と、open と closed の PR を 1 本ずつ持つ Issue がある', () => ({
       draft: issue(1, { pullRequests: [pullRequest(1, 'a', DEV, { isDraft: true })] }),
       openAndClosed: issue(1, { pullRequests: [pullRequest(1, 'a'), pullRequest(2, 'b', DEV, { state: 'closed' })] }),
     }))
@@ -158,7 +158,7 @@ describe('isDone・isInReview・hasStarted', () => {
 
   it('ブランチか PR のどちらかが存在する Issue は、着手済みと判定する', async () => {
     await explains('Issue に着手した跡があるかを判定する、`hasStarted` のテストです。ブランチと PR の両方が存在しない場合は偽、どちらかが存在する場合は真になることを確認します。')
-    const facts = givenStepSync('ブランチと PR を持たない Issue と、ブランチだけの Issue と、PR だけの Issue を用意する', () => ({
+    const facts = givenStepSync('ブランチと PR を持たない Issue と、ブランチだけの Issue と、PR だけの Issue がある', () => ({
       none: issue(1),
       branchOnly: issue(1, { branches: ['a'] }),
       pullRequestOnly: issue(1, { pullRequests: [pullRequest(1, 'a')] }),
@@ -283,7 +283,7 @@ describe('judgeReadiness の順', () => {
     { name: '列が Pending の前提', facts: inReview(1, DEV, { column: 'Pending' }), expected: 'pending' },
   ])('順 7: $name は $expected として not-in-review になる', async ({ facts, expected }) => {
     await explains(`前提が PR 中でない場合の判定のテストです。前提の状態が \`${expected}\` と分類される場合、理由を \`not-in-review\` とする \`blocked\` を返すことを確認します。`)
-    const prerequisites = givenStepSync('PR 中でない前提を 1 件用意する', () => [need(facts)])
+    const prerequisites = givenStepSync('PR 中でない前提が 1 件ある', () => [need(facts)])
     const readiness = whenStepSync('準備の状態を判定する', () => judge(prerequisites))
     thenStepSync('前提の状態を添えた not-in-review の理由を返す', () => {
       expect(readiness.reason).toEqual({ code: 'not-in-review', issues: [{ issue: reference(1), state: expected }] })
@@ -292,7 +292,7 @@ describe('judgeReadiness の順', () => {
 
   it('順 7: PR 中でない前提をすべて一覧に含め、PR 中の前提は含めない', async () => {
     await explains('PR 中でない前提が複数ある場合の判定のテストです。未着手の前提と PR が存在しない前提を一覧に含め、PR 中の前提は含めないことを確認します。')
-    const prerequisites = givenStepSync('未着手の前提と、PR 中の前提と、PR が無い前提を用意する', () => [unstarted(1), reviewing(2), startedOnly(3)])
+    const prerequisites = givenStepSync('未着手の前提と、PR 中の前提と、PR の無い前提がある', () => [unstarted(1), reviewing(2), startedOnly(3)])
     const result = whenStepSync('準備の状態を判定する', () => judge(prerequisites))
     thenStepSync('PR 中でない前提だけを not-in-review の一覧に含める', () => {
       expect(result.reason).toEqual({
@@ -401,7 +401,7 @@ describe('judgeReadiness の順', () => {
   ]
   it.for(untraversed)('順 8: head が同じ $name は、base をたどる先にしない', async ({ over }) => {
     await explains('base のブランチをたどる処理のテストです。head が同じ PR が merged や closed、fork からの PR なら、たどらず `diverged` になることを確認します。')
-    const prerequisites = givenStepSync('前提が 2 件と、head が同じ PR を用意する', () => [reviewing(1), reviewing(3, 'b2')])
+    const prerequisites = givenStepSync('前提が 2 件と、head が同じ PR がある', () => [reviewing(1), reviewing(3, 'b2')])
     const outcomes = whenStepSync('その PR の状態ごとに準備の状態を判定する', () => ({
       untraversed: judge(prerequisites, { byHead: [pullRequest(1002, 'b2', 'b1', over)] }),
       open: judge(prerequisites, { byHead: [pullRequest(1002, 'b2', 'b1')] }),
@@ -529,7 +529,7 @@ describe('judgeReadiness の見直しと注記', () => {
 
   it('ラベルが Needs Attention の前提は、注記に含め、判定の区分は変えない', async () => {
     await explains('前提のラベルが `Needs Attention` の場合の注記のテストです。済んでいない前提は注記に含め、済んだ前提と読み取りに失敗した場合は含めず、どの場合も判定の区分は変えないことを確認します。')
-    const { flagged, flaggedDone, done } = givenStepSync('ラベルが Needs Attention の前提を、PR 中と済んだ状態で用意する', () => {
+    const { flagged, flaggedDone, done } = givenStepSync('ラベルが Needs Attention の前提が、PR 中と済んだ状態で 1 件ずつある', () => {
       const flagged = inReview(1, DEV, { label: 'Needs Attention' })
       const flaggedDone = need({ ...merged(2), label: 'Needs Attention' })
       const done = donePrerequisite(3)
@@ -750,7 +750,7 @@ describe('進め方と判定の一致', () => {
 
   it.for(cases)('$name では、判定の結果が進め方と一致する', async ({ phases }) => {
     await explains('進め方と判定の結果が一致することのテストです。すべての前提を PR 中として判定した結果が、フェーズの進め方から期待する結果と、複数の並びで一致することを確認します。')
-    const { progressions, heads, facts, byHead } = givenStepSync('すべての前提が PR 中の Issue と、フェーズごとの進め方を用意する', () => {
+    const { progressions, heads, facts, byHead } = givenStepSync('すべての前提が PR 中の Issue と、フェーズごとの進め方がある', () => {
       const progressions = planned(phases)
       // フェーズに無いキー（既存の Issue、`acme/app/9`）は、末尾の数字を番号にして PR 中に置く
       const numbers = new Map(phases.map((value, index) => [value.key, index + 1]))
@@ -827,7 +827,7 @@ describe('findCycle', () => {
 
   it('入力の順を変えても、始点がキーの最小の同じ輪を返す', async () => {
     await explains('入力の順が異なる場合の、`findCycle` のテストです。同じ循環を入力の順を入れ替えて渡しても、キーが最小のノードを始点にした同じ並びを返すことを確認します。')
-    const { forward, backward } = givenStepSync('同じ循環を、順を入れ替えて 2 通りに用意する', () => {
+    const { forward, backward } = givenStepSync('順を入れ替えた同じ循環が 2 通りある', () => {
       const forward = edges([['c', ['a']], ['a', ['b']], ['b', ['c']]])
       const backward = edges([['b', ['c']], ['a', ['b']], ['c', ['a']]])
       return { forward, backward }
@@ -1091,7 +1091,7 @@ describe('describeReadiness', () => {
 
   it('済んでいない前提をすべて並べ、済んだ前提は除く', async () => {
     await explains('済んでいない前提の、`describeReadiness` の文字列のテストです。済んでいない前提だけを `blocked by` に並べ、済んだ前提は含めないことを確認します。')
-    const prerequisites = givenStepSync('済んだ前提と、merge を待つ前提と、PR 中の前提を用意する', () => [donePrerequisite(9), reviewingMerge(1, '理由'), reviewing(2)])
+    const prerequisites = givenStepSync('済んだ前提と、merge を待つ前提と、PR 中の前提がある', () => [donePrerequisite(9), reviewingMerge(1, '理由'), reviewing(2)])
     const description = whenStepSync('判定の結果を文字列にする', () => describeFor(prerequisites))
     thenStepSync('済んでいない前提だけを並べる', () => {
       expect(description).toBe('blocked by #1, #2 (waits for merge)')
@@ -1109,7 +1109,7 @@ describe('describeReadiness', () => {
 
   it('not-in-review は前提ごとの状態を示す', async () => {
     await explains('PR 中でない前提の、`describeReadiness` の文字列のテストです。未着手や PR が存在しない場合など、前提ごとの状態を括弧の中に示すことを確認します。')
-    const prerequisites = givenStepSync('PR 中でない理由の違う前提を 6 件用意する', () => {
+    const prerequisites = givenStepSync('PR 中でない理由の違う前提が 6 件ある', () => {
       const forked = need(issue(4, { pullRequests: [pullRequest(1004, 'b4', DEV, { isCrossRepository: true })] }))
       const multiple = need(issue(5, { pullRequests: [pullRequest(1005, 'a'), pullRequest(1006, 'b')] }))
       const pending = need(inReview(6, DEV, { column: 'Pending' }))
@@ -1318,7 +1318,7 @@ describe('assumePullRequestState', () => {
 
   it('対象でない前提と、ほかの PR は変えない', async () => {
     await explains('`assumePullRequestState` が変更しない対象のテストです。仮定の対象でない前提と、同じ Issue のほかの PR は、変更せずにそのまま残すことを確認します。')
-    const { other, closed } = givenStepSync('対象の前提と、対象でない前提と、ほかの PR を持つ前提を用意する', () => {
+    const { other, closed } = givenStepSync('対象の前提と、対象でない前提と、ほかの PR を持つ前提がある', () => {
       const other = pullRequest(2001, 'old', DEV, { state: 'closed' })
       const closed = issue(1, { state: 'closed', pullRequests: [other, mergedPullRequest] })
       return { other, closed }
@@ -1338,7 +1338,7 @@ describe('hasReadinessChanged・describeReadinessChange', () => {
 
   it('区分かスタック先のブランチが違えば変化とし、理由だけの違いは変化としない', async () => {
     await explains('判定の変化を見分ける `hasReadinessChanged` のテストです。区分またはスタック先のブランチが異なる場合は変化あり、理由だけが異なる場合は変化なしと判定することを確認します。')
-    const { otherBase, blockedOtherReason } = givenStepSync('スタック先が違う判定と、理由だけが違う判定を用意する', () => {
+    const { otherBase, blockedOtherReason } = givenStepSync('スタック先が違う判定と、理由だけが違う判定がある', () => {
       const otherBase = { ...stackable, stackOn: { branch: 'b9', issue: reference(9) } }
       const blockedOtherReason = judge([startedOnly(1)])
       return { otherBase, blockedOtherReason }
@@ -1359,7 +1359,7 @@ describe('hasReadinessChanged・describeReadinessChange', () => {
 
   it('変化を示す文字列は、blocked では理由を付けず、stackable ではスタック先を付ける', async () => {
     await explains('判定の変化を文字列にする `describeReadinessChange` のテストです。`blocked` は理由を付けず、`stackable` はスタック先を付けて返し、別のリポジトリではリポジトリ名も含めることを確認します。')
-    const readinesses = givenStepSync('blocked の判定、stackable の判定、startable の判定を用意する', () => ({ blocked, stackable, startable }))
+    const readinesses = givenStepSync('blocked の判定、stackable の判定、startable の判定がある', () => ({ blocked, stackable, startable }))
     const descriptions = whenStepSync('判定の変化を文字列にする', () => ({
       blocked: describeReadinessChange(readinesses.blocked, repository_),
       stackable: describeReadinessChange(readinesses.stackable, repository_),

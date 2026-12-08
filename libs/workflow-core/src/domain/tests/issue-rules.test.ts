@@ -88,7 +88,7 @@ describe('epicTargetRepository', () => {
 
   it('リポジトリを指定しない場合は、aggregation_repo を作成先にする', async () => {
     await explains('`repo` を指定しない場合のテストです。`aggregation_repo` のリポジトリが作成先になり、例外ではないことを確認します。')
-    const aggregation = givenStepSync('リポジトリの指定は無く、集約先を o/agg にした設定を用意する', () => 'o/agg')
+    const aggregation = givenStepSync('リポジトリの指定は無く、集約先を o/agg にした設定がある', () => 'o/agg')
     const target = whenStepSync('Epic の作成先を決める', () => epicTargetRepository(undefined, aggregation))
     thenStepSync('集約先を作成先にし、例外にしない', () => {
       expect(target).toEqual({ kind: 'resolved', repository: 'o/agg', isException: false })
