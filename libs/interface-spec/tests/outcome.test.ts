@@ -73,10 +73,10 @@ describe('replay', () => {
 describe('replayAsync', () => {
   it('例外の無い結果を渡すと、その値で解決する Promise を返す', async () => {
     await explains('Then の step で結果を `.resolves` の matcher に渡す `replayAsync` のテストです。例外の無い結果を渡した場合に、結果の値で解決する Promise を返すことを確認します。')
-    const outcome = givenStepSync('値 7 の結果がある', () => outcomeOf(() => 7))
-    const promise = whenStepSync('replayAsync に結果を渡す', () => replayAsync(outcome))
-    await thenStep('7 で解決する', async () => {
-      await expect(promise).resolves.toBe(7)
+    const answer = givenStepSync('値 7 を返す本体がある', () => 7)
+    const outcome = whenStepSync('本体を outcomeOf で受け取る', () => outcomeOf(() => answer))
+    await thenStep('replayAsync が 7 で解決する', async () => {
+      await expect(replayAsync(outcome)).resolves.toBe(7)
     })
   })
 
