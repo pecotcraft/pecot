@@ -1,5 +1,7 @@
 // 利用者が作成する GitHub App の manifest の組み立てと、インストールの権限の不足の判定。
 
+import { compareStrings } from './python-format.js'
+
 export type AppPermissionLevel = 'read' | 'write' | 'admin'
 
 /**
@@ -65,5 +67,5 @@ export function missingAppPermissions(
   return Object.entries(required)
     .map(([name, level]) => ({ name, required: level, granted: grantedLevels.get(name) }))
     .filter(shortage => rankOf(shortage.granted) < rankOf(shortage.required))
-    .toSorted((a, b) => a.name.localeCompare(b.name))
+    .toSorted((a, b) => compareStrings(a.name, b.name))
 }
