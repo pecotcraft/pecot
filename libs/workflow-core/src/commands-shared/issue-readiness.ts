@@ -1,15 +1,12 @@
-// Issue の着手の可否の読み取り。前提を読み、判定する。board show と issue show が使う。
+// Issue の着手の可否の読み取り。前提を読み、判定する。board sync・session finish が使う。
 // 流れは getIssuePrerequisites → readWaitsForMerge → toIssueFacts → judgeReadiness。
-import { z } from 'zod'
 
-import { isLabelWrittenByAutomation } from '../domain/auto-result.js'
 import { findRepository, workflowFieldId } from '../domain/config.js'
 import type { ProjectConfig } from '../domain/config.js'
-import { JSON_NULL } from '../domain/json-null.js'
 import type { IssuePrerequisitesReadout, PullRequestReadout, TargetIssueReadout } from '../domain/issue-readout.js'
 import { readWaitsForMerge } from '../domain/prerequisites.js'
 import type { WaitsForMergeReadout } from '../domain/prerequisites.js'
-import { hasStarted, judgeReadiness, NEEDS_ATTENTION_LABEL, toIssueFacts } from '../domain/readiness.js'
+import { judgeReadiness, toIssueFacts } from '../domain/readiness.js'
 import type { FactsMismatch, IssueFacts, IssuePullRequest, Prerequisite, Readiness } from '../domain/readiness.js'
 import { issueReferenceKey } from '../domain/reference-parser.js'
 import type { IssueReference } from '../domain/reference-parser.js'
@@ -18,7 +15,7 @@ import type { RepositoryReference } from '../domain/repository-resolver.js'
 import { DependenciesUnsupportedError, GitHubAPIError } from '../infra/github/errors.js'
 import type { GitHubClient } from '../infra/github/index.js'
 import { MAX_BLOCKED_BY } from '../infra/github/issues.js'
-import { STATUS_FIELD_NAME } from './project-sync.js'
+import { STATUS_FIELD_NAME } from './workflow-fields.js'
 
 /**
 順 8 で base をたどる段数の上限
@@ -72,10 +69,6 @@ export interface IssueSnapshot {
   対象のリポジトリの develop_branch。未設定なら undefined
   */
   readonly developmentBranch: string | undefined
-  /**
-  今の札（Needs Attention）を自動処理が書いた。コメントを読まない読み取りでは false
-  */
-  readonly labelWrittenByAutomation: boolean
 }
 
 export interface UnreadableIssue {
@@ -109,20 +102,12 @@ function isApiFailure(error: unknown): error is GitHubAPIError {
   return error instanceof GitHubAPIError && !(error instanceof DependenciesUnsupportedError)
 }
 
-// 札を Todo に戻しうる Issue（札が Needs Attention で着手の跡が無い）だけ、コメントを読む
-async function wasLabelWrittenByAutomation(client: Readonly<GitHubClient>, reference: IssueReference, target: IssueFacts): Promise<boolean> {
-  if (target.label !== NEEDS_ATTENTION_LABEL || hasStarted(target)) return false
-  const { owner, repository } = reference.repository
-  return isLabelWrittenByAutomation(target.label, await client.listIssueCommentReadings(owner, repository, reference.number))
-}
-
 /**
 対象の Issue と前提を読む。API の失敗と blockedBy の読み取りの失敗は、読めない理由で返す。
-shouldReadComments が真なら、札を自動処理が書いたかをコメントから決める（列と札を動かす呼び出しだけが渡す）。
 DependenciesUnsupportedError は GitHubAPIError だが、対応しない GHES を呼ぶ側で見分けるため、そのまま投げる
 */
-export async function readIssueSnapshot(client: Readonly<GitHubClient>, config: ProjectConfig, reference: IssueReference, blockedByFirst?: number, shouldReadComments = false): Promise<IssueSnapshot | UnreadableIssue> {
-  const read = await readIssueSnapshotWithReadout(client, config, reference, blockedByFirst, shouldReadComments)
+export async function readIssueSnapshot(client: Readonly<GitHubClient>, config: ProjectConfig, reference: IssueReference, blockedByFirst?: number): Promise<IssueSnapshot | UnreadableIssue> {
+  const read = await readIssueSnapshotWithReadout(client, config, reference, blockedByFirst)
   return read.kind === 'unreadable' ? read : read.snapshot
 }
 
@@ -138,7 +123,7 @@ export interface SnapshotWithReadout {
 /**
 readIssueSnapshot と同じ読み取りで、対象の Issue の読み取り結果も返す
 */
-export async function readIssueSnapshotWithReadout(client: Readonly<GitHubClient>, config: ProjectConfig, reference: IssueReference, blockedByFirst?: number, shouldReadComments = false): Promise<SnapshotWithReadout | UnreadableIssue> {
+export async function readIssueSnapshotWithReadout(client: Readonly<GitHubClient>, config: ProjectConfig, reference: IssueReference, blockedByFirst?: number): Promise<SnapshotWithReadout | UnreadableIssue> {
   const { owner, repository } = reference.repository
   let readout: IssuePrerequisitesReadout
   try {
@@ -156,16 +141,6 @@ export async function readIssueSnapshotWithReadout(client: Readonly<GitHubClient
   if (result.prerequisites === 'read-failed') {
     return unreadable(readout.blockedBy.kind === 'read-failed' ? readout.blockedBy.reason : 'could not read blocked-by')
   }
-  let wasWrittenByAutomation = false
-  if (shouldReadComments) {
-    try {
-      wasWrittenByAutomation = await wasLabelWrittenByAutomation(client, reference, result.target)
-    }
-    catch (error: unknown) {
-      if (isApiFailure(error)) return unreadable(error.message)
-      throw error
-    }
-  }
   const { parent } = readout.issue
   const snapshot: IssueSnapshot = {
     kind: 'snapshot',
@@ -178,29 +153,8 @@ export async function readIssueSnapshotWithReadout(client: Readonly<GitHubClient
     malformedReason: section.kind === 'malformed' ? section.reason : undefined,
     parent: parent === null ? undefined : { repository: parent.repository, number: parent.number },
     developmentBranch: findRepository(config, owner, repository)?.develop_branch,
-    labelWrittenByAutomation: wasWrittenByAutomation,
   }
   return { kind: 'read', snapshot, issue: readout.issue }
-}
-
-/**
-前提の無い Issue の読み取り結果。一覧の値から作るので、API は呼ばない
-*/
-export function snapshotWithoutPrerequisites(config: ProjectConfig, input: { readonly title: string, readonly target: IssueFacts, readonly parent: IssueReference | undefined }): IssueSnapshot {
-  const { repository } = input.target.ref
-  return {
-    kind: 'snapshot',
-    ref: input.target.ref,
-    title: input.title,
-    target: input.target,
-    prerequisites: [],
-    titles: new Map(),
-    mismatches: [],
-    malformedReason: undefined,
-    parent: input.parent,
-    developmentBranch: findRepository(config, repository.owner, repository.repository)?.develop_branch,
-    labelWrittenByAutomation: false,
-  }
 }
 
 /**
@@ -306,7 +260,6 @@ export async function judgeSnapshot(client: Readonly<GitHubClient>, snapshot: Re
     mismatches: snapshot.mismatches,
     malformedReason: snapshot.malformedReason,
     parent: snapshot.parent,
-    labelWrittenByAutomation: snapshot.labelWrittenByAutomation,
     readiness,
   }
 }
@@ -333,71 +286,8 @@ export async function judgeAssuming(
     malformedReason: judged.malformedReason,
     parent: judged.parent,
     developmentBranch: findRepository(config, repository.owner, repository.repository)?.develop_branch,
-    labelWrittenByAutomation: judged.labelWrittenByAutomation,
   }
   // 輪は前提の辺だけで決まり、状態の置き換えで変わらない
   const reason = judged.readiness?.reason
   return await judgeSnapshot(client, snapshot, cache, reason?.code === 'cycle' ? reason.cycle : undefined)
-}
-
-/**
-Issue 1 件の読み取りから判定までを通す。輪は呼ぶ側が渡す（issue show は輪を見ない）
-*/
-export async function readIssueReadiness(client: Readonly<GitHubClient>, config: ProjectConfig, reference: IssueReference, cache: ReadinessCache, cycle?: readonly string[], blockedByFirst?: number, shouldReadComments = false): Promise<IssueReadiness> {
-  const snapshot = await readIssueSnapshot(client, config, reference, blockedByFirst, shouldReadComments)
-  return snapshot.kind === 'unreadable' ? snapshot : await judgeSnapshot(client, snapshot, cache, cycle)
-}
-
-/**
-readinessJson の形。キーの並びは readinessJson と同じにする
-*/
-export const READINESS_JSON = z.strictObject({
-  kind: z.enum(['startable', 'stackable', 'blocked']).describe('Readiness judgment'),
-  stackOn: z.strictObject({
-    number: z.int().describe('Issue number to stack on'),
-    repository: z.string().describe('Repository of that Issue (owner/repo)'),
-    branch: z.string().describe('Branch to stack on'),
-  }).nullable().describe('Prerequisite to stack on (null unless stackable)'),
-  reason: z.string().nullable().describe('Code of the reason for blocked (null unless blocked)'),
-  text: z.string().describe('Readiness as shown in the Readiness line'),
-})
-
-export type ReadinessJson = z.input<typeof READINESS_JSON>
-
-/**
-board show の判定。前提を読めなかった Issue の kind は unknown
-*/
-export type BoardReadinessJson = Omit<ReadinessJson, 'kind'> & { readonly kind: ReadinessJson['kind'] | 'unknown' }
-
-/**
-JSON の出力に使う判定。reason は blocked のときだけの理由のコード、stackOn はスタック先
-*/
-export function readinessJson(readiness: Readonly<Readiness>, text: string): ReadinessJson {
-  const { stackOn } = readiness
-  return {
-    kind: readiness.kind,
-    stackOn: stackOn === undefined ? JSON_NULL : { number: stackOn.issue.number, repository: repositoryFullName(stackOn.issue.repository), branch: stackOn.branch },
-    reason: readiness.reason?.code ?? JSON_NULL,
-    text,
-  }
-}
-
-/**
-readIssueReadiness の、依存関係を持たない GHES を判定なしで通す形。GHES なら undefined を返し、onUnsupported に理由を渡す
-*/
-export async function readIssueReadinessIfSupported(
-  client: Readonly<GitHubClient>,
-  config: ProjectConfig,
-  reference: IssueReference,
-  cache: ReadinessCache,
-  onUnsupported?: (reason: string) => void,
-): Promise<IssueReadiness | undefined> {
-  try {
-    return await readIssueReadiness(client, config, reference, cache)
-  }
-  catch (error: unknown) {
-    if (!(error instanceof DependenciesUnsupportedError)) throw error
-    onUnsupported?.(error.message)
-    return undefined
-  }
 }

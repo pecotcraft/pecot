@@ -3,7 +3,7 @@
 # schedule（毎時 47 分）は、AWS 側の障害に備えた最後の補助。security-alerts.yml の 17 分とずらす。
 # GITHUB_TOKEN は org の Projects を扱えないため、GitHub App のトークンを使う。
 # App は security alert 用とは分け、この用途専用のものを使う。
-# 変数 DEPENDABOT_PRS_APP_CLIENT_ID が空の間は job を飛ばし、失敗の通知を出さない。
+# 変数 PECOT_DEPENDABOT_PRS_APP_CLIENT_ID が空の間は job を飛ばし、失敗の通知を出さない。
 name: dependabot-prs
 
 on:
@@ -20,7 +20,7 @@ concurrency:
 
 jobs:
   run:
-    if: ${{ vars.DEPENDABOT_PRS_APP_CLIENT_ID != '' }}
+    if: ${{ vars.PECOT_DEPENDABOT_PRS_APP_CLIENT_ID != '' }}
     runs-on: ubuntu-latest
     timeout-minutes: 15
     steps:
@@ -29,22 +29,12 @@ jobs:
         with:
           persist-credentials: false
 
-      - name: Set up Node.js
-        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
-        with:
-          node-version: "24.22.1"
-          package-manager-cache: false
-
-      # bin/pecot の初回起動が、実行用ミラーの依存導入に pnpm を使う。
-      - name: Enable Corepack
-        run: corepack enable
-
       - name: Generate GitHub App token
         id: app-token
         uses: actions/create-github-app-token@f418cff399f7aef4c2f0ad47e25ca7a6abbdd6fc # v3.4.0
         with:
-          client-id: ${{ vars.DEPENDABOT_PRS_APP_CLIENT_ID }}
-          private-key: ${{ secrets.DEPENDABOT_PRS_APP_PRIVATE_KEY }}
+          client-id: ${{ vars.PECOT_DEPENDABOT_PRS_APP_CLIENT_ID }}
+          private-key: ${{ secrets.PECOT_DEPENDABOT_PRS_APP_PRIVATE_KEY }}
           permission-issues: write
           permission-organization-projects: write
           permission-contents: read
@@ -53,6 +43,7 @@ jobs:
           permission-statuses: read
 
       - name: Sync dependabot PRs
-        env:
-          PECOT_GITHUB_COM_TOKEN: ${{ steps.app-token.outputs.token }}
-        run: plugins/pecot-workflow/bin/pecot tracker sync dependabot
+        uses: ./actions/tracker-sync
+        with:
+          token: ${{ steps.app-token.outputs.token }}
+          source: dependabot

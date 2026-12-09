@@ -19,7 +19,7 @@
         }
       ],
       "metadata": {
-        "description": "依存の導入は、root の project の install（pnpm install --frozen-lockfile）が行う。このターゲットは何もせず、root の install の後に動く順序だけを lint / lint-defs / test-unit に与える。interface-spec は配布しないので runtime-lock.yaml を持たず、lock だけの更新では affected に入らない。"
+        "description": "依存の導入は、root の project の install（pnpm install --frozen-lockfile）が行う。このターゲットは何もせず、root の install の後に動く順序だけを lint / lint-defs / test-unit に与える。root の pnpm-lock.yaml は入力にしないので、lock だけの更新では affected に入らない。"
       }
     },
     "lint": {
@@ -31,7 +31,8 @@
         "{projectRoot}/pyrightconfig.json",
         "{projectRoot}/scripts/lint-py.sh",
         "{projectRoot}/docs/pyproject.toml",
-        "{projectRoot}/docs/uv.lock"
+        "{projectRoot}/docs/uv.lock",
+        "{workspaceRoot}/.githooks/scripts/test_report/pytest/scenario.py"
       ],
       "dependsOn": [
         "install"
@@ -52,20 +53,23 @@
         "{projectRoot}/targets.json",
         "{projectRoot}/package.json",
         "{workspaceRoot}/plugins/*/interface/**/*",
+        "{workspaceRoot}/actions/interface/**/*",
+        "{workspaceRoot}/actions/src/*.ts",
+        "{workspaceRoot}/actions/src/commands/*.ts",
         "{workspaceRoot}/plugins/pecot-tools/cli/src/**/*.ts",
         "{workspaceRoot}/plugins/pecot-visual/cli/src/**/*.ts",
-        "{workspaceRoot}/plugins/pecot-workflow/bin/*",
         "{workspaceRoot}/plugins/pecot-workflow/hooks/**/*.sh",
         "{workspaceRoot}/plugins/pecot-workflow/cli/src/*.ts",
         "{workspaceRoot}/plugins/pecot-workflow/cli/src/commands/*.ts",
         "{workspaceRoot}/plugins/pecot-workflow/cli/src/domain/*.ts",
         "{workspaceRoot}/plugins/pecot-workflow/cli/src/infra/*.ts",
-        "{workspaceRoot}/plugins/pecot-workflow/cli/src/infra/github/*.ts",
         "{workspaceRoot}/plugins/pecot-workflow/cli/src/mcp/*.ts",
         "{workspaceRoot}/libs/workflow-core/src/commands-shared/*.ts",
         "{workspaceRoot}/libs/workflow-core/src/domain/*.ts",
         "{workspaceRoot}/libs/workflow-core/src/infra/*.ts",
         "{workspaceRoot}/libs/workflow-core/src/infra/github/*.ts",
+        "{workspaceRoot}/libs/workflow-core/src/infra/github/errors.ts",
+        "{workspaceRoot}/libs/workflow-core/src/infra/github/payload.ts",
         "{workspaceRoot}/plugins/pecot-workflow/skills/w-help/references/commands.md",
         "{workspaceRoot}/plugins/pecot-tools/cli/tests/**/*.ts",
         "{workspaceRoot}/plugins/pecot-tools/cli/src/**/tests/**/*.ts",
@@ -73,6 +77,7 @@
         "{workspaceRoot}/plugins/pecot-visual/cli/src/**/tests/**/*.ts",
         "{workspaceRoot}/plugins/pecot-workflow/cli/tests/**/*.ts",
         "{workspaceRoot}/plugins/pecot-workflow/cli/src/**/tests/**/*.ts",
+        "{workspaceRoot}/actions/tests/**/*.ts",
         "env"
       ],
       "dependsOn": [
@@ -106,6 +111,7 @@
         "{workspaceRoot}/plugins/*/interface/generated.json",
         "{workspaceRoot}/.githooks/scripts/test_report/step-gate.mjs",
         "{workspaceRoot}/.githooks/scripts/test_report/step-gate.sh",
+        "{workspaceRoot}/.githooks/scripts/test_report/pytest/scenario.py",
         "{workspaceRoot}/.githooks/scripts/run-pnpm.sh",
         "env"
       ],
@@ -117,13 +123,14 @@
         "description": "vitest の単体テスト。カバレッジ閾値は 90%。pecot-workflow の書き出しの見本（cli/tests/interface-export/）を形式の検証に読むので、inputs に足してある。 tests/names.test.ts は pecot-visual・pecot-tools の定義書を材料に借りるだけなので、inputs に足さない。定義書が names に合うかは lint-defs が確かめる。 docs/tests の pytest（iface_defs 拡張）も動かす。"
       },
       "options": {
-        "command": "rm -rf test-results/test-unit/allure-results && pnpm exec vitest run --coverage && uv run --locked --project docs pytest docs/tests -q --alluredir test-results/test-unit/allure-results -o pecot_report_project=interface-spec -o pecot_report_lane=test-unit && bash ../../.githooks/scripts/test_report/step-gate.sh test-results/test-unit/allure-results",
+        "command": "rm -rf test-results/test-unit/allure-results && pnpm exec vitest run --coverage && uv run --locked --project docs pytest -c docs/pyproject.toml docs/tests -q --alluredir test-results/test-unit/allure-results -o pecot_report_project=interface-spec -o pecot_report_lane=test-unit && bash ../../.githooks/scripts/test_report/step-gate.sh test-results/test-unit/allure-results",
         "cwd": "libs/interface-spec"
       }
     },
     "test-site": {
       "executor": "nx:run-commands",
       "inputs": [
+        "{projectRoot}/test-layers.txt",
         "{projectRoot}/docs/**/*",
         "!{projectRoot}/docs/_build/**/*",
         "!{projectRoot}/docs/.venv/**/*",
@@ -134,8 +141,10 @@
         "{projectRoot}/package.json",
         "{projectRoot}/src/vitest/unique-titles.ts",
         "{projectRoot}/src/vitest/allure-reporter.ts",
+        "{projectRoot}/src/vitest/report-labels.ts",
         "{projectRoot}/src/vitest/attach.ts",
         "{projectRoot}/src/vitest/step.ts",
+        "{projectRoot}/src/vitest/explains.ts",
         "{workspaceRoot}/.githooks/scripts/test_report/step-gate.mjs",
         "{workspaceRoot}/.githooks/scripts/test_report/step-gate.sh",
         "{workspaceRoot}/.githooks/scripts/run-pnpm.sh",

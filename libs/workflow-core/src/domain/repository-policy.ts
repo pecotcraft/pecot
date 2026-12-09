@@ -1,22 +1,5 @@
-// `--repo` 不一致方針（FR-009a / FR-009b）の判定。
-//
-// ローカル Git を破壊する操作系（worktree・session start・branch delete など）は reject にする。
-// GitHub API 側への操作が中心のもの（release など）は warn にする。
-// 判定だけを純粋な関数にする。stderr への出力と終了は、呼ぶ側（commands 層）が行う。
-//
-// 決定木:
-//   1. --repo を指定しない場合
-//      - カレント Git remote を解決できたら続行する（採用値なし）。
-//      - 解決できなければ「リポジトリが曖昧です」で終了コード 1。
-//        remote の URL から owner/repo を読めないときは、その理由の行を添える。
-//   2. --repo を指定した場合
-//      - 形式が不正なら終了コード 1。
-//      - カレント Git remote が無い場合（Git 外・remote 無し）は、比較できないので明示値を採用して続行する。
-//      - remote の URL から owner/repo を読めない場合も比較できない。reject・warn とも警告を出して明示値を採用して続行する。
-//      - 一致なら明示値を採用して続行する。
-//      - 不一致で reject は終了コード 1、warn は警告を出して明示値を採用して続行する。
-//
-// 文言は contracts/cli-commands.md の固定文言と一致させる（stderr を e2e で確かめるため）。
+// 入力 `repo` と今の Git remote の食い違いの判定。食い違っても、警告を出して `repo` を採る。
+// 判定だけの純粋な関数で、stderr への出力と終了は呼ぶ側が行う。
 
 import { globalRepositoryHint, hinted, placeholder } from './command-hint.js'
 import type { HintedText } from './command-hint.js'
@@ -25,8 +8,6 @@ import { pythonStringRepr } from './python-format.js'
 import { parseOwnerRepository, repositoryFullName, unreadableRemoteReason } from './repository-resolver.js'
 import type { RepositoryReference, ResolvedRepository, UnreadableRemote } from './repository-resolver.js'
 
-export type PolicyMode = 'reject' | 'warn'
-
 /**
 今の git remote からリポジトリを決められないときの 1 行目。branch delete の remote の確認も同じ行を出す
 */
@@ -34,19 +15,18 @@ export const AMBIGUOUS_REPOSITORY_LINE = 'error: the repository is ambiguous'
 
 export interface PolicyInput {
   /**
-  グローバル `--repo` の値。無ければ undefined
+  共通の入力 `repo` の値。無ければ undefined
   */
   readonly explicit: string | undefined
   /**
   カレント Git remote からの解決結果。git の外・remote 無しは undefined
   */
   readonly resolved: ResolvedRepository | UnreadableRemote | undefined
-  readonly mode: PolicyMode
 }
 
 /**
 結果の種類は kind で判別する。stderr は改行を含まない行の並びで、呼ぶ側が出し先の形にして 1 行ずつ出す。
-- proceed は、続行する。adopted は明示値から採用したリポジトリ（--repo が無ければ undefined）。
+- proceed は、続行する。adopted は明示値から採用したリポジトリ（repo が無ければ undefined）。
 - exit は、stderr を出して指定の終了コードで終わる。
 */
 export type PolicyOutcome
@@ -56,7 +36,7 @@ export type PolicyOutcome
 /**
 止める原因の名前。commands の FailureKind の一部
 */
-export type PolicyFailure = 'git-unresolved' | 'invalid-input' | 'repo-mismatch'
+export type PolicyFailure = 'git-unresolved' | 'invalid-input'
 
 function exitWith(failure: PolicyFailure, ...stderr: readonly (string | HintedText)[]): PolicyOutcome {
   return { kind: 'exit', exitCode: 1, failure, stderr }
@@ -73,10 +53,10 @@ function parseExplicit(explicit: string): RepositoryReference | undefined {
 }
 
 /**
-`--repo` とカレント Git remote の不一致時の方針を判定する
+入力 `repo` とカレント Git remote の食い違いを判定する
 */
 export function applyRepositoryPolicy(input: PolicyInput): PolicyOutcome {
-  const { explicit, resolved, mode } = input
+  const { explicit, resolved } = input
 
   if (explicit === undefined) {
     const giveRepository = hinted`  give ${globalRepositoryHint(placeholder('owner/repo'))}`
@@ -108,13 +88,6 @@ export function applyRepositoryPolicy(input: PolicyInput): PolicyOutcome {
 
   const explicitName = repositoryFullName(explicitReference)
   const currentName = repositoryFullName(current)
-  if (mode === 'reject') {
-    return exitWith(
-      'repo-mismatch',
-      hinted`error: ${globalRepositoryHint()} ${explicitName} differs from the current Git remote (${currentName})`,
-      '  this command works only on the repository of the current Git remote',
-    )
-  }
   return {
     kind: 'proceed',
     adopted: explicitReference,

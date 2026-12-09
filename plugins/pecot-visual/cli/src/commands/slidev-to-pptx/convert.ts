@@ -55,6 +55,7 @@ import { InProcessSlidevPptxPipeline } from '../../infra/slidev-to-pptx/index.js
 import { XmldomXmlEngine } from '../../infra/pptx-ooxml/xml-engine.js'
 import { YauzlYazlPptxArchive } from '../../infra/pptx-ooxml/archive.js'
 import { pluginDependencyRoot } from '../../infra/_shared/dependency-root.js'
+import { themeGuidePath } from '../../infra/_shared/plugin-root.js'
 import { NodeThemeFiles } from '../../infra/slidev-theme/fs.js'
 import { readVersion } from '../../version.js'
 import { ensureTalkThemeLinked, linkedThemeDefaultDependencies } from '../slidev-project/linked-theme.js'
@@ -1170,6 +1171,6 @@ export function slideConvertDefaultDependencies(): SlideConvertDependencies {
       linkedThemeDefaultDependencies(pluginDependencyRoot(), context),
       { requireTheme: true },
     ),
-    readThemeDeclaration: themeDirectory => readThemeDeclaration(new NodeThemeFiles(), themeDirectory),
+    readThemeDeclaration: themeDirectory => readThemeDeclaration(new NodeThemeFiles(), themeDirectory, themeGuidePath()),
   }
 }

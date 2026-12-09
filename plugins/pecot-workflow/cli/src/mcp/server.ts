@@ -1,35 +1,64 @@
-// COMMANDS の全コマンドを MCP のツールとして登録するサーバ。CLI と同じ定義の run を呼び、結果の形だけが違う。
+// TOOLS の全ツールを MCP のツールとして、テンプレートを resource として登録するサーバ。
 /* eslint-disable @typescript-eslint/prefer-readonly-parameter-types -- zod と SDK の型は readonly にできない */
+import path from 'node:path'
+
 import { McpServer } from '@modelcontextprotocol/server'
 import type { CallToolResult, StandardSchemaWithJSON } from '@modelcontextprotocol/server'
 import { z } from 'zod'
 
 import { CancelledError, InvalidValueError } from '@pecot/workflow-core/domain/errors.js'
 import { parseOwnerRepository } from '@pecot/workflow-core/domain/repository-resolver.js'
-import { resolveApiUrlOverride } from '@pecot/workflow-core/infra/github/client.js'
+import { gitToplevel } from '@pecot/workflow-core/infra/git.js'
 import { cancelledBy } from '@pecot/workflow-core/infra/process-run.js'
-import { usageOf, withUsage } from '../commands/command-binding.js'
 import { AbortedError, createOutput } from '@pecot/workflow-core/commands-shared/output.js'
 import { exitCodeOfFailure } from '@pecot/workflow-core/commands-shared/failure.js'
 import type { FailureKind } from '@pecot/workflow-core/commands-shared/failure-kind.js'
 import { isRecord } from '../commands/input-schema.js'
-import { COMMANDS } from '../commands/registry.js'
-import type { CommandDefinition, PreparedCommand } from '../commands/registry.js'
-import { outputWidth } from '@pecot/workflow-core/commands-shared/rich-panel.js'
+import { TOOLS } from '../commands/registry.js'
+import type { PreparedCommand, ToolDefinition } from '../commands/registry.js'
 import { UsageError } from '@pecot/workflow-core/commands-shared/usage-error.js'
 import { readVersion } from '../version.js'
 import { toolAnnotationsOf } from './annotations.js'
 import { collectIo, standardOutputSchema, toAbortedResult, toolOutputSchema, toRejectedResult, toToolResult } from './result.js'
 import type { CollectedIo } from './result.js'
+import { UNDETERMINED_PREFIX, candidatesLine, unusableReason } from './session-directory.js'
+import type { RepositoryCandidate } from './session-directory.js'
 import { readTemplate, TEMPLATE_MIME_TYPE, TEMPLATE_RESOURCES, templateResourceName, templateUri } from './templates.js'
 
 export const MCP_SERVER_NAME = 'pecot-workflow'
 
+/**
+呼び出しの間だけ作業ディレクトリと環境変数を変える先。既定は process
+*/
+export interface CallHost {
+  readonly cwd: () => string
+  /**
+  作業ディレクトリを移す。失敗したら投げる
+  */
+  readonly changeDirectory: (directory: string) => void
+  /**
+  呼び出しの初めに写し、終わりに写しへ戻す環境変数
+  */
+  readonly environment: Record<string, string | undefined>
+}
+
 export interface McpServerOptions {
   /**
-  対象のリポを決められなかった理由。あるとき、どのツールの呼び出しもコマンドを呼ばず、この理由を失敗（終了コード 1、kind は session-directory-unresolved）で返す。tools/list は変わらない
+  起動のときに対象のリポを決められなかった理由。あるとき、directory が絶対パスでない呼び出しはコマンドを呼ばず、この理由を失敗（終了コード 1、kind は session-directory-unresolved）で返す。tools/list は変わらない
   */
   readonly unavailableReason?: string | undefined
+  /**
+  セッションのディレクトリが git の作業ツリーの外のとき、そのディレクトリ。あるとき、directory の無い呼び出しは unavailableReason と同じく失敗で返す
+  */
+  readonly sessionDirectoryOutsideGit?: string | undefined
+  /**
+  sessionDirectoryOutsideGit の直下の Git リポジトリ。instructions と、directory の無い呼び出しの失敗の detail に、directory の候補として並べる
+  */
+  readonly repositoryCandidates?: readonly RepositoryCandidate[]
+  /**
+  directory の git の root へ移る先。省けば process
+  */
+  readonly host?: CallHost
   /**
   プログラムの誤り（報告できる失敗でも使い方の誤りでもない例外）と、それまでに集めた出力を、切り分けのために伝える先。結果は kind が other の失敗にする
   */
@@ -52,8 +81,8 @@ function rejected(message: string): Preparation {
 SDK に渡す入力のスキーマ。tools/list の形は定義書と同じ z.toJSONSchema の形に additionalProperties: false を足し、検証は素通しにする。
 SDK に zod を渡すと、検証の後に未知のキーを捨てた値が届き、未知のキーを誤りにできない
 */
-function passthroughSchema(definition: Readonly<CommandDefinition>): StandardSchemaWithJSON {
-  const jsonSchema = (): Record<string, unknown> => ({ ...z.toJSONSchema(definition.mcpInput, { io: 'input' }), additionalProperties: false })
+function passthroughSchema(definition: Readonly<ToolDefinition>): StandardSchemaWithJSON {
+  const jsonSchema = (): Record<string, unknown> => ({ ...z.toJSONSchema(z.strictObject(definition.input.shape), { io: 'input' }), additionalProperties: false })
   return {
     '~standard': {
       version: 1,
@@ -69,12 +98,12 @@ function issuesMessage(error: Readonly<z.ZodError>): string {
 }
 
 /**
-入力を検証する。順は CLI と同じ（未知のキー → repo の形 → definition.parse）。誤りならコマンドを呼ばない
+入力を検証する。順は未知のキー → repo の形 → definition.parse。誤りならツールを呼ばない
 */
-function prepare(definition: Readonly<CommandDefinition>, raw: unknown): Preparation {
+function prepare(definition: Readonly<ToolDefinition>, raw: unknown): Preparation {
   // arguments が配列や null なら SDK が先に -32602 で断るので、ここに来る非 object は省略（undefined）だけ
   const input = isRecord(raw) ? raw : {}
-  const unknown = Object.keys(input).filter(key => !Object.hasOwn(definition.mcpInput.shape, key))
+  const unknown = Object.keys(input).filter(key => !Object.hasOwn(definition.input.shape, key))
   if (unknown.length > 0) {
     return rejected(`unknown ${unknown.length === 1 ? 'key' : 'keys'} ${unknown.map(key => `'${key}'`).join(', ')}`)
   }
@@ -98,32 +127,122 @@ function prepare(definition: Readonly<CommandDefinition>, raw: unknown): Prepara
 }
 
 // 対象のリポを決められなかったとき、コマンドを呼ばずに理由を失敗で返す
-function unavailableResult(reason: string): CallToolResult {
+function unresolvedResult(reason: string, kind: FailureKind): CallToolResult {
   const collected = collectIo()
   createOutput(false, collected.io).error(reason)
-  return toToolResult({ exitCode: 1, stdout: collected.stdout(), kind: 'session-directory-unresolved', errors: collected.errors() })
+  return toToolResult({ exitCode: 1, stdout: collected.stdout(), kind, errors: collected.errors() })
 }
 
 function unexpectedMessage(error: unknown): string {
   return error instanceof Error ? error.message : String(error)
 }
 
-async function invoke(definition: Readonly<CommandDefinition>, raw: unknown, options: Readonly<McpServerOptions>, signal: Readonly<AbortSignal>): Promise<CallToolResult> {
-  if (options.unavailableReason !== undefined) return unavailableResult(options.unavailableReason)
+const PROCESS_HOST: CallHost = {
+  cwd: () => process.cwd(),
+  changeDirectory: (directory) => {
+    process.chdir(directory)
+  },
+  // interface-env: none
+  environment: process.env,
+}
+
+type Target
+  = | { readonly kind: 'stay' }
+    | { readonly kind: 'move', readonly root: string }
+    | { readonly kind: 'unresolved', readonly reason: string, readonly failure: FailureKind }
+
+function withDirectoryHint(definition: Readonly<ToolDefinition>, reason: string, form: 'path' | 'absolute path'): string {
+  return `${reason}\ncall ${definition.name} with directory: <${form} of the target Git repository>`
+}
+
+// 起動のときに決められなかったなら、相対パスの起点のセッションのディレクトリも無い
+function unavailableReasonOf(definition: Readonly<ToolDefinition>, raw: unknown, options: Readonly<McpServerOptions>): string | undefined {
+  if (options.unavailableReason === undefined) return undefined
+  const directory = isRecord(raw) ? raw['directory'] : undefined
+  return typeof directory === 'string' && path.isAbsolute(directory) ? undefined : withDirectoryHint(definition, options.unavailableReason, 'absolute path')
+}
+
+function outsideGitReason(session: string, candidates: readonly RepositoryCandidate[]): string {
+  const reason = `${UNDETERMINED_PREFIX}: the session directory ${session} is not in a Git repository`
+  const line = candidatesLine(session, candidates)
+  return line === undefined ? reason : `${reason}\n${line}`
+}
+
+/**
+コマンドを動かすリポを決める。directory があれば、その git の root を使う
+*/
+function targetOf(definition: Readonly<ToolDefinition>, directory: string | undefined, options: Readonly<McpServerOptions>): Target {
+  if (directory !== undefined) {
+    const root = gitToplevel({ cwd: directory, stripGitEnvironment: true })
+    return root === undefined ? { kind: 'unresolved', reason: `directory ${directory} is not in a Git repository`, failure: 'git-unresolved' } : { kind: 'move', root }
+  }
+  const outside = options.sessionDirectoryOutsideGit
+  return outside === undefined
+    ? { kind: 'stay' }
+    : { kind: 'unresolved', reason: withDirectoryHint(definition, outsideGitReason(outside, options.repositoryCandidates ?? []), 'path'), failure: 'session-directory-unresolved' }
+}
+
+interface Entered {
+  readonly original: string | undefined
+  readonly environment: Readonly<Record<string, string | undefined>>
+}
+
+// root へ移り、CLAUDE_PROJECT_DIR を root にする。移れなければ理由を返す。環境変数は移らないときも写す（GitHubClient が .env を読み込むため）
+function enter(target: Target, host: CallHost): Entered | string {
+  const environment = { ...host.environment }
+  if (target.kind !== 'move') return { original: undefined, environment }
+  try {
+    const original = host.cwd()
+    host.changeDirectory(target.root)
+    Reflect.set(host.environment, 'CLAUDE_PROJECT_DIR', target.root)
+    return { original, environment }
+  }
+  catch (error: unknown) {
+    return unusableReason('directory', target.root, target.root, unexpectedMessage(error))
+  }
+}
+
+function restoreEnvironment(current: Record<string, string | undefined>, saved: Readonly<Record<string, string | undefined>>): void {
+  for (const name of Object.keys(current)) {
+    if (!Object.hasOwn(saved, name)) Reflect.deleteProperty(current, name)
+  }
+  for (const [name, value] of Object.entries(saved)) {
+    if (value === undefined) Reflect.deleteProperty(current, name)
+    else if (Reflect.get(current, name) !== value) Reflect.set(current, name, value)
+  }
+}
+
+// 戻せなくても（コマンドがセッションのディレクトリを消したときなど）、結果は変えずに報告だけする
+function leave(entered: Entered, host: CallHost, options: Readonly<McpServerOptions>, collected: CollectedIo): void {
+  restoreEnvironment(host.environment, entered.environment)
+  if (entered.original === undefined) return
+  try {
+    host.changeDirectory(entered.original)
+  }
+  catch (error: unknown) {
+    options.reportUnexpected?.(error, { stdout: collected.stdout(), stderr: collected.stderr() })
+  }
+}
+
+async function invoke(definition: Readonly<ToolDefinition>, raw: unknown, options: Readonly<McpServerOptions>, signal: Readonly<AbortSignal>): Promise<CallToolResult> {
   const collected = collectIo(signal)
-  // interface-env: TERMINAL_WIDTH COLUMNS
-  const width = outputWidth(process.env, undefined)
+  const host = options.host ?? PROCESS_HOST
   let exitCode: number
   let message: string | undefined
   try {
-    resolveApiUrlOverride()
+    const unavailable = unavailableReasonOf(definition, raw, options)
+    if (unavailable !== undefined) return unresolvedResult(unavailable, 'session-directory-unresolved')
     const preparation = prepare(definition, raw)
     if (preparation.kind === 'rejected') return toRejectedResult(preparation.message)
+    const target = targetOf(definition, preparation.command.directory, options)
+    if (target.kind === 'unresolved') return unresolvedResult(target.reason, target.failure)
+    const entered = enter(target, host)
+    if (typeof entered === 'string') return unresolvedResult(entered, 'session-directory-unresolved')
     try {
       exitCode = await preparation.command.run(collected.io)
     }
-    catch (error: unknown) {
-      throw withUsage(error, usageOf(definition))
+    finally {
+      leave(entered, host, options, collected)
     }
   }
   catch (error: unknown) {
@@ -134,7 +253,7 @@ async function invoke(definition: Readonly<CommandDefinition>, raw: unknown, opt
     // 使い方の誤りと確認の中止は error の行を出さないので、例外の文を message にする
     if (error instanceof UsageError || error instanceof AbortedError) message = error.message
     try {
-      exitCode = exitCodeOfFailure(error, collected.io, width)
+      exitCode = exitCodeOfFailure(error, collected.io)
     }
     catch (error_: unknown) {
       options.reportUnexpected?.(error_, { stdout: collected.stdout(), stderr: collected.stderr() })
@@ -154,7 +273,7 @@ interface Ended {
 }
 
 // SDK の検証に任せると、合わない結果は structuredContent の無い文字列だけになるので、ここで検証する
-function finish(definition: Readonly<CommandDefinition>, collected: CollectedIo, ended: Ended, options: Readonly<McpServerOptions>): CallToolResult {
+function finish(definition: Readonly<ToolDefinition>, collected: CollectedIo, ended: Ended, options: Readonly<McpServerOptions>): CallToolResult {
   const stdout = collected.stdout()
   const stderr = collected.stderr()
   const outcome = {
@@ -180,14 +299,14 @@ function finish(definition: Readonly<CommandDefinition>, collected: CollectedIo,
 }
 
 // 失敗の結果は SDK とクライアントが検証しない。省略可の形に合わなければ、kind などを保ち、ツールの項目だけを捨てる
-function partialData(definition: Readonly<CommandDefinition>, raw: Readonly<Record<string, unknown>>, stdout: string, stderr: string, options: Readonly<McpServerOptions>): Readonly<Record<string, unknown>> | undefined {
+function partialData(definition: Readonly<ToolDefinition>, raw: Readonly<Record<string, unknown>>, stdout: string, stderr: string, options: Readonly<McpServerOptions>): Readonly<Record<string, unknown>> | undefined {
   const parsed = definition.output.partial().safeParse(raw)
   if (parsed.success) return parsed.data
   options.reportUnexpected?.(parsed.error, { stdout, stderr })
   return undefined
 }
 
-// コマンドは process.cwd()（起動のときに serve.ts が決めたセッションのディレクトリ）と .pecot/ の状態ファイルを読み書きするので、呼び出しは 1 件ずつ実行する。接続が複数あっても共有する
+// 呼び出しごとに cwd と環境変数を移し、コマンドは .pecot/ の状態ファイルも読み書きするので、呼び出しは 1 件ずつ実行する。接続が複数あっても共有する
 const sequence: { tail: Promise<boolean> } = { tail: Promise.resolve(true) }
 
 async function inSequence(signal: Readonly<AbortSignal>, options: Readonly<McpServerOptions>, task: () => Promise<CallToolResult>): Promise<CallToolResult> {
@@ -208,11 +327,24 @@ async function inSequence(signal: Readonly<AbortSignal>, options: Readonly<McpSe
 
 export const MCP_INSTRUCTIONS = [
   'Templates for Issues, comments and PRs are the pecot-template:// resources.',
-  'To post one, write a copy to .pecot/tmp/output/ under the project root, fill it in, and pass its path as file to issue_comment, issue_create or pr_create.',
-  'For Issue files, the file name without the extension is the key that blocked_by uses to point at another file in the same batch.',
+  'Write a copy to .pecot/tmp/output/ under the project root and fill it in; its frontmatter keys are the argument names of the official GitHub MCP tool that writes it.',
+  'Pass Issues and comments through issue_check, issue_dependency_check and issue_comment_check, then write them with the official tools (issue_write, issue_dependency_write, add_issue_comment, update_issue_comment).',
+  'Pass a PR through pr_check, then write it with create_pull_request, update_pull_request or merge_pull_request.',
+  'In a batch of Issues, blocked_by and {{issue:key}} point at another Issue by its key, the file name without the extension.',
+  'When the session directory is not in the target repository, pass the path of its clone in directory to every tool.',
 ].join(' ')
 
-// テンプレートはリポに依存しないので、unavailableReason のときも読める
+/**
+サーバの instructions。セッションのディレクトリが Git の外なら、directory の候補を足す
+*/
+export function instructionsOf(options: Readonly<McpServerOptions>): string {
+  const session = options.sessionDirectoryOutsideGit
+  if (session === undefined) return MCP_INSTRUCTIONS
+  const line = candidatesLine(session, options.repositoryCandidates ?? [])
+  return `${MCP_INSTRUCTIONS} The session directory ${session} is not in a Git repository.${line === undefined ? '' : ` ${line}.`}`
+}
+
+// テンプレートはリポに依存しないので、対象のリポを決められないときも読める
 function registerTemplates(server: McpServer): void {
   for (const template of TEMPLATE_RESOURCES) {
     const uri = templateUri(template)
@@ -226,14 +358,14 @@ function registerTemplates(server: McpServer): void {
 }
 
 /**
-MCP サーバを作り、commands のそれぞれをツールとして、テンプレートを resource として登録する。名前は toolName、表示名は title、説明は description、並びは commands の順
+MCP サーバを作り、tools のそれぞれをツールとして、テンプレートを resource として登録する。並びは tools の順
 */
-export function createMcpServer(commands: readonly CommandDefinition[] = COMMANDS, options: Readonly<McpServerOptions> = {}): McpServer {
-  const server = new McpServer({ name: MCP_SERVER_NAME, version: readVersion() }, { instructions: MCP_INSTRUCTIONS })
+export function createMcpServer(tools: readonly ToolDefinition[] = TOOLS, options: Readonly<McpServerOptions> = {}): McpServer {
+  const server = new McpServer({ name: MCP_SERVER_NAME, version: readVersion() }, { instructions: instructionsOf(options) })
   registerTemplates(server)
-  for (const definition of commands) {
+  for (const definition of tools) {
     server.registerTool(
-      definition.toolName,
+      definition.name,
       { title: definition.title, description: definition.description, inputSchema: passthroughSchema(definition), outputSchema: standardOutputSchema(toolOutputSchema(definition.output)), annotations: toolAnnotationsOf(definition) },
       async (arguments_, serverContext) => await inSequence(serverContext.mcpReq.signal, options, async () => await invoke(definition, arguments_, options, serverContext.mcpReq.signal)),
     )

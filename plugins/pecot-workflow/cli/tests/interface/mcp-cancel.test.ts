@@ -1,7 +1,7 @@
 /* eslint-disable security/detect-non-literal-fs-filename -- 触るのは一時 root 配下のみ */
 /* eslint-disable @typescript-eslint/prefer-readonly-parameter-types -- SDK の JSON-RPC の型は mutable */
 // 子プロセスを待つ MCP のツールが ping に答え、取り消しで子を止めること（PW-COMMON-24・25）を、同じプロセスのクライアントから確かめる。
-// git のリモートは GIT_SSH、gh と nx は眠る偽物で待たせる。
+// git のリモートは、GIT_SSH に置いた眠る偽物で待たせる。
 import { chmodSync, existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs'
 import path from 'node:path'
 
@@ -10,11 +10,13 @@ import { InMemoryTransport } from '@modelcontextprotocol/client'
 import { expect, it } from 'vitest'
 
 import { createMcpServer } from '../../src/mcp/server.js'
-import { COMMANDS } from '../../src/commands/registry.js'
+import { TOOLS } from '../../src/commands/registry.js'
 import { setEnvironment, useIsolatedEnvironment } from '../../../../../libs/workflow-core/tests/_helpers/environment.js'
+import { explains } from '../_helpers/explains.js'
 import { verifies } from '../_helpers/verifies.js'
+import { step, stepSync } from '../_helpers/step.js'
 import { stateFile } from '../_helpers/workspace-inspect.js'
-import { finishPullRequestData, graphql, openWorkspace, rest } from '../_helpers/workspace.js'
+import { openWorkspace } from '../_helpers/workspace.js'
 import type { Workspace } from '../_helpers/workspace.js'
 import { AttachingClient } from '../_helpers/attaching-client.js'
 
@@ -56,8 +58,8 @@ async function pidOf(sleeper: Readonly<Sleeper>): Promise<number> {
 }
 
 // 子ブランチを checkout し、親ブランチの今の remote の先頭で base の記録を書く
-async function openStacked(): Promise<Workspace> {
-  const workspace = await openWorkspace({ branches: [{ name: LOWER, commits: [{ message: 'lower', files: { 'lower.txt': '1\n' } }] }] })
+function openStacked(): Workspace {
+  const workspace = openWorkspace({ branches: [{ name: LOWER, commits: [{ message: 'lower', files: { 'lower.txt': '1\n' } }] }] })
   workspace.git(['checkout', '-q', '-b', UPPER, `origin/${LOWER}`])
   const record = path.join(workspace.directory, stateFile('.pecot-base'))
   mkdirSync(path.dirname(record), { recursive: true })
@@ -135,7 +137,7 @@ async function connectRecording(): Promise<RecordedConnection> {
     if (id !== undefined) calls.push(id)
     await sendFromClient(message, options)
   }
-  const server = createMcpServer(COMMANDS)
+  const server = createMcpServer(TOOLS)
   const client = new AttachingClient({ name: 'test-client', version: '0.0.0' })
   await server.connect(serverTransport)
   await client.connect(clientTransport)
@@ -224,58 +226,50 @@ async function pingAndCancel(hang: Readonly<Hang>): Promise<Observed> {
 it('pr_restack が fetch を待つ間、ping に答え、取り消すとリモートの接続を止める', { timeout: 30_000 }, async (context) => {
   await verifies(context, 'PW-COMMON-24')
   await verifies(context, 'PW-COMMON-25')
-  const workspace = await openStacked()
-  const sleeper = hangRemote(workspace)
-  expect(await pingAndCancel({ name: 'pr_restack', arguments: {}, sleeper, directory: workspace.directory, state: () => readFileSync(path.join(workspace.directory, stateFile('.pecot-base')), 'utf8') + workspace.git(['rev-parse', 'HEAD']) })).toEqual(RESPONSIVE)
+  await explains('`pr_restack` が `git fetch` の完了を待っている間の、MCP サーバの応答のテストです。リモートへの接続が応答しない場合に、`ping` へ時間内に答え、呼び出しを取り消すと接続のプロセスが終了し、状態が変化しないことを確認します。')
+  const workspace = stepSync('スタックしたブランチを用意する', () => openStacked())
+  const sleeper = stepSync('応答しない子を置く', () => hangRemote(workspace))
+  const observed = await step('ping を送ってから取り消す', () => pingAndCancel({ name: 'pr_restack', arguments: {}, sleeper, directory: workspace.directory, state: () => readFileSync(path.join(workspace.directory, stateFile('.pecot-base')), 'utf8') + workspace.git(['rev-parse', 'HEAD']) }))
+  stepSync('ping への応答と取り消しの後の子・状態を確かめる', () => {
+    expect(observed).toEqual(RESPONSIVE)
+  })
 })
 
 it('pr_check が ls-remote を待つ間、ping に答え、取り消すとリモートの接続を止める', { timeout: 30_000 }, async (context) => {
   await verifies(context, 'PW-COMMON-24')
   await verifies(context, 'PW-COMMON-25')
-  const workspace = await openStacked()
-  workspace.git(['push', '-q', '-u', 'origin', UPPER])
-  const sleeper = hangRemote(workspace)
-  expect(await pingAndCancel({ name: 'pr_check', arguments: { directory: workspace.directory }, sleeper, directory: workspace.directory })).toEqual(RESPONSIVE)
+  await explains('`pr_check` が、remote とずれたスタックのブランチの直し方を決めるために `git ls-remote` を待っている間の、MCP サーバの応答のテストです。リモートへの接続が応答しない場合に、`ping` へ時間内に答え、呼び出しを取り消すと接続のプロセスが終了し、取り消した要求に応答を返さないことを確認します。')
+  const workspace = stepSync('スタックしたブランチを用意する', () => openStacked())
+  stepSync('子ブランチを push して手元で書き換える', () => {
+    workspace.git(['commit', '-q', '--allow-empty', '-m', 'pushed'])
+    workspace.git(['push', '-q', '-u', 'origin', UPPER])
+    workspace.git(['commit', '-q', '--amend', '--allow-empty', '-m', 'rewritten'])
+  })
+  const sleeper = stepSync('応答しない子を置く', () => hangRemote(workspace))
+  const arguments_ = stepSync('親 PR の読み取りを用意する', () => {
+    const lower = { number: 11, state: 'open', html_url: 'https://ghes.example.com/acme/demo/pull/11', head: { ref: LOWER }, base: { ref: 'main' } }
+    const arguments_ = { method: 'create', owner: 'acme', repo: 'demo', title: 'feat: #12 変更', head: UPPER, base: LOWER, body: 'Closes #12\n', reads: { pull_requests: [lower] } }
+    return arguments_
+  })
+  const observed = await step('ping を送ってから取り消す', () => pingAndCancel({ name: 'pr_check', arguments: arguments_, sleeper, directory: workspace.directory }))
+  stepSync('ping への応答と取り消しの後の子・状態を確かめる', () => {
+    expect(observed).toEqual(RESPONSIVE)
+  })
 })
 
 it('session_finish が git pull を待つ間、ping に答え、取り消すとリモートの接続を止める', { timeout: 30_000 }, async (context) => {
   await verifies(context, 'PW-COMMON-24')
   await verifies(context, 'PW-COMMON-25')
-  const github = [
-    graphql('GetPullRequestForFinish', finishPullRequestData()),
-    graphql('GetIssueKind', { repository: { issue: { number: 12, state: 'OPEN', issueType: undefined, subIssues: { totalCount: 0 } } } }, { variables: { number: 12 } }),
-    rest('PATCH', '/repos/acme/demo/issues/12', 200, { number: 12, state: 'closed' }),
-    graphql('GetIssueBlockingReferences', { repository: { issue: { blocking: { totalCount: 0, nodes: [] } } } }, { variables: { number: 12 } }),
-  ]
-  const workspace = await openWorkspace({ branch: UPPER, branches: [{ name: UPPER, commits: [{ message: 'change', files: { 'feature.txt': 'x\n' } }] }], github })
-  const sleeper = hangRemote(workspace)
-  expect(await pingAndCancel({ name: 'session_finish', arguments: { pr_ref: 'acme/demo/21' }, sleeper, directory: workspace.directory, state: () => workspace.git(['for-each-ref', '--format=%(refname)', `refs/heads/${UPPER}`]) })).toEqual(RESPONSIVE)
-})
-
-it('pr_create の題の scope の確認が nx graph を待つ間、ping に答え、取り消すと nx を止める', { timeout: 30_000 }, async (context) => {
-  await verifies(context, 'PW-COMMON-24')
-  await verifies(context, 'PW-COMMON-25')
-  const workspace = await openWorkspace({ config: { releaseType: 'nx' }, files: { 'nx.json': '{}\n' }, branch: UPPER, branches: [{ name: UPPER, commits: [{ message: 'change', files: { 'feature.txt': 'x\n' } }] }] })
-  const sleeper = writeSleeper(path.join(workspace.directory, 'node_modules', '.bin'), 'nx')
-  const arguments_ = { message: 'body\n\nCloses #12\n', title: 'feat(demo): #12 変更', base: 'main', repo: 'acme/demo', screenshot: '撮らない' }
-  expect(await pingAndCancel({ name: 'pr_create', arguments: arguments_, sleeper, directory: workspace.directory })).toEqual(RESPONSIVE)
-})
-
-it('トークンの無い issue_show が gh auth token を待つ間、ping に答え、取り消すと gh を止める', { timeout: 30_000 }, async (context) => {
-  await verifies(context, 'PW-COMMON-24')
-  await verifies(context, 'PW-COMMON-25')
-  const workspace = await openWorkspace({ env: { PECOT_GITHUB_GHES_EXAMPLE_COM_TOKEN: undefined } })
-  const bin = path.join(workspace.root, 'bin')
-  const sleeper = writeSleeper(bin, 'gh')
-  setEnvironment({ PATH: `${bin}${path.delimiter}${process.env['PATH'] ?? ''}` })
-  expect(await pingAndCancel({ name: 'issue_show', arguments: { issue_ref: 'acme/demo/12' }, sleeper, directory: workspace.directory })).toEqual(RESPONSIVE)
-})
-
-it('worktree_add が setup_command を待つ間、ping に答え、取り消すとシェルの下のコマンドも止める', { timeout: 30_000 }, async (context) => {
-  await verifies(context, 'PW-COMMON-24')
-  await verifies(context, 'PW-COMMON-25')
-  const workspace = await openWorkspace({ files: { '.pecot/config/worktree-config.json': '{"version": 3, "links": []}\n', '.pecot/config/.worktreeignore': '.git/\n.pecot/\n' } })
-  setEnvironment({ DEVCONTAINER: '1', REMOTE_CONTAINERS: undefined, CODESPACES: undefined })
-  const sleeper = writeSleeper(path.join(workspace.root, 'hang'), 'setup')
-  expect(await pingAndCancel({ name: 'worktree_add', arguments: { directory: workspace.directory, setup: sleeper.script }, sleeper, directory: workspace.directory })).toEqual(RESPONSIVE)
+  await explains('`session_finish` が `git pull` の完了を待っている間の、MCP サーバの応答のテストです。リモートへの接続が応答しない場合に、`ping` へ時間内に答え、呼び出しを取り消すとプロセスが終了し、ブランチの状態が変化しないことを確認します。')
+  const workspace = openWorkspace({ branch: UPPER, branches: [{ name: UPPER, commits: [{ message: 'change', files: { 'feature.txt': 'x\n' } }] }] })
+  const sleeper = stepSync('応答しない子を置く', () => hangRemote(workspace))
+  const reads = stepSync('マージ済みの PR の読み取りを用意する', () => {
+    const pullRequest = { number: 21, state: 'closed', draft: false, merged: true, body: 'Closes #12\n', html_url: 'https://ghes.example.com/acme/demo/pull/21', head: { ref: UPPER }, base: { ref: 'main' } }
+    const reads = { pull_request: pullRequest, blocking: [{ issue: 'acme/demo/12', result: { issues: [] } }], children: [] }
+    return reads
+  })
+  const observed = await step('ping を送ってから取り消す', () => pingAndCancel({ name: 'session_finish', arguments: { pr_ref: 'acme/demo/21', reads }, sleeper, directory: workspace.directory, state: () => workspace.git(['for-each-ref', '--format=%(refname)', `refs/heads/${UPPER}`]) }))
+  stepSync('ping への応答と取り消しの後の子・状態を確かめる', () => {
+    expect(observed).toEqual(RESPONSIVE)
+  })
 })

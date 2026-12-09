@@ -5,9 +5,9 @@ default_stages: [pre-commit]
 # language: unsupported / unsupported_script（旧 system / script）は pre-commit 4.4.0 から使える。
 minimum_pre_commit_version: "4.4.0"
 
-# speckit の配布物（.specify/ と speckit のスキル）は上流のファイルで、speckit の更新で上書きされる。
+# speckit の配布物（.specify/ と speckit のスキル）と yomiyasu のスキルは上流のファイルで、上流の更新で上書きされる。
 # そのため、すべての hook の対象から外す。
-exclude: ^(\.specify/|\.claude/skills/speckit-)
+exclude: ^(\.specify/|\.claude/skills/speckit-|\.claude/skills/yomiyasu/)
 
 repos:
   - repo: local
@@ -72,7 +72,7 @@ repos:
         name: text rules
         entry: .githooks/lib/with-timing.sh check-text .githooks/pre-commit/check-text.sh
         language: unsupported_script
-        files: \.(md|ts|mts|cts|tsx|js|mjs|cjs|jsx|vue|py|pyi|json|jsonc|yaml|yml|toml|sh|bash)$
+        files: \.(md|ts|mts|cts|tsx|js|mjs|cjs|jsx|vue|py|pyi|json|jsonc|yaml|yml|toml|sh|bash|bats)$
         # 外すファイルは exclude でなく .textlintignore に書く。bin が読み、push と pecot-visual のフックも同じ一覧を使う。
         # 違反が確定した時点で、後続の重い hook を始めない
         fail_fast: true
@@ -107,7 +107,7 @@ repos:
         language: unsupported_script
         pass_filenames: false
         # test_nx_env_inputs.py の走査範囲と、その確認が読む nx.json。未宣言の変数だけを足した push でも確認を起動する (#1225)。
-        files: ^(nx\.json$|(plugins|libs)/.*\.(sh|ts|tsx|mts|cts|mjs|cjs|js|py)$|(plugins|libs)/([^/]+/)*package\.json$|plugins/[^/]+/bin/)
+        files: ^(nx\.json$|(plugins|libs)/.*\.(sh|bats|ts|tsx|mts|cts|mjs|cjs|js|py)$|(plugins|libs)/([^/]+/)*package\.json$|plugins/[^/]+/bin/)
         stages: [pre-push]
 
       - id: nx-affected-tests
@@ -120,14 +120,6 @@ repos:
         # verbose でない hook の成功時出力を捨てる）
         verbose: true
         stages: [manual]
-
-      - id: check-runtime-lock
-        name: runtime-lock.yaml matches root pnpm-lock.yaml
-        entry: node .githooks/scripts/gen-runtime-lock.mjs --check
-        language: unsupported
-        pass_filenames: false
-        files: (^|/)(package\.json|pnpm-lock\.yaml|pnpm-workspace\.yaml|runtime-(lock|workspace)\.yaml)$|^\.githooks/scripts/gen-runtime-lock\.mjs$
-        stages: [pre-commit]
 
       - id: nx-affected-lint
         name: nx affected lint
@@ -157,7 +149,54 @@ repos:
         entry: bash .githooks/pre-commit/check-skill-doc-direct-call.sh
         language: unsupported
         pass_filenames: false
-        files: ^plugins/pecot-visual/skills/.*(SKILL|README)\.md$
+        files: ^plugins/pecot-visual/skills/.*SKILL\.md$
+        stages: [pre-commit]
+
+      - id: check-pytest-titles
+        name: pytest test titles and descriptions
+        entry: .githooks/pre-commit/check-pytest-titles.py
+        language: unsupported
+        files: (^|/)test_[^/]*\.py$
+        exclude: /fixtures/
+        stages: [pre-commit]
+
+      - id: check-pytest-scenarios
+        name: pytest Given/When/Then steps
+        entry: .githooks/pre-commit/check-pytest-scenarios.py
+        language: unsupported
+        files: (^|/)test_[^/]*\.py$
+        exclude: /fixtures/
+        stages: [pre-commit]
+
+      - id: check-bats-explains
+        name: bats test descriptions
+        entry: .githooks/pre-commit/check-bats-explains.py
+        language: unsupported
+        files: \.bats$
+        exclude: /fixtures/
+        stages: [pre-commit]
+
+      - id: check-bats-scenarios
+        name: bats Given/When/Then steps
+        entry: .githooks/pre-commit/check-bats-scenarios.py
+        language: unsupported
+        files: \.bats$
+        exclude: /fixtures/
+        stages: [pre-commit]
+
+      - id: check-cuj-features
+        name: CUJ test feature format
+        entry: node .githooks/pre-commit/check-cuj-features.mjs
+        language: unsupported
+        files: (^|/)cuj/[^/]*\.feature$
+        stages: [pre-commit]
+
+      - id: check-test-layers
+        name: test layers decided by test-layers.txt
+        entry: .githooks/pre-commit/check-test-layers.py
+        language: unsupported
+        pass_filenames: false
+        always_run: true
         stages: [pre-commit]
 
       - id: plugin-validate
@@ -186,10 +225,14 @@ repos:
       # 上流マニフェストが stages を宣言する 3 hook は、default_stages が反映されない。
       # 対象は trailing-whitespace、end-of-file-fixer、check-added-large-files の 3 hook。
       # そのため設定側で pre-commit のみに固定する。
+      # actions の dist は rollup の出力のまま commit する（lint-dist が build し直したものと比べる）。
+      # github-markdown-light.css は、fetch-render.cjs が sha256 を確かめるので上流のまま置く。
       - id: trailing-whitespace
         stages: [pre-commit]
+        exclude: ^actions/[^/]+/dist/|/fixtures/github-markdown-light\.css$
       - id: end-of-file-fixer
         stages: [pre-commit]
+        exclude: ^actions/[^/]+/dist/|/fixtures/github-markdown-light\.css$
       - id: check-yaml
         exclude: (^|/)(pnpm|runtime)-lock\.yaml$
       # pnpm 11 以降の lockfile は package manager 自身の記録と依存の記録の 2 ドキュメント構成のため、

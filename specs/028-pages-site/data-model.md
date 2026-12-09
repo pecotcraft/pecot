@@ -93,7 +93,7 @@
 
 | 欄 | 決め方 |
 |---|---|
-| `tags` | プラグインごとの最新のタグ。`<plugin>-v<semver>` のうち、プレリリースの接尾辞が無いものの semver の最大値。プラグインは main の `plugins/*/.claude-plugin/plugin.json` から決める |
+| `tags` | 定義書の対象（`libs/interface-spec/targets.json` のキー）ごとの最新のタグ。形は `nx.json` の同じ名前のグループの `releaseTag.pattern` で、プレリリースの接尾辞が無いものの semver の最大値 |
 | `commits` | 各タグが指すコミット |
 | `skeleton` | `commits` のうち、ほかのすべてを祖先に持つもの。骨組み（`libs/interface-spec`）と骨組みの文書をここから取る |
 | `lanes` | 各プラグインのタグのコミットの `junit-lanes.json` のうち、そのプラグインのレーン（2026-11-26 に 030（#699）で取り下げた。タグのコミットに `junit-lanes.json` を求めない） |
@@ -102,7 +102,7 @@
 
 - `commits` のどれかが main の祖先でないときは作らない
 - `skeleton` が決まらない（ほかのすべてを祖先に持つコミットが無い）ときは作らない
-- 各プラグインの `plugins/<name>/` は、そのタグの中身に差し替えてからサイトを作る
+- 各単位の `root`（`targets.json` の `root`。無ければ `plugins/<名前>`）は、そのタグの中身に差し替えてからサイトを作る
 - 作った側の artifact に、`release-sources.json`（`tags`・`commits`・`skeleton`）を入れる。保管して公開する run は、これを API から求め直した値と比べる
 
 ## 受け取った run の確かめ（RunProvenance）
@@ -164,6 +164,7 @@ verify の job が、artifact を展開したツリーに対して確かめる�
 - 案内のページは、ある方の側へのリンクを持つ
 - 開発版を書き換える前に、取った `.pecot-store.json` の開発版の SHA が、受けた SHA の祖先（同じを含む）かを git で確かめ直す。違えば書き換えない。verify と store の間に、新しい開発版が先に保管されることがあるため
 - `.pecot-store.json` は公開されない。`upload-pages-artifact` が `.` で始まるファイルを除くため
+- 公開する artifact には、根に `pages-version.txt`（公開の確かめの目印）が入る。`pages-store` には無い（contracts/pages.md の「公開の確かめ」）
 - 書き換えが無ければ push しない
 - コミットは毎回 1 つの orphan のコミットにして、`--force-with-lease=<取ったときの SHA>` で push する。断られたら取り直してやり直す
 - 全体の大きさが 900 MB を超えたら、run の summary に警告を書く（上限は 1 GB）

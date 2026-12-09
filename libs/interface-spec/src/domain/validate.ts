@@ -32,8 +32,10 @@ export type FileState
     | { readonly kind: 'ok', readonly data: unknown }
 
 export interface PluginInput {
-  // plugins/ の下のディレクトリ名
+  // targets.json のキー。定義書の plugin の欄と同じ
   readonly name: string
+  // 定義書と glob の起点のディレクトリ。リポからの相対で、既定は plugins/<name>
+  readonly root: string
   readonly dirExists: boolean
   readonly mode: 'complete' | 'partial'
   readonly generated: FileState
@@ -155,8 +157,8 @@ function checkGenerated(file: string, name: string, data: GeneratedFile): Findin
     }
     if (seen.has(scope)) findings.push({ file, scope, field: 'id', reason: 'is defined more than once' })
     seen.add(scope)
-    if (entry.surfaces.cli === undefined && entry.surfaces.mcp === undefined) {
-      findings.push({ file, scope, field: 'surfaces', reason: 'must have cli or mcp' })
+    if (entry.surfaces.mcp === undefined && entry.surfaces.action === undefined) {
+      findings.push({ file, scope, field: 'surfaces', reason: 'must have mcp or action' })
     }
     if (entry.surfaces.mcp !== undefined && entry.mcp?.output?.['additionalProperties'] !== false) {
       findings.push({ file, scope, field: 'mcp.output', reason: 'is not a closed type (declare every field the tool returns and set additionalProperties to false)' })
@@ -171,9 +173,7 @@ function checkGenerated(file: string, name: string, data: GeneratedFile): Findin
         ['description', entry.description],
         ...(title === undefined ? [] : [['mcp.title', title] as const]),
         ...inputDescriptions(entry.input, 'input'),
-        ...inputDescriptions(entry.cli?.only ?? {}, 'cli.only'),
       ]),
-      ...inputNameFindings(file, scope, entry),
       ...nameRuleFindings(file, scope, entry.name, data.names),
     )
   }
@@ -202,61 +202,74 @@ function duplicateWordFindings(file: string, names: Names): Finding[] {
   })
 }
 
-// 名前を区切りで語に分け、語の数と位置ごとの一覧を比べる。rest の語は形だけを見る。
-function nameRuleFindings(file: string, scope: string, name: string, names: Names): Finding[] {
+type NameWord = Names['positions'][number][number]
+
+interface NameMatch {
+  readonly words: readonly string[]
+  // 位置ごとに当たった一覧の語。当たらなければ undefined
+  readonly matched: readonly (NameWord | undefined)[]
+  // 位置ごとに当てた語の始まり（words の添字）
+  readonly starts: readonly number[]
+  // 位置の一覧に当てた語の数。当たらない位置は 1 語と数える
+  readonly fixedWords: number
+}
+
+// 名前を区切りで語に分け、位置ごとの一覧の語を前から当てる。一覧の語は区切りを含んでよく、長い語から当てる。
+function matchName(name: string, names: Names): NameMatch {
   const words = name.split(names.separator)
-  const fixed = names.positions.length
+  const matched: (NameWord | undefined)[] = []
+  const starts: number[] = []
+  let at = 0
+  for (const listed of names.positions) {
+    starts.push(at)
+    const hit = listed
+      .map(item => ({ item, parts: item.word.split(names.separator) }))
+      .toSorted((a, b) => b.parts.length - a.parts.length)
+      .find(({ parts }) => parts.every((part, offset) => words[at + offset] === part))
+    matched.push(hit?.item)
+    at += hit?.parts.length ?? 1
+  }
+  return { words, matched, starts, fixedWords: at }
+}
+
+// 語の数と位置ごとの一覧を比べる。rest の語は形だけを見る。
+function nameRuleFindings(file: string, scope: string, name: string, names: Names): Finding[] {
+  const { words, matched, starts, fixedWords } = matchName(name, names)
   const finding = (reason: string): Finding => ({ file, scope, field: 'name', reason })
   const findings: Finding[] = []
-  if (names.rest ? words.length <= fixed : words.length !== fixed) {
-    const expected = names.rest ? `${String(fixed + 1)} or more` : String(fixed)
+  if (names.rest ? words.length <= fixedWords : words.length !== fixedWords) {
+    const expected = names.rest ? `${String(fixedWords + 1)} or more` : String(fixedWords)
     findings.push(finding(`${quote(name)} has ${String(words.length)} word(s) but names expects ${expected}`))
   }
-  for (const [index, word] of words.entries()) {
-    const listed = names.positions[index]
-    if (listed === undefined) {
-      if (names.rest && !NAME_WORD_PATTERN.test(word)) findings.push(finding(`word ${String(index + 1)} ${quote(word)} must be lower-case letters and digits`))
+  for (const [index, item] of matched.entries()) {
+    const start = starts[index] ?? 0
+    const word = words[start]
+    if (item === undefined && word !== undefined) {
+      findings.push(finding(`word ${String(start + 1)} ${quote(word)} is not in names.positions[${String(index)}]`))
     }
-    else if (listed.every(item => item.word !== word)) {
-      findings.push(finding(`word ${String(index + 1)} ${quote(word)} is not in names.positions[${String(index)}]`))
+  }
+  if (names.rest) {
+    for (const [offset, word] of words.slice(fixedWords).entries()) {
+      if (!NAME_WORD_PATTERN.test(word)) findings.push(finding(`word ${String(fixedWords + offset + 1)} ${quote(word)} must be lower-case letters and digits`))
     }
   }
   return findings
 }
 
-function cliOnlyNames(entry: GeneratedEntry): string[] {
-  return Object.keys(entry.cli?.only ?? {})
-}
-
-function inputNameFindings(file: string, scope: string, entry: GeneratedEntry): Finding[] {
-  const input = new Set(Object.keys(entry.input.properties))
-  const only = cliOnlyNames(entry)
-  const known = new Set([...input, ...only])
-  const flags = Object.keys(entry.cli?.flags ?? {})
-  const references = [
-    ...(entry.cli?.positional ?? []).map(name => ['cli.positional', name] as const),
-    ...flags.map(name => ['cli.flags', name] as const),
-  ]
-  return [
-    ...references.filter(([, name]) => !known.has(name)).map(([field, name]) => ({
-      file, scope, field, reason: `unknown input name ${quote(name)}`,
-    })),
-    ...only.filter(name => input.has(name)).map(name => ({
-      file, scope, field: 'cli.only', reason: `${quote(name)} is also in input (remove it from one; input is the MCP input)`,
-    })),
-    ...only.filter(name => !flags.includes(name)).map(name => ({
-      file, scope, field: 'cli.only', reason: `${quote(name)} is not in cli.flags (give the CLI-only input a flag)`,
-    })),
-  ]
-}
-
 function annotationFindings(file: string, scope: string, entry: AuthoredEntry, generated: GeneratedEntry): Finding[] {
-  const hints = generated.mcp?.annotations
-  if (hints === undefined) return []
+  if (generated.mcp === undefined) return []
+  const hints = generated.mcp.annotations ?? {}
   const kinds = new Set(entry.effects.map(effect => effect.kind))
   const finding = (reason: string): Finding => ({ file, scope, reason })
   const findings: Finding[] = []
   const writes = (['write', 'destructive'] as const).filter(kind => kinds.has(kind))
+  if (hints.readOnlyHint === undefined) findings.push(finding('annotations.readOnlyHint is missing'))
+  // destructiveHint・idempotentHint は readOnlyHint が false のときだけ意味を持つので、書き込む項目にだけ求める
+  const [write] = writes
+  if (write !== undefined) {
+    findings.push(...(['destructiveHint', 'idempotentHint'] as const).filter(name => hints[name] === undefined)
+      .map(name => finding(`effects has kind "${write}" but annotations.${name} is missing`)))
+  }
   if (hints.readOnlyHint === true) {
     findings.push(...writes.map(kind => finding(`effects has kind "${kind}" but annotations.readOnlyHint is true`)))
   }
@@ -275,9 +288,9 @@ function annotationFindings(file: string, scope: string, entry: AuthoredEntry, g
   return findings
 }
 
-// 振る舞いの項目の ID は <idPrefix>-<2 桁の番号>。
+// 振る舞いの項目の ID は <idPrefix>-<2 桁以上の番号>。
 function isBehaviorId(id: string, idPrefix: string): boolean {
-  return id.startsWith(`${idPrefix}-`) && /^\d{2}$/u.test(id.slice(idPrefix.length + 1))
+  return id.startsWith(`${idPrefix}-`) && /^\d{2,}$/u.test(id.slice(idPrefix.length + 1))
 }
 
 function behaviorFindings(file: string, behaviors: readonly Behavior[], scope: string | undefined, idPrefix: string, list: string): Finding[] {
@@ -288,7 +301,7 @@ function behaviorFindings(file: string, behaviors: readonly Behavior[], scope: s
         file,
         ...(scope !== undefined && { scope }),
         field: `${list}[${String(index)}].id`,
-        reason: `${quote(behavior.id)} must be ${quote(`${idPrefix}-NN`)} (NN is 2 digits)`,
+        reason: `${quote(behavior.id)} must be ${quote(`${idPrefix}-NN`)} (NN is 2 or more digits)`,
       })
     }
     // 空の判定は zod の trim と同じ String.prototype.trim。
@@ -330,106 +343,25 @@ function exitTexts(entry: AuthoredEntry): TextPair[] {
   })
 }
 
-function hasSameNames(left: readonly string[], right: readonly string[]): boolean {
-  return left.length === right.length && left.every((name, index) => name === right[index])
-}
-
-// CLI の --help は英語で出す。prose が ja で CLI の面がある項目は、help に英語の文を持つ。
-function helpFindings(file: string, scope: string, entry: AuthoredEntry, generated: GeneratedEntry, prose: NonNullable<Prose>): Finding[] {
-  const finding = (reason: string, field = 'help'): Finding => ({ file, scope, field, reason })
-  const { help } = entry
-  if (prose !== 'ja') return help === undefined ? [] : [finding('is only for prose "ja" (remove it; --help reads details, examples and default_notes)')]
-  if (help === undefined) return generated.surfaces.cli === undefined ? [] : [finding('is missing (--help reads it; write details, examples and default_notes in English)')]
-  const texts: TextPair[] = [
-    ...help.details.map((text, index) => [`help.details[${String(index)}]`, text] as const),
-    ...help.examples.map((example, index) => [`help.examples[${String(index)}].note`, example.note] as const),
-    ...Object.entries(help.default_notes).map(([name, text]) => [`help.default_notes.${name}`, text] as const),
-  ]
-  const findings = japaneseFindings(file, scope, texts)
-  // MCP の面を持つ項目の examples は MCP の例なので、CLI の例は cli_reference にあるときだけ比べる。
-  const cliExamples = entry.cli_reference?.examples ?? (generated.surfaces.mcp === undefined ? runExamples(entry) : undefined)
-  if (cliExamples !== undefined && !hasSameNames(help.examples.map(example => example.run), cliExamples.map(example => example.run))) {
-    const source = entry.cli_reference === undefined ? 'examples' : 'cli_reference.examples'
-    findings.push(finding(`must have the same run values, in the same order, as ${source}`, 'help.examples'))
-  }
-  if (!hasSameNames(Object.keys(help.default_notes).toSorted(compareText), Object.keys(entry.default_notes).toSorted(compareText))) {
-    findings.push(finding('must have the same input names as default_notes', 'help.default_notes'))
-  }
-  return findings
-}
-
-type Example = AuthoredEntry['examples'][number]
-type RunExample = Extract<Example, { run: string }>
-
-function runExamples(entry: AuthoredEntry): RunExample[] {
-  return entry.examples.filter((example): example is RunExample => 'run' in example)
-}
-
-// MCP の面を持つ項目の使用例は arguments の形で、キーは input にあり、required を全部持つ。面の無い項目は run の形。
+// 使用例の arguments（action は with: の inputs）のキーは input にあり、required を全部持つ。
 function exampleFindings(file: string, scope: string, entry: AuthoredEntry, generated: GeneratedEntry): Finding[] {
-  const hasMcp = generated.surfaces.mcp !== undefined
   const known = new Set(Object.keys(generated.input.properties))
-  const only = new Set(cliOnlyNames(generated))
   const listed: unknown = generated.input['required']
   const required = Array.isArray(listed) ? listed.filter((name): name is string => typeof name === 'string') : []
   return entry.examples.flatMap((example, index): Finding[] => {
     const field = `examples[${String(index)}]`
-    if (!('arguments' in example)) {
-      return hasMcp ? [{ file, scope, field, reason: 'must be an MCP call (write arguments instead of run)' }] : []
-    }
-    if (!hasMcp) return [{ file, scope, field, reason: 'must be a command line (write run instead of arguments; the entry has no MCP surface)' }]
     const names = Object.keys(example.arguments)
     return [
       ...names.filter(name => !known.has(name)).map(name => ({
-        file, scope, field: `${field}.arguments`, reason: only.has(name) ? cliOnlyReason(name) : `unknown input name ${quote(name)}`,
+        file, scope, field: `${field}.arguments`, reason: `unknown input name ${quote(name)}`,
       })),
       ...required.filter(name => !names.includes(name)).map(name => ({ file, scope, field: `${field}.arguments`, reason: `is missing the required input ${quote(name)}` })),
     ]
   })
 }
 
-function cliOnlyReason(name: string): string {
-  return `${quote(name)} is in cli.only (remove it; only the CLI takes it)`
-}
-
-// cli.only の入力は MCP の欄に書かない。CLI の節（cli_reference）を持つ項目は、cli_reference.options にその説明を書く。
-function cliOnlyInputFindings(file: string, scope: string, entry: AuthoredEntry, generated: GeneratedEntry): Finding[] {
-  const only = cliOnlyNames(generated)
-  const listed = (field: string, names: readonly string[]): Finding[] => names.filter(name => only.includes(name)).map(name => ({
-    file, scope, field, reason: cliOnlyReason(name),
-  }))
-  const findings = [
-    ...listed('arguments', Object.keys(entry.arguments ?? {})),
-    ...listed('mcp_output.fields', Object.keys(entry.mcp_output?.fields ?? {})),
-  ]
-  const reference = entry.cli_reference
-  if (reference === undefined) return findings
-  const options = Object.keys(reference.options ?? {})
-  const finding = (reason: string): Finding => ({ file, scope, field: 'cli_reference.options', reason })
-  const missing = only.filter(name => !options.includes(name))
-  const unknown = options.filter(name => !only.includes(name))
-  return [
-    ...findings,
-    ...(missing.length === 0 ? [] : [finding(`is missing ${missing.map(name => quote(name)).join(', ')} (present in cli.only)`)]),
-    ...(unknown.length === 0 ? [] : [finding(`has ${unknown.map(name => quote(name)).join(', ')} not in cli.only (remove it)`)]),
-  ]
-}
-
-// CLI の節（cli_reference）と終了コード（exit_status[].code）は、CLI の面を持つ項目だけが持つ。
-function cliOnlyFindings(file: string, scope: string, entry: AuthoredEntry, generated: GeneratedEntry): Finding[] {
-  if (generated.surfaces.cli !== undefined) return []
-  const codes = entry.exit_status.entries().filter(([, element]) => {
-    const parsed = exitKindSchema.safeParse(element)
-    return parsed.success && parsed.data.code !== undefined
-  }).map(([index]) => index).toArray()
-  return [
-    ...(entry.cli_reference === undefined ? [] : [{ file, scope, field: 'cli_reference', reason: 'is only for entries with a CLI surface (remove it)' }]),
-    ...codes.map(index => ({ file, scope, field: `exit_status[${String(index)}].code`, reason: 'is only for entries with a CLI surface (remove it)' })),
-  ]
-}
-
 function readOnlyWordOf(name: string, names: Names): string | undefined {
-  return name.split(names.separator).find((word, index) => names.positions[index]?.some(item => item.word === word && item.read_only === true))
+  return matchName(name, names).matched.find(item => item?.read_only === true)?.word
 }
 
 function readOnlyFindings(file: string, scope: string, entry: AuthoredEntry, generated: GeneratedEntry, names: Names): Finding[] {
@@ -459,6 +391,19 @@ function mcpOutputFindings(file: string, scope: string, entry: AuthoredEntry, ge
   return [
     ...(missing.length === 0 ? [] : [finding(`is missing ${missing.map(name => quote(name)).join(', ')} (present in mcp.output)`)]),
     ...(unknown.length === 0 ? [] : [finding(`has ${unknown.map(name => quote(name)).join(', ')} not in mcp.output (remove it)`)]),
+  ]
+}
+
+// MCP のツールは標準入出力を使わないので、MCP の面を持つ項目の stdin・diagnostics・output は決まった値だけを受ける
+function mcpFixedFindings(file: string, scope: string, entry: AuthoredEntry, generated: GeneratedEntry): Finding[] {
+  if (generated.surfaces.mcp === undefined) return []
+  const fixed = (field: string, value: string, hint: string): Finding => ({
+    file, scope, field, reason: `must be ${quote(value)} for an entry with an MCP surface (${hint})`,
+  })
+  return [
+    ...(entry.stdin === 'none' ? [] : [fixed('stdin', 'none', 'a tool reads its input only from the arguments')]),
+    ...(entry.diagnostics === 'default' ? [] : [fixed('diagnostics', 'default', 'write warnings in details and failure text in exit_status')]),
+    ...(entry.output.format === 'none' ? [] : [fixed('output.format', 'none', 'describe the result in mcp_output')]),
   ]
 }
 
@@ -513,20 +458,16 @@ function entryFindings(file: string, id: string, entry: AuthoredEntry, generated
     ...entry.effects.map((effect, index) => [`effects[${String(index)}].what`, effect.what] as const),
     ...entry.prerequisites.map((text, index) => [`prerequisites[${String(index)}]`, text] as const),
     ...entry.examples.map((example, index) => [`examples[${String(index)}].note`, example.note] as const),
-    ...(entry.cli_reference?.examples ?? []).map((example, index) => [`cli_reference.examples[${String(index)}].note`, example.note] as const),
-    ...Object.entries(entry.cli_reference?.options ?? {}).map(([name, text]) => [`cli_reference.options.${name}`, text] as const),
     ...Object.entries(entry.default_notes).map(([name, text]) => [`default_notes.${name}`, text] as const),
   ]
   return [
     ...japaneseFindings(file, id, texts.filter(([field, text]) => FIXED_VALUES[field] !== text), prose),
-    ...helpFindings(file, id, entry, generated, prose),
     ...exampleFindings(file, id, entry, generated),
-    ...cliOnlyFindings(file, id, entry, generated),
-    ...cliOnlyInputFindings(file, id, entry, generated),
     ...namesFindings(file, id, entry, generated),
     ...annotationFindings(file, id, entry, generated),
     ...readOnlyFindings(file, id, entry, generated, names),
     ...mcpOutputFindings(file, id, entry, generated),
+    ...mcpFixedFindings(file, id, entry, generated),
     ...behaviorFindings(file, entry.behaviors, id, id, 'behaviors'),
     ...environmentNameFindings(file, id, entry.environment),
   ]
@@ -640,7 +581,7 @@ function lenientFindings(file: string, data: unknown, generated: GeneratedFile |
 }
 
 function checkPlugin(plugin: PluginInput): { readonly findings: Finding[], readonly ids: readonly string[] } {
-  const directory = `plugins/${plugin.name}/interface`
+  const directory = `${plugin.root}/interface`
   if (!plugin.dirExists) {
     return { findings: [{ file: directory, reason: `directory is missing (listed in ${TARGETS_PATH})` }], ids: [] }
   }
@@ -670,7 +611,7 @@ function checkPlugin(plugin: PluginInput): { readonly findings: Finding[], reado
   findings.push(...checkAuthored(authoredPath, plugin.name, plugin.mode, parsed.data, generated))
   if (plugin.mode === 'complete') {
     findings.push(...checkEnvironment({
-      pluginDir: `plugins/${plugin.name}`,
+      pluginDir: plugin.root,
       authoredPath,
       sources: plugin.sources,
       listed: [...parsed.data.environment, ...Object.values(parsed.data.entries).flatMap(entry => entry.environment)].map(item => item.name),
@@ -684,6 +625,6 @@ export function validateDefinitions(plugins: readonly PluginInput[]): Finding[] 
   const checked = plugins.toSorted((left, right) => compareText(left.name, right.name)).map(plugin => ({
     plugin, ...checkPlugin(plugin),
   }))
-  const files = checked.map(item => ({ file: `plugins/${item.plugin.name}/interface/authored.yaml`, ids: item.ids }))
+  const files = checked.map(item => ({ file: `${item.plugin.root}/interface/authored.yaml`, ids: item.ids }))
   return sortFindings([...checked.flatMap(item => item.findings), ...duplicateIds(files)])
 }

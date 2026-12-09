@@ -17,9 +17,6 @@ const WorkflowStatusSchema = z.enum(['backlog', 'pending', 'blocked', 'ready', '
 export type WorkflowStatus = z.infer<typeof WorkflowStatusSchema>
 export const WORKFLOW_STATUSES: readonly WorkflowStatus[] = WorkflowStatusSchema.options
 
-const NAME_PATTERN = /^[\w.-]+$/u
-// zod が issue に入れる pattern（`/source/flags`）→ Python の文に出す正規表現の文字列
-const PYTHON_PATTERN_TEXTS: ReadonlyMap<string, string> = new Map([[String(NAME_PATTERN), '^[A-Za-z0-9_.-]+$']])
 const AGGREGATION_REPOSITORY_PATTERN = /^[\w.-]+\/[\w.-]+$/u
 
 /**
@@ -64,37 +61,11 @@ const ProjectSchema = model('Project', {
   fields: ProjectFieldsSchema,
 }).readonly()
 
-const PackageSchema = model('Package', {
-  name: z.string().min(1, { abort: true }).regex(NAME_PATTERN),
-  changelog: z.string().min(1),
-}).readonly()
-
-const ReleaseTypeSchema = z.enum(['single', 'multi', 'nx'])
-export type ReleaseType = z.infer<typeof ReleaseTypeSchema>
-
-/**
-release_type の取れる値（single・multi・nx）
-*/
-export const RELEASE_TYPES: readonly ReleaseType[] = ReleaseTypeSchema.options
-
 const RepositorySchema = model('Repository', {
   owner: z.string(),
   name: z.string(),
   develop_branch: optionalString,
   release_branch: optionalString,
-  changelog_file: optionalString,
-  packages: z.array(PackageSchema).readonly().nullish().transform(value => value ?? undefined),
-  release_type: ReleaseTypeSchema.nullish().transform(value => value ?? undefined),
-}).superRefine((repository, context) => {
-  // monorepo 構成（packages あり）では CHANGELOG は package ごとに管理するので、リポ全体の changelog_file は意味を持たない
-  const hasPackages = repository.packages !== undefined && repository.packages.length > 0
-  if (hasPackages && repository.changelog_file !== undefined && repository.changelog_file !== '') {
-    context.addIssue({
-      code: 'custom',
-      message: 'Value error, changelog_file and packages cannot be set together; in a monorepo, use packages[].changelog instead',
-      params: { type: 'value_error' },
-    })
-  }
 }).readonly()
 
 const ProjectConfigSchema = model('ProjectConfig', {
@@ -114,21 +85,8 @@ const ProjectConfigSchema = model('ProjectConfig', {
 }).readonly()
 
 export type FieldOptions = z.infer<typeof FieldOptionsSchema>
-export type Package = z.infer<typeof PackageSchema>
 export type Repository = z.infer<typeof RepositorySchema>
 export type ProjectConfig = z.infer<typeof ProjectConfigSchema>
-
-/**
-プロジェクトにリンクされたリポジトリ。判定の問い合わせ先（GitHub）の実体は infra が持つ
-*/
-export interface LinkedRepository {
-  readonly owner: string
-  readonly name: string
-}
-
-export interface RepositoryMembership {
-  readonly linkedRepositories: (owner: string, projectNumber: number) => Promise<readonly LinkedRepository[]>
-}
 
 export class ConfigError extends PecotError {}
 
@@ -142,12 +100,6 @@ function valueAt(root: JsonValue, location: readonly (string | number)[]): JsonV
     else return undefined
   }
   return current
-}
-
-function quotedChoices(values: readonly unknown[]): string {
-  const quoted = values.map(value => pythonStringRepr(String(value)))
-  const last = quoted.at(-1)
-  return last === undefined || quoted.length <= 1 ? quoted.join('') : `${quoted.slice(0, -1).join(', ')} or ${last}`
 }
 
 function integerIssue(input: JsonValue | undefined): Pick<ValidationIssue, 'type' | 'message'> {
@@ -165,9 +117,6 @@ interface SchemaIssueView {
   readonly path: readonly PropertyKey[]
   readonly message: string
   readonly expected?: string
-  readonly values?: readonly unknown[]
-  readonly minimum?: unknown
-  readonly pattern?: unknown
 }
 
 function invalidTypeIssue(expected: string | undefined, modelName: string, location: readonly (string | number)[], input: JsonValue | undefined): ValidationIssue {
@@ -187,16 +136,6 @@ function toValidationIssue(issue: SchemaIssueView, root: JsonValue): ValidationI
     const base = invalidTypeIssue(issue.expected, issue.message, location, input)
     return base.type === 'missing' ? { ...base, input: valueAt(root, location.slice(0, -1)) } : base
   }
-  if (issue.code === 'invalid_value') return { type: 'literal_error', location, message: `Input should be ${quotedChoices(issue.values ?? [])}`, input }
-  if (issue.code === 'too_small') {
-    const minimum = Number(issue.minimum)
-    return { type: 'string_too_short', location, message: `String should have at least ${String(minimum)} character${minimum === 1 ? '' : 's'}`, input }
-  }
-  if (issue.code === 'invalid_format') {
-    // Python の文には、Python 側の正規表現の書き方（lint が書き換える前の形）がそのまま入る
-    const pattern = PYTHON_PATTERN_TEXTS.get(String(issue.pattern)) ?? String(issue.pattern)
-    return { type: 'string_pattern_mismatch', location, message: `String should match pattern ${pythonStringRepr(pattern)}`, input }
-  }
   return { type: 'value_error', location, message: issue.message, input }
 }
 
@@ -206,15 +145,6 @@ JSON の値からプロジェクト設定を作る。形が不正なら Validati
 export function parseProjectConfig(data: JsonValue): ProjectConfig {
   const result = ProjectConfigSchema.safeParse(data)
   if (!result.success) throw new ValidationFailure('ProjectConfig', result.error.issues.map(issue => toValidationIssue(issue, data)))
-  return result.data
-}
-
-/**
-パッケージ 1 件を作る。NAME の形が不正なら ValidationFailure（表題は Package）。保存より前の検証で使う
-*/
-export function parsePackage(data: JsonValue): Package {
-  const result = PackageSchema.safeParse(data)
-  if (!result.success) throw new ValidationFailure('Package', result.error.issues.map(issue => toValidationIssue(issue, data)))
   return result.data
 }
 
@@ -274,25 +204,6 @@ export function findRepository(config: ProjectConfig, owner: string, name: strin
   return config.repositories.find(repository => repository.owner === owner && repository.name === name)
 }
 
-/**
-設定の repositories の 1 件の `owner/name`
-*/
-export function configuredRepositoryFullName(repository: Repository): string {
-  return `${repository.owner}/${repository.name}`
-}
-
-export function findPackage(repository: Repository, name: string): Package | undefined {
-  return repository.packages?.find(item => item.name === name)
-}
-
-/**
-release_type が未指定なら、packages の有無から決める（あれば multi、無ければ single）
-*/
-export function effectiveReleaseType(repository: Repository): ReleaseType {
-  if (repository.release_type !== undefined) return repository.release_type
-  return repository.packages !== undefined && repository.packages.length > 0 ? 'multi' : 'single'
-}
-
 export function getDevelopBranch(config: ProjectConfig, owner: string, name: string): string | undefined {
   return findRepository(config, owner, name)?.develop_branch
 }
@@ -316,14 +227,6 @@ export function homeRepositoryOf(config: ProjectConfig, repository = ''): Reposi
   if (split !== undefined) return split
   const [first] = config.repositories
   return first === undefined ? undefined : { owner: first.owner, repository: first.name }
-}
-
-/**
-リポジトリがプロジェクトにリンクされているか。リンクの一覧は membership に問い合わせる
-*/
-export async function isRepositoryInProject(config: ProjectConfig, owner: string, name: string, membership: RepositoryMembership): Promise<boolean> {
-  const linked = await membership.linkedRepositories(config.owner, config.project.number)
-  return linked.some(repository => repository.owner === owner && repository.name === name)
 }
 
 // 更新（コピーを作る）

@@ -1,27 +1,29 @@
 """レポートのレーンの Allure の結果から、1 つのテストレポートを作る。
 
 手元では `generate.py --local --output <dir>` と打つ。
-公開の run は `generate.py --sources <材料> --output <dir> [--history <history.jsonl>]` と打つ。
+公開の run は `generate.py --sources <材料> --output <dir> [--history <history.jsonl>]` と打つ。`--history` はリリース版だけ。
 """
 
 from __future__ import annotations
 
 import argparse
+import contextlib
 import importlib.util
 import json
 import os
 import re
 import subprocess
 import sys
+import tempfile
 from collections.abc import Callable
 from pathlib import Path
-from typing import cast
+from typing import NamedTuple, cast
 
 _HERE = Path(__file__).resolve().parent
 
 
 def _load_matrix() -> Callable[[object], list[dict[str, str]]]:
-    # store.py がこのファイルをパスで読むと、このディレクトリは sys.path に無い。lanes.py もパスで読む
+    # このファイルをパスで読むと、このディレクトリは sys.path に無い。lanes.py もパスで読む
     spec = importlib.util.spec_from_file_location("test_report_lanes", _HERE / "lanes.py")
     if spec is None or spec.loader is None:
         raise ImportError(f"{_HERE / 'lanes.py'} を読めません")
@@ -34,13 +36,20 @@ matrix = _load_matrix()
 
 REPO_ROOT = _HERE.parents[2]
 DEFAULT_LANES = _HERE / "report-lanes.json"
+LANES_IN_REPO = DEFAULT_LANES.relative_to(REPO_ROOT).as_posix()
 CONFIG = _HERE / "allurerc.mjs"
 HISTORY_ENV = "PECOT_REPORT_HISTORY"
+VARIABLES_ENV = "PECOT_REPORT_VARIABLES"
 _SHA = re.compile(r"[0-9a-f]{40}")
 # Node の readline と同じ区切り（U+2028・U+2029 でも切る）
 _LINE_BREAK = re.compile(r"\r\n|\n|\r|\u2028|\u2029")
 # JS の String.prototype.trim が除く文字（WhiteSpace と LineTerminator）。Allure は trim() で空行を飛ばす
 _JS_TRIM = "\t\v\f \u00a0\ufeff\u1680\u2000\u2001\u2002\u2003\u2004\u2005\u2006\u2007\u2008\u2009\u200a\u202f\u205f\u3000\n\r\u2028\u2029"
+ENVIRONMENT_FILE = "environment.properties"
+_ENVIRONMENT_FIRST = ("OS", "Node.js", "Python")
+_NO_SHARED_ENVIRONMENT = "# レーンの間で値の同じキーがありません\n"
+_PROPERTIES_SPACE = "\t\f "
+_PROPERTIES_ESCAPES = {"t": "\t", "r": "\r", "n": "\n", "f": "\f"}
 
 Runner = Callable[[list[str], dict[str, str]], int]
 
@@ -59,8 +68,69 @@ def excluded_lanes(raw: object) -> set[str]:
     return {f"{e['project']}:{e['target']}" for e in entries if "excluded" in e}
 
 
-def required_lanes(sources: object, lanes: dict[str, str], excluded: set[str]) -> dict[str, str]:
-    """ReportSources の runs から、レーンの名前とそのコミットを引く。形の誤りは InputError。"""
+class ReportSources(NamedTuple):
+    side: str
+    # runs と latest の全レーンの、結果のコミット
+    commits: dict[str, str]
+    # latest のレーンを試した run。runs のレーンは、この run で流す
+    latest_runs: dict[str, int]
+    # runs と latest の全レーンの、結果のディレクトリ（リポのルートからのパス）
+    results: dict[str, str]
+
+
+class LaneTable(NamedTuple):
+    """1 つの report-lanes.json から読んだレーン。file はエラーの文に出す名前。"""
+
+    lanes: dict[str, str]
+    excluded: set[str]
+    file: str = "report-lanes.json"
+
+
+def lane_table(raw: object, file: str = "report-lanes.json") -> LaneTable:
+    return LaneTable(report_lanes(raw), excluded_lanes(raw), file)
+
+
+def git_lanes_at(root: Path, commit: str) -> object:
+    """コミットの report-lanes.json を git から読む。"""
+    done = subprocess.run(
+        ["git", "show", f"{commit}:{LANES_IN_REPO}"],
+        cwd=root,
+        capture_output=True,
+        text=True,
+        check=False,
+    )
+    if done.returncode != 0:
+        raise InputError(f"{commit[:7]} の report-lanes.json を読めません: {done.stderr.strip()}")
+    return json.loads(done.stdout)
+
+
+def _check_lane(name: object, where: str, table: LaneTable) -> str:
+    if not isinstance(name, str):
+        raise InputError(f"材料の {where} に、文字列でないレーンがあります")
+    if name in table.excluded:
+        raise InputError(f"材料のレーン {name} は、レポートに入れないレーンです")
+    if name not in table.lanes:
+        raise InputError(f"材料のレーン {name} は {table.file} にありません")
+    return name
+
+
+def _check_commit(commit: object, where: str) -> str:
+    if not isinstance(commit, str) or not _SHA.fullmatch(commit):
+        raise InputError(f"材料の {where} の commit {repr(commit)} が 40 桁の 16 進ではありません")
+    return commit
+
+
+def _is_run_id(value: object) -> bool:
+    return isinstance(value, int) and not isinstance(value, bool) and value > 0
+
+
+def required_lanes(
+    sources: object, table_of: Callable[[str], LaneTable], results: dict[str, str]
+) -> dict[str, str]:
+    """ReportSources の runs から、レーンの名前とそのコミットを引き、結果のディレクトリを results に足す。
+
+    レーンは、run のコミットごとに table_of が返す表で確かめる。形の誤りは InputError。
+    """
     if not isinstance(sources, dict):
         raise InputError("材料がオブジェクトではありません")
     runs = cast("dict[str, object]", sources).get("runs")
@@ -71,24 +141,115 @@ def required_lanes(sources: object, lanes: dict[str, str], excluded: set[str]) -
         if not isinstance(item, dict):
             raise InputError(f"材料の runs #{i} がオブジェクトではありません")
         run = cast("dict[str, object]", item)
-        commit, names = run.get("commit"), run.get("lanes")
-        if not isinstance(commit, str) or not _SHA.fullmatch(commit):
-            raise InputError(
-                f"材料の runs #{i} の commit {repr(commit)} が 40 桁の 16 進ではありません"
-            )
+        commit, names = _check_commit(run.get("commit"), f"runs #{i}"), run.get("lanes")
         if not isinstance(names, list) or not names:
             raise InputError(f"材料の runs #{i} の lanes が、空でない配列ではありません")
-        for name in cast("list[object]", names):
-            if not isinstance(name, str):
-                raise InputError(f"材料の runs #{i} の lanes に、文字列でない値があります")
-            if name in excluded:
-                raise InputError(f"材料のレーン {name} は、レポートに入れないレーンです")
-            if name not in lanes:
-                raise InputError(f"材料のレーン {name} は report-lanes.json にありません")
+        table = table_of(commit)
+        for value in cast("list[object]", names):
+            name = _check_lane(value, f"runs #{i} の lanes", table)
             if name in commits:
                 raise InputError(f"材料のレーン {name} が 2 回あります")
             commits[name] = commit
+            results[name] = table.lanes[name]
     return commits
+
+
+def latest_lanes(sources: dict[str, object], table: LaneTable) -> dict[str, tuple[str, int]]:
+    """ReportSources の latest から、レーンの名前とそのコミット・試した run を引く。形の誤りは InputError。"""
+    latest = sources.get("latest", [])
+    if not isinstance(latest, list):
+        raise InputError("材料の latest が配列ではありません")
+    found: dict[str, tuple[str, int]] = {}
+    for i, item in enumerate(cast("list[object]", latest), start=1):
+        if not isinstance(item, dict):
+            raise InputError(f"材料の latest #{i} がオブジェクトではありません")
+        entry = cast("dict[str, object]", item)
+        name = _check_lane(entry.get("lane"), f"latest #{i}", table)
+        where = f"latest #{i} のレーン {name}"
+        commit = _check_commit(entry.get("commit"), where)
+        run_id, from_run, artifact = (
+            entry.get("run_id"),
+            entry.get("from_run"),
+            entry.get("artifact"),
+        )
+        if not _is_run_id(run_id):
+            raise InputError(f"材料の {where} の run_id {repr(run_id)} が正の整数ではありません")
+        if not _is_run_id(from_run):
+            raise InputError(
+                f"材料の {where} の from_run {repr(from_run)} が正の整数ではありません"
+            )
+        if not isinstance(artifact, str) or not artifact:
+            raise InputError(f"材料の {where} の artifact が、空でない文字列ではありません")
+        if name in found:
+            raise InputError(f"材料のレーン {name} が latest に 2 回あります")
+        found[name] = (commit, cast("int", run_id))
+    return found
+
+
+def read_sources(
+    sources: object, table: LaneTable, table_at: Callable[[str], LaneTable]
+) -> ReportSources:
+    """ReportSources を読む。開発版は、runs と latest を合わせてレポートのレーンが全部そろうこと。
+
+    リリース版のレーンは、tests の job が選んだのと同じ、runs のコミットの表（table_at）で引く。
+    """
+    if not isinstance(sources, dict):
+        raise InputError("材料がオブジェクトではありません")
+    raw = cast("dict[str, object]", sources)
+    side = raw.get("side")
+    if side not in ("dev", "release"):
+        raise InputError(f"材料の side {repr(side)} が dev と release のどちらでもありません")
+    results: dict[str, str] = {}
+    commits = required_lanes(
+        raw, table_at if side == "release" else (lambda _commit: table), results
+    )
+    lanes = table.lanes
+    latest = latest_lanes(raw, table)
+    if side == "release" and latest:
+        raise InputError("リリース版の材料に latest があります")
+    both = sorted(set(commits) & set(latest))
+    if both:
+        raise InputError(f"材料のレーン {', '.join(both)} が runs と latest の両方にあります")
+    commits.update({name: commit for name, (commit, _) in latest.items()})
+    results.update({name: lanes[name] for name in latest})
+    absent = sorted(set(lanes) - set(commits))
+    if side == "dev" and absent:
+        raise InputError(f"開発版の材料に、レーン {', '.join(absent)} がありません")
+    return ReportSources(
+        cast("str", side), commits, {name: run for name, (_, run) in latest.items()}, results
+    )
+
+
+def git_is_ancestor(root: Path, commit: str) -> bool:
+    """commit が root の HEAD の祖先（HEAD 自身を含む）か。"""
+    done = subprocess.run(
+        ["git", "merge-base", "--is-ancestor", commit, "HEAD"], cwd=root, check=False
+    )
+    return done.returncode == 0
+
+
+def not_ancestors(
+    root: Path, commits: dict[str, str], is_ancestor: Callable[[Path, str], bool]
+) -> list[str]:
+    """コミットが HEAD の祖先でないレーンの説明。同じコミットは 1 回だけ確かめる。"""
+    verdicts = {commit: is_ancestor(root, commit) for commit in sorted(set(commits.values()))}
+    return [
+        f"{name}: コミット {commits[name]} が HEAD の祖先ではありません"
+        for name in sorted(commits)
+        if not verdicts[commits[name]]
+    ]
+
+
+def report_variables(sources: ReportSources, env: dict[str, str]) -> dict[str, str]:
+    """レーンごとの「コミット 試した run の URL」。リポか run が分からなければコミットだけ。"""
+    server = env.get("GITHUB_SERVER_URL") or "https://github.com"
+    repo, this_run = env.get("GITHUB_REPOSITORY"), env.get("GITHUB_RUN_ID")
+    variables: dict[str, str] = {}
+    for name in sorted(sources.commits):
+        run = sources.latest_runs.get(name, this_run)
+        commit = sources.commits[name]
+        variables[name] = f"{commit} {server}/{repo}/actions/runs/{run}" if repo and run else commit
+    return variables
 
 
 def missing_lanes(root: Path, lanes: dict[str, str]) -> list[str]:
@@ -141,6 +302,174 @@ def read_history(data: bytes) -> list[int]:
         if not isinstance(entry, dict):
             bad.append(number)
     return bad
+
+
+def parse_properties(text: str) -> dict[str, str]:
+    """Java の properties の形を、@allurereport/reader の parseProperties と同じ手順で読む。"""
+    result: dict[str, str] = {}
+    skip_space = new_line = is_key = True
+    escape = comment_line = multi_line = escaping_unicode = key_space = sep = False
+    key = value = ""
+    unicode = unicode_remaining = 0
+
+    def line() -> None:
+        nonlocal key, value, sep
+        if key or value or sep:
+            result[_join_surrogates(key)] = _join_surrogates(value)
+            key, value, sep = "", "", False
+
+    def decode(output: str, char: str) -> str:
+        nonlocal unicode, unicode_remaining, escaping_unicode, escape
+        if escaping_unicode and unicode_remaining:
+            if char not in "0123456789abcdefABCDEF":
+                raise ValueError(f"\\u の後ろに 16 進でない文字 {repr(char)} があります")
+            unicode = (unicode << 4) + int(char, 16)
+            unicode_remaining -= 1
+            if unicode_remaining:
+                return output
+            escape = escaping_unicode = False
+            return output + chr(unicode)
+        if char == "u":
+            unicode, escaping_unicode, unicode_remaining = 0, True, 4
+            return output
+        escape = False
+        return output + _PROPERTIES_ESCAPES.get(char, char)
+
+    for char in text:
+        if char == "\r":
+            continue
+        if comment_line:
+            if char == "\n":
+                comment_line, new_line, skip_space = False, True, True
+            continue
+        if skip_space:
+            if char in _PROPERTIES_SPACE:
+                continue
+            if not multi_line and char == "\n":
+                is_key, key_space, new_line = True, False, True
+                line()
+                continue
+            skip_space = multi_line = False
+        if new_line:
+            new_line = False
+            if char in "#!":
+                comment_line = True
+                continue
+        if char != "\n":
+            if not escape and is_key and char in "=:":
+                sep, is_key, key_space, skip_space = True, False, False, True
+                continue
+            if char == "\\":
+                if escape:
+                    if escaping_unicode:
+                        continue
+                    if key_space:
+                        key_space = is_key = False
+                    if is_key:
+                        key += "\\"
+                    else:
+                        value += "\\"
+                escape = not escape
+            else:
+                if key_space:
+                    key_space = is_key = False
+                if is_key:
+                    if escape:
+                        key = decode(key, char)
+                    elif char in _PROPERTIES_SPACE:
+                        key_space = skip_space = True
+                    else:
+                        key += char
+                elif escape:
+                    value = decode(value, char)
+                else:
+                    value += char
+        elif escape:
+            if not escaping_unicode:
+                escape = False
+            skip_space = multi_line = True
+        else:
+            new_line = skip_space = is_key = True
+            line()
+    line()
+    return result
+
+
+def _join_surrogates(text: str) -> str:
+    # JS の文字列と同じく 😀 のようなサロゲートの対を 1 文字にする
+    return text.encode("utf-16-le", "surrogatepass").decode("utf-16-le", "surrogatepass")
+
+
+def read_environment(path: Path) -> dict[str, str]:
+    """`environment.properties` を、Allure と同じく UTF-8 として読む。"""
+    return parse_properties(path.read_bytes().decode("utf-8", errors="replace"))
+
+
+def _escape_property(char: str, escape_space: bool) -> str:
+    code = ord(char)
+    if 31 < code < 127:
+        if char == " " and escape_space:
+            return "\\ "
+        return "\\\\" if char == "\\" else char
+    named = {"\t": "\\t", "\n": "\\n", "\f": "\\f", "\r": "\\r"}.get(char)
+    if named is not None:
+        return named
+    if code < 160 or code >= 256:
+        return f"\\u{code:04x}"
+    return char
+
+
+def _utf16_units(text: str) -> list[str]:
+    data = text.encode("utf-16-le", "surrogatepass")
+    return [chr(int.from_bytes(data[i : i + 2], "little")) for i in range(0, len(data), 2)]
+
+
+def stringify_environment(environment: dict[str, str]) -> str:
+    """allure-js-commons の stringifyEnvInfo と同じエスケープで、properties の形にする。"""
+    lines: list[str] = []
+    for key, value in environment.items():
+        escaped_key = "".join(
+            f"\\{c}" if c in "=:" else _escape_property(c, True) for c in _utf16_units(key)
+        )
+        escaped_value = ""
+        leading = True
+        for c in _utf16_units(value):
+            leading = leading and c in _PROPERTIES_SPACE
+            escaped_value += _escape_property(c, leading)
+        lines.append(f"{escaped_key}={escaped_value}")
+    return "\n".join(lines)
+
+
+def write_environment(path: Path, environment: dict[str, str]) -> None:
+    path.write_bytes(stringify_environment(environment).encode("utf-8"))
+
+
+def merge_environments(
+    environments: list[dict[str, str]],
+) -> tuple[dict[str, str], list[str]]:
+    """書いたレーンの間で値が 1 つに決まるキーだけを残す。2 つ目の値は、値の違うキーの名前（名前順）。"""
+    values: dict[str, set[str]] = {}
+    for environment in environments:
+        for key, value in environment.items():
+            values.setdefault(key, set()).add(value)
+    same = {key: next(iter(found)) for key, found in values.items() if len(found) == 1}
+    order = [key for key in _ENVIRONMENT_FIRST if key in same]
+    order += sorted(key for key in same if key not in _ENVIRONMENT_FIRST)
+    differing = sorted(key for key, found in values.items() if len(found) > 1)
+    return {key: same[key] for key in order}, differing
+
+
+def _lane_environments(results: list[Path]) -> list[dict[str, str]]:
+    environments: list[dict[str, str]] = []
+    for directory in results:
+        path = directory / ENVIRONMENT_FILE
+        if not path.is_file():
+            continue
+        try:
+            environments.append(read_environment(path))
+        except (OSError, ValueError) as error:
+            print(f"WARNING: {path} を読めないので、まとめに入れません（{error}）", file=sys.stderr)
+    return environments
 
 
 def allure_command(output: Path, results: list[Path]) -> list[str]:
@@ -211,18 +540,35 @@ def main(
     root: Path = REPO_ROOT,
     lanes_path: Path = DEFAULT_LANES,
     run: Runner = run_allure,
+    is_ancestor: Callable[[Path, str], bool] = git_is_ancestor,
+    lanes_at: Callable[[Path, str], object] = git_lanes_at,
 ) -> int:
     args, output, history, sources_path = _parse(argv)
+    sources: ReportSources | None = None
     try:
-        raw = json.loads(lanes_path.read_text(encoding="utf-8"))
-        lanes = report_lanes(raw)
+        table = lane_table(json.loads(lanes_path.read_text(encoding="utf-8")))
         if sources_path is None:
             commits: dict[str, str] = {}
-            wanted = lanes
+            wanted = table.lanes
         else:
-            sources = json.loads(sources_path.read_text(encoding="utf-8"))
-            commits = required_lanes(sources, lanes, excluded_lanes(raw))
-            wanted = {name: lanes[name] for name in commits}
+            tables: dict[str, LaneTable] = {}
+
+            def table_at(commit: str) -> LaneTable:
+                if commit not in tables:
+                    file = f"{commit[:7]} の report-lanes.json"
+                    try:
+                        tables[commit] = lane_table(lanes_at(root, commit), file)
+                    except ValueError as error:
+                        raise InputError(f"{file}: {error}") from error
+                return tables[commit]
+
+            sources = read_sources(
+                json.loads(sources_path.read_text(encoding="utf-8")), table, table_at
+            )
+            if sources.side == "dev" and history is not None:
+                raise InputError("開発版の材料には --history を渡せません（履歴はリリース版だけ）")
+            commits = sources.commits
+            wanted = sources.results
     except (OSError, ValueError, InputError) as error:
         print(f"ERROR: {error}", file=sys.stderr)
         return 1
@@ -239,18 +585,40 @@ def main(
         problems += source_mismatches(
             root, wanted, {n: c for n, c in commits.items() if n not in missing}
         )
+        if sources is not None and sources.side == "dev":
+            problems += not_ancestors(root, commits, is_ancestor)
         if problems:
             print("ERROR: 結果がそろっていないので、レポートを作りません", file=sys.stderr)
             for problem in problems:
                 print(f"  {problem}", file=sys.stderr)
             return 1
 
-    env = {key: value for key, value in os.environ.items() if key != HISTORY_ENV}
+    env = {k: v for k, v in os.environ.items() if k not in (HISTORY_ENV, VARIABLES_ENV)}
+    if sources is not None:
+        env[VARIABLES_ENV] = json.dumps(report_variables(sources, env), ensure_ascii=False)
     if history is not None:
         _prepare_history(history)
         env[HISTORY_ENV] = str(history)
     results = [root / wanted[name] for name in sorted(wanted) if name not in missing]
-    code = run(allure_command(output, results), env)
+    lane_environments = _lane_environments(results)
+    environment, differing = merge_environments(lane_environments)
+    if differing:
+        print(
+            f"レーンで値が違うので、メタデータに出さないキー: {', '.join(differing)}",
+            file=sys.stderr,
+        )
+    with contextlib.ExitStack() as stack:
+        if lane_environments:
+            # Allure は environment.properties を読むたびにメタデータを置き換えるので、まとめを最後に渡す
+            output.parent.mkdir(parents=True, exist_ok=True)
+            merged = Path(stack.enter_context(tempfile.TemporaryDirectory(dir=output.parent)))
+            if environment:
+                write_environment(merged / ENVIRONMENT_FILE, environment)
+            else:
+                # 空のファイルは Allure が読み飛ばすので、コメントだけを書いてレーンの値を消す
+                (merged / ENVIRONMENT_FILE).write_text(_NO_SHARED_ENVIRONMENT, encoding="utf-8")
+            results.append(merged)
+        code = run(allure_command(output, results), env)
     if code != 0:
         print(f"ERROR: allure generate が {code} で終わりました", file=sys.stderr)
         return code

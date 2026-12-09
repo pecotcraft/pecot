@@ -39,6 +39,7 @@
 #       - nx:run-script（package.json の scripts 由来。例: postinstall）は、名前が合っても
 #         チェックの対象ではないので除く。
 #       - 実体の `test` / `lint` target（pecot-tools の `lint` など）は集まる。
+#       名前が NX_LANE_EXCLUDED_TARGETS にある target も除く。
 
 # repo root・node・nx を fail-closed で解決する。呼び出し側は失敗で exit する。
 # 引数は案内の文言を決める（ci: CI の一覧づくり、tests: manual の stage のテスト）。
@@ -71,6 +72,10 @@ nx_graph_json() {
         > "$log_file" 2>&1
 }
 
+# CI のレーンとキャッシュの対象にしない target。モデルを呼ぶので、手で起動する（cache: false）。
+# .githooks/tests の lane_targets.py がこの行を読む。
+NX_LANE_EXCLUDED_TARGETS="test-cuj test-eval"
+
 # graph の JSON から kind に当たる target 名を重複なし・昇順で 1 行 1 件出す。
 # shellcheck disable=SC2016  # node へ渡す JS 本文
 _nx_lane_names_js='
@@ -78,12 +83,13 @@ const fs = require("fs");
 const kind = process.argv[2];
 const pattern = kind === "test" ? /^test(-|$)/ : /^lint(-|$)/;
 const skippedExecutors = new Set(["nx:noop", "nx:run-script"]);
+const excludedTargets = new Set(process.argv[3].split(" ").filter(Boolean));
 const nodes = JSON.parse(fs.readFileSync(process.argv[1], "utf8")).graph.nodes;
 const names = new Set();
 for (const node of Object.values(nodes)) {
     const targets = (node.data && node.data.targets) || {};
     for (const [target, config] of Object.entries(targets)) {
-        if (!pattern.test(target)) continue;
+        if (!pattern.test(target) || excludedTargets.has(target)) continue;
         if (skippedExecutors.has(config && config.executor)) continue;
         names.add(target);
     }
@@ -122,7 +128,7 @@ nx_lane_targets() {
     fi
 
     local names
-    if ! names=$(node -e "$_nx_lane_names_js" "$work/graph.json" "$kind" 2> "$work/node.err"); then
+    if ! names=$(node -e "$_nx_lane_names_js" "$work/graph.json" "$kind" "$NX_LANE_EXCLUDED_TARGETS" 2> "$work/node.err"); then
         {
             echo "ERROR: nx graph の出力から $kind のレーン名を読めませんでした。"
             sed 's/^/       /' "$work/node.err"

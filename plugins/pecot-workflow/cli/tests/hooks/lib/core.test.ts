@@ -7,10 +7,11 @@ import { describe, expect, it } from 'vitest'
 
 import { createHookCase, hooksConfig } from '../_helpers/environment.js'
 import type { EnvironmentOverrides, HookCase } from '../_helpers/environment.js'
-import { gitOrThrow, gitRepository } from '../_helpers/git.js'
 import { adapterDirectory, coreDirectory } from '../_helpers/paths.js'
 import { run, runHookScript } from '../_helpers/run.js'
 import type { RunResult } from '../_helpers/run.js'
+import { explains } from '../../_helpers/explains.js'
+import { stepSync } from '../../_helpers/step.js'
 
 interface CommandRow {
   readonly label: string
@@ -26,10 +27,6 @@ function runCore(hookCase: HookCase, scriptName: string, options: { readonly cwd
   return run(hookCase, path.join(coreDirectory, scriptName), [], options)
 }
 
-function checkout(hookCase: HookCase, repository: string, branch: string): void {
-  gitOrThrow(hookCase, repository, ['checkout', '-b', branch, '--quiet'])
-}
-
 // 初期値は無効。止める・通すケースは設定で有効にして流す。
 function enabledNoVerifyCase(): HookCase {
   const hookCase = createHookCase()
@@ -38,12 +35,18 @@ function enabledNoVerifyCase(): HookCase {
 }
 
 describe('git-no-verify-check.sh', () => {
-  it('設定が無いとき、--no-verify でも何も出力せず通す', () => {
-    const hookCase = createHookCase()
-    hookCase.setEnv('PECOT_HOOKS_CONFIG_PATH', path.join(hookCase.temporaryPath, 'missing.json'))
-    const result = runCore(hookCase, 'git-no-verify-check.sh', { env: { HOOK_COMMAND: 'git commit --no-verify' } })
-    expect(result.exitCode).toBe(0)
-    expect(result.stdout).toBe('')
+  it('設定が無いとき、--no-verify でも何も出力せず通す', async () => {
+    await explains('`git-no-verify-check.sh` のテストです。設定ファイルが存在しない場合に、`git commit --no-verify` でも、何も出力せず終了コード 0 で許可することを確認します。')
+    const { hookCase } = stepSync('存在しない設定のパスを用意する', () => {
+      const hookCase = createHookCase()
+      hookCase.setEnv('PECOT_HOOKS_CONFIG_PATH', path.join(hookCase.temporaryPath, 'missing.json'))
+      return { hookCase }
+    })
+    const result = stepSync('git-no-verify-check.sh を動かす', () => runCore(hookCase, 'git-no-verify-check.sh', { env: { HOOK_COMMAND: 'git commit --no-verify' } }))
+    stepSync('終了コードが 0 である、標準出力が空であることを確かめる', () => {
+      expect(result.exitCode).toBe(0)
+      expect(result.stdout).toBe('')
+    })
   })
 
   it.for(commandRows([
@@ -77,10 +80,13 @@ describe('git-no-verify-check.sh', () => {
     'HUSKY=0 git push',
     // ヒアドキュメントの後ろのコマンド
     'cat <<\'EOF\' > note.txt\nbody\nEOF\ngit commit -n',
-  ]))('有効にしてコマンドが $label のとき、終了コード 1 で止める', (row) => {
-    const hookCase = enabledNoVerifyCase()
-    const result = runCore(hookCase, 'git-no-verify-check.sh', { env: { HOOK_COMMAND: row.command } })
-    expect(result.exitCode).toBe(1)
+  ]))('有効にしてコマンドが $label のとき、終了コード 1 で止める', async (row) => {
+    await explains(`\`git-no-verify-check.sh\` のテストです。チェックを有効にして、コマンドが \`${row.label}\` の場合に、終了コード 1 で拒否することを確認します。`)
+    const hookCase = stepSync('git-no-verify-check を有効にした設定のファイルを用意する', () => enabledNoVerifyCase())
+    const result = stepSync('git-no-verify-check.sh を動かす', () => runCore(hookCase, 'git-no-verify-check.sh', { env: { HOOK_COMMAND: row.command } }))
+    stepSync('終了コードが 1 であることを確かめる', () => {
+      expect(result.exitCode).toBe(1)
+    })
   })
 
   it.for(commandRows([
@@ -120,33 +126,45 @@ describe('git-no-verify-check.sh', () => {
     'cat <<\'EOF\' > note.txt\ngit commit -n\nEOF',
     'cat <<EOF > note.txt\ngit commit --no-verify\nEOF',
     'cat <<-EOF > note.txt\n\tgit commit -n\n\tEOF',
-  ]))('有効にしてコマンドが $label のとき、何も出力せず通す', (row) => {
-    const hookCase = enabledNoVerifyCase()
-    const result = runCore(hookCase, 'git-no-verify-check.sh', { env: { HOOK_COMMAND: row.command } })
-    expect(result.exitCode).toBe(0)
-    expect(result.stdout).toBe('')
+  ]))('有効にしてコマンドが $label のとき、何も出力せず通す', async (row) => {
+    await explains(`\`git-no-verify-check.sh\` のテストです。チェックを有効にして、コマンドが \`${row.label}\` の場合に、何も出力せず終了コード 0 で許可することを確認します。`)
+    const hookCase = stepSync('git-no-verify-check を有効にした設定のファイルを用意する', () => enabledNoVerifyCase())
+    const result = stepSync('git-no-verify-check.sh を動かす', () => runCore(hookCase, 'git-no-verify-check.sh', { env: { HOOK_COMMAND: row.command } }))
+    stepSync('終了コードが 0 である、標準出力が空であることを確かめる', () => {
+      expect(result.exitCode).toBe(0)
+      expect(result.stdout).toBe('')
+    })
   })
 
-  it('--no-verify を使うとき、止めるメッセージにそのフラグを含める', () => {
-    const hookCase = enabledNoVerifyCase()
-    const result = runCore(hookCase, 'git-no-verify-check.sh', { env: { HOOK_COMMAND: 'git commit --no-verify' } })
-    expect(result.exitCode).toBe(1)
-    expect(result.stdout).toContain('--no-verify')
+  it('--no-verify を使うとき、止めるメッセージにそのフラグを含める', async () => {
+    await explains('`git-no-verify-check.sh` の拒否メッセージのテストです。`git commit --no-verify` を拒否する場合に、標準出力のメッセージへ `--no-verify` が含まれることを確認します。')
+    const hookCase = stepSync('git-no-verify-check を有効にした設定のファイルを用意する', () => enabledNoVerifyCase())
+    const result = stepSync('git-no-verify-check.sh を動かす', () => runCore(hookCase, 'git-no-verify-check.sh', { env: { HOOK_COMMAND: 'git commit --no-verify' } }))
+    stepSync('終了コードが 1 である、標準出力に「--no-verify」を含むことを確かめる', () => {
+      expect(result.exitCode).toBe(1)
+      expect(result.stdout).toContain('--no-verify')
+    })
   })
 
-  it('--no-verify を使うとき、止めるメッセージにエラー見出しと修正の案内を含める', () => {
-    const hookCase = enabledNoVerifyCase()
-    const result = runCore(hookCase, 'git-no-verify-check.sh', { env: { HOOK_COMMAND: 'git commit --no-verify' } })
-    expect(result.exitCode).toBe(1)
-    expect(result.stdout).toContain('error: git-no-verify-check:')
-    expect(result.stdout).toContain('When a hook reports an error:')
-    expect(result.stdout).toContain('Fix the root cause of the violation')
+  it('--no-verify を使うとき、止めるメッセージにエラー見出しと修正の案内を含める', async () => {
+    await explains('`git-no-verify-check.sh` の拒否メッセージのテストです。`git commit --no-verify` を拒否する場合に、エラーの見出し（`error: git-no-verify-check:`）と修正の案内が含まれることを確認します。')
+    const hookCase = stepSync('git-no-verify-check を有効にした設定のファイルを用意する', () => enabledNoVerifyCase())
+    const result = stepSync('git-no-verify-check.sh を動かす', () => runCore(hookCase, 'git-no-verify-check.sh', { env: { HOOK_COMMAND: 'git commit --no-verify' } }))
+    stepSync('終了コードが 1 である、標準出力に「error: git-no-verify-check:」を含むなど、出力全体を確かめる', () => {
+      expect(result.exitCode).toBe(1)
+      expect(result.stdout).toContain('error: git-no-verify-check:')
+      expect(result.stdout).toContain('When a hook reports an error:')
+      expect(result.stdout).toContain('Fix the root cause of the violation')
+    })
   })
 
-  it('HOOK_COMMAND が未設定のとき、終了コード 2 を返す', () => {
-    const hookCase = enabledNoVerifyCase()
-    const result = runCore(hookCase, 'git-no-verify-check.sh', { env: { HOOK_COMMAND: undefined } })
-    expect(result.exitCode).toBe(2)
+  it('HOOK_COMMAND が未設定のとき、終了コード 2 を返す', async () => {
+    await explains('`git-no-verify-check.sh` のテストです。環境変数 `HOOK_COMMAND` が設定されていない場合に、終了コード 2 を返すことを確認します。')
+    const hookCase = stepSync('git-no-verify-check を有効にした設定のファイルを用意する', () => enabledNoVerifyCase())
+    const result = stepSync('git-no-verify-check.sh を動かす', () => runCore(hookCase, 'git-no-verify-check.sh', { env: { HOOK_COMMAND: undefined } }))
+    stepSync('終了コードが 2 であることを確かめる', () => {
+      expect(result.exitCode).toBe(2)
+    })
   })
 })
 
@@ -190,11 +208,14 @@ describe('gh-command-check.sh', () => {
     ['gh\tissue  create'],
     ['echo a;  gh\tpr create'],
     ['GH_HOST=x\tgh pr create'],
-  ]))('コマンドが $label のとき、終了コード 1 で止める', (row) => {
-    const hookCase = createHookCase()
-    const result = runCore(hookCase, 'gh-command-check.sh', { env: { HOOK_COMMAND: row.command } })
-    expect(result.exitCode).toBe(1)
-    expect(row.marker === undefined || result.stdout.includes(row.marker)).toBe(true)
+  ]))('コマンドが $label のとき、終了コード 1 で止める', async (row) => {
+    await explains(`\`gh-command-check.sh\` のテストです。コマンドが \`${row.label}\` の場合に、終了コード 1 で拒否することを確認します。`)
+    const hookCase = stepSync('テストのケースを用意する', () => createHookCase())
+    const result = stepSync('gh-command-check.sh を動かす', () => runCore(hookCase, 'gh-command-check.sh', { env: { HOOK_COMMAND: row.command } }))
+    stepSync('終了コードが 1 で、該当のメッセージが出ることを確かめる', () => {
+      expect(result.exitCode).toBe(1)
+      expect(row.marker === undefined || result.stdout.includes(row.marker)).toBe(true)
+    })
   })
 
   it.for(commandRows([
@@ -223,410 +244,61 @@ describe('gh-command-check.sh', () => {
     'gh api "search?a=1&b=2"',
     // ヒアドキュメント本文は実行されないので、行頭に現れても通す
     'cat > doc.md <<EOF\ngh pr create is banned\nEOF',
-  ]))('コマンドが $label のとき、何も出力せず通す', (row) => {
-    const hookCase = createHookCase()
-    const result = runCore(hookCase, 'gh-command-check.sh', { env: { HOOK_COMMAND: row.command } })
-    expect(result.exitCode).toBe(0)
-    expect(result.stdout).toBe('')
+  ]))('コマンドが $label のとき、何も出力せず通す', async (row) => {
+    await explains(`\`gh-command-check.sh\` のテストです。コマンドが \`${row.label}\` の場合に、何も出力せず終了コード 0 で許可することを確認します。`)
+    const hookCase = stepSync('テストのケースを用意する', () => createHookCase())
+    const result = stepSync('gh-command-check.sh を動かす', () => runCore(hookCase, 'gh-command-check.sh', { env: { HOOK_COMMAND: row.command } }))
+    stepSync('終了コードが 0 である、標準出力が空であることを確かめる', () => {
+      expect(result.exitCode).toBe(0)
+      expect(result.stdout).toBe('')
+    })
   })
 
-  it('HOOK_COMMAND が未設定のとき、終了コード 2 を返す', () => {
-    const hookCase = createHookCase()
-    const result = runCore(hookCase, 'gh-command-check.sh', { env: { HOOK_COMMAND: undefined } })
-    expect(result.exitCode).toBe(2)
+  it('HOOK_COMMAND が未設定のとき、終了コード 2 を返す', async () => {
+    await explains('`gh-command-check.sh` のテストです。環境変数 `HOOK_COMMAND` が設定されていない場合に、終了コード 2 を返すことを確認します。')
+    const hookCase = stepSync('テストのケースを用意する', () => createHookCase())
+    const result = stepSync('gh-command-check.sh を動かす', () => runCore(hookCase, 'gh-command-check.sh', { env: { HOOK_COMMAND: undefined } }))
+    stepSync('終了コードが 2 であることを確かめる', () => {
+      expect(result.exitCode).toBe(2)
+    })
   })
 })
 
-function runWorktreeCheck(hookCase: HookCase, repository: string, command: string, workingDirectory: string | undefined): RunResult {
-  return runCore(hookCase, 'git-worktree-branch-check.sh', {
-    cwd: repository,
-    env: { HOOK_COMMAND: command, HOOK_WORKING_DIR: workingDirectory },
-  })
-}
-
-interface WordRow extends CommandRow {
-  readonly word: string
-}
-
-function wordRows(commands: readonly string[], word: string): WordRow[] {
-  return commandRows(commands).map(row => ({ ...row, word }))
-}
-
-describe('git-worktree-branch-check.sh', () => {
-  it('保護ブランチで git commit するとき、止める', () => {
-    const hookCase = createHookCase()
-    const repository = gitRepository(hookCase)
-    checkout(hookCase, repository, 'wt3')
-    const result = runWorktreeCheck(hookCase, repository, 'git commit -m "msg"', repository)
-    expect(result.exitCode).toBe(1)
-    expect(result.stdout).toContain('commit')
-  })
-
-  it('保護ブランチで git push するとき、止める', () => {
-    const hookCase = createHookCase()
-    const repository = gitRepository(hookCase)
-    checkout(hookCase, repository, 'wt1')
-    const result = runWorktreeCheck(hookCase, repository, 'git push', repository)
-    expect(result.exitCode).toBe(1)
-    expect(result.stdout).toContain('push')
-  })
-
-  it('連結コマンドの中の git commit も、保護ブランチなら止める', () => {
-    const hookCase = createHookCase()
-    const repository = gitRepository(hookCase)
-    checkout(hookCase, repository, 'wt2')
-    const result = runWorktreeCheck(hookCase, repository, 'echo test && git commit -m "msg"', repository)
-    expect(result.exitCode).toBe(1)
-  })
-
-  it.for([
-    ...wordRows(['git\tcommit -m x', 'git  commit -m x', 'echo a;  git\tcommit -m x'], 'commit'),
-    ...wordRows(['git\tpush', 'git  push', 'echo a &&\tgit  push'], 'push'),
-  ])('コマンドが $label のとき、タブや連続空白の区切りでも保護ブランチなら止める', (row) => {
-    const hookCase = createHookCase()
-    const repository = gitRepository(hookCase)
-    checkout(hookCase, repository, 'wt3')
-    const result = runWorktreeCheck(hookCase, repository, row.command, repository)
-    expect(result.exitCode).toBe(1)
-    expect(result.stdout).toContain(row.word)
-  })
-
-  it('git -C で commit するとき、HOOK_WORKING_DIR だけで保護ブランチを判定して止める', () => {
-    const hookCase = createHookCase()
-    const repository = gitRepository(hookCase)
-    checkout(hookCase, repository, 'wt4')
-    const result = runCore(hookCase, 'git-worktree-branch-check.sh', {
-      env: { HOOK_COMMAND: `git -C ${repository} commit -m msg`, HOOK_WORKING_DIR: repository },
+describe('claude-bash-guards.sh', () => {
+  it('claude-bash-guards をプラグインの環境で動かすとき、--no-verify を deny で止める', async () => {
+    await explains('`claude-bash-guards.sh` のテストです。`git-no-verify-check` を有効にして `git commit --no-verify` を実行する場合に、`deny` の判定を出力し、`decision` は出力しないことを確認します。')
+    const { hookCase, pluginRoot, project, config } = stepSync('コアスクリプトを用意する', () => {
+      const hookCase = createHookCase()
+      const pluginRoot = path.join(hookCase.temporaryPath, 'plugin')
+      const pluginCore = path.join(pluginRoot, 'hooks', 'lib', 'core')
+      mkdirSync(pluginCore, { recursive: true })
+      for (const name of [
+        'gh-command-check.sh',
+        'git-no-verify-check.sh',
+        'config-dispatcher.sh',
+        'hook-message.sh',
+      ]) {
+        const destination = path.join(pluginCore, name)
+        copyFileSync(path.join(coreDirectory, name), destination)
+        chmodSync(destination, 0o755)
+      }
+      const project = path.join(hookCase.temporaryPath, 'project')
+      mkdirSync(path.join(project, '.pecot', 'state'), { recursive: true })
+      const config = path.join(hookCase.temporaryPath, 'hooks-config.json')
+      writeFileSync(config, '{"claude-bash-guards": true, "git-no-verify-check": true}')
+      return { hookCase, pluginRoot, project, config }
     })
-    expect(result.exitCode).toBe(1)
-  })
-
-  it('git status のとき、保護ブランチでも何も出力しない', () => {
-    const hookCase = createHookCase()
-    const repository = gitRepository(hookCase)
-    checkout(hookCase, repository, 'wt1')
-    const result = runCore(hookCase, 'git-worktree-branch-check.sh', {
-      env: { HOOK_COMMAND: 'git status', HOOK_WORKING_DIR: repository },
-    })
-    expect(result.exitCode).toBe(0)
-    expect(result.stdout).toBe('')
-  })
-
-  it('wt3 ブランチで commit するとき、ブランチ名を示して止める', () => {
-    const hookCase = createHookCase()
-    const repository = gitRepository(hookCase)
-    checkout(hookCase, repository, 'wt3')
-    const result = runWorktreeCheck(hookCase, repository, 'git commit -m "test"', repository)
-    expect(result.exitCode).toBe(1)
-    expect(result.stdout).toContain('\'wt3\'')
-  })
-
-  it('wt10 ブランチで commit するとき、ブランチ名を示して止める', () => {
-    const hookCase = createHookCase()
-    const repository = gitRepository(hookCase)
-    checkout(hookCase, repository, 'wt10')
-    const result = runWorktreeCheck(hookCase, repository, 'git commit -m "test"', repository)
-    expect(result.exitCode).toBe(1)
-    expect(result.stdout).toContain('\'wt10\'')
-  })
-
-  it('wt1 ブランチで push するとき、止める', () => {
-    const hookCase = createHookCase()
-    const repository = gitRepository(hookCase)
-    checkout(hookCase, repository, 'wt1')
-    const result = runWorktreeCheck(hookCase, repository, 'git push origin wt1', repository)
-    expect(result.exitCode).toBe(1)
-    expect(result.stdout).toContain('push')
-  })
-
-  it('feature ブランチで commit するとき、何も出力せず通す', () => {
-    const hookCase = createHookCase()
-    const repository = gitRepository(hookCase)
-    checkout(hookCase, repository, 'feat/test-feature')
-    const result = runWorktreeCheck(hookCase, repository, 'git commit -m "test"', repository)
-    expect(result.exitCode).toBe(0)
-    expect(result.stdout).toBe('')
-  })
-
-  it('develop-aist ブランチで commit するとき、何も出力せず通す', () => {
-    const hookCase = createHookCase()
-    const repository = gitRepository(hookCase)
-    checkout(hookCase, repository, 'develop-aist')
-    const result = runWorktreeCheck(hookCase, repository, 'git commit -m "test"', repository)
-    expect(result.exitCode).toBe(0)
-    expect(result.stdout).toBe('')
-  })
-
-  it('main ブランチで commit するとき、何も出力せず通す', () => {
-    const hookCase = createHookCase()
-    const repository = gitRepository(hookCase)
-    // 既定ブランチ名と衝突しうるので -B で切り替える。失敗しても続行する。
-    run(hookCase, 'git', ['-C', repository, 'checkout', '-B', 'main', '--quiet'])
-    const result = runWorktreeCheck(hookCase, repository, 'git commit -m "test"', repository)
-    expect(result.exitCode).toBe(0)
-    expect(result.stdout).toBe('')
-  })
-
-  it('wt の後ろに数字が無いブランチで commit するとき、何も出力せず通す', () => {
-    const hookCase = createHookCase()
-    const repository = gitRepository(hookCase)
-    checkout(hookCase, repository, 'wt-feature')
-    const result = runWorktreeCheck(hookCase, repository, 'git commit -m "test"', repository)
-    expect(result.exitCode).toBe(0)
-    expect(result.stdout).toBe('')
-  })
-
-  it('detached HEAD で commit するとき、何も出力せず通す', () => {
-    const hookCase = createHookCase()
-    const repository = gitRepository(hookCase)
-    const head = gitOrThrow(hookCase, repository, ['rev-parse', 'HEAD']).stdout.trim()
-    gitOrThrow(hookCase, repository, ['checkout', head, '--quiet'])
-    const result = runWorktreeCheck(hookCase, repository, 'git commit -m "test"', repository)
-    expect(result.exitCode).toBe(0)
-    expect(result.stdout).toBe('')
-  })
-
-  it('HOOK_COMMAND が未設定のとき、終了コード 2 を返す', () => {
-    const hookCase = createHookCase()
-    const result = runCore(hookCase, 'git-worktree-branch-check.sh', { env: { HOOK_COMMAND: undefined } })
-    expect(result.exitCode).toBe(2)
-  })
-
-  it('claude-bash-guards をプラグインの環境で動かすとき、--no-verify を deny で止める', () => {
-    const hookCase = createHookCase()
-    const pluginRoot = path.join(hookCase.temporaryPath, 'plugin')
-    const pluginCore = path.join(pluginRoot, 'hooks', 'lib', 'core')
-    mkdirSync(pluginCore, { recursive: true })
-    for (const name of [
-      'gh-command-check.sh',
-      'git-worktree-branch-check.sh',
-      'git-no-verify-check.sh',
-      'config-dispatcher.sh',
-      'hook-message.sh',
-    ]) {
-      const destination = path.join(pluginCore, name)
-      copyFileSync(path.join(coreDirectory, name), destination)
-      chmodSync(destination, 0o755)
-    }
-    const project = path.join(hookCase.temporaryPath, 'project')
-    mkdirSync(path.join(project, '.pecot', 'state'), { recursive: true })
-    const config = path.join(hookCase.temporaryPath, 'hooks-config.json')
-    writeFileSync(config, '{"claude-bash-guards": true, "git-no-verify-check": true}')
-
-    const result = runHookScript(
+    const result = stepSync('claude-bash-guards.sh を動かす', () => runHookScript(
       hookCase,
       path.join(adapterDirectory, 'claude-bash-guards.sh'),
       '{"tool_input":{"command":"git commit --no-verify"}}',
       { env: { CLAUDE_PLUGIN_ROOT: pluginRoot, CLAUDE_PROJECT_DIR: project, PECOT_HOOKS_CONFIG_PATH: config } },
-    )
-    expect(result.exitCode).toBe(0)
-    expect(result.stdout).toContain('"permissionDecision": "deny"')
-    expect(result.stdout).not.toContain('"decision"')
-    expect(result.stdout).toContain('--no-verify')
-  })
-
-  it('git リポジトリでないディレクトリで commit するとき、何も出力せず通す', () => {
-    const hookCase = createHookCase()
-    const nonGit = path.join(hookCase.temporaryPath, 'non-git')
-    mkdirSync(nonGit, { recursive: true })
-    const result = runCore(hookCase, 'git-worktree-branch-check.sh', {
-      cwd: nonGit,
-      env: { HOOK_COMMAND: 'git commit -m "test"', HOOK_WORKING_DIR: nonGit },
+    ))
+    stepSync('終了コードが 0 である、標準出力に「permissionDecision: deny」を含むなど、出力全体を確かめる', () => {
+      expect(result.exitCode).toBe(0)
+      expect(result.stdout).toContain('"permissionDecision": "deny"')
+      expect(result.stdout).not.toContain('"decision"')
+      expect(result.stdout).toContain('--no-verify')
     })
-    expect(result.exitCode).toBe(0)
-    expect(result.stdout).toBe('')
-  })
-
-  it('commit を止めるとき、メッセージに commit と feature を含める', () => {
-    const hookCase = createHookCase()
-    const repository = gitRepository(hookCase)
-    checkout(hookCase, repository, 'wt1')
-    const result = runWorktreeCheck(hookCase, repository, 'git commit -m "test"', repository)
-    expect(result.exitCode).toBe(1)
-    expect(result.stdout).toContain('commit')
-    expect(result.stdout).toContain('feature')
-  })
-
-  it('push を止めるとき、メッセージに push と feature を含める', () => {
-    const hookCase = createHookCase()
-    const repository = gitRepository(hookCase)
-    checkout(hookCase, repository, 'wt2')
-    const result = runWorktreeCheck(hookCase, repository, 'git push', repository)
-    expect(result.exitCode).toBe(1)
-    expect(result.stdout).toContain('push')
-    expect(result.stdout).toContain('feature')
-  })
-
-  // pwd と HOOK_WORKING_DIR が別のリポを指すクロスリポジトリのケース
-  it('git -C の対象が feature で HOOK_WORKING_DIR が保護ブランチのとき、通す', () => {
-    const hookCase = createHookCase()
-    const primary = gitRepository(hookCase, 'primary')
-    checkout(hookCase, primary, 'wt1')
-    const secondary = gitRepository(hookCase, 'secondary')
-    checkout(hookCase, secondary, 'feat/awesome')
-    const result = runCore(hookCase, 'git-worktree-branch-check.sh', {
-      env: { HOOK_COMMAND: `git -C ${secondary} commit -m msg`, HOOK_WORKING_DIR: primary },
-    })
-    expect(result.exitCode).toBe(0)
-    expect(result.stdout).toBe('')
-  })
-
-  it('git -C の対象が保護ブランチで HOOK_WORKING_DIR が feature のとき、止める', () => {
-    const hookCase = createHookCase()
-    const primary = gitRepository(hookCase, 'primary')
-    checkout(hookCase, primary, 'feat/main-work')
-    const secondary = gitRepository(hookCase, 'secondary')
-    checkout(hookCase, secondary, 'wt2')
-    const result = runCore(hookCase, 'git-worktree-branch-check.sh', {
-      env: { HOOK_COMMAND: `git -C ${secondary} commit -m msg`, HOOK_WORKING_DIR: primary },
-    })
-    expect(result.exitCode).toBe(1)
-    expect(result.stdout).toContain('\'wt2\'')
-  })
-
-  it('pwd が保護ブランチでも HOOK_WORKING_DIR が feature のとき、HOOK_WORKING_DIR を優先して通す', () => {
-    const hookCase = createHookCase()
-    const primary = gitRepository(hookCase, 'primary')
-    checkout(hookCase, primary, 'feat/work')
-    const secondary = gitRepository(hookCase, 'secondary')
-    checkout(hookCase, secondary, 'wt1')
-    const result = runWorktreeCheck(hookCase, secondary, 'git commit -m "msg"', primary)
-    expect(result.exitCode).toBe(0)
-    expect(result.stdout).toBe('')
-  })
-
-  it('pwd が feature でも HOOK_WORKING_DIR が保護ブランチのとき、HOOK_WORKING_DIR を優先して止める', () => {
-    const hookCase = createHookCase()
-    const primary = gitRepository(hookCase, 'primary')
-    checkout(hookCase, primary, 'wt2')
-    const secondary = gitRepository(hookCase, 'secondary')
-    checkout(hookCase, secondary, 'feat/other')
-    const result = runWorktreeCheck(hookCase, secondary, 'git commit -m "msg"', primary)
-    expect(result.exitCode).toBe(1)
-    expect(result.stdout).toContain('\'wt2\'')
-  })
-
-  it('HOOK_WORKING_DIR が未設定のとき、pwd のブランチで判定して止める', () => {
-    const hookCase = createHookCase()
-    const repository = gitRepository(hookCase)
-    checkout(hookCase, repository, 'wt1')
-    const result = runWorktreeCheck(hookCase, repository, 'git commit -m "msg"', undefined)
-    expect(result.exitCode).toBe(1)
-    expect(result.stdout).toContain('\'wt1\'')
-  })
-
-  // 対象リポジトリの解決順は、cd チェイン / HOOK_TOOL_CWD が HOOK_WORKING_DIR より先になる。
-  it('cd 先が保護ブランチで HOOK_WORKING_DIR が feature のとき、cd 先で判定して止める', () => {
-    const hookCase = createHookCase()
-    const primary = gitRepository(hookCase, 'primary')
-    checkout(hookCase, primary, 'feat/work')
-    const secondary = gitRepository(hookCase, 'secondary')
-    checkout(hookCase, secondary, 'wt5')
-    const result = runWorktreeCheck(hookCase, primary, `cd ${secondary} && git commit -m "msg"`, primary)
-    expect(result.exitCode).toBe(1)
-    expect(result.stdout).toContain('\'wt5\'')
-  })
-
-  it('cd 先が feature で HOOK_WORKING_DIR が保護ブランチのとき、cd 先で判定して通す', () => {
-    const hookCase = createHookCase()
-    const primary = gitRepository(hookCase, 'primary')
-    checkout(hookCase, primary, 'wt1')
-    const secondary = gitRepository(hookCase, 'secondary')
-    checkout(hookCase, secondary, 'feat/other')
-    const result = runWorktreeCheck(hookCase, primary, `cd ${secondary} && git commit -m "msg"`, primary)
-    expect(result.exitCode).toBe(0)
-    expect(result.stdout).toBe('')
-  })
-
-  it('HOOK_TOOL_CWD が保護ブランチで HOOK_WORKING_DIR が feature のとき、HOOK_TOOL_CWD で判定して止める', () => {
-    const hookCase = createHookCase()
-    const primary = gitRepository(hookCase, 'primary')
-    checkout(hookCase, primary, 'feat/work')
-    const secondary = gitRepository(hookCase, 'secondary')
-    checkout(hookCase, secondary, 'wt6')
-    const result = runCore(hookCase, 'git-worktree-branch-check.sh', {
-      cwd: primary,
-      env: { HOOK_COMMAND: 'git commit -m "msg"', HOOK_TOOL_CWD: secondary, HOOK_WORKING_DIR: primary },
-    })
-    expect(result.exitCode).toBe(1)
-    expect(result.stdout).toContain('\'wt6\'')
-  })
-
-  it('HOOK_TOOL_CWD が feature で HOOK_WORKING_DIR が保護ブランチのとき、HOOK_TOOL_CWD で判定して通す', () => {
-    const hookCase = createHookCase()
-    const primary = gitRepository(hookCase, 'primary')
-    checkout(hookCase, primary, 'wt2')
-    const secondary = gitRepository(hookCase, 'secondary')
-    checkout(hookCase, secondary, 'feat/other')
-    const result = runCore(hookCase, 'git-worktree-branch-check.sh', {
-      cwd: primary,
-      env: { HOOK_COMMAND: 'git commit -m "msg"', HOOK_TOOL_CWD: secondary, HOOK_WORKING_DIR: primary },
-    })
-    expect(result.exitCode).toBe(0)
-    expect(result.stdout).toBe('')
-  })
-
-  // cd チェインは、git ワークツリーとして解決できた cd 先だけを採る。
-  it('cd 先が git でないとき、cd を採らず HOOK_TOOL_CWD 以降で判定して止める', () => {
-    const hookCase = createHookCase()
-    const plain = path.join(hookCase.temporaryPath, 'plain-dir')
-    mkdirSync(plain)
-    const protectedRepository = gitRepository(hookCase, 'protected')
-    checkout(hookCase, protectedRepository, 'wt7')
-    const result = runCore(hookCase, 'git-worktree-branch-check.sh', {
-      cwd: protectedRepository,
-      env: {
-        HOOK_COMMAND: `cd ${plain} && git commit -m "msg"`,
-        HOOK_TOOL_CWD: protectedRepository,
-        HOOK_WORKING_DIR: protectedRepository,
-      },
-    })
-    expect(result.exitCode).toBe(1)
-    expect(result.stdout).toContain('\'wt7\'')
-  })
-
-  it('多段の cd の先頭が git でないとき、後段の cd も評価して保護ブランチなら止める', () => {
-    const hookCase = createHookCase()
-    const plain = path.join(hookCase.temporaryPath, 'plain-dir')
-    mkdirSync(plain)
-    const protectedRepository = gitRepository(hookCase, 'protected')
-    checkout(hookCase, protectedRepository, 'wt8')
-    // 解決に失敗すると HOOK_WORKING_DIR（feature）で判定して通すので、止まること自体が後段を評価した証拠になる。
-    const session = gitRepository(hookCase, 'session')
-    checkout(hookCase, session, 'feat/session-work')
-    const result = runWorktreeCheck(hookCase, session, `cd ${plain} && cd ${protectedRepository} && git commit -m "msg"`, session)
-    expect(result.exitCode).toBe(1)
-    expect(result.stdout).toContain('\'wt8\'')
-  })
-
-  it('相対 cd のとき、フックの pwd ではなく HOOK_TOOL_CWD を基点に解決して止める', () => {
-    const hookCase = createHookCase()
-    // 同名の target を、ツール cwd 側とフック pwd 側の両方に置き、選ばれた側をブランチ名で見分ける。
-    const toolSide = gitRepository(hookCase, 'tool-base/target')
-    checkout(hookCase, toolSide, 'wt9')
-    const hookSide = gitRepository(hookCase, 'hook-base/target')
-    checkout(hookCase, hookSide, 'feat/hook-side')
-    const result = runCore(hookCase, 'git-worktree-branch-check.sh', {
-      cwd: path.dirname(hookSide),
-      env: {
-        HOOK_COMMAND: 'cd target && git commit -m "msg"',
-        HOOK_TOOL_CWD: path.dirname(toolSide),
-        HOOK_WORKING_DIR: path.dirname(hookSide),
-      },
-    })
-    expect(result.exitCode).toBe(1)
-    expect(result.stdout).toContain('\'wt9\'')
-  })
-
-  it('cd チェイン経由の push のとき、commit と同じく cd 先のブランチで判定して止める', () => {
-    const hookCase = createHookCase()
-    const primary = gitRepository(hookCase, 'primary')
-    checkout(hookCase, primary, 'feat/work')
-    const secondary = gitRepository(hookCase, 'secondary')
-    checkout(hookCase, secondary, 'wt5')
-    const result = runWorktreeCheck(hookCase, primary, `cd ${secondary} && git push origin HEAD`, primary)
-    expect(result.exitCode).toBe(1)
-    expect(result.stdout).toContain('\'wt5\'')
-    expect(result.stdout).toContain('push')
   })
 })

@@ -1,11 +1,10 @@
-// review finish の結果の決め方と、止まったことを知らせるコメントの本文。決まりは spec 027 の contracts/cli-commands.md。
-// GitHub を読む・書くのは commands/review-finish.ts が受け持つ。
+// review finish の結果の決め方と、止まったことを知らせるコメントの本文。決まりは actions の定義書（`actions/interface/authored.yaml`）の review-finish。
+// GitHub を読む・書くのは actions/src/commands/review-finish.ts が受け持つ。
 import { isJsonObject, jsonField, tryParseJsonText } from './json.js'
 import { isJsonArray } from './python-format.js'
 import type { JsonValue } from './python-format.js'
 
-export type ReviewResult = 'reviewed' | 'failed' | 'limit' | 'setup-missing'
-export type StoppedResult = Exclude<ReviewResult, 'reviewed'>
+export type StoppedResult = 'failed' | 'limit' | 'setup-missing'
 export type JobStatus = 'success' | 'failure' | 'cancelled'
 
 /**
@@ -35,8 +34,7 @@ export type ReviewOutcome = 'success' | 'failure' | 'cancelled' | 'skipped'
 /**
 後始末の step が渡す値。`reviewConclusion` は action の出力 `conclusion` で、Claude Code を動かさなかった run では空
 */
-export interface EnsureInput {
-  readonly kind: 'ensure'
+export interface FinishInput {
   readonly jobStatus: JobStatus
   readonly reviewOutcome: ReviewOutcome
   readonly reviewConclusion: string
@@ -44,11 +42,9 @@ export interface EnsureInput {
   readonly execution: ExecutionReading
 }
 
-export type FinishInput = EnsureInput | { readonly kind: 'result', readonly result: ReviewResult }
+export type NextStep = 'retry' | 'auth' | 'app-token' | 'limit'
 
-export type NextStep = 'retry' | 'auth' | 'app-token' | 'limit' | 'setup-detail'
-
-export type SkipReason = 'reviewed' | 'job-succeeded' | 'workflow-mismatch'
+export type SkipReason = 'job-succeeded' | 'workflow-mismatch'
 
 export type FinishDecision
   = | { readonly action: 'skip', readonly reason: SkipReason }
@@ -96,7 +92,7 @@ function write(result: StoppedResult, next: NextStep, shouldCheckActor = false):
   return { action: 'write', result, next, shouldCheckActor }
 }
 
-function decideFailure(input: Readonly<EnsureInput>): FinishDecision {
+function decideFailure(input: Readonly<FinishInput>): FinishDecision {
   const last = input.execution.kind === 'read' ? input.execution.last : undefined
   if (last?.isError === true && last.terminalReason === 'api_error') return write('failed', isAuthenticationFailure(last) ? 'auth' : 'retry')
   if (last?.subtype === 'error_max_turns') return write('limit', 'limit')
@@ -107,22 +103,14 @@ function decideFailure(input: Readonly<EnsureInput>): FinishDecision {
 }
 
 /**
-結果を決める。順は spec 027 の contracts/cli-commands.md の表のとおりで、最初に当たった行で決める
+結果を決める。上から順に見て、最初に当たった条件で決める
 */
 export function decideReviewFinish(input: Readonly<FinishInput>): FinishDecision {
-  if (input.kind === 'result') {
-    switch (input.result) {
-      case 'reviewed': { return { action: 'skip', reason: 'reviewed' } }
-      case 'failed': { return write('failed', 'retry') }
-      case 'limit': { return write('limit', 'limit') }
-      case 'setup-missing': { return write('setup-missing', 'setup-detail') }
-    }
-  }
   // PR のブランチで雛形を変えた run は、Claude の App がトークンを出さず、action がレビューを飛ばして step を成功で終える
   if (input.reviewOutcome === 'success' && input.reviewConclusion === '') return { action: 'skip', reason: 'workflow-mismatch' }
   switch (input.jobStatus) {
     case 'success': { return { action: 'skip', reason: 'job-succeeded' } }
-    // 時間の上限と、人が run を取り消したときは同じ cancelled で、見分けない（research の R9）
+    // 時間の上限と、人が run を取り消したときは同じ cancelled で、見分けない
     case 'cancelled': { return write('limit', 'limit') }
     case 'failure': { return decideFailure(input) }
   }
@@ -183,7 +171,7 @@ export function hasStoppedMarker(comments: readonly Readonly<IssueCommentReading
   return comments.some(comment => comment.userType === 'Bot' && comment.body.includes(marker))
 }
 
-// テンプレートのプレースホルダ。cli/templates/comment/review-stopped.md の本文と同じ文字列
+// テンプレートのプレースホルダ。actions/src/templates/review-stopped.md の本文と同じ文字列
 export const REVIEW_STOPPED_PLACEHOLDERS: Readonly<Record<'summary' | 'result' | 'location' | 'next', string>> = {
   summary: '<止まった理由を1行で>',
   result: '<結果>',
@@ -214,17 +202,13 @@ function code(text: string): string {
   return `\`${text.replaceAll(/\s+/gu, ' ').replaceAll('`', '\'')}\``
 }
 
-function nextLine(next: NextStep, triggerPhrase: string, detail: string | undefined): string {
+function nextLine(next: NextStep, triggerPhrase: string): string {
   const retry = `PR に ${code(triggerPhrase)} とコメントして起動し直す`
   switch (next) {
     case 'retry': { return `実行の記録で原因を確かめてから、${retry}` }
     case 'auth': { return `モデルの認証に失敗した。${code('claude setup-token')} でトークンを作り直し、secret ${code('CLAUDE_CODE_OAUTH_TOKEN')} に登録し直す。その後、${retry}` }
     case 'app-token': { return `リポに Claude の GitHub App を入れてから、${retry}` }
     case 'limit': { return `変数 ${code('PECOT_REVIEW_MAX_TURNS')}・${code('PECOT_REVIEW_TIMEOUT_MINUTES')} で上限を上げる。その後、PR に ${code(triggerPhrase)} とコメントして起動し直す` }
-    case 'setup-detail': {
-      const missing = detail === undefined || detail.trim() === '' ? '' : `足りない設定は ${code(detail.trim())} だ。`
-      return `${missing}設定を整えてから、${retry}`
-    }
   }
 }
 
@@ -233,7 +217,6 @@ export interface ReviewStoppedValues {
   readonly next: NextStep
   readonly location: StopLocation
   readonly triggerPhrase: string
-  readonly detail?: string
   readonly run?: RunIdentity
 }
 
@@ -246,7 +229,7 @@ export function renderReviewStopped(templateBody: string, values: Readonly<Revie
     .replace(REVIEW_STOPPED_PLACEHOLDERS.summary, () => SUMMARIES[values.result])
     .replace(REVIEW_STOPPED_PLACEHOLDERS.result, () => RESULT_LINES[values.result])
     .replace(REVIEW_STOPPED_PLACEHOLDERS.location, () => LOCATION_LINES[values.location])
-    .replace(REVIEW_STOPPED_PLACEHOLDERS.next, () => nextLine(values.next, values.triggerPhrase, values.detail))
+    .replace(REVIEW_STOPPED_PLACEHOLDERS.next, () => nextLine(values.next, values.triggerPhrase))
     .trim()
   return values.run === undefined ? `${filled}\n` : `${filled}\n\n${stoppedMarker(values.run)}\n`
 }

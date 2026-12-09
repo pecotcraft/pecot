@@ -1,3 +1,54 @@
+## 0.2.14 (2026-11-29)
+
+### 🩹 Fixes
+
+- workflow-core のテストに名前の付いた **Allure の step** を書き、 ([#910](https://github.com/pecotcraft/pecot/pull/910), [#834](https://github.com/pecotcraft/pecot/issues/834))
+  step の無いテストを `test-unit` で止めるようにした。プラグインの動作は変わらない。
+
+### ❤️ Thank You
+
+- Kohei Hayakawa @kouhei0831
+
+## 0.2.13 (2026-11-27)
+
+### 🩹 Fixes
+
+- pecot-workflow の `bin/` だけが使っていた `runtime-lock.yaml`・`runtime-workspace.yaml` を消した。 ([#862](https://github.com/pecotcraft/pecot/pull/862), [#794](https://github.com/pecotcraft/pecot/issues/794))
+- 開発用のテストの **Allure の結果** に、重大度（severity）を付けた。プラグインとライブラリの動作は変わらない。 ([#869](https://github.com/pecotcraft/pecot/pull/869), [#812](https://github.com/pecotcraft/pecot/issues/812))
+- 開発用のテストの **Allure の結果** に、テストの層（unit・integration・e2e）を付けた。プラグインとライブラリの動作は変わらない。 ([#870](https://github.com/pecotcraft/pecot/pull/870), [#813](https://github.com/pecotcraft/pecot/issues/813))
+- 文章の規則の確認が、bats のテストのファイル（`*.bats`）の文字列とコメントも読むようにした。 ([#881](https://github.com/pecotcraft/pecot/pull/881), [#844](https://github.com/pecotcraft/pecot/issues/844))
+- 依存パッケージを 2 件更新。 ([#856](https://github.com/pecotcraft/pecot/pull/856), [#854](https://github.com/pecotcraft/pecot/issues/854))
+  `@textlint-ja/textlint-rule-preset-ai-writing` を 1.7.0 から 1.7.2 に更新。
+  `textlint-rule-preset-ja-technical-writing` を 12.0.2 から 12.1.0 に更新。
+
+### ❤️ Thank You
+
+- Kohei Hayakawa @kouhei0831
+
+## 0.2.12 (2026-11-27)
+
+### 🩹 Fixes
+
+- 開発用のテストの **Allure の結果** に、機能の階層（epic・feature・story）を付けた。プラグインとライブラリの動作は変わらない。 ([#848](https://github.com/pecotcraft/pecot/pull/848), [#811](https://github.com/pecotcraft/pecot/issues/811))
+- 配布する依存の解決を、root の lock の今の版（typescript-eslint 8.72.2 など）にそろえた。 ([#845](https://github.com/pecotcraft/pecot/pull/845), [#792](https://github.com/pecotcraft/pecot/issues/792))
+
+### ❤️ Thank You
+
+- Kohei Hayakawa @kouhei0831
+
+## 0.2.11 (2026-11-27)
+
+### 🩹 Fixes
+
+- runtime-lock.yaml から、使われなくなった @typescript-eslint の古い版を外した。動作は変わらない。 ([#828](https://github.com/pecotcraft/pecot/pull/828), [#809](https://github.com/pecotcraft/pecot/issues/809))
+- テストに **名前の付いた Allure の step** を書き、step の無いテストがあるとテストのレーンが止まるようにした。ライブラリの動作は変わらない。 ([#833](https://github.com/pecotcraft/pecot/pull/833), [#814](https://github.com/pecotcraft/pecot/issues/814))
+- 開発用のテストが、テストレポートに **何を確認したかの説明** を残す。プラグインの動作は変わらない。 ([#842](https://github.com/pecotcraft/pecot/pull/842), [#815](https://github.com/pecotcraft/pecot/issues/815))
+- 開発用のテストが、判定で使った **CLI・MCP・hook の出力** を Allure の添付として残す。プラグインの動作は変わらない。 ([#831](https://github.com/pecotcraft/pecot/pull/831), [#816](https://github.com/pecotcraft/pecot/issues/816))
+
+### ❤️ Thank You
+
+- Kohei Hayakawa @kouhei0831
+
 ## 0.2.10 (2026-11-26)
 
 ### 🩹 Fixes

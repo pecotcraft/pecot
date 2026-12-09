@@ -7,6 +7,7 @@
       "!{projectRoot}/**/*.md",
       "!{projectRoot}/**/tests/**/*",
       "!{projectRoot}/**/*.test.*",
+      "!{projectRoot}/test-layers.txt",
       "!{projectRoot}/dist/**/*",
       "!{projectRoot}/build/**/*"
     ],
@@ -70,10 +71,13 @@
       "sharedGlobals",
       "{projectRoot}/project.json",
       "{projectRoot}/tests/conftest.py",
+      "{projectRoot}/test-layers.txt",
       "{projectRoot}/tests/attach.py",
+      "{projectRoot}/tests/lane_targets.py",
       "{projectRoot}/tests/run.sh",
       "{projectRoot}/scripts/test_report/step-gate.mjs",
       "{projectRoot}/scripts/test_report/step-gate.sh",
+      "{projectRoot}/scripts/test_report/pytest/scenario.py",
       "{projectRoot}/scripts/run-pnpm.sh",
       "{projectRoot}/lib/**/*"
     ],
@@ -81,9 +85,11 @@
       {"runtime": "node -p \"require('nx/package.json').version\""},
       "{workspaceRoot}/.nxignore",
       "{workspaceRoot}/.gitignore",
+      "{workspaceRoot}/actions/.gitignore",
       "{workspaceRoot}/libs/interface-spec/.gitignore",
       "{workspaceRoot}/libs/text-rules/.gitignore",
       "{workspaceRoot}/libs/workflow-core/.gitignore",
+      "{workspaceRoot}/plugins/pecot-coordinator/.gitignore",
       "{workspaceRoot}/plugins/pecot-tools/.gitignore",
       "{workspaceRoot}/plugins/pecot-visual/.gitignore",
       "{workspaceRoot}/plugins/pecot-visual/assets/slidev/.gitignore",
@@ -93,6 +99,8 @@
       "{workspaceRoot}/pnpm-workspace.yaml",
       "{workspaceRoot}/plugins/**/project.json",
       "{workspaceRoot}/libs/**/project.json",
+      "{workspaceRoot}/actions/project.json",
+      "{workspaceRoot}/actions/package.json",
       "{workspaceRoot}/.nx/nx-release/project.json",
       "{workspaceRoot}/libs/*/package.json",
       "{workspaceRoot}/plugins/*/package.json",
@@ -116,10 +124,8 @@
     ],
     "pecotPluginNodeInputs": [
       "{workspaceRoot}/plugins/pecot-workflow/**/package.json",
-      "{workspaceRoot}/plugins/pecot-workflow/runtime-lock.yaml",
-      "{workspaceRoot}/plugins/pecot-workflow/runtime-workspace.yaml",
       "{workspaceRoot}/plugins/pecot-workflow/.gitignore",
-      "{workspaceRoot}/plugins/pecot-workflow/bin/_lib.sh",
+      "{workspaceRoot}/plugins/pecot-workflow/scripts/ci/pnpm-lib.sh",
       "{workspaceRoot}/plugins/pecot-workflow/scripts/ci/install.sh",
       "{workspaceRoot}/plugins/pecot-workflow/scripts/ci/check-pm-scripts.sh",
       "{workspaceRoot}/plugins/pecot-visual/scripts/ci/pm-guard-lib.sh"
@@ -135,7 +141,6 @@
       "{workspaceRoot}/plugins/pecot-visual/scripts/ci/run-tests.sh",
       "{workspaceRoot}/plugins/pecot-visual/scripts/ci/check-pm-guard.sh",
       "{workspaceRoot}/plugins/pecot-visual/scripts/ci/pm-guard-lib.sh",
-      "{workspaceRoot}/plugins/pecot-visual/scripts/ci/parallel-lib.sh",
       "{workspaceRoot}/plugins/pecot-visual/scripts/ci/dev-install-lib.sh",
       "{workspaceRoot}/package.json",
       "{workspaceRoot}/.npmrc"
@@ -256,6 +261,22 @@
           "createRelease": "github"
         }
       },
+      "pecot-coordinator": {
+        "projects": ["pecot-coordinator"],
+        "projectsRelationship": "fixed",
+        "releaseTag": {
+          "pattern": "pecot-coordinator-v{version}"
+        },
+        "version": {
+          "specifierSource": "version-plans",
+          "updateDependents": "never",
+          "currentVersionResolver": "disk"
+        },
+        "changelog": {
+          "file": "plugins/pecot-coordinator/CHANGELOG.md",
+          "createRelease": "github"
+        }
+      },
       "text-rules": {
         "projects": ["text-rules"],
         "projectsRelationship": "fixed",
@@ -287,6 +308,24 @@
           "file": "libs/workflow-core/CHANGELOG.md",
           "createRelease": "github"
         }
+      },
+      "pecot-actions": {
+        "projects": [
+          "pecot-actions"
+        ],
+        "projectsRelationship": "fixed",
+        "releaseTag": {
+          "pattern": "pecot-actions/v{version}"
+        },
+        "version": {
+          "specifierSource": "version-plans",
+          "updateDependents": "always",
+          "currentVersionResolver": "disk"
+        },
+        "changelog": {
+          "file": "actions/CHANGELOG.md",
+          "createRelease": "github"
+        }
       }
     },
     "version": {
@@ -299,17 +338,22 @@
         "CONTRIBUTING.md",
         "tests/",
         "conftest.py",
+        "test-layers.txt",
         "vitest.config.ts",
         "vitest.e2e.config.ts",
         ".gitignore",
         "plugins/*/scripts/ci/**",
         "plugins/*/scripts/sandbox/**",
         "plugins/*/interface/**",
+        "actions/interface/**",
+        "actions/scripts/export-interface.ts",
+        "actions/eslint.config.js",
         "plugins/*/cli*/scripts/export-interface.ts",
         "!plugins/pecot-visual/scripts/ci/dev-install-lib.sh",
         "plugins/pecot-visual/scripts/pptx-compare/",
         "plugins/pecot-visual/scripts/page-compare/",
         "plugins/*/cli/eslint.config.js",
+        "plugins/pecot-coordinator/eslint.config.js",
         "libs/text-rules/eslint.config.js",
         "libs/workflow-core/eslint.config.js",
         "plugins/pecot-visual/assets/slidev/tsconfig.test.json"

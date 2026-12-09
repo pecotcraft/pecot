@@ -1,3 +1,76 @@
+## 4.0.3 (2026-11-29)
+
+### 🩹 Fixes
+
+- 書き込む MCP ツールが、定義書どおりに `destructiveHint` と `idempotentHint` を明示するようにした。 ([#920](https://github.com/pecotcraft/pecot/pull/920), [#806](https://github.com/pecotcraft/pecot/issues/806))
+  読むだけのツールは `readOnlyHint: true` だけを返す。ツールの動きは変わらない。
+
+- pecot-visual の CLI のテストに名前の付いた **Allure の step** を書き、 ([#936](https://github.com/pecotcraft/pecot/pull/936), [#837](https://github.com/pecotcraft/pecot/issues/837))
+  step の無いテストを `test-cli` で止めるようにした。プラグインの動作は変わらない。
+
+- Slidev のスキルの補助スクリプトのテストに名前の付いた **Allure の step** を書き、 ([#932](https://github.com/pecotcraft/pecot/pull/932), [#839](https://github.com/pecotcraft/pecot/issues/839))
+  step の無いテストを `test-slidev` で止めるようにした。プラグインの動作は変わらない。
+
+- 開発用の、自分自身と比べていた `node-runtime.ts` の一致のテストを外した。 ([#903](https://github.com/pecotcraft/pecot/pull/903), [#843](https://github.com/pecotcraft/pecot/issues/843))
+  コメントを縮め、一致を確かめる場所を書いた。プラグインの動作は変わらない。
+
+- 開発用の hooks のテストを bats で書き、**Allure の結果** に説明を付けた。プラグインの動作は変わらない。 ([#896](https://github.com/pecotcraft/pecot/pull/896), [#873](https://github.com/pecotcraft/pecot/issues/873))
+- スキルの文書と開発用スクリプトの確認（`test-skills`）を bats で書き、**Allure の結果** に説明を付けた。プラグインの動作は変わらない。 ([#895](https://github.com/pecotcraft/pecot/pull/895), [#874](https://github.com/pecotcraft/pecot/issues/874))
+- 開発用の、MCP 単体配布のリリースのテストを bats で書き、**Allure の結果** に説明を付けた。プラグインの動作は変わらない。 ([#898](https://github.com/pecotcraft/pecot/pull/898), [#875](https://github.com/pecotcraft/pecot/issues/875))
+- 開発用の、bash のテストを bats だけで動かすようにし、`bt_*` の確かめの仕組みを外した。プラグインの動作は変わらない。 ([#919](https://github.com/pecotcraft/pecot/pull/919), [#878](https://github.com/pecotcraft/pecot/issues/878))
+
+### ❤️ Thank You
+
+- Kohei Hayakawa @kouhei0831
+
+## 4.0.2 (2026-11-27)
+
+### 🩹 Fixes
+
+- 開発用のテストの **Allure の結果** に、重大度（severity）を付けた。プラグインとライブラリの動作は変わらない。 ([#869](https://github.com/pecotcraft/pecot/pull/869), [#812](https://github.com/pecotcraft/pecot/issues/812))
+- 開発用のテストの **Allure の結果** に、テストの層（unit・integration・e2e）を付けた。プラグインとライブラリの動作は変わらない。 ([#870](https://github.com/pecotcraft/pecot/pull/870), [#813](https://github.com/pecotcraft/pecot/issues/813))
+- 開発用の bash のテストの一部を bats で書き、**Allure の結果** に説明を付けた。プラグインの動作は変わらない。 ([#881](https://github.com/pecotcraft/pecot/pull/881), [#844](https://github.com/pecotcraft/pecot/issues/844))
+- 依存パッケージを 3 件更新。 ([#856](https://github.com/pecotcraft/pecot/pull/856), [#854](https://github.com/pecotcraft/pecot/issues/854))
+  `xpath` を 0.0.36 から 0.1.0 に更新。
+  `@vueuse/core` を 15.0.0 から 15.1.0 に更新、ほか 1 件。
+
+### ❤️ Thank You
+
+- Kohei Hayakawa @kouhei0831
+
+## 4.0.1 (2026-11-27)
+
+### 🩹 Fixes
+
+- 開発用のテストの **Allure の結果** に、機能の階層（epic・feature・story）を付けた。プラグインとライブラリの動作は変わらない。 ([#848](https://github.com/pecotcraft/pecot/pull/848), [#811](https://github.com/pecotcraft/pecot/issues/811))
+
+### ❤️ Thank You
+
+- Kohei Hayakawa @kouhei0831
+
+# 4.0.0 (2026-11-27)
+
+### 🩹 Fixes
+
+- ツールの output が MCP の結果の共通の項目（`kind`・`detail`・`log`・`warnings`）と同じ名前を持つと、ツールの定義で止める。プラグインの動作は変わらない。 ([#775](https://github.com/pecotcraft/pecot/pull/775), [#747](https://github.com/pecotcraft/pecot/issues/747))
+- `bin/_lib.sh` の逐語一致の確かめから、`bin/` の無くなった pecot-tools を外した。動作は変わらない。 ([#827](https://github.com/pecotcraft/pecot/pull/827), [#796](https://github.com/pecotcraft/pecot/issues/796))
+- Slidev の lint のテストを vitest に移し、使わなくなった c8 を devDependencies から外した。 ([#828](https://github.com/pecotcraft/pecot/pull/828), [#809](https://github.com/pecotcraft/pecot/issues/809))
+  runtime-lock.yaml から、使われなくなった @typescript-eslint の古い版を外した。動作は変わらない。
+
+- 開発用の bash のテストが、確かめ 1 つずつ **Allure の結果** を残すようにした。プラグインの動作は変わらない。 ([#829](https://github.com/pecotcraft/pecot/pull/829), [#810](https://github.com/pecotcraft/pecot/issues/810))
+- 開発用のテストが、テストレポートに **何を確認したかの説明** を残す。プラグインの動作は変わらない。 ([#842](https://github.com/pecotcraft/pecot/pull/842), [#815](https://github.com/pecotcraft/pecot/issues/815))
+- 開発用のテストが、判定で使った **CLI・MCP・hook の出力** を Allure の添付として残す。プラグインの動作は変わらない。 ([#831](https://github.com/pecotcraft/pecot/pull/831), [#816](https://github.com/pecotcraft/pecot/issues/816))
+
+### ⚠️  Breaking Changes
+
+- `bin/` と CLI（`pecotv`）をなくし、MCP のサーバは npm の版を npx で起動する。 ([#841](https://github.com/pecotcraft/pecot/pull/841), [#795](https://github.com/pecotcraft/pecot/issues/795))
+  編集の後の確認は MCP のツールを呼ぶフックに替え、GitHub Copilot CLI では動かなくなった。
+  データ置き場に残る前の版の `runtime/` は消してかまわない。
+
+### ❤️ Thank You
+
+- Kohei Hayakawa @kouhei0831
+
 ## 3.1.0 (2026-11-26)
 
 ### 🚀 Features

@@ -1,22 +1,30 @@
 敬語を使ってください。
 
+日本語の文書（設計書・手順書・README・コミットメッセージ・Issue と PR の本文とコメント・SKILL.md）を作成する前に、`japanese-writing` スキルを読んでください。
+
 ## リポジトリ構成
 
 Claude Code / GitHub Copilot CLI 向けプラグインの monorepo（nx workspace）。1 ディレクトリ = 1 nx project。
 
 | ディレクトリ | 役割 | nx project | test レーン（target） |
 |---|---|---|---|
-| `plugins/pecot-workflow` | Issue/PR/リリース運用のワークフロー管理 | `pecot-workflow` | `test-cli` / `test-bootstrap` / `test-hooks` / `test-skills` / `test-release` |
+| `plugins/pecot-workflow` | Issue/PR/リリース運用のワークフロー管理 | `pecot-workflow` | `test-cli` / `test-hooks` / `test-skills` / `test-release` |
 | `plugins/pecot-visual` | ビジュアル系スキル（Slidev / draw.io） | `pecot-visual` | `test-cli` / `test-slidev` / `test-hooks` / `test-compare` / `test-release` / `test-skills` |
 | `plugins/pecot-tools` | 許可リストで限定した awscli コマンドの MCP サーバ | `pecot-tools` | `test-cli` / `test-release` |
+| `plugins/pecot-coordinator` | claude.ai のプロジェクトの coordinator が Issue を割り振るスキル | `pecot-coordinator` | `test-skills` |
 | `libs/text-rules` | テキスト規則ライブラリ（pecot-visual への同梱と root フックが使う） | `text-rules` | `test-unit` |
+| `libs/ja-writing` | japanese-writing スキルの規則の textlint のプリセット。リポのルートの `.textlintrc.json` が有効にする。配布しない | `ja-writing` | `test-unit` |
 | `libs/workflow-core` | pecot-workflow と Actions の処理が共有するコード（pecot-workflow への同梱が使う） | `workflow-core` | `test-unit` |
+| `actions` | 利用者のリポのワークフローが `uses:` で呼ぶ GitHub Actions の action と、ワークフローの雛形。AI と無関係に動く | `pecot-actions` | `test-unit` |
 | `libs/interface-spec` | インタフェース定義書の形式と検証。配布しない | `interface-spec` | `test-unit` / `test-site` |
+| `libs/scenario-runs` | CUJ のテストと eval の実行の記録・一覧・再実行の選択（`scenario-runs` コマンド）と、CUJ のテストの共通のステップ定義。配布しない | `scenario-runs` | `test-unit` |
 | `.githooks` | root 共通の hook とそのテスト | `githooks` | `test-nx-cache` / `test-nx-affected` / `test-ci` / `test-checks` |
+| `.nx/nx-release` | nx release で project ごとに版を更新する処理（`VersionActions`）と、dependabot の PR の commit から version plan を生成する処理。配布しない | `nx-release` | `test-unit` |
 
 - `test` target は全量実行（`nx run-many -t test`）の起点で、入力を持たない。`nx affected -t test` は 0 件で成功するので、チェックはレーン名を列挙して `nx affected` で要求する
-- lint は pecot-visual・pecot-workflow が `lint-*` のレーン、interface-spec が `lint`・`lint-defs`、ほかは `lint` 1 つ
-- `interface-spec` の `docs` は、定義書の HTML を作る target で、ci でも `nx affected` でも動かない。公開サイトを作る `pages-build.yml` だけが動かす。手順は `libs/interface-spec/README.md`
+- lint は pecot-visual・pecot-workflow・nx-release が `lint-*` のレーンに分かれる。interface-spec は `lint`・`lint-defs`、ほかは `lint` 1 つ
+  - actions は `lint` に加えて `lint-dist` を持つ。commit した `actions/<処理>/dist` が、build し直したものと同じかを確かめる
+- `interface-spec` の `docs` は、定義書の HTML を作る target で、ci でも `nx affected` でも動かない。公開サイトを作る `pages-build.yml` だけが動かす
 
 ## プラグイン製品としての前提
 
@@ -34,29 +42,29 @@ Claude Code / GitHub Copilot CLI 向けプラグインの monorepo（nx workspac
 
 ## テスト・lint
 
-- 検証は PR ごとの CI（`ci.yml`）が担う。必須チェックは `ci-result` と `version-plan`
+- 検証は PR ごとの CI（`ci.yml`）が担う。必須チェックは `ci-result`・`version-plan` と、`codeql.yml` の言語ごとの `analyze (<言語>)`
 - 手元では、変更箇所に絞ったテストと CI の失敗の再現だけを動かす。push 前にレーンの全量を動かさない
-  - 絞り方は、vitest・pytest はファイル・ケース、`*.test.sh` は 1 本
+  - 絞り方は、vitest・pytest はファイル・ケース、bats は 1 ファイル
 - CI の失敗の再現は ci-repro スキルに従う
 - 検証用のリポは `pecotcraft/pecot-sandbox`、ボードは `pecot sandbox`
   - 外へ書き込む CUJ は、検証用を流す先にする。このリポを流す先にしない
-  - 検証用へ書き込む前に、PR を 1 本作るだけのときも、`plugins/pecot-workflow/CONTRIBUTING.md` の「3. 試験環境」を読む
-- 手元の検証は pre-commit（lint は `nx-affected-lint`）と commit-msg が行う。仕組みと手で打つコマンドは `.githooks/README.md`
+  - 検証用へ書き込むときは、PR を 1 本作るだけのときも、`sandbox-check` スキルに従う
+- 手元の検証は pre-commit（lint は `nx-affected-lint`）と commit-msg が行う。hook の一覧は `.pre-commit-config.yaml`
 
 ## 作業ファイルの置き場所
 
 - CUJ の evidence は、PR の Verified とコメントに中身を載せる。手元のパスを evidence として示さない。残し方は `plugins/pecot-workflow/skills/w-help/references/cuj-run.md` の「evidence の残し方」
 - 一時ファイル・スクラッチは `.pecot/work/<Issue番号>/` に置く。直下のディレクトリ名は Issue 番号の数字だけ。Issue の無い作業は先に起票する
 - `/tmp/` 直下は使わない（ユーザーの指定と、`find /tmp` などの調査は除く）。`.pecot/tmp/` は CLI / hooks 専用。ただし、`pecot-template://` の resource を写す作業ファイルは `.pecot/tmp/output/` に置く
-- wtN の `.pecot/work` は base へのシンボリックリンク。base の絶対パスを `.claude/settings.json` の `additionalDirectories` に置いている
 - Claude Code が作る worktree（`.claude/worktrees/<name>`）の `.pecot/work` は、worktree と一緒に消える。消えるのはスクラッチだけで、evidence は PR にある
 
 ## リリース
 
-- `main` の trunk-based。`gh workflow run release.yml --ref main` で dry-run を起動して案を見てから、`-f dry-run=false -f sha=<SHA>` で本番を起動する。手元で `nx release` を打たない
-- 手順とやり直しは w-release スキル
+- `main` の trunk-based。dry-run は、公式の MCP の `actions_run_trigger` で `release.yml` を起動する。案を確かめてから、dry-run の run の `head_sha` を `sha` に指定して本番を起動する。手元で `nx release` を打たない
+- 手順とやり直しは `.claude/rules/release.md`
 
 ## 環境の既知事項
 
 - `base/pecot` だけに `.pnpm-store/`（約 1.6 GB）ができるのは正常（bind mount で filesystem が分かれるため。gitignore 済み）
 - 起動されたディレクトリの外の worktree を操作しない。base で起動されたら base でブランチ作業し、終わったら main に戻す
+- リポで共有する開発環境の設定は、`settings.local.json`・`~/.claude` などのローカルの設定に頼らず、リポで管理するファイルに書く。`CLAUDE.local.md` は、開発者の端末の事情だけに使う

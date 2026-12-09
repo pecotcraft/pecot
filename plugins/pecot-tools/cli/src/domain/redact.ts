@@ -1,4 +1,4 @@
-// 応答へ載せる前の秘匿化（FR-005 / SC-006 / research R10）。
+// 応答へ載せる前の秘匿化。
 //
 // awscli の通常出力に秘密は含まれないが、想定外のエラーや --debug 相当の出力で
 // 資格情報が混入する事態を、応答側の最終段で塞ぐ。
@@ -9,7 +9,7 @@
 const REDACTED = '[redacted]'
 
 /**
-アクセスキー ID。R10 の `(AKIA|ASIA)[0-9A-Z]{16}` と同値（`A[KS]IA` は `AKIA|ASIA`）。
+アクセスキー ID（`(AKIA|ASIA)[0-9A-Z]{16}`。`A[KS]IA` は `AKIA|ASIA`）。
 */
 const ACCESS_KEY_ID = /A[KS]IA[\dA-Z]{16}/g
 

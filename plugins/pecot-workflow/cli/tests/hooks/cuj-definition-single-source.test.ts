@@ -5,6 +5,8 @@ import path from 'node:path'
 
 import { describe, expect, it } from 'vitest'
 
+import { explains } from '../_helpers/explains.js'
+import { stepSync } from '../_helpers/step.js'
 import { projectRoot } from './_helpers/paths.js'
 
 const SOURCES: readonly string[] = [
@@ -24,20 +26,29 @@ function extractDefinition(file: string): string {
 }
 
 describe('CUJ の定義段落', () => {
-  it('配布物の 3 箇所で一致する', () => {
-    const definitions = new Map<string, string>()
-    for (const relative of SOURCES) {
-      const file = path.join(projectRoot, relative)
-      expect(existsSync(file), `定義の複製先が移動している: ${relative}`).toBe(true)
-      definitions.set(relative, extractDefinition(file))
-    }
-    const joined = [...definitions].map(([relative, text]) => `--- ${relative} ---\n${text}`).join('\n')
-    expect(new Set(definitions.values()).size, `CUJ 定義段落が 3 箇所で一致していない:\n${joined}`).toBe(1)
+  it('配布物の 3 箇所で一致する', async () => {
+    await explains('CUJ の定義段落のテストです。plan のテンプレート・CUJ の流し方の参照・`w-plan-reviewer.md` の 3 箇所で、`CUJ = ` で始まる定義段落が差異なく一致することを確認します。')
+    const definitions = stepSync('3 箇所の定義段落を読む', () => {
+      const found = new Map<string, string>()
+      for (const relative of SOURCES) {
+        const file = path.join(projectRoot, relative)
+        expect(existsSync(file), `定義の複製先が移動している: ${relative}`).toBe(true)
+        found.set(relative, extractDefinition(file))
+      }
+      return found
+    })
+    stepSync('3 箇所が一致することを確かめる', () => {
+      const joined = [...definitions].map(([relative, text]) => `--- ${relative} ---\n${text}`).join('\n')
+      expect(new Set(definitions.values()).size, `CUJ 定義段落が 3 箇所で一致していない:\n${joined}`).toBe(1)
+    })
   })
 
-  it.each(SOURCES)('%s の定義段落は、「流す先」の決まりを含む', (relative) => {
-    const definition = extractDefinition(path.join(projectRoot, relative))
-    expect(definition).toContain('CUJ ごとに「流す先」を書く。')
-    expect(definition).toContain('外へ書き込むとは、')
+  it.each(SOURCES)('%s の定義段落は、「流す先」の決まりを含む', async (relative) => {
+    await explains(`CUJ の定義段落のテストです。\`${relative}\` の定義段落が、「流す先」の決まりと、外へ書き込むことの定義を含むことを確認します。`)
+    const definition = stepSync('定義段落を読む', () => extractDefinition(path.join(projectRoot, relative)))
+    stepSync('「流す先」の決まりを含むことを確かめる', () => {
+      expect(definition).toContain('CUJ ごとに「流す先」を書く。')
+      expect(definition).toContain('外へ書き込むとは、')
+    })
   })
 })

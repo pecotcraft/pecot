@@ -1,0 +1,105 @@
+{
+  "$schema": "../../node_modules/nx/schemas/project-schema.json",
+  "name": "pecot-coordinator",
+  "projectType": "library",
+  "tags": ["type:plugin", "scope:p-c"],
+  "targets": {
+    "install": {
+      "executor": "nx:noop",
+      "cache": false,
+      "dependsOn": [{ "projects": ["pecot"], "target": "install" }],
+      "metadata": {
+        "description": "依存の導入は、root の project の install（pnpm install --frozen-lockfile）が行う。このターゲットは何もせず、root の install の後に動く順序だけを lint / test-skills に与える。"
+      }
+    },
+    "lint": {
+      "executor": "nx:run-commands",
+      "inputs": [
+        "default",
+        "runtime",
+        "env",
+        "{workspaceRoot}/libs/interface-spec/src/eslint/describe-title.ts",
+        "{workspaceRoot}/libs/interface-spec/src/eslint/table-key.ts",
+        "{workspaceRoot}/libs/interface-spec/src/eslint/test-description.ts",
+        "{workspaceRoot}/libs/interface-spec/src/eslint/scenario-steps.ts",
+        "{workspaceRoot}/libs/interface-spec/src/vitest/unique-titles.ts",
+        "{workspaceRoot}/libs/interface-spec/src/vitest/allure-reporter.ts",
+        "{workspaceRoot}/libs/interface-spec/src/vitest/report-labels.ts",
+        "{workspaceRoot}/libs/interface-spec/src/vitest/explains.ts",
+        "{workspaceRoot}/libs/interface-spec/src/vitest/step.ts"
+      ],
+      "dependsOn": ["install"],
+      "metadata": {
+        "description": "tests の型チェック（typescript7 の tsc --noEmit）と eslint（警告も失敗）。"
+      },
+      "options": {
+        "command": "node scripts/tsc.mjs --noEmit && eslint --max-warnings=0 .",
+        "cwd": "plugins/pecot-coordinator"
+      }
+    },
+    "test": {
+      "executor": "nx:noop",
+      "cache": false,
+      "dependsOn": ["test-skills"],
+      "metadata": {
+        "description": "CI と manual の stage の nx-affected-tests が起動するターゲット。ほかのプラグインの project と同じく、レーン（test-*）を dependsOn で束ねる。"
+      }
+    },
+    "test-cuj": {
+      "executor": "nx:run-commands",
+      "cache": false,
+      "dependsOn": ["install"],
+      "metadata": {
+        "description": "CUJ のテストを Cucumber.js で実行し、記録を tests の cuj/runs/ に書く。再実行の選択で選んだものだけを実行し、--all で全件を実行する。モデルの出力は同じ入力でも変わるので、キャッシュしない。CI と test の全量実行では動かさない。"
+      },
+      "options": {
+        "command": "node libs/scenario-runs/bin/test-cuj.mjs --project pecot-coordinator"
+      }
+    },
+    "test-skills": {
+      "executor": "nx:run-commands",
+      "inputs": [
+        "{workspaceRoot}/libs/interface-spec/src/vitest/unique-titles.ts",
+        "{workspaceRoot}/libs/interface-spec/src/vitest/allure-reporter.ts",
+        "{workspaceRoot}/libs/interface-spec/src/vitest/report-labels.ts",
+        "{workspaceRoot}/libs/interface-spec/src/vitest/explains.ts",
+        "{workspaceRoot}/libs/interface-spec/src/vitest/step.ts",
+        "{workspaceRoot}/.githooks/scripts/test_report/step-gate.mjs",
+        "{workspaceRoot}/.githooks/scripts/test_report/step-gate.sh",
+        "{workspaceRoot}/.githooks/scripts/run-pnpm.sh",
+        "default",
+        "runtime",
+        "env"
+      ],
+      "outputs": ["{projectRoot}/test-results/test-skills/allure-results"],
+      "dependsOn": ["install"],
+      "metadata": {
+        "description": "スキルの frontmatter と本文の相対リンク、本文に固有の名前が無いこと、プラグインの直下に置いたものとマニフェストを、静的に確かめる。"
+      },
+      "options": {
+        "command": "rm -rf test-results/test-skills/allure-results && vitest run && bash ../../.githooks/scripts/test_report/step-gate.sh test-results/test-skills/allure-results",
+        "cwd": "plugins/pecot-coordinator"
+      }
+    },
+    "nx-release-publish": {
+      "executor": "nx:run-commands",
+      "metadata": {
+        "description": "nx release の publish phase は全 group の project を回り、このターゲットを持たない project があると throw する。マーケットプレイスがリポから配るので、publish 時にすることは無い。"
+      },
+      "options": {
+        "//forwardAllArgs-reason": "既定 true だと --dryRun=true が echo の出力に入る。",
+        "forwardAllArgs": false,
+        "command": "echo 'pecot-coordinator: マーケットプレイスがリポから配るため publish は不要'"
+      }
+    }
+  },
+  "release": {
+    "version": {
+      "versionActions": "./.nx/nx-release/src/version-actions.js",
+      "manifestRootsToUpdate": [
+        { "path": "{projectRoot}/.claude-plugin" },
+        { "path": "{projectRoot}" }
+      ]
+    }
+  }
+}

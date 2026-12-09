@@ -1,4 +1,4 @@
-// `pecot mcp` の実装。cli.ts が dynamic import で読む。stdout は JSON-RPC 専用にし、stdin が閉じたら接続を閉じる。
+// `main.ts` が読むサーバの本体。stdout は JSON-RPC 専用にし、stdin が閉じたら接続を閉じる。
 // pecot-tools の serve.ts と骨格が同じ。終了のときは、待っている子プロセス（runProcess）を止める。
 /* eslint-disable @typescript-eslint/prefer-readonly-parameter-types -- 引数は Node の stream。mutable な型でしか公開されていない */
 import { Writable } from 'node:stream'
@@ -9,9 +9,10 @@ import { StdioServerTransport, serveStdio } from '@modelcontextprotocol/server/s
 import type { StdioServerHandle } from '@modelcontextprotocol/server/stdio'
 
 import { setChildStdin } from '@pecot/workflow-core/infra/child-stdin.js'
+import { gitToplevel } from '@pecot/workflow-core/infra/git.js'
 import { killRunningProcesses } from '@pecot/workflow-core/infra/process-run.js'
 import { createOutput } from '@pecot/workflow-core/commands-shared/output.js'
-import { UNDETERMINED_PREFIX, resolveSessionDirectory, unusableReason } from './session-directory.js'
+import { UNDETERMINED_PREFIX, repositoryCandidates, resolveSessionDirectory, unusableReason } from './session-directory.js'
 import { createMcpServer } from './server.js'
 import type { McpServerOptions } from './server.js'
 
@@ -105,7 +106,7 @@ export interface McpServeDependencies {
   readonly onShutdown: readonly (() => void)[]
   readonly signals: ProcessSignals
   /**
-  options.unavailableReason があるとき、サーバはどのツールの呼び出しにもその理由を返す（対象のリポを決められなかったとき）
+  options.unavailableReason か sessionDirectoryOutsideGit があるとき、サーバは directory の無い呼び出しに理由を返す
   */
   readonly createServer: (options: Readonly<McpServerOptions>) => McpServer
   readonly createTransport: (stdin: Readable, stdout: Writable) => Transport
@@ -127,6 +128,10 @@ export interface McpServeDependencies {
   作業ディレクトリを移す。失敗したら投げる
   */
   readonly changeDirectory: (directory: string) => void
+  /**
+  サーバのプロセスの環境変数を消す
+  */
+  readonly unsetEnvironment: (name: string) => void
 }
 
 function runShutdown(dependencies: Readonly<McpServeDependencies>): void {
@@ -224,34 +229,62 @@ export function defaultDependencies(): McpServeDependencies {
     changeDirectory: (directory) => {
       process.chdir(directory)
     },
+    unsetEnvironment: (name) => {
+      // interface-env: none
+      Reflect.deleteProperty(process.env, name)
+    },
   }
 }
+
+type SessionTarget
+  = | { readonly kind: 'unavailable', readonly reason: string }
+    | { readonly kind: 'moved', readonly directory: string }
 
 /**
 対象のリポを見るディレクトリを決めて移る。決められない（cwd を読めない、判定の結果、移るのに失敗）ときは理由を返す
 */
-function moveToSessionDirectory(dependencies: Readonly<McpServeDependencies>): string | undefined {
+function moveToSessionDirectory(dependencies: Readonly<McpServeDependencies>): SessionTarget {
   let cwd: string
   try {
     cwd = dependencies.cwd()
   }
   catch (error: unknown) {
-    return `${UNDETERMINED_PREFIX}: cannot read the current directory: ${messageOf(error)}`
+    return { kind: 'unavailable', reason: `${UNDETERMINED_PREFIX}: cannot read the current directory: ${messageOf(error)}` }
   }
   const decision = resolveSessionDirectory(dependencies.environment, cwd)
-  if (decision.kind === 'stay') return undefined
-  if (decision.kind === 'undetermined') return decision.reason
+  if (decision.kind === 'stay') return { kind: 'moved', directory: cwd }
+  if (decision.kind === 'undetermined') return { kind: 'unavailable', reason: decision.reason }
   try {
     dependencies.changeDirectory(decision.directory)
-    return undefined
+    return { kind: 'moved', directory: decision.directory }
   }
   catch (error: unknown) {
-    return unusableReason(decision.variable, decision.value, decision.directory, messageOf(error))
+    return { kind: 'unavailable', reason: unusableReason(decision.variable, decision.value, decision.directory, messageOf(error)) }
   }
 }
 
+// Copilot CLI の起動では、CLAUDE_PROJECT_DIR はシェルから継いだ値なので、プロセスから消して projectRoot に使わせない
+function withoutInheritedProjectDirectory(dependencies: Readonly<McpServeDependencies>): Readonly<Record<string, string | undefined>> {
+  const { environment } = dependencies
+  if (!isSet(environment['COPILOT_PLUGIN_ROOT']) || environment['CLAUDE_PROJECT_DIR'] === undefined) return environment
+  dependencies.unsetEnvironment('CLAUDE_PROJECT_DIR')
+  return { ...environment, CLAUDE_PROJECT_DIR: undefined }
+}
+
+function isSet(value: string | undefined): value is string {
+  return value !== undefined && value !== ''
+}
+
+// directory の無い呼び出しが使うセッションのディレクトリ。projectRoot と同じく CLAUDE_PROJECT_DIR を先に見る
+function sessionOptions(target: SessionTarget, environment: Readonly<Record<string, string | undefined>>): Pick<McpServerOptions, 'unavailableReason' | 'sessionDirectoryOutsideGit' | 'repositoryCandidates'> {
+  if (target.kind === 'unavailable') return { unavailableReason: target.reason }
+  const fromEnvironment = environment['CLAUDE_PROJECT_DIR']
+  const session = isSet(fromEnvironment) ? fromEnvironment : target.directory
+  return gitToplevel({ cwd: session, stripGitEnvironment: true }) === undefined ? { sessionDirectoryOutsideGit: session, repositoryCandidates: repositoryCandidates(session) } : {}
+}
+
 /**
-`pecot mcp` の本体。子プロセスの stdin を切り離してから待ち受ける。起動できたら 0、同期の起動の失敗は stderr に出して 1 を返す
+サーバの本体。子プロセスの stdin を切り離してから待ち受ける。起動できたら 0、同期の起動の失敗は stderr に出して 1 を返す
 */
 export function executeMcpServe(buildDependencies: () => McpServeDependencies = defaultDependencies): number {
   let dependencies: McpServeDependencies
@@ -266,9 +299,10 @@ export function executeMcpServe(buildDependencies: () => McpServeDependencies = 
   setChildStdin('ignore')
   try {
     // 移るのは起動の 1 回だけ。決められなくても起動し、ツールの呼び出しで理由を返す（起動に失敗したサーバは、ホストにはツールが無いように見える）
-    const unavailableReason = moveToSessionDirectory(dependencies)
-    if (unavailableReason !== undefined) reportTo(dependencies.stderr)(unavailableReason)
-    runMcpServe({ ...dependencies, createServer: options => dependencies.createServer({ ...options, unavailableReason }) })
+    const target = moveToSessionDirectory(dependencies)
+    if (target.kind === 'unavailable') reportTo(dependencies.stderr)(target.reason)
+    const session = sessionOptions(target, withoutInheritedProjectDirectory(dependencies))
+    runMcpServe({ ...dependencies, createServer: options => dependencies.createServer({ ...options, ...session }) })
     return 0
   }
   catch (error: unknown) {

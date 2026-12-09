@@ -1,23 +1,12 @@
-// Issue #971 — routerMode: hash のデッキを変換する場合の e2e。
-// `pnpm test:e2e` からのみ起動する重いテスト（実 slidev build + Playwright Chromium）。
-//
-// hash ルータの URL は `#/2` にクリック数を付けた形になる。
-// これを pathname / searchParams だけで解析すると、全ステップが slide 1 / click null にまとまる。
-// すると stepIndex が衝突して、1 枚の PPTX を上書きし続ける。
-// ステップ数がそのまま出力スライド数に現れるため、
-// `ppt/slides/slideN.xml` の件数でこの不具合を直接検出できる。
-// 1 スライドの minimal-slidev では衝突が起きず検出できないため、専用 fixture を使う。
-//
-// 件数だけでは「ファイル名は複数で、中身は全部スライド 1」の状態を見逃す。
-// そのため各 slideN.xml のテキストが、fixture のスライド固有文字列とどう分布するかまで確かめる。
-//
-// urlFormat（hash / history）の判定値は full scan だけでなく onlySteps / onlySlide の
-// URL 組み立てでも消費される。CLI 経由の full scan がビルドした dist をそのまま使い回し、
-// convertToPptx を直接呼ぶ形で、残り 2 つの URL 組み立ても実デッキで確かめる。
+// Issue #971 — routerMode: hash のデッキを変換する e2e（`pnpm test:e2e` のみ）。
+// hash の URL を pathname / searchParams だけで解析すると、stepIndex が衝突する。
+// そのため、`ppt/slides/slideN.xml` の件数と各 slideN.xml の固有文字列の分布で見る。
+// CLI の full scan がビルドした dist を使い回して convertToPptx を直接呼び、onlySteps / onlySlide の URL 組み立ても確かめる。
 
 /* eslint-disable security/detect-non-literal-fs-filename */
 /* eslint-disable vitest/no-disabled-tests -- context.skip() は Chromium 未 install 時の実行時 skip。
    恒久的に無効化したテストではない */
+import type { SpawnSyncOptionsWithStringEncoding } from 'node:child_process'
 import { existsSync, readdirSync, rmSync } from 'node:fs'
 import { homedir } from 'node:os'
 import path from 'node:path'
@@ -33,20 +22,18 @@ import { formatOutputTails, spawnToolSync } from '../_helpers/pecotv-e2e-run.js'
 import { expectConvertRouteFromEnvironment } from '../_helpers/single-pass-route.js'
 import { compareStrings } from '../../src/domain/_shared/compare-strings.js'
 import { useTemporaryDirectory } from '../_helpers/temporary-directory.js'
+import { explains } from '../_helpers/explains.js'
+import { givenStepSync, thenStepSync, whenStep } from '../_helpers/step.js'
 
 const HERE = import.meta.dirname
 const CLI_ROOT = path.resolve(HERE, '..', '..')
 const CLI_DIST = path.join(CLI_ROOT, 'dist', 'main.js')
 // fixture は元位置で実行する（tmp コピーは pnpm hoist された deps を解決できない）。
-// 不変条件: この fixture (hash-slidev) を元位置で書き換え・掃除するのは本ファイルだけに
-// する。e2e ファイル間で fixture を共有してはならない — ファイル間並列実行時に一方の
-// cleanup が他方の成果物を消すため、新規 e2e は専用 fixture を使うこと。
+// この fixture を書き換え・掃除するのは本ファイルだけにする（共有すると並列実行で一方の cleanup が他方の成果物を消す。新規 e2e は専用 fixture を使う）。
 const FIXTURE_DIR = path.join(CLI_ROOT, 'tests', 'fixtures', 'hash-slidev')
 const FIXTURE_DIST = path.join(FIXTURE_DIR, 'dist')
-// staging artifact は beforeAll と afterAll で消す。afterEach で消すと full scan がビルドした
-// dist が失われ、後続の onlySteps / onlySlide が再ビルドを強いられる。
-// `pptx/cache` は convert のキャッシュで run をまたいで残る。途中で止まった run が残すと、
-// full scan がキャッシュに当たって変換せず、変換したことを前提にした確認が落ちる。
+// staging artifact は beforeAll / afterAll で消す（afterEach だと full scan の dist が失われ再ビルドになる）。
+// `pptx/cache` が残ると full scan がキャッシュに当たって変換せず、変換を前提にした確認が落ちる。
 const FIXTURE_STAGING_PATHS: readonly string[] = ['dist', 'pptx', 'index.html']
 
 function removeFixtureStaging(): void {
@@ -172,7 +159,7 @@ async function attachSteps(slidesDirectory: string, stepIndexes: readonly number
 */
 async function stepText(slidesDirectory: string, stepIndex: number): Promise<string> {
   const pptxPath = stepPptxPath(slidesDirectory, stepIndex)
-  expect(existsSync(pptxPath), `${pptxPath} が生成されていません`).toBe(true)
+  if (!existsSync(pptxPath)) throw new Error(`${pptxPath} が生成されていません`)
   const texts = await slideTexts(pptxPath)
   return texts.join('')
 }
@@ -204,93 +191,115 @@ afterAll(() => {
 })
 
 describe('Issue #971 — routerMode: hash デッキの PPTX 変換', () => {
-  it('full scan: 全ステップが個別スライドとして出力される (Chromium 必須)', { timeout: 240_000 }, async (context) => {
+  it('全走査で変換すると、すべてのステップを個別のスライドとして出力する', { timeout: 240_000 }, async (context) => {
+    await explains('`routerMode: hash` の deck の変換のテストです。全ステップを走査して変換した場合に、終了コード 0 でエラーがなく、すべてのステップが個別のスライドとして出力されることを確認します。')
     if (!isChromiumCached()) context.skip(CHROMIUM_SKIP_NOTE)
 
     const outputPath = temporaryRoot('hash.pptx')
-    const result = spawnToolSync(['slide', 'convert', FIXTURE_DIR, '--out', outputPath, '--json'], {
+    const spawnOptions = givenStepSync('hash デッキの全走査変換の起動オプションがある', () => ({
       encoding: 'utf8',
       timeout: 240_000,
       maxBuffer: 64 * 1024 * 1024,
+    } satisfies SpawnSyncOptionsWithStringEncoding))
+    const converted = await whenStep('hash デッキを全走査で変換する', async () => {
+      const result = spawnToolSync(['slide', 'convert', FIXTURE_DIR, '--out', outputPath, '--json'], spawnOptions)
+      return { result, texts: existsSync(outputPath) ? await slideTexts(outputPath) : [] }
     })
     await attachFile('変換した PPTX', outputPath)
 
+    const { result, texts } = converted
     const stdout = typeof result.stdout === 'string' ? result.stdout : ''
     const stderr = typeof result.stderr === 'string' ? result.stderr : ''
     // 異常終了は一次情報（--json の失敗理由が載る stdout と stderr）が無いと原因を特定できない。
-    // spawnSync timeout（status null）と cli の異常終了（非 0）のどちらでも tail を残す。
     if (result.status !== 0) {
       console.error(
         `[hash-router] slide convert 失敗: exit=${String(result.status)}\n`
         + formatOutputTails(stdout, stderr),
       )
     }
-    expect(result.status).toBe(0)
-    expect(existsSync(outputPath)).toBe(true)
+    thenStepSync('終了コード 0 で PPTX を書き出し、エラー無しで、すべてのステップの鍵が載る', () => {
+      expect(result.status).toBe(0)
+      expect(existsSync(outputPath)).toBe(true)
 
-    const events = parseJsonEvents(stdout)
-    const doneEvent = events.find(event => event.event === 'slide.convert.done')
-    expect(doneEvent).toBeDefined()
-    expect(doneEvent?.errors).toStrictEqual([])
-    // 変換方式の assert（#1147）: hash ルータのデッキも、既定は 1 パス方式（print ルート）で変換する。
-    // PECOTV_SINGLE_PASS=0 なら現行の方式で変換している
-    expectConvertRouteFromEnvironment(doneEvent)
-    const stepKeys = (doneEvent?.timings?.perSlide ?? []).map(entry => entry.key)
-    expect(stepKeys.toSorted(compareStrings)).toStrictEqual([...EXPECTED_STEP_KEYS].toSorted(compareStrings))
-
-    // マージ後の PPTX のスライド数がステップ数と一致すること。hash の解析に失敗すると、
-    // stepIndex が全件衝突して 1 枚にまとまるため、ここが直接の検出点になる。
-    const texts = await slideTexts(outputPath)
-    expect(texts).toHaveLength(EXPECTED_STEP_KEYS.length)
-
-    // 件数だけでは「4 枚とも中身はスライド 1」を見逃す。fixture の見出しの分布で中身を確かめる。
-    // 期待は slide 1 が 1 枚、slide 2 が 2 枚（click 前後）、slide 3 が 1 枚。
-    expect(texts.filter(text => text.includes(SLIDE_MARKERS.one))).toHaveLength(1)
-    expect(texts.filter(text => text.includes(SLIDE_MARKERS.two))).toHaveLength(2)
-    expect(texts.filter(text => text.includes(SLIDE_MARKERS.three))).toHaveLength(1)
+      const found = parseJsonEvents(stdout).find(event => event.event === 'slide.convert.done')
+      expect(found).toBeDefined()
+      expect(found?.errors).toStrictEqual([])
+      // 変換方式の assert（#1147）: hash ルータのデッキも、既定は 1 パス方式（print ルート）で変換する。
+      expectConvertRouteFromEnvironment(found)
+      const stepKeys = (found?.timings?.perSlide ?? []).map(entry => entry.key)
+      expect(stepKeys.toSorted(compareStrings)).toStrictEqual([...EXPECTED_STEP_KEYS].toSorted(compareStrings))
+    })
+    thenStepSync('スライド数がステップ数と一致し、見出しが slide 1 を 1 枚、slide 2 を 2 枚、slide 3 を 1 枚含む', () => {
+      // hash の解析に失敗すると、stepIndex が全件衝突して 1 枚にまとまるため、ここが直接の検出点になる。
+      expect(texts).toHaveLength(EXPECTED_STEP_KEYS.length)
+      // 件数だけでは「4 枚とも中身はスライド 1」を見逃す。fixture の見出しの分布で中身を確かめる。
+      expect(texts.filter(text => text.includes(SLIDE_MARKERS.one))).toHaveLength(1)
+      expect(texts.filter(text => text.includes(SLIDE_MARKERS.two))).toHaveLength(2)
+      expect(texts.filter(text => text.includes(SLIDE_MARKERS.three))).toHaveLength(1)
+    })
   })
 
-  it('onlySteps: 指定スライドだけを hash URL で変換する (Chromium 必須)', { timeout: 240_000 }, async (context) => {
+  it('`onlySteps` を指定すると、指定したスライドだけを hash の URL で変換する', { timeout: 240_000 }, async (context) => {
+    await explains('`onlySteps` を指定した変換のテストです。2 番目と 3 番目のステップだけを指定した場合に、その 2 枚だけを変換し、各スライドの本文に対応する目印が含まれることを確認します。')
     if (!isChromiumCached()) context.skip(CHROMIUM_SKIP_NOTE)
     requireFixtureDistribution()
 
-    const { logger, infos } = capturingLogger()
-    const result = await convertToPptx(
-      { ...programmaticConfig(temporaryRoot('only-steps')), onlySteps: [2, 3] },
-      { logger },
-    )
-    await attachSteps(result.slidesDirectory, [200, 300])
+    const { logger, infos } = givenStepSync('ログを集めるロガーがある', () => capturingLogger())
+    const converted = await whenStep('onlySteps で 2 番目と 3 番目のステップを変換する', async () => {
+      const result = await convertToPptx(
+        { ...programmaticConfig(temporaryRoot('only-steps')), onlySteps: [2, 3] },
+        { logger },
+      )
+      // stepIndex = slideNumber * 100（clickStep null）。ファイル名だけでなく中身も確認する。
+      return {
+        result,
+        secondText: await stepText(result.slidesDirectory, 200),
+        thirdText: await stepText(result.slidesDirectory, 300),
+      }
+    })
+    await attachSteps(converted.result.slidesDirectory, [200, 300])
 
-    expect(infos).toContain('router detection: router=hash')
-    expect(result.errors).toStrictEqual([])
-    expect(result.slideCount).toBe(2)
-    expect(Object.keys(result.timing.perSlide).toSorted(compareStrings)).toStrictEqual(['2', '3'])
-
-    // stepIndex = slideNumber * 100（clickStep null）。ファイル名だけでなく中身も確認する。
-    expect(await stepText(result.slidesDirectory, 200)).toContain(SLIDE_MARKERS.two)
-    expect(await stepText(result.slidesDirectory, 300)).toContain(SLIDE_MARKERS.three)
+    thenStepSync('hash ルータと判定され、2 ステップの鍵が載り、各ステップが指定したスライドの見出しを含む', () => {
+      const { result, secondText, thirdText } = converted
+      expect(infos).toContain('router detection: router=hash')
+      expect(result.errors).toStrictEqual([])
+      expect(result.slideCount).toBe(2)
+      expect(Object.keys(result.timing.perSlide).toSorted(compareStrings)).toStrictEqual(['2', '3'])
+      expect(secondText).toContain(SLIDE_MARKERS.two)
+      expect(thirdText).toContain(SLIDE_MARKERS.three)
+    })
   })
 
-  it('onlySlide: click 段を走査して該当スライドの全ステップを変換する (Chromium 必須)', { timeout: 240_000 }, async (context) => {
+  it('`onlySlide` を指定すると、クリックの段を走査して、そのスライドの全ステップを変換する', { timeout: 240_000 }, async (context) => {
+    await explains('`onlySlide` を指定した変換のテストです。スライド 2 だけを指定し、クリックの位置を指定しない場合に、クリックの段を走査して、そのスライドの 2 つのステップを変換することを確認します。')
     if (!isChromiumCached()) context.skip(CHROMIUM_SKIP_NOTE)
     requireFixtureDistribution()
 
-    const { logger, infos } = capturingLogger()
-    const result = await convertToPptx(
-      // eslint-disable-next-line unicorn/no-null -- OnlySlideSpec.click は click 未指定を null で表す
-      { ...programmaticConfig(temporaryRoot('only-slide')), onlySlide: { slide: 2, click: null } },
-      { logger },
-    )
-    await attachSteps(result.slidesDirectory, [200, 201])
+    const { logger, infos } = givenStepSync('ログを集めるロガーがある', () => capturingLogger())
+    const converted = await whenStep('onlySlide でスライド 2 だけを変換する', async () => {
+      const result = await convertToPptx(
+        // eslint-disable-next-line unicorn/no-null -- OnlySlideSpec.click は click 未指定を null で表す
+        { ...programmaticConfig(temporaryRoot('only-slide')), onlySlide: { slide: 2, click: null } },
+        { logger },
+      )
+      // clickStep null → 200、clickStep 1 → 201。どちらもスライド 2 の中身であること。
+      return {
+        result,
+        beforeClickText: await stepText(result.slidesDirectory, 200),
+        afterClickText: await stepText(result.slidesDirectory, 201),
+      }
+    })
+    await attachSteps(converted.result.slidesDirectory, [200, 201])
 
-    expect(infos).toContain('router detection: router=hash')
-    expect(result.errors).toStrictEqual([])
-    // fixture のスライド 2 は v-click 1 段。走査で `2` と `2/1` の 2 ステップになる。
-    expect(Object.keys(result.timing.perSlide).toSorted(compareStrings)).toStrictEqual(['2', '2/1'])
-    expect(result.slideCount).toBe(2)
-
-    // clickStep null → 200、clickStep 1 → 201。どちらもスライド 2 の中身であること。
-    expect(await stepText(result.slidesDirectory, 200)).toContain(SLIDE_MARKERS.two)
-    expect(await stepText(result.slidesDirectory, 201)).toContain(SLIDE_MARKERS.two)
+    thenStepSync('hash ルータと判定され、クリック前後の 2 ステップの鍵が載り、どちらもスライド 2 の見出しを含む', () => {
+      const { result, beforeClickText, afterClickText } = converted
+      expect(infos).toContain('router detection: router=hash')
+      expect(result.errors).toStrictEqual([])
+      // fixture のスライド 2 は v-click 1 段。走査で `2` と `2/1` の 2 ステップになる。
+      expect(Object.keys(result.timing.perSlide).toSorted(compareStrings)).toStrictEqual(['2', '2/1'])
+      expect(result.slideCount).toBe(2)
+      expect(beforeClickText).toContain(SLIDE_MARKERS.two)
+      expect(afterClickText).toContain(SLIDE_MARKERS.two)
+    })
   })
 })

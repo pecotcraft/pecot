@@ -34,7 +34,7 @@ function rejectNonReadOnlyQuery(
 }
 
 /**
-catalog の単独指定を invalid-input で落とす。契約は「database と併用」で、Database 無しを Athena API が受けるかは未確認。
+catalog の単独指定を invalid-input で落とす。仕様は「database と併用」で、Database 無しを Athena API が受けるかは未確認。
 */
 function rejectCatalogWithoutDatabase(
   arguments_: Readonly<Record<string, unknown>>,

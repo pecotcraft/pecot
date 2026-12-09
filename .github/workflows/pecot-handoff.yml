@@ -1,4 +1,4 @@
-# pecot-workflow-template: handoff 2
+# pecot-workflow-template: handoff 5
 #
 # Place this file at .github/workflows/pecot-handoff.yml in your repository.
 #
@@ -29,10 +29,13 @@
 #     The id-token permission of the job is used only for this.
 # The pecot-review.yml workflow uses the same settings.
 #
-# By default, comments come from github-actions[bot].
-# To post as your own GitHub App, set variable PECOT_AGENT_APP_CLIENT_ID.
-# Also set secret PECOT_AGENT_APP_PRIVATE_KEY.
-# The workflow narrows its token to Issues: write, Pull requests: read, and Contents: read.
+# Comments come from github-actions[bot].
+# Setting PECOT_AGENT_APP_* for the automated fix workflow does not change who posts.
+# The job permissions narrow the workflow token.
+# It gets Issues: write, Pull requests: read, and Contents: read.
+# It also runs the official GitHub MCP server in Docker as "github-official".
+# The image is ghcr.io/github/github-mcp-server.
+# The server reads issues and pull requests, and adds or edits issue comments with that token. The runner needs Docker.
 #
 # Optional variables. Each one falls back to its default when unset.
 #   PECOT_HANDOFF_MODEL names the Claude model, as an alias or a full name. The default is "opus".
@@ -72,18 +75,11 @@ jobs:
       issues: write
       pull-requests: read
       id-token: write
+    env:
+      # The official GitHub MCP server reads issues and pull requests, and comments on issues.
+      # Claude Code expands ${PECOT_GITHUB_COM_TOKEN} from the step env.
+      PECOT_HANDOFF_GITHUB_MCP: '{"mcpServers":{"github-official":{"type":"stdio","command":"docker","args":["run","-i","--rm","-e","GITHUB_PERSONAL_ACCESS_TOKEN","-e","GITHUB_HOST","-e","GITHUB_TOOLS","-e","GITHUB_FEATURES","ghcr.io/github/github-mcp-server:v2.3.0@sha256:f8ee4dedc7d5c8cb32854ab91cc92a31c55a8a5510708cf8742e9f9427588ca6"],"env":{"GITHUB_PERSONAL_ACCESS_TOKEN":"${PECOT_GITHUB_COM_TOKEN}","GITHUB_HOST":"${{ github.server_url }}","GITHUB_TOOLS":"issue_read,issue_dependency_read,add_issue_comment,update_issue_comment,pull_request_read","GITHUB_FEATURES":"issue_dependencies"}}}}'
     steps:
-      - name: Generate GitHub App token
-        id: token
-        if: ${{ vars.PECOT_AGENT_APP_CLIENT_ID != '' }}
-        uses: actions/create-github-app-token@f418cff399f7aef4c2f0ad47e25ca7a6abbdd6fc # v3.4.0
-        with:
-          client-id: ${{ vars.PECOT_AGENT_APP_CLIENT_ID }}
-          private-key: ${{ secrets.PECOT_AGENT_APP_PRIVATE_KEY }}
-          permission-issues: write
-          permission-pull-requests: read
-          permission-contents: read
-
       # No ref: the default branch is checked out, which holds the project settings.
       - name: Checkout
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -91,7 +87,7 @@ jobs:
           persist-credentials: false
 
       - name: Set up Node.js
-        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version: "24.22.1"
           # This job holds secrets, so the npm cache is neither restored nor saved.
@@ -99,9 +95,9 @@ jobs:
 
       - name: Hand off
         id: claude
-        uses: anthropics/claude-code-action@acfe7992852970efb4fee683d63d628e3e52df67 # v1.0.286
+        uses: anthropics/claude-code-action@d305b0f28abc435c6c13fb5a49abec683fbfc74f # v1.0.296
         env:
-          PECOT_GITHUB_COM_TOKEN: ${{ steps.token.outputs.token || github.token }}
+          PECOT_GITHUB_COM_TOKEN: ${{ github.token }}
         with:
           claude_code_oauth_token: ${{ secrets.CLAUDE_CODE_OAUTH_TOKEN }}
           # The action takes either a token or Workload Identity Federation, not both.
@@ -109,9 +105,8 @@ jobs:
           anthropic_organization_id: ${{ secrets.CLAUDE_CODE_OAUTH_TOKEN == '' && vars.PECOT_AGENT_ANTHROPIC_ORGANIZATION_ID || '' }}
           anthropic_service_account_id: ${{ secrets.CLAUDE_CODE_OAUTH_TOKEN == '' && vars.PECOT_AGENT_ANTHROPIC_SERVICE_ACCOUNT_ID || '' }}
           anthropic_workspace_id: ${{ secrets.CLAUDE_CODE_OAUTH_TOKEN == '' && vars.PECOT_AGENT_ANTHROPIC_WORKSPACE_ID || '' }}
-          # Without an App token, the run token is passed. Then the action does not exchange
-          # an OIDC token for a Claude GitHub App token. The exchange rejects pull_request_target.
-          github_token: ${{ steps.token.outputs.token || github.token }}
+          # Not empty: an OIDC exchange for the Claude GitHub App token is rejected on pull_request_target.
+          github_token: ${{ github.token }}
           plugin_marketplaces: https://github.com/pecotcraft/pecot.git
           plugins: pecot-w@pecot
           prompt: /pecot-w:w-handoff ${{ github.repository }}/${{ github.event.pull_request.number }}${{ vars.PECOT_HANDOFF_PROJECT != '' && format(' project={0}', vars.PECOT_HANDOFF_PROJECT) || '' }}
@@ -124,7 +119,8 @@ jobs:
             --model ${{ vars.PECOT_HANDOFF_MODEL || 'opus' }}
             --effort ${{ vars.PECOT_HANDOFF_EFFORT || 'medium' }}
             --max-turns ${{ vars.PECOT_HANDOFF_MAX_TURNS || '30' }}
-            --allowedTools "Read,mcp__plugin_pecot-w_pecot-workflow__pr_show,mcp__plugin_pecot-w_pecot-workflow__issue_show,mcp__plugin_pecot-w_pecot-workflow__issue_comment,Bash(gh pr diff:*),Bash(gh pr view:*)"
+            --mcp-config '${{ env.PECOT_HANDOFF_GITHUB_MCP }}'
+            --allowedTools "Read,mcp__plugin_pecot-w_pecot-workflow__issue_comment_check,mcp__github-official__issue_read,mcp__github-official__pull_request_read,mcp__github-official__issue_dependency_read,mcp__github-official__add_issue_comment,mcp__github-official__update_issue_comment,Bash(gh pr diff:*),Bash(gh pr view:*)"
             --disallowedTools "Edit,Write,NotebookEdit,AskUserQuestion,Agent,WebFetch,WebSearch,Bash(git clone:*),Read(//proc/**)"
 
       # Tool inputs carry text that Claude wrote from the diff, so each one goes in a code span.

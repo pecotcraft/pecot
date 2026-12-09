@@ -14,6 +14,7 @@ import allure
 import pytest
 from docutils import core as docutils_core
 from docutils import nodes as docutils_nodes
+from scenario import given_step, then_step, when_step
 from sphinx.cmd.build import build_main
 
 DOCS = Path(__file__).resolve().parent.parent
@@ -21,11 +22,11 @@ FIXTURES = Path(__file__).resolve().parent / "fixtures"
 sys.path.insert(0, str(DOCS / "_ext"))
 
 from iface_defs import (  # noqa: E402
-    COMMAND_TITLE,
     COMMON_OUTPUT_TITLE,
     MCP_FIELDS_EMPTY,
     PLUGIN_KEY,
     common_output_label,
+    interface_dir,
     interface_plugins,
     render_sections,
     report_cell,
@@ -131,14 +132,15 @@ def build(
     return Built(out, code, text, captured.out, captured.err)
 
 
-@pytest.fixture
-def full(tmp_path: Path, capfd: pytest.CaptureFixture[str]) -> Built:
-    return build(tmp_path, capfd)
-
-
-def test_need_ids_from_definitions(full: Built) -> None:
-    with allure.step("need の ID を比べる"):
-        ids = {i for i in full.needs if i.startswith("SM-")}
+@allure.title("定義書から、コマンドと振る舞いのすべての need の ID を作成する")
+def test_need_ids_from_definitions(tmp_path: Path, capfd: pytest.CaptureFixture[str]) -> None:
+    """小さなリポジトリの形の fixture を Sphinx でビルドした場合のテストです。`needs.json` に、コマンド・各コマンドの振る舞い・共通の振る舞い・一部だけ有効な項目の ID が、過不足なく含まれることを確認します。"""
+    with given_step("コマンドと振る舞いの定義書を持つリポジトリの fixture がある"):
+        root = FIXTURES / "repo"
+    with when_step("Sphinx でドキュメントをビルドする"):
+        built = build(tmp_path, capfd, root=root)
+    with then_step("コマンドと振る舞いの need の ID が過不足なくそろう"):
+        ids = {i for i in built.needs if i.startswith("SM-")}
         assert ids == {
             "SM-ONE",
             "SM-ONE-01",
@@ -153,64 +155,146 @@ def test_need_ids_from_definitions(full: Built) -> None:
         }
 
 
-def test_behavior_belongs_to_its_command(full: Built) -> None:
-    with allure.step("振る舞いの所属を比べる"):
-        assert full.needs["SM-ONE-02"]["belongs"] == ["SM-ONE"]
-        assert full.needs["SM-TWO-03"]["belongs"] == ["SM-TWO"]
-        assert full.needs["SM-COMMON-01"]["belongs"] == []
+@allure.title("振る舞いは、所属するコマンドの need に紐づく")
+def test_behavior_belongs_to_its_command(tmp_path: Path, capfd: pytest.CaptureFixture[str]) -> None:
+    """fixture をビルドして `needs.json` を読んだ場合の、コマンドに属する振る舞いのテストです。各振る舞いの `belongs` に、所属するコマンドの ID が入ることを確認します。"""
+    with given_step("コマンドと振る舞いの定義書を持つリポジトリの fixture がある"):
+        root = FIXTURES / "repo"
+    with when_step("Sphinx でドキュメントをビルドする"):
+        built = build(tmp_path, capfd, root=root)
+    with then_step("振る舞いが所属するコマンドの need に紐づく"):
+        assert built.needs["SM-ONE-02"]["belongs"] == ["SM-ONE"]
+        assert built.needs["SM-TWO-03"]["belongs"] == ["SM-TWO"]
 
 
-def test_types(full: Built) -> None:
-    with allure.step("need の型と題を比べる"):
-        assert full.needs["SM-ONE"]["type"] == "cmd"
-        assert full.needs["SM-ONE-01"]["type"] == "behavior"
-        assert full.needs["SM-COMMON-01"]["type"] == "behavior"
-        assert full.needs["SM-ONE-01"]["title"] == "target を渡して打つと、対象を 1 回動かす"
+@allure.title("共通の振る舞いは、どのコマンドの need にも紐づかない")
+def test_common_behavior_belongs_to_no_command(
+    tmp_path: Path, capfd: pytest.CaptureFixture[str]
+) -> None:
+    """fixture をビルドして `needs.json` を読んだ場合の、共通の振る舞いのテストです。共通の振る舞いの `belongs` が空になることを確認します。"""
+    with given_step("コマンドと振る舞いの定義書を持つリポジトリの fixture がある"):
+        root = FIXTURES / "repo"
+    with when_step("Sphinx でドキュメントをビルドする"):
+        built = build(tmp_path, capfd, root=root)
+    with then_step("共通の振る舞いがどのコマンドの need にも紐づかない"):
+        assert built.needs["SM-COMMON-01"]["belongs"] == []
 
 
-def test_body_follows_page_section_order(full: Built) -> None:
-    with allure.step("本文の節の並びを比べる"):
-        content: str = full.needs["SM-ONE"]["content"]
+@allure.title("コマンドの need の型は `cmd` になる")
+def test_command_type(tmp_path: Path, capfd: pytest.CaptureFixture[str]) -> None:
+    """fixture をビルドして `needs.json` を読んだ場合の、コマンドの need のテストです。コマンドの型が `cmd` になることを確認します。"""
+    with given_step("コマンドと振る舞いの定義書を持つリポジトリの fixture がある"):
+        root = FIXTURES / "repo"
+    with when_step("Sphinx でドキュメントをビルドする"):
+        built = build(tmp_path, capfd, root=root)
+    with then_step("コマンドの need の型が `cmd` になる"):
+        assert built.needs["SM-ONE"]["type"] == "cmd"
+
+
+@allure.title("振る舞いの need の型は `behavior` になり、題は定義書の文になる")
+def test_behavior_type_and_title(tmp_path: Path, capfd: pytest.CaptureFixture[str]) -> None:
+    """fixture をビルドして `needs.json` を読んだ場合の、振る舞いの need のテストです。振る舞いの型が `behavior` で、題が定義書に書いた文と一致することを確認します。"""
+    with given_step("コマンドと振る舞いの定義書を持つリポジトリの fixture がある"):
+        root = FIXTURES / "repo"
+    with when_step("Sphinx でドキュメントをビルドする"):
+        built = build(tmp_path, capfd, root=root)
+    with then_step("振る舞いの need の型が `behavior` になり、題が定義書の文になる"):
+        assert built.needs["SM-ONE-01"]["type"] == "behavior"
+        assert built.needs["SM-COMMON-01"]["type"] == "behavior"
+        assert built.needs["SM-ONE-01"]["title"] == "target を渡して打つと、対象を 1 回動かす"
+
+
+@allure.title("need の本文は、ページの節の順に、説明・前提条件・エラーの順で並ぶ")
+def test_body_follows_page_section_order(tmp_path: Path, capfd: pytest.CaptureFixture[str]) -> None:
+    """コマンドの need の本文を読んだ場合のテストです。説明の文、前提条件の文、エラーの文が、この順で出現することを確認します。"""
+    with given_step("コマンドと振る舞いの定義書を持つリポジトリの fixture がある"):
+        root = FIXTURES / "repo"
+    with when_step("Sphinx でドキュメントをビルドする"):
+        built = build(tmp_path, capfd, root=root)
+    with then_step("本文が説明・前提条件・エラーの順に並ぶ"):
+        content: str = built.needs["SM-ONE"]["content"]
         description = content.index("Stops at the first failure.")
         exit_status = content.index("The target is missing.")
         assert description < content.index("Skip the check") < exit_status
 
 
-SECTION_TITLES = ["使用例", "引数", "出力", "エラー"]
+# 引数は MCP の項目、入力は action の項目の節。
+SECTION_TITLES = ["使用例", "引数", "入力", "出力", "エラー"]
 
 
 def _heading(title: str) -> str:
     return f"**{title}**"
 
 
-def test_sections_appear_in_order_and_empty_ones_are_left_out(full: Built) -> None:
-    with allure.step("節の並びと空の節の有無を比べる"):
-        content: str = full.needs["SM-ONE"]["content"]
-        positions = [content.index(_heading(title)) for title in SECTION_TITLES]
+@allure.title("内容のある項目では、節が決まった順に並ぶ")
+def test_sections_appear_in_order(tmp_path: Path, capfd: pytest.CaptureFixture[str]) -> None:
+    """内容のある action の項目の本文を読んだ場合のテストです。使用例・入力・出力・エラーの見出しが、この順に並ぶことを確認します。"""
+    with given_step("コマンドと振る舞いの定義書を持つリポジトリの fixture がある"):
+        root = FIXTURES / "repo"
+    with when_step("Sphinx でドキュメントをビルドする"):
+        built = build(tmp_path, capfd, root=root)
+    with then_step("使用例・入力・出力・エラーの見出しが順に並ぶ"):
+        content: str = built.needs["SM-ONE"]["content"]
+        titles = ["使用例", "入力", "出力", "エラー"]
+        positions = [content.index(_heading(title)) for title in titles]
         assert positions == sorted(positions)
-        body: str = full.needs["SM-TWO"]["content"]
+
+
+@allure.title("ほとんど空の項目では、内容のない節を表示しない")
+def test_empty_sections_are_left_out(tmp_path: Path, capfd: pytest.CaptureFixture[str]) -> None:
+    """ほとんど空の項目の本文を読んだ場合のテストです。「ありません」の文や、前提条件・環境変数・使用例の見出しが表示されないことを確認します。"""
+    with given_step("コマンドと振る舞いの定義書を持つリポジトリの fixture がある"):
+        root = FIXTURES / "repo"
+    with when_step("Sphinx でドキュメントをビルドする"):
+        built = build(tmp_path, capfd, root=root)
+    with then_step("内容のない節の見出しも「ありません」の文も表示されない"):
+        body: str = built.needs["SM-TWO"]["content"]
         assert "ありません。" not in body
         for title in ("前提条件", "環境変数", "使用例"):
             assert _heading(title) not in body, title
 
 
-def test_prerequisites_join_the_description_and_environment_is_not_shown(full: Built) -> None:
-    with allure.step("前提条件と環境変数の出方を比べる"):
-        content: str = full.needs["SM-ONE"]["content"]
+@allure.title("前提条件は、見出しを付けずに、説明の直後に表示する")
+def test_prerequisites_join_the_description(
+    tmp_path: Path, capfd: pytest.CaptureFixture[str]
+) -> None:
+    """前提条件を持つコマンドの本文を読んだ場合のテストです。前提条件の文が説明の直後、使用例の前に表示され、前提条件の見出しが含まれないことを確認します。"""
+    with given_step("コマンドと振る舞いの定義書を持つリポジトリの fixture がある"):
+        root = FIXTURES / "repo"
+    with when_step("Sphinx でドキュメントをビルドする"):
+        built = build(tmp_path, capfd, root=root)
+    with then_step("前提条件の文が、見出しなしで説明と使用例の間に表示される"):
+        content: str = built.needs["SM-ONE"]["content"]
         assert content.index("Stops at the first failure.") < content.index(
             "Needs the sample runtime."
         )
         assert content.index("Needs the sample runtime.") < content.index(_heading("使用例"))
+        assert _heading("前提条件") not in content
+
+
+@allure.title("環境変数は、名前と見出しのどちらも表示しない")
+def test_environment_is_not_shown(tmp_path: Path, capfd: pytest.CaptureFixture[str]) -> None:
+    """環境変数を持つコマンドの本文を読んだ場合のテストです。環境変数の名前と、環境変数の見出しが含まれないことを確認します。"""
+    with given_step("コマンドと振る舞いの定義書を持つリポジトリの fixture がある"):
+        root = FIXTURES / "repo"
+    with when_step("Sphinx でドキュメントをビルドする"):
+        built = build(tmp_path, capfd, root=root)
+    with then_step("環境変数の名前と見出しのどちらも表示されない"):
+        content: str = built.needs["SM-ONE"]["content"]
         assert "SAMPLE_HOME" not in content
-        assert _heading("前提条件") not in content and _heading("環境変数") not in content
+        assert _heading("環境変数") not in content
 
 
+@allure.title("ページの見出しは、決まった順に並び、最後は必ず「機能要件」になる")
 def test_page_headings_run_through_requirements_in_one_order(
     tmp_path: Path, capfd: pytest.CaptureFixture[str]
 ) -> None:
-    with allure.step("ドキュメントをビルドする"):
-        built = build(tmp_path, capfd, files={"index.rst": PAGES_INDEX}, pages=True)
-    with allure.step("ページの見出しの並びを比べる"):
+    """ページを生成して、各ページの `h2` の見出しを読んだ場合のテストです。使用例・引数・入力・出力・エラーのうち存在する節が順に並び、最後に「機能要件」が置かれることを確認します。"""
+    with given_step("定義書ごとのページを生成する索引のページがある"):
+        files = {"index.rst": PAGES_INDEX}
+    with when_step("Sphinx でドキュメントをビルドする"):
+        built = build(tmp_path, capfd, files=files, pages=True)
+    with then_step("各ページの見出しが決まった順に並び、最後が「機能要件」になる"):
         assert built.code == 0
         # 定義書の behaviors は 1 件以上（schema.ts の min(1)）なので、どのページも「機能要件」で終わる。
         for page in ("one-run", "sample_two"):
@@ -223,19 +307,47 @@ def test_page_headings_run_through_requirements_in_one_order(
         )
 
 
-def test_failures_table_always_has_three_columns(full: Built) -> None:
-    with allure.step("エラーの表の列を比べる"):
-        filled: str = full.needs["SM-ONE"]["content"]
-        assert "エラー名" in filled and "終了コード" in filled
+@allure.title("エラーのある項目は、エラー名の列を持つエラーの表を表示する")
+def test_failures_table_is_shown_with_errors(
+    tmp_path: Path, capfd: pytest.CaptureFixture[str]
+) -> None:
+    """エラーのある項目の本文を読んだ場合のテストです。エラー名の列とエラーの種別が含まれ、終了コードの列が含まれないことを確認します。"""
+    with given_step("コマンドと振る舞いの定義書を持つリポジトリの fixture がある"):
+        root = FIXTURES / "repo"
+    with when_step("Sphinx でドキュメントをビルドする"):
+        built = build(tmp_path, capfd, root=root)
+    with then_step("エラー名の列とエラーの種別を持つ表が表示される"):
+        filled: str = built.needs["SM-ONE"]["content"]
+        assert "エラー名" in filled and "終了コード" not in filled
         assert "target-missing" in filled
-        empty: str = full.needs["SM-TWO"]["content"]
+
+
+@allure.title("エラーのない項目は、エラーの表と見出しのどちらも表示しない")
+def test_failures_table_is_left_out_without_errors(
+    tmp_path: Path, capfd: pytest.CaptureFixture[str]
+) -> None:
+    """エラーのない項目の本文を読んだ場合のテストです。エラーの表も「エラー」の見出しも含まれないことを確認します。"""
+    with given_step("コマンドと振る舞いの定義書を持つリポジトリの fixture がある"):
+        root = FIXTURES / "repo"
+    with when_step("Sphinx でドキュメントをビルドする"):
+        built = build(tmp_path, capfd, root=root)
+    with then_step("エラーの表と見出しのどちらも表示されない"):
+        empty: str = built.needs["SM-TWO"]["content"]
         assert "エラー名" not in empty
         assert _heading("エラー") not in empty
 
 
-def test_every_table_is_wrapped_in_a_scroll_region(full: Built) -> None:
-    with allure.step("表の包みを比べる"):
-        html = full.html()
+@allure.title("すべての表は、スクロールできる領域で包む")
+def test_every_table_is_wrapped_in_a_scroll_region(
+    tmp_path: Path, capfd: pytest.CaptureFixture[str]
+) -> None:
+    """ビルドした HTML のすべての表について、包む要素を読んだ場合のテストです。包む要素に、`pecot-table-scroll` のクラス、`region` のロール、`tabindex`、`aria-label` が付いていて、表の数と一致することを確認します。"""
+    with given_step("コマンドと振る舞いの定義書を持つリポジトリの fixture がある"):
+        root = FIXTURES / "repo"
+    with when_step("Sphinx でドキュメントをビルドする"):
+        built = build(tmp_path, capfd, root=root)
+    with then_step("すべての表がスクロールできる領域で包まれる"):
+        html = built.html()
         tables = html.count("<table")
         assert tables > 0
         # テーマの後処理（BeautifulSoup）が属性の順を並べ替えるので、順を問わずに見る。
@@ -245,13 +357,21 @@ def test_every_table_is_wrapped_in_a_scroll_region(full: Built) -> None:
         assert len([w for w in wrappers if all(a in w for a in expected)]) == tables
 
 
-def test_broken_entries_become_warnings_and_are_skipped(full: Built) -> None:
-    with allure.step("警告とスキップを比べる"):
-        assert "SM-BAD" in full.warnings
-        assert "SM-HALF-01" in full.warnings
-        assert "SM-BAD" not in full.needs
-        assert "SM-HALF-01" not in full.needs
-        assert full.code == 0
+@allure.title("不正な項目は、警告を出して読み飛ばし、ビルドは成功させる")
+def test_broken_entries_become_warnings_and_are_skipped(
+    tmp_path: Path, capfd: pytest.CaptureFixture[str]
+) -> None:
+    """定義書に不正な項目と、一部だけ不正な項目が含まれる場合のテストです。警告に該当する ID が表示され、`needs.json` にはそれらの項目が含まれず、ビルドの終了コードが 0 になることを確認します。"""
+    with given_step("コマンドと振る舞いの定義書を持つリポジトリの fixture がある"):
+        root = FIXTURES / "repo"
+    with when_step("Sphinx でドキュメントをビルドする"):
+        built = build(tmp_path, capfd, root=root)
+    with then_step("不正な項目が警告になって読み飛ばされ、ビルドが成功する"):
+        assert "SM-BAD" in built.warnings
+        assert "SM-HALF-01" in built.warnings
+        assert "SM-BAD" not in built.needs
+        assert "SM-HALF-01" not in built.needs
+        assert built.code == 0
 
 
 PAGES_INDEX = """\
@@ -268,10 +388,14 @@ Sample
 """
 
 
+@allure.title("索引の表は、各ページへのリンクを持ち、列は表示名・ツール名・説明・型になる")
 def test_index_table_links_each_page(tmp_path: Path, capfd: pytest.CaptureFixture[str]) -> None:
-    with allure.step("ドキュメントをビルドする"):
-        built = build(tmp_path, capfd, files={"index.rst": PAGES_INDEX}, pages=True)
-    with allure.step("索引の表を比べる"):
+    """`iface-index` を使ってビルドした場合のテストです。表の見出しが 4 列になり、各行の表示名が、生成されたページへのリンクになることを確認します。"""
+    with given_step("`iface-index` を使う索引のページがある"):
+        files = {"index.rst": PAGES_INDEX}
+    with when_step("Sphinx でドキュメントをビルドする"):
+        built = build(tmp_path, capfd, files=files, pages=True)
+    with then_step("索引の表が 4 列になり、各行の表示名がページへのリンクになる"):
         assert built.code == 0
         page = built.html()
         (head,) = re.findall(r"<thead>(.*?)</thead>", page, flags=re.S)
@@ -298,12 +422,16 @@ def test_index_table_links_each_page(tmp_path: Path, capfd: pytest.CaptureFixtur
 DEFS_ONLY = "Sample\n======\n\n.. iface-defs:: sample\n"
 
 
+@allure.title("要件の表は、ID と要件の 2 列を持ち、テスト結果の列は持たない")
 def test_requirement_tables_have_id_and_requirement_columns(
     tmp_path: Path, capfd: pytest.CaptureFixture[str]
 ) -> None:
-    with allure.step("ドキュメントをビルドする"):
-        built = build(tmp_path, capfd, files={"index.rst": DEFS_ONLY})
-    with allure.step("要件の表の列を比べる"):
+    """テストレポートへのリンクがない側でビルドした場合のテストです。要件の表の見出しが `ID` と `要件` だけになり、テスト結果に関する語がページに含まれず、各行の ID が属性として付くことを確認します。"""
+    with given_step("`iface-defs` だけを使うページがある"):
+        files = {"index.rst": DEFS_ONLY}
+    with when_step("Sphinx でドキュメントをビルドする"):
+        built = build(tmp_path, capfd, files=files)
+    with then_step("要件の表が ID と要件の 2 列だけを持ち、テスト結果の語が表示されない"):
         assert built.code == 0
         page = built.html()
         heads = re.findall(r"<thead>(.*?)</thead>", page, flags=re.S)
@@ -316,17 +444,41 @@ def test_requirement_tables_have_id_and_requirement_columns(
         assert 'id="SM-ONE-01"' in page
 
 
-def test_pages_are_written_and_stale_ones_removed(
-    tmp_path: Path, capfd: pytest.CaptureFixture[str]
-) -> None:
-    generated = tmp_path / "src" / "_generated"
-    (generated / "sample").mkdir(parents=True)
-    (generated / "sample" / "old-name.rst").write_text("Old\n===\n", encoding="utf-8")
-    (generated / "gone").mkdir()
-    (generated / "gone" / "x.rst").write_text("X\n=\n", encoding="utf-8")
-    with allure.step("ドキュメントをビルドする"):
-        built = build(tmp_path, capfd, files={"index.rst": PAGES_INDEX}, pages=True)
-    with allure.step("書き出したページと古いページの削除を比べる"):
+@allure.title("ページの生成では、定義書の項目ごとのページを書き出す")
+def test_pages_are_written(tmp_path: Path, capfd: pytest.CaptureFixture[str]) -> None:
+    """`_generated` が空の状態でページを生成してビルドした場合のテストです。定義書の項目ごとのページが書き出され、各ページが対応する `iface-defs` を指すことを確認します。"""
+    with given_step("定義書ごとのページを生成する索引のページがある"):
+        generated = tmp_path / "src" / "_generated"
+        files = {"index.rst": PAGES_INDEX}
+    with when_step("Sphinx でドキュメントをビルドする"):
+        built = build(tmp_path, capfd, files=files, pages=True)
+    with then_step("項目ごとのページが書き出され、各ページが対応する項目を指す"):
+        assert built.code == 0
+        assert {p.name for p in (generated / "sample").glob("*.rst")} == {
+            "one-run.rst",
+            "sample_two.rst",
+            "half-entry.rst",
+        }
+        one_run = (generated / "sample" / "one-run.rst").read_text(encoding="utf-8")
+        _attach(one_run, "one-run.rst")
+        assert ".. iface-defs:: sample SM-ONE" in one_run
+
+
+@allure.title("ページの生成では、古いページと不要なプラグインのディレクトリを削除する")
+def test_stale_pages_are_removed(tmp_path: Path, capfd: pytest.CaptureFixture[str]) -> None:
+    """`_generated` に、古い名前のページと、不要なプラグインのディレクトリが残っている状態でビルドした場合のテストです。現在の定義書のページだけが残り、不要なディレクトリが削除されることを確認します。"""
+    with given_step(
+        "`_generated` に古い名前のページと、不要なプラグインのディレクトリが残っている"
+    ):
+        generated = tmp_path / "src" / "_generated"
+        (generated / "sample").mkdir(parents=True)
+        (generated / "sample" / "old-name.rst").write_text("Old\n===\n", encoding="utf-8")
+        (generated / "gone").mkdir()
+        (generated / "gone" / "x.rst").write_text("X\n=\n", encoding="utf-8")
+        files = {"index.rst": PAGES_INDEX}
+    with when_step("Sphinx でドキュメントをビルドする"):
+        built = build(tmp_path, capfd, files=files, pages=True)
+    with then_step("今の定義書のページだけが残り、不要なディレクトリが削除される"):
         assert built.code == 0
         assert {p.name for p in (generated / "sample").glob("*.rst")} == {
             "one-run.rst",
@@ -334,36 +486,45 @@ def test_pages_are_written_and_stale_ones_removed(
             "half-entry.rst",
         }
         assert not (generated / "gone").exists()
-        one_run = (generated / "sample" / "one-run.rst").read_text(encoding="utf-8")
-        _attach(one_run, "one-run.rst")
-        assert ".. iface-defs:: sample SM-ONE" in one_run
 
 
+@allure.title("ページは、生成した JSON があるプラグインについてだけ書き出す")
 def test_pages_are_written_only_for_plugins_with_generated_json(
     tmp_path: Path, capfd: pytest.CaptureFixture[str]
 ) -> None:
-    root = tmp_path / "repo"
-    shutil.copytree(FIXTURES / "repo", root)
-    (root / "plugins" / "bare" / ".claude-plugin").mkdir(parents=True)
-    (root / "plugins" / "bare" / ".claude-plugin" / "plugin.json").write_text(
-        "{}", encoding="utf-8"
-    )
-    (root / "plugins" / "half" / "interface").mkdir(parents=True)
-    (root / "plugins" / "half" / "interface" / "authored.yaml").write_text("{}", encoding="utf-8")
-    with allure.step("ドキュメントをビルドする"):
-        built = build(tmp_path, capfd, files={"index.rst": PAGES_INDEX}, pages=True, root=root)
-    with allure.step("ページを書き出すプラグインを比べる"):
+    """生成した JSON のないプラグインと、手書きの定義だけのプラグインが存在するリポジトリでビルドした場合のテストです。`interface_plugins` が `sample` だけを返し、`_generated` にも `sample` のディレクトリだけが作られることを確認します。"""
+    with given_step(
+        "生成した JSON のないプラグインと、手書きの定義だけのプラグインを持つリポジトリがある"
+    ):
+        root = tmp_path / "repo"
+        shutil.copytree(FIXTURES / "repo", root)
+        (root / "plugins" / "bare" / ".claude-plugin").mkdir(parents=True)
+        (root / "plugins" / "bare" / ".claude-plugin" / "plugin.json").write_text(
+            "{}", encoding="utf-8"
+        )
+        (root / "plugins" / "half" / "interface").mkdir(parents=True)
+        (root / "plugins" / "half" / "interface" / "authored.yaml").write_text(
+            "{}", encoding="utf-8"
+        )
+        files = {"index.rst": PAGES_INDEX}
+    with when_step("Sphinx でドキュメントをビルドする"):
+        built = build(tmp_path, capfd, files=files, pages=True, root=root)
+    with then_step("生成した JSON のあるプラグインのページだけが書き出される"):
         assert built.code == 0
         assert interface_plugins(root) == ["sample"]
         assert sorted(p.name for p in (tmp_path / "src" / "_generated").iterdir()) == ["sample"]
 
 
+@allure.title("permalink は、各項目を、その項目のあるページに結びつける")
 def test_permalink_reaches_each_item_on_its_page(
     tmp_path: Path, capfd: pytest.CaptureFixture[str]
 ) -> None:
-    with allure.step("ドキュメントをビルドする"):
-        built = build(tmp_path, capfd, files={"index.rst": PAGES_INDEX}, pages=True)
-    with allure.step("permalink の行き先を比べる"):
+    """ページを生成してビルドした場合のテストです。`permalink.html` が `needs.json` を読み込み、項目の `docname` が索引のページではなく、その項目の ID が `docname` のページに存在することを確認します。"""
+    with given_step("定義書ごとのページを生成する索引のページがある"):
+        files = {"index.rst": PAGES_INDEX}
+    with when_step("Sphinx でドキュメントをビルドする"):
+        built = build(tmp_path, capfd, files=files, pages=True)
+    with then_step("permalink が、各項目をその項目のあるページに結びつける"):
         assert built.code == 0
         # permalink.html は needs.json を読み、項目の docname の HTML へ移る。
         assert "loadJSON('needs.json'" in built.html("permalink.html")
@@ -381,21 +542,25 @@ Page
 """
 
 
-def page_build(tmp_path: Path, capfd: pytest.CaptureFixture[str], arg: str) -> Built:
+def page_files(arg: str) -> dict[str, str]:
     index = "Sample\n======\n\n.. toctree::\n\n   page\n"
-    return build(tmp_path, capfd, files={"index.rst": index, "page.rst": PAGE_ONLY.format(arg=arg)})
+    return {"index.rst": index, "page.rst": PAGE_ONLY.format(arg=arg)}
 
 
 def behaviors_of(built: Built) -> set[str]:
     return {i for i, n in built.needs.items() if n["type"] == "behavior" and i.startswith("SM-")}
 
 
+@allure.title("`iface-defs` に項目の ID を渡すと、その項目とその振る舞いだけをビルドする")
 def test_defs_with_item_builds_only_that_item(
     tmp_path: Path, capfd: pytest.CaptureFixture[str]
 ) -> None:
-    with allure.step("ドキュメントをビルドする"):
-        built = page_build(tmp_path, capfd, "SM-ONE")
-    with allure.step("対象の項目の need を比べる"):
+    """`iface-defs:: sample SM-ONE` のように項目を指定した場合のテストです。`needs.json` に、その項目と所属する振る舞いの ID だけが含まれることを確認します。"""
+    with given_step("`iface-defs` に項目の ID を渡すページがある"):
+        files = page_files("SM-ONE")
+    with when_step("Sphinx でドキュメントをビルドする"):
+        built = build(tmp_path, capfd, files=files)
+    with then_step("その項目と所属する振る舞いの need だけが作られる"):
         assert built.code == 0
         assert {i for i in built.needs if i.startswith("SM-")} == {
             "SM-ONE",
@@ -405,28 +570,40 @@ def test_defs_with_item_builds_only_that_item(
         }
 
 
+@allure.title("`iface-defs` に `common` を渡すと、共通の振る舞いだけをビルドする")
 def test_defs_common_builds_only_common_behaviors(
     tmp_path: Path, capfd: pytest.CaptureFixture[str]
 ) -> None:
-    with allure.step("ドキュメントをビルドする"):
-        built = page_build(tmp_path, capfd, "common")
-    with allure.step("共通の振る舞いの need を比べる"):
+    """`iface-defs:: sample common` を指定した場合のテストです。`needs.json` に、共通の振る舞いの ID だけが含まれることを確認します。"""
+    with given_step("`iface-defs` に `common` を渡すページがある"):
+        files = page_files("common")
+    with when_step("Sphinx でドキュメントをビルドする"):
+        built = build(tmp_path, capfd, files=files)
+    with then_step("共通の振る舞いの need だけが作られる"):
         assert built.code == 0
         assert {i for i in built.needs if i.startswith("SM-")} == {"SM-COMMON-01"}
 
 
+@allure.title("`iface-defs` に存在しない ID を渡すと、警告を出し、項目をビルドしない")
 def test_defs_with_unknown_id_warns(tmp_path: Path, capfd: pytest.CaptureFixture[str]) -> None:
-    with allure.step("ドキュメントをビルドする"):
-        built = page_build(tmp_path, capfd, "SM-NOPE")
-    with allure.step("警告と need の有無を比べる"):
+    """`iface-defs:: sample SM-NOPE` のように存在しない ID を指定した場合のテストです。警告に ID が表示され、`needs.json` にその定義書の項目が含まれないことを確認します。"""
+    with given_step("`iface-defs` に存在しない ID を渡すページがある"):
+        files = page_files("SM-NOPE")
+    with when_step("Sphinx でドキュメントをビルドする"):
+        built = build(tmp_path, capfd, files=files)
+    with then_step("警告に ID が表示され、定義書の項目の need が作られない"):
         assert "SM-NOPE" in built.warnings
         assert not {i for i in built.needs if i.startswith("SM-")}
 
 
+@allure.title("要件の表の行は、振る舞いの ID を属性に持つ")
 def test_requirement_rows_carry_the_id(tmp_path: Path, capfd: pytest.CaptureFixture[str]) -> None:
-    with allure.step("ドキュメントをビルドする"):
-        built = page_build(tmp_path, capfd, "SM-TWO")
-    with allure.step("行の ID と列を比べる"):
+    """`iface-defs:: sample SM-TWO` をビルドした場合のテストです。各行の `id` 属性に振る舞いの ID が入り、表の見出しが `ID` と `要件` だけになることを確認します。"""
+    with given_step("`iface-defs` に項目の ID を渡すページがある"):
+        files = page_files("SM-TWO")
+    with when_step("Sphinx でドキュメントをビルドする"):
+        built = build(tmp_path, capfd, files=files)
+    with then_step("要件の表の行が振る舞いの ID を持ち、列が ID と要件だけになる"):
         assert built.code == 0
         page = built.html("page.html")
         assert re.search(r'<tr[^>]*id="SM-TWO-02"', page)
@@ -441,11 +618,18 @@ PLUGINS = ("pecot-tools", "pecot-visual", "pecot-workflow")
 NO_REPORT: dict[str, object] = {"report_url": None, "report_plugins": [], "report_missing": []}
 
 
+@allure.title("環境変数がない場合は、ローカルの側として扱う")
 def test_site_stamp_defaults_to_local() -> None:
-    with allure.step("既定のスタンプを比べる"):
-        assert site_stamp({}) == SiteStamp(side="local", pr=None)
+    """`site_stamp` に空の環境変数を渡した場合のテストです。側が `local` で、PR の番号が `None` になることを確認します。"""
+    with given_step("サイトの環境変数が 1 つもない"):
+        env: dict[str, str] = {}
+    with when_step("環境変数からスタンプを作る"):
+        stamp = site_stamp(env)
+    with then_step("ローカルの側で、PR の番号のないスタンプが返る"):
+        assert stamp == SiteStamp(side="local", pr=None)
 
 
+@allure.title("環境変数が {env} の場合は、側に応じた表示の値（注意書き・リンク・レポート）を返す")
 @pytest.mark.parametrize(
     ("env", "expected"),
     [
@@ -496,10 +680,18 @@ def test_site_stamp_defaults_to_local() -> None:
     ],
 )
 def test_site_context_per_side(env: dict[str, str], expected: dict[str, object]) -> None:
-    with allure.step("side ごとの context を比べる"):
-        assert site_stamp(env, PLUGINS).context() == expected
+    """環境変数を、指定なし・開発版・PR 版・リリース版にした場合のテストです。`context()` の側、注意書き、PR とリリース版の URL、レポートの URL とプラグインが、それぞれ期待どおりになることを確認します。"""
+    with given_step("側を指定する環境変数から作ったスタンプがある"):
+        stamp = site_stamp(env, PLUGINS)
+    with when_step("スタンプから表示の値を求める"):
+        context = stamp.context()
+    with then_step("側に応じた注意書き・リンク・レポートの値が返る"):
+        assert context == expected
 
 
+@allure.title(
+    "リリース版では、`PECOT_SITE_REPORT_PLUGINS` を読み、レポートに含むプラグインと含まないプラグインを分ける"
+)
 @pytest.mark.parametrize(
     ("value", "url", "plugins", "missing"),
     [
@@ -517,10 +709,12 @@ def test_site_context_per_side(env: dict[str, str], expected: dict[str, object])
 def test_site_context_reads_report_plugins_on_release(
     value: str, url: str | None, plugins: list[str], missing: list[str]
 ) -> None:
-    with allure.step("スタンプを作る"):
+    """リリース版で、`PECOT_SITE_REPORT_PLUGINS` に前後の空白、全プラグイン、空文字列、空白とカンマだけを指定した場合のテストです。レポートの URL、含むプラグイン、含まないプラグインが期待どおりになることを確認します。"""
+    with given_step("レポートに含むプラグインを指定したリリース版の環境変数がある"):
         env = {"PECOT_SITE_SIDE": "release", "PECOT_SITE_REPORT_PLUGINS": value}
+    with when_step("環境変数からスタンプの表示の値を求める"):
         context = site_stamp(env, PLUGINS).context()
-    with allure.step("リリース版の context を比べる"):
+    with then_step("レポートの URL と、含むプラグイン・含まないプラグインが分かれる"):
         assert (context["report_url"], context["report_plugins"], context["report_missing"]) == (
             url,
             plugins,
@@ -528,15 +722,20 @@ def test_site_context_reads_report_plugins_on_release(
         )
 
 
+@allure.title("リリース版以外では、`PECOT_SITE_REPORT_PLUGINS` を指定しても結果を変えない")
 @pytest.mark.parametrize("env", [{}, {"PECOT_SITE_SIDE": "dev"}, PR_ENV])
 def test_site_context_ignores_report_plugins_off_release(env: dict[str, str]) -> None:
-    with allure.step("スタンプを 2 通り作る"):
+    """ローカル・開発版・PR 版で、`PECOT_SITE_REPORT_PLUGINS` を追加した場合のテストです。追加しない場合と同じ `context()` が返ることを確認します。"""
+    with given_step("`PECOT_SITE_REPORT_PLUGINS` を加えた環境変数がある"):
+        added = {**env, "PECOT_SITE_REPORT_PLUGINS": "pecot-tools"}
+    with when_step("加えない環境変数と加えた環境変数から、スタンプの表示の値を求める"):
         plain = site_stamp(env, PLUGINS).context()
-        given = site_stamp({**env, "PECOT_SITE_REPORT_PLUGINS": "pecot-tools"}, PLUGINS).context()
-    with allure.step("context を比べる"):
+        given = site_stamp(added, PLUGINS).context()
+    with then_step("2 つの表示の値が同じになる"):
         assert given == plain
 
 
+@allure.title("環境変数が {env} のように不正な場合は、変数の名前を示して例外が発生する")
 @pytest.mark.parametrize(
     ("env", "names"),
     [
@@ -546,9 +745,14 @@ def test_site_context_ignores_report_plugins_off_release(env: dict[str, str]) ->
     ],
 )
 def test_site_stamp_fails_on_bad_values(env: dict[str, str], names: str) -> None:
-    with allure.step("不正な値での失敗を比べる"):
-        with pytest.raises(SiteStampError, match=names):
-            site_stamp(env)
+    """PR の番号がない場合、番号が `#612` のように不正な場合、側が未知の値の場合のテストです。`SiteStampError` が発生し、メッセージに該当する環境変数の名前が含まれることを確認します。"""
+    with given_step("不正な値を持つ環境変数がある"):
+        bad = dict(env)
+    with when_step("環境変数からスタンプを作る"):
+        with pytest.raises(SiteStampError) as raised:
+            site_stamp(bad)
+    with then_step("例外のメッセージに不正な環境変数の名前が含まれる"):
+        assert raised.match(names)
 
 
 def notice_of(built: Built, page: str = "index.html") -> str | None:
@@ -567,19 +771,31 @@ def text_of(notice: str) -> str:
     return re.sub(r"\s+", " ", html.unescape(re.sub(r"<[^>]+>", " ", notice))).strip()
 
 
-def test_local_page_has_notice_without_links(full: Built) -> None:
-    with allure.step("お知らせを比べる"):
-        assert full.code == 0, full.warnings
-        notice = notice_of(full)
+@allure.title("ローカルのページには、リンクのない注意書きを表示する")
+def test_local_page_has_notice_without_links(
+    tmp_path: Path, capfd: pytest.CaptureFixture[str]
+) -> None:
+    """環境変数なしでビルドした場合のテストです。ローカルでビルドした旨の注意書きが表示され、注意書きの中にリンクが含まれないことを確認します。"""
+    with given_step("コマンドと振る舞いの定義書を持つリポジトリの fixture がある"):
+        root = FIXTURES / "repo"
+    with when_step("Sphinx でドキュメントをビルドする"):
+        built = build(tmp_path, capfd, root=root)
+    with then_step("ローカルでビルドした旨の、リンクのない注意書きが表示される"):
+        assert built.code == 0, built.warnings
+        notice = notice_of(built)
         assert notice is not None
         assert text_of(notice) == "これはローカルでビルドしたドキュメントです。"
         assert links_of(notice) == {}
 
 
+@allure.title("PR 版の注意書きには、PR とリリース版へのリンクを表示する")
 def test_pr_notice_links_pr_and_release(tmp_path: Path, capfd: pytest.CaptureFixture[str]) -> None:
-    with allure.step("ドキュメントをビルドする"):
-        built = build(tmp_path, capfd, site=PR_ENV)
-    with allure.step("お知らせを比べる"):
+    """PR 版の環境変数を指定してビルドした場合のテストです。注意書きの文に PR の番号が含まれ、PR を開くリンクと最新のリリース版を見るリンクの先が期待どおりになることを確認します。"""
+    with given_step("PR 版の環境変数がある"):
+        site = PR_ENV
+    with when_step("Sphinx でドキュメントをビルドする"):
+        built = build(tmp_path, capfd, site=site)
+    with then_step("注意書きに、PR とリリース版へのリンクが表示される"):
         assert built.code == 0, built.warnings
         notice = notice_of(built)
         assert notice is not None
@@ -592,10 +808,14 @@ def test_pr_notice_links_pr_and_release(tmp_path: Path, capfd: pytest.CaptureFix
         }
 
 
+@allure.title("開発版の注意書きには、リリース版へのリンクを表示する")
 def test_dev_notice_links_release(tmp_path: Path, capfd: pytest.CaptureFixture[str]) -> None:
-    with allure.step("ドキュメントをビルドする"):
-        built = build(tmp_path, capfd, site={"PECOT_SITE_SIDE": "dev"})
-    with allure.step("お知らせを比べる"):
+    """開発版の環境変数を指定してビルドした場合のテストです。開発中のバージョンである旨の注意書きと、最新のリリース版を見るリンクが表示されることを確認します。"""
+    with given_step("開発版の環境変数がある"):
+        site = {"PECOT_SITE_SIDE": "dev"}
+    with when_step("Sphinx でドキュメントをビルドする"):
+        built = build(tmp_path, capfd, site=site)
+    with then_step("注意書きに、リリース版へのリンクが表示される"):
         assert built.code == 0, built.warnings
         notice = notice_of(built)
         assert notice is not None
@@ -604,21 +824,33 @@ def test_dev_notice_links_release(tmp_path: Path, capfd: pytest.CaptureFixture[s
         )
 
 
+@allure.title("リリース版には、注意書きもビルドの値もフッターに表示しない")
 def test_release_has_no_notice_and_no_footer_values(
     tmp_path: Path, capfd: pytest.CaptureFixture[str]
 ) -> None:
-    with allure.step("ドキュメントをビルドする"):
-        built = build(tmp_path, capfd, site={"PECOT_SITE_SIDE": "release"})
-    with allure.step("お知らせとフッターを比べる"):
+    """リリース版の環境変数を指定してビルドした場合のテストです。注意書きが存在せず、ページに `pecot-build` が含まれないことを確認します。"""
+    with given_step("リリース版の環境変数がある"):
+        site = {"PECOT_SITE_SIDE": "release"}
+    with when_step("Sphinx でドキュメントをビルドする"):
+        built = build(tmp_path, capfd, site=site)
+    with then_step("注意書きもビルドの値も表示されない"):
         assert built.code == 0, built.warnings
         assert notice_of(built) is None
         assert "pecot-build" not in built.html("index.html")
 
 
-def test_footer_has_logo_links_and_copyright(full: Built) -> None:
-    with allure.step("フッターを比べる"):
-        assert full.code == 0, full.warnings
-        found = re.search(r"<footer[\s\S]*?</footer>", full.html("index.html"))
+@allure.title("フッターには、ロゴ、リンク、著作権の表示を含める")
+def test_footer_has_logo_links_and_copyright(
+    tmp_path: Path, capfd: pytest.CaptureFixture[str]
+) -> None:
+    """フッターの HTML を読んだ場合のテストです。ロゴの画像、GitHub とライセンスへのリンク、著作権の文が含まれることを確認します。"""
+    with given_step("コマンドと振る舞いの定義書を持つリポジトリの fixture がある"):
+        root = FIXTURES / "repo"
+    with when_step("Sphinx でドキュメントをビルドする"):
+        built = build(tmp_path, capfd, root=root)
+    with then_step("フッターにロゴ・リンク・著作権の表示が含まれる"):
+        assert built.code == 0, built.warnings
+        found = re.search(r"<footer[\s\S]*?</footer>", built.html("index.html"))
         assert found
         footer = found.group(0)
         assert "pecot-icon-light.svg" in footer
@@ -660,19 +892,24 @@ def behavior_heads(page: str) -> list[list[str]]:
 DEV = {"PECOT_SITE_SIDE": "dev"}
 
 
+@allure.title("開発版では、フッターと各要件の行から、テストレポートへリンクする")
 def test_dev_links_footer_and_each_requirement_to_the_report(
     tmp_path: Path, capfd: pytest.CaptureFixture[str]
 ) -> None:
-    (tmp_path / "dev").mkdir()
-    (tmp_path / "local").mkdir()
-    with allure.step("開発版をビルドする"):
-        built = build(tmp_path / "dev", capfd, files={"index.rst": DEFS_ONLY}, site=DEV)
-    with allure.step("ビルドの成否を比べる"):
+    """開発版の環境変数を指定してビルドした場合のテストです。ローカル版にはない警告が出ず、フッターにテストレポートへのリンクがあり、要件の表に `テスト` の列が追加され、各行のリンクがタグ付きの URL になることを確認します。"""
+    with given_step(
+        "開発版とローカル版のビルドのディレクトリと、`iface-defs` だけを使うページがある"
+    ):
+        (tmp_path / "dev").mkdir()
+        (tmp_path / "local").mkdir()
+        files = {"index.rst": DEFS_ONLY}
+    with when_step("開発版と、比べる用のローカル版をビルドする"):
+        built = build(tmp_path / "dev", capfd, files=files, site=DEV)
+        local = build(tmp_path / "local", capfd, files=files)
+    with then_step("開発版のビルドが成功する"):
         assert built.code == 0, built.warnings
-    with allure.step("比べる用にローカル版をビルドする"):
+    with then_step("ローカル版にない警告が出ず、フッターと各要件の行がテストレポートへリンクする"):
         # fixture がもともと出す警告のほかに、リンクの重複などの警告を出さない。
-        local = build(tmp_path / "local", capfd, files={"index.rst": DEFS_ONLY})
-    with allure.step("警告・リンク・列を比べる"):
         assert built.warnings.replace("/dev/", "/") == local.warnings.replace("/local/", "/")
         assert links_of(footer_of(built))["テストレポート"] == REPORT
         assert "含みません" not in footer_of(built)
@@ -685,12 +922,16 @@ def test_dev_links_footer_and_each_requirement_to_the_report(
         assert report_links(page) == {i: f"{REPORT}?tags={i}" for i in ids}
 
 
+@allure.title("テストの列は、要件の列の隣に置く")
 def test_report_column_sits_beside_the_requirement(
     tmp_path: Path, capfd: pytest.CaptureFixture[str]
 ) -> None:
-    with allure.step("ドキュメントをビルドする"):
-        built = build(tmp_path, capfd, files={"index.rst": DEFS_ONLY}, site=DEV)
-    with allure.step("テスト列の位置を比べる"):
+    """開発版の環境変数を指定してビルドした場合のテストです。要件の表の見出しが `ID`・`要件`・`テスト` の順になり、特定の行のリンクの先が期待どおりになることを確認します。"""
+    with given_step("開発版の環境変数と、`iface-defs` だけを使うページがある"):
+        files = {"index.rst": DEFS_ONLY}
+    with when_step("Sphinx でドキュメントをビルドする"):
+        built = build(tmp_path, capfd, files=files, site=DEV)
+    with then_step("要件の表の列が ID・要件・テストの順に並ぶ"):
         assert built.code == 0, built.warnings
         page = built.html()
         assert behavior_heads(page)
@@ -698,12 +939,16 @@ def test_report_column_sits_beside_the_requirement(
         assert report_links(page)["SM-TWO-02"] == f"{REPORT}?tags=SM-TWO-02"
 
 
+@allure.title("生成したページからテストレポートへのリンクは、側のルートを基準とする相対パスで表す")
 def test_report_links_on_generated_pages_point_to_the_side_root(
     tmp_path: Path, capfd: pytest.CaptureFixture[str]
 ) -> None:
-    with allure.step("ドキュメントをビルドする"):
-        built = build(tmp_path, capfd, files={"index.rst": PAGES_INDEX}, pages=True, site=DEV)
-    with allure.step("生成ページのリンクを比べる"):
+    """ページを生成して、開発版でビルドした場合のテストです。深いページのフッターと各要件の行のリンクが、`../../` で側のルートまで戻ってからテストレポートを指すことを確認します。"""
+    with given_step("開発版の環境変数と、定義書ごとのページを生成する索引のページがある"):
+        files = {"index.rst": PAGES_INDEX}
+    with when_step("Sphinx でドキュメントをビルドする"):
+        built = build(tmp_path, capfd, files=files, pages=True, site=DEV)
+    with then_step("生成したページのリンクが、側のルートまで戻ってテストレポートを指す"):
         assert built.code == 0, built.warnings
         page = "_generated/sample/one-run.html"
         assert links_of(footer_of(built, page))["テストレポート"] == f"../../{REPORT}"
@@ -712,39 +957,71 @@ def test_report_links_on_generated_pages_point_to_the_side_root(
         }
 
 
-def test_release_links_only_plugins_in_the_report_and_names_the_rest(
+@allure.title("リリース版では、レポートに含むプラグインの要件の行から、テストレポートへリンクする")
+def test_release_links_requirements_of_plugins_in_the_report(
     tmp_path: Path, capfd: pytest.CaptureFixture[str]
 ) -> None:
-    site = {"PECOT_SITE_SIDE": "release", "PECOT_SITE_REPORT_PLUGINS": "sample"}
-    with allure.step("ドキュメントをビルドする"):
+    """リリース版で、レポートに含むプラグインを一部に絞ってビルドした場合の、要件の行のテストです。含むプラグインの要件に、テストレポートへのリンクが付くことを確認します。"""
+    with given_step("レポートに含むプラグインを一部に絞ったリリース版の環境変数がある"):
+        site = {"PECOT_SITE_SIDE": "release", "PECOT_SITE_REPORT_PLUGINS": "sample"}
+        files = {"index.rst": DEFS_ONLY}
+    with when_step("Sphinx でドキュメントをビルドする"):
         built = build(
             tmp_path,
             capfd,
-            files={"index.rst": DEFS_ONLY},
+            files=files,
             site=site,
             plugins=("other", "pecot-x", "sample"),
         )
-    with allure.step("リンクとフッターの文言を比べる"):
+    with then_step("含むプラグインの要件の行に、テストレポートへのリンクが付く"):
+        assert built.code == 0, built.warnings
+        assert report_links(built.html()) == {i: f"{REPORT}?tags={i}" for i in behaviors_of(built)}
+
+
+@allure.title("リリース版では、フッターに、レポートに含まないプラグインの名前を示す")
+def test_release_footer_names_plugins_left_out_of_the_report(
+    tmp_path: Path, capfd: pytest.CaptureFixture[str]
+) -> None:
+    """リリース版で、レポートに含むプラグインを一部に絞ってビルドした場合の、フッターのテストです。テストレポートへのリンクのそばに、含まないプラグインの名前が書かれることを確認します。"""
+    with given_step("レポートに含むプラグインを一部に絞ったリリース版の環境変数がある"):
+        site = {"PECOT_SITE_SIDE": "release", "PECOT_SITE_REPORT_PLUGINS": "sample"}
+        files = {"index.rst": DEFS_ONLY}
+    with when_step("Sphinx でドキュメントをビルドする"):
+        built = build(
+            tmp_path,
+            capfd,
+            files=files,
+            site=site,
+            plugins=("other", "pecot-x", "sample"),
+        )
+    with then_step(
+        "フッターのテストレポートへのリンクのそばに、含まないプラグインの名前が表示される"
+    ):
         assert built.code == 0, built.warnings
         footer = footer_of(built)
         assert links_of(footer)["テストレポート"] == REPORT
         assert "テストレポート（other、pecot-x は含みません）" in plain_of(footer)
-        assert report_links(built.html()) == {i: f"{REPORT}?tags={i}" for i in behaviors_of(built)}
 
 
+@allure.title("リリース版では、レポートに含まないプラグインの項目は、テストレポートへリンクしない")
 def test_release_does_not_link_items_of_a_plugin_left_out_of_the_report(
     tmp_path: Path, capfd: pytest.CaptureFixture[str]
 ) -> None:
-    site = {"PECOT_SITE_SIDE": "release", "PECOT_SITE_REPORT_PLUGINS": "other"}
-    with allure.step("ドキュメントをビルドする"):
+    """リリース版で、`sample` をレポートに含めない設定でビルドした場合のテストです。フッターに、含まない旨が書かれ、要件の行にリンクがなく、表の見出しが `ID` と `要件` だけになることを確認します。"""
+    with given_step("`sample` をレポートに含めないリリース版の環境変数がある"):
+        site = {"PECOT_SITE_SIDE": "release", "PECOT_SITE_REPORT_PLUGINS": "other"}
+        files = {"index.rst": DEFS_ONLY}
+    with when_step("Sphinx でドキュメントをビルドする"):
         built = build(
             tmp_path,
             capfd,
-            files={"index.rst": DEFS_ONLY},
+            files=files,
             site=site,
             plugins=("other", "sample"),
         )
-    with allure.step("リンクとフッターの文言を比べる"):
+    with then_step(
+        "含まないプラグインの要件の行にリンクが付かず、フッターに含まない旨が表示される"
+    ):
         assert built.code == 0, built.warnings
         footer = footer_of(built)
         assert links_of(footer)["テストレポート"] == REPORT
@@ -754,6 +1031,9 @@ def test_release_does_not_link_items_of_a_plugin_left_out_of_the_report(
         assert all(head == ["ID", "要件"] for head in behavior_heads(page))
 
 
+@allure.title(
+    "レポートのない側（{param_id}）では、フッターにも要件の行にも、テストレポートへのリンクを表示しない"
+)
 @pytest.mark.parametrize(
     "site",
     [
@@ -767,9 +1047,12 @@ def test_release_does_not_link_items_of_a_plugin_left_out_of_the_report(
 def test_sides_without_report_show_neither_link(
     tmp_path: Path, capfd: pytest.CaptureFixture[str], site: dict[str, str]
 ) -> None:
-    with allure.step("ドキュメントをビルドする"):
-        built = build(tmp_path, capfd, files={"index.rst": DEFS_ONLY}, site=site)
-    with allure.step("リンクが無いことを比べる"):
+    """リリース版でレポートに含むプラグインが空の場合、未指定の場合、PR 版、ローカル版の場合のテストです。フッターと要件の表にテストレポートに関する表示がなく、ページに `test-report` が含まれないことを確認します。"""
+    with given_step("レポートのない側の環境変数と、`iface-defs` だけを使うページがある"):
+        files = {"index.rst": DEFS_ONLY}
+    with when_step("Sphinx でドキュメントをビルドする"):
+        built = build(tmp_path, capfd, files=files, site=site)
+    with then_step("フッターにも要件の行にも、テストレポートへのリンクが表示されない"):
         assert built.code == 0, built.warnings
         footer = footer_of(built)
         assert "テストレポート" not in footer
@@ -780,6 +1063,7 @@ def test_sides_without_report_show_neither_link(
         assert all(head == ["ID", "要件"] for head in behavior_heads(page))
 
 
+@allure.title("`report_href` は、ページからの相対パスで返し、安全な ID だけを受け付ける")
 @pytest.mark.parametrize(
     ("docname", "behavior_id", "expected"),
     [
@@ -794,16 +1078,25 @@ def test_sides_without_report_show_neither_link(
 def test_report_href_is_relative_to_the_page_and_takes_only_safe_ids(
     docname: str, behavior_id: str, expected: str | None
 ) -> None:
-    with allure.step("リンク先を求めて比べる"):
-        assert report_href(docname, REPORT, behavior_id) == expected
+    """`report_href` に、ページの階層の違う `docname` と、安全な ID と、空白や記号を含む ID を渡した場合のテストです。安全な ID では階層に応じた相対パスが返り、そうでない ID では `None` が返ることを確認します。"""
+    with given_step("テストレポートの URL がある"):
+        report = REPORT
+    with when_step("ページの名前と振る舞いの ID からリンク先を求める"):
+        href = report_href(docname, report, behavior_id)
+    with then_step("安全な ID ではページからの相対パスが、そうでない ID では None が返る"):
+        assert href == expected
 
 
+@allure.title("URL が `_` で終わっていても、`report_cell` はリンクとして展開する")
 def test_report_cell_keeps_a_trailing_underscore_in_the_url() -> None:
-    with allure.step("セルを docutils で解析する"):
+    """`_` で終わる ID を含む URL を `report_cell` に渡した場合のテストです。docutils が URL を参照名と解釈してエラーにすることがなく、リンクの先が元の URL と一致し、表示が `テスト` になることを確認します。"""
+    with given_step("末尾が `_` の ID を含む URL がある"):
+        url = f"{REPORT}?tags=SM_ONE_"
+    with when_step("URL から作ったセルを docutils で解析する"):
         # 末尾の _ を打ち消さないと、docutils が URL を参照の名前と読み、未定義のリンクのエラーになる。
-        nodes = docutils_core.publish_doctree(report_cell(f"{REPORT}?tags=SM_ONE_"))
+        nodes = docutils_core.publish_doctree(report_cell(url))
         (reference,) = list(nodes.findall(docutils_nodes.reference))
-    with allure.step("リンクの先と文字を比べる"):
+    with then_step("リンクの先が元の URL になり、表示が「テスト」になる"):
         assert reference["refuri"] == f"{REPORT}?tags=SM_ONE_"
         assert reference.astext() == "テスト"
 
@@ -836,73 +1129,118 @@ def _output_section(entry: dict[str, Any]) -> str:
     return "\n".join(dict(render_sections(entry))["出力"])
 
 
-def test_mcp_fields_table_uses_authored_text_and_skips_common_fields() -> None:
-    with allure.step("出力の節を描く"):
-        fields = {
-            "branch": {"type": "string", "description": "Branch created"},
-            "stackedOn": {
-                "anyOf": [{"type": "integer"}, {"type": "null"}],
-                "description": "Stacked",
-            },
-            "dryRun": {"type": "boolean", "const": True},
-        }
-        text = _output_section(_mcp_entry(fields, {"fields": {"branch": "作ったブランチ"}}))
-    with allure.step("節の文言を比べる"):
+def _fields_entry() -> dict[str, Any]:
+    """手書きの説明を持つ項目と、持たない項目を含む MCP の項目。"""
+    fields = {
+        "branch": {"type": "string", "description": "Branch created"},
+        "stackedOn": {
+            "anyOf": [{"type": "integer"}, {"type": "null"}],
+            "description": "Stacked",
+        },
+        "dryRun": {"type": "boolean", "const": True},
+    }
+    return _mcp_entry(fields, {"fields": {"branch": "作ったブランチ"}})
+
+
+@allure.title("MCP の項目の表は、手書きの説明があれば、スキーマの説明の代わりに使う")
+def test_mcp_fields_table_uses_authored_text() -> None:
+    """手書きの説明を持つ項目を含む MCP の出力を、`render_sections` で変換した場合のテストです。手書きの説明が使われ、スキーマの `description` が含まれないことを確認します。"""
+    with given_step("手書きの説明を持つ項目と持たない項目を含む、MCP の出力の定義がある"):
+        entry = _fields_entry()
+    with when_step("出力の節を描く"):
+        text = _output_section(entry)
+    with then_step("手書きの説明が使われ、スキーマの説明は表示されない"):
         assert "作ったブランチ" in text
         assert "Branch created" not in text
+
+
+@allure.title("MCP の項目の表は、複数の型を 1 つの欄にまとめ、定数の値を表示する")
+def test_mcp_fields_table_joins_types_and_shows_constants() -> None:
+    """`integer` か `null` になる項目と、定数を持つ項目を含む MCP の出力を変換した場合のテストです。型が 1 つの欄にまとめて表示され、定数の値が表示されることを確認します。"""
+    with given_step("手書きの説明を持つ項目と持たない項目を含む、MCP の出力の定義がある"):
+        entry = _fields_entry()
+    with when_step("出力の節を描く"):
+        text = _output_section(entry)
+    with then_step("複数の型が 1 つの欄にまとまり、定数の値が表示される"):
         assert "integer \\| null" in text
         assert "     - true" in text
+
+
+@allure.title("MCP の項目の表は、共通の項目と共通の出力の見出しを省略する")
+def test_mcp_fields_table_skips_common_fields() -> None:
+    """共通の項目を持つ MCP の出力を、`render_sections` で変換した場合のテストです。共通の項目と共通の出力の見出しが含まれないことを確認します。"""
+    with given_step("手書きの説明を持つ項目と持たない項目を含む、MCP の出力の定義がある"):
+        entry = _fields_entry()
+    with when_step("出力の節を描く"):
+        text = _output_section(entry)
+    with then_step("共通の項目も共通の出力の見出しも表示されない"):
         for name in ("kind", "detail", "log", "warnings", "artifacts"):
             assert f"``{name}``" not in text
         assert COMMON_OUTPUT_TITLE not in text
 
 
+@allure.title("ツールごとの項目がない MCP は、項目がない旨の文を表示する")
 def test_mcp_without_tool_fields_says_there_is_nothing() -> None:
-    with allure.step("出力の節を描く"):
-        text = _output_section(_mcp_entry({}))
-    with allure.step("節の文言を比べる"):
+    """ツールごとの項目を持たない MCP の出力を、`render_sections` で変換した場合のテストです。「ツールごとに返す項目はありません。」の文が表示され、項目名の見出しが含まれないことを確認します。"""
+    with given_step("ツールごとの項目を持たない MCP の出力の定義がある"):
+        entry = _mcp_entry({})
+    with when_step("出力の節を描く"):
+        text = _output_section(entry)
+    with then_step("項目がない旨の文が表示され、項目名の見出しは表示されない"):
         assert MCP_FIELDS_EMPTY == "ツールごとに返す項目はありません。"
         assert MCP_FIELDS_EMPTY in text
         assert "項目名" not in text
 
 
-_BOTH = {"cli": {"path": ["sample", "run"]}, "mcp": {"tool": "sample_tool"}}
-_CLI_REFERENCE = {"examples": [{"run": "pecot sample run x --force", "note": "x を動かします。"}]}
-
-
-def _both_entry(**extra: Any) -> dict[str, Any]:
-    """CLI と MCP の両方の面を持つ項目。extra に cli_reference などを足す。"""
+def _tool_entry() -> dict[str, Any]:
+    """引数・エラー・使用例を持つ MCP の項目。"""
     return {
         **_mcp_entry({"branch": {"type": "string"}}),
-        "surfaces": _BOTH,
         "input": {
             "type": "object",
             "properties": {"target": {"type": "string"}, "force": {"type": "boolean"}},
             "required": ["target"],
         },
-        "cli": {"positional": ["target"], "flags": {"force": ["--force", "-f"]}},
-        "exit_status": [{"kind": "target-missing", "code": 2, "when": "対象がありません。"}],
+        "exit_status": [{"kind": "target-missing", "when": "対象がありません。"}],
         "examples": [{"arguments": {"target": "x", "force": True}, "note": "x を動かします。"}],
-        **extra,
     }
 
 
+@allure.title("MCP の項目の出力には、標準出力の文を表示しない")
 def test_stdout_sentence_is_not_in_the_output_of_mcp_entries() -> None:
-    with allure.step("標準出力の文が無いことを比べる"):
+    """MCP の項目の出力を変換した場合のテストです。引数やエラーの有無にかかわらず、出力の節に標準出力に関する文が含まれないことを確認します。"""
+    with given_step("引数とエラーを持たない MCP の項目と、持つ MCP の項目がある"):
         entry = _mcp_entry({"branch": {"type": "string"}})
-        assert "標準出力" not in _output_section(entry)
-        assert "標準出力" not in _output_section(_both_entry())
-        assert "標準出力" not in _output_section(_both_entry(cli_reference=_CLI_REFERENCE))
+        tool = _tool_entry()
+    with when_step("2 つの項目の出力の節を描く"):
+        plain = _output_section(entry)
+        full = _output_section(tool)
+    with then_step("どちらの出力の節にも標準出力の文が含まれない"):
+        assert "標準出力" not in plain
+        assert "標準出力" not in full
 
 
-def test_mcp_arguments_use_mcparg_and_examples_are_tools_call_params() -> None:
-    with allure.step("節を描く"):
-        sections = dict(render_sections(_both_entry()))
-    with allure.step("引数と使用例の書き方を比べる"):
+@allure.title("MCP の引数は `mcparg` で表す")
+def test_mcp_arguments_use_mcparg() -> None:
+    """MCP の項目を `render_sections` で変換した場合の、引数の節のテストです。引数の節に `mcparg` が使われ、`option` が使われないことを確認します。"""
+    with given_step("引数と使用例を持つ MCP の項目がある"):
+        entry = _tool_entry()
+    with when_step("項目の節を描く"):
+        sections = dict(render_sections(entry))
+    with then_step("引数が `mcparg` で表される"):
         arguments = "\n".join(sections["引数"])
         assert ".. mcparg:: target" in arguments and ".. mcparg:: force" in arguments
         assert ".. option::" not in arguments
-        assert "--force" not in arguments
+
+
+@allure.title("MCP の使用例は、`tools/call` の引数の JSON にする")
+def test_mcp_examples_are_tools_call_params() -> None:
+    """MCP の項目を `render_sections` で変換した場合の、使用例の節のテストです。使用例が `name` と `arguments` を持つ JSON になることを確認します。"""
+    with given_step("引数と使用例を持つ MCP の項目がある"):
+        entry = _tool_entry()
+    with when_step("項目の節を描く"):
+        sections = dict(render_sections(entry))
+    with then_step("使用例が `tools/call` の引数の JSON になる"):
         examples = "\n".join(sections["使用例"])
         assert ".. code-block:: json" in examples
         body = examples.split(".. code-block:: json", 1)[1]
@@ -912,56 +1250,141 @@ def test_mcp_arguments_use_mcparg_and_examples_are_tools_call_params() -> None:
         }
 
 
-def test_exit_code_column_and_command_section_are_only_for_cli_reference() -> None:
-    with allure.step("終了コードの列とコマンドの節を比べる"):
-        plain = dict(render_sections(_both_entry()))
-        assert "終了コード" not in "\n".join(plain["エラー"])
-        assert COMMAND_TITLE not in plain
-        referenced = dict(render_sections(_both_entry(cli_reference=_CLI_REFERENCE)))
-        assert "終了コード" in "\n".join(referenced["エラー"])
-        command = "\n".join(referenced[COMMAND_TITLE])
-        assert "pecot sample run <target> [options]" in command
-        assert ".. program:: pecot sample run" in command
-        assert ".. option:: --force, -f" in command and ".. option:: <target>" in command
-        assert "pecot sample run x --force" in command
-        assert "標準出力には何も出しません。" in command
-        titles = [title for title, _ in render_sections(_both_entry(cli_reference=_CLI_REFERENCE))]
-        assert titles[-1] == COMMAND_TITLE
+@allure.title("エラーの表は、エラー名と説明の 2 つの列を持ち、項目の最後の節になる")
+def test_failures_table_has_two_columns_and_is_the_last_section() -> None:
+    """エラーを持つ MCP の項目を変換した場合のテストです。エラーの表がエラー名と説明の列だけを持ち、エラーの節が最後に表示されることを確認します。"""
+    with given_step("エラーを持つ MCP の項目がある"):
+        entry = _tool_entry()
+    with when_step("項目の節を描く"):
+        sections = render_sections(entry)
+    with then_step("エラーの表がエラー名と説明の列だけを持ち、最後の節になる"):
+        failures = "\n".join(dict(sections)["エラー"])
+        assert "エラー名" in failures and "target-missing" in failures
+        assert "終了コード" not in failures
+        assert [title for title, _ in sections][-1] == "エラー"
 
 
-def test_cli_only_options_show_their_description_and_are_not_mcp_arguments() -> None:
-    with allure.step("節を描く"):
-        entry = _both_entry(
-            cli={
-                "positional": ["target"],
-                "flags": {"force": ["--force", "-f"], "dry_run": ["--dry-run", "-n"]},
-                "only": {"dry_run": {"type": "boolean"}},
-            },
-            cli_reference={
-                **_CLI_REFERENCE,
-                "options": {"dry_run": "何も書かずに、予定を出します。"},
-            },
-        )
+def _action_entry(**extra: Any) -> dict[str, Any]:
+    """action の面だけを持つ項目。extra に action の outputs などを足す。"""
+    return {
+        "surfaces": {"action": {"path": "actions/sample-run"}},
+        "input": {
+            "type": "object",
+            "properties": {"token": {"type": "string"}, "dry-run": {"type": "string"}},
+            "required": ["token"],
+        },
+        "output": {"format": "text", "description": "動かした結果を、ログに 1 行ずつ出します。"},
+        "exit_status": [{"kind": "github-auth", "when": "トークンがありません。"}],
+        "examples": [{"arguments": {"token": "${{ secrets.T }}"}, "note": "動かします。"}],
+        **extra,
+    }
+
+
+@allure.title("action の入力は `actioninput` で書く")
+def test_action_inputs_use_actioninput() -> None:
+    """action の面だけを持つ項目を変換した場合の、入力の節のテストです。入力を `actioninput` の項目で書き、引数の節を持たないことを確認します。"""
+    with given_step("action の面だけを持つ項目がある"):
+        entry = _action_entry()
+    with when_step("項目の節を描く"):
         sections = dict(render_sections(entry))
-    with allure.step("オプションの説明を比べる"):
-        assert "dry_run" not in "\n".join(sections["引数"])
-        command = sections[COMMAND_TITLE]
-        at = command.index(".. option:: --dry-run, -n")
-        assert command[at : at + 4] == [
-            ".. option:: --dry-run, -n",
-            "",
-            "   何も書かずに、予定を出します。",
-            "",
-        ]
-        assert "引数 \\ ``dry_run``\\  に当たります。" not in "\n".join(command)
-        assert "   引数 \\ ``force``\\  に当たります。" in command
+    with then_step("入力が `actioninput` で表され、引数の節は表示されない"):
+        assert "引数" not in sections
+        inputs = "\n".join(sections["入力"])
+        assert ".. actioninput:: token" in inputs and ".. actioninput:: dry-run" in inputs
+        assert ".. option::" not in inputs and ".. mcparg::" not in inputs
 
 
+@allure.title("action の使用例は、ワークフローの step の形で書く")
+def test_action_examples_are_workflow_steps() -> None:
+    """action の面だけを持つ項目を変換した場合の、使用例の節のテストです。使用例を `uses:` と `with:` を持つ YAML の step で表示することを確認します。"""
+    with given_step("action の面だけを持つ項目がある"):
+        entry = _action_entry()
+    with when_step("項目の節を描く"):
+        sections = dict(render_sections(entry))
+    with then_step("使用例がワークフローの step の YAML になる"):
+        examples = "\n".join(sections["使用例"])
+        assert ".. code-block:: yaml" in examples
+        assert "- uses: pecotcraft/pecot/actions/sample-run@<ref>" in examples
+        assert "token: ${{ secrets.T }}" in examples
+
+
+@allure.title("action の出力は、ログの説明と action の outputs の表を表示する")
+def test_action_output_has_the_log_and_the_outputs() -> None:
+    """`outputs` を持つ action の項目を変換した場合の、出力の節のテストです。ログの説明と `action の outputs` の表を表示することを確認します。"""
+    with given_step("`outputs` を持つ action の項目がある"):
+        entry = _action_entry(action={"outputs": {"proceed": "Whether to go on"}})
+    with when_step("項目の節を描く"):
+        sections = dict(render_sections(entry))
+    with then_step("出力の節にログの説明と action の outputs が表示される"):
+        output = "\n".join(sections["出力"])
+        assert "動かした結果を、ログに 1 行ずつ出します。" in output
+        assert "action の outputs" in output and "``proceed``" in output
+
+
+@allure.title("action のエラーの節には、終了コードを表示しない")
+def test_action_failures_have_no_exit_code() -> None:
+    """`outputs` を持つ action の項目を変換した場合の、エラーの節のテストです。終了コードを表示しないことを確認します。"""
+    with given_step("`outputs` を持つ action の項目がある"):
+        entry = _action_entry(action={"outputs": {"proceed": "Whether to go on"}})
+    with when_step("項目の節を描く"):
+        sections = dict(render_sections(entry))
+    with then_step("エラーの節に終了コードが表示されない"):
+        assert "終了コード" not in "\n".join(sections["エラー"])
+
+
+def _targets_repo(root: Path) -> None:
+    """`targets.json` で root を持つ `acts` と、持たない `p` の定義書を作る。"""
+    (root / "libs" / "interface-spec").mkdir(parents=True)
+    (root / "libs" / "interface-spec" / "targets.json").write_text(
+        json.dumps({"format": 1, "plugins": {"acts": {"root": "acts"}, "p": {}}}),
+        encoding="utf-8",
+    )
+    for directory in ("acts/interface", "plugins/p/interface"):
+        (root / directory).mkdir(parents=True)
+        (root / directory / "generated.json").write_text("{}", encoding="utf-8")
+
+
+@allure.title("定義書の場所は、targets.json に root があれば、その下を指す")
+def test_interface_dir_follows_the_root_in_targets_json(tmp_path: Path) -> None:
+    """`targets.json` で `root` を持つ項目について `interface_dir` を呼んだ場合のテストです。`root` の下の `interface` を返すことを確認します。"""
+    with given_step("`targets.json` で root を持つ定義書と、plugins の下の定義書がある"):
+        _targets_repo(tmp_path)
+    with when_step("root を持つ項目の定義書の場所を求める"):
+        acts = interface_dir(tmp_path, "acts")
+    with then_step("root の下の interface を指す"):
+        assert acts == tmp_path / "acts" / "interface"
+
+
+@allure.title("定義書の場所は、targets.json に root が無ければ、plugins の下を指す")
+def test_interface_dir_falls_back_to_plugins(tmp_path: Path) -> None:
+    """`targets.json` で `root` を持たない項目について `interface_dir` を呼んだ場合のテストです。`plugins/<名前>/interface` を返すことを確認します。"""
+    with given_step("`targets.json` で root を持つ定義書と、plugins の下の定義書がある"):
+        _targets_repo(tmp_path)
+    with when_step("root を持たない項目の定義書の場所を求める"):
+        plugin = interface_dir(tmp_path, "p")
+    with then_step("plugins の下の interface を指す"):
+        assert plugin == tmp_path / "plugins" / "p" / "interface"
+
+
+@allure.title("サイトに載せるプラグインには、root を持つ項目も plugins の下の項目も含める")
+def test_interface_plugins_include_both_kinds_of_root(tmp_path: Path) -> None:
+    """`targets.json` で `root` を持つ項目と持たない項目について `interface_plugins` を呼んだ場合のテストです。両方の名前を並べて返すことを確認します。"""
+    with given_step("`targets.json` で root を持つ定義書と、plugins の下の定義書がある"):
+        _targets_repo(tmp_path)
+    with when_step("サイトに載せるプラグインを求める"):
+        plugins = interface_plugins(tmp_path)
+    with then_step("両方のプラグインの名前が返る"):
+        assert plugins == ["acts", "p"]
+
+
+@allure.title("MCP の出力は、プラグインの共通の項目の節へのリンクを表示する")
 def test_mcp_output_links_to_common_fields_of_the_plugin() -> None:
-    with allure.step("出力の節を描く"):
+    """プラグインの名前を持つ MCP の項目を変換した場合のテストです。共通の出力の節への `ref` が含まれ、型を閉じていない旨の文が含まれないことを確認します。"""
+    with given_step("プラグインの名前を持つ MCP の項目がある"):
         entry = {**_mcp_entry({"branch": {"type": "string"}}), PLUGIN_KEY: "sample"}
+    with when_step("出力の節を描く"):
         text = _output_section(entry)
-    with allure.step("共通の項目へのリンクを比べる"):
+    with then_step("共通の出力の節へのリンクが表示される"):
         assert f":ref:`{COMMON_OUTPUT_TITLE} <{common_output_label('sample')}>`" in text
         assert "型を閉じていません" not in text
 
@@ -976,13 +1399,17 @@ COMMON_PAGE = """\
 """
 
 
-def test_common_output_page_has_fields_and_is_linked_from_tool_page(
-    tmp_path: Path, capfd: pytest.CaptureFixture[str]
-) -> None:
-    files = {"index.rst": PAGES_INDEX + "\n.. toctree::\n\n   common\n", "common.rst": COMMON_PAGE}
-    with allure.step("ドキュメントをビルドする"):
+@allure.title("共通の出力のページには、共通の項目の名前と説明を表示する")
+def test_common_output_page_has_fields(tmp_path: Path, capfd: pytest.CaptureFixture[str]) -> None:
+    """`iface-common-output` を含むページを追加してビルドした場合の、共通のページのテストです。4 つの項目の名前と説明が表示されることを確認します。"""
+    with given_step("`iface-common-output` を含むページがある"):
+        files = {
+            "index.rst": PAGES_INDEX + "\n.. toctree::\n\n   common\n",
+            "common.rst": COMMON_PAGE,
+        }
+    with when_step("Sphinx でドキュメントをビルドする"):
         built = build(tmp_path, capfd, files=files, pages=True)
-    with allure.step("共通の出力のページを比べる"):
+    with then_step("共通のページに 4 つの項目の名前と説明が表示される"):
         assert built.code == 0, built.warnings
         section = text_of(built.html("common.html"))
         for name, text in {
@@ -993,6 +1420,22 @@ def test_common_output_page_has_fields_and_is_linked_from_tool_page(
         }.items():
             assert name in section
             assert text in section
+
+
+@allure.title("ツールのページは、共通の出力のページへリンクし、共通の項目の名前を表示しない")
+def test_tool_page_links_to_common_output_page(
+    tmp_path: Path, capfd: pytest.CaptureFixture[str]
+) -> None:
+    """`iface-common-output` を含むページを追加してビルドした場合の、ツールのページのテストです。共通のページへのリンクがあり、共通の項目の名前を重複して表示しないことを確認します。"""
+    with given_step("`iface-common-output` を含むページがある"):
+        files = {
+            "index.rst": PAGES_INDEX + "\n.. toctree::\n\n   common\n",
+            "common.rst": COMMON_PAGE,
+        }
+    with when_step("Sphinx でドキュメントをビルドする"):
+        built = build(tmp_path, capfd, files=files, pages=True)
+    with then_step("ツールのページに共通のページへのリンクがあり、共通の項目の名前は表示されない"):
+        assert built.code == 0, built.warnings
         page = built.html("_generated/sample/sample_two.html")
         assert f'href="../../common.html#{common_output_label("sample")}"' in page
         assert (
@@ -1001,16 +1444,19 @@ def test_common_output_page_has_fields_and_is_linked_from_tool_page(
         )
 
 
+@allure.title("リソースの表は、`summary` があればそれを、なければ `description` を説明の列に使う")
 def test_resources_table_uses_summary_or_description(
     tmp_path: Path, capfd: pytest.CaptureFixture[str]
 ) -> None:
-    files = {
-        "index.rst": PAGES_INDEX + "\n.. toctree::\n\n   resources\n",
-        "resources.rst": "Resources\n=========\n\n.. iface-resources:: sample\n",
-    }
-    with allure.step("ドキュメントをビルドする"):
+    """`iface-resources` を含むページをビルドした場合のテストです。表の見出しが URI・名前・説明・MIME タイプになり、各行の説明が `summary` か `description` から作られることを確認します。"""
+    with given_step("`iface-resources` を含むページがある"):
+        files = {
+            "index.rst": PAGES_INDEX + "\n.. toctree::\n\n   resources\n",
+            "resources.rst": "Resources\n=========\n\n.. iface-resources:: sample\n",
+        }
+    with when_step("Sphinx でドキュメントをビルドする"):
         built = build(tmp_path, capfd, files=files, pages=True)
-    with allure.step("resources の表を比べる"):
+    with then_step("リソースの表の説明の列が `summary` か `description` から作られる"):
         assert built.code == 0, built.warnings
         page = built.html("resources.html")
         headers = re.findall(r'<th class="head"><p>(.*?)</p></th>', page)
@@ -1031,32 +1477,57 @@ def test_resources_table_uses_summary_or_description(
 REPO = DOCS.parents[2]
 
 
+@allure.title("サイトに載せるプラグインは、`targets.json` のプラグインと一致する")
 def test_interface_plugins_are_the_plugins_in_targets_json() -> None:
-    with allure.step("targets.json を読み込む"):
+    """実際のリポジトリで `interface_plugins` を呼んだ場合のテストです。返り値が、`targets.json` の `plugins` を並べ替えた一覧と一致することを確認します。"""
+    with given_step("リポジトリの `targets.json` がある"):
         targets = json.loads((DOCS.parent / "targets.json").read_text(encoding="utf-8"))
-    with allure.step("プラグインの一覧を比べる"):
-        assert interface_plugins(REPO) == sorted(targets["plugins"])
+    with when_step("リポジトリからサイトに載せるプラグインを求める"):
+        plugins = interface_plugins(REPO)
+    with then_step("プラグインの一覧が `targets.json` のプラグインと一致する"):
+        assert plugins == sorted(targets["plugins"])
 
 
+@allure.title(
+    "`conf.py` は、サイトのレポートに含むプラグインとして、載せるプラグインのすべてを設定する"
+)
 def test_conf_lists_the_interface_plugins_on_the_site(monkeypatch: pytest.MonkeyPatch) -> None:
-    with allure.step("conf.py を読み込む"):
+    """開発版の環境変数を指定して `conf.py` を実行した場合のテストです。サイトの値の `report_plugins` が、`interface_plugins` の返り値と一致することを確認します。"""
+    with given_step("開発版の環境変数がある"):
         monkeypatch.setenv("PECOT_SITE_SIDE", "dev")
+    with when_step("`conf.py` を実行する"):
         conf = runpy.run_path(str(DOCS / "conf.py"))
-    with allure.step("プラグインの一覧を比べる"):
+    with then_step("レポートに含むプラグインが、サイトに載せるプラグインのすべてになる"):
         assert conf["_site"]["report_plugins"] == interface_plugins(REPO)
 
 
+@allure.title("ツールのページの題は表示名にして、ツール名はその下に表示する")
 def test_tool_page_title_is_the_display_name_with_the_tool_name_below(
     tmp_path: Path, capfd: pytest.CaptureFixture[str]
 ) -> None:
-    with allure.step("ドキュメントをビルドする"):
-        built = build(tmp_path, capfd, files={"index.rst": PAGES_INDEX}, pages=True)
-    with allure.step("ページの題を比べる"):
+    """表示名を持つ項目のページを生成してビルドした場合のテストです。題が表示名になり、ツール名が添えられることを確認します。"""
+    with given_step("定義書ごとのページを生成する索引のページがある"):
+        files = {"index.rst": PAGES_INDEX}
+    with when_step("Sphinx でドキュメントをビルドする"):
+        built = build(tmp_path, capfd, files=files, pages=True)
+    with then_step("ページの題が表示名になり、ツール名がその下に表示される"):
         assert built.code == 0
         page = built.html("_generated/sample/sample_two.html")
         assert re.search(r"<h1>Sample two<a ", page)
         assert re.search(r'<p class="iface-tool-name">.*sample_two', page)
-        # 表示名の無い CLI だけの項目は、name を題にして、添え書きを出さない
+
+
+@allure.title("表示名の無い action の項目のページは、`name` を題にして、ツール名を添えない")
+def test_action_page_title_is_the_name_without_the_tool_name(
+    tmp_path: Path, capfd: pytest.CaptureFixture[str]
+) -> None:
+    """表示名を持たない action の項目のページを生成してビルドした場合のテストです。`name` が題になり、添え書きが含まれないことを確認します。"""
+    with given_step("定義書ごとのページを生成する索引のページがある"):
+        files = {"index.rst": PAGES_INDEX}
+    with when_step("Sphinx でドキュメントをビルドする"):
+        built = build(tmp_path, capfd, files=files, pages=True)
+    with then_step("ページの題が name になり、ツール名の添え書きは表示されない"):
+        assert built.code == 0
         one = built.html("_generated/sample/one-run.html")
         assert re.search(r"<h1>one run<a ", one)
         assert "iface-tool-name" not in one

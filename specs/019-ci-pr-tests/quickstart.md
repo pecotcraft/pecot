@@ -7,14 +7,14 @@
 | 手順 | 操作 |
 |---|---|
 | App を作る | Organization に GitHub App を作る。権限は [research.md](research.md) の R6 の表のとおり。pecotcraft/pecot にだけ入れる |
-| 変数 | リポジトリの変数（Repository variables）`PECOT_BOT_CLIENT_ID` に App の client id を置く。job の `if` で読むため、Environment の変数では空になり、2 つの job が skipped になる |
+| 変数 | リポジトリの変数（Repository variables）`PECOT_RELEASE_APP_CLIENT_ID` に App の client id を置く。job の `if` で読むため、Environment の変数では空になり、2 つの job が skipped になる |
 | Environment `release` | 作る。必須レビュアーにリリース担当者を入れ、deployment branch を `main` だけにする。起動者が承認者を兼ねるなら、「Prevent self-review」は切る |
 | Environment `release-plan` | 作る。承認者は置かず、deployment branch を `main` だけにする |
-| 秘密を置く | 2 つの Environment の secret に、秘密鍵を `PECOT_BOT_PRIVATE_KEY` で置く。Dependabot secrets にも、client id を `PECOT_BOT_CLIENT_ID`、秘密鍵を `PECOT_BOT_PRIVATE_KEY` で置く。`dependabot-commit.yml` が dependabot の run で読むため |
+| 秘密を置く | Environment の secret に、秘密鍵を `PECOT_RELEASE_APP_PRIVATE_KEY` で置く。Dependabot secrets には、App `pecot-dependabot-update` の client id を `PECOT_DEPENDABOT_UPDATE_APP_CLIENT_ID`、秘密鍵を `PECOT_DEPENDABOT_UPDATE_APP_PRIVATE_KEY` で置く。`dependabot-commit.yml` が dependabot の run で読むため |
 | merge の方式 | リポジトリの設定で merge commit と rebase merge を切り、squash だけにする。merge commit では、元の commit の件名に `(#N)` が無く、リリースが止まるため |
 | auto-merge | リポジトリの設定で Allow auto-merge を有効にする |
 | イメージ | `devcontainer-image.yml` を手で 1 回起動し、GHCR のパッケージを public にする |
-| ruleset | `gh api -X PUT repos/pecotcraft/pecot/rulesets/26538811 --input .github/rulesets/main.json` で適用する。bypass の App の id（`pecotcraft-release-bot` の 5676665）は JSON に入っている。適用後は `gh api repos/pecotcraft/pecot/rulesets/26538811` で規則を確かめる |
+| ruleset | `gh api -X PUT repos/pecotcraft/pecot/rulesets/26538811 --input .github/rulesets/main.json` で適用する。bypass の App の id（`pecot-release` の 5676665）は JSON に入っている。適用後は `gh api repos/pecotcraft/pecot/rulesets/26538811` で規則を確かめる |
 
 ruleset は最後に入れる。先に入れると、ruleset を入れる PR 自身が必須チェックを待って止まる。
 

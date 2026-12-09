@@ -3,7 +3,7 @@ set -euo pipefail
 
 root="$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)"
 
-# CI のコンテナではフックと worktree が要らない。
+# CI のコンテナでは git のフックと worktree の掃除が要らない。
 if [ "${CI:-}" != "true" ]; then
   bash "$root/.devcontainer/scripts/install-git-hooks.sh"
 fi
@@ -28,7 +28,4 @@ fi
 if [ "${CI:-}" != "true" ]; then
   cd "$root"
   git worktree prune
-  for _ in 1 2 3 4 5 6 7 8 9 10 11 12; do
-    "$root/plugins/pecot-workflow/bin/pecot" worktree add -D "$root"
-  done
 fi

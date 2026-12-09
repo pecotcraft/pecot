@@ -1,5 +1,5 @@
 #!/bin/bash
-# 3 プラグインとリポジトリルートの 4 対象に `claude plugin validate --strict` を掛ける
+# 4 プラグインとリポジトリルートの 5 対象に `claude plugin validate --strict` を掛ける
 # （warning も失敗扱い）。
 #
 # 対象は git のトップレベル基準で固定し、staged ファイルの引数は使わない。
@@ -18,7 +18,7 @@ cd "$root"
 
 failed=0
 
-for target in plugins/pecot-workflow plugins/pecot-visual plugins/pecot-tools .; do
+for target in plugins/pecot-workflow plugins/pecot-visual plugins/pecot-tools plugins/pecot-coordinator .; do
     if ! output=$(claude plugin validate --strict "$target" 2>&1); then
         echo "plugin-validate: $target の検証に失敗しました" >&2
         echo "$output" >&2

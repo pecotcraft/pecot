@@ -51,6 +51,10 @@ CLAUDE.local.md
 # Claude Code が作る worktree
 .claude/worktrees/
 
+# japanese-writing が推敲の前に skills の CLI で取得する yomiyasu
+/.claude/skills/yomiyasu/
+/skills-lock.json
+
 # vitest の JUnit 出力
 plugins/pecot-tools/cli/test-results/
 plugins/pecot-visual/cli/test-results/

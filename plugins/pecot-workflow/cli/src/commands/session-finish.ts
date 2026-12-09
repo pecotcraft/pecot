@@ -1,54 +1,42 @@
-/* eslint-disable @typescript-eslint/prefer-readonly-parameter-types -- GitHubClient は内部の状態を持つ */
-// session finish。cli/commands/pr.py の pr_cleanup の移植。
-
+/* eslint-disable @typescript-eslint/prefer-readonly-parameter-types -- record は結果を積む入れ物。入力は zod の出力の型 */
+// session_finish。マージ済みの PR の手元の後片付け。Issue を閉じて待つ Issue を動かすのは board-sync で、ここは判定の変化とスタックし直す先を返すだけ
 import { z } from 'zod'
 
-import { describeApiError } from '@pecot/workflow-core/domain/api-error-detail.js'
 import { extractIssueNumberFromBranch } from '@pecot/workflow-core/domain/branch-name.js'
 import { getDevelopBranch, homeRepositoryOf } from '@pecot/workflow-core/domain/config.js'
 import type { ProjectConfig } from '@pecot/workflow-core/domain/config.js'
-import { isEpicIssue } from '@pecot/workflow-core/domain/issue-kind.js'
+import { InvalidValueError } from '@pecot/workflow-core/domain/errors.js'
+import { parseRemoteUrl } from '@pecot/workflow-core/domain/git-url.js'
 import { extractClosingIssueNumbers } from '@pecot/workflow-core/domain/pull-request.js'
-import { assumePullRequestState, describeReadinessChange, displayReference, hasReadinessChanged, isDone, isStackedOn } from '@pecot/workflow-core/domain/readiness.js'
+import { assumePullRequestState, describeReadinessChange, displayReference, hasReadinessChanged, isStackedOn } from '@pecot/workflow-core/domain/readiness.js'
 import type { IssuePullRequest } from '@pecot/workflow-core/domain/readiness.js'
-import { createIssueReference } from '@pecot/workflow-core/domain/reference-parser.js'
+import { createIssueReference, issueReferenceKey } from '@pecot/workflow-core/domain/reference-parser.js'
 import type { IssueReference } from '@pecot/workflow-core/domain/reference-parser.js'
-import { RESTACK_PATH } from '@pecot/workflow-core/domain/restack.js'
 import { isSameRepository } from '@pecot/workflow-core/domain/repository-resolver.js'
 import type { RepositoryReference } from '@pecot/workflow-core/domain/repository-resolver.js'
+import { RESTACK_PATH } from '@pecot/workflow-core/domain/restack.js'
 import { FLAG_PECOT_BASE, FLAG_PECOT_SESSION_TITLE } from '@pecot/workflow-core/domain/state.js'
-import { GIT_TIMED_OUT, gitCurrentBranch, GitCommandError, NON_INTERACTIVE_GIT, REMOTE_TIMEOUT_MILLISECONDS, runGit, runGitAsync } from '@pecot/workflow-core/infra/git.js'
-import type { GitHubClient } from '@pecot/workflow-core/infra/github/index.js'
-import { GitHubAPIError, GitHubNotFoundError, isClosedByAnotherRequest, isMissingReferenceError } from '@pecot/workflow-core/infra/github/errors.js'
-import type { PullRequestForFinish } from '@pecot/workflow-core/infra/github/pulls.js'
+import { GIT_TIMED_OUT, gitCurrentBranch, GitCommandError, gitRemoteUrl, NON_INTERACTIVE_GIT, primaryRemoteName, REMOTE_TIMEOUT_MILLISECONDS, runGit, runGitAsync } from '@pecot/workflow-core/infra/git.js'
 import { isFileNotFound } from '@pecot/workflow-core/infra/os-error.js'
 import { readSessionTitleNumber, removeFlag } from '../infra/state-store.js'
-import { getCurrentWorktreeName, isWorktreeEnvironment } from '../infra/worktree.js'
-import type { BoardContext } from '@pecot/workflow-core/commands-shared/board-judgment.js'
+import { claudeWorktreeBranch, isWorktreeEnvironment } from '../infra/claude-worktree.js'
 import { commandHint, hinted, RUN } from '@pecot/workflow-core/commands-shared/command-hint.js'
-import type { HintedText } from '@pecot/workflow-core/commands-shared/command-hint.js'
 import { PROJECT_INPUT, requireConfigFor, stopWith } from '@pecot/workflow-core/commands-shared/command-stop.js'
-import { createReadinessCache, judgeAssuming } from '@pecot/workflow-core/commands-shared/issue-readiness.js'
-import type { JudgedIssue, ReadinessCache } from '@pecot/workflow-core/commands-shared/issue-readiness.js'
-import { moveIssuesWaitingFor, prerequisiteOf } from './pr-waiting.js'
-import type { WaitingCheck } from './pr-waiting.js'
-import { kindOfFailure } from '@pecot/workflow-core/commands-shared/failure.js'
-import { createGitHubClient } from '@pecot/workflow-core/commands-shared/github-client.js'
-import { createOutput } from '@pecot/workflow-core/commands-shared/output.js'
+import { createOutput, settle } from '@pecot/workflow-core/commands-shared/output.js'
 import type { Operation, Output } from '@pecot/workflow-core/commands-shared/output.js'
-import { defineCommand } from '@pecot/workflow-core/commands-shared/command-definition.js'
-import type { CommandDefinition, CommandIo, GlobalInput } from '@pecot/workflow-core/commands-shared/command-definition.js'
-import { settle } from './tracker-sync.js'
-import { isPositive, parseReference, PR_REFERENCE_DESCRIPTION, primaryRemote, reasonOf } from './pr.js'
-
-const SKIPPED_ISSUE_DATA = z.strictObject({
-  number: z.int().describe('Issue number'),
-  reason: z.enum(['epic', 'already-closed', 'not-found', 'failed']).describe('Why it was not closed: epic (protected), already-closed (including Issues GitHub closed on merge), not-found, or failed (see warnings)'),
-})
+import { defineTool } from '@pecot/workflow-core/commands-shared/command-definition.js'
+import type { ToolDefinition, CommandIo, GlobalInput } from '@pecot/workflow-core/commands-shared/command-definition.js'
+import { isPositive, parseReference, PR_REFERENCE_DESCRIPTION } from '@pecot/workflow-core/commands-shared/pr-reference.js'
+import { USAGE_EXIT_CODE } from '@pecot/workflow-core/commands-shared/usage-error.js'
+import { boardShapeOf, developmentBranchOf, parseReads, READ_BLOCKED_BY, READ_ISSUES, READ_PROJECT_FIELDS, READ_PROJECT_ITEMS, READ_PULL_REQUESTS } from './check-reads.js'
+import type { ParsedReads } from './check-reads.js'
+import { blockedByOf, LIST_PULL_REQUESTS, listedPullRequestsOf, parseOfficial, PULL_REQUEST_READ_GET, readPullRequestOf } from './official-reads.js'
+import type { IssueDependencyRead } from './official-reads.js'
+import { dependencyReads, judgeFromReads } from './readiness-reads.js'
 
 const DELETED_BRANCH_DATA = z.strictObject({
-  branch: z.string().describe('Name of the branch'),
-  location: z.enum(['remote', 'local']).describe('Whether the remote or the local branch was deleted'),
+  branch: z.string().describe('Name of the local branch deleted'),
+  location: z.enum(['local']).describe('Always local: the remote branch is deleted on GitHub by the merge settings'),
 })
 
 const READINESS_CHANGE_DATA = z.strictObject({
@@ -58,25 +46,20 @@ const READINESS_CHANGE_DATA = z.strictObject({
 })
 
 const RESTACK_DATA = z.strictObject({
-  issue: z.string().describe('Started Issue stacked on a closed Issue (#N, or owner/repo#N in another repository)'),
-  branch: z.string().optional().describe('Branch linked to that Issue, to restack in its working directory (omitted when none)'),
+  issue: z.string().describe('Started Issue stacked on the merged branch (#N, or owner/repo#N in another repository)'),
+  branch: z.string().optional().describe('Branch of that Issue, to restack in its working directory (omitted when unknown)'),
 })
 
 const SESSION_FINISH_OUTPUT = z.strictObject({
-  closedIssues: z.array(z.int()).describe('Issue numbers this command closed; usually empty for a PR to the default branch, since GitHub closes them on merge'),
-  skippedIssues: z.array(SKIPPED_ISSUE_DATA).describe('Closing Issues of the PR that this command did not close'),
-  deletedBranches: z.array(DELETED_BRANCH_DATA).describe('Branches deleted'),
+  deletedBranches: z.array(DELETED_BRANCH_DATA).describe('Local branches deleted'),
   readinessChanges: z.array(READINESS_CHANGE_DATA).describe('Issues waiting for the closed Issues whose readiness changed by the merge'),
-  restack: z.array(RESTACK_DATA).describe('Upper stacked Issues to restack with pr restack in their working directories'),
+  restack: z.array(RESTACK_DATA).describe('Upper stacked Issues to restack with pr_restack in their working directories'),
   currentBranch: z.string().optional().describe('Current branch after the local cleanup (omitted when the local cleanup was skipped)'),
 })
 
 type FinishData = z.input<typeof SESSION_FINISH_OUTPUT>
 
-// 各段の結果を集め、最後に 1 回だけ result に渡す
 interface FinishRecord {
-  readonly closedIssues: number[]
-  readonly skippedIssues: FinishData['skippedIssues']
   readonly deletedBranches: FinishData['deletedBranches']
   readonly readinessChanges: FinishData['readinessChanges']
   readonly restack: FinishData['restack']
@@ -87,228 +70,44 @@ interface FinishRecord {
 
 interface FinishContext {
   readonly out: Output
-  readonly isDryRun: boolean
   readonly record: FinishRecord
 }
 
-async function fetchPullRequestForCleanup(config: Readonly<ProjectConfig>, location: Readonly<RepositoryReference & { readonly number: number }>, out: Readonly<Output>): Promise<{ readonly client: GitHubClient, readonly pr: PullRequestForFinish }> {
-  try {
-    const client = createGitHubClient(out, config.host)
-    return { client, pr: await client.getPullRequestForFinish(location.owner, location.repository, location.number) }
-  }
-  catch (error: unknown) {
-    if (error instanceof GitHubNotFoundError) return stopWith(out, `PR not found: ${location.owner}/${location.repository}/${String(location.number)}`, 'github-not-found')
-    if (error instanceof GitHubAPIError) return stopWith(out, error.message, kindOfFailure(error))
-    throw error
-  }
-}
-
-// GitHub はキーワードを既定ブランチ宛ての PR でだけ解釈するので、そのときは closing issues だけを使う
-function collectClosingIssueNumbers(pr: Readonly<PullRequestForFinish>, location: RepositoryReference): Set<number> {
-  const numbers = new Set<number>(pr.closing_issues.filter(issue => isSameRepository(issue, location)).map(issue => issue.number))
-  if (pr.base_ref !== pr.default_branch) {
-    for (const number of extractClosingIssueNumbers(pr.body, location)) numbers.add(number)
-  }
-  const branchNumber = extractIssueNumberFromBranch(pr.head_ref)
-  if (isPositive(branchNumber)) numbers.add(branchNumber)
-  return numbers
-}
-
-interface ClosingIssues {
-  readonly open: Set<number>
-  readonly epic: Set<number>
-  readonly closed: Set<number>
-  readonly unread: Set<number>
-}
-
-// Epic（Issue Type が Epic か、sub-issue を持つ）と閉じた Issue を分ける。読めない Issue は、閉じた理由を上書きしないよう閉じない
-async function classifyClosingIssues(client: GitHubClient, location: RepositoryReference, issueNumbers: ReadonlySet<number>, out: Readonly<Output>): Promise<ClosingIssues> {
-  const classified: ClosingIssues = { open: new Set(), epic: new Set(), closed: new Set(), unread: new Set() }
-  const ordered = [...issueNumbers].toSorted((a, b) => a - b)
-  for (const number of ordered) {
-    try {
-      const kind = await client.getIssueKind(location.owner, location.repository, number)
-      if (isEpicIssue(kind)) classified.epic.add(number)
-      else if (kind.state === 'CLOSED') classified.closed.add(number)
-      else classified.open.add(number)
-    }
-    catch (error: unknown) {
-      if (error instanceof GitHubNotFoundError) {
-        // 状態は確かめていないが、close の 404 で not-found として記録するため open に入れる
-        classified.open.add(number)
-        continue
-      }
-      if (!(error instanceof GitHubAPIError)) throw error
-      out.warning(`reading Issue #${String(number)} failed: ${error.message}; not closed`)
-      classified.unread.add(number)
-    }
-  }
-  return classified
-}
-
-function sorted(numbers: ReadonlySet<number>): number[] {
-  return [...numbers].toSorted((a, b) => a - b)
-}
-
-async function closeRelatedIssues(context: Readonly<FinishContext>, client: GitHubClient, location: RepositoryReference, issues: Readonly<ClosingIssues>): Promise<void> {
-  const { out, isDryRun, record } = context
-  for (const number of sorted(issues.epic)) {
-    settle(out, { verb: 'skip', target: `closing Issue #${String(number)} (Epic)` })
-    record.skippedIssues.push({ number, reason: 'epic' })
-  }
-  for (const number of sorted(issues.unread)) record.skippedIssues.push({ number, reason: 'failed' })
-  for (const number of sorted(issues.closed)) {
-    settle(out, { verb: 'unchanged', target: `Issue #${String(number)} (already closed)` })
-    record.skippedIssues.push({ number, reason: 'already-closed' })
-  }
-  for (const number of sorted(issues.open)) {
-    const operation: Operation = { verb: 'close', target: `Issue #${String(number)}` }
-    out.planned(operation)
-    if (isDryRun) {
-      record.closedIssues.push(number)
-      continue
-    }
-    try {
-      await client.closeIssue(location.owner, location.repository, number)
-      out.done(operation)
-      record.closedIssues.push(number)
-    }
-    catch (error: unknown) {
-      if (error instanceof GitHubNotFoundError) {
-        out.warning(`Issue #${String(number)} not found; skipped`)
-        record.skippedIssues.push({ number, reason: 'not-found' })
-      }
-      else if (error instanceof GitHubAPIError) {
-        const isClosed = isClosedByAnotherRequest(error)
-        if (isClosed) out.done({ verb: 'unchanged', target: `Issue #${String(number)} (already closed)` })
-        else out.warning(`closing Issue #${String(number)} failed: ${describeApiError(error)}`)
-        record.skippedIssues.push({ number, reason: isClosed ? 'already-closed' : 'failed' })
-      }
-      else {
-        throw error
-      }
-    }
-  }
-}
-
-interface WaitingSource {
-  readonly client: GitHubClient
-  readonly config: ProjectConfig
-  readonly location: RepositoryReference
-  readonly pullRequest: IssuePullRequest
-}
-
-function mergedPullRequestOf(location: RepositoryReference, number: number, pr: Readonly<PullRequestForFinish>): IssuePullRequest {
-  return { repository: location, number, state: 'merged', headRefName: pr.head_ref, baseRefName: pr.base_ref, isDraft: pr.is_draft, isCrossRepository: false }
-}
-
-// 閉じた Issue のうち、判定に出ている前提がすべて済んでいるか
-function isClosedReflected(judged: JudgedIssue, heads: readonly IssueReference[]): boolean {
-  const found = heads.flatMap(head => prerequisiteOf(judged, head) ?? [])
-  return found.length > 0 && found.every(({ issue }) => isDone(issue))
-}
-
-function waitingCheck(source: Readonly<WaitingSource>, heads: readonly IssueReference[], isDryRun: boolean, cache: ReadinessCache, home: RepositoryReference | undefined): WaitingCheck {
-  const { client, config, pullRequest } = source
-  const names = heads.map(head => displayReference(head, home)).join(', ')
-  const unconfirmed = (name: string): HintedText => hinted`could not confirm that GitHub reflects the close of ${names} in the readiness of ${name}; its column was not moved; ${RUN} ${commandHint(['board', 'sync'])} later to move it`
-  if (!isDryRun) return { isReflected: judged => isClosedReflected(judged, heads), unconfirmed }
-  // dry-run では Issue を閉じていないので、閉じた後を置き換えで作る
-  return {
-    isReflected: () => true,
-    unconfirmed,
-    assume: async ({ target, result }) => (result.kind === 'judged'
-      ? { target, result: await judgeAssuming(client, config, result, prerequisites => assumePullRequestState(prerequisites, heads, pullRequest, 'merged'), cache) }
-      : { target, result }),
-  }
-}
-
-// 閉じた Issue を待つ Issue の列と札を動かし、マージの前と比べた判定の変化と、スタックし直す子ブランチを記録する
-async function updateWaitingIssues(context: Readonly<FinishContext>, source: Readonly<WaitingSource>): Promise<void> {
-  const { out, isDryRun, record } = context
-  const { client, config, location, pullRequest } = source
-  const alreadyClosed = record.skippedIssues.filter(({ reason }) => reason === 'already-closed').map(({ number }) => number)
-  const heads = [...record.closedIssues, ...alreadyClosed].toSorted((a, b) => a - b).map(number => createIssueReference(location, number))
-  if (heads.length === 0) return
-  const home = homeRepositoryOf(config)
-  const cache = createReadinessCache()
-  const board: BoardContext = { out, client, config, home }
-  const judged = await moveIssuesWaitingFor(board, { heads, check: waitingCheck(source, heads, isDryRun, cache, home), isDryRun, cache })
-
-  for (const { target, result } of judged) {
-    if (result.kind !== 'judged' || result.readiness === undefined) continue
-    const before = await judgeAssuming(client, config, result, prerequisites => assumePullRequestState(prerequisites, heads, pullRequest, 'open'), cache)
-    if (before.kind !== 'judged' || before.readiness === undefined || !hasReadinessChanged(before.readiness, result.readiness)) continue
-    const { repository } = target.ref
-    record.readinessChanges.push({ issue: displayReference(target.ref, home), from: describeReadinessChange(before.readiness, repository), to: describeReadinessChange(result.readiness, repository) })
-  }
-  if (record.readinessChanges.length > 0) out.data(['Readiness changed:', ...record.readinessChanges.map(change => `- ${change.issue} ${change.from} -> ${change.to}`)].join('\n'))
-
-  for (const { target, result } of judged) {
-    if (result.kind !== 'judged' || !isStackedOn(result.target, result.prerequisites, heads)) continue
-    const name = displayReference(target.ref, home)
-    const lower = heads.filter(head => prerequisiteOf(result, head)?.wait === 'stack').map(head => displayReference(head, home)).join(', ')
-    const [branch] = result.target.branches
-    record.restack.push({ issue: name, ...branch !== undefined && { branch } })
-    out.warning(hinted`${name} is stacked on ${lower}; ${RUN} ${commandHint(RESTACK_PATH)} in the working directory of ${branch ?? 'its branch'}`)
-  }
-}
-
-// head ブランチを消す。無ければ unchanged、ほかの失敗は warning にして続ける
-async function deleteMergedBranch(context: Readonly<FinishContext>, client: GitHubClient, location: RepositoryReference, headBranch: string): Promise<void> {
-  const { out, isDryRun, record } = context
-  const operation: Operation = { verb: 'delete', target: `remote branch ${headBranch}` }
-  out.planned(operation)
-  if (isDryRun) {
-    record.deletedBranches.push({ branch: headBranch, location: 'remote' })
-    return
-  }
-  try {
-    await client.deleteBranch(location.owner, location.repository, headBranch)
-    out.done(operation)
-    record.deletedBranches.push({ branch: headBranch, location: 'remote' })
-  }
-  catch (error: unknown) {
-    if (!(error instanceof GitHubAPIError)) throw error
-    if (!isMissingReferenceError(error)) {
-      out.warning(`deleting remote branch ${headBranch} failed: ${describeApiError(error)}`)
-      return
-    }
-    out.done({ verb: 'unchanged', target: `remote branch ${headBranch} (already deleted)` })
-  }
+function reasonOf(error: unknown): string {
+  return error instanceof Error ? error.message : String(error)
 }
 
 // 手元と PR の repository が同じなら主の remote 名。違えば警告を出して undefined
 function sameRepositoryRemote(cwd: string, location: RepositoryReference, out: Readonly<Output>): string | undefined {
   const skipped = 'skipped local cleanup'
-  try {
-    const found = primaryRemote(cwd)
-    if (found === undefined) {
-      out.warning(`cannot read the remote URL; ${skipped}`)
-      return undefined
-    }
-    if (found.location === undefined) {
-      out.warning(`cannot read the repository from the remote URL; ${skipped}`)
-      return undefined
-    }
-    if (found.location.owner !== location.owner || found.location.repository !== location.repository) {
-      out.warning(`current repository (${found.location.owner}/${found.location.repository}) differs from the PR's (${location.owner}/${location.repository}); ${skipped}`)
-      return undefined
-    }
-    return found.name
-  }
-  catch {
-    out.warning(`cannot determine the repository; ${skipped}`)
+  const name = primaryRemoteName(cwd)
+  const url = name === undefined ? undefined : gitRemoteUrl(cwd, name)
+  if (name === undefined || url === undefined) {
+    out.warning(`cannot read the remote URL; ${skipped}`)
     return undefined
   }
+  let found
+  try {
+    found = parseRemoteUrl(url)
+  }
+  catch (error: unknown) {
+    if (!(error instanceof InvalidValueError)) throw error
+    out.warning(`cannot read the repository from the remote URL; ${skipped}`)
+    return undefined
+  }
+  if (!isSameRepository(found, location)) {
+    out.warning(`current repository (${found.owner}/${found.repository}) differs from the PR's (${location.owner}/${location.repository}); ${skipped}`)
+    return undefined
+  }
+  return name
 }
 
-// worktree では worktree 名、そうでなければ develop ブランチ
+// Claude Code の worktree では worktree-<name>、worktree の外では develop ブランチ。ほかの worktree では決めない
 function resolveCheckoutTarget(cwd: string, config: Readonly<ProjectConfig>, location: RepositoryReference, out: Readonly<Output>): string | undefined {
   try {
     if (isWorktreeEnvironment(cwd)) {
-      const worktreeBranch = getCurrentWorktreeName(cwd)
-      if (worktreeBranch === undefined) out.warning('cannot determine the branch to return to in this worktree; skipped local cleanup')
+      const worktreeBranch = claudeWorktreeBranch(cwd)
+      if (worktreeBranch === undefined) out.warning('cannot determine the branch to return to in this worktree; skipped local cleanup\nswitch to the branch you keep in this worktree, pull the develop branch, then delete the merged branch with git branch -D')
       return worktreeBranch
     }
     const developBranch = getDevelopBranch(config, location.owner, location.repository)
@@ -324,9 +123,7 @@ function resolveCheckoutTarget(cwd: string, config: Readonly<ProjectConfig>, loc
 
 // isRemote の git（pull）は、認証の入力を待たず、取り消しと時間切れで止める
 async function didRunLocalStep(context: Readonly<FinishContext>, operation: Operation, cwd: string, arguments_: readonly string[], failure: string, isRemote = false): Promise<boolean> {
-  const { out, isDryRun } = context
-  out.planned(operation)
-  if (isDryRun) return true
+  const { out } = context
   try {
     if (isRemote) {
       const result = await runGitAsync(arguments_, { cwd, check: true, env: NON_INTERACTIVE_GIT, timeoutMilliseconds: REMOTE_TIMEOUT_MILLISECONDS, signal: out.signal })
@@ -397,62 +194,174 @@ function removeActiveFlags(out: Readonly<Output>, issueNumbers: ReadonlySet<numb
 
 const FinishInputSchema = z.strictObject({
   pr_ref: z.string().describe(PR_REFERENCE_DESCRIPTION),
-  dry_run: z.boolean().default(false).describe('Dry-run (do not actually clean up)'),
-  delete_branch: z.boolean().default(false).describe('Delete the branch'),
-  skip_local_cleanup: z.boolean().default(false).describe('Skip the local branch switch and deletion'),
   project: PROJECT_INPUT,
+  reads: z.object({
+    pull_request: z.unknown().describe('Result of pull_request_read with method get for the PR; it must be merged'),
+    blocking: READ_BLOCKED_BY.describe('Results of issue_dependency_read with method get_blocking ({ issue, result }): each Issue the PR closes (the Closes keywords of the body and the number that ends the head branch)'),
+    children: z.unknown().optional().describe('Result of list_pull_requests with base <head branch of the PR> and state open: the PRs stacked on the merged branch'),
+    issues: READ_ISSUES.describe('Results of issue_read with method get: each open Issue in blocking and its prerequisites, to judge their readiness'),
+    blocked_by: READ_BLOCKED_BY.describe('Results of issue_dependency_read with method get_blocked_by ({ issue, result }): each open Issue in blocking'),
+    pull_requests: READ_PULL_REQUESTS,
+    project_items: READ_PROJECT_ITEMS.describe('Results of projects_list with method list_project_items (every page): the cards of the waiting Issues and their prerequisites'),
+    project_fields: READ_PROJECT_FIELDS,
+  }).describe('Results of the official GitHub MCP reads'),
 })
 
-async function runFinish(input: Readonly<z.output<typeof FinishInputSchema> & GlobalInput>, io: Readonly<CommandIo>): Promise<void> {
-  const out = createOutput<FinishData>(input.dry_run, io)
-  const record: FinishRecord = { closedIssues: [], skippedIssues: [], deletedBranches: [], readinessChanges: [], restack: [], hasStarted: false }
-  try {
-    await finish(input, { out, isDryRun: input.dry_run, record })
+type FinishInput = Readonly<z.output<typeof FinishInputSchema> & GlobalInput>
+
+interface MergedPullRequest {
+  readonly pullRequest: IssuePullRequest
+  readonly body: string
+}
+
+function requireMerged(out: Readonly<Output>, raw: unknown, reference: Readonly<RepositoryReference & { readonly number: number }>): MergedPullRequest {
+  const where = 'reads.pull_request'
+  const read = parseOfficial(out, 'pull_request_read', PULL_REQUEST_READ_GET, raw, where)
+  const pullRequest = readPullRequestOf(out, read, where)
+  const name = `${reference.owner}/${reference.repository}/${String(reference.number)}`
+  if (pullRequest.number !== reference.number || !isSameRepository(pullRequest.repository, reference)) {
+    return stopWith(out, `${where} is not the PR ${name}: pass the result of pull_request_read (method get) for it`, 'invalid-input', USAGE_EXIT_CODE)
   }
-  finally {
-    const { closedIssues, skippedIssues, deletedBranches, readinessChanges, restack, currentBranch } = record
-    if (record.hasStarted) out.result({ closedIssues, skippedIssues, deletedBranches, readinessChanges, restack, ...currentBranch !== undefined && { currentBranch } })
+  if (pullRequest.state !== 'merged') stopWith(out, `PR #${String(reference.number)} is not merged yet (state: ${pullRequest.state}); merge it on GitHub first`, 'pr-state')
+  return { pullRequest, body: read.body ?? '' }
+}
+
+// PR が閉じる Issue。本文の閉じる語と、head ブランチの末尾の番号
+function closingReferences(merged: Readonly<MergedPullRequest>): readonly IssueReference[] {
+  const { pullRequest } = merged
+  const numbers = new Set(extractClosingIssueNumbers(merged.body, pullRequest.repository))
+  const branchNumber = extractIssueNumberFromBranch(pullRequest.headRefName)
+  if (isPositive(branchNumber)) numbers.add(branchNumber)
+  return [...numbers].toSorted((a, b) => a - b).map(number => createIssueReference(pullRequest.repository, number))
+}
+
+interface WaitingQuery {
+  readonly reads: ParsedReads
+  readonly blockedBy: ReadonlyMap<string, IssueDependencyRead>
+  readonly config: ProjectConfig
+  readonly heads: readonly IssueReference[]
+  readonly pullRequest: IssuePullRequest
+  readonly home: RepositoryReference | undefined
+}
+
+// 閉じた Issue を待つ開いた Issue。get_blocking を読んでいない閉じた Issue は warning にする
+function waitingIssues(out: Readonly<Output>, heads: readonly IssueReference[], blocking: ReadonlyMap<string, IssueDependencyRead>, home: RepositoryReference | undefined): ReadonlyMap<string, IssueReference> {
+  const waiting = new Map<string, IssueReference>()
+  for (const head of heads) {
+    const read = blocking.get(issueReferenceKey(head))
+    const name = displayReference(head, home)
+    if (read === undefined) {
+      out.warning(`the Issues waiting for ${name} are not judged: pass the result of issue_dependency_read (method get_blocking) for it in reads.blocking`)
+      continue
+    }
+    if (read.pageInfo?.hasNextPage === true) out.warning(`the Issues blocked by ${name} have more pages: only the first page is judged`)
+    for (const { ref, state } of blockedByOf(read)) {
+      if (state === 'open') waiting.set(issueReferenceKey(ref), ref)
+    }
+  }
+  return waiting
+}
+
+function recordWaiting(context: Readonly<FinishContext>, query: Readonly<WaitingQuery>, waiting: ReadonlyMap<string, IssueReference>): void {
+  const { out, record } = context
+  const { reads, blockedBy, config, heads, pullRequest, home } = query
+  const board = reads.board ?? boardShapeOf([], config)
+  for (const reference of waiting.values()) {
+    const name = displayReference(reference, home)
+    const developmentBranch = developmentBranchOf(config, reference.repository)
+    const judge = (state: 'open' | 'merged'): ReturnType<typeof judgeFromReads> => judgeFromReads({ ref: reference, reads, blockedBy, board, developmentBranch, assume: prerequisites => assumePullRequestState(prerequisites, heads, pullRequest, state) })
+    const before = judge('open')
+    if (before.kind === 'unread') {
+      out.warning(`the readiness of ${name} is not judged: ${before.problems.map(problem => problem.message).join('; ')}`)
+      continue
+    }
+    const after = judge('merged')
+    if (after.kind === 'unread') {
+      out.warning(`the readiness of ${name} is not judged: ${after.problems.map(problem => problem.message).join('; ')}`)
+      continue
+    }
+    const { readiness: from } = before.judged
+    const { readiness: to } = after.judged
+    if (from !== undefined && to !== undefined && hasReadinessChanged(from, to)) {
+      record.readinessChanges.push({ issue: name, from: describeReadinessChange(from, reference.repository), to: describeReadinessChange(to, reference.repository) })
+    }
+    if (!isStackedOn(after.target, after.prerequisites, heads)) continue
+    const branch = after.target.pullRequests.find(candidate => candidate.state === 'open' && candidate.headRefName !== '')?.headRefName
+    record.restack.push({ issue: name, ...branch !== undefined && { branch } })
   }
 }
 
-async function finish(input: Readonly<z.output<typeof FinishInputSchema> & GlobalInput>, context: Readonly<FinishContext>): Promise<void> {
+// merged の head を base にした開いた子 PR。番号で終わる head ブランチから Issue を求める
+function recordChildren(context: Readonly<FinishContext>, raw: unknown, merged: Readonly<IssuePullRequest>, home: RepositoryReference | undefined): void {
+  const { out, record } = context
+  if (raw === undefined) {
+    out.warning(`the PRs stacked on ${merged.headRefName} are not checked: pass the result of list_pull_requests (base ${merged.headRefName}, state open) in reads.children`)
+    return
+  }
+  const children = listedPullRequestsOf(parseOfficial(out, 'list_pull_requests', LIST_PULL_REQUESTS, raw, 'reads.children'))
+    .filter(child => child.state === 'open' && child.baseRefName === merged.headRefName && isSameRepository(child.repository, merged.repository))
+  for (const child of children) {
+    const number = extractIssueNumberFromBranch(child.headRefName)
+    if (!isPositive(number)) continue
+    const name = displayReference(createIssueReference(child.repository, number), home)
+    if (record.restack.every(target => target.issue !== name)) record.restack.push({ issue: name, branch: child.headRefName })
+  }
+}
+
+function judgeAfterMerge(context: Readonly<FinishContext>, input: FinishInput, config: ProjectConfig, merged: Readonly<MergedPullRequest>, heads: readonly IssueReference[]): void {
+  const { out, record } = context
+  const home = homeRepositoryOf(config)
+  const blocking = dependencyReads(out, input.reads.blocking ?? [], 'reads.blocking')
+  const blockedBy = dependencyReads(out, input.reads.blocked_by ?? [])
+  for (const problem of [...blocking.problems, ...blockedBy.problems]) out.warning(`${problem.field}: ${problem.message}`)
+  const waiting = waitingIssues(out, heads, blocking.reads, home)
+  if (waiting.size > 0) {
+    const reads = parseReads(out, input.reads, config)
+    recordWaiting(context, { reads, blockedBy: blockedBy.reads, config, heads, pullRequest: merged.pullRequest, home }, waiting)
+  }
+  recordChildren(context, input.reads.children, merged.pullRequest, home)
+  if (record.readinessChanges.length > 0) out.data(['Readiness changed:', ...record.readinessChanges.map(change => `- ${change.issue} ${change.from} -> ${change.to}`)].join('\n'))
+  for (const target of record.restack) {
+    out.warning(hinted`${target.issue} is stacked on ${merged.pullRequest.headRefName}; ${RUN} ${commandHint(RESTACK_PATH)} in the working directory of ${target.branch ?? 'its branch'}`)
+  }
+}
+
+async function finish(input: FinishInput, context: Readonly<FinishContext>): Promise<void> {
   const { out } = context
   const reference = parseReference(input.pr_ref, input.repo, out)
   const location: RepositoryReference = { owner: reference.owner, repository: reference.repository }
   const config = requireConfigFor(out, location, input.project, ['session', 'finish']).config
-
-  const { client, pr } = await fetchPullRequestForCleanup(config, reference, out)
-  if (pr.state !== 'MERGED') stopWith(out, hinted`PR #${String(reference.number)} is not merged yet (state: ${pr.state}); merge it on GitHub first`, 'pr-state')
+  const merged = requireMerged(out, input.reads.pull_request, reference)
   context.record.hasStarted = true
-
-  const closingNumbers = collectClosingIssueNumbers(pr, location)
-  const issues = await classifyClosingIssues(client, location, closingNumbers, out)
-  out.count('Issues to close', issues.open.size)
-  await closeRelatedIssues(context, client, location, issues)
-  await updateWaitingIssues(context, { client, config, location, pullRequest: mergedPullRequestOf(location, reference.number, pr) })
-  if (input.delete_branch) await deleteMergedBranch(context, client, location, pr.head_ref)
-  if (input.skip_local_cleanup) return
-  await localCleanupAfterMerge(context, pr.head_ref, config, location)
-  if (input.dry_run) {
-    return
-  }
-
-  removeActiveFlags(out, closingNumbers)
+  const heads = closingReferences(merged)
+  judgeAfterMerge(context, input, config, merged, heads)
+  await localCleanupAfterMerge(context, merged.pullRequest.headRefName, config, location)
+  removeActiveFlags(out, new Set(heads.map(head => head.number)))
 }
 
-const sessionFinishCommand = defineCommand({
-  path: ['session', 'finish'],
+async function runFinish(input: FinishInput, io: Readonly<CommandIo>): Promise<void> {
+  const out = createOutput<FinishData>(false, io)
+  const record: FinishRecord = { deletedBranches: [], readinessChanges: [], restack: [], hasStarted: false }
+  try {
+    await finish(input, { out, record })
+  }
+  finally {
+    const { deletedBranches, readinessChanges, restack, currentBranch } = record
+    if (record.hasStarted) out.result({ deletedBranches, readinessChanges, restack, ...currentBranch !== undefined && { currentBranch } })
+  }
+}
+
+const sessionFinishCommand = defineTool({
+  name: 'session_finish',
   title: 'Clean up after merge',
-  description: 'Clean up after a merged PR (close related Issues, delete branches, local cleanup)',
+  writes: { destructive: true, idempotent: true },
+  description: 'Clean up the local side after a merged PR: check out the develop branch (or worktree-<name> in a Claude Code worktree), pull it, delete the local head branch and remove the work records. Also returns the readiness changes of the Issues waiting for the closed Issues and the stacked Issues to restack. It closes no Issue and moves no card; pecot-board-sync does it on the merge. Reads nothing on GitHub; pass the results of the official reads in reads.',
   input: FinishInputSchema,
   output: SESSION_FINISH_OUTPUT,
-  positional: ['pr_ref'],
-  shortFlags: { dry_run: '-n', delete_branch: '-d' },
-  interactive: false,
   run: async (input, io) => {
     await runFinish(input, io)
     return 0
   },
 })
 
-export const SESSION_FINISH_COMMANDS: readonly CommandDefinition[] = [sessionFinishCommand]
+export const SESSION_FINISH_TOOLS: readonly ToolDefinition[] = [sessionFinishCommand]

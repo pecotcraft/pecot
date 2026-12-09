@@ -12,13 +12,15 @@ paths:
 
 ## CHANGELOG.md は手動編集しない
 
-対象は次の 5 つです。
+対象は次の 7 つです。
 
 - `plugins/pecot-workflow/CHANGELOG.md`
 - `plugins/pecot-visual/CHANGELOG.md`
 - `plugins/pecot-tools/CHANGELOG.md`
+- `plugins/pecot-coordinator/CHANGELOG.md`
 - `libs/text-rules/CHANGELOG.md`
 - `libs/workflow-core/CHANGELOG.md`
+- `actions/CHANGELOG.md`
 
 これらはリリース時に nx が version-plans から自動生成・追記します。手で編集してもリリース時に
 上書きされる可能性があるため、変更を入れたい時は CHANGELOG ではなく
@@ -40,7 +42,11 @@ dom-to-pptx 1.1.7 の Fractional Font Precision 修正で sz が +5〜13.3% 増�
 テンプレ側 shape 寸法を 1.1.7 sz に合わせて拡張する形で吸収する。
 ```
 
-プロジェクト名は `nx.json` の release group 名に対応します。`pecot-workflow` / `pecot-visual` / `pecot-tools` / `text-rules` / `workflow-core` のいずれかです。
+プロジェクト名は `nx.json` の release group 名に対応します。次のいずれかです。
+
+- `pecot-workflow` / `pecot-visual` / `pecot-tools` / `pecot-coordinator`
+- `text-rules` / `workflow-core` / `pecot-actions`
+
 複数プロジェクトを同時に bump する時は frontmatter に複数行書きます。
 
 ## bump 種別の判断
@@ -57,6 +63,8 @@ dom-to-pptx 1.1.7 の Fractional Font Precision 修正で sz が +5〜13.3% 増�
 - `nx.json` の `release.groups` には、1 group に 1 project だけを入れる
   - 複数入れると CHANGELOG が commit から抜ける（nrwl/nx#35559）
 - version-plan の frontmatter のキーは group 名だけにする
+- release の依存は、`implicitDependencies` の辺も数える（`.nx/nx-release/src/version-actions.js` の `readDependencies`）
+  - 依存先の版上げは、`release.groups` の並び順に関わらず届く。並び順に頼らない
 - config の `develop_branch` と `release_branch` が同じなら単一ブランチ
 
 ## MCP サーバの npm への初回公開

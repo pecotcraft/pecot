@@ -85,7 +85,13 @@
 ## R5. 履歴
 
 - **Decision**（2026-11-26 に改めた）: 履歴はリリース版だけが持つ。1 つのファイル `history.jsonl` として、S3 のバケットに置く。開発版は履歴を持たず、`historyPath` を渡さない
-  - レポートを作る run が、S3 のファイルを読んで `historyPath` に渡し、足された後のファイルを S3 に戻す。バケット・ロール・書く run は #822 で決める
+  - レポートを作る run が、S3 のファイルを読んで `historyPath` に渡し、足された後のファイルを S3 に戻す
+  - #822 で決めた事柄（2026-11-27）
+    - バケットは、プロジェクトアカウントの ap-southeast-2 の `pecot-test-report-history-<アカウント ID>`。キーは `release/history.jsonl` だけ。構成は `.github/test-report-history/` の CloudFormation
+    - 読むのは `history-get`、書き戻すのは `history-put` の job で、この 2 つだけが OIDC でロールに入る。信頼の条件と権限は contracts の `test-report.yml` の節
+    - 読めなかった回は書き戻さない。書き戻しは ETag の条件付きの書き込みにし、読んだ後に変わった履歴を上書きしない
+    - バージョニングを有効にし、古い版は 7 日で消す。書き損じたときに前の版へ戻せる
+    - `pages-store` にあった 3 回分は、S3 に移して引き継ぐ
   - `historyLimit` は 10 にする。Allure のグラフの既定（`DEFAULT_CHART_HISTORY_LIMIT = 10`）と同じ回数
   - Allure のアダプタが付ける自動のラベル（`host`・`thread` など）は落とさない。タイムラインがこの 2 つを使う
   - `historyBaseUrl` は設定しない
@@ -112,6 +118,9 @@
   - 自動のラベルを落として小さくする: タイムラインが使う `host`・`thread` が無くなる
   - Allure Report Storage（OSS）を自前で動かす: Allure の運営する置き場所は無く、Docker か Cloudflare Workers で動かし続けることになる
   - Actions の cache か artifact に置く: 期限で消える。028 が保管ブランチを足した理由と同じ
+  - S3 に書く権限を `report` の job に持たせる: 開発版の run と、テストの結果を扱う job にまで権限が付く（#822）
+  - S3 に `pages-deploy.yml` の store の job で書く: store の job は `pages-store` の App の鍵を持つ。AWS の権限まで同じ job に集めない（#822）
+  - ロールの `sub` を `ref:refs/heads/main` で絞る: main で動く、どの workflow の job も入れる。environment で、使う job を明示する（#822）
   - 履歴を保管の job で足す: 保管の job に Node と Allure が要る。保管の job は、中身を写すだけにしておく
 
 ## R6. 定義書の項目から、テストへ飛ぶ
@@ -130,6 +139,7 @@
 
 - **Decision**: `allure generate <結果のディレクトリ>...` に、レポートのレーンの結果のディレクトリを全部渡す。設定は `.githooks/scripts/test_report/allurerc.mjs` に置く
   - plugin は awesome を 1 つ。`groupBy: ["project", "lane", "parentSuite", "suite", "subSuite"]`、`reportLanguage: "ja"`
+  - #811 で、`groupBy` を `["epic", "feature", "story"]` に替えた。値の決まりは [data-model.md](data-model.md) のラベルの表にある
   - レポートの名前は、トップレベルの `name: "pecot テストレポート"` に置く。awesome の `reportName` は、3.33.0 では画面の題を変えない（ソース。awesome は options の後に、トップレベルの `name` から来る `context.reportName` を渡す）
 - **Rationale**: 複数のディレクトリを渡す形は、CLI のヘルプの例と、設定の `resultsDir` の配列にある。結果には「どのディレクトリから来たか」の項目が無く、出どころはラベルでだけ分かる。`groupBy` は任意のラベルで木を組む（plugin-awesome の README）
 - **実物で確かめた点**（Phase 2。`text-rules:test-unit` と `githooks:test-nx-cache`）: `groupBy` は縮めない
@@ -152,7 +162,7 @@
   | `interface-spec:test-site` | vitest |
   | `githooks:test-nx-cache`・`test-nx-affected`・`test-ci`・`test-checks` | pytest |
   | `pecot-visual:test-slidev`・`nx-release:test-unit` | vitest（`node --test` から移した。#809） |
-  | pecot-workflow の `test-bootstrap`、各プラグインの `test-release`、pecot-visual の `test-hooks`・`test-compare`・`test-skills` | bash（`bash-test.sh` が結果を書く。#810） |
+  | pecot-workflow の `test-bootstrap`、各プラグインの `test-release`、pecot-visual の `test-hooks`・`test-compare`・`test-skills` | bash（`bt_*` の関数が結果を書く。#810。#878 で bats だけになった） |
 
   入れないレーンは、今は無い。
 
@@ -169,9 +179,9 @@
 
   | job | すること | 権限 |
   |---|---|---|
-  | `side` | 側と材料を決める。リリース版は、タグから材料（プラグインごとのコミットと、結果を出せるか）を決める。開発版は、レーンの最新の結果があるかを見て、結果の無いレーンを決める | `contents: read` |
+  | `side` | 側と材料を決める。リリース版は、タグから材料（プラグインごとのコミットと、結果を出せるか）を決める。開発版は、レーンの最新の結果があるかを見て、結果の無いレーンを決める | `contents: read`・`actions: read`（ほかの run の artifact を読む。#821） |
   | `tests`（matrix） | レーンを 1 つずつ dev container で動かす。リリース版は全レーン、開発版は結果の無いレーンだけ。テストが落ちても、結果のディレクトリを artifact に上げる | `contents: read` |
-  | `report` | 全レーンの結果がそろったことを確かめ、`allure generate` でレポートを作り、artifact `test-report-<側>` に上げる。リリース版だけ、S3 から履歴を取って渡す | `contents: read`。S3 の履歴を扱う job は、OIDC のために `id-token: write` も持つ（#822） |
+  | `report` | 全レーンの結果がそろったことを確かめ、`allure generate` でレポートを作り、artifact `test-report-<側>` に上げる。リリース版だけ、S3 から履歴を取って渡す | `contents: read`・`actions: read`（#821）。S3 の履歴を扱う job は、OIDC のために `id-token: write` も持つ（#822） |
 
   - 契機: main への push（開発版）、`workflow_dispatch` の `side`（main からだけ）、`release.yml` の本番の land の後（リリース版）。`pull_request` は契機にしない
   - `workflow_dispatch` の `side=dev` も、push と同じく、結果の無いレーンだけを流して寄せ集める
@@ -184,29 +194,35 @@
   - マージキューが流さないレーンには、変更が届いたのに省いたレーンもある。`list-test-lanes.sh` の積のモードは、PR の変更のレーン（`queue_base..head`）と main の変更のレーン（`pr_main..queue_base`）の積だけを流し、PR の CI で試し済みのレーンを省く。このレーンは、その変更を試した run（PR の CI など）の結果に替える
   - マージキューを通らずに main に入るコミットもある。リリースの land は、バンプのコミット（と、main が進んでいたときのマージのコミット）を main へ直接 push する（`release-land.sh`）。このコミットで入力が変わったレーンは、main で流す
   - 結果がまだ無いレーン（足したばかりのレーン・保管の初回）だけを、`tests` の job が main で流す
-  - #821 の計画で決める事柄
-    - 保管の置き場所（`pages-store` か S3）と、そこへ書く run。028 の信頼の境界（FR-007・FR-026〜FR-028）に合わせる
-    - マージキューが試したコミットと、main に入ったコミットが同じ SHA になるか。コミットの確かめ方
-    - マージキューの結果の tms のリンクを、開発版のサイトに向ける渡し方。`PECOT_REPORT_SITE_URL` はテストを動かす時点で結果に書き込まれ、nx の入力でもある。マージキューは PR の run の nx キャッシュを取り込むので、渡し方とキャッシュの一致を合わせて決める
-    - nx のキャッシュから戻った結果を、そのレーンのその run の結果として数えるか
-    - 積のモードで省いたレーンの結果の取り方（PR の CI の run の結果を上げて使うかなど）
-    - マージキューを通らないコミット（リリースの land）の見分け方と、そのコミットで入力が変わったレーンの決め方
-    - レーンごとに、どのコミットの結果かをレポートで読める形（環境の情報など。#817 と合わせる）
+  - #821 で決めた事柄（2026-11-27）
+    - マージキューはふだんレーンを 1 本も流さない。PR の CI が今の main の上で試し済みなら、積のモードが全部のレーンを省くため。結果の大半は PR の CI の run にある
+    - 保管の置き場所は Actions の artifact（data-model の LaneLatest の置き場所）。開発版の run が `lane-latest` を 90 日で上げ、次の run が API で出どころを確かめて読む。新しい書き込みの権限は持たない
+      - S3 は採らなかった。#822 のバケットとロールを待ち、開発版の run に書き込みのロールが要る
+      - `pages-store` は採らなかった。生の結果まで Pages に公開し、1 GB の枠を分け合う
+    - マージキューが試したコミットは、そのまま main に入る。ruleset の merge queue が、1 件ずつ作り、1 件ずつ SQUASH で入れるため（`max_entries_to_build: 1`・`max_entries_to_merge: 1`）
+    - tms のリンクは、`ci.yml` の workflow の env が `PECOT_REPORT_SITE_URL` に開発版の URL を渡す。PR とマージキューの run の両方に渡すので、nx のキャッシュの hash がそろう
+    - nx のキャッシュから戻った結果は、その run の結果として数える。キャッシュの hash は、`PECOT_REPORT_SITE_URL` を含む入力から作るので、同じ入力で流した結果と同じ
+    - 積のモードで省いたレーンは、PR の CI の run の結果を使う。マージキューの lanes の job が、`find-pr-ci-base.sh` の見つけた PR の run を `lane-sources` に書く。028 の FR-007 も、この形を許すように改めた
+    - マージキューを通らないコミットは、そのコミットを head とするマージキューの run の有無で見分ける。そのコミットで変更が届いたレーンは、`list-test-lanes.sh <親> <コミット>` で出して main で流す
+    - 遡るコミットで変更が届いたレーンは、マージキューの `lane-sources` を正とする。nx-set-shas はマージキューの base を `HEAD^1` にするので、そのコミットの時点のグラフで出した範囲と同じになる
+    - レーンごとのコミットは、Allure の `variables`（レポートの先頭の変数）に出す（data-model の ReportVariables）。#817 の環境の情報とは別の欄
 - **Rationale**:
   - 定義書の公開（`pages-build.yml`）と分けるので、定義書はテストを待たない（FR-011）
-  - 信頼の境界は 028 のまま使う。公開サイト（`pages-store`）に書くのは、`pages-deploy.yml` の store の job だけ（FR-014）。S3 の履歴を書く run は #822 で決める
+  - 信頼の境界は 028 のまま使う。公開サイト（`pages-store`）に書くのは、`pages-deploy.yml` の store の job だけ（FR-014）。S3 の履歴を書くのは、`main` の `test-report.yml` のリリース版の `history-put` の job だけ（#822）
   - 開発版は、古いコミットのレポートで新しいレポートを上書きしない（028 の `dev_is_newer` と同じ決まりを、レポートにも当てる）
   - マージキューは、マージした後の状態をもう試している。main で同じものを流し直しても得るものが無い。#492 で ci の main での実行を消したのと同じ理由
 - **リリース版**: `release_sources.py` が、プラグインごとに最新のタグのコミットを決める。そのコミットに `report-lanes.json` があれば、結果を出せるタグと読む。`tests` の job は、そのコミットを取り出し、そのプラグインのレーンを動かす。libs と `.githooks` のレーンは、最も新しいタグのコミット（骨組み）で動かす
 - **同じ側の run の重なり**: concurrency は `test-report-<side>` で、`cancel-in-progress: false` にする。動いている run は取り消さず、後から来た run は待つ。待てるのは 1 つで、さらに来ると、待っていた run が新しい run に置き換わる（concurrency の既定の決まり）
   - リリース版の全レーンの実行は、定義書のビルドより長い。取り消す形にすると、続けて起動したとき、レポートが出ない
   - 待っていた run が置き換わるので、すべての起動のレポートができるわけではない。リリース版の履歴の行は、できたレポートの分だけ増える
-  - 前の run が履歴を S3 に戻す前に、次の run が履歴を読むと、履歴の 1 行が抜ける。レポートは最新のものが残るので、受け入れる
-- **結果のコミット**: `tests` の job は、結果の artifact に、レーンと取り出したコミットを書いた `source.json` を入れる。`report` の job は、リリース版では、これを材料のコミットと比べる（FR-012）。開発版では、レーンごとのコミットが main の祖先であることを確かめる（形は #821）
+  - 次の run は、前の run が履歴を S3 に戻した後に読む。古い run の `history-put` だけをやり直したときは、条件付きの書き込みが断る（#822）
+- **結果のコミット**: `tests` の job は、結果の artifact に、レーンと取り出したコミットを書いた `source.json` を入れる。`report` の job は、リリース版では、これを材料のコミットと比べる（FR-012）。開発版では、レーンごとのコミットが今のコミットの祖先であることを、`git merge-base --is-ancestor` で確かめる（#821）
 - **Alternatives considered**:
   - main への push のたびに、全レーンを流し直す（2026-11-23 から 2026-11-26 までの形）: マージキューと同じ試験を重ねて流す
   - `ci.yml` の結果を使う: 2026-11-23 の clarify では、affected のレーンしか動かないので採らなかった。2026-11-26 に、変更が届かないレーンを前の結果で埋める形で採った（上の開発版の材料）
   - `pages-build.yml` に足す: 定義書の公開がテストを待つ
+  - 積のモードで省いたレーンを main で流す（#821）: マージキューがふだん流さないので、main で流し直すのとほぼ変わらない
+  - PR の結果を、マージキューの run が取り込んで上げ直す（#821）: マージキューの待ち時間が延びる
 
 ## R10. サイトからのリンク
 

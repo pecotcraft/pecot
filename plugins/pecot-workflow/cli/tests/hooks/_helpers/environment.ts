@@ -9,18 +9,7 @@ import { afterEach } from 'vitest'
 
 import { jsonDumps } from './text.js'
 
-// pre-push・pre-commit 配下の git が export する変数。素の git が実リポに書くのを防ぐため、setup.ts が外す。
-export const GIT_ENV_LEAK_KEYS: readonly string[] = [
-  'GIT_DIR',
-  'GIT_WORK_TREE',
-  'GIT_INDEX_FILE',
-  'GIT_OBJECT_DIRECTORY',
-  'GIT_ALTERNATE_OBJECT_DIRECTORIES',
-  'GIT_COMMON_DIR',
-  'GIT_CEILING_DIRECTORIES',
-]
-
-export const PLUGIN_ENV_LEAK_KEYS: readonly string[] = ['PLUGIN_DATA', 'PECOT_BOOTSTRAP_SKIP', 'PECOT_BOOTSTRAP_FORCE']
+export const PLUGIN_ENV_LEAK_KEYS: readonly string[] = ['PLUGIN_DATA']
 
 export type EnvironmentOverrides = Readonly<Record<string, string | undefined>>
 

@@ -137,7 +137,6 @@ plugins/pecot-workflow/
     ├── w-revise/SKILL.md               # 子 PR のスタックし直しの報告
     └── w-help/references/              # board-status.md・issue-flow-rules.md・spec-driven-workflow.md
 
-specs/023-label-triggered-autofix/      # 待ちの値の名前だけを直す
 .nx/version-plans/                      # PR ごとの version plan
 ```
 

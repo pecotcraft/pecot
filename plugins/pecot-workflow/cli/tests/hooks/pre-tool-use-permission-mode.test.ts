@@ -10,6 +10,8 @@ import { gitRepository } from './_helpers/git.js'
 import { hooksDirectory } from './_helpers/paths.js'
 import { run } from './_helpers/run.js'
 import { jsonDumps } from './_helpers/text.js'
+import { explains } from '../_helpers/explains.js'
+import { stepSync } from '../_helpers/step.js'
 
 const ENTRY = path.join(hooksDirectory, 'pre-tool-use-bash.sh')
 
@@ -29,26 +31,30 @@ const OPERATIONS = [
 describe('pre-tool-use-bash.sh', () => {
   it.for(
     OPERATIONS.flatMap(operation => ['default', 'plan'].map(mode => ({ ...operation, mode, label: operation.command }))),
-  )('permission_mode が $mode のとき、$label に対するガードの判定は $expected になる', (row) => {
+  )('permission_mode が $mode のとき、$label に対するガードの判定は $expected になる', async (row) => {
+    await explains(`\`pre-tool-use-bash.sh\` のテストです。\`permission_mode\` が \`${row.mode}\` の場合に、\`${row.label}\` に対するガードの判定が期待する内容と一致することを確認します。`)
     const hookCase = createHookCase()
-    // 環境は、feature ブランチの git リポジトリ
-    const repository = gitRepository(hookCase)
-    const checkout = run(hookCase, 'git', ['-C', repository, 'checkout', '-b', 'feat/regression/820', '--quiet'])
-    expect(checkout.exitCode).toBe(0)
-    const state = path.join(repository, '.pecot', 'state')
-    mkdirSync(state, { recursive: true })
-    hookCase.setEnv('CLAUDE_PROJECT_DIR', repository)
-    hooksConfig(hookCase).write({ 'git-no-verify-check': true })
+    const repository = stepSync('feature ブランチの git リポジトリを用意する', () => {
+      const created = gitRepository(hookCase)
+      const checkout = run(hookCase, 'git', ['-C', created, 'checkout', '-b', 'feat/regression/820', '--quiet'])
+      expect(checkout.exitCode).toBe(0)
+      mkdirSync(path.join(created, '.pecot', 'state'), { recursive: true })
+      hookCase.setEnv('CLAUDE_PROJECT_DIR', created)
+      hooksConfig(hookCase).write({ 'git-no-verify-check': true })
+      return created
+    })
 
     const payload = jsonDumps({
       tool_name: 'Bash',
       tool_input: { command: row.command },
       permission_mode: row.mode,
     })
-    const result = run(hookCase, 'bash', [ENTRY], { stdin: payload, cwd: repository })
+    const result = stepSync('pre-tool-use-bash のフックを動かす', () => run(hookCase, 'bash', [ENTRY], { stdin: payload, cwd: repository }))
 
-    expect(result.exitCode).toBe(0)
-    for (const fragment of row.decision.contains) expect(result.stdout).toContain(fragment)
-    for (const fragment of row.decision.absent) expect(result.stdout).not.toContain(fragment)
+    stepSync('ガードの判定を確かめる', () => {
+      expect(result.exitCode).toBe(0)
+      for (const fragment of row.decision.contains) expect(result.stdout).toContain(fragment)
+      for (const fragment of row.decision.absent) expect(result.stdout).not.toContain(fragment)
+    })
   })
 })
