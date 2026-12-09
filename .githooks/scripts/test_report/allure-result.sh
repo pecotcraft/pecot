@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # bash のテストの結果を Allure の結果（{uuid}-result.json）に書く関数。source 専用。
-# bash-test.sh（bt_*）と bats の allure-formatter が使う。
+# bats の run.sh と allure-formatter が使う。
 
 if [ -n "${_ALLURE_RESULT_LOADED:-}" ]; then
     return 0
@@ -62,14 +62,6 @@ allure_result_layer() {
     printf '%s' "$best"
 }
 
-# allure_result_is_severity <段階>: Allure の重大度の 5 つの段階のどれかなら 0 を返す。
-allure_result_is_severity() {
-    case "${1:-}" in
-        blocker | critical | normal | minor | trivial) return 0 ;;
-        *) return 1 ;;
-    esac
-}
-
 # allure_result_severity_default <project> <lane>: 重大度の表（test-conventions.md）を上から読んだ段階。bash に verifies は無く、critical にならない。
 allure_result_severity_default() {
     case "$1" in
@@ -86,12 +78,13 @@ allure_result_severity_default() {
 }
 
 # allure_result_write: 結果を 1 件書く。引数は、結果のディレクトリ・相対パス・枠組み・status・題の順。
-# 続けて、理由・start・stop・説明・trace・層・重大度を渡し、比べた値があれば expected と actual を足す。
+# 続けて、理由・start・stop・説明・trace・層・重大度・添付・step を渡し、比べた値があれば expected と actual を足す。
+# 添付と step は allure_result_attachment・allure_result_step の断片を `,` でつないだもの。空なら書かない。
 # 結果のディレクトリが空なら何も書かず、`-` なら 1 行の JSON を stdout に出す。
 # ラベルは nx のレーンの値（NX_TASK_TARGET_*）とファイルの場所から決める。重大度が空なら場所から決める。
 allure_result_write() {
     local results="$1" rel="$2" framework="$3" status="$4" title="$5" message="$6"
-    local start="$7" stop="$8" description="$9" trace="${10}" layer="${11}" severity="${12}"
+    local start="$7" stop="$8" description="$9" trace="${10}" layer="${11}" severity="${12}" attachments="${13:-}" steps="${14:-}"
     [ -n "$results" ] || return 0
     local project="${NX_TASK_TARGET_PROJECT:-}" lane="${NX_TASK_TARGET_TARGET:-}"
     local uuid details labels feature extra=""
@@ -100,14 +93,20 @@ allure_result_write() {
     if [ -n "$message" ]; then
         details="\"message\":$(allure_result_json "$message")"
     fi
-    if [ "$#" -ge 14 ]; then
-        details="${details:+$details,}\"expected\":$(allure_result_json "${13}"),\"actual\":$(allure_result_json "${14}")"
+    if [ "$#" -ge 16 ]; then
+        details="${details:+$details,}\"expected\":$(allure_result_json "${15}"),\"actual\":$(allure_result_json "${16}")"
     fi
     if [ -n "$trace" ]; then
         details="${details:+$details,}\"trace\":$(allure_result_json "$trace")"
     fi
     if [ -n "$description" ]; then
         extra=",\"description\":$(allure_result_json "$description")"
+    fi
+    if [ -n "$attachments" ]; then
+        extra+=",\"attachments\":[$attachments]"
+    fi
+    if [ -n "$steps" ]; then
+        extra+=",\"steps\":[$steps]"
     fi
     labels="{\"name\":\"parentSuite\",\"value\":$(allure_result_json "$rel")}"
     labels+=",{\"name\":\"host\",\"value\":$(allure_result_json "${HOSTNAME:-}")}"
@@ -131,6 +130,24 @@ allure_result_write() {
     fi
     mkdir -p "$results"
     printf '%s\n' "$json" > "$results/$uuid-result.json"
+}
+
+# allure_result_attachment <名前> <source> <型>: 結果の attachments に入れる 1 件の JSON を印字する。
+allure_result_attachment() {
+    printf '{"name":%s,"source":%s,"type":%s}' "$(allure_result_json "$1")" "$(allure_result_json "$2")" "$(allure_result_json "$3")"
+}
+
+# allure_result_step <名前> <status> <start> <stop> [<理由> <trace>]: 結果の steps に入れる 1 件の JSON を印字する。
+allure_result_step() {
+    local details=""
+    if [ -n "${5:-}" ]; then
+        details="\"message\":$(allure_result_json "$5")"
+    fi
+    if [ -n "${6:-}" ]; then
+        details="${details:+$details,}\"trace\":$(allure_result_json "$6")"
+    fi
+    printf '{"name":%s,"status":"%s","stage":"finished","statusDetails":{%s},"start":%s,"stop":%s,"steps":[]}' \
+        "$(allure_result_json "$1")" "$2" "$details" "$3" "$4"
 }
 
 # allure_result_split <report の行のファイル> <結果のディレクトリ>: `{"uuid":"…"` で始まる行を、uuid ごとの結果のファイルに書く。

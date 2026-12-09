@@ -13,6 +13,7 @@ import stylistic from '@stylistic/eslint-plugin'
 import { describeTitleConfig } from '../interface-spec/src/eslint/describe-title.ts'
 import { tableKeyConfig } from '../interface-spec/src/eslint/table-key.ts'
 import { testDescriptionConfig } from '../interface-spec/src/eslint/test-description.ts'
+import { scenarioStepsConfig } from '../interface-spec/src/eslint/scenario-steps.ts'
 
 const JA = String.raw`[\p{Script=Hiragana}\p{Script=Katakana}\p{Script=Han}]`
 const NO_JA = '題に日本語が無い（.claude/rules/test-conventions.md）'
@@ -33,7 +34,7 @@ const outputWriteSyntax = [
 
 // 次に打つコマンドの案内を `pecot <グループ> ...` の文字列で書かせない。グループは src/commands-shared/names.ts の COMMAND_GROUPS
 const directHintMessage = 'コマンドの案内を文字列で書かない: src/commands-shared/command-hint.ts の commandHint・inputHint を使う（MCP ではツールの呼び方になる）'
-const directHintPattern = '/pecot (project|board|issue|session|pr|review|auto|release|tracker|worktree|branch|workflow) [a-z]/'
+const directHintPattern = '/pecot (project|board|issue_dependency|issue_comment|issue|session|pr|review|release|tracker|branch|workflow) [a-z]/'
 // 呼び出しの引数に書いた文の中のロングオプションも止める。.describe() の help の文と、空白の無い値（git の引数など）は止めない
 const flagHintMessage = 'フラグ名を文字列で書かない: src/commands-shared/command-hint.ts の inputHint・inputNameHint を使う（MCP では入力名になる）'
 const flagHintPattern = String.raw`/(^|[\s(\x60'])--[a-z][a-z-]*[a-z]([\s,.:;)\x60']|$)/`
@@ -183,6 +184,7 @@ export default defineConfig(
   // 表の題の $キー が、キーとして読める形かを確かめる。規則は libs/interface-spec/src/eslint/table-key.ts にある。
   tableKeyConfig(['src/**/tests/**/*.ts', '**/*.test.ts']),
   testDescriptionConfig(['src/**/tests/**/*.ts', '**/*.test.ts']),
+  scenarioStepsConfig(['src/**/tests/**/*.ts', '**/*.test.ts']),
   {
     files: ['**/*.js', '**/*.mjs', '**/*.cjs'],
     ...tsConfigs.disableTypeChecked,

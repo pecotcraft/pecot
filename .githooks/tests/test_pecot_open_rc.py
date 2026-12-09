@@ -30,7 +30,7 @@ case "$1" in
     for a in "$@"; do
       case "$a" in
         has-session) exit "$FAKE_HAS_SESSION" ;;
-        list-panes) printf '%%0\\n%%1\\n%%2\\n%%3\\n'; exit 0 ;;
+        list-panes) printf '%%0\\n'; exit 0 ;;
       esac
     done
     ;;
@@ -52,7 +52,7 @@ def _run(tmp_path: Path, script: str, args: list[str], *, existing: bool) -> tup
         FAKE_HAS_SESSION="0" if existing else "1",
     )
     result = run_attached(
-        ["bash", str(_TMUX_DIR / script), "--layout", "parallel-a", *args],
+        ["bash", str(_TMUX_DIR / script), *args],
         env=env,
         capture_output=True,
         text=True,
@@ -63,25 +63,25 @@ def _run(tmp_path: Path, script: str, args: list[str], *, existing: bool) -> tup
 
 
 @allure.title(
-    "`pecot-open.sh --rc` を新しいセッションで実行すると、すべてのペインに `pecot-rc.sh` を送る"
+    "`pecot-open.sh --rc` を新しいセッションで実行すると、既定のレイアウトのペインに `pecot-rc.sh` を送る"
 )
 def test_pc_sends_rc_to_every_new_pane(tmp_path: Path) -> None:
-    """`pecot-open.sh` に `--rc` を指定して、新しいセッションを作成した場合のテストです。ホストの docker を偽物に置き換え、4 つのペインのすべてに `pecot-rc.sh` を実行する `send-keys` が送信されることを確認します。"""
+    """`pecot-open.sh` に `--rc` を指定して、既定のレイアウトで新しいセッションを作成した場合のテストです。ホストの docker を偽物に置き換え、ペインに `pecot-rc.sh` を実行する `send-keys` が送信されることを確認します。"""
     with allure.step("偽の docker で pecot-open.sh を --rc 付きで動かす"):
         sent, _ = _run(tmp_path, "pecot-open.sh", ["--rc"], existing=False)
-    with allure.step("新しいペインのすべてに pecot-rc.sh を送ることを確かめる"):
-        assert sent == [f"-t %{i} {_RC} Enter" for i in range(4)]
+    with allure.step("新しいペインに pecot-rc.sh を送ることを確かめる"):
+        assert sent == [f"-t %0 {_RC} Enter"]
 
 
 @allure.title(
-    "`pecot-open-mobile.sh --rc` を新しいセッションで実行すると、すべてのセッションに `pecot-rc.sh` を送る"
+    "`pecot-open-mobile.sh --rc` を新しいセッションで実行すると、base の pecot のセッションに `pecot-rc.sh` を送る"
 )
 def test_mobile_sends_rc_to_every_new_session(tmp_path: Path) -> None:
-    """`pecot-open-mobile.sh` に `--rc` を指定して、新しいセッションを作成した場合のテストです。ホストの docker を偽物に置き換え、4 つのセッションのすべてに `pecot-rc.sh` を実行する `send-keys` が送信されることを確認します。"""
+    """`pecot-open-mobile.sh` に `--rc` を指定して、既定のレイアウトで新しいセッションを作成した場合のテストです。ホストの docker を偽物に置き換え、base の pecot のセッションに `pecot-rc.sh` を実行する `send-keys` が送信されることを確認します。"""
     with allure.step("偽の docker で pecot-open-mobile.sh を --rc 付きで動かす"):
         sent, _ = _run(tmp_path, "pecot-open-mobile.sh", ["--rc"], existing=False)
-    with allure.step("新しいセッションのすべてに pecot-rc.sh を送ることを確かめる"):
-        assert sent == [f"-t =pecot-base-parallel-a_wt{i}-pecot: {_RC} Enter" for i in range(1, 5)]
+    with allure.step("新しいセッションに pecot-rc.sh を送ることを確かめる"):
+        assert sent == [f"-t =pecot-base-default_base-pecot: {_RC} Enter"]
 
 
 @allure.title(

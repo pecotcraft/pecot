@@ -2,7 +2,7 @@
 // シナリオの setup から、一時 root と子プロセスの環境変数を組み立てる。
 //
 // 一時 root の中身は次のとおり。
-//   base/<repo>/                 作業リポ。origin は git@<host>:<owner>/<repo>.git の形にする。
+//   <repo>/                      作業リポ。origin は git@<host>:<owner>/<repo>.git の形にする。
 //   remotes/<owner>/<repo>.git   origin の実体（bare）。
 //   stub/gh, stub/fake-ssh       PATH の先頭に置く偽物。fake-ssh は origin を bare につなぐ。
 //   data/                        データ置き場（CLAUDE_PLUGIN_DATA）。
@@ -120,7 +120,7 @@ function populateSandbox(scenario: Scenario, root: string): Sandbox {
   const { repo } = scenario.setup
   const sandbox: Sandbox = {
     root,
-    repositoryDirectory: path.join(root, 'base', repo.name),
+    repositoryDirectory: path.join(root, repo.name),
     dataDirectory: path.join(root, 'data'),
     stubDir: path.join(root, 'stub'),
   }
@@ -183,11 +183,6 @@ exec git "\${prog#git-}" ${shellQuote(path.join(root, 'remotes'))}/"$cmd"
   for (const tag of repo.tags) {
     git(sandbox, sandbox.repositoryDirectory, tag.at === undefined ? ['tag', tag.name] : ['tag', tag.name, tag.at])
     if (tag.isPushed) git(sandbox, sandbox.repositoryDirectory, ['push', '-q', 'origin', `refs/tags/${tag.name}`])
-  }
-  for (const worktree of repo.worktrees) {
-    const worktreeDirectory = path.join(root, worktree.name, repo.name)
-    git(sandbox, sandbox.repositoryDirectory, ['worktree', 'add', '-q', worktreeDirectory, '-b', worktree.branch ?? worktree.name])
-    writeFiles(worktreeDirectory, worktree.files)
   }
   writeFiles(sandbox.repositoryDirectory, repo.files)
   writeFiles(sandbox.dataDirectory, scenario.setup.data)

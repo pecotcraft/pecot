@@ -1,6 +1,6 @@
 {
   "name": "@pecot/text-rules-src",
-  "version": "0.2.12",
+  "version": "0.2.14",
   "private": true,
   "license": "MIT",
   "description": "テキスト規則ライブラリの実体。textlint の preset とカスタム規則を束ね、root フックと pecot-visual の同梱が使う。",
@@ -31,7 +31,6 @@
     "@textlint/module-interop": "^15.8.0",
     "@textlint/textlint-plugin-markdown": "^15.8.0",
     "textlint": "^15.8.0",
-    "textlint-rule-preset-ai-words-ja": "1.2.1",
     "textlint-rule-preset-ja-technical-writing": "^12.1.0",
     "web-tree-sitter": "0.27.1",
     "yaml": "2.9.1"

@@ -7,12 +7,15 @@ minimumReleaseAge: 1440
 
 packages:
   - libs/interface-spec
+  - libs/ja-writing
   - libs/text-rules
   - libs/workflow-core
+  - libs/scenario-runs
   - actions
   - plugins/pecot-workflow
   - plugins/pecot-tools
   - plugins/pecot-visual
+  - plugins/pecot-coordinator
   - plugins/pecot-workflow/cli
   - plugins/pecot-tools/cli
   - plugins/pecot-visual/cli
@@ -41,10 +44,14 @@ overrides:
   image-size: ^2.0.3
   # テーマの peer と同じ版。runtime-peers.test.ts が root の版との一致を見る。
   uuid: 13.0.2
-  # GHSA-cg2g-xh64-v4q7 ほかの修正版。runtime/package.json と同値で、runtime-install.test.ts が固定する。
-  dompurify: ^3.4.17
+  # GHSA-hrxw-jjj6-2g2j・GHSA-qm7q-q8h9-jg8q ほかの修正版。runtime/package.json と同値で、runtime-install.test.ts が固定する。
+  dompurify: ^3.5.1
   # GHSA-238p-pmpm-9mq7 の修正版。永続層には入らない。
   micromark-extension-math>katex: ^0.18.7
+  # GHSA-3924-r96c-gp9w の修正版。nx が 11.0.8 に固定している。
+  minimatch@>=11.0.6 <11.0.10: ^11.0.10
+  # GHSA-7c32-79xj-j3jp ほかの修正版。skills が tar 8 系を宣言したら削除する（vercel-labs/skills#2965）。
+  skills>tar: ^8.0.2
 # build は未宣言だと ERR_PNPM_IGNORED_BUILDS で落ちるため、実行しないものを false にする。
 # skills は、配布物の挙動をプラグイン自身のスキルだけで決めるため拒否する。
 permissions:

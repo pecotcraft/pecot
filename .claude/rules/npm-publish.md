@@ -47,7 +47,7 @@ trusted publisher は、レジストリにあるパッケージにしか登録�
 
    npmjs.com の Settings → Trusted publishing で登録するときは、Allowed actions で npm publish を有効にする。既定は stage publish だけで、`publish-npm.yml` の `npm publish` が通らない。
    根拠は npm の文書 `https://docs.npmjs.com/trusted-publishers` にある。2026-09-03 より後に作った設定は、この既定になる。
-4. 登録から 2 日以内に、そのプラグインのリリースを本番で回し、`publish-npm.yml` の publish まで成功させる（手順は w-release スキル）。
+4. 登録から 2 日以内に、そのプラグインのリリースを本番で回し、`publish-npm.yml` の publish まで成功させる（手順は `release.md`）。
 5. placeholder を非推奨にする。OTP を求められる。
 
    ```bash
@@ -74,4 +74,4 @@ trusted publisher の設定は、作ってから 2 日以内に最初の publish
 `npm trust list @pecot/<name>-mcp` で ID を調べる。`npm trust revoke --id <id> @pecot/<name>-mcp` で消してから、手順 3 を打ち直す。
 画面では Trusted publishing で消してから追加する。手順 3 を打ち直したら、手順 4 からやり直す（期限がまた始まる）。
 
-手順 4 で publish だけが失敗したときは、`release.yml` を回し直さない。`gh workflow run publish-npm.yml -f tag=<tag> --ref <tag>` で起動し直す。公開済みの版は、何もせずに終わる。
+手順 4 で publish だけが失敗したときは、`release.yml` を回し直さない。`.claude/rules/release.md` の「publish だけの失敗」の手順で、`publish-npm.yml` を起動し直す。公開済みの版は、何もせずに終わる。

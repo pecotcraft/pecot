@@ -2,23 +2,12 @@
 # pecot-open.sh - pecot関連リポを devcontainer 内で tmux の複数ペインで開く（PC用）
 #
 # 使い方は次のとおり。
-#   ./pecot-open.sh                              # base / layout=default / session=pecot-base-default。
-#   ./pecot-open.sh myname                       # base / layout=default / session=myname。
-#   ./pecot-open.sh -v wt1                       # wt1 / layout=default / session=pecot-wt1-default。
-#   ./pecot-open.sh --layout parallel-a           # session=pecot-base-parallel-a。
-#   ./pecot-open.sh -v wt1 --layout parallel-a foo # variant=wt1、layout=parallel-a、session=foo。
-#   ./pecot-open.sh --layout parallel-a --rc      # 各ペインで、その worktree の Remote Control を起動する。
-#   ./pecot-open.sh --list-layouts               # 利用可能なレイアウト一覧を表示する。
+#   ./pecot-open.sh                 # layout=default / session=pecot-base-default。
+#   ./pecot-open.sh myname          # layout=default / session=myname。
+#   ./pecot-open.sh --rc            # 各ペインで Remote Control を起動する。
+#   ./pecot-open.sh --list-layouts  # 利用可能なレイアウト一覧を表示する。
 #
-# -v / --variant <name> で base 以外のワークツリーを指定できる（layout エントリが
-#   variant を持たない場合の既定値）。
-# -l / --layout  <name> で .devcontainer/tmux/layouts/<name>.conf を読み込む。
-# layout 内の REPOS エントリは `<repo>` または `<variant>:<repo>` 形式を取れる。
-# 例えば REPOS=(wt1:pecot wt2:pecot) なら、wt1 と wt2 の pecot を同時に開ける。
-# これで複数 worktree の並列作業ができる。
-# セッション名は常に `pecot-<variant>-<layout>`（positional 指定時はそれを最優先）。
-# layout が異なれば別セッションとなり、並行起動できる。
-# `pecot-base-default` と `pecot-base-parallel-a` は併存できる。
+# -l / --layout <name> で .devcontainer/tmux/layouts/<name>.conf を読み、REPOS の各リポを /workspaces/base/<repo> で開く。
 # 既存セッションがあればアタッチする。事前に base devcontainer が起動している必要あり。
 
 set -euo pipefail
@@ -28,14 +17,13 @@ LAYOUTS_DIR="$SCRIPT_DIR/layouts"
 
 usage() {
     cat >&2 <<'EOF'
-Usage: pecot-open.sh [-v|--variant <name>] [-l|--layout <name>] [--rc] [session-name]
+Usage: pecot-open.sh [-l|--layout <name>] [--rc] [session-name]
        pecot-open.sh --list-layouts
 
-  -v, --variant <name>  variant 名（例: base, wt1, wt2）。省略時は base。
   -l, --layout <name>   レイアウト名（layouts/<name>.conf）。省略時は default。
       --rc              新しく作るペインで .devcontainer/scripts/pecot-rc.sh を起動する。
       --list-layouts    利用可能なレイアウトを一覧表示して終了。
-  session-name          tmux セッション名。省略時は `pecot-<variant>-<layout>`。
+  session-name          tmux セッション名。省略時は `pecot-base-<layout>`。
 EOF
 }
 
@@ -56,7 +44,6 @@ list_layouts() {
     done
 }
 
-VARIANT="base"
 LAYOUT="default"
 RC=0
 POSITIONAL=()
@@ -65,15 +52,6 @@ while (( $# > 0 )); do
         --rc)
             RC=1
             shift
-            ;;
-        -v|--variant)
-            if (( $# < 2 )); then
-                echo "Error: $1 にはバリアント名が必要です" >&2
-                usage
-                exit 1
-            fi
-            VARIANT="$2"
-            shift 2
             ;;
         -l|--layout)
             if (( $# < 2 )); then
@@ -112,11 +90,6 @@ while (( $# > 0 )); do
 done
 
 NAME_RE='^[A-Za-z0-9_-]+$'
-if [[ ! "$VARIANT" =~ $NAME_RE ]]; then
-    echo "Error: variant '$VARIANT' に使える文字は英数字・ハイフン・アンダースコアのみです" >&2
-    usage
-    exit 1
-fi
 if [[ ! "$LAYOUT" =~ $NAME_RE ]]; then
     echo "Error: layout '$LAYOUT' に使える文字は英数字・ハイフン・アンダースコアのみです" >&2
     usage
@@ -145,7 +118,7 @@ if (( ${#REPOS[@]} > 4 )); then
     exit 1
 fi
 
-DEFAULT_SESSION="pecot-$VARIANT-$LAYOUT"
+DEFAULT_SESSION="pecot-base-$LAYOUT"
 SESSION_NAME="${POSITIONAL[0]:-$DEFAULT_SESSION}"
 
 # pecot の base clone のルート（= devcontainer の local_folder ラベル値）。
@@ -199,37 +172,15 @@ if (( ${#CIDS[@]} == 0 )); then
     echo "VS Code で Reopen in Container を実行してから再試行してください" >&2
     exit 1
 elif (( ${#CIDS[@]} > 1 )); then
-    # 複数バリアント（base-only / base-wt1 等）を同時起動するとラベルが衝突する
     echo "Error: pecot devcontainer が複数起動しています (${#CIDS[@]} 件)" >&2
     echo "不要なバリアントを停止してから再試行してください: ${CIDS[*]}" >&2
     exit 1
 fi
 CID="${CIDS[0]}"
 
-# REPOS エントリは `<repo>` または `<variant>:<repo>` 形式。
-# variant 省略時は -v フラグの値が使われる。
-entry_variant() {
-    local entry="$1"
-    if [[ "$entry" == *:* ]]; then
-        printf '%s' "${entry%%:*}"
-    else
-        printf '%s' "$VARIANT"
-    fi
-}
-entry_repo() {
-    local entry="$1"
-    printf '%s' "${entry##*:}"
-}
-
-for entry in "${REPOS[@]}"; do
-    v="$(entry_variant "$entry")"
-    r="$(entry_repo "$entry")"
-    if [[ ! "$v" =~ $NAME_RE ]]; then
-        echo "Error: REPOS エントリ '$entry' の variant '$v' が不正です" >&2
-        exit 1
-    fi
+for r in "${REPOS[@]}"; do
     if [[ ! "$r" =~ $NAME_RE ]]; then
-        echo "Error: REPOS エントリ '$entry' の repo '$r' が不正です" >&2
+        echo "Error: REPOS エントリ '$r' が不正です" >&2
         exit 1
     fi
 done
@@ -277,10 +228,7 @@ ctmux_attach() {
 }
 
 dir_for() {
-    local v r
-    v="$(entry_variant "$1")"
-    r="$(entry_repo "$1")"
-    printf '%s' "/workspaces/$v/$r"
+    printf '%s' "/workspaces/base/$1"
 }
 
 if ctmux has-session -t "$SESSION_NAME" 2>/dev/null; then
@@ -319,7 +267,7 @@ build_panes() {
 
 build_panes
 
-# 各ペインの作業ディレクトリは worktree のルートなので、同じ相対パスで足りる。
+# 各ペインの作業ディレクトリはリポのルートなので、同じ相対パスで足りる。
 if (( RC )); then
     while read -r pane; do
         ctmux send-keys -t "$pane" .devcontainer/scripts/pecot-rc.sh Enter

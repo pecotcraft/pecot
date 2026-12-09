@@ -1,7 +1,0 @@
-# 必須の名前が無い。typer の使い方エラーを記録する。
-id: worktree-remove-usage
-tool: worktree_remove
-arguments:
-  directory: .
-setup: {}
-github: []

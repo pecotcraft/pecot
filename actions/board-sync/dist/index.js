@@ -1,5 +1,5 @@
 import path from 'node:path';
-import { realpathSync, readFileSync, readdirSync, existsSync, writeFileSync, appendFileSync } from 'node:fs';
+import { realpathSync, readFileSync, existsSync, readdirSync, writeFileSync, appendFileSync, statSync, accessSync, constants as constants$5 } from 'node:fs';
 import { spawn, spawnSync } from 'node:child_process';
 import process$1 from 'node:process';
 import * as os from 'os';
@@ -6707,31 +6707,6 @@ function pythonTypeName(value) {
         return 'str';
     return isJsonArray(value) ? 'list' : 'dict';
 }
-// Unicode の Nd は 10 文字ずつの連続した並びで、先頭が 0。並びの先頭からの距離の 10 の剰余が数字の値になる
-function decimalDigitValue(character) {
-    let distance = 0;
-    let code = (character.codePointAt(0) ?? 0) - 1;
-    while (code >= 0 && /^\p{Nd}$/u.test(String.fromCodePoint(code))) {
-        distance += 1;
-        code -= 1;
-    }
-    return distance % 10;
-}
-/**
-int(text) と同じ。前後の空白・符号・数字の間の `_`・Unicode の 10 進数字を受ける。
-不正なら Python と同じ文の InvalidValueError ではなく undefined を返す（呼び出し側が文言を作る）
-*/
-function parsePythonInteger(text) {
-    const stripped = pythonStrip(text);
-    const isNegative = stripped.startsWith('-');
-    const body = isNegative || stripped.startsWith('+') ? stripped.slice(1) : stripped;
-    // 数字の間の `_` は 1 つだけ受ける。先頭・末尾・連続は不可
-    const groups = body.split('_');
-    if (groups.some(group => !/^\p{Nd}+$/u.test(group)))
-        return undefined;
-    const value = Number(groups.map(group => splitCodePoints(group).map(character => decimalDigitValue(character)).join('')).join(''));
-    return isNegative ? -value : value;
-}
 const STATUS_CLASS_LABELS = new Map([
     [1, 'Informational response'],
     [3, 'Redirect response'],
@@ -6902,7 +6877,7 @@ function isHint(value) {
     return typeof value === 'object' && value !== null && 'kind' in value;
 }
 /**
-タグ付きテンプレートで HintedText を作る。`hinted\`call ${commandHint(['project', 'init'])}\``
+タグ付きテンプレートで HintedText を作る。`hinted\`call ${commandHint(['project', 'list'])}\``
 */
 function hinted(strings, ...values) {
     return strings.flatMap((text, index) => {
@@ -7021,9 +6996,6 @@ function splitOwnerRepository(raw) {
 // 値が無いこと（null・未指定）は、読んだ後はどちらも undefined になり、保存では出さない。
 const WorkflowStatusSchema = _enum(['backlog', 'pending', 'blocked', 'ready', 'active', 'in_review', 'archived']);
 WorkflowStatusSchema.options;
-const NAME_PATTERN = /^[\w.-]+$/u;
-// zod が issue に入れる pattern（`/source/flags`）→ Python の文に出す正規表現の文字列
-const PYTHON_PATTERN_TEXTS = new Map([[String(NAME_PATTERN), '^[A-Za-z0-9_.-]+$']]);
 const AGGREGATION_REPOSITORY_PATTERN = /^[\w.-]+\/[\w.-]+$/u;
 /**
 オブジェクトの schema。型が違うときの issue の message に、元のクラス名を入れる
@@ -7065,33 +7037,11 @@ const ProjectSchema = model('Project', {
     board_url: optionalString,
     fields: ProjectFieldsSchema,
 }).readonly();
-const PackageSchema = model('Package', {
-    name: string().min(1, { abort: true }).regex(NAME_PATTERN),
-    changelog: string().min(1),
-}).readonly();
-const ReleaseTypeSchema = _enum(['single', 'multi', 'nx']);
-/**
-release_type の取れる値（single・multi・nx）
-*/
-ReleaseTypeSchema.options;
 const RepositorySchema = model('Repository', {
     owner: string(),
     name: string(),
     develop_branch: optionalString,
     release_branch: optionalString,
-    changelog_file: optionalString,
-    packages: array(PackageSchema).readonly().nullish().transform(value => value ?? undefined),
-    release_type: ReleaseTypeSchema.nullish().transform(value => value ?? undefined),
-}).superRefine((repository, context) => {
-    // monorepo 構成（packages あり）では CHANGELOG は package ごとに管理するので、リポ全体の changelog_file は意味を持たない
-    const hasPackages = repository.packages !== undefined && repository.packages.length > 0;
-    if (hasPackages && repository.changelog_file !== undefined && repository.changelog_file !== '') {
-        context.addIssue({
-            code: 'custom',
-            message: 'Value error, changelog_file and packages cannot be set together; in a monorepo, use packages[].changelog instead',
-            params: { type: 'value_error' },
-        });
-    }
 }).readonly();
 const ProjectConfigSchema = model('ProjectConfig', {
     host: string(),
@@ -7123,11 +7073,6 @@ function valueAt(root, location) {
     }
     return current;
 }
-function quotedChoices(values) {
-    const quoted = values.map(value => pythonStringRepr(String(value)));
-    const last = quoted.at(-1);
-    return last === undefined || quoted.length <= 1 ? quoted.join('') : `${quoted.slice(0, -1).join(', ')} or ${last}`;
-}
 function integerIssue(input) {
     if (typeof input === 'string')
         return { type: 'int_parsing', message: 'Input should be a valid integer, unable to parse string as an integer' };
@@ -7157,17 +7102,6 @@ function toValidationIssue(issue, root) {
         // 値が無いときの input は、その項目を持つはずの親（Python の入力辞書）
         const base = invalidTypeIssue(issue.expected, issue.message, location, input);
         return base.type === 'missing' ? { ...base, input: valueAt(root, location.slice(0, -1)) } : base;
-    }
-    if (issue.code === 'invalid_value')
-        return { type: 'literal_error', location, message: `Input should be ${quotedChoices(issue.values ?? [])}`, input };
-    if (issue.code === 'too_small') {
-        const minimum = Number(issue.minimum);
-        return { type: 'string_too_short', location, message: `String should have at least ${String(minimum)} character${minimum === 1 ? '' : 's'}`, input };
-    }
-    if (issue.code === 'invalid_format') {
-        // Python の文には、Python 側の正規表現の書き方（lint が書き換える前の形）がそのまま入る
-        const pattern = PYTHON_PATTERN_TEXTS.get(String(issue.pattern)) ?? String(issue.pattern);
-        return { type: 'string_pattern_mismatch', location, message: `String should match pattern ${pythonStringRepr(pattern)}`, input };
     }
     return { type: 'value_error', location, message: issue.message, input };
 }
@@ -7311,35 +7245,6 @@ function issueReferenceToString(reference) {
 */
 function issueReferenceKey(reference) {
     return issueReferenceToString(reference).toLowerCase();
-}
-function integerOf(digits) {
-    const value = parsePythonInteger(digits);
-    if (value === undefined)
-        throw new InvalidValueError(`invalid literal for int() with base 10: ${digits}`);
-    return value;
-}
-const REFS_PATTERN = /(?:^|\s)Refs?:?\s+(?:#(?<number>\p{Nd}+)|(?<owner>[\w.-]+)\/(?<repository>[\w.-]+)[#/](?<qualifiedNumber>\p{Nd}+))/gimu;
-/**
-PR 本文の Refs で参照された Issue 番号を集める。
-受理形式は `Refs #N`・`Refs owner/repo#N`・`Refs owner/repo/N`（`Ref` も可、コロンは任意、大文字小文字は区別しない）。
-owner/repo 付きの参照は、repository と一致（大文字小文字を区別しない）するものだけ採る
-*/
-function extractReferencesIssueNumbers(body, repository) {
-    const numbers = new Set();
-    if (body === undefined || body === '')
-        return numbers;
-    const ownerKey = repository.owner.toLowerCase();
-    const repositoryKey = repository.repository.toLowerCase();
-    for (const match of body.matchAll(REFS_PATTERN)) {
-        const { number, owner, repository: matchedRepository, qualifiedNumber } = match.groups ?? {};
-        if (number !== undefined) {
-            numbers.add(integerOf(number));
-        }
-        else if (qualifiedNumber !== undefined && owner?.toLowerCase() === ownerKey && matchedRepository?.toLowerCase() === repositoryKey) {
-            numbers.add(integerOf(qualifiedNumber));
-        }
-    }
-    return numbers;
 }
 
 // Issue の着手の可否の判定と、フェーズの進め方（specs/024 の data-model.md の 2〜4）。I/O を持たない純関数だけを置く。
@@ -7664,7 +7569,6 @@ const COLUMN_CONFIG_KEYS = {
 札（Status）の表示名と設定のキー（`status.options.<key>`）の対応
 */
 const LABEL_CONFIG_KEYS = {
-    'In Progress': 'in_progress',
     'Needs Attention': 'needs_attention',
     'Todo': 'todo',
 };
@@ -7701,8 +7605,7 @@ function targetColumn(column, kind) {
 function targetLabel(input, readiness) {
     if (readiness.needsReview)
         return input.label === NEEDS_ATTENTION_LABEL ? undefined : 'Needs Attention';
-    const isOwnLabel = input.label === NEEDS_ATTENTION_LABEL && !input.labelWrittenByAutomation;
-    return isOwnLabel && input.hasPrerequisites ? 'Todo' : undefined;
+    return input.label === NEEDS_ATTENTION_LABEL && input.hasPrerequisites ? 'Todo' : undefined;
 }
 // 人が置いた列でも、判定が読めないときでもない
 function isDecidable(column, readiness) {
@@ -7907,40 +7810,6 @@ function boardItemKey(item) {
     const { number } = item.content;
     const repository = item.content.repository ?? '';
     return repository === '' || number === undefined || number === null ? undefined : `${repository}#${displayText(number)}`.toLowerCase();
-}
-
-// 自動処理（spec 023）の結果と、結果のコメントの目印。決まりは specs/023-label-triggered-autofix/data-model.md の「結果」「結果のコメント」。
-const AUTO_RESULTS = ['pr-created', 'ci-passed', 'ci-fix-pushed', 'question', 'out-of-scope', 'failed', 'limit', 'setup-missing'];
-const AUTO_RESULT_SET = new Set(AUTO_RESULTS);
-// 人の対応を待って終わり、札に待ちの値（Needs Attention）を書く結果
-const WAITING_RESULTS = new Set(['question', 'failed', 'limit']);
-const MARKER_PATTERN = /^\s*<!-- pecot-auto: result=(\S+) run=(\S+) attempt=(\S+) branch=(\S+) -->/u;
-function isAutoResult(value) {
-    return AUTO_RESULT_SET.has(value);
-}
-function markerOf(body) {
-    const match = MARKER_PATTERN.exec(body);
-    const [, result = '', runId = '', attempt = '', branch = ''] = match ?? [];
-    return match !== null && isAutoResult(result) ? { result, runId, attempt, branch } : undefined;
-}
-// 人が目印を書き込んで記録を変えられないよう、Bot のコメントだけを見る
-function botMarkers(comments) {
-    const found = [];
-    for (const comment of comments) {
-        const marker = comment.userType === 'Bot' ? markerOf(comment.body) : undefined;
-        if (marker !== undefined)
-            found.push({ marker, comment });
-    }
-    return found;
-}
-/**
-今の札が、自動処理が書いた Needs Attention か。comments は List issue comments の順（古い順）で渡す
-*/
-function isLabelWrittenByAutomation(label, comments) {
-    if (label !== NEEDS_ATTENTION_LABEL)
-        return false;
-    const last = botMarkers(comments).at(-1)?.marker.result;
-    return last !== undefined && WAITING_RESULTS.has(last);
 }
 
 // Issue の本文の `## Waits for merge` の節の読み書き（contracts/prerequisite-table.md の 3）。純関数だけを置く。
@@ -8232,36 +8101,6 @@ const QUERY_GET_ISSUE_NODE_ID = `query ($owner: String!, $repo: String!, $number
     }
   }
 }`;
-// リンクリポジトリ取得（user版）
-const QUERY_GET_LINKED_REPOSITORIES_USER = `query ($owner: String!, $projectNumber: Int!) {
-  user(login: $owner) {
-    projectV2(number: $projectNumber) {
-      repositories(first: 100) {
-        nodes {
-          owner {
-            login
-          }
-          name
-        }
-      }
-    }
-  }
-}`;
-// リンクリポジトリ取得（organization版）
-const QUERY_GET_LINKED_REPOSITORIES_ORG = `query ($owner: String!, $projectNumber: Int!) {
-  organization(login: $owner) {
-    projectV2(number: $projectNumber) {
-      repositories(first: 100) {
-        nodes {
-          owner {
-            login
-          }
-          name
-        }
-      }
-    }
-  }
-}`;
 // プロジェクトNode ID取得（user版）
 const QUERY_GET_PROJECT_ID_USER = `query ($owner: String!, $projectNumber: Int!) {
   user(login: $owner) {
@@ -8318,38 +8157,10 @@ const MUTATION_UPDATE_PROJECT_ITEM_FIELD = `mutation ($projectId: ID!, $itemId: 
     }
   }
 }`;
-// プロジェクトアイテムのフィールドに値を書く。value は ProjectV2FieldValue（種類ごとに 1 つのキー）
-const MUTATION_UPDATE_PROJECT_ITEM_FIELD_VALUE = `mutation ($projectId: ID!, $itemId: ID!, $fieldId: ID!, $value: ProjectV2FieldValue!) {
-  updateProjectV2ItemFieldValue(
-    input: { projectId: $projectId, itemId: $itemId, fieldId: $fieldId, value: $value }
-  ) {
-    projectV2Item {
-      id
-    }
-  }
-}`;
 // プロジェクトアイテム削除
 const MUTATION_DELETE_PROJECT_ITEM = `mutation ($projectId: ID!, $itemId: ID!) {
   deleteProjectV2Item(input: { projectId: $projectId, itemId: $itemId }) {
     deletedItemId
-  }
-}`;
-// プロジェクトアイテムのフィールドの値を消す
-const MUTATION_CLEAR_PROJECT_ITEM_FIELD = `mutation ($projectId: ID!, $itemId: ID!, $fieldId: ID!) {
-  clearProjectV2ItemFieldValue(
-    input: { projectId: $projectId, itemId: $itemId, fieldId: $fieldId }
-  ) {
-    projectV2Item {
-      id
-    }
-  }
-}`;
-// プロジェクトアイテムのアーカイブを解く
-const MUTATION_UNARCHIVE_PROJECT_ITEM = `mutation ($projectId: ID!, $itemId: ID!) {
-  unarchiveProjectV2Item(input: { projectId: $projectId, itemId: $itemId }) {
-    item {
-      id
-    }
   }
 }`;
 // サブIssue紐づけ
@@ -8370,6 +8181,43 @@ const MUTATION_CREATE_LINKED_BRANCH = `mutation CreateLinkedBranch($input: Creat
       ref {
         name
         prefix
+      }
+    }
+  }
+}`;
+// リンクブランチを作れなかったときの、作り先のリポと同じ名前の ref。id は Repository か Issue の Node ID
+const QUERY_GET_BRANCH_REF_BY_NODE = `query ($id: ID!, $qualifiedName: String!) {
+  node(id: $id) {
+    ... on Repository {
+      nameWithOwner
+      ref(qualifiedName: $qualifiedName) {
+        name
+      }
+    }
+    ... on Issue {
+      repository {
+        nameWithOwner
+        ref(qualifiedName: $qualifiedName) {
+          name
+        }
+      }
+    }
+  }
+}`;
+// Issue の Node ID と、つながったブランチ。件数は gh issue develop の ListLinkedBranches と同じ
+const QUERY_GET_ISSUE_LINKED_BRANCHES = `query ($owner: String!, $repo: String!, $number: Int!) {
+  repository(owner: $owner, name: $repo) {
+    issue(number: $number) {
+      id
+      linkedBranches(first: 30) {
+        nodes {
+          ref {
+            name
+            repository {
+              nameWithOwner
+            }
+          }
+        }
       }
     }
   }
@@ -8407,32 +8255,6 @@ const QUERY_GET_ISSUE_PROJECT_ITEMS = `query ($owner: String!, $repo: String!, $
             }
           }
         }
-      }
-    }
-  }
-}`;
-// プロジェクト一覧取得（user版）
-const QUERY_LIST_PROJECTS_USER = `query ($owner: String!, $first: Int!) {
-  user(login: $owner) {
-    projectsV2(first: $first) {
-      nodes {
-        number
-        title
-        url
-        id
-      }
-    }
-  }
-}`;
-// プロジェクト一覧取得（organization版）
-const QUERY_LIST_PROJECTS_ORG = `query ($owner: String!, $first: Int!) {
-  organization(login: $owner) {
-    projectsV2(first: $first) {
-      nodes {
-        number
-        title
-        url
-        id
       }
     }
   }
@@ -8566,29 +8388,6 @@ const MUTATION_UPDATE_PROJECT_FIELD = `mutation ($fieldId: ID!, $options: [Proje
     }
   }
 }`;
-// ユーザーNode ID取得
-const QUERY_GET_USER_NODE_ID = `query ($login: String!) {
-  user(login: $login) {
-    id
-  }
-}`;
-// 組織Node ID取得
-const QUERY_GET_ORG_NODE_ID = `query ($login: String!) {
-  organization(login: $login) {
-    id
-  }
-}`;
-// プロジェクト作成
-const MUTATION_CREATE_PROJECT = `mutation ($ownerId: ID!, $title: String!) {
-  createProjectV2(input: { ownerId: $ownerId, title: $title }) {
-    projectV2 {
-      id
-      number
-      title
-      url
-    }
-  }
-}`;
 // Issue 種別判定用クエリ（軽量・Epic 判定専用）
 // Phase2: issueType.name == "Epic" を一次判定
 const QUERY_GET_ISSUE_KIND = `query ($owner: String!, $repo: String!, $number: Int!) {
@@ -8698,56 +8497,6 @@ const QUERY_GET_ISSUE_SLIM = getIssueSlimQuery('', `
       }`);
 // 上のクエリから、前提の件数を除いたもの。Issue の依存関係を持たない GHES で読み直すのに使う
 const QUERY_GET_ISSUE_SLIM_WITHOUT_BLOCKED_BY = getIssueSlimQuery('GetIssueSlimWithoutBlockedBy', '');
-// Python 版 queries.py の QUERY_GET_SUB_ISSUES_PAGE と逐語で一致させる。
-const QUERY_GET_SUB_ISSUES_PAGE = `query ($owner: String!, $repo: String!, $number: Int!, $after: String!) {
-  repository(owner: $owner, name: $repo) {
-    issue(number: $number) {
-      subIssues(first: 100, after: $after) {
-        nodes {
-          number
-          state
-          title
-        }
-        pageInfo {
-          hasNextPage
-          endCursor
-        }
-      }
-    }
-  }
-}`;
-// PR詳細取得（スリム版 - 必要なフィールドのみ）
-const QUERY_GET_PULL_REQUEST_SLIM = `query ($owner: String!, $repo: String!, $number: Int!) {
-  repository(owner: $owner, name: $repo) {
-    pullRequest(number: $number) {
-      number
-      state
-      title
-      body
-      headRefName
-      baseRefName
-      isDraft
-      mergeable
-      comments {
-        totalCount
-      }
-      closingIssuesReferences(first: 10) {
-        nodes {
-          number
-          title
-        }
-      }
-      reviews(first: 10) {
-        nodes {
-          state
-          author {
-            login
-          }
-        }
-      }
-    }
-  }
-}`;
 // session finish が読む PR。closing issues のリポと、既定ブランチの名前を足す
 const QUERY_GET_PULL_REQUEST_FOR_FINISH = `query ($owner: String!, $repo: String!, $number: Int!) {
   repository(owner: $owner, name: $repo) {
@@ -8772,83 +8521,6 @@ const QUERY_GET_PULL_REQUEST_FOR_FINISH = `query ($owner: String!, $repo: String
       baseRepository {
         defaultBranchRef {
           name
-        }
-      }
-    }
-  }
-}`;
-// pr merge が読む PR の状態。GetPullRequestSlim を変えずに、マージの判断に要る項目だけを読む
-const QUERY_GET_PULL_REQUEST_FOR_MERGE = `query ($owner: String!, $repo: String!, $number: Int!) {
-  repository(owner: $owner, name: $repo) {
-    pullRequest(number: $number) {
-      number
-      state
-      isDraft
-      baseRefName
-      headRefOid
-      isMergeQueueEnabled
-      isInMergeQueue
-    }
-  }
-}`;
-// 上のクエリから merge queue の項目を除いたもの。その項目を持たない GHES で読み直すのに使う
-const QUERY_GET_PULL_REQUEST_FOR_MERGE_WITHOUT_QUEUE = `query ($owner: String!, $repo: String!, $number: Int!) {
-  repository(owner: $owner, name: $repo) {
-    pullRequest(number: $number) {
-      number
-      state
-      isDraft
-      baseRefName
-      headRefOid
-    }
-  }
-}`;
-// PR詳細取得（レビュー詳細付き - --reviews オプション用）
-const QUERY_GET_PULL_REQUEST_WITH_REVIEWS = `query ($owner: String!, $repo: String!, $number: Int!) {
-  repository(owner: $owner, name: $repo) {
-    pullRequest(number: $number) {
-      number
-      state
-      title
-      body
-      headRefName
-      baseRefName
-      isDraft
-      mergeable
-      comments {
-        totalCount
-      }
-      closingIssuesReferences(first: 10) {
-        nodes {
-          number
-          title
-        }
-      }
-      reviews(first: 20) {
-        nodes {
-          state
-          body
-          author {
-            login
-          }
-          submittedAt
-        }
-      }
-      reviewThreads(first: 50) {
-        nodes {
-          isResolved
-          path
-          line
-          comments(first: 10) {
-            nodes {
-              author {
-                login
-              }
-              body
-              createdAt
-              url
-            }
-          }
         }
       }
     }
@@ -8931,12 +8603,6 @@ const QUERY_LIST_OPEN_PULL_REQUESTS = `query ($owner: String!, $repo: String!, $
         }
       }
     }
-  }
-}`;
-// 前提（blocked by）を付ける入力の型があるか。対応しない GHES（3.19 より前）では null になる
-const QUERY_HAS_ADD_BLOCKED_BY_INPUT = `{
-  __type(name: "AddBlockedByInput") {
-    name
   }
 }`;
 // 前提（blocked by）を付ける。issueId が待つ側、blockingIssueId が前提
@@ -9091,26 +8757,6 @@ const QUERY_LIST_PULL_REQUESTS_BY_HEAD = `query ($owner: String!, $repo: String!
 }
 
 ${PULL_REQUEST_FIELDS}`;
-// base のブランチ名で開いている PR を引く（古い順）
-const QUERY_LIST_PULL_REQUESTS_BY_BASE = `query ($owner: String!, $repo: String!, $baseRefName: String!) {
-  repository(owner: $owner, name: $repo) {
-    pullRequests(
-      baseRefName: $baseRefName
-      states: [OPEN]
-      first: 20
-      orderBy: { field: CREATED_AT, direction: ASC }
-    ) {
-      pageInfo {
-        hasNextPage
-      }
-      nodes {
-        ...PullRequestFields
-      }
-    }
-  }
-}
-
-${PULL_REQUEST_FIELDS}`;
 const BLOCKED_BY_REFERENCE_FIELDS = `fragment BlockedByReferenceFields on Issue {
   id
   number
@@ -9122,39 +8768,6 @@ const BLOCKED_BY_REFERENCE_FIELDS = `fragment BlockedByReferenceFields on Issue 
     name
   }
 }`;
-// 前提の追加・削除の前の読み取り。判定の読み取りより軽く、本文と前提の参照だけを取る
-const QUERY_GET_ISSUE_BLOCKED_BY_REFERENCES = `query ($owner: String!, $repo: String!, $number: Int!, $blockedByFirst: Int!) {
-  repository(owner: $owner, name: $repo) {
-    issue(number: $number) {
-      id
-      body
-      blockedBy(first: $blockedByFirst) {
-        totalCount
-        nodes {
-          ...BlockedByReferenceFields
-        }
-      }
-    }
-  }
-}
-
-${BLOCKED_BY_REFERENCE_FIELDS}`;
-// 輪をたどる 1 段分。node ID の並びのそれぞれの前提を、まとめて読む
-const QUERY_GET_BLOCKED_BY_OF_NODES = `query ($ids: [ID!]!, $blockedByFirst: Int!) {
-  nodes(ids: $ids) {
-    ... on Issue {
-      id
-      blockedBy(first: $blockedByFirst) {
-        totalCount
-        nodes {
-          ...BlockedByReferenceFields
-        }
-      }
-    }
-  }
-}
-
-${BLOCKED_BY_REFERENCE_FIELDS}`;
 // その Issue を前提にしている Issue（blocking）の参照。PR を作った後に、待つ側の Issue を絞るために読む
 const QUERY_GET_ISSUE_BLOCKING_REFERENCES = `query ($owner: String!, $repo: String!, $number: Int!, $blockingFirst: Int!) {
   repository(owner: $owner, name: $repo) {
@@ -9208,161 +8821,6 @@ const QUERY_GET_ISSUE_BOARD_ITEM = `query ($owner: String!, $repo: String!, $num
     }
   }
 }`;
-// Issue のボードの Item の pecot-lane の値。親の Epic の値を引き継ぐときに読む
-const QUERY_GET_ISSUE_LANE = `query ($owner: String!, $repo: String!, $number: Int!, $laneFieldName: String!) {
-  repository(owner: $owner, name: $repo) {
-    issue(number: $number) {
-      projectItems(first: 20, includeArchived: false) {
-        nodes {
-          project {
-            id
-          }
-          lane: fieldValueByName(name: $laneFieldName) {
-            ... on ProjectV2ItemFieldSingleSelectValue {
-              name
-            }
-          }
-        }
-      }
-    }
-  }
-}`;
-// Issue の機能を読むクエリ。hasIssueFields が false の版は、Issue fields・Issue type を持たない GHES 向け
-function projectFieldFragment(hasIssueFields) {
-    return `fragment ProjectFieldFields on ProjectV2FieldConfiguration {
-  ... on ProjectV2FieldCommon {
-    id
-    name
-    dataType${hasIssueFields ? '\n    isIssueField' : ''}
-  }
-}`;
-}
-const ISSUE_FIELD_FIELDS = `fragment IssueFieldFields on IssueFields {
-  ... on IssueFieldCommon {
-    name
-    dataType
-  }
-}`;
-// 値の型それぞれに field を読む。知らない型は __typename と、共通の interface を実装していれば field で見分ける
-const PROJECT_FIELD_VALUE_TYPES = [
-    ['ProjectV2ItemFieldDateValue', 'date'],
-    ['ProjectV2ItemFieldIterationValue', 'title'],
-    ['ProjectV2ItemFieldLabelValue', ''],
-    ['ProjectV2ItemFieldMilestoneValue', ''],
-    ['ProjectV2ItemFieldMultiSelectValue', 'options {\n                  name\n                }'],
-    ['ProjectV2ItemFieldNumberValue', 'number'],
-    ['ProjectV2ItemFieldPullRequestValue', ''],
-    ['ProjectV2ItemFieldRepositoryValue', ''],
-    ['ProjectV2ItemFieldReviewerValue', ''],
-    ['ProjectV2ItemFieldSingleSelectValue', 'name'],
-    ['ProjectV2ItemFieldTextValue', 'text'],
-    ['ProjectV2ItemFieldUserValue', ''],
-    ['ProjectV2ItemIssueFieldValue', ''],
-];
-// Issue fields と同じ頃に入った型。Issue fields を持たない GHES の版のクエリには書かない
-const TYPES_WITH_ISSUE_FIELDS = new Set(['ProjectV2ItemIssueFieldValue', 'ProjectV2ItemFieldMultiSelectValue']);
-function projectFieldValueSelections(hasIssueFields) {
-    return PROJECT_FIELD_VALUE_TYPES
-        .filter(([type]) => hasIssueFields || !TYPES_WITH_ISSUE_FIELDS.has(type))
-        .map(([type, value]) => `
-              ... on ${type} {${value === '' ? '' : `\n                ${value}`}
-                field {
-                  ...ProjectFieldFields
-                }
-              }`)
-        .join('');
-}
-const ISSUE_FIELD_VALUES = `
-      issueType {
-        name
-      }
-      issueFieldValues(first: 100) {
-        pageInfo {
-          hasNextPage
-        }
-        nodes {
-          __typename
-          ... on IssueFieldValueCommon {
-            field {
-              ...IssueFieldFields
-            }
-          }
-          ... on IssueFieldDateValue {
-            value
-          }
-          ... on IssueFieldMultiSelectValue {
-            options {
-              name
-            }
-          }
-          ... on IssueFieldNumberValue {
-            numberValue: value
-          }
-          ... on IssueFieldSingleSelectValue {
-            name
-          }
-          ... on IssueFieldTextValue {
-            value
-          }
-        }
-      }`;
-function getIssueAttributesQuery(name, hasIssueFields) {
-    return `query ${name}($owner: String!, $repo: String!, $number: Int!) {
-  repository(owner: $owner, name: $repo) {
-    issue(number: $number) {
-      assignees(first: 100) {
-        pageInfo {
-          hasNextPage
-        }
-        nodes {
-          login
-        }
-      }
-      milestone {
-        title
-      }
-      labels(first: 100) {
-        pageInfo {
-          hasNextPage
-        }
-        nodes {
-          name
-        }
-      }${hasIssueFields ? ISSUE_FIELD_VALUES : ''}
-      projectItems(first: 100, includeArchived: false) {
-        pageInfo {
-          hasNextPage
-        }
-        nodes {
-          id
-          project {
-            id
-          }
-          fieldValues(first: 100) {
-            pageInfo {
-              hasNextPage
-            }
-            nodes {
-              __typename
-              ... on ProjectV2ItemFieldValueCommon {
-                field {
-                  ...ProjectFieldFields
-                }
-              }${projectFieldValueSelections(hasIssueFields)}
-            }
-          }
-        }
-      }
-    }
-  }
-}
-
-${projectFieldFragment(hasIssueFields)}${hasIssueFields ? `\n\n${ISSUE_FIELD_FIELDS}` : ''}`;
-}
-// Issue 1 件の、値の入っている機能（担当者・マイルストーン・ラベル・Issue type・Issue fields・ボードのフィールド）
-getIssueAttributesQuery('', true);
-// 上のクエリから、Issue fields と Issue type を除いたもの
-getIssueAttributesQuery('GetIssueAttributesWithoutIssueFields', false);
 // Lanes のビューを作る先。所有者の種類と個人の数値の id（REST のパス）、ビューの名前、欄の databaseId
 const QUERY_GET_PROJECT_VIEW_TARGET = `query ($owner: String!, $projectNumber: Int!) {
   repositoryOwner(login: $owner) {
@@ -9939,7 +9397,10 @@ function loadConfig(file) {
 設定されていない・指す先が無いときは undefined
 */
 function getActiveConfigPath() {
-    const activeFile = path.join(projectsDirectory(), '.active');
+    return activeConfigPathIn(projectsDirectory());
+}
+function activeConfigPathIn(directory) {
+    const activeFile = path.join(directory, '.active');
     if (!existsSync(activeFile))
         return undefined;
     const raw = pythonStrip(readTextFile(activeFile));
@@ -9956,8 +9417,11 @@ function loadActiveConfig() {
 projects/ にある設定の名前（拡張子 .json を除く。名前順）。ディレクトリが無ければ空
 */
 function listProjectConfigNames() {
+    return configNamesIn(projectsDirectory());
+}
+function configNamesIn(directory) {
     try {
-        return readdirSync(projectsDirectory()).filter(name => name.endsWith('.json')).map(name => name.slice(0, -'.json'.length)).toSorted(compareStrings);
+        return readdirSync(directory).filter(name => name.endsWith('.json')).map(name => name.slice(0, -'.json'.length)).toSorted(compareStrings);
     }
     catch (error) {
         if (isFileNotFound(error))
@@ -9969,20 +9433,26 @@ function listProjectConfigNames() {
 project activate に渡せる設定の名前。projects/ の中なら拡張子を除いたファイル名、外ならパスそのもの
 */
 function projectNameOf(configPath) {
-    return path.dirname(configPath) === resolveRealPath(projectsDirectory()) ? path.basename(configPath, '.json') : configPath;
+    return configNameIn(projectsDirectory(), configPath);
 }
-function foundAt(file) {
+function configNameIn(directory, configPath) {
+    return path.dirname(configPath) === resolveRealPath(directory) ? path.basename(configPath, '.json') : configPath;
+}
+function foundAt(directory, file) {
     const config = loadConfig(file);
     const realPath = configSourcePath(config) ?? resolveRealPath(file);
-    return { name: projectNameOf(realPath), path: realPath, config };
+    return { name: configNameIn(directory, realPath), path: realPath, config };
 }
 /**
 projects/ の設定を名前で読む。`.json` は省ける。その名前の設定が無ければ undefined
 */
 function loadNamedConfig(name) {
+    return namedConfigIn(projectsDirectory(), name);
+}
+function namedConfigIn(directory, name) {
     // 一覧は projects/ の *.json の名前なので、一致すれば ../ などの外のパスにならない
     const bare = name.endsWith('.json') ? name.slice(0, -'.json'.length) : name;
-    return listProjectConfigNames().includes(bare) ? foundAt(path.join(projectsDirectory(), `${bare}.json`)) : undefined;
+    return configNamesIn(directory).includes(bare) ? foundAt(directory, path.join(directory, `${bare}.json`)) : undefined;
 }
 function availableLine(names) {
     return `available: ${names.length === 0 ? '(none)' : names.join(', ')}`;
@@ -10439,10 +9909,6 @@ class GitHubClientBase {
     ghTimeoutMilliseconds;
     apiUrl;
     graphqlUrl;
-    /**
-    プロジェクトにリンクされたリポジトリの一覧のキャッシュ（`owner/projectNumber` がキー）
-    */
-    linkedRepositoriesCache = new Map();
     constructor(options) {
         this.diagnostics = options.diagnostics;
         this.host = options.host ?? 'github.com';
@@ -10749,12 +10215,6 @@ or authenticate with the GitHub CLI:
     async executeGraphqlTolerating(query, variables, isTolerated) {
         return this.runGraphql(query, variables, isTolerated);
     }
-    /**
-    認証ユーザーの情報（login・id・name・email など）
-    */
-    async getAuthenticatedUser() {
-        return this.restJson('GET', '/user');
-    }
 }
 
 // REST の URL に連結するパスの符号化。owner・リポジトリ名・ブランチ名は、セグメントごとに符号化する。
@@ -10787,13 +10247,14 @@ function encodePath(path) {
 }
 
 // リポジトリ・ブランチ・リリース操作の API。cli/core/github/repos.py の移植。
+const HEADS_PREFIX = 'refs/heads/';
 const ALERTS_PER_PAGE = 100;
 // 一覧の per_page の上限。secret は 100、変数は 30（REST の文書）
 const SECRETS_PER_PAGE = 100;
 const VARIABLES_PER_PAGE = 30;
-const NO_CONTENT$1 = 204;
+const NO_CONTENT = 204;
 const FORBIDDEN = 403;
-const NOT_FOUND$1 = 404;
+const NOT_FOUND = 404;
 class ReposApi extends GitHubClientBase {
     // 名前だけを返し、変数の値は外へ渡さない。読めない（403・404）ときは undefined
     async listNamesOrUndefined(path, perPage, itemsKey) {
@@ -10802,11 +10263,30 @@ class ReposApi extends GitHubClientBase {
             items = await this.listAll(path, { per_page: perPage }, itemsKey);
         }
         catch (error) {
-            if (error instanceof GitHubAPIError && (error.statusCode === FORBIDDEN || error.statusCode === NOT_FOUND$1) && !(error instanceof GitHubRateLimitError))
+            if (error instanceof GitHubAPIError && (error.statusCode === FORBIDDEN || error.statusCode === NOT_FOUND) && !(error instanceof GitHubRateLimitError))
                 return undefined;
             throw error;
         }
         return items.map(item => jsonField(item, 'name')).filter(name => typeof name === 'string');
+    }
+    // GitHub は同じ名前のブランチがあっても errors を返さず linkedBranch を null にするので、作り先のリポを読んで理由を書く
+    async linkedBranchFailure(id, name) {
+        let repository;
+        let hasBranch = false;
+        try {
+            const node = jsonField(await this.executeGraphql(QUERY_GET_BRANCH_REF_BY_NODE, { id, qualifiedName: `refs/heads/${name}` }), 'node');
+            const target = jsonField(node, 'repository') ?? node;
+            const fullName = jsonField(target, 'nameWithOwner');
+            repository = typeof fullName === 'string' ? fullName : undefined;
+            hasBranch = repository !== undefined && isTruthy(jsonField(target, 'ref'));
+        }
+        catch (error) {
+            if (!(error instanceof GitHubAPIError))
+                throw error;
+        }
+        return hasBranch
+            ? `GitHub did not create the linked branch: a branch named ${name} already exists in ${repository ?? ''}. Use another branch name, or delete that branch if nothing uses it`
+            : `GitHub did not create the linked branch ${name} and gave no reason: check the branches of ${repository ?? 'the repository'} for the same name, and that the token can write its contents`;
     }
     /**
     Link ヘッダの next を最後まで辿る。2 ページ目以降は next の絶対 URL を使い、params を再送すると cursor と二重になる
@@ -10874,20 +10354,6 @@ class ReposApi extends GitHubClientBase {
         return requireString(jsonField(reference, 'sha'), 'object.sha');
     }
     /**
-    タグが指す commit の SHA（REST）。注釈付きのタグは git/tags で commit まで辿る。見つからなければ GitHubNotFoundError
-    */
-    async getTagCommitSha(owner, repository, tag) {
-        let target = jsonField(await this.restJson('GET', `${repositoryPath(owner, repository)}/git/ref/tags/${encodePath(tag)}`), 'object');
-        // タグを指すタグもあるので、commit に着くまで辿る
-        for (let depth = 0; depth < 5 && jsonField(target, 'type') === 'tag'; depth += 1) {
-            const sha = requireString(jsonField(target, 'sha'), 'object.sha');
-            target = jsonField(await this.restJson('GET', `${repositoryPath(owner, repository)}/git/tags/${encodePathSegment(sha)}`), 'object');
-        }
-        if (jsonField(target, 'type') !== 'commit')
-            throw new GitHubAPIError(`tag ${tag} does not point to a commit`);
-        return requireString(jsonField(target, 'sha'), 'object.sha');
-    }
-    /**
     head_sha の workflow の run の id と conclusion。終わっていない run の conclusion は空。先頭の 100 件だけ読む
     */
     async listWorkflowRunConclusions(owner, repository, headSha) {
@@ -10896,17 +10362,6 @@ class ReposApi extends GitHubClientBase {
             const conclusion = jsonField(run, 'conclusion');
             return { id: requireNumber(jsonField(run, 'id'), `workflow_runs[${String(index)}].id`), conclusion: typeof conclusion === 'string' ? conclusion : '' };
         });
-    }
-    /**
-    head が base より進んでいる commit の数（REST の compare の ahead_by）。手元の git を使わない。
-    per_page=1 で commit の一覧を削っても、ahead_by は変わらない
-    */
-    async countCommitsAhead(owner, repository, base, head) {
-        const comparison = await this.restJson('GET', `${repositoryPath(owner, repository)}/compare/${encodePath(base)}...${encodePath(head)}`, { params: { per_page: 1 } });
-        const ahead = jsonField(comparison, 'ahead_by');
-        if (typeof ahead !== 'number' || !Number.isSafeInteger(ahead))
-            throw new GitHubAPIError('could not read ahead_by from the compare response');
-        return ahead;
     }
     /**
     Issue に紐づいたブランチを作り、その名前を返す（gh issue develop と同等）。
@@ -10922,8 +10377,78 @@ class ReposApi extends GitHubClientBase {
         const result = await this.executeGraphql(MUTATION_CREATE_LINKED_BRANCH, { input });
         const linkedBranch = jsonField(jsonField(result, 'createLinkedBranch'), 'linkedBranch');
         if (!isTruthy(linkedBranch))
-            throw new GitHubAPIError('failed to create the linked branch');
+            throw new GitHubAPIError(await this.linkedBranchFailure(repositoryId === undefined || repositoryId === '' ? issueId : repositoryId, name));
         return requireString(jsonField(jsonField(linkedBranch, 'ref'), 'name'), 'linkedBranch.ref.name');
+    }
+    /**
+    名前が prefix で始まるブランチと先頭の SHA（REST の git/matching-refs）。prefix は `pecot-attach/` のように `/` で終える
+    */
+    async listBranchesWithPrefix(owner, repository, prefix) {
+        const references = await this.listAll(`${repositoryPath(owner, repository)}/git/matching-refs/heads/${encodePath(prefix)}`, {});
+        return references.map((reference, index) => {
+            const name = requireString(jsonField(reference, 'ref'), `refs[${String(index)}].ref`);
+            return {
+                name: name.startsWith(HEADS_PREFIX) ? name.slice(HEADS_PREFIX.length) : name,
+                sha: requireString(jsonField(jsonField(reference, 'object'), 'sha'), `refs[${String(index)}].object.sha`),
+            };
+        });
+    }
+    /**
+    commit の committer の日時（REST の git/commits の committer.date。ISO 8601 の文字列）
+    */
+    async getCommitDate(owner, repository, sha) {
+        const commit = await this.restJson('GET', `${repositoryPath(owner, repository)}/git/commits/${encodePathSegment(sha)}`);
+        return requireString(jsonField(jsonField(commit, 'committer'), 'date'), 'committer.date');
+    }
+    /**
+    tree の直下の項目（REST の git/trees。再帰しない）。reference は tree か commit の SHA
+    */
+    async getTreeEntries(owner, repository, reference) {
+        const tree = await this.restJson('GET', `${repositoryPath(owner, repository)}/git/trees/${encodePath(reference)}`);
+        return asArray(jsonField(tree, 'tree')).map((entry, index) => {
+            const label = `tree[${String(index)}]`;
+            return {
+                path: requireString(jsonField(entry, 'path'), `${label}.path`),
+                type: requireString(jsonField(entry, 'type'), `${label}.type`),
+                mode: requireString(jsonField(entry, 'mode'), `${label}.mode`),
+                sha: requireString(jsonField(entry, 'sha'), `${label}.sha`),
+            };
+        });
+    }
+    /**
+    blob の中身（REST の git/blobs の base64 を戻したもの）
+    */
+    async getBlobBytes(owner, repository, sha) {
+        const blob = await this.restJson('GET', `${repositoryPath(owner, repository)}/git/blobs/${encodePathSegment(sha)}`);
+        const encoding = jsonField(blob, 'encoding');
+        if (encoding !== 'base64')
+            throw new GitHubAPIError(`blob ${sha} is not base64 (encoding: ${typeof encoding === 'string' ? encoding : 'none'})`);
+        return Buffer.from(requireString(jsonField(blob, 'content'), 'blob.content'), 'base64');
+    }
+    /**
+    Markdown を GitHub の画面と同じ gfm で描いた HTML（REST の POST /markdown）。`#123` などの参照は owner/repository で解く
+    */
+    async renderMarkdown(owner, repository, text) {
+        const response = await this.restRequest('POST', '/markdown', { json: { text, mode: 'gfm', context: `${owner}/${repository}` } });
+        if (!response.isSuccess)
+            this.handleHttpError(response);
+        return response.text;
+    }
+    /**
+    parent の tree に files を足した commit を作り、ブランチの先頭をそこへ進める（REST の git/trees・git/commits・git/refs）。
+    ブランチが parent から動いていれば、force にしないので GitHub が 422 で断る。新しい commit の SHA を返す
+    */
+    async commitFiles(owner, repository, branch, parent, files, message) {
+        const base = repositoryPath(owner, repository);
+        const parentCommit = await this.restJson('GET', `${base}/git/commits/${encodePathSegment(parent)}`);
+        const parentTree = requireString(jsonField(jsonField(parentCommit, 'tree'), 'sha'), 'tree.sha');
+        const tree = await this.restJson('POST', `${base}/git/trees`, {
+            json: { base_tree: parentTree, tree: files.map(file => ({ path: file.path, mode: '100644', type: 'blob', content: file.content })) },
+        });
+        const commit = await this.restJson('POST', `${base}/git/commits`, { json: { message, tree: requireString(jsonField(tree, 'sha'), 'tree.sha'), parents: [parent] } });
+        const sha = requireString(jsonField(commit, 'sha'), 'commit.sha');
+        await this.restJson('PATCH', `${base}/git/refs/heads/${encodePath(branch)}`, { json: { sha, force: false } });
+        return sha;
     }
     /**
     ブランチを削除する。保護されたブランチなどは GitHubAPIError
@@ -10934,18 +10459,11 @@ class ReposApi extends GitHubClientBase {
             this.handleHttpError(response);
     }
     /**
-    GitHub のリリースを作る。target_commitish を指定するので、タグも自動で作られる
+    base と head の分かれ目の commit の SHA（REST の compare の merge_base_commit）
     */
-    async createRelease(owner, repository, tagName, name, body, options = {}) {
-        const data = {
-            tag_name: tagName,
-            name,
-            body,
-            target_commitish: options.targetCommitish ?? 'main',
-            draft: options.draft ?? false,
-            prerelease: options.prerelease ?? false,
-        };
-        return this.restObject('POST', `${repositoryPath(owner, repository)}/releases`, { json: data });
+    async getMergeBase(owner, repository, base, head) {
+        const comparison = await this.restJson('GET', `${repositoryPath(owner, repository)}/compare/${encodePath(base)}...${encodePath(head)}`, { params: { per_page: 1 } });
+        return requireString(jsonField(jsonField(comparison, 'merge_base_commit'), 'sha'), 'merge_base_commit.sha');
     }
     /**
     Actions の secret の名前の一覧。scope が organization なら、organization の secret のうち、このリポに渡るもの
@@ -10983,13 +10501,6 @@ class ReposApi extends GitHubClientBase {
         return typeof type === 'string' ? type : undefined;
     }
     /**
-    リポジトリの既定ブランチ名
-    */
-    async getRepositoryDefaultBranch(owner, repository) {
-        const settings = await this.getRepositorySettings(owner, repository);
-        return settings.defaultBranch;
-    }
-    /**
     open な Dependabot alert を全件取得する（REST）。
     alerts が無効（403）などで取得できなければ GitHubAPIError
     */
@@ -11025,9 +10536,9 @@ class ReposApi extends GitHubClientBase {
     */
     async isDependabotAlertsEnabled(owner, repository) {
         const response = await this.restRequest('GET', `${repositoryPath(owner, repository)}/vulnerability-alerts`);
-        if (response.statusCode === NO_CONTENT$1)
+        if (response.statusCode === NO_CONTENT)
             return true;
-        if (response.statusCode === NOT_FOUND$1)
+        if (response.statusCode === NOT_FOUND)
             return false;
         return this.handleHttpError(response);
     }
@@ -11037,12 +10548,6 @@ class ReposApi extends GitHubClientBase {
 // owner が user か organization かは分からないので、user のクエリを先に試し、失敗したら organization を試す。
 // 着手の判定に足したフィールドの名前が出るスキーマの失敗（`Field 'x' doesn't exist` と `Cannot query field "x"`）
 const READINESS_FIELD_ERROR = /(?:Field '|field ")(?:issueType|subIssues|parent|blockedBy)['"]/u;
-function statusOf(item) {
-    const value = jsonField(item, 'status');
-    const name = jsonField(value, 'name');
-    const fieldId = jsonField(jsonField(value, 'field'), 'id');
-    return typeof name === 'string' && typeof fieldId === 'string' ? { fieldId, name } : undefined;
-}
 // ProjectV2.field(name:) は、その名前のフィールドが無いと null と NOT_FOUND の errors を返す
 function isLaneFieldPath(path) {
     return path.length === 2 && path[0] === 'node' && path[1] === 'laneField';
@@ -11078,7 +10583,6 @@ function viewTargetOf(owner, number, ownerNode) {
     return { owner, number, ownerKind: typename, userId: typeof userId === 'number' ? userId : undefined, url: requireString(jsonField(project, 'url'), 'projectV2.url'), views, fieldDatabaseIds };
 }
 const MAX_ARCHIVED_CONSECUTIVE = 50;
-const DEFAULT_PROJECT_LIMIT = 20;
 // ワークフローのフィールドの値が Archived か。そのフィールドが無ければ false
 function isItemArchived(item, workflowFieldId) {
     return extractFieldValueById(item, workflowFieldId)?.toLowerCase() === 'archived';
@@ -11086,12 +10590,6 @@ function isItemArchived(item, workflowFieldId) {
 // オブジェクトの要素だけを残す（null などは落とす）
 function objectsOf(items) {
     return items.filter(item => isJsonObject(item));
-}
-function linkedRepositoriesOf(project) {
-    return truthyNodes(jsonField(project, 'repositories')).map(node => ({
-        owner: requireString(jsonField(jsonField(node, 'owner'), 'login'), 'repositories.nodes.owner.login'),
-        name: requireString(jsonField(node, 'name'), 'repositories.nodes.name'),
-    }));
 }
 class ProjectsApi extends ReposApi {
     // user のクエリ。GitHub の失敗は、認証エラーとレート制限も含めて undefined にし、org のクエリへ進む。
@@ -11213,32 +10711,6 @@ class ProjectsApi extends ReposApi {
         return requireString(jsonField(item, 'id'), 'projectV2Item.id');
     }
     /**
-    プロジェクトアイテムのフィールドに、種類ごとの値（ProjectV2FieldValue）を書き、アイテムの ID を返す
-    */
-    async setProjectItemFieldValue(projectId, itemId, fieldId, value) {
-        const result = await this.executeGraphql(MUTATION_UPDATE_PROJECT_ITEM_FIELD_VALUE, { projectId, itemId, fieldId, value });
-        const item = jsonField(jsonField(result, 'updateProjectV2ItemFieldValue'), 'projectV2Item');
-        if (!isTruthy(item))
-            throw new GitHubAPIError('failed to update the field');
-        return requireString(jsonField(item, 'id'), 'projectV2Item.id');
-    }
-    /**
-    プロジェクトアイテムのフィールドの値を消す
-    */
-    async clearProjectItemField(projectId, itemId, fieldId) {
-        const result = await this.executeGraphql(MUTATION_CLEAR_PROJECT_ITEM_FIELD, { projectId, itemId, fieldId });
-        if (!isTruthy(jsonField(jsonField(result, 'clearProjectV2ItemFieldValue'), 'projectV2Item')))
-            throw new GitHubAPIError('failed to clear the field');
-    }
-    /**
-    アーカイブ済みのアイテムをボードに戻す
-    */
-    async unarchiveProjectItem(projectId, itemId) {
-        const result = await this.executeGraphql(MUTATION_UNARCHIVE_PROJECT_ITEM, { projectId, itemId });
-        if (!isTruthy(jsonField(jsonField(result, 'unarchiveProjectV2Item'), 'item')))
-            throw new GitHubAPIError('failed to unarchive the project item');
-    }
-    /**
     プロジェクトボードからアイテムを削除し、削除したアイテムの ID を返す
     */
     async deleteProjectItem(projectId, itemId) {
@@ -11247,37 +10719,6 @@ class ProjectsApi extends ReposApi {
         if (!isTruthy(deletedId))
             throw new GitHubAPIError('failed to delete the project item');
         return requireString(deletedId, 'deletedItemId');
-    }
-    /**
-    プロジェクトにリンクされたリポジトリの一覧。user 所有を先に試し、無ければ organization 所有を試す
-    */
-    async getLinkedRepositories(owner, projectNumber) {
-        const variables = { owner, projectNumber };
-        const userResult = await this.queryAsUser(QUERY_GET_LINKED_REPOSITORIES_USER, variables);
-        const userProject = jsonField(jsonField(userResult, 'user'), 'projectV2');
-        if (isTruthy(userProject))
-            return linkedRepositoriesOf(userProject);
-        const orgResult = await this.executeGraphql(QUERY_GET_LINKED_REPOSITORIES_ORG, variables);
-        const organizationProject = jsonField(jsonField(orgResult, 'organization'), 'projectV2');
-        return isTruthy(organizationProject) ? linkedRepositoriesOf(organizationProject) : [];
-    }
-    /**
-    リンクされたリポジトリの一覧（キャッシュ付き）。同じクライアントの中で同じ引数なら、2 回目以降はキャッシュを返す
-    */
-    async getLinkedRepositoriesCached(owner, projectNumber) {
-        const cacheKey = `${owner}/${String(projectNumber)}`;
-        const cached = this.linkedRepositoriesCache.get(cacheKey);
-        if (cached !== undefined)
-            return cached;
-        const repositories = await this.getLinkedRepositories(owner, projectNumber);
-        this.linkedRepositoriesCache.set(cacheKey, repositories);
-        return repositories;
-    }
-    /**
-    RepositoryMembership（domain/config.ts）の実体。キャッシュ付きの一覧を返す
-    */
-    async linkedRepositories(owner, projectNumber) {
-        return this.getLinkedRepositoriesCached(owner, projectNumber);
     }
     /**
     プロジェクト番号から GraphQL Node ID を取る。user 所有を先に試す。無ければ GitHubNotFoundError
@@ -11299,28 +10740,10 @@ class ProjectsApi extends ReposApi {
     Issue から直接引くので、全アイテムの走査は要らない。Issue やリポジトリが無い、またはプロジェクトに無ければ undefined
     */
     async getItemIdByIssue(projectId, owner, repository, issueNumber) {
-        const item = await this.getIssueProjectItem(projectId, owner, repository, issueNumber);
-        return item?.id;
-    }
-    /**
-    getItemIdByIssue と同じ引き方で、アイテムの ID とアーカイブ済みかを取る
-    */
-    async getIssueProjectItem(projectId, owner, repository, issueNumber) {
         const result = await this.queryIssue(QUERY_GET_ISSUE_PROJECT_ITEMS, { owner, repo: repository, number: issueNumber });
-        const repositoryNode = jsonField(result, 'repository');
-        if (!isTruthy(repositoryNode))
-            return undefined;
-        const issue = jsonField(repositoryNode, 'issue');
-        if (!isTruthy(issue))
-            return undefined;
-        const projectItems = truthyNodes(jsonField(issue, 'projectItems'));
-        for (const item of projectItems) {
-            if (jsonField(jsonField(item, 'project'), 'id') !== projectId)
-                continue;
-            const status = statusOf(item);
-            return { id: requireString(jsonField(item, 'id'), 'projectItems.nodes.id'), isArchived: jsonField(item, 'isArchived') === true, ...status !== undefined && { status } };
-        }
-        return undefined;
+        const issue = jsonField(jsonField(result, 'repository'), 'issue');
+        const item = truthyNodes(jsonField(issue, 'projectItems')).find(node => jsonField(jsonField(node, 'project'), 'id') === projectId);
+        return item === undefined ? undefined : requireString(jsonField(item, 'id'), 'projectItems.nodes.id');
     }
     /**
     Issue 1 件の、指定のプロジェクトの項目を、readBoard の一覧の項目と同じ形で返す（札は含めない）。
@@ -11347,16 +10770,6 @@ class ProjectsApi extends ReposApi {
                 repository: `${requireString(jsonField(jsonField(owning, 'owner'), 'login'), 'issue.repository.owner.login')}/${requireString(jsonField(owning, 'name'), 'issue.repository.name')}`,
             },
         };
-    }
-    /**
-    Issue の、指定のプロジェクトの Item の pecot-lane の値。Issue・Item・値のどれかが無ければ undefined
-    */
-    async getIssueLane(projectId, owner, repository, issueNumber) {
-        const result = await this.executeGraphql(QUERY_GET_ISSUE_LANE, { owner, repo: repository, number: issueNumber, laneFieldName: LANE_FIELD_NAME });
-        const issue = jsonField(jsonField(result, 'repository'), 'issue');
-        const item = truthyNodes(jsonField(issue, 'projectItems')).find(node => jsonField(jsonField(node, 'project'), 'id') === projectId);
-        const name = jsonField(jsonField(item, 'lane'), 'name');
-        return typeof name === 'string' ? name : undefined;
     }
     /**
     プロジェクトアイテムで値が入っている単一選択フィールドの ID を取る。アイテムが見つからなければ空
@@ -11400,19 +10813,6 @@ class ProjectsApi extends ReposApi {
             }
             throw error;
         }
-    }
-    /**
-    オーナーのプロジェクト一覧（number・title・url・id）。user 所有を先に試す
-    */
-    async listProjects(owner, limit = DEFAULT_PROJECT_LIMIT) {
-        const variables = { owner, first: limit };
-        const userResult = await this.queryAsUser(QUERY_LIST_PROJECTS_USER, variables);
-        const userProjects = jsonField(jsonField(userResult, 'user'), 'projectsV2');
-        if (isTruthy(userProjects))
-            return objectsOf(truthyNodes(userProjects));
-        const orgResult = await this.executeGraphql(QUERY_LIST_PROJECTS_ORG, variables);
-        const organizationProjects = jsonField(jsonField(orgResult, 'organization'), 'projectsV2');
-        return isTruthy(organizationProjects) ? objectsOf(truthyNodes(organizationProjects)) : [];
     }
     /**
     プロジェクトの情報（id・title・url・fields）。user 所有を先に試す。見つからなければ undefined
@@ -11469,30 +10869,6 @@ class ProjectsApi extends ReposApi {
         return asObject(updated);
     }
     /**
-    オーナー（user か organization）の GraphQL Node ID。user を先に試し、無ければ GitHubNotFoundError
-    */
-    async getOwnerNodeId(owner) {
-        const userResult = await this.queryAsUser(QUERY_GET_USER_NODE_ID, { login: owner });
-        const userId = jsonField(jsonField(userResult, 'user'), 'id');
-        if (isTruthy(userId))
-            return requireString(userId, 'user.id');
-        const orgResult = await this.executeGraphql(QUERY_GET_ORG_NODE_ID, { login: owner });
-        const organizationId = jsonField(jsonField(orgResult, 'organization'), 'id');
-        if (isTruthy(organizationId))
-            return requireString(organizationId, 'organization.id');
-        throw new GitHubNotFoundError(`owner not found: ${owner}`);
-    }
-    /**
-    GitHub Projects V2 を作り、作ったプロジェクト（id・number・title・url）を返す
-    */
-    async createProject(ownerId, title) {
-        const result = await this.executeGraphql(MUTATION_CREATE_PROJECT, { ownerId, title });
-        const project = jsonField(jsonField(result, 'createProjectV2'), 'projectV2');
-        if (!isTruthy(project))
-            throw new GitHubAPIError('failed to create the project');
-        return asObject(project);
-    }
-    /**
     ビューを作る先（所有者の種類・ビュー・欄の databaseId）を読む。所有者かボードが無ければ GitHubNotFoundError
     */
     async getProjectViewTarget(owner, projectNumber) {
@@ -11521,10 +10897,6 @@ class ProjectsApi extends ReposApi {
 // 返す値のキー名は、Python の辞書と同じ snake_case にする（CLI の JSON 出力がそのまま使う）。
 const ISSUES_PER_PAGE = 100;
 const DEFAULT_COMMENT_LIMIT = 5;
-const NO_CONTENT = 204;
-const NOT_FOUND = 404;
-// POST .../issue-field-values の issue_field_values の maxItems
-const MAX_ISSUE_FIELD_VALUES_PER_REQUEST = 25;
 /**
 前提を 1 回で読む件数の上限
 */
@@ -11539,17 +10911,9 @@ const DEPENDENCIES_UNSUPPORTED = 'this GitHub Enterprise Server does not support
 function asDependenciesError(error) {
     return isSchemaError(error) && /blockedBy|blocking|issueType/iu.test(error.message) ? new DependenciesUnsupportedError(DEPENDENCIES_UNSUPPORTED, { cause: error }) : error;
 }
-/**
-nodes(ids:) の 1 回で渡せる node ID の上限
-*/
-const MAX_NODES_PER_QUERY = 100;
 // 部分エラーのうち、対象の Issue の blockedBy の下のもの
 function isBlockedByPath(path) {
     return path[0] === 'repository' && path[1] === 'issue' && path[2] === 'blockedBy';
-}
-// nodes(ids:) の部分エラーのうち、node の下のもの
-function isNodesPath(path) {
-    return path[0] === 'nodes';
 }
 // 部分エラーのうち、対象の Issue の blocking の下のもの
 function isBlockingPath(path) {
@@ -11568,14 +10932,6 @@ function readBlockedByReferences(connection, field = 'blockedBy') {
         return { kind: 'read-failed', reason: `${field} has a null node` };
     const issues = nodes.map(node => readIssueReference(node));
     return { kind: 'ok', total: requireNumber(jsonField(connection, 'totalCount'), `${field}.totalCount`), issues };
-}
-// nodes(ids:) の 1 件を前提にする。message は、その node の部分エラー
-function readNodeBlockedBy(node, id, message) {
-    if (message !== undefined)
-        return { kind: 'read-failed', reason: `blockedBy could not be read: ${message}` };
-    if (!isTruthy(node) || jsonField(node, 'id') !== id)
-        return { kind: 'read-failed', reason: 'the node is not an Issue or was not found' };
-    return readBlockedByReferences(jsonField(node, 'blockedBy'));
 }
 function numberOrUndefined(value) {
     return typeof value === 'number' ? value : undefined;
@@ -11699,51 +11055,6 @@ class IssuesApi extends ProjectsApi {
         return this.restObject('POST', `${repositoryPath(owner, repository)}/issues`, { json: data });
     }
     /**
-    組み込みの機能（担当者・ラベル・マイルストーン・Issue type）を、PATCH 1 回で書き、応答の Issue を返す
-    */
-    async updateIssueAttributes(owner, repository, number, writes) {
-        const data = Object.fromEntries(writes.map(write => [write.key, write.value]));
-        return this.restObject('PATCH', `${repositoryPath(owner, repository)}/issues/${String(number)}`, { json: data });
-    }
-    /**
-    Issue fields の値を足す（今の値に重ねる）。0 件なら要求しない。空の配列はすべての値を消す仕様のため
-    */
-    async addIssueFieldValues(owner, repository, number, values) {
-        const target = `${repositoryPath(owner, repository)}/issues/${String(number)}/issue-field-values`;
-        for (let start = 0; start < values.length; start += MAX_ISSUE_FIELD_VALUES_PER_REQUEST) {
-            const chunk = values.slice(start, start + MAX_ISSUE_FIELD_VALUES_PER_REQUEST);
-            await this.restJson('POST', target, { json: { issue_field_values: chunk.map(({ fieldId, value }) => ({ field_id: fieldId, value })) } });
-        }
-    }
-    /**
-    Issue field の値を 1 つ外す。値が無い 404 は 'absent'
-    */
-    async deleteIssueFieldValue(owner, repository, number, fieldId) {
-        const response = await this.restRequest('DELETE', `${repositoryPath(owner, repository)}/issues/${String(number)}/issue-field-values/${String(fieldId)}`);
-        if (response.statusCode === NOT_FOUND)
-            return 'absent';
-        if (!response.isSuccess)
-            this.handleHttpError(response);
-        return 'deleted';
-    }
-    /**
-    そのログイン名を、リポの Issue の担当にできるか。204 は true、404 は false、ほかの応答は例外
-    */
-    async isAssignable(owner, repository, login) {
-        const response = await this.restRequest('GET', `${repositoryPath(owner, repository)}/assignees/${encodePathSegment(login)}`);
-        if (response.statusCode === NO_CONTENT)
-            return true;
-        if (response.statusCode === NOT_FOUND)
-            return false;
-        return this.handleHttpError(response);
-    }
-    /**
-    Issue のコメントを書き換える。見つからなければ GitHubNotFoundError
-    */
-    async updateIssueComment(owner, repository, commentId, body) {
-        return this.restObject('PATCH', `${repositoryPath(owner, repository)}/issues/comments/${String(commentId)}`, { json: { body } });
-    }
-    /**
     Issue にコメントを足す
     */
     async addIssueComment(owner, repository, number, body) {
@@ -11809,6 +11120,19 @@ class IssuesApi extends ProjectsApi {
         };
     }
     /**
+    Issue の Node ID と、Issue のリポにある、つながったブランチの名前。見つからなければ GitHubNotFoundError
+    */
+    async getIssueLinkedBranches(owner, repository, number) {
+        const result = await this.queryIssue(QUERY_GET_ISSUE_LINKED_BRANCHES, { owner, repo: repository, number });
+        const issue = issueNode(result, owner, repository, number);
+        const fullName = `${owner}/${repository}`.toLowerCase();
+        const branches = truthyNodes(jsonField(issue, 'linkedBranches'))
+            .map(branch => jsonField(branch, 'ref'))
+            .filter(reference => stringOrNull(jsonField(jsonField(reference, 'repository'), 'nameWithOwner'))?.toLowerCase() === fullName)
+            .map(reference => requireString(jsonField(reference, 'name'), 'linkedBranch.ref.name'));
+        return { id: requireString(jsonField(issue, 'id'), 'issue.id'), branches };
+    }
+    /**
     サブ Issue を紐づける。紐づけ結果は親と子の Issue 番号
     */
     async addSubIssue(parentIssueId, childIssueId) {
@@ -11830,13 +11154,6 @@ class IssuesApi extends ProjectsApi {
     */
     async addBlockedBy(issueId, blockingIssueId) {
         await this.executeDependencyMutation(MUTATION_ADD_BLOCKED_BY, { issueId, blockingIssueId });
-    }
-    /**
-    Issue の依存関係（blocked by）に対応するか。対応しない GHES（3.19 より前）は false
-    */
-    async supportsBlockedBy() {
-        const result = await this.executeGraphql(QUERY_HAS_ADD_BLOCKED_BY_INPUT, {});
-        return jsonField(result, '__type') !== JSON_NULL;
     }
     /**
     前提（blocked by）を外す。addBlockedBy と同じ失敗をする
@@ -11867,27 +11184,6 @@ class IssuesApi extends ProjectsApi {
         };
     }
     /**
-    Issue の node ID・本文・前提（先頭 blockedByFirst 件の参照と全体の件数）を、判定の読み取りより軽く読む。
-    blockedBy の部分エラーと null の node は、例外にせず read-failed で返す。
-    Issue の依存関係に対応しない GHES（3.19 より前）は DependenciesUnsupportedError
-    */
-    async getIssueBlockedByReferences(owner, repository, number, blockedByFirst = MAX_BLOCKED_BY) {
-        let outcome;
-        try {
-            outcome = await this.queryIssueTolerating(QUERY_GET_ISSUE_BLOCKED_BY_REFERENCES, { owner, repo: repository, number, blockedByFirst }, isBlockedByPath);
-        }
-        catch (error) {
-            throw asDependenciesError(error);
-        }
-        const issue = issueNode(outcome.data, owner, repository, number);
-        const messages = outcome.errors.map(error => stringOrEmpty(jsonField(error, 'message')));
-        return {
-            id: requireString(jsonField(issue, 'id'), 'issue.id'),
-            body: requireString(jsonField(issue, 'body'), 'issue.body'),
-            blockedBy: messages.length > 0 ? { kind: 'read-failed', reason: `blockedBy could not be read: ${messages.join('; ')}` } : readBlockedByReferences(jsonField(issue, 'blockedBy')),
-        };
-    }
-    /**
     その Issue を前提にしている Issue（blocking 先頭 blockingFirst 件）の参照と、全体の件数を読む。
     total が issues の数より多ければ、読めなかった分がある。blocking の部分エラーと null の node は read-failed。
     Issue の依存関係に対応しない GHES は DependenciesUnsupportedError
@@ -11904,30 +11200,6 @@ class IssuesApi extends ProjectsApi {
         const issue = issueNode(outcome.data, owner, repository, number);
         const messages = outcome.errors.filter(error => isBlockingPath(asArray(error['path']))).map(error => stringOrEmpty(jsonField(error, 'message')));
         return messages.length > 0 ? { kind: 'read-failed', reason: `blocking could not be read: ${messages.join('; ')}` } : readBlockedByReferences(jsonField(issue, 'blocking'), 'blocking');
-    }
-    /**
-    node ID の並びのそれぞれの前提を、まとめて読む（輪の探索の 1 段）。結果の鍵は node ID。
-    Issue でない・見つからない node と部分エラーは、その node だけ read-failed。
-    Issue の依存関係に対応しない GHES は DependenciesUnsupportedError
-    */
-    async getBlockedByOfNodes(ids) {
-        const result = new Map();
-        for (let start = 0; start < ids.length; start += MAX_NODES_PER_QUERY) {
-            const chunk = ids.slice(start, start + MAX_NODES_PER_QUERY);
-            let outcome;
-            try {
-                outcome = await this.executeGraphqlTolerating(QUERY_GET_BLOCKED_BY_OF_NODES, { ids: [...chunk], blockedByFirst: MAX_BLOCKED_BY }, isNodesPath);
-            }
-            catch (error) {
-                throw asDependenciesError(error);
-            }
-            const nodes = asArray(jsonField(outcome.data, 'nodes'));
-            const failed = new Map(outcome.errors.map(error => [asArray(error['path'])[1], stringOrEmpty(jsonField(error, 'message'))]));
-            for (const [index, id] of chunk.entries()) {
-                result.set(id, readNodeBlockedBy(nodes.at(index), id, failed.get(index)));
-            }
-        }
-        return result;
     }
     /**
     Issue 種別を軽く取る。issueType フィールドに対応しない GHES では、subIssues だけで判定する
@@ -11951,23 +11223,6 @@ class IssuesApi extends ProjectsApi {
             issue_type: stringOrNull(jsonField(jsonField(issue, 'issueType'), 'name')),
             sub_issues_total: subIssuesTotal(issue),
         };
-    }
-    /**
-    親のサブ Issue を全件読む。1 ページ目は getIssueSlim と同じクエリで読み、続きがあるときだけ GetSubIssuesPage を回す
-    */
-    async getAllSubIssues(owner, repository, number) {
-        const issue = await this.fetchSlimIssue(owner, repository, number, 0);
-        const subIssues = [];
-        let connection = jsonField(issue, 'subIssues');
-        for (;;) {
-            subIssues.push(...readSubIssueNodes(connection));
-            const pageInfo = jsonField(connection, 'pageInfo');
-            const cursor = jsonField(pageInfo, 'endCursor');
-            if (typeof cursor !== 'string' || jsonField(pageInfo, 'hasNextPage') !== true)
-                return subIssues;
-            const result = await this.queryIssue(QUERY_GET_SUB_ISSUES_PAGE, { owner, repo: repository, number, after: cursor });
-            connection = jsonField(issueNode(result, owner, repository, number), 'subIssues');
-        }
     }
     /**
     Issue の詳細を取る（GraphQL）。親・サブ Issue・リンクブランチ・リンク PR を 1 回のクエリで取る
@@ -12005,14 +11260,6 @@ class IssuesApi extends ProjectsApi {
         });
     }
     /**
-    Issue を再オープンする
-    */
-    async reopenIssue(owner, repository, number) {
-        return this.restObject('PATCH', `${repositoryPath(owner, repository)}/issues/${String(number)}`, {
-            json: { state: 'open', state_reason: 'reopened' },
-        });
-    }
-    /**
     ラベルの付いた Issue を open・closed の両方で全件取る（REST）。Pull Request は除く
     */
     async listIssuesByLabel(owner, repository, label) {
@@ -12027,13 +11274,263 @@ class IssuesApi extends ProjectsApi {
     }
 }
 
+/**
+前提を待つ Issue を pecot が置く列
+*/
+const BLOCKED_SPEC = {
+    option: { name: 'Blocked', color: 'GRAY', description: 'Tasks waiting for prerequisite Issues. pecot moves them to Ready once they can start.' },
+    isOptional: true,
+    placement: [{ after: 'Backlog' }, { before: 'Ready' }],
+};
+/**
+人の判断を待つ Issue の札。既定の Status の末尾に足す
+*/
+const NEEDS_ATTENTION_SPEC = {
+    option: { name: 'Needs Attention'},
+    isOptional: true,
+};
+/**
+既定の Status のフィールド名
+*/
+const STATUS_FIELD_NAME = 'Status';
+/**
+workflow フィールドの選択肢の定義。作る順でもある
+*/
+const WORKFLOW_FIELD_SPECS = [
+    { option: { name: 'Pending', color: 'GRAY', description: 'Items on hold (Epic or Task). Moved here from Ready or Backlog when deprioritized.' } },
+    { option: { name: 'Backlog', color: 'RED', description: 'Items waiting to be planned. Not for direct work - break down into smaller tasks first.' } },
+    BLOCKED_SPEC,
+    { option: { name: 'Ready', color: 'GREEN', description: 'Tasks ready for implementation. AI agent picks from here and moves to Active on start.' } },
+    { option: { name: 'Active', color: 'BLUE', description: 'Currently being worked on. One active task per worktree - track progress and updates here.' } },
+    { option: { name: 'In Review', color: 'YELLOW', description: 'Pull request created and waiting for review. Moves to Archived after merge is completed.' } },
+    { option: { name: 'Archived', color: 'PURPLE', description: 'Completed or cancelled items. Moved here after the issue is closed or no longer needed.' } },
+];
+/**
+pecot が使わない欄。project_check の fields が deletable に挙げる
+*/
+const UNUSED_FIELD_NAMES = ['pecot-priority', 'pecot-size'];
+
+// Issue の着手の可否の読み取り。前提を読み、判定する。board sync・session finish が使う。
+// 流れは getIssuePrerequisites → readWaitsForMerge → toIssueFacts → judgeReadiness。
+/**
+順 8 で base をたどる段数の上限
+*/
+const MAX_STACK_TRACE_STEPS = 10;
+/**
+前提を読む件数の下限。一覧を読んでから足された前提も取りこぼさない
+*/
+const MIN_BLOCKED_BY_READ = 8;
+/**
+一覧の前提の件数から、個別に読む前提の件数を決める。件数が一覧に無ければ undefined（上限で読む）
+*/
+function blockedByReadCount(listed) {
+    return listed === undefined ? undefined : Math.min(Math.max(listed, MIN_BLOCKED_BY_READ), MAX_BLOCKED_BY);
+}
+function createReadinessCache() {
+    return new Map();
+}
+function unreadable(reason, snapshot) {
+    return snapshot === undefined ? { kind: 'unreadable', reason } : { kind: 'unreadable', reason, snapshot };
+}
+function titlesOf(readout) {
+    return readout.blockedBy.kind === 'ok' ? new Map(readout.blockedBy.issues.map(issue => [issueReferenceKey({ repository: issue.repository, number: issue.number }), issue.title])) : new Map();
+}
+function isApiFailure(error) {
+    return error instanceof GitHubAPIError && !(error instanceof DependenciesUnsupportedError);
+}
+/**
+対象の Issue と前提を読む。API の失敗と blockedBy の読み取りの失敗は、読めない理由で返す。
+DependenciesUnsupportedError は GitHubAPIError だが、対応しない GHES を呼ぶ側で見分けるため、そのまま投げる
+*/
+async function readIssueSnapshot(client, config, reference, blockedByFirst) {
+    const read = await readIssueSnapshotWithReadout(client, config, reference, blockedByFirst);
+    return read.kind === 'unreadable' ? read : read.snapshot;
+}
+/**
+readIssueSnapshot と同じ読み取りで、対象の Issue の読み取り結果も返す
+*/
+async function readIssueSnapshotWithReadout(client, config, reference, blockedByFirst) {
+    const { owner, repository } = reference.repository;
+    let readout;
+    try {
+        readout = await client.getIssuePrerequisites(owner, repository, reference.number, config.project.id, {
+            columnFieldId: workflowFieldId(config),
+            labelFieldName: STATUS_FIELD_NAME,
+        }, blockedByFirst);
+    }
+    catch (error) {
+        if (isApiFailure(error))
+            return unreadable(error.message);
+        throw error;
+    }
+    const section = readWaitsForMerge(readout.issue.body, reference.repository);
+    const result = toIssueFacts(readout, section, { columnFieldId: workflowFieldId(config), labelFieldName: STATUS_FIELD_NAME });
+    if (result.prerequisites === 'read-failed') {
+        return unreadable(readout.blockedBy.kind === 'read-failed' ? readout.blockedBy.reason : 'could not read blocked-by');
+    }
+    const { parent } = readout.issue;
+    const snapshot = {
+        kind: 'snapshot',
+        ref: reference,
+        title: readout.issue.title,
+        target: result.target,
+        prerequisites: result.prerequisites,
+        titles: titlesOf(readout),
+        mismatches: result.mismatches,
+        malformedReason: section.kind === 'malformed' ? section.reason : undefined,
+        parent: parent === null ? undefined : { repository: parent.repository, number: parent.number },
+        developmentBranch: findRepository(config, owner, repository)?.develop_branch,
+    };
+    return { kind: 'read', snapshot, issue: readout.issue };
+}
+/**
+Issue の前提の辺（対象のキー → 前提のキー）。輪の検出に使う
+*/
+function prerequisiteKeys(snapshot) {
+    return snapshot.prerequisites.map(({ issue }) => issueReferenceKey(issue.ref));
+}
+function toIssuePullRequest(readout) {
+    return {
+        repository: readout.repository,
+        number: readout.number,
+        state: readout.state === 'OPEN' ? 'open' : (readout.state === 'MERGED' ? 'merged' : 'closed'),
+        headRefName: readout.headRefName,
+        baseRefName: readout.baseRefName,
+        isDraft: readout.isDraft,
+        isCrossRepository: readout.isCrossRepository,
+    };
+}
+// head のブランチを持つ PR が、open で fork からでないものちょうど 1 本なら返す。2 本以上か続きがあれば足さない
+async function lookUpByHead(client, repository, head) {
+    const found = await client.listPullRequestsByHead(repository.owner, repository.repository, head);
+    if (found.hasNextPage)
+        return undefined;
+    const candidates = found.pullRequests.map(pullRequest => toIssuePullRequest(pullRequest)).filter(pullRequest => pullRequest.state === 'open' && !pullRequest.isCrossRepository);
+    return candidates.length === 1 ? candidates[0] : undefined;
+}
+function cachedLookUp(client, cache, repository, head) {
+    const key = `${repositoryFullName(repository)}:${head}`.toLowerCase();
+    const cached = cache.get(key);
+    if (cached !== undefined)
+        return cached;
+    const pending = lookUpByHead(client, repository, head);
+    cache.set(key, pending);
+    return pending;
+}
+// 前提の open で fork からでない PR
+function prerequisitePullRequests(prerequisites) {
+    return prerequisites.flatMap(({ issue }) => issue.pullRequests).filter(pullRequest => pullRequest.state === 'open' && !pullRequest.isCrossRepository);
+}
+// diverged の間、base のブランチを head に持つ PR を引き足して判定をやり直す
+async function traceStacks(client, snapshot, cache, byHead, first, judge, branch) {
+    const { prerequisites } = snapshot;
+    let readiness = first;
+    const traced = new Set();
+    for (let step = 0; step < MAX_STACK_TRACE_STEPS && readiness?.reason?.code === 'diverged'; step += 1) {
+        const known = new Set([...prerequisitePullRequests(prerequisites), ...byHead.values()].map(pullRequest => pullRequest.headRefName));
+        const missing = [...prerequisitePullRequests(prerequisites), ...byHead.values()].filter(pullRequest => pullRequest.baseRefName !== branch && !known.has(pullRequest.baseRefName) && !traced.has(`${repositoryFullName(pullRequest.repository)}:${pullRequest.baseRefName}`.toLowerCase()));
+        if (missing.length === 0)
+            break;
+        for (const pullRequest of missing) {
+            traced.add(`${repositoryFullName(pullRequest.repository)}:${pullRequest.baseRefName}`.toLowerCase());
+            const base = await cachedLookUp(client, cache, pullRequest.repository, pullRequest.baseRefName);
+            if (base !== undefined)
+                byHead.set(base.headRefName, base);
+        }
+        readiness = judge();
+    }
+    return readiness;
+}
+/**
+前提を判定する。cycle は呼ぶ側が findCycle で求めた輪。
+develop_branch が無いときと、PR の引き足しの API が失敗したときは、読み取り結果を添えた unreadable を返す。
+DependenciesUnsupportedError はそのまま投げる。
+前提の PR が開発ブランチに届かないときだけ、base のブランチを head に持つ PR を引き足して、判定をやり直す
+*/
+async function judgeSnapshot(client, snapshot, cache, cycle) {
+    const { developmentBranch, prerequisites, target } = snapshot;
+    const hasUnfinished = prerequisites.some(({ issue }) => !(issue.state === 'closed' && issue.pullRequests.some(pullRequest => pullRequest.state === 'merged')));
+    if (hasUnfinished && (developmentBranch === undefined || developmentBranch === '')) {
+        return unreadable(`develop_branch is not set for ${repositoryFullName(snapshot.ref.repository)}`, snapshot);
+    }
+    const branch = developmentBranch ?? '';
+    const byHead = new Map();
+    const judge = () => judgeReadiness({ target, prerequisites, cycle, pullRequestsByHead: byHead, developmentBranch: branch });
+    let readiness = judge();
+    try {
+        readiness = await traceStacks(client, snapshot, cache, byHead, readiness, judge, branch);
+    }
+    catch (error) {
+        if (isApiFailure(error))
+            return unreadable(error.message, snapshot);
+        throw error;
+    }
+    return {
+        kind: 'judged',
+        ref: snapshot.ref,
+        title: snapshot.title,
+        target,
+        prerequisites,
+        titles: snapshot.titles,
+        mismatches: snapshot.mismatches,
+        malformedReason: snapshot.malformedReason,
+        parent: snapshot.parent,
+        readiness,
+    };
+}
+
 // 旧い形（進行の欄の名前は pecot-workflow-<suffix>、設定ファイルの名前は <host>_<owner>_<slug>_<suffix>.json）から移す予定を決める。
 function isLegacyWorkflowFieldName(name) {
     return name.startsWith(LEGACY_WORKFLOW_FIELD_PREFIX) && name.length > LEGACY_WORKFLOW_FIELD_PREFIX.length;
 }
 
+// directory の入力の共有スキーマ。typer の exists=True・file_okay=False・dir_okay=True・resolve_path=True と同じ検証。
+const DIRECTORY_DESCRIPTION = 'Target Git repository (absolute or relative path)';
+function statOf(resolved) {
+    try {
+        // eslint-disable-next-line security/detect-non-literal-fs-filename -- 利用者が渡した directory の値
+        return statSync(resolved);
+    }
+    catch {
+        return undefined;
+    }
+}
+function isReadable(resolved) {
+    try {
+        accessSync(resolved, constants$5.R_OK);
+        return true;
+    }
+    catch {
+        return false;
+    }
+}
+function resolvedOf(value) {
+    try {
+        // eslint-disable-next-line security/detect-non-literal-fs-filename -- 利用者が渡した directory の値
+        return realpathSync(value);
+    }
+    catch {
+        return value;
+    }
+}
+/**
+在るディレクトリの実体の絶対パスを返す。誤りの文は typer 0.28（click.Path）と同じで、値は直す前の入力を repr で出す
+*/
+const directorySchema = string().transform((value, context) => {
+    const resolved = resolvedOf(value);
+    const stats = statOf(resolved);
+    const where = pythonStringRepr(value);
+    if (stats === undefined)
+        context.addIssue(`Directory ${where} does not exist.`);
+    else if (stats.isFile())
+        context.addIssue(`Directory ${where} is a file.`);
+    else if (!isReadable(resolved))
+        context.addIssue(`Directory ${where} is not readable.`);
+    return resolved;
+}).describe(DIRECTORY_DESCRIPTION);
+
 // MCP のツールの定義の型と defineTool()。ツールのファイルが import する。
-// registry.ts が TOOLS を持つために各ツールのファイルを import するので、循環を避けて定義をここに分ける。全ツールの入力に repo を合成する。
+// registry.ts が TOOLS を持つために各ツールのファイルを import するので、循環を避けて定義をここに分ける。全ツールの入力に repo と directory を合成する。
 /**
 ツールの途中で、決めた終了コードで止めるための例外。defineTool が包む run の 1 か所で捕まえて、戻り値の終了コードにする。
 `error:` の行は出さない（出す行は投げる前に書く）ので、PecotError・InvalidValueError・OsError・UsageError は継がない
@@ -12048,9 +11545,12 @@ class CommandExit extends BaseError {
     }
 }
 /**
-全ツールの入力に足す repo
+全ツールの入力に足す repo と directory。自分の入力として持つツールには、その項目を足さない
 */
-const GLOBAL_SHAPE = { repo: string().optional().describe('Target repository, given explicitly as \'owner/repo\'') };
+const GLOBAL_SHAPE = {
+    repo: string().optional().describe('Target repository, given explicitly as \'owner/repo\''),
+    directory: directorySchema.optional().describe('Target Git repository (absolute or relative path). Pass the path of its clone when the session directory is not in the target repository'),
+};
 object(GLOBAL_SHAPE);
 
 // コマンドが error の行を出して止める処理と、対象のリポから設定を選ぶ処理。全コマンドが共有する。
@@ -12096,6 +11596,13 @@ function logOf(error) {
     const { log } = error;
     return typeof log === 'string' && log.trim() !== '' ? log : undefined;
 }
+
+// 失敗の原因の名前。MCP の結果の kind に入る。pecot-workflow と actions の定義書の exit_status[].kind の集合と一致させる（tests/failure-kinds-definition.test.ts）。
+// eslint-disable-next-line no-restricted-syntax -- 配列から型を作るための as const
+/**
+確認の中止と、MCP の取り消し（cancel）の結果だけが使う kind。取り消しの応答はクライアントに届かないので、定義書の exit_status に書かない
+*/
+const ABORTED_KIND = 'aborted';
 
 // ツールの出力の行をそろえる共通の関数。
 //
@@ -12251,11 +11758,10 @@ function reportFailure(error, io) {
 const KIND_BY_CLASS = [
     [UsageError, 'invalid-input'],
     [InvalidValueError, 'invalid-input'],
-    [AbortedError, 'aborted'],
+    [AbortedError, ABORTED_KIND],
     [GitHubAuthError, 'github-auth'],
     [GitHubNotFoundError, 'github-not-found'],
     [GitHubRateLimitError, 'github-rate-limit'],
-    [DependenciesUnsupportedError, 'dependency-rejected'],
     [GitHubAPIError, 'github-api'],
     [ConfigError, 'config-invalid'],
     [ProjectRootNotFoundError, 'project-root-not-found'],
@@ -12267,46 +11773,7 @@ function kindOfFailure(error) {
     return KIND_BY_CLASS.find(([type]) => error instanceof type)?.[1] ?? 'other';
 }
 
-// project の各コマンドが共有する部分。失敗の行、フィールドの検証、設定ファイルの同期（Python の project.py の _sync_project_config まわり）。
-/**
-前提を待つ Issue を pecot が置く列
-*/
-const BLOCKED_SPEC = {
-    option: { name: 'Blocked', color: 'GRAY', description: 'Tasks waiting for prerequisite Issues. pecot moves them to Ready once they can start.' },
-    isOptional: true,
-    placement: [{ after: 'Backlog' }, { before: 'Ready' }],
-};
-/**
-人の判断を待つ Issue の札。既定の Status の末尾に足す
-*/
-const NEEDS_ATTENTION_SPEC = {
-    option: { name: 'Needs Attention'},
-    isOptional: true,
-};
-/**
-既定の Status のフィールド名
-*/
-const STATUS_FIELD_NAME = 'Status';
-/**
-workflow フィールドの選択肢の定義。作る順でもある
-*/
-const WORKFLOW_FIELD_SPECS = [
-    { option: { name: 'Pending', color: 'GRAY', description: 'Items on hold (Epic or Task). Moved here from Ready or Backlog when deprioritized.' } },
-    { option: { name: 'Backlog', color: 'RED', description: 'Items waiting to be planned. Not for direct work - break down into smaller tasks first.' } },
-    BLOCKED_SPEC,
-    { option: { name: 'Ready', color: 'GREEN', description: 'Tasks ready for implementation. AI agent picks from here and moves to Active on start.' } },
-    { option: { name: 'Active', color: 'BLUE', description: 'Currently being worked on. One active task per worktree - track progress and updates here.' } },
-    { option: { name: 'In Review', color: 'YELLOW', description: 'Pull request created and waiting for review. Moves to Archived after merge is completed.' } },
-    { option: { name: 'Archived', color: 'PURPLE', description: 'Completed or cancelled items. Moved here after the issue is closed or no longer needed.' } },
-];
-/**
-workflow フィールドに作る選択肢
-*/
-WORKFLOW_FIELD_SPECS.map(spec => spec.option);
-/**
-pecot が使わず、project init が confirm_delete で消すフィールド（消す順）
-*/
-const UNUSED_FIELD_NAMES = ['pecot-priority', 'pecot-size'];
+// project の各コマンドが共有する部分。失敗の行、フィールドの検証、読んだボードからの設定ファイルの同期。
 /**
 `could not <action>` に API の失敗の文（と状態コード）を添えて、終了コード 1 で止める
 */
@@ -12315,218 +11782,23 @@ function failApi(out, action, error) {
     const status = error.statusCode ?? 0;
     return stopWith(out, status === 0 ? `could not ${action}: ${detail}` : `could not ${action} (status ${String(status)}): ${detail}`, kindOfFailure(error));
 }
+/**
+ボードの欄を直し、設定ファイルに読み直す手順の案内。owner と number が分かれば添える
+*/
+function boardFieldsHint(board) {
+    const check = board === undefined ? { method: 'fields' } : { method: 'fields', owner: board.owner, project: board.number };
+    const activate = board === undefined ? {} : { project: String(board.number), owner: board.owner };
+    return hinted `${commandHint(['project', 'check'], check)} and apply the changes it asks for with the project-fields operation of github-ops, then ${commandHint(['project', 'activate'], activate)} to read the board into the project config`;
+}
 function keyEntry(name, isOptional) {
     return { key: name.toLowerCase().replaceAll(' ', '_'), label: name.toLowerCase(), isOptional };
 }
 // 設定ファイルのキーの順（保存の JSON のキーの順になる）。isOptional は選択肢の定義の値を使う
 const WORKFLOW_KEY_ORDER = ['Backlog', 'Pending', 'Blocked', 'Ready', 'Active', 'In Review', 'Archived'];
 WORKFLOW_KEY_ORDER.map(name => keyEntry(name, WORKFLOW_FIELD_SPECS.some(spec => spec.option.name === name && spec.isOptional === true)));
-[keyEntry('Todo', true), keyEntry('In Progress', true), keyEntry(NEEDS_ATTENTION_SPEC.option.name, NEEDS_ATTENTION_SPEC.isOptional === true)];
+[keyEntry('Todo', true), keyEntry(NEEDS_ATTENTION_SPEC.option.name, NEEDS_ATTENTION_SPEC.isOptional === true)];
 
-// Issue の着手の可否の読み取り。前提を読み、判定する。board show と issue show が使う。
-// 流れは getIssuePrerequisites → readWaitsForMerge → toIssueFacts → judgeReadiness。
-/**
-順 8 で base をたどる段数の上限
-*/
-const MAX_STACK_TRACE_STEPS = 10;
-/**
-前提を読む件数の下限。一覧を読んでから足された前提も取りこぼさない
-*/
-const MIN_BLOCKED_BY_READ = 8;
-/**
-一覧の前提の件数から、個別に読む前提の件数を決める。件数が一覧に無ければ undefined（上限で読む）
-*/
-function blockedByReadCount(listed) {
-    return listed === undefined ? undefined : Math.min(Math.max(listed, MIN_BLOCKED_BY_READ), MAX_BLOCKED_BY);
-}
-function createReadinessCache() {
-    return new Map();
-}
-function unreadable(reason, snapshot) {
-    return snapshot === undefined ? { kind: 'unreadable', reason } : { kind: 'unreadable', reason, snapshot };
-}
-function titlesOf(readout) {
-    return readout.blockedBy.kind === 'ok' ? new Map(readout.blockedBy.issues.map(issue => [issueReferenceKey({ repository: issue.repository, number: issue.number }), issue.title])) : new Map();
-}
-function isApiFailure(error) {
-    return error instanceof GitHubAPIError && !(error instanceof DependenciesUnsupportedError);
-}
-// 札を Todo に戻しうる Issue（札が Needs Attention で着手の跡が無い）だけ、コメントを読む
-async function wasLabelWrittenByAutomation(client, reference, target) {
-    if (target.label !== NEEDS_ATTENTION_LABEL || hasStarted(target))
-        return false;
-    const { owner, repository } = reference.repository;
-    return isLabelWrittenByAutomation(target.label, await client.listIssueCommentReadings(owner, repository, reference.number));
-}
-/**
-対象の Issue と前提を読む。API の失敗と blockedBy の読み取りの失敗は、読めない理由で返す。
-shouldReadComments が真なら、札を自動処理が書いたかをコメントから決める（列と札を動かす呼び出しだけが渡す）。
-DependenciesUnsupportedError は GitHubAPIError だが、対応しない GHES を呼ぶ側で見分けるため、そのまま投げる
-*/
-async function readIssueSnapshot(client, config, reference, blockedByFirst, shouldReadComments = false) {
-    const read = await readIssueSnapshotWithReadout(client, config, reference, blockedByFirst, shouldReadComments);
-    return read.kind === 'unreadable' ? read : read.snapshot;
-}
-/**
-readIssueSnapshot と同じ読み取りで、対象の Issue の読み取り結果も返す
-*/
-async function readIssueSnapshotWithReadout(client, config, reference, blockedByFirst, shouldReadComments = false) {
-    const { owner, repository } = reference.repository;
-    let readout;
-    try {
-        readout = await client.getIssuePrerequisites(owner, repository, reference.number, config.project.id, {
-            columnFieldId: workflowFieldId(config),
-            labelFieldName: STATUS_FIELD_NAME,
-        }, blockedByFirst);
-    }
-    catch (error) {
-        if (isApiFailure(error))
-            return unreadable(error.message);
-        throw error;
-    }
-    const section = readWaitsForMerge(readout.issue.body, reference.repository);
-    const result = toIssueFacts(readout, section, { columnFieldId: workflowFieldId(config), labelFieldName: STATUS_FIELD_NAME });
-    if (result.prerequisites === 'read-failed') {
-        return unreadable(readout.blockedBy.kind === 'read-failed' ? readout.blockedBy.reason : 'could not read blocked-by');
-    }
-    let wasWrittenByAutomation = false;
-    if (shouldReadComments) {
-        try {
-            wasWrittenByAutomation = await wasLabelWrittenByAutomation(client, reference, result.target);
-        }
-        catch (error) {
-            if (isApiFailure(error))
-                return unreadable(error.message);
-            throw error;
-        }
-    }
-    const { parent } = readout.issue;
-    const snapshot = {
-        kind: 'snapshot',
-        ref: reference,
-        title: readout.issue.title,
-        target: result.target,
-        prerequisites: result.prerequisites,
-        titles: titlesOf(readout),
-        mismatches: result.mismatches,
-        malformedReason: section.kind === 'malformed' ? section.reason : undefined,
-        parent: parent === null ? undefined : { repository: parent.repository, number: parent.number },
-        developmentBranch: findRepository(config, owner, repository)?.develop_branch,
-        labelWrittenByAutomation: wasWrittenByAutomation,
-    };
-    return { kind: 'read', snapshot, issue: readout.issue };
-}
-/**
-Issue の前提の辺（対象のキー → 前提のキー）。輪の検出に使う
-*/
-function prerequisiteKeys(snapshot) {
-    return snapshot.prerequisites.map(({ issue }) => issueReferenceKey(issue.ref));
-}
-function toIssuePullRequest(readout) {
-    return {
-        repository: readout.repository,
-        number: readout.number,
-        state: readout.state === 'OPEN' ? 'open' : (readout.state === 'MERGED' ? 'merged' : 'closed'),
-        headRefName: readout.headRefName,
-        baseRefName: readout.baseRefName,
-        isDraft: readout.isDraft,
-        isCrossRepository: readout.isCrossRepository,
-    };
-}
-// head のブランチを持つ PR が、open で fork からでないものちょうど 1 本なら返す。2 本以上か続きがあれば足さない
-async function lookUpByHead(client, repository, head) {
-    const found = await client.listPullRequestsByHead(repository.owner, repository.repository, head);
-    if (found.hasNextPage)
-        return undefined;
-    const candidates = found.pullRequests.map(pullRequest => toIssuePullRequest(pullRequest)).filter(pullRequest => pullRequest.state === 'open' && !pullRequest.isCrossRepository);
-    return candidates.length === 1 ? candidates[0] : undefined;
-}
-function cachedLookUp(client, cache, repository, head) {
-    const key = `${repositoryFullName(repository)}:${head}`.toLowerCase();
-    const cached = cache.get(key);
-    if (cached !== undefined)
-        return cached;
-    const pending = lookUpByHead(client, repository, head);
-    cache.set(key, pending);
-    return pending;
-}
-// 前提の open で fork からでない PR
-function prerequisitePullRequests(prerequisites) {
-    return prerequisites.flatMap(({ issue }) => issue.pullRequests).filter(pullRequest => pullRequest.state === 'open' && !pullRequest.isCrossRepository);
-}
-// diverged の間、base のブランチを head に持つ PR を引き足して判定をやり直す
-async function traceStacks(client, snapshot, cache, byHead, first, judge, branch) {
-    const { prerequisites } = snapshot;
-    let readiness = first;
-    const traced = new Set();
-    for (let step = 0; step < MAX_STACK_TRACE_STEPS && readiness?.reason?.code === 'diverged'; step += 1) {
-        const known = new Set([...prerequisitePullRequests(prerequisites), ...byHead.values()].map(pullRequest => pullRequest.headRefName));
-        const missing = [...prerequisitePullRequests(prerequisites), ...byHead.values()].filter(pullRequest => pullRequest.baseRefName !== branch && !known.has(pullRequest.baseRefName) && !traced.has(`${repositoryFullName(pullRequest.repository)}:${pullRequest.baseRefName}`.toLowerCase()));
-        if (missing.length === 0)
-            break;
-        for (const pullRequest of missing) {
-            traced.add(`${repositoryFullName(pullRequest.repository)}:${pullRequest.baseRefName}`.toLowerCase());
-            const base = await cachedLookUp(client, cache, pullRequest.repository, pullRequest.baseRefName);
-            if (base !== undefined)
-                byHead.set(base.headRefName, base);
-        }
-        readiness = judge();
-    }
-    return readiness;
-}
-/**
-前提を判定する。cycle は呼ぶ側が findCycle で求めた輪。
-develop_branch が無いときと、PR の引き足しの API が失敗したときは、読み取り結果を添えた unreadable を返す。
-DependenciesUnsupportedError はそのまま投げる。
-前提の PR が開発ブランチに届かないときだけ、base のブランチを head に持つ PR を引き足して、判定をやり直す
-*/
-async function judgeSnapshot(client, snapshot, cache, cycle) {
-    const { developmentBranch, prerequisites, target } = snapshot;
-    const hasUnfinished = prerequisites.some(({ issue }) => !(issue.state === 'closed' && issue.pullRequests.some(pullRequest => pullRequest.state === 'merged')));
-    if (hasUnfinished && (developmentBranch === undefined || developmentBranch === '')) {
-        return unreadable(`develop_branch is not set for ${repositoryFullName(snapshot.ref.repository)}`, snapshot);
-    }
-    const branch = developmentBranch ?? '';
-    const byHead = new Map();
-    const judge = () => judgeReadiness({ target, prerequisites, cycle, pullRequestsByHead: byHead, developmentBranch: branch });
-    let readiness = judge();
-    try {
-        readiness = await traceStacks(client, snapshot, cache, byHead, readiness, judge, branch);
-    }
-    catch (error) {
-        if (isApiFailure(error))
-            return unreadable(error.message, snapshot);
-        throw error;
-    }
-    return {
-        kind: 'judged',
-        ref: snapshot.ref,
-        title: snapshot.title,
-        target,
-        prerequisites,
-        titles: snapshot.titles,
-        mismatches: snapshot.mismatches,
-        malformedReason: snapshot.malformedReason,
-        parent: snapshot.parent,
-        labelWrittenByAutomation: snapshot.labelWrittenByAutomation,
-        readiness,
-    };
-}
-/**
-readinessJson の形。キーの並びは readinessJson と同じにする
-*/
-const READINESS_JSON = strictObject({
-    kind: _enum(['startable', 'stackable', 'blocked']).describe('Readiness judgment'),
-    stackOn: strictObject({
-        number: int().describe('Issue number to stack on'),
-        repository: string().describe('Repository of that Issue (owner/repo)'),
-        branch: string().describe('Branch to stack on'),
-    }).nullable().describe('Prerequisite to stack on (null unless stackable)'),
-    reason: string().nullable().describe('Code of the reason for blocked (null unless blocked)'),
-    text: string().describe('Readiness as shown in the Readiness line'),
-});
-
-// board show の表示と、Archived の整理、Dependabot alert の収集。
+// board sync が使う、ボードの読み取りと Archived の整理。
 /**
 Archived のうち、ボードに残す件数
 */
@@ -12585,76 +11857,6 @@ async function mapWithLimit(items, limit, task) {
     await Promise.all(Array.from({ length: Math.min(limit, items.length) }, worker));
     return results;
 }
-const ALERTS_JSON = union([
-    strictObject({
-        error: string().describe('Reason the Dependabot alerts could not be fetched'),
-    }),
-    strictObject({
-        enabled: boolean().describe('Whether Dependabot alerts are enabled'),
-        open_count: int().describe('Number of open alerts (0 when disabled)'),
-        max_severity: string().nullable().describe('Highest severity of the open alerts (null when there is none)'),
-        alerts_url: string().describe('URL of the alert list'),
-    }),
-]);
-// extend は同じ名前のキーを元の位置のまま置き換えるので、キーの並びは readinessJson と同じに保たれる
-const BOARD_READINESS_JSON = READINESS_JSON.extend({
-    kind: _enum(['startable', 'stackable', 'blocked', 'unknown']).describe('Readiness judgment (unknown when the prerequisites could not be read)'),
-    text: string().describe('Readiness as shown in the Readiness column'),
-});
-const BOARD_CONTENT_JSON = strictObject({
-    number: unknown().optional().describe('Issue or PR number'),
-    state: unknown().optional().describe('State of the Issue or PR (OPEN etc.)'),
-    url: unknown().optional().describe('URL of the Issue or PR'),
-    labels: array(string()).optional().describe('Label names'),
-    repository: string().optional().describe('Repository (owner/repo)'),
-});
-const BOARD_ITEM_JSON = strictObject({
-    id: unknown().optional().describe('Project item ID'),
-    workflow: string().nullable().optional().describe('Column (workflow field value) of the item'),
-    lane: string().nullable().optional().describe('Value of the pecot-lane field (null when the item has none or the board has no pecot-lane field)'),
-    title: unknown().optional().describe('Title of the Issue or PR'),
-    updatedAt: unknown().optional().describe('Last update time of the item'),
-    content: BOARD_CONTENT_JSON.describe('Issue or PR on the card'),
-    readiness: BOARD_READINESS_JSON.nullable().optional().describe('Readiness of a Ready or Blocked Issue (null for other items; omitted when the server does not support issue dependencies)'),
-});
-const PACKAGE_JSON = strictObject({
-    name: string().describe('Package name'),
-    changelog: string().describe('Path of the CHANGELOG of the package'),
-});
-const REPOSITORY_JSON = strictObject({
-    full_name: string().describe('Repository (owner/repo)'),
-    owner: string().describe('Owner of the repository'),
-    name: string().describe('Name of the repository'),
-    develop_branch: string().nullable().describe('Develop branch (null when not set)'),
-    release_branch: string().nullable().describe('Release branch (null when not set)'),
-    dependabot_alerts: ALERTS_JSON.describe('Dependabot alert status, or the reason it could not be fetched'),
-    release_type: _enum(['single', 'multi', 'nx']).describe('Release type in effect'),
-    packages: array(PACKAGE_JSON).describe('Packages of a monorepo (data only; empty when none)'),
-    changelog_file: string().optional().describe('CHANGELOG path set for a repository without packages (data only; omitted when not set)'),
-});
-const LANE_SUMMARY_JSON = strictObject({
-    name: string().nullable().describe('Value of the pecot-lane field (null for the Issues without a value)'),
-    count: int().describe('Number of open Issues with this value'),
-    startable: int().describe('Number of those Issues in Ready whose readiness is startable'),
-});
-/**
-board show の MCP の data。project・repositories・board・lanes は --json と同じ。repositories の release_type・packages・changelog_file と mismatches は data にだけ足す
-*/
-strictObject({
-    project: strictObject({
-        name: string().describe('Name of the project config'),
-        host: string().describe('GitHub host'),
-        owner: string().describe('Owner of the project'),
-        number: int().describe('Project number'),
-        aggregation_repo: string().nullable().describe('Roadmap (aggregation) repository (null when not set)'),
-    }).describe('Overview of the project'),
-    repositories: array(REPOSITORY_JSON).describe('Registered repositories, in registration order'),
-    board: strictObject({
-        items: array(BOARD_ITEM_JSON).describe('Open items in Backlog, Pending, Blocked, Ready, Active and In Review'),
-    }).describe('Board status'),
-    lanes: array(LANE_SUMMARY_JSON).describe('Open Issues of the board items counted per pecot-lane value, in the order of the field options (values without Issues count 0; Issues without a value come last). Empty when the board has no pecot-lane field'),
-    mismatches: int().describe('Number of Ready or Blocked Issues whose column or Status may not match the judgment (data only)'),
-});
 /**
 ボードのアイテムを全部読み、表示するものに絞る。進行の欄は設定のフィールド ID で読む
 */
@@ -12685,7 +11887,7 @@ function warnOldFieldName(out, config, read) {
     const findings = [legacy, unused].filter(finding => finding !== undefined);
     if (findings.length === 0)
         return;
-    out.warning(hinted `this board ${findings.join(' and ')}\n${RUN_COLON}${commandHint(['project', 'init'], { owner: config.owner, name: placeholder('name'), host: config.host })}`);
+    out.warning(hinted `this board ${findings.join(' and ')}\n${RUN_COLON}${boardFieldsHint({ owner: config.owner, number: config.project.number })}`);
 }
 
 // 書いた設定のファイルの名前で案内する。.active は、書いた設定と違うことがある
@@ -12723,16 +11925,6 @@ async function setIssueField(client, config, itemId, fieldName, optionName) {
     await client.updateProjectItemField(config.project.id, itemId, fieldId, optionId);
     return true;
 }
-/**
-列と札を動かした（dry-run は動かす予定の）Issue 1 件。board sync・pr create・issue block / unblock の data が使う
-*/
-strictObject({
-    issue: string().describe('Issue as shown in the moved line (#N, or owner/repo#N outside the home repository)'),
-    from: string().optional().describe('Column before the move (omitted when only the Status changed)'),
-    to: string().optional().describe('Column after the move (omitted when only the Status changed)'),
-    label: string().optional().describe('Status value set (omitted when the Status did not change)'),
-    reason: string().describe('Readiness that decided the move'),
-});
 function moveOperation(name, column, text) {
     return { verb: 'move', target: `${name} ${column.from} -> ${column.to} (${text})` };
 }
@@ -12790,7 +11982,7 @@ function planBoardMove(out, target, move, text) {
 }
 
 /* eslint-disable @typescript-eslint/prefer-readonly-parameter-types -- 引数の型は readonly にできない */
-// ボードの Issue の読み取り・判定と、列と札の動かし方。board show（数えるだけ）と、board sync・pr create（書く）が共有する。
+// ボードの Issue の読み取り・判定と、列と札の動かし方。board sync と session finish が共有する。
 /**
 前提の読み取りを並列に行う数の上限
 */
@@ -12804,7 +11996,7 @@ const SYNCED_COLUMNS = new Set(['Ready', 'Blocked', 'Active', 'In Review']);
 */
 function missingWarning(missing) {
     const names = [...missing].toSorted(compareStrings);
-    return hinted `the board has no option ${names.join(', ')}; add ${names.length === 1 ? 'it' : 'them'} with ${commandHint(['project', 'init'])}`;
+    return hinted `the board has no option ${names.join(', ')}; add ${names.length === 1 ? 'it' : 'them'} with ${boardFieldsHint()}`;
 }
 // 対象の列の Issue か。PR と Tracker は対象にしない
 function toTarget(item, columns) {
@@ -12828,13 +12020,10 @@ async function judgeBoard(client, config, items, progress, options) {
         if (state.isUnsupported)
             return undefined;
         const known = progress.get(target.key);
-        const local = options.withoutRead(target, known);
-        if (local === 'skip')
+        if (options.withoutRead(target, known) === 'skip')
             return undefined;
-        if (local !== undefined)
-            return { target, snapshot: local };
         try {
-            return { target, snapshot: await readIssueSnapshot(client, config, target.ref, blockedByReadCount(known?.blockedBy), true) };
+            return { target, snapshot: await readIssueSnapshot(client, config, target.ref, blockedByReadCount(known?.blockedBy)) };
         }
         catch (error) {
             if (!(error instanceof DependenciesUnsupportedError))
@@ -12917,7 +12106,6 @@ function boardMoveOf(config, target, result) {
         hasStarted: hasStarted(result.target),
         hasPrerequisites: result.prerequisites.length > 0,
         readiness: result.readiness,
-        labelWrittenByAutomation: result.labelWrittenByAutomation,
         available: {
             blocked: getOptionId(config, 'workflow', 'blocked') !== undefined,
             needsAttention: getOptionId(config, 'status', 'needs_attention') !== undefined,
@@ -12933,38 +12121,8 @@ const REVIEW_COMMENTS_PER_PAGE = 100;
 Stacks API が求める X-GitHub-Api-Version（https://docs.github.com/en/rest/pulls/stacks）
 */
 const STACKS_API_VERSION = '2026-03-10';
-const MERGE_QUEUE_FIELD_ERROR = /(?:Field '|field ")(?:isMergeQueueEnabled|isInMergeQueue)['"]/u;
-// eslint-disable-next-line no-restricted-syntax -- 配列から型を作るための as const
-const ASYNC_MERGE_STATUSES = ['pending', 'merged', 'enqueued', 'failed'];
 function requiresBoolean(value, path) {
     return typeof value === 'boolean' ? value : throwMalformed(path);
-}
-function isAsyncMergeStatus(value) {
-    return ASYNC_MERGE_STATUSES.some(status => status === value);
-}
-function readAsyncMergeResult(value) {
-    const status = jsonField(value, 'status');
-    if (!isAsyncMergeStatus(status))
-        throwMalformed(`mergeAsync.status (${typeof status === 'string' ? status : JSON.stringify(status)})`);
-    const details = jsonField(value, 'details');
-    const uuid = jsonField(details, 'uuid');
-    const message = jsonField(details, 'message');
-    if (status === 'pending' && typeof uuid !== 'string')
-        throwMalformed('mergeAsync.details.uuid');
-    return {
-        status,
-        ...status === 'pending' && typeof uuid === 'string' && { uuid },
-        ...typeof message === 'string' && { message },
-    };
-}
-// 文書は 400・409 の本文の形を示していないので、JSON でなくても止めない
-function bodyOrUndefined(response) {
-    try {
-        return response.json();
-    }
-    catch {
-        return undefined;
-    }
 }
 function readStack(value) {
     if (!isJsonObject(value))
@@ -12985,44 +12143,11 @@ function hasPullRequestNumber(stack, pullRequestNumber) {
         return number === pullRequestNumber || number === String(pullRequestNumber);
     });
 }
-// author がある場合だけ login を読む。author が無い（削除されたユーザーなど）、または login が空なら null
-function loginOrNull(author) {
-    const login = jsonField(author, 'login');
-    return isTruthy(login) ? stringOrNull(login) : JSON_NULL;
-}
-function formatPullRequestBase(pullRequest, owner, repository) {
-    const closingIssues = truthyNodes(jsonField(pullRequest, 'closingIssuesReferences')).map(issue => ({
-        number: requireNumber(jsonField(issue, 'number'), 'closingIssue.number'),
-        title: requireString(jsonField(issue, 'title'), 'closingIssue.title'),
-    }));
-    // Refs #XXX（本文から抽出）。Closing Issues と重複しないものだけ
-    const closingNumbers = new Set(closingIssues.map(issue => issue.number));
-    const body = jsonField(pullRequest, 'body');
-    const referenced = extractReferencesIssueNumbers(typeof body === 'string' ? body : undefined, { owner, repository });
-    const referencedIssues = [...referenced].filter(number => !closingNumbers.has(number)).toSorted((a, b) => a - b).map(number => ({ number, title: '' }));
-    const isDraft = jsonField(pullRequest, 'isDraft');
-    return {
-        number: requireNumber(jsonField(pullRequest, 'number'), 'pullRequest.number'),
-        state: requireString(jsonField(pullRequest, 'state'), 'pullRequest.state'),
-        title: requireString(jsonField(pullRequest, 'title'), 'pullRequest.title'),
-        body: requireString(body, 'pullRequest.body'),
-        head_ref: requireString(jsonField(pullRequest, 'headRefName'), 'pullRequest.headRefName'),
-        base_ref: requireString(jsonField(pullRequest, 'baseRefName'), 'pullRequest.baseRefName'),
-        is_draft: typeof isDraft === 'boolean' ? isDraft : throwMalformed('pullRequest.isDraft'),
-        mergeable: requireString(jsonField(pullRequest, 'mergeable'), 'pullRequest.mergeable'),
-        comments: requireNumber(jsonField(jsonField(pullRequest, 'comments'), 'totalCount'), 'pullRequest.comments.totalCount'),
-        closing_issues: closingIssues,
-        referenced_issues: referencedIssues,
-    };
-}
 function isDependabotAuthor(node) {
     if (!isJsonObject(node))
         return false;
     const author = jsonField(node, 'author');
     return jsonField(author, '__typename') === 'Bot' && jsonField(author, 'login') === 'dependabot';
-}
-function requiredTextOrEmpty(value) {
-    return isTruthy(value) ? requireString(value, 'text') : '';
 }
 class PullsApi extends IssuesApi {
     // PR の取得クエリを実行し、pullRequest ノードを返す
@@ -13052,85 +12177,6 @@ class PullsApi extends IssuesApi {
         };
     }
     /**
-    base のブランチ名で開いている PR を引き、同じリポの PR だけを返す（古い順に先頭 20 件）。
-    20 件に収まらないときは hasNextPage が真。リポが無ければ GitHubNotFoundError
-    */
-    async listPullRequestsByBase(owner, repository, baseReferenceName) {
-        const result = await this.executeGraphql(QUERY_LIST_PULL_REQUESTS_BY_BASE, { owner, repo: repository, baseRefName: baseReferenceName });
-        const repositoryNode = jsonField(result, 'repository');
-        if (!isTruthy(repositoryNode))
-            throw new GitHubNotFoundError(`repository not found: ${owner}/${repository}`);
-        const connection = jsonField(repositoryNode, 'pullRequests');
-        return {
-            pullRequests: readPullRequests(truthyNodes(connection))
-                .filter(pullRequest => !pullRequest.isCrossRepository)
-                .map(pullRequest => ({ number: pullRequest.number, headRefName: pullRequest.headRefName })),
-            hasNextPage: jsonField(jsonField(connection, 'pageInfo'), 'hasNextPage') === true,
-        };
-    }
-    /**
-    PR を作る
-    */
-    async createPullRequest(owner, repository, title, body, head, base, isDraft = false) {
-        return this.restObject('POST', `${repositoryPath(owner, repository)}/pulls`, {
-            json: { title, body, head, base, draft: isDraft },
-        });
-    }
-    /**
-    PR の本文を置き換える。同じ本文で保存すると、GitHub が Closes を読み直す
-    */
-    async updatePullRequestBody(owner, repository, number, body) {
-        return this.restObject('PATCH', `${repositoryPath(owner, repository)}/pulls/${String(number)}`, { json: { body } });
-    }
-    /**
-    PR の詳細を取る（GraphQL）。関連 Issue とレビューを 1 回のクエリで取る
-    */
-    async getPullRequestSlim(owner, repository, number) {
-        const pullRequest = await this.fetchPullRequest(QUERY_GET_PULL_REQUEST_SLIM, owner, repository, number);
-        return {
-            ...formatPullRequestBase(pullRequest, owner, repository),
-            reviews: truthyNodes(jsonField(pullRequest, 'reviews')).map(review => ({
-                state: requireString(jsonField(review, 'state'), 'review.state'),
-                author: isTruthy(jsonField(review, 'author')) ? requireString(jsonField(jsonField(review, 'author'), 'login'), 'review.author.login') : JSON_NULL,
-            })),
-        };
-    }
-    /**
-    PR の詳細をレビュー情報付きで取る。getPullRequestSlim に、レビュー本文と行コメント（reviewThreads）を足したもの
-    */
-    async getPullRequestWithReviews(owner, repository, number) {
-        const pullRequest = await this.fetchPullRequest(QUERY_GET_PULL_REQUEST_WITH_REVIEWS, owner, repository, number);
-        return {
-            ...formatPullRequestBase(pullRequest, owner, repository),
-            reviews: truthyNodes(jsonField(pullRequest, 'reviews')).map(review => ({
-                state: requireString(jsonField(review, 'state'), 'review.state'),
-                author: loginOrNull(jsonField(review, 'author')),
-                body: requiredTextOrEmpty(jsonField(review, 'body')),
-                submitted_at: stringOrNull(jsonField(review, 'submittedAt')),
-            })),
-            review_threads: truthyNodes(jsonField(pullRequest, 'reviewThreads')).map(thread => ({
-                is_resolved: jsonField(thread, 'isResolved') === true,
-                path: stringOrNull(jsonField(thread, 'path')),
-                line: numberOrNull(jsonField(thread, 'line')),
-                comments: truthyNodes(jsonField(thread, 'comments')).map(comment => ({
-                    author: loginOrNull(jsonField(comment, 'author')),
-                    body: requiredTextOrEmpty(jsonField(comment, 'body')),
-                    created_at: stringOrNull(jsonField(comment, 'createdAt')),
-                    url: stringOrNull(jsonField(comment, 'url')),
-                })),
-            })),
-        };
-    }
-    /**
-    PR をマージする。mergeMethod は merge・squash・rebase。既定は squash。
-    sha を渡すと、head がその SHA でなければ GitHub が 409 で拒む
-    */
-    async mergePullRequest(owner, repository, number, mergeMethod = 'squash', sha) {
-        return this.restObject('PUT', `${repositoryPath(owner, repository)}/pulls/${String(number)}/merge`, {
-            json: sha === undefined ? { merge_method: mergeMethod } : { merge_method: mergeMethod, sha },
-        });
-    }
-    /**
     session finish が閉じる Issue を決めるのに使う PR を読む（GraphQL）。PR が無ければ GitHubNotFoundError
     */
     async getPullRequestForFinish(owner, repository, number) {
@@ -13152,66 +12198,6 @@ class PullsApi extends IssuesApi {
             }),
             default_branch: typeof defaultBranch === 'string' ? defaultBranch : undefined,
         };
-    }
-    /**
-    pr merge の判断に使う PR の状態を読む（GraphQL）。
-    merge queue の項目を持たない GHES は、項目なしのクエリで読み直し、どちらも false にする
-    */
-    async getPullRequestForMerge(owner, repository, number) {
-        let pullRequest;
-        let hasQueueFields = true;
-        try {
-            pullRequest = await this.fetchPullRequest(QUERY_GET_PULL_REQUEST_FOR_MERGE, owner, repository, number);
-        }
-        catch (error) {
-            if (!isSchemaError(error) || !MERGE_QUEUE_FIELD_ERROR.test(error.message))
-                throw error;
-            pullRequest = await this.fetchPullRequest(QUERY_GET_PULL_REQUEST_FOR_MERGE_WITHOUT_QUEUE, owner, repository, number);
-            hasQueueFields = false;
-        }
-        return {
-            number: requireNumber(jsonField(pullRequest, 'number'), 'pullRequest.number'),
-            state: requireString(jsonField(pullRequest, 'state'), 'pullRequest.state'),
-            isDraft: requiresBoolean(jsonField(pullRequest, 'isDraft'), 'pullRequest.isDraft'),
-            baseRefName: requireString(jsonField(pullRequest, 'baseRefName'), 'pullRequest.baseRefName'),
-            headRefOid: requireString(jsonField(pullRequest, 'headRefOid'), 'pullRequest.headRefOid'),
-            isMergeQueueEnabled: hasQueueFields && requiresBoolean(jsonField(pullRequest, 'isMergeQueueEnabled'), 'pullRequest.isMergeQueueEnabled'),
-            isInMergeQueue: hasQueueFields && requiresBoolean(jsonField(pullRequest, 'isInMergeQueue'), 'pullRequest.isInMergeQueue'),
-        };
-    }
-    /**
-    非同期のマージを頼む（https://docs.github.com/en/rest/pulls/pulls#merge-a-pull-request-asynchronously）。
-    403・422 などは handleHttpError の例外
-    */
-    async requestAsyncMerge(owner, repository, number, options) {
-        const response = await this.restRequest('PUT', `${repositoryPath(owner, repository)}/pulls/${String(number)}/merge-async`, {
-            json: options.mergeQueue ? { sha: options.sha } : { sha: options.sha, merge_method: 'squash' },
-            apiVersion: STACKS_API_VERSION,
-        });
-        if (response.statusCode === 400) {
-            const message = jsonField(bodyOrUndefined(response), 'message');
-            return { outcome: 'rejected', message: typeof message === 'string' ? message : response.text };
-        }
-        if (response.statusCode === 409) {
-            const uuid = jsonField(jsonField(bodyOrUndefined(response), 'details'), 'uuid');
-            return typeof uuid === 'string' ? { outcome: 'conflict', uuid } : { outcome: 'conflict' };
-        }
-        if (!response.isSuccess)
-            this.handleHttpError(response);
-        return { outcome: 'accepted', result: readAsyncMergeResult(response.json()) };
-    }
-    /**
-    非同期のマージの結果を読む。結果が消えていれば（24 時間で消える）undefined
-    */
-    async getAsyncMergeResult(owner, repository, number, uuid) {
-        const response = await this.restRequest('GET', `${repositoryPath(owner, repository)}/pulls/${String(number)}/merge-async/${encodeURIComponent(uuid)}`, {
-            apiVersion: STACKS_API_VERSION,
-        });
-        if (response.statusCode === 404)
-            return undefined;
-        if (!response.isSuccess)
-            this.handleHttpError(response);
-        return readAsyncMergeResult(response.json());
     }
     /**
     その PR が入っているスタックを読む。入っていなければ undefined。
@@ -13300,8 +12286,6 @@ GitHub API クライアント。操作は責務別のクラスから合成する
 使い方は次のとおり。
 - 作る: `new GitHubClient({ host: 'ghes.example.com', diagnostics })`。
 - 呼ぶ: `await client.getIssueSlim('owner', 'repo', 123)`。
-
-RepositoryMembership（domain/config.ts）と同じ形の linkedRepositories も持つ。
 */
 class GitHubClient extends PullsApi {
 }
@@ -42145,45 +41129,26 @@ function error(message, properties = {}) {
 pecot-workflow の MCP のサーバの registry.ts が登録するツールの形。並びは registry と同じ
 */
 const TOOL_HINT_COMMANDS = [
-    { name: 'project_list', inputs: ['repo'] },
-    { name: 'project_search', inputs: ['owner', 'host', 'repo'] },
-    { name: 'project_init', inputs: ['owner', 'name', 'host', 'lanes', 'confirm_delete', 'repo'] },
-    { name: 'project_create', inputs: ['owner', 'title', 'host', 'lanes', 'repo'] },
-    { name: 'project_activate', inputs: ['project', 'owner', 'host', 'repo'] },
-    { name: 'project_link', inputs: ['repo', 'develop_branch', 'release_branch', 'changelog_file', 'package', 'clear_packages', 'release_type'] },
-    { name: 'project_get', inputs: ['key', 'repo'] },
-    { name: 'project_set', inputs: ['key', 'value', 'yes', 'repo'] },
-    { name: 'project_unset', inputs: ['key', 'repo'] },
-    { name: 'board_show', inputs: ['json', 'repo'] },
-    { name: 'board_add', inputs: ['issue_ref', 'status', 'project', 'repo'] },
-    { name: 'board_move', inputs: ['issue_ref', 'status', 'project', 'repo'] },
-    { name: 'issue_create', inputs: ['files', 'message', 'title', 'repo', 'type', 'status', 'parent_epic', 'order', 'label', 'attributes', 'lane', 'freeform', 'project'] },
-    { name: 'issue_check', inputs: ['files', 'project', 'repo'] },
-    { name: 'issue_show', inputs: ['issue_ref', 'project', 'json', 'comment_limit', 'repo'] },
-    { name: 'issue_attributes', inputs: ['project', 'json', 'repo'] },
-    { name: 'issue_edit', inputs: ['issue_ref', 'attributes', 'project', 'repo'] },
-    { name: 'issue_comment', inputs: ['file', 'message', 'issue_ref', 'template', 'project', 'repo'] },
-    { name: 'issue_block', inputs: ['issue_ref', 'by', 'wait', 'reason', 'project', 'repo'] },
-    { name: 'issue_unblock', inputs: ['issue_ref', 'by', 'project', 'repo'] },
-    { name: 'issue_reopen', inputs: ['issue_ref', 'status', 'project', 'comment', 'repo'] },
-    { name: 'session_start', inputs: ['issue_ref', 'branch', 'base', 'checkout', 'project', 'repo'] },
+    { name: 'project_list', inputs: ['repo', 'directory'] },
+    { name: 'project_check', inputs: ['method', 'owner', 'owner_type', 'title', 'project', 'changes', 'lanes', 'reads', 'repo', 'directory'] },
+    { name: 'project_activate', inputs: ['project', 'owner', 'owner_type', 'host', 'reads', 'repo', 'directory'] },
+    { name: 'project_link', inputs: ['repo', 'develop_branch', 'release_branch', 'directory'] },
+    { name: 'project_get', inputs: ['key', 'repo', 'directory'] },
+    { name: 'project_set', inputs: ['key', 'value', 'yes', 'repo', 'directory'] },
+    { name: 'project_unset', inputs: ['key', 'repo', 'directory'] },
+    { name: 'board_show', inputs: ['json', 'repo', 'reads', 'directory'] },
+    { name: 'board_check', inputs: ['method', 'owner', 'project_number', 'issue_number', 'item_owner', 'item_repo', 'updated_field', 'project', 'reads', 'repo', 'directory'] },
+    { name: 'issue_check', inputs: ['method', 'project', 'issues', 'reads', 'repo', 'directory'] },
+    { name: 'issue_dependency_check', inputs: ['method', 'owner', 'repo', 'issue_number', 'type', 'related_owner', 'related_repo', 'related_issue_number', 'wait', 'reason', 'project', 'reads', 'directory'] },
+    { name: 'issue_comment_check', inputs: ['method', 'owner', 'repo', 'issue_number', 'comment_id', 'body', 'template', 'template_text', 'reads', 'directory'] },
+    { name: 'session_start', inputs: ['issue_ref', 'base', 'sha', 'stacked_on', 'title', 'reads', 'repo', 'directory'] },
     { name: 'session_show', inputs: ['directory', 'project', 'repo'] },
-    { name: 'session_finish', inputs: ['pr_ref', 'delete_branch', 'project', 'repo'] },
-    { name: 'pr_create', inputs: ['file', 'message', 'title', 'base', 'head', 'draft', 'repo', 'no_issue_ref', 'template', 'screenshot', 'project'] },
-    { name: 'pr_show', inputs: ['pr_ref', 'json', 'reviews', 'project', 'repo'] },
-    { name: 'pr_check', inputs: ['directory', 'project', 'repo'] },
-    { name: 'pr_merge', inputs: ['pr_ref', 'project', 'repo'] },
-    { name: 'pr_restack', inputs: ['check', 'continue', 'abort', 'project', 'repo'] },
-    { name: 'release_check', inputs: ['version', 'package', 'project', 'repo'] },
-    { name: 'release_create', inputs: ['version', 'package', 'project', 'repo'] },
-    { name: 'release_merge', inputs: ['pr_ref', 'delete_branch', 'admin', 'project', 'repo'] },
-    { name: 'worktree_add', inputs: ['directory', 'base', 'path', 'no_copy', 'no_link', 'setup', 'allow_existing_branch', 'project', 'repo'] },
-    { name: 'worktree_remove', inputs: ['name', 'directory', 'force', 'keep_branch', 'repo'] },
-    { name: 'worktree_init', inputs: ['directory', 'repo'] },
-    { name: 'worktree_link', inputs: ['directory', 'force', 'all', 'repo'] },
-    { name: 'branch_delete', inputs: ['repo', 'branch', 'project'] },
-    { name: 'workflow_install', inputs: ['name', 'check', 'force', 'directory', 'repo'] },
-    { name: 'workflow_doctor', inputs: ['name', 'directory', 'repo'] },
+    { name: 'session_finish', inputs: ['pr_ref', 'project', 'reads', 'repo', 'directory'] },
+    { name: 'pr_check', inputs: ['method', 'owner', 'repo', 'title', 'head', 'base', 'draft', 'body', 'pullNumber', 'merge_method', 'expectedHeadSha', 'template', 'template_text', 'screenshot', 'project', 'reads', 'directory'] },
+    { name: 'pr_restack', inputs: ['check', 'continue', 'abort', 'project', 'reads', 'repo', 'directory'] },
+    { name: 'branch_check', inputs: ['owner', 'repo', 'issue', 'branch', 'base', 'project', 'reads', 'directory'] },
+    { name: 'workflow_install', inputs: ['name', 'check', 'force', 'directory', 'reads', 'repo'] },
+    { name: 'workflow_doctor', inputs: ['name', 'directory', 'reads', 'repo'] },
 ];
 /**
 actions/ に移した処理の形。name の `_` を `-` にしたものが actions/<name>/action.yml、inputs は token を除く inputs を snake_case にしたもの
@@ -42191,16 +41156,22 @@ actions/ に移した処理の形。name の `_` を `-` にしたものが acti
 const ACTION_HINT_COMMANDS = [
     { name: 'board_sync', inputs: ['project', 'dry_run'] },
     { name: 'review_finish', inputs: ['pr', 'job_status', 'execution_file', 'since', 'review_outcome', 'review_conclusion', 'review_has_token'] },
-    { name: 'tracker_sync', inputs: ['source', 'project', 'dry_run'] },
-    { name: 'auto_gate', inputs: ['max_ci_attempts', 'project'] },
-    { name: 'auto_start', inputs: ['issue', 'project'] },
-    { name: 'auto_finish', inputs: ['issue', 'project', 'result_file', 'job_status', 'execution_file', 'start_outcome', 'result', 'body_file'] },
+    { name: 'tracker_sync', inputs: ['source', 'surface_file', 'project', 'dry_run'] },
+    { name: 'release_check', inputs: ['project', 'log_file'] },
 ];
 /**
 ツールと actions/ の両方の形を、案内の描き方に登録する。actions/ の処理は、案内を描く前にこれを呼ぶ
 */
 function registerHintCatalog() {
     registerHintCommands([...TOOL_HINT_COMMANDS, ...ACTION_HINT_COMMANDS]);
+}
+
+// ワークフローの動く GitHub のホスト。起動のファイル（entry.ts）と commands の両方が使うので、ここに置く。
+/**
+ワークフローの動く GitHub（GITHUB_SERVER_URL）のホスト。無いか URL でなければ github.com
+*/
+function serverHost() {
+    return URL.parse(process$1.env['GITHUB_SERVER_URL'] ?? '')?.hostname ?? 'github.com';
 }
 
 // action の起動の共通部分。案内の形を登録し、inputs を読み、token を渡し、終了コードを step の成否にする。
@@ -42241,15 +41212,14 @@ function booleanInput(name) {
     return value;
 }
 /**
-token の input を、処理の GitHub のクライアントが読む環境変数に渡す。ホストはワークフローの動く GitHub（GITHUB_SERVER_URL）
+token の input を、処理の GitHub のクライアントが読む環境変数に渡す。ホストは serverHost
 */
 function passToken() {
     const token = getInput('token');
     if (token.length === 0)
         return;
     setSecret(token);
-    const host = URL.parse(process$1.env['GITHUB_SERVER_URL'] ?? '')?.hostname ?? 'github.com';
-    process$1.env[getEnvironmentVariableName(host)] = token;
+    process$1.env[getEnvironmentVariableName(serverHost())] = token;
 }
 /**
 入力を確かめて処理を呼び、終了コードを返す。0 でなければ step を失敗にする

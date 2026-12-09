@@ -1,6 +1,6 @@
 {
   "name": "@pecot/workflow-core-src",
-  "version": "0.2.0",
+  "version": "0.5.1",
   "private": true,
   "license": "MIT",
   "description": "pecot-workflow のコマンドと、GitHub Actions だけで動く処理が共有するコード。pecot-workflow の配布物に同梱する。",
@@ -22,6 +22,8 @@
     "lint": "node scripts/tsc.mjs --noEmit && eslint --max-warnings=0 . && knip"
   },
   "dependencies": {
+    "micromark": "^4.0.0",
+    "micromark-extension-gfm": "^3.0.0",
     "yaml": "^2.9.1",
     "zod": "^4.6.7"
   },

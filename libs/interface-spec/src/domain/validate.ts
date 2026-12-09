@@ -202,35 +202,74 @@ function duplicateWordFindings(file: string, names: Names): Finding[] {
   })
 }
 
-// 名前を区切りで語に分け、語の数と位置ごとの一覧を比べる。rest の語は形だけを見る。
-function nameRuleFindings(file: string, scope: string, name: string, names: Names): Finding[] {
+type NameWord = Names['positions'][number][number]
+
+interface NameMatch {
+  readonly words: readonly string[]
+  // 位置ごとに当たった一覧の語。当たらなければ undefined
+  readonly matched: readonly (NameWord | undefined)[]
+  // 位置ごとに当てた語の始まり（words の添字）
+  readonly starts: readonly number[]
+  // 位置の一覧に当てた語の数。当たらない位置は 1 語と数える
+  readonly fixedWords: number
+}
+
+// 名前を区切りで語に分け、位置ごとの一覧の語を前から当てる。一覧の語は区切りを含んでよく、長い語から当てる。
+function matchName(name: string, names: Names): NameMatch {
   const words = name.split(names.separator)
-  const fixed = names.positions.length
+  const matched: (NameWord | undefined)[] = []
+  const starts: number[] = []
+  let at = 0
+  for (const listed of names.positions) {
+    starts.push(at)
+    const hit = listed
+      .map(item => ({ item, parts: item.word.split(names.separator) }))
+      .toSorted((a, b) => b.parts.length - a.parts.length)
+      .find(({ parts }) => parts.every((part, offset) => words[at + offset] === part))
+    matched.push(hit?.item)
+    at += hit?.parts.length ?? 1
+  }
+  return { words, matched, starts, fixedWords: at }
+}
+
+// 語の数と位置ごとの一覧を比べる。rest の語は形だけを見る。
+function nameRuleFindings(file: string, scope: string, name: string, names: Names): Finding[] {
+  const { words, matched, starts, fixedWords } = matchName(name, names)
   const finding = (reason: string): Finding => ({ file, scope, field: 'name', reason })
   const findings: Finding[] = []
-  if (names.rest ? words.length <= fixed : words.length !== fixed) {
-    const expected = names.rest ? `${String(fixed + 1)} or more` : String(fixed)
+  if (names.rest ? words.length <= fixedWords : words.length !== fixedWords) {
+    const expected = names.rest ? `${String(fixedWords + 1)} or more` : String(fixedWords)
     findings.push(finding(`${quote(name)} has ${String(words.length)} word(s) but names expects ${expected}`))
   }
-  for (const [index, word] of words.entries()) {
-    const listed = names.positions[index]
-    if (listed === undefined) {
-      if (names.rest && !NAME_WORD_PATTERN.test(word)) findings.push(finding(`word ${String(index + 1)} ${quote(word)} must be lower-case letters and digits`))
+  for (const [index, item] of matched.entries()) {
+    const start = starts[index] ?? 0
+    const word = words[start]
+    if (item === undefined && word !== undefined) {
+      findings.push(finding(`word ${String(start + 1)} ${quote(word)} is not in names.positions[${String(index)}]`))
     }
-    else if (listed.every(item => item.word !== word)) {
-      findings.push(finding(`word ${String(index + 1)} ${quote(word)} is not in names.positions[${String(index)}]`))
+  }
+  if (names.rest) {
+    for (const [offset, word] of words.slice(fixedWords).entries()) {
+      if (!NAME_WORD_PATTERN.test(word)) findings.push(finding(`word ${String(fixedWords + offset + 1)} ${quote(word)} must be lower-case letters and digits`))
     }
   }
   return findings
 }
 
 function annotationFindings(file: string, scope: string, entry: AuthoredEntry, generated: GeneratedEntry): Finding[] {
-  const hints = generated.mcp?.annotations
-  if (hints === undefined) return []
+  if (generated.mcp === undefined) return []
+  const hints = generated.mcp.annotations ?? {}
   const kinds = new Set(entry.effects.map(effect => effect.kind))
   const finding = (reason: string): Finding => ({ file, scope, reason })
   const findings: Finding[] = []
   const writes = (['write', 'destructive'] as const).filter(kind => kinds.has(kind))
+  if (hints.readOnlyHint === undefined) findings.push(finding('annotations.readOnlyHint is missing'))
+  // destructiveHint・idempotentHint は readOnlyHint が false のときだけ意味を持つので、書き込む項目にだけ求める
+  const [write] = writes
+  if (write !== undefined) {
+    findings.push(...(['destructiveHint', 'idempotentHint'] as const).filter(name => hints[name] === undefined)
+      .map(name => finding(`effects has kind "${write}" but annotations.${name} is missing`)))
+  }
   if (hints.readOnlyHint === true) {
     findings.push(...writes.map(kind => finding(`effects has kind "${kind}" but annotations.readOnlyHint is true`)))
   }
@@ -249,9 +288,9 @@ function annotationFindings(file: string, scope: string, entry: AuthoredEntry, g
   return findings
 }
 
-// 振る舞いの項目の ID は <idPrefix>-<2 桁の番号>。
+// 振る舞いの項目の ID は <idPrefix>-<2 桁以上の番号>。
 function isBehaviorId(id: string, idPrefix: string): boolean {
-  return id.startsWith(`${idPrefix}-`) && /^\d{2}$/u.test(id.slice(idPrefix.length + 1))
+  return id.startsWith(`${idPrefix}-`) && /^\d{2,}$/u.test(id.slice(idPrefix.length + 1))
 }
 
 function behaviorFindings(file: string, behaviors: readonly Behavior[], scope: string | undefined, idPrefix: string, list: string): Finding[] {
@@ -262,7 +301,7 @@ function behaviorFindings(file: string, behaviors: readonly Behavior[], scope: s
         file,
         ...(scope !== undefined && { scope }),
         field: `${list}[${String(index)}].id`,
-        reason: `${quote(behavior.id)} must be ${quote(`${idPrefix}-NN`)} (NN is 2 digits)`,
+        reason: `${quote(behavior.id)} must be ${quote(`${idPrefix}-NN`)} (NN is 2 or more digits)`,
       })
     }
     // 空の判定は zod の trim と同じ String.prototype.trim。
@@ -322,7 +361,7 @@ function exampleFindings(file: string, scope: string, entry: AuthoredEntry, gene
 }
 
 function readOnlyWordOf(name: string, names: Names): string | undefined {
-  return name.split(names.separator).find((word, index) => names.positions[index]?.some(item => item.word === word && item.read_only === true))
+  return matchName(name, names).matched.find(item => item?.read_only === true)?.word
 }
 
 function readOnlyFindings(file: string, scope: string, entry: AuthoredEntry, generated: GeneratedEntry, names: Names): Finding[] {
@@ -352,6 +391,19 @@ function mcpOutputFindings(file: string, scope: string, entry: AuthoredEntry, ge
   return [
     ...(missing.length === 0 ? [] : [finding(`is missing ${missing.map(name => quote(name)).join(', ')} (present in mcp.output)`)]),
     ...(unknown.length === 0 ? [] : [finding(`has ${unknown.map(name => quote(name)).join(', ')} not in mcp.output (remove it)`)]),
+  ]
+}
+
+// MCP のツールは標準入出力を使わないので、MCP の面を持つ項目の stdin・diagnostics・output は決まった値だけを受ける
+function mcpFixedFindings(file: string, scope: string, entry: AuthoredEntry, generated: GeneratedEntry): Finding[] {
+  if (generated.surfaces.mcp === undefined) return []
+  const fixed = (field: string, value: string, hint: string): Finding => ({
+    file, scope, field, reason: `must be ${quote(value)} for an entry with an MCP surface (${hint})`,
+  })
+  return [
+    ...(entry.stdin === 'none' ? [] : [fixed('stdin', 'none', 'a tool reads its input only from the arguments')]),
+    ...(entry.diagnostics === 'default' ? [] : [fixed('diagnostics', 'default', 'write warnings in details and failure text in exit_status')]),
+    ...(entry.output.format === 'none' ? [] : [fixed('output.format', 'none', 'describe the result in mcp_output')]),
   ]
 }
 
@@ -415,6 +467,7 @@ function entryFindings(file: string, id: string, entry: AuthoredEntry, generated
     ...annotationFindings(file, id, entry, generated),
     ...readOnlyFindings(file, id, entry, generated, names),
     ...mcpOutputFindings(file, id, entry, generated),
+    ...mcpFixedFindings(file, id, entry, generated),
     ...behaviorFindings(file, entry.behaviors, id, id, 'behaviors'),
     ...environmentNameFindings(file, id, entry.environment),
   ]

@@ -5,12 +5,15 @@
       "args": [
         "--prefix=${CLAUDE_PLUGIN_DATA}",
         "-y",
-        "@pecot/workflow-mcp@11.0.0"
+        "@pecot/workflow-mcp@13.1.1"
       ]
     },
     "context7": {
       "type": "http",
-      "url": "https://mcp.context7.com/mcp/oauth"
+      "url": "https://mcp.context7.com/mcp",
+      "headers": {
+        "Authorization": "Bearer ${CONTEXT7_API_KEY:-}"
+      }
     },
     "pecot-workflow-playwright": {
       "command": "npx",

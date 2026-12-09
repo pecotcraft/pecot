@@ -17,3 +17,10 @@ export function resolvePluginRoot(): string {
   // <plugin-root>/cli/{src,dist}/infra/_shared/plugin-root.{ts,js} から 4 階層上がプラグインルート。
   return path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../../../..')
 }
+
+/**
+テーマの宣言の書き方の文書（THEME.md）の絶対パス。宣言の誤りの文言が案内する
+*/
+export function themeGuidePath(): string {
+  return path.join(resolvePluginRoot(), 'assets', 'slidev', 'THEME.md')
+}

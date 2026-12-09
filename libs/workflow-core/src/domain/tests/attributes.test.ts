@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { explains } from '../../../tests/_helpers/explains.js'
+import { givenStepSync, thenStepSync, whenStepSync } from '../../../tests/_helpers/step.js'
 
 import type {
   AttributeDefinition,
@@ -13,20 +14,7 @@ import type {
   AttributeValue,
   AttributeWrite,
 } from '../attributes.js'
-import {
-  ATTRIBUTE_HANDLERS,
-  builtinDefinitions,
-  builtinReadings,
-  formatAttributeValue,
-  issueFieldDefinition,
-  issueFieldValueKind,
-  issueReferenceText,
-  projectFieldDefinition,
-  projectValueTreatment,
-  relationReadings,
-  unsupportedOf,
-  validateAttributes,
-} from '../attributes.js'
+import { ATTRIBUTE_HANDLERS, issueFieldDefinition, issueFieldValueKind, projectFieldDefinition, validateAttributes } from '../attributes.js'
 import { compareCodePoints } from '../fuzzy.js'
 import { JSON_NULL } from '../json-null.js'
 
@@ -43,7 +31,11 @@ describe('projectFieldDefinition', () => {
     { dataType: 'DATE', kind: 'date' },
   ])('$dataType のフィールドは、kind を $kind にして選択肢を持たない', async ({ dataType, kind }) => {
     await explains(`ボードのフィールドを属性の定義に変換する関数（\`projectFieldDefinition\`）のテストです。種類が \`${dataType}\` のフィールドは、\`kind\` を \`${kind}\` とし、選択肢を持たず、書き込める定義になることを確認します。`)
-    expect(projectFieldDefinition(field(dataType), WORKFLOW_FIELD_ID)).toStrictEqual({ name: dataType.toLowerCase(), source: 'project', kind, writable: true })
+    const input = givenStepSync(`種類が ${dataType} のボードのフィールドがある`, () => field(dataType))
+    const definition = whenStepSync('ボードのフィールドを属性の定義に変換する', () => projectFieldDefinition(input, WORKFLOW_FIELD_ID))
+    thenStepSync(`kind が ${kind} で、選択肢を持たず、書き込める定義を返す`, () => {
+      expect(definition).toStrictEqual({ name: dataType.toLowerCase(), source: 'project', kind, writable: true })
+    })
   })
 
   it.for([
@@ -52,38 +44,65 @@ describe('projectFieldDefinition', () => {
     { dataType: 'ITERATION', kind: 'iteration' },
   ])('$dataType のフィールドは、kind を $kind にして選択肢を持つ', async ({ dataType, kind }) => {
     await explains(`ボードのフィールドを属性の定義に変換する関数（\`projectFieldDefinition\`）のテストです。種類が \`${dataType}\` のフィールドは、\`kind\` を \`${kind}\` とし、フィールドの選択肢を引き継いだ、書き込める定義になることを確認します。`)
-    const options = [{ name: 'a' }, { name: 'b', startDate: '2026-01-05' }]
-    expect(projectFieldDefinition(field(dataType, { name: 'Area', options }), WORKFLOW_FIELD_ID)).toStrictEqual({ name: 'Area', source: 'project', kind, options, writable: true })
+    const options = givenStepSync('2 つの選択肢がある', () => [{ name: 'a' }, { name: 'b', startDate: '2026-01-05' }])
+    const definition = whenStepSync(`種類が ${dataType} のボードのフィールドを属性の定義に変換する`, () => projectFieldDefinition(field(dataType, { name: 'Area', options }), WORKFLOW_FIELD_ID))
+    thenStepSync(`kind が ${kind} で、選択肢を引き継いだ、書き込める定義を返す`, () => {
+      expect(definition).toStrictEqual({ name: 'Area', source: 'project', kind, options, writable: true })
+    })
   })
 
   it('ワークフローのフィールドと id が同じ場合は、名前によらず書き込めない定義とする', async () => {
     await explains('ワークフローのフィールドの id を持つフィールドのテストです。名前が `pecot-status` でも、`writable` が `false` の定義になることを確認します。')
-    expect(projectFieldDefinition(field('SINGLE_SELECT', { id: WORKFLOW_FIELD_ID, name: 'pecot-status' }), WORKFLOW_FIELD_ID)).toMatchObject({ kind: 'single_select', writable: false })
+    const input = givenStepSync('workflow のフィールドと id が同じで、名前が pecot-status の単一選択のフィールドがある', () => field('SINGLE_SELECT', { id: WORKFLOW_FIELD_ID, name: 'pecot-status' }))
+    const definition = whenStepSync('ボードのフィールドを属性の定義に変換する', () => projectFieldDefinition(input, WORKFLOW_FIELD_ID))
+    thenStepSync('書き込めない定義を返す', () => {
+      expect(definition).toMatchObject({ kind: 'single_select', writable: false })
+    })
   })
 
   it('単一選択で名前が Status のフィールドは、組み込みのものとして書き込めない定義にする', async () => {
     await explains('名前が `Status` の単一選択のフィールドのテストです。GitHub の組み込みのフィールドとして、`writable` が `false` の定義になることを確認します。')
-    expect(projectFieldDefinition(field('SINGLE_SELECT', { name: 'Status' }), WORKFLOW_FIELD_ID)).toMatchObject({ name: 'Status', writable: false })
+    const input = givenStepSync('名前が Status の単一選択のフィールドがある', () => field('SINGLE_SELECT', { name: 'Status' }))
+    const definition = whenStepSync('ボードのフィールドを属性の定義に変換する', () => projectFieldDefinition(input, WORKFLOW_FIELD_ID))
+    thenStepSync('組み込みのものとして書き込めない定義を返す', () => {
+      expect(definition).toMatchObject({ name: 'Status', writable: false })
+    })
   })
 
   it('名前が Status でも単一選択でないフィールドは、書き込める定義にする', async () => {
     await explains('名前が `Status` で、種類が `TEXT` のフィールドのテストです。組み込みの `Status` ではないため、`writable` が `true` の定義になることを確認します。')
-    expect(projectFieldDefinition(field('TEXT', { name: 'Status' }), WORKFLOW_FIELD_ID)).toMatchObject({ name: 'Status', writable: true })
+    const input = givenStepSync('名前 Status で種類 TEXT のフィールドがある', () => field('TEXT', { name: 'Status' }))
+    const definition = whenStepSync('ボードのフィールドを属性の定義に変換する', () => projectFieldDefinition(input, WORKFLOW_FIELD_ID))
+    thenStepSync('書き込める定義を返す', () => {
+      expect(definition).toMatchObject({ name: 'Status', writable: true })
+    })
   })
 
   it.for(['ASSIGNEES', 'LABELS', 'MILESTONE', 'ISSUE_TYPE', 'PARENT_ISSUE'])('Issue の機能を写した %s のフィールドは、属性の定義に含めない', async (dataType) => {
     await explains('Issue の担当者やラベルなどを写した、ボードのフィールドのテストです。属性の定義は組み込みの機能と重複するため、`undefined` を返すことを確認します。')
-    expect(projectFieldDefinition(field(dataType), WORKFLOW_FIELD_ID)).toBeUndefined()
+    const input = givenStepSync(`Issue の機能を写した ${dataType} のボードのフィールドがある`, () => field(dataType))
+    const definition = whenStepSync('ボードのフィールドを属性の定義に変換する', () => projectFieldDefinition(input, WORKFLOW_FIELD_ID))
+    thenStepSync('定義を返さない', () => {
+      expect(definition).toBeUndefined()
+    })
   })
 
   it('Issue field を写したボードのフィールドは、属性の定義に含めない', async () => {
     await explains('Issue field を写した、ボードのフィールドのテストです。Issue field として別に扱うため、`undefined` を返すことを確認します。')
-    expect(projectFieldDefinition(field('SINGLE_SELECT', { isIssueField: true }), WORKFLOW_FIELD_ID)).toBeUndefined()
+    const input = givenStepSync('Issue field を写した単一選択のボードのフィールドがある', () => field('SINGLE_SELECT', { isIssueField: true }))
+    const definition = whenStepSync('ボードのフィールドを属性の定義に変換する', () => projectFieldDefinition(input, WORKFLOW_FIELD_ID))
+    thenStepSync('定義を返さない', () => {
+      expect(definition).toBeUndefined()
+    })
   })
 
   it.for(['TITLE', 'REPOSITORY', 'REVIEWERS', 'LINKED_PULL_REQUESTS', 'TRACKS', 'TRACKED_BY', 'CREATED', 'UPDATED', 'CLOSED', 'SUB_ISSUES_PROGRESS', 'FUTURE_KIND'])('%s のフィールドは、unsupported の書き込めない定義にし、理由に種類を入れる', async (dataType) => {
     await explains('対応していない種類のボードのフィールドのテストです。`kind` が `unsupported` で、`writable` が `false` の定義になり、`unsupportedReason` に GitHub の種類名を入れることを確認します。')
-    expect(projectFieldDefinition(field(dataType, { name: 'X' }), WORKFLOW_FIELD_ID)).toStrictEqual({ name: 'X', source: 'project', kind: 'unsupported', writable: false, unsupportedReason: dataType })
+    const input = givenStepSync(`対応していない種類 ${dataType} のボードのフィールドがある`, () => field(dataType, { name: 'X' }))
+    const definition = whenStepSync('ボードのフィールドを属性の定義に変換する', () => projectFieldDefinition(input, WORKFLOW_FIELD_ID))
+    thenStepSync('unsupported の書き込めない定義を返し、理由に種類名を入れる', () => {
+      expect(definition).toStrictEqual({ name: 'X', source: 'project', kind: 'unsupported', writable: false, unsupportedReason: dataType })
+    })
   })
 })
 
@@ -94,7 +113,11 @@ describe('issueFieldDefinition', () => {
     { dataType: 'DATE', kind: 'date' },
   ])('$dataType の Issue field は、kind を $kind にする', async ({ dataType, kind }) => {
     await explains(`Issue field を属性の定義に変換する関数（\`issueFieldDefinition\`）のテストです。種類が \`${dataType}\` の Issue field は、\`kind\` を \`${kind}\` とし、書き込める定義になることを確認します。`)
-    expect(issueFieldDefinition({ name: 'Due', dataType, options: [] })).toStrictEqual({ name: 'Due', source: 'issue_field', kind, writable: true })
+    const input = givenStepSync(`種類が ${dataType} の Issue field がある`, () => ({ name: 'Due', dataType, options: [] }))
+    const definition = whenStepSync('Issue field を属性の定義に変換する', () => issueFieldDefinition(input))
+    thenStepSync(`kind が ${kind} で、書き込める定義を返す`, () => {
+      expect(definition).toStrictEqual({ name: 'Due', source: 'issue_field', kind, writable: true })
+    })
   })
 
   it.for([
@@ -102,72 +125,20 @@ describe('issueFieldDefinition', () => {
     { dataType: 'MULTI_SELECT', kind: 'multi_select' },
   ])('$dataType の Issue field は、kind を $kind にして選択肢を持つ', async ({ dataType, kind }) => {
     await explains(`Issue field を属性の定義に変換する関数（\`issueFieldDefinition\`）のテストです。種類が \`${dataType}\` の Issue field は、\`kind\` を \`${kind}\` とし、選択肢を引き継いだ、書き込める定義になることを確認します。`)
-    expect(issueFieldDefinition({ name: 'Priority', dataType, options: [{ name: 'High' }] })).toStrictEqual({ name: 'Priority', source: 'issue_field', kind, options: [{ name: 'High' }], writable: true })
+    const input = givenStepSync(`種類が ${dataType} で、選択肢を持つ Issue field がある`, () => ({ name: 'Priority', dataType, options: [{ name: 'High' }] }))
+    const definition = whenStepSync('Issue field を属性の定義に変換する', () => issueFieldDefinition(input))
+    thenStepSync(`kind が ${kind} で、選択肢を引き継いだ、書き込める定義を返す`, () => {
+      expect(definition).toStrictEqual({ name: 'Priority', source: 'issue_field', kind, options: [{ name: 'High' }], writable: true })
+    })
   })
 
   it('対応していない種類の Issue field は、unsupported の書き込めない定義にする', async () => {
     await explains('種類が `USER` の Issue field のテストです。`kind` が `unsupported` で、`writable` が `false` の定義になり、`unsupportedReason` に種類名を入れることを確認します。')
-    expect(issueFieldDefinition({ name: 'Who', dataType: 'USER', options: [] })).toStrictEqual({ name: 'Who', source: 'issue_field', kind: 'unsupported', writable: false, unsupportedReason: 'USER' })
-  })
-})
-
-describe('builtinDefinitions', () => {
-  it('組み込みの機能を、担当者・マイルストーン・Issue type・ラベル・親・前提の順に返す', async () => {
-    await explains('組み込みの機能の定義を作成する関数（`builtinDefinitions`）のテストです。担当者・マイルストーン・Issue type・ラベル・親・前提の順に定義を返し、親と前提は書き込めない定義になることを確認します。')
-    const definitions = builtinDefinitions({ milestones: ['v1'], issueTypes: ['Bug', 'Task'], labels: ['bug'] })
-    expect(definitions).toStrictEqual([
-      { name: 'assignees', source: 'issue', kind: 'users', writable: true },
-      { name: 'milestone', source: 'issue', kind: 'milestone', options: [{ name: 'v1' }], writable: true },
-      { name: 'type', source: 'issue', kind: 'issue_type', options: [{ name: 'Bug' }, { name: 'Task' }], writable: true },
-      { name: 'labels', source: 'issue', kind: 'labels', options: [{ name: 'bug' }], writable: true },
-      { name: 'parent', source: 'issue', kind: 'issue_ref', writable: false },
-      { name: 'blocked_by', source: 'issue', kind: 'issue_refs', writable: false },
-    ])
-  })
-
-  it('Issue type を取得できない環境では、type の定義を含めない', async () => {
-    await explains('Issue type を取得できない環境のテストです。定義の一覧に `type` が含まれないことを確認します。')
-    expect(builtinDefinitions({ milestones: [], issueTypes: undefined, labels: [] }).map(definition => definition.name)).toStrictEqual(['assignees', 'milestone', 'labels', 'parent', 'blocked_by'])
-  })
-})
-
-describe('unsupportedOf', () => {
-  it('unsupported の定義だけを、名前・source・種類にして返す', async () => {
-    await explains('対応していない定義を一覧にする関数（`unsupportedOf`）のテストです。`unsupported` の定義だけを選び、名前・`source`・GitHub の種類にして返すことを確認します。')
-    const definitions = [
-      projectFieldDefinition(field('SUB_ISSUES_PROGRESS', { name: 'Sub-issues progress' }), WORKFLOW_FIELD_ID),
-      projectFieldDefinition(field('TEXT', { name: 'Note' }), WORKFLOW_FIELD_ID),
-    ].filter(definition => definition !== undefined)
-    expect(unsupportedOf(definitions)).toStrictEqual([{ name: 'Sub-issues progress', source: 'project', githubType: 'SUB_ISSUES_PROGRESS' }])
-  })
-})
-
-describe('projectValueTreatment', () => {
-  it.for([
-    { dataType: 'TEXT', kind: 'text' },
-    { dataType: 'NUMBER', kind: 'number' },
-    { dataType: 'DATE', kind: 'date' },
-    { dataType: 'SINGLE_SELECT', kind: 'single_select' },
-    { dataType: 'MULTI_SELECT', kind: 'multi_select' },
-    { dataType: 'ITERATION', kind: 'iteration' },
-  ])('$dataType の値は、$kind として読む', async ({ dataType, kind }) => {
-    await explains(`ボードのフィールドの値の扱いを決める関数（\`projectValueTreatment\`）のテストです。種類が \`${dataType}\` の値は、\`${kind}\` として読み取ると判定することを確認します。`)
-    expect(projectValueTreatment(dataType, false)).toStrictEqual({ treatment: 'read', kind })
-  })
-
-  it.for(['ASSIGNEES', 'LABELS', 'MILESTONE', 'ISSUE_TYPE', 'PARENT_ISSUE', 'TITLE', 'REPOSITORY', 'SUB_ISSUES_PROGRESS'])('システムのフィールド %s の値は、読み取らずに捨てる', async (dataType) => {
-    await explains('ボードのシステムのフィールドの値のテストです。Issue の情報と重複するため、読み取らずに捨てる（`skip`）と判定することを確認します。')
-    expect(projectValueTreatment(dataType, false)).toStrictEqual({ treatment: 'skip' })
-  })
-
-  it('Issue field を写したフィールドの値は、読み取らずに捨てる', async () => {
-    await explains('Issue field を写した、ボードのフィールドの値のテストです。Issue field として別に読み取るため、読み取らずに捨てる（`skip`）と判定することを確認します。')
-    expect(projectValueTreatment('TEXT', true)).toStrictEqual({ treatment: 'skip' })
-  })
-
-  it('対応していない種類の値は、unsupported と判定する', async () => {
-    await explains('未知の種類のフィールドの値のテストです。読み取れないため、`unsupported` と判定することを確認します。')
-    expect(projectValueTreatment('FUTURE_KIND', false)).toStrictEqual({ treatment: 'unsupported' })
+    const input = givenStepSync('種類が USER の Issue field がある', () => ({ name: 'Who', dataType: 'USER', options: [] }))
+    const definition = whenStepSync('Issue field を属性の定義に変換する', () => issueFieldDefinition(input))
+    thenStepSync('unsupported の書き込めない定義を返し、理由に種類名を入れる', () => {
+      expect(definition).toStrictEqual({ name: 'Who', source: 'issue_field', kind: 'unsupported', writable: false, unsupportedReason: 'USER' })
+    })
   })
 })
 
@@ -177,60 +148,11 @@ describe('issueFieldValueKind', () => {
     { dataType: 'USER', kind: 'unsupported' },
   ])('$dataType の Issue field の値は、$kind になる', async ({ dataType, kind }) => {
     await explains(`Issue field の値の種類を決める関数（\`issueFieldValueKind\`）のテストです。種類が \`${dataType}\` の Issue field の値は、\`${kind}\` になることを確認します。`)
-    expect(issueFieldValueKind(dataType)).toBe(kind)
-  })
-})
-
-describe('builtinReadings', () => {
-  it('値が存在する組み込みの機能だけを、担当者・マイルストーン・Issue type・ラベルの順に返す', async () => {
-    await explains('組み込みの機能の現在の値を作成する関数（`builtinReadings`）のテストです。値を持つ機能だけを、担当者・マイルストーン・Issue type・ラベルの順に返すことを確認します。')
-    expect(builtinReadings({ assignees: ['alice', 'bob'], milestone: 'v1', issueType: 'Bug', labels: ['bug'] })).toStrictEqual([
-      { name: 'assignees', source: 'issue', kind: 'users', value: ['alice', 'bob'] },
-      { name: 'milestone', source: 'issue', kind: 'milestone', value: 'v1' },
-      { name: 'type', source: 'issue', kind: 'issue_type', value: 'Bug' },
-      { name: 'labels', source: 'issue', kind: 'labels', value: ['bug'] },
-    ])
-  })
-
-  it('値が存在しない組み込みの機能は、返さない', async () => {
-    await explains('担当者・ラベルが空で、マイルストーンと Issue type が `undefined` の場合のテストです。空の配列を返すことを確認します。')
-    expect(builtinReadings({ assignees: [], milestone: undefined, issueType: undefined, labels: [] })).toStrictEqual([])
-  })
-})
-
-describe('relationReadings', () => {
-  it('親を parent に、前提を blocked_by に、owner/repo/N の形で返す', async () => {
-    await explains('Issue の親と前提の現在の値を作成する関数（`relationReadings`）のテストです。親は `parent`、前提は `blocked_by` として、どちらも `owner/repo/N` の形の文字列で返すことを確認します。')
-    const parent = { owner: 'acme', repository: 'demo', number: 3 }
-    const blockedBy = [{ owner: 'acme', repository: 'other', number: 4 }, { owner: 'acme', repository: 'demo', number: 5 }]
-    expect(relationReadings(parent, blockedBy)).toStrictEqual([
-      { name: 'parent', source: 'issue', kind: 'issue_ref', value: 'acme/demo/3' },
-      { name: 'blocked_by', source: 'issue', kind: 'issue_refs', value: ['acme/other/4', 'acme/demo/5'] },
-    ])
-  })
-
-  it('親が存在せず、前提が空か取得できない場合は、何も返さない', async () => {
-    await explains('親が `undefined` の場合のテストです。前提が空の配列でも `undefined` でも、空の配列を返すことを確認します。')
-    expect(relationReadings(undefined, [])).toStrictEqual([])
-    expect(relationReadings(undefined, undefined)).toStrictEqual([])
-  })
-})
-
-describe('issueReferenceText', () => {
-  it('Issue の参照を、owner/repo/N の形の文字列にする', async () => {
-    await explains('Issue の参照を文字列にする関数（`issueReferenceText`）のテストです。`owner/repo/N` の形の文字列を返すことを確認します。')
-    expect(issueReferenceText({ owner: 'acme', repository: 'demo', number: 12 })).toBe('acme/demo/12')
-  })
-})
-
-describe('formatAttributeValue', () => {
-  it.for([
-    { name: '文字列', value: 'High', text: 'High' },
-    { name: '数', value: 2.5, text: '2.5' },
-    { name: '配列', value: ['a', 'b'], text: 'a, b' },
-  ])('$name の値は、1 行の文字列にする', async ({ name, value, text }) => {
-    await explains(`属性の値を文字列にする関数（\`formatAttributeValue\`）のテストです。${name}の値は、\`${text}\` の 1 行の文字列になることを確認します。`)
-    expect(formatAttributeValue(value)).toBe(text)
+    const input = givenStepSync(`種類が ${dataType} の Issue field がある`, () => dataType)
+    const valueKind = whenStepSync('Issue field の値の種類を決める', () => issueFieldValueKind(input))
+    thenStepSync(`${kind} を返す`, () => {
+      expect(valueKind).toBe(kind)
+    })
   })
 })
 
@@ -284,78 +206,125 @@ function writesOf(validation: AttributeValidation): readonly AttributeWrite[] {
 describe('validateAttributes', () => {
   it('定義に存在しない名前は、似た名前を候補にして unknown_attribute にする', async () => {
     await explains('属性の入力を検証する関数（`validateAttributes`）のテストです。定義に存在しない名前（`Aera`）を指定した場合に、`unknown_attribute` のエラーを返し、似た名前（`Area`）を候補に示すことを確認します。')
-    expect(validate([{ name: 'Aera', value: 'cli' }])).toStrictEqual({ ok: false, errors: [{ code: 'unknown_attribute', name: 'Aera', candidates: ['Area'] }] })
+    const inputs = givenStepSync('定義に存在しない名前 Aera の入力がある', () => [{ name: 'Aera', value: 'cli' }])
+    const validation = whenStepSync('属性の入力を検証する', () => validate(inputs))
+    thenStepSync('似た名前 Area を候補にした unknown_attribute のエラーを返す', () => {
+      expect(validation).toStrictEqual({ ok: false, errors: [{ code: 'unknown_attribute', name: 'Aera', candidates: ['Area'] }] })
+    })
   })
 
   it('source を指定して名前が存在しない場合は、その source の名前だけを候補にする', async () => {
     await explains('名前と `source` を両方指定した場合のテストです。名前が存在しない場合は、指定した `source` の定義の名前だけを候補に示すことを確認します。')
-    expect(errorsOf(validate([{ name: 'Prioriti', value: 'High', source: 'project' }]))).toStrictEqual([{ code: 'unknown_attribute', name: 'Prioriti', source: 'project', candidates: [] }])
-    expect(errorsOf(validate([{ name: 'Prioriti', value: 'High', source: 'issue_field' }]))).toStrictEqual([{ code: 'unknown_attribute', name: 'Prioriti', source: 'issue_field', candidates: ['Priority'] }])
+    const inputs = givenStepSync('存在しない名前の入力が、source を project と issue_field にして 1 つずつある', (): readonly (readonly AttributeInput[])[] => [
+      [{ name: 'Prioriti', value: 'High', source: 'project' }],
+      [{ name: 'Prioriti', value: 'High', source: 'issue_field' }],
+    ])
+    const errors = whenStepSync('それぞれの入力を検証する', () => inputs.map(input => errorsOf(validate(input))))
+    thenStepSync('指定した source の名前だけを候補にする', () => {
+      expect(errors).toStrictEqual([
+        [{ code: 'unknown_attribute', name: 'Prioriti', source: 'project', candidates: [] }],
+        [{ code: 'unknown_attribute', name: 'Prioriti', source: 'issue_field', candidates: ['Priority'] }],
+      ])
+    })
   })
 
   it('同じ名前が複数の source に存在し、source を指定していない場合は、候補の source を示して ambiguous_attribute にする', async () => {
     await explains('ボードのフィールドと Issue field が同じ名前（`Note`）を持つ場合のテストです。`source` を指定していなければ、`ambiguous_attribute` のエラーを返し、候補の `source` を示すことを確認します。')
-    expect(errorsOf(validate([{ name: 'Note', value: 'x' }]))).toStrictEqual([{ code: 'ambiguous_attribute', name: 'Note', sources: ['project', 'issue_field'] }])
+    const inputs = givenStepSync('ボードのフィールドと Issue field の両方にある名前 Note を、source なしで指定する入力がある', () => [{ name: 'Note', value: 'x' }])
+    const errors = whenStepSync('属性の入力を検証する', () => errorsOf(validate(inputs)))
+    thenStepSync('候補の source を示した ambiguous_attribute のエラーを返す', () => {
+      expect(errors).toStrictEqual([{ code: 'ambiguous_attribute', name: 'Note', sources: ['project', 'issue_field'] }])
+    })
   })
 
   it('同じ名前が複数の source に存在しても、source を指定した場合は、その定義に書き込む', async () => {
     await explains('ボードのフィールドと Issue field が同じ名前（`Note`）を持つ場合のテストです。`source` を指定すれば、指定した定義への書き込みを作成することを確認します。')
-    expect(writesOf(validate([{ name: 'Note', value: 'x', source: 'issue_field' }]))).toStrictEqual([
-      { name: 'Note', source: 'issue_field', kind: 'text', before: JSON_NULL, after: 'x', target: { source: 'issue_field', fieldId: '103', value: 'x' } },
-    ])
+    const inputs = givenStepSync('ボードのフィールドと Issue field の両方にある名前 Note を、source を issue_field にして指定する入力がある', (): readonly AttributeInput[] => [{ name: 'Note', value: 'x', source: 'issue_field' }])
+    const writes = whenStepSync('属性の入力を検証する', () => writesOf(validate(inputs)))
+    thenStepSync('指定した定義への書き込みを返す', () => {
+      expect(writes).toStrictEqual([
+        { name: 'Note', source: 'issue_field', kind: 'text', before: JSON_NULL, after: 'x', target: { source: 'issue_field', fieldId: '103', value: 'x' } },
+      ])
+    })
   })
 
   it('同じ属性を入力に 2 回指定した場合は、ambiguous_attribute を 1 つだけ返す', async () => {
     await explains('同じ属性（`Area`）を 2 回指定した場合のテストです。`ambiguous_attribute` のエラーを 1 つだけ返し、重複を示すヒントを付けることを確認します。')
-    expect(errorsOf(validate([{ name: 'Area', value: 'cli' }, { name: 'Area', value: 'docs', source: 'project' }]))).toStrictEqual([
-      { code: 'ambiguous_attribute', name: 'Area', source: 'project', sources: ['project'], hint: 'the attribute is given more than once' },
-    ])
+    const inputs = givenStepSync('同じ属性 Area を 2 回指定する入力がある', (): readonly AttributeInput[] => [{ name: 'Area', value: 'cli' }, { name: 'Area', value: 'docs', source: 'project' }])
+    const errors = whenStepSync('属性の入力を検証する', () => errorsOf(validate(inputs)))
+    thenStepSync('重複を示すヒントを付けた ambiguous_attribute のエラーを 1 つだけ返す', () => {
+      expect(errors).toStrictEqual([
+        { code: 'ambiguous_attribute', name: 'Area', source: 'project', sources: ['project'], hint: 'the attribute is given more than once' },
+      ])
+    })
   })
 
   it.for([
-    { name: 'pecot-status', hint: 'move the issue with board_move' },
-    { name: 'Status', hint: 'move the issue with board_move' },
-  ])('ボードの列 $name は、board_move を案内して read_only_attribute にする', async ({ name, hint }) => {
-    await explains(`ボードの列を属性として指定した場合のテストです。${name}は書き込めないため、\`read_only_attribute\` のエラーを返し、\`board_move\` で移動するよう案内することを確認します。`)
-    expect(errorsOf(validate([{ name, value: 'Ready' }]))).toStrictEqual([{ code: 'read_only_attribute', name, source: 'project', hint }])
+    { name: 'pecot-status', hint: 'move the issue with projects_write (method update_project_item) after board_check' },
+    { name: 'Status', hint: 'move the issue with projects_write (method update_project_item) after board_check' },
+  ])('ボードの列 $name は、projects_write を案内して read_only_attribute にする', async ({ name, hint }) => {
+    await explains(`ボードの列を属性として指定した場合のテストです。${name}は書き込めないため、\`read_only_attribute\` のエラーを返し、\`projects_write\` で移動するよう案内することを確認します。`)
+    const inputs = givenStepSync(`ボードの列 ${name} に値 Ready を指定する入力がある`, () => [{ name, value: 'Ready' }])
+    const errors = whenStepSync('属性の入力を検証する', () => errorsOf(validate(inputs)))
+    thenStepSync('projects_write で移動するよう案内した read_only_attribute のエラーを返す', () => {
+      expect(errors).toStrictEqual([{ code: 'read_only_attribute', name, source: 'project', hint }])
+    })
   })
 
   it.for([
-    { name: 'parent', value: 'acme/demo/3', hint: 'set the parent with parent_epic' },
-    { name: 'blocked_by', value: ['acme/demo/4'], hint: 'change blocked_by with issue_block or issue_unblock' },
+    { name: 'parent', value: 'acme/demo/3', hint: 'set the parent with parent_owner, parent_repo and parent_issue_number, written by issue_write or sub_issue_write' },
+    { name: 'blocked_by', value: ['acme/demo/4'], hint: 'change blocked_by with issue_dependency_write after issue_dependency_check' },
   ])('$name は、代わりのツールを案内して read_only_attribute にする', async ({ name, value, hint }) => {
     await explains(`親と前提を属性として指定した場合のテストです。${name}は書き込めないため、\`read_only_attribute\` のエラーを返し、代わりに使うツールを案内することを確認します。`)
-    expect(errorsOf(validate([{ name, value }]))).toStrictEqual([{ code: 'read_only_attribute', name, source: 'issue', hint }])
+    const inputs = givenStepSync(`書き込めない属性 ${name} を指定する入力がある`, () => [{ name, value }])
+    const errors = whenStepSync('属性の入力を検証する', () => errorsOf(validate(inputs)))
+    thenStepSync('代わりに使うツールを案内した read_only_attribute のエラーを返す', () => {
+      expect(errors).toStrictEqual([{ code: 'read_only_attribute', name, source: 'issue', hint }])
+    })
   })
 
   it('unsupported の定義は、read_only ではなく、GitHub の種類を示して unsupported_attribute にする', async () => {
     await explains('対応していない種類のフィールドを指定した場合のテストです。`read_only_attribute` ではなく `unsupported_attribute` のエラーを返し、GitHub の種類を示すことを確認します。')
-    expect(errorsOf(validate([{ name: 'Sub-issues progress', value: 'x' }]))).toStrictEqual([
-      { code: 'unsupported_attribute', name: 'Sub-issues progress', source: 'project', hint: 'GitHub type SUB_ISSUES_PROGRESS is not supported' },
-    ])
+    const inputs = givenStepSync('対応していない種類のフィールド Sub-issues progress を指定する入力がある', () => [{ name: 'Sub-issues progress', value: 'x' }])
+    const errors = whenStepSync('属性の入力を検証する', () => errorsOf(validate(inputs)))
+    thenStepSync('GitHub の種類を示した unsupported_attribute のエラーを返す', () => {
+      expect(errors).toStrictEqual([
+        { code: 'unsupported_attribute', name: 'Sub-issues progress', source: 'project', hint: 'GitHub type SUB_ISSUES_PROGRESS is not supported' },
+      ])
+    })
   })
 
-  it('ボードに追加されていない Issue のボードのフィールドは、board_add を案内して not_on_board にする', async () => {
-    await explains('ボードに追加されていない Issue に、ボードのフィールドと Issue field を指定した場合のテストです。ボードのフィールドだけ `not_on_board` のエラーを返し、`board_add` で追加するよう案内することを確認します。')
-    expect(errorsOf(validate([{ name: 'Area', value: 'cli' }, { name: 'Priority', value: 'High' }], { isOnBoard: false }))).toStrictEqual([
-      { code: 'not_on_board', name: 'Area', source: 'project', hint: 'add the issue to the board with board_add' },
-    ])
+  it('ボードに追加されていない Issue のボードのフィールドは、projects_write を案内して not_on_board にする', async () => {
+    await explains('ボードに追加されていない Issue に、ボードのフィールドと Issue field を指定した場合のテストです。ボードのフィールドだけ `not_on_board` のエラーを返し、`projects_write` で追加するよう案内することを確認します。')
+    const inputs = givenStepSync('ボードに追加されていない Issue に、ボードのフィールドと Issue field を指定する入力がある', () => [{ name: 'Area', value: 'cli' }, { name: 'Priority', value: 'High' }])
+    const errors = whenStepSync('属性の入力を検証する', () => errorsOf(validate(inputs, { isOnBoard: false })))
+    thenStepSync('ボードのフィールドだけ、projects_write で追加するよう案内した not_on_board のエラーを返す', () => {
+      expect(errors).toStrictEqual([
+        { code: 'not_on_board', name: 'Area', source: 'project', hint: 'add the issue to the board with projects_write (method add_project_item)' },
+      ])
+    })
   })
 
   it('取得できなかった source の名前は、unknown ではなく、理由を示して unreadable_attribute にする', async () => {
     await explains('Issue fields を取得できなかった場合のテストです。定義に存在しない名前でも、`unknown_attribute` ではなく `unreadable_attribute` のエラーを返し、取得できなかった理由を示すことを確認します。')
-    const unreadableSources = new Map<AttributeSource, string>([['issue_field', 'Issue fields are not enabled']])
-    expect(errorsOf(validate([{ name: 'Risk', value: 'High' }], { unreadableSources }))).toStrictEqual([
-      { code: 'unreadable_attribute', name: 'Risk', source: 'issue_field', hint: 'Issue fields are not enabled' },
-    ])
+    const unreadableSources = givenStepSync('Issue fields を取得できず、定義に存在しない名前 Risk を指定する入力がある', () => new Map<AttributeSource, string>([['issue_field', 'Issue fields are not enabled']]))
+    const errors = whenStepSync('属性の入力を検証する', () => errorsOf(validate([{ name: 'Risk', value: 'High' }], { unreadableSources })))
+    thenStepSync('取得できなかった理由を示した unreadable_attribute のエラーを返す', () => {
+      expect(errors).toStrictEqual([
+        { code: 'unreadable_attribute', name: 'Risk', source: 'issue_field', hint: 'Issue fields are not enabled' },
+      ])
+    })
   })
 
   it('source を指定し、その source を取得できた場合は、ほかの source を取得できなくても unknown_attribute にする', async () => {
     await explains('Issue fields を取得できず、`source` に `project` を指定した場合のテストです。指定した `source` は取得できているため、`unreadable_attribute` ではなく `unknown_attribute` のエラーを返すことを確認します。')
-    const unreadableSources = new Map<AttributeSource, string>([['issue_field', 'Issue fields are not enabled']])
-    expect(errorsOf(validate([{ name: 'Risk', value: 'High', source: 'project' }], { unreadableSources }))).toStrictEqual([
-      { code: 'unknown_attribute', name: 'Risk', source: 'project', candidates: [] },
-    ])
+    const unreadableSources = givenStepSync('Issue fields を取得できず、source を project にして名前 Risk を指定する入力がある', () => new Map<AttributeSource, string>([['issue_field', 'Issue fields are not enabled']]))
+    const errors = whenStepSync('属性の入力を検証する', () => errorsOf(validate([{ name: 'Risk', value: 'High', source: 'project' }], { unreadableSources })))
+    thenStepSync('unknown_attribute のエラーを返す', () => {
+      expect(errors).toStrictEqual([
+        { code: 'unknown_attribute', name: 'Risk', source: 'project', candidates: [] },
+      ])
+    })
   })
 
   it.for([
@@ -364,9 +333,13 @@ describe('validateAttributes', () => {
     { name: 'マイルストーンの番号の無い定義', definition: { name: 'milestone', source: 'issue', kind: 'milestone', options: [{ name: 'v1' }], writable: true }, value: 'v1' },
   ] satisfies readonly { name: string, definition: AttributeDefinition, value: AttributeValue }[])('$name へ書き込むと、unreadable_attribute にする', async ({ name, definition, value }) => {
     await explains(`ID が存在しない定義への書き込みのテストです。${name}へ書き込むと、\`unreadable_attribute\` のエラーを返し、理由として \`the definition has no ID\` を示すことを確認します。`)
-    expect(errorsOf(validate([{ name: definition.name, value }], {}, [definition]))).toStrictEqual([
-      { code: 'unreadable_attribute', name: definition.name, source: definition.source, hint: 'the definition has no ID' },
-    ])
+    const definitions = givenStepSync(`${name}がある`, () => [definition])
+    const errors = whenStepSync('その定義へ書き込む入力を検証する', () => errorsOf(validate([{ name: definition.name, value }], {}, definitions)))
+    thenStepSync('理由として the definition has no ID を示した unreadable_attribute のエラーを返す', () => {
+      expect(errors).toStrictEqual([
+        { code: 'unreadable_attribute', name: definition.name, source: definition.source, hint: 'the definition has no ID' },
+      ])
+    })
   })
 
   it.for([
@@ -389,86 +362,119 @@ describe('validateAttributes', () => {
     { name: 'users に空の名前', attribute: 'assignees', source: 'issue', value: [''], expected: 'assignable logins' },
   ] satisfies readonly { name: string, attribute: string, source: AttributeSource, value: AttributeValue, expected: string }[])('$name を渡すと、取りうる値を示して invalid_value にする', async ({ name, attribute, source, value, expected }) => {
     await explains(`属性に合わない値を渡した場合のテストです。${name}を渡すと、\`invalid_value\` のエラーとなり、指定できる値（\`expected\`）が示されることを確認します。`)
-    expect(errorsOf(validate([{ name: attribute, value, source }]))).toStrictEqual([{ code: 'invalid_value', name: attribute, source, value, expected }])
+    const inputs = givenStepSync(`${name}を渡す入力がある`, () => [{ name: attribute, value, source }])
+    const errors = whenStepSync('属性の入力を検証する', () => errorsOf(validate(inputs)))
+    thenStepSync('指定できる値を示した invalid_value のエラーを返す', () => {
+      expect(errors).toStrictEqual([{ code: 'invalid_value', name: attribute, source, value, expected }])
+    })
   })
 
   it('担当者にできないログイン名を指定した場合は、その名前を示して invalid_value にする', async () => {
     await explains('担当者にできないログイン名を指定した場合のテストです。`invalid_value` のエラーを返し、担当者にできない名前（`ghost`）を示すことを確認します。')
-    const unassignableLogins = new Set(['ghost'])
-    expect(errorsOf(validate([{ name: 'assignees', value: ['alice', 'ghost'] }], { unassignableLogins }))).toStrictEqual([
-      { code: 'invalid_value', name: 'assignees', source: 'issue', value: ['alice', 'ghost'], expected: 'assignable logins', hint: 'not assignable: ghost' },
-    ])
+    const unassignableLogins = givenStepSync('担当者にできないログイン名 ghost がある', () => new Set(['ghost']))
+    const errors = whenStepSync('担当者に alice と ghost を指定して、属性の入力を検証する', () => errorsOf(validate([{ name: 'assignees', value: ['alice', 'ghost'] }], { unassignableLogins })))
+    thenStepSync('担当者にできない名前を示した invalid_value のエラーを返す', () => {
+      expect(errors).toStrictEqual([
+        { code: 'invalid_value', name: 'assignees', source: 'issue', value: ['alice', 'ghost'], expected: 'assignable logins', hint: 'not assignable: ghost' },
+      ])
+    })
   })
 
   it('閏年の 2 月 29 日は、有効な日付として受け付ける', async () => {
     await explains('閏年の 2 月 29 日（`2028-02-29`）を日付のフィールドに指定した場合のテストです。エラーにならず、書き込みを作成することを確認します。')
-    expect(writesOf(validate([{ name: 'Due', value: '2028-02-29' }])).map(write => write.after)).toStrictEqual(['2028-02-29'])
+    const inputs = givenStepSync('日付のフィールドに閏年の 2 月 29 日を指定する入力がある', () => [{ name: 'Due', value: '2028-02-29' }])
+    const writes = whenStepSync('属性の入力を検証する', () => writesOf(validate(inputs)))
+    thenStepSync('エラーにならず、書き込みを作成する', () => {
+      expect(writes.map(write => write.after)).toStrictEqual(['2028-02-29'])
+    })
   })
 
   it('不正な入力が複数ある場合は、すべての理由を返し、書き込む予定は返さない', async () => {
     await explains('正しい入力と不正な入力が混在する場合のテストです。不正な入力すべての理由（`unknown_attribute`・`invalid_value`・`read_only_attribute`）を入力の順に返し、書き込みの予定は返さないことを確認します。')
-    const validation = validate([
+    const inputs = givenStepSync('正しい入力と、不正な入力が混在している', () => [
       { name: 'Area', value: 'cli' },
       { name: 'Aera', value: 'cli' },
       { name: 'Points', value: 'many' },
       { name: 'parent', value: 'acme/demo/1' },
     ])
-    expect(validation.ok).toBe(false)
-    expect(validation).not.toHaveProperty('writes')
-    expect(errorsOf(validation).map(error => [error.code, error.name])).toStrictEqual([
-      ['unknown_attribute', 'Aera'],
-      ['invalid_value', 'Points'],
-      ['read_only_attribute', 'parent'],
-    ])
+    const validation = whenStepSync('属性の入力を検証する', () => validate(inputs))
+    thenStepSync('不正な入力すべての理由を入力の順に返し、書き込みの予定は返さない', () => {
+      expect(validation.ok).toBe(false)
+      expect(validation).not.toHaveProperty('writes')
+      expect(errorsOf(validation).map(error => [error.code, error.name])).toStrictEqual([
+        ['unknown_attribute', 'Aera'],
+        ['invalid_value', 'Points'],
+        ['read_only_attribute', 'parent'],
+      ])
+    })
   })
 
-  it('issue_create のように現在の値が存在しない場合は、null の入力を書き込まず無視する', async () => {
+  it('issue_check の create のように現在の値が存在しない場合は、null の入力を書き込まず無視する', async () => {
     await explains('Issue を作成するときの、現在の値が存在しない場合のテストです。`null` を指定した属性は書き込まず、書き込みの予定が空になることを確認します。')
-    expect(validate([{ name: 'Area', value: JSON_NULL }, { name: 'labels', value: JSON_NULL }])).toStrictEqual({ ok: true, writes: [] })
+    const inputs = givenStepSync('現在の値が存在せず、null を指定する入力がある', () => [{ name: 'Area', value: JSON_NULL }, { name: 'labels', value: JSON_NULL }])
+    const validation = whenStepSync('属性の入力を検証する', () => validate(inputs))
+    thenStepSync('何も書き込まず、書き込みの予定が空になる', () => {
+      expect(validation).toStrictEqual({ ok: true, writes: [] })
+    })
   })
 
-  it('issue_edit で null を指定した場合は、現在の値を外す書き込みにする', async () => {
+  it('issue_check の update で null を指定した場合は、現在の値を外す書き込みにする', async () => {
     await explains('Issue を編集するときに、値を持つ属性へ `null` を指定した場合のテストです。ボードのフィールド・Issue field・組み込みの機能のそれぞれで、現在の値を外す書き込みになることを確認します。')
-    const current: readonly AttributeReading[] = [
+    const current = givenStepSync('値を持つボードのフィールド・Issue field・組み込みの機能がある', (): readonly AttributeReading[] => [
       { name: 'Area', source: 'project', kind: 'single_select', value: 'cli' },
       { name: 'Priority', source: 'issue_field', kind: 'single_select', value: 'High' },
       { name: 'assignees', source: 'issue', kind: 'users', value: ['alice'] },
       { name: 'labels', source: 'issue', kind: 'labels', value: ['bug'] },
       { name: 'milestone', source: 'issue', kind: 'milestone', value: 'v1' },
       { name: 'type', source: 'issue', kind: 'issue_type', value: 'Bug' },
-    ]
-    const inputs = current.map(reading => ({ name: reading.name, value: JSON_NULL }))
-    expect(writesOf(validate(inputs, { current })).map(write => [write.name, write.before, write.after, write.target])).toStrictEqual([
-      ['Area', 'cli', JSON_NULL, { source: 'project', fieldId: 'PVTSSF_area', value: JSON_NULL }],
-      ['Priority', 'High', JSON_NULL, { source: 'issue_field', fieldId: '101', value: JSON_NULL }],
-      ['assignees', ['alice'], JSON_NULL, { source: 'issue', write: { key: 'assignees', value: [] } }],
-      ['labels', ['bug'], JSON_NULL, { source: 'issue', write: { key: 'labels', value: [] } }],
-      ['milestone', 'v1', JSON_NULL, { source: 'issue', write: { key: 'milestone', value: JSON_NULL } }],
-      ['type', 'Bug', JSON_NULL, { source: 'issue', write: { key: 'type', value: JSON_NULL } }],
     ])
+    const writes = whenStepSync('すべてに null を指定して、属性の入力を検証する', () => writesOf(validate(current.map(reading => ({ name: reading.name, value: JSON_NULL })), { current })))
+    thenStepSync('現在の値を外す書き込みを返す', () => {
+      expect(writes.map(write => [write.name, write.before, write.after, write.target])).toStrictEqual([
+        ['Area', 'cli', JSON_NULL, { source: 'project', fieldId: 'PVTSSF_area', value: JSON_NULL }],
+        ['Priority', 'High', JSON_NULL, { source: 'issue_field', fieldId: '101', value: JSON_NULL }],
+        ['assignees', ['alice'], JSON_NULL, { source: 'issue', write: { key: 'assignees', value: [] } }],
+        ['labels', ['bug'], JSON_NULL, { source: 'issue', write: { key: 'labels', value: [] } }],
+        ['milestone', 'v1', JSON_NULL, { source: 'issue', write: { key: 'milestone', value: JSON_NULL } }],
+        ['type', 'Bug', JSON_NULL, { source: 'issue', write: { key: 'type', value: JSON_NULL } }],
+      ])
+    })
   })
 
-  it('issue_edit で null を指定しても、現在の値が存在しない場合は書き込まない', async () => {
+  it('issue_check の update で null を指定しても、現在の値が存在しない場合は書き込まない', async () => {
     await explains('Issue を編集するときに、現在の値が存在しない属性へ `null` を指定した場合のテストです。書き込みの予定が空になることを確認します。')
-    expect(validate([{ name: 'Area', value: JSON_NULL }], { current: [] })).toStrictEqual({ ok: true, writes: [] })
+    const inputs = givenStepSync('現在の値が存在しない属性に null を指定する入力がある', () => [{ name: 'Area', value: JSON_NULL }])
+    const validation = whenStepSync('現在の値が空のまま、属性の入力を検証する', () => validate(inputs, { current: [] }))
+    thenStepSync('書き込みの予定が空になる', () => {
+      expect(validation).toStrictEqual({ ok: true, writes: [] })
+    })
   })
 
   it('空の配列は、値を外す指定と同じように扱う', async () => {
     await explains('複数選択のフィールドへ空の配列を指定した場合のテストです。現在の値があれば `null` への書き込みを作成し、現在の値がなければ何も書き込まないことを確認します。')
-    const current: readonly AttributeReading[] = [{ name: 'Tags', source: 'project', kind: 'multi_select', value: ['a'] }]
-    expect(writesOf(validate([{ name: 'Tags', value: [] }], { current }))).toStrictEqual([
-      { name: 'Tags', source: 'project', kind: 'multi_select', before: ['a'], after: JSON_NULL, target: { source: 'project', fieldId: 'PVTMSF_tags', value: JSON_NULL } },
-    ])
-    expect(validate([{ name: 'labels', value: [] }])).toStrictEqual({ ok: true, writes: [] })
+    const current = givenStepSync('値 a を持つ複数選択のフィールドがある', (): readonly AttributeReading[] => [{ name: 'Tags', source: 'project', kind: 'multi_select', value: ['a'] }])
+    const results = whenStepSync('空の配列を指定して、現在の値がある場合と、ない場合を検証する', () => ({
+      withCurrent: writesOf(validate([{ name: 'Tags', value: [] }], { current })),
+      withoutCurrent: validate([{ name: 'labels', value: [] }]),
+    }))
+    thenStepSync('現在の値があれば null への書き込みを返し、なければ何も書き込まない', () => {
+      expect(results.withCurrent).toStrictEqual([
+        { name: 'Tags', source: 'project', kind: 'multi_select', before: ['a'], after: JSON_NULL, target: { source: 'project', fieldId: 'PVTMSF_tags', value: JSON_NULL } },
+      ])
+      expect(results.withoutCurrent).toStrictEqual({ ok: true, writes: [] })
+    })
   })
 
-  it('issue_edit で現在の値と同じ値を指定した場合は、書き込まない', async () => {
+  it('issue_check の update で現在の値と同じ値を指定した場合は、書き込まない', async () => {
     await explains('Issue を編集するときに、現在の値と同じ値を指定した場合のテストです。書き込みの予定が空になることを確認します。')
-    const current: readonly AttributeReading[] = [
+    const current = givenStepSync('値を持つテキストと数のフィールドがある', (): readonly AttributeReading[] => [
       { name: 'Note', source: 'project', kind: 'text', value: 'x' },
       { name: 'Points', source: 'project', kind: 'number', value: 3 },
-    ]
-    expect(validate([{ name: 'Note', value: 'x', source: 'project' }, { name: 'Points', value: 3 }], { current })).toStrictEqual({ ok: true, writes: [] })
+    ])
+    const validation = whenStepSync('現在の値と同じ値を指定して、属性の入力を検証する', () => validate([{ name: 'Note', value: 'x', source: 'project' }, { name: 'Points', value: 3 }], { current }))
+    thenStepSync('書き込みの予定が空になる', () => {
+      expect(validation).toStrictEqual({ ok: true, writes: [] })
+    })
   })
 
   it.for([
@@ -477,89 +483,115 @@ describe('validateAttributes', () => {
     { name: 'users', attribute: 'assignees', kind: 'users', before: ['alice', 'bob'], after: ['bob', 'alice'] },
   ] satisfies readonly { name: string, attribute: string, kind: AttributeKind, before: readonly string[], after: readonly string[] }[])('$name は集合として比較し、順序だけが違う場合は書き込まない', async ({ name, attribute, kind, before, after }) => {
     await explains(`現在の値と入力の値を比較するテストです。${name}の要素の順序だけが違う場合は、書き込みを作成しないことを確認します。`)
-    const source = attribute === 'Tags' ? 'project' : 'issue'
-    expect(validate([{ name: attribute, value: after }], { current: [{ name: attribute, source, kind, value: before }] })).toStrictEqual({ ok: true, writes: [] })
+    const reading = givenStepSync(`要素 ${before.join('・')} を持つ ${name} の現在の値がある`, (): AttributeReading => ({ name: attribute, source: attribute === 'Tags' ? 'project' : 'issue', kind, value: before }))
+    const validation = whenStepSync('順序だけを入れ替えた値を指定して、属性の入力を検証する', () => validate([{ name: attribute, value: after }], { current: [reading] }))
+    thenStepSync('書き込みを作成しない', () => {
+      expect(validation).toStrictEqual({ ok: true, writes: [] })
+    })
   })
 
   it('集合の要素が変わる場合は、変更前と変更後の値を持つ書き込みにする', async () => {
     await explains('ラベルに要素を追加する場合のテストです。変更前の値と変更後の値を持つ書き込みを作成することを確認します。')
-    const current: readonly AttributeReading[] = [{ name: 'labels', source: 'issue', kind: 'labels', value: ['bug'] }]
-    expect(writesOf(validate([{ name: 'labels', value: ['bug', 'docs'] }], { current }))).toStrictEqual([
-      { name: 'labels', source: 'issue', kind: 'labels', before: ['bug'], after: ['bug', 'docs'], target: { source: 'issue', write: { key: 'labels', value: ['bug', 'docs'] } } },
-    ])
+    const current = givenStepSync('ラベル bug を持つ現在の値がある', (): readonly AttributeReading[] => [{ name: 'labels', source: 'issue', kind: 'labels', value: ['bug'] }])
+    const writes = whenStepSync('ラベル docs を追加して、属性の入力を検証する', () => writesOf(validate([{ name: 'labels', value: ['bug', 'docs'] }], { current })))
+    thenStepSync('変更前と変更後の値を持つ書き込みを返す', () => {
+      expect(writes).toStrictEqual([
+        { name: 'labels', source: 'issue', kind: 'labels', before: ['bug'], after: ['bug', 'docs'], target: { source: 'issue', write: { key: 'labels', value: ['bug', 'docs'] } } },
+      ])
+    })
   })
 
   it('iteration を開始日で指定した場合は、一致する名前の iteration へ書き込む', async () => {
     await explains('iteration のフィールドに開始日（`2026-11-16`）を指定した場合のテストです。開始日が一致する iteration（`Sprint 2`）を探し、その ID で書き込みを作成することを確認します。')
-    expect(writesOf(validate([{ name: 'Sprint', value: '2026-11-16' }]))).toStrictEqual([
-      { name: 'Sprint', source: 'project', kind: 'iteration', before: JSON_NULL, after: 'Sprint 2', target: { source: 'project', fieldId: 'PVTIF_sprint', value: { iterationId: 'IT_2' } } },
-    ])
+    const inputs = givenStepSync('iteration のフィールドに開始日 2026-11-16 を指定する入力がある', () => [{ name: 'Sprint', value: '2026-11-16' }])
+    const writes = whenStepSync('属性の入力を検証する', () => writesOf(validate(inputs)))
+    thenStepSync('開始日が一致する Sprint 2 の ID で書き込みを返す', () => {
+      expect(writes).toStrictEqual([
+        { name: 'Sprint', source: 'project', kind: 'iteration', before: JSON_NULL, after: 'Sprint 2', target: { source: 'project', fieldId: 'PVTIF_sprint', value: { iterationId: 'IT_2' } } },
+      ])
+    })
   })
 
   it('iteration を開始日で指定しても、現在の値と同じ iteration の場合は書き込まない', async () => {
     await explains('iteration のフィールドに開始日を指定し、一致する iteration が現在の値と同じ場合のテストです。書き込みの予定が空になることを確認します。')
-    const current: readonly AttributeReading[] = [{ name: 'Sprint', source: 'project', kind: 'iteration', value: 'Sprint 2' }]
-    expect(validate([{ name: 'Sprint', value: '2026-11-16' }], { current })).toStrictEqual({ ok: true, writes: [] })
+    const current = givenStepSync('iteration が Sprint 2 の現在の値がある', (): readonly AttributeReading[] => [{ name: 'Sprint', source: 'project', kind: 'iteration', value: 'Sprint 2' }])
+    const validation = whenStepSync('Sprint 2 の開始日を指定して、属性の入力を検証する', () => validate([{ name: 'Sprint', value: '2026-11-16' }], { current }))
+    thenStepSync('書き込みの予定が空になる', () => {
+      expect(validation).toStrictEqual({ ok: true, writes: [] })
+    })
   })
 
   it('ボードのフィールドは、種類ごとの形の値と選択肢の ID で書き込む', async () => {
     await explains('ボードのフィールドへの書き込みのテストです。単一選択・複数選択・テキスト・数・日付・iteration のそれぞれで、種類に応じた形の値と選択肢の ID を持つ書き込みを作成することを確認します。')
-    const inputs: readonly AttributeInput[] = [
+    const inputs = givenStepSync('ボードの 6 種類のフィールドへの入力がある', (): readonly AttributeInput[] => [
       { name: 'Area', value: 'docs' },
       { name: 'Tags', value: ['b', 'a'] },
       { name: 'Note', value: 'memo', source: 'project' },
       { name: 'Points', value: 2.5 },
       { name: 'Due', value: '2026-12-01' },
       { name: 'Sprint', value: 'Sprint 1' },
-    ]
-    expect(writesOf(validate(inputs)).map(write => write.target)).toStrictEqual([
-      { source: 'project', fieldId: 'PVTSSF_area', value: { singleSelectOptionId: 'OPT_docs' } },
-      { source: 'project', fieldId: 'PVTMSF_tags', value: { multiSelectOptionIds: ['OPT_b', 'OPT_a'] } },
-      { source: 'project', fieldId: 'PVTF_note', value: { text: 'memo' } },
-      { source: 'project', fieldId: 'PVTF_points', value: { number: 2.5 } },
-      { source: 'project', fieldId: 'PVTF_due', value: { date: '2026-12-01' } },
-      { source: 'project', fieldId: 'PVTIF_sprint', value: { iterationId: 'IT_1' } },
     ])
+    const writes = whenStepSync('属性の入力を検証する', () => writesOf(validate(inputs)))
+    thenStepSync('種類に応じた形の値と選択肢の ID を持つ書き込みを返す', () => {
+      expect(writes.map(write => write.target)).toStrictEqual([
+        { source: 'project', fieldId: 'PVTSSF_area', value: { singleSelectOptionId: 'OPT_docs' } },
+        { source: 'project', fieldId: 'PVTMSF_tags', value: { multiSelectOptionIds: ['OPT_b', 'OPT_a'] } },
+        { source: 'project', fieldId: 'PVTF_note', value: { text: 'memo' } },
+        { source: 'project', fieldId: 'PVTF_points', value: { number: 2.5 } },
+        { source: 'project', fieldId: 'PVTF_due', value: { date: '2026-12-01' } },
+        { source: 'project', fieldId: 'PVTIF_sprint', value: { iterationId: 'IT_1' } },
+      ])
+    })
   })
 
   it('Issue field は、選択肢も名前のまま書き込む', async () => {
     await explains('Issue field への書き込みのテストです。選択肢の ID に変換せず、入力した名前や値のまま書き込みを作成することを確認します。')
-    const inputs: readonly AttributeInput[] = [
+    const inputs = givenStepSync('Issue field の 5 種類のフィールドへの入力がある', (): readonly AttributeInput[] => [
       { name: 'Priority', value: 'High' },
       { name: 'Effort', value: ['S', 'M'] },
       { name: 'Note', value: 'memo', source: 'issue_field' },
       { name: 'Start date', value: '2026-11-24' },
       { name: 'Size', value: 5 },
-    ]
-    expect(writesOf(validate(inputs)).map(write => write.target)).toStrictEqual([
-      { source: 'issue_field', fieldId: '101', value: 'High' },
-      { source: 'issue_field', fieldId: '102', value: ['S', 'M'] },
-      { source: 'issue_field', fieldId: '103', value: 'memo' },
-      { source: 'issue_field', fieldId: '104', value: '2026-11-24' },
-      { source: 'issue_field', fieldId: '105', value: 5 },
     ])
+    const writes = whenStepSync('属性の入力を検証する', () => writesOf(validate(inputs)))
+    thenStepSync('選択肢の ID に変換せず、名前や値のまま書き込みを返す', () => {
+      expect(writes.map(write => write.target)).toStrictEqual([
+        { source: 'issue_field', fieldId: '101', value: 'High' },
+        { source: 'issue_field', fieldId: '102', value: ['S', 'M'] },
+        { source: 'issue_field', fieldId: '103', value: 'memo' },
+        { source: 'issue_field', fieldId: '104', value: '2026-11-24' },
+        { source: 'issue_field', fieldId: '105', value: 5 },
+      ])
+    })
   })
 
   it('組み込みの機能は、REST の本文のキーと値で書き込み、マイルストーンは番号にする', async () => {
     await explains('担当者・マイルストーン・Issue type・ラベルへの書き込みのテストです。REST API の本文のキーと値の形で書き込みを作成し、マイルストーンは名前ではなく番号にすることを確認します。')
-    const inputs: readonly AttributeInput[] = [
+    const inputs = givenStepSync('担当者・マイルストーン・Issue type・ラベルへの入力がある', (): readonly AttributeInput[] => [
       { name: 'assignees', value: ['alice'] },
       { name: 'milestone', value: 'v1' },
       { name: 'type', value: 'Task' },
       { name: 'labels', value: ['docs'] },
-    ]
-    expect(writesOf(validate(inputs)).map(write => write.target)).toStrictEqual([
-      { source: 'issue', write: { key: 'assignees', value: ['alice'] } },
-      { source: 'issue', write: { key: 'milestone', value: 7 } },
-      { source: 'issue', write: { key: 'type', value: 'Task' } },
-      { source: 'issue', write: { key: 'labels', value: ['docs'] } },
     ])
+    const writes = whenStepSync('属性の入力を検証する', () => writesOf(validate(inputs)))
+    thenStepSync('REST の本文のキーと値の形で書き込みを返し、マイルストーンは番号にする', () => {
+      expect(writes.map(write => write.target)).toStrictEqual([
+        { source: 'issue', write: { key: 'assignees', value: ['alice'] } },
+        { source: 'issue', write: { key: 'milestone', value: 7 } },
+        { source: 'issue', write: { key: 'type', value: 'Task' } },
+        { source: 'issue', write: { key: 'labels', value: ['docs'] } },
+      ])
+    })
   })
 })
 
 describe('ATTRIBUTE_HANDLERS', () => {
   it('書き込める kind のすべてに、書き込みの処理を持つ', async () => {
     await explains('書き込みの処理の一覧（`ATTRIBUTE_HANDLERS`）のテストです。書き込める `kind` のすべてが、処理を持つことを確認します。')
-    expect(Object.keys(ATTRIBUTE_HANDLERS).toSorted(compareCodePoints)).toStrictEqual(['date', 'issue_type', 'iteration', 'labels', 'milestone', 'multi_select', 'number', 'single_select', 'text', 'users'])
+    const handlers = givenStepSync('書き込みの処理の一覧がある', () => ATTRIBUTE_HANDLERS)
+    const kinds = whenStepSync('処理を持つ kind を並べる', () => Object.keys(handlers).toSorted(compareCodePoints))
+    thenStepSync('書き込める kind のすべてが処理を持つ', () => {
+      expect(kinds).toStrictEqual(['date', 'issue_type', 'iteration', 'labels', 'milestone', 'multi_select', 'number', 'single_select', 'text', 'users'])
+    })
   })
 })

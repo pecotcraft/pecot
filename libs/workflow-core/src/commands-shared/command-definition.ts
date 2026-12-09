@@ -1,8 +1,9 @@
 // MCP のツールの定義の型と defineTool()。ツールのファイルが import する。
-// registry.ts が TOOLS を持つために各ツールのファイルを import するので、循環を避けて定義をここに分ける。全ツールの入力に repo を合成する。
+// registry.ts が TOOLS を持つために各ツールのファイルを import するので、循環を避けて定義をここに分ける。全ツールの入力に repo と directory を合成する。
 import { z } from 'zod'
 
 import { BaseError } from '../domain/errors.js'
+import { directorySchema } from './directory-option.js'
 import type { FailureKind } from './failure-kind.js'
 import { COMMAND_VERBS } from './names.js'
 
@@ -65,16 +66,19 @@ export const COMMON_OUTPUT_KEYS = ['kind', 'detail', 'log', 'warnings'] as const
 export type CommonOutputKey = typeof COMMON_OUTPUT_KEYS[number]
 
 /**
-全ツールの入力に足す repo
+全ツールの入力に足す repo と directory。自分の入力として持つツールには、その項目を足さない
 */
-const GLOBAL_SHAPE = { repo: z.string().optional().describe('Target repository, given explicitly as \'owner/repo\'') }
+const GLOBAL_SHAPE = {
+  repo: z.string().optional().describe('Target repository, given explicitly as \'owner/repo\''),
+  directory: directorySchema.optional().describe('Target Git repository (absolute or relative path). Pass the path of its clone when the session directory is not in the target repository'),
+}
 const GLOBAL_SCHEMA = z.object(GLOBAL_SHAPE)
 
 export type GlobalInput = z.output<typeof GLOBAL_SCHEMA>
 
 export interface ToolSpec<Input extends z.ZodObject, Output extends z.ZodObject> {
   /**
-  `issue_create`、`board_add`。決まりは `<対象>_<動詞>` の 2 語で、どちらも英小文字だけ（names.ts の toolNameViolations）
+  `board_check`、`issue_comment_check`。決まりは `<対象>_<動詞>` で、最後の語が動詞（names.ts の toolNameViolations）
   */
   readonly name: string
   /**
@@ -83,7 +87,7 @@ export interface ToolSpec<Input extends z.ZodObject, Output extends z.ZodObject>
   readonly title: string
   readonly description: string
   /**
-  入力。`repo` は全ツールに足す入力の予約名。hasOwnRepo が真のツールだけ、自分の `repo` として持てる
+  入力。`repo` と `directory` は全ツールに足す入力の予約名。hasOwnRepo・hasOwnDirectory が真のツールだけ、自分の入力として持てる
   */
   readonly input: Input
   /**
@@ -96,9 +100,22 @@ export interface ToolSpec<Input extends z.ZodObject, Output extends z.ZodObject>
   */
   readonly hasOwnRepo?: boolean
   /**
+  自分の `directory` を持つ印。真なら input に `directory` を書ける（検証は directorySchema）
+  */
+  readonly hasOwnDirectory?: boolean
+  /**
   真なら、共通の repo を使わない。`repo` は自分の入力の値だけになる（hasOwnRepo のツール用）
   */
   readonly ignoresGlobalRepo?: boolean
+  /**
+  偽なら、外の世界（GitHub など）に触れない印。MCP の openWorldHint: false になる。省けば印を出さない
+  */
+  readonly openWorld?: false
+  /**
+  書き込む動詞のツールだけが持つ印。MCP の destructiveHint・idempotentHint になる。
+  値は定義書の effects（kind: destructive の有無）と idempotent に合わせる
+  */
+  readonly writes?: { readonly destructive: boolean, readonly idempotent: boolean }
   /**
   実行して 0 を返す。出力は io に書く。失敗は CommandExit で止め、原因の名前を運ぶ
   */
@@ -110,6 +127,10 @@ export interface ToolSpec<Input extends z.ZodObject, Output extends z.ZodObject>
 検証を終えた入力で、本体を呼べる状態のツール
 */
 export interface PreparedCommand {
+  /**
+  入力の directory（共通か自分の入力）を検証した実体の絶対パス。無ければ undefined
+  */
+  readonly directory: string | undefined
   readonly run: (io: CommandIo) => Promise<number>
 }
 
@@ -121,7 +142,7 @@ export interface ToolDefinition {
   readonly title: string
   readonly description: string
   /**
-  共通の repo を足した入力
+  共通の repo と directory を足した入力
   */
   readonly input: z.ZodObject
   /**
@@ -133,6 +154,10 @@ export interface ToolDefinition {
   */
   readonly hasOwnRepo: boolean
   /**
+  自分の `directory` を持つか。真のとき、input の directory はツール自身の入力
+  */
+  readonly hasOwnDirectory: boolean
+  /**
   共通の repo を入力に渡さないか
   */
   readonly ignoresGlobalRepo: boolean
@@ -140,6 +165,14 @@ export interface ToolDefinition {
   動詞が読むだけの印（names.ts の readOnly）を持つか
   */
   readonly readOnly: boolean
+  /**
+  外の世界に触れないツールだけ false。ほかは undefined
+  */
+  readonly openWorld?: false
+  /**
+  書き込むツールだけが持つ。読むだけのツールは undefined
+  */
+  readonly writes?: { readonly destructive: boolean, readonly idempotent: boolean }
   /**
   検証の段。入力が不正なら ZodError を投げる。本体は呼ばない
   */
@@ -151,11 +184,19 @@ export interface ToolDefinition {
 }
 
 /**
-ツール名から定義書（interface/）の項目の ID を作る。`session_start` は PW-SESSION-START、`issue_create` は PW-ISSUE-CREATE
+ツール名から定義書（interface/）の項目の ID を作る。`session_start` は PW-SESSION-START、`issue_comment_check` は PW-ISSUE-COMMENT-CHECK
 */
 export function interfaceIdOf(name: string): string {
   return `PW-${name.toUpperCase().replaceAll('_', '-')}`
 }
+
+/**
+共通の入力のうち、ツールが自分の入力として持てるものと、その印
+*/
+const OWNABLE: readonly { readonly name: keyof typeof GLOBAL_SHAPE, readonly flag: 'hasOwnRepo' | 'hasOwnDirectory' }[] = [
+  { name: 'repo', flag: 'hasOwnRepo' },
+  { name: 'directory', flag: 'hasOwnDirectory' },
+]
 
 async function runToExitCode<Input>(run: (input: Input, io: CommandIo) => Promise<number>, input: Input, io: CommandIo): Promise<number> {
   try {
@@ -173,22 +214,30 @@ async function runToExitCode<Input>(run: (input: Input, io: CommandIo) => Promis
 */
 export function defineTool<Input extends z.ZodObject, Output extends z.ZodObject>(spec: Readonly<ToolSpec<Input, Output>>): ToolDefinition {
   if (spec.name === '') throw new TypeError('ツールの name が空です')
-  const hasOwnRepository = spec.hasOwnRepo === true
-  const hasRepositoryField = Object.hasOwn(spec.input.shape, 'repo')
-  if (hasRepositoryField && !hasOwnRepository) throw new TypeError('input の repo は全ツールに足す入力の予約名です')
-  if (hasOwnRepository && !hasRepositoryField) throw new TypeError('hasOwnRepo のツールは input に repo が要ります')
+  const owned = new Set(OWNABLE.filter(item => spec[item.flag] === true).map(item => item.name))
+  for (const { name, flag } of OWNABLE) {
+    const hasField = Object.hasOwn(spec.input.shape, name)
+    if (hasField && !owned.has(name)) throw new TypeError(`input の ${name} は全ツールに足す入力の予約名です`)
+    if (!hasField && owned.has(name)) throw new TypeError(`${flag} のツールは input に ${name} が要ります`)
+  }
   // 定義書の data の成功の側を閉じた型（additionalProperties: false）にするため
   if (!(spec.output.def.catchall instanceof z.ZodNever)) throw new TypeError('output は z.strictObject で書きます')
   // 同じ名前だと outputSchema では共通の項目が、失敗の値では output が勝ち、結果が outputSchema に合わなくなる
   const reserved = COMMON_OUTPUT_KEYS.filter(key => Object.hasOwn(spec.output.shape, key))
   if (reserved.length > 0) throw new TypeError(`output の ${reserved.join('・')} は MCP の結果の共通の項目の予約名です`)
-  const input = hasOwnRepository ? spec.input : spec.input.safeExtend(GLOBAL_SHAPE)
+  const isReadOnly = COMMAND_VERBS.some(verb => verb.name === spec.name.slice(spec.name.lastIndexOf('_') + 1) && verb.readOnly === true)
+  if (!isReadOnly && spec.writes === undefined) throw new TypeError('書き込む動詞のツールは writes が要ります')
+  if (isReadOnly && spec.writes !== undefined) throw new TypeError('読むだけの動詞のツールは writes を持てません')
+  const isShared = (name: string): boolean => OWNABLE.some(item => item.name === name && !owned.has(item.name))
+  const input = spec.input.safeExtend(Object.fromEntries(Object.entries(GLOBAL_SHAPE).filter(([name]) => isShared(name))))
   const parse = (raw: Readonly<Record<string, unknown>>): PreparedCommand => {
-    // 検証は spec.input で行う（全体の refine を保つ）。共通の repo は strictObject が拒むので外し、別に検証する
-    const parsed: z.output<Input> & GlobalInput = hasOwnRepository
-      ? spec.input.parse(raw)
-      : { ...spec.input.parse(Object.fromEntries(Object.entries(raw).filter(([name]) => name !== 'repo'))), ...GLOBAL_SCHEMA.parse(raw) }
-    return { run: async io => await runToExitCode(spec.run, parsed, io) }
+    // 検証は spec.input で行う（全体の refine を保つ）。共通の項目は strictObject が拒むので外し、別に検証する
+    const entries = Object.entries(raw)
+    const parsed: z.output<Input> & GlobalInput = {
+      ...spec.input.parse(Object.fromEntries(entries.filter(([name]) => !isShared(name)))),
+      ...GLOBAL_SCHEMA.parse(Object.fromEntries(entries.filter(([name]) => isShared(name)))),
+    }
+    return { directory: parsed.directory, run: async io => await runToExitCode(spec.run, parsed, io) }
   }
   return {
     name: spec.name,
@@ -196,9 +245,12 @@ export function defineTool<Input extends z.ZodObject, Output extends z.ZodObject
     description: spec.description,
     input,
     output: spec.output,
-    hasOwnRepo: hasOwnRepository,
+    hasOwnRepo: owned.has('repo'),
+    hasOwnDirectory: owned.has('directory'),
     ignoresGlobalRepo: spec.ignoresGlobalRepo === true,
-    readOnly: COMMAND_VERBS.some(verb => verb.name === spec.name.split('_', 2)[1] && verb.readOnly === true),
+    readOnly: isReadOnly,
+    ...spec.openWorld === false && { openWorld: false },
+    ...spec.writes !== undefined && { writes: spec.writes },
     parse,
     run: async (raw, io) => await parse(raw).run(io),
   }

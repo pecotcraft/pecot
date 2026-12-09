@@ -7,7 +7,7 @@ template: review-stopped
 
 書き方:
 - この本文は review-finish の action が埋めて PR に投稿する。エージェントも人も、手で書かない
-- 結果は `failed`・`limit`・`setup-missing` のどれかにする。レビューを終えたとき（`reviewed`）は投稿しない
+- 結果は `failed`・`limit`・`setup-missing` のどれかにする。レビューを終えたときは投稿しない
 - 止まった場所は「指摘を投稿する前」「インラインコメントを投稿した後」「分からない」のどれかにする
 - トークンの値と secret の値を書かない
 - 末尾に、同じ実行で 2 度投稿しないための目印のコメントの行が付く

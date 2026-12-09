@@ -1,6 +1,6 @@
 {
   "format": 1,
-  "plugin": "actions",
+  "plugin": "pecot-actions",
   "prefix": "PA",
   "names": {
     "separator": " ",
@@ -17,10 +17,6 @@
         {
           "word": "review",
           "meaning": "PR の自動レビューの実行"
-        },
-        {
-          "word": "auto",
-          "meaning": "Issue のラベルを契機にした自動処理の実行"
         },
         {
           "word": "tracker",
@@ -45,14 +41,6 @@
           "meaning": "終わった後の片付けをする"
         },
         {
-          "word": "gate",
-          "meaning": "動かすかどうかを決める"
-        },
-        {
-          "word": "start",
-          "meaning": "始める"
-        },
-        {
           "word": "check",
           "meaning": "確かめる"
         },
@@ -65,141 +53,6 @@
     "rest": false
   },
   "entries": [
-    {
-      "id": "PA-AUTO-FINISH",
-      "name": "auto finish",
-      "description": "Finish an automated fix run. Decide the result, post the result comment, set the waiting Status and remove the trigger label, unless this run already posted one.",
-      "surfaces": {
-        "action": {
-          "path": "actions/auto-finish"
-        }
-      },
-      "hidden": false,
-      "deprecated": false,
-      "input": {
-        "type": "object",
-        "properties": {
-          "body-file": {
-            "type": "string",
-            "description": "Path of a file with the text for result (only with result)"
-          },
-          "execution-file": {
-            "type": "string",
-            "description": "Path of the execution_file output of claude-code-action (may be empty)"
-          },
-          "issue": {
-            "type": "string",
-            "description": "Issue number in the repository of the workflow, or owner/repo/N"
-          },
-          "job-status": {
-            "type": "string",
-            "description": "Status of the job (job.status). Required without result"
-          },
-          "project": {
-            "type": "string",
-            "description": "Name of the project config under .pecot/config/projects (without .json). Without it, the config that includes the repository of the Issue; when several do, the active one among them"
-          },
-          "result": {
-            "type": "string",
-            "description": "Result to write as it is, for a step that decided it (pr-created, ci-passed, ci-fix-pushed, question, out-of-scope, failed, limit or setup-missing). Not used with job-status, execution-file, start-outcome or result-file"
-          },
-          "result-file": {
-            "type": "string",
-            "description": "Path of the result file the skill writes, with the result in the frontmatter and the text in the body. A missing file means the skill wrote no result"
-          },
-          "start-outcome": {
-            "type": "string",
-            "description": "Outcome of the auto-start step (steps.<id>.outcome). Required without result"
-          },
-          "token": {
-            "type": "string",
-            "description": "Token to write the comment, the board and the label (the App token of the workflow)"
-          }
-        },
-        "required": [
-          "issue"
-        ],
-        "additionalProperties": false
-      }
-    },
-    {
-      "id": "PA-AUTO-GATE",
-      "name": "auto gate",
-      "description": "Decide from the issues or workflow_run event whether the automated fix runs, and of what kind. Post the result comment and remove the trigger label when the Issue is out of scope or the CI fixes reached the limit.",
-      "surfaces": {
-        "action": {
-          "path": "actions/auto-gate"
-        }
-      },
-      "hidden": false,
-      "deprecated": false,
-      "input": {
-        "type": "object",
-        "properties": {
-          "max-ci-attempts": {
-            "type": "string",
-            "default": "3",
-            "description": "Maximum number of CI fixes on one branch"
-          },
-          "project": {
-            "type": "string",
-            "description": "Name of the project config under .pecot/config/projects (without .json). Without it, the config that includes the repository of the event; when several do, the active one among them"
-          },
-          "token": {
-            "type": "string",
-            "description": "Token to read the Issue and the board and to write the result comment (the App token of the workflow)"
-          }
-        },
-        "additionalProperties": false
-      },
-      "action": {
-        "outputs": {
-          "branch": "Existing branch of the Issue; empty when none",
-          "issue": "Issue (owner/repo/N); empty when the branch of the workflow run does not end with an Issue number",
-          "kind": "Kind of the run (start, resume, ci-fix or ci-passed); empty when it is not decided",
-          "number": "Issue number; 0 when unknown",
-          "proceed": "Whether the agent runs (true or false)"
-        }
-      }
-    },
-    {
-      "id": "PA-AUTO-START",
-      "name": "auto start",
-      "description": "Start an automated fix run. Put the Issue on the board or restore the Status the automation wrote, and write the context to continue to a JSON file.",
-      "surfaces": {
-        "action": {
-          "path": "actions/auto-start"
-        }
-      },
-      "hidden": false,
-      "deprecated": false,
-      "input": {
-        "type": "object",
-        "properties": {
-          "issue": {
-            "type": "string",
-            "description": "Issue number in the repository of the workflow, or owner/repo/N"
-          },
-          "project": {
-            "type": "string",
-            "description": "Name of the project config under .pecot/config/projects (without .json). Without it, the config that includes the repository of the Issue; when several do, the active one among them"
-          },
-          "token": {
-            "type": "string",
-            "description": "Token to read the Issue and to write the board (the App token of the workflow)"
-          }
-        },
-        "required": [
-          "issue"
-        ],
-        "additionalProperties": false
-      },
-      "action": {
-        "outputs": {
-          "context-file": "Path of the JSON file with the Issue, the plan, the earlier results, the answers, the branch and the PR, under RUNNER_TEMP"
-        }
-      }
-    },
     {
       "id": "PA-BOARD-SYNC",
       "name": "board sync",
@@ -245,14 +98,19 @@
       "input": {
         "type": "object",
         "properties": {
+          "attach-token": {
+            "type": "string",
+            "default": "",
+            "description": "Fine-grained personal access token with Contents and Pull requests (write) on this repository. Only pr-attach uses it, and passes it only to gh, which uploads the images and rewrites the pull request body"
+          },
           "operation": {
             "type": "string",
-            "description": "Operation to run: link-branch, stack-register, project-fields, project-view, project-link, repo-settings, workflow-doctor or release-create"
+            "description": "Operation to run: link-branch, stack-register, project-fields, project-view, project-link, repo-settings, workflow-doctor, pr-attach or markdown-render"
           },
           "params": {
             "type": "string",
             "default": "{}",
-            "description": "JSON object with the values of the operation. link-branch: issue, branch, base (default: the default branch). stack-register: pr, parent_pr. project-fields: project, changes (each one of create {name, options}, rename {name, to}, delete {name}, set-options {name, options}). project-view: project, name, column, row. project-link: project, repo (default: this repository). repo-settings and workflow-doctor: none. release-create: tag, sha, body, name (default: tag), prerelease (default: false)"
+            "description": "JSON object with the values of the operation. link-branch: issue, branch, base (default: the default branch). stack-register: pr, parent_pr. project-fields: project, changes (each one of create {name, options}, rename {name, to}, delete {name}, set-options {name, options}). project-view: project, name, column, row. project-link: project, repo (default: this repository). repo-settings and workflow-doctor: none. pr-attach: pr, branch (a pecot-attach/ branch whose top-level files are the images to attach). markdown-render: branch (a pecot-render/ branch whose top-level files are the Markdown files to render)"
           },
           "request-id": {
             "type": "string",
@@ -261,7 +119,7 @@
           },
           "token": {
             "type": "string",
-            "description": "Token for the operation. GITHUB_TOKEN for link-branch, stack-register and repo-settings; the App token for project-fields, project-view, project-link, workflow-doctor and release-create"
+            "description": "Token for the operation. GITHUB_TOKEN for link-branch, stack-register, repo-settings, pr-attach and markdown-render; the App token for project-fields, project-view, project-link and workflow-doctor. pr-attach and markdown-render read, update and delete the pecot-attach/* and pecot-render/* branches with it"
           }
         },
         "required": [
@@ -273,7 +131,7 @@
     {
       "id": "PA-RELEASE-CHECK",
       "name": "release check",
-      "description": "Check that a release can go out. Check the open code scanning and secret scanning alerts (open Dependabot alerts only warn). For a repository that is not released with Nx, also check the CHANGELOG, the tag and the commits to release.",
+      "description": "Check that a release can go out. Check the open code scanning and secret scanning alerts (open Dependabot alerts only warn).",
       "surfaces": {
         "action": {
           "path": "actions/release-check"
@@ -288,21 +146,13 @@
             "type": "string",
             "description": "File to write the output lines to as well (overwritten). The directory is created"
           },
-          "package": {
-            "type": "string",
-            "description": "Package name in a monorepo. Required for a repository with packages configured; must be empty for a repository released with Nx"
-          },
           "project": {
             "type": "string",
             "description": "Name of the project config under .pecot/config/projects (without .json). Without it, the config that includes the target repository; when several do, the active one among them"
           },
           "token": {
             "type": "string",
-            "description": "Token to read the alerts and the commits (the App token of the workflow)"
-          },
-          "version": {
-            "type": "string",
-            "description": "Release version. Detected from the CHANGELOG when empty. Must be empty for a repository released with Nx"
+            "description": "Token to read the alerts (the App token of the workflow)"
           }
         },
         "additionalProperties": false
@@ -352,7 +202,7 @@
           },
           "token": {
             "type": "string",
-            "description": "Token to read the PR and write the comment (the App token of the workflow)"
+            "description": "Token to read the PR and write the comment (the workflow token)"
           }
         },
         "required": [
@@ -406,7 +256,7 @@
     {
       "id": "PA-TRACKER-SYNC",
       "name": "tracker sync",
-      "description": "Rewrite the open Tracker's list for a source in the repository of the workflow. Dependabot PRs waiting for a human decision, or open security alerts.",
+      "description": "Rewrite the open Tracker's list for a source in the repository of the workflow. Dependabot PRs waiting for a human decision, open security alerts, or the difference between GitHub's current schema and the issue surface snapshot.",
       "surfaces": {
         "action": {
           "path": "actions/tracker-sync"
@@ -428,7 +278,11 @@
           },
           "source": {
             "type": "string",
-            "description": "What to put into the Tracker: dependabot (Dependabot PRs waiting for a human decision) or security (open security alerts)"
+            "description": "What to put into the Tracker: dependabot (Dependabot PRs waiting for a human decision), security (open security alerts) or issue-surface (items added to or removed from GitHub's current schema compared with surface-file)"
+          },
+          "surface-file": {
+            "type": "string",
+            "description": "Path of the issue surface snapshot (github-issue-surface.json) in the checked-out repository. Required when source is issue-surface"
           },
           "token": {
             "type": "string",

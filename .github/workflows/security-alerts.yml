@@ -2,7 +2,7 @@
 # App の webhook と EventBridge Scheduler（.github/board-sync/ の Lambda）が、workflow_dispatch で起動する。
 # schedule（毎時 17 分）は、AWS 側の障害に備えた最後の補助で、1 時間は保証しない。
 # GITHUB_TOKEN は secret scanning の alert と org の Projects を扱えないため、GitHub App のトークンを使う。
-# 変数 SECURITY_APP_CLIENT_ID が空の間は job を飛ばし、失敗の通知を出さない。
+# 変数 PECOT_SECURITY_ALERTS_APP_CLIENT_ID が空の間は job を飛ばし、失敗の通知を出さない。
 # 利用者に見せる文は env に置き、run のシェルは日本語を持たない形にする。
 name: security-alerts
 
@@ -20,7 +20,7 @@ concurrency:
 
 jobs:
   run:
-    if: ${{ vars.SECURITY_APP_CLIENT_ID != '' }}
+    if: ${{ vars.PECOT_SECURITY_ALERTS_APP_CLIENT_ID != '' }}
     runs-on: ubuntu-latest
     timeout-minutes: 15
     steps:
@@ -33,8 +33,8 @@ jobs:
         id: app-token
         uses: actions/create-github-app-token@f418cff399f7aef4c2f0ad47e25ca7a6abbdd6fc # v3.4.0
         with:
-          client-id: ${{ vars.SECURITY_APP_CLIENT_ID }}
-          private-key: ${{ secrets.SECURITY_APP_PRIVATE_KEY }}
+          client-id: ${{ vars.PECOT_SECURITY_ALERTS_APP_CLIENT_ID }}
+          private-key: ${{ secrets.PECOT_SECURITY_ALERTS_APP_PRIVATE_KEY }}
           permission-issues: write
           permission-organization-projects: write
           permission-security-events: read

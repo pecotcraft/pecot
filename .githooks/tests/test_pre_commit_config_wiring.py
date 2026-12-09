@@ -250,8 +250,10 @@ _IGNORED_TEXT_PATHS = [
     ".specify/templates/spec-template.md",
     ".claude/skills/speckit-plan/SKILL.md",
     ".claude/skills/speckit-notes.md",
+    ".claude/skills/yomiyasu/references/slop-catalog.md",
     ".claude/rules/aws-agent-rules.md",
     "specs/026-pre-merge-test-env/spec.md",
+    "libs/ja-writing/tests/fixtures/issue-1039-terms.json",
 ]
 _KEPT_TEXT_PATHS = [
     "README.md",

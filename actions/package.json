@@ -1,6 +1,6 @@
 {
-  "name": "@pecot/actions",
-  "version": "1.0.0",
+  "name": "@pecot/pecot-actions",
+  "version": "1.3.1",
   "private": true,
   "license": "MIT",
   "description": "利用者のリポのワークフローが uses: で呼ぶ GitHub Actions の action と、ワークフローの雛形。",
@@ -15,13 +15,15 @@
     }
   },
   "scripts": {
-    "build": "rollup --config rollup.config.mjs",
+    "build": "tsx scripts/clean-distribution.ts && rollup --config rollup.config.mjs",
     "lint": "node scripts/tsc.mjs --noEmit && eslint --max-warnings=0 . && knip",
+    "sync-template-pins": "tsx scripts/sync-template-pins.ts",
     "sync-templates": "tsx scripts/sync-plugin-templates.ts"
   },
   "dependencies": {
     "@actions/core": "^3.0.1",
     "@pecot/workflow-core": "workspace:@pecot/workflow-core-src@*",
+    "graphql": "^17.1.0",
     "yaml": "^2.9.1",
     "zod": "^4.6.7"
   },

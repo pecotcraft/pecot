@@ -4,7 +4,7 @@ import path from 'node:path'
 import { generatedFileSchema } from '../src/domain/schema.js'
 import { validateRepository } from '../src/validate-repository.js'
 import { materialize } from './helpers/repository.js'
-import { step, stepSync } from '../src/vitest/step.js'
+import { givenStep, thenStepSync, whenStep } from '../src/vitest/step.js'
 import { explains } from '../src/vitest/explains.js'
 
 const PW = 'plugins/pecot-workflow/interface'
@@ -34,18 +34,18 @@ const CASES: readonly (readonly [string, readonly string[]])[] = [
   ['pattern-mismatch', [`error: ${PW}/authored.yaml: PW-ISSUE-CREATE-01: statement does not match pattern "unwanted"`]],
   ['annotations', [`error: ${PT}/authored.yaml: PT-AWS-S3-CP: effects has kind "write" but annotations.readOnlyHint is true`]],
   ['behavior-id', [
-    `error: ${PT}/authored.yaml: common_behaviors[0].id: "PW-COMMON-01" must be "PT-COMMON-NN" (NN is 2 digits)`,
+    `error: ${PT}/authored.yaml: common_behaviors[0].id: "PW-COMMON-01" must be "PT-COMMON-NN" (NN is 2 or more digits)`,
     `error: ${PW}/authored.yaml: PW-COMMON-01: id: is also defined in ${PT}/authored.yaml`,
     `error: ${PW}/authored.yaml: PW-ISSUE-CREATE-01: id: is defined more than once`,
-    `error: ${PW}/authored.yaml: PW-ISSUE-QUICK: behaviors[0].id: "PW-ISSUE-QUICK-1" must be "PW-ISSUE-QUICK-NN" (NN is 2 digits)`,
+    `error: ${PW}/authored.yaml: PW-ISSUE-QUICK: behaviors[0].id: "PW-ISSUE-QUICK-1" must be "PW-ISSUE-QUICK-NN" (NN is 2 or more digits)`,
   ]],
   ['behavior-id-reverse', [
-    `error: ${PW}/authored.yaml: common_behaviors[0].id: "PT-COMMON-01" must be "PW-COMMON-NN" (NN is 2 digits)`,
+    `error: ${PW}/authored.yaml: common_behaviors[0].id: "PT-COMMON-01" must be "PW-COMMON-NN" (NN is 2 or more digits)`,
     `error: ${PW}/authored.yaml: PT-COMMON-01: id: is also defined in ${PT}/authored.yaml`,
   ]],
   ['format-unknown', [`error: ${PW}/authored.yaml: PW-ISSUE-CREATE: output.format: unknown value "bogus" (expected one of "text", "json", "none")`]],
   ['file-format', [`error: ${PW}/authored.yaml: format: unknown value 2 (expected 1)`]],
-  ['unknown-issue', [`error: ${PW}/generated.json: names.positions[0][0].word: unknown validation issue (invalid_format): Invalid string: must match pattern /^[a-z0-9]+$/u`]],
+  ['unknown-issue', [`error: libs/interface-spec/targets.json: pecot-workflow: root: unknown validation issue (invalid_format): Invalid string: must match pattern /^[a-z0-9][a-z0-9/-]*$/u`]],
   ['resources', []],
   ['resource-missing', [`error: ${PW}/authored.yaml: pecot-template://pr/default: resource is missing (present in generated.json)`]],
   ['resource-extra', [`error: ${PW}/authored.yaml: pecot-template://issue/old: resource is not in generated.json (remove it)`]],
@@ -69,26 +69,43 @@ async function withCommon(plugin: string, replace: (text: string) => string): Pr
   return root
 }
 
+// valid の PT-AWS-S3-LS の欄の 1 行を書き換える。書き換えた位置も返し、Then で確かめる
+async function withEntryLine(from: string, to: string): Promise<{ root: string, at: number }> {
+  const root = await materialize('valid')
+  const file = path.join(root, PT, 'authored.yaml')
+  const original = await readFile(file, 'utf8')
+  const at = original.indexOf(from, original.indexOf('  PT-AWS-S3-LS:\n'))
+  await writeFile(file, `${original.slice(0, at)}${to}${original.slice(at + from.length)}`)
+  return { root, at }
+}
+
+// pecot-workflow の authored.yaml を書き換える。書き換えの前後の文字列も返し、Then で確かめる
+async function withRewrite(fixture: string, replace: (text: string) => string): Promise<{ root: string, text: string, original: string }> {
+  const root = await materialize(fixture)
+  const file = path.join(root, PW, 'authored.yaml')
+  const original = await readFile(file, 'utf8')
+  const text = replace(original)
+  await writeFile(file, text)
+  return { root, text, original }
+}
+
 describe('validateRepository', () => {
   it.each(CASES)('見本のリポジトリ %s を検証すると、検証エラーの行を過不足なく決まった順で返す', async (name, expected) => {
     await explains(`リポジトリ全体の定義書を検証する \`validateRepository\` のテストです。見本のリポジトリ \`${name}\` を検証した場合に、期待する検証エラーの行だけを、決まった順で返すことを確認します。`)
-    await step('fixture を検証し、指摘を比べる', async () => {
-      expect(await validateRepository(await materialize(name))).toEqual(expected)
+    const root = await givenStep('見本のリポジトリがある', () => materialize(name))
+    const result = await whenStep('リポジトリを検証する', () => validateRepository(root))
+    thenStepSync('見本に応じた検証エラーの行を決まった順で返す', () => {
+      expect(result).toEqual(expected)
     })
   })
 
   it('空白だけの欄は、空の欄として検証エラーにする', async () => {
     await explains('リポジトリ全体の定義書を検証する `validateRepository` のテストです。`on_error` が空白だけの場合に、`is empty` の検証エラーが返ることを確認します。')
-    const root = await materialize('valid')
-    const file = path.join(root, PW, 'authored.yaml')
-    const original = await readFile(file, 'utf8')
-    const text = original.replace('    on_error: Issues created before the failing file remain on GitHub.\n', '    on_error: "  "\n')
-    expect(text).not.toBe(original)
-    await step('定義書を書き換える', async () => {
-      await writeFile(file, text)
-    })
-    await step('検証して結果を比べる', async () => {
-      expect(await validateRepository(root)).toEqual([
+    const { root, text, original } = await givenStep('on_error を空白だけにした定義書がある', () => withRewrite('valid', original => original.replace('    on_error: Issues created before the failing file remain on GitHub.\n', '    on_error: "  "\n')))
+    const result = await whenStep('リポジトリを検証する', () => validateRepository(root))
+    thenStepSync('on_error が空である検証エラーを返す', () => {
+      expect(text).not.toBe(original)
+      expect(result).toEqual([
         `error: ${PW}/authored.yaml: PW-ISSUE-CREATE: on_error: is empty (write "default" if nothing remains)`,
       ])
     })
@@ -96,25 +113,21 @@ describe('validateRepository', () => {
 
   it('2 回続けて検証しても、同じ行を同じ順で返す', async () => {
     await explains('リポジトリ全体の定義書を検証する `validateRepository` のテストです。同じリポジトリを 2 回検証した場合に、検証エラーの行と順序が同じであることを確認します。')
-    const root = await materialize('behavior-id')
-    await step('検証を 2 回動かして比べる', async () => {
-      expect(await validateRepository(root)).toEqual(await validateRepository(root))
+    const root = await givenStep('検証エラーのあるリポジトリがある', () => materialize('behavior-id'))
+    const [first, second] = await whenStep('リポジトリを 2 回続けて検証する', async () => [await validateRepository(root), await validateRepository(root)] as const)
+    thenStepSync('2 回とも同じ行を同じ順で返す', () => {
+      expect(first).toEqual(second)
     })
   })
 
   it('欄の欠けと statement の pattern の不一致が同時にあっても、両方を同じ実行で報告する', async () => {
     await explains('リポジトリ全体の定義書を検証する `validateRepository` のテストです。`on_error` の欠落と `statement` の `pattern` の不一致が同時にある場合、2 件の検証エラーを同じ実行で返すことを確認します。')
-    const root = await materialize('valid')
-    const file = path.join(root, PW, 'authored.yaml')
-    const original = await readFile(file, 'utf8')
-    const text = original
+    const { root } = await givenStep('on_error を消し、statement を pattern と合わない文にした定義書がある', () => withRewrite('valid', original => original
       .replace('    on_error: Issues created before the failing file remain on GitHub.\n', '')
-      .replace('もしフロントマターが不正なら、終了コード 1 で終わる', 'フロントマターが不正だと、終了コード 1 で終わる')
-    await step('定義書を書き換える', async () => {
-      await writeFile(file, text)
-    })
-    await step('検証して結果を比べる', async () => {
-      expect(await validateRepository(root)).toEqual([
+      .replace('もしフロントマターが不正なら、終了コード 1 で終わる', 'フロントマターが不正だと、終了コード 1 で終わる')))
+    const result = await whenStep('リポジトリを検証する', () => validateRepository(root))
+    thenStepSync('欄の欠けと pattern の不一致の 2 件を返す', () => {
+      expect(result).toEqual([
         `error: ${PW}/authored.yaml: PW-ISSUE-CREATE: on_error: field is missing (write "default" if nothing remains)`,
         `error: ${PW}/authored.yaml: PW-ISSUE-CREATE-01: statement does not match pattern "unwanted"`,
       ])
@@ -123,17 +136,11 @@ describe('validateRepository', () => {
 
   it('別の欄の形が不正でも、environment の検証と behavior の id の重複を検出する', async () => {
     await explains('リポジトリ全体の定義書を検証する `validateRepository` のテストです。`on_error` が存在せず、環境変数名も不正な場合でも、`environment` の検証エラーと、別の plugin と重複する behavior の `id` のエラーが返ることを確認します。')
-    const root = await materialize('behavior-id-reverse')
-    const file = path.join(root, PW, 'authored.yaml')
-    const original = await readFile(file, 'utf8')
-    const text = original
+    const { root } = await givenStep('on_error を消し、環境変数の名前を不正にした、behavior の id が重複する定義書がある', () => withRewrite('behavior-id-reverse', original => original
       .replace('    on_error: Issues created before the failing file remain on GitHub.\n', '')
-      .replace('name: PECOT_GITHUB_API_URL', 'name: bad-name')
-    await step('定義書を書き換える', async () => {
-      await writeFile(file, text)
-    })
-    const lines = await step('リポジトリを検証する', () => validateRepository(root))
-    stepSync('指摘を比べる', () => {
+      .replace('name: PECOT_GITHUB_API_URL', 'name: bad-name')))
+    const lines = await whenStep('リポジトリを検証する', () => validateRepository(root))
+    thenStepSync('欄の欠けと environment の誤りと id の重複を報告する', () => {
       expect(lines).toContain(`error: ${PW}/authored.yaml: PW-ISSUE-CREATE: on_error: field is missing (write "default" if nothing remains)`)
       expect(lines.some(line => line.includes('environment[0].name') && line.includes('"bad-name"'))).toBe(true)
       expect(lines).toContain(`error: ${PW}/authored.yaml: PT-COMMON-01: id: is also defined in ${PT}/authored.yaml`)
@@ -151,15 +158,21 @@ describe('validateRepository', () => {
 
     const EMPTY_FIELDS = '    mcp_output:\n      fields: {}\n'
 
-    // PT-AWS-S3-LS の mcp.output を差し替え、entry の mcp_output を書き換える。無い entry では diagnostics の前に足す
-    async function withMcpOutput(mcpOutput: string, entry = 'PT-AWS-S3-LS', output: object = LS_OUTPUT): Promise<string> {
+    interface McpOutputFixture {
+      readonly root: string
+      readonly entries: readonly unknown[]
+      readonly generated: { readonly entries: readonly unknown[] }
+    }
+
+    // PT-AWS-S3-LS の mcp.output を差し替え、entry の mcp_output を書き換える。無い entry では diagnostics の前に足す。
+    // 差し替えの前後の entries も返し、Then で確かめる
+    async function withMcpOutput(mcpOutput: string, entry = 'PT-AWS-S3-LS', output: object = LS_OUTPUT): Promise<McpOutputFixture> {
       const root = await materialize('valid')
       const generatedFile = path.join(root, PT, 'generated.json')
       const generated = generatedFileSchema.parse(JSON.parse(await readFile(generatedFile, 'utf8')))
       const entries = generated.entries.map(item => item.id === 'PT-AWS-S3-LS' && item.mcp?.output !== undefined
         ? { ...item, mcp: { ...item.mcp, output } }
         : item)
-      expect(entries).not.toEqual(generated.entries)
       await writeFile(generatedFile, JSON.stringify({ ...generated, entries }))
       const file = path.join(root, entry.startsWith('PW-') ? PW : PT, 'authored.yaml')
       const original = await readFile(file, 'utf8')
@@ -168,22 +181,26 @@ describe('validateRepository', () => {
       const head = original.slice(0, at)
       const kept = head.endsWith(EMPTY_FIELDS) ? head.slice(0, -EMPTY_FIELDS.length) : head
       await writeFile(file, `${kept}${mcpOutput}${original.slice(at)}`)
-      return root
+      return { root, entries, generated }
     }
 
     it('fields のキーが最上位の properties（共通の 4 項目を除く）とそろっていると、検証エラーを返さない', async () => {
       await explains('`mcp_output`（MCP ツールの出力の説明）の検証のテストです。`fields` のキーが、`mcp.output` の最上位のプロパティ（共通の 4 項目を除く）と同じ場合に、検証エラーが 0 件であることを確認します。')
-      const root = await withMcpOutput('    mcp_output:\n      fields:\n        lines: The listed keys.\n')
-      await step('検証して結果を比べる', async () => {
-        expect(await validateRepository(root)).toEqual([])
+      const { root, entries, generated } = await givenStep('fields のキーを最上位の properties にそろえた定義書がある', () => withMcpOutput('    mcp_output:\n      fields:\n        lines: The listed keys.\n'))
+      const result = await whenStep('リポジトリを検証する', () => validateRepository(root))
+      thenStepSync('検証エラーを返さない', () => {
+        expect(entries).not.toEqual(generated.entries)
+        expect(result).toEqual([])
       })
     })
 
     it('fields のキーが最上位の properties と食い違うと、不足しているキーと余分なキーを報告する', async () => {
       await explains('`mcp_output`（MCP ツールの出力の説明）の検証のテストです。`fields` のキーが `mcp.output` と食い違う場合に、不足しているキーと余分なキーを示す検証エラーが返ることを確認します。')
-      const root = await withMcpOutput('    mcp_output:\n      fields:\n        keys: The listed keys.\n        kind: The failure kind.\n')
-      await step('検証して結果を比べる', async () => {
-        expect(await validateRepository(root)).toEqual([
+      const { root, entries, generated } = await givenStep('fields のキーが最上位の properties と食い違う定義書がある', () => withMcpOutput('    mcp_output:\n      fields:\n        keys: The listed keys.\n        kind: The failure kind.\n'))
+      const result = await whenStep('リポジトリを検証する', () => validateRepository(root))
+      thenStepSync('不足しているキーと余分なキーを報告する', () => {
+        expect(entries).not.toEqual(generated.entries)
+        expect(result).toEqual([
           `error: ${PT}/authored.yaml: PT-AWS-S3-LS: mcp_output.fields: has "keys", "kind" not in mcp.output (remove it)`,
           `error: ${PT}/authored.yaml: PT-AWS-S3-LS: mcp_output.fields: is missing "lines" (present in mcp.output)`,
         ])
@@ -192,9 +209,11 @@ describe('validateRepository', () => {
 
     it('MCP の面を持たない項目に mcp_output を書くと、削除を求める検証エラーにする', async () => {
       await explains('`mcp_output`（MCP ツールの出力の説明）の検証のテストです。MCP の面を持たない項目に `mcp_output` がある場合に、削除を求める検証エラーが返ることを確認します。')
-      const root = await withMcpOutput('    mcp_output:\n      fields:\n        url: The issue URL.\n', 'PW-ISSUE-CREATE', { type: 'object', properties: COMMON, additionalProperties: false })
-      await step('検証して結果を比べる', async () => {
-        expect(await validateRepository(root)).toEqual([
+      const { root, entries, generated } = await givenStep('MCP の面を持たない項目に mcp_output を書いた定義書がある', () => withMcpOutput('    mcp_output:\n      fields:\n        url: The issue URL.\n', 'PW-ISSUE-CREATE', { type: 'object', properties: COMMON, additionalProperties: false }))
+      const result = await whenStep('リポジトリを検証する', () => validateRepository(root))
+      thenStepSync('削除を求める検証エラーを返す', () => {
+        expect(entries).not.toEqual(generated.entries)
+        expect(result).toEqual([
           `error: ${PW}/authored.yaml: PW-ISSUE-CREATE: mcp_output: is only for entries with an MCP surface (remove it)`,
         ])
       })
@@ -202,9 +221,11 @@ describe('validateRepository', () => {
 
     it('MCP の面を持つ項目が mcp_output を書いていないと、書くことを求める検証エラーにする', async () => {
       await explains('`mcp_output`（MCP ツールの出力の説明）の検証のテストです。MCP の面を持つ項目に `mcp_output` がない場合に、書くことを求める検証エラーが返ることを確認します。')
-      const root = await withMcpOutput('')
-      await step('検証して結果を比べる', async () => {
-        expect(await validateRepository(root)).toEqual([
+      const { root, entries, generated } = await givenStep('MCP の面を持つ項目に mcp_output の無い定義書がある', () => withMcpOutput(''))
+      const result = await whenStep('リポジトリを検証する', () => validateRepository(root))
+      thenStepSync('書くことを求める検証エラーを返す', () => {
+        expect(entries).not.toEqual(generated.entries)
+        expect(result).toEqual([
           `error: ${PT}/authored.yaml: PT-AWS-S3-LS: mcp_output: is missing (write each tool field in mcp.output, or an empty fields when it returns none)`,
         ])
       })
@@ -214,17 +235,39 @@ describe('validateRepository', () => {
 
     it('mcp.output の最上位が閉じていない型だと、検証エラーにする', async () => {
       await explains('`mcp_output`（MCP ツールの出力の説明）の検証のテストです。`mcp.output` の最上位に `additionalProperties: false` がない場合に、閉じた型にすることを求める検証エラーが返ることを確認します。')
-      const root = await withMcpOutput('    mcp_output:\n      fields:\n        lines: The listed keys.\n', 'PT-AWS-S3-LS', { type: 'object', properties: { lines: { type: 'array' }, ...COMMON } })
-      await step('検証して結果を比べる', async () => {
-        expect(await validateRepository(root)).toEqual([NOT_CLOSED])
+      const { root, entries, generated } = await givenStep('mcp.output の最上位が閉じていない型の定義書がある', () => withMcpOutput('    mcp_output:\n      fields:\n        lines: The listed keys.\n', 'PT-AWS-S3-LS', { type: 'object', properties: { lines: { type: 'array' }, ...COMMON } }))
+      const result = await whenStep('リポジトリを検証する', () => validateRepository(root))
+      thenStepSync('閉じた型を求める検証エラーを返す', () => {
+        expect(entries).not.toEqual(generated.entries)
+        expect(result).toEqual([NOT_CLOSED])
       })
     })
 
     it('mcp.output の anyOf の枝だけが閉じていて最上位が閉じていないと、検証エラーにする', async () => {
       await explains('`mcp_output`（MCP ツールの出力の説明）の検証のテストです。`anyOf` の枝だけに `additionalProperties: false` があり、最上位にはない場合も、閉じていない型として検証エラーが返ることを確認します。')
-      const root = await withMcpOutput(EMPTY_FIELDS, 'PT-AWS-S3-LS', { type: 'object', properties: COMMON, anyOf: [{ type: 'object', properties: { lines: { type: 'array' } }, additionalProperties: false }] })
-      await step('検証して結果を比べる', async () => {
-        expect(await validateRepository(root)).toEqual([NOT_CLOSED])
+      const { root, entries, generated } = await givenStep('mcp.output の anyOf の枝だけが閉じた型の定義書がある', () => withMcpOutput(EMPTY_FIELDS, 'PT-AWS-S3-LS', { type: 'object', properties: COMMON, anyOf: [{ type: 'object', properties: { lines: { type: 'array' } }, additionalProperties: false }] }))
+      const result = await whenStep('リポジトリを検証する', () => validateRepository(root))
+      thenStepSync('閉じた型を求める検証エラーを返す', () => {
+        expect(entries).not.toEqual(generated.entries)
+        expect(result).toEqual([NOT_CLOSED])
+      })
+    })
+  })
+
+  describe('MCP の面の決まった値', () => {
+    const FIXED_CASES: readonly (readonly [string, string, string, string])[] = [
+      ['stdin', '    stdin: none\n', '    stdin: Reads a list of keys, one per line.\n', 'must be "none" for an entry with an MCP surface (a tool reads its input only from the arguments)'],
+      ['diagnostics', '    diagnostics: default\n', '    diagnostics: Prints a warning line for each skipped key.\n', 'must be "default" for an entry with an MCP surface (write warnings in details and failure text in exit_status)'],
+      ['output.format', '    output:\n      format: none\n', '    output:\n      format: text\n      description: One line per key.\n', 'must be "none" for an entry with an MCP surface (describe the result in mcp_output)'],
+    ]
+
+    it.each(FIXED_CASES)('MCP の面を持つ項目の %s に決まった値以外を書くと、決まった値と書き先を示す検証エラーにする', async (field, from, to, reason) => {
+      await explains('MCP の面を持つ項目の `stdin`・`diagnostics`・`output.format` の検証のテストです。MCP のツールは標準入出力を使わないので、決まった値（`none`・`default`・`none`）以外を書いた場合に、その欄だけの検証エラーが返ることを確認します。')
+      const { root, at } = await givenStep('MCP の面を持つ項目の欄に、決まった値以外を書いた定義書がある', () => withEntryLine(from, to))
+      const result = await whenStep('リポジトリを検証する', () => validateRepository(root))
+      thenStepSync('その欄の決まった値と書き先を示す検証エラーを返す', () => {
+        expect(at).toBeGreaterThan(0)
+        expect(result).toEqual([`error: ${PT}/authored.yaml: PT-AWS-S3-LS: ${field}: ${reason}`])
       })
     })
   })
@@ -234,9 +277,10 @@ describe('validateRepository', () => {
 
     it('MCP の面を持つ項目がある plugin に common_mcp_output がないと、書くことを求める検証エラーにする', async () => {
       await explains('`common_mcp_output`（全ツールに共通の出力の説明）の検証のテストです。MCP の面を持つ項目がある plugin から `common_mcp_output` を削除した場合に、書くことを求める検証エラーが返ることを確認します。')
-      const root = await withCommon(PT, text => text.replace(FIELDS, ''))
-      await step('検証して結果を比べる', async () => {
-        expect(await validateRepository(root)).toEqual([
+      const root = await givenStep('MCP の面を持つ項目がある plugin から common_mcp_output を消した定義書がある', () => withCommon(PT, text => text.replace(FIELDS, '')))
+      const result = await whenStep('リポジトリを検証する', () => validateRepository(root))
+      thenStepSync('書くことを求める検証エラーを返す', () => {
+        expect(result).toEqual([
           `error: ${PT}/authored.yaml: common_mcp_output: is missing (write kind, detail, log and warnings in fields)`,
         ])
       })
@@ -244,9 +288,10 @@ describe('validateRepository', () => {
 
     it('common_mcp_output が共通の 4 項目と食い違うと、不足しているキーと余分なキーを報告する', async () => {
       await explains('`common_mcp_output`（全ツールに共通の出力の説明）の検証のテストです。`fields` に共通の 4 項目にないキーがあり、`log` が不足している場合に、それぞれの検証エラーが返ることを確認します。')
-      const root = await withCommon(PT, text => text.replace('    log: The raw output of the aws command.\n', '    lines: The listed keys.\n'))
-      await step('検証して結果を比べる', async () => {
-        expect(await validateRepository(root)).toEqual([
+      const root = await givenStep('common_mcp_output が共通の 4 項目と食い違う定義書がある', () => withCommon(PT, text => text.replace('    log: The raw output of the aws command.\n', '    lines: The listed keys.\n')))
+      const result = await whenStep('リポジトリを検証する', () => validateRepository(root))
+      thenStepSync('不足しているキーと余分なキーを報告する', () => {
+        expect(result).toEqual([
           `error: ${PT}/authored.yaml: common_mcp_output.fields: has "lines" that is not a common field (remove it)`,
           `error: ${PT}/authored.yaml: common_mcp_output.fields: is missing "log"`,
         ])
@@ -255,9 +300,10 @@ describe('validateRepository', () => {
 
     it('common_mcp_output の説明の言語が prose と違うと、検証エラーにする', async () => {
       await explains('`common_mcp_output`（全ツールに共通の出力の説明）の検証のテストです。`prose` が英語の定義書で、説明が日本語の場合に、英語で書くことを求める検証エラーが返ることを確認します。')
-      const root = await withCommon(PT, text => text.replace('The failure kind.', '失敗の種別です。'))
-      await step('検証して結果を比べる', async () => {
-        expect(await validateRepository(root)).toEqual([
+      const root = await givenStep('common_mcp_output の説明を日本語にした英語の定義書がある', () => withCommon(PT, text => text.replace('The failure kind.', '失敗の種別です。')))
+      const result = await whenStep('リポジトリを検証する', () => validateRepository(root))
+      thenStepSync('英語で書くことを求める検証エラーを返す', () => {
+        expect(result).toEqual([
           `error: ${PT}/authored.yaml: common_mcp_output.fields.kind: contains Japanese text (write English)`,
         ])
       })
@@ -265,9 +311,10 @@ describe('validateRepository', () => {
 
     it('MCP の面を持つ項目がない plugin に common_mcp_output を書くと、削除を求める検証エラーにする', async () => {
       await explains('`common_mcp_output`（全ツールに共通の出力の説明）の検証のテストです。MCP の面を持つ項目がない plugin に `common_mcp_output` がある場合に、削除を求める検証エラーが返ることを確認します。')
-      const root = await withCommon(PW, text => `${text}${FIELDS}`)
-      await step('検証して結果を比べる', async () => {
-        expect(await validateRepository(root)).toEqual([
+      const root = await givenStep('MCP の面を持つ項目がない plugin に common_mcp_output を書いた定義書がある', () => withCommon(PW, text => `${text}${FIELDS}`))
+      const result = await whenStep('リポジトリを検証する', () => validateRepository(root))
+      thenStepSync('削除を求める検証エラーを返す', () => {
+        expect(result).toEqual([
           `error: ${PW}/authored.yaml: common_mcp_output: is only for plugins with an MCP surface (remove it)`,
         ])
       })
@@ -276,16 +323,11 @@ describe('validateRepository', () => {
 
   it('resource の summary の言語が prose と違うと、検証エラーにする', async () => {
     await explains('リポジトリ全体の定義書を検証する `validateRepository` のテストです。`prose` が英語の定義書で、resource の `summary` が日本語の場合に、英語で書くことを求める検証エラーが返ることを確認します。')
-    const root = await materialize('resources')
-    const file = path.join(root, PW, 'authored.yaml')
-    const original = await readFile(file, 'utf8')
-    const text = original.replace('summary: The body of a task issue.', 'summary: タスクの Issue の本文です。')
-    expect(text).not.toBe(original)
-    await step('定義書を書き換える', async () => {
-      await writeFile(file, text)
-    })
-    await step('検証して結果を比べる', async () => {
-      expect(await validateRepository(root)).toEqual([
+    const { root, text, original } = await givenStep('resource の summary を日本語にした英語の定義書がある', () => withRewrite('resources', original => original.replace('summary: The body of a task issue.', 'summary: タスクの Issue の本文です。')))
+    const result = await whenStep('リポジトリを検証する', () => validateRepository(root))
+    thenStepSync('英語で書くことを求める検証エラーを返す', () => {
+      expect(text).not.toBe(original)
+      expect(result).toEqual([
         `error: ${PW}/authored.yaml: pecot-template://issue/task: summary: contains Japanese text (write English)`,
       ])
     })
@@ -293,8 +335,10 @@ describe('validateRepository', () => {
 
   it('targets.json が存在しないと、ファイルがないことを報告する', async () => {
     await explains('リポジトリ全体の定義書を検証する `validateRepository` のテストです。`libs/interface-spec/targets.json` が存在しないリポジトリを検証した場合に、`file is missing` の検証エラーを 1 行返すことを確認します。')
-    await step('検証して結果を比べる', async () => {
-      expect(await validateRepository(await materialize('empty'))).toEqual(['error: libs/interface-spec/targets.json: file is missing'])
+    const root = await givenStep('targets.json の無いリポジトリがある', () => materialize('empty'))
+    const result = await whenStep('リポジトリを検証する', () => validateRepository(root))
+    thenStepSync('ファイルが無いことを 1 行で報告する', () => {
+      expect(result).toEqual(['error: libs/interface-spec/targets.json: file is missing'])
     })
   })
 })

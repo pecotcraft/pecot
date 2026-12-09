@@ -1,7 +1,7 @@
 /* eslint-disable security/detect-non-literal-fs-filename -- 触るのは一時 root 配下のみ */
 /* eslint-disable @typescript-eslint/prefer-readonly-parameter-types -- SDK の Client と stream は mutable */
 // シナリオ 1 件を流して、golden と同じ形の結果を作る。parity.test.ts が使う。
-// 流れ: 一時 root と偽サーバを用意し、MCP のサーバを子プロセスで起動してツールを 1 回呼び、.pecot/ とデータ置き場を回収し、正規化する。
+// 流れ: 一時 root を用意し、MCP のサーバを子プロセスで起動してツールを 1 回呼び、.pecot/ とデータ置き場を回収し、正規化する。
 import { lstatSync, readdirSync, readFileSync, readlinkSync } from 'node:fs'
 import path from 'node:path'
 
@@ -9,9 +9,9 @@ import type { Client } from '@modelcontextprotocol/client'
 import { SdkError, SdkErrorCode } from '@modelcontextprotocol/client'
 import { StdioClientTransport } from '@modelcontextprotocol/client/stdio'
 
-import { startFakeGithub } from '../../../../../libs/workflow-core/tests/_helpers/fake-github/server.js'
 import { AttachingClient } from '../_helpers/attaching-client.js'
 import { outputSchemaIssues, toolOutcomeOf } from '../_helpers/mcp-client.js'
+import { step } from '../_helpers/step.js'
 import { compareStrings } from './baseline.js'
 import type { Golden, Scenario, Substitution } from './scenario.js'
 import { normalizeDeep, normalizeText } from './scenario.js'
@@ -35,14 +35,6 @@ export interface Outcome {
   */
   readonly spawnError: string | undefined
   readonly timedOut: boolean
-  /**
-  偽サーバが見つけた誤り
-  */
-  readonly problems: readonly string[]
-  /**
-  使われなかった応答
-  */
-  readonly unused: readonly string[]
 }
 
 export const CHILD_TIMEOUT_MS = 25_000
@@ -79,36 +71,13 @@ function collect(baseDirectory: string, relative: string, prefix: string, files:
   }
 }
 
-// 一時 root 直下のサブワークツリー（wt*/<repo>/）の中身。.git は除く。キーは作業リポからの相対にする
-function collectWorktrees(root: string, repositoryDirectory: string, files: Map<string, unknown>): void {
-  const repositoryName = path.basename(repositoryDirectory)
-  for (const name of readdirSync(root).toSorted(compareStrings)) {
-    if (!name.startsWith('wt')) continue
-    const worktreeDirectory = path.join(root, name, repositoryName)
-    const prefix = `${path.relative(repositoryDirectory, worktreeDirectory)}/`
-    let entries: string[]
-    try {
-      entries = readdirSync(worktreeDirectory).toSorted(compareStrings)
-    }
-    catch (error) {
-      // ツールがワークツリーを消した後は、無いものとして次へ進む
-      if (isNotFound(error)) continue
-      throw error
-    }
-    for (const entry of entries) {
-      if (entry !== '.git') collect(worktreeDirectory, entry, prefix, files)
-    }
-  }
-}
-
 function recordOf(value: unknown): Record<string, unknown> {
   return typeof value === 'object' && value !== null ? { ...value } : {}
 }
 
-export function collectFiles(root: string, repositoryDirectory: string, dataDirectory: string, substitutions: readonly Substitution[]): Record<string, unknown> {
+export function collectFiles(repositoryDirectory: string, dataDirectory: string, substitutions: readonly Substitution[]): Record<string, unknown> {
   const files = new Map<string, unknown>()
   collect(repositoryDirectory, '.pecot', '', files)
-  collectWorktrees(root, repositoryDirectory, files)
   for (const name of readdirSync(dataDirectory).toSorted(compareStrings)) {
     if (!DATA_EXCLUDED.has(name)) collect(dataDirectory, name, 'data/', files)
   }
@@ -173,20 +142,13 @@ async function callOnce(launcher: Launcher, scenario: Scenario, cwd: string, env
 
 export async function runScenario(scenario: Scenario, launcher: Launcher): Promise<Outcome> {
   const sandbox = createSandbox(scenario)
-  let server: Awaited<ReturnType<typeof startFakeGithub>> | undefined
   try {
-    server = await startFakeGithub(scenario.github)
-    const environment = {
-      ...baseEnvironment(sandbox),
-      PECOT_GITHUB_API_URL: server.url,
-      ...scenario.setup.env,
-    }
+    const environment = { ...baseEnvironment(sandbox), ...scenario.setup.env }
     const cwd = path.resolve(sandbox.repositoryDirectory, scenario.setup.cwd)
-    const call = await callOnce(launcher, scenario, cwd, environment)
+    const call = await step(`組み立てたサーバで ${scenario.tool} を呼ぶ`, async () => await callOnce(launcher, scenario, cwd, environment))
     const substitutions: readonly Substitution[] = [
       { from: sandbox.root, to: '{{TMP}}' },
       { from: pluginRoot, to: '{{PLUGIN_ROOT}}' },
-      { from: server.url, to: '{{GITHUB_API}}' },
     ]
     const normalized = (value: unknown): unknown => normalizeDeep(value, substitutions)
     const golden: Golden | undefined = call.kind === 'failed'
@@ -196,23 +158,15 @@ export async function runScenario(scenario: Scenario, launcher: Launcher): Promi
           ...call.called.text !== undefined && { text: normalizeText(call.called.text, substitutions) },
           structuredContent: recordOf(normalized(call.called.structuredContent)),
           stderr: normalizeText(call.stderr, substitutions),
-          requests: server.requests().map(request => normalized(request)),
-          files: collectFiles(sandbox.root, sandbox.repositoryDirectory, sandbox.dataDirectory, substitutions),
+          files: collectFiles(sandbox.repositoryDirectory, sandbox.dataDirectory, substitutions),
         }
     return {
       golden,
       spawnError: call.kind === 'failed' ? call.reason : undefined,
       timedOut: call.kind === 'failed' && call.timedOut,
-      problems: server.problems(),
-      unused: server.unused(),
     }
   }
   finally {
-    try {
-      await server?.close()
-    }
-    finally {
-      destroySandbox(sandbox)
-    }
+    destroySandbox(sandbox)
   }
 }

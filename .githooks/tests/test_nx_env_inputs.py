@@ -1,46 +1,6 @@
-"""結果を左右する環境変数の宣言を確かめる静的テスト（#1225 / FR-008）。
+"""結果を左右する環境変数が、nx.json の env 系 namedInput・プラグインの env・_EXEMPT のどれかに載っていることを確かめる静的テスト。
 
-nx の task cache は、宣言した入力が変わらない限りレーンを再実行しない。
-レーンが読む環境変数のうち、結果を左右するものが nx.json の env 系 namedInput に無いと、
-値が変わっても前回の成功が再利用され、退行が検出されない。
-そこで、レーンが読むコードと設定から「自分では代入しない大文字の変数」を抜き出す。
-抜き出した変数が、次のどれかに載っていることを要求する。
-
-  - nx.json の namedInputs.env。全レーン共通で、node 自身が読む変数など、どのレーンにも関わるものを置く。
-  - そのプラグインの env。pecotPluginEnv / pecotvPluginEnv のどちらかで、
-    変数を読むファイルのあるプラグインのレーンだけが、値の変化で再実行される。
-  - 本ファイルの _EXEMPT。宣言しない理由を添える。
-
-外から読む変数の数え方は次のとおり。
-  - シェルは行の順に見る。その行より前の行で代入や束縛をしていない変数の読み取りを数える。
-    `X="${X:-1}"` のような既定値つきの展開は、同じ行の代入より先に外の値を読むので数える。
-    ファイルの後ろで代入していても、それより前の読み取りは外の値を読む。
-  - `interface-env:` のコメントの名前は、代入や stub に関わらず数える。`none` は数えない。
-    interface-spec と違い、直前の行に限らずファイル全体を数え、行頭のコメント（.py は `#`、JS 系は `//` か `/*`）に限る。
-    行頭に限るのは、文字列の中の目印を拾わないため。
-  - JS は、`process.env.X || 既定値` の形か、null 合体演算子で既定値を付けた形の読み取りを、
-    ファイル内の代入に関わらず数える。
-    それ以外は、ファイル内で代入や stub をしている変数を数えない。
-
-走査の対象は、レーンが実行するコード全体に絞らず、広げてある。
-run-tests.sh / install.sh が外から読む変数は少ない。
-結果を左右する変数（PLAYWRIGHT_BROWSERS_PATH、PECOTV_SINGLE_PASS 等）は、テストコードと設定の側にある。
-シェルは scripts/ci/*.sh・bin/*・setup.sh に加え、レーンが直接実行する tests 配下の *.sh と *.bats を走査する。
-*.bats では、bats が設定する BATS_ で始まる変数を数えない。
-tests 配下の例は plugins/pecot-visual/cli/tests/bootstrap/run.sh になる。
-hooks 配下の *.sh（hooks/**/*.sh と hooks/tests/*.test.sh）は走査しない。
-hook スクリプトは、dispatcher や別のスクリプトが設定して渡す変数を大量に読む。
-HOOK_COMMAND、REPO_DIR、FILE_PATH 等がその例で、環境変数と見分けがつかない。
-手元で確認すると、hooks 配下のシェルから外の値として拾う 23 変数のうち、半数ほどがこの内部変数だった。
-これを数えると、宣言と _EXEMPT の信頼を損なう。
-hooks が外から読む変数は、プラグインの env に手で載せる。
-PECOT_HOOKS_CONFIG_PATH、PECOTV_HOOKS_CONFIG_PATH、CLAUDE_CONFIG_DIR 等がその例になる。
-載せた名前が実在するかは、test_plugin_env_is_mentioned_in_that_plugin が見る。
-
-対象を変えたときにこのテストが起動するよう、.pre-commit-config.yaml の nx-env-inputs に同じ範囲を載せている。
-この範囲は test_pre_commit_config_wiring.py が固定する。
-このテストは約 0.3 秒で終わる。
-githooks のレーンの入力には plugins と libs の全体を入れず、この確認を nx-env-inputs の hook が受け持つ。
+載っていないと、値が変わっても nx の task cache が前回の成功を再利用し、退行を見逃す。
 """
 
 from __future__ import annotations
@@ -56,10 +16,8 @@ import pytest
 # parents[0]=tests, [1]=.githooks, [2]=リポルート。
 _REPO_ROOT = Path(__file__).resolve().parents[2]
 
-# 宣言しない変数と、その理由を置く。
-# 対象は、値が結果を左右しない変数、レーンの外で決まる変数、レーン自身が必ず上書きする変数に限る。
-# 足すときは理由を 1 行で書く。
-# 読まれなくなった変数は test_exempt_entries_are_still_read が落とす。そのときは行ごと消す。
+# 宣言しない変数と理由。値が結果を左右しない変数・レーンの外で決まる変数・レーンが必ず上書きする変数に限る。
+# 読まれなくなった変数は test_exempt_entries_are_still_read が落とす。
 _EXEMPT: dict[str, str] = {
     "PATH": (
         "実行ファイルの版は runtime 入力（node / uv / aws の --version）で見る。値そのものは"
@@ -71,6 +29,7 @@ _EXEMPT: dict[str, str] = {
         "ミラーの bootstrap は渡さず、build.mjs が text-rules も build する"
     ),
     "PECOT_TOOLS_SKIP_INSTALL": "test target の command が 1 を渡す。PECOTV_SKIP_INSTALL と同じ",
+    "PECOT_RENDER_CSS_URL": "fetch-render.cjs のテストが、子のプロセスに手元のサーバの URL を必ず渡す。外の値は読まれない",
     "NX_TASK_TARGET_PROJECT": "nx が task ごとに渡す project の名前。キャッシュの鍵のレーンで値が決まる",
     "NX_TASK_TARGET_TARGET": "NX_TASK_TARGET_PROJECT と同じく、nx が task ごとに渡す target の名前",
     "PECOT_WORKFLOW_SKIP_INSTALL": (
@@ -92,16 +51,17 @@ _EXEMPT: dict[str, str] = {
     "PECOT_RELEASE_TEST_NPM_CACHE": (
         "test-release の command が必ず絶対パスで渡し、レーンの外からは値が変わらない"
     ),
+    "CLAUDE_CODE_PLUGIN_DIRS": (
+        "run-claude.test.ts が vi.stubEnv で上書きし、偽の claude が子の env に残っていないことを読む。外の値は読まれない"
+    ),
     "NPM_STUB_LOG": "テストが export し、heredoc で書く npm スタブが実行時に読む。外の値は読まれない",
+    "FAKE_PNPM_CALLS": "dev-install-lib.bats が export し、heredoc で書く偽の pnpm が実行時に読む。外の値は読まれない",
+    "FAKE_PNPM_CWD": "FAKE_PNPM_CALLS と同じ",
+    "FAKE_PNPM_RC": "dev-install-lib.bats が失敗の @test でだけ export する偽の pnpm の終了コード。外の値は読まれない",
     "GH_STUB_DIR": "release テストが export し、heredoc で書く gh スタブが実行時に読む。外の値は読まれない",
     "GH_STUB_LOG": "release テストが export し、gh スタブが呼び出しを記録する先。外の値は読まれない",
     "GH_STUB_NO_RELEASE": "release テストが env に渡す gh スタブの失敗注入。外の値は読まれない",
     "GH_VIEW_RC": "release テストが env に渡す gh スタブの終了コード。外の値は読まれない",
-    "REMOTE_CONTAINERS": "ensureDevcontainerEnvironment だけが読み、そのテストが毎回外す。外の値は結果を左右しない",
-    "CODESPACES": "ensureDevcontainerEnvironment だけが読み、そのテストが毎回外す。外の値は結果を左右しない",
-    "DEVCONTAINER": "ensureDevcontainerEnvironment だけが読み、そのテストが毎回外す。外の値は結果を左右しない",
-    "PECOTV_PLUGIN_ROOT": "source した check-pm-guard.sh が設定するシェル変数。環境変数ではない",
-    "REPO_ROOT": "source した check-pm-guard.sh が設定するシェル変数。環境変数ではない",
     # --- #1230 プラグインのデータ置き場 ---
     "GITHUB_RUN_ID": (
         "review-finish の action が目印に入れる。vitest の useIsolatedEnvironment が外し、review-finish のテストが自分で渡す"
@@ -109,12 +69,9 @@ _EXEMPT: dict[str, str] = {
     "GITHUB_RUN_ATTEMPT": "GITHUB_RUN_ID と同じ",
     "GITHUB_ACTOR": "GITHUB_RUN_ID と同じ",
     "PECOT_REVIEW_TRIGGER_PHRASE": "GITHUB_RUN_ID と同じ",
-    "PECOT_AUTO_LABEL": "auto の action が読む。GITHUB_RUN_ID と同じく、useIsolatedEnvironment が外し、テストが自分で渡す",
-    "GITHUB_REPOSITORY": "PECOT_AUTO_LABEL と同じ",
-    "GITHUB_SERVER_URL": "PECOT_AUTO_LABEL と同じ",
-    "GITHUB_EVENT_NAME": "auto-gate の action が読む。GITHUB_RUN_ID と同じく、useIsolatedEnvironment が外し、テストが自分で渡す",
-    "GITHUB_EVENT_PATH": "GITHUB_EVENT_NAME と同じ",
-    "RUNNER_TEMP": "auto-start の action が読む。GITHUB_RUN_ID と同じく、useIsolatedEnvironment が外し、テストが自分で渡す",
+    "GITHUB_REPOSITORY": "GITHUB_RUN_ID と同じ",
+    "GITHUB_SERVER_URL": "GITHUB_RUN_ID と同じ",
+    "RUNNER_TEMP": "github-ops の action の pr-attach が読む。GITHUB_RUN_ID と同じく、useIsolatedEnvironment が外し、テストが自分で渡す",
     "GITHUB_WORKSPACE": "github-ops の action の workflow-doctor が読む。RUNNER_TEMP と同じく、useIsolatedEnvironment が外し、テストが自分で渡す",
     "PECOT_GITHUB_API_URL": (
         "cli/tests/conftest.py が unset して固定する。前後比較のテストは、子プロセスの env に偽サーバの URL を"
@@ -364,12 +321,12 @@ _BUNDLED_LIBS = {"libs/workflow-core": "pecot-workflow"}
 
 
 def _plugin_of(rel: str) -> str:
-    """ファイルの持ち主。プラグインはディレクトリ名、ライブラリは `libs/<name>`、actions/ は `actions`。同梱するライブラリはプラグイン。"""
+    """ファイルの持ち主。プラグインはディレクトリ名、ライブラリは `libs/<name>`、actions/ は `pecot-actions`。同梱するライブラリはプラグイン。"""
     parts = rel.split("/")
     if parts[0] == "plugins":
         return parts[1]
     if parts[0] == "actions":
-        return "actions"
+        return "pecot-actions"
     lib = "/".join(parts[:2])
     return _BUNDLED_LIBS.get(lib, lib)
 
@@ -421,12 +378,13 @@ def test_every_env_read_is_declared_or_exempt(repo_reads: dict[str, set[str]]) -
 
 @allure.title("共通の env には、すべてのプラグインが読む変数だけを置く")
 def test_common_env_is_only_what_every_plugin_reads(repo_reads: dict[str, set[str]]) -> None:
-    """`nx.json` の共通の `env` のテストです。読み取りが見える変数について、一部のプラグインしか読まないものが含まれていないことを確認します。"""
+    """`nx.json` の共通の `env` のテストです。読み取りが見える変数について、一部のプラグインしか読まないものが含まれていないことを確認します。プラグインの env を持たない project（pecot-tools・ライブラリ）が読む変数は、共通の env にしか置けないので対象から外します。"""
     with allure.step("共通の env の変数ごとに、読むプラグインを集める"):
         narrow = {
             name: sorted({_plugin_of(f) for f in repo_reads[name]} & set(_PLUGIN_ENV_INPUT))
             for name in sorted(_declared_env())
             if name in repo_reads
+            and {_plugin_of(f) for f in repo_reads[name]} <= set(_PLUGIN_ENV_INPUT)
             and len({_plugin_of(f) for f in repo_reads[name]} & set(_PLUGIN_ENV_INPUT))
             < len(_PLUGIN_ENV_INPUT)
         }

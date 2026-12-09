@@ -8,82 +8,53 @@
 
 | ツール | 説明 |
 | --- | --- |
-| `board_add` | Add an Issue to the project board with a GraphQL mutation (for an Issue created outside pecot) |
-| `board_move` | Update the status of an Issue on the project board by Issue number (pecot commands normally set the status themselves) |
-| `board_show` | Show the dashboard of the project board |
+| `board_check` | Check the arguments for projects_write (method update_project_item) against the pecot rules before writing: the field and option are on the board, and Ready or Blocked matches the judgment of the prerequisites. Reads and writes nothing on GitHub; pass the results of the official reads in reads. |
+| `board_show` | Show the open items of the project board by column, the readiness of the Ready and Blocked Issues whose prerequisites were read, and the Issues per pecot-lane value. Reads and writes nothing on GitHub; pass the results of the official reads in reads. |
 
 ## branch
 
 | ツール | 説明 |
 | --- | --- |
-| `branch_delete` | Delete a remote branch (a protected branch is never deleted) |
+| `branch_check` | Check the params for the link-branch operation of pecot-github-ops against the pecot rules before creating the branch: the Issue is open and its prerequisites allow starting, the base is the stack branch or the develop branch, the branch name ends with the Issue number, and the directory (the session directory when omitted) is in the repository of the Issue. Reads and writes nothing on GitHub; pass the results of the official reads in reads. |
 
 ## issue
 
 | ツール | 説明 |
 | --- | --- |
-| `issue_attributes` | List the attributes an Issue of the repository can have: fields of the configured board, Issue fields, and built-in ones |
-| `issue_block` | Add a blocked-by (prerequisite) to an Issue, or change the wait kind and reason of an existing one |
-| `issue_check` | Check Markdown files for issue_create and show their order numbers, prerequisites and how to proceed, without creating anything |
-| `issue_comment` | Post a comment on an Issue |
-| `issue_create` | Create Issues from Markdown files with frontmatter |
-| `issue_edit` | Write, change or remove the values of the attributes of an Issue by name (the attributes that issue_attributes lists) |
-| `issue_reopen` | Reopen a closed Issue (also sets the status on the board) |
-| `issue_show` | Fetch Issue details efficiently (GraphQL, only the needed fields) |
-| `issue_unblock` | Remove a blocked-by (prerequisite) from an Issue |
+| `issue_check` | Check the arguments for issue_write (and the board fields and blocked-by written after it) against the pecot rules before writing: the template of the body, the title prefix and order, the type, the Issue and board fields, the column to place the Issue in, and the prerequisites. A batch create gives the order numbers and how each Issue proceeds. Reads and writes nothing on GitHub; pass the results of the official reads in reads. |
+| `issue_comment_check` | Check the arguments for add_issue_comment or update_issue_comment against the pecot rules before writing: the bundled comment template the body follows, and with update, that the comment belongs to the Issue. Reads and writes nothing on GitHub; pass the results of the official reads in reads. |
+| `issue_dependency_check` | Check the arguments for issue_dependency_write against the pecot rules before writing: the direction, wait kind and reason, a self reference or cycle, whether the blocked-by is already there, and the column the waiting Issue should move to after the change. Reads and writes nothing on GitHub; pass the results of the official reads in reads. |
 
 ## pr
 
 | ツール | 説明 |
 | --- | --- |
-| `pr_check` | Show all the information to check before creating a PR |
-| `pr_create` | Create a PR (pull request) |
-| `pr_merge` | Merge a PR with the asynchronous merge API (a PR in a stack must be the bottom one) |
-| `pr_restack` | Restack the current branch onto the new position of its base branch |
-| `pr_show` | Get PR details efficiently (GraphQL, only the needed fields) |
+| `pr_check` | Check the arguments for create_pull_request, update_pull_request or merge_pull_request against the pecot rules before writing: the bundled PR template the body follows, the Issue the body closes, the base branch of a stacked branch, the head branch ends with the Issue number (create), unpushed or uncommitted work (create), and with merge, the state, head, stack position and merge method of the PR. Reads and writes nothing on GitHub; pass the results of the official reads in reads. |
+| `pr_restack` | Restack the current branch onto the new position of its base branch. Reads nothing on GitHub; pass the results of the official reads in reads |
 
 ## project
 
 | ツール | 説明 |
 | --- | --- |
-| `project_activate` | Activate an initialized project |
-| `project_create` | Create a new project with the pecot-workflow fields, and the pecot-lane field and the Lanes view from lanes (to add the fields to an existing project, use project_init) |
-| `project_get` | Show the value of a key of the project config (aggregation_repo: the Epic aggregation repository) |
-| `project_init` | Add the pecot-status field to an existing project, rename the old suffixed workflow field to pecot-status, add the Blocked and Needs Attention options to the fields that already exist, and add the lanes to the pecot-lane field with a Lanes view. The fields pecot does not use (pecot-priority, pecot-size, and the old suffixed workflow field when pecot-status also exists) are listed in migration.pending_delete, and deleted only with confirm_delete |
-| `project_link` | Add or update a repository in the project config |
+| `project_activate` | Write the project config of an initialized board from the official GitHub MCP reads in reads, and make it the active project. The registered repositories are kept from the existing config |
+| `project_check` | Check the arguments for projects_write create_project (the title is free for the owner), or the changes for the project-fields operation of github-ops against the pecot field rules: after the changes, the board has pecot-status, the Needs Attention option of Status and the pecot-lane values. Reads and writes nothing on GitHub; pass the results of the official reads in reads. |
+| `project_get` | Show the value of a key of the project config (aggregation_repo: the Epic aggregation repository), or without key, the overview of the active project and its registered repositories with their branches |
+| `project_link` | Add or update a repository in the project config. It does not link the repository to the board on GitHub; do that with the project-link operation of github-ops |
 | `project_list` | List available projects |
-| `project_search` | Search projects through the GitHub API, and show which are initialized and which is active |
 | `project_set` | Set a key of the project config (aggregation_repo: the Epic aggregation repository) |
 | `project_unset` | Clear a key of the project config; without aggregation_repo, creating an Epic needs the target repository given explicitly |
-
-## release
-
-| ツール | 説明 |
-| --- | --- |
-| `release_check` | Run the pre-release checks; for an nx repository only the alerts are checked |
-| `release_create` | Create a GitHub release and its tag (the release notes come from the CHANGELOG) |
-| `release_merge` | Merge a release PR with a regular merge |
 
 ## session
 
 | ツール | 説明 |
 | --- | --- |
-| `session_finish` | Clean up after a merged PR (close related Issues, delete branches, local cleanup) |
-| `session_show` | Show the branch, repository and work Issue of the session |
-| `session_start` | Create a branch linked to an Issue (shown in the Development section of the Issue) |
+| `session_finish` | Clean up the local side after a merged PR: check out the develop branch (or worktree-\<name> in a Claude Code worktree), pull it, delete the local head branch and remove the work records. Also returns the readiness changes of the Issues waiting for the closed Issues and the stacked Issues to restack. It closes no Issue and moves no card; pecot-board-sync does it on the merge. Reads nothing on GitHub; pass the results of the official reads in reads. |
+| `session_show` | Show the branch, repository, work Issue, stack record, the base branch to compare against and the worktree of the session. Reads nothing on GitHub; read the Issue and the PRs stacked above with the official GitHub MCP |
+| `session_start` | Record the start of work on a branch created with the link-branch operation: the base (.pecot-base), the work directory and the session name. Also reports a merged PR of the current branch whose local cleanup is left |
 
 ## workflow
 
 | ツール | 説明 |
 | --- | --- |
-| `workflow_doctor` | Check that the repository has the workflow file and the settings it needs |
+| `workflow_doctor` | Check that the repository has the workflow file and the settings it needs. The secrets and variables come from the workflow-doctor operation of github-ops in reads.settings; without it they are skipped |
 | `workflow_install` | Write a GitHub Actions workflow template of pecot into the repository |
-
-## worktree
-
-| ツール | 説明 |
-| --- | --- |
-| `worktree_add` | Create a new worktree |
-| `worktree_init` | Create the worktree config files in the main worktree |
-| `worktree_link` | Apply or update symlinks in existing worktrees |
-| `worktree_remove` | Remove a worktree |

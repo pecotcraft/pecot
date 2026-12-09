@@ -38,6 +38,7 @@ import pytest
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 
 from attach import attach_json, attach_output, read_output, run_attached  # noqa: E402
+from lane_targets import excluded_lane_targets  # noqa: E402
 
 # parents[0]=tests, [1]=.githooks, [2]=リポルート。
 _REPO_ROOT = Path(__file__).resolve().parents[2]
@@ -646,8 +647,16 @@ def _project_jsons() -> list[Path]:
     return found
 
 
+_EXCLUDED_LANE_TARGETS = excluded_lane_targets()
+
+
 def _is_test_or_lint(target: str) -> bool:
-    """push / commit のチェックが実行する target（起点の test / lint と、レーンの test-* / lint-*）。"""
+    """push / commit のチェックが実行する target（起点の test / lint と、レーンの test-* / lint-*）。
+
+    nx-lanes.sh がレーンから除く target（test-cuj など）は、チェックが実行しないので含めない。
+    """
+    if target in _EXCLUDED_LANE_TARGETS:
+        return False
     return target in {"test", "lint"} or target.startswith(("test-", "lint-"))
 
 
@@ -750,7 +759,7 @@ def test_entry_targets_only_bundle_lanes(resolved_targets: dict[str, dict]) -> N
             lanes = {
                 t
                 for k, t in (s.split(":", 1) for s in resolved_targets)
-                if k == project and t.startswith(f"{target}-")
+                if k == project and t.startswith(f"{target}-") and _is_test_or_lint(t)
             }
             assert set(config.get("dependsOn", [])) == lanes, key
 
@@ -844,9 +853,11 @@ def test_lane_that_runs_template_eslint_plugins_builds_them_first(
         assert _SLIDEV_BUILD in resolved_targets[project_target]["dependsOn"]
 
 
-@allure.title("pecot-visual:test-cli の inputs は、deck の lint の設定と plugin のソースだけを含む")
+@allure.title(
+    "pecot-visual:test-cli の inputs は、deck の lint の設定と plugin のソースと THEME.md だけを含む"
+)
 def test_cli_test_inputs_take_the_deck_lint_files_but_not_the_layouts(nx_bin: Path) -> None:
-    """`assets/slidev` のうち、`pecot-visual:test-cli` の inputs に含まれるファイルのテストです。`deck-lint` の設定と eslint plugin のソースは含まれ、`templates/` のレイアウトや plugin のテストは含まれないことを確認します。"""
+    """`assets/slidev` のうち、`pecot-visual:test-cli` の inputs に含まれるファイルのテストです。`deck-lint` の設定と eslint plugin のソースと `THEME.md` は含まれ、`templates/` のレイアウトや plugin のテストは含まれないことを確認します。"""
     with allure.step("cli の test の inputs から slidev のファイルを集める"):
         files = [
             f
@@ -860,8 +871,9 @@ def test_cli_test_inputs_take_the_deck_lint_files_but_not_the_layouts(nx_bin: Pa
         assert _SLIDEV + "deck-lint.config.js" in files
         assert _SLIDEV + "deck-lint.env.config.js" in files
         assert _SLIDEV + "scripts/eslint/slidev-pages-lint/index.ts" in files
+        assert _SLIDEV + "THEME.md" in files
         assert not [f for f in files if f.startswith(_SLIDEV + "templates/")]
-        # pecotvPluginTestGlobals の package.json / .npmrc を除くと、残るのは eslint 設定・plugin ソースだけ。
+        # pecotvPluginTestGlobals の package.json / .npmrc を除くと、残るのは eslint 設定・plugin ソース・THEME.md だけ。
         others = [
             f
             for f in files
@@ -870,11 +882,12 @@ def test_cli_test_inputs_take_the_deck_lint_files_but_not_the_layouts(nx_bin: Pa
             not in {
                 _SLIDEV + "deck-lint.config.js",
                 _SLIDEV + "deck-lint.env.config.js",
+                _SLIDEV + "THEME.md",
             }
             and not f.startswith(_SLIDEV + "scripts/eslint/")
         ]
         assert not others, (
-            f"cli の test の inputs に eslint 設定・plugin ソース以外が入っている: {others[:5]}"
+            f"cli の test の inputs に eslint 設定・plugin ソース・THEME.md 以外が入っている: {others[:5]}"
         )
         in_tests = [f for f in files if "/tests/" in f]
         assert not in_tests, f"eslint plugin のテストが inputs に入っている: {in_tests[:3]}"
@@ -963,6 +976,10 @@ def test_runtime_commands_exit_zero_and_print_a_version(nx_bin: Path) -> None:
         "text-rules:install",
         "text-rules:build",
         "text-rules:test",
+        "pecot-workflow:test-cuj",
+        "pecot-visual:test-cuj",
+        "pecot-tools:test-cuj",
+        "pecot-coordinator:test-cuj",
     ],
 )
 def test_non_cacheable_target_says_cache_false(

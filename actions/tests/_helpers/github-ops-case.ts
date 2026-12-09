@@ -1,8 +1,7 @@
 // tests/interface/github-ops/ が共有する準備。operation と params を inputs に置いて action を呼び、PECOT_RESULT の行を読む。
-import { expect } from 'vitest'
-
 import { main } from '../../src/github-ops.js'
 import { setEnvironment } from '../../../libs/workflow-core/tests/_helpers/environment.js'
+import { prependToPath } from '../../../libs/workflow-core/tests/_helpers/fake-executables.js'
 import type { RecordedRequest, ResponseRule } from '../../../libs/workflow-core/tests/_helpers/fake-github/server.js'
 import { runActionCase, startGithub } from './action-case.js'
 import type { ActionResult, RunningGithub } from './action-case.js'
@@ -33,6 +32,14 @@ export interface OpsSetup {
   */
   readonly rawParams?: string
   readonly environment?: Readonly<Record<string, string | undefined>>
+  /**
+  token・operation・request-id・params のほかに置く inputs
+  */
+  readonly inputs?: Readonly<Record<string, string | undefined>>
+  /**
+  PATH の先頭に置くディレクトリ。偽の GitHub が置く gh より前になる
+  */
+  readonly path?: string
 }
 
 function isRecord(value: unknown): value is Record<string, unknown> {
@@ -40,26 +47,35 @@ function isRecord(value: unknown): value is Record<string, unknown> {
 }
 
 /**
-stdout から PECOT_RESULT の行を 1 つだけ取り出して読む
+stdout から PECOT_RESULT の行を 1 つだけ取り出して読む。1 つでなければ例外にする
 */
 export function resultLine(stdout: string): Record<string, unknown> {
   const lines = stdout.split('\n').filter(line => line.startsWith('PECOT_RESULT '))
-  expect(lines).toHaveLength(1)
+  if (lines.length !== 1) throw new Error(`PECOT_RESULT の行が 1 つでない: ${String(lines.length)}`)
   const parsed: unknown = JSON.parse((lines[0] ?? '').slice('PECOT_RESULT '.length))
   return isRecord(parsed) ? parsed : {}
 }
 
 /**
-偽の GitHub を rules で始め、operation を 1 つ呼ぶ
+環境変数を置き、偽の GitHub を rules で始める。operation を呼ぶ前の準備
 */
-export async function runOperation(operation: string, parametersValue: unknown, rules: readonly ResponseRule[], setup: Readonly<OpsSetup> = {}): Promise<OpsResult> {
+export async function startOperation(rules: readonly ResponseRule[], setup: Readonly<OpsSetup> = {}): Promise<RunningGithub> {
   setEnvironment({ GITHUB_REPOSITORY: REPOSITORY, GITHUB_SERVER_URL: 'https://github.com', ...setup.environment })
   const github = await startGithub(rules)
+  if (setup.path !== undefined) prependToPath(setup.path)
+  return github
+}
+
+/**
+startOperation で始めた偽の GitHub に対して、operation を 1 つ呼ぶ
+*/
+export async function callOperation(operation: string, parametersValue: unknown, github: RunningGithub, setup: Readonly<OpsSetup> = {}): Promise<OpsResult> {
   const result = await runActionCase(main, {
     'token': 'dummy-token',
     operation,
     'request-id': setup.requestId ?? 'req-1',
     'params': setup.rawParams ?? JSON.stringify(parametersValue),
+    ...setup.inputs,
   })
   const line = resultLine(result.stdout)
   const error = line['error']

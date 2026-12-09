@@ -14,6 +14,7 @@ import vitest from '@vitest/eslint-plugin'
 import stylistic from '@stylistic/eslint-plugin'
 import { describeTitleConfig } from '../libs/interface-spec/src/eslint/describe-title.ts'
 import { tableKeyConfig } from '../libs/interface-spec/src/eslint/table-key.ts'
+import { scenarioStepsConfig } from '../libs/interface-spec/src/eslint/scenario-steps.ts'
 import { testDescriptionConfig } from '../libs/interface-spec/src/eslint/test-description.ts'
 
 const JA = String.raw`[\p{Script=Hiragana}\p{Script=Katakana}\p{Script=Han}]`
@@ -35,7 +36,7 @@ const outputWriteSyntax = [
 
 // 次に打つコマンドの案内を `pecot <グループ> ...` の文字列で書かせない。グループは src/commands-shared/names.ts の COMMAND_GROUPS
 const directHintMessage = 'コマンドの案内を文字列で書かない: src/commands-shared/command-hint.ts の commandHint・inputHint を使う（MCP ではツールの呼び方になる）'
-const directHintPattern = '/pecot (project|board|issue|session|pr|review|auto|release|tracker|worktree|branch|workflow) [a-z]/'
+const directHintPattern = '/pecot (project|board|issue_dependency|issue_comment|issue|session|pr|review|release|tracker|branch|workflow) [a-z]/'
 // 呼び出しの引数に書いた文の中のロングオプションも止める。.describe() の help の文と、空白の無い値（git の引数など）は止めない
 const flagHintMessage = 'フラグ名を文字列で書かない: src/commands-shared/command-hint.ts の inputHint・inputNameHint を使う（MCP では入力名になる）'
 const flagHintPattern = String.raw`/(^|[\s(\x60'])--[a-z][a-z-]*[a-z]([\s,.:;)\x60']|$)/`
@@ -60,7 +61,7 @@ const directHintSyntax = [
 
 // 自分の package 名と、AI に向けた MCP の SDK を読まない。action は AI と無関係に動く
 const restrictedImportPatterns = [
-  { group: ['@pecot/actions', '@pecot/actions/*'], message: '自分の package 名を import しない: 相対パスを使う' },
+  { group: ['@pecot/pecot-actions', '@pecot/pecot-actions/*'], message: '自分の package 名を import しない: 相対パスを使う' },
   { group: ['@modelcontextprotocol/*'], message: 'action から MCP の SDK を読まない: AI に向けた部分は pecot-workflow に置く' },
 ]
 
@@ -114,7 +115,7 @@ export default defineConfig(
       // 依存の向き: 起動のファイル（src/<処理>.ts・src/entry.ts）→ src/commands → @pecot/workflow-core の一方向だけを許す
       'import-x/no-restricted-paths': ['error', {
         zones: [
-          { target: './src/commands', from: './src', except: ['./commands', './templates', './types'], message: 'commands から起動のファイル（src/<処理>.ts・src/entry.ts）への import 禁止 (依存方向違反)' },
+          { target: './src/commands', from: './src', except: ['./commands', './infra', './templates', './types'], message: 'commands から起動のファイル（src/<処理>.ts・src/entry.ts）への import 禁止 (依存方向違反)' },
         ],
       }],
     },
@@ -145,6 +146,7 @@ export default defineConfig(
   describeTitleConfig([path.resolve(import.meta.dirname, 'interface/generated.json')]),
   tableKeyConfig(['**/*.test.ts']),
   testDescriptionConfig(['**/*.test.ts']),
+  scenarioStepsConfig(['**/*.test.ts']),
   {
     files: ['**/*.js', '**/*.mjs', '**/*.cjs'],
     ...tsConfigs.disableTypeChecked,

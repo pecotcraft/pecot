@@ -2,10 +2,11 @@
 // 値の誤り（InvalidValueError）と OS のエラーも同じ行にする。上のどれでもない例外はプログラムの誤りなので、伝える。
 import { ConfigError } from '../domain/config.js'
 import { PecotError, InvalidValueError, ProjectRootNotFoundError } from '../domain/errors.js'
-import { DependenciesUnsupportedError, GitHubAPIError, GitHubAuthError, GitHubNotFoundError, GitHubRateLimitError } from '../infra/github/errors.js'
+import { GitHubAPIError, GitHubAuthError, GitHubNotFoundError, GitHubRateLimitError } from '../infra/github/errors.js'
 import { OsError } from '../infra/os-error.js'
 import { logOf } from '../domain/git-output.js'
 import { hintedTextOf } from './command-hint.js'
+import { ABORTED_KIND } from './failure-kind.js'
 import type { FailureKind } from './failure-kind.js'
 import { AbortedError, createOutput, reportAborted } from './output.js'
 import type { CommandIo } from './command-definition.js'
@@ -31,11 +32,10 @@ export function reportFailure(error: Readonly<Error>, io: CommandIo): void {
 export const KIND_BY_CLASS: readonly (readonly [abstract new (...arguments_: never[]) => unknown, FailureKind])[] = [
   [UsageError, 'invalid-input'],
   [InvalidValueError, 'invalid-input'],
-  [AbortedError, 'aborted'],
+  [AbortedError, ABORTED_KIND],
   [GitHubAuthError, 'github-auth'],
   [GitHubNotFoundError, 'github-not-found'],
   [GitHubRateLimitError, 'github-rate-limit'],
-  [DependenciesUnsupportedError, 'dependency-rejected'],
   [GitHubAPIError, 'github-api'],
   [ConfigError, 'config-invalid'],
   [ProjectRootNotFoundError, 'project-root-not-found'],

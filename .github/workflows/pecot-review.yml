@@ -1,4 +1,4 @@
-# pecot-workflow-template: review 9
+# pecot-workflow-template: review 12
 #
 # Place this file at .github/workflows/pecot-review.yml in your repository.
 #
@@ -30,10 +30,13 @@
 #     Set variable PECOT_AGENT_ANTHROPIC_SERVICE_ACCOUNT_ID.
 #     Set variable PECOT_AGENT_ANTHROPIC_WORKSPACE_ID.
 #
-# By default, comments come from the Claude GitHub App and github-actions[bot].
-# To post as your own GitHub App, set variable PECOT_AGENT_APP_CLIENT_ID.
-# Also set secret PECOT_AGENT_APP_PRIVATE_KEY.
-# The workflow narrows its token to Pull requests: write and Contents: read.
+# The Claude GitHub App posts the inline comments. github-actions[bot] posts the findings list.
+# Setting PECOT_AGENT_APP_* for the automated fix workflow does not change who posts.
+# The job permissions narrow the workflow token.
+# It gets Pull requests: write, Issues: read, and Contents: read.
+# The workflow also runs the official GitHub MCP server in Docker as "github-official".
+# The image is ghcr.io/github/github-mcp-server.
+# The server reads issues and pull requests, and adds or edits issue comments with that token. The runner needs Docker.
 #
 # Optional variables. Each one falls back to its default when unset.
 #   PECOT_REVIEW_TRIGGER_PHRASE starts a review again. The default is "@pecotbot review".
@@ -66,7 +69,7 @@
 # Dependabot can update it when .github/dependabot.yml has the github-actions ecosystem.
 #
 # Keep your own lines between the pecot-review:*:begin and :end markers.
-# `pecot workflow install review --force` shows them before it overwrites this file.
+# `workflow_install` with `force: true` shows them before it overwrites this file.
 #
 # actionlint 1.7.12 does not know concurrency.queue yet and reports it. GitHub accepts it.
 name: pecot review
@@ -115,8 +118,12 @@ jobs:
     permissions:
       contents: read
       pull-requests: write
+      issues: read
       id-token: write
     env:
+      # The official GitHub MCP server reads issues and pull requests, and comments on issues.
+      # Claude Code expands ${PECOT_GITHUB_COM_TOKEN} from the step env.
+      PECOT_REVIEW_GITHUB_MCP: '{"mcpServers":{"github-official":{"type":"stdio","command":"docker","args":["run","-i","--rm","-e","GITHUB_PERSONAL_ACCESS_TOKEN","-e","GITHUB_HOST","-e","GITHUB_TOOLS","ghcr.io/github/github-mcp-server:v2.3.0@sha256:f8ee4dedc7d5c8cb32854ab91cc92a31c55a8a5510708cf8742e9f9427588ca6"],"env":{"GITHUB_PERSONAL_ACCESS_TOKEN":"${PECOT_GITHUB_COM_TOKEN}","GITHUB_HOST":"${{ github.server_url }}","GITHUB_TOOLS":"issue_read,add_issue_comment,update_issue_comment,pull_request_read"}}}}'
       # pecot-review:allowed-tools:begin
       # Tools that your preparation steps need, separated by commas.
       PECOT_REVIEW_EXTRA_ALLOWED_TOOLS: ""
@@ -132,23 +139,13 @@ jobs:
         id: start
         run: echo "time=$(date -u +%Y-%m-%dT%H:%M:%SZ)" >> "$GITHUB_OUTPUT"
 
-      - name: Generate GitHub App token
-        id: token
-        if: ${{ vars.PECOT_AGENT_APP_CLIENT_ID != '' }}
-        uses: actions/create-github-app-token@f418cff399f7aef4c2f0ad47e25ca7a6abbdd6fc # v3.4.0
-        with:
-          client-id: ${{ vars.PECOT_AGENT_APP_CLIENT_ID }}
-          private-key: ${{ secrets.PECOT_AGENT_APP_PRIVATE_KEY }}
-          permission-pull-requests: write
-          permission-contents: read
-
       # A push reviews only a PR that has no review yet, such as one opened with a merge conflict.
       # Count the findings lists and the stopped notices that bots posted. People cannot forge them.
       - name: Check for an earlier review
         id: first
         if: ${{ github.event.action == 'synchronize' }}
         env:
-          GH_TOKEN: ${{ steps.token.outputs.token || github.token }}
+          GH_TOKEN: ${{ github.token }}
           PR: ${{ github.event.pull_request.number }}
         run: |
           found=$(gh api --paginate "repos/$GITHUB_REPOSITORY/issues/$PR/comments" --jq '.[] | select(.user.type == "Bot" and ((.body | test("\\A\\s*## Findings")) or (.body | contains("<!-- pecot-review-stopped ")))) | .id')
@@ -161,7 +158,7 @@ jobs:
         id: pr
         if: ${{ github.event_name == 'issue_comment' }}
         env:
-          GH_TOKEN: ${{ steps.token.outputs.token || github.token }}
+          GH_TOKEN: ${{ github.token }}
           PR: ${{ github.event.issue.number }}
           COMMENTER: ${{ github.event.comment.user.login }}
           COMMENT_AT: ${{ github.event.comment.created_at }}
@@ -187,7 +184,7 @@ jobs:
         if: ${{ github.event_name == 'issue_comment' && steps.pr.outputs.ok == 'true' }}
         continue-on-error: true
         env:
-          GH_TOKEN: ${{ steps.token.outputs.token || github.token }}
+          GH_TOKEN: ${{ github.token }}
           COMMENT_ID: ${{ github.event.comment.id }}
         run: gh api -X POST "repos/$GITHUB_REPOSITORY/issues/comments/$COMMENT_ID/reactions" -f content=eyes --silent
 
@@ -202,7 +199,7 @@ jobs:
 
       - name: Set up Node.js
         if: ${{ (github.event_name == 'pull_request' && steps.first.outputs.ok != 'false') || steps.pr.outputs.ok == 'true' }}
-        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version: "24.22.1"
           # This job holds secrets, so the npm cache is neither restored nor saved.
@@ -216,9 +213,9 @@ jobs:
       - name: Review
         id: claude
         if: ${{ (github.event_name == 'pull_request' && steps.first.outputs.ok != 'false') || steps.pr.outputs.ok == 'true' }}
-        uses: anthropics/claude-code-action@4411a9e9b0283becf4b924f7bce360fd7756c78c # v1.0.290
+        uses: anthropics/claude-code-action@d305b0f28abc435c6c13fb5a49abec683fbfc74f # v1.0.296
         env:
-          PECOT_GITHUB_COM_TOKEN: ${{ steps.token.outputs.token || github.token }}
+          PECOT_GITHUB_COM_TOKEN: ${{ github.token }}
           CONTEXT7_API_KEY: ${{ secrets.CONTEXT7_API_KEY }}
         with:
           claude_code_oauth_token: ${{ secrets.CLAUDE_CODE_OAUTH_TOKEN }}
@@ -227,8 +224,6 @@ jobs:
           anthropic_organization_id: ${{ secrets.CLAUDE_CODE_OAUTH_TOKEN == '' && vars.PECOT_AGENT_ANTHROPIC_ORGANIZATION_ID || '' }}
           anthropic_service_account_id: ${{ secrets.CLAUDE_CODE_OAUTH_TOKEN == '' && vars.PECOT_AGENT_ANTHROPIC_SERVICE_ACCOUNT_ID || '' }}
           anthropic_workspace_id: ${{ secrets.CLAUDE_CODE_OAUTH_TOKEN == '' && vars.PECOT_AGENT_ANTHROPIC_WORKSPACE_ID || '' }}
-          # Empty when no App token was made, so the action uses the Claude GitHub App.
-          github_token: ${{ steps.token.outputs.token }}
           # Without an API key the classifier is skipped; post every inline comment at once.
           classify_inline_comments: "false"
           plugin_marketplaces: https://github.com/pecotcraft/pecot.git
@@ -244,8 +239,9 @@ jobs:
             --model ${{ vars.PECOT_REVIEW_MODEL || 'opus' }}
             --effort ${{ vars.PECOT_REVIEW_EFFORT || 'high' }}
             --max-turns ${{ vars.PECOT_REVIEW_MAX_TURNS || '60' }}
+            --mcp-config '${{ env.PECOT_REVIEW_GITHUB_MCP }}'
             ${{ vars.PECOT_REVIEW_WEB_ACCESS != 'false' && format('--mcp-config ''{0}''', secrets.CONTEXT7_API_KEY != '' && env.PECOT_REVIEW_CONTEXT7_WITH_KEY || env.PECOT_REVIEW_CONTEXT7) || '' }}
-            --allowedTools "Read,Glob,Grep,mcp__plugin_pecot-w_pecot-workflow__pr_show,mcp__plugin_pecot-w_pecot-workflow__issue_show,mcp__plugin_pecot-w_pecot-workflow__issue_comment,mcp__github_inline_comment__create_inline_comment,Bash(gh pr diff:*),Bash(gh pr view:*)${{ vars.PECOT_REVIEW_WEB_ACCESS != 'false' && ',WebSearch,WebFetch(domain:docs.github.com),mcp__context7__resolve-library-id,mcp__context7__query-docs' || '' }}${{ env.PECOT_REVIEW_EXTRA_ALLOWED_TOOLS != '' && format(',{0}', env.PECOT_REVIEW_EXTRA_ALLOWED_TOOLS) || '' }}"
+            --allowedTools "Read,Glob,Grep,mcp__plugin_pecot-w_pecot-workflow__issue_comment_check,mcp__github-official__issue_read,mcp__github-official__pull_request_read,mcp__github-official__add_issue_comment,mcp__github-official__update_issue_comment,mcp__github_inline_comment__create_inline_comment,Bash(gh pr diff:*),Bash(gh pr view:*)${{ vars.PECOT_REVIEW_WEB_ACCESS != 'false' && ',WebSearch,WebFetch(domain:docs.github.com),mcp__context7__resolve-library-id,mcp__context7__query-docs' || '' }}${{ env.PECOT_REVIEW_EXTRA_ALLOWED_TOOLS != '' && format(',{0}', env.PECOT_REVIEW_EXTRA_ALLOWED_TOOLS) || '' }}"
             --disallowedTools "Edit,Write,NotebookEdit,AskUserQuestion,Agent${{ vars.PECOT_REVIEW_WEB_ACCESS == 'false' && ',WebFetch,WebSearch' || '' }},Bash(git clone:*),Read(//proc/**)"
 
       # Tool inputs carry text that Claude wrote from the diff, so each one goes in a code span.
@@ -281,7 +277,7 @@ jobs:
                     (.[] | "| \(.tool_name | cell) | \(.tool_input | target | cell) |")) end)
           ' "$EXECUTION_FILE" >> "$GITHUB_STEP_SUMMARY"
 
-      # このリポだけの step。PR の head の action を App の token で動かさないよう、既定のブランチの actions/ を別のパスに置く
+      # このリポだけの step。PR の head の action を書き込みの token で動かさないよう、既定のブランチの actions/ を別のパスに置く
       - name: Check out the pecot actions
         if: ${{ always() && steps.first.outputs.ok != 'false' }}
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -297,7 +293,7 @@ jobs:
         env:
           PECOT_REVIEW_TRIGGER_PHRASE: ${{ vars.PECOT_REVIEW_TRIGGER_PHRASE }}
         with:
-          token: ${{ steps.token.outputs.token || github.token }}
+          token: ${{ github.token }}
           pr: ${{ github.event.pull_request.number || github.event.issue.number }}
           job-status: ${{ job.status }}
           review-outcome: ${{ steps.claude.outcome }}

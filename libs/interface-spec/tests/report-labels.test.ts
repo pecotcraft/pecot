@@ -6,13 +6,13 @@ import path from 'node:path'
 import { LabelName, LinkType, Severity, Stage, Status } from 'allure-js-commons'
 import type { Label, Link, TestResult } from 'allure-js-commons'
 import { getProjectRoot, stringifyEnvInfo } from 'allure-js-commons/sdk/reporter'
-import { afterAll, beforeAll, describe, expect, it } from 'vitest'
+import { afterAll, beforeAll, describe, expect, it, onTestFinished } from 'vitest'
 import { z } from 'zod'
 import { osName } from '../src/vitest/allure-reporter.js'
 import { attachJson, attachOutput } from '../src/vitest/attach.js'
 import { featureStory, findUp, layerOf, loadItemTable, loadLayerTable, reportLabelsListener, severityOf } from '../src/vitest/report-labels.js'
 import type { ItemTable, LayerRule } from '../src/vitest/report-labels.js'
-import { stepSync } from '../src/vitest/step.js'
+import { givenStepSync, thenStepSync, whenStepSync } from '../src/vitest/step.js'
 import { explains } from '../src/vitest/explains.js'
 
 const REPO_ROOT = path.resolve(import.meta.dirname, '../../..')
@@ -69,6 +69,17 @@ const childResultSchema = z.object({
   labels: z.array(labelSchema),
 })
 
+// 関数が投げた値を返す。投げなければ、投げなかったことを示すエラーを返す
+function thrownBy(body: () => unknown): unknown {
+  try {
+    body()
+  }
+  catch (error: unknown) {
+    return error
+  }
+  return new Error('did not throw')
+}
+
 function readChildResult(file: string): z.infer<typeof childResultSchema> {
   const data: unknown = JSON.parse(readFileSync(file, 'utf8'))
   return childResultSchema.parse(data)
@@ -79,6 +90,7 @@ describe('featureStory', () => {
     { name: 'ID が無い', ids: [], file: FILE, expected: { feature: 'plugins/pecot-tools/cli/tests/integration', story: FILE } },
     { name: 'ルートの直下のファイルで ID が無い', ids: [], file: 'a.test.ts', expected: { feature: '.', story: 'a.test.ts' } },
     { name: '項目の ID が 1 つ', ids: ['PT-AWS-S3-LS-03'], file: FILE, expected: { feature: 'aws_s3_ls', story: 'PT-AWS-S3-LS-03' } },
+    { name: '番号が 3 桁の項目の ID', ids: ['PT-AWS-S3-LS-103'], file: FILE, expected: { feature: 'aws_s3_ls', story: 'PT-AWS-S3-LS-103' } },
     { name: 'COMMON の後に項目の ID', ids: ['PT-COMMON-14', 'PT-AWS-S3-LS-03'], file: FILE, expected: { feature: 'aws_s3_ls', story: 'PT-AWS-S3-LS-03' } },
     { name: '項目の ID が 2 つ', ids: ['PT-AWS-STS-GET-CALLER-IDENTITY-01', 'PT-AWS-S3-LS-03'], file: FILE, expected: { feature: 'aws_sts_get_caller_identity', story: 'PT-AWS-STS-GET-CALLER-IDENTITY-01' } },
     { name: 'COMMON の ID だけが 2 つ', ids: ['PT-COMMON-02', 'PT-COMMON-14'], file: FILE, expected: { feature: 'pecot-tools 共通', story: 'PT-COMMON-02' } },
@@ -86,8 +98,10 @@ describe('featureStory', () => {
     { name: '別の接頭辞の COMMON の ID', ids: ['PW-COMMON-01'], file: FILE, expected: { feature: 'PW-COMMON', story: 'PW-COMMON-01' } },
   ])('$name とき、feature と story を 1 組返す', async ({ name, ids, file, expected }) => {
     await explains(`\`feature\` と \`story\` の値を決める \`featureStory\` のテストです。渡した ID が「${name}」の場合に、決まった \`feature\` と \`story\` を 1 組返すことを確認します。`)
-    stepSync('feature と story を決めて比べる', () => {
-      expect(featureStory(ids, file, TABLE)).toEqual(expected)
+    const input = givenStepSync('テストのファイルと ID の並びと、定義書の項目の表がある', () => ({ ids, file }))
+    const decided = whenStepSync('feature と story を決める', () => featureStory(input.ids, input.file, TABLE))
+    thenStepSync('ID に応じた feature と story を 1 組返す', () => {
+      expect(decided).toEqual(expected)
     })
   })
 
@@ -96,8 +110,10 @@ describe('featureStory', () => {
     { name: 'COMMON の ID', ids: ['SM-COMMON-01'], expected: { feature: 'SM-COMMON', story: 'SM-COMMON-01' } },
   ])('定義書の無い project の $name は、末尾の -NN を除いた項目の ID を feature にする', async ({ name, ids, expected }) => {
     await explains(`定義書の無い project の ID を扱う \`featureStory\` のテストです。${name}を渡した場合に、末尾の \`-NN\` を除いた項目の ID が \`feature\` になることを確認します。`)
-    stepSync('feature と story を決めて比べる', () => {
-      expect(featureStory(ids, 'libs/sample/tests/a.test.ts', undefined)).toEqual(expected)
+    const input = givenStepSync('定義書の無い project のテストのファイルと ID の並びがある', () => ({ ids, file: 'libs/sample/tests/a.test.ts' }))
+    const decided = whenStepSync('feature と story を決める', () => featureStory(input.ids, input.file, undefined))
+    thenStepSync('末尾の -NN を除いた項目の ID を feature にして返す', () => {
+      expect(decided).toEqual(expected)
     })
   })
 })
@@ -110,14 +126,16 @@ describe('severityOf', () => {
     { name: 'test-release のレーンの ID を持つテスト', project: 'pecot-workflow', lane: 'test-release', hasIds: true, expected: Severity.BLOCKER },
     { name: 'nx-release のテスト', project: 'nx-release', lane: 'test-unit', hasIds: false, expected: Severity.BLOCKER },
     { name: 'pecot-tools の ID を持つテスト', project: 'pecot-tools', lane: 'test-cli', hasIds: true, expected: Severity.CRITICAL },
-    { name: 'actions の ID を持つテスト', project: 'actions', lane: 'test-unit', hasIds: true, expected: Severity.CRITICAL },
+    { name: 'pecot-actions の ID を持つテスト', project: 'pecot-actions', lane: 'test-unit', hasIds: true, expected: Severity.CRITICAL },
     { name: 'pecot-tools の ID を持たないテスト', project: 'pecot-tools', lane: 'test-cli', hasIds: false, expected: Severity.NORMAL },
     { name: 'text-rules のテスト', project: 'text-rules', lane: 'test-unit', hasIds: false, expected: Severity.NORMAL },
     { name: 'project とレーンの無いテスト', project: '', lane: '', hasIds: false, expected: Severity.NORMAL },
   ])('$name には、段階 $expected を返す', async ({ name, project, lane, hasIds, expected }) => {
     await explains(`テストの重大度を決める \`severityOf\` のテストです。${name}の場合に、表の上から読んで最初に当てはまる段階の \`${expected}\` を返すことを確認します。`)
-    stepSync('段階を決めて比べる', () => {
-      expect(severityOf(project, lane, hasIds)).toBe(expected)
+    const input = givenStepSync('テストの project とレーンと、ID の有無がある', () => ({ project, lane, hasIds }))
+    const severity = whenStepSync('重大度の段階を決める', () => severityOf(input.project, input.lane, input.hasIds))
+    thenStepSync('表で最初に当てはまる段階を返す', () => {
+      expect(severity).toBe(expected)
     })
   })
 })
@@ -125,11 +143,12 @@ describe('severityOf', () => {
 describe('loadItemTable', () => {
   it.for([
     { name: 'pecot-tools', project: 'plugins/pecot-tools', item: 'PT-AWS-S3-LS', expected: 'aws_s3_ls' },
-    { name: 'pecot-workflow', project: 'plugins/pecot-workflow', item: 'PW-ISSUE-CREATE', expected: 'issue_create' },
+    { name: 'pecot-workflow', project: 'plugins/pecot-workflow', item: 'PW-ISSUE-CHECK', expected: 'issue_check' },
   ])('$name の generated.json から、項目の ID で name を引ける表を作る', async ({ name, project, item, expected }) => {
     await explains(`定義書の項目の表を作る \`loadItemTable\` のテストです。${name} の \`interface/generated.json\` から、項目の ID で \`name\` を引ける表ができることを確認します。`)
-    const table = stepSync('表を作る', () => loadItemTable(path.join(REPO_ROOT, project)))
-    stepSync('表を比べる', () => {
+    const directory = givenStepSync('generated.json を持つ project がある', () => path.join(REPO_ROOT, project))
+    const table = whenStepSync('項目の表を作る', () => loadItemTable(directory))
+    thenStepSync('項目の ID で name を引ける表を返す', () => {
       expect(table?.plugin).toBe(name)
       expect(table?.names.get(item)).toBe(expected)
     })
@@ -140,26 +159,29 @@ describe('loadItemTable', () => {
     { name: 'entries の name が無い', content: { prefix: 'SM', plugin: 'sample', entries: [{ id: 'SM-ONE' }] }, message: 'に prefix・plugin・entries（id と name）が無い' },
   ])('generated.json が$name だと、ファイルの名前を添えて止める', async ({ name, content, message }) => {
     await explains(`定義書の項目の表を作る \`loadItemTable\` のテストです。\`generated.json\` が「${name}」の場合に、ファイルの名前を含むエラーで止まることを確認します。`)
-    const project = stepSync('generated.json を置く', () => {
+    const project = givenStepSync('形の不正な generated.json を持つ一時の project がある', () => {
       const directory = mkdtempSync(path.join(tmpdir(), 'interface-spec-report-labels-table-'))
+      onTestFinished(() => {
+        rmSync(directory, { recursive: true, force: true })
+      })
       mkdirSync(path.join(directory, 'interface'))
       writeFileSync(path.join(directory, 'interface', 'generated.json'), JSON.stringify(content))
       return directory
     })
-    try {
-      stepSync('表を作り、止まるかを比べる', () => {
-        expect(() => loadItemTable(project)).toThrow(`${path.join(project, 'interface', 'generated.json')} ${message}`)
-      })
-    }
-    finally {
-      rmSync(project, { recursive: true, force: true })
-    }
+    const thrown = whenStepSync('項目の表を作る', () => thrownBy(() => loadItemTable(project)))
+    thenStepSync('ファイルの名前を含むエラーで止まる', () => {
+      expect(() => {
+        throw thrown
+      }).toThrow(`${path.join(project, 'interface', 'generated.json')} ${message}`)
+    })
   })
 
   it('interface/generated.json の無い project では、表を返さない', async () => {
     await explains('定義書の項目の表を作る `loadItemTable` のテストです。`interface/generated.json` の無い project の場合に、`undefined` を返すことを確認します。')
-    stepSync('表を作り、未定義かを比べる', () => {
-      expect(loadItemTable(LIB_ROOT)).toBeUndefined()
+    const directory = givenStepSync('interface/generated.json の無い project がある', () => LIB_ROOT)
+    const table = whenStepSync('項目の表を作る', () => loadItemTable(directory))
+    thenStepSync('表を返さない', () => {
+      expect(table).toBeUndefined()
     })
   })
 })
@@ -170,15 +192,19 @@ describe('findUp', () => {
     { name: 'nx.json', file: 'nx.json', expected: '.' },
   ])('テストのファイルのディレクトリから上へたどり、$name を持つ最初のディレクトリを返す', async ({ name, file, expected }) => {
     await explains(`上位のディレクトリを探す \`findUp\` のテストです。テストのファイルのディレクトリから上へ探し、\`${name}\` を持つ最初のディレクトリを返すことを確認します。`)
-    stepSync('ディレクトリを探して比べる', () => {
-      expect(findUp(path.join(REPO_ROOT, 'plugins/pecot-tools/cli/tests/integration'), file)).toBe(path.join(REPO_ROOT, expected))
+    const start = givenStepSync('テストのファイルのディレクトリがある', () => path.join(REPO_ROOT, 'plugins/pecot-tools/cli/tests/integration'))
+    const found = whenStepSync('上のディレクトリへたどってファイルを探す', () => findUp(start, file))
+    thenStepSync('ファイルを持つ最初のディレクトリを返す', () => {
+      expect(found).toBe(path.join(REPO_ROOT, expected))
     })
   })
 
   it('どこにも無いと、undefined を返す', async () => {
     await explains('上位のディレクトリを探す `findUp` のテストです。探すファイルがどの上位のディレクトリにも存在しない場合に、`undefined` を返すことを確認します。')
-    stepSync('ディレクトリを探し、未定義かを比べる', () => {
-      expect(findUp(REPO_ROOT, 'no-such-file-for-report-labels.json')).toBeUndefined()
+    const name = givenStepSync('どの上位のディレクトリにも無いファイルの名前がある', () => 'no-such-file-for-report-labels.json')
+    const found = whenStepSync('上のディレクトリへたどってファイルを探す', () => findUp(REPO_ROOT, name))
+    thenStepSync('undefined を返す', () => {
+      expect(found).toBeUndefined()
     })
   })
 })
@@ -186,11 +212,11 @@ describe('findUp', () => {
 describe('reportLabelsListener', () => {
   it('ID を持つ結果に、ID の属する定義書の項目の name と ID を足す', async () => {
     await explains('結果を書き出す前に呼ぶ `reportLabelsListener` のテストです。要件の ID を持つ結果に、定義書の項目の `name` の `feature` と、ID の `story` が付くことを確認します。')
-    const result = stepSync('結果を作る', () => testResult(PARENT_SUITE, ['PT-COMMON-14', 'PT-AWS-S3-LS-03']))
-    stepSync('listener を呼ぶ', () => {
+    const result = givenStepSync('COMMON の ID と項目の ID を持つ結果がある', () => testResult(PARENT_SUITE, ['PT-COMMON-14', 'PT-AWS-S3-LS-03']))
+    whenStepSync('書き出す前の listener を呼び出す', () => {
       reportLabelsListener().beforeTestResultWrite?.(result)
     })
-    stepSync('ラベルを比べる', () => {
+    thenStepSync('項目の name の feature と、ID の story を足す', () => {
       expect(hierarchy(result.labels)).toEqual([
         { name: LabelName.FEATURE, value: 'aws_s3_ls' },
         { name: LabelName.STORY, value: 'PT-AWS-S3-LS-03' },
@@ -200,11 +226,11 @@ describe('reportLabelsListener', () => {
 
   it('ID を持たない結果に、リポのルートからのディレクトリとファイルを足す', async () => {
     await explains('結果を書き出す前に呼ぶ `reportLabelsListener` のテストです。要件の ID を持たない結果に、リポのルートからのディレクトリとファイルのパスが付くことを確認します。')
-    const result = stepSync('結果を作る', () => testResult(PARENT_SUITE, []))
-    stepSync('listener を呼ぶ', () => {
+    const result = givenStepSync('ID を持たない結果がある', () => testResult(PARENT_SUITE, []))
+    whenStepSync('書き出す前の listener を呼び出す', () => {
       reportLabelsListener().beforeTestResultWrite?.(result)
     })
-    stepSync('ラベルを比べる', () => {
+    thenStepSync('リポのルートからのディレクトリとファイルのパスを足す', () => {
       expect(hierarchy(result.labels)).toEqual([
         { name: LabelName.FEATURE, value: 'plugins/pecot-tools/cli/tests/integration' },
         { name: LabelName.STORY, value: FILE },
@@ -217,11 +243,11 @@ describe('reportLabelsListener', () => {
     { name: 'story', label: { name: LabelName.STORY, value: 'given' } },
   ])('$name を持つ結果には、足さない', async ({ name, label }) => {
     await explains(`結果を書き出す前に呼ぶ \`reportLabelsListener\` のテストです。\`${name}\` のラベルを既に持つ結果の場合に、ラベルを追加しないことを確認します。`)
-    const result = stepSync('結果を作る', () => testResult(PARENT_SUITE, ['PT-AWS-S3-LS-03'], [label]))
-    stepSync('listener を呼ぶ', () => {
+    const result = givenStepSync('機能の階層のラベルを既に持つ結果がある', () => testResult(PARENT_SUITE, ['PT-AWS-S3-LS-03'], [label]))
+    whenStepSync('書き出す前の listener を呼び出す', () => {
       reportLabelsListener().beforeTestResultWrite?.(result)
     })
-    stepSync('ラベルを比べる', () => {
+    thenStepSync('機能の階層のラベルを足さない', () => {
       expect(hierarchy(result.labels)).toEqual([label])
     })
   })
@@ -234,22 +260,22 @@ describe('reportLabelsListener', () => {
     { name: 'pecot-tools の test-release で ID を持つ', project: 'pecot-tools', lane: 'test-release', ids: ['PT-AWS-S3-LS-03'], expected: Severity.BLOCKER },
   ])('severity の無い結果が $name とき、結果の project・レーンと ID から決めた段階を 1 つ足す', async ({ name, project, lane, ids, expected }) => {
     await explains(`結果を書き出す前に呼ぶ \`reportLabelsListener\` のテストです。severity の無い、${name}結果に、結果のラベルから読んだ project とレーンで決めた \`${expected}\` が 1 つ付くことを確認します。`)
-    const result = stepSync('project とレーンのラベルを持つ結果を作る', () => testResult(PARENT_SUITE, ids, [{ name: 'project', value: project }, { name: 'lane', value: lane }]))
-    stepSync('listener を呼ぶ', () => {
+    const result = givenStepSync('severity が無く、project とレーンのラベルを持つ結果がある', () => testResult(PARENT_SUITE, ids, [{ name: 'project', value: project }, { name: 'lane', value: lane }]))
+    whenStepSync('書き出す前の listener を呼び出す', () => {
       reportLabelsListener().beforeTestResultWrite?.(result)
     })
-    stepSync('severity を比べる', () => {
+    thenStepSync('project とレーンと ID から決めた段階を 1 つ足す', () => {
       expect(severities(result.labels)).toEqual([expected])
     })
   })
 
   it('severity を持つ結果には、段階を足さず、テストに書いた段階を残す', async () => {
     await explains('結果を書き出す前に呼ぶ `reportLabelsListener` のテストです。テストに書いた `trivial` の severity を持つ結果の場合に、段階を追加せず `trivial` だけが残ることを確認します。')
-    const result = stepSync('trivial の severity を持つ結果を作る', () => testResult(PARENT_SUITE, ['PT-AWS-S3-LS-03'], [...LANE_LABELS, { name: LabelName.SEVERITY, value: Severity.TRIVIAL }]))
-    stepSync('listener を呼ぶ', () => {
+    const result = givenStepSync('trivial の severity を持つ結果がある', () => testResult(PARENT_SUITE, ['PT-AWS-S3-LS-03'], [...LANE_LABELS, { name: LabelName.SEVERITY, value: Severity.TRIVIAL }]))
+    whenStepSync('書き出す前の listener を呼び出す', () => {
       reportLabelsListener().beforeTestResultWrite?.(result)
     })
-    stepSync('severity を比べる', () => {
+    thenStepSync('段階を足さず、trivial だけを残す', () => {
       expect(severities(result.labels)).toEqual([Severity.TRIVIAL])
     })
   })
@@ -257,11 +283,11 @@ describe('reportLabelsListener', () => {
   it('feature と story を持つ結果にも、severity は足す', async () => {
     await explains('結果を書き出す前に呼ぶ `reportLabelsListener` のテストです。`feature` と `story` を既に持つ結果の場合も、severity が 1 つ付き、機能の階層のラベルは変わらないことを確認します。')
     const given: Label[] = [{ name: LabelName.FEATURE, value: 'given' }, { name: LabelName.STORY, value: 'given' }]
-    const result = stepSync('feature と story を持つ結果を作る', () => testResult(PARENT_SUITE, [], [...LANE_LABELS, ...given]))
-    stepSync('listener を呼ぶ', () => {
+    const result = givenStepSync('feature と story を持つ結果がある', () => testResult(PARENT_SUITE, [], [...LANE_LABELS, ...given]))
+    whenStepSync('書き出す前の listener を呼び出す', () => {
       reportLabelsListener().beforeTestResultWrite?.(result)
     })
-    stepSync('severity と機能の階層を比べる', () => {
+    thenStepSync('severity を 1 つ足し、機能の階層のラベルを変えない', () => {
       expect(severities(result.labels)).toEqual([Severity.NORMAL])
       expect(hierarchy(result.labels)).toEqual(given)
     })
@@ -269,26 +295,41 @@ describe('reportLabelsListener', () => {
 
   it('parentSuite を持たない結果には、足さない', async () => {
     await explains('結果を書き出す前に呼ぶ `reportLabelsListener` のテストです。`parentSuite` のラベルを持たない結果の場合に、ラベルを追加しないことを確認します。')
-    const result = stepSync('結果を作る', () => testResult(undefined, ['PT-AWS-S3-LS-03']))
-    stepSync('listener を呼ぶ', () => {
+    const result = givenStepSync('parentSuite のラベルを持たない結果がある', () => testResult(undefined, ['PT-AWS-S3-LS-03']))
+    whenStepSync('書き出す前の listener を呼び出す', () => {
       reportLabelsListener().beforeTestResultWrite?.(result)
     })
-    stepSync('ラベルを比べる', () => {
+    thenStepSync('機能の階層のラベルを足さない', () => {
       expect(hierarchy(result.labels)).toEqual([])
     })
   })
 
-  it('generated.json は、ID を持つ最初の結果で project ごとに 1 回だけ読み、ID の無い結果では読まない', async () => {
-    await explains('定義書の読み込みの回数についての `reportLabelsListener` のテストです。`generated.json` を、ID を持つ結果のときだけ project ごとに 1 回読むことを確認します。')
+  it('generated.json は、ID の無い結果では読まない', async () => {
+    await explains('定義書の読み込みの回数についての `reportLabelsListener` のテストです。ID の無い結果を渡した場合に、`generated.json` を読まないことを確認します。')
     const loaded: string[] = []
-    const listener = stepSync('読んだ project を記録する listener を作る', () => reportLabelsListener((project) => {
+    const listener = givenStepSync('定義書を読んだ project を記録する listener がある', () => reportLabelsListener((project) => {
       loaded.push(path.relative(REPO_ROOT, project))
       return loadItemTable(project)
     }))
-    stepSync('ID の無い結果と、ID を持つ 2 つの結果を渡す', () => {
-      for (const ids of [[], ['PT-AWS-S3-LS-03'], ['PT-COMMON-14']]) listener.beforeTestResultWrite?.(testResult(PARENT_SUITE, ids))
+    whenStepSync('ID の無い結果を渡す', () => {
+      listener.beforeTestResultWrite?.(testResult(PARENT_SUITE, []))
     })
-    stepSync('読んだ project を比べる', () => {
+    thenStepSync('定義書を読まない', () => {
+      expect(loaded).toEqual([])
+    })
+  })
+
+  it('generated.json は、ID を持つ結果が続いても、project ごとに 1 回だけ読む', async () => {
+    await explains('定義書の読み込みの回数についての `reportLabelsListener` のテストです。同じ project の、ID を持つ 2 つの結果を渡した場合に、`generated.json` を 1 回だけ読むことを確認します。')
+    const loaded: string[] = []
+    const listener = givenStepSync('定義書を読んだ project を記録する listener がある', () => reportLabelsListener((project) => {
+      loaded.push(path.relative(REPO_ROOT, project))
+      return loadItemTable(project)
+    }))
+    whenStepSync('ID を持つ 2 つの結果を順に渡す', () => {
+      for (const ids of [['PT-AWS-S3-LS-03'], ['PT-COMMON-14']]) listener.beforeTestResultWrite?.(testResult(PARENT_SUITE, ids))
+    })
+    thenStepSync('定義書を project ごとに 1 回だけ読む', () => {
       expect(loaded).toEqual(['plugins/pecot-tools'])
     })
   })
@@ -296,15 +337,15 @@ describe('reportLabelsListener', () => {
   it('layer を持たない結果に、project の層の表で引いた層を足し、表は project ごとに 1 回だけ読む', async () => {
     await explains('層の表から `layer` を付ける `reportLabelsListener` のテストです。結果のファイルに当たる規則の層が付き、表の読み込みが project ごとに 1 回であることを確認します。')
     const loaded: string[] = []
-    const listener = stepSync('層の表を差し替えた listener を作る', () => reportLabelsListener(loadItemTable, (project) => {
+    const listener = givenStepSync('層の表を差し替え、表を読んだ project を記録する listener がある', () => reportLabelsListener(loadItemTable, (project) => {
       loaded.push(path.relative(REPO_ROOT, project))
       return [{ layer: 'unit', path: 'cli/' }, { layer: 'integration', path: 'cli/tests/integration/' }]
     }))
-    const results = stepSync('2 つの結果を渡す', () => [testResult(PARENT_SUITE, []), testResult(PARENT_SUITE, [])])
-    stepSync('listener を呼ぶ', () => {
+    const results = givenStepSync('layer を持たない 2 つの結果がある', () => [testResult(PARENT_SUITE, []), testResult(PARENT_SUITE, [])])
+    whenStepSync('2 つの結果を順に listener に渡す', () => {
       for (const result of results) listener.beforeTestResultWrite?.(result)
     })
-    stepSync('layer と、読んだ project を比べる', () => {
+    thenStepSync('表で引いた layer を足し、表を project ごとに 1 回だけ読む', () => {
       expect(results.map(result => result.labels.filter(label => label.name === 'layer'))).toEqual([
         [{ name: LabelName.LAYER, value: 'integration' }],
         [{ name: LabelName.LAYER, value: 'integration' }],
@@ -318,11 +359,11 @@ describe('reportLabelsListener', () => {
     { name: 'story', label: { name: LabelName.STORY, value: 'given' } },
   ])('$name を持つ結果にも、機能の階層は足さずに、表で引いた layer を足す', async ({ name, label }) => {
     await explains(`層の表から \`layer\` を付ける \`reportLabelsListener\` のテストです。\`${name}\` のラベルを既に持つ結果の場合に、機能の階層のラベルは変えずに、表の層の \`layer\` を追加することを確認します。`)
-    const result = stepSync('結果を作る', () => testResult(PARENT_SUITE, [], [label]))
-    stepSync('層の表を差し替えた listener を呼ぶ', () => {
+    const result = givenStepSync('機能の階層のラベルを既に持つ結果がある', () => testResult(PARENT_SUITE, [], [label]))
+    whenStepSync('層の表を差し替えた listener を呼び出す', () => {
       reportLabelsListener(loadItemTable, () => [{ layer: 'integration', path: 'cli/tests/integration/' }]).beforeTestResultWrite?.(result)
     })
-    stepSync('機能の階層と layer を比べる', () => {
+    thenStepSync('機能の階層を変えずに、表で引いた layer を足す', () => {
       expect(hierarchy(result.labels)).toEqual([label])
       expect(result.labels.filter(item => item.name === 'layer')).toEqual([{ name: LabelName.LAYER, value: 'integration' }])
     })
@@ -334,11 +375,11 @@ describe('reportLabelsListener', () => {
     { name: '表のどの規則にも当たらない結果', labels: [], table: [{ layer: 'unit', path: 'scripts/' }], expected: [] },
   ])('$name には、layer を足さない', async ({ name, labels, table, expected }) => {
     await explains(`層の表から \`layer\` を付ける \`reportLabelsListener\` のテストです。${name}の場合に、\`layer\` を追加しないことを確認します。`)
-    const result = stepSync('結果を作る', () => testResult(PARENT_SUITE, [], labels))
-    stepSync('listener を呼ぶ', () => {
+    const result = givenStepSync('layer を足す条件にそろわない結果がある', () => testResult(PARENT_SUITE, [], labels))
+    whenStepSync('層の表を差し替えた listener を呼び出す', () => {
       reportLabelsListener(loadItemTable, () => table).beforeTestResultWrite?.(result)
     })
-    stepSync('layer を比べる', () => {
+    thenStepSync('layer を足さない', () => {
       expect(result.labels.filter(label => label.name === 'layer')).toEqual(expected)
     })
   })
@@ -358,15 +399,19 @@ describe('layerOf', () => {
     { name: 'ファイルの規則と名前の先頭だけが同じファイル', file: 'cli/tests/parity.test.ts.bak', expected: 'integration' },
   ])('$name には、当たる規則のうちパスの長いものの層を返す', async ({ name, file, expected }) => {
     await explains(`層の表から層を引く \`layerOf\` のテストです。${name}の場合に、層 \`${expected}\` を返すことを確認します。`)
-    stepSync('層を引いて比べる', () => {
-      expect(layerOf(table, file)).toBe(expected)
+    const target = givenStepSync('層の表の規則に当たるファイルがある', () => file)
+    const layer = whenStepSync('表から層を引く', () => layerOf(table, target))
+    thenStepSync('当たる規則のうちパスの長いものの層を返す', () => {
+      expect(layer).toBe(expected)
     })
   })
 
   it('どの規則にも当たらないファイルには、undefined を返す', async () => {
     await explains('層の表から層を引く `layerOf` のテストです。ディレクトリの名前の先頭だけが同じファイルのように、どの規則にも当たらない場合に `undefined` を返すことを確認します。')
-    stepSync('層を引いて比べる', () => {
-      expect(layerOf(table, 'cli-extra/a.test.ts')).toBeUndefined()
+    const target = givenStepSync('どの規則にも当たらないファイルがある', () => 'cli-extra/a.test.ts')
+    const layer = whenStepSync('表から層を引く', () => layerOf(table, target))
+    thenStepSync('undefined を返す', () => {
+      expect(layer).toBeUndefined()
     })
   })
 })
@@ -374,25 +419,26 @@ describe('layerOf', () => {
 describe('loadLayerTable', () => {
   it('コメントと空行と、2 つに分かれない行を読み飛ばし、規則を書いた順に返す', async () => {
     await explains('project の root の `test-layers.txt` を読む `loadLayerTable` のテストです。`#` の行・空行・欄の数の違う行を除き、残りの行を層とパスの規則として返すことを確認します。')
-    const directory = stepSync('層の表を一時のディレクトリに書く', () => {
+    const directory = givenStepSync('コメント・空行・欄の数の違う行を含む層の表を書いた一時のディレクトリがある', () => {
       const created = mkdtempSync(path.join(tmpdir(), 'interface-spec-layer-table-'))
+      onTestFinished(() => {
+        rmSync(created, { recursive: true, force: true })
+      })
       writeFileSync(path.join(created, 'test-layers.txt'), '# 層の表\n\nunit src/\n  integration   tests/a.test.ts  \nunit\ne2e tests/b.test.ts extra\n')
       return created
     })
-    try {
-      stepSync('表を読んで比べる', () => {
-        expect(loadLayerTable(directory)).toEqual([{ layer: 'unit', path: 'src/' }, { layer: 'integration', path: 'tests/a.test.ts' }])
-      })
-    }
-    finally {
-      rmSync(directory, { recursive: true, force: true })
-    }
+    const table = whenStepSync('層の表を読む', () => loadLayerTable(directory))
+    thenStepSync('規則の行だけを書いた順に返す', () => {
+      expect(table).toEqual([{ layer: 'unit', path: 'src/' }, { layer: 'integration', path: 'tests/a.test.ts' }])
+    })
   })
 
   it('test-layers.txt の無い project では、表を返さない', async () => {
     await explains('project の root の `test-layers.txt` を読む `loadLayerTable` のテストです。ファイルが存在しない場合に `undefined` を返すことを確認します。')
-    stepSync('表を読んで比べる', () => {
-      expect(loadLayerTable(FIXTURES)).toBeUndefined()
+    const directory = givenStepSync('test-layers.txt の無い project がある', () => FIXTURES)
+    const table = whenStepSync('層の表を読む', () => loadLayerTable(directory))
+    thenStepSync('表を返さない', () => {
+      expect(table).toBeUndefined()
     })
   })
 })
@@ -432,11 +478,13 @@ describe('子の vitest の結果', () => {
     { name: 'beforeAll の後に動く', status: Status.SKIPPED, file: 'before-all.fixture.ts' },
   ])('「$name」の結果は、epic・feature・story を 1 つずつ持つ', async ({ name, status, file }) => {
     await explains(`子の vitest を Allure の reporter 付きで実行したときの結果のテストです。「${name}」の結果が、epic・feature・story のラベルを 1 つずつ持つことを確認します。`)
-    const found = stepSync('結果を探す', () => childResults().find(result => result.name === name))
-    stepSync('結果を添付する', () => {
-      attachJson(`「${name}」の結果のラベル`, found?.labels)
+    const results = givenStepSync('子の vitest を Allure の reporter 付きで実行した結果がある', () => childResults())
+    const found = whenStepSync('名前で結果を探し、ラベルを添付する', () => {
+      const matched = results.find(result => result.name === name)
+      attachJson(`「${name}」の結果のラベル`, matched?.labels)
+      return matched
     })
-    stepSync('状態とラベルを比べる', () => {
+    thenStepSync('状態が合い、epic・feature・story を 1 つずつ持つ', () => {
       expect(found?.status).toBe(status)
       expect(hierarchy(found?.labels ?? [])).toEqual([
         { name: 'epic', value: 'fixture-project' },
@@ -448,11 +496,13 @@ describe('子の vitest の結果', () => {
 
   it('COMMON の ID の後に項目の ID を持つ結果は、項目の ID で feature と story を 1 組持つ', async () => {
     await explains('子の vitest を Allure の reporter 付きで実行したときの結果のテストです。COMMON の ID と項目の ID を持つ結果が、項目の ID の `feature` と `story` を持つことを確認します。')
-    const found = stepSync('結果を探す', () => childResults().find(result => result.name === 'COMMON の ID の後に項目の ID を持つ'))
-    stepSync('結果を添付する', () => {
-      attachJson('結果のラベル', found?.labels)
+    const results = givenStepSync('子の vitest を Allure の reporter 付きで実行した結果がある', () => childResults())
+    const found = whenStepSync('名前で結果を探し、ラベルを添付する', () => {
+      const matched = results.find(result => result.name === 'COMMON の ID の後に項目の ID を持つ')
+      attachJson('結果のラベル', matched?.labels)
+      return matched
     })
-    stepSync('ラベルを比べる', () => {
+    thenStepSync('項目の ID の feature と story を 1 組持つ', () => {
       expect(hierarchy(found?.labels ?? [])).toEqual([
         { name: 'epic', value: 'fixture-project' },
         { name: LabelName.FEATURE, value: 'SM-ONE' },
@@ -470,36 +520,40 @@ describe('子の vitest の結果', () => {
     { name: 'テストに段階を書く', expected: Severity.TRIVIAL },
   ])('「$name」の結果は、severity を 1 つだけ持つ', async ({ name, expected }) => {
     await explains(`子の vitest を Allure の reporter 付きで実行したときの結果のテストです。「${name}」の結果が、severity のラベルを \`${expected}\` の 1 つだけ持つことを確認します。`)
-    const found = stepSync('結果を探す', () => childResults().find(result => result.name === name))
-    stepSync('結果を添付する', () => {
-      attachJson(`「${name}」の結果のラベル`, found?.labels)
+    const results = givenStepSync('子の vitest を Allure の reporter 付きで実行した結果がある', () => childResults())
+    const found = whenStepSync('名前で結果を探し、ラベルを添付する', () => {
+      const matched = results.find(result => result.name === name)
+      attachJson(`「${name}」の結果のラベル`, matched?.labels)
+      return matched
     })
-    stepSync('severity を比べる', () => {
+    thenStepSync('severity を 1 つだけ持つ', () => {
       expect(severities(found?.labels ?? [])).toEqual([expected])
     })
   })
 
   it('結果のディレクトリに、OS と Node.js の版を書いた environment.properties を置く', async () => {
     await explains('子の vitest を Allure の reporter 付きで実行したときの、結果のディレクトリのテストです。`environment.properties` に、`OS` と `Node.js` の版だけが allure-js-commons と同じ形で書かれていることを確認します。')
-    const text = stepSync('environment.properties を読む', () => {
+    const directory = givenStepSync('子の vitest を Allure の reporter 付きで実行した結果のディレクトリがある', () => {
       if (child.directory === undefined) throw new Error('子の vitest を動かしていない')
-      return readFileSync(path.join(child.directory, 'environment.properties'), 'utf8')
+      return child.directory
     })
-    stepSync('ファイルの中身を添付する', () => {
-      attachJson('environment.properties', text)
+    const text = whenStepSync('environment.properties を読み、中身を添付する', () => {
+      const content = readFileSync(path.join(directory, 'environment.properties'), 'utf8')
+      attachJson('environment.properties', content)
+      return content
     })
-    stepSync('中身を比べる', () => {
+    thenStepSync('OS と Node.js の版だけを書いている', () => {
       expect(text).toBe(stringifyEnvInfo({ 'OS': osName(), 'Node.js': process.version }))
     })
   })
 
   it('どの結果も、Node.js の版のラベルを 1 つだけ持つ', async () => {
     await explains('子の vitest を Allure の reporter 付きで実行したときの結果のテストです。すべての結果が、`Node.js` のラベルを、動かした Node.js の版の 1 つだけ持つことを確認します。')
-    const results = stepSync('結果を集める', () => childResults())
-    stepSync('結果のラベルを添付する', () => {
+    const results = givenStepSync('子の vitest を Allure の reporter 付きで実行した結果がある', () => childResults())
+    whenStepSync('結果ごとの Node.js のラベルを集めて添付する', () => {
       attachJson('結果ごとの Node.js のラベル', results.map(result => ({ name: result.name, labels: result.labels.filter(label => label.name === 'Node.js') })))
     })
-    stepSync('Node.js のラベルを比べる', () => {
+    thenStepSync('どの結果も、動かした Node.js の版のラベルを 1 つだけ持つ', () => {
       expect(results.length).toBeGreaterThan(0)
       for (const result of results) {
         expect({ name: result.name, versions: result.labels.filter(label => label.name === 'Node.js').map(label => label.value) }).toEqual({ name: result.name, versions: [process.version] })

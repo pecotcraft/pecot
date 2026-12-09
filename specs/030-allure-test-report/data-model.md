@@ -10,7 +10,7 @@
 |---|---|---|
 | `project` | `pecot-workflow` | nx の project の名前 |
 | `target` | `test-hooks` | nx の target の名前。`test-` で始まる |
-| `plugin` | `pecot-workflow` | 配布するプラグインのレーンなら、その名前。libs と `.githooks` のレーンは持たない |
+| `plugin` | `pecot-workflow` | リリース版の単位のレーンなら、その名前。単位に属さないレーン（libs・`.githooks`）は持たない |
 | `results` | `plugins/pecot-workflow/test-results/test-hooks/allure-results` | レポートに入れるレーンだけが持つ。結果のディレクトリ。リポのルートからのパス |
 | `excluded` | `node --test` | レポートに入れないレーンだけが持つ。入れない理由。今は持つレーンが無い |
 
@@ -28,13 +28,13 @@ Allure の結果（`<uuid>-result.json`）に、このリポが足すもの。vi
 
 | 種類 | 名前 | 値 | 付ける所 |
 |---|---|---|---|
-| ラベル | `project` | nx の project の名前 | vitest は reporter の `globalLabels`、pytest は `conftest.py`、bash は `allure-result.sh`（`bash-test.sh` と bats の formatter が呼ぶ） |
+| ラベル | `project` | nx の project の名前 | vitest は reporter の `globalLabels`、pytest は `conftest.py`、bash は `allure-result.sh`（bats の formatter と `run.sh` が呼ぶ） |
 | ラベル | `lane` | nx の target の名前 | 同上 |
-| ラベル | `epic` | nx の project の名前（#811） | vitest は reporter の `globalLabels`、pytest は `conftest.py`、bash は `allure-result.sh`（`bash-test.sh` と bats の formatter が呼ぶ） |
-| ラベル | `feature` | 要件の ID を持つテストは、ID の属する定義書の項目の `name`（`<接頭辞>-COMMON-NN` は `<プラグイン> 共通`）。持たないテストは、ファイルのディレクトリ（リポのルートからのパス）（#811） | vitest は reporter の `listeners` の `beforeTestResultWrite`、pytest は `conftest.py`、bash は `allure-result.sh`（`bash-test.sh` と bats の formatter が呼ぶ） |
+| ラベル | `epic` | nx の project の名前（#811） | vitest は reporter の `globalLabels`、pytest は `conftest.py`、bash は `allure-result.sh`（bats の formatter と `run.sh` が呼ぶ） |
+| ラベル | `feature` | 要件の ID を持つテストは、ID の属する定義書の項目の `name`（`<接頭辞>-COMMON-NN` は `<プラグイン> 共通`）。持たないテストは、ファイルのディレクトリ（リポのルートからのパス）（#811） | vitest は reporter の `listeners` の `beforeTestResultWrite`、pytest は `conftest.py`、bash は `allure-result.sh`（bats の formatter と `run.sh` が呼ぶ） |
 | ラベル | `story` | 要件の ID を持つテストは、その ID。持たないテストは、ファイル（リポのルートからのパス）（#811） | 同上 |
-| ラベル | `layer` | `unit`・`integration`・`e2e`。テストのファイルの属する project の `test-layers.txt` で決める（#813） | vitest は reporter の `listeners` の `beforeTestResultWrite`、pytest は `conftest.py`、bash は `bash-test.sh` |
-| ラベル | `severity` | テストに書いた段階。無ければ project・lane と要件の ID の有無から決めた段階（`.claude/rules/test-conventions.md` の「重大度」）（#812） | vitest は reporter の `listeners` の `beforeTestResultWrite`（`severityOf`）、pytest は `conftest.py`（minor）、bash は `bash-test.sh`（`bt_severity` か場所から決めた段階） |
+| ラベル | `layer` | `unit`・`integration`・`e2e`。テストのファイルの属する project の `test-layers.txt` で決める（#813） | vitest は reporter の `listeners` の `beforeTestResultWrite`、pytest は `conftest.py`、bash は `allure-result.sh` の `allure_result_layer` |
+| ラベル | `severity` | テストに書いた段階。無ければ project・lane と要件の ID の有無から決めた段階（`.claude/rules/test-conventions.md` の「重大度」）（#812） | vitest は reporter の `listeners` の `beforeTestResultWrite`（`severityOf`）、pytest は `conftest.py`（minor）、bash は bats の `severity` で書いた段階か、`allure-result.sh` の `allure_result_severity_default` |
 | ラベル | `tag` | 要件の ID（`PW-…-01` など） | `verifies` |
 | リンク（型 `tms`） | 名前は要件の ID | `<側の URL>permalink.html?id=<ID>` | `verifies` と、reporter の `links.tms.urlTemplate` |
 | 添付 | テストが決める名前 | 判定に使った画面の画像か成果物 | 対象のテスト（research R11） |
@@ -46,22 +46,22 @@ Allure の結果（`<uuid>-result.json`）に、このリポが足すもの。vi
 - 側の URL は、環境変数 `PECOT_REPORT_SITE_URL` で渡す。開発版は `https://pecotcraft.github.io/pecot/dev/`、リリース版は `https://pecotcraft.github.io/pecot/`。渡さなければ `http://localhost:8000/`
   - 開発版の材料になる PR の CI とマージキューの結果には、`ci.yml` の workflow の env が開発版の URL を渡す（#821）。この変数は nx の入力なので、両方の run に同じ値を渡して、マージキューが PR の run の nx キャッシュを取り込めるようにする
 - bash のテストにはアダプタが無いので、`.githooks/scripts/test_report/allure-result.sh` が結果のファイルを書く
-  - 呼ぶのは、`bt_*` の `bash-test.sh` と、bats の report formatter（`bats/allure-formatter.sh`）。bats 用の Allure の連携は、公式の物も第三者の物も無い（2026-11-27 に検索した）
+  - 呼ぶのは、bats の report formatter（`bats/allure-formatter.sh`）と、読み込めなかったファイルの結果を書く `bats/run.sh`。bats 用の Allure の連携は、公式の物も第三者の物も無い（2026-11-27 に検索した）
   - 上の `project`・`lane` のほかに書く欄は次のとおり
 
-| 欄 | `bt_*` の値 | bats の値 |
-|---|---|---|
-| `name` | 確かめの題 | `@test` の題 |
-| `fullName` | `<project>:<target> <ファイルのパス>#<題>`。2 つのレーンで動くファイルが、1 件の再実行にまとまらないようにレーンを入れる | 同じ |
-| `status` | `passed`・`failed`・`skipped`。ファイルが `bt_finish` の前で終わったら、題「最後まで動く」の `broken` | ok は `passed`、not ok は `failed`、skip は `skipped`。ファイルの単位の失敗（`setup_file` など）と timeout は `broken`。bats がファイルを読み込めなければ、題「読み込む」の `broken` |
-| `statusDetails` | `message` に理由、`bt_eq`・`bt_ne` は `expected`・`actual` も。broken は `trace` に stderr の末尾 20 行 | `message` に bats-assert の見出しか失敗したコマンドの行、`trace` に not ok の後の行。bats-assert の比べた値は `expected`・`actual` に入れる |
-| `description` | 無い | `explains` に渡した説明 |
-| `start`・`stop` | 整数のミリ秒。`start` は前の確かめの終わり | 整数のミリ秒。`start` は `stop` から bats の `-T` の時間を引いた値 |
-| ラベル `parentSuite` | リポのルートからのファイルのパス。vitest の結果と同じ段 | 同じ |
-| ラベル `epic`・`feature`・`story` | `$NX_TASK_TARGET_PROJECT`・ファイルのディレクトリ・ファイル（どちらもリポのルートからのパス） | 同じ |
-| ラベル `layer` | ファイルの属する project の `test-layers.txt` で引いた層。引けなければ書かない | 同じ |
-| ラベル `severity` | ファイルで `bt_severity` を呼んだ後は、その段階。ほかは `$NX_TASK_TARGET_PROJECT`・`$NX_TASK_TARGET_TARGET` から決めた段階 | `@test` で `severity` を呼べば、その段階。ほかは同じ |
-| ラベル `host`・`thread`・`language`・`framework` | `$HOSTNAME`・ファイルの PID・`bash`・`bash` | `$HOSTNAME`・formatter の PID・`bash`・`bats` |
+| 欄 | bats の値 |
+|---|---|
+| `name` | `@test` の題 |
+| `fullName` | `<project>:<target> <ファイルのパス>#<題>`。2 つのレーンで動くファイルが、1 件の再実行にまとまらないようにレーンを入れる |
+| `status` | ok は `passed`、not ok は `failed`、skip は `skipped`。ファイルの単位の失敗（`setup_file` など）と timeout は `broken`。bats がファイルを読み込めなければ、題「読み込む」の `broken` |
+| `statusDetails` | `message` に bats-assert の見出しか失敗したコマンドの行、`trace` に not ok の後の行。bats-assert の比べた値は `expected`・`actual` に入れる |
+| `description` | `explains` に渡した説明 |
+| `start`・`stop` | 整数のミリ秒。`start` は `stop` から bats の `-T` の時間を引いた値 |
+| ラベル `parentSuite` | リポのルートからのファイルのパス。vitest の結果と同じ段 |
+| ラベル `epic`・`feature`・`story` | `$NX_TASK_TARGET_PROJECT`・ファイルのディレクトリ・ファイル（どちらもリポのルートからのパス） |
+| ラベル `layer` | ファイルの属する project の `test-layers.txt` で引いた層。引けなければ書かない |
+| ラベル `severity` | `@test` で `severity` を呼べば、その段階。ほかは `$NX_TASK_TARGET_PROJECT`・`$NX_TASK_TARGET_TARGET` から決めた段階 |
+| ラベル `host`・`thread`・`language`・`framework` | `$HOSTNAME`・formatter の PID・`bash`・`bats` |
 
 ## レポートの材料（ReportSources）
 
@@ -70,8 +70,8 @@ Allure の結果（`<uuid>-result.json`）に、このリポが足すもの。vi
 | 欄 | 開発版 | リリース版 |
 |---|---|---|
 | `side` | `dev` | `release` |
-| `runs` | 結果がまだ無いレーンだけ。起動した run のコミットで流す（2026-11-26 に改めた。ほかのレーンは「レーンの最新の結果」を使う） | 結果を出せるタグを持つプラグインごとに 1 項目（そのタグのコミットで、そのプラグインのレーン）と、骨組みのコミットで、プラグインに属さないレーンの 1 項目 |
-| `missing` | 空 | 結果を出せないタグのプラグインの名前 |
+| `runs` | 結果がまだ無いレーンだけ。起動した run のコミットで流す（2026-11-26 に改めた。ほかのレーンは「レーンの最新の結果」を使う） | 結果を出せるタグを持つ単位ごとに 1 項目（そのタグのコミットで、その単位のレーン）と、骨組みのコミットで、単位に属さないレーンの 1 項目 |
+| `missing` | 空 | 結果を出せないタグの単位の名前 |
 | `latest` | 拾ったレーン（下の LaneLatest）。レーンごとに、コミット・試した run・取り出す元の run と artifact | 持たない |
 
 形（`report-sources.json`）。`generate.py` が読むのは `runs` と `latest` で、`commit` は 40 桁の 16 進、`lanes`・`lane` は `<project>:<target>`。
@@ -87,9 +87,9 @@ Allure の結果（`<uuid>-result.json`）に、このリポが足すもの。vi
 決まり:
 
 - タグが結果を出せるかは、そのタグのコミットに `report-lanes.json` があるかで決める
-- リリース版の `runs` が空（どのプラグインも結果を出せない）なら、レポートを作らず、run は成功で終える
-- 骨組みのコミットが結果を出せないときは、プラグインに属さないレーンを入れない
-- 結果を出せるプラグインが無いときは、プラグインに属さないレーンも入れず、`runs` を空にする
+- リリース版の `runs` が空（どの単位も結果を出せない）なら、レポートを作らず、run は成功で終える
+- 骨組みのコミットが結果を出せないときは、単位に属さないレーンを入れない
+- 結果を出せる単位が無いときは、単位に属さないレーンも入れず、`runs` を空にする
 - タグのコミットと骨組みの決め方は、028 の ReleaseSources と同じ（最新のタグ・プレリリースを除く・main の祖先）
 
 ## レーンの最新の結果（LaneLatest）
@@ -137,6 +137,11 @@ Allure の結果（`<uuid>-result.json`）に、このリポが足すもの。vi
 
 `generate.py` が、レポートを作る前に行う。
 
+レーンの名前と結果のディレクトリは、`report-lanes.json` から引く。開発版は今のコミットのファイルを使う。リリース版は、`runs` の各コミットのファイルを `git show` で読む（2026-11-27 に #889 で決めた）。
+
+- リリース版の `tests` の job は、そのコミットのファイルから選んだレーンを動かす。今のファイルから消えたレーンも、そのコミットにあれば読む
+- コミットのファイルを読めないときと、そのファイルに無いレーンは、コミットの 7 桁を出して止まる
+
 | 確かめ | 落ちる条件 |
 |---|---|
 | 結果のディレクトリ | ReportSources の `runs` にあるレーン（開発版は、`latest` も含めた全レーン）のうち、`results` のディレクトリが無いか、`*-result.json` が 1 つも無いレーンがある |
@@ -169,20 +174,23 @@ Allure の結果（`<uuid>-result.json`）に、このリポが足すもの。vi
 | 欄 | 値 |
 |---|---|
 | 側 | リリース版だけ |
-| 置き場所 | S3 のバケットの 1 つのファイル `history.jsonl`。`pages-store` には置かない。バケットの名前は #822 で決める |
+| 置き場所 | S3 のバケット `pecot-test-report-history-<アカウント ID>`（ap-southeast-2）の `release/history.jsonl`。`pages-store` には置かない（#822） |
 | 形 | Allure 3 の履歴の JSONL。1 回の実行が 1 行 |
 | 上限 | 10 行（`historyLimit`。大きさの理由は research R5） |
-| 書く人 | `test-report.yml` の `report` の job が、読んだファイルに 1 行足す。S3 に書く run とロールは #822 で決める |
+| 読む人 | `test-report.yml` の `history-get` の job |
+| 足す人 | `report` の job。`generate.py` が、読んだファイルに 1 行足す |
+| 書く人 | `history-put` の job。S3 に条件付きの書き込みで戻す（#822） |
 
-状態の移り変わり:
+状態の移り変わり（`history-get` の `state`）:
 
-- 初めて: ファイルが無い。空の履歴でレポートを作り、1 行のファイルができる
-- 2 回目から: S3 に保管中のファイルを読み、1 行足す。10 行を超えたら、古い行から消える
-- 読めない（壊れている・取れない）: 空の履歴として作る（FR-021）。知らせを job summary に書く
+- `absent`（初めて）: ファイルが無い。空の履歴でレポートを作り、`If-None-Match: *` で 1 行のファイルを置く
+- `found`（2 回目から）: S3 のファイルを読み、1 行足し、取ったときの ETag を `If-Match` に付けて戻す。10 行を超えたら、古い行から消える
+- `unreadable`（入れない・S3 の失敗・読めない行）: 空の履歴として作る（FR-021）。知らせを job summary に書き、S3 には書き戻さない
+- 書き戻しが条件で断られた: S3 の履歴が、読んだ後に変わった。書かずに run を失敗にする
 
 決まり:
 
-- 読めない行は、Allure（Node の readline と `JSON.parse`）が読めない行とする。後の SideCheck も同じ決まりで読む
+- 読めない行は、Allure（Node の readline と `JSON.parse`）が読めない行とする。`history-get` は `generate.py` の `read_history` でこの決まりを確かめる
   - UTF-8 でないファイルは、全体を読めないとする
   - 行の区切りは `\r\n`・`\n`・`\r`・U+2028・U+2029（Node の readline）。`JSON.stringify` は U+2028 をエスケープしないので、文字列に U+2028 を含む行は 2 つに切れて読めない
     - Allure は自分で書いた行を次の回に読めない（テストの名前に U+2028 を含むと起きる）。`generate.py` は、Allure が書いた後で U+2028・U+2029 を `\u2028`・`\u2029` にエスケープする。値は変わらない（#698）
@@ -207,21 +215,21 @@ Allure の結果（`<uuid>-result.json`）に、このリポが足すもの。vi
 | `/dev/test-report/` | 開発版のレポート。履歴は持たない | 開発版のレポートを受けたとき。定義書の開発版を差し替えるときは残す |
 | `.pecot-store.json` の `reports` | 側ごとの、レポートを作った run の ID とコミット。リリース版は材料（`sources`）も書く | レポートを受けたとき |
 
-- レポートがまだ無い側の `test-report/index.html` には、案内のページを置く。リリース版で、結果を出せるプラグインが無い間も同じ
+- レポートがまだ無い側の `test-report/index.html` には、案内のページを置く。リリース版で、結果を出せる単位が無い間も同じ
 - `pr/<番号>/` には `test-report/` を置かない
 - 開発版のレポートは、保管中のレポートより古いコミットのものなら捨てる
-- 開発版のレポートの tar に `history.jsonl` があれば、SideCheck が捨てる（2026-11-27 に #821 で足した）。`/dev/test-report/` は丸ごと差し替えるので、前に保管した `history.jsonl` は次の保管で消える
+- レポートの tar に `history.jsonl` があれば、SideCheck が捨てる（開発版は 2026-11-27 に #821 で、リリース版は #822 で足した）。`test-report/` は丸ごと差し替えるので、前に保管した `history.jsonl` は次の保管で消える
 
 ## サイトのリンク（SiteStamp に足すもの）
 
 | 欄 | 出どころ | 値 |
 |---|---|---|
 | `report_url` | `PECOT_SITE_SIDE` | 開発版と、`report_plugins` が空でないリリース版は `test-report/index.html`（その側のルートからの相対）。PR 版・手元は無し |
-| `report_plugins` | `PECOT_SITE_REPORT_PLUGINS`（リリース版だけ。`release_build.py` が渡す） | レポートに入っているプラグインの名前の一覧。開発版は全部のプラグイン |
-| `report_missing` | サイトに載せるプラグインと `report_plugins` | リリース版で、`report_plugins` に無いプラグインの名前。ほかの側は空 |
+| `report_plugins` | `PECOT_SITE_REPORT_PLUGINS`（リリース版だけ。`release_build.py` が渡す） | レポートに入っている単位の名前の一覧。開発版は全部の単位 |
+| `report_missing` | サイトに載せる単位と `report_plugins` | リリース版で、`report_plugins` に無い単位の名前。ほかの側は空 |
 
 決まり:
 
 - 側からのリンクは、`report_url` があり、`report_plugins` が空でないときに出す
-- 項目からのリンク（`test-report/index.html?tags=<ID>`）は、その項目のプラグインが `report_plugins` にあるときに出す
-- リリース版で、`report_plugins` に無いプラグインがあれば、その名前を側からのリンクのそばに書く
+- 項目からのリンク（`test-report/index.html?tags=<ID>`）は、その項目の単位が `report_plugins` にあるときに出す
+- リリース版で、`report_plugins` に無い単位があれば、その名前を側からのリンクのそばに書く

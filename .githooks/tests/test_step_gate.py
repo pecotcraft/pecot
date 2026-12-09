@@ -169,3 +169,108 @@ def test_writes_the_report_to_a_temporary_directory_and_removes_it(tmp_path: Pat
         assert (_REPO / "allure-report").exists() == before
         # node は TMPDIR に node-compile-cache を残す。mktemp -d が作る tmp.* だけを見る
         assert list(temp.glob("tmp.*")) == []
+
+
+def _scenario_gate(tmp_path: Path, results: Path) -> subprocess.CompletedProcess[str]:
+    """SCENARIO_PROJECTS を alpha だけにした step-gate.mjs の写しで、allure quality-gate を動かす。"""
+    with allure.step("一覧を alpha だけにした step-gate.mjs の写しを用意する"):
+        gate = tmp_path / "gate"
+        gate.mkdir()
+        source = (_REPO / ".githooks/scripts/test_report/step-gate.mjs").read_text("utf-8")
+        replaced, count = re.subn(
+            r"const SCENARIO_PROJECTS = new Set\(\[[^\]]*\]\);",
+            'const SCENARIO_PROJECTS = new Set(["alpha"]);',
+            source,
+        )
+        assert count == 1
+        (gate / "step-gate.mjs").write_text(replaced, "utf-8")
+        (gate / "node_modules").symlink_to(_REPO / "node_modules")
+        (tmp_path / "out").mkdir()
+    with allure.step("写しの設定で allure quality-gate を動かす"):
+        return subprocess.run(
+            [
+                str(_REPO / "node_modules/.bin/allure"),
+                "quality-gate",
+                "--config",
+                str(gate / "step-gate.mjs"),
+                str(results),
+            ],
+            cwd=tmp_path,
+            env={**os.environ, "PECOT_STEP_GATE_OUTPUT": str(tmp_path / "out")},
+            capture_output=True,
+            text=True,
+            check=False,
+        )
+
+
+def _scenario_result(
+    uuid: str, name: str, project: str, *names: str, **extra: Any
+) -> dict[str, Any]:
+    return _result(
+        uuid,
+        name,
+        steps=[_step(step) for step in names],
+        labels=[{"name": "project", "value": project}],
+        **extra,
+    )
+
+
+@allure.title(
+    "今の gate は、workflow-core の passed のテストに Then の step が無いと、失敗で終わる"
+)
+def test_scenario_rule_checks_workflow_core(tmp_path: Path) -> None:
+    """`step-gate.mjs` の Given・When・Then の規則の対象の一覧に、`workflow-core` が含まれることのテストです。`workflow-core` の passed のテストに Then の step が無い結果を渡した場合に、gate が失敗の終了コードで終わり、欠けた種類を出力することを確認します。"""
+    with allure.step("workflow-core の、Then の無い結果を書く"):
+        _write(
+            tmp_path / "results",
+            _scenario_result("1", "a", "workflow-core", "Given: a", "When: b"),
+        )
+    done = _gate(tmp_path / "results", tmp_path)
+    with allure.step("終了コードと、欠けた種類を確かめる"):
+        assert done.returncode != 0
+        assert "missing Then" in re.sub(r"\x1b\[[0-9;]*m", "", done.stderr)
+
+
+@allure.title(
+    "一覧にある project の passed のテストに Given・When・Then の step が欠けると、欠けた種類を添えて出力する"
+)
+def test_scenario_rule_names_tests_missing_kinds(tmp_path: Path) -> None:
+    """一覧を `alpha` だけにした gate の写しに、Given・When・Then の step の一部が欠けた結果を渡すテストです。欠けたテストの名前と欠けた種類が出力され、3 種類がそろったテストと入れ子にだけ目印を持つテストの扱いが正しいことを確認します。"""
+    with allure.step("3 種類がそろった結果・Then の欠けた結果・入れ子にだけ目印のある結果を書く"):
+        nested = _result(
+            "3",
+            "入れ子だけ",
+            steps=[_step("準備する", _step("Given: a"), _step("When: b"), _step("Then: c"))],
+            labels=[{"name": "project", "value": "alpha"}],
+        )
+        _write(
+            tmp_path / "results",
+            _scenario_result("1", "そろう", "alpha", "Given: a", "When: b", "Then: c"),
+            _scenario_result("2", "Then が無い", "alpha", "Given: a", "When: b"),
+            nested,
+        )
+    done = _scenario_gate(tmp_path, tmp_path / "results")
+    with allure.step("終了コードと、並んだ名前と欠けた種類を確かめる"):
+        assert done.returncode != 0
+        lines = re.sub(r"\x1b\[[0-9;]*m", "", done.stderr).splitlines()
+        named = {line.strip().split("    ")[0] for line in lines if line.startswith("   alpha/")}
+        assert named == {
+            "alpha/sample.test.ts#Then が無い: missing Then",
+            "alpha/sample.test.ts#入れ子だけ: missing Given, When, Then",
+        }
+
+
+@allure.title(
+    "一覧に無い project のテストと passed でないテストは、Given・When・Then の規則の対象にしない"
+)
+def test_scenario_rule_ignores_other_projects_and_unpassed_tests(tmp_path: Path) -> None:
+    """一覧を `alpha` だけにした gate の写しに、一覧に無い project のテストと、失敗したテストを渡すテストです。どちらも Given・When・Then の step が無くても対象にならず、gate が終了コード 0 で終わることを確認します。"""
+    with allure.step("一覧に無い project の結果と、alpha の失敗した結果を書く"):
+        _write(
+            tmp_path / "results",
+            _scenario_result("1", "beta のテスト", "beta", "CLI を動かす"),
+            _scenario_result("2", "失敗", "alpha", "Given: a", status="failed"),
+        )
+    done = _scenario_gate(tmp_path, tmp_path / "results")
+    with allure.step("終了コードを確かめる"):
+        assert done.returncode == 0, done.stdout + done.stderr

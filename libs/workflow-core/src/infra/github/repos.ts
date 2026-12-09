@@ -1,22 +1,12 @@
 // リポジトリ・ブランチ・リリース操作の API。cli/core/github/repos.py の移植。
 
 import { jsonField } from '../../domain/json.js'
-import type { JsonObject } from '../../domain/json.js'
 import type { JsonValue } from '../../domain/python-format.js'
 import { GitHubClientBase } from './client.js'
 import { GitHubAPIError, GitHubNotFoundError, GitHubRateLimitError } from './errors.js'
 import { asArray, isTruthy, requireNumber, requireString } from './payload.js'
-import { MUTATION_CREATE_LINKED_BRANCH, QUERY_GET_REPOSITORY_ID } from './queries.js'
+import { MUTATION_CREATE_LINKED_BRANCH, QUERY_GET_BRANCH_REF_BY_NODE, QUERY_GET_REPOSITORY_ID } from './queries.js'
 import { encodePath, encodePathSegment, repositoryPath } from './rest-path.js'
-
-export interface CreateReleaseOptions {
-  /**
-  タグのターゲット。既定は main
-  */
-  readonly targetCommitish?: string | undefined
-  readonly draft?: boolean | undefined
-  readonly prerelease?: boolean | undefined
-}
 
 export interface WorkflowRunConclusion {
   readonly id: number
@@ -53,6 +43,39 @@ export interface RepositorySettings {
   readonly ownerType: string | undefined
 }
 
+/**
+git の tree の直下の項目
+*/
+export interface TreeEntry {
+  readonly path: string
+  /**
+  `blob`・`tree`・`commit`（submodule）
+  */
+  readonly type: string
+  /**
+  `100644`・`100755`・`120000`（symlink）など
+  */
+  readonly mode: string
+  readonly sha: string
+}
+
+/**
+ブランチの名前と、その先頭の commit の SHA
+*/
+export interface BranchHead {
+  readonly name: string
+  readonly sha: string
+}
+
+/**
+commit に足すファイル。content は UTF-8 の文字列
+*/
+export interface CommitFile {
+  readonly path: string
+  readonly content: string
+}
+
+const HEADS_PREFIX = 'refs/heads/'
 const ALERTS_PER_PAGE = 100
 // 一覧の per_page の上限。secret は 100、変数は 30（REST の文書）
 const SECRETS_PER_PAGE = 100
@@ -73,6 +96,25 @@ export class ReposApi extends GitHubClientBase {
       throw error
     }
     return items.map(item => jsonField(item, 'name')).filter(name => typeof name === 'string')
+  }
+
+  // GitHub は同じ名前のブランチがあっても errors を返さず linkedBranch を null にするので、作り先のリポを読んで理由を書く
+  private async linkedBranchFailure(id: string, name: string): Promise<string> {
+    let repository: string | undefined
+    let hasBranch = false
+    try {
+      const node = jsonField(await this.executeGraphql(QUERY_GET_BRANCH_REF_BY_NODE, { id, qualifiedName: `refs/heads/${name}` }), 'node')
+      const target = jsonField(node, 'repository') ?? node
+      const fullName = jsonField(target, 'nameWithOwner')
+      repository = typeof fullName === 'string' ? fullName : undefined
+      hasBranch = repository !== undefined && isTruthy(jsonField(target, 'ref'))
+    }
+    catch (error: unknown) {
+      if (!(error instanceof GitHubAPIError)) throw error
+    }
+    return hasBranch
+      ? `GitHub did not create the linked branch: a branch named ${name} already exists in ${repository ?? ''}. Use another branch name, or delete that branch if nothing uses it`
+      : `GitHub did not create the linked branch ${name} and gave no reason: check the branches of ${repository ?? 'the repository'} for the same name, and that the token can write its contents`
   }
 
   /**
@@ -142,20 +184,6 @@ export class ReposApi extends GitHubClientBase {
   }
 
   /**
-  タグが指す commit の SHA（REST）。注釈付きのタグは git/tags で commit まで辿る。見つからなければ GitHubNotFoundError
-  */
-  async getTagCommitSha(owner: string, repository: string, tag: string): Promise<string> {
-    let target = jsonField(await this.restJson('GET', `${repositoryPath(owner, repository)}/git/ref/tags/${encodePath(tag)}`), 'object')
-    // タグを指すタグもあるので、commit に着くまで辿る
-    for (let depth = 0; depth < 5 && jsonField(target, 'type') === 'tag'; depth += 1) {
-      const sha = requireString(jsonField(target, 'sha'), 'object.sha')
-      target = jsonField(await this.restJson('GET', `${repositoryPath(owner, repository)}/git/tags/${encodePathSegment(sha)}`), 'object')
-    }
-    if (jsonField(target, 'type') !== 'commit') throw new GitHubAPIError(`tag ${tag} does not point to a commit`)
-    return requireString(jsonField(target, 'sha'), 'object.sha')
-  }
-
-  /**
   head_sha の workflow の run の id と conclusion。終わっていない run の conclusion は空。先頭の 100 件だけ読む
   */
   async listWorkflowRunConclusions(owner: string, repository: string, headSha: string): Promise<readonly WorkflowRunConclusion[]> {
@@ -164,17 +192,6 @@ export class ReposApi extends GitHubClientBase {
       const conclusion = jsonField(run, 'conclusion')
       return { id: requireNumber(jsonField(run, 'id'), `workflow_runs[${String(index)}].id`), conclusion: typeof conclusion === 'string' ? conclusion : '' }
     })
-  }
-
-  /**
-  head が base より進んでいる commit の数（REST の compare の ahead_by）。手元の git を使わない。
-  per_page=1 で commit の一覧を削っても、ahead_by は変わらない
-  */
-  async countCommitsAhead(owner: string, repository: string, base: string, head: string): Promise<number> {
-    const comparison = await this.restJson('GET', `${repositoryPath(owner, repository)}/compare/${encodePath(base)}...${encodePath(head)}`, { params: { per_page: 1 } })
-    const ahead = jsonField(comparison, 'ahead_by')
-    if (typeof ahead !== 'number' || !Number.isSafeInteger(ahead)) throw new GitHubAPIError('could not read ahead_by from the compare response')
-    return ahead
   }
 
   /**
@@ -190,8 +207,82 @@ export class ReposApi extends GitHubClientBase {
     }
     const result = await this.executeGraphql(MUTATION_CREATE_LINKED_BRANCH, { input })
     const linkedBranch = jsonField(jsonField(result, 'createLinkedBranch'), 'linkedBranch')
-    if (!isTruthy(linkedBranch)) throw new GitHubAPIError('failed to create the linked branch')
+    if (!isTruthy(linkedBranch)) throw new GitHubAPIError(await this.linkedBranchFailure(repositoryId === undefined || repositoryId === '' ? issueId : repositoryId, name))
     return requireString(jsonField(jsonField(linkedBranch, 'ref'), 'name'), 'linkedBranch.ref.name')
+  }
+
+  /**
+  名前が prefix で始まるブランチと先頭の SHA（REST の git/matching-refs）。prefix は `pecot-attach/` のように `/` で終える
+  */
+  async listBranchesWithPrefix(owner: string, repository: string, prefix: string): Promise<readonly BranchHead[]> {
+    const references = await this.listAll(`${repositoryPath(owner, repository)}/git/matching-refs/heads/${encodePath(prefix)}`, {})
+    return references.map((reference, index) => {
+      const name = requireString(jsonField(reference, 'ref'), `refs[${String(index)}].ref`)
+      return {
+        name: name.startsWith(HEADS_PREFIX) ? name.slice(HEADS_PREFIX.length) : name,
+        sha: requireString(jsonField(jsonField(reference, 'object'), 'sha'), `refs[${String(index)}].object.sha`),
+      }
+    })
+  }
+
+  /**
+  commit の committer の日時（REST の git/commits の committer.date。ISO 8601 の文字列）
+  */
+  async getCommitDate(owner: string, repository: string, sha: string): Promise<string> {
+    const commit = await this.restJson('GET', `${repositoryPath(owner, repository)}/git/commits/${encodePathSegment(sha)}`)
+    return requireString(jsonField(jsonField(commit, 'committer'), 'date'), 'committer.date')
+  }
+
+  /**
+  tree の直下の項目（REST の git/trees。再帰しない）。reference は tree か commit の SHA
+  */
+  async getTreeEntries(owner: string, repository: string, reference: string): Promise<readonly TreeEntry[]> {
+    const tree = await this.restJson('GET', `${repositoryPath(owner, repository)}/git/trees/${encodePath(reference)}`)
+    return asArray(jsonField(tree, 'tree')).map((entry, index) => {
+      const label = `tree[${String(index)}]`
+      return {
+        path: requireString(jsonField(entry, 'path'), `${label}.path`),
+        type: requireString(jsonField(entry, 'type'), `${label}.type`),
+        mode: requireString(jsonField(entry, 'mode'), `${label}.mode`),
+        sha: requireString(jsonField(entry, 'sha'), `${label}.sha`),
+      }
+    })
+  }
+
+  /**
+  blob の中身（REST の git/blobs の base64 を戻したもの）
+  */
+  async getBlobBytes(owner: string, repository: string, sha: string): Promise<Buffer> {
+    const blob = await this.restJson('GET', `${repositoryPath(owner, repository)}/git/blobs/${encodePathSegment(sha)}`)
+    const encoding = jsonField(blob, 'encoding')
+    if (encoding !== 'base64') throw new GitHubAPIError(`blob ${sha} is not base64 (encoding: ${typeof encoding === 'string' ? encoding : 'none'})`)
+    return Buffer.from(requireString(jsonField(blob, 'content'), 'blob.content'), 'base64')
+  }
+
+  /**
+  Markdown を GitHub の画面と同じ gfm で描いた HTML（REST の POST /markdown）。`#123` などの参照は owner/repository で解く
+  */
+  async renderMarkdown(owner: string, repository: string, text: string): Promise<string> {
+    const response = await this.restRequest('POST', '/markdown', { json: { text, mode: 'gfm', context: `${owner}/${repository}` } })
+    if (!response.isSuccess) this.handleHttpError(response)
+    return response.text
+  }
+
+  /**
+  parent の tree に files を足した commit を作り、ブランチの先頭をそこへ進める（REST の git/trees・git/commits・git/refs）。
+  ブランチが parent から動いていれば、force にしないので GitHub が 422 で断る。新しい commit の SHA を返す
+  */
+  async commitFiles(owner: string, repository: string, branch: string, parent: string, files: readonly CommitFile[], message: string): Promise<string> {
+    const base = repositoryPath(owner, repository)
+    const parentCommit = await this.restJson('GET', `${base}/git/commits/${encodePathSegment(parent)}`)
+    const parentTree = requireString(jsonField(jsonField(parentCommit, 'tree'), 'sha'), 'tree.sha')
+    const tree = await this.restJson('POST', `${base}/git/trees`, {
+      json: { base_tree: parentTree, tree: files.map(file => ({ path: file.path, mode: '100644', type: 'blob', content: file.content })) },
+    })
+    const commit = await this.restJson('POST', `${base}/git/commits`, { json: { message, tree: requireString(jsonField(tree, 'sha'), 'tree.sha'), parents: [parent] } })
+    const sha = requireString(jsonField(commit, 'sha'), 'commit.sha')
+    await this.restJson('PATCH', `${base}/git/refs/heads/${encodePath(branch)}`, { json: { sha, force: false } })
+    return sha
   }
 
   /**
@@ -203,18 +294,11 @@ export class ReposApi extends GitHubClientBase {
   }
 
   /**
-  GitHub のリリースを作る。target_commitish を指定するので、タグも自動で作られる
+  base と head の分かれ目の commit の SHA（REST の compare の merge_base_commit）
   */
-  async createRelease(owner: string, repository: string, tagName: string, name: string, body: string, options: Readonly<CreateReleaseOptions> = {}): Promise<JsonObject> {
-    const data = {
-      tag_name: tagName,
-      name,
-      body,
-      target_commitish: options.targetCommitish ?? 'main',
-      draft: options.draft ?? false,
-      prerelease: options.prerelease ?? false,
-    }
-    return this.restObject('POST', `${repositoryPath(owner, repository)}/releases`, { json: data })
+  async getMergeBase(owner: string, repository: string, base: string, head: string): Promise<string> {
+    const comparison = await this.restJson('GET', `${repositoryPath(owner, repository)}/compare/${encodePath(base)}...${encodePath(head)}`, { params: { per_page: 1 } })
+    return requireString(jsonField(jsonField(comparison, 'merge_base_commit'), 'sha'), 'merge_base_commit.sha')
   }
 
   /**
@@ -254,14 +338,6 @@ export class ReposApi extends GitHubClientBase {
     const repositoryInfo = await this.restJson('GET', repositoryPath(owner, repository))
     const type = jsonField(jsonField(repositoryInfo, 'owner'), 'type')
     return typeof type === 'string' ? type : undefined
-  }
-
-  /**
-  リポジトリの既定ブランチ名
-  */
-  async getRepositoryDefaultBranch(owner: string, repository: string): Promise<string> {
-    const settings = await this.getRepositorySettings(owner, repository)
-    return settings.defaultBranch
   }
 
   /**

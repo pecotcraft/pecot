@@ -2,7 +2,7 @@
 paths:
   - "**/*.test.ts"
   - ".nx/nx-release/tests/*.test.mjs"
-  - "**/*.test.sh"
+  - "**/*.bats"
   - "**/test_*.py"
 ---
 
@@ -73,7 +73,8 @@ ESLint の `RuleTester` のケースは、`name` が題になります。`name` 
 ### vitest
 
 テストの本体の先頭で、`explains` に説明を渡します。`verifies` を呼ぶテストは、その直後に呼びます。
-各 project の `tests/_helpers/explains.ts`（text-rules は `tests/helpers/explains.ts`）から import します。本体は `libs/interface-spec/src/vitest/explains.ts` にあり、nx のレーンの中でだけ Allure の `description` を呼びます。
+各 project の `tests/_helpers/explains.ts` から import します。text-rules と ja-writing は `tests/helpers/explains.ts` から import します。
+本体は `libs/interface-spec/src/vitest/explains.ts` にあり、nx のレーンの中でだけ Allure の `description` を呼びます。
 
 ```ts
 it('バケット名に大文字があると、awscli を呼ばずに入力エラーを返す', async (ctx) => {
@@ -88,7 +89,7 @@ it('バケット名に大文字があると、awscli を呼ばずに入力エラ
 テストの中で Allure の runtime（`setGlobalTestRuntime`）を差し替えるときは、`explains` を差し替えの前に呼びます。差し替えた後に呼ぶと、説明がレポートに届きません。
 
 ESLint の `RuleTester` のケースも、vitest のテストとしてレポートに載ります。
-`libs/interface-spec/src/vitest/rule-tester.ts` の `useExplainedRuleTester(RuleTester)` で登録します。slidev は `vitest.setup.ts` で登録しています。valid と invalid で決まった説明と、名前の付いた step が付きます。
+`libs/interface-spec/src/vitest/rule-tester.ts` の `useExplainedRuleTester(RuleTester)` で登録します。slidev は `vitest.setup.ts` で登録しています。valid と invalid で決まった説明と、Given・When・Then の step が付きます。
 
 ### pytest
 
@@ -124,6 +125,8 @@ def test_ini_labels_are_added_to_every_result(tmp_path: Path) -> None:
 | pytest の `test_*` 関数に、文字列を渡す `@allure.title` が無い（hook `check-pytest-titles`） | `文字列を渡す @allure.title（題）が無い` |
 | pytest の `test_*` 関数の docstring が無い、改行で始まる、空行を含む（同上） | `docstring（説明）が無い` など |
 | bats の `@test` の本体の最初のコマンドが `explains` でない（hook `check-bats-explains`） | `本体の最初のコマンドが explains（説明）でない` など |
+| 対象の project のテストの本体に、Given・When・Then の step がそろわない（ESLint の `test-scenario/steps`、hook `check-pytest-scenarios`・`check-bats-scenarios`） | `missing Then step` など。「シナリオの書式」の節に一覧がある |
+| CUJ のテストの `.feature` が、Scenario 1 つと Given・When・Then の step を持たない（hook `check-cuj-features`） | `found 2 scenarios; …` など。「CUJ のテストの書式」の節に一覧がある |
 
 日本語が無く、しかも句点で終わる題では、句点の文言だけが出ます。
 
@@ -131,28 +134,30 @@ def test_ini_labels_are_added_to_every_result(tmp_path: Path) -> None:
 `${}` を含むテンプレートリテラルの題と、文字列の連結（`'a' + x`）の題は、値が決まらないので止めません。
 変数や関数呼び出しの題は、規約の文言ではなく `Test title must be a string` で止まります。
 
-設定は次の 9 つに、同じ形で書いています。変えるときは 9 つとも変えます。
+設定は次の 11 個に、同じ形で書いています。変えるときは 11 個とも変えます。
 
 - `plugins/pecot-tools/cli/eslint.config.js`
 - `plugins/pecot-visual/cli/eslint.config.js`
 - `plugins/pecot-visual/assets/slidev/eslint.config.js`
 - `plugins/pecot-workflow/cli/eslint.config.js`
+- `plugins/pecot-coordinator/eslint.config.js`
 - `libs/text-rules/eslint.config.js`
+- `libs/ja-writing/eslint.config.js`
 - `libs/workflow-core/eslint.config.js`
 - `actions/eslint.config.js`
 - `libs/interface-spec/eslint.config.js`
 - `.nx/nx-release/eslint.config.mjs`
 
 `describe` の題の 2 行は、`tests/interface/**` にだけ当てます。規則は `libs/interface-spec/src/eslint/describe-title.ts` にあります。
-上の設定のうち、interface-spec を除く 8 つが、`describeTitleConfig` で読み込んでいます。
+上の設定のうち、interface-spec を除く 10 個が、`describeTitleConfig` で読み込んでいます。
 入れ子の `describe` と関数の中の `describe`、`describe` が無いファイルは止めません。`${}` の無いテンプレートリテラルは題として読みます。
-`libs/text-rules`・`libs/workflow-core`・slidev・nx-release は定義書を持たず、`definitions` が空です。`tests/interface/` に `describe` を足すと、どの題も止まります。
+次の project は定義書を持たず、`definitions` が空です。`libs/text-rules`・`libs/ja-writing`・`libs/workflow-core`・slidev・nx-release・pecot-coordinator です。`tests/interface/` に `describe` を足すと、どの題も止まります。
 
-`explains` の行は、9 つの設定が `testDescriptionConfig` で読み込みます。規則は `libs/interface-spec/src/eslint/test-description.ts` にあります。
+`explains` の行は、11 個の設定が `testDescriptionConfig` で読み込みます。規則は `libs/interface-spec/src/eslint/test-description.ts` にあります。
 本体は、引数の中の最後の関数式とします。`test(題, options, 本体)` と `test(題, 本体, timeout)` の形があるためです。本体の関数式が無い呼び出しと、`.todo`・`.extend` は見ません。
 pytest の行は、pre-commit の hook `check-pytest-titles`（`.githooks/pre-commit/check-pytest-titles.py`）が止めます。モジュールの直下と `Test*` クラスの `test_*` 関数を見ます。
 
-`$` のキーの行は、9 つの設定が `tableKeyConfig` で読み込みます。規則は `libs/interface-spec/src/eslint/table-key.ts` にあります。
+`$` のキーの行は、11 個の設定が `tableKeyConfig` で読み込みます。規則は `libs/interface-spec/src/eslint/table-key.ts` にあります。
 見るのは、根が `it`・`test`・`describe`・`suite` の `.each(…)(題)` と `.for(…)(題)` です。入れ子の `describe` と関数の中も見ます。題は、文字列のリテラルと `${}` の無いテンプレートリテラルだけ読みます。
 行にキーが無いことは見ません。行が変数や関数の結果のことが多いためです。
 
@@ -166,13 +171,13 @@ vitest の setupFiles の `libs/interface-spec/src/vitest/unique-titles.ts` が�
 | 同じ名前が 2 回以上ある。ファイルが失敗になり、そのファイルのケースは skip として並ぶ | `同じ題のテストが重なる` と、重なった名前 |
 
 別の `describe` の中にある同じ題は、名前が違うので重なりとしません。
-setupFiles は、8 つの `vitest.config.ts` と `.nx/nx-release/vitest.config.mjs` に書いています。pecot-workflow は、インラインの 3 つの project それぞれに書いています。
+setupFiles は、10 個の `vitest.config.ts` と `.nx/nx-release/vitest.config.mjs` に書いています。pecot-workflow は、インラインの 3 つの project それぞれに書いています。
 pecot-tools・pecot-visual の `vitest.e2e.config.ts` にも書いています。vitest の設定を足すときは、これも足します。
 
 ## 項目へのつなぎ
 
 vitest は、テストの本体の最初で `verifies` を呼びます。ID は文字列のリテラルで書きます。
-テストは、各 project の `tests/_helpers/verifies.ts` から `verifies` を import します。project は pecot-tools・pecot-visual の `cli/` と、pecot-workflow の `cli/`、`actions` です。
+テストは、各 project の `tests/_helpers/verifies.ts` から `verifies` を import します。project は pecot-tools・pecot-visual の `cli/` と、pecot-workflow の `cli/`、`pecot-actions` です。
 本体は `libs/interface-spec/src/vitest/verifies.ts` にあります。annotation を残し、nx のレーンの中では、Allure の `tms` のリンクと `tag` も残します。
 
 ```ts
@@ -218,7 +223,39 @@ ID を 2 つ以上持つテストは、feature・story を 1 組だけ持ちま�
 |---|---|
 | vitest | `libs/interface-spec/src/vitest/allure-reporter.ts`（値は `report-labels.ts`） |
 | pytest | `.githooks/tests/conftest.py`・`libs/interface-spec/docs/tests/conftest.py` |
-| bash | `.githooks/scripts/test_report/allure-result.sh`（`bash-test.sh` と bats の formatter が呼ぶ） |
+| bash | `.githooks/scripts/test_report/allure-result.sh`（bats の formatter と `run.sh` が呼ぶ） |
+
+## テストの分け方
+
+テストは、出典のある次の 2 つの分け方だけで分けます。手動テスト（人の目視で合否を判定する確認）は設けません。
+
+| 分け方 | 区分 | 出典 |
+|---|---|---|
+| 合否を決めるもの | 自動テスト（テストのコードの assert）・eval（`graders/` の言葉の基準による採点） | 自動テストは ISTQB の用語集。eval は Claude Code の `claude plugin eval` |
+| 自動テストが動かす範囲（層） | unit・integration・e2e | 「テストの層」の節（『Software Engineering at Google』11 章、Fowler の「The Practical Test Pyramid」） |
+
+CUJ のテストは、CUJ を 1 本記述した、e2e の層の自動テストを呼ぶ名前です。分類の 1 つではありません。
+CUJ は、利用者（人かエージェント）が製品の起点から始め、利用者が観測する結果で終わる操作フローです。定義は `plugins/pecot-workflow/skills/w-help/references/cuj-run.md` にあります。
+
+| | CUJ のテスト | eval |
+|---|---|---|
+| 確かめること | 操作フローが観測結果に届いたか | Claude が作成した成果物（計画のコメント・Issue の本文・スライドなど）がどれだけよいか |
+| 合否の決め方 | 観測結果の値を assert で判定する。1 回の実行で決まる | 言葉の基準で採点する。複数回の実行の通過率と、プラグインを読み込まない実行の通過率との差で決まる |
+| 対象 | 起点が何であってもよい | Claude が成果物を作成するスキルだけ |
+
+CUJ のテストは Gherkin で記述します。CUJ を記述しないテストは、題と「シナリオの書式」の step で記述します。
+Gherkin の書式は「CUJ のテストの書式」の節にあります。
+
+### シナリオごとのテストの選び方
+
+CUJ のテストは、毎回の Issue に要るものではありません。利用者と合意したシナリオごとに、次の順で決めます。
+
+1. Then が Claude の成果物の質で、言葉の基準でしか採点できない → eval
+2. Then が、途中を偽物に置き換えると観測できない → CUJ のテスト。SKILL.md・hook の設定・テンプレート・MCP のツールの説明など Claude が読んで振る舞いを決めるもの、GitHub・ボードへの実際の書き込み、配布物の読み込みの変更が当たる
+3. それ以外 → Then を観測できるいちばん低い層の自動テスト
+
+- 3 は、Fowler の「The Practical Test Pyramid」の「テストはピラミッドのできるだけ下に置く」に従う。上の層で確かめる振る舞いを、下の層で重ねて確かめない
+- 利用者が観測する振る舞いを変えない Issue では、シナリオもテストの追加も無く、今のテストがパスし続けることだけを確かめる
 
 ## テストの層
 
@@ -230,7 +267,7 @@ ID を 2 つ以上持つテストは、feature・story を 1 組だけ持ちま�
 | 層 | テストが動かすもの | 例 |
 |---|---|---|
 | unit | 対象の関数・モジュールを、同じプロセスの中で呼ぶ。相手は偽物か、決まった入力にする。リポの文書や設定の形を読む静的な確認も含む | ドメインの関数、SKILL.md の参照の確認、ESLint の `RuleTester` |
-| integration | 対象を、実際の外部のものとつないで動かす。git のリポ、一時のファイルの木、偽の GitHub のサーバ、スクリプトや hook の子プロセスなど | MCP ツールを偽の GitHub と一時の git で呼ぶ、hook の `*.test.sh`、偽の `gh` で動かすリリースのスクリプト |
+| integration | 対象を、実際の外部のものとつないで動かす。git のリポ、一時のファイルの木、偽の GitHub のサーバ、スクリプトや hook の子プロセスなど | MCP ツールを偽の GitHub と一時の git で呼ぶ、hook の `*.bats`、偽の `gh` で動かすリリースのスクリプト |
 | e2e | build した配布物（CLI・MCP サーバ・pack したパッケージ）を、利用者が使う起点から動かす | build した CLI を子プロセスで動かす、`vitest.e2e.config.ts` のテスト |
 
 - 1 つのファイルの中に範囲の違うケースがあるときは、いちばん広いものの層にする
@@ -261,7 +298,7 @@ unit cli/src/infra/tests/gitignore-spec.test.ts
 |---|---|
 | vitest | `libs/interface-spec/src/vitest/report-labels.ts` の `reportLabelsListener` |
 | pytest | `.githooks/tests/conftest.py`・`libs/interface-spec/docs/tests/conftest.py` の `_layer` |
-| bash | `.githooks/scripts/test_report/allure-result.sh` の `allure_result_layer`（`bash-test.sh` と bats の formatter が呼ぶ） |
+| bash | `.githooks/scripts/test_report/allure-result.sh` の `allure_result_layer`（bats の formatter と `run.sh` が呼ぶ） |
 
 テストが自分で `layer` を付けたときは、表の層を足しません。vitest は結果のラベル、pytest は `@allure.label("layer", …)` の印で見分けます。
 
@@ -276,7 +313,7 @@ pre-commit の hook `check-test-layers`（`.githooks/pre-commit/check-test-layer
 | 1 行が 2 つの欄に分かれない | `<表>:<行>: 「<層> <パス>」の 2 つに分かれていない` |
 | どのテストのファイルにも採られない規則がある | `<表>:<行>: '…' に当たるテストのファイルが無い` |
 
-見るテストのファイルは、`*.test.ts`・`*.test.mjs`・`*.test.sh`・`*.bats`・`test_*.py` です。
+見るテストのファイルは、`*.test.ts`・`*.test.mjs`・`*.bats`・`test_*.py` です。
 `project.json` を持つ project に属さないファイルは見ません。project は、テストのファイルからいちばん近い `project.json` のディレクトリです。ラベルの書き手と同じ決め方です。
 
 ## 重大度
@@ -303,12 +340,10 @@ pre-commit の hook `check-test-layers`（`.githooks/pre-commit/check-test-layer
 |---|---|
 | vitest | `allure-js-commons` の `severity()` を本体で呼ぶ（`await severity(Severity.TRIVIAL)`） |
 | pytest | `@allure.severity(allure.severity_level.TRIVIAL)` の印を、関数・クラス・`pytestmark` のどれかに付ける |
-| bash | ファイルの中で `bt_severity <段階>` を呼ぶ。そのファイルのその後の確認すべてに当たる |
 | bats | `@test` の本体で `severity <段階>` を呼ぶ。その `@test` だけに当たる |
 
 pytest では `allure.dynamic.severity()` を使いません。conftest が付ける段階と合わせて値が 2 つになり、グラフは最初の値、分類は最後の値を読むので、食い違います。
-`bt_severity`・`severity` は、5 つの段階のほかの値を受けると、理由を stderr に出して止めます。
-bash のファイルが `bt_finish` の前で止まったときに runner が書く「最後まで動く」の 1 件は、`bt_severity` を知らないので、場所から決まる段階になります。
+`severity` は、5 つの段階のほかの値を受けると、理由を stderr に出して止めます。
 
 | 枠組み | 付ける所 |
 |---|---|
@@ -341,6 +376,7 @@ bash のファイルが `bt_finish` の前で止まったときに runner が書
 | 共通の関数 | テストが共通で呼ぶ関数は、関数の中に step を持つ。`.githooks/tests/conftest.py` の `run_script`・`git`・`git_rev_parse`・`git_repo` が返す関数がそうなっている |
 
 pytest の fixture の準備の中で呼んだ step は、レポートの「セットアップ」に出て、テストの step に数えません。テストの本体にも step を書きます。
+vitest の `beforeAll`・`beforeEach` の中では step を呼びません。allure-vitest は、そこで呼んだ step をテストの step に数えます。`beforeAll` なら suite のすべてのテストに写り、本体に step の無いテストも gate を通ります。
 Allure の runtime を差し替えて確かめるテストでは、差し替えの間の step が本物の reporter に届きません。step は差し替えの外で書きます。
 
 ### step の無いテストを止める
@@ -354,7 +390,138 @@ passed のテストのうち、名前の付いた step を 1 つも持たない�
 
 - 数えるのは、名前が `expect(` で始まらない step で、入れ子の中も数える。添付は数えない
 - 落ちたテストと skip は見ない。最初の step の前で止まることがあり、欠けと見分けられないため
-- gate を置いたレーンは、githooks の 4 本（`run.sh`）、`text-rules:test-unit`、`interface-spec:test-unit`・`test-site`。ほかのレーンは、テストに step を書き終えたら、コマンドの最後に gate を足す
+- gate を置いたレーンは、次のとおり
+  - githooks の 4 本（`run.sh`）
+  - `text-rules`・`ja-writing`・`workflow-core`・`pecot-actions` の `test-unit`
+  - `interface-spec:test-unit`・`test-site`
+  - `pecot-workflow:test-cli`・`test-hooks`・`test-skills`
+  - `pecot-visual:test-cli`・`test-slidev`
+  - `pecot-tools:test-cli`
+  - `pecot-coordinator:test-skills`
+  - `nx-release:test-unit`
+- ほかのレーンは、テストに step を書き終えたら、コマンドの最後に gate を足す
+
+## シナリオの書式
+
+CUJ を記述しないテスト（vitest・pytest・bats）の本体を、Given・When・Then の 3 種類の step に分けます。利用者と合意したシナリオを、テストとテストレポートでそのまま読めるようにするためです。
+題と説明の決まりは変わりません。step の名前の先頭の目印（`Given:` など）は、このリポ独自の決まりです。Allure・vitest・pytest・bats のどれにも、Given・When・Then の標準の目印はありません。
+
+| 部分 | 名前の形式 | 例 |
+|---|---|---|
+| Given | `Given: <状態の 1 文>` | `Given: ボードに Ready の Issue が 2 件ある` |
+| When | `When: <操作の 1 文>` | `When: board_show を呼び出す` |
+| Then | `Then: <観測結果の 1 文>` | `Then: 2 件を番号の順に返す` |
+
+- 3 種類の step を 1 つ以上ずつ、Given・When・Then の順に配置する
+- 同じ種類の step は、続けて複数配置できる。When → Then → When → Then のように、Then の後に When を再び配置する場合は、テストを分割する
+- step の中に、`step`・`stepSync`・`allure.step` の名前付きの step を入れ子で配置できる。入れ子の step には目印を付与しない
+- 目印の後の文は、題と同じく、コードの中の名前を知らなくても読める日本語で書く
+
+```ts
+it('Ready の Issue が 2 件あると、番号の順に並べて返す', async () => {
+  explains('board_show の一覧の並びのテストです。Ready の Issue が複数ある場合に、番号の小さい順に返すことを確認します。')
+  const board = await givenStep('ボードに Ready の Issue が 2 件ある', () => makeBoard([12, 7]))
+  const result = await whenStep('board_show を呼び出す', () => boardShow(board))
+  await thenStep('2 件を番号の順に返す', () => {
+    expect(result.items.map((item) => item.number)).toEqual([7, 12])
+  })
+})
+```
+
+### 補助
+
+| テスト | 補助 | 書き方 |
+|---|---|---|
+| vitest | `libs/interface-spec/src/vitest/step.ts` の `givenStep`・`whenStep`・`thenStep` と、同期の版の `givenStepSync`・`whenStepSync`・`thenStepSync` | `await givenStep('…', async () => { … })` |
+| pytest | `.githooks/scripts/test_report/pytest/scenario.py` の `given_step`・`when_step`・`then_step` | `with given_step("…"):`。`from scenario import given_step` で読み込む |
+| bats | `.githooks/scripts/test_report/bats/pecot-bats/load.bash` の `given_step`・`when_step`・`then_step` | `given_step "…"`。呼び出した所から、次の目印かテストの終わりまでを 1 つの step にする |
+
+- 補助には、目印を含めない名前を渡す。補助が目印を付与する
+- 例外を確かめる vitest のテストは、When で `outcomeOf`・`settledOf` を使い、結果か例外を値として受ける。Then で `replay`・`replayAsync` に渡し、例外を投げ直して今の matcher で確かめる。補助は `libs/interface-spec/src/vitest/outcome.ts` にある
+- pytest の補助の置き場は、githooks では `.githooks/tests/run.sh` が環境変数 `PYTHONPATH` に加える
+- interface-spec の docs では、`libs/interface-spec/docs/pyproject.toml` が pytest の `pythonpath` に加える
+- bats の補助は、nx のレーンの中でだけ fd 3 に `# pecot-step: <開始の時刻（ミリ秒）> Given: <名前>` の行を書く
+- formatter（`allure-formatter.sh`）は、この行から step を作る。テストが失敗したときは、最後に開始した step を失敗にする
+
+### 書式を守らないテストを止める
+
+| テスト | 止めるもの | 対象の project の一覧 |
+|---|---|---|
+| vitest | ESLint の規則 `test-scenario/steps`（`libs/interface-spec/src/eslint/scenario-steps.ts`） | eslint の設定で `scenarioStepsConfig(files)` を読み込む |
+| pytest | hook `check-pytest-scenarios`（`.githooks/pre-commit/check-pytest-scenarios.py`） | hook の先頭の `SCENARIO_PROJECTS` |
+| bats | hook `check-bats-scenarios`（`.githooks/pre-commit/check-bats-scenarios.py`） | hook の先頭の `SCENARIO_PROJECTS` |
+| レーンの結果 | step gate（`step-gate.mjs`）の規則 `scenario` | `step-gate.mjs` の `SCENARIO_PROJECTS` |
+| CUJ のテスト | hook `check-cuj-features`（`.githooks/pre-commit/check-cuj-features.mjs`）。「CUJ のテストの書式」の節 | すべての project。hook の `files` が `cuj/` の直下の `.feature` を選ぶ |
+
+- ESLint の規則と hook は、`it`・`test`・`def test_`・`@test` の本体の補助の呼び出しを数える。続けて並ぶ同じ種類の呼び出しは、1 つとして数える
+- 本体が同じファイルの関数を呼び出すだけのテスト（表を回すテストの共通の関数など）は、その関数の中の補助の呼び出しを数える
+- 関数を同じファイルの中で読めないときは、その関数の名前を表示して止める
+- step gate は、passed のテストのいちばん外の step の名前を見る。落ちたテストと skip は見ない
+- 規則は、テストを書き直した project から有効にする。いま有効にしている project は次のとおり
+  - ESLint の規則（`scenarioStepsConfig` を読み込む eslint の設定）: text-rules・ja-writing・workflow-core・interface-spec
+    - pecot-actions・nx-release・pecot-tools・pecot-coordinator・scenario-runs・pecot-visual も同じ。pecot-visual は cli と slidev の 2 つ
+  - `check-pytest-scenarios`: interface-spec
+  - `check-bats-scenarios`: pecot-tools・pecot-visual
+  - step gate: ESLint の規則と同じ 10 の project
+  - pecot-visual の bats のレーンは step gate を呼び出さない
+- ほかの project は、テストを書き直した後に、eslint の設定と `SCENARIO_PROJECTS` に加える
+
+| 起きること | 出る文言 |
+|---|---|
+| 3 種類のうち欠けた step がある | `missing Then step`・`missing Given and Then steps`・`missing Given, When and Then steps` |
+| 本体が呼び出す関数を同じファイルで読めない | 上の文言の後ろに `; cannot read function 'x' in this file` |
+| 順序が違う | `steps out of order: When, Given, Then; expected Given, When, Then` |
+| step gate で 3 種類がそろわない passed のテストがある | `N passed test(s) lack top-level Given, When and Then steps` と、テストごとの `<名前>: missing Then` |
+| bats の引用符・`$(…)`・`${…}`・heredoc が、ファイルの終わりまで閉じない | `a quote, $(...), ${...} or heredoc is not closed by the end of the file; tests after this line are not checked` |
+
+閉じない行の文言を除き、文言の後ろには `(see "シナリオの書式" in .claude/rules/test-conventions.md)` が付きます。
+閉じない行の文言は、閉じない状態が始まった行を示します。その行より後ろの `@test` は確認されません。
+hook は `error: <パス>:<行>: <題>: <文言>` の形で表示し、ESLint は規則の位置に文言を表示します。
+
+## CUJ のテストの書式
+
+CUJ のテストは、Gherkin の `.feature` に記述し、Cucumber.js で実行します。各プラグインの tests の `cuj/` に置きます。
+
+```gherkin
+Feature: w-quick
+
+  Scenario: 小さな修正を頼むと、Issue と計画のコメントが検証用のリポに作成される
+    Given 利用者がクラウドのスレッドで pecot-workflow を読み込んでいる
+    And 流す先に検証用のリポとボードを使う
+    When 利用者が次の依頼を送る
+      """
+      README の誤字を直す Issue を作って、すぐに着手してください
+      """
+    Then 検証用のリポに Issue が 1 件作成され、ボードの進行の欄が Active になる
+    And Issue に計画のコメントが投稿される
+```
+
+- 1 つのファイルに Feature と Scenario を 1 つずつ記述する。実行の記録はファイルの単位で作成する
+- When の step の doc string が、起点への入力になる。起点がスキルなら子のセッションに入力する依頼の文、利用者が打つコマンドならその行を記述する。ほかの step の文は起点に入力しない
+- Cucumber.js の設定は各プラグインの `cuj/cucumber.mjs` に置き、`format` に `allure-cucumberjs/reporter` を指定する
+- ステップ定義は Cucumber.js の `Given`・`When`・`Then` で記述し、包む層を作らない
+
+### 書式を守らない `.feature` を止める
+
+`cuj/` の直下の `.feature` は、pre-commit の hook `check-cuj-features` が止めます。本体は `.githooks/pre-commit/check-cuj-features.mjs` です。
+hook は、`@cucumber/gherkin` で読み、Cucumber.js が実行する単位（pickle）で判定します。
+
+- `Background` の step は、Scenario の step の前に並べて数える。`Rule` の中の `Background` も同じ
+- `And`・`But` の step は、直前の step と同じ種類として数える
+- `Scenario Outline` は、`Examples` の行ごとに Scenario 1 つと数える
+
+| 起きること | 出る文言 |
+|---|---|
+| Gherkin として読めない | `cannot parse: …` |
+| Feature が無い | `no Feature` |
+| Scenario が 1 つでない。`Examples` が 2 行以上ある場合も含む | `found 2 scenarios; write exactly 1 Scenario (each Examples row of a Scenario Outline counts as one)` |
+| 3 種類のうち欠けた step がある | `missing Given step`・`missing When and Then steps` など |
+| 順序が違う | `steps out of order: Given, Then, When; expected Given, When, Then` |
+| 種類の決まらない step がある（`*` の step、Scenario の先頭の `And`・`But`） | `step '* …' has no Given, When or Then kind` |
+| When の step に doc string が無い | `When step 'When …' has no doc string` |
+
+文言の後ろには `(see "CUJ のテストの書式" in .claude/rules/test-conventions.md)` が付きます。
+hook は `error: <パス>:<行>: <文言>` の形で表示します。
 
 ## テストから bash を呼ぶ
 
@@ -369,12 +536,12 @@ CodeQL は、`-c` を持つ引数の配列の全要素を、シェルが解釈�
 
 ## bash のテスト
 
-bash のテストは、bats（bats-core）で書きます。今の `*.test.sh` は、レーンごとに bats へ移します（#645 のサブタスク）。移し終えるまでは、`bt_*` の書き方と並びます。
+bash のテストは、bats（bats-core）で書きます。
 
 ### bats
 
 テストのファイルは `*.bats` にし、`@test` 1 つがテストレポートの 1 件になります。確かめは bats-assert の `assert_*`・`refute_*` で書きます。
-ライブラリは、bats の文書のとおり `setup` で `bats_load_library pecot-bats` と読みます。`pecot-bats` が、bats-support・bats-assert と `explains` を読みます。
+ライブラリは、bats の文書のとおり `setup` で `bats_load_library pecot-bats` と読みます。`pecot-bats` が、bats-support・bats-assert と、`explains`・添付の関数を読みます。
 
 ```bash
 setup() {
@@ -394,24 +561,11 @@ setup() {
 | 説明 | 本体の先頭で `explains` を 1 回呼び、「説明の書き方」の形の文字列を 1 行のリテラルで渡す。`bats_test_function` で作るテストは、呼ぶ関数の本体の先頭で呼ぶ |
 | 前提の崩れ | `setup_file`・`setup` の失敗は、そのまま落とす。ファイルの単位の失敗は broken になる |
 | 並列 | `@test` は、bats の `--jobs` で同時に動く。ほかの `@test` の結果や動く順に頼らない。書き込みは `$BATS_TEST_TMPDIR` にする。ファイルのすべての `@test` の後の確かめは `teardown_file` に書く |
+| 添付 | 子プロセスを動かして判定する `@test` は、`run` の代わりに `run_attached` を使う。判定に読むファイルは、`read_output`（中身を出して添付）か `attach_file`（node などに読ませるファイル）で添付する。`read_output` は、`run read_output <ファイル>` の後に `assert_success` を置くか、`x="$(read_output <ファイル>)"` の単独の代入で受けてから判定に使い、読めないときに `@test` を落とす。関数を直に呼ぶ `run` は添付しない（FR-007c の対象外）。既定の `run` は stderr を `$output` に入れるので、両方を含む出力が stdout の名前で添付される。分けるには `--separate-stderr` を渡す。`setup_file`・`teardown_file` では添付しない。そこで動かした子プロセスの出力は、判定する `@test` で `read_output`・`attach_file` で添付する |
 | 動かし方 | `.githooks/scripts/test_report/bats/run.sh <ファイル>...`。nx のレーンでは、`run-tests.sh` が `PECOT_REPORT_RESULTS` を付けて呼ぶ。`--jobs` に要る GNU parallel は、dev container に入っている |
 | 版 | root の `package.json` の `bats`・`bats-assert`・`bats-support`。上げたら `.githooks/tests/test_bats_report.py` を全量で動かす。formatter が bats の拡張 TAP を読むため |
 
 `explains` は、nx のレーンの中でだけ説明を formatter に渡します。説明の無い passed の `@test` があると、`run.sh` がファイルと題を並べてレーンを落とします。
-
-### `bt_*`
-
-`*.test.sh` のテストは、確かめを `bt_*` の関数で書きます。関数は `.githooks/scripts/test_report/bash-test.sh` にあります。確かめ 1 つが、テストレポートの 1 件になります。
-
-| 決め | 例 |
-|---|---|
-| 成功と失敗で同じ題にする。題は確かめたいこと（成功の形）を書き、失敗の中身は理由に書く | `bt_fail "SKILL.md に手順がある" "見つからない"` |
-| 一時ディレクトリ・PID・時刻・ポートのような、実行ごとに変わる値を題に入れない。理由には入れてよい | — |
-| 1 つのファイルの中で同じ題を使わない。重なると、2 回目が failed になる | — |
-| ファイルの最後に `bt_finish` を置く。届かずに終わると、runner が「最後まで動く」を broken にし、stderr の末尾を添える | — |
-| 前提が崩れて止めるときは、理由を stderr に出してから `exit 1` する。その文が broken の理由になる | `echo "ERROR: fixture を作れない" >&2; exit 1` |
-| 場所から決まる重大度と違う段階が要るときは、`bt_severity` を呼ぶ（「重大度」の節） | `bt_severity trivial` |
-| 自前の `pass`・`fail`・`check`・`assert_*` を作らない | — |
 
 ## 従う考え方
 

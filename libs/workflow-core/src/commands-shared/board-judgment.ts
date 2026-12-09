@@ -1,5 +1,5 @@
 /* eslint-disable @typescript-eslint/prefer-readonly-parameter-types -- 引数の型は readonly にできない */
-// ボードの Issue の読み取り・判定と、列と札の動かし方。board show（数えるだけ）と、board sync・pr create（書く）が共有する。
+// ボードの Issue の読み取り・判定と、列と札の動かし方。board sync と session finish が共有する。
 import { decideBoardMove } from '../domain/board-move.js'
 import type { BoardMove, MissingValue } from '../domain/board-move.js'
 import { getOptionId } from '../domain/config.js'
@@ -17,8 +17,9 @@ import type { GitHubClient } from '../infra/github/index.js'
 import { blockedByReadCount, createReadinessCache, judgeSnapshot, prerequisiteKeys, readIssueSnapshot } from './issue-readiness.js'
 import type { IssueReadiness, IssueSnapshot, JudgedIssue, ReadinessCache, UnreadableIssue } from './issue-readiness.js'
 import { mapWithLimit } from './board-view.js'
-import { commandHint, hinted } from './command-hint.js'
+import { hinted } from './command-hint.js'
 import type { HintedText } from './command-hint.js'
+import { boardFieldsHint } from './project-sync.js'
 import { applyBoardMove, planBoardMove } from './issue-board.js'
 import type { BoardMoveLine } from './issue-board.js'
 import type { FieldHintState } from './field-write-failure.js'
@@ -44,7 +45,7 @@ export const BOARD_SYNC_WORKFLOW = 'the pecot-board-sync workflow (Run workflow 
 */
 export function missingWarning(missing: ReadonlySet<MissingValue>): HintedText {
   const names = [...missing].toSorted(compareStrings)
-  return hinted`the board has no option ${names.join(', ')}; add ${names.length === 1 ? 'it' : 'them'} with ${commandHint(['project', 'init'])}`
+  return hinted`the board has no option ${names.join(', ')}; add ${names.length === 1 ? 'it' : 'them'} with ${boardFieldsHint()}`
 }
 
 export interface BoardTarget {
@@ -64,9 +65,9 @@ export interface JudgeBoardOptions {
   */
   readonly columns: ReadonlySet<string>
   /**
-  個別の読み取りを省く Issue。'skip' は判定から外し、IssueSnapshot は一覧の値だけで判定し、undefined は個別に読む
+  個別の読み取りを省く Issue。'skip' は判定から外し、undefined は個別に読む
   */
-  readonly withoutRead: (target: BoardTarget, progress: BoardProgress | undefined) => IssueSnapshot | 'skip' | undefined
+  readonly withoutRead: (target: BoardTarget, progress: BoardProgress | undefined) => 'skip' | undefined
   /**
   判定し直す呼び出しと共有するキャッシュ。無ければ判定ごとに作る
   */
@@ -96,11 +97,9 @@ export async function judgeBoard(client: GitHubClient, config: ProjectConfig, it
   const reads = await mapWithLimit(targets, READ_MAX_WORKERS, async (target): Promise<{ target: BoardTarget, snapshot: Snapshot } | undefined> => {
     if (state.isUnsupported) return undefined
     const known = progress.get(target.key)
-    const local = options.withoutRead(target, known)
-    if (local === 'skip') return undefined
-    if (local !== undefined) return { target, snapshot: local }
+    if (options.withoutRead(target, known) === 'skip') return undefined
     try {
-      return { target, snapshot: await readIssueSnapshot(client, config, target.ref, blockedByReadCount(known?.blockedBy), true) }
+      return { target, snapshot: await readIssueSnapshot(client, config, target.ref, blockedByReadCount(known?.blockedBy)) }
     }
     catch (error: unknown) {
       if (!(error instanceof DependenciesUnsupportedError)) throw error
@@ -188,7 +187,6 @@ export function boardMoveOf(config: ProjectConfig, target: BoardTarget, result: 
     hasStarted: hasStarted(result.target),
     hasPrerequisites: result.prerequisites.length > 0,
     readiness: result.readiness,
-    labelWrittenByAutomation: result.labelWrittenByAutomation,
     available: {
       blocked: getOptionId(config, 'workflow', 'blocked') !== undefined,
       needsAttention: getOptionId(config, 'status', 'needs_attention') !== undefined,

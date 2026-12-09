@@ -73,9 +73,11 @@
       "{projectRoot}/tests/conftest.py",
       "{projectRoot}/test-layers.txt",
       "{projectRoot}/tests/attach.py",
+      "{projectRoot}/tests/lane_targets.py",
       "{projectRoot}/tests/run.sh",
       "{projectRoot}/scripts/test_report/step-gate.mjs",
       "{projectRoot}/scripts/test_report/step-gate.sh",
+      "{projectRoot}/scripts/test_report/pytest/scenario.py",
       "{projectRoot}/scripts/run-pnpm.sh",
       "{projectRoot}/lib/**/*"
     ],
@@ -87,6 +89,7 @@
       "{workspaceRoot}/libs/interface-spec/.gitignore",
       "{workspaceRoot}/libs/text-rules/.gitignore",
       "{workspaceRoot}/libs/workflow-core/.gitignore",
+      "{workspaceRoot}/plugins/pecot-coordinator/.gitignore",
       "{workspaceRoot}/plugins/pecot-tools/.gitignore",
       "{workspaceRoot}/plugins/pecot-visual/.gitignore",
       "{workspaceRoot}/plugins/pecot-visual/assets/slidev/.gitignore",
@@ -138,7 +141,6 @@
       "{workspaceRoot}/plugins/pecot-visual/scripts/ci/run-tests.sh",
       "{workspaceRoot}/plugins/pecot-visual/scripts/ci/check-pm-guard.sh",
       "{workspaceRoot}/plugins/pecot-visual/scripts/ci/pm-guard-lib.sh",
-      "{workspaceRoot}/plugins/pecot-visual/scripts/ci/parallel-lib.sh",
       "{workspaceRoot}/plugins/pecot-visual/scripts/ci/dev-install-lib.sh",
       "{workspaceRoot}/package.json",
       "{workspaceRoot}/.npmrc"
@@ -259,6 +261,22 @@
           "createRelease": "github"
         }
       },
+      "pecot-coordinator": {
+        "projects": ["pecot-coordinator"],
+        "projectsRelationship": "fixed",
+        "releaseTag": {
+          "pattern": "pecot-coordinator-v{version}"
+        },
+        "version": {
+          "specifierSource": "version-plans",
+          "updateDependents": "never",
+          "currentVersionResolver": "disk"
+        },
+        "changelog": {
+          "file": "plugins/pecot-coordinator/CHANGELOG.md",
+          "createRelease": "github"
+        }
+      },
       "text-rules": {
         "projects": ["text-rules"],
         "projectsRelationship": "fixed",
@@ -291,9 +309,9 @@
           "createRelease": "github"
         }
       },
-      "actions": {
+      "pecot-actions": {
         "projects": [
-          "actions"
+          "pecot-actions"
         ],
         "projectsRelationship": "fixed",
         "releaseTag": {
@@ -335,6 +353,7 @@
         "plugins/pecot-visual/scripts/pptx-compare/",
         "plugins/pecot-visual/scripts/page-compare/",
         "plugins/*/cli/eslint.config.js",
+        "plugins/pecot-coordinator/eslint.config.js",
         "libs/text-rules/eslint.config.js",
         "libs/workflow-core/eslint.config.js",
         "plugins/pecot-visual/assets/slidev/tsconfig.test.json"

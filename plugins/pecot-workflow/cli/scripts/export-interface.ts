@@ -42,7 +42,7 @@ function entryOf(tool: ToolDefinition): InterfaceEntry {
     surfaces: { mcp: { tool: tool.name } },
     hidden: false,
     deprecated: false,
-    input: normalizeInput(z.toJSONSchema(z.strictObject(tool.input.shape), { io: 'input' }), tool.name, tool.hasOwnRepo),
+    input: normalizeInput(z.toJSONSchema(z.strictObject(tool.input.shape), { io: 'input' }), tool.name, tool),
     mcp: { title: tool.title, output: toolOutputSchema(tool.output), annotations: toolAnnotationsOf(tool) },
   }
 }

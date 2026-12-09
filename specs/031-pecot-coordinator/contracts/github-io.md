@@ -10,16 +10,38 @@ GitHub Actions だけで動く処理（`auto_*`・`review_finish`・`board_sync`
 - クラウドのスレッドでの確かめ（2026-11-26、利用者がスレッドに残した記録）
 - このスレッドでの確かめ（2026-11-26）: claude.ai のコネクタの GitHub 公式の MCP で、sandbox の Issue（pecotcraft/pecot-sandbox#632、題に `[cuj 756-m7q2]`）に書いた。クラウドのスレッドと同じく claude.ai のサーバーからつなぐ MCP
 - Phase 2 の確かめ（2026-11-26、#789）: claude.ai のコネクタを toolset ごとに 3 つ（`/x/projects`・`/insiders`・`/x/actions`）つなぎ、sandbox で動かした。操作と結果は [verification/github-io.md](../verification/github-io.md)
+- コネクタを 1 つにまとめる確かめ（2026-11-30、#983）: github/github-mcp-server の commit `1a3b6a7a9151343200f3566ac24ea5db29f7319e` の `docs/remote-server.md`（URL Path Parameters）と `docs/feature-flags.md`（Enabling a flag）
+- Copilot CLI で前提のツールを出す確かめ（2026-12-01、#985）: 端末の GitHub Copilot CLI 1.0.117 で動かした。操作と結果は [verification/github-io.md](../verification/github-io.md) の T015。
+  ツールを名前で指しても feature flag を外さないことは、github/github-mcp-server の commit `1a3b6a7a9151343200f3566ac24ea5db29f7319e` の
+  `pkg/inventory/filters.go`（`isToolEnabled`）と `pkg/github/issue_dependencies.go`（2 つのツールの `FeatureRule`）で読んだ
 
 「手」の列の値:
 
 - `公式の MCP`: GitHub MCP Server の一般のツールにある
-- `Insiders`: `/insiders` の URL か `X-MCP-Insiders: true` のときだけ出る試験中のツール
+- `features`: features の `issue_dependencies`（claude.ai のコネクタは `?features=`、Copilot CLI は `X-MCP-Features` ヘッダー）で出るツール
 - `actions/`: 公式の MCP に無いので、`actions/` のワークフローの中で行う。スキルが `actions_run_trigger` で起動する（FR-016）
 
-つなぐ URL は 1 つにつき toolset を 1 つしか選べない。
-claude.ai のコネクタはヘッダーを渡せないので、既定の toolset と Insiders（`/insiders`）、`projects`（`/x/projects`）、`actions`（`/x/actions`）の 3 つのコネクタに分けてつなぐ。
-GitHub Copilot CLI は、組み込みの GitHub MCP に `--add-github-mcp-toolset projects`・`--add-github-mcp-toolset actions` を足し、設定の `githubMcpInsiders` で Insiders を有効にする。
+claude.ai のコネクタは、全部の toolset を開く `/x/all` に features を付けた 1 本でつなぐ。
+
+```text
+https://api.githubcopilot.com/mcp/x/all?features=issue_dependencies,mcp_apps_disable_form_deferral
+```
+
+insiders は使わない。insiders は `list_*` の結果を CSV にし（`csv_output`）、チェックのツールに渡せないため。
+GitHub Copilot CLI の組み込みの GitHub MCP（`github-mcp-server`）には、features を渡す設定が無い。
+`--enable-all-github-mcp-tools` で全部の toolset を開いても、前提のツールは出ない。
+GitHub MCP Server は、ツールを名前で指しても feature flag を外さないので、`--add-github-mcp-tool` でも出ない。
+そこで、同じ名前のサーバで組み込みを上書きし、`/x/all` に `X-MCP-Features` ヘッダーで同じ features を渡す。
+
+```bash
+copilot \
+  --additional-mcp-config '{"mcpServers":{"github-mcp-server":{"type":"http","url":"https://api.githubcopilot.com/mcp/x/all","headers":{"X-MCP-Features":"issue_dependencies,mcp_apps_disable_form_deferral"},"tools":["*"]}}}' \
+  --mcp-github-auth github-mcp-server=https://api.githubcopilot.com
+```
+
+- 資格情報は、`--mcp-github-auth` で、Copilot CLI にサインインした GitHub のアカウントのものを渡す
+- claude.ai のコネクタと同じ `?features=` の URL は使えない。`--mcp-github-auth` が、query string のある URL を「The MCP endpoint must be a literal, credential-free URL on its approved origin.」で断る
+- サーバの名前は、組み込みと同じ `github-mcp-server` にする。Copilot CLI の custom agent の `tools` にある `github/*` は、組み込みのサーバ `github-mcp-server` を指す。別の名前で足したサーバのツールは、custom agent に渡らない
 
 ## 1. 公式の MCP で行う
 
@@ -45,11 +67,11 @@ GitHub Copilot CLI は、組み込みの GitHub MCP に `--add-github-mcp-toolse
 | ファイルの commit | （git） | `push_files`・`create_or_update_file` | 通った |
 | `actions/` のワークフローを起動して結果を読む | なし（新しい） | `actions_run_trigger`・`actions_list`・`actions_get`・`get_job_logs` | 通った。起動は run の ID を返さないので、`run-name` に入れた値を `list_workflow_runs` の `display_title` で探す。job summary を読むツールは無いので、結果は `get_job_logs` でログの行から読む |
 
-## 2. Insiders で行う
+## 2. features で出るツールで行う
 
 | 読み書き | 今の pecot-workflow のツール | GitHub 公式の MCP のツール | 2026-11-26 の実物 |
 |---|---|---|---|
-| 前提（blocked-by）を付ける・外す・読む | `issue_create` の `blocked_by`・`issue_block`・`issue_unblock`・`issue_show` | `issue_dependency_write`・`issue_dependency_read` | 通った。前提だけを書くので、カードの `Blocked` への移動は `projects_write` で別に行う |
+| 前提（blocked-by）を付ける・外す・読む | `issue_create` の `blocked_by`・`issue_block`・`issue_unblock`・`issue_show` | `issue_dependency_write`・`issue_dependency_read` | `/insiders` のコネクタで通った。前提だけを書くので、カードの `Blocked` への移動は `projects_write` で別に行う。2026-12-01 に、Copilot CLI 1.0.117 の `X-MCP-Features` ヘッダーの形で `issue_dependency_read` が通った。custom agent の中でも通った |
 
 ## 3. `actions/` で行う
 
@@ -65,11 +87,32 @@ token の列の値は、[contracts/actions-interface.md](actions-interface.md) �
 | リポの「head ブランチを自動で消す」設定を読む | なし（新しい。FR-018） | REST `GET /repos/{owner}/{repo}` の `delete_branch_on_merge` | 通った。公式の MCP の `search_repositories` は返さない |
 | Actions の secret と variable の名前の一覧 | `workflow_doctor` | REST `/actions/secrets`・`/actions/variables` | 試した 3 つの token は、どれも権限が無く 403 だった |
 | リリースを作る | `release_create` | REST `POST /releases` | 通った |
+| PR に画像を載せる（user-attachments） | w-pr の `gh pr edit --attach`（端末） | 同じ。クラウドでは gh が PR を引けないので、Actions の `pr-attach` で gh を起こす | 2026-11-28 に sandbox で試した。`GITHUB_TOKEN`・App の installation token・App の user access token は 404。gh の OAuth トークンと fine-grained PAT（Contents・Pull requests の write）は 201 |
+| Markdown を GitHub と同じ HTML にする（スクリーンショットの下見） | w-pr の `gh api markdown`（`POST /markdown`） | Actions の `markdown-render` が `POST /markdown` を呼ぶ。Markdown と HTML は一時ブランチ `pecot-render/<ID>` で受け渡す | 2026-11-28 に、リポにつながったクラウドのスレッドで `POST /markdown` は 403（リポの範囲の endpoint でない）。Issue の `body_html` は通り、`POST /markdown` の gfm と同じ HTML だった |
 
 ## 4. 行わない
 
 | 読み書き | 扱い |
 |---|---|
-| リモートのブランチを消す（`session_finish`・`branch_delete`・`release_merge`） | pecot は消さない。リポの「head ブランチを自動で消す」設定に任せる（FR-018） |
+| リモートのブランチを消す（`session_finish`・`branch_delete`・`release_merge`） | pecot は消さない。リポの「head ブランチを自動で消す」設定に任せる（FR-018）。例外は、pecot が自分で作った `pecot-attach/` の一時ブランチで、Actions の `pr-attach` が `GITHUB_TOKEN` で消す |
 | マージ（`pr_merge` の本来の使い方） | 利用者が GitHub の画面で行う |
 | 非同期のマージ（`merge-async`。sandbox で画面のマージを再現する） | merge queue のあるリポでは、Actions の token も公式の MCP の `merge_pull_request` も、キューに入れられなかった。sandbox の CUJ では、今の `pr merge` と同じく、手元の利用者の token で入れる |
+
+## 5. `gh api` の REST で行う（FR-013 の例外）
+
+w-pr の待ち受けのスクリプト（`skills/w-pr/scripts/wait-pr.cjs`）は、background で PR を読み続ける。
+background のスクリプトからは MCP のツールを呼べず、公式の MCP には queue の状態を返すツールも無い。
+クラウドのプロキシは GraphQL を止め、REST は通す（[cloud-environments の GitHub proxy](https://code.claude.com/docs/en/cloud-environments)）。
+そこで、この読み取りだけは `gh api` の REST で行う。
+
+| 読むもの | REST | 2026-11-28 の実物 |
+|---|---|---|
+| merge queue の出入り | `GET /repos/{owner}/{repo}/issues/{n}/timeline` の `added_to_merge_queue`・`removed_from_merge_queue` | sandbox の PR #790 で、GraphQL の `AddedToMergeQueueEvent`・`RemovedFromMergeQueueEvent` と同じ数が返った。マージのときは `merged` の後に `removed_from_merge_queue` が並ぶ |
+| PR の状態・コンフリクト・head | `GET /repos/{owner}/{repo}/pulls/{n}` の `state`・`merged`・`mergeable`・`head.sha` | 通った |
+| head の CI | `GET .../commits/{sha}/check-runs?filter=latest` と `GET .../commits/{sha}/status` の `statuses` | 2 つから求めた結果が、pecot の PR #930・#927・#868・#865・#681 と sandbox の PR #790 で、GraphQL の `statusCheckRollup` と同じだった。combined status の `state` は、status が 0 件でも `pending` になる。sandbox の PR #799 で、ruleset の必須チェック `version-plan` の報告が無くても、`statusCheckRollup` は `SUCCESS` だった |
+
+- ページは、`gh api --paginate --slurp` で `link` ヘッダの `rel="next"` をたどって読む
+- `added_to_merge_queue`・`removed_from_merge_queue` は、GitHub の文書の issue event types の一覧に無い。REST で queue の出入りを PR に紐づけて読めるのは、この出来事だけなので使う（2026-11-28 に利用者が許した）。返らなくなったときは `DEQUEUED` を出さずに待ち続け、マージ・クローズ・コンフリクトは今までどおり拾う
+- クラウドでは、セッションにつないだリポの API だけが通る。つないでいないリポは 403 になり、待ち受けは止まる
+- 必須チェックは読まない。`statusCheckRollup` と同じく、報告の届いた CI だけでまとめる（2026-11-29 に利用者が決めた）
+- GHES で、timeline の queue の出来事が使えるかは確かめていない

@@ -12,13 +12,14 @@
 2. **`actions/` を作る**: Actions のテンプレートと、Actions だけで動くスクリプトを、AI と無関係な `actions/` に移す。利用者のリポは `uses:` で呼ぶ。共有する部品は `libs/workflow-core` に切り出す。公式の MCP に手の無い操作のワークフローもここに置く
 3. **既存のプラグインを claude.ai に載せる**: 3 つのプラグインの `bin/` をなくす。MCP は npm に出している版を `npx` で起動する。CLI の入口もなくし、機能は MCP のツールだけで公開する。直したツールは、作業ツリーで build し、MCP Inspector の CLI で呼んで試す（research の R2・R10）
 4. **pecot-workflow の作り替え**: スキルが呼ぶ pecot-workflow のツールは計算だけを行い、GitHub の読み書きはスキルが GitHub 公式の MCP で行う。手の無い操作は、スキルが `actions/` のワークフローを起動して行う
-5. **pecot-coordinator**: coordinator のスキルだけを持つプラグインを作り、このリポのプロジェクト指示を固有の値だけに書き直す
+5. **pecot-coordinator**: coordinator のスキルだけを持つプラグインを作り、このリポのプロジェクト指示から pecot の値と流れの文を外す
 
 ## Technical Context
 
 **Language/Version**: TypeScript（MCP のサーバ・action のスクリプト・スキルのテスト。vitest）、Markdown（`SKILL.md`・検証の記録）、GitHub Actions の YAML（`action.yml`・雛形）、JSON（マニフェスト・`mcp.json`・marketplace）
 
-**Primary Dependencies**: GitHub 公式の MCP（リモートは `https://api.githubcopilot.com/mcp/`・`/mcp/x/projects`、blocked-by は `/insiders`）、
+**Primary Dependencies**: GitHub 公式の MCP（リモートは `https://api.githubcopilot.com/mcp/x/all?features=issue_dependencies,mcp_apps_disable_form_deferral` の 1 本。
+Copilot CLI は `/x/all` に `X-MCP-Features` ヘッダーで同じ features を渡す）、
 GitHub Actions の JavaScript の action（`runs.using: node24`、rollup でまとめた `dist/`）、claude.ai のプラグイン（Add marketplace）、Claude Code のプラグインの同期（`<name>@synced`）
 
 **Storage**: なし。検証の記録は `specs/031-pecot-coordinator/verification/` に Markdown で置く
@@ -45,7 +46,7 @@ GitHub Actions の JavaScript の action（`runs.using: node24`、rollup でま�
 | 原則 | 判断 | 理由 |
 |---|---|---|
 | I. ライブラリ優先 | 合格 | 共有する決まり（前提の判定・本文の組み立て・GitHub の読み書き）を `libs/workflow-core` に置き、pecot-workflow と `actions/` はそれを呼ぶ入口だけを持つ |
-| II. テキストのインタフェース（5.0.0） | 合格 | この計画で 4.0.0 の「CLI インタフェース」から直す（research の R10）。プラグインは機能を MCP のツールだけで公開する。スキルが呼ぶ計算のツールは、GitHub 公式の MCP で読んだ結果を JSON で受け、書き込む中身を JSON で返す。`actions/` の action は入力を `action.yml` の `inputs` で受ける |
+| II. テキストのインタフェース（5.0.0） | 合格 | この計画で 4.0.0 の「CLI インタフェース」から直す（research の R10）。プラグインは機能を MCP のツールだけで公開する。スキルが呼ぶチェックのツールは、書く GitHub 公式の MCP のツールに渡す値と、公式の MCP で読んだ結果を JSON で受け、決まりに合うかを JSON で返す。`actions/` の action は入力を `action.yml` の `inputs` で受ける |
 | III. テストファースト | 合格 | 移す処理は、新しい置き場所を指すテストに先に直す。計算のツールの入出力は定義書とテストに先に書く。pecot-coordinator の `test-skills` も先に書く |
 | IV. 標準準拠 | 合格 | プラグインの形は claude.ai の文書と Agent Plugins 1.0（R1・R2）、action の形と版の管理は GitHub の文書（R5）、タグの形は Dependabot のソース（R6）に合わせる。スレッドの読み書きは GitHub 公式の MCP のツールに従い、包む層を作らない |
 | V. 品質の自動チェック | 合格 | 新しい 3 つの project を lint・test・knip の対象に入れる。`actions/` の `dist/` が source と食い違わないことを CI で止める。pecot-coordinator を `claude plugin validate --strict` の対象に入れる |
@@ -69,7 +70,7 @@ specs/031-pecot-coordinator/
 ├── contracts/
 │   ├── github-io.md                    # スレッドの読み書きと、使う手
 │   ├── actions-interface.md            # actions/ の action の一覧と入出力
-│   └── project-instruction-values.md   # プロジェクト指示に書く固有の値
+│   └── project-values.md               # プロジェクトに固有の値の読み先
 ├── verification/                       # Phase 1〜3 が作る
 └── tasks.md                            # /speckit-tasks
 ```
@@ -108,7 +109,7 @@ plugins/pecot-coordinator/            # 新しい nx project
 ├── skills/c-coordinate/SKILL.md
 ├── interface/authored.yaml・tests/skills/
 ├── project.json・package.json・CHANGELOG.md
-└── README.md                          # 入れ方と、プロジェクト指示に書く値の一覧と例
+└── README.md                          # 入れ方と、値の読み先
 
 .github/workflows/                     # このリポの board-sync・review・handoff・アラートの同期を uses: ./actions/<処理> に
 .claude/rules/repo-root-layout.md・.githooks/pre-commit/check-root-entries.sh   # actions を足す

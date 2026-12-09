@@ -4,6 +4,7 @@ import { describe, expect, it } from 'vitest'
 import type { FailureKind } from '../allowlist.js'
 import { classifyFailure, type FailureSignals } from '../failure.js'
 import { explains } from '../../../tests/_helpers/explains.js'
+import { givenStepSync, thenStepSync, whenStepSync } from '../../../tests/_helpers/step.js'
 
 /**
 実 awscli から採取した失敗の signals。
@@ -89,20 +90,32 @@ function signals(overrides: Partial<FailureSignals> = {}): FailureSignals {
 describe('classifyFailure', () => {
   it('awscli の起動に失敗して ENOENT になったときは、awscli-missing と判定する', async () => {
     await explains('awscli の失敗の種類を判定する `classifyFailure` のテストです。終了コードが `null` で、起動エラーのコードが `ENOENT` の場合に、`awscli-missing` を返すことを確認します。')
-    expect(classifyFailure(signals({ exitCode: null, spawnErrorCode: 'ENOENT' }))).toBe('awscli-missing')
+    const failure = givenStepSync('終了コードが無く、起動エラーのコードが ENOENT の失敗がある', () => signals({ exitCode: null, spawnErrorCode: 'ENOENT' }))
+    const kind = whenStepSync('失敗の種類を判定する', () => classifyFailure(failure))
+    thenStepSync('awscli-missing を返す', () => {
+      expect(kind).toBe('awscli-missing')
+    })
   })
 
   it('時間切れになったときは、timeout と判定する', async () => {
     await explains('awscli の失敗の種類を判定する `classifyFailure` のテストです。終了コードが `null` で、`timedOut` が真の場合に、`timeout` を返すことを確認します。')
-    expect(classifyFailure(signals({ exitCode: null, timedOut: true }))).toBe('timeout')
+    const failure = givenStepSync('終了コードが無く、時間切れになった失敗がある', () => signals({ exitCode: null, timedOut: true }))
+    const kind = whenStepSync('失敗の種類を判定する', () => classifyFailure(failure))
+    thenStepSync('timeout を返す', () => {
+      expect(kind).toBe('timeout')
+    })
   })
 
   it('終了コードが 252 のときは、invalid-input と判定する', async () => {
     await explains('awscli の失敗の種類を判定する `classifyFailure` のテストです。stderr が空で、終了コードが `252` の場合に、`invalid-input` を返すことを確認します。')
-    expect(classifyFailure(signals({ exitCode: 252 }))).toBe('invalid-input')
+    const failure = givenStepSync('stderr が空で、終了コードが 252 の失敗がある', () => signals({ exitCode: 252 }))
+    const kind = whenStepSync('失敗の種類を判定する', () => classifyFailure(failure))
+    thenStepSync('invalid-input を返す', () => {
+      expect(kind).toBe('invalid-input')
+    })
   })
 
-  // research R4 の表からの転記（実 awscli の採取ではない）。実出力での判定は
+  // 文言の転記（実 awscli の採取ではない）。実出力での判定は
   // 「実採取した awscli の失敗」の describe を見る。
   it.each([
     ['Error loading SSO Token: ...', 'auth-expired'],
@@ -135,48 +148,72 @@ describe('classifyFailure', () => {
     ['An error occurred (ThrottlingException) when calling the ListFunctions operation', 'other'],
   ])('stderr に %j が出力されたときは、%s と判定する', async (stderr, expected) => {
     await explains('awscli の失敗の種類を判定する `classifyFailure` のテストです。`ExpiredToken` や `Unable to locate credentials`、`AccessDenied` など、さまざまな出力を渡した場合に、それぞれ期待する失敗の種類を返すことを確認します。')
-    expect(classifyFailure(signals({ stderr }))).toBe(expected)
+    const failure = givenStepSync('stderr に awscli のエラーメッセージを出した失敗を用意する', () => signals({ stderr }))
+    const kind = whenStepSync('失敗の種類を判定する', () => classifyFailure(failure))
+    thenStepSync('stderr の内容に対応する失敗の種類を返す', () => {
+      expect(kind).toBe(expected)
+    })
   })
 
   it('ENOENT と stderr の内容が同時にあるときは、ENOENT を優先して awscli-missing と判定する', async () => {
     await explains('awscli の失敗の種類を判定する `classifyFailure` のテストです。起動エラーのコードが `ENOENT` で、stderr に `AccessDenied` が出力されている場合でも、`awscli-missing` を返すことを確認します。')
     // awscli 未導入なら、stderr に何が出ていても打つ手は「awscli を入れる」しかない。
-    expect(classifyFailure(signals({
+    const failure = givenStepSync('起動エラーが ENOENT で、stderr に AccessDenied が出力された失敗がある', () => signals({
       exitCode: null,
       spawnErrorCode: 'ENOENT',
       stderr: 'An error occurred (AccessDenied) when calling the ListFunctions operation',
-    }))).toBe('awscli-missing')
+    }))
+    const kind = whenStepSync('失敗の種類を判定する', () => classifyFailure(failure))
+    thenStepSync('awscli-missing を返す', () => {
+      expect(kind).toBe('awscli-missing')
+    })
   })
 
   it('認証の期限切れと権限の不足が同時にあるときは、auth-expired を優先して判定する', async () => {
     await explains('awscli の失敗の種類を判定する `classifyFailure` のテストです。stderr に `ExpiredToken` と `AccessDenied` の両方が含まれる場合に、`auth-expired` を返すことを確認します。')
-    expect(classifyFailure(signals({
+    const failure = givenStepSync('stderr に ExpiredToken と AccessDenied の両方を出した失敗を用意する', () => signals({
       stderr: 'An error occurred (ExpiredToken) ... An error occurred (AccessDenied) ...',
-    }))).toBe('auth-expired')
+    }))
+    const kind = whenStepSync('失敗の種類を判定する', () => classifyFailure(failure))
+    thenStepSync('auth-expired を返す', () => {
+      expect(kind).toBe('auth-expired')
+    })
   })
 
   it('どの種類にも当てはまらない失敗は、other と判定する', async () => {
     await explains('awscli の失敗の種類を判定する `classifyFailure` のテストです。終了コードが `1` で、stderr が空の場合に、`other` を返すことを確認します。')
-    expect(classifyFailure(signals({ exitCode: 1, stderr: '' }))).toBe('other')
+    const failure = givenStepSync('終了コードが 1 で、stderr が空の失敗がある', () => signals({ exitCode: 1, stderr: '' }))
+    const kind = whenStepSync('失敗の種類を判定する', () => classifyFailure(failure))
+    thenStepSync('other を返す', () => {
+      expect(kind).toBe('other')
+    })
   })
 })
 
 describe('実採取した awscli の失敗', () => {
   it.each(CAPTURED_FAILURES)('実際の awscli の失敗 $label は、$expected と判定する', async (captured) => {
     await explains('awscli の失敗の種類を判定する `classifyFailure` のテストです。実際の awscli から採取した終了コードと stderr を渡した場合に、必須オプションの不足、資格情報の不足、SSO の期限切れなどの種類を、それぞれ期待どおりに判定することを確認します。')
-    expect(classifyFailure(signals({ exitCode: captured.exitCode, stderr: captured.stderr })))
-      .toBe(captured.expected)
+    const failure = givenStepSync('実際の awscli から採取した終了コードと stderr の失敗がある', () =>
+      signals({ exitCode: captured.exitCode, stderr: captured.stderr }))
+    const kind = whenStepSync('失敗の種類を判定する', () => classifyFailure(failure))
+    thenStepSync('採取した失敗に対応する失敗の種類を返す', () => {
+      expect(kind).toBe(captured.expected)
+    })
   })
 
   it('構文不正の stderr は、終了コードが 252 以外でも、invalid-input と判定する', async () => {
     await explains('awscli の失敗の種類を判定する `classifyFailure` のテストです。終了コードが `1` で、stderr に `Found invalid choice` を含む場合に、`invalid-input` を返すことを確認します。')
     // 実採取の構文不正は 252 で先に確定するため、stderr 断片 `Found invalid choice` が
-    // 使われるのは終了コードが違う場合だけになる。R4 転記の `Invalid choice` とは大小文字が違い、
+    // 使われるのは終了コードが違う場合だけになる。転記の `Invalid choice` とは大小文字が違い、
     // 断片を足していないとここで other になる。
-    expect(classifyFailure(signals({
+    const failure = givenStepSync('終了コードが 1 で、stderr に Found invalid choice を含む失敗がある', () => signals({
       exitCode: 1,
       stderr: '\naws: [ERROR]: An error occurred (ParamValidation): '
         + 'argument operation: Found invalid choice \'bogus-op\'\n',
-    }))).toBe('invalid-input')
+    }))
+    const kind = whenStepSync('失敗の種類を判定する', () => classifyFailure(failure))
+    thenStepSync('invalid-input を返す', () => {
+      expect(kind).toBe('invalid-input')
+    })
   })
 })

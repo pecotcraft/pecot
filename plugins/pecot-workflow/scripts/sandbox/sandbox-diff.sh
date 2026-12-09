@@ -1,5 +1,7 @@
 #!/usr/bin/env bash
 # このリポと検証用の設定（FR-001〜003）を比べ、ずれを出す。何も書き換えない。
+# 検証用のリポの Actions（sandbox-ops.yml）で、App pecot-sandbox-ops の token を GH_TOKEN に渡して動く。端末では gh の認証で動く。
+# このリポは公開リポなので、読むだけ。
 # 終了コード: 0 = ずれ 0 件、1 = ずれあり、2 = 読めない（gh の失敗・比べるキーの欠け）。
 set -euo pipefail
 
@@ -10,20 +12,34 @@ SANDBOX_PROJECT=3
 WORKFLOWS=".github/workflows"
 HOST="github.com"
 CONFIG_DIR=".pecot/config/projects"
+# 有無だけを比べる workflow。検証用のものは、必須チェックの名前を出すだけ。
+PRESENCE_WORKFLOWS=(ci.yml codeql.yml)
 # 有無と中身を比べる workflow。比べる相手は、このリポの main にある同じファイル（FR-032）。
 COPIED_WORKFLOWS=(pecot-board-sync.yml pecot-github-ops.yml pecot-handoff.yml pecot-review.yml)
-# pecot の action を、このリポは ./actions/<処理> で呼び、検証用は pecotcraft/pecot/actions/<処理>@<ref> で呼ぶ。そろえてから比べる。
-# このリポだけの step（Check out the pecot actions）も落とす
+# pecot の action の呼び方（このリポの ./actions/<処理> と検証用の pecotcraft/pecot/actions/<処理>@<ref>）をそろえ、このリポだけの step を外す。
+# 利用者が自分のリポに合わせて書く囲み（# pecot-<名前>:<区切り>:begin〜:end）は、目印の行だけを比べる。閉じない囲みは中身も比べる。
+# shellcheck disable=SC2016
 PECOT_ACTIONS='
+    def local_blocks:
+        reduce .[] as $l ({out: [], key: null, held: []};
+            ($l.l | capture("^\\s*# (?<k>pecot-[a-z-]+:[a-z-]+):(?<e>begin|end)\\s*$") // null) as $m
+            | if .key == null then
+                  .out += [$l] | (if $m != null and $m.e == "begin" then .key = $m.k | .held = [] else . end)
+              elif $m != null and $m.e == "end" and $m.k == .key then
+                  .out += [$l] | .key = null | .held = []
+              else .held += [$l] end)
+        | .out + .held;
     def pecot_actions:
         reduce .[] as $l ({out: [], skip: false};
-            if ($l | test("^      - name: Check out the pecot actions$")) then
-                .skip = true | .out |= (if ((.[-1] // "") | test("^      # ")) then .[:-1] else . end)
-            elif .skip and ($l | test("^        ")) then .
-            elif .skip then .skip = false | (if $l == "" then . else .out += [$l] end)
+            if ($l.l | test("^      - name: Check out the pecot actions$")) then
+                .skip = true | .out |= (if ((.[-1].l // "") | test("^      # ")) then .[:-1] else . end)
+            elif .skip and ($l.l | test("^        ")) then .
+            elif .skip then .skip = false | (if $l.l == "" then . else .out += [$l] end)
             else .out += [$l] end)
         | .out
-        | map(sub("^(?<p>\\s*(?:- )?uses: )(?:\\./(?:\\.pecot-actions/)?actions/|pecotcraft/pecot/actions/)(?<a>[a-z-]+)(?:@\\S+)?(?:\\s+#.*)?$"; "\(.p)pecotcraft/pecot/actions/\(.a)@<ref>"));'
+        | map(.l |= sub("^(?<p>\\s*(?:- )?uses: )(?:\\./(?:\\.pecot-actions/)?actions/|pecotcraft/pecot/actions/)(?<a>[a-z-]+)(?:@\\S+)?(?:\\s+#.*)?$"; "\(.p)pecotcraft/pecot/actions/\(.a)@<ref>"));
+    def compared_lines: split("\n") | to_entries | map({n: (.key + 1), l: .value}) | local_blocks | pecot_actions
+        | {lines: map(.l), numbers: map(.n)};'
 
 script_dir="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 items_file="$script_dir/sandbox-diff-items.json"
@@ -44,6 +60,8 @@ trap 'rm -rf "$work"' EXIT
 items=$(jq -c '.' "$items_file")
 
 # gh api の出力を RESP に入れる。失敗したら、読めなかった先と gh の最後の行を出して 2 で終わる。
+# 認証は GH_TOKEN（gh の既定）1 つで通す。検証用のリポの Actions では、App pecot-sandbox-ops の token を GH_TOKEN に渡す。
+# このリポ（公開リポ）は読むだけで、公開の API で読める項目だけを比べる。
 api() {
     local label="$1"
     shift
@@ -77,14 +95,23 @@ compared() {
 # shellcheck disable=SC2016
 STRIP='def strip($ign): walk(if type == "object" then with_entries(select(.key as $k | $ign | index($k) | not)) else . end);'
 
+# マージの設定は、REST の repos/<repo> だと push の権限が無い token に null で返る。READ の権限で読める GraphQL で読む。
+# 出力のキーは、比べる項目の定義（sandbox-diff-items.json）に合わせ、REST の名前（allow_squash_merge など）にそろえる。
 read_merge_settings() {
-    local repo="$1" label="repos/$1" k
-    api "$label" "repos/$repo"
-    for k in allow_squash_merge allow_merge_commit allow_rebase_merge allow_auto_merge delete_branch_on_merge; do
-        require "$label" "$k" ".$k"
+    local repo="$1" owner="${1%%/*}" name="${1#*/}" label="$1 のマージの設定" k
+    # shellcheck disable=SC2016
+    local query='query($owner: String!, $name: String!) {
+  repository(owner: $owner, name: $name) { squashMergeAllowed mergeCommitAllowed rebaseMergeAllowed autoMergeAllowed deleteBranchOnMerge }
+}'
+    api "$label" graphql -f query="$query" -F owner="$owner" -F name="$name"
+    for k in squashMergeAllowed mergeCommitAllowed rebaseMergeAllowed autoMergeAllowed deleteBranchOnMerge; do
+        require "$label" "$k" ".data.repository.$k"
     done
     jq -c --argjson ign "$(ignore_of merge-settings)" "$STRIP"'
-        {allow_squash_merge, allow_merge_commit, allow_rebase_merge, allow_auto_merge, delete_branch_on_merge}
+        .data.repository
+        | {allow_squash_merge: .squashMergeAllowed, allow_merge_commit: .mergeCommitAllowed,
+           allow_rebase_merge: .rebaseMergeAllowed, allow_auto_merge: .autoMergeAllowed,
+           delete_branch_on_merge: .deleteBranchOnMerge}
         | strip($ign)' <<< "$RESP"
 }
 
@@ -137,8 +164,9 @@ read_workflows() {
     require "$label" "ファイルの一覧" 'if type == "array" then . else null end'
     list="$RESP"
     out=$(jq -c --arg present "あり" '
-        {"ci.yml": (if any(.[]; .name == "ci.yml") then $present else null end)}
-        | with_entries(select(.value != null))' <<< "$list")
+        . as $l
+        | [$ARGS.positional[] | select(. as $n | any($l[]; .name == $n)) | {key: ., value: $present}]
+        | from_entries' --args "${PRESENCE_WORKFLOWS[@]}" <<< "$list")
     for name in "${COPIED_WORKFLOWS[@]}"; do
         jq -e --arg n "$name" 'any(.[]; .name == $n)' <<< "$list" > /dev/null || continue
         file="$label/$name"
@@ -146,7 +174,7 @@ read_workflows() {
         require "$file" content '.content'
         require "$file" sha '.sha'
         out=$(jq -c --argjson acc "$out" --arg n "$name" "$PECOT_ACTIONS"'
-            $acc + {($n): {sha, lines: (.content | gsub("\\s"; "") | @base64d | split("\n") | pecot_actions)}}' <<< "$RESP")
+            $acc + {($n): ({sha} + (.content | gsub("\\s"; "") | @base64d | compared_lines))}' <<< "$RESP")
     done
     echo "$out"
 }
@@ -237,7 +265,8 @@ jq -r -n --slurpfile a "$work/this.json" --slurpfile b "$work/sandbox.json" \
         if $has | not then $none
         elif ($v | type) == "object" and ($v | has("lines")) then
             (if ($other | type) == "object" and ($other | has("lines")) then first_diff($v.lines; $other.lines) else 0 end) as $i
-            | "blob \($v.sha)、\($i + 1)\($line_unit)\($v.lines[$i] // $no_line)"
+            | ($v.numbers[$i] // (($v.numbers[-1] // 0) + 1)) as $n
+            | "blob \($v.sha)、\($n)\($line_unit)\($v.lines[$i] // $no_line)"
         elif ($v | type) == "string" then $v
         else $v | tojson end;
     $a[0] as $x | $b[0] as $y

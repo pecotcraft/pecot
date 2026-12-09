@@ -13,6 +13,7 @@ import { performance } from 'node:perf_hooks'
 import path from 'node:path'
 
 import { attachOutput } from './attach.js'
+import { stepSyncInTest } from './step.js'
 
 const HERE = import.meta.dirname
 const CLI_TS_ROOT = path.resolve(HERE, '..', '..')
@@ -91,17 +92,19 @@ export function spawnToolSync(
   options: Readonly<SpawnSyncOptionsWithStringEncoding>,
 ): SpawnSyncReturns<string> {
   const call = toolCommandOf(arguments_, typeof options.cwd === 'string' ? options.cwd : undefined)
-  const result = spawnSync(call.command, [...call.arguments_], {
-    ...options,
-    env: { ...(options.env ?? process.env), ...call.environment },
+  return stepSyncInTest(`${call.tool} を動かす`, () => {
+    const result = spawnSync(call.command, [...call.arguments_], {
+      ...options,
+      env: { ...(options.env ?? process.env), ...call.environment },
+    })
+    attachOutput(
+      `${call.tool} の結果`,
+      result.status ?? undefined,
+      typeof result.stdout === 'string' ? result.stdout : '',
+      typeof result.stderr === 'string' ? result.stderr : '',
+    )
+    return result
   })
-  attachOutput(
-    `${call.tool} の結果`,
-    result.status ?? undefined,
-    typeof result.stdout === 'string' ? result.stdout : '',
-    typeof result.stderr === 'string' ? result.stderr : '',
-  )
-  return result
 }
 
 /**

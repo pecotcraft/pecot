@@ -42,21 +42,33 @@ step 名は英語で、Actions でよく使う形にする。Actions の画面�
   - `pages-store` へは専用の App（秘密鍵は environment `pages-store`）でだけ書く。手での起動は `pages-store` の今の中身を公開し直す
   - job は verify・store・deploy の 3 つ。store が保管して `github-pages` の artifact を上げ、deploy が公開する
   - PR 版を公開したら、deploy の job が PR の head に commit status `pages / preview` を付ける。保管の変更が無ければ、store の job が付ける
-- `test-report.yml`: Allure Report を作り、artifact `test-report-<side>`（7 日）に上げる。リリース版は履歴も入れる
+- `test-report.yml`: Allure Report を作り、artifact `test-report-<side>`（7 日）に上げる
   - main への push で開発版を作る。手での起動は `side`（`release`・`dev`）を取り、main からだけ動く。release.yml の本番が land の後に `side=release` で起こす
   - `side` の job が材料と matrix を決める。`tests` がレーンごとに dev container で動かし、結果を `allure-results-<slug>`（1 日）に上げる。`report` がレポートを作る
   - リリース版は全レーンを動かす。開発版は、`dev_sources.py` が ci の結果と前の開発版の `lane-latest`（90 日）からレーンを拾い、結果の無いレーンだけを動かす。動かすレーンが無ければ tests の job は飛ぶ
   - テストが落ちても run は成功で終わる。落ちるのは、結果を残さずに止まったレーンがあるときと、`allure generate` が失敗したとき
-  - 履歴はリリース版だけで 3 件まで。pages-deploy が artifact を受けて公開する
+  - 履歴はリリース版だけで 10 件まで。S3 に置き、`history-get` が取り、`history-put` が戻す。この 2 つだけが environment `test-report-history` と OIDC で AWS に入る
+  - pages-deploy が artifact を受けて公開する
 - `codeql.yml`: CodeQL の解析（advanced setup）。リポの設定の default setup は止めておく
   - `actions/*/dist` を `paths-ignore` で外す。依存を同梱した生成物で、依存の既知の脆弱性は Dependabot が見る
 - `dependabot-auto-merge.yml`: minor・patch の PR に auto-merge を入れる
-- `dependabot-commit.yml`: version plan と playwright-deps の版を足して同じブランチへ push する
+- `dependabot-commit.yml`: Dependabot の PR に次の生成物を足し、同じブランチへ push する
+  - version plan と playwright-deps の版を足し、`actions/<処理>/dist` を作り直す
+  - runtime の override を、`pnpm-workspace.yaml` と lock へ書き写す（`sync-runtime-overrides`）
+  - 写しの action の版を、配る雛形とプラグインの写しへ書き写す（`sync-template-pins`）。Dependabot は写しだけを上げるからだ
 - `dependabot-prs.yml`: 人の判断を待つ dependabot の PR を Tracker 1 件にそろえる
 - `security-alerts.yml`: main の security alert を Tracker 1 件にそろえる
 - 上の 2 本は App の webhook と Scheduler で起動し、cron は補助
-  - 変数 `DEPENDABOT_PRS_APP_CLIENT_ID`・`SECURITY_APP_CLIENT_ID` が空の間は動かない
+  - 変数 `PECOT_DEPENDABOT_PRS_APP_CLIENT_ID`・`PECOT_SECURITY_ALERTS_APP_CLIENT_ID` が空の間は動かない
 - `pecot-board-sync.yml`: ボードの列と札を判定どおりに直す。`actions/templates/` の雛形の写しで、pecot の action だけ `./actions/<処理>` で呼ぶ
   - PR と Issue のイベントと、Scheduler（毎時）で起動する。変数 `PECOT_BOARD_SYNC_APP_CLIENT_ID` が空の間は動かない
-- `issue-surface-drift.yml`: GitHub の今のスキーマを Issue の機能の写しと比べ、差を Tracker 1 件に書き直してボードに載せる。差が無くなれば閉じる。Scheduler（毎時）だけが起こし、変数 `SECURITY_APP_CLIENT_ID` が空の間は動かない
-- `dependabot-*`・`release.yml` の push と auto-merge は、リリースの App のトークンで行う
+- `pecot-github-ops.yml`: 公式の MCP のツールで書き込めない GitHub の操作（`link-branch` など）を 1 つずつ実行する。pecot のスキルが `actions_run_trigger` で起動する。`actions/templates/` の雛形の写しで、pecot の action だけ `./actions/<処理>` で呼ぶ
+- `pecot-review.yml`: PR を w-review スキルでレビューし、指摘を PR に投稿する。`actions/templates/` の雛形の写しで、このリポだけの step が既定のブランチの `actions/` を `.pecot-actions` にチェックアウトする
+  - pecot の action は `./.pecot-actions/actions/<処理>` で呼ぶ。PR の head の action を、書き込みの token で実行しないため。雛形との差は `.githooks/tests/test_review_workflow_copy.py` が確かめる
+- `pecot-handoff.yml`: マージされた PR の結果を、w-handoff スキルで Epic と後続の Issue にコメントとして投稿する。`actions/templates/` の雛形の写し
+- `issue-surface-drift.yml`: GitHub の今のスキーマを Issue の機能の写しと比べ、差を Tracker 1 件に書き直してボードに載せる。差が無くなれば閉じる。
+  Scheduler（毎時）だけが起こし、変数 `PECOT_ISSUE_SURFACE_DRIFT_APP_CLIENT_ID` が空の間は動かない
+- `release.yml` の push は、リリースの App のトークンで行う
+- `dependabot-commit.yml` の push と、`dependabot-auto-merge.yml` の auto-merge は、dependabot-update の App で行う
+- 各ワークフローが使う App と鍵の名前は `.claude/rules/github-apps.md` の一覧で決める
+- 試験環境を比べる・片付ける `sandbox-ops.yml` は `pecotcraft/pecot-sandbox` にある。手順は `sandbox-check` スキル

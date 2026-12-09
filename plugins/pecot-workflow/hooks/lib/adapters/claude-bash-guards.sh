@@ -9,9 +9,8 @@
 #
 # 実行順序は次のとおり。
 #   1. gh-command-check.sh           → exit 1ならdeny JSON出力して終了
-#   2. git-worktree-branch-check.sh  → exit 1ならdeny JSON出力して終了
-#   3. git-no-verify-check.sh        → exit 1ならdeny JSON出力して終了
-#   4. reviewer-clone-allow.sh       → exit 10ならallow JSON出力して終了。
+#   2. git-no-verify-check.sh        → exit 1ならdeny JSON出力して終了
+#   3. reviewer-clone-allow.sh      → exit 10ならallow JSON出力して終了。
 #      （全denyガード通過後のみ実行。deny > allow の不変条件を維持）。
 #
 # deny は hookSpecificOutput.permissionDecision で返す。
@@ -53,10 +52,6 @@ fi
 # 環境変数を設定（コアスクリプトが参照する）。
 export HOOK_COMMAND="$COMMAND"
 export HOOK_WORKING_DIR="${CLAUDE_PROJECT_DIR}"
-# Claude Code の hook 入力 `cwd` は hook 起動時点の作業ディレクトリで、Bash ツールの
-# `cd` に追随する。ただし PreToolUse は当該コマンドの実行前に発火するため、コマンド
-# 自身に含まれる `cd` は反映されない（そちらは core がコマンド文字列から解釈する）。
-export HOOK_TOOL_CWD="${PECOT_HOOK_CWD:-}"
 
 # --- 1. gh-command-check（exit 1 = ブロック）---
 GH_OUTPUT=$("$CORE_DIR/gh-command-check.sh" 2>/dev/null)
@@ -67,15 +62,7 @@ if [ "$GH_EXIT" -eq 1 ]; then
     exit 0
 fi
 
-# --- 2. git-worktree-branch-check（exit 1 = ブロック）---
-WT_OUTPUT=$("$CORE_DIR/git-worktree-branch-check.sh" 2>/dev/null)
-WT_EXIT=$?
-if [ "$WT_EXIT" -eq 1 ]; then
-    output_block_json "$WT_OUTPUT"
-    exit 0
-fi
-
-# --- 3. git-no-verify-check（exit 1 = ブロック）---
+# --- 2. git-no-verify-check（exit 1 = ブロック）---
 NOVERIFY_OUTPUT=$("$CORE_DIR/git-no-verify-check.sh" 2>/dev/null)
 NOVERIFY_EXIT=$?
 
@@ -84,7 +71,7 @@ if [ "$NOVERIFY_EXIT" -eq 1 ]; then
     exit 0
 fi
 
-# --- 4. reviewer-clone-allow（exit 10 = 自動許可）---
+# --- 3. reviewer-clone-allow（exit 10 = 自動許可）---
 ALLOW_OUTPUT=$("$CORE_DIR/reviewer-clone-allow.sh" 2>/dev/null)
 ALLOW_EXIT=$?
 

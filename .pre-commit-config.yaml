@@ -5,9 +5,9 @@ default_stages: [pre-commit]
 # language: unsupported / unsupported_script（旧 system / script）は pre-commit 4.4.0 から使える。
 minimum_pre_commit_version: "4.4.0"
 
-# speckit の配布物（.specify/ と speckit のスキル）は上流のファイルで、speckit の更新で上書きされる。
+# speckit の配布物（.specify/ と speckit のスキル）と yomiyasu のスキルは上流のファイルで、上流の更新で上書きされる。
 # そのため、すべての hook の対象から外す。
-exclude: ^(\.specify/|\.claude/skills/speckit-)
+exclude: ^(\.specify/|\.claude/skills/speckit-|\.claude/skills/yomiyasu/)
 
 repos:
   - repo: local
@@ -149,12 +149,20 @@ repos:
         entry: bash .githooks/pre-commit/check-skill-doc-direct-call.sh
         language: unsupported
         pass_filenames: false
-        files: ^plugins/pecot-visual/skills/.*(SKILL|README)\.md$
+        files: ^plugins/pecot-visual/skills/.*SKILL\.md$
         stages: [pre-commit]
 
       - id: check-pytest-titles
         name: pytest test titles and descriptions
         entry: .githooks/pre-commit/check-pytest-titles.py
+        language: unsupported
+        files: (^|/)test_[^/]*\.py$
+        exclude: /fixtures/
+        stages: [pre-commit]
+
+      - id: check-pytest-scenarios
+        name: pytest Given/When/Then steps
+        entry: .githooks/pre-commit/check-pytest-scenarios.py
         language: unsupported
         files: (^|/)test_[^/]*\.py$
         exclude: /fixtures/
@@ -166,6 +174,21 @@ repos:
         language: unsupported
         files: \.bats$
         exclude: /fixtures/
+        stages: [pre-commit]
+
+      - id: check-bats-scenarios
+        name: bats Given/When/Then steps
+        entry: .githooks/pre-commit/check-bats-scenarios.py
+        language: unsupported
+        files: \.bats$
+        exclude: /fixtures/
+        stages: [pre-commit]
+
+      - id: check-cuj-features
+        name: CUJ test feature format
+        entry: node .githooks/pre-commit/check-cuj-features.mjs
+        language: unsupported
+        files: (^|/)cuj/[^/]*\.feature$
         stages: [pre-commit]
 
       - id: check-test-layers
@@ -202,13 +225,14 @@ repos:
       # 上流マニフェストが stages を宣言する 3 hook は、default_stages が反映されない。
       # 対象は trailing-whitespace、end-of-file-fixer、check-added-large-files の 3 hook。
       # そのため設定側で pre-commit のみに固定する。
-      # actions の dist は rollup の出力のまま commit する（lint-dist が build し直したものと比べる）
+      # actions の dist は rollup の出力のまま commit する（lint-dist が build し直したものと比べる）。
+      # github-markdown-light.css は、fetch-render.cjs が sha256 を確かめるので上流のまま置く。
       - id: trailing-whitespace
         stages: [pre-commit]
-        exclude: ^actions/[^/]+/dist/
+        exclude: ^actions/[^/]+/dist/|/fixtures/github-markdown-light\.css$
       - id: end-of-file-fixer
         stages: [pre-commit]
-        exclude: ^actions/[^/]+/dist/
+        exclude: ^actions/[^/]+/dist/|/fixtures/github-markdown-light\.css$
       - id: check-yaml
         exclude: (^|/)(pnpm|runtime)-lock\.yaml$
       # pnpm 11 以降の lockfile は package manager 自身の記録と依存の記録の 2 ドキュメント構成のため、

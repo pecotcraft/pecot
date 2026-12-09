@@ -7,7 +7,7 @@ URL と workflow の入出力は [contracts/pages.md](contracts/pages.md)、状�
 - GitHub Pages の公開元を「GitHub Actions」にしてある（Settings → Pages → Build and deployment → Source）
 - 保管ブランチ・environment・pages-store の App・ruleset を、contracts の「保管ブランチ・environment・ruleset」の表のとおりに設定してある
   - environment `github-pages`・`pages-store` のデプロイ先は、種類をブランチにした `main` だけ
-  - `pages-store` の ruleset の bypass は pages-store の App、リリースのタグの ruleset の bypass は PECOT_BOT の App
+  - `pages-store` の ruleset の bypass は pages-store の App、リリースのタグの ruleset の bypass は `pecot-release` の App
 - 公開の運用は、このリポだけで動く。検証用（`pecotcraft/pecot-sandbox`）に確かめる場所は作らない（`plugins/pecot-workflow/CONTRIBUTING.md` の「このリポだけの運用」）
 
 ## 1. 手元で、公開と同じ出し方を見る（US4）
@@ -68,7 +68,7 @@ gh workflow run pages-build.yml --ref main -f side=release
 期待:
 
 - `https://pecotcraft.github.io/pecot/` の上に知らせが出ない
-- `pages-store` の `.pecot-store.json` のリリース版の各タグとコミットが、そのプラグインの最新のタグと、そのタグが指すコミットになる（`git tag -l '<plugin>-v*' | grep -Ev -- '-v[0-9]+\.[0-9]+\.[0-9]+-'` のうち、semver の最大値）
+- `pages-store` の `.pecot-store.json` のリリース版の各タグとコミットが、その単位の最新のタグと、そのタグが指すコミットになる（`nx.json` の `releaseTag.pattern` に合うタグのうち、semver の最大値）
 - `/dev/` と `/pr/` は変わらない
 - 次の本番のリリースからは、release.yml が land の後に同じように起動する
 

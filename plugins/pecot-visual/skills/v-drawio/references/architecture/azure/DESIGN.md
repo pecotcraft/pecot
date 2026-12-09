@@ -101,12 +101,12 @@ components:
 ### この定義の扱い
 
 - 元データは front matter の YAML とする。書式は [Google DESIGN.md 仕様](https://github.com/google-labs-code/design.md)（alpha）に従う。本文の値は YAML の写しで、食い違ったら YAML を正とする
-- draw.io の style 文字列は、`$extensions` の `pecotv` の `components.<コンポーネント>.styleTemplate` に置く。`{colors.x}` と `{typography.<段>.fontFamily}` は front matter の値に置き換える。`<category>` / `<filename>` は [`ICONS.md`](ICONS.md) から埋める。`<fillColor>` / `<strokeColor>` は Groups 表から埋める
+- draw.io の style 文字列は、`$extensions` の `pecotv` の `components.<コンポーネント>.styleTemplate` に記述する。`{colors.x}` と `{typography.<段>.fontFamily}` は front matter の値に置き換える。`<category>` / `<filename>` は「Azure2 Icon Catalog」から埋める。`<fillColor>` / `<strokeColor>` は Groups 表から埋める
 - variant（`group-azure` 等）と `-stroke` コンポーネントの style は、値の埋め込みで作る。埋め込み先は、`$extensions` の `group-boundary` のプレースホルダー。埋める値は、Groups 表の値
-- 文字の色と段は `components.text-<段>`（`text-icon-label` / `text-group-label` / `text-edge-label`）に置く。`textColor` の無い段は、style に文字色の指定が無い
-- 描線の色の置き場は、コンポーネントの種類で決まる。線だけのコンポーネントは、自身の `backgroundColor` に置く。対象は `edge-standard` / `edge-async` / `edge-labeled`。塗りの無い境界（`group-azure`）も、自身の `backgroundColor` に置く。塗りと描線の両方を持つ境界は、`<コンポーネント>-stroke` の `backgroundColor` に置く。style では `strokeColor` に入れる
+- 文字の色と段は `components.text-<段>`（`text-icon-label` / `text-group-label` / `text-edge-label`）に設定する。`textColor` の無い段は、style に文字色の指定が無い
+- 描線の色の置き場は、コンポーネントの種類で決まる。線だけのコンポーネントは、自身の `backgroundColor` に設定する。対象は `edge-standard` / `edge-async` / `edge-labeled`。塗りの無い境界（`group-azure`）も、自身の `backgroundColor` に設定する。塗りと描線の両方を持つ境界は、`<コンポーネント>-stroke` の `backgroundColor` に設定する。style では `strokeColor` に指定する
 - `primary` は仕様が要求する別名（`azureBrand` の値）で、図の塗りには使わない
-- 角丸は draw.io の `rounded` フラグ（0 / 1）と短辺比の `arcSize` で px の値を持たないため、仕様の `rounded` には書かず `omitted` に理由を書く。フラグと `arcSize` は `$extensions.pecotv.rounded` に置く
+- 角丸は draw.io の `rounded` フラグ（0 / 1）と短辺比の `arcSize` で px の値を持たないため、仕様の `rounded` には書かず `omitted` に理由を書く。フラグと `arcSize` は `$extensions.pecotv.rounded` に記述する
 
 ## Colors
 
@@ -117,7 +117,7 @@ components:
 
 ## Typography
 
-- 全ラベルの style に、`fontFamily=<body の書体>, <eastAsian>, sans-serif` を指定する。末尾は必ず `sans-serif` にする。宣言が無いときは `fontFamily=sans-serif` とするする。
+- 全ラベルの style に、`fontFamily=<body の書体>, <eastAsian>, sans-serif` を指定する。末尾は必ず `sans-serif` にする。宣言が無いときは `fontFamily=sans-serif` とする。
 - アイコンラベル 11px、グループラベル 12px、エッジラベル 9px。
 - グループラベルのみ太字（`fontStyle=1`）。
 
@@ -141,7 +141,7 @@ components:
 
 ## Components
 
-対象は `$extensions.pecotv.components.resource-icon.styleTemplate`。その `<category>` と `<filename>` は、同階層の [`ICONS.md`](ICONS.md) から選ぶ。`ICONS.md` は Azure2 Icon Catalog。
+対象は `$extensions.pecotv.components.resource-icon.styleTemplate`。その `<category>` と `<filename>` は、同階層の「Azure2 Icon Catalog」から選ぶ。`ICONS.md` は Azure2 Icon Catalog。
 
 ### Edge usage example
 
@@ -151,7 +151,7 @@ components:
 </mxCell>
 ```
 
-非同期は `dashed=1` を足す。ラベル付きはエッジの `value` 属性にテキストを置き `fontSize=9` を style に追加する。
+非同期は `dashed=1` を足す。ラベル付きはエッジの `value` 属性にテキストを設定し `fontSize=9` を style に追加する。
 
 ## Groups
 

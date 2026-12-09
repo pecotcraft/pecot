@@ -33,8 +33,7 @@
       "owner": "pecotcraft",
       "name": "pecot",
       "develop_branch": "main",
-      "release_branch": "main",
-      "release_type": "nx"
+      "release_branch": "main"
     }
   ],
   "aggregation_repo": "pecotcraft/pecot"

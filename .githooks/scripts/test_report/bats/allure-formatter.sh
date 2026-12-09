@@ -14,6 +14,9 @@ begun_index=""
 begun_ms=""
 description=""
 severity=""
+attachments=""
+step_starts=()
+step_names=()
 pending=""
 pending_status=""
 pending_title=""
@@ -22,12 +25,19 @@ pending_start=""
 pending_stop=""
 pending_description=""
 pending_severity=""
+pending_attachments=""
 pending_lines=()
+pending_step_starts=()
+pending_step_names=()
 
 # 説明の欄に入れるコメント。helpers.bash の explains が fd 3 に書く。
 _DESCRIPTION_PREFIX="pecot-description: "
 # 重大度の段階。pecot-bats の severity が fd 3 に書く。
 _SEVERITY_PREFIX="pecot-severity: "
+# 添付。pecot-bats の run_attached・read_output・attach_file が「<ファイル名> <型> <名前>」を fd 3 に書く。
+_ATTACHMENT_PREFIX="pecot-attachment: "
+# Given・When・Then の step。pecot-bats の given_step などが「<開始のミリ秒> <名前>」を fd 3 に書く。
+_STEP_PREFIX="pecot-step: "
 
 _finish() { # <status> <題> <理由>
     local now
@@ -42,12 +52,40 @@ _finish() { # <status> <題> <理由>
     else
         pending_start="${begun_ms:-$now}"
     fi
+    # fd 3 の行はテストの後に届くので、逆算した start が最初の step より後になることがある。
+    if [ "${#step_starts[@]}" -gt 0 ] && [ "${step_starts[0]}" -lt "$pending_start" ]; then
+        pending_start="${step_starts[0]}"
+    fi
     pending_description="$description"
     pending_severity="$severity"
+    pending_attachments="$attachments"
     pending_lines=()
+    pending_step_starts=("${step_starts[@]}")
+    pending_step_names=("${step_names[@]}")
     begun_index=""
     description=""
     severity=""
+    attachments=""
+    step_starts=()
+    step_names=()
+}
+
+# 各 step は次の step の開始かテストの終わりまで。テストが failed・broken なら最後の step を同じ状態にし、_flush の理由と trace を付ける。
+_steps_json() {
+    local count="${#pending_step_starts[@]}" i stop status reason json=""
+    for ((i = 0; i < count; i++)); do
+        stop="$pending_stop"
+        status=passed
+        reason=()
+        if [ "$((i + 1))" -lt "$count" ]; then
+            stop="${pending_step_starts[i + 1]}"
+        elif [ "$pending_status" = failed ] || [ "$pending_status" = broken ]; then
+            status="$pending_status"
+            reason=("$message" "$trace")
+        fi
+        json+="${json:+,}$(allure_result_step "${pending_step_names[i]}" "$status" "${pending_step_starts[i]}" "$stop" "${reason[@]}")"
+    done
+    printf '%s' "$json"
 }
 
 # not ok の後のコメントから、bats-assert の見出し（-- … --）か、落ちたコマンドの行を理由にする。
@@ -108,10 +146,17 @@ _flush() {
         compared=("$expected" "$actual")
     fi
     allure_result_write - "$suite_rel" bats "$pending_status" "$pending_title" "$message" \
-        "$pending_start" "$pending_stop" "$pending_description" "$trace" "$suite_layer" "$pending_severity" "${compared[@]}"
+        "$pending_start" "$pending_stop" "$pending_description" "$trace" "$suite_layer" "$pending_severity" "$pending_attachments" \
+        "$(_steps_json)" "${compared[@]}"
     if [ "$pending_status" = passed ] && [ -z "$pending_description" ]; then
         printf 'missing-description: %s: %s\n' "$suite_rel" "$pending_title"
     fi
+}
+
+_add_attachment() { # <ファイル名> <型> <名前>
+    local source="${1%% *}" rest="${1#* }"
+    local type="${rest%% *}" name="${rest#* }"
+    attachments+="${attachments:+,}$(allure_result_attachment "$name" "$source" "$type")"
 }
 
 bats_tap_stream_plan() { :; }
@@ -128,6 +173,9 @@ bats_tap_stream_begin() {
     begun_ms="$(allure_result_now_ms)"
     description=""
     severity=""
+    attachments=""
+    step_starts=()
+    step_names=()
 }
 
 bats_tap_stream_ok() {
@@ -162,6 +210,11 @@ bats_tap_stream_comment() { # <コメント> <scope>
                 description="${1#"$_DESCRIPTION_PREFIX"}"
             elif [[ "$1" == "$_SEVERITY_PREFIX"* ]]; then
                 severity="${1#"$_SEVERITY_PREFIX"}"
+            elif [[ "$1" == "$_ATTACHMENT_PREFIX"* ]]; then
+                _add_attachment "${1#"$_ATTACHMENT_PREFIX"}"
+            elif [[ "$1" =~ ^${_STEP_PREFIX}([0-9]+)\ (.+)$ ]]; then
+                step_starts+=("${BASH_REMATCH[1]}")
+                step_names+=("${BASH_REMATCH[2]}")
             fi
             ;;
         not_ok) pending_lines+=("$1") ;;

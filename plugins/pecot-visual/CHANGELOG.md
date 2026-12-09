@@ -1,3 +1,43 @@
+## 4.0.3 (2026-11-29)
+
+### 🩹 Fixes
+
+- 書き込む MCP ツールが、定義書どおりに `destructiveHint` と `idempotentHint` を明示するようにした。 ([#920](https://github.com/pecotcraft/pecot/pull/920), [#806](https://github.com/pecotcraft/pecot/issues/806))
+  読むだけのツールは `readOnlyHint: true` だけを返す。ツールの動きは変わらない。
+
+- pecot-visual の CLI のテストに名前の付いた **Allure の step** を書き、 ([#936](https://github.com/pecotcraft/pecot/pull/936), [#837](https://github.com/pecotcraft/pecot/issues/837))
+  step の無いテストを `test-cli` で止めるようにした。プラグインの動作は変わらない。
+
+- Slidev のスキルの補助スクリプトのテストに名前の付いた **Allure の step** を書き、 ([#932](https://github.com/pecotcraft/pecot/pull/932), [#839](https://github.com/pecotcraft/pecot/issues/839))
+  step の無いテストを `test-slidev` で止めるようにした。プラグインの動作は変わらない。
+
+- 開発用の、自分自身と比べていた `node-runtime.ts` の一致のテストを外した。 ([#903](https://github.com/pecotcraft/pecot/pull/903), [#843](https://github.com/pecotcraft/pecot/issues/843))
+  コメントを縮め、一致を確かめる場所を書いた。プラグインの動作は変わらない。
+
+- 開発用の hooks のテストを bats で書き、**Allure の結果** に説明を付けた。プラグインの動作は変わらない。 ([#896](https://github.com/pecotcraft/pecot/pull/896), [#873](https://github.com/pecotcraft/pecot/issues/873))
+- スキルの文書と開発用スクリプトの確認（`test-skills`）を bats で書き、**Allure の結果** に説明を付けた。プラグインの動作は変わらない。 ([#895](https://github.com/pecotcraft/pecot/pull/895), [#874](https://github.com/pecotcraft/pecot/issues/874))
+- 開発用の、MCP 単体配布のリリースのテストを bats で書き、**Allure の結果** に説明を付けた。プラグインの動作は変わらない。 ([#898](https://github.com/pecotcraft/pecot/pull/898), [#875](https://github.com/pecotcraft/pecot/issues/875))
+- 開発用の、bash のテストを bats だけで動かすようにし、`bt_*` の確かめの仕組みを外した。プラグインの動作は変わらない。 ([#919](https://github.com/pecotcraft/pecot/pull/919), [#878](https://github.com/pecotcraft/pecot/issues/878))
+
+### ❤️ Thank You
+
+- Kohei Hayakawa @kouhei0831
+
+## 4.0.2 (2026-11-27)
+
+### 🩹 Fixes
+
+- 開発用のテストの **Allure の結果** に、重大度（severity）を付けた。プラグインとライブラリの動作は変わらない。 ([#869](https://github.com/pecotcraft/pecot/pull/869), [#812](https://github.com/pecotcraft/pecot/issues/812))
+- 開発用のテストの **Allure の結果** に、テストの層（unit・integration・e2e）を付けた。プラグインとライブラリの動作は変わらない。 ([#870](https://github.com/pecotcraft/pecot/pull/870), [#813](https://github.com/pecotcraft/pecot/issues/813))
+- 開発用の bash のテストの一部を bats で書き、**Allure の結果** に説明を付けた。プラグインの動作は変わらない。 ([#881](https://github.com/pecotcraft/pecot/pull/881), [#844](https://github.com/pecotcraft/pecot/issues/844))
+- 依存パッケージを 3 件更新。 ([#856](https://github.com/pecotcraft/pecot/pull/856), [#854](https://github.com/pecotcraft/pecot/issues/854))
+  `xpath` を 0.0.36 から 0.1.0 に更新。
+  `@vueuse/core` を 15.0.0 から 15.1.0 に更新、ほか 1 件。
+
+### ❤️ Thank You
+
+- Kohei Hayakawa @kouhei0831
+
 ## 4.0.1 (2026-11-27)
 
 ### 🩹 Fixes

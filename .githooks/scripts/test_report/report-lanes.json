@@ -24,6 +24,12 @@
     "results": "plugins/pecot-workflow/test-results/test-release/allure-results"
   },
   {
+    "project": "pecot-workflow",
+    "target": "test-cuj",
+    "plugin": "pecot-workflow",
+    "excluded": "CUJ のテスト。モデルを呼ぶので CI のレーンにせず、手で起動する（.githooks/lib/nx-lanes.sh の NX_LANE_EXCLUDED_TARGETS）"
+  },
+  {
     "project": "pecot-visual",
     "target": "test-cli",
     "plugin": "pecot-visual",
@@ -60,6 +66,12 @@
     "results": "plugins/pecot-visual/test-results/test-skills/allure-results"
   },
   {
+    "project": "pecot-visual",
+    "target": "test-cuj",
+    "plugin": "pecot-visual",
+    "excluded": "CUJ のテスト。モデルを呼ぶので CI のレーンにせず、手で起動する（.githooks/lib/nx-lanes.sh の NX_LANE_EXCLUDED_TARGETS）"
+  },
+  {
     "project": "pecot-tools",
     "target": "test-cli",
     "plugin": "pecot-tools",
@@ -72,6 +84,27 @@
     "results": "plugins/pecot-tools/test-results/test-release/allure-results"
   },
   {
+    "project": "pecot-tools",
+    "target": "test-cuj",
+    "plugin": "pecot-tools",
+    "excluded": "CUJ のテスト。モデルを呼ぶので CI のレーンにせず、手で起動する（.githooks/lib/nx-lanes.sh の NX_LANE_EXCLUDED_TARGETS）"
+  },
+  {
+    "project": "pecot-coordinator",
+    "target": "test-skills",
+    "results": "plugins/pecot-coordinator/test-results/test-skills/allure-results"
+  },
+  {
+    "project": "pecot-coordinator",
+    "target": "test-cuj",
+    "excluded": "CUJ のテスト。モデルを呼ぶので CI のレーンにせず、手で起動する（.githooks/lib/nx-lanes.sh の NX_LANE_EXCLUDED_TARGETS）"
+  },
+  {
+    "project": "ja-writing",
+    "target": "test-unit",
+    "results": "libs/ja-writing/test-results/test-unit/allure-results"
+  },
+  {
     "project": "text-rules",
     "target": "test-unit",
     "results": "libs/text-rules/test-results/test-unit/allure-results"
@@ -82,8 +115,14 @@
     "results": "libs/workflow-core/test-results/test-unit/allure-results"
   },
   {
-    "project": "actions",
+    "project": "scenario-runs",
     "target": "test-unit",
+    "results": "libs/scenario-runs/test-results/test-unit/allure-results"
+  },
+  {
+    "project": "pecot-actions",
+    "target": "test-unit",
+    "plugin": "pecot-actions",
     "results": "actions/test-results/test-unit/allure-results"
   },
   {

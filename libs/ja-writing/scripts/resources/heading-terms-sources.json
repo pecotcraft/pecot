@@ -1,0 +1,32 @@
+{
+  "sources": [
+    {
+      "name": "kubernetes",
+      "repository": "https://github.com/kubernetes/website.git",
+      "commit": "ae19af640ad446a7d50bc3ef19fb6fca3337aa4e",
+      "paths": ["/content/ja/"],
+      "license": "CC BY 4.0"
+    },
+    {
+      "name": "mdn",
+      "repository": "https://github.com/mdn/translated-content.git",
+      "commit": "5943c1e9259159edd8f787a918a46ce98246ff4e",
+      "paths": ["/files/ja/"],
+      "license": "CC BY-SA 2.5"
+    },
+    {
+      "name": "python",
+      "repository": "https://github.com/python/python-docs-ja.git",
+      "commit": "d2e2c40e716581311720b19904cc94a37131e0ef",
+      "paths": ["*.po"],
+      "license": "PSF License"
+    },
+    {
+      "name": "vscode",
+      "repository": "https://github.com/microsoft/vscode-loc.git",
+      "commit": "47bea3f4d1d37d04c05f199c150894825b87e249",
+      "paths": ["/i18n/vscode-language-pack-ja/"],
+      "license": "MIT"
+    }
+  ]
+}

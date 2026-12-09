@@ -7,8 +7,6 @@ import type { IssueReference } from './reference-parser.js'
 export type MovableColumn = 'Ready' | 'Blocked'
 export type LabelValue = 'Needs Attention' | 'Todo'
 export type MissingValue = 'Blocked' | 'Needs Attention' | 'Todo'
-// 設定が ID を持つ札。In Progress は自動処理（spec 023）だけが書く
-export type StatusValue = LabelValue | 'In Progress'
 
 /**
 進行の欄（列）の表示名と設定のキー（`workflow.options.<key>`）の対応
@@ -23,10 +21,9 @@ export const COLUMN_CONFIG_KEYS = {
 札（Status）の表示名と設定のキー（`status.options.<key>`）の対応
 */
 export const LABEL_CONFIG_KEYS = {
-  'In Progress': 'in_progress',
   'Needs Attention': 'needs_attention',
   'Todo': 'todo',
-} satisfies Readonly<Record<StatusValue, string>>
+} satisfies Readonly<Record<LabelValue, string>>
 
 export interface BoardMoveInput {
   /**
@@ -53,10 +50,6 @@ export interface BoardMoveInput {
   着手の可否の判定。読めないときは undefined（何も返さない）
   */
   readonly readiness: Readiness | undefined
-  /**
-  今の札を自動処理（spec 023）が書いた
-  */
-  readonly labelWrittenByAutomation: boolean
   /**
   ボードにある値
   */
@@ -127,8 +120,7 @@ function targetColumn(column: string, kind: Readiness['kind']): MovableColumn | 
 
 function targetLabel(input: BoardMoveInput, readiness: Readiness): LabelValue | undefined {
   if (readiness.needsReview) return input.label === NEEDS_ATTENTION_LABEL ? undefined : 'Needs Attention'
-  const isOwnLabel = input.label === NEEDS_ATTENTION_LABEL && !input.labelWrittenByAutomation
-  return isOwnLabel && input.hasPrerequisites ? 'Todo' : undefined
+  return input.label === NEEDS_ATTENTION_LABEL && input.hasPrerequisites ? 'Todo' : undefined
 }
 
 // 人が置いた列でも、判定が読めないときでもない

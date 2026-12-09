@@ -8,6 +8,7 @@ import { z } from 'zod'
 import { abortUnconfirmed, AbortedError, createOutput, reportAborted, VerbSchema } from '../../src/commands-shared/output.js'
 import type { CommandIo } from '../../src/commands-shared/command-definition.js'
 import { parseJson } from '../_helpers/json.js'
+import { givenStepSync, outcomeOf, thenStepSync, whenStepSync } from '../_helpers/step.js'
 import { explains } from '../_helpers/explains.js'
 
 const StreamSchema = z.enum(['stdout', 'stderr']).nullable()
@@ -95,13 +96,20 @@ const named = cases.map((item, index) => ({ item, name: titleOf(item, index) }))
 describe('共通の出力関数', () => {
   it('cases.json に期待の行が 63 件ある', async () => {
     await explains('共通の出力関数の期待値（`cases.json`）のテストです。期待の行が 63 件あり、件数が減っていないことを確認します。')
-    expect(cases.length).toBe(63)
+    const loaded = givenStepSync('cases.json を読み込んでいる', () => cases)
+    const count = whenStepSync('期待の行の件数を数える', () => loaded.length)
+    thenStepSync('63 件ある', () => {
+      expect(count).toBe(63)
+    })
   })
 
   it.each(named)('$name のとき、$item.line を書く', async ({ item }) => {
     await explains('共通の出力関数のテストです。`cases.json` の各行について、種類（`plan` や `error` など）と `dryRun` の指定に応じた行を、期待する出力先へ書く（出力しない場合もある）ことを確認します。')
-    const expected = item.stream === null ? [] : [{ stream: item.stream, text: item.line }]
-    expect(run(item)).toEqual(expected)
+    const expected = givenStepSync('期待する出力先と行がある', () => (item.stream === null ? [] : [{ stream: item.stream, text: item.line }]))
+    const written = whenStepSync('種類と dryRun の指定に応じて出力する', () => run(item))
+    thenStepSync('期待する出力先へ期待する行を書く', () => {
+      expect(written).toEqual(expected)
+    })
   })
 })
 
@@ -127,26 +135,26 @@ function session(): Session {
 describe('abortUnconfirmed', () => {
   it('問いの文を失敗の文に渡し、code を持たない AbortedError を発生させる', async () => {
     await explains('`abortUnconfirmed` のテストです。問いの文を `io.error` に渡し、`code` を持たない `AbortedError` が発生し、標準出力と標準エラーへは何も出力しないことを確認します。')
-    const { io, out, errors, failures } = session()
-    let caught: unknown
-    try {
-      abortUnconfirmed(io, 'go?')
-    }
-    catch (error: unknown) {
-      caught = error
-    }
-    expect(caught).toBeInstanceOf(AbortedError)
-    expect(caught).not.toHaveProperty('code')
-    expect(failures).toEqual(['go?'])
-    expect([out, errors]).toEqual([[], []])
+    const { io, out, errors, failures } = givenStepSync('出力を捕捉している', () => session())
+    const outcome = whenStepSync('問いの文を渡して確認の中止を呼ぶ', () => outcomeOf(() => abortUnconfirmed(io, 'go?')))
+    const caught = outcome.threw ? outcome.error : undefined
+    thenStepSync('問いの文を失敗の文に渡し、code を持たない AbortedError を発生させる', () => {
+      expect(caught).toBeInstanceOf(AbortedError)
+      expect(caught).not.toHaveProperty('code')
+      expect(failures).toEqual(['go?'])
+      expect([out, errors]).toEqual([[], []])
+    })
   })
 })
 
 describe('reportAborted', () => {
   it('Aborted. を標準エラーに出力し、終了コード 1 を返す', async () => {
     await explains('`reportAborted` のテストです。実行すると `Aborted.` を標準エラーへ出力し、終了コード 1 を返すことを確認します。')
-    const { io, errors } = session()
-    expect(reportAborted(io)).toBe(1)
-    expect(errors).toEqual(['Aborted.\n'])
+    const { io, errors } = givenStepSync('出力を捕捉している', () => session())
+    const code = whenStepSync('中止を報告する', () => reportAborted(io))
+    thenStepSync('Aborted. を標準エラーに出力し、終了コード 1 を返す', () => {
+      expect(code).toBe(1)
+      expect(errors).toEqual(['Aborted.\n'])
+    })
   })
 })

@@ -24,7 +24,6 @@ paths:
 - 偽 awscli の fixture は 2.36.40 から採った（`grep -rn 2.36.40 plugins/pecot-tools`）
 - 版を上げるときは、この見出しの版と `devcontainer.json` の `aws-cli` feature の `version` を一緒に直す。直したら実 awscli テストを動かす
 - 落ちたら `cli/src/domain`・`cli/src/infra` を直し、fixture を新しい版から採り直す
-  - 採り方は `cli/tests/_fixtures/fake-aws/fixtures/README.md` の「採取手順」
 - SSO のデバイス認証（`aws sso login --no-browser --use-device-code`）はテストの対象外。SSO 認証できる端末を使い、手で確かめる
 
 ## Node.js
@@ -33,6 +32,9 @@ paths:
 - 下限を上げるときは、次の 2 つを同じ変更で直す
   - `grep -rn <旧下限> plugins .githooks .github` で当たる箇所
   - `devcontainer.json` の `node` feature の `version`
+- プロジェクトのクラウドのスレッドは、`.devcontainer/scripts/cloud-setup.sh` が VM の `/opt/node24` を既定にする。下限を上げるときは、次も確かめる
+  - クラウドのスレッドで `/opt/node24/bin/node --version` が新しい下限以上か。下回るときは、スクリプトで Node を入れる形に直す
+  - 系列が変わるときは、スクリプトの `node24` を直し、環境の Setup script に貼り直す（`.claude/rules/cloud-environment.md`）
 - 更新前から動いている Claude Code・MCP サーバ・端末は古い Node.js のままなので開き直す
 
 ## Claude Code

@@ -21,7 +21,7 @@ import { EvidenceWorkbookError, writeEvidenceWorkbook } from '../../infra/eviden
 import { defaultLintText } from '../../infra/text-lint.js'
 
 /**
-エラーの event 名。契約に定義が無いため drawio 同形の `<command>.error` に揃える。
+エラーの event 名。drawio 同形の `<command>.error` に揃える。
 */
 const ERROR_EVENT = 'evidence.create.error'
 
@@ -63,7 +63,7 @@ export interface EvidenceCreateDependencies {
 
 /**
 spec JSON を読んで検証し、xlsx を書き出す。パスはいずれも絶対パス化済みで渡す
-(FR-007 の報告義務があるため、result に載る outPath も絶対パスになる)。
+(報告する outPath は絶対パスで返すため、result に載る outPath も絶対パスになる)。
 */
 export async function runEvidenceCreate(
   inputPath: string,

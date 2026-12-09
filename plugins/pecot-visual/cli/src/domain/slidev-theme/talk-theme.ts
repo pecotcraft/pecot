@@ -1,7 +1,6 @@
 // talk-dir が参照するテーマを探す。
 // `<talk>/slides.md` の frontmatter `theme:` と、`<talk>/package.json` の `dependencies` から名前を決める。
 // テーマ root（`<talk>/node_modules/<name>`）を返す。取得はしない（読み取りだけ）。
-// 形の契約は specs/016-slidev-theme-split/contracts/cli-mcp.md。
 
 import path from 'node:path'
 
