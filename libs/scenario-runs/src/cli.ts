@@ -24,7 +24,7 @@ const USAGE = `scenario-runs ${[
   'list|select --kind cuj|eval [--project <nx project>]...',
   'record cuj --scenario <.feature> --result passed|failed [--stream <file>] [--command <line>]...',
   'bridge pending [--runs <dir>]',
-  'bridge respond --request <file> --text <s>|--from <file>|--page <file>...|--error <s>',
+  'bridge respond --request <file> --text <s>|--from <file>|--page <file>... [--session <id>]|--error <s>',
   'record eval --case <ケースのディレクトリ> --json <claude plugin eval の出力> --threshold <0〜1>',
 ].join(' | ')}`
 
@@ -69,6 +69,7 @@ function run(arguments_: readonly string[], cwd: string, repositoryRoot: () => s
       text: { type: 'string' },
       from: { type: 'string' },
       page: { type: 'string', multiple: true },
+      session: { type: 'string' },
       error: { type: 'string' },
       case: { type: 'string' },
       json: { type: 'string' },
@@ -117,14 +118,19 @@ interface RespondOptions {
   readonly text?: string | undefined
   readonly from?: string | undefined
   readonly page?: readonly string[] | undefined
+  readonly session?: string | undefined
   readonly error?: string | undefined
 }
 
 function bridgeResponse(options: RespondOptions): BridgeResponse {
   const given = [options.text, options.from, options.page, options.error].filter(value => value !== undefined)
   if (given.length !== 1) throw new Error('--text・--from・--page・--error のどれか 1 つを指定してください')
+  if (options.session !== undefined && options.page === undefined) throw new Error('--session は --page のときだけ使えます')
   if (options.error !== undefined) return { error: options.error }
-  if (options.page !== undefined) return { pages: options.page.map(page => path.resolve(page)) }
+  if (options.page !== undefined) {
+    const pages = options.page.map(page => path.resolve(page))
+    return options.session === undefined ? { pages } : { pages, result: { sessionId: options.session } }
+  }
   // eslint-disable-next-line security/detect-non-literal-fs-filename -- 記録を取るスレッドが渡すツールの結果のファイル
   return { result: options.from === undefined ? options.text : savedResultText(readFileSync(options.from, 'utf8')) }
 }

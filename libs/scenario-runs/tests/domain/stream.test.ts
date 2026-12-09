@@ -100,11 +100,12 @@ describe('assertServerConnected', () => {
       init('connected'),
       { type: 'result' },
     ])
-    const judge = whenStepSync('「最後の system/init で pecot-tools が connected になる」を判定する', () => () => {
+    const outcome = whenStepSync('「最後の system/init で pecot-tools が connected になる」を判定する', () => {
       assertServerConnected(lines, 'pecot-tools')
+      return 'passed'
     })
     thenStepSync('判定が通る', () => {
-      expect(judge).not.toThrow()
+      expect(outcome).toBe('passed')
     })
   })
 

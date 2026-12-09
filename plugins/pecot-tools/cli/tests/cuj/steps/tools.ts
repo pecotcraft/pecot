@@ -5,6 +5,7 @@ import { Client } from '@modelcontextprotocol/client'
 import { Given, Then, When } from '@cucumber/cucumber'
 
 import type { ScenarioWorld } from '../../../../../../libs/scenario-runs/src/cucumber/world.js'
+import { lastInit } from '../../../../../../libs/scenario-runs/src/domain/stream.js'
 import { ALLOWLIST } from '../../../src/domain/allowlist.js'
 import { drainStderr, makeTransport } from '../../_helpers/mcp-stdio.js'
 
@@ -84,12 +85,12 @@ Then('pecot-tools の aws_s3_ls が isError でなく、バケットの一覧を
   }
 })
 
-Then('system\\/init の tools に、pecot-tools の許可リストのツールがすべて並ぶ', function (this: ScenarioWorld) {
-  const init = this.lines.find(line => isRecord(line) && line['type'] === 'system' && line['subtype'] === 'init')
-  const tools: readonly unknown[] = isRecord(init) && Array.isArray(init['tools']) ? init['tools'] : []
+Then('最後の system\\/init の tools に、pecot-tools の許可リストのツールがすべて並ぶ', function (this: ScenarioWorld) {
+  const init = lastInit(this.lines)
+  const tools: readonly unknown[] = init !== undefined && Array.isArray(init['tools']) ? init['tools'] : []
   const names = tools.filter((name): name is string => typeof name === 'string' && name.includes('pecot-tools'))
   const missing = ALLOWLIST.map(entry => entry.toolName).filter(toolName => names.every(name => !name.endsWith(`__${toolName}`)))
   if (missing.length > 0) {
-    throw new Error(`system/init の tools に無い許可リストのツール: ${missing.join(', ')}。並んだ pecot-tools のツール: ${names.join(', ') || 'なし'}`)
+    throw new Error(`最後の system/init の tools に無い許可リストのツール: ${missing.join(', ')}。並んだ pecot-tools のツール: ${names.join(', ') || 'なし'}`)
   }
 })

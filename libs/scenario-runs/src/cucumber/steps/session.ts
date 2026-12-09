@@ -5,13 +5,10 @@ import path from 'node:path'
 
 import { Given, Then, When } from '@cucumber/cucumber'
 
-import { runThread } from '../session-run.js'
+import { assertServerConnected } from '../../domain/stream.js'
+import { continueThread, runThread } from '../session-run.js'
 import { REPO_ROOT } from '../world.js'
 import type { ScenarioWorld } from '../world.js'
-
-function isRecord(value: unknown): value is Record<string, unknown> {
-  return typeof value === 'object' && value !== null && !Array.isArray(value)
-}
 
 // 試験のスレッドは、clone したリポの plugins/ からプラグインを読み込む。読み込んだかは init で確かめる
 Given('利用者がクラウドのスレッドで {word} を読み込んでいる', function (this: ScenarioWorld, plugin: string) {
@@ -24,6 +21,10 @@ Given('流す先に手元のディレクトリを使う', function (this: Scenar
 
 When('利用者が次の依頼を送る', async function (this: ScenarioWorld, block: string) {
   await runThread(this, this.fill(block))
+})
+
+When('利用者が同じスレッドで続けて次の依頼を送る', async function (this: ScenarioWorld, block: string) {
+  await continueThread(this, this.fill(block))
 })
 
 When('利用者が次のコマンドを実行する', function (this: ScenarioWorld, block: string) {
@@ -44,11 +45,6 @@ When('利用者が次のコマンドを実行する', function (this: ScenarioWo
   this.attach(this.commandOutput, { mediaType: 'text/plain', fileName: 'コマンドの出力' })
 })
 
-Then('system\\/init で {word} が connected になる', function (this: ScenarioWorld, server: string) {
-  const init = this.lines.find(line => isRecord(line) && line['type'] === 'system' && line['subtype'] === 'init')
-  const servers = isRecord(init) && Array.isArray(init['mcp_servers']) ? init['mcp_servers'].filter(entry => isRecord(entry)) : []
-  const found = servers.find(entry => entry['name'] === server || String(entry['name']).endsWith(`:${server}`))
-  if (found?.['status'] !== 'connected') {
-    throw new Error(`${server} が connected でありません: ${JSON.stringify(servers)}`)
-  }
+Then('最後の system\\/init で {word} が connected になる', function (this: ScenarioWorld, server: string) {
+  assertServerConnected(this.lines, server)
 })

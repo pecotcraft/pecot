@@ -3,6 +3,7 @@ import { mkdirSync, readFileSync, writeFileSync } from 'node:fs'
 import path from 'node:path'
 
 import { sessionEventLines } from '../domain/session-events.js'
+import { initCount } from '../domain/stream.js'
 import { sandboxTarget } from '../infra/sandbox-target.js'
 import { readPages } from '../infra/thread-bridge.js'
 import type { BridgeResponse } from '../infra/thread-bridge.js'
@@ -52,4 +53,20 @@ export async function runThread(world: ScenarioWorld, prompt: string): Promise<v
   const response = await world.bridge.request('thread', { title: `${prefix} ${world.scenarioName}`, prompt, feature: world.featureUri })
   storeSession(world, response, sessionIdOf(response))
   world.attach(prompt, { mediaType: 'text/plain', fileName: '試験のスレッドへの依頼' })
+}
+
+/**
+記録を取るスレッドに、同じ試験のスレッドへ次の依頼の文を送るよう頼む。2 つの依頼を含む記録で lines を置き換える
+*/
+export async function continueThread(world: ScenarioWorld, prompt: string): Promise<void> {
+  if (world.sessionId === undefined) {
+    throw new Error('続けて送る前に、「利用者が次の依頼を送る」で試験のスレッドを立ててください')
+  }
+  const before = initCount(world.lines)
+  const response = await world.bridge.request('thread', { follow_up: true, session_id: world.sessionId, prompt, feature: world.featureUri })
+  storeSession(world, response, world.sessionId)
+  world.attach(prompt, { mediaType: 'text/plain', fileName: '試験のスレッドへ続けて送った依頼' })
+  if (initCount(world.lines) <= before) {
+    throw new Error('続けて送った依頼の system/init が記録にありません')
+  }
 }

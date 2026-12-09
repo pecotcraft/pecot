@@ -11,6 +11,7 @@ import { After, BeforeStep, Given, Then } from '@cucumber/cucumber'
 
 import type { ScenarioWorld } from '../../../../../../libs/scenario-runs/src/cucumber/world.js'
 import type { CreatedItem } from '../../../../../../libs/scenario-runs/src/domain/stream.js'
+import { lastInit } from '../../../../../../libs/scenario-runs/src/domain/stream.js'
 import { closeCreated } from '../../../../../../libs/scenario-runs/src/infra/sandbox-snapshot.js'
 import type { SandboxTarget } from '../../../../../../libs/scenario-runs/src/infra/sandbox-target.js'
 
@@ -902,11 +903,11 @@ function definitionTools(): string[] {
   return arrayIn(valueAt(generated, 'entries'), 'entries').map(entry => valueAt(entry, 'surfaces.mcp.tool')).filter(tool => typeof tool === 'string')
 }
 
-Then('サーバの接続の確かめで、system\\/init に定義書の pecot-workflow のツールがすべて並ぶ', function (this: ScenarioWorld) {
-  const init = this.lines.find(line => valueAt(line, 'type') === 'system' && valueAt(line, 'subtype') === 'init')
+Then('サーバの接続の確かめで、最後の system\\/init に定義書の pecot-workflow のツールがすべて並ぶ', function (this: ScenarioWorld) {
+  const init = lastInit(this.lines)
   const tools = arrayIn(valueAt(init, 'tools'), 'tools').map(name => textOf(name)).filter(name => name.includes('pecot-workflow__'))
   const missing = definitionTools().filter(tool => tools.every(name => !name.endsWith(`__${tool}`)))
-  if (missing.length > 0) throw new Error(`system/init に、定義書の pecot-workflow のツールが欠けています: ${missing.join(', ')}。並んだツール: ${tools.join(', ') || 'なし'}`)
+  if (missing.length > 0) throw new Error(`最後の system/init に、定義書の pecot-workflow のツールが欠けています: ${missing.join(', ')}。並んだツール: ${tools.join(', ') || 'なし'}`)
 })
 
 // フック・導入の確かめ

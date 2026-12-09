@@ -216,6 +216,26 @@ describe('scenario-runs record cuj', () => {
   })
 })
 
+describe('scenario-runs bridge respond', () => {
+  it('--page と --session を渡すと、ページのパスとセッションの id を答えに書く', async () => {
+    await explains('試験のスレッドの記録を答える `bridge respond` のテストです。`--page` と `--session` を指定した場合に、答えのファイルにページの絶対パスと `result.sessionId` が書かれることを確認します。')
+    const repository = givenStepSync('頼みのファイルのあるリポがある', () => {
+      const created = committedRepository()
+      created.write('t.request.json', '{}\n')
+      return created
+    })
+    const run = whenStepSync('ページとセッションの id を渡して答える', () => runCli(repository.root, ['bridge', 'respond', '--request', path.join(repository.root, 't.request.json'), '--page', 'page-1.txt', '--session', 'session_1']))
+    thenStepSync('答えのファイルにページとセッションの id がある', () => {
+      const response = readFileSync(path.join(repository.root, 't.response.json'), 'utf8')
+      expect(run.code).toBe(0)
+      expect(parsed(response)).toEqual({
+        pages: [path.resolve('page-1.txt')],
+        result: { sessionId: 'session_1' },
+      })
+    })
+  })
+})
+
 describe('scenario-runs の失敗', () => {
   it.each([
     { case: 'コマンドが無い', arguments_: [], message: 'コマンドが違います。使い方: scenario-runs list|select' },
@@ -234,6 +254,7 @@ describe('scenario-runs の失敗', () => {
     { case: '閾値が無い', arguments_: ['record', 'eval', '--case', `${TESTS}/evals/plan`, '--json', 'o.json'], message: '--threshold は 0 以上 1 以下の数です: （無し）' },
     { case: 'eval のケースの置き場所が違う', arguments_: ['record', 'eval', '--case', `${TESTS}/cuj`, '--json', 'o.json', '--threshold', '0.5'], message: 'eval のケースのディレクトリではありません' },
     { case: 'eval の出力が無い', arguments_: ['record', 'eval', '--case', `${TESTS}/evals/plan`, '--json', 'missing.json', '--threshold', '0.5'], message: 'JSON のファイルを読めません' },
+    { case: 'page の無い session', arguments_: ['bridge', 'respond', '--request', 'r.request.json', '--text', 'x', '--session', 's'], message: '--session は --page のときだけ使えます' },
     { case: 'stream-json が壊れている', arguments_: ['record', 'cuj', '--scenario', FEATURE, '--result', 'passed', '--stream', 'broken.jsonl'], message: 'stream-json の 2 行目を JSON として読めません' },
   ])('引数が違うとき（$case）は、終了コード 1 と理由を 1 行で返す', async ({ arguments_, message }) => {
     await explains('`scenario-runs` の引数の確認のテストです。コマンド・オプション・入力のファイルが違う場合に、標準出力に何も書かず、終了コード 1 と理由の 1 行を標準エラー出力に返すことを確認します。')

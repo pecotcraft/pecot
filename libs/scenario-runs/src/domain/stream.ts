@@ -100,3 +100,34 @@ export function calledSkills(lines: readonly unknown[]): string[] {
     .filter(call => call.name === 'Skill')
     .map(call => (typeof call.input['skill'] === 'string' ? call.input['skill'] : ''))
 }
+
+function isInit(line: unknown): boolean {
+  return isRecord(line) && line['type'] === 'system' && line['subtype'] === 'init'
+}
+
+/**
+記録の system/init の行の数。依頼ごとに 1 つ以上出る
+*/
+export function initCount(lines: readonly unknown[]): number {
+  return lines.filter(line => isInit(line)).length
+}
+
+/**
+記録の最後の system/init の行。プラグインのサーバは最初の依頼の init では pending のことがあり、後の依頼の init に接続した状態が出る
+*/
+export function lastInit(lines: readonly unknown[]): Readonly<Record<string, unknown>> | undefined {
+  const init = lines.findLast(line => isInit(line))
+  return isRecord(init) ? init : undefined
+}
+
+/**
+最後の system/init で、サーバが connected でなければ、そのサーバの状態を示して止める。名前は、そのものか `:<名前>` で終わるものを探す
+*/
+export function assertServerConnected(lines: readonly unknown[], server: string): void {
+  const init = lastInit(lines)
+  const servers = init !== undefined && Array.isArray(init['mcp_servers']) ? init['mcp_servers'].filter(entry => isRecord(entry)) : []
+  const found = servers.find(entry => entry['name'] === server || String(entry['name']).endsWith(`:${server}`))
+  if (found?.['status'] !== 'connected') {
+    throw new Error(`最後の system/init で ${server} が connected でありません: ${JSON.stringify(found ?? servers)}`)
+  }
+}
