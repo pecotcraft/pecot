@@ -86,9 +86,9 @@ When('サーバの接続の確かめの step が、次の plugins の項目を�
   try {
     if (state.server === undefined) throw new Error('サーバの名前を Given で受けていません')
     const options = serverToolsOptions(REPO_ROOT, state.server)
-    // 版のタグの ref は、作業ツリーの nx.json のタグの形から作る。形を取り違えると表に無い ref を読んで失敗する
+    // 表の鍵はこのリポのタグの形で step が独立に作る。serverToolsOptions がタグの形を取り違えると表に無い ref を読んで失敗する
     const tags = new Map<string, readonly string[]>()
-    for (const [version, tools] of state.versions) tags.set(options.tagPattern.replace('{version}', () => version), tools)
+    for (const [version, tools] of state.versions) tags.set(`${state.server}-v${version}`, tools)
     const readDefinition = (reference: string): unknown => {
       const tools = reference === WORKTREE ? state.worktree : tags.get(reference)
       if (tools === undefined) throw new Error(`${reference} の定義書がありません`)
