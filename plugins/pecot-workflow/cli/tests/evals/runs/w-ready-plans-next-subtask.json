@@ -3,8 +3,8 @@
   "kind": "eval",
   "scenario": "plugins/pecot-workflow/cli/tests/evals/w-ready-plans-next-subtask",
   "result": "passed",
-  "commit": "2f88b21bfd79e69e7e0159f27bffecd7841afa4d",
-  "executed_at": "2026-12-09T04:15:40.627Z",
+  "commit": "b9dcdb2a98fec413702b727efba46572d589cdc5",
+  "executed_at": "2026-12-09T04:58:09.065Z",
   "read_files": {
     "known": true,
     "files": [
@@ -14,11 +14,19 @@
       },
       {
         "path": ".devcontainer/devcontainer-lock.json",
-        "blob": "3f794793efe6fed946e3a4ddc6725b340d3e0887"
+        "blob": "9e8cdc4ef6b3750898a3306e690101e965dc3168"
       },
       {
         "path": ".devcontainer/devcontainer.json",
-        "blob": "0bbfaeb615bc58b85905235472a44ef19629a2ab"
+        "blob": "09cab76a42ea96c294ee2cefe0dc2928cf336265"
+      },
+      {
+        "path": ".devcontainer/features/actionlint/devcontainer-feature.json",
+        "blob": "2af674184cc52800ada8a208e80f4a018d5891ae"
+      },
+      {
+        "path": ".devcontainer/features/actionlint/install.sh",
+        "blob": "02ba03ccf6dc554c46dbe7c5c6490954705e20e4"
       },
       {
         "path": ".devcontainer/features/playwright-deps/devcontainer-feature.json",
@@ -754,7 +762,7 @@
       },
       {
         "path": "plugins/pecot-workflow/cli/eslint.config.js",
-        "blob": "7de4beba6c659f64ea5801f05969f8239e07a3e4"
+        "blob": "c904dceb6b6c52ca440f45ecc9e10617f9a07ca7"
       },
       {
         "path": "plugins/pecot-workflow/cli/knip-workflow-core.json",
@@ -1134,7 +1142,7 @@
       },
       {
         "path": "plugins/pecot-workflow/cli/tests/evals/w-ready-plans-next-subtask/prompt.md",
-        "blob": "73a9168ec4de8a98d4926a3420b4cbfd9337ebfd"
+        "blob": "346c881dfb1329c54bffab72367d5d9007f68d08"
       },
       {
         "path": "plugins/pecot-workflow/cli/tests/evals/w-ready-plans-next-subtask/setup.sh",
@@ -1283,6 +1291,10 @@
       {
         "path": "plugins/pecot-workflow/skills/w-help/SKILL.md",
         "blob": "db7a2128e34d6aaad298fa182a92722c437d03d9"
+      },
+      {
+        "path": "plugins/pecot-workflow/skills/w-help/references/github-write.md",
+        "blob": "1cf6b56837c8858966a09afa5c88d317a9e106f4"
       },
       {
         "path": "plugins/pecot-workflow/skills/w-issueize/SKILL.md",
