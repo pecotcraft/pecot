@@ -25,10 +25,6 @@ function runAdapter(hookCase: HookCase, stdin: string): RunResult {
   return runHookScript(hookCase, CLAUDE_BASH_GUARDS_SCRIPT, stdin)
 }
 
-function copilotStdin(command: string): string {
-  return jsonDumps({ hook_event_name: 'PreToolUse', tool_name: 'Bash', tool_input: { command } })
-}
-
 // hooks-config を空の設定で用意する。
 function setUpCore(hookCase: HookCase): void {
   hooksConfig(hookCase).write({})
@@ -338,38 +334,6 @@ describe('reviewer-clone-allow.sh', () => {
       thenStepSync('allow が出ない', () => {
         expect(result.exitCode).toBe(0)
         expect(result.stdout).not.toContain('permissionDecision')
-      })
-    })
-  })
-
-  describe('Copilot CLI の snake_case の入力', () => {
-    it('定型の clone のとき、allow を返す', async () => {
-      await explains('Copilot CLI の入力（snake_case のキー）のテストです。レビューの定型の `git clone` を渡した場合に、`allow` の判定を出力することを確認します。')
-      const { hookCase } = givenStepSync('空の設定のケースと Copilot CLI 形式の定型の clone の入力がある', () => {
-        const hookCase = createHookCase()
-        claudeProjectDirectory(hookCase)
-        setUpCore(hookCase)
-        return { hookCase }
-      })
-      const result = whenStepSync('claude-bash-guards.sh を動かす', () => runAdapter(hookCase, copilotStdin(ENVELOPE_CMD)))
-      thenStepSync('allow を返す', () => {
-        expect(result.exitCode).toBe(0)
-        expect(result.stdout).toContain('"permissionDecision": "allow"')
-      })
-    })
-
-    it('git-no-verify-check を有効にして --no-verify つきの commit のとき、deny が優先される', async () => {
-      await explains('Copilot CLI の入力（snake_case のキー）のテストです。`git-no-verify-check` を有効にして `--no-verify` つきの `git commit` を渡した場合に、`deny` の判定を優先することを確認します。')
-      const { hookCase } = givenStepSync('git-no-verify-check を有効にした設定と Copilot CLI 形式の入力がある', () => {
-        const hookCase = createHookCase()
-        claudeProjectDirectory(hookCase)
-        hooksConfig(hookCase).write({ 'git-no-verify-check': true })
-        return { hookCase }
-      })
-      const result = whenStepSync('claude-bash-guards.sh を動かす', () => runAdapter(hookCase, copilotStdin('git commit --no-verify -m x')))
-      thenStepSync('deny が優先される', () => {
-        expect(result.exitCode).toBe(0)
-        expect(result.stdout).toContain('"permissionDecision": "deny"')
       })
     })
   })

@@ -82,16 +82,15 @@ setup_file() {
     cd "$PLUGIN_ROOT" || fail "プラグインの根に入れない: $PLUGIN_ROOT"
     find hooks -path hooks/tests -prune -o -type f -name '*.sh' -print | LC_ALL=C sort > "$BATS_FILE_TMPDIR/files.sh.txt"
     find hooks -path hooks/tests -prune -o -type f -name '*.mjs' -print | LC_ALL=C sort > "$BATS_FILE_TMPDIR/files.mjs.txt"
-    printf '%s\n' hooks/hooks.json com.github.copilot/hooks/hooks.json > "$BATS_FILE_TMPDIR/files.json.txt"
+    printf '%s\n' hooks/hooks.json > "$BATS_FILE_TMPDIR/files.json.txt"
     [ -s "$BATS_FILE_TMPDIR/files.sh.txt" ] || fail "調べる .sh の一覧が空"
     [ -s "$BATS_FILE_TMPDIR/files.json.txt" ] || fail "調べる .json の一覧が空"
     [ -f hooks/hooks.json ] || fail "範囲のファイルが無い: hooks/hooks.json"
-    [ -f com.github.copilot/hooks/hooks.json ] || fail "範囲のファイルが無い: com.github.copilot/hooks/hooks.json"
 }
 
 @test "hooks の非コメント行には、例外の 1 行を除いて日本語を含めない" {
-    explains "\`hooks/\` の \`.sh\`・\`.mjs\` と 2 つの \`hooks.json\` を調べるテストです。コメント以外の行に日本語が無く、例外の 1 行だけが除かれることを確認します。"
-    given_step "hooks の .sh・.mjs と 2 つの hooks.json の調べる一覧がある"
+    explains "\`hooks/\` の \`.sh\`・\`.mjs\` と \`hooks/hooks.json\` を調べるテストです。コメント以外の行に日本語が無く、例外の 1 行だけが除かれることを確認します。"
+    given_step "hooks の .sh・.mjs と hooks/hooks.json の調べる一覧がある"
     cd "$PLUGIN_ROOT" || fail "プラグインの根に入れない"
     local tmp="$BATS_TEST_TMPDIR" candidates="$BATS_TEST_TMPDIR/candidates.txt"
     when_step "コメント以外の行から日本語を含む行を探し、例外の 1 行を外す"

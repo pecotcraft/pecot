@@ -24,7 +24,7 @@ import { NodeThemeFiles } from '../../infra/slidev-theme/fs.js'
 import type { ToolCallContext, ToolDefinition } from '../server.js'
 import { formatError } from './_shared.js'
 
-// 文脈の上限は UTF-8 のバイト数（Copilot CLI の上限がバイトのため）。
+// 文脈の上限は UTF-8 のバイト数。
 const CONTEXT_MAX_LAYOUT = 3500
 const CONTEXT_MAX_ESLINT = 3500
 const CONTEXT_MAX_TEXT_LINT = 3000

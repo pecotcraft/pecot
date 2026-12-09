@@ -112,12 +112,12 @@ _ptus() {
     assert [ -d "$PROJ/.pecotv/work" ]
 }
 
-# Copilot CLI は名前空間なしのスキル名で届く。同名が複数あるときだけ接頭辞が付く。
+# Claude Code は名前が衝突しなければ、名前空間の無い名前でもプラグインのスキルを起動する。
 @test "名前空間なしで自プラグインのスキルを呼ぶと、stdout は空で .pecotv/ を作る" {
-    explains 'Copilot CLI の形で名前空間なしの `v-drawio` を pre-tool-use-skill.sh に渡すテストです。自プラグインのスキルとして init が呼ばれ、stdout は空であることを確認します。'
+    explains '名前空間なしの `v-drawio` を pre-tool-use-skill.sh に渡すテストです。自プラグインのスキルとして init が呼ばれ、stdout は空であることを確認します。'
     given_step "空のプロジェクトがある"
     when_step "名前空間なしの v-drawio のスキル呼び出しを pre-tool-use-skill.sh に渡す"
-    run_attached --separate-stderr _ptus '{"tool_name": "skill", "tool_input": {"skill": "v-drawio"}}'
+    run_attached --separate-stderr _ptus '{"tool_name": "Skill", "tool_input": {"skill": "v-drawio"}}'
     then_step "stdout は空で、.pecotv/work を作る"
     assert_output ""
     assert [ -d "$PROJ/.pecotv/work" ]
@@ -128,7 +128,7 @@ assert_foreign_skill_ignored() {
     explains '名前空間なしで自プラグインに無い名前のスキル呼び出しを pre-tool-use-skill.sh に渡すテストです。pecot-workflow のスキル名・遡上・空の名前でも init が呼ばれず、`.pecotv` が作られないことを確認します。'
     given_step "空のプロジェクトがある"
     when_step "自プラグインに無い名前のスキル呼び出しを pre-tool-use-skill.sh に渡す"
-    run_attached --separate-stderr _ptus "$(printf '{"tool_name": "skill", "tool_input": {"skill": "%s"}}' "$1")"
+    run_attached --separate-stderr _ptus "$(printf '{"tool_name": "Skill", "tool_input": {"skill": "%s"}}' "$1")"
     then_step ".pecotv を作らない"
     assert [ ! -d "$PROJ/.pecotv" ]
 }
@@ -145,25 +145,6 @@ bats_test_function --description "自プラグインのスキルでない空の�
     run jq -e '[.hooks.SessionStart[].hooks[].command] | any(test("session-start\\.sh$"))' "$PLUGIN_ROOT/hooks/hooks.json"
     then_step "command の 1 つが session-start.sh で終わる"
     assert_success
-}
-
-@test "Copilot の hooks.json は、3 つの command 配列が hooks.json と一致する" {
-    explains '`hooks/hooks.json` と `com.github.copilot/hooks/hooks.json` を比べるテストです。SessionStart・UserPromptSubmit・PreToolUse(Skill) の command 配列が一致することを確認します（#662・#676）。'
-    given_step "Claude Code 用と Copilot CLI 用の hooks.json がある"
-    local orig="$PLUGIN_ROOT/hooks/hooks.json"
-    local copilot="$PLUGIN_ROOT/com.github.copilot/hooks/hooks.json"
-    # Copilot のツール名は小文字の skill で Claude 名に写されないため、matcher は Skill|skill（全体一致）
-    when_step "2 つの hooks.json から command の配列を jq で取り出す"
-    local orig_ptus
-    orig_ptus="$(jq -c '[.hooks.PreToolUse[] | select(.matcher == "Skill") | .hooks[].command] | sort' "$orig")"
-    then_step "SessionStart・UserPromptSubmit・PreToolUse(Skill) の command 配列が一致する"
-    assert_equal "$(jq -c '[.hooks.SessionStart[].hooks[].command] | sort' "$copilot")" \
-        "$(jq -c '[.hooks.SessionStart[].hooks[].command] | sort' "$orig")"
-    assert_equal "$(jq -c '[.hooks.UserPromptSubmit[].hooks[].command] | sort' "$copilot")" \
-        "$(jq -c '[.hooks.UserPromptSubmit[].hooks[].command] | sort' "$orig")"
-    assert_not_equal "$orig_ptus" "[]"
-    assert_equal "$(jq -c '[.hooks.PreToolUse[] | select(.matcher == "Skill|skill") | .hooks[].command] | sort' "$copilot")" \
-        "$orig_ptus"
 }
 
 @test "実 git のリポで init すると、.pecotv/work 配下のファイルがコミット候補に出ない" {

@@ -21,7 +21,7 @@ describe('resolveSessionDirectory', () => {
   it('cwd がプラグインのルートの中でなければ、環境変数に関わらず cwd のままにする', async () => {
     await explains('MCP サーバーが使うセッションのディレクトリを決める `resolveSessionDirectory` のテストです。作業ディレクトリがプラグインのルートの外にある場合は、環境変数の値に関わらず移動せず `stay` を返すことを確認します。')
     const { pluginRoot, session, elsewhere } = givenStepSync('ディレクトリの配置がある', () => layout())
-    const result = whenStepSync('セッションのディレクトリを決める', () => resolveSessionDirectory({ CLAUDE_PLUGIN_ROOT: pluginRoot, COPILOT_SESSION_CWD: session }, elsewhere))
+    const result = whenStepSync('セッションのディレクトリを決める', () => resolveSessionDirectory({ CLAUDE_PLUGIN_ROOT: pluginRoot, CLAUDE_PROJECT_DIR: session }, elsewhere))
     thenStepSync('結果が期待どおりになる', () => {
       expect(result).toEqual({ kind: 'stay' })
     })
@@ -30,79 +30,42 @@ describe('resolveSessionDirectory', () => {
   it('CLAUDE_PLUGIN_ROOT が存在しない場合と空の場合は、cwd のままにする', async () => {
     await explains('MCP サーバーが使うセッションのディレクトリを決める `resolveSessionDirectory` のテストです。`CLAUDE_PLUGIN_ROOT` が設定されていない場合と空文字の場合に、移動せず `stay` を返すことを確認します。')
     const { session, elsewhere } = givenStepSync('ディレクトリの配置がある', () => layout())
-    const unset = whenStepSync('CLAUDE_PLUGIN_ROOT が未設定でセッションのディレクトリを決める', () => resolveSessionDirectory({ COPILOT_SESSION_CWD: session }, elsewhere))
-    const empty = whenStepSync('CLAUDE_PLUGIN_ROOT が空でセッションのディレクトリを決める', () => resolveSessionDirectory({ CLAUDE_PLUGIN_ROOT: '', COPILOT_SESSION_CWD: session }, elsewhere))
+    const unset = whenStepSync('CLAUDE_PLUGIN_ROOT が未設定でセッションのディレクトリを決める', () => resolveSessionDirectory({ CLAUDE_PROJECT_DIR: session }, elsewhere))
+    const empty = whenStepSync('CLAUDE_PLUGIN_ROOT が空でセッションのディレクトリを決める', () => resolveSessionDirectory({ CLAUDE_PLUGIN_ROOT: '', CLAUDE_PROJECT_DIR: session }, elsewhere))
     thenStepSync('結果が期待どおりになる', () => {
       expect(unset).toEqual({ kind: 'stay' })
       expect(empty).toEqual({ kind: 'stay' })
     })
   })
 
-  it('シェルから継いだ COPILOT_SESSION_CWD は、cwd がプラグインのルートの外なら使わない', async () => {
-    await explains('MCP サーバーが使うセッションのディレクトリを決める `resolveSessionDirectory` のテストです。シェルから継いだ `COPILOT_SESSION_CWD` があっても、作業ディレクトリがプラグインのルートの外にある場合は、移動せず `stay` を返すことを確認します。')
-    const { pluginRoot, session } = givenStepSync('ディレクトリの配置がある', () => layout())
-    const inherited = { CLAUDE_PLUGIN_ROOT: pluginRoot, COPILOT_SESSION_CWD: session, CLAUDE_PROJECT_DIR: session }
-    const result = whenStepSync('セッションのディレクトリを決める', () => resolveSessionDirectory(inherited, session))
-    thenStepSync('結果が期待どおりになる', () => {
-      expect(result).toEqual({ kind: 'stay' })
-    })
-  })
-
-  it('プラグインのルートの中で COPILOT_SESSION_CWD が実在するディレクトリなら、そこへ移動する', async () => {
-    await explains('MCP サーバーが使うセッションのディレクトリを決める `resolveSessionDirectory` のテストです。作業ディレクトリがプラグインのルートにあり、`COPILOT_SESSION_CWD` が実在するディレクトリの場合に、そのディレクトリへの `move` を返すことを確認します。')
-    const { pluginRoot, session, project } = givenStepSync('ディレクトリの配置がある', () => layout())
-    const result = whenStepSync('セッションのディレクトリを決める', () => resolveSessionDirectory({ CLAUDE_PLUGIN_ROOT: pluginRoot, COPILOT_SESSION_CWD: session, CLAUDE_PROJECT_DIR: project }, pluginRoot))
-    thenStepSync('結果が期待どおりになる', () => {
-      expect(result).toEqual({
-        kind: 'move',
-        directory: session,
-        variable: 'COPILOT_SESSION_CWD',
-        value: session,
-      })
-    })
-  })
-
   it('cwd がプラグインのルートの配下でも、移動する', async () => {
-    await explains('MCP サーバーが使うセッションのディレクトリを決める `resolveSessionDirectory` のテストです。作業ディレクトリがプラグインのルートの下のサブディレクトリにある場合でも、`COPILOT_SESSION_CWD` へ移動することを確認します。')
+    await explains('MCP サーバーが使うセッションのディレクトリを決める `resolveSessionDirectory` のテストです。作業ディレクトリがプラグインのルートの下のサブディレクトリにある場合でも、`CLAUDE_PROJECT_DIR` へ移動することを確認します。')
     const { pluginRoot, session } = givenStepSync('ディレクトリの配置がある', () => layout())
     const nested = path.join(pluginRoot, 'cli')
     givenStepSync('プラグインのルートの下にサブディレクトリを作る', () => {
       mkdirSync(nested)
     })
-    const result = whenStepSync('セッションのディレクトリを決める', () => resolveSessionDirectory({ CLAUDE_PLUGIN_ROOT: pluginRoot, COPILOT_SESSION_CWD: session }, nested))
+    const result = whenStepSync('セッションのディレクトリを決める', () => resolveSessionDirectory({ CLAUDE_PLUGIN_ROOT: pluginRoot, CLAUDE_PROJECT_DIR: session }, nested))
     thenStepSync('結果が期待どおりになる', () => {
       expect(result).toMatchObject({ kind: 'move', directory: session })
     })
   })
 
-  it('COPILOT_SESSION_CWD があってもディレクトリが存在しなければ、CLAUDE_PROJECT_DIR があっても決められない', async () => {
-    await explains('MCP サーバーが使うセッションのディレクトリを決める `resolveSessionDirectory` のテストです。`COPILOT_SESSION_CWD` が存在しないディレクトリを指す場合に、`CLAUDE_PROJECT_DIR` があっても使わず、`undetermined` と理由を返すことを確認します。')
-    const { pluginRoot, project } = givenStepSync('ディレクトリの配置がある', () => layout())
-    const missing = path.join(pluginRoot, 'missing')
-    const result = whenStepSync('セッションのディレクトリを決める', () => resolveSessionDirectory({ CLAUDE_PLUGIN_ROOT: pluginRoot, COPILOT_SESSION_CWD: missing, CLAUDE_PROJECT_DIR: project }, pluginRoot))
-    thenStepSync('結果が期待どおりになる', () => {
-      expect(result).toEqual({
-        kind: 'undetermined',
-        reason: `cannot determine the target repository: COPILOT_SESSION_CWD is not a usable directory: ${missing}`,
-      })
-    })
-  })
-
-  it('ファイルを指す COPILOT_SESSION_CWD は、ディレクトリではないので決められない', async () => {
-    await explains('MCP サーバーが使うセッションのディレクトリを決める `resolveSessionDirectory` のテストです。`COPILOT_SESSION_CWD` がディレクトリでなくファイルを指す場合に、`undetermined` を返すことを確認します。')
+  it('ファイルを指す CLAUDE_PROJECT_DIR は、ディレクトリではないので決められない', async () => {
+    await explains('MCP サーバーが使うセッションのディレクトリを決める `resolveSessionDirectory` のテストです。`CLAUDE_PROJECT_DIR` がディレクトリでなくファイルを指す場合に、`undetermined` を返すことを確認します。')
     const { pluginRoot } = givenStepSync('ディレクトリの配置がある', () => layout())
     const file = path.join(pluginRoot, '.mcp.json')
     givenStepSync('ファイルを置く', () => {
       writeFileSync(file, '{}')
     })
-    const result = whenStepSync('セッションのディレクトリを決める', () => resolveSessionDirectory({ CLAUDE_PLUGIN_ROOT: pluginRoot, COPILOT_SESSION_CWD: file }, pluginRoot))
+    const result = whenStepSync('セッションのディレクトリを決める', () => resolveSessionDirectory({ CLAUDE_PLUGIN_ROOT: pluginRoot, CLAUDE_PROJECT_DIR: file }, pluginRoot))
     thenStepSync('結果が期待どおりになる', () => {
       expect(result).toMatchObject({ kind: 'undetermined' })
     })
   })
 
-  it('COPILOT_SESSION_CWD が存在せず、CLAUDE_PROJECT_DIR が実在するディレクトリなら、そこへ移動する', async () => {
-    await explains('MCP サーバーが使うセッションのディレクトリを決める `resolveSessionDirectory` のテストです。`COPILOT_SESSION_CWD` がなく、`CLAUDE_PROJECT_DIR` が実在するディレクトリの場合に、そのディレクトリへの `move` を返すことを確認します。')
+  it('プラグインのルートの中で CLAUDE_PROJECT_DIR が実在するディレクトリなら、そこへ移動する', async () => {
+    await explains('MCP サーバーが使うセッションのディレクトリを決める `resolveSessionDirectory` のテストです。作業ディレクトリがプラグインのルートにあり、`CLAUDE_PROJECT_DIR` が実在するディレクトリの場合に、そのディレクトリへの `move` を返すことを確認します。')
     const { pluginRoot, project } = givenStepSync('ディレクトリの配置がある', () => layout())
     const result = whenStepSync('セッションのディレクトリを決める', () => resolveSessionDirectory({ CLAUDE_PLUGIN_ROOT: pluginRoot, CLAUDE_PROJECT_DIR: project }, pluginRoot))
     thenStepSync('結果が期待どおりになる', () => {
@@ -112,15 +75,6 @@ describe('resolveSessionDirectory', () => {
         variable: 'CLAUDE_PROJECT_DIR',
         value: project,
       })
-    })
-  })
-
-  it('COPILOT_SESSION_CWD が空文字なら未設定として扱い、CLAUDE_PROJECT_DIR を使う', async () => {
-    await explains('MCP サーバーが使うセッションのディレクトリを決める `resolveSessionDirectory` のテストです。`COPILOT_SESSION_CWD` が空文字の場合に、未設定として扱い、`CLAUDE_PROJECT_DIR` へ移動することを確認します。')
-    const { pluginRoot, project } = givenStepSync('ディレクトリの配置がある', () => layout())
-    const result = whenStepSync('セッションのディレクトリを決める', () => resolveSessionDirectory({ CLAUDE_PLUGIN_ROOT: pluginRoot, COPILOT_SESSION_CWD: '', CLAUDE_PROJECT_DIR: project }, pluginRoot))
-    thenStepSync('結果が期待どおりになる', () => {
-      expect(result).toMatchObject({ kind: 'move', directory: project })
     })
   })
 
@@ -137,75 +91,26 @@ describe('resolveSessionDirectory', () => {
     })
   })
 
-  it('どちらの変数も存在しなければ（空文字を含む）、cwd を含めた理由で決められない', async () => {
-    await explains('MCP サーバーが使うセッションのディレクトリを決める `resolveSessionDirectory` のテストです。`COPILOT_SESSION_CWD` と `CLAUDE_PROJECT_DIR` がどちらも未設定か空文字の場合は、作業ディレクトリを含む理由と `undetermined` を返すことを確認します。')
+  it('CLAUDE_PROJECT_DIR が存在しなければ（空文字を含む）、cwd を含めた理由で決められない', async () => {
+    await explains('MCP サーバーが使うセッションのディレクトリを決める `resolveSessionDirectory` のテストです。`CLAUDE_PROJECT_DIR` が未設定か空文字の場合は、作業ディレクトリを含む理由と `undetermined` を返すことを確認します。')
     const { pluginRoot } = givenStepSync('ディレクトリの配置がある', () => layout())
-    const reason = `cannot determine the target repository: the server was started in the plugin directory (${pluginRoot}) and the host passed no session directory (COPILOT_SESSION_CWD); upgrade GitHub Copilot CLI to 1.0.106 or later, start the server in the target repository, or pass directory to the tool`
+    const reason = `cannot determine the target repository: the server was started in the plugin directory (${pluginRoot}) and the host passed no session directory (CLAUDE_PROJECT_DIR); start the server in the target repository, or pass directory to the tool`
     const result = whenStepSync('変数が未設定でセッションのディレクトリを決める', () => resolveSessionDirectory({ CLAUDE_PLUGIN_ROOT: pluginRoot }, pluginRoot))
-    const emptyResult = whenStepSync('空文字の変数でセッションのディレクトリを決める', () => resolveSessionDirectory({ CLAUDE_PLUGIN_ROOT: pluginRoot, COPILOT_SESSION_CWD: '', CLAUDE_PROJECT_DIR: '' }, pluginRoot))
+    const emptyResult = whenStepSync('空文字の変数でセッションのディレクトリを決める', () => resolveSessionDirectory({ CLAUDE_PLUGIN_ROOT: pluginRoot, CLAUDE_PROJECT_DIR: '' }, pluginRoot))
     thenStepSync('未設定の場合も空文字の場合も、同じ理由で決められない', () => {
       expect(result).toEqual({ kind: 'undetermined', reason })
       expect(emptyResult).toEqual({ kind: 'undetermined', reason })
     })
   })
 
-  it('COPILOT_PLUGIN_ROOT があるとき（Copilot CLI の起動）は、継いだ CLAUDE_PROJECT_DIR を使わず決められない', async () => {
-    await explains('MCP サーバーが使うセッションのディレクトリを決める `resolveSessionDirectory` のテストです。`COPILOT_PLUGIN_ROOT` の設定時は、継いだ `CLAUDE_PROJECT_DIR` を使わず、更新の案内を理由にして `undetermined` を返すことを確認します。')
-    const { pluginRoot, project } = givenStepSync('ディレクトリの配置がある', () => layout())
-    const result = whenStepSync('セッションのディレクトリを決める', () => resolveSessionDirectory({ CLAUDE_PLUGIN_ROOT: pluginRoot, COPILOT_PLUGIN_ROOT: pluginRoot, CLAUDE_PROJECT_DIR: project }, pluginRoot))
-    thenStepSync('結果が期待どおりになる', () => {
-      expect(result.kind).toBe('undetermined')
-      expect(JSON.stringify(result)).toContain('upgrade GitHub Copilot CLI to 1.0.106 or later')
-    })
-  })
-
-  it('COPILOT_PLUGIN_ROOT があっても、COPILOT_SESSION_CWD が実在すれば、そこへ移動する', async () => {
-    await explains('MCP サーバーが使うセッションのディレクトリを決める `resolveSessionDirectory` のテストです。`COPILOT_PLUGIN_ROOT` が設定されていても、`COPILOT_SESSION_CWD` が実在するディレクトリなら、そのディレクトリへ移動することを確認します。')
-    const { pluginRoot, session, project } = givenStepSync('ディレクトリの配置がある', () => layout())
-    const environment = { CLAUDE_PLUGIN_ROOT: pluginRoot, COPILOT_PLUGIN_ROOT: pluginRoot, COPILOT_SESSION_CWD: session, CLAUDE_PROJECT_DIR: project }
-    const result = whenStepSync('セッションのディレクトリを決める', () => resolveSessionDirectory(environment, pluginRoot))
-    thenStepSync('結果が期待どおりになる', () => {
-      expect(result).toMatchObject({ kind: 'move', directory: session })
-    })
-  })
-
-  it('PLUGIN_ROOT だけがあっても、cwd がその中なら、COPILOT_SESSION_CWD へ移動する', async () => {
-    await explains('MCP サーバーが使うセッションのディレクトリを決める `resolveSessionDirectory` のテストです。`PLUGIN_ROOT` だけが設定され、作業ディレクトリがその中にある場合は、`COPILOT_SESSION_CWD` へ移動し、それも未設定なら `undetermined` を返すことを確認します。')
-    const { pluginRoot, session } = givenStepSync('ディレクトリの配置がある', () => layout())
-    const result = whenStepSync('セッションのディレクトリを決める', () => resolveSessionDirectory({ PLUGIN_ROOT: pluginRoot, COPILOT_SESSION_CWD: session }, pluginRoot))
-    const unset = whenStepSync('COPILOT_SESSION_CWD が未設定でセッションのディレクトリを決める', () => resolveSessionDirectory({ PLUGIN_ROOT: pluginRoot }, pluginRoot))
-    thenStepSync('COPILOT_SESSION_CWD があれば移動し、未設定なら決められない', () => {
-      expect(result).toMatchObject({ kind: 'move', directory: session })
-      expect(unset).toMatchObject({ kind: 'undetermined' })
-    })
-  })
-
-  it('PLUGIN_ROOT だけがあって、cwd がその外なら、cwd のままにする', async () => {
-    await explains('MCP サーバーが使うセッションのディレクトリを決める `resolveSessionDirectory` のテストです。`PLUGIN_ROOT` だけが設定され、作業ディレクトリがその外にある場合は、移動せず `stay` を返すことを確認します。')
-    const { pluginRoot, session, elsewhere } = givenStepSync('ディレクトリの配置がある', () => layout())
-    const result = whenStepSync('セッションのディレクトリを決める', () => resolveSessionDirectory({ PLUGIN_ROOT: pluginRoot, COPILOT_SESSION_CWD: session }, elsewhere))
-    thenStepSync('結果が期待どおりになる', () => {
-      expect(result).toEqual({ kind: 'stay' })
-    })
-  })
-
-  it('2 つの変数のうち一方の中にあれば、プラグインのルートの中と判定する', async () => {
-    await explains('MCP サーバーが使うセッションのディレクトリを決める `resolveSessionDirectory` のテストです。`CLAUDE_PLUGIN_ROOT` と `PLUGIN_ROOT` のうち一方のディレクトリの中に作業ディレクトリがある場合に、プラグインのルートの中と判定して移動することを確認します。')
-    const { pluginRoot, session, elsewhere } = givenStepSync('ディレクトリの配置がある', () => layout())
-    const result = whenStepSync('セッションのディレクトリを決める', () => resolveSessionDirectory({ CLAUDE_PLUGIN_ROOT: elsewhere, PLUGIN_ROOT: pluginRoot, COPILOT_SESSION_CWD: session }, pluginRoot))
-    thenStepSync('結果が期待どおりになる', () => {
-      expect(result).toMatchObject({ kind: 'move' })
-    })
-  })
-
   it('相対パスのセッションのディレクトリが存在しなければ、解決後の絶対パスを理由に含める', async () => {
-    await explains('MCP サーバーが使うセッションのディレクトリを決める `resolveSessionDirectory` のテストです。`COPILOT_SESSION_CWD` が存在しない相対パスの場合に、元の値と解決後の絶対パスを含む理由とともに `undetermined` を返すことを確認します。')
+    await explains('MCP サーバーが使うセッションのディレクトリを決める `resolveSessionDirectory` のテストです。`CLAUDE_PROJECT_DIR` が存在しない相対パスの場合に、元の値と解決後の絶対パスを含む理由とともに `undetermined` を返すことを確認します。')
     const { pluginRoot } = givenStepSync('ディレクトリの配置がある', () => layout())
-    const result = whenStepSync('セッションのディレクトリを決める', () => resolveSessionDirectory({ CLAUDE_PLUGIN_ROOT: pluginRoot, COPILOT_SESSION_CWD: 'missing' }, pluginRoot))
+    const result = whenStepSync('セッションのディレクトリを決める', () => resolveSessionDirectory({ CLAUDE_PLUGIN_ROOT: pluginRoot, CLAUDE_PROJECT_DIR: 'missing' }, pluginRoot))
     thenStepSync('結果が期待どおりになる', () => {
       expect(result).toEqual({
         kind: 'undetermined',
-        reason: `cannot determine the target repository: COPILOT_SESSION_CWD is not a usable directory: missing (resolved to ${path.join(pluginRoot, 'missing')})`,
+        reason: `cannot determine the target repository: CLAUDE_PROJECT_DIR is not a usable directory: missing (resolved to ${path.join(pluginRoot, 'missing')})`,
       })
     })
   })
@@ -219,7 +124,7 @@ describe('resolveSessionDirectory', () => {
       chmodSync(locked, 0)
     })
     try {
-      const result = whenStepSync('セッションのディレクトリを決める', () => resolveSessionDirectory({ CLAUDE_PLUGIN_ROOT: pluginRoot, COPILOT_SESSION_CWD: session }, path.join(locked, 'inner')))
+      const result = whenStepSync('セッションのディレクトリを決める', () => resolveSessionDirectory({ CLAUDE_PLUGIN_ROOT: pluginRoot, CLAUDE_PROJECT_DIR: session }, path.join(locked, 'inner')))
       thenStepSync('結果が期待どおりになる', () => {
         expect(result.kind).toBe('undetermined')
         expect(JSON.stringify(result)).toContain(`cannot determine the target repository: cannot resolve the real path of ${path.join(locked, 'inner')}: `)
@@ -233,7 +138,7 @@ describe('resolveSessionDirectory', () => {
   it('cwd がプラグインのルートの親にあるときは、cwd のままにする', async () => {
     await explains('MCP サーバーが使うセッションのディレクトリを決める `resolveSessionDirectory` のテストです。作業ディレクトリがプラグインのルートの親にある場合は、移動せず `stay` を返すことを確認します。')
     const { pluginRoot, session } = givenStepSync('ディレクトリの配置がある', () => layout())
-    const result = whenStepSync('セッションのディレクトリを決める', () => resolveSessionDirectory({ CLAUDE_PLUGIN_ROOT: pluginRoot, COPILOT_SESSION_CWD: session }, path.dirname(pluginRoot)))
+    const result = whenStepSync('セッションのディレクトリを決める', () => resolveSessionDirectory({ CLAUDE_PLUGIN_ROOT: pluginRoot, CLAUDE_PROJECT_DIR: session }, path.dirname(pluginRoot)))
     thenStepSync('結果が期待どおりになる', () => {
       expect(result).toEqual({ kind: 'stay' })
     })
@@ -246,8 +151,8 @@ describe('resolveSessionDirectory', () => {
     givenStepSync('プラグインのルートへのシンボリックリンクを置く', () => {
       symlinkSync(pluginRoot, link)
     })
-    const viaRoot = whenStepSync('リンク越しのルートでセッションのディレクトリを決める', () => resolveSessionDirectory({ CLAUDE_PLUGIN_ROOT: link, COPILOT_SESSION_CWD: session }, pluginRoot))
-    const viaCwd = whenStepSync('リンク越しの cwd でセッションのディレクトリを決める', () => resolveSessionDirectory({ CLAUDE_PLUGIN_ROOT: pluginRoot, COPILOT_SESSION_CWD: session }, link))
+    const viaRoot = whenStepSync('リンク越しのルートでセッションのディレクトリを決める', () => resolveSessionDirectory({ CLAUDE_PLUGIN_ROOT: link, CLAUDE_PROJECT_DIR: session }, pluginRoot))
+    const viaCwd = whenStepSync('リンク越しの cwd でセッションのディレクトリを決める', () => resolveSessionDirectory({ CLAUDE_PLUGIN_ROOT: pluginRoot, CLAUDE_PROJECT_DIR: session }, link))
     thenStepSync('結果が期待どおりになる', () => {
       expect(viaRoot).toMatchObject({ kind: 'move', directory: session })
       expect(viaCwd).toMatchObject({ kind: 'move', directory: session })
@@ -255,19 +160,19 @@ describe('resolveSessionDirectory', () => {
   })
 
   it('相対パスの環境変数は、移動する前の cwd を起点にして判定する', async () => {
-    await explains('MCP サーバーが使うセッションのディレクトリを決める `resolveSessionDirectory` のテストです。`CLAUDE_PLUGIN_ROOT` と `COPILOT_SESSION_CWD` が相対パスの場合に、作業ディレクトリを起点に解決し、絶対パスのディレクトリへ移動することを確認します。')
+    await explains('MCP サーバーが使うセッションのディレクトリを決める `resolveSessionDirectory` のテストです。`CLAUDE_PLUGIN_ROOT` と `CLAUDE_PROJECT_DIR` が相対パスの場合に、作業ディレクトリを起点に解決し、絶対パスのディレクトリへ移動することを確認します。')
     const { pluginRoot } = givenStepSync('ディレクトリの配置がある', () => layout())
     const nested = path.join(pluginRoot, 'cli')
     givenStepSync('セッションのディレクトリとサブディレクトリを作る', () => {
       mkdirSync(path.join(pluginRoot, 'sessions', 'one'), { recursive: true })
       mkdirSync(nested)
     })
-    const result = whenStepSync('セッションのディレクトリを決める', () => resolveSessionDirectory({ CLAUDE_PLUGIN_ROOT: '..', COPILOT_SESSION_CWD: '../sessions/one' }, nested))
+    const result = whenStepSync('セッションのディレクトリを決める', () => resolveSessionDirectory({ CLAUDE_PLUGIN_ROOT: '..', CLAUDE_PROJECT_DIR: '../sessions/one' }, nested))
     thenStepSync('結果が期待どおりになる', () => {
       expect(result).toEqual({
         kind: 'move',
         directory: path.join(pluginRoot, 'sessions', 'one'),
-        variable: 'COPILOT_SESSION_CWD',
+        variable: 'CLAUDE_PROJECT_DIR',
         value: '../sessions/one',
       })
     })
@@ -280,7 +185,7 @@ describe('resolveSessionDirectory', () => {
     givenStepSync('名前が前方一致する兄弟のディレクトリを作る', () => {
       mkdirSync(sibling)
     })
-    const result = whenStepSync('セッションのディレクトリを決める', () => resolveSessionDirectory({ CLAUDE_PLUGIN_ROOT: pluginRoot, COPILOT_SESSION_CWD: session }, sibling))
+    const result = whenStepSync('セッションのディレクトリを決める', () => resolveSessionDirectory({ CLAUDE_PLUGIN_ROOT: pluginRoot, CLAUDE_PROJECT_DIR: session }, sibling))
     thenStepSync('結果が期待どおりになる', () => {
       expect(result).toEqual({ kind: 'stay' })
     })

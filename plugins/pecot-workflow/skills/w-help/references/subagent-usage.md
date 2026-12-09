@@ -38,7 +38,7 @@ Agent ツール:
   prompt: 計画の、その単位の指示・対象のファイル・expected_output をそのまま貼る
 ```
 
-- モデルの基準は「エージェントのモデル」にある。GitHub Copilot CLI では `model` を省く。auto のままモデル名を渡すと `400 model_not_supported` で失敗する
+- モデルの基準は「エージェントのモデル」にある
 - 独立した単位は w-implementer-2・-3 と、1 つのメッセージで複数の `Agent` を並べて起動する。メッセージを分割すると直列に動く
 - 結果は作業が終わったときに通知で main に届く。agent teams が有効で `name` を指定してサブエージェントを起動したときは teammate の idle の通知、ほかは完了の通知で届く。追加の依頼と質問は、main が名前を宛先に `SendMessage` で送る
 - w-implementer への指示の範囲は実装と検証までにする

@@ -2,25 +2,20 @@
   =========================================================================
   Sync Impact Report
   =========================================================================
-  Version change: 5.0.2 → 6.0.0
+  Version change: 6.0.0 → 6.0.1
   Modified principles:
-    - III. テストファースト（再定義。利用者の承認を、計画の承認からシナリオの合意に改める。
-      合意したシナリオを規約の「シナリオの書式」でテストに記述し、失敗を確かめてから実装する）
-    - IX. 統合を先にするテスト（再定義。計画の CUJ で確かめる決まりを、シナリオごとに選んだテストで確かめる決まりに改める）
-  Reason: 振る舞いをテストだけで記述し、合意したシナリオを記述したテストから実装する（Epic #1071、#1088）
-  Backward compatibility: 計画の CUJ を書く手順（w-active・w-quick・計画と PR のテンプレート・cuj-run.md）は、
-    Epic #1071 の後のフェーズで改める。それまでの計画は、今の手順のまま進める
+    - IV. 標準準拠と不適合の是正（対象に挙げるプラグインの仕様の例を、Claude Code のプラグインに改める。
+      意味の変更は無い）
+  Reason: 対応するクライアントを Claude Code だけにした（#1135）
   Added principles: なし
   Removed principles: なし
   Templates requiring updates:
-    - .specify/templates/plan-template.md ✅ 更新不要（Constitution Check は憲法から決まる）
+    - .specify/templates/plan-template.md ✅ 更新不要
     - .specify/templates/spec-template.md ✅ 更新不要
-    - .specify/templates/tasks-template.md ✅ 更新不要（Spec Kit の上流の雛形。テストのタスクの扱いは今回の改正で変わらない）
+    - .specify/templates/tasks-template.md ✅ 更新不要
     - .specify/templates/checklist-template.md ✅ 更新不要
-    - CLAUDE.md ✅ 更新不要（検証用のリポに流す決まりは IX と同じ）
-    - .claude/rules/test-conventions.md ✅ 更新済み（「テストの分け方」「シナリオの書式」）
-  Follow-up TODOs:
-    - w-active・w-quick の計画の手順と、計画・PR のテンプレートを III・IX に合わせる（Epic #1071）
+    - CLAUDE.md ✅ 更新済み（リポジトリ構成の 1 文）
+  Follow-up TODOs: なし
   =========================================================================
 -->
 
@@ -85,7 +80,7 @@ Actions のプロジェクト（`actions/`）は action で公開する。
 ### IV. 標準準拠と不適合の是正（交渉不可）
 
 仕組みに標準や公式の仕様があるなら、その形に従わなければならない（MUST）。
-対象は、プロトコル（MCP など）、プラグインの仕様（Agent Plugins など）、
+対象は、プロトコル（MCP など）、プラグインの仕様（Claude Code のプラグインなど）、
 プラットフォームの決まり（GitHub Actions など）である。
 
 - **仕様を読んでから決める**: 設計の前に、仕様の文と公式の参照実装を読まなければならない（MUST）。
@@ -199,4 +194,4 @@ Spec Kit の成果物（仕様・計画・タスク・チェックリスト）�
 - **版**: セマンティック バージョニング（MAJOR.MINOR.PATCH）に従う。
   MAJOR は原則の削除・再定義、MINOR は追加・拡張、PATCH は明確化・誤字の修正とする
 
-**Version**: 6.0.0 | **Ratified**: 2026-02-21 | **Last Amended**: 2026-12-08
+**Version**: 6.0.1 | **Ratified**: 2026-02-21 | **Last Amended**: 2026-12-09

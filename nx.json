@@ -35,10 +35,7 @@
     "pecotPluginEnv": [
       { "env": "PECOT_HOOKS_CONFIG_PATH" },
       { "env": "CLAUDE_PLUGIN_ROOT" },
-      { "env": "PLUGIN_ROOT" },
-      { "env": "COPILOT_PLUGIN_ROOT" },
-      { "env": "CLAUDE_PROJECT_DIR" },
-      { "env": "COPILOT_SESSION_CWD" }
+      { "env": "CLAUDE_PROJECT_DIR" }
     ],
     "pecotvPluginEnv": [
       { "env": "PLAYWRIGHT_BROWSERS_PATH" },
@@ -159,8 +156,6 @@
       "env",
       { "runtime": "aws --version | cut -d' ' -f1" },
       "{workspaceRoot}/plugins/pecot-tools/.claude-plugin/plugin.json",
-      "{workspaceRoot}/plugins/pecot-tools/plugin.json",
-      "{workspaceRoot}/plugins/pecot-tools/mcp.json",
       "{workspaceRoot}/plugins/pecot-tools/**/package.json",
       "{workspaceRoot}/plugins/pecot-tools/scripts/ci/run-tests.sh",
       "{workspaceRoot}/plugins/pecot-tools/scripts/ci/check-pm-scripts.sh",

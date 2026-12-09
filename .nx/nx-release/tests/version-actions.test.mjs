@@ -34,7 +34,6 @@ function makeTree(files) {
 }
 
 const CLAUDE = "plugins/pecot-workflow/.claude-plugin/plugin.json";
-const COPILOT = "plugins/pecot-workflow/plugin.json";
 
 test("先頭の plugin.json から現在の version を読む", async () => {
   await explains("先頭の `plugin.json` から現在の版を読み取る `readCurrentVersionFromSourceManifest` のテストです。先頭の `plugin.json` の `version` を、現在の版とそのパスとして返すことを確認します。");
@@ -69,64 +68,28 @@ test("manifestsToUpdate が空なら throw する", async () => {
   });
 });
 
-test("両配布チャネルの plugin.json の version を書き換え、他のフィールドを保つ", async () => {
-  await explains("版を更新する `updateProjectVersion` のテストです。Claude Code 向けと Agent Plugins 向けの 2 つの `plugin.json` の `version` が更新され、`$schema` など他のフィールドが保たれることを確認します。");
-  const { tree } = givenStepSync("2 つの plugin.json に版 1.29.3 を持つ木がある", () => {
-    const tree = makeTree({
-      [CLAUDE]: '{"name":"pecot-w","version":"1.29.3"}\n',
-      [COPILOT]: '{"name":"pecot-w","version":"1.29.3","$schema":"https://agent-plugins.org/schemas/1.0.0/plugin.schema.json"}\n',
-    });
+test("plugin.json の version を書き換え、他のフィールドを保つ", async () => {
+  await explains("版を更新する `updateProjectVersion` のテストです。`plugin.json` の `version` が更新され、`description` など他のフィールドが保たれることを確認します。");
+  const { tree } = givenStepSync("plugin.json に版 1.29.3 を持つ木がある", () => {
+    const tree = makeTree({ [CLAUDE]: '{"name":"pecot-w","version":"1.29.3","description":"workflow"}\n' });
     return { tree };
   });
-  const logs = await whenStep("版を上げる", () => makeActions([CLAUDE, COPILOT]).updateProjectVersion(tree, "2.0.0"));
-  thenStepSync("書き換えた plugin.json を比べる", () => {
-    assert.equal(logs.length, 2);
-    assert.deepEqual(JSON.parse(tree.get(CLAUDE)), { name: "pecot-w", version: "2.0.0" });
-    assert.deepEqual(JSON.parse(tree.get(COPILOT)), {
-      name: "pecot-w",
-      version: "2.0.0",
-      $schema: "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json",
-    });
+  const logs = await whenStep("版を上げる", () => makeActions([CLAUDE]).updateProjectVersion(tree, "2.0.0"));
+  thenStepSync("書き換えた plugin.json とログを比べる", () => {
+    assert.deepEqual(logs, [`Updated ${CLAUDE} to 2.0.0`]);
+    assert.deepEqual(JSON.parse(tree.get(CLAUDE)), { name: "pecot-w", version: "2.0.0", description: "workflow" });
   });
 });
 
-test("Agent Plugins 1.0 形式のルートの plugin.json も更新し、$schema など他のフィールドを保つ", async () => {
-  await explains("版を更新する `updateProjectVersion` のテストです。Agent Plugins 1.0 形式のルートの `plugin.json` も `version` が更新され、`$schema` などのフィールドが保たれることを確認します。");
-  const { claude, root, tree } = givenStepSync("Agent Plugins 1.0 形式のルートの plugin.json を含む木がある", () => {
-    const claude = "plugins/pecot-visual/.claude-plugin/plugin.json";
-    const root = "plugins/pecot-visual/plugin.json";
-    const tree = makeTree({
-      [claude]: '{"name":"pecot-v","version":"0.67.0"}\n',
-      [root]:
-        '{"$schema":"https://agent-plugins.org/schemas/1.0.0/plugin.schema.json","name":"pecot-v","version":"0.67.0"}\n',
-    });
-    return { claude, root, tree };
-  });
-  const logs = await whenStep("版を上げる", () => makeActions([claude, root]).updateProjectVersion(tree, "0.68.0"));
-  thenStepSync("書き換えた plugin.json を比べる", () => {
-    assert.equal(logs.length, 2);
-    assert.deepEqual(JSON.parse(tree.get(claude)), { name: "pecot-v", version: "0.68.0" });
-    assert.deepEqual(JSON.parse(tree.get(root)), {
-      $schema: "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json",
-      name: "pecot-v",
-      version: "0.68.0",
-    });
-  });
-});
-
-test("末尾改行の有無を元の manifest に合わせる", async () => {
-  await explains("版を更新する `updateProjectVersion` のテストです。末尾に改行がある `plugin.json` と改行がない `plugin.json` のそれぞれで、更新後も元の末尾の形が保たれることを確認します。");
-  const { tree } = givenStepSync("末尾に改行がある plugin.json とない plugin.json を持つ木がある", () => {
-    const tree = makeTree({
-      [CLAUDE]: '{"version":"1.0.0"}\n',
-      [COPILOT]: '{"version":"1.0.0"}',
-    });
-    return { tree };
-  });
-  await whenStep("版を上げる", () => makeActions([CLAUDE, COPILOT]).updateProjectVersion(tree, "1.1.0"));
-  thenStepSync("末尾の改行を比べる", () => {
-    assert.ok(tree.get(CLAUDE).endsWith("}\n"));
-    assert.ok(tree.get(COPILOT).endsWith("}"));
+test.for([
+  { label: "末尾に改行がある", original: '{"version":"1.0.0"}\n', ending: "}\n" },
+  { label: "末尾に改行が無い", original: '{"version":"1.0.0"}', ending: "}" },
+])("$label manifest を書き換えると、末尾の形を元の manifest に合わせる", async ({ original, ending }) => {
+  await explains("版を更新する `updateProjectVersion` のテストです。`plugin.json` の末尾の改行の有無が、更新後も元の形のまま保たれることを確認します。");
+  const tree = givenStepSync("plugin.json を持つ木がある", () => makeTree({ [CLAUDE]: original }));
+  await whenStep("版を上げる", () => makeActions([CLAUDE]).updateProjectVersion(tree, "1.1.0"));
+  thenStepSync("末尾の形を比べる", () => {
+    assert.equal(tree.get(CLAUDE), `{\n  "version": "1.1.0"\n${ending}`);
   });
 });
 
@@ -139,11 +102,10 @@ test("manifest を読めなければ throw する", async () => {
   });
 });
 
-// --- MCP の登録（.mcp.json・mcp.json）の npm の版 ---
+// --- MCP の登録（.mcp.json）の npm の版 ---
 
 const TOOLS_CLAUDE = "plugins/pecot-tools/.claude-plugin/plugin.json";
 const TOOLS_MCP = "plugins/pecot-tools/.mcp.json";
-const TOOLS_AGENT_MCP = "plugins/pecot-tools/mcp.json";
 const TOOLS_MCP_BEFORE = `{
   "mcpServers": {
     "pecot-tools": {
@@ -157,45 +119,28 @@ const TOOLS_MCP_BEFORE = `{
   }
 }
 `;
-const TOOLS_AGENT_MCP_BEFORE = `{
-  "$schema": "https://agent-plugins.org/schemas/1.0.0/mcp.schema.json",
-  "mcpServers": {
-    "pecot-tools": {
-      "type": "stdio",
-      "command": "npx",
-      "args": ["--prefix=\${PLUGIN_DATA}", "-y", "@pecot/tools-mcp@3.1.0"]
-    }
-  }
-}`;
 
-test(".mcp.json・mcp.json の @pecot/<名前>-mcp の版だけを書き換え、整形を保つ", async () => {
-  await explains("MCP の登録ファイルの版を更新する `updateProjectVersion` のテストです。`.mcp.json` と `mcp.json` の `@pecot/<名前>-mcp` の版だけが書き換わり、整形が保たれ、更新のログが 3 件出力されることを確認します。");
-  const { tree } = givenStepSync(".mcp.json と mcp.json に旧版の npm の指定を持つ木がある", () => {
+test(".mcp.json の @pecot/<名前>-mcp の版だけを書き換え、整形を保つ", async () => {
+  await explains("MCP の登録ファイルの版を更新する `updateProjectVersion` のテストです。`.mcp.json` の `@pecot/<名前>-mcp` の版だけが書き換わり、整形が保たれ、更新のログが 2 件出力されることを確認します。");
+  const { tree } = givenStepSync(".mcp.json に旧版の npm の指定を持つ木がある", () => {
     const tree = makeTree({
       [TOOLS_CLAUDE]: '{"name":"pecot-t","version":"3.1.0"}\n',
       [TOOLS_MCP]: TOOLS_MCP_BEFORE,
-      [TOOLS_AGENT_MCP]: TOOLS_AGENT_MCP_BEFORE,
     });
     return { tree };
   });
   const logs = await whenStep("版を上げる", () => makeActions([TOOLS_CLAUDE], "pecot-tools").updateProjectVersion(tree, "4.0.0-rc.0"));
   thenStepSync("書き換えた登録ファイルとログを比べる", () => {
     assert.equal(tree.get(TOOLS_MCP), TOOLS_MCP_BEFORE.replace("@pecot/tools-mcp@3.1.0", "@pecot/tools-mcp@4.0.0-rc.0"));
-    assert.equal(
-      tree.get(TOOLS_AGENT_MCP),
-      TOOLS_AGENT_MCP_BEFORE.replace("@pecot/tools-mcp@3.1.0", "@pecot/tools-mcp@4.0.0-rc.0"),
-    );
     assert.deepEqual(logs, [
       `Updated ${TOOLS_CLAUDE} to 4.0.0-rc.0`,
       `Updated ${TOOLS_MCP} to 4.0.0-rc.0`,
-      `Updated ${TOOLS_AGENT_MCP} to 4.0.0-rc.0`,
     ]);
   });
 });
 
 const WORKFLOW_CLAUDE = "plugins/pecot-workflow/.claude-plugin/plugin.json";
 const WORKFLOW_MCP = "plugins/pecot-workflow/.mcp.json";
-const WORKFLOW_AGENT_MCP = "plugins/pecot-workflow/mcp.json";
 const WORKFLOW_MCP_BEFORE = `{
   "mcpServers": {
     "pecot-workflow": {
@@ -209,29 +154,22 @@ const WORKFLOW_MCP_BEFORE = `{
   }
 }
 `;
-const WORKFLOW_AGENT_MCP_BEFORE = WORKFLOW_MCP_BEFORE.replaceAll("CLAUDE_PLUGIN_DATA", "PLUGIN_DATA");
 
-test("pecot-workflow の .mcp.json・mcp.json は @pecot/workflow-mcp の版だけを書き換え、playwright の版は変えない", async () => {
-  await explains("pecot-workflow の MCP の登録ファイルの版を更新する `updateProjectVersion` のテストです。`.mcp.json` と `mcp.json` の `@pecot/workflow-mcp` の版だけが書き換わり、`@playwright/mcp` の版は変わらないことを確認します。");
-  const { tree } = givenStepSync("pecot-workflow の .mcp.json と mcp.json に旧版の npm の指定を持つ木がある", () => {
+test("pecot-workflow の .mcp.json は @pecot/workflow-mcp の版だけを書き換え、playwright の版は変えない", async () => {
+  await explains("pecot-workflow の MCP の登録ファイルの版を更新する `updateProjectVersion` のテストです。`.mcp.json` の `@pecot/workflow-mcp` の版だけが書き換わり、`@playwright/mcp` の版は変わらないことを確認します。");
+  const { tree } = givenStepSync("pecot-workflow の .mcp.json に旧版の npm の指定を持つ木がある", () => {
     const tree = makeTree({
       [WORKFLOW_CLAUDE]: '{"name":"pecot-w","version":"10.1.0"}\n',
       [WORKFLOW_MCP]: WORKFLOW_MCP_BEFORE,
-      [WORKFLOW_AGENT_MCP]: WORKFLOW_AGENT_MCP_BEFORE,
     });
     return { tree };
   });
   const logs = await whenStep("版を上げる", () => makeActions([WORKFLOW_CLAUDE]).updateProjectVersion(tree, "11.0.0"));
   thenStepSync("書き換えた登録ファイルとログを比べる", () => {
     assert.equal(tree.get(WORKFLOW_MCP), WORKFLOW_MCP_BEFORE.replace("@pecot/workflow-mcp@10.1.0", "@pecot/workflow-mcp@11.0.0"));
-    assert.equal(
-      tree.get(WORKFLOW_AGENT_MCP),
-      WORKFLOW_AGENT_MCP_BEFORE.replace("@pecot/workflow-mcp@10.1.0", "@pecot/workflow-mcp@11.0.0"),
-    );
     assert.deepEqual(logs, [
       `Updated ${WORKFLOW_CLAUDE} to 11.0.0`,
       `Updated ${WORKFLOW_MCP} to 11.0.0`,
-      `Updated ${WORKFLOW_AGENT_MCP} to 11.0.0`,
     ]);
   });
 });
@@ -256,7 +194,7 @@ test("ほかの project の npm の指定は書き換えない", async () => {
 
 test("pecot-visual の @pecot/visual-mcp の版だけを書き換え、@playwright/mcp の版は残す", async () => {
   await explains("MCP の登録ファイルの版を更新する `updateProjectVersion` のテストです。pecot-visual の `.mcp.json` で、`@pecot/visual-mcp` の版だけが書き換わり、`@playwright/mcp` の版が保たれることを確認します。");
-  const { visualClaude, visualMcpBefore, tree } = givenStepSync("pecot-visual の .mcp.json と mcp.json に旧版の npm の指定を持つ木がある", () => {
+  const { visualClaude, visualMcpBefore, tree } = givenStepSync("pecot-visual の .mcp.json に旧版の npm の指定を持つ木がある", () => {
     const visualClaude = "plugins/pecot-visual/.claude-plugin/plugin.json";
     const visualMcpBefore = `{"mcpServers":{"pecot-visual":{"command":"npx","args":["--prefix=\${CLAUDE_PLUGIN_DATA}","-y","@pecot/visual-mcp@3.1.0"]},"pecot-visual-playwright":{"command":"npx","args":["--prefix=\${CLAUDE_PLUGIN_DATA}","-y","@playwright/mcp@0.0.83"]}}}\n`;
     const tree = makeTree({
@@ -275,16 +213,15 @@ test("pecot-visual の @pecot/visual-mcp の版だけを書き換え、@playwrig
   });
 });
 
-test(".mcp.json・mcp.json が無ければ何もしない", async () => {
-  await explains("MCP の登録ファイルの版を更新する `updateProjectVersion` のテストです。`.mcp.json` と `mcp.json` が存在しない場合に、ファイルを作成せず、`plugin.json` の更新のログだけを出力することを確認します。");
-  const { tree } = givenStepSync(".mcp.json と mcp.json の無い木がある", () => {
+test(".mcp.json が無ければ何もしない", async () => {
+  await explains("MCP の登録ファイルの版を更新する `updateProjectVersion` のテストです。`.mcp.json` が存在しない場合に、ファイルを作成せず、`plugin.json` の更新のログだけを出力することを確認します。");
+  const { tree } = givenStepSync(".mcp.json の無い木がある", () => {
     const tree = makeTree({ [TOOLS_CLAUDE]: '{"name":"pecot-t","version":"3.1.0"}\n' });
     return { tree };
   });
   const logs = await whenStep("版を上げる", () => makeActions([TOOLS_CLAUDE], "pecot-tools").updateProjectVersion(tree, "4.0.0"));
   thenStepSync("ファイルが作られないことを比べる", () => {
     assert.equal(tree.exists(TOOLS_MCP), false);
-    assert.equal(tree.exists(TOOLS_AGENT_MCP), false);
     assert.deepEqual(logs, [`Updated ${TOOLS_CLAUDE} to 4.0.0`]);
   });
 });
@@ -313,29 +250,15 @@ function readProject(root) {
 }
 
 const EXPECTED_MANIFESTS = {
-  // Agent Plugins 1.0 形式のルートの plugin.json を 4 プラグインとも持つ。Copilot CLI 向けの 3 つはこれを使う。
-  // .github/plugin/plugin.json は持たない。先頭の .claude-plugin/plugin.json が現在の版の基準。
-  "pecot-workflow": [
-    "plugins/pecot-workflow/.claude-plugin/plugin.json",
-    "plugins/pecot-workflow/plugin.json",
-  ],
-  "pecot-visual": [
-    "plugins/pecot-visual/.claude-plugin/plugin.json",
-    "plugins/pecot-visual/plugin.json",
-  ],
-  "pecot-tools": [
-    "plugins/pecot-tools/.claude-plugin/plugin.json",
-    "plugins/pecot-tools/plugin.json",
-  ],
-  "pecot-coordinator": [
-    "plugins/pecot-coordinator/.claude-plugin/plugin.json",
-    "plugins/pecot-coordinator/plugin.json",
-  ],
+  "pecot-workflow": ["plugins/pecot-workflow/.claude-plugin/plugin.json"],
+  "pecot-visual": ["plugins/pecot-visual/.claude-plugin/plugin.json"],
+  "pecot-tools": ["plugins/pecot-tools/.claude-plugin/plugin.json"],
+  "pecot-coordinator": ["plugins/pecot-coordinator/.claude-plugin/plugin.json"],
 };
 
 for (const [dir, expected] of Object.entries(EXPECTED_MANIFESTS)) {
   test(`${dir}: init() が project.json の manifestRootsToUpdate を実在する plugin.json に展開する`, async () => {
-    await explains(`${dir} のプロジェクト設定から \`plugin.json\` を求める \`init\` のテストです。\`project.json\` の \`manifestRootsToUpdate\` が、実在する 2 つの \`plugin.json\` に展開され、すべて同じ版であることを確認します。`);
+    await explains(`${dir} のプロジェクト設定から \`plugin.json\` を求める \`init\` のテストです。\`project.json\` の \`manifestRootsToUpdate\` が実在する \`.claude-plugin/plugin.json\` に展開され、版を読み取れることを確認します。`);
     const { actions } = givenStepSync("プラグインの project.json から作った更新対象がある", () => {
       const { projectGraphNode, finalConfigForProject } = readProject(`plugins/${dir}`);
       const actions = new PecotVersionActions({}, projectGraphNode, finalConfigForProject);
