@@ -1,5 +1,5 @@
 // CHANGELOG.md は、Nx Release の生成する行が MD013 の長さを超えるため除外する。
-// eval の prompt.md は、--fix で依頼の文（`#10` など）が書き換わるため除外する。
+// features の英文の mocks は、API の応答の写しなので除外する。
 {
   "config": {
     "default": true,
@@ -19,5 +19,5 @@
     "MD051": false,
     "MD060": false
   },
-  "ignores": ["**/CHANGELOG.md", "plugins/*/cli/tests/evals/*/prompt.md"]
+  "ignores": ["**/CHANGELOG.md", "**/tests/features/support/mocks/**"]
 }

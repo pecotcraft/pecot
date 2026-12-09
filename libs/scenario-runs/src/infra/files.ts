@@ -5,55 +5,74 @@ import path from 'node:path'
 import { AstBuilder, GherkinClassicTokenMatcher, Parser } from '@cucumber/gherkin'
 import { IdGenerator } from '@cucumber/messages'
 
-import type { Kind, PluginProject } from '../domain/projects.js'
-import { recordPath } from '../domain/projects.js'
-import { byCodePoint, parseRecord } from '../domain/record.js'
-import type { RunRecord } from '../domain/record.js'
+import { featuresDirectory, recordPath } from '../domain/projects.js'
+import type { ScenarioProject } from '../domain/projects.js'
+import { byCodePoint, parseRecord, withScenario } from '../domain/record.js'
+import type { FeatureRecord, ScenarioRecord } from '../domain/record.js'
+import type { ScenarioEntry } from '../domain/select.js'
 
-export interface ScenarioEntry {
-  readonly scenario: string
-  readonly title: string
+interface Tagged {
+  readonly tags: readonly { readonly name: string }[]
 }
 
-function featureTitle(file: string): string {
-  const parser = new Parser(new AstBuilder(IdGenerator.incrementing()), new GherkinClassicTokenMatcher())
-  const feature = parser.parse(readFileSync(file, 'utf8')).feature
-  const scenario = feature?.children.find(child => child.scenario !== undefined)?.scenario
-  return scenario?.name ?? feature?.name ?? ''
+function tagNames(...nodes: readonly Tagged[]): Set<string> {
+  return new Set(nodes.flatMap(node => node.tags.map(tag => tag.name)))
 }
 
 /**
-CUJ のテスト（<tests>/cuj/*.feature）か eval のケース（<tests>/evals/<ケース>/prompt.md）を、パスの順に返す
+.feature の Scenario を、行の順に返す。Rule の下の Scenario も含め、タグは Feature・Rule から受け継ぐ
 */
-export function listScenarios(repositoryRoot: string, kind: Kind, project: PluginProject): ScenarioEntry[] {
-  const directory = path.posix.join(project.tests, kind === 'cuj' ? 'cuj' : 'evals')
-  const absolute = path.join(repositoryRoot, directory)
-  if (!existsSync(absolute)) return []
-  const entries = readdirSync(absolute, { withFileTypes: true })
-  const scenarios: ScenarioEntry[] = []
-  for (const entry of entries) {
-    const scenario = path.posix.join(directory, entry.name)
-    if (kind === 'cuj' && entry.isFile() && entry.name.endsWith('.feature')) {
-      scenarios.push({ scenario, title: featureTitle(path.join(absolute, entry.name)) })
-    }
-    else if (kind === 'eval' && entry.isDirectory() && existsSync(path.join(absolute, entry.name, 'prompt.md'))) {
-      scenarios.push({ scenario, title: entry.name })
+export function featureScenarios(file: string, feature: string): (ScenarioEntry & { readonly tags: ReadonlySet<string> })[] {
+  const parser = new Parser(new AstBuilder(IdGenerator.incrementing()), new GherkinClassicTokenMatcher())
+  const document = parser.parse(readFileSync(file, 'utf8')).feature
+  if (document === undefined) return []
+  const entries: (ScenarioEntry & { readonly tags: ReadonlySet<string> })[] = []
+  const add = (scenario: Tagged & { readonly name: string, readonly location: { readonly line: number } }, ...parents: readonly Tagged[]): void => {
+    const tags = tagNames(...parents, scenario)
+    entries.push({ feature, name: scenario.name, line: scenario.location.line, kind: tags.has('@eval') ? 'eval' : 'assert', tags })
+  }
+  for (const child of document.children) {
+    if (child.scenario !== undefined) add(child.scenario, document)
+    const { rule } = child
+    if (rule === undefined) continue
+    for (const ruleChild of rule.children) {
+      if (ruleChild.scenario !== undefined) add(ruleChild.scenario, document, rule)
     }
   }
-  return scenarios.toSorted((left, right) => byCodePoint(left.scenario, right.scenario))
+  return entries
 }
 
-export function readRecord(repositoryRoot: string, kind: Kind, scenario: string): RunRecord | undefined {
-  const file = recordPath(kind, scenario)
+/**
+project の <tests>/features/ の下の .feature から、@e2e の Scenario を、パスと行の順に返す
+*/
+export function listScenarios(repositoryRoot: string, project: ScenarioProject): ScenarioEntry[] {
+  const directory = featuresDirectory(project)
+  const absolute = path.join(repositoryRoot, directory)
+  if (!existsSync(absolute)) return []
+  const features = readdirSync(absolute, { recursive: true, encoding: 'utf8' })
+    .map(name => name.split(path.sep).join('/'))
+    .filter(name => name.endsWith('.feature') && !name.split('/').includes('node_modules'))
+    .toSorted(byCodePoint)
+  return features.flatMap(name => featureScenarios(path.join(absolute, name), path.posix.join(directory, name))
+    .filter(entry => entry.tags.has('@e2e'))
+    .map(({ feature, name: scenario, line, kind }) => ({ feature, name: scenario, line, kind })))
+}
+
+export function readRecord(repositoryRoot: string, feature: string): FeatureRecord | undefined {
+  const file = recordPath(feature)
   const absolute = path.join(repositoryRoot, file)
   return existsSync(absolute) ? parseRecord(JSON.parse(readFileSync(absolute, 'utf8')), file) : undefined
 }
 
-export function writeRecord(repositoryRoot: string, record: RunRecord): string {
-  const file = recordPath(record.kind, record.scenario)
+/**
+.feature の記録のファイルに、1 つの Scenario の記録を書き込む。ほかの Scenario の記録は残す
+*/
+export function writeScenarioRecord(repositoryRoot: string, feature: string, name: string, record: ScenarioRecord): string {
+  const file = recordPath(feature)
   const absolute = path.join(repositoryRoot, file)
   mkdirSync(path.dirname(absolute), { recursive: true })
-  writeFileSync(absolute, `${JSON.stringify(record, undefined, 2)}\n`)
+  const updated = withScenario(readRecord(repositoryRoot, feature), feature, name, record)
+  writeFileSync(absolute, `${JSON.stringify(updated, undefined, 2)}\n`)
   return file
 }
 

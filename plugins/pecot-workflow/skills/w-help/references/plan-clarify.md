@@ -42,11 +42,12 @@ Feature: mytool export
 
 シナリオごとに、テストの種類を次の順で決め、案の Scenario の後に書く。
 
-1. Then が Claude の成果物の質で、言葉の基準でしか採点できない → eval
-2. Then が、途中を偽物に置き換えると観測できない → CUJ のテスト。SKILL.md・hook の設定・テンプレート・MCP のツールの説明など Claude が読んで振る舞いを決めるもの、GitHub・ボードへの実際の書き込み、配布物の読み込みの変更が当たる
-3. それ以外 → Then を観測できるいちばん低い層の自動テスト（unit・integration・e2e）
+1. Then がエージェントの判断（スキル・ツールの呼び出しとその順・決定のカード・成果物の質）で決まる → eval
+2. それ以外 → Then を観測できるいちばん低い層の自動テスト（unit・integration・e2e）
 
-3 は、Fowler の「The Practical Test Pyramid」の「テストはピラミッドのできるだけ下に置く」に従う。上の層で確かめる振る舞いを、下の層で重ねて確かめない。
+eval は、複数回の実行と閾値で判定するテストを指す。`claude plugin eval` で流す。`@eval` は、eval で判定する Scenario に付与するタグで、`@e2e` と一緒にだけ付与する。
+
+2 は、Fowler の「The Practical Test Pyramid」の「テストはピラミッドのできるだけ下に置く」に従う。上の層で確かめる振る舞いを、下の層で重ねて確かめない。
 
 ### 合意の決定のカード
 

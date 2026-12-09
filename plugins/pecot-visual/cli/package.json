@@ -45,7 +45,7 @@
   "knip": {
     "entry": [
       "tests/_helpers/mcp-tool-call.ts",
-      "tests/cuj/steps/**/*.ts"
+      "tests/features/steps/**/*.ts"
     ],
     "project": [
       "src/**/*.ts",

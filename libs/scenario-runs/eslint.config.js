@@ -116,7 +116,7 @@ export default defineConfig(
   },
   {
     // Cucumber.js のステップ定義と hook は、this の World に状態を書く
-    files: ['src/cucumber/**/*.ts'],
+    files: ['src/cucumber/**/*.ts', 'tests/features/steps/**/*.ts'],
     rules: {
       '@typescript-eslint/prefer-readonly-parameter-types': 'off',
     },

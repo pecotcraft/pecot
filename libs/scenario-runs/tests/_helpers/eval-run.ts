@@ -9,15 +9,16 @@ import { temporaryRepository } from './repository.js'
 import type { TemporaryRepository } from './repository.js'
 
 export const PLUGIN = 'plugins/pecot-workflow'
-export const EVALS = `${PLUGIN}/cli/tests/evals`
-export const W_READY = `${EVALS}/w-ready-plans-next-subtask`
-export const W_PR = `${EVALS}/w-pr-writes-title-and-body`
-export const W_READY_RECORD = `${EVALS}/runs/w-ready-plans-next-subtask.json`
-export const W_PR_RECORD = `${EVALS}/runs/w-pr-writes-title-and-body.json`
+export const FEATURES = `${PLUGIN}/cli/tests/features`
+export const W_READY = `${FEATURES}/w-ready.feature`
+export const W_READY_RECORD = `${FEATURES}/runs/w-ready.json`
+export const W_READY_SCENARIO = '次のサブタスクを計画する'
+// fixtures/eval の出力のケースの名前。claude plugin eval の実際の出力なので、移す前の名前のまま
+export const FIXTURE_CASE = 'w-ready-plans-next-subtask'
 const FIXTURES = path.join(import.meta.dirname, '..', 'fixtures', 'eval')
 export const TRACE = '.pecot/trace.jsonl'
 
-// eval のケースの記録が読むリポのファイル。trace の Read・Skill と、常に記録するファイルに当たるもの
+// @eval の Scenario の記録が読むリポのファイル。trace の Read・Skill と、常に記録するファイルに当たるもの
 export const REPOSITORY_FILES: Readonly<Record<string, string>> = {
   [`${PLUGIN}/.claude-plugin/plugin.json`]: '{"name":"pecot-w"}\n',
   [`${PLUGIN}/skills/w-ready/SKILL.md`]: '# w-ready\n',
@@ -27,18 +28,17 @@ export const REPOSITORY_FILES: Readonly<Record<string, string>> = {
   [`${PLUGIN}/skills/w-help/references/ask-user.md`]: '# ask-user\n',
   [`${PLUGIN}/cli/src/main.ts`]: 'export {}\n',
   [`${PLUGIN}/cli/templates/issue/task.md`]: '## Goal\n',
-  [`${W_READY}/prompt.md`]: '#10 の Epic の次のサブタスクを 1 件作ってください\n',
-  [`${W_READY}/graders/plans-second-gap.md`]: '---\ntype: llm\n---\n\nPASS\n',
-  [`${W_PR}/prompt.md`]: 'PR を作ってください\n',
-  [`${W_PR}/graders/title-and-closes.md`]: '---\ntype: regex\n---\n',
-  [`${EVALS}/mocks/github/issue_read.md`]: '{}\n',
-  [`${EVALS}/scaffold/common.sh`]: 'set -euo pipefail\n',
-  [`${EVALS}/thresholds.json`]: '{\n  "w-ready-plans-next-subtask": 0.67,\n  "w-pr-writes-title-and-body": 0.67\n}\n',
-  'libs/scenario-runs/src/test-eval.ts': 'export {}\n',
-  'libs/scenario-runs/bin/test-eval.mjs': 'export {}\n',
+  [W_READY]: `@e2e @eval\nFeature: w-ready\n\n  Scenario: ${W_READY_SCENARIO}\n    Given 前提\n`,
+  [`${FEATURES}/w-pr.feature`]: '@e2e @eval\nFeature: w-pr\n\n  Scenario: PR を作る\n    Given 前提\n',
+  [`${FEATURES}/steps/eval/example-app.ts`]: 'export {}\n',
+  [`${FEATURES}/support/mocks/github/issue_read.md`]: '{}\n',
+  [`${FEATURES}/support/scaffold/common.sh`]: 'set -euo pipefail\n',
+  [`${FEATURES}/cucumber.mjs`]: 'export default {}\n',
+  'libs/scenario-runs/src/domain/eval-case.ts': 'export {}\n',
+  'libs/scenario-runs/src/domain/eval-output.ts': 'export {}\n',
+  'libs/scenario-runs/src/infra/plugin-eval.ts': 'export {}\n',
   'libs/scenario-runs/src/infra/copy-plugin.ts': 'export {}\n',
-  'libs/scenario-runs/src/infra/run-claude.ts': 'export {}\n',
-  'libs/scenario-runs/src/cucumber/world.ts': 'export {}\n',
+  'libs/scenario-runs/src/cucumber/eval/run.ts': 'export {}\n',
   'README.md': 'x\n',
 }
 
@@ -114,11 +114,6 @@ export function outputWithTraces(name: string, traces: readonly string[]): unkno
   if (!Array.isArray(runs)) throw new TypeError('fixture に arms.with がありません')
   for (const [index, trace] of traces.entries()) objectOf(runs.at(index), `arms.with[${String(index)}]`)['tracePath'] = trace
   return output
-}
-
-export function writeOutput(repository: TemporaryRepository, output: unknown, file = '.pecot/eval.json'): string {
-  repository.write(file, `${JSON.stringify(output, undefined, 2)}\n`)
-  return path.join(repository.root, file)
 }
 
 export function readJson(repository: TemporaryRepository, file: string): unknown {

@@ -32,7 +32,7 @@ export interface BridgeResponse {
   readonly pages?: readonly string[] | undefined
 }
 
-// CUJ のテストの実行のディレクトリを置く所。子の claude が pecot のリポの CLAUDE.md を読まないよう、リポの外にする
+// シナリオの実行のディレクトリを置く所。子の claude が pecot のリポの CLAUDE.md を読まないよう、リポの外にする
 export const RUNS_ROOT = path.join(homedir(), '.cache', 'pecot', 'scenario-runs')
 
 const REQUEST_SUFFIX = '.request.json'
@@ -100,7 +100,7 @@ function parseToolText(text: string): unknown {
 }
 
 /**
-CUJ のテストの step が、記録を取るスレッドに頼みを渡して答えを待つ口。頼みと答えは実行のディレクトリの bridge/ のファイル
+シナリオの step が、記録を取るスレッドに頼みを渡して答えを待つ口。頼みと答えは実行のディレクトリの bridge/ のファイル
 */
 export class ThreadBridge implements ToolCaller {
   readonly #pollMs: number

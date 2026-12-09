@@ -1,6 +1,6 @@
 import path from 'node:path'
 
-import { PLUGIN_PROJECTS } from './projects.js'
+import { SCENARIO_PROJECTS } from './projects.js'
 import type { Kind } from './projects.js'
 import { byCodePoint } from './record.js'
 
@@ -26,9 +26,13 @@ export interface ProjectReference {
 export interface ReadFilesInput {
   readonly kind: Kind
   /**
-  CUJ のテストの .feature か eval のケースのディレクトリの、リポのルートからのパス
+  Scenario の .feature の、リポのルートからのパス
   */
-  readonly scenario: string
+  readonly feature: string
+  /**
+  .feature を置く project の <tests>/features
+  */
+  readonly featuresDirectory: string
   /**
   作業ツリーのファイルの、リポのルートからのパス。シンボリックリンクを除く
   */
@@ -51,7 +55,7 @@ export interface ReadFilesInput {
   readonly targetInputs?: ReadonlyMap<string, readonly string[]> | undefined
 }
 
-// 共通のステップ定義と、ステップ定義が呼ぶ子の起動・プラグインの写し・検証用の読み書き・記録を取るスレッドとの中継。セッションの条件を決める
+// 共通の step 定義と、プラグインの写し・検証用の読み書き・記録を取るスレッドとの中継。Scenario の実行の条件を決める
 const SHARED_STEPS: readonly string[] = [
   'libs/scenario-runs/src/cucumber/',
   'libs/scenario-runs/src/domain/stream.ts',
@@ -61,11 +65,11 @@ const SHARED_STEPS: readonly string[] = [
   'libs/scenario-runs/src/infra/thread-bridge.ts',
   'libs/scenario-runs/src/domain/session-events.ts',
 ]
-// eval のケースを claude plugin eval で実行する処理と、プラグインの写し
+// @eval の Scenario を claude plugin eval のケースにする処理と、その起動
 const EVAL_RUNNER: readonly string[] = [
-  'libs/scenario-runs/src/test-eval.ts',
-  'libs/scenario-runs/bin/test-eval.mjs',
-  'libs/scenario-runs/src/infra/copy-plugin.ts',
+  'libs/scenario-runs/src/domain/eval-case.ts',
+  'libs/scenario-runs/src/domain/eval-output.ts',
+  'libs/scenario-runs/src/infra/plugin-eval.ts',
 ]
 const MCP_PREFIX = 'mcp__plugin_'
 // pecot のサーバの resource（pecot-template://）は cli/templates/ から作る
@@ -229,7 +233,7 @@ function resourceServer(copies: readonly PluginCopy[], server: unknown): McpServ
 }
 
 function pluginServer(copy: PluginCopy): McpServer {
-  const project = PLUGIN_PROJECTS.find(entry => entry.root === copy.root)
+  const project = SCENARIO_PROJECTS.find(entry => entry.root === copy.root)
   return project === undefined ? { type: 'unknown' } : { type: 'pecot', project: { project: project.project, root: project.root } }
 }
 
@@ -309,22 +313,16 @@ function commandReads(input: ReadFilesInput): ProjectReference[] | undefined {
   return projects
 }
 
-// 子のセッションの読み方にかかわらず、シナリオの実行の条件を決めるファイル
+// 子のセッションの読み方にかかわらず、Scenario の実行の条件を決めるファイル
 function scenarioFiles(input: ReadFilesInput): string[] {
-  if (input.kind === 'cuj') {
-    return [
-      input.scenario,
-      ...SHARED_STEPS.flatMap(prefix => filesUnder(input.repoFiles, prefix)),
-      ...filesUnder(input.repoFiles, `${path.posix.dirname(input.scenario)}/steps/`),
-    ]
-  }
-  const evals = path.posix.dirname(input.scenario)
+  const features = input.featuresDirectory
   return [
-    ...filesUnder(input.repoFiles, `${input.scenario}/`),
-    ...filesUnder(input.repoFiles, `${evals}/mocks/`),
-    ...filesUnder(input.repoFiles, `${evals}/scaffold/`),
-    ...input.repoFiles.filter(file => file === `${evals}/thresholds.json`),
-    ...EVAL_RUNNER.flatMap(file => input.repoFiles.filter(candidate => candidate === file)),
+    input.feature,
+    ...SHARED_STEPS.flatMap(prefix => filesUnder(input.repoFiles, prefix)),
+    ...(input.kind === 'eval' ? EVAL_RUNNER.flatMap(file => input.repoFiles.filter(candidate => candidate === file)) : []),
+    ...filesUnder(input.repoFiles, `${features}/steps/`),
+    ...filesUnder(input.repoFiles, `${features}/support/`),
+    ...input.repoFiles.filter(file => file === `${features}/cucumber.mjs`),
   ]
 }
 
