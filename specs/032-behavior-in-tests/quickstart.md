@@ -28,8 +28,8 @@ sandbox の Issue を 2 件使い、クラウドのスレッドで w-quick を�
 
 ## 4. CUJ のテストと、再実行の選択（フェーズ 9〜10）
 
-1. pecot-workflow の CUJ のテストを 1 本、`pnpm exec nx run pecot-workflow:test-cuj --all` で実行する
-2. 期待: 子の `claude` への入力が When の step の doc string だけで、`tests/cuj/runs/` に記録が書き込まれる。手元のテストレポートで、Scenario の Given・When・Then の step が `allure-cucumberjs` の表示で並ぶ。
+1. pecot-workflow の CUJ のテストを 1 本、`.claude/skills/cuj-record/SKILL.md` の手順で流す
+2. 期待: 試験のスレッドへの依頼が When の step の doc string だけで、`tests/cuj/runs/` に記録が書き込まれる。手元のテストレポートで、Scenario の Given・When・Then の step が `allure-cucumberjs` の表示で並ぶ。
    記録の `read_files.files` に、manifest・すべての `SKILL.md`・呼ばれたスキルのファイルがある
 3. 記録を commit した後、記録に無いファイル（別のプラグインの README など）だけを変更して `pnpm exec scenario-runs select --kind cuj --project pecot-workflow` を実行する
 4. 期待: 選ばれたシナリオが 0 件になる
