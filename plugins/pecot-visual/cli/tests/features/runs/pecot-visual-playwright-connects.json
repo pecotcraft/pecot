@@ -5,8 +5,8 @@
     "ページをブラウザで開くよう頼み、続けて依頼を送ると、pecot-visual-playwright のサーバがつながる": {
       "kind": "assert",
       "result": "passed",
-      "commit": "d396440f81d649fead40036a3195b7f8810edce6",
-      "executed_at": "2026-12-09T12:30:04.597Z",
+      "commit": "feb63db1fca2a45d322ba9c19f312e67054ecd87",
+      "executed_at": "2026-12-09T12:47:27.202Z",
       "read_files": {
         "known": true,
         "files": [
@@ -96,7 +96,7 @@
           },
           {
             "path": "libs/scenario-runs/src/infra/sandbox-target.ts",
-            "blob": "f6e4b7ebe464fa52ff875e63557d3023f21ba2b7"
+            "blob": "77de0c56d1f6cbb16726540fc5f8883cbb6b7a0a"
           },
           {
             "path": "libs/scenario-runs/src/infra/thread-bridge.ts",
