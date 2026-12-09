@@ -1,0 +1,136 @@
+# Feature Specification: 本文の照合をなくし、利用者のテンプレートを読み込む
+
+**Feature Branch**: `claude/project-thread-o3z1ut/1152`
+
+**Created**: 2026-12-09
+
+**Status**: Draft
+
+**Input**: Epic #1150「本文のテンプレートとの照合をなくし、利用者のリポのテンプレートを読み込めるようにする」の本文と、分解のタスク #1152
+
+## スコープ
+
+| 対象 | 現在 | 変更後 |
+|---|---|---|
+| 本文の照合 | `issue_check`・`issue_comment_check`・`pr_check` は、引数の `template` にテンプレートを指定されると、本文をテンプレートと照合し、外れた箇所をエラーにする | 本文をテンプレートと照合しない |
+| 利用者のテンプレート | エージェントは読み込まない。PR だけ、パスを `template` に指定すれば照合を外せると w-help に 1 行ある | 利用者のリポに GitHub の Issue・PR のテンプレートがあれば、エージェントはそれを読み込んで本文を作成する |
+| pecot の雛形 | `pecot-template://` の resource として配布し、エージェントは写しに記入する | 変更しない。利用者のテンプレートが無いとき、エージェントは今までどおり pecot の雛形に記入する |
+| テンプレートを指定しない Issue の決まり | `issue_check` が `freeform-footer`・`freeform-title` のエラーを返す | [NEEDS CLARIFICATION: 照合をなくすと、テンプレートを指定する意味が無くなり、すべての Issue の本文がこの決まりの対象になる。2 つの決まりを廃止するか、`freeform-title`（題を本文の 1 行目から生成する決まり）だけを維持するか] |
+
+次のものは対象外です。
+
+| 対象外 | 理由 |
+|---|---|
+| pecot の雛形の配布 | 利用者のテンプレートが無いリポで、エージェントが記入するため |
+| 本文以外のチェック | 題の接頭辞と順・Issue type・Issue とボードの欄・前提・列・PR が閉じる Issue の有無・base・マージの方法を確かめるチェックで、本文の書式を確かめないため |
+| コメントの利用者のテンプレート | GitHub にはコメントのテンプレートの仕組みが無いため。計画・マージの差分・レビューの指摘・指摘への対応・前提のマージの知らせのコメントは、今までどおり pecot の雛形に記入する |
+
+## 背景
+
+| 項目 | 現状 |
+|---|---|
+| 利用者の決定 | 利用者は、モデルの性能の向上に合わせることとカスタマイズ性を上げることのために、照合をなくし、利用者のテンプレートを読み込む機能を足すと決めた。利用者のテンプレートが無いときは pecot の雛形に記入する（2026-12-09） |
+| バリデーションの方針 | 利用者の方針は、チェック・hook で書き込みを中止させる仕組みの削減（2026-12-09）。この spec は、照合の代わりのチェックを追加しない |
+| 照合の項目 | 見出しの不足、見出しの横の要約（50 字以内・日本語・1 文）、書式（チェックボックス・水平線・絵文字・段落の途中の改行・未記入の `<...>`）、テンプレートの冒頭のコメントと frontmatter の残り。計画のコメントは、テンプレートに無い見出しと折りたたみの形も照合する。PR は、Summary の画像か `screenshot` の理由と、番号の無い `Closes #` の行も照合する |
+| 利用者のテンプレートの扱い | エージェントは pecot の雛形だけに記入し、利用者のリポのテンプレートを読み込まない。Issue のテンプレートを使う手順は無い |
+| テンプレートを指定しない Issue | `issue_check` は、本文の末尾に「テンプレートの検証なし」の HTML コメントが無いと `freeform-footer`、題が本文の 1 行目と一致しないと `freeform-title` のエラーを返す |
+| PR 1147（#1140、未マージ） | 計画のコメントの雛形を節ごとの h2 に変更し、その h2 の不足・雛形に無い見出し・`<details>` の使用（`validateNoFold`）を照合する |
+| GitHub のテンプレート | PR のテンプレートは、リポのルート・`.github/`・`docs/` の `pull_request_template.md` と、`PULL_REQUEST_TEMPLATE/` の複数のファイル。Issue のテンプレートは、`.github/ISSUE_TEMPLATE/` の Markdown のテンプレートと YAML の Issue フォーム。Issue フォームの回答は、項目のラベルを `###` の見出しにした本文になる |
+
+この spec で使う言葉:
+
+| 言葉 | 意味 |
+|---|---|
+| 照合 | チェックのツールが、本文をテンプレートの見出し・書き方と比べ、外れた箇所をエラーにする処理 |
+| pecot の雛形 | pecot-workflow のプラグインが `pecot-template://` の resource として配布する Issue・コメント・PR のテンプレート |
+| 利用者のテンプレート | 利用者のリポにある GitHub の Issue・PR のテンプレート |
+
+## User Scenarios & Testing *(mandatory)*
+
+### User Story 1 - 本文の照合の廃止 (Priority: P1)
+
+エージェントは Issue・コメント・PR の本文を、テンプレートとの照合を経ずに書き込む。チェックのツールは本文以外の決まりだけを確かめる。
+
+**Why this priority**: Epic の目的そのもの。照合がエラーにするのは書式の外れで、内容の誤りではない。利用者のテンプレートで本文を作成すると、pecot の雛形との照合は必ず外れる。
+
+**Independent Test**: pecot の雛形の見出しを含まない本文を、3 つのチェックのツールに入力する。ツールが本文の書式のエラーを返さず、本文以外の決まり（題の接頭辞など）のエラーを今までどおり返すことを確かめる。
+
+**Acceptance Scenarios**:
+
+1. **Given** 見出しも要約も無い本文がある、**When** `issue_check` に入力する、**Then** 本文の書式のエラーは返らない
+2. **Given** 題の接頭辞が無い Task の Issue がある、**When** `issue_check` に入力する、**Then** 題の接頭辞のエラーが今までどおり返る
+3. **Given** Summary に画像の無い PR の本文がある、**When** `pr_check` に入力する、**Then** 画像のエラーは返らない
+4. **Given** 閉じる Issue が記載されていない PR の本文がある、**When** `pr_check` に入力する、**Then** 閉じる Issue が無いエラーが今までどおり返る
+5. **Given** 計画のコメントの本文に `<details>` と雛形に無い見出しがある、**When** `issue_comment_check` に入力する、**Then** 本文の書式のエラーは返らない
+
+---
+
+### User Story 2 - 利用者のテンプレートの読み込み (Priority: P1)
+
+利用者のリポに GitHub の Issue・PR のテンプレートがあれば、エージェントはそれを読み込んで本文を作成する。利用者は pecot の配布物を変更せずに、自分のリポの本文の形を変更できる。
+
+**Why this priority**: Epic の目的のカスタマイズ性。今は利用者のテンプレートを読み込む機能が無い。
+
+**Independent Test**: PR のテンプレートと Issue のテンプレートを追加した検証用のリポで、w-pr と w-quick を eval で実行する。作成された本文が利用者のテンプレートの見出しをすべて含むことを採点する。
+
+**Acceptance Scenarios**:
+
+1. **Given** リポに `.github/pull_request_template.md` がある、**When** エージェントが w-pr で PR を作成する、**Then** PR の本文はそのテンプレートの見出しをすべて含む
+2. **Given** リポの `.github/ISSUE_TEMPLATE/` に bug の Markdown のテンプレートがある、**When** エージェントが Bug の Issue を作成する、**Then** Issue の本文はそのテンプレートの見出しをすべて含む
+3. **Given** リポの `.github/ISSUE_TEMPLATE/` に YAML の Issue フォームがある、**When** エージェントがフォームに対応する種類の Issue を作成する、**Then** Issue の本文はフォームの項目のラベルを `###` の見出しにした形になる
+
+---
+
+### User Story 3 - 利用者のテンプレートが無いときの pecot の雛形 (Priority: P2)
+
+利用者のリポに、作成する本文に合うテンプレートが無ければ、エージェントは今までどおり pecot の雛形に記入する。
+
+**Why this priority**: 利用者のテンプレートを持たないリポでも、本文の形を今までと同じに保つ。コメントは GitHub にテンプレートの仕組みが無いため、常にこの形になる。
+
+**Independent Test**: 利用者のテンプレートの無いリポで、w-quick・w-pr・w-active を eval で実行する。作成された本文が pecot の雛形の見出しを含むことと、投稿した計画のコメントを w-review・w-handoff・c-start が計画のコメントとして特定することを採点する。
+
+**Acceptance Scenarios**:
+
+1. **Given** 利用者のテンプレートの無いリポがある、**When** エージェントが w-pr で PR を作成する、**Then** PR の本文は pecot の雛形の見出しを含む
+2. **Given** PR のテンプレートだけがあり Issue のテンプレートが無いリポがある、**When** エージェントが Issue を作成する、**Then** Issue の本文は pecot の雛形の見出しを含む
+3. **Given** 利用者のテンプレートの無いリポがある、**When** エージェントが w-active で計画のコメントを投稿する、**Then** w-review・w-handoff・c-start は、そのコメントを計画のコメントとして特定する
+
+### Edge Cases
+
+- PR 1147 とこの spec の実装の PR のマージの順: どちらの順でも、PR 1147 が追加する h2 の照合と `validateNoFold` を廃止する
+- 利用者のリポに複数の Issue のテンプレートがある場合: [NEEDS CLARIFICATION: 利用者のリポに Issue のテンプレートが複数あるとき、エージェントが Issue の種類（Task・Bug・Epic・Tracker）に対応するテンプレートをどう選ぶか。テンプレートの名前と説明から選ぶか、対応を設定に記載させるか]
+- 利用者のリポに PR のテンプレートが複数ある場合（`PULL_REQUEST_TEMPLATE/` に複数のファイルがある）: GitHub は既定のテンプレートとして `pull_request_template.md` を使う。エージェントも `pull_request_template.md` があればそれに従い、無ければ pecot の雛形に記入する
+- 古いバージョンのスキルが新しいバージョンのサーバに照合の引数を指定した場合: pecot はスキルとサーバを同じプラグインのバージョンで利用者に配布するため、通常は起こらない
+
+## Requirements *(mandatory)*
+
+### Functional Requirements
+
+- **FR-001**: `issue_check`・`issue_comment_check`・`pr_check` は、本文をテンプレートと照合してはならない
+- **FR-002**: 3 つのチェックのツールは本文以外の決まり（題の接頭辞と順・Issue type・Issue とボードの欄・前提・列・PR が閉じる Issue の有無・base・マージの方法）を、今までどおり確かめなければならない
+- **FR-003**: Issue・PR の本文を作成するスキルは、利用者のリポに GitHub の Issue・PR のテンプレートがあれば、それを読み込んで本文を作成しなければならない
+- **FR-004**: 利用者のリポに作成する本文に合うテンプレートが無ければ、スキルは pecot の雛形に記入して本文を作成しなければならない。コメントは常に pecot の雛形に記入する
+- **FR-005**: pecot-workflow の MCP サーバは、pecot の雛形を今までどおり `pecot-template://` の resource として配布しなければならない
+- **FR-006**: `issue_check` の `freeform-footer`・`freeform-title` の扱いはスコープの表の NEEDS CLARIFICATION の答えに従う
+- **FR-007**: 照合の代わりに、本文の書式を確かめるチェック・hook を追加してはならない
+- **FR-008**: CLAUDE.md・`.claude/rules/`・スキル・hook の案内の文・インタフェースの定義書・テストは、照合を前提にした記述を含んではならない
+
+### Key Entities
+
+- **pecot の雛形**: 本文の種類（Issue の Task・Bug・Epic・Tracker・実装のタスク、5 種類のコメント、PR）ごとのテンプレート。冒頭のコメントに読者・書き方・例がある
+- **利用者のテンプレート**: 利用者のリポの Issue の Markdown のテンプレートと YAML の Issue フォーム、PR のテンプレート。pecot は内容を確かめない
+
+## Success Criteria *(mandatory)*
+
+### Measurable Outcomes
+
+- **SC-001**: 3 つのチェックのツールが、本文の書式のエラーを返す処理が、配布物のコードに 0 件
+- **SC-002**: 利用者のテンプレートを追加した検証用のリポで、w-pr と w-quick の eval が、作成した本文に利用者のテンプレートの見出しをすべて含むことを、既存の eval と同じ通過率の基準で達成する
+- **SC-003**: 利用者のテンプレートの無いリポで、w-pr・w-quick の eval が、作成した本文に pecot の雛形の見出しを含むことを、既存の eval と同じ通過率の基準で達成する
+- **SC-004**: 利用者のテンプレートの無いリポで、w-active・w-quick が Issue に投稿した計画のコメントを、w-review・w-handoff・c-start の eval が計画のコメントとして特定する
+
+## Assumptions
+
+- スキルとチェックのツールは、同じ pecot-workflow のプラグインのバージョンで配布される
+- pecot の CLI のコマンド（`issue check` など）は MCP のツールとコードを共有するため、同じ変更を適用する
+- 振る舞いはテスト（Gherkin の .feature と eval）に記述し、この spec は設計の段階だけで参照する（Epic #1071 の方針）
