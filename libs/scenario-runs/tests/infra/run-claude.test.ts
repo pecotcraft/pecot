@@ -222,7 +222,7 @@ describe('runClaude', () => {
       expect(observed.result.lines).toEqual([expect.objectContaining({ subtype: 'init' }), { type: 'result', turn: 1 }, { type: 'result', turn: 2 }])
       expect(readFileSync(path.join(root, 'log.txt'), 'utf8')).toBe('始めてください\n承認します\nend\n')
       const arguments_: unknown = JSON.parse(readFileSync(path.join(root, 'log.txt.args'), 'utf8'))
-      expect(arguments_).toEqual(expect.arrayContaining(['--allowedTools', 'Skill,mcp__hearthbot', '--mcp-config', path.join(root, 'mcp.json'), '--permission-mode', 'auto']))
+      expect(arguments_).toEqual(expect.arrayContaining(['--allowedTools', 'Skill,mcp__hearthbot', '--mcp-config', path.join(root, 'mcp.json'), '--permission-mode', 'auto', '--include-hook-events']))
     })
   })
 

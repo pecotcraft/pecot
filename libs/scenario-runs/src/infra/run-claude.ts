@@ -104,6 +104,8 @@ function commandArguments(input: RunClaudeInput): string[] {
     '--allowedTools', [...allowedTools(input.pluginDirs), ...(input.extraAllowedTools ?? [])].join(','),
     ...(input.mcpConfigFile === undefined ? [] : ['--mcp-config', input.mcpConfigFile]),
     ...(input.permissionMode === undefined ? [] : ['--permission-mode', input.permissionMode]),
+    // 依頼を順に送る起動では、PostToolUse などのフックの結果も Then で読む
+    ...(input.followUps === undefined ? [] : ['--include-hook-events']),
   ]
 }
 
