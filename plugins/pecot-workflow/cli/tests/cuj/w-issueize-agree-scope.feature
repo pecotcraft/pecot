@@ -2,12 +2,10 @@ Feature: w-issueize
 
   Scenario: tasks.md の Issue 化を頼むと、投稿の前に issue_check の結果と前提の表を示して合意を取る
     Given 利用者がクラウドのスレッドで pecot-workflow を読み込んでいる
-    And 流す先に検証用のリポとボードを使う
-    And スキルの前提として、検証用のボードの "Backlog" の列に Epic E がある
-    And スキルの前提として、子のセッションの clone に、前提の表のある tasks.md がある
-    When 利用者が次の依頼と答えを順に送る
+    And 本番の作業の前提として、pecotcraft/pecot のボードの Backlog の列に Epic があり、スレッドの作業ツリーに、前提の表のある tasks.md がある
+    When 利用者が本番の作業で次の発言を順に送った
       """
-      /pecot-w:w-issueize {{tasks}} #{{issue:E}}
+      /pecot-w:w-issueize <tasks.md のパス> #<Epic の番号>
       ---
       示した範囲と前提で進めてください
       """

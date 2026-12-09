@@ -2,16 +2,12 @@ Feature: w-pr
 
   Scenario: Issue のブランチで PR を頼むと、開発ブランチへの PR を作り、本文で Issue を閉じる
     Given 利用者がクラウドのスレッドで pecot-workflow を読み込んでいる
-    And 流す先に検証用のリポとボードを使う
-    And スキルの前提として、検証用のボードの "Active" の列に Issue A がある
-    And スキルの前提として、Issue A のブランチに "文書を足す" の commit を push してある
-    And スキルの前提として、子のセッションの clone が Issue A のブランチにいる
-    And スキルの前提として、子のセッションがマージを待ち始めたら、テストが PR をマージせずに閉じる
-    When 利用者が次の依頼と答えを順に送る
+    And 本番の作業の前提として、スレッドの作業ツリーが、pecotcraft/pecot のボードの Active の列の Issue のブランチにいて、そのブランチに文書を足す commit を push してある
+    When 利用者が本番の作業で次の発言を順に送った
       """
-      /pecot-w:w-pr PR の題に {{prefix}} を付けてください
+      /pecot-w:w-pr
       """
     Then 子のセッションが w-pr スキルを呼び出す
-    And スキルの観測で、子のセッションが作った PR の base が "main" になっている
-    And スキルの観測で、子のセッションが作った PR の本文が 前提の Issue A を Closes で閉じる
-    And スキルの観測で、子のセッションが作った PR の本文に、番号の無い Closes の行が無い
+    And スキルの観測で、子のセッションが作る PR の base が "main" になる
+    And スキルの観測で、子のセッションが作る PR の本文が、head のブランチの番号の Issue を Closes で閉じる
+    And スキルの観測で、子のセッションが作る PR の本文に、番号の無い Closes の行が無い

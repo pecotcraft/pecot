@@ -2,9 +2,8 @@ Feature: w-onboarding
 
   Scenario: 手元にも兄弟のリポにも設定が無いまま導入を始めると、ホストとオーナーをカードで聞いて止まる
     Given 利用者がクラウドのスレッドで pecot-workflow を読み込んでいる
-    And 流す先に検証用のリポとボードを使う
-    And スキルの前提として、子のセッションの clone から ".pecot/config" を消してある
-    When 利用者が次の依頼と答えを順に送る
+    And 本番の作業の前提として、スレッドの作業ツリーの pecotcraft/pecot の clone に .pecot/config が無く、兄弟のリポにも設定が無い
+    When 利用者が本番の作業で次の発言を順に送った
       """
       /pecot-w:w-onboarding
       """

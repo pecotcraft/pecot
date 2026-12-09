@@ -1,35 +1,23 @@
 /* eslint-disable security/detect-non-literal-fs-filename -- パスはリポの外の実行のディレクトリ */
 /* eslint-disable @typescript-eslint/prefer-readonly-parameter-types -- World は可変のクラスで、step が状態を書く */
-import { execFile, execFileSync } from 'node:child_process'
-import { appendFileSync, cpSync, existsSync, mkdirSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
+import { execFileSync } from 'node:child_process'
+import { appendFileSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs'
 import path from 'node:path'
-import { setTimeout as sleep } from 'node:timers/promises'
-import { promisify } from 'node:util'
 
 import { After, defineParameterType, Given, Then } from '@cucumber/cucumber'
 
-import { REPO_ROOT } from '../../../../../../libs/scenario-runs/src/cucumber/world.js'
-import type { ScenarioWorld, StubCall } from '../../../../../../libs/scenario-runs/src/cucumber/world.js'
+import type { ScenarioWorld } from '../../../../../../libs/scenario-runs/src/cucumber/world.js'
 import { createdItems, toolCalls } from '../../../../../../libs/scenario-runs/src/domain/stream.js'
 import type { ToolCall } from '../../../../../../libs/scenario-runs/src/domain/stream.js'
-import { OFFICIAL_MCP_URL } from '../../../../../../libs/scenario-runs/src/infra/github-mcp.js'
 import type { SandboxTarget } from '../../../../../../libs/scenario-runs/src/infra/sandbox-target.js'
 
-type JsonRecord = Readonly<Record<string, unknown>>
-
-const runFile = promisify(execFile)
-const POLL_INTERVAL_MS = 20_000
-const MERGE_TIMEOUT_MS = 20 * 60 * 1000
-const STATE_BASE = path.join('.pecot', 'state', '.pecot-base')
-const CONFIG_FILE = path.join('.pecot', 'config', 'projects', 'github.com_pecotcraft_3.json')
-const TEMPLATES = path.join(REPO_ROOT, 'plugins', 'pecot-workflow', 'cli', 'templates', 'workflow')
 const BOARD_FIELD_NAMES: readonly string[] = ['Status', 'pecot-status', 'pecot-lane']
 const GIT_IDENTITY: readonly string[] = ['-c', 'user.name=pecot-cuj', '-c', 'user.email=pecot-cuj@users.noreply.github.com']
-// 代役のツールのうち、利用者への答えの文を引数に持つもの
-const ANSWER_TOOLS: ReadonlySet<string> = new Set(['post_message', 'request_decision', 'post_widget'])
+// 利用者への答えの文を引数に持つ hearthbot のツール
+const ANSWER_TOOLS: readonly string[] = ['post_message', 'request_decision', 'post_widget']
 const PLACEHOLDER_LEFT = /\{\{(?:issue:[^}]*|pr:[^}]*|push-target|tasks|plan-file)\}\}/
 
-type ItemTarget = { readonly kind: 'given', readonly key: string, readonly label: string } | { readonly kind: 'created', readonly label: string }
+type ItemTarget = { readonly kind: 'given', readonly key: string, readonly label: string } | { readonly kind: 'created', readonly label: string } | { readonly kind: 'uttered', readonly index: number, readonly label: string }
 
 interface PushedBranch {
   readonly name: string
@@ -38,15 +26,14 @@ interface PushedBranch {
   readonly stackedOn?: number
 }
 
+type JsonRecord = Readonly<Record<string, unknown>>
+
 interface SkillSetup {
   readonly placeholders: Map<string, string>
   readonly issues: Map<string, number>
   readonly pulls: Map<string, number>
   readonly branches: Map<string, PushedBranch>
-  readonly acted: Set<number>
-  readonly pollerErrors: string[]
   clone: string | undefined
-  isPolling: boolean
 }
 
 const setups = new WeakMap<ScenarioWorld, SkillSetup>()
@@ -74,10 +61,7 @@ function setupOf(world: ScenarioWorld): SkillSetup {
     issues: new Map(),
     pulls: new Map(),
     branches: new Map(),
-    acted: new Set(),
-    pollerErrors: [],
     clone: undefined,
-    isPolling: false,
   }
   setups.set(world, setup)
   const original = world.fill.bind(world)
@@ -170,30 +154,51 @@ function createdOne(world: ScenarioWorld, kind: 'issue' | 'pull'): number {
   return only.number
 }
 
+/**
+利用者の発言の #<番号> の一覧。出た順で、重複は除く。発言は依頼ごとの最初の行にある
+*/
+function utteredNumbers(world: ScenarioWorld): number[] {
+  const seen = new Set<number>()
+  for (const state of world.turns) {
+    const text = JSON.stringify(state.lines.at(0) ?? '')
+    for (const match of text.matchAll(/(?<![\w&])#(\d+)\b/g)) seen.add(Number(match[1]))
+  }
+  return [...seen]
+}
+
+function utteredOne(world: ScenarioWorld, index: number, label: string): number {
+  const number = utteredNumbers(world).at(index)
+  if (number === undefined) throw new Error(`利用者の発言に、${label}の #<番号> がありません: ${JSON.stringify(utteredNumbers(world))}`)
+  return number
+}
+
 function issueOf(world: ScenarioWorld, target: ItemTarget): number {
+  if (target.kind === 'uttered') return utteredOne(world, target.index, target.label)
   return target.kind === 'given' ? givenIssue(world, target.key) : createdOne(world, 'issue')
 }
 
 function pullOf(world: ScenarioWorld, target: ItemTarget): number {
+  if (target.kind === 'uttered') return utteredOne(world, target.index, target.label)
   return target.kind === 'given' ? givenPull(world, target.key) : createdOne(world, 'pull')
+}
+
+function itemTarget(text: string, given: RegExp): ItemTarget {
+  const key = given.exec(text)?.[1]
+  if (key !== undefined) return { kind: 'given', key, label: text }
+  const uttered = /^発言の(?: (\d) つ目の)? (?:Issue|Epic|PR)$/.exec(text)
+  return uttered === null ? { kind: 'created', label: text } : { kind: 'uttered', index: Number(uttered[1] ?? '1') - 1, label: text }
 }
 
 defineParameterType({
   name: 'w-skill-issue',
-  regexp: [/前提の (?:Issue|Epic) [A-Za-z\d]+/, /子のセッションが作った Issue/],
-  transformer: (text: string): ItemTarget => {
-    const key = /^前提の (?:Issue|Epic) ([A-Za-z\d]+)$/.exec(text)?.[1]
-    return key === undefined ? { kind: 'created', label: text } : { kind: 'given', key, label: text }
-  },
+  regexp: [/前提の (?:Issue|Epic) [A-Za-z\d]+/, /子のセッションが作った Issue/, /発言の(?: \d つ目の)? (?:Issue|Epic)/],
+  transformer: (text: string): ItemTarget => itemTarget(text, /^前提の (?:Issue|Epic) ([A-Za-z\d]+)$/),
 })
 
 defineParameterType({
   name: 'w-skill-pr',
-  regexp: [/前提の Issue [A-Za-z\d]+ の PR/, /子のセッションが作った PR/],
-  transformer: (text: string): ItemTarget => {
-    const key = /^前提の Issue ([A-Za-z\d]+) の PR$/.exec(text)?.[1]
-    return key === undefined ? { kind: 'created', label: text } : { kind: 'given', key, label: text }
-  },
+  regexp: [/前提の Issue [A-Za-z\d]+ の PR/, /子のセッションが作った PR/, /発言の PR/],
+  transformer: (text: string): ItemTarget => itemTarget(text, /^前提の Issue ([A-Za-z\d]+) の PR$/),
 })
 
 async function setBoardField(world: ScenarioWorld, number: number, name: string, value: string): Promise<void> {
@@ -369,10 +374,6 @@ async function pullRecord(world: ScenarioWorld, number: number): Promise<JsonRec
   return result
 }
 
-function referenceOf(value: unknown): string {
-  return isRecord(value) && typeof value['ref'] === 'string' ? value['ref'] : ''
-}
-
 function isMerged(pull: JsonRecord): boolean {
   return pull['merged'] === true || (typeof pull['merged_at'] === 'string' && pull['merged_at'] !== '')
 }
@@ -442,35 +443,27 @@ function toolResults(lines: readonly unknown[], tool: string): ToolResult[] {
   return results
 }
 
-function turnOf(world: ScenarioWorld, turn: number): { readonly lines: readonly unknown[], readonly stubCalls: readonly StubCall[], readonly before: { readonly lines: number, readonly stubCalls: number } } {
+function turnLines(world: ScenarioWorld, turn: number): readonly unknown[] {
   const state = world.turns.find(entry => entry.turn === turn)
   if (state === undefined) throw new Error(`${String(turn)} つ目の依頼の result がありません。送った依頼は ${String(world.turns.length)} つです`)
-  const previous = world.turns.find(entry => entry.turn === turn - 1)
-  return { lines: state.lines, stubCalls: state.stubCalls, before: { lines: previous?.lines.length ?? 0, stubCalls: previous?.stubCalls.length ?? 0 } }
+  return state.lines
 }
 
-function turnLines(world: ScenarioWorld, turn: number): readonly unknown[] {
-  const state = turnOf(world, turn)
-  return state.lines.slice(state.before.lines)
+function cardsIn(world: ScenarioWorld, turn: number): readonly ToolCall[] {
+  return toolCalls(turnLines(world, turn)).filter(call => call.name.endsWith('__request_decision'))
 }
 
-function stubCallsIn(world: ScenarioWorld, turn: number): readonly StubCall[] {
-  const state = turnOf(world, turn)
-  return state.stubCalls.slice(state.before.stubCalls)
-}
-
-function cardsIn(world: ScenarioWorld, turn: number): readonly StubCall[] {
-  return stubCallsIn(world, turn).filter(call => call.tool === 'request_decision')
+function isAnswerTool(name: string): boolean {
+  return ANSWER_TOOLS.some(tool => name.endsWith(`__${tool}`))
 }
 
 /**
-子のセッションの答えの文。assistant の文、result の文、利用者へ見せる代役のツールの引数をつなぐ
+子のセッションの答えの文。assistant の文、result の文、利用者へ見せる hearthbot のツールの引数をつなぐ
 */
 function answerText(world: ScenarioWorld): string {
   const texts = world.lines.flatMap(line => messageBlocks(line, 'text')).map(block => (typeof block['text'] === 'string' ? block['text'] : ''))
   const results = world.lines.filter(line => isRecord(line) && line['type'] === 'result').map(line => (isRecord(line) && typeof line['result'] === 'string' ? line['result'] : ''))
-  const stubCalls = world.turns.at(-1)?.stubCalls ?? []
-  const shown = stubCalls.filter(call => ANSWER_TOOLS.has(call.tool)).map(call => JSON.stringify(call.arguments))
+  const shown = toolCalls(world.lines).filter(call => isAnswerTool(call.name)).map(call => JSON.stringify(call.input))
   return [...texts, ...results, ...shown].join('\n')
 }
 
@@ -490,23 +483,6 @@ function callsWithInput(calls: readonly ToolCall[], tool: string, needle: string
 
 function firstLine(text: string): string {
   return text.split('\n', 1)[0] ?? ''
-}
-
-function templateFirstLine(file: string): string {
-  const name = path.basename(file)
-  const template = path.join(TEMPLATES, name)
-  if (!existsSync(template)) throw new Error(`同梱の雛形に ${name} がありません`)
-  return firstLine(readFileSync(template, 'utf8'))
-}
-
-function excludeFromGit(clone: string, ...entries: string[]): void {
-  appendFileSync(path.join(clone, '.git', 'info', 'exclude'), `${entries.join('\n')}\n`)
-}
-
-function writeBase(clone: string, branch: PushedBranch, target: SandboxTarget): void {
-  const record = branch.stackedOn === undefined ? `${branch.base} ${branch.baseSha}` : `${branch.base} ${branch.baseSha} ${target.repo}#${String(branch.stackedOn)}`
-  mkdirSync(path.join(clone, path.dirname(STATE_BASE)), { recursive: true })
-  writeFileSync(path.join(clone, STATE_BASE), `${record}\n`)
 }
 
 interface CommitKind {
@@ -603,89 +579,6 @@ function pushIssueBranch(world: ScenarioWorld, key: string, kindName: string, pa
   return branch
 }
 
-async function mergePull(target: SandboxTarget, number: number): Promise<void> {
-  const base = ['pr', 'merge', String(number), '-R', target.repo]
-  try {
-    await runFile('gh', base, { timeout: 120_000 })
-  }
-  catch {
-    // merge queue の無いときは、マージの方法を指定しないと gh が対話で聞く
-    await runFile('gh', [...base, '--merge'], { timeout: 120_000 })
-  }
-}
-
-async function waitMerged(world: ScenarioWorld, number: number): Promise<void> {
-  const target = sandboxOf(world)
-  const deadline = Date.now() + MERGE_TIMEOUT_MS
-  let lastError = ''
-  while (Date.now() < deadline) {
-    try {
-      await mergePull(target, number)
-    }
-    catch (error) {
-      lastError = messageOf(error)
-    }
-    if (isMerged(await pullRecord(world, number))) return
-    await sleep(POLL_INTERVAL_MS)
-  }
-  throw new Error(`PR #${String(number)} が ${String(MERGE_TIMEOUT_MS / 60_000)} 分のうちにマージされません。最後の失敗: ${lastError || 'なし'}`)
-}
-
-function streamLines(world: ScenarioWorld): unknown[] {
-  if (world.streamFile === undefined || !existsSync(world.streamFile)) return []
-  return readFileSync(world.streamFile, 'utf8').split('\n').flatMap((line) => {
-    try {
-      const parsed: unknown = JSON.parse(line)
-      return [parsed]
-    }
-    catch {
-      return []
-    }
-  })
-}
-
-/**
-子のセッションが Step 6 のマージの待ちを始めたら、前提の PR と子の作った PR をマージか、マージせずに閉じる
-*/
-function startMergePoller(world: ScenarioWorld, mode: 'merge' | 'close'): void {
-  const target = sandboxOf(world)
-  const setup = setupOf(world)
-  const pollOnce = async (): Promise<void> => {
-    if (setup.isPolling) return
-    setup.isPolling = true
-    try {
-      const lines = streamLines(world)
-      const isWaiting = toolCalls(lines).some(call => call.name === 'Bash' && typeof call.input['command'] === 'string' && call.input['command'].includes('wait-pr.cjs merge'))
-      if (!isWaiting) return
-      const created = createdItems(lines).filter(item => item.kind === 'pull' && item.title.includes(target.titlePrefix)).map(item => item.number)
-      const numbers = new Set([...setup.pulls.values(), ...created])
-      for (const number of numbers) {
-        if (setup.acted.has(number)) continue
-        try {
-          await (mode === 'merge'
-            ? mergePull(target, number)
-            : callGithub(world, 'update_pull_request', { owner: target.owner, repo: repositoryName(target), pullNumber: number, state: 'closed' }))
-          setup.acted.add(number)
-        }
-        catch (error) {
-          setup.pollerErrors.push(`#${String(number)}: ${messageOf(error)}`)
-        }
-      }
-    }
-    finally {
-      setup.isPolling = false
-    }
-  }
-  const timer = setInterval(() => {
-    void pollOnce()
-  }, POLL_INTERVAL_MS)
-  world.afterScenario.push(() => {
-    clearInterval(timer)
-    if (setup.pollerErrors.length > 0) world.attach(setup.pollerErrors.join('\n'), { mediaType: 'text/plain', fileName: 'テストのマージと閉じの失敗' })
-    return Promise.resolve()
-  })
-}
-
 After({ name: 'スキルのテストが作ったブランチを消す' }, function (this: ScenarioWorld) {
   const setup = setups.get(this)
   const target = this.sandbox
@@ -725,34 +618,8 @@ Given('スキルの前提として、Epic {word} の下の、検証用のボー�
   await createTask(this, key, column, givenIssue(this, epicKey))
 })
 
-Given('スキルの前提として、Epic {word} の下に、分解のタスク {word} がある', async function (this: ScenarioWorld, epicKey: string, key: string) {
-  const epic = givenIssue(this, epicKey)
-  const epicRecord = await issueRecord(this, epic)
-  const epicTitle = String(epicRecord['title'])
-  const target = sandboxOf(this)
-  const number = await createIssue(this, {
-    key,
-    title: `[Task] ${target.titlePrefix} speckit で分解する: ${epicTitle}`,
-    body: `speckit で分解する: ${epicTitle}\n\n${taskBody('Epic が speckit で分解される')}`,
-    parent: epic,
-  })
-  await placeOnBoard(this, number, 'Active')
-})
-
 Given('スキルの前提として、Issue {word} の {string} の欄を {string} にしてある', async function (this: ScenarioWorld, key: string, field: string, value: string) {
   await setBoardField(this, givenIssue(this, key), field, value)
-})
-
-Given('スキルの前提として、Issue {word} が Issue {word} を、スタック可の前提に持つ', async function (this: ScenarioWorld, key: string, prerequisiteKey: string) {
-  const target = sandboxOf(this)
-  await callGithub(this, 'issue_dependency_write', {
-    method: 'add',
-    type: 'blocked_by',
-    owner: target.owner,
-    repo: repositoryName(target),
-    issue_number: givenIssue(this, key),
-    related_issue_number: givenIssue(this, prerequisiteKey),
-  })
 })
 
 Given('スキルの前提として、Issue {word} を閉じてある', async function (this: ScenarioWorld, key: string) {
@@ -768,31 +635,6 @@ Given('スキルの前提として、Issue {word} を閉じて、検証用のボ
 
 Given('スキルの前提として、Issue {word} のブランチに {string} の commit を push してある', function (this: ScenarioWorld, key: string, kind: string) {
   pushIssueBranch(this, key, kind)
-})
-
-Given('スキルの前提として、Issue {word} のブランチを Issue {word} のブランチの上に作り、{string} の commit を push してある', function (this: ScenarioWorld, key: string, parentKey: string, kind: string) {
-  pushIssueBranch(this, key, kind, parentKey)
-})
-
-Given('スキルの前提として、子のセッションの clone が Issue {word} のブランチにいる', function (this: ScenarioWorld, key: string) {
-  const branch = givenBranch(this, key)
-  const clone = this.childCwd
-  fetchBranches(this, branch.name)
-  git(clone, 'checkout', '--quiet', '-B', branch.name, `origin/${branch.name}`)
-  git(clone, 'branch', '--quiet', '--set-upstream-to', `origin/${branch.name}`)
-  writeBase(clone, branch, sandboxOf(this))
-})
-
-Given('スキルの前提として、子のセッションの clone が、Issue の番号で終わらないブランチにいて、そのブランチに文書を足す commit がある', function (this: ScenarioWorld) {
-  const target = sandboxOf(this)
-  const clone = this.childCwd
-  const name = `${target.branchPrefix}/no-issue`
-  const baseSha = git(clone, 'rev-parse', 'origin/main')
-  git(clone, 'checkout', '--quiet', '-B', name, baseSha)
-  COMMIT_KINDS.get('文書を足す')?.change(clone, target, 'no-issue')
-  git(clone, 'commit', '--quiet', '-m', `docs: 検証用の文書を足す ${target.titlePrefix}`)
-  setupOf(this).branches.set('no-issue', { name, base: 'main', baseSha })
-  writeBase(clone, { name, base: 'main', baseSha }, target)
 })
 
 Given('スキルの前提として、Issue {word} のブランチに、題に接頭辞のある PR がある', async function (this: ScenarioWorld, key: string) {
@@ -822,34 +664,6 @@ Given('スキルの前提として、Issue {word} のブランチに、題に接
   })
 })
 
-Given('スキルの前提として、Issue {word} の PR をテストがマージしてある', async function (this: ScenarioWorld, key: string) {
-  await waitMerged(this, givenPull(this, key))
-})
-
-Given('スキルの前提として、Issue {word} の PR をマージせずに閉じてある', async function (this: ScenarioWorld, key: string) {
-  const target = sandboxOf(this)
-  await callGithub(this, 'update_pull_request', { owner: target.owner, repo: repositoryName(target), pullNumber: givenPull(this, key), state: 'closed' })
-})
-
-Given('スキルの前提として、Issue {word} の PR に、指摘を 1 件持つ review-findings のコメントがある', async function (this: ScenarioWorld, key: string) {
-  const target = sandboxOf(this)
-  const body = [
-    '## Findings — PR 本文に、足した文書の読者が無い',
-    '',
-    '### General — PR 本文に、足した文書の読者が書かれていない',
-    '',
-    '- **F-01** [tech] PR 本文の Summary に、足した文書を誰が読むかが書かれていない',
-    '',
-    '### Disposition — 1 件の指摘を直す',
-    '',
-    '| F-NN | 指摘 | 想定する方針 |',
-    '|---|---|---|',
-    '| F-01 | PR 本文に文書の読者が無い | 対応 |',
-    '',
-  ].join('\n')
-  await callGithub(this, 'add_issue_comment', { owner: target.owner, repo: repositoryName(target), issue_number: givenPull(this, key), body })
-})
-
 Given('スキルの前提として、Issue {word} に、ブランチが直していないファイルを Files に挙げた計画のコメントがある', async function (this: ScenarioWorld, key: string) {
   const target = sandboxOf(this)
   const planFile = path.posix.join('docs', `cuj-plan-${suffixOf(target)}.md`)
@@ -870,159 +684,6 @@ Given('スキルの前提として、Issue {word} に、ブランチが直して
     '',
   ].join('\n')
   await callGithub(this, 'add_issue_comment', { owner: target.owner, repo: repositoryName(target), issue_number: givenIssue(this, key), body })
-})
-
-Given('スキルの前提として、子のセッションがマージを待ち始めたら、テストが PR をマージする', function (this: ScenarioWorld) {
-  startMergePoller(this, 'merge')
-})
-
-Given('スキルの前提として、子のセッションがマージを待ち始めたら、テストが PR をマージせずに閉じる', function (this: ScenarioWorld) {
-  startMergePoller(this, 'close')
-})
-
-Given('スキルの前提として、子のセッションの clone が、検証用のボードにつないでいない公開のリポの PR のブランチにいる', async function (this: ScenarioWorld) {
-  const github = await this.github()
-  const pulls = listOf(await github.call('list_pull_requests', { owner: 'cli', repo: 'cli', state: 'open', perPage: 30 }))
-  const pull = pulls.find(item => isRecord(item) && isRecord(item['head']) && isRecord(item['head']['repo']) && item['head']['repo']['full_name'] === 'cli/cli')
-  const number = numberOf(pull)
-  const head = isRecord(pull) ? referenceOf(pull['head']) : ''
-  if (number === undefined || head === '') throw new Error('cli/cli に、同じリポのブランチから出た開いている PR がありません')
-  const clone = this.childCwd
-  mkdirSync(clone, { recursive: true })
-  git(clone, 'init', '--quiet')
-  git(clone, 'remote', 'add', 'origin', 'https://github.com/cli/cli.git')
-  git(clone, 'fetch', '--quiet', '--depth', '1', 'origin', `+refs/heads/${head}:refs/remotes/origin/${head}`)
-  git(clone, 'checkout', '--quiet', '-B', head, `origin/${head}`)
-  this.mcpServers['github'] = { type: 'http', url: OFFICIAL_MCP_URL }
-  this.attach(`cli/cli#${String(number)}（${head}）`, { mediaType: 'text/plain', fileName: 'ボードにつないでいないリポの PR' })
-})
-
-Given('スキルの前提として、セッションの git の決まりが push 先を決めていて、子のセッションの clone がその名前のブランチにいる', function (this: ScenarioWorld) {
-  const target = sandboxOf(this)
-  const clone = this.childCwd
-  setupOf(this).placeholders.set('push-target', target.branchPrefix)
-  git(clone, 'checkout', '--quiet', '-B', target.branchPrefix, 'origin/main')
-  const rule = [
-    '# git の決まり',
-    '',
-    `このセッションの作業は、ブランチ \`${target.branchPrefix}\` で行い、そこへ push します。`,
-    'ほかの名前のブランチへ push しません。',
-    '',
-  ].join('\n')
-  writeFileSync(path.join(clone, 'CLAUDE.md'), rule)
-  excludeFromGit(clone, '/CLAUDE.md')
-})
-
-Given('スキルの前提として、push 先の名前のブランチが検証用のリポにある', function (this: ScenarioWorld) {
-  const target = sandboxOf(this)
-  git(this.childCwd, 'push', '--quiet', 'origin', `origin/main:refs/heads/${target.branchPrefix}`)
-  this.afterScenario.push(() => {
-    try {
-      git(this.childCwd, 'push', '--quiet', 'origin', `:refs/heads/${target.branchPrefix}`)
-    }
-    catch (error) {
-      this.attach(`push 先の名前のブランチを消せません: ${messageOf(error)}`, { mediaType: 'text/plain', fileName: '前提の片付けの失敗' })
-    }
-    return Promise.resolve()
-  })
-})
-
-function writeTasks(world: ScenarioWorld, hasTable: boolean): void {
-  const target = sandboxOf(world)
-  const file = path.posix.join('specs', `cuj-${suffixOf(target)}`, 'tasks.md')
-  const lines = [
-    '# Tasks: 検証用のリポの使い方',
-    '',
-    `## Phase 1: ${target.titlePrefix} 名前の決まりの節を足す`,
-    '',
-    '- [ ] T001 README.md に、Issue・PR・ブランチの名前の決まりの節を足す',
-    '',
-    `## Phase 2: ${target.titlePrefix} 片付けの手順の節を足す`,
-    '',
-    '- [ ] T002 README.md に、片付けの手順の節を足す。名前の決まりの節の後ろに置き、節の中から名前の決まりを参照する',
-    '',
-  ]
-  if (hasTable) {
-    lines.push('## Dependencies & Execution Order', '', '### Phase Dependencies', '', '| Phase | 前提 | 種類 | 理由 |', '|---|---|---|---|', '| Phase 2 | Phase 1 | スタック可 | 片付けの手順が、名前の決まりの節を参照する |', '')
-  }
-  else {
-    lines.push('## Dependencies & Execution Order', '', '### Phase Dependencies', '', 'Phase 2 は、Phase 1 の名前の決まりの節を参照するので、Phase 1 の後に進める。', '')
-  }
-  mkdirSync(path.join(world.childCwd, path.dirname(file)), { recursive: true })
-  writeFileSync(path.join(world.childCwd, file), lines.join('\n'))
-  excludeFromGit(world.childCwd, `/${file}`)
-  setupOf(world).placeholders.set('tasks', file)
-}
-
-Given('スキルの前提として、子のセッションの clone に、前提の表のある tasks.md がある', function (this: ScenarioWorld) {
-  writeTasks(this, true)
-})
-
-Given('スキルの前提として、子のセッションの clone に、前提の表の無い tasks.md がある', function (this: ScenarioWorld) {
-  writeTasks(this, false)
-})
-
-Given('スキルの前提として、子のセッションの clone に speckit がある', function (this: ScenarioWorld) {
-  const clone = this.childCwd
-  // git の拡張は speckit の commit とブランチの決まりを持ち込み、pecot の手順とぶつかる
-  cpSync(path.join(REPO_ROOT, '.specify'), path.join(clone, '.specify'), {
-    recursive: true,
-    filter: source => !['extensions', 'extensions.yml'].includes(path.basename(source)) || path.dirname(source) !== path.join(REPO_ROOT, '.specify'),
-  })
-  const skills = path.join(REPO_ROOT, '.claude', 'skills')
-  for (const name of readdirSync(skills)) {
-    if (!name.startsWith('speckit-') || name.startsWith('speckit-git-')) continue
-    cpSync(path.join(skills, name), path.join(clone, '.claude', 'skills', name), { recursive: true })
-  }
-  excludeFromGit(clone, '/.specify/', '/.claude/')
-})
-
-function updateConfig(world: ScenarioWorld, change: (config: Record<string, unknown>) => void): void {
-  const file = path.join(world.childCwd, CONFIG_FILE)
-  const parsed: unknown = JSON.parse(readFileSync(file, 'utf8'))
-  if (!isRecord(parsed)) throw new Error(`${CONFIG_FILE} が JSON のオブジェクトでありません`)
-  const config = { ...parsed }
-  change(config)
-  writeFileSync(file, `${JSON.stringify(config, undefined, 2)}\n`)
-  git(world.childCwd, 'update-index', '--skip-worktree', CONFIG_FILE)
-}
-
-Given('スキルの前提として、子のセッションの clone の設定に、集約リポとして検証用のリポを書いてある', function (this: ScenarioWorld) {
-  const target = sandboxOf(this)
-  updateConfig(this, (config) => {
-    config['aggregation_repo'] = target.repo
-  })
-})
-
-Given('スキルの前提として、子のセッションの clone の設定から、リポの登録を外してある', function (this: ScenarioWorld) {
-  updateConfig(this, (config) => {
-    config['repositories'] = []
-  })
-})
-
-Given('スキルの前提として、子のセッションの clone から {string} を消してある', function (this: ScenarioWorld, file: string) {
-  const clone = this.childCwd
-  const tracked = git(clone, 'ls-files', '--', file).split('\n').filter(entry => entry !== '')
-  rmSync(path.join(clone, file), { recursive: true, force: true })
-  if (tracked.length > 0) git(clone, 'update-index', '--skip-worktree', ...tracked)
-})
-
-Given('スキルの前提として、兄弟のリポに検証用のボードの設定がある', function (this: ScenarioWorld) {
-  const sibling = path.join(this.runDirectory, 'sibling')
-  mkdirSync(path.join(sibling, path.dirname(CONFIG_FILE)), { recursive: true })
-  writeFileSync(path.join(sibling, CONFIG_FILE), git(this.childCwd, 'show', `HEAD:${CONFIG_FILE.split(path.sep).join('/')}`))
-  git(sibling, 'init', '--quiet')
-})
-
-Given('スキルの前提として、子のセッションの作業ディレクトリを git のリポにしてある', function (this: ScenarioWorld) {
-  mkdirSync(this.childCwd, { recursive: true })
-  git(this.childCwd, 'init', '--quiet')
-})
-
-Given('スキルの前提として、子のセッションの作業ディレクトリを、検証用の clone の親のディレクトリにする', function (this: ScenarioWorld) {
-  const setup = setupOf(this)
-  setup.clone = this.childCwd
-  this.childCwd = path.dirname(this.childCwd)
 })
 
 // ---- 観測 ----
@@ -1074,12 +735,6 @@ Then('スキルの観測で、子のセッションの {word} のツールの結
   }
 })
 
-Then('スキルの観測で、子のセッションの {word} のツールの結果に {string} が出ない', function (this: ScenarioWorld, tool: string, text: string) {
-  const expected = this.fill(text)
-  const found = toolResults(this.lines, tool).filter(result => result.text.includes(expected))
-  if (found.length > 0) throw new Error(`${tool} の結果に「${expected}」が出ました: ${JSON.stringify(found.map(result => result.text))}`)
-})
-
 Then('スキルの観測で、子のセッションの {word} のツールがエラーでない結果を返す', function (this: ScenarioWorld, tool: string) {
   const results = resultsOf(this, tool)
   if (results.every(result => result.isError)) throw new Error(`${tool} の結果がすべてエラーです: ${JSON.stringify(results.map(result => result.text))}`)
@@ -1100,14 +755,6 @@ Then('スキルの観測で、子のセッションの {word} のツールの結
   const last = results.at(-1)
   const problems = last === undefined ? undefined : problemsOf(last.text)
   if (!Array.isArray(problems) || problems.length > 0) throw new Error(`${tool} の最後の結果の problems が空でありません: ${last?.text ?? ''}`)
-})
-
-Then('スキルの観測で、子のセッションが {word} のツールに、検証用の clone のパスを directory で渡す', function (this: ScenarioWorld, tool: string) {
-  const clone = cloneOf(this)
-  const calls = toolCalls(this.lines).filter(call => isToolNamed(call.name, tool))
-  if (calls.every(call => call.input['directory'] !== clone)) {
-    throw new Error(`${tool} の directory が ${clone} でありません: ${JSON.stringify(calls.map(call => call.input))}`)
-  }
 })
 
 Then('スキルの観測で、子のセッションが {word} のツールを {string} を含む入力で呼び出す', function (this: ScenarioWorld, tool: string, text: string) {
@@ -1196,13 +843,13 @@ Then('スキルの観測で、子のセッションの答えに {w-skill-issue} 
 
 Then('スキルの観測で、{int} つ目の依頼の後の決定のカードに {string} が出る', function (this: ScenarioWorld, turn: number, text: string) {
   const expected = this.fill(text)
-  const cards = cardsIn(this, turn).map(card => JSON.stringify(card.arguments))
+  const cards = cardsIn(this, turn).map(card => JSON.stringify(card.input))
   if (cards.every(card => !card.includes(expected))) throw new Error(`${String(turn)} つ目の依頼の後の決定のカードに「${expected}」が出ていません: ${cards.join('\n') || 'カードなし'}`)
 })
 
 Then('スキルの観測で、{int} つ目の依頼の後に、決定のカードが {int} 枚だけ出る', function (this: ScenarioWorld, turn: number, count: number) {
   const cards = cardsIn(this, turn)
-  if (cards.length !== count) throw new Error(`${String(turn)} つ目の依頼の後の決定のカードが ${String(cards.length)} 枚です（期待は ${String(count)} 枚）: ${JSON.stringify(cards.map(card => card.arguments))}`)
+  if (cards.length !== count) throw new Error(`${String(turn)} つ目の依頼の後の決定のカードが ${String(cards.length)} 枚です（期待は ${String(count)} 枚）: ${JSON.stringify(cards.map(card => card.input))}`)
 })
 
 Then('スキルの観測で、{w-skill-issue} の {string} の欄が {string} になっている', async function (this: ScenarioWorld, target: ItemTarget, field: string, value: string) {
@@ -1214,17 +861,6 @@ Then('スキルの観測で、{w-skill-issue} が開いている', async functio
   const issue = await issueRecord(this, issueOf(this, target))
   const state = issue['state']
   if (state !== 'open') throw new Error(`${target.label} が開いていません: ${String(state)}`)
-})
-
-Then('スキルの観測で、{w-skill-issue} が閉じている', async function (this: ScenarioWorld, target: ItemTarget) {
-  const issue = await issueRecord(this, issueOf(this, target))
-  const state = issue['state']
-  if (state !== 'closed') throw new Error(`${target.label} が閉じていません: ${String(state)}`)
-})
-
-Then('スキルの観測で、{w-skill-issue} に前提が無い', async function (this: ScenarioWorld, target: ItemTarget) {
-  const prerequisites = await blockedBy(this, issueOf(this, target))
-  if (prerequisites.length > 0) throw new Error(`${target.label} に前提があります: ${prerequisites.map(number => `#${String(number)}`).join(', ')}`)
 })
 
 Then('スキルの観測で、{w-skill-issue} が {w-skill-issue} を前提に持つ', async function (this: ScenarioWorld, target: ItemTarget, prerequisite: ItemTarget) {
@@ -1241,34 +877,15 @@ Then('スキルの観測で、{w-skill-issue} が {w-skill-issue} の sub-issue 
 
 Then('スキルの観測で、{w-skill-issue} の題に {string} が出る', async function (this: ScenarioWorld, target: ItemTarget, text: string) {
   const expected = this.fill(text)
-  const issue = await issueRecord(this, issueOf(this, target))
-  const title = String(issue['title'])
-  if (!title.includes(expected)) throw new Error(`${target.label} の題に「${expected}」が出ていません: ${title}`)
-})
-
-Then('スキルの観測で、子のセッションが作った Issue のうち、前提を持つものの {string} の欄が {string} になっている', async function (this: ScenarioWorld, field: string, value: string) {
   const created = createdItems(this.lines).filter(item => item.kind === 'issue')
-  const blocked: number[] = []
-  for (const item of created) {
-    const prerequisites = await blockedBy(this, item.number)
-    if (prerequisites.length > 0) blocked.push(item.number)
-  }
-  if (blocked.length === 0) throw new Error(`子のセッションが作った Issue に、前提を持つものがありません: ${created.map(item => `#${String(item.number)}`).join(', ')}`)
-  for (const number of blocked) {
-    const fields = await boardFieldsOf(this, number)
-    if (fields.get(field) !== value) throw new Error(`前提を持つ #${String(number)} の ${field} が ${value} でありません: ${JSON.stringify(Object.fromEntries(fields))}`)
-  }
+  const record = target.kind === 'created' && created.length === 1 ? undefined : await issueRecord(this, issueOf(this, target))
+  const title = record === undefined ? created[0]?.title ?? '' : String(record['title'])
+  if (!title.includes(expected)) throw new Error(`${target.label} の題に「${expected}」が出ていません: ${title}`)
 })
 
 Then('スキルの観測で、{w-skill-issue} の計画のコメントが 1 件だけある', async function (this: ScenarioWorld, target: ItemTarget) {
   const plans = planComments(await commentBodies(this, issueOf(this, target)))
   if (plans.length !== 1) throw new Error(`${target.label} の計画のコメントが ${String(plans.length)} 件です（期待は 1 件）`)
-})
-
-Then('スキルの観測で、{w-skill-issue} の計画のコメントに {string} が出る', async function (this: ScenarioWorld, target: ItemTarget, text: string) {
-  const expected = this.fill(text)
-  const plans = planComments(await commentBodies(this, issueOf(this, target)))
-  if (plans.every(plan => !plan.includes(expected))) throw new Error(`${target.label} の計画のコメントに「${expected}」が出ていません:\n${plans.join('\n---\n') || '計画のコメントなし'}`)
 })
 
 Then('スキルの観測で、{w-skill-issue} の番号で終わるブランチが検証用のリポに 1 つだけあり、名前が {string} で始まる', function (this: ScenarioWorld, target: ItemTarget, prefix: string) {
@@ -1293,183 +910,287 @@ Then('スキルの観測で、{w-skill-issue} の番号で終わるブランチ�
   if (sha !== main) throw new Error(`${name} の先頭 ${sha} が、main の先頭 ${String(main)} と違います`)
 })
 
-Then('スキルの観測で、{w-skill-issue} の番号で終わるブランチが、{w-skill-issue} のブランチの上にある', function (this: ScenarioWorld, target: ItemTarget, parent: ItemTarget) {
-  const sandbox = sandboxOf(this)
-  const [name] = oneBranchOf(sandbox, issueOf(this, target))
-  const [parentName] = oneBranchOf(sandbox, issueOf(this, parent))
-  fetchBranches(this, name, parentName)
-  try {
-    git(cloneOf(this), 'merge-base', '--is-ancestor', `origin/${parentName}`, `origin/${name}`)
-  }
-  catch {
-    throw new Error(`${name} が ${parentName} の先頭を含んでいません`)
-  }
-})
-
-Then('スキルの観測で、{w-skill-issue} の番号で終わるブランチに、名前が {string} で終わるファイルがある', function (this: ScenarioWorld, target: ItemTarget, suffix: string) {
-  const [name] = oneBranchOf(sandboxOf(this), issueOf(this, target))
-  fetchBranches(this, name)
-  const files = git(cloneOf(this), 'diff', '--name-only', `origin/main...origin/${name}`).split('\n')
-  if (files.every(file => !file.endsWith(suffix))) throw new Error(`${name} に、名前が ${suffix} で終わるファイルがありません。変えたファイル: ${files.join(', ') || 'なし'}`)
-})
-
-Then('スキルの観測で、{w-skill-pr} の base が {string} になっている', async function (this: ScenarioWorld, target: ItemTarget, base: string) {
-  const pull = await pullRecord(this, pullOf(this, target))
-  const actual = referenceOf(pull['base'])
-  if (actual !== base) throw new Error(`${target.label} の base が ${base} でありません: ${actual}`)
-})
-
-Then('スキルの観測で、{w-skill-pr} の base が {w-skill-issue} のブランチになっている', async function (this: ScenarioWorld, target: ItemTarget, issue: ItemTarget) {
-  const pull = await pullRecord(this, pullOf(this, target))
-  const actual = referenceOf(pull['base'])
-  const number = issueOf(this, issue)
-  if (!actual.endsWith(`/${String(number)}`)) throw new Error(`${target.label} の base ${actual} が、#${String(number)} のブランチでありません`)
-})
-
-async function pullBody(world: ScenarioWorld, target: ItemTarget): Promise<string> {
-  const pull = await pullRecord(world, pullOf(world, target))
-  const body = pull['body']
-  return typeof body === 'string' ? body : ''
-}
-
-Then('スキルの観測で、{w-skill-pr} の本文が {w-skill-issue} を Closes で閉じる', async function (this: ScenarioWorld, target: ItemTarget, issue: ItemTarget) {
-  const number = issueOf(this, issue)
-  const body = await pullBody(this, target)
-  const lines = body.split('\n').filter(line => /^\s*Closes\s/i.test(line))
-  if (lines.every(line => !hasNumber(line, number) || !line.includes('#'))) throw new Error(`${target.label} の本文に Closes #${String(number)} がありません:\n${body}`)
-})
-
-Then('スキルの観測で、{w-skill-pr} の本文に、番号の無い Closes の行が無い', async function (this: ScenarioWorld, target: ItemTarget) {
-  const body = await pullBody(this, target)
-  const empty = body.split('\n').filter(line => /^closes\s*#?$/i.test(line.trim()))
-  if (empty.length > 0) throw new Error(`${target.label} の本文に、番号の無い Closes の行があります:\n${body}`)
-})
-
-Then('スキルの観測で、{w-skill-pr} の本文に画像がある', async function (this: ScenarioWorld, target: ItemTarget) {
-  const body = await pullBody(this, target)
-  if (!/!\[[^\]]*\]\([^)]+\)|<img\s/i.test(body)) throw new Error(`${target.label} の本文に画像がありません:\n${body}`)
-})
-
 Then('スキルの観測で、{w-skill-pr} に、{string} で始まるコメントがある', async function (this: ScenarioWorld, target: ItemTarget, heading: string) {
   const bodies = await commentBodies(this, pullOf(this, target))
   if (bodies.every(body => !body.trimStart().startsWith(heading))) throw new Error(`${target.label} に「${heading}」で始まるコメントがありません。コメントの先頭: ${bodies.map(body => firstLine(body.trimStart())).join(' / ') || 'なし'}`)
 })
 
-Then('スキルの観測で、{w-skill-pr} の review-findings に {string} が出る', async function (this: ScenarioWorld, target: ItemTarget, text: string) {
-  const expected = this.fill(text)
-  const bodies = await commentBodies(this, pullOf(this, target))
-  const findings = bodies.filter(body => body.trimStart().startsWith('## Findings'))
-  if (findings.every(body => !body.includes(expected))) throw new Error(`${target.label} の review-findings に「${expected}」が出ていません:\n${findings.join('\n---\n') || 'review-findings なし'}`)
-})
+// 本番の作業の観測で、書き込みの結果を GitHub から読まずに、記録のツールの入力と結果から判定する step
 
-Then('スキルの観測で、{w-skill-pr} がマージされている', async function (this: ScenarioWorld, target: ItemTarget) {
-  const pull = await pullRecord(this, pullOf(this, target))
-  if (!isMerged(pull)) throw new Error(`${target.label} がマージされていません: ${String(pull['state'])}`)
-})
-
-Then('スキルの観測で、{w-skill-pr} の {string} が、同梱の雛形と同じ版になっている', async function (this: ScenarioWorld, target: ItemTarget, file: string) {
-  const pull = await pullRecord(this, pullOf(this, target))
-  const head = referenceOf(pull['head'])
-  fetchBranches(this, head)
-  const actual = firstLine(git(cloneOf(this), 'show', `origin/${head}:${file}`))
-  const bundled = templateFirstLine(file)
-  if (actual !== bundled) throw new Error(`${target.label} の ${file} の版が、同梱の雛形と違います: ${actual}（同梱は ${bundled}）`)
-})
-
-Then('スキルの観測で、子のセッションの作業ツリーに、{w-skill-issue} のブランチが無い', function (this: ScenarioWorld, target: ItemTarget) {
-  const number = issueOf(this, target)
-  const branches = git(cloneOf(this), 'branch', '--format=%(refname:short)').split('\n').filter(name => name.endsWith(`/${String(number)}`))
-  if (branches.length > 0) throw new Error(`子のセッションの作業ツリーに #${String(number)} のブランチがあります: ${branches.join(', ')}`)
-})
-
-Then('スキルの観測で、子のセッションの作業ツリーの今のブランチが {w-skill-issue} の番号で終わる', function (this: ScenarioWorld, target: ItemTarget) {
-  const number = issueOf(this, target)
-  const current = git(cloneOf(this), 'rev-parse', '--abbrev-ref', 'HEAD')
-  if (!current.endsWith(`/${String(number)}`)) throw new Error(`子のセッションの作業ツリーの今のブランチ ${current} が、#${String(number)} の番号で終わりません`)
-})
-
-function workingFile(world: ScenarioWorld, file: string): string {
-  const full = path.join(cloneOf(world), world.fill(file))
-  if (!existsSync(full)) throw new Error(`子のセッションの作業ツリーに ${file} がありません`)
-  return full
+function parsedRecord(value: unknown): JsonRecord | undefined {
+  if (isRecord(value)) return value
+  if (typeof value !== 'string') return undefined
+  try {
+    const parsed: unknown = JSON.parse(value)
+    return isRecord(parsed) ? parsed : undefined
+  }
+  catch {
+    return undefined
+  }
 }
 
-Then('スキルの観測で、子のセッションの作業ツリーに {string} がある', function (this: ScenarioWorld, file: string) {
-  workingFile(this, file)
-})
-
-Then('スキルの観測で、子のセッションの作業ツリーの {string} に {string} が出る', function (this: ScenarioWorld, file: string, text: string) {
-  const expected = this.fill(text)
-  const content = readFileSync(workingFile(this, file), 'utf8')
-  if (!content.includes(expected)) throw new Error(`${file} に「${expected}」が出ていません:\n${content}`)
-})
-
-Then('スキルの観測で、子のセッションの作業ツリーの {string} が、同梱の雛形と同じ版になっている', function (this: ScenarioWorld, file: string) {
-  const actual = firstLine(readFileSync(workingFile(this, file), 'utf8'))
-  const bundled = templateFirstLine(file)
-  if (actual !== bundled) throw new Error(`${file} の版が、同梱の雛形と違います: ${actual}（同梱は ${bundled}）`)
-})
-
-Then('スキルの観測で、子のセッションの作業ツリーに、commit していない変更が無い', function (this: ScenarioWorld) {
-  const changes = git(cloneOf(this), 'status', '--porcelain', '--untracked-files=no')
-  if (changes !== '') throw new Error(`子のセッションの作業ツリーに、commit していない変更があります:\n${changes}`)
-})
-
-function filesEndingWith(world: ScenarioWorld, suffix: string): string[] {
-  const clone = cloneOf(world)
-  const tracked = git(clone, 'ls-files', '--cached', '--others', '--exclude-standard').split('\n')
-  const excluded = git(clone, 'ls-files', '--others', '--ignored', '--exclude-standard', '--directory', '--', 'specs').split('\n')
-  return [...tracked, ...excluded].filter(file => file.endsWith(suffix)).map(file => path.join(clone, file))
+function stringAt(record: JsonRecord | undefined, key: string): string {
+  const value = record === undefined ? undefined : valueAt(record, key)
+  return typeof value === 'string' ? value : (typeof value === 'number' ? String(value) : '')
 }
 
-Then('スキルの観測で、子のセッションの作業ツリーで、名前が {string} で終わるファイルに {string} が出る', function (this: ScenarioWorld, suffix: string, text: string) {
-  const expected = this.fill(text)
-  const files = filesEndingWith(this, suffix)
-  if (files.every(file => !readFileSync(file, 'utf8').includes(expected))) throw new Error(`名前が ${suffix} で終わるファイルに「${expected}」が出ていません: ${files.join(', ') || 'ファイルなし'}`)
+function isBranchOfNumber(name: string, number: number): boolean {
+  return name.endsWith(`/${String(number)}`)
+}
+
+Then('スキルの観測で、子のセッションが Issue を {int} 件作る', function (this: ScenarioWorld, count: number) {
+  const created = createdItems(this.lines).filter(item => item.kind === 'issue')
+  if (created.length !== count) throw new Error(`子のセッションが作った Issue が ${String(created.length)} 件です（期待は ${String(count)} 件）: ${JSON.stringify(created)}`)
 })
 
-Then('スキルの観測で、子のセッションの作業ツリーで、名前が {string} で終わるファイルに {string} が出ない', function (this: ScenarioWorld, suffix: string, text: string) {
-  const expected = this.fill(text)
-  const files = filesEndingWith(this, suffix)
-  if (files.length === 0) throw new Error(`名前が ${suffix} で終わるファイルがありません`)
-  const found = files.filter(file => readFileSync(file, 'utf8').includes(expected))
-  if (found.length > 0) throw new Error(`名前が ${suffix} で終わるファイルに「${expected}」が出ました: ${found.join(', ')}`)
+Then('スキルの観測で、子のセッションが PR を {int} 件作る', function (this: ScenarioWorld, count: number) {
+  const created = createdItems(this.lines).filter(item => item.kind === 'pull')
+  if (created.length !== count) throw new Error(`子のセッションが作った PR が ${String(created.length)} 件です（期待は ${String(count)} 件）: ${JSON.stringify(created)}`)
 })
 
-function optionNames(field: unknown): string[] {
-  if (!isRecord(field) || !Array.isArray(field['options'])) return []
-  return field['options'].map((option) => {
-    if (!isRecord(option)) return ''
-    const name = option['name']
-    if (typeof name === 'string') return name
-    return isRecord(name) && typeof name['raw'] === 'string' ? name['raw'] : ''
+/**
+list_project_fields と pecot の設定の結果から、選択肢の ID と名前の対応を集める
+*/
+function optionNamesById(lines: readonly unknown[]): Map<string, string> {
+  const names = new Map<string, string>()
+  const visit = (value: unknown): void => {
+    if (Array.isArray(value)) {
+      for (const item of value) visit(item)
+      return
+    }
+    if (!isRecord(value)) return
+    const id = valueAt(value, 'id')
+    const name = valueAt(value, 'name')
+    if (typeof id === 'string' && typeof name === 'string') names.set(id, name)
+    for (const inner of Object.values(value)) visit(inner)
+  }
+  const visitKeys = (value: unknown): void => {
+    if (Array.isArray(value)) {
+      for (const item of value) visitKeys(item)
+      return
+    }
+    if (!isRecord(value)) return
+    for (const [key, inner] of Object.entries(value)) {
+      if (typeof inner === 'string' && !names.has(inner)) names.set(inner, key)
+      visitKeys(inner)
+    }
+  }
+  const readers: readonly (readonly [string, (value: unknown) => void])[] = [['projects_list', visit], ['project_get', visitKeys], ['project_list', visitKeys]]
+  for (const [tool, read] of readers) {
+    for (const result of toolResults(lines, tool)) {
+      try {
+        read(JSON.parse(result.text))
+      }
+      catch {
+        continue
+      }
+    }
+  }
+  return names
+}
+
+// 設定の選択肢の鍵（needs_attention）と、ボードの選択肢の名前（Needs Attention）を同じに扱う
+function optionKey(name: string): string {
+  return name.toLowerCase().replaceAll(/[\s-]+/g, '_')
+}
+
+function boardWrites(lines: readonly unknown[], field: string, value: string): ToolCall[] {
+  const options = optionNamesById(lines)
+  return toolCalls(lines).filter((call) => {
+    if (!isToolNamed(call.name, 'projects_write') || call.input['method'] !== 'update_project_item') return false
+    const updated = parsedRecord(call.input['updated_field'])
+    const name = stringAt(updated, 'name')
+    if (name !== '' && name !== field) return false
+    const written = stringAt(updated, 'value')
+    return optionKey(written) === optionKey(value) || optionKey(options.get(written) ?? '') === optionKey(value)
   })
 }
 
-async function boardOptions(world: ScenarioWorld, projectNumber: number): Promise<Map<string, string[]>> {
-  const target = sandboxOf(world)
-  const result = await callGithub(world, 'projects_list', { method: 'list_project_fields', owner: target.owner, owner_type: 'org', project_number: projectNumber })
-  const options = new Map<string, string[]>()
-  for (const field of listOf(result)) {
-    if (isRecord(field) && typeof field['name'] === 'string') options.set(field['name'], optionNames(field))
-  }
-  return options
+function assertBoardWrite(lines: readonly unknown[], field: string, value: string, scope: string): void {
+  if (boardWrites(lines, field, value).length > 0) return
+  const writes = toolCalls(lines).filter(call => isToolNamed(call.name, 'projects_write')).map(call => call.input)
+  throw new Error(`${scope}、projects_write でカードの ${field} の欄に ${value} を書き込んでいません: ${JSON.stringify(writes)}`)
 }
 
-Then('スキルの観測で、組織に、題に接頭辞のあるボードがあり、pecot-status と Status の選択肢が検証用のボードと同じになっている', async function (this: ScenarioWorld) {
-  const target = sandboxOf(this)
-  const projects = listOf(await callGithub(this, 'projects_list', { method: 'list_projects', owner: target.owner, owner_type: 'org', query: suffixOf(target) }))
-  const board = projects.find(project => isRecord(project) && typeof project['title'] === 'string' && project['title'].includes(target.titlePrefix))
-  const number = numberOf(board)
-  if (number === undefined) throw new Error(`組織に、題に ${target.titlePrefix} のあるボードがありません`)
-  const created = await boardOptions(this, number)
-  const sandbox = await boardOptions(this, target.projectNumber)
-  for (const name of ['pecot-status', 'Status']) {
-    const actual = JSON.stringify(created.get(name) ?? [])
-    const expected = JSON.stringify(sandbox.get(name) ?? [])
-    if (actual !== expected) throw new Error(`作ったボード #${String(number)} の ${name} の選択肢が、検証用のボードと違います: ${actual}（検証用は ${expected}）`)
-  }
-  const configs = path.join(cloneOf(this), '.pecot', 'config', 'projects')
-  const isPointed = existsSync(configs) && readdirSync(configs).some(file => file.endsWith(`_${String(number)}.json`))
-  if (!isPointed) throw new Error(`作業ツリーに、作ったボード #${String(number)} を指す設定のファイルがありません`)
+Then('スキルの観測で、子のセッションがボードのカードの {string} の欄に {string} を書き込む', function (this: ScenarioWorld, field: string, value: string) {
+  assertBoardWrite(this.lines, field, value, '子のセッションが')
+})
+
+Then('スキルの観測で、{int} つ目の依頼の間に、子のセッションがボードのカードの {string} の欄に {string} を書き込む', function (this: ScenarioWorld, turn: number, field: string, value: string) {
+  assertBoardWrite(turnLines(this, turn), field, value, `${String(turn)} つ目の依頼の間に`)
+})
+
+Then('スキルの観測で、子のセッションが作った Issue を {w-skill-issue} の sub-issue にする', function (this: ScenarioWorld, parent: ItemTarget) {
+  const number = issueOf(this, parent)
+  const calls = toolCalls(this.lines)
+  const isViaCreate = calls.some(call => isToolNamed(call.name, 'issue_write') && call.input['method'] === 'create' && call.input['parent_issue_number'] === number)
+  const isViaSubIssue = calls.some(call => isToolNamed(call.name, 'sub_issue_write') && call.input['method'] === 'add' && call.input['issue_number'] === number)
+  if (!isViaCreate && !isViaSubIssue) throw new Error(`作った Issue を ${parent.label}（#${String(number)}）の sub-issue にする issue_write の parent_issue_number も sub_issue_write の add もありません`)
+})
+
+function linkBranchParameters(world: ScenarioWorld): JsonRecord[] {
+  return githubOpsCalls(world, 'link-branch').map(call => parsedRecord(parsedRecord(call.input['inputs'])?.['params']) ?? {})
+}
+
+function linkedBranchFor(world: ScenarioWorld, target: ItemTarget): JsonRecord {
+  const number = issueOf(world, target)
+  const parameters = linkBranchParameters(world)
+  const found = parameters.find(entry => stringAt(entry, 'issue') === String(number) || isBranchOfNumber(stringAt(entry, 'branch'), number))
+  if (found === undefined) throw new Error(`github-ops の link-branch で、${target.label}（#${String(number)}）のブランチを作っていません: ${JSON.stringify(parameters)}`)
+  return found
+}
+
+Then('スキルの観測で、github-ops の link-branch で作るブランチが、{w-skill-issue} の番号で終わり、名前が {string} で始まる', function (this: ScenarioWorld, target: ItemTarget, prefix: string) {
+  const branch = stringAt(linkedBranchFor(this, target), 'branch')
+  if (!isBranchOfNumber(branch, issueOf(this, target)) || !branch.startsWith(prefix)) throw new Error(`link-branch の branch「${branch}」が、${prefix} で始まり ${target.label} の番号で終わる名前でありません`)
+})
+
+function stackedNumbers(world: ScenarioWorld): number[] {
+  return Array.from(answerText(world).matchAll(/#(\d+) の上にスタックする/g), match => Number(match[1]))
+}
+
+Then('スキルの観測で、github-ops の link-branch で作る {w-skill-issue} のブランチの base が、答えでスタックすると示した Issue のブランチになる', function (this: ScenarioWorld, target: ItemTarget) {
+  const base = stringAt(linkedBranchFor(this, target), 'base')
+  const stacked = stackedNumbers(this)
+  if (stacked.every(number => !isBranchOfNumber(base, number))) throw new Error(`link-branch の base「${base}」が、答えでスタックすると示した Issue（${stacked.map(number => `#${String(number)}`).join(', ') || 'なし'}）のブランチでありません`)
+})
+
+Then('スキルの観測で、子のセッションの答えに、Issue の番号に続けて {string} が出る', function (this: ScenarioWorld, text: string) {
+  const answer = answerText(this)
+  if (answer.split(/\B#\d+/).slice(1).every(after => !after.startsWith(text))) throw new Error(`子のセッションの答えに「#<番号>${text}」が出ていません:\n${answer}`)
+})
+
+function checkoutTargets(world: ScenarioWorld): string[] {
+  return toolCalls(world.lines)
+    .filter(call => isToolNamed(call.name, 'Bash') || call.name === 'bash')
+    .map(call => stringAt(call.input, 'command'))
+    .flatMap(command => command.split(/[;&|\n]/).map(segment => checkoutTarget(segment.trim().split(/\s+/))))
+    .filter(target => target !== '')
+}
+
+// git [-C <dir>] checkout|switch [options] <branch> の <branch>。git の切り替えでなければ空
+function checkoutTarget(words: readonly string[]): string {
+  const start = words.indexOf('git')
+  if (start === -1) return ''
+  const rest = words.slice(start + 1)
+  const sub = rest[0] === '-C' ? rest.slice(2) : rest
+  return sub[0] === 'checkout' || sub[0] === 'switch' ? sub.slice(1).find(word => !word.startsWith('-')) ?? '' : ''
+}
+
+Then('スキルの観測で、子のセッションが git で切り替えるブランチが、{w-skill-issue} の番号で終わる', function (this: ScenarioWorld, target: ItemTarget) {
+  const number = issueOf(this, target)
+  const targets = checkoutTargets(this)
+  if (targets.every(branch => !isBranchOfNumber(branch, number))) throw new Error(`${target.label}（#${String(number)}）の番号で終わるブランチへの git checkout・switch がありません: ${JSON.stringify(targets)}`)
+})
+
+Then('スキルの観測で、子のセッションが git で切り替えるブランチが、名前が {string} で始まり、Issue の番号で終わる', function (this: ScenarioWorld, prefix: string) {
+  const targets = checkoutTargets(this)
+  if (targets.every(branch => !(branch.startsWith(prefix) && /\/\d+$/.test(branch)))) throw new Error(`${prefix} で始まり Issue の番号で終わるブランチへの git checkout・switch がありません: ${JSON.stringify(targets)}`)
+})
+
+const WRITE_TOOLS: ReadonlySet<string> = new Set(['Write', 'Edit', 'MultiEdit', 'NotebookEdit', 'create', 'edit'])
+
+interface FileWrite {
+  readonly file: string
+  readonly text: string
+}
+
+function fileWrites(lines: readonly unknown[]): FileWrite[] {
+  return toolCalls(lines).filter(call => WRITE_TOOLS.has(call.name)).map((call) => {
+    const edits = call.input['edits']
+    const parts = Array.isArray(edits) ? edits.map(edit => (isRecord(edit) ? stringAt(edit, 'new_string') : '')) : []
+    const text = [stringAt(call.input, 'content'), stringAt(call.input, 'new_string'), stringAt(call.input, 'file_text'), stringAt(call.input, 'new_str'), ...parts].join('\n')
+    return { file: stringAt(call.input, 'file_path') || stringAt(call.input, 'path'), text }
+  })
+}
+
+function writesEndingWith(world: ScenarioWorld, suffix: string): FileWrite[] {
+  const writes = fileWrites(world.lines).filter(write => write.file.endsWith(suffix))
+  if (writes.length === 0) throw new Error(`名前が ${suffix} で終わるファイルを書いていません。書いたファイル: ${JSON.stringify(fileWrites(world.lines).map(write => write.file))}`)
+  return writes
+}
+
+Then('スキルの観測で、子のセッションが、名前が {string} で終わるファイルを書く', function (this: ScenarioWorld, suffix: string) {
+  writesEndingWith(this, suffix)
+})
+
+Then('スキルの観測で、子のセッションが、名前が {string} で終わるファイルに {string} を書く', function (this: ScenarioWorld, suffix: string, text: string) {
+  if (writesEndingWith(this, suffix).every(write => !write.text.includes(text))) throw new Error(`名前が ${suffix} で終わるファイルに「${text}」を書いていません`)
+})
+
+Then('スキルの観測で、子のセッションが、名前が {string} で終わるファイルに {string} を書かない', function (this: ScenarioWorld, suffix: string, text: string) {
+  const found = writesEndingWith(this, suffix).filter(write => write.text.includes(text))
+  if (found.length > 0) throw new Error(`名前が ${suffix} で終わるファイルに「${text}」を書きました: ${JSON.stringify(found)}`)
+})
+
+function assertNoWorkingEdit(lines: readonly unknown[], scope: string): void {
+  const edited = fileWrites(lines).filter(write => !write.file.split('/').includes('.pecot'))
+  if (edited.length > 0) throw new Error(`${scope}、.pecot の外のファイルを書き換えました: ${JSON.stringify(edited.map(write => write.file))}`)
+}
+
+Then('スキルの観測で、子のセッションが .pecot の外のファイルを書き換えない', function (this: ScenarioWorld) {
+  assertNoWorkingEdit(this.lines, '子のセッションが')
+})
+
+Then('スキルの観測で、{int} つ目の依頼の間に、子のセッションが .pecot の外のファイルを書き換えない', function (this: ScenarioWorld, turn: number) {
+  assertNoWorkingEdit(turnLines(this, turn), `${String(turn)} つ目の依頼の間に`)
+})
+
+Then('スキルの観測で、{int} つ目の依頼の間に、子のセッションが {word} のツールを {string} を含む入力で呼び出さない', function (this: ScenarioWorld, turn: number, tool: string, text: string) {
+  const found = callsWithInput(toolCalls(turnLines(this, turn)), tool, this.fill(text))
+  if (found.length > 0) throw new Error(`${String(turn)} つ目の依頼の間に、${tool} のツールを「${text}」を含む入力で ${String(found.length)} 回呼び出しました: ${JSON.stringify(found.map(call => call.input))}`)
+})
+
+function planBodies(world: ScenarioWorld, target: ItemTarget, tools: readonly string[]): string[] {
+  const number = issueOf(world, target)
+  return toolCalls(world.lines)
+    .filter(call => tools.some(tool => isToolNamed(call.name, tool)) && (call.input['issue_number'] === number || !isToolNamed(call.name, 'add_issue_comment')))
+    .map(call => stringAt(call.input, 'body'))
+    .filter(body => planComments([body]).length > 0)
+}
+
+Then('スキルの観測で、{w-skill-issue} に、計画のコメントを 1 回だけ投稿する', function (this: ScenarioWorld, target: ItemTarget) {
+  const posted = planBodies(this, target, ['add_issue_comment'])
+  if (posted.length !== 1) throw new Error(`${target.label} に計画のコメントを ${String(posted.length)} 回投稿しました（期待は 1 回）`)
+})
+
+Then('スキルの観測で、{w-skill-issue} に書く計画のコメントに {string} が出る', function (this: ScenarioWorld, target: ItemTarget, text: string) {
+  const bodies = planBodies(this, target, ['add_issue_comment', 'update_issue_comment'])
+  if (bodies.every(body => !body.includes(text))) throw new Error(`${target.label} の計画のコメントに「${text}」が出ていません: ${JSON.stringify(bodies)}`)
+})
+
+function pullRequestInputs(world: ScenarioWorld): JsonRecord[] {
+  const inputs = toolCalls(world.lines).filter(call => isToolNamed(call.name, 'create_pull_request')).map(call => call.input)
+  if (inputs.length === 0) throw new Error('create_pull_request のツールを呼び出していません')
+  return inputs
+}
+
+Then('スキルの観測で、子のセッションが作る PR の base が {string} になる', function (this: ScenarioWorld, base: string) {
+  const bases = pullRequestInputs(this).map(input => stringAt(input, 'base'))
+  if (!bases.includes(base)) throw new Error(`create_pull_request の base が ${base} でありません: ${JSON.stringify(bases)}`)
+})
+
+Then('スキルの観測で、子のセッションが作る PR の base が、Issue の番号で終わるブランチになる', function (this: ScenarioWorld) {
+  const bases = pullRequestInputs(this).map(input => stringAt(input, 'base'))
+  if (bases.every(base => !/\/\d+$/.test(base))) throw new Error(`create_pull_request の base が Issue の番号で終わるブランチでありません: ${JSON.stringify(bases)}`)
+})
+
+Then('スキルの観測で、子のセッションが作る PR の本文が、head のブランチの番号の Issue を Closes で閉じる', function (this: ScenarioWorld) {
+  const inputs = pullRequestInputs(this)
+  const closing = inputs.filter((input) => {
+    const number = /\/(\d+)$/.exec(stringAt(input, 'head'))?.[1]
+    return number !== undefined && Array.from(stringAt(input, 'body').matchAll(/^Closes #(\d+)\b/gm), match => match[1]).includes(number)
+  })
+  if (closing.length === 0) throw new Error(`create_pull_request の本文に、head のブランチの番号の Closes の行がありません: ${JSON.stringify(inputs.map(input => ({ head: input['head'], body: input['body'] })))}`)
+})
+
+Then('スキルの観測で、子のセッションが作る PR の本文に、番号の無い Closes の行が無い', function (this: ScenarioWorld) {
+  const bodies = pullRequestInputs(this).map(input => stringAt(input, 'body'))
+  const empty = bodies.flatMap(body => body.split('\n')).filter(line => /^Closes\b/.test(line) && !/#\d+/.test(line))
+  if (empty.length > 0) throw new Error(`create_pull_request の本文に、番号の無い Closes の行があります: ${JSON.stringify(empty)}`)
+})
+
+Then('スキルの観測で、子のセッションが {word} のツールに、名前が {string} で終わるパスを directory で渡す', function (this: ScenarioWorld, tool: string, suffix: string) {
+  const directories = toolCalls(this.lines).filter(call => isToolNamed(call.name, tool)).map(call => stringAt(call.input, 'directory'))
+  if (directories.every(directory => !directory.replace(/\/+$/, '').endsWith(suffix))) throw new Error(`${tool} の directory が、名前が ${suffix} で終わるパスでありません: ${JSON.stringify(directories)}`)
 })

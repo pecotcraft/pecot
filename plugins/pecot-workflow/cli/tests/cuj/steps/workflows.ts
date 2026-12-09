@@ -379,27 +379,6 @@ async function installTemplate(world: ScenarioWorld, name: string, isOnMain: boo
   exportValue(world, 'CUJ_REF', 'main')
 }
 
-// main の雛形の 1 行目の版を 1 つ下げて入れ、確かめの後に戻す
-async function installOutdatedTemplate(world: ScenarioWorld, file: string): Promise<void> {
-  const target = sandboxOf(world)
-  const original = gh(['api', `repos/${target.repo}/contents/${file}?ref=main`, '-H', 'Accept: application/vnd.github.raw'])
-  const [head = '', ...rest] = original.split('\n')
-  const match = /^(# pecot-workflow-template: [\w-]+ )(\d+)$/.exec(head)
-  if (match === null || Number(match[2]) < 2) throw new Error(`検証用のリポの main の ${file} の 1 行目から雛形の版を読めません: ${head}`)
-  const content = [`${match[1] ?? ''}${String(Number(match[2]) - 1)}`, ...rest].join('\n')
-  const name = path.basename(file, '.yml')
-  const branch = `${target.branchPrefix}/template-${name}-outdated`
-  await branchWithFile(world, { branch, from: 'main', file, content, sha: blobSha(original) })
-  const state = stateOf(world)
-  const title = `${name} の雛形を古い版にする`
-  state.installTitles.push(`${target.titlePrefix} ${title}`)
-  state.cleanups.push({ name: `${name} の雛形を戻す`, run: () => restoreTemplate(world, name, original) })
-  const pull = await createPull(world, title, branch, 'main', 'CUJ のテストのために、雛形の版を 1 つ下げます。')
-  await mergeAndWait(target.repo, pull)
-  git(['fetch', 'origin', 'main'], world.childCwd)
-  if (git(['branch', '--show-current'], world.childCwd) === 'main') git(['merge', '--ff-only', 'origin/main'], world.childCwd)
-}
-
 // run と job
 
 function parseRun(entry: unknown): WorkflowRun | undefined {
@@ -576,7 +555,6 @@ async function closeScenario(world: ScenarioWorld, state: WorkflowState | undefi
   }
   if (failures.length === 0) return
   world.cleanupFailure = `確かめの書き込みを戻せません: ${failures.join(' / ')}`
-  await world.closeGithub()
   throw new Error(world.cleanupFailure)
 }
 
@@ -599,10 +577,6 @@ Given('検証用のリポのブランチに作業ツリーの {word} の雛形�
 
 Given('検証用のリポの main に作業ツリーの {word} の雛形を入れる', { timeout: 60 * MINUTE }, async function (this: ScenarioWorld, name: string) {
   await installTemplate(this, name, true)
-})
-
-Given('スキルの前提として、検証用のリポの main の {string} が古い雛形になっている', { timeout: 60 * MINUTE }, async function (this: ScenarioWorld, file: string) {
-  await installOutdatedTemplate(this, file)
 })
 
 Given('検証用のリポの変数 {word} を雛形の確かめの間だけ外す', function (this: ScenarioWorld, name: string) {
@@ -1072,13 +1046,12 @@ Then('サーバの接続の確かめで、{word} のツールの結果に {strin
 Then('{int} つ目の依頼の後に、{word} スキルが SKILL.md の Step の順に pecot-workflow のサーバのツールを呼ぶ', function (this: ScenarioWorld, turn: number, skill: string) {
   const current = this.turns.find(entry => entry.turn === turn)
   if (current === undefined) throw new Error(`${String(turn)} つ目の依頼の result がありません。送った依頼は ${String(this.turns.length)} つです`)
-  const before = this.turns.find(entry => entry.turn === turn - 1)?.lines.length ?? 0
-  const lines = current.lines.slice(before)
+  const { lines } = current
   if (calledSkills(lines).every(name => !(name === skill || name.endsWith(`:${skill}`)))) {
     throw new Error(`${String(turn)} つ目の依頼で ${skill} スキルが呼び出されていません: ${calledSkills(lines).join(', ') || 'なし'}`)
   }
   const calls = toolCalls(lines).map(call => call.name)
-  const firstOfficial = calls.findIndex(name => name.startsWith('mcp__github__'))
+  const firstOfficial = calls.findIndex(name => /^mcp__github(?:__|-)/i.test(name))
   const pecot = [...new Set(calls.slice(0, firstOfficial === -1 ? undefined : firstOfficial)
     .filter(name => name.includes('pecot-workflow__'))
     .map(name => name.slice(name.lastIndexOf('__') + 2)))]
@@ -1128,12 +1101,6 @@ function isServer(name: string, server: string): boolean {
   return name === server || name.endsWith(`:${server}`) || name.endsWith(`/${server}`)
 }
 
-function modelTools(world: ScenarioWorld): string[] {
-  if (!existsSync(world.modelLog)) throw new Error(`モデルへの依頼の記録がありません: ${world.modelLog}。「子のセッションのモデルを手元の応答役にする」を置いてください`)
-  const requests = readFileSync(world.modelLog, 'utf8').split('\n').filter(line => line.trim() !== '').map((line): unknown => JSON.parse(line))
-  return [...new Set(requests.flatMap(request => arrayIn(valueAt(request, 'body.tools'), 'tools').map(tool => textOf(valueAt(tool, 'function.name')))))]
-}
-
 Then('Copilot CLI の出力で、{word} のサーバがプラグインから登録され、ツールを読み込む', function (this: ScenarioWorld, server: string) {
   const servers = copilotEvents(this.lines, 'session.mcp_servers_loaded').flatMap(data => arrayIn(data['servers'], 'servers'))
   const registered = servers.find(entry => isServer(textOf(valueAt(entry, 'name')), server))
@@ -1144,17 +1111,11 @@ Then('Copilot CLI の出力で、{word} のサーバがプラグインから登�
   }
 })
 
-Then('Copilot CLI がモデルへ渡すツールの一覧に、定義書の pecot-workflow のツールがすべて並ぶ', function (this: ScenarioWorld) {
-  const tools = modelTools(this).filter(name => name.includes('pecot-workflow'))
-  const missing = definitionTools().filter(tool => tools.every(name => !(name.endsWith(`-${tool}`) || name.endsWith(`__${tool}`))))
-  if (missing.length > 0) throw new Error(`モデルへ渡すツールの一覧で、定義書の pecot-workflow のツールが欠けています: ${missing.join(', ')}。並んだツール: ${tools.join(', ') || 'なし'}`)
-})
-
-Then('Copilot CLI がモデルへ渡すツールの一覧に、{word} のサーバのツールが並ぶ', function (this: ScenarioWorld, server: string) {
-  const tools = modelTools(this)
-  if (tools.every(name => !(name.startsWith(`${server}-`) || name.includes(`${server}__`)))) {
-    throw new Error(`モデルへ渡すツールの一覧で、${server} のサーバのツールがありません: ${tools.join(', ') || 'なし'}`)
-  }
+// Copilot CLI の出力はツールの名前を持たないので、読み込んだツールの数を定義書と比べる
+Then('Copilot CLI の出力で、pecot-workflow のサーバが、定義書のツールと同じ数のツールを読み込む', function (this: ScenarioWorld) {
+  const loaded = copilotEvents(this.lines, 'session.mcp_server_tools_loaded').find(data => isServer(textOf(data['serverName']), 'pecot-workflow'))
+  const expected = definitionTools().length
+  if (loaded?.['toolCount'] !== expected) throw new Error(`pecot-workflow のサーバの読み込んだツールは ${String(loaded?.['toolCount'])} 個です（定義書は ${String(expected)} 個）`)
 })
 
 Then('Copilot CLI の出力に、読み込んだプラグインのエージェントがすべて並ぶ', function (this: ScenarioWorld) {

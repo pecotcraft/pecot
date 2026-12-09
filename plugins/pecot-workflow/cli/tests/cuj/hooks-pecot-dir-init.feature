@@ -2,7 +2,6 @@ Feature: pecot-workflow
 
   Scenario: .pecot の無いリポでスキルを使うと、フックが .pecot/.gitignore を作り、git status を変えない
     Given 利用者がクラウドのスレッドで pecot-workflow を読み込んでいる
-    And 流す先に手元のディレクトリを使う
     And フックの確かめの流す先に、.pecot の無い git のリポを使う
     When 利用者が次の依頼を送る
       """

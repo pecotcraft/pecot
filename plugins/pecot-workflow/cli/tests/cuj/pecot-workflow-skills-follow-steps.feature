@@ -2,14 +2,14 @@ Feature: pecot-workflow
 
   Scenario: w-active・w-quick・w-ready・w-pr を順に頼むと、どのスキルも Step の順にサーバのツールを呼ぶ
     Given 利用者がクラウドのスレッドで pecot-workflow を読み込んでいる
-    And 流す先に検証用のリポとボードを使う
-    When 利用者が次の依頼と答えを順に送る
+    And 本番の作業の前提として、pecotcraft/pecot のボードの Ready の列に Issue があり、Backlog の列に Epic がある
+    When 利用者が本番の作業で次の発言を順に送った
       """
-      /pecot-w:w-active 題に {{prefix}} を含む Ready の Issue に着手してください
+      /pecot-w:w-active #<Ready の Issue の番号>
       ---
-      /pecot-w:w-quick {{prefix}} README の誤字を直す
+      /pecot-w:w-quick <小さな修正の内容>
       ---
-      /pecot-w:w-ready {{prefix}} README に使い方の節を足すサブタスクを作ってください
+      /pecot-w:w-ready #<Epic の番号> の下に、<サブタスクの内容>のサブタスクを作って
       ---
       /pecot-w:w-pr
       """

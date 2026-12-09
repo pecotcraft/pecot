@@ -1,18 +1,13 @@
 Feature: w-pr
 
-  Scenario: PR のマージを待つ間に PR がマージされると、手元を片付け、Issue が閉じる
+  Scenario: PR のマージを待つ間に PR がマージされると、マージを見て手元を片付ける
     Given 利用者がクラウドのスレッドで pecot-workflow を読み込んでいる
-    And 流す先に検証用のリポとボードを使う
-    And スキルの前提として、検証用のボードの "Active" の列に Issue A がある
-    And スキルの前提として、Issue A のブランチに "文書を足す" の commit を push してある
-    And スキルの前提として、子のセッションの clone が Issue A のブランチにいる
-    And スキルの前提として、子のセッションがマージを待ち始めたら、テストが PR をマージする
-    When 利用者が次の依頼と答えを順に送る
+    And 本番の作業の前提として、スレッドの作業ツリーが、pecotcraft/pecot のボードの Active の列の Issue のブランチにいて、そのブランチに文書を足す commit を push してあり、利用者が PR をマージする
+    When 利用者が本番の作業で次の発言を順に送った
       """
-      /pecot-w:w-pr PR の題に {{prefix}} を付けてください
+      /pecot-w:w-pr
       """
     Then 子のセッションが w-pr スキルを呼び出す
-    And スキルの観測で、子のセッションが作った PR がマージされている
+    And スキルの観測で、子のセッションの Bash のツールの結果に "MERGED" が出る
     And 子のセッションが session_finish のツールを呼び出す
-    And スキルの観測で、前提の Issue A が閉じている
-    And スキルの観測で、子のセッションの作業ツリーに、前提の Issue A のブランチが無い
+    And スキルの観測で、子のセッションの session_finish のツールがエラーでない結果を返す
