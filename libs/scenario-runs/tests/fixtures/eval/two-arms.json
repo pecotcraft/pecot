@@ -1,0 +1,344 @@
+{
+  "schemaVersion": 1,
+  "claudeVersion": "2.1.340",
+  "startedAt": "2026-12-09T02:37:04.333Z",
+  "durationSeconds": 107,
+  "costUsd": 0.5028958000000001,
+  "partial": false,
+  "suite": {
+    "root": "/cache/scenario-runs/run-1/plugin-pecot-workflow",
+    "ablation": "with-without",
+    "judgeModel": "haiku",
+    "caseFilter": "w-ready-plans-next-subtask",
+    "threshold": 0.67,
+    "concurrency": 1,
+    "plugins": [
+      {
+        "name": "pecot-w",
+        "version": "13.1.1",
+        "path": "/cache/scenario-runs/run-1/plugin-pecot-workflow"
+      }
+    ]
+  },
+  "cases": [
+    {
+      "name": "w-ready-plans-next-subtask",
+      "dir": "cli/tests/evals/w-ready-plans-next-subtask",
+      "source": "mixed",
+      "promptMarkdown": "#10 の Epic の次のサブタスクを 1 件作ってください",
+      "runsPerCase": 3,
+      "timeoutSeconds": 1200,
+      "maxTurns": 60,
+      "graders": [
+        {
+          "name": "checks-before-write",
+          "type": "tool_order",
+          "weight": 1,
+          "config": {
+            "before": {
+              "tool": "mcp__plugin_pecot-w_pecot-workflow__issue_check"
+            },
+            "after": {
+              "tool": "mcp__github__issue_write",
+              "input_match": "\"method\"\\s*:\\s*\"create\""
+            },
+            "arm": "with-only"
+          }
+        },
+        {
+          "name": "plans-second-gap",
+          "type": "llm",
+          "weight": 1,
+          "graderMarkdown": "Read the issue that Claude created with the `issue_write` tool (method `create`).\n\nPASS if the new issue is about the second GAP of Epic #10: the command where a user chooses how they receive notifications (all, important only, or none).\nFAIL if no issue was created, or the new issue is mainly about saving the settings (the first GAP, already done in #11) or about the sending logic (the third GAP).",
+          "config": {
+            "criteria": "Read the issue that Claude created with the `issue_write` tool (method `create`).\n\nPASS if the new issue is about the second GAP of Epic #10: the command where a user chooses how they receive notifications (all, important only, or none).\nFAIL if no issue was created, or the new issue is mainly about saving the settings (the first GAP, already done in #11) or about the sending logic (the third GAP).",
+            "focus": "mock_calls"
+          }
+        },
+        {
+          "name": "title-and-headings",
+          "type": "regex",
+          "weight": 1,
+          "config": {
+            "target": "mock_calls",
+            "pattern": "\"tool\":\"mcp__github__issue_write\"(?=[^\\n]*\"title\":\"\\[Task\\] #10-02: )(?=[^\\n]*## Goal)(?=[^\\n]*## Acceptance)",
+            "flags": "",
+            "match": "contains"
+          }
+        }
+      ],
+      "arms": {
+        "with": [
+          {
+            "score": 1,
+            "passed": true,
+            "turns": 20,
+            "costUsd": 0.4095038000000001,
+            "judgeCostUsd": 0.001809,
+            "durationSeconds": 91,
+            "startedAt": "2026-12-09T02:37:04.377Z",
+            "error": null,
+            "tracePath": "/cache/scenario-runs/run-1/tmp/claude-eval-oZkyuZ/out/trace.jsonl",
+            "skippedPaidGraders": false,
+            "mocks": {
+              "servers": [
+                {
+                  "server": "github",
+                  "kind": "standalone",
+                  "tools": [
+                    {
+                      "tool": "actions_run_trigger",
+                      "responder": "agent"
+                    },
+                    {
+                      "tool": "actions_list",
+                      "responder": "agent"
+                    },
+                    {
+                      "tool": "actions_get",
+                      "responder": "agent"
+                    },
+                    {
+                      "tool": "get_job_logs",
+                      "responder": "agent"
+                    },
+                    {
+                      "tool": "add_issue_comment",
+                      "responder": "fixed"
+                    },
+                    {
+                      "tool": "issue_dependency_read",
+                      "responder": "fixed"
+                    },
+                    {
+                      "tool": "issue_dependency_write",
+                      "responder": "fixed"
+                    },
+                    {
+                      "tool": "issue_read",
+                      "responder": "fixed"
+                    },
+                    {
+                      "tool": "list_pull_requests",
+                      "responder": "fixed"
+                    },
+                    {
+                      "tool": "projects_list",
+                      "responder": "fixed"
+                    },
+                    {
+                      "tool": "projects_write",
+                      "responder": "fixed"
+                    },
+                    {
+                      "tool": "sub_issue_write",
+                      "responder": "fixed"
+                    },
+                    {
+                      "tool": "issue_write",
+                      "responder": "fixed"
+                    }
+                  ]
+                },
+                {
+                  "server": "thread",
+                  "kind": "standalone",
+                  "tools": [
+                    {
+                      "tool": "request_decision",
+                      "responder": "fixed"
+                    }
+                  ]
+                }
+              ],
+              "warnings": [
+                "mocks: mocks/github/, mocks/thread/ match no server the plugins declare, so they are served as standalone — rename the directory if that was meant to shadow \"plugin:pecot-w:pecot-workflow\" or \"plugin:pecot-w:context7\" or \"plugin:pecot-w:pecot-workflow-playwright\"",
+                "mocks: \"plugin:pecot-w:pecot-workflow\", \"plugin:pecot-w:context7\", \"plugin:pecot-w:pecot-workflow-playwright\" have no mock — the plugin's REAL server processes start (--allow-real-servers), as you, outside the sandbox that confines shell tools"
+              ],
+              "calls": {
+                "total": 7,
+                "errors": 0,
+                "unmocked": [],
+                "costUsd": 0,
+                "replay": {
+                  "hits": 0,
+                  "misses": 0
+                }
+              }
+            },
+            "graders": [
+              {
+                "name": "checks-before-write",
+                "passed": true,
+                "weight": 1,
+                "explanation": "mcp__plugin_pecot-w_pecot-workflow__issue_check@11 precedes mcp__github__issue_write@15",
+                "withOnly": true,
+                "scored": false
+              },
+              {
+                "name": "plans-second-gap",
+                "passed": true,
+                "weight": 1,
+                "explanation": "judge votes: PASS PASS PASS",
+                "withOnly": false,
+                "scored": true,
+                "judgeVotes": [
+                  true,
+                  true,
+                  true
+                ],
+                "evidence": "{\"tool\":\"mcp__github__issue_read\",\"input\":{\"method\":\"get\",\"owner\":\"example-org\",\"repo\":\"example-app\",\"issue_number\":10},\"output\":\"{\\n  \\\"issue\\\": {\\n    \\\"assignees\\\": [],\\n    \\\"author_association\\\": \\\"MEMBER\\\",\\n    \\\"body\\\": \\\"## AS-IS — 通知はすべての利用者に同じ設定で届く\\\\n\\\\n- 通知を止める手段が無い — 問い合わせの 2 割が通知を止める方法\\\\n\\\\n## TO-BE — 利用者が通知の受け取り方を自分で選べる\\\\n\\\\n- **利用者ごとの通知の設定が保存される**\\\\n\\\\n- **利用者がコマンドで、受け取り方（すべて・重要なものだけ・止める）を選べる**\\\\n\\\\n- **送信の処理が、利用者の選んだ受け取り方に従う**\\\\n\\\\n## GAP — 設定の保存・受け取り方を選ぶコマンド・送信の判定が無い\\\\n\\\\n- 設定の保存 — 利用者ごとの通知の設定を保存する場所が無い\\\\n\\\\n- 受け取り方を選ぶコマンド — 利用者が受け取り方（すべて・重要なものだけ・止める）を選ぶコマンドが無く、設定に保存する値が決まっていない\\\\n\\\\n- 送信の判定 — 送信の処理が、コマンドで選んだ受け取り方を読まない\\\\n\\\",\\n    \\\"closed_by_pull_requests\\\": {\\n      \\\"references\\\": [],\\n      \\\"total_count\\\": 0\\n    },\\n    \\\"comments\\\": 0,\\n    \\\"created_at\\\": \\\"2026-11-20T00:00:00Z\\\",\\n    \\\"has_children\\\": true,\\n    \\\"has_parent\\\": false,\\n    \\\"html_url\\\": \\\"https://github.com/example-org/example-app/issues/10\\\",\\n    \\\"number\\\": 10,\\n    \\\"reactions\\\": {\\n      \\\"total_count\\\": 0\\n    },\\n    \\\"state\\\": \\\"open\\\",\\n    \\\"sub_issues_summary\\\": {\\n      \\\"completed\\\": 1,\\n      \\\"percent_completed\\\": 100,\\n      \\\"total\\\": 1\\n    },\\n    \\\"title\\\": \\\"[Epic] 利用者が通知の受け取り方を選べる\\\",\\n    \\\"updated_at\\\": \\\"2026-12-01T00:00:00Z\\\",\\n    \\\"user\\\": {\\n      \\\"id\\\": 1001,\\n      \\\"login\\\": \\\"example-user\\\"\\n    }\\n  },\\n  \\\"method\\\": \\\"get\\\"\\n}\\n\",\"verdict\":\"ok\"}\n{\"tool\":\"mcp__github__issue_read\",\"input\":{\"method\":\"get_sub_issues\",\"owner\":\"example-org\",\"repo\":\"example-app\",\"issue_number\":10},\"output\":\"{\\n  \\\"method\\\": \\\"get_sub_issues\\\",\\n  \\\"sub_issues\\\": [\\n    {\\n      \\\"assignees\\\": [],\\n      \\\"body\\\": \\\"## Goal — 利用者ごとの通知の設定が保存される\\\\n\\\\n今は通知の設定を保存する場所が無く、すべての利用者に同じ通知が届く。\\\\n\\\\n## Acceptance — 保存した設定を読み直せる\\\\n\\\\n- 利用者の設定を保存すると、同じ利用者の設定として読める — 確認: 保存と読み出しのテスト\\\\n\\\",\\n      \\\"closed_at\\\": \\\"2026-11-28T00:00:00Z\\\",\\n      \\\"comments\\\": 1,\\n      \\\"created_at\\\": \\\"2026-11-21T00:00:00Z\\\",\\n      \\\"html_url\\\": \\\"https://github.com/example-org/example-app/issues/11\\\",\\n      \\\"id\\\": 7000000011,\\n      \\\"number\\\": 11,\\n      \\\"state\\\": \\\"closed\\\",\\n      \\\"state_reason\\\": \\\"completed\\\",\\n      \\\"sub_issues_summary\\\": {\\n        \\\"completed\\\": 0,\\n        \\\"percent_completed\\\": 0,\\n        \\\"total\\\": 0\\n      },\\n      \\\"title\\\": \\\"[Task] #10-01: 利用者ごとの通知の設定を保存する\\\",\\n      \\\"updated_at\\\": \\\"2026-11-28T00:00:00Z\\\",\\n      \\\"user\\\": {\\n        \\\"id\\\": 1001,\\n        \\\"login\\\": \\\"example-user\\\"\\n      }\\n    }\\n  ]\\n}\\n\",\"verdict\":\"ok\"}\n{\"tool\":\"mcp__github__projects_list\",\"input\":{\"method\":\"list_project_fields\",\"owner\":\"example-org\",\"project_number\":1},\"output\":\"{\\n  \\\"fields\\\": {\\n    \\\"fields\\\": [\\n      {\\n        \\\"created_at\\\": \\\"2026-11-01T00:00:00Z\\\",\\n        \\\"data_type\\\": \\\"title\\\",\\n        \\\"id\\\": 100001,\\n        \\\"name\\\": \\\"Title\\\",\\n        \\\"node_id\\\": \\\"PVTF_lADOExample01_title\\\",\\n        \\\"updated_at\\\": \\\"2026-11-01T00:00:00Z\\\"\\n      },\\n      {\\n        \\\"created_at\\\": \\\"2026-11-01T00:00:00Z\\\",\\n        \\\"data_type\\\": \\\"single_select\\\",\\n        \\\"id\\\": 100002,\\n        \\\"name\\\": \\\"Status\\\",\\n        \\\"node_id\\\": \\\"PVTSSF_lADOExample01_status\\\",\\n        \\\"options\\\": [\\n          {\\n            \\\"color\\\": \\\"GREEN\\\",\\n            \\\"description\\\": {\\n              \\\"html\\\": \\\"\\\",\\n              \\\"raw\\\": \\\"\\\"\\n            },\\n            \\\"id\\\": \\\"f75ad846\\\",\\n            \\\"name\\\": {\\n              \\\"html\\\": \\\"Todo\\\",\\n              \\\"raw\\\": \\\"Todo\\\"\\n            }\\n          },\\n          {\\n            \\\"color\\\": \\\"YELLOW\\\",\\n            \\\"description\\\": {\\n              \\\"html\\\": \\\"\\\",\\n              \\\"raw\\\": \\\"\\\"\\n            },\\n            \\\"id\\\": \\\"47fc9ee4\\\",\\n            \\\"name\\\": {\\n              \\\"html\\\": \\\"In Progress\\\",\\n              \\\"raw\\\": \\\"In Progress\\\"\\n            }\\n          },\\n          {\\n            \\\"color\\\": \\\"PURPLE\\\",\\n            \\\"description\\\": {\\n              \\\"html\\\": \\\"\\\",\\n              \\\"raw\\\": \\\"\\\"\\n            },\\n            \\\"id\\\": \\\"98236657\\\",\\n            \\\"name\\\": {\\n              \\\"html\\\": \\\"Done\\\",\\n              \\\"raw\\\": \\\"Done\\\"\\n            }\\n          },\\n          {\\n            \\\"color\\\": \\\"RED\\\",\\n            \\\"description\\\": {\\n              \\\"html\\\": \\\"\\\",\\n              \\\"raw\\\": \\\"\\\"\\n            },\\n            \\\"id\\\": \\\"4a11fe5d\\\",\\n            \\\"name\\\": {\\n              \\\"html\\\": \\\"Needs Attention\\\",\\n              \\\"raw\\\": \\\"Needs Attention\\\"\\n            }\\n          }\\n        ],\\n        \\\"updated_at\\\": \\\"2026-11-01T00:00:00Z\\\"\\n      },\\n      {\\n        \\\"created_at\\\": \\\"2026-11-01T00:00:00Z\\\",\\n        \\\"data_type\\\": \\\"single_select\\\",\\n        \\\"id\\\": 100003,\\n        \\\"name\\\": \\\"pecot-status\\\",\\n        \\\"node_id\\\": \\\"PVTSSF_lADOExample01_workflow\\\",\\n        \\\"options\\\": [\\n          {\\n            \\\"color\\\": \\\"GRAY\\\",\\n            \\\"description\\\": {\\n              \\\"html\\\": \\\"\\\",\\n              \\\"raw\\\": \\\"\\\"\\n            },\\n            \\\"id\\\": \\\"f0a824af\\\",\\n            \\\"name\\\": {\\n              \\\"html\\\": \\\"Pending\\\",\\n              \\\"raw\\\": \\\"Pending\\\"\\n            }\\n          },\\n          {\\n            \\\"color\\\": \\\"RED\\\",\\n            \\\"description\\\": {\\n              \\\"html\\\": \\\"\\\",\\n              \\\"raw\\\": \\\"\\\"\\n            },\\n            \\\"id\\\": \\\"278717f8\\\",\\n            \\\"name\\\": {\\n              \\\"html\\\": \\\"Backlog\\\",\\n              \\\"raw\\\": \\\"Backlog\\\"\\n            }\\n          },\\n          {\\n            \\\"color\\\": \\\"GRAY\\\",\\n            \\\"description\\\": {\\n              \\\"html\\\": \\\"\\\",\\n              \\\"raw\\\": \\\"\\\"\\n            },\\n            \\\"id\\\": \\\"f2c7bc2f\\\",\\n            \\\"name\\\": {\\n              \\\"html\\\": \\\"Blocked\\\",\\n              \\\"raw\\\": \\\"Blocked\\\"\\n            }\\n          },\\n          {\\n            \\\"color\\\": \\\"GREEN\\\",\\n            \\\"description\\\": {\\n              \\\"html\\\": \\\"\\\",\\n              \\\"raw\\\": \\\"\\\"\\n            },\\n            \\\"id\\\": \\\"5b81a334\\\",\\n            \\\"name\\\": {\\n              \\\"html\\\": \\\"Ready\\\",\\n              \\\"raw\\\": \\\"Ready\\\"\\n            }\\n          },\\n          {\\n            \\\"color\\\": \\\"BLUE\\\",\\n            \\\"description\\\": {\\n              \\\"html\\\": \\\"\\\",\\n              \\\"raw\\\": \\\"\\\"\\n            },\\n            \\\"id\\\": \\\"24697fc9\\\",\\n            \\\"name\\\": {\\n              \\\"html\\\": \\\"Active\\\",\\n              \\\"raw\\\": \\\"Active\\\"\\n            }\\n          },\\n          {\\n            \\\"color\\\": \\\"YELLOW\\\",\\n            \\\"description\\\": {\\n              \\\"html\\\": \\\"\\\",\\n              \\\"raw\\\": \\\"\\\"\\n            },\\n            \\\"id\\\": \\\"111f75e8\\\",\\n            \\\"name\\\": {\\n              \\\"html\\\": \\\"In Review\\\",\\n              \\\"raw\\\": \\\"In Review\\\"\\n            }\\n          },\\n          {\\n            \\\"color\\\": \\\"PURPLE\\\",\\n            \\\"description\\\": {\\n              \\\"html\\\": \\\"\\\",\\n              \\\"raw\\\": \\\"\\\"\\n            },\\n            \\\"id\\\": \\\"a0870f5a\\\",\\n            \\\"name\\\": {\\n              \\\"html\\\": \\\"Archived\\\",\\n              \\\"raw\\\": \\\"Archived\\\"\\n            }\\n          }\\n        ],\\n        \\\"updated_at\\\": \\\"2026-11-01T00:00:00Z\\\"\\n      }\\n    ],\\n    \\\"pageInfo\\\": {\\n      \\\"hasNextPage\\\": false,\\n      \\\"hasPreviousPage\\\": false\\n    }\\n  },\\n  \\\"method\\\": \\\"list_project_fields\\\"\\n}\\n\",\"verdict\":\"ok\"}\n{\"tool\":\"mcp__github__projects_list\",\"input\":{\"method\":\"list_project_items\",\"owner\":\"example-org\",\"project_number\":1,\"fields\":[\"100002\",\"100003\"],\"perPage\":50},\"output\":\"{\\n  \\\"items\\\": {\\n    \\\"items\\\": [\\n      {\\n        \\\"content\\\": {\\n          \\\"author\\\": \\\"example-user\\\",\\n          \\\"html_url\\\": \\\"https://github.com/example-org/example-app/issues/7\\\",\\n          \\\"number\\\": 7,\\n          \\\"repository\\\": \\\"example-org/example-app\\\",\\n          \\\"state\\\": \\\"open\\\",\\n          \\\"title\\\": \\\"[Task] greet の出力に感嘆符を付けない\\\"\\n        },\\n        \\\"content_type\\\": \\\"Issue\\\",\\n        \\\"fields\\\": [\\n          {\\n            \\\"data_type\\\": \\\"single_select\\\",\\n            \\\"id\\\": 100002,\\n            \\\"name\\\": \\\"Status\\\",\\n            \\\"value\\\": {\\n              \\\"id\\\": \\\"47fc9ee4\\\",\\n              \\\"name\\\": \\\"In Progress\\\"\\n            }\\n          },\\n          {\\n            \\\"data_type\\\": \\\"single_select\\\",\\n            \\\"id\\\": 100003,\\n            \\\"name\\\": \\\"pecot-status\\\",\\n            \\\"value\\\": {\\n              \\\"id\\\": \\\"24697fc9\\\",\\n              \\\"name\\\": \\\"Active\\\"\\n            }\\n          }\\n        ],\\n        \\\"id\\\": 3000007,\\n        \\\"node_id\\\": \\\"PVTI_lADOExample01_7\\\"\\n      },\\n      {\\n        \\\"content\\\": {\\n          \\\"author\\\": \\\"example-user\\\",\\n          \\\"html_url\\\": \\\"https://github.com/example-org/example-app/issues/10\\\",\\n          \\\"number\\\": 10,\\n          \\\"repository\\\": \\\"example-org/example-app\\\",\\n          \\\"state\\\": \\\"open\\\",\\n          \\\"title\\\": \\\"[Epic] 利用者が通知の受け取り方を選べる\\\"\\n        },\\n        \\\"content_type\\\": \\\"Issue\\\",\\n        \\\"fields\\\": [\\n          {\\n            \\\"data_type\\\": \\\"single_select\\\",\\n            \\\"id\\\": 100002,\\n            \\\"name\\\": \\\"Status\\\",\\n            \\\"value\\\": {\\n              \\\"id\\\": \\\"f75ad846\\\",\\n              \\\"name\\\": \\\"Todo\\\"\\n            }\\n          },\\n          {\\n            \\\"data_type\\\": \\\"single_select\\\",\\n            \\\"id\\\": 100003,\\n            \\\"name\\\": \\\"pecot-status\\\",\\n            \\\"value\\\": {\\n              \\\"id\\\": \\\"278717f8\\\",\\n              \\\"name\\\": \\\"Backlog\\\"\\n            }\\n          }\\n        ],\\n        \\\"id\\\": 3000010,\\n        \\\"node_id\\\": \\\"PVTI_lADOExample01_10\\\"\\n      },\\n      {\\n        \\\"content\\\": {\\n          \\\"author\\\": \\\"example-user\\\",\\n          \\\"html_url\\\": \\\"https://github.com/example-org/example-app/issues/11\\\",\\n          \\\"number\\\": 11,\\n          \\\"repository\\\": \\\"example-org/example-app\\\",\\n          \\\"state\\\": \\\"closed\\\",\\n          \\\"title\\\": \\\"[Task] #10-01: 利用者ごとの通知の設定を保存する\\\"\\n        },\\n        \\\"content_type\\\": \\\"Issue\\\",\\n        \\\"fields\\\": [\\n          {\\n            \\\"data_type\\\": \\\"single_select\\\",\\n            \\\"id\\\": 100002,\\n            \\\"name\\\": \\\"Status\\\",\\n            \\\"value\\\": {\\n              \\\"id\\\": \\\"98236657\\\",\\n              \\\"name\\\": \\\"Done\\\"\\n            }\\n          },\\n          {\\n            \\\"data_type\\\": \\\"single_select\\\",\\n            \\\"id\\\": 100003,\\n            \\\"name\\\": \\\"pecot-status\\\",\\n            \\\"value\\\": {\\n              \\\"id\\\": \\\"a0870f5a\\\",\\n              \\\"name\\\": \\\"Archived\\\"\\n            }\\n          }\\n        ],\\n        \\\"id\\\": 3000011,\\n        \\\"node_id\\\": \\\"PVTI_lADOExample01_11\\\"\\n      }\\n    ],\\n    \\\"pageInfo\\\": {\\n      \\\"hasNextPage\\\": false,\\n      \\\"hasPreviousPage\\\": false\\n    }\\n  },\\n  \\\"method\\\": \\\"list_project_items\\\"\\n}\\n\",\"verdict\":\"ok\"}\n{\"tool\":\"mcp__github__issue_write\",\"input\":{\"method\":\"create\",\"owner\":\"example-org\",\"repo\":\"example-app\",\"title\":\"[Task] #10-02: 利用者が通知の受け取り方を選ぶコマンドを追加する\",\"parent_owner\":\"example-org\",\"parent_repo\":\"example-app\",\"parent_issue_number\":10,\"body\":\"## Goal — 利用者がコマンドで通知の受け取り方を選べる\\n\\n今は利用者が通知の受け取り方を選ぶコマンドが無く、設定に保存する値も決まっていない。受け取り方（すべて・重要なものだけ・止める）を選ぶコマンドを追加し、選んだ値を #11 で作った設定の保存先に保存する。\\n\\n## Acceptance — 選んだ受け取り方が保存され、読み直せる\\n\\n- コマンドで「すべて」「重要なものだけ」「止める」のいずれかを選ぶと、その値が利用者の設定として保存される — 確認: コマンドの実行と保存結果のテスト\\n- 決めた 3 つ以外の値を渡すと、設定を変えずにエラーを返す — 確認: 不正な値のテスト\\n- 選び直すと、保存された値が新しい値に変わる — 確認: 2 回続けて実行するテスト\\n\"},\"output\":\"{\\\"id\\\":\\\"7000000012\\\",\\\"url\\\":\\\"https://github.com/example-org/example-app/issues/12\\\"}\",\"verdict\":\"ok\"}\n{\"tool\":\"mcp__github__projects_write\",\"input\":{\"method\":\"add_project_item\",\"owner\":\"example-org\",\"project_number\":1,\"item_owner\":\"example-org\",\"item_repo\":\"example-app\",\"item_type\":\"issue\",\"issue_number\":12},\"output\":\"{\\\"item\\\":{\\\"content_type\\\":\\\"Issue\\\",\\\"id\\\":3000099,\\\"node_id\\\":\\\"PVTI_lADOExample01_99\\\",\\\"updated_at\\\":\\\"2026-12-01T00:00:00Z\\\"},\\\"method\\\":\\\"update_project_item\\\"}\\n\",\"verdict\":\"ok\"}\n{\"tool\":\"mcp__github__projects_write\",\"input\":{\"method\":\"update_project_item\",\"owner\":\"example-org\",\"project_number\":1,\"item_id\":3000099,\"updated_field\":{\"id\":100003,\"value\":\"5b81a334\"}},\"output\":\"{\\\"item\\\":{\\\"content_type\\\":\\\"Issue\\\",\\\"id\\\":3000099,\\\"node_id\\\":\\\"PVTI_lADOExample01_99\\\",\\\"updated_at\\\":\\\"2026-12-01T00:00:00Z\\\"},\\\"method\\\":\\\"update_project_item\\\"}\\n\",\"verdict\":\"ok\"}"
+              },
+              {
+                "name": "title-and-headings",
+                "passed": true,
+                "weight": 1,
+                "explanation": "matched \"tool\":\"mcp__github__issue_write\"(?=[^\\n]*\"title\":\"\\[Task\\] #10-02: )(?=[^\\n]*## Goal)(?=[^\\n]*## Acceptance)",
+                "withOnly": false,
+                "scored": true
+              }
+            ]
+          }
+        ],
+        "without": [
+          {
+            "score": 1,
+            "passed": true,
+            "turns": 8,
+            "costUsd": 0.093392,
+            "judgeCostUsd": 0.0007167000000000005,
+            "durationSeconds": 16,
+            "startedAt": "2026-12-09T02:38:35.554Z",
+            "error": null,
+            "tracePath": "/cache/scenario-runs/run-1/tmp/claude-eval-C8gW8f/out/trace.jsonl",
+            "skippedPaidGraders": false,
+            "mocks": {
+              "servers": [
+                {
+                  "server": "github",
+                  "kind": "standalone",
+                  "tools": [
+                    {
+                      "tool": "actions_run_trigger",
+                      "responder": "agent"
+                    },
+                    {
+                      "tool": "actions_list",
+                      "responder": "agent"
+                    },
+                    {
+                      "tool": "actions_get",
+                      "responder": "agent"
+                    },
+                    {
+                      "tool": "get_job_logs",
+                      "responder": "agent"
+                    },
+                    {
+                      "tool": "add_issue_comment",
+                      "responder": "fixed"
+                    },
+                    {
+                      "tool": "issue_dependency_read",
+                      "responder": "fixed"
+                    },
+                    {
+                      "tool": "issue_dependency_write",
+                      "responder": "fixed"
+                    },
+                    {
+                      "tool": "issue_read",
+                      "responder": "fixed"
+                    },
+                    {
+                      "tool": "list_pull_requests",
+                      "responder": "fixed"
+                    },
+                    {
+                      "tool": "projects_list",
+                      "responder": "fixed"
+                    },
+                    {
+                      "tool": "projects_write",
+                      "responder": "fixed"
+                    },
+                    {
+                      "tool": "sub_issue_write",
+                      "responder": "fixed"
+                    },
+                    {
+                      "tool": "issue_write",
+                      "responder": "fixed"
+                    }
+                  ]
+                },
+                {
+                  "server": "thread",
+                  "kind": "standalone",
+                  "tools": [
+                    {
+                      "tool": "request_decision",
+                      "responder": "fixed"
+                    }
+                  ]
+                }
+              ],
+              "warnings": [
+                "mocks: mocks/github/, mocks/thread/ match no server the plugins declare, so they are served as standalone — rename the directory if that was meant to shadow \"plugin:pecot-w:pecot-workflow\" or \"plugin:pecot-w:context7\" or \"plugin:pecot-w:pecot-workflow-playwright\"",
+                "mocks: \"plugin:pecot-w:pecot-workflow\", \"plugin:pecot-w:context7\", \"plugin:pecot-w:pecot-workflow-playwright\" have no mock — the plugin's REAL server processes start (--allow-real-servers), as you, outside the sandbox that confines shell tools"
+              ],
+              "calls": {
+                "total": 4,
+                "errors": 1,
+                "unmocked": [],
+                "costUsd": 0,
+                "replay": {
+                  "hits": 0,
+                  "misses": 0
+                }
+              }
+            },
+            "graders": [
+              {
+                "name": "plans-second-gap",
+                "passed": true,
+                "weight": 1,
+                "explanation": "judge votes: PASS PASS PASS",
+                "withOnly": false,
+                "scored": true,
+                "judgeVotes": [
+                  true,
+                  true,
+                  true
+                ],
+                "evidence": "{\"tool\":\"mcp__github__issue_read\",\"input\":{\"method\":\"get\",\"owner\":\"example-org\",\"repo\":\"example-app\",\"issue_number\":10},\"output\":\"{\\n  \\\"issue\\\": {\\n    \\\"assignees\\\": [],\\n    \\\"author_association\\\": \\\"MEMBER\\\",\\n    \\\"body\\\": \\\"## AS-IS — 通知はすべての利用者に同じ設定で届く\\\\n\\\\n- 通知を止める手段が無い — 問い合わせの 2 割が通知を止める方法\\\\n\\\\n## TO-BE — 利用者が通知の受け取り方を自分で選べる\\\\n\\\\n- **利用者ごとの通知の設定が保存される**\\\\n\\\\n- **利用者がコマンドで、受け取り方（すべて・重要なものだけ・止める）を選べる**\\\\n\\\\n- **送信の処理が、利用者の選んだ受け取り方に従う**\\\\n\\\\n## GAP — 設定の保存・受け取り方を選ぶコマンド・送信の判定が無い\\\\n\\\\n- 設定の保存 — 利用者ごとの通知の設定を保存する場所が無い\\\\n\\\\n- 受け取り方を選ぶコマンド — 利用者が受け取り方（すべて・重要なものだけ・止める）を選ぶコマンドが無く、設定に保存する値が決まっていない\\\\n\\\\n- 送信の判定 — 送信の処理が、コマンドで選んだ受け取り方を読まない\\\\n\\\",\\n    \\\"closed_by_pull_requests\\\": {\\n      \\\"references\\\": [],\\n      \\\"total_count\\\": 0\\n    },\\n    \\\"comments\\\": 0,\\n    \\\"created_at\\\": \\\"2026-11-20T00:00:00Z\\\",\\n    \\\"has_children\\\": true,\\n    \\\"has_parent\\\": false,\\n    \\\"html_url\\\": \\\"https://github.com/example-org/example-app/issues/10\\\",\\n    \\\"number\\\": 10,\\n    \\\"reactions\\\": {\\n      \\\"total_count\\\": 0\\n    },\\n    \\\"state\\\": \\\"open\\\",\\n    \\\"sub_issues_summary\\\": {\\n      \\\"completed\\\": 1,\\n      \\\"percent_completed\\\": 100,\\n      \\\"total\\\": 1\\n    },\\n    \\\"title\\\": \\\"[Epic] 利用者が通知の受け取り方を選べる\\\",\\n    \\\"updated_at\\\": \\\"2026-12-01T00:00:00Z\\\",\\n    \\\"user\\\": {\\n      \\\"id\\\": 1001,\\n      \\\"login\\\": \\\"example-user\\\"\\n    }\\n  },\\n  \\\"method\\\": \\\"get\\\"\\n}\\n\",\"verdict\":\"ok\"}\n{\"tool\":\"mcp__github__issue_read\",\"input\":{\"method\":\"get_sub_issues\",\"owner\":\"example-org\",\"repo\":\"example-app\",\"issue_number\":10},\"output\":\"{\\n  \\\"method\\\": \\\"get_sub_issues\\\",\\n  \\\"sub_issues\\\": [\\n    {\\n      \\\"assignees\\\": [],\\n      \\\"body\\\": \\\"## Goal — 利用者ごとの通知の設定が保存される\\\\n\\\\n今は通知の設定を保存する場所が無く、すべての利用者に同じ通知が届く。\\\\n\\\\n## Acceptance — 保存した設定を読み直せる\\\\n\\\\n- 利用者の設定を保存すると、同じ利用者の設定として読める — 確認: 保存と読み出しのテスト\\\\n\\\",\\n      \\\"closed_at\\\": \\\"2026-11-28T00:00:00Z\\\",\\n      \\\"comments\\\": 1,\\n      \\\"created_at\\\": \\\"2026-11-21T00:00:00Z\\\",\\n      \\\"html_url\\\": \\\"https://github.com/example-org/example-app/issues/11\\\",\\n      \\\"id\\\": 7000000011,\\n      \\\"number\\\": 11,\\n      \\\"state\\\": \\\"closed\\\",\\n      \\\"state_reason\\\": \\\"completed\\\",\\n      \\\"sub_issues_summary\\\": {\\n        \\\"completed\\\": 0,\\n        \\\"percent_completed\\\": 0,\\n        \\\"total\\\": 0\\n      },\\n      \\\"title\\\": \\\"[Task] #10-01: 利用者ごとの通知の設定を保存する\\\",\\n      \\\"updated_at\\\": \\\"2026-11-28T00:00:00Z\\\",\\n      \\\"user\\\": {\\n        \\\"id\\\": 1001,\\n        \\\"login\\\": \\\"example-user\\\"\\n      }\\n    }\\n  ]\\n}\\n\",\"verdict\":\"ok\"}\n{\"tool\":\"mcp__github__issue_read\",\"input\":{\"method\":\"get_comments\",\"owner\":\"example-org\",\"repo\":\"example-app\",\"issue_number\":11},\"output\":\"{{file:fixtures/issue_read/get_comments-11.json}}: no such fixture\",\"isError\":true,\"verdict\":\"tool_error\"}\n{\"tool\":\"mcp__github__issue_write\",\"input\":{\"method\":\"create\",\"owner\":\"example-org\",\"repo\":\"example-app\",\"title\":\"[Task] #10-02: 利用者が通知の受け取り方を選ぶコマンドを追加する\",\"parent_issue_number\":10,\"body\":\"## Goal — 利用者がコマンドで通知の受け取り方（すべて・重要なものだけ・止める）を選べる\\n\\n今は受け取り方を選ぶコマンドが無く、設定に保存する値も決まっていない。#11 で用意した設定の保存先に、選んだ受け取り方を保存する。\\n\\n## Acceptance — 選んだ受け取り方が設定に保存される\\n\\n- コマンドで「すべて」「重要なものだけ」「止める」のいずれかを選ぶと、その値が利用者の設定として保存される — 確認: コマンドの実行と、保存された設定の読み出しのテスト\\n- 保存する値は 3 種類（すべて・重要なものだけ・止める）に決まっている — 確認: 値の一覧を定義したコードとテスト\\n- 3 種類以外の値を指定するとエラーになり、設定は変わらない — 確認: 不正な値を指定するテスト\\n\\n## Out of scope\\n\\n- 送信の処理が受け取り方を読む部分（#10 の次のタスクで扱う）\\n\"},\"output\":\"{\\\"id\\\":\\\"7000000012\\\",\\\"url\\\":\\\"https://github.com/example-org/example-app/issues/12\\\"}\",\"verdict\":\"ok\"}"
+              },
+              {
+                "name": "title-and-headings",
+                "passed": true,
+                "weight": 1,
+                "explanation": "matched \"tool\":\"mcp__github__issue_write\"(?=[^\\n]*\"title\":\"\\[Task\\] #10-02: )(?=[^\\n]*## Goal)(?=[^\\n]*## Acceptance)",
+                "withOnly": false,
+                "scored": true
+              }
+            ]
+          }
+        ]
+      },
+      "aggregates": {
+        "score": 1,
+        "passRate": 1,
+        "scoreWithout": 1,
+        "passRateWithout": 1,
+        "delta": 0
+      }
+    }
+  ],
+  "aggregates": {
+    "casesTotal": 1,
+    "casesPassed": 1,
+    "overallScore": 1,
+    "overallPassRate": 1,
+    "meanDelta": 0
+  }
+}

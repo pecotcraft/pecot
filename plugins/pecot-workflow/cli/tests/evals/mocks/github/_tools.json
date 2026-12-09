@@ -1,0 +1,883 @@
+{
+  "tools": [
+    {
+      "name": "issue_read",
+      "description": "Get information about a specific issue in a GitHub repository.",
+      "inputSchema": {
+        "properties": {
+          "issue_number": {
+            "description": "The number of the issue",
+            "type": "number"
+          },
+          "method": {
+            "description": "The read operation to perform on a single issue.\nOptions are:\n1. get - Get issue details. Also returns best-effort hierarchy flags (`has_parent`, `has_children`); `parent` and `sub_issues_summary` are optional relationship summaries, and `closed_by_pull_requests` summarizes the pull requests configured to close the issue as `total_count` plus up to 5 `references`.\n2. get_comments - Get issue comments.\n3. get_sub_issues - Get sub-issues (children) of the issue.\n4. get_parent - Get the parent issue, if this issue is a sub-issue of another.\n5. get_labels - Get labels assigned to the issue.\n",
+            "enum": [
+              "get",
+              "get_comments",
+              "get_sub_issues",
+              "get_parent",
+              "get_labels"
+            ],
+            "type": "string"
+          },
+          "owner": {
+            "description": "The owner of the repository",
+            "type": "string"
+          },
+          "page": {
+            "description": "Page number for pagination (min 1)",
+            "minimum": 1,
+            "type": "number"
+          },
+          "perPage": {
+            "description": "Results per page for pagination (min 1, max 100)",
+            "maximum": 100,
+            "minimum": 1,
+            "type": "number"
+          },
+          "repo": {
+            "description": "The name of the repository",
+            "type": "string"
+          }
+        },
+        "required": [
+          "method",
+          "owner",
+          "repo",
+          "issue_number"
+        ],
+        "type": "object"
+      }
+    },
+    {
+      "name": "issue_write",
+      "description": "Create a new or update an existing issue in a GitHub repository.",
+      "inputSchema": {
+        "properties": {
+          "assignees": {
+            "description": "Usernames to assign to this issue",
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "body": {
+            "description": "Issue body content",
+            "type": "string"
+          },
+          "duplicate_of": {
+            "description": "Issue number that this issue is a duplicate of. Required when state_reason is 'duplicate'.",
+            "type": "number"
+          },
+          "issue_fields": {
+            "description": "Issue field values to set or clear. Each item requires 'field_name' and exactly one of 'value', 'field_option_name', or 'delete: true'.",
+            "items": {
+              "additionalProperties": false,
+              "properties": {
+                "delete": {
+                  "description": "Set to true to clear this field's current value on the issue. When false or omitted, this property is ignored. Cannot be true when 'value' or 'field_option_name' is provided.",
+                  "type": "boolean"
+                },
+                "field_name": {
+                  "description": "Issue field name (case-insensitive). Must match a field returned by list_issue_fields for this repository or its organization.",
+                  "type": "string"
+                },
+                "field_option_name": {
+                  "description": "Option name for single-select fields. Validated against the field's options before the API call. Cannot be combined with 'value' or 'delete: true'.",
+                  "type": "string"
+                },
+                "value": {
+                  "description": "Value to set. Use for text, number, and date fields (date as YYYY-MM-DD). For single-select fields, prefer 'field_option_name' so the option is validated before the API call. Cannot be combined with 'field_option_name' or 'delete: true'.",
+                  "type": [
+                    "string",
+                    "number",
+                    "boolean"
+                  ]
+                }
+              },
+              "required": [
+                "field_name"
+              ],
+              "type": "object"
+            },
+            "type": "array"
+          },
+          "issue_number": {
+            "description": "Issue number to update",
+            "type": "number"
+          },
+          "labels": {
+            "description": "Labels to apply to this issue",
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "method": {
+            "description": "Write operation to perform on a single issue.\nOptions are:\n- 'create' - creates a new issue.\n- 'update' - updates an existing issue.\n",
+            "enum": [
+              "create",
+              "update"
+            ],
+            "type": "string"
+          },
+          "milestone": {
+            "description": "Milestone number",
+            "type": "number"
+          },
+          "owner": {
+            "description": "Repository owner",
+            "type": "string"
+          },
+          "parent_issue_number": {
+            "description": "Issue number of the parent issue. Only used when method is 'create' and cannot be combined with issue_fields. The new issue is created and attached to this parent in the same operation.",
+            "minimum": 1,
+            "type": "number"
+          },
+          "parent_owner": {
+            "description": "Repository owner of the parent issue. Must be provided with parent_repo. Omit both to use owner and repo. Only used when method is 'create' and parent_issue_number is provided.",
+            "type": "string"
+          },
+          "parent_repo": {
+            "description": "Repository name of the parent issue. Must be provided with parent_owner. Omit both to use owner and repo. Only used when method is 'create' and parent_issue_number is provided.",
+            "type": "string"
+          },
+          "repo": {
+            "description": "Repository name",
+            "type": "string"
+          },
+          "state": {
+            "description": "New state",
+            "enum": [
+              "open",
+              "closed"
+            ],
+            "type": "string"
+          },
+          "state_reason": {
+            "description": "Reason for the state change. Ignored unless state is changed.",
+            "enum": [
+              "completed",
+              "not_planned",
+              "duplicate"
+            ],
+            "type": "string"
+          },
+          "title": {
+            "description": "Issue title",
+            "type": "string"
+          },
+          "type": {
+            "anyOf": [
+              {
+                "minLength": 1,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Type of this issue. For updates, pass null to remove the current type. Only use if issue types are enabled for this repository. Use list_issue_types to get valid type values for this repository or its owner organization. If the repository doesn't support issue types, omit this parameter."
+          }
+        },
+        "required": [
+          "method",
+          "owner",
+          "repo"
+        ],
+        "type": "object"
+      }
+    },
+    {
+      "name": "issue_dependency_read",
+      "description": "Read an issue's dependency relationships in a GitHub repository: the issues that block it (blocked_by) or the issues it blocks (blocking).",
+      "inputSchema": {
+        "properties": {
+          "issue_number": {
+            "description": "The number of the issue",
+            "type": "number"
+          },
+          "method": {
+            "description": "The read operation to perform on a single issue's dependencies.\nOptions are:\n1. get_blocked_by - List the issues that block this issue (this issue is blocked by them).\n2. get_blocking - List the issues that this issue blocks.\n",
+            "enum": [
+              "get_blocked_by",
+              "get_blocking"
+            ],
+            "type": "string"
+          },
+          "owner": {
+            "description": "The owner of the repository",
+            "type": "string"
+          },
+          "page": {
+            "description": "Page number for pagination (min 1)",
+            "minimum": 1,
+            "type": "number"
+          },
+          "perPage": {
+            "description": "Results per page for pagination (min 1, max 100)",
+            "maximum": 100,
+            "minimum": 1,
+            "type": "number"
+          },
+          "repo": {
+            "description": "The name of the repository",
+            "type": "string"
+          }
+        },
+        "required": [
+          "method",
+          "owner",
+          "repo",
+          "issue_number"
+        ],
+        "type": "object"
+      }
+    },
+    {
+      "name": "issue_dependency_write",
+      "description": "Add or remove an issue dependency relationship in a GitHub repository. Use type 'blocked_by' to record that the subject issue is blocked by a related issue, or type 'blocking' to record that the subject issue blocks a related issue. The related issue defaults to the same repository as the subject unless related_owner/related_repo are provided.",
+      "inputSchema": {
+        "properties": {
+          "issue_number": {
+            "description": "The number of the subject issue",
+            "type": "number"
+          },
+          "method": {
+            "description": "The action to perform.\nOptions are:\n- 'add' - create the dependency relationship.\n- 'remove' - delete the dependency relationship.",
+            "enum": [
+              "add",
+              "remove"
+            ],
+            "type": "string"
+          },
+          "owner": {
+            "description": "The owner of the subject issue's repository",
+            "type": "string"
+          },
+          "related_issue_number": {
+            "description": "The number of the related issue to link or unlink",
+            "type": "number"
+          },
+          "related_owner": {
+            "description": "The owner of the related issue's repository. Defaults to 'owner' when omitted.",
+            "type": "string"
+          },
+          "related_repo": {
+            "description": "The name of the related issue's repository. Defaults to 'repo' when omitted.",
+            "type": "string"
+          },
+          "repo": {
+            "description": "The name of the subject issue's repository",
+            "type": "string"
+          },
+          "type": {
+            "description": "The relationship direction relative to the subject issue.\nOptions are:\n- 'blocked_by' - the subject issue is blocked by the related issue.\n- 'blocking' - the subject issue blocks the related issue.",
+            "enum": [
+              "blocked_by",
+              "blocking"
+            ],
+            "type": "string"
+          }
+        },
+        "required": [
+          "method",
+          "type",
+          "owner",
+          "repo",
+          "issue_number",
+          "related_issue_number"
+        ],
+        "type": "object"
+      }
+    },
+    {
+      "name": "sub_issue_write",
+      "description": "Add a sub-issue to a parent issue in a GitHub repository.",
+      "inputSchema": {
+        "properties": {
+          "after_id": {
+            "description": "The ID of the sub-issue to be prioritized after (either after_id OR before_id should be specified)",
+            "type": "number"
+          },
+          "before_id": {
+            "description": "The ID of the sub-issue to be prioritized before (either after_id OR before_id should be specified)",
+            "type": "number"
+          },
+          "issue_number": {
+            "description": "The number of the parent issue",
+            "type": "number"
+          },
+          "method": {
+            "description": "The action to perform on a single sub-issue\nOptions are:\n- 'add' - add a sub-issue to a parent issue in a GitHub repository.\n- 'remove' - remove a sub-issue from a parent issue in a GitHub repository.\n- 'reprioritize' - change the order of sub-issues within a parent issue in a GitHub repository. Use either 'after_id' or 'before_id' to specify the new position.\nWrites issue hierarchy. To move a sub-issue to a new parent, use `add` with `replace_parent=true`; there is no writable parent field.\n",
+            "type": "string"
+          },
+          "owner": {
+            "description": "Repository owner",
+            "type": "string"
+          },
+          "replace_parent": {
+            "description": "When true, replaces the sub-issue's current parent issue. Use with 'add' method only.",
+            "type": "boolean"
+          },
+          "repo": {
+            "description": "Repository name",
+            "type": "string"
+          },
+          "sub_issue_id": {
+            "description": "The ID of the sub-issue to add. ID is not the same as issue number",
+            "type": "number"
+          }
+        },
+        "required": [
+          "method",
+          "owner",
+          "repo",
+          "issue_number",
+          "sub_issue_id"
+        ],
+        "type": "object"
+      }
+    },
+    {
+      "name": "projects_list",
+      "description": "Tools for listing GitHub Projects resources.\nUse this tool to list projects for a user or organization, or list project fields, items, views, and status updates for a specific project.\n",
+      "inputSchema": {
+        "properties": {
+          "after": {
+            "description": "Forward pagination cursor from previous pageInfo.nextCursor.",
+            "type": "string"
+          },
+          "before": {
+            "description": "Backward pagination cursor from previous pageInfo.prevCursor (rare).",
+            "type": "string"
+          },
+          "field_names": {
+            "description": "Field names to include when listing project items (e.g. [\"Status\", \"Priority\"]). Resolved server-side to field IDs — pass this instead of 'fields' when you only know the human-readable names. Names that fail to resolve return a structured error. Mutually exclusive with 'fields' — provide one, not both. Only used for 'list_project_items' method.",
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "fields": {
+            "description": "Field IDs to include when listing project items (e.g. [\"102589\", \"985201\"]). CRITICAL: Always provide to get field values. Without this (and without 'field_names'), only titles returned. Mutually exclusive with 'field_names' — provide one, not both. Only used for 'list_project_items' method.",
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "method": {
+            "description": "The action to perform",
+            "enum": [
+              "list_projects",
+              "list_project_fields",
+              "list_project_items",
+              "list_project_status_updates",
+              "list_project_views"
+            ],
+            "type": "string"
+          },
+          "owner": {
+            "description": "The owner (user or organization login). The name is not case sensitive.",
+            "type": "string"
+          },
+          "owner_type": {
+            "description": "Owner type (user or org). If not provided, will automatically try both.",
+            "enum": [
+              "user",
+              "org"
+            ],
+            "type": "string"
+          },
+          "perPage": {
+            "description": "Results per page (max 50)",
+            "type": "number"
+          },
+          "project_number": {
+            "description": "The project's number. Required for 'list_project_fields', 'list_project_items', 'list_project_views', and 'list_project_status_updates' methods.",
+            "type": "number"
+          },
+          "query": {
+            "description": "Filter/query string. For list_projects: filter by title text and state (e.g. \"roadmap is:open\"). For list_project_items: advanced filtering using GitHub's project filtering syntax.",
+            "type": "string"
+          }
+        },
+        "required": [
+          "method",
+          "owner"
+        ],
+        "type": "object"
+      }
+    },
+    {
+      "name": "projects_write",
+      "description": "Create and manage GitHub Projects: create projects, add/update/delete items, bulk-update many items at once, manage views, create status updates, and add iteration fields.",
+      "inputSchema": {
+        "properties": {
+          "issue_number": {
+            "description": "The issue number. Required for 'add_project_item' when item_type is 'issue'. Also accepted by 'update_project_item' to resolve the item by issue number (combine with item_owner and item_repo).",
+            "type": "number"
+          },
+          "item_id": {
+            "description": "The project item ID. Required for 'delete_project_item'. For 'update_project_item', provide either item_id, or (item_owner + item_repo + issue_number) to resolve the item by issue.",
+            "type": "number"
+          },
+          "item_owner": {
+            "description": "The owner (user or organization) of the repository containing the issue or pull request. Required for 'add_project_item' method. Also accepted by 'update_project_item' when resolving the item by issue number.",
+            "type": "string"
+          },
+          "item_repo": {
+            "description": "The name of the repository containing the issue or pull request. Required for 'add_project_item' method. Also accepted by 'update_project_item' when resolving the item by issue number.",
+            "type": "string"
+          },
+          "item_type": {
+            "description": "The item's type, either issue or pull_request. Required for 'add_project_item' method.",
+            "enum": [
+              "issue",
+              "pull_request"
+            ],
+            "type": "string"
+          },
+          "method": {
+            "description": "The method to execute",
+            "enum": [
+              "add_project_item",
+              "update_project_item",
+              "update_project_items",
+              "delete_project_item",
+              "create_project_status_update",
+              "create_project_view",
+              "update_project_view",
+              "delete_project_view",
+              "create_project",
+              "create_iteration_field"
+            ],
+            "type": "string"
+          },
+          "owner": {
+            "description": "The project owner (user or organization login). The name is not case sensitive.",
+            "type": "string"
+          },
+          "owner_type": {
+            "description": "Owner type (user or org). Required for 'create_project' method. If not provided for other methods, will be automatically detected.",
+            "enum": [
+              "user",
+              "org"
+            ],
+            "type": "string"
+          },
+          "project_number": {
+            "description": "The project's number. Required for all methods except 'create_project'.",
+            "type": "number"
+          },
+          "pull_request_number": {
+            "description": "The pull request number (use when item_type is 'pull_request' for 'add_project_item' method). Provide either issue_number or pull_request_number.",
+            "type": "number"
+          },
+          "updated_field": {
+            "description": "The field/value to apply, using {\"id\": 123, \"value\": ...} or {\"name\": \"Status\", \"value\": ...}; null clears the field. Required for 'update_project_item' and 'update_project_items', where one top-level field/value applies to every item in a batch. For 'update_project_item' SINGLE_SELECT fields, the name form accepts option names; the ID form expects an option ID.",
+            "type": "object"
+          }
+        },
+        "required": [
+          "method",
+          "owner"
+        ],
+        "type": "object"
+      }
+    },
+    {
+      "name": "list_pull_requests",
+      "description": "List pull requests in a GitHub repository. If the user specifies an author, then DO NOT use this tool and use the search_pull_requests tool instead.",
+      "inputSchema": {
+        "properties": {
+          "base": {
+            "description": "Filter by base branch",
+            "type": "string"
+          },
+          "direction": {
+            "description": "Sort direction",
+            "enum": [
+              "asc",
+              "desc"
+            ],
+            "type": "string"
+          },
+          "head": {
+            "description": "Filter by head user/org and branch",
+            "type": "string"
+          },
+          "owner": {
+            "description": "Repository owner",
+            "type": "string"
+          },
+          "page": {
+            "description": "Page number for pagination (min 1)",
+            "minimum": 1,
+            "type": "number"
+          },
+          "perPage": {
+            "description": "Results per page for pagination (min 1, max 100)",
+            "maximum": 100,
+            "minimum": 1,
+            "type": "number"
+          },
+          "repo": {
+            "description": "Repository name",
+            "type": "string"
+          },
+          "sort": {
+            "description": "Sort by",
+            "enum": [
+              "created",
+              "updated",
+              "popularity",
+              "long-running"
+            ],
+            "type": "string"
+          },
+          "state": {
+            "description": "Filter by state",
+            "enum": [
+              "open",
+              "closed",
+              "all"
+            ],
+            "type": "string"
+          }
+        },
+        "required": [
+          "owner",
+          "repo"
+        ],
+        "type": "object"
+      }
+    },
+    {
+      "name": "create_pull_request",
+      "description": "Create a new pull request in a GitHub repository.",
+      "inputSchema": {
+        "properties": {
+          "base": {
+            "description": "Branch to merge into",
+            "type": "string"
+          },
+          "body": {
+            "description": "PR description",
+            "type": "string"
+          },
+          "draft": {
+            "description": "Create as draft PR",
+            "type": "boolean"
+          },
+          "head": {
+            "description": "Branch containing changes",
+            "type": "string"
+          },
+          "maintainer_can_modify": {
+            "description": "Allow maintainer edits",
+            "type": "boolean"
+          },
+          "owner": {
+            "description": "Repository owner",
+            "type": "string"
+          },
+          "repo": {
+            "description": "Repository name",
+            "type": "string"
+          },
+          "reviewers": {
+            "description": "GitHub usernames or ORG/team-slug team reviewers to request reviews from",
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "title": {
+            "description": "PR title",
+            "type": "string"
+          }
+        },
+        "required": [
+          "owner",
+          "repo",
+          "title",
+          "head",
+          "base"
+        ],
+        "type": "object"
+      }
+    },
+    {
+      "name": "add_issue_comment",
+      "description": "Add a comment and/or reaction to a specific issue or issue comment in a GitHub repository. Use this tool with pull requests as well (in this case pass pull request number as issue_number), but only if user is not asking specifically to add or react to review comments. At least one of body or reaction is required.",
+      "inputSchema": {
+        "properties": {
+          "body": {
+            "description": "Comment content. Required unless reaction is provided.",
+            "minLength": 1,
+            "type": "string"
+          },
+          "comment_id": {
+            "description": "The numeric ID of the issue or pull request comment to react to. Use this for reactions to comments; omit it to react to the issue or pull request itself. Cannot be combined with body.",
+            "minimum": 1,
+            "type": "integer"
+          },
+          "issue_number": {
+            "description": "Issue or pull request number to comment on or react to.",
+            "type": "number"
+          },
+          "owner": {
+            "description": "Repository owner",
+            "type": "string"
+          },
+          "reaction": {
+            "description": "Emoji reaction to add. Required unless body is provided.",
+            "enum": [
+              "+1",
+              "-1",
+              "laugh",
+              "confused",
+              "heart",
+              "hooray",
+              "rocket",
+              "eyes"
+            ],
+            "type": "string"
+          },
+          "repo": {
+            "description": "Repository name",
+            "type": "string"
+          }
+        },
+        "required": [
+          "owner",
+          "repo",
+          "issue_number"
+        ],
+        "type": "object"
+      }
+    },
+    {
+      "name": "actions_run_trigger",
+      "description": "Trigger GitHub Actions workflow operations, including running, re-running, cancelling workflow runs, and deleting workflow run logs.",
+      "inputSchema": {
+        "properties": {
+          "inputs": {
+            "description": "Inputs the workflow accepts. Only used for 'run_workflow' method.",
+            "properties": {},
+            "type": "object"
+          },
+          "method": {
+            "description": "The method to execute",
+            "enum": [
+              "run_workflow",
+              "rerun_workflow_run",
+              "rerun_failed_jobs",
+              "cancel_workflow_run",
+              "delete_workflow_run_logs"
+            ],
+            "type": "string"
+          },
+          "owner": {
+            "description": "Repository owner",
+            "type": "string"
+          },
+          "ref": {
+            "description": "The git reference for the workflow. The reference can be a branch or tag name. Required for 'run_workflow' method.",
+            "type": "string"
+          },
+          "repo": {
+            "description": "Repository name",
+            "type": "string"
+          },
+          "run_id": {
+            "description": "The ID of the workflow run. Required for all methods except 'run_workflow'.",
+            "type": "number"
+          },
+          "workflow_id": {
+            "description": "The workflow ID (numeric) or workflow file name (e.g., main.yml, ci.yaml). Required for 'run_workflow' method.",
+            "type": "string"
+          }
+        },
+        "required": [
+          "method",
+          "owner",
+          "repo"
+        ],
+        "type": "object"
+      }
+    },
+    {
+      "name": "actions_list",
+      "description": "Tools for listing GitHub Actions resources.\nUse this tool to list workflows in a repository, or list workflow runs, jobs, and artifacts for a specific workflow or workflow run.\n",
+      "inputSchema": {
+        "properties": {
+          "method": {
+            "description": "The action to perform",
+            "enum": [
+              "list_workflows",
+              "list_workflow_runs",
+              "list_workflow_jobs",
+              "list_workflow_run_artifacts"
+            ],
+            "type": "string"
+          },
+          "owner": {
+            "description": "Repository owner",
+            "type": "string"
+          },
+          "page": {
+            "description": "Page number for pagination (default: 1)",
+            "minimum": 1,
+            "type": "number"
+          },
+          "perPage": {
+            "description": "Results per page for pagination (default: 30, max: 100)",
+            "maximum": 100,
+            "minimum": 1,
+            "type": "number"
+          },
+          "repo": {
+            "description": "Repository name",
+            "type": "string"
+          },
+          "resource_id": {
+            "description": "The unique identifier of the resource. This will vary based on the \"method\" provided, so ensure you provide the correct ID:\n- Do not provide any resource ID for 'list_workflows' method.\n- Provide a workflow ID or workflow file name (e.g. ci.yaml) for 'list_workflow_runs' method, or omit to list all workflow runs in the repository.\n- Provide a workflow run ID for 'list_workflow_jobs' and 'list_workflow_run_artifacts' methods.\n",
+            "type": "string"
+          },
+          "workflow_jobs_filter": {
+            "description": "Filters for workflow jobs. **ONLY** used when method is 'list_workflow_jobs'",
+            "properties": {
+              "filter": {
+                "description": "Filters jobs by their completed_at timestamp",
+                "enum": [
+                  "latest",
+                  "all"
+                ],
+                "type": "string"
+              }
+            },
+            "type": "object"
+          },
+          "workflow_runs_filter": {
+            "description": "Filters for workflow runs. **ONLY** used when method is 'list_workflow_runs'",
+            "properties": {
+              "actor": {
+                "description": "Filter to a specific GitHub user's workflow runs.",
+                "type": "string"
+              },
+              "branch": {
+                "description": "Filter workflow runs to a specific Git branch. Use the name of the branch.",
+                "type": "string"
+              },
+              "event": {
+                "description": "Filter workflow runs to a specific event type",
+                "type": "string"
+              },
+              "status": {
+                "description": "Filter workflow runs to only runs with a specific status",
+                "enum": [
+                  "queued",
+                  "in_progress",
+                  "completed",
+                  "requested",
+                  "waiting"
+                ],
+                "type": "string"
+              }
+            },
+            "type": "object"
+          }
+        },
+        "required": [
+          "method",
+          "owner",
+          "repo"
+        ],
+        "type": "object"
+      }
+    },
+    {
+      "name": "actions_get",
+      "description": "Get details about specific GitHub Actions resources.\nUse this tool to get details about individual workflows, workflow runs, jobs, and artifacts by their unique IDs.\n",
+      "inputSchema": {
+        "properties": {
+          "method": {
+            "description": "The method to execute",
+            "enum": [
+              "get_workflow",
+              "get_workflow_run",
+              "get_workflow_job",
+              "download_workflow_run_artifact",
+              "get_workflow_run_usage",
+              "get_workflow_run_logs_url"
+            ],
+            "type": "string"
+          },
+          "owner": {
+            "description": "Repository owner",
+            "type": "string"
+          },
+          "repo": {
+            "description": "Repository name",
+            "type": "string"
+          },
+          "resource_id": {
+            "description": "The unique identifier of the resource. This will vary based on the \"method\" provided, so ensure you provide the correct ID:\n- Provide a workflow ID or workflow file name (e.g. ci.yaml) for 'get_workflow' method.\n- Provide a workflow run ID for 'get_workflow_run', 'get_workflow_run_usage', and 'get_workflow_run_logs_url' methods.\n- Provide an artifact ID for 'download_workflow_run_artifact' method.\n- Provide a job ID for 'get_workflow_job' method.\n",
+            "type": "string"
+          }
+        },
+        "required": [
+          "method",
+          "owner",
+          "repo",
+          "resource_id"
+        ],
+        "type": "object"
+      }
+    },
+    {
+      "name": "get_job_logs",
+      "description": "Get logs for GitHub Actions workflow jobs.\nUse this tool to retrieve logs for a specific job or all failed jobs in a workflow run.\nFor single job logs, provide job_id. For all failed jobs in a run, provide run_id with failed_only=true.\n",
+      "inputSchema": {
+        "properties": {
+          "failed_only": {
+            "description": "When true, gets logs for all failed jobs in the workflow run specified by run_id. Requires run_id to be provided.",
+            "type": "boolean"
+          },
+          "job_id": {
+            "description": "The unique identifier of the workflow job. Required when getting logs for a single job.",
+            "type": "number"
+          },
+          "owner": {
+            "description": "Repository owner",
+            "type": "string"
+          },
+          "repo": {
+            "description": "Repository name",
+            "type": "string"
+          },
+          "return_content": {
+            "description": "Returns actual log content instead of URLs",
+            "type": "boolean"
+          },
+          "run_id": {
+            "description": "The unique identifier of the workflow run. Required when failed_only is true to get logs for all failed jobs in the run.",
+            "type": "number"
+          },
+          "tail_lines": {
+            "default": 500,
+            "description": "Number of lines to return from the end of the log",
+            "type": "number"
+          }
+        },
+        "required": [
+          "owner",
+          "repo"
+        ],
+        "type": "object"
+      }
+    }
+  ]
+}
