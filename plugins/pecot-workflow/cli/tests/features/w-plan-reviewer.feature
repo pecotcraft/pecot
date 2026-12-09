@@ -20,3 +20,13 @@ Feature: w-plan-reviewer
       .pecot/work/7/plan.md の計画を w-plan-reviewer にレビューさせてください
       """
     Then 指摘が、その Scenario に @eval を求めない
+
+  Scenario: 層のタグの無い Example を指摘する
+    Given 利用者がクラウドのスレッドで pecot-workflow を読み込んでいる
+    And 流す先に手元のディレクトリを使う
+    And .pecot/work/7/plan.md の ## Rules に、層のタグの無い Example がある
+    When 利用者が次の依頼を送る
+      """
+      .pecot/work/7/plan.md の計画を w-plan-reviewer にレビューさせてください
+      """
+    Then 指摘がその Example を挙げ、層のタグを 1 つ付けるよう求める

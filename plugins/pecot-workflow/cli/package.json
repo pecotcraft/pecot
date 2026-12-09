@@ -34,6 +34,9 @@
     "zod": "^4.6.7"
   },
   "knip": {
+    "entry": [
+      "tests/features/steps/**/*.ts"
+    ],
     "project": [
       "src/**/*.ts",
       "tests/**/*.ts",
@@ -51,6 +54,7 @@
     }
   },
   "devDependencies": {
+    "@cucumber/cucumber": "13.3.0",
     "@modelcontextprotocol/client": "^2.4.0",
     "@eslint/js": "^10.0.1",
     "@stylistic/eslint-plugin": "^5.10.0",
