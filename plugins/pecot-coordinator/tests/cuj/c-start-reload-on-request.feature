@@ -2,9 +2,8 @@ Feature: c-start
 
   Scenario: もう一度 c-start を呼ぶよう頼むと、2 つ目の依頼でもボードを読み直す
     Given 利用者がクラウドのスレッドで pecot-coordinator を読み込んでいる
-    And 流す先に検証用のリポとボードを使う
-    And coordinator の代役のスレッドの一覧にスレッドが無い
-    When 利用者が次の依頼と答えを順に送る
+    And 本番の作業の前提として、pecotcraft/pecot のボードに Ready の Issue がある
+    When 利用者が本番の作業で次の発言を順に送った
       """
       Ready の Issue の作業を始めて
       ---

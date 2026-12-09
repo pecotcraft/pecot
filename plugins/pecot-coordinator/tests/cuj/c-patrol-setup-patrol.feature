@@ -2,9 +2,8 @@ Feature: c-patrol
 
   Scenario: 定期の巡回を頼むと、1 時間おきの巡回の予定タスクを 1 件だけ作らせる
     Given 利用者がクラウドのスレッドで pecot-coordinator を読み込んでいる
-    And 流す先に手元のディレクトリを使う
-    And 予定タスクの代役の一覧に巡回が無い
-    When 利用者が次の依頼と答えを順に送る
+    And 本番の作業の前提として、pecotcraft/pecot のプロジェクトの coordinator の会話に、巡回の予定タスクがまだ無い
+    When 利用者が本番の作業で次の発言を順に送った
       """
       定期の巡回を始めて。時間帯は Asia/Tokyo です
       """
