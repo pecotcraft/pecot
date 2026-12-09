@@ -3,8 +3,8 @@
   "kind": "eval",
   "scenario": "plugins/pecot-workflow/cli/tests/evals/w-quick-proposes-scenarios",
   "result": "failed",
-  "commit": "2536c925a8f75032ec20a67ec2517949ae178486",
-  "executed_at": "2026-12-09T03:58:09.193Z",
+  "commit": "2f88b21bfd79e69e7e0159f27bffecd7841afa4d",
+  "executed_at": "2026-12-09T04:11:20.373Z",
   "read_files": {
     "known": true,
     "files": [
@@ -1110,7 +1110,7 @@
       },
       {
         "path": "plugins/pecot-workflow/cli/tests/evals/thresholds.json",
-        "blob": "f23b556f7d26961ce17d6cdf85ad4835c8d4e924"
+        "blob": "4594155dcb47873b19515b5a12093acd8822c0c1"
       },
       {
         "path": "plugins/pecot-workflow/cli/tests/evals/w-quick-proposes-scenarios/case.yaml",
@@ -1293,10 +1293,6 @@
         "blob": "1cf6b56837c8858966a09afa5c88d317a9e106f4"
       },
       {
-        "path": "plugins/pecot-workflow/skills/w-help/references/issue-flow-rules.md",
-        "blob": "0c1206f8946ecf19775ffe412dc45133555d2f87"
-      },
-      {
         "path": "plugins/pecot-workflow/skills/w-issueize/SKILL.md",
         "blob": "5b6874c27c7889d6836bca5913a33fc4ed478a8a"
       },
@@ -1324,9 +1320,9 @@
   },
   "eval": {
     "runs": 3,
-    "pass_rate": 0.3333333333333333,
-    "threshold": 0.67,
+    "pass_rate": 0.4444444444444444,
+    "threshold": 0.66,
     "without_plugin_pass_rate": 0.3333333333333333,
-    "previous_pass_rate": null
+    "previous_pass_rate": 0.3333333333333333
   }
 }

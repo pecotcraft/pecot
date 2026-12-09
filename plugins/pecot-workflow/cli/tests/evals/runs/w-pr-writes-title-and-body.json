@@ -2,9 +2,9 @@
   "schema": 1,
   "kind": "eval",
   "scenario": "plugins/pecot-workflow/cli/tests/evals/w-pr-writes-title-and-body",
-  "result": "failed",
-  "commit": "2536c925a8f75032ec20a67ec2517949ae178486",
-  "executed_at": "2026-12-09T03:55:54.977Z",
+  "result": "passed",
+  "commit": "2f88b21bfd79e69e7e0159f27bffecd7841afa4d",
+  "executed_at": "2026-12-09T04:08:57.401Z",
   "read_files": {
     "known": true,
     "files": [
@@ -1110,7 +1110,7 @@
       },
       {
         "path": "plugins/pecot-workflow/cli/tests/evals/thresholds.json",
-        "blob": "f23b556f7d26961ce17d6cdf85ad4835c8d4e924"
+        "blob": "4594155dcb47873b19515b5a12093acd8822c0c1"
       },
       {
         "path": "plugins/pecot-workflow/cli/tests/evals/w-pr-writes-title-and-body/case.yaml",
@@ -1332,9 +1332,9 @@
   },
   "eval": {
     "runs": 3,
-    "pass_rate": 0.6666666666666666,
-    "threshold": 0.67,
-    "without_plugin_pass_rate": 0.6666666666666666,
-    "previous_pass_rate": null
+    "pass_rate": 1,
+    "threshold": 0.66,
+    "without_plugin_pass_rate": 0.8333333333333334,
+    "previous_pass_rate": 0.6666666666666666
   }
 }

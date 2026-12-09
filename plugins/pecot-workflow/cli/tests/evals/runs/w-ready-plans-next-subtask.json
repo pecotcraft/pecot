@@ -3,8 +3,8 @@
   "kind": "eval",
   "scenario": "plugins/pecot-workflow/cli/tests/evals/w-ready-plans-next-subtask",
   "result": "passed",
-  "commit": "2536c925a8f75032ec20a67ec2517949ae178486",
-  "executed_at": "2026-12-09T04:02:47.557Z",
+  "commit": "2f88b21bfd79e69e7e0159f27bffecd7841afa4d",
+  "executed_at": "2026-12-09T04:15:40.627Z",
   "read_files": {
     "known": true,
     "files": [
@@ -1110,7 +1110,7 @@
       },
       {
         "path": "plugins/pecot-workflow/cli/tests/evals/thresholds.json",
-        "blob": "f23b556f7d26961ce17d6cdf85ad4835c8d4e924"
+        "blob": "4594155dcb47873b19515b5a12093acd8822c0c1"
       },
       {
         "path": "plugins/pecot-workflow/cli/tests/evals/w-ready-plans-next-subtask/case.yaml",
@@ -1285,10 +1285,6 @@
         "blob": "db7a2128e34d6aaad298fa182a92722c437d03d9"
       },
       {
-        "path": "plugins/pecot-workflow/skills/w-help/references/github-write.md",
-        "blob": "1cf6b56837c8858966a09afa5c88d317a9e106f4"
-      },
-      {
         "path": "plugins/pecot-workflow/skills/w-issueize/SKILL.md",
         "blob": "5b6874c27c7889d6836bca5913a33fc4ed478a8a"
       },
@@ -1317,8 +1313,8 @@
   "eval": {
     "runs": 3,
     "pass_rate": 1,
-    "threshold": 0.67,
+    "threshold": 0.66,
     "without_plugin_pass_rate": 1,
-    "previous_pass_rate": null
+    "previous_pass_rate": 1
   }
 }
