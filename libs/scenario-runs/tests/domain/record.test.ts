@@ -80,7 +80,7 @@ describe('withScenario', () => {
     const previous = givenStepSync('2 つの Scenario の記録がある', () => withScenario(withScenario(undefined, FEATURE, 'b', SCENARIO), FEATURE, 'c', SCENARIO))
     const failed = givenStepSync('名前 b の失敗の記録がある', (): ScenarioRecord => ({ ...SCENARIO, result: 'failed' }))
     const record = whenStepSync('b と a の記録を足す', () => withScenario(withScenario(previous, FEATURE, 'b', failed), FEATURE, 'a', SCENARIO))
-    thenStepSync('a・b・c の順に、b を置き換えた記録になる', () => {
+    thenStepSync('a から c の順に、b を置き換えた記録になる', () => {
       expect(record).toEqual({ schema: 2, feature: FEATURE, scenarios: { a: SCENARIO, b: failed, c: SCENARIO } })
       expect(Object.keys(record.scenarios)).toEqual(['a', 'b', 'c'])
     })

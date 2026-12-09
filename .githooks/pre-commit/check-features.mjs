@@ -16,9 +16,12 @@ const ORDER = ["Given", "When", "Then"];
 const LAYERS = ["@unit", "@integration", "@e2e"];
 // 子のエージェントの結果を 1 回の assert で判定させないため、@eval の無い Scenario では使わせない。
 const CLOUD_GIVEN = /^利用者がクラウドのスレッドで .+ を読み込んでいる$/;
-// claude plugin・mcp などのサブコマンドはエージェントを起動しない
-const AGENT_COMMAND =
-  /(?:^|[;&|])\s*(?:claude(?!\s+(?:plugin|mcp|config|update|doctor|install|auth|setup-token)(?:\s|$))|copilot)(?=\s|$)/;
+// コマンドの語として現れる claude・copilot。前置き（pnpm exec・env・timeout など）とパスを許し、
+// エージェントを起動しない claude のサブコマンド（plugin・mcp など）を除く
+const COMMAND_START = String.raw`(?:^|[;&|(\x60'"]|\$\()\s*`;
+const COMMAND_PREFIX = String.raw`(?:(?:pnpm\s+exec|npx|exec|nohup|time|env|timeout\s+\S+|bash\s+-c|sh\s+-c|[A-Za-z_]\w*=\S*)\s+['"]?)*`;
+const AGENT_NAME = String.raw`(?:\S*\/)?(?:claude(?!\s+(?:plugin|mcp|config|update|doctor|install|auth|setup-token)(?:\s|$))|copilot)`;
+const AGENT_COMMAND = new RegExp(`${COMMAND_START}${COMMAND_PREFIX}${AGENT_NAME}(?=[\\s'"\x60)]|$)`);
 
 const joined = (names) =>
   names.length === 1 ? names[0] : `${names.slice(0, -1).join(", ")} and ${names.at(-1)}`;

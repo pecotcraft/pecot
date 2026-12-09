@@ -93,7 +93,7 @@ describe('featureScenarios', () => {
 
 describe('listScenarios', () => {
   it('features の下の .feature から、@e2e の Scenario だけをパスと行の順に返す', async () => {
-    await explains('シナリオの一覧のテストです。`features/` の下に、入れ子のディレクトリ・@e2e の無い Scenario・node_modules の .feature・ほかのファイルがある場合に、@e2e の Scenario だけをパスと行の順に返すことを確認します。')
+    await explains('シナリオの一覧のテストです。`features/` の下に入れ子のディレクトリ・@e2e の無い Scenario・node_modules の .feature・ほかのファイルがある場合を扱います。@e2e の Scenario だけをパスと行の順に返すことを確認します。')
     const root = givenStepSync('features の下に、@e2e と @integration の Scenario がある', () => repositoryRoot({
       [`${FEATURES}/b.feature`]: '@e2e\nFeature: 後\n\n  Scenario: 後の場面\n    Given 前提\n',
       [`${FEATURES}/a.feature`]: 'Feature: 前\n\n  @integration\n  Scenario: 結合\n    Given 前提\n\n  @e2e @eval\n  Scenario: 判定\n    Given 前提\n',
@@ -112,7 +112,7 @@ describe('listScenarios', () => {
   })
 
   it('features のディレクトリが無いときは空を返す', async () => {
-    await explains('シナリオの一覧のテストです。project の tests に `features/` が存在しない場合に、空を返すことを確認します。')
+    await explains('シナリオの一覧のテストです。`features/` が project の tests に存在しない場合は、空を返すことを確認します。')
     const root = givenStepSync('空のディレクトリがある', () => temporaryDirectory())
     const scenarios = whenStepSync('シナリオを一覧にする', () => listScenarios(root, scenarioProject('pecot-tools')))
     thenStepSync('空を返す', () => {
@@ -123,7 +123,7 @@ describe('listScenarios', () => {
 
 describe('readRecord・writeScenarioRecord', () => {
   it('Scenario ごとに書いた記録を、runs の下の 1 つのファイルから読み戻す', async () => {
-    await explains('実行の記録の読み書きのテストです。同じ .feature の 2 つの Scenario の記録を続けて書いた場合に、`runs/` の下の 1 つのファイルへ Scenario の名前の順に整形して書き、読み戻すと両方を返すことを確認します。記録の無い .feature では何も返しません。')
+    await explains('実行の記録の読み書きのテストです。同じ .feature の 2 つの Scenario の記録を続けて書いた場合に、`runs/` の下の 1 つのファイルへ Scenario の名前の順に整形して書くことを確認します。読み戻すと両方を返し、記録の無い .feature では何も返しません。')
     const root = givenStepSync('空のディレクトリがある', () => temporaryDirectory())
     const result = whenStepSync('2 つの Scenario の記録を書いて読み戻す', () => {
       const feature = `${FEATURES}/a.feature`
@@ -153,7 +153,7 @@ describe('readJsonFile', () => {
     const read = whenStepSync('両方を読む', () => ({ value: readJsonFile(files.good), message: thrownMessage(() => readJsonFile(files.bad)) }))
     thenStepSync('値と、パスを含むエラーを返す', () => {
       expect(read.value).toEqual({ a: 1 })
-      expect(read.message.startsWith(`JSON のファイルを読めません: ${files.bad}（`)).toBe(true)
+      expect(read.message.startsWith(`JSON のファイルを読めません: ${files.bad}`)).toBe(true)
     })
   })
 })

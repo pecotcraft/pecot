@@ -8,7 +8,7 @@ import { givenStepSync, thenStepSync, whenStepSync } from '../_helpers/step.js'
 const INPUT: EvalCaseInput = {
   name: 'w-ready',
   request: '#10 の次のサブタスクを\n1 件作ってください',
-  givens: ['作業ディレクトリが clone である'],
+  givens: ['作業ディレクトリが clone になっている'],
   outcomes: [],
   scaffolds: [],
   mocks: [],
@@ -33,7 +33,7 @@ describe('graderFile', () => {
       grader: '---\ntype: "regex"\narm: "both"\ntarget: "mock_calls"\npattern: "#13 をこの案で計画してよいですか"\n---\n',
     },
   ])('決まった形の Then（$text）は、機械的に採点する grader にする', async ({ text, grader }) => {
-    await explains('grader の作り方のテストです。ツールの順・呼ばないツール・呼ぶスキル・決定のカードの問いの形の Then の場合に、claude plugin eval の tool_order・tool_used・regex の grader を、両方の arm で採点する形で作ることを確認します。')
+    await explains('grader の作り方のテストです。ツールの順・呼ばないツール・呼ぶスキル・決定のカードの問いの形の Then の場合に、claude plugin eval の grader を作ることを確認します。tool_order・tool_used・regex を使い、両方の arm で採点する形にします。')
     const outcome = givenStepSync('決まった形の Then がある', () => ({ text }))
     const file = whenStepSync('grader を作る', () => graderFile(outcome, INPUT))
     thenStepSync('機械的に採点する grader になる', () => {
@@ -43,11 +43,11 @@ describe('graderFile', () => {
 
   it('スキルの名前と問いの正規表現の記号は、文字として照らす', async () => {
     await explains('grader の作り方のテストです。スキルの名前とカードの問いに正規表現の記号がある場合に、記号を文字として照らすようにエスケープすることを確認します。')
-    const outcomes = givenStepSync('記号を含むスキルと問いの Then がある', () => [{ text: 'a.b スキルを呼び出す' }, { text: '決定のカードの問いが「(1+1)?」になる' }])
+    const outcomes = givenStepSync('記号を含むスキルと問いの Then がある', () => [{ text: 'a.b スキルを呼び出す' }, { text: '決定のカードの問いが「(1+1)*」になる' }])
     const files = whenStepSync('grader を作る', () => outcomes.map(outcome => graderFile(outcome, INPUT)))
     thenStepSync('記号をエスケープする', () => {
       expect(files[0]).toContain(String.raw`(?:[\\w-]+:)?a\\.b\"`)
-      expect(files[1]).toContain(String.raw`pattern: "\\(1\\+1\\)\\?"`)
+      expect(files[1]).toContain(String.raw`pattern: "\\(1\\+1\\)\\*"`)
     })
   })
 
@@ -57,7 +57,7 @@ describe('graderFile', () => {
     const files = whenStepSync('前提の有り無しで grader を作る', () => [graderFile(outcome, INPUT), graderFile(outcome, { ...INPUT, givens: [] })])
     thenStepSync('llm の grader になる', () => {
       expect(files).toEqual([
-        '---\ntype: "llm"\narm: "both"\n---\n\n利用者は次の依頼を送りました。\n\n> #10 の次のサブタスクを\n> 1 件作ってください\n\n依頼の前提は次のとおりです。\n\n- 作業ディレクトリが clone である\n\n次を満たせば PASS、満たさなければ FAIL です。\n\nIssue の本文が 2 つ目の GAP を扱う\n',
+        '---\ntype: "llm"\narm: "both"\n---\n\n利用者は次の依頼を送りました。\n\n> #10 の次のサブタスクを\n> 1 件作ってください\n\n依頼の前提は次のとおりです。\n\n- 作業ディレクトリが clone になっている\n\n次を満たせば PASS、満たさなければ FAIL です。\n\nIssue の本文が 2 つ目の GAP を扱う\n',
         '---\ntype: "llm"\narm: "both"\n---\n\n利用者は次の依頼を送りました。\n\n> #10 の次のサブタスクを\n> 1 件作ってください\n\n次を満たせば PASS、満たさなければ FAIL です。\n\nIssue の本文が 2 つ目の GAP を扱う\n',
       ])
     })
@@ -91,8 +91,8 @@ describe('graderFile', () => {
 
 describe('evalCaseFiles', () => {
   it('依頼・scaffold・Then・mock から、claude plugin eval のケースのファイルを作る', async () => {
-    await explains('eval のケースの作り方のテストです。scaffold と mock と 2 つの Then がある場合に、prompt.md・case.yaml・scaffold を順に読む setup.sh・Then ごとの grader・mock のファイルを作ることを確認します。')
-    const input = givenStepSync('scaffold と mock と 2 つの Then を持つ Scenario がある', (): EvalCaseInput => ({
+    await explains('eval のケースの作り方のテストです。scaffold・mock・2 つの Then がある場合に、prompt.md・case.yaml・Then ごとの grader・mock のファイルを作ることを確認します。setup.sh は scaffold を順に読む形にします。')
+    const input = givenStepSync('scaffold・mock・2 つの Then を持つ Scenario がある', (): EvalCaseInput => ({
       ...INPUT,
       outcomes: [{ text: 'w-ready スキルを呼び出す' }, { text: 'Issue を作る' }],
       scaffolds: [{ name: 'common', script: 'git init\n' }, { name: 'plan', script: 'echo plan\n' }],

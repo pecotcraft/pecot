@@ -17,7 +17,7 @@ export default function () {
 }
 `
 // a.feature は step 定義の無い step で失敗する。b.feature は step を持たないので通る
-const UNDEFINED_STEP = '@e2e\nFeature: a\n\n  Scenario: 定義の無い step\n    Given 定義の無い前提\n'
+const UNDEFINED_STEP = '@e2e\nFeature: a\n\n  Scenario: 定義の無い step\n    Given 定義を持たない前提\n'
 const NO_STEPS = '@e2e\nFeature: b\n\n  Scenario: step の無い場面\n'
 
 function features(): string {
@@ -33,7 +33,7 @@ function features(): string {
 
 describe('runProfile', () => {
   it('profile の paths で流し、Scenario を指定すると paths を置き換え、tags を profile の tags に合わせる', { timeout: 60_000 }, async () => {
-    await explains('cucumber-js の profile の実行のテストです。別の node のプロセスで cucumber.mjs の profile を流し、paths が空なら profile の paths のすべてを、`<feature>:<line>` を渡せばその Scenario だけを流すことを確認します。tags は profile の tags と合わせて絞ります。')
+    await explains('cucumber-js の profile の実行のテストです。別の node のプロセスで cucumber.mjs の profile を流し、paths が空なら profile の paths のすべてを流すことを確認します。`<feature>:<line>` を渡せばその Scenario だけを流します。tags は profile の tags と合わせて絞ります。')
     const directory = givenStepSync('定義の無い step の Scenario と、step の無い Scenario がある', () => features())
     const runs = givenStepSync('4 とおりの実行がある', (): ProfileRun[] => [
       { config: path.join(directory, 'cucumber.mjs'), profile: 'default', tags: '@e2e', paths: [], cwd: directory },

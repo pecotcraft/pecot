@@ -76,7 +76,7 @@ function readLog(file: string): ClaudeLog {
 
 describe('runPluginEval', () => {
   it('claude plugin eval をケースと閾値と回数で起動し、その終了コードを返す', async () => {
-    await explains('claude plugin eval の起動のテストです。scaffold と許すツールのあるケースの場合に、写し・ケース・3 回・閾値 0.66・--json・--scaffold・--allow-tools を渡して起動し、その終了コードを返すことを確認します。親のプラグインの指定を子に渡さず、子の TMPDIR は終了の後に消します。')
+    await explains('claude plugin eval の起動のテストです。scaffold と許すツールのあるケースの場合に、写し・ケース・3 回・閾値 0.66・--json・--scaffold・--allow-tools を渡して起動することを確認します。その終了コードを返し、親のプラグインの指定は子に渡しません。子の TMPDIR は終了の後に消します。')
     const directory = givenStepSync('偽の claude を PATH に置いている', () => temporaryDirectory())
     const log = givenStepSync('親のセッションのプラグインの指定がある', () => fakeClaude(directory))
     const status = whenStepSync('ケースを流す', () => runPluginEval(input(directory)))

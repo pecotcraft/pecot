@@ -24,6 +24,10 @@ const GHERKIN = [
   '  Scenario: 判定する',
   '    Given g',
   '',
+  '  @integration',
+  '  Scenario: 部品を確かめる',
+  '    Given g',
+  '',
 ].join('\n')
 const ASSERT_AT = `${FEATURES}/a.feature:4`
 const EVAL_AT = `${FEATURES}/a.feature:8`
@@ -63,7 +67,7 @@ function rootOf(repository: TemporaryRepository): string {
 
 describe('testFeatures --project', () => {
   it('再実行の対象の assert の Scenario だけを default の profile に渡し、その終了コードを返す', async () => {
-    await explains('シナリオの実行のテストです。記録の無い assert と @eval の Scenario がある場合に、assert の Scenario だけを `<feature>:<line>` で default の profile に渡し、`@e2e` のタグとリポのルートで実行して、その終了コードを返すことを確認します。')
+    await explains('シナリオの実行のテストです。記録の無い assert と @eval の Scenario がある場合に、assert の Scenario だけを default の profile に渡すことを確認します。渡すときは `<feature>:<line>` を使います。`@e2e` のタグとリポのルートで実行し、その終了コードを返します。')
     const repository = givenStepSync('記録の無い assert と @eval の Scenario がある', () => repositoryWith({ 'a.feature': GHERKIN }))
     const runner = givenStepSync('終了コード 5 を返す cucumber-js の代わりがある', () => fakeRunner([5]))
     const code = whenStepSync('pecot-tools のシナリオを実行する', () => testFeatures(['--project', 'pecot-tools'], repository.root, runner.run))
@@ -74,7 +78,7 @@ describe('testFeatures --project', () => {
   })
 
   it('--release は @eval の Scenario を eval の profile に分けて渡し、失敗した方の終了コードを返す', async () => {
-    await explains('シナリオの実行のテストです。`--release` を付けた場合に、assert の Scenario を default の profile に、@eval の Scenario を eval の profile に分けて渡し、0 でない終了コードを返すことを確認します。')
+    await explains('シナリオの実行のテストです。`--release` を付けた場合に、assert の Scenario と @eval の Scenario を分けて渡すことを確認します。assert は default の profile に、@eval は eval の profile に渡します。終了コードは 0 でない値を返します。')
     const repository = givenStepSync('assert と @eval の Scenario がある', () => repositoryWith({ 'a.feature': GHERKIN }))
     const runner = givenStepSync('eval の profile だけ終了コード 1 を返す cucumber-js の代わりがある', () => fakeRunner([0, 1]))
     const code = whenStepSync('--release で実行する', () => testFeatures(['--project', 'pecot-tools', '--release'], repository.root, runner.run))
@@ -132,7 +136,7 @@ describe('testFeatures --project', () => {
 
 describe('testFeatures --features', () => {
   it('ディレクトリの cucumber.mjs を default の profile で、--release では eval の profile でも流す', async () => {
-    await explains('シナリオの実行のテストです。`--features` を指定した場合に、そのディレクトリの `cucumber.mjs` を、profile の paths のすべてで default の profile に渡し、`--release` を付けると eval の profile にも渡すことを確認します。')
+    await explains('シナリオの実行のテストです。`--features` を指定した場合に、そのディレクトリの `cucumber.mjs` を default の profile に渡すことを確認します。paths は profile のすべてを渡し、`--release` を付けると eval の profile にも渡します。')
     const cwd = givenStepSync('libs/scenario-runs にいる', () => path.resolve(import.meta.dirname, '..'))
     const runner = givenStepSync('default が 2 を返す cucumber-js の代わりがある', () => fakeRunner([2, 0]))
     const codes = whenStepSync('--release の有り無しで実行する', () => [
@@ -153,7 +157,7 @@ describe('testFeatures --features', () => {
 
 describe('testFeatures の失敗', () => {
   it.each([
-    { case: '--features も --project も無い', arguments_: [], message: '--features か --project を指定してください。' },
+    { case: '--features と --project のどちらも無い', arguments_: [], message: '--features か --project を指定してください。' },
     { case: '--features に --project', arguments_: ['--features', 'x', '--project', 'pecot-tools'], message: '--features には --release だけを付けられます。' },
     { case: '--features に --all', arguments_: ['--features', 'x', '--all'], message: '--features には --release だけを付けられます。' },
     { case: '--features に Scenario', arguments_: ['--features', 'x', 'a.feature:4'], message: '--features には --release だけを付けられます。' },
@@ -163,7 +167,8 @@ describe('testFeatures の失敗', () => {
     { case: 'features の外', arguments_: ['--project', 'pecot-tools', '../../../../../README.feature:1'], message: 'pecot-tools の plugins/pecot-tools/cli/tests/features の下の .feature ではありません' },
     { case: 'Scenario の無い行', arguments_: ['--project', 'pecot-tools', 'a.feature:5'], message: 'その行に Scenario がありません: a.feature:5' },
     { case: '--release の無い @eval', arguments_: ['--project', 'pecot-tools', 'a.feature:8'], message: `@eval の Scenario は --release を付けて指定してください: ${EVAL_AT}` },
-  ])('引数が違うとき（$case）は、cucumber-js を起動せずに例外にする', async ({ arguments_, message }) => {
+    { case: '@e2e の無い Scenario', arguments_: ['--project', 'pecot-tools', 'a.feature:12'], message: '@e2e の Scenario ではありません。@unit・@integration は pecot-tools:test-features で流します: a.feature:12' },
+  ])('引数が違うとき（$case）は、cucumber-js を起動せず、例外にする', async ({ arguments_, message }) => {
     await explains('シナリオの実行の引数の確認のテストです。オプションの組み合わせ・project・Scenario の指定が違う場合に、cucumber-js を起動せず、理由を含むエラーを投げることを確認します。')
     const repository = givenStepSync('assert と @eval の Scenario がある', () => repositoryWith({ 'a.feature': GHERKIN }))
     const runner = givenStepSync('cucumber-js の代わりがある', () => fakeRunner())

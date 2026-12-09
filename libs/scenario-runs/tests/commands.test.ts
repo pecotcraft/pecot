@@ -50,7 +50,7 @@ function previousRecord(repository: TemporaryRepository): void {
 
 describe('recordEval', () => {
   it('記録の無い Scenario の結果を、通過率と閾値で .feature の記録に書く', async () => {
-    await explains('@eval の Scenario の記録のテストです。記録の無い Scenario の場合に、出力の `score`・`scoreWithout` と閾値 0.66 を、.feature の `runs/` の記録の Scenario の名前の下に書き、前の通過率を `null` にすることを確認します。')
+    await explains('@eval の Scenario の記録のテストです。記録の無い Scenario の場合に、前の通過率を `null` にすることを確認します。出力の `score`・`scoreWithout` と閾値 0.66 を、.feature の `runs/` の記録の Scenario の名前の下に書くことも確認します。')
     const repository = givenStepSync('claude plugin eval --json の実際の出力の fixture があり、Scenario の記録は無い', () => evalRepository())
     const outcome = givenStepSync('出力からケースの結果を読む', () => outcomeOf([writeTrace(repository)]))
     const record = whenStepSync('記録する', () => evalRecord(repository, outcome))
@@ -92,7 +92,7 @@ describe('recordEval', () => {
   })
 
   it('Skill で呼んだスキルの trace があると、.feature・step 定義・support・スキルのファイルを blob の SHA と記録する', async () => {
-    await explains('@eval の Scenario の記録のテストです。`Skill` で `w-ready` を呼んだ trace の場合に、.feature・step 定義・support・eval の実行の処理・スキルのファイルを、読み込まれたファイルとして記録することを確認します。ほかの .feature は記録しません。')
+    await explains('@eval の Scenario の記録のテストです。`Skill` で `w-ready` を呼んだ trace の場合に、.feature・step 定義・support・eval の実行の処理・スキルのファイルを記録することを確認します。これらは読み込まれたファイルとして扱います。ほかの .feature は記録しません。')
     const repository = givenStepSync('@eval の Scenario のあるリポがある', () => evalRepository())
     const outcome = givenStepSync('Skill で w-ready を呼び出した trace を指す出力がある', () => outcomeOf([writeTrace(repository)]))
     const record = whenStepSync('記録する', () => evalRecord(repository, outcome))
@@ -138,7 +138,7 @@ describe('recordEval', () => {
 
 describe('recordAssert', () => {
   it('コマンドを打たない Scenario は、.feature と step 定義と support を記録し、ほかの Scenario の記録を残す', async () => {
-    await explains('assert の Scenario の記録のテストです。コマンドの無い Scenario を記録した場合に、.feature・共通の step 定義・`features/` の step 定義と support を読み込まれたファイルとして書き、同じ .feature のほかの Scenario の記録を残すことを確認します。')
+    await explains('assert の Scenario の記録のテストです。コマンドの無い Scenario を記録した場合に、.feature・共通の step 定義・`features/` の step 定義・support を読み込まれたファイルとして書くことを確認します。同じ .feature のほかの Scenario の記録は残します。')
     const repository = givenStepSync('@eval の Scenario の記録のあるリポがある', () => {
       const created = evalRepository()
       previousRecord(created)
@@ -177,7 +177,7 @@ describe('recordAssert', () => {
     })
   })
 
-  it('読み込まれたファイルが作業ツリーで HEAD と違うと、記録せずに例外にする', async () => {
+  it('読み込まれたファイルが HEAD と作業ツリーで違うと、記録せず例外にする', async () => {
     await explains('assert の Scenario の記録のテストです。step 定義を commit しないで変えた場合に、記録のファイルを書かず、違うファイルを含むエラーを投げることを確認します。')
     const repository = givenStepSync('step 定義を commit せずに変えている', () => {
       const created = evalRepository()

@@ -2,7 +2,7 @@
 
 w-active の Step 12 と w-quick の Step 8 の実装、w-pr の Step 3・5 で読む。
 
-計画の Rules の CUJ は、起点の操作から実行するテストとして記述し、利用者のリポのテストの道具（テストランナー）で実行する。
+計画の Scenarios の CUJ は、起点の操作から実行するテストとして記述し、利用者のリポのテストの道具（テストランナー）で実行する。
 テストはテストファーストの順で実行する。テストを commit して失敗を確かめ、実装の後に同じテストを実行してパスを確かめる。
 失敗とパスの出力は、PR の Verified のシナリオの節に載せる。w-pr でレビューの指摘を直した後も、直したファイルを読むシナリオのテストを main が再実行する。
 
@@ -26,12 +26,13 @@ Then の語・書式は plan テンプレート（`cli/templates/comment/plan.md
 
 シナリオのテストは、Given に誰が・流す先を、When に起点を、Then に観測結果を記述する。テストランナーは起点を起動して Then を確かめる。失敗とパスの出力を、PR の Verified のシナリオの節に書く。残し方は [evidence の残し方](#evidence-の残し方) に従う。
 
-Then がエージェントの判断で決まる Scenario は、`claude plugin eval` を複数回流し、score を閾値と比べて判定する。判断とは、スキル・ツールの呼び出しとその順・決定のカード・成果物の質を指す。
-実行は、`test-features-e2e` に `--release` と `<ファイル>:<行>` を付与する。nx 経由では、`--` の後にこの 2 つを配置する（`pnpm exec nx run <project>:test-features-e2e -- --release <ファイル>:<行>`）。
-Verified には、`@eval` の Scenario の score と閾値を載せる。
+Then がエージェントの判断（スキル・ツールの呼び出しとその順・決定のカード・成果物の質）で決まる Scenario は、`claude plugin eval` を複数回流す。score を閾値と比べて判定する。
+回数は `--runs`、閾値は `--threshold` で渡す。プロジェクトに実行のコマンドがあれば、それを使う。
+Verified には、eval で判定した Scenario の score と閾値を載せる。
 Then がエージェントの判断で決まらない Scenario は、1 回の実行で判定する。
 
-次の項目は、シナリオのテストが子の CLI を起動するときの形にする。テストは、これらのコマンドで子の CLI を起動し、その出力を Then で確かめる。
+次の項目は、Then がエージェントの判断で決まらない Scenario（hook の発火・プラグインの読み込み・画面の表示）のテストが、子の CLI を起動するときの形にする。
+テストは、これらのコマンドで子の CLI を 1 回起動し、その出力を Then で確かめる。eval で判定する Scenario の子の CLI は、`claude plugin eval` が起動する。
 
 - 変えたものが Claude Code のプラグイン（スキル・hook・MCP サーバ・エージェント）なら、作業ツリーのプラグインで起動する。`--plugin-dir` に作業ツリーのプラグインの絶対パスを渡して、新しいセッションを起動する。省くと、インストール版が動く
   - スキル・hook・エージェントは `--plugin-dir` で作業ツリーのものが動く
@@ -62,7 +63,7 @@ Then がエージェントの判断で決まらない Scenario は、1 回の実
 - 子の CLI の `-p` は承認の要る呼び出しを止まらずに拒否する。使うツールを `--allowedTools=<ツール>` で許可する
 
 - EnterPlanMode / ExitPlanMode / AskUserQuestion を含む CUJ: `-p` では動かない。tmux の新しい session で対話のセッションを起動し、`send-keys` で依頼を送り、`capture-pane` で画面を読む
-  - tmux が無ければ、tmux を導入してから流す。導入できなければ、そのシナリオのテストを書けない理由を計画の Questions に書く
+  - tmux が無ければ、tmux を導入してから流す。導入できなければ、そのシナリオのテストを書けない理由を計画の Scenarios に書く
 - 流す先が検証用の CUJ: 検証用の clone を作業ディレクトリにして流す。プラグインの CUJ はその clone で子の CLI を起動する
   - clone の作り方・検証用のリポに書き込む前の確認・作るものの名前の形・片付けは、プロジェクトの指示に従う。指示に片付けが無ければ、作ったものを Verified に並べる
   - 子の CLI の中の MCP ツールは clone の設定で動く。clone でプロジェクトが有効でなければ、先に `project_activate` を呼び出させる
