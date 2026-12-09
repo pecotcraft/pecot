@@ -104,17 +104,13 @@ class PecotVersionActions extends VersionActions {
     const { name, data } = this.projectGraphNode;
     const packageName = `@pecot/${name.replace(/^pecot-/, "")}-mcp@`;
     const pattern = new RegExp(`(${packageName.replace(/[.*+?^${}()|[\]\\/]/g, "\\$&")})[^"\\s]+`, "g");
-    const logs = [];
-    for (const file of [".mcp.json"]) {
-      const filePath = path.posix.join(data.root, file);
-      if (!tree.exists(filePath)) continue;
-      const original = tree.read(filePath)?.toString() ?? "";
-      const updated = original.replace(pattern, `$1${newVersion}`);
-      if (updated === original) continue;
-      tree.write(filePath, updated);
-      logs.push(`Updated ${filePath} to ${newVersion}`);
-    }
-    return logs;
+    const filePath = path.posix.join(data.root, ".mcp.json");
+    if (!tree.exists(filePath)) return [];
+    const original = tree.read(filePath)?.toString() ?? "";
+    const updated = original.replace(pattern, `$1${newVersion}`);
+    if (updated === original) return [];
+    tree.write(filePath, updated);
+    return [`Updated ${filePath} to ${newVersion}`];
   }
 
   async updateProjectDependencies() {

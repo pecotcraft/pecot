@@ -397,23 +397,6 @@ describe('session-title.sh', () => {
     })
   })
 
-  it('transcript_path が無いとき、出力せず、記録を残さない', async () => {
-    await explains('`session-title.sh` のテストです。`transcript_path` が無い入力の場合に、何も出力せず、送った名前の記録も残さないことを確認します。')
-    const { hookCase, project } = givenStepSync('状態のディレクトリを持つリポ、作業中の Issue のブランチと題名がある', () => {
-      const hookCase = createHookCase()
-      const project = setUpState(hookCase)
-      activate(hookCase, project)
-      return { hookCase, project }
-    })
-    const result = whenStepSync('session-title.sh を動かす', () => runScript(hookCase, SCRIPT, [], {
-      stdin: '{}',
-      env: { PECOT_HOOK_EVENT: 'SessionStart', PECOT_HOOK_SOURCE: 'startup' },
-    }))
-    thenStepSync('出力と記録が無い', () => {
-      expect(outcomeOf(result, project.state)).toEqual(SILENT)
-    })
-  })
-
   it('入力の session_title が同じ名前のとき、出力せず、記録を残さない', async () => {
     // 既に同じ名前が付いているセッション
     await explains('`session-title.sh` のテストです。入力の `session_title` が出力する名前と同じ場合に、すでに付いた名前なので、何も出力せず、記録も残さないことを確認します。')

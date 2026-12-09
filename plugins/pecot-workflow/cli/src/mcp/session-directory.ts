@@ -72,7 +72,7 @@ function moveOrUnusable(name: string, value: string, cwd: string): SessionDirect
 }
 
 /**
-サーバが対象のリポを見るディレクトリを決める。条件の表は specs/020-workflow-ts-mcp/contracts/mcp-tools.md の「対象のリポ」。
+サーバが対象のリポを見るディレクトリを決める。条件は plugins/pecot-workflow/interface/authored.yaml の CLAUDE_PLUGIN_ROOT・CLAUDE_PROJECT_DIR。
 相対パスの変数は、移る前の cwd を起点にして絶対パスへ直す
 */
 export function resolveSessionDirectory(environment: Readonly<Record<string, string | undefined>>, cwd: string): SessionDirectory {

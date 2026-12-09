@@ -8,8 +8,6 @@ source "${SCRIPT_DIR}/pecot-state-guard.sh"
 source "${SCRIPT_DIR}/active-issue.sh"
 pecot_hook_enabled "session-title" true || exit 0
 
-# 入力に transcript_path が無いときは出さない。
-[ -n "${PECOT_HOOK_TRANSCRIPT_PATH:-}" ] || exit 0
 # sessionTitle が適用される source は、この 3 つだけ。
 if [ "${PECOT_HOOK_EVENT:-}" = "SessionStart" ]; then
     case "${PECOT_HOOK_SOURCE:-}" in
