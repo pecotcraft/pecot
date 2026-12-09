@@ -1,8 +1,9 @@
 import { describe, expect, it } from 'vitest'
 
-import { calledSkills, createdItems, permissionDenials, toolCalls } from '../../src/domain/stream.js'
+import { assertServerConnected, calledSkills, createdItems, permissionDenials, toolCalls } from '../../src/domain/stream.js'
 import { explains } from '../_helpers/explains.js'
 import { givenStepSync, thenStepSync, whenStepSync } from '../_helpers/step.js'
+import { thrownMessage } from '../_helpers/thrown.js'
 
 function assistant(...content: readonly unknown[]): unknown {
   return { type: 'assistant', message: { content } }
@@ -82,6 +83,43 @@ describe('toolCalls', () => {
         { name: 'Read', input: {} },
       ])
       expect(result.skills).toEqual(['pecot-w:w-help'])
+    })
+  })
+})
+
+function init(status: string): unknown {
+  return { type: 'system', subtype: 'init', mcp_servers: [{ name: 'plugin:pecot-w:pecot-workflow', status: 'connected' }, { name: 'plugin:pecot-t:pecot-tools', status }] }
+}
+
+describe('assertServerConnected', () => {
+  it('最初の init で pending のサーバが最後の init で connected なら、つながったと判定する', async () => {
+    await explains('スレッドの記録からサーバの接続を判定するテストです。最初の `system/init` で `pending` だったサーバが、2 つ目の依頼の `system/init` では `connected` だった場合、判定が通ることを確認します。')
+    const lines = givenStepSync('スレッドの記録の最初の system/init で pecot-tools が pending、最後の system/init で connected になっている', () => [
+      init('pending'),
+      { type: 'result' },
+      init('connected'),
+      { type: 'result' },
+    ])
+    const judge = whenStepSync('「最後の system/init で pecot-tools が connected になる」を判定する', () => () => {
+      assertServerConnected(lines, 'pecot-tools')
+    })
+    thenStepSync('判定が通る', () => {
+      expect(judge).not.toThrow()
+    })
+  })
+
+  it.for([{ status: 'failed' }, { status: 'pending' }])('最後の init で $status のサーバは、つながっていないと判定する', async ({ status }) => {
+    await explains(`スレッドの記録からサーバの接続を判定するテストです。最後の \`system/init\` でサーバが \`${status}\` の場合に、その状態を示して判定が失敗することを確認します。`)
+    const lines = givenStepSync(`スレッドの記録の最後の system/init で pecot-tools が ${status} になっている`, () => [
+      init('connected'),
+      { type: 'result' },
+      init(status),
+    ])
+    const message = whenStepSync('「最後の system/init で pecot-tools が connected になる」を判定する', () => thrownMessage(() => {
+      assertServerConnected(lines, 'pecot-tools')
+    }))
+    thenStepSync(`${status} を示して失敗する`, () => {
+      expect(message).toContain(`"status":"${status}"`)
     })
   })
 })
