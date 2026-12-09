@@ -1,0 +1,69 @@
+<h2 dir="auto">Story</h2>
+<p dir="auto">承認者は、スレッドが Issue に投稿した計画を読み、実装の前に振る舞いへ合意したい。今の計画は、同じシナリオを何か所にも書き、承認に使わない作業単位の表とファイルの一覧を並べ、要約を <code class="notranslate">&lt;details&gt;</code> の外と中に分けている。見出しも、Issue と PR の本文と違い、<code class="notranslate">## Plan</code> と <code class="notranslate">## PECOT-Workflow</code> の下に h3 を並べている。承認者は、どのルールに合意するのかを例から推測するしかない。</p>
+<h2 dir="auto">Rules</h2>
+<h3 dir="auto">Rule 1. 計画は Story・Rules・Questions の 3 つの h2 で書く</h3>
+<h4 dir="auto">Example: 3 つの h2 の下に見出しを立てた計画は、チェックを通る（テストレベル: integration）</h4>
+<ul dir="auto">
+<li><strong>Given</strong>
+<ul dir="auto">
+<li>3 つの h2 の下に、Rule 1 の Rule・Example・Q1 の質問の見出しを立てた計画の本文がある</li>
+</ul>
+</li>
+<li><strong>When</strong>
+<ul dir="auto">
+<li>スレッドの Claude が、その本文で <code class="notranslate">issue_comment_check</code> を呼ぶ</li>
+</ul>
+</li>
+<li><strong>Then</strong>
+<ul dir="auto">
+<li>結果の isError が false で、problems が空になる</li>
+</ul>
+</li>
+</ul>
+<h4 dir="auto">Example: 今の形の計画は、チェックで止まる（テストレベル: integration）</h4>
+<ul dir="auto">
+<li><strong>Given</strong>
+<ul dir="auto">
+<li><code class="notranslate">## Plan</code> と <code class="notranslate">## PECOT-Workflow</code> の下に h3 を並べた計画の本文がある</li>
+</ul>
+</li>
+<li><strong>When</strong>
+<ul dir="auto">
+<li>スレッドの Claude が、その本文で <code class="notranslate">issue_comment_check</code> を呼ぶ</li>
+</ul>
+</li>
+<li><strong>Then</strong>
+<ul dir="auto">
+<li>problems に、code が missing-section で <code class="notranslate">## Story</code> を含む項目がある</li>
+</ul>
+</li>
+</ul>
+<h3 dir="auto">Rule 2. Rules は、Rule の h3 の下に、テストレベルを添えた Example の h4 と、Given・When・Then の入れ子の箇条書きで書く</h3>
+<h4 dir="auto">Example: 合意の後に、w-active が計画を投稿する（テストレベル: e2e、eval で判定）</h4>
+<ul dir="auto">
+<li><strong>Given</strong>
+<ul dir="auto">
+<li>Issue <a class="issue-link js-issue-link" data-error-text="Failed to load title" data-id="6204915301" data-permission-text="Title is private" data-url="https://github.com/pecotcraft/pecot/issues/13" data-hovercard-type="pull_request" data-hovercard-url="/pecotcraft/pecot/pull/13/hovercard" href="https://github.com/pecotcraft/pecot/pull/13">#13</a>「greet で名前を省いたら Hello, world! と表示する」が Ready にある</li>
+<li>利用者が、名前を省く例のシナリオの案に合意している</li>
+</ul>
+</li>
+<li><strong>When</strong>
+<ul dir="auto">
+<li>利用者が <a class="issue-link js-issue-link" data-error-text="Failed to load title" data-id="6204915301" data-permission-text="Title is private" data-url="https://github.com/pecotcraft/pecot/issues/13" data-hovercard-type="pull_request" data-hovercard-url="/pecotcraft/pecot/pull/13/hovercard" href="https://github.com/pecotcraft/pecot/pull/13">#13</a> の作業を w-active で始める</li>
+</ul>
+</li>
+<li><strong>Then</strong>
+<ul dir="auto">
+<li>計画の <code class="notranslate">## Rules</code> に、「Rule 1.」の h3 と、テストレベルを添えた「Example:」の h4 と、Given・When・Then の語の下に 1 段下げた文がある</li>
+<li>計画の h2 は <code class="notranslate">## Story</code>・<code class="notranslate">## Rules</code>・`## Questions</li>
+</ul>
+</li>
+</ul>
+<h3 dir="auto">Q1. 計画のコメントの見出しをどの形にしますか</h3>
+<p dir="auto">節ごとに h2 にする。## Story・## Rules・## Approach などを h2 で並べます。Issue と PR の本文と同じ形です</p>
+<h3 dir="auto">Q2. 計画の Questions の節を、どの形にしますか</h3>
+<p dir="auto">解消した質問と答えを残す。質問はすべて聞いて解消してから投稿する。Questions には質問と答えの組と前提を書き、未解決の質問があるとチェックで止める。</p>
+<h3 dir="auto">Q3. 計画の Questions から「前提」の項目を外しますか</h3>
+<p dir="auto">外し、Q → A の行だけにする。Questions は Spec Kit の Clarifications と同じ Q: → A: の行だけになる。確かめた事実は Approach に書き、聞かずに決めた仮定は書けなくなる。</p>
+<h3 dir="auto">Q4. 計画から Approach と Verification を外し、Story・Rules(Rule と Example)・Questions にしますか</h3>
+<p dir="auto">外す。計画は Story・Rules(Gherkin の Rule と Example)・Questions だけになる。w-review・w-handoff は Rules の Example と diff を照らす。</p>
