@@ -251,7 +251,7 @@ function workingTreeTemplate(name: string, sha: string): string {
   return pinned
 }
 
-// GitHub の読み書き。書き込みは公式の GitHub MCP で、検証用のリポだけに行う
+// GitHub の読み書き。書き込みは検証用のリポだけに、公式の GitHub MCP で行う（workflow のファイルは端末の gh）
 
 async function callGithub(world: ScenarioWorld, name: string, arguments_: Json): Promise<unknown> {
   const client = await world.github()
@@ -298,16 +298,40 @@ interface BranchFile {
 async function branchWithFile(world: ScenarioWorld, input: BranchFile): Promise<string> {
   const target = sandboxOf(world)
   await callGithub(world, 'create_branch', { owner: target.owner, repo: repositoryName(target), branch: input.branch, from_branch: input.from })
+  const message = `cuj: ${input.file} を置く`
+  if (input.file.startsWith(`${WORKFLOW_DIRECTORY}/`)) {
+    putWorkflowFile(target.repo, { file: input.file, content: input.content, message, branch: input.branch, sha: input.sha })
+    return branchHead(target.repo, input.branch)
+  }
   await callGithub(world, 'create_or_update_file', {
     owner: target.owner,
     repo: repositoryName(target),
     path: input.file,
     content: input.content,
-    message: `cuj: ${input.file} を置く`,
+    message,
     branch: input.branch,
     ...(input.sha !== undefined && { sha: input.sha }),
   })
   return branchHead(target.repo, input.branch)
+}
+
+interface WorkflowFileChange {
+  readonly file: string
+  readonly content: string | undefined
+  readonly message: string
+  readonly branch: string
+  readonly sha: string | undefined
+}
+
+// 利用者が雛形を自分の git の資格情報で入れるのと同じく、workflow のファイルは端末の gh で書く
+function putWorkflowFile(repository: string, change: WorkflowFileChange): void {
+  const endpoint = `repos/${repository}/contents/${change.file}`
+  const common = ['-f', `message=${change.message}`, '-f', `branch=${change.branch}`, ...(change.sha === undefined ? [] : ['-f', `sha=${change.sha}`])]
+  if (change.content === undefined) {
+    gh(['api', '-X', 'DELETE', endpoint, ...common])
+    return
+  }
+  gh(['api', '-X', 'PUT', endpoint, '-f', `content=${Buffer.from(change.content, 'utf8').toString('base64')}`, ...common])
 }
 
 async function createPull(world: ScenarioWorld, title: string, head: string, base: string, body: string, isDraft = false): Promise<number> {
@@ -342,9 +366,7 @@ async function restoreTemplate(world: ScenarioWorld, name: string, original: str
   if (current === (original === undefined ? undefined : blobSha(original))) return
   const branch = `${target.branchPrefix}/template-${name}-restore`
   await callGithub(world, 'create_branch', { owner: target.owner, repo: repositoryName(target), branch, from_branch: 'main' })
-  await (original === undefined
-    ? callGithub(world, 'delete_file', { owner: target.owner, repo: repositoryName(target), path: file, message: `cuj: ${name} の雛形を消す`, branch })
-    : callGithub(world, 'create_or_update_file', { owner: target.owner, repo: repositoryName(target), path: file, content: original, message: `cuj: ${name} の雛形を戻す`, branch, ...(current !== undefined && { sha: current }) }))
+  putWorkflowFile(target.repo, { file, content: original, message: `cuj: ${name} の雛形を${original === undefined ? '消す' : '戻す'}`, branch, sha: current })
   const title = `${name} の雛形を元に戻す`
   stateOf(world).installTitles.push(`${target.titlePrefix} ${title}`)
   const pull = await createPull(world, title, branch, 'main', 'CUJ のテストで入れた雛形を元に戻します。')
