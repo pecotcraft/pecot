@@ -8,7 +8,7 @@ import path from 'node:path'
 import { describe, expect, it } from 'vitest'
 
 import { explains } from '../_helpers/explains.js'
-import { stepSync } from '../_helpers/step.js'
+import { givenStepSync, thenStepSync, whenStepSync } from '../_helpers/step.js'
 import { compareStrings } from '../parity/baseline.js'
 import { hooksDirectory } from './_helpers/paths.js'
 import { comparePathParts, splitLines } from './_helpers/text.js'
@@ -135,21 +135,21 @@ function mdLines(text: string): NumberedLine[] {
   return result
 }
 
-function targets(): string[] {
-  const scripts = globSync('**/*.sh', { cwd: hooksDirectory })
+function targets(directory: string): string[] {
+  const scripts = globSync('**/*.sh', { cwd: directory })
     .filter((relative) => {
       const parts = relative.split('/')
       return parts[0] !== 'tests' && !(parts[0] === 'lib' && parts[1] === 'tests')
     })
     .toSorted(comparePathParts)
-  const configs = globSync('hooks*.json', { cwd: hooksDirectory }).toSorted(compareStrings)
+  const configs = globSync('hooks*.json', { cwd: directory }).toSorted(compareStrings)
   return [...scripts, ...configs]
 }
 
-function violations(): string[] {
+function violations(directory: string): string[] {
   const found: string[] = []
-  for (const relative of targets()) {
-    const text = readFileSync(path.join(hooksDirectory, relative), 'utf8')
+  for (const relative of targets(directory)) {
+    const text = readFileSync(path.join(directory, relative), 'utf8')
     let lines: readonly NumberedLine[]
     if (relative.endsWith('.sh')) lines = shLines(text)
     else if (relative.endsWith('.md')) lines = mdLines(text)
@@ -165,8 +165,9 @@ function violations(): string[] {
 describe('hooks がエージェントへ返す文言', () => {
   it('走査の対象に、代表的なスクリプトと設定が含まれる', async () => {
     await explains('hooks の文言の走査対象のテストです。走査対象に、`gh-command-check.sh` と `hooks.json` が含まれることを確認します。')
-    const names = stepSync('走査の対象を集める', () => new Set(targets().map(relative => path.basename(relative))))
-    stepSync('代表的なファイルが含まれることを確かめる', () => {
+    const directory = givenStepSync('hooks のディレクトリがある', () => hooksDirectory)
+    const names = whenStepSync('走査の対象を集める', () => new Set(targets(directory).map(relative => path.basename(relative))))
+    thenStepSync('代表的なファイルが含まれている', () => {
       expect(names.has('gh-command-check.sh')).toBe(true)
       expect(names.has('hooks.json')).toBe(true)
     })
@@ -175,9 +176,10 @@ describe('hooks がエージェントへ返す文言', () => {
   it('コメントの判定は、heredoc と複数行の引用符の中を本文として扱う', async () => {
     await explains('走査の前処理のテストです。シェルスクリプトでは、heredoc と複数行の引用符の中を本文として扱い、Markdown では HTML コメントだけをコメントとして除外することを確認します。')
     const sh = '# 日本語\necho a # 日本語\ncat <<EOF\n# 日本語\nEOF\nx="a\n# 日本語"\n'
-    const shResult = stepSync('シェルスクリプトの行を抜き出す', () => shLines(sh).map(([lineNumber]) => lineNumber))
-    const mdResult = stepSync('Markdown の行を抜き出す', () => mdLines('<!-- 日本語 -->\n# 見出し\n'))
-    stepSync('本文の行だけが残ることを確かめる', () => {
+    const markdown = givenStepSync('日本語のコメントだけの行と見出しを含む Markdown がある', () => '<!-- 日本語 -->\n# 見出し\n')
+    const shResult = whenStepSync('シェルスクリプトの行を抜き出す', () => shLines(sh).map(([lineNumber]) => lineNumber))
+    const mdResult = whenStepSync('Markdown の行を抜き出す', () => mdLines(markdown))
+    thenStepSync('本文の行だけが残っている', () => {
       expect(shResult).toEqual([2, 3, 4, 5, 6, 7])
       expect(mdResult).toEqual([[2, '# 見出し']])
     })
@@ -185,8 +187,9 @@ describe('hooks がエージェントへ返す文言', () => {
 
   it('日本語を含む行が存在しない', async () => {
     await explains('hooks がエージェントへ返す文言のテストです。hooks のスクリプト・設定・テンプレートに、例外の行を除いて日本語を含む行が存在しないことを確認します。')
-    const found = stepSync('日本語を含む行を探す', () => violations())
-    stepSync('見つからないことを確かめる', () => {
+    const directory = givenStepSync('hooks のディレクトリがある', () => hooksDirectory)
+    const found = whenStepSync('走査の対象から日本語を含む行を探す', () => violations(directory))
+    thenStepSync('日本語を含む行が見つからない', () => {
       expect(found, `${String(found.length)} lines contain Japanese:\n${found.join('\n')}`).toEqual([])
     })
   })

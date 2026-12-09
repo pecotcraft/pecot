@@ -7,7 +7,7 @@ import path from 'node:path'
 import { describe, expect, it } from 'vitest'
 
 import { explains } from './_helpers/explains.js'
-import { stepSync } from './_helpers/step.js'
+import { givenStepSync, thenStepSync, whenStepSync } from './_helpers/step.js'
 
 const CLI_SRC = path.resolve(import.meta.dirname, '../src')
 const CORE_SRC = path.resolve(import.meta.dirname, '../../../../libs/workflow-core/src')
@@ -122,32 +122,36 @@ function forbiddenImports(entry: string): string[] {
 describe('SC-005: MCP のツールは GitHub に読み書きしない', () => {
   it('ツールの定義のファイルが、registry.ts のグループのファイルを含む', async () => {
     await explains('このテストの起点のテストです。`defineTool()` を含むファイルとして、`registry.ts` と、チェックのツールのファイルが起点に含まれることを確認します。')
-    const entries = stepSync('起点のファイルを集める', () => TOOL_ENTRY_FILES.map(file => path.relative(CLI_SRC, file)))
-    stepSync('registry.ts とチェックのツールが含まれることを比べる', () => {
+    const files = givenStepSync('defineTool() を含むファイルと MCP のサーバの一覧がある', () => TOOL_ENTRY_FILES)
+    const entries = whenStepSync('起点のファイルを集める', () => files.map(file => path.relative(CLI_SRC, file)))
+    thenStepSync('registry.ts とチェックのツールのファイルが含まれる', () => {
       expect(entries).toEqual(expect.arrayContaining(['commands/registry.ts', 'mcp/server.ts', ...CHECK_TOOL_FILES.map(file => path.relative(CLI_SRC, file))]))
     })
   })
 
   it.each(TOOL_ENTRY_FILES.map(file => [path.relative(CLI_SRC, file), file]))('%s から辿れる import に、GitHub に読み書きするモジュールが無い', async (_name, file) => {
     await explains('MCP のツールのテストです。ツールの定義のファイルと MCP のサーバから値の import を辿り、GitHub の client と `infra/github` の I/O のモジュールに届かないことを確認します。')
-    const found = stepSync('ツールのファイルから import を辿る', () => forbiddenImports(file))
-    stepSync('禁じたモジュールに届かないことを比べる', () => {
+    const entry = givenStepSync('ツールの定義のファイルか MCP のサーバがある', () => file)
+    const found = whenStepSync('ファイルから import を辿る', () => forbiddenImports(entry))
+    thenStepSync('禁じたモジュールに届かない', () => {
       expect(found).toEqual([])
     })
   })
 
   it.each(IO_FREE_GITHUB_FILES.map(file => [path.relative(CORE_SRC, file), file]))('辿ってよい %s が、domain と互いのほかを値で import しない', async (_name, file) => {
     await explains('`infra/github` のうち、辿ってよい `errors.ts` と `payload.ts` のテストです。値の import の先が、workflow-core の `domain` と、この 2 つのファイルだけであることを確認します。')
-    const outside = stepSync('domain と互いのほかへの値の import を集める', () => valueImports(file).filter(target => !isUnder(target, [path.join(CORE_SRC, 'domain')]) && !IO_FREE_GITHUB_FILES.includes(target)))
-    stepSync('ほかへの import が無いことを比べる', () => {
+    const source = givenStepSync('辿ってよい infra/github のファイルがある', () => file)
+    const outside = whenStepSync('domain と互いのほかへの値の import を集める', () => valueImports(source).filter(target => !isUnder(target, [path.join(CORE_SRC, 'domain')]) && !IO_FREE_GITHUB_FILES.includes(target)))
+    thenStepSync('ほかへの import が無い', () => {
       expect(outside.map(target => path.relative(CORE_SRC, target))).toEqual([])
     })
   })
 
   it.each(CHECK_TOOL_FILES.map(file => [path.relative(CLI_SRC, file), file]))('%s が、git と gh を起動するモジュールを直に import しない', async (_name, file) => {
     await explains('スキルが呼ぶチェックのツールのテストです。ツールのファイルが、git と gh を起動するモジュールを直に import していないことを確認します。')
-    const direct = stepSync('ツールのファイルが直に import するモジュールを集める', () => ({ exists: existsSync(file), targets: valueImports(file).filter(target => isUnder(target, DIRECT_FORBIDDEN)).map(target => path.relative(CLI_SRC, target)) }))
-    stepSync('起動するモジュールが無いことを比べる', () => {
+    const tool = givenStepSync('チェックのツールのファイルがある', () => file)
+    const direct = whenStepSync('ファイルが直に import するモジュールを集める', () => ({ exists: existsSync(tool), targets: valueImports(tool).filter(target => isUnder(target, DIRECT_FORBIDDEN)).map(target => path.relative(CLI_SRC, target)) }))
+    thenStepSync('ファイルが実在し、git と gh を起動するモジュールを直に import しない', () => {
       expect(direct.exists).toBe(true)
       expect(direct.targets).toEqual([])
     })
@@ -155,9 +159,9 @@ describe('SC-005: MCP のツールは GitHub に読み書きしない', () => {
 
   it('禁じたモジュールを import するファイルを起点にすると、その import を挙げる', async () => {
     await explains('このテストの検出のテストです。GitHub の client を import する `commands-shared/github-client.ts` を起点にすると、その import が見つかることを確認します。')
-    const offender = path.join(CORE_SRC, 'commands-shared/github-client.ts')
-    const found = stepSync('禁じたモジュールを import するファイルから import を辿る', () => forbiddenImports(offender))
-    stepSync('見つかった import の数を比べる', () => {
+    const offender = givenStepSync('禁じたモジュールを import するファイルがある', () => path.join(CORE_SRC, 'commands-shared/github-client.ts'))
+    const found = whenStepSync('そのファイルから import を辿る', () => forbiddenImports(offender))
+    thenStepSync('禁じたモジュールへの import が 1 件以上見つかる', () => {
       expect(found.length).toBeGreaterThan(0)
     })
   })

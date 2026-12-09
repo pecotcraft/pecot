@@ -6,7 +6,7 @@ import path from 'node:path'
 import { describe, expect, it } from 'vitest'
 
 import { explains } from './_helpers/explains.js'
-import { stepSync } from './_helpers/step.js'
+import { givenStepSync, thenStepSync, whenStepSync } from './_helpers/step.js'
 import config from '../vitest.config.js'
 import { readBaseline } from './parity/baseline.js'
 
@@ -17,8 +17,8 @@ describe('coverage', () => {
 
   it('include の各パターンが、tests 以外の実在ファイルに当たる', async () => {
     await explains('vitest のカバレッジの設定のテストです。`include` の各パターンが、`tests` 以外の実在するファイルに当たることを確認します。')
-    const unmatched = stepSync('当たるファイルが無いパターンを集める', () => {
-      const include = coverage?.include ?? []
+    const include = givenStepSync('カバレッジの include のパターンがある', () => coverage?.include ?? [])
+    const unmatched = whenStepSync('当たるファイルが無いパターンを集める', () => {
       return {
         count: include.length,
         unmatched: include.filter(
@@ -27,7 +27,7 @@ describe('coverage', () => {
         ),
       }
     })
-    stepSync('パターンの数と当たらないパターンを比べる', () => {
+    thenStepSync('パターンが 1 つ以上あり、当たらないパターンが無い', () => {
       expect(unmatched.count).toBeGreaterThan(0)
       expect(unmatched.unmatched).toEqual([])
     })
@@ -35,12 +35,14 @@ describe('coverage', () => {
 
   it('cli project の include が、tests/mcp/ の実在するテストに当たる', async () => {
     await explains('vitest のカバレッジの設定のテストです。`cli` project の `include` が、`tests/mcp/` の実在するテストのファイルに当たることを確認します。')
-    const matched = stepSync('cli project の include に当たる tests/mcp/ のファイルを集める', () => {
+    const include = givenStepSync('cli project の include がある', () => {
       const project = config.test?.projects?.find(entry => typeof entry === 'object' && 'test' in entry && entry.test.name === 'cli')
-      const include = typeof project === 'object' && 'test' in project ? project.test.include ?? [] : []
+      return typeof project === 'object' && 'test' in project ? project.test.include ?? [] : []
+    })
+    const matched = whenStepSync('include に当たる tests/mcp/ のファイルを集める', () => {
       return include.flatMap(pattern => globSync(pattern, { cwd: cliRoot })).filter(file => file.startsWith('tests/mcp/'))
     })
-    stepSync('当たったファイルを比べる', () => {
+    thenStepSync('tools-list.test.ts と resources.test.ts を含む', () => {
       expect(matched).toContain('tests/mcp/tools-list.test.ts')
       expect(matched).toContain('tests/mcp/resources.test.ts')
     })
@@ -48,12 +50,12 @@ describe('coverage', () => {
 
   it('skills project の include が、tests/skills/ の実在するテストに当たる', async () => {
     await explains('vitest のカバレッジの設定のテストです。`skills` project の `include` が、`tests/skills/` の実在するテストのファイルに当たることを確認します。')
-    const matched = stepSync('skills project の include に当たるファイルを集める', () => {
+    const include = givenStepSync('skills project の include がある', () => {
       const project = config.test?.projects?.find(entry => typeof entry === 'object' && 'test' in entry && entry.test.name === 'skills')
-      const include = typeof project === 'object' && 'test' in project ? project.test.include ?? [] : []
-      return include.flatMap(pattern => globSync(pattern, { cwd: cliRoot }))
+      return typeof project === 'object' && 'test' in project ? project.test.include ?? [] : []
     })
-    stepSync('当たったファイルを比べる', () => {
+    const matched = whenStepSync('include に当たるファイルを集める', () => include.flatMap(pattern => globSync(pattern, { cwd: cliRoot })))
+    thenStepSync('skills の tool-names.test.ts と skill-scripts.test.ts を含む', () => {
       expect(matched).toContain('tests/skills/tool-names.test.ts')
       expect(matched).toContain('tests/skills/skill-scripts.test.ts')
     })
@@ -61,9 +63,10 @@ describe('coverage', () => {
 
   it('lines の閾値は baseline の行カバレッジと 90 の大きいほう', async () => {
     await explains('vitest のカバレッジの設定のテストです。行カバレッジの閾値が、`baseline` の行カバレッジと 90 のうち大きいほうの値になっていることを確認します。')
-    const baseline = stepSync('baseline の行カバレッジを読む', () => readBaseline().cli.lineCoverage)
-    stepSync('lines の閾値を比べる', () => {
-      expect(coverage?.thresholds?.lines).toBe(Math.max(baseline, 90))
+    const baseline = givenStepSync('baseline に cli の行カバレッジがある', () => readBaseline().cli.lineCoverage)
+    const threshold = whenStepSync('カバレッジの設定から lines の閾値を読む', () => coverage?.thresholds?.lines)
+    thenStepSync('lines の閾値が baseline の行カバレッジと 90 の大きいほうになっている', () => {
+      expect(threshold).toBe(Math.max(baseline, 90))
     })
   })
 })

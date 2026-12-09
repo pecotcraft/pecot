@@ -25,7 +25,7 @@ describe('parseFrontmatter', () => {
 
   it('YAML が不正だと、null を返す', async () => {
     await explains('`parseFrontmatter` が不正な YAML を扱うテストです。YAML の構文が不正な場合に、例外を発生させず `null` が返ることを確認します。');
-    const input = givenStepSync('構文が不正な YAML を含む frontmatter がある', () => '---\n: invalid\n---\n');
+    const input = givenStepSync('構文が不正な YAML を含む frontmatter がある', () => '---\nkey: [unclosed\n---\n');
     const result = await whenStep('frontmatter を解析する', () => parseFrontmatter(input));
     thenStepSync('null を返す', () => {
       assert.strictEqual(result, null);

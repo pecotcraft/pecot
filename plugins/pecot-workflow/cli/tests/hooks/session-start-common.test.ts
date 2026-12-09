@@ -19,7 +19,7 @@ import type { RunResult } from './_helpers/run.js'
 import { splitLines } from './_helpers/text.js'
 import { readOutput } from '../../../../../libs/interface-spec/src/vitest/attach.js'
 import { explains } from '../_helpers/explains.js'
-import { step, stepSync } from '../_helpers/step.js'
+import { givenStep, givenStepSync, thenStepSync, whenStepSync } from '../_helpers/step.js'
 
 const COMMON_SCRIPT = path.join(hooksDirectory, 'lib', 'session-start-common.sh')
 
@@ -32,7 +32,7 @@ function setUpEnvironmentFile(hookCase: HookCase): string {
 }
 
 function makeGitProject(hookCase: HookCase, hasPecot = false): string {
-  return stepSync('プロジェクトを用意する', () => {
+  return givenStepSync('git のプロジェクトがある', () => {
     const projectDirectory = path.join(hookCase.temporaryPath, 'proj')
     mkdirSync(hasPecot ? path.join(projectDirectory, '.pecot') : projectDirectory, { recursive: true })
     expect(run(hookCase, 'git', ['-C', projectDirectory, 'init', '--quiet']).exitCode).toBe(0)
@@ -103,15 +103,15 @@ describe('session-start-common.sh', () => {
   it('CLAUDE_ENV_FILE があっても、何も書き込まない', async () => {
     await explains('`session-start-common.sh` のテストです。`CLAUDE_ENV_FILE` が指定されている場合でも、そのファイルへ何も書き込まないことを確認します。')
     const hookCase = createHookCase()
-    const environmentFile = setUpEnvironmentFile(hookCase)
+    const environmentFile = givenStepSync('CLAUDE_ENV_FILE が空のファイルを指している', () => setUpEnvironmentFile(hookCase))
     const projectDirectory = makeGitProject(hookCase, true)
 
-    stepSync('session-start-common のフックを動かす', () => {
+    whenStepSync('session-start-common のフックを動かす', () => {
       runCommon(hookCase, projectDirectory)
     })
 
-    const written = stepSync('環境変数のファイルを読む', () => readOutput(environmentFile))
-    stepSync('書き込まれていないことを確かめる', () => {
+    const written = whenStepSync('環境変数のファイルを読む', () => readOutput(environmentFile))
+    thenStepSync('何も書き込まれていない', () => {
       expect(written).toBe('')
     })
   })
@@ -121,13 +121,15 @@ describe('session-start-common.sh', () => {
   it('flock コマンドで、ロックを取得できる', async () => {
     await explains('`flock` による排他制御のテストです。ロックを誰も持たない状態で `flock -n` を実行した場合に、ロックを取得でき、終了コード 0 で `ok` を出力することを確認します。')
     const hookCase = createHookCase()
-    const lockDirectory = path.join(hookCase.temporaryPath, 'tmp')
-    mkdirSync(lockDirectory, { recursive: true })
-    const lockFile = path.join(lockDirectory, '.session-start-common.lock')
+    const lockFile = givenStepSync('誰も持たないロックのパスがある', () => {
+      const lockDirectory = path.join(hookCase.temporaryPath, 'tmp')
+      mkdirSync(lockDirectory, { recursive: true })
+      return path.join(lockDirectory, '.session-start-common.lock')
+    })
 
-    const result = stepSync('ロックを取得する', () => runShell(hookCase, 'exec 9>"$1" && flock -n 9 && echo ok', [lockFile]))
+    const result = whenStepSync('ロックを取得する', () => runShell(hookCase, 'exec 9>"$1" && flock -n 9 && echo ok', [lockFile]))
 
-    stepSync('ロックを取得できたことを確かめる', () => {
+    thenStepSync('ロックを取得でき、ok を出力する', () => {
       expect(result.exitCode).toBe(0)
       expect(result.stdout.trim()).toBe('ok')
     })
@@ -136,16 +138,17 @@ describe('session-start-common.sh', () => {
   it('ロックを保持している間、別のプロセスのロック取得は失敗する', async () => {
     await explains('`flock` による排他制御のテストです。別のプロセスがロックを保持している間に `flock -n` を実行した場合に、ロックの取得が失敗し、終了コードが 0 以外になることを確認します。')
     const hookCase = createHookCase()
-    const lockDirectory = path.join(hookCase.temporaryPath, 'tmp')
-    mkdirSync(lockDirectory, { recursive: true })
-    const lockFile = path.join(lockDirectory, '.session-start-common.lock')
-    const readyFile = path.join(lockDirectory, '.holder-ready')
+    const { lockFile, readyFile } = givenStepSync('ロックと ready ファイルのパスがある', () => {
+      const lockDirectory = path.join(hookCase.temporaryPath, 'tmp')
+      mkdirSync(lockDirectory, { recursive: true })
+      return { lockFile: path.join(lockDirectory, '.session-start-common.lock'), readyFile: path.join(lockDirectory, '.holder-ready') }
+    })
 
     const holder = holdLock(hookCase, lockFile, readyFile)
     try {
-      await step('別のプロセスがロックを取るのを待つ', () => waitUntilReady(readyFile, holder))
-      const result = stepSync('ロックの取得を試す', () => runShell(hookCase, 'exec 9>"$1" && flock -n 9', [lockFile]))
-      stepSync('取得に失敗したことを確かめる', () => {
+      await givenStep('別のプロセスがロックを保持している', () => waitUntilReady(readyFile, holder))
+      const result = whenStepSync('ロックの取得を試す', () => runShell(hookCase, 'exec 9>"$1" && flock -n 9', [lockFile]))
+      thenStepSync('取得に失敗する', () => {
         expect(result.exitCode).not.toBe(0)
       })
     }
@@ -157,17 +160,19 @@ describe('session-start-common.sh', () => {
   it('ロックを解放した後は、再び取得できる', async () => {
     await explains('`flock` による排他制御のテストです。ロックを取得したサブシェルが終了した後に、もう一度 `flock -n` を実行した場合に、ロックを再び取得できることを確認します。')
     const hookCase = createHookCase()
-    const lockDirectory = path.join(hookCase.temporaryPath, 'tmp')
-    mkdirSync(lockDirectory, { recursive: true })
-    const lockFile = path.join(lockDirectory, '.session-start-common.lock')
+    const lockFile = givenStepSync('ロックのパスがある', () => {
+      const lockDirectory = path.join(hookCase.temporaryPath, 'tmp')
+      mkdirSync(lockDirectory, { recursive: true })
+      return path.join(lockDirectory, '.session-start-common.lock')
+    })
 
     // 取得したサブシェルが終われば、ロックは自動で解放される
-    stepSync('ロックを取得して手放す', () => {
+    givenStepSync('ロックを取得したサブシェルが終了している', () => {
       runShell(hookCase, 'exec 9>"$1" && flock -n 9', [lockFile])
     })
-    const result = stepSync('ロックを取得し直す', () => runShell(hookCase, 'exec 9>"$1" && flock -n 9 && echo ok', [lockFile]))
+    const result = whenStepSync('ロックを取得し直す', () => runShell(hookCase, 'exec 9>"$1" && flock -n 9 && echo ok', [lockFile]))
 
-    stepSync('手放した後にロックを再取得できたことを確かめる', () => {
+    thenStepSync('手放した後にロックを再取得でき、ok を出力する', () => {
       expect(result.exitCode).toBe(0)
       expect(result.stdout.trim()).toBe('ok')
     })
@@ -178,26 +183,30 @@ describe('session-start-common.sh', () => {
     await explains('`session-start-common.sh` のテストです。別のプロセスが同じロックを保持している間に本体を実行した場合に、ロックの取得に失敗して終了コード 0 で終わり、`.gitignore` を作らないことを確認します。')
     const hookCase = createHookCase()
     const projectDirectory = makeGitProject(hookCase, true)
-    const temporaryDirectory = path.join(hookCase.temporaryPath, 'tmpdir')
-    mkdirSync(temporaryDirectory)
-    hookCase.setEnv('TMPDIR', temporaryDirectory)
-    const lockFile = stepSync('ロックのパスを求める', () => lockFileFor(hookCase, temporaryDirectory, projectDirectory))
+    const temporaryDirectory = givenStepSync('TMPDIR が専用のディレクトリを指している', () => {
+      const directory = path.join(hookCase.temporaryPath, 'tmpdir')
+      mkdirSync(directory)
+      hookCase.setEnv('TMPDIR', directory)
+      return directory
+    })
+    const lockFile = givenStepSync('本体と同じ規則のロックのパスがある', () => lockFileFor(hookCase, temporaryDirectory, projectDirectory))
     const readyFile = path.join(temporaryDirectory, '.holder-ready')
 
     const holder = holdLock(hookCase, lockFile, readyFile)
     try {
-      await step('別のプロセスがロックを取るのを待つ', () => waitUntilReady(readyFile, holder))
-      const gitignore = path.join(projectDirectory, '.pecot', '.gitignore')
-      stepSync('.gitignore がまだ無いことを確かめる', () => {
-        expect(existsSync(gitignore)).toBe(false)
+      await givenStep('別のプロセスがロックを保持している', () => waitUntilReady(readyFile, holder))
+      const gitignore = givenStepSync('.gitignore がまだ無い', () => {
+        const file = path.join(projectDirectory, '.pecot', '.gitignore')
+        expect(existsSync(file)).toBe(false)
+        return file
       })
 
-      const result = stepSync('session-start-common のフックを動かす', () => run(hookCase, 'bash', [COMMON_SCRIPT], {
+      const result = whenStepSync('session-start-common のフックを動かす', () => run(hookCase, 'bash', [COMMON_SCRIPT], {
         env: { CLAUDE_PROJECT_DIR: projectDirectory, TMPDIR: temporaryDirectory },
       }))
 
       // ロックの取得に失敗したら exit 0 で飛ばし、.gitignore の再生成は動かない
-      stepSync('何もせず終わったことを確かめる', () => {
+      thenStepSync('何もせず終わり、.gitignore を作らない', () => {
         expect(result.exitCode).toBe(0)
         expect(existsSync(gitignore)).toBe(false)
       })
@@ -212,16 +221,19 @@ describe('session-start-common.sh', () => {
   it('flock が PATH に無くても、サブスクリプトが動き、ロックを残さない', async () => {
     await explains('`session-start-common.sh` のテストです。`PATH` に `flock` が無い環境で実行した場合に、終了コード 0 で `.gitignore` を作り、ロックのファイルを残さないことを確認します。')
     const hookCase = createHookCase()
-    const binDirectory = stepSync('flock の無い PATH を用意する', () => {
+    const binDirectory = givenStepSync('flock の無い PATH がある', () => {
       const directory = pathWithoutCommand(hookCase, 'flock')
       expect(existsSync(path.join(directory, 'flock'))).toBe(false)
       return directory
     })
     const projectDirectory = makeGitProject(hookCase, true)
-    const temporaryDirectory = path.join(hookCase.temporaryPath, 'tmpdir')
-    mkdirSync(temporaryDirectory)
+    const temporaryDirectory = givenStepSync('TMPDIR 用の空のディレクトリがある', () => {
+      const directory = path.join(hookCase.temporaryPath, 'tmpdir')
+      mkdirSync(directory)
+      return directory
+    })
 
-    const result = stepSync('session-start-common のフックを動かす', () => run(hookCase, 'bash', [COMMON_SCRIPT], {
+    const result = whenStepSync('session-start-common のフックを動かす', () => run(hookCase, 'bash', [COMMON_SCRIPT], {
       env: {
         PATH: binDirectory,
         CLAUDE_PROJECT_DIR: projectDirectory,
@@ -229,7 +241,7 @@ describe('session-start-common.sh', () => {
       },
     }))
 
-    stepSync('.gitignore を作りロックを残さないことを確かめる', () => {
+    thenStepSync('.gitignore を作り、ロックを残さない', () => {
       expect(result.exitCode).toBe(0)
       expect(isFile(path.join(projectDirectory, '.pecot', '.gitignore'))).toBe(true)
       // flock が無いときは、ロックを掛けない
@@ -243,11 +255,13 @@ describe('session-start-common.sh', () => {
     await explains('`session-start-common.sh` のテストです。`.pecot` ディレクトリが無いプロジェクトで実行した場合に、終了コード 0 で終わり、`.pecot` を作らないことを確認します。')
     const hookCase = createHookCase()
     const projectDirectory = makeGitProject(hookCase)
-    hookCase.setEnv('CLAUDE_PROJECT_DIR', projectDirectory)
+    givenStepSync('CLAUDE_PROJECT_DIR がそのプロジェクトを指している', () => {
+      hookCase.setEnv('CLAUDE_PROJECT_DIR', projectDirectory)
+    })
 
-    const result = stepSync('session-start-common のフックを動かす', () => run(hookCase, 'bash', [COMMON_SCRIPT]))
+    const result = whenStepSync('session-start-common のフックを動かす', () => run(hookCase, 'bash', [COMMON_SCRIPT]))
 
-    stepSync('.pecot を作らないことを確かめる', () => {
+    thenStepSync('終了コード 0 で終わり、.pecot を作らない', () => {
       // git-sync は初期値が無効なので pull せず、exit 0 は安定する。
       expect(result.exitCode).toBe(0)
       // 新規作成は利用検知側（pecot-dir-init.sh）に一本化している。session-start は .pecot を作らない。
@@ -259,19 +273,20 @@ describe('session-start-common.sh', () => {
     await explains('`session-start-common.sh` のテストです。`.pecot` ディレクトリがあるプロジェクトで実行した場合に、`.gitignore` を作り、`config` を除外の対象から外す行を書くことを確認します。')
     const hookCase = createHookCase()
     const projectDirectory = makeGitProject(hookCase, true)
-    hookCase.setEnv('CLAUDE_PROJECT_DIR', projectDirectory)
+    givenStepSync('CLAUDE_PROJECT_DIR がそのプロジェクトを指している', () => {
+      hookCase.setEnv('CLAUDE_PROJECT_DIR', projectDirectory)
+    })
+
+    const gitignore = givenStepSync('.gitignore のパスがある', () => path.join(projectDirectory, '.pecot', '.gitignore'))
 
     // 出力や exit code は問わない。.gitignore 生成の配線だけを確かめる。
-    stepSync('session-start-common のフックを動かす', () => {
+    whenStepSync('session-start-common のフックを動かす', () => {
       run(hookCase, 'bash', [COMMON_SCRIPT])
     })
 
-    const gitignore = path.join(projectDirectory, '.pecot', '.gitignore')
-    stepSync('.gitignore ができたことを確かめる', () => {
+    const lines = whenStepSync('.gitignore の行を読む', () => (isFile(gitignore) ? splitLines(readOutput(gitignore)) : []))
+    thenStepSync('.gitignore ができていて、config を除外の対象から外す行がある', () => {
       expect(isFile(gitignore)).toBe(true)
-    })
-    const lines = stepSync('.gitignore の行を読む', () => splitLines(readOutput(gitignore)))
-    stepSync('除外の対象から外す行を確かめる', () => {
       expect(lines).toContain('*')
       expect(lines.at(lines.indexOf('*') + 1)).toBe('!/config/')
       expect(lines).toContain('!/config/projects/*.json')
@@ -282,12 +297,14 @@ describe('session-start-common.sh', () => {
     await explains('`session-start-common.sh` のテストです。設定ファイルが存在しない場合に、終了コード 0 で終わり、`git pull` を呼ばないことを確認します。')
     const hookCase = createHookCase()
     const projectDirectory = makeGitProject(hookCase)
-    hookCase.setEnv('PECOT_HOOKS_CONFIG_PATH', path.join(hookCase.temporaryPath, 'missing.json'))
-    const gitCallLog = stepSync('git の呼び出しの記録を仕掛ける', () => installGitCallLog(hookCase))
+    givenStepSync('設定ファイルが存在しない', () => {
+      hookCase.setEnv('PECOT_HOOKS_CONFIG_PATH', path.join(hookCase.temporaryPath, 'missing.json'))
+    })
+    const gitCallLog = givenStepSync('git の呼び出しの記録を仕掛けてある', () => installGitCallLog(hookCase))
 
-    const result = stepSync('session-start-common のフックを動かす', () => runCommon(hookCase, projectDirectory))
+    const result = whenStepSync('session-start-common のフックを動かす', () => runCommon(hookCase, projectDirectory))
 
-    stepSync('git pull を呼ばないことを確かめる', () => {
+    thenStepSync('終了コード 0 で終わり、git pull を呼ばない', () => {
       expect(result.exitCode).toBe(0)
       expect(gitCallLog.count('pull')).toBe(0)
     })
@@ -297,13 +314,15 @@ describe('session-start-common.sh', () => {
     await explains('`session-start-common.sh` のテストです。`git-sync` を有効にして `source` が `compact` の場合に、`git pull` を呼ばず、`.gitignore` は作ることを確認します。')
     const hookCase = createHookCase()
     const projectDirectory = makeGitProject(hookCase, true)
-    hooksConfig(hookCase).write({ 'git-sync': true })
-    hookCase.setEnv('PECOT_HOOK_SOURCE', 'compact')
-    const gitCallLog = stepSync('git の呼び出しの記録を仕掛ける', () => installGitCallLog(hookCase))
+    givenStepSync('git-sync を有効にし、source が compact となっている', () => {
+      hooksConfig(hookCase).write({ 'git-sync': true })
+      hookCase.setEnv('PECOT_HOOK_SOURCE', 'compact')
+    })
+    const gitCallLog = givenStepSync('git の呼び出しの記録を仕掛けてある', () => installGitCallLog(hookCase))
 
-    const result = stepSync('session-start-common のフックを動かす', () => runCommon(hookCase, projectDirectory))
+    const result = whenStepSync('session-start-common のフックを動かす', () => runCommon(hookCase, projectDirectory))
 
-    stepSync('pull せず .gitignore を作ることを確かめる', () => {
+    thenStepSync('pull せず、.gitignore を作る', () => {
       expect(result.exitCode).toBe(0)
       expect(gitCallLog.count('pull')).toBe(0)
       expect(isFile(path.join(projectDirectory, '.pecot', '.gitignore'))).toBe(true)

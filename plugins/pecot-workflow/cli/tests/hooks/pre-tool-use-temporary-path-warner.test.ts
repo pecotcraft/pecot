@@ -11,12 +11,12 @@ import { hooksDirectory } from './_helpers/paths.js'
 import { runHookScript } from './_helpers/run.js'
 import type { RunResult } from './_helpers/run.js'
 import { explains } from '../_helpers/explains.js'
-import { stepSync } from '../_helpers/step.js'
+import { givenStepSync, thenStepSync, whenStepSync } from '../_helpers/step.js'
 
 const SCRIPT = path.join(hooksDirectory, 'lib', 'pre-tool-use', 'tmp-path-warner.sh')
 
 function setUpConfig(hookCase: HookCase): HooksConfig {
-  return stepSync('警告の設定を用意する', () => {
+  return givenStepSync('警告を有効にした設定がある', () => {
     const project = path.join(hookCase.temporaryPath, 'project')
     mkdirSync(project, { recursive: true })
     hookCase.setEnv('CLAUDE_PROJECT_DIR', project)
@@ -35,8 +35,9 @@ describe('tmp-path-warner.sh', () => {
     await explains('`tmp-path-warner.sh` のテストです。Bash のコマンドに `/tmp/` が含まれる場合は、`.pecot/work/` へ誘導する警告を `PreToolUse` の出力として返すことを確認します。')
     const hookCase = createHookCase()
     setUpConfig(hookCase)
-    const result = stepSync('tmp-path-warner のフックを動かす', () => runWarner(hookCase, '{"tool_name":"Bash","tool_input":{"command":"mkdir -p /tmp/release-smoke"}}'))
-    stepSync('/tmp の警告を返すことを確かめる', () => {
+    const payload = givenStepSync('Bash のコマンドが /tmp/ を含む入力がある', () => '{"tool_name":"Bash","tool_input":{"command":"mkdir -p /tmp/release-smoke"}}')
+    const result = whenStepSync('tmp-path-warner のフックを動かす', () => runWarner(hookCase, payload))
+    thenStepSync('/tmp の警告を返す', () => {
       expect(result.exitCode).toBe(0)
       expect(result.stdout).toContain('warning: the Bash command contains')
       expect(result.stdout).toContain('.pecot/work/')
@@ -48,8 +49,9 @@ describe('tmp-path-warner.sh', () => {
     await explains('`tmp-path-warner.sh` のテストです。Bash のコマンドが `.pecot/work/` を使う場合に、何も出力しないことを確認します。')
     const hookCase = createHookCase()
     setUpConfig(hookCase)
-    const result = stepSync('tmp-path-warner のフックを動かす', () => runWarner(hookCase, '{"tool_name":"Bash","tool_input":{"command":"mkdir -p .pecot/work/655/release-smoke"}}'))
-    stepSync('.pecot/work を使うコマンドで警告を出さないことを確かめる', () => {
+    const payload = givenStepSync('Bash のコマンドが .pecot/work/ を使う入力がある', () => '{"tool_name":"Bash","tool_input":{"command":"mkdir -p .pecot/work/655/release-smoke"}}')
+    const result = whenStepSync('tmp-path-warner のフックを動かす', () => runWarner(hookCase, payload))
+    thenStepSync('.pecot/work を使うコマンドでは警告を出さない', () => {
       expect(result.exitCode).toBe(0)
       expect(result.stdout).toBe('')
     })
@@ -59,8 +61,9 @@ describe('tmp-path-warner.sh', () => {
     await explains('`tmp-path-warner.sh` のテストです。`find` で `/tmp` を調べる場合は、許可リストに当たるため、何も出力しないことを確認します。')
     const hookCase = createHookCase()
     setUpConfig(hookCase)
-    const result = stepSync('tmp-path-warner のフックを動かす', () => runWarner(hookCase, '{"tool_name":"Bash","tool_input":{"command":"find /tmp/foo -name *.log"}}'))
-    stepSync('find の /tmp で警告を出さないことを確かめる', () => {
+    const payload = givenStepSync('find で /tmp を調べる入力がある', () => '{"tool_name":"Bash","tool_input":{"command":"find /tmp/foo -name *.log"}}')
+    const result = whenStepSync('tmp-path-warner のフックを動かす', () => runWarner(hookCase, payload))
+    thenStepSync('find の /tmp では警告を出さない', () => {
       expect(result.exitCode).toBe(0)
       expect(result.stdout).toBe('')
     })
@@ -70,8 +73,9 @@ describe('tmp-path-warner.sh', () => {
     await explains('`tmp-path-warner.sh` のテストです。`ls` で `/tmp` を調べる場合は、許可リストに当たるため、何も出力しないことを確認します。')
     const hookCase = createHookCase()
     setUpConfig(hookCase)
-    const result = stepSync('tmp-path-warner のフックを動かす', () => runWarner(hookCase, '{"tool_name":"Bash","tool_input":{"command":"ls /tmp/foo"}}'))
-    stepSync('ls の /tmp で警告を出さないことを確かめる', () => {
+    const payload = givenStepSync('ls で /tmp を調べる入力がある', () => '{"tool_name":"Bash","tool_input":{"command":"ls /tmp/foo"}}')
+    const result = whenStepSync('tmp-path-warner のフックを動かす', () => runWarner(hookCase, payload))
+    thenStepSync('ls の /tmp では警告を出さない', () => {
       expect(result.exitCode).toBe(0)
       expect(result.stdout).toBe('')
     })
@@ -81,8 +85,9 @@ describe('tmp-path-warner.sh', () => {
     await explains('`tmp-path-warner.sh` のテストです。`/tmpfs/` のように `/tmp` の後が単語の途中で続く場合は、単語の境界で区別して、何も出力しないことを確認します。')
     const hookCase = createHookCase()
     setUpConfig(hookCase)
-    const result = stepSync('tmp-path-warner のフックを動かす', () => runWarner(hookCase, '{"tool_name":"Bash","tool_input":{"command":"cat /tmpfs/data"}}'))
-    stepSync('/tmpfs で警告を出さないことを確かめる', () => {
+    const payload = givenStepSync('/tmp の後が単語の途中で続く入力がある', () => '{"tool_name":"Bash","tool_input":{"command":"cat /tmpfs/data"}}')
+    const result = whenStepSync('tmp-path-warner のフックを動かす', () => runWarner(hookCase, payload))
+    thenStepSync('/tmpfs では警告を出さない', () => {
       expect(result.exitCode).toBe(0)
       expect(result.stdout).toBe('')
     })
@@ -93,8 +98,9 @@ describe('tmp-path-warner.sh', () => {
     await explains('`tmp-path-warner.sh` のテストです。二重引用符の中の `target=/tmp/foo` のように、`=` の直後に `/tmp/` がある場合に、`=` を境界として検知し、警告を返すことを確認します。')
     const hookCase = createHookCase()
     setUpConfig(hookCase)
-    const result = stepSync('tmp-path-warner のフックを動かす', () => runWarner(hookCase, String.raw`{"tool_name":"Bash","tool_input":{"command":"echo \"target=/tmp/foo\""}}`))
-    stepSync('二重引用符の中の /tmp で警告を出すことを確かめる', () => {
+    const payload = givenStepSync('二重引用符の中の = の直後に /tmp/ を含む入力がある', () => String.raw`{"tool_name":"Bash","tool_input":{"command":"echo \"target=/tmp/foo\""}}`)
+    const result = whenStepSync('tmp-path-warner のフックを動かす', () => runWarner(hookCase, payload))
+    thenStepSync('二重引用符の中の /tmp で警告を出す', () => {
       expect(result.exitCode).toBe(0)
       expect(result.stdout).toContain('.pecot/work/')
     })
@@ -104,8 +110,9 @@ describe('tmp-path-warner.sh', () => {
     await explains('`tmp-path-warner.sh` のテストです。`sudo find /tmp/foo` のように `sudo` の後ろが `find` の場合に、前置きを飛ばして許可リストを当て、何も出力しないことを確認します。')
     const hookCase = createHookCase()
     setUpConfig(hookCase)
-    const result = stepSync('tmp-path-warner のフックを動かす', () => runWarner(hookCase, '{"tool_name":"Bash","tool_input":{"command":"sudo find /tmp/foo -name *.log"}}'))
-    stepSync('sudo find の /tmp で警告を出さないことを確かめる', () => {
+    const payload = givenStepSync('sudo の後ろが find で /tmp を調べる入力がある', () => '{"tool_name":"Bash","tool_input":{"command":"sudo find /tmp/foo -name *.log"}}')
+    const result = whenStepSync('tmp-path-warner のフックを動かす', () => runWarner(hookCase, payload))
+    thenStepSync('sudo find の /tmp では警告を出さない', () => {
       expect(result.exitCode).toBe(0)
       expect(result.stdout).toBe('')
     })
@@ -115,8 +122,9 @@ describe('tmp-path-warner.sh', () => {
     await explains('`tmp-path-warner.sh` のテストです。`env ls /tmp/foo` のように `env` の後ろが `ls` の場合に、前置きを飛ばして許可リストを当て、何も出力しないことを確認します。')
     const hookCase = createHookCase()
     setUpConfig(hookCase)
-    const result = stepSync('tmp-path-warner のフックを動かす', () => runWarner(hookCase, '{"tool_name":"Bash","tool_input":{"command":"env ls /tmp/foo"}}'))
-    stepSync('env ls の /tmp で警告を出さないことを確かめる', () => {
+    const payload = givenStepSync('env の後ろが ls で /tmp を調べる入力がある', () => '{"tool_name":"Bash","tool_input":{"command":"env ls /tmp/foo"}}')
+    const result = whenStepSync('tmp-path-warner のフックを動かす', () => runWarner(hookCase, payload))
+    thenStepSync('env ls の /tmp では警告を出さない', () => {
       expect(result.exitCode).toBe(0)
       expect(result.stdout).toBe('')
     })
@@ -126,8 +134,9 @@ describe('tmp-path-warner.sh', () => {
     await explains('`tmp-path-warner.sh` のテストです。`sudo rm -rf /tmp/foo` のように `sudo` の後ろが `rm` の場合に、前置きを飛ばしても許可リストの外なので、警告を返すことを確認します。')
     const hookCase = createHookCase()
     setUpConfig(hookCase)
-    const result = stepSync('tmp-path-warner のフックを動かす', () => runWarner(hookCase, '{"tool_name":"Bash","tool_input":{"command":"sudo rm -rf /tmp/foo"}}'))
-    stepSync('sudo rm の /tmp で警告を出すことを確かめる', () => {
+    const payload = givenStepSync('sudo の後ろが rm で /tmp を消す入力がある', () => '{"tool_name":"Bash","tool_input":{"command":"sudo rm -rf /tmp/foo"}}')
+    const result = whenStepSync('tmp-path-warner のフックを動かす', () => runWarner(hookCase, payload))
+    thenStepSync('sudo rm の /tmp で警告を出す', () => {
       expect(result.exitCode).toBe(0)
       expect(result.stdout).toContain('.pecot/work/')
     })
@@ -137,8 +146,9 @@ describe('tmp-path-warner.sh', () => {
     await explains('`tmp-path-warner.sh` のテストです。`mv /tmp/a /tmp/b` のように `/tmp/` が複数ある場合に、警告を 1 回にまとめて出力することを確認します。')
     const hookCase = createHookCase()
     setUpConfig(hookCase)
-    const result = stepSync('tmp-path-warner のフックを動かす', () => runWarner(hookCase, '{"tool_name":"Bash","tool_input":{"command":"mv /tmp/a /tmp/b"}}'))
-    stepSync('/tmp が複数でも警告を 1 回にまとめることを確かめる', () => {
+    const payload = givenStepSync('/tmp/ が複数ある入力がある', () => '{"tool_name":"Bash","tool_input":{"command":"mv /tmp/a /tmp/b"}}')
+    const result = whenStepSync('tmp-path-warner のフックを動かす', () => runWarner(hookCase, payload))
+    thenStepSync('警告が 1 回にまとめられる', () => {
       expect(result.exitCode).toBe(0)
       // grep -q で短絡するため additionalContext は 1 回だけ出る
       expect(result.stdout.split('additionalContext')).toHaveLength(2)
@@ -150,8 +160,9 @@ describe('tmp-path-warner.sh', () => {
     await explains('`tmp-path-warner.sh` のテストです。単一引用符の中に `/tmp/foo` がある場合に、`/tmp/` を検知して警告を返すことを確認します。')
     const hookCase = createHookCase()
     setUpConfig(hookCase)
-    const result = stepSync('tmp-path-warner のフックを動かす', () => runWarner(hookCase, String.raw`{"tool_name":"Bash","tool_input":{"command":"awk -v p='/tmp/foo' \"BEGIN{print p}\""}}`))
-    stepSync('単一引用符の中の /tmp で警告を出すことを確かめる', () => {
+    const payload = givenStepSync('単一引用符の中に /tmp/ を含む入力がある', () => String.raw`{"tool_name":"Bash","tool_input":{"command":"awk -v p='/tmp/foo' \"BEGIN{print p}\""}}`)
+    const result = whenStepSync('tmp-path-warner のフックを動かす', () => runWarner(hookCase, payload))
+    thenStepSync('単一引用符の中の /tmp で警告を出す', () => {
       expect(result.exitCode).toBe(0)
       expect(result.stdout).toContain('.pecot/work/')
     })
@@ -161,8 +172,9 @@ describe('tmp-path-warner.sh', () => {
     await explains('`tmp-path-warner.sh` のテストです。`--out=/tmp/foo` のように `=` の直後に `/tmp/` がある場合に、警告を返すことを確認します。')
     const hookCase = createHookCase()
     setUpConfig(hookCase)
-    const result = stepSync('tmp-path-warner のフックを動かす', () => runWarner(hookCase, '{"tool_name":"Bash","tool_input":{"command":"some-cmd --out=/tmp/foo"}}'))
-    stepSync('= の直後の /tmp で警告を出すことを確かめる', () => {
+    const payload = givenStepSync('= の直後に /tmp/ を含む入力がある', () => '{"tool_name":"Bash","tool_input":{"command":"some-cmd --out=/tmp/foo"}}')
+    const result = whenStepSync('tmp-path-warner のフックを動かす', () => runWarner(hookCase, payload))
+    thenStepSync('= の直後の /tmp で警告を出す', () => {
       expect(result.exitCode).toBe(0)
       expect(result.stdout).toContain('.pecot/work/')
     })
@@ -172,8 +184,9 @@ describe('tmp-path-warner.sh', () => {
     await explains('`tmp-path-warner.sh` のテストです。入力に `tool_name` が無い場合に、早期に終了し、何も出力しないことを確認します。')
     const hookCase = createHookCase()
     setUpConfig(hookCase)
-    const result = stepSync('tmp-path-warner のフックを動かす', () => runWarner(hookCase, '{"tool_input":{"command":"mkdir -p /tmp/foo"}}'))
-    stepSync('tool_name が無いと警告を出さないことを確かめる', () => {
+    const payload = givenStepSync('tool_name の無い入力がある', () => '{"tool_input":{"command":"mkdir -p /tmp/foo"}}')
+    const result = whenStepSync('tmp-path-warner のフックを動かす', () => runWarner(hookCase, payload))
+    thenStepSync('警告を出さない', () => {
       expect(result.exitCode).toBe(0)
       expect(result.stdout).toBe('')
     })
@@ -183,8 +196,9 @@ describe('tmp-path-warner.sh', () => {
     await explains('`tmp-path-warner.sh` のテストです。入力の `tool_input` に `command` キーが無い場合に、早期に終了し、何も出力しないことを確認します。')
     const hookCase = createHookCase()
     setUpConfig(hookCase)
-    const result = stepSync('tmp-path-warner のフックを動かす', () => runWarner(hookCase, '{"tool_name":"Bash","tool_input":{}}'))
-    stepSync('command キーが無いと警告を出さないことを確かめる', () => {
+    const payload = givenStepSync('command キーの無い入力がある', () => '{"tool_name":"Bash","tool_input":{}}')
+    const result = whenStepSync('tmp-path-warner のフックを動かす', () => runWarner(hookCase, payload))
+    thenStepSync('警告を出さない', () => {
       expect(result.exitCode).toBe(0)
       expect(result.stdout).toBe('')
     })
@@ -194,8 +208,9 @@ describe('tmp-path-warner.sh', () => {
     await explains('`tmp-path-warner.sh` のテストです。`command` が空文字の場合に、早期に終了し、何も出力しないことを確認します。')
     const hookCase = createHookCase()
     setUpConfig(hookCase)
-    const result = stepSync('tmp-path-warner のフックを動かす', () => runWarner(hookCase, '{"tool_name":"Bash","tool_input":{"command":""}}'))
-    stepSync('command が空だと警告を出さないことを確かめる', () => {
+    const payload = givenStepSync('command が空の入力がある', () => '{"tool_name":"Bash","tool_input":{"command":""}}')
+    const result = whenStepSync('tmp-path-warner のフックを動かす', () => runWarner(hookCase, payload))
+    thenStepSync('警告を出さない', () => {
       expect(result.exitCode).toBe(0)
       expect(result.stdout).toBe('')
     })
@@ -205,8 +220,9 @@ describe('tmp-path-warner.sh', () => {
     await explains('`tmp-path-warner.sh` のテストです。ツール名が `Edit` のように Bash 以外の場合は、対象のパスが `/tmp/foo` でも、何も出力しないことを確認します。')
     const hookCase = createHookCase()
     setUpConfig(hookCase)
-    const result = stepSync('tmp-path-warner のフックを動かす', () => runWarner(hookCase, '{"tool_name":"Edit","tool_input":{"file_path":"/tmp/foo"}}'))
-    stepSync('Bash 以外のツールで警告を出さないことを確かめる', () => {
+    const payload = givenStepSync('Bash 以外のツールの入力がある', () => '{"tool_name":"Edit","tool_input":{"file_path":"/tmp/foo"}}')
+    const result = whenStepSync('tmp-path-warner のフックを動かす', () => runWarner(hookCase, payload))
+    thenStepSync('警告を出さない', () => {
       expect(result.exitCode).toBe(0)
       expect(result.stdout).toBe('')
     })
@@ -216,8 +232,9 @@ describe('tmp-path-warner.sh', () => {
     await explains('`tmp-path-warner.sh` のテストです。`echo /tmp` のように `/tmp` の後ろにスラッシュが無い場合に、何も出力しないことを確認します。')
     const hookCase = createHookCase()
     setUpConfig(hookCase)
-    const result = stepSync('tmp-path-warner のフックを動かす', () => runWarner(hookCase, '{"tool_name":"Bash","tool_input":{"command":"echo /tmp"}}'))
-    stepSync('/tmp の後ろにスラッシュが無いと警告を出さないことを確かめる', () => {
+    const payload = givenStepSync('/tmp の後ろにスラッシュの無い入力がある', () => '{"tool_name":"Bash","tool_input":{"command":"echo /tmp"}}')
+    const result = whenStepSync('tmp-path-warner のフックを動かす', () => runWarner(hookCase, payload))
+    thenStepSync('警告を出さない', () => {
       expect(result.exitCode).toBe(0)
       expect(result.stdout).toBe('')
     })
@@ -227,11 +244,12 @@ describe('tmp-path-warner.sh', () => {
     await explains('`tmp-path-warner.sh` のテストです。設定ファイルで `tmp-path-warner` を `false` にした場合は、`/tmp/` を含むコマンドでも、何も出力しないことを確認します。')
     const hookCase = createHookCase()
     const config = setUpConfig(hookCase)
-    stepSync('tmp-path-warner を無効にした設定を置く', () => {
+    givenStepSync('tmp-path-warner を無効にした設定がある', () => {
       config.write({ 'tmp-path-warner': false })
     })
-    const result = stepSync('tmp-path-warner のフックを動かす', () => runWarner(hookCase, '{"tool_name":"Bash","tool_input":{"command":"mkdir -p /tmp/foo"}}'))
-    stepSync('無効な設定で警告を出さないことを確かめる', () => {
+    const payload = givenStepSync('/tmp/ を含む Bash のコマンドの入力がある', () => '{"tool_name":"Bash","tool_input":{"command":"mkdir -p /tmp/foo"}}')
+    const result = whenStepSync('tmp-path-warner のフックを動かす', () => runWarner(hookCase, payload))
+    thenStepSync('警告を出さない', () => {
       expect(result.exitCode).toBe(0)
       expect(result.stdout).toBe('')
     })

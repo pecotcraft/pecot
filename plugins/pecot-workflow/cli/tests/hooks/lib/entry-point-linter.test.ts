@@ -15,7 +15,7 @@ import { run } from '../_helpers/run.js'
 import type { RunResult } from '../_helpers/run.js'
 import { splitLines } from '../_helpers/text.js'
 import { explains } from '../../_helpers/explains.js'
-import { stepSync } from '../../_helpers/step.js'
+import { givenStepSync, thenStepSync, whenStepSync } from '../../_helpers/step.js'
 
 const LINTER = path.join(projectRoot, '.githooks', 'pre-commit', 'check-entry-point-logic.sh')
 
@@ -126,16 +126,16 @@ function reportedTargets(stdout: string): Set<string> {
 describe('check-entry-point-logic.sh', () => {
   it.for(PASS_FIXTURES)('ディスパッチャとして許される構文（$label）のとき、PASS を返す', async (row) => {
     await explains(`エントリポイントのリンター（\`check-entry-point-logic.sh\`）のテストです。ディスパッチャとして許される構文（${row.label}）だけのスクリプトを実行した場合に、終了コード 0 で終了し、\`PASS:\` を出力することを確認します。`)
-    const { hookCase, target } = stepSync('許される構文のスクリプトを置く', () => {
+    const { hookCase, target } = givenStepSync('ディスパッチャとして許される構文のスクリプトがある', () => {
       const hookCase = createHookCase()
       const target = path.join(hookCase.temporaryPath, row.name)
       writeFileSync(target, row.content)
       return { hookCase, target }
     })
-    const result = stepSync('エントリポイントのリンターを動かす', () => {
+    const result = whenStepSync('エントリポイントのリンターを動かす', () => {
       return runLinter(hookCase, target)
     })
-    stepSync('PASS を返すことを確かめる', () => {
+    thenStepSync('PASS を返す', () => {
       expect(result.exitCode).toBe(0)
       expect(result.stdout).toContain('PASS:')
     })
@@ -143,13 +143,13 @@ describe('check-entry-point-logic.sh', () => {
 
   it('実在するクリーンなエントリポイントは、PASS を返す', async () => {
     await explains('エントリポイントのリンター（`check-entry-point-logic.sh`）のテストです。実在する `session-start.sh` を実行した場合に、終了コード 0 で終了し、`PASS:` を出力することを確認します。')
-    const hookCase = stepSync('実在する session-start.sh を対象にする', () => {
+    const hookCase = givenStepSync('実在する session-start.sh が対象になっている', () => {
       return createHookCase()
     })
-    const result = stepSync('エントリポイントのリンターを動かす', () => {
+    const result = whenStepSync('エントリポイントのリンターを動かす', () => {
       return runLinter(hookCase, path.join(hooksDirectory, 'session-start.sh'))
     })
-    stepSync('PASS を返すことを確かめる', () => {
+    thenStepSync('PASS を返す', () => {
       expect(result.exitCode).toBe(0)
       expect(result.stdout).toContain('PASS:')
     })
@@ -201,16 +201,16 @@ describe('check-entry-point-logic.sh', () => {
     },
   ])('ロジック（$label）を含むとき、VIOLATION を報告する', async (row) => {
     await explains(`エントリポイントのリンター（\`check-entry-point-logic.sh\`）のテストです。ロジック（${row.label}）を含むスクリプトを実行した場合に、終了コード 1 で終了し、\`VIOLATION:\` と該当箇所（\`${row.marker}\`）を出力することを確認します。`)
-    const { hookCase, target } = stepSync('ロジックを含むスクリプトを置く', () => {
+    const { hookCase, target } = givenStepSync('ロジックを含むスクリプトがある', () => {
       const hookCase = createHookCase()
       const target = path.join(hookCase.temporaryPath, row.name)
       writeFileSync(target, row.content)
       return { hookCase, target }
     })
-    const result = stepSync('エントリポイントのリンターを動かす', () => {
+    const result = whenStepSync('エントリポイントのリンターを動かす', () => {
       return runLinter(hookCase, target)
     })
-    stepSync('VIOLATION を報告することを確かめる', () => {
+    thenStepSync('VIOLATION を報告する', () => {
       expect(result.exitCode).toBe(1)
       expect(result.stdout).toContain('VIOLATION:')
       expect(result.stdout).toContain(row.marker)
@@ -219,13 +219,13 @@ describe('check-entry-point-logic.sh', () => {
 
   it('実エントリポイント全件が、違反 0 かつ exit 0 で、未確認の WARNING も無い', async () => {
     await explains('エントリポイントのリンター（`check-entry-point-logic.sh`）のテストです。実在するすべてのエントリポイントを実行した場合に、違反が 0 件で終了コード 0 になり、`WARNING` を出力せず、clean の件数が実在する数と一致することを確認します。')
-    const hookCase = stepSync('実在する全エントリポイントを対象にする', () => {
+    const hookCase = givenStepSync('実在する全エントリポイントが対象になっている', () => {
       return createHookCase()
     })
-    const result = stepSync('エントリポイントのリンターを動かす', () => {
+    const result = whenStepSync('エントリポイントのリンターを動かす', () => {
       return runLinterAllEntryPoints(hookCase)
     })
-    stepSync('未確認の WARNING も無いことを確かめる', () => {
+    thenStepSync('違反が 0 件で、未確認の WARNING も無い', () => {
       const expectedCount = realEntryPoints().size
       // 実在しないパスが一覧に残ると、clean へ誤計上される
       expect(result.stdout).not.toContain('WARNING')
@@ -238,20 +238,20 @@ describe('check-entry-point-logic.sh', () => {
   // どちらも guard を pass させてしまうため、実ファイル集合との一致をここで固定する。
   it('ALL_ENTRY_POINTS の一覧と hooks/*.sh が、双方向で一致する', async () => {
     await explains('エントリポイントのリンター（`check-entry-point-logic.sh`）のテストです。対象の一覧（`ALL_ENTRY_POINTS`）と、`hooks` 直下の実在する `*.sh` の集合が、過不足なく一致することを確認します。')
-    const hookCase = stepSync('実在する全エントリポイントを対象にする', () => {
+    const hookCase = givenStepSync('実在する全エントリポイントが対象になっている', () => {
       return createHookCase()
     })
-    const result = stepSync('エントリポイントのリンターを動かす', () => {
+    const result = whenStepSync('エントリポイントのリンターを動かす', () => {
       return runLinterAllEntryPoints(hookCase)
     })
-    stepSync('双方向で一致することを確かめる', () => {
+    thenStepSync('報告した対象が実在する集合と双方向で一致する', () => {
       expect(reportedTargets(result.stdout)).toEqual(realEntryPoints())
     })
   })
 
   it('クリーンなものと違反するものが両方あるとき、件数を分けて報告する', async () => {
     await explains('エントリポイントのリンター（`check-entry-point-logic.sh`）のテストです。違反のないスクリプトと違反のあるスクリプトを同時に実行した場合に、`PASS:` と `VIOLATION:` の両方を出力し、件数を分けて報告することを確認します。')
-    const { hookCase, clean, dirty } = stepSync('クリーンなスクリプトと違反するスクリプトを置く', () => {
+    const { hookCase, clean, dirty } = givenStepSync('クリーンなスクリプトと違反するスクリプトがある', () => {
       const hookCase = createHookCase()
       const clean = path.join(hookCase.temporaryPath, 'clean.sh')
       writeFileSync(clean, joinLines('#!/bin/bash', 'SCRIPT_DIR="$(cd "$(dirname "$0")" && pwd)"', '"$SCRIPT_DIR/lib/handler.sh"', ''))
@@ -260,10 +260,10 @@ describe('check-entry-point-logic.sh', () => {
 
       return { hookCase, clean, dirty }
     })
-    const result = stepSync('エントリポイントのリンターを動かす', () => {
+    const result = whenStepSync('エントリポイントのリンターを動かす', () => {
       return runLinter(hookCase, clean, dirty)
     })
-    stepSync('件数を分けて報告することを確かめる', () => {
+    thenStepSync('件数を分けて報告する', () => {
       expect(result.exitCode).toBe(1)
       expect(result.stdout).toContain('PASS:')
       expect(result.stdout).toContain('VIOLATION:')

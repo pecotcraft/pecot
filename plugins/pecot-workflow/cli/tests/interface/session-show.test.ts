@@ -9,7 +9,7 @@ import { installFakeExecutable } from '../../../../../libs/workflow-core/tests/_
 import { setEnvironment, useIsolatedEnvironment } from '../../../../../libs/workflow-core/tests/_helpers/environment.js'
 import { gitForTest } from '../../../../../libs/workflow-core/tests/_helpers/git-repository.js'
 import { makeTemporaryDirectory } from '../../../../../libs/workflow-core/tests/_helpers/temporary.js'
-import { step } from '../_helpers/step.js'
+import { givenStepSync, thenStep, whenStep } from '../_helpers/step.js'
 import { SESSION_TOOLS } from '../../src/commands/session.js'
 import { callToolOnce } from '../_helpers/mcp-client.js'
 import type { ToolOutcome } from '../_helpers/mcp-client.js'
@@ -83,9 +83,9 @@ describe('session_show', () => {
   it('呼ぶと、GitHub を読まずに、ブランチ・リポジトリ・作業中の Issue・worktree を返す', async (context) => {
     await verifies(context, 'PW-SESSION-SHOW-01')
     await explains('作業ブランチ `feat/demo/7` の上で呼んだ場合のテストです。今のブランチと remote のリポジトリと作業中の Issue の参照と、`worktree` の情報を返すことを確認します。')
-    const { repository } = prepare()
-    const outcome = await show(repository)
-    await step('結果を確かめる', () => {
+    const { repository } = givenStepSync('セッションのリポジトリが用意されている', () => prepare())
+    const outcome = await whenStep('session_show を呼ぶ', () => show(repository))
+    await thenStep('GitHub を読まずに、ブランチ・リポジトリ・作業中の Issue・worktree が返る', () => {
       expect(outcome.isError).toBe(false)
       expect(outcome.structured).toEqual({
         branch: 'feat/demo/7',
@@ -101,9 +101,9 @@ describe('session_show', () => {
   it('.pecot-base がスタック先を指すと、stack にブランチ・Issue・コミットを入れる', async (context) => {
     await verifies(context, 'PW-SESSION-SHOW-02')
     await explains('`.pecot-base` に、スタック先の `feat/3`（`acme/demo#3`）とコミットを記録した場合のテストです。`stack` に、ブランチ・Issue の参照・コミットを入れることを確認します。')
-    const { repository, head } = prepare({ isStacked: true, isLowerOnRemote: true })
-    const outcome = await show(repository)
-    await step('結果を確かめる', () => {
+    const { repository, head } = givenStepSync('セッションのリポジトリが用意されている', () => prepare({ isStacked: true, isLowerOnRemote: true }))
+    const outcome = await whenStep('session_show を呼ぶ', () => show(repository))
+    await thenStep('stack にブランチ・Issue・コミットが入る', () => {
       expect(outcome.structured['stack']).toEqual({ branch: 'feat/3', stackedOn: 'acme/demo/3', sha: head })
     })
   })
@@ -111,9 +111,9 @@ describe('session_show', () => {
   it('スタックしていないと、baseBranch に remote の開発ブランチを入れる', async (context) => {
     await verifies(context, 'PW-SESSION-SHOW-03')
     await explains('開発ブランチから着手した記録がある場合のテストです。`baseBranch` に `origin/main` を入れ、`stack` を入れないことを確認します。')
-    const { repository } = prepare()
-    const outcome = await show(repository)
-    await step('結果を確かめる', () => {
+    const { repository } = givenStepSync('セッションのリポジトリが用意されている', () => prepare())
+    const outcome = await whenStep('session_show を呼ぶ', () => show(repository))
+    await thenStep('baseBranch に remote の開発ブランチが入る', () => {
       expect(outcome.structured['baseBranch']).toBe('origin/main')
       expect(outcome.structured).not.toHaveProperty('stack')
     })
@@ -125,9 +125,9 @@ describe('session_show', () => {
   ])('スタックしていて $name と、baseBranch を $expected にする', async (row, context) => {
     await verifies(context, 'PW-SESSION-SHOW-04')
     await explains(`スタック先の \`feat/3\` を記録していて、${row.name}場合のテストです。\`baseBranch\` に \`${row.expected}\` を入れることを確認します。`)
-    const { repository } = prepare({ isStacked: true, isLowerOnRemote: row.isLowerOnRemote })
-    const outcome = await show(repository)
-    await step('結果を確かめる', () => {
+    const { repository } = givenStepSync('セッションのリポジトリが用意されている', () => prepare({ isStacked: true, isLowerOnRemote: row.isLowerOnRemote }))
+    const outcome = await whenStep('session_show を呼ぶ', () => show(repository))
+    await thenStep('baseBranch が期待どおりで、warnings が無い', () => {
       expect(outcome.structured['baseBranch']).toBe(row.expected)
       expect(outcome.structured).not.toHaveProperty('warnings')
     })
@@ -137,9 +137,9 @@ describe('session_show', () => {
     await verifies(context, 'PW-SESSION-SHOW-05')
     await verifies(context, 'PW-COMMON-19')
     await explains('`origin/main` の追跡参照が存在しない場合のテストです。失敗を返さずに `baseBranch` を省き、決められない理由と確認の方法を `warnings` に入れることを確認します。')
-    const { repository } = prepare({ isDevelopTracked: false })
-    const outcome = await show(repository)
-    await step('結果を確かめる', () => {
+    const { repository } = givenStepSync('セッションのリポジトリが用意されている', () => prepare({ isDevelopTracked: false }))
+    const outcome = await whenStep('session_show を呼ぶ', () => show(repository))
+    await thenStep('baseBranch を入れず、warnings に理由を入れて成功が返る', () => {
       expect(outcome.isError).toBe(false)
       expect(outcome.structured).not.toHaveProperty('baseBranch')
       expect(outcome.structured['warnings']).toEqual(['baseBranch is not decided: branch origin/main does not exist\n  check the remote branches with: git branch -r'])
@@ -149,9 +149,9 @@ describe('session_show', () => {
   it('ブランチ名が番号で終わらないと、activeIssue を入れない', async (context) => {
     await verifies(context, 'PW-SESSION-SHOW-06')
     await explains('ブランチ名が Issue の番号で終わらない（`topic`）場合のテストです。`activeIssue` を入れず、ブランチとリポジトリは返すことを確認します。')
-    const { repository } = prepare({ branch: 'topic' })
-    const outcome = await show(repository)
-    await step('結果を確かめる', () => {
+    const { repository } = givenStepSync('セッションのリポジトリが用意されている', () => prepare({ branch: 'topic' }))
+    const outcome = await whenStep('session_show を呼ぶ', () => show(repository))
+    await thenStep('activeIssue が入らない', () => {
       expect(outcome.structured).not.toHaveProperty('activeIssue')
       expect(outcome.structured).toMatchObject({ branch: 'topic', repository: 'acme/demo' })
     })

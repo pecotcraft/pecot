@@ -11,7 +11,7 @@ import { adapterDirectory, coreDirectory } from '../_helpers/paths.js'
 import { run, runHookScript } from '../_helpers/run.js'
 import type { RunResult } from '../_helpers/run.js'
 import { explains } from '../../_helpers/explains.js'
-import { stepSync } from '../../_helpers/step.js'
+import { givenStepSync, thenStepSync, whenStepSync } from '../../_helpers/step.js'
 
 interface CommandRow {
   readonly label: string
@@ -37,13 +37,13 @@ function enabledNoVerifyCase(): HookCase {
 describe('git-no-verify-check.sh', () => {
   it('設定が無いとき、--no-verify でも何も出力せず通す', async () => {
     await explains('`git-no-verify-check.sh` のテストです。設定ファイルが存在しない場合に、`git commit --no-verify` でも、何も出力せず終了コード 0 で許可することを確認します。')
-    const { hookCase } = stepSync('存在しない設定のパスを用意する', () => {
+    const { hookCase } = givenStepSync('存在しない設定のパスが指定されている', () => {
       const hookCase = createHookCase()
       hookCase.setEnv('PECOT_HOOKS_CONFIG_PATH', path.join(hookCase.temporaryPath, 'missing.json'))
       return { hookCase }
     })
-    const result = stepSync('git-no-verify-check.sh を動かす', () => runCore(hookCase, 'git-no-verify-check.sh', { env: { HOOK_COMMAND: 'git commit --no-verify' } }))
-    stepSync('終了コードが 0 である、標準出力が空であることを確かめる', () => {
+    const result = whenStepSync('git-no-verify-check.sh を動かす', () => runCore(hookCase, 'git-no-verify-check.sh', { env: { HOOK_COMMAND: 'git commit --no-verify' } }))
+    thenStepSync('終了コードが 0 で、標準出力が空になっている', () => {
       expect(result.exitCode).toBe(0)
       expect(result.stdout).toBe('')
     })
@@ -82,9 +82,9 @@ describe('git-no-verify-check.sh', () => {
     'cat <<\'EOF\' > note.txt\nbody\nEOF\ngit commit -n',
   ]))('有効にしてコマンドが $label のとき、終了コード 1 で止める', async (row) => {
     await explains(`\`git-no-verify-check.sh\` のテストです。チェックを有効にして、コマンドが \`${row.label}\` の場合に、終了コード 1 で拒否することを確認します。`)
-    const hookCase = stepSync('git-no-verify-check を有効にした設定のファイルを用意する', () => enabledNoVerifyCase())
-    const result = stepSync('git-no-verify-check.sh を動かす', () => runCore(hookCase, 'git-no-verify-check.sh', { env: { HOOK_COMMAND: row.command } }))
-    stepSync('終了コードが 1 であることを確かめる', () => {
+    const hookCase = givenStepSync('git-no-verify-check を有効にした設定のファイルがある', () => enabledNoVerifyCase())
+    const result = whenStepSync('git-no-verify-check.sh を動かす', () => runCore(hookCase, 'git-no-verify-check.sh', { env: { HOOK_COMMAND: row.command } }))
+    thenStepSync('終了コードが 1 になっている', () => {
       expect(result.exitCode).toBe(1)
     })
   })
@@ -128,9 +128,9 @@ describe('git-no-verify-check.sh', () => {
     'cat <<-EOF > note.txt\n\tgit commit -n\n\tEOF',
   ]))('有効にしてコマンドが $label のとき、何も出力せず通す', async (row) => {
     await explains(`\`git-no-verify-check.sh\` のテストです。チェックを有効にして、コマンドが \`${row.label}\` の場合に、何も出力せず終了コード 0 で許可することを確認します。`)
-    const hookCase = stepSync('git-no-verify-check を有効にした設定のファイルを用意する', () => enabledNoVerifyCase())
-    const result = stepSync('git-no-verify-check.sh を動かす', () => runCore(hookCase, 'git-no-verify-check.sh', { env: { HOOK_COMMAND: row.command } }))
-    stepSync('終了コードが 0 である、標準出力が空であることを確かめる', () => {
+    const hookCase = givenStepSync('git-no-verify-check を有効にした設定のファイルがある', () => enabledNoVerifyCase())
+    const result = whenStepSync('git-no-verify-check.sh を動かす', () => runCore(hookCase, 'git-no-verify-check.sh', { env: { HOOK_COMMAND: row.command } }))
+    thenStepSync('終了コードが 0 で、標準出力が空になっている', () => {
       expect(result.exitCode).toBe(0)
       expect(result.stdout).toBe('')
     })
@@ -138,9 +138,9 @@ describe('git-no-verify-check.sh', () => {
 
   it('--no-verify を使うとき、止めるメッセージにそのフラグを含める', async () => {
     await explains('`git-no-verify-check.sh` の拒否メッセージのテストです。`git commit --no-verify` を拒否する場合に、標準出力のメッセージへ `--no-verify` が含まれることを確認します。')
-    const hookCase = stepSync('git-no-verify-check を有効にした設定のファイルを用意する', () => enabledNoVerifyCase())
-    const result = stepSync('git-no-verify-check.sh を動かす', () => runCore(hookCase, 'git-no-verify-check.sh', { env: { HOOK_COMMAND: 'git commit --no-verify' } }))
-    stepSync('終了コードが 1 である、標準出力に「--no-verify」を含むことを確かめる', () => {
+    const hookCase = givenStepSync('git-no-verify-check を有効にした設定のファイルがある', () => enabledNoVerifyCase())
+    const result = whenStepSync('git-no-verify-check.sh を動かす', () => runCore(hookCase, 'git-no-verify-check.sh', { env: { HOOK_COMMAND: 'git commit --no-verify' } }))
+    thenStepSync('終了コードが 1 で、標準出力に「--no-verify」を含む', () => {
       expect(result.exitCode).toBe(1)
       expect(result.stdout).toContain('--no-verify')
     })
@@ -148,9 +148,9 @@ describe('git-no-verify-check.sh', () => {
 
   it('--no-verify を使うとき、止めるメッセージにエラー見出しと修正の案内を含める', async () => {
     await explains('`git-no-verify-check.sh` の拒否メッセージのテストです。`git commit --no-verify` を拒否する場合に、エラーの見出し（`error: git-no-verify-check:`）と修正の案内が含まれることを確認します。')
-    const hookCase = stepSync('git-no-verify-check を有効にした設定のファイルを用意する', () => enabledNoVerifyCase())
-    const result = stepSync('git-no-verify-check.sh を動かす', () => runCore(hookCase, 'git-no-verify-check.sh', { env: { HOOK_COMMAND: 'git commit --no-verify' } }))
-    stepSync('終了コードが 1 である、標準出力に「error: git-no-verify-check:」を含むなど、出力全体を確かめる', () => {
+    const hookCase = givenStepSync('git-no-verify-check を有効にした設定のファイルがある', () => enabledNoVerifyCase())
+    const result = whenStepSync('git-no-verify-check.sh を動かす', () => runCore(hookCase, 'git-no-verify-check.sh', { env: { HOOK_COMMAND: 'git commit --no-verify' } }))
+    thenStepSync('終了コードが 1 で、標準出力に「error: git-no-verify-check:」を含むなど、出力全体が期待どおりとなっている', () => {
       expect(result.exitCode).toBe(1)
       expect(result.stdout).toContain('error: git-no-verify-check:')
       expect(result.stdout).toContain('When a hook reports an error:')
@@ -160,9 +160,9 @@ describe('git-no-verify-check.sh', () => {
 
   it('HOOK_COMMAND が未設定のとき、終了コード 2 を返す', async () => {
     await explains('`git-no-verify-check.sh` のテストです。環境変数 `HOOK_COMMAND` が設定されていない場合に、終了コード 2 を返すことを確認します。')
-    const hookCase = stepSync('git-no-verify-check を有効にした設定のファイルを用意する', () => enabledNoVerifyCase())
-    const result = stepSync('git-no-verify-check.sh を動かす', () => runCore(hookCase, 'git-no-verify-check.sh', { env: { HOOK_COMMAND: undefined } }))
-    stepSync('終了コードが 2 であることを確かめる', () => {
+    const hookCase = givenStepSync('git-no-verify-check を有効にした設定のファイルがある', () => enabledNoVerifyCase())
+    const result = whenStepSync('git-no-verify-check.sh を動かす', () => runCore(hookCase, 'git-no-verify-check.sh', { env: { HOOK_COMMAND: undefined } }))
+    thenStepSync('終了コードが 2 になっている', () => {
       expect(result.exitCode).toBe(2)
     })
   })
@@ -210,9 +210,9 @@ describe('gh-command-check.sh', () => {
     ['GH_HOST=x\tgh pr create'],
   ]))('コマンドが $label のとき、終了コード 1 で止める', async (row) => {
     await explains(`\`gh-command-check.sh\` のテストです。コマンドが \`${row.label}\` の場合に、終了コード 1 で拒否することを確認します。`)
-    const hookCase = stepSync('テストのケースを用意する', () => createHookCase())
-    const result = stepSync('gh-command-check.sh を動かす', () => runCore(hookCase, 'gh-command-check.sh', { env: { HOOK_COMMAND: row.command } }))
-    stepSync('終了コードが 1 で、該当のメッセージが出ることを確かめる', () => {
+    const hookCase = givenStepSync('フックの試験環境がある', () => createHookCase())
+    const result = whenStepSync('gh-command-check.sh を動かす', () => runCore(hookCase, 'gh-command-check.sh', { env: { HOOK_COMMAND: row.command } }))
+    thenStepSync('終了コードが 1 で、該当のメッセージが出ている', () => {
       expect(result.exitCode).toBe(1)
       expect(row.marker === undefined || result.stdout.includes(row.marker)).toBe(true)
     })
@@ -246,9 +246,9 @@ describe('gh-command-check.sh', () => {
     'cat > doc.md <<EOF\ngh pr create is banned\nEOF',
   ]))('コマンドが $label のとき、何も出力せず通す', async (row) => {
     await explains(`\`gh-command-check.sh\` のテストです。コマンドが \`${row.label}\` の場合に、何も出力せず終了コード 0 で許可することを確認します。`)
-    const hookCase = stepSync('テストのケースを用意する', () => createHookCase())
-    const result = stepSync('gh-command-check.sh を動かす', () => runCore(hookCase, 'gh-command-check.sh', { env: { HOOK_COMMAND: row.command } }))
-    stepSync('終了コードが 0 である、標準出力が空であることを確かめる', () => {
+    const hookCase = givenStepSync('フックの試験環境がある', () => createHookCase())
+    const result = whenStepSync('gh-command-check.sh を動かす', () => runCore(hookCase, 'gh-command-check.sh', { env: { HOOK_COMMAND: row.command } }))
+    thenStepSync('終了コードが 0 で、標準出力が空になっている', () => {
       expect(result.exitCode).toBe(0)
       expect(result.stdout).toBe('')
     })
@@ -256,9 +256,9 @@ describe('gh-command-check.sh', () => {
 
   it('HOOK_COMMAND が未設定のとき、終了コード 2 を返す', async () => {
     await explains('`gh-command-check.sh` のテストです。環境変数 `HOOK_COMMAND` が設定されていない場合に、終了コード 2 を返すことを確認します。')
-    const hookCase = stepSync('テストのケースを用意する', () => createHookCase())
-    const result = stepSync('gh-command-check.sh を動かす', () => runCore(hookCase, 'gh-command-check.sh', { env: { HOOK_COMMAND: undefined } }))
-    stepSync('終了コードが 2 であることを確かめる', () => {
+    const hookCase = givenStepSync('フックの試験環境がある', () => createHookCase())
+    const result = whenStepSync('gh-command-check.sh を動かす', () => runCore(hookCase, 'gh-command-check.sh', { env: { HOOK_COMMAND: undefined } }))
+    thenStepSync('終了コードが 2 になっている', () => {
       expect(result.exitCode).toBe(2)
     })
   })
@@ -267,7 +267,7 @@ describe('gh-command-check.sh', () => {
 describe('claude-bash-guards.sh', () => {
   it('claude-bash-guards をプラグインの環境で動かすとき、--no-verify を deny で止める', async () => {
     await explains('`claude-bash-guards.sh` のテストです。`git-no-verify-check` を有効にして `git commit --no-verify` を実行する場合に、`deny` の判定を出力し、`decision` は出力しないことを確認します。')
-    const { hookCase, pluginRoot, project, config } = stepSync('コアスクリプトを用意する', () => {
+    const { hookCase, pluginRoot, project, config } = givenStepSync('コアスクリプトを置いたプラグインの環境がある', () => {
       const hookCase = createHookCase()
       const pluginRoot = path.join(hookCase.temporaryPath, 'plugin')
       const pluginCore = path.join(pluginRoot, 'hooks', 'lib', 'core')
@@ -288,13 +288,13 @@ describe('claude-bash-guards.sh', () => {
       writeFileSync(config, '{"claude-bash-guards": true, "git-no-verify-check": true}')
       return { hookCase, pluginRoot, project, config }
     })
-    const result = stepSync('claude-bash-guards.sh を動かす', () => runHookScript(
+    const result = whenStepSync('claude-bash-guards.sh を動かす', () => runHookScript(
       hookCase,
       path.join(adapterDirectory, 'claude-bash-guards.sh'),
       '{"tool_input":{"command":"git commit --no-verify"}}',
       { env: { CLAUDE_PLUGIN_ROOT: pluginRoot, CLAUDE_PROJECT_DIR: project, PECOT_HOOKS_CONFIG_PATH: config } },
     ))
-    stepSync('終了コードが 0 である、標準出力に「permissionDecision: deny」を含むなど、出力全体を確かめる', () => {
+    thenStepSync('終了コードが 0 で、標準出力に「permissionDecision: deny」を含むなど、出力全体が期待どおりとなっている', () => {
       expect(result.exitCode).toBe(0)
       expect(result.stdout).toContain('"permissionDecision": "deny"')
       expect(result.stdout).not.toContain('"decision"')

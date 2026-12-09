@@ -15,7 +15,7 @@ import { run, runHookEntry } from '../_helpers/run.js'
 import type { RunResult } from '../_helpers/run.js'
 import { parseJson } from '../_helpers/text.js'
 import { explains } from '../../_helpers/explains.js'
-import { stepSync } from '../../_helpers/step.js'
+import { givenStepSync, thenStepSync, whenStepSync } from '../../_helpers/step.js'
 
 const ENTRY = 'pre-tool-use-bash.sh'
 
@@ -53,13 +53,13 @@ function rowsOf(commands: readonly string[]): { readonly label: string }[] {
 describe('統合: エントリ', () => {
   it('Claude Code のエントリで gh pr create を送るとき、deny を返す', async () => {
     await explains('エントリ（`pre-tool-use-bash.sh`）を通した統合テストです。Claude Code のエントリに `gh pr create` を渡した場合に、`deny` の判定を返し、トップレベルの `decision` は出力しないことを確認します。')
-    const { hookCase } = stepSync('空のプロジェクトを用意する', () => {
+    const { hookCase } = givenStepSync('空のプロジェクトがある', () => {
       const hookCase = createHookCase()
       setUpEmptyProject(hookCase)
       return { hookCase }
     })
-    const result = stepSync('pre-tool-use-bash.sh のエントリを動かす', () => runEntry(hookCase, { tool_input: { command: 'gh pr create' } }))
-    stepSync('終了コードが 0 である、標準出力に「permissionDecision: deny」を含む、標準出力に「decision」を含まないことを確かめる', () => {
+    const result = whenStepSync('pre-tool-use-bash.sh のエントリを動かす', () => runEntry(hookCase, { tool_input: { command: 'gh pr create' } }))
+    thenStepSync('終了コードが 0 で、deny を返し、トップレベルの decision を出力しない', () => {
       expect(result.exitCode).toBe(0)
       expect(result.stdout).toContain('"permissionDecision": "deny"')
       expect(result.stdout).not.toContain('"decision"')
@@ -68,13 +68,13 @@ describe('統合: エントリ', () => {
 
   it('Claude Code のエントリで設定の無いまま --no-verify を送るとき、何も出力しない', async () => {
     await explains('エントリ（`pre-tool-use-bash.sh`）を通した統合テストです。設定ファイルがない状態で Claude Code のエントリに `git commit --no-verify` を渡した場合に、標準出力に何も出力しないことを確認します。')
-    const { hookCase } = stepSync('空のプロジェクトを用意する', () => {
+    const { hookCase } = givenStepSync('空のプロジェクトがある', () => {
       const hookCase = createHookCase()
       setUpEmptyProject(hookCase)
       return { hookCase }
     })
-    const result = stepSync('pre-tool-use-bash.sh のエントリを動かす', () => runEntry(hookCase, { tool_input: { command: 'git commit --no-verify' } }))
-    stepSync('終了コードが 0 である、標準出力が空であることを確かめる', () => {
+    const result = whenStepSync('pre-tool-use-bash.sh のエントリを動かす', () => runEntry(hookCase, { tool_input: { command: 'git commit --no-verify' } }))
+    thenStepSync('終了コードが 0 で、標準出力が空になっている', () => {
       expect(result.exitCode).toBe(0)
       expect(result.stdout).toBe('')
     })
@@ -82,14 +82,14 @@ describe('統合: エントリ', () => {
 
   it('Claude Code のエントリで git-no-verify-check を有効にして --no-verify を送るとき、deny を返す', async () => {
     await explains('エントリ（`pre-tool-use-bash.sh`）を通した統合テストです。`git-no-verify-check` を有効にして `git commit --no-verify` を渡した場合に、`deny` の判定と、`--no-verify` を含む理由を返すことを確認します。')
-    const { hookCase } = stepSync('git-no-verify-check を有効にした設定のファイル、空のプロジェクトを用意する', () => {
+    const { hookCase } = givenStepSync('git-no-verify-check を有効にした設定のファイルと空のプロジェクトがある', () => {
       const hookCase = createHookCase()
       setUpEmptyProject(hookCase)
       hooksConfig(hookCase).write({ 'git-no-verify-check': true })
       return { hookCase }
     })
-    const result = stepSync('pre-tool-use-bash.sh のエントリを動かす', () => runEntry(hookCase, { tool_input: { command: 'git commit --no-verify' } }))
-    stepSync('終了コードが 0 である、標準出力に「permissionDecision: deny」を含むなど、出力全体を確かめる', () => {
+    const result = whenStepSync('pre-tool-use-bash.sh のエントリを動かす', () => runEntry(hookCase, { tool_input: { command: 'git commit --no-verify' } }))
+    thenStepSync('終了コードが 0 で、deny と --no-verify を含む理由を返す', () => {
       expect(result.exitCode).toBe(0)
       expect(result.stdout).toContain('"permissionDecision": "deny"')
       expect(result.stdout).not.toContain('"decision"')
@@ -99,13 +99,13 @@ describe('統合: エントリ', () => {
 
   it('Claude Code のエントリで許可されるコマンドを送るとき、何も出力しない', async () => {
     await explains('エントリ（`pre-tool-use-bash.sh`）を通した統合テストです。Claude Code のエントリに許可されるコマンド（`git status`）を渡した場合に、標準出力に何も出力しないことを確認します。')
-    const { hookCase } = stepSync('空のプロジェクトを用意する', () => {
+    const { hookCase } = givenStepSync('空のプロジェクトがある', () => {
       const hookCase = createHookCase()
       setUpEmptyProject(hookCase)
       return { hookCase }
     })
-    const result = stepSync('pre-tool-use-bash.sh のエントリを動かす', () => runEntry(hookCase, { tool_input: { command: 'git status' } }))
-    stepSync('終了コードが 0 である、標準出力が空であることを確かめる', () => {
+    const result = whenStepSync('pre-tool-use-bash.sh のエントリを動かす', () => runEntry(hookCase, { tool_input: { command: 'git status' } }))
+    thenStepSync('終了コードが 0 で、標準出力が空になっている', () => {
       expect(result.exitCode).toBe(0)
       expect(result.stdout).toBe('')
     })
@@ -123,13 +123,13 @@ describe('統合: エントリ', () => {
     'Claude Code のエントリでコマンドが $label のとき、何も出力しない',
     async (row) => {
       await explains(`エントリ（\`pre-tool-use-bash.sh\`）を通した統合テストです。Claude Code のエントリにコマンド \`${row.label}\` を渡した場合に、止めずに標準出力へ何も出力しないことを確認します。`)
-      const { hookCase } = stepSync('空のプロジェクトを用意する', () => {
+      const { hookCase } = givenStepSync('空のプロジェクトがある', () => {
         const hookCase = createHookCase()
         setUpEmptyProject(hookCase)
         return { hookCase }
       })
-      const result = stepSync('pre-tool-use-bash.sh のエントリを動かす', () => runEntry(hookCase, { tool_input: { command: row.label } }))
-      stepSync('終了コードが 0 である、標準出力が空であることを確かめる', () => {
+      const result = whenStepSync('pre-tool-use-bash.sh のエントリを動かす', () => runEntry(hookCase, { tool_input: { command: row.label } }))
+      thenStepSync('終了コードが 0 で、標準出力が空になっている', () => {
         expect(result.exitCode).toBe(0)
         expect(result.stdout).toBe('')
       })
@@ -139,14 +139,14 @@ describe('統合: エントリ', () => {
   // ガードを通さずに素通しする。/tmp を含めると tmp-path-warner がコマンドを読み直して警告するので含めない。
   it('Claude Code のエントリでコマンドが上限のバイト数を超えるとき、何も出力しない', async () => {
     await explains('エントリ（`pre-tool-use-bash.sh`）を通した統合テストです。コマンドがバイト数の上限（約 70,000 バイト）を超える場合に、ガードを通さず、標準出力に何も出力しないことを確認します。')
-    const { hookCase, command } = stepSync('空のプロジェクトを用意する', () => {
+    const { hookCase, command } = givenStepSync('空のプロジェクトと上限を超えるコマンドがある', () => {
       const hookCase = createHookCase()
       setUpEmptyProject(hookCase)
       const command = `echo ${'x'.repeat(70_000)}`
       return { hookCase, command }
     })
-    const result = stepSync('pre-tool-use-bash.sh のエントリを動かす', () => runEntry(hookCase, { tool_input: { command } }))
-    stepSync('終了コードが 0 である、標準出力が空であることを確かめる', () => {
+    const result = whenStepSync('pre-tool-use-bash.sh のエントリを動かす', () => runEntry(hookCase, { tool_input: { command } }))
+    thenStepSync('終了コードが 0 で、標準出力が空になっている', () => {
       expect(result.exitCode).toBe(0)
       expect(result.stdout).toBe('')
     })
@@ -157,13 +157,12 @@ describe('統合: エントリ', () => {
     '免除のフラグを残したまま $label を送っても、結果は変わらない',
     async (row) => {
       await explains(`エントリ（\`pre-tool-use-bash.sh\`）を通した統合テストです。撤廃前の版が作った免除のフラグのファイルが残っていても、コマンド \`${row.label}\` の標準出力が、フラグのない場合と同じになることを確認します。`)
-      const { withoutFlags } = stepSync('空のプロジェクトを用意する', () => {
+      const { withoutFlags } = givenStepSync('免除のフラグの無い空のプロジェクトがある', () => {
         const withoutFlags = createHookCase()
         setUpEmptyProject(withoutFlags)
         return { withoutFlags }
       })
-      const expected = stepSync('pre-tool-use-bash.sh のエントリを動かす', () => runEntry(withoutFlags, { tool_input: { command: row.label } }))
-      const { hookCase } = stepSync('免除のフラグを置く', () => {
+      const { hookCase } = givenStepSync('免除のフラグを置いた空のプロジェクトがある', () => {
         const hookCase = createHookCase()
         const project = setUpEmptyProject(hookCase)
         const state = path.join(project, '.pecot', 'state')
@@ -173,8 +172,9 @@ describe('統合: エントリ', () => {
         }
         return { hookCase }
       })
-      const result = stepSync('pre-tool-use-bash.sh のエントリを動かす', () => runEntry(hookCase, { tool_input: { command: row.label } }))
-      stepSync('終了コードが 0 で、標準出力がフラグの無い場合と同じであることを確かめる', () => {
+      const expected = whenStepSync('フラグの無いプロジェクトで pre-tool-use-bash.sh のエントリを動かす', () => runEntry(withoutFlags, { tool_input: { command: row.label } }))
+      const result = whenStepSync('フラグのあるプロジェクトで pre-tool-use-bash.sh のエントリを動かす', () => runEntry(hookCase, { tool_input: { command: row.label } }))
+      thenStepSync('終了コードが 0 で、標準出力がフラグの無い場合と同じになっている', () => {
         expect(result.exitCode).toBe(0)
         expect(result.stdout).toBe(expected.stdout)
       })
@@ -183,15 +183,15 @@ describe('統合: エントリ', () => {
 
   it('Copilot CLI のエントリで git-no-verify-check を有効にして --no-verify を送るとき、トップレベルの decision を使わず deny を返す', async () => {
     await explains('エントリ（`pre-tool-use-bash.sh`）を通した統合テストです。Copilot CLI のエントリに `git commit --no-verify` を渡した場合に、トップレベルの `decision` を使わず、`deny` の判定を返すことを確認します。')
-    const { hookCase, repository } = stepSync('git のリポ、git-no-verify-check を有効にした設定のファイルを用意する', () => {
+    const { hookCase, repository } = givenStepSync('git のリポと git-no-verify-check を有効にした設定のファイルがある', () => {
       const hookCase = createHookCase()
       const repository = gitRepository(hookCase)
       hookCase.setEnv('CLAUDE_PROJECT_DIR', repository)
       hooksConfig(hookCase).write({ 'git-no-verify-check': true })
       return { hookCase, repository }
     })
-    const result = stepSync('pre-tool-use-bash.sh のエントリを動かす', () => runEntry(hookCase, copilotToolPayload('git commit --no-verify'), repository))
-    stepSync('終了コードが 0 である、標準出力に「permissionDecision: deny」を含むなど、出力全体を確かめる', () => {
+    const result = whenStepSync('pre-tool-use-bash.sh のエントリを動かす', () => runEntry(hookCase, copilotToolPayload('git commit --no-verify'), repository))
+    thenStepSync('終了コードが 0 で、deny を返し、トップレベルの decision を出力しない', () => {
       expect(result.exitCode).toBe(0)
       expect(result.stdout).toContain('"permissionDecision": "deny"')
       // Copilot CLI はトップレベルの decision を無視するため、deny は hookSpecificOutput で出す。
@@ -202,14 +202,14 @@ describe('統合: エントリ', () => {
 
   it('Copilot CLI のエントリで許可されるコマンドを送るとき、何も出力しない', async () => {
     await explains('エントリ（`pre-tool-use-bash.sh`）を通した統合テストです。Copilot CLI のエントリに許可されるコマンド（`git status`）を渡した場合に、標準出力に何も出力しないことを確認します。')
-    const { hookCase, repository } = stepSync('git のリポを用意する', () => {
+    const { hookCase, repository } = givenStepSync('git のリポがある', () => {
       const hookCase = createHookCase()
       const repository = gitRepository(hookCase)
       hookCase.setEnv('CLAUDE_PROJECT_DIR', repository)
       return { hookCase, repository }
     })
-    const result = stepSync('pre-tool-use-bash.sh のエントリを動かす', () => runEntry(hookCase, copilotToolPayload('git status'), repository))
-    stepSync('終了コードが 0 である、標準出力が空であることを確かめる', () => {
+    const result = whenStepSync('pre-tool-use-bash.sh のエントリを動かす', () => runEntry(hookCase, copilotToolPayload('git status'), repository))
+    thenStepSync('終了コードが 0 で、標準出力が空になっている', () => {
       expect(result.exitCode).toBe(0)
       expect(result.stdout).toBe('')
     })
@@ -217,14 +217,14 @@ describe('統合: エントリ', () => {
 
   it('Copilot CLI のエントリで gh pr create を送るとき、deny を返す', async () => {
     await explains('エントリ（`pre-tool-use-bash.sh`）を通した統合テストです。Copilot CLI のエントリに `gh pr create` を渡した場合に、`deny` の判定を返し、メッセージに `gh-pr-create-check` を含めることを確認します。')
-    const { hookCase, repository } = stepSync('git のリポを用意する', () => {
+    const { hookCase, repository } = givenStepSync('git のリポがある', () => {
       const hookCase = createHookCase()
       const repository = gitRepository(hookCase)
       hookCase.setEnv('CLAUDE_PROJECT_DIR', repository)
       return { hookCase, repository }
     })
-    const result = stepSync('pre-tool-use-bash.sh のエントリを動かす', () => runEntry(hookCase, copilotToolPayload('gh pr create'), repository))
-    stepSync('終了コードが 0 である、標準出力に「permissionDecision: deny」を含む、標準出力に「gh-pr-create-check」を含むことを確かめる', () => {
+    const result = whenStepSync('pre-tool-use-bash.sh のエントリを動かす', () => runEntry(hookCase, copilotToolPayload('gh pr create'), repository))
+    thenStepSync('終了コードが 0 で、deny を返し、gh-pr-create-check を含む', () => {
       expect(result.exitCode).toBe(0)
       expect(result.stdout).toContain('"permissionDecision": "deny"')
       expect(result.stdout).toContain('gh-pr-create-check')
@@ -233,18 +233,18 @@ describe('統合: エントリ', () => {
 
   it('Copilot CLI のエントリで Bash 以外のツールを送るとき、何も出力しない', async () => {
     await explains('エントリ（`pre-tool-use-bash.sh`）を通した統合テストです。Copilot CLI のエントリに Bash 以外のツール（`report_intent`）の入力を渡した場合に、標準出力に何も出力しないことを確認します。')
-    const { hookCase, repository } = stepSync('git のリポを用意する', () => {
+    const { hookCase, repository } = givenStepSync('git のリポがある', () => {
       const hookCase = createHookCase()
       const repository = gitRepository(hookCase)
       hookCase.setEnv('CLAUDE_PROJECT_DIR', repository)
       return { hookCase, repository }
     })
-    const result = stepSync('pre-tool-use-bash.sh のエントリを動かす', () => runEntry(
+    const result = whenStepSync('pre-tool-use-bash.sh のエントリを動かす', () => runEntry(
       hookCase,
       { hook_event_name: 'PreToolUse', tool_name: 'report_intent', tool_input: { intent: 't' } },
       repository,
     ))
-    stepSync('終了コードが 0 である、標準出力が空であることを確かめる', () => {
+    thenStepSync('終了コードが 0 で、標準出力が空になっている', () => {
       expect(result.exitCode).toBe(0)
       expect(result.stdout).toBe('')
     })
@@ -254,14 +254,14 @@ describe('統合: エントリ', () => {
     'Copilot CLI のエントリでコマンドが $label のとき、何も出力しない',
     async (row) => {
       await explains(`エントリ（\`pre-tool-use-bash.sh\`）を通した統合テストです。Copilot CLI のエントリにコマンド \`${row.label}\` を渡した場合に、止めずに標準出力へ何も出力しないことを確認します。`)
-      const { hookCase, repository } = stepSync('git のリポを用意する', () => {
+      const { hookCase, repository } = givenStepSync('git のリポがある', () => {
         const hookCase = createHookCase()
         const repository = gitRepository(hookCase)
         hookCase.setEnv('CLAUDE_PROJECT_DIR', repository)
         return { hookCase, repository }
       })
-      const result = stepSync('pre-tool-use-bash.sh のエントリを動かす', () => runEntry(hookCase, copilotToolPayload(row.label), repository))
-      stepSync('終了コードが 0 である、標準出力が空であることを確かめる', () => {
+      const result = whenStepSync('pre-tool-use-bash.sh のエントリを動かす', () => runEntry(hookCase, copilotToolPayload(row.label), repository))
+      thenStepSync('終了コードが 0 で、標準出力が空になっている', () => {
         expect(result.exitCode).toBe(0)
         expect(result.stdout).toBe('')
       })
@@ -343,7 +343,7 @@ function allowedKeys(event: string): string[] {
 describe('統合: 撤廃したリマインダーと自動 push', () => {
   it.for(HOOK_INPUTS)('$label を両方の定義のエントリに流すとき、文脈を足さず、状態のファイルを作らない', async (row) => {
     await explains(`撤廃したリマインダーと自動 push のテストです。${row.label} の入力を、2 つの定義のエントリへ流した場合に、\`additionalContext\` を出力せず、状態のファイルを作成しないことを確認します。`)
-    const { hookCase, repository, state, before, payload } = stepSync('古い状態のファイルを持つリポを用意する', () => {
+    const { hookCase, repository, state, before, payload } = givenStepSync('古い状態のファイルを持つリポがある', () => {
       const hookCase = createHookCase()
       const repository = setUpLegacyRepository(hookCase)
       const state = path.join(repository, '.pecot', 'state')
@@ -351,12 +351,12 @@ describe('統合: 撤廃したリマインダーと自動 push', () => {
       const payload = { hook_event_name: row.event, cwd: repository, session_id: 's', transcript_path: '/t/s.jsonl', ...row.payload }
       return { hookCase, repository, state, before, payload }
     })
-    const runs = stepSync('両方の定義のエントリを選ぶ', () => DEFINITION_FILES.map(definitionFile => ({ definitionFile, entries: selectedEntries(definitionFile, row.event, row.key) })))
-    const outputs = runs.map(({ definitionFile, entries }) => ({
+    const runs = whenStepSync('両方の定義のエントリを選ぶ', () => DEFINITION_FILES.map(definitionFile => ({ definitionFile, entries: selectedEntries(definitionFile, row.event, row.key) })))
+    const outputs = whenStepSync('選んだエントリに入力を流す', () => runs.map(({ definitionFile, entries }) => ({
       definitionFile,
       results: entries.map(entry => ({ entry, result: runHookEntry(hookCase, entry, payload, { cwd: repository }) })),
-    }))
-    stepSync('出力と状態のファイルを比べる', () => {
+    })))
+    thenStepSync('文脈を足さず、状態のファイルも作られていない', () => {
       for (const { definitionFile, entries } of runs) {
         expect(entries.length > 0, `${definitionFile} のエントリの有無`).toBe(row.hasEntries)
       }
@@ -395,16 +395,16 @@ const COPILOT_GUARD_ROWS: readonly CopilotGuardRow[] = [
 describe('統合: Copilot CLI の定義', () => {
   it.for(COPILOT_GUARD_ROWS)('Copilot CLI の定義のエントリに $label を流すとき、残る判定を返す', async (row) => {
     await explains(`Copilot CLI 向けの定義のテストです。エントリに ${row.label} を流した場合に、期待する判定（\`deny\` か \`allow\`）と理由を返し、トップレベルの \`decision\` は出力しないことを確認します。`)
-    const { hookCase, repository } = stepSync('git のリポを用意する', () => {
+    const { hookCase, repository } = givenStepSync('作業のブランチにいる git のリポがある', () => {
       const hookCase = createHookCase()
       const repository = gitRepository(hookCase)
       checkout(hookCase, repository, row.branch)
       hookCase.setEnv('CLAUDE_PROJECT_DIR', repository)
       return { hookCase, repository }
     })
-    const entries = stepSync('定義のエントリを選ぶ', () => selectedEntries(COPILOT_DEFINITION, 'PreToolUse', 'Bash'))
-    const results = entries.map(entry => runHookEntry(hookCase, entry, copilotToolPayload(row.command), { cwd: repository }))
-    stepSync('エントリと判定を比べる', () => {
+    const entries = whenStepSync('定義のエントリを選ぶ', () => selectedEntries(COPILOT_DEFINITION, 'PreToolUse', 'Bash'))
+    const results = whenStepSync('選んだエントリにコマンドを流す', () => entries.map(entry => runHookEntry(hookCase, entry, copilotToolPayload(row.command), { cwd: repository })))
+    thenStepSync('エントリが 1 つで、期待の判定と理由を返す', () => {
       expect(entries).toEqual([ENTRY])
       for (const result of results) {
         expect(result.exitCode).toBe(0)
