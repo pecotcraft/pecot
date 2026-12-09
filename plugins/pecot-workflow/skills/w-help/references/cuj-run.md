@@ -64,7 +64,7 @@ Then がエージェントの判断で決まらない Scenario は、1 回の実
 - 子の CLI の `-p` は承認の要る呼び出しを止まらずに拒否する。使うツールを `--allowedTools=<ツール>` で許可する
 
 - EnterPlanMode / ExitPlanMode / AskUserQuestion を含む CUJ: `-p` では動かない。tmux の新しい session で対話のセッションを起動し、`send-keys` で依頼を送り、`capture-pane` で画面を読む
-  - tmux が無ければ、tmux を導入してから実行する。導入できなければ、そのシナリオのテストを書けない理由を、計画の Questions に書く
+  - tmux が無ければ、tmux を導入してから実行する。導入できなければ、そのシナリオのテストの扱いを、決定のカードで利用者に聞く
 - テスト環境が検証用の CUJ: 検証用の clone を作業ディレクトリにして実行する。プラグインの CUJ はその clone で子の CLI を起動する
   - clone の作り方・検証用のリポに書き込む前の確認・作るものの名前の形・片付けは、プロジェクトの指示に従う。指示に片付けが無ければ、作ったものを Verified に並べる
   - 子の CLI の中の MCP ツールは clone の設定で動く。clone でプロジェクトが有効でなければ、先に `project_activate` を呼び出させる
