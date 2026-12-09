@@ -14,7 +14,7 @@ import { TOOLS } from '../../src/commands/registry.js'
 import { setEnvironment, useIsolatedEnvironment } from '../../../../../libs/workflow-core/tests/_helpers/environment.js'
 import { explains } from '../_helpers/explains.js'
 import { verifies } from '../_helpers/verifies.js'
-import { step, stepSync } from '../_helpers/step.js'
+import { givenStepSync, thenStepSync, whenStep } from '../_helpers/step.js'
 import { stateFile } from '../_helpers/workspace-inspect.js'
 import { openWorkspace } from '../_helpers/workspace.js'
 import type { Workspace } from '../_helpers/workspace.js'
@@ -227,10 +227,10 @@ it('pr_restack が fetch を待つ間、ping に答え、取り消すとリモ�
   await verifies(context, 'PW-COMMON-24')
   await verifies(context, 'PW-COMMON-25')
   await explains('`pr_restack` が `git fetch` の完了を待っている間の、MCP サーバの応答のテストです。リモートへの接続が応答しない場合に、`ping` へ時間内に答え、呼び出しを取り消すと接続のプロセスが終了し、状態が変化しないことを確認します。')
-  const workspace = stepSync('スタックしたブランチを用意する', () => openStacked())
-  const sleeper = stepSync('応答しない子を置く', () => hangRemote(workspace))
-  const observed = await step('ping を送ってから取り消す', () => pingAndCancel({ name: 'pr_restack', arguments: {}, sleeper, directory: workspace.directory, state: () => readFileSync(path.join(workspace.directory, stateFile('.pecot-base')), 'utf8') + workspace.git(['rev-parse', 'HEAD']) }))
-  stepSync('ping への応答と取り消しの後の子・状態を確かめる', () => {
+  const workspace = givenStepSync('スタックしたブランチのワークスペースがある', () => openStacked())
+  const sleeper = givenStepSync('git のリモートの接続が応答しない子に替わっている', () => hangRemote(workspace))
+  const observed = await whenStep('ping を送ってから取り消す', () => pingAndCancel({ name: 'pr_restack', arguments: {}, sleeper, directory: workspace.directory, state: () => readFileSync(path.join(workspace.directory, stateFile('.pecot-base')), 'utf8') + workspace.git(['rev-parse', 'HEAD']) }))
+  thenStepSync('ping に応答し、取り消しの後に子が止まり、状態が変わらず、次の呼び出しが間に合う', () => {
     expect(observed).toEqual(RESPONSIVE)
   })
 })
@@ -239,20 +239,20 @@ it('pr_check が ls-remote を待つ間、ping に答え、取り消すとリモ
   await verifies(context, 'PW-COMMON-24')
   await verifies(context, 'PW-COMMON-25')
   await explains('`pr_check` が、remote とずれたスタックのブランチの直し方を決めるために `git ls-remote` を待っている間の、MCP サーバの応答のテストです。リモートへの接続が応答しない場合に、`ping` へ時間内に答え、呼び出しを取り消すと接続のプロセスが終了し、取り消した要求に応答を返さないことを確認します。')
-  const workspace = stepSync('スタックしたブランチを用意する', () => openStacked())
-  stepSync('子ブランチを push して手元で書き換える', () => {
+  const workspace = givenStepSync('スタックしたブランチのワークスペースがある', () => openStacked())
+  givenStepSync('子ブランチを push した後に手元で書き換えてある', () => {
     workspace.git(['commit', '-q', '--allow-empty', '-m', 'pushed'])
     workspace.git(['push', '-q', '-u', 'origin', UPPER])
     workspace.git(['commit', '-q', '--amend', '--allow-empty', '-m', 'rewritten'])
   })
-  const sleeper = stepSync('応答しない子を置く', () => hangRemote(workspace))
-  const arguments_ = stepSync('親 PR の読み取りを用意する', () => {
+  const sleeper = givenStepSync('git のリモートの接続が応答しない子に替わっている', () => hangRemote(workspace))
+  const arguments_ = givenStepSync('親 PR の読み取りがある', () => {
     const lower = { number: 11, state: 'open', html_url: 'https://ghes.example.com/acme/demo/pull/11', head: { ref: LOWER }, base: { ref: 'main' } }
     const arguments_ = { method: 'create', owner: 'acme', repo: 'demo', title: 'feat: #12 変更', head: UPPER, base: LOWER, body: 'Closes #12\n', reads: { pull_requests: [lower] } }
     return arguments_
   })
-  const observed = await step('ping を送ってから取り消す', () => pingAndCancel({ name: 'pr_check', arguments: arguments_, sleeper, directory: workspace.directory }))
-  stepSync('ping への応答と取り消しの後の子・状態を確かめる', () => {
+  const observed = await whenStep('ping を送ってから取り消す', () => pingAndCancel({ name: 'pr_check', arguments: arguments_, sleeper, directory: workspace.directory }))
+  thenStepSync('ping に応答し、取り消しの後に子が止まり、状態が変わらず、次の呼び出しが間に合う', () => {
     expect(observed).toEqual(RESPONSIVE)
   })
 })
@@ -261,15 +261,15 @@ it('session_finish が git pull を待つ間、ping に答え、取り消すと�
   await verifies(context, 'PW-COMMON-24')
   await verifies(context, 'PW-COMMON-25')
   await explains('`session_finish` が `git pull` の完了を待っている間の、MCP サーバの応答のテストです。リモートへの接続が応答しない場合に、`ping` へ時間内に答え、呼び出しを取り消すとプロセスが終了し、ブランチの状態が変化しないことを確認します。')
-  const workspace = openWorkspace({ branch: UPPER, branches: [{ name: UPPER, commits: [{ message: 'change', files: { 'feature.txt': 'x\n' } }] }] })
-  const sleeper = stepSync('応答しない子を置く', () => hangRemote(workspace))
-  const reads = stepSync('マージ済みの PR の読み取りを用意する', () => {
+  const workspace = givenStepSync('マージ済みの PR のブランチを持つワークスペースがある', () => openWorkspace({ branch: UPPER, branches: [{ name: UPPER, commits: [{ message: 'change', files: { 'feature.txt': 'x\n' } }] }] }))
+  const sleeper = givenStepSync('git のリモートの接続が応答しない子に替わっている', () => hangRemote(workspace))
+  const reads = givenStepSync('マージ済みの PR の読み取りがある', () => {
     const pullRequest = { number: 21, state: 'closed', draft: false, merged: true, body: 'Closes #12\n', html_url: 'https://ghes.example.com/acme/demo/pull/21', head: { ref: UPPER }, base: { ref: 'main' } }
     const reads = { pull_request: pullRequest, blocking: [{ issue: 'acme/demo/12', result: { issues: [] } }], children: [] }
     return reads
   })
-  const observed = await step('ping を送ってから取り消す', () => pingAndCancel({ name: 'session_finish', arguments: { pr_ref: 'acme/demo/21', reads }, sleeper, directory: workspace.directory, state: () => workspace.git(['for-each-ref', '--format=%(refname)', `refs/heads/${UPPER}`]) }))
-  stepSync('ping への応答と取り消しの後の子・状態を確かめる', () => {
+  const observed = await whenStep('ping を送ってから取り消す', () => pingAndCancel({ name: 'session_finish', arguments: { pr_ref: 'acme/demo/21', reads }, sleeper, directory: workspace.directory, state: () => workspace.git(['for-each-ref', '--format=%(refname)', `refs/heads/${UPPER}`]) }))
+  thenStepSync('ping に応答し、取り消しの後に子が止まり、状態が変わらず、次の呼び出しが間に合う', () => {
     expect(observed).toEqual(RESPONSIVE)
   })
 })

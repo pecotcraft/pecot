@@ -83,13 +83,13 @@
 
 **Independent Test**: Phase 2 と同じ比較で、pecot-workflow のすべてのレーンの差が 0 件になる
 
-- [ ] T022 [US1] pecot-workflow のすべてのテストのレーンを実行し、書き直しの前の JUnit の結果を保存する
-- [ ] T023 [P] [US1] `plugins/pecot-workflow/cli/tests/hooks/` のテストを書き直す
-- [ ] T024 [P] [US1] `plugins/pecot-workflow/cli/tests/` のうち `hooks/` 以外のテストを書き直す
-- [ ] T025 [P] [US1] `plugins/pecot-workflow/cli/src/` の下のテストを書き直す
-- [ ] T026 [P] [US1] pecot-workflow の bats のテストを書き直す
-- [ ] T027 [US1] `plugins/pecot-workflow/cli/eslint.config.js` で `test-scenario/steps` を有効にし、`check-bats-scenarios.py` と `step-gate.mjs` の対象の一覧に pecot-workflow を追加する
-- [ ] T028 [US1] 書き直しの後の JUnit の結果を前と比較し、差が 0 件であることとカバレッジの値を PR の Verified に記載する
+- [x] T022 [US1] pecot-workflow のすべてのテストのレーンを実行し、書き直しの前の JUnit の結果を保存する
+- [x] T023 [P] [US1] `plugins/pecot-workflow/cli/tests/hooks/` のテストを書き直す
+- [x] T024 [P] [US1] `plugins/pecot-workflow/cli/tests/` のうち `hooks/` 以外のテストを書き直す
+- [x] T025 [P] [US1] `plugins/pecot-workflow/cli/src/` の下のテストを書き直す
+- [x] T026 [P] [US1] pecot-workflow の bats のテストを書き直す
+- [x] T027 [US1] `plugins/pecot-workflow/cli/eslint.config.js` で `test-scenario/steps` を有効にし、`check-bats-scenarios.py` と `step-gate.mjs` の対象の一覧に pecot-workflow を追加する
+- [x] T028 [US1] 書き直しの後の JUnit の結果を前と比較し、差が 0 件であることとカバレッジの値を PR の Verified に記載する
 
 ---
 

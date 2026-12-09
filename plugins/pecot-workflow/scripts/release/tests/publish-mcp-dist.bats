@@ -283,21 +283,17 @@ smoke_must_start() {
 
 # smoke を $1 に出し、tools/list が期待の件数と先頭を返すことを確かめる。$2 以降は起動するコマンド。
 smoke_tools_list() {
+    given_step "配布物を導入し、起動するコマンドを決めている"
     local out="$1" error
     shift
+    when_step "導入した配布物を MCP サーバとして起動し、tools/list を要求する"
     smoke_node "$@" > "$out" 2> "$out.err" || true
+    then_step "サーバが起動し、tools/list が全ツールを期待の件数と先頭で返す"
     smoke_must_start "$out" "$out.err"
     error="$(smoke_value "$out" error)"
     [ -z "$error" ] || fail "tools/list がエラーを返した (error.message: $error)"
     assert_equal "$(smoke_value "$out" toolCount)" "$EXPECTED_TOOL_COUNT"
     assert_equal "$(smoke_value "$out" firstTool)" "$EXPECTED_FIRST_TOOL"
-}
-
-# --out-dir のガードで止まることを確かめる。構築前に rm -rf する引数のため、消してはいけない場所を弾く。
-reject_out_dir() {
-    run_attached bash "$PUBLISH" --dry-run --skip-build --out-dir="$1"
-    assert_failure
-    assert_output --partial "ERROR: --out-dir"
 }
 
 write_smoke_mjs() {
@@ -397,10 +393,14 @@ SMOKE
 
 @test "dry-run で配布ツリーを構築すると、gh を呼ばずに tgz の名前と中身と予定の gh コマンドを表示する" {
     explains "\`--dry-run\` で配布ツリーを構築するテストです。正常終了し、\`gh\` を呼ばずに tgz の名前と中身、予定の \`gh\` コマンド、版の注記を表示することを確認します。"
+    given_step "dry-run が終了コードとログと gh の呼び出しの記録を残している"
     local log="$SF/dryrun.log" rc
+    when_step "終了コードと gh の呼び出しの記録とログを読む"
     rc="$(read_output "$SF/dryrun.rc")"
-    assert_equal "$rc" 0
+    read_gh_log "$SF/gh-dryrun/calls.txt"
     run read_output "$log"
+    then_step "正常終了し、gh を呼ばずに tgz の名前と中身と予定の gh コマンドと版の注記を表示している"
+    assert_equal "$rc" 0
     assert_success
     assert_output --partial "dry-run=true"
     assert_output --partial "dry-run のため gh は実行しません"
@@ -412,32 +412,43 @@ SMOKE
     assert_line --regexp "gh workflow run publish-npm.yml -f tag=pecot-workflow-v$PLUGIN_VERSION --ref pecot-workflow-v$PLUGIN_VERSION -R [^ /]+/[^ /]+\$"
     # dry-run の表示は、タグの版が nx の上げる前の値であることを添える。
     assert_output --partial "版は version の段階より前の値です"
-    read_gh_log "$SF/gh-dryrun/calls.txt"
     assert_equal "$gh_count" 0
 }
 
 # forwardAllArgs: false のため、本番で dry-run が届くのは NX_DRY_RUN 環境変数だけ。
 @test "--dry-run を付けずに NX_DRY_RUN=1 で起動すると、dry-run として gh を呼ばずに終わる" {
     explains "\`--dry-run\` を付けずに \`NX_DRY_RUN=1\` だけで起動するテストです。dry-run であることをログに出し、\`gh\` を呼ばずに正常終了することを確認します。"
-    run_attached env NX_DRY_RUN=1 bash "$PUBLISH" --skip-build --out-dir="$T/dist-nx-dry-run"
+    given_step "--dry-run を付けず、NX_DRY_RUN=1 を渡す"
+    local dry_run_env="NX_DRY_RUN=1"
+    when_step "publish を動かし、gh の呼び出しの記録を読む"
+    run_attached env "$dry_run_env" bash "$PUBLISH" --skip-build --out-dir="$T/dist-nx-dry-run"
+    read_gh_log
+    then_step "正常終了し、dry-run であることを表示し、gh を呼ばない"
     assert_success
     assert_output --partial "dry-run=true"
     assert_output --partial "dry-run のため gh は実行しません"
-    read_gh_log
     assert_equal "$gh_count" 0
 }
 
 # forwardAllArgs: false を選んだ根拠そのもの。
 @test "nx の引数の形の --dryRun=true を渡すと、未対応の引数として終了コード 1 で止まる" {
     explains "nx の引数の形の \`--dryRun=true\` を渡して起動するテストです。未対応の引数として、終了コード 1 で止まることを確認します。"
-    run_attached bash "$PUBLISH" --dryRun=true --skip-build --out-dir="$T/dist-badflag"
+    given_step "nx の引数の形の --dryRun=true を渡す"
+    local flag="--dryRun=true"
+    when_step "publish を動かす"
+    run_attached bash "$PUBLISH" "$flag" --skip-build --out-dir="$T/dist-badflag"
+    then_step "未対応の引数として終了コード 1 で止まる"
     assert_failure 1
     assert_output --partial "未対応の引数: --dryRun=true"
 }
 
 @test "配布先を上書きする --repo を渡すと、未対応の引数として終了コード 1 で止まる" {
     explains "配布先の上書きを意図した \`--repo\` を渡して \`--dry-run\` を実行するテストです。未対応の引数として、終了コード 1 で止まることを確認します。"
-    run_attached bash "$PUBLISH" --dry-run --skip-build --repo=acme-labs/example-repo --out-dir="$T/dist-repoflag"
+    given_step "配布先を上書きする --repo を渡す"
+    local flag="--repo=acme-labs/example-repo"
+    when_step "publish の dry-run を動かす"
+    run_attached bash "$PUBLISH" --dry-run --skip-build "$flag" --out-dir="$T/dist-repoflag"
+    then_step "未対応の引数として終了コード 1 で止まる"
     assert_failure 1
     assert_output --partial "未対応の引数: --repo=acme-labs/example-repo"
 }
@@ -446,32 +457,48 @@ SMOKE
 
 @test "生成する package.json が公開名・版・bin・依存を宣言し、shrinkwrap と plugin.json が実版を持つ" {
     explains "配布ツリーに生成する \`package.json\` のテストです。公開名・版・\`bin\`・依存がソースの宣言と一致し、shrinkwrap と \`plugin.json\` が実版を持つことを確認します。"
+    given_step "dry-run で作った配布ツリーに package.json・shrinkwrap・plugin.json がある"
+    local name version bin license repository engines has_dev_engines has_scripts deps lockfile_version plugin_version
+    when_step "3 つのファイルを読む"
     attach_file "$DIST/package.json"
     attach_file "$DIST/npm-shrinkwrap.json"
     attach_file "$DIST/.claude-plugin/plugin.json"
-    assert_equal "$(read_manifest name)" "@pecot/workflow-mcp"
-    assert_equal "$(read_manifest version)" "$PLUGIN_VERSION"
-    assert_equal "$(read_manifest bin)" '{"pecot-workflow-mcp":"cli/dist/main.js"}'
-    assert_equal "$(read_manifest license)" "MIT"
-    assert_equal "$(read_manifest repository)" \
+    name="$(read_manifest name)"
+    version="$(read_manifest version)"
+    bin="$(read_manifest bin)"
+    license="$(read_manifest license)"
+    repository="$(read_manifest repository)"
+    engines="$(read_manifest engines)"
+    has_dev_engines="$(read_manifest hasDevEngines)"
+    has_scripts="$(read_manifest hasScripts)"
+    deps="$(read_manifest deps)"
+    lockfile_version="$(node -e "process.stdout.write(String(require('$DIST/npm-shrinkwrap.json').lockfileVersion))" 2> /dev/null)"
+    plugin_version="$(node -e "process.stdout.write(require('$DIST/.claude-plugin/plugin.json').version)" 2> /dev/null)"
+    then_step "公開名・版・bin・依存がソースの宣言と同じで、shrinkwrap と plugin.json が実版を持つ"
+    assert_equal "$name" "@pecot/workflow-mcp"
+    assert_equal "$version" "$PLUGIN_VERSION"
+    assert_equal "$bin" '{"pecot-workflow-mcp":"cli/dist/main.js"}'
+    assert_equal "$license" "MIT"
+    assert_equal "$repository" \
         '{"type":"git","url":"git+https://github.com/pecotcraft/pecot.git","directory":"plugins/pecot-workflow"}'
-    assert_equal "$(read_manifest engines)" "node"
+    assert_equal "$engines" "node"
     # devEngines に pnpm を写すと、npm が EBADDEVENGINES で止まり、npx 自身が起動しない。
-    assert_equal "$(read_manifest hasDevEngines)" "false"
+    assert_equal "$has_dev_engines" "false"
     # 配布物は npx が展開するだけで、ビルド・テストの script は持たない。
-    assert_equal "$(read_manifest hasScripts)" "false"
-    assert_equal "$(read_manifest deps)" "$(cli_dep_set)"
+    assert_equal "$has_scripts" "false"
+    assert_equal "$deps" "$(cli_dep_set)"
     # サーバは引数を読まないので、引数の解釈の commander は配布物に要らない。
-    [[ ",$(read_manifest deps)," != *",commander,"* ]] || fail "配布 package.json の dependencies に commander がある"
-    assert_equal "$(node -e "process.stdout.write(String(require('$DIST/npm-shrinkwrap.json').lockfileVersion))" 2> /dev/null)" 3
-    assert_equal "$(node -e "process.stdout.write(require('$DIST/.claude-plugin/plugin.json').version)" 2> /dev/null)" "$PLUGIN_VERSION"
+    [[ ",$deps," != *",commander,"* ]] || fail "配布 package.json の dependencies に commander がある"
+    assert_equal "$lockfile_version" 3
+    assert_equal "$plugin_version" "$PLUGIN_VERSION"
 }
 
 @test "配布ツリーの import を同梱の workflow-core への相対パスに書き換え、残る bare import をすべて宣言する" {
     explains "配布ツリーの \`cli/dist\` と \`vendor/workflow-core/dist\` の import のテストです。\`@pecot/workflow-core\` の import が残らず、ほかの bare import がすべて \`package.json\` で宣言されていることを確認します。"
-    local scan="$T/bare-import-scan.json"
-    assert_equal "$(grep -rlE '(from|import)[[:space:](]*.@pecot/workflow-core' "$DIST/cli/dist" | wc -l | tr -d ' ')" 0
-    [ -f "$DIST/vendor/workflow-core/dist/commands-shared/output.js" ] || fail "vendor/workflow-core/dist が配布ツリーに無い"
+    given_step "dry-run で作った配布ツリーがある"
+    local scan="$T/bare-import-scan.json" core_import_count missing match_count
+    when_step "配布ツリーの JavaScript の import を走査する"
+    core_import_count="$(grep -rlE '(from|import)[[:space:](]*.@pecot/workflow-core' "$DIST/cli/dist" | wc -l | tr -d ' ')"
     # 宣言の無い bare import は、npm の hoisting 次第で解決できたりできなかったりする。
     node - "$DIST" > "$scan" << 'SCAN_JS'
 const fs = require('node:fs'), path = require('node:path')
@@ -503,48 +530,68 @@ for (const file of [...walk(path.join(dist, 'cli/dist')), ...walk(path.join(dist
 process.stdout.write(JSON.stringify({ missing: [...missing].sort(), matchCount }))
 SCAN_JS
     attach_file "$scan"
-    assert_equal "$(node -e "process.stdout.write(JSON.parse(require('fs').readFileSync(process.argv[1], 'utf8')).missing.join(','))" "$scan")" ""
-    # 走査 0 件での無条件 pass を防ぐ。
-    local match_count
+    missing="$(node -e "process.stdout.write(JSON.parse(require('fs').readFileSync(process.argv[1], 'utf8')).missing.join(','))" "$scan")"
     match_count="$(node -e "process.stdout.write(String(JSON.parse(require('fs').readFileSync(process.argv[1], 'utf8')).matchCount))" "$scan")"
+    then_step "workflow-core の import が残らず、同梱の workflow-core があり、ほかの bare import をすべて宣言している"
+    assert_equal "$core_import_count" 0
+    [ -f "$DIST/vendor/workflow-core/dist/commands-shared/output.js" ] || fail "vendor/workflow-core/dist が配布ツリーに無い"
+    assert_equal "$missing" ""
+    # 走査 0 件での無条件 pass を防ぐ。
     [ "$match_count" -ge 1 ] 2> /dev/null || fail "bare import の走査が 0 件になった。正規表現が無効化されている疑い (matchCount=$match_count)"
 }
 
 @test "配布ツリーが MCP サーバの起動と実行時に読むファイルをすべて同梱する" {
     explains "配布ツリーに同梱するファイルのテストです。\`cli/dist\` の起動に要るファイルと、ソースと同じ一覧のテンプレートがあることを確認します。"
-    local entry template_source_list
+    given_step "dry-run で作った配布ツリーとソースのテンプレートがある"
+    local entry dist_template_list template_source_list
+    when_step "配布ツリーのテンプレートの一覧を読む"
+    dist_template_list="$(cd "$DIST/cli/templates" && find . -type f | sort)"
+    then_step "起動に要るファイルがあり、テンプレートの一覧がソースの全ファイルと同じになっている"
     # cp の -a 落ちや部分コピーを拾うため、起動に要る 4 点を cli/dist の階層ごと見る。
     for entry in main.js package.json infra/template-store.js mcp/server.js; do
         [ -f "$DIST/cli/dist/$entry" ] || fail "cli/dist/$entry が配布ツリーに無い"
     done
     # サーバが dist の外から読むテンプレートは、ソースの全ファイルの一覧と比べる。
     template_source_list="$(cd "$WORKFLOW_ROOT/cli/templates" && find . -type f | sort)"
-    assert_equal "$(cd "$DIST/cli/templates" && find . -type f | sort)" "$template_source_list"
+    assert_equal "$dist_template_list" "$template_source_list"
     [ -n "$template_source_list" ] || fail "cli/templates の一覧が空で、空同士の一致になっている"
 }
 
 @test "配布ツリーが .gitignore・ソースマップ・cert を含まず、ルートの LICENSE を同梱する" {
     explains "配布ツリーから除外するものと許諾表示のテストです。\`.gitignore\` とソースマップと cert を含むパスが無く、ルートと同じ \`LICENSE\` があることを確認します。"
-    assert_equal "$(find "$DIST" -name '.gitignore' | wc -l | tr -d ' ')" 0
-    # ソースマップは npm の配布物に入れない（spec 018 US4）。
-    assert_equal "$(find "$DIST" -name '*.map' -type f | wc -l | tr -d ' ')" 0
-    # MIT は許諾表示の同梱を条件にする。
+    given_step "dry-run で作った配布ツリーがある"
+    local gitignore_count map_count cert_count
+    when_step "配布ツリーのファイルを探し、LICENSE を読む"
+    gitignore_count="$(find "$DIST" -name '.gitignore' | wc -l | tr -d ' ')"
+    map_count="$(find "$DIST" -name '*.map' -type f | wc -l | tr -d ' ')"
+    cert_count="$(find "$DIST" -iname '*cert*' | wc -l | tr -d ' ')"
     run read_output "$DIST/LICENSE"
+    then_step ".gitignore・ソースマップ・cert が無く、ルートと同じ LICENSE がある"
+    assert_equal "$gitignore_count" 0
+    # ソースマップは npm の配布物に入れない（spec 018 US4）。
+    assert_equal "$map_count" 0
+    # MIT は許諾表示の同梱を条件にする。
     assert_success
     cmp -s "$REPO_ROOT/LICENSE" "$DIST/LICENSE" || fail "LICENSE が無いか、ルートの LICENSE と違う"
-    assert_equal "$(find "$DIST" -iname '*cert*' | wc -l | tr -d ' ')" 0
+    assert_equal "$cert_count" 0
 }
 
 # --- 3. README ---
 
 @test "README が公開サイトのプラグインのページを指し、git の URL とプレースホルダを残さない" {
     explains "配布ツリーの \`README.md\` のテストです。公開サイトのプラグインのページへのリンクを持ち、git の URL と未置換のプレースホルダが無いことを確認します。"
-    local readme="$DIST/README.md"
+    given_step "dry-run で作った配布ツリーに README がある"
+    local readme="$DIST/README.md" git_url_count placeholder_count site_link_count
+    when_step "README を読む"
     run read_output "$readme"
+    git_url_count="$(grep -c 'git+' "$readme" | tr -d ' ')"
+    placeholder_count="$(grep -cE '__[A-Za-z0-9_]+__' "$readme" | tr -d ' ')"
+    site_link_count="$(grep -cF 'https://pecotcraft.github.io/pecot/reference/tools/pecot-workflow.html' "$readme" | tr -d ' ')"
+    then_step "公開サイトのプラグインのページへのリンクが 1 つあり、git の URL とプレースホルダが無い"
     assert_success
-    assert_equal "$(grep -c 'git+' "$readme" | tr -d ' ')" 0
-    assert_equal "$(grep -cE '__[A-Za-z0-9_]+__' "$readme" | tr -d ' ')" 0
-    assert_equal "$(grep -cF 'https://pecotcraft.github.io/pecot/reference/tools/pecot-workflow.html' "$readme" | tr -d ' ')" 1
+    assert_equal "$git_url_count" 0
+    assert_equal "$placeholder_count" 0
+    assert_equal "$site_link_count" 1
 }
 
 # --- 4. 配布物の起動 smoke ---
@@ -552,12 +599,15 @@ SCAN_JS
 
 @test "配布物の tgz を npm install すると、node_modules/.bin に実行できる pecot-workflow-mcp を張る" {
     explains "配布ツリーを pack した tgz を、リポの外で \`npm install\` するテストです。導入が成功し、\`node_modules/.bin/pecot-workflow-mcp\` が実行できる形で張られることを確認します。"
+    given_step "配布ツリーを pack した tgz をリポの外で npm install した記録がある"
     local rc pack_err install_log
+    when_step "導入の終了コードとログを読む"
     rc="$(read_output "$SF/smoke-install.rc")"
     attach_file "$SF/smoke-pack-stderr.txt"
     attach_file "$SF/smoke-install.txt"
     pack_err="$(tail -n 3 "$SF/smoke-pack-stderr.txt" | tr '\n' ' ')"
     install_log="$(tail -n 3 "$SF/smoke-install.txt" 2> /dev/null | tr '\n' ' ')"
+    then_step "導入が成功し、実行できる pecot-workflow-mcp が node_modules/.bin にある"
     [ "$rc" = 0 ] || fail "npm install が失敗した: $pack_err $install_log"
     [ -x "$SMOKE_BIN" ] || fail "node_modules/.bin/pecot-workflow-mcp が無いか、実行できない"
 }
@@ -577,15 +627,18 @@ SCAN_JS
 # tools/list が緑でも、dist の外のファイルを読めないと tools/call は失敗する。
 @test "導入した配布物に session_show とテンプレートの resource を要求すると、ブランチ名と同梱のテンプレートを返す" {
     explains "一時の git リポを cwd にして、\`session_show\` と \`pecot-template://comment/plan\` を要求するテストです。どちらも成功し、ブランチ名と同梱のテンプレートの \`## Plan\` 節を返すことを確認します。"
+    given_step "ブランチ名に Issue 番号を持たない一時の git リポがある"
     local call_repo="$T/call-repo" out="$T/smoke-calls.json"
     # ブランチ名に Issue 番号を持たない一時リポで、gh を呼ばない session_show を投げる。
     mkdir -p "$call_repo"
     git init --quiet --initial-branch=smoke-branch "$call_repo"
     git -C "$call_repo" commit --quiet --allow-empty -m "smoke" > /dev/null 2>&1
+    when_step "一時のリポを cwd にして、導入した配布物に session_show とテンプレートの resource を要求する"
     SMOKE_CWD="$call_repo" \
         SMOKE_TOOL_CALLS='[{"name":"session_show","arguments":{"directory":"."}}]' \
         SMOKE_RESOURCE_READS='["pecot-template://comment/plan"]' \
         smoke_node "$SMOKE_BIN" > "$out" 2> "$out.err" || true
+    then_step "どちらも成功し、ブランチ名と同梱のテンプレートの Plan の節を返す"
     smoke_must_start "$out" "$out.err"
     assert_equal "$(call_value "$out" 0 isError)" "false"
     assert_equal "$(call_value "$out" 0 branch)" "smoke-branch"
@@ -597,35 +650,44 @@ SCAN_JS
 
 @test "HEAD にリリースタグが無いと、gh を呼ばず配布ツリーも作らずに正常終了する" {
     explains "リリースタグの無い HEAD で本実行するテストです。\`gh\` を呼ばず、配布ツリーも構築せずに正常終了することを確認します。"
+    given_step "リポ本体の HEAD に検証用の版のタグが無い"
     # 検証用の版のタグはリポ本体に無い。
-    run_attached publish_real bash "$PUBLISH" --version="$TEST_VERSION" --skip-build --out-dir="$T/dist-gate"
+    local out_dir="$T/dist-gate"
+    when_step "検証用の版で本実行し、gh の呼び出しの記録を読む"
+    run_attached publish_real bash "$PUBLISH" --version="$TEST_VERSION" --skip-build --out-dir="$out_dir"
+    read_gh_log
+    then_step "スキップを表示して正常終了し、配布ツリーを作らず、gh を呼ばない"
     assert_success
     assert_output --partial "スキップ"
-    [ ! -d "$T/dist-gate" ] || fail "リリースタグが無いのに配布ツリーを構築した"
-    read_gh_log
+    [ ! -d "$out_dir" ] || fail "リリースタグが無いのに配布ツリーを構築した"
     assert_equal "$gh_count" 0
 }
 
 @test "HEAD にリリースタグがあると、tgz を Release に添えてから npm 配布のワークフローを起動する" {
     explains "リリースタグを立てた使い捨てのリポで本実行するテストです。\`gh\` を確認・添付・起動の順に 3 回呼び、添付した tgz に配布物だけが入ることを確認します。"
-    local tgz="$SF/gh-publish1/uploaded.tgz" list="$T/tgz-list.txt" rc upload_line entry excluded
+    given_step "リリースタグを立てた使い捨てのリポで本実行した記録がある"
+    local tgz="$SF/gh-publish1/uploaded.tgz" list="$T/tgz-list.txt" rc upload_line uploaded_name uploaded_version entry excluded
+    when_step "本実行の終了コード・ログ・gh の呼び出しの記録と、添付した tgz の中身を読む"
     rc="$(read_output "$SF/publish1.rc")"
-    assert_equal "$rc" 0
-    run read_output "$SF/publish1.log"
-    assert_success
-    assert_output --partial "tgz: pecot-workflow-mcp-$TEST_VERSION.tgz"
     # 順序は view → upload → workflow run。-R は origin の URL から求めた値になる。
     read_gh_log "$SF/gh-publish1/calls.txt"
+    upload_line="$(gh_line 2)"
+    uploaded_name="$(tgz_manifest_value "$tgz" "$T/uploaded-package.json" name)"
+    uploaded_version="$(tgz_manifest_value "$tgz" "$T/uploaded-package.json" version)"
+    tar -tzf "$tgz" > "$list" 2> /dev/null || : > "$list"
+    attach_file "$list"
+    run read_output "$SF/publish1.log"
+    then_step "正常終了し、gh を確認・添付・起動の順に 3 回呼び、tgz に配布物だけが入っている"
+    assert_equal "$rc" 0
+    assert_success
+    assert_output --partial "tgz: pecot-workflow-mcp-$TEST_VERSION.tgz"
     assert_equal "$gh_count" 3
     assert_equal "$(gh_line 1)" "release view $TEST_TAG -R $TEST_SLUG"
-    upload_line="$(gh_line 2)"
     [[ "$upload_line" == "release upload $TEST_TAG "*"/pecot-workflow-mcp-$TEST_VERSION.tgz --clobber -R $TEST_SLUG" ]] \
         || fail "2 番目が tgz・--clobber・-R 付きの gh release upload でない: $upload_line"
     assert_equal "$(gh_line 3)" "workflow run publish-npm.yml -f tag=$TEST_TAG --ref $TEST_TAG -R $TEST_SLUG"
-    assert_equal "$(tgz_manifest_value "$tgz" "$T/uploaded-package.json" name)" "@pecot/workflow-mcp"
-    assert_equal "$(tgz_manifest_value "$tgz" "$T/uploaded-package.json" version)" "$TEST_VERSION"
-    tar -tzf "$tgz" > "$list" 2> /dev/null || : > "$list"
-    attach_file "$list"
+    assert_equal "$uploaded_name" "@pecot/workflow-mcp"
+    assert_equal "$uploaded_version" "$TEST_VERSION"
     for entry in package/package.json package/npm-shrinkwrap.json package/README.md package/LICENSE \
         package/.claude-plugin/plugin.json package/cli/dist/main.js package/cli/templates/comment/plan.md; do
         grep -qxF "$entry" "$list" || fail "tgz に $entry が入っていない"
@@ -643,15 +705,20 @@ SCAN_JS
 # --clobber で上書きし、publish 済みの版はワークフロー側が飛ばす。
 @test "同じ版で再実行しても、初回と同じく gh を 3 回呼んで正常終了する" {
     explains "同じ版で本実行をやり直すテストです。\`--clobber\` で上書きするため正常終了し、\`gh\` を 3 回呼ぶことを確認します。"
-    run_attached publish_real bash "$TAGGED_PUBLISH" --version="$TEST_VERSION" --skip-build --out-dir="$T/dist-2"
-    assert_success
+    given_step "初回の本実行を終えた使い捨てのリポがある"
+    local out_dir="$T/dist-2"
+    when_step "同じ版で本実行し、gh の呼び出しの記録を読む"
+    run_attached publish_real bash "$TAGGED_PUBLISH" --version="$TEST_VERSION" --skip-build --out-dir="$out_dir"
     read_gh_log
+    then_step "正常終了し、gh を 3 回呼ぶ"
+    assert_success
     assert_equal "$gh_count" 3
 }
 
 @test "版を上げて publish すると、新しい版のタグと tgz でワークフローを起動する" {
     explains "使い捨てのリポの写しで版を上げ、新しいタグを立てて本実行するテストです。ワークフローの起動が新しいタグを指し、添付した tgz が新しい版を持つことを確認します。"
-    local script
+    given_step "使い捨てのリポの写しで版を上げ、新しい版のタグを立てている"
+    local script uploaded_version
     script="$(copy_test_repo)"
     node -e "
 const fs = require('node:fs')
@@ -663,53 +730,68 @@ fs.writeFileSync(file, JSON.stringify(m, null, 2) + '\n')
     git -C "$T/repo" add -A > /dev/null 2>&1
     git -C "$T/repo" commit --quiet -m "test fixture v2" > /dev/null 2>&1
     git -C "$T/repo" tag "$TEST_TAG_2" HEAD
+    when_step "新しい版で本実行し、gh の呼び出しの記録と添付した tgz の版を読む"
     run_attached publish_real bash "$script" --version="$TEST_VERSION_2" --skip-build --out-dir="$T/dist-3"
-    assert_success
     read_gh_log
+    uploaded_version="$(tgz_manifest_value "$GH_STUB_DIR/uploaded.tgz" "$T/uploaded-package.json" version)"
+    then_step "正常終了し、新しいタグでワークフローを起動し、添付した tgz が新しい版を持つ"
+    assert_success
     assert_equal "$(gh_line 3)" "workflow run publish-npm.yml -f tag=$TEST_TAG_2 --ref $TEST_TAG_2 -R $TEST_SLUG"
-    assert_equal "$(tgz_manifest_value "$GH_STUB_DIR/uploaded.tgz" "$T/uploaded-package.json" version)" "$TEST_VERSION_2"
+    assert_equal "$uploaded_version" "$TEST_VERSION_2"
 }
 
 @test "origin が scp 形式の URL でも、gh の -R に owner/name を渡す" {
     explains "使い捨てのリポの写しで、origin を \`git@github.com:\` の形にして本実行するテストです。\`gh release view\` の \`-R\` に owner/name を渡すことを確認します。"
+    given_step "使い捨てのリポの写しの origin が scp 形式の URL になっている"
     local script
     script="$(copy_test_repo)"
     git -C "$T/repo" remote set-url origin "git@github.com:$TEST_SLUG.git"
+    when_step "本実行し、gh の呼び出しの記録を読む"
     run_attached publish_real bash "$script" --version="$TEST_VERSION" --skip-build --out-dir="$T/dist-ssh"
     read_gh_log
+    then_step "gh release view の -R が owner/name になっている"
     assert_equal "$(gh_line 1)" "release view $TEST_TAG -R $TEST_SLUG"
 }
 
 @test "origin が ssh:// 形式の URL でも、gh の -R に owner/name を渡す" {
     explains "使い捨てのリポの写しで、origin を \`ssh://git@github.com/\` の形にして本実行するテストです。\`gh release view\` の \`-R\` に owner/name を渡すことを確認します。"
+    given_step "使い捨てのリポの写しの origin が ssh:// 形式の URL になっている"
     local script
     script="$(copy_test_repo)"
     git -C "$T/repo" remote set-url origin "ssh://git@github.com/$TEST_SLUG.git"
+    when_step "本実行し、gh の呼び出しの記録を読む"
     run_attached publish_real bash "$script" --version="$TEST_VERSION" --skip-build --out-dir="$T/dist-ssh2"
     read_gh_log
+    then_step "gh release view の -R が owner/name になっている"
     assert_equal "$(gh_line 1)" "release view $TEST_TAG -R $TEST_SLUG"
 }
 
 @test "Release が無いと、理由を表示し、添付もワークフローの起動もせずに非ゼロ終了する" {
     explains "\`gh release view\` が失敗する状態で本実行するテストです。\`gh\` の理由を表示し、確認の 1 回だけで終了コード 1 になることを確認します。"
+    given_step "gh release view が Release の無いことを返す"
     export GH_STUB_NO_RELEASE=1
+    when_step "本実行し、gh の呼び出しの記録を読む"
     run_attached publish_real bash "$TAGGED_PUBLISH" --version="$TEST_VERSION" --skip-build --out-dir="$T/dist-norelease"
+    read_gh_log
+    then_step "理由を表示して終了コード 1 で止まり、gh の呼び出しが確認の 1 回だけになっている"
     assert_failure 1
     assert_output --partial "release not found"
-    read_gh_log
     assert_equal "$gh_count" 1
 }
 
 # タグの指すコミットに対応しない配布物を防ぐ。共有のリポを汚さないよう、写しで動かす。
 @test "作業ツリーが HEAD と乖離していると、gh を呼ばずに publish を拒否する" {
     explains "使い捨てのリポの写しの作業ツリーに、未コミットの変更を置いて本実行するテストです。\`gh\` を呼ばずに、未コミットの変更を理由に拒否することを確認します。"
+    given_step "使い捨てのリポの写しの作業ツリーに未コミットの変更がある"
     local script
     script="$(copy_test_repo)"
     printf '\ndirty\n' >> "$T/repo/plugins/pecot-workflow/scripts/release/mcp-dist-README.md"
+    when_step "本実行し、gh の呼び出しの記録を読む"
     run_attached publish_real bash "$script" --version="$TEST_VERSION" --skip-build --out-dir="$T/dist-dirty"
+    read_gh_log
+    then_step "未コミットの変更を理由に拒否し、gh を呼ばない"
     assert_failure
     assert_output --partial "未コミットの変更"
-    read_gh_log
     assert_equal "$gh_count" 0
 }
 
@@ -717,26 +799,47 @@ fs.writeFileSync(file, JSON.stringify(m, null, 2) + '\n')
 
 @test "--out-dir が消してはいけない場所を指すと、消さずに拒否する" {
     explains "\`--out-dir\` に消してはいけない場所を渡すテストです。リポの中・ルート・空でないディレクトリ・ファイルなどを拒否し、対象を消さないことを確認します。"
-    reject_out_dir "$REPO_ROOT/plugins/pecot-workflow/scripts"
-    reject_out_dir "$REPO_ROOT"
-    reject_out_dir "/"
+    given_step "リポの中・ルート・空でないディレクトリ・リポを指す symlink・ファイル・無い親の下を指すパスがある"
     mkdir -p "$T/nonempty/keep"
-    reject_out_dir "$T/nonempty"
     # symlink を経由してリポジトリ配下を指す場合も、正規化して同じ扱いにする。
     ln -s "$REPO_ROOT" "$T/repo-link"
-    reject_out_dir "$T/repo-link/plugins"
     touch "$T/plain-file"
-    reject_out_dir "$T/plain-file"
-    reject_out_dir "$T/does-not-exist/child"
+    local -a targets=(
+        "$REPO_ROOT/plugins/pecot-workflow/scripts"
+        "$REPO_ROOT"
+        "/"
+        "$T/nonempty"
+        "$T/repo-link/plugins"
+        "$T/plain-file"
+        "$T/does-not-exist/child"
+    )
+    local -a statuses=() outputs=()
+    local target index
+    when_step "それぞれのパスを --out-dir に渡して dry-run を動かす"
+    for target in "${targets[@]}"; do
+        run_attached bash "$PUBLISH" --dry-run --skip-build --out-dir="$target"
+        statuses+=("$status")
+        outputs+=("$output")
+    done
+    then_step "どのパスも --out-dir の誤りとして拒否し、空でないディレクトリの中身を消さない"
+    # --out-dir のガードで止まることを確かめる。構築前に rm -rf する引数のため、消してはいけない場所を弾く。
+    for index in "${!targets[@]}"; do
+        [ "${statuses[$index]}" -ne 0 ] || fail "--out-dir=${targets[$index]} を拒否しなかった"
+        [[ "${outputs[$index]}" == *"ERROR: --out-dir"* ]] \
+            || fail "--out-dir=${targets[$index]} の拒否の文言に ERROR: --out-dir が無い: ${outputs[$index]}"
+    done
     assert_equal "$(ls -A "$T/nonempty" | wc -l | tr -d ' ')" 1
 }
 
 # REPO_ROOT は pwd -P で確定するので、起動パスだけを symlink にしても前方一致（条件 a）が働く。
 @test "symlink を経由して起動しても、リポの中を指す --out-dir をリポの外を求める文言で拒否する" {
     explains "symlink を経由したパスで起動し、\`--out-dir\` にリポの中を渡すテストです。物理パスで比べ、リポの外を指定するよう求める文言で拒否することを確認します。"
+    given_step "リポを指す symlink があり、--out-dir にリポの中のパスを渡す"
     local out="$REPO_ROOT/plugins/pecot-workflow/scripts/release/.f02-outdir-check-$$"
     ln -s "$REPO_ROOT" "$T/repo-link"
+    when_step "symlink を経由したパスで publish の dry-run を動かす"
     run_attached bash "$T/repo-link/plugins/pecot-workflow/scripts/release/publish-mcp-dist.sh" --dry-run --skip-build --out-dir="$out"
+    then_step "リポの外を指定するよう求める文言で拒否する"
     assert_failure
     assert_output --partial "の外を指定してください: $out"
 }

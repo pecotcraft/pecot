@@ -394,7 +394,7 @@ passed のテストのうち、名前の付いた step を 1 つも持たない�
   - githooks の 4 本（`run.sh`）
   - `text-rules`・`ja-writing`・`workflow-core`・`pecot-actions` の `test-unit`
   - `interface-spec:test-unit`・`test-site`
-  - `pecot-workflow:test-cli`・`test-hooks`・`test-skills`
+  - `pecot-workflow:test-cli`・`test-hooks`・`test-skills`・`test-release`
   - `pecot-visual:test-cli`・`test-slidev`
   - `pecot-tools:test-cli`
   - `pecot-coordinator:test-skills`
@@ -459,10 +459,11 @@ it('Ready の Issue が 2 件あると、番号の順に並べて返す', async 
 - step gate は、passed のテストのいちばん外の step の名前を見る。落ちたテストと skip は見ない
 - 規則は、テストを書き直した project から有効にする。いま有効にしている project は次のとおり
   - ESLint の規則（`scenarioStepsConfig` を読み込む eslint の設定）: text-rules・ja-writing・workflow-core・interface-spec
-    - pecot-actions・nx-release・pecot-tools・pecot-coordinator・scenario-runs・pecot-visual も同じ。pecot-visual は cli と slidev の 2 つ
+    - pecot-actions・nx-release・pecot-tools・pecot-coordinator・scenario-runs・pecot-visual・pecot-workflow も同じ
+    - pecot-visual は cli と slidev の 2 つ
   - `check-pytest-scenarios`: interface-spec
-  - `check-bats-scenarios`: pecot-tools・pecot-visual
-  - step gate: ESLint の規則と同じ 10 の project
+  - `check-bats-scenarios`: pecot-tools・pecot-visual・pecot-workflow
+  - step gate: ESLint の規則と同じ 11 の project
   - pecot-visual の bats のレーンは step gate を呼び出さない
 - ほかの project は、テストを書き直した後に、eslint の設定と `SCENARIO_PROJECTS` に加える
 

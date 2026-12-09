@@ -12,13 +12,13 @@ import { installGitCallLog } from './_helpers/git.js'
 import { hooksDirectory } from './_helpers/paths.js'
 import { run } from './_helpers/run.js'
 import { explains } from '../_helpers/explains.js'
-import { stepSync } from '../_helpers/step.js'
+import { givenStepSync, thenStepSync, whenStepSync } from '../_helpers/step.js'
 
 const HOOK_SCRIPT = path.join(hooksDirectory, 'lib', 'session-start', 'git-sync.sh')
 
 // upstream の無いリポジトリを作り、CLAUDE_PROJECT_DIR に向ける。
 function setUpProject(hookCase: HookCase): void {
-  stepSync('upstream の無いプロジェクトを用意する', () => {
+  givenStepSync('upstream の無いプロジェクトがある', () => {
     const project = path.join(hookCase.temporaryPath, 'project')
     mkdirSync(project)
     const gitEnvironment = {
@@ -38,13 +38,13 @@ describe('git-sync.sh', () => {
     await explains('`git-sync.sh` のテストです。upstream が無く `git pull` が失敗する場合に、標準出力を空に保ち、git のエラーを標準エラー出力だけへ出すことを確認します。')
     const hookCase = createHookCase()
     setUpProject(hookCase)
-    stepSync('git-sync を有効にした設定を置く', () => {
+    givenStepSync('git-sync を有効にした設定がある', () => {
       hooksConfig(hookCase).write({ 'git-sync': true })
     })
 
-    const result = stepSync('git-sync のフックを動かす', () => run(hookCase, 'bash', [HOOK_SCRIPT], { stdin: '' }))
+    const result = whenStepSync('git-sync のフックを動かす', () => run(hookCase, 'bash', [HOOK_SCRIPT], { stdin: '' }))
 
-    stepSync('エラーが stderr だけに出ることを確かめる', () => {
+    thenStepSync('エラーが stderr だけに出て、stdout は空となっている', () => {
       expect(result.exitCode).toBe(0)
       expect(result.stdout).toBe('')
       expect(result.stderr).toContain('tracking information')
@@ -55,12 +55,14 @@ describe('git-sync.sh', () => {
     await explains('`git-sync.sh` のテストです。設定ファイルが存在しない場合に、`git pull` を呼ばず、標準出力と標準エラー出力のどちらも空であることを確認します。')
     const hookCase = createHookCase()
     setUpProject(hookCase)
-    hookCase.setEnv('PECOT_HOOKS_CONFIG_PATH', path.join(hookCase.temporaryPath, 'missing.json'))
-    const gitCallLog = stepSync('git の呼び出しの記録を仕掛ける', () => installGitCallLog(hookCase))
+    givenStepSync('設定ファイルが存在しない', () => {
+      hookCase.setEnv('PECOT_HOOKS_CONFIG_PATH', path.join(hookCase.temporaryPath, 'missing.json'))
+    })
+    const gitCallLog = givenStepSync('git の呼び出しの記録を仕掛けてある', () => installGitCallLog(hookCase))
 
-    const result = stepSync('git-sync のフックを動かす', () => run(hookCase, 'bash', [HOOK_SCRIPT], { stdin: '' }))
+    const result = whenStepSync('git-sync のフックを動かす', () => run(hookCase, 'bash', [HOOK_SCRIPT], { stdin: '' }))
 
-    stepSync('pull せず出力が空であることを確かめる', () => {
+    thenStepSync('pull せず、出力が空になっている', () => {
       expect(result.exitCode).toBe(0)
       expect(gitCallLog.count('pull')).toBe(0)
       expect(result.stdout).toBe('')

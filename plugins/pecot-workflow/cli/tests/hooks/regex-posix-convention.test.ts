@@ -10,7 +10,7 @@ import { hooksDirectory } from './_helpers/paths.js'
 import { codeLines } from './_helpers/script-references.js'
 import { comparePathParts } from './_helpers/text.js'
 import { explains } from '../_helpers/explains.js'
-import { stepSync } from '../_helpers/step.js'
+import { givenStepSync, thenStepSync, whenStepSync } from '../_helpers/step.js'
 
 const scripts = [...globSync('*.sh', { cwd: hooksDirectory }), ...globSync('lib/**/*.sh', { cwd: hooksDirectory })]
   .filter(relative => !relative.split('/').includes('tests'))
@@ -31,28 +31,35 @@ function offending(lines: readonly string[]): string[] {
 describe('hooks の ERE の記法の規約', () => {
   it('走査するスクリプトを下限以上の数で列挙できる', async () => {
     await explains('hooks の ERE の記法の規約の静的なテストです。走査するスクリプトを列挙した場合に、件数が下限（25 件）以上であることを確認します。')
-    stepSync('走査するスクリプトの件数が下限以上であることを確かめる', () => {
-      expect(scripts.length).toBeGreaterThanOrEqual(25)
+    const minimum = givenStepSync('走査するスクリプトの件数の下限が 25 件になっている', () => 25)
+    const count = whenStepSync('走査するスクリプトを列挙して数える', () => scripts.length)
+    thenStepSync('件数が下限以上になっている', () => {
+      expect(count).toBeGreaterThanOrEqual(minimum)
     })
   })
 
   it.for(scripts.map(label => ({ label })))('$label のコード行に glibc 拡張の \\s・\\S は無い', async (row) => {
     await explains(`hooks の ERE の記法の規約の静的なテストです。\`${row.label}\` のコード行を走査した場合に、glibc 拡張の \`\\s\` と \`\\S\` が含まれないことを確認します。`)
-    const text = stepSync('スクリプトを読む', () => readFileSync(path.join(hooksDirectory, row.label), 'utf8'))
-    const found = stepSync('glibc 拡張の行を探す', () => offending(codeLines(text)))
-    stepSync('glibc 拡張が無いことを確かめる', () => {
+    const text = givenStepSync('スクリプトの本文がある', () => readFileSync(path.join(hooksDirectory, row.label), 'utf8'))
+    const found = whenStepSync('コード行から glibc 拡張の行を探す', () => offending(codeLines(text)))
+    thenStepSync('glibc 拡張の行が無い', () => {
       expect(found, `${row.label}: glibc 拡張の空白クラスがあります。[[ =~ ]] の ERE には POSIX の [[:space:]]・[^[:space:]] を使ってください`).toEqual([])
     })
   })
 
   it('検出は glibc 拡張を拾い、POSIX の記法と PCRE・jq の行は拾わない', async () => {
     await explains('hooks の ERE の記法の規約の静的なテストです。検出関数に glibc 拡張の行と、POSIX の記法の行と、PCRE や jq の行を渡した場合に、glibc 拡張の行だけを検出することを確認します。')
-    stepSync('検出の結果を確かめる', () => {
-      expect(offending([String.raw`P='git\s+commit'`])).toEqual([String.raw`P='git\s+commit'`])
-      expect(offending([String.raw`P='-C\s+\S+'`])).toEqual([String.raw`P='-C\s+\S+'`])
-      expect(offending(['P=\'git[[:space:]]+commit\''])).toEqual([])
-      expect(offending([String.raw`S=$(grep -m1 -oP '"slug":\s*"\K[^"]+' "$F")`])).toEqual([])
-      expect(offending([String.raw`| select(test("^\\s*Implement"))`])).toEqual([])
+    const lines = givenStepSync('glibc 拡張の行 2 つと、POSIX の記法・PCRE・jq の行 3 つがある', () => ({
+      glibc: [String.raw`P='git\s+commit'`, String.raw`P='-C\s+\S+'`],
+      others: ['P=\'git[[:space:]]+commit\'', String.raw`S=$(grep -m1 -oP '"slug":\s*"\K[^"]+' "$F")`, String.raw`| select(test("^\\s*Implement"))`],
+    }))
+    const results = whenStepSync('各行を検出関数に渡す', () => ({
+      glibc: lines.glibc.map(line => offending([line])),
+      others: lines.others.map(line => offending([line])),
+    }))
+    thenStepSync('glibc 拡張の行だけが検出される', () => {
+      expect(results.glibc).toEqual([[String.raw`P='git\s+commit'`], [String.raw`P='-C\s+\S+'`]])
+      expect(results.others).toEqual([[], [], []])
     })
   })
 })

@@ -7,7 +7,7 @@ import { z } from 'zod'
 
 import { PecotError } from '@pecot/workflow-core/domain/errors.js'
 import { explains } from '../../../tests/_helpers/explains.js'
-import { step, stepSync } from '../../../tests/_helpers/step.js'
+import { givenStep, givenStepSync, thenStep, thenStepSync, whenStep } from '../../../tests/_helpers/step.js'
 import { SESSION_FINISH_TOOLS } from '../../commands/session-finish.js'
 import { abortUnconfirmed, createOutput } from '@pecot/workflow-core/commands-shared/output.js'
 import { defineTool } from '../../commands/registry.js'
@@ -175,9 +175,8 @@ async function connect(): Promise<ConnectedClient> {
   })
 }
 
-async function call(name: string, arguments_: Readonly<Record<string, unknown>> = {}): Promise<Awaited<ReturnType<ConnectedClient['client']['callTool']>>> {
-  const { client } = await connect()
-  return await client.callTool({ name, arguments: { ...arguments_ } })
+async function callOn(connected: ConnectedClient, name: string, arguments_: Readonly<Record<string, unknown>> = {}): Promise<Awaited<ReturnType<ConnectedClient['client']['callTool']>>> {
+  return await connected.client.callTool({ name, arguments: { ...arguments_ } })
 }
 
 afterEach(async () => {
@@ -191,8 +190,9 @@ afterEach(async () => {
 describe('ツールの呼び出し', () => {
   it('終了コードが 0 なら、stdout と stderr を載せず、文と JSON の 2 つの text にして、isError を付けずに返す', async () => {
     await explains('MCP サーバーのツール呼び出しのテストです。コマンドが終了コード 0 で終わる場合に、結果の行の文と `structuredContent` と同じ JSON の 2 つの `text` だけを返し、`isError` を付けないことを確認します。')
-    const result = await step('echo ツールを呼ぶ', async () => await call('echo', { text: 'hi', count: 2 }))
-    stepSync('結果とコマンドへの入力を比べる', () => {
+    const connected = await givenStep('テスト用のツールを登録したサーバを開く', async () => await connect())
+    const result = await whenStep('echo ツールを呼ぶ', async () => await callOn(connected, 'echo', { text: 'hi', count: 2 }))
+    thenStepSync('stdout と stderr を載せず、文と JSON の 2 つの text にして、isError を付けずに返す', () => {
       expect(result.isError).toBeUndefined()
       expect(result.structuredContent).toEqual({})
       expect(result.content).toEqual([{ type: 'text', text: 'echo hi' }, { type: 'text', text: '{}' }])
@@ -202,8 +202,9 @@ describe('ツールの呼び出し', () => {
 
   it('終了コードが 0 でなければ、isError を付けて、kind と detail を返す', async () => {
     await explains('MCP サーバーのツール呼び出しのテストです。コマンドが 0 以外の終了コードで終わる場合に、`isError` を付けて、`kind` が `other` の失敗を返すことを確認します。')
-    const result = await step('exit_three ツールを呼ぶ', async () => await call('exit_three'))
-    stepSync('結果を比べる', () => {
+    const connected = await givenStep('テスト用のツールを登録したサーバを開く', async () => await connect())
+    const result = await whenStep('exit_three ツールを呼ぶ', async () => await callOn(connected, 'exit_three'))
+    thenStepSync('isError を付けて、kind と detail を返す', () => {
       expect(result.isError).toBe(true)
       expect(structuredOf(result)).toEqual({ kind: 'other', detail: '' })
     })
@@ -211,16 +212,18 @@ describe('ツールの呼び出し', () => {
 
   it('確認が要る所で問わずに止めると、detail が Aborted. の失敗を返す', async () => {
     await explains('MCP サーバーのツール呼び出しのテストです。ツールが確認の要る所で問い合わせないで止まった場合に、`Overwrite?` と `Aborted.` を `detail` に持つ失敗を返すことを確認します。')
-    const result = await step('ask ツールを呼ぶ', async () => await call('ask'))
-    stepSync('結果を比べる', () => {
+    const connected = await givenStep('テスト用のツールを登録したサーバを開く', async () => await connect())
+    const result = await whenStep('ask ツールを呼ぶ', async () => await callOn(connected, 'ask'))
+    thenStepSync('detail が Aborted. の失敗を返す', () => {
       expect(outcomeOf(result)).toEqual({ isError: true, detail: 'Overwrite?\nAborted.', warnings: [] })
     })
   })
 
   it('コマンドの本体が使い方の誤りを投げると、例外の文だけを detail にして invalid-input の失敗にする', async () => {
     await explains('MCP サーバーのツール呼び出しのテストです。コマンドの本体が使い方の誤りを投げた場合に、例外の文だけを `detail` にし、`kind` を `invalid-input` にすることを確認します。')
-    const result = await step('bad_parameter ツールを呼ぶ', async () => await call('bad_parameter'))
-    stepSync('結果を比べる', () => {
+    const connected = await givenStep('テスト用のツールを登録したサーバを開く', async () => await connect())
+    const result = await whenStep('bad_parameter ツールを呼ぶ', async () => await callOn(connected, 'bad_parameter'))
+    thenStepSync('例外の文だけを detail にして invalid-input の失敗にする', () => {
       const structured = outcomeOf(result)
       expect(structured.isError).toBe(true)
       expect(structured.detail).toBe('Invalid value for x')
@@ -230,8 +233,9 @@ describe('ツールの呼び出し', () => {
 
   it('報告できる失敗は、error の行の文を detail と text に入れる', async () => {
     await explains('MCP サーバーのツール呼び出しのテストです。コマンドが報告できる失敗を投げた場合に、その文を `detail` と文の `text` に入れ、`kind` が `other` になることを確認します。')
-    const result = await step('pecot_failure ツールを呼ぶ', async () => await call('pecot_failure'))
-    stepSync('結果を比べる', () => {
+    const connected = await givenStep('テスト用のツールを登録したサーバを開く', async () => await connect())
+    const result = await whenStep('pecot_failure ツールを呼ぶ', async () => await callOn(connected, 'pecot_failure'))
+    thenStepSync('error の行の文を detail と text に入れる', () => {
       expect(outcomeOf(result)).toEqual({ isError: true, detail: 'ルートがありません', warnings: [] })
       expect(toolOutcomeOf(result)).toMatchObject({ text: 'ルートがありません', structured: { kind: 'other' } })
     })
@@ -239,8 +243,9 @@ describe('ツールの呼び出し', () => {
 
   it('想定外の例外は、kind が other の JSON の結果にして、報告先にも通知する', async () => {
     await explains('MCP サーバーのツール呼び出しのテストです。コマンドが想定外の例外を投げた場合に、`kind` が `other` の結果を返し、報告先にも例外を 1 件通知することを確認します。')
-    const result = await step('bug ツールを呼ぶ', async () => await call('bug'))
-    stepSync('結果と報告先への通知を比べる', () => {
+    const connected = await givenStep('テスト用のツールを登録したサーバを開く', async () => await connect())
+    const result = await whenStep('bug ツールを呼ぶ', async () => await callOn(connected, 'bug'))
+    thenStepSync('kind が other の JSON の結果にして、報告先にも通知する', () => {
       expect(result.isError).toBe(true)
       expect(structuredOf(result)).toEqual({ kind: 'other', detail: 'boom' })
       expect(result.content).toEqual([{ type: 'text', text: 'boom' }, { type: 'text', text: JSON.stringify(result.structuredContent) }])
@@ -251,29 +256,30 @@ describe('ツールの呼び出し', () => {
 
   it('報告先が存在しなくても、想定外の例外は isError の結果になる', async () => {
     await explains('MCP サーバーのツール呼び出しのテストです。報告先を指定せずにコマンドが想定外の例外を投げた場合に、`isError` が付いた結果を返すことを確認します。')
-    const { client } = await step('報告先を指定せずにサーバを開く', async () => await open(TOOLS))
-    const result = await step('bug ツールを呼ぶ', async () => await client.callTool({ name: 'bug', arguments: {} }))
-    stepSync('結果を比べる', () => {
+    const { client } = await givenStep('報告先を指定せずにサーバを開く', async () => await open(TOOLS))
+    const result = await whenStep('bug ツールを呼ぶ', async () => await client.callTool({ name: 'bug', arguments: {} }))
+    thenStepSync('想定外の例外は isError の結果になる', () => {
       expect(result.isError).toBe(true)
     })
   })
 
   it('独自の repo を持つコマンドの repo は、コマンド自身の入力として渡す', async () => {
     await explains('MCP サーバーのツール呼び出しのテストです。独自の `repo` の入力を持つコマンドを呼んだ場合に、`repo` をグローバルの入力として扱わず、コマンド自身の入力として渡すことを確認します。')
-    const result = await step('own_repo ツールを repo 付きで呼ぶ', async () => await call('own_repo', { repo: 'acme/demo' }))
-    stepSync('結果を比べる', () => {
+    const connected = await givenStep('テスト用のツールを登録したサーバを開く', async () => await connect())
+    const result = await whenStep('own_repo ツールを repo 付きで呼ぶ', async () => await callOn(connected, 'own_repo', { repo: 'acme/demo' }))
+    thenStepSync('コマンド自身の入力として渡す', () => {
       expect(toolOutcomeOf(result)).toEqual({ isError: false, text: 'acme/demo', structured: {} })
     })
   })
 
   it('呼び出しが並行に来ても、1 件ずつ順に実行する', async () => {
     await explains('MCP サーバーのツール呼び出しのテストです。時間のかかるコマンドを 2 件同時に呼んだ場合に、1 件目が終わってから 2 件目を開始する順に実行することを確認します。')
-    const { client } = await step('サーバに接続する', async () => await connect())
-    const results = await step('slow ツールを 2 件同時に呼ぶ', async () => await Promise.all([
+    const { client } = await givenStep('サーバに接続する', async () => await connect())
+    const results = await whenStep('slow ツールを 2 件同時に呼ぶ', async () => await Promise.all([
       client.callTool({ name: 'slow', arguments: { name: 'first' } }),
       client.callTool({ name: 'slow', arguments: { name: 'second' } }),
     ]))
-    stepSync('結果と実行の順を比べる', () => {
+    thenStepSync('1 件ずつ順に実行する', () => {
       expect(results.map(result => result.isError)).toEqual([undefined, undefined])
       expect(calls).toEqual(['start first', 'end first', 'start second', 'end second'])
     })
@@ -281,12 +287,12 @@ describe('ツールの呼び出し', () => {
 
   it('想定外の例外で終わった呼び出しの後でも、次の呼び出しは実行される', async () => {
     await explains('MCP サーバーのツール呼び出しのテストです。1 件目が想定外の例外で失敗した場合でも、続けて呼んだ 2 件目が正常に実行されることを確認します。')
-    const { client } = await step('サーバに接続する', async () => await connect())
-    const [broken, fine] = await step('bug ツールと echo ツールを続けて呼ぶ', async () => await Promise.all([
+    const { client } = await givenStep('サーバに接続する', async () => await connect())
+    const [broken, fine] = await whenStep('bug ツールと echo ツールを続けて呼ぶ', async () => await Promise.all([
       client.callTool({ name: 'bug', arguments: {} }),
       client.callTool({ name: 'echo', arguments: { text: 'after' } }),
     ]))
-    stepSync('2 件の結果を比べる', () => {
+    thenStepSync('次の呼び出しは実行される', () => {
       expect(broken.isError).toBe(true)
       expect(toolOutcomeOf(fine)).toMatchObject({ isError: false, text: 'echo after' })
     })
@@ -296,8 +302,9 @@ describe('ツールの呼び出し', () => {
 describe('入力の検証の誤り', () => {
   it('定義に存在しないキーが複数あると、すべてを名指しして、コマンドの本体を実行しない', async () => {
     await explains('ツールの入力の検証のテストです。入力の定義にないキーを 2 つ渡した場合に、すべてのキーを示す `invalid-input` の失敗を返し、コマンドの本体を実行しないことを確認します。')
-    const result = await step('定義にないキーを 2 つ付けて echo ツールを呼ぶ', async () => await call('echo', { text: 'hi', one: 1, two: 2 }))
-    stepSync('結果とコマンドを実行しないことを比べる', () => {
+    const connected = await givenStep('テスト用のツールを登録したサーバを開く', async () => await connect())
+    const result = await whenStep('定義にないキーを 2 つ付けて echo ツールを呼ぶ', async () => await callOn(connected, 'echo', { text: 'hi', one: 1, two: 2 }))
+    thenStepSync('すべてを名指しして、コマンドの本体を実行しない', () => {
       expect(result.isError).toBe(true)
       expect(structuredOf(result)).toEqual({ kind: 'invalid-input', detail: 'invalid input: unknown keys \'one\', \'two\'' })
       expect(calls).toEqual([])
@@ -306,8 +313,9 @@ describe('入力の検証の誤り', () => {
 
   it('グローバルの repo が owner/repo の形でないと、コマンドの本体を実行しない', async () => {
     await explains('ツールの入力の検証のテストです。グローバルの `repo` に `owner/repo` の形でない値を渡した場合に、`invalid-input` の失敗を返し、コマンドの本体を実行しないことを確認します。')
-    const result = await step('owner/repo の形でない repo を付けて echo ツールを呼ぶ', async () => await call('echo', { text: 'hi', repo: 'nope' }))
-    stepSync('結果とコマンドを実行しないことを比べる', () => {
+    const connected = await givenStep('テスト用のツールを登録したサーバを開く', async () => await connect())
+    const result = await whenStep('owner/repo の形でない repo を付けて echo ツールを呼ぶ', async () => await callOn(connected, 'echo', { text: 'hi', repo: 'nope' }))
+    thenStepSync('コマンドの本体を実行しない', () => {
       expect(result.isError).toBe(true)
       expect(structuredOf(result)).toMatchObject({ kind: 'invalid-input' })
       expect(outcomeOf(result).detail).toContain('invalid input: repo: ')
@@ -317,8 +325,9 @@ describe('入力の検証の誤り', () => {
 
   it('グローバルの repo が owner/repo の形なら受け付ける', async () => {
     await explains('ツールの入力の検証のテストです。グローバルの `repo` に `owner/repo` の形の値を渡した場合に、検証を通り、コマンドの本体にその値を渡すことを確認します。')
-    const result = await step('owner/repo の形の repo を付けて echo ツールを呼ぶ', async () => await call('echo', { text: 'hi', repo: 'acme/demo' }))
-    stepSync('結果とコマンドへの入力を比べる', () => {
+    const connected = await givenStep('テスト用のツールを登録したサーバを開く', async () => await connect())
+    const result = await whenStep('owner/repo の形の repo を付けて echo ツールを呼ぶ', async () => await callOn(connected, 'echo', { text: 'hi', repo: 'acme/demo' }))
+    thenStepSync('グローバルの repo が owner/repo の形なら受け付ける', () => {
       expect(result.isError).toBeUndefined()
       expect(calls).toEqual([{ text: 'hi', repo: 'acme/demo' }])
     })
@@ -326,8 +335,9 @@ describe('入力の検証の誤り', () => {
 
   it('型が違う入力は、入力の名前を添えて拒否する', async () => {
     await explains('ツールの入力の検証のテストです。真偽値の入力に文字列を渡した場合に、入力の名前を含む `invalid-input` の失敗を返し、コマンドの本体を実行しないことを確認します。')
-    const result = await step('真偽値の入力に文字列を付けて echo ツールを呼ぶ', async () => await call('echo', { text: 'hi', flag: 'true' }))
-    stepSync('結果とコマンドを実行しないことを比べる', () => {
+    const connected = await givenStep('テスト用のツールを登録したサーバを開く', async () => await connect())
+    const result = await whenStep('真偽値の入力に文字列を付けて echo ツールを呼ぶ', async () => await callOn(connected, 'echo', { text: 'hi', flag: 'true' }))
+    thenStepSync('入力の名前を添えて拒否する', () => {
       expect(result.isError).toBe(true)
       expect(structuredOf(result)).toMatchObject({ kind: 'invalid-input' })
       expect(outcomeOf(result).detail).toContain('invalid input: flag: ')
@@ -337,15 +347,16 @@ describe('入力の検証の誤り', () => {
 
   it('必須の入力が存在しないと、入力の名前を添えて拒否する', async () => {
     await explains('ツールの入力の検証のテストです。必須の入力を渡さなかった場合に、入力の名前を含む `invalid-input` の失敗を返すことを確認します。')
-    const result = await step('必須の入力を渡さずに echo ツールを呼ぶ', async () => await call('echo'))
-    stepSync('結果を比べる', () => {
+    const connected = await givenStep('テスト用のツールを登録したサーバを開く', async () => await connect())
+    const result = await whenStep('必須の入力を渡さずに echo ツールを呼ぶ', async () => await callOn(connected, 'echo'))
+    thenStepSync('入力の名前を添えて拒否する', () => {
       expect(outcomeOf(result).detail).toContain('invalid input: text: ')
     })
   })
 
   it('検証の途中で想定外の例外が発生しても、isError の結果にして、報告先にも通知する', async () => {
     await explains('ツールの入力の検証のテストです。入力の検証の途中で想定外の例外が発生した場合に、`isError` の結果を返し、報告先にも例外を 1 件通知することを確認します。')
-    const broken = stepSync('検証が例外を投げるツールを定義する', () => defineTool({
+    const broken = givenStepSync('検証が例外を投げるツールを定義する', () => defineTool({
       name: 'broken',
       title: 'Test tool',
       writes: { destructive: true, idempotent: false },
@@ -356,11 +367,11 @@ describe('入力の検証の誤り', () => {
       output: z.strictObject({}),
       run: async () => await exitWith(0),
     }))
-    const { client } = await step('サーバを開く', async () => await open([broken], { reportUnexpected: (error) => {
+    const { client } = await givenStep('サーバを開く', async () => await open([broken], { reportUnexpected: (error) => {
       unexpected.push(error)
     } }))
-    const result = await step('broken ツールを呼ぶ', async () => await client.callTool({ name: 'broken', arguments: {} }))
-    stepSync('結果と報告先への通知を比べる', () => {
+    const result = await whenStep('broken ツールを呼ぶ', async () => await client.callTool({ name: 'broken', arguments: {} }))
+    thenStepSync('isError の結果にして、報告先にも通知する', () => {
       expect(result.isError).toBe(true)
       expect(structuredOf(result)).toEqual({ kind: 'other', detail: 'refine bug' })
       expect(unexpected).toHaveLength(1)
@@ -369,8 +380,8 @@ describe('入力の検証の誤り', () => {
 
   it('待機中にキャンセルされた呼び出しは、コマンドの本体を実行しない', async () => {
     await explains('ツールのキャンセルのテストです。先行する呼び出しの完了を待っている間にキャンセルした場合は、その呼び出しは拒否され、コマンドの本体を実行しないことを確認します。')
-    const { client } = await step('サーバに接続する', async () => await connect())
-    const results = await step('2 件目の呼び出しを待機中にキャンセルする', async () => {
+    const { client } = await givenStep('サーバに接続する', async () => await connect())
+    const results = await whenStep('2 件目の呼び出しを待機中にキャンセルする', async () => {
       const first = client.callTool({ name: 'slow', arguments: { name: 'first' } })
       const controller = new AbortController()
       const second = client.callTool({ name: 'slow', arguments: { name: 'second' } }, { signal: controller.signal })
@@ -386,7 +397,7 @@ describe('入力の検証の誤り', () => {
       })
       return outcomes
     })
-    stepSync('キャンセルの結果と実行の順を比べる', () => {
+    thenStepSync('コマンドの本体を実行しない', () => {
       expect(results.map(entry => entry.status)).toEqual(['rejected'])
       expect(calls).toEqual(['start first', 'end first'])
     })
@@ -412,15 +423,15 @@ describe('入力の検証の誤り', () => {
         return await exitWith(0)
       },
     })
-    const { client } = await step('サーバを開く', async () => await open([waiting]))
-    const { results, signalled } = await step('実行中の呼び出しをキャンセルする', async () => {
+    const { client } = await givenStep('サーバを開く', async () => await open([waiting]))
+    const { results, signalled } = await whenStep('実行中の呼び出しをキャンセルする', async () => {
       const controller = new AbortController()
       const settled = Promise.allSettled([client.callTool({ name: 'waiting', arguments: {} }, { signal: controller.signal })])
       await started.promise
       controller.abort()
       return { signalled: await aborted.promise, results: await settled }
     })
-    stepSync('signal の中断と呼び出しの拒否を比べる', () => {
+    thenStepSync('コマンドが受け取った io の signal が中断される', () => {
       expect(signalled).toBe(true)
       expect(results.map(entry => entry.status)).toEqual(['rejected'])
     })
@@ -457,12 +468,12 @@ describe('入力の検証の誤り', () => {
       },
     })
     const reasons: string[] = []
-    const { client } = await step('サーバを開く', async () => await open([first, second], {
+    const { client } = await givenStep('サーバを開く', async () => await open([first, second], {
       reportCancelled: (reason) => {
         reasons.push(reason)
       },
     }))
-    const outcomes = await step('順番待ちの呼び出しを理由つきで取り消す', async () => {
+    const outcomes = await whenStep('順番待ちの呼び出しを理由つきで取り消す', async () => {
       const running = client.callTool({ name: 'first', arguments: {} })
       await started.promise
       const controller = new AbortController()
@@ -477,7 +488,7 @@ describe('入力の検証の誤り', () => {
       await running
       return settled
     })
-    await step('取り消しの結果と理由を比べる', async () => {
+    await thenStep('コマンドを実行せず、取り消しの理由を通知する', async () => {
       expect(outcomes.map(entry => entry.status)).toEqual(['rejected'])
       await expect.poll(() => reasons).toEqual(['cancelled while queued'])
       expect(ran).toEqual([])
@@ -500,11 +511,11 @@ describe('入力の検証の誤り', () => {
       },
     })
     const reported: unknown[] = []
-    const { client } = await step('サーバを開く', async () => await open([noisy], { reportUnexpected: (_error, collected) => {
+    const { client } = await givenStep('サーバを開く', async () => await open([noisy], { reportUnexpected: (_error, collected) => {
       reported.push(collected)
     } }))
-    const result = await step('noisy ツールを呼ぶ', async () => await client.callTool({ name: 'noisy', arguments: {} }))
-    stepSync('通知した出力と結果を比べる', () => {
+    const result = await whenStep('noisy ツールを呼ぶ', async () => await client.callTool({ name: 'noisy', arguments: {} }))
+    thenStepSync('それまでに集めた出力も通知する', () => {
       expect(reported).toEqual([{ stdout: 'half\n', stderr: 'warn\n' }])
       expect(structuredOf(result)).toEqual({ kind: 'other', detail: 'boom' })
     })
@@ -512,16 +523,16 @@ describe('入力の検証の誤り', () => {
 
   it('引数が存在しなくても、空の入力として検証する', async () => {
     await explains('ツールの入力の検証のテストです。`arguments` を省略して呼んだ場合に、空の入力として検証し、コマンドの終了コードに従った結果を返すことを確認します。')
-    const { client } = await step('サーバに接続する', async () => await connect())
-    const result = await step('arguments を省略して exit_three ツールを呼ぶ', async () => await client.callTool({ name: 'exit_three' }))
-    stepSync('結果を比べる', () => {
+    const { client } = await givenStep('サーバに接続する', async () => await connect())
+    const result = await whenStep('arguments を省略して exit_three ツールを呼ぶ', async () => await client.callTool({ name: 'exit_three' }))
+    thenStepSync('空の入力として検証する', () => {
       expect(toolOutcomeOf(result)).toMatchObject({ isError: true, structured: { kind: 'other' } })
     })
   })
 
   it('入力の全体を見る検証の誤りは、名前を付けずに文だけを返す', async () => {
     await explains('ツールの入力の検証のテストです。複数の入力にまたがる検証を満たさない場合は、入力の名前を付けず、検証の文だけを含む `invalid-input` の失敗を返すことを確認します。')
-    const refined = stepSync('全体を検証するツールを定義する', () => defineTool({
+    const refined = givenStepSync('全体を検証するツールを定義する', () => defineTool({
       name: 'refined',
       title: 'Test tool',
       writes: { destructive: true, idempotent: false },
@@ -530,9 +541,9 @@ describe('入力の検証の誤り', () => {
       output: z.strictObject({}),
       run: async () => await exitWith(0),
     }))
-    const { client } = await step('サーバを開く', async () => await open([refined]))
-    const result = await step('同時に渡せない入力を付けて refined ツールを呼ぶ', async () => await client.callTool({ name: 'refined', arguments: { a: 'x', b: 'y' } }))
-    stepSync('結果を比べる', () => {
+    const { client } = await givenStep('サーバを開く', async () => await open([refined]))
+    const result = await whenStep('同時に渡せない入力を付けて refined ツールを呼ぶ', async () => await client.callTool({ name: 'refined', arguments: { a: 'x', b: 'y' } }))
+    thenStepSync('名前を付けずに文だけを返す', () => {
       expect(structuredOf(result)).toEqual({ kind: 'invalid-input', detail: 'invalid input: a と b は同時に渡せません' })
     })
   })
@@ -551,9 +562,9 @@ describe('対象のリポを決められなかったとき', () => {
     { name: 'bug', arguments: {} },
   ])('$name ツールはコマンドを実行せず、directory を渡す案内と理由を detail に持つ失敗を返す', async ({ name, arguments: arguments_ }) => {
     await explains('対象のリポジトリを決められなかったときのテストです。理由を指定してサーバーを作成した場合に、`directory` の無い呼び出しはコマンドを実行しないことを確認します。結果は、理由と `directory` を渡す案内を持つ `session-directory-unresolved` の失敗です。')
-    const { client } = await step('理由を指定してサーバを開く', async () => await open(TOOLS, { unavailableReason: reason }))
-    const result = await step(`${name} ツールを呼ぶ`, async () => await client.callTool({ name, arguments: arguments_ }))
-    stepSync('失敗の kind・detail と、コマンドを実行しなかったことを確かめる', () => {
+    const { client } = await givenStep('理由を指定してサーバを開く', async () => await open(TOOLS, { unavailableReason: reason }))
+    const result = await whenStep(`${name} ツールを呼ぶ`, async () => await client.callTool({ name, arguments: arguments_ }))
+    thenStepSync('コマンドを実行せず、directory を渡す案内と理由を detail に持つ失敗を返す', () => {
       expect(result.isError).toBe(true)
       expect(structuredOf(result)).toEqual({ kind: 'session-directory-unresolved', detail: withHint(reason, name) })
       expect(calls).toEqual([])
@@ -562,18 +573,18 @@ describe('対象のリポを決められなかったとき', () => {
 
   it('入力が誤っていても、入力の検証より先に理由を返す', async () => {
     await explains('対象のリポジトリを決められなかったときのテストです。定義にない入力を渡した場合でも、入力の検証より先に理由を `detail` として返すことを確認します。')
-    const { client } = await step('理由を指定してサーバを開く', async () => await open(TOOLS, { unavailableReason: reason }))
-    const result = await step('定義にない入力を付けて echo ツールを呼ぶ', async () => await client.callTool({ name: 'echo', arguments: { unknown: 1 } }))
-    stepSync('detail を比べる', () => {
+    const { client } = await givenStep('理由を指定してサーバを開く', async () => await open(TOOLS, { unavailableReason: reason }))
+    const result = await whenStep('定義にない入力を付けて echo ツールを呼ぶ', async () => await client.callTool({ name: 'echo', arguments: { unknown: 1 } }))
+    thenStepSync('入力の検証より先に理由を返す', () => {
       expect(outcomeOf(result).detail).toBe(withHint(reason, 'echo'))
     })
   })
 
   it('directory が相対パスなら、起点が無いので理由を返し、コマンドを呼ばない', async () => {
     await explains('対象のリポジトリを決められなかったときのテストです。`directory` に相対パスを渡した場合は、起点のセッションのディレクトリが無いので、絶対パスを渡す案内と理由を持つ失敗を返し、コマンドを実行しないことを確認します。')
-    const { client } = await step('理由を指定してサーバを開く', async () => await open(TOOLS, { unavailableReason: reason }))
-    const result = await step('相対パスの directory を付けて echo ツールを呼ぶ', async () => await client.callTool({ name: 'echo', arguments: { text: 'x', directory: '.' } }))
-    stepSync('失敗の kind・detail と、コマンドを実行しなかったことを確かめる', () => {
+    const { client } = await givenStep('理由を指定してサーバを開く', async () => await open(TOOLS, { unavailableReason: reason }))
+    const result = await whenStep('相対パスの directory を付けて echo ツールを呼ぶ', async () => await client.callTool({ name: 'echo', arguments: { text: 'x', directory: '.' } }))
+    thenStepSync('起点が無いので理由を返し、コマンドを呼ばない', () => {
       expect(structuredOf(result)).toEqual({ kind: 'session-directory-unresolved', detail: withHint(reason, 'echo') })
       expect(calls).toEqual([])
     })
@@ -581,10 +592,10 @@ describe('対象のリポを決められなかったとき', () => {
 
   it('理由を指定しても、tools/list の結果は変わらない', async () => {
     await explains('対象のリポジトリを決められなかったときのテストです。理由を指定したサーバーと指定しないサーバーで、`tools/list` が返すツールの一覧が同じになることを確認します。')
-    const available = await step('理由を指定せずにサーバを開く', async () => await open(TOOLS))
-    const unavailable = await step('理由を指定してサーバを開く', async () => await open(TOOLS, { unavailableReason: reason }))
-    const [expected, actual] = await step('両方のサーバに tools/list を送る', async () => await Promise.all([available.client.listTools(), unavailable.client.listTools()]))
-    stepSync('ツールの一覧を比べる', () => {
+    const available = await givenStep('理由を指定せずにサーバを開く', async () => await open(TOOLS))
+    const unavailable = await givenStep('理由を指定してサーバを開く', async () => await open(TOOLS, { unavailableReason: reason }))
+    const [expected, actual] = await whenStep('両方のサーバに tools/list を送る', async () => await Promise.all([available.client.listTools(), unavailable.client.listTools()]))
+    thenStepSync('tools/list の結果は変わらない', () => {
       expect(actual.tools).toEqual(expected.tools)
     })
   })
@@ -655,15 +666,18 @@ describe('入力 directory', () => {
     { label: '元がある', original: '/original' },
   ])('directory の git の root を cwd と CLAUDE_PROJECT_DIR にして動き、終わったら戻す（CLAUDE_PROJECT_DIR の$label）', async ({ original }) => {
     await explains('入力 `directory` のテストです。リポジトリの下のディレクトリを渡した場合に、その git の root を cwd と `CLAUDE_PROJECT_DIR` にして実行し、後で両方を戻すことを確認します。元の `CLAUDE_PROJECT_DIR` が無ければ、終わった後も無いままです。')
-    const repository = createGitRepository()
-    const nested = path.join(repository, 'nested')
-    // eslint-disable-next-line security/detect-non-literal-fs-filename -- 一時のリポの下だけに作る
-    mkdirSync(nested)
+    const { repository, nested } = givenStepSync('git のリポの下にディレクトリがある', () => {
+      const created = createGitRepository()
+      const directory = path.join(created, 'nested')
+      // eslint-disable-next-line security/detect-non-literal-fs-filename -- 一時のリポの下だけに作る
+      mkdirSync(directory)
+      return { repository: created, nested: directory }
+    })
     setEnvironment({ CLAUDE_PROJECT_DIR: original })
     const before = process.cwd()
-    const { client } = await step('サーバを開く', async () => await open(WHERE_TOOLS))
-    const result = await step('directory にリポの下のディレクトリを渡して where ツールを呼ぶ', async () => await client.callTool({ name: 'where', arguments: { directory: nested } }))
-    stepSync('実行したときの場所と、終わった後の cwd・環境変数を比べる', () => {
+    const { client } = await givenStep('サーバを開く', async () => await open(WHERE_TOOLS))
+    const result = await whenStep('directory にリポの下のディレクトリを渡して where ツールを呼ぶ', async () => await client.callTool({ name: 'where', arguments: { directory: nested } }))
+    thenStepSync('directory の git の root を cwd と CLAUDE_PROJECT_DIR にして動き、終わったら戻す', () => {
       expect(result.isError).toBeUndefined()
       expect(seen).toEqual([{ cwd: repository, project: repository, loaded: undefined }])
       expect(process.cwd()).toBe(before)
@@ -674,10 +688,10 @@ describe('入力 directory', () => {
 
   it('自分の repo を持つツールも directory を受け、そのリポで動く', async () => {
     await explains('入力 `directory` のテストです。自分の `repo` を持つツールにも共通の `directory` が入り、渡したリポジトリの root でコマンドを実行することを確認します。')
-    const repository = createGitRepository()
-    const { client } = await step('サーバを開く', async () => await open(WHERE_TOOLS))
-    const result = await step('repo と directory を渡して where_own_repo ツールを呼ぶ', async () => await client.callTool({ name: 'where_own_repo', arguments: { repo: 'acme/demo', directory: repository } }))
-    stepSync('実行したときの場所を比べる', () => {
+    const repository = givenStepSync('git のリポがある', () => createGitRepository())
+    const { client } = await givenStep('サーバを開く', async () => await open(WHERE_TOOLS))
+    const result = await whenStep('repo と directory を渡して where_own_repo ツールを呼ぶ', async () => await client.callTool({ name: 'where_own_repo', arguments: { repo: 'acme/demo', directory: repository } }))
+    thenStepSync('自分の repo を持つツールも directory を受け、そのリポで動く', () => {
       expect(result.isError).toBeUndefined()
       expect(seen).toEqual([{ cwd: repository, project: repository, loaded: undefined }])
     })
@@ -685,12 +699,11 @@ describe('入力 directory', () => {
 
   it('1 回目の呼び出しで足された環境変数は、2 回目の呼び出しに残らない', async () => {
     await explains('入力 `directory` のテストです。1 回目の呼び出しの中で `.env` の読み込みと同じく環境変数が足されても、呼び出しの後に消え、2 回目の呼び出しからは見えないことを確認します。')
-    const first = createGitRepository()
-    const second = createGitRepository()
-    const { client } = await step('サーバを開く', async () => await open(WHERE_TOOLS))
-    await step('1 回目は環境変数を足す', async () => await client.callTool({ name: 'where', arguments: { directory: first, load: true } }))
-    await step('2 回目は別のリポで呼ぶ', async () => await client.callTool({ name: 'where', arguments: { directory: second } }))
-    stepSync('2 回目に見えた環境変数と、終わった後の環境変数を比べる', () => {
+    const { first, second } = givenStepSync('git のリポが 2 つある', () => ({ first: createGitRepository(), second: createGitRepository() }))
+    const { client } = await givenStep('サーバを開く', async () => await open(WHERE_TOOLS))
+    await whenStep('1 回目は環境変数を足す', async () => await client.callTool({ name: 'where', arguments: { directory: first, load: true } }))
+    await whenStep('2 回目は別のリポで呼ぶ', async () => await client.callTool({ name: 'where', arguments: { directory: second } }))
+    thenStepSync('2 回目の呼び出しに残らない', () => {
       expect(seen.map(entry => entry.loaded)).toEqual([undefined, undefined])
       expect(process.env['PECOT_TEST_LOADED']).toBeUndefined()
     })
@@ -698,17 +711,17 @@ describe('入力 directory', () => {
 
   it('相対パスは、セッションのディレクトリを起点に解く', async () => {
     await explains('入力 `directory` のテストです。`directory` に相対パスを渡した場合に、セッションのディレクトリ（サーバの cwd）を起点に解いたリポジトリでコマンドを実行することを確認します。')
-    const repository = createGitRepository()
+    const repository = givenStepSync('git のリポがある', () => createGitRepository())
     const before = process.cwd()
     process.chdir(path.dirname(repository))
     try {
-      const { client } = await step('サーバを開く', async () => await open(WHERE_TOOLS))
-      await step('相対パスを渡して where ツールを呼ぶ', async () => await client.callTool({ name: 'where', arguments: { directory: path.basename(repository) } }))
+      const { client } = await givenStep('サーバを開く', async () => await open(WHERE_TOOLS))
+      await whenStep('相対パスを渡して where ツールを呼ぶ', async () => await client.callTool({ name: 'where', arguments: { directory: path.basename(repository) } }))
     }
     finally {
       process.chdir(before)
     }
-    stepSync('実行したときの場所を比べる', () => {
+    thenStepSync('セッションのディレクトリを起点に解く', () => {
       expect(seen.map(entry => entry.cwd)).toEqual([repository])
     })
   })
@@ -717,10 +730,10 @@ describe('入力 directory', () => {
     await explains('入力 `directory` のテストです。無いディレクトリを渡すと `invalid-input`、git の作業ツリーの外のディレクトリを渡すと `git-unresolved` の失敗を返し、どちらもコマンドを実行しないことを確認します。')
     const outside = makeTemporaryDirectory()
     const missing = path.join(outside, 'missing')
-    const { client } = await step('サーバを開く', async () => await open(WHERE_TOOLS))
-    const missingResult = await step('無いディレクトリを渡す', async () => await client.callTool({ name: 'where', arguments: { directory: missing } }))
-    const outsideResult = await step('git の外のディレクトリを渡す', async () => await client.callTool({ name: 'where', arguments: { directory: outside } }))
-    stepSync('失敗の kind・detail と、コマンドを呼ばないことを比べる', () => {
+    const { client } = await givenStep('サーバを開く', async () => await open(WHERE_TOOLS))
+    const missingResult = await whenStep('無いディレクトリを渡す', async () => await client.callTool({ name: 'where', arguments: { directory: missing } }))
+    const outsideResult = await whenStep('git の外のディレクトリを渡す', async () => await client.callTool({ name: 'where', arguments: { directory: outside } }))
+    thenStepSync('無いディレクトリは invalid-input、git の外のディレクトリは git-unresolved で返し、コマンドを呼ばない', () => {
       expect(structuredOf(missingResult)).toEqual({ kind: 'invalid-input', detail: `invalid input: directory: Directory '${missing}' does not exist.` })
       expect(structuredOf(outsideResult)).toEqual({ kind: 'git-unresolved', detail: `directory ${outside} is not in a Git repository` })
       expect(seen).toEqual([])
@@ -729,11 +742,11 @@ describe('入力 directory', () => {
 
   it('root へ移れなければ、session-directory-unresolved で返し、コマンドを呼ばない', async () => {
     await explains('入力 `directory` のテストです。`directory` の git の root へ移れなかった場合に、コマンドを実行せず、その理由を持つ `session-directory-unresolved` の失敗を返すことを確認します。')
-    const repository = createGitRepository()
+    const repository = givenStepSync('git のリポがある', () => createGitRepository())
     const host = fakeHost(() => true)
-    const { client } = await step('移動が失敗するサーバを開く', async () => await open(WHERE_TOOLS, { host }))
-    const result = await step('directory を渡して where ツールを呼ぶ', async () => await client.callTool({ name: 'where', arguments: { directory: repository } }))
-    stepSync('失敗の kind・detail と、コマンドを呼ばないことを比べる', () => {
+    const { client } = await givenStep('移動が失敗するサーバを開く', async () => await open(WHERE_TOOLS, { host }))
+    const result = await whenStep('directory を渡して where ツールを呼ぶ', async () => await client.callTool({ name: 'where', arguments: { directory: repository } }))
+    thenStepSync('session-directory-unresolved で返し、コマンドを呼ばない', () => {
       expect(structuredOf(result)).toEqual({ kind: 'session-directory-unresolved', detail: `cannot determine the target repository: directory is not a usable directory: ${repository}: EACCES` })
       expect(seen).toEqual([])
       expect(host.environment).toEqual({})
@@ -742,13 +755,13 @@ describe('入力 directory', () => {
 
   it('元の cwd へ戻れなくても結果は変えず、プログラムの誤りとして伝える', async () => {
     await explains('入力 `directory` のテストです。コマンドの後に元の cwd へ戻る移動が失敗した場合に、コマンドの結果をそのまま返し、戻れなかった例外を `reportUnexpected` に渡すことを確認します。')
-    const repository = createGitRepository()
+    const repository = givenStepSync('git のリポがある', () => createGitRepository())
     const host = fakeHost(count => count === 2)
-    const { client } = await step('戻る移動が失敗するサーバを開く', async () => await open(WHERE_TOOLS, { host, reportUnexpected: (error) => {
+    const { client } = await givenStep('戻る移動が失敗するサーバを開く', async () => await open(WHERE_TOOLS, { host, reportUnexpected: (error) => {
       unexpected.push(error)
     } }))
-    const result = await step('directory を渡して where ツールを呼ぶ', async () => await client.callTool({ name: 'where', arguments: { directory: repository } }))
-    stepSync('結果・移動・伝えた例外を比べる', () => {
+    const result = await whenStep('directory を渡して where ツールを呼ぶ', async () => await client.callTool({ name: 'where', arguments: { directory: repository } }))
+    thenStepSync('元の cwd へ戻れなくても結果は変えず、プログラムの誤りとして伝える', () => {
       expect(result.isError).toBeUndefined()
       expect(host.moves).toEqual([repository, '/session'])
       expect(host.environment).toEqual({})
@@ -758,11 +771,11 @@ describe('入力 directory', () => {
 
   it('セッションのディレクトリが git の外なら、directory の無い呼び出しは理由と案内を返し、渡した呼び出しは動く', async () => {
     await explains('入力 `directory` のテストです。セッションのディレクトリが git の作業ツリーの外の場合に、`directory` の無い呼び出しは `session-directory-unresolved` の失敗を返すことを確認します。`detail` はセッションのディレクトリと `directory` を渡す案内を持ち、`directory` を渡した呼び出しは動きます。')
-    const repository = createGitRepository()
-    const { client } = await step('git の外のセッションとしてサーバを開く', async () => await open(WHERE_TOOLS, { sessionDirectoryOutsideGit: '/home/user' }))
-    const omitted = await step('directory を渡さずに where ツールを呼ぶ', async () => await client.callTool({ name: 'where', arguments: {} }))
-    const passed = await step('directory を渡して where ツールを呼ぶ', async () => await client.callTool({ name: 'where', arguments: { directory: repository } }))
-    stepSync('2 つの結果と、実行した場所を比べる', () => {
+    const repository = givenStepSync('git のリポがある', () => createGitRepository())
+    const { client } = await givenStep('git の外のセッションとしてサーバを開く', async () => await open(WHERE_TOOLS, { sessionDirectoryOutsideGit: '/home/user' }))
+    const omitted = await whenStep('directory を渡さずに where ツールを呼ぶ', async () => await client.callTool({ name: 'where', arguments: {} }))
+    const passed = await whenStep('directory を渡して where ツールを呼ぶ', async () => await client.callTool({ name: 'where', arguments: { directory: repository } }))
+    thenStepSync('directory の無い呼び出しは理由と案内を返し、渡した呼び出しは動く', () => {
       expect(structuredOf(omitted)).toEqual({ kind: 'session-directory-unresolved', detail: withHint('cannot determine the target repository: the session directory /home/user is not in a Git repository', 'where', 'path') })
       expect(passed.isError).toBeUndefined()
       expect(seen.map(entry => entry.cwd)).toEqual([repository])
@@ -772,19 +785,19 @@ describe('入力 directory', () => {
   it('セッションのディレクトリが git の中なら、directory の無い呼び出しは cwd と CLAUDE_PROJECT_DIR を変えない', async () => {
     await explains('入力 `directory` のテストです。セッションのディレクトリが git の作業ツリーの中の場合に、`directory` の無い呼び出しは cwd と `CLAUDE_PROJECT_DIR` を変えずにコマンドを実行することを確認します。')
     const before = process.cwd()
-    const { client } = await step('サーバを開く', async () => await open(WHERE_TOOLS))
-    await step('directory を渡さずに where ツールを呼ぶ', async () => await client.callTool({ name: 'where', arguments: {} }))
-    stepSync('実行したときの場所を比べる', () => {
+    const { client } = await givenStep('サーバを開く', async () => await open(WHERE_TOOLS))
+    await whenStep('directory を渡さずに where ツールを呼ぶ', async () => await client.callTool({ name: 'where', arguments: {} }))
+    thenStepSync('directory の無い呼び出しは cwd と CLAUDE_PROJECT_DIR を変えない', () => {
       expect(seen).toEqual([{ cwd: before, project: undefined, loaded: undefined }])
     })
   })
 
   it('起動のときに決められなかった理由があっても、directory に絶対パスを渡せば動く', async () => {
     await explains('入力 `directory` のテストです。起動のときに対象のリポジトリを決められなかった理由がある場合でも、`directory` に絶対パスを渡した呼び出しは理由より先にそのリポジトリを使い、コマンドを実行することを確認します。')
-    const repository = createGitRepository()
-    const { client } = await step('理由を指定してサーバを開く', async () => await open(WHERE_TOOLS, { unavailableReason: 'cannot determine the target repository: test' }))
-    const result = await step('directory を渡して where ツールを呼ぶ', async () => await client.callTool({ name: 'where', arguments: { directory: repository } }))
-    stepSync('結果と実行した場所を比べる', () => {
+    const repository = givenStepSync('git のリポがある', () => createGitRepository())
+    const { client } = await givenStep('理由を指定してサーバを開く', async () => await open(WHERE_TOOLS, { unavailableReason: 'cannot determine the target repository: test' }))
+    const result = await whenStep('directory を渡して where ツールを呼ぶ', async () => await client.callTool({ name: 'where', arguments: { directory: repository } }))
+    thenStepSync('directory に絶対パスを渡せば動く', () => {
       expect(result.isError).toBeUndefined()
       expect(seen.map(entry => entry.cwd)).toEqual([repository])
     })
@@ -794,13 +807,13 @@ describe('入力 directory', () => {
 describe('失敗の原因の名前', () => {
   it('session_finish にマージしていない PR を渡すと、kind を pr-state にする', async () => {
     await explains('失敗の種別のテストです。`session_finish` の `reads.pull_request` にマージしていない PR の読み取りを渡した場合に、`kind` が `pr-state` の失敗を返すことを確認します。')
-    stepSync('プロジェクトを用意する', () => {
+    givenStepSync('プロジェクトを用意する', () => {
       prepareProject()
     })
-    const { client } = await step('サーバを開く', async () => await open(SESSION_FINISH_TOOLS))
+    const { client } = await givenStep('サーバを開く', async () => await open(SESSION_FINISH_TOOLS))
     const pullRequest = { number: 7, state: 'open', draft: false, merged: false, html_url: 'https://github.com/acme/demo/pull/7', head: { ref: 'feat/7' }, base: { ref: 'main' } }
-    const result = await step('マージしていない PR の読み取りを付けて session_finish ツールを呼ぶ', async () => await client.callTool({ name: 'session_finish', arguments: { pr_ref: 'acme/demo/7', reads: { pull_request: pullRequest } } }))
-    stepSync('結果を比べる', () => {
+    const result = await whenStep('マージしていない PR の読み取りを付けて session_finish ツールを呼ぶ', async () => await client.callTool({ name: 'session_finish', arguments: { pr_ref: 'acme/demo/7', reads: { pull_request: pullRequest } } }))
+    thenStepSync('kind を pr-state にする', () => {
       expect(result.isError).toBe(true)
       expect(structuredOf(result)).toEqual({ kind: 'pr-state', detail: 'PR #7 is not merged yet (state: open); merge it on GitHub first' })
     })
@@ -809,18 +822,22 @@ describe('失敗の原因の名前', () => {
 
 const SchemaShape = z.looseObject({ type: z.literal('object'), properties: z.record(z.string(), z.unknown()), anyOf: z.array(z.unknown()).optional() })
 
-async function callTyped(mode: string): Promise<Awaited<ReturnType<ConnectedClient['client']['callTool']>>> {
-  const { client } = await open([TYPED], { reportUnexpected: (error) => {
+async function openTyped(): Promise<ConnectedClient> {
+  return await open([TYPED], { reportUnexpected: (error) => {
     unexpected.push(error)
   } })
-  return await client.callTool({ name: 'typed', arguments: { mode } })
+}
+
+async function callTyped(connected: ConnectedClient, mode: string): Promise<Awaited<ReturnType<ConnectedClient['client']['callTool']>>> {
+  return await connected.client.callTool({ name: 'typed', arguments: { mode } })
 }
 
 describe('結果の項目', () => {
   it('result と warning で渡した値を、structuredContent の最上位の項目と warnings に入れる', async () => {
     await explains('ツールの結果の項目のテストです。コマンドが `result` と `warning` を出力した場合に、`structuredContent` の最上位の項目と `warnings` に入れ、`isError` を付けないことを確認します。')
-    const result = await step('mode ok で typed ツールを呼ぶ', async () => await callTyped('ok'))
-    stepSync('結果を比べる', () => {
+    const typed = await givenStep('typed ツールを登録したサーバを開く', async () => await openTyped())
+    const result = await whenStep('mode ok で typed ツールを呼ぶ', async () => await callTyped(typed, 'ok'))
+    thenStepSync('result と warning で渡した値を、structuredContent の最上位の項目と warnings に入れる', () => {
       expect(result.isError).toBeUndefined()
       expect(result.structuredContent).toEqual({ name: 'a', warnings: ['slow API'] })
       expect(result.content).toEqual([{ type: 'text', text: JSON.stringify(result.structuredContent) }])
@@ -829,16 +846,18 @@ describe('結果の項目', () => {
 
   it('result を複数回呼ぶと、項目を浅く重ねて後の値を残す', async () => {
     await explains('ツールの結果の項目のテストです。コマンドが `result` を 2 回出力した場合に、項目を浅く重ねて、後から渡した値を残すことを確認します。')
-    const result = await step('mode twice で typed ツールを呼ぶ', async () => await callTyped('twice'))
-    stepSync('structuredContent を比べる', () => {
+    const typed = await givenStep('typed ツールを登録したサーバを開く', async () => await openTyped())
+    const result = await whenStep('mode twice で typed ツールを呼ぶ', async () => await callTyped(typed, 'twice'))
+    thenStepSync('項目を浅く重ねて後の値を残す', () => {
       expect(structuredOf(result)).toEqual({ name: 'b', count: 3, warnings: ['slow API'] })
     })
   })
 
   it('終了コード 0 で項目が output に合わないと、再実行しないよう detail で伝える失敗にし、報告先にも通知する', async () => {
     await explains('ツールの結果の項目のテストです。終了コード 0 で出力の項目がスキーマと一致しない場合は、失敗の種別を `other` にし、再実行しないことを `detail` で伝えて、一致する項目だけを残して報告先へ通知することを確認します。')
-    const result = await step('mode wrong で typed ツールを呼ぶ', async () => await callTyped('wrong'))
-    stepSync('結果と報告先への通知を比べる', () => {
+    const typed = await givenStep('typed ツールを登録したサーバを開く', async () => await openTyped())
+    const result = await whenStep('mode wrong で typed ツールを呼ぶ', async () => await callTyped(typed, 'wrong'))
+    thenStepSync('再実行しないよう detail で伝える失敗にし、報告先にも通知する', () => {
       expect(result.isError).toBe(true)
       const detail = 'the command finished, but its data does not match the output schema: name: Invalid input: expected string, received undefined; the operation may already be done, so do not call it again'
       expect(result.structuredContent).toEqual({ kind: 'other', detail, count: 1, warnings: ['slow API'] })
@@ -849,8 +868,9 @@ describe('結果の項目', () => {
 
   it('失敗では、kind・detail・途中まで進んだ項目を最上位に入れ、reason を入れない', async () => {
     await explains('ツールの結果の項目のテストです。コマンドが項目を出力してから失敗した場合に、`kind`・`detail` と途中までの項目を最上位に入れ、`reason` を入れないことを確認します。')
-    const result = await step('mode fail で typed ツールを呼ぶ', async () => await callTyped('fail'))
-    stepSync('結果と報告先への通知を比べる', () => {
+    const typed = await givenStep('typed ツールを登録したサーバを開く', async () => await openTyped())
+    const result = await whenStep('mode fail で typed ツールを呼ぶ', async () => await callTyped(typed, 'fail'))
+    thenStepSync('kind・detail・途中まで進んだ項目を最上位に入れ、reason を入れない', () => {
       expect(result.isError).toBe(true)
       expect(result.structuredContent).toEqual({ kind: 'github-api', detail: 'half done\n  hint: retry', name: 'x', count: 2, warnings: ['slow API'] })
       expect(unexpected).toEqual([])
@@ -859,8 +879,9 @@ describe('結果の項目', () => {
 
   it('失敗で項目がスキーマに合わないと、kind と detail を保ってツールの項目を除き、報告先にも通知する', async () => {
     await explains('ツールの結果の項目のテストです。失敗した結果の項目がスキーマに一致しない場合は、`kind` と `detail` を残してツールの項目を除き、報告先に通知することを確認します。')
-    const result = await step('mode fail-wrong で typed ツールを呼ぶ', async () => await callTyped('fail-wrong'))
-    stepSync('結果と報告先への通知を比べる', () => {
+    const typed = await givenStep('typed ツールを登録したサーバを開く', async () => await openTyped())
+    const result = await whenStep('mode fail-wrong で typed ツールを呼ぶ', async () => await callTyped(typed, 'fail-wrong'))
+    thenStepSync('kind と detail を保ってツールの項目を除き、報告先にも通知する', () => {
       expect(result.isError).toBe(true)
       expect(result.structuredContent).toEqual({ kind: 'github-api', detail: 'half done\n  hint: retry', warnings: ['slow API'] })
       expect(unexpected).toHaveLength(1)
@@ -870,8 +891,9 @@ describe('結果の項目', () => {
 
   it('想定外の例外で終わると、途中まで集めた項目を other の失敗に載せる', async () => {
     await explains('ツールの結果の項目のテストです。項目を出力してから想定外の例外が発生した場合に、`kind` が `other` の失敗に途中までの項目を載せ、報告先に通知することを確認します。')
-    const result = await step('mode crash で typed ツールを呼ぶ', async () => await callTyped('crash'))
-    stepSync('結果と報告先への通知を比べる', () => {
+    const typed = await givenStep('typed ツールを登録したサーバを開く', async () => await openTyped())
+    const result = await whenStep('mode crash で typed ツールを呼ぶ', async () => await callTyped(typed, 'crash'))
+    thenStepSync('途中まで集めた項目を other の失敗に載せる', () => {
       expect(result.structuredContent).toEqual({ kind: 'other', detail: 'boom', count: 4, warnings: ['slow API'] })
       expect(unexpected).toHaveLength(1)
       expect(unexpected[0]).toBeInstanceOf(Error)
@@ -880,8 +902,9 @@ describe('結果の項目', () => {
 
   it('想定外の例外で終わり、途中の項目もスキーマに合わなければ、ツールの項目を除く', async () => {
     await explains('ツールの結果の項目のテストです。想定外の例外が発生し、途中までの項目もスキーマに一致しない場合は、ツールの項目を除いた `other` の失敗を返し、報告先に 2 件通知することを確認します。')
-    const result = await step('mode crash-wrong で typed ツールを呼ぶ', async () => await callTyped('crash-wrong'))
-    stepSync('結果と報告先への通知を比べる', () => {
+    const typed = await givenStep('typed ツールを登録したサーバを開く', async () => await openTyped())
+    const result = await whenStep('mode crash-wrong で typed ツールを呼ぶ', async () => await callTyped(typed, 'crash-wrong'))
+    thenStepSync('ツールの項目を除く', () => {
       expect(result.structuredContent).toEqual({ kind: 'other', detail: 'boom', warnings: ['slow API'] })
       expect(unexpected).toHaveLength(2)
       expect(unexpected[1]).toBeInstanceOf(z.ZodError)
@@ -890,19 +913,19 @@ describe('結果の項目', () => {
 
   it.for(['ok', 'twice', 'wrong', 'fail', 'fail-wrong', 'crash', 'crash-wrong'])('mode %s の structuredContent は、tools/list の outputSchema に合う', async (mode) => {
     await explains(`ツールの結果の項目のテストです。\`mode\` が \`${mode}\` の呼び出しで返す \`structuredContent\` が、\`tools/list\` の \`outputSchema\` に一致することを確認します。`)
-    const { client } = await step('サーバを開く', async () => await open([TYPED]))
-    const { tools } = await step('サーバに tools/list を送る', async () => await client.listTools())
-    const result = await step('typed ツールを呼ぶ', async () => await callTyped(mode))
-    await step('structuredContent の outputSchema への適合を比べる', async () => {
+    const { client } = await givenStep('サーバを開く', async () => await open([TYPED]))
+    const { tools } = await whenStep('サーバに tools/list を送る', async () => await client.listTools())
+    const result = await whenStep('typed ツールを呼ぶ', async () => await callTyped(await openTyped(), mode))
+    await thenStep('structuredContent が tools/list の outputSchema に合う', async () => {
       expect(await outputSchemaIssues(SchemaShape.parse(tools[0]?.outputSchema), result.structuredContent)).toEqual([])
     })
   })
 
   it('tools/list の outputSchema は、ツールの項目と共通の 4 項目を並べ、成功の必須項目か kind と detail を求める', async () => {
     await explains('ツールの結果の項目のテストです。`tools/list` の `outputSchema` が、`properties` にツールの項目と共通の項目を並べ、`anyOf` で成功の必須項目か `kind` と `detail` を求めることを確認します。')
-    const { client } = await step('サーバを開く', async () => await open([TYPED]))
-    const { tools } = await step('サーバに tools/list を送る', async () => await client.listTools())
-    stepSync('outputSchema を比べる', () => {
+    const { client } = await givenStep('サーバを開く', async () => await open([TYPED]))
+    const { tools } = await whenStep('サーバに tools/list を送る', async () => await client.listTools())
+    thenStepSync('ツールの項目と共通の 4 項目を並べ、成功の必須項目か kind と detail を求める', () => {
       const schema = SchemaShape.parse(tools[0]?.outputSchema)
       expect(Object.keys(schema.properties)).toEqual(['name', 'count', 'kind', 'detail', 'log', 'warnings'])
       expect(schema).toMatchObject({ additionalProperties: false, anyOf: [{ required: ['name'] }, { required: ['kind', 'detail'] }] })
@@ -911,9 +934,9 @@ describe('結果の項目', () => {
 
   it('成功の必須項目が存在しないツールの outputSchema には、anyOf を置かない', async () => {
     await explains('ツールの結果の項目のテストです。成功の必須項目がないツールの場合に、`outputSchema` に `anyOf` が含まれないことを確認します。')
-    const { client } = await step('サーバを開く', async () => await open(TOOLS.slice(0, 1)))
-    const { tools } = await step('サーバに tools/list を送る', async () => await client.listTools())
-    stepSync('anyOf の有無を比べる', () => {
+    const { client } = await givenStep('サーバを開く', async () => await open(TOOLS.slice(0, 1)))
+    const { tools } = await whenStep('サーバに tools/list を送る', async () => await client.listTools())
+    thenStepSync('anyOf を置かない', () => {
       expect(SchemaShape.parse(tools[0]?.outputSchema).anyOf).toBeUndefined()
     })
   })

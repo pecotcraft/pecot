@@ -14,7 +14,7 @@ import { runShell } from '../_helpers/run.js'
 import type { RunResult } from '../_helpers/run.js'
 import { jsonDumps, parseJson } from '../_helpers/text.js'
 import { explains } from '../../_helpers/explains.js'
-import { stepSync } from '../../_helpers/step.js'
+import { givenStepSync, thenStepSync, whenStepSync } from '../../_helpers/step.js'
 
 const MERGE_SCRIPT = path.join(coreDirectory, 'merge-hook-outputs.sh')
 
@@ -64,13 +64,14 @@ function contextScript(scriptsDirectory: string, text = 'hello'): string {
 describe('merge-hook-outputs.sh', () => {
   it('サブスクリプトが 1 つのとき、additionalContext をそのまま出す', async () => {
     await explains('`merge-hook-outputs.sh`（複数のフックの出力を 1 つにまとめるスクリプト）のテストです。呼び出すスクリプトが 1 つの場合に、`additionalContext` をそのまま出力することを確認します。')
-    const result = stepSync('merge-hook-outputs.sh を動かす', () => {
+    const { hookCase, script } = givenStepSync('サブスクリプトを 1 つ持つケースがある', () => {
       const hookCase = createHookCase()
       const scripts = setUpScripts(hookCase)
       const script = makeScript(scripts, 'script.sh', `echo '{"hookSpecificOutput":{"additionalContext":"test message"}}'`)
-      return runMerge(hookCase, [script])
+      return { hookCase, script }
     })
-    stepSync('additionalContext をそのまま出すことを確かめる', () => {
+    const result = whenStepSync('merge-hook-outputs.sh を動かす', () => runMerge(hookCase, [script]))
+    thenStepSync('additionalContext がそのまま出る', () => {
       expect(result.exitCode).toBe(0)
       expect(hookSpecificOutput(parseRecord(result.stdout))['additionalContext']).toBe('test message')
     })
@@ -78,29 +79,30 @@ describe('merge-hook-outputs.sh', () => {
 
   it('サブスクリプトが複数のとき、additionalContext を改行でつなぐ', async () => {
     await explains('`merge-hook-outputs.sh` のテストです。呼び出すスクリプトが複数の場合に、それぞれの `additionalContext` を改行でつないで出力することを確認します。')
-    const result = stepSync('merge-hook-outputs.sh を動かす', () => {
+    const { hookCase, first, second } = givenStepSync('サブスクリプトを 2 つ持つケースがある', () => {
       const hookCase = createHookCase()
       const scripts = setUpScripts(hookCase)
       const first = makeScript(scripts, 'script1.sh', `echo '{"hookSpecificOutput":{"additionalContext":"msg1"}}'`)
       const second = makeScript(scripts, 'script2.sh', `echo '{"hookSpecificOutput":{"additionalContext":"msg2"}}'`)
-      return runMerge(hookCase, [first, second])
+      return { hookCase, first, second }
     })
-    stepSync('additionalContext を改行でつなぐことを確かめる', () => {
+    const result = whenStepSync('merge-hook-outputs.sh を動かす', () => runMerge(hookCase, [first, second]))
+    thenStepSync('additionalContext が改行でつながる', () => {
       expect(hookSpecificOutput(parseRecord(result.stdout))['additionalContext']).toBe('msg1\nmsg2')
     })
   })
 
   it('permissionDecision が混在するとき、deny を優先する', async () => {
     await explains('`merge-hook-outputs.sh` のテストです。`allow` と `deny` の判定が混在する場合に、`deny` の判定と理由を優先して出力することを確認します。')
-    const result = stepSync('merge-hook-outputs.sh を動かす', () => {
+    const { hookCase, allow, deny } = givenStepSync('allow と deny の判定を出すサブスクリプトを持つケースがある', () => {
       const hookCase = createHookCase()
       const scripts = setUpScripts(hookCase)
       const allow = makeScript(scripts, 'allow.sh', `echo '{"hookSpecificOutput":{"permissionDecision":"allow","permissionDecisionReason":"allow reason"}}'`)
       const deny = makeScript(scripts, 'deny.sh', `echo '{"hookSpecificOutput":{"permissionDecision":"deny","permissionDecisionReason":"deny reason"}}'`)
-      const result = runMerge(hookCase, [allow, deny])
-      return result
+      return { hookCase, allow, deny }
     })
-    stepSync('deny を優先することを確かめる', () => {
+    const result = whenStepSync('merge-hook-outputs.sh を動かす', () => runMerge(hookCase, [allow, deny]))
+    thenStepSync('deny が優先される', () => {
       const specific = hookSpecificOutput(parseRecord(result.stdout))
       expect(specific['permissionDecision']).toBe('deny')
       expect(specific['permissionDecisionReason']).toBe('deny reason')
@@ -110,56 +112,58 @@ describe('merge-hook-outputs.sh', () => {
 
   it('素のテキストの出力は、additionalContext に入れる', async () => {
     await explains('`merge-hook-outputs.sh` のテストです。JSON でない素のテキストを出力するスクリプトの場合に、その内容が `additionalContext` として出力されることを確認します。')
-    const result = stepSync('merge-hook-outputs.sh を動かす', () => {
+    const { hookCase, plain } = givenStepSync('素のテキストを出すサブスクリプトを持つケースがある', () => {
       const hookCase = createHookCase()
       const scripts = setUpScripts(hookCase)
       const plain = makeScript(scripts, 'plain.sh', 'echo "plain text output"')
-      const result = runMerge(hookCase, [plain])
-      return result
+      return { hookCase, plain }
     })
-    stepSync('additionalContext に入れることを確かめる', () => {
+    const result = whenStepSync('merge-hook-outputs.sh を動かす', () => runMerge(hookCase, [plain]))
+    thenStepSync('素のテキストが additionalContext に入る', () => {
       expect(hookSpecificOutput(parseRecord(result.stdout))['additionalContext']).toBe('plain text output')
     })
   })
 
   it('出力が空のサブスクリプトは、読み飛ばす', async () => {
     await explains('`merge-hook-outputs.sh` のテストです。出力が空のスクリプトと有効なスクリプトを呼び出す場合に、空の出力を読み飛ばし、有効な出力だけを返すことを確認します。')
-    const result = stepSync('merge-hook-outputs.sh を動かす', () => {
+    const { hookCase, empty, valid } = givenStepSync('空の出力を出すサブスクリプトと有効なサブスクリプトを持つケースがある', () => {
       const hookCase = createHookCase()
       const scripts = setUpScripts(hookCase)
       const empty = makeRawScript(scripts, 'empty.sh', '#!/bin/bash\ncat > /dev/null\n')
       const valid = makeScript(scripts, 'valid.sh', `echo '{"hookSpecificOutput":{"additionalContext":"valid"}}'`)
-      const result = runMerge(hookCase, [empty, valid])
-      return result
+      return { hookCase, empty, valid }
     })
-    stepSync('読み飛ばすことを確かめる', () => {
+    const result = whenStepSync('merge-hook-outputs.sh を動かす', () => runMerge(hookCase, [empty, valid]))
+    thenStepSync('空の出力が読み飛ばされる', () => {
       expect(hookSpecificOutput(parseRecord(result.stdout))['additionalContext']).toBe('valid')
     })
   })
 
   it('サブスクリプトの stderr を隠さない', async () => {
     await explains('`merge-hook-outputs.sh` のテストです。呼び出すスクリプトが標準エラー出力へメッセージを書く場合に、そのメッセージを隠さず標準エラー出力に残すことを確認します。')
-    const result = stepSync('merge-hook-outputs.sh を動かす', () => {
+    const { hookCase, stderrScript } = givenStepSync('標準エラーを出すサブスクリプトを持つケースがある', () => {
       const hookCase = createHookCase()
       const scripts = setUpScripts(hookCase)
       const stderrScript = makeRawScript(scripts, 'stderr.sh', '#!/bin/bash\ncat > /dev/null\necho "stdout msg"\necho "stderr msg" >&2\n')
-      return runMerge(hookCase, [stderrScript])
+      return { hookCase, stderrScript }
     })
-    stepSync('サブスクリプトの stderr を隠さないことを確かめる', () => {
+    const result = whenStepSync('merge-hook-outputs.sh を動かす', () => runMerge(hookCase, [stderrScript]))
+    thenStepSync('サブスクリプトの stderr が残る', () => {
       expect(result.stderr.trim()).toBe('stderr msg')
     })
   })
 
   it('hookEventName を保つ', async () => {
     await explains('`merge-hook-outputs.sh` のテストです。複数のスクリプトが同じ `hookEventName`（`PostToolUse`）を出力する場合に、その値を保ったまま出力することを確認します。')
-    const result = stepSync('merge-hook-outputs.sh を動かす', () => {
+    const { hookCase, first, second } = givenStepSync('同じ hookEventName を出す 2 つのサブスクリプトを持つケースがある', () => {
       const hookCase = createHookCase()
       const scripts = setUpScripts(hookCase)
       const first = makeScript(scripts, 'script1.sh', `echo '{"hookSpecificOutput":{"hookEventName":"PostToolUse","additionalContext":"context1"}}'`)
       const second = makeScript(scripts, 'script2.sh', `echo '{"hookSpecificOutput":{"hookEventName":"PostToolUse","additionalContext":"context2"}}'`)
-      return runMerge(hookCase, [first, second])
+      return { hookCase, first, second }
     })
-    stepSync('hookEventName を保つことを確かめる', () => {
+    const result = whenStepSync('merge-hook-outputs.sh を動かす', () => runMerge(hookCase, [first, second]))
+    thenStepSync('hookEventName が保たれる', () => {
       expect(hookSpecificOutput(parseRecord(result.stdout))['hookEventName']).toBe('PostToolUse')
     })
   })
@@ -171,13 +175,14 @@ describe('merge-hook-outputs.sh', () => {
     { name: 'updatedInput', output: '{"hookSpecificOutput":{"updatedInput":"x"}}' },
   ])('$name だけの出力のとき、何も出さない', async (row) => {
     await explains(`\`merge-hook-outputs.sh\` のテストです。出力が \`${row.name}\` だけの場合に、何も出力しないことを確認します。`)
-    const result = stepSync('merge-hook-outputs.sh を動かす', () => {
+    const { hookCase, script } = givenStepSync('continue などの項目だけを出すサブスクリプトを持つケースがある', () => {
       const hookCase = createHookCase()
       const scripts = setUpScripts(hookCase)
       const script = makeScript(scripts, 'only.sh', `echo '${row.output}'`)
-      return runMerge(hookCase, [script], '{"hook_event_name":"PreToolUse"}')
+      return { hookCase, script }
     })
-    stepSync('何も出さないことを確かめる', () => {
+    const result = whenStepSync('merge-hook-outputs.sh を動かす', () => runMerge(hookCase, [script], '{"hook_event_name":"PreToolUse"}'))
+    thenStepSync('何も出ない', () => {
       expect(result.stdout).toBe('')
     })
   })
@@ -186,13 +191,14 @@ describe('merge-hook-outputs.sh', () => {
   // そのため、入力 JSON の hook_event_name が hookEventName として付与され続けること（F-06 回帰）。
   it('additionalContext があるとき、入力由来の hookEventName を添える', async () => {
     await explains('`merge-hook-outputs.sh` のテストです。`additionalContext` を出力する場合に、入力 JSON の `hook_event_name` を `hookEventName` として添えることを確認します。')
-    const result = stepSync('merge-hook-outputs.sh を動かす', () => {
+    const { hookCase, script } = givenStepSync('additionalContext を出すサブスクリプトと PreToolUse の入力を持つケースがある', () => {
       const hookCase = createHookCase()
       const scripts = setUpScripts(hookCase)
       const script = makeScript(scripts, 'ac.sh', `echo '{"hookSpecificOutput":{"additionalContext":"ctx"}}'`)
-      return runMerge(hookCase, [script], '{"hook_event_name":"PreToolUse"}')
+      return { hookCase, script }
     })
-    stepSync('入力由来の hookEventName を添えることを確かめる', () => {
+    const result = whenStepSync('merge-hook-outputs.sh を動かす', () => runMerge(hookCase, [script], '{"hook_event_name":"PreToolUse"}'))
+    thenStepSync('入力由来の hookEventName が添えられる', () => {
       const specific = hookSpecificOutput(parseRecord(result.stdout))
       expect(specific['additionalContext']).toBe('ctx')
       expect(specific['hookEventName']).toBe('PreToolUse')
@@ -201,13 +207,14 @@ describe('merge-hook-outputs.sh', () => {
 
   it('全サブスクリプトの出力が空なら、入力に hook_event_name があっても何も出さない', async () => {
     await explains('`merge-hook-outputs.sh` のテストです。すべてのスクリプトの出力が空の場合に、入力に `hook_event_name` があっても何も出力しないことを確認します。')
-    const result = stepSync('merge-hook-outputs.sh を動かす', () => {
+    const { hookCase, empty } = givenStepSync('空の出力を出すサブスクリプトと PreToolUse の入力を持つケースがある', () => {
       const hookCase = createHookCase()
       const scripts = setUpScripts(hookCase)
       const empty = makeRawScript(scripts, 'empty.sh', '#!/bin/bash\ncat > /dev/null\n')
-      return runMerge(hookCase, [empty], '{"hook_event_name":"PreToolUse"}')
+      return { hookCase, empty }
     })
-    stepSync('入力に hook_event_name があっても何も出さないことを確かめる', () => {
+    const result = whenStepSync('merge-hook-outputs.sh を動かす', () => runMerge(hookCase, [empty], '{"hook_event_name":"PreToolUse"}'))
+    thenStepSync('入力に hook_event_name があっても何も出ない', () => {
       expect(result.exitCode).toBe(0)
       expect(result.stdout).toBe('')
     })
@@ -216,13 +223,14 @@ describe('merge-hook-outputs.sh', () => {
   // トップレベルの additionalContext（Copilot CLI 1.0.103 は SessionStart でこれだけを読む）。
   it.for([{ label: 'SessionStart', event: 'SessionStart' }])('$label のとき、additionalContext をトップレベルにも出す', async (row) => {
     await explains(`\`merge-hook-outputs.sh\` のテストです。イベントが ${row.label} の場合に、\`additionalContext\` を \`hookSpecificOutput\` の中だけでなく、トップレベルにも出力することを確認します。`)
-    const result = stepSync('merge-hook-outputs.sh を動かす', () => {
+    const { hookCase, script } = givenStepSync('SessionStart の入力と additionalContext を出すサブスクリプトを持つケースがある', () => {
       const hookCase = createHookCase()
       const scripts = setUpScripts(hookCase)
       const script = contextScript(scripts)
-      return runMerge(hookCase, [script], jsonDumps({ hook_event_name: row.event }))
+      return { hookCase, script }
     })
-    stepSync('additionalContext をトップレベルにも出すことを確かめる', () => {
+    const result = whenStepSync('merge-hook-outputs.sh を動かす', () => runMerge(hookCase, [script], jsonDumps({ hook_event_name: row.event })))
+    thenStepSync('additionalContext がトップレベルにも出る', () => {
       const data = parseRecord(result.stdout)
       const specific = hookSpecificOutput(data)
       expect(data['additionalContext']).toBe('hello')
@@ -237,13 +245,14 @@ describe('merge-hook-outputs.sh', () => {
     { label: 'UserPromptSubmit', event: 'UserPromptSubmit' },
   ])('$label のとき、additionalContext をトップレベルには出さない', async (row) => {
     await explains(`\`merge-hook-outputs.sh\` のテストです。イベントが ${row.label} の場合に、\`additionalContext\` を \`hookSpecificOutput\` の中だけに出力し、トップレベルには出力しないことを確認します。`)
-    const result = stepSync('merge-hook-outputs.sh を動かす', () => {
+    const { hookCase, script } = givenStepSync('additionalContext を出すサブスクリプトと各イベントの入力を持つケースがある', () => {
       const hookCase = createHookCase()
       const scripts = setUpScripts(hookCase)
       const script = contextScript(scripts)
-      return runMerge(hookCase, [script], jsonDumps({ hook_event_name: row.event }))
+      return { hookCase, script }
     })
-    stepSync('additionalContext をトップレベルには出さないことを確かめる', () => {
+    const result = whenStepSync('merge-hook-outputs.sh を動かす', () => runMerge(hookCase, [script], jsonDumps({ hook_event_name: row.event })))
+    thenStepSync('additionalContext がトップレベルには出ない', () => {
       const data = parseRecord(result.stdout)
       expect(data).not.toHaveProperty('additionalContext')
       expect(hookSpecificOutput(data)['additionalContext']).toBe('hello')
@@ -252,14 +261,15 @@ describe('merge-hook-outputs.sh', () => {
 
   it('素のテキストと JSON が両方あるとき、JSON に畳み、トップレベルにも同じ連結結果を出す', async () => {
     await explains('`merge-hook-outputs.sh` のテストです。素のテキストと JSON の両方がある場合に、JSON へまとめた `additionalContext` を出力し、トップレベルにも同じ連結結果を出力することを確認します。')
-    const result = stepSync('merge-hook-outputs.sh を動かす', () => {
+    const { hookCase, text, json } = givenStepSync('素のテキストと JSON のサブスクリプトを持つケースがある', () => {
       const hookCase = createHookCase()
       const scripts = setUpScripts(hookCase)
       const text = makeScript(scripts, 'text.sh', 'echo \'# Git Sync\'')
       const json = contextScript(scripts, 'second')
-      return runMerge(hookCase, [text, json], '{"hook_event_name":"SessionStart"}')
+      return { hookCase, text, json }
     })
-    stepSync('トップレベルにも同じ連結結果を出すことを確かめる', () => {
+    const result = whenStepSync('merge-hook-outputs.sh を動かす', () => runMerge(hookCase, [text, json], '{"hook_event_name":"SessionStart"}'))
+    thenStepSync('トップレベルにも同じ連結結果が出る', () => {
       const data = parseRecord(result.stdout)
       expect(data['additionalContext']).toBe('# Git Sync\nsecond')
       expect(hookSpecificOutput(data)['additionalContext']).toBe(data['additionalContext'])
@@ -268,13 +278,14 @@ describe('merge-hook-outputs.sh', () => {
 
   it('additionalContext が無いとき、トップレベルにも出さない', async () => {
     await explains('`merge-hook-outputs.sh` のテストです。出力に `additionalContext` が含まれない場合は、トップレベルにも `additionalContext` を出力しないことを確認します。')
-    const result = stepSync('merge-hook-outputs.sh を動かす', () => {
+    const { hookCase, message } = givenStepSync('additionalContext の無い出力のサブスクリプトを持つケースがある', () => {
       const hookCase = createHookCase()
       const scripts = setUpScripts(hookCase)
       const message = makeScript(scripts, 'title.sh', `echo '{"hookSpecificOutput":{"sessionTitle":"#1"}}'`)
-      return runMerge(hookCase, [message], '{"hook_event_name":"SessionStart"}')
+      return { hookCase, message }
     })
-    stepSync('トップレベルにも出さないことを確かめる', () => {
+    const result = whenStepSync('merge-hook-outputs.sh を動かす', () => runMerge(hookCase, [message], '{"hook_event_name":"SessionStart"}'))
+    thenStepSync('トップレベルにも additionalContext が出ない', () => {
       expect(parseRecord(result.stdout)).not.toHaveProperty('additionalContext')
     })
   })
@@ -282,13 +293,14 @@ describe('merge-hook-outputs.sh', () => {
   // sessionTitle（SessionStart / UserPromptSubmit のセッション名）。
   it('sessionTitle だけの出力は、空扱いにせず hookSpecificOutput へ載せる', async () => {
     await explains('`merge-hook-outputs.sh` のテストです。出力が `sessionTitle` だけの場合に、空として扱わず、`hookSpecificOutput` に載せて出力することを確認します。')
-    const result = stepSync('merge-hook-outputs.sh を動かす', () => {
+    const { hookCase, title } = givenStepSync('sessionTitle だけを出すサブスクリプトと UserPromptSubmit の入力を持つケースがある', () => {
       const hookCase = createHookCase()
       const scripts = setUpScripts(hookCase)
       const title = makeScript(scripts, 'title.sh', `echo '{"hookSpecificOutput":{"sessionTitle":"#12 題名"}}'`)
-      return runMerge(hookCase, [title], '{"hook_event_name":"UserPromptSubmit"}')
+      return { hookCase, title }
     })
-    stepSync('空扱いにせず hookSpecificOutput へ載せることを確かめる', () => {
+    const result = whenStepSync('merge-hook-outputs.sh を動かす', () => runMerge(hookCase, [title], '{"hook_event_name":"UserPromptSubmit"}'))
+    thenStepSync('空とみなされず hookSpecificOutput に載る', () => {
       expect(hookSpecificOutput(parseRecord(result.stdout))).toEqual({
         hookEventName: 'UserPromptSubmit',
         sessionTitle: '#12 題名',
@@ -298,16 +310,16 @@ describe('merge-hook-outputs.sh', () => {
 
   it('sessionTitle が複数のとき、最後のものを使い、additionalContext も残す', async () => {
     await explains('`merge-hook-outputs.sh` のテストです。`sessionTitle` を出力するスクリプトが複数ある場合に、最後の値を使い、`additionalContext` も残して出力することを確認します。')
-    const result = stepSync('merge-hook-outputs.sh を動かす', () => {
+    const { hookCase, first, context, last } = givenStepSync('sessionTitle を複数出すサブスクリプトを持つケースがある', () => {
       const hookCase = createHookCase()
       const scripts = setUpScripts(hookCase)
       const first = makeScript(scripts, 't1.sh', `echo '{"hookSpecificOutput":{"sessionTitle":"first"}}'`)
       const context = makeScript(scripts, 'ac.sh', 'echo plain context')
       const last = makeScript(scripts, 't2.sh', `echo '{"hookSpecificOutput":{"sessionTitle":"last"}}'`)
-      const result = runMerge(hookCase, [first, context, last], '{"hook_event_name":"SessionStart"}')
-      return result
+      return { hookCase, first, context, last }
     })
-    stepSync('additionalContext も残すことを確かめる', () => {
+    const result = whenStepSync('merge-hook-outputs.sh を動かす', () => runMerge(hookCase, [first, context, last], '{"hook_event_name":"SessionStart"}'))
+    thenStepSync('最後の sessionTitle が使われ additionalContext も残る', () => {
       const specific = hookSpecificOutput(parseRecord(result.stdout))
       expect(specific['sessionTitle']).toBe('last')
       expect(specific['additionalContext']).toBe('plain context')

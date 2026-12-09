@@ -115,7 +115,11 @@ run_publish() {
 
 @test "opt-in を設定せずに publish の dry-run を動かすと、使い捨てのキャッシュで依存を解決する" {
     explains '`PECOT_RELEASE_TEST_NPM_CACHE` を設定せずに `publish-mcp-dist.sh --dry-run` を動かすテストです。成功し、`npm install` が 1 回だけ呼ばれ、永続キャッシュを使わず `--prefer-offline` も渡さないことを確認します。'
+    given_step "PECOT_RELEASE_TEST_NPM_CACHE が設定されていない"
+    unset PECOT_RELEASE_TEST_NPM_CACHE
+    when_step "publish の dry-run を動かす"
     run_publish unset --dry-run --skip-build --out-dir="$TMP/dist-unset"
+    then_step "成功し、npm install を 1 回だけ、永続キャッシュでないキャッシュで prefer-offline なしに呼ぶ"
     assert_equal "$PUBLISH_RC" "0"
     assert_equal "$(grep -c '^install ' <<< "$npm_log")" "1"
     assert_not_equal "$(log_field cache)" "$PERSISTENT"
@@ -125,8 +129,11 @@ run_publish() {
 
 @test "opt-in を設定して publish の dry-run を動かすと、指定ディレクトリを npm cache にして prefer-offline で解決する" {
     explains '`PECOT_RELEASE_TEST_NPM_CACHE` に絶対パスを設定して `publish-mcp-dist.sh --dry-run` を動かすテストです。成功し、npm の cache が指定したディレクトリになり、`--prefer-offline` が渡されることを確認します。'
+    given_step "PECOT_RELEASE_TEST_NPM_CACHE に絶対パスが設定されている"
     export PECOT_RELEASE_TEST_NPM_CACHE="$PERSISTENT"
+    when_step "publish の dry-run を動かす"
     run_publish optin --dry-run --skip-build --out-dir="$TMP/dist-optin"
+    then_step "成功し、指定したディレクトリを npm cache にして prefer-offline を渡す"
     assert_equal "$PUBLISH_RC" "0"
     assert_equal "$(log_field cache)" "$PERSISTENT"
     assert_equal "$(log_field prefer_offline)" "true"
@@ -134,12 +141,17 @@ run_publish() {
 
 @test "opt-in を設定して publish の dry-run を繰り返すと、同じディレクトリを使い、終了時に永続キャッシュを消さない" {
     explains '`PECOT_RELEASE_TEST_NPM_CACHE` を設定して `publish-mcp-dist.sh --dry-run` を続けて動かすテストです。2 回目も同じディレクトリを npm cache にし、永続キャッシュに置いたファイルが終了後も残ることを確認します。'
+    given_step "PECOT_RELEASE_TEST_NPM_CACHE に絶対パスが設定され、1 回目の dry-run の後に永続キャッシュへ目印のファイルがある"
     export PECOT_RELEASE_TEST_NPM_CACHE="$PERSISTENT"
     run_publish optin2 --dry-run --skip-build --out-dir="$TMP/dist-optin2"
-    assert_equal "$PUBLISH_RC" "0"
-    assert_equal "$(log_field cache)" "$PERSISTENT"
+    local first_rc="$PUBLISH_RC" first_cache
+    first_cache="$(log_field cache)"
     mkdir -p "$PERSISTENT" && : > "$PERSISTENT/marker"
+    when_step "2 回目の publish の dry-run を動かす"
     run_publish optin3 --dry-run --skip-build --out-dir="$TMP/dist-optin3"
+    then_step "2 回とも成功して同じディレクトリを npm cache にし、目印のファイルが残る"
+    assert_equal "$first_rc" "0"
+    assert_equal "$first_cache" "$PERSISTENT"
     assert_equal "$PUBLISH_RC" "0"
     # 2 回目の実行も、永続キャッシュの残る同じディレクトリを npm cache にする。
     assert_equal "$(log_field cache)" "$PERSISTENT"
@@ -148,16 +160,23 @@ run_publish() {
 
 @test "opt-in に相対パスを設定して publish を動かすと、npm を呼ばずに拒否する" {
     explains '`PECOT_RELEASE_TEST_NPM_CACHE` に絶対パス以外を設定して `publish-mcp-dist.sh --dry-run` を動かすテストです。npm が cd 後の cwd で別の場所を使うのを防ぐため、非ゼロで終了し、npm を呼ばないことを確認します。'
-    PECOT_RELEASE_TEST_NPM_CACHE="relative/cache" run_publish relative --dry-run --skip-build --out-dir="$TMP/dist-relative"
+    given_step "PECOT_RELEASE_TEST_NPM_CACHE に相対パスを渡す"
+    local cache="relative/cache"
+    when_step "publish の dry-run を動かす"
+    PECOT_RELEASE_TEST_NPM_CACHE="$cache" run_publish relative --dry-run --skip-build --out-dir="$TMP/dist-relative"
+    then_step "非ゼロで終了し、npm を呼ばない"
     assert_not_equal "$PUBLISH_RC" "0"
     assert_equal "$(npm_call_count)" "0"
 }
 
 @test "opt-in を設定して dry-run でない publish を動かすと、依存の解決の前に拒否し、理由に変数名を出す" {
     explains '`PECOT_RELEASE_TEST_NPM_CACHE` を設定したまま、dry-run でない実配布の `publish-mcp-dist.sh` を動かすテストです。非ゼロで終了し、理由に変数名が出て、npm と gh が呼ばれずに止まることを確認します。'
+    given_step "PECOT_RELEASE_TEST_NPM_CACHE に絶対パスが設定されている"
     export PECOT_RELEASE_TEST_NPM_CACHE="$PERSISTENT"
+    when_step "dry-run でない publish を動かす"
     # 拒否が働かなかった場合に本物の GitHub へ触れないよう、gh は PATH 先頭のスタブにしてある。
     run_publish real --skip-build
+    then_step "非ゼロで終了し、理由に変数名を出し、npm と gh を呼ばない"
     assert_not_equal "$PUBLISH_RC" "0"
     if ! grep -q 'PECOT_RELEASE_TEST_NPM_CACHE' "$TMP/publish-real-stderr.txt"; then
         local tail_text
@@ -170,14 +189,21 @@ run_publish() {
 
 @test "opt-in に相対パスを設定して dry-run でない publish を動かすと、拒否する" {
     explains '`PECOT_RELEASE_TEST_NPM_CACHE` に絶対パス以外を設定し、dry-run でない実配布の `publish-mcp-dist.sh` を動かすテストです。絶対パスの確認で先に止まり、非ゼロで終了することを確認します。'
-    PECOT_RELEASE_TEST_NPM_CACHE="relative/cache" run_publish realrelative --skip-build
+    given_step "PECOT_RELEASE_TEST_NPM_CACHE に相対パスを渡す"
+    local cache="relative/cache"
+    when_step "dry-run でない publish を動かす"
+    PECOT_RELEASE_TEST_NPM_CACHE="$cache" run_publish realrelative --skip-build
+    then_step "非ゼロで終了する"
     assert_not_equal "$PUBLISH_RC" "0"
 }
 
 @test "opt-in を設定して NX_DRY_RUN で publish を動かすと、dry-run として拒否せず、gh を呼ばない" {
     explains '`PECOT_RELEASE_TEST_NPM_CACHE` を設定し、`NX_DRY_RUN` で `publish-mcp-dist.sh` を動かすテストです。dry-run として扱われて成功し、gh が呼ばれないことを確認します。'
+    given_step "PECOT_RELEASE_TEST_NPM_CACHE に絶対パスが設定されている"
     export PECOT_RELEASE_TEST_NPM_CACHE="$PERSISTENT"
+    when_step "NX_DRY_RUN を付けて publish を動かす"
     NX_DRY_RUN=1 run_publish nxdry --skip-build --out-dir="$TMP/dist-nxdry"
+    then_step "成功し、gh を呼ばない"
     assert_equal "$PUBLISH_RC" "0"
     assert_equal "$(gh_call_count)" "0"
 }

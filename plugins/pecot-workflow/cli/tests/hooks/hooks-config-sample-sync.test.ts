@@ -9,7 +9,7 @@ import { compareStrings, isRecord } from '../parity/baseline.js'
 import { hooksDirectory } from './_helpers/paths.js'
 import { comparePathParts, jsonDumps, parseJson, splitLines } from './_helpers/text.js'
 import { explains } from '../_helpers/explains.js'
-import { stepSync } from '../_helpers/step.js'
+import { givenStepSync, thenStepSync, whenStepSync } from '../_helpers/step.js'
 
 // 意図的に sample の値をスクリプトの既定から離すキー。足すときは離す理由をコメントで残す。
 const ALLOWED_VALUE_DIVERGENCE: ReadonlySet<string> = new Set()
@@ -26,8 +26,8 @@ interface GateCall {
 }
 
 // hooks/ 直下のエントリも含めた、tests 以外のシェルスクリプト。
-function gateScriptPaths(): string[] {
-  return globSync('**/*.sh', { cwd: hooksDirectory })
+function gateScriptPaths(directory: string): string[] {
+  return globSync('**/*.sh', { cwd: directory })
     .filter(relative => !relative.split('/').includes('tests'))
     .toSorted(comparePathParts)
 }
@@ -37,14 +37,14 @@ function stripComment(line: string): string {
   return line.split('#', 1)[0] ?? ''
 }
 
-function readLines(relative: string): string[] {
-  return splitLines(readFileSync(path.join(hooksDirectory, relative), 'utf8'))
+function readLines(directory: string, relative: string): string[] {
+  return splitLines(readFileSync(path.join(directory, relative), 'utf8'))
 }
 
-function hookEnabledCalls(): GateCall[] {
+function hookEnabledCalls(directory: string): GateCall[] {
   const calls: GateCall[] = []
-  for (const relative of gateScriptPaths()) {
-    for (const [offset, line] of readLines(relative).entries()) {
+  for (const relative of gateScriptPaths(directory)) {
+    for (const [offset, line] of readLines(directory, relative).entries()) {
       for (const match of stripComment(line).matchAll(HOOK_ENABLED)) {
         calls.push({ key: match.groups?.['key'] ?? '', default: match.groups?.['default'], location: `${relative}:${String(offset + 1)}` })
       }
@@ -54,17 +54,17 @@ function hookEnabledCalls(): GateCall[] {
 }
 
 // スクリプト実体が gate しているキーの集合。
-function scriptKeys(): Set<string> {
-  return new Set(hookEnabledCalls().map(call => call.key).filter(key => !key.startsWith('$')))
+function scriptKeys(directory: string): Set<string> {
+  return new Set(hookEnabledCalls(directory).map(call => call.key).filter(key => !key.startsWith('$')))
 }
 
 // キーから既定の値への写像。同じキーが異なる既定の値で呼ばれていたら落とす。
-function scriptDefaults(): Map<string, string> {
+function scriptDefaults(directory: string): Map<string, string> {
   const found = new Map<string, { value: string, location: string }[]>()
   const add = (key: string, value: string, location: string): void => {
     found.set(key, [...found.get(key) ?? [], { value, location }])
   }
-  for (const call of hookEnabledCalls()) {
+  for (const call of hookEnabledCalls(directory)) {
     if (call.key.startsWith('$') || call.default === undefined) continue
     add(call.key, call.default, call.location)
   }
@@ -79,8 +79,8 @@ function scriptDefaults(): Map<string, string> {
 }
 
 // sample を読む。重複キーは後勝ちで消えるので、先に弾く。sample は値が真偽値だけの平らなオブジェクト。
-function sampleConfig(): Map<string, unknown> {
-  const raw = readFileSync(path.join(hooksDirectory, 'hooks-config.json.sample'), 'utf8')
+function sampleConfig(directory: string): Map<string, unknown> {
+  const raw = readFileSync(path.join(directory, 'hooks-config.json.sample'), 'utf8')
   const seen = new Set<string>()
   for (const match of raw.matchAll(/"(?<key>(?:[^"\\]|\\.)*)"\s*:/gu)) {
     const key = match.groups?.['key'] ?? ''
@@ -99,8 +99,9 @@ function difference(left: ReadonlySet<string>, right: ReadonlySet<string>): stri
 describe('hooks の設定キー', () => {
   it('すべての pecot_hook_enabled の呼び出しが、既定の値を明示している', async () => {
     await explains('hooks のシェルスクリプトが呼ぶ `pecot_hook_enabled` の、既定の値のテストです。すべての呼び出しが、既定の値（`true` か `false`）を省略せずに指定していることを確認します。')
-    const calls = stepSync('pecot_hook_enabled の呼び出しを集める', () => hookEnabledCalls())
-    stepSync('既定の値を省略した呼び出しが無いことを確かめる', () => {
+    const directory = givenStepSync('hooks のディレクトリがある', () => hooksDirectory)
+    const calls = whenStepSync('pecot_hook_enabled の呼び出しを集める', () => hookEnabledCalls(directory))
+    thenStepSync('既定の値を省略した呼び出しが無い', () => {
       const missing = calls.filter(call => call.default === undefined)
       expect(missing.map(call => `${call.location} キー \`${call.key}\``), '既定の値（true / false）を明示していない pecot_hook_enabled の呼び出しがあります').toEqual([])
     })
@@ -108,9 +109,10 @@ describe('hooks の設定キー', () => {
 
   it('sample のキーは、スクリプトが gate するキーと双方向に一致する', async () => {
     await explains('hooks の設定ファイルの見本（`hooks-config.json.sample`）と、スクリプトが参照する設定キーのテストです。見本に存在するキーの集合と、スクリプトで `pecot_hook_enabled` に渡すキーの集合は、過不足なく一致することを確認します。')
-    const sample = stepSync('sample のキーを読む', () => new Set(sampleConfig().keys()))
-    const scripts = stepSync('スクリプトのキーを集める', () => scriptKeys())
-    stepSync('sample とスクリプトのキーが一致することを確かめる', () => {
+    const directory = givenStepSync('hooks のディレクトリがある', () => hooksDirectory)
+    const sample = whenStepSync('sample のキーを読む', () => new Set(sampleConfig(directory).keys()))
+    const scripts = whenStepSync('スクリプトのキーを集める', () => scriptKeys(directory))
+    thenStepSync('sample とスクリプトのキーが過不足なく一致する', () => {
       expect(difference(scripts, sample), 'スクリプトに存在するが sample に無いキー（sample への追記抜け）').toEqual([])
       expect(difference(sample, scripts), 'sample に存在するがスクリプトから呼ばれていないキー（削除抜け）').toEqual([])
     })
@@ -118,9 +120,10 @@ describe('hooks の設定キー', () => {
 
   it('sample の値は、スクリプトの既定の値と一致する', async () => {
     await explains('設定ファイルの見本の値と、スクリプトの既定の値のテストです。`hooks-config.json.sample` の各キーの値が、スクリプトが指定する既定の値と一致することを確認します。')
-    const defaults = stepSync('スクリプトの既定の値を集める', () => scriptDefaults())
-    const sample = stepSync('sample の値を読む', () => sampleConfig())
-    stepSync('値が一致することを確かめる', () => {
+    const directory = givenStepSync('hooks のディレクトリがある', () => hooksDirectory)
+    const defaults = whenStepSync('スクリプトの既定の値を集める', () => scriptDefaults(directory))
+    const sample = whenStepSync('sample の値を読む', () => sampleConfig(directory))
+    thenStepSync('sample の値がスクリプトの既定の値と一致する', () => {
       const mismatches = [...sample]
         .filter(([key, value]) => defaults.has(key) && !ALLOWED_VALUE_DIVERGENCE.has(key) && jsonDumps(value) !== defaults.get(key))
         .map(([key, value]) => [key, value, defaults.get(key)])

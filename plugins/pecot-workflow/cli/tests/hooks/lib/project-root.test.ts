@@ -14,7 +14,7 @@ import { coreDirectory } from '../_helpers/paths.js'
 import { runShell } from '../_helpers/run.js'
 import { jsonDumps } from '../_helpers/text.js'
 import { explains } from '../../_helpers/explains.js'
-import { stepSync } from '../../_helpers/step.js'
+import { givenStepSync, thenStepSync, whenStepSync } from '../../_helpers/step.js'
 
 const UNSET = '<unset>'
 const PROJECT_ROOT_SH = path.join(coreDirectory, 'project-root.sh')
@@ -44,115 +44,109 @@ function real(target: string): string {
 describe('project-root.sh', () => {
   it('tool の cwd がサブディレクトリのとき、そのリポの toplevel に解決する', async () => {
     await explains('`project-root.sh`（`CLAUDE_PROJECT_DIR` を解決するスクリプト）のテストです。ツールの `cwd` がリポジトリのサブディレクトリの場合に、そのリポジトリのルートに解決することを確認します。')
-    const { repository, resolved } = stepSync('サブディレクトリの cwd を project-root.sh で解決する', () => {
+    const { hookCase, repository, sub, session } = givenStepSync('サブディレクトリを持つツールのリポとセッションのリポがある', () => {
       const hookCase = createHookCase()
       const repository = gitRepository(hookCase, 'tool-repo')
       const sub = path.join(repository, 'a', 'b')
       mkdirSync(sub, { recursive: true })
       const session = gitRepository(hookCase, 'session-repo')
-
-      const resolved = resolve(hookCase, { cwd: sub }, { cwd: hookCase.temporaryPath, projectDirectory: session })
-      return { repository, resolved }
+      return { hookCase, repository, sub, session }
     })
-    stepSync('そのリポの toplevel に解決することを確かめる', () => {
+    const resolved = whenStepSync('サブディレクトリの cwd を project-root.sh で解決する', () => resolve(hookCase, { cwd: sub }, { cwd: hookCase.temporaryPath, projectDirectory: session }))
+    thenStepSync('そのリポの toplevel に解決される', () => {
       expect(resolved).toBe(real(repository))
     })
   })
 
   it('cwd が git の外のとき、CLAUDE_PROJECT_DIR にフォールバックする', async () => {
     await explains('`project-root.sh` のテストです。`cwd` が git リポジトリの外の場合に、`CLAUDE_PROJECT_DIR` のリポジトリのルートにフォールバックすることを確認します。')
-    const { session, resolved } = stepSync('git の外の cwd を project-root.sh で解決する', () => {
+    const { hookCase, session, sub, loose } = givenStepSync('セッションのリポと git の外のディレクトリがある', () => {
       const hookCase = createHookCase()
       const session = gitRepository(hookCase, 'session-repo')
       const sub = path.join(session, 'sub')
       mkdirSync(sub)
       const loose = path.join(hookCase.temporaryPath, 'loose')
       mkdirSync(loose)
-
-      const resolved = resolve(hookCase, { cwd: loose }, { cwd: hookCase.temporaryPath, projectDirectory: sub })
-      return { session, resolved }
+      return { hookCase, session, sub, loose }
     })
-    stepSync('CLAUDE_PROJECT_DIR にフォールバックすることを確かめる', () => {
+    const resolved = whenStepSync('git の外の cwd を project-root.sh で解決する', () => resolve(hookCase, { cwd: loose }, { cwd: hookCase.temporaryPath, projectDirectory: sub }))
+    thenStepSync('CLAUDE_PROJECT_DIR のリポの toplevel にフォールバックされる', () => {
       expect(resolved).toBe(real(session))
     })
   })
 
   it('cwd と CLAUDE_PROJECT_DIR のどちらも無いとき、プロセスの pwd にフォールバックする', async () => {
     await explains('`project-root.sh` のテストです。入力の `cwd` と `CLAUDE_PROJECT_DIR` のどちらもない場合に、プロセスの現在のディレクトリのリポジトリのルートにフォールバックすることを確認します。')
-    const { repository, resolved } = stepSync('cwd と CLAUDE_PROJECT_DIR の無い状態で解決する', () => {
+    const { hookCase, repository, sub } = givenStepSync('サブディレクトリを持つ pwd のリポがある', () => {
       const hookCase = createHookCase()
       const repository = gitRepository(hookCase, 'pwd-repo')
       const sub = path.join(repository, 'deep')
       mkdirSync(sub)
-
-      const resolved = resolve(hookCase, { session_id: 's' }, { cwd: sub, projectDirectory: undefined })
-      return { repository, resolved }
+      return { hookCase, repository, sub }
     })
-    stepSync('プロセスの pwd にフォールバックすることを確かめる', () => {
+    const resolved = whenStepSync('cwd と CLAUDE_PROJECT_DIR の無い状態で解決する', () => resolve(hookCase, { session_id: 's' }, { cwd: sub, projectDirectory: undefined }))
+    thenStepSync('プロセスの pwd のリポの toplevel にフォールバックされる', () => {
       expect(resolved).toBe(real(repository))
     })
   })
 
   it('すべて git の外のとき、CLAUDE_PROJECT_DIR は未設定のままにする', async () => {
     await explains('`project-root.sh` のテストです。すべての候補が git リポジトリの外の場合に、`CLAUDE_PROJECT_DIR` を未設定のままにすることを確認します。')
-    const resolved = stepSync('すべて git の外の状態で解決する', () => {
+    const { hookCase, loose } = givenStepSync('git の外のディレクトリがある', () => {
       const hookCase = createHookCase()
       const loose = path.join(hookCase.temporaryPath, 'loose')
       mkdirSync(loose)
-
-      return resolve(hookCase, { cwd: loose }, { cwd: loose, projectDirectory: undefined })
+      return { hookCase, loose }
     })
-    stepSync('CLAUDE_PROJECT_DIR は未設定のままにすることを確かめる', () => {
+    const resolved = whenStepSync('すべて git の外の状態で解決する', () => resolve(hookCase, { cwd: loose }, { cwd: loose, projectDirectory: undefined }))
+    thenStepSync('CLAUDE_PROJECT_DIR は未設定のままになっている', () => {
       expect(resolved).toBe(UNSET)
     })
   })
 
   it('すべて git の外のとき、渡された CLAUDE_PROJECT_DIR を保つ', async () => {
     await explains('`project-root.sh` のテストです。すべての候補が git リポジトリの外の場合に、渡された `CLAUDE_PROJECT_DIR` の値を変更しないことを確認します。')
-    const { given, resolved } = stepSync('すべて git の外で CLAUDE_PROJECT_DIR を渡して解決する', () => {
+    const { hookCase, loose, given } = givenStepSync('git の外のディレクトリが 2 つある', () => {
       const hookCase = createHookCase()
       const loose = path.join(hookCase.temporaryPath, 'loose')
       mkdirSync(loose)
       const given = path.join(hookCase.temporaryPath, 'given')
       mkdirSync(given)
-
-      const resolved = resolve(hookCase, { cwd: loose }, { cwd: loose, projectDirectory: given })
-      return { given, resolved }
+      return { hookCase, loose, given }
     })
-    stepSync('渡された CLAUDE_PROJECT_DIR を保つことを確かめる', () => {
+    const resolved = whenStepSync('すべて git の外で CLAUDE_PROJECT_DIR を渡して解決する', () => resolve(hookCase, { cwd: loose }, { cwd: loose, projectDirectory: given }))
+    thenStepSync('渡された CLAUDE_PROJECT_DIR が保たれる', () => {
       expect(resolved).toBe(given)
     })
   })
 
   it('入力が空のとき、CLAUDE_PROJECT_DIR を使う', async () => {
     await explains('`project-root.sh` のテストです。入力が空の場合に、`CLAUDE_PROJECT_DIR` のリポジトリのルートを使うことを確認します。')
-    const { session, resolved } = stepSync('空の入力で解決する', () => {
+    const { hookCase, session } = givenStepSync('セッションのリポがある', () => {
       const hookCase = createHookCase()
-      const session = gitRepository(hookCase, 'session-repo')
-      const resolved = resolve(hookCase, undefined, { cwd: hookCase.temporaryPath, projectDirectory: session })
-      return { session, resolved }
+      return { hookCase, session: gitRepository(hookCase, 'session-repo') }
     })
-    stepSync('CLAUDE_PROJECT_DIR を使うことを確かめる', () => {
+    const resolved = whenStepSync('空の入力で解決する', () => resolve(hookCase, undefined, { cwd: hookCase.temporaryPath, projectDirectory: session }))
+    thenStepSync('CLAUDE_PROJECT_DIR のリポの toplevel が使われる', () => {
       expect(resolved).toBe(real(session))
     })
   })
 
   it('GIT_DIR が export されていても、漏らさない', async () => {
     await explains('`project-root.sh` のテストです。環境変数 `GIT_DIR` と `GIT_WORK_TREE` が設定されていても、その値の影響を受けず、`cwd` のリポジトリのルートに解決することを確認します。')
-    const { repository, resolved } = stepSync('GIT_DIR を export した状態で解決する', () => {
-      // pre-push 等で GIT_DIR が export されていても cwd 側の toplevel を返す。
+    // pre-push 等で GIT_DIR が export されていても cwd 側の toplevel を返す。
+    const { hookCase, repository, other } = givenStepSync('ツールのリポと別のリポがある', () => {
       const hookCase = createHookCase()
       const repository = gitRepository(hookCase, 'tool-repo')
       const other = gitRepository(hookCase, 'other-repo')
-
-      const resolved = resolve(hookCase, { cwd: repository }, {
-        cwd: hookCase.temporaryPath,
-        projectDirectory: undefined,
-        extraEnvironment: { GIT_DIR: path.join(other, '.git'), GIT_WORK_TREE: other },
-      })
-      return { repository, resolved }
+      return { hookCase, repository, other }
     })
-    stepSync('漏らさないことを確かめる', () => {
+    const resolved = whenStepSync('GIT_DIR を export した状態で解決する', () => resolve(hookCase, { cwd: repository }, {
+      cwd: hookCase.temporaryPath,
+      projectDirectory: undefined,
+      extraEnvironment: { GIT_DIR: path.join(other, '.git'), GIT_WORK_TREE: other },
+    }))
+    thenStepSync('GIT_DIR に影響されず cwd のリポの toplevel に解決される', () => {
       expect(resolved).toBe(real(repository))
     })
   })

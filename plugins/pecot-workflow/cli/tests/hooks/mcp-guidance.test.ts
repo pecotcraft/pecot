@@ -7,7 +7,7 @@ import { describe, expect, it } from 'vitest'
 import { createHookCase } from './_helpers/environment.js'
 import { runShell } from './_helpers/run.js'
 import { explains } from '../_helpers/explains.js'
-import { stepSync } from '../_helpers/step.js'
+import { givenStepSync, thenStepSync, whenStepSync } from '../_helpers/step.js'
 
 const guidanceScript = path.resolve(import.meta.dirname, '../../../hooks/lib/core/mcp-guidance.sh')
 
@@ -32,8 +32,9 @@ function guidanceOf(shellFunction: string): string {
 describe('mcp-guidance', () => {
   it.for(guidances)('$shellFunction は、$start で始まり、対応するツール名を案内する', async ({ shellFunction, start, tools }) => {
     await explains(`移行後の案内文（\`mcp-guidance.sh\`）のテストです。\`${shellFunction}\` の出力を取得した場合に、決めた書き出しで始まり、対応する MCP ツール名をすべて含むことを確認します。`)
-    const text = stepSync('mcp-guidance の関数の出力を読む', () => guidanceOf(shellFunction))
-    stepSync('書き出しとツール名を確かめる', () => {
+    const name = givenStepSync('mcp-guidance の関数の名前がある', () => shellFunction)
+    const text = whenStepSync('mcp-guidance の関数の出力を読む', () => guidanceOf(name))
+    thenStepSync('出力が決めた書き出しで始まり、対応するツール名をすべて含む', () => {
       expect(text.startsWith(start)).toBe(true)
       for (const tool of tools) expect(text).toContain(tool)
     })
@@ -41,8 +42,9 @@ describe('mcp-guidance', () => {
 
   it('mcp_guidance_gh_stack は、マージを画面のマージボタンに案内し、pr_merge を案内しない', async () => {
     await explains('移行後の案内文（`mcp-guidance.sh`）のテストです。`mcp_guidance_gh_stack` の出力を取得した場合に、マージを GitHub の画面のボタンへ案内し、`pr_merge` を案内しないことを確認します。')
-    const text = stepSync('mcp_guidance_gh_stack の出力を読む', () => guidanceOf('mcp_guidance_gh_stack'))
-    stepSync('マージボタンの案内を確かめる', () => {
+    const name = givenStepSync('mcp-guidance の関数の名前が mcp_guidance_gh_stack になっている', () => 'mcp_guidance_gh_stack')
+    const text = whenStepSync('mcp-guidance の関数の出力を読む', () => guidanceOf(name))
+    thenStepSync('出力がマージボタンを案内し、pr_merge を案内しない', () => {
       expect(text).toContain('merge a PR: the merge button on the GitHub page')
       expect(text).not.toContain('pr_merge')
     })
@@ -50,25 +52,28 @@ describe('mcp-guidance', () => {
 
   it.for(guidances)('$shellFunction の出力は、決めた全文と一致する', async ({ shellFunction, text }) => {
     await explains(`移行後の案内文（\`mcp-guidance.sh\`）のテストです。\`${shellFunction}\` の出力を取得した場合に、決めた全文と一致することを確認します。`)
-    const actual = stepSync('mcp-guidance の関数の出力を読む', () => guidanceOf(shellFunction))
-    stepSync('全文が一致することを確かめる', () => {
+    const name = givenStepSync('mcp-guidance の関数の名前がある', () => shellFunction)
+    const actual = whenStepSync('mcp-guidance の関数の出力を読む', () => guidanceOf(name))
+    thenStepSync('出力が決めた全文と一致する', () => {
       expect(actual).toBe(text)
     })
   })
 
   it.for(guidances)('$shellFunction の出力に、pecot の起動形が無い', async ({ shellFunction }) => {
     await explains(`移行後の案内文（\`mcp-guidance.sh\`）のテストです。\`${shellFunction}\` の出力を取得した場合に、\`pecot\` コマンドの起動形が含まれないことを確認します。`)
-    const text = stepSync('mcp-guidance の関数の出力を読む', () => guidanceOf(shellFunction))
-    stepSync('起動形が無いことを確かめる', () => {
+    const name = givenStepSync('mcp-guidance の関数の名前がある', () => shellFunction)
+    const text = whenStepSync('mcp-guidance の関数の出力を読む', () => guidanceOf(name))
+    thenStepSync('出力に pecot の起動形が無い', () => {
       expect(text).not.toMatch(launcherForm)
     })
   })
 
   it('起動形の検出は、元の案内文の形を拾う', async () => {
     await explains('移行後の案内文のテストです。元の案内文にあった `pecot` の起動形の 2 つの例を検出用の正規表現へ通した場合は、どちらも一致することを確認します。')
-    stepSync('検出用の正規表現が両方の例に一致することを確かめる', () => {
-      expect('/opt/plugin/bin/pecot branch delete <owner/repo> <branch>').toMatch(launcherForm)
-      expect('Run `pecot issue quick` or `pecot issue create` first.').toMatch(launcherForm)
+    const examples = givenStepSync('元の案内文にあった pecot の起動形の例が 2 つある', () => ['/opt/plugin/bin/pecot branch delete <owner/repo> <branch>', 'Run `pecot issue quick` or `pecot issue create` first.'])
+    const matches = whenStepSync('各例を検出用の正規表現に通す', () => examples.map(example => launcherForm.test(example)))
+    thenStepSync('どちらの例も一致する', () => {
+      expect(matches).toEqual([true, true])
     })
   })
 })

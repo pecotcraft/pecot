@@ -1,0 +1,13 @@
+{
+  "id": "actionlint",
+  "version": "1.0.0",
+  "name": "actionlint",
+  "description": "actionlint のリリースの tarball を github.com のダウンロードの URL から取得し、checksums.txt で検証してから配置する。",
+  "options": {
+    "version": {
+      "type": "string",
+      "default": "",
+      "description": "配置する actionlint の版（v を付けない）。"
+    }
+  }
+}

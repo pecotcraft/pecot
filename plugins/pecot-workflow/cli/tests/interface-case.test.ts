@@ -14,7 +14,7 @@ import { loadActiveConfig } from '@pecot/workflow-core/infra/config-store.js'
 import { useIsolatedEnvironment } from '../../../../libs/workflow-core/tests/_helpers/environment.js'
 import { enterGitRepository, runInProcess, setUpProject, settleWithFakeDelays, useFakeDelays } from './_helpers/interface-case.js'
 import { explains } from './_helpers/explains.js'
-import { step, stepSync } from './_helpers/step.js'
+import { givenStepSync, thenStepSync, whenStep, whenStepSync } from './_helpers/step.js'
 
 useIsolatedEnvironment()
 
@@ -40,16 +40,17 @@ const SAMPLE = defineTool({
 describe('interface-case の準備', () => {
   it('設定・git・偽のタイマーを組み合わせて、ツールをプロセス内で動かせる', async () => {
     await explains('`interface-case.ts`（インタフェースのテストの準備）のテストです。設定・git・偽のタイマーを組み合わせて見本のツールを実行した場合に、設定の owner と git のブランチを含む出力で終了することを確認します。')
-    const project = setUpProject({ files: { '.pecot/state/.pecot-base': '1' } })
-    const repository = stepSync('git のリポジトリに移る', () => enterGitRepository())
-    stepSync('タイマーを偽にする', () => {
+    const project = givenStepSync('プロジェクトの設定と状態のファイルがある', () => setUpProject({ files: { '.pecot/state/.pecot-base': '1' } }))
+    const repository = givenStepSync('git のリポジトリに移り、タイマーが偽になっている', () => {
+      const entered = enterGitRepository()
       useFakeDelays()
+      return entered
     })
-    const result = await step('見本のツールをプロセス内で動かす', async () => await settleWithFakeDelays(runInProcess('sample', {}, [SAMPLE])))
-    stepSync('終了コードと出力を比べる', () => {
+    const result = await whenStep('見本のツールをプロセス内で動かす', async () => await settleWithFakeDelays(runInProcess('sample', {}, [SAMPLE])))
+    thenStepSync('終了コードが 0 で、設定の owner と git のブランチを含む出力になっている', () => {
       expect(result).toEqual({ code: 0, stdout: 'acme main waited\n', stderr: '' })
     })
-    stepSync('作業ディレクトリと設定のファイルを比べる', () => {
+    thenStepSync('作業ディレクトリが git のリポジトリで、設定のファイルが存在する', () => {
       expect(process.cwd()).toBe(repository)
       expect(existsSync(path.join(project.root, '.pecot/state/.pecot-base'))).toBe(true)
     })
@@ -57,25 +58,38 @@ describe('interface-case の準備', () => {
 
   it('ホスト名と owner から設定のファイル名を作り、CLAUDE_PROJECT_DIR をプロジェクトルートに向ける', async () => {
     await explains('`interface-case.ts` で、ホスト名と owner を指定してプロジェクトの設定を作った場合のテストです。設定のファイル名がホスト名と owner から作られ、`CLAUDE_PROJECT_DIR` がプロジェクトルートを指すことを確認します。')
-    const project = setUpProject({ host: 'github.com', owner: 'o', repositories: [] })
-    stepSync('設定のファイル名と CLAUDE_PROJECT_DIR を比べる', () => {
+    const project = givenStepSync('ホスト名 github.com と owner o を指定してプロジェクトの設定がある', () => setUpProject({ host: 'github.com', owner: 'o', repositories: [] }))
+    const projectDirectory = whenStepSync('環境変数 CLAUDE_PROJECT_DIR を読む', () => process.env['CLAUDE_PROJECT_DIR'])
+    thenStepSync('設定のファイル名がホスト名と owner から作られ、CLAUDE_PROJECT_DIR がプロジェクトルートになっている', () => {
       expect(project.configFile).toBe('github.com_o_board_o.json')
-      expect(process.env['CLAUDE_PROJECT_DIR']).toBe(project.root)
+      expect(projectDirectory).toBe(project.root)
     })
   })
 
   it('前のテストで移った作業ディレクトリと偽のタイマーは、次のテストに持ち越さない', async () => {
     await explains('`interface-case.ts` のテストです。前のテストで作業ディレクトリを移し、偽のタイマーを有効にした場合は、次のテストの開始時に、どちらも元の状態へ戻っていることを確認します。')
-    stepSync('作業ディレクトリと偽のタイマーの状態を比べる', () => {
-      expect(process.cwd()).toBe(STARTING_DIRECTORY)
-      expect(vi.isFakeTimers()).toBe(false)
+    const expectedDirectory = givenStepSync('前のテストが作業ディレクトリを移し、偽のタイマーを有効にした後で、元の作業ディレクトリが分かっている', () => STARTING_DIRECTORY)
+    const state = whenStepSync('作業ディレクトリと偽のタイマーの状態を読む', () => ({ cwd: process.cwd(), fakeTimers: vi.isFakeTimers() }))
+    thenStepSync('作業ディレクトリが元の場所で、偽のタイマーが無効になっている', () => {
+      expect(state.cwd).toBe(expectedDirectory)
+      expect(state.fakeTimers).toBe(false)
     })
   })
 
   it('入力の検証に失敗すると、ZodError をそのまま投げる', async () => {
     await explains('`interface-case.ts` のテストです。共通の `repo` に文字列でない値を渡した場合に、本体を呼ばずに `ZodError` を投げることを確認します。')
-    await step('文字列でない repo を渡して動かし、拒否を比べる', async () => {
-      await expect(runInProcess('sample', { repo: 1 }, [SAMPLE])).rejects.toBeInstanceOf(z.ZodError)
+    const input = givenStepSync('文字列でない repo の入力がある', () => ({ repo: 1 }))
+    const error = await whenStep('ツールをプロセス内で動かす', async () => {
+      try {
+        await runInProcess('sample', input, [SAMPLE])
+      }
+      catch (error_: unknown) {
+        return error_
+      }
+      return
+    })
+    thenStepSync('ZodError が投げられる', () => {
+      expect(error).toBeInstanceOf(z.ZodError)
     })
   })
 })
