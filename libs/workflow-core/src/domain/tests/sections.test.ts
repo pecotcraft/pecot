@@ -7,20 +7,17 @@ import {
   CLOSED_HEADINGS_BY_TEMPLATE,
   EMOJI_ERROR,
   extractSectionsFromTemplate,
-  FOLD_SUMMARY_BY_TEMPLATE,
   hasSummaryImage,
   HORIZONTAL_RULE_ERROR,
   maskCodeAndComments,
-  PLAN_FOLD_SUMMARY,
   SOFT_BREAK_ERROR,
   SUMMARY_MAX_CHARS,
   SUMMARY_MULTI_SENTENCE_ERROR,
   SUMMARY_NOT_JAPANESE_ERROR,
   validateBodyStyle,
   validateClosedHeadings,
-  validateFoldBalance,
-  validateFoldSummaries,
   validateHeadingSummaries,
+  validateNoFold,
   validateSections,
 } from '../sections.js'
 import type { SectionHeading } from '../sections.js'
@@ -1084,149 +1081,49 @@ describe('validateBodyStyle: 記法違反が複数あるとき全種を 1 件ず
   })
 })
 
-describe('validateFoldBalance（折りたたみ <details> の開閉の対応 #1330）', () => {
-  const unclosed = ['<details> is not closed']
-  const noOpening = ['<details> has no matching opening tag']
+describe('validateNoFold（計画のコメントの折りたたみ #1140）', () => {
+  const notAllowed = ['<details> is not allowed in the plan comment']
 
-  it('テンプレートごとの閉じる見出しの表は、plan だけを持ち、Notes を含む', async () => {
-    await explains('テンプレートごとの閉じる見出しを持つ定数 `CLOSED_HEADINGS_BY_TEMPLATE` のテストです。対象が `plan` のテンプレートだけで、その見出しに `Notes` が含まれることを確認します。')
+  it('テンプレートごとの閉じる見出しの表は、plan だけを持ち、Approach と Questions への案内を返す', async () => {
+    await explains('テンプレートごとの閉じる見出しを持つ定数 `CLOSED_HEADINGS_BY_TEMPLATE` のテストです。対象が `plan` のテンプレートだけで、案内の文が `## Approach` と `## Questions` を示すことを確認します。')
     const table = givenStepSync('テンプレートごとの閉じる見出しの表がある', () => CLOSED_HEADINGS_BY_TEMPLATE)
     const templates = whenStepSync('表のテンプレート名を取り出す', () => new Set(table.keys()))
-    const planHeadings = whenStepSync('plan の見出しを取り出す', () => table.get('plan'))
-    thenStepSync('テンプレート名が plan だけで、plan の見出しに Notes を含む', () => {
+    const guidance = whenStepSync('plan の案内の文を取り出す', () => table.get('plan'))
+    thenStepSync('テンプレート名が plan だけで、案内の文が ## Approach と ## Questions を示す', () => {
       expect(templates).toEqual(new Set(['plan']))
-      expect(planHeadings).toContain('Notes')
+      expect(guidance).toContain('## Approach')
+      expect(guidance).toContain('## Questions')
     })
   })
 
-  it('対応した開閉は通る', async () => {
-    await explains('折りたたみ（`details`）の開閉の対応を検証する `validateFoldBalance` のテストです。開きと閉じが対応している本文について、空の配列を返すことを確認します。')
-    const input = givenStepSync('検証する本文がある', () => '短い\n\n<details>\n<summary>要約</summary>\n\n本文\n\n</details>\n')
-    const result = whenStepSync('折りたたみの開閉の対応を検証する', () => validateFoldBalance(input))
-    thenStepSync('空の配列を返す', () => {
-      expect(result).toEqual([])
-    })
-  })
-
-  it('折りたたみの外の文字数は、数えない', async () => {
-    await explains('折りたたみの外の本文のテストです。折りたたみがない長い本文でも、文字数を理由にしたエラーは返さず、空の配列を返すことを確認します。')
-    const input = givenStepSync('検証する本文がある', () => 'あ'.repeat(20_000))
-    const result = whenStepSync('折りたたみの開閉の対応を検証する', () => validateFoldBalance(input))
-    thenStepSync('空の配列を返す', () => {
-      expect(result).toEqual([])
-    })
-  })
-
-  it('閉じられていない details があるとき、閉じられていない旨のエラーを返す', async () => {
-    await explains('閉じられていない `details` のテストです。閉じタグがない場合に、`<details> is not closed` のエラーを返すことを確認します。')
-    const input = givenStepSync('検証する本文がある', () => `<details>\n${'x'.repeat(500)}`)
-    const result = whenStepSync('折りたたみの開閉の対応を検証する', () => validateFoldBalance(input))
-    thenStepSync('<details> is not closed のエラーを返す', () => {
-      expect(result).toEqual(unclosed)
-    })
-  })
-
-  it('閉じタグだけがあると、対応する開きタグが存在しない旨のエラーを返す', async () => {
-    await explains('開きタグがない場合の、`validateFoldBalance` のテストです。閉じタグだけがある本文について、対応する開きタグがない旨のエラーを返すことを確認します。')
-    const input = givenStepSync('検証する本文がある', () => '本文\n</details>\n')
-    const result = whenStepSync('折りたたみの開閉の対応を検証する', () => validateFoldBalance(input))
-    thenStepSync('<details> has no matching opening tag のエラーを返す', () => {
-      expect(result).toEqual(noOpening)
-    })
-  })
-
-  it('文字と同じ行に閉じタグだけがあるとき、対応する開きタグが無い旨のエラーを返す', async () => {
-    await explains('文字と同じ行にある閉じタグのテストです。`a</details>` のように、行の途中にある閉じタグも、対応する開きタグがない旨のエラーを返すことを確認します。')
-    const input = givenStepSync('検証する本文がある', () => 'a</details>')
-    const result = whenStepSync('折りたたみの開閉の対応を検証する', () => validateFoldBalance(input))
-    thenStepSync('<details> has no matching opening tag のエラーを返す', () => {
-      expect(result).toEqual(noOpening)
-    })
-  })
-
-  it('閉じタグが開きタグより前にあるとき、対応する開きタグが無い旨のエラーを返す', async () => {
-    await explains('閉じタグが開きタグより前にある場合のテストです。順序が逆の `</details>` と `<details>` について、対応する開きタグがない旨のエラーを返すことを確認します。')
-    const input = givenStepSync('検証する本文がある', () => '</details>\n<details>\n')
-    const result = whenStepSync('折りたたみの開閉の対応を検証する', () => validateFoldBalance(input))
-    thenStepSync('<details> has no matching opening tag のエラーを返す', () => {
-      expect(result).toEqual(noOpening)
-    })
-  })
-
-  it('本文が空のとき、空配列を返す', async () => {
-    await explains('本文が空の場合の、`validateFoldBalance` のテストです。空の本文を渡したとき、空の配列を返すことを確認します。')
-    const input = givenStepSync('検証する本文がある', () => '')
-    const result = whenStepSync('折りたたみの開閉の対応を検証する', () => validateFoldBalance(input))
-    thenStepSync('空の配列を返す', () => {
-      expect(result).toEqual([])
-    })
-  })
-
-  it('details が入れ子で、すべて閉じられているとき、空配列を返す', async () => {
-    await explains('入れ子の `details` のテストです。入れ子がすべて閉じられている場合に、空の配列を返すことを確認します。')
-    const input = givenStepSync('検証する本文がある', () => '<details>\n<details>\n内\n</details>\n</details>\n')
-    const result = whenStepSync('折りたたみの開閉の対応を検証する', () => validateFoldBalance(input))
-    thenStepSync('空の配列を返す', () => {
-      expect(result).toEqual([])
-    })
-  })
-
-  it('入れ子の外側の details が閉じられていないと、閉じられていない旨のエラーを返す', async () => {
-    await explains('入れ子の外側が閉じられていない場合のテストです。内側だけが閉じられた本文について、閉じられていない旨のエラーを返すことを確認します。')
-    const input = givenStepSync('検証する本文がある', () => '<details>\n<details>\n内\n</details>\n')
-    const result = whenStepSync('折りたたみの開閉の対応を検証する', () => validateFoldBalance(input))
-    thenStepSync('<details> is not closed のエラーを返す', () => {
-      expect(result).toEqual(unclosed)
-    })
-  })
-
-  it('リスト項目の中の details が閉じられているとき、空配列を返す', async () => {
-    await explains('リストの項目の中にある `details` のテストです。項目の中で開閉が対応している場合に、空の配列を返すことを確認します。')
-    const input = givenStepSync('検証する本文がある', () => '- <details>\n  本文\n  </details>\n')
-    const result = whenStepSync('折りたたみの開閉の対応を検証する', () => validateFoldBalance(input))
-    thenStepSync('空の配列を返す', () => {
-      expect(result).toEqual([])
-    })
-  })
-
-  it('属性付きや大文字の details でも、閉じられていれば空配列を返す', async () => {
-    await explains('属性が付いた `details` と、大文字の `DETAILS` のテストです。どちらも閉じられていれば、空の配列を返すことを確認します。')
-    const input = givenStepSync('検証する本文がある', () => '<details open>\nx\n</details>')
-    const input2 = givenStepSync('検証する本文がある', () => '<DETAILS>\nx\n</DETAILS>')
-    const result = whenStepSync('折りたたみの開閉の対応を検証する', () => validateFoldBalance(input))
-    const result2 = whenStepSync('折りたたみの開閉の対応を検証する', () => validateFoldBalance(input2))
-    thenStepSync('属性付きの details と大文字の DETAILS のどちらも、空の配列を返す', () => {
-      expect(result).toEqual([])
-      expect(result2).toEqual([])
-    })
-  })
-
-  it.each([
-    ['fenced_code', '```html\n<details>\n```\n'],
-    ['inline_code', '`<details>`'],
-    ['html_comment', `${COMMENT_OPEN} <details> -->\n`],
-  ])('マスクされた領域の中の details は折りたたみではない: %s', async (_name, body) => {
-    await explains('コード領域の中の `details` のテストです。コードフェンス・インラインコード・HTML コメントの中にある `<details>` は、折りたたみとして数えず、空の配列を返すことを確認します。')
+  it.for([
+    { name: '閉じた details', body: '短い\n\n<details>\n<summary>要約</summary>\n\n本文\n\n</details>\n' },
+    { name: '閉じていない details', body: '<details>\n本文' },
+    { name: '閉じタグだけの details', body: '本文\n</details>\n' },
+    { name: 'リストの項目の中の details', body: '- <details>\n  本文\n  </details>\n' },
+    { name: '属性付きの details', body: '<details open>\nx\n</details>' },
+    { name: '大文字の DETAILS', body: '<DETAILS>\nx\n</DETAILS>' },
+  ])('$name を含む本文は、折りたたみを使えない旨のエラーを 1 件返す', async ({ name, body }) => {
+    await explains(`${name}を含む本文のテストです。折りたたみの開閉の対応にかかわらず、\`<details>\` を使えない旨のエラーを 1 件だけ返すことを確認します。`)
     const input = givenStepSync('検証する本文がある', () => body)
-    const result = whenStepSync('折りたたみの開閉の対応を検証する', () => validateFoldBalance(input))
-    thenStepSync('空の配列を返す', () => {
-      expect(result).toEqual([])
+    const result = whenStepSync('折りたたみの有無を検証する', () => validateNoFold(input, 'plan'))
+    thenStepSync('折りたたみを使えない旨のエラーを 1 件返す', () => {
+      expect(result).toEqual(notAllowed)
     })
   })
 
-  it('他のタグ（summary など）は、折りたたみの開閉として数えない', async () => {
-    await explains('他のタグの扱いのテストです。`<summary>` だけがある本文は、`details` の開閉の対象ではないため、空の配列を返すことを確認します。')
-    const input = givenStepSync('検証する本文がある', () => '<summary>x</summary>')
-    const result = whenStepSync('折りたたみの開閉の対応を検証する', () => validateFoldBalance(input))
-    thenStepSync('空の配列を返す', () => {
-      expect(result).toEqual([])
-    })
-  })
-
-  it('閉じていないコードフェンスは、validateBodyStyle に任せる', async () => {
-    await explains('閉じていないコードフェンスの扱いのテストです。フェンスの後ろの `<details>` は検証せず、空の配列を返し、フェンスのエラーは `validateBodyStyle` に任せることを確認します。')
-    const input = givenStepSync('検証する本文がある', () => '```\n<details>\n')
-    const result = whenStepSync('折りたたみの開閉の対応を検証する', () => validateFoldBalance(input))
+  it.for([
+    { name: '本文が空', body: '' },
+    { name: '折りたたみの無い長い本文', body: 'あ'.repeat(20_000) },
+    { name: 'コードフェンスの中の details', body: '```html\n<details>\n```\n' },
+    { name: 'インラインコードの中の details', body: '`<details>`' },
+    { name: 'HTML コメントの中の details', body: `${COMMENT_OPEN} <details> -->\n` },
+    { name: 'summary のタグだけ', body: '<summary>x</summary>' },
+    { name: '閉じていないコードフェンスの後ろの details', body: '```\n<details>\n' },
+  ])('$name のとき、空配列を返す', async ({ name, body }) => {
+    await explains(`${name}の本文のテストです。折りたたみとして数える \`<details>\` が無いので、空の配列を返すことを確認します。`)
+    const input = givenStepSync('検証する本文がある', () => body)
+    const result = whenStepSync('折りたたみの有無を検証する', () => validateNoFold(input, 'plan'))
     thenStepSync('空の配列を返す', () => {
       expect(result).toEqual([])
     })
@@ -1321,99 +1218,6 @@ describe('validateClosedHeadings（テンプレに無い ## / ### 見出し #133
     await explains('閉じていないコードフェンスの扱いのテストです。フェンス以降の見出しは検証せず、空の配列を返し、フェンスのエラーは `validateBodyStyle` に任せることを確認します。')
     const input = givenStepSync('検証する本文がある', () => '```\n### Steps\n')
     const result = whenStepSync('テンプレートにない見出しを検証する', () => validateClosedHeadings(input, sections))
-    thenStepSync('空の配列を返す', () => {
-      expect(result).toEqual([])
-    })
-  })
-})
-
-function fold(summary: string): string {
-  return `<details>\n${summary}\n\n本文\n\n</details>\n`
-}
-
-function failure(summary: string): string {
-  return `${summary} must be ${PLAN_FOLD_SUMMARY}`
-}
-
-describe('validateFoldSummaries（折りたたみの開閉部分 <summary> の形 #1299）', () => {
-  it('折りたたみの summary の表は、plan だけに、右寄せの「詳細はこちら」を割り当てる', async () => {
-    await explains('折りたたみの要約の定数 `FOLD_SUMMARY_BY_TEMPLATE` のテストです。`plan` のテンプレートだけに、右寄せの「詳細はこちら」の `summary` が割り当てられていることを確認します。')
-    const table = givenStepSync('テンプレートごとの summary の表がある', () => FOLD_SUMMARY_BY_TEMPLATE)
-    const planSummary = givenStepSync('plan の summary がある', () => PLAN_FOLD_SUMMARY)
-    const copied = whenStepSync('表の項目を写し取る', () => new Map(table))
-    thenStepSync('表の項目が plan だけで、plan の summary が右寄せの「詳細はこちら」になる', () => {
-      expect(copied).toEqual(new Map([['plan', PLAN_FOLD_SUMMARY]]))
-      expect(planSummary).toBe('<summary align="right">詳細はこちら</summary>')
-    })
-  })
-
-  it('期待する形の summary は、エラーにしない', async () => {
-    await explains('折りたたみの要約を検証する `validateFoldSummaries` のテストです。期待する形の `summary` を持つ折りたたみについて、リストの項目の中も含めて、空の配列を返すことを確認します。')
-    const input = givenStepSync('検証する本文がある', () => `${fold(PLAN_FOLD_SUMMARY)}\n- ${fold(PLAN_FOLD_SUMMARY)}`)
-    const result = whenStepSync('折りたたみの要約の形を検証する', () => validateFoldSummaries(input, PLAN_FOLD_SUMMARY))
-    thenStepSync('空の配列を返す', () => {
-      expect(result).toEqual([])
-    })
-  })
-
-  it('summary のない本文は、エラーにしない', async () => {
-    await explains('`summary` を持たない本文のテストです。折りたたみがない本文について、空の配列を返すことを確認します。')
-    const input = givenStepSync('検証する本文がある', () => '本文だけ\n')
-    const result = whenStepSync('折りたたみの要約の形を検証する', () => validateFoldSummaries(input, PLAN_FOLD_SUMMARY))
-    thenStepSync('空の配列を返す', () => {
-      expect(result).toEqual([])
-    })
-  })
-
-  it.each([
-    '<summary>詳細はこちら</summary>',
-    '<summary align="right">理由</summary>',
-    '<summary align="center">詳細はこちら</summary>',
-    '<summary align="right"><b>詳細はこちら</b></summary>',
-  ])('他の形は不可: %s', async (summary) => {
-    await explains('期待と異なる形の `summary` のテストです。`align` の値や文言が異なる場合や、タグを追加した場合に、その `summary` を含むエラーを返すことを確認します。')
-    const input = givenStepSync('検証する本文がある', () => fold(summary))
-    const result = whenStepSync('折りたたみの要約の形を検証する', () => validateFoldSummaries(input, PLAN_FOLD_SUMMARY))
-    thenStepSync('期待と異なる summary を含むエラーを返す', () => {
-      expect(result).toEqual([failure(summary)])
-    })
-  })
-
-  it('複数行に分けた summary は不可', async () => {
-    await explains('`summary` を複数行で書いたときのテストです。開きタグ・文言・閉じタグが別の行にある場合は、開きタグの行を含むエラーを返すことを確認します。')
-    const body = givenStepSync('本文がある', () => '<details>\n<summary align="right">\n詳細はこちら\n</summary>\n\n本文\n\n</details>\n')
-    const result = whenStepSync('折りたたみの要約の形を検証する', () => validateFoldSummaries(body, PLAN_FOLD_SUMMARY))
-    thenStepSync('開きタグの行を含むエラーを返す', () => {
-      expect(result).toEqual([failure('<summary align="right">')])
-    })
-  })
-
-  it('同じ違反は 1 件だけ報告する', async () => {
-    await explains('同じ違反が複数ある場合のテストです。同じ形の誤った `summary` が 2 回現れても、エラーは 1 件だけ返すことを確認します。')
-    const input = givenStepSync('検証する本文がある', () => fold('<summary>理由</summary>').repeat(2))
-    const result = whenStepSync('折りたたみの要約の形を検証する', () => validateFoldSummaries(input, PLAN_FOLD_SUMMARY))
-    thenStepSync('同じ違反のエラーを 1 件だけ返す', () => {
-      expect(result).toEqual([failure('<summary>理由</summary>')])
-    })
-  })
-
-  it.each([
-    '```html\n<summary>理由</summary>\n```\n',
-    '`<summary>理由</summary>` の形は使わない\n',
-    `${COMMENT_OPEN} <summary>理由</summary> -->\n`,
-  ])('コードとコメントの中は対象外: %j', async (body) => {
-    await explains('コードとコメントの中の `summary` のテストです。フェンス・インラインコード・HTML コメントの中にある `summary` は、検証の対象にせず、空の配列を返すことを確認します。')
-    const input = givenStepSync('検証する本文がある', () => body)
-    const result = whenStepSync('折りたたみの要約の形を検証する', () => validateFoldSummaries(input, PLAN_FOLD_SUMMARY))
-    thenStepSync('空の配列を返す', () => {
-      expect(result).toEqual([])
-    })
-  })
-
-  it('閉じていないコードフェンスは、validateBodyStyle に任せる', async () => {
-    await explains('閉じていないコードフェンスの扱いのテストです。フェンスの後ろの `summary` は検証せず、空の配列を返し、フェンスのエラーは `validateBodyStyle` に任せることを確認します。')
-    const input = givenStepSync('検証する本文がある', () => '```\n<summary>理由</summary>')
-    const result = whenStepSync('折りたたみの要約の形を検証する', () => validateFoldSummaries(input, PLAN_FOLD_SUMMARY))
     thenStepSync('空の配列を返す', () => {
       expect(result).toEqual([])
     })

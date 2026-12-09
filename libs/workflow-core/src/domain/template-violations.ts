@@ -1,11 +1,9 @@
 // 本文を同梱のテンプレートと比べ、外れた所を 1 つずつ返す。出し方は呼ぶ側が決める
 import {
   CLOSED_HEADINGS_BY_TEMPLATE,
-  FOLD_SUMMARY_BY_TEMPLATE,
   validateBodyStyle,
   validateClosedHeadings,
-  validateFoldBalance,
-  validateFoldSummaries,
+  validateNoFold,
   validateHeadingSummaries,
   validateSections,
 } from './sections.js'
@@ -42,15 +40,11 @@ export function templateViolations(body: string, template: Readonly<TemplateShap
   const { stem, required } = template
   const hasRequired = required.length > 0
   const isClosed = CLOSED_HEADINGS_BY_TEMPLATE.has(stem)
-  const foldSummary = FOLD_SUMMARY_BY_TEMPLATE.get(stem)
   return [
     ...tagged('missing-section', hasRequired ? validateSections(body, required) : []),
     ...tagged('heading-summary', hasRequired ? validateHeadingSummaries(body, required) : []),
     ...tagged('body-style', validateBodyStyle(body)),
-    ...tagged('fold', [
-      ...isClosed ? validateFoldBalance(body) : [],
-      ...foldSummary === undefined ? [] : validateFoldSummaries(body, foldSummary),
-    ]),
+    ...tagged('fold', isClosed ? validateNoFold(body, stem) : []),
     ...tagged('extra-heading', isClosed && hasRequired ? validateClosedHeadings(body, required) : []),
   ]
 }
