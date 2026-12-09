@@ -5,8 +5,8 @@
     "Epic の次のサブタスクを、残りの GAP の 2 つ目から 1 件作る": {
       "kind": "eval",
       "result": "passed",
-      "commit": "f46327313629f142dc7726a7c04c3d92ce6fe8ac",
-      "executed_at": "2026-12-09T09:36:47.690Z",
+      "commit": "d0808b51d98f929061f3d35a6ff362e660c96575",
+      "executed_at": "2026-12-09T10:56:27.138Z",
       "read_files": {
         "known": true,
         "files": [
@@ -344,7 +344,7 @@
           },
           {
             "path": "libs/scenario-runs/src/infra/plugin-eval.ts",
-            "blob": "789b40174878b68add17f68704a481c347ba3d37"
+            "blob": "7410b4e35b2342c766a405b9f99b89d7852f82b7"
           },
           {
             "path": "libs/workflow-core/.gitignore",
@@ -824,7 +824,7 @@
           },
           {
             "path": "plugins/pecot-workflow/agents/w-plan-reviewer.md",
-            "blob": "cf0badf8a8522902a39e56081a7c8cf446e8fd5d"
+            "blob": "73e80e039adf72ef3a8508bcb7968f1480537c8e"
           },
           {
             "path": "plugins/pecot-workflow/cli/eslint.config.js",
@@ -1100,7 +1100,7 @@
           },
           {
             "path": "plugins/pecot-workflow/cli/templates/pr/create.md",
-            "blob": "744867d17a8eea09a3d555d4b8071fb8dbdb2d9f"
+            "blob": "0712e8730c035be21ff317b6f927529f149d3b6d"
           },
           {
             "path": "plugins/pecot-workflow/cli/templates/workflow/pecot-board-sync.yml",
@@ -1367,10 +1367,6 @@
             "blob": "e6d26c18cc2d0a899b9efbaf004e0968681f9e1e"
           },
           {
-            "path": "plugins/pecot-workflow/skills/w-help/references/github-write.md",
-            "blob": "1cf6b56837c8858966a09afa5c88d317a9e106f4"
-          },
-          {
             "path": "plugins/pecot-workflow/skills/w-issueize/SKILL.md",
             "blob": "5b6874c27c7889d6836bca5913a33fc4ed478a8a"
           },
@@ -1380,7 +1376,7 @@
           },
           {
             "path": "plugins/pecot-workflow/skills/w-pr/SKILL.md",
-            "blob": "f92a9054947a08ed81044bfb8554dc3a555cc982"
+            "blob": "2d31c2f7da32a82d7e91409c479f88ae2ec05f6c"
           },
           {
             "path": "plugins/pecot-workflow/skills/w-quick/SKILL.md",
@@ -1401,7 +1397,7 @@
         "pass_rate": 1,
         "threshold": 0.66,
         "without_plugin_pass_rate": 0.6666666666666666,
-        "previous_pass_rate": null
+        "previous_pass_rate": 1
       }
     }
   }
