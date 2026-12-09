@@ -28,14 +28,14 @@ w-pr の Step 5 の修正と、w-active の計画の承認の後の実装の引�
 
 ## w-implementer への引き渡し
 
-main が、計画の Approach の方針を、独立して実装できる作業単位に分ける。条件に該当する単位は 1 単位を 1 回の `Agent` で起動し、該当しない単位は main が実装する。
+main が、計画の Rules を、独立して実装できる作業単位に分ける。条件に該当する単位は 1 単位を 1 回の `Agent` で起動し、該当しない単位は main が実装する。
 
 ```text
 Agent ツール:
   name: w-implementer-1
   subagent_type: w-implementer
   model: 「エージェントのモデル」の基準で単位ごとに選んだモデル
-  prompt: 単位の対象のファイル、計画の Approach と Rules の該当箇所、expected_output
+  prompt: 単位の対象のファイル、計画の Rules と Questions の該当箇所、expected_output
 ```
 
 - モデルの基準は「エージェントのモデル」にある

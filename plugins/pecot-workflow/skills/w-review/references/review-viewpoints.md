@@ -55,9 +55,9 @@ w-review が Step 1 で、PR が閉じる Issue の計画のコメントを読�
 
 次の 2 つを確認する。
 
-1. diff の形が計画の Approach の方針と違う点
-   - Approach が足さない・変えないとしたものを、diff が足した・変えた点を挙げる
-   - Approach の方針に無いファイルを diff が変えたときは、そのファイルが方針のどれに当たるかを確かめる。当たらなければ挙げる
+1. diff が計画の Rules と Questions の答えと違う点
+   - Questions の答えが足さない・変えないとしたものを、diff が足した・変えた点を挙げる
+   - Rules の Example に無い振る舞いを diff が足したときは、その振る舞いがどの Rule に当たるかを確かめる。当たらなければ挙げる
    - lockfile など、ほかのファイルの変更から生成したファイルは挙げない
 2. PR の本文の主張（Summary・Changes）と、diff の外に残った記述（spec・README・参照）の食い違い
    - 主張の語でリポを Grep して、diff の外の記述を探す

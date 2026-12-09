@@ -6,7 +6,7 @@ import { parseIssueReference, ReferenceParseError } from '../domain/reference-pa
 import { resolveShortReferenceBase, withUnreadableReason } from '../domain/repository-resolver.js'
 import { extractSectionsFromTemplate } from '../domain/sections.js'
 import type { SectionHeading } from '../domain/sections.js'
-import { closedHeadingGuidance, EM_DASH_HINT, templateViolations } from '../domain/template-violations.js'
+import { EM_DASH_HINT, templateViolations } from '../domain/template-violations.js'
 import type { TemplateViolationCode } from '../domain/template-violations.js'
 import { gitRunnerFor } from '../infra/git.js'
 import type { HintedText } from './command-hint.js'
@@ -104,17 +104,16 @@ export function hasReportedTemplateTextViolations(output: Output, body: string, 
 本文を文字列のテンプレートと比べ、違反を hasReportedTemplateTextViolations の error と同じ文にして返す。合えば undefined
 */
 export function templateTextViolationReport(body: string, templateName: string, templateText: string, options: { readonly emDashHint?: boolean } = {}): string | undefined {
-  return sectionViolationReport(body, { label: templateName, stem: templateName, required: extractSectionsFromTemplate(templateText) }, options)
+  return sectionViolationReport(body, { label: templateName, required: extractSectionsFromTemplate(templateText) }, options)
 }
 
 interface TemplateSections {
   readonly label: string
-  readonly stem: string
   readonly required: readonly SectionHeading[]
 }
 
 function sectionViolationReport(body: string, template: Readonly<TemplateSections>, options: { readonly emDashHint?: boolean }): string | undefined {
-  const { label, stem } = template
+  const { label } = template
   const violations = templateViolations(body, template)
   if (violations.length === 0) return undefined
 
@@ -128,12 +127,9 @@ function sectionViolationReport(body: string, template: Readonly<TemplateSection
   const groups: readonly (readonly [TemplateViolationCode, string])[] = [
     ['heading-summary', 'heading summary rule violations'],
     ['body-style', 'unusable notation'],
-    ['fold', 'collapse rule violations'],
   ]
   for (const [code, heading] of groups) {
     if (details(code).length > 0) lines.push(`${heading}: ${details(code).join(', ')}`)
   }
-  const extraHeadings = details('extra-heading')
-  if (extraHeadings.length > 0) lines.push(`headings not in the template: ${extraHeadings.join(', ')} (${String(closedHeadingGuidance(stem))})`)
   return lines.join('\n')
 }

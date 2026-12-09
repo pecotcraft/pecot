@@ -18,34 +18,34 @@ w-active の Step 7・8 と w-quick の Step 4・5 で、計画のドラフト�
 
 調査で読んだ Issue の Tasks・Acceptance とコードから、シナリオの案を作り、返信に書く。
 
-- 形は Gherkin の記法にする。Feature の下に Rule を、Rule の下にその Rule を説明する Example を並べ、Example ごとに Given・When・Then を書く
+- 形は計画の Rules と同じにする。Rule ごとに見出しを立て、その下に、その Rule を説明する Example を、Example ごとに Gherkin のコードブロックで書く
 - 正常の例を 1 つ以上と、境界か失敗の例を 1 つ以上含める
 - Then は、利用者が観測する出力・状態で書く
-- CUJ の Example は、誰が・流す先の Given を Rule の `Background` に、起点と入力を When に、観測結果を Then に書く
+- CUJ の Example は、誰が・流す先を Given に、起点と入力を When に、観測結果を Then に書く
+
+````markdown
+### --format csv を指定すると、一覧を CSV で書き出す
 
 ```gherkin
-Feature: mytool export
-
-  Rule: --format csv を指定すると、一覧を CSV で書き出す
-
-    Background:
-      Given 利用者が devcontainer の端末で mytool を使っている
-      And 流す先は手元である
-
-    @e2e
-    Example: カンマと改行を含む値を、1 つのセルに書き出す
-      Given カンマと改行を含む値を持つ行がある
-      When 利用者が mytool export --format csv を打つ
-      Then カンマと改行を含む値が 1 つのセルに戻る
-
-  Rule: 形式の名前は csv か json に限る
-
-    @unit
-    Example: xml を指定すると、書き出さずに止まる
-      Given 行が 1 つ以上ある
-      When export を形式 xml で呼び出す
-      Then 「csv か json を指定してください」で止まり、ファイルを書かない
+@e2e
+Example: カンマと改行を含む値を、1 つのセルに書き出す
+  Given 利用者が devcontainer の端末で mytool を使っている
+  And 流す先は手元である
+  And カンマと改行を含む値を持つ行がある
+  When 利用者が mytool export --format csv を打つ
+  Then カンマと改行を含む値が 1 つのセルに戻る
 ```
+
+### 形式の名前は csv か json に限る
+
+```gherkin
+@unit
+Example: xml を指定すると、書き出さずに止まる
+  Given 行が 1 つ以上ある
+  When export を形式 xml で呼び出す
+  Then 「csv か json を指定してください」で止まり、ファイルを書かない
+```
+````
 
 ### シナリオごとのテストの選び方
 
@@ -114,6 +114,6 @@ Issue の本文・依頼の文・調査で読んだコードを、次の観点�
 
 答えを 1 つ受けるたびに、計画のファイルに書く。
 
-- 答えを、対応する見出し（Rules・Approach・Verification）に反映する。答えで外れた案の記述は削除して置き換える
-- 質問と答えを、Spec Kit の clarify と同じ `- Q: <質問> → A: <答え>` の 1 行で Questions に書く。方針が当てにする事実は、Approach に書く
+- 答えが Rules を変えるなら、Rules に反映する。答えで外れた案の記述は削除して置き換える
+- Questions に、質問ごとに h3 を立て、その下に答えと理由を書く
 - 計画は、すべての質問に答えが出てから投稿する

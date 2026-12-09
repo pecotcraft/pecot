@@ -3,12 +3,7 @@ import { explains } from '../../../tests/_helpers/explains.js'
 import { givenStepSync, thenStepSync, whenStepSync } from '../../../tests/_helpers/step.js'
 
 import { sectionsOutputs } from '../../../tests/_helpers/python-output.js'
-import {
-  validateBodyStyle,
-  validateClosedHeadings,
-  validateHeadingSummaries,
-  validateSections,
-} from '../sections.js'
+import { validateBodyStyle, validateHeadingSummaries, validateSections } from '../sections.js'
 
 // 期待値は、Python の CLI の実出力（tests/python-output/sections.json。作り直さない記録）。
 // 改行（\r\n・\r・U+2028）・全角や非改行の空白・絵文字・コードポイントの数え方など、
@@ -42,15 +37,6 @@ describe('Python の出力との一致', () => {
       const summaries = whenStepSync('必須の見出しの組み合わせごとに、見出しの要約を検証する', () => required.map(headings => validateHeadingSummaries(body, headings)))
       thenStepSync('Python の結果と同じ検証結果を返す', () => {
         expect(summaries).toEqual(result.summaries)
-      })
-    })
-
-    it('閉じる見出しの検証が Python の結果と一致する', async () => {
-      await explains('閉じておく見出しを検証する `validateClosedHeadings` のテストです。記録した Python の実際の出力と同じ検証結果を、必須の見出しの組み合わせごとに返すことを、本文ごとに確認します。')
-      const body = givenStepSync('Python の出力を記録した本文と、必須の見出しの組み合わせがある', () => result.body)
-      const closed = whenStepSync('必須の見出しの組み合わせごとに、閉じる見出しを検証する', () => required.map(headings => validateClosedHeadings(body, headings)))
-      thenStepSync('Python の結果と同じ検証結果を返す', () => {
-        expect(closed).toEqual(result.closed)
       })
     })
   })

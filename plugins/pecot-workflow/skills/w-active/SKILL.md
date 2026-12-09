@@ -109,8 +109,6 @@ pecot-workflow の MCP サーバの resource `pecot-template://comment/plan` を
 
 できたファイルに、テンプレートの見出しと規則のとおりに計画を書く。
 
-w-issueize で作ったフェーズの Issue は、Artifacts に speckit の一式（`specs/NNN-*/`）を持つ。一式が active Issue のリポにあるときは、このフェーズの Tasks に並ぶタスクを、その一式の tasks.md で `[x]` にする変更を、Approach の変更するファイルに含める。tasks.md のチェックは並行で進められるタスクを探すときに読まれる。
-
 変更対象は active Issue のリポジトリ内のファイルにする。ほかのリポの変更は計画から外し、パッチに退避して当該リポへの起票を提案する。判定手順は [Issue/PR フロー基本ルール](../w-help/references/issue-flow-rules.md) の「6. 変更対象のリポジトリ限定（越境ガード）」にある。
 
 ### Step 9: 計画のレビュー
@@ -135,6 +133,7 @@ w-issueize で作ったフェーズの Issue は、Artifacts に speckit の一�
 1. カードの `Status` を `Needs Attention` にする。書き方は [GitHub に公式の MCP と github-ops で書く](../w-help/references/github-write.md) の「ステータスを変更する」にある。ボードに値が無ければ、書かずに進む
 2. 計画のコメントの URL を示し、決定のカードで承認を頼み、手番を終える。カードを出して待つと、スレッドが対応待ちになる
    - カードの問いは Issue の題から `[Task]` などの種別の接頭辞を外した文にする。ほかは [利用者に聞く](../w-help/references/ask-user.md) のとおりにする
+   - 承認の案の動きの欄に、push する Issue に紐づくブランチの名前を書く。承認が、そのブランチへの push の許可になる
 
 承認を待つ間は次の決まりに従う。
 
@@ -145,14 +144,16 @@ w-issueize で作ったフェーズの Issue は、Artifacts に speckit の一�
 
 ### Step 12: 実装
 
-承認を受けたら、カードの `Status` を `Todo` に戻す。承認が実装の開始の合図なので、同じターンのまま、計画の Verification の 3 段で実装する。
+承認を受けたら、カードの `Status` を `Todo` に戻す。承認が実装の開始の合図なので、同じターンのまま、次の 3 段で実装する。
 
-1. テストの commit と失敗の確認 — 計画の Rules の `.feature` と step 定義を書き、実装より前に commit する。Verification のコマンドでテストを実行し、失敗を確かめる。今の振る舞いを保つ Example は、この時点でパスすることを確かめる
-2. 実装 — 計画の Approach のとおりに実装する。main が実装するか、Approach の方針を作業単位に分けて w-implementer に任せるかは、[サブエージェントの使い方](../w-help/references/subagent-usage.md) の「実装と修正を委譲する条件」で決める
+1. テストの commit と失敗の確認 — 計画の Rules の Example を `.feature` に書き、step 定義を足して、実装より前に commit する。テストを実行し、失敗を確かめる。今の振る舞いを保つ Example は、この時点でパスすることを確かめる
+2. 実装 — 計画の Rules の Example がパスし、Questions の答えに沿うように実装する。main が実装するか、Rules を作業単位に分けて w-implementer に任せるかは、[サブエージェントの使い方](../w-help/references/subagent-usage.md) の「実装と修正を委譲する条件」で決める
 3. パスの確認 — 1 と同じコマンドでテストを実行し、パスを確かめる
 
 失敗とパスの出力は、`session_start` の結果の `workDirectory` に保存する。w-pr で、PR の Verified のシナリオの節に載せる。
 シナリオのテストは、main が [CUJ の流し方](../w-help/references/cuj-run.md) に従って実行する。
-発見を省いた Issue ではテストを足さず、実装の後に Verification のコマンドで、今のテストのパスを確かめる。
+発見を省いた Issue ではテストを足さず、実装の後に今のテストを実行し、パスを確かめる。
+
+w-issueize で作ったフェーズの Issue は、Artifacts に speckit の一式（`specs/NNN-*/`）を持つ。一式が active Issue のリポにあるときは、このフェーズの Tasks に並ぶタスクを、その一式の tasks.md で `[x]` にする変更も実装に含める。tasks.md のチェックは並行で進められるタスクを探すときに読まれる。
 
 w-implementer に任せるときの起こし方は [サブエージェントの使い方](../w-help/references/subagent-usage.md) の「w-implementer への引き渡し」に、モデルの基準は [エージェントのモデル](../w-help/references/agent-models.md) にある。

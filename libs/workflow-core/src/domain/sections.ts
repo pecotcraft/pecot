@@ -27,12 +27,6 @@ export interface SectionHeading {
 // 見出しの em-dash 一行サマリの上限文字数
 export const SUMMARY_MAX_CHARS = 50
 
-/**
-テンプレに無い `##` / `###` 見出しと折りたたみを拒否するテンプレ名と、見出しを拒否したときに添える案内文。
-掛ける検証は validateNoFold と validateClosedHeadings
-*/
-export const CLOSED_HEADINGS_BY_TEMPLATE: ReadonlyMap<string, string> = new Map([['plan', 'put decisions, rejected options and facts under ## Approach, and answered questions under ## Questions']])
-
 // 検証エラー文。テンプレの規約ブロックとの対応をテンプレートの単体テストが固定する
 export const CHECKBOX_ERROR = 'checkbox syntax (- [ ] / 1. [ ]) is not allowed'
 export const HORIZONTAL_RULE_ERROR = 'horizontal rules are not allowed'
@@ -449,44 +443,6 @@ export function validateBodyStyle(body: string): readonly string[] {
     }
   }
   return errors
-}
-
-// 閉じた見出しと折りたたみ
-
-/**
-テンプレに無い `##` / `###` 見出しが本文に無いかを判定する。
-`(level, 名前)` の組で比べる。名前は em-dash の前の部分で、サマリは見ない。
-コードフェンス・インラインコード・HTML コメントの中の見出しは対象外で、`<details>` の中の見出しは対象にする。
-h1 と h4 以下は縛らない。テンプレに無い見出しの表記を返す（例: `## Context`）。同じ見出しは 1 回だけ返す
-*/
-export function validateClosedHeadings(body: string, requiredSections: readonly SectionHeading[]): readonly string[] {
-  const allowed = new Set(requiredSections.map(({ level, name }) => `${String(level)}\0${pythonStrip(baseOf(name))}`))
-  const { lines, hasUnclosedFence } = maskedLines(body)
-  if (hasUnclosedFence) return []
-
-  const extra: string[] = []
-  for (const line of lines) {
-    const heading = parseTemplateHeading(line)
-    if (heading === undefined || heading.level > 3) continue
-    const name = pythonStrip(baseOf(heading.name))
-    if (allowed.has(`${String(heading.level)}\0${name}`)) continue
-    const label = `${'#'.repeat(heading.level)} ${name}`
-    if (!extra.includes(label)) extra.push(label)
-  }
-  return extra
-}
-
-/**
-折りたたみ（`<details>`）を 1 つも使わないかを判定する。
-コードフェンス・インラインコード・HTML コメントの中の `<details>` は数えない。
-未閉じのコードフェンスは空リストを返す（validateBodyStyle が別に出す）
-*/
-export function validateNoFold(body: string, stem: string): readonly string[] {
-  const { lines, hasUnclosedFence } = maskedLines(body)
-  if (hasUnclosedFence) return []
-
-  const hasFold = lines.some(maskedLine => tokensIn(maskedLine).some(match => (HTML_TAG_PATTERN.exec(match.text)?.[1] ?? '').toLowerCase() === 'details'))
-  return hasFold ? [`<details> is not allowed in the ${stem} comment`] : []
 }
 
 const SUMMARY_HEADING_PATTERN = /^ {0,3}##\s+Summary(?:\s|$)/u

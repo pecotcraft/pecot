@@ -56,7 +56,7 @@ pecot-workflow の MCP ツール `session_show` で、作業中の Issue と、�
 
 `pr_check` が外れた項目を返したら、指摘を修正して再度通す。
 親 PR が開いていないと返ったら、その文を利用者に報告して止まる。`base` の扱いは利用者が決める。
-`head` の `head-issue` が返ったら、その文を利用者に報告して止まる。push 先は計画の Verification に書いたブランチとする。
+`head` の `head-issue` が返ったら、その文を利用者に報告して止まる。push 先は Issue に紐づくブランチとする。
 
 PR を作成した後は結果を確認して利用者に伝える。
 
@@ -164,7 +164,7 @@ CI が成功したら、PR に付いたレビューの指摘に対応する。�
 
 #### シナリオのテストの再実行
 
-修正が、計画の Rules の Example のテストの対象に触れるなら、main が計画の Verification と同じコマンドでテストを再実行する。シナリオのテストは [CUJ の流し方](../w-help/references/cuj-run.md) に従って実行する。テストの再実行は main だけが実施する。結果が失敗なら修正に戻る。
+修正が、計画の Rules の Example のテストの対象に触れるなら、main が計画の Rules の Example のテストを再実行する。シナリオのテストは [CUJ の流し方](../w-help/references/cuj-run.md) に従って実行する。テストの再実行は main だけが実施する。結果が失敗なら修正に戻る。
 再実行した結果で、Verified のパスの記録を書き直す。コメントに分割したログは [PR に添付するログとスクリーンショット](references/pr-attachments.md) の「ログ」の手順で新しいコメントに載せ、Verified のリンクを差し替える。
 
 #### スレッドを一括 resolve

@@ -5,7 +5,7 @@ import { defineTool } from '@pecot/workflow-core/commands-shared/command-definit
 import type { ToolDefinition } from '@pecot/workflow-core/commands-shared/command-definition.js'
 import { createOutput } from '@pecot/workflow-core/commands-shared/output.js'
 import type { Output } from '@pecot/workflow-core/commands-shared/output.js'
-import { closedHeadingGuidance, EM_DASH_HINT, templateViolations } from '@pecot/workflow-core/domain/template-violations.js'
+import { EM_DASH_HINT, templateViolations } from '@pecot/workflow-core/domain/template-violations.js'
 import type { TemplateViolation, TemplateViolationCode } from '@pecot/workflow-core/domain/template-violations.js'
 import { readTemplateSections } from '@pecot/workflow-core/infra/template-sections.js'
 import { templateFile } from '../infra/template-store.js'
@@ -40,15 +40,11 @@ const VIOLATION_LABELS: Readonly<Record<TemplateViolationCode, string>> = {
   'missing-section': 'missing section',
   'heading-summary': 'heading summary rule',
   'body-style': 'unusable notation',
-  'fold': 'collapse rule',
-  'extra-heading': 'heading not in the template',
 }
 
-function violationMessage(violation: Readonly<TemplateViolation>, template: string, stem: string): string {
+function violationMessage(violation: Readonly<TemplateViolation>, template: string): string {
   const base = `${VIOLATION_LABELS[violation.code]} (${template}): ${violation.detail}`
-  if (violation.code === 'missing-section' && violation.detail.includes(' — <')) return `${base}; ${EM_DASH_HINT}`
-  if (violation.code === 'extra-heading') return `${base}; ${String(closedHeadingGuidance(stem))}`
-  return base
+  return violation.code === 'missing-section' && violation.detail.includes(' — <') ? `${base}; ${EM_DASH_HINT}` : base
 }
 
 function templateProblems(body: string, template: string): readonly CheckProblem[] {
@@ -59,7 +55,7 @@ function templateProblems(body: string, template: string): readonly CheckProblem
     return [{ field: 'template', code: 'unknown-template', message: `${template} is not a bundled comment template; use one of the candidates, or the path or URL of a replaced template`, candidates }]
   }
   const required = readTemplateSections(templateFile('comment', stem))
-  return templateViolations(body, { stem, required }).map(violation => ({ field: 'body', code: violation.code, message: violationMessage(violation, template, stem) }))
+  return templateViolations(body, { required }).map(violation => ({ field: 'body', code: violation.code, message: violationMessage(violation, template) }))
 }
 
 interface CommentTarget {

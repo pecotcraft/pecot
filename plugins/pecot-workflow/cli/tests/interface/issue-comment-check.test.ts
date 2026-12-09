@@ -71,18 +71,6 @@ describe('issue_comment_check', () => {
     })
   })
 
-  it('plan のテンプレートに無い見出しがあると、extra-heading の problem に置き場所の案内を添える', async (context) => {
-    await verifies(context, 'PW-ISSUE-COMMENT-CHECK-02')
-    await explains('`plan` のテンプレートに無い見出しを持つ本文のテストです。`extra-heading` の問題を返し、その文に `## Approach` と `## Questions` へ書く案内を含めることを確認します。')
-    const input = givenStepSync<Parameters<typeof check>[0]>('issue_comment_check に渡す入力がある', () => ({ template: 'pecot-template://comment/plan', body: '## Story\n\n### Extra\n\n余分です。\n' }))
-    const outcome = await whenStep('issue_comment_check を呼ぶ', () => check(input))
-    await thenStep('extra-heading の problem に置き場所の案内が添えられる', () => {
-      const extra = problemsOf(outcome).find(problem => problem['code'] === 'extra-heading')
-      expect(extra?.['message']).toContain('### Extra')
-      expect(extra?.['message']).toContain('put decisions, rejected options and facts under ## Approach, and answered questions under ## Questions')
-    })
-  })
-
   it('同梱に無いコメントのテンプレートを指定すると、同梱のテンプレートを候補に添えて problem にする', async (context) => {
     await verifies(context, 'PW-ISSUE-COMMENT-CHECK-02')
     await explains('`pecot-template://` で始まるが同梱に存在しないテンプレートを指定した場合のテストです。`template` の問題を返し、同梱の 5 つのテンプレートを候補に含めることを確認します。')

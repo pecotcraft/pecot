@@ -33763,11 +33763,6 @@ function gfm(options) {
 //   - コードブロックとインラインコードは、正規表現ではなく、GitHub と同じ形（CommonMark と GFM）の解析器で見つける
 // 見出しの em-dash 一行サマリの上限文字数
 const SUMMARY_MAX_CHARS = 50;
-/**
-テンプレに無い `##` / `###` 見出しと折りたたみを拒否するテンプレ名と、見出しを拒否したときに添える案内文。
-掛ける検証は validateNoFold と validateClosedHeadings
-*/
-const CLOSED_HEADINGS_BY_TEMPLATE = new Map([['plan', 'put decisions, rejected options and facts under ## Approach, and answered questions under ## Questions']]);
 // 検証エラー文。テンプレの規約ブロックとの対応をテンプレートの単体テストが固定する
 const CHECKBOX_ERROR = 'checkbox syntax (- [ ] / 1. [ ]) is not allowed';
 const HORIZONTAL_RULE_ERROR = 'horizontal rules are not allowed';
@@ -33993,11 +33988,6 @@ function maskWith(body, regions, fill, spanFill = fill) {
         .replaceAll(HTML_COMMENT_PATTERN, comment => comment.replaceAll(/[^\n]/gu, () => fill))
         .split('\n');
 }
-// コードブロック・インラインコード・HTML コメントの中身を空白に置き換えた行リストを返す
-function maskedLines(body) {
-    const regions = findCodeRegions(body);
-    return { lines: maskWith(body, regions, ' '), hasUnclosedFence: regions.hasUnclosedFence };
-}
 // 行の中の `<...>` トークンを、出てくる順に返す
 function tokensIn(line) {
     const tokens = Array.from(line.matchAll(TOKEN_PATTERN), match => ({ text: match[0], index: match.index }));
@@ -34133,44 +34123,6 @@ function validateBodyStyle(body) {
     }
     return errors;
 }
-// 閉じた見出しと折りたたみ
-/**
-テンプレに無い `##` / `###` 見出しが本文に無いかを判定する。
-`(level, 名前)` の組で比べる。名前は em-dash の前の部分で、サマリは見ない。
-コードフェンス・インラインコード・HTML コメントの中の見出しは対象外で、`<details>` の中の見出しは対象にする。
-h1 と h4 以下は縛らない。テンプレに無い見出しの表記を返す（例: `## Context`）。同じ見出しは 1 回だけ返す
-*/
-function validateClosedHeadings(body, requiredSections) {
-    const allowed = new Set(requiredSections.map(({ level, name }) => `${String(level)}\0${pythonStrip(baseOf(name))}`));
-    const { lines, hasUnclosedFence } = maskedLines(body);
-    if (hasUnclosedFence)
-        return [];
-    const extra = [];
-    for (const line of lines) {
-        const heading = parseTemplateHeading(line);
-        if (heading === undefined || heading.level > 3)
-            continue;
-        const name = pythonStrip(baseOf(heading.name));
-        if (allowed.has(`${String(heading.level)}\0${name}`))
-            continue;
-        const label = `${'#'.repeat(heading.level)} ${name}`;
-        if (!extra.includes(label))
-            extra.push(label);
-    }
-    return extra;
-}
-/**
-折りたたみ（`<details>`）を 1 つも使わないかを判定する。
-コードフェンス・インラインコード・HTML コメントの中の `<details>` は数えない。
-未閉じのコードフェンスは空リストを返す（validateBodyStyle が別に出す）
-*/
-function validateNoFold(body, stem) {
-    const { lines, hasUnclosedFence } = maskedLines(body);
-    if (hasUnclosedFence)
-        return [];
-    const hasFold = lines.some(maskedLine => tokensIn(maskedLine).some(match => (HTML_TAG_PATTERN.exec(match.text)?.[1] ?? '').toLowerCase() === 'details'));
-    return hasFold ? [`<details> is not allowed in the ${stem} comment`] : [];
-}
 
 // 本文を同梱のテンプレートと比べ、外れた所を 1 つずつ返す。出し方は呼ぶ側が決める
 const EM_DASH_HINT = 'the em dash must be U+2014; hyphen-minus (-) and EN DASH (U+2013) are not allowed';
@@ -34178,25 +34130,16 @@ function tagged(code, details) {
     return details.map(detail => ({ code, detail }));
 }
 /**
-本文がテンプレートから外れた所を、種類の順（不足の見出し・見出しの要約・書式・折りたたみ・テンプレートに無い見出し）に返す。合えば空
+本文がテンプレートから外れた所を、種類の順（不足の見出し・見出しの要約・書式）に返す。合えば空
 */
 function templateViolations(body, template) {
-    const { stem, required } = template;
+    const { required } = template;
     const hasRequired = required.length > 0;
-    const isClosed = CLOSED_HEADINGS_BY_TEMPLATE.has(stem);
     return [
         ...tagged('missing-section', hasRequired ? validateSections(body, required) : []),
         ...tagged('heading-summary', hasRequired ? validateHeadingSummaries(body, required) : []),
         ...tagged('body-style', validateBodyStyle(body)),
-        ...tagged('fold', isClosed ? validateNoFold(body, stem) : []),
-        ...tagged('extra-heading', isClosed && hasRequired ? validateClosedHeadings(body, required) : []),
     ];
-}
-/**
-テンプレートに無い見出しを拒むテンプレートの、拒んだときに添える案内。拒まないテンプレートは undefined
-*/
-function closedHeadingGuidance(stem) {
-    return CLOSED_HEADINGS_BY_TEMPLATE.get(stem);
 }
 
 // issue 系のコマンドが共有する関数と定数。I/O を持たない起票の決まりは domain/issue-rules.ts にある。
@@ -34221,10 +34164,10 @@ function hasReportedTemplateTextViolations(output, body, templateName, templateT
 本文を文字列のテンプレートと比べ、違反を hasReportedTemplateTextViolations の error と同じ文にして返す。合えば undefined
 */
 function templateTextViolationReport(body, templateName, templateText, options = {}) {
-    return sectionViolationReport(body, { label: templateName, stem: templateName, required: extractSectionsFromTemplate(templateText) }, options);
+    return sectionViolationReport(body, { label: templateName, required: extractSectionsFromTemplate(templateText) }, options);
 }
 function sectionViolationReport(body, template, options) {
-    const { label, stem } = template;
+    const { label } = template;
     const violations = templateViolations(body, template);
     if (violations.length === 0)
         return undefined;
@@ -34239,15 +34182,11 @@ function sectionViolationReport(body, template, options) {
     const groups = [
         ['heading-summary', 'heading summary rule violations'],
         ['body-style', 'unusable notation'],
-        ['fold', 'collapse rule violations'],
     ];
     for (const [code, heading] of groups) {
         if (details(code).length > 0)
             lines.push(`${heading}: ${details(code).join(', ')}`);
     }
-    const extraHeadings = details('extra-heading');
-    if (extraHeadings.length > 0)
-        lines.push(`headings not in the template: ${extraHeadings.join(', ')} (${String(closedHeadingGuidance(stem))})`);
     return lines.join('\n');
 }
 
