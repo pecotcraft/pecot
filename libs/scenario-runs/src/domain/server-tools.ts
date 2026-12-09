@@ -1,8 +1,3 @@
-/**
-作業ツリーの定義書を指す ref。git show の `<ref>:<path>` の ref と同じく、読む先を選びます
-*/
-export const WORKTREE = 'HEAD'
-
 const SEMVER = /^\d+\.\d+\.\d+$/v
 
 /**

@@ -1,10 +1,12 @@
 import { Given, Then, When } from '@cucumber/cucumber'
 
-import { missingServerTools, WORKTREE } from '../../../src/domain/server-tools.js'
+import { missingServerTools } from '../../../src/domain/server-tools.js'
 
 const PLUGIN = 'pecot-w'
 const SERVER = 'pecot-workflow'
 const TAG_PATTERN = 'pecot-workflow-v{version}'
+// 作業ツリーの定義書を、git show の ref と同じ名前で表のキーにする
+const WORKTREE = 'HEAD'
 
 /**
 1 つの Scenario の間に持つ、ref ごとの定義書・system/init の tools・確かめの結果
