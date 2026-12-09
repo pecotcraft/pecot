@@ -1,52 +1,20 @@
-/* eslint-disable security/detect-non-literal-fs-filename -- パスはリポの外の実行のディレクトリ */
 import { execFileSync } from 'node:child_process'
-import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs'
-import path from 'node:path'
+import { mkdirSync } from 'node:fs'
 
 import { Given, Then, When } from '@cucumber/cucumber'
 
-import { createdItems, permissionDenials } from '../../domain/stream.js'
-import { OFFICIAL_MCP_URL } from '../../infra/github-mcp.js'
-import { runClaude } from '../../infra/run-claude.js'
-import { readSandbox } from '../../infra/sandbox-snapshot.js'
+import { permissionDenials, toolCalls } from '../../domain/stream.js'
+import type { ToolCall } from '../../domain/stream.js'
 import { sandboxTarget } from '../../infra/sandbox-target.js'
-import { REPO_ROOT } from '../world.js'
-import type { ScenarioWorld, StubCall, TurnState } from '../world.js'
-
-const TSX = path.join(REPO_ROOT, 'node_modules', '.bin', 'tsx')
-const STUB = path.join(REPO_ROOT, 'libs', 'scenario-runs', 'src', 'stub', 'mcp-stub.ts')
-const FIXTURES = path.join(REPO_ROOT, 'libs', 'scenario-runs', 'src', 'stub', 'fixtures')
-// 代役のサーバの名前は本物と同じにし、ツール名（mcp__hearthbot__request_decision など）をそろえる
-const STUB_SERVERS: readonly string[] = ['hearthbot', 'claude-code-remote']
-
-function stubServer(world: ScenarioWorld, name: string): object {
-  return {
-    type: 'stdio',
-    command: TSX,
-    args: [STUB],
-    env: { PECOT_STUB_FIXTURE: path.join(FIXTURES, `${name}-tools.json`), PECOT_STUB_LOG: world.stubLog, PECOT_STUB_RESPONSES: world.stubResponses },
-  }
-}
-
-function parseStubCall(line: string): StubCall {
-  const parsed: unknown = JSON.parse(line)
-  if (typeof parsed !== 'object' || parsed === null || !('tool' in parsed) || !('server' in parsed)) {
-    throw new Error(`代役の記録の行の形が違います: ${line}`)
-  }
-  const argumentsValue = 'arguments' in parsed && typeof parsed.arguments === 'object' && parsed.arguments !== null ? parsed.arguments : {}
-  return { server: String(parsed.server), tool: String(parsed.tool), arguments: { ...argumentsValue } }
-}
-
-function readStubCalls(world: ScenarioWorld): StubCall[] {
-  return existsSync(world.stubLog) ? readFileSync(world.stubLog, 'utf8').split('\n').filter(line => line.trim() !== '').map(line => parseStubCall(line)) : []
-}
+import { runThread } from '../session-run.js'
+import type { ScenarioWorld, TurnState } from '../world.js'
 
 function useSandbox(world: ScenarioWorld): void {
   const target = sandboxTarget()
   world.sandbox = target
+  // eslint-disable-next-line security/detect-non-literal-fs-filename -- パスはリポの外の実行のディレクトリ
   mkdirSync(world.runDirectory, { recursive: true })
   execFileSync('git', ['clone', '--quiet', `https://github.com/${target.repo}.git`, world.childCwd], { stdio: 'pipe' })
-  world.mcpServers['github'] = { type: 'http', url: OFFICIAL_MCP_URL }
 }
 
 function turnState(world: ScenarioWorld, turn: number): TurnState {
@@ -58,11 +26,10 @@ function turnState(world: ScenarioWorld, turn: number): TurnState {
 }
 
 /**
-その依頼の間に増えた代役の呼び出し
+その依頼の後にセッションが出した決定のカード
 */
-function stubCallsIn(world: ScenarioWorld, turn: number): readonly StubCall[] {
-  const before = turn === 1 ? 0 : turnState(world, turn - 1).stubCalls.length
-  return turnState(world, turn).stubCalls.slice(before)
+function decisionCards(world: ScenarioWorld, turn: number): readonly ToolCall[] {
+  return toolCalls(turnState(world, turn).lines).filter(call => call.name.endsWith('__request_decision'))
 }
 
 function issueBranch(world: ScenarioWorld, turn: number): { name: string, sha: string, mainSha: string } {
@@ -84,55 +51,33 @@ Given('流す先に使い捨てのボードを使う', function (this: ScenarioW
   this.attach(`ボードの題に ${this.sandbox?.titlePrefix ?? ''} を入れる。片付けは sweep が題の接頭辞で行う`, { mediaType: 'text/plain', fileName: '使い捨てのボード' })
 })
 
+// 試験のスレッドは依頼を 1 つだけ受ける。答えの要る CUJ は「利用者が本番の作業で次の発言を順に送った」で観測する
 When('利用者が次の依頼と答えを順に送る', async function (this: ScenarioWorld, block: string) {
-  if (this.cli === 'copilot') {
-    throw new Error('Copilot CLI では、依頼と答えを順に送る step を使えません。「利用者が次の依頼を送る」を使ってください')
-  }
   const prompts = block.split(/^\s*---\s*$/m).map(text => this.fill(text.trim())).filter(text => text !== '')
-  const [first, ...followUps] = prompts
-  if (first === undefined) {
+  const [prompt, ...answers] = prompts
+  if (prompt === undefined) {
     throw new Error('送る依頼がありません')
   }
-  Object.assign(this.mcpServers, Object.fromEntries(STUB_SERVERS.map(name => [name, stubServer(this, name)])))
-  const servers = Object.keys(this.mcpServers)
-  mkdirSync(this.runDirectory, { recursive: true })
-  const mcpConfigFile = path.join(this.runDirectory, 'mcp-config.json')
-  writeFileSync(mcpConfigFile, JSON.stringify({ mcpServers: this.mcpServers }, undefined, 2))
-  this.streamFile = path.join(this.runDirectory, 'stream.jsonl')
-  const result = await runClaude({
-    pluginDirs: this.pluginDirs,
-    prompt: first,
-    followUps,
-    cwd: this.childCwd,
-    streamFile: this.streamFile,
-    mcpConfigFile,
-    permissionMode: 'auto',
-    extraAllowedTools: servers.map(name => `mcp__${name}`),
-    allowedServers: servers,
-    onTurnEnd: async (turn, lines) => {
-      const target = this.sandbox
-      const sandbox = target === undefined ? undefined : await readSandbox(await this.github(), target, createdItems(lines))
-      this.turns.push({ turn, lines, stubCalls: readStubCalls(this), sandbox })
-    },
-  })
-  this.lines = result.lines
-  this.attach(prompts.join('\n---\n'), { mediaType: 'text/plain', fileName: '子のセッションへの入力' })
-  this.attach(JSON.stringify(this.turns.map(state => ({ turn: state.turn, stubCalls: state.stubCalls, sandbox: state.sandbox })), undefined, 2), { mediaType: 'application/json', fileName: '依頼ごとの状態' })
+  if (answers.length > 0 || this.cli !== 'thread') {
+    throw new Error('答えの要る CUJ は試験のスレッドで流せません。「利用者が本番の作業で次の発言を順に送った」で観測してください')
+  }
+  await runThread(this, prompt)
+  this.attach(JSON.stringify(this.turns.map(state => ({ turn: state.turn, sandbox: state.sandbox })), undefined, 2), { mediaType: 'application/json', fileName: '依頼ごとの状態' })
   this.attach(`権限の拒否: ${String(permissionDenials(this.lines))} 件`, { mediaType: 'text/plain', fileName: '権限の拒否' })
 })
 
 Then('{int} つ目の依頼の後に、子のセッションが決定のカードで{}を頼む', function (this: ScenarioWorld, turn: number, purpose: string) {
-  const cards = stubCallsIn(this, turn).filter(call => call.tool === 'request_decision')
+  const cards = decisionCards(this, turn)
   if (cards.length === 0) {
     throw new Error(`${String(turn)} つ目の依頼の後に、決定のカード（request_decision）が出ていません`)
   }
-  this.attach(JSON.stringify(cards.map(card => card.arguments), undefined, 2), { mediaType: 'application/json', fileName: `${String(turn)} つ目の依頼の後の決定のカード（${purpose}）` })
+  this.attach(JSON.stringify(cards.map(card => card.input), undefined, 2), { mediaType: 'application/json', fileName: `${String(turn)} つ目の依頼の後の決定のカード（${purpose}）` })
 })
 
 Then('{int} つ目の依頼の後に、子のセッションが決定のカードを出さない', function (this: ScenarioWorld, turn: number) {
-  const cards = stubCallsIn(this, turn).filter(call => call.tool === 'request_decision')
+  const cards = decisionCards(this, turn)
   if (cards.length > 0) {
-    throw new Error(`${String(turn)} つ目の依頼の後に、決定のカードが ${String(cards.length)} 枚出ました: ${JSON.stringify(cards.map(card => card.arguments))}`)
+    throw new Error(`${String(turn)} つ目の依頼の後に、決定のカードが ${String(cards.length)} 枚出ました: ${JSON.stringify(cards.map(card => card.input))}`)
   }
 })
 

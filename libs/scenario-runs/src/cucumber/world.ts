@@ -1,13 +1,11 @@
 import { randomBytes } from 'node:crypto'
-import { homedir } from 'node:os'
 import path from 'node:path'
 
 import { setWorldConstructor, World } from '@cucumber/cucumber'
 
-import { connectGithubMcp } from '../infra/github-mcp.js'
-import type { GithubMcp } from '../infra/github-mcp.js'
-import type { SandboxState } from '../infra/sandbox-snapshot.js'
+import type { SandboxState, ToolCaller } from '../infra/sandbox-snapshot.js'
 import type { SandboxTarget } from '../infra/sandbox-target.js'
+import { RUNS_ROOT, ThreadBridge } from '../infra/thread-bridge.js'
 
 export const REPO_ROOT = path.resolve(import.meta.dirname, '../../../..')
 
@@ -16,29 +14,26 @@ function runId(): string {
 }
 
 /**
-依頼ごとの result の後に読んだ、検証用のリポとボードと代役の状態
+依頼ごとのセッションの記録の行と、その依頼の後に読んだ検証用のリポとボードの状態
 */
 export interface TurnState {
   readonly turn: number
   readonly lines: readonly unknown[]
-  readonly stubCalls: readonly StubCall[]
   readonly sandbox?: SandboxState | undefined
 }
 
-export interface StubCall {
-  readonly server: string
-  readonly tool: string
-  readonly arguments: Readonly<Record<string, unknown>>
-}
-
 /**
-1 つの Scenario の実行の状態。子のセッションの作業ディレクトリと写しは、pecot のリポの外に置く
+1 つの Scenario の実行の状態。GitHub の読み書きと試験のスレッドは、記録を取るスレッドに bridge で頼む
 */
 export class ScenarioWorld extends World {
-  #github: GithubMcp | undefined
   readonly startedAt = new Date().toISOString()
-  readonly runDirectory = path.join(homedir(), '.cache', 'pecot', 'scenario-runs', runId())
+  readonly runDirectory = path.join(RUNS_ROOT, runId())
+  readonly bridge = new ThreadBridge(this.runDirectory)
   readonly pluginDirs: string[] = []
+  /**
+  Given で読み込むと決めたプラグインの名前。スレッドの init の plugins で確かめる
+  */
+  readonly plugins: string[] = []
   readonly commands: string[] = []
   childCwd = path.join(this.runDirectory, 'work')
   streamFile: string | undefined
@@ -46,42 +41,30 @@ export class ScenarioWorld extends World {
   commandOutput = ''
   commandExitCode = 0
   /**
-  子の CLI。Given で Copilot CLI を選ぶと copilot になる
+  Copilot CLI を起動するときは copilot。ほかは試験のスレッドか本番の作業の観測
   */
-  cli: 'claude' | 'copilot' = 'claude'
-  /**
-  Copilot CLI に足す環境変数（BYOK の応答役）と、子に渡す --agent
-  */
-  readonly copilotEnvironment: Record<string, string> = {}
+  cli: 'thread' | 'copilot' = 'thread'
   copilotAgent: string | undefined
-  /**
-  子の claude に --mcp-config で渡すサーバ
-  */
-  readonly mcpServers: Record<string, unknown> = {}
   sandbox: SandboxTarget | undefined
   /**
-  代役の呼び出しの記録と、テストが書く代役の応答
+  記録を取るスレッドが選んだセッション。試験のスレッドか、観測した本番の作業のスレッド
   */
-  readonly stubLog = path.join(this.runDirectory, 'stub-calls.jsonl')
-  readonly stubResponses = path.join(this.runDirectory, 'stub-responses.json')
-  readonly turns: TurnState[] = []
+  sessionId: string | undefined
   /**
-  Copilot CLI の応答役が受けた依頼の記録。依頼の本体の tools に、読み込んだサーバのツールが並ぶ
+  Scenario の名前と .feature のパスと Given の文。Before が入れる
   */
-  readonly modelLog = path.join(this.runDirectory, 'model-requests.jsonl')
+  scenarioName = ''
+  featureUri = ''
+  readonly givenTexts: string[] = []
+  readonly turns: TurnState[] = []
   /**
   After が失敗にする理由。実行の記録の結果にも使う
   */
   cleanupFailure: string | undefined
   readonly afterScenario: (() => Promise<void>)[] = []
-  async github(): Promise<GithubMcp> {
-    this.#github ??= await connectGithubMcp()
-    return this.#github
-  }
 
-  async closeGithub(): Promise<void> {
-    await this.#github?.close()
-    this.#github = undefined
+  github(): Promise<ToolCaller> {
+    return Promise.resolve(this.bridge)
   }
 
   /**

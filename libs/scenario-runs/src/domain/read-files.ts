@@ -49,17 +49,16 @@ export interface ReadFilesInput {
   readonly targetInputs?: ReadonlyMap<string, readonly string[]> | undefined
 }
 
-// 共通のステップ定義と、ステップ定義が呼ぶ子の起動・プラグインの写し・検証用の読み書き・代役。子のセッションの条件を決める
+// 共通のステップ定義と、ステップ定義が呼ぶ子の起動・プラグインの写し・検証用の読み書き・記録を取るスレッドとの中継。セッションの条件を決める
 const SHARED_STEPS: readonly string[] = [
   'libs/scenario-runs/src/cucumber/',
   'libs/scenario-runs/src/domain/stream.ts',
   'libs/scenario-runs/src/infra/copy-plugin.ts',
-  'libs/scenario-runs/src/infra/github-mcp.ts',
-  'libs/scenario-runs/src/infra/run-claude.ts',
   'libs/scenario-runs/src/infra/run-copilot.ts',
   'libs/scenario-runs/src/infra/sandbox-snapshot.ts',
   'libs/scenario-runs/src/infra/sandbox-target.ts',
-  'libs/scenario-runs/src/stub/',
+  'libs/scenario-runs/src/infra/thread-bridge.ts',
+  'libs/scenario-runs/src/domain/session-events.ts',
 ]
 const MCP_PREFIX = 'mcp__plugin_'
 // 写しの中をこれらで読むと、読んだファイルを入力から決められない
@@ -122,8 +121,15 @@ function toolCalls(lines: readonly unknown[]): ToolCall[] {
   return calls
 }
 
+function pluginRoot(pluginPath: string): string | undefined {
+  const copy = /^plugin-(.+)$/.exec(path.posix.basename(pluginPath))
+  if (copy?.[1] !== undefined) return `plugins/${copy[1]}`
+  const inRepository = /\/plugins\/([^/]+)$/.exec(pluginPath)
+  return inRepository?.[1] === undefined ? undefined : `plugins/${inRepository[1]}`
+}
+
 /**
-system の init の plugins から、作業ツリーのプラグインの写し（plugin-<ディレクトリ名>）を選ぶ
+system の init の plugins から、作業ツリーのプラグインを選ぶ。写し（plugin-<ディレクトリ名>）と、クラウドのスレッドが読むリポの plugins/<ディレクトリ名> の 2 つ
 */
 export function pluginCopies(lines: readonly unknown[], repositoryFiles: readonly string[]): PluginCopy[] {
   const init = findLine(lines, 'system', 'init')
@@ -133,8 +139,7 @@ export function pluginCopies(lines: readonly unknown[], repositoryFiles: readonl
   const copies: PluginCopy[] = []
   for (const plugin of plugins) {
     if (!isObject(plugin) || typeof plugin['path'] !== 'string' || typeof plugin['name'] !== 'string') continue
-    const match = /^plugin-(.+)$/.exec(path.posix.basename(plugin['path']))
-    const root = match?.[1] === undefined ? undefined : `plugins/${match[1]}`
+    const root = pluginRoot(plugin['path'])
     if (root !== undefined && files.has(`${root}/.claude-plugin/plugin.json`)) {
       copies.push({ path: plugin['path'], root, name: plugin['name'] })
     }

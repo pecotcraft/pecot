@@ -6,9 +6,8 @@ import path from 'node:path'
 import { Given, Then, When } from '@cucumber/cucumber'
 
 import { calledSkills, toolCalls } from '../../domain/stream.js'
-import { copyPlugin } from '../../infra/copy-plugin.js'
-import { runClaude } from '../../infra/run-claude.js'
 import { runCopilot } from '../../infra/run-copilot.js'
+import { hasObservedSession, runThread } from '../session-run.js'
 import { REPO_ROOT } from '../world.js'
 import type { ScenarioWorld } from '../world.js'
 
@@ -24,8 +23,9 @@ function isToolNamed(name: string, tool: string): boolean {
   return name === tool || name.endsWith(`__${tool}`) || name.endsWith(`-${tool}`)
 }
 
+// 試験のスレッドは、clone したリポの plugins/ からプラグインを読み込む。読み込んだかは init で確かめる
 Given('利用者がクラウドのスレッドで {word} を読み込んでいる', function (this: ScenarioWorld, plugin: string) {
-  this.pluginDirs.push(copyPlugin({ repoRoot: REPO_ROOT, name: plugin, runDirectory: this.runDirectory }))
+  this.plugins.push(plugin)
 })
 
 Given('流す先に手元のディレクトリを使う', function (this: ScenarioWorld) {
@@ -34,20 +34,27 @@ Given('流す先に手元のディレクトリを使う', function (this: Scenar
 
 When('利用者が次の依頼を送る', async function (this: ScenarioWorld, block: string) {
   const prompt = this.fill(block)
+  if (this.cli === 'thread') {
+    await runThread(this, prompt)
+    return
+  }
   this.streamFile = path.join(this.runDirectory, 'stream.jsonl')
-  const result = this.cli === 'copilot'
-    ? await runCopilot({
-        pluginDirs: this.pluginDirs,
-        prompt,
-        cwd: this.childCwd,
-        outputFile: this.streamFile,
-        agent: this.copilotAgent,
-        useOfficialMcp: this.sandbox !== undefined,
-        environment: this.copilotEnvironment,
-      })
-    : await runClaude({ pluginDirs: this.pluginDirs, prompt, cwd: this.childCwd, streamFile: this.streamFile })
+  const result = await runCopilot({
+    pluginDirs: this.pluginDirs,
+    prompt,
+    cwd: this.childCwd,
+    outputFile: this.streamFile,
+    agent: this.copilotAgent,
+    useOfficialMcp: this.sandbox !== undefined,
+  })
   this.lines = result.lines
   this.attach(prompt, { mediaType: 'text/plain', fileName: '子のセッションへの入力' })
+})
+
+// 本番の作業で利用者が送った発言の場面を観測する。場面がまだ無ければ skip にし、記録を作らない
+When('利用者が本番の作業で次の発言を順に送った', async function (this: ScenarioWorld, block: string) {
+  const utterances = block.split(/^\s*---\s*$/m).map(text => text.trim()).filter(text => text !== '')
+  return await hasObservedSession(this, utterances) ? undefined : 'skipped'
 })
 
 When('利用者が次のコマンドを実行する', function (this: ScenarioWorld, block: string) {

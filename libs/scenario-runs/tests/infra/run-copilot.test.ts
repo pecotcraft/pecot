@@ -13,7 +13,7 @@ import { givenStep, thenStep, whenStep } from '../_helpers/step.js'
 // 引数と環境変数をログに書き、JSON の行と JSON でない行を返す偽の copilot
 const FAKE_COPILOT = `#!/usr/bin/env node
 const fs = require('node:fs')
-fs.writeFileSync(process.env.FAKE_COPILOT_LOG, JSON.stringify({ args: process.argv.slice(2), onlyPluginDirs: process.env.COPILOT_PLUGIN_DIR_ONLY, provider: process.env.COPILOT_PROVIDER_BASE_URL }))
+fs.writeFileSync(process.env.FAKE_COPILOT_LOG, JSON.stringify({ args: process.argv.slice(2), onlyPluginDirs: process.env.COPILOT_PLUGIN_DIR_ONLY }))
 process.stdout.write('{"type":"session.start"}\\nWarning: x\\n{broken\\n{"type":"result"}\\n')
 process.stderr.write('warning\\n')
 `
@@ -41,7 +41,7 @@ function installFake(root: string, script: string): void {
 
 describe('runCopilot', () => {
   it('配布物の cuj-run.md の形で子の copilot を起動し、JSON の行だけを返す', async () => {
-    await explains('子の Copilot CLI の起動のテストです。偽の `copilot` を起動した場合に、プラグインの指定・公式の MCP・エージェント・応答役の環境変数を渡し、出力を保存して JSON の行だけを返すことを確認します。')
+    await explains('子の Copilot CLI の起動のテストです。偽の `copilot` を起動した場合に、プラグインの指定・公式の MCP・エージェントを渡し、出力を保存して JSON の行だけを返すことを確認します。')
     const root = await givenStep('偽の copilot がある', () => {
       const directory = temporaryDirectory()
       installFake(directory, FAKE_COPILOT)
@@ -55,14 +55,12 @@ describe('runCopilot', () => {
       outputFile: path.join(root, 'out/output.jsonl'),
       agent: 'pecot-w:w-implementer',
       useOfficialMcp: true,
-      environment: { COPILOT_PROVIDER_BASE_URL: 'http://127.0.0.1:1/v1' },
     }))
-    await thenStep('引数と環境変数を渡し、JSON の行を返す', () => {
+    await thenStep('引数とプラグインだけを読む環境変数を渡し、JSON の行を返す', () => {
       const log: unknown = JSON.parse(readFileSync(path.join(root, 'log.json'), 'utf8'))
       expect(log).toEqual({
         args: ['--plugin-dir', '/copies/plugin-pecot-workflow', '--trust-folder', '--allow-all-tools', '--output-format', 'json', '--agent', 'pecot-w:w-implementer', '--additional-mcp-config', JSON.stringify(COPILOT_OFFICIAL_MCP), '--mcp-github-auth', 'github-mcp-server=https://api.githubcopilot.com', '-p', '使い方を教えてください'],
         onlyPluginDirs: 'true',
-        provider: 'http://127.0.0.1:1/v1',
       })
       expect(result).toEqual({ exitCode: 0, lines: [{ type: 'session.start' }, { unparsed: '{broken' }, { type: 'result' }] })
       expect(readFileSync(path.join(root, 'out/output.jsonl.stderr'), 'utf8')).toBe('warning\n')

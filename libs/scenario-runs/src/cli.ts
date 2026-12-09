@@ -1,3 +1,5 @@
+import { readFileSync } from 'node:fs'
+import path from 'node:path'
 import process from 'node:process'
 import { parseArgs } from 'node:util'
 
@@ -6,6 +8,8 @@ import { PLUGIN_PROJECTS, pluginProject } from './domain/projects.js'
 import type { Kind, PluginProject } from './domain/projects.js'
 import type { Result } from './domain/record.js'
 import { findRepositoryRoot } from './infra/git.js'
+import { pendingRequests, RUNS_ROOT, savedResultText, writeResponse } from './infra/thread-bridge.js'
+import type { BridgeResponse } from './infra/thread-bridge.js'
 
 export { recordCuj } from './commands.js'
 export type { RecordCujInput } from './commands.js'
@@ -16,7 +20,7 @@ export interface CliIo {
   readonly stderr: (text: string) => void
 }
 
-const USAGE = 'scenario-runs list|select --kind cuj|eval [--project <nx project>]... | record cuj --scenario <.feature> --result passed|failed [--stream <file>] [--command <line>]...'
+const USAGE = 'scenario-runs list|select --kind cuj|eval [--project <nx project>]... | record cuj --scenario <.feature> --result passed|failed [--stream <file>] [--command <line>]... | bridge pending [--runs <dir>] | bridge respond --request <file> --text <s>|--from <file>|--page <file>...|--none|--error <s>'
 
 function kindOf(value: string | undefined): Kind {
   if (value === 'cuj' || value === 'eval') return value
@@ -48,6 +52,13 @@ function run(arguments_: readonly string[], repositoryRoot: () => string): strin
       result: { type: 'string' },
       stream: { type: 'string' },
       command: { type: 'string', multiple: true },
+      runs: { type: 'string' },
+      request: { type: 'string' },
+      text: { type: 'string' },
+      from: { type: 'string' },
+      page: { type: 'string', multiple: true },
+      none: { type: 'boolean', default: false },
+      error: { type: 'string' },
     },
   })
   const [command, subcommand, ...rest] = positionals
@@ -69,7 +80,30 @@ function run(arguments_: readonly string[], repositoryRoot: () => string): strin
       commands: values.command,
     }))
   }
+  if (command === 'bridge' && subcommand === 'pending') return json(pendingRequests(values.runs ?? RUNS_ROOT))
+  if (command === 'bridge' && subcommand === 'respond') {
+    if (values.request === undefined) throw new Error('--request で頼みのファイルを指定してください')
+    return json({ response: writeResponse(values.request, bridgeResponse(values)) })
+  }
   throw new Error(`コマンドが違います。使い方: ${USAGE}`)
+}
+
+interface RespondOptions {
+  readonly text?: string | undefined
+  readonly from?: string | undefined
+  readonly page?: readonly string[] | undefined
+  readonly none?: boolean | undefined
+  readonly error?: string | undefined
+}
+
+function bridgeResponse(options: RespondOptions): BridgeResponse {
+  const given = [options.text, options.from, options.page, options.none === true ? true : undefined, options.error].filter(value => value !== undefined)
+  if (given.length !== 1) throw new Error('--text・--from・--page・--none・--error のどれか 1 つを指定してください')
+  if (options.error !== undefined) return { error: options.error }
+  if (options.none === true) return { none: true }
+  if (options.page !== undefined) return { pages: options.page.map(page => path.resolve(page)) }
+  // eslint-disable-next-line security/detect-non-literal-fs-filename -- 記録を取るスレッドが渡すツールの結果のファイル
+  return { result: options.from === undefined ? options.text : savedResultText(readFileSync(options.from, 'utf8')) }
 }
 
 /**

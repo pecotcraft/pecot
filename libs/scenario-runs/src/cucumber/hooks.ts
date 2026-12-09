@@ -1,7 +1,8 @@
 /* eslint-disable security/detect-non-literal-fs-filename -- パスはリポの外の実行のディレクトリ */
 import { existsSync } from 'node:fs'
 
-import { After, setDefaultTimeout, Status } from '@cucumber/cucumber'
+import { After, Before, setDefaultTimeout, Status } from '@cucumber/cucumber'
+import { PickleStepType } from '@cucumber/messages'
 
 import { recordCuj } from '../commands.js'
 import { createdItems } from '../domain/stream.js'
@@ -9,15 +10,21 @@ import { closeCreated } from '../infra/sandbox-snapshot.js'
 import { REPO_ROOT } from './world.js'
 import type { ScenarioWorld } from './world.js'
 
-// 子のセッションは数分を要する。Cucumber.js の既定の 5 秒では足りない
-setDefaultTimeout(30 * 60 * 1000)
+// 試験のスレッドと本番の作業の観測は、記録を取るスレッドの答えを待つ。Cucumber.js の既定の 5 秒では足りない
+setDefaultTimeout(120 * 60 * 1000)
+
+Before({ name: 'Scenario の名前と Given の文を読む' }, function (this: ScenarioWorld, { pickle }) {
+  this.scenarioName = pickle.name
+  this.featureUri = pickle.uri
+  this.givenTexts.push(...pickle.steps.filter(step => step.type === PickleStepType.CONTEXT).map(step => step.text))
+})
 
 After({ name: '実行の記録を書き込む' }, function (this: ScenarioWorld, { pickle, result }) {
   if (this.streamFile === undefined && this.commands.length === 0) {
     return
   }
-  // 子を起動できなかったときは stream が無く、記録する中身が無い
-  if (this.streamFile !== undefined && !existsSync(this.streamFile)) {
+  // セッションを読めなかったときと、観測する場面がまだ無いときは、記録する中身が無い
+  if ((this.streamFile !== undefined && !existsSync(this.streamFile)) || result?.status === Status.SKIPPED) {
     return
   }
   const isPassed = result?.status === Status.PASSED && this.cleanupFailure === undefined
@@ -41,13 +48,8 @@ After({ name: '検証用の書き込みを片付ける' }, async function (this:
   }
   const created = createdItems(this.lines)
   const unprefixed = created.filter(item => !item.title.includes(target.titlePrefix))
-  try {
-    const failures = created.length === 0 ? [] : await closeCreated(await this.github(), target, created)
-    this.attach(JSON.stringify({ closed: created, failures }, undefined, 2), { mediaType: 'application/json', fileName: '検証用の片付け' })
-  }
-  finally {
-    await this.closeGithub()
-  }
+  const failures = created.length === 0 ? [] : await closeCreated(this.bridge, target, created)
+  this.attach(JSON.stringify({ closed: created, failures }, undefined, 2), { mediaType: 'application/json', fileName: '検証用の片付け' })
   if (unprefixed.length === 0) {
     return
   }

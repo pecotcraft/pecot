@@ -15,8 +15,7 @@ const STEPS = 'plugins/pecot-workflow/cli/tests/cuj/steps/w-help.ts'
 const SHARED: readonly string[] = [
   'libs/scenario-runs/src/cucumber/world.ts',
   'libs/scenario-runs/src/infra/copy-plugin.ts',
-  'libs/scenario-runs/src/infra/run-claude.ts',
-  'libs/scenario-runs/src/stub/mcp-stub.ts',
+  'libs/scenario-runs/src/infra/thread-bridge.ts',
 ]
 const ROOT = 'plugins/pecot-workflow'
 const STARTUP = [

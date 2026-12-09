@@ -26,10 +26,6 @@ export interface RunCopilotInput {
   */
   readonly agent?: string | undefined
   readonly useOfficialMcp?: boolean
-  /**
-  子に足す環境変数。BYOK の応答役（COPILOT_PROVIDER_BASE_URL など）を渡す
-  */
-  readonly environment?: Readonly<Record<string, string>>
   readonly timeoutMs?: number
 }
 
@@ -74,7 +70,7 @@ function parseLines(output: string): unknown[] {
 export async function runCopilot(input: RunCopilotInput): Promise<RunCopilotResult> {
   mkdirSync(input.cwd, { recursive: true })
   mkdirSync(path.dirname(input.outputFile), { recursive: true })
-  const environment = { ...process.env, ...input.environment, COPILOT_PLUGIN_DIR_ONLY: 'true', COPILOT_AUTO_UPDATE: 'false' }
+  const environment = { ...process.env, COPILOT_PLUGIN_DIR_ONLY: 'true', COPILOT_AUTO_UPDATE: 'false' }
   const child = spawn('copilot', copilotArguments(input), { cwd: input.cwd, env: environment, stdio: ['ignore', 'pipe', 'pipe'] })
   let output = ''
   let errors = ''

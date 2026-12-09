@@ -4,4 +4,3 @@ integration tests/cli.test.ts
 integration tests/infra/
 integration tests/test-cuj.test.ts
 unit tests/infra/sandbox-target.test.ts
-integration tests/stub/
