@@ -114,10 +114,10 @@ entries:
         statement: 'もし `repos` が空か、形の誤りか持ち主の違うリポを含むなら、URL を提示せずに `invalid-repos` の `invalid-input` の失敗を返します'
       - id: PW-APP-CREATE-07
         pattern: unwanted
-        statement: 'もし gh のログインに組織の owner・`admin:org`・リポの admin のどれかが欠けるなら、`permission-missing` の `preflight-failed` の失敗を返します'
+        statement: 'もし gh のログインに組織の owner・組織の鍵に要る `admin:org`・リポの admin のどれかが欠けるなら、`permission-missing` の失敗を返します'
       - id: PW-APP-CREATE-08
         pattern: unwanted
-        statement: 'もし登録先に `PECOT_APP_CLIENT_ID` が既にあるなら、URL を提示せずに `already-registered` の `preflight-failed` の失敗を返します'
+        statement: 'もし登録先か組織の鍵の公開先のリポに `PECOT_APP_*` が既にあるなら、URL を提示せずに `already-registered` の失敗を返します'
       - id: PW-APP-CREATE-09
         pattern: unwanted
         statement: 'もし利用者が作成画面の URL を開くことを拒否したなら、鍵を登録せずに、`problems` に `declined` を含めて、`kind` が `aborted` の失敗を返します'

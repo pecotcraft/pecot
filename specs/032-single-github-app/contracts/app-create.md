@@ -17,10 +17,11 @@ pecot-workflow の MCP サーバのツールです。利用者の端末で実行
 1. 事前の確認をする。どれかが通らなければ、App を作成せずに `problems` を返す
    - `repos` が空でなく、持ち主がどれも同じ
    - クライアントが elicitation の URL モードを宣言している。2026-07-28 の接続では要求の envelope の `clientCapabilities`、2025 版の接続では `initialize` の宣言で確認する
-   - 登録先が組織なら、`GET /user/memberships/orgs/{org}` の `role` が `admin` で、gh のログインに `admin:org` のスコープがある
-   - 登録先が組織なら、`GET /orgs/{org}/actions/variables/PECOT_APP_CLIENT_ID` が 404 で、組織に鍵が無い
+   - 登録先が組織なら、`GET /user/memberships/orgs/{org}` の `role` が `admin` である
 2. 登録先が組織なら、リポごとに組織の鍵を読めるかを決める。`GET /orgs/{org}` の `plan.name` が `free` で、`GET /repos/{owner}/{repo}` の `visibility` が `private` のリポは、リポに登録する
-3. 鍵をリポに登録するリポは、`GET /repos/{owner}/{repo}` の `permissions.admin` が `true` で、`GET /repos/{owner}/{repo}/actions/variables/PECOT_APP_CLIENT_ID` が 404 であることを確認する。
+   - app_create が組織の鍵の公開先にするリポがあるときだけ、gh のログインに `admin:org` のスコープがあり、`GET /orgs/{org}/actions/variables/PECOT_APP_CLIENT_ID` が 404 であることを確認する
+   - app_create が公開先にするリポは、`GET /repos/{owner}/{repo}/actions/variables/PECOT_APP_CLIENT_ID` と `.../actions/secrets/PECOT_APP_PRIVATE_KEY` が 404 であることを確認する。同じ名前のリポの鍵は、組織の鍵より優先される
+3. 鍵をリポに登録するリポは、`GET /repos/{owner}/{repo}` の `permissions.admin` が `true` で、リポの `PECOT_APP_CLIENT_ID` と `PECOT_APP_PRIVATE_KEY` が 404 であることを確認する。
    どちらかを満たさなければ、App を作成せずに `permission-missing`・`already-registered` を返す
 4. 127.0.0.1 の空いているポートで HTTP サーバを起動する
 5. elicitation の URL モードの要求を含む `input_required` の結果で、HTTP サーバのページの URL を提示する。`message` に、App の名前と、鍵を登録するリポと登録先を記載する。`requestState` には、HTTP サーバを探す乱数の id を署名して指定する
@@ -50,8 +51,8 @@ pecot-workflow の MCP サーバのツールです。利用者の端末で実行
 |---|---|---|
 | `elicitation-unsupported` | クライアントが URL モードを宣言していない | 何も作成していない。Claude Code のセッションで実行する |
 | `invalid-repos` | `repos` が空か、持ち主が違うリポを含む | 何も作成していない。同じ持ち主のリポを指定して、もう一度実行する |
-| `permission-missing` | 組織の owner でないか、gh のスコープが足りないか、鍵をリポに登録するリポの admin でない | 何も作成していない。組織の owner に実行を依頼するか、`gh auth refresh -s admin:org` の後に、もう一度実行する |
-| `already-registered` | 組織か、鍵をリポに登録するリポに `PECOT_APP_*` が登録済み | 何も作成していない。組織の鍵の値と公開先を上書きしないため止まった。下の「リポジトリの追加」の手順で、公開先にリポを足す |
+| `permission-missing` | 組織の owner でないか、組織に鍵を登録するのに gh のスコープが足りないか、鍵をリポに登録するリポの admin でない | 何も作成していない。組織の owner に実行を依頼するか、`gh auth refresh -s admin:org` の後に、もう一度実行する |
+| `already-registered` | 組織か、鍵をリポに登録するリポか、app_create が組織の鍵の公開先にするリポに `PECOT_APP_*` が登録済み | 何も作成していない。組織の鍵の値と公開先を上書きしないため止まった。下の「リポジトリの追加」の手順で、公開先にリポを足す |
 | `declined` | 利用者が URL を開くことを拒否したか、ダイアログを閉じた | 何も作成していない。もう一度 `app_create` を実行する |
 | `timeout` | 10 分のうちにリダイレクトが届かなかった | 作成画面で App を作成していれば、その App を削除してから、もう一度実行する |
 | `state-mismatch` | state が一致しない | 交換していない。もう一度実行する |

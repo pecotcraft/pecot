@@ -52,10 +52,18 @@ function organizationPlan(plan: string): ResponseRule {
   return rule('GET', '/orgs/acme', 200, { login: 'acme', plan: { name: plan } })
 }
 
+// リポの Actions の PECOT_APP_*。組織の鍵と同じ名前のリポの鍵は、組織の鍵より優先される
+function repositoryKeys(fullName: string, secretStatus = 404): readonly ResponseRule[] {
+  return [
+    rule('GET', `/repos/${fullName}/actions/variables/PECOT_APP_CLIENT_ID`, 404, NOT_FOUND),
+    rule('GET', `/repos/${fullName}/actions/secrets/PECOT_APP_PRIVATE_KEY`, secretStatus, secretStatus === 200 ? { name: 'PECOT_APP_PRIVATE_KEY' } : NOT_FOUND),
+  ]
+}
+
 function repository(fullName: string, visibility: string): readonly ResponseRule[] {
   return [
     rule('GET', `/repos/${fullName}`, 200, { full_name: fullName, visibility, private: visibility === 'private', permissions: { admin: true } }),
-    rule('GET', `/repos/${fullName}/actions/variables/PECOT_APP_CLIENT_ID`, 404, NOT_FOUND),
+    ...repositoryKeys(fullName),
   ]
 }
 
@@ -65,7 +73,7 @@ function conversion(status = 201): ResponseRule {
     : { message: 'Not Found' })
 }
 
-const PAID_ORGANIZATION: readonly ResponseRule[] = [organizationOwner(), organizationVariable(404), organizationPlan('team'), conversion()]
+const PAID_ORGANIZATION: readonly ResponseRule[] = [organizationOwner(), organizationVariable(404), organizationPlan('team'), ...repositoryKeys('acme/a'), ...repositoryKeys('acme/b'), conversion()]
 
 interface Visit {
   readonly action: URL
@@ -359,6 +367,27 @@ describe('app_create', () => {
     })
   })
 
+  it('GitHub Free の組織の private リポだけを渡すと、組織の鍵を確かめずに、リポの Actions へ鍵を登録する', async (context) => {
+    await verifies(context, 'PW-APP-CREATE-03')
+    await explains('GitHub Free の組織で、private のリポ `acme/a` だけを渡した場合のテストです。組織に別の App の鍵があり、gh に `admin:org` が無くても止まらず、`acme/a` にリポの鍵を登録することを確認します。')
+    const log: BrowserLog = { visits: [] }
+    const fakes = await givenStep('組織 acme が GitHub Free で、組織に別の App の鍵があり、gh に admin:org が無い', async () => await setUpFakes([
+      organizationOwner('admin', 'repo, workflow'),
+      organizationVariable(200),
+      organizationPlan('free'),
+      ...repository('acme/a', 'private'),
+      conversion(),
+    ]))
+    const call = await whenStep('app_create を呼び、作成画面で App を作成する', async () => await callAppCreate({ repos: ['acme/a'], owner_type: 'organization' }, { browser: createsApp(log) }))
+    await thenStep('組織の鍵で止まらず、acme/a にリポの鍵を登録する', () => {
+      expect(call.outcome.isError).toBe(false)
+      expect(ghCalls(fakes)).toEqual([
+        ['secret', 'set', 'PECOT_APP_PRIVATE_KEY', '--repo', 'acme/a'],
+        ['variable', 'set', 'PECOT_APP_CLIENT_ID', '--repo', 'acme/a', '--body', CLIENT_ID],
+      ])
+    })
+  })
+
   it('個人のアカウントのリポを渡すと、個人の作成画面を開き、リポに鍵を登録する', async (context) => {
     await verifies(context, 'PW-APP-CREATE-04')
     await explains('個人のアカウント `kohei` のリポ `kohei/x` を渡した場合のテストです。作成画面を `settings/apps/new` で開き、`kohei/x` にリポの鍵を登録することを確認します。')
@@ -381,8 +410,9 @@ describe('app_create', () => {
     { name: 'クライアントが URL モードを宣言していない', id: 'PW-APP-CREATE-05', code: 'elicitation-unsupported', kind: 'preflight-failed', next: /Claude Code/u, declares: false, repos: ['acme/a'], rules: [] },
     { name: 'repos の持ち主が違う', id: 'PW-APP-CREATE-06', code: 'invalid-repos', kind: 'invalid-input', next: /same owner/u, declares: true, repos: ['acme/a', 'other/b'], rules: [] },
     { name: '組織の owner でない', id: 'PW-APP-CREATE-07', code: 'permission-missing', kind: 'preflight-failed', next: /owner of the organization/u, declares: true, repos: ['acme/a'], rules: [organizationOwner('member')] },
-    { name: 'gh に admin:org のスコープが無い', id: 'PW-APP-CREATE-07', code: 'permission-missing', kind: 'preflight-failed', next: /gh auth refresh -s admin:org/u, declares: true, repos: ['acme/a'], rules: [organizationOwner('admin', 'repo, workflow')] },
-    { name: '組織に PECOT_APP_CLIENT_ID がある', id: 'PW-APP-CREATE-08', code: 'already-registered', kind: 'preflight-failed', next: /Secrets and variables/u, declares: true, repos: ['acme/a'], rules: [organizationOwner(), organizationVariable(200)] },
+    { name: 'gh に admin:org のスコープが無い', id: 'PW-APP-CREATE-07', code: 'permission-missing', kind: 'preflight-failed', next: /gh auth refresh -s admin:org/u, declares: true, repos: ['acme/a'], rules: [organizationOwner('admin', 'repo, workflow'), organizationPlan('team')] },
+    { name: '組織に PECOT_APP_CLIENT_ID がある', id: 'PW-APP-CREATE-08', code: 'already-registered', kind: 'preflight-failed', next: /Secrets and variables/u, declares: true, repos: ['acme/a'], rules: [organizationOwner(), organizationVariable(200), organizationPlan('team')] },
+    { name: '公開先のリポに PECOT_APP_PRIVATE_KEY がある', id: 'PW-APP-CREATE-08', code: 'already-registered', kind: 'preflight-failed', next: /take precedence/u, declares: true, repos: ['acme/a'], rules: [organizationOwner(), organizationVariable(404), organizationPlan('team'), ...repositoryKeys('acme/a', 200)] },
   ])('$name と、App を作成せず、URL も出さずに $code を返す', async ({ name, id, code, kind, next, declares, repos, rules }, context) => {
     await verifies(context, id)
     await explains(`事前の確認で止まる場合のテストです。条件が「${name}」の場合に、作成画面の URL を提示せず、App と鍵を作成せずに \`${code}\` とやり直しの手順を返すことを確認します。`)
@@ -410,7 +440,7 @@ describe('app_create', () => {
     await verifies(context, id)
     await explains(`作成画面の URL を提示した後に止まる場合のテストです。条件が「${name}」の場合に、鍵を登録せず、\`${code}\` とやり直しの手順を返すことを確認します。`)
     const log: BrowserLog = { visits: [] }
-    const fakes = await givenStep('組織 acme の owner で、組織に PECOT_APP_* が無い', async () => await setUpFakes([organizationOwner(), organizationVariable(404), organizationPlan('team'), conversion(conversionStatus)], failing))
+    const fakes = await givenStep('組織 acme の owner で、組織に PECOT_APP_* が無い', async () => await setUpFakes([organizationOwner(), organizationVariable(404), organizationPlan('team'), ...repositoryKeys('acme/a'), conversion(conversionStatus)], failing))
     if (browser === 'leaves') vi.useFakeTimers({ toFake: ['setTimeout'] })
     const call = await whenStep(`app_create を呼び、${name}`, async () => await callAppCreate({ repos: ['acme/a'], owner_type: 'organization' }, { browser: browserFor(browser, log), ...browser === 'leaves' && { settle: settleWithFakeTimers } }))
     await thenStep(`鍵を登録せず、problems に ${code} とやり直しの手順が入る`, async () => {

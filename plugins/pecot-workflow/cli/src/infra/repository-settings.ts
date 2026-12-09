@@ -128,11 +128,17 @@ async function hasAdminOrgScope(client: Client, org: string, membership: Readonl
   return publicKey.isSuccess
 }
 
-async function checkOrganization(client: Client, org: string): Promise<Problem | undefined> {
+// 組織の owner でなければ problem。owner なら、スコープのヘッダを読むために membership の応答を返す
+async function checkOrganizationOwner(client: Client, org: string): Promise<Problem | { readonly kind: 'owner', readonly membership: Response }> {
   const membership = await client.restRequest('GET', `/user/memberships/orgs/${encodePathSegment(org)}`)
   if (!membership.isSuccess && !isDenied(membership)) client.handleHttpError(membership)
   const body = bodyOf(membership)
-  if (!membership.isSuccess || body['role'] !== 'admin' || body['state'] !== 'active') return notOrganizationOwner(org)
+  const isOwner = membership.isSuccess && body['role'] === 'admin' && body['state'] === 'active'
+  return isOwner ? { kind: 'owner', membership } : notOrganizationOwner(org)
+}
+
+// 組織に鍵を登録するときだけ、admin:org のスコープと、組織に鍵が無いことを確かめる
+async function checkOrganizationKeys(client: Client, org: string, membership: Readonly<Response>): Promise<Problem | undefined> {
   if (!await hasAdminOrgScope(client, org, membership)) return missingAdminOrgScope(org)
   const variable = await client.restRequest('GET', `/orgs/${encodePathSegment(org)}/actions/variables/${CLIENT_ID_NAME}`)
   if (variable.isSuccess) {
@@ -141,6 +147,24 @@ async function checkOrganization(client: Client, org: string): Promise<Problem |
   }
   if (variable.statusCode !== 404) client.handleHttpError(variable)
   return undefined
+}
+
+// リポの Actions に PECOT_APP_CLIENT_ID か PECOT_APP_PRIVATE_KEY があれば true
+async function hasRepositoryKeys(client: Client, fullName: string): Promise<boolean> {
+  const { owner, name } = splitRepository(fullName)
+  for (const keyPath of [`variables/${CLIENT_ID_NAME}`, `secrets/${PRIVATE_KEY_NAME}`]) {
+    const response = await client.restRequest('GET', `${repositoryPath(owner, name)}/actions/${keyPath}`)
+    if (response.isSuccess) return true
+    if (response.statusCode !== 404) client.handleHttpError(response)
+  }
+  return false
+}
+
+// 同じ名前のリポの鍵は組織の鍵より優先されるので、公開先のリポに鍵があれば止める
+async function checkSharedRepository(client: Client, fullName: string): Promise<Problem | undefined> {
+  const message = `nothing was created: the repository ${fullName} already has ${CLIENT_ID_NAME} or ${PRIVATE_KEY_NAME} in its Actions, and they would take precedence over the keys of the organization; `
+    + `delete them in Settings > Secrets and variables > Actions of the repository, or leave the repository out of repos, then call app_create again`
+  return await hasRepositoryKeys(client, fullName) ? problem('already-registered', message) : undefined
 }
 
 // 読めないリポ（403・404）は undefined。権限の不足として扱う
@@ -156,14 +180,9 @@ async function checkRepository(client: Client, fullName: string, repository: Jso
   if (jsonField(repository?.['permissions'], 'admin') !== true) {
     return problem('permission-missing', `nothing was created: the gh login is not an admin of the repository ${fullName}, which is needed to set its Actions secrets; ask an admin of the repository to call app_create, or leave it out of repos`)
   }
-  const { owner, name } = splitRepository(fullName)
-  const variable = await client.restRequest('GET', `${repositoryPath(owner, name)}/actions/variables/${CLIENT_ID_NAME}`)
-  if (variable.isSuccess) {
-    return problem('already-registered', `nothing was created: the repository ${fullName} already has the variable ${CLIENT_ID_NAME}, and gh would overwrite it; leave the repository out of repos to keep its App, `
-      + `or delete ${CLIENT_ID_NAME} and ${PRIVATE_KEY_NAME} in Settings > Secrets and variables > Actions of the repository, then call app_create again`)
-  }
-  if (variable.statusCode !== 404) client.handleHttpError(variable)
-  return undefined
+  if (!await hasRepositoryKeys(client, fullName)) return undefined
+  return problem('already-registered', `nothing was created: the repository ${fullName} already has ${CLIENT_ID_NAME} or ${PRIVATE_KEY_NAME} in its Actions, and gh would overwrite them; leave the repository out of repos to keep its App, `
+    + `or delete ${CLIENT_ID_NAME} and ${PRIVATE_KEY_NAME} in Settings > Secrets and variables > Actions of the repository, then call app_create again`)
 }
 
 // GitHub Free の組織の private のリポは、組織の secret を読めないので、リポの鍵にする
@@ -190,9 +209,18 @@ export async function planRegistration(client: Readonly<GitHubClient>, request: 
   let shared: readonly string[] = []
   let own: readonly string[] = request.repositories
   if (request.registration === 'organization') {
-    const organizationProblem = await checkOrganization(client, request.owner)
-    if (organizationProblem !== undefined) return organizationProblem
+    // GET /orgs/{org} の plan は組織の owner にだけ返るので、owner の確認を登録先の決定より先にする
+    const owner = await checkOrganizationOwner(client, request.owner)
+    if (owner.kind === 'problem') return owner
     ;({ shared, own } = await splitByVisibility(client, request.owner, request.repositories, read))
+    if (shared.length > 0) {
+      const organizationProblem = await checkOrganizationKeys(client, request.owner, owner.membership)
+      if (organizationProblem !== undefined) return organizationProblem
+    }
+    for (const fullName of shared) {
+      const sharedProblem = await checkSharedRepository(client, fullName)
+      if (sharedProblem !== undefined) return sharedProblem
+    }
   }
   for (const fullName of own) {
     const repository = read.has(fullName) ? read.get(fullName) : await readRepository(client, fullName)

@@ -111,6 +111,17 @@ describe('startAppCallbackServer', () => {
     })
   })
 
+  it('state が一致して code の無い /callback を受けると、400 で断り、後の一時コードを待ち続ける', async () => {
+    await explains('作成画面からのリダイレクトに一時コードが無い場合のテストです。`state` が一致しても 400 で断り、その後に届く正しい `/callback` の一時コードを返すことを確認します。')
+    const server = await givenStep('127.0.0.1 で HTTP サーバを起動する', async () => await start())
+    const refused = await whenStep('code の無い /callback を開く', async () => await send(callbackUrl(server, `state=${server.state}`)))
+    await thenStep('400 で断り、正しい /callback の一時コードを返す', async () => {
+      expect(refused.status).toBe(400)
+      await send(callbackUrl(server, `code=right-code&state=${server.state}`))
+      await expect(server.waitForCode()).resolves.toEqual({ kind: 'code', code: 'right-code' })
+    })
+  })
+
   it.for([
     { name: 'Host ヘッダが待ち受けたアドレスと違う', path: 'callback', host: 'evil.example:80' },
     { name: 'ページのパスの乱数が違う', path: 'page', host: undefined },
