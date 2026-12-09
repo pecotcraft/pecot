@@ -5,8 +5,8 @@
     "pecot の使い方を尋ねると、w-help スキルが呼び出されてエラー無く答える": {
       "kind": "eval",
       "result": "passed",
-      "commit": "f46327313629f142dc7726a7c04c3d92ce6fe8ac",
-      "executed_at": "2026-12-09T09:34:56.413Z",
+      "commit": "44e523cad7149b540d1ac1ad12a98fb21298499f",
+      "executed_at": "2026-12-09T11:04:01.323Z",
       "read_files": {
         "known": true,
         "files": [
@@ -72,7 +72,7 @@
           },
           {
             "path": "libs/scenario-runs/src/domain/eval-case.ts",
-            "blob": "2e84a66316729f79750f68f05b5d8a5defb2cd0c"
+            "blob": "7a3686a8d567ce35ad7280e41ed878567c02ec24"
           },
           {
             "path": "libs/scenario-runs/src/domain/eval-output.ts",
@@ -84,7 +84,7 @@
           },
           {
             "path": "libs/scenario-runs/src/infra/plugin-eval.ts",
-            "blob": "789b40174878b68add17f68704a481c347ba3d37"
+            "blob": "7410b4e35b2342c766a405b9f99b89d7852f82b7"
           },
           {
             "path": "plugins/pecot-workflow/.claude-plugin/plugin.json",
@@ -100,7 +100,7 @@
           },
           {
             "path": "plugins/pecot-workflow/agents/w-plan-reviewer.md",
-            "blob": "cf0badf8a8522902a39e56081a7c8cf446e8fd5d"
+            "blob": "73e80e039adf72ef3a8508bcb7968f1480537c8e"
           },
           {
             "path": "plugins/pecot-workflow/cli/tests/features/cucumber.mjs",
@@ -372,7 +372,7 @@
           },
           {
             "path": "plugins/pecot-workflow/skills/w-help/references/cuj-run.md",
-            "blob": "eed5c3e6b28a9aad4e8b50ba987d43081ab7ee7d"
+            "blob": "1337f7e0c467e12b4f957bb9901a853dd8ee6eb4"
           },
           {
             "path": "plugins/pecot-workflow/skills/w-help/references/flags.md",
@@ -412,7 +412,7 @@
           },
           {
             "path": "plugins/pecot-workflow/skills/w-help/references/plan-clarify.md",
-            "blob": "0f9b5fce720faafbfd67f661eb9c7b0c4f04bc40"
+            "blob": "8bc18a20691090b75b640eccafb217cb74d314a5"
           },
           {
             "path": "plugins/pecot-workflow/skills/w-help/references/review-workflow.md",
@@ -444,7 +444,7 @@
           },
           {
             "path": "plugins/pecot-workflow/skills/w-pr/SKILL.md",
-            "blob": "f92a9054947a08ed81044bfb8554dc3a555cc982"
+            "blob": "2d31c2f7da32a82d7e91409c479f88ae2ec05f6c"
           },
           {
             "path": "plugins/pecot-workflow/skills/w-quick/SKILL.md",
@@ -465,7 +465,7 @@
         "pass_rate": 1,
         "threshold": 0.66,
         "without_plugin_pass_rate": 0.5,
-        "previous_pass_rate": null
+        "previous_pass_rate": 1
       }
     }
   }
