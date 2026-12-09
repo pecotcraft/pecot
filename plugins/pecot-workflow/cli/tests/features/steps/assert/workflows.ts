@@ -12,12 +12,11 @@ import { After, BeforeStep, Given, Then } from '@cucumber/cucumber'
 import type { AssertWorld } from '../../../../../../../libs/scenario-runs/src/cucumber/assert/world.js'
 import { missingServerTools } from '../../../../../../../libs/scenario-runs/src/domain/server-tools.js'
 import type { CreatedItem } from '../../../../../../../libs/scenario-runs/src/domain/stream.js'
-import { definitionAt, releaseTagPattern } from '../../../../../../../libs/scenario-runs/src/infra/released-definition.js'
+import { serverToolsOptions } from '../../../../../../../libs/scenario-runs/src/infra/released-definition.js'
 import { closeCreated } from '../../../../../../../libs/scenario-runs/src/infra/sandbox-snapshot.js'
 import type { SandboxTarget } from '../../../../../../../libs/scenario-runs/src/infra/sandbox-target.js'
 
 const REPO_ROOT = path.resolve(import.meta.dirname, '../../../../../../..')
-const PLUGIN_ROOT = path.resolve(import.meta.dirname, '../../../../..')
 const MINUTE = 60 * 1000
 const POLL = 20 * 1000
 const RUN_MINUTES = 45
@@ -901,13 +900,7 @@ Then('雛形のレビューで、検証用の PR のレビューの停止のコ�
 
 Then('サーバの接続の確かめで、system\\/init に定義書の pecot-workflow のツールがすべて並ぶ', function (this: AssertWorld) {
   const init = this.lines.find(line => valueAt(line, 'type') === 'system' && valueAt(line, 'subtype') === 'init')
-  const manifest: unknown = JSON.parse(readFileSync(path.join(PLUGIN_ROOT, '.claude-plugin', 'plugin.json'), 'utf8'))
-  const { ref, missing } = missingServerTools(init, {
-    plugin: textOf(valueAt(manifest, 'name')),
-    server: 'pecot-workflow',
-    tagPattern: releaseTagPattern(REPO_ROOT, 'pecot-workflow'),
-    readDefinition: definitionAt(REPO_ROOT, 'pecot-workflow'),
-  })
+  const { ref, missing } = missingServerTools(init, serverToolsOptions(REPO_ROOT, 'pecot-workflow'))
   if (missing.length > 0) throw new Error(`system/init に、${ref} の定義書の pecot-workflow のツールが欠けています: ${missing.join(', ')}`)
 })
 

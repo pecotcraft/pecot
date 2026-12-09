@@ -1,7 +1,9 @@
-/* eslint-disable security/detect-non-literal-fs-filename -- パスはリポのルートの nx.json */
+/* eslint-disable security/detect-non-literal-fs-filename -- パスはリポのルートの nx.json とプラグインの plugin.json */
 import { execFileSync } from 'node:child_process'
 import { readFileSync } from 'node:fs'
 import path from 'node:path'
+
+import type { ServerToolsOptions } from '../domain/server-tools.js'
 
 function git(cwd: string, arguments_: readonly string[]): string {
   return execFileSync('git', arguments_, { cwd, encoding: 'utf8', stdio: ['pipe', 'pipe', 'pipe'], maxBuffer: 64 * 1024 * 1024 })
@@ -45,5 +47,20 @@ export function definitionAt(repositoryRoot: string, directory: string): (refere
       git(repositoryRoot, ['fetch', '--quiet', '--no-tags', 'origin', `refs/tags/${reference}:refs/tags/${reference}`])
     }
     return JSON.parse(git(repositoryRoot, ['show', `${reference}:plugins/${directory}/interface/generated.json`]))
+  }
+}
+
+/**
+plugins/<directory> のサーバの接続の確かめに渡すものを、作業ツリーの plugin.json と nx.json から組み立てます
+*/
+export function serverToolsOptions(repositoryRoot: string, directory: string): ServerToolsOptions {
+  const manifest: unknown = JSON.parse(readFileSync(path.join(repositoryRoot, 'plugins', directory, '.claude-plugin', 'plugin.json'), 'utf8'))
+  const plugin = valueAt(manifest, ['name'])
+  if (typeof plugin !== 'string') throw new TypeError(`plugins/${directory}/.claude-plugin/plugin.json に name がありません`)
+  return {
+    plugin,
+    server: directory,
+    tagPattern: releaseTagPattern(repositoryRoot, directory),
+    readDefinition: definitionAt(repositoryRoot, directory),
   }
 }
