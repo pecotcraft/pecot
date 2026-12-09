@@ -2,9 +2,9 @@
   "schema": 1,
   "kind": "cuj",
   "scenario": "plugins/pecot-tools/cli/tests/cuj/pecot-tools-server-connects.feature",
-  "result": "failed",
-  "commit": "147d95992337db1b3c39ca4b80ff5080e250c5ab",
-  "executed_at": "2026-12-09T08:36:54.400Z",
+  "result": "passed",
+  "commit": "3ff85dd7797bfd8b8a76be6b6ddf9ebf69a500ef",
+  "executed_at": "2026-12-09T10:55:09.732Z",
   "read_files": {
     "known": true,
     "files": [
@@ -66,7 +66,7 @@
       },
       {
         "path": "libs/scenario-runs/src/cucumber/session-run.ts",
-        "blob": "19d3d7e08b000cdde9f3534ce51a56a466b5a584"
+        "blob": "265b7de824111ef54c1c0d78180cfb5b01e986e9"
       },
       {
         "path": "libs/scenario-runs/src/cucumber/steps/sandbox.ts",
@@ -74,7 +74,7 @@
       },
       {
         "path": "libs/scenario-runs/src/cucumber/steps/session.ts",
-        "blob": "ebe0d3425ba12f94ac03c2b614718a438a4f0f4f"
+        "blob": "4423140187246a729f25d37d3dfe14adc37ff35c"
       },
       {
         "path": "libs/scenario-runs/src/cucumber/tsx-register.mjs",
@@ -90,7 +90,7 @@
       },
       {
         "path": "libs/scenario-runs/src/domain/stream.ts",
-        "blob": "1a4214bedb260a0af488966d428f6005c210ad5c"
+        "blob": "31c6311628d3ef5f51dcbe958349d0676eb6bb92"
       },
       {
         "path": "libs/scenario-runs/src/infra/copy-plugin.ts",
@@ -274,11 +274,11 @@
       },
       {
         "path": "plugins/pecot-tools/cli/tests/cuj/pecot-tools-server-connects.feature",
-        "blob": "70a3be80bf3f546c0df74521120a4b66e4f2ce91"
+        "blob": "6da67319cd6fd0e52c3a5d9d4671e95bd2abc911"
       },
       {
         "path": "plugins/pecot-tools/cli/tests/cuj/steps/tools.ts",
-        "blob": "4997e2f4f67db0236c3dc71e1b40d43ddc31febf"
+        "blob": "9924cfeceb3f4637141f402fcfa84e65dedbaacd"
       },
       {
         "path": "plugins/pecot-tools/cli/tsconfig.build.json",
