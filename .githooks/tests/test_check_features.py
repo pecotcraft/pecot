@@ -125,6 +125,18 @@ def _scenario(name: str, *tags: str) -> tuple[str, ...]:
         (
             "@e2e",
             "Feature: w-help",
+            "  Scenario: プラグインを導入する",
+            _LOCAL,
+            "    When 利用者が次のコマンドを実行する",
+            '      """',
+            "      claude plugin marketplace add ./plugins",
+            "      claude plugin install pecot-w@pecot",
+            '      """',
+            "    Then プラグインが一覧に出る",
+        ),
+        (
+            "@e2e",
+            "Feature: w-help",
             "  @eval",
             "  Scenario: 子のエージェントを起動する",
             _LOCAL,
@@ -143,6 +155,7 @@ def _scenario(name: str, *tags: str) -> tuple[str, ...]:
         "Examples が 2 行の Scenario Outline の文書",
         "Scenario ごとに層のタグを付けた文書",
         "doc string に claude の語だけを含む文書",
+        "doc string が claude のエージェントを起動しないサブコマンドだけを打つ文書",
         "@eval の Scenario が子のエージェントを起動する文書",
     ],
 )
