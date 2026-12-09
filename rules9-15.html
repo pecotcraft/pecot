@@ -1,0 +1,60 @@
+<h2 dir="auto">Rules</h2>
+<h3 dir="auto">Rule 1. --format csv を指定すると、一覧を CSV で書き出す</h3>
+<h4 dir="auto">Example: 値にカンマと改行を含む行も、CSV の 1 つのセルに収まる（テストレベル: e2e）</h4>
+<ul dir="auto">
+<li><strong>Given</strong>
+<ul dir="auto">
+<li>一覧に、値にカンマと改行を含む行がある</li>
+</ul>
+</li>
+<li><strong>When</strong>
+<ul dir="auto">
+<li>利用者が <code class="notranslate">mytool export --format csv &gt; out.csv</code> を実行する</li>
+</ul>
+</li>
+<li><strong>Then</strong>
+<ul dir="auto">
+<li>out.csv の見出しの行が、<code class="notranslate">mytool list</code> の列と同じになる</li>
+<li>カンマと改行を含む値が、1 つのセルに収まる</li>
+</ul>
+</li>
+</ul>
+<h3 dir="auto">Rule 2. 形式は csv と json だけを受け付ける</h3>
+<h4 dir="auto">Example: xml を指定すると、ファイルを出力せずにエラーになる（テストレベル: unit）</h4>
+<ul dir="auto">
+<li><strong>Given</strong>
+<ul dir="auto">
+<li>一覧に行が 1 つ以上ある</li>
+</ul>
+</li>
+<li><strong>When</strong>
+<ul dir="auto">
+<li>利用者が <code class="notranslate">mytool export --format xml</code> を実行する</li>
+</ul>
+</li>
+<li><strong>Then</strong>
+<ul dir="auto">
+<li>「csv か json を指定してください」と表示される</li>
+<li>ファイルは出力されない</li>
+</ul>
+</li>
+</ul>
+<h3 dir="auto">Rule 3. --format を省くと、これまでどおり JSON で書き出す</h3>
+<h4 dir="auto">Example: --format を省くと、変更前と同じ JSON を出力する（テストレベル: e2e）</h4>
+<ul dir="auto">
+<li><strong>Given</strong>
+<ul dir="auto">
+<li>変更前の版の <code class="notranslate">mytool export</code> の出力が、before.json に保存されている</li>
+</ul>
+</li>
+<li><strong>When</strong>
+<ul dir="auto">
+<li>利用者が <code class="notranslate">mytool export &gt; out.json</code> を実行する</li>
+</ul>
+</li>
+<li><strong>Then</strong>
+<ul dir="auto">
+<li>out.json の中身が、before.json と一致する</li>
+</ul>
+</li>
+</ul>
