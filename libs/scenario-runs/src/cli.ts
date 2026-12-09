@@ -1,15 +1,10 @@
-import path from 'node:path'
 import process from 'node:process'
 import { parseArgs } from 'node:util'
 
-import { listCommand, recordCuj, recordEval, selectCommand } from './commands.js'
-import { PLUGIN_PROJECTS, pluginProject } from './domain/projects.js'
-import type { Kind, PluginProject } from './domain/projects.js'
-import type { Result } from './domain/record.js'
+import { listCommand, selectCommand } from './commands.js'
+import { SCENARIO_PROJECTS, scenarioProject } from './domain/projects.js'
+import type { ScenarioProject } from './domain/projects.js'
 import { findRepositoryRoot } from './infra/git.js'
-
-export { recordCuj } from './commands.js'
-export type { RecordCujInput } from './commands.js'
 
 export interface CliIo {
   readonly cwd: string
@@ -17,79 +12,33 @@ export interface CliIo {
   readonly stderr: (text: string) => void
 }
 
-const USAGE = 'scenario-runs list|select --kind cuj|eval [--project <nx project>]... | record cuj --scenario <.feature> --result passed|failed [--stream <file>] [--command <line>]... | record eval --case <ケースのディレクトリ> --json <claude plugin eval の出力> --threshold <0〜1>'
+const USAGE = 'scenario-runs list|select [--project <nx project>]... [--release]'
 
-function kindOf(value: string | undefined): Kind {
-  if (value === 'cuj' || value === 'eval') return value
-  throw new Error(`--kind は cuj か eval です: ${value ?? '（無し）'}`)
-}
-
-function resultOf(value: string | undefined): Result {
-  if (value === 'passed' || value === 'failed') return value
-  throw new Error(`--result は passed か failed です: ${value ?? '（無し）'}`)
-}
-
-function thresholdOf(value: string | undefined): number {
-  const threshold = value === undefined || value.trim() === '' ? NaN : Number(value)
-  if (!Number.isFinite(threshold) || threshold < 0 || threshold > 1) throw new Error(`--threshold は 0 以上 1 以下の数です: ${value ?? '（無し）'}`)
-  return threshold
-}
-
-function projectsOf(values: readonly string[] | undefined): PluginProject[] {
-  return values === undefined || values.length === 0 ? [...PLUGIN_PROJECTS] : values.map(value => pluginProject(value))
+function projectsOf(values: readonly string[] | undefined): ScenarioProject[] {
+  return values === undefined || values.length === 0 ? [...SCENARIO_PROJECTS] : values.map(value => scenarioProject(value))
 }
 
 function json(value: unknown): string {
   return `${JSON.stringify(value, undefined, 2)}\n`
 }
 
-function run(arguments_: readonly string[], cwd: string, repositoryRoot: () => string): string {
+function run(arguments_: readonly string[], repositoryRoot: () => string): string {
   const { values, positionals } = parseArgs({
     args: [...arguments_],
     allowPositionals: true,
     options: {
-      kind: { type: 'string' },
       project: { type: 'string', multiple: true },
       release: { type: 'boolean', default: false },
-      scenario: { type: 'string' },
-      result: { type: 'string' },
-      stream: { type: 'string' },
-      command: { type: 'string', multiple: true },
-      case: { type: 'string' },
-      json: { type: 'string' },
-      threshold: { type: 'string' },
     },
   })
-  const [command, subcommand, ...rest] = positionals
+  const [command, ...rest] = positionals
   if (rest.length > 0) throw new Error(`余分な引数があります: ${rest.join(' ')}`)
-  if (subcommand === undefined && (command === 'list' || command === 'select')) {
-    const kind = kindOf(values.kind)
-    const projects = projectsOf(values.project)
-    if (command === 'list') return json(listCommand(repositoryRoot(), kind, projects))
-    if (kind !== 'eval' && values.release) throw new Error('--release は --kind eval のときだけ使えます')
-    return json(selectCommand(repositoryRoot(), kind, projects, values.release))
+  const projects = projectsOf(values.project)
+  if (command === 'list') {
+    if (values.release) throw new Error('--release は select のときだけ使えます')
+    return json(listCommand(repositoryRoot(), projects))
   }
-  if (command === 'record' && subcommand === 'cuj') {
-    if (values.scenario === undefined) throw new Error('--scenario で CUJ のテストの .feature を指定してください')
-    return json(recordCuj({
-      repositoryRoot: repositoryRoot(),
-      scenario: values.scenario,
-      result: resultOf(values.result),
-      stream: values.stream,
-      commands: values.command,
-    }))
-  }
-  if (command === 'record' && subcommand === 'eval') {
-    if (values.case === undefined) throw new Error('--case で eval のケースのディレクトリを指定してください')
-    if (values.json === undefined) throw new Error('--json で claude plugin eval --json の出力のファイルを指定してください')
-    const threshold = thresholdOf(values.threshold)
-    return json(recordEval({
-      repositoryRoot: repositoryRoot(),
-      scenario: values.case,
-      output: path.resolve(cwd, values.json),
-      threshold,
-    }))
-  }
+  if (command === 'select') return json(selectCommand(repositoryRoot(), projects, values.release))
   throw new Error(`コマンドが違います。使い方: ${USAGE}`)
 }
 
@@ -98,7 +47,7 @@ function run(arguments_: readonly string[], cwd: string, repositoryRoot: () => s
 */
 export function main(arguments_: readonly string[], io: CliIo): number {
   try {
-    io.stdout(run(arguments_, io.cwd, () => findRepositoryRoot(io.cwd)))
+    io.stdout(run(arguments_, () => findRepositoryRoot(io.cwd)))
     return 0
   }
   catch (error) {

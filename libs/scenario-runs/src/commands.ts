@@ -1,33 +1,43 @@
-import path from 'node:path'
-
-import { evalOutcome } from './domain/eval-output.js'
-import type { Kind, PluginProject } from './domain/projects.js'
-import { cujProject, evalProject, isRunRecord } from './domain/projects.js'
+import type { EvalOutcome } from './domain/eval-output.js'
+import { EVAL_THRESHOLD } from './domain/eval-case.js'
+import type { Kind, ScenarioProject } from './domain/projects.js'
+import { featureProject, featuresDirectory, isRunRecord } from './domain/projects.js'
 import { readFiles, requiredProjects } from './domain/read-files.js'
 import type { ProjectReference, ReadFiles, ReadFilesInput } from './domain/read-files.js'
-import { buildRecord, byCodePoint } from './domain/record.js'
-import type { EvalSummary, Result, RunRecord } from './domain/record.js'
+import { buildRecord, byCodePoint, scenarioRecord } from './domain/record.js'
+import type { EvalSummary, FeatureRecord, Result, ScenarioRecord } from './domain/record.js'
 import { selectScenarios } from './domain/select.js'
 import type { Selection } from './domain/select.js'
-import { listScenarios, readJsonFile, readRecord, readStream, writeRecord } from './infra/files.js'
+import { listScenarios, readRecord, readStream, writeScenarioRecord } from './infra/files.js'
 import { filesDifferingFromHead, headBlobs, headCommit, repositoryFiles, workingTreeBlobs } from './infra/git.js'
 import { buildTargetInputs, commandProjects } from './infra/nx.js'
 
 export interface ListEntry {
-  readonly scenario: string
-  readonly title: string
+  readonly feature: string
+  readonly name: string
+  readonly line: number
+  readonly kind: Kind
   readonly result: Result | null
   readonly commit: string | null
   readonly executed_at: string | null
 }
 
-export function listCommand(repositoryRoot: string, kind: Kind, projects: readonly PluginProject[]): ListEntry[] {
-  return projects.flatMap(project => listScenarios(repositoryRoot, kind, project)).map((entry) => {
-    const record = readRecord(repositoryRoot, kind, entry.scenario)
+// 同じ .feature の記録を、Scenario ごとに読み直さない
+function recordReader(repositoryRoot: string): (feature: string, name: string) => ScenarioRecord | undefined {
+  const cache = new Map<string, FeatureRecord | undefined>()
+  return (feature, name) => {
+    if (!cache.has(feature)) cache.set(feature, readRecord(repositoryRoot, feature))
+    return scenarioRecord(cache.get(feature), name)
+  }
+}
+
+export function listCommand(repositoryRoot: string, projects: readonly ScenarioProject[]): ListEntry[] {
+  const recordOf = recordReader(repositoryRoot)
+  return projects.flatMap(project => listScenarios(repositoryRoot, project)).map((entry) => {
+    const record = recordOf(entry.feature, entry.name)
     return {
-      scenario: entry.scenario,
-      title: entry.title,
-      // eslint-disable-next-line unicorn/no-null -- 記録の無いシナリオは JSON の null（contracts の list）
+      ...entry,
+      // eslint-disable-next-line unicorn/no-null -- 記録の無い Scenario は JSON の null（contracts の list）
       result: record?.result ?? null,
       // eslint-disable-next-line unicorn/no-null -- 同上
       commit: record?.commit ?? null,
@@ -37,44 +47,15 @@ export function listCommand(repositoryRoot: string, kind: Kind, projects: readon
   })
 }
 
-export function selectCommand(repositoryRoot: string, kind: Kind, projects: readonly PluginProject[], isRelease: boolean): Selection[] {
-  const scenarios = projects.flatMap(project => listScenarios(repositoryRoot, kind, project)).map(entry => entry.scenario)
-  const records = new Map<string, RunRecord>()
-  for (const scenario of scenarios) {
-    const record = readRecord(repositoryRoot, kind, scenario)
-    if (record !== undefined) records.set(scenario, record)
-  }
+export function selectCommand(repositoryRoot: string, projects: readonly ScenarioProject[], isRelease: boolean): Selection[] {
+  const scenarios = projects.flatMap(project => listScenarios(repositoryRoot, project))
+  const recordOf = recordReader(repositoryRoot)
   const paths = new Set<string>()
-  for (const record of records.values()) {
-    for (const file of record.read_files.files) paths.add(file.path)
+  for (const entry of scenarios) {
+    const files = recordOf(entry.feature, entry.name)?.read_files.files ?? []
+    for (const file of files) paths.add(file.path)
   }
-  return selectScenarios({ scenarios, records, currentBlobs: workingTreeBlobs(repositoryRoot, [...paths]), release: isRelease })
-}
-
-export interface RecordCujInput {
-  readonly repositoryRoot: string
-  /**
-  CUJ のテストの .feature。リポのルートからのパスか絶対パス
-  */
-  readonly scenario: string
-  readonly result: Result
-  /**
-  子のセッションの stream-json のファイル。依頼の文を入力したときだけ
-  */
-  readonly stream?: string | undefined
-  /**
-  利用者が実行したコマンドの行
-  */
-  readonly commands?: readonly string[] | undefined
-  /**
-  実行を開始した日時（ISO 8601）。省くと今
-  */
-  readonly executedAt?: string | undefined
-}
-
-function repositoryRelative(repositoryRoot: string, file: string): string {
-  const relative = path.isAbsolute(file) ? path.relative(repositoryRoot, file).split(path.sep).join('/') : path.posix.normalize(file)
-  return relative.replace(/\/+$/, '')
+  return selectScenarios({ scenarios, recordOf, currentBlobs: workingTreeBlobs(repositoryRoot, [...paths]), release: isRelease })
 }
 
 function hasCommands(commands: readonly string[] | undefined): boolean {
@@ -102,8 +83,9 @@ function readFilesOfRuns(repositoryRoot: string, runs: readonly ReadFilesInput[]
 
 interface SaveInput {
   readonly repositoryRoot: string
+  readonly feature: string
+  readonly name: string
   readonly kind: Kind
-  readonly scenario: string
   readonly result: Result
   readonly executedAt: string
   readonly readFiles: ReadFiles
@@ -111,14 +93,13 @@ interface SaveInput {
 }
 
 // 読み込まれたファイルのどれかが作業ツリーで HEAD から変わっていれば中止する
-function saveRecord(input: SaveInput): RunRecord {
+function saveRecord(input: SaveInput): ScenarioRecord {
   const differing = filesDifferingFromHead(input.repositoryRoot, input.readFiles.files.filter(file => !isRunRecord(file)))
   if (differing.length > 0) {
     throw new Error(`作業ツリーで HEAD と違うファイルがあるので記録しません。commit してから実行し直してください: ${differing.join(', ')}`)
   }
   const record = buildRecord({
     kind: input.kind,
-    scenario: input.scenario,
     result: input.result,
     commit: headCommit(input.repositoryRoot),
     executedAt: input.executedAt,
@@ -126,51 +107,67 @@ function saveRecord(input: SaveInput): RunRecord {
     blobs: headBlobs(input.repositoryRoot),
     eval: input.eval,
   })
-  writeRecord(input.repositoryRoot, record)
+  writeScenarioRecord(input.repositoryRoot, input.feature, input.name, record)
   return record
 }
 
+export interface RecordAssertInput {
+  readonly repositoryRoot: string
+  /**
+  .feature の、リポのルートからのパス
+  */
+  readonly feature: string
+  /**
+  Scenario の名前。記録の鍵
+  */
+  readonly name: string
+  readonly result: Result
+  /**
+  利用者が実行したコマンドの行
+  */
+  readonly commands: readonly string[]
+  /**
+  実行を開始した日時（ISO 8601）
+  */
+  readonly executedAt: string
+}
+
 /**
-CUJ のテストの実行を、<tests>/cuj/runs/<名前>.json に記録する。読み込まれたファイルのどれかが作業ツリーで HEAD から変わっていれば中止する
+@eval の無い Scenario の実行を、<features>/runs/<名前>.json に記録する。project の features/ の外の .feature は記録せず undefined を返す
 */
-export function recordCuj(input: RecordCujInput): RunRecord {
-  const scenario = repositoryRelative(input.repositoryRoot, input.scenario)
-  cujProject(scenario)
+export function recordAssert(input: RecordAssertInput): ScenarioRecord | undefined {
+  const project = featureProject(input.feature)
+  if (project === undefined) return undefined
   const run: ReadFilesInput = {
-    kind: 'cuj',
-    scenario,
+    kind: 'assert',
+    feature: input.feature,
+    featuresDirectory: featuresDirectory(project),
     repoFiles: repositoryFiles(input.repositoryRoot),
-    stream: input.stream === undefined ? undefined : readStream(input.stream),
     commands: input.commands,
     commandProjects: hasCommands(input.commands) ? commandProjects(input.repositoryRoot) : new Map<string, ProjectReference>(),
   }
   return saveRecord({
     repositoryRoot: input.repositoryRoot,
-    kind: 'cuj',
-    scenario,
+    feature: input.feature,
+    name: input.name,
+    kind: 'assert',
     result: input.result,
-    executedAt: input.executedAt ?? new Date().toISOString(),
+    executedAt: input.executedAt,
     readFiles: readFilesOfRuns(input.repositoryRoot, [run]),
-    // eslint-disable-next-line unicorn/no-null -- CUJ の記録の eval は JSON の null（data-model）
+    // eslint-disable-next-line unicorn/no-null -- assert の記録の eval は JSON の null（data-model）
     eval: null,
   })
 }
 
 export interface RecordEvalInput {
   readonly repositoryRoot: string
+  readonly feature: string
+  readonly name: string
   /**
-  eval のケースのディレクトリ。リポのルートからのパスか絶対パス
+  claude plugin eval --json の出力から読んだ、ケースの結果
   */
-  readonly scenario: string
-  /**
-  claude plugin eval --json の出力のファイル
-  */
-  readonly output: string
-  readonly threshold: number
-  /**
-  実行を開始した日時（ISO 8601）。省くと出力の startedAt
-  */
-  readonly executedAt?: string | undefined
+  readonly outcome: EvalOutcome
+  readonly executedAt: string
 }
 
 function streamOf(trace: string | undefined): readonly unknown[] | undefined {
@@ -184,34 +181,31 @@ function streamOf(trace: string | undefined): readonly unknown[] | undefined {
 }
 
 /**
-eval のケースの実行を、<tests>/evals/runs/<ケース>.json に記録する。trace を読めなければ、読み込まれたファイルを不明にする
+@eval の Scenario の実行を、<features>/runs/<名前>.json に記録する。trace を読めなければ、読み込まれたファイルを不明にする
 */
-export function recordEval(input: RecordEvalInput): RunRecord {
-  const scenario = repositoryRelative(input.repositoryRoot, input.scenario)
-  evalProject(scenario)
-  if (!Number.isFinite(input.threshold) || input.threshold < 0 || input.threshold > 1) {
-    throw new Error(`閾値は 0 以上 1 以下の数です: ${String(input.threshold)}`)
-  }
-  const outcome = evalOutcome(readJsonFile(input.output), scenario)
+export function recordEval(input: RecordEvalInput): ScenarioRecord | undefined {
+  const project = featureProject(input.feature)
+  if (project === undefined) return undefined
   const trackedFiles = repositoryFiles(input.repositoryRoot)
-  const streams = outcome.tracePaths.map(trace => streamOf(trace))
-  const read = streams.every(stream => stream !== undefined)
-    ? readFilesOfRuns(input.repositoryRoot, streams.map(stream => ({ kind: 'eval', scenario, repoFiles: trackedFiles, stream })))
+  const streams = input.outcome.tracePaths.map(trace => streamOf(trace))
+  const read = streams.length > 0 && streams.every(stream => stream !== undefined)
+    ? readFilesOfRuns(input.repositoryRoot, streams.map(stream => ({ kind: 'eval', feature: input.feature, featuresDirectory: featuresDirectory(project), repoFiles: trackedFiles, stream })))
     : UNKNOWN_FILES
   return saveRecord({
     repositoryRoot: input.repositoryRoot,
+    feature: input.feature,
+    name: input.name,
     kind: 'eval',
-    scenario,
-    result: outcome.passRate >= input.threshold ? 'passed' : 'failed',
-    executedAt: input.executedAt ?? outcome.startedAt,
+    result: input.outcome.passRate >= EVAL_THRESHOLD ? 'passed' : 'failed',
+    executedAt: input.executedAt,
     readFiles: read,
     eval: {
-      runs: outcome.runs,
-      pass_rate: outcome.passRate,
-      threshold: input.threshold,
-      without_plugin_pass_rate: outcome.withoutPluginPassRate,
+      runs: input.outcome.runs,
+      pass_rate: input.outcome.passRate,
+      threshold: EVAL_THRESHOLD,
+      without_plugin_pass_rate: input.outcome.withoutPluginPassRate,
       // eslint-disable-next-line unicorn/no-null -- 前の記録が無いときは JSON の null（data-model）
-      previous_pass_rate: readRecord(input.repositoryRoot, 'eval', scenario)?.eval?.pass_rate ?? null,
+      previous_pass_rate: scenarioRecord(readRecord(input.repositoryRoot, input.feature), input.name)?.eval?.pass_rate ?? null,
     },
   })
 }

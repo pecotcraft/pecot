@@ -17,12 +17,13 @@ description: Claude Code のスキルの発火・フック・プラグインの�
 
    | 確かめたいこと | 手段 |
    |:---|:---|
-   | 1 回の挙動（スキルの発火・ツールの呼び出し・フック・プラグインの読み込み） | `claude -p` と `--output-format stream-json --verbose` |
-   | 発火率・回帰・プラグインの有無の差 | `claude plugin eval` |
+   | 1 回の挙動（フック・プラグインの読み込み・画面の表示） | `claude -p` と `--output-format stream-json --verbose` |
+   | スキルの発火・ツールの呼び出しの順（発火率・回帰・プラグインの有無の差） | `features/` の `@eval` の Scenario（`claude plugin eval`） |
    | TUI にだけ出るもの（ダイアログ・ステータス行） | tmux で `claude` を起動し、`send-keys` と `capture-pane` を使う |
    | フック・MCP の詳しいログ | `--debug-file` |
 
-   - `claude plugin eval` には、プラグインの下の `evals/` にケースが要る。このリポのプラグインには無いので、`claude plugin eval init` で作り、確かめた後に消す
+   - スキルの発火とツールの呼び出しの順は、1 回の実行では決まらないので、`@eval` の Scenario で測る。`claude -p` の 1 回の実行で確かめるのは、フック・プラグインの読み込み・画面の表示に限る
+   - `@eval` の Scenario の書き方は、`.claude/rules/test-conventions.md` の「シナリオの書式（Gherkin）」にある
 3. 動かして読む
    - 子の作業ディレクトリは、確かめたい変更がある worktree のルートにする
      - Claude Code は `.claude/settings.json` を作業ディレクトリからだけ読む。親をたどって読むのはスキルと CLAUDE.md だけ

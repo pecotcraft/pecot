@@ -6,25 +6,41 @@ import path from 'node:path'
 
 import { describe, expect, it, onTestFinished } from 'vitest'
 
-import { pluginProject } from '../../src/domain/projects.js'
-import type { RunRecord } from '../../src/domain/record.js'
-import { listScenarios, readRecord, readStream, writeRecord } from '../../src/infra/files.js'
+import { scenarioProject } from '../../src/domain/projects.js'
+import type { ScenarioRecord } from '../../src/domain/record.js'
+import { featureScenarios, listScenarios, readJsonFile, readRecord, readStream, writeScenarioRecord } from '../../src/infra/files.js'
 import { explains } from '../_helpers/explains.js'
 import { temporaryRepository } from '../_helpers/repository.js'
 import { thrownMessage } from '../_helpers/thrown.js'
 import { givenStepSync, thenStepSync, whenStepSync } from '../_helpers/step.js'
 
-const TESTS = 'plugins/pecot-tools/cli/tests'
-const RECORD: RunRecord = {
-  schema: 1,
-  kind: 'cuj',
-  scenario: `${TESTS}/cuj/a.feature`,
+const FEATURES = 'plugins/pecot-tools/cli/tests/features'
+const RECORD: ScenarioRecord = {
+  kind: 'assert',
   result: 'passed',
   commit: 'c0ffee',
   executed_at: '2026-12-08T00:00:00.000Z',
   read_files: { known: true, files: [{ path: 'a', blob: 'b' }] },
   eval: null,
 }
+const RULED = [
+  '@e2e',
+  'Feature: 機能',
+  '',
+  '  Scenario: 前の場面',
+  '    Given 前提',
+  '',
+  '  @eval',
+  '  Rule: 規則',
+  '',
+  '    Scenario: 規則の場面',
+  '      Given 前提',
+  '',
+  '    @slow',
+  '    Scenario: タグの場面',
+  '      Given 前提',
+  '',
+].join('\n')
 
 function temporaryDirectory(): string {
   const directory = mkdtempSync(path.join(tmpdir(), 'scenario-runs-files-'))
@@ -34,52 +50,110 @@ function temporaryDirectory(): string {
   return directory
 }
 
-describe('listScenarios', () => {
-  it('CUJ のテストは Scenario の題を、Scenario の無いものは Feature の題を、パスの順に返す', async () => {
-    await explains('シナリオの一覧のテストです。`cuj/` の下に `.feature` とほかのファイルがある場合に、`.feature` だけを、Scenario の題（無ければ Feature の題）と一緒にパスの順に返すことを確認します。')
-    const root = givenStepSync('リポに Scenario を持つ .feature と持たない .feature がある', () => {
-      const repository = temporaryRepository()
-      onTestFinished(() => {
-        repository.remove()
-      })
-      repository.write(`${TESTS}/cuj/b.feature`, 'Feature: 題だけ\n')
-      repository.write(`${TESTS}/cuj/a.feature`, 'Feature: 機能\n\n  Scenario: 場面の題\n    Given 前提\n')
-      repository.write(`${TESTS}/cuj/steps/a.ts`, 'export {}\n')
-      repository.write(`${TESTS}/cuj/README.md`, '説明\n')
-      return repository.root
+function repositoryRoot(files: Readonly<Record<string, string>>): string {
+  const repository = temporaryRepository()
+  onTestFinished(() => {
+    repository.remove()
+  })
+  for (const [file, content] of Object.entries(files)) repository.write(file, content)
+  return repository.root
+}
+
+describe('featureScenarios', () => {
+  it('Rule の下の Scenario も行の順に返し、タグを Feature と Rule から受け継ぐ', async () => {
+    await explains('.feature の Scenario の読み取りのテストです。Rule の下に Scenario がある場合に、行の順にすべてを返し、Feature・Rule のタグを受け継ぎ、@eval のタグを持つものを eval にすることを確認します。')
+    const file = givenStepSync('Feature に @e2e、Rule に @eval のタグを持つ .feature がある', () => {
+      const directory = temporaryDirectory()
+      writeFileSync(path.join(directory, 'a.feature'), RULED)
+      return path.join(directory, 'a.feature')
     })
-    const scenarios = whenStepSync('CUJ のテストを一覧にする', () => listScenarios(root, 'cuj', pluginProject('pecot-tools')))
-    thenStepSync('.feature だけを題と一緒に返す', () => {
-      expect(scenarios).toEqual([
-        { scenario: `${TESTS}/cuj/a.feature`, title: '場面の題' },
-        { scenario: `${TESTS}/cuj/b.feature`, title: '題だけ' },
+    const entries = whenStepSync('Scenario を読む', () => featureScenarios(file, `${FEATURES}/a.feature`))
+    thenStepSync('受け継いだタグと判定の手段と一緒に返す', () => {
+      expect(entries).toEqual([
+        { feature: `${FEATURES}/a.feature`, name: '前の場面', line: 4, kind: 'assert', tags: new Set(['@e2e']) },
+        { feature: `${FEATURES}/a.feature`, name: '規則の場面', line: 10, kind: 'eval', tags: new Set(['@e2e', '@eval']) },
+        { feature: `${FEATURES}/a.feature`, name: 'タグの場面', line: 14, kind: 'eval', tags: new Set(['@e2e', '@eval', '@slow']) },
       ])
     })
   })
 
-  it('cuj・evals のディレクトリが無いときは空を返す', async () => {
-    await explains('シナリオの一覧のテストです。プラグインの tests に `cuj/` と `evals/` のどちらも存在しない場合に、空を返すことを確認します。')
-    const root = givenStepSync('空のディレクトリがある', () => temporaryDirectory())
-    const scenarios = whenStepSync('CUJ のテストと eval のケースを一覧にする', () => [listScenarios(root, 'cuj', pluginProject('pecot-tools')), listScenarios(root, 'eval', pluginProject('pecot-tools'))])
-    thenStepSync('どちらも空を返す', () => {
-      expect(scenarios).toEqual([[], []])
+  it('Feature の無いファイルは空を返す', async () => {
+    await explains('.feature の Scenario の読み取りのテストです。コメントだけのファイルの場合に、空を返すことを確認します。')
+    const file = givenStepSync('コメントだけの .feature がある', () => {
+      const directory = temporaryDirectory()
+      writeFileSync(path.join(directory, 'empty.feature'), '# まだ書いていない\n')
+      return path.join(directory, 'empty.feature')
+    })
+    const entries = whenStepSync('Scenario を読む', () => featureScenarios(file, `${FEATURES}/empty.feature`))
+    thenStepSync('空を返す', () => {
+      expect(entries).toEqual([])
     })
   })
 })
 
-describe('readRecord・writeRecord', () => {
-  it('書いた記録を、runs の下から同じ値で読み戻す', async () => {
-    await explains('実行の記録の読み書きのテストです。記録を書いた場合に、`runs/` の下へ整形した JSON を改行で終えて書き、読み戻すと同じ値を返すことを確認します。記録の無いシナリオでは何も返しません。')
-    const root = givenStepSync('空のディレクトリがある', () => temporaryDirectory())
-    const result = whenStepSync('記録を書いて読み戻す', () => {
-      const file = writeRecord(root, RECORD)
-      return { file, text: readFileSync(path.join(root, file), 'utf8'), read: readRecord(root, 'cuj', RECORD.scenario), missing: readRecord(root, 'cuj', `${TESTS}/cuj/b.feature`) }
+describe('listScenarios', () => {
+  it('features の下の .feature から、@e2e の Scenario だけをパスと行の順に返す', async () => {
+    await explains('シナリオの一覧のテストです。`features/` の下に入れ子のディレクトリ・@e2e の無い Scenario・node_modules の .feature・ほかのファイルがある場合を扱います。@e2e の Scenario だけをパスと行の順に返すことを確認します。')
+    const root = givenStepSync('features の下に、@e2e と @integration の Scenario がある', () => repositoryRoot({
+      [`${FEATURES}/b.feature`]: '@e2e\nFeature: 後\n\n  Scenario: 後の場面\n    Given 前提\n',
+      [`${FEATURES}/a.feature`]: 'Feature: 前\n\n  @integration\n  Scenario: 結合\n    Given 前提\n\n  @e2e @eval\n  Scenario: 判定\n    Given 前提\n',
+      [`${FEATURES}/nested/c.feature`]: '@e2e\nFeature: 入れ子\n\n  Scenario: 入れ子の場面\n    Given 前提\n',
+      [`${FEATURES}/node_modules/x/d.feature`]: '@e2e\nFeature: 依存\n\n  Scenario: 依存の場面\n    Given 前提\n',
+      [`${FEATURES}/steps/a.ts`]: 'export {}\n',
+    }))
+    const scenarios = whenStepSync('pecot-tools のシナリオを一覧にする', () => listScenarios(root, scenarioProject('pecot-tools')))
+    thenStepSync('@e2e の Scenario だけを、タグを除いて返す', () => {
+      expect(scenarios).toEqual([
+        { feature: `${FEATURES}/a.feature`, name: '判定', line: 8, kind: 'eval' },
+        { feature: `${FEATURES}/b.feature`, name: '後の場面', line: 4, kind: 'assert' },
+        { feature: `${FEATURES}/nested/c.feature`, name: '入れ子の場面', line: 4, kind: 'assert' },
+      ])
     })
-    thenStepSync('同じ値を読み戻し、記録の無いものは何も返さない', () => {
-      expect(result.file).toBe(`${TESTS}/cuj/runs/a.json`)
-      expect(result.text).toBe(`${JSON.stringify(RECORD, undefined, 2)}\n`)
-      expect(result.read).toEqual(RECORD)
+  })
+
+  it('features のディレクトリが無いときは空を返す', async () => {
+    await explains('シナリオの一覧のテストです。`features/` が project の tests に存在しない場合は、空を返すことを確認します。')
+    const root = givenStepSync('空のディレクトリがある', () => temporaryDirectory())
+    const scenarios = whenStepSync('シナリオを一覧にする', () => listScenarios(root, scenarioProject('pecot-tools')))
+    thenStepSync('空を返す', () => {
+      expect(scenarios).toEqual([])
+    })
+  })
+})
+
+describe('readRecord・writeScenarioRecord', () => {
+  it('Scenario ごとに書いた記録を、runs の下の 1 つのファイルから読み戻す', async () => {
+    await explains('実行の記録の読み書きのテストです。同じ .feature の 2 つの Scenario の記録を続けて書いた場合に、`runs/` の下の 1 つのファイルへ Scenario の名前の順に整形して書くことを確認します。読み戻すと両方を返し、記録の無い .feature では何も返しません。')
+    const root = givenStepSync('空のディレクトリがある', () => temporaryDirectory())
+    const result = whenStepSync('2 つの Scenario の記録を書いて読み戻す', () => {
+      const feature = `${FEATURES}/a.feature`
+      writeScenarioRecord(root, feature, '後の場面', RECORD)
+      const file = writeScenarioRecord(root, feature, '前の場面', { ...RECORD, result: 'failed' })
+      return { file, text: readFileSync(path.join(root, file), 'utf8'), read: readRecord(root, feature), missing: readRecord(root, `${FEATURES}/b.feature`) }
+    })
+    thenStepSync('両方の記録を読み戻し、記録の無いものは何も返さない', () => {
+      const expected = { schema: 2, feature: `${FEATURES}/a.feature`, scenarios: { 前の場面: { ...RECORD, result: 'failed' }, 後の場面: RECORD } }
+      expect(result.file).toBe(`${FEATURES}/runs/a.json`)
+      expect(result.text).toBe(`${JSON.stringify(expected, undefined, 2)}\n`)
+      expect(result.read).toEqual(expected)
       expect(result.missing).toBeUndefined()
+    })
+  })
+})
+
+describe('readJsonFile', () => {
+  it('JSON のファイルを読み、読めないときはファイルのパスを添えて例外にする', async () => {
+    await explains('JSON のファイルの読み込みのテストです。JSON のファイルの場合に値を返し、壊れたファイルの場合にパスと理由を含むエラーを投げることを確認します。')
+    const files = givenStepSync('JSON のファイルと壊れたファイルがある', () => {
+      const directory = temporaryDirectory()
+      writeFileSync(path.join(directory, 'good.json'), '{"a":1}\n')
+      writeFileSync(path.join(directory, 'bad.json'), '{\n')
+      return { good: path.join(directory, 'good.json'), bad: path.join(directory, 'bad.json') }
+    })
+    const read = whenStepSync('両方を読む', () => ({ value: readJsonFile(files.good), message: thrownMessage(() => readJsonFile(files.bad)) }))
+    thenStepSync('値と、パスを含むエラーを返す', () => {
+      expect(read.value).toEqual({ a: 1 })
+      expect(read.message.startsWith(`JSON のファイルを読めません: ${files.bad}`)).toBe(true)
     })
   })
 })

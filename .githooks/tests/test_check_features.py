@@ -1,0 +1,451 @@
+"""check-features.mjs のテスト。
+
+一時ディレクトリの `tests/features/` に .feature を書き、hook を node で動かす。
+"""
+
+from __future__ import annotations
+
+import subprocess
+import sys
+from pathlib import Path
+
+import allure
+import pytest
+
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+
+from attach import run_attached  # noqa: E402
+from scenario import given_step, then_step, when_step  # noqa: E402
+
+_HOOK = Path(__file__).resolve().parents[1] / "pre-commit" / "check-features.mjs"
+_SEE = '(see "シナリオの書式（Gherkin）" in .claude/rules/test-conventions.md)'
+_DOC = ('      """', "      依頼の文", '      """')
+_WHEN = ("    When 利用者が次の依頼を送る", *_DOC)
+_CLOUD = "    Given 利用者がクラウドのスレッドで pecot-workflow を読み込んでいる"
+_LOCAL = "    Given 流す先に手元を使う"
+_THEN = "    Then 子のセッションが w-help スキルを呼び出す"
+_COMPLETE = (
+    "@e2e @eval",
+    "Feature: w-help",
+    "",
+    "  Scenario: 着手の方法を尋ねると、w-help が答える",
+    _CLOUD,
+    "    And 流す先に手元を使う",
+    *_WHEN,
+    _THEN,
+    "    And 答えにエラーが無い",
+)
+
+
+def _feature(tmp_path: Path, lines: tuple[str, ...], name: str = "sample.feature") -> Path:
+    path = tmp_path / "tests" / "features" / name
+    path.parent.mkdir(parents=True, exist_ok=True)
+    path.write_text("\n".join(lines) + "\n", encoding="utf-8")
+    return path
+
+
+def _run(*paths: Path) -> subprocess.CompletedProcess[str]:
+    return run_attached(
+        ["node", str(_HOOK), *map(str, paths)], capture_output=True, text=True, check=False
+    )
+
+
+def _scenario(name: str, *tags: str) -> tuple[str, ...]:
+    return (*tags, f"  Scenario: {name}", _LOCAL, *_WHEN, "    Then 答えが届く")
+
+
+@allure.title("{param_id}は、止めない")
+@pytest.mark.parametrize(
+    "lines",
+    [
+        _COMPLETE,
+        (
+            "@e2e @eval",
+            "Feature: w-help",
+            "  Background:",
+            _CLOUD,
+            "  Scenario: 着手の方法を尋ねる",
+            *_WHEN,
+            _THEN,
+        ),
+        (
+            "@integration",
+            "Feature: w-help",
+            "  Rule: 着手の方法",
+            "    Background:",
+            _LOCAL,
+            "    Scenario: 着手の方法を尋ねる",
+            *_WHEN,
+            "      Then 答えが届く",
+            "    Scenario: 作成の方法を尋ねる",
+            *_WHEN,
+            "      Then 答えが届く",
+        ),
+        (
+            "@e2e",
+            "Feature: w-help",
+            "  Scenario: 依頼の後にコマンドを実行する",
+            _LOCAL,
+            *_WHEN,
+            "    And 利用者が次のコマンドを実行する",
+            *_DOC,
+            "    But 利用者が次の依頼を送る",
+            *_DOC,
+            _THEN,
+            "    But 答えにエラーが無い",
+        ),
+        (
+            "@unit",
+            "Feature: w-help",
+            "  Scenario Outline: <名前> を尋ねる",
+            _LOCAL,
+            *_WHEN,
+            "    Then 子のセッションが <スキル> スキルを呼び出す",
+            "    Examples:",
+            "      | 名前 | スキル |",
+            "      | 着手 | w-help |",
+            "      | 作成 | w-help |",
+        ),
+        (
+            "Feature: w-help",
+            *_scenario("1 つ目", "  @unit"),
+            *_scenario("2 つ目", "  @integration"),
+        ),
+        (
+            "@e2e",
+            "Feature: w-help",
+            "  Scenario: コマンドの名前を含む文を書く",
+            _LOCAL,
+            "    When 利用者が次のコマンドを実行する",
+            '      """',
+            "      echo claude を起動する",
+            '      """',
+            "    Then 答えが届く",
+        ),
+        (
+            "@e2e",
+            "Feature: w-help",
+            "  Scenario: プラグインを導入する",
+            _LOCAL,
+            "    When 利用者が次のコマンドを実行する",
+            '      """',
+            "      claude plugin marketplace add ./plugins",
+            "      claude plugin install pecot-w@pecot",
+            '      """',
+            "    Then プラグインが一覧に出る",
+        ),
+        (
+            "@e2e",
+            "Feature: pecot-workflow",
+            "  Scenario: スキルを使うと、サーバがつながり、フックが成功で終わる",
+            "    Given 利用者がクラウドのスレッドで pecot-workflow を読み込んでいる",
+            "    When 利用者が次の依頼を送る",
+            '      """',
+            "      /pecot-w:w-help pecot の使い方を教えて",
+            '      """',
+            "    Then system/init で pecot-workflow が connected になる",
+            "    And セッションの記録で、SessionStart のフックが 1 つ以上あり、どれも success で終わる",
+        ),
+        (
+            "@e2e",
+            "Feature: w-help",
+            "  @eval",
+            "  Scenario: 子のエージェントを起動する",
+            _LOCAL,
+            "    When 利用者が次のコマンドを実行する",
+            '      """',
+            "      cd work && claude -p 依頼",
+            '      """',
+            "    Then 答えが届く",
+        ),
+    ],
+    ids=[
+        "Given・When・Then がそろい、And で続けた文書",
+        "Given を Background に書いた文書",
+        "Rule の中に Scenario が 2 つある文書",
+        "When の後の And・But にも doc string がある文書",
+        "Examples が 2 行の Scenario Outline の文書",
+        "Scenario ごとに層のタグを付けた文書",
+        "doc string に claude の語だけを含む文書",
+        "doc string が claude のエージェントを起動しないサブコマンドだけを打つ文書",
+        "子のエージェントを起動し、Then が起動の時点で決まる観測だけの文書",
+        "@eval の Scenario が子のエージェントを起動する文書",
+    ],
+)
+def test_passes_a_feature_in_format(tmp_path: Path, lines: tuple[str, ...]) -> None:
+    """書式に合う `.feature` を hook に渡すテストです。Background・Rule・複数の Scenario・Scenario Outline・`@eval` の Scenario を含む形でも、終了コード 0 で終わり、何も出力しないことを確認します。"""
+    with given_step("書式に合う .feature がある"):
+        target = _feature(tmp_path, lines)
+    with when_step("hook を動かす"):
+        result = _run(target)
+    with then_step("終了コード 0 で終わり、標準エラー出力に何も表示しない"):
+        assert (result.returncode, result.stderr) == (0, "")
+
+
+_ONE_LAYER = "scenario needs exactly 1 layer tag of @unit, @integration, @e2e"
+_TWO_SCENARIOS = (*_COMPLETE, "", *_scenario("2 つ目", "  @e2e"))
+
+
+@allure.title("{param_id}を、場所と欠けた部分を添えて止める")
+@pytest.mark.parametrize(
+    ("lines", "expected"),
+    [
+        (("@e2e", "Feature: w-help"), ["2: found 0 scenarios; write a Scenario"]),
+        (("# 中身の無い文書",), ["1: no Feature"]),
+        (
+            ("@e2e", "Feature: w-help", "  Scenario: a", "    Given x", "  文法に合わない行"),
+            ["5: cannot parse:"],
+        ),
+        (
+            ("@e2e", "Feature: w-help", "  Scenario: a", *_WHEN, "    Then 答えが届く"),
+            ["3: missing Given step"],
+        ),
+        (
+            ("@e2e", "Feature: w-help", "  Scenario: a", _LOCAL),
+            ["3: missing When and Then steps"],
+        ),
+        (
+            ("@e2e", "Feature: w-help", "  Scenario: a", _LOCAL, "    Then 答えが届く", *_WHEN),
+            ["3: steps out of order: Given, Then, When; expected Given, When, Then"],
+        ),
+        (
+            (*_COMPLETE, *_WHEN, "    Then 2 回目の答えが届く"),
+            [
+                "4: steps out of order: Given, When, Then, When, Then; expected Given, When, Then",
+            ],
+        ),
+        (
+            (
+                "@e2e",
+                "Feature: w-help",
+                "  Background:",
+                *_WHEN,
+                "  Scenario: a",
+                _LOCAL,
+                "    Then 答えが届く",
+            ),
+            ["8: steps out of order: When, Given, Then; expected Given, When, Then"],
+        ),
+        (
+            (
+                "@e2e",
+                "Feature: w-help",
+                "  Scenario: a",
+                _LOCAL,
+                "    When 利用者が次の依頼を送る",
+                "    Then 答えが届く",
+            ),
+            ["5: When step 'When 利用者が次の依頼を送る' has no doc string"],
+        ),
+        (
+            (
+                "@e2e",
+                "Feature: w-help",
+                "  Scenario: a",
+                _LOCAL,
+                *_WHEN,
+                "    And 利用者が次のコマンドを実行する",
+                "    Then 答えが届く",
+            ),
+            ["9: When step 'And 利用者が次のコマンドを実行する' has no doc string"],
+        ),
+        (
+            (
+                "@e2e",
+                "Feature: w-help",
+                "  Scenario: a",
+                "    * 流す先に手元を使う",
+                *_WHEN,
+                "    Then 答えが届く",
+            ),
+            [
+                "3: missing Given step",
+                "4: step '* 流す先に手元を使う' has no Given, When or Then kind",
+            ],
+        ),
+        (
+            (
+                "@e2e",
+                "Feature: w-help",
+                "  Scenario: a",
+                "    And 流す先に手元を使う",
+                _LOCAL,
+                *_WHEN,
+                "    Then 答えが届く",
+            ),
+            ["4: step 'And 流す先に手元を使う' has no Given, When or Then kind"],
+        ),
+        (
+            ("Feature: w-help", *_scenario("a")),
+            [f"2: {_ONE_LAYER}; found none"],
+        ),
+        (
+            ("@unit @e2e", "Feature: w-help", *_scenario("a")),
+            [f"3: {_ONE_LAYER}; found @unit, @e2e"],
+        ),
+        (
+            ("@unit @eval", "Feature: w-help", *_scenario("a")),
+            ["3: @eval is allowed only with @e2e"],
+        ),
+        (
+            ("@e2e", "Feature: w-help", *_scenario("a"), *_scenario("a")),
+            ["10: scenario name 'a' is already used at line 3"],
+        ),
+        (
+            (
+                "@e2e",
+                "Feature: w-help",
+                "  Scenario Outline: 尋ねる",
+                _LOCAL,
+                *_WHEN,
+                "    Then 子のセッションが <スキル> スキルを呼び出す",
+                "    Examples:",
+                "      | スキル |",
+                "      | w-help |",
+                "      | w-quick |",
+            ),
+            ["13: scenario name '尋ねる' is already used at line 12"],
+        ),
+        (
+            (
+                "@e2e",
+                "Feature: w-help",
+                "  Scenario: a",
+                _CLOUD,
+                *_WHEN,
+                _THEN,
+            ),
+            [
+                "4: step 'Given 利用者がクラウドのスレッドで pecot-workflow を読み込んでいる' "
+                "loads a child agent; tag the scenario @eval"
+            ],
+        ),
+        (
+            (
+                "@e2e",
+                "Feature: w-help",
+                "  Scenario: a",
+                _LOCAL,
+                "    When 利用者が次のコマンドを実行する",
+                '      """',
+                "      cd work && claude -p 依頼",
+                '      """',
+                "    Then 答えが届く",
+            ),
+            [
+                "5: When step 'When 利用者が次のコマンドを実行する' "
+                "starts a child agent; tag the scenario @eval"
+            ],
+        ),
+        (
+            (
+                "@e2e",
+                "Feature: w-help",
+                "  Scenario: a",
+                _LOCAL,
+                "    When 利用者が次のコマンドを実行する",
+                '      """',
+                "      copilot -p 依頼",
+                '      """',
+                "    Then 答えが届く",
+            ),
+            [
+                "5: When step 'When 利用者が次のコマンドを実行する' "
+                "starts a child agent; tag the scenario @eval"
+            ],
+        ),
+    ],
+    ids=[
+        "Scenario が無い文書",
+        "Feature が無い文書",
+        "Gherkin として読めない文書",
+        "Given が無い文書",
+        "When と Then が無い文書",
+        "Then の後に When がある文書",
+        "When・Then の後に When・Then をまた並べた文書",
+        "Background の When が Scenario の Given より前に並ぶ文書",
+        "When に doc string が無い文書",
+        "When の後の And に doc string が無い文書",
+        "* で書いた step がある文書",
+        "And で始まる文書",
+        "層のタグが無い文書",
+        "層のタグが 2 つある文書",
+        "@e2e の無い @eval の文書",
+        "同じ名前の Scenario が 2 つある文書",
+        "Examples の行で名前が重なる Scenario Outline の文書",
+        "@eval の無い Scenario が、クラウドのスレッドで読み込む Given を持つ文書",
+        "@eval の無い Scenario が、doc string で claude を起動する文書",
+        "@eval の無い Scenario が、doc string で copilot を起動する文書",
+    ],
+)
+def test_stops_a_feature_out_of_format(
+    tmp_path: Path, lines: tuple[str, ...], expected: list[str]
+) -> None:
+    """書式に合わない `.feature` を hook に渡すテストです。終了コード 1 で終わり、ファイルと行・問題の内容・`.claude/rules/test-conventions.md` の節を、問題ごとに 1 行ずつ表示することを確認します。"""
+    with given_step("書式に合わない .feature がある"):
+        target = _feature(tmp_path, lines)
+    with when_step("hook を動かす"):
+        result = _run(target)
+    with then_step("終了コード 1 で、問題ごとに場所と決まりの節を表示する"):
+        assert result.returncode == 1
+        errors = result.stderr.splitlines()
+        assert len(errors) == len(expected), result.stderr
+        for error, found in zip(errors, expected, strict=True):
+            assert error.startswith(f"error: {target}:{found}"), error
+            assert error.endswith(_SEE), error
+
+
+def _command_feature(command: str) -> tuple[str, ...]:
+    return (
+        "@e2e",
+        "Feature: w-help",
+        "  Scenario: a",
+        _LOCAL,
+        "    When 利用者が次のコマンドを実行する",
+        '      """',
+        f"      {command}",
+        '      """',
+        "    Then 答えが届く",
+    )
+
+
+@allure.title("When の doc string の「{command}」を、子のエージェントの起動と{judged}")
+@pytest.mark.parametrize(
+    ("command", "judged", "starts"),
+    [
+        ('pnpm exec claude -p "依頼"', "判定する", True),
+        ('npx claude -p "依頼"', "判定する", True),
+        ('env FOO=1 claude -p "依頼"', "判定する", True),
+        ('timeout 600 claude -p "依頼"', "判定する", True),
+        ('out=$(claude -p "依頼")', "判定する", True),
+        ("bash -c 'claude -p 依頼'", "判定する", True),
+        ('/usr/local/bin/claude -p "依頼"', "判定する", True),
+        ("claude-foo run", "判定しない", False),
+        ("cat claude.txt", "判定しない", False),
+        ("grep claude run.log", "判定しない", False),
+    ],
+)
+def test_detects_a_child_agent_in_a_command(
+    tmp_path: Path, command: str, judged: str, starts: bool
+) -> None:
+    """When の doc string のコマンドから、子のエージェントの起動を見分けるテストです。前置き（pnpm exec・env・timeout など）・コマンド置換・パスを付けた claude を起動と判定し、claude を含む別の語は起動と判定しないことを確認します。"""
+    with given_step("@eval の無い Scenario の When に、コマンドが 1 行ある"):
+        target = _feature(tmp_path, _command_feature(command))
+    with when_step("hook を動かす"):
+        result = _run(target)
+    with then_step(f"子のエージェントの起動と{judged}"):
+        assert ("starts a child agent" in result.stderr) is starts, result.stderr
+        assert result.returncode == (1 if starts else 0), result.stderr
+
+
+@allure.title("複数のファイルを渡すと、書式に合わないファイルだけを表示して止める")
+def test_reports_only_the_files_out_of_format(tmp_path: Path) -> None:
+    """書式に合う `.feature` と合わない `.feature` を 1 回の hook の実行に渡すテストです。終了コード 1 で終わり、合わないファイルの問題だけを表示することを確認します。"""
+    with given_step("書式に合うファイルと、層のタグを持たないファイルがある"):
+        good = _feature(tmp_path, _COMPLETE, "good.feature")
+        bad = _feature(tmp_path, ("Feature: w-help", *_scenario("a")), "bad.feature")
+    with when_step("2 つのファイルを hook に渡す"):
+        result = _run(good, bad)
+    with then_step("終了コード 1 で、層のタグが無いファイルだけを表示する"):
+        assert result.returncode == 1
+        assert result.stderr == f"error: {bad}:2: {_ONE_LAYER}; found none {_SEE}\n"
