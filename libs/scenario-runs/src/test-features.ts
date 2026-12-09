@@ -12,8 +12,8 @@ import type { ProfileRun, RunProfile } from './infra/cucumber.js'
 import { featureScenarios, listScenarios } from './infra/files.js'
 import { findRepositoryRoot } from './infra/git.js'
 
-// 子の CLI を使う Scenario だけを流す。profile の tags と and で合わさる
-const E2E = '@e2e'
+// 子の CLI を使う Scenario だけを実行する。profile の tags と and で合わさる
+const SYSTEM = '@system'
 const PROFILES: readonly ProfileRun['profile'][] = ['default', 'eval']
 
 const USAGE = 'test-features --features <ディレクトリ> [--release] | --project <nx project> [--all] [--release] [<feature>:<line>]...'
@@ -28,7 +28,7 @@ function scenarioAt(argument: string, cwd: string, repositoryRoot: string, proje
   const line = Number(match[2])
   const found = featureScenarios(absolute, feature).find(entry => entry.line === line)
   if (found === undefined) throw new Error(`その行に Scenario がありません: ${argument}`)
-  if (!found.tags.has(E2E)) throw new Error(`@e2e の Scenario ではありません。@unit・@integration は ${project.project}:test-features で流します: ${argument}`)
+  if (!found.tags.has(SYSTEM)) throw new Error(`@system の Scenario ではありません。@component・@component-integration は ${project.project}:test-features で実行します: ${argument}`)
   return { feature: found.feature, name: found.name, line: found.line, kind: found.kind }
 }
 
@@ -61,20 +61,20 @@ function runProject(options: ProjectOptions, cwd: string, run: RunProfile): numb
   const config = path.posix.join(featuresDirectory(options.project), 'cucumber.mjs')
   const statuses = PROFILES.map((profile) => {
     const paths = scenarios.filter(entry => (entry.kind === 'eval') === (profile === 'eval')).map(entry => location(entry))
-    return paths.length === 0 ? 0 : run({ config, profile, tags: E2E, paths, cwd: repositoryRoot })
+    return paths.length === 0 ? 0 : run({ config, profile, tags: SYSTEM, paths, cwd: repositoryRoot })
   })
   return statuses.find(status => status !== 0) ?? 0
 }
 
 function runDirectory(directory: string, isRelease: boolean, cwd: string, run: RunProfile): number {
   const config = path.join(path.resolve(cwd, directory), 'cucumber.mjs')
-  const statuses = [run({ config, profile: 'default', tags: E2E, paths: [], cwd })]
-  if (isRelease) statuses.push(run({ config, profile: 'eval', tags: E2E, paths: [], cwd }))
+  const statuses = [run({ config, profile: 'default', tags: SYSTEM, paths: [], cwd })]
+  if (isRelease) statuses.push(run({ config, profile: 'eval', tags: SYSTEM, paths: [], cwd }))
   return statuses.find(status => status !== 0) ?? 0
 }
 
 /**
-nx の test-features-e2e から呼ぶ。@e2e の Scenario を、@eval の無いものは default の profile で、@eval のものは eval の profile で実行し、終了コードを返す
+nx の test-features-system から呼ぶ。@system の Scenario を、@eval の無いものは default の profile で、@eval のものは eval の profile で実行し、終了コードを返す
 */
 export function testFeatures(arguments_: readonly string[], cwd: string, run: RunProfile = runProfile): number {
   const { values, positionals } = parseArgs({

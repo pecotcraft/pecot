@@ -171,7 +171,7 @@ def test_included_lanes_match_the_list() -> None:
 
 @allure.title("report-lanes.json で除外するレーンは、CI のレーンにしない target のレーンだけになる")
 def test_excluded_reasons() -> None:
-    """`excluded` を持つ項目のテストです。除外するレーンが `test-features-e2e` だけで、target が `NX_LANE_EXCLUDED_TARGETS` にあり、理由がその変数の名前を示すことを確認します。"""
+    """`excluded` を持つ項目のテストです。除外するレーンが `test-features-system` だけで、target が `NX_LANE_EXCLUDED_TARGETS` にあり、理由がその変数の名前を示すことを確認します。"""
     with given_step("report-lanes.json の excluded を持つ項目がある"):
         pass
     with when_step("除外の理由を集める"):
@@ -180,10 +180,10 @@ def test_excluded_reasons() -> None:
         }
     with then_step("除外するレーンは シナリオの e2e のレーンだけで、理由が変数の名前を示す"):
         assert sorted(reasons) == [
-            "pecot-coordinator:test-features-e2e",
-            "pecot-tools:test-features-e2e",
-            "pecot-visual:test-features-e2e",
-            "pecot-workflow:test-features-e2e",
+            "pecot-coordinator:test-features-system",
+            "pecot-tools:test-features-system",
+            "pecot-visual:test-features-system",
+            "pecot-workflow:test-features-system",
         ]
         assert {lane.split(":")[1] for lane in reasons} <= excluded_lane_targets()
         assert all("NX_LANE_EXCLUDED_TARGETS" in reason for reason in reasons.values())

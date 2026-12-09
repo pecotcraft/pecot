@@ -1,4 +1,4 @@
-@e2e @eval
+@system @eval
 Feature: w-ready
 
   Scenario: Epic の次のサブタスクを、残りの GAP の 2 つ目から 1 件作る

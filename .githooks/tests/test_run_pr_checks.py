@@ -228,7 +228,7 @@ def test_skip_and_plan_base_per_stage(pr_repo: _PrChecksRepo, run_script) -> Non
         assert {c["TO"] for c in by_stage.values()} == {"unset"}
 
 
-@allure.title("`--part={part}` を指定すると、流す stage と飛ばす hook が変わる")
+@allure.title("`--part={part}` を指定すると、実行する stage と飛ばす hook が変わる")
 @pytest.mark.parametrize(
     ("part", "stages", "skips"),
     [

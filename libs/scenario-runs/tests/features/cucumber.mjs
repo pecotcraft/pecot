@@ -10,7 +10,7 @@ export default {
     path.join(import.meta.dirname, 'steps/**/*.ts'),
   ],
   paths: [path.join(import.meta.dirname, '**/*.feature')],
-  tags: 'not @e2e',
+  tags: 'not @system',
   format: ['progress', ['allure-cucumberjs/reporter', devNull]],
   formatOptions: {
     resultsDir: path.resolve(import.meta.dirname, '../../test-results/test-features/allure-results'),

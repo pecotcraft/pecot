@@ -903,7 +903,7 @@ def test_build_runs_steps_in_order(
         assert rc == 0, capsys.readouterr().err
         ws = str(workspace)
         expected: list[tuple[str, ...]] = [
-            # 1. skeleton に各単位のタグの中身を重ねる。テストのレーンは動かさない
+            # 1. skeleton に各単位のタグの中身を重ねる。テストスイートは動かさない
             ("restore-owner",),
             ("git", "checkout", "--force", B),
             ("give-owner",),

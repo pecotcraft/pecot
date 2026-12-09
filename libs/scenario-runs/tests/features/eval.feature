@@ -1,7 +1,7 @@
-@integration
+@component-integration
 Feature: シナリオの実行
 
-  Scenario: @eval の Scenario は、claude plugin eval を 3 回流し、閾値で合否を決める
+  Scenario: @eval の Scenario は、claude plugin eval を 3 回実行し、閾値で合否を決める
     Given @eval のタグを付けた Scenario が 1 つあり、When の doc string と 2 つの Then を持つ
     And claude plugin eval の代わりに、score 0.5 を返す偽のコマンドを置く
     When 開発者が次のコマンドを実行する
@@ -12,7 +12,7 @@ Feature: シナリオの実行
     And その Scenario が、閾値 0.66 を下回って失敗する
 
   Scenario: 普段の実行では、@eval の Scenario を実行しない
-    Given @eval の Scenario と、@eval の無い @e2e の Scenario が 1 つずつある
+    Given @eval の Scenario と、@eval の無い @system の Scenario が 1 つずつある
     And claude plugin eval の代わりに、score 0.5 を返す偽のコマンドを置く
     When 開発者が次のコマンドを実行する
       """

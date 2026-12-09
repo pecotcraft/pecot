@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# nx affected の test レーンを実行する root 共通のチェック（Hook stage: manual。CI と手動で動かす）。
+# nx affected の テストスイートを実行する root 共通のチェック（Hook stage: manual。CI と手動で動かす）。
 # レーン名は lib/nx-lanes.sh で集めて要求する。起点の `test` を要求すると全レーンが選ばれる。
 
 # shellcheck disable=SC2154  # repo_root と nx_bin は require_repo_node_nx が設定する
@@ -43,7 +43,7 @@ if [ -n "$lane" ]; then
     # まとめ役（<project>:test）は nx:noop で集合に入らない。入れると project の全レーンが動く。
     lane_set=$(nx_lane_targets "$nx_bin" "$repo_root" test) || exit 1
     if [[ ",$lane_set," != *",$lane_target,"* ]]; then
-        echo "ERROR: PECOT_NX_LANE の target がテストのレーンにありません: $lane（レーン: $lane_set）" >&2
+        echo "ERROR: PECOT_NX_LANE の target がテストスイートにありません: $lane（テストスイート: $lane_set）" >&2
         exit 1
     fi
 fi
@@ -333,7 +333,7 @@ warn_once() {
     fallback_requested=1
 }
 
-# affected に渡す test レーン名（nx graph から 1 回だけ集める。最初の affected の直前に埋める）。
+# affected に渡す テストスイート名（nx graph から 1 回だけ集める。最初の affected の直前に埋める）。
 test_lanes=""
 # lane モードで tip を通した pm-guard の判定（空は判定なし）。1 つでも 1 なら 1。
 lane_guard=""

@@ -81,15 +81,15 @@ export function findUp(start: string, fileName: string): string | undefined {
   }
 }
 
-// test-layers.txt の 1 行。path は project の root からのパスで、/ で終わればディレクトリ。
+// test-levels.txt の 1 行。path は project の root からのパスで、/ で終わればディレクトリ。
 export interface LayerRule {
   readonly layer: string
   readonly path: string
 }
 
-// project の root の test-layers.txt を読む（test-conventions.md の「テストの層」）。ファイルが無ければ undefined。
+// project の root の test-levels.txt を読む（test-conventions.md の「テストレベル」）。ファイルが無ければ undefined。
 export function loadLayerTable(projectDirectory: string): readonly LayerRule[] | undefined {
-  const file = path.join(projectDirectory, 'test-layers.txt')
+  const file = path.join(projectDirectory, 'test-levels.txt')
   return existsSync(file)
     ? readFileSync(file, 'utf8').split('\n')
         .map(line => line.trim())
@@ -100,7 +100,7 @@ export function loadLayerTable(projectDirectory: string): readonly LayerRule[] |
     : undefined
 }
 
-// 当たる規則のうち、パスの長いものの層。relativePath は project の root からの POSIX のパス。
+// 当たる規則のうち、パスの長いもののテストレベル。relativePath は project の root からの POSIX のパス。
 export function layerOf(table: readonly LayerRule[], relativePath: string): string | undefined {
   let best: LayerRule | undefined
   for (const rule of table) {

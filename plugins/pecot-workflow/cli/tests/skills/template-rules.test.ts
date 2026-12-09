@@ -130,8 +130,8 @@ describe('plan テンプレート', () => {
     thenStepSync('Rules の書き方の記述がある', () => {
       expect(rules).toContain('Rule ごとに、`Rule 1.` の番号を付けた h3 を立てる')
       expect(rules).toContain('Example ごとに、`Example:` で始まる h4 を立て、名前の後ろにテストレベルを書く。Example には番号を付けない')
-      expect(rules).toContain('テストレベル（unit・integration・e2e）を 1 つ書く')
-      expect(rules).toContain('（テストレベル: e2e、eval で判定）')
+      expect(rules).toContain('テストレベル（コンポーネントテスト・コンポーネント統合テスト・システムテスト）を 1 つ書く')
+      expect(rules).toContain('（テストレベル: システムテスト、eval で判定）')
       expect(rules).toContain('Given・When・Then の語を 1 行ずつ置き、その下に文を 1 段下げた箇条書きで書く')
       expect(rules).not.toContain('Background')
       expect(rules).not.toContain('パス')
@@ -164,10 +164,10 @@ describe('plan テンプレート', () => {
   })
 
   it('例の e2e の Example は、どれも When の下に利用者の操作を書き、Gherkin のコードブロックを使わない', async () => {
-    await explains('plan テンプレートの「例:」のテストです。テストレベルが e2e の Example のすべてで、When の下の 1 段下げた文が利用者の操作で始まり、例に Gherkin のコードブロックが無いことを確認します。')
+    await explains('plan テンプレートの「例:」のテストです。テストレベルがシステムテストの Example のすべてで、When の下の 1 段下げた文が利用者の操作で始まり、例に Gherkin のコードブロックが無いことを確認します。')
     const template = givenStepSync('確かめるテンプレートが plan になっている', () => PLAN_TEMPLATE)
     const text = whenStepSync('plan テンプレートの「例:」を読む', () => example(template))
-    const examples = whenStepSync('例の Example の h4 のうち、テストレベルが e2e のものを集める', () => text.split(/^#### /mu).slice(1).filter(block => block.split('\n', 1)[0]?.endsWith('（テストレベル: e2e）') === true))
+    const examples = whenStepSync('例の Example の h4 のうち、テストレベルがシステムテストのものを集める', () => text.split(/^#### /mu).slice(1).filter(block => block.split('\n', 1)[0]?.endsWith('（テストレベル: システムテスト）') === true))
     thenStepSync('e2e の Example があり、どれも When の下が利用者の操作で始まり、Gherkin のコードブロックが無い', () => {
       expect(examples.length).toBeGreaterThan(0)
       for (const block of examples) {

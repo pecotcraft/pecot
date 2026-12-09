@@ -1,0 +1,11 @@
+# テストレベルの表。決まりは .claude/rules/test-conventions.md の「テストレベル」
+component cli/src/
+component-integration cli/src/infra/
+component-integration cli/src/mcp/tools/tests/_shared.test.ts
+component-integration cli/src/mcp/tools/tests/sso.test.ts
+component cli/tests/
+component-integration cli/tests/integration/
+component-integration cli/tests/interface-export.test.ts
+system cli/tests/e2e/
+component-integration scripts/release/tests/
+system scripts/release/tests/publish-mcp-dist.bats

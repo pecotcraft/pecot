@@ -2,12 +2,11 @@
   =========================================================================
   Sync Impact Report
   =========================================================================
-  Version change: 6.0.1 → 6.1.0
+  Version change: 6.1.0 → 6.1.1
   Modified principles:
-    - IX. 統合を先にするテスト（「このリポジトリでは」の外へ書き込むテストの呼び名を「外へ書き込むシナリオ」に改める。
-      原則の再定義でなく、このリポの決まりの修正なので MINOR にする）
-  Reason: 利用者と合意したシナリオをすべて .feature に記述し、エージェントの判断で Then が決まる Scenario は
-    @eval で判定することにした（#1139）
+    - IX. 統合を先にするテスト（テストの用語を ISTQB（JSTQB）の用語に合わせる。意味を変えない明確化なので PATCH にする）
+    - V. 品質の自動チェック（CI の必須チェックの表の「テストのレーン」を「テストスイート」に改める）
+  Reason: テストの用語をリポ全体で ISTQB（JSTQB）の用語に合わせた（#1158）
   Added principles: なし
   Removed principles: なし
   Templates requiring updates:
@@ -15,7 +14,7 @@
     - .specify/templates/spec-template.md ✅ 更新不要
     - .specify/templates/tasks-template.md ✅ 更新不要
     - .specify/templates/checklist-template.md ✅ 更新不要
-    - CLAUDE.md ✅ 更新済み（リポジトリ構成の 1 文）
+    - CLAUDE.md ✅ 更新済み（テストスイート・テスト環境の語）
   Follow-up TODOs: なし
   =========================================================================
 -->
@@ -125,7 +124,7 @@ Actions のプロジェクト（`actions/`）は action で公開する。
 | pre-commit（CI でも動く） | 変更のある nx project の lint（`nx-affected-lint`）、文面・Markdown・YAML・ワークフロー・Python の形、リポの配置と運用の決まり |
 | commit-msg | Conventional Commits の形、文面の規則、`main` への直接の commit |
 | pre-push | push の範囲の文面、nx の入力の宣言の不足、version plan の欠け（いずれも CI でも動く） |
-| CI の必須チェック | `ci-result`（affected なテストのレーンと、pre-commit・pre-push の hook の結果）、`version-plan`、CodeQL の言語ごとの解析（`analyze (<言語>)`） |
+| CI の必須チェック | `ci-result`（affected なテストスイートと、pre-commit・pre-push の hook の結果）、`version-plan`、CodeQL の言語ごとの解析（`analyze (<言語>)`） |
 
 ### VI. 層の分離
 
@@ -177,7 +176,7 @@ Actions のプロジェクト（`actions/`）は action で公開する。
   - pytest: `assert result is not None`・`assert isinstance(...)`・`assert len(...) > 0`
 - テストの入力は、実際の使い方を反映させる。ハッピーパスだけを通る作為的な例にしない
 - 単体テストの通過は、正しさの十分な証拠にならない。変更は、`.claude/rules/test-conventions.md` の
-  「シナリオごとのテストの選び方」で選んだテストで確かめる（MUST）。外へ書き込むシナリオは、検証用のリポ `pecotcraft/pecot-sandbox` に流す
+  「シナリオごとのテストの選び方」で選んだテストで確かめる（MUST）。外へ書き込むシナリオは、テスト環境のリポ `pecotcraft/pecot-sandbox` で実行する
 
 ## ガバナンス
 
@@ -195,4 +194,4 @@ Spec Kit の成果物（仕様・計画・タスク・チェックリスト）�
 - **版**: セマンティック バージョニング（MAJOR.MINOR.PATCH）に従う。
   MAJOR は原則の削除・再定義、MINOR は追加・拡張、PATCH は明確化・誤字の修正とする
 
-**Version**: 6.1.0 | **Ratified**: 2026-02-21 | **Last Amended**: 2026-12-09
+**Version**: 6.1.1 | **Ratified**: 2026-02-21 | **Last Amended**: 2026-12-09

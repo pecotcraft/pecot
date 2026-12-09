@@ -74,11 +74,15 @@ function plannedScenario(then: string): PlannedScenario {
 }
 
 defineEvalContext(/^計画の Example の 1 つが「(.+)」を Then に持ち、eval で判定する記載が無い$/, (setup, [then = '']) => {
-  addPlan(setup, planMarkdown(plannedScenario(then), then, 'e2e'))
+  addPlan(setup, planMarkdown(plannedScenario(then), then, 'システムテスト'))
 })
 
 const UNTAGGED_THEN = 'out.csv の 1 行目が列の見出しになる'
 
 defineEvalContext(/^\.pecot\/work\/7\/plan\.md の ## Rules に、テストレベルの無い Example がある$/, (setup) => {
   addPlan(setup, planMarkdown(plannedScenario(UNTAGGED_THEN), UNTAGGED_THEN, undefined))
+})
+
+defineEvalContext(/^\.pecot\/work\/7\/plan\.md の ## Rules に、テストレベルが e2e の Example がある$/, (setup) => {
+  addPlan(setup, planMarkdown(plannedScenario(UNTAGGED_THEN), UNTAGGED_THEN, 'e2e'))
 })

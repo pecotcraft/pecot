@@ -45,12 +45,12 @@
         "description": "CI と manual の stage の nx-affected-tests が起動する起点。レーン（test-*）はそれぞれの inputs でキャッシュされ、入力の変わったレーンだけが実行される。"
       }
     },
-    "test-features-e2e": {
+    "test-features-system": {
       "executor": "nx:run-commands",
       "cache": false,
       "dependsOn": ["install", "build-cli"],
       "metadata": {
-        "description": "features/ の @e2e の Scenario を Cucumber.js で実行し、記録を features の runs/ に書く。@eval の無いものは再実行の選択で選んだものだけ（--all で全件）を、@eval のものは --release のときに全件を claude plugin eval で判定する。<feature>:<line> で Scenario を指定できる。モデルの出力は同じ入力でも変わるので、キャッシュしない。CI と test の全量実行では動かさない。"
+        "description": "features/ の @system の Scenario を Cucumber.js で実行し、記録を features の runs/ に書く。@eval の無いものは再実行の選択で選んだものだけ（--all で全件）を、@eval のものは --release のときに全件を claude plugin eval で判定する。<feature>:<line> で Scenario を指定できる。モデルの出力は同じ入力でも変わるので、キャッシュしない。CI と test の全量実行では動かさない。"
       },
       "options": {
         "command": "node libs/scenario-runs/bin/test-features.mjs --project pecot-workflow"
@@ -73,17 +73,17 @@
       "outputs": ["{projectRoot}/test-results/test-features/allure-results"],
       "dependsOn": ["install", { "projects": ["workflow-core"], "target": "build" }],
       "metadata": {
-        "description": "cli/tests/features/ の @unit・@integration の Scenario を Cucumber.js で実行する（@e2e は除く）。step 定義は cli/src を直に読み、cli/src が読む dist は workflow-core:build が作る。"
+        "description": "cli/tests/features/ の @component・@component-integration の Scenario を Cucumber.js で実行する（@system は除く）。step 定義は cli/src を直に読み、cli/src が読む dist は workflow-core:build が作る。"
       },
       "options": {
-        "command": "rm -rf test-results/test-features/allure-results && pnpm exec cucumber-js --config cli/tests/features/cucumber.mjs --tags 'not @e2e' --format-options '{\"resultsDir\":\"test-results/test-features/allure-results\"}'",
+        "command": "rm -rf test-results/test-features/allure-results && pnpm exec cucumber-js --config cli/tests/features/cucumber.mjs --tags 'not @system' --format-options '{\"resultsDir\":\"test-results/test-features/allure-results\"}'",
         "cwd": "plugins/pecot-workflow"
       }
     },
     "test-cli": {
       "executor": "nx:run-commands",
       "inputs": [
-        "{projectRoot}/test-layers.txt",
+        "{projectRoot}/test-levels.txt",
         "{workspaceRoot}/libs/interface-spec/src/vitest/unique-titles.ts",
         "{workspaceRoot}/libs/interface-spec/src/vitest/allure-reporter.ts",
         "{workspaceRoot}/libs/interface-spec/src/vitest/report-labels.ts",
@@ -129,7 +129,7 @@
       "dependsOn": ["install", "build-cli", { "projects": ["workflow-core"], "target": "build" }],
       "outputs": ["{projectRoot}/cli/test-results/junit.xml", "{projectRoot}/test-results/test-cli/allure-results"],
       "metadata": {
-        "description": "cli の vitest（project cli）。hooks/ を読むテストは tests/hooks/ に置き、test-hooks が実行するので、入力から tests/hooks/ を除く。前後比較のテスト（tests/parity/）は一時リポで git を起動するので、git のバージョンを runtime 入力に置く。cli/templates/・interface/ の定義書は、それぞれを読むテストのために宣言する。.claude-plugin/plugin.json・.mcp.json・agents/ の登録ファイルも、同じ理由で宣言する。hooks/lib/core の pecot-gitignore-ensure.sh も同じ理由で宣言する。interface/ の GitHub の Issue の機能の写しと担保の一覧は、網羅のテスト（tests/issue-coverage.test.ts）が照らす対象なので宣言する。scripts/sandbox/ と spec 026 の spec.md は、tests/sandbox/ が動かして読むので宣言する。.github/workflows/ci.yml は、tests/interface/workflow-install.test.ts が CI の名前を読むので宣言する。libs/workflow-core の変更は、project graph の依存先として ^production が取り込む。cli が読む dist は、workflow-core:build が作る。cli のテストが相対パスで読む lib のテストのヘルパー・Python の出力の fixture・偽の GitHub のクライアントは ^production に入らないので宣言する。install と build は dependsOn 経由で 1 回だけ流し、run-tests.sh には PECOT_WORKFLOW_SKIP_INSTALL=1 を渡す。"
+        "description": "cli の vitest（project cli）。hooks/ を読むテストは tests/hooks/ に置き、test-hooks が実行するので、入力から tests/hooks/ を除く。前後比較のテスト（tests/parity/）は一時リポで git を起動するので、git のバージョンを runtime 入力に置く。cli/templates/・interface/ の定義書は、それぞれを読むテストのために宣言する。.claude-plugin/plugin.json・.mcp.json・agents/ の登録ファイルも、同じ理由で宣言する。hooks/lib/core の pecot-gitignore-ensure.sh も同じ理由で宣言する。interface/ の GitHub の Issue の機能の写しと担保の一覧は、網羅のテスト（tests/issue-coverage.test.ts）が照らす対象なので宣言する。scripts/sandbox/ と spec 026 の spec.md は、tests/sandbox/ が動かして読むので宣言する。.github/workflows/ci.yml は、tests/interface/workflow-install.test.ts が CI の名前を読むので宣言する。libs/workflow-core の変更は、project graph の依存先として ^production が取り込む。cli が読む dist は、workflow-core:build が作る。cli のテストが相対パスで読む lib のテストのヘルパー・Python の出力の fixture・偽の GitHub のクライアントは ^production に入らないので宣言する。install と build は dependsOn 経由で 1 回だけ実行し、run-tests.sh には PECOT_WORKFLOW_SKIP_INSTALL=1 を渡す。"
       },
       "options": {
         "command": "rm -rf test-results/test-cli/allure-results && PECOT_WORKFLOW_SKIP_INSTALL=1 bash scripts/ci/run-tests.sh --scope=cli && bash ../../.githooks/scripts/test_report/step-gate.sh test-results/test-cli/allure-results",
@@ -139,7 +139,7 @@
     "test-skills": {
       "executor": "nx:run-commands",
       "inputs": [
-        "{projectRoot}/test-layers.txt",
+        "{projectRoot}/test-levels.txt",
         "{workspaceRoot}/libs/interface-spec/src/vitest/unique-titles.ts",
         "{workspaceRoot}/libs/interface-spec/src/vitest/allure-reporter.ts",
         "{workspaceRoot}/libs/interface-spec/src/vitest/report-labels.ts",
@@ -174,7 +174,7 @@
       "dependsOn": ["install", { "projects": ["workflow-core"], "target": "build" }],
       "outputs": ["{projectRoot}/cli/test-results/junit-skills.xml", "{projectRoot}/test-results/test-skills/allure-results"],
       "metadata": {
-        "description": "skills テスト（cli/tests/skills/）の vitest（project skills）。skills・agents・hooks テンプレートの本文のツール名と入力名を、cli/src の COMMANDS の定義と照らして確かめる。tests/parity/baseline.ts は、並べ替えの関数を借りる。libs/workflow-core の変更は、project graph の依存先として ^production が取り込む。cli が読む dist は、workflow-core:build が作る。tests/skills が読む lib のテストのヘルパーは宣言する。install は dependsOn 経由で 1 回だけ流し、run-tests.sh には PECOT_WORKFLOW_SKIP_INSTALL=1 を渡す。"
+        "description": "skills テスト（cli/tests/skills/）の vitest（project skills）。skills・agents・hooks テンプレートの本文のツール名と入力名を、cli/src の COMMANDS の定義と照らして確かめる。tests/parity/baseline.ts は、並べ替えの関数を借りる。libs/workflow-core の変更は、project graph の依存先として ^production が取り込む。cli が読む dist は、workflow-core:build が作る。tests/skills が読む lib のテストのヘルパーは宣言する。install は dependsOn 経由で 1 回だけ実行し、run-tests.sh には PECOT_WORKFLOW_SKIP_INSTALL=1 を渡す。"
       },
       "options": {
         "command": "rm -rf test-results/test-skills/allure-results && PECOT_WORKFLOW_SKIP_INSTALL=1 bash scripts/ci/run-tests.sh --scope=skills && bash ../../.githooks/scripts/test_report/step-gate.sh test-results/test-skills/allure-results",
@@ -184,7 +184,7 @@
     "test-hooks": {
       "executor": "nx:run-commands",
       "inputs": [
-        "{projectRoot}/test-layers.txt",
+        "{projectRoot}/test-levels.txt",
         "{workspaceRoot}/libs/interface-spec/src/vitest/unique-titles.ts",
         "{workspaceRoot}/libs/interface-spec/src/vitest/allure-reporter.ts",
         "{workspaceRoot}/libs/interface-spec/src/vitest/report-labels.ts",
@@ -232,7 +232,7 @@
       "dependsOn": ["install", "build-cli", { "projects": ["workflow-core"], "target": "build" }],
       "outputs": ["{projectRoot}/cli/test-results/junit-hooks.xml", "{projectRoot}/test-results/test-hooks/allure-results"],
       "metadata": {
-        "description": "hooks テスト（cli/tests/hooks/）の vitest（project hooks）を、通常の環境と空の設定の環境で 2 回流して結果を比べる。テストが読む hooks・agents・SKILL.md・plugin.json・各 project.json と run-*.sh を宣言する。state-directory-resolution は build 済みの CLI を起動するので、build-cli を dependsOn に、cli/src を入力に置く。libs/workflow-core の変更は、project graph の依存先として ^production が取り込む。cli が読む dist は、workflow-core:build が作る。install は dependsOn 経由で 1 回だけ流し、run-tests.sh には PECOT_WORKFLOW_SKIP_INSTALL=1 を渡す。"
+        "description": "hooks テスト（cli/tests/hooks/）の vitest（project hooks）を、通常の環境と空の設定の環境で 2 回実行して結果を比べる。テストが読む hooks・agents・SKILL.md・plugin.json・各 project.json と run-*.sh を宣言する。state-directory-resolution は build 済みの CLI を起動するので、build-cli を dependsOn に、cli/src を入力に置く。libs/workflow-core の変更は、project graph の依存先として ^production が取り込む。cli が読む dist は、workflow-core:build が作る。install は dependsOn 経由で 1 回だけ実行し、run-tests.sh には PECOT_WORKFLOW_SKIP_INSTALL=1 を渡す。"
       },
       "options": {
         "command": "rm -rf test-results/test-hooks/allure-results && PECOT_WORKFLOW_SKIP_INSTALL=1 bash scripts/ci/run-tests.sh --scope=hooks && bash ../../.githooks/scripts/test_report/step-gate.sh test-results/test-hooks/allure-results",
@@ -242,7 +242,7 @@
     "test-release": {
       "executor": "nx:run-commands",
       "inputs": [
-        "{projectRoot}/test-layers.txt",
+        "{projectRoot}/test-levels.txt",
         "{workspaceRoot}/.githooks/scripts/test_report/allure-result.sh",
         "{workspaceRoot}/.githooks/scripts/test_report/bats/**/*",
         "{workspaceRoot}/.githooks/scripts/test_report/step-gate.mjs",

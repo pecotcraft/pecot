@@ -115,7 +115,7 @@ def _layer(
     projects: dict[Path, Path | None],
     tables: dict[Path, list[tuple[str, str]]],
 ) -> str:
-    # 層は project の root の test-layers.txt で決める（test-conventions.md の「テストの層」）。
+    # テストレベルは project の root の test-levels.txt で決める（test-conventions.md の「テストレベル」）。
     if any(m.kwargs.get("label_type") == "layer" for m in item.iter_markers("allure_label")):
         return ""
     directory = item.path.parent
@@ -127,7 +127,7 @@ def _layer(
     if project is None:
         return ""
     if project not in tables:
-        table = project / "test-layers.txt"
+        table = project / "test-levels.txt"
         lines = table.read_text(encoding="utf-8").splitlines() if table.is_file() else []
         fields = [
             line.split() for line in lines if line.strip() and not line.strip().startswith("#")

@@ -47,7 +47,7 @@ function countCalls(log: string): number {
 describe('config-dispatcher.sh のキャッシュ', () => {
   it('キーを何度引いても、jq は 1 回しか呼ばない', async () => {
     await explains('`config-dispatcher.sh` の設定ファイルのキャッシュのテストです。同じキーを含む複数のキーを続けて判定した場合に、`jq` を 1 回だけ起動し、設定の値どおりに判定することを確認します。')
-    const hookCase = givenStepSync('フックの試験環境がある', () => createHookCase())
+    const hookCase = givenStepSync('フックのテスト環境がある', () => createHookCase())
     const config = hooksConfig(hookCase)
     const jqCalls = givenStepSync('jq が呼び出しの記録つきのシムに差し替わっている', () => installJqCalls(hookCase))
     givenStepSync('設定のファイルがある', () => {
@@ -63,7 +63,7 @@ describe('config-dispatcher.sh のキャッシュ', () => {
 
   it('設定ファイルが無いとき、jq を呼ばない', async () => {
     await explains('`config-dispatcher.sh` の設定ファイルのキャッシュのテストです。設定ファイルが存在しない場合に、`jq` を起動せず、すべてのキーを既定の値（`true`）で有効と判定することを確認します。')
-    const hookCase = givenStepSync('フックの試験環境がある', () => createHookCase())
+    const hookCase = givenStepSync('フックのテスト環境がある', () => createHookCase())
     hooksConfig(hookCase)
     const jqCalls = givenStepSync('jq が呼び出しの記録つきのシムに差し替わっている', () => installJqCalls(hookCase))
     givenStepSync('プロジェクトのディレクトリがある', () => claudeProjectDirectory(hookCase))
@@ -76,7 +76,7 @@ describe('config-dispatcher.sh のキャッシュ', () => {
 
   it('false と bool 以外の値のとき、無効とし、空文字はキーなし扱いで既定の true にする', async () => {
     await explains('`config-dispatcher.sh` の設定値の判定のテストです。`false` や配列、`null` が指定されたキーは無効と判定し、空文字が指定されたキーは指定なしとして既定の値（`true`）で有効と判定することを確認します。')
-    const hookCase = givenStepSync('フックの試験環境がある', () => createHookCase())
+    const hookCase = givenStepSync('フックのテスト環境がある', () => createHookCase())
     const config = hooksConfig(hookCase)
     givenStepSync('設定のファイルがある', () => {
       claudeProjectDirectory(hookCase)
@@ -91,7 +91,7 @@ describe('config-dispatcher.sh のキャッシュ', () => {
 
   it('JSON のパースに失敗したとき、警告を出して既定値を使う', async () => {
     await explains('`config-dispatcher.sh` の設定ファイルの読み込みのテストです。JSON として解析できない場合に、標準エラー出力に `failed to parse` を含む警告を表示し、既定の値で有効と判定することを確認します。')
-    const hookCase = givenStepSync('フックの試験環境がある', () => createHookCase())
+    const hookCase = givenStepSync('フックのテスト環境がある', () => createHookCase())
     const config = hooksConfig(hookCase)
     givenStepSync('JSON でない設定のファイルがある', () => {
       claudeProjectDirectory(hookCase)
@@ -106,7 +106,7 @@ describe('config-dispatcher.sh のキャッシュ', () => {
 
   it('JSON がオブジェクトでないとき、パース失敗として扱う', async () => {
     await explains('`config-dispatcher.sh` の設定ファイルの読み込みのテストです。JSON がオブジェクトでなく配列の場合に、解析の失敗として警告を表示し、既定の値で有効と判定することを確認します。')
-    const hookCase = givenStepSync('フックの試験環境がある', () => createHookCase())
+    const hookCase = givenStepSync('フックのテスト環境がある', () => createHookCase())
     const config = hooksConfig(hookCase)
     givenStepSync('配列の設定のファイルがある', () => {
       claudeProjectDirectory(hookCase)

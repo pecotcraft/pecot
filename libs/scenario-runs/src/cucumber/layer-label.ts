@@ -1,11 +1,11 @@
 import { Before } from '@cucumber/cucumber'
 import { AllureCucumberTestRuntime } from 'allure-cucumberjs'
 
-const LAYER_TAG = /^@(?:unit|integration|e2e)$/
+const TEST_LEVEL_TAG = /^@(?:component|component-integration|system)$/
 const runtime = new AllureCucumberTestRuntime()
 
-// allure-cucumberjs の formatOptions.labels はタグの名前（@ 付き）を値にするので、vitest・bats と同じ値（unit など）を付ける
-Before({ name: '層のラベルを付ける' }, async ({ pickle }) => {
-  const layer = pickle.tags.map(tag => tag.name).find(name => LAYER_TAG.test(name))
-  if (layer !== undefined) await runtime.label('layer', layer.slice(1))
+// allure-cucumberjs の formatOptions.labels はタグの名前（@ 付き）を値にするので、vitest・bats と同じ値（component など）を付ける
+Before({ name: 'テストレベルのラベルを付ける' }, async ({ pickle }) => {
+  const level = pickle.tags.map(tag => tag.name).find(name => TEST_LEVEL_TAG.test(name))
+  if (level !== undefined) await runtime.label('layer', level.slice(1))
 })

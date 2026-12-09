@@ -630,7 +630,7 @@ def test_nx_release_lane_follows_its_inputs(
 # これを実 nx の task graph で確かめる。
 
 
-@allure.title("pecot-visual のテストのレーンは、共有の install と build-cli のタスクに依存する")
+@allure.title("pecot-visual のテストスイートは、共有の install と build-cli のタスクに依存する")
 def test_pecotv_test_lanes_depend_on_shared_install_and_build(tmp_path: Path, nx_bin: Path) -> None:
     """`pecot-visual` のレーンの、task graph のテストです。すべてのレーンが `install` に依存し、`test-cli` などの dist を読むレーンが `build-cli` にも依存することを確認します。"""
     with given_step("pecot-visual の test の依存を書き出す graph ファイルの置き場を決める"):
@@ -772,7 +772,7 @@ def _graph_lane_names(nx_bin: Path, tmp_path: Path, kind: str) -> list[str]:
 
     対象は、名前が `^test(-|$)`（test の場合）か `^lint(-|$)`（lint の場合）に合う target とする。
     ただし executor が nx:noop（起点の target）の場合と、nx:run-script（package.json の scripts 由来）の場合は除く。
-    nx-lanes.sh の NX_LANE_EXCLUDED_TARGETS にある target（test-features-e2e など）も除く。
+    nx-lanes.sh の NX_LANE_EXCLUDED_TARGETS にある target（test-features-system など）も除く。
     """
     pattern = re.compile(r"^test(-|$)" if kind == "test" else r"^lint(-|$)")
     graph_file = tmp_path / f"graph-{kind}.json"
@@ -825,7 +825,7 @@ _PECOTV_TEST_LANES = {
 }
 
 
-@allure.title("{changed_file} を変更すると、その変更が届くテストのレーンだけが選ばれる")
+@allure.title("{changed_file} を変更すると、その変更が届くテストスイートだけが選ばれる")
 @pytest.mark.parametrize(
     ("changed_file", "expected"),
     _lane_cases(
@@ -836,9 +836,9 @@ _PECOTV_TEST_LANES = {
                 {"pecot-visual:test-cli", "pecot-visual:test-compare"},
             ),
             ("plugins/pecot-tools/cli/src/version.ts", {"pecot-tools:test-cli"}),
-            # 層の表は production から外すので、その project のレーンだけに届く (#813)。
+            # テストレベルの表は production から外すので、その project のレーンだけに届く (#813)。
             (
-                "plugins/pecot-workflow/test-layers.txt",
+                "plugins/pecot-workflow/test-levels.txt",
                 {
                     "pecot-workflow:test-cli",
                     "pecot-workflow:test-hooks",
@@ -846,7 +846,7 @@ _PECOTV_TEST_LANES = {
                     "pecot-workflow:test-skills",
                 },
             ),
-            ("libs/workflow-core/test-layers.txt", {"workflow-core:test-unit"}),
+            ("libs/workflow-core/test-levels.txt", {"workflow-core:test-unit"}),
             # 検証用のスクリプトと、それが読む spec は、vitest で確かめる test-cli だけに届く (#562)。
             (
                 "plugins/pecot-workflow/scripts/sandbox/sandbox-sweep.sh",

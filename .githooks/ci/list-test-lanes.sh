@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# CI の lanes job が、変更が届いた test レーンの一覧を `lanes=<JSON>`・`count=<n>`・`skipped=<JSON>`・`lint=run|skip` の 4 行で出す。
+# CI の lanes job が、変更が届いた テストスイートの一覧を `lanes=<JSON>`・`count=<n>`・`skipped=<JSON>`・`lint=run|skip` の 4 行で出す。
 # 使い方: list-test-lanes.sh [--pr-main=<sha> --queue-base=<sha>] <base> <head>（オプションは位置引数の前後どちらでも可）
 # 2 つのオプションは組で使う（積モード）。lanes は、PR の変更のレーン（queue-base..head）と main の変更のレーン（pr-main..queue-base）の積。
 # skipped は積モードで省いたレーンの名前（PR の変更のレーン − 積）で、ほかのモードは []。

@@ -1,6 +1,6 @@
 #!/bin/bash
-# SessionStart: Claude Code が作る worktree（.claude/worktrees/<name>）で、bash setup.sh を 1 回だけ流す。
-# 公式の作成処理には setup の差し込み口が無いため。成功したら git の管理ディレクトリに印を置き、次からは流さない。
+# SessionStart: Claude Code が作る worktree（.claude/worktrees/<name>）で、bash setup.sh を 1 回だけ実行する。
+# 公式の作成処理には setup の差し込み口が無いため。成功したら git の管理ディレクトリに印を置き、次からは実行しない。
 
 INPUT=$(cat)
 SOURCE=$(printf '%s' "$INPUT" | jq -r '.source // "" | strings' 2>/dev/null) || SOURCE=""

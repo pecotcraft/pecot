@@ -14,11 +14,11 @@ comment_id: null
 - Story には、誰が何をしたいかと、今それができない理由を書く
 - Rules には、合意したシナリオを書く。Rule ごとに、`Rule 1.` の番号を付けた h3 を立てる。番号は、計画の中で 1 から通す
   - Rule の下に、Rule を説明する Example ごとに、`Example:` で始まる h4 を立て、名前の後ろにテストレベルを書く。Example には番号を付けない
-  - テストレベル（unit・integration・e2e）を 1 つ書く。Then がエージェントの判断で決まる Example は、`（テストレベル: e2e、eval で判定）` と書く
+  - テストレベル（コンポーネントテスト・コンポーネント統合テスト・システムテスト）を 1 つ書く。Then がエージェントの判断で決まる Example は、`（テストレベル: システムテスト、eval で判定）` と書く
   - h4 の下に、Given・When・Then の語を 1 行ずつ置き、その下に文を 1 段下げた箇条書きで書く。条件や結果が複数あれば、1 つずつ別の行にする。実装では、この箇条書きを `.feature` の Example に写す
   - When の入力は、1 行ならインラインコードで文に入れ、複数行なら文の下にコードブロックで書く
   - Given は、その Example だけを読んで分かるように、Example ごとに書く
-  - テストレベルが e2e の Example は、w-help の参照「CUJ の実行方法」（`skills/w-help/references/cuj-run.md`）の CUJ の定義に従い、Given に事前条件を、When に誰が製品の起点を操作するかを、Then に利用者が観測する期待結果を書く
+  - テストレベルがシステムテストの Example は、w-help の参照「CUJ の実行方法」（`skills/w-help/references/cuj-run.md`）の CUJ の定義に従い、Given に事前条件を、When に誰が製品の起点を操作するかを、Then に利用者が観測する期待結果を書く
   - Given・When・Then には、利用者から見た振る舞いだけを書く。テストを実行する場所や手段は書かない
   - 発見を省いた Issue は、「なし」と省いた理由を書く
 - Questions には、決定のカードで聞いて答えの出た質問を書く。質問ごとに `Q1.` の番号を付けた h3 を立てる
@@ -36,7 +36,7 @@ comment_id: null
 
 ### Rule 1. --format csv を指定すると、一覧を CSV で書き出す
 
-#### Example: 値にカンマと改行を含む行も、CSV の 1 つのセルに収まる（テストレベル: e2e）
+#### Example: 値にカンマと改行を含む行も、CSV の 1 つのセルに収まる（テストレベル: システムテスト）
 
 - **Given**
   - 一覧に、値にカンマと改行を含む行がある
@@ -48,7 +48,7 @@ comment_id: null
 
 ### Rule 2. 形式は csv と json だけを受け付ける
 
-#### Example: xml を指定すると、ファイルを出力せずにエラーになる（テストレベル: unit）
+#### Example: xml を指定すると、ファイルを出力せずにエラーになる（テストレベル: コンポーネントテスト）
 
 - **Given**
   - 一覧に行が 1 つ以上ある
@@ -60,7 +60,7 @@ comment_id: null
 
 ### Rule 3. --format を省くと、これまでどおり JSON で書き出す
 
-#### Example: --format を省くと、変更前と同じ JSON を出力する（テストレベル: e2e）
+#### Example: --format を省くと、変更前と同じ JSON を出力する（テストレベル: システムテスト）
 
 - **Given**
   - 変更前の版の `mytool export` の出力が、before.json に保存されている

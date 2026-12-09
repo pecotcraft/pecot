@@ -439,7 +439,7 @@ describe('hooks のスクリプトの参照先', () => {
 
     it('崩れた symlink への参照を実在ありと判定しない', async () => {
       await explains('抽出器の自己テストです。リンク先が存在しない symlink を参照するコードを渡した場合に、その参照を実在するものとして扱わず、存在しないものとして検出することを確認します。')
-      const hookCase = givenStepSync('フックの試験環境がある', () => createHookCase())
+      const hookCase = givenStepSync('フックのテスト環境がある', () => createHookCase())
       const coreDirectory = path.join(hookCase.temporaryPath, 'hooks', 'lib', 'core')
       givenStepSync('lib/core に、リンク先の無い symlink が置かれている', () => {
         mkdirSync(coreDirectory, { recursive: true })

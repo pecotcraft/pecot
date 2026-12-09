@@ -31,7 +31,7 @@
   },
   {
     "project": "pecot-workflow",
-    "target": "test-features-e2e",
+    "target": "test-features-system",
     "plugin": "pecot-workflow",
     "excluded": "シナリオ（.feature）のテスト。子のエージェントを呼ぶので CI のレーンにせず、手で起動する（.githooks/lib/nx-lanes.sh の NX_LANE_EXCLUDED_TARGETS）"
   },
@@ -73,7 +73,7 @@
   },
   {
     "project": "pecot-visual",
-    "target": "test-features-e2e",
+    "target": "test-features-system",
     "plugin": "pecot-visual",
     "excluded": "シナリオ（.feature）のテスト。子のエージェントを呼ぶので CI のレーンにせず、手で起動する（.githooks/lib/nx-lanes.sh の NX_LANE_EXCLUDED_TARGETS）"
   },
@@ -91,7 +91,7 @@
   },
   {
     "project": "pecot-tools",
-    "target": "test-features-e2e",
+    "target": "test-features-system",
     "plugin": "pecot-tools",
     "excluded": "シナリオ（.feature）のテスト。子のエージェントを呼ぶので CI のレーンにせず、手で起動する（.githooks/lib/nx-lanes.sh の NX_LANE_EXCLUDED_TARGETS）"
   },
@@ -102,7 +102,7 @@
   },
   {
     "project": "pecot-coordinator",
-    "target": "test-features-e2e",
+    "target": "test-features-system",
     "excluded": "シナリオ（.feature）のテスト。子のエージェントを呼ぶので CI のレーンにせず、手で起動する（.githooks/lib/nx-lanes.sh の NX_LANE_EXCLUDED_TARGETS）"
   },
   {

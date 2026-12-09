@@ -334,12 +334,12 @@ describe('reportLabelsListener', () => {
     })
   })
 
-  it('layer を持たない結果に、project の層の表で引いた層を足し、表は project ごとに 1 回だけ読む', async () => {
-    await explains('層の表から `layer` を付ける `reportLabelsListener` のテストです。結果のファイルに当たる規則の層が付き、表の読み込みが project ごとに 1 回であることを確認します。')
+  it('layer を持たない結果に、project のテストレベルの表で引いたテストレベルを足し、表は project ごとに 1 回だけ読む', async () => {
+    await explains('テストレベルの表から `layer` を付ける `reportLabelsListener` のテストです。結果のファイルに当たる規則のテストレベルが付き、表の読み込みが project ごとに 1 回であることを確認します。')
     const loaded: string[] = []
-    const listener = givenStepSync('層の表を差し替え、表を読んだ project を記録する listener がある', () => reportLabelsListener(loadItemTable, (project) => {
+    const listener = givenStepSync('テストレベルの表を差し替え、表を読んだ project を記録する listener がある', () => reportLabelsListener(loadItemTable, (project) => {
       loaded.push(path.relative(REPO_ROOT, project))
-      return [{ layer: 'unit', path: 'cli/' }, { layer: 'integration', path: 'cli/tests/integration/' }]
+      return [{ layer: 'component', path: 'cli/' }, { layer: 'component-integration', path: 'cli/tests/integration/' }]
     }))
     const results = givenStepSync('layer を持たない 2 つの結果がある', () => [testResult(PARENT_SUITE, []), testResult(PARENT_SUITE, [])])
     whenStepSync('2 つの結果を順に listener に渡す', () => {
@@ -347,8 +347,8 @@ describe('reportLabelsListener', () => {
     })
     thenStepSync('表で引いた layer を足し、表を project ごとに 1 回だけ読む', () => {
       expect(results.map(result => result.labels.filter(label => label.name === 'layer'))).toEqual([
-        [{ name: LabelName.LAYER, value: 'integration' }],
-        [{ name: LabelName.LAYER, value: 'integration' }],
+        [{ name: LabelName.LAYER, value: 'component-integration' }],
+        [{ name: LabelName.LAYER, value: 'component-integration' }],
       ])
       expect(loaded).toEqual(['plugins/pecot-tools'])
     })
@@ -358,25 +358,25 @@ describe('reportLabelsListener', () => {
     { name: 'feature', label: { name: LabelName.FEATURE, value: 'given' } },
     { name: 'story', label: { name: LabelName.STORY, value: 'given' } },
   ])('$name を持つ結果にも、機能の階層は足さずに、表で引いた layer を足す', async ({ name, label }) => {
-    await explains(`層の表から \`layer\` を付ける \`reportLabelsListener\` のテストです。\`${name}\` のラベルを既に持つ結果の場合に、機能の階層のラベルは変えずに、表の層の \`layer\` を追加することを確認します。`)
+    await explains(`テストレベルの表から \`layer\` を付ける \`reportLabelsListener\` のテストです。\`${name}\` のラベルを既に持つ結果の場合に、機能の階層のラベルは変えずに、表のテストレベルの \`layer\` を追加することを確認します。`)
     const result = givenStepSync('機能の階層のラベルを既に持つ結果がある', () => testResult(PARENT_SUITE, [], [label]))
-    whenStepSync('層の表を差し替えた listener を呼び出す', () => {
-      reportLabelsListener(loadItemTable, () => [{ layer: 'integration', path: 'cli/tests/integration/' }]).beforeTestResultWrite?.(result)
+    whenStepSync('テストレベルの表を差し替えた listener を呼び出す', () => {
+      reportLabelsListener(loadItemTable, () => [{ layer: 'component-integration', path: 'cli/tests/integration/' }]).beforeTestResultWrite?.(result)
     })
     thenStepSync('機能の階層を変えずに、表で引いた layer を足す', () => {
       expect(hierarchy(result.labels)).toEqual([label])
-      expect(result.labels.filter(item => item.name === 'layer')).toEqual([{ name: LabelName.LAYER, value: 'integration' }])
+      expect(result.labels.filter(item => item.name === 'layer')).toEqual([{ name: LabelName.LAYER, value: 'component-integration' }])
     })
   })
 
   it.for([
-    { name: 'layer を持つ結果', labels: [{ name: LabelName.LAYER, value: 'e2e' }], table: [{ layer: 'unit', path: 'cli/' }], expected: [{ name: LabelName.LAYER, value: 'e2e' }] },
-    { name: '層の表の無い project の結果', labels: [], table: undefined, expected: [] },
-    { name: '表のどの規則にも当たらない結果', labels: [], table: [{ layer: 'unit', path: 'scripts/' }], expected: [] },
+    { name: 'layer を持つ結果', labels: [{ name: LabelName.LAYER, value: 'system' }], table: [{ layer: 'component', path: 'cli/' }], expected: [{ name: LabelName.LAYER, value: 'system' }] },
+    { name: 'テストレベルの表の無い project の結果', labels: [], table: undefined, expected: [] },
+    { name: '表のどの規則にも当たらない結果', labels: [], table: [{ layer: 'component', path: 'scripts/' }], expected: [] },
   ])('$name には、layer を足さない', async ({ name, labels, table, expected }) => {
-    await explains(`層の表から \`layer\` を付ける \`reportLabelsListener\` のテストです。${name}の場合に、\`layer\` を追加しないことを確認します。`)
+    await explains(`テストレベルの表から \`layer\` を付ける \`reportLabelsListener\` のテストです。${name}の場合に、\`layer\` を追加しないことを確認します。`)
     const result = givenStepSync('layer を足す条件にそろわない結果がある', () => testResult(PARENT_SUITE, [], labels))
-    whenStepSync('層の表を差し替えた listener を呼び出す', () => {
+    whenStepSync('テストレベルの表を差し替えた listener を呼び出す', () => {
       reportLabelsListener(loadItemTable, () => table).beforeTestResultWrite?.(result)
     })
     thenStepSync('layer を足さない', () => {
@@ -387,29 +387,29 @@ describe('reportLabelsListener', () => {
 
 describe('layerOf', () => {
   const table: LayerRule[] = [
-    { layer: 'unit', path: 'cli/' },
-    { layer: 'integration', path: 'cli/tests/' },
-    { layer: 'e2e', path: 'cli/tests/parity.test.ts' },
+    { layer: 'component', path: 'cli/' },
+    { layer: 'component-integration', path: 'cli/tests/' },
+    { layer: 'system', path: 'cli/tests/parity.test.ts' },
   ]
 
   it.for([
-    { name: 'ディレクトリの規則だけに当たるファイル', file: 'cli/src/a.test.ts', expected: 'unit' },
-    { name: '長いディレクトリの規則にも当たるファイル', file: 'cli/tests/b.test.ts', expected: 'integration' },
-    { name: 'ファイルの規則に当たるファイル', file: 'cli/tests/parity.test.ts', expected: 'e2e' },
-    { name: 'ファイルの規則と名前の先頭だけが同じファイル', file: 'cli/tests/parity.test.ts.bak', expected: 'integration' },
-  ])('$name には、当たる規則のうちパスの長いものの層を返す', async ({ name, file, expected }) => {
-    await explains(`層の表から層を引く \`layerOf\` のテストです。${name}の場合に、層 \`${expected}\` を返すことを確認します。`)
-    const target = givenStepSync('層の表の規則に当たるファイルがある', () => file)
-    const layer = whenStepSync('表から層を引く', () => layerOf(table, target))
-    thenStepSync('当たる規則のうちパスの長いものの層を返す', () => {
+    { name: 'ディレクトリの規則だけに当たるファイル', file: 'cli/src/a.test.ts', expected: 'component' },
+    { name: '長いディレクトリの規則にも当たるファイル', file: 'cli/tests/b.test.ts', expected: 'component-integration' },
+    { name: 'ファイルの規則に当たるファイル', file: 'cli/tests/parity.test.ts', expected: 'system' },
+    { name: 'ファイルの規則と名前の先頭だけが同じファイル', file: 'cli/tests/parity.test.ts.bak', expected: 'component-integration' },
+  ])('$name には、当たる規則のうちパスの長いもののテストレベルを返す', async ({ name, file, expected }) => {
+    await explains(`テストレベルの表からテストレベルを引く \`layerOf\` のテストです。${name}の場合に、テストレベル \`${expected}\` を返すことを確認します。`)
+    const target = givenStepSync('テストレベルの表の規則に当たるファイルがある', () => file)
+    const layer = whenStepSync('表からテストレベルを引く', () => layerOf(table, target))
+    thenStepSync('当たる規則のうちパスの長いもののテストレベルを返す', () => {
       expect(layer).toBe(expected)
     })
   })
 
   it('どの規則にも当たらないファイルには、undefined を返す', async () => {
-    await explains('層の表から層を引く `layerOf` のテストです。ディレクトリの名前の先頭だけが同じファイルのように、どの規則にも当たらない場合に `undefined` を返すことを確認します。')
+    await explains('テストレベルの表からテストレベルを引く `layerOf` のテストです。ディレクトリの名前の先頭だけが同じファイルのように、どの規則にも当たらない場合に `undefined` を返すことを確認します。')
     const target = givenStepSync('どの規則にも当たらないファイルがある', () => 'cli-extra/a.test.ts')
-    const layer = whenStepSync('表から層を引く', () => layerOf(table, target))
+    const layer = whenStepSync('表からテストレベルを引く', () => layerOf(table, target))
     thenStepSync('undefined を返す', () => {
       expect(layer).toBeUndefined()
     })
@@ -418,25 +418,25 @@ describe('layerOf', () => {
 
 describe('loadLayerTable', () => {
   it('コメントと空行と、2 つに分かれない行を読み飛ばし、規則を書いた順に返す', async () => {
-    await explains('project の root の `test-layers.txt` を読む `loadLayerTable` のテストです。`#` の行・空行・欄の数の違う行を除き、残りの行を層とパスの規則として返すことを確認します。')
-    const directory = givenStepSync('コメント・空行・欄の数の違う行を含む層の表を書いた一時のディレクトリがある', () => {
+    await explains('project の root の `test-levels.txt` を読む `loadLayerTable` のテストです。`#` の行・空行・欄の数の違う行を除き、残りの行をテストレベルとパスの規則として返すことを確認します。')
+    const directory = givenStepSync('コメント・空行・欄の数の違う行を含むテストレベルの表を書いた一時のディレクトリがある', () => {
       const created = mkdtempSync(path.join(tmpdir(), 'interface-spec-layer-table-'))
       onTestFinished(() => {
         rmSync(created, { recursive: true, force: true })
       })
-      writeFileSync(path.join(created, 'test-layers.txt'), '# 層の表\n\nunit src/\n  integration   tests/a.test.ts  \nunit\ne2e tests/b.test.ts extra\n')
+      writeFileSync(path.join(created, 'test-levels.txt'), '# テストレベルの表\n\ncomponent src/\n  component-integration   tests/a.test.ts  \ncomponent\nsystem tests/b.test.ts extra\n')
       return created
     })
-    const table = whenStepSync('層の表を読む', () => loadLayerTable(directory))
+    const table = whenStepSync('テストレベルの表を読む', () => loadLayerTable(directory))
     thenStepSync('規則の行だけを書いた順に返す', () => {
-      expect(table).toEqual([{ layer: 'unit', path: 'src/' }, { layer: 'integration', path: 'tests/a.test.ts' }])
+      expect(table).toEqual([{ layer: 'component', path: 'src/' }, { layer: 'component-integration', path: 'tests/a.test.ts' }])
     })
   })
 
-  it('test-layers.txt の無い project では、表を返さない', async () => {
-    await explains('project の root の `test-layers.txt` を読む `loadLayerTable` のテストです。ファイルが存在しない場合に `undefined` を返すことを確認します。')
-    const directory = givenStepSync('test-layers.txt の無い project がある', () => FIXTURES)
-    const table = whenStepSync('層の表を読む', () => loadLayerTable(directory))
+  it('test-levels.txt の無い project では、表を返さない', async () => {
+    await explains('project の root の `test-levels.txt` を読む `loadLayerTable` のテストです。ファイルが存在しない場合に `undefined` を返すことを確認します。')
+    const directory = givenStepSync('test-levels.txt の無い project がある', () => FIXTURES)
+    const table = whenStepSync('テストレベルの表を読む', () => loadLayerTable(directory))
     thenStepSync('表を返さない', () => {
       expect(table).toBeUndefined()
     })

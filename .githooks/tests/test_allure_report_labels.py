@@ -176,24 +176,26 @@ def _layers(result: list[dict[str, Any]]) -> list[dict[str, Any]]:
     return [label for label in result if label["name"] == "layer"]
 
 
-_LAYER_TABLE = "# 層の表\nunit suite/\nintegration suite/sub/test_nested.py\n"
+_LAYER_TABLE = (
+    "# テストレベルの表\ncomponent suite/\ncomponent-integration suite/sub/test_nested.py\n"
+)
 
 
 @allure.title(
-    "{param_id} の conftest は、project の test-layers.txt で {test_file} に当たる規則のうち、パスの長いものの層を付ける"
+    "{param_id} の conftest は、project の test-levels.txt で {test_file} に当たる規則のうち、パスの長いもののテストレベルを付ける"
 )
 @pytest.mark.parametrize("conftest", _CONFTESTS)
 @pytest.mark.parametrize(
     ("test_file", "expected"),
-    [("test_sample.py", "unit"), ("sub/test_nested.py", "integration")],
+    [("test_sample.py", "component"), ("sub/test_nested.py", "component-integration")],
 )
 def test_layer_label_from_project_table(
     tmp_path: Path, conftest: str, test_file: str, expected: str
 ) -> None:
-    """`project.json` と `test-layers.txt` を持つディレクトリで pytest を実行したときの、層のラベルのテストです。ディレクトリとファイルの規則のうち、パスの長い規則の層が `layer` として 1 つだけ付くことを確認します。"""
-    with given_step("project.json と、ディレクトリとファイルの規則を持つ層の表がある"):
+    """`project.json` と `test-levels.txt` を持つディレクトリで pytest を実行したときの、テストレベルのラベルのテストです。ディレクトリとファイルの規則のうち、パスの長い規則のテストレベルが `layer` として 1 つだけ付くことを確認します。"""
+    with given_step("project.json と、ディレクトリとファイルの規則を持つテストレベルの表がある"):
         (tmp_path / "project.json").write_text("{}", encoding="utf-8")
-        (tmp_path / "test-layers.txt").write_text(_LAYER_TABLE, encoding="utf-8")
+        (tmp_path / "test-levels.txt").write_text(_LAYER_TABLE, encoding="utf-8")
         results = tmp_path / "allure-results"
     with when_step("-o のラベル付きで、pytest を実行する"):
         done = _run_pytest(
@@ -201,7 +203,7 @@ def test_layer_label_from_project_table(
             "--alluredir", str(results), "-o", "pecot_report_project=githooks",
             test_file=test_file,
         )  # fmt: skip
-    with then_step("パスの長い規則の層が、layer のラベルとして 1 つだけ付く"):
+    with then_step("パスの長い規則のテストレベルが、layer のラベルとして 1 つだけ付く"):
         assert done.returncode == 0, done.stdout + done.stderr
         [result] = _labels(results)
         assert _layers(result) == [{"name": "layer", "value": expected}]
@@ -212,18 +214,18 @@ def test_layer_label_from_project_table(
 @pytest.mark.parametrize(
     ("case", "table", "body", "expected"),
     [
-        ("層の表が無い", None, "def test_a() -> None:\n    pass\n", []),
+        ("テストレベルの表が無い", None, "def test_a() -> None:\n    pass\n", []),
         (
             "どの規則にも当たらない",
-            "unit other/\n",
+            "component other/\n",
             "def test_a() -> None:\n    pass\n",
             [],
         ),
         (
             "テストが自分で layer を付けた",
             _LAYER_TABLE,
-            'import allure\n\n\n@allure.label("layer", "e2e")\ndef test_a() -> None:\n    pass\n',
-            [{"name": "layer", "value": "e2e"}],
+            'import allure\n\n\n@allure.label("layer", "system")\ndef test_a() -> None:\n    pass\n',
+            [{"name": "layer", "value": "system"}],
         ),
     ],
     ids=["no-table", "no-match", "own-layer"],
@@ -231,11 +233,13 @@ def test_layer_label_from_project_table(
 def test_layer_label_is_not_added(
     tmp_path: Path, conftest: str, case: str, table: str | None, body: str, expected: list[Any]
 ) -> None:
-    """層の表から `layer` を付けない場合の、conftest のテストです。表が無い・規則に当たらない・テストが自分で層を付けた場合に、表の層を追加しないことを確認します。"""
-    with given_step("層の表が使えない状態か、テストが自分で layer を付けた状態の、スイートがある"):
+    """テストレベルの表から `layer` を付けない場合の、conftest のテストです。表が無い・規則に当たらない・テストが自分でテストレベルを付けた場合に、表のテストレベルを追加しないことを確認します。"""
+    with given_step(
+        "テストレベルの表が使えない状態か、テストが自分で layer を付けた状態の、スイートがある"
+    ):
         (tmp_path / "project.json").write_text("{}", encoding="utf-8")
         if table is not None:
-            (tmp_path / "test-layers.txt").write_text(table, encoding="utf-8")
+            (tmp_path / "test-levels.txt").write_text(table, encoding="utf-8")
         results = tmp_path / "allure-results"
     with when_step("-o のラベル付きで、pytest を実行する"):
         done = _run_pytest(
@@ -247,7 +251,7 @@ def test_layer_label_is_not_added(
             "-o",
             "pecot_report_project=githooks",
         )
-    with then_step("表の層は足されない"):
+    with then_step("表のテストレベルは足されない"):
         assert done.returncode == 0, done.stdout + done.stderr
         [result] = _labels(results)
         assert _layers(result) == expected

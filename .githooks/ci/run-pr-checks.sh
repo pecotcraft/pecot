@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
-# CI で、pre-commit の 3 つの stage を <base>..<head> の範囲指定で流す（使い方: run-pr-checks.sh [--part=<lint|tests>] <base> <head>）。
+# CI で、pre-commit の 3 つの stage を <base>..<head> の範囲指定で実行する（使い方: run-pr-checks.sh [--part=<lint|tests>] <base> <head>）。
 # --part=tests には --lane=<project>:<target> を足せる。そのレーン 1 本だけを動かす。
-# --part を付けると、その部分の stage だけを流す。オプションは位置引数の前後どちらにも置ける。
+# --part を付けると、その部分の stage だけを実行する。オプションは位置引数の前後どちらにも置ける。
 #   lint: pre-commit と pre-push。tests: manual。
 # 落ちても最後まで動かし、完了の印 .pecot/tmp/ci/done に exit code を書く。
 # NO_PREV=true または base が履歴に無いときは、全レーンのモード（--all-files）にする。

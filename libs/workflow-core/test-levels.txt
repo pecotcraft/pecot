@@ -1,0 +1,20 @@
+# テストレベルの表。決まりは .claude/rules/test-conventions.md の「テストレベル」
+component src/
+component tests/
+component-integration src/commands-shared/tests/
+component src/commands-shared/tests/command-definition.test.ts
+component src/commands-shared/tests/command-hint.test.ts
+component src/commands-shared/tests/failure.test.ts
+component src/commands-shared/tests/names.test.ts
+component src/commands-shared/tests/output-settle.test.ts
+component src/commands-shared/tests/readiness-json.test.ts
+component src/commands-shared/tests/tracker-shared.test.ts
+component-integration src/infra/github/tests/
+component src/infra/github/tests/errors.test.ts
+component src/infra/github/tests/payload.test.ts
+component src/infra/github/tests/queries.test.ts
+component-integration src/infra/tests/
+component src/infra/tests/child-stdin.test.ts
+component src/infra/tests/os-error.test.ts
+component-integration tests/_helpers/
+component-integration tests/output/

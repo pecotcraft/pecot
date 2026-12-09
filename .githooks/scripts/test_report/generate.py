@@ -72,7 +72,7 @@ class ReportSources(NamedTuple):
     side: str
     # runs と latest の全レーンの、結果のコミット
     commits: dict[str, str]
-    # latest のレーンを試した run。runs のレーンは、この run で流す
+    # latest のレーンを試した run。runs のレーンは、この run で実行する
     latest_runs: dict[str, int]
     # runs と latest の全レーンの、結果のディレクトリ（リポのルートからのパス）
     results: dict[str, str]

@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
-"""テストのファイルごとに、project の test-layers.txt で層が 1 つに決まるかを確かめる。
+"""テストのファイルごとに、project の test-levels.txt でテストレベルが 1 つに決まるかを確かめる。
 
-決まりは .claude/rules/test-conventions.md の「テストの層」。--root を渡すと、そのリポを見る。
+決まりは .claude/rules/test-conventions.md の「テストレベル」。--root を渡すと、そのリポを見る。
 """
 
 from __future__ import annotations
@@ -12,13 +12,13 @@ from dataclasses import dataclass
 from pathlib import Path, PurePosixPath
 
 CONVENTION = ".claude/rules/test-conventions.md"
-TABLE = "test-layers.txt"
-LAYERS = ("unit", "integration", "e2e")
+TABLE = "test-levels.txt"
+TEST_LEVELS = ("component", "component-integration", "system")
 
 
 @dataclass(frozen=True)
 class Rule:
-    layer: str
+    level: str
     path: str
     line: int
 
@@ -46,13 +46,15 @@ def parse_table(text: str, where: str) -> tuple[list[Rule], list[str]]:
             continue
         fields = line.split()
         if len(fields) != 2:
-            problems.append(f"{where}:{number}: 「<層> <パス>」の 2 つに分かれていない")
+            problems.append(f"{where}:{number}: line is not '<test level> <path>'")
             continue
-        layer, path = fields
-        if layer not in LAYERS:
-            problems.append(f"{where}:{number}: 層 '{layer}' は {'・'.join(LAYERS)} のどれでもない")
+        level, path = fields
+        if level not in TEST_LEVELS:
+            problems.append(
+                f"{where}:{number}: test level '{level}' is not one of {', '.join(TEST_LEVELS)}"
+            )
             continue
-        rules.append(Rule(layer, path, number))
+        rules.append(Rule(level, path, number))
     return rules, problems
 
 
@@ -93,12 +95,12 @@ def problems(root: Path) -> list[str]:
             continue
         rule = matching(tables.get(project, []), str(PurePosixPath(path).relative_to(project)))
         if rule is None:
-            found.append(f"{path}: 層が決まっていない")
+            found.append(f"{path}: test level is not decided")
         else:
             used.add((project, rule.line))
     for project, rules in tables.items():
         found.extend(
-            f"{project}/{TABLE}:{rule.line}: '{rule.path}' に当たるテストのファイルが無い"
+            f"{project}/{TABLE}:{rule.line}: no test file matches '{rule.path}'"
             for rule in rules
             if (project, rule.line) not in used
         )
@@ -109,9 +111,12 @@ def main(arguments: list[str]) -> int:
     root = Path(arguments[1]) if arguments[:1] == ["--root"] else Path.cwd()
     found = problems(root)
     for line in found:
-        print(line, file=sys.stderr)
+        print(f"error: {line}", file=sys.stderr)
     if found:
-        print(f"\nテストのファイルの層を {TABLE} で決めてください（{CONVENTION}）", file=sys.stderr)
+        print(
+            f"note: set the test level of each test file in {TABLE} (see {CONVENTION})",
+            file=sys.stderr,
+        )
         return 1
     return 0
 

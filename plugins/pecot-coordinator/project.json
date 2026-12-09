@@ -45,12 +45,12 @@
         "description": "CI と manual の stage の nx-affected-tests が起動するターゲット。ほかのプラグインの project と同じく、レーン（test-*）を dependsOn で束ねる。"
       }
     },
-    "test-features-e2e": {
+    "test-features-system": {
       "executor": "nx:run-commands",
       "cache": false,
       "dependsOn": ["install"],
       "metadata": {
-        "description": "features/ の @e2e の Scenario を Cucumber.js で実行し、記録を features の runs/ に書く。@eval の無いものは再実行の選択で選んだものだけ（--all で全件）を、@eval のものは --release のときに全件を claude plugin eval で判定する。<feature>:<line> で Scenario を指定できる。モデルの出力は同じ入力でも変わるので、キャッシュしない。CI と test の全量実行では動かさない。"
+        "description": "features/ の @system の Scenario を Cucumber.js で実行し、記録を features の runs/ に書く。@eval の無いものは再実行の選択で選んだものだけ（--all で全件）を、@eval のものは --release のときに全件を claude plugin eval で判定する。<feature>:<line> で Scenario を指定できる。モデルの出力は同じ入力でも変わるので、キャッシュしない。CI と test の全量実行では動かさない。"
       },
       "options": {
         "command": "node libs/scenario-runs/bin/test-features.mjs --project pecot-coordinator"

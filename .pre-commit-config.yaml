@@ -191,9 +191,9 @@ repos:
         files: (^|/)tests/features/.*\.feature$
         stages: [pre-commit]
 
-      - id: check-test-layers
-        name: test layers decided by test-layers.txt
-        entry: .githooks/pre-commit/check-test-layers.py
+      - id: check-test-levels
+        name: test levels decided by test-levels.txt
+        entry: .githooks/pre-commit/check-test-levels.py
         language: unsupported
         pass_filenames: false
         always_run: true

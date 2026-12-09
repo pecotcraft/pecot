@@ -359,7 +359,7 @@ jobs:
             mv "$partial" "$stage"
           fi
 
-      # 集められず上げられなくても、開発版のレポートがそのレーンを main で流し直すだけなので、job は落とさない。
+      # 集められず上げられなくても、開発版のレポートがそのレーンを main で実行し直すだけなので、job は落とさない。
       - name: Upload results
         if: (github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository) || github.event_name == 'merge_group'
         continue-on-error: true

@@ -25,7 +25,7 @@ _CLOUD = "    Given 利用者がクラウドのスレッドで pecot-workflow �
 _LOCAL = "    Given 利用者が端末を開いている"
 _THEN = "    Then 子のセッションが w-help スキルを呼び出す"
 _COMPLETE = (
-    "@e2e @eval",
+    "@system @eval",
     "Feature: w-help",
     "",
     "  Scenario: 着手の方法を尋ねると、w-help が答える",
@@ -60,7 +60,7 @@ def _scenario(name: str, *tags: str) -> tuple[str, ...]:
     [
         _COMPLETE,
         (
-            "@e2e @eval",
+            "@system @eval",
             "Feature: w-help",
             "  Background:",
             _CLOUD,
@@ -69,7 +69,7 @@ def _scenario(name: str, *tags: str) -> tuple[str, ...]:
             _THEN,
         ),
         (
-            "@integration",
+            "@component-integration",
             "Feature: w-help",
             "  Rule: 着手の方法",
             "    Background:",
@@ -82,7 +82,7 @@ def _scenario(name: str, *tags: str) -> tuple[str, ...]:
             "      Then 答えが届く",
         ),
         (
-            "@e2e",
+            "@system",
             "Feature: w-help",
             "  Scenario: 依頼の後にコマンドを実行する",
             _LOCAL,
@@ -95,7 +95,7 @@ def _scenario(name: str, *tags: str) -> tuple[str, ...]:
             "    But 答えにエラーが無い",
         ),
         (
-            "@unit",
+            "@component",
             "Feature: w-help",
             "  Scenario Outline: <名前> を尋ねる",
             _LOCAL,
@@ -108,11 +108,11 @@ def _scenario(name: str, *tags: str) -> tuple[str, ...]:
         ),
         (
             "Feature: w-help",
-            *_scenario("1 つ目", "  @unit"),
-            *_scenario("2 つ目", "  @integration"),
+            *_scenario("1 つ目", "  @component"),
+            *_scenario("2 つ目", "  @component-integration"),
         ),
         (
-            "@e2e",
+            "@system",
             "Feature: w-help",
             "  Scenario: コマンドの名前を含む文を書く",
             _LOCAL,
@@ -123,7 +123,7 @@ def _scenario(name: str, *tags: str) -> tuple[str, ...]:
             "    Then 答えが届く",
         ),
         (
-            "@e2e",
+            "@system",
             "Feature: w-help",
             "  Scenario: プラグインを導入する",
             _LOCAL,
@@ -135,7 +135,7 @@ def _scenario(name: str, *tags: str) -> tuple[str, ...]:
             "    Then プラグインが一覧に出る",
         ),
         (
-            "@e2e",
+            "@system",
             "Feature: pecot-workflow",
             "  Scenario: スキルを使うと、サーバがつながり、フックが成功で終わる",
             "    Given 利用者がクラウドのスレッドで pecot-workflow を読み込んでいる",
@@ -147,7 +147,7 @@ def _scenario(name: str, *tags: str) -> tuple[str, ...]:
             "    And セッションの記録で、SessionStart のフックが 1 つ以上あり、どれも success で終わる",
         ),
         (
-            "@e2e",
+            "@system",
             "Feature: w-help",
             "  @eval",
             "  Scenario: 子のエージェントを起動する",
@@ -165,7 +165,7 @@ def _scenario(name: str, *tags: str) -> tuple[str, ...]:
         "Rule の中に Scenario が 2 つある文書",
         "When の後の And・But にも doc string がある文書",
         "Examples が 2 行の Scenario Outline の文書",
-        "Scenario ごとに層のタグを付けた文書",
+        "Scenario ごとにテストレベルのタグを付けた文書",
         "doc string に claude の語だけを含む文書",
         "doc string が claude のエージェントを起動しないサブコマンドだけを打つ文書",
         "子のエージェントを起動し、Then が起動の時点で決まる観測だけの文書",
@@ -182,30 +182,32 @@ def test_passes_a_feature_in_format(tmp_path: Path, lines: tuple[str, ...]) -> N
         assert (result.returncode, result.stderr) == (0, "")
 
 
-_ONE_LAYER = "scenario needs exactly 1 layer tag of @unit, @integration, @e2e"
-_TWO_SCENARIOS = (*_COMPLETE, "", *_scenario("2 つ目", "  @e2e"))
+_ONE_LEVEL = (
+    "scenario needs exactly 1 test level tag of @component, @component-integration, @system"
+)
+_TWO_SCENARIOS = (*_COMPLETE, "", *_scenario("2 つ目", "  @system"))
 
 
 @allure.title("{param_id}を、場所と欠けた部分を添えて止める")
 @pytest.mark.parametrize(
     ("lines", "expected"),
     [
-        (("@e2e", "Feature: w-help"), ["2: found 0 scenarios; write a Scenario"]),
+        (("@system", "Feature: w-help"), ["2: found 0 scenarios; write a Scenario"]),
         (("# 中身の無い文書",), ["1: no Feature"]),
         (
-            ("@e2e", "Feature: w-help", "  Scenario: a", "    Given x", "  文法に合わない行"),
+            ("@system", "Feature: w-help", "  Scenario: a", "    Given x", "  文法に合わない行"),
             ["5: cannot parse:"],
         ),
         (
-            ("@e2e", "Feature: w-help", "  Scenario: a", *_WHEN, "    Then 答えが届く"),
+            ("@system", "Feature: w-help", "  Scenario: a", *_WHEN, "    Then 答えが届く"),
             ["3: missing Given step"],
         ),
         (
-            ("@e2e", "Feature: w-help", "  Scenario: a", _LOCAL),
+            ("@system", "Feature: w-help", "  Scenario: a", _LOCAL),
             ["3: missing When and Then steps"],
         ),
         (
-            ("@e2e", "Feature: w-help", "  Scenario: a", _LOCAL, "    Then 答えが届く", *_WHEN),
+            ("@system", "Feature: w-help", "  Scenario: a", _LOCAL, "    Then 答えが届く", *_WHEN),
             ["3: steps out of order: Given, Then, When; expected Given, When, Then"],
         ),
         (
@@ -216,7 +218,7 @@ _TWO_SCENARIOS = (*_COMPLETE, "", *_scenario("2 つ目", "  @e2e"))
         ),
         (
             (
-                "@e2e",
+                "@system",
                 "Feature: w-help",
                 "  Background:",
                 *_WHEN,
@@ -228,7 +230,7 @@ _TWO_SCENARIOS = (*_COMPLETE, "", *_scenario("2 つ目", "  @e2e"))
         ),
         (
             (
-                "@e2e",
+                "@system",
                 "Feature: w-help",
                 "  Scenario: a",
                 _LOCAL,
@@ -239,7 +241,7 @@ _TWO_SCENARIOS = (*_COMPLETE, "", *_scenario("2 つ目", "  @e2e"))
         ),
         (
             (
-                "@e2e",
+                "@system",
                 "Feature: w-help",
                 "  Scenario: a",
                 _LOCAL,
@@ -251,7 +253,7 @@ _TWO_SCENARIOS = (*_COMPLETE, "", *_scenario("2 つ目", "  @e2e"))
         ),
         (
             (
-                "@e2e",
+                "@system",
                 "Feature: w-help",
                 "  Scenario: a",
                 "    * 利用者が端末を開いている",
@@ -265,7 +267,7 @@ _TWO_SCENARIOS = (*_COMPLETE, "", *_scenario("2 つ目", "  @e2e"))
         ),
         (
             (
-                "@e2e",
+                "@system",
                 "Feature: w-help",
                 "  Scenario: a",
                 "    And 利用者が端末を開いている",
@@ -277,23 +279,23 @@ _TWO_SCENARIOS = (*_COMPLETE, "", *_scenario("2 つ目", "  @e2e"))
         ),
         (
             ("Feature: w-help", *_scenario("a")),
-            [f"2: {_ONE_LAYER}; found none"],
+            [f"2: {_ONE_LEVEL}; found none"],
         ),
         (
-            ("@unit @e2e", "Feature: w-help", *_scenario("a")),
-            [f"3: {_ONE_LAYER}; found @unit, @e2e"],
+            ("@component @system", "Feature: w-help", *_scenario("a")),
+            [f"3: {_ONE_LEVEL}; found @component, @system"],
         ),
         (
-            ("@unit @eval", "Feature: w-help", *_scenario("a")),
-            ["3: @eval is allowed only with @e2e"],
+            ("@component @eval", "Feature: w-help", *_scenario("a")),
+            ["3: @eval is allowed only with @system"],
         ),
         (
-            ("@e2e", "Feature: w-help", *_scenario("a"), *_scenario("a")),
+            ("@system", "Feature: w-help", *_scenario("a"), *_scenario("a")),
             ["10: scenario name 'a' is already used at line 3"],
         ),
         (
             (
-                "@e2e",
+                "@system",
                 "Feature: w-help",
                 "  Scenario Outline: 尋ねる",
                 _LOCAL,
@@ -308,7 +310,7 @@ _TWO_SCENARIOS = (*_COMPLETE, "", *_scenario("2 つ目", "  @e2e"))
         ),
         (
             (
-                "@e2e",
+                "@system",
                 "Feature: w-help",
                 "  Scenario: a",
                 _CLOUD,
@@ -322,7 +324,7 @@ _TWO_SCENARIOS = (*_COMPLETE, "", *_scenario("2 つ目", "  @e2e"))
         ),
         (
             (
-                "@e2e",
+                "@system",
                 "Feature: w-help",
                 "  Scenario: a",
                 _LOCAL,
@@ -339,7 +341,7 @@ _TWO_SCENARIOS = (*_COMPLETE, "", *_scenario("2 つ目", "  @e2e"))
         ),
         (
             (
-                "@e2e",
+                "@system",
                 "Feature: w-help",
                 "  Scenario: a",
                 _LOCAL,
@@ -368,9 +370,9 @@ _TWO_SCENARIOS = (*_COMPLETE, "", *_scenario("2 つ目", "  @e2e"))
         "When の後の And に doc string が無い文書",
         "* で書いた step がある文書",
         "And で始まる文書",
-        "層のタグが無い文書",
-        "層のタグが 2 つある文書",
-        "@e2e の無い @eval の文書",
+        "テストレベルのタグが無い文書",
+        "テストレベルのタグが 2 つある文書",
+        "@system の無い @eval の文書",
         "同じ名前の Scenario が 2 つある文書",
         "Examples の行で名前が重なる Scenario Outline の文書",
         "@eval の無い Scenario が、クラウドのスレッドで読み込む Given を持つ文書",
@@ -397,7 +399,7 @@ def test_stops_a_feature_out_of_format(
 
 def _command_feature(command: str) -> tuple[str, ...]:
     return (
-        "@e2e",
+        "@system",
         "Feature: w-help",
         "  Scenario: a",
         _LOCAL,
@@ -441,11 +443,11 @@ def test_detects_a_child_agent_in_a_command(
 @allure.title("複数のファイルを渡すと、書式に合わないファイルだけを表示して止める")
 def test_reports_only_the_files_out_of_format(tmp_path: Path) -> None:
     """書式に合う `.feature` と合わない `.feature` を 1 回の hook の実行に渡すテストです。終了コード 1 で終わり、合わないファイルの問題だけを表示することを確認します。"""
-    with given_step("書式に合うファイルと、層のタグを持たないファイルがある"):
+    with given_step("書式に合うファイルと、テストレベルのタグを持たないファイルがある"):
         good = _feature(tmp_path, _COMPLETE, "good.feature")
         bad = _feature(tmp_path, ("Feature: w-help", *_scenario("a")), "bad.feature")
     with when_step("2 つのファイルを hook に渡す"):
         result = _run(good, bad)
-    with then_step("終了コード 1 で、層のタグが無いファイルだけを表示する"):
+    with then_step("終了コード 1 で、テストレベルのタグが無いファイルだけを表示する"):
         assert result.returncode == 1
-        assert result.stderr == f"error: {bad}:2: {_ONE_LAYER}; found none {_SEE}\n"
+        assert result.stderr == f"error: {bad}:2: {_ONE_LEVEL}; found none {_SEE}\n"

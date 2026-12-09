@@ -46,7 +46,7 @@ describe('pre-tool-use-skill.sh', () => {
     { label: '名前空間付き', skill: 'pecot-w:w-help' },
   ])('自プラグインのスキル（$label）のとき、何も出力せず、.pecot を初期化する', async (row) => {
     await explains(`名前空間なしのスキル名も届く Skill 入力に対する、\`pre-tool-use-skill.sh\` のテストです。自プラグインのスキル（${row.label}）の場合に、標準出力に何も出力せず、\`.pecot\` ディレクトリを初期化することを確認します。`)
-    const hookCase = givenStepSync('フックの試験環境がある', () => createHookCase())
+    const hookCase = givenStepSync('フックのテスト環境がある', () => createHookCase())
     const project = givenStepSync('スキルのプロジェクトがある', () => setUpProject(hookCase))
     givenStepSync('.pecot がまだ無い', () => {
       expect(existsSync(path.join(project, '.pecot'))).toBe(false)
@@ -71,7 +71,7 @@ describe('pre-tool-use-skill.sh', () => {
     { label: '空文字', skill: '' },
   ])('このプラグインのものでないスキル（$label）のとき、何も出力せず、.pecot も作らない', async (row) => {
     await explains(`名前空間なしのスキル名も届く Skill 入力に対する、\`pre-tool-use-skill.sh\` のテストです。このプラグインのものでないスキル（${row.label}）の場合に、標準出力に何も出力せず、\`.pecot\` ディレクトリを作成しないことを確認します。`)
-    const hookCase = givenStepSync('フックの試験環境がある', () => createHookCase())
+    const hookCase = givenStepSync('フックのテスト環境がある', () => createHookCase())
     const project = givenStepSync('スキルのプロジェクトがある', () => setUpProject(hookCase))
     const result = whenStepSync('Skill 入力を PreToolUse フックへ渡す', () => runEntry(hookCase, row.skill, project))
     thenStepSync('出力が無く、.pecot も無い', () => {

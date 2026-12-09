@@ -396,7 +396,7 @@ def _decide_commit(gh: GitHub, walk: _Walk, commit: str, list_lanes: ListLanes, 
             walk.run_on_main(lane)
         reason = "マージキューの run が無い" if queue is None and not notes else "; ".join(notes)
         log(
-            f"{short}: {reason}。list-test-lanes.sh で届いたレーンを main で流す: {_names(changed)}"
+            f"{short}: {reason}。list-test-lanes.sh で届いたレーンを main で実行する: {_names(changed)}"
         )
         return
 
@@ -432,7 +432,7 @@ def _decide_commit(gh: GitHub, walk: _Walk, commit: str, list_lanes: ListLanes, 
     if from_pr:
         parts.append(f"PR #{sources.pr} の run {sources.pr_run} から: {_names(taken_pr)}")
     if missing:
-        parts.append(f"結果の artifact が無いので main で流す: {_names(missing)}")
+        parts.append(f"結果の artifact が無いので main で実行する: {_names(missing)}")
     if notes:
         parts.append(f"（{'; '.join(notes)}）")
     log(f"{short}: " + " / ".join(parts))
@@ -477,7 +477,7 @@ def resolve(
                 walk.run_on_main(lane)
             line = f"{commit[:7]}: 前の開発版の run {prev.run_id} から持ち越す: {len(carried)} 本"
             if added:
-                line += f" / 前の結果に無いので main で流す: {_names(added)}"
+                line += f" / 前の結果に無いので main で実行する: {_names(added)}"
             log(line)
             reached = True
             break
@@ -490,7 +490,7 @@ def resolve(
         rest = sorted(walk.undecided)
         if not reached:
             log(
-                f"前の開発版の run が {max_commits} コミット以内に無いので、main で流す: {_names(rest)}"
+                f"前の開発版の run が {max_commits} コミット以内に無いので、main で実行する: {_names(rest)}"
             )
         for lane in rest:
             walk.run_on_main(lane)

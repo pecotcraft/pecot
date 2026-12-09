@@ -74,7 +74,7 @@ nx_graph_json() {
 
 # CI のレーンとキャッシュの対象にしない target。子のエージェントを呼ぶので、手で起動する（cache: false）。
 # .githooks/tests の lane_targets.py がこの行を読む。
-NX_LANE_EXCLUDED_TARGETS="test-features-e2e"
+NX_LANE_EXCLUDED_TARGETS="test-features-system"
 
 # graph の JSON から kind に当たる target 名を重複なし・昇順で 1 行 1 件出す。
 # shellcheck disable=SC2016  # node へ渡す JS 本文

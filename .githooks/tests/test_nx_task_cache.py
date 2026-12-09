@@ -669,7 +669,7 @@ _EXCLUDED_LANE_TARGETS = excluded_lane_targets()
 def _is_test_or_lint(target: str) -> bool:
     """push / commit のチェックが実行する target（起点の test / lint と、レーンの test-* / lint-*）。
 
-    nx-lanes.sh がレーンから除く target（test-features-e2e など）は、チェックが実行しないので含めない。
+    nx-lanes.sh がレーンから除く target（test-features-system など）は、チェックが実行しないので含めない。
     """
     if target in _EXCLUDED_LANE_TARGETS:
         return False
@@ -1018,10 +1018,10 @@ def test_runtime_commands_exit_zero_and_print_a_version(nx_bin: Path) -> None:
         "text-rules:install",
         "text-rules:build",
         "text-rules:test",
-        "pecot-workflow:test-features-e2e",
-        "pecot-visual:test-features-e2e",
-        "pecot-tools:test-features-e2e",
-        "pecot-coordinator:test-features-e2e",
+        "pecot-workflow:test-features-system",
+        "pecot-visual:test-features-system",
+        "pecot-tools:test-features-system",
+        "pecot-coordinator:test-features-system",
     ],
 )
 def test_non_cacheable_target_says_cache_false(

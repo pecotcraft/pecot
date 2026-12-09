@@ -95,12 +95,12 @@
         "description": "CI と manual の stage の nx-affected-tests が起動する、テスト全体の起点となる target。各レーン（test-*）はそれぞれの inputs でキャッシュされ、入力の変わったレーンだけが実行される。"
       }
     },
-    "test-features-e2e": {
+    "test-features-system": {
       "executor": "nx:run-commands",
       "cache": false,
       "dependsOn": ["install", "build-cli"],
       "metadata": {
-        "description": "features/ の @e2e の Scenario を Cucumber.js で実行し、記録を features の runs/ に書く。@eval の無いものは再実行の選択で選んだものだけ（--all で全件）を、@eval のものは --release のときに全件を claude plugin eval で判定する。<feature>:<line> で Scenario を指定できる。モデルの出力は同じ入力でも変わるので、キャッシュしない。CI と test の全量実行では動かさない。"
+        "description": "features/ の @system の Scenario を Cucumber.js で実行し、記録を features の runs/ に書く。@eval の無いものは再実行の選択で選んだものだけ（--all で全件）を、@eval のものは --release のときに全件を claude plugin eval で判定する。<feature>:<line> で Scenario を指定できる。モデルの出力は同じ入力でも変わるので、キャッシュしない。CI と test の全量実行では動かさない。"
       },
       "options": {
         "command": "node libs/scenario-runs/bin/test-features.mjs --project pecot-visual"
@@ -109,7 +109,7 @@
     "test-cli": {
       "executor": "nx:run-commands",
       "inputs": [
-        "{projectRoot}/test-layers.txt",
+        "{projectRoot}/test-levels.txt",
         "{workspaceRoot}/libs/interface-spec/src/vitest/unique-titles.ts",
         "{workspaceRoot}/libs/interface-spec/src/vitest/allure-reporter.ts",
         "{workspaceRoot}/libs/interface-spec/src/vitest/report-labels.ts",
@@ -164,7 +164,7 @@
     "test-slidev": {
       "executor": "nx:run-commands",
       "inputs": [
-        "{projectRoot}/test-layers.txt",
+        "{projectRoot}/test-levels.txt",
         "{workspaceRoot}/libs/interface-spec/src/vitest/unique-titles.ts",
         "{workspaceRoot}/libs/interface-spec/src/vitest/allure-reporter.ts",
         "{workspaceRoot}/libs/interface-spec/src/vitest/report-labels.ts",
@@ -200,7 +200,7 @@
     "test-hooks": {
       "executor": "nx:run-commands",
       "inputs": [
-        "{projectRoot}/test-layers.txt",
+        "{projectRoot}/test-levels.txt",
         "{workspaceRoot}/.githooks/scripts/test_report/allure-result.sh",
         "{workspaceRoot}/.githooks/scripts/test_report/bats/**/*",
         "{projectRoot}/hooks/**/*",
@@ -221,7 +221,7 @@
     "test-compare": {
       "executor": "nx:run-commands",
       "inputs": [
-        "{projectRoot}/test-layers.txt",
+        "{projectRoot}/test-levels.txt",
         "{workspaceRoot}/.githooks/scripts/test_report/allure-result.sh",
         "{workspaceRoot}/.githooks/scripts/test_report/bats/**/*",
         "{projectRoot}/scripts/pptx-compare/**/*",
@@ -243,8 +243,8 @@
     "test-release": {
       "executor": "nx:run-commands",
       "inputs": [
-        "{workspaceRoot}/.githooks/test-layers.txt",
-        "{projectRoot}/test-layers.txt",
+        "{workspaceRoot}/.githooks/test-levels.txt",
+        "{projectRoot}/test-levels.txt",
         "{workspaceRoot}/.githooks/scripts/test_report/allure-result.sh",
         "{workspaceRoot}/.githooks/scripts/test_report/bats/**/*",
         "{projectRoot}/scripts/release/**/*",
@@ -281,7 +281,7 @@
     "test-skills": {
       "executor": "nx:run-commands",
       "inputs": [
-        "{projectRoot}/test-layers.txt",
+        "{projectRoot}/test-levels.txt",
         "{workspaceRoot}/.githooks/scripts/test_report/allure-result.sh",
         "{workspaceRoot}/.githooks/scripts/test_report/bats/**/*",
         "{projectRoot}/skills/v-drawio/**/*",

@@ -24,7 +24,7 @@ collect_push_tips は env を stdin より優先する。
 pytest 版は _clean_push_env autouse で同等にする。
 
 実行するコマンドは次のとおり。
-  nx affected -t <test レーン名の列挙> --base=<from> --head=<to>
+  nx affected -t <テストスイート名の列挙> --base=<from> --head=<to>
     --parallel=4 --nxBail --output-style=stream
 """
 

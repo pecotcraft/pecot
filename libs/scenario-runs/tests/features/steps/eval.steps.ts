@@ -1,34 +1,17 @@
 /* eslint-disable security/detect-non-literal-fs-filename -- パスはリポの外の実行のディレクトリ */
-import { spawnSync } from 'node:child_process'
-import { randomBytes } from 'node:crypto'
 import { chmodSync, existsSync, mkdirSync, readdirSync, readFileSync, writeFileSync } from 'node:fs'
-import { homedir } from 'node:os'
 import path from 'node:path'
-import process from 'node:process'
 
-import { Given, setDefaultTimeout, setWorldConstructor, Then, When, World } from '@cucumber/cucumber'
+import { Given, Then } from '@cucumber/cucumber'
 
-const REPO_ROOT = path.resolve(import.meta.dirname, '../../../../..')
-const PROFILES = path.join(REPO_ROOT, 'libs/scenario-runs/src/cucumber/profiles.mjs')
+import { writeFixture } from './world.js'
+import type { FeatureRunWorld } from './world.js'
+
 const REQUEST = '試しの依頼です'
 const OUTCOMES: readonly string[] = ['答えが依頼の文に触れる', '答えが日本語で書かれている']
 
-// 中で cucumber-js を起動するので、既定の 5 秒では足りない
-setDefaultTimeout(10 * 60 * 1000)
-
-class FeatureRunWorld extends World {
-  readonly runDirectory = path.join(homedir(), '.cache', 'pecot', 'scenario-runs', `features-${randomBytes(4).toString('hex')}`)
-  readonly fixture = path.join(this.runDirectory, 'features')
-  readonly fakeBin = path.join(this.runDirectory, 'bin')
-  readonly fakeLog = path.join(this.runDirectory, 'fake-claude')
-  output = ''
-  exitCode = 0
-}
-
-setWorldConstructor(FeatureRunWorld)
-
 const EVAL_SCENARIO = [
-  '  @e2e @eval',
+  '  @system @eval',
   '  Scenario: 試しの依頼に答える',
   '    Given 利用者がクラウドのスレッドで pecot-coordinator を読み込んでいる',
   '    When 利用者が次の依頼を送る',
@@ -39,26 +22,13 @@ const EVAL_SCENARIO = [
   '',
 ].join('\n')
 
-const ASSERT_SCENARIO = `  @e2e
+const ASSERT_SCENARIO = `  @system
   Scenario: 試しのコマンドを実行する
     When 利用者が次のコマンドを実行する
       """
       echo ok
       """
 `
-
-function writeFixture(world: FeatureRunWorld, scenarios: readonly string[]): void {
-  mkdirSync(world.fixture, { recursive: true })
-  writeFileSync(path.join(world.fixture, 'sample.feature'), `Feature: 試しの実行\n\n${scenarios.join('\n')}`)
-  writeFileSync(path.join(world.fixture, 'cucumber.mjs'), [
-    `import { featureProfiles } from ${JSON.stringify(PROFILES)}`,
-    '',
-    'export default function () {',
-    '  return featureProfiles({ directory: import.meta.dirname })',
-    '}',
-    '',
-  ].join('\n'))
-}
 
 // claude plugin eval の代わり。受け取った引数と eval のディレクトリを残し、すべてのケースの score を 0.5 にした --json を書く
 const FAKE_CLAUDE = `#!/usr/bin/env node
@@ -87,7 +57,7 @@ Given('@eval のタグを付けた Scenario が 1 つあり、When の doc strin
   writeFixture(this, [EVAL_SCENARIO])
 })
 
-Given('@eval の Scenario と、@eval の無い @e2e の Scenario が 1 つずつある', function (this: FeatureRunWorld) {
+Given('@eval の Scenario と、@eval の無い @system の Scenario が 1 つずつある', function (this: FeatureRunWorld) {
   writeFixture(this, [EVAL_SCENARIO, ASSERT_SCENARIO])
 })
 
@@ -96,24 +66,6 @@ Given('claude plugin eval の代わりに、score 0.5 を返す偽のコマン�
   const fake = path.join(this.fakeBin, 'claude')
   writeFileSync(fake, FAKE_CLAUDE)
   chmodSync(fake, 0o755)
-})
-
-When('開発者が次のコマンドを実行する', function (this: FeatureRunWorld, command: string) {
-  const run = spawnSync('bash', ['-c', command], {
-    cwd: REPO_ROOT,
-    encoding: 'utf8',
-    env: {
-      ...process.env,
-      FIXTURE: this.fixture,
-      FAKE_CLAUDE_LOG: this.fakeLog,
-      // nx は色を付けさせるが、Then は出力の文字を比べる
-      FORCE_COLOR: '0',
-      PATH: `${this.fakeBin}${path.delimiter}${process.env['PATH'] ?? ''}`,
-    },
-  })
-  this.output = `${run.stdout}${run.stderr}`
-  this.exitCode = run.status ?? 1
-  this.attach(this.output, { mediaType: 'text/plain', fileName: 'コマンドの出力' })
 })
 
 function caseDirectory(world: FeatureRunWorld): string {

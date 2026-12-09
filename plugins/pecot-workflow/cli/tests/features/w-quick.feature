@@ -1,4 +1,4 @@
-@e2e @eval
+@system @eval
 Feature: w-quick
 
   Scenario: 小さな修正を頼むと、計画の前にシナリオの案を示して合意を求める

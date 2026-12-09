@@ -47,7 +47,7 @@ function load(hookCase: HookCase, ...payloads: readonly string[]): ReadonlyMap<s
 describe('hook-input.sh', () => {
   it('Claude の Bash の入力を、PECOT_HOOK_* に読み込む', async () => {
     await explains('`hook-input.sh` のテストです。Claude Code の Bash の入力を読み込んだ場合に、ツール名やコマンドなどが `PECOT_HOOK_*` に設定されることを確認します。')
-    const hookCase = givenStepSync('フックの試験環境がある', () => createHookCase())
+    const hookCase = givenStepSync('フックのテスト環境がある', () => createHookCase())
     const payload = givenStepSync('Claude Code の Bash の入力がある', () => jsonDumps({
       hook_event_name: 'PreToolUse',
       tool_name: 'Bash',
@@ -69,7 +69,7 @@ describe('hook-input.sh', () => {
 
   it('skill の名前と plan のパスを読む', async () => {
     await explains('`hook-input.sh` のテストです。`skill` の入力と `ExitPlanMode` の入力を読み込んだ場合に、スキル名とプランのパスが `PECOT_HOOK_*` に設定されることを確認します。')
-    const hookCase = givenStepSync('フックの試験環境がある', () => createHookCase())
+    const hookCase = givenStepSync('フックのテスト環境がある', () => createHookCase())
     const payloads = givenStepSync('skill の入力と ExitPlanMode の入力がある', () => ({
       skill: jsonDumps({ tool_name: 'Skill', tool_input: { skill: 'w-help' } }),
       plan: jsonDumps({ tool_name: 'ExitPlanMode', tool_input: { plan: 'p', planFilePath: '/p/x.md' } }),
@@ -84,7 +84,7 @@ describe('hook-input.sh', () => {
 
   it('引用符と改行を含むコマンドを、そのまま保ち、実行しない', async () => {
     await explains('`hook-input.sh` のテストです。引用符・改行・コマンド置換を含むコマンドを読み込んだ場合に、値を変えずに保持し、含まれるコマンドは実行しないことを確認します。')
-    const hookCase = givenStepSync('フックの試験環境がある', () => createHookCase())
+    const hookCase = givenStepSync('フックのテスト環境がある', () => createHookCase())
     const marker = path.join(hookCase.temporaryPath, 'injected')
     const command = givenStepSync('引用符・改行・コマンド置換を含むコマンドがある', () => `echo 'a'; touch ${marker}\n"$(touch ${marker})" \`touch ${marker}\`\n'`)
     const got = whenStepSync('引用符と改行を含むコマンドを読み込む', () => load(hookCase, jsonDumps({ tool_input: { command } })))
@@ -101,7 +101,7 @@ describe('hook-input.sh', () => {
     { label: 'キーなし', extra: {}, title: '' },
   ])('session_title が $label のとき、source を読み、セッション名は $title になる', async (row) => {
     await explains(`\`hook-input.sh\` のテストです。\`session_title\` が ${row.label} の場合に、\`source\` を読み込み、\`PECOT_HOOK_SESSION_TITLE\` が期待する値になることを確認します。`)
-    const hookCase = givenStepSync('フックの試験環境がある', () => createHookCase())
+    const hookCase = givenStepSync('フックのテスト環境がある', () => createHookCase())
     const payload = givenStepSync('SessionStart の入力がある', () => jsonDumps({ hook_event_name: 'SessionStart', source: 'resume', ...row.extra }))
     const got = whenStepSync('SessionStart の入力を読み込む', () => load(hookCase, payload))
     thenStepSync('source と期待のセッション名が設定されている', () => {
@@ -112,7 +112,7 @@ describe('hook-input.sh', () => {
 
   it('2 回目の読み込みは、前の値を残さない', async () => {
     await explains('`hook-input.sh` のテストです。続けて 2 回読み込んだ場合に、1 回目の値が残らず、2 回目の入力にない項目が空文字になることを確認します。')
-    const hookCase = givenStepSync('フックの試験環境がある', () => createHookCase())
+    const hookCase = givenStepSync('フックのテスト環境がある', () => createHookCase())
     const { first, second } = givenStepSync('値の多い入力と値の少ない入力がある', () => ({
       first: jsonDumps({
         tool_name: 'Bash',
@@ -143,7 +143,7 @@ describe('hook-input.sh', () => {
     { label: 'tool_input が null', payload: '{"tool_input":null}' },
   ])('入力が不正または空（$label）のとき、すべて空の値になる', async (row) => {
     await explains(`\`hook-input.sh\` のテストです。入力が不正または空（${row.label}）の場合に、すべての \`PECOT_HOOK_*\` が空文字になることを確認します。`)
-    const hookCase = givenStepSync('フックの試験環境がある', () => createHookCase())
+    const hookCase = givenStepSync('フックのテスト環境がある', () => createHookCase())
     const payload = givenStepSync('不正または空の入力がある', () => row.payload)
     const got = whenStepSync('不正な入力を読み込む', () => load(hookCase, payload))
     thenStepSync('すべての値が空になっている', () => {
@@ -167,7 +167,7 @@ describe('hook-input.sh', () => {
       { label: 'マルチバイトで上限を超える', command: 'あ'.repeat(25_000), chars: 25_000, oversize: '1', childLength: 'unset'.length },
     ])('$label のとき、子プロセスへ export するかを切り替える', async (row) => {
       await explains(`\`hook-input.sh\` のテストです。コマンドの長さが「${row.label}」の場合に、子プロセスへ \`PECOT_HOOK_COMMAND\` を渡すかどうかが切り替わることを確認します。`)
-      const hookCase = givenStepSync('フックの試験環境がある', () => createHookCase())
+      const hookCase = givenStepSync('フックのテスト環境がある', () => createHookCase())
       // json.dumps(…, ensure_ascii=False) と同じバイト列にする（区切りは ", " と ": "、非 ASCII はそのまま）
       const payload = givenStepSync('長さの決まったコマンドの入力がある', () => `{"tool_input": {"command": ${JSON.stringify(row.command)}}}`)
       // 手順の ${#PECOT_HOOK_COMMAND} は文字数を数えるので、ロケールを UTF-8 に固定する
@@ -181,7 +181,7 @@ describe('hook-input.sh', () => {
 
   it('OVERSIZE フラグは、次の読み込みでリセットされる', async () => {
     await explains('`hook-input.sh` のテストです。長すぎるコマンドを読み込んだ後に、短いコマンドを読み込んだ場合に、`PECOT_HOOK_COMMAND_OVERSIZE` が空文字に戻ることを確認します。')
-    const hookCase = givenStepSync('フックの試験環境がある', () => createHookCase())
+    const hookCase = givenStepSync('フックのテスト環境がある', () => createHookCase())
     const { big, small } = givenStepSync('長いコマンドの入力と短いコマンドの入力がある', () => ({
       big: jsonDumps({ tool_input: { command: 'a'.repeat(70_000) } }),
       small: jsonDumps({ tool_input: { command: 'ls' } }),
