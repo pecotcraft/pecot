@@ -140,12 +140,14 @@ describe('plan テンプレート', () => {
     })
   })
 
-  it('Questions の書き方は、答えの出た質問ごとに番号付きの h3 を立てて答えを書き、すべての質問に答えが出てから投稿させる', async () => {
-    await explains('plan テンプレートの「書き方」のテストです。Questions に答えの出た質問ごとに `Q1.` の番号付きの h3 を立てて答えと理由を書き、答えが出てから投稿すると記載され、前提の項目が無いことを確認します。')
+  it('Questions の書き方は、カードの問いと選ばれた案を番号付きの h3 にそのまま写させる', async () => {
+    await explains('plan テンプレートの「書き方」のテストです。Questions に、決定のカードの問いと選ばれた案の名前と説明を、`Q1.` の番号付きの h3 にカードの文のまま写すと記載されていることを確認します。')
     const template = givenStepSync('確かめるテンプレートが plan になっている', () => PLAN_TEMPLATE)
     const rules = whenStepSync('plan テンプレートの「書き方」を読む', () => writingRules(template))
     thenStepSync('Questions の書き方の記述がある', () => {
-      expect(rules).toContain('Questions には、答えの出た質問ごとに `Q1.` の番号を付けた h3 を立て、その下に答えと理由を書く')
+      expect(rules).toContain('Questions には、決定のカードで聞いて答えの出た質問を書く。質問ごとに `Q1.` の番号を付けた h3 を立てる')
+      expect(rules).toContain('h3 の見出しにはカードの問いを、その下には選ばれた案の名前と説明を、カードの文のまま写す。理由や言い換えは足さない')
+      expect(rules).not.toContain('採用しなかった案')
       expect(rules).not.toContain('前提')
       expect(rules).toContain('すべての質問に答えが出てから投稿する')
     })
