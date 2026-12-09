@@ -16,7 +16,9 @@ const ORDER = ["Given", "When", "Then"];
 const LAYERS = ["@unit", "@integration", "@e2e"];
 // 子のエージェントの結果を 1 回の assert で判定させないため、@eval の無い Scenario では使わせない。
 const CLOUD_GIVEN = /^利用者がクラウドのスレッドで .+ を読み込んでいる$/;
-const AGENT_COMMAND = /(?:^|[;&|])\s*(?:claude|copilot)(?=\s|$)/;
+// claude plugin・mcp などのサブコマンドはエージェントを起動しない
+const AGENT_COMMAND =
+  /(?:^|[;&|])\s*(?:claude(?!\s+(?:plugin|mcp|config|update|doctor|install|auth|setup-token)(?:\s|$))|copilot)(?=\s|$)/;
 
 const joined = (names) =>
   names.length === 1 ? names[0] : `${names.slice(0, -1).join(", ")} and ${names.at(-1)}`;
