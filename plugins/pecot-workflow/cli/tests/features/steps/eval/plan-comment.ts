@@ -23,7 +23,7 @@ defineEvalContext(/^Issue #13「.+」が Ready にある$/, (setup) => {
   exampleApp(setup, 'ready-13')
 })
 
-defineEvalContext(/^Issue #13 に、## Story と ## Rules を持ち、Approach に「設定のファイルは足さない」と書いた計画のコメントがある$/, (setup) => {
+defineEvalContext(/^Issue #13 に、## Story と ## Rules を持ち、Questions で「設定のファイルは足さない」と答えた計画のコメントがある$/, (setup) => {
   exampleApp(setup, 'plan-greet')
 })
 
@@ -32,7 +32,7 @@ defineEvalContext(/^PR #14 は #13 を閉じ、src\/greet\.js と src\/config\.j
   setup.addScaffold('pr-14-greet', scaffold('pr-14-greet'))
 })
 
-defineEvalContext(/^Issue #13 に、## Story と ## Rules を持ち、Approach に「列の順は設定ファイルで決める」と書いた計画のコメントがある$/, (setup) => {
+defineEvalContext(/^Issue #13 に、## Story と ## Rules を持ち、Questions で「列の順は設定ファイルで決める」と答えた計画のコメントがある$/, (setup) => {
   exampleApp(setup, 'plan-export')
 })
 

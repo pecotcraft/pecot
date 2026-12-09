@@ -2,7 +2,7 @@
   {
     "id": 8000000101,
     "html_url": "https://github.com/example-org/example-app/issues/13#issuecomment-8000000101",
-    "body": "## Story\n\n利用者は、`example-app greet` を名前なしで実行したとき、エラーでなく挨拶を受け取りたい。\n\n## Rules\n\n`features/greet.feature`\n\n```gherkin\nFeature: greet\n\n  Rule: 名前を省くと、既定の挨拶を表示する\n\n    @unit\n    Example: 名前を省く\n      Given greet に名前を渡さない\n      When greet を実行する\n      Then Hello, world! と表示する\n```\n\n## Approach\n\n- 名前が無いときは、`greet` の中で既定の名前 world を使う。設定のファイルは足さない\n\n## Questions\n\n- Q: 既定の名前を、利用者が変えられるようにしますか → A: 変えられなくてよい。要望が無いため\n\n## Verification\n\n1. 例のテストを commit し、失敗を確認する\n2. `src/greet.js` を直す\n3. 同じテストでパスを確認する\n\npush するブランチは `example-user/13` にする。\n",
+    "body": "## Story\n\n利用者は、`example-app greet` を名前なしで実行したとき、エラーでなく挨拶を受け取りたい。\n\n## Rules\n\n### 名前を省くと、既定の挨拶を表示する\n\n```gherkin\n@unit\nExample: 名前を省く\n  Given greet に名前を渡さない\n  When greet を実行する\n  Then Hello, world! と表示する\n```\n\n## Questions\n\n### 既定の名前を、利用者が設定のファイルで変えられるようにしますか\n\n変えられなくてよい。設定のファイルは足さず、`greet` の中で既定の名前 world を使う。要望が無いため\n\n",
     "user": {
       "login": "example-user",
       "id": 1001

@@ -38,47 +38,33 @@ const STORY = [
 const RULES = [
   '## Rules',
   '',
-  '`tests/features/export.feature`',
+  '### CSV を指定すると、値を 1 つのセルに書き出す',
   '',
   '```gherkin',
-  'Feature: mytool export',
-  '',
-  '  Rule: CSV を指定すると、値を 1 つのセルに書き出す',
-  '',
-  '    @e2e',
-  '    Example: カンマを含む値',
-  '      Given カンマを含む値を持つ行がある',
-  '      When 利用者が次のコマンドを打つ',
-  '        """',
-  '        mytool export --format csv > out.csv',
-  '        """',
-  '      Then カンマを含む値が 1 つのセルに戻る',
+  '@e2e',
+  'Example: カンマを含む値',
+  '  Given カンマを含む値を持つ行がある',
+  '  When 利用者が次のコマンドを打つ',
+  '    """',
+  '    mytool export --format csv > out.csv',
+  '    """',
+  '  Then カンマを含む値が 1 つのセルに戻る',
   '```',
-]
-
-const APPROACH = [
-  '## Approach',
-  '',
-  '- 形式ごとの書き手のファイルを 1 つ置く',
 ]
 
 const QUESTIONS = [
   '## Questions',
   '',
-  '- Q: 列の見出しは、一覧の表示と同じ名前にしますか → A: 同じ名前にする',
-]
-
-const VERIFICATION = [
-  '## Verification',
+  '### 列の見出しは、一覧の表示と同じ名前にしますか',
   '',
-  '1. テストを commit し、失敗を確認する',
-  '2. 実装する',
-  '3. パスを確認する',
+  '同じ名前にする。利用者が一覧と見比べるため',
+  '',
+  '### 列の順を、利用者が変えられるようにしますか',
+  '',
+  '変えない。利用者が 2 つの順を覚えることになるため',
 ]
 
-function planBody(approach: readonly string[]): string {
-  return [...STORY, '', ...RULES, '', ...approach, '', ...QUESTIONS, '', ...VERIFICATION, ''].join('\n')
-}
+const PLAN_BODY = [...STORY, '', ...RULES, '', ...QUESTIONS, ''].join('\n')
 
 const OLD_FORM_BODY = [
   '## Plan',
@@ -115,16 +101,12 @@ const OLD_FORM_BODY = [
   '',
 ].join('\n')
 
-Given('5 つの h2 を順に持つ計画の本文がある', function (this: World) {
-  stateOf(this).body = planBody(APPROACH)
+Given('3 つの h2 を順に持ち、Rules に Rule ごと、Questions に質問ごとの h3 を立てた計画の本文がある', function (this: World) {
+  stateOf(this).body = PLAN_BODY
 })
 
 Given('## Plan と ## PECOT-Workflow の下に h3 を並べた計画の本文がある', function (this: World) {
   stateOf(this).body = OLD_FORM_BODY
-})
-
-Given('Approach に <details> を含み、ほかは 5 つの h2 に合う計画の本文がある', function (this: World) {
-  stateOf(this).body = planBody([...APPROACH, '', '<details>', '<summary>詳細</summary>', '', '- 列の順は一覧と同じにする', '', '</details>'])
 })
 
 When('スレッドの Claude が、その本文で issue_comment_check を呼ぶ', async function (this: World, arguments_: string) {
@@ -152,12 +134,6 @@ function describeProblems(problems: readonly Problem[]): string {
   return problems.length === 0 ? '(なし)' : problems.map(problem => `${problem.code}: ${problem.message}`).join('\n')
 }
 
-function expectProblem(state: PlanCommentState, code: string, isMatch: (message: string) => boolean, expected: string): void {
-  if (state.problems.every(problem => problem.code !== code || !isMatch(problem.message))) {
-    throw new Error(`code が ${code} で ${expected}項目が無い。problems:\n${describeProblems(state.problems)}`)
-  }
-}
-
 Then('結果の isError が false で、structuredContent の problems が空になる', function (this: World) {
   const state = stateOf(this)
   if (state.isError) throw new Error('isError が true になった')
@@ -165,13 +141,8 @@ Then('結果の isError が false で、structuredContent の problems が空に
 })
 
 Then('structuredContent の problems に、code が {word} で {string} を含む項目がある', function (this: World, code: string, text: string) {
-  expectProblem(stateOf(this), code, message => message.includes(text), `"${text}" を含む`)
-})
-
-Then('code が {word} で {string} を含む項目がある', function (this: World, code: string, text: string) {
-  expectProblem(stateOf(this), code, message => message.includes(text), `"${text}" を含む`)
-})
-
-Then('structuredContent の problems に、code が {word} で {string} の項目がある', function (this: World, code: string, text: string) {
-  expectProblem(stateOf(this), code, message => message.endsWith(`: ${text}`), `"${text}" の`)
+  const { problems } = stateOf(this)
+  if (problems.every(problem => problem.code !== code || !problem.message.includes(text))) {
+    throw new Error(`code が ${code} で "${text}" を含む項目が無い。problems:\n${describeProblems(problems)}`)
+  }
 })

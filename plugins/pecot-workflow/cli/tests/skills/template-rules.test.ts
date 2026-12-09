@@ -5,10 +5,10 @@
 // 固定するもの
 // 1. 見出しの横にサマリを書く形は issue と comment のテンプレート（task-implement を除く）。PR・task-implement は見出しの名前だけ
 // 2. 各テンプレートの「例:」は、そのテンプレートで投稿したときの検証を通る
-// 3. plan テンプレートは 5 つの h2 だけを持ち、Rules と Questions の書き方が雛形にある
+// 3. plan テンプレートは 3 つの h2 を持ち、Rules と Questions の書き方が雛形にある
 // 4. PR テンプレートの Changes には、振る舞いの変化を書く
 //
-// 見出しの順（plan の 5 見出し）は src/infra/tests/template-store.test.ts が確かめる。
+// 見出しの順（plan の 3 見出し）は src/infra/tests/template-store.test.ts が確かめる。
 
 import { globSync } from 'node:fs'
 
@@ -17,9 +17,7 @@ import { describe, expect, it } from 'vitest'
 import {
   extractSectionsFromTemplate,
   validateBodyStyle,
-  validateClosedHeadings,
   validateHeadingSummaries,
-  validateNoFold,
   validateSections,
 } from '@pecot/workflow-core/domain/sections.js'
 import { explains } from '../_helpers/explains.js'
@@ -96,18 +94,15 @@ describe.each(TEMPLATES)('%s', (template) => {
   })
 
   it('「例:」の本文が、そのテンプレートで投稿したときの検証を通る', async () => {
-    await explains(`テンプレート \`${template}\` の「例:」のテストです。例の本文が、そのテンプレートで投稿するときの節・見出しのサマリ・書式の検証を通り、plan テンプレートでは見出しと折りたたみの検証も通ることを確認します。`)
+    await explains(`テンプレート \`${template}\` の「例:」のテストです。例の本文が、そのテンプレートで投稿するときの節・見出しのサマリ・書式の検証を通ることを確認します。`)
     const file = givenStepSync('確かめるテンプレートのパスがある', () => template)
-    const result = whenStepSync('「例:」の本文を、節・見出しのサマリ・書式・折りたたみで検証する', () => {
+    const result = whenStepSync('「例:」の本文を、節・見出しのサマリ・書式で検証する', () => {
       const text = example(file)
       const sections = extractSectionsFromTemplate(readPluginFile(file))
       return {
         sections: validateSections(text, sections),
         headingSummaries: validateHeadingSummaries(text, sections),
         bodyStyle: validateBodyStyle(text),
-        fold: file === PLAN_TEMPLATE
-          ? { closed: validateClosedHeadings(text, sections), noFold: validateNoFold(text, 'plan') }
-          : { closed: [], noFold: [] },
       }
     })
     thenStepSync('節・見出しのサマリ・書式の検証を通る', () => {
@@ -115,41 +110,38 @@ describe.each(TEMPLATES)('%s', (template) => {
       expect(result.headingSummaries).toEqual([])
       expect(result.bodyStyle).toEqual([])
     })
-    thenStepSync('見出しと折りたたみの検証を通る', () => {
-      expect(result.fold).toEqual({ closed: [], noFold: [] })
-    })
   })
 })
 
 describe('plan テンプレート', () => {
-  it('本文の見出しは Story・Rules・Approach・Questions・Verification の 5 つの h2 で、h3 と <details> を持たない', async () => {
-    await explains('plan テンプレートの本文の見出しのテストです。見出しが Example Mapping の 5 つの h2 だけで要約を持たずに並び、h3 と `<details>` が存在しないことを確認します。')
+  it('本文の見出しは Story・Rules・Questions の 3 つの h2 で、Approach と Verification を持たない', async () => {
+    await explains('plan テンプレートの本文の見出しのテストです。見出しが Example Mapping の Story・Rules・Questions の 3 つの h2 だけで、要約を持たずに並ぶことを確認します。')
     const text = givenStepSync('配布する comment/plan.md がある', () => body(PLAN_TEMPLATE))
     const headings = whenStepSync('本文の ## と ### の見出しを読む', () => text.split('\n').filter(line => /^#{2,3} /u.test(line)))
-    thenStepSync('5 つの h2 が順に並び、h3 と <details> が無い', () => {
-      expect(headings).toEqual(['## Story', '## Rules', '## Approach', '## Questions', '## Verification'])
-      expect(text).not.toContain('<details>')
+    thenStepSync('3 つの h2 が順に並ぶ', () => {
+      expect(headings).toEqual(['## Story', '## Rules', '## Questions'])
     })
   })
 
-  it('Rules の書き方に、Feature・Rule・Example の並びと、層のタグと Background の決まりがある', async () => {
-    await explains('plan テンプレートの「書き方」のテストです。Rule の下に Example を並べ、層のタグを 1 つ付けることと、読み込みと流す先の Given を `Background` にまとめることの記載を確認します。')
+  it('Rules の書き方に、Rule ごとの h3 と、Example ごとの Gherkin と層のタグの決まりがある', async () => {
+    await explains('plan テンプレートの「書き方」のテストです。Rule ごとに h3 を立てて Example ごとに Gherkin を書き、層のタグを 1 つ付ける記載があり、ファイルのパスと `Background` を書かせないことを確認します。')
     const template = givenStepSync('確かめるテンプレートが plan になっている', () => PLAN_TEMPLATE)
     const rules = whenStepSync('plan テンプレートの「書き方」を読む', () => writingRules(template))
     thenStepSync('Rules の書き方の記述がある', () => {
-      expect(rules).toContain('Feature の下に Rule を、Rule の下にその Rule を説明する Example を並べる')
+      expect(rules).toContain('Rule ごとに h3 を立て、その下に、その Rule を説明する Example を、Example ごとに Gherkin のコードブロックで書く')
       expect(rules).toContain('層のタグ（`@unit`・`@integration`・`@e2e`）を 1 つ付ける')
       expect(rules).toContain('`@e2e @eval`')
-      expect(rules).toContain('Rule の `Background` にまとめる')
+      expect(rules).not.toContain('Background')
+      expect(rules).not.toContain('パス')
     })
   })
 
-  it('Questions の書き方は、答えの出た質問を Q: → A: の 1 行だけで書き、すべての質問に答えが出てから投稿させる', async () => {
-    await explains('plan テンプレートの「書き方」のテストです。Questions に答えの出た質問を Spec Kit と同じ Q: → A: の 1 行で書き、答えが出てから投稿すると記載され、前提の項目が無いことを確認します。')
+  it('Questions の書き方は、答えの出た質問ごとに h3 を立てて答えを書き、すべての質問に答えが出てから投稿させる', async () => {
+    await explains('plan テンプレートの「書き方」のテストです。Questions に答えの出た質問ごとに h3 を立てて答えと理由を書き、答えが出てから投稿すると記載され、前提の項目が無いことを確認します。')
     const template = givenStepSync('確かめるテンプレートが plan になっている', () => PLAN_TEMPLATE)
     const rules = whenStepSync('plan テンプレートの「書き方」を読む', () => writingRules(template))
     thenStepSync('Questions の書き方の記述がある', () => {
-      expect(rules).toContain('Questions には、答えの出た質問を、Spec Kit の clarify と同じ `- Q: <質問> → A: <答え>` の 1 行で書く')
+      expect(rules).toContain('Questions には、答えの出た質問ごとに h3 を立て、その下に答えと理由を書く')
       expect(rules).not.toContain('前提')
       expect(rules).toContain('すべての質問に答えが出てから投稿する')
     })
@@ -165,15 +157,15 @@ describe('plan テンプレート', () => {
     })
   })
 
-  it('例の @e2e の Example を持つ Rule は、どれも Background に流す先を「手元」と書く', async () => {
-    await explains('plan テンプレートの「例:」のテストです。`@e2e` の Example を持つ Rule のすべてで、`Background` に流す先が「手元」と記載されていることを確認します。')
+  it('例の @e2e の Example は、どれも Given に流す先を「手元」と書く', async () => {
+    await explains('plan テンプレートの「例:」のテストです。`@e2e` の Example のすべてで、Given に流す先が「手元」と記載されていることを確認します。')
     const template = givenStepSync('確かめるテンプレートが plan になっている', () => PLAN_TEMPLATE)
     const text = whenStepSync('plan テンプレートの「例:」を読む', () => example(template))
-    const rules = whenStepSync('例の Rule のうち、@e2e の Example を持つものを集める', () => text.split(/^ {2}Rule: /mu).slice(1).filter(rule => /^ {4}@e2e$/mu.test(rule)))
-    thenStepSync('@e2e の Example を持つ Rule があり、どれも Background に流す先が「手元」と書かれている', () => {
-      expect(rules.length).toBeGreaterThan(0)
-      for (const rule of rules) {
-        expect(rule).toMatch(/^ {4}Background:\n {6}Given .+\n {6}And 流す先は手元である$/mu)
+    const examples = whenStepSync('例の Gherkin のコードブロックのうち、@e2e の Example を集める', () => text.split('```gherkin\n').slice(1).filter(block => block.startsWith('@e2e\n')))
+    thenStepSync('@e2e の Example があり、どれも Given に流す先が「手元」と書かれている', () => {
+      expect(examples.length).toBeGreaterThan(0)
+      for (const block of examples) {
+        expect(block).toMatch(/^ {2}And 流す先は手元である$/mu)
       }
     })
   })

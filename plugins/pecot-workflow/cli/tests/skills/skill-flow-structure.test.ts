@@ -597,16 +597,16 @@ describe('w-pr の手順', () => {
     })
   })
 
-  it('Step 5 のシナリオのテストの再実行は、main だけが計画の Verification と同じコマンドで実行する', async () => {
-    await explains('`w-pr` の Step 5 のテストです。修正がシナリオのテストの対象に触れるときは、`main` が計画の Verification と同じコマンドでテストを再実行すると書かれていることを確認します。シナリオのテストは `cuj-run.md` に従い、再実行を `main` だけが行うと書かれていることも確認します。')
+  it('Step 5 のシナリオのテストの再実行は、main だけが計画の Rules の Example のテストを実行する', async () => {
+    await explains('`w-pr` の Step 5 のテストです。修正がシナリオのテストの対象に触れるときは、`main` が計画の Rules の Example のテストを再実行すると書かれていることを確認します。シナリオのテストは `cuj-run.md` に従い、再実行を `main` だけが行うと書かれていることも確認します。')
     const skill = await givenStep('確かめるスキルが w-pr になっている', () => 'w-pr')
     const { text, headings } = await whenStep('SKILL.md の本文と Step の見出しを読む', () => {
       const text = readSkill(skill)
       return { text, headings: stepHeadings(text) }
     })
     const body = await whenStep('Step 5 の本文を取り出す', () => sectionBody(text, numberIndex(headings, 5)))
-    await thenStep('Step 5 のシナリオのテストの再実行は、main だけが計画の Verification と同じコマンドで実行する', () => {
-      expect(body).toContain('main が計画の Verification と同じコマンドでテストを再実行する。')
+    await thenStep('Step 5 のシナリオのテストの再実行は、main だけが計画の Rules の Example のテストを実行する', () => {
+      expect(body).toContain('main が計画の Rules の Example のテストを再実行する。')
       expect(body).toContain('シナリオのテストは [CUJ の流し方](../w-help/references/cuj-run.md) に従って実行する。')
       expect(body).toContain('テストの再実行は main だけが実施する。')
     })

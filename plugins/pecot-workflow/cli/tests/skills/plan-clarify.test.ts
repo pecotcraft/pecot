@@ -76,14 +76,14 @@ describe('plan-clarify.md', () => {
     })
   })
 
-  it('答えを受けるたびに、答えを計画の Rules・Approach・Verification に反映し、Questions に Q と A の組で書く', async () => {
-    await explains('「計画に書く」の節の記述のテストです。答えを 1 つ受けるたびに計画の対応する見出しへ反映し、Questions に質問と答えの組を書き、すべての質問に答えが出てから投稿することが書かれていることを確認します。')
+  it('答えを受けるたびに、答えを計画の Rules に反映し、Questions に質問ごとの h3 で書く', async () => {
+    await explains('「計画に書く」の節の記述のテストです。答えを 1 つ受けるたびに計画の Rules へ反映し、Questions に質問ごとの h3 と答えを書き、すべての質問に答えが出てから投稿することが書かれていることを確認します。')
     const title = givenStepSync('確かめる節が「4. 計画に書く」となっている', () => '### 4. 計画に書く')
     const body = whenStepSync('「計画に書く」の節を読む', () => section(title))
     thenStepSync('書くタイミングと反映先の記述がある', () => {
       expect(body).toContain('答えを 1 つ受けるたびに、計画のファイルに書く')
-      expect(body).toContain('答えを、対応する見出し（Rules・Approach・Verification）に反映する')
-      expect(body).toContain('質問と答えを、Spec Kit の clarify と同じ `- Q: <質問> → A: <答え>` の 1 行で Questions に書く')
+      expect(body).toContain('答えが Rules を変えるなら、Rules に反映する')
+      expect(body).toContain('Questions に、質問ごとに h3 を立て、その下に答えと理由を書く')
       expect(body).toContain('計画は、すべての質問に答えが出てから投稿する')
     })
   })
