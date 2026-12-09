@@ -65,8 +65,7 @@ const APPROACH = [
 const QUESTIONS = [
   '## Questions',
   '',
-  '- Q: 列の見出しは、一覧の表示と同じ名前にしますか',
-  '  - A: 同じ名前にする',
+  '- Q: 列の見出しは、一覧の表示と同じ名前にしますか → A: 同じ名前にする',
   '- 前提: 表計算ソフトは devcontainer に入っていない',
 ]
 
@@ -129,7 +128,7 @@ Given('Approach に <details> を含み、ほかは 5 つの h2 に合う計画�
   stateOf(this).body = planBody([...APPROACH, '', '<details>', '<summary>詳細</summary>', '', '- 列の順は一覧と同じにする', '', '</details>'])
 })
 
-Given('Questions に A: の無い Q: を持ち、ほかは 5 つの h2 に合う計画の本文がある', function (this: World) {
+Given('Questions に → A: の無い Q: を持ち、ほかは 5 つの h2 に合う計画の本文がある', function (this: World) {
   stateOf(this).body = planBody(APPROACH, [...QUESTIONS, '- Q: 列の見出しは英語にしますか'])
 })
 

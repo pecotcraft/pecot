@@ -31,11 +31,11 @@ Feature: 計画のコメントを BDD の形で書く
         """
       Then structuredContent の problems に、code が fold で "<details> is not allowed in the plan comment" の項目がある
 
-  Rule: 計画の Questions には、答えの出た質問と答えの組と、前提だけを書く
+  Rule: 計画の Questions には、Spec Kit の clarify と同じ Q: → A: の行と、前提だけを書く
 
     @integration
     Example: 答えの無い質問を持つ計画は、チェックで止まる
-      Given Questions に A: の無い Q: を持ち、ほかは 5 つの h2 に合う計画の本文がある
+      Given Questions に → A: の無い Q: を持ち、ほかは 5 つの h2 に合う計画の本文がある
       When スレッドの Claude が、その本文で issue_comment_check を呼ぶ
         """
         {"method": "add", "owner": "o", "repo": "r", "issue_number": 1, "template": "pecot-template://comment/plan"}
