@@ -1,0 +1,13 @@
+{
+  "schema": 1,
+  "kind": "cuj",
+  "scenario": "plugins/pecot-workflow/cli/tests/cuj/hooks-pecot-dir-init.feature",
+  "result": "failed",
+  "commit": "147d95992337db1b3c39ca4b80ff5080e250c5ab",
+  "executed_at": "2026-12-09T08:36:54.206Z",
+  "read_files": {
+    "known": false,
+    "files": []
+  },
+  "eval": null
+}
