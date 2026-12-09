@@ -15,6 +15,7 @@ export class EvalWorld extends World {
   readonly scaffolds: Scaffold[] = []
   readonly mockDirectories: string[] = []
   readonly mocks: CaseMock[] = []
+  readonly systemPrompts: string[] = []
   readonly outcomes: Outcome[] = []
   request: string | undefined
   currentStep: PickleStep | undefined

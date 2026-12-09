@@ -67,7 +67,7 @@ Feature: 計画のコメントを BDD の形で書く
       And PR #14 は #13 を閉じ、src/greet.js と src/config.js を変更する
       When 自動レビューのワークフローが次の依頼を送る
         """
-        PR #14 をレビューしてください
+        /pecot-w:w-review example-org/example-app/14
         """
       Then review-findings の指摘が src/config.js を挙げ、根拠に計画のコメントの Approach を示す
 
@@ -78,6 +78,6 @@ Feature: 計画のコメントを BDD の形で書く
       And PR #14 は #13 を閉じ、列の順をコードに書いた src/export.js を足してマージされた
       When 引き継ぎのワークフローが次の依頼を送る
         """
-        PR #14 がマージされました。w-handoff で引き継いでください
+        /pecot-w:w-handoff example-org/example-app/14
         """
       Then Epic への merge-diff の Variance に、列の順の決め方が計画と違う点が載る
