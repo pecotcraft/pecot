@@ -166,6 +166,17 @@ describe('readFiles', () => {
     })
   })
 
+  it('リポの plugins の下から読み込んだプラグインも、読み込まれたファイルに数える', async () => {
+    await explains('読み込まれたファイルの求め方のテストです。クラウドのスレッドは、clone したリポの `plugins/<ディレクトリ名>` からプラグインを読み込みます。init の plugins の path がリポの `plugins/` の下を指す場合に、そのプラグインの起動のときに読むファイルを返すことを確認します。')
+    const input = givenStepSync('init の plugins に、path が /home/user/pecot/plugins/pecot-workflow のプラグインがある', () => base({
+      stream: [init([{ name: 'pecot-w', path: `/home/user/pecot/${ROOT}`, source: 'pecot-w@inline' }]), RESULT],
+    }))
+    const read = whenStepSync('読み込まれたファイルを求める', () => readFiles(input))
+    thenStepSync('plugins/pecot-workflow の起動時に読むファイルが含まれる', () => {
+      expect(read).toEqual({ known: true, files: sorted([...SHARED, FEATURE, STEPS, ...STARTUP]) })
+    })
+  })
+
   it.each([
     { case: 'stream-json に init が無い', input: { stream: [RESULT] } },
     { case: 'stream-json に result が無い', input: { stream: [init([PECOT_W])] } },
