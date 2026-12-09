@@ -64,6 +64,8 @@ const SHARED_STEPS: readonly string[] = [
   'libs/scenario-runs/src/infra/sandbox-target.ts',
   'libs/scenario-runs/src/infra/thread-bridge.ts',
   'libs/scenario-runs/src/domain/session-events.ts',
+  'libs/scenario-runs/src/domain/server-tools.ts',
+  'libs/scenario-runs/src/infra/released-definition.ts',
 ]
 // @eval の Scenario を claude plugin eval のケースにする処理と、その起動
 const EVAL_RUNNER: readonly string[] = [
