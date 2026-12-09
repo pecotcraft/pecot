@@ -12,7 +12,7 @@ import { goldenDirectory, kindOf, normalizeDeep, normalizeText, parseScenario, r
 import { TOOL_NAMES } from './tools.js'
 
 // CLI の使い方の誤りと予行のシナリオを外して、ok か ok 以外の片方だけになったツール
-const ONE_SIDED: ReadonlySet<string> = new Set<string>(['session_show'])
+const ONE_SIDED: ReadonlySet<string> = new Set<string>(['session_show', 'app_create'])
 // 公式の MCP の読み取りを reads で受けるツール。GitHub を呼ばず、振る舞いは tests/interface が確かめる
 const READS_ONLY: ReadonlySet<string> = new Set(['project_check', 'project_activate', 'project_link', 'board_show', 'board_check', 'issue_check', 'issue_dependency_check', 'issue_comment_check', 'session_start', 'session_finish', 'pr_check', 'pr_restack', 'branch_check', 'workflow_install', 'workflow_doctor'])
 
@@ -146,15 +146,15 @@ describe('シナリオの網羅', () => {
     })
   })
 
-  it('tools.ts の 5 個のツールの名前が、本番の登録（TOOLS）から reads を受けるツールを除いた名前と同じ順で一致する', async () => {
+  it('tools.ts の 6 個のツールの名前が、本番の登録（TOOLS）から reads を受けるツールを除いた名前と同じ順で一致する', async () => {
     await explains('シナリオ用のツール一覧（`tools.ts`）のテストです。一覧の名前が、本番のツール登録（`TOOLS`）から公式の MCP の読み取りを `reads` で受けるツールを除いた名前と、過不足なく同じ順で一致することを確認します。')
     const readsOnly = givenStepSync('reads だけで受けるツールの名前の集合がある', () => READS_ONLY)
     const registered = whenStepSync('本番の登録から、reads を受けるツールを除く', () => ({
       writing: TOOLS.map(definition => definition.name).filter(name => !readsOnly.has(name)),
       reading: TOOLS.filter(definition => readsOnly.has(definition.name)),
     }))
-    thenStepSync('tools.ts の名前が 5 個で、登録から reads を受けるツールを除いた名前と同じ順で一致する', () => {
-      expect(TOOL_NAMES).toHaveLength(5)
+    thenStepSync('tools.ts の名前が 6 個で、登録から reads を受けるツールを除いた名前と同じ順で一致する', () => {
+      expect(TOOL_NAMES).toHaveLength(6)
       expect(registered.writing).toEqual(TOOL_NAMES)
       expect(registered.reading).toHaveLength(READS_ONLY.size)
     })

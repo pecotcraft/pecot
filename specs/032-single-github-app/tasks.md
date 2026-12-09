@@ -55,33 +55,33 @@ description: "利用者が作成する GitHub App を 1 つにするタスクの
 
 ### Tests for User Story 1
 
-- [ ] T006 [US1] `app_create` の項目（入力・処理・結果・エラーの code）を contracts/app-create.md のとおりに plugins/pecot-workflow/interface/authored.yaml に記載する
-- [ ] T007 [P] [US1] state の照合と、一時コードの受け取りのテストを plugins/pecot-workflow/cli/src/infra/tests/app-callback-server.test.ts に作成する。127.0.0.1 の HTTP サーバが、manifest を作成画面へ POST し、
+- [x] T006 [US1] `app_create` の項目（入力・処理・結果・エラーの code）を contracts/app-create.md のとおりに plugins/pecot-workflow/interface/authored.yaml に記載する
+- [x] T007 [P] [US1] state の照合と、一時コードの受け取りのテストを plugins/pecot-workflow/cli/src/infra/tests/app-callback-server.test.ts に作成する。127.0.0.1 の HTTP サーバが、manifest を作成画面へ POST し、
   state を送信先の URL のクエリに指定するフォームのページを返すこと、送信先が `owner_type` の `organization` では `organizations/<owner>/settings/apps/new`、`user` では `settings/apps/new` になること、`/callback` で state が一致しないときに交換しないことを確かめる
-- [ ] T008 [P] [US1] `app_create` のテストを plugins/pecot-workflow/cli/tests/interface/app-create.test.ts に作成する。モックは conversions の HTTP と gh の外部プロセスの境界だけに使い、`verifies` で T006 の項目の ID を参照する。成功のときの結果、
-  `/callback` の受け取りで `notifications/elicitation/complete` を送ること、
+- [x] T008 [P] [US1] `app_create` のテストを plugins/pecot-workflow/cli/tests/interface/app-create.test.ts に作成する。モックは conversions の HTTP と gh の外部プロセスの境界だけに使い、`verifies` で T006 の項目の ID を参照する。成功のときの結果、
+  呼び直しで `/callback` の受け取りを待つこと、
   `elicitation-unsupported`・`invalid-repos`・`permission-missing`・`already-registered`・`declined`・`timeout`・`state-mismatch`・`conversion-failed`・`register-failed` の `problems` を確かめる。
   事前の確認で止まる 4 つは、作成画面の URL を提示しないことも確かめる
-- [ ] T009 [US1] 登録先の決定のテストを plugins/pecot-workflow/cli/tests/interface/app-create.test.ts に追加する。組織の有料のプランでは `gh variable set`・`gh secret set` を `--org <組織> --repos <リポ>` で 1 回ずつ実行すること、
+- [x] T009 [US1] 登録先の決定のテストを plugins/pecot-workflow/cli/tests/interface/app-create.test.ts に追加する。組織の有料のプランでは `gh variable set`・`gh secret set` を `--org <組織> --repos <リポ>` で 1 回ずつ実行すること、
   GitHub Free の組織の private のリポ・`owner_type: user`・`registration: repository` では `--repo` でリポごとに実行すること、両方が混ざる `repos` では両方を実行することを確かめる
-- [ ] T010 [US1] 秘密鍵が結果・ログ・ファイルに出ないことのテストを plugins/pecot-workflow/cli/tests/interface/app-create.test.ts に追加する。結果の JSON と標準エラーに `BEGIN RSA PRIVATE KEY` が無いこと、gh の引数に秘密鍵が無く、標準入力で入力されることを確かめる
-- [ ] T011 [P] [US1] plugins/pecot-workflow/cli/tests/parity/tools.ts の `TOOL_NAMES` に `app_create` を追加し、
+- [x] T010 [US1] 秘密鍵が結果・ログ・ファイルに出ないことのテストを plugins/pecot-workflow/cli/tests/interface/app-create.test.ts に追加する。結果の JSON と標準エラーに `BEGIN RSA PRIVATE KEY` が無いこと、gh の引数に秘密鍵が無く、標準入力で入力されることを確かめる
+- [x] T011 [P] [US1] plugins/pecot-workflow/cli/tests/parity/tools.ts の `TOOL_NAMES` に `app_create` を追加し、
   plugins/pecot-workflow/cli/tests/parity/ のシナリオと golden に `app_create` の `invalid-repos` の呼び出しを追加する。scenario.test.ts が、reads を受けないツールの集合と `TOOL_NAMES` の一致を確かめるため
 
 ### Implementation for User Story 1
 
-- [ ] T012 [US1] 127.0.0.1 の HTTP サーバ（空いているポートでの起動・フォームのページ・`/callback`・10 分の待機・停止）を plugins/pecot-workflow/cli/src/infra/app-callback-server.ts に実装する
-- [ ] T013 [P] [US1] conversions の呼び出しを plugins/pecot-workflow/cli/src/infra/app-conversion.ts に実装する。秘密鍵はプロセスのメモリだけで扱う
-- [ ] T014 [P] [US1] 登録の処理を plugins/pecot-workflow/cli/src/infra/repository-settings.ts に実装する。
+- [x] T012 [US1] 127.0.0.1 の HTTP サーバ（空いているポートでの起動・フォームのページ・`/callback`・10 分の待機・停止）を plugins/pecot-workflow/cli/src/infra/app-callback-server.ts に実装する
+- [x] T013 [P] [US1] conversions の呼び出しを plugins/pecot-workflow/cli/src/infra/app-conversion.ts に実装する。秘密鍵はプロセスのメモリだけで扱う
+- [x] T014 [P] [US1] 登録の処理を plugins/pecot-workflow/cli/src/infra/repository-settings.ts に実装する。
   事前の確認（`GET /user/memberships/orgs/{org}` の `role`・gh のスコープ・`GET /orgs/{org}/actions/variables/PECOT_APP_CLIENT_ID` で組織の鍵の有無）、
   登録先の決定（`GET /orgs/{org}` の `plan.name` と `GET /repos/{owner}/{repo}` の `visibility`）、gh の実行（組織は `--org <組織> --repos <リポ>,...`、リポは `--repo <owner>/<repo>`。秘密鍵はどちらも標準入力で入力する）を含める
-- [ ] T015 [US1] MCP のツール `app_create` を plugins/pecot-workflow/cli/src/commands/app-create.ts に定義し、plugins/pecot-workflow/cli/src/commands/registry.ts に登録する。
-  入力は `repos`（1 つ以上の同じ持ち主の `owner/repo`）・`owner_type`・`registration`・`name` にする。クライアントが `initialize` で URL モードを宣言していないときは、何も作成せずに `elicitation-unsupported` を返す。
-  elicitation の URL モードで URL を提示し、`/callback` を受け取ったときに `notifications/elicitation/complete` を送る。plugins/pecot-workflow/.mcp.json の pecot-workflow のサーバに `timeout: 900000` を追加する（research の R2）。
+- [x] T015 [US1] MCP のツール `app_create` を plugins/pecot-workflow/cli/src/commands/app-create.ts に定義し、plugins/pecot-workflow/cli/src/commands/registry.ts に登録する。
+  入力は `repos`（1 つ以上の同じ持ち主の `owner/repo`）・`owner_type`・`registration`・`name` にする。クライアントが URL モードを宣言していないときは、何も作成せずに `elicitation-unsupported` を返す。
+  URL は、elicitation の URL モードの要求を持つ `input_required` の結果で提示し、クライアントの呼び直しで `/callback` の受け取りを待つ。plugins/pecot-workflow/.mcp.json の pecot-workflow のサーバに `timeout: 900000` を追加する（research の R2）。
   T007〜T011 のテストを通す
-- [ ] T016 [US1] build した pecot-workflow のサーバを MCP Inspector の `--cli` で起動し、`tools/list` に `app_create` があることと、持ち主の違う 2 つのリポを `repos` に渡すと App を作成せずに `invalid-repos` が返ることを確かめる（constitution の原則 II）。
+- [x] T016 [US1] build した pecot-workflow のサーバを MCP Inspector の `--cli` で起動し、`tools/list` に `app_create` があることと、持ち主の違う 2 つのリポを `repos` に渡すと App を作成せずに `invalid-repos` が返ることを確かめる（constitution の原則 II）。
   結果を PR の Verified に記載する
-- [ ] T017 [US1] pecot-workflow の minor の version plan を .nx/version-plans/ に作成する
+- [x] T017 [US1] pecot-workflow の minor の version plan を .nx/version-plans/ に作成する
 
 **Checkpoint**: `app_create` だけで、App の作成と鍵の登録が完了する
 

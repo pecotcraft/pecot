@@ -1,0 +1,320 @@
+// app_create の鍵の登録先を決めて確かめ、gh で Actions の variable と secret を登録する。
+// 秘密鍵は gh の標準入力だけで渡し、引数・失敗の文に入れない
+import { spawn } from 'node:child_process'
+
+import { CancelledError } from '@pecot/workflow-core/domain/errors.js'
+import { jsonField, tryParseJsonText } from '@pecot/workflow-core/domain/json.js'
+import type { JsonObject } from '@pecot/workflow-core/domain/json.js'
+import { GitHubAuthError } from '@pecot/workflow-core/infra/github/errors.js'
+import type { GitHubClient } from '@pecot/workflow-core/infra/github/index.js'
+import { asObject } from '@pecot/workflow-core/infra/github/payload.js'
+import { encodePathSegment, repositoryPath } from '@pecot/workflow-core/infra/github/rest-path.js'
+import { cancelledBy, runProcess } from '@pecot/workflow-core/infra/process-run.js'
+
+const CLIENT_ID_NAME = 'PECOT_APP_CLIENT_ID'
+const PRIVATE_KEY_NAME = 'PECOT_APP_PRIVATE_KEY'
+const GH_TOKEN_TIMEOUT_MILLISECONDS = 10_000
+// gh の登録は GitHub へ送るので、応答の無い gh で app_create が止まり続けないよう上限を置く
+const GH_SET_TIMEOUT_MILLISECONDS = 120_000
+const MAX_FAILURE_LENGTH = 500
+
+type Client = Readonly<GitHubClient>
+type Response = Awaited<ReturnType<Client['restRequest']>>
+
+/**
+鍵の登録先の種類。organization は組織の鍵で公開先にリポを選ぶ。repository はリポの鍵
+*/
+export type RegistrationKind = 'organization' | 'repository'
+
+/**
+1 回の登録。repositories は `owner/name`。organization なら公開先、repository なら登録先のリポ
+*/
+export interface RegistrationTarget {
+  readonly target: RegistrationKind
+  readonly repositories: readonly string[]
+}
+
+/**
+事前の確認の結果。ready なら登録の順の targets、problem なら止まった原因とやり直しの手順（英語）
+*/
+export type RegistrationPlan
+  = | { readonly kind: 'ready', readonly targets: readonly RegistrationTarget[] }
+    | { readonly kind: 'problem', readonly code: 'permission-missing' | 'already-registered', readonly message: string }
+
+type Problem = Extract<RegistrationPlan, { readonly kind: 'problem' }>
+
+/**
+登録の済んだ target と、登録した variable と secret の名前
+*/
+export interface RegisteredEntry {
+  readonly target: RegistrationKind
+  readonly repositories: readonly string[]
+  readonly variables: readonly string[]
+  readonly secrets: readonly string[]
+}
+
+export interface RegistrationRequest {
+  readonly owner: string
+  /**
+  `owner/name` の形。持ち主は owner と同じ
+  */
+  readonly repositories: readonly string[]
+  readonly registration: RegistrationKind
+}
+
+export interface RegistrationKeys {
+  readonly clientId: string
+  /**
+  秘密鍵。gh の標準入力だけで渡す
+  */
+  readonly pem: string
+}
+
+export interface RegistrationResult {
+  readonly registered: readonly RegisteredEntry[]
+  /**
+  gh の失敗の要約。秘密鍵を含めない。すべて登録できたときは無い
+  */
+  readonly failure?: string
+}
+
+/**
+`gh auth token` の標準出力。gh で鍵を登録するのと同じトークンで GitHub を読むために使う。読めなければ GitHubAuthError
+*/
+export async function readGhToken(signal?: Readonly<AbortSignal>): Promise<string> {
+  let token = ''
+  try {
+    const result = await runProcess('gh', ['auth', 'token'], { stdin: 'ignore', timeoutMilliseconds: GH_TOKEN_TIMEOUT_MILLISECONDS, signal })
+    token = result.exitCode === 0 && !result.isTimedOut ? result.stdout.trim() : ''
+  }
+  catch (error: unknown) {
+    if (error instanceof CancelledError) throw error
+  }
+  if (token.length === 0) throw new GitHubAuthError('could not read the token of the gh login: run gh auth login, then call app_create again')
+  return token
+}
+
+function splitRepository(fullName: string): { readonly owner: string, readonly name: string } {
+  const [owner = '', name = ''] = fullName.split('/', 2)
+  return { owner, name }
+}
+
+function bodyOf(response: Readonly<Response>): JsonObject {
+  return asObject(tryParseJsonText(response.text))
+}
+
+function isDenied(response: Readonly<Response>): boolean {
+  return response.statusCode === 403 || response.statusCode === 404
+}
+
+function problem(code: Problem['code'], message: string): Problem {
+  return { kind: 'problem', code, message }
+}
+
+function notOrganizationOwner(org: string): Problem {
+  return problem('permission-missing', `nothing was created: the gh login is not an owner of the organization ${org}; ask an owner of the organization to call app_create`)
+}
+
+function missingAdminOrgScope(org: string): Problem {
+  return problem('permission-missing', `nothing was created: the gh login cannot set the Actions secrets of the organization ${org}; run gh auth refresh -s admin:org, then call app_create again`)
+}
+
+async function hasAdminOrgScope(client: Client, org: string, membership: Readonly<Response>): Promise<boolean> {
+  const scopes = membership.header('x-oauth-scopes')
+  if (scopes !== undefined) return scopes.split(',').map(scope => scope.trim()).includes('admin:org')
+  // fine-grained のトークンなどはスコープのヘッダを返さないので、組織の secret を読めるかで確かめる
+  const publicKey = await client.restRequest('GET', `/orgs/${encodePathSegment(org)}/actions/secrets/public-key`)
+  if (!publicKey.isSuccess && !isDenied(publicKey)) client.handleHttpError(publicKey)
+  return publicKey.isSuccess
+}
+
+// 組織の owner でなければ problem。owner なら、スコープのヘッダを読むために membership の応答を返す
+async function checkOrganizationOwner(client: Client, org: string): Promise<Problem | { readonly kind: 'owner', readonly membership: Response }> {
+  const membership = await client.restRequest('GET', `/user/memberships/orgs/${encodePathSegment(org)}`)
+  if (!membership.isSuccess && !isDenied(membership)) client.handleHttpError(membership)
+  const body = bodyOf(membership)
+  const isOwner = membership.isSuccess && body['role'] === 'admin' && body['state'] === 'active'
+  return isOwner ? { kind: 'owner', membership } : notOrganizationOwner(org)
+}
+
+// 組織に鍵を登録するときだけ、admin:org のスコープと、組織に鍵が無いことを確かめる
+async function checkOrganizationKeys(client: Client, org: string, membership: Readonly<Response>): Promise<Problem | undefined> {
+  if (!await hasAdminOrgScope(client, org, membership)) return missingAdminOrgScope(org)
+  const variable = await client.restRequest('GET', `/orgs/${encodePathSegment(org)}/actions/variables/${CLIENT_ID_NAME}`)
+  if (variable.isSuccess) {
+    return problem('already-registered', `nothing was created: the organization ${org} already has the variable ${CLIENT_ID_NAME}, and app_create does not overwrite the keys of the organization; `
+      + `to use the App with more repositories, install the App on them and add them to the repository access of ${CLIENT_ID_NAME} and ${PRIVATE_KEY_NAME} in Settings > Secrets and variables > Actions of the organization`)
+  }
+  if (variable.statusCode !== 404) client.handleHttpError(variable)
+  return undefined
+}
+
+// リポの Actions に PECOT_APP_CLIENT_ID か PECOT_APP_PRIVATE_KEY があれば true
+async function hasRepositoryKeys(client: Client, fullName: string): Promise<boolean> {
+  const { owner, name } = splitRepository(fullName)
+  for (const keyPath of [`variables/${CLIENT_ID_NAME}`, `secrets/${PRIVATE_KEY_NAME}`]) {
+    const response = await client.restRequest('GET', `${repositoryPath(owner, name)}/actions/${keyPath}`)
+    if (response.isSuccess) return true
+    if (response.statusCode !== 404) client.handleHttpError(response)
+  }
+  return false
+}
+
+// 同じ名前のリポの鍵は組織の鍵より優先されるので、公開先のリポに鍵があれば止める
+async function checkSharedRepository(client: Client, fullName: string): Promise<Problem | undefined> {
+  const message = `nothing was created: the repository ${fullName} already has ${CLIENT_ID_NAME} or ${PRIVATE_KEY_NAME} in its Actions, and they would take precedence over the keys of the organization; `
+    + `delete them in Settings > Secrets and variables > Actions of the repository, or leave the repository out of repos, then call app_create again`
+  return await hasRepositoryKeys(client, fullName) ? problem('already-registered', message) : undefined
+}
+
+// 読めないリポ（403・404）は undefined。権限の不足として扱う
+async function readRepository(client: Client, fullName: string): Promise<JsonObject | undefined> {
+  const { owner, name } = splitRepository(fullName)
+  const response = await client.restRequest('GET', repositoryPath(owner, name))
+  if (response.isSuccess) return bodyOf(response)
+  if (!isDenied(response)) client.handleHttpError(response)
+  return undefined
+}
+
+async function checkRepository(client: Client, fullName: string, repository: JsonObject | undefined): Promise<Problem | undefined> {
+  if (jsonField(repository?.['permissions'], 'admin') !== true) {
+    return problem('permission-missing', `nothing was created: the gh login is not an admin of the repository ${fullName}, which is needed to set its Actions secrets; ask an admin of the repository to call app_create, or leave it out of repos`)
+  }
+  if (!await hasRepositoryKeys(client, fullName)) return undefined
+  return problem('already-registered', `nothing was created: the repository ${fullName} already has ${CLIENT_ID_NAME} or ${PRIVATE_KEY_NAME} in its Actions, and gh would overwrite them; leave the repository out of repos to keep its App, `
+    + `or delete ${CLIENT_ID_NAME} and ${PRIVATE_KEY_NAME} in Settings > Secrets and variables > Actions of the repository, then call app_create again`)
+}
+
+// GitHub Free の組織の private のリポは、組織の secret を読めないので、リポの鍵にする
+async function splitByVisibility(client: Client, org: string, repositories: readonly string[], read: Map<string, JsonObject | undefined>): Promise<{ readonly shared: readonly string[], readonly own: readonly string[] }> {
+  const organization = await client.restObject('GET', `/orgs/${encodePathSegment(org)}`)
+  if (jsonField(organization['plan'], 'name') !== 'free') return { shared: repositories, own: [] }
+  const shared: string[] = []
+  const own: string[] = []
+  for (const fullName of repositories) {
+    const repository = await readRepository(client, fullName)
+    read.set(fullName, repository)
+    if (repository?.['visibility'] === 'private') own.push(fullName)
+    else shared.push(fullName)
+  }
+  return { shared, own }
+}
+
+/**
+事前の確認をして、鍵の登録先を決める。組織の target（公開先があるとき）を先に、リポの target をリポごとに続ける。
+権限の不足と登録済みの鍵は problem で返し、ほかの GitHub の失敗は handleHttpError の例外にする
+*/
+export async function planRegistration(client: Readonly<GitHubClient>, request: Readonly<RegistrationRequest>): Promise<RegistrationPlan> {
+  const read = new Map<string, JsonObject | undefined>()
+  let shared: readonly string[] = []
+  let own: readonly string[] = request.repositories
+  if (request.registration === 'organization') {
+    // GET /orgs/{org} の plan は組織の owner にだけ返るので、owner の確認を登録先の決定より先にする
+    const owner = await checkOrganizationOwner(client, request.owner)
+    if (owner.kind === 'problem') return owner
+    ;({ shared, own } = await splitByVisibility(client, request.owner, request.repositories, read))
+    if (shared.length > 0) {
+      const organizationProblem = await checkOrganizationKeys(client, request.owner, owner.membership)
+      if (organizationProblem !== undefined) return organizationProblem
+    }
+    for (const fullName of shared) {
+      const sharedProblem = await checkSharedRepository(client, fullName)
+      if (sharedProblem !== undefined) return sharedProblem
+    }
+  }
+  for (const fullName of own) {
+    const repository = read.has(fullName) ? read.get(fullName) : await readRepository(client, fullName)
+    const repositoryProblem = await checkRepository(client, fullName, repository)
+    if (repositoryProblem !== undefined) return repositoryProblem
+  }
+  const targets: RegistrationTarget[] = shared.length > 0 ? [{ target: 'organization', repositories: shared }] : []
+  for (const fullName of own) targets.push({ target: 'repository', repositories: [fullName] })
+  return { kind: 'ready', targets }
+}
+
+// 秘密鍵の行を含む行を落とす。gh が標準入力を写して返すことに備える
+function summarizeStderr(stderr: string, pem: string): string {
+  const secretLines = pem.split('\n').map(line => line.trim()).filter(line => line.length >= 8)
+  const kept = stderr.split('\n').map(line => line.trim()).filter(line => line !== '' && secretLines.every(secret => !line.includes(secret)))
+  const text = kept.join(' ')
+  return text.length > MAX_FAILURE_LENGTH ? `${text.slice(0, MAX_FAILURE_LENGTH)}...` : text
+}
+
+/**
+gh を動かし、失敗なら要約を返す。成功なら undefined。取り消しは CancelledError
+*/
+async function runGh(arguments_: readonly string[], stdin: string, pem: string, signal: Readonly<AbortSignal> | undefined): Promise<string | undefined> {
+  if (signal?.aborted === true) throw cancelledBy(signal)
+  const timeout = AbortSignal.timeout(GH_SET_TIMEOUT_MILLISECONDS)
+  const label = `gh ${arguments_.join(' ')}`
+  return await new Promise<string | undefined>((resolve, reject) => {
+    const child = spawn('gh', [...arguments_], { stdio: ['pipe', 'ignore', 'pipe'], signal: signal === undefined ? timeout : AbortSignal.any([signal, timeout]) })
+    const chunks: string[] = []
+    child.stderr.setEncoding('utf8')
+    child.stderr.on('data', (chunk: string) => {
+      chunks.push(chunk)
+    })
+    child.stdin.on('error', () => {
+      // 子が標準入力を読まずに終わったときの EPIPE。結果は終了コードで決める
+    })
+    child.stdin.end(stdin)
+    const wasStopped = (): boolean => {
+      if (signal?.aborted === true) {
+        reject(cancelledBy(signal))
+        return true
+      }
+      if (timeout.aborted) {
+        resolve(`${label} timed out after ${String(GH_SET_TIMEOUT_MILLISECONDS / 1000)} seconds`)
+        return true
+      }
+      return false
+    }
+    child.once('error', (error) => {
+      if (!wasStopped()) resolve(`could not run ${label}: ${error.message}`)
+    })
+    child.once('close', (exitCode: number | null) => {
+      if (wasStopped()) return
+      if (exitCode === 0) {
+        resolve(undefined)
+        return
+      }
+      const detail = summarizeStderr(chunks.join(''), pem)
+      resolve(`${label} failed with exit code ${String(exitCode)}${detail === '' ? '' : `: ${detail}`}`)
+    })
+  })
+}
+
+interface GhCall {
+  readonly arguments_: readonly string[]
+  readonly stdin: string
+}
+
+function callsFor(target: Readonly<RegistrationTarget>, owner: string, keys: Readonly<RegistrationKeys>): readonly GhCall[] {
+  if (target.target === 'organization') {
+    const names = target.repositories.map(fullName => splitRepository(fullName).name).join(',')
+    return [
+      { arguments_: ['secret', 'set', PRIVATE_KEY_NAME, '--org', owner, '--repos', names], stdin: keys.pem },
+      { arguments_: ['variable', 'set', CLIENT_ID_NAME, '--org', owner, '--repos', names, '--body', keys.clientId], stdin: '' },
+    ]
+  }
+  return target.repositories.flatMap(fullName => [
+    { arguments_: ['secret', 'set', PRIVATE_KEY_NAME, '--repo', fullName], stdin: keys.pem },
+    { arguments_: ['variable', 'set', CLIENT_ID_NAME, '--repo', fullName, '--body', keys.clientId], stdin: '' },
+  ])
+}
+
+/**
+target の順に、gh で secret を先に、variable を後に登録する。秘密鍵は標準入力で渡す。
+失敗したら以降を実行せず、それまでに済んだ target と失敗の要約を返す。取り消しは CancelledError
+*/
+export async function registerKeys(targets: readonly RegistrationTarget[], owner: string, keys: Readonly<RegistrationKeys>, signal?: Readonly<AbortSignal>): Promise<RegistrationResult> {
+  const registered: RegisteredEntry[] = []
+  for (const target of targets) {
+    for (const call of callsFor(target, owner, keys)) {
+      const failure = await runGh(call.arguments_, call.stdin, keys.pem, signal)
+      if (failure !== undefined) return { registered, failure }
+    }
+    registered.push({ target: target.target, repositories: target.repositories, variables: [CLIENT_ID_NAME], secrets: [PRIVATE_KEY_NAME] })
+  }
+  return { registered }
+}
