@@ -937,12 +937,14 @@ _PECOTV_TEST_LANES = {
             # pecot-workflow の Node の CLI のソースは、次のレーンを選ぶ (#1313)。
             # cli/src/ は COMMANDS を持ち、本文を確認する test-skills も読む。
             # test-hooks の state-directory-resolution は、build 済みの CLI を起動する。
+            # test-features の step 定義は、cli/src の MCP サーバを直に呼ぶ。
             (
                 "plugins/pecot-workflow/cli/src/main.ts",
                 {
                     "pecot-workflow:test-cli",
                     "pecot-workflow:test-hooks",
                     "pecot-workflow:test-skills",
+                    "pecot-workflow:test-features",
                 },
             ),
             # libs/workflow-core のソースは、dist を読む pecot-workflow・actions の各レーンへ ^production で届く。
@@ -955,6 +957,7 @@ _PECOTV_TEST_LANES = {
                     "pecot-workflow:test-hooks",
                     "pecot-workflow:test-skills",
                     "pecot-workflow:test-release",
+                    "pecot-workflow:test-features",
                 },
             ),
             ("libs/workflow-core/src/domain/tests/config.test.ts", {"workflow-core:test-unit"}),
@@ -1013,6 +1016,7 @@ _PECOTV_TEST_LANES = {
                     "pecot-workflow:test-cli",
                     "pecot-workflow:test-release",
                     "pecot-workflow:test-skills",
+                    "pecot-workflow:test-features",
                 },
             ),
             (

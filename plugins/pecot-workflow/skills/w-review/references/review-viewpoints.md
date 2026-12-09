@@ -53,14 +53,13 @@ PR の本文と、diff で足した・修正した文書（Markdown・SKILL.md�
 
 w-review が Step 1 で、PR が閉じる Issue の計画のコメントを読めたときに、この節を実施する。w-review が読めなかったときは、この節を飛ばす。
 
-次の 3 つを確認する。
+次の 2 つを確認する。
 
-1. 計画の Files にあって、diff で変更していない項目
-   - Files の `<details>` の中の、ファイルごとの項目まで照らす
-   - ディレクトリの項目は、その下に新しいファイルがあれば、変更したとみなす
-   - Files に無いファイルを diff が変更したことは、この観点では扱わない
-2. diff の形が計画の Files の詳細・Approach と違う点
-3. PR の本文の主張（Summary・Changes）と、diff の外に残った記述（spec・README・参照）の食い違い
+1. diff が計画の Rules と Questions の答えと違う点
+   - Questions の答えが足さない・変えないとしたものを、diff が足した・変えた点を挙げる
+   - Rules のシナリオに無い振る舞いを diff が足したときは、その振る舞いがどの Rule に当たるかを確かめる。当たらなければ挙げる
+   - lockfile など、ほかのファイルの変更から生成したファイルは挙げない
+2. PR の本文の主張（Summary・Changes）と、diff の外に残った記述（spec・README・参照）の食い違い
    - 主張の語でリポを Grep して、diff の外の記述を探す
    - 食い違いは行を指せないので General の指摘にする
 

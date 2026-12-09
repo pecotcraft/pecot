@@ -3,7 +3,6 @@ Feature: w-ready
 
   Scenario: Epic の次のサブタスクを、残りの GAP の 2 つ目から 1 件作る
     Given 利用者がクラウドのスレッドで pecot-workflow を読み込んでいる
-    And 流す先に手元のディレクトリを使う
     And 作業ディレクトリが example-org/example-app の clone で、ボードの MCP の応答を mocks で返す
     And MCP サーバ github のツール issue_write が次の結果を返す
       """

@@ -78,9 +78,9 @@ git checkout feat/description/123
 ### Step 4: 発見
 
 利用者が観測する振る舞いを変更する Issue では、[計画前の発見と clarify](../w-help/references/plan-clarify.md) の「発見」に従って、Gherkin の記法のシナリオの案を返信に書く。続けて合意の決定のカードを出し、手番を終える。
-カードは [利用者に聞く](../w-help/references/ask-user.md) のとおりに出す。合意を得たら Step 5 へ進み、合意したシナリオを計画の Scenarios に書く。
+カードは [利用者に聞く](../w-help/references/ask-user.md) のとおりに出す。合意を得たら Step 5 へ進み、合意したシナリオを計画の Rules に書く。
 
-振る舞いを変更しない Issue では発見を省き、Step 5 へ進む。省いた理由は計画の Scenarios に書く。
+振る舞いを変更しない Issue では発見を省き、Step 5 へ進む。省いた理由は計画の Rules に書く。
 
 ### Step 5: 計画ドラフト作成
 
@@ -106,6 +106,7 @@ pecot-workflow の MCP サーバの resource `pecot-template://comment/plan` を
 1. カードの `Status` を `Needs Attention` にする。書き方は [GitHub に公式の MCP と github-ops で書く](../w-help/references/github-write.md) の「ステータスを変更する」にある。ボードに値が無ければ、書かずに進む
 2. 計画のコメントの URL を示し、決定のカードで承認を頼み、手番を終える。カードを出して待つと、スレッドが対応待ちになる
    - カードの問いは Issue の題から `[Task]` などの種別の接頭辞を外した文にする。ほかは [利用者に聞く](../w-help/references/ask-user.md) のとおりにする
+   - 承認の案の動きの欄に、push する Issue に紐づくブランチの名前を書く。承認が、そのブランチへの push の許可になる
 
 承認を待つ間は次の決まりに従う。
 
@@ -116,12 +117,12 @@ pecot-workflow の MCP サーバの resource `pecot-template://comment/plan` を
 
 ### Step 8: 実装
 
-承認を受けたら、カードの `Status` を `Todo` に戻す。承認が実装の開始の合図なので、同じターンのまま、計画の Verification の 3 段で main が実装する。
+承認を受けたら、カードの `Status` を `Todo` に戻す。承認が実装の開始の合図なので、同じターンのまま、次の 3 段で main が実装する。
 
-1. テストの commit と失敗の確認 — 計画の Scenarios のシナリオを記述したテストを書き、実装より前に commit する。Verification のコマンドでテストを実行し、失敗を確かめる。今の振る舞いを保つシナリオは、この時点でパスすることを確かめる
-2. 実装 — 計画の Files のとおりに実装する
+1. テストの commit と失敗の確認 — 計画の Rules のシナリオを `.feature` に書き、step 定義を足して、実装より前に commit する。テストを実行し、失敗を確かめる。今の振る舞いを保つシナリオは、この時点でパスすることを確かめる
+2. 実装 — 計画の Rules のシナリオがパスし、Questions の答えに沿うように実装する
 3. パスの確認 — 1 と同じコマンドでテストを実行し、パスを確かめる
 
 失敗とパスの出力は、`session_start` の結果の `workDirectory` に保存する。w-pr で、PR の Verified のシナリオの節に載せる。
-シナリオのテストは、main が [CUJ の流し方](../w-help/references/cuj-run.md) に従って実行する。
-発見を省いた Issue ではテストを足さず、実装の後に Verification のコマンドで、今のテストのパスを確かめる。
+シナリオのテストは、main が [CUJ の実行方法](../w-help/references/cuj-run.md) に従って実行する。
+発見を省いた Issue ではテストを足さず、実装の後に今のテストを実行し、パスを確かめる。

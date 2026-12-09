@@ -27,7 +27,7 @@ diff は `gh pr diff <PR番号> --repo <owner/repo>` で読む。長い diff が
 
 PR の本文の閉じるキーワード（`Closes #N`・`Fixes #N`・`Resolves #N` など）が指す Issue だけを、PR が閉じる Issue とする。公式の MCP の `issue_read` で、それも読む。本文は `get`、コメントは `get_comments` で読む。
 
-読んだ Issue のコメントから、計画のコメントを探す。計画のコメントは `## Plan` と `## PECOT-Workflow` の 2 つの見出しを持つ。複数あれば、新しい方を使う。Issue が複数あれば、Issue ごとに探す。
+読んだ Issue のコメントから、計画のコメントを探す。計画のコメントは `## Story` と `## Rules` の 2 つの見出しを持つ。複数あれば、新しい方を使う。Issue が複数あれば、Issue ごとに探す。
 
 閉じる Issue が無いときと、計画のコメントが見つからないときは、計画と照らす手順を飛ばしてレビューを続ける。
 

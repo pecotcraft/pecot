@@ -27,19 +27,6 @@ export interface SectionHeading {
 // 見出しの em-dash 一行サマリの上限文字数
 export const SUMMARY_MAX_CHARS = 50
 
-// 折りたたみの開閉部分（<summary>）に許す唯一の形。文言を揃え、開閉部分を右寄せにする
-// （GitHub は style / class を除去するため、残る align 属性で寄せる）。テンプレ名ごとに検証を掛ける
-export const PLAN_FOLD_SUMMARY = '<summary align="right">詳細はこちら</summary>'
-export const FOLD_SUMMARY_BY_TEMPLATE: ReadonlyMap<string, string> = new Map([['plan', PLAN_FOLD_SUMMARY]])
-
-/**
-テンプレに無い `##` / `###` 見出しを拒否するテンプレ名と、拒否したときに添える案内文。
-テンプレごとに閉じた見出しの集合を持たせる。
-Python の `issue.py` の `_report_template_violations` は、この Map にテンプレ名があるときだけ 2 つの検証を掛ける。
-掛ける検証は validateFoldBalance と validateClosedHeadings。コマンドを移すときは同じ条件にする
-*/
-export const CLOSED_HEADINGS_BY_TEMPLATE: ReadonlyMap<string, string> = new Map([['plan', 'put content that fits no other heading under ### Notes']])
-
 // 検証エラー文。テンプレの規約ブロックとの対応をテンプレートの単体テストが固定する
 export const CHECKBOX_ERROR = 'checkbox syntax (- [ ] / 1. [ ]) is not allowed'
 export const HORIZONTAL_RULE_ERROR = 'horizontal rules are not allowed'
@@ -453,75 +440,6 @@ export function validateBodyStyle(body: string): readonly string[] {
       if (seen.has(message)) continue
       seen.add(message)
       errors.push(message)
-    }
-  }
-  return errors
-}
-
-// 折りたたみ
-
-/**
-折りたたみ（`<details>`）の開閉が対応しているかを判定する。
-コードフェンス・インラインコード・HTML コメントの中の `<details>` は折りたたみとして扱わない。
-閉じられていない開きタグ、開きの無い閉じタグをエラーにする。折りたたみの外の文字数は見ない。
-未閉じのコードフェンスは空リストを返す（validateBodyStyle が別に出す）
-*/
-export function validateFoldBalance(body: string): readonly string[] {
-  const { lines, hasUnclosedFence } = maskedLines(body)
-  if (hasUnclosedFence) return []
-
-  let depth = 0
-  for (const maskedLine of lines) {
-    for (const match of tokensIn(maskedLine)) {
-      const tag = HTML_TAG_PATTERN.exec(match.text)
-      if (tag === null || (tag[1] ?? '').toLowerCase() !== 'details') continue
-      depth += match.text.startsWith('</') ? -1 : 1
-      if (depth < 0) return ['<details> has no matching opening tag']
-    }
-  }
-  return depth === 0 ? [] : ['<details> is not closed']
-}
-
-/**
-テンプレに無い `##` / `###` 見出しが本文に無いかを判定する。
-`(level, 名前)` の組で比べる。名前は em-dash の前の部分で、サマリは見ない。
-コードフェンス・インラインコード・HTML コメントの中の見出しは対象外で、`<details>` の中の見出しは対象にする。
-h1 と h4 以下は縛らない。テンプレに無い見出しの表記を返す（例: `## Context`）。同じ見出しは 1 回だけ返す
-*/
-export function validateClosedHeadings(body: string, requiredSections: readonly SectionHeading[]): readonly string[] {
-  const allowed = new Set(requiredSections.map(({ level, name }) => `${String(level)}\0${pythonStrip(baseOf(name))}`))
-  const { lines, hasUnclosedFence } = maskedLines(body)
-  if (hasUnclosedFence) return []
-
-  const extra: string[] = []
-  for (const line of lines) {
-    const heading = parseTemplateHeading(line)
-    if (heading === undefined || heading.level > 3) continue
-    const name = pythonStrip(baseOf(heading.name))
-    if (allowed.has(`${String(heading.level)}\0${name}`)) continue
-    const label = `${'#'.repeat(heading.level)} ${name}`
-    if (!extra.includes(label)) extra.push(label)
-  }
-  return extra
-}
-
-/**
-折りたたみの開閉部分（`<summary>`）が全て expected の形かを判定する。
-コードフェンス・インラインコード・HTML コメントの中の `<summary>` は対象外。
-開きタグの位置から expected と一字一句一致するかを見るため、属性・文言・閉じタグのどれが違っても違反になる
-*/
-export function validateFoldSummaries(body: string, expected: string): readonly string[] {
-  const { lines, hasUnclosedFence } = maskedLines(body)
-  if (hasUnclosedFence) return []
-
-  const errors: string[] = []
-  for (const maskedLine of lines) {
-    for (const match of tokensIn(maskedLine)) {
-      const token = match.text
-      const tag = HTML_TAG_PATTERN.exec(token)
-      if (tag === null || (tag[1] ?? '').toLowerCase() !== 'summary' || token.startsWith('</') || maskedLine.startsWith(expected, match.index)) continue
-      const message = `${pythonStrip(maskedLine)} must be ${expected}`
-      if (!errors.includes(message)) errors.push(message)
     }
   }
   return errors

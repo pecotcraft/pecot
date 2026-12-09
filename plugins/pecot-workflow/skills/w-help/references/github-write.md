@@ -95,7 +95,7 @@ Issue につないだブランチを作り、手元に作業を記録し、カ�
    - `issue_read`（`get`）で、作業の Issue と、前提の Issue を 1 つずつ読む
    - `issue_dependency_read`（`get_blocked_by`）で、作業の Issue の前提を読む
    - 前提が `Pending` の列にあるかも確認するときは、`projects_list` で前提のカード（`list_project_items`）と欄（`list_project_fields`）も読む
-   - 前のセッションで作業の Issue に紐づくブランチを作っていれば（計画の Notes に書いたブランチ）、2・3 の `branch` にその名前を渡す
+   - 前のセッションで作業の Issue に紐づくブランチを作っていれば、2・3 の `branch` にその名前を渡す
      - `link-branch` は、新しく作らずにそのブランチと、`base` との分かれ目の `sha` を返す
 2. `branch_check` に、github-ops の `link-branch` に渡す `issue`・`branch`・`base` と、リポの `owner`・`repo`、読んだ結果（`reads`）を渡す
    - `branch` は、`feat/` などの接頭辞と短い英語のケバブケースの説明に、`/<Issue番号>` を続けた名前にする
@@ -113,7 +113,7 @@ Issue につないだブランチを作り、手元に作業を記録し、カ�
 
 commit と push は Issue に紐づくブランチで行う。
 セッションの git の決まりが明示の許可なしにほかのブランチへ push しないよう求めるときは、利用者の承認をその許可にする。
-push は承認を取ってから行う。w-active・w-quick は計画の Notes に push するブランチを書き、計画の承認を許可にする。
+push は承認を取ってから行う。w-active・w-quick は計画の承認の決定のカードに push するブランチを書き、計画の承認を許可にする。
 
 ## PR の作成と更新
 

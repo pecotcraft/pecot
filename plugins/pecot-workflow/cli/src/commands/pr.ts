@@ -13,7 +13,7 @@ import { decidePullRequestBase, describeBaseStop, formatPreflightWarning, hasClo
 import type { HeadReference } from '@pecot/workflow-core/domain/pull-request.js'
 import { hasSummaryImage } from '@pecot/workflow-core/domain/sections.js'
 import type { BaseReading } from '@pecot/workflow-core/domain/state.js'
-import { closedHeadingGuidance, EM_DASH_HINT, templateViolations } from '@pecot/workflow-core/domain/template-violations.js'
+import { EM_DASH_HINT, templateViolations } from '@pecot/workflow-core/domain/template-violations.js'
 import type { TemplateViolation, TemplateViolationCode } from '@pecot/workflow-core/domain/template-violations.js'
 import { readTemplateSections } from '@pecot/workflow-core/infra/template-sections.js'
 import { commandHint, hinted, joinHinted } from '@pecot/workflow-core/commands-shared/command-hint.js'
@@ -70,15 +70,11 @@ const VIOLATION_LABELS: Readonly<Record<TemplateViolationCode, string>> = {
   'missing-section': 'missing section',
   'heading-summary': 'heading summary rule',
   'body-style': 'unusable notation',
-  'fold': 'collapse rule',
-  'extra-heading': 'heading not in the template',
 }
 
-function violationMessage(violation: Readonly<TemplateViolation>, template: string, stem: string): string {
+function violationMessage(violation: Readonly<TemplateViolation>, template: string): string {
   const base = `${VIOLATION_LABELS[violation.code]} (${template}): ${violation.detail}`
-  if (violation.code === 'missing-section' && violation.detail.includes(' — <')) return `${base}; ${EM_DASH_HINT}`
-  if (violation.code === 'extra-heading') return `${base}; ${String(closedHeadingGuidance(stem))}`
-  return base
+  return violation.code === 'missing-section' && violation.detail.includes(' — <') ? `${base}; ${EM_DASH_HINT}` : base
 }
 
 // 同梱のテンプレートの名前。同梱でなければ undefined
@@ -98,7 +94,7 @@ function templateProblems(body: string, template: string | undefined): readonly 
   const required = readTemplateSections(templateFile('pr', stem))
   return [
     ...stripLeadingHtmlComment(body) === body ? [] : [{ field: 'body', code: 'guide-comment', message: 'remove the guide comment of the template from the start of the body' }],
-    ...templateViolations(body, { stem, required }).map(violation => ({ field: 'body', code: violation.code, message: violationMessage(violation, template, stem) })),
+    ...templateViolations(body, { required }).map(violation => ({ field: 'body', code: violation.code, message: violationMessage(violation, template) })),
   ]
 }
 

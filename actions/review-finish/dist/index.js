@@ -33763,17 +33763,6 @@ function gfm(options) {
 //   - コードブロックとインラインコードは、正規表現ではなく、GitHub と同じ形（CommonMark と GFM）の解析器で見つける
 // 見出しの em-dash 一行サマリの上限文字数
 const SUMMARY_MAX_CHARS = 50;
-// 折りたたみの開閉部分（<summary>）に許す唯一の形。文言を揃え、開閉部分を右寄せにする
-// （GitHub は style / class を除去するため、残る align 属性で寄せる）。テンプレ名ごとに検証を掛ける
-const PLAN_FOLD_SUMMARY = '<summary align="right">詳細はこちら</summary>';
-const FOLD_SUMMARY_BY_TEMPLATE = new Map([['plan', PLAN_FOLD_SUMMARY]]);
-/**
-テンプレに無い `##` / `###` 見出しを拒否するテンプレ名と、拒否したときに添える案内文。
-テンプレごとに閉じた見出しの集合を持たせる。
-Python の `issue.py` の `_report_template_violations` は、この Map にテンプレ名があるときだけ 2 つの検証を掛ける。
-掛ける検証は validateFoldBalance と validateClosedHeadings。コマンドを移すときは同じ条件にする
-*/
-const CLOSED_HEADINGS_BY_TEMPLATE = new Map([['plan', 'put content that fits no other heading under ### Notes']]);
 // 検証エラー文。テンプレの規約ブロックとの対応をテンプレートの単体テストが固定する
 const CHECKBOX_ERROR = 'checkbox syntax (- [ ] / 1. [ ]) is not allowed';
 const HORIZONTAL_RULE_ERROR = 'horizontal rules are not allowed';
@@ -33999,11 +33988,6 @@ function maskWith(body, regions, fill, spanFill = fill) {
         .replaceAll(HTML_COMMENT_PATTERN, comment => comment.replaceAll(/[^\n]/gu, () => fill))
         .split('\n');
 }
-// コードブロック・インラインコード・HTML コメントの中身を空白に置き換えた行リストを返す
-function maskedLines(body) {
-    const regions = findCodeRegions(body);
-    return { lines: maskWith(body, regions, ' '), hasUnclosedFence: regions.hasUnclosedFence };
-}
 // 行の中の `<...>` トークンを、出てくる順に返す
 function tokensIn(line) {
     const tokens = Array.from(line.matchAll(TOKEN_PATTERN), match => ({ text: match[0], index: match.index }));
@@ -34139,78 +34123,6 @@ function validateBodyStyle(body) {
     }
     return errors;
 }
-// 折りたたみ
-/**
-折りたたみ（`<details>`）の開閉が対応しているかを判定する。
-コードフェンス・インラインコード・HTML コメントの中の `<details>` は折りたたみとして扱わない。
-閉じられていない開きタグ、開きの無い閉じタグをエラーにする。折りたたみの外の文字数は見ない。
-未閉じのコードフェンスは空リストを返す（validateBodyStyle が別に出す）
-*/
-function validateFoldBalance(body) {
-    const { lines, hasUnclosedFence } = maskedLines(body);
-    if (hasUnclosedFence)
-        return [];
-    let depth = 0;
-    for (const maskedLine of lines) {
-        for (const match of tokensIn(maskedLine)) {
-            const tag = HTML_TAG_PATTERN.exec(match.text);
-            if (tag === null || (tag[1] ?? '').toLowerCase() !== 'details')
-                continue;
-            depth += match.text.startsWith('</') ? -1 : 1;
-            if (depth < 0)
-                return ['<details> has no matching opening tag'];
-        }
-    }
-    return depth === 0 ? [] : ['<details> is not closed'];
-}
-/**
-テンプレに無い `##` / `###` 見出しが本文に無いかを判定する。
-`(level, 名前)` の組で比べる。名前は em-dash の前の部分で、サマリは見ない。
-コードフェンス・インラインコード・HTML コメントの中の見出しは対象外で、`<details>` の中の見出しは対象にする。
-h1 と h4 以下は縛らない。テンプレに無い見出しの表記を返す（例: `## Context`）。同じ見出しは 1 回だけ返す
-*/
-function validateClosedHeadings(body, requiredSections) {
-    const allowed = new Set(requiredSections.map(({ level, name }) => `${String(level)}\0${pythonStrip(baseOf(name))}`));
-    const { lines, hasUnclosedFence } = maskedLines(body);
-    if (hasUnclosedFence)
-        return [];
-    const extra = [];
-    for (const line of lines) {
-        const heading = parseTemplateHeading(line);
-        if (heading === undefined || heading.level > 3)
-            continue;
-        const name = pythonStrip(baseOf(heading.name));
-        if (allowed.has(`${String(heading.level)}\0${name}`))
-            continue;
-        const label = `${'#'.repeat(heading.level)} ${name}`;
-        if (!extra.includes(label))
-            extra.push(label);
-    }
-    return extra;
-}
-/**
-折りたたみの開閉部分（`<summary>`）が全て expected の形かを判定する。
-コードフェンス・インラインコード・HTML コメントの中の `<summary>` は対象外。
-開きタグの位置から expected と一字一句一致するかを見るため、属性・文言・閉じタグのどれが違っても違反になる
-*/
-function validateFoldSummaries(body, expected) {
-    const { lines, hasUnclosedFence } = maskedLines(body);
-    if (hasUnclosedFence)
-        return [];
-    const errors = [];
-    for (const maskedLine of lines) {
-        for (const match of tokensIn(maskedLine)) {
-            const token = match.text;
-            const tag = HTML_TAG_PATTERN.exec(token);
-            if (tag === null || (tag[1] ?? '').toLowerCase() !== 'summary' || token.startsWith('</') || maskedLine.startsWith(expected, match.index))
-                continue;
-            const message = `${pythonStrip(maskedLine)} must be ${expected}`;
-            if (!errors.includes(message))
-                errors.push(message);
-        }
-    }
-    return errors;
-}
 
 // 本文を同梱のテンプレートと比べ、外れた所を 1 つずつ返す。出し方は呼ぶ側が決める
 const EM_DASH_HINT = 'the em dash must be U+2014; hyphen-minus (-) and EN DASH (U+2013) are not allowed';
@@ -34218,29 +34130,16 @@ function tagged(code, details) {
     return details.map(detail => ({ code, detail }));
 }
 /**
-本文がテンプレートから外れた所を、種類の順（不足の見出し・見出しの要約・書式・折りたたみ・テンプレートに無い見出し）に返す。合えば空
+本文がテンプレートから外れた所を、種類の順（不足の見出し・見出しの要約・書式）に返す。合えば空
 */
 function templateViolations(body, template) {
-    const { stem, required } = template;
+    const { required } = template;
     const hasRequired = required.length > 0;
-    const isClosed = CLOSED_HEADINGS_BY_TEMPLATE.has(stem);
-    const foldSummary = FOLD_SUMMARY_BY_TEMPLATE.get(stem);
     return [
         ...tagged('missing-section', hasRequired ? validateSections(body, required) : []),
         ...tagged('heading-summary', hasRequired ? validateHeadingSummaries(body, required) : []),
         ...tagged('body-style', validateBodyStyle(body)),
-        ...tagged('fold', [
-            ...isClosed ? validateFoldBalance(body) : [],
-            ...foldSummary === undefined ? [] : validateFoldSummaries(body, foldSummary),
-        ]),
-        ...tagged('extra-heading', isClosed && hasRequired ? validateClosedHeadings(body, required) : []),
     ];
-}
-/**
-テンプレートに無い見出しを拒むテンプレートの、拒んだときに添える案内。拒まないテンプレートは undefined
-*/
-function closedHeadingGuidance(stem) {
-    return CLOSED_HEADINGS_BY_TEMPLATE.get(stem);
 }
 
 // issue 系のコマンドが共有する関数と定数。I/O を持たない起票の決まりは domain/issue-rules.ts にある。
@@ -34265,10 +34164,10 @@ function hasReportedTemplateTextViolations(output, body, templateName, templateT
 本文を文字列のテンプレートと比べ、違反を hasReportedTemplateTextViolations の error と同じ文にして返す。合えば undefined
 */
 function templateTextViolationReport(body, templateName, templateText, options = {}) {
-    return sectionViolationReport(body, { label: templateName, stem: templateName, required: extractSectionsFromTemplate(templateText) }, options);
+    return sectionViolationReport(body, { label: templateName, required: extractSectionsFromTemplate(templateText) }, options);
 }
 function sectionViolationReport(body, template, options) {
-    const { label, stem } = template;
+    const { label } = template;
     const violations = templateViolations(body, template);
     if (violations.length === 0)
         return undefined;
@@ -34283,15 +34182,11 @@ function sectionViolationReport(body, template, options) {
     const groups = [
         ['heading-summary', 'heading summary rule violations'],
         ['body-style', 'unusable notation'],
-        ['fold', 'collapse rule violations'],
     ];
     for (const [code, heading] of groups) {
         if (details(code).length > 0)
             lines.push(`${heading}: ${details(code).join(', ')}`);
     }
-    const extraHeadings = details('extra-heading');
-    if (extraHeadings.length > 0)
-        lines.push(`headings not in the template: ${extraHeadings.join(', ')} (${String(closedHeadingGuidance(stem))})`);
     return lines.join('\n');
 }
 

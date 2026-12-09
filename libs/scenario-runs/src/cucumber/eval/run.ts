@@ -27,6 +27,7 @@ function writeCase(world: EvalWorld, pluginCopy: string, caseName: string): void
     outcomes: world.outcomes,
     scaffolds: world.scaffolds,
     mocks: world.mocks,
+    systemPrompts: world.systemPrompts,
   })
   for (const [file, content] of files) {
     const target = path.join(evalDirectory, caseName, file)
