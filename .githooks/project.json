@@ -181,7 +181,6 @@
         "{workspaceRoot}/.devcontainer/scripts/cloud-setup.sh",
         "{workspaceRoot}/.github/dependabot.yml",
         "{workspaceRoot}/.devcontainer/Dockerfile",
-        "{workspaceRoot}/.devcontainer/features/actionlint/**",
         "{workspaceRoot}/.devcontainer/scripts/pecot-rc.sh",
         "{workspaceRoot}/.devcontainer/tmux/pecot-open.sh",
         "{workspaceRoot}/.devcontainer/tmux/pecot-open-mobile.sh",

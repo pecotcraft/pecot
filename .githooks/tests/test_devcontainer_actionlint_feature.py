@@ -101,6 +101,7 @@ def test_fails_without_installing_when_checksum_differs(tmp_path: Path) -> None:
     with when_step("feature の install.sh を実行する"):
         result = _install(base, dest, _VERSION)
 
-    with then_step("install.sh が 0 以外で終わり、actionlint を配置しない"):
+    with then_step("install.sh が checksum の不一致により 0 以外で終わり、actionlint を配置しない"):
         assert result.returncode != 0
+        assert "computed checksum did NOT match" in result.stderr, result.stderr
         assert not (dest / "actionlint").exists()
