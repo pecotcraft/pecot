@@ -2,12 +2,12 @@
   =========================================================================
   Sync Impact Report
   =========================================================================
-  Version change: 6.0.1 → 6.1.0
+  Version change: 6.1.0 → 6.1.1
   Modified principles:
-    - IX. 統合を先にするテスト（「このリポジトリでは」の外へ書き込むテストの呼び名を「外へ書き込むシナリオ」に改める。
-      原則の再定義でなく、このリポの決まりの修正なので MINOR にする）
-  Reason: 利用者と合意したシナリオをすべて .feature に記述し、エージェントの判断で Then が決まる Scenario は
-    @eval で判定することにした（#1139）
+    - IX. 統合を先にするテスト → IX. モックより実物でテストする（Spec Kit の「Integration-First Testing」の直訳を、
+      意味の通る題と文に書き直す。原則の意味は変えない明確化なので PATCH にする）
+  Reason: 直訳の題と文が日本語として意味を成さないと利用者が指摘し、書き直した文を承認した。
+    pecot に無いデータベースの例を外し、「このリポジトリでは」の項を本文にまとめた（#1160）
   Added principles: なし
   Removed principles: なし
   Templates requiring updates:
@@ -15,7 +15,7 @@
     - .specify/templates/spec-template.md ✅ 更新不要
     - .specify/templates/tasks-template.md ✅ 更新不要
     - .specify/templates/checklist-template.md ✅ 更新不要
-    - CLAUDE.md ✅ 更新済み（リポジトリ構成の 1 文）
+    - specs/029〜032 の plan.md ✅ 更新済み（Constitution Check の表の IX の題）
   Follow-up TODOs: なし
   =========================================================================
 -->
@@ -23,7 +23,8 @@
 # pecot 憲法
 
 この憲法は、仕様をコードにするときに従う原則を定める。
-I・III と VII〜IX は、Spec Kit の `spec-driven.md` にある「The Nine Articles of Development」の訳である。
+I・III と VII・VIII は、Spec Kit の `spec-driven.md` にある「The Nine Articles of Development」の訳である。
+IX は、同じ条（Integration-First Testing）の意味を、pecot のテストに当てはめて書き直した。
 II は、同じ条（CLI Interface Mandate）の訳を、MCP のツールと action も入口に含むように広げた。
 IV〜VI は、Spec Kit がプロジェクトに任せている枠で、pecot の原則を置く。
 各条の「このリポジトリでは」は、原則を pecot に当てはめるときの読み替えと補足である。
@@ -160,24 +161,17 @@ Actions のプロジェクト（`actions/`）は action で公開する。
 - フレームワークを直接使っているか
 - 同じものを表すモデルは 1 つか
 
-### IX. 統合を先にするテスト
+### IX. モックより実物でテストする
 
-テストは、実際に近い環境で動かさなければならない（MUST）。
+テストでは、相手をモックやスタブに置き換えず、実物を使わなければならない（MUST）。
+置き換えてよいのは、実物を使えない I/O の境界（HTTP・ファイルシステム・外部プロセス）だけとする。
 
-- モックより実物のデータベースを使う
-- スタブより実際のサービスのインスタンスを使う
-- 実装の前に、契約テストを書く（MUST）
-
-**このリポジトリでは**:
-
-- モックは I/O の境界（HTTP・ファイルシステム・外部プロセス）に限る（MUST）。
-  業務の処理・データの変換・パースは、実際の入力と出力でテストする
-- アサーションは具体的な期待値と比べる（MUST）。次の書き方を主なアサーションにしない
-  - vitest: `toBeDefined()`・`toBeTruthy()`・`toBeInstanceOf()`・`length` が 0 より大きいことだけの確認
-  - pytest: `assert result is not None`・`assert isinstance(...)`・`assert len(...) > 0`
-- テストの入力は、実際の使い方を反映させる。ハッピーパスだけを通る作為的な例にしない
-- 単体テストの通過は、正しさの十分な証拠にならない。変更は、`.claude/rules/test-conventions.md` の
-  「シナリオごとのテストの選び方」で選んだテストで確かめる（MUST）。外へ書き込むシナリオは、検証用のリポ `pecotcraft/pecot-sandbox` に流す
+- 業務の処理・データの変換・パースは、実際の入力と出力でテストする
+- アサーションは具体的な期待値と比べる。値があること・型が合うこと・空でないことだけを確かめない
+- テストの入力は実際の使い方を反映させる。ハッピーパスだけを通る作為的な例にしない
+- 公開面（コマンド・MCP のツール・hook）は、実装の前に、入出力の取り決めを確かめるテスト（契約テスト）を書く
+- 単体テストの通過は、正しさの十分な証拠にならない。変更は、`test-conventions.md` のシナリオごとのテストの選び方で選んだテストで確かめる
+- GitHub に書き込むシナリオは、検証用のリポ `pecotcraft/pecot-sandbox` に流す
 
 ## ガバナンス
 
@@ -195,4 +189,4 @@ Spec Kit の成果物（仕様・計画・タスク・チェックリスト）�
 - **版**: セマンティック バージョニング（MAJOR.MINOR.PATCH）に従う。
   MAJOR は原則の削除・再定義、MINOR は追加・拡張、PATCH は明確化・誤字の修正とする
 
-**Version**: 6.1.0 | **Ratified**: 2026-02-21 | **Last Amended**: 2026-12-09
+**Version**: 6.1.1 | **Ratified**: 2026-02-21 | **Last Amended**: 2026-12-09
