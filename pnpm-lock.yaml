@@ -216,7 +216,7 @@ overrides:
   puppeteer: npm:puppeteer-core@25.16.0
   zod: 4.6.7
   image-size: ^2.0.3
-  uuid: 13.0.2
+  uuid: 14.0.3
   dompurify: ^3.5.1
   micromark-extension-math>katex: ^0.18.7
   minimatch@>=11.0.6 <11.0.10: ^11.0.10
@@ -1017,8 +1017,8 @@ importers:
         specifier: 4.6.0
         version: 4.6.0
       uuid:
-        specifier: 13.0.2
-        version: 13.0.2
+        specifier: 14.0.3
+        version: 14.0.3
       vite:
         specifier: 'catalog:'
         version: 8.3.8(@types/node@26.6.11)(esbuild@0.28.2)(jiti@2.7.0)(tsx@4.23.15)(yaml@2.9.1)
@@ -8146,8 +8146,8 @@ packages:
   utrie@1.0.2:
     resolution: {integrity: sha512-1MLa5ouZiOmQzUbjbu9VmjLzn1QLXBhwpUa7kdLUQK+KQ5KA9I1vk5U4YHe/X2Ch7PYnJfWuWT+VbuxbGwljhw==}
 
-  uuid@13.0.2:
-    resolution: {integrity: sha512-vzi9uRZ926x4XV73S/4qQaTwPXM2JBj6/6lI/byHH1jOpCzb0zDbfytgA9LcN/hzb2l7WQSQnxITOVx5un/wGw==}
+  uuid@14.0.3:
+    resolution: {integrity: sha512-Sc5u1VVln93y1Xnz4R+CunOZc7R9LUcTmhj7Rc7Eg3HVcf7rVn2FOoa812fe0W8p3jD7xeoGSYbfqCGGH2B6xw==}
     hasBin: true
 
   validate-npm-package-license@3.0.4:
@@ -17185,7 +17185,7 @@ snapshots:
     dependencies:
       base64-arraybuffer: 1.0.2
 
-  uuid@13.0.2: {}
+  uuid@14.0.3: {}
 
   validate-npm-package-license@3.0.4:
     dependencies:
