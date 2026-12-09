@@ -5,8 +5,8 @@
     "ページをブラウザで開くよう頼み、続けて依頼を送ると、pecot-workflow-playwright のサーバがつながる": {
       "kind": "assert",
       "result": "passed",
-      "commit": "feb63db1fca2a45d322ba9c19f312e67054ecd87",
-      "executed_at": "2026-12-09T12:47:26.715Z",
+      "commit": "40590ad0747b86cb7ead80f6ac70874c5a47924e",
+      "executed_at": "2026-12-09T14:46:09.613Z",
       "read_files": {
         "known": true,
         "files": [
@@ -79,6 +79,10 @@
             "blob": "257bae887a39c30dd79cd515e429d526faafc44e"
           },
           {
+            "path": "libs/scenario-runs/src/domain/server-tools.ts",
+            "blob": "998a51a8b1b4d9074207d787244de0495474e78b"
+          },
+          {
             "path": "libs/scenario-runs/src/domain/session-events.ts",
             "blob": "8ec2c45ad3bbd1e6eab424f170cfa25cdb3a79ab"
           },
@@ -89,6 +93,10 @@
           {
             "path": "libs/scenario-runs/src/infra/copy-plugin.ts",
             "blob": "e24d741c90288491d4adbef5a890ac312ccf1368"
+          },
+          {
+            "path": "libs/scenario-runs/src/infra/released-definition.ts",
+            "blob": "6e287cab622d1a494debd1963d5abadc5d7feec3"
           },
           {
             "path": "libs/scenario-runs/src/infra/sandbox-snapshot.ts",
@@ -240,7 +248,7 @@
           },
           {
             "path": "plugins/pecot-workflow/cli/tests/features/steps/assert/workflows.ts",
-            "blob": "a4dd1c7e0d766eef9e40a27d4b06b1035a998024"
+            "blob": "adc49afcb92fb62c4e92c9f5c58594fd3d8d8cb3"
           },
           {
             "path": "plugins/pecot-workflow/cli/tests/features/steps/eval/example-app.ts",
