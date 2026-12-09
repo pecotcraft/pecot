@@ -7,6 +7,7 @@ import { After, setDefaultTimeout, Status } from '@cucumber/cucumber'
 import { recordEval } from '../../commands.js'
 import { allowedTools, EVAL_THRESHOLD, evalCaseFiles } from '../../domain/eval-case.js'
 import { evalOutcome } from '../../domain/eval-output.js'
+import type { EvalOutcome } from '../../domain/eval-output.js'
 import { readJsonFile } from '../../infra/files.js'
 import { runPluginEval } from '../../infra/plugin-eval.js'
 import { REPO_ROOT, repositoryFeature } from '../run-directory.js'
@@ -46,7 +47,8 @@ After({ name: 'claude plugin eval で判定する', tags: '@eval' }, function (t
   const caseName = path.basename(pickle.uri, '.feature')
   writeCase(this, plugin.path, caseName)
   const output = path.join(this.runDirectory, 'eval.json')
-  const status = runPluginEval({
+  let outcome: EvalOutcome | undefined
+  runPluginEval({
     pluginCopy: plugin.path,
     evalDirectory: EVAL_DIRECTORY,
     caseName,
@@ -54,14 +56,21 @@ After({ name: 'claude plugin eval で判定する', tags: '@eval' }, function (t
     scaffold: this.scaffolds.length > 0,
     output,
     cwd: this.runDirectory,
+  }, (status) => {
+    if (!existsSync(output)) throw new Error(`claude plugin eval が --json の出力を書いていません（終了コード ${String(status)}）`)
+    outcome = evalOutcome(readJsonFile(output), caseName)
+    // 子の TMPDIR は消えるので、調べ直せるように trace を実行のディレクトリに残す
+    mkdirSync(path.join(this.runDirectory, 'traces'), { recursive: true })
+    for (const [index, trace] of outcome.tracePaths.entries()) {
+      if (trace !== undefined && existsSync(trace)) cpSync(trace, path.join(this.runDirectory, 'traces', `with-${String(index + 1)}.jsonl`))
+    }
+    const feature = repositoryFeature(pickle.uri)
+    const record = feature === undefined
+      ? undefined
+      : recordEval({ repositoryRoot: REPO_ROOT, feature, name: pickle.name, outcome, executedAt: this.startedAt })
+    if (record !== undefined) this.attach(JSON.stringify(record, undefined, 2), { mediaType: 'application/json', fileName: '実行の記録' })
   })
-  if (!existsSync(output)) throw new Error(`claude plugin eval が --json の出力を書いていません（終了コード ${String(status)}）`)
-  const outcome = evalOutcome(readJsonFile(output), caseName)
-  const feature = repositoryFeature(pickle.uri)
-  const record = feature === undefined
-    ? undefined
-    : recordEval({ repositoryRoot: REPO_ROOT, feature, name: pickle.name, outcome, executedAt: this.startedAt })
-  if (record !== undefined) this.attach(JSON.stringify(record, undefined, 2), { mediaType: 'application/json', fileName: '実行の記録' })
+  if (outcome === undefined) throw new Error('claude plugin eval の出力を読めませんでした')
   if (outcome.passRate < EVAL_THRESHOLD) {
     throw new Error(`score ${String(outcome.passRate)}・閾値 ${String(EVAL_THRESHOLD)} に届きません（プラグインを読み込まない実行の score ${String(outcome.withoutPluginPassRate)}）`)
   }
