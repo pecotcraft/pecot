@@ -30,9 +30,10 @@ function childEnvironment(temporaryDirectory: string): NodeJS.ProcessEnv {
 }
 
 /**
-claude plugin eval を 1 つのケースで流し、終了コードを返す。閾値の未達は 1、打ち切りは 2 なので、合否は --json の出力で決める
+claude plugin eval を 1 つのケースで流し、終了コードを返す。閾値の未達は 1、打ち切りは 2 なので、合否は --json の出力で決める。
+trace は子の TMPDIR の下にあり、返る前に消えるので、出力を読むときは afterRun の中で読む
 */
-export function runPluginEval(input: PluginEvalInput): number | null {
+export function runPluginEval(input: PluginEvalInput, afterRun?: (status: number | null) => void): number | null {
   // サンドボックスの UNIX ソケットのパスは 107 字まで。子の TMPDIR の下に作られるので、短いパスにする
   const temporaryDirectory = mkdtempSync(path.join(tmpdir(), 'pecot-eval-'))
   try {
@@ -52,6 +53,7 @@ export function runPluginEval(input: PluginEvalInput): number | null {
       ...(input.allowedTools.length > 0 ? ['--allow-tools', ...input.allowedTools] : []),
     ], { cwd: input.cwd, stdio: 'inherit', env: childEnvironment(temporaryDirectory) })
     if (child.error !== undefined) throw new Error(`claude を起動できません: ${child.error.message}`)
+    afterRun?.(child.status)
     return child.status
   }
   finally {
