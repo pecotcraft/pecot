@@ -255,6 +255,25 @@ describe('readFiles', () => {
       expect(projects).toEqual([PECOT_WORKFLOW])
     })
   })
+
+  it.for([
+    { name: 'pecot-workflow のサーバを指定する', server: 'plugin:pecot-w:pecot-workflow', expected: [PECOT_WORKFLOW] },
+    { name: 'サーバを省く', server: undefined, expected: [PECOT_WORKFLOW] },
+    { name: 'ほかのサーバを指定する', server: 'plugin:pecot-w:context7', expected: [] },
+  ])('resource の一覧の呼び出しで $name と、一覧を返す pecot のサーバの project だけを問い合わせる', async (row) => {
+    await explains('build の入力を問い合わせる project の求め方のテストです。`ListMcpResourcesTool` で resource の一覧だけを読んだ場合に、一覧を返した pecot のサーバの project を返すことを確認します。')
+    const input = givenStepSync(`resource の一覧の呼び出しで ${row.name} stream-json がある`, () => base({
+      stream: [
+        init([PECOT_W, { name: 'pecot-v', path: '/root/.cache/pecot/scenario-runs/capture-mxehdaw4/plugin-pecot-visual' }]),
+        call('ListMcpResourcesTool', row.server === undefined ? {} : { server: row.server }),
+        RESULT,
+      ],
+    }))
+    const projects = whenStepSync('問い合わせる project を求める', () => requiredProjects(input))
+    thenStepSync('一覧を返した pecot のサーバの project を返す', () => {
+      expect(projects).toEqual(row.expected)
+    })
+  })
 })
 
 describe('readFiles（eval のケース）', () => {
