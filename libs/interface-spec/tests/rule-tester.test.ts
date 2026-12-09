@@ -69,7 +69,7 @@ describe('runRuleCase', () => {
     await explains('RuleTester の 1 つのケースを動かす `runRuleCase` のテストです。ケースとの比較で例外が発生した場合に、When の step を成功、Then の step を失敗の状態で終了し、同じ例外を再度発生させることを確認します。')
     const thrown = new Error('ケースとの比較が失敗した')
     const body = await givenStep('ケースとの比較で例外を投げる本体がある', () => throwing(thrown))
-    const result = await whenStep('レーンの中で、本体を渡して runRuleCase を呼び出す', () => recorded(body))
+    const result = await whenStep('テストスイートの中で、本体を渡して runRuleCase を呼び出す', () => recorded(body))
     await thenStep('Given と When を成功、Then を失敗で終了し、同じ例外を投げる', () => {
       expect(result.error).toBe(thrown)
       expect(result.steps.map(entry => entry.name)).toEqual([
@@ -84,7 +84,7 @@ describe('runRuleCase', () => {
   it('ケースとの比較が成功すると、3 つの step を成功で終了する', async () => {
     await explains('RuleTester の 1 つのケースを動かす `runRuleCase` のテストです。ケースとの比較で例外が発生しない場合に、Given・When・Then の 3 つの step を成功の状態で終了することを確認します。')
     const body = await givenStep('ケースとの比較で例外を投げない本体がある', () => passing)
-    const result = await whenStep('レーンの中で、本体を渡して runRuleCase を呼び出す', () => recorded(body))
+    const result = await whenStep('テストスイートの中で、本体を渡して runRuleCase を呼び出す', () => recorded(body))
     await thenStep('3 つの step を成功で終了し、例外を投げない', () => {
       expect(result).toEqual({ steps: [
         { name: 'Given: 規則 `sample-rule` の違反のあるコードのケースがある', status: 'passed' },

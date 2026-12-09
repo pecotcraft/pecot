@@ -1,4 +1,4 @@
-"""docs のテストの共通の hook。nx のレーンから -o で渡したラベルと、動かした環境を、Allure の結果に付ける。"""
+"""docs のテストの共通の hook。nx のテストスイートから -o で渡したラベルと、動かした環境を、Allure の結果に付ける。"""
 
 from __future__ import annotations
 
@@ -100,7 +100,7 @@ def pytest_collection_modifyitems(config: pytest.Config, items: list[pytest.Item
         for label, value in {**labels, **_hierarchy_labels(config, item, found), **layer}.items():
             if value:
                 item.add_marker(mark(label, value))
-        # この conftest が動く interface-spec のレーンは、重大度の表で minor の project。
+        # この conftest が動く interface-spec のテストスイートは、重大度の表で minor の project。
         if labels["project"] and not _has_severity(item):
             item.add_marker(mark("severity", "minor"))
 
@@ -158,7 +158,7 @@ def _escape_property(text: str, *, key: bool) -> str:
 
 @pytest.fixture(autouse=True)
 def allure_python_label(request: pytest.FixtureRequest) -> None:
-    # Python の版はレーンで違うので、テストのラベルにする。パラメータにすると木の全行に出る。
+    # Python の版はテストスイートで違うので、テストのラベルにする。パラメータにすると木の全行に出る。
     if _alluredir(request.config) is None:
         return
     import allure

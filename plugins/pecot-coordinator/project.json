@@ -42,7 +42,7 @@
       "cache": false,
       "dependsOn": ["test-skills"],
       "metadata": {
-        "description": "CI と manual の stage の nx-affected-tests が起動するターゲット。ほかのプラグインの project と同じく、レーン（test-*）を dependsOn で束ねる。"
+        "description": "CI と manual の stage の nx-affected-tests が起動するターゲット。ほかのプラグインの project と同じく、テストスイート（test-*）を dependsOn で束ねる。"
       }
     },
     "test-features-system": {

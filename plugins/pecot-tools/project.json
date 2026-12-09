@@ -9,7 +9,7 @@
       "cache": false,
       "dependsOn": [{ "projects": ["pecot"], "target": "install" }],
       "metadata": {
-        "description": "リポジトリ全体の依存導入は、root の project の install が 1 回の nx 実行につき 1 回だけ行う (#1080, #113)。各レーンはこの install を dependsOn で参照する。nx の task graph は、同じ project:target を 1 タスクにまとめる。そのため、実行するレーンが何本あっても、導入は 1 回になる。本ターゲットは pnpm を打たず、導入の後に scripts の package manager 自己呼び出しガード (#1217) を確かめる。cache: false は明示的な宣言。ガードは node_modules の状態に依らないが、cache を付けると、確認が 0 回になる。"
+        "description": "リポジトリ全体の依存導入は、root の project の install が 1 回の nx 実行につき 1 回だけ行う (#1080, #113)。各テストスイートはこの install を dependsOn で参照する。nx の task graph は、同じ project:target を 1 タスクにまとめる。そのため、実行するテストスイートが何本あっても、導入は 1 回になる。本ターゲットは pnpm を打たず、導入の後に scripts の package manager 自己呼び出しガード (#1217) を確かめる。cache: false は明示的な宣言。ガードは node_modules の状態に依らないが、cache を付けると、確認が 0 回になる。"
       },
       "options": {
         "command": "bash scripts/ci/check-pm-scripts.sh",
@@ -36,7 +36,7 @@
       "cache": false,
       "dependsOn": ["test-cli", "test-release"],
       "metadata": {
-        "description": "CI と manual の stage の nx-affected-tests が起動する起点の target。レーン（test-*）はそれぞれの inputs でキャッシュされ、入力の変わったレーンだけが実行される。"
+        "description": "CI と manual の stage の nx-affected-tests が起動する起点の target。テストスイート（test-*）はそれぞれの inputs でキャッシュされ、入力の変わったテストスイートだけが実行される。"
       }
     },
     "test-features-system": {
@@ -77,7 +77,7 @@
       "dependsOn": ["install", "build-cli"],
       "outputs": ["{projectRoot}/cli/test-results/junit.xml", "{projectRoot}/test-results/test-cli/allure-results"],
       "metadata": {
-        "description": "install と cli/dist の build は、dependsOn 経由で実行ごとに 1 回だけ実行する (#1080)。run-tests.sh には PECOT_TOOLS_SKIP_INSTALL=1 を渡し、同じ処理の二重実行を止める。.claude-plugin/plugin.json・.mcp.json などの登録ファイルは、pecotToolsPluginTestGlobals が全レーンに引く。"
+        "description": "install と cli/dist の build は、dependsOn 経由で実行ごとに 1 回だけ実行する (#1080)。run-tests.sh には PECOT_TOOLS_SKIP_INSTALL=1 を渡し、同じ処理の二重実行を止める。.claude-plugin/plugin.json・.mcp.json などの登録ファイルは、pecotToolsPluginTestGlobals が全テストスイートに引く。"
       },
       "options": {
         "command": "rm -rf test-results/test-cli/allure-results && PECOT_TOOLS_SKIP_INSTALL=1 bash scripts/ci/run-tests.sh --scope=cli && bash ../../.githooks/scripts/test_report/step-gate.sh test-results/test-cli/allure-results",
@@ -106,7 +106,7 @@
       "//command-reason": "PECOT_RELEASE_TEST_NPM_CACHE は絶対パスで渡すため、cwd からの $PWD で組む (#1225)。",
       "outputs": ["{projectRoot}/test-results/test-release/allure-results"],
       "metadata": {
-        "description": "MCP 単体配布の publish スクリプトの確認。cache: true (#1225)。publish のテストは npm の依存解決で外部レジストリの状態を読み、その状態は入力ハッシュに表せない。それでもキャッシュするのは、cli/src の 1 行修正のたびに本レーンを実行しないため。レジストリ側の変化は、リリース時の dry-run と監査で拾う。依存解決の npm キャッシュは PECOT_RELEASE_TEST_NPM_CACHE で永続化する。掃除は .pecot/tmp/release-npm-cache/pecot-tools を消す。本レーンの publish は --skip-build で共有の cli/dist を複製するだけなので、test-cli と並行して動いても dist を奪い合わない (#1235)。"
+        "description": "MCP 単体配布の publish スクリプトの確認。cache: true (#1225)。publish のテストは npm の依存解決で外部レジストリの状態を読み、その状態は入力ハッシュに表せない。それでもキャッシュするのは、cli/src の 1 行修正のたびに本テストスイートを実行しないため。レジストリ側の変化は、リリース時の dry-run と監査で拾う。依存解決の npm キャッシュは PECOT_RELEASE_TEST_NPM_CACHE で永続化する。掃除は .pecot/tmp/release-npm-cache/pecot-tools を消す。本テストスイートの publish は --skip-build で共有の cli/dist を複製するだけなので、test-cli と並行して動いても dist を奪い合わない (#1235)。"
       },
       "options": {
         "command": "rm -rf test-results/test-release/allure-results && PECOT_TOOLS_SKIP_INSTALL=1 PECOT_RELEASE_TEST_NPM_CACHE=\"$PWD/../../.pecot/tmp/release-npm-cache/pecot-tools\" bash scripts/ci/run-tests.sh --scope=release",

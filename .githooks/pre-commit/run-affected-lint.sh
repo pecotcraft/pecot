@@ -5,13 +5,13 @@
 #
 # lint 範囲の決定を nx project graph に一本化する。
 # 従来の path 正規表現ベースの `<plugin>-run-lint`（`files: ^plugins/<plugin>/`）は廃止した。
-# 本フック 1 本で `nx affected -t <lint レーン名の列挙>` を実行する。
+# 本フック 1 本で `nx affected -t <lint target 名の列挙>` を実行する。
 # これにより project.json の lint / lint-* target 経由で dispatch する。
 #
-# 起点の `lint`（nx:noop）ではなく、レーンを名前で要求する。
-# その理由とレーン名の集め方は lib/nx-lanes.sh を参照（#1232）。
+# 起点の `lint`（nx:noop）ではなく、target を名前で要求する。
+# その理由とテストスイート名の集め方は lib/nx-lanes.sh を参照（#1232）。
 # pecot-tools の `lint` は実体の target です。
-# pecot-visual / pecot-workflow の `lint` は lint-* を束ねる起点で、nx.json の nx:noop の inputs: [] により全レーンを連れてこない。
+# pecot-visual / pecot-workflow の `lint` は lint-* を束ねる起点。nx.json の nx:noop の inputs: [] により全 target を連れてこない。
 #
 # テストのチェック（run-affected-tests.sh、pre-push）と違い、push range の解決は不要。
 # pre-commit framework が pass_filenames で渡す staged の変更ファイル一覧を、
@@ -25,8 +25,8 @@
 #   - nx / node が解決不能 → 復旧手順入り ERROR + exit 1。
 #     緊急回避は `git commit --no-verify` が標準の逃げ道で、専用 skip env は設けない。
 #   - 変更ファイルなし（引数 0 個）→ exit 0。lint 対象なしで、graph も計算しない。
-#   - nx graph からレーン名を集められない → ERROR + exit 1。空の -t で nx を起動しない（lib/nx-lanes.sh）。
-#   - affected に lint レーンが届かなければ nx が no-op exit 0。
+#   - nx graph からテストスイート名を集められない → ERROR + exit 1。空の -t で nx を起動しない（lib/nx-lanes.sh）。
+#   - affected に lint target が届かなければ nx が no-op exit 0。
 
 set -euo pipefail
 
@@ -67,10 +67,10 @@ fi
 # nx の --files はカンマ区切り 1 引数。
 files_csv=$(IFS=','; printf '%s' "$*")
 
-# lint レーン名が取れなければ fail-closed（nx_lane_targets が ERROR を stderr へ出す）。
+# lint target 名が取れなければ fail-closed（nx_lane_targets が ERROR を stderr へ出す）。
 lint_lanes=$(nx_lane_targets "$nx_bin" "$repo_root" lint) || exit 1
 
-# affected に lint レーンが届かなければ nx は no-op exit 0。
+# affected に lint target が届かなければ nx は no-op exit 0。
 # lint 失敗時の非 0 はサブシェルの exit code が set -e に捕捉され即終了する。
 (cd "$repo_root" && "$nx_bin" affected -t "$lint_lanes" \
     --files="$files_csv" --parallel=1 --output-style=stream)

@@ -4,7 +4,7 @@ SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 PLUGIN_ROOT="$(cd "${SCRIPT_DIR}/../.." && pwd)"
 cd "${PLUGIN_ROOT}"
 
-# --scope で実行範囲を絞る（nx のレーン pecot-workflow:test-<scope> から呼ぶ）。引数なしは全部。
+# --scope で実行範囲を絞る（nx のテストスイート pecot-workflow:test-<scope> から呼ぶ）。引数なしは全部。
 #   cli / hooks / skills / release。release は cli/dist が要る（nx では build-cli が用意する）。hooks は vitest の hooks project を、通常の環境と空の設定の環境で 2 回実行して比べる。
 # env PECOT_WORKFLOW_SKIP_INSTALL=1: install と lib の build を飛ばす。
 #   nx 経由では、pecot-workflow:install と workflow-core:build が 1 回だけ実行する。
@@ -14,7 +14,7 @@ unset PLUGIN_DATA
 GATE_PLUGIN_DATA="$(mktemp -d)"
 export CLAUDE_PLUGIN_DATA="$GATE_PLUGIN_DATA"
 
-# bash のテストは bats/run.sh で動かし、nx のレーンなら結果を test-results/<target>/allure-results に残す。
+# bash のテストは bats/run.sh で動かし、nx のテストスイートなら結果を test-results/<target>/allure-results に残す。
 PECOT_REPORT_RESULTS="${NX_TASK_TARGET_TARGET:+$PLUGIN_ROOT/test-results/$NX_TASK_TARGET_TARGET/allure-results}"
 
 SCOPE="all"

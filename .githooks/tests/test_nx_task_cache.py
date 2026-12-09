@@ -1,4 +1,4 @@
-"""通過済みレーンを nx の task cache で省く設定の回帰テスト（#1225）。
+"""通過済みテストスイートを nx の task cache で省く設定の回帰テスト（#1225）。
 
 test_nx_affected_mapping.py と同じく、リポ実体の nx（node_modules/.bin/nx）を NX_DAEMON=false で起動する。
 スタブでは、キャッシュの不変条件を捕捉できないため。
@@ -49,9 +49,9 @@ _NX_JSON = _REPO_ROOT / "nx.json"
 # local-cache-kept-existing になる（nx 22 以降の task-orchestrator）。
 _REUSED = {"local-cache", "local-cache-kept-existing"}
 
-# env の入力が変わったときの再実行を見るための変数と、再実行されるべきレーン。nx.json に宣言済みで、
-# 値を変えても nx 自身や他ツールの動作を変えないものを選ぶ。env は全レーン共通、
-# プラグイン別の env はそのプラグインの Globals を使うレーンだけを再実行する。
+# env の入力が変わったときの再実行を見るための変数と、再実行されるべきテストスイート。nx.json に宣言済みで、
+# 値を変えても nx 自身や他ツールの動作を変えないものを選ぶ。env は全テストスイート共通、
+# プラグイン別の env はそのプラグインの Globals を使うテストスイートだけを再実行する。
 _COMMON_ENV_PROBE = "HOME"
 _PLUGIN_ENV_PROBES: dict[str, tuple[str, ...]] = {
     "PECOT_HOOKS_CONFIG_PATH": ("lane-pecot",),
@@ -232,7 +232,7 @@ class _Workspace:
 
 # lane 名 → test-<lane> target の inputs。実リポと同じく 1 project（fx）の target として並べ、
 # `test`（nx:noop）が dependsOn で束ねる。None は targetDefaults（test-*）の inputs を使う
-# レーンで、projectRoot 全体が入力になるため別 project（lane-defaults）に置く。
+# テストスイートで、projectRoot 全体が入力になるため別 project（lane-defaults）に置く。
 # 実リポの 3 つの Globals を通る流れ（namedInput の入れ子）と、targetDefaults 経由の流れがある。
 # 両方で runtime / env が有効になることを見る。
 _LANES: dict[str, list[str] | None] = {
@@ -266,7 +266,7 @@ def _lanes_project(name: str, lanes: dict[str, dict]) -> str:
 
 
 def _lane_src(repo: Path, name: str) -> Path:
-    """lane の入力ファイル。fx のレーンは fx/<lane>/ にあり、lane-defaults は自分の project 直下にある。"""
+    """lane の入力ファイル。fx のテストスイートは fx/<lane>/ にあり、lane-defaults は自分の project 直下にある。"""
     return repo / (name if _LANES[name] is None else f"fx/{name}") / "src.txt"
 
 
@@ -382,16 +382,20 @@ def _wrapper_bin(tmp_path: Path, tool: str, version_output: str | None = None) -
     return bin_dir
 
 
-@allure.title("空のコミットを push し直すと、すべてのレーンがキャッシュを再利用する")
+@allure.title("空のコミットを push し直すと、すべてのテストスイートがキャッシュを再利用する")
 def test_empty_commit_repush_reuses_every_lane(ws: _Workspace) -> None:
-    """実際の nx を使った、pre-push のテストの task cache のテストです。1 回目のレーンがすべて `success` になり、空のコミットを挟んだ 2 回目は、すべてのレーンが再利用されることを確認します。"""
-    with given_step("すべてのレーンの入力を変更した feature ブランチの nx のリポジトリがある"):
+    """実際の nx を使った、pre-push のテストの task cache のテストです。1 回目のテストスイートがすべて `success` になり、空のコミットを挟んだ 2 回目は、すべてのテストスイートが再利用されることを確認します。"""
+    with given_step(
+        "すべてのテストスイートの入力を変更した feature ブランチの nx のリポジトリがある"
+    ):
         workspace = ws
     with when_step("push 前のチェックを動かし、空のコミットを足して、もう一度動かす"):
         first, first_statuses = workspace.run_gate()
         workspace.commit_empty()
         second, second_statuses = workspace.run_gate()
-    with then_step("1 回目はすべてのレーンが success で、2 回目はすべてのレーンが再利用される"):
+    with then_step(
+        "1 回目はすべてのテストスイートが success で、2 回目はすべてのテストスイートが再利用される"
+    ):
         assert first.returncode == 0, first.stderr
         assert _lane_status(first_statuses) == dict.fromkeys(_LANES, "success")
         assert second.returncode == 0, second.stderr
@@ -399,10 +403,12 @@ def test_empty_commit_repush_reuses_every_lane(ws: _Workspace) -> None:
         assert all(status in _REUSED for status in reused.values()), reused
 
 
-@allure.title("あるレーンの入力を変更すると、そのレーンだけが再実行される")
+@allure.title("あるテストスイートの入力を変更すると、そのテストスイートだけが再実行される")
 def test_changed_input_reruns_only_its_lane(ws: _Workspace) -> None:
-    """`lane-tools` のソースを変更してコミットした場合のテストです。`lane-tools` だけが `success` で再実行され、ほかのレーンはキャッシュを再利用することを確認します。"""
-    with given_step("すべてのレーンの入力を変更した feature ブランチの nx のリポジトリがある"):
+    """`lane-tools` のソースを変更してコミットした場合のテストです。`lane-tools` だけが `success` で再実行され、ほかのテストスイートはキャッシュを再利用することを確認します。"""
+    with given_step(
+        "すべてのテストスイートの入力を変更した feature ブランチの nx のリポジトリがある"
+    ):
         workspace = ws
     with when_step(
         "push 前のチェックを動かし、lane-tools の入力を変更してコミットして、もう一度動かす"
@@ -412,7 +418,7 @@ def test_changed_input_reruns_only_its_lane(ws: _Workspace) -> None:
         workspace.git(workspace.repo, "add", "-A")
         workspace.git(workspace.repo, "commit", "-q", "-m", "fix: lane-tools")
         result, statuses = workspace.run_gate()
-    with then_step("lane-tools だけが再実行され、ほかのレーンはキャッシュを再利用する"):
+    with then_step("lane-tools だけが再実行され、ほかのテストスイートはキャッシュを再利用する"):
         assert first.returncode == 0
         assert result.returncode == 0, result.stderr
         lanes = _lane_status(statuses)
@@ -420,7 +426,7 @@ def test_changed_input_reruns_only_its_lane(ws: _Workspace) -> None:
         assert all(status in _REUSED for status in lanes.values()), lanes
 
 
-@allure.title("失敗したレーンは、入力が同じでも再利用せずに再実行する")
+@allure.title("失敗したテストスイートは、入力が同じでも再利用せずに再実行する")
 def test_failed_lane_is_rerun_not_reused(ws: _Workspace) -> None:
     """`lane-flaky` を失敗させて、空のコミットで push し直す場合のテストです。2 回目も失敗が再利用されずに終了コードが 0 以外になり、原因を取り除いた 3 回目は成功することを確認します。"""
     with given_step("lane-flaky が失敗するようにした nx のリポジトリがある"):
@@ -496,9 +502,9 @@ def test_failed_lint_is_rerun_until_fixed(ws: _Workspace) -> None:
         assert ws.lint_runs == 3
 
 
-@allure.title("共通の環境変数を変更すると、すべてのレーンが再実行される")
+@allure.title("共通の環境変数を変更すると、すべてのテストスイートが再実行される")
 def test_common_env_change_reruns_every_lane(ws: _Workspace, tmp_path: Path) -> None:
-    """`nx.json` の `env` に宣言した、共通の環境変数 `HOME` を変更する場合のテストです。同じ値ならすべてのレーンが再利用され、値を変えるとすべてのレーンが再実行されることを確認します。"""
+    """`nx.json` の `env` に宣言した、共通の環境変数 `HOME` を変更する場合のテストです。同じ値ならすべてのテストスイートが再利用され、値を変えるとすべてのテストスイートが再実行されることを確認します。"""
     with given_step(
         "共通の環境変数 HOME を nx.json の env に宣言した nx のリポジトリと、2 つの置き場がある"
     ):
@@ -515,7 +521,7 @@ def test_common_env_change_reruns_every_lane(ws: _Workspace, tmp_path: Path) -> 
         ws.commit_empty()
         changed, changed_statuses = ws.run_gate({_COMMON_ENV_PROBE: str(home_b)})
     with then_step(
-        "同じ値のときはすべてのレーンが再利用され、別の値のときはすべてのレーンが再実行される"
+        "同じ値のときはすべてのテストスイートが再利用され、別の値のときはすべてのテストスイートが再実行される"
     ):
         assert _COMMON_ENV_PROBE in declared, (
             f"{_COMMON_ENV_PROBE} が nx.json の env に宣言されていない"
@@ -528,20 +534,22 @@ def test_common_env_change_reruns_every_lane(ws: _Workspace, tmp_path: Path) -> 
 
 
 @allure.title(
-    "プラグイン別の環境変数 {variable} を変更すると、そのプラグインのレーンだけが再実行される"
+    "プラグイン別の環境変数 {variable} を変更すると、そのプラグインのテストスイートだけが再実行される"
 )
 @pytest.mark.parametrize(("variable", "rerun_lanes"), sorted(_PLUGIN_ENV_PROBES.items()))
 def test_plugin_env_change_reruns_only_that_plugins_lanes(
     ws: _Workspace, variable: str, rerun_lanes: tuple[str, ...]
 ) -> None:
-    """プラグインごとに宣言した環境変数を変更する場合のテストです。その環境変数を使うレーンだけが再実行され、無関係なレーンはキャッシュを再利用することを確認します。"""
+    """プラグインごとに宣言した環境変数を変更する場合のテストです。その環境変数を使うテストスイートだけが再実行され、無関係なテストスイートはキャッシュを再利用することを確認します。"""
     with given_step(f"プラグイン別の環境変数 {variable} を宣言した nx のリポジトリがある"):
         workspace = ws
     with when_step(f"{variable} を a にして動かし、空のコミットを足して、b にして動かす"):
         first = workspace.run_gate({variable: "a"})[0]
         workspace.commit_empty()
         result, statuses = workspace.run_gate({variable: "b"})
-    with then_step("そのプラグインのレーンだけが再実行され、ほかのレーンは再利用される"):
+    with then_step(
+        "そのプラグインのテストスイートだけが再実行され、ほかのテストスイートは再利用される"
+    ):
         assert first.returncode == 0
         assert result.returncode == 0, result.stderr
         for name, status in _lane_status(statuses).items():
@@ -555,20 +563,20 @@ def test_plugin_env_change_reruns_only_that_plugins_lanes(
                 )
 
 
-@allure.title("{tool} の版が変わると、その版を入力に持つレーンだけが再実行される")
+@allure.title("{tool} の版が変わると、その版を入力に持つテストスイートだけが再実行される")
 @pytest.mark.parametrize(
     ("tool", "rerun_lanes"),
     [
-        # 全レーン共通の runtime。
+        # 全テストスイート共通の runtime。
         ("node", tuple(_LANES)),
-        # レーン固有の runtime は、その Globals を使うレーンだけを再実行する。
+        # テストスイート固有の runtime は、その Globals を使うテストスイートだけを再実行する。
         ("aws", ("lane-tools",)),
     ],
 )
 def test_runtime_change_reruns_only_lanes_that_use_the_tool(
     ws: _Workspace, tmp_path: Path, tool: str, rerun_lanes: tuple[str, ...]
 ) -> None:
-    """`--version` の出力を差し替えたラッパーを、`PATH` の先頭に置いて実行する場合のテストです。`node` では全レーン、`aws` では `lane-tools` だけが再実行され、ほかのレーンは再利用されることを確認します。"""
+    """`--version` の出力を差し替えたラッパーを、`PATH` の先頭に置いて実行する場合のテストです。`node` では全テストスイート、`aws` では `lane-tools` だけが再実行され、ほかのテストスイートは再利用されることを確認します。"""
     with given_step(f"{tool} の版を別の値で答えるラッパーと、nx のリポジトリがある"):
         bin_dir = _wrapper_bin(tmp_path, tool)
         path = f"{bin_dir}{os.pathsep}{os.environ.get('PATH', '')}"
@@ -578,7 +586,9 @@ def test_runtime_change_reruns_only_lanes_that_use_the_tool(
         first = ws.run_gate()[0]
         ws.commit_empty()
         result, statuses = ws.run_gate({"PATH": path})
-    with then_step(f"{tool} を入力に持つレーンだけが再実行され、ほかのレーンは再利用される"):
+    with then_step(
+        f"{tool} を入力に持つテストスイートだけが再実行され、ほかのテストスイートは再利用される"
+    ):
         assert first.returncode == 0
         assert result.returncode == 0, result.stderr
         lanes = _lane_status(statuses)
@@ -619,10 +629,12 @@ def test_aws_runtime_ignores_the_kernel_version_in_its_output(
         assert second_status in _REUSED
 
 
-@allure.title("nx のキャッシュをリセットすると、すべてのレーンを実行し直す")
+@allure.title("nx のキャッシュをリセットすると、すべてのテストスイートを実行し直す")
 def test_nx_reset_falls_back_to_execution(ws: _Workspace) -> None:
-    """`nx reset` でキャッシュを消した場合のテストです。再利用できる結果が残っていなくても、すべてのレーンが実行されて `success` になることを確認します。"""
-    with given_step("すべてのレーンの入力を変更した feature ブランチの nx のリポジトリがある"):
+    """`nx reset` でキャッシュを消した場合のテストです。再利用できる結果が残っていなくても、すべてのテストスイートが実行されて `success` になることを確認します。"""
+    with given_step(
+        "すべてのテストスイートの入力を変更した feature ブランチの nx のリポジトリがある"
+    ):
         workspace = ws
     with when_step(
         "push 前のチェックを動かし、空のコミットを足して、nx のキャッシュをリセットしてもう一度動かす"
@@ -631,7 +643,7 @@ def test_nx_reset_falls_back_to_execution(ws: _Workspace) -> None:
         workspace.commit_empty()
         workspace.reset_nx()
         result, statuses = workspace.run_gate()
-    with then_step("すべてのレーンが実行されて success になる"):
+    with then_step("すべてのテストスイートが実行されて success になる"):
         assert first.returncode == 0
         assert result.returncode == 0, result.stderr
         assert _lane_status(statuses) == dict.fromkeys(_LANES, "success")
@@ -667,9 +679,9 @@ _EXCLUDED_LANE_TARGETS = excluded_lane_targets()
 
 
 def _is_test_or_lint(target: str) -> bool:
-    """push / commit のチェックが実行する target（起点の test / lint と、レーンの test-* / lint-*）。
+    """push / commit のチェックが実行する target（起点の test / lint と、target の test-* / lint-*）。
 
-    nx-lanes.sh がレーンから除く target（test-features-system など）は、チェックが実行しないので含めない。
+    nx-lanes.sh がテストスイートから除く target（test-features-system など）は、チェックが実行しないので含めない。
     """
     if target in _EXCLUDED_LANE_TARGETS:
         return False
@@ -677,9 +689,9 @@ def _is_test_or_lint(target: str) -> bool:
 
 
 def _declared_targets() -> list[tuple[str, str, dict]]:
-    """project.json に書かれた test / lint のレーン (project, target, 設定)。
+    """project.json に書かれた test / lint の target (project, target, 設定)。
 
-    レーンを束ねる起点（nx:noop）は何も実行しないので含めない。
+    テストスイートを束ねる起点（nx:noop）は何も実行しないので含めない。
     """
     out: list[tuple[str, str, dict]] = []
     for path in _project_jsons():
@@ -690,7 +702,7 @@ def _declared_targets() -> list[tuple[str, str, dict]]:
     return out
 
 
-# プラグインのディレクトリ名 → そのプラグインのレーンが使う env の namedInput。
+# プラグインのディレクトリ名 → そのプラグインのテストスイートが使う env の namedInput。
 _PLUGIN_ENV_INPUT = {
     "pecot-workflow": "pecotPluginEnv",
     "pecot-visual": "pecotvPluginEnv",
@@ -769,12 +781,12 @@ def test_graph_has_no_test_or_lint_target_outside_project_json(
         assert resolved == declared
 
 
-@allure.title("起点の test と lint は、同じ project のレーンだけを束ねる")
+@allure.title("起点の test と lint は、同じ project の target だけを束ねる")
 def test_entry_targets_only_bundle_lanes(resolved_targets: dict[str, dict]) -> None:
-    """`nx:noop` の起点の target のテストです。`dependsOn` が、同じ project の `test-*` または `lint-*` のレーンと過不足なく一致することを確認します。"""
+    """`nx:noop` の起点の target のテストです。`dependsOn` が、同じ project の `test-*` または `lint-*` の target と過不足なく一致することを確認します。"""
     with given_step("nx が解決した target の一覧がある"):
         targets = resolved_targets
-    with when_step("起点の target ごとに、同じ project のレーンを集める"):
+    with when_step("起点の target ごとに、同じ project のテストスイートを集める"):
         bundled = {}
         for key, config in targets.items():
             project, target = key.split(":", 1)
@@ -786,7 +798,9 @@ def test_entry_targets_only_bundle_lanes(resolved_targets: dict[str, dict]) -> N
                 if k == project and t.startswith(f"{target}-") and _is_test_or_lint(t)
             }
             bundled[key] = (set(config.get("dependsOn", [])), lanes)
-    with then_step("起点の target の dependsOn が、同じ project のレーンと過不足なく一致する"):
+    with then_step(
+        "起点の target の dependsOn が、同じ project のテストスイートと過不足なく一致する"
+    ):
         for key, (depends_on, lanes) in bundled.items():
             assert depends_on == lanes, key
 
@@ -809,7 +823,7 @@ def test_cacheable_target_declares_runtime_and_env(
         assert config.get("cache") is True, f"{project_target} が cache: true でない"
         assert declared_env, "nx.json の env が空"
         assert "node --version" in inputs.get("runtime", []), inputs
-        # 共通の env は全レーンに、プラグイン別の env はそのプラグインのレーンだけに入る。
+        # 共通の env は全テストスイートに、プラグイン別の env はそのプラグインのテストスイートだけに入る。
         expected = set(declared_env)
         unexpected: set[str] = set()
         for plugin, env_input in _PLUGIN_ENV_INPUT.items():
@@ -825,7 +839,7 @@ def test_cacheable_target_declares_runtime_and_env(
         assert not leaked, f"{project_target} の env 入力に他プラグインの変数がある: {leaked}"
 
 
-@allure.title("{project_target} は、そのレーン固有の runtime を入力に宣言する")
+@allure.title("{project_target} は、そのテストスイート固有の runtime を入力に宣言する")
 @pytest.mark.parametrize(
     ("project_target", "commands"),
     [("pecot-tools:test-cli", ["aws --version | cut -d' ' -f1"])],
@@ -838,17 +852,17 @@ def test_lane_specific_runtime_is_declared(
         target_name = project_target
     with when_step("target の runtime の入力を読む"):
         runtime = _target_inputs(nx_bin, target_name).get("runtime", [])
-    with then_step("レーンに固有の runtime が宣言されている"):
+    with then_step("テストスイートに固有の runtime が宣言されている"):
         assert set(commands) <= set(runtime), runtime
 
 
 @allure.title("pecot-workflow:{lane} は、uv の版を runtime の入力に宣言しない")
 @pytest.mark.parametrize("lane", ["test-hooks", "test-skills"])
 def test_pecot_workflow_lanes_do_not_declare_the_uv_runtime(nx_bin: Path, lane: str) -> None:
-    """vitest だけで動く、`pecot-workflow` のレーンの runtime のテストです。入力の runtime に、`uv --version` が含まれないことを確認します。"""
-    with given_step(f"pecot-workflow の {lane} のレーンがある"):
+    """vitest だけで動く、`pecot-workflow` のテストスイートの runtime のテストです。入力の runtime に、`uv --version` が含まれないことを確認します。"""
+    with given_step(f"pecot-workflow の {lane} のテストスイートがある"):
         project_target = f"pecot-workflow:{lane}"
-    with when_step("レーンの runtime の入力を読む"):
+    with when_step("テストスイートの runtime の入力を読む"):
         runtime = _target_inputs(nx_bin, project_target).get("runtime", [])
     with then_step("uv の版が runtime に入っていない"):
         assert "uv --version" not in runtime, runtime
@@ -880,10 +894,10 @@ _SLIDEV = "plugins/pecot-visual/assets/slidev/"
 def test_lane_that_runs_template_eslint_plugins_builds_them_first(
     resolved_targets: dict[str, dict], project_target: str
 ) -> None:
-    """`assets/slidev` の eslint plugin を起動するレーンのテストです。`dependsOn` に `build-slidev` が含まれることを確認します。"""
-    with given_step(f"nx が解決した {project_target} のレーンがある"):
+    """`assets/slidev` の eslint plugin を起動する target のテストです。`dependsOn` に `build-slidev` が含まれることを確認します。"""
+    with given_step(f"nx が解決した {project_target} のテストスイートがある"):
         lane = resolved_targets[project_target]
-    with when_step("レーンの dependsOn を読む"):
+    with when_step("テストスイートの dependsOn を読む"):
         depends_on = lane["dependsOn"]
     with then_step("dependsOn に slidev の build が含まれる"):
         assert _SLIDEV_BUILD in depends_on
@@ -894,9 +908,9 @@ def test_lane_that_runs_template_eslint_plugins_builds_them_first(
 )
 def test_cli_test_inputs_take_the_deck_lint_files_but_not_the_layouts(nx_bin: Path) -> None:
     """`assets/slidev` のうち、`pecot-visual:test-cli` の inputs に含まれるファイルのテストです。`deck-lint` の設定と eslint plugin のソースと `THEME.md` は含まれ、`templates/` のレイアウトや plugin のテストは含まれないことを確認します。"""
-    with given_step("pecot-visual:test-cli のレーンがある"):
+    with given_step("pecot-visual:test-cli のテストスイートがある"):
         project_target = "pecot-visual:test-cli"
-    with when_step("レーンの inputs から slidev のファイルを集める"):
+    with when_step("テストスイートの inputs から slidev のファイルを集める"):
         files = [
             f for f in _target_inputs(nx_bin, project_target)["files"] if f.startswith(_SLIDEV)
         ]
@@ -932,9 +946,9 @@ def test_cli_test_inputs_take_the_deck_lint_files_but_not_the_layouts(nx_bin: Pa
 )
 def test_hooks_test_inputs_do_not_take_slidev_assets(nx_bin: Path) -> None:
     """`pecot-visual:test-hooks` の inputs のテストです。slidev の資産と `cli/tests/fixtures/` のファイルは `package.json` を除いて含まれず、`node-runtime.ts` が含まれることを確認します。"""
-    with given_step("pecot-visual:test-hooks のレーンがある"):
+    with given_step("pecot-visual:test-hooks のテストスイートがある"):
         project_target = "pecot-visual:test-hooks"
-    with when_step("レーンの inputs のファイルを集める"):
+    with when_step("テストスイートの inputs のファイルを集める"):
         files = _target_inputs(nx_bin, project_target)["files"]
         attach_json(
             "pecot-visual:test-hooks の inputs の、判定に使う files",
@@ -960,7 +974,7 @@ _RUNTIME_OUTPUT_PATTERNS = {
 @allure.title("runtime の各コマンドは、終了コード 0 で終わり、版を含む出力を返す")
 def test_runtime_commands_exit_zero_and_print_a_version(nx_bin: Path) -> None:
     """すべての test と lint の target が、入力に宣言した runtime のコマンドのテストです。ワークスペースのルートで実行して終了コード 0 で終わり、出力が版やハッシュなど、期待する形であることを確認します。"""
-    with given_step("test と lint のレーンが、runtime の入力を宣言している"):
+    with given_step("test と lint の target が、runtime の入力を宣言している"):
         lanes = list(_TEST_LINT)
     with when_step("すべての runtime のコマンドを、ワークスペースのルートで実行する"):
         commands: set[str] = set()

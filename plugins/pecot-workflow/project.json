@@ -11,7 +11,7 @@
       "cache": false,
       "dependsOn": [{ "projects": ["pecot"], "target": "install" }],
       "metadata": {
-        "description": "リポジトリ全体の依存導入は、root の project の install が 1 回の nx 実行につき 1 回だけ行う (#1080, #113)。各レーンはこの install を dependsOn で参照する。nx の task graph は、同じ project:target を 1 タスクにまとめる。そのため、実行するレーンが何本あっても、導入は 1 回になる。本ターゲットは pnpm を打たず、導入の後に scripts の package manager 自己呼び出しガード (#1217) を確かめる。cache: false は明示的な宣言。ガードは node_modules の状態に依らないが、cache を付けると、確認が 0 回になる。"
+        "description": "リポジトリ全体の依存導入は、root の project の install が 1 回の nx 実行につき 1 回だけ行う (#1080, #113)。各テストスイートはこの install を dependsOn で参照する。nx の task graph は、同じ project:target を 1 タスクにまとめる。そのため、実行するテストスイートが何本あっても、導入は 1 回になる。本ターゲットは pnpm を打たず、導入の後に scripts の package manager 自己呼び出しガード (#1217) を確かめる。cache: false は明示的な宣言。ガードは node_modules の状態に依らないが、cache を付けると、確認が 0 回になる。"
       },
       "options": {
         "command": "bash scripts/ci/check-pm-scripts.sh",
@@ -42,7 +42,7 @@
       "executor": "nx:noop",
       "dependsOn": ["test-cli", "test-hooks", "test-skills", "test-release", "test-features"],
       "metadata": {
-        "description": "CI と manual の stage の nx-affected-tests が起動する起点。レーン（test-*）はそれぞれの inputs でキャッシュされ、入力の変わったレーンだけが実行される。"
+        "description": "CI と manual の stage の nx-affected-tests が起動する起点。テストスイート（test-*）はそれぞれの inputs でキャッシュされ、入力の変わったテストスイートだけが実行される。"
       }
     },
     "test-features-system": {
@@ -282,7 +282,7 @@
       "executor": "nx:noop",
       "dependsOn": ["lint-cli"],
       "metadata": {
-        "description": "lint のまとめ役。レーン（lint-cli）を束ねるだけで、実行するものは無い。pre-commit の nx-affected-lint は、まとめ役でなくレーン名を列挙して要求する。"
+        "description": "lint のまとめ役。target（lint-cli）を束ねるだけで、実行するものは無い。pre-commit の nx-affected-lint は、まとめ役でなく target 名を列挙して要求する。"
       }
     },
     "lint-cli": {

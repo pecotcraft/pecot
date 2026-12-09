@@ -1,8 +1,8 @@
 #!/usr/bin/env bash
 # CI の lanes job が、変更が届いたテストスイートの一覧を `lanes=<JSON>`・`count=<n>`・`skipped=<JSON>`・`lint=run|skip` の 4 行で出す。
 # 使い方: list-test-lanes.sh [--pr-main=<sha> --queue-base=<sha>] <base> <head>（オプションは位置引数の前後どちらでも可）
-# 2 つのオプションは組で使う（積モード）。lanes は、PR の変更のレーン（queue-base..head）と main の変更のレーン（pr-main..queue-base）の積。
-# skipped は積モードで省いたレーンの名前（PR の変更のレーン − 積）で、ほかのモードは []。
+# 2 つのオプションは組で使う（積モード）。lanes は、PR の変更のテストスイート（queue-base..head）と main の変更のテストスイート（pr-main..queue-base）の積。
+# skipped は積モードで省いたテストスイートの名前（PR の変更のテストスイート − 積）で、ほかのモードは []。
 # lint=skip は積モードで pr-main と queue-base が同じ commit のときだけ。graph を取れないときは非 0 で止める。
 
 # shellcheck disable=SC2154  # repo_root と nx_bin は require_repo_node_nx が設定する
@@ -85,7 +85,7 @@ if [ "$stack" = true ]; then
         run_nx affected -t "$lane_names" --base="$pr_main" --head="$queue_base" --graph="$graph_main"
     fi
 elif needs_all_lanes "$base"; then
-    echo "モード: 全レーン（nx run-many -t $lane_names）" >&2
+    echo "モード: 全テストスイート（nx run-many -t $lane_names）" >&2
     run_nx run-many -t "$lane_names" --graph="$graph_pr"
 else
     echo "モード: 通常（nx affected -t $lane_names --base=$base --head=$head）" >&2
@@ -132,7 +132,7 @@ main_file=""
 [ "$stack" = true ] && main_file="$graph_main"
 if ! result=$(node -e "$js" "$lane_names" "$graph_pr" "$main_file" 2> "$work/node.err"); then
     {
-        echo "ERROR: nx の task graph からレーンを読めませんでした。"
+        echo "ERROR: nx の task graph からテストスイートを読めませんでした。"
         sed 's/^/       /' "$work/node.err"
     } >&2
     exit 1
@@ -140,8 +140,8 @@ fi
 cat "$work/node.err" >&2
 if [ "$stack" = true ]; then
     show() { v=$(printf '%s\n' "$result" | sed -n "s/^$1=//p"); echo "$2: ${v:-なし}" >&2; }
-    show pr "PR の変更のレーン"
-    show main "main の変更のレーン"
+    show pr "PR の変更のテストスイート"
+    show main "main の変更のテストスイート"
     show product 積
 fi
 printf '%s\n' "$result" | grep -E '^(lanes|count|skipped)='

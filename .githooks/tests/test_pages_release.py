@@ -361,14 +361,14 @@ def test_from_json_reads_back_cli_output() -> None:
         assert read_back == sources
 
 
-@allure.title("from_json は、レーンの一覧が存在しない材料も読み込める")
+@allure.title("from_json は、テストスイートの一覧が存在しない材料も読み込める")
 def test_from_json_accepts_sources_without_lanes() -> None:
     """`tags`、`commits`、`skeleton` だけを持つ辞書を渡す場合のテストです。`from_json` が、同じ値の `ReleaseSources` を返すことを確認します。"""
     with given_step("tags・commits・skeleton だけを持つ JSON の辞書がある"):
         data = {"tags": {"a": "a-v1.0.0"}, "commits": {"a": A}, "skeleton": A}
     with when_step("from_json で読み込む"):
         sources = release_sources.from_json(data)
-    with then_step("レーンが空の同じ値の材料になる"):
+    with then_step("テストスイートが空の同じ値の材料になる"):
         assert sources == release_sources.ReleaseSources(
             tags={"a": "a-v1.0.0"}, commits={"a": A}, skeleton=A
         )
@@ -437,7 +437,7 @@ def test_cli_resolves_from_git_tags(repo: Path, tmp_path: Path) -> None:
             "commits": {"a": first, "b": second},
             "skeleton": second,
         }
-        # 標準出力は tags・commits・skeleton だけで、レーンの一覧を持たない。
+        # 標準出力は tags・commits・skeleton だけで、テストスイートの一覧を持たない。
         assert json.loads(result.stdout) == expected
         assert json.loads(read_output(record)) == expected
 
@@ -553,12 +553,12 @@ def _report(
 
 
 @allure.title(
-    "リリース版のレポートは、各プラグインのレーンを、そのタグの commit の report-lanes.json から選ぶ"
+    "リリース版のレポートは、各プラグインのテストスイートを、そのタグの commit の report-lanes.json から選ぶ"
 )
 def test_report_release_takes_each_plugins_lanes_from_its_tag() -> None:
-    """`report_release` に、複数のプラグインのタグと、commit ごとのレーンの一覧を渡す場合のテストです。`runs` と `missing` が期待どおりで、`jobs` の `results` がレーンを入れた commit の値になることを確認します。"""
-    with given_step("複数のプラグインのタグと、commit ごとのレーンの一覧がある"):
-        # A・C・D は B の祖先で、B が骨組み。C には report-lanes.json が無く、D には入れるレーンが無い。
+    """`report_release` に、複数のプラグインのタグと、commit ごとのテストスイートの一覧を渡す場合のテストです。`runs` と `missing` が期待どおりで、`jobs` の `results` がテストスイートを入れた commit の値になることを確認します。"""
+    with given_step("複数のプラグインのタグと、commit ごとのテストスイートの一覧がある"):
+        # A・C・D は B の祖先で、B が骨組み。C には report-lanes.json が無く、D には入れるテストスイートが無い。
         a_cli = _rlane("a", "test-cli", "a", results="plugins/a/old/allure-results")
         lanes_a = [a_cli, _rlane("b", "test-old", "b"), _rlane("githooks", "test-old")]
         b_cli, b_hooks = _rlane("b", "test-cli", "b"), _rlane("b", "test-hooks", "b")
@@ -579,7 +579,7 @@ def test_report_release_takes_each_plugins_lanes_from_its_tag() -> None:
             {A: lanes_a, B: lanes_b, D: lanes_d},
         )
     with then_step(
-        "レーンはそのタグの commit の report-lanes.json から選び、results はレーンを入れた commit の値になる"
+        "テストスイートはそのタグの commit の report-lanes.json から選び、results はテストスイートを入れた commit の値になる"
     ):
         assert sources.record() == {
             "side": "release",
@@ -590,7 +590,7 @@ def test_report_release_takes_each_plugins_lanes_from_its_tag() -> None:
             ],
             "missing": ["c", "d"],
         }
-        # results は、そのレーンを入れたコミットの report-lanes.json の値。
+        # results は、そのテストスイートを入れたコミットの report-lanes.json の値。
         assert sources.jobs == [
             _job(a_cli, A),
             _job(b_cli, B),
@@ -604,8 +604,8 @@ def test_report_release_takes_each_plugins_lanes_from_its_tag() -> None:
     "どの commit にも report-lanes.json が存在しないと、リリース版のレポートの run は 0 件になる"
 )
 def test_report_release_without_report_lanes_makes_no_runs() -> None:
-    """どの commit からも、レーンの一覧を読めない場合のテストです。`runs` と `jobs` が空で、すべてのプラグインが `missing` に入ることを確認します。"""
-    with given_step("どの commit からもレーンの一覧を読めないタグがある"):
+    """どの commit からも、テストスイートの一覧を読めない場合のテストです。`runs` と `jobs` が空で、すべてのプラグインが `missing` に入ることを確認します。"""
+    with given_step("どの commit からもテストスイートの一覧を読めないタグがある"):
         commits = {"a": A, "b": B}
     with when_step("リリース版のレポートの材料を作る"):
         sources = _report(commits, {(A, B)}, {})
@@ -615,17 +615,19 @@ def test_report_release_without_report_lanes_makes_no_runs() -> None:
 
 
 @allure.title(
-    "骨組みに report-lanes.json が存在しないと、共通のレーンはリリース版のレポートに含めない"
+    "骨組みに report-lanes.json が存在しないと、共通のテストスイートはリリース版のレポートに含めない"
 )
 def test_report_release_leaves_out_shared_lanes_when_skeleton_has_no_report_lanes() -> None:
-    """骨組みの commit にレーンの一覧が存在せず、プラグインの commit にだけ存在する場合のテストです。プラグインのレーンだけが `runs` に入り、`githooks` のレーンは含まれないことを確認します。"""
-    with given_step("骨組みの commit にレーンの一覧が無く、プラグインの commit にだけある"):
-        # 骨組みの B に report-lanes.json が無いので、A のファイルにある githooks のレーンは入れない。
+    """骨組みの commit にテストスイートの一覧が存在せず、プラグインの commit にだけ存在する場合のテストです。プラグインのテストスイートだけが `runs` に入り、`githooks` のテストスイートは含まれないことを確認します。"""
+    with given_step("骨組みの commit にテストスイートの一覧が無く、プラグインの commit にだけある"):
+        # 骨組みの B に report-lanes.json が無いので、A のファイルにある githooks のテストスイートは入れない。
         a_cli = _rlane("a", "test-cli", "a")
         lanes_of = {A: [a_cli, _rlane("githooks", "test-ci")]}
     with when_step("リリース版のレポートの材料を作る"):
         sources = _report({"a": A, "b": B}, {(A, B)}, lanes_of)
-    with then_step("プラグインのレーンだけが runs に入り、githooks のレーンは含まれない"):
+    with then_step(
+        "プラグインのテストスイートだけが runs に入り、githooks のテストスイートは含まれない"
+    ):
         assert sources.record() == {
             "side": "release",
             "runs": [{"commit": A, "lanes": ["a:test-cli"]}],
@@ -634,11 +636,15 @@ def test_report_release_leaves_out_shared_lanes_when_skeleton_has_no_report_lane
         assert sources.jobs == [_job(a_cli, A)]
 
 
-@allure.title("プラグインのレーンが 1 つも残らないと、共通のレーンだけのレポートは作らない")
+@allure.title(
+    "プラグインのテストスイートが 1 つも残らないと、共通のテストスイートだけのレポートは作らない"
+)
 def test_report_release_makes_no_runs_when_only_shared_lanes_remain() -> None:
-    """プラグインのレーンがすべて除外対象で、共通の `githooks` のレーンだけが残る場合のテストです。`runs` と `jobs` が空になり、プラグインが `missing` に入ることを確認します。"""
-    with given_step("プラグインのレーンがすべて除外対象で、共通の githooks のレーンだけが残る"):
-        # どのプラグインも結果を出せなければ、骨組みのレーンだけのレポートは作らない。
+    """プラグインのテストスイートがすべて除外対象で、共通の `githooks` のテストスイートだけが残る場合のテストです。`runs` と `jobs` が空になり、プラグインが `missing` に入ることを確認します。"""
+    with given_step(
+        "プラグインのテストスイートがすべて除外対象で、共通の githooks のテストスイートだけが残る"
+    ):
+        # どのプラグインも結果を出せなければ、骨組みのテストスイートだけのレポートは作らない。
         lanes = [_excluded("a", "test-bootstrap", "a"), _rlane("githooks", "test-ci")]
     with when_step("リリース版のレポートの材料を作る"):
         sources = _report({"a": A}, set(), {A: lanes})
@@ -679,7 +685,7 @@ def test_report_release_fails_naming_tag_of_malformed_report_lanes() -> None:
 
 @allure.title("CLI は、--report release で、git のタグからレポートの材料とジョブの一覧を決める")
 def test_cli_report_release_resolves_from_git_tags(repo: Path) -> None:
-    """一時の git リポジトリで、`release_sources.py --report release` を実行する場合のテストです。単位ごとの最新のタグから `runs` と `matrix` を作り、レーンの一覧を持たない単位は `missing` に入ることを確認します。単位 `b` のタグは `/v` の形です。"""
+    """一時の git リポジトリで、`release_sources.py --report release` を実行する場合のテストです。単位ごとの最新のタグから `runs` と `matrix` を作り、テストスイートの一覧を持たない単位は `missing` に入ることを確認します。単位 `b` のタグは `/v` の形です。"""
     with given_step("/v の形の単位を含むタグを打った git のリポジトリがある"):
         files = _unit_files(
             {"a": {}, "b": {"root": "acts"}},
@@ -696,7 +702,7 @@ def test_cli_report_release_resolves_from_git_tags(repo: Path) -> None:
     with when_step("--report release を付けて release_sources.py を実行する"):
         result = _run_cli(repo, "--report", "release")
     with then_step(
-        "単位ごとの最新のタグから runs と matrix を作り、レーンの一覧を持たない単位は missing に入る"
+        "単位ごとの最新のタグから runs と matrix を作り、テストスイートの一覧を持たない単位は missing に入る"
     ):
         assert result.returncode == 0, result.stderr
         assert json.loads(result.stdout) == {
@@ -716,8 +722,8 @@ def test_cli_report_release_resolves_from_git_tags(repo: Path) -> None:
     "report-lanes.json が存在しないと、CLI の --report release は空のジョブの一覧を出力する"
 )
 def test_cli_report_release_without_report_lanes_has_empty_matrix(repo: Path) -> None:
-    """レーンの一覧が存在しない一時の git リポジトリで、`--report release` を実行する場合のテストです。終了コード 0 で終わり、`runs` と `matrix` が空で、プラグインが `missing` に入ることを確認します。"""
-    with given_step("レーンの一覧が無い git のリポジトリがある"):
+    """テストスイートの一覧が存在しない一時の git リポジトリで、`--report release` を実行する場合のテストです。終了コード 0 で終わり、`runs` と `matrix` が空で、プラグインが `missing` に入ることを確認します。"""
+    with given_step("テストスイートの一覧が無い git のリポジトリがある"):
         _commit(repo, _plain_units("a"), "first")
         _git(repo, "tag", "a-v1.0.0")
     with when_step("--report release を付けて release_sources.py を実行する"):

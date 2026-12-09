@@ -136,7 +136,7 @@ class FakeGitHub:
         results: list[str] | None = None,
         pr_run: int | None = None,
     ) -> None:
-        """lane-sources と、results のレーンの結果を持つマージキューの run を置く。"""
+        """lane-sources と、results のテストスイートの結果を持つマージキューの run を置く。"""
         self.queue_runs.setdefault(sha, []).append(_ci_run(run_id, sha, "merge_group"))
         lanes = merge_group if results is None else results
         self.add_artifacts(run_id, "lane-sources", *(_art(lane) for lane in lanes))
@@ -210,17 +210,19 @@ def _matrix(lanes: list[str], head: str = C0) -> list[dict[str, str]]:
 
 
 @allure.title(
-    "マージキューの結果で変更の届いたレーンを替え、ほかのレーンは前の開発版の run から持ち越す"
+    "マージキューの結果で変更の届いたテストスイートを替え、ほかのテストスイートは前の開発版の run から持ち越す"
 )
 def test_resolve_takes_queue_results_and_carries_the_rest(tmp_path: Path) -> None:
-    """マージキューを通ったコミットの後に開発版の run が動く場合のテストです。キューの run が実行したレーンはその結果を使い、ほかのレーンは前の run の index の値のまま持ち越すことを確認します。"""
+    """マージキューを通ったコミットの後に開発版の run が動く場合のテストです。キューの run が実行したテストスイートはその結果を使い、ほかのテストスイートは前の run の index の値のまま持ち越すことを確認します。"""
     with given_step("マージキューの run と前の開発版の run がある"):
         fake = FakeGitHub()
         fake.add_queue(100, C0, [A])
         fake.add_prev(90, C1, dict.fromkeys(_ALL, (C4, 1)))
     with when_step("材料を決める"):
         out, logs, listed = _resolve(fake, tmp_path, [C0, C1, C2])
-    with then_step("main で実行するレーンは無く、キューの結果と持ち越しの結果が最新の結果になる"):
+    with then_step(
+        "main で実行するテストスイートは無く、キューの結果と持ち越しの結果が最新の結果になる"
+    ):
         assert out == {
             "sources": {
                 "side": "dev",
@@ -242,11 +244,11 @@ def test_resolve_takes_queue_results_and_carries_the_rest(tmp_path: Path) -> Non
 
 
 @allure.title(
-    "マージキューが省いたレーンは、lane-sources が指す PR の run の結果を、キューのコミットの結果として使う"
+    "マージキューが省いたテストスイートは、lane-sources が指す PR の run の結果を、キューのコミットの結果として使う"
 )
 def test_resolve_takes_pull_request_lanes_from_the_pr_run(tmp_path: Path) -> None:
-    """積のモードでマージキューが省いたレーンの場合のテストです。確かめに合う PR の run の artifact を取り出し元にし、レーンのコミットはキューのコミットになることを確認します。"""
-    with given_step("マージキューが省いたレーンを指す lane-sources と、PR の run がある"):
+    """積のモードでマージキューが省いたテストスイートの場合のテストです。確かめに合う PR の run の artifact を取り出し元にし、テストスイートのコミットはキューのコミットになることを確認します。"""
+    with given_step("マージキューが省いたテストスイートを指す lane-sources と、PR の run がある"):
         fake = FakeGitHub()
         fake.add_queue(100, C0, [A], [B], pr_run=200)
         fake.add_pr_run(200, [B])
@@ -286,7 +288,7 @@ def _pr_defects() -> list[tuple[str, dict[str, object], dict[str, object]]]:
 def test_resolve_runs_pull_request_lanes_on_main_when_the_pr_run_is_off(
     tmp_path: Path, run_over: dict[str, object], pull_over: dict[str, object]
 ) -> None:
-    """lane-sources が指す PR の run か PR が、出どころの確かめに合わない場合のテストです。PR の run の結果を拾わず、省かれたレーンを main で実行することを確認します。"""
+    """lane-sources が指す PR の run か PR が、出どころの確かめに合わない場合のテストです。PR の run の結果を拾わず、省かれたテストスイートを main で実行することを確認します。"""
     with given_step("確かめに外れる PR の run がある"):
         fake = FakeGitHub()
         fake.add_queue(100, C0, [A], [B], pr_run=200)
@@ -295,17 +297,17 @@ def test_resolve_runs_pull_request_lanes_on_main_when_the_pr_run_is_off(
         fake.add_prev(90, C1, dict.fromkeys(_ALL, (C4, 1)))
     with when_step("材料を決める"):
         out, _, _ = _resolve(fake, tmp_path, [C0, C1])
-    with then_step("PR の run の結果を使わず、省かれたレーンを main で実行する"):
+    with then_step("PR の run の結果を使わず、省かれたテストスイートを main で実行する"):
         assert out["sources"]["runs"] == [{"commit": C0, "lanes": [B]}]
         assert out["matrix"] == _matrix([B])
         assert [e["lane"] for e in out["sources"]["latest"]] == [G, A]
 
 
 @allure.title(
-    "マージキューを通らないコミットでは、list-test-lanes.sh で出した変更の届いたレーンを main で実行する"
+    "マージキューを通らないコミットでは、list-test-lanes.sh で出した変更の届いたテストスイートを main で実行する"
 )
 def test_resolve_runs_lanes_of_commits_outside_the_queue_on_main(tmp_path: Path) -> None:
-    """リリースの land のように、マージキューの run の無いコミットの場合のテストです。`list-test-lanes.sh` のレーンのうち、レポートのレーンだけを main で実行し、ほかは持ち越すことを確認します。"""
+    """リリースの land のように、マージキューの run の無いコミットの場合のテストです。`list-test-lanes.sh` のテストスイートのうち、レポートのテストスイートだけを main で実行し、ほかは持ち越すことを確認します。"""
     with given_step("マージキューの run が無いコミットと、前の開発版の run がある"):
         fake = FakeGitHub()
         fake.add_prev(90, C1, dict.fromkeys(_ALL, (C4, 1)))
@@ -313,18 +315,18 @@ def test_resolve_runs_lanes_of_commits_outside_the_queue_on_main(tmp_path: Path)
         out, logs, listed = _resolve(
             fake, tmp_path, [C0, C1], changed={C0: [A, "x:test-bash", "y:lint"]}
         )
-    with then_step("レポートのレーンのうち、届いたレーンだけを main で実行する"):
+    with then_step("レポートのテストスイートのうち、届いたテストスイートだけを main で実行する"):
         assert listed == [C0]
         assert out["sources"]["runs"] == [{"commit": C0, "lanes": [A]}]
         assert out["matrix"] == _matrix([A])
         assert out["sources"]["latest"] == [_carried(G, 90), _carried(B, 90)]
         assert logs[0] == (
-            f"{C0[:7]}: マージキューの run が無い。list-test-lanes.sh で届いたレーンを main で実行する: {A}"
+            f"{C0[:7]}: マージキューの run が無い。list-test-lanes.sh で届いたテストスイートを main で実行する: {A}"
         )
 
 
 @allure.title(
-    "マージキューの run に {param_id} とき、list-test-lanes.sh で届いたレーンを main で実行する"
+    "マージキューの run に {param_id} とき、list-test-lanes.sh で届いたテストスイートを main で実行する"
 )
 @pytest.mark.parametrize(
     ("over", "ci_result", "artifacts"),
@@ -340,7 +342,7 @@ def test_resolve_runs_lanes_of_commits_outside_the_queue_on_main(tmp_path: Path)
 def test_resolve_falls_back_to_list_test_lanes_when_the_queue_run_is_off(
     tmp_path: Path, over: dict[str, object], ci_result: str, artifacts: bool
 ) -> None:
-    """マージキューの run が確かめに外れるか、`lane-sources` を持たない場合のテストです。キューの結果を使わず、`list-test-lanes.sh` で出したレーンを main で実行することを確認します。"""
+    """マージキューの run が確かめに外れるか、`lane-sources` を持たない場合のテストです。キューの結果を使わず、`list-test-lanes.sh` で出したテストスイートを main で実行することを確認します。"""
     with given_step("確かめに外れるマージキューの run と、前の開発版の run がある"):
         fake = FakeGitHub()
         fake.add_queue(100, C0, [A, B])
@@ -351,7 +353,7 @@ def test_resolve_falls_back_to_list_test_lanes_when_the_queue_run_is_off(
         fake.add_prev(90, C1, dict.fromkeys(_ALL, (C4, 1)))
     with when_step("材料を決める"):
         out, _, listed = _resolve(fake, tmp_path, [C0, C1], changed={C0: [A]})
-    with then_step("キューの結果を使わず、届いたレーンを main で実行する"):
+    with then_step("キューの結果を使わず、届いたテストスイートを main で実行する"):
         assert listed == [C0]
         assert out["sources"]["runs"] == [{"commit": C0, "lanes": [A]}]
         assert (100, _art(A)) not in fake.downloads
@@ -359,10 +361,10 @@ def test_resolve_falls_back_to_list_test_lanes_when_the_queue_run_is_off(
 
 
 @allure.title(
-    "一番新しい変更の結果が無いレーンは、それより古いコミットの結果を使わず main で実行する"
+    "一番新しい変更の結果が無いテストスイートは、それより古いコミットの結果を使わず main で実行する"
 )
 def test_resolve_does_not_fall_back_to_older_results(tmp_path: Path) -> None:
-    """新しいコミットのキューの run が、変更の届いたレーンの artifact を持たない場合のテストです。古いコミットのキューの run と前の開発版の run に結果があっても、そのレーンを main で実行することを確認します。"""
+    """新しいコミットのキューの run が、変更の届いたテストスイートの artifact を持たない場合のテストです。古いコミットのキューの run と前の開発版の run に結果があっても、そのテストスイートを main で実行することを確認します。"""
     with given_step("結果を持たない新しいキューの run と、結果を持つ古いキューの run がある"):
         fake = FakeGitHub()
         fake.add_queue(101, C0, [A], results=[])
@@ -370,7 +372,7 @@ def test_resolve_does_not_fall_back_to_older_results(tmp_path: Path) -> None:
         fake.add_prev(90, C2, dict.fromkeys(_ALL, (C4, 1)))
     with when_step("材料を決める"):
         out, logs, _ = _resolve(fake, tmp_path, [C0, C1, C2])
-    with then_step("古い結果を使わずに main で実行し、ほかのレーンは新しい順に決まる"):
+    with then_step("古い結果を使わずに main で実行し、ほかのテストスイートは新しい順に決まる"):
         assert out["sources"]["runs"] == [{"commit": C0, "lanes": [A]}]
         assert out["sources"]["latest"] == [
             _carried(G, 90),
@@ -381,7 +383,7 @@ def test_resolve_does_not_fall_back_to_older_results(tmp_path: Path) -> None:
 
 @allure.title("期限の切れた artifact は、無いものとして main で実行する")
 def test_resolve_treats_expired_artifacts_as_missing(tmp_path: Path) -> None:
-    """マージキューの run の結果の artifact が、期限切れになっている場合のテストです。その結果を拾わず、そのレーンを main で実行することを確認します。"""
+    """マージキューの run の結果の artifact が、期限切れになっている場合のテストです。その結果を拾わず、そのテストスイートを main で実行することを確認します。"""
     with given_step("期限切れの artifact を持つキューの run と、前の開発版の run がある"):
         fake = FakeGitHub()
         fake.add_queue(100, C0, [A])
@@ -389,19 +391,19 @@ def test_resolve_treats_expired_artifacts_as_missing(tmp_path: Path) -> None:
         fake.add_prev(90, C1, dict.fromkeys(_ALL, (C4, 1)))
     with when_step("材料を決める"):
         out, _, _ = _resolve(fake, tmp_path, [C0, C1])
-    with then_step("期限切れのレーンを main で実行する"):
+    with then_step("期限切れのテストスイートを main で実行する"):
         assert out["sources"]["runs"] == [{"commit": C0, "lanes": [A]}]
 
 
-@allure.title("前の開発版の run が無いと、決まらなかったレーンを main で実行する")
+@allure.title("前の開発版の run が無いと、決まらなかったテストスイートを main で実行する")
 def test_resolve_runs_undecided_lanes_on_main_without_a_previous_run(tmp_path: Path) -> None:
-    """最初のコミットまで遡っても、前の開発版の run が無い場合のテストです。キューの結果で決まったレーンのほかは、すべて main で実行することを確認します。"""
-    with given_step("前の開発版の run が無い履歴と、一部のレーンのキューの run がある"):
+    """最初のコミットまで遡っても、前の開発版の run が無い場合のテストです。キューの結果で決まったテストスイートのほかは、すべて main で実行することを確認します。"""
+    with given_step("前の開発版の run が無い履歴と、一部のテストスイートのキューの run がある"):
         fake = FakeGitHub()
         fake.add_queue(100, C1, [A])
     with when_step("材料を決める"):
         out, logs, _ = _resolve(fake, tmp_path, [C0, C1])
-    with then_step("キューの結果で決まったレーンのほかを main で実行する"):
+    with then_step("キューの結果で決まったテストスイートのほかを main で実行する"):
         assert out["sources"]["latest"] == [_latest(A, C1, 100, 100, _art(A))]
         assert out["sources"]["runs"] == [{"commit": C0, "lanes": [G, B]}]
         assert out["matrix"] == _matrix([G, B])
@@ -415,7 +417,7 @@ def test_resolve_runs_undecided_lanes_on_main_without_a_previous_run(tmp_path: P
     ("position", "carried"), [(2, True), (3, False)], ids=["上限ちょうど", "上限の外"]
 )
 def test_resolve_stops_at_max_commits(tmp_path: Path, position: int, carried: bool) -> None:
-    """`--max-commits` を 2 にして、前の開発版の run を上限の位置と、その外に置く場合のテストです。上限ちょうどなら持ち越し、外なら遡りを止めて、決まらなかったレーンを main で実行することを確認します。"""
+    """`--max-commits` を 2 にして、前の開発版の run を上限の位置と、その外に置く場合のテストです。上限ちょうどなら持ち越し、外なら遡りを止めて、決まらなかったテストスイートを main で実行することを確認します。"""
     with given_step("前の開発版の run が、遡る上限の内か外の位置にある"):
         commits = [C0, C1, C2, C3]
         fake = FakeGitHub()
@@ -450,14 +452,14 @@ def _dev_defects() -> list[tuple[str, dict[str, object]]]:
 def test_resolve_skips_previous_runs_off_the_checks(
     tmp_path: Path, over: dict[str, object]
 ) -> None:
-    """前の開発版の run の path・event・conclusion・リポジトリ・head が合わない場合のテストです。その run から持ち越さず、全部のレーンを main で実行することを確認します。"""
+    """前の開発版の run の path・event・conclusion・リポジトリ・head が合わない場合のテストです。その run から持ち越さず、全部のテストスイートを main で実行することを確認します。"""
     with given_step("確かめに外れる前の開発版の run がある"):
         fake = FakeGitHub()
         fake.add_prev(90, C1, dict.fromkeys(_ALL, (C4, 1)))
         fake.dev_runs[C1][0].update(over)
     with when_step("材料を決める"):
         out, _, _ = _resolve(fake, tmp_path, [C0, C1])
-    with then_step("持ち越さずに、全部のレーンを main で実行する"):
+    with then_step("持ち越さずに、全部のテストスイートを main で実行する"):
         assert out["sources"]["latest"] == []
         assert out["sources"]["runs"] == [{"commit": C0, "lanes": _ALL}]
 
@@ -496,22 +498,26 @@ def test_resolve_skips_previous_runs_without_a_usable_index(tmp_path: Path, defe
             not_ancestor={C1} if defect == "not-ancestor" else None,
             current_run=90 if defect == "current-run" else None,
         )
-    with then_step("持ち越さずに、全部のレーンを main で実行する"):
+    with then_step("持ち越さずに、全部のテストスイートを main で実行する"):
         assert out["sources"]["latest"] == []
         assert out["sources"]["runs"] == [{"commit": C0, "lanes": _ALL}]
         if defect != "current-run":
             assert any("前の開発版の run として使わない" in line for line in logs)
 
 
-@allure.title("前の結果に無いレーンは main で実行し、レポートのレーンから外れたレーンは捨てる")
+@allure.title(
+    "前の結果に無いテストスイートは main で実行し、レポートのテストスイートから外れたテストスイートは捨てる"
+)
 def test_resolve_runs_added_lanes_and_drops_removed_lanes(tmp_path: Path) -> None:
-    """前の開発版の run の index と、今の `report-lanes.json` のレーンが違う場合のテストです。足したレーンを main で実行し、外れたレーンを材料に入れないことを確認します。"""
-    with given_step("足したレーンと外れたレーンを持つ index の、前の開発版の run がある"):
+    """前の開発版の run の index と、今の `report-lanes.json` のテストスイートが違う場合のテストです。足したテストスイートを main で実行し、外れたテストスイートを材料に入れないことを確認します。"""
+    with given_step(
+        "足したテストスイートと外れたテストスイートを持つ index の、前の開発版の run がある"
+    ):
         fake = FakeGitHub()
         fake.add_prev(90, C1, {A: (C4, 1), G: (C3, 2), "old:test-unit": (C4, 1)})
     with when_step("材料を決める"):
         out, logs, _ = _resolve(fake, tmp_path, [C0, C1])
-    with then_step("足したレーンを main で実行し、外れたレーンは材料に入らない"):
+    with then_step("足したテストスイートを main で実行し、外れたテストスイートは材料に入らない"):
         assert out["sources"]["runs"] == [{"commit": C0, "lanes": [B]}]
         assert out["sources"]["latest"] == [_carried(G, 90, C3, 2), _carried(A, 90)]
         assert logs[-1].endswith(f"前の結果に無いので main で実行する: {B}")
@@ -555,7 +561,7 @@ def _sources(runs: list[str], latest: list[Latest]) -> dev_sources.SourcesFile:
 
 
 @allure.title(
-    "fetch は、取り出し元ごとに 1 回ずつ artifact を取り、レーンの結果と source.json をルートに置く"
+    "fetch は、取り出し元ごとに 1 回ずつ artifact を取り、テストスイートの結果と source.json をルートに置く"
 )
 def test_fetch_copies_results_and_writes_source(tmp_path: Path) -> None:
     """キューの run と前の開発版の run から結果を取り出す場合のテストです。取り出し元ごとに 1 回ずつ取り、前の中身を消して写し、親に `source.json` を書くことを確認します。"""
@@ -583,7 +589,7 @@ def test_fetch_copies_results_and_writes_source(tmp_path: Path) -> None:
         work.mkdir()
     with when_step("fetch を実行する"):
         dev_sources.fetch(sources, root, GitHub(_REPO, fake.api, fake.download, work))
-    with then_step("取り出し元ごとに 1 回ずつ取り、レーンの結果と source.json を写す"):
+    with then_step("取り出し元ごとに 1 回ずつ取り、テストスイートの結果と source.json を写す"):
         assert sorted(fake.downloads) == [(90, "lane-latest"), (100, _art(A))]
         assert not stale.exists()
         for lane, name, body, commit in [
@@ -599,11 +605,11 @@ def test_fetch_copies_results_and_writes_source(tmp_path: Path) -> None:
 
 
 @allure.title(
-    "fetch は、artifact にレーンの結果が無いと、レーンと artifact の名前を示す例外が発生する"
+    "fetch は、artifact にテストスイートの結果が無いと、テストスイートと artifact の名前を示す例外が発生する"
 )
 def test_fetch_fails_when_the_artifact_lacks_the_lane(tmp_path: Path) -> None:
-    """取り出した artifact に、レーンの結果のディレクトリが無い場合のテストです。`DevSourcesError` が発生し、run・artifact・レーンの名前がメッセージに含まれることを確認します。"""
-    with given_step("レーンの結果のディレクトリを持たない artifact がある"):
+    """取り出した artifact に、テストスイートの結果のディレクトリが無い場合のテストです。`DevSourcesError` が発生し、run・artifact・テストスイートの名前がメッセージに含まれることを確認します。"""
+    with given_step("テストスイートの結果のディレクトリを持たない artifact がある"):
         root = _root(tmp_path)
         fake = FakeGitHub()
         fake.files[(100, _art(A))] = {"other/x.json": "{}"}
@@ -612,18 +618,18 @@ def test_fetch_fails_when_the_artifact_lacks_the_lane(tmp_path: Path) -> None:
     with when_step("その artifact で fetch を実行する"):
         with pytest.raises(DevSourcesError) as raised:
             dev_sources.fetch(sources, root, gh)
-    with then_step("run・artifact・レーンの名前を含む DevSourcesError が発生する"):
+    with then_step("run・artifact・テストスイートの名前を含む DevSourcesError が発生する"):
         assert re.search(
             re.escape(f"run 100 の {_art(A)} に {A} の結果がありません"), str(raised.value)
         )
 
 
 @allure.title(
-    "pack は、全レーンの結果と source.json の木と、レーンのコミットと run の index を作る"
+    "pack は、全テストスイートの結果と source.json の木と、テストスイートのコミットと run の index を作る"
 )
 def test_pack_writes_lane_latest_and_index(tmp_path: Path) -> None:
-    """main で実行したレーンと拾ったレーンの結果がルートにある場合のテストです。`lane-latest` に全レーンの結果と `source.json` が入り、index に HEAD とレーンごとのコミットと run が入ることを確認します。"""
-    with given_step("全レーンの結果を持つルートと材料がある"):
+    """main で実行したテストスイートと拾ったテストスイートの結果がルートにある場合のテストです。`lane-latest` に全テストスイートの結果と `source.json` が入り、index に HEAD とテストスイートごとのコミットと run が入ることを確認します。"""
+    with given_step("全テストスイートの結果を持つルートと材料がある"):
         root = _root(tmp_path)
         for lane in _ALL:
             (root / _results(lane)).mkdir(parents=True)
@@ -672,10 +678,10 @@ def test_pack_rejects_runs_of_another_commit(tmp_path: Path) -> None:
 @pytest.mark.parametrize(
     ("artifact", "side"),
     [("ci-base", "dev"), (_art(B), "dev"), (_art(A), "release")],
-    ids=["決まりの外の名前", "ほかのレーンの名前", "開発版でない"],
+    ids=["決まりの外の名前", "ほかのテストスイートの名前", "開発版でない"],
 )
 def test_parse_sources_rejects_unexpected_artifacts(artifact: str, side: str) -> None:
-    """`latest` の artifact の名前がレーンから決まる名前でないか、側が開発版でない場合のテストです。`DevSourcesError` が発生することを確認します。"""
+    """`latest` の artifact の名前がテストスイートから決まる名前でないか、側が開発版でない場合のテストです。`DevSourcesError` が発生することを確認します。"""
     with given_step("決まりの外の artifact の名前か側を持つ材料がある"):
         data = {
             "side": side,

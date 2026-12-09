@@ -158,20 +158,22 @@ def test_entry_has_either_results_or_excluded(entry: dict[str, Any]) -> None:
         assert isinstance(entry[kinds[0]], str) and entry[kinds[0]]
 
 
-@allure.title("レポートに載せるレーンは、期待する一覧と一致する")
+@allure.title("レポートに載せるテストスイートは、期待する一覧と一致する")
 def test_included_lanes_match_the_list() -> None:
-    """`results` を持つ項目、つまりレポートに載せるレーンのテストです。レーンの一覧が、期待する一覧と過不足なく一致することを確認します。"""
-    with given_step("report-lanes.json と、期待するレーンの一覧がある"):
+    """`results` を持つ項目、つまりレポートに載せるテストスイートのテストです。テストスイートの一覧が、期待する一覧と過不足なく一致することを確認します。"""
+    with given_step("report-lanes.json と、期待するテストスイートの一覧がある"):
         pass
     with when_step("results を持つ項目を集める"):
         included = sorted(f"{e['project']}:{e['target']}" for e in _entries() if "results" in e)
-    with then_step("含めるレーンが、期待の一覧と過不足なく一致する"):
+    with then_step("含めるテストスイートが、期待の一覧と過不足なく一致する"):
         assert included == _INCLUDED
 
 
-@allure.title("report-lanes.json で除外するレーンは、CI のレーンにしない target のレーンだけになる")
+@allure.title(
+    "report-lanes.json で除外するテストスイートは、CI のテストスイートにしない target のテストスイートだけになる"
+)
 def test_excluded_reasons() -> None:
-    """`excluded` を持つ項目のテストです。除外するレーンが `test-features-system` だけで、target が `NX_LANE_EXCLUDED_TARGETS` にあり、理由がその変数の名前を示すことを確認します。"""
+    """`excluded` を持つ項目のテストです。除外するテストスイートが `test-features-system` だけで、target が `NX_LANE_EXCLUDED_TARGETS` にあり、理由がその変数の名前を示すことを確認します。"""
     with given_step("report-lanes.json の excluded を持つ項目がある"):
         pass
     with when_step("除外の理由を集める"):
@@ -191,15 +193,15 @@ def test_excluded_reasons() -> None:
         assert all("NX_LANE_EXCLUDED_TARGETS" in reason for reason in reasons.values())
 
 
-@allure.title("レーン {param_id} の results は、target の outputs に含まれる")
+@allure.title("テストスイート {param_id} の results は、target の outputs に含まれる")
 @pytest.mark.parametrize(
     "entry",
     [e for e in _entries() if "results" in e],
     ids=lambda e: f"{e['project']}:{e['target']}",
 )
 def test_results_is_in_outputs(entry: dict[str, Any]) -> None:
-    """レポートに載せる各レーンの `results` のテストです。`project.json` の `outputs` から求めたパスの一覧に、`results` の値が含まれることを確認します。"""
-    with given_step("レポートに載せるレーンの項目がある"):
+    """レポートに載せる各テストスイートの `results` のテストです。`project.json` の `outputs` から求めたパスの一覧に、`results` の値が含まれることを確認します。"""
+    with given_step("レポートに載せるテストスイートの項目がある"):
         pass
     with when_step("target の outputs を読む"):
         root, definition = _test_targets()[(entry["project"], entry["target"])]
@@ -213,15 +215,15 @@ def test_results_is_in_outputs(entry: dict[str, Any]) -> None:
         )
 
 
-@allure.title("レーン {param_id} の results は、project のルート配下の決まった形にする")
+@allure.title("テストスイート {param_id} の results は、project のルート配下の決まった形にする")
 @pytest.mark.parametrize(
     "entry",
     [e for e in _entries() if "results" in e],
     ids=lambda e: f"{e['project']}:{e['target']}",
 )
 def test_results_path_shape(entry: dict[str, Any]) -> None:
-    """レポートに載せる各レーンの `results` のテストです。名前が `allure-results` で、パスが `<project のルート>/test-results/<target>/allure-results` の形であることを確認します。"""
-    with given_step("レポートに載せるレーンの項目がある"):
+    """レポートに載せる各テストスイートの `results` のテストです。名前が `allure-results` で、パスが `<project のルート>/test-results/<target>/allure-results` の形であることを確認します。"""
+    with given_step("レポートに載せるテストスイートの項目がある"):
         pass
     with when_step("project のルートを読む"):
         root = _roots()[entry["project"]]
@@ -248,15 +250,15 @@ def test_plugin_only_for_release_units(entry: dict[str, Any]) -> None:
             assert "plugin" not in entry
 
 
-@allure.title("リリース版の単位は、どれも report-lanes.json に、results を持つレーンがある")
+@allure.title("リリース版の単位は、どれも report-lanes.json に、results を持つテストスイートがある")
 def test_every_release_unit_has_a_lane_in_the_report() -> None:
-    """`targets.json` の `plugins` のキー（リリース版の単位）のテストです。どの単位も、`plugin` が単位の名前で `results` を持つレーンを、`report-lanes.json` に 1 つ以上持つことを確認します。"""
+    """`targets.json` の `plugins` のキー（リリース版の単位）のテストです。どの単位も、`plugin` が単位の名前で `results` を持つテストスイートを、`report-lanes.json` に 1 つ以上持つことを確認します。"""
     with given_step("リリース版の単位の一覧と、report-lanes.json がある"):
         pass
-    with when_step("リリース版の単位と、レポートに載るレーンの plugin を読む"):
+    with when_step("リリース版の単位と、レポートに載るテストスイートの plugin を読む"):
         units = set(json.loads(_TARGETS.read_text(encoding="utf-8"))["plugins"])
         owners = {e["plugin"] for e in _entries() if "results" in e and "plugin" in e}
-    with then_step("どの単位にも、results を持つレーンがある"):
+    with then_step("どの単位にも、results を持つテストスイートがある"):
         assert sorted(units - owners) == []
 
 
@@ -278,14 +280,16 @@ def _js_slug(lanes: list[str]) -> list[str]:
     return json.loads(out.stdout)
 
 
-@allure.title("実際の report-lanes.json から、すべてのレーンの job を 1 行の JSON で出力する")
+@allure.title(
+    "実際の report-lanes.json から、すべてのテストスイートの job を 1 行の JSON で出力する"
+)
 def test_real_lanes_make_one_job_per_lane_on_one_line() -> None:
     """`lanes.py` を引数なしで実行した場合のテストです。標準出力が改行 1 つの JSON で、job の順序と先頭の内容が期待どおりであり、slug が ci.yml の matrix と一致することを確認します。"""
     with given_step("実際の report-lanes.json がある"):
         pass
     with when_step("引数なしで lanes.py を実行する"):
         result = _run()
-    with then_step("終了コード 0 で、1 行の matrix にレーンごとの job が並ぶ"):
+    with then_step("終了コード 0 で、1 行の matrix にテストスイートごとの job が並ぶ"):
         assert result.returncode == 0, result.stderr
         assert result.stdout.count("\n") == 1
         matrix = json.loads(result.stdout)
@@ -298,10 +302,12 @@ def test_real_lanes_make_one_job_per_lane_on_one_line() -> None:
         assert {job["slug"] for job in matrix} == set(_js_slug(_INCLUDED))
 
 
-@allure.title("レーン名から作る slug は、ci.yml の matrix の式と一致する")
+@allure.title("テストスイート名から作る slug は、ci.yml の matrix の式と一致する")
 def test_slug_matches_ci_matrix(tmp_path: Path) -> None:
-    """記号や空白を含むレーン名を持つ `report-lanes.json` から、`lanes.py` が slug を作る場合のテストです。`list-test-lanes.sh` の JavaScript の式と同じ slug になり、除外したレーンは出力に含まれないことを確認します。"""
-    with given_step("記号や空白を含むレーン名と除外したレーンを持つ report-lanes.json がある"):
+    """記号や空白を含むテストスイート名を持つ `report-lanes.json` から、`lanes.py` が slug を作る場合のテストです。`list-test-lanes.sh` の JavaScript の式と同じ slug になり、除外したテストスイートは出力に含まれないことを確認します。"""
+    with given_step(
+        "記号や空白を含むテストスイート名と除外したテストスイートを持つ report-lanes.json がある"
+    ):
         lanes = ["p:test-a", "p/x:test b", "p.q_r:test-c"]
         path = tmp_path / "report-lanes.json"
         path.write_text(
@@ -316,7 +322,7 @@ def test_slug_matches_ci_matrix(tmp_path: Path) -> None:
         )
     with when_step("その report-lanes.json で lanes.py を実行する"):
         result = _run(str(path))
-    with then_step("slug が CI の matrix の式と合い、除外したレーンは出力に含まれない"):
+    with then_step("slug が CI の matrix の式と合い、除外したテストスイートは出力に含まれない"):
         assert result.returncode == 0, result.stderr
         by_lane = {job["lane"]: job["slug"] for job in json.loads(result.stdout)}
         assert [by_lane[lane] for lane in lanes] == _js_slug(lanes)

@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# tests の job が nx のキャッシュを取り込む run を選ぶ。同じ repo の同じ PR の run で、このレーンの artifact を持つ最新のものにする。
+# tests の job が nx のキャッシュを取り込む run を選ぶ。同じ repo の同じ PR の run で、このテストスイートの artifact を持つ最新のものにする。
 # --download-failed: download の失敗時に、途中の物を消して理由を書き直す。
 
 set -uo pipefail

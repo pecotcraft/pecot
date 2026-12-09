@@ -25,7 +25,7 @@ concurrency:
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
-  # lint と、変更が届いたレーンごとの tests を別の job に分けて同時に動かす。
+  # lint と、変更が届いた target ごとの tests を別の job に分けて同時に動かす。
   # main が進んでいない merge queue では lanes が lint=skip を出し、lint の runner を立てない。
   checks:
     needs: lanes
@@ -159,7 +159,7 @@ jobs:
           overwrite: true
           if-no-files-found: error
 
-      # 失敗しても pr_main が空になるだけで、全レーンを動かす側に倒れる。
+      # 失敗しても pr_main が空になるだけで、全テストスイートを動かす側に倒れる。
       - name: Find PR CI base
         id: prbase
         if: github.event_name == 'merge_group'
@@ -187,7 +187,7 @@ jobs:
           fi
           .githooks/ci/list-test-lanes.sh "${args[@]}" "$NX_BASE" "$NX_HEAD" >> "$GITHUB_OUTPUT"
 
-      # 開発版のレポートが、このコミットのレーンの結果をどの run から取るかの印。pr_run が無ければ PR の欄は null にする。
+      # 開発版のレポートが、このコミットのテストスイートの結果をどの run から取るかの印。pr_run が無ければ PR の欄は null にする。
       - name: Write lane sources
         if: github.event_name == 'merge_group'
         env:
@@ -229,7 +229,7 @@ jobs:
           overwrite: true
           if-no-files-found: error
 
-  # レーンが 0 本のとき、空の matrix は GitHub がエラーにするため job ごと飛ばす。
+  # テストスイートが 0 本のとき、空の matrix は GitHub がエラーにするため job ごと飛ばす。
   tests:
     needs: lanes
     if: needs.lanes.outputs.count != '0'
@@ -243,7 +243,7 @@ jobs:
       CHECKS_LANE: ${{ matrix.lane }}
       CHECKS_SLUG: ${{ matrix.slug }}
       PECOT_CI_NX_CACHE: /workspaces/base/pecot/.pecot/tmp/ci/nx-remote
-      # Chromium を使うテストは、pecot-visual と interface-spec:test-site にある。別のレーンに足すときは、この条件も直す。
+      # Chromium を使うテストは、pecot-visual と interface-spec:test-site にある。別のテストスイートに足すときは、この条件も直す。
       # test-report.yml の tests の job も同じ式を持つ（test_report_workflow.py が比べる）。
       PECOT_CI_BROWSER: ${{ (startsWith(matrix.lane, 'pecot-visual:') || matrix.lane == 'interface-spec:test-site') && '1' || '0' }}
       # 共通の名前は dev-container.sh が渡す。ここには job 固有の名前だけを書く。
@@ -342,7 +342,7 @@ jobs:
           retention-days: 7
           if-no-files-found: ignore
 
-      # 開発版のレポートの材料。レポートのレーンの結果だけを、リポのルートからのパスのまま置く。
+      # 開発版のレポートの材料。レポートのテストスイートの結果だけを、リポのルートからのパスのまま置く。
       - name: Stage results
         if: (github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository) || github.event_name == 'merge_group'
         # 集め終えたときだけ mv で置く。途中で落ちても、欠けた結果を上げない。
@@ -359,7 +359,7 @@ jobs:
             mv "$partial" "$stage"
           fi
 
-      # 集められず上げられなくても、開発版のレポートがそのレーンを main で実行し直すだけなので、job は落とさない。
+      # 集められず上げられなくても、開発版のレポートがそのテストスイートを main で実行し直すだけなので、job は落とさない。
       - name: Upload results
         if: (github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository) || github.event_name == 'merge_group'
         continue-on-error: true

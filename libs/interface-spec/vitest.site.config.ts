@@ -2,7 +2,7 @@ import { configDefaults, defineConfig } from 'vitest/config'
 
 import { allureReporter } from './src/vitest/allure-reporter.js'
 
-// test-site のレーン。ビルドした定義書のサイトを Chromium で開き、見た目の崩れを測る。
+// test-site のテストスイート。ビルドした定義書のサイトを Chromium で開き、見た目の崩れを測る。
 export default defineConfig({
   test: {
     reporters: [

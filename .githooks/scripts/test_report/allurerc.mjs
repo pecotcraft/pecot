@@ -3,7 +3,7 @@ import { defineConfig } from "allure";
 // 履歴のパスは CLI の引数で渡せないので、generate.py が --history のときだけ環境変数で渡す。
 const historyPath = process.env.PECOT_REPORT_HISTORY;
 
-// generate.py が手元でない実行で渡す、レーンごとの「コミット 試した run の URL」（Config.variables）。
+// generate.py が手元でない実行で渡す、テストスイートごとの「コミット 試した run の URL」（Config.variables）。
 function readVariables(text) {
   if (text === undefined) return undefined;
   const value = JSON.parse(text);

@@ -122,17 +122,17 @@ describe('severityOf', () => {
   it.for([
     { name: 'githooks のテスト', project: 'githooks', lane: 'test-ci', hasIds: false, expected: Severity.MINOR },
     { name: 'interface-spec の ID を持つテスト', project: 'interface-spec', lane: 'test-unit', hasIds: true, expected: Severity.MINOR },
-    { name: 'test-release のレーンのテスト', project: 'pecot-tools', lane: 'test-release', hasIds: false, expected: Severity.BLOCKER },
-    { name: 'test-release のレーンの ID を持つテスト', project: 'pecot-workflow', lane: 'test-release', hasIds: true, expected: Severity.BLOCKER },
+    { name: 'test-release のテストスイートのテスト', project: 'pecot-tools', lane: 'test-release', hasIds: false, expected: Severity.BLOCKER },
+    { name: 'test-release のテストスイートの ID を持つテスト', project: 'pecot-workflow', lane: 'test-release', hasIds: true, expected: Severity.BLOCKER },
     { name: 'nx-release のテスト', project: 'nx-release', lane: 'test-unit', hasIds: false, expected: Severity.BLOCKER },
     { name: 'pecot-tools の ID を持つテスト', project: 'pecot-tools', lane: 'test-cli', hasIds: true, expected: Severity.CRITICAL },
     { name: 'pecot-actions の ID を持つテスト', project: 'pecot-actions', lane: 'test-unit', hasIds: true, expected: Severity.CRITICAL },
     { name: 'pecot-tools の ID を持たないテスト', project: 'pecot-tools', lane: 'test-cli', hasIds: false, expected: Severity.NORMAL },
     { name: 'text-rules のテスト', project: 'text-rules', lane: 'test-unit', hasIds: false, expected: Severity.NORMAL },
-    { name: 'project とレーンの無いテスト', project: '', lane: '', hasIds: false, expected: Severity.NORMAL },
+    { name: 'project とテストスイートの無いテスト', project: '', lane: '', hasIds: false, expected: Severity.NORMAL },
   ])('$name には、段階 $expected を返す', async ({ name, project, lane, hasIds, expected }) => {
     await explains(`テストの重大度を決める \`severityOf\` のテストです。${name}の場合に、表の上から読んで最初に当てはまる段階の \`${expected}\` を返すことを確認します。`)
-    const input = givenStepSync('テストの project とレーンと、ID の有無がある', () => ({ project, lane, hasIds }))
+    const input = givenStepSync('テストの project とテストスイートと、ID の有無がある', () => ({ project, lane, hasIds }))
     const severity = whenStepSync('重大度の段階を決める', () => severityOf(input.project, input.lane, input.hasIds))
     thenStepSync('表で最初に当てはまる段階を返す', () => {
       expect(severity).toBe(expected)
@@ -258,13 +258,13 @@ describe('reportLabelsListener', () => {
     { name: 'nx-release の test-unit で ID を持たない', project: 'nx-release', lane: 'test-unit', ids: [], expected: Severity.BLOCKER },
     { name: 'githooks の test-ci で ID を持つ', project: 'githooks', lane: 'test-ci', ids: ['PT-AWS-S3-LS-03'], expected: Severity.MINOR },
     { name: 'pecot-tools の test-release で ID を持つ', project: 'pecot-tools', lane: 'test-release', ids: ['PT-AWS-S3-LS-03'], expected: Severity.BLOCKER },
-  ])('severity の無い結果が $name とき、結果の project・レーンと ID から決めた段階を 1 つ足す', async ({ name, project, lane, ids, expected }) => {
-    await explains(`結果を書き出す前に呼ぶ \`reportLabelsListener\` のテストです。severity の無い、${name}結果に、結果のラベルから読んだ project とレーンで決めた \`${expected}\` が 1 つ付くことを確認します。`)
-    const result = givenStepSync('severity が無く、project とレーンのラベルを持つ結果がある', () => testResult(PARENT_SUITE, ids, [{ name: 'project', value: project }, { name: 'lane', value: lane }]))
+  ])('severity の無い結果が $name とき、結果の project・テストスイートと ID から決めた段階を 1 つ足す', async ({ name, project, lane, ids, expected }) => {
+    await explains(`結果を書き出す前に呼ぶ \`reportLabelsListener\` のテストです。severity の無い、${name}結果に、結果のラベルから読んだ project とテストスイートで決めた \`${expected}\` が 1 つ付くことを確認します。`)
+    const result = givenStepSync('severity が無く、project とテストスイートのラベルを持つ結果がある', () => testResult(PARENT_SUITE, ids, [{ name: 'project', value: project }, { name: 'lane', value: lane }]))
     whenStepSync('書き出す前の listener を呼び出す', () => {
       reportLabelsListener().beforeTestResultWrite?.(result)
     })
-    thenStepSync('project とレーンと ID から決めた段階を 1 つ足す', () => {
+    thenStepSync('project とテストスイートと ID から決めた段階を 1 つ足す', () => {
       expect(severities(result.labels)).toEqual([expected])
     })
   })

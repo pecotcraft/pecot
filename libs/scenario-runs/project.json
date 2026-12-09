@@ -57,7 +57,7 @@
         "test-features"
       ],
       "metadata": {
-        "description": "CI と manual の stage の nx-affected-tests が起動するターゲット。レーン（test-*）を dependsOn で束ねる。"
+        "description": "CI と manual の stage の nx-affected-tests が起動するターゲット。テストスイート（test-*）を dependsOn で束ねる。"
       }
     },
     "test-features": {

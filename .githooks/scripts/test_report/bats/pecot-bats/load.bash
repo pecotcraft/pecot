@@ -7,7 +7,7 @@ bats_load_library bats-assert
 . "${BASH_SOURCE[0]%/*}/../../allure-result.sh"
 
 # explains <説明>: @test の本体の先頭で 1 回呼び、何を確認するテストかをテストレポートの説明に付ける。
-# nx のレーンの中（run.sh が PECOT_BATS_REPORT を置く）でだけ、fd 3 に書いて formatter に渡す。
+# nx のテストスイートの中（run.sh が PECOT_BATS_REPORT を置く）でだけ、fd 3 に書いて formatter に渡す。
 explains() {
     if [ "$#" -ne 1 ] || [ -z "$1" ] || [[ "$1" == *$'\n'* ]]; then
         echo "explains: 空でなく改行の無い説明を 1 つ渡してください" >&2
@@ -104,7 +104,7 @@ attach_file() {
     _pecot_bats_attach_once "$1" "$extension"
 }
 
-# nx のレーンの中の @test の中でだけ添付する。setup_file・teardown_file の fd 3 は、formatter が @test の結果に入れない。
+# nx のテストスイートの中の @test の中でだけ添付する。setup_file・teardown_file の fd 3 は、formatter が @test の結果に入れない。
 _pecot_bats_attaching() {
     [ -n "${PECOT_BATS_ATTACHMENTS:-}" ] && [ -n "${BATS_TEST_NAME:-}" ]
 }

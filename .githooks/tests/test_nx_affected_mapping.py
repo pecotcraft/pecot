@@ -253,14 +253,14 @@ def test_devcontainer_change_affects_all_projects(nx_bin: Path, changed_file: st
 
 # -----------------------------------------------------------------------------
 #
-# レーンの inputs ケース。どのファイルの変更でどのレーンが再実行されるかを見る
+# テストスイートの inputs ケース。どのファイルの変更でどのテストスイートが再実行されるかを見る
 #
 # -----------------------------------------------------------------------------
 #
-# 1 プラグイン = 1 project で、レーンは project の test-* target になる。
-# affected になった project の中で、実際に実行されるのは inputs の変わったレーンだけで、
+# 1 プラグイン = 1 project で、テストスイートは project の test-* target になる。
+# affected になった project の中で、実際に実行されるのは inputs の変わったテストスイートだけで、
 # ほかはキャッシュを再利用する。
-# そのため、ファイルの変更で再実行されるレーンは、各レーンの inputs で決まる。
+# そのため、ファイルの変更で再実行されるテストスイートは、各テストスイートの inputs で決まる。
 
 
 def _nx(nx_bin: Path, *args: str, attach: bool = True) -> str:
@@ -287,7 +287,7 @@ def _nx(nx_bin: Path, *args: str, attach: bool = True) -> str:
 
 @pytest.fixture(scope="module")
 def lane_input_files(nx_bin: Path, tmp_path_factory: pytest.TempPathFactory) -> dict[str, set[str]]:
-    """全 project の test-* レーン（`project:target`）→ そのレーンの inputs に入るファイル。nx-lanes.sh が除く target は数えない。"""
+    """全 project の test-* テストスイート（`project:target`）→ そのテストスイートの inputs に入るファイル。nx-lanes.sh が除く target は数えない。"""
     graph_file = tmp_path_factory.mktemp("graph") / "graph.json"
     _nx(nx_bin, "graph", f"--file={graph_file}")
     nodes = json.loads(graph_file.read_text(encoding="utf-8"))["graph"]["nodes"]
@@ -297,7 +297,7 @@ def lane_input_files(nx_bin: Path, tmp_path_factory: pytest.TempPathFactory) -> 
         for target in node["data"]["targets"]
         if target.startswith("test-") and target not in excluded_lane_targets()
     ]
-    attach_json("graph.json の test- のレーン", lanes)
+    attach_json("graph.json の test- のテストスイート", lanes)
     return {
         lane: set(
             json.loads(_nx(nx_bin, "show", "target", "inputs", lane, "--json", attach=False))[
@@ -311,11 +311,11 @@ def lane_input_files(nx_bin: Path, tmp_path_factory: pytest.TempPathFactory) -> 
 def _lanes_reading(lane_input_files: dict[str, set[str]], changed_file: str) -> set[str]:
     assert (_REPO_ROOT / changed_file).exists(), f"代表ファイルが移動している: {changed_file}"
     lanes = {lane for lane, files in lane_input_files.items() if changed_file in files}
-    attach_json(f"inputs に {changed_file} を持つレーン", sorted(lanes))
+    attach_json(f"inputs に {changed_file} を持つテストスイート", sorted(lanes))
     return lanes
 
 
-@allure.title("{changed_file} は、それを読むレーンの inputs にだけ含まれる")
+@allure.title("{changed_file} は、それを読むテストスイートの inputs にだけ含まれる")
 @pytest.mark.parametrize(
     ("changed_file", "expected"),
     _lane_cases(
@@ -344,7 +344,7 @@ def _lanes_reading(lane_input_files: dict[str, set[str]], changed_file: str) -> 
                 },
             ),
             # scripts/ci/tests の *.bats を実行するのは、run-tests.sh --scope=skills だけとなる (#1225)。
-            # pecotvPluginTestGlobals（pecot-visual 全レーン共有）に置くと、1 ファイルの変更で全レーンが再実行される。
+            # pecotvPluginTestGlobals（pecot-visual 全テストスイート共有）に置くと、1 ファイルの変更で全テストスイートが再実行される。
             (
                 "plugins/pecot-visual/scripts/ci/tests/references-path-existence.bats",
                 {"pecot-visual:test-skills"},
@@ -353,7 +353,7 @@ def _lanes_reading(lane_input_files: dict[str, set[str]], changed_file: str) -> 
             ("plugins/pecot-tools/cli/tests/_fixtures/fake-aws/aws", {"pecot-tools:test-cli"}),
             # manifest のテストは vitest で確かめる test-cli だけに届く。
             ("plugins/pecot-visual/cli/tests/plugin-manifests.test.ts", {"pecot-visual:test-cli"}),
-            # hooks.json の形を確かめるのは hooks レーンだけ。
+            # hooks.json の形を確かめるのは hooks テストスイートだけ。
             (
                 "plugins/pecot-visual/hooks/tests/hooks-json.bats",
                 {"pecot-visual:test-hooks"},
@@ -372,7 +372,7 @@ def _lanes_reading(lane_input_files: dict[str, set[str]], changed_file: str) -> 
                 "plugins/pecot-tools/cli/tests/diagnostics-cases.json",
                 {"pecot-tools:test-cli", "githooks:test-checks"},
             ),
-            # vitest の題の重なりを止める setupFiles。読む vitest の設定を持つレーンだけに届く。
+            # vitest の題の重なりを止める setupFiles。読む vitest の設定を持つテストスイートだけに届く。
             (
                 "libs/interface-spec/src/vitest/unique-titles.ts",
                 {
@@ -393,7 +393,7 @@ def _lanes_reading(lane_input_files: dict[str, set[str]], changed_file: str) -> 
                     "workflow-core:test-unit",
                 },
             ),
-            # Allure の結果を残す reporter。題の重なりの setupFiles と同じ vitest のレーンに届く。
+            # Allure の結果を残す reporter。題の重なりの setupFiles と同じ viテストスイートに届く。
             (
                 "libs/interface-spec/src/vitest/allure-reporter.ts",
                 {
@@ -442,7 +442,7 @@ def _lanes_reading(lane_input_files: dict[str, set[str]], changed_file: str) -> 
                     "workflow-core:test-unit",
                 },
             ),
-            # step の無いテストを止める quality gate。gate を置いたレーンだけに届く (#814, #838, #839)。
+            # step の無いテストを止める quality gate。gate を置いたテストスイートだけに届く (#814, #838, #839)。
             (
                 ".githooks/scripts/test_report/step-gate.mjs",
                 {
@@ -486,7 +486,7 @@ def _lanes_reading(lane_input_files: dict[str, set[str]], changed_file: str) -> 
                     "pecot-tools:test-release",
                 },
             ),
-            # bats のテストを動かす仕組み。bats に移したレーンだけが読む (#844)。
+            # bats のテストを動かす仕組み。bats に移したテストスイートだけが読む (#844)。
             (
                 ".githooks/scripts/test_report/bats/run.sh",
                 {
@@ -505,16 +505,16 @@ def _lanes_reading(lane_input_files: dict[str, set[str]], changed_file: str) -> 
 def test_out_of_lane_input_reruns_only_consumer_lane(
     lane_input_files: dict[str, set[str]], changed_file: str, expected: frozenset[str]
 ) -> None:
-    """レーンのディレクトリの外にあるファイルが、レーンの inputs に含まれるかのテストです。そのファイルを使うレーンだけが inputs に宣言していて、ほかのレーンは再実行されないことを確認します。"""
-    with given_step("全レーンの inputs のファイルを集めてある"):
+    """テストスイートのディレクトリの外にあるファイルが、テストスイートの inputs に含まれるかのテストです。そのファイルを使うテストスイートだけが inputs に宣言していて、ほかのテストスイートは再実行されないことを確認します。"""
+    with given_step("全テストスイートの inputs のファイルを集めてある"):
         lane_inputs = lane_input_files
-    with when_step("変更したファイルを inputs に持つレーンを調べる"):
+    with when_step("変更したファイルを inputs に持つテストスイートを調べる"):
         lanes = _lanes_reading(lane_inputs, changed_file)
-    with then_step("そのファイルを使うレーンだけが inputs に持つ"):
+    with then_step("そのファイルを使うテストスイートだけが inputs に持つ"):
         assert lanes == expected
 
 
-@allure.title("{changed_file} を変更すると、pecot-workflow:test-hooks レーンが再実行される")
+@allure.title("{changed_file} を変更すると、pecot-workflow:test-hooks テストスイートが再実行される")
 @pytest.mark.parametrize(
     "changed_file",
     [
@@ -525,16 +525,18 @@ def test_out_of_lane_input_reruns_only_consumer_lane(
 def test_skill_definition_change_runs_definition_check(
     lane_input_files: dict[str, set[str]], changed_file: str
 ) -> None:
-    """`SKILL.md` を変更した場合のテストです。frontmatter を確認する `pecot-workflow:test-hooks` レーンの inputs に、そのファイルが含まれることを確認します。"""
-    with given_step("全レーンの inputs のファイルを集めてある"):
+    """`SKILL.md` を変更した場合のテストです。frontmatter を確認する `pecot-workflow:test-hooks` テストスイートの inputs に、そのファイルが含まれることを確認します。"""
+    with given_step("全テストスイートの inputs のファイルを集めてある"):
         lane_inputs = lane_input_files
-    with when_step("SKILL.md を inputs に持つレーンを調べる"):
+    with when_step("SKILL.md を inputs に持つテストスイートを調べる"):
         lanes = _lanes_reading(lane_inputs, changed_file)
-    with then_step("pecot-workflow の hooks レーンが含まれる"):
+    with then_step("pecot-workflow の hooks テストスイートが含まれる"):
         assert "pecot-workflow:test-hooks" in lanes
 
 
-@allure.title("{changed_file} を変更すると、pecot-workflow:test-skills レーンが再実行される")
+@allure.title(
+    "{changed_file} を変更すると、pecot-workflow:test-skills テストスイートが再実行される"
+)
 @pytest.mark.parametrize(
     "changed_file",
     [
@@ -546,12 +548,12 @@ def test_skill_definition_change_runs_definition_check(
 def test_skill_body_change_runs_skills_lane(
     lane_input_files: dict[str, set[str]], changed_file: str
 ) -> None:
-    """スキルやエージェントの本文、または `main.ts` を変更した場合のテストです。本文を確認する `pecot-workflow:test-skills` レーンの inputs に、そのファイルが含まれることを確認します。"""
-    with given_step("全レーンの inputs のファイルを集めてある"):
+    """スキルやエージェントの本文、または `main.ts` を変更した場合のテストです。本文を確認する `pecot-workflow:test-skills` テストスイートの inputs に、そのファイルが含まれることを確認します。"""
+    with given_step("全テストスイートの inputs のファイルを集めてある"):
         lane_inputs = lane_input_files
-    with when_step("スキルの本文などを inputs に持つレーンを調べる"):
+    with when_step("スキルの本文などを inputs に持つテストスイートを調べる"):
         lanes = _lanes_reading(lane_inputs, changed_file)
-    with then_step("pecot-workflow の skills レーンが含まれる"):
+    with then_step("pecot-workflow の skills テストスイートが含まれる"):
         assert "pecot-workflow:test-skills" in lanes
 
 
@@ -573,12 +575,12 @@ def test_release_lane_is_cached_and_not_run_by_unrelated_changes(
     changed_file: str,
     release_lane: str,
 ) -> None:
-    """`cli/src` や `SKILL.md` などを変更した場合の、release レーンのテストです。そのファイルが release レーンの inputs に含まれず、レーンの `cache` が `true` であることを確認します。"""
-    with given_step("全レーンの inputs のファイルを集めてある"):
+    """`cli/src` や `SKILL.md` などを変更した場合の、release テストスイートのテストです。そのファイルが release テストスイートの inputs に含まれず、テストスイートの `cache` が `true` であることを確認します。"""
+    with given_step("全テストスイートの inputs のファイルを集めてある"):
         graph_file = tmp_path / "graph.json"
         lane_inputs = lane_input_files
     with when_step(
-        "変更したファイルを inputs に持つレーンを調べ、nx graph から release レーンの設定を取り出す"
+        "変更したファイルを inputs に持つテストスイートを調べ、nx graph から release テストスイートの設定を取り出す"
     ):
         lanes = _lanes_reading(lane_inputs, changed_file)
         _nx(nx_bin, "graph", f"--file={graph_file}")
@@ -586,12 +588,12 @@ def test_release_lane_is_cached_and_not_run_by_unrelated_changes(
         nodes = json.loads(graph_file.read_text(encoding="utf-8"))["graph"]["nodes"]
         config = nodes[project]["data"]["targets"][target]
         attach_json(f"graph.json の {release_lane}", config)
-    with then_step("release レーンは変更を読まず、cache は true になる"):
+    with then_step("release テストスイートは変更を読まず、cache は true になる"):
         assert release_lane not in lanes
         assert config.get("cache") is True
 
 
-@allure.title("{changed_file} を変更すると、nx-release:test-unit レーンが再実行される")
+@allure.title("{changed_file} を変更すると、nx-release:test-unit テストスイートが再実行される")
 @pytest.mark.parametrize(
     "changed_file",
     [
@@ -607,32 +609,32 @@ def test_release_lane_is_cached_and_not_run_by_unrelated_changes(
 def test_nx_release_lane_follows_its_inputs(
     lane_input_files: dict[str, set[str]], changed_file: str
 ) -> None:
-    """nx の本体やリリースの設定を変更した場合のテストです。`.nx/nx-release` の `nx-release:test-unit` レーンの inputs に、そのファイルが含まれることを確認します。"""
-    with given_step("全レーンの inputs のファイルを集めてある"):
+    """nx の本体やリリースの設定を変更した場合のテストです。`.nx/nx-release` の `nx-release:test-unit` テストスイートの inputs に、そのファイルが含まれることを確認します。"""
+    with given_step("全テストスイートの inputs のファイルを集めてある"):
         lane_inputs = lane_input_files
-    with when_step("nx や release の設定のファイルを inputs に持つレーンを調べる"):
+    with when_step("nx や release の設定のファイルを inputs に持つテストスイートを調べる"):
         lanes = _lanes_reading(lane_inputs, changed_file)
-    with then_step("nx-release のレーンが含まれる"):
+    with then_step("nx-release のテストスイートが含まれる"):
         assert "nx-release:test-unit" in lanes
 
 
 # -----------------------------------------------------------------------------
 #
-# task graph ケース。pecot-visual のレーンが共有ステップを nx target に寄せている配線を pin する
+# task graph ケース。pecot-visual のテストスイートが共有ステップを nx target に寄せている配線を pin する
 #
 # -----------------------------------------------------------------------------
 #
-# pecot-visual の各レーンは、run-tests.sh を別プロセスで起動する。
-# install や cli build をレーン内で重ねると、並列実行中の別レーンから CLI を奪うことがある。
+# pecot-visual の各テストスイートは、run-tests.sh を別プロセスで起動する。
+# install や cli build をテストスイート内で重ねると、並列実行中の別テストスイートから CLI を奪うことがある。
 # 奪われるのは、test-cli の E2E が起動する bin/pecotv で、prebuild の dist 削除が原因になる。
 # #1084 で実 push の間欠的な失敗として観測した。
-# pecot-visual の全レーンは install に、cli/dist を読むレーンは build-cli に dependsOn する。
+# pecot-visual の全テストスイートは install に、cli/dist を読むテストスイートは build-cli に dependsOn する。
 # これを実 nx の task graph で確かめる。
 
 
 @allure.title("pecot-visual のテストスイートは、共有の install と build-cli のタスクに依存する")
 def test_pecotv_test_lanes_depend_on_shared_install_and_build(tmp_path: Path, nx_bin: Path) -> None:
-    """`pecot-visual` のレーンの、task graph のテストです。すべてのレーンが `install` に依存し、`test-cli` などの dist を読むレーンが `build-cli` にも依存することを確認します。"""
+    """`pecot-visual` のテストスイートの、task graph のテストです。すべてのテストスイートが `install` に依存し、`test-cli` などの dist を読むテストスイートが `build-cli` にも依存することを確認します。"""
     with given_step("pecot-visual の test の依存を書き出す graph ファイルの置き場を決める"):
         graph_file = tmp_path / "graph.json"
     with when_step("pecot-visual の test の依存を graph に書き出して集める"):
@@ -645,7 +647,7 @@ def test_pecotv_test_lanes_depend_on_shared_install_and_build(tmp_path: Path, nx
         }
         attach_json("graph.json のタスクの依存", {task: sorted(ids) for task, ids in deps.items()})
         lanes = [t for t in tasks["tasks"] if t.startswith("pecot-visual:test-")]
-    with then_step("レーンが install と build を共有して待つ"):
+    with then_step("テストスイートが install と build を共有して待つ"):
         assert "pecot-visual:test-compare" in lanes, lanes
         for lane in lanes:
             assert "pecot-visual:install" in deps[lane], f"{lane} が install に依存しない"
@@ -665,7 +667,7 @@ def test_pecotv_test_lanes_depend_on_shared_install_and_build(tmp_path: Path, nx
         ]
         assert "pecot:install" in deps["pecot-visual:install"]
         assert "pecot:install" in deps["text-rules:install"]
-        # 配布ツリーに同梱する text-rules の dist を、release レーンが先に build する。
+        # 配布ツリーに同梱する text-rules の dist を、release テストスイートが先に build する。
         assert "text-rules:build" in deps["pecot-visual:test-release"]
         # pecot:install → text-rules:install → text-rules:build → build-slidev。
         assert "text-rules:install" in deps["text-rules:build"]
@@ -755,16 +757,16 @@ def test_lockfile_only_commit_affects_nothing_via_base_head(nx_bin: Path, tmp_pa
 
 # -----------------------------------------------------------------------------
 #
-# pre-commit と pre-push が要求するレーン単位の affected ケース（#1232）
+# pre-commit と pre-push が要求するテストスイート単位の affected ケース（#1232）
 #
 # -----------------------------------------------------------------------------
 #
-# pre-commit と pre-push の確認は、`nx affected -t <レーン名の列挙>` を呼ぶ。
+# pre-commit と pre-push の確認は、`nx affected -t <テストスイート名の列挙>` を呼ぶ。
 # 呼ぶのは run-affected-tests.sh と run-affected-lint.sh になる。
 # nx 24 のタスク単位 affected は、変更が届いた「要求 target のタスク」だけを選ぶ。
-# そのため、起点となる target（test / lint の nx:noop）を要求すると、project 全体を入力にして全レーンを連れてくる。
-# レーンを直接要求すれば、変更が届いたレーンだけが選ばれる。
-# nx 22 は project 単位で選ぶので、affected になった project の全レーンが残る。このテストは nx 22 で失敗する。
+# そのため、起点となる target（test / lint の nx:noop）を要求すると、project 全体を入力にして全 target を連れてくる。
+# テストスイートを直接要求すれば、変更が届いたテストスイートだけが選ばれる。
+# nx 22 は project 単位で選ぶので、affected になった project の全テストスイートが残る。このテストは nx 22 で失敗する。
 
 
 def _graph_lane_names(nx_bin: Path, tmp_path: Path, kind: str) -> list[str]:
@@ -786,13 +788,13 @@ def _graph_lane_names(nx_bin: Path, tmp_path: Path, kind: str) -> list[str]:
         and config.get("executor") not in ("nx:noop", "nx:run-script")
         and target not in excluded_lane_targets()
     }
-    attach_json(f"graph.json の {kind} のレーン", sorted(names))
-    assert names, f"{kind} のレーンが graph に無い"
+    attach_json(f"graph.json の {kind} のテストスイート", sorted(names))
+    assert names, f"{kind} のテストスイートが graph に無い"
     return sorted(names)
 
 
 def _selected_lanes(nx_bin: Path, tmp_path: Path, lanes: list[str], changed_file: str) -> set[str]:
-    """`nx affected -t <lanes> --files=<file>` が選んだレーンのタスク（`project:target`）。
+    """`nx affected -t <lanes> --files=<file>` が選んだテストスイートのタスク（`project:target`）。
 
     install / build などの依存タスクは含めない。何も選ばれないと nx は graph を書かないことがある。
     """
@@ -815,7 +817,7 @@ def _selected_lanes(nx_bin: Path, tmp_path: Path, lanes: list[str], changed_file
     return {task for task in tasks if task.split(":")[1] in wanted}
 
 
-# githooks のレーンのうち、graph を作るファイル（package.json など）に反応する 3 本と、hook・設定のテストの 1 本。
+# githooks のテストスイートのうち、graph を作るファイル（package.json など）に反応する 3 本と、hook・設定のテストの 1 本。
 _GITHOOKS_CHECKS = {"githooks:test-checks"}
 _GITHOOKS_GRAPH = _GITHOOKS_CHECKS | {"githooks:test-nx-cache", "githooks:test-nx-affected"}
 
@@ -830,13 +832,13 @@ _PECOTV_TEST_LANES = {
     ("changed_file", "expected"),
     _lane_cases(
         [
-            # 1 パッケージのソースだけの変更は、そのソースを読むレーンだけが選ばれる。
+            # 1 パッケージのソースだけの変更は、そのソースを読むテストスイートだけが選ばれる。
             (
                 "plugins/pecot-visual/cli/src/version.ts",
                 {"pecot-visual:test-cli", "pecot-visual:test-compare"},
             ),
             ("plugins/pecot-tools/cli/src/version.ts", {"pecot-tools:test-cli"}),
-            # テストレベルの表は production から外すので、その project のレーンだけに届く (#813)。
+            # テストレベルの表は production から外すので、その project のテストスイートだけに届く (#813)。
             (
                 "plugins/pecot-workflow/test-levels.txt",
                 {
@@ -847,7 +849,7 @@ _PECOTV_TEST_LANES = {
                 },
             ),
             ("libs/workflow-core/test-levels.txt", {"workflow-core:test-unit"}),
-            # 検証用のスクリプトと、それが読む spec は、vitest で確かめる test-cli だけに届く (#562)。
+            # テスト環境のスクリプトと、それが読む spec は、vitest で確かめる test-cli だけに届く (#562)。
             (
                 "plugins/pecot-workflow/scripts/sandbox/sandbox-sweep.sh",
                 {"pecot-workflow:test-cli"},
@@ -862,7 +864,7 @@ _PECOTV_TEST_LANES = {
                 "plugins/pecot-visual/scripts/ci/pnpm-lib.sh",
                 _PECOTV_TEST_LANES,
             ),
-            # root の package.json は pecot-visual の全レーンの Globals と、nx 本体の版を読む nx-release が読む。
+            # root の package.json は pecot-visual の全テストスイートの Globals と、nx 本体の版を読む nx-release が読む。
             # bats の版を持つので、bats を動かす pecot-tools・pecot-workflow の test-release も読む。
             (
                 "package.json",
@@ -874,8 +876,8 @@ _PECOTV_TEST_LANES = {
                 }
                 | _GITHOOKS_GRAPH,
             ),
-            # libs/text-rules のレーンは 1 本で、テストの変更は test-unit だけを選ぶ。
-            # ソースの変更は、配布ツリーに同梱する dist の元になるので、pecot-visual の release レーンにも届く (#1281)。
+            # libs/text-rules のテストスイートは 1 本で、テストの変更は test-unit だけを選ぶ。
+            # ソースの変更は、配布ツリーに同梱する dist の元になるので、pecot-visual の release テストスイートにも届く (#1281)。
             # pecot-visual は text-rules をリンク（vendor/text-rules）で載せていて、nx がリンク先の変更を検知しない。
             # そのため text-constraints を使う test-cli / test-slidev も inputs に持つ (#1297)。
             # nx-release の dependabot-plans は、作った plan に check-text をかける (#67)。
@@ -891,7 +893,7 @@ _PECOTV_TEST_LANES = {
                 },
             ),
             # 依存だけの変更も同じ。root の lock が libs/text-rules の importer を持つため、
-            # package.json の変更はそのレーンに届く (#1297)。
+            # package.json の変更はそのテストスイートに届く (#1297)。
             (
                 "libs/text-rules/package.json",
                 {
@@ -924,7 +926,7 @@ _PECOTV_TEST_LANES = {
                 "plugins/pecot-tools/cli/src/node-runtime.ts",
                 {"pecot-tools:test-cli", "pecot-visual:test-cli"},
             ),
-            # pnpm の解決のファイルは pecotPluginNodeInputs が引くレーンに届く。
+            # pnpm の解決のファイルは pecotPluginNodeInputs が引くテストスイートに届く。
             (
                 "plugins/pecot-workflow/scripts/ci/pnpm-lib.sh",
                 {
@@ -934,7 +936,7 @@ _PECOTV_TEST_LANES = {
                     "pecot-workflow:test-release",
                 },
             ),
-            # pecot-workflow の Node の CLI のソースは、次のレーンを選ぶ (#1313)。
+            # pecot-workflow の Node の CLI のソースは、次のテストスイートを選ぶ (#1313)。
             # cli/src/ は COMMANDS を持ち、本文を確認する test-skills も読む。
             # test-hooks の state-directory-resolution は、build 済みの CLI を起動する。
             # test-features の step 定義は、cli/src の MCP サーバを直に呼ぶ。
@@ -947,7 +949,7 @@ _PECOTV_TEST_LANES = {
                     "pecot-workflow:test-features",
                 },
             ),
-            # libs/workflow-core のソースは、dist を読む pecot-workflow・actions の各レーンへ ^production で届く。
+            # libs/workflow-core のソースは、dist を読む pecot-workflow・actions の各テストスイートへ ^production で届く。
             (
                 "libs/workflow-core/src/domain/config.ts",
                 {
@@ -1039,7 +1041,7 @@ _PECOTV_TEST_LANES = {
                     "pecot-workflow:test-release",
                 },
             ),
-            # 3 つの publish-mcp-dist.sh が source する共通の関数は、3 つの test-release と githooks のレーンに届く。
+            # 3 つの publish-mcp-dist.sh が source する共通の関数は、3 つの test-release と githooks のテストスイートに届く。
             # そのテストは、テストを動かす 2 つの test-release にだけ届く。
             (
                 ".githooks/lib/mcp-publish-common.sh",
@@ -1081,23 +1083,23 @@ _PECOTV_TEST_LANES = {
 def test_gate_selects_only_the_lanes_the_change_reaches(
     nx_bin: Path, tmp_path: Path, changed_file: str, expected: frozenset[str]
 ) -> None:
-    """pre-push の確認と同じ、`nx affected` にレーン名を指定する呼び方のテストです。変更したファイルを読むレーンだけが選ばれ、関係のないレーンは選ばれないことを確認します。"""
-    with given_step("graph から test のレーン名を集めてある"):
+    """pre-push の確認と同じ、`nx affected` にテストスイート名を指定する呼び方のテストです。変更したファイルを読むテストスイートだけが選ばれ、関係のないテストスイートは選ばれないことを確認します。"""
+    with given_step("graph から テストスイート名を集めてある"):
         lanes = _graph_lane_names(nx_bin, tmp_path, "test")
-    with when_step("変更したファイルを指定してレーンを選ぶ"):
+    with when_step("変更したファイルを指定してテストスイートを選ぶ"):
         selected = _selected_lanes(nx_bin, tmp_path, lanes, changed_file)
-    with then_step("選ばれたレーンが期待するレーンと一致する"):
+    with then_step("選ばれたテストスイートが期待するテストスイートと一致する"):
         assert selected == expected
 
 
-@allure.title("{changed_file} を変更すると、それを読む githooks のレーンだけが選ばれる")
+@allure.title("{changed_file} を変更すると、それを読む githooks のテストスイートだけが選ばれる")
 @pytest.mark.parametrize(
     ("changed_file", "expected"),
     _lane_cases(
         [
-            # 当たる側。.githooks/ の外のファイルも、テストが読むなら、それを読むレーンが動く。
+            # 当たる側。.githooks/ の外のファイルも、テストが読むなら、それを読むテストスイートが動く。
             (".githooks/ci/run-pr-checks.sh", {"githooks:test-ci"}),
-            # run.sh が step-gate.sh を通して呼ぶので、githooks のすべてのレーンが読む。
+            # run.sh が step-gate.sh を通して呼ぶので、githooks のすべてのテストスイートが読む。
             (".githooks/scripts/run-pnpm.sh", _GITHOOKS_GRAPH | {"githooks:test-ci"}),
             (".github/board-sync/handler.mjs", _GITHOOKS_CHECKS),
             (".github/board-sync/template.yaml", _GITHOOKS_CHECKS),
@@ -1142,7 +1144,7 @@ def test_gate_selects_only_the_lanes_the_change_reaches(
                 _GITHOOKS_CHECKS | {"githooks:test-ci", "githooks:test-nx-cache"},
             ),
             ("libs/text-rules/package.json", _GITHOOKS_GRAPH),
-            # 新しいテストのファイルは tests/test_*.py の glob で test-checks に届く。自分のレーンの入力にも載る。
+            # 新しいテストのファイルは tests/test_*.py の glob で test-checks に届く。自分のテストスイートの入力にも載る。
             (".githooks/tests/test_ruleset_main.py", _GITHOOKS_CHECKS),
             (
                 ".githooks/tests/test_nx_task_cache.py",
@@ -1160,7 +1162,7 @@ def test_gate_selects_only_the_lanes_the_change_reaches(
                 "plugins/pecot-visual/assets/slidev/scripts/eslint/2layer/package.json",
                 _GITHOOKS_GRAPH,
             ),
-            # 当たらない側。githooks のレーンは選ばれない。
+            # 当たらない側。githooks のテストスイートは選ばれない。
             ("plugins/pecot-visual/cli/tests/fixtures/themes/with-declaration/package.json", set()),
             ("plugins/pecot-visual/scripts/release/audit-canary/package.json", set()),
             ("plugins/pecot-visual/scripts/ci/run-lint.sh", set()),
@@ -1176,12 +1178,12 @@ def test_gate_selects_only_the_lanes_the_change_reaches(
 def test_gate_selects_the_githooks_lanes_that_read_the_change(
     nx_bin: Path, tmp_path: Path, changed_file: str, expected: frozenset[str]
 ) -> None:
-    """githooks のレーンだけを対象にした、`nx affected` のテストです。変更したファイルを読む githooks のレーンだけが選ばれ、読まないファイルでは 1 つも選ばれないことを確認します。"""
-    with given_step("graph から test のレーン名を集めてある"):
+    """githooks のテストスイートだけを対象にした、`nx affected` のテストです。変更したファイルを読む githooks のテストスイートだけが選ばれ、読まないファイルでは 1 つも選ばれないことを確認します。"""
+    with given_step("graph から テストスイート名を集めてある"):
         lanes = _graph_lane_names(nx_bin, tmp_path, "test")
-    with when_step("変更したファイルを指定してレーンを選ぶ"):
+    with when_step("変更したファイルを指定してテストスイートを選ぶ"):
         selected = _selected_lanes(nx_bin, tmp_path, lanes, changed_file)
-    with then_step("選ばれた githooks のレーンが期待するレーンと一致する"):
+    with then_step("選ばれた githooks のテストスイートが期待するテストスイートと一致する"):
         assert {lane for lane in selected if lane.startswith("githooks:")} == expected
 
 
@@ -1237,7 +1239,7 @@ def _probe_workspace_yaml_commit(tmp_path: Path, section: str) -> tuple[Path, st
 def _selected_lanes_between(
     nx_bin: Path, probe: Path, lanes: list[str], base: str, head: str, nx_state: Path
 ) -> set[str]:
-    """複製したリポで `nx affected -t <lanes> --base --head` が選んだレーンのタスク。"""
+    """複製したリポで `nx affected -t <lanes> --base --head` が選んだテストスイートのタスク。"""
     graph_file = probe.parent / "affected-tasks.json"
     result = run_attached(
         [
@@ -1269,18 +1271,20 @@ def _selected_lanes_between(
 
 
 @allure.title(
-    "pnpm-workspace.yaml の catalog だけを変えた commit は、base と head の指定で、graph を読む githooks のレーンだけを選ぶ"
+    "pnpm-workspace.yaml の catalog だけを変えた commit は、base と head の指定で、graph を読む githooks のテストスイートだけを選ぶ"
 )
 def test_workspace_catalog_commit_selects_graph_lanes_via_base_head(
     nx_bin: Path, tmp_path: Path
 ) -> None:
-    """複製したリポジトリで、`pnpm-workspace.yaml` の `catalog` の値だけを変更してコミットした場合のテストです。`--base` と `--head` を指定した `nx affected` が、`githooks:test-ci` を選ばず、graph を読む 3 つの githooks のレーンだけを選ぶことを確認します。"""
-    with given_step("graph から test のレーン名を集めてある"):
+    """複製したリポジトリで、`pnpm-workspace.yaml` の `catalog` の値だけを変更してコミットした場合のテストです。`--base` と `--head` を指定した `nx affected` が、`githooks:test-ci` を選ばないことを確認します。graph を読む 3 つの githooks のテストスイートだけを選ぶことも確認します。"""
+    with given_step("graph から テストスイート名を集めてある"):
         lanes = _graph_lane_names(nx_bin, tmp_path, "test")
-    with when_step("probe のリポで catalog の値を変えて commit し、base と head でレーンを選ぶ"):
+    with when_step(
+        "probe のリポで catalog の値を変えて commit し、base と head でテストスイートを選ぶ"
+    ):
         probe, base, head = _probe_workspace_yaml_commit(tmp_path, "catalog")
         selected = _selected_lanes_between(nx_bin, probe, lanes, base, head, tmp_path / "nx-state")
-    with then_step("選ばれた githooks のレーンが graph を読む 3 つと一致する"):
+    with then_step("選ばれた githooks のテストスイートが graph を読む 3 つと一致する"):
         assert {lane for lane in selected if lane.startswith("githooks:")} == _GITHOOKS_GRAPH
 
 
@@ -1309,13 +1313,13 @@ def test_workspace_overrides_commit_affects_every_project_via_base_head(
 def test_graph_lanes_read_every_workspace_package_json(
     lane_input_files: dict[str, set[str]], lane: str
 ) -> None:
-    """graph を作る `package.json` の、入力の宣言のテストです。`pnpm-workspace.yaml` の `packages` にある `package.json` とルートの `package.json` が、レーンの入力と過不足なく一致することを確認します。"""
+    """graph を作る `package.json` の、入力の宣言のテストです。`pnpm-workspace.yaml` の `packages` にある `package.json` とルートの `package.json` が、テストスイートの入力と過不足なく一致することを確認します。"""
     with given_step("pnpm-workspace.yaml の packages から、期待する package.json の一覧を作る"):
         workspace = yaml.safe_load((_REPO_ROOT / "pnpm-workspace.yaml").read_text(encoding="utf-8"))
         expected = {f"{package}/package.json" for package in workspace["packages"]} | {
             "package.json"
         }
-    with when_step("追跡している package.json のうち、レーンが読むものを集める"):
+    with when_step("追跡している package.json のうち、テストスイートが読むものを集める"):
         tracked = run_attached(
             ["git", "ls-files", "--", "*package.json"],
             cwd=_REPO_ROOT,
@@ -1324,16 +1328,16 @@ def test_graph_lanes_read_every_workspace_package_json(
             check=True,
         ).stdout.split()
         read = {f for f in lane_input_files[lane] if f in set(tracked)}
-    with then_step("レーンが読む package.json が、期待する一覧と過不足なく一致する"):
+    with then_step("テストスイートが読む package.json が、期待する一覧と過不足なく一致する"):
         assert read == expected & set(tracked), sorted(read ^ expected)
 
 
-@allure.title("{changed_file} を変更すると、その変更が届く lint のレーンだけが選ばれる")
+@allure.title("{changed_file} を変更すると、その変更が届く lint の target だけが選ばれる")
 @pytest.mark.parametrize(
     ("changed_file", "expected"),
     _lane_cases(
         [
-            # pecot-visual の起点の lint（nx:noop）は inputs を持たず、全レーンを連れてこない。
+            # pecot-visual の起点の lint（nx:noop）は inputs を持たず、全 target を連れてこない。
             (
                 "plugins/pecot-visual/cli/src/version.ts",
                 {"pecot-visual:lint-cli", "interface-spec:lint-defs"},
@@ -1341,7 +1345,7 @@ def test_graph_lanes_read_every_workspace_package_json(
             # pecot-tools の lint は実体の target。plugins/pecot-tools/package.json は pecot-visual:lint-cli も読む。
             ("plugins/pecot-tools/package.json", {"pecot-tools:lint", "pecot-visual:lint-cli"}),
             ("plugins/pecot-tools/scripts/ci/pnpm-lib.sh", {"pecot-tools:lint"}),
-            # root の package.json は、どのプロジェクトの lint のレーンにも届かない。
+            # root の package.json は、どのプロジェクトの lint の target にも届かない。
             ("package.json", set()),
             # pecot-workflow の lint は lint-cli だけ。
             (
@@ -1406,7 +1410,7 @@ def test_graph_lanes_read_every_workspace_package_json(
                     "pecot-workflow:lint-cli",
                 },
             ),
-            # lint のレーンの表には、定義書の変更が lint-defs に届くことも置く。
+            # lint の target の表には、定義書の変更が lint-defs に届くことも置く。
             (
                 "plugins/pecot-visual/interface/generated.json",
                 {"interface-spec:lint-defs", "pecot-visual:lint-cli"},
@@ -1481,19 +1485,21 @@ def test_graph_lanes_read_every_workspace_package_json(
 def test_lint_gate_selects_only_the_lanes_the_change_reaches(
     nx_bin: Path, tmp_path: Path, changed_file: str, expected: frozenset[str]
 ) -> None:
-    """pre-commit の確認と同じ、`nx affected` に lint のレーン名を指定する呼び方のテストです。変更したファイルを読む lint のレーンだけが選ばれることを確認します。"""
-    with given_step("graph から lint のレーン名を集めてある"):
+    """pre-commit の確認と同じ、`nx affected` に lint の target 名を指定する呼び方のテストです。変更したファイルを読む lint の target だけが選ばれることを確認します。"""
+    with given_step("graph から lint の target 名を集めてある"):
         lanes = _graph_lane_names(nx_bin, tmp_path, "lint")
-    with when_step("変更したファイルを指定してレーンを選ぶ"):
+    with when_step("変更したファイルを指定してテストスイートを選ぶ"):
         selected = _selected_lanes(nx_bin, tmp_path, lanes, changed_file)
-    with then_step("選ばれたレーンが期待するレーンと一致する"):
+    with then_step("選ばれたテストスイートが期待するテストスイートと一致する"):
         assert selected == expected
 
 
-@allure.title("{kind} のレーン名は、nx-lanes.sh が返す名前と graph から集めた名前が一致する")
+@allure.title(
+    "{kind} のテストスイート名は、nx-lanes.sh が返す名前と graph から集めた名前が一致する"
+)
 @pytest.mark.parametrize("kind", ["test", "lint"])
 def test_gate_lane_names_match_the_lib(nx_bin: Path, tmp_path: Path, kind: str) -> None:
-    """`.githooks/lib/nx-lanes.sh` の `nx_lane_targets` のテストです。この関数のレーン名が、graph の定義から集めた名前と一致することを確認します。"""
+    """`.githooks/lib/nx-lanes.sh` の `nx_lane_targets` のテストです。この関数のテストスイート名が、graph の定義から集めた名前と一致することを確認します。"""
     with given_step("nx-lanes.sh が実在する"):
         lib = _REPO_ROOT / ".githooks" / "lib" / "nx-lanes.sh"
         assert lib.exists()
@@ -1505,7 +1511,7 @@ def test_gate_lane_names_match_the_lib(nx_bin: Path, tmp_path: Path, kind: str) 
             timeout=180,
             env=_nx_env(),
         )
-    with then_step("終了コード 0 で、graph から集めたレーン名と一致する"):
+    with then_step("終了コード 0 で、graph から集めたテストスイート名と一致する"):
         assert result.returncode == 0, result.stderr
         assert result.stdout.strip().split(",") == _graph_lane_names(nx_bin, tmp_path, kind)
 

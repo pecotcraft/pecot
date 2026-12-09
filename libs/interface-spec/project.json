@@ -99,7 +99,7 @@
         "test-site"
       ],
       "metadata": {
-        "description": "CI と manual の stage の nx-affected-tests が起動するターゲット。レーン（test-*）を dependsOn で束ねる。"
+        "description": "CI と manual の stage の nx-affected-tests が起動するターゲット。テストスイート（test-*）を dependsOn で束ねる。"
       }
     },
     "test-unit": {
@@ -176,7 +176,7 @@
         "install"
       ],
       "metadata": {
-        "description": "定義書の HTML を docs/_build に作る。公開サイト（pages-build.yml）もこれで作る。PR の必須のレーンではない。 ページの上の版の知らせは、PECOT_SITE_SIDE・PECOT_SITE_PR で決まる。渡さなければ、ローカルの知らせが出る。"
+        "description": "定義書の HTML を docs/_build に作る。公開サイト（pages-build.yml）もこれで作る。PR の必須のテストスイートではない。 ページの上の版の知らせは、PECOT_SITE_SIDE・PECOT_SITE_PR で決まる。渡さなければ、ローカルの知らせが出る。"
       },
       "options": {
         "commands": [

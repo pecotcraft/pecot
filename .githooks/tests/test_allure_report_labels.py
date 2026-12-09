@@ -1,6 +1,6 @@
-"""pytest のレーンが Allure の結果を残す仕組みのテスト。
+"""pyテストスイートが Allure の結果を残す仕組みのテスト。
 
-run.sh が nx のレーンのときだけ --alluredir と -o を渡すことと、conftest が -o の値をラベルにすることを見る。
+run.sh が nx のテストスイートのときだけ --alluredir と -o を渡すことと、conftest が -o の値をラベルにすることを見る。
 conftest が --alluredir に動かした環境（Python の版のラベルと、OS の environment.properties）を残すことも見る。
 """
 
@@ -581,17 +581,19 @@ def run_sh_copy(tmp_path: Path, mock_bin: Any) -> Path:
 
 
 @allure.title(
-    "nx のレーンから run.sh を実行すると、前回の結果を削除し、--alluredir と project・lane の -o を pytest に渡す"
+    "nx のテストスイートから run.sh を実行すると、前回の結果を削除し、--alluredir と project・lane の -o を pytest に渡す"
 )
 def test_run_sh_in_nx_lane_passes_alluredir_and_labels(
     tmp_path: Path, run_sh_copy: Path, run_script: Callable[..., subprocess.CompletedProcess[str]]
 ) -> None:
-    """nx のレーン（`NX_TASK_TARGET_TARGET` を指定した場合）で `run.sh` を実行したときのテストです。前回の結果のディレクトリを削除し、`pytest` に `--alluredir` と project・lane の `-o` を渡し、結果を step の gate に渡すことを確認します。"""
-    with given_step("前回の結果が残る nx のレーンの結果のディレクトリと、run.sh の写しがある"):
+    """nx のテストスイート（`NX_TASK_TARGET_TARGET` を指定した場合）で `run.sh` を実行したときのテストです。前回の結果のディレクトリを削除し、`pytest` に `--alluredir` と project・lane の `-o` を渡し、結果を step の gate に渡すことを確認します。"""
+    with given_step(
+        "前回の結果が残る nx のテストスイートの結果のディレクトリと、run.sh の写しがある"
+    ):
         results = tmp_path / ".githooks/test-results/test-ci/allure-results"
         results.mkdir(parents=True)
         (results / "stale-result.json").write_text("{}", encoding="utf-8")
-    with when_step("nx のレーンを指定して run.sh を実行する"):
+    with when_step("nx のテストスイートを指定して run.sh を実行する"):
         done = run_script(
             run_sh_copy,
             env={"NX_TASK_TARGET_PROJECT": "githooks", "NX_TASK_TARGET_TARGET": "test-ci"},
@@ -618,7 +620,7 @@ def test_run_sh_outside_nx_passes_no_alluredir(
     tmp_path: Path, run_sh_copy: Path, run_script: Callable[..., subprocess.CompletedProcess[str]]
 ) -> None:
     """nx の外（`NX_TASK_TARGET_*` を指定しない場合）で `run.sh` を実行したときのテストです。`pytest` へ `--alluredir` と `-o` を渡さず、step の gate も実行しないことを確認します。"""
-    with given_step("nx のレーンを指定しない環境と、run.sh の写しがある"):
+    with given_step("nx のテストスイートを指定しない環境と、run.sh の写しがある"):
         pass
     with when_step("nx の外で run.sh を実行する"):
         done = run_script(

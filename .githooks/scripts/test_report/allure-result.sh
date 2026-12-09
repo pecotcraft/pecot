@@ -81,7 +81,7 @@ allure_result_severity_default() {
 # 続けて、理由・start・stop・説明・trace・テストレベル・重大度・添付・step を渡し、比べた値があれば expected と actual を足す。
 # 添付と step は allure_result_attachment・allure_result_step の断片を `,` でつないだもの。空なら書かない。
 # 結果のディレクトリが空なら何も書かず、`-` なら 1 行の JSON を stdout に出す。
-# ラベルは nx のレーンの値（NX_TASK_TARGET_*）とファイルの場所から決める。重大度が空なら場所から決める。
+# ラベルは nx のテストスイートの値（NX_TASK_TARGET_*）とファイルの場所から決める。重大度が空なら場所から決める。
 allure_result_write() {
     local results="$1" rel="$2" framework="$3" status="$4" title="$5" message="$6"
     local start="$7" stop="$8" description="$9" trace="${10}" layer="${11}" severity="${12}" attachments="${13:-}" steps="${14:-}"

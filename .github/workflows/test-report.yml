@@ -1,6 +1,6 @@
 name: test-report
 
-# Allure Report を artifact test-report-<side> に上げる。開発版は ci の結果を拾って結果の無いレーンだけ、リリース版は全レーンを動かし、履歴を S3 で読み書きする。
+# Allure Report を artifact test-report-<side> に上げる。開発版は ci の結果を拾って結果の無いテストスイートだけ、リリース版は全テストスイートを動かし、履歴を S3 で読み書きする。
 # 契機と出力の決まりは specs/030-allure-test-report/contracts/test-report.md。形は .githooks/tests/test_report_workflow.py が固定する。
 
 on:
@@ -135,7 +135,7 @@ jobs:
             printf '\n%s\n' "$MSG_NO_REPORT" >> "$GITHUB_STEP_SUMMARY"
           fi
 
-  # 空の matrix は GitHub がエラーにするため、動かすレーンが無ければ job ごと飛ばす。
+  # 空の matrix は GitHub がエラーにするため、動かすテストスイートが無ければ job ごと飛ばす。
   tests:
     needs: side
     if: ${{ needs.side.outputs.run_tests == 'true' }}
@@ -195,7 +195,7 @@ jobs:
         if: always()
         run: .githooks/ci/dev-container.sh restore-owner
 
-      # 結果が無くても source.json は上げる。欠けたことは report の ResultsCheck がレーンの名前を出して落とす。
+      # 結果が無くても source.json は上げる。欠けたことは report の ResultsCheck がテストスイートの名前を出して落とす。
       - name: Stage results
         if: always()
         run: |
@@ -209,7 +209,7 @@ jobs:
           jq -n --arg lane "$CHECKS_LANE" --arg commit "$(git rev-parse HEAD)" \
             '{lane: $lane, commit: $commit}' > "$stage/$parent/source.json"
 
-      # include-hidden-files が無いと、.githooks/ の下のレーンの結果が外れる。
+      # include-hidden-files が無いと、.githooks/ の下のテストスイートの結果が外れる。
       - name: Upload results
         if: always()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
@@ -310,7 +310,7 @@ jobs:
           overwrite: true
           if-no-files-found: error
 
-  # tests・history-get が飛ばされても、一部が基盤で落ちても動き、ResultsCheck で欠けたレーンを出す。
+  # tests・history-get が飛ばされても、一部が基盤で落ちても動き、ResultsCheck で欠けたテストスイートを出す。
   report:
     needs: [side, tests, history-get]
     if: ${{ !cancelled() && needs.side.outputs.report == 'true' }}
@@ -361,7 +361,7 @@ jobs:
           mkdir -p "$work"
           printf '%s' "$SOURCES" > "$work/report-sources.json"
 
-      # 開発版の latest のレーンの結果を、ci と前の開発版の run の artifact から取り、レーンの場所に写す。
+      # 開発版の laテストスイートの結果を、ci と前の開発版の run の artifact から取り、テストスイートの場所に写す。
       - name: Fetch latest results
         if: ${{ needs.side.outputs.side == 'dev' }}
         env:
@@ -441,7 +441,7 @@ jobs:
           overwrite: true
           if-no-files-found: error
 
-      # 次の開発版の run が持ち越す、全レーンの結果と index（data-model の LaneLatest）。
+      # 次の開発版の run が持ち越す、全テストスイートの結果と index（data-model の LaneLatest）。
       - name: Pack lane results
         if: ${{ needs.side.outputs.side == 'dev' }}
         env:

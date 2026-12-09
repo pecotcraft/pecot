@@ -156,19 +156,19 @@ def _main(
 
 
 @allure.title(
-    "`--local` で一部のレーンの結果が存在しないと、不足を表示し、残りのレーンでレポートを作る"
+    "`--local` で一部のテストスイートの結果が存在しないと、不足を表示し、残りのテストスイートでレポートを作る"
 )
 def test_local_names_missing_lanes_and_builds_from_the_rest(
     root: Path, tmp_path: Path, capsys: pytest.CaptureFixture[str]
 ) -> None:
-    """`generate.py` を `--local` で実行し、1 つのレーンの結果だけが存在する場合のテストです。終了コードが 0 で、`allure generate` が存在するレーンの結果だけを受け取り、不足したレーンの名前が標準エラー出力に表示されることを確認します。"""
-    with given_step("一部のレーンだけに結果がある"):
+    """`generate.py` を `--local` で実行し、1 つのテストスイートの結果だけが存在する場合のテストです。終了コードが 0 で、`allure generate` が存在するテストスイートの結果だけを受け取り、不足したテストスイートの名前が標準エラー出力に表示されることを確認します。"""
+    with given_step("一部のテストスイートだけに結果がある"):
         alpha = _results(root, "alpha:test-unit")
 
     with when_step("ローカルで生成する"):
         code, run = _main(root, "--local", "--output", str(tmp_path / "out"))
 
-    with then_step("終了コードと allure の引数と欠けたレーンの出力が期待どおりになる"):
+    with then_step("終了コードと allure の引数と欠けたテストスイートの出力が期待どおりになる"):
         assert code == 0
         assert len(run.calls) == 1
         command = run.calls[0][0]
@@ -177,12 +177,12 @@ def test_local_names_missing_lanes_and_builds_from_the_rest(
         assert "beta:test-cli" in capsys.readouterr().err
 
 
-@allure.title("`--local` で結果のファイルが存在しないレーンは、不足として扱う")
+@allure.title("`--local` で結果のファイルが存在しないテストスイートは、不足として扱う")
 def test_local_counts_a_lane_without_result_files_as_missing(
     root: Path, tmp_path: Path, capsys: pytest.CaptureFixture[str]
 ) -> None:
-    """結果のディレクトリに `container.json` しかないレーンがある場合の、`--local` のテストです。そのレーンは不足として扱われ、`allure generate` に渡されず、標準エラー出力に名前が表示されることを確認します。"""
-    with given_step("結果のファイルを持たないレーンが 1 つある"):
+    """結果のディレクトリに `container.json` しかないテストスイートがある場合の、`--local` のテストです。そのテストスイートは不足として扱われ、`allure generate` に渡されず、標準エラー出力に名前が表示されることを確認します。"""
+    with given_step("結果のファイルを持たないテストスイートが 1 つある"):
         _results(root, "alpha:test-unit")
         empty = root / _LANES[1]["results"]
         empty.mkdir(parents=True)
@@ -191,25 +191,25 @@ def test_local_counts_a_lane_without_result_files_as_missing(
     with when_step("ローカルで生成する"):
         code, run = _main(root, "--local", "--output", str(tmp_path / "out"))
 
-    with then_step("空のレーンが欠けとして数えられる"):
+    with then_step("空のテストスイートが欠けとして数えられる"):
         assert code == 0
         assert str(empty) not in run.calls[0][0]
         assert "beta:test-cli" in capsys.readouterr().err
 
 
 @allure.title(
-    "`--local` ですべてのレーンの結果が存在しないと、`allure generate` を起動せずに失敗する"
+    "`--local` ですべてのテストスイートの結果が存在しないと、`allure generate` を起動せずに失敗する"
 )
 def test_local_fails_when_no_lane_has_results(
     root: Path, tmp_path: Path, capsys: pytest.CaptureFixture[str]
 ) -> None:
-    """どのレーンにも結果が存在しない状態で、`--local` を指定した場合のテストです。終了コードが 1 になり、`allure generate` が呼ばれず、標準エラー出力にレーンの名前が表示されることを確認します。"""
-    with given_step("どのレーンにも結果が無い"):
+    """どのテストスイートにも結果が存在しない状態で、`--local` を指定した場合のテストです。終了コードが 1 になり、`allure generate` が呼ばれず、標準エラー出力にテストスイートの名前が表示されることを確認します。"""
+    with given_step("どのテストスイートにも結果が無い"):
         pass
     with when_step("ローカルで生成する"):
         code, run = _main(root, "--local", "--output", str(tmp_path / "out"))
 
-    with then_step("終了コード 1 になり、allure は動かず、欠けたレーンが出力される"):
+    with then_step("終了コード 1 になり、allure は動かず、欠けたテストスイートが出力される"):
         assert code == 1
         assert run.calls == []
         err = capsys.readouterr().err
@@ -218,13 +218,13 @@ def test_local_fails_when_no_lane_has_results(
 
 
 @allure.title(
-    "`--sources` で指定したレーンの結果が不足すると、`allure generate` を起動せずに失敗する"
+    "`--sources` で指定したテストスイートの結果が不足すると、`allure generate` を起動せずに失敗する"
 )
 def test_sources_run_fails_on_missing_lane_without_running_allure(
     root: Path, tmp_path: Path, capsys: pytest.CaptureFixture[str]
 ) -> None:
-    """材料に含まれるレーンの結果が存在しない場合の、`--sources` のテストです。終了コードが 1 になり、`allure generate` が呼ばれず、不足したレーンの名前が標準エラー出力に表示されることを確認します。"""
-    with given_step("レーンの 1 つに結果が無い元の指定がある"):
+    """材料に含まれるテストスイートの結果が存在しない場合の、`--sources` のテストです。終了コードが 1 になり、`allure generate` が呼ばれず、不足したテストスイートの名前が標準エラー出力に表示されることを確認します。"""
+    with given_step("テストスイートの 1 つに結果が無い元の指定がある"):
         _results(root, "alpha:test-unit", commit=SHA_A)
         empty = root / _LANES[1]["results"]
         empty.mkdir(parents=True)
@@ -245,13 +245,13 @@ def test_sources_run_fails_on_missing_lane_without_running_allure(
 
 
 @allure.title(
-    "`allure generate` の引数に、設定・出力先・`--clean`・結果のディレクトリをレーンの順に並べる"
+    "`allure generate` の引数に、設定・出力先・`--clean`・結果のディレクトリをテストスイートの順に並べる"
 )
 def test_command_lists_config_output_clean_and_results_in_lane_order(
     root: Path, tmp_path: Path
 ) -> None:
-    """`--sources` で `generate.py` を実行した場合のテストです。`allure generate` の引数が、`--config`・`--output`・`--clean` に続き、`report-lanes.json` のレーンの順で結果のディレクトリが並ぶことを確認します。"""
-    with given_step("2 つのレーンの結果と元の指定がある"):
+    """`--sources` で `generate.py` を実行した場合のテストです。`allure generate` の引数で、`--config`・`--output`・`--clean` の後に結果のディレクトリが並ぶことを確認します。並びは `report-lanes.json` のテストスイートの順です。"""
+    with given_step("2 つのテストスイートの結果と元の指定がある"):
         beta = _results(root, "beta:test-cli", commit=SHA_A)
         alpha = _results(root, "alpha:test-unit", commit=SHA_A)
         sources = _sources(
@@ -261,7 +261,7 @@ def test_command_lists_config_output_clean_and_results_in_lane_order(
     with when_step("元の指定で生成する"):
         code, run = _main(root, "--sources", str(sources), "--output", str(tmp_path / "out"))
 
-    with then_step("allure の引数に設定・出力・clean・レーン順の結果が並ぶ"):
+    with then_step("allure の引数に設定・出力・clean・テストスイート順の結果が並ぶ"):
         assert code == 0
         command, env = run.calls[0]
         assert command == [
@@ -509,11 +509,13 @@ def test_blank_lines_are_those_js_trim_empties() -> None:
 # --- 材料（--sources） ---
 
 
-@allure.title("`source.json` が材料と一致するとき、材料に載ったレーンの結果だけでレポートを作る")
+@allure.title(
+    "`source.json` が材料と一致するとき、材料に載ったテストスイートの結果だけでレポートを作る"
+)
 def test_sources_with_matching_source_json_build_only_the_listed_lanes(
     root: Path, tmp_path: Path
 ) -> None:
-    """2 つのレーンの結果があり、材料に 1 つのレーンだけが載っている場合の、`--sources` のテストです。`allure generate` が、材料に載ったレーンの結果だけを受け取ることを確認します。"""
+    """2 つのテストスイートの結果があり、材料に 1 つのテストスイートだけが載っている場合の、`--sources` のテストです。`allure generate` が、材料に載ったテストスイートの結果だけを受け取ることを確認します。"""
     with given_step("元の指定に一致する source.json を持つ結果がある"):
         alpha = _results(root, "alpha:test-unit", commit=SHA_A)
         _results(root, "beta:test-cli", commit=SHA_A)
@@ -522,13 +524,13 @@ def test_sources_with_matching_source_json_build_only_the_listed_lanes(
     with when_step("元の指定で生成する"):
         code, run = _main(root, "--sources", str(sources), "--output", str(tmp_path / "out"))
 
-    with then_step("載せたレーンだけで作られる"):
+    with then_step("載せたテストスイートだけで作られる"):
         assert code == 0
         assert run.calls[0][0][-1] == str(alpha)
         assert str(root / _LANES[1]["results"]) not in run.calls[0][0]
 
 
-@allure.title("`source.json` が {param_id} のとき、レーンの名前を表示して失敗する")
+@allure.title("`source.json` が {param_id} のとき、テストスイートの名前を表示して失敗する")
 @pytest.mark.parametrize(
     ("source", "expected"),
     [
@@ -546,7 +548,7 @@ def test_source_mismatch_fails_naming_the_lane(
     source: object,
     expected: str,
 ) -> None:
-    """結果の `source.json` が、存在しない・別のレーンを指す・別のコミットを指す・読めない、のいずれかの場合の、`--sources` のテストです。終了コードが 1 になり、`allure generate` が呼ばれず、問題のあるレーンだけが名指しで表示されることを確認します。"""
+    """結果の `source.json` が、存在しない・別のテストスイートを指す・別のコミットを指す・読めない、のいずれかの場合の、`--sources` のテストです。終了コードが 1 になり、`allure generate` が呼ばれず、問題のあるテストスイートだけが名指しで表示されることを確認します。"""
     with given_step("食い違う source.json を持つ結果がある"):
         alpha = _results(root, "alpha:test-unit")
         if source == "not json":
@@ -561,7 +563,7 @@ def test_source_mismatch_fails_naming_the_lane(
     with when_step("元の指定で生成する"):
         code, run = _main(root, "--sources", str(sources), "--output", str(tmp_path / "out"))
 
-    with then_step("終了コード 1 になり、食い違ったレーンの名前が出力される"):
+    with then_step("終了コード 1 になり、食い違ったテストスイートの名前が出力される"):
         assert code == 1
         assert run.calls == []
         err = capsys.readouterr().err
@@ -570,11 +572,11 @@ def test_source_mismatch_fails_naming_the_lane(
         assert "  beta:test-cli:" not in err
 
 
-@allure.title("複数の run のレーンは、それぞれの run のコミットで確認する")
+@allure.title("複数の run のテストスイートは、それぞれの run のコミットで確認する")
 def test_lanes_of_several_runs_are_checked_against_their_own_commit(
     root: Path, tmp_path: Path
 ) -> None:
-    """材料に 2 つのコミットの run があり、レーンごとに別のコミットの `source.json` がある場合のテストです。終了コードが 0 になり、`allure generate` が 1 回だけ呼ばれることを確認します。"""
+    """材料に 2 つのコミットの run があり、テストスイートごとに別のコミットの `source.json` がある場合のテストです。終了コードが 0 になり、`allure generate` が 1 回だけ呼ばれることを確認します。"""
     with given_step("別々の commit の結果を持つ複数の run がある"):
         _results(root, "alpha:test-unit", commit=SHA_B)
         _results(root, "beta:test-cli", commit=SHA_A)
@@ -620,7 +622,7 @@ def test_bad_sources_stop_with_a_message(
     runs: object,
     expected: str,
 ) -> None:
-    """未知のレーン、除外したレーン、重複したレーン、短いコミット、`lanes` の欠落、`runs` が配列でない場合の、`--sources` のテストです。終了コードが 1 になり、`allure generate` が呼ばれず、原因が標準エラー出力に表示されることを確認します。"""
+    """未知のテストスイート、除外したテストスイート、重複したテストスイート、短いコミット、`lanes` の欠落、`runs` が配列でない場合の、`--sources` のテストです。終了コードが 1 になり、`allure generate` が呼ばれず、原因が標準エラー出力に表示されることを確認します。"""
     with given_step("不正な元の指定がある"):
         _results(root, "alpha:test-unit", commit=SHA_A)
         path = tmp_path / "report-sources.json"
@@ -644,9 +646,9 @@ def _dev_results(root: Path) -> None:
     _results(root, "beta:test-cli", commit=SHA_B)
 
 
-@allure.title("開発版の材料の runs と latest のレーンを合わせて、1 つのレポートを作る")
+@allure.title("開発版の材料の runs と laテストスイートを合わせて、1 つのレポートを作る")
 def test_dev_sources_build_from_runs_and_latest(root: Path, tmp_path: Path) -> None:
-    """`runs` に 1 レーン、`latest` に 1 レーンを持つ開発版の材料で、`generate.py` を実行した場合のテストです。両方のレーンの結果が `allure generate` に渡り、2 つのコミットを 1 回ずつ祖先か確認することを確認します。"""
+    """`runs` に 1 テストスイート、`latest` に 1 テストスイートを持つ開発版の材料で、`generate.py` を実行した場合のテストです。両方のテストスイートの結果が `allure generate` に渡り、2 つのコミットを 1 回ずつ祖先か確認することを確認します。"""
     with given_step("2 つのコミットの結果と開発版の材料がある"):
         _dev_results(root)
         sources = _dev_sources(
@@ -674,7 +676,7 @@ def test_dev_sources_build_from_runs_and_latest(root: Path, tmp_path: Path) -> N
     "開発版の材料の runs と latest が同じコミットを持つと、そのコミットを 1 回だけ確認する"
 )
 def test_dev_sources_check_each_commit_once(root: Path, tmp_path: Path) -> None:
-    """`runs` と `latest` のレーンが同じコミットを持つ開発版の材料のテストです。祖先の確認が、そのコミットについて 1 回だけ呼ばれることを確認します。"""
+    """`runs` と `latest` のテストスイートが同じコミットを持つ開発版の材料のテストです。祖先の確認が、そのコミットについて 1 回だけ呼ばれることを確認します。"""
     with given_step("同じコミットの結果と開発版の材料がある"):
         _results(root, "alpha:test-unit", commit=SHA_A)
         _results(root, "beta:test-cli", commit=SHA_A)
@@ -695,9 +697,9 @@ def test_dev_sources_check_each_commit_once(root: Path, tmp_path: Path) -> None:
         assert ancestry.calls == [(root, SHA_A)]
 
 
-@allure.title("開発版の材料の runs が空でも、latest にすべてのレーンがあればレポートを作る")
+@allure.title("開発版の材料の runs が空でも、latest にすべてのテストスイートがあればレポートを作る")
 def test_dev_sources_with_only_latest_build(root: Path, tmp_path: Path) -> None:
-    """`runs` が空で、`latest` にすべてのレーンを持つ開発版の材料のテストです。終了コードが 0 で、`allure generate` が両方のレーンの結果を受け取ることを確認します。"""
+    """`runs` が空で、`latest` にすべてのテストスイートを持つ開発版の材料のテストです。終了コードが 0 で、`allure generate` が両方のテストスイートの結果を受け取ることを確認します。"""
     with given_step("latest だけの開発版の材料がある"):
         _dev_results(root)
         sources = _dev_sources(
@@ -709,36 +711,42 @@ def test_dev_sources_with_only_latest_build(root: Path, tmp_path: Path) -> None:
     with when_step("開発版の材料で生成する"):
         code, run = _main(root, "--sources", str(sources), "--output", str(tmp_path / "out"))
 
-    with then_step("両方のレーンの結果で作られる"):
+    with then_step("両方のテストスイートの結果で作られる"):
         assert code == 0
         assert str(root / _LANES[0]["results"]) in run.calls[0][0]
         assert str(root / _LANES[1]["results"]) in run.calls[0][0]
 
 
-@allure.title("開発版の材料にレポートのレーンが欠けると、欠けたレーンの名前を表示して失敗する")
+@allure.title(
+    "開発版の材料にレポートのテストスイートが欠けると、欠けたテストスイートの名前を表示して失敗する"
+)
 def test_dev_sources_need_every_report_lane(
     root: Path, tmp_path: Path, capsys: pytest.CaptureFixture[str]
 ) -> None:
-    """`runs` と `latest` を合わせても `beta:test-cli` が含まれない開発版の材料のテストです。終了コードが 1 になり、`allure generate` が呼ばれず、欠けたレーンの名前が標準エラー出力に表示されることを確認します。"""
-    with given_step("1 レーンだけの開発版の材料がある"):
+    """`runs` と `latest` を合わせても `beta:test-cli` が含まれない開発版の材料のテストです。終了コードが 1 になり、`allure generate` が呼ばれず、欠けたテストスイートの名前が標準エラー出力に表示されることを確認します。"""
+    with given_step("1 テストスイートだけの開発版の材料がある"):
         _dev_results(root)
         sources = _dev_sources(tmp_path, [{"commit": SHA_A, "lanes": ["alpha:test-unit"]}], [])
 
     with when_step("開発版の材料で生成する"):
         code, run = _main(root, "--sources", str(sources), "--output", str(tmp_path / "out"))
 
-    with then_step("終了コード 1 になり、欠けたレーンが出力される"):
+    with then_step("終了コード 1 になり、欠けたテストスイートが出力される"):
         assert code == 1
         assert run.calls == []
-        assert "開発版の材料に、レーン beta:test-cli がありません" in capsys.readouterr().err
+        assert (
+            "開発版の材料に、テストスイート beta:test-cli がありません" in capsys.readouterr().err
+        )
 
 
-@allure.title("材料の runs と latest に同じレーンがあると、そのレーンの名前を表示して失敗する")
+@allure.title(
+    "材料の runs と latest に同じテストスイートがあると、そのテストスイートの名前を表示して失敗する"
+)
 def test_sources_refuse_a_lane_in_both_runs_and_latest(
     root: Path, tmp_path: Path, capsys: pytest.CaptureFixture[str]
 ) -> None:
-    """`alpha:test-unit` が `runs` と `latest` の両方にある開発版の材料のテストです。終了コードが 1 になり、`allure generate` が呼ばれず、重なったレーンの名前が表示されることを確認します。"""
-    with given_step("runs と latest の両方に同じレーンを持つ開発版の材料がある"):
+    """`alpha:test-unit` が `runs` と `latest` の両方にある開発版の材料のテストです。終了コードが 1 になり、`allure generate` が呼ばれず、重なったテストスイートの名前が表示されることを確認します。"""
+    with given_step("runs と latest の両方に同じテストスイートを持つ開発版の材料がある"):
         _dev_results(root)
         sources = _dev_sources(
             tmp_path,
@@ -749,14 +757,14 @@ def test_sources_refuse_a_lane_in_both_runs_and_latest(
     with when_step("開発版の材料で生成する"):
         code, run = _main(root, "--sources", str(sources), "--output", str(tmp_path / "out"))
 
-    with then_step("終了コード 1 になり、重なったレーンが出力される"):
+    with then_step("終了コード 1 になり、重なったテストスイートが出力される"):
         assert code == 1
         assert run.calls == []
         assert "alpha:test-unit が runs と latest の両方にあります" in capsys.readouterr().err
 
 
 @allure.title(
-    "材料の latest の形式が {param_id} のとき、レーンの名前とメッセージを表示して失敗する"
+    "材料の latest の形式が {param_id} のとき、テストスイートの名前とメッセージを表示して失敗する"
 )
 @pytest.mark.parametrize(
     ("latest", "expected"),
@@ -765,15 +773,21 @@ def test_sources_refuse_a_lane_in_both_runs_and_latest(
         (["x"], "latest #1 がオブジェクトではありません"),
         ([_latest("gamma:test-unit", SHA_A)], "gamma:test-unit は report-lanes.json にありません"),
         ([_latest("beta:test-bootstrap", SHA_A)], "beta:test-bootstrap は、レポートに入れない"),
-        ([{**_latest("beta:test-cli", SHA_A), "lane": 1}], "文字列でないレーン"),
-        ([_latest("beta:test-cli", "abc")], "latest #1 のレーン beta:test-cli の commit 'abc'"),
-        ([_latest("beta:test-cli", SHA_A, 0)], "latest #1 のレーン beta:test-cli の run_id 0"),
+        ([{**_latest("beta:test-cli", SHA_A), "lane": 1}], "文字列でないテストスイート"),
+        (
+            [_latest("beta:test-cli", "abc")],
+            "latest #1 のテストスイート beta:test-cli の commit 'abc'",
+        ),
+        (
+            [_latest("beta:test-cli", SHA_A, 0)],
+            "latest #1 のテストスイート beta:test-cli の run_id 0",
+        ),
         ([{**_latest("beta:test-cli", SHA_A), "run_id": True}], "の run_id True"),
         ([{**_latest("beta:test-cli", SHA_A), "run_id": "42"}], "の run_id '42'"),
         ([{**_latest("beta:test-cli", SHA_A), "from_run": None}], "の from_run None"),
         (
             [{**_latest("beta:test-cli", SHA_A), "artifact": ""}],
-            "のレーン beta:test-cli の artifact",
+            "のテストスイート beta:test-cli の artifact",
         ),
         (
             [_latest("beta:test-cli", SHA_A), _latest("beta:test-cli", SHA_B)],
@@ -802,7 +816,7 @@ def test_bad_latest_stops_with_a_message(
     latest: object,
     expected: str,
 ) -> None:
-    """配列でない・オブジェクトでない・未知のレーン・除外したレーン・短いコミット・正の整数でない run・空の artifact・重複したレーンを含む `latest` の、開発版の材料のテストです。終了コードが 1 になり、`allure generate` が呼ばれず、原因が表示されることを確認します。"""
+    """不正な値（配列でない・未知のテストスイート・短いコミット・空の artifact など）を含む `latest` の、開発版の材料のテストです。終了コードが 1 になり、`allure generate` が呼ばれず、原因が表示されることを確認します。"""
     with given_step("不正な latest を持つ開発版の材料がある"):
         _dev_results(root)
         path = tmp_path / "report-sources.json"
@@ -862,7 +876,7 @@ def test_sources_side_must_be_dev_or_release(
         assert expected in capsys.readouterr().err
 
 
-# タグのコミットにだけある、今の report-lanes.json から消えたレーン
+# タグのコミットにだけある、今の report-lanes.json から消えたテストスイート
 _OLD_LANE = {
     "project": "beta",
     "target": "test-old",
@@ -896,11 +910,11 @@ def _lane_results(root: Path, entry: dict[str, str], commit: str) -> Path:
 
 
 @allure.title(
-    "リリース版では、今の report-lanes.json に無いレーンも、run のコミットの表から結果を読む"
+    "リリース版では、今の report-lanes.json に無いテストスイートも、run のコミットの表から結果を読む"
 )
 def test_release_sources_read_lanes_from_each_run_commit(root: Path, tmp_path: Path) -> None:
-    """今の `report-lanes.json` から消えたレーンを、タグのコミットで動かしたリリース版の材料のテストです。同じコミットの run が 2 つあっても表は 1 回だけ読むことを確認します。消えたレーンの結果も `allure generate` に渡します。"""
-    with given_step("タグのコミットにだけあるレーンを含む、リリース版の材料がある"):
+    """今の `report-lanes.json` から消えたテストスイートを、タグのコミットで動かしたリリース版の材料のテストです。同じコミットの run が 2 つあっても表は 1 回だけ読むことを確認します。消えたテストスイートの結果も `allure generate` に渡します。"""
+    with given_step("タグのコミットにだけあるテストスイートを含む、リリース版の材料がある"):
         old = _lane_results(root, _OLD_LANE, SHA_A)
         cli = _results(root, "beta:test-cli", commit=SHA_A)
         alpha = _results(root, "alpha:test-unit", commit=SHA_B)
@@ -919,7 +933,7 @@ def test_release_sources_read_lanes_from_each_run_commit(root: Path, tmp_path: P
             root, "--sources", str(sources), "--output", str(tmp_path / "out"), lanes_at=lanes_at
         )
 
-    with then_step("消えたレーンを含む 3 つの結果で allure が動く"):
+    with then_step("消えたテストスイートを含む 3 つの結果で allure が動く"):
         assert code == 0
         assert lanes_at.calls == [SHA_A, SHA_B]
         command = run.calls[0][0]
@@ -932,15 +946,15 @@ def test_release_sources_read_lanes_from_each_run_commit(root: Path, tmp_path: P
     [
         (
             {SHA_A: _LANES},
-            "材料のレーン beta:test-old は aaaaaaa の report-lanes.json にありません",
+            "材料のテストスイート beta:test-old は aaaaaaa の report-lanes.json にありません",
         ),
         ({}, "aaaaaaa の report-lanes.json を読めません"),
         (
             {SHA_A: {"lanes": []}},
-            "aaaaaaa の report-lanes.json: report-lanes.json: レーンの配列ではありません",
+            "aaaaaaa の report-lanes.json: report-lanes.json: テストスイートの配列ではありません",
         ),
     ],
-    ids=["レーンが無い", "読めない", "形が違う"],
+    ids=["テストスイートが無い", "読めない", "形が違う"],
 )
 def test_release_sources_name_the_commit_whose_lanes_do_not_fit(
     root: Path,
@@ -949,7 +963,7 @@ def test_release_sources_name_the_commit_whose_lanes_do_not_fit(
     by_commit: dict[str, object],
     expected: str,
 ) -> None:
-    """リリース版の材料の run のコミットで、`report-lanes.json` の中にレーンが無い場合と、ファイルを読めない・形の違う場合のテストです。終了コードが 1 になり、`allure generate` が呼ばれず、コミットの 7 桁を含む原因が表示されることを確認します。"""
+    """リリース版の材料の run のコミットで、`report-lanes.json` の中にテストスイートが無い場合と、ファイルを読めない・形の違う場合のテストです。終了コードが 1 になり、`allure generate` が呼ばれず、コミットの 7 桁を含む原因が表示されることを確認します。"""
     with given_step("表の合わないコミットを持つリリース版の材料がある"):
         _lane_results(root, _OLD_LANE, SHA_A)
         sources = _sources(tmp_path, [{"commit": SHA_A, "lanes": ["beta:test-old"]}])
@@ -970,9 +984,11 @@ def test_release_sources_name_the_commit_whose_lanes_do_not_fit(
         assert expected in capsys.readouterr().err
 
 
-@allure.title("開発版では、run のコミットの表を読まず、今の report-lanes.json でレーンを確かめる")
+@allure.title(
+    "開発版では、run のコミットの表を読まず、今の report-lanes.json でテストスイートを確かめる"
+)
 def test_dev_sources_use_the_current_lanes(root: Path, tmp_path: Path) -> None:
-    """開発版の材料で、コミットの `report-lanes.json` をどのコミットからも読めない場合のテストです。その関数を呼ばずに、今の `report-lanes.json` でレーンを確かめ、レポートを作ることを確認します。"""
+    """開発版の材料で、コミットの `report-lanes.json` をどのコミットからも読めない場合のテストです。その関数を呼ばずに、今の `report-lanes.json` でテストスイートを確かめ、レポートを作ることを確認します。"""
     with given_step("どのコミットの表も読めない開発版の材料がある"):
         _dev_results(root)
         lanes_at = TagLanes({})
@@ -1018,11 +1034,13 @@ def test_git_lanes_at_reads_the_file_of_a_commit(
         assert re.search(f"{before[:7]} の report-lanes.json を読めません", str(raised.value))
 
 
-@allure.title("開発版の材料のコミットが HEAD の祖先でないと、そのレーンの名前を表示して失敗する")
+@allure.title(
+    "開発版の材料のコミットが HEAD の祖先でないと、そのテストスイートの名前を表示して失敗する"
+)
 def test_dev_sources_refuse_a_commit_outside_head(
     root: Path, tmp_path: Path, capsys: pytest.CaptureFixture[str]
 ) -> None:
-    """`latest` のレーンのコミットが HEAD の祖先でない開発版の材料のテストです。終了コードが 1 になり、`allure generate` が呼ばれず、祖先でないレーンだけが名指しで表示されることを確認します。"""
+    """`latest` のテストスイートのコミットが HEAD の祖先でない開発版の材料のテストです。終了コードが 1 になり、`allure generate` が呼ばれず、祖先でないテストスイートだけが名指しで表示されることを確認します。"""
     with given_step("祖先でないコミットを含む開発版の材料がある"):
         _dev_results(root)
         sources = _dev_sources(
@@ -1039,7 +1057,7 @@ def test_dev_sources_refuse_a_commit_outside_head(
             ancestry=Ancestry(outside=(SHA_B,)),
         )  # fmt: skip
 
-    with then_step("終了コード 1 になり、祖先でないレーンが出力される"):
+    with then_step("終了コード 1 になり、祖先でないテストスイートが出力される"):
         assert code == 1
         assert run.calls == []
         err = capsys.readouterr().err
@@ -1067,13 +1085,13 @@ def test_release_sources_do_not_check_ancestry(root: Path, tmp_path: Path) -> No
 
 
 @allure.title(
-    "開発版の latest のレーンの `source.json` が材料と違うと、そのレーンの名前を表示して失敗する"
+    "開発版の laテストスイートの `source.json` が材料と違うと、そのテストスイートの名前を表示して失敗する"
 )
 def test_dev_sources_check_source_json_of_latest_lanes(
     root: Path, tmp_path: Path, capsys: pytest.CaptureFixture[str]
 ) -> None:
-    """`latest` の `beta:test-cli` の `source.json` が、材料と別のコミットを指す開発版の材料のテストです。終了コードが 1 になり、`allure generate` が呼ばれず、そのレーンが名指しで表示されることを確認します。"""
-    with given_step("latest のレーンに食い違う source.json を持つ結果がある"):
+    """`latest` の `beta:test-cli` の `source.json` が、材料と別のコミットを指す開発版の材料のテストです。終了コードが 1 になり、`allure generate` が呼ばれず、そのテストスイートが名指しで表示されることを確認します。"""
+    with given_step("laテストスイートに食い違う source.json を持つ結果がある"):
         _results(root, "alpha:test-unit", commit=SHA_A)
         _results(root, "beta:test-cli", commit=SHA_A)
         sources = _dev_sources(
@@ -1085,7 +1103,7 @@ def test_dev_sources_check_source_json_of_latest_lanes(
     with when_step("開発版の材料で生成する"):
         code, run = _main(root, "--sources", str(sources), "--output", str(tmp_path / "out"))
 
-    with then_step("終了コード 1 になり、食い違ったレーンが出力される"):
+    with then_step("終了コード 1 になり、食い違ったテストスイートが出力される"):
         assert code == 1
         assert run.calls == []
         err = capsys.readouterr().err
@@ -1154,12 +1172,12 @@ def test_git_is_ancestor_follows_head(
 
 
 @allure.title(
-    "開発版の変数は、runs のレーンにこの run、latest のレーンに試した run の URL を付ける"
+    "開発版の変数は、runs のテストスイートにこの run、laテストスイートに試した run の URL を付ける"
 )
 def test_dev_variables_name_the_run_of_each_lane(
     root: Path, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    """`GITHUB_REPOSITORY` と `GITHUB_RUN_ID` がある環境で、開発版の材料から `generate.py` を実行した場合のテストです。環境変数 `PECOT_REPORT_VARIABLES` に、レーンごとのコミットと run の URL が JSON で渡ることを確認します。"""
+    """`GITHUB_REPOSITORY` と `GITHUB_RUN_ID` がある環境で、開発版の材料から `generate.py` を実行した場合のテストです。環境変数 `PECOT_REPORT_VARIABLES` に、テストスイートごとのコミットと run の URL が JSON で渡ることを確認します。"""
     with given_step("GitHub の環境変数と開発版の材料がある"):
         _dev_results(root)
         sources = _dev_sources(
@@ -1173,7 +1191,7 @@ def test_dev_variables_name_the_run_of_each_lane(
     with when_step("開発版の材料で生成する"):
         code, run = _main(root, "--sources", str(sources), "--output", str(tmp_path / "out"))
 
-    with then_step("変数の JSON にレーンごとの run が入る"):
+    with then_step("変数の JSON にテストスイートごとの run が入る"):
         assert code == 0
         assert json.loads(run.calls[0][1][generate.VARIABLES_ENV]) == {
             "alpha:test-unit": f"{SHA_A} https://github.com/owner/repo/actions/runs/123",
@@ -1345,10 +1363,10 @@ def test_environment_reads_comments_separators_and_continuations(tmp_path: Path)
         }
 
 
-@allure.title("全レーンで値が同じキーを残し、OS・Node.js・Python の後に名前順で並べる")
+@allure.title("全テストスイートで値が同じキーを残し、OS・Node.js・Python の後に名前順で並べる")
 def test_merge_keeps_keys_with_one_value_in_fixed_order() -> None:
-    """一部のレーンにしか無いキーを含む環境の情報を、`merge_environments` でまとめる場合のテストです。値が 1 つに決まるキーがすべて残り、`OS`・`Node.js`・`Python` の後にほかのキーが名前順で並び、値の違うキーが存在しないことを確認します。"""
-    with given_step("一部のレーンにしか無いキーを含む環境の情報がある"):
+    """一部のテストスイートにしか無いキーを含む環境の情報を、`merge_environments` でまとめる場合のテストです。値が 1 つに決まるキーがすべて残り、`OS`・`Node.js`・`Python` の後にほかのキーが名前順で並び、値の違うキーが存在しないことを確認します。"""
+    with given_step("一部のテストスイートにしか無いキーを含む環境の情報がある"):
         pass
     with when_step("環境の情報をまとめる"):
         merged, differing = generate.merge_environments(
@@ -1369,10 +1387,10 @@ def test_merge_keeps_keys_with_one_value_in_fixed_order() -> None:
         assert differing == []
 
 
-@allure.title("レーンで値の違うキーは、まとめから除き、その名前を名前順で返す")
+@allure.title("テストスイートで値の違うキーは、まとめから除き、その名前を名前順で返す")
 def test_merge_drops_keys_whose_values_differ() -> None:
-    """3 つのレーンのうち、一部で値の違うキーがある環境の情報を、`merge_environments` でまとめる場合のテストです。値の違うキーがまとめに含まれず、その名前が名前順で返ることを確認します。"""
-    with given_step("一部のレーンで値の違うキーを含む環境の情報がある"):
+    """3 つのテストスイートのうち、一部で値の違うキーがある環境の情報を、`merge_environments` でまとめる場合のテストです。値の違うキーがまとめに含まれず、その名前が名前順で返ることを確認します。"""
+    with given_step("一部のテストスイートで値の違うキーを含む環境の情報がある"):
         pass
     with when_step("環境の情報をまとめる"):
         merged, differing = generate.merge_environments(
@@ -1394,8 +1412,8 @@ def test_merge_drops_keys_whose_values_differ() -> None:
 def test_main_passes_merged_environment_last_and_removes_it(
     root: Path, tmp_path: Path, capsys: pytest.CaptureFixture[str]
 ) -> None:
-    """2 つのレーンが `environment.properties` を持ち、`Node.js` の値だけが違う場合の、`generate.py` のテストです。`allure generate` が最後に受け取るディレクトリが `--output` の外にあって共通の値だけを持ち、実行の後で削除され、値の違うキーが表示されることを確認します。"""
-    with given_step("値の一部が違う環境の情報を持つ 2 つのレーンがある"):
+    """2 つのテストスイートが `environment.properties` を持ち、`Node.js` の値だけが違う場合の、`generate.py` のテストです。`allure generate` が最後に受け取るディレクトリが `--output` の外にあって共通の値だけを持ち、実行の後で削除され、値の違うキーが表示されることを確認します。"""
+    with given_step("値の一部が違う環境の情報を持つ 2 つのテストスイートがある"):
         alpha = _results(root, "alpha:test-unit")
         beta = _results(root, "beta:test-cli")
         _environment(root, "alpha:test-unit", "OS=Ubuntu\nNode.js=v24\n")
@@ -1418,10 +1436,12 @@ def test_main_passes_merged_environment_last_and_removes_it(
         assert "メタデータに出さないキー: Node.js" in capsys.readouterr().err
 
 
-@allure.title("一部のレーンにしか `environment.properties` が無いと、あるレーンの値だけでまとめる")
+@allure.title(
+    "一部のテストスイートにしか `environment.properties` が無いと、あるテストスイートの値だけでまとめる"
+)
 def test_main_merges_only_lanes_with_an_environment_file(root: Path, tmp_path: Path) -> None:
-    """1 つのレーンだけが `environment.properties` を持つ場合の、`generate.py` のテストです。最後に渡すディレクトリの `environment.properties` が、そのレーンの値と同じになることを確認します。"""
-    with given_step("1 つのレーンだけに環境の情報がある"):
+    """1 つのテストスイートだけが `environment.properties` を持つ場合の、`generate.py` のテストです。最後に渡すディレクトリの `environment.properties` が、そのテストスイートの値と同じになることを確認します。"""
+    with given_step("1 つのテストスイートだけに環境の情報がある"):
         _results(root, "beta:test-cli")
         _environment(root, "alpha:test-unit", "OS=Ubuntu\nNode.js=v24\n")
         recorder = EnvironmentRecorder()
@@ -1429,19 +1449,19 @@ def test_main_merges_only_lanes_with_an_environment_file(root: Path, tmp_path: P
     with when_step("ローカルで生成する"):
         code, _ = _main(root, "--local", "--output", str(tmp_path / "out"), run=recorder)
 
-    with then_step("最後に渡したディレクトリの環境の情報は、そのレーンの値になる"):
+    with then_step("最後に渡したディレクトリの環境の情報は、そのテストスイートの値になる"):
         assert code == 0
         assert recorder.environment == "OS=Ubuntu\nNode.js=v24"
 
 
 @allure.title(
-    "どのキーもレーンで値が違うと、コメントだけの環境の情報を最後に渡し、レーンの値を出さない"
+    "どのキーもテストスイートで値が違うと、コメントだけの環境の情報を最後に渡し、テストスイートの値を出さない"
 )
 def test_main_passes_comment_only_environment_when_no_key_is_shared(
     root: Path, tmp_path: Path
 ) -> None:
-    """2 つのレーンの `environment.properties` が、どのキーも違う値を持つ場合の、`generate.py` のテストです。最後に渡すディレクトリの `environment.properties` が、キーを持たないコメントだけの内容になることを確認します。"""
-    with given_step("どのキーも値の違う環境の情報を持つ 2 つのレーンがある"):
+    """2 つのテストスイートの `environment.properties` が、どのキーも違う値を持つ場合の、`generate.py` のテストです。最後に渡すディレクトリの `environment.properties` が、キーを持たないコメントだけの内容になることを確認します。"""
+    with given_step("どのキーも値の違う環境の情報を持つ 2 つのテストスイートがある"):
         _results(root, "alpha:test-unit")
         _results(root, "beta:test-cli")
         _environment(root, "alpha:test-unit", "OS=Ubuntu\n")
@@ -1458,19 +1478,21 @@ def test_main_passes_comment_only_environment_when_no_key_is_shared(
         assert generate.parse_properties(recorder.environment) == {}
 
 
-@allure.title("どのレーンにも `environment.properties` が無いと、追加のディレクトリを渡さない")
+@allure.title(
+    "どのテストスイートにも `environment.properties` が無いと、追加のディレクトリを渡さない"
+)
 def test_main_passes_no_extra_directory_without_environment_files(
     root: Path, tmp_path: Path, capsys: pytest.CaptureFixture[str]
 ) -> None:
-    """どのレーンも `environment.properties` を持たない場合の、`generate.py` のテストです。`allure generate` に、レーンの結果のディレクトリだけが渡され、値の違うキーの通知も表示されないことを確認します。"""
-    with given_step("環境の情報の無い 2 つのレーンがある"):
+    """どのテストスイートも `environment.properties` を持たない場合の、`generate.py` のテストです。`allure generate` に、テストスイートの結果のディレクトリだけが渡され、値の違うキーの通知も表示されないことを確認します。"""
+    with given_step("環境の情報の無い 2 つのテストスイートがある"):
         alpha = _results(root, "alpha:test-unit")
         beta = _results(root, "beta:test-cli")
 
     with when_step("ローカルで生成する"):
         code, run = _main(root, "--local", "--output", str(tmp_path / "out"))
 
-    with then_step("結果のディレクトリはレーンの分だけになる"):
+    with then_step("結果のディレクトリはテストスイートの分だけになる"):
         assert code == 0
         assert run.calls[0][0][-3:] == ["--clean", str(alpha), str(beta)]
         assert "メタデータ" not in capsys.readouterr().err
@@ -1521,21 +1543,24 @@ def _base_env() -> dict[str, str]:
 
 @allure.title("allurerc.mjs は、グループの順・言語・履歴の上限などを期待する値で設定する")
 def test_config_values() -> None:
-    """`allurerc.mjs` の設定のテストです。`awesome` プラグインの `groupBy` と `reportLanguage`、Allure が解いた名前・履歴の上限・不安定なテストの検出・失敗の分類の設定が、期待する値であることを確認します。"""
+    """`allurerc.mjs` の設定のテストです。`awesome` プラグインの `groupBy`・`reportLanguage`・テストのピラミッドの段が、期待する値であることを確認します。Allure が解いた名前・履歴の上限・不安定なテストの検出・失敗の分類の設定も確認します。"""
     with given_step("allure の設定を読む環境変数がある"):
         pass
     with when_step("設定を読む"):
         config = _config(_base_env())
 
     with then_step("設定の値が期待どおりになる"):
-        assert config["raw"]["plugins"] == {
-            "awesome": {
-                "options": {
-                    "groupBy": ["epic", "feature", "story"],
-                    "reportLanguage": "ja",
-                }
+        options = config["raw"]["plugins"]["awesome"]["options"]
+        assert options["groupBy"] == ["epic", "feature", "story"]
+        assert options["reportLanguage"] == "ja"
+        pyramids = [c for c in options["charts"] if c["type"] == "testingPyramid"]
+        assert pyramids == [
+            {
+                "type": "testingPyramid",
+                "title": "Testing pyramid",
+                "layers": ["component", "component-integration", "system"],
             }
-        }
+        ]
         assert config["resolved"] == {
             "name": "pecot テストレポート",
             "historyPath": None,
@@ -1604,7 +1629,7 @@ def test_config_takes_history_path_from_env(tmp_path: Path) -> None:
 
 @allure.title("レポートの変数は、環境変数の JSON から取得する")
 def test_config_takes_variables_from_env() -> None:
-    """環境変数 `PECOT_REPORT_VARIABLES` にレーンごとの値の JSON を設定して、`allurerc.mjs` を Allure に読ませた場合のテストです。解決した設定の `variables` が、JSON の値と一致することを確認します。"""
+    """環境変数 `PECOT_REPORT_VARIABLES` にテストスイートごとの値の JSON を設定して、`allurerc.mjs` を Allure に読ませた場合のテストです。解決した設定の `variables` が、JSON の値と一致することを確認します。"""
     with given_step("環境変数に変数の JSON がある"):
         variables = {"alpha:test-unit": f"{SHA_A} https://github.com/o/r/actions/runs/1"}
         env = {**_base_env(), generate.VARIABLES_ENV: json.dumps(variables)}
@@ -1838,14 +1863,14 @@ def test_real_allure_builds_from_empty_history_after_unreadable_lines(
 
 
 @allure.title(
-    "本物の allure で開発版のレポートを作ると、レーンごとの変数を `widgets/variables.json` に書く"
+    "本物の allure で開発版のレポートを作ると、テストスイートごとの変数を `widgets/variables.json` に書く"
 )
 @_needs_pnpm
 def test_real_allure_writes_the_variables_of_each_lane(
     root: Path, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    """`runs` と `latest` に 1 レーンずつを持つ開発版の材料で、本物の `allure generate` を実行した場合のテストです。レポートの `widgets/variables.json` に、レーンごとのコミットと run の URL が書かれ、履歴が作られないことを確認します。"""
-    with given_step("2 つのレーンの結果と開発版の材料と GitHub の環境変数がある"):
+    """`runs` と `latest` に 1 テストスイートずつを持つ開発版の材料で、本物の `allure generate` を実行した場合のテストです。レポートの `widgets/variables.json` に、テストスイートごとのコミットと run の URL が書かれ、履歴が作られないことを確認します。"""
+    with given_step("2 つのテストスイートの結果と開発版の材料と GitHub の環境変数がある"):
         for i, (entry, commit) in enumerate(zip(_LANES[:2], (SHA_A, SHA_B), strict=True), start=1):
             lane = f"{entry['project']}:{entry['target']}"
             results = root / entry["results"]
@@ -1871,7 +1896,7 @@ def test_real_allure_writes_the_variables_of_each_lane(
             is_ancestor=Ancestry(),
         )
 
-    with then_step("変数のファイルにレーンごとの値が入り、履歴は作られない"):
+    with then_step("変数のファイルにテストスイートごとの値が入り、履歴は作られない"):
         assert code == 0
         variables = json.loads((out / "widgets/variables.json").read_text(encoding="utf-8"))
         assert variables == {
@@ -1894,13 +1919,13 @@ def _build_local(root: Path, out: Path) -> int:
     )
 
 
-@allure.title("本物の allure のメタデータに、レーンの間で値が同じ環境の情報だけを出す")
+@allure.title("本物の allure のメタデータに、テストスイートの間で値が同じ環境の情報だけを出す")
 @_needs_pnpm
 def test_real_allure_shows_only_environment_values_shared_by_all_lanes(
     root: Path, tmp_path: Path
 ) -> None:
-    """`Node.js` の値だけが違う 2 つのレーンの結果から、本物の `allure generate` でレポートを作る場合のテストです。`widgets/allure_environment.json` に、共通の `OS` と日本語の値が出て、`Node.js` は出ないことを確認します。"""
-    with given_step("値の一部が違う環境の情報を持つ 2 つのレーンの結果がある"):
+    """`Node.js` の値だけが違う 2 つのテストスイートの結果から、本物の `allure generate` でレポートを作る場合のテストです。`widgets/allure_environment.json` に、共通の `OS` と日本語の値が出て、`Node.js` は出ないことを確認します。"""
+    with given_step("値の一部が違う環境の情報を持つ 2 つのテストスイートの結果がある"):
         for lane, results, node in (
             ("alpha:test-unit", _LANES[0]["results"], "v24.22.1"),
             ("beta:test-cli", _LANES[1]["results"], "v22.0.0"),
@@ -1917,7 +1942,7 @@ def test_real_allure_shows_only_environment_values_shared_by_all_lanes(
     with when_step("本物の allure でレポートを作る"):
         code = _build_local(root, tmp_path / "report")
 
-    with then_step("メタデータに全レーン共通の項目だけが出る"):
+    with then_step("メタデータに全テストスイート共通の項目だけが出る"):
         assert code == 0
         widget = tmp_path / "report/widgets/allure_environment.json"
         assert json.loads(widget.read_text(encoding="utf-8")) == [
@@ -1926,11 +1951,11 @@ def test_real_allure_shows_only_environment_values_shared_by_all_lanes(
         ]
 
 
-@allure.title("どのキーもレーンで値が違うと、本物の allure のメタデータに何も出さない")
+@allure.title("どのキーもテストスイートで値が違うと、本物の allure のメタデータに何も出さない")
 @_needs_pnpm
 def test_real_allure_shows_no_environment_when_no_key_is_shared(root: Path, tmp_path: Path) -> None:
-    """どのキーも値の違う 2 つのレーンの結果から、本物の `allure generate` でレポートを作る場合のテストです。`widgets/allure_environment.json` が空の配列になり、最後のレーンの値が残らないことを確認します。"""
-    with given_step("どのキーも値の違う環境の情報を持つ 2 つのレーンの結果がある"):
+    """どのキーも値の違う 2 つのテストスイートの結果から、本物の `allure generate` でレポートを作る場合のテストです。`widgets/allure_environment.json` が空の配列になり、最後のテストスイートの値が残らないことを確認します。"""
+    with given_step("どのキーも値の違う環境の情報を持つ 2 つのテストスイートの結果がある"):
         for lane, results, os_name in (
             ("alpha:test-unit", _LANES[0]["results"], "Ubuntu 26.04.1 LTS"),
             ("beta:test-cli", _LANES[1]["results"], "Debian GNU/Linux 13"),

@@ -16,7 +16,7 @@
         "test-checks"
       ],
       "metadata": {
-        "description": "CI と manual の stage の nx-affected-tests が起動する起点の target。レーン（test-*）はそれぞれの inputs でキャッシュされる。"
+        "description": "CI と manual の stage の nx-affected-tests が起動する起点の target。テストスイート（test-*）はそれぞれの inputs でキャッシュされる。"
       }
     },
     "test-nx-cache": {
@@ -73,7 +73,7 @@
         }
       ],
       "metadata": {
-        "description": "実 nx の affected とレーン入力の対応を確かめる。代表ファイルの実在は representative-files.txt の runtime 入力で見る。cli/src のファイルの増減は runtime 入力で見る。"
+        "description": "実 nx の affected とテストスイート入力の対応を確かめる。代表ファイルの実在は representative-files.txt の runtime 入力で見る。cli/src のファイルの増減は runtime 入力で見る。"
       },
       "options": {
         "command": ".githooks/tests/run.sh .githooks/tests/test_nx_affected_mapping.py",

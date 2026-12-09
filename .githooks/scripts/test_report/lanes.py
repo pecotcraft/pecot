@@ -1,4 +1,4 @@
-"""report-lanes.json から、Allure の結果を残すレーンごとの GitHub Actions の matrix（1 行の JSON）を出す。
+"""report-lanes.json から、Allure の結果を残すテストスイートごとの GitHub Actions の matrix（1 行の JSON）を出す。
 
 引数で report-lanes.json のパスを渡せる。
 nx の target との突き合わせと outputs の確かめは、.githooks/tests/test_report_lanes.py が行う。
@@ -22,11 +22,11 @@ def slug_of(lane: str) -> str:
 
 def matrix(lanes: object) -> list[dict[str, str]]:
     if not isinstance(lanes, list):
-        raise ValueError("report-lanes.json: レーンの配列ではありません")
+        raise ValueError("report-lanes.json: テストスイートの配列ではありません")
     jobs: list[dict[str, str]] = []
     for i, item in enumerate(cast("list[object]", lanes), start=1):
         if not isinstance(item, dict):
-            raise ValueError(f"report-lanes.json #{i}: レーンがオブジェクトではありません")
+            raise ValueError(f"report-lanes.json #{i}: テストスイートがオブジェクトではありません")
         entry = cast("dict[str, object]", item)
         project, target = entry.get("project"), entry.get("target")
         if not isinstance(project, str) or not isinstance(target, str):

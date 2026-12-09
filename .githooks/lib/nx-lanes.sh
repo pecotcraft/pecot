@@ -1,21 +1,21 @@
 # shellcheck shell=bash
-# nx affected の `-t` に渡すレーン名（target 名）を project graph から集める共通 lib。
+# nx affected の `-t` に渡す target 名を project graph から集める共通 lib。
 #
 # run-affected-tests.sh（manual）と run-affected-lint.sh（pre-commit）が source して使う。
 #
-# なぜ `-t test` / `-t lint` でなくレーン名を並べるのか (#1232)。
+# なぜ `-t test` / `-t lint` でなく target 名を並べるのか (#1232)。
 #   nx 24 のタスク単位 affected は、変更が届いた「要求 target のタスク」だけを選ぶ。
 #   選んだタスクの依存は、丸ごと実行対象に足される。
 #   起点（`test` / `lint` の nx:noop）を要求すると、起点自身が project 全体を入力にして affected になる。
-#   その結果、全レーンが残る。
-#   レーンを直接要求すれば、変更が届いたレーンだけが選ばれる。
+#   その結果、全 target が残る。
+#   target を直接要求すれば、変更が届いた target だけが選ばれる。
 #   target 名の glob（`-t 'test-*'`）は完全一致で 0 件になるため使えない。
-#   レーン名は project.json の定義から実行時に集める。
-#   これでレーンを足してもフックを直さずに済む。
+#   target 名は project.json の定義から実行時に集める。
+#   これで target を足してもフックを直さずに済む。
 #
 # 方針:
 #   - この lib は `set` しない。source 元のオプションを尊重する。
-#   - graph が取れないとき、またはレーンが 1 つも無いときは fail-closed とする。
+#   - graph が取れないとき、または target が 1 つも無いときは fail-closed とする。
 #     終了コードは非 0 で、ERROR は stderr へ出す。
 #     空の `-t` で nx を起動すると全 target を評価しうる。
 #     そのため、呼び出し側は非 0 で止める。
@@ -29,13 +29,13 @@
 #                                    → graph の JSON を out_file へ書く。
 #                                      nx の出力は log_file へ書く。失敗で非 0。
 #       失敗時の扱いは呼び出し側に任せる。
-#       レーン収集は ERROR で止め、version plan のチェックは skip する。
+#       target 収集は ERROR で止め、version plan のチェックは skip する。
 #       check-version-plan-required.sh もこの関数で graph を取る。
 #   nx_lane_targets <nx_bin> <repo_root> <test|lint>
 #                                    → 該当 target 名をカンマ区切り 1 行で stdout へ出す。失敗で非 0。
 #       名前が `^test(-|$)`（test）または `^lint(-|$)`（lint）に当たる target を集める。
 #       ただし executor が nx:noop または nx:run-script の target は除く。
-#       - nx:noop（レーンを束ねる起点）は除く。起点を `-t` に入れると、起点自身が affected になる。
+#       - nx:noop（target を束ねる起点）は除く。起点を `-t` に入れると、起点自身が affected になる。
 #       - nx:run-script（package.json の scripts 由来。例: postinstall）は、名前が合っても
 #         チェックの対象ではないので除く。
 #       - 実体の `test` / `lint` target（pecot-tools の `lint` など）は集まる。
@@ -44,7 +44,7 @@
 # repo root・node・nx を fail-closed で解決する。呼び出し側は失敗で exit する。
 # 引数は案内の文言を決める（ci: CI の一覧づくり、tests: manual の stage のテスト）。
 require_repo_node_nx() {
-    local ctx="$1" what="レーンの一覧を作れません"
+    local ctx="$1" what="target の一覧を作れません"
     [ "$ctx" != "tests" ] || what="affected テストを実行できません"
     repo_root=$(git rev-parse --show-toplevel 2> /dev/null || echo "")
     if [ -z "$repo_root" ]; then
@@ -72,7 +72,7 @@ nx_graph_json() {
         > "$log_file" 2>&1
 }
 
-# CI のレーンとキャッシュの対象にしない target。子のエージェントを呼ぶので、手で起動する（cache: false）。
+# CI のテストスイートとキャッシュの対象にしない target。子のエージェントを呼ぶので、手で起動する（cache: false）。
 # .githooks/tests の lane_targets.py がこの行を読む。
 NX_LANE_EXCLUDED_TARGETS="test-features-system"
 
@@ -113,7 +113,7 @@ nx_lane_targets() {
     local tmp_base="$repo_root/.pecot/tmp" work
     mkdir -p "$tmp_base" 2> /dev/null || true
     if ! work=$(mktemp -d "$tmp_base/nx-lanes.XXXXXX" 2> /dev/null); then
-        echo "ERROR: 一時ディレクトリを作れないため nx のレーン名を集められません（$tmp_base）。" >&2
+        echo "ERROR: 一時ディレクトリを作れないため nx の target 名を集められません（$tmp_base）。" >&2
         return 1
     fi
     # shellcheck disable=SC2064
@@ -121,7 +121,7 @@ nx_lane_targets() {
 
     if ! nx_graph_json "$nx_bin" "$repo_root" "$work/graph.json" "$work/nx.log"; then
         {
-            echo "ERROR: nx graph が失敗したため $kind のレーン名を集められません。"
+            echo "ERROR: nx graph が失敗したため $kind の target 名を集められません。"
             sed 's/^/       /' "$work/nx.log"
         } >&2
         return 1
@@ -130,13 +130,13 @@ nx_lane_targets() {
     local names
     if ! names=$(node -e "$_nx_lane_names_js" "$work/graph.json" "$kind" "$NX_LANE_EXCLUDED_TARGETS" 2> "$work/node.err"); then
         {
-            echo "ERROR: nx graph の出力から $kind のレーン名を読めませんでした。"
+            echo "ERROR: nx graph の出力から $kind の target 名を読めませんでした。"
             sed 's/^/       /' "$work/node.err"
         } >&2
         return 1
     fi
     if [ -z "$names" ]; then
-        echo "ERROR: nx graph に $kind のレーン（target 名 ${kind} / ${kind}-*）が 1 つもありません。" >&2
+        echo "ERROR: nx graph に $kind の target（名前が ${kind} か ${kind}-*）が 1 つもありません。" >&2
         return 1
     fi
     # 改行をカンマへ（nx の -t はカンマ区切り 1 引数）。

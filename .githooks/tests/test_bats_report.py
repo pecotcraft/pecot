@@ -161,10 +161,10 @@ def test_plain_failure_uses_failed_command(tmp_path: Path) -> None:
 
 
 @allure.title(
-    "結果にはレーン・ファイルのパス・機能の階層・枠組みのラベルを付け、時刻はミリ秒で持つ"
+    "結果にはテストスイート・ファイルのパス・機能の階層・枠組みのラベルを付け、時刻はミリ秒で持つ"
 )
 def test_labels_and_times(tmp_path: Path) -> None:
-    """bats のテストの結果に付くラベルと時刻のテストです。レーン・パス・機能の階層と `framework=bats` のラベルが付き、`fullName` にレーンとパスと題が入り、start と stop がミリ秒であることを確認します。"""
+    """bats のテストの結果に付くラベルと時刻のテストです。テストスイート・パス・機能の階層と `framework=bats` のラベルが付き、`fullName` にテストスイートとパスと題が入り、start と stop がミリ秒であることを確認します。"""
     with given_step("plugins/p/tests の下に、通る @test を持つファイルがある"):
         test = _write_test(
             tmp_path / "plugins/p/tests", _case("通る", 'explains "通るテストです。"')
@@ -174,7 +174,7 @@ def test_labels_and_times(tmp_path: Path) -> None:
         _run(tmp_path, test, results=tmp_path / "results")
         [result] = _results(tmp_path / "results").values()
 
-    with then_step("レーン・パス・機能の階層・枠組みのラベルが付き、時刻はミリ秒になる"):
+    with then_step("テストスイート・パス・機能の階層・枠組みのラベルが付き、時刻はミリ秒になる"):
         path = "plugins/p/tests/sample.bats"
         assert _label(result, "project") == ["pecot-visual"]
         assert _label(result, "lane") == ["test-compare"]
@@ -306,7 +306,7 @@ def test_without_project_no_epic(tmp_path: Path) -> None:
         assert _label(result, "story") == ["suite/sample.bats"]
 
 
-@allure.title("{param_id} のレーンの結果には、場所から決めた段階の severity を 1 つ付ける")
+@allure.title("{param_id} のテストスイートの結果には、場所から決めた段階の severity を 1 つ付ける")
 @pytest.mark.parametrize(
     ("project", "lane", "expected"),
     [
@@ -317,8 +317,8 @@ def test_without_project_no_epic(tmp_path: Path) -> None:
     ids=["pecot-tools:test-release", "githooks:test-ci", "pecot-visual:test-hooks"],
 )
 def test_severity_defaults_by_lane(tmp_path: Path, project: str, lane: str, expected: str) -> None:
-    """`severity` を呼ばない `@test` の、重大度のラベルのテストです。nx の project とレーンから重大度の表で決めた段階が、結果の severity に 1 つだけ付くことを確認します。"""
-    with given_step("project とレーンを指定した環境と、通る @test がある"):
+    """`severity` を呼ばない `@test` の、重大度のラベルのテストです。nx の project とテストスイートから重大度の表で決めた段階が、結果の severity に 1 つだけ付くことを確認します。"""
+    with given_step("project とテストスイートを指定した環境と、通る @test がある"):
         test = _write_test(tmp_path / "suite", _case("通る", 'explains "通るテストです。"'))
         lane_env = {"NX_TASK_TARGET_PROJECT": project, "NX_TASK_TARGET_TARGET": lane}
 
@@ -382,7 +382,7 @@ def test_severity_rejects_unknown_level(tmp_path: Path) -> None:
         assert "渡された値: high" in result["statusDetails"]["trace"]
 
 
-@allure.title("説明の無い passed の @test があると、ファイルと題を並べてレーンを止める")
+@allure.title("説明の無い passed の @test があると、ファイルと題を並べてテストスイートを止める")
 def test_missing_description_fails_the_run(tmp_path: Path) -> None:
     """`explains` を呼ばない `@test` を持つファイルを、結果のディレクトリを指定して実行するテストです。passed の `@test` だけを説明の抜けとして表示し、bats が通っても終了コード 1 で終わることを確認します。"""
     with given_step("説明の無い、通る @test がある"):
@@ -757,7 +757,8 @@ def test_steps_outside_lane_write_nothing(tmp_path: Path) -> None:
     """`PECOT_REPORT_RESULTS` を渡さずに、step の補助を呼ぶ `@test` を `run.sh` で実行するテストです。`@test` が通り、bats の出力に step の行が表示されず、結果のファイルを書かないことを確認します。"""
     with given_step("step を呼ぶ @test がある"):
         test = _write_test(
-            tmp_path / "suite", _case("外", 'explains "レーンの外のテストです。"', *_SCENARIO)
+            tmp_path / "suite",
+            _case("外", 'explains "テストスイートの外のテストです。"', *_SCENARIO),
         )
 
     with when_step("結果のディレクトリを渡さずに run.sh を動かす"):

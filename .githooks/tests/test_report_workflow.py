@@ -210,7 +210,7 @@ def test_jobs_are_side_tests_history_get_report_history_put() -> None:
 
 
 @allure.title(
-    "side の job は、レポートの材料を求め、レポートを作るかとレーンを動かすかを分けて出力する"
+    "side の job は、レポートの材料を求め、レポートを作るかとテストスイートを動かすかを分けて出力する"
 )
 def test_side_resolves_report_sources() -> None:
     """`Resolve report sources` の step のテストです。側とコミットとリポジトリと `GH_TOKEN` が環境変数で渡され、job の出力に `report` と `run_tests` が分かれて含まれることを確認します。"""
@@ -316,7 +316,7 @@ _DEV_JOB = {"lane": "p:test-cli", "slug": "p-test-cli", "results": "r", "commit"
 
 
 @allure.title(
-    "開発版で main で動かすレーンが {param_id} のとき、レポートは必ず作り、レーンがあるときだけ動かす"
+    "開発版で main で動かすテストスイートが {param_id} のとき、レポートは必ず作り、テストスイートがあるときだけ動かす"
 )
 @pytest.mark.parametrize(
     ("jobs", "run_tests"),
@@ -375,14 +375,14 @@ def test_side_skips_report_and_lists_missing_for_release(tmp_path: Path) -> None
 # ---------------------------------------------------------------- tests
 
 
-@allure.title("tests の job は、レーンがあるときだけ動き、1 つが失敗しても続ける")
+@allure.title("tests の job は、テストスイートがあるときだけ動き、1 つが失敗しても続ける")
 def test_tests_run_only_with_lanes_and_keep_going() -> None:
-    """`tests` の job のテストです。`run_tests` が `true` のときだけ実行され、名前にレーンが入り、タイムアウトが ci.yml と同じで、`fail-fast` が `false` の matrix を使うことを確認します。"""
+    """`tests` の job のテストです。`run_tests` が `true` のときだけ実行され、名前にテストスイートが入り、タイムアウトが ci.yml と同じで、`fail-fast` が `false` の matrix を使うことを確認します。"""
     with given_step("test-report.yml の tests の job がある"):
         pass
     with when_step("tests の job を読む"):
         job = _job("tests")
-    with then_step("レーンがあるときだけ動き、1 つが失敗しても続ける"):
+    with then_step("テストスイートがあるときだけ動き、1 つが失敗しても続ける"):
         assert job["if"] == "${{ needs.side.outputs.run_tests == 'true' }}"
         assert job["name"] == "tests (${{ matrix.lane }})"
         assert job["timeout-minutes"] == _job("tests", _CI)["timeout-minutes"]
@@ -415,14 +415,18 @@ def test_tests_switch_to_report_commit_before_the_dev_container() -> None:
         assert _job("tests")["env"]["COMMIT"] == "${{ matrix.commit }}"
 
 
-@allure.title("tests の job は、1 つのレーンを実行し、テストが失敗しても job は失敗させない")
+@allure.title(
+    "tests の job は、1 つのテストスイートを実行し、テストが失敗しても job は失敗させない"
+)
 def test_tests_run_one_lane_without_failing_the_job() -> None:
     """`Run tests` の step のテストです。`continue-on-error` が `true` で、`nx run` に `CHECKS_LANE` を渡し、後始末の 3 つの step が `always()` で実行されることを確認します。"""
     with given_step("test-report.yml の Run tests の step がある"):
         pass
     with when_step("テストを動かす step を読む"):
         step = _step("tests", "Run tests")
-    with then_step("1 つのレーンを動かし、失敗しても job は失敗させず、後始末の step は常に動く"):
+    with then_step(
+        "1 つのテストスイートを動かし、失敗しても job は失敗させず、後始末の step は常に動く"
+    ):
         assert step["continue-on-error"] is True
         assert 'pnpm exec nx run "$CHECKS_LANE" --skip-nx-cache' in step["run"]
         assert step["run"].lstrip().startswith("# shellcheck disable=SC2016\n")
@@ -465,7 +469,7 @@ def test_tests_upload_results_with_hidden_files() -> None:
             "path": "${{ runner.temp }}/test-report-results/",
             "retention-days": 1,
             "overwrite": True,
-            # 無いと .githooks/ の下のレーンの結果が外れる。
+            # 無いと .githooks/ の下のテストスイートの結果が外れる。
             "include-hidden-files": True,
             "if-no-files-found": "error",
         }
@@ -495,7 +499,7 @@ def _stage_repo(tmp_path: Path) -> tuple[Path, str]:
 )
 @pytest.mark.parametrize("with_results", [True, False], ids=["results", "no-results"])
 def test_stage_results_copies_results_and_writes_source(tmp_path: Path, with_results: bool) -> None:
-    """`Stage results` の step を一時的な git リポジトリで実行した場合のテストです。`source.json` にレーンと HEAD のコミットが書かれ、テスト結果は存在するときだけコピーされることを確認します。"""
+    """`Stage results` の step を一時的な git リポジトリで実行した場合のテストです。`source.json` にテストスイートと HEAD のコミットが書かれ、テスト結果は存在するときだけコピーされることを確認します。"""
     with given_step("一時の git リポジトリと、結果の有無に応じた環境がある"):
         repo, head = _stage_repo(tmp_path)
         results = ".githooks/test-results/test-ci/allure-results"
@@ -509,7 +513,7 @@ def test_stage_results_copies_results_and_writes_source(tmp_path: Path, with_res
     with when_step("結果を集める step の run を実行する"):
         result = _bash(_step("tests", "Stage results")["run"], repo, env)
 
-    with then_step("source.json にレーンと commit が書かれ、結果があるときだけ写される"):
+    with then_step("source.json にテストスイートと commit が書かれ、結果があるときだけ写される"):
         assert result.returncode == 0, result.stderr
         stage = temp / "test-report-results"
         source = json.loads(read_output(stage / ".githooks/test-results/test-ci/source.json"))
@@ -619,7 +623,9 @@ def test_report_writes_sources_into_the_work_dir(tmp_path: Path) -> None:
         assert read_output(tmp_path / "test-report/report-sources.json") == sources
 
 
-@allure.title("開発版では、拾ったレーンの結果を ci と前の開発版の run の artifact から取り出す")
+@allure.title(
+    "開発版では、拾ったテストスイートの結果を ci と前の開発版の run の artifact から取り出す"
+)
 def test_report_fetches_latest_results_for_dev(tmp_path: Path) -> None:
     """`Fetch latest results` の step のテストです。開発版のときだけ動き、`dev_sources.py fetch` に材料・リポジトリ・ルートを渡し、`gh` に `GH_TOKEN` を渡すことを確認します。"""
     with given_step("Fetch latest results の step と、偽の python3 がある"):
@@ -642,7 +648,7 @@ def test_report_fetches_latest_results_for_dev(tmp_path: Path) -> None:
         )
 
 
-@allure.title("開発版では、レポートの後に、全レーンの結果と index を 90 日で保存する")
+@allure.title("開発版では、レポートの後に、全テストスイートの結果と index を 90 日で保存する")
 def test_report_packs_and_uploads_lane_latest_for_dev(tmp_path: Path) -> None:
     """`Pack lane results` と 2 つの upload の step のテストです。開発版のときだけ動き、`dev_sources.py pack` にコミットと run の ID を渡すことを確認します。`lane-latest` と `lane-latest-index` は 90 日で保存します。"""
     with given_step("Pack lane results の step と、偽の python3 がある"):
@@ -671,7 +677,7 @@ def test_report_packs_and_uploads_lane_latest_for_dev(tmp_path: Path) -> None:
             "path": "${{ runner.temp }}/lane-latest/lane-latest/",
             "retention-days": 90,
             "overwrite": True,
-            # 無いと .githooks/ の下のレーンの結果が外れる。
+            # 無いと .githooks/ の下のテストスイートの結果が外れる。
             "include-hidden-files": True,
             "if-no-files-found": "error",
         }

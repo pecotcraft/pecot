@@ -4,7 +4,7 @@ SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 PLUGIN_ROOT="$(cd "${SCRIPT_DIR}/../.." && pwd)"
 cd "${PLUGIN_ROOT}"
 
-# --scope で実行範囲を絞る（nx のレーン pecot-workflow:lint-cli から呼ぶ）。cli は tsc / eslint / knip と、スキルの scripts/*.cjs の eslint。引数なしは全部。
+# --scope で実行範囲を絞る（nx の target pecot-workflow:lint-cli から呼ぶ）。cli は tsc / eslint / knip と、スキルの scripts/*.cjs の eslint。引数なしは全部。
 # env PECOT_WORKFLOW_SKIP_INSTALL=1: install と lib の build を飛ばす。
 #   nx 経由では、pecot-workflow:install と workflow-core:build が 1 回だけ実行する。
 # 本ファイルや lock を足したら、nx.json の pecotPluginNodeInputs に足す。
