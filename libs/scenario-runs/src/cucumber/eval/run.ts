@@ -1,0 +1,68 @@
+/* eslint-disable security/detect-non-literal-fs-filename -- パスはリポの外の実行のディレクトリ */
+import { cpSync, existsSync, mkdirSync, writeFileSync } from 'node:fs'
+import path from 'node:path'
+
+import { After, setDefaultTimeout, Status } from '@cucumber/cucumber'
+
+import { recordEval } from '../../commands.js'
+import { allowedTools, EVAL_THRESHOLD, evalCaseFiles } from '../../domain/eval-case.js'
+import { evalOutcome } from '../../domain/eval-output.js'
+import { readJsonFile } from '../../infra/files.js'
+import { runPluginEval } from '../../infra/plugin-eval.js'
+import { REPO_ROOT, repositoryFeature } from '../run-directory.js'
+import type { EvalWorld } from './world.js'
+
+// claude plugin eval は 3 回の実行と採点で数十分を要する
+setDefaultTimeout(120 * 60 * 1000)
+
+const EVAL_DIRECTORY = 'scenario-eval'
+
+function writeCase(world: EvalWorld, pluginCopy: string, caseName: string): void {
+  const evalDirectory = path.join(pluginCopy, EVAL_DIRECTORY)
+  const files = evalCaseFiles({
+    name: caseName,
+    request: world.request ?? '',
+    givens: world.givens,
+    outcomes: world.outcomes,
+    scaffolds: world.scaffolds,
+    mocks: world.mocks,
+  })
+  for (const [file, content] of files) {
+    const target = path.join(evalDirectory, caseName, file)
+    mkdirSync(path.dirname(target), { recursive: true })
+    writeFileSync(target, content)
+  }
+  mkdirSync(path.join(evalDirectory, 'mocks'), { recursive: true })
+  for (const directory of world.mockDirectories) cpSync(directory, path.join(evalDirectory, 'mocks'), { recursive: true })
+}
+
+After({ name: 'claude plugin eval で判定する', tags: '@eval' }, function (this: EvalWorld, { pickle, result }) {
+  // step で失敗した Scenario は、ケースの材料がそろっていない
+  if (result?.status !== Status.PASSED) return
+  const [plugin, ...others] = this.pluginCopies
+  if (plugin === undefined || others.length > 0) throw new Error('@eval の Scenario は、プラグインを読み込む Given を 1 つ持ちます')
+  if (this.request === undefined) throw new Error('@eval の Scenario には、依頼の文を doc string に書いた When が要ります')
+  if (this.outcomes.length === 0) throw new Error('@eval の Scenario には、採点の基準の Then が要ります')
+  const caseName = path.basename(pickle.uri, '.feature')
+  writeCase(this, plugin.path, caseName)
+  const output = path.join(this.runDirectory, 'eval.json')
+  const status = runPluginEval({
+    pluginCopy: plugin.path,
+    evalDirectory: EVAL_DIRECTORY,
+    caseName,
+    allowedTools: allowedTools(plugin.name),
+    scaffold: this.scaffolds.length > 0,
+    output,
+    cwd: this.runDirectory,
+  })
+  if (!existsSync(output)) throw new Error(`claude plugin eval が --json の出力を書いていません（終了コード ${String(status)}）`)
+  const outcome = evalOutcome(readJsonFile(output), caseName)
+  const feature = repositoryFeature(pickle.uri)
+  const record = feature === undefined
+    ? undefined
+    : recordEval({ repositoryRoot: REPO_ROOT, feature, name: pickle.name, outcome, executedAt: this.startedAt })
+  if (record !== undefined) this.attach(JSON.stringify(record, undefined, 2), { mediaType: 'application/json', fileName: '実行の記録' })
+  if (outcome.passRate < EVAL_THRESHOLD) {
+    throw new Error(`score ${String(outcome.passRate)}・閾値 ${String(EVAL_THRESHOLD)} に届きません（プラグインを読み込まない実行の score ${String(outcome.withoutPluginPassRate)}）`)
+  }
+})

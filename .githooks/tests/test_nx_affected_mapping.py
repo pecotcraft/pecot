@@ -798,7 +798,7 @@ def _graph_lane_names(nx_bin: Path, tmp_path: Path, kind: str) -> list[str]:
 
     対象は、名前が `^test(-|$)`（test の場合）か `^lint(-|$)`（lint の場合）に合う target とする。
     ただし executor が nx:noop（起点の target）の場合と、nx:run-script（package.json の scripts 由来）の場合は除く。
-    nx-lanes.sh の NX_LANE_EXCLUDED_TARGETS にある target（test-cuj など）も除く。
+    nx-lanes.sh の NX_LANE_EXCLUDED_TARGETS にある target（test-features-e2e など）も除く。
     """
     pattern = re.compile(r"^test(-|$)" if kind == "test" else r"^lint(-|$)")
     graph_file = tmp_path / f"graph-{kind}.json"

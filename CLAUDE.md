@@ -8,16 +8,16 @@ Claude Code / GitHub Copilot CLI 向けプラグインの monorepo（nx workspac
 
 | ディレクトリ | 役割 | nx project | test レーン（target） |
 |---|---|---|---|
-| `plugins/pecot-workflow` | Issue/PR/リリース運用のワークフロー管理 | `pecot-workflow` | `test-cli` / `test-hooks` / `test-skills` / `test-release` |
-| `plugins/pecot-visual` | ビジュアル系スキル（Slidev / draw.io） | `pecot-visual` | `test-cli` / `test-slidev` / `test-hooks` / `test-compare` / `test-release` / `test-skills` |
-| `plugins/pecot-tools` | 許可リストで限定した awscli コマンドの MCP サーバ | `pecot-tools` | `test-cli` / `test-release` |
-| `plugins/pecot-coordinator` | claude.ai のプロジェクトの coordinator が Issue を割り振るスキル | `pecot-coordinator` | `test-skills` |
+| `plugins/pecot-workflow` | Issue/PR/リリース運用のワークフロー管理 | `pecot-workflow` | `test-cli` / `test-hooks` / `test-skills` / `test-release` / `test-features-e2e` |
+| `plugins/pecot-visual` | ビジュアル系スキル（Slidev / draw.io） | `pecot-visual` | `test-cli` / `test-slidev` / `test-hooks` / `test-compare` / `test-release` / `test-skills` / `test-features-e2e` |
+| `plugins/pecot-tools` | 許可リストで限定した awscli コマンドの MCP サーバ | `pecot-tools` | `test-cli` / `test-release` / `test-features-e2e` |
+| `plugins/pecot-coordinator` | claude.ai のプロジェクトの coordinator が Issue を割り振るスキル | `pecot-coordinator` | `test-skills` / `test-features-e2e` |
 | `libs/text-rules` | テキスト規則ライブラリ（pecot-visual への同梱と root フックが使う） | `text-rules` | `test-unit` |
 | `libs/ja-writing` | japanese-writing スキルの規則の textlint のプリセット。リポのルートの `.textlintrc.json` が有効にする。配布しない | `ja-writing` | `test-unit` |
 | `libs/workflow-core` | pecot-workflow と Actions の処理が共有するコード（pecot-workflow への同梱が使う） | `workflow-core` | `test-unit` |
 | `actions` | 利用者のリポのワークフローが `uses:` で呼ぶ GitHub Actions の action と、ワークフローの雛形。AI と無関係に動く | `pecot-actions` | `test-unit` |
 | `libs/interface-spec` | インタフェース定義書の形式と検証。配布しない | `interface-spec` | `test-unit` / `test-site` |
-| `libs/scenario-runs` | CUJ のテストと eval の実行の記録・一覧・再実行の選択（`scenario-runs` コマンド）と、CUJ のテストの共通のステップ定義。配布しない | `scenario-runs` | `test-unit` |
+| `libs/scenario-runs` | シナリオ（.feature）の実行の記録・一覧・再実行の選択（`scenario-runs` コマンド）と、シナリオの共通の step 定義と、`@eval` の Scenario を claude plugin eval で判定する step 定義。配布しない | `scenario-runs` | `test-unit` / `test-features` |
 | `.githooks` | root 共通の hook とそのテスト | `githooks` | `test-nx-cache` / `test-nx-affected` / `test-ci` / `test-checks` |
 | `.nx/nx-release` | nx release で project ごとに版を更新する処理（`VersionActions`）と、dependabot の PR の commit から version plan を生成する処理。配布しない | `nx-release` | `test-unit` |
 

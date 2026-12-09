@@ -1,0 +1,146 @@
+import { describe, expect, it } from 'vitest'
+
+import { allowedTools, evalCaseFiles, graderFile } from '../../src/domain/eval-case.js'
+import type { EvalCaseInput } from '../../src/domain/eval-case.js'
+import { explains } from '../_helpers/explains.js'
+import { givenStepSync, thenStepSync, whenStepSync } from '../_helpers/step.js'
+
+const INPUT: EvalCaseInput = {
+  name: 'w-ready',
+  request: '#10 の次のサブタスクを\n1 件作ってください',
+  givens: ['作業ディレクトリが clone である'],
+  outcomes: [],
+  scaffolds: [],
+  mocks: [],
+}
+
+describe('graderFile', () => {
+  it.each([
+    {
+      text: '子のセッションが mcp__a__check を mcp__github__issue_write より前に呼び出す',
+      grader: '---\ntype: "tool_order"\narm: "both"\nbefore: "mcp__a__check"\nafter: "mcp__github__issue_write"\n---\n',
+    },
+    {
+      text: 'mcp__github__add_issue_comment を呼び出さない',
+      grader: '---\ntype: "tool_used"\narm: "both"\ntool: "mcp__github__add_issue_comment"\nmin: 0\nmax: 0\n---\n',
+    },
+    {
+      text: '子のセッションが w-help スキルを呼び出す',
+      grader: '---\ntype: "tool_used"\narm: "both"\ntool: "Skill"\ninput_match: "\\"skill\\"\\\\s*:\\\\s*\\"(?:[\\\\w-]+:)?w-help\\""\n---\n',
+    },
+    {
+      text: '決定のカードの問いが「#13 をこの案で計画してよいですか」になる',
+      grader: '---\ntype: "regex"\narm: "both"\ntarget: "mock_calls"\npattern: "#13 をこの案で計画してよいですか"\n---\n',
+    },
+  ])('決まった形の Then（$text）は、機械的に採点する grader にする', async ({ text, grader }) => {
+    await explains('grader の作り方のテストです。ツールの順・呼ばないツール・呼ぶスキル・決定のカードの問いの形の Then の場合に、claude plugin eval の tool_order・tool_used・regex の grader を、両方の arm で採点する形で作ることを確認します。')
+    const outcome = givenStepSync('決まった形の Then がある', () => ({ text }))
+    const file = whenStepSync('grader を作る', () => graderFile(outcome, INPUT))
+    thenStepSync('機械的に採点する grader になる', () => {
+      expect(file).toBe(grader)
+    })
+  })
+
+  it('スキルの名前と問いの正規表現の記号は、文字として照らす', async () => {
+    await explains('grader の作り方のテストです。スキルの名前とカードの問いに正規表現の記号がある場合に、記号を文字として照らすようにエスケープすることを確認します。')
+    const outcomes = givenStepSync('記号を含むスキルと問いの Then がある', () => [{ text: 'a.b スキルを呼び出す' }, { text: '決定のカードの問いが「(1+1)?」になる' }])
+    const files = whenStepSync('grader を作る', () => outcomes.map(outcome => graderFile(outcome, INPUT)))
+    thenStepSync('記号をエスケープする', () => {
+      expect(files[0]).toContain(String.raw`(?:[\\w-]+:)?a\\.b\"`)
+      expect(files[1]).toContain(String.raw`pattern: "\\(1\\+1\\)\\?"`)
+    })
+  })
+
+  it('決まった形でない Then は、依頼と前提を添えた llm の grader にする', async () => {
+    await explains('grader の作り方のテストです。決まった形でない Then の場合に、依頼の文を引用し、Given の前提と Then の文を添えた llm の grader を作ることを確認します。前提の無いときは前提の段落を省きます。')
+    const outcome = givenStepSync('決まった形でない Then がある', () => ({ text: 'Issue の本文が 2 つ目の GAP を扱う' }))
+    const files = whenStepSync('前提の有り無しで grader を作る', () => [graderFile(outcome, INPUT), graderFile(outcome, { ...INPUT, givens: [] })])
+    thenStepSync('llm の grader になる', () => {
+      expect(files).toEqual([
+        '---\ntype: "llm"\narm: "both"\n---\n\n利用者は次の依頼を送りました。\n\n> #10 の次のサブタスクを\n> 1 件作ってください\n\n依頼の前提は次のとおりです。\n\n- 作業ディレクトリが clone である\n\n次を満たせば PASS、満たさなければ FAIL です。\n\nIssue の本文が 2 つ目の GAP を扱う\n',
+        '---\ntype: "llm"\narm: "both"\n---\n\n利用者は次の依頼を送りました。\n\n> #10 の次のサブタスクを\n> 1 件作ってください\n\n次を満たせば PASS、満たさなければ FAIL です。\n\nIssue の本文が 2 つ目の GAP を扱う\n',
+      ])
+    })
+  })
+
+  it.each([
+    {
+      case: 'arm の無い frontmatter',
+      docString: '---\ntype: regex\ntarget: final_message\npattern: "Closes #7"\n---',
+      grader: '---\ntype: regex\ntarget: final_message\npattern: "Closes #7"\narm: both\n---\n',
+    },
+    {
+      case: 'arm のある frontmatter',
+      docString: '---\ntype: llm\narm: with-only\n---\n\nRead the PR body.',
+      grader: '---\ntype: llm\narm: both\n---\n\nRead the PR body.\n',
+    },
+    {
+      case: 'frontmatter の無い本文',
+      docString: 'Read the PR body.',
+      grader: '---\ntype: "llm"\narm: "both"\n---\n\nRead the PR body.\n',
+    },
+  ])('doc string の Then（$case）は、arm だけを both にしてそのまま使う', async ({ docString, grader }) => {
+    await explains('grader の作り方のテストです。Then に doc string がある場合に、frontmatter の arm だけを both に替え、ほかはそのまま grader にすることを確認します。frontmatter が無ければ llm の grader の frontmatter を付けます。')
+    const outcome = givenStepSync('doc string を持つ Then がある', () => ({ text: '本文が条件を満たす', docString }))
+    const file = whenStepSync('grader を作る', () => graderFile(outcome, INPUT))
+    thenStepSync('arm だけを替えた grader になる', () => {
+      expect(file).toBe(grader)
+    })
+  })
+})
+
+describe('evalCaseFiles', () => {
+  it('依頼・scaffold・Then・mock から、claude plugin eval のケースのファイルを作る', async () => {
+    await explains('eval のケースの作り方のテストです。scaffold と mock と 2 つの Then がある場合に、prompt.md・case.yaml・scaffold を順に読む setup.sh・Then ごとの grader・mock のファイルを作ることを確認します。')
+    const input = givenStepSync('scaffold と mock と 2 つの Then を持つ Scenario がある', (): EvalCaseInput => ({
+      ...INPUT,
+      outcomes: [{ text: 'w-ready スキルを呼び出す' }, { text: 'Issue を作る' }],
+      scaffolds: [{ name: 'common', script: 'git init\n' }, { name: 'plan', script: 'echo plan\n' }],
+      mocks: [{ server: 'github', tool: 'issue_read', content: '{}' }, { server: 'thread', tool: 'request_decision', content: 'ok\n' }],
+    }))
+    const files = whenStepSync('ケースのファイルを作る', () => evalCaseFiles(input))
+    thenStepSync('ケースのディレクトリのファイルを返す', () => {
+      expect(Object.keys(Object.fromEntries(files))).toEqual([
+        'prompt.md',
+        'setup.sh',
+        'scaffold/1-common.sh',
+        'scaffold/2-plan.sh',
+        'case.yaml',
+        'graders/then-1.md',
+        'graders/then-2.md',
+        'mocks/github/issue_read.md',
+        'mocks/thread/request_decision.md',
+      ])
+      expect(files.get('prompt.md')).toBe('---\nmax_turns: 60\ntimeout_seconds: 1200\nallowed_tools: [Read, Glob, Grep, Skill]\n---\n\n#10 の次のサブタスクを\n1 件作ってください\n')
+      expect(files.get('case.yaml')).toBe('schema_version: "1.1"\nname: "w-ready"\ncontext:\n  scaffold_script: setup.sh\n')
+      expect(files.get('setup.sh')).toBe('#!/usr/bin/env bash\nset -euo pipefail\nsource "$(dirname "$0")/scaffold/1-common.sh"\nsource "$(dirname "$0")/scaffold/2-plan.sh"\n')
+      expect(files.get('scaffold/2-plan.sh')).toBe('echo plan\n')
+      expect(files.get('mocks/github/issue_read.md')).toBe('{}\n')
+      expect(files.get('mocks/thread/request_decision.md')).toBe('ok\n')
+    })
+  })
+
+  it('scaffold の無いケースは、setup.sh を作らず case.yaml に context を書かない', async () => {
+    await explains('eval のケースの作り方のテストです。scaffold の無い Scenario の場合に、setup.sh を作らず、case.yaml に scaffold_script を書かないことを確認します。')
+    const input = givenStepSync('scaffold の無い Scenario がある', () => ({ ...INPUT, outcomes: [{ text: 'w-help スキルを呼び出す' }] }))
+    const files = whenStepSync('ケースのファイルを作る', () => evalCaseFiles(input))
+    thenStepSync('prompt.md・case.yaml・grader だけを返す', () => {
+      expect(Object.keys(Object.fromEntries(files))).toEqual(['prompt.md', 'case.yaml', 'graders/then-1.md'])
+      expect(files.get('case.yaml')).toBe('schema_version: "1.1"\nname: "w-ready"\n')
+    })
+  })
+})
+
+describe('allowedTools', () => {
+  it('pecot-workflow には git の読み取りと書き換えない pecot のツールを許し、ほかのプラグインには何も足さない', async () => {
+    await explains('子に許すツールのテストです。pecot-workflow の場合に、git の push と git を書き換える pecot のツールを含めず、検証のツールを許すことを確認します。決まっていないプラグインには空を返します。')
+    const plugins = givenStepSync('pecot-workflow と pecot-tools がある', () => ['pecot-workflow', 'pecot-tools'])
+    const tools = whenStepSync('許すツールを求める', () => plugins.map(plugin => allowedTools(plugin)))
+    thenStepSync('pecot-workflow にだけ許すツールを返す', () => {
+      expect(tools[0]).toContain('Bash(git status *)')
+      expect(tools[0]).toContain('mcp__plugin_pecot-w_pecot-workflow__issue_check')
+      expect(tools[0]?.some(tool => tool.includes('push') || tool.endsWith('__worktree_add'))).toBe(false)
+      expect(tools[1]).toEqual([])
+    })
+  })
+})

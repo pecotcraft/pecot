@@ -11,7 +11,7 @@ import { Given, setDefaultTimeout, setWorldConstructor, Then, When, World } from
 const REPO_ROOT = path.resolve(import.meta.dirname, '../../../../..')
 const PROFILES = path.join(REPO_ROOT, 'libs/scenario-runs/src/cucumber/profiles.mjs')
 const REQUEST = '試しの依頼です'
-const OUTCOMES = ['答えが依頼の文に触れる', '答えが日本語で書かれている'] as const
+const OUTCOMES: readonly string[] = ['答えが依頼の文に触れる', '答えが日本語で書かれている']
 
 // 中で cucumber-js を起動するので、既定の 5 秒では足りない
 setDefaultTimeout(10 * 60 * 1000)
@@ -61,7 +61,7 @@ function writeFixture(world: FeatureRunWorld, scenarios: readonly string[]): voi
 }
 
 // claude plugin eval の代わり。受け取った引数と eval のディレクトリを残し、すべてのケースの score を 0.5 にした --json を書く
-const FAKE_CLAUDE = String.raw`#!/usr/bin/env node
+const FAKE_CLAUDE = `#!/usr/bin/env node
 const fs = require('node:fs')
 const path = require('node:path')
 const args = process.argv.slice(2)
@@ -106,6 +106,8 @@ When('開発者が次のコマンドを実行する', function (this: FeatureRun
       ...process.env,
       FIXTURE: this.fixture,
       FAKE_CLAUDE_LOG: this.fakeLog,
+      // nx は色を付けさせるが、Then は出力の文字を比べる
+      FORCE_COLOR: '0',
       PATH: `${this.fakeBin}${path.delimiter}${process.env['PATH'] ?? ''}`,
     },
   })
@@ -129,7 +131,7 @@ Then('偽のコマンドが、doc string を依頼の文として、2 つの The
   const graders = readdirSync(path.join(directory, 'graders')).map(name => readFileSync(path.join(directory, 'graders', name), 'utf8'))
   if (graders.length !== OUTCOMES.length) throw new Error(`grader の数が ${String(OUTCOMES.length)} ではありません: ${String(graders.length)}`)
   for (const outcome of OUTCOMES) {
-    if (!graders.some(grader => grader.includes(outcome))) throw new Error(`Then の文を基準にした grader がありません: ${outcome}`)
+    if (graders.every(grader => !grader.includes(outcome))) throw new Error(`Then の文を基準にした grader がありません: ${outcome}`)
   }
   const argv: unknown = JSON.parse(readFileSync(path.join(this.fakeLog, 'argv.json'), 'utf8'))
   const text = Array.isArray(argv) ? argv.join(' ') : ''
@@ -138,12 +140,12 @@ Then('偽のコマンドが、doc string を依頼の文として、2 つの The
 
 Then('その Scenario が、閾値 0.66 を下回って失敗する', function (this: FeatureRunWorld) {
   if (this.exitCode === 0) throw new Error(`コマンドが成功しました。出力:\n${this.output}`)
-  if (!/1 scenario \(1 failed\)/.test(this.output)) throw new Error(`Scenario が 1 つ失敗した出力ではありません:\n${this.output}`)
+  if (!this.output.includes('1 scenario (1 failed)')) throw new Error(`Scenario が 1 つ失敗した出力ではありません:\n${this.output}`)
   if (!this.output.includes('0.5') || !this.output.includes('0.66')) throw new Error(`score 0.5 と閾値 0.66 が出力にありません:\n${this.output}`)
 })
 
 Then('@eval の無い Scenario だけが実行され、偽の claude plugin eval は呼ばれない', function (this: FeatureRunWorld) {
   if (this.exitCode !== 0) throw new Error(`コマンドが失敗しました。出力:\n${this.output}`)
-  if (!/1 scenario \(1 passed\)/.test(this.output)) throw new Error(`@eval の無い Scenario 1 つだけがパスした出力ではありません:\n${this.output}`)
+  if (!this.output.includes('1 scenario (1 passed)')) throw new Error(`@eval の無い Scenario 1 つだけがパスした出力ではありません:\n${this.output}`)
   if (existsSync(path.join(this.fakeLog, 'argv.json'))) throw new Error('偽の claude plugin eval が呼ばれました')
 })
