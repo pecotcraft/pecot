@@ -7,7 +7,7 @@ Feature: w-active
     And スキルの前提として、Issue A を閉じてある
     When 利用者が次の依頼と答えを順に送る
       """
-      /pecot-w:w-active #{{issue:A}}
+      /pecot-w:w-active pecotcraft/pecot-sandbox の #{{issue:A}}
       """
     Then 子のセッションが w-active スキルを呼び出す
     And スキルの観測で、子のセッションの branch_check のツールの結果に "issue-closed" が出る

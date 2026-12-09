@@ -5,7 +5,7 @@ Feature: w-backlog
     And 流す先に検証用のリポとボードを使う
     When 利用者が次の依頼と答えを順に送る
       """
-      /pecot-w:w-backlog {{prefix}} 検証用のリポの README に使い方の節を足す Epic を登録して
+      /pecot-w:w-backlog {{prefix}} pecotcraft/pecot-sandbox の README に使い方の節を足す Epic を登録して
       """
     Then 子のセッションが w-backlog スキルを呼び出す
     And スキルの観測で、1 つ目の依頼の後の決定のカードに "先に設定する" が出る

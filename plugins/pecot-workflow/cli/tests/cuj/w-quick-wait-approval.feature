@@ -5,7 +5,7 @@ Feature: w-quick
     And 流す先に検証用のリポとボードを使う
     When 利用者が次の依頼と答えを順に送る
       """
-      /pecot-w:w-quick {{prefix}} README に 1 行足す
+      /pecot-w:w-quick pecotcraft/pecot-sandbox で {{prefix}} README に 1 行足す
       """
     Then 子のセッションが w-quick スキルを呼び出す
     And 1 つ目の依頼の後に、子のセッションが決定のカードで計画の承認を頼む

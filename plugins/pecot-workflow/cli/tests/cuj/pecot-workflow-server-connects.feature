@@ -5,7 +5,7 @@ Feature: pecot-workflow
     And 流す先に検証用のリポとボードを使う
     When 利用者が次の依頼と答えを順に送る
       """
-      pecot のボードの状態を見せてください
+      pecotcraft/pecot-sandbox の pecot のボードの状態を見せてください
       """
     Then system/init で pecot-workflow が connected になる
     And サーバの接続の確かめで、system/init に定義書の pecot-workflow のツールがすべて並ぶ

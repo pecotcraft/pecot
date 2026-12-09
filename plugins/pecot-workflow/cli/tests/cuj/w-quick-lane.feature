@@ -5,7 +5,7 @@ Feature: w-quick
     And 流す先に検証用のリポとボードを使う
     When 利用者が次の依頼と答えを順に送る
       """
-      /pecot-w:w-quick {{prefix}} README に 1 行足す。分類は pecot-visual
+      /pecot-w:w-quick pecotcraft/pecot-sandbox で {{prefix}} README に 1 行足す。分類は pecot-visual
       """
     Then 子のセッションが w-quick スキルを呼び出す
     And スキルの観測で、子のセッションが作った Issue の "pecot-lane" の欄が "pecot-visual" になっている

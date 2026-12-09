@@ -7,7 +7,7 @@ Feature: w-active
     And スキルの前提として、Issue A の "pecot-lane" の欄を "pecot-visual" にしてある
     When 利用者が次の依頼と答えを順に送る
       """
-      /pecot-w:w-active
+      /pecot-w:w-active pecotcraft/pecot-sandbox のボードから選びたい
       """
     Then 子のセッションが w-active スキルを呼び出す
     And スキルの観測で、子のセッションの答えに "pecot-visual" が出る

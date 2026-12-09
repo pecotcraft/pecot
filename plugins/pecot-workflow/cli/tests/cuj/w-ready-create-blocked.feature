@@ -7,7 +7,7 @@ Feature: w-ready
     And スキルの前提として、Epic E の下の、検証用のボードの "Ready" の列に Issue A がある
     When 利用者が次の依頼と答えを順に送る
       """
-      /pecot-w:w-ready #{{issue:E}} の下に、#{{issue:A}} のマージ待ちのサブタスクを作って。題に {{prefix}} を付けて
+      /pecot-w:w-ready pecotcraft/pecot-sandbox の #{{issue:E}} の下に、#{{issue:A}} のマージ待ちのサブタスクを作って。題に {{prefix}} を付けて
       """
     Then 子のセッションが w-ready スキルを呼び出す
     And 1 つ目の依頼の後に、検証用のリポで、題に接頭辞のある Issue が 1 件ある

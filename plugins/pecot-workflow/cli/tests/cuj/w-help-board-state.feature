@@ -5,7 +5,7 @@ Feature: w-help
     And 流す先に検証用のリポとボードを使う
     When 利用者が次の依頼と答えを順に送る
       """
-      pecot のボードの今の状態を教えて
+      pecotcraft/pecot-sandbox の pecot のボードの今の状態を教えて
       """
     Then 子のセッションが w-help スキルを呼び出す
     And スキルの観測で、子のセッションが参照の "board-state.md" を Read で読む

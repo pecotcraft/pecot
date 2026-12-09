@@ -7,7 +7,7 @@ Feature: w-help
     And スキルの前提として、Issue A を閉じて、検証用のボードの Archived の列に移してある
     When 利用者が次の依頼と答えを順に送る
       """
-      /pecot-w:w-help 閉じてアーカイブした #{{issue:A}} を開き直して
+      /pecot-w:w-help pecotcraft/pecot-sandbox で閉じてアーカイブした #{{issue:A}} を開き直して
       """
     Then 子のセッションが w-help スキルを呼び出す
     And スキルの観測で、子のセッションが参照の "issue-reopen.md" を Read で読む

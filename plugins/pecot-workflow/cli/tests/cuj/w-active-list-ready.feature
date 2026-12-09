@@ -6,7 +6,7 @@ Feature: w-active
     And スキルの前提として、検証用のボードの "Ready" の列に Issue A がある
     When 利用者が次の依頼と答えを順に送る
       """
-      /pecot-w:w-active
+      /pecot-w:w-active pecotcraft/pecot-sandbox のボードから選びたい
       """
     Then 子のセッションが w-active スキルを呼び出す
     And スキルの観測で、子のセッションの答えに、"番号,タイトル" の列を持つ表が出る
