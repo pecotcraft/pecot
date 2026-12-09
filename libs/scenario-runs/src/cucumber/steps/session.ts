@@ -28,6 +28,11 @@ Given('利用者がクラウドのスレッドで {word} を読み込んでい�
   this.plugins.push(plugin)
 })
 
+// 本番の作業の観測の前提。記録を取るスレッドが場面を選ぶ手がかりで、テストの側は何もしない
+Given('本番の作業の前提として、{}', function (this: ScenarioWorld, premise: string) {
+  this.attach(premise, { mediaType: 'text/plain', fileName: '本番の作業の前提' })
+})
+
 Given('流す先に手元のディレクトリを使う', function (this: ScenarioWorld) {
   mkdirSync(this.childCwd, { recursive: true })
 })
