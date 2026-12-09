@@ -3,9 +3,9 @@ import { spawnSync } from 'node:child_process'
 import { mkdirSync, readdirSync, readFileSync, writeFileSync } from 'node:fs'
 import path from 'node:path'
 
-import { Given, Then } from '@cucumber/cucumber'
+import { Given, Then, When } from '@cucumber/cucumber'
 
-import { REPO_ROOT, writeFixture } from './world.js'
+import { REPO_ROOT, runCommand, writeFixture } from './world.js'
 import type { FeatureRunWorld } from './world.js'
 
 const LEVELS: readonly string[] = ['component', 'component-integration', 'system']
@@ -124,6 +124,51 @@ Then('コマンドが失敗し、次のメッセージを表示する', function
 Then('1 つの Scenario だけが実行され、パスする', function (this: FeatureRunWorld) {
   if (this.exitCode !== 0) throw new Error(`コマンドが失敗しました。出力:\n${this.output}`)
   if (!this.output.includes('1 scenario (1 passed)')) throw new Error(`1 つの Scenario だけがパスした出力ではありません:\n${this.output}`)
+})
+
+interface TargetCommand {
+  readonly project: string
+  readonly command: string
+  readonly cwd: string
+}
+
+// リポの project.json のうち、target を持つものの command と cwd を集める
+function targetCommands(target: string): readonly TargetCommand[] {
+  const listed = spawnSync('git', ['ls-files', '*project.json'], { cwd: REPO_ROOT, encoding: 'utf8' })
+  const found: TargetCommand[] = []
+  for (const file of listed.stdout.split('\n')) {
+    if (file === '') continue
+    // eslint-disable-next-line no-restricted-syntax -- nx の project.json の形を仮定する
+    const json = JSON.parse(readFileSync(path.join(REPO_ROOT, file), 'utf8')) as { name?: string, targets?: Record<string, { options?: { command?: string, cwd?: string } } | undefined> }
+    const options = Object.entries(json.targets ?? {}).find(([name]) => name === target)?.[1]?.options
+    if (options?.command !== undefined) found.push({ project: json.name ?? path.dirname(file), command: options.command, cwd: path.join(REPO_ROOT, options.cwd ?? '.') })
+  }
+  return found
+}
+
+// target の command のうち cucumber-js を起動する部分を取り出し、--config だけを試しの設定に替える
+function withFixtureConfig(world: FeatureRunWorld, target: TargetCommand): string {
+  const cucumber = target.command.split('&&').find(part => part.includes('cucumber-js'))
+  if (cucumber === undefined) throw new Error(`${target.project} の command に cucumber-js がありません: ${target.command}`)
+  if (!/--config\s+\S+/u.test(cucumber)) throw new Error(`${target.project} の command に --config がありません: ${cucumber}`)
+  const config = path.relative(target.cwd, path.join(world.fixture, 'cucumber.mjs'))
+  return cucumber.replace(/--config\s+\S+/u, () => `--config '${config}'`).trim()
+}
+
+When('開発者が、次の target を持つ各 project で、target のコマンドを設定のファイルだけ試しのものに替えて実行する', function (this: FeatureRunWorld, target: string) {
+  const targets = targetCommands(target.trim())
+  if (targets.length === 0) throw new Error(`target ${target.trim()} を持つ project がありません`)
+  this.targetRuns = targets.map((item) => {
+    const command = withFixtureConfig(this, item)
+    const run = runCommand(this, command, item.cwd)
+    this.attach(`$ ${command}\n${run.output}`, { mediaType: 'text/plain', fileName: `${item.project} の出力` })
+    return { project: item.project, ...run }
+  })
+})
+
+Then('どの project でも、1 つの Scenario だけが実行され、パスする', function (this: FeatureRunWorld) {
+  const failed = this.targetRuns.filter(run => run.exitCode !== 0 || !run.output.includes('1 scenario (1 passed)'))
+  if (failed.length > 0) throw new Error(failed.map(run => `${run.project}（終了コード ${String(run.exitCode)}）:\n${run.output}`).join('\n'))
 })
 
 Then('layer のラベルの値として system を出力する', function (this: FeatureRunWorld) {

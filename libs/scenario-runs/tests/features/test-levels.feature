@@ -45,11 +45,11 @@ Feature: ISTQB のテストレベル
 
     Scenario: test-features は @system の Scenario を実行しない
       Given タグ @component-integration の Scenario と、失敗する @system の Scenario が 1 つずつある
-      When 開発者が次のコマンドを実行する
+      When 開発者が、次の target を持つ各 project で、target のコマンドを設定のファイルだけ試しのものに替えて実行する
         """
-        pnpm exec cucumber-js --config "$(realpath --relative-to=. "$FIXTURE/cucumber.mjs")" --tags 'not @system'
+        test-features
         """
-      Then 1 つの Scenario だけが実行され、パスする
+      Then どの project でも、1 つの Scenario だけが実行され、パスする
 
   Rule: テストレポートは、テストの結果を ISTQB のテストレベルで集計する
 

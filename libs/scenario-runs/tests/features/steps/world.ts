@@ -23,6 +23,7 @@ export class FeatureRunWorld extends World {
   readonly fakeLog = path.join(this.runDirectory, 'fake-claude')
   output = ''
   exitCode = 0
+  targetRuns: readonly { readonly project: string, readonly output: string, readonly exitCode: number }[] = []
 }
 
 setWorldConstructor(FeatureRunWorld)
@@ -44,22 +45,30 @@ export function writeFixture(world: FeatureRunWorld, scenarios: readonly string[
   ].join('\n'))
 }
 
-When('開発者が次のコマンドを実行する', function (this: FeatureRunWorld, command: string) {
+/**
+command を bash で実行し、出力と終了コードを返す。FIXTURE などの環境変数で試しの実行のディレクトリを渡す
+*/
+export function runCommand(world: FeatureRunWorld, command: string, cwd = REPO_ROOT): { readonly output: string, readonly exitCode: number } {
   const run = spawnSync('bash', ['-c', command], {
-    cwd: REPO_ROOT,
+    cwd,
     encoding: 'utf8',
     env: {
       ...process.env,
-      FIXTURE: this.fixture,
-      RESULTS: this.results,
-      REPORT: this.report,
-      FAKE_CLAUDE_LOG: this.fakeLog,
+      FIXTURE: world.fixture,
+      RESULTS: world.results,
+      REPORT: world.report,
+      FAKE_CLAUDE_LOG: world.fakeLog,
       // nx は色を付けさせるが、Then は出力の文字を比べる
       FORCE_COLOR: '0',
-      PATH: `${this.fakeBin}${path.delimiter}${process.env['PATH'] ?? ''}`,
+      PATH: `${world.fakeBin}${path.delimiter}${process.env['PATH'] ?? ''}`,
     },
   })
-  this.output = `${run.stdout}${run.stderr}`
-  this.exitCode = run.status ?? 1
+  return { output: `${run.stdout}${run.stderr}`, exitCode: run.status ?? 1 }
+}
+
+When('開発者が次のコマンドを実行する', function (this: FeatureRunWorld, command: string) {
+  const run = runCommand(this, command)
+  this.output = run.output
+  this.exitCode = run.exitCode
   this.attach(this.output, { mediaType: 'text/plain', fileName: 'コマンドの出力' })
 })
