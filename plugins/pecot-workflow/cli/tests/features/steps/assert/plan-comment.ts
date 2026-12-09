@@ -66,7 +66,6 @@ const QUESTIONS = [
   '## Questions',
   '',
   '- Q: 列の見出しは、一覧の表示と同じ名前にしますか → A: 同じ名前にする',
-  '- 前提: 表計算ソフトは devcontainer に入っていない',
 ]
 
 const VERIFICATION = [
@@ -132,8 +131,8 @@ Given('Questions に → A: の無い Q: を持ち、ほかは 5 つの h2 に�
   stateOf(this).body = planBody(APPROACH, [...QUESTIONS, '- Q: 列の見出しは英語にしますか'])
 })
 
-Given('Questions に「要確認: 列の順」の項目を持ち、ほかは 5 つの h2 に合う計画の本文がある', function (this: World) {
-  stateOf(this).body = planBody(APPROACH, [...QUESTIONS, '- 要確認: 列の順'])
+Given('Questions に「前提: 表計算ソフトは入っていない」の項目を持ち、ほかは 5 つの h2 に合う計画の本文がある', function (this: World) {
+  stateOf(this).body = planBody(APPROACH, [...QUESTIONS, '- 前提: 表計算ソフトは入っていない'])
 })
 
 When('スレッドの Claude が、その本文で issue_comment_check を呼ぶ', async function (this: World, arguments_: string) {

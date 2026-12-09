@@ -23,7 +23,7 @@ defineEvalContext(/^Issue #13「.+」が Ready にある$/, (setup) => {
   exampleApp(setup, 'ready-13')
 })
 
-defineEvalContext(/^Issue #13 に、## Story と ## Rules を持ち、Approach のファイルの一覧に src\/greet\.js だけを書いた計画のコメントがある$/, (setup) => {
+defineEvalContext(/^Issue #13 に、## Story と ## Rules を持ち、Approach に「設定のファイルは足さない」と書いた計画のコメントがある$/, (setup) => {
   exampleApp(setup, 'plan-greet')
 })
 
