@@ -3,7 +3,7 @@ import path from 'node:path'
 
 import { setWorldConstructor, World } from '@cucumber/cucumber'
 
-import type { SandboxState, ToolCaller } from '../infra/sandbox-snapshot.js'
+import type { ToolCaller } from '../infra/sandbox-snapshot.js'
 import type { SandboxTarget } from '../infra/sandbox-target.js'
 import { RUNS_ROOT, ThreadBridge } from '../infra/thread-bridge.js'
 
@@ -11,15 +11,6 @@ export const REPO_ROOT = path.resolve(import.meta.dirname, '../../../..')
 
 function runId(): string {
   return `${new Date().toISOString().replaceAll(/[-:]/g, '').replace(/\..*$/, '')}-${randomBytes(4).toString('hex')}`
-}
-
-/**
-依頼ごとのセッションの記録の行と、その依頼の後に読んだ検証用のリポとボードの状態
-*/
-export interface TurnState {
-  readonly turn: number
-  readonly lines: readonly unknown[]
-  readonly sandbox?: SandboxState | undefined
 }
 
 /**
@@ -41,16 +32,14 @@ export class ScenarioWorld extends World {
   commandExitCode = 0
   sandbox: SandboxTarget | undefined
   /**
-  記録を取るスレッドが選んだセッション。試験のスレッドか、観測した本番の作業のスレッド
+  記録を取るスレッドが立てた試験のスレッドのセッション
   */
   sessionId: string | undefined
   /**
-  Scenario の名前と .feature のパスと Given の文。Before が入れる
+  Scenario の名前と .feature のパス。Before が入れる
   */
   scenarioName = ''
   featureUri = ''
-  readonly givenTexts: string[] = []
-  readonly turns: TurnState[] = []
   /**
   After が失敗にする理由。実行の記録の結果にも使う
   */

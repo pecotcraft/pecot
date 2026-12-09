@@ -2,7 +2,6 @@
 import { existsSync } from 'node:fs'
 
 import { After, Before, setDefaultTimeout, Status } from '@cucumber/cucumber'
-import { PickleStepType } from '@cucumber/messages'
 
 import { recordCuj } from '../commands.js'
 import { createdItems } from '../domain/stream.js'
@@ -10,21 +9,20 @@ import { closeCreated } from '../infra/sandbox-snapshot.js'
 import { REPO_ROOT } from './world.js'
 import type { ScenarioWorld } from './world.js'
 
-// 試験のスレッドと本番の作業の観測は、記録を取るスレッドの答えを待つ。Cucumber.js の既定の 5 秒では足りない
+// 試験のスレッドは、記録を取るスレッドの答えを待つ。Cucumber.js の既定の 5 秒では足りない
 setDefaultTimeout(120 * 60 * 1000)
 
-Before({ name: 'Scenario の名前と Given の文を読む' }, function (this: ScenarioWorld, { pickle }) {
+Before({ name: 'Scenario の名前を読む' }, function (this: ScenarioWorld, { pickle }) {
   this.scenarioName = pickle.name
   this.featureUri = pickle.uri
-  this.givenTexts.push(...pickle.steps.filter(step => step.type === PickleStepType.CONTEXT).map(step => step.text))
 })
 
 After({ name: '実行の記録を書き込む' }, function (this: ScenarioWorld, { pickle, result }) {
   if (this.streamFile === undefined && this.commands.length === 0) {
     return
   }
-  // セッションを読めなかったときと、観測する場面がまだ無いときは、記録する中身が無い
-  if ((this.streamFile !== undefined && !existsSync(this.streamFile)) || result?.status === Status.SKIPPED) {
+  // セッションを読めなかったときは、記録する中身が無い
+  if (this.streamFile !== undefined && !existsSync(this.streamFile)) {
     return
   }
   const isPassed = result?.status === Status.PASSED && this.cleanupFailure === undefined

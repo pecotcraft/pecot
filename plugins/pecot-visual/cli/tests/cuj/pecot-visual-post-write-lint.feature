@@ -1,10 +1,15 @@
 Feature: pecot-visual
 
-  Scenario: talk-dir の pages にページを書くと、PostToolUse のフックが pecot-visual のツールをエラー無く呼ぶ
-    Given 利用者がクラウドのスレッドで pecot-visual を読み込んでいる
-    And 本番の作業の前提として、スレッドの作業ツリーに、テーマを参照するスライドの talk-dir がある
-    When 利用者が本番の作業で次の発言を順に送った
+  Scenario: talk-dir の pages のページへの Write で PostToolUse のフックを動かすと、pecot-visual のツールをエラー無く呼ぶ
+    Given 流す先に手元のディレクトリを使う
+    And 手元のディレクトリに、テーマを参照するスライドの talk-dir がある
+    When talk-dir の pages に次のページを Write した入力で、pecot-visual の PostToolUse のフックを build したサーバに対して動かす
       """
-      <talk-dir> の pages に、<内容> のページを 1 枚書いて
+      ---
+      layout: plain
+      heading: 確かめのページ
+      ---
+
+      本文です。
       """
     Then pages へ書いた後、PostToolUse のフックが pecot-visual のツールをエラー無く呼ぶ

@@ -32,9 +32,9 @@ pnpm exec scenario-runs select --kind cuj
 
 | When の step | 流し方 |
 |:---|:---|
-| `利用者が次の依頼を送る`・`利用者が次の依頼と答えを順に送る` | 試験のスレッド。このスレッドで Step 3 に進む |
-| `利用者が本番の作業で次の発言を順に送った` | 本番の作業の観測。このスレッドで Step 3 に進む |
+| `利用者が次の依頼を送る` | 試験のスレッド。このスレッドで Step 3 に進む |
 | `利用者が次のコマンドを実行する` | 利用者の端末。端末の `gh`・AWS のログインを使うので、端末で流す |
+| 文に `build した` を含む step | 利用者の端末。プラグインの build したサーバを直に呼び、AWS のログインも使うので、端末で流す |
 
 利用者の端末で流す CUJ のテストは、hearthbot の `start_remote_control` で端末のセッションに任せる。フォルダには端末の作業ツリーを渡す。指示には「cuj-record スキルに従って、次の CUJ のテストの記録を取る」と、`.feature` のパスを書く。端末のセッションは、Step 1 から同じ手順で進める。
 
@@ -53,7 +53,7 @@ NODE_USE_ENV_PROXY=1 pnpm exec cucumber-js --config <プラグインの tests>/c
 `pnpm exec scenario-runs bridge pending` で、答えの無い頼みを読む。頼みの `kind` ごとに、[頼みへの答え方](references/bridge-requests.md) のとおりに答える。
 頼みが無ければ、Monitor で頼みのファイルが出るのを待つか、cucumber-js の終わりの通知を待つ。待つ間にターンを終えるときは、hearthbot の `send_later` で次に確かめる時刻を決める。
 
-cucumber-js が終わったら、結果の `passed`・`failed`・`skipped` を控える。`skipped` は本番の作業に合う場面がまだ無い CUJ のテストで、記録は作らない。
+cucumber-js が終わったら、結果の `passed`・`failed` を控える。
 
 ### Step 5: 記録の確認と commit
 

@@ -2,9 +2,7 @@
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs'
 import path from 'node:path'
 
-import { sessionEventLines, sessionTurns } from '../domain/session-events.js'
-import { createdItems } from '../domain/stream.js'
-import { readSandbox } from '../infra/sandbox-snapshot.js'
+import { sessionEventLines } from '../domain/session-events.js'
 import { sandboxTarget } from '../infra/sandbox-target.js'
 import { readPages } from '../infra/thread-bridge.js'
 import type { BridgeResponse } from '../infra/thread-bridge.js'
@@ -47,26 +45,11 @@ function sessionIdOf(response: BridgeResponse): unknown {
 }
 
 /**
-記録を取るスレッドに、試験のスレッドを立てて依頼の文を渡すよう頼む。スレッドが終わったら記録を読み、検証用の状態を読む
+記録を取るスレッドに、試験のスレッドを立てて依頼の文を渡すよう頼む。スレッドが終わったら記録を読む
 */
 export async function runThread(world: ScenarioWorld, prompt: string): Promise<void> {
   const prefix = world.sandbox?.titlePrefix ?? sandboxTarget().titlePrefix
   const response = await world.bridge.request('thread', { title: `${prefix} ${world.scenarioName}`, prompt, feature: world.featureUri })
   storeSession(world, response, sessionIdOf(response))
-  const target = world.sandbox
-  const sandbox = target === undefined ? undefined : await readSandbox(world.bridge, target, createdItems(world.lines))
-  world.turns.push({ turn: 1, lines: world.lines, sandbox })
   world.attach(prompt, { mediaType: 'text/plain', fileName: '試験のスレッドへの依頼' })
-}
-
-/**
-記録を取るスレッドに、本番の作業で発言に合う場面を選ぶよう頼む。場面がまだ無ければ false
-*/
-export async function hasObservedSession(world: ScenarioWorld, utterances: readonly string[]): Promise<boolean> {
-  const response = await world.bridge.request('observe', { feature: world.featureUri, scenario: world.scenarioName, given: world.givenTexts, utterances })
-  if (response.none === true) return false
-  storeSession(world, response, sessionIdOf(response))
-  for (const [index, lines] of sessionTurns(world.lines).entries()) world.turns.push({ turn: index + 1, lines })
-  world.attach(utterances.join('\n---\n'), { mediaType: 'text/plain', fileName: '観測した発言' })
-  return true
 }

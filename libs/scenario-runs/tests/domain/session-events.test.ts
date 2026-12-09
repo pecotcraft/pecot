@@ -4,7 +4,7 @@ import path from 'node:path'
 
 import { describe, expect, it } from 'vitest'
 
-import { sessionEventLines, sessionTurns } from '../../src/domain/session-events.js'
+import { sessionEventLines } from '../../src/domain/session-events.js'
 import { calledSkills, toolCalls } from '../../src/domain/stream.js'
 import { explains } from '../_helpers/explains.js'
 import { givenStepSync, thenStepSync, whenStepSync } from '../_helpers/step.js'
@@ -32,25 +32,6 @@ describe('sessionEventLines', () => {
       ])
       expect(calledSkills(lines)).toEqual(['pecot-w:w-help'])
       expect(toolCalls(lines)).toEqual([{ name: 'Skill', input: { args: 'サブエージェントのモデルの選び方を教えてください', skill: 'pecot-w:w-help' } }])
-    })
-  })
-})
-
-describe('sessionTurns', () => {
-  it('発言の wake ごとに行を分け、合成の wake とスキルの本文では分けない', async () => {
-    await explains('スレッドの記録を依頼ごとに分けるテストです。人か coordinator の発言の wake の行で分け、合成の wake の行と、スキルの本文の行では分けないことを確認します。')
-    const lines = givenStepSync('文脈・発言・合成の wake・スキルの本文・次の発言の行がある', () => [
-      { type: 'user', isSynthetic: true, message: { content: '<session-context>' } },
-      { type: 'user', wake_envelope: {}, message: { content: '<wake>1</wake>' } },
-      { type: 'user', wake_envelope: {}, isSynthetic: true, message: { content: '<wake>status</wake>' } },
-      { type: 'user', isSynthetic: true, message: { content: [{ type: 'text', text: 'スキルの本文' }] } },
-      { type: 'result' },
-      { type: 'user', wake_envelope: {}, message: { content: '<wake>2</wake>' } },
-      { type: 'result' },
-    ])
-    const turns = whenStepSync('依頼ごとに分ける', () => sessionTurns(lines))
-    thenStepSync('2 つの依頼に分け、最初の発言より前の行を数えない', () => {
-      expect(turns.map(turn => turn.length)).toEqual([4, 2])
     })
   })
 })

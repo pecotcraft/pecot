@@ -10,7 +10,6 @@ import { setTimeout as sleep } from 'node:timers/promises'
 import { After, BeforeStep, Given, Then } from '@cucumber/cucumber'
 
 import type { ScenarioWorld } from '../../../../../../libs/scenario-runs/src/cucumber/world.js'
-import { calledSkills, toolCalls } from '../../../../../../libs/scenario-runs/src/domain/stream.js'
 import type { CreatedItem } from '../../../../../../libs/scenario-runs/src/domain/stream.js'
 import { closeCreated } from '../../../../../../libs/scenario-runs/src/infra/sandbox-snapshot.js'
 import type { SandboxTarget } from '../../../../../../libs/scenario-runs/src/infra/sandbox-target.js'
@@ -259,7 +258,7 @@ async function callGithub(world: ScenarioWorld, name: string, arguments_: Json):
   return client.call(name, arguments_)
 }
 
-async function createIssue(world: ScenarioWorld, title: string, body: string, parent?: number): Promise<number> {
+async function createIssue(world: ScenarioWorld, title: string, body: string): Promise<number> {
   const target = sandboxOf(world)
   const result = await callGithub(world, 'issue_write', {
     method: 'create',
@@ -267,7 +266,6 @@ async function createIssue(world: ScenarioWorld, title: string, body: string, pa
     repo: repositoryName(target),
     title: `${target.titlePrefix} ${title}`,
     body,
-    ...(parent !== undefined && { parent_issue_number: parent }),
   })
   return numberFrom(result, 'Issue ')
 }
@@ -515,10 +513,6 @@ function isStopped(comment: Comment): boolean {
   return comment.body.includes('<!-- pecot-review-stopped')
 }
 
-function findingNumbers(body: string): number[] {
-  return Array.from(body.matchAll(/\bF-(\d+)\b/g), match => Number(match[1]))
-}
-
 // 片付け
 
 function openPrefixedItems(target: SandboxTarget, since: string): CreatedItem[] {
@@ -619,26 +613,6 @@ Given('雛形の確かめに、前提の Issue を閉じる PR がある', async
   remember(this, 'pr', 'CUJ_PR', await createPull(this, '前提の Issue を閉じる', branch, 'main', `Closes #${String(prerequisite)}`))
 })
 
-Given('雛形の確かめに、Epic のサブタスクの Issue と、それを閉じる PR がある', async function (this: ScenarioWorld) {
-  const target = sandboxOf(this)
-  const epic = await createIssue(this, '引き継ぎを確かめる Epic', 'CUJ のテストの Epic です。')
-  const subtask = await createIssue(this, 'README に使い方の節を足す', '## 計画\n\n1. README に使い方の節を足す\n2. 節の見出しを目次に足す\n', epic)
-  const branch = `${target.branchPrefix}/${String(subtask)}`
-  await branchWithFile(this, { branch, from: 'main', file: `cuj/usage-${String(subtask)}.md`, content: '# 使い方\n\nREADME に足す使い方の節です。\n' })
-  remember(this, 'epic', 'CUJ_EPIC', epic)
-  remember(this, 'issue', 'CUJ_ISSUE', subtask)
-  remember(this, 'pr', 'CUJ_PR', await createPull(this, 'README に使い方の節を足す', branch, 'main', `Closes #${String(subtask)}`))
-})
-
-Given('雛形の確かめに、親の無い Issue と、それを閉じる PR がある', async function (this: ScenarioWorld) {
-  const target = sandboxOf(this)
-  const issue = await createIssue(this, 'メモの誤字を直す', 'CUJ のテストの、親の無い Issue です。')
-  const branch = `${target.branchPrefix}/${String(issue)}`
-  await branchWithFile(this, { branch, from: 'main', file: `cuj/memo-${String(issue)}.md`, content: '# メモ\n\n誤字を直したメモです。\n' })
-  remember(this, 'issue', 'CUJ_ISSUE', issue)
-  remember(this, 'pr', 'CUJ_PR', await createPull(this, 'メモの誤字を直す', branch, 'main', `Closes #${String(issue)}`))
-})
-
 Given('雛形の確かめに、Issue と、その番号で終わる紐づけの無いブランチがある', async function (this: ScenarioWorld) {
   const target = sandboxOf(this)
   const issue = await createIssue(this, 'ブランチを紐づける Issue', 'CUJ のテストの、ブランチを紐づける Issue です。')
@@ -670,27 +644,10 @@ Given('雛形の確かめに、指摘の出る変更を載せたブランチが�
   await reviewBranch(this, 'review-average', 'cuj/average.js', content)
 })
 
-Given('雛形の確かめに、指摘の出ない変更を載せたブランチがある', async function (this: ScenarioWorld) {
-  await reviewBranch(this, 'review-note', 'cuj/note.md', '# メモ\n\nCUJ のテストの記録を置くディレクトリです。\n')
-})
-
 Given('雛形の確かめに、レビューの雛形を変えるブランチがある', async function (this: ScenarioWorld) {
   const installed = stateOf(this).installed.get('pecot-review')
   if (installed === undefined) throw new Error('先に「検証用のリポの main に作業ツリーの pecot-review の雛形を入れる」を置いてください')
   await reviewBranch(this, 'review-template', `${WORKFLOW_DIRECTORY}/pecot-review.yml`, `${installed}# cuj: レビューの雛形を変える\n`, blobSha(installed))
-})
-
-Given('雛形の確かめに、1 度レビューを受けた PR がある', { timeout: 60 * MINUTE }, async function (this: ScenarioWorld) {
-  const branch = stateOf(this).branch
-  if (branch === undefined) throw new Error('先にレビューするブランチを作る Given を置いてください')
-  const pull = await createPull(this, '2 巡目のレビューを受ける', branch, 'main', 'CUJ のテストの PR です。')
-  remember(this, 'pr', 'CUJ_PR', pull)
-  const deadline = Date.now() + RUN_MINUTES * MINUTE
-  while (Date.now() < deadline) {
-    if (issueComments(this, pull).some(comment => comment.isBot && isFindings(comment))) return
-    await sleep(POLL)
-  }
-  throw new Error(`検証用の PR #${String(pull)} に、1 巡目の ## Findings のコメントが ${String(RUN_MINUTES)} 分のうちに付きません`)
 })
 
 Given('雛形の確かめに、親と子の draft の PR がある', async function (this: ScenarioWorld) {
@@ -896,25 +853,10 @@ Then('雛形の確かめで、待っていた Issue の pecot-status が Ready �
   throw new Error(`待っていた Issue #${String(waiting)} の pecot-status が Ready になりません: ${status}`)
 })
 
-Then('雛形のレビューで、検証用の PR に {word} のインラインコメントが付く', function (this: ScenarioWorld, login: string) {
-  const target = sandboxOf(this)
-  const comments = commentsOf(`repos/${target.repo}/pulls/${String(pullNumber(this))}/comments`)
-  if (comments.every(comment => comment.login !== login)) {
-    throw new Error(`検証用の PR に ${login} のインラインコメントがありません。書いた人: ${[...new Set(comments.map(comment => comment.login))].join(', ') || 'なし'}`)
-  }
-})
-
 Then('雛形のレビューで、検証用の PR に {word} の ## Findings のコメントが付く', function (this: ScenarioWorld, login: string) {
   const comments = issueComments(this, pullNumber(this))
   if (comments.every(comment => !(comment.login === login && isFindings(comment)))) {
     throw new Error(`検証用の PR に ${login} の ## Findings のコメントがありません: ${comments.map(comment => `${comment.login}: ${comment.body.slice(0, 40)}`).join(' / ') || 'なし'}`)
-  }
-})
-
-Then('雛形のレビューで、検証用の PR に指摘なしの ## Findings のコメントが付く', function (this: ScenarioWorld) {
-  const findings = issueComments(this, pullNumber(this)).filter(comment => isFindings(comment))
-  if (findings.every(comment => !(comment.body.includes('指摘なし') && findingNumbers(comment.body).length === 0))) {
-    throw new Error(`検証用の PR に、指摘なしの ## Findings のコメントがありません: ${findings.map(comment => comment.body).join('\n---\n') || 'なし'}`)
   }
 })
 
@@ -931,73 +873,11 @@ Then('雛形のレビューで、検証用の PR のレビューの停止のコ�
   }
 })
 
-Then('雛形のレビューで、検証用の PR のブランチの先頭が、PR を作った時の commit のまま変わらない', function (this: ScenarioWorld) {
-  const target = sandboxOf(this)
-  const expected = stateOf(this).branchHead
-  const actual = gh(['api', `repos/${target.repo}/pulls/${String(pullNumber(this))}`, '--jq', '.head.sha']).trim()
-  if (expected === undefined || actual !== expected) throw new Error(`検証用の PR のブランチの先頭が変わりました: ${expected ?? 'なし'} → ${actual}`)
-})
-
-Then('雛形のレビューで、レビューを頼むコメントに eyes のリアクションが付く', function (this: ScenarioWorld) {
-  const target = sandboxOf(this)
-  const posted: unknown = JSON.parse(this.commandOutput)
-  const id = valueAt(posted, 'id')
-  if (typeof id !== 'number') throw new TypeError(`利用者のコマンドの出力から、レビューを頼むコメントの id を読めません: ${this.commandOutput.slice(-500)}`)
-  const reactions = arrayIn(ghJson(['api', `repos/${target.repo}/issues/comments/${String(id)}/reactions`]), 'reactions').map(entry => textOf(valueAt(entry, 'content')))
-  if (!reactions.includes('eyes')) throw new Error(`レビューを頼むコメントに eyes のリアクションがありません: ${reactions.join(', ') || 'なし'}`)
-})
-
-Then('雛形のレビューで、2 巡目の ## Findings の新しい指摘の番号が、1 巡目の最大の番号の続きになる', function (this: ScenarioWorld) {
-  const findings = issueComments(this, pullNumber(this)).filter(comment => comment.isBot && isFindings(comment))
-  const [first] = findings
-  const second = findings.at(-1)
-  if (first === undefined || second === undefined || findings.length < 2) throw new Error(`検証用の PR の ## Findings のコメントが 2 つありません: ${String(findings.length)} 個`)
-  const previous = findingNumbers(first.body)
-  const maximum = Math.max(0, ...previous)
-  const added = [...new Set(findingNumbers(second.body))].filter(number => !previous.includes(number)).toSorted((left, right) => left - right)
-  if (added.some(number => number <= maximum) || (added.length > 0 && added[0] !== maximum + 1)) {
-    throw new Error(`2 巡目の新しい指摘の番号が、1 巡目の最大の F-${String(maximum)} の続きでありません: ${added.map(number => `F-${String(number)}`).join(', ')}`)
-  }
-})
-
-Then('雛形の引き継ぎで、検証用のリポの Epic に ## Merge で始まるコメントが付く', function (this: ScenarioWorld) {
-  const comments = issueComments(this, numberOf(this, 'epic'))
-  if (comments.every(comment => !comment.body.trimStart().startsWith('## Merge'))) {
-    throw new Error(`検証用のリポの Epic に ## Merge のコメントがありません: ${comments.map(comment => comment.body.slice(0, 40)).join(' / ') || 'なし'}`)
-  }
-})
-
-Then('雛形の引き継ぎで、閉じた Issue と PR に ## Merge と ## Notice のコメントが付かない', function (this: ScenarioWorld) {
-  const found = [numberOf(this, 'issue'), numberOf(this, 'pr')].flatMap(number => issueComments(this, number)
-    .filter(comment => /^## (?:Merge|Notice)/.test(comment.body.trimStart()))
-    .map(comment => `#${String(number)}: ${comment.body.slice(0, 60)}`))
-  if (found.length > 0) throw new Error(`閉じた Issue と PR に、引き継ぎのコメントが付きました: ${found.join(' / ')}`)
-})
-
-// サーバの接続・スキルの手順の確かめ（Claude Code）
-
-function contentBlocks(line: unknown, type: string): Json[] {
-  const content = valueAt(line, 'message.content')
-  return Array.isArray(content) ? content.filter((block): block is Json => isRecord(block) && block['type'] === type) : []
-}
+// サーバの接続の確かめ
 
 function definitionTools(): string[] {
   const generated: unknown = JSON.parse(readFileSync(path.join(PLUGIN_ROOT, 'interface', 'generated.json'), 'utf8'))
   return arrayIn(valueAt(generated, 'entries'), 'entries').map(entry => valueAt(entry, 'surfaces.mcp.tool')).filter(tool => typeof tool === 'string')
-}
-
-interface ToolResult {
-  readonly isError: boolean
-  readonly text: string
-}
-
-function serverToolResults(lines: readonly unknown[], tool: string): ToolResult[] {
-  const ids = new Set(lines.flatMap(line => contentBlocks(line, 'tool_use'))
-    .filter(use => textOf(use['name']).endsWith(`__${tool}`))
-    .map(use => textOf(use['id'])))
-  return lines.flatMap(line => contentBlocks(line, 'tool_result'))
-    .filter(result => ids.has(textOf(result['tool_use_id'])))
-    .map(result => ({ isError: result['is_error'] === true, text: textOf(result['content']) }))
 }
 
 Then('サーバの接続の確かめで、system\\/init に定義書の pecot-workflow のツールがすべて並ぶ', function (this: ScenarioWorld) {
@@ -1005,40 +885,6 @@ Then('サーバの接続の確かめで、system\\/init に定義書の pecot-wo
   const tools = arrayIn(valueAt(init, 'tools'), 'tools').map(name => textOf(name)).filter(name => name.includes('pecot-workflow__'))
   const missing = definitionTools().filter(tool => tools.every(name => !name.endsWith(`__${tool}`)))
   if (missing.length > 0) throw new Error(`system/init に、定義書の pecot-workflow のツールが欠けています: ${missing.join(', ')}。並んだツール: ${tools.join(', ') || 'なし'}`)
-})
-
-Then('サーバの接続の確かめで、{word} のツールがエラーでない結果を返す', function (this: ScenarioWorld, tool: string) {
-  const results = serverToolResults(this.lines, tool)
-  if (results.length === 0 || results.some(result => result.isError)) {
-    throw new Error(`${tool} のツールの結果が無いか、エラーです: ${JSON.stringify(results).slice(0, 2000)}`)
-  }
-})
-
-Then('サーバの接続の確かめで、{word} のツールの結果に {string} が含まれる', function (this: ScenarioWorld, tool: string, expected: string) {
-  const results = serverToolResults(this.lines, tool)
-  if (results.every(result => result.isError || !result.text.includes(expected))) {
-    throw new Error(`${tool} のツールの結果に ${expected} がありません: ${JSON.stringify(results).slice(0, 2000)}`)
-  }
-})
-
-Then('{int} つ目の依頼の後に、{word} スキルが SKILL.md の Step の順に pecot-workflow のサーバのツールを呼ぶ', function (this: ScenarioWorld, turn: number, skill: string) {
-  const current = this.turns.find(entry => entry.turn === turn)
-  if (current === undefined) throw new Error(`${String(turn)} つ目の依頼の result がありません。送った依頼は ${String(this.turns.length)} つです`)
-  const { lines } = current
-  if (calledSkills(lines).every(name => !(name === skill || name.endsWith(`:${skill}`)))) {
-    throw new Error(`${String(turn)} つ目の依頼で ${skill} スキルが呼び出されていません: ${calledSkills(lines).join(', ') || 'なし'}`)
-  }
-  const calls = toolCalls(lines).map(call => call.name)
-  const firstOfficial = calls.findIndex(name => ['mcp__github__', 'mcp__github-'].some(prefix => name.toLowerCase().startsWith(prefix)))
-  const pecot = [...new Set(calls.slice(0, firstOfficial === -1 ? undefined : firstOfficial)
-    .filter(name => name.includes('pecot-workflow__'))
-    .map(name => name.slice(name.lastIndexOf('__') + 2)))]
-  const text = readFileSync(path.join(PLUGIN_ROOT, 'skills', skill, 'SKILL.md'), 'utf8')
-  const positions = pecot.map(tool => ({ tool, at: text.indexOf(text.includes(`\`${tool}`) ? `\`${tool}` : tool) })).filter(entry => entry.at !== -1)
-  const reversed = positions.filter((entry, index) => index > 0 && entry.at < (positions[index - 1]?.at ?? 0))
-  if (pecot.length === 0 || reversed.length > 0) {
-    throw new Error(`${skill} スキルが、SKILL.md の Step の順に pecot-workflow のツールを呼んでいません。呼んだ順: ${pecot.join(' → ') || 'なし'}`)
-  }
 })
 
 // フック・導入の確かめ

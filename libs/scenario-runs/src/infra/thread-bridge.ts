@@ -8,9 +8,9 @@ import { byCodePoint } from '../domain/record.js'
 import type { ToolCaller } from './sandbox-snapshot.js'
 
 /**
-記録を取るスレッドへの頼みの種類。github は公式の MCP のツール、thread は試験のスレッド、observe は本番の作業の場面
+記録を取るスレッドへの頼みの種類。github は公式の MCP のツール、thread は試験のスレッド
 */
-export type BridgeKind = 'github' | 'thread' | 'observe'
+export type BridgeKind = 'github' | 'thread'
 
 export interface BridgeRequest {
   readonly id: string
@@ -30,7 +30,6 @@ export interface BridgeResponse {
   readonly result?: unknown
   readonly error?: string | undefined
   readonly pages?: readonly string[] | undefined
-  readonly none?: boolean | undefined
 }
 
 // CUJ のテストの実行のディレクトリを置く所。子の claude が pecot のリポの CLAUDE.md を読まないよう、リポの外にする
@@ -44,7 +43,7 @@ function isRecord(value: unknown): value is Readonly<Record<string, unknown>> {
   return typeof value === 'object' && value !== null && !Array.isArray(value)
 }
 
-const KINDS: ReadonlySet<unknown> = new Set(['github', 'thread', 'observe'])
+const KINDS: ReadonlySet<unknown> = new Set(['github', 'thread'])
 
 function isKind(value: unknown): value is BridgeKind {
   return KINDS.has(value)
@@ -68,7 +67,6 @@ function parseResponse(text: string, file: string): BridgeResponse {
     result: parsed['result'],
     error: typeof parsed['error'] === 'string' ? parsed['error'] : undefined,
     pages: Array.isArray(pages) ? pages.filter(page => typeof page === 'string') : undefined,
-    none: parsed['none'] === true,
   }
 }
 

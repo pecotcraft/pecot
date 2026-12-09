@@ -50,20 +50,3 @@ export function sessionEventLines(pages: readonly unknown[]): unknown[] {
     .toSorted((left, right) => byCodePoint(left.createdAt, right.createdAt))
     .map(event => event.line)
 }
-
-// 人か coordinator の発言の wake。合成の wake（スレッドの状態の知らせなど）とスキルの本文は数えない
-function isUtterance(line: unknown): boolean {
-  return isRecord(line) && line['type'] === 'user' && line['wake_envelope'] !== undefined && line['isSynthetic'] !== true
-}
-
-/**
-行の並びを、発言ごとの依頼に分ける。最初の発言より前の行は数えない。発言が無ければ全体を 1 つの依頼にする
-*/
-export function sessionTurns(lines: readonly unknown[]): unknown[][] {
-  const turns: unknown[][] = []
-  for (const line of lines) {
-    if (isUtterance(line)) turns.push([])
-    turns.at(-1)?.push(line)
-  }
-  return turns.length === 0 ? [[...lines]] : turns
-}

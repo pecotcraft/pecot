@@ -1,6 +1,6 @@
 # 頼みへの答え方
 
-`scenario-runs bridge pending` が返した頼みの答えを書くときに、Step 4 で読む。頼みは `kind` で 3 つに分かれる。
+`scenario-runs bridge pending` が返した頼みの答えを書くときに、Step 4 で読む。頼みは `kind` で 2 つに分かれる。
 
 答えは `scenario-runs bridge respond` で書く。`--request` には、`pending` の結果の `file` を渡す。
 
@@ -9,7 +9,6 @@
 | ツールの結果の文字 | `--text '<結果>'` |
 | 保存されたツールの結果のファイル | `--from <ファイル>` |
 | list_events のページのファイル | `--page <ファイル>` を、ページの数だけ並べる |
-| 合う場面が無い | `--none` |
 | 失敗 | `--error '<理由>'` |
 
 ## github
@@ -28,11 +27,3 @@
 3. 状態が `working` でなくなったら、`list_threads` が返す `session_id` を控える。claude-code-remote の `list_events` で、そのセッションの記録を最後のページまで読む。ページはツールの結果のファイルに保存される
 4. 保存されたファイルを `--page` で並べて答える
 5. coordinator に、試験のスレッドを resolve するよう頼む
-
-## observe
-
-本番の作業の場面を選ぶ頼み。`payload.given` が場面の前提、`payload.utterances` が利用者の発言の並びになる。
-
-1. hearthbot の `list_threads` と claude-code-remote の `list_sessions` で、前提に合う本番のスレッドか coordinator のセッションを探す。試験のスレッド（題が `[cuj` で始まるもの）は選ばない
-2. 候補の記録を `list_events` で読み、利用者の発言が `payload.utterances` と同じ意図の順に並ぶ場面かを確かめる
-3. 合う場面があれば、その記録のページを `--page` で並べて答える。無ければ `--none` で答える。`--none` の CUJ のテストは skip になり、記録は作られない
