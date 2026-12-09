@@ -1,0 +1,14 @@
+[
+  {
+    "id": 8000000101,
+    "html_url": "https://github.com/example-org/example-app/issues/13#issuecomment-8000000101",
+    "body": "## Story — 利用者が、名前を省いても greet で挨拶を受け取れる\n\n利用者は、`example-app greet` を名前なしで実行したとき、エラーでなく挨拶を受け取りたい。\n\n## Rules — 1 つのルールを 1 つの例で確かめ、1 つの .feature に記述する\n\n`features/greet.feature`\n\n```gherkin\nFeature: greet\n\n  Rule: 名前を省くと、既定の挨拶を表示する\n\n    @unit\n    Example: 名前を省く\n      Given greet に名前を渡さない\n      When greet を実行する\n      Then Hello, world! と表示する\n```\n\n## Approach — 名前が無いときは greet の中で world を使う\n\n- 名前が無いときは、`greet` の中で既定の名前 world を使う。設定のファイルは足さない\n\n変更するファイル\n\n- `src/greet.js`\n\n## Questions — 未解決の質問は無く、前提が 1 つある\n\n- 既定の名前を利用者が変える要望は無い\n\n## Verification — 例のテストを先に commit し、失敗を確認してから実装する\n\n1. 例のテストを commit し、失敗を確認する\n2. `src/greet.js` を直す\n3. 同じテストでパスを確認する\n\npush するブランチは `example-user/13` にする。\n",
+    "user": {
+      "login": "example-user",
+      "id": 1001
+    },
+    "author_association": "MEMBER",
+    "created_at": "2026-12-02T00:00:00Z",
+    "updated_at": "2026-12-02T00:00:00Z"
+  }
+]

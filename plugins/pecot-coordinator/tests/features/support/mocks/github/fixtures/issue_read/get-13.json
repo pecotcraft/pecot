@@ -1,0 +1,28 @@
+{
+  "issue": {
+    "assignees": [],
+    "author_association": "MEMBER",
+    "body": "greet で名前を省いたら、エラーでなく Hello, world! と表示する\n\n- `example-app greet` が `Hello, world!` を表示する\n",
+    "closed_by_pull_requests": {
+      "references": [],
+      "total_count": 0
+    },
+    "comments": 0,
+    "created_at": "2026-12-01T00:00:00Z",
+    "has_children": false,
+    "has_parent": false,
+    "html_url": "https://github.com/example-org/example-app/issues/13",
+    "number": 13,
+    "reactions": {
+      "total_count": 0
+    },
+    "state": "open",
+    "title": "[Task] greet で名前を省いたら Hello, world! と表示する",
+    "updated_at": "2026-12-01T00:00:00Z",
+    "user": {
+      "id": 1001,
+      "login": "example-user"
+    }
+  },
+  "method": "get"
+}

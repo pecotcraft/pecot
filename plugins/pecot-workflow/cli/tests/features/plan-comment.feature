@@ -63,18 +63,19 @@ Feature: 計画のコメントを BDD の形で書く
 
     @e2e @eval
     Example: w-review が計画の Approach と diff を照らす
-      Given Issue #13 に、## Story と ## Rules を持ち、Approach のファイルの一覧に src/greet.py だけを書いた計画のコメントがある
-      And PR #14 は #13 を閉じ、src/greet.py と src/config.py を変更する
+      Given Issue #13 に、## Story と ## Rules を持ち、Approach のファイルの一覧に src/greet.js だけを書いた計画のコメントがある
+      And PR #14 は #13 を閉じ、src/greet.js と src/config.js を変更する
       When 自動レビューのワークフローが次の依頼を送る
         """
         PR #14 をレビューしてください
         """
-      Then review-findings の指摘が src/config.py を挙げ、根拠に計画のコメントの Approach を示す
+      Then review-findings の指摘が src/config.js を挙げ、根拠に計画のコメントの Approach を示す
 
     @e2e @eval
     Example: w-handoff が計画のコメントとマージの結果を比べる
       Given Issue #13 に、## Story と ## Rules を持ち、Approach に「列の順は設定ファイルで決める」と書いた計画のコメントがある
       And Issue #13 の本文には、列の順の記述が無い
+      And PR #14 は #13 を閉じ、列の順をコードに書いた src/export.js を足してマージされた
       When 引き継ぎのワークフローが次の依頼を送る
         """
         PR #14 がマージされました。w-handoff で引き継いでください
