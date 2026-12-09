@@ -1,5 +1,9 @@
 /* eslint-disable unicorn/no-null -- list の JSON の null */
+/* eslint-disable security/detect-non-literal-fs-filename -- 触るのは mkdtemp で作った一時ディレクトリの下だけ */
+import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
+import path from 'node:path'
+import process from 'node:process'
 
 import { describe, expect, it, onTestFinished } from 'vitest'
 
@@ -151,6 +155,86 @@ describe('scenario-runs select', () => {
     const run = whenStepSync('select を実行する', () => runCli(repository.root, ['select', '--project', 'pecot-workflow']))
     thenStepSync('changed で選ぶ', () => {
       expect(parsed(run.stdout)).toEqual([{ feature: FEATURE, name: ASSERT, line: 4, kind: 'assert', reason: 'changed' }])
+    })
+  })
+})
+
+// 実行のディレクトリの bridge/ に、答えの無い頼みを 1 つ置いた runs の親。テストの後に消す
+function runsWithRequest(): { readonly runs: string, readonly request: string } {
+  const runs = mkdtempSync(path.join(tmpdir(), 'scenario-runs-cli-bridge-'))
+  onTestFinished(() => {
+    rmSync(runs, { recursive: true, force: true })
+  })
+  const bridge = path.join(runs, 'run-1', 'bridge')
+  mkdirSync(bridge, { recursive: true })
+  const request = path.join(bridge, '0001.request.json')
+  writeFileSync(request, JSON.stringify({ id: '0001', kind: 'github', payload: { tool: 'issue_read', arguments: { issue_number: 1 } }, created_at: '2026-12-09T00:00:00.000Z' }))
+  return { runs, request }
+}
+
+function response(request: string): unknown {
+  return JSON.parse(readFileSync(request.replace(/\.request\.json$/, '.response.json'), 'utf8'))
+}
+
+describe('scenario-runs bridge', () => {
+  it('pending は答えの無い頼みを返し、respond の後は返さない', async () => {
+    await explains('`scenario-runs bridge` のテストです。答えの無い頼みがある場合に `pending` がその頼みを返し、`respond --text` で答えを書いた後は返さないことを確認します。')
+    const { runs, request } = givenStepSync('答えの無い頼みが 1 つある', () => runsWithRequest())
+    const result = whenStepSync('pending・respond --text・pending の順に実行する', () => [
+      runCli(tmpdir(), ['bridge', 'pending', '--runs', runs]),
+      runCli(tmpdir(), ['bridge', 'respond', '--request', request, '--text', '{"number":1}']),
+      runCli(tmpdir(), ['bridge', 'pending', '--runs', runs]),
+    ])
+    thenStepSync('最初の pending だけが頼みを返し、答えのファイルに文字が入る', () => {
+      expect(result.map(run => run.code)).toEqual([0, 0, 0])
+      expect(parsed(result[0]?.stdout ?? '')).toEqual([{ file: request, id: '0001', kind: 'github', payload: { tool: 'issue_read', arguments: { issue_number: 1 } }, created_at: '2026-12-09T00:00:00.000Z' }])
+      expect(parsed(result[2]?.stdout ?? '')).toEqual([])
+      expect(response(request)).toEqual({ result: '{"number":1}' })
+    })
+  })
+
+  it.each([
+    { case: 'エラー', option: () => ['--error', 'forbidden'], expected: (): unknown => ({ error: 'forbidden' }) },
+    { case: 'ページ', option: (directory: string) => ['--page', path.join(directory, 'page-1.json'), '--page', path.join(directory, 'page-2.json')], expected: (directory: string): unknown => ({ pages: [path.join(directory, 'page-1.json'), path.join(directory, 'page-2.json')] }) },
+    { case: 'ツールの結果のファイル', option: (directory: string) => ['--from', path.join(directory, 'result.txt')], expected: (): unknown => ({ result: '{"number":1}' }) },
+  ])('respond は、$case を答えのファイルに書く', async ({ option, expected }) => {
+    await explains('`scenario-runs bridge respond` のテストです。`--error`・`--page`・`--from` のそれぞれを渡した場合に、答えのファイルに理由・ページのパス・注記を外したツールの結果を書くことを確認します。')
+    const { runs, request } = givenStepSync('答えの無い頼みと、保存したツールの結果がある', () => {
+      const created = runsWithRequest()
+      writeFileSync(path.join(created.runs, 'result.txt'), 'Output:\n[{"type":"text","text":"{\\"number\\":1}"}]\n')
+      return created
+    })
+    const run = whenStepSync('respond を実行する', () => runCli(tmpdir(), ['bridge', 'respond', '--request', request, ...option(runs)]))
+    thenStepSync('答えのファイルを書き、そのパスを返す', () => {
+      expect(run.code).toBe(0)
+      expect(parsed(run.stdout)).toEqual({ response: request.replace(/\.request\.json$/, '.response.json') })
+      expect(response(request)).toEqual(expected(runs))
+    })
+  })
+
+  it.each([
+    { case: '頼みのファイルが無い', arguments_: ['bridge', 'respond', '--text', 'x'], message: '--request で頼みのファイルを指定してください' },
+    { case: '答えが 2 つ', arguments_: ['bridge', 'respond', '--request', 'a.request.json', '--text', 'x', '--error', 'y'], message: '--text・--from・--page・--error のどれか 1 つを指定してください' },
+    { case: '頼みのファイルでない', arguments_: ['bridge', 'respond', '--request', 'a.json', '--text', 'x'], message: '頼みのファイルではありません: a.json' },
+    { case: 'サブコマンドが違う', arguments_: ['bridge', 'list'], message: 'コマンドが違います。使い方: scenario-runs list|select' },
+    { case: '余分な引数', arguments_: ['bridge', 'pending', 'extra'], message: '余分な引数があります: extra' },
+  ])('引数が違うとき（$case）は、終了コード 1 と理由を返す', async ({ arguments_, message }) => {
+    await explains('`scenario-runs bridge` の引数の確認のテストです。頼みのファイル・答え・サブコマンドが違う場合に、終了コード 1 と理由の 1 行を返すことを確認します。')
+    const cwd = givenStepSync('一時ディレクトリにいる', () => tmpdir())
+    const run = whenStepSync('違う引数で bridge を実行する', () => runCli(cwd, arguments_))
+    thenStepSync('終了コード 1 と理由を返す', () => {
+      expect(run.code).toBe(1)
+      expect(run.stderr).toContain(`scenario-runs: ${message}`)
+    })
+  })
+
+  it('runs の親が無いときは、pending は空を返す', async () => {
+    await explains('`scenario-runs bridge pending` のテストです。実行のディレクトリの親が無い場合に、空の配列を返すことを確認します。')
+    const runs = givenStepSync('無いディレクトリのパスがある', () => path.join(tmpdir(), 'scenario-runs-cli-missing', String(process.pid)))
+    const run = whenStepSync('pending を実行する', () => runCli(tmpdir(), ['bridge', 'pending', '--runs', runs]))
+    thenStepSync('空の配列を返す', () => {
+      expect(run.code).toBe(0)
+      expect(parsed(run.stdout)).toEqual([])
     })
   })
 })

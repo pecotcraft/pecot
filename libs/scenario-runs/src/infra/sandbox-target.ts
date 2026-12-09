@@ -1,4 +1,4 @@
-import { randomBytes } from 'node:crypto'
+import { randomInt } from 'node:crypto'
 import path from 'node:path'
 import process from 'node:process'
 
@@ -38,7 +38,7 @@ function issueNumber(branch: string, environment: Readonly<Record<string, string
 }
 
 function randomSuffix(): string {
-  return [...randomBytes(4)].map(byte => SUFFIX_CHARACTERS[byte % SUFFIX_CHARACTERS.length] ?? '0').join('')
+  return Array.from({ length: 4 }, () => SUFFIX_CHARACTERS[randomInt(SUFFIX_CHARACTERS.length)] ?? '0').join('')
 }
 
 /**

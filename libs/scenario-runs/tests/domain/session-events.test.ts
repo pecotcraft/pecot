@@ -34,4 +34,27 @@ describe('sessionEventLines', () => {
       expect(toolCalls(lines)).toEqual([{ name: 'Skill', input: { args: 'サブエージェントのモデルの選び方を教えてください', skill: 'pecot-w:w-help' } }])
     })
   })
+
+  it('ccr の囲みの無いページと重なったページを読み、形の違う event を飛ばして時刻の順に 1 回ずつ並べる', async () => {
+    await explains('スレッドの記録の読み取りのテストです。`ccr` の囲みの無いページ、同じ uuid の event が 2 つのページにある場合、uuid と時刻の無い event、形の違う event とページを渡した場合を確認します。形の違うものは飛ばし、uuid の同じ event は 1 回だけ、時刻の順に並べます。')
+    const pages = givenStepSync('3 種類のページ（ccr の囲み無し・重なり・形の違い）を用意する', () => [
+      { data: [
+        { created_at: '2026-12-09T00:00:02Z', assistant: { uuid: 'b', message: { content: [] } } },
+        { created_at: '2026-12-09T00:00:01Z', system: { uuid: 'a', internal_anthropic_catchall: { subtype: 'init' } } },
+        { created_at: '2026-12-09T00:00:03Z', unknown: { uuid: 'x' } },
+        'not an event',
+      ] },
+      { ccr: { data: [{ created_at: '2026-12-09T00:00:02Z', assistant: { uuid: 'b', message: { content: [] } } }, { user: { message: 'no uuid' } }] } },
+      { ccr: { data: 'not an array' } },
+      'not a page',
+    ])
+    const lines = whenStepSync('ページを行の並びに直す', () => sessionEventLines(pages))
+    thenStepSync('時刻の無い event を先頭に、init・assistant を 1 回ずつ並べる', () => {
+      expect(lines).toEqual([
+        { type: 'user', message: 'no uuid' },
+        { type: 'system', subtype: 'init' },
+        { type: 'assistant', uuid: 'b', message: { content: [] } },
+      ])
+    })
+  })
 })
