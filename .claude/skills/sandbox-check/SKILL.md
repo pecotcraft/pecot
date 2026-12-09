@@ -71,7 +71,7 @@ npx --prefix=/ -y @modelcontextprotocol/inspector@2.5.0 --cli \
    | 4 | `<呼ぶ> pr_check '{"method":"create","owner":"pecotcraft","repo":"pecot-sandbox","title":"<題>","head":"<ブランチ>","base":"<base>","body":"<本文>","reads":{...}}'` | 公式の MCP の `create_pull_request` |
 
    書く手順と `reads` に渡すものは、`plugins/pecot-workflow/skills/w-help/references/github-write.md` にある。スキルで作るときは、clone で「直した pecot-workflow を動かす」の手順で子の Claude Code を起動する
-6. 確かめが終わったら、「sandbox-ops で比べる・片付ける」の手順の `sweep` で片付ける。名前の形に合う開いた PR・ブランチ・Issue・カード・リリースが対象。先に `dry-run` を `true` にして対象を読み、続けて `false` で片付ける
+6. 確かめが終わったら、「sandbox-ops で比べる・片付ける」の手順の `sweep` で片付ける。名前の形に合う開いた PR・ブランチ・Issue・カード・リリースと、題に名前の形のある Issue の番号で終わるブランチと、題に名前の形のある開いた組織のボードが対象。先に `dry-run` を `true` にして対象を読み、続けて `false` で片付ける
 
 clone は、確かめるセッションごとに 1 つ作ります。手順 5 で clone の中のブランチを切り替えるため、共有するとぶつかります。
 sweep は、名前の形に合わないものと、検証用の `main`・設定ファイルには触りません。`issue` を空にすると、名前の形に合うものをすべて片付けます。
@@ -104,7 +104,7 @@ sweep は、名前の形に合わないものと、検証用の `main`・設定�
 | `success`（diff） | `ずれは 0 件` | ずれは無い |
 | `failure`（diff） | `ずれは N 件` と、項目ごとの `このリポ:`・`検証用:` の行 | 「ずれを直す」の表で直し、もう一度比べる |
 | `failure`（diff・sweep） | `error:` で始まる行 | 読めなかった先と理由が出る。権限の不足なら、App の権限と token の `permission-` の入力を確かめる |
-| `success`（sweep） | 片付けた（`dry-run` では片付ける予定の）PR・ブランチ・Issue・カード・リリースの行 | `dry-run` で対象を確かめてから、`false` で起動し直す |
+| `success`（sweep） | 片付けた（`dry-run` では片付ける予定の）PR・ブランチ・Issue・カード・ボード・リリースの行 | `dry-run` で対象を確かめてから、`false` で起動し直す |
 | `skipped` | — | 変数 `PECOT_SANDBOX_OPS_APP_CLIENT_ID` が空。検証用のリポの Settings の Variables を確かめる |
 
 token は、検証用のリポだけに入れた App `pecot-sandbox-ops` で作ります。このリポは公開されているので、同じ token で読めます。マージの設定は GraphQL で読みます。

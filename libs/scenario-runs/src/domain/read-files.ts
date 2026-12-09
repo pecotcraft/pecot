@@ -49,11 +49,17 @@ export interface ReadFilesInput {
   readonly targetInputs?: ReadonlyMap<string, readonly string[]> | undefined
 }
 
-// 共通のステップ定義と、ステップ定義が呼ぶ子の起動・プラグインの写し。子のセッションの条件を決める
+// 共通のステップ定義と、ステップ定義が呼ぶ子の起動・プラグインの写し・検証用の読み書き・代役。子のセッションの条件を決める
 const SHARED_STEPS: readonly string[] = [
   'libs/scenario-runs/src/cucumber/',
+  'libs/scenario-runs/src/domain/stream.ts',
   'libs/scenario-runs/src/infra/copy-plugin.ts',
+  'libs/scenario-runs/src/infra/github-mcp.ts',
   'libs/scenario-runs/src/infra/run-claude.ts',
+  'libs/scenario-runs/src/infra/run-copilot.ts',
+  'libs/scenario-runs/src/infra/sandbox-snapshot.ts',
+  'libs/scenario-runs/src/infra/sandbox-target.ts',
+  'libs/scenario-runs/src/stub/',
 ]
 const MCP_PREFIX = 'mcp__plugin_'
 // 写しの中をこれらで読むと、読んだファイルを入力から決められない

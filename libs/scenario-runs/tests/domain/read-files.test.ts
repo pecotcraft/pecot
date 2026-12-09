@@ -16,6 +16,7 @@ const SHARED: readonly string[] = [
   'libs/scenario-runs/src/cucumber/world.ts',
   'libs/scenario-runs/src/infra/copy-plugin.ts',
   'libs/scenario-runs/src/infra/run-claude.ts',
+  'libs/scenario-runs/src/stub/mcp-stub.ts',
 ]
 const ROOT = 'plugins/pecot-workflow'
 const STARTUP = [

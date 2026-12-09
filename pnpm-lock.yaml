@@ -547,6 +547,12 @@ importers:
       '@cucumber/gherkin':
         specifier: 42.0.1
         version: 42.0.1
+      '@modelcontextprotocol/client':
+        specifier: ^2.4.0
+        version: 2.4.0
+      '@modelcontextprotocol/server':
+        specifier: ^2.4.0
+        version: 2.4.0
       allure-cucumberjs:
         specifier: 3.15.0
         version: 3.15.0(@cucumber/cucumber@13.3.0)(@cucumber/messages@34.2.1)

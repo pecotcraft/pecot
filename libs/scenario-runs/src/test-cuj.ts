@@ -26,6 +26,8 @@ export function testCuj(arguments_: readonly string[], cwd: string): number {
     return 0
   }
   const config = path.posix.join(project.tests, 'cuj', 'cucumber.mjs')
-  const run = spawnSync('pnpm', ['exec', 'cucumber-js', '--config', config, ...scenarios], { cwd: repositoryRoot, stdio: 'inherit' })
+  // 公式の MCP を読む fetch に HTTPS_PROXY を通す
+  const environment = { ...process.env, NODE_USE_ENV_PROXY: '1' }
+  const run = spawnSync('pnpm', ['exec', 'cucumber-js', '--config', config, ...scenarios], { cwd: repositoryRoot, stdio: 'inherit', env: environment })
   return run.status ?? 1
 }

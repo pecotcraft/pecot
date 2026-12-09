@@ -28,12 +28,17 @@
 |---|---|
 | `copyPlugin({ repoRoot, name, runDirectory })` | 作業ツリーの `plugins/<name>` を、pecot のリポの外の実行のディレクトリ（`~/.cache/pecot/scenario-runs/<実行の ID>/`）の下に写し、写しのパスを返す。写し方は `plugins/pecot-workflow/skills/w-help/references/cuj-run.md` の手順に従う |
 | `runClaude({ pluginDirs, prompt, cwd, streamFile, timeoutMs })` | 子の `claude -p --input-format stream-json --replay-user-messages --plugin-dir <写し> --output-format stream-json --verbose` を、実行のディレクトリの下の空の作業ディレクトリで起動する。`prompt` は標準入力の `stream-json` で入力し、`stream-json` の出力を行ごとの配列で返す。出力はファイルにも保存し、`record cuj` に渡す。`timeoutMs`（既定は 25 分）までに終了しない子は停止し、それまでの出力を保存して失敗にする |
-| `sandboxTarget()`（Phase 10 の T082 で作成する） | 検証用のリポとボードの名前を返す。検証用のリポとボードを決められないときは例外を送出し、書き込みの前にテストを中止する（FR-019） |
+| `runClaude` の `followUps`・`onTurnEnd`・`mcpConfigFile`・`permissionMode`・`allowedServers` | `followUps` は、前の依頼の `result` の後に順に送る依頼の文。`onTurnEnd` は、`result` の行ごとに次の依頼の前に呼ぶ。`allowedServers` を渡すと、`system/init` にプラグインのものでも許したものでもないサーバがあるときに子を止めて失敗にする |
+| `sandboxTarget({ branch, environment })` | 検証用のリポ（`pecotcraft/pecot-sandbox`）とボード（`pecotcraft` の 3 番）と、名前の接頭辞（`[cuj <Issue番号>-<乱数 4 文字>]`・`cuj/<Issue番号>-<乱数 4 文字>`）を返す。Issue の番号は、環境変数 `PECOT_CUJ_ISSUE`、作業ブランチの末尾の `/<数字>` の順に読む。どちらでも決められないときは例外を送出し、書き込みの前にテストを中止する（FR-019） |
+| `readSandbox`・`closeCreated` | 公式の GitHub MCP で、検証用のリポの `main` の先頭・作った Issue の番号で終わるブランチ・作った Issue と PR の状態とボードの欄を読む。After の hook が、子が作った Issue と PR を閉じる |
+| `runCopilot({ pluginDirs, prompt, cwd, outputFile, agent, useOfficialMcp, environment })` | 子の Copilot CLI を `cuj-run.md` の形（`COPILOT_PLUGIN_DIR_ONLY=true`・`--plugin-dir`・`--trust-folder`・`--allow-all-tools`・`--output-format json`）で起動し、JSON の行を返す |
+| 代役（`src/stub/`） | 決定のカードと coordinator のツールの代役の MCP サーバ（`hearthbot`・`claude-code-remote`）と、Copilot CLI の BYOK の応答役。代役のツールの定義は、本物の定義を写した fixture から作る |
 
 - 子のセッションの `prompt` と、実行するコマンドの行には、When の step の doc string だけを使う。実装者の計画や会話を入力しない（FR-018）
 - Cucumber.js の `After` の hook が、Scenario の合否と `stream-json` のファイルから `record cuj` を呼び出す
 - 子のセッションは数分を要するので、`setDefaultTimeout` で step の timeout を延ばす
 - 子を起動できず `stream-json` のファイルが無いときは、`After` の hook は記録を書き込まない
+- 子が検証用に作った Issue・PR の題に接頭辞が無いときは、`After` の hook がテストを失敗にする。ブランチと使い捨てのボードは sandbox-ops の sweep が片付ける
 - コマンドの行は、実行のディレクトリの下のファイルに 1 行ずつ書き、`bash <ファイル>` で実行する。失敗した行で中止し、その終了コードを残す
 
 ## nx のターゲット

@@ -15,6 +15,10 @@ export function findRepositoryRoot(cwd: string): string {
   return git(cwd, ['rev-parse', '--show-toplevel']).trim()
 }
 
+export function currentBranch(repositoryRoot: string): string {
+  return git(repositoryRoot, ['branch', '--show-current']).trim()
+}
+
 export function headCommit(repositoryRoot: string): string {
   return git(repositoryRoot, ['rev-parse', 'HEAD']).trim()
 }

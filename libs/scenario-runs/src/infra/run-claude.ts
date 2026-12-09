@@ -13,6 +13,21 @@ export interface RunClaudeInput {
   子を止めるまでの時間。省くと 25 分。step の timeout（30 分）より前に止める
   */
   readonly timeoutMs?: number
+  /**
+  前の依頼の result の後に順に送る依頼の文。これか onTurnEnd があると、最後の result まで標準入力を閉じない
+  */
+  readonly followUps?: readonly string[]
+  /**
+  result の行ごとに、次の依頼を送る前に呼ぶ。turn は 1 から数える
+  */
+  readonly onTurnEnd?: (turn: number, lines: readonly unknown[]) => Promise<void> | void
+  readonly mcpConfigFile?: string
+  readonly permissionMode?: string
+  readonly extraAllowedTools?: readonly string[]
+  /**
+  プラグインのほかに接続を許すサーバの名前。system/init にほかのサーバがあれば子を止める
+  */
+  readonly allowedServers?: readonly string[]
 }
 
 const DEFAULT_TIMEOUT_MS = 25 * 60 * 1000
@@ -54,8 +69,46 @@ function parseLines(output: string): unknown[] {
   return output.split('\n').filter(line => line.trim() !== '').map((line): unknown => JSON.parse(line))
 }
 
+function isRecord(value: unknown): value is Record<string, unknown> {
+  return typeof value === 'object' && value !== null && !Array.isArray(value)
+}
+
+function parseLine(line: string): unknown {
+  try {
+    return JSON.parse(line)
+  }
+  catch {
+    return undefined
+  }
+}
+
 /**
-子の claude を起動し、prompt だけを標準入力の stream-json で渡す。
+system/init の mcp_servers のうち、プラグインのものでも allowed にも無いサーバの名前
+*/
+export function unexpectedServers(line: unknown, allowed: readonly string[]): string[] {
+  return isRecord(line) && line['type'] === 'system' && line['subtype'] === 'init' && Array.isArray(line['mcp_servers'])
+    ? line['mcp_servers']
+        .filter(server => isRecord(server) && server['source'] !== 'plugin' && !allowed.includes(String(server['name'])))
+        .map(server => (isRecord(server) ? String(server['name']) : ''))
+    : []
+}
+
+function commandArguments(input: RunClaudeInput): string[] {
+  return [
+    '-p',
+    '--input-format', 'stream-json',
+    '--replay-user-messages',
+    '--output-format', 'stream-json',
+    '--verbose',
+    ...input.pluginDirs.flatMap(directory => ['--plugin-dir', directory]),
+    '--allowedTools', [...allowedTools(input.pluginDirs), ...(input.extraAllowedTools ?? [])].join(','),
+    ...(input.mcpConfigFile === undefined ? [] : ['--mcp-config', input.mcpConfigFile]),
+    ...(input.permissionMode === undefined ? [] : ['--permission-mode', input.permissionMode]),
+  ]
+}
+
+/**
+子の claude を起動し、依頼の文を標準入力の stream-json で渡す。followUps は前の依頼の result の後に送る。
 出力の stream-json は streamFile に保存し、行ごとに読んだ配列を返す。
 */
 export async function runClaude(input: RunClaudeInput): Promise<RunClaudeResult> {
@@ -64,33 +117,84 @@ export async function runClaude(input: RunClaudeInput): Promise<RunClaudeResult>
   const environment = { ...process.env }
   // 親のセッションが読み込んだプラグインを子に渡さない
   delete environment['CLAUDE_CODE_PLUGIN_DIRS']
-  const arguments_ = [
-    '-p',
-    '--input-format', 'stream-json',
-    '--replay-user-messages',
-    '--output-format', 'stream-json',
-    '--verbose',
-    ...input.pluginDirs.flatMap(directory => ['--plugin-dir', directory]),
-    '--allowedTools', allowedTools(input.pluginDirs).join(','),
-  ]
-  const child = spawn('claude', arguments_, { cwd: input.cwd, env: environment, stdio: ['pipe', 'pipe', 'pipe'] })
+  const child = spawn('claude', commandArguments(input), { cwd: input.cwd, env: environment, stdio: ['pipe', 'pipe', 'pipe'] })
+  const followUps = input.followUps ?? []
+  const isInteractive = input.followUps !== undefined || input.onTurnEnd !== undefined
+  const unexpectedNames: string[] = []
+  const failures: unknown[] = []
+  const state = { wasStopped: false, stdinClosed: false, turn: 0, pending: '' }
+  const received: unknown[] = []
   let output = ''
   let errors = ''
+  let chain = Promise.resolve()
+  const stop = (): void => {
+    child.kill('SIGKILL')
+  }
+  const onResult = async (): Promise<void> => {
+    state.turn += 1
+    try {
+      await input.onTurnEnd?.(state.turn, [...received])
+    }
+    catch (error) {
+      failures.push(error)
+      stop()
+      return
+    }
+    const next = followUps[state.turn - 1]
+    if (next === undefined) {
+      child.stdin.end()
+    }
+    else {
+      child.stdin.write(userMessage(next))
+    }
+  }
+  const onLine = (text: string): void => {
+    const line = parseLine(text)
+    received.push(line)
+    const unexpected = input.allowedServers === undefined ? [] : unexpectedServers(line, input.allowedServers)
+    if (unexpected.length > 0) {
+      unexpectedNames.push(...unexpected)
+      stop()
+      return
+    }
+    if (!isInteractive || !isRecord(line) || line['type'] !== 'result') {
+      return
+    }
+    const previous = chain
+    chain = (async () => {
+      await previous
+      await onResult()
+    })()
+  }
+  // 止めた子の標準入力への書き込みの失敗は、close の終了コードで扱う
+  child.stdin.on('error', () => {
+    state.stdinClosed = true
+  })
   child.stdout.setEncoding('utf8')
   child.stderr.setEncoding('utf8')
   child.stdout.on('data', (chunk: string) => {
     output += chunk
+    state.pending += chunk
+    const parts = state.pending.split('\n')
+    state.pending = parts.pop() ?? ''
+    for (const part of parts) {
+      if (part.trim() !== '') onLine(part)
+    }
   })
   child.stderr.on('data', (chunk: string) => {
     errors += chunk
   })
   const timeoutMs = input.timeoutMs ?? DEFAULT_TIMEOUT_MS
-  const state = { wasStopped: false }
   const timer = setTimeout(() => {
     state.wasStopped = true
-    child.kill('SIGKILL')
+    stop()
   }, timeoutMs)
-  child.stdin.end(userMessage(input.prompt))
+  if (isInteractive) {
+    child.stdin.write(userMessage(input.prompt))
+  }
+  else {
+    child.stdin.end(userMessage(input.prompt))
+  }
   let exitCode: number
   try {
     exitCode = await new Promise<number>((resolve, reject) => {
@@ -99,6 +203,7 @@ export async function runClaude(input: RunClaudeInput): Promise<RunClaudeResult>
         resolve(code ?? 1)
       })
     })
+    await chain
   }
   finally {
     clearTimeout(timer)
@@ -109,6 +214,13 @@ export async function runClaude(input: RunClaudeInput): Promise<RunClaudeResult>
   }
   if (state.wasStopped) {
     throw new Error(`子の claude が ${String(timeoutMs)} ミリ秒で終わらないので停止しました`)
+  }
+  if (unexpectedNames.length > 0) {
+    throw new Error(`想定外の MCP サーバが子に接続されたので停止しました: ${unexpectedNames.join(', ')}`)
+  }
+  const [failure] = failures
+  if (failure !== undefined) {
+    throw failure instanceof Error ? failure : new Error('result の後の呼び出しが失敗しました', { cause: failure })
   }
   return { exitCode, lines: parseLines(output) }
 }
