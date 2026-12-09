@@ -149,7 +149,7 @@ def test_names_parametrized_rows_with_their_values(tmp_path: Path) -> None:
 
 @allure.title("自動の step の下に名前の付いた step がある場合は、名前の付いた step として扱う")
 def test_counts_a_named_step_nested_under_a_matcher_step(tmp_path: Path) -> None:
-    """`expect(x).toBe(1)` のような自動の step の下に、名前の付いた step が入れ子になっている場合のテストです。名前の付いた step が存在するものとして扱われ、名前の付いた step の規則が失敗を出力しないことを確認します。"""
+    """`expect(x).toBe(1)` のような自動の step の下に、名前の付いた step が入れ子になっている場合のテストです。gate が Given・When・Then の欠けだけで失敗し、名前の付いた step の欠けを出力しないことを確認します。"""
     with given_step("自動の step の下に、名前の付いた step を持つ結果がある"):
         _write(
             tmp_path / "results",
@@ -157,7 +157,9 @@ def test_counts_a_named_step_nested_under_a_matcher_step(tmp_path: Path) -> None
         )
     with when_step("step-gate.sh を実行する"):
         done = _gate(tmp_path / "results", tmp_path)
-    with then_step("名前の付いた step の規則が、失敗を出力しない"):
+    with then_step("Given・When・Then の欠けだけで失敗し、名前の付いた step の欠けを出力しない"):
+        assert done.returncode != 0
+        assert "alpha/sample.test.ts#a: missing Given, When, Then" in done.stderr, done.stderr
         assert "名前の付いた step を持たない" not in done.stderr, done.stdout + done.stderr
 
 

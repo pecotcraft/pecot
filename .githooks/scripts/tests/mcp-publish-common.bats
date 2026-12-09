@@ -281,8 +281,8 @@ use_git_author() {
 @test "write_shrinkwrap が shrinkwrap を作り、npm にタイムアウト・再試行・キャッシュの引数を渡す" {
     explains "\`mcp_publish_write_shrinkwrap\` のテストです。npm をスタブにして、shrinkwrap が作られ、opt-in の有無でキャッシュに関する引数が変わることを確認します。"
     local tmp="$BATS_TEST_TMPDIR" npm_args
-    given_step "引数を記録して package-lock.json を作る npm のスタブと、出力先を用意する"
-    mkdir -p "$tmp/bin" "$tmp/sw-dist"
+    given_step "引数を記録して package-lock.json を作る npm のスタブと、2 回分の出力先を用意する"
+    mkdir -p "$tmp/bin" "$tmp/sw-dist" "$tmp/sw-dist-2"
     cat > "$tmp/bin/npm" << 'STUB_NPM'
 #!/bin/bash
 printf '%s\n' "$*" > "$NPM_STUB_LOG"
@@ -293,9 +293,8 @@ STUB_NPM
     export NPM_STUB_LOG="$tmp/npm.log"
     PATH="$tmp/bin:$PATH" run_lib "NPM_CACHE_OPT_IN=''; mcp_publish_write_shrinkwrap '$tmp/sw-dist'"
     save_run first
-    rm -f "$tmp/sw-dist/npm-shrinkwrap.json"
     export NPM_STUB_LOG="$tmp/npm-2.log"
-    PATH="$tmp/bin:$PATH" run_lib "NPM_CACHE_OPT_IN='$tmp/persist-cache'; mcp_publish_write_shrinkwrap '$tmp/sw-dist'"
+    PATH="$tmp/bin:$PATH" run_lib "NPM_CACHE_OPT_IN='$tmp/persist-cache'; mcp_publish_write_shrinkwrap '$tmp/sw-dist-2'"
     then_step "shrinkwrap が作られ、npm にタイムアウトと再試行を渡し、opt-in があるときだけキャッシュの引数を渡す"
     load_run first
     assert_success
