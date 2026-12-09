@@ -1,61 +1,56 @@
 import path from 'node:path'
 
-export interface PluginProject {
+export interface ScenarioProject {
   readonly project: string
   readonly root: string
   readonly tests: string
 }
 
-// data-model の「単位と配置」の <プラグインの tests>。pecot のサーバの名前は root のディレクトリの名前と同じ
-export const PLUGIN_PROJECTS: readonly PluginProject[] = [
+// data-model の「単位と配置」の <tests>。シナリオは <tests>/features/ の下の .feature に書く。pecot のサーバの名前は root のディレクトリの名前と同じ
+export const SCENARIO_PROJECTS: readonly ScenarioProject[] = [
   { project: 'pecot-workflow', root: 'plugins/pecot-workflow', tests: 'plugins/pecot-workflow/cli/tests' },
   { project: 'pecot-visual', root: 'plugins/pecot-visual', tests: 'plugins/pecot-visual/cli/tests' },
   { project: 'pecot-tools', root: 'plugins/pecot-tools', tests: 'plugins/pecot-tools/cli/tests' },
   { project: 'pecot-coordinator', root: 'plugins/pecot-coordinator', tests: 'plugins/pecot-coordinator/tests' },
+  { project: 'scenario-runs', root: 'libs/scenario-runs', tests: 'libs/scenario-runs/tests' },
 ]
 
-export type Kind = 'cuj' | 'eval'
+/**
+Scenario の判定の手段。@eval のタグがあれば eval、無ければ 1 回の実行の assert
+*/
+export type Kind = 'assert' | 'eval'
 
-export function pluginProject(name: string): PluginProject {
-  const found = PLUGIN_PROJECTS.find(entry => entry.project === name)
+export function scenarioProject(name: string): ScenarioProject {
+  const found = SCENARIO_PROJECTS.find(entry => entry.project === name)
   if (found === undefined) {
-    throw new Error(`プラグインの project ではありません: ${name}（${PLUGIN_PROJECTS.map(entry => entry.project).join('・')}）`)
+    throw new Error(`シナリオを持つ project ではありません: ${name}（${SCENARIO_PROJECTS.map(entry => entry.project).join('・')}）`)
   }
   return found
 }
 
-/**
-シナリオのパス（.feature かケースのディレクトリ）から、記録のファイルのパスを求める
-*/
-export function recordPath(kind: Kind, scenario: string): string {
-  const name = kind === 'cuj' ? path.posix.basename(scenario, '.feature') : path.posix.basename(scenario)
-  return path.posix.join(path.posix.dirname(scenario), 'runs', `${name}.json`)
+export function featuresDirectory(project: ScenarioProject): string {
+  return path.posix.join(project.tests, 'features')
 }
 
 /**
-CUJ のテストの .feature のパスが、どのプラグインの tests/cuj の直下にあるかを求める
+.feature の記録のファイルのパス。同じディレクトリの runs/<名前>.json
 */
-export function cujProject(scenario: string): PluginProject {
-  const found = PLUGIN_PROJECTS.find(entry => path.posix.dirname(scenario) === `${entry.tests}/cuj`)
-  if (found === undefined || !scenario.endsWith('.feature')) {
-    throw new Error(`CUJ のテストの .feature ではありません: ${scenario}（<プラグインの tests>/cuj/<名前>.feature）`)
-  }
-  return found
+export function recordPath(feature: string): string {
+  return path.posix.join(path.posix.dirname(feature), 'runs', `${path.posix.basename(feature, '.feature')}.json`)
 }
 
 /**
-eval のケースのディレクトリが、どのプラグインの tests/evals の直下にあるかを求める
+.feature のパスが、どの project の <tests>/features/ の下にあるかを求める。どれの下にも無ければ undefined
 */
-export function evalProject(scenario: string): PluginProject {
-  const name = path.posix.basename(scenario)
-  const found = PLUGIN_PROJECTS.find(entry => path.posix.dirname(scenario) === `${entry.tests}/evals`)
-  if (found === undefined || ['runs', 'mocks', 'scaffold'].includes(name)) {
-    throw new Error(`eval のケースのディレクトリではありません: ${scenario}（<プラグインの tests>/evals/<名前>）`)
-  }
-  return found
+export function featureProject(feature: string): ScenarioProject | undefined {
+  return feature.endsWith('.feature')
+    ? SCENARIO_PROJECTS.find(entry => feature.startsWith(`${featuresDirectory(entry)}/`))
+    : undefined
 }
 
 // 記録のファイルは、同じ実行で続けて書くので HEAD と比べない
 export function isRunRecord(file: string): boolean {
-  return /(?:^|\/)(?:cuj|evals)\/runs\//.test(file)
+  const parts = file.split('/')
+  const name = parts.at(-1) ?? ''
+  return parts.at(-2) === 'runs' && name.length > '.json'.length && name.endsWith('.json') && parts.slice(0, -2).includes('features')
 }

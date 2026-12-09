@@ -152,7 +152,7 @@ w-issueize で作ったフェーズの Issue は、Artifacts に speckit の一�
 3. パスの確認 — 1 と同じコマンドでテストを実行し、パスを確かめる
 
 失敗とパスの出力は、`session_start` の結果の `workDirectory` に保存する。w-pr で、PR の Verified のシナリオの節に載せる。
-CUJ のテストは、main が [CUJ の流し方](../w-help/references/cuj-run.md) に従って実行する。
+シナリオのテストは、main が [CUJ の流し方](../w-help/references/cuj-run.md) に従って実行する。
 発見を省いた Issue ではテストを足さず、実装の後に Verification のコマンドで、今のテストのパスを確かめる。
 
 w-implementer に任せるときの起こし方は [サブエージェントの使い方](../w-help/references/subagent-usage.md) の「w-implementer への引き渡し」に、モデルの基準は [エージェントのモデル](../w-help/references/agent-models.md) にある。

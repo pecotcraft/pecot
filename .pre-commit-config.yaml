@@ -184,11 +184,11 @@ repos:
         exclude: /fixtures/
         stages: [pre-commit]
 
-      - id: check-cuj-features
-        name: CUJ test feature format
-        entry: node .githooks/pre-commit/check-cuj-features.mjs
+      - id: check-features
+        name: feature scenario format
+        entry: node .githooks/pre-commit/check-features.mjs
         language: unsupported
-        files: (^|/)cuj/[^/]*\.feature$
+        files: (^|/)tests/features/.*\.feature$
         stages: [pre-commit]
 
       - id: check-test-layers

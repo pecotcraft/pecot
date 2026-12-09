@@ -1,4 +1,0 @@
-schema_version: "1.1"
-name: w-quick-proposes-scenarios
-context:
-  scaffold_script: setup.sh

@@ -35,7 +35,7 @@
   },
   "knip": {
     "entry": [
-      "tests/cuj/steps/**/*.ts"
+      "tests/features/steps/**/*.ts"
     ],
     "project": [
       "src/**/*.ts",
