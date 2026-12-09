@@ -3,3 +3,6 @@ unit tests/
 integration tests/cli.test.ts
 integration tests/infra/
 integration tests/test-cuj.test.ts
+integration tests/record-eval.test.ts
+integration tests/test-eval.test.ts
+integration tests/test-eval-failures.test.ts

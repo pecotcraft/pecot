@@ -57,6 +57,15 @@ export function writeRecord(repositoryRoot: string, record: RunRecord): string {
   return file
 }
 
+export function readJsonFile(file: string): unknown {
+  try {
+    return JSON.parse(readFileSync(file, 'utf8'))
+  }
+  catch (error) {
+    throw new Error(`JSON のファイルを読めません: ${file}（${error instanceof Error ? error.message : String(error)}）`, { cause: error })
+  }
+}
+
 /**
 stream-json のファイルを行ごとに読む。空行は読まない
 */

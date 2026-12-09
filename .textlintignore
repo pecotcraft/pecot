@@ -1,6 +1,7 @@
 # 文章規則（pecot-text-lint）から外すファイル。commit・push・pecot-visual のフックが、この一覧を読む。
 # 外すのは、生成物と逐語の記録、上流の文書の写し（speckit の配布物・yomiyasu のスキル・aws-agent-rules.md・japanese-writing の references/rules.md）、spec-kit のテンプレートの形で書く specs/ だ。
 # ja-writing のテストの fixtures は、規則が検出する語の例と解析の結果を写したもの。
+# eval の prompt.md は利用者の依頼の逐語、mocks は API の応答の写し、scenario-runs の eval の fixtures は claude plugin eval の出力の写し。
 **/CHANGELOG.md
 plugins/pecot-workflow/cli/tests/parity/golden/**
 actions/*/dist/**
@@ -14,3 +15,7 @@ libs/workflow-core/tests/python-output/**
 specs/**
 .claude/skills/japanese-writing/references/rules.md
 libs/ja-writing/tests/fixtures/**
+plugins/*/cli/tests/evals/*/prompt.md
+plugins/*/cli/tests/evals/mocks/**
+plugins/*/cli/tests/evals/*/mocks/**
+libs/scenario-runs/tests/fixtures/eval/**
