@@ -158,15 +158,15 @@ describe('plan テンプレート', () => {
     })
   })
 
-  it('例の @e2e の Example は、どれも Given に流す先を「手元」と書き、Gherkin のコードブロックを使わない', async () => {
-    await explains('plan テンプレートの「例:」のテストです。`@e2e` の Example のすべてで、Given の箇条書きに流す先が「手元」と記載され、例に Gherkin のコードブロックが無いことを確認します。')
+  it('例の @e2e の Example は、どれも When に利用者の操作を書き、Gherkin のコードブロックを使わない', async () => {
+    await explains('plan テンプレートの「例:」のテストです。`@e2e` の Example のすべてで、When の箇条書きが利用者の操作で始まり、例に Gherkin のコードブロックが無いことを確認します。')
     const template = givenStepSync('確かめるテンプレートが plan になっている', () => PLAN_TEMPLATE)
     const text = whenStepSync('plan テンプレートの「例:」を読む', () => example(template))
     const examples = whenStepSync('例の Example の h4 のうち、@e2e のものを集める', () => text.split(/^#### /mu).slice(1).filter(block => block.split('\n', 1)[0]?.endsWith('`@e2e`') === true))
-    thenStepSync('@e2e の Example があり、どれも Given に流す先が「手元」と書かれ、Gherkin のコードブロックが無い', () => {
+    thenStepSync('@e2e の Example があり、どれも When が利用者の操作で始まり、Gherkin のコードブロックが無い', () => {
       expect(examples.length).toBeGreaterThan(0)
       for (const block of examples) {
-        expect(block).toMatch(/^- \*\*And\*\* 流す先は手元である$/mu)
+        expect(block).toMatch(/^- \*\*When\*\* 利用者が /mu)
       }
       expect(text).not.toContain('```gherkin')
     })

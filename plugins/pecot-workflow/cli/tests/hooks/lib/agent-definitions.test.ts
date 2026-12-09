@@ -135,16 +135,12 @@ describe('エージェントファイルの存在', () => {
     })
   })
 
-  it('w-plan-reviewer の [cuj] は、流す先の欠け・作業中のリポで流す計画・-p で動かない CUJ を挙げる', async () => {
-    await explains('`w-plan-reviewer.md` の本文のテストです。CUJ に関する 3 つの規則（流す先の欠け、作業中のリポで流す計画、`-p` で動かない CUJ を挙げること）が、本文に記載されていることを確認します。')
+  it('w-plan-reviewer の [cuj] は、-p で動かない CUJ を挙げる', async () => {
+    await explains('`w-plan-reviewer.md` の本文のテストです。CUJ に関する規則（`-p` で動かない CUJ を挙げること）が、本文に記載されていることを確認します。')
     const target = givenStepSync('w-plan-reviewer の定義のパスが agents/w-plan-reviewer.md になっている', () => path.join(agentsDirectory, 'w-plan-reviewer.md'))
     const body = whenStepSync('定義の本文を読む', () => readFileSync(target, 'utf8'))
-    thenStepSync('本文に 3 つの規則が書かれている', () => {
-      for (const rule of [
-        '- 「流す先」の項目が無い CUJ は、欠けとして Example の名前を挙げる',
-        '作業中のリポで流す計画として Example の名前を挙げる。指示に検証用の場所が無いリポでは挙げない',
-        '「誰が」の項目が `-p` のものは、対話のセッションに書き直させる',
-      ]) expect(body).toContain(rule)
+    thenStepSync('本文に規則が書かれている', () => {
+      expect(body).toContain('「誰が」の項目が `-p` のものは、対話のセッションに書き直させる')
     })
   })
 

@@ -21,26 +21,24 @@ w-active の Step 7・8 と w-quick の Step 4・5 で、計画のドラフト�
 - 形は計画の Rules と同じにする。Rule ごとに `R1.` の番号を付けた見出しを立て、その下に、Example ごとに `E1.` の番号と層のタグを付けた見出しと、Given・When・Then の箇条書きを書く
 - 正常の例を 1 つ以上と、境界か失敗の例を 1 つ以上含める
 - Then は、利用者が観測する出力・状態で書く
-- CUJ の Example は、誰が・流す先を Given に、起点と入力を When に、観測結果を Then に書く
+- CUJ の Example は、始まりの状態を Given に、誰が起点を操作するかと入力を When に、観測結果を Then に書く
 
 ```markdown
 ### R1. --format csv を指定すると、一覧を CSV で書き出す
 
-#### E1. カンマと改行を含む値を、1 つのセルに書き出す `@e2e`
+#### E1. 値にカンマと改行を含む行も、CSV の 1 つのセルに収まる `@e2e`
 
-- **Given** 利用者が devcontainer の端末で mytool を使っている
-- **And** 流す先は手元である
-- **And** カンマと改行を含む値を持つ行がある
-- **When** 利用者が `mytool export --format csv` を打つ
-- **Then** カンマと改行を含む値が 1 つのセルに戻る
+- **Given** 一覧に、値にカンマと改行を含む行がある
+- **When** 利用者が `mytool export --format csv > out.csv` を実行する
+- **Then** カンマと改行を含む値が、1 つのセルに収まる
 
-### R2. 形式の名前は csv か json に限る
+### R2. 形式は csv と json だけを受け付ける
 
-#### E2. xml を指定すると、書き出さずに止まる `@unit`
+#### E2. xml を指定すると、ファイルを出力せずにエラーになる `@unit`
 
-- **Given** 行が 1 つ以上ある
-- **When** export を形式 xml で呼び出す
-- **Then** 「csv か json を指定してください」で止まり、ファイルを書かない
+- **Given** 一覧に行が 1 つ以上ある
+- **When** 利用者が `mytool export --format xml` を実行する
+- **Then** 「csv か json を指定してください」と表示される
 ```
 
 ### シナリオごとのテストの選び方

@@ -5,5 +5,5 @@ workflow-core: minor
 pecot-actions: patch
 ---
 
-計画のコメントを Story・Rules・Questions の h2 にし、Rule と質問ごとに h3 を立てる形にした。
-計画の見出しと折りたたみのチェックは外し、w-review・w-handoff・c-start は `## Story` と `## Rules` のコメントを計画として読む。
+計画のコメントを Story・Rules・Questions の h2 にし、Example ごとに Given・When・Then を入れ子の箇条書きで書く形にした。
+計画の見出しと折りたたみのチェックと、CUJ の「流す先」の項目を削除した。

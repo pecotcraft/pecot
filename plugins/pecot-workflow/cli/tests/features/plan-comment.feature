@@ -25,7 +25,6 @@ Feature: 計画のコメントを BDD の形で書く
 
     Background:
       Given 利用者がクラウドのスレッドで pecot-workflow を読み込んでいる
-      And 流す先に手元のディレクトリを使う
 
     @e2e @eval
     Example: 合意の後に w-active が書く計画
@@ -49,7 +48,6 @@ Feature: 計画のコメントを BDD の形で書く
 
     Background:
       Given 利用者がクラウドのスレッドで pecot-workflow を読み込んでいる
-      And 流す先に手元のディレクトリを使う
 
     @e2e @eval
     Example: w-review が計画の Questions の答えと diff を照らす

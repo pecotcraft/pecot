@@ -22,7 +22,7 @@ _SEE = '(see "シナリオの書式（Gherkin）" in .claude/rules/test-conventi
 _DOC = ('      """', "      依頼の文", '      """')
 _WHEN = ("    When 利用者が次の依頼を送る", *_DOC)
 _CLOUD = "    Given 利用者がクラウドのスレッドで pecot-workflow を読み込んでいる"
-_LOCAL = "    Given 流す先に手元を使う"
+_LOCAL = "    Given 利用者が端末を開いている"
 _THEN = "    Then 子のセッションが w-help スキルを呼び出す"
 _COMPLETE = (
     "@e2e @eval",
@@ -30,7 +30,7 @@ _COMPLETE = (
     "",
     "  Scenario: 着手の方法を尋ねると、w-help が答える",
     _CLOUD,
-    "    And 流す先に手元を使う",
+    "    And 利用者が端末を開いている",
     *_WHEN,
     _THEN,
     "    And 答えにエラーが無い",
@@ -254,13 +254,13 @@ _TWO_SCENARIOS = (*_COMPLETE, "", *_scenario("2 つ目", "  @e2e"))
                 "@e2e",
                 "Feature: w-help",
                 "  Scenario: a",
-                "    * 流す先に手元を使う",
+                "    * 利用者が端末を開いている",
                 *_WHEN,
                 "    Then 答えが届く",
             ),
             [
                 "3: missing Given step",
-                "4: step '* 流す先に手元を使う' has no Given, When or Then kind",
+                "4: step '* 利用者が端末を開いている' has no Given, When or Then kind",
             ],
         ),
         (
@@ -268,12 +268,12 @@ _TWO_SCENARIOS = (*_COMPLETE, "", *_scenario("2 つ目", "  @e2e"))
                 "@e2e",
                 "Feature: w-help",
                 "  Scenario: a",
-                "    And 流す先に手元を使う",
+                "    And 利用者が端末を開いている",
                 _LOCAL,
                 *_WHEN,
                 "    Then 答えが届く",
             ),
-            ["4: step 'And 流す先に手元を使う' has no Given, When or Then kind"],
+            ["4: step 'And 利用者が端末を開いている' has no Given, When or Then kind"],
         ),
         (
             ("Feature: w-help", *_scenario("a")),

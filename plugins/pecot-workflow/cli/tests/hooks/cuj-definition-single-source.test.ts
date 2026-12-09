@@ -42,14 +42,4 @@ describe('CUJ の定義段落', () => {
       expect(new Set(definitions.values()).size, `CUJ 定義段落が 2 箇所で一致していない:\n${joined}`).toBe(1)
     })
   })
-
-  it.each(SOURCES)('%s の定義段落は、「流す先」の決まりを含む', async (relative) => {
-    await explains(`CUJ の定義段落のテストです。\`${relative}\` の定義段落が、「流す先」の決まりと、外へ書き込むことの定義を含むことを確認します。`)
-    const file = givenStepSync('定義段落を含むファイルのパスがある', () => path.join(projectRoot, relative))
-    const definition = whenStepSync('ファイルの定義段落を読む', () => extractDefinition(file))
-    thenStepSync('定義段落が「流す先」の決まりを含む', () => {
-      expect(definition).toContain('CUJ ごとに「流す先」を書く。')
-      expect(definition).toContain('外へ書き込むとは、')
-    })
-  })
 })

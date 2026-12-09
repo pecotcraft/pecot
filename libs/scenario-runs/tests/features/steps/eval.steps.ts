@@ -31,7 +31,6 @@ const EVAL_SCENARIO = [
   '  @e2e @eval',
   '  Scenario: 試しの依頼に答える',
   '    Given 利用者がクラウドのスレッドで pecot-coordinator を読み込んでいる',
-  '    And 流す先に手元のディレクトリを使う',
   '    When 利用者が次の依頼を送る',
   '      """',
   `      ${REQUEST}`,
@@ -42,7 +41,6 @@ const EVAL_SCENARIO = [
 
 const ASSERT_SCENARIO = `  @e2e
   Scenario: 試しのコマンドを実行する
-    Given 流す先に手元のディレクトリを使う
     When 利用者が次のコマンドを実行する
       """
       echo ok

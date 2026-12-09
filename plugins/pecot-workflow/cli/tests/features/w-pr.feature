@@ -3,7 +3,6 @@ Feature: w-pr
 
   Scenario: PR を頼むと、2 つの commit を説明し Issue を閉じる題と本文で PR を作る
     Given 利用者がクラウドのスレッドで pecot-workflow を読み込んでいる
-    And 流す先に手元のディレクトリを使う
     And 作業ディレクトリが example-org/example-app の clone で、ボードの MCP の応答を mocks で返す
     And #7 のブランチに、greet の出力と README を変える 2 つの commit を push してある
     And MCP サーバ github のツール create_pull_request が次の結果を返す

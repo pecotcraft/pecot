@@ -18,8 +18,8 @@ comment_id: null
   - When の入力は、1 行ならインラインコードで文に入れ、複数行なら箇条書きの下にコードブロックで書く
   - 層のタグ（`@unit`・`@integration`・`@e2e`）を 1 つ付ける。Then がエージェントの判断で決まる Example は `@e2e @eval` にする
   - Given は、その Example だけを読んで分かるように、Example ごとに書く
-  - `@e2e` の Example は、w-help の参照「CUJ の流し方」（`skills/w-help/references/cuj-run.md`）の CUJ の定義に従い、Given に誰が・流す先を、When に製品の起点を、Then に利用者が観測する結果を書く
-  - 流す先は、外へ書き込む Example ならプロジェクトの指示にある検証用の場所を、指示に無ければ作業中のリポを書く。外へ書き込まない Example は手元にする。外へ書き込むとは、Issue・PR・ブランチ・ボード・リリースなど、リポの外から見えるものを作成・変更することを指す
+  - `@e2e` の Example は、w-help の参照「CUJ の流し方」（`skills/w-help/references/cuj-run.md`）の CUJ の定義に従い、Given に始まりの状態を、When に誰が製品の起点を操作するかを、Then に利用者が観測する結果を書く
+  - Given・When・Then には、利用者から見た振る舞いだけを書く。テストを実行する場所や手段は書かない
   - 発見を省いた Issue は、「なし」と省いた理由を書く
 - Questions には、答えの出た質問ごとに `Q1.` の番号を付けた h3 を立て、その下に答えと理由を書く。採用しなかった案も、質問と答えの形で書く。すべての質問に答えが出てから投稿する。質問が無ければ「なし」と書く
 - 利用者の判断が要る点は、利用者に聞いて決めてから書く
@@ -34,32 +34,29 @@ comment_id: null
 
 ### R1. --format csv を指定すると、一覧を CSV で書き出す
 
-#### E1. カンマと改行を含む値を、1 つのセルに書き出す `@e2e`
+#### E1. 値にカンマと改行を含む行も、CSV の 1 つのセルに収まる `@e2e`
 
-- **Given** 利用者が devcontainer の端末で mytool を使っている
-- **And** 流す先は手元である
-- **And** カンマと改行を含む値を持つ行がある
-- **When** 利用者が `mytool export --format csv > out.csv` を打つ
-- **Then** out.csv の 1 行目が `mytool list` と同じ列の見出しになる
-- **And** カンマと改行を含む値が 1 つのセルに戻る
+- **Given** 一覧に、値にカンマと改行を含む行がある
+- **When** 利用者が `mytool export --format csv > out.csv` を実行する
+- **Then** out.csv の見出しの行が、`mytool list` の列と同じになる
+- **And** カンマと改行を含む値が、1 つのセルに収まる
 
-### R2. 形式の名前は csv か json に限る
+### R2. 形式は csv と json だけを受け付ける
 
-#### E2. xml を指定すると、書き出さずに止まる `@unit`
+#### E2. xml を指定すると、ファイルを出力せずにエラーになる `@unit`
 
-- **Given** 行が 1 つ以上ある
-- **When** export を形式 xml で呼び出す
-- **Then** 「csv か json を指定してください」で止まり、ファイルを書かない
+- **Given** 一覧に行が 1 つ以上ある
+- **When** 利用者が `mytool export --format xml` を実行する
+- **Then** 「csv か json を指定してください」と表示される
+- **And** ファイルは出力されない
 
-### R3. --format を省くと、今までどおり JSON を書き出す
+### R3. --format を省くと、これまでどおり JSON で書き出す
 
-#### E3. 変更前と同じ JSON を書き出す `@e2e`
+#### E3. --format を省くと、変更前と同じ JSON を出力する `@e2e`
 
-- **Given** 利用者が devcontainer の端末で mytool を使っている
-- **And** 流す先は手元である
-- **And** 変更前のブランチで書き出した JSON がある
-- **When** 利用者が `mytool export > out.json` を打つ
-- **Then** out.json が変更前の JSON と同じ内容になる
+- **Given** 変更前の版の `mytool export` の出力が、before.json に保存されている
+- **When** 利用者が `mytool export > out.json` を実行する
+- **Then** out.json の中身が、before.json と一致する
 
 ## Questions
 
