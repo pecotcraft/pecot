@@ -10,7 +10,9 @@ import { setTimeout as sleep } from 'node:timers/promises'
 import { After, BeforeStep, Given, Then } from '@cucumber/cucumber'
 
 import type { AssertWorld } from '../../../../../../../libs/scenario-runs/src/cucumber/assert/world.js'
+import { missingServerTools } from '../../../../../../../libs/scenario-runs/src/domain/server-tools.js'
 import type { CreatedItem } from '../../../../../../../libs/scenario-runs/src/domain/stream.js'
+import { definitionAt, releaseTagPattern } from '../../../../../../../libs/scenario-runs/src/infra/released-definition.js'
 import { closeCreated } from '../../../../../../../libs/scenario-runs/src/infra/sandbox-snapshot.js'
 import type { SandboxTarget } from '../../../../../../../libs/scenario-runs/src/infra/sandbox-target.js'
 
@@ -897,16 +899,16 @@ Then('雛形のレビューで、検証用の PR のレビューの停止のコ�
 
 // サーバの接続の確かめ
 
-function definitionTools(): string[] {
-  const generated: unknown = JSON.parse(readFileSync(path.join(PLUGIN_ROOT, 'interface', 'generated.json'), 'utf8'))
-  return arrayIn(valueAt(generated, 'entries'), 'entries').map(entry => valueAt(entry, 'surfaces.mcp.tool')).filter(tool => typeof tool === 'string')
-}
-
 Then('サーバの接続の確かめで、system\\/init に定義書の pecot-workflow のツールがすべて並ぶ', function (this: AssertWorld) {
   const init = this.lines.find(line => valueAt(line, 'type') === 'system' && valueAt(line, 'subtype') === 'init')
-  const tools = arrayIn(valueAt(init, 'tools'), 'tools').map(name => textOf(name)).filter(name => name.includes('pecot-workflow__'))
-  const missing = definitionTools().filter(tool => tools.every(name => !name.endsWith(`__${tool}`)))
-  if (missing.length > 0) throw new Error(`system/init に、定義書の pecot-workflow のツールが欠けています: ${missing.join(', ')}。並んだツール: ${tools.join(', ') || 'なし'}`)
+  const manifest: unknown = JSON.parse(readFileSync(path.join(PLUGIN_ROOT, '.claude-plugin', 'plugin.json'), 'utf8'))
+  const { ref, missing } = missingServerTools(init, {
+    plugin: textOf(valueAt(manifest, 'name')),
+    server: 'pecot-workflow',
+    tagPattern: releaseTagPattern(REPO_ROOT, 'pecot-workflow'),
+    readDefinition: definitionAt(REPO_ROOT, 'pecot-workflow'),
+  })
+  if (missing.length > 0) throw new Error(`system/init に、${ref} の定義書の pecot-workflow のツールが欠けています: ${missing.join(', ')}`)
 })
 
 // フック・導入の確かめ
