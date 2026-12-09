@@ -31,26 +31,6 @@ Feature: 計画のコメントを BDD の形で書く
         """
       Then structuredContent の problems に、code が fold で "<details> is not allowed in the plan comment" の項目がある
 
-  Rule: 計画の Questions には、Spec Kit の clarify と同じ Q: → A: の行だけを書く
-
-    @integration
-    Example: 答えの無い質問を持つ計画は、チェックで止まる
-      Given Questions に → A: の無い Q: を持ち、ほかは 5 つの h2 に合う計画の本文がある
-      When スレッドの Claude が、その本文で issue_comment_check を呼ぶ
-        """
-        {"method": "add", "owner": "o", "repo": "r", "issue_number": 1, "template": "pecot-template://comment/plan"}
-        """
-      Then structuredContent の problems に、code が open-question で "Q: 列の見出しは英語にしますか" を含む項目がある
-
-    @integration
-    Example: 前提の項目を持つ計画は、チェックで止まる
-      Given Questions に「前提: 表計算ソフトは入っていない」の項目を持ち、ほかは 5 つの h2 に合う計画の本文がある
-      When スレッドの Claude が、その本文で issue_comment_check を呼ぶ
-        """
-        {"method": "add", "owner": "o", "repo": "r", "issue_number": 1, "template": "pecot-template://comment/plan"}
-        """
-      Then structuredContent の problems に、code が open-question で "前提: 表計算ソフトは入っていない" を含む項目がある
-
   Rule: 計画の Rules は、Feature の全文を .feature ごとに記述し、Example ごとに層のタグを付ける
 
     Background:

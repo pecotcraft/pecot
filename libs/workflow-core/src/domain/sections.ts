@@ -33,11 +33,6 @@ export const SUMMARY_MAX_CHARS = 50
 */
 export const CLOSED_HEADINGS_BY_TEMPLATE: ReadonlyMap<string, string> = new Map([['plan', 'put decisions, rejected options and facts under ## Approach, and answered questions under ## Questions']])
 
-/**
-Questions の節に、答えの出た質問だけを書かせるテンプレ名。掛ける検証は validateAnsweredQuestions
-*/
-export const ANSWERED_QUESTIONS_TEMPLATES: ReadonlySet<string> = new Set(['plan'])
-
 // 検証エラー文。テンプレの規約ブロックとの対応をテンプレートの単体テストが固定する
 export const CHECKBOX_ERROR = 'checkbox syntax (- [ ] / 1. [ ]) is not allowed'
 export const HORIZONTAL_RULE_ERROR = 'horizontal rules are not allowed'
@@ -494,62 +489,8 @@ export function validateNoFold(body: string, stem: string): readonly string[] {
   return hasFold ? [`<details> is not allowed in the ${stem} comment`] : []
 }
 
-const LEVEL_1_OR_2_HEADING_PATTERN = /^ {0,3}#{1,2}(?:\s|$)/u
-const QUESTIONS_HEADING_PATTERN = /^ {0,3}##\s+Questions(?:\s|$)/u
-// eslint-disable-next-line security/detect-unsafe-regex -- 行ごとに当てる。マーカーの後の空白と本文の先頭の文字は重ならない
-const TOP_LEVEL_ITEM_PATTERN = /^(?:[*+-]|\p{Nd}+[).])[\t ]+(\S.*)?$/u
-const QUESTION_PREFIX = 'Q:'
-const ANSWER_SEPARATOR = '→ A:'
-export const UNANSWERED_QUESTION_HINT = 'ask the user and write the answer after " → A:" on the same line before posting'
-export const QUESTION_ITEM_HINT = 'write only "- Q: <question> → A: <answer>" lines, and put facts under ## Approach'
-
-// Spec Kit の clarify と同じ `Q: <質問> → A: <答え>` の 1 行で、質問と答えの両方が空でないか
-function isAnsweredQuestion(text: string): boolean {
-  const separator = text.indexOf(ANSWER_SEPARATOR)
-  const question = separator === -1 ? '' : text.slice(QUESTION_PREFIX.length, separator)
-  const answer = separator === -1 ? '' : text.slice(separator + ANSWER_SEPARATOR.length)
-  return question.trim() !== '' && answer.trim() !== ''
-}
-
-function questionsSectionLines(body: string): readonly { readonly masked: string, readonly raw: string }[] | undefined {
-  const { lines, hasUnclosedFence } = maskedLines(body)
-  if (hasUnclosedFence) return undefined
-  const raw = body.split('\n')
-  const start = lines.findIndex(line => QUESTIONS_HEADING_PATTERN.test(line))
-  if (start === -1) return undefined
-  const section: { masked: string, raw: string }[] = []
-  const following = lines.slice(start + 1).entries()
-  for (const [offset, masked] of following) {
-    if (LEVEL_1_OR_2_HEADING_PATTERN.test(masked)) break
-    section.push({ masked, raw: raw.at(start + 1 + offset) ?? '' })
-  }
-  return section
-}
-
-/**
-計画の Questions の節が「なし」か、`- Q: <質問> → A: <答え>` の項目だけかを判定する。
-答えの無い質問と、質問でない項目を、1 つずつ文にして返す。節が無いときと未閉じのフェンスは空リスト（ほかの検証が出す）
-*/
-export function validateAnsweredQuestions(body: string): readonly string[] {
-  const section = questionsSectionLines(body)
-  if (section === undefined) return []
-  const content = section.filter(line => line.masked.trim() !== '')
-  if (content.length === 1 && content[0]?.raw.trim() === 'なし') return []
-
-  const errors: string[] = []
-  for (const { masked, raw } of content) {
-    if (TOP_LEVEL_ITEM_PATTERN.test(masked)) {
-      const text = (TOP_LEVEL_ITEM_PATTERN.exec(raw)?.[1] ?? '').trim()
-      if (!text.startsWith(QUESTION_PREFIX)) errors.push(`item that is not a question: ${text}; ${QUESTION_ITEM_HINT}`)
-      else if (!isAnsweredQuestion(text)) errors.push(`question without an answer: ${text}; ${UNANSWERED_QUESTION_HINT}`)
-      continue
-    }
-    if (!/^[\t ]/u.test(masked)) errors.push(`item that is not a question: ${raw.trim()}; ${QUESTION_ITEM_HINT}`)
-  }
-  return errors
-}
-
 const SUMMARY_HEADING_PATTERN = /^ {0,3}##\s+Summary(?:\s|$)/u
+const LEVEL_1_OR_2_HEADING_PATTERN = /^ {0,3}#{1,2}(?:\s|$)/u
 const IMAGE_ALT = String.raw`(?:[^[\]]|\[[^[\]]*\])*`
 // eslint-disable-next-line security/detect-non-literal-regexp -- 固定の文字列から組み立てる。代替文は角括弧の入れ子 1 段までで、再試行は入力の長さに比例して増えない
 const IMAGE_PATTERN = new RegExp(String.raw`!\[${IMAGE_ALT}\]\([^)]+\)|!\[${IMAGE_ALT}\]\[[^\]]*\]|<img(?![\p{L}\p{N}_])`, 'iu')

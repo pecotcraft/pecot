@@ -1,8 +1,6 @@
 // 本文を同梱のテンプレートと比べ、外れた所を 1 つずつ返す。出し方は呼ぶ側が決める
 import {
-  ANSWERED_QUESTIONS_TEMPLATES,
   CLOSED_HEADINGS_BY_TEMPLATE,
-  validateAnsweredQuestions,
   validateBodyStyle,
   validateClosedHeadings,
   validateNoFold,
@@ -11,7 +9,7 @@ import {
 } from './sections.js'
 import type { SectionHeading } from './sections.js'
 
-export type TemplateViolationCode = 'missing-section' | 'heading-summary' | 'body-style' | 'fold' | 'extra-heading' | 'open-question'
+export type TemplateViolationCode = 'missing-section' | 'heading-summary' | 'body-style' | 'fold' | 'extra-heading'
 
 /**
 テンプレートから外れた 1 か所。detail は sections.ts の検証が返す文のまま
@@ -36,7 +34,7 @@ function tagged(code: TemplateViolationCode, details: readonly string[]): readon
 }
 
 /**
-本文がテンプレートから外れた所を、種類の順（不足の見出し・見出しの要約・書式・折りたたみ・テンプレートに無い見出し・答えの無い質問）に返す。合えば空
+本文がテンプレートから外れた所を、種類の順（不足の見出し・見出しの要約・書式・折りたたみ・テンプレートに無い見出し）に返す。合えば空
 */
 export function templateViolations(body: string, template: Readonly<TemplateShape>): readonly TemplateViolation[] {
   const { stem, required } = template
@@ -48,7 +46,6 @@ export function templateViolations(body: string, template: Readonly<TemplateShap
     ...tagged('body-style', validateBodyStyle(body)),
     ...tagged('fold', isClosed ? validateNoFold(body, stem) : []),
     ...tagged('extra-heading', isClosed && hasRequired ? validateClosedHeadings(body, required) : []),
-    ...tagged('open-question', ANSWERED_QUESTIONS_TEMPLATES.has(stem) ? validateAnsweredQuestions(body) : []),
   ]
 }
 

@@ -72,7 +72,6 @@ const VIOLATION_LABELS: Readonly<Record<TemplateViolationCode, string>> = {
   'body-style': 'unusable notation',
   'fold': 'collapse rule',
   'extra-heading': 'heading not in the template',
-  'open-question': 'Questions rule',
 }
 
 function violationMessage(violation: Readonly<TemplateViolation>, template: string, stem: string): string {

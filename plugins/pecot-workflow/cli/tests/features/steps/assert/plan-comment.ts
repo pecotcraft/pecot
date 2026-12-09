@@ -76,8 +76,8 @@ const VERIFICATION = [
   '3. パスを確認する',
 ]
 
-function planBody(approach: readonly string[], questions: readonly string[] = QUESTIONS): string {
-  return [...STORY, '', ...RULES, '', ...approach, '', ...questions, '', ...VERIFICATION, ''].join('\n')
+function planBody(approach: readonly string[]): string {
+  return [...STORY, '', ...RULES, '', ...approach, '', ...QUESTIONS, '', ...VERIFICATION, ''].join('\n')
 }
 
 const OLD_FORM_BODY = [
@@ -125,14 +125,6 @@ Given('## Plan と ## PECOT-Workflow の下に h3 を並べた計画の本文が
 
 Given('Approach に <details> を含み、ほかは 5 つの h2 に合う計画の本文がある', function (this: World) {
   stateOf(this).body = planBody([...APPROACH, '', '<details>', '<summary>詳細</summary>', '', '- 列の順は一覧と同じにする', '', '</details>'])
-})
-
-Given('Questions に → A: の無い Q: を持ち、ほかは 5 つの h2 に合う計画の本文がある', function (this: World) {
-  stateOf(this).body = planBody(APPROACH, [...QUESTIONS, '- Q: 列の見出しは英語にしますか'])
-})
-
-Given('Questions に「前提: 表計算ソフトは入っていない」の項目を持ち、ほかは 5 つの h2 に合う計画の本文がある', function (this: World) {
-  stateOf(this).body = planBody(APPROACH, [...QUESTIONS, '- 前提: 表計算ソフトは入っていない'])
 })
 
 When('スレッドの Claude が、その本文で issue_comment_check を呼ぶ', async function (this: World, arguments_: string) {

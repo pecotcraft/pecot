@@ -33768,10 +33768,6 @@ const SUMMARY_MAX_CHARS = 50;
 掛ける検証は validateNoFold と validateClosedHeadings
 */
 const CLOSED_HEADINGS_BY_TEMPLATE = new Map([['plan', 'put decisions, rejected options and facts under ## Approach, and answered questions under ## Questions']]);
-/**
-Questions の節に、答えの出た質問だけを書かせるテンプレ名。掛ける検証は validateAnsweredQuestions
-*/
-const ANSWERED_QUESTIONS_TEMPLATES = new Set(['plan']);
 // 検証エラー文。テンプレの規約ブロックとの対応をテンプレートの単体テストが固定する
 const CHECKBOX_ERROR = 'checkbox syntax (- [ ] / 1. [ ]) is not allowed';
 const HORIZONTAL_RULE_ERROR = 'horizontal rules are not allowed';
@@ -34175,64 +34171,6 @@ function validateNoFold(body, stem) {
     const hasFold = lines.some(maskedLine => tokensIn(maskedLine).some(match => (HTML_TAG_PATTERN.exec(match.text)?.[1] ?? '').toLowerCase() === 'details'));
     return hasFold ? [`<details> is not allowed in the ${stem} comment`] : [];
 }
-const LEVEL_1_OR_2_HEADING_PATTERN = /^ {0,3}#{1,2}(?:\s|$)/u;
-const QUESTIONS_HEADING_PATTERN = /^ {0,3}##\s+Questions(?:\s|$)/u;
-// eslint-disable-next-line security/detect-unsafe-regex -- 行ごとに当てる。マーカーの後の空白と本文の先頭の文字は重ならない
-const TOP_LEVEL_ITEM_PATTERN = /^(?:[*+-]|\p{Nd}+[).])[\t ]+(\S.*)?$/u;
-const QUESTION_PREFIX = 'Q:';
-const ANSWER_SEPARATOR = '→ A:';
-const UNANSWERED_QUESTION_HINT = 'ask the user and write the answer after " → A:" on the same line before posting';
-const QUESTION_ITEM_HINT = 'write only "- Q: <question> → A: <answer>" lines, and put facts under ## Approach';
-// Spec Kit の clarify と同じ `Q: <質問> → A: <答え>` の 1 行で、質問と答えの両方が空でないか
-function isAnsweredQuestion(text) {
-    const separator = text.indexOf(ANSWER_SEPARATOR);
-    const question = separator === -1 ? '' : text.slice(QUESTION_PREFIX.length, separator);
-    const answer = separator === -1 ? '' : text.slice(separator + ANSWER_SEPARATOR.length);
-    return question.trim() !== '' && answer.trim() !== '';
-}
-function questionsSectionLines(body) {
-    const { lines, hasUnclosedFence } = maskedLines(body);
-    if (hasUnclosedFence)
-        return undefined;
-    const raw = body.split('\n');
-    const start = lines.findIndex(line => QUESTIONS_HEADING_PATTERN.test(line));
-    if (start === -1)
-        return undefined;
-    const section = [];
-    const following = lines.slice(start + 1).entries();
-    for (const [offset, masked] of following) {
-        if (LEVEL_1_OR_2_HEADING_PATTERN.test(masked))
-            break;
-        section.push({ masked, raw: raw.at(start + 1 + offset) ?? '' });
-    }
-    return section;
-}
-/**
-計画の Questions の節が「なし」か、`- Q: <質問> → A: <答え>` の項目だけかを判定する。
-答えの無い質問と、質問でない項目を、1 つずつ文にして返す。節が無いときと未閉じのフェンスは空リスト（ほかの検証が出す）
-*/
-function validateAnsweredQuestions(body) {
-    const section = questionsSectionLines(body);
-    if (section === undefined)
-        return [];
-    const content = section.filter(line => line.masked.trim() !== '');
-    if (content.length === 1 && content[0]?.raw.trim() === 'なし')
-        return [];
-    const errors = [];
-    for (const { masked, raw } of content) {
-        if (TOP_LEVEL_ITEM_PATTERN.test(masked)) {
-            const text = (TOP_LEVEL_ITEM_PATTERN.exec(raw)?.[1] ?? '').trim();
-            if (!text.startsWith(QUESTION_PREFIX))
-                errors.push(`item that is not a question: ${text}; ${QUESTION_ITEM_HINT}`);
-            else if (!isAnsweredQuestion(text))
-                errors.push(`question without an answer: ${text}; ${UNANSWERED_QUESTION_HINT}`);
-            continue;
-        }
-        if (!/^[\t ]/u.test(masked))
-            errors.push(`item that is not a question: ${raw.trim()}; ${QUESTION_ITEM_HINT}`);
-    }
-    return errors;
-}
 
 // 本文を同梱のテンプレートと比べ、外れた所を 1 つずつ返す。出し方は呼ぶ側が決める
 const EM_DASH_HINT = 'the em dash must be U+2014; hyphen-minus (-) and EN DASH (U+2013) are not allowed';
@@ -34240,7 +34178,7 @@ function tagged(code, details) {
     return details.map(detail => ({ code, detail }));
 }
 /**
-本文がテンプレートから外れた所を、種類の順（不足の見出し・見出しの要約・書式・折りたたみ・テンプレートに無い見出し・答えの無い質問）に返す。合えば空
+本文がテンプレートから外れた所を、種類の順（不足の見出し・見出しの要約・書式・折りたたみ・テンプレートに無い見出し）に返す。合えば空
 */
 function templateViolations(body, template) {
     const { stem, required } = template;
@@ -34252,7 +34190,6 @@ function templateViolations(body, template) {
         ...tagged('body-style', validateBodyStyle(body)),
         ...tagged('fold', isClosed ? validateNoFold(body, stem) : []),
         ...tagged('extra-heading', isClosed && hasRequired ? validateClosedHeadings(body, required) : []),
-        ...tagged('open-question', ANSWERED_QUESTIONS_TEMPLATES.has(stem) ? validateAnsweredQuestions(body) : []),
     ];
 }
 /**
@@ -34303,7 +34240,6 @@ function sectionViolationReport(body, template, options) {
         ['heading-summary', 'heading summary rule violations'],
         ['body-style', 'unusable notation'],
         ['fold', 'collapse rule violations'],
-        ['open-question', 'Questions rule violations'],
     ];
     for (const [code, heading] of groups) {
         if (details(code).length > 0)
