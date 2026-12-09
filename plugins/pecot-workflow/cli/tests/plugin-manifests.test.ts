@@ -25,6 +25,7 @@ const ServerSchema = z.strictObject({
   url: z.string().optional(),
   headers: z.unknown().optional(),
   env: z.unknown().optional(),
+  timeout: z.number().optional(),
 })
 const McpSchema = z.object({ $schema: z.string().optional(), mcpServers: z.record(z.string(), ServerSchema) })
 const ManifestSchema = z.looseObject({ $schema: z.string().optional(), name: z.string(), version: z.string(), description: z.string().optional() })
@@ -154,11 +155,11 @@ describe('プラグインの 2 組の manifest', () => {
 describe('MCP のサーバの起動', () => {
   const pinned = `${PACKAGE_NAME}@${claudeManifest.version}`
 
-  it('.mcp.json は npx で、plugin.json と同じ版の npm の package を起動する', async () => {
-    await explains('Claude Code 向けの `.mcp.json` の起動の定義のテストです。`npx` で、`plugin.json` と同じ版の npm の package を起動することを確認します。')
+  it('.mcp.json は npx で、plugin.json と同じ版の npm の package を、15 分の打ち切りで起動する', async () => {
+    await explains('Claude Code 向けの `.mcp.json` の起動の定義のテストです。`npx` で `plugin.json` と同じ版の npm の package を起動し、ツールの打ち切りを `app_create` の待機より長い 15 分にすることを確認します。')
     const server = stepSync('.mcp.json のサーバーの定義を読む', () => claudeServers.get(MCP_SERVER_NAME))
     stepSync('起動の定義を比べる', () => {
-      expect(server).toEqual({ command: 'npx', args: ['--prefix=${CLAUDE_PLUGIN_DATA}', '-y', pinned] })
+      expect(server).toEqual({ command: 'npx', args: ['--prefix=${CLAUDE_PLUGIN_DATA}', '-y', pinned], timeout: 900_000 })
     })
   })
 

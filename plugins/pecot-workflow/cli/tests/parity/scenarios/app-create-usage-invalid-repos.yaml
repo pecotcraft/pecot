@@ -1,0 +1,7 @@
+# 持ち主の違う 2 つのリポ。URL モードを宣言しないクライアントでも、入力の確認で止まる。
+id: app-create-usage-invalid-repos
+tool: app_create
+arguments:
+  repos: [acme/a, other/b]
+  owner_type: organization
+setup: {}

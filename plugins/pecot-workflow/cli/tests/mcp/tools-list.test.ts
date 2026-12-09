@@ -32,7 +32,7 @@ const OutputSchemaShape = z.looseObject({ type: z.literal('object'), properties:
 // Issue #771 の、interface/authored.yaml の effects がすべて read のツール
 const READ_ONLY_TOOLS = ['board_check', 'board_show', 'branch_check', 'issue_check', 'issue_comment_check', 'issue_dependency_check', 'pr_check', 'project_check', 'project_get', 'project_list', 'session_show', 'workflow_doctor']
 // 書き込むツールのうち、authored.yaml の effects に destructive が無いものと、idempotent が true のもの
-const ADDITIVE_TOOLS = ['session_start']
+const ADDITIVE_TOOLS = ['app_create', 'session_start']
 const IDEMPOTENT_WRITE_TOOLS = ['pr_restack', 'project_activate', 'project_link', 'project_set', 'project_unset', 'session_finish', 'session_start']
 const ENVELOPE_NAMES: ReadonlySet<string> = new Set(['ok', 'exitCode', 'data', 'artifacts', 'message', 'reason'])
 
@@ -106,11 +106,11 @@ describe('tools/list', () => {
     return found
   }
 
-  it('TOOLS と同じ 20 個の名前を、同じ並びで返す', async () => {
-    await explains('MCP サーバのツール一覧（`tools/list`）の件数と並びのテストです。ツールの定義（`TOOLS`）と同じ 20 個の名前が、同じ並びで返ることを確認します。')
+  it('TOOLS と同じ 21 個の名前を、同じ並びで返す', async () => {
+    await explains('MCP サーバのツール一覧（`tools/list`）の件数と並びのテストです。ツールの定義（`TOOLS`）と同じ 21 個の名前が、同じ並びで返ることを確認します。')
     const tools = await step('サーバへつないで、ツールの一覧を取る', async () => await listTools())
     stepSync('件数と名前を比べる', () => {
-      expect(tools).toHaveLength(20)
+      expect(tools).toHaveLength(21)
       expect(tools.map(tool => tool.name)).toEqual(TOOLS.map(definition => definition.name))
     })
   })
@@ -196,8 +196,8 @@ describe('tools/list', () => {
     })
   })
 
-  it('destructiveHint: false を返すのは足すだけの session_start だけで、ほかの書き込むツールは true を返す', async () => {
-    await explains('書き込むツールの `destructiveHint` のテストです。`false` を返すのは足すだけの `session_start` だけで、ほかの書き込むツールは `true` を返すことを確認します。')
+  it('destructiveHint: false を返すのは足すだけの app_create と session_start だけで、ほかの書き込むツールは true を返す', async () => {
+    await explains('書き込むツールの `destructiveHint` のテストです。`false` を返すのは足すだけの `app_create` と `session_start` だけで、ほかの書き込むツールは `true` を返すことを確認します。')
     const tools = await step('サーバへつないで、ツールの一覧を取る', async () => await listTools())
     stepSync('書き込むツールの destructiveHint を比べる', () => {
       const writing = tools.filter(tool => tool.annotations?.readOnlyHint === false)

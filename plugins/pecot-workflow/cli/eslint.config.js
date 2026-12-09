@@ -69,9 +69,7 @@ const githubIoPattern = {
   message: 'cli から GitHub の client と偽の GitHub を import しない（GitHub の読み書きは公式の MCP と actions/ が担う）',
 }
 
-function libraryCommandsPattern(layer) {
-  return { group: ['@pecot/workflow-core/commands-shared/*'], message: `${layer} から commands への import 禁止 (依存方向違反)` }
-}
+const infraLibraryPattern = { group: ['@pecot/workflow-core/commands-shared/*'], message: 'infra から commands への import 禁止 (依存方向違反)' }
 
 export default defineConfig(
   { ignores: ['dist/**', 'coverage/**', 'node_modules/**'] },
@@ -138,8 +136,17 @@ export default defineConfig(
     ignores: ['src/infra/tests/**'],
     rules: {
       // flat config は options 付きの同じ規則を丸ごと置き換えるので、GitHub の型も合わせて置く
-      'no-restricted-imports': ['error', { patterns: [githubIoPattern, libraryCommandsPattern('infra')] }],
+      'no-restricted-imports': ['error', { patterns: [githubIoPattern, infraLibraryPattern] }],
     },
+  },
+  {
+    // app_create は秘密鍵を会話に通さないため、交換と事前の確認で GitHub を呼ぶ（.claude/rules/pecot-workflow-tools.md）
+    files: ['src/commands/app-create.ts', 'tests/interface/app-create.test.ts'],
+    rules: { 'no-restricted-imports': 'off' },
+  },
+  {
+    files: ['src/infra/app-conversion.ts', 'src/infra/repository-settings.ts'],
+    rules: { 'no-restricted-imports': ['error', { patterns: [infraLibraryPattern] }] },
   },
   {
     // flat config は options 付きの同じ規則を丸ごと置き換えるので、既存の配列と合わせて置く。
