@@ -12,7 +12,7 @@
 | `select` | `--kind cuj\|eval`、`--project <nx project>`（複数可）、`--release`（eval のときだけ。全件を選ぶ） | 再実行するシナリオの配列。各要素は `scenario`・`reason`（`no-record`・`changed`・`unknown-files`・`release`） | なし |
 | `record cuj` | `--scenario <CUJ のテストの .feature のパス>`、`--result passed\|failed`、`--stream <stream-json のファイル>`（依頼の文を入力したとき）、`--command <実行したコマンドの行>`（複数可） | 書き込んだ記録の JSON | `tests/cuj/runs/<名前>.json` |
 | `bridge pending` | `--runs <実行のディレクトリの親>`（既定は `~/.cache/pecot/scenario-runs`） | 答えの無い頼みの配列。各要素は `file`・`id`・`kind`（`github`・`thread`）・`payload`・`created_at` | なし |
-| `bridge respond` | `--request <頼みのファイル>` と、`--text <文字>`・`--from <ツールの結果のファイル>`・`--page <list_events のページのファイル>`（複数可）・`--error <理由>` のどれか 1 つ | 書き込んだ答えのファイルのパス | 頼みと同じディレクトリの `<id>.response.json` |
+| `bridge respond` | `--request <頼みのファイル>` と、`--text <文字>`・`--from <ツールの結果のファイル>`・`--page <list_events のページのファイル>`（複数可）・`--error <理由>` のどれか 1 つ。`--page` には `--session <試験のスレッドのセッションの id>` を添えられる | 書き込んだ答えのファイルのパス | 頼みと同じディレクトリの `<id>.response.json` |
 | `record eval` | `--case <ケースのディレクトリ>`、`--json <claude plugin eval --json の出力>`、`--threshold <0〜1>` | 書き込んだ記録の JSON | `tests/evals/runs/<ケース>.json` |
 | `allure` | `--out <Allure の結果のディレクトリ>`、`--project <nx project>` と `--version <版>` の組（単位ごと） | 書き出したファイルの数 | `--out` の下の `*-result.json` と添付 |
 
@@ -31,6 +31,7 @@
 | `copyPlugin({ repoRoot, name, runDirectory })` | 作業ツリーの `plugins/<name>` を、pecot のリポの外の実行のディレクトリ（`~/.cache/pecot/scenario-runs/<実行の ID>/`）の下に写し、写しのパスを返す。写し方は `plugins/pecot-workflow/skills/w-help/references/cuj-run.md` の手順に従う |
 | `ThreadBridge` | step が記録を取るスレッドに頼みを渡して答えを待つ口。頼みは実行のディレクトリの `bridge/<id>.request.json` に書き、`<id>.response.json` を待つ。`github` の頼みは公式の GitHub MCP のツールの名前と引数を渡し、記録を取るスレッドが GitHub のコネクタの同じツールで答える |
 | `runThread` | 試験のスレッドの頼み（題と依頼の文）を渡す。答えの `list_events` のページを `sessionEventLines` で `stream-json` と同じ行に直し、ファイルに保存して `record cuj` に渡す |
+| `continueThread` | `runThread` で立てた試験のスレッドへ次の依頼を送る頼み（`follow_up: true`・`session_id`・依頼の文）を書き出す。送り先は、1 つ目の答えの `--session` の id。答えのページは `runThread` と同じ形式の行に変換し、`system/init` の数が 1 つ目の答えより多いことを確かめる |
 | `sandboxTarget({ branch, environment })` | 検証用のリポ（`pecotcraft/pecot-sandbox`）とボード（`pecotcraft` の 3 番）と、名前の接頭辞（`[cuj <Issue番号>-<乱数 4 文字>]`・`cuj/<Issue番号>-<乱数 4 文字>`）を返す。Issue の番号は、環境変数 `PECOT_CUJ_ISSUE`、作業ブランチの末尾の `/<数字>` の順に読む。どちらでも決められないときは例外を送出し、書き込みの前にテストを中止する（FR-019） |
 | `closeCreated` | 記録を取るスレッドへの中継で、子が検証用に作った Issue と PR を After の hook が閉じる |
 
