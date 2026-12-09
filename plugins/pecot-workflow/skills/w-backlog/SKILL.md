@@ -10,7 +10,7 @@ argument-hint: "[Epic の内容]"
 
 # Epic の作成
 
-**ボードを確認する→既存Epicを確認→集約リポジトリの確認→Epic Issueを作成→完了報告。**
+**ボードを確認する→既存Epicを確認→Epic の範囲を確かめる→集約リポジトリの確認→Epic Issueを作成→完了報告。**
 
 利用者が Epic の登録を明示して頼んだときに使う。Epic の Issue を作って Backlog に置いたら終わる。実装は `/pecot-w:w-ready` でサブタスクを作成し、`/pecot-w:w-active` で行う。
 
@@ -37,21 +37,30 @@ Backlog内に類似のEpicがないか確認する。
 - 類似Epicがある場合は、統合や調整を提案する
 - 重複する Epic を作らないよう、Backlog を確かめてから Step 3 へ進む
 
-### Step 3: 集約リポジトリの確認
+### Step 3: Epic の範囲を確かめる
+
+利用者の依頼から、Epic の目的と、利用者にとっての変化を読み取る。依頼の語が指すものは、誰の何かまで確かめる。依頼に無い範囲が Epic に入らないよう、次のときは起票の前に決定のカードで範囲を利用者に聞く。
+
+- 依頼から目的を読み取れない
+- 依頼の語が指すものを 2 通り以上に読める（例: 「設定」が、製品の既定の値か、利用者が記入した値か）
+
+目的を果たす方法・対象の絞り込みなどの細部は、Epic の分解（`/pecot-w:w-breakdown`）で決める。
+
+### Step 4: 集約リポジトリの確認
 
 Epic の作成先を決めるため、pecot-workflow の MCP ツール `project_get` を使って、集約リポジトリ（`aggregation_repo`）の設定を確かめる。
 
-- **設定済み** → Step 4 へ進む
+- **設定済み** → Step 5 へ進む
 - **未設定** → 決定のカードで次の 2 つから選んでもらい、答えで分岐する
 
 | 選択肢の名前 | 動作 |
 |---|---|
 | 先に設定する | `/pecot-w:w-onboarding` を案内して、このスキルを中断する |
-| 個別のリポジトリに作る | 分散運用で Step 4 へ進む。作成時は `owner`・`repo` が必須 |
+| 個別のリポジトリに作る | 分散運用で Step 5 へ進む。作成時は `owner`・`repo` が必須 |
 
 既存 Epic の移送を避けるため、「先に設定する」を推奨にする。
 
-### Step 4: Epic Issueを作成
+### Step 5: Epic Issueを作成
 
 1. pecot-workflow の MCP サーバの resource `pecot-template://issue/epic` を読み、Epic のテンプレートのファイルを作る
 2. できたファイルを編集する
@@ -71,11 +80,11 @@ Epic の作成先を決めるため、pecot-workflow の MCP ツール `project_
 #### 作成先のリポジトリ
 
 - 集約リポジトリ設定済 → `owner`・`repo` に、pecot-workflow の MCP ツール `project_get`（`key: aggregation_repo`）の集約リポジトリを書く
-- 集約リポジトリ未設定（Step 3 で「個別のリポジトリに作る」を選んだ）→ `owner`・`repo` に、作るリポを書く
+- 集約リポジトリ未設定（Step 4 で「個別のリポジトリに作る」を選んだ）→ `owner`・`repo` に、作るリポを書く
 - ユーザーが実装リポ名を挙げても、まず Epic を集約リポジトリに作る案を示す。Epic を集約リポジトリ以外に作る例外のときだけ、そのリポを書く（`issue_check` は警告を出しつつ通す）
 - 詳細マトリクス: [Issue/PR フロー基本ルール](../w-help/references/issue-flow-rules.md)
 
-### Step 5: 完了報告
+### Step 6: 完了報告
 
 ユーザーに以下を報告する。
 
