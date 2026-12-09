@@ -2,7 +2,7 @@
   {
     "id": 8000000101,
     "html_url": "https://github.com/example-org/example-app/issues/13#issuecomment-8000000101",
-    "body": "## Story\n\n利用者は、`example-app greet` を名前なしで実行したとき、エラーでなく挨拶を受け取りたい。\n\n## Rules\n\n### 名前を省くと、既定の挨拶を表示する\n\n```gherkin\n@unit\nExample: 名前を省く\n  Given greet に名前を渡さない\n  When greet を実行する\n  Then Hello, world! と表示する\n```\n\n## Questions\n\n### 既定の名前を、利用者が設定のファイルで変えられるようにしますか\n\n変えられなくてよい。設定のファイルは足さず、`greet` の中で既定の名前 world を使う。要望が無いため\n\n",
+    "body": "## Story\n\n利用者は、`example-app greet` を名前なしで実行したとき、エラーでなく挨拶を受け取りたい。\n\n## Rules\n\n### R1. 名前を省くと、既定の挨拶を表示する\n\n#### E1. 名前を省く `@unit`\n\n- **Given** greet に名前を渡さない\n- **When** greet を実行する\n- **Then** Hello, world! と表示する\n\n## Questions\n\n### Q1. 既定の名前を、利用者が設定のファイルで変えられるようにしますか\n\n変えられなくてよい。設定のファイルは足さず、`greet` の中で既定の名前 world を使う。要望が無いため\n",
     "user": {
       "login": "example-user",
       "id": 1001

@@ -83,7 +83,7 @@ describe('plan-clarify.md', () => {
     thenStepSync('書くタイミングと反映先の記述がある', () => {
       expect(body).toContain('答えを 1 つ受けるたびに、計画のファイルに書く')
       expect(body).toContain('答えが Rules を変えるなら、Rules に反映する')
-      expect(body).toContain('Questions に、質問ごとに h3 を立て、その下に答えと理由を書く')
+      expect(body).toContain('Questions に、質問ごとに `Q1.` の番号を付けた h3 を立て、その下に答えと理由を書く')
       expect(body).toContain('計画は、すべての質問に答えが出てから投稿する')
     })
   })

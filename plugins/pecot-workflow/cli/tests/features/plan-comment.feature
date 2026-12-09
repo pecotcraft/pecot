@@ -1,11 +1,11 @@
 Feature: 計画のコメントを BDD の形で書く
   承認者は、計画のルールと例を読み、実装の前に振る舞いに合意したい
 
-  Rule: 計画は Story・Rules・Questions の 3 つの h2 で書き、Rule と質問ごとに h3 を立てる
+  Rule: 計画は Story・Rules・Questions の 3 つの h2 で書き、Rule と質問ごとに番号付きの h3 を立てる
 
     @integration
-    Example: Rule と質問ごとに h3 を立てた計画は、チェックを通る
-      Given 3 つの h2 を順に持ち、Rules に Rule ごと、Questions に質問ごとの h3 を立てた計画の本文がある
+    Example: Rule・Example・質問に見出しを立てた計画は、チェックを通る
+      Given 3 つの h2 の下に、R1 の Rule・E1 の Example・Q1 の質問の見出しを立てた計画の本文がある
       When スレッドの Claude が、その本文で issue_comment_check を呼ぶ
         """
         {"method": "add", "owner": "o", "repo": "r", "issue_number": 1, "template": "pecot-template://comment/plan"}
@@ -21,7 +21,7 @@ Feature: 計画のコメントを BDD の形で書く
         """
       Then structuredContent の problems に、code が missing-section で "## Story" を含む項目がある
 
-  Rule: 計画の Rules は、Rule ごとに h3 を立て、その下に Example ごとの Gherkin を書く
+  Rule: 計画の Rules は、Rule の h3 の下に、Example の h4 と Given・When・Then の箇条書きを書く
 
     Background:
       Given 利用者がクラウドのスレッドで pecot-workflow を読み込んでいる
@@ -42,7 +42,7 @@ Feature: 計画のコメントを BDD の形で書く
               When greet を実行する
               Then Hello, world! と表示する
         """
-      Then add_issue_comment に渡した本文の ## Rules に、合意した Rule の h3 と、その下の Example の Gherkin がある
+      Then add_issue_comment に渡した本文の ## Rules に、合意した Rule の h3 と、その下の Example の h4 と Given・When・Then の箇条書きがある
       And 本文の h2 は ## Story・## Rules・## Questions の 3 つだけになる
 
   Rule: 直した形の計画のコメントを、計画として見分ける

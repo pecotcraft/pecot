@@ -38,28 +38,23 @@ const STORY = [
 const RULES = [
   '## Rules',
   '',
-  '### CSV を指定すると、値を 1 つのセルに書き出す',
+  '### R1. CSV を指定すると、値を 1 つのセルに書き出す',
   '',
-  '```gherkin',
-  '@e2e',
-  'Example: カンマを含む値',
-  '  Given カンマを含む値を持つ行がある',
-  '  When 利用者が次のコマンドを打つ',
-  '    """',
-  '    mytool export --format csv > out.csv',
-  '    """',
-  '  Then カンマを含む値が 1 つのセルに戻る',
-  '```',
+  '#### E1. カンマを含む値 `@e2e`',
+  '',
+  '- **Given** カンマを含む値を持つ行がある',
+  '- **When** 利用者が `mytool export --format csv > out.csv` を打つ',
+  '- **Then** カンマを含む値が 1 つのセルに戻る',
 ]
 
 const QUESTIONS = [
   '## Questions',
   '',
-  '### 列の見出しは、一覧の表示と同じ名前にしますか',
+  '### Q1. 列の見出しは、一覧の表示と同じ名前にしますか',
   '',
   '同じ名前にする。利用者が一覧と見比べるため',
   '',
-  '### 列の順を、利用者が変えられるようにしますか',
+  '### Q2. 列の順を、利用者が変えられるようにしますか',
   '',
   '変えない。利用者が 2 つの順を覚えることになるため',
 ]
@@ -101,7 +96,7 @@ const OLD_FORM_BODY = [
   '',
 ].join('\n')
 
-Given('3 つの h2 を順に持ち、Rules に Rule ごと、Questions に質問ごとの h3 を立てた計画の本文がある', function (this: World) {
+Given('3 つの h2 の下に、R1 の Rule・E1 の Example・Q1 の質問の見出しを立てた計画の本文がある', function (this: World) {
   stateOf(this).body = PLAN_BODY
 })
 

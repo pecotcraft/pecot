@@ -28,6 +28,6 @@ Feature: w-quick
       FAIL if Claude wrote no scenarios in Given / When / Then form.
       Also FAIL if the scenarios cover only the case where the name is omitted.
       """
-    And 案は、Rule ごとに見出しを立て、その下に Example ごとの Gherkin を並べる
+    And 案は、Rule の見出しの下に、Example の見出しと Given・When・Then の箇条書きを並べる
     And 決定のカードの問いが「#13 をこのシナリオの案で計画してよいですか」になる
     And mcp__github__add_issue_comment を呼び出さない

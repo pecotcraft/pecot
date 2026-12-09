@@ -123,12 +123,13 @@ describe('plan テンプレート', () => {
     })
   })
 
-  it('Rules の書き方に、Rule ごとの h3 と、Example ごとの Gherkin と層のタグの決まりがある', async () => {
-    await explains('plan テンプレートの「書き方」のテストです。Rule ごとに h3 を立てて Example ごとに Gherkin を書き、層のタグを 1 つ付ける記載があり、ファイルのパスと `Background` を書かせないことを確認します。')
+  it('Rules の書き方に、番号付きの Rule の h3 と Example の h4、Given・When・Then の箇条書きの決まりがある', async () => {
+    await explains('plan テンプレートの「書き方」のテストです。Rule と Example の見出しに番号を付け、Example を箇条書きで書く記載があり、パスと `Background` を書かせないことを確認します。')
     const template = givenStepSync('確かめるテンプレートが plan になっている', () => PLAN_TEMPLATE)
     const rules = whenStepSync('plan テンプレートの「書き方」を読む', () => writingRules(template))
     thenStepSync('Rules の書き方の記述がある', () => {
-      expect(rules).toContain('Rule ごとに h3 を立て、その下に、その Rule を説明する Example を、Example ごとに Gherkin のコードブロックで書く')
+      expect(rules).toContain('Rule ごとに `R1.` の番号を付けた h3 を立てる')
+      expect(rules).toContain('Example ごとに、`E1.` の番号と層のタグを付けた h4 と、Given・When・Then の箇条書きを書く')
       expect(rules).toContain('層のタグ（`@unit`・`@integration`・`@e2e`）を 1 つ付ける')
       expect(rules).toContain('`@e2e @eval`')
       expect(rules).not.toContain('Background')
@@ -136,12 +137,12 @@ describe('plan テンプレート', () => {
     })
   })
 
-  it('Questions の書き方は、答えの出た質問ごとに h3 を立てて答えを書き、すべての質問に答えが出てから投稿させる', async () => {
-    await explains('plan テンプレートの「書き方」のテストです。Questions に答えの出た質問ごとに h3 を立てて答えと理由を書き、答えが出てから投稿すると記載され、前提の項目が無いことを確認します。')
+  it('Questions の書き方は、答えの出た質問ごとに番号付きの h3 を立てて答えを書き、すべての質問に答えが出てから投稿させる', async () => {
+    await explains('plan テンプレートの「書き方」のテストです。Questions に答えの出た質問ごとに `Q1.` の番号付きの h3 を立てて答えと理由を書き、答えが出てから投稿すると記載され、前提の項目が無いことを確認します。')
     const template = givenStepSync('確かめるテンプレートが plan になっている', () => PLAN_TEMPLATE)
     const rules = whenStepSync('plan テンプレートの「書き方」を読む', () => writingRules(template))
     thenStepSync('Questions の書き方の記述がある', () => {
-      expect(rules).toContain('Questions には、答えの出た質問ごとに h3 を立て、その下に答えと理由を書く')
+      expect(rules).toContain('Questions には、答えの出た質問ごとに `Q1.` の番号を付けた h3 を立て、その下に答えと理由を書く')
       expect(rules).not.toContain('前提')
       expect(rules).toContain('すべての質問に答えが出てから投稿する')
     })
@@ -157,16 +158,17 @@ describe('plan テンプレート', () => {
     })
   })
 
-  it('例の @e2e の Example は、どれも Given に流す先を「手元」と書く', async () => {
-    await explains('plan テンプレートの「例:」のテストです。`@e2e` の Example のすべてで、Given に流す先が「手元」と記載されていることを確認します。')
+  it('例の @e2e の Example は、どれも Given に流す先を「手元」と書き、Gherkin のコードブロックを使わない', async () => {
+    await explains('plan テンプレートの「例:」のテストです。`@e2e` の Example のすべてで、Given の箇条書きに流す先が「手元」と記載され、例に Gherkin のコードブロックが無いことを確認します。')
     const template = givenStepSync('確かめるテンプレートが plan になっている', () => PLAN_TEMPLATE)
     const text = whenStepSync('plan テンプレートの「例:」を読む', () => example(template))
-    const examples = whenStepSync('例の Gherkin のコードブロックのうち、@e2e の Example を集める', () => text.split('```gherkin\n').slice(1).filter(block => block.startsWith('@e2e\n')))
-    thenStepSync('@e2e の Example があり、どれも Given に流す先が「手元」と書かれている', () => {
+    const examples = whenStepSync('例の Example の h4 のうち、@e2e のものを集める', () => text.split(/^#### /mu).slice(1).filter(block => block.split('\n', 1)[0]?.endsWith('`@e2e`') === true))
+    thenStepSync('@e2e の Example があり、どれも Given に流す先が「手元」と書かれ、Gherkin のコードブロックが無い', () => {
       expect(examples.length).toBeGreaterThan(0)
       for (const block of examples) {
-        expect(block).toMatch(/^ {2}And 流す先は手元である$/mu)
+        expect(block).toMatch(/^- \*\*And\*\* 流す先は手元である$/mu)
       }
+      expect(text).not.toContain('```gherkin')
     })
   })
 })
