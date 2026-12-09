@@ -195,33 +195,33 @@
 
 ### テスト
 
-- [ ] T066 [P] [US6] 再実行の選択（`no-record`・`changed`・`unknown-files`・`release` の判定）の domain のテストを `libs/scenario-runs/tests/select.test.ts` に作成する。記録の後に変更して元に戻したファイルを選ばないケースを含める
-- [ ] T067 [P] [US4] `stream-json` の出力から読み込まれたファイルを求める domain のテストを `libs/scenario-runs/tests/read-files.test.ts` に作成する。入力は実際の `claude -p --output-format stream-json --verbose` の出力を fixtures に保存して使う。
+- [x] T066 [P] [US6] 再実行の選択（`no-record`・`changed`・`unknown-files`・`release` の判定）の domain のテストを `libs/scenario-runs/tests/select.test.ts` に作成する。記録の後に変更して元に戻したファイルを選ばないケースを含める
+- [x] T067 [P] [US4] `stream-json` の出力から読み込まれたファイルを求める domain のテストを `libs/scenario-runs/tests/read-files.test.ts` に作成する。入力は実際の `claude -p --output-format stream-json --verbose` の出力を fixtures に保存して使う。
       [data-model.md](data-model.md) の「読み込まれたファイルの求め方」の 5 つの取得元と、求められない場合を含める。
       MCP のツールを呼んだ記録が、`libs/workflow-core` と `cli/templates/` のファイルを含むケースを含める
-- [ ] T068 [P] [US4] 実行の記録の JSON の組み立てのテストを `libs/scenario-runs/tests/record.test.ts` に作成する。
+- [x] T068 [P] [US4] 実行の記録の JSON の組み立てのテストを `libs/scenario-runs/tests/record.test.ts` に作成する。
       data-model の欄（`schema` は 1、`kind` は `cuj` か `eval`、`result` は `passed` か `failed`、`read_files.known` が `false` のとき `files` は空）を確かめる
-- [ ] T069 [P] [US4] コマンドラインの `list`・`select`・`record cuj` のテストを `libs/scenario-runs/tests/cli.test.ts` に作成する。記録する `read_files.files` のどれかが作業ツリーで `HEAD` と違うと `record` が中止するケースと、同じ実行で 2 本の CUJ のテストを続けて記録できるケースを含める
-- [ ] T070 [P] [US4] `.githooks/pre-commit/check-cuj-features.mjs` のテストを `.githooks/tests/test_check_cuj_features.py` に作成する。
+- [x] T069 [P] [US4] コマンドラインの `list`・`select`・`record cuj` のテストを `libs/scenario-runs/tests/cli.test.ts` に作成する。記録する `read_files.files` のどれかが作業ツリーで `HEAD` と違うと `record` が中止するケースと、同じ実行で 2 本の CUJ のテストを続けて記録できるケースを含める
+- [x] T070 [P] [US4] `.githooks/pre-commit/check-cuj-features.mjs` のテストを `.githooks/tests/test_check_cuj_features.py` に作成する。
       [contracts/scenario-format.md](contracts/scenario-format.md) の検査の条件（Scenario が 1 つ・Given・When・Then の順・When の doc string・`And` と `But` の数え方）のケースを含める
 
 ### 実装
 
-- [ ] T071 [US4] `@cucumber/cucumber` と `allure-cucumberjs`（`allure-js-commons` と同じ版）を Context7 で今の文書を読んでから依存に追加する。追加先は `libs/scenario-runs/package.json` とし、Dependabot のアラートの無い版にする
-- [ ] T072 [US4] `libs/scenario-runs` の nx project を作成する（`project.json`・`package.json`・`tsconfig`・`vitest.config.ts`・`eslint.config.js`・knip の設定）。
+- [x] T071 [US4] `@cucumber/cucumber` と `allure-cucumberjs`（`allure-js-commons` と同じ版）を Context7 で今の文書を読んでから依存に追加する。追加先は `libs/scenario-runs/package.json` とし、Dependabot のアラートの無い版にする
+- [x] T072 [US4] `libs/scenario-runs` の nx project を作成する（`project.json`・`package.json`・`tsconfig`・`vitest.config.ts`・`eslint.config.js`・knip の設定）。
       `eslint.config.js` では最初から `test-scenario/steps` を有効にする。`package.json` で `scenario-runs` の `bin` を宣言する。
       `pnpm-workspace.yaml` の `packages` に `libs/scenario-runs` を、ルートの `package.json` の `devDependencies` に `workspace:*` で足す。
       `CLAUDE.md` のリポジトリ構成の表に行を追加する
-- [ ] T073 [US6] `libs/scenario-runs/src/domain/` に再実行の選択と記録の組み立てを作成する。I/O を含めない
-- [ ] T074 [US4] `libs/scenario-runs/src/infra/` に git の blob の SHA の読み取り・記録のファイルの読み書き・`stream-json` の読み取り・子の `claude` の起動を作成する
-- [ ] T075 [US4] `libs/scenario-runs/src/cli.ts` に `list`・`select`・`record cuj` を [contracts/scenario-runs-cli.md](contracts/scenario-runs-cli.md) のとおりに作成する
-- [ ] T076 [US4] `libs/scenario-runs/src/cucumber/` に、複数のプラグインが使うステップ定義（プラグインの写し・検証用のリポの用意・依頼の文を子のセッションに入力する When・コマンドの行を実行する When）と、`After` の hook から `record cuj` を呼び出す処理を作成する。
+- [x] T073 [US6] `libs/scenario-runs/src/domain/` に再実行の選択と記録の組み立てを作成する。I/O を含めない
+- [x] T074 [US4] `libs/scenario-runs/src/infra/` に git の blob の SHA の読み取り・記録のファイルの読み書き・`stream-json` の読み取り・子の `claude` の起動を作成する
+- [x] T075 [US4] `libs/scenario-runs/src/cli.ts` に `list`・`select`・`record cuj` を [contracts/scenario-runs-cli.md](contracts/scenario-runs-cli.md) のとおりに作成する
+- [x] T076 [US4] `libs/scenario-runs/src/cucumber/` に、複数のプラグインが使うステップ定義（プラグインの写し・手元の流す先・依頼の文を子のセッションに入力する When・コマンドの行を実行する When）と、`After` の hook から `record cuj` を呼び出す処理を作成する。
       子のセッションには When の step の doc string だけを入力し、`setDefaultTimeout` で step の timeout を延ばす。TypeScript は Cucumber.js の公式の手順どおり `tsx` の ESM の登録で読み込む
-- [ ] T077 [US4] `.githooks/pre-commit/check-cuj-features.mjs` を `@cucumber/gherkin` で作成し、`.pre-commit-config.yaml` の `files` を `(^|/)cuj/[^/]*\.feature$` にして追加する
-- [ ] T078 [US4] 各プラグインの `project.json` に `test-cuj` を追加する（`cache: false`）。各プラグインの tests の `cuj/cucumber.mjs` に、`format` の `allure-cucumberjs/reporter` と、共通と固有のステップ定義の `import` を記述する。
+- [x] T077 [US4] `.githooks/pre-commit/check-cuj-features.mjs` を `@cucumber/gherkin` で作成し、`.pre-commit-config.yaml` の `files` を `(^|/)cuj/[^/]*\.feature$` にして追加する
+- [x] T078 [US4] 各プラグインの `project.json` に `test-cuj` を追加する（`cache: false`）。各プラグインの tests の `cuj/cucumber.mjs` に、`format` の `allure-cucumberjs/reporter` と、共通と固有のステップ定義の `import` を記述する。
       `test` の `dependsOn` に含めず、`.githooks/lib/nx-lanes.sh` のレーンの名前の集め方と `.githooks/ci/list-test-lanes.sh` の対象から外す。`test-cuj` をレーンから外したことを確かめるテストを `.githooks/tests/test_list_test_lanes.py` に追加する
-- [ ] T079 [US4] `.claude/rules/test-conventions.md` に「CUJ のテストの書式」の節を追加する。[contracts/scenario-format.md](contracts/scenario-format.md) の同じ節を写す
-- [ ] T080 [US4] pecot-workflow の CUJ のテストを 1 本 `plugins/pecot-workflow/cli/tests/cuj/` に `.feature` で作成し、[quickstart.md](quickstart.md) の「4. CUJ のテストと、再実行の選択」の 1〜10 を実行して、結果を PR の Verified に記載する
+- [x] T079 [US4] `.claude/rules/test-conventions.md` に「CUJ のテストの書式」の節を追加する。[contracts/scenario-format.md](contracts/scenario-format.md) の同じ節を写す
+- [x] T080 [US4] pecot-workflow の CUJ のテストを 1 本 `plugins/pecot-workflow/cli/tests/cuj/` に `.feature` で作成し、[quickstart.md](quickstart.md) の「4. CUJ のテストと、再実行の選択」の 1〜10 を実行して、結果を PR の Verified に記載する
 
 ---
 
@@ -232,7 +232,8 @@
 **Independent Test**: `scenario-runs list --kind cuj` の一覧に、今有効な CUJ がすべて記載され、各 CUJ のテストの記録が `passed` になる
 
 - [ ] T081 [US4] closed の Issue の計画のコメントから CUJ を集め、今の製品で有効か（起点のスキル・ツール・コマンドが今も存在するか、観測結果が今の仕様と合うか）を判定した一覧を `.pecot/work/<Issue番号>/cuj-inventory.md` に作成する。有効でないと判定した CUJ には理由を記載する
-- [ ] T082 [P] [US4] 有効な CUJ のうち pecot-workflow の分を `plugins/pecot-workflow/cli/tests/cuj/` に `.feature` で作成し、固有のステップ定義を `cuj/steps/` に作成する
+- [ ] T082 [P] [US4] 有効な CUJ のうち pecot-workflow の分を `plugins/pecot-workflow/cli/tests/cuj/` に `.feature` で作成し、固有のステップ定義を `cuj/steps/` に作成する。
+      検証用のリポとボードを用意する共通のステップ定義（`sandboxTarget()` を含む）を、検証用のリポに書き込む最初の CUJ のテストと一緒に `libs/scenario-runs/src/cucumber/steps/` に作成する
 - [ ] T083 [P] [US4] 有効な CUJ のうち pecot-visual の分を `plugins/pecot-visual/cli/tests/cuj/` に同じ形で作成する
 - [ ] T084 [P] [US4] 有効な CUJ のうち pecot-tools と pecot-coordinator の分を、それぞれの tests の `cuj/` に同じ形で作成する
 - [ ] T085 [US4] 作成した CUJ のテストを `test-cuj --all` で実行し、記録を commit する。合否が失敗の CUJ のテストは、製品の不具合なら起票し、テストの誤りなら修正する

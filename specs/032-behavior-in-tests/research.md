@@ -60,8 +60,10 @@
 
 - **Decision**: CUJ のテストは `.feature` に記述し、nx の新しいターゲット `test-cuj` で Cucumber.js（`@cucumber/cucumber`）を実行する。ステップ定義は TypeScript で記述し、Cucumber.js の公式の手順どおり `tsx` の ESM の登録を `import` の先頭に置いて読み込む。
   結果は `allure-cucumberjs/reporter` の formatter で Allure に渡す
-  - ステップ定義は、作業ツリーのプラグインを `.pecot/work/` に写したディレクトリを `--plugin-dir` に渡して子の `claude -p` を起動し、`--output-format stream-json` の出力と、検証用のリポとボードの状態で Then を確かめる。
+  - ステップ定義は、作業ツリーのプラグインを pecot のリポの外の `~/.cache/pecot/scenario-runs/<実行の ID>/` に写したディレクトリを `--plugin-dir` に渡して、
+    同じディレクトリの下の空の作業ディレクトリで子の `claude -p` を起動し、`--output-format stream-json` の出力と、検証用のリポとボードの状態で Then を確かめる。
     写し方は `plugins/pecot-workflow/skills/w-help/references/cuj-run.md` の手順に従う
+  - リポの外で起動するのは、Claude Code が作業ディレクトリの上のディレクトリの `CLAUDE.md` と `.claude/skills/` を読み込むため。子に pecot の開発の決まりを読み込ませない
   - 起点に入力するのは、When の step の doc string に記述した依頼の文かコマンドの行だけにする。実装者の計画や会話は入力しない（FR-018）
   - 子のセッションは数分を要するので、ステップ定義の timeout を `setDefaultTimeout` で既定の 5 秒から延ばす
   - `test-cuj` は CI のレーンにしない。`.githooks/lib/nx-lanes.sh` のレーンの名前の集め方と `.githooks/ci/list-test-lanes.sh` の対象から外し、`test` の全量実行の起点にも含めない
@@ -80,8 +82,9 @@
 ## R7. 実行の記録の保存先と形式
 
 - **Decision**: 実行の記録は JSON のファイルとしてリポに commit する。置き場所は CUJ のテストと eval のケースの隣の `runs/` とし、シナリオ 1 本につき 1 ファイルにする。記録には、合否・実行したコミット・実行した日時・読み込まれたファイルのパスと blob の SHA・eval では通過率を含める
-  - 読み込まれたファイルは、子のセッションの stream-json の tool の呼び出し（`Read`・`Skill`・MCP のツール）から求める。MCP のツールを呼んだときは、そのサーバを持つ nx project の build の入力と `cli/templates/` を読み込まれたファイルとして扱う。
+  - 読み込まれたファイルは、子のセッションの stream-json の tool の呼び出し（`Read`・`Skill`・MCP のツール）から求める。MCP のツールを呼んだときは、そのサーバを持つ nx project の build の入力（`nx show target inputs` の `files`）と `cli/templates/` を読み込まれたファイルとして扱う。
     プラグインの manifest・すべての `SKILL.md`・`hooks/`・`agents/`・`.mcp.json` は、起動のときに読み込まれるので常に含める
+  - CUJ のテストの `.feature` と、共通と固有のステップ定義も常に含める。シナリオやステップ定義を書き換えたときに、再実行の対象に選ぶため
   - eval では、`--json` の出力の各実行の記録から同じ方法で求める。読み込まれたファイルを求められないときは、読み込まれたファイルを空にして記録し、FR-029 に従い毎回再実行の対象にする
 - **Rationale**: 記録の作成は、クラウドのスレッドと開発者の端末で行う。どちらもブランチの push と PR はできるが、テストレポートの履歴の S3（Environment `test-report-history` の AWS のロール）には書き込めない。リポに commit すると、PR で記録をレビューでき、リリース版のテストレポートがタグのコミットから記録を取得できる
 - **Alternatives considered**: S3 の `test-report-history` のバケットに保存する案。

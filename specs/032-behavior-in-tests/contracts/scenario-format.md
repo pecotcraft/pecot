@@ -95,7 +95,7 @@ Feature: w-quick
 
   Scenario: 小さな修正を頼むと、Issue と計画のコメントが検証用のリポに作成される
     Given 利用者がクラウドのスレッドで pecot-workflow を読み込んでいる
-    And 流す先は検証用のリポとボードである
+    And 流す先に検証用のリポとボードを使う
     When 利用者が次の依頼を送る
       """
       README の誤字を直す Issue を作って、すぐに着手してください

@@ -23,6 +23,8 @@ import pytest
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 
 from attach import read_output, run_attached  # noqa: E402
+from lane_targets import excluded_lane_targets  # noqa: E402
+from scenario import given_step, then_step, when_step  # noqa: E402
 
 _NX_STUB = """#!/bin/bash
 printf '%s\\n' "$*" >> "$STUB_NX_LOG"
@@ -188,6 +190,30 @@ def test_affected_mode_passes_base_head_and_lane_names(env: _Env) -> None:
         assert "install" not in affected[0] and "build" not in affected[0]
         log = read_output(env.log)
         assert "NO_COLOR=1 LEGACY=unset" in log
+
+
+@allure.title("{target} のターゲットは、レーンの名前と lanes に含めない")
+@pytest.mark.parametrize("target", sorted(excluded_lane_targets()))
+def test_excluded_targets_are_not_lanes(env: _Env, target: str) -> None:
+    """`nx-lanes.sh` の `NX_LANE_EXCLUDED_TARGETS` にある名前の target を持つ project graph のテストです。`nx affected` の `-t` と、出力の `lanes` のどちらにも、その target が含まれないことを確認します。"""
+    with given_step(f"project graph の p と q が {target} のターゲットを持つ"):
+        graph = json.loads(json.dumps(_PROJECT_GRAPH))
+        for node in graph["graph"]["nodes"].values():
+            node["data"]["targets"][target] = {
+                "executor": "nx:run-commands",
+                "cache": False,
+            }
+        env.project_graph.write_text(json.dumps(graph))
+        env.set_tasks("p:test-cli", f"p:{target}", f"q:{target}")
+    with when_step("レーンの一覧を作る"):
+        r = env.run()
+    with then_step(f"-t と lanes に {target} が無い"):
+        assert r.returncode == 0, r.stderr
+        (affected,) = [c for c in env.calls() if c.startswith("affected ")]
+        assert "-t test-cli,test-hooks,test-unit --base=" in affected
+        lanes, count = _parse(r.stdout)
+        assert lanes == [{"lane": "p:test-cli", "slug": "p-test-cli"}]
+        assert count == "1"
 
 
 @allure.title("NO_PREV が true だと、affected ではなく run-many を使う")

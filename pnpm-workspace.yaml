@@ -10,6 +10,7 @@ packages:
   - libs/ja-writing
   - libs/text-rules
   - libs/workflow-core
+  - libs/scenario-runs
   - actions
   - plugins/pecot-workflow
   - plugins/pecot-tools
