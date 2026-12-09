@@ -72,7 +72,7 @@ function planMarkdown(scenario: PlannedScenario, then: string, tags: string | un
     '',
     '## Questions',
     '',
-    '- なし',
+    'なし',
     '',
     '## Verification',
     '',

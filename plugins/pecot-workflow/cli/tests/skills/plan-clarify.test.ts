@@ -36,13 +36,13 @@ describe('plan-clarify.md', () => {
     })
   })
 
-  it('質問は、実装か検証のやり方が変わる点だけにし、5 問までにする', async () => {
-    await explains('「質問を選ぶ」の節の記述のテストです。答えで実装か検証のやり方が変わる点だけを質問にすることと、質問を 5 問までにすることが書かれていることを確認します。')
+  it('質問は、実装か検証のやり方が変わる点だけにし、影響と不確かさの大きい順に聞く', async () => {
+    await explains('「質問を選ぶ」の節の記述のテストです。答えで実装か検証のやり方が変わる点だけを質問にすることと、影響と不確かさの大きい順に聞くことが書かれていることを確認します。')
     const title = givenStepSync('確かめる節が「2. 質問を選ぶ」になっている', () => '### 2. 質問を選ぶ')
     const body = whenStepSync('「質問を選ぶ」の節を読む', () => section(title))
     thenStepSync('質問の条件と上限の記述がある', () => {
       expect(body).toContain('答えで実装か検証のやり方が変わる点だけを、質問にする')
-      expect(body).toContain('質問は 5 問までにする')
+      expect(body).toContain('質問の候補は、影響と不確かさの大きい順に並べて聞く')
     })
   })
 
@@ -71,18 +71,20 @@ describe('plan-clarify.md', () => {
     const body = whenStepSync('「質問する」の節を読む', () => section(title))
     thenStepSync('待つ間の決まりの記述がある', () => {
       expect(body).toContain('答えは受けてから計画に書く。次の質問は、前の答えを計画に書いてから出す。計画は質問を終えてから Issue に投稿する')
-      expect(body).toContain('重要な点が決まったとき、利用者が質問を切り上げたとき、5 問を聞いたときに終える')
+      expect(body).toContain('答えの出ていない質問が無くなったとき、利用者が質問を切り上げたときに終える')
+      expect(body).toContain('利用者が切り上げたときは、残りの質問ごとに仮定を決め、Questions に `- 前提:` の項目で書く')
     })
   })
 
-  it('答えを受けるたびに、答えを計画の Rules・Approach・Verification に反映し、Q と A の行を残さない', async () => {
-    await explains('「計画に書く」の節の記述のテストです。答えを 1 つ受けるたびに計画の対応する見出しへ反映し、答えの出た質問の Q と A の行を残さないことが書かれていることを確認します。')
+  it('答えを受けるたびに、答えを計画の Rules・Approach・Verification に反映し、Questions に Q と A の組で書く', async () => {
+    await explains('「計画に書く」の節の記述のテストです。答えを 1 つ受けるたびに計画の対応する見出しへ反映し、Questions に質問と答えの組を書き、すべての質問に答えが出てから投稿することが書かれていることを確認します。')
     const title = givenStepSync('確かめる節が「4. 計画に書く」となっている', () => '### 4. 計画に書く')
     const body = whenStepSync('「計画に書く」の節を読む', () => section(title))
     thenStepSync('書くタイミングと反映先の記述がある', () => {
       expect(body).toContain('答えを 1 つ受けるたびに、計画のファイルに書く')
       expect(body).toContain('答えを、対応する見出し（Rules・Approach・Verification）に反映する')
-      expect(body).toContain('答えの出た質問の Q と A の行は、計画に残さない')
+      expect(body).toContain('質問と答えを、Questions に `- Q:` の項目と、その下の `- A:` の項目で書く')
+      expect(body).toContain('計画は、すべての質問に答えが出てから投稿する')
     })
   })
 

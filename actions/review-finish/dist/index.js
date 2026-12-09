@@ -33768,6 +33768,10 @@ const SUMMARY_MAX_CHARS = 50;
 掛ける検証は validateNoFold と validateClosedHeadings
 */
 const CLOSED_HEADINGS_BY_TEMPLATE = new Map([['plan', 'put decisions and rejected options under ## Approach, and assumptions under ## Questions']]);
+/**
+Questions の節に、答えの出た質問と前提だけを書かせるテンプレ名。掛ける検証は validateAnsweredQuestions
+*/
+const ANSWERED_QUESTIONS_TEMPLATES = new Set(['plan']);
 // 検証エラー文。テンプレの規約ブロックとの対応をテンプレートの単体テストが固定する
 const CHECKBOX_ERROR = 'checkbox syntax (- [ ] / 1. [ ]) is not allowed';
 const HORIZONTAL_RULE_ERROR = 'horizontal rules are not allowed';
@@ -34171,6 +34175,70 @@ function validateNoFold(body, stem) {
     const hasFold = lines.some(maskedLine => tokensIn(maskedLine).some(match => (HTML_TAG_PATTERN.exec(match.text)?.[1] ?? '').toLowerCase() === 'details'));
     return hasFold ? [`<details> is not allowed in the ${stem} comment`] : [];
 }
+const LEVEL_1_OR_2_HEADING_PATTERN = /^ {0,3}#{1,2}(?:\s|$)/u;
+const QUESTIONS_HEADING_PATTERN = /^ {0,3}##\s+Questions(?:\s|$)/u;
+// eslint-disable-next-line security/detect-unsafe-regex -- 行ごとに当てる。マーカーの後の空白と本文の先頭の文字は重ならない
+const TOP_LEVEL_ITEM_PATTERN = /^(?:[*+-]|\p{Nd}+[).])[\t ]+(\S.*)?$/u;
+const ANSWER_ITEM_PATTERN = /^[\t ]+(?:[*+-]|\p{Nd}+[).])[\t ]+A:[\t ]*\S/u;
+const QUESTION_PREFIX = 'Q:';
+const UNANSWERED_QUESTION_HINT = 'ask the user and write the answer in a nested "- A:" item before posting';
+const QUESTION_ITEM_HINT = 'write "- Q:" with a nested "- A:" item, or "- 前提:"';
+const ASSUMPTION_PREFIX = '前提:';
+function questionsSectionLines(body) {
+    const { lines, hasUnclosedFence } = maskedLines(body);
+    if (hasUnclosedFence)
+        return undefined;
+    const raw = body.split('\n');
+    const start = lines.findIndex(line => QUESTIONS_HEADING_PATTERN.test(line));
+    if (start === -1)
+        return undefined;
+    const section = [];
+    const following = lines.slice(start + 1).entries();
+    for (const [offset, masked] of following) {
+        if (LEVEL_1_OR_2_HEADING_PATTERN.test(masked))
+            break;
+        section.push({ masked, raw: raw.at(start + 1 + offset) ?? '' });
+    }
+    return section;
+}
+/**
+計画の Questions の節が「なし」か、`- Q:`（下に `- A:` の項目を持つ）と `- 前提:` の項目だけかを判定する。
+答えの無い質問と、どちらでもない項目を、1 つずつ文にして返す。節が無いときと未閉じのフェンスは空リスト（ほかの検証が出す）
+*/
+function validateAnsweredQuestions(body) {
+    const section = questionsSectionLines(body);
+    if (section === undefined)
+        return [];
+    const content = section.filter(line => line.masked.trim() !== '');
+    if (content.length === 1 && content[0]?.raw.trim() === 'なし')
+        return [];
+    const errors = [];
+    const questions = [];
+    let current;
+    for (const { masked, raw } of content) {
+        const item = TOP_LEVEL_ITEM_PATTERN.exec(masked);
+        if (item !== null) {
+            const text = (TOP_LEVEL_ITEM_PATTERN.exec(raw)?.[1] ?? '').trim();
+            current = undefined;
+            if (text.startsWith(QUESTION_PREFIX)) {
+                current = { text, hasAnswer: false };
+                questions.push(current);
+            }
+            else if (!text.startsWith(ASSUMPTION_PREFIX)) {
+                errors.push(`item that is neither Q: nor 前提: ${text}; ${QUESTION_ITEM_HINT}`);
+            }
+            continue;
+        }
+        if (current !== undefined && ANSWER_ITEM_PATTERN.test(masked)) {
+            current.hasAnswer = true;
+            continue;
+        }
+        if (!/^[\t ]/u.test(masked))
+            errors.push(`item that is neither Q: nor 前提: ${raw.trim()}; ${QUESTION_ITEM_HINT}`);
+    }
+    const unanswered = questions.filter(question => !question.hasAnswer).map(question => `question without an answer: ${question.text}; ${UNANSWERED_QUESTION_HINT}`);
+    return [...unanswered, ...errors];
+}
 
 // 本文を同梱のテンプレートと比べ、外れた所を 1 つずつ返す。出し方は呼ぶ側が決める
 const EM_DASH_HINT = 'the em dash must be U+2014; hyphen-minus (-) and EN DASH (U+2013) are not allowed';
@@ -34178,7 +34246,7 @@ function tagged(code, details) {
     return details.map(detail => ({ code, detail }));
 }
 /**
-本文がテンプレートから外れた所を、種類の順（不足の見出し・見出しの要約・書式・折りたたみ・テンプレートに無い見出し）に返す。合えば空
+本文がテンプレートから外れた所を、種類の順（不足の見出し・見出しの要約・書式・折りたたみ・テンプレートに無い見出し・答えの無い質問）に返す。合えば空
 */
 function templateViolations(body, template) {
     const { stem, required } = template;
@@ -34190,6 +34258,7 @@ function templateViolations(body, template) {
         ...tagged('body-style', validateBodyStyle(body)),
         ...tagged('fold', isClosed ? validateNoFold(body, stem) : []),
         ...tagged('extra-heading', isClosed && hasRequired ? validateClosedHeadings(body, required) : []),
+        ...tagged('open-question', ANSWERED_QUESTIONS_TEMPLATES.has(stem) ? validateAnsweredQuestions(body) : []),
     ];
 }
 /**
@@ -34240,6 +34309,7 @@ function sectionViolationReport(body, template, options) {
         ['heading-summary', 'heading summary rule violations'],
         ['body-style', 'unusable notation'],
         ['fold', 'collapse rule violations'],
+        ['open-question', 'Questions rule violations'],
     ];
     for (const [code, heading] of groups) {
         if (details(code).length > 0)

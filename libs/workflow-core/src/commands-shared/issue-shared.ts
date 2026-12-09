@@ -129,6 +129,7 @@ function sectionViolationReport(body: string, template: Readonly<TemplateSection
     ['heading-summary', 'heading summary rule violations'],
     ['body-style', 'unusable notation'],
     ['fold', 'collapse rule violations'],
+    ['open-question', 'Questions rule violations'],
   ]
   for (const [code, heading] of groups) {
     if (details(code).length > 0) lines.push(`${heading}: ${details(code).join(', ')}`)

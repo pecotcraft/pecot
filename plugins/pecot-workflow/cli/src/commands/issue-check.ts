@@ -66,6 +66,7 @@ const VIOLATION_LABELS: ReadonlyMap<TemplateViolationCode, string> = new Map([
   ['body-style', 'unusable notation'],
   ['fold', 'collapse rule'],
   ['extra-heading', 'heading not in the template'],
+  ['open-question', 'Questions rule'],
 ])
 
 const BLOCKED_BY_ENTRY = z.object({

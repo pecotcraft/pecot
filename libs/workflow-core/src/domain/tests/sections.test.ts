@@ -3,17 +3,21 @@ import { explains } from '../../../tests/_helpers/explains.js'
 import { givenStepSync, thenStepSync, whenStepSync } from '../../../tests/_helpers/step.js'
 
 import {
+  ANSWERED_QUESTIONS_TEMPLATES,
   CHECKBOX_ERROR,
   CLOSED_HEADINGS_BY_TEMPLATE,
   EMOJI_ERROR,
   extractSectionsFromTemplate,
   hasSummaryImage,
   HORIZONTAL_RULE_ERROR,
+  QUESTION_ITEM_HINT,
   maskCodeAndComments,
   SOFT_BREAK_ERROR,
   SUMMARY_MAX_CHARS,
   SUMMARY_MULTI_SENTENCE_ERROR,
   SUMMARY_NOT_JAPANESE_ERROR,
+  UNANSWERED_QUESTION_HINT,
+  validateAnsweredQuestions,
   validateBodyStyle,
   validateClosedHeadings,
   validateHeadingSummaries,
@@ -1124,6 +1128,85 @@ describe('validateNoFold（計画のコメントの折りたたみ #1140）', ()
     await explains(`${name}の本文のテストです。折りたたみとして数える \`<details>\` が無いので、空の配列を返すことを確認します。`)
     const input = givenStepSync('検証する本文がある', () => body)
     const result = whenStepSync('折りたたみの有無を検証する', () => validateNoFold(input, 'plan'))
+    thenStepSync('空の配列を返す', () => {
+      expect(result).toEqual([])
+    })
+  })
+})
+
+function questions(lines: string): string {
+  return `## Approach\n\n方針です。\n\n## Questions\n\n${lines}\n\n## Verification\n\n確かめます。\n`
+}
+
+describe('validateAnsweredQuestions（計画の Questions には答えの出た質問と前提だけを書く #1140）', () => {
+  it('Questions の節を検証するテンプレートは、plan だけ', async () => {
+    await explains('定数 `ANSWERED_QUESTIONS_TEMPLATES` のテストです。Questions の節を検証する対象が `plan` のテンプレートだけであることを確認します。')
+    const table = givenStepSync('Questions の節を検証するテンプレートの一覧がある', () => ANSWERED_QUESTIONS_TEMPLATES)
+    const templates = whenStepSync('一覧のテンプレート名を取り出す', () => [...table])
+    thenStepSync('一覧が plan だけを持つ', () => {
+      expect(templates).toEqual(['plan'])
+    })
+  })
+
+  it.for([
+    { name: 'なし だけの節', lines: 'なし' },
+    { name: '答えのある質問と前提', lines: '- Q: 列の順を変えますか\n  - A: 変えない\n- 前提: 表計算ソフトは入っていない' },
+    { name: '番号付きの項目', lines: '1. Q: 列の順を変えますか\n   1. A: 変えない' },
+    { name: '答えの下に続く項目', lines: '- Q: 列の順を変えますか\n  - A: 変えない\n  - 利用者がカードで選んだ' },
+    { name: 'インラインコードを含む質問', lines: '- Q: `--format` を省けますか\n  - A: 省ける' },
+    { name: 'Questions の節が無い本文', lines: '' },
+  ])('$name は、空配列を返す', async ({ name, lines }) => {
+    await explains(`${name}のテストです。答えの無い質問も、Q: と 前提: のどちらでもない項目も無いので、空の配列を返すことを確認します。`)
+    const input = givenStepSync('検証する本文がある', () => (lines === '' ? '## Approach\n\n方針です。\n' : questions(lines)))
+    const result = whenStepSync('Questions の節を検証する', () => validateAnsweredQuestions(input))
+    thenStepSync('空の配列を返す', () => {
+      expect(result).toEqual([])
+    })
+  })
+
+  it('答えの無い質問は、質問の文を挙げて 1 件返す', async () => {
+    await explains('答えの無い質問を持つ本文のテストです。下に `- A:` の項目が無い `- Q:` の項目を、質問の文を挙げたエラー 1 件として返すことを確認します。')
+    const input = givenStepSync('答えの無い質問を持つ本文がある', () => questions('- Q: 列の順を変えますか\n  - A: 変えない\n- Q: 見出しは英語にしますか'))
+    const result = whenStepSync('Questions の節を検証する', () => validateAnsweredQuestions(input))
+    thenStepSync('答えの無い質問の文を挙げたエラーを 1 件返す', () => {
+      expect(result).toEqual([`question without an answer: Q: 見出しは英語にしますか; ${UNANSWERED_QUESTION_HINT}`])
+    })
+  })
+
+  it('A: の後ろが空の質問は、答えの無い質問として返す', async () => {
+    await explains('答えの欄が空の質問のテストです。`- A:` の後ろに文が無い場合も、答えの無い質問としてエラーを返すことを確認します。')
+    const input = givenStepSync('答えの欄が空の質問を持つ本文がある', () => questions('- Q: 列の順を変えますか\n  - A:'))
+    const result = whenStepSync('Questions の節を検証する', () => validateAnsweredQuestions(input))
+    thenStepSync('答えの無い質問のエラーを 1 件返す', () => {
+      expect(result).toEqual([`question without an answer: Q: 列の順を変えますか; ${UNANSWERED_QUESTION_HINT}`])
+    })
+  })
+
+  it.for([
+    { name: '接頭辞の無い項目', lines: '- 要確認: 列の順', text: '要確認: 列の順' },
+    { name: '全角のコロンの Q', lines: '- Q：列の順を変えますか\n  - A: 変えない', text: 'Q：列の順を変えますか' },
+  ])('$name は、Q: と 前提: のどちらでもない項目として返す', async ({ name, lines, text }) => {
+    await explains(`${name}を持つ本文のテストです。\`- Q:\` と \`- 前提:\` のどちらでもない項目を、項目の文を挙げたエラーとして返すことを確認します。`)
+    const input = givenStepSync('どちらでもない項目を持つ本文がある', () => questions(lines))
+    const result = whenStepSync('Questions の節を検証する', () => validateAnsweredQuestions(input))
+    thenStepSync('項目の文を挙げたエラーを返す', () => {
+      expect(result).toEqual([`item that is neither Q: nor 前提: ${text}; ${QUESTION_ITEM_HINT}`])
+    })
+  })
+
+  it('リストでない段落は、Q: と 前提: のどちらでもない項目として返す', async () => {
+    await explains('Questions に段落を書いた本文のテストです。リストの項目でない行を、`- Q:` と `- 前提:` のどちらでもない項目のエラーとして返すことを確認します。')
+    const input = givenStepSync('段落を持つ本文がある', () => questions('列の順は未定です。'))
+    const result = whenStepSync('Questions の節を検証する', () => validateAnsweredQuestions(input))
+    thenStepSync('段落の文を挙げたエラーを返す', () => {
+      expect(result).toEqual([`item that is neither Q: nor 前提: 列の順は未定です。; ${QUESTION_ITEM_HINT}`])
+    })
+  })
+
+  it('閉じていないコードフェンスがある本文は、空配列を返す', async () => {
+    await explains('閉じていないコードフェンスを持つ本文のテストです。書式の誤りは `validateBodyStyle` が出すので、空の配列を返すことを確認します。')
+    const input = givenStepSync('閉じていないコードフェンスを持つ本文がある', () => questions('- Q: 列の順を変えますか\n\n```\nx'))
+    const result = whenStepSync('Questions の節を検証する', () => validateAnsweredQuestions(input))
     thenStepSync('空の配列を返す', () => {
       expect(result).toEqual([])
     })
