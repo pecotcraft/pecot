@@ -3,7 +3,7 @@
 w-active の Step 7・8 と w-quick の Step 4・5 で、計画のドラフトを書く前に読む。
 
 計画を書く前に、利用者と振る舞いの具体例に合意し（発見）、Issue と依頼の曖昧な点を利用者に聞いて決める（clarify）。
-発見で合意したシナリオは、計画の Scenarios の節に記載する。実装の前に、そのシナリオのテストを作成する。
+発見で合意したシナリオは、計画の Rules の節に記載する。実装の前に、そのシナリオのテストを作成する。
 
 ## 発見
 
@@ -12,40 +12,49 @@ w-active の Step 7・8 と w-quick の Step 4・5 で、計画のドラフト�
 ### 発見を省く Issue
 
 利用者が観測する振る舞いを変更しない Issue（リファクタリング・依存の更新・誤字の修正など）では、発見を省く。
-省いた Issue の計画は、Scenarios の節に「なし」と、省いた理由を 1 行で書く。
+省いた Issue の計画は、Rules の節に「なし」と、省いた理由を 1 行で書く。
 
 ### シナリオ
 
 調査で読んだ Issue の Tasks・Acceptance とコードから、シナリオの案を作り、返信に書く。
 
-- 形は Gherkin の記法にする。Feature の下に Scenario を並べ、Scenario ごとに Given・When・Then を書く
+- 形は Gherkin の記法にする。Feature の下に Rule を、Rule の下にその Rule を説明する Example を並べ、Example ごとに Given・When・Then を書く
 - 正常の例を 1 つ以上と、境界か失敗の例を 1 つ以上含める
 - Then は、利用者が観測する出力・状態で書く
-- CUJ のシナリオは、Given に誰が・流す先を、When に起点と入力を、Then に観測結果を書く
+- CUJ の Example は、誰が・流す先の Given を Rule の `Background` に、起点と入力を When に、観測結果を Then に書く
 
 ```gherkin
 Feature: mytool export
 
-  Scenario: CSV を指定すると、カンマと改行を含む値を 1 つのセルに書き出す
-    Given 利用者が devcontainer の端末で mytool を使っている
-    And 流す先は手元である
-    When 利用者が mytool export --format csv を打つ
-    Then カンマと改行を含む値が 1 つのセルに戻る
+  Rule: --format csv を指定すると、一覧を CSV で書き出す
 
-  Scenario: 不正な形式の名前を指定すると、書き出さずに止まる
-    Given 行が 1 つ以上ある
-    When 利用者が mytool export --format xml を打つ
-    Then 「csv か json を指定してください」で止まり、ファイルを書かない
+    Background:
+      Given 利用者が devcontainer の端末で mytool を使っている
+      And 流す先は手元である
+
+    @e2e
+    Example: カンマと改行を含む値を、1 つのセルに書き出す
+      Given カンマと改行を含む値を持つ行がある
+      When 利用者が mytool export --format csv を打つ
+      Then カンマと改行を含む値が 1 つのセルに戻る
+
+  Rule: 形式の名前は csv か json に限る
+
+    @unit
+    Example: xml を指定すると、書き出さずに止まる
+      Given 行が 1 つ以上ある
+      When export を形式 xml で呼び出す
+      Then 「csv か json を指定してください」で止まり、ファイルを書かない
 ```
 
 ### シナリオごとのテストの選び方
 
-シナリオごとに、テストの種類を次の順で決め、案の Scenario の後に書く。
+Example ごとに、テストの種類を次の順で決め、案の Example に層のタグ（`@unit`・`@integration`・`@e2e`）で付ける。
 
 1. Then がエージェントの判断（スキル・ツールの呼び出しとその順・決定のカード・成果物の質）で決まる → eval
 2. それ以外 → Then を観測できるいちばん低い層の自動テスト（unit・integration・e2e）
 
-eval は、複数回の実行と閾値で判定するテストを指す。`claude plugin eval` で流す。`@eval` は、eval で判定する Scenario に付与するタグで、`@e2e` と一緒にだけ付与する。
+eval は、複数回の実行と閾値で判定するテストを指す。`claude plugin eval` が流す。`@eval` は、eval で判定する Example に付与するタグで、`@e2e` と一緒にだけ付与する。
 
 2 は、Fowler の「The Practical Test Pyramid」の「テストはピラミッドのできるだけ下に置く」に従う。上の層で確かめる振る舞いを、下の層で重ねて確かめない。
 
@@ -57,7 +66,7 @@ eval は、複数回の実行と閾値で判定するテストを指す。`claud
 - 選択肢は「合意する」と「シナリオを直す」にする。「シナリオを直す」の動きの欄には、選択の後に利用者がスレッドへ直す点を書く旨を書く
 - 直す点を受けたら、案を直して返信に書き、もう一度カードを出す
 
-計画は、合意を得てから書く。合意したシナリオを、計画の Scenarios の節にそのまま書く。
+計画は、合意を得てから書く。合意したシナリオを、計画の Rules の節にそのまま書く。
 
 ## clarify
 
@@ -100,12 +109,12 @@ Issue の本文・依頼の文・調査で読んだコードを、次の観点�
 - 重要な点が決まったとき、利用者が質問を切り上げたとき、5 問を聞いたときに終える
 - 答えが曖昧で聞き直した質問は、問数に数えない
 
-Q と A の行は答えを受けてから書く。次の質問は前の答えの行を書いてから出す。計画は質問を終えてから Issue に投稿する。
+答えは受けてから計画に書く。次の質問は、前の答えを計画に書いてから出す。計画は質問を終えてから Issue に投稿する。
 
 ### 4. 計画に書く
 
 答えを 1 つ受けるたびに、計画のファイルに書く。
 
-- Notes の折りたたみに `- Q: <質問> → A: <答え>` を 1 行足す
-- 答えに対応する見出し（Scenarios・Approach・Files・Verification）を直す。答えで外れた案の記述は削除して置き換える
+- 答えを、対応する見出し（Rules・Approach・Verification）に反映する。答えで外れた案の記述は削除して置き換える
+- 答えの出た質問の Q と A の行は、計画に残さない。Questions には、答えの出ていない質問と、前提にした仮定と事実だけを書く
 - 5 問で聞ききれなかった重要な点は、計画を投稿する前に利用者へ伝える

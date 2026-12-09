@@ -293,7 +293,7 @@ describe('w-active の手順', () => {
   })
 
   it('実装の Step は、シナリオのテストを main が cuj-run.md に従って実行すると書き、リンク先が実在する', async () => {
-    await explains('`w-active` の実装の Step のテストです。計画の Scenarios の シナリオのテストを `cuj-run.md` に従って実行すると書かれ、リンク先のファイルが存在することを確認します。')
+    await explains('`w-active` の実装の Step のテストです。計画の Rules の Example のテストを `cuj-run.md` に従って実行すると書かれ、リンク先のファイルが存在することを確認します。')
     const skill = await givenStep('確かめるスキルが w-active になっている', () => 'w-active')
     const { text, headings } = await whenStep('SKILL.md の本文と Step の見出しを読む', () => {
       const text = readSkill(skill)

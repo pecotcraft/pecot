@@ -141,8 +141,8 @@ describe('エージェントファイルの存在', () => {
     const body = whenStepSync('定義の本文を読む', () => readFileSync(target, 'utf8'))
     thenStepSync('本文に 3 つの規則が書かれている', () => {
       for (const rule of [
-        '- 「流す先」の項目が無い CUJ は、欠けとして CUJ の番号を挙げる',
-        '作業中のリポで流す計画として CUJ の番号を挙げる。指示に検証用の場所が無いリポでは挙げない',
+        '- 「流す先」の項目が無い CUJ は、欠けとして Example の名前を挙げる',
+        '作業中のリポで流す計画として Example の名前を挙げる。指示に検証用の場所が無いリポでは挙げない',
         '「誰が」の項目が `-p` のものは、対話のセッションに書き直させる',
       ]) expect(body).toContain(rule)
     })

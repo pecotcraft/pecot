@@ -16,6 +16,7 @@ comment_id: null
   - Feature の下に Rule を、Rule の下にその Rule を説明する Example を並べる
   - Example ごとに、層のタグ（`@unit`・`@integration`・`@e2e`）を 1 つ付ける。Then がエージェントの判断で決まる Example は `@e2e @eval` にする
   - エージェントの読み込みと流す先の Given は、Rule の `Background` にまとめる
+  - `@e2e` の Example は、w-help の参照「CUJ の流し方」（`skills/w-help/references/cuj-run.md`）の CUJ の定義に従い、Background に誰が・流す先を、When に製品の起点を、Then に利用者が観測する結果を書く
   - 流す先は、外へ書き込む Example ならプロジェクトの指示にある検証用の場所を、指示に無ければ作業中のリポを書く。外へ書き込まない Example は手元にする。外へ書き込むとは、Issue・PR・ブランチ・ボード・リリースなど、リポの外から見えるものを作成・変更することを指す
   - 発見を省いた Issue は、「なし」と省いた理由を書く
 - Approach には、ルールごとの方針、採用しなかった案と理由、変更するファイルの一覧を書く。Example は繰り返さない
