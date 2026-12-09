@@ -178,7 +178,9 @@ def test_excluded_reasons() -> None:
         reasons = {
             f"{e['project']}:{e['target']}": e["excluded"] for e in _entries() if "excluded" in e
         }
-    with then_step("除外するレーンは シナリオの e2e のレーンだけで、理由が変数の名前を示す"):
+    with then_step(
+        "除外するテストスイートは、シナリオの test-features-system だけで、理由が変数の名前を示す"
+    ):
         assert sorted(reasons) == [
             "pecot-coordinator:test-features-system",
             "pecot-tools:test-features-system",
