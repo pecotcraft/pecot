@@ -467,8 +467,10 @@ it('Ready の Issue が 2 件あると、番号の順に並べて返す', async 
 | 本体が呼び出す関数を同じファイルで読めない | 上の文言の後ろに `; cannot read function 'x' in this file` |
 | 順序が違う | `steps out of order: When, Given, Then; expected Given, When, Then` |
 | step gate で 3 種類がそろわない passed のテストがある | `N passed test(s) lack top-level Given, When and Then steps` と、テストごとの `<名前>: missing Then` |
+| bats の引用符・`$(…)`・`${…}`・heredoc が、ファイルの終わりまで閉じない | `a quote, $(...), ${...} or heredoc is not closed by the end of the file; tests after this line are not checked` |
 
-文言の後ろには `(see "シナリオの書式" in .claude/rules/test-conventions.md)` が付きます。
+閉じない行の文言を除き、文言の後ろには `(see "シナリオの書式" in .claude/rules/test-conventions.md)` が付きます。
+閉じない行の文言は、閉じない状態が始まった行を示します。その行より後ろの `@test` は確認されません。
 hook は `error: <パス>:<行>: <題>: <文言>` の形で表示し、ESLint は規則の位置に文言を表示します。
 
 ## テストから bash を呼ぶ
