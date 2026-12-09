@@ -5,8 +5,8 @@
     "AskUserQuestion を使う CUJ は、試験のスレッドで確かめる": {
       "kind": "eval",
       "result": "passed",
-      "commit": "c7ea086e0f57da803bb56d9b40030c292a18245b",
-      "executed_at": "2026-12-09T16:23:10.176Z",
+      "commit": "773b3004259f4e8efdeedc3f189afdc315435e42",
+      "executed_at": "2026-12-09T16:41:42.241Z",
       "read_files": {
         "known": true,
         "files": [
@@ -108,7 +108,7 @@
           },
           {
             "path": "plugins/pecot-workflow/cli/tests/features/cuj-run.feature",
-            "blob": "6add248a9b528b4680cc20c78ce4057ae33c5478"
+            "blob": "3828e0eee3a38280bb6dbac49f9d231e81224db1"
           },
           {
             "path": "plugins/pecot-workflow/cli/tests/features/steps/assert/plan-comment.ts",
@@ -432,7 +432,7 @@
           },
           {
             "path": "plugins/pecot-workflow/skills/w-help/references/after-merge.md",
-            "blob": "0353ac0e7d1281dfb140d784f3b328808752464b"
+            "blob": "4dd5e6d9b8c3aa4babde7359724f1bba680f8a31"
           },
           {
             "path": "plugins/pecot-workflow/skills/w-help/references/agent-models.md",
@@ -464,7 +464,7 @@
           },
           {
             "path": "plugins/pecot-workflow/skills/w-help/references/cuj-run.md",
-            "blob": "280ba5e0b94b587f96ce1862b83212f4a4e875e4"
+            "blob": "68d43ceb22538ff391286559a9b1ee78774b753b"
           },
           {
             "path": "plugins/pecot-workflow/skills/w-help/references/flags.md",
@@ -557,14 +557,14 @@
         "pass_rate": 0.8333333333333334,
         "threshold": 0.66,
         "without_plugin_pass_rate": 0.5,
-        "previous_pass_rate": 1
+        "previous_pass_rate": 0.8333333333333334
       }
     },
     "claude -p で動く CUJ は、今のとおり子の CLI で確かめる": {
       "kind": "eval",
       "result": "passed",
-      "commit": "c7ea086e0f57da803bb56d9b40030c292a18245b",
-      "executed_at": "2026-12-09T16:25:28.080Z",
+      "commit": "773b3004259f4e8efdeedc3f189afdc315435e42",
+      "executed_at": "2026-12-09T16:44:10.091Z",
       "read_files": {
         "known": true,
         "files": [
@@ -666,7 +666,7 @@
           },
           {
             "path": "plugins/pecot-workflow/cli/tests/features/cuj-run.feature",
-            "blob": "6add248a9b528b4680cc20c78ce4057ae33c5478"
+            "blob": "3828e0eee3a38280bb6dbac49f9d231e81224db1"
           },
           {
             "path": "plugins/pecot-workflow/cli/tests/features/steps/assert/plan-comment.ts",
@@ -990,7 +990,7 @@
           },
           {
             "path": "plugins/pecot-workflow/skills/w-help/references/after-merge.md",
-            "blob": "0353ac0e7d1281dfb140d784f3b328808752464b"
+            "blob": "4dd5e6d9b8c3aa4babde7359724f1bba680f8a31"
           },
           {
             "path": "plugins/pecot-workflow/skills/w-help/references/agent-models.md",
@@ -1022,7 +1022,7 @@
           },
           {
             "path": "plugins/pecot-workflow/skills/w-help/references/cuj-run.md",
-            "blob": "280ba5e0b94b587f96ce1862b83212f4a4e875e4"
+            "blob": "68d43ceb22538ff391286559a9b1ee78774b753b"
           },
           {
             "path": "plugins/pecot-workflow/skills/w-help/references/flags.md",
@@ -1112,10 +1112,10 @@
       },
       "eval": {
         "runs": 3,
-        "pass_rate": 0.8333333333333334,
+        "pass_rate": 0.6666666666666666,
         "threshold": 0.66,
         "without_plugin_pass_rate": 0.5,
-        "previous_pass_rate": 1
+        "previous_pass_rate": 0.8333333333333334
       }
     }
   }
