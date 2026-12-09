@@ -301,7 +301,7 @@ describe('w-active の手順', () => {
     })
     const body = await whenStep('実装の Step の本文を取り出す', () => sectionBody(text, titleIndex(headings, '実装')))
     await thenStep('実装の Step は、シナリオのテストを main が cuj-run.md に従って実行すると書き、リンク先が実在する', () => {
-      expect(body).toContain('シナリオのテストは、main が [CUJ の流し方](../w-help/references/cuj-run.md) に従って実行する。')
+      expect(body).toContain('シナリオのテストは、main が [CUJ の実行方法](../w-help/references/cuj-run.md) に従って実行する。')
       expect(existsSync(path.join(pluginRoot, 'skills', 'w-help', 'references', 'cuj-run.md'))).toBe(true)
     })
   })
@@ -607,7 +607,7 @@ describe('w-pr の手順', () => {
     const body = await whenStep('Step 5 の本文を取り出す', () => sectionBody(text, numberIndex(headings, 5)))
     await thenStep('Step 5 のシナリオのテストの再実行は、main だけが計画の Rules の Example のテストを実行する', () => {
       expect(body).toContain('main が計画の Rules の Example のテストを再実行する。')
-      expect(body).toContain('シナリオのテストは [CUJ の流し方](../w-help/references/cuj-run.md) に従って実行する。')
+      expect(body).toContain('シナリオのテストは [CUJ の実行方法](../w-help/references/cuj-run.md) に従って実行する。')
       expect(body).toContain('テストの再実行は main だけが実施する。')
     })
   })
@@ -1824,12 +1824,12 @@ function skillDocuments(root: string): readonly string[] {
 }
 
 describe('利用者に聞く手', () => {
-  // ツールを拒む一覧を書く参照と、CUJ の流し方を書く参照は、聞く手順でないので除く
+  // ツールを拒む一覧を書く参照と、CUJ の実行方法を書く参照は、聞く手順でないので除く
   const ASK_TOOL_ALLOWED = new Set(['skills/w-help/references/handoff-workflow.md', 'skills/w-help/references/cuj-run.md'])
   const ASIDE_WORDS = ['地の文で尋ね', '地の文で頼む', 'ユーザーに確認', '判断を仰ぐ']
 
   it('スキルの Markdown に、AskUserQuestion と決定のカード以外の聞き方が残らない', async () => {
-    await explains('スキルの手順で利用者に聞く手のテストです。`skills` の下の Markdown に、`AskUserQuestion` と、地の文で聞く言い回しが存在しないことを確認します。ツールを拒む一覧と CUJ の流し方を書く参照は除きます。')
+    await explains('スキルの手順で利用者に聞く手のテストです。`skills` の下の Markdown に、`AskUserQuestion` と、地の文で聞く言い回しが存在しないことを確認します。ツールを拒む一覧と CUJ の実行方法を書く参照は除きます。')
     const root = await givenStep('確かめる文書が skills の下の Markdown になっている', () => 'skills')
     const { documents, found } = await whenStep('skills の下の Markdown を集めて、聞き方の言葉を探す', () => {
       const documents = skillDocuments(root)

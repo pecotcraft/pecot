@@ -12,13 +12,13 @@ comment_id: null
 書き方:
 - 見出しは Story・Rules・Questions の 3 つの h2 にする。Rule と質問は h3、Example は h4 にする。折りたたみ（`<details>`）は使わない
 - Story には、誰が何をしたいかと、今それができない理由を書く
-- Rules には、合意したシナリオを書く。Rule ごとに `R1.` の番号を付けた h3 を立てる。その下に、Rule を説明する Example ごとに、`E1.` の番号と層のタグを付けた h4 と、Given・When・Then の箇条書きを書く
-  - 番号は、計画の中で 1 から通す
-  - 箇条書きは `- **Given** <文>` の形にし、同じ種類が続く行は `**And**` にする。実装では、この箇条書きを `.feature` の Example に写す
-  - When の入力は、1 行ならインラインコードで文に入れ、複数行なら箇条書きの下にコードブロックで書く
-  - 層のタグ（`@unit`・`@integration`・`@e2e`）を 1 つ付ける。Then がエージェントの判断で決まる Example は `@e2e @eval` にする
+- Rules には、合意したシナリオを書く。Rule ごとに、`Rule 1.` の番号を付けた h3 を立てる。番号は、計画の中で 1 から通す
+  - Rule の下に、Rule を説明する Example ごとに、`Example:` で始まる h4 を立て、名前の後ろにテストレベルを書く。Example には番号を付けない
+  - テストレベル（unit・integration・e2e）を 1 つ書く。Then がエージェントの判断で決まる Example は、`（テストレベル: e2e、eval で判定）` と書く
+  - h4 の下に、Given・When・Then の語を 1 行ずつ置き、その下に文を 1 段下げた箇条書きで書く。条件や結果が複数あれば、1 つずつ別の行にする。実装では、この箇条書きを `.feature` の Example に写す
+  - When の入力は、1 行ならインラインコードで文に入れ、複数行なら文の下にコードブロックで書く
   - Given は、その Example だけを読んで分かるように、Example ごとに書く
-  - `@e2e` の Example は、w-help の参照「CUJ の流し方」（`skills/w-help/references/cuj-run.md`）の CUJ の定義に従い、Given に始まりの状態を、When に誰が製品の起点を操作するかを、Then に利用者が観測する結果を書く
+  - テストレベルが e2e の Example は、w-help の参照「CUJ の実行方法」（`skills/w-help/references/cuj-run.md`）の CUJ の定義に従い、Given に事前条件を、When に誰が製品の起点を操作するかを、Then に利用者が観測する期待結果を書く
   - Given・When・Then には、利用者から見た振る舞いだけを書く。テストを実行する場所や手段は書かない
   - 発見を省いた Issue は、「なし」と省いた理由を書く
 - Questions には、答えの出た質問ごとに `Q1.` の番号を付けた h3 を立て、その下に答えと理由を書く。採用しなかった案も、質問と答えの形で書く。すべての質問に答えが出てから投稿する。質問が無ければ「なし」と書く
@@ -32,31 +32,40 @@ comment_id: null
 
 ## Rules
 
-### R1. --format csv を指定すると、一覧を CSV で書き出す
+### Rule 1. --format csv を指定すると、一覧を CSV で書き出す
 
-#### E1. 値にカンマと改行を含む行も、CSV の 1 つのセルに収まる `@e2e`
+#### Example: 値にカンマと改行を含む行も、CSV の 1 つのセルに収まる（テストレベル: e2e）
 
-- **Given** 一覧に、値にカンマと改行を含む行がある
-- **When** 利用者が `mytool export --format csv > out.csv` を実行する
-- **Then** out.csv の見出しの行が、`mytool list` の列と同じになる
-- **And** カンマと改行を含む値が、1 つのセルに収まる
+- **Given**
+  - 一覧に、値にカンマと改行を含む行がある
+- **When**
+  - 利用者が `mytool export --format csv > out.csv` を実行する
+- **Then**
+  - out.csv の見出しの行が、`mytool list` の列と同じになる
+  - カンマと改行を含む値が、1 つのセルに収まる
 
-### R2. 形式は csv と json だけを受け付ける
+### Rule 2. 形式は csv と json だけを受け付ける
 
-#### E2. xml を指定すると、ファイルを出力せずにエラーになる `@unit`
+#### Example: xml を指定すると、ファイルを出力せずにエラーになる（テストレベル: unit）
 
-- **Given** 一覧に行が 1 つ以上ある
-- **When** 利用者が `mytool export --format xml` を実行する
-- **Then** 「csv か json を指定してください」と表示される
-- **And** ファイルは出力されない
+- **Given**
+  - 一覧に行が 1 つ以上ある
+- **When**
+  - 利用者が `mytool export --format xml` を実行する
+- **Then**
+  - 「csv か json を指定してください」と表示される
+  - ファイルは出力されない
 
-### R3. --format を省くと、これまでどおり JSON で書き出す
+### Rule 3. --format を省くと、これまでどおり JSON で書き出す
 
-#### E3. --format を省くと、変更前と同じ JSON を出力する `@e2e`
+#### Example: --format を省くと、変更前と同じ JSON を出力する（テストレベル: e2e）
 
-- **Given** 変更前の版の `mytool export` の出力が、before.json に保存されている
-- **When** 利用者が `mytool export > out.json` を実行する
-- **Then** out.json の中身が、before.json と一致する
+- **Given**
+  - 変更前の版の `mytool export` の出力が、before.json に保存されている
+- **When**
+  - 利用者が `mytool export > out.json` を実行する
+- **Then**
+  - out.json の中身が、before.json と一致する
 
 ## Questions
 
@@ -75,7 +84,7 @@ comment_id: null
 
 ## Rules
 
-<R1 からの Rule の h3 と、その下の E1 からの Example の h4 と Given・When・Then の箇条書き。発見を省いた Issue は「なし」と、省いた理由>
+<Rule 1 からの Rule の h3 と、その下の Example の h4 と、Given・When・Then の箇条書き。発見を省いた Issue は「なし」と、省いた理由>
 
 ## Questions
 

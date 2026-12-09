@@ -1,5 +1,5 @@
 /* eslint-disable security/detect-non-literal-fs-filename -- 読むのはリポ内の固定のパスのみ */
-// CUJ の定義段落が、CUJ の流し方の参照・w-plan-reviewer.md の 2 箇所で一致することの固定。
+// CUJ の定義段落が、CUJ の実行方法の参照・w-plan-reviewer.md の 2 箇所で一致することの固定。
 import { existsSync, readFileSync } from 'node:fs'
 import path from 'node:path'
 
@@ -26,7 +26,7 @@ function extractDefinition(file: string): string {
 
 describe('CUJ の定義段落', () => {
   it('配布物の 2 箇所で一致する', async () => {
-    await explains('CUJ の定義段落のテストです。CUJ の流し方の参照と `w-plan-reviewer.md` の 2 箇所で、`CUJ = ` で始まる定義段落が差異なく一致することを確認します。')
+    await explains('CUJ の定義段落のテストです。CUJ の実行方法の参照と `w-plan-reviewer.md` の 2 箇所で、`CUJ = ` で始まる定義段落が差異なく一致することを確認します。')
     const sources = givenStepSync('定義段落の複製先が 2 箇所ある', () => SOURCES)
     const definitions = whenStepSync('2 箇所の定義段落を読む', () => {
       const found = new Map<string, string>()

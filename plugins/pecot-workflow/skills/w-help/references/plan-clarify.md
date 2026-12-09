@@ -18,39 +18,45 @@ w-active の Step 7・8 と w-quick の Step 4・5 で、計画のドラフト�
 
 調査で読んだ Issue の Tasks・Acceptance とコードから、シナリオの案を作り、返信に書く。
 
-- 形は計画の Rules と同じにする。Rule ごとに `R1.` の番号を付けた見出しを立て、その下に、Example ごとに `E1.` の番号と層のタグを付けた見出しと、Given・When・Then の箇条書きを書く
+- 形は、計画のテンプレートの Rules と同じにする
 - 正常の例を 1 つ以上と、境界か失敗の例を 1 つ以上含める
 - Then は、利用者が観測する出力・状態で書く
-- CUJ の Example は、始まりの状態を Given に、誰が起点を操作するかと入力を When に、観測結果を Then に書く
+- CUJ の Example は、事前条件を Given に、誰が起点を操作するかと入力を When に、期待結果を Then に書く
 
 ```markdown
-### R1. --format csv を指定すると、一覧を CSV で書き出す
+### Rule 1. --format csv を指定すると、一覧を CSV で書き出す
 
-#### E1. 値にカンマと改行を含む行も、CSV の 1 つのセルに収まる `@e2e`
+#### Example: 値にカンマと改行を含む行も、CSV の 1 つのセルに収まる（テストレベル: e2e）
 
-- **Given** 一覧に、値にカンマと改行を含む行がある
-- **When** 利用者が `mytool export --format csv > out.csv` を実行する
-- **Then** カンマと改行を含む値が、1 つのセルに収まる
+- **Given**
+  - 一覧に、値にカンマと改行を含む行がある
+- **When**
+  - 利用者が `mytool export --format csv > out.csv` を実行する
+- **Then**
+  - カンマと改行を含む値が、1 つのセルに収まる
 
-### R2. 形式は csv と json だけを受け付ける
+### Rule 2. 形式は csv と json だけを受け付ける
 
-#### E2. xml を指定すると、ファイルを出力せずにエラーになる `@unit`
+#### Example: xml を指定すると、ファイルを出力せずにエラーになる（テストレベル: unit）
 
-- **Given** 一覧に行が 1 つ以上ある
-- **When** 利用者が `mytool export --format xml` を実行する
-- **Then** 「csv か json を指定してください」と表示される
+- **Given**
+  - 一覧に行が 1 つ以上ある
+- **When**
+  - 利用者が `mytool export --format xml` を実行する
+- **Then**
+  - 「csv か json を指定してください」と表示される
 ```
 
 ### シナリオごとのテストの選び方
 
-Example ごとに、テストの種類を次の順で決め、案の Example に層のタグ（`@unit`・`@integration`・`@e2e`）で付ける。
+Example ごとに、判定の方法とテストレベルを次の順で決め、案の Example の名前の後ろにテストレベル（unit・integration・e2e）を書く。
 
 1. Then がエージェントの判断（スキル・ツールの呼び出しとその順・決定のカード・成果物の質）で決まる → eval
-2. それ以外 → Then を観測できるいちばん低い層の自動テスト（unit・integration・e2e）
+2. それ以外 → Then を観測できるいちばん低いテストレベルの自動テスト（unit・integration・e2e）
 
-eval は、複数回の実行と閾値で判定するテストを指す。`claude plugin eval` が流す。`@eval` は、eval で判定する Example に付与するタグで、`@e2e` と一緒にだけ付与する。
+eval は、複数回の実行と閾値で判定するテストを指す。`claude plugin eval` で実行する。計画では、eval で判定する Example の名前の後ろに `（テストレベル: e2e、eval で判定）` と書く。`.feature` では、`@e2e @eval` のタグにする。
 
-2 は、Fowler の「The Practical Test Pyramid」の「テストはピラミッドのできるだけ下に置く」に従う。上の層で確かめる振る舞いを、下の層で重ねて確かめない。
+2 は、Fowler の「The Practical Test Pyramid」の「テストはピラミッドのできるだけ下に置く」に従う。上のテストレベルで確かめる振る舞いを、下のテストレベルで重ねて確かめない。
 
 ### 合意の決定のカード
 

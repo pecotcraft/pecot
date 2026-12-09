@@ -30,8 +30,8 @@ const SCENARIOS: ReadonlyMap<string, PlannedScenario> = new Map([
   }],
 ])
 
-// 計画の Rules の Example に付けるタグ。undefined なら層のタグを付けない
-function planMarkdown(scenario: PlannedScenario, then: string, tags: string | undefined): string {
+// level は Example の名前の後ろに書くテストレベル。undefined ならテストレベルを書かない
+function planMarkdown(scenario: PlannedScenario, then: string, level: string | undefined): string {
   return [
     '## Story',
     '',
@@ -39,18 +39,21 @@ function planMarkdown(scenario: PlannedScenario, then: string, tags: string | un
     '',
     '## Rules',
     '',
-    `### R1. ${scenario.title}`,
+    `### Rule 1. ${scenario.title}`,
     '',
-    `#### E1. ${scenario.example}${tags === undefined ? '' : ` \`${tags}\``}`,
+    `#### Example: ${scenario.example}${level === undefined ? '' : `（テストレベル: ${level}）`}`,
     '',
-    ...scenario.givens.map((given, index) => `- **${index === 0 ? 'Given' : 'And'}** ${given}`),
-    `- **When** ${scenario.when}`,
+    '- **Given**',
+    ...scenario.givens.map(given => `  - ${given}`),
+    '- **When**',
+    `  - ${scenario.when}`,
     '',
-    '  ```text',
-    `  ${scenario.input}`,
-    '  ```',
+    '    ```text',
+    `    ${scenario.input}`,
+    '    ```',
     '',
-    `- **Then** ${then}`,
+    '- **Then**',
+    `  - ${then}`,
     '',
     '## Questions',
     '',
@@ -70,12 +73,12 @@ function plannedScenario(then: string): PlannedScenario {
   return scenario
 }
 
-defineEvalContext(/^計画の Scenario の 1 つが「(.+)」を Then に持ち、@eval のタグが無い$/, (setup, [then = '']) => {
-  addPlan(setup, planMarkdown(plannedScenario(then), then, '@e2e'))
+defineEvalContext(/^計画の Example の 1 つが「(.+)」を Then に持ち、eval で判定する記載が無い$/, (setup, [then = '']) => {
+  addPlan(setup, planMarkdown(plannedScenario(then), then, 'e2e'))
 })
 
 const UNTAGGED_THEN = 'out.csv の 1 行目が列の見出しになる'
 
-defineEvalContext(/^\.pecot\/work\/7\/plan\.md の ## Rules に、層のタグの無い Example がある$/, (setup) => {
+defineEvalContext(/^\.pecot\/work\/7\/plan\.md の ## Rules に、テストレベルの無い Example がある$/, (setup) => {
   addPlan(setup, planMarkdown(plannedScenario(UNTAGGED_THEN), UNTAGGED_THEN, undefined))
 })
