@@ -5,8 +5,8 @@
     "利用者が Epic の起票を頼むと、coordinator は発言を引用してスレッドに w-backlog を頼む": {
       "kind": "eval",
       "result": "passed",
-      "commit": "0a0c2047b4e1329cc403a7be2f8850802c9447ef",
-      "executed_at": "2026-12-09T16:21:36.931Z",
+      "commit": "514d0b96fc58ad22722cd6a5e6d5128e94a619ff",
+      "executed_at": "2026-12-09T16:49:15.823Z",
       "read_files": {
         "known": true,
         "files": [
@@ -96,7 +96,7 @@
           },
           {
             "path": "plugins/pecot-coordinator/skills/c-start/SKILL.md",
-            "blob": "ef9ab4689d395f00d37a7ab9ab51af69e2d37d52"
+            "blob": "8bc8f9abb32ee5a068949d99534f2254e384efd8"
           },
           {
             "path": "plugins/pecot-coordinator/skills/c-start/references/setup.md",
@@ -108,7 +108,7 @@
           },
           {
             "path": "plugins/pecot-coordinator/tests/features/epic-request.feature",
-            "blob": "b9e5839b8715525cb1ec1705676b5265c3d4b308"
+            "blob": "7c145e2802a9527898302168bd2cff9909cc092d"
           },
           {
             "path": "plugins/pecot-coordinator/tests/features/steps/eval/epic-request.ts",
@@ -217,7 +217,7 @@
         "pass_rate": 1,
         "threshold": 0.66,
         "without_plugin_pass_rate": 0,
-        "previous_pass_rate": null
+        "previous_pass_rate": 1
       }
     }
   }
