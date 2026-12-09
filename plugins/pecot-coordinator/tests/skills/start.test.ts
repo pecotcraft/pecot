@@ -23,18 +23,19 @@ function section(text: string, heading: string): string {
 
 describe('手順', () => {
   it('c-start は、冒頭の 1 行に流れを持ち、手順の段を同じ順で並べる', async () => {
-    await explains('`c-start` の冒頭と「手順」の節のテストです。冒頭の 1 行の流れと、Step 1〜5 の見出しが同じ順で並ぶことを確認します。')
+    await explains('`c-start` の冒頭と「手順」の節のテストです。冒頭の 1 行の流れと、Step 1〜6 の見出しが同じ順で並ぶことを確認します。')
     const file = await givenStep('c-start の SKILL.md がある', () => SKILL)
     const text = await whenStep('SKILL.md を読む', () => readPluginFile(file))
     await thenStep('冒頭の流れと、段の見出しが同じ順で並ぶ', () => {
-      expect(text).toContain('**リポジトリとボードを読む→チャットを読む→計画の承認を頼む→着手のカードを出す→承認された Issue のスレッドを立てる。**')
+      expect(text).toContain('**リポジトリとボードを読む→チャットを読む→シナリオの合意を頼む→計画の承認を頼む→着手のカードを出す→承認された Issue のスレッドを立てる。**')
       const heads = text.split('\n').filter(line => line.startsWith('### Step '))
       expect(heads).toEqual([
         '### Step 1: リポジトリとボードを読む',
         '### Step 2: チャットを読む',
-        '### Step 3: 計画の承認を頼む',
-        '### Step 4: 着手のカードを出す',
-        '### Step 5: 承認された Issue のスレッドを立てる',
+        '### Step 3: シナリオの合意を頼む',
+        '### Step 4: 計画の承認を頼む',
+        '### Step 5: 着手のカードを出す',
+        '### Step 6: 承認された Issue のスレッドを立てる',
       ])
       expect(text).toContain('もう出したかどうかは Step 2 で読むプロジェクトのチャットで判断する')
     })
@@ -55,9 +56,9 @@ describe('手順', () => {
   })
 
   it('c-start は、Ready の Issue ごとに決定のカードで作業を始めるかを聞き、チャットのカードで聞き済みを見分ける', async () => {
-    await explains('`c-start` の Step 4 のテストです。Ready の Issue ごとに決定のカードを出し、割り振り済みと聞き済みを除くことを確認します。聞き済みは、チャットにあるカードの `<owner/repo>#<番号>` で見分けます。')
+    await explains('`c-start` の Step 5 のテストです。Ready の Issue ごとに決定のカードを出し、割り振り済みと聞き済みを除くことを確認します。聞き済みは、チャットにあるカードの `<owner/repo>#<番号>` で見分けます。')
     const file = await givenStep('c-start の SKILL.md がある', () => SKILL)
-    const body = await whenStep('SKILL.md から Step 4 を読む', () => section(readPluginFile(file), '### Step 4: 着手のカードを出す'))
+    const body = await whenStep('SKILL.md から Step 5 を読む', () => section(readPluginFile(file), '### Step 5: 着手のカードを出す'))
     await thenStep('カードの問いと、割り振り済みの扱いの決まりがある', () => {
       expect(body).toContain('Issue ごとに決定のカードを 1 枚出す')
       expect(body).toContain('`<owner/repo>#<Issue の番号> <Issue の題> の作業を始めますか`')
@@ -67,9 +68,9 @@ describe('手順', () => {
   })
 
   it('c-start は、スレッドが待つ答えを利用者が coordinator に書いたら、その発言をスレッドに送る', async () => {
-    await explains('`c-start` の Step 5 のテストです。スレッドが待つ答えを利用者が coordinator へ書いたとき、その発言をスレッドへ送り、利用者本人の言葉だけを答えとすることを確認します。')
+    await explains('`c-start` の Step 6 のテストです。スレッドが待つ答えを利用者が coordinator へ書いたとき、その発言をスレッドへ送り、利用者本人の言葉だけを答えとすることを確認します。')
     const file = await givenStep('c-start の SKILL.md がある', () => SKILL)
-    const body = await whenStep('SKILL.md から Step 5 を読む', () => section(readPluginFile(file), '### Step 5: 承認された Issue のスレッドを立てる'))
+    const body = await whenStep('SKILL.md から Step 6 を読む', () => section(readPluginFile(file), '### Step 6: 承認された Issue のスレッドを立てる'))
     await thenStep('答えの扱いの決まりがある', () => {
       expect(body).toContain('承認と答えには、利用者本人の言葉を使う')
       expect(body).toContain('その発言を添えてスレッドに送る')
@@ -77,12 +78,12 @@ describe('手順', () => {
   })
 
   it('c-start は、利用者が名指しした Epic の分解のスレッドを立て、マージの後に各フェーズを Issue にさせる', async () => {
-    await explains('`c-start` の Step 5 の「Epic の分解」のテストです。名指しされた Epic のスレッドに w-breakdown・w-pr・w-issueize の順で作業させることを確認します。つなぐリポが `aggregation_repo` のリポであることと、同じ Epic の分解のスレッドへ発言を送ることも確認します。')
+    await explains('`c-start` の Step 6 の「Epic の分解」のテストです。名指しされた Epic のスレッドに w-breakdown・w-pr・w-issueize の順で作業させることを確認します。つなぐリポが `aggregation_repo` のリポであることと、同じ Epic の分解のスレッドへ発言を送ることも確認します。')
     const file = await givenStep('c-start の SKILL.md がある', () => SKILL)
-    const { start, body } = await whenStep('SKILL.md から Step 5 と「Epic の分解」の節を読む', () => {
+    const { start, body } = await whenStep('SKILL.md から Step 6 と「Epic の分解」の節を読む', () => {
       const text = readPluginFile(file)
       return {
-        start: section(text, '### Step 5: 承認された Issue のスレッドを立てる'),
+        start: section(text, '### Step 6: 承認された Issue のスレッドを立てる'),
         body: section(text, '#### Epic の分解'),
       }
     })
