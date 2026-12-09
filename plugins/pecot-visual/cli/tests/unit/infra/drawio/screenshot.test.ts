@@ -1,6 +1,4 @@
-// capturePng（viewer で描いて撮る方式）と exportViaEmbed（embed API を使う方式）を pin する単体テスト。
-// 実 Playwright 起動は重いため、playwright launch を mock して呼び出しの形と順序のみ検証する。
-// PNG smoke は PECOTV_PLAYWRIGHT_AVAILABLE ガード付きで tests/integration 側に置く。
+// capturePng（viewer で描いて撮る方式）と exportViaEmbed（embed API を使う方式）の pin test。playwright launch を mock し、呼び出しの形と順序だけを見る。
 
 /* eslint-disable security/detect-non-literal-fs-filename -- 自リポ test fixture / 既知 tmp パス */
 import { existsSync, readFileSync } from 'node:fs'
@@ -12,7 +10,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { z } from 'zod'
 import { rejectionOf } from '../../../_helpers/rejection.js'
 import { explains } from '../../../_helpers/explains.js'
-import { step, stepSync } from '../../../_helpers/step.js'
+import { givenStep, thenStep, thenStepSync, whenStep } from '../../../_helpers/step.js'
 
 const SCREENSHOT_SRC = path.resolve(
   import.meta.dirname,
@@ -23,9 +21,7 @@ const SCREENSHOT_SRC = path.resolve(
 const HEADLESS_UA = 'Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/140.0.7339.16 Safari/537.36'
 
 // Playwright page の最小 mock。
-// 実装では、handshake を install する evaluate の後に export 応答が届く。
-// そのため __pecotvOnExport の解決も evaluate 時点で行う。
-// setContent 時点で解決すると、実装と逆順のまま通るテストになる。
+// handshake を install する evaluate の後に export 応答が届くため、__pecotvOnExport の解決も evaluate 時点で行う。
 function mockPlaywright(dataUri?: string) {
   const exposeFunction = vi.fn<(name: string, function_: (data: string) => void) => Promise<void>>(
     () => Promise.resolve(),
@@ -123,38 +119,40 @@ describe('capturePng / exportViaEmbed', () => {
 
   it('PECOTV_FORCE_PNG_FAIL に 1 を指定すると、Playwright を起動する前に失敗する', async () => {
     await explains('draw.io の図を PNG にする `capturePng` のテストです。`PECOTV_FORCE_PNG_FAIL=1` を指定した場合に、`forced XMLPNG failure` を含む例外が発生することを確認します。')
-    const capturePng = await step('PNG の強制失敗を指定して capturePng を読み込む', async () => {
+    const capturePng = await givenStep('PNG の強制失敗を指定した、capturePng の読み込み', async () => {
       vi.stubEnv('PECOTV_FORCE_PNG_FAIL', '1')
       const { capturePng } = await import('../../../../src/infra/drawio/screenshot.js')
       return capturePng
     })
 
-    await step('Playwright の起動前に失敗することを比べる', async () => {
-      await expect(capturePng('<root/>', '/tmp/x.png', ['Test Sans'])).rejects.toThrow(
-        /forced XMLPNG failure/,
-      )
+    const error = await whenStep('capturePng を呼ぶ', () => rejectionOf(capturePng('<root/>', '/tmp/x.png', ['Test Sans'])))
+
+    await thenStep('Playwright の起動前に、強制失敗の例外が発生する', () => {
+      expect(error).toBeInstanceOf(Error)
+      expect(error).toHaveProperty('message', expect.stringMatching(/forced XMLPNG failure/))
     })
   })
 
   it('書き出しに失敗した場合は、出力ディレクトリを作成しない', async () => {
     await explains('draw.io の図を PNG にする `capturePng` のテストです。`PECOTV_FORCE_PNG_FAIL=1` を指定して失敗させた場合に、出力先のディレクトリが作成されないことを確認します。')
-    const { capturePng, outputDirectory } = await step('強制失敗を指定して出力先を決める', async () => {
+    const { capturePng, outputDirectory } = await givenStep('強制失敗を指定した capturePng と、まだ無い出力先', async () => {
       vi.stubEnv('PECOTV_FORCE_PNG_FAIL', '1')
       const { capturePng } = await import('../../../../src/infra/drawio/screenshot.js')
       const outputDirectory = path.join(tmpdir(), `pecotv-capture-fail-${String(process.pid)}`)
       return { capturePng, outputDirectory }
     })
 
-    await step('失敗しても出力ディレクトリが作られないことを比べる', async () => {
-      await expect(capturePng('<root/>', path.join(outputDirectory, 'x.png'), ['Test Sans'])).rejects.toThrow()
+    const error = await whenStep('出力先を指定して capturePng を呼ぶ', () => rejectionOf(capturePng('<root/>', path.join(outputDirectory, 'x.png'), ['Test Sans'])))
 
+    await thenStep('例外が発生し、出力ディレクトリは作られない', () => {
+      expect(error).toBeInstanceOf(Error)
       expect(existsSync(outputDirectory)).toBe(false)
     })
   })
 
   it('PECOTV_FORCE_SVG_FAIL に 1 を指定すると、SVG の書き出しだけを失敗させ、PNG の書き出しには影響しない', async () => {
     await explains('embed API で図を書き出す `exportViaEmbed` のテストです。`PECOTV_FORCE_SVG_FAIL=1` の場合に、`svg` 形式は `forced SVG failure` で失敗し、`xmlpng` 形式は影響を受けないことを確認します。')
-    const exportViaEmbed = await step('SVG の強制失敗と、起動に失敗する Playwright の偽物を用意する', async () => {
+    const exportViaEmbed = await givenStep('SVG の強制失敗の指定と、起動に失敗する Playwright の偽物', async () => {
       vi.stubEnv('PECOTV_FORCE_SVG_FAIL', '1')
       vi.doMock('playwright', () => ({
         chromium: { launch: () => Promise.reject(new Error('launch-attempted')) },
@@ -163,25 +161,25 @@ describe('capturePng / exportViaEmbed', () => {
       return exportViaEmbed
     })
 
-    await step('SVG だけが失敗し、PNG は起動まで進むことを比べる', async () => {
-      await expect(exportViaEmbed('<root/>', { format: 'svg' })).rejects.toThrow(
-        /forced SVG failure/,
-      )
+    const errors = await whenStep('svg 形式と xmlpng 形式で書き出す', async () => ({
+      svg: await rejectionOf(exportViaEmbed('<root/>', { format: 'svg' })),
       // PNG (xmlpng) 側は同じ env で止まらず、Playwright 起動まで進む
-      await expect(exportViaEmbed('<root/>', { format: 'xmlpng' })).rejects.toThrow(
-        /launch-attempted/,
-      )
+      xmlpng: await rejectionOf(exportViaEmbed('<root/>', { format: 'xmlpng' })),
+    }))
+
+    await thenStep('SVG だけが強制失敗し、PNG は起動まで進む', () => {
+      expect(errors.svg).toHaveProperty('message', expect.stringMatching(/forced SVG failure/))
+      expect(errors.xmlpng).toHaveProperty('message', expect.stringMatching(/launch-attempted/))
     })
   })
 
   it('宣言とは別の書体を渡すと、その書体だけを読み込み、Inter と Noto Sans JP は読み込まない', async () => {
     await explains('draw.io の図を PNG にする `capturePng` のテストです。書体に `Caveat` を渡した場合に、ページの HTML が `Caveat` の 4 つの太さを読み込む指定を含み、`Inter` と `Noto` を含まないことを確認します。')
-    const { html, preloaded } = await step('Caveat を渡して viewer のページを描く', async () => {
-      const { html, preloaded } = await captureWithFonts(['Caveat'])
-      return { html, preloaded }
-    })
+    const fonts = await givenStep('宣言とは別の書体 Caveat', () => ['Caveat'])
 
-    stepSync('読み込む書体と事前に読み込む書体を比べる', () => {
+    const { html, preloaded } = await whenStep('その書体で viewer のページを描く', () => captureWithFonts(fonts))
+
+    thenStepSync('Caveat だけを読み込み、Inter と Noto Sans JP は読み込まない', () => {
       expect(html).toContain('family=Caveat:wght@400;500;600;700')
       expect(html).not.toContain('Inter')
       expect(html).not.toContain('Noto')
@@ -191,12 +189,11 @@ describe('capturePng / exportViaEmbed', () => {
 
   it('書体が総称の `sans-serif` だけの場合は、@import を作らず、事前に読み込む書体も空にする', async () => {
     await explains('draw.io の図を PNG にする `capturePng` のテストです。書体に `sans-serif` だけを渡した場合に、ページの HTML が `@import` と `fonts.googleapis.com` を含まず、事前に読み込む書体が空になることを確認します。')
-    const { html, preloaded } = await step('sans-serif だけを渡して viewer のページを描く', async () => {
-      const { html, preloaded } = await captureWithFonts(['sans-serif'])
-      return { html, preloaded }
-    })
+    const fonts = await givenStep('総称の書体 sans-serif だけの書体', () => ['sans-serif'])
 
-    stepSync('@import が無く事前に読み込む書体が空であることを比べる', () => {
+    const { html, preloaded } = await whenStep('その書体で viewer のページを描く', () => captureWithFonts(fonts))
+
+    thenStepSync('@import が無く、事前に読み込む書体が空になる', () => {
       expect(html).not.toContain('@import')
       expect(html).not.toContain('fonts.googleapis.com')
       expect(preloaded).toEqual([])
@@ -205,12 +202,11 @@ describe('capturePng / exportViaEmbed', () => {
 
   it('書体名にアポストロフィがあっても、URL にはエンコードして出力し、@import の引用符を壊さない', async () => {
     await explains('draw.io の図を PNG にする `capturePng` のテストです。書体名に `O\'Neil` を渡した場合に、URL では `O%27Neil` にエンコードし、`@import` の引用符を壊さないことを確認します。')
-    const html = await step('アポストロフィのある書体名で viewer のページを描く', async () => {
-      const { html } = await captureWithFonts(['O\'Neil'])
-      return html
-    })
+    const fonts = await givenStep('アポストロフィのある書体名 O\'Neil', () => ['O\'Neil'])
 
-    stepSync('URL のエンコードと @import の引用符を比べる', () => {
+    const { html } = await whenStep('その書体で viewer のページを描く', () => captureWithFonts(fonts))
+
+    thenStepSync('URL にエンコードして出力し、@import の引用符を壊さない', () => {
       expect(html).toContain('family=O%27Neil')
       expect(html).toContain('@import url(\'https://fonts.googleapis.com/css2?family=O%27Neil')
     })
@@ -218,7 +214,7 @@ describe('capturePng / exportViaEmbed', () => {
 
   it('viewer で図を描き、渡した書体を読み込んでから撮影し、PNG に XML を埋め込む', async () => {
     await explains('draw.io の図を PNG にする `capturePng` のテストです。書体に `Test Sans` と `Test Sans JP` を渡した場合に、その 2 つだけを読み込み、出力した PNG に XML が `mxfile` として埋め込まれることを確認します。')
-    const { callOrder, html, preloaded, addScriptTag, close, outPath } = await step('書体つきで capturePng を動かし、呼び出しの順を記録する', async () => {
+    const run = await givenStep('呼び出しの順を記録する viewer の偽物と、Test Sans・Test Sans JP の書体', async () => {
       const callOrder: string[] = []
       let html = ''
       const setContent = vi.fn<(content: string) => Promise<void>>((content) => {
@@ -249,11 +245,20 @@ describe('capturePng / exportViaEmbed', () => {
 
       const { capturePng } = await import('../../../../src/infra/drawio/screenshot.js')
       const outPath = path.join(tmpdir(), `pecotv-screenshot-viewer-${String(process.pid)}.png`)
-      await capturePng('<mxfile/>', outPath, ['Test Sans', 'Test Sans JP'])
-      return { callOrder, html, preloaded, addScriptTag, close, outPath }
+      return {
+        capturePng,
+        outPath,
+        callOrder,
+        addScriptTag,
+        close,
+        page: () => ({ html, preloaded }),
+      }
     })
 
-    stepSync('読み込む書体・呼び出しの順・埋め込んだ XML を比べる', () => {
+    await whenStep('書体を渡して capturePng を呼ぶ', () => run.capturePng('<mxfile/>', run.outPath, ['Test Sans', 'Test Sans JP']))
+
+    thenStepSync('読み込む書体・呼び出しの順・埋め込んだ XML が、渡した書体と描画の手順を示す', () => {
+      const { html, preloaded } = run.page()
       // 渡した書体の Web フォントをページに読み込む
       expect(html).toContain('fonts.googleapis.com')
       expect(html).toContain('family=Test+Sans:wght@400;500;600;700&family=Test+Sans+JP:wght@400;500;600;700')
@@ -262,16 +267,16 @@ describe('capturePng / exportViaEmbed', () => {
       // 描く前に読み込みを済ませる書体も、渡した 2 書体だけ
       expect(preloaded).toHaveLength(8)
       expect(preloaded.every(font => font.endsWith('"Test Sans"') || font.endsWith('"Test Sans JP"'))).toBe(true)
-      expect(addScriptTag).toHaveBeenCalledWith({ url: 'https://viewer.diagrams.net/js/viewer-static.min.js' })
+      expect(run.addScriptTag).toHaveBeenCalledWith({ url: 'https://viewer.diagrams.net/js/viewer-static.min.js' })
       // 書体の読み込み → viewer の設定 → viewer の読み込み → 描画 → 撮影 の順
-      expect(callOrder).toEqual([
+      expect(run.callOrder).toEqual([
         'setContent', 'evaluate:preloadFonts', 'evaluate:mountViewerConfig', 'addScriptTag',
         'evaluate:processViewerElements', 'evaluate:waitFontsReady', 'screenshot',
       ])
-      expect(close).toHaveBeenCalledTimes(1)
+      expect(run.close).toHaveBeenCalledTimes(1)
 
       // IHDR の直後に tEXt `mxfile` が入り、値は encodeURIComponent した XML、CRC が合う
-      const written = readFileSync(outPath)
+      const written = readFileSync(run.outPath)
       const chunkStart = 8 + 25
       const length = written.readUInt32BE(chunkStart)
       const body = written.subarray(chunkStart + 4, chunkStart + 8 + length)
@@ -282,16 +287,17 @@ describe('capturePng / exportViaEmbed', () => {
 
   it('ページを開くときは、User-Agent の HeadlessChrome だけを Chrome に置き換え、バージョンの数字は起動した Chromium のものを使う', async () => {
     await explains('embed API で図を書き出す `exportViaEmbed` のテストです。User-Agent が `HeadlessChrome/140.0.7339.16` の場合に、ページを `Chrome/140.0.7339.16` で開くことを確認します。')
-    const { newPage, detach } = await step('起動した Chromium の名乗りで xmlpng を書き出す', async () => {
+    const { newPage, detach, exportViaEmbed } = await givenStep('HeadlessChrome/140.0.7339.16 を名乗る Chromium の偽物', async () => {
       const { launch, newPage, detach } = mockPlaywright('data:image/png;base64,aGVsbG8=')
 
       vi.doMock('playwright', () => ({ chromium: { launch } }))
       const { exportViaEmbed } = await import('../../../../src/infra/drawio/screenshot.js')
-      await exportViaEmbed('<root/>', { format: 'xmlpng' })
-      return { newPage, detach }
+      return { newPage, detach, exportViaEmbed }
     })
 
-    stepSync('ページを開く User-Agent と CDP の切り離しを比べる', () => {
+    await whenStep('xmlpng で書き出す', () => exportViaEmbed('<root/>', { format: 'xmlpng' }))
+
+    thenStepSync('ページを Chrome/140.0.7339.16 の User-Agent で開き、CDP を切り離す', () => {
       expect(newPage).toHaveBeenCalledWith({
         userAgent: 'Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/140.0.7339.16 Safari/537.36',
       })
@@ -301,16 +307,17 @@ describe('capturePng / exportViaEmbed', () => {
 
   it('形式に svg を指定すると、svg を書き出す指示を送り、デコードした SVG の文字列を返す', async () => {
     await explains('embed API で図を書き出す `exportViaEmbed` のテストです。`format: \'svg\'` を指定した場合に、ページに渡す指示の `format` が `svg` になり、受け取った data URI をデコードした `<svg/>` を返すことを確認します。')
-    const { evaluate, exported } = await step('svg の書き出しを動かす', async () => {
+    const { evaluate, exportViaEmbed } = await givenStep('SVG の data URI を返す Playwright の偽物', async () => {
       const { launch, evaluate } = mockPlaywright('data:image/svg+xml;base64,PHN2Zy8+')
 
       vi.doMock('playwright', () => ({ chromium: { launch } }))
       const { exportViaEmbed } = await import('../../../../src/infra/drawio/screenshot.js')
-      const exported = await exportViaEmbed('<root/>', { format: 'svg' })
-      return { evaluate, exported }
+      return { evaluate, exportViaEmbed }
     })
 
-    stepSync('書き出しの指示の形式とデコードした SVG を比べる', () => {
+    const exported = await whenStep('svg を指定して書き出す', () => exportViaEmbed('<root/>', { format: 'svg' }))
+
+    thenStepSync('書き出しの指示の形式が svg で、デコードした SVG を返す', () => {
       // eslint-disable-next-line no-restricted-syntax -- mock 引数を読み取って object 形を pin する narrowing
       const payload = evaluate.mock.calls[0]?.[1] as Readonly<{ format: string }>
       expect(payload.format).toBe('svg')
@@ -320,19 +327,19 @@ describe('capturePng / exportViaEmbed', () => {
 
   it('iframe は src を付けずに載せ、embed の URL はイベントの待ち受けを設定した後で、ページの中で設定する', async () => {
     await explains('embed API で図を書き出す `exportViaEmbed` のテストです。ページの HTML が `src` のない `<iframe id="d">` を持ち、`embed.diagrams.net` を含まないことを確認します。')
-    const { evaluate, setContent } = await step('svg の書き出しを動かして、ページの HTML と引数を集める', async () => {
-      // embed.diagrams.net は init を再送しない。
-      // setContent で iframe の src を付けて読み込みを始めると、listener を付ける page.evaluate が遅れた間に届いた init を取りこぼす。
-      // その結果、60 秒待って時間切れになる。
+    // embed.diagrams.net は init を再送しない。setContent で iframe の src を付けると、
+    // page.evaluate が遅れた間に届いた init を取りこぼし、60 秒待って時間切れになる。
+    const { evaluate, setContent, exportViaEmbed } = await givenStep('SVG の data URI を返す Playwright の偽物', async () => {
       const { launch, evaluate, setContent } = mockPlaywright('data:image/svg+xml;base64,PHN2Zy8+')
 
       vi.doMock('playwright', () => ({ chromium: { launch } }))
       const { exportViaEmbed } = await import('../../../../src/infra/drawio/screenshot.js')
-      await exportViaEmbed('<root/>', { format: 'svg' })
-      return { evaluate, setContent }
+      return { evaluate, setContent, exportViaEmbed }
     })
 
-    stepSync('iframe に src が無く、embed の URL が引数で渡されることを比べる', () => {
+    await whenStep('svg を指定して書き出す', () => exportViaEmbed('<root/>', { format: 'svg' }))
+
+    thenStepSync('iframe に src が無く、embed の URL が引数で渡される', () => {
       const html = String(setContent.mock.calls[0]?.[0])
       expect(html).toContain('<iframe id="d"')
       expect(html).not.toContain('embed.diagrams.net')
@@ -345,16 +352,16 @@ describe('capturePng / exportViaEmbed', () => {
 
   it('installEmbedHandshake は、message の待ち受けを設定してから、iframe の src を設定する', async () => {
     await explains('embed の通信を設定する `installEmbedHandshake` のテストです。ページの中で実行される関数を取り出して実行した場合に、先に `message` の待ち受けを設定し、その後で iframe の `src` に embed の URL を設定することを確認します。')
-    const evaluate = await step('svg の書き出しを動かして、page で実行された関数を取り出す', async () => {
+    const { evaluate, exportViaEmbed } = await givenStep('SVG の data URI を返す Playwright の偽物', async () => {
       const { launch, evaluate } = mockPlaywright('data:image/svg+xml;base64,PHN2Zy8+')
 
       vi.doMock('playwright', () => ({ chromium: { launch } }))
       const { exportViaEmbed } = await import('../../../../src/infra/drawio/screenshot.js')
-      await exportViaEmbed('<root/>', { format: 'svg' })
-      return evaluate
+      return { evaluate, exportViaEmbed }
     })
 
-    stepSync('待ち受けの後に iframe の src が設定されることを比べる', () => {
+    const order = await whenStep('書き出して、page で実行された関数を、順序を記録する globalThis で実行する', async () => {
+      await exportViaEmbed('<root/>', { format: 'svg' })
       // page 内で実行される関数を取り出し、順序を記録するだけの globalThis で実行する。
       // eslint-disable-next-line no-restricted-syntax -- mock 引数を読み取って関数を取り出す narrowing
       const install = evaluate.mock.calls[0]?.[0] as (payload: unknown) => void
@@ -376,6 +383,10 @@ describe('capturePng / exportViaEmbed', () => {
       finally {
         vi.unstubAllGlobals()
       }
+      return order
+    })
+
+    thenStepSync('待ち受けを設定した後で、iframe の src が設定される', () => {
       expect(order).toEqual(['listener', 'src=https://embed.diagrams.net/?embed=1&proto=json'])
     })
   })
@@ -423,54 +434,55 @@ describe('capturePng / exportViaEmbed', () => {
 
     it('進捗の通知が例外を発生させても、init には load を、load には export を送る', async () => {
       await explains('embed の通信を設定する `installEmbedHandshake` のテストです。進捗の通知が例外を発生させる場合に、`init` の後に `load`、`load` の後に `export` の指示を iframe へ送り、`export` の結果を受け取ることを確認します。')
-      const harness = await step('進捗の通知が例外を投げる handshake を設置する', async () => {
-        const harness = await installHandshake(() => {
-          throw new Error('progress bridge down')
-        })
-        return harness
-      })
+      const harness = await givenStep('進捗の通知が例外を発生させる embed の通信の設定', () => installHandshake(() => {
+        throw new Error('progress bridge down')
+      }))
 
-      stepSync('init・load・export への応答を比べる', () => {
+      await whenStep('init・load・export の message を iframe から届ける', () => {
         try {
           harness.deliver({ event: 'init' }, harness.target)
           harness.deliver({ event: 'load' }, harness.target)
           harness.deliver({ event: 'export', data: 'data:image/svg+xml;base64,PHN2Zy8+' }, harness.target)
-
-          expect(harness.postMessage.mock.calls.map(([sent]) => String(sent))).toEqual([
-            JSON.stringify({ action: 'load', xml: '<root/>' }),
-            JSON.stringify({ action: 'export', format: 'svg', scale: 1, border: 0 }),
-          ])
-          expect(harness.onExport).toHaveBeenCalledWith('data:image/svg+xml;base64,PHN2Zy8+')
         }
         finally {
           harness.cleanup()
         }
       })
+
+      thenStepSync('init に load、load に export を送り、export の結果を受け取る', () => {
+        expect(harness.postMessage.mock.calls.map(([sent]) => String(sent))).toEqual([
+          JSON.stringify({ action: 'load', xml: '<root/>' }),
+          JSON.stringify({ action: 'export', format: 'svg', scale: 1, border: 0 }),
+        ])
+        expect(harness.onExport).toHaveBeenCalledWith('data:image/svg+xml;base64,PHN2Zy8+')
+      })
     })
 
     it('embed の iframe 以外から届いた message には、応答しない', async () => {
       await explains('embed の通信を設定する `installEmbedHandshake` のテストです。iframe とは別の送信元から `init`・`load`・`export` や、送信元のない message が届いた場合に、何も送らず、`export` の結果の受け取りと進捗の通知も行わないことを確認します。')
-      const { progress, harness } = await step('handshake を設置する', async () => {
+      const { progress, harness } = await givenStep('embed の通信の設定', async () => {
         const progress = vi.fn()
         const harness = await installHandshake(progress)
         return { progress, harness }
       })
 
-      stepSync('別の送り元の message に応答しないことを比べる', () => {
+      await whenStep('iframe とは別の送信元と、送信元のない message を届ける', () => {
         try {
           const stranger = { postMessage: vi.fn() }
           harness.deliver({ event: 'init' }, stranger)
           harness.deliver({ event: 'load' }, stranger)
           harness.deliver({ event: 'export', data: 'data:image/svg+xml;base64,PHN2Zy8+' }, stranger)
           harness.deliver({ event: 'init' })
-
-          expect(harness.postMessage).not.toHaveBeenCalled()
-          expect(harness.onExport).not.toHaveBeenCalled()
-          expect(progress).not.toHaveBeenCalled()
         }
         finally {
           harness.cleanup()
         }
+      })
+
+      thenStepSync('何も送らず、export の結果の受け取りも進捗の通知も行わない', () => {
+        expect(harness.postMessage).not.toHaveBeenCalled()
+        expect(harness.onExport).not.toHaveBeenCalled()
+        expect(progress).not.toHaveBeenCalled()
       })
     })
   })
@@ -480,69 +492,85 @@ describe('capturePng / exportViaEmbed', () => {
       '%s が終わらないまま時間切れになっても、診断情報を含むエラーが呼び出し側に届き、未処理の拒否（unhandled rejection）にならない',
       async (stage) => {
         await explains('embed API で図を書き出す `exportViaEmbed` の時間切れのテストです。どちらが終わらなくても、`embed protocol timeout (60s)` と `last event: none` を含むエラーが届き、unhandled rejection は発生しません。')
-        await step('時間切れまで進めて、診断情報を含むエラーと unhandled rejection が無いことを比べる', async () => {
+        const { exportViaEmbed, unhandled, onUnhandled } = await givenStep(`${stage} が終わらない Playwright の偽物と、偽のタイマー`, async () => {
           const unhandled: unknown[] = []
           const onUnhandled = (reason: unknown): void => {
             unhandled.push(reason)
           }
           process.on('unhandledRejection', onUnhandled)
           vi.useFakeTimers()
-          try {
-            const { launch } = mockHangingStage(stage)
-            vi.doMock('playwright', () => ({ chromium: { launch } }))
-            const { exportViaEmbed } = await import('../../../../src/infra/drawio/screenshot.js')
+          const { launch } = mockHangingStage(stage)
+          vi.doMock('playwright', () => ({ chromium: { launch } }))
+          const { exportViaEmbed } = await import('../../../../src/infra/drawio/screenshot.js')
+          return { exportViaEmbed, unhandled, onUnhandled }
+        })
 
+        const { message } = await whenStep('60 秒進めて時間切れにする', async () => {
+          try {
             const outcome = rejectionOf(exportViaEmbed('<root/>', { format: 'svg' }))
             await vi.advanceTimersByTimeAsync(60_000)
             const message = String(await outcome)
-
-            expect(message).toMatch(/embed protocol timeout \(60s\)/)
-            expect(message).toMatch(/last event: none/)
-            // 未完了の段には単位の「s」を付けない
-            expect(message).not.toMatch(/not dones/)
-            expect(message).toContain(stage === 'setContent' ? 'setContent not done' : 'handshake not done')
             vi.useRealTimers()
             await new Promise<void>((resolve) => {
               setImmediate(resolve)
             })
-            expect(unhandled).toEqual([])
+            return { message }
           }
           finally {
             vi.useRealTimers()
             process.off('unhandledRejection', onUnhandled)
           }
         })
+
+        thenStepSync('診断情報を含むエラーが届き、unhandled rejection は発生しない', () => {
+          expect(message).toMatch(/embed protocol timeout \(60s\)/)
+          expect(message).toMatch(/last event: none/)
+          // 未完了の段には単位の「s」を付けない
+          expect(message).not.toMatch(/not dones/)
+          expect(message).toContain(stage === 'setContent' ? 'setContent not done' : 'handshake not done')
+          expect(unhandled).toEqual([])
+        })
       },
     )
 
     it('完了した段階には経過した秒数を、完了していない段階には「未完了」だけを書く', async () => {
       await explains('embed API で図を書き出す `exportViaEmbed` のテストです。`evaluate` が終わらないまま時間切れになった場合のエラーメッセージで、`setContent` は経過した秒数、`handshake` は `not done` だけが書かれることを確認します。')
-      await step('evaluate が終わらない状況の時間切れの文面を比べる', async () => {
+      const exportViaEmbed = await givenStep('evaluate が終わらない Playwright の偽物と、偽のタイマー', async () => {
         vi.useFakeTimers()
-        try {
-          const { launch } = mockHangingStage('evaluate')
-          vi.doMock('playwright', () => ({ chromium: { launch } }))
-          const { exportViaEmbed } = await import('../../../../src/infra/drawio/screenshot.js')
+        const { launch } = mockHangingStage('evaluate')
+        vi.doMock('playwright', () => ({ chromium: { launch } }))
+        const { exportViaEmbed } = await import('../../../../src/infra/drawio/screenshot.js')
+        return exportViaEmbed
+      })
 
+      const message = await whenStep('60 秒進めて時間切れにする', async () => {
+        try {
           const outcome = rejectionOf(exportViaEmbed('<root/>', { format: 'svg' }))
           await vi.advanceTimersByTimeAsync(60_000)
-          expect(String(await outcome)).toMatch(/setContent done \d+\.\ds \/ handshake not done \//)
+          return String(await outcome)
         }
         finally {
           vi.useRealTimers()
         }
       })
+
+      thenStepSync('setContent は経過した秒数、handshake は not done だけが書かれる', () => {
+        expect(message).toMatch(/setContent done \d+\.\ds \/ handshake not done \//)
+      })
     })
 
     it('時間切れのエラーには、最後に受け取った embed のイベントと、各段階の経過を含める', async () => {
       await explains('embed API で図を書き出す `exportViaEmbed` のテストです。`init` と `load` の進捗を受け取った後で時間切れとなった場合は、エラーメッセージが `last event: load` を含むことを確認します。')
-      await step('受け取ったイベントが時間切れのエラーに載ることを比べる', async () => {
+      const { exposeFunction, exportViaEmbed } = await givenStep('応答のない Playwright の偽物と、偽のタイマー', async () => {
         vi.useFakeTimers()
-        try {
-          const { launch, exposeFunction } = mockPlaywright()
-          vi.doMock('playwright', () => ({ chromium: { launch } }))
-          const { exportViaEmbed } = await import('../../../../src/infra/drawio/screenshot.js')
+        const { launch, exposeFunction } = mockPlaywright()
+        vi.doMock('playwright', () => ({ chromium: { launch } }))
+        const { exportViaEmbed } = await import('../../../../src/infra/drawio/screenshot.js')
+        return { exposeFunction, exportViaEmbed }
+      })
 
+      const message = await whenStep('init と load の進捗を受け取った後で、60 秒進めて時間切れにする', async () => {
+        try {
           const pending = exportViaEmbed('<root/>', { format: 'svg' })
           const outcome = rejectionOf(pending)
           await vi.advanceTimersByTimeAsync(10)
@@ -550,38 +578,49 @@ describe('capturePng / exportViaEmbed', () => {
           progress?.('init')
           progress?.('load')
           await vi.advanceTimersByTimeAsync(60_000)
-          expect(String(await outcome)).toMatch(/embed protocol timeout \(60s\).*last event: load/s)
+          return String(await outcome)
         }
         finally {
           vi.useRealTimers()
         }
       })
+
+      thenStepSync('エラーが最後のイベント load を含む', () => {
+        expect(message).toMatch(/embed protocol timeout \(60s\).*last event: load/s)
+      })
     })
 
     it('イベントを 1 つも受け取らなかった場合は、最後のイベントを none と書く', async () => {
       await explains('embed API で図を書き出す `exportViaEmbed` のテストです。進捗を 1 つも受け取らず時間切れとなった場合に、`init` が届かなかったことを示す `last event: none` をエラーメッセージが含むことを確認します。')
-      await step('イベントが無い時間切れのエラーに none と載ることを比べる', async () => {
+      const exportViaEmbed = await givenStep('応答のない Playwright の偽物と、偽のタイマー', async () => {
         vi.useFakeTimers()
-        try {
-          const { launch } = mockPlaywright()
-          vi.doMock('playwright', () => ({ chromium: { launch } }))
-          const { exportViaEmbed } = await import('../../../../src/infra/drawio/screenshot.js')
+        const { launch } = mockPlaywright()
+        vi.doMock('playwright', () => ({ chromium: { launch } }))
+        const { exportViaEmbed } = await import('../../../../src/infra/drawio/screenshot.js')
+        return exportViaEmbed
+      })
 
+      const message = await whenStep('進捗を受け取らないまま 60 秒進めて時間切れにする', async () => {
+        try {
           const pending = exportViaEmbed('<root/>', { format: 'svg' })
           const outcome = rejectionOf(pending)
           await vi.advanceTimersByTimeAsync(60_000)
-          expect(String(await outcome)).toMatch(/last event: none/)
+          return String(await outcome)
         }
         finally {
           vi.useRealTimers()
         }
+      })
+
+      thenStepSync('エラーが last event: none を含む', () => {
+        expect(message).toMatch(/last event: none/)
       })
     })
   })
 
   it('応答が base64 の data URI でなければ、空のファイルを書かず、エラーにする', async () => {
     await explains('embed API で図を書き出す `exportViaEmbed` のテストです。書き出しの結果が `<svg/>` のように data URI ではない場合に、`is not a base64 data URI` を含む例外が発生することを確認します。')
-    const exportViaEmbed = await step('base64 でない応答を返す Playwright の偽物で exportViaEmbed を読み込む', async () => {
+    const exportViaEmbed = await givenStep('base64 でない応答を返す Playwright の偽物', async () => {
       const { launch } = mockPlaywright('<svg/>')
 
       vi.doMock('playwright', () => ({ chromium: { launch } }))
@@ -589,32 +628,45 @@ describe('capturePng / exportViaEmbed', () => {
       return exportViaEmbed
     })
 
-    await step('data URI でないことのエラーを比べる', async () => {
-      await expect(exportViaEmbed('<root/>', { format: 'svg' })).rejects.toThrow(
-        /is not a base64 data URI/,
-      )
+    const error = await whenStep('svg を指定して書き出す', () => rejectionOf(exportViaEmbed('<root/>', { format: 'svg' })))
+
+    await thenStep('data URI でないことを示す例外が発生する', () => {
+      expect(error).toBeInstanceOf(Error)
+      expect(error).toHaveProperty('message', expect.stringMatching(/is not a base64 data URI/))
     })
   })
 
   it('ソースコードに、embed の公式のイベント名 init・load・export の定数が含まれる', async () => {
     await explains('`screenshot.ts` のソースを読んで調べるテストです。`EVENT_INIT`・`EVENT_LOAD`・`EVENT_EXPORT` が、それぞれ `init`・`load`・`export` として定義されていることを確認します。')
-    const source = stepSync('screenshot.ts のソースを読む', () => readFileSync(SCREENSHOT_SRC, 'utf8'))
+    const source = await givenStep('screenshot.ts のソース', () => readFileSync(SCREENSHOT_SRC, 'utf8'))
 
-    stepSync('イベント名の定数を比べる', () => {
-      expect(source).toMatch(/EVENT_INIT\s*=\s*'init'/)
-      expect(source).toMatch(/EVENT_LOAD\s*=\s*'load'/)
-      expect(source).toMatch(/EVENT_EXPORT\s*=\s*'export'/)
+    const constants = await whenStep('イベント名の定数の宣言を探す', () => ({
+      init: /EVENT_INIT\s*=\s*'init'/.exec(source)?.[0],
+      load: /EVENT_LOAD\s*=\s*'load'/.exec(source)?.[0],
+      export: /EVENT_EXPORT\s*=\s*'export'/.exec(source)?.[0],
+    }))
+
+    thenStepSync('init・load・export の定数が見つかる', () => {
+      expect(constants.init).toBeDefined()
+      expect(constants.load).toBeDefined()
+      expect(constants.export).toBeDefined()
     })
   })
 
   it('ソースコードに、以前の回避策の文字列が残っていない', async () => {
     await explains('`screenshot.ts` のソースを読んで調べるテストです。以前の回避策で使っていた `fontsource`・`foreignObject`・`page.route` が含まれないことを確認します。')
-    const source = stepSync('screenshot.ts のソースを読む', () => readFileSync(SCREENSHOT_SRC, 'utf8'))
+    const source = await givenStep('screenshot.ts のソース', () => readFileSync(SCREENSHOT_SRC, 'utf8'))
 
-    stepSync('以前の回避策の文字列が無いことを比べる', () => {
-      expect(source).not.toMatch(/fontsource/i)
-      expect(source).not.toMatch(/foreignObject/)
-      expect(source).not.toMatch(/page\.route/)
+    const leftovers = await whenStep('以前の回避策の文字列を探す', () => ({
+      fontsource: /fontsource/i.exec(source)?.[0],
+      foreignObject: /foreignObject/.exec(source)?.[0],
+      route: /page\.route/.exec(source)?.[0],
+    }))
+
+    thenStepSync('以前の回避策の文字列が見つからない', () => {
+      expect(leftovers.fontsource).toBeUndefined()
+      expect(leftovers.foreignObject).toBeUndefined()
+      expect(leftovers.route).toBeUndefined()
     })
   })
 })

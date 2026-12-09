@@ -1,9 +1,5 @@
 // Issue #924 — evidence_create を実サーバプロセス（dist/main.js）へ MCP で呼ぶ e2e。
-//
-// integration test は in-process で execute を呼ぶ。
-// そのため dist からの起動と MCP 越しの引数の受け渡しは、
-// この流れでしか観測できない。
-// ヘッダー・キャプション・並び順の指定が実プロセスの出力 xlsx まで届くことを、生成物の中身まで見て確かめる。
+// dist からの起動と MCP 越しの引数の受け渡しは、この流れでしか観測できない。ヘッダー・キャプション・並び順が xlsx の中身まで届くことを見る。
 
 /* eslint-disable security/detect-non-literal-fs-filename */
 import {
@@ -19,7 +15,7 @@ import { afterAll, beforeAll, describe, expect, it } from 'vitest'
 
 import { attachFile } from '../_helpers/attach.js'
 import { explains } from '../_helpers/explains.js'
-import { step, stepSync } from '../_helpers/step.js'
+import { givenStepSync, step, thenStep, thenStepSync, whenStep } from '../_helpers/step.js'
 import { spawnToolSync } from '../_helpers/pecotv-e2e-run.js'
 import { buildPng } from '../_helpers/image-fixture.js'
 import {
@@ -45,9 +41,7 @@ interface RunResult {
 }
 
 /**
-dist が src の変更を取り込んでいるかを見る。存在チェックだけだと、古い dist を
-観測して「直したはずの退行が出ない / 直っていない退行が出る」ことに気付けない。
-比較対象は tsconfig.build.json が実際にビルドする範囲 (テストファイルは除く) に揃える。
+存在チェックだけだと古い dist を観測してしまうため、tsconfig.build.json のビルド範囲（テストファイルを除く）に揃えて src との新旧を見る。
 */
 function assertBuiltCliIsFresh(): void {
   if (!existsSync(CLI_TS_DIST)) {
@@ -104,8 +98,8 @@ describe('evidence_create の実プロセス実行', () => {
       { name: '01-login.png', bytes: buildPng(800, 600, [40, 80, 200]), caption: 'ログイン画面を表示' },
       { name: '02-submit.png', bytes: buildPng(400, 300, [40, 160, 80]), caption: undefined },
     ]
-    const specPath = workDirectory('spec.json')
-    stepSync('画像とエビデンスの指定ファイルを書き出す', () => {
+    const specPath = givenStepSync('画像とエビデンスの指定ファイルがある', () => {
+      const specPath = workDirectory('spec.json')
       for (const shot of shots) {
         writeFileSync(workDirectory(shot.name), shot.bytes)
       }
@@ -121,16 +115,19 @@ describe('evidence_create の実プロセス実行', () => {
           ? { imagePath: workDirectory(shot.name) }
           : { imagePath: workDirectory(shot.name), caption: shot.caption })),
       }), 'utf8')
+      return specPath
     })
 
-    const result = stepSync('evidence create を動かす', () =>
-      runPecotv(
+    const result = await whenStep('evidence create を動かす', async () => {
+      const result = runPecotv(
         ['evidence', 'create', '--input', specPath, '--out', workDirectory('evidence.xlsx')],
         workDirectory(),
-      ))
-    await attachFile('エビデンスの xlsx', workDirectory('evidence.xlsx'))
+      )
+      await attachFile('エビデンスの xlsx', workDirectory('evidence.xlsx'))
+      return result
+    })
 
-    stepSync('終了コードと結果の event を比べる', () => {
+    thenStepSync('終了コード 0 で、結果の event が指定した出力先と 3 件を報告する', () => {
       expect(result.status).toBe(0)
       const event = readSingleJsonEvent(result.stdout)
       expect(event['event']).toBe('result')
@@ -140,8 +137,8 @@ describe('evidence_create の実プロセス実行', () => {
       expect(event['skipped']).toStrictEqual([])
     })
 
-    const entries = await step('書き出した xlsx を読む', () => readZipEntries(workDirectory('evidence.xlsx')))
-    stepSync('シートの文字列を比べる', () => {
+    await thenStep('シートの文字列がキャプション指定どおりに並び、画像が指定順で元のバイト列と一致する', async () => {
+      const entries = await step('書き出した xlsx を読む', () => readZipEntries(workDirectory('evidence.xlsx')))
       const sheet = parsePart(entries, 'xl/worksheets/sheet1.xml')
       expect(inlineStringTexts(sheet)).toStrictEqual([
         'ログイン機能 動作確認エビデンス',
@@ -155,9 +152,7 @@ describe('evidence_create の実プロセス実行', () => {
         'No.2 ログイン画面を表示',
         'No.3 02-submit',
       ])
-    })
 
-    stepSync('画像の順序と元のバイト列を比べる', () => {
       const drawing = parsePart(entries, 'xl/drawings/drawing1.xml')
       expect(drawing.selectNodes('//xdr:oneCellAnchor//xdr:pic', OOXML_NS)).toHaveLength(3)
       const mediaParts = mediaPartsByRelationship(entries)

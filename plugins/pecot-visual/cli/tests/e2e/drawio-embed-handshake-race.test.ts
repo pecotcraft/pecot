@@ -1,17 +1,5 @@
-// CUJ: draw.io の embed が init を送った後に Node 側の handshake 設置が遅れても、SVG が書き出せる。
-//
-// 守る対象は src/infra/drawio/screenshot.ts の exportViaEmbed。embed.diagrams.net は init を再送しない。
-// iframe の読み込みを始めてから message の listener を付けると、その間に届いた init を取りこぼす。
-// すると export の応答が来ないまま 60 秒待って、時間切れになる。
-// 実 embed では、init が setContent の約 3 秒後に届く（.pecot/work/1225/fix/race.mjs で計測）。
-// listener を先に付けてから読み込みを始める形に直したことを、実 Chromium で固定する。
-//
-// embed は外部サービスなので使わない。
-// embed.diagrams.net の URL を、playwright の route で、ローカルの HTML に差し替える。
-// この HTML は、同じ protocol（init → load → export）を即座に返す。
-// 差し替えにより init は iframe の読み込み直後に届く。
-// そのため handshake の設置を 4 秒遅らせれば、旧実装では確実に取りこぼす。
-// 外部ネットワークには出ない。
+// CUJ: embed が init を送った後に handshake の設置が遅れても、SVG が書き出せる（exportViaEmbed。embed は init を再送しない）。
+// embed.diagrams.net を route でローカル HTML に差し替え、handshake の設置を 4 秒遅らせて、旧実装の取りこぼしを実 Chromium で固定する。
 
 import { chromium, type Browser, type Page } from 'playwright'
 import { afterEach, describe, expect, it, vi } from 'vitest'
@@ -19,7 +7,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest'
 import { attachContent } from '../_helpers/attach.js'
 import { isChromiumCached } from '../_helpers/pecotv-e2e-run.js'
 import { explains } from '../_helpers/explains.js'
-import { step, stepSync } from '../_helpers/step.js'
+import { givenStepSync, thenStep, whenStep } from '../_helpers/step.js'
 
 const EMBED_URL_PATTERN = 'https://embed.diagrams.net/**'
 const HANDSHAKE_DELAY_MS = 4000
@@ -82,16 +70,16 @@ function mockLaunchWithSlowHandshake(): void {
 describe.skipIf(!isChromiumCached())('exportViaEmbed の handshake', () => {
   it('handshake の設置が遅れても、先に届いた init を取りこぼさず SVG を返す', async () => {
     await explains('`exportViaEmbed` の埋め込み画面との初期通信のテストです。Node.js 側の受信の準備が 4 秒遅れても、先に届いた `init` を取りこぼさず、期待どおりの SVG を制限時間内に返すことを確認します。')
-    stepSync('起動を遅い handshake の偽物に差し替える', () => {
+    givenStepSync('起動が遅い handshake の偽物に差し替えられている', () => {
       mockLaunchWithSlowHandshake()
     })
     const { exportViaEmbed } = await import('../../src/infra/drawio/screenshot.js')
 
     const started = performance.now()
-    const exported = await step('SVG で書き出す', () => exportViaEmbed('<mxfile/>', { format: 'svg' }))
+    const exported = await whenStep('SVG で書き出す', () => exportViaEmbed('<mxfile/>', { format: 'svg' }))
 
     await attachContent('書き出した SVG', exported, '.svg')
-    await step('SVG と所要時間を比べる', () => {
+    await thenStep('書き出した SVG が受信した内容と一致し、所要時間が上限に収まる', () => {
       expect(exported.toString('utf8')).toBe(SVG)
       expect(performance.now() - started).toBeLessThan(TEST_TIMEOUT_MS)
     })

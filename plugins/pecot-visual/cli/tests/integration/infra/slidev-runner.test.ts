@@ -1,6 +1,6 @@
 // ChildProcessSlidevRunner: `node <slidev-bin> build` 起動の引数組立てと spawn ルートを確認する。
-// `@slidev/cli` の本物 bin は重い (Slidev 全体を解決する)。
-// そのため SlidevBinResolver port で、fake bin (引数を echo して exit する node script) を inject して挙動を確認する。
+// 本物の bin は重い（Slidev 全体を解決する）。
+// そのため、SlidevBinResolver port で fake bin（引数を echo して exit する node script）を inject する。
 
 // 全ての fs path は temp ディレクトリ由来でリテラルではないため、ファイル全体で許可する。
 /* eslint-disable security/detect-non-literal-fs-filename */
@@ -11,7 +11,7 @@ import { afterEach, describe, expect, it } from 'vitest'
 import { ChildProcessSlidevRunner } from '../../../src/infra/slidev-to-pptx/runner.js'
 import { useTemporaryDirectory } from '../../_helpers/temporary-directory.js'
 import { explains } from '../../_helpers/explains.js'
-import { step, stepSync } from '../../_helpers/step.js'
+import { givenStepSync, thenStepSync, whenStep } from '../../_helpers/step.js'
 
 const temporaryRoot = useTemporaryDirectory('pecotv-slidev-runner-')
 
@@ -38,14 +38,14 @@ describe('ChildProcessSlidevRunner', () => {
   it('成功した場合は、終了コード 0 と標準出力を取得する', async () => {
     await explains('`ChildProcessSlidevRunner` のビルドのテストです。成功する偽の slidev を実行した場合に、終了コードが 0 で、標準出力に偽の slidev の出力と `args=build` が含まれることを確認します。')
     const projectDirectory = temporaryRoot('proj')
-    const binPath = stepSync('成功する偽の slidev とプロジェクトを用意する', () => {
+    const binPath = givenStepSync('成功する偽の slidev とプロジェクトがある', () => {
       mkdirSync(projectDirectory, { recursive: true })
       return installFakeSlidevBin('FAKE-SLIDEV-BUILD', 0)
     })
 
-    const result = await step('ビルドを実行する', async () => await new ChildProcessSlidevRunner(() => binPath).build(projectDirectory, { timeoutMs: 10_000 }))
+    const result = await whenStep('ビルドを実行する', async () => await new ChildProcessSlidevRunner(() => binPath).build(projectDirectory, { timeoutMs: 10_000 }))
 
-    stepSync('終了コードと標準出力を比べる', () => {
+    thenStepSync('終了コードが 0 になり、標準出力に build の呼び出しが出る', () => {
       expect(result.exitCode).toBe(0)
       expect(result.stdout).toContain('FAKE-SLIDEV-BUILD')
       expect(result.stdout).toContain('args=build')
@@ -55,14 +55,14 @@ describe('ChildProcessSlidevRunner', () => {
   it('theme を指定すると、引数に --theme とテーマの名前を渡す', async () => {
     await explains('`ChildProcessSlidevRunner` の引数のテストです。`theme` に `sample-theme` を指定した場合に、起動した slidev の引数が `build --theme sample-theme` になることを確認します。')
     const projectDirectory = temporaryRoot('proj')
-    const binPath = stepSync('偽の slidev とプロジェクトを用意する', () => {
+    const binPath = givenStepSync('偽の slidev とプロジェクトがある', () => {
       mkdirSync(projectDirectory, { recursive: true })
       return installFakeSlidevBin('OK', 0)
     })
 
-    const result = await step('theme を指定してビルドを実行する', async () => await new ChildProcessSlidevRunner(() => binPath).build(projectDirectory, { theme: 'sample-theme', timeoutMs: 10_000 }))
+    const result = await whenStep('theme を指定してビルドを実行する', async () => await new ChildProcessSlidevRunner(() => binPath).build(projectDirectory, { theme: 'sample-theme', timeoutMs: 10_000 }))
 
-    stepSync('渡された引数を比べる', () => {
+    thenStepSync('渡した引数が子プロセスに届く', () => {
       expect(result.stdout).toContain('args=build --theme sample-theme')
     })
   })
@@ -70,13 +70,13 @@ describe('ChildProcessSlidevRunner', () => {
   it('失敗した場合は、そのときの終了コードを返す', async () => {
     await explains('`ChildProcessSlidevRunner` のビルドのテストです。終了コード 7 で終わる偽の slidev を実行した場合に、結果の終了コードが 7 になることを確認します。')
     const projectDirectory = temporaryRoot('proj')
-    const binPath = stepSync('終了コード 7 で終わる偽の slidev とプロジェクトを用意する', () => {
+    const binPath = givenStepSync('終了コード 7 で終わる偽の slidev とプロジェクトがある', () => {
       mkdirSync(projectDirectory, { recursive: true })
       return installFakeSlidevBin('NG', 7)
     })
 
-    const result = await step('ビルドを実行する', async () => await new ChildProcessSlidevRunner(() => binPath).build(projectDirectory, { timeoutMs: 10_000 }))
-    stepSync('終了コードを比べる', () => {
+    const result = await whenStep('ビルドを実行する', async () => await new ChildProcessSlidevRunner(() => binPath).build(projectDirectory, { timeoutMs: 10_000 }))
+    thenStepSync('終了コードが 7 になる', () => {
       expect(result.exitCode).toBe(7)
     })
   })
@@ -85,13 +85,13 @@ describe('ChildProcessSlidevRunner', () => {
     await explains('`ChildProcessSlidevRunner` のタイムアウトのテストです。終了しない偽の slidev に 100 ミリ秒のタイムアウトを指定した場合に、`timedOut` が `true` になることを確認します。')
     const binPath = temporaryRoot('fake-slidev-slow.mjs')
     const projectDirectory = temporaryRoot('proj')
-    stepSync('終了しない偽の slidev とプロジェクトを用意する', () => {
+    givenStepSync('終了しない偽の slidev とプロジェクトがある', () => {
       writeFileSync(binPath, `#!/usr/bin/env node\nsetTimeout(() => process.exit(0), 30000);\n`)
       mkdirSync(projectDirectory, { recursive: true })
     })
 
-    const result = await step('タイムアウト 100 ミリ秒でビルドを実行する', async () => await new ChildProcessSlidevRunner(() => binPath).build(projectDirectory, { timeoutMs: 100 }))
-    stepSync('timedOut を比べる', () => {
+    const result = await whenStep('タイムアウト 100 ミリ秒でビルドを実行する', async () => await new ChildProcessSlidevRunner(() => binPath).build(projectDirectory, { timeoutMs: 100 }))
+    thenStepSync('timedOut が true になる', () => {
       expect(result.timedOut).toBe(true)
     })
   }, 15_000)
@@ -100,14 +100,14 @@ describe('ChildProcessSlidevRunner', () => {
     await explains('`ChildProcessSlidevRunner` の中断のテストです。200 ミリ秒後に中断する `signal` を渡した場合に、タイムアウトを待たずに返り、`timedOut` が `false` で、`signal` が `SIGTERM` になることを確認します。')
     const binPath = temporaryRoot('fake-slidev-slow-abort.mjs')
     const projectDirectory = temporaryRoot('proj')
-    stepSync('終了しない偽の slidev とプロジェクトを用意する', () => {
+    givenStepSync('終了しない偽の slidev とプロジェクトがある', () => {
       writeFileSync(binPath, `#!/usr/bin/env node\nsetTimeout(() => process.exit(0), 30000);\n`)
       mkdirSync(projectDirectory, { recursive: true })
     })
 
-    const result = await step('200 ミリ秒後に中断する signal を渡してビルドを実行する', async () => await new ChildProcessSlidevRunner(() => binPath).build(projectDirectory, { timeoutMs: 20_000, signal: AbortSignal.timeout(200) }))
+    const result = await whenStep('200 ミリ秒後に中断する signal を渡してビルドを実行する', async () => await new ChildProcessSlidevRunner(() => binPath).build(projectDirectory, { timeoutMs: 20_000, signal: AbortSignal.timeout(200) }))
 
-    stepSync('timedOut と signal を比べる', () => {
+    thenStepSync('timedOut が false で signal が SIGTERM になる', () => {
       expect(result.timedOut).toBe(false)
       expect(result.signal).toBe('SIGTERM')
     })
@@ -116,7 +116,7 @@ describe('ChildProcessSlidevRunner', () => {
   it('標準出力と標準エラーの転送先を指定すると、出力を転送する', async () => {
     await explains('`ChildProcessSlidevRunner` の出力の転送のテストです。標準出力と標準エラーの転送先を指定した場合に、終了コードが 0 で、転送先に偽の slidev の出力 `RELAYED` が含まれることを確認します。')
     const projectDirectory = temporaryRoot('proj')
-    const binPath = stepSync('偽の slidev とプロジェクトを用意する', () => {
+    const binPath = givenStepSync('偽の slidev とプロジェクトがある', () => {
       mkdirSync(projectDirectory, { recursive: true })
       return installFakeSlidevBin('RELAYED', 0)
     })
@@ -131,12 +131,12 @@ describe('ChildProcessSlidevRunner', () => {
     // eslint-disable-next-line no-restricted-syntax -- test 内 stub を WritableStream として narrowing
     const stdoutStream = stdout as unknown as NodeJS.WritableStream
 
-    const result = await step('転送先を指定してビルドを実行する', async () => await new ChildProcessSlidevRunner(() => binPath).build(projectDirectory, {
+    const result = await whenStep('転送先を指定してビルドを実行する', async () => await new ChildProcessSlidevRunner(() => binPath).build(projectDirectory, {
       timeoutMs: 10_000,
       stdout: stdoutStream,
       stderr: stdoutStream,
     }))
-    stepSync('終了コードと転送先の出力を比べる', () => {
+    thenStepSync('終了コードが 0 になり、転送先に出力が届く', () => {
       expect(result.exitCode).toBe(0)
       expect(chunks.join('')).toContain('RELAYED')
     })
