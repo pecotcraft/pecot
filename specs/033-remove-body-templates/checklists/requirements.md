@@ -13,7 +13,7 @@
 
 ## Requirement Completeness
 
-- [ ] No [NEEDS CLARIFICATION] markers remain
+- [x] No [NEEDS CLARIFICATION] markers remain
 - [x] Requirements are testable and unambiguous
 - [x] Success criteria are measurable
 - [x] Success criteria are technology-agnostic (no implementation details)
@@ -31,6 +31,6 @@
 
 ## Notes
 
-- NEEDS CLARIFICATION の 2 か所（テンプレートを指定しない Issue の決まり・複数の Issue のテンプレートの選び方）は、clarify で利用者に質問して解消する
+- NEEDS CLARIFICATION の 2 か所（テンプレートを指定しない Issue の決まり・複数の Issue のテンプレートの選び方）は、2026-12-09 の clarify で利用者の答えにより解消した
 
 - 対象が配布するプラグインの MCP のツールのため、ツールの名前とエラーのコードは、利用者とエージェントが目にするインタフェースとして記載した

@@ -50,6 +50,7 @@
 ### Session 2026-12-09
 
 - Q: テンプレートを指定しない Issue の 2 つの決まり（`freeform-footer`・`freeform-title`）をどうするか → A: 両方廃止する
+- Q: Issue のテンプレートが複数あるとき、どれを使うかをどう選ぶか → A: `type` が Issue の種類と合うものを使い、`type` が無ければ名前と説明から選ぶ。合うものが無ければ pecot の雛形
 
 ## User Scenarios & Testing *(mandatory)*
 
@@ -84,6 +85,7 @@
 1. **Given** リポに `.github/pull_request_template.md` がある、**When** エージェントが w-pr で PR を作成する、**Then** PR の本文はそのテンプレートの見出しをすべて含む
 2. **Given** リポの `.github/ISSUE_TEMPLATE/` に bug の Markdown のテンプレートがある、**When** エージェントが Bug の Issue を作成する、**Then** Issue の本文はそのテンプレートの見出しをすべて含む
 3. **Given** リポの `.github/ISSUE_TEMPLATE/` に YAML の Issue フォームがある、**When** エージェントがフォームに対応する種類の Issue を作成する、**Then** Issue の本文はフォームの項目のラベルを `###` の見出しにした形になる
+4. **Given** リポの `.github/ISSUE_TEMPLATE/` に `type: Bug` のテンプレートと `type` の無いテンプレートがある、**When** エージェントが Bug の Issue を作成する、**Then** Issue の本文は `type: Bug` のテンプレートの見出しをすべて含む
 
 ---
 
@@ -104,7 +106,7 @@
 ### Edge Cases
 
 - PR 1147 とこの spec の実装の PR のマージの順: どちらの順でも、PR 1147 が追加する h2 の照合と `validateNoFold` を廃止する
-- 利用者のリポに複数の Issue のテンプレートがある場合: [NEEDS CLARIFICATION: 利用者のリポに Issue のテンプレートが複数あるとき、エージェントが Issue の種類（Task・Bug・Epic・Tracker）に対応するテンプレートをどう選ぶか。テンプレートの名前と説明から選ぶか、対応を設定に記載させるか]
+- 利用者のリポに複数の Issue のテンプレートがある場合: エージェントは、`type`（GitHub の Issue type を指定する項目）が作成する Issue の種類と合うテンプレートを使う。`type` の無いテンプレートは、名前と説明から種類に合うものを選ぶ。合うものが無ければ pecot の雛形に記入する
 - 利用者のリポに PR のテンプレートが複数ある場合（`PULL_REQUEST_TEMPLATE/` に複数のファイルがある）: GitHub は既定のテンプレートとして `pull_request_template.md` を使う。エージェントも `pull_request_template.md` があればそれに従い、無ければ pecot の雛形に記入する
 - 古いバージョンのスキルが新しいバージョンのサーバに照合の引数を指定した場合: pecot はスキルとサーバを同じプラグインのバージョンで利用者に配布するため、通常は起こらない
 
@@ -114,7 +116,7 @@
 
 - **FR-001**: `issue_check`・`issue_comment_check`・`pr_check` は、本文をテンプレートと照合してはならない
 - **FR-002**: 3 つのチェックのツールは本文以外の決まり（題の接頭辞と順・Issue type・Issue とボードの欄・前提・列・PR が閉じる Issue の有無・base・マージの方法）を、今までどおり確かめなければならない
-- **FR-003**: Issue・PR の本文を作成するスキルは、利用者のリポに GitHub の Issue・PR のテンプレートがあれば、それを読み込んで本文を作成しなければならない
+- **FR-003**: Issue・PR の本文を作成するスキルは、利用者のリポに GitHub の Issue・PR のテンプレートがあれば、それを読み込んで本文を作成しなければならない。Issue のテンプレートが複数あれば、`type` が Issue の種類と合うものを使い、`type` の無いテンプレートは名前と説明から選ぶ
 - **FR-004**: 利用者のリポに作成する本文に合うテンプレートが無ければ、スキルは pecot の雛形に記入して本文を作成しなければならない。コメントは常に pecot の雛形に記入する
 - **FR-005**: pecot-workflow の MCP サーバは、pecot の雛形を今までどおり `pecot-template://` の resource として配布しなければならない
 - **FR-006**: `issue_check` は、本文の末尾の HTML コメント（`freeform-footer`）と、題と本文の 1 行目の一致（`freeform-title`）を確かめてはならない
