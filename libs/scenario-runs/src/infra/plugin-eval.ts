@@ -1,0 +1,60 @@
+import { spawnSync } from 'node:child_process'
+import { mkdtempSync, rmSync } from 'node:fs'
+import { tmpdir } from 'node:os'
+import path from 'node:path'
+import process from 'node:process'
+
+import { EVAL_RUNS, EVAL_THRESHOLD } from '../domain/eval-case.js'
+
+export interface PluginEvalInput {
+  readonly pluginCopy: string
+  /**
+  プラグインの写しからの、eval のディレクトリの相対パス
+  */
+  readonly evalDirectory: string
+  readonly caseName: string
+  readonly allowedTools: readonly string[]
+  readonly scaffold: boolean
+  /**
+  --json の出力のファイル
+  */
+  readonly output: string
+  readonly cwd: string
+}
+
+function childEnvironment(temporaryDirectory: string): NodeJS.ProcessEnv {
+  const environment: NodeJS.ProcessEnv = { ...process.env, TMPDIR: temporaryDirectory }
+  // 親のセッションが読み込んだプラグインを子に渡さない
+  delete environment['CLAUDE_CODE_PLUGIN_DIRS']
+  return environment
+}
+
+/**
+claude plugin eval を 1 つのケースで流し、終了コードを返す。閾値の未達は 1、打ち切りは 2 なので、合否は --json の出力で決める
+*/
+export function runPluginEval(input: PluginEvalInput): number | null {
+  // サンドボックスの UNIX ソケットのパスは 107 字まで。子の TMPDIR の下に作られるので、短いパスにする
+  const temporaryDirectory = mkdtempSync(path.join(tmpdir(), 'pecot-eval-'))
+  try {
+    const child = spawnSync('claude', [
+      'plugin', 'eval', input.pluginCopy,
+      '--eval-dir', input.evalDirectory,
+      '--case', input.caseName,
+      '--runs', String(EVAL_RUNS),
+      '--threshold', String(EVAL_THRESHOLD),
+      '--judge-model', 'haiku',
+      '--json', input.output,
+      '--keep-temp',
+      '--trust-plugin',
+      '--no-publish',
+      '--allow-real-servers',
+      ...(input.scaffold ? ['--scaffold'] : []),
+      ...(input.allowedTools.length > 0 ? ['--allow-tools', ...input.allowedTools] : []),
+    ], { cwd: input.cwd, stdio: 'inherit', env: childEnvironment(temporaryDirectory) })
+    if (child.error !== undefined) throw new Error(`claude を起動できません: ${child.error.message}`)
+    return child.status
+  }
+  finally {
+    rmSync(temporaryDirectory, { recursive: true, force: true })
+  }
+}

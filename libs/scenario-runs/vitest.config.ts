@@ -18,7 +18,7 @@ export default defineConfig({
       provider: 'v8',
       reporter: ['text', 'lcov'],
       include: ['src/**/*.ts'],
-      // ステップ定義は test-cuj の cucumber-js が動かす
+      // step 定義は test-features・test-features-e2e の cucumber-js が動かす
       exclude: ['src/**/tests/**', 'src/cucumber/**'],
       thresholds: {
         lines: 90,

@@ -3,7 +3,7 @@
   "version": "0.0.0",
   "private": true,
   "license": "MIT",
-  "description": "CUJ のテストと eval の実行の記録・一覧・再実行の選択と、CUJ のテストの共通のステップ定義。配布しない。",
+  "description": "シナリオ（.feature）の実行の記録・一覧・再実行の選択と、シナリオの共通の step 定義と、@eval の Scenario を claude plugin eval で判定する step 定義。配布しない。",
   "type": "module",
   "engines": {
     "node": "^24.22.1 || >=26.12.1"
@@ -32,11 +32,15 @@
   "knip": {
     "entry": [
       "bin/*.mjs",
-      "src/**/*.ts"
+      "src/**/*.ts",
+      "src/cucumber/*.mjs",
+      "tests/features/cucumber.mjs",
+      "tests/features/steps/**/*.ts"
     ],
     "project": [
       "bin/*.mjs",
       "src/**/*.ts",
+      "src/cucumber/*.mjs",
       "tests/**/*.ts"
     ],
     "ignoreDependencies": [

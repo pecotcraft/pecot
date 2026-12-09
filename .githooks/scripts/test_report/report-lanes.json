@@ -25,15 +25,9 @@
   },
   {
     "project": "pecot-workflow",
-    "target": "test-cuj",
+    "target": "test-features-e2e",
     "plugin": "pecot-workflow",
-    "excluded": "CUJ のテスト。モデルを呼ぶので CI のレーンにせず、手で起動する（.githooks/lib/nx-lanes.sh の NX_LANE_EXCLUDED_TARGETS）"
-  },
-  {
-    "project": "pecot-workflow",
-    "target": "test-eval",
-    "plugin": "pecot-workflow",
-    "excluded": "スキルの eval。モデルを呼ぶので CI のレーンにせず、手で起動する（.githooks/lib/nx-lanes.sh の NX_LANE_EXCLUDED_TARGETS）"
+    "excluded": "シナリオ（.feature）のテスト。子のエージェントを呼ぶので CI のレーンにせず、手で起動する（.githooks/lib/nx-lanes.sh の NX_LANE_EXCLUDED_TARGETS）"
   },
   {
     "project": "pecot-visual",
@@ -73,9 +67,9 @@
   },
   {
     "project": "pecot-visual",
-    "target": "test-cuj",
+    "target": "test-features-e2e",
     "plugin": "pecot-visual",
-    "excluded": "CUJ のテスト。モデルを呼ぶので CI のレーンにせず、手で起動する（.githooks/lib/nx-lanes.sh の NX_LANE_EXCLUDED_TARGETS）"
+    "excluded": "シナリオ（.feature）のテスト。子のエージェントを呼ぶので CI のレーンにせず、手で起動する（.githooks/lib/nx-lanes.sh の NX_LANE_EXCLUDED_TARGETS）"
   },
   {
     "project": "pecot-tools",
@@ -91,9 +85,9 @@
   },
   {
     "project": "pecot-tools",
-    "target": "test-cuj",
+    "target": "test-features-e2e",
     "plugin": "pecot-tools",
-    "excluded": "CUJ のテスト。モデルを呼ぶので CI のレーンにせず、手で起動する（.githooks/lib/nx-lanes.sh の NX_LANE_EXCLUDED_TARGETS）"
+    "excluded": "シナリオ（.feature）のテスト。子のエージェントを呼ぶので CI のレーンにせず、手で起動する（.githooks/lib/nx-lanes.sh の NX_LANE_EXCLUDED_TARGETS）"
   },
   {
     "project": "pecot-coordinator",
@@ -102,8 +96,8 @@
   },
   {
     "project": "pecot-coordinator",
-    "target": "test-cuj",
-    "excluded": "CUJ のテスト。モデルを呼ぶので CI のレーンにせず、手で起動する（.githooks/lib/nx-lanes.sh の NX_LANE_EXCLUDED_TARGETS）"
+    "target": "test-features-e2e",
+    "excluded": "シナリオ（.feature）のテスト。子のエージェントを呼ぶので CI のレーンにせず、手で起動する（.githooks/lib/nx-lanes.sh の NX_LANE_EXCLUDED_TARGETS）"
   },
   {
     "project": "ja-writing",
@@ -124,6 +118,11 @@
     "project": "scenario-runs",
     "target": "test-unit",
     "results": "libs/scenario-runs/test-results/test-unit/allure-results"
+  },
+  {
+    "project": "scenario-runs",
+    "target": "test-features",
+    "results": "libs/scenario-runs/test-results/test-features/allure-results"
   },
   {
     "project": "pecot-actions",

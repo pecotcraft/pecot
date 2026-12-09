@@ -10,12 +10,13 @@ import type { ProjectReference, ReadFilesInput } from '../../src/domain/read-fil
 import { explains } from '../_helpers/explains.js'
 import { givenStepSync, thenStepSync, whenStepSync } from '../_helpers/step.js'
 
-const FEATURE = 'plugins/pecot-workflow/cli/tests/cuj/w-help.feature'
-const STEPS = 'plugins/pecot-workflow/cli/tests/cuj/steps/w-help.ts'
+const FEATURES = 'plugins/pecot-workflow/cli/tests/features'
+const FEATURE = `${FEATURES}/w-help.feature`
+const STEPS = `${FEATURES}/steps/w-help.ts`
 const SHARED: readonly string[] = [
-  'libs/scenario-runs/src/cucumber/world.ts',
+  'libs/scenario-runs/src/cucumber/assert/world.ts',
+  'libs/scenario-runs/src/cucumber/eval/context.ts',
   'libs/scenario-runs/src/infra/copy-plugin.ts',
-  'libs/scenario-runs/src/infra/run-claude.ts',
 ]
 const ROOT = 'plugins/pecot-workflow'
 const STARTUP = [
@@ -61,7 +62,7 @@ function sorted(files: readonly string[]): string[] {
 }
 
 function base(overrides: Partial<ReadFilesInput>): ReadFilesInput {
-  return { kind: 'cuj', scenario: FEATURE, repoFiles: REPO_FILES, ...overrides }
+  return { kind: 'assert', feature: FEATURE, featuresDirectory: FEATURES, repoFiles: REPO_FILES, ...overrides }
 }
 
 function init(plugins: readonly unknown[]): unknown {
@@ -85,8 +86,8 @@ const PECOT_W = { name: 'pecot-w', path: COPY }
 
 describe('readFiles', () => {
   it('子を起動しないシナリオは、.feature とステップ定義だけを読み込まれたファイルにする', async () => {
-    await explains('読み込まれたファイルの求め方のテストです。依頼の文とコマンドのどちらも存在しない場合に、シナリオの `.feature`・共通のステップ定義と、それが呼ぶ子の起動と写しの処理・`cuj/steps/` の下だけを返すことを確認します。')
-    const input = givenStepSync('stream-json とコマンドの無い CUJ のテストがある', () => base({}))
+    await explains('読み込まれたファイルの求め方のテストです。依頼の文とコマンドのどちらも存在しない場合に、シナリオの `.feature`・共通のステップ定義と、写しの処理・`features/steps/` の下だけを返すことを確認します。')
+    const input = givenStepSync('stream-json とコマンドの無い assert の Scenario がある', () => base({}))
     const read = whenStepSync('読み込まれたファイルを求める', () => readFiles(input))
     thenStepSync('シナリオとステップ定義だけをパスの順に返す', () => {
       expect(read).toEqual({ known: true, files: sorted([...SHARED, STEPS, FEATURE]) })
@@ -276,35 +277,51 @@ describe('readFiles', () => {
   })
 })
 
-describe('readFiles（eval のケース）', () => {
-  const EVALS = `${ROOT}/cli/tests/evals`
-  const CASE = `${EVALS}/w-ready-plans`
-  const CASE_FILES = [`${CASE}/prompt.md`, `${CASE}/graders/gap.md`]
-  const EVAL_COMMON = [`${EVALS}/mocks/github/issue_read.md`, `${EVALS}/scaffold/common.sh`, `${EVALS}/thresholds.json`]
-  const RUNNER = ['libs/scenario-runs/bin/test-eval.mjs', 'libs/scenario-runs/src/test-eval.ts']
+describe('readFiles（@eval の Scenario）', () => {
+  const EVAL_FEATURE = `${FEATURES}/w-ready.feature`
+  const SUPPORT = [`${FEATURES}/support/mocks/github/issue_read.md`, `${FEATURES}/support/scaffold/common.sh`]
+  const EVAL_STEPS = `${FEATURES}/steps/eval/example-app.ts`
+  const CONFIG = `${FEATURES}/cucumber.mjs`
+  const RUNNER = [
+    'libs/scenario-runs/src/domain/eval-case.ts',
+    'libs/scenario-runs/src/domain/eval-output.ts',
+    'libs/scenario-runs/src/infra/plugin-eval.ts',
+  ]
   const EVAL_REPO_FILES = [
     ...REPO_FILES,
-    ...CASE_FILES,
-    ...EVAL_COMMON,
+    EVAL_FEATURE,
+    ...SUPPORT,
+    EVAL_STEPS,
+    CONFIG,
     ...RUNNER,
-    `${EVALS}/w-pr/prompt.md`,
-    `${EVALS}/runs/w-ready-plans.json`,
+    `${FEATURES}/w-pr.feature`,
+    `${FEATURES}/runs/w-ready.json`,
   ]
 
-  it('eval のケースは、ケース・evals の共通のファイル・実行の処理を返し、CUJ のステップ定義を返さない', async () => {
-    await explains('eval のケースの読み込まれたファイルの求め方のテストです。tool を呼ばない trace の場合に、ケースの下・`evals/` の共通のファイル・eval の実行の処理・起動のときのファイルを返すことを確認します。ほかのケース・`runs/`・CUJ のステップ定義は返しません。')
-    const input = givenStepSync('tool を呼ばずに答えた trace と、eval のケースのあるリポがある', (): ReadFilesInput => ({
+  it('@eval の Scenario は、.feature・step 定義・support・eval の実行の処理を返し、ほかの .feature と runs を返さない', async () => {
+    await explains('@eval の Scenario の読み込まれたファイルの求め方のテストです。tool を呼ばない trace の場合に、`.feature`・`features/` の step 定義と support と cucumber.mjs・共通の step 定義・eval の実行の処理・起動のときのファイルを返すことを確認します。ほかの `.feature` と `runs/` は返しません。')
+    const input = givenStepSync('tool を呼ばずに答えた trace と、@eval の Scenario のあるリポがある', (): ReadFilesInput => ({
       kind: 'eval',
-      scenario: CASE,
+      feature: EVAL_FEATURE,
+      featuresDirectory: FEATURES,
       repoFiles: EVAL_REPO_FILES,
       stream: fixture('no-skill'),
     }))
     const read = whenStepSync('読み込まれたファイルを求める', () => readFiles(input))
-    thenStepSync('ケースと evals の共通のファイルと起動のときのファイルを返す', () => {
+    thenStepSync('.feature と step 定義と support と eval の実行の処理と起動のときのファイルを返す', () => {
       expect(read).toEqual({
         known: true,
-        files: sorted([...CASE_FILES, ...EVAL_COMMON, ...RUNNER, 'libs/scenario-runs/src/infra/copy-plugin.ts', ...STARTUP]),
+        files: sorted([EVAL_FEATURE, ...SHARED, ...RUNNER, STEPS, EVAL_STEPS, ...SUPPORT, CONFIG, ...STARTUP]),
       })
+    })
+  })
+
+  it('assert の Scenario は、eval の実行の処理を返さない', async () => {
+    await explains('assert の Scenario の読み込まれたファイルの求め方のテストです。eval の実行の処理があるリポでも、assert の Scenario には返さないことを確認します。')
+    const input = givenStepSync('eval の実行の処理のあるリポの、子を起動しない assert の Scenario がある', () => base({ repoFiles: EVAL_REPO_FILES }))
+    const read = whenStepSync('読み込まれたファイルを求める', () => readFiles(input))
+    thenStepSync('eval の実行の処理を含めずに返す', () => {
+      expect(read).toEqual({ known: true, files: sorted([FEATURE, ...SHARED, STEPS, EVAL_STEPS, ...SUPPORT, CONFIG]) })
     })
   })
 })

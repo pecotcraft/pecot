@@ -53,10 +53,38 @@
       "executor": "nx:noop",
       "cache": false,
       "dependsOn": [
-        "test-unit"
+        "test-unit",
+        "test-features"
       ],
       "metadata": {
         "description": "CI と manual の stage の nx-affected-tests が起動するターゲット。レーン（test-*）を dependsOn で束ねる。"
+      }
+    },
+    "test-features": {
+      "executor": "nx:run-commands",
+      "inputs": [
+        "{projectRoot}/src/**/*",
+        "{projectRoot}/bin/**/*",
+        "{projectRoot}/tests/features/**/*",
+        "{projectRoot}/package.json",
+        "runtime",
+        "env",
+        {
+          "runtime": "git --version"
+        }
+      ],
+      "outputs": [
+        "{projectRoot}/test-results/test-features/allure-results"
+      ],
+      "dependsOn": [
+        "install"
+      ],
+      "metadata": {
+        "description": "tests/features/ の @unit・@integration の Scenario を Cucumber.js で実行する（@e2e は除く）。test-features.mjs の profile の選び方と、@eval の Scenario を claude plugin eval の代わりの偽のコマンドで判定する流れを確かめる。"
+      },
+      "options": {
+        "command": "rm -rf test-results/test-features/allure-results && pnpm exec cucumber-js --config tests/features/cucumber.mjs",
+        "cwd": "libs/scenario-runs"
       }
     },
     "test-unit": {
