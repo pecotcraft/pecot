@@ -89,7 +89,7 @@ it('バケット名に大文字があると、awscli を呼ばずに入力エラ
 テストの中で Allure の runtime（`setGlobalTestRuntime`）を差し替えるときは、`explains` を差し替えの前に呼びます。差し替えた後に呼ぶと、説明がレポートに届きません。
 
 ESLint の `RuleTester` のケースも、vitest のテストとしてレポートに載ります。
-`libs/interface-spec/src/vitest/rule-tester.ts` の `useExplainedRuleTester(RuleTester)` で登録します。slidev は `vitest.setup.ts` で登録しています。valid と invalid で決まった説明と、名前の付いた step が付きます。
+`libs/interface-spec/src/vitest/rule-tester.ts` の `useExplainedRuleTester(RuleTester)` で登録します。slidev は `vitest.setup.ts` で登録しています。valid と invalid で決まった説明と、Given・When・Then の step が付きます。
 
 ### pytest
 
@@ -391,7 +391,7 @@ passed のテストのうち、名前の付いた step を 1 つも持たない�
 - 落ちたテストと skip は見ない。最初の step の前で止まることがあり、欠けと見分けられないため
 - gate を置いたレーンは、次のとおり
   - githooks の 4 本（`run.sh`）
-  - `text-rules`・`ja-writing`・`workflow-core` の `test-unit`
+  - `text-rules`・`ja-writing`・`workflow-core`・`pecot-actions` の `test-unit`
   - `interface-spec:test-unit`・`test-site`
   - `pecot-workflow:test-cli`・`test-hooks`・`test-skills`
   - `pecot-visual:test-cli`・`test-slidev`
@@ -456,9 +456,12 @@ it('Ready の Issue が 2 件あると、番号の順に並べて返す', async 
 - 関数を同じファイルの中で読めないときは、その関数の名前を表示して止める
 - step gate は、passed のテストのいちばん外の step の名前を見る。落ちたテストと skip は見ない
 - 規則は、テストを書き直した project から有効にする。いま有効にしている project は次のとおり
-  - ESLint の規則: workflow-core・pecot-tools・pecot-coordinator（`scenarioStepsConfig` を読み込む eslint の設定）
+  - ESLint の規則（`scenarioStepsConfig` を読み込む eslint の設定）: text-rules・ja-writing・workflow-core・interface-spec
+    - pecot-actions・nx-release・pecot-tools・pecot-coordinator も同じ
+  - `check-pytest-scenarios`: interface-spec
   - `check-bats-scenarios`: pecot-tools・pecot-visual
-  - step gate: workflow-core・pecot-tools・pecot-coordinator。pecot-visual の bats のレーンは step gate を呼び出さない
+  - step gate: ESLint の規則と同じ 8 つの project
+  - pecot-visual の bats のレーンは step gate を呼び出さない
 - ほかの project は、テストを書き直した後に、eslint の設定と `SCENARIO_PROJECTS` に加える
 
 | 起きること | 出る文言 |

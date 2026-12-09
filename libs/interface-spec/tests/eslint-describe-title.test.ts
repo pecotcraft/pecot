@@ -6,7 +6,7 @@ import { parser } from 'typescript-eslint'
 import { describe, expect, it } from 'vitest'
 import { attachOutput } from '../src/vitest/attach.js'
 import { describeTitleConfig, describeTitleRule } from '../src/eslint/describe-title.js'
-import { stepSync } from '../src/vitest/step.js'
+import { givenStepSync, thenStepSync, whenStepSync } from '../src/vitest/step.js'
 import { useExplainedRuleTester } from '../src/vitest/rule-tester.js'
 import { explains } from '../src/vitest/explains.js'
 
@@ -147,11 +147,23 @@ typedTester.run('describe-title の typescript-eslint の parser', describeTitle
   ],
 })
 
+// When の step で呼び出し、投げられた例外を受け取って Then の step で確かめる。
+function thrownBy(body: () => unknown): unknown {
+  try {
+    body()
+  }
+  catch (error: unknown) {
+    return error
+  }
+  return undefined
+}
+
 describe('describeTitleConfig', () => {
   it('定義書のパスを rules の options に渡した flat config のブロックを返す', async () => {
     await explains('`describeTitleConfig` が返す flat config のブロックのテストです。定義書のパスを 1 つ渡した場合に、対象が `tests/interface/` の下に限られ、規則の options にパスが入ることを確認します。')
-    const block = stepSync('ブロックを作る', () => describeTitleConfig([GENERATED]))
-    stepSync('ブロックの内容を比べる', () => {
+    const definitions = givenStepSync('定義書のパスが 1 つある', () => [GENERATED])
+    const block = whenStepSync('パスを渡して、flat config のブロックを作成する', () => describeTitleConfig(definitions))
+    thenStepSync('対象を tests/interface/ の下に限り、規則の options にパスを持つブロックを返す', () => {
       expect(block.files).toEqual(['tests/interface/**/*.ts'])
       expect(block.rules).toEqual({ 'interface-spec/describe-title': ['error', { definitions: [GENERATED] }] })
       expect(block.plugins['interface-spec'].rules['describe-title']).toBe(describeTitleRule)
@@ -160,32 +172,43 @@ describe('describeTitleConfig', () => {
 
   it('定義書が無いパスを渡すと、パスを添えて throw する', async () => {
     await explains('存在しない定義書のパスを渡した場合に、ブロックを作成する時点で例外が発生し、例外のメッセージにパスが含まれることを確認します。')
-    const missing = path.join(FIXTURES, 'missing.json')
-    stepSync('throw を比べる', () => {
-      expect(() => describeTitleConfig([missing])).toThrow(missing)
+    const missing = givenStepSync('存在しない定義書のパスがある', () => path.join(FIXTURES, 'missing.json'))
+    const thrown = whenStepSync('パスを渡して、flat config のブロックを作成する', () => thrownBy(() => describeTitleConfig([missing])))
+    thenStepSync('パスを含むメッセージの例外が発生する', () => {
+      expect(() => {
+        throw thrown
+      }).toThrow(missing)
     })
   })
 
   it('定義書が JSON でないと、パスを添えて throw する', async () => {
     await explains('JSON として解析できない定義書を渡した場合に、例外が発生し、例外のメッセージにパスが含まれることを確認します。')
-    const file = path.join(FIXTURES, 'invalid.json')
-    stepSync('throw を比べる', () => {
-      expect(() => describeTitleConfig([file])).toThrow(file)
+    const file = givenStepSync('JSON でない定義書のパスがある', () => path.join(FIXTURES, 'invalid.json'))
+    const thrown = whenStepSync('パスを渡して、flat config のブロックを作成する', () => thrownBy(() => describeTitleConfig([file])))
+    thenStepSync('パスを含むメッセージの例外が発生する', () => {
+      expect(() => {
+        throw thrown
+      }).toThrow(file)
     })
   })
 
   it('entries の形が違う定義書を渡すと、パスを添えて throw する', async () => {
     await explains('`entries` の要素が文字列の `name` を持たない定義書を渡した場合に、例外が発生し、例外のメッセージにパスが含まれることを確認します。')
-    const file = path.join(FIXTURES, 'bad-entries.json')
-    stepSync('throw を比べる', () => {
-      expect(() => describeTitleConfig([file])).toThrow(file)
+    const file = givenStepSync('entries の形が違う定義書のパスがある', () => path.join(FIXTURES, 'bad-entries.json'))
+    const thrown = whenStepSync('パスを渡して、flat config のブロックを作成する', () => thrownBy(() => describeTitleConfig([file])))
+    thenStepSync('パスを含むメッセージの例外が発生する', () => {
+      expect(() => {
+        throw thrown
+      }).toThrow(file)
     })
   })
 
   it('定義書を渡さなくても throw しない', async () => {
     await explains('定義書を持たない project のように空の配列を渡した場合に、例外が発生せず、規則の options の `definitions` が空の配列になることを確認します。')
-    stepSync('定義書なしのブロックを比べる', () => {
-      expect(describeTitleConfig([]).rules['interface-spec/describe-title']).toEqual(['error', { definitions: [] }])
+    const definitions = givenStepSync('定義書のパスの空の配列がある', (): string[] => [])
+    const block = whenStepSync('空の配列を渡して、flat config のブロックを作成する', () => describeTitleConfig(definitions))
+    thenStepSync('規則の options の definitions が空の配列になる', () => {
+      expect(block.rules['interface-spec/describe-title']).toEqual(['error', { definitions: [] }])
     })
   })
 })
@@ -193,14 +216,17 @@ describe('describeTitleConfig', () => {
 describe('規則のファイル', () => {
   it('子プロセスの node が、型を除去して import できる', async () => {
     await explains('`eslint.config.js` と同じく、子プロセスの node で規則の `.ts` を直接 import するテストです。型の除去だけで読み込め、`describeTitleConfig` を関数として取得できることを確認します。')
-    const url = pathToFileURL(RULE_FILE).href
-    const output = stepSync('子プロセスで import する', () => execFileSync(
-      process.execPath,
-      ['--input-type=module', '--eval', `const m = await import(${JSON.stringify(url)}); console.log(typeof m.describeTitleConfig)`],
-      { encoding: 'utf8' },
-    ))
-    attachOutput(`node --eval import ${path.basename(RULE_FILE)}`, 0, output, '')
-    stepSync('結果を比べる', () => {
+    const url = givenStepSync('規則の .ts のファイルがある', () => pathToFileURL(RULE_FILE).href)
+    const output = whenStepSync('子プロセスの node で、規則のファイルを import する', () => {
+      const printed = execFileSync(
+        process.execPath,
+        ['--input-type=module', '--eval', `const m = await import(${JSON.stringify(url)}); console.log(typeof m.describeTitleConfig)`],
+        { encoding: 'utf8' },
+      )
+      attachOutput(`node --eval import ${path.basename(RULE_FILE)}`, 0, printed, '')
+      return printed
+    })
+    thenStepSync('設定を作る関数を取得できる', () => {
       expect(output.trim()).toBe('function')
     })
   })

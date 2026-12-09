@@ -3,7 +3,7 @@ import { readFile, rm } from 'node:fs/promises'
 import path from 'node:path'
 import { promisify } from 'node:util'
 import { afterEach, describe, expect, it } from 'vitest'
-import { step, stepSync } from '../../interface-spec/src/vitest/step.ts'
+import { givenStep, givenStepSync, thenStepSync, whenStep } from '../../interface-spec/src/vitest/step.ts'
 import { explains } from './helpers/explains.ts'
 import { temporaryDirectory } from './helpers/temporary.ts'
 
@@ -34,10 +34,11 @@ describe('wordnet-index.py', () => {
     const created = await temporaryDirectory()
     directory = created
     const output = path.join(created, 'verbs.json')
-    await step('XML を JSON に変換する', () => run('python3', ['-I', script, fixture, output]))
+    await givenStep('WN-LMF の XML がある', () => Promise.resolve(fixture))
+    await whenStep('XML を JSON に変換する', () => run('python3', ['-I', script, fixture, output]))
     // eslint-disable-next-line security/detect-non-literal-fs-filename -- テスト用に作った一時ディレクトリの中のパス
-    const text = await step('JSON を読む', () => readFile(output, 'utf8'))
-    stepSync('見出しと語義を比べる', () => {
+    const text = await whenStep('JSON を読む', () => readFile(output, 'utf8'))
+    thenStepSync('見出しと語義が期待どおりになる', () => {
       const index: unknown = JSON.parse(text)
       expect(index).toEqual({
         senses: {
@@ -57,8 +58,9 @@ describe('wordnet-index.py', () => {
 
   it('引数が 2 つでないと、使い方を標準エラーに出して終了コード 2 で終わる', async () => {
     await explains('`wordnet-index.py` の引数の確認のテストです。出力の JSON のパスを渡さない場合に、使い方を `error:` の行で標準エラーに出し、終了コード 2 で終わることを確認します。')
-    const result = await step('出力のパスを渡さずに動かす', () => exitOf(['-I', script, fixture]))
-    stepSync('終了コードと標準エラーを比べる', () => {
+    const commandArguments = givenStepSync('出力のパスを含まない引数がある', () => ['-I', script, fixture])
+    const result = await whenStep('出力のパスを渡さずに動かす', () => exitOf(commandArguments))
+    thenStepSync('終了コードと標準エラーが期待どおりになる', () => {
       expect(result.code).toBe(2)
       expect(result.stderr).toBe('error: usage: wordnet-index.py <WN-LMF XML> <output JSON>\n')
     })

@@ -7,7 +7,7 @@ import { parser } from 'typescript-eslint'
 import { describe, expect, it } from 'vitest'
 import { attachOutput } from '../src/vitest/attach.js'
 import { scenarioStepsConfig, scenarioStepsPlugin, scenarioStepsRule } from '../src/eslint/scenario-steps.js'
-import { stepSync } from '../src/vitest/step.js'
+import { givenStepSync, thenStepSync, whenStepSync } from '../src/vitest/step.js'
 import { useExplainedRuleTester } from '../src/vitest/rule-tester.js'
 import { explains } from '../src/vitest/explains.js'
 
@@ -153,8 +153,9 @@ typedTester.run('test-scenario/steps の typescript-eslint の parser', scenario
 describe('scenarioStepsConfig', () => {
   it('渡した files に、test-scenario/steps を当てるブロックを返す', async () => {
     await explains('`scenarioStepsConfig` の返す flat config のテストです。2 つの glob を `files` に同じ順で持ち、規則を error で有効にすることを確認します。')
-    const block = stepSync('ブロックを作る', () => scenarioStepsConfig(['src/**/tests/**/*.ts', '**/*.test.ts']))
-    stepSync('ブロックの内容を比べる', () => {
+    const files = givenStepSync('対象のファイルの glob が 2 つある', () => ['src/**/tests/**/*.ts', '**/*.test.ts'])
+    const block = whenStepSync('glob を渡して、flat config のブロックを作成する', () => scenarioStepsConfig(files))
+    thenStepSync('glob を同じ順に持ち、規則を error で有効にするブロックを返す', () => {
       expect(block.files).toEqual(['src/**/tests/**/*.ts', '**/*.test.ts'])
       expect(block.rules).toEqual({ 'test-scenario/steps': 'error' })
       expect(block.plugins['test-scenario'].rules.steps).toBe(scenarioStepsRule)
@@ -163,8 +164,9 @@ describe('scenarioStepsConfig', () => {
 
   it('plugin が、名前と package.json の版を meta に持つ', async () => {
     await explains('plugin の `meta` のテストです。名前と namespace が `test-scenario` で、版が `package.json` の version と一致することを確認します。')
-    const packageJson: unknown = stepSync<unknown>('package.json を読み込む', () => JSON.parse(readFileSync(PACKAGE_JSON, 'utf8')))
-    stepSync('plugin の meta を比べる', () => {
+    givenStepSync('interface-spec の package.json がある', () => PACKAGE_JSON)
+    const packageJson: unknown = whenStepSync<unknown>('package.json を読み込む', () => JSON.parse(readFileSync(PACKAGE_JSON, 'utf8')))
+    thenStepSync('plugin の meta が、名前と package.json の版を持つ', () => {
       expect(packageJson).toMatchObject({ version: scenarioStepsPlugin.meta.version })
       expect(scenarioStepsPlugin.meta).toMatchObject({ name: 'test-scenario', namespace: 'test-scenario' })
     })
@@ -174,14 +176,17 @@ describe('scenarioStepsConfig', () => {
 describe('規則のファイル', () => {
   it('子プロセスの node が、型を除去して import できる', async () => {
     await explains('子プロセスの node で規則の `.ts` を直接 import するテストです。型の除去だけで読み込め、`scenarioStepsConfig` を関数として取得できることを確認します。')
-    const url = pathToFileURL(RULE_FILE).href
-    const output = stepSync('子プロセスで import する', () => execFileSync(
-      process.execPath,
-      ['--input-type=module', '--eval', `const m = await import(${JSON.stringify(url)}); console.log(typeof m.scenarioStepsConfig)`],
-      { encoding: 'utf8' },
-    ))
-    attachOutput(`node --eval import ${path.basename(RULE_FILE)}`, 0, output, '')
-    stepSync('結果を比べる', () => {
+    const url = givenStepSync('規則の .ts のファイルがある', () => pathToFileURL(RULE_FILE).href)
+    const output = whenStepSync('子プロセスの node で、規則のファイルを import する', () => {
+      const printed = execFileSync(
+        process.execPath,
+        ['--input-type=module', '--eval', `const m = await import(${JSON.stringify(url)}); console.log(typeof m.scenarioStepsConfig)`],
+        { encoding: 'utf8' },
+      )
+      attachOutput(`node --eval import ${path.basename(RULE_FILE)}`, 0, printed, '')
+      return printed
+    })
+    thenStepSync('設定を作る関数を取得できる', () => {
       expect(output.trim()).toBe('function')
     })
   })

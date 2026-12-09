@@ -38,7 +38,7 @@ const namedStepsRule = {
 };
 
 // Given・When・Then の step を確かめる project。テストを書き直した project から足す（.claude/rules/test-conventions.md の「シナリオの書式」）。
-const SCENARIO_PROJECTS = new Set(["workflow-core", "pecot-tools", "pecot-coordinator"]);
+const SCENARIO_PROJECTS = new Set(["text-rules", "ja-writing", "workflow-core", "interface-spec", "pecot-actions", "nx-release", "pecot-tools", "pecot-coordinator"]);
 const SCENARIO_KINDS = ["Given", "When", "Then"];
 const SCENARIO_CONVENTION = '(see "シナリオの書式" in .claude/rules/test-conventions.md)';
 
