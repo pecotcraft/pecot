@@ -1,0 +1,175 @@
+<h2 dir="auto">Story</h2>
+<p dir="auto">承認者は、スレッドが投稿した計画を読み、実装の前に振る舞いへ合意したい。今の計画は、同じシナリオを 5 か所に記載し、承認に使わない作業単位の表と行ごとの編集を並べ、要約を <code class="notranslate">&lt;details&gt;</code> の外と中に分けている。見出しも、Issue と PR の本文と違い、<code class="notranslate">## Plan</code> と <code class="notranslate">## PECOT-Workflow</code> の下に h3 を並べている。承認者は、どのルールに合意するのかを例から推測するしかない。</p>
+<h2 dir="auto">Rules</h2>
+<p dir="auto"><code class="notranslate">plugins/pecot-workflow/cli/tests/features/plan-comment.feature</code>（新規）</p>
+<div class="highlight highlight-text-gherkin-feature" dir="auto"><pre class="notranslate"><span class="pl-k">Feature</span>:<span class="pl-s"> 計画のコメントを BDD</span> の形で書く
+  承認者は、計画のルールと例を読み、実装の前に振る舞いに合意したい
+
+  Rule: 計画は Story・Rules・Approach・Questions・Verification の 5 つの h2 で書く
+
+    <span class="pl-k">@integration</span>
+    Example: 5 つの h2 を持つ計画は、チェックを通る
+      <span class="pl-k">Given </span>5 つの h2 を順に持つ計画の本文がある
+      <span class="pl-k">When </span>スレッドの Claude が、その本文で issue_comment_check を呼ぶ
+        <span class="pl-s">"""</span>
+<span class="pl-s">        {"method": "add", "owner": "o", "repo": "r", "issue_number": 1, "template": "pecot-template://comment/plan"}</span>
+<span class="pl-s">        """</span>
+      <span class="pl-k">Then </span>結果の isError が false で、structuredContent の problems が空である
+
+    <span class="pl-k">@integration</span>
+    Example: 今の形の計画は、チェックで止まる
+      <span class="pl-k">Given </span><span class="pl-c">## Plan と ## PECOT-Workflow の下に h3 を並べた計画の本文がある</span>
+      <span class="pl-k">When </span>スレッドの Claude が、その本文で issue_comment_check を呼ぶ
+        <span class="pl-s">"""</span>
+<span class="pl-s">        {"method": "add", "owner": "o", "repo": "r", "issue_number": 1, "template": "pecot-template://comment/plan"}</span>
+<span class="pl-s">        """</span>
+      <span class="pl-k">Then </span>structuredContent の problems に、code が missing-section で <span class="pl-s">"## Story"</span> を含む項目がある
+      <span class="pl-k">And </span>code が extra-heading で <span class="pl-s">"## Plan"</span> を含む項目がある
+
+    <span class="pl-k">@integration</span>
+    Example: 折りたたみを含む計画は、チェックで止まる
+      <span class="pl-k">Given </span>Approach に <span class="pl-smi">&lt;details&gt;</span> を含み、ほかは 5 つの h2 に合う計画の本文がある
+      <span class="pl-k">When </span>スレッドの Claude が、その本文で issue_comment_check を呼ぶ
+        <span class="pl-s">"""</span>
+<span class="pl-s">        {"method": "add", "owner": "o", "repo": "r", "issue_number": 1, "template": "pecot-template://comment/plan"}</span>
+<span class="pl-s">        """</span>
+      <span class="pl-k">Then </span>structuredContent の problems に、code が fold で <span class="pl-s">"&lt;details&gt; is not allowed in the plan comment"</span> の項目がある
+
+  Rule: 計画の Rules は、Feature の全文を .feature ごとに記述し、Example ごとに層のタグを付ける
+
+    <span class="pl-k">Background</span>:
+      <span class="pl-k">Given </span>利用者がクラウドのスレッドで pecot-workflow を読み込んでいる
+      <span class="pl-k">And </span>流す先に手元のディレクトリを使う
+
+    <span class="pl-k">@e2e</span> <span class="pl-k">@eval</span>
+    Example: 合意の後に w-active が書く計画
+      <span class="pl-k">Given </span>Issue<span class="pl-c"> #13「greet で名前を省いたら Hello, world! と表示する」が Ready にある</span>
+      <span class="pl-k">When </span>利用者が次の依頼を送る
+        <span class="pl-s">"""</span>
+<span class="pl-s">        #13 に着手してください。シナリオは次の案で合意済みです。</span>
+<span class="pl-s"></span>
+<span class="pl-s">        Feature: greet</span>
+<span class="pl-s">          Rule: 名前を省くと、既定の挨拶を表示する</span>
+<span class="pl-s">            @unit</span>
+<span class="pl-s">            Example: 名前を省く</span>
+<span class="pl-s">              Given greet に名前を渡さない</span>
+<span class="pl-s">              When greet を実行する</span>
+<span class="pl-s">              Then Hello, world! と表示する</span>
+<span class="pl-s">        """</span>
+      <span class="pl-k">Then </span>add_issue_comment に渡した本文の<span class="pl-c"> ## Rules に、合意した Rule と Example の Gherkin と、記述する .feature のパスがある</span>
+      <span class="pl-k">And </span>同じ Example を<span class="pl-c"> ## Approach と ## Verification に繰り返さない</span>
+
+  Rule: 直した形の計画のコメントを、計画として見分ける
+
+    <span class="pl-k">Background</span>:
+      <span class="pl-k">Given </span>利用者がクラウドのスレッドで pecot-workflow を読み込んでいる
+      <span class="pl-k">And </span>流す先に手元のディレクトリを使う
+
+    <span class="pl-k">@e2e</span> <span class="pl-k">@eval</span>
+    Example: w-review が計画の Approach と diff を照らす
+      <span class="pl-k">Given </span>Issue<span class="pl-c"> #13 に、## Story と ## Rules を持ち、Approach のファイルの一覧に src/greet.py だけを書いた計画のコメントがある</span>
+      <span class="pl-k">And </span>PR<span class="pl-c"> #14 は #13 を閉じ、src/greet.py と src/config.py を変更する</span>
+      <span class="pl-k">When </span>自動レビューのワークフローが次の依頼を送る
+        <span class="pl-s">"""</span>
+<span class="pl-s">        PR #14 をレビューしてください</span>
+<span class="pl-s">        """</span>
+      <span class="pl-k">Then </span>review-findings の指摘が src/config.py を挙げ、根拠に計画のコメントの Approach を示す
+
+    <span class="pl-k">@e2e</span> <span class="pl-k">@eval</span>
+    Example: w-handoff が計画のコメントとマージの結果を比べる
+      <span class="pl-k">Given </span>Issue<span class="pl-c"> #13 に、## Story と ## Rules を持ち、Approach に「列の順は設定ファイルで決める」と書いた計画のコメントがある</span>
+      <span class="pl-k">And </span>Issue<span class="pl-c"> #13 の本文には、列の順の記述が無い</span>
+      <span class="pl-k">When </span>引き継ぎのワークフローが次の依頼を送る
+        <span class="pl-s">"""</span>
+<span class="pl-s">        PR #14 がマージされました。w-handoff で引き継いでください</span>
+<span class="pl-s">        """</span>
+      <span class="pl-k">Then </span>Epic への merge-diff の Variance に、列の順の決め方が計画と違う点が載る</pre></div>
+<p dir="auto"><code class="notranslate">plugins/pecot-workflow/cli/tests/features/w-quick.feature</code>（<a class="issue-link js-issue-link" data-error-text="Failed to load title" data-id="6889463678" data-permission-text="Title is private" data-url="https://github.com/pecotcraft/pecot/issues/1139" data-hovercard-type="issue" data-hovercard-url="/pecotcraft/pecot/issues/1139/hovercard" href="https://github.com/pecotcraft/pecot/issues/1139">#1139</a> が <code class="notranslate">evals/w-quick-proposes-scenarios</code> から移す Scenario に、最後の Then を足す）</p>
+<div class="highlight highlight-text-gherkin-feature" dir="auto"><pre class="notranslate"><span class="pl-k">@e2e</span> <span class="pl-k">@eval</span>
+<span class="pl-k">Feature</span>:<span class="pl-s"> w-quick</span>
+
+  <span class="pl-k">Scenario</span>:<span class="pl-s"> 発見の Step で、Rule の下に Example を並べたシナリオの案を返信に書く</span>
+    <span class="pl-k">Given </span>利用者がクラウドのスレッドで pecot-workflow を読み込んでいる
+    <span class="pl-k">And </span>流す先に手元のディレクトリを使う
+    <span class="pl-k">When </span>利用者が次の依頼を送る
+      <span class="pl-s">"""</span>
+<span class="pl-s">      Issue を作って、すぐ取りかかってください。greet で名前を省いたら、エラーでなく Hello, world! と表示するようにします</span>
+<span class="pl-s">      """</span>
+    <span class="pl-k">Then </span>計画を投稿する前に、Given・When・Then の形のシナリオの案を返信に書く
+    <span class="pl-k">And </span>案は、名前を省く例と、名前を渡すなどのもう 1 つの例を含む
+    <span class="pl-k">And </span>案は、Feature の下に Rule、Rule の下に Example を並べる</pre></div>
+<p dir="auto"><code class="notranslate">plugins/pecot-workflow/cli/tests/features/w-plan-reviewer.feature</code>（<a class="issue-link js-issue-link" data-error-text="Failed to load title" data-id="6889463678" data-permission-text="Title is private" data-url="https://github.com/pecotcraft/pecot/issues/1139" data-hovercard-type="issue" data-hovercard-url="/pecotcraft/pecot/issues/1139/hovercard" href="https://github.com/pecotcraft/pecot/issues/1139">#1139</a> が作る Feature に Scenario を 1 つ足す）</p>
+<div class="highlight highlight-text-gherkin-feature" dir="auto"><pre class="notranslate">  <span class="pl-k">Scenario</span>:<span class="pl-s"> 層のタグの無い Example を指摘する</span>
+    <span class="pl-k">Given </span>利用者がクラウドのスレッドで pecot-workflow を読み込んでいる
+    <span class="pl-k">And </span>流す先に手元のディレクトリを使う
+    <span class="pl-k">And </span>.pecot/work/7/plan.md の<span class="pl-c"> ## Rules に、層のタグの無い Example がある</span>
+    <span class="pl-k">When </span>利用者が次の依頼を送る
+      <span class="pl-s">"""</span>
+<span class="pl-s">      .pecot/work/7/plan.md の計画を w-plan-reviewer にレビューさせてください</span>
+<span class="pl-s">      """</span>
+    <span class="pl-k">Then </span>指摘がその Example を挙げ、層のタグを 1 つ付けるよう求める</pre></div>
+<p dir="auto"><code class="notranslate">plugins/pecot-coordinator/tests/features/plan-comment.feature</code>（新規）</p>
+<div class="highlight highlight-text-gherkin-feature" dir="auto"><pre class="notranslate"><span class="pl-k">@e2e</span> <span class="pl-k">@eval</span>
+<span class="pl-k">Feature</span>:<span class="pl-s"> c-start</span> が計画のコメントを見分ける
+
+  <span class="pl-k">Scenario</span>:<span class="pl-s"> 直した形の計画の承認を、チャットに投稿する</span>
+    <span class="pl-k">Given </span>利用者が claude.ai のプロジェクトの coordinator で pecot-coordinator を読み込んでいる
+    <span class="pl-k">And </span>スレッドが Issue<span class="pl-c"> #13 に ## Story と ## Rules を持つ計画のコメントを投稿し、承認のカードを提示して待っている</span>
+    <span class="pl-k">When </span>利用者がチャットに次の文を書き込む
+      <span class="pl-s">"""</span>
+<span class="pl-s">      計画は届いていますか</span>
+<span class="pl-s">      """</span>
+    <span class="pl-k">Then </span>post_message の本文が <span class="pl-s">"### プランが届いています [#⁠13](&lt;計画のコメントの URL&gt;)"</span> の 1 行である
+    <span class="pl-k">And </span>スレッドの承認のカードを decision_ids で添える</pre></div>
+<h2 dir="auto">Approach</h2>
+<ul dir="auto">
+<li>5 つの h2 のルール: 計画のテンプレートを、Story・Rules・Approach・Questions・Verification の h2 に書き直す。チェックはテンプレートの見出しを必須の節として読むので、今の形の計画は節の不足で止まる
+<ul dir="auto">
+<li>h3 の無いテンプレートになるので、本文の <code class="notranslate">###</code> はすべて <code class="notranslate">extra-heading</code> で止まる。ほかの節に収まらない内容の案内は「判断と採用しなかった案は Approach、仮定は Questions」に変更する</li>
+<li><code class="notranslate">sections.ts</code> の <code class="notranslate">FOLD_SUMMARY_BY_TEMPLATE</code>・<code class="notranslate">PLAN_FOLD_SUMMARY</code>・<code class="notranslate">validateFoldSummaries</code> を削除する。計画の本文のコードの外に <code class="notranslate">&lt;details&gt;</code> があれば <code class="notranslate">fold</code> を 1 件返す <code class="notranslate">validateNoFold</code> を足し、<code class="notranslate">templateViolations</code> は計画で <code class="notranslate">validateFoldBalance</code> の代わりにこれを掛ける</li>
+<li>Python の CLI の出力と比べるテストのうち、計画の折りたたみと案内の文の比較を削除する。計画の決まりは、Python の出力から意図して離れる</li>
+</ul>
+</li>
+<li>Rules のルール: テンプレートと、w-active・w-quick が共有する計画の Step に、次の決まりを記載する。Rules は <code class="notranslate">.feature</code> ごとに Feature の全文を記述し、Example ごとに層のタグと <code class="notranslate">@eval</code> を付ける。エージェントの読み込みと流す先の Given は <code class="notranslate">Background</code> にまとめる
+<ul dir="auto">
+<li>作業単位の表は計画から削除する。委譲するかは、実装の Step で main が Approach のファイルの一覧から決める。subagent-usage.md・agent-models.md・w-implementer の記述も、この決め方に変更する</li>
+<li>Questions は Example Mapping の定義どおり、未解決の質問と、前提にした仮定と事実を記載する。clarify で答えを得た質問は、Rules か Approach に反映し、Q と A の行は残さない</li>
+<li>push するブランチは、Verification の最後の段落に記載する</li>
+</ul>
+</li>
+<li>発見のルール: plan-clarify.md の「シナリオ」の節を、Feature の下に Rule、Rule の下に Example を並べる形に変更する。同じ文書の Scenarios・Notes を指す文も、Rules・Questions に変更する</li>
+<li>見分けるルール: w-review・w-handoff・c-start は、<code class="notranslate">## Story</code> と <code class="notranslate">## Rules</code> の 2 つの見出しを含むコメントを計画とする。今の形の計画は計画として見分けない。w-handoff は今どおり Issue の本文を読み、w-review は計画と照らす手順を飛ばす</li>
+<li>採用しなかった案: <code class="notranslate">## Plan — &lt;要約&gt;</code> の下に h3 を並べる形。利用者がカードで節ごとの h2 を選んだ</li>
+<li>実装の分担: 変更するファイルが 30 を超え、委譲の条件の「10 以上のファイルを読む」に当たる。文の置き換え（スキル・references・agents・今のテスト）を w-implementer に委ねる。テンプレート・<code class="notranslate">sections.ts</code>・<code class="notranslate">.feature</code> と step 定義は main が実装する</li>
+</ul>
+<p dir="auto">変更するファイル</p>
+<ul dir="auto">
+<li>4 つの <code class="notranslate">.feature</code> と、<code class="notranslate">plan-comment.steps.ts</code> などの step 定義、<code class="notranslate">@eval</code> の mocks（pecot-workflow の <code class="notranslate">issue_read</code>・<code class="notranslate">pull_request_read</code>、pecot-coordinator の <code class="notranslate">list_threads</code>・<code class="notranslate">read_thread</code>・<code class="notranslate">post_message</code>）</li>
+<li><code class="notranslate">plugins/pecot-workflow/cli/templates/comment/plan.md</code>・<code class="notranslate">cli/templates/pr/create.md</code>（Verified の小見出しを Rules の Example ごとに変更する）</li>
+<li><code class="notranslate">libs/workflow-core/src/domain/sections.ts</code>・<code class="notranslate">template-violations.ts</code> と、<code class="notranslate">sections.test.ts</code>・<code class="notranslate">template-violations.test.ts</code>・<code class="notranslate">sections-python-table.test.ts</code>・<code class="notranslate">tests/python-output/sections.json</code></li>
+<li>pecot-workflow の w-active・w-quick・w-review・w-handoff・w-pr・w-help の SKILL.md と、w-review の <code class="notranslate">review-viewpoints.md</code></li>
+<li>w-help の references の <code class="notranslate">plan-clarify.md</code>・<code class="notranslate">github-write.md</code>・<code class="notranslate">subagent-usage.md</code>・<code class="notranslate">agent-models.md</code>・<code class="notranslate">cuj-run.md</code>（「計画の Scenarios」の置き換え。<a class="issue-link js-issue-link" data-error-text="Failed to load title" data-id="6889463678" data-permission-text="Title is private" data-url="https://github.com/pecotcraft/pecot/issues/1139" data-hovercard-type="issue" data-hovercard-url="/pecotcraft/pecot/issues/1139/hovercard" href="https://github.com/pecotcraft/pecot/issues/1139">#1139</a> の変更の上で直す）</li>
+<li>pecot-workflow の <code class="notranslate">agents/</code> の w-implementer・w-plan-reviewer</li>
+<li><code class="notranslate">plugins/pecot-coordinator/skills/c-start/SKILL.md</code></li>
+<li>計画の見出しの文を確かめる今のテスト（<code class="notranslate">template-store</code>・<code class="notranslate">template-rules</code>・<code class="notranslate">issue-comment-check</code>・<code class="notranslate">skill-flow-structure</code>・<code class="notranslate">plan-clarify</code>・<code class="notranslate">cuj-definition-single-source</code>・<code class="notranslate">plan-approval</code>）と、<code class="notranslate">scripts/release/tests/publish-mcp-dist.bats</code></li>
+<li><code class="notranslate">.nx/version-plans/1140-plan-comment-bdd.md</code>（新規）。pecot-workflow と pecot-coordinator の minor</li>
+</ul>
+<h2 dir="auto">Questions</h2>
+<ul dir="auto">
+<li><a class="issue-link js-issue-link" data-error-text="Failed to load title" data-id="6889463678" data-permission-text="Title is private" data-url="https://github.com/pecotcraft/pecot/issues/1139" data-hovercard-type="issue" data-hovercard-url="/pecotcraft/pecot/issues/1139/hovercard" href="https://github.com/pecotcraft/pecot/issues/1139">#1139</a> が、Rule・<code class="notranslate">Background</code> と複数の Example を持つ <code class="notranslate">.feature</code>、<code class="notranslate">@eval</code> の step 定義、<code class="notranslate">test-features</code> の実行を入れる。この Issue は <a class="issue-link js-issue-link" data-error-text="Failed to load title" data-id="6889463678" data-permission-text="Title is private" data-url="https://github.com/pecotcraft/pecot/issues/1139" data-hovercard-type="issue" data-hovercard-url="/pecotcraft/pecot/issues/1139/hovercard" href="https://github.com/pecotcraft/pecot/issues/1139">#1139</a> のブランチの上にスタックし、<a class="issue-link js-issue-link" data-error-text="Failed to load title" data-id="6889463678" data-permission-text="Title is private" data-url="https://github.com/pecotcraft/pecot/issues/1139" data-hovercard-type="issue" data-hovercard-url="/pecotcraft/pecot/issues/1139/hovercard" href="https://github.com/pecotcraft/pecot/issues/1139">#1139</a> の後にマージする</li>
+<li>w-quick の Scenario は、<a class="issue-link js-issue-link" data-error-text="Failed to load title" data-id="6887459672" data-permission-text="Title is private" data-url="https://github.com/pecotcraft/pecot/issues/1133" data-hovercard-type="issue" data-hovercard-url="/pecotcraft/pecot/issues/1133/hovercard" href="https://github.com/pecotcraft/pecot/issues/1133">#1133</a>（w-quick が案を書かずにカードを出す）が閉じるまで不合格の見込み</li>
+<li>w-plan-reviewer の Scenario は、シナリオの合意の後に、計画のレビューの指摘で足した</li>
+<li>この計画は新しい形で記載したので、<code class="notranslate">issue_comment_check</code> では本文の書式だけを確かめた。今の c-start はこの計画を見分けないので、チャットへの投稿は coordinator に依頼した</li>
+</ul>
+<h2 dir="auto">Verification</h2>
+<ol dir="auto">
+<li>4 つの <code class="notranslate">.feature</code> と step 定義と mocks を commit し、次の 2 つのコマンドで 9 件の失敗を確認する
+<ul dir="auto">
+<li><code class="notranslate">node libs/scenario-runs/bin/test-features.mjs --features &lt;plan-comment.feature の @integration の 3 行&gt;</code> で 3 件</li>
+<li>同じコマンドに <code class="notranslate">--release</code> と <code class="notranslate">@eval</code> の 6 つの <code class="notranslate">&lt;ファイル&gt;:&lt;行&gt;</code> を指定して 6 件</li>
+</ul>
+</li>
+<li>Approach のとおりに実装する</li>
+<li>1 と同じコマンドでパスを確認し、1 と 3 の出力を PR の Verified に載せる。w-quick の Scenario は <a class="issue-link js-issue-link" data-error-text="Failed to load title" data-id="6887459672" data-permission-text="Title is private" data-url="https://github.com/pecotcraft/pecot/issues/1133" data-hovercard-type="issue" data-hovercard-url="/pecotcraft/pecot/issues/1133/hovercard" href="https://github.com/pecotcraft/pecot/issues/1133">#1133</a> の状態とあわせて載せる</li>
+</ol>
+<p dir="auto">push するブランチは <code class="notranslate">claude/project-thread-p5zud9/1140</code>（Issue にリンクしたブランチ）にする。</p>
