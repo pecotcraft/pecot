@@ -182,9 +182,7 @@ def test_passes_a_feature_in_format(tmp_path: Path, lines: tuple[str, ...]) -> N
         assert (result.returncode, result.stderr) == (0, "")
 
 
-_ONE_LEVEL = (
-    "scenario needs exactly 1 test level tag of @component, @component-integration, @system"
-)
+_ONE_LEVEL = "scenario needs exactly 1 test level tag of @component, @component-integration, @system-integration, @system"
 _TWO_SCENARIOS = (*_COMPLETE, "", *_scenario("2 つ目", "  @system"))
 
 

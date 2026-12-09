@@ -80,7 +80,7 @@
         "install"
       ],
       "metadata": {
-        "description": "tests/features/ の @component・@component-integration の Scenario を Cucumber.js で実行する（@system は除く）。test-features.mjs の profile の選び方と、@eval の Scenario を claude plugin eval の代わりの偽のコマンドで判定する流れを確かめる。"
+        "description": "tests/features/ の Scenario のうち、@system の無いものを Cucumber.js で実行する。test-features.mjs の profile の選び方と、@eval の Scenario を claude plugin eval の代わりの偽のコマンドで判定する流れを確かめる。"
       },
       "options": {
         "command": "rm -rf test-results/test-features/allure-results && pnpm exec cucumber-js --config tests/features/cucumber.mjs --tags 'not @system'",

@@ -48,7 +48,7 @@ const charts = [
   { type: "durationDynamics", title: "Durations dynamics" },
   { type: "statusAgePyramid", title: "Status age pyramid" },
   // ISTQB のテストレベル。先頭が下の段になる
-  { type: "testingPyramid", title: "Testing pyramid", layers: ["component", "component-integration", "system"] },
+  { type: "testingPyramid", title: "Testing pyramid", layers: ["component", "component-integration", "system-integration", "system"] },
 ];
 
 export default defineConfig({

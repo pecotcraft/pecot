@@ -81,7 +81,7 @@ def test_passes_when_every_test_file_has_a_level(tmp_path: Path) -> None:
         (
             "テストレベルの名前が誤っている",
             {**_TABLES, ".githooks/test-levels.txt": "Component-integration tests/\n"},
-            "error: .githooks/test-levels.txt:1: test level 'Component-integration' is not one of component, component-integration, system",
+            "error: .githooks/test-levels.txt:1: test level 'Component-integration' is not one of component, component-integration, system-integration, system",
         ),
         (
             "2 つに分かれない行がある",

@@ -1,7 +1,7 @@
 import { Before } from '@cucumber/cucumber'
 import { AllureCucumberTestRuntime } from 'allure-cucumberjs'
 
-const TEST_LEVEL_TAG = /^@(?:component|component-integration|system)$/
+const TEST_LEVEL_TAG = /^@(?:component|component-integration|system-integration|system)$/
 const runtime = new AllureCucumberTestRuntime()
 
 // allure-cucumberjs の formatOptions.labels はタグの名前（@ 付き）を値にするので、vitest・bats と同じ値（component など）を付ける

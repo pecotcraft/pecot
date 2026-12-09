@@ -8,7 +8,7 @@ import { Given, Then, When } from '@cucumber/cucumber'
 import { REPO_ROOT, runCommand, writeFixture } from './world.js'
 import type { FeatureRunWorld } from './world.js'
 
-const LEVELS: readonly string[] = ['component', 'component-integration', 'system']
+const LEVELS: readonly string[] = ['component', 'component-integration', 'system-integration', 'system']
 
 // check-features にだけ渡す Scenario。実行しないので、Given と Then の文に step 定義は要らない
 function checkedScenario(tags: string): string {
@@ -93,7 +93,7 @@ Given('project の test-levels.txt に、テストレベルが e2e の行があ�
   git(this, 'add', '.')
 })
 
-Given('3 つのテストレベルのテストの結果がある', function (this: FeatureRunWorld) {
+Given('4 つのテストレベルのテストの結果がある', function (this: FeatureRunWorld) {
   mkdirSync(this.results, { recursive: true })
   for (const [index, level] of LEVELS.entries()) {
     const uuid = `level-${String(index)}`
@@ -202,7 +202,7 @@ function charts(report: string): readonly Chart[] {
   return Object.values(widget.general)
 }
 
-Then('テストピラミッドのグラフのデータが、下から component・component-integration・system の 3 段になる', function (this: FeatureRunWorld) {
+Then('テストピラミッドのグラフのデータが、下から component・component-integration・system-integration・system の 4 段になる', function (this: FeatureRunWorld) {
   if (this.exitCode !== 0) throw new Error(`allure generate が失敗しました。出力:\n${this.output}`)
   const pyramids = charts(this.report).filter(chart => chart.type === 'testingPyramid')
   if (pyramids.length !== 1 || pyramids[0] === undefined) throw new Error(`テストピラミッドのグラフが 1 つではありません: ${String(pyramids.length)}`)

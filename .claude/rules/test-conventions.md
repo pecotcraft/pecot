@@ -232,10 +232,10 @@ ID を 2 つ以上持つテストは、feature・story を 1 組だけ持ちま�
 | 分け方 | 区分 | 出典 |
 |---|---|---|
 | 合否を決めるもの | 自動テスト（テストのコードの assert）・eval（`graders/` の言葉の基準による採点） | 自動テストは ISTQB の用語集。eval は Claude Code の `claude plugin eval` |
-| テストレベル | コンポーネントテスト・コンポーネント統合テスト・システムテスト | ISTQB（JSTQB）の Foundation Level シラバス v4.0。「テストレベル」の節 |
+| テストレベル | コンポーネントテスト・コンポーネント統合テスト・システム統合テスト・システムテスト | ISTQB（JSTQB）の Foundation Level シラバス v4.0。「テストレベル」の節 |
 
 利用者と合意したシナリオは、すべて Gherkin の `.feature` に Scenario として記述し、Cucumber.js で実行します。
-判定の手段（1 回の assert か、eval か）は、step 定義が決めます。テストレベルは、テストレベルのタグ（`@component`・`@component-integration`・`@system`）で区別します。
+判定の手段（1 回の assert か、eval か）は、step 定義が決めます。テストレベルは、テストレベルのタグ（`@component`・`@component-integration`・`@system-integration`・`@system`）で区別します。
 CUJ は、利用者（人かエージェント）が製品の起点から始め、利用者が観測する結果で終わる操作フローです。定義は `plugins/pecot-workflow/skills/w-help/references/cuj-run.md` にあります。
 Gherkin の書式は「シナリオの書式（Gherkin）」の節にあります。シナリオを記述しないテストは、題と「シナリオの書式」の step で記述します。
 
@@ -251,20 +251,23 @@ Gherkin の書式は「シナリオの書式（Gherkin）」の節にありま�
 
 ## テストレベル
 
-テストレベルは、ISTQB（JSTQB）の Foundation Level シラバス v4.0 の「2.2.1 テストレベル」の区分を使います。このリポは、そのうちの次の 3 つを使います。
+テストレベルは、ISTQB（JSTQB）の Foundation Level シラバス v4.0 の「2.2.1 テストレベル」の区分を使います。このリポは、そのうちの次の 4 つを使います。
 
 | テストレベル | 値 | シラバスの定義 | このリポで当てるテスト | 例 |
 |---|---|---|---|---|
 | コンポーネントテスト | `component` | コンポーネントを単独でテストする | 対象の関数・モジュールを、同じプロセスの中で呼ぶ。相手は偽物か、決まった入力にする。リポの文書や設定の形を読む静的な確認も含む | ドメインの関数、SKILL.md の参照の確認、ESLint の `RuleTester` |
-| コンポーネント統合テスト | `component-integration` | コンポーネント間のインタフェースと相互作用をテストする | 対象を、git のリポ・一時のファイルの木・偽の GitHub のサーバ・スクリプトや hook の子プロセスとつないで動かす | MCP ツールを偽の GitHub と一時の git で呼ぶ、hook の `*.bats`、偽の `gh` で動かすリリースのスクリプト |
+| コンポーネント統合テスト | `component-integration` | コンポーネント間のインタフェースと相互作用をテストする | 対象の中の 2 つ以上のコンポーネント（モジュール・層・スクリプトと、そのスクリプトが呼ぶリポのスクリプト）をつないで動かす。外部のシステムにはつながず、一時のファイルの木を入力の置き場に使う | hook のスクリプトを一時のファイルの木で動かす、MCP サーバの層とツールの層をつなぐ |
+| システム統合テスト | `system-integration` | テスト対象のシステムと、ほかのシステム・外部のサービスとのインタフェースをテストする | 対象を、外部のシステム（git・GitHub・`gh`・awscli・npm・Chromium など）か、その代わりに別のプロセスで動く偽物とつないで動かす | MCP ツールを偽の GitHub のサーバと一時の git のリポで呼ぶ、偽の `gh` で動かすリリースのスクリプト、偽の awscli で動かす MCP ツール |
 | システムテスト | `system` | システム全体の振る舞いと能力をテストする | build した配布物（CLI・MCP サーバ・pack したパッケージ）を、利用者が使う起点から動かす | build した CLI を子プロセスで動かす、`vitest.e2e.config.ts` のテスト |
 
 - 1 つのファイルの中にテストレベルの違うケースがあるときは、いちばん広いもののテストレベルにする
 - ディレクトリの名前（`tests/e2e` など）は、テストレベルの根拠にしない
-- シラバスのシステム統合テストと受け入れテストは使わない
+- 外部のシステムを、同じプロセスの中の偽物に替えたテストは、外部とつながないので、コンポーネントテストかコンポーネント統合テストにする
+- 広さの順は、`component`・`component-integration`・`system-integration`・`system` とする。システム統合テストは対象の一部を外部とつなぎ、システムテストは配布物の全体を動かす
+- シラバスの受け入れテストは使わない
 
 テストの結果は、Allure の `layer` のラベルに、テストレベルの値を持ちます。テストレポートの「テストのピラミッド」と、`layer` でまとめる時間のグラフが、このラベルで集まります。
-ピラミッドの段は、`allurerc.mjs` の `charts` の `layers` で、下から `component`・`component-integration`・`system` の順に並べます。
+ピラミッドの段は、`allurerc.mjs` の `charts` の `layers` で並べます。順は、上の「広さの順」と同じく下から並べます。
 テストレベルは、テストのファイルごとに、各 project の root の `test-levels.txt` で決めます。テストに `layer()` を書きません。
 
 ### 表の書き方
@@ -281,7 +284,7 @@ component cli/src/infra/tests/gitignore-spec.test.ts
 | 1 行 | `<テストレベル> <project の root からのパス>`。`#` で始まる行と空行は読まない |
 | パス | `/` で終わるとディレクトリで、その下のファイルすべてに当たる。`/` で終わらないと、そのファイルだけに当たる |
 | 当たる規則が複数 | パスの長い規則を採る。ディレクトリの既定を書き、違うファイルだけを足す |
-| テストレベルの綴り | 小文字の `component`・`component-integration`・`system`。グラフは値をそのまま集めるので、`Component` は別のテストレベルになる |
+| テストレベルの綴り | 小文字の `component`・`component-integration`・`system-integration`・`system`。グラフは値をそのまま集めるので、`Component` は別のテストレベルになる |
 
 テストのファイルを足すときは、当たる規則があるかを見ます。無ければ、表に行を足します。
 表は nx の `production` と version plan の確かめから外しています。直しても、ほかの project のキャッシュは外れず、version plan も要りません。
@@ -303,7 +306,7 @@ pre-commit の hook `check-test-levels`（`.githooks/pre-commit/check-test-level
 | 起きること | 出る文言 |
 |---|---|
 | テストレベルの決まらないテストのファイルがある | `<ファイル>: test level is not decided` |
-| テストレベルの綴りが違う | `<表>:<行>: test level '…' is not one of component, component-integration, system` |
+| テストレベルの綴りが違う | `<表>:<行>: test level '…' is not one of component, component-integration, system-integration, system` |
 | 1 行が 2 つの欄に分かれない | `<表>:<行>: line is not '<test level> <path>'` |
 | どのテストのファイルにも採られない規則がある | `<表>:<行>: no test file matches '…'` |
 
@@ -486,7 +489,7 @@ Feature: w-quick
 ```
 
 - 1 つのファイルに複数の Scenario を記述できる。Scenario の名前は、1 つのファイルの中で重ねない
-- テストレベルのタグ（`@component`・`@component-integration`・`@system`）を、Scenario か Feature に 1 つ付与する。`@eval` は、`@system` と一緒にだけ付与する
+- テストレベルのタグを、Scenario か Feature に 1 つ付与する。タグは `@component`・`@component-integration`・`@system-integration`・`@system` のどれかにする。`@eval` は、`@system` と一緒にだけ付与する
 - When の step の doc string が、起点への入力になる。起点がスキルなら子のセッションに入力する依頼の文、利用者が打つコマンドならその行を記述する。ほかの step の文は起点に入力しない
 - 判定の手段は step 定義が決める。`@eval` の無い Scenario の step 定義は、Then を観測できるいちばん低いテストレベルを実行し、1 回の assert で判定する
 - `@eval` の Scenario の step 定義は、`claude plugin eval` を 3 回実行する。When の doc string が依頼、Then が採点の基準になる。grader はすべて `arm: both` にする

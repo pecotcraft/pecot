@@ -5,6 +5,7 @@ component-integration cli/src/domain/slidev-project/tests/generated-files.test.t
 component-integration cli/src/domain/slidev-theme/tests/references.test.ts
 component-integration cli/src/domain/slidev-theme/tests/talk-theme.test.ts
 component-integration cli/src/infra/
+system-integration cli/src/infra/slidev-theme/tests/store.test.ts
 component cli/src/infra/_shared/tests/plugin-root.test.ts
 component cli/src/infra/playwright/tests/launch.test.ts
 component cli/src/infra/slidev-to-pptx/tests/concurrency.test.ts
@@ -23,11 +24,13 @@ component cli/src/mcp/tools/tests/runtime-guard.test.ts
 component cli/src/mcp/tools/tests/setup.test.ts
 component-integration cli/tests/interface-export.test.ts
 system cli/tests/e2e/
-component-integration cli/tests/e2e/theme-versions-side-by-side.test.ts
+system-integration cli/tests/e2e/theme-versions-side-by-side.test.ts
 component-integration cli/tests/integration/
+system-integration cli/tests/integration/commands/drawio-url.test.ts
+system-integration cli/tests/integration/commands/slide-sync.test.ts
 system cli/tests/integration/no-python-runtime.test.ts
 component cli/tests/integration/infra/xml-engine.test.ts
-component-integration cli/tests/interface/
+system-integration cli/tests/interface/
 component-integration cli/tests/unit/commands/slide-create-catalog.test.ts
 component-integration cli/tests/unit/commands/slide-create.test.ts
 component-integration cli/tests/unit/commands/slide-sync.test.ts
@@ -54,6 +57,10 @@ component-integration hooks/
 component hooks/tests/english-only.bats
 component hooks/tests/hooks-json.bats
 component-integration scripts/
+system-integration scripts/ci/tests/dev-install-lib.bats
+system-integration scripts/release/tests/audit-mcp-dist.bats
+system-integration scripts/release/tests/npm-cache-opt-in.bats
+system-integration scripts/release/tests/publish-mcp-dist.bats
 component scripts/ci/tests/ask-with-decision-card.bats
 component scripts/ci/tests/slide-pages-by-main.bats
 component scripts/ci/tests/text-violation-guidance.bats

@@ -28,7 +28,7 @@ function scenarioAt(argument: string, cwd: string, repositoryRoot: string, proje
   const line = Number(match[2])
   const found = featureScenarios(absolute, feature).find(entry => entry.line === line)
   if (found === undefined) throw new Error(`その行に Scenario がありません: ${argument}`)
-  if (!found.tags.has(SYSTEM)) throw new Error(`@system の Scenario ではありません。@component・@component-integration は ${project.project}:test-features で実行します: ${argument}`)
+  if (!found.tags.has(SYSTEM)) throw new Error(`@system の Scenario ではありません。@system の無い Scenario は ${project.project}:test-features で実行します: ${argument}`)
   return { feature: found.feature, name: found.name, line: found.line, kind: found.kind }
 }
 

@@ -13,7 +13,7 @@ from pathlib import Path, PurePosixPath
 
 CONVENTION = ".claude/rules/test-conventions.md"
 TABLE = "test-levels.txt"
-TEST_LEVELS = ("component", "component-integration", "system")
+TEST_LEVELS = ("component", "component-integration", "system-integration", "system")
 
 
 @dataclass(frozen=True)

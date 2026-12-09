@@ -1,4 +1,4 @@
-@component-integration
+@system-integration
 Feature: シナリオの実行
 
   Scenario: @eval の Scenario は、claude plugin eval を 3 回実行し、閾値で合否を決める

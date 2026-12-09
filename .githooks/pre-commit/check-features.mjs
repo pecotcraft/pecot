@@ -13,7 +13,7 @@ const KIND = {
   [PickleStepType.OUTCOME]: "Then",
 };
 const ORDER = ["Given", "When", "Then"];
-const TEST_LEVELS = ["@component", "@component-integration", "@system"];
+const TEST_LEVELS = ["@component", "@component-integration", "@system-integration", "@system"];
 // 子のエージェントの判断で決まる結果を 1 回の assert で判定させないため、@eval の無い Scenario では使わせない。
 // Then がすべて起動の時点で決まる観測（system/init・SessionStart のフック）なら、エージェントの判断に依らないので止めない
 const CLOUD_GIVEN = /^利用者がクラウドのスレッドで .+ を読み込んでいる$/;

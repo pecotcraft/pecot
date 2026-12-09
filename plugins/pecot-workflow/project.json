@@ -73,7 +73,7 @@
       "outputs": ["{projectRoot}/test-results/test-features/allure-results"],
       "dependsOn": ["install", { "projects": ["workflow-core"], "target": "build" }],
       "metadata": {
-        "description": "cli/tests/features/ の @component・@component-integration の Scenario を Cucumber.js で実行する（@system は除く）。step 定義は cli/src を直に読み、cli/src が読む dist は workflow-core:build が作る。"
+        "description": "cli/tests/features/ の Scenario のうち、@system の無いものを Cucumber.js で実行する。step 定義は cli/src を直に読み、cli/src が読む dist は workflow-core:build が作る。"
       },
       "options": {
         "command": "rm -rf test-results/test-features/allure-results && pnpm exec cucumber-js --config cli/tests/features/cucumber.mjs --tags 'not @system' --format-options '{\"resultsDir\":\"test-results/test-features/allure-results\"}'",
