@@ -1,5 +1,5 @@
 /* eslint-disable security/detect-non-literal-fs-filename -- 触るのはケースの一時ディレクトリ配下のみ */
-// Copilot CLI の Skill 入力（名前空間なしのスキル名）のテスト。
+// 名前空間なしのスキル名が届く Skill 入力のテスト。
 // 名前空間なしの名前は、自プラグインの skills/<名前>/SKILL.md が実在するときだけ自プラグインのスキルとして扱う。
 // 接頭辞だけで判定すると、他のプラグインの同名スキルを取り違えるため。
 import { existsSync, statSync } from 'node:fs'
@@ -28,10 +28,10 @@ function setUpProject(hookCase: HookCase): string {
 function runEntry(hookCase: HookCase, skill: string, cwd: string): RunResult {
   return runHookEntry(hookCase, 'pre-tool-use-skill.sh', {
     hook_event_name: 'PreToolUse',
-    tool_name: 'skill',
+    tool_name: 'Skill',
     tool_input: { skill },
     cwd,
-    session_id: 'copilot-session',
+    session_id: 'skill-session',
   })
 }
 
@@ -45,7 +45,7 @@ describe('pre-tool-use-skill.sh', () => {
     { label: '名前空間なし', skill: 'w-help' },
     { label: '名前空間付き', skill: 'pecot-w:w-help' },
   ])('自プラグインのスキル（$label）のとき、何も出力せず、.pecot を初期化する', async (row) => {
-    await explains(`Copilot CLI の Skill 入力に対する、\`pre-tool-use-skill.sh\` のテストです。自プラグインのスキル（${row.label}）の場合に、標準出力に何も出力せず、\`.pecot\` ディレクトリを初期化することを確認します。`)
+    await explains(`名前空間なしのスキル名も届く Skill 入力に対する、\`pre-tool-use-skill.sh\` のテストです。自プラグインのスキル（${row.label}）の場合に、標準出力に何も出力せず、\`.pecot\` ディレクトリを初期化することを確認します。`)
     const hookCase = givenStepSync('フックの試験環境がある', () => createHookCase())
     const project = givenStepSync('スキルのプロジェクトがある', () => setUpProject(hookCase))
     givenStepSync('.pecot がまだ無い', () => {
@@ -70,7 +70,7 @@ describe('pre-tool-use-skill.sh', () => {
     { label: '他の名前空間', skill: 'pecot-v:v-slidev' },
     { label: '空文字', skill: '' },
   ])('このプラグインのものでないスキル（$label）のとき、何も出力せず、.pecot も作らない', async (row) => {
-    await explains(`Copilot CLI の Skill 入力に対する、\`pre-tool-use-skill.sh\` のテストです。このプラグインのものでないスキル（${row.label}）の場合に、標準出力に何も出力せず、\`.pecot\` ディレクトリを作成しないことを確認します。`)
+    await explains(`名前空間なしのスキル名も届く Skill 入力に対する、\`pre-tool-use-skill.sh\` のテストです。このプラグインのものでないスキル（${row.label}）の場合に、標準出力に何も出力せず、\`.pecot\` ディレクトリを作成しないことを確認します。`)
     const hookCase = givenStepSync('フックの試験環境がある', () => createHookCase())
     const project = givenStepSync('スキルのプロジェクトがある', () => setUpProject(hookCase))
     const result = whenStepSync('Skill 入力を PreToolUse フックへ渡す', () => runEntry(hookCase, row.skill, project))

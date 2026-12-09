@@ -100,7 +100,7 @@ section_of() {
 }
 
 @test "v-diagram-creator は、利用者に聞かず問いを main に返す" {
-    explains "agents の v-diagram-creator.md の目印を探すテストです。利用者に聞かず、問いを main に返すと書かれていることを確認します。Copilot 向けの同名の文書は、本文が同じことを plugin-manifests.test.ts が確かめます。"
+    explains "agents の v-diagram-creator.md の目印を探すテストです。利用者に聞かず、問いを main に返すと書かれていることを確認します。"
     given_step "agents の v-diagram-creator.md がある"
     when_step "文書の中で「問いを main に返す」を探す"
     then_step "その目印が文書にある"

@@ -351,36 +351,12 @@ def _lanes_reading(lane_input_files: dict[str, set[str]], changed_file: str) -> 
             ),
             # fake-aws を使うのは pecot-tools の cli のテストだけ (#1225)。
             ("plugins/pecot-tools/cli/tests/_fixtures/fake-aws/aws", {"pecot-tools:test-cli"}),
-            # Agent Plugins 1.0 形式の manifest を確かめるのは、cli/tests/plugin-manifests.test.ts だけとなる。
-            # 版の更新（nx release）は、nx-release の単体テストが読む (#1230, #1235)。
-            (
-                "plugins/pecot-visual/plugin.json",
-                {"pecot-visual:test-cli", "nx-release:test-unit"},
-            ),
-            ("plugins/pecot-visual/mcp.json", {"pecot-visual:test-cli"}),
-            (
-                "plugins/pecot-visual/com.github.copilot/hooks/hooks.json",
-                {
-                    "pecot-visual:test-cli",
-                    "pecot-visual:test-hooks",
-                    "pecot-workflow:test-hooks",
-                },
-            ),
-            # manifest の一致のテストは vitest で確かめる test-cli だけに届く。
+            # manifest のテストは vitest で確かめる test-cli だけに届く。
             ("plugins/pecot-visual/cli/tests/plugin-manifests.test.ts", {"pecot-visual:test-cli"}),
             # hooks.json の形を確かめるのは hooks レーンだけ。
             (
                 "plugins/pecot-visual/hooks/tests/hooks-json.bats",
                 {"pecot-visual:test-hooks"},
-            ),
-            # pecot-workflow の登録ファイルは cli/tests/plugin-manifests.test.ts が確かめる。com.github.copilot/hooks/hooks.json は hooks のテストも読む。
-            (
-                "plugins/pecot-workflow/mcp.json",
-                {"pecot-workflow:test-cli", "pecot-workflow:test-hooks"},
-            ),
-            (
-                "plugins/pecot-workflow/com.github.copilot/hooks/hooks.json",
-                {"pecot-workflow:test-cli", "pecot-workflow:test-hooks"},
             ),
             # 出力の行の期待値は、Node の出力のテストと githooks の一致のテストが読む (#205)。
             (
@@ -626,8 +602,6 @@ def test_release_lane_is_cached_and_not_run_by_unrelated_changes(
         ".nx/nx-release/src/package-version-actions.js",
         "plugins/pecot-workflow/project.json",  # versionActions / manifestRootsToUpdate
         "plugins/pecot-tools/.claude-plugin/plugin.json",
-        "plugins/pecot-visual/plugin.json",  # Agent Plugins 1.0 形式のルートの plugin.json
-        "plugins/pecot-tools/plugin.json",
     ],
 )
 def test_nx_release_lane_follows_its_inputs(
@@ -1156,7 +1130,6 @@ def test_gate_selects_only_the_lanes_the_change_reaches(
             (".devcontainer/scripts/exclude-pages-store.sh", _GITHOOKS_CHECKS),
             (".github/rulesets/main.json", _GITHOOKS_CHECKS),
             (".gitlint", _GITHOOKS_CHECKS),
-            (".github/plugin/marketplace.json", _GITHOOKS_CHECKS),
             (".claude-plugin/marketplace.json", _GITHOOKS_CHECKS),
             (".claude/rules/repo-root-layout.md", _GITHOOKS_CHECKS),
             ("libs/text-rules/index.ts", _GITHOOKS_CHECKS),

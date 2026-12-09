@@ -819,11 +819,11 @@ describe('振る舞いの項目のつなぎ', () => {
   })
 
   it('共通の項目の ID が、すべて vitest の verifies につながる', async () => {
-    await explains('振る舞いの項目のつなぎのテストです。共通の項目の ID（33 件）を調べた場合に、すべてが vitest の `verifies` につながっていることを確認します。')
+    await explains('振る舞いの項目のつなぎのテストです。共通の項目の ID（32 件）を調べた場合に、すべてが vitest の `verifies` につながっていることを確認します。')
     const common = givenStepSync('共通の項目の ID がある', () => authored.common_behaviors.map(behavior => behavior.id))
     const missing = whenStepSync('vitest の verifies に無い ID を求める', () => missingIds(common, collectVerifiedIds(root, include)))
-    thenStepSync('ID が 33 件で、無い ID が無い', () => {
-      expect(common).toHaveLength(33)
+    thenStepSync('ID が 32 件で、無い ID が無い', () => {
+      expect(common).toHaveLength(32)
       expect(missing).toStrictEqual([])
     })
   })
