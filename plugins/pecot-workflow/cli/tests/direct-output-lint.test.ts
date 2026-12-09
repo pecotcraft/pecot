@@ -6,7 +6,7 @@ import { ESLint } from 'eslint'
 import { beforeAll, describe, expect, it } from 'vitest'
 
 import { explains } from './_helpers/explains.js'
-import { step } from './_helpers/step.js'
+import { givenStepSync, thenStep, whenStep } from './_helpers/step.js'
 
 const ROOT = path.resolve(import.meta.dirname, '..')
 const RESTRICTED_PATH = path.join(ROOT, 'src', 'main.ts')
@@ -41,8 +41,9 @@ describe('直接の出力を止める lint', () => {
       ['declare const io: { stderr: { write: (text: string) => void } }\nio.stderr.write("x")', 'no-restricted-syntax'],
     ])('%s を書くと、期待したルールの違反が報告される', async (code, expected) => {
       await explains(`コンソールや標準出力への直接の出力を禁止する lint のテストです。\`${name}\` のファイルに直接の出力を書いたコードを渡した場合は、\`${expected}\` の違反が報告されることを確認します。`)
-      const ids = await step('直接の出力を書いたコードを lint にかける', () => ruleIds(`${code}\n`, filePath))
-      await step('期待したルールの違反を比べる', () => {
+      const source = givenStepSync('直接の出力を書いたコードがある', () => `${code}\n`)
+      const ids = await whenStep('コードを lint にかける', () => ruleIds(source, filePath))
+      await thenStep(`${expected} の違反が報告される`, () => {
         expect(ids).toContain(expected)
       })
     })
@@ -50,8 +51,9 @@ describe('直接の出力を止める lint', () => {
 
   it('共通の規則（enum 禁止）は src/main.ts のパスでも止まる', async () => {
     await explains('直接の出力を禁止する lint のテストです。共通の規則である `enum` の禁止が、`src/main.ts` のファイルでも `no-restricted-syntax` の違反として報告されることを確認します。')
-    const ids = await step('enum を書いたコードを lint にかける', () => ruleIds('enum Color { Red }\n', RESTRICTED_PATH))
-    await step('違反を比べる', () => {
+    const source = givenStepSync('enum を書いたコードがある', () => 'enum Color { Red }\n')
+    const ids = await whenStep('コードを src/main.ts のパスで lint にかける', () => ruleIds(source, RESTRICTED_PATH))
+    await thenStep('no-restricted-syntax の違反が報告される', () => {
       expect(ids).toContain('no-restricted-syntax')
     })
   })

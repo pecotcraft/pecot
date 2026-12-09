@@ -2,7 +2,7 @@
 import { describe, expect, it } from 'vitest'
 
 import { useIsolatedEnvironment } from '../../../../../libs/workflow-core/tests/_helpers/environment.js'
-import { step } from '../_helpers/step.js'
+import { givenStepSync, thenStep, whenStep } from '../_helpers/step.js'
 import { BOARD_CHECK_TOOLS } from '../../src/commands/board-check.js'
 import { explains } from '../_helpers/explains.js'
 import { verifies } from '../_helpers/verifies.js'
@@ -70,9 +70,11 @@ describe('board_check', () => {
   it('前提の無いカードを Ready に書くと、problem の無い結果を返す', async (context) => {
     await verifies(context, 'PW-BOARD-CHECK-01')
     await explains('前提を持たない Issue のカードを、欄の名前と選択肢の名前で `Ready` に移す場合のテストです。問題の無い結果を返すことを確認します。')
-    useProject()
-    const outcome = await check({ updated_field: { name: 'pecot-status', value: 'Ready' }, reads: readsOf(false) })
-    await step('結果を確かめる', () => {
+    givenStepSync('プロジェクトの設定がある', () => {
+      useProject()
+    })
+    const outcome = await whenStep('board_check を呼ぶ', () => check({ updated_field: { name: 'pecot-status', value: 'Ready' }, reads: readsOf(false) }))
+    await thenStep('problem の無い結果が返る', () => {
       expect(outcome.isError).toBe(false)
       expect(outcome.structured).toEqual({ problems: [] })
     })
@@ -81,9 +83,11 @@ describe('board_check', () => {
   it('判定に関わらない列へ書くと、前提を読まずに problem の無い結果を返す', async (context) => {
     await verifies(context, 'PW-BOARD-CHECK-01')
     await explains('欄の ID と選択肢の ID で `Active` に移す場合のテストです。Issue と前提の読み取りを渡さなくても、問題の無い結果を返すことを確認します。')
-    useProject()
-    const outcome = await check({ updated_field: { id: 101, value: 'o4' }, reads: { project_fields: PROJECT_FIELDS, project_items: [cards('Ready')] } })
-    await step('結果を確かめる', () => {
+    givenStepSync('プロジェクトの設定がある', () => {
+      useProject()
+    })
+    const outcome = await whenStep('board_check を呼ぶ', () => check({ updated_field: { id: 101, value: 'o4' }, reads: { project_fields: PROJECT_FIELDS, project_items: [cards('Ready')] } }))
+    await thenStep('前提を読まずに problem の無い結果が返る', () => {
       expect(outcome.structured).toEqual({ problems: [] })
     })
   })
@@ -91,9 +95,11 @@ describe('board_check', () => {
   it('ボードに無い欄の名前を渡すと、unknown-field の problem と欄の名前の候補を返す', async (context) => {
     await verifies(context, 'PW-BOARD-CHECK-02')
     await explains('ボードに存在しない欄の名前（`Priority`）を指定した場合のテストです。`unknown-field` の問題と、ボードの欄の名前を候補として返すことを確認します。')
-    useProject()
-    const outcome = await check({ updated_field: { name: 'Priority', value: 'High' }, reads: readsOf(false) })
-    await step('結果を確かめる', () => {
+    givenStepSync('プロジェクトの設定がある', () => {
+      useProject()
+    })
+    const outcome = await whenStep('board_check を呼ぶ', () => check({ updated_field: { name: 'Priority', value: 'High' }, reads: readsOf(false) }))
+    await thenStep('unknown-field の problem と欄の名前の候補が返る', () => {
       expect(outcome.structured).toEqual({ problems: [{ field: 'updated_field.name', code: 'unknown-field', message: 'the board has no field named Priority', candidates: ['pecot-status', 'Status', 'Note'] }] })
     })
   })
@@ -101,9 +107,11 @@ describe('board_check', () => {
   it('欄の ID の形で選択肢の名前を渡すと、unknown-option の problem と選択肢の ID の候補を返す', async (context) => {
     await verifies(context, 'PW-BOARD-CHECK-02')
     await explains('欄を ID で指定し、値に選択肢の名前（`Ready`）を渡した場合のテストです。ID の形は名前を受けないため、`unknown-option` の問題と、列の選択肢の ID を候補として返すことを確認します。')
-    useProject()
-    const outcome = await check({ updated_field: { id: 101, value: 'Ready' }, reads: readsOf(false) })
-    await step('結果を確かめる', () => {
+    givenStepSync('プロジェクトの設定がある', () => {
+      useProject()
+    })
+    const outcome = await whenStep('board_check を呼ぶ', () => check({ updated_field: { id: 101, value: 'Ready' }, reads: readsOf(false) }))
+    await thenStep('unknown-option の problem と選択肢の ID の候補が返る', () => {
       expect(outcome.structured).toEqual({ problems: [{ field: 'updated_field.value', code: 'unknown-option', message: 'Ready is not an option ID (the id form does not take names) of pecot-status that can be set here', candidates: ['o1', 'o2', 'o3', 'o4', 'o5', 'o6', 'o7'] }] })
     })
   })
@@ -111,9 +119,11 @@ describe('board_check', () => {
   it('開いた前提を持つカードを Ready に書くと、status-mismatch の problem と Blocked の候補を返す', async (context) => {
     await verifies(context, 'PW-BOARD-CHECK-03')
     await explains('開いた Issue を前提に持つカードを `Ready` へ移そうとした場合のテストです。前提の判定と食い違うため、`status-mismatch` の問題と、候補の `Blocked` を返すことを確認します。')
-    useProject()
-    const outcome = await check({ updated_field: { name: 'pecot-status', value: 'Ready' }, reads: readsOf(true) })
-    await step('結果を確かめる', () => {
+    givenStepSync('プロジェクトの設定がある', () => {
+      useProject()
+    })
+    const outcome = await whenStep('board_check を呼ぶ', () => check({ updated_field: { name: 'pecot-status', value: 'Ready' }, reads: readsOf(true) }))
+    await thenStep('status-mismatch の problem と Blocked の候補が返る', () => {
       expect(outcome.structured).toEqual({ problems: [{ field: 'updated_field.value', code: 'status-mismatch', message: '#7 belongs in Blocked by its prerequisites, not Ready', candidates: ['Blocked'] }] })
     })
   })
@@ -121,9 +131,11 @@ describe('board_check', () => {
   it('前提の無いカードを Blocked に書くと、status-mismatch の problem と Ready の候補を返す', async (context) => {
     await verifies(context, 'PW-BOARD-CHECK-03')
     await explains('前提を持たないカードを `Blocked` へ移そうとした場合のテストです。前提の判定と食い違うため、`status-mismatch` の問題と、候補の `Ready` を返すことを確認します。')
-    useProject()
-    const outcome = await check({ updated_field: { name: 'pecot-status', value: 'Blocked' }, reads: readsOf(false) })
-    await step('結果を確かめる', () => {
+    givenStepSync('プロジェクトの設定がある', () => {
+      useProject()
+    })
+    const outcome = await whenStep('board_check を呼ぶ', () => check({ updated_field: { name: 'pecot-status', value: 'Blocked' }, reads: readsOf(false) }))
+    await thenStep('status-mismatch の problem と Ready の候補が返る', () => {
       expect(outcome.structured).toEqual({ problems: [{ field: 'updated_field.value', code: 'status-mismatch', message: '#7 belongs in Ready by its prerequisites, not Blocked', candidates: ['Ready'] }] })
     })
   })
@@ -131,9 +143,11 @@ describe('board_check', () => {
   it('ボードの欄の読み取りが無いと、list_project_fields を案内する read-required の problem を返す', async (context) => {
     await verifies(context, 'PW-BOARD-CHECK-04')
     await explains('`reads` を渡さずに呼んだ場合のテストです。欄と選択肢を確かめられないため、`list_project_fields` の読み取りを案内する `read-required` の問題を返すことを確認します。')
-    useProject()
-    const outcome = await check({ updated_field: { name: 'pecot-status', value: 'Ready' } })
-    await step('結果を確かめる', () => {
+    givenStepSync('プロジェクトの設定がある', () => {
+      useProject()
+    })
+    const outcome = await whenStep('board_check を呼ぶ', () => check({ updated_field: { name: 'pecot-status', value: 'Ready' } }))
+    await thenStep('list_project_fields を案内する read-required の problem が返る', () => {
       expect(outcome.structured).toEqual({ problems: [{ field: 'reads.project_fields', code: 'read-required', message: 'read the board fields with projects_list (method list_project_fields)' }] })
     })
   })
@@ -141,9 +155,11 @@ describe('board_check', () => {
   it('Ready へ移すときにカードの読み取りが無いと、list_project_items を案内する read-required の problem を返す', async (context) => {
     await verifies(context, 'PW-BOARD-CHECK-04')
     await explains('`Ready` へ移すときに、カードの読み取り（`reads.project_items`）を渡さない場合のテストです。列を判定できないため、`list_project_items` の読み取りを案内する `read-required` の問題を返すことを確認します。')
-    useProject()
-    const outcome = await check({ updated_field: { name: 'pecot-status', value: 'Ready' }, reads: { project_fields: PROJECT_FIELDS } })
-    await step('結果を確かめる', () => {
+    givenStepSync('プロジェクトの設定がある', () => {
+      useProject()
+    })
+    const outcome = await whenStep('board_check を呼ぶ', () => check({ updated_field: { name: 'pecot-status', value: 'Ready' }, reads: { project_fields: PROJECT_FIELDS } }))
+    await thenStep('list_project_items を案内する read-required の problem が返る', () => {
       expect(outcome.structured).toEqual({ problems: [{ field: 'reads.project_items', code: 'read-required', message: 'read the cards with projects_list (method list_project_items) to judge the column' }] })
     })
   })
@@ -151,9 +167,11 @@ describe('board_check', () => {
   it('ボードに無いカードを渡すと、add_project_item を案内する not-found の problem を返す', async (context) => {
     await verifies(context, 'PW-BOARD-CHECK-05')
     await explains('カードの一覧に存在しない Issue を移そうとした場合のテストです。先に `add_project_item` でボードへ追加するよう案内する `not-found` の問題を返すことを確認します。')
-    useProject()
-    const outcome = await check({ updated_field: { name: 'pecot-status', value: 'Ready' }, reads: { ...readsOf(false), project_items: [cards('Ready', [5])] } })
-    await step('結果を確かめる', () => {
+    givenStepSync('プロジェクトの設定がある', () => {
+      useProject()
+    })
+    const outcome = await whenStep('board_check を呼ぶ', () => check({ updated_field: { name: 'pecot-status', value: 'Ready' }, reads: { ...readsOf(false), project_items: [cards('Ready', [5])] } }))
+    await thenStep('add_project_item を案内する not-found の problem が返る', () => {
       expect(outcome.structured).toEqual({ problems: [{ field: 'issue_number', code: 'not-found', message: 'acme/demo/7 is not on the board acme/1: add it with projects_write (method add_project_item) first' }] })
     })
   })
@@ -161,9 +179,11 @@ describe('board_check', () => {
   it('プロジェクトに無いリポジトリの Issue を渡すと、not-in-project の problem を返す', async (context) => {
     await verifies(context, 'PW-BOARD-CHECK-06')
     await explains('プロジェクトの設定に存在しないリポジトリ（`acme/other`）の Issue を指定した場合のテストです。`item_repo` の `not-in-project` の問題を返すことを確認します。')
-    useProject()
-    const outcome = await check({ item_repo: 'other', updated_field: { name: 'Note', value: 'x' }, reads: readsOf(false) })
-    await step('結果を確かめる', () => {
+    givenStepSync('プロジェクトの設定がある', () => {
+      useProject()
+    })
+    const outcome = await whenStep('board_check を呼ぶ', () => check({ item_repo: 'other', updated_field: { name: 'Note', value: 'x' }, reads: readsOf(false) }))
+    await thenStep('not-in-project の problem が返る', () => {
       expect(outcome.structured['problems']).toContainEqual(expect.objectContaining({ field: 'item_repo', code: 'not-in-project' }))
     })
   })
@@ -171,9 +191,11 @@ describe('board_check', () => {
   it('設定のボードと違う owner と project_number を渡すと、設定の値を候補にした value の problem を返す', async (context) => {
     await verifies(context, 'PW-BOARD-CHECK-06')
     await explains('設定に記録したボード（`acme` の 1 番）と違う `owner`・`project_number` を指定した場合のテストです。それぞれの `value` の問題と、設定の値の候補を返すことを確認します。')
-    useProject()
-    const outcome = await check({ owner: 'other', project_number: 2, updated_field: { name: 'Note', value: 'x' }, reads: readsOf(false) })
-    await step('結果を確かめる', () => {
+    givenStepSync('プロジェクトの設定がある', () => {
+      useProject()
+    })
+    const outcome = await whenStep('board_check を呼ぶ', () => check({ owner: 'other', project_number: 2, updated_field: { name: 'Note', value: 'x' }, reads: readsOf(false) }))
+    await thenStep('設定の値を候補にした value の problem が返る', () => {
       expect(outcome.structured).toEqual({ problems: [
         { field: 'owner', code: 'value', message: 'the board of acme/demo is owned by acme', candidates: ['acme'] },
         { field: 'project_number', code: 'value', message: 'the board of acme/demo is project 1', candidates: ['1'] },
@@ -187,9 +209,11 @@ describe('board_check', () => {
   ])('updated_field に $name を渡すと、欄の指定を求める problem を返す', async (row, context) => {
     await verifies(context, 'PW-BOARD-CHECK-07')
     await explains(`\`updated_field\` に${row.name}を渡した場合のテストです。欄を 1 通りで指定するよう求める問題を返すことを確認します。`)
-    useProject()
-    const outcome = await check({ updated_field: row.field, reads: readsOf(false) })
-    await step('結果を確かめる', () => {
+    givenStepSync('プロジェクトの設定がある', () => {
+      useProject()
+    })
+    const outcome = await whenStep('board_check を呼ぶ', () => check({ updated_field: row.field, reads: readsOf(false) }))
+    await thenStep('欄の指定を求める problem が返る', () => {
       expect(outcome.structured).toEqual({ problems: [row.expected] })
     })
   })

@@ -11,13 +11,13 @@ import { checkoutWorkBranch, gitRepository } from './_helpers/git.js'
 import { runHookEntry } from './_helpers/run.js'
 import { parseJson } from './_helpers/text.js'
 import { explains } from '../_helpers/explains.js'
-import { stepSync } from '../_helpers/step.js'
+import { givenStepSync, thenStepSync, whenStepSync } from '../_helpers/step.js'
 
 const ENTRY = 'user-prompt-submit-title.sh'
 
 // 作業中の Issue のブランチにいるプロジェクトを作り、入力に使う cwd を返す。
 function setUpProject(hookCase: HookCase, branch = 'feat/x/7'): string {
-  return stepSync('作業中の Issue のプロジェクトを用意する', () => {
+  return givenStepSync('作業中の Issue のプロジェクトがある', () => {
     const project = gitRepository(hookCase)
     checkoutWorkBranch(hookCase, project, branch)
     const state = path.join(project, '.pecot', 'state')
@@ -45,9 +45,10 @@ describe('user-prompt-submit-title.sh', () => {
     await explains('`user-prompt-submit-title.sh` のテストです。作業中の Issue のブランチで実行した場合に、題名（`#7 題名`）を `sessionTitle` として出力することを確認します。')
     const hookCase = createHookCase()
     const project = setUpProject(hookCase)
-    const result = stepSync('user-prompt-submit-title のフックを動かす', () => runHookEntry(hookCase, ENTRY, payload(project, '')))
-    const output = stepSync('sessionTitle の出力を JSON として読む', () => parseJson(result.stdout))
-    stepSync('題名を sessionTitle に出すことを確かめる', () => {
+    const input = givenStepSync('セッション名が空の入力がある', () => payload(project, ''))
+    const result = whenStepSync('user-prompt-submit-title のフックを動かす', () => runHookEntry(hookCase, ENTRY, input))
+    const output = whenStepSync('sessionTitle の出力を JSON として読む', () => parseJson(result.stdout))
+    thenStepSync('題名が sessionTitle に出る', () => {
       expect(result.exitCode).toBe(0)
       expect(output).toEqual({
         hookSpecificOutput: { hookEventName: 'UserPromptSubmit', sessionTitle: '#7 題名' },
@@ -59,12 +60,13 @@ describe('user-prompt-submit-title.sh', () => {
     await explains('`user-prompt-submit-title.sh` のテストです。別の番号の `.pecot-active` がある場合でも、それを読まずに、ブランチの番号の題名を出力することを確認します。')
     const hookCase = createHookCase()
     const project = setUpProject(hookCase)
-    stepSync('別の番号の .pecot-active を置く', () => {
+    givenStepSync('別の番号の .pecot-active がある', () => {
       writeFileSync(path.join(project, '.pecot', 'state', '.pecot-active'), 'owner/repo/1\n')
     })
-    const result = stepSync('user-prompt-submit-title のフックを動かす', () => runHookEntry(hookCase, ENTRY, payload(project, '')))
-    const output = stepSync('sessionTitle の出力を JSON として読む', () => parseJson(result.stdout))
-    stepSync('ブランチの番号の題名を出すことを確かめる', () => {
+    const input = givenStepSync('セッション名が空の入力がある', () => payload(project, ''))
+    const result = whenStepSync('user-prompt-submit-title のフックを動かす', () => runHookEntry(hookCase, ENTRY, input))
+    const output = whenStepSync('sessionTitle の出力を JSON として読む', () => parseJson(result.stdout))
+    thenStepSync('ブランチの番号の題名が sessionTitle に出る', () => {
       expect(output).toEqual({
         hookSpecificOutput: { hookEventName: 'UserPromptSubmit', sessionTitle: '#7 題名' },
       })
@@ -75,11 +77,12 @@ describe('user-prompt-submit-title.sh', () => {
     await explains('`user-prompt-submit-title.sh` のテストです。作業中の Issue のブランチでない場合は、`.pecot-active` があっても、何も出力しないことを確認します。')
     const hookCase = createHookCase()
     const project = setUpProject(hookCase, 'main')
-    stepSync('.pecot-active を置く', () => {
+    givenStepSync('.pecot-active がある', () => {
       writeFileSync(path.join(project, '.pecot', 'state', '.pecot-active'), 'owner/repo/7\n')
     })
-    const result = stepSync('user-prompt-submit-title のフックを動かす', () => runHookEntry(hookCase, ENTRY, payload(project, '')))
-    stepSync('Issue のブランチでないと何も出力しないことを確かめる', () => {
+    const input = givenStepSync('セッション名が空の入力がある', () => payload(project, ''))
+    const result = whenStepSync('user-prompt-submit-title のフックを動かす', () => runHookEntry(hookCase, ENTRY, input))
+    thenStepSync('何も出力しない', () => {
       expect(result.exitCode).toBe(0)
       expect(result.stdout).toBe('')
     })
@@ -89,8 +92,9 @@ describe('user-prompt-submit-title.sh', () => {
     await explains('`user-prompt-submit-title.sh` のテストです。入力のセッション名がすでに題名と同じ場合に、何も出力しないことを確認します。')
     const hookCase = createHookCase()
     const project = setUpProject(hookCase)
-    const result = stepSync('題名と同じセッション名で user-prompt-submit-title のフックを動かす', () => runHookEntry(hookCase, ENTRY, payload(project, '#7 題名')))
-    stepSync('題名と同じセッション名だと何も出力しないことを確かめる', () => {
+    const input = givenStepSync('題名と同じセッション名の入力がある', () => payload(project, '#7 題名'))
+    const result = whenStepSync('user-prompt-submit-title のフックを動かす', () => runHookEntry(hookCase, ENTRY, input))
+    thenStepSync('何も出力しない', () => {
       expect(result.exitCode).toBe(0)
       expect(result.stdout).toBe('')
     })

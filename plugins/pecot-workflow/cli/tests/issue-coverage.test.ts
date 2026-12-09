@@ -12,7 +12,7 @@ import { ATTRIBUTE_HANDLERS } from '@pecot/workflow-core/domain/attributes.js'
 import type { IssueCoverage } from '@pecot/workflow-core/domain/issue-surface.js'
 import { checkIssueCoverage, issueCoverageSchema, issueSurfaceSchema } from '@pecot/workflow-core/domain/issue-surface.js'
 import { explains } from './_helpers/explains.js'
-import { stepSync } from './_helpers/step.js'
+import { givenStepSync, thenStepSync, whenStepSync } from './_helpers/step.js'
 
 const INTERFACE = path.resolve(import.meta.dirname, '../../interface')
 
@@ -37,21 +37,22 @@ const firstExcluded = coverage.items.find(entry => entry.status === 'excluded')
 describe('issue-coverage.yaml', () => {
   it('写しの全項目が一覧にあり、supported の handler・tool が CLI にあり、excluded に理由がある', async () => {
     await explains('GitHub の Issue の機能の写しと、担保の一覧（`issue-coverage.yaml`）の整合性のテストです。現在の一覧を検証した結果、問題が 1 件も報告されないことを確認します。')
-    const problems = stepSync('現在の一覧を検証する', () => problemsOf(coverage))
-    stepSync('報告された問題が無いことを比べる', () => {
+    const current = givenStepSync('現在の担保の一覧がある', () => coverage)
+    const problems = whenStepSync('一覧を検証する', () => problemsOf(current))
+    thenStepSync('報告された問題が無い', () => {
       expect(problems).toEqual([])
     })
   })
 
   it('一覧から supported の項目を 1 つ消すと、その id を挙げて落ちる', async () => {
     await explains('一覧から項目を削除した場合の、検証エラーのテストです。`supported` の項目を 1 つ削除したときに、その id を挙げた `not in issue-coverage.yaml` のエラーだけが報告されることを確認します。')
-    const { id, problems } = stepSync('supported の項目を 1 つ消した一覧を検証する', () => {
-      expect(firstSupported).toBeDefined()
-      const id = firstSupported?.id ?? ''
-      const changed = { items: coverage.items.filter(entry => entry.id !== id) }
-      return { id, problems: problemsOf(changed) }
+    const { id, changed } = givenStepSync('supported の項目を 1 つ消した一覧がある', () => {
+      const removed = firstSupported?.id ?? ''
+      return { id: removed, changed: { items: coverage.items.filter(entry => entry.id !== removed) } }
     })
-    stepSync('報告された問題を比べる', () => {
+    const problems = whenStepSync('一覧を検証する', () => problemsOf(changed))
+    thenStepSync('消した id を挙げた not in issue-coverage.yaml のエラーだけが報告される', () => {
+      expect(firstSupported).toBeDefined()
       expect(problems).toEqual([`${id}: not in issue-coverage.yaml`])
     })
   })
@@ -59,24 +60,22 @@ describe('issue-coverage.yaml', () => {
   it('写しに存在しない id を一覧に追加すると、その id を挙げて落ちる', async () => {
     await explains('写しに存在しない項目を一覧へ追加した場合の、検証エラーのテストです。存在しない id を追加したときに、その id を挙げた `not in github-issue-surface.json` のエラーだけが報告されることを確認します。')
     const id = 'graphql:mutation:noSuchIssueMutation'
-    const problems = stepSync('存在しない id を追加した一覧を検証する', () => {
-      const changed = { items: [...coverage.items, { id, status: 'excluded', reason: 'test' } satisfies IssueCoverage['items'][number]] }
-      return problemsOf(changed)
-    })
-    stepSync('報告された問題を比べる', () => {
+    const changed = givenStepSync('写しに存在しない id を追加した一覧がある', () => ({ items: [...coverage.items, { id, status: 'excluded', reason: 'test' } satisfies IssueCoverage['items'][number]] }))
+    const problems = whenStepSync('一覧を検証する', () => problemsOf(changed))
+    thenStepSync('追加した id を挙げた not in github-issue-surface.json のエラーだけが報告される', () => {
       expect(problems).toEqual([`${id}: not in github-issue-surface.json`])
     })
   })
 
   it('excluded の項目の reason を消すと、その id を挙げて落ちる', async () => {
     await explains('`excluded` の項目から理由（`reason`）を削除した場合の、検証エラーのテストです。その id を挙げた `excluded needs a reason` のエラーだけが報告されることを確認します。')
-    const { id, problems } = stepSync('excluded の項目の reason を消した一覧を検証する', () => {
-      expect(firstExcluded).toBeDefined()
-      const id = firstExcluded?.id ?? ''
-      const changed = { items: coverage.items.map(entry => entry.id === id ? { id, status: entry.status } : entry) }
-      return { id, problems: problemsOf(changed) }
+    const { id, changed } = givenStepSync('excluded の項目の reason を消した一覧がある', () => {
+      const target = firstExcluded?.id ?? ''
+      return { id: target, changed: { items: coverage.items.map(entry => entry.id === target ? { id: target, status: entry.status } : entry) } }
     })
-    stepSync('報告された問題を比べる', () => {
+    const problems = whenStepSync('一覧を検証する', () => problemsOf(changed))
+    thenStepSync('その id を挙げた excluded needs a reason のエラーだけが報告される', () => {
+      expect(firstExcluded).toBeDefined()
       expect(problems).toEqual([`${id}: excluded needs a reason`])
     })
   })

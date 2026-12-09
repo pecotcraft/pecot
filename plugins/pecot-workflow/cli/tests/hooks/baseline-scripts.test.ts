@@ -6,7 +6,7 @@ import path from 'node:path'
 import { describe, expect, it } from 'vitest'
 
 import { explains } from '../_helpers/explains.js'
-import { stepSync } from '../_helpers/step.js'
+import { givenStepSync, thenStepSync, whenStepSync } from '../_helpers/step.js'
 import { compareStrings, readBaseline } from '../parity/baseline.js'
 import { pluginRoot } from './_helpers/paths.js'
 import { codeLines } from './_helpers/script-references.js'
@@ -79,21 +79,21 @@ function isNamedBy(referrer: string, script: string): boolean {
 describe('baseline.json の hooks.scripts', () => {
   it('列挙したスクリプトがすべて実在する', async () => {
     await explains('`baseline.json` の `hooks.scripts` のテストです。列挙されたスクリプトのファイルが、すべてプラグインの中に存在することを確認します。')
-    const scripts = stepSync('baseline.json のスクリプトを読む', () => readBaseline().hooks.scripts)
-    stepSync('存在しないスクリプトが無いことを確かめる', () => {
-      const missing = scripts.filter(
-        // eslint-disable-next-line security/detect-non-literal-fs-filename -- plugin ルート配下の固定の相対パス
-        script => !existsSync(path.join(pluginRoot, script)),
-      )
+    const scripts = givenStepSync('baseline.json にスクリプトが列挙されている', () => readBaseline().hooks.scripts)
+    const missing = whenStepSync('プラグインの中に無いスクリプトを集める', () => scripts.filter(
+      // eslint-disable-next-line security/detect-non-literal-fs-filename -- plugin ルート配下の固定の相対パス
+      script => !existsSync(path.join(pluginRoot, script)),
+    ))
+    thenStepSync('存在しないスクリプトが無い', () => {
       expect(missing).toEqual([])
     })
   })
 
   it('テストが名指しするスクリプトと間接に動くスクリプトで、すべてを覆っている', async () => {
     await explains('`baseline.json` の `hooks.scripts` のテストです。テストが名指しするスクリプトと、別のスクリプトから間接に動くスクリプトで、列挙されたすべてを網羅していることを確認します。')
-    const { scripts } = stepSync('baseline.json のスクリプトを読む', () => readBaseline().hooks)
-    const named = stepSync('テストが名指しするスクリプトを集める', () => scriptsNamedByTests(scripts))
-    stepSync('覆われていないスクリプトが無いことを確かめる', () => {
+    const { scripts } = givenStepSync('baseline.json にスクリプトが列挙されている', () => readBaseline().hooks)
+    const named = whenStepSync('テストが名指しするスクリプトを集める', () => scriptsNamedByTests(scripts))
+    thenStepSync('覆われていないスクリプトが無い', () => {
       const covered = new Set([...named, ...Object.keys(INDIRECT_SCRIPTS)])
       expect(scripts.filter(script => !covered.has(script))).toEqual([])
     })
@@ -101,9 +101,9 @@ describe('baseline.json の hooks.scripts', () => {
 
   it('間接に動くスクリプトは、どのテストからも名指しされていない', async () => {
     await explains('`baseline.json` の `hooks.scripts` のテストです。間接に動くものとして登録したスクリプトが、いずれのテストにも名指しされていないことを確認します。')
-    const { scripts } = stepSync('baseline.json のスクリプトを読む', () => readBaseline().hooks)
-    const named = stepSync('テストが名指しするスクリプトを集める', () => scriptsNamedByTests(scripts))
-    stepSync('名指しされた登録が無いことを確かめる', () => {
+    const { scripts } = givenStepSync('baseline.json にスクリプトが列挙されている', () => readBaseline().hooks)
+    const named = whenStepSync('テストが名指しするスクリプトを集める', () => scriptsNamedByTests(scripts))
+    thenStepSync('名指しされた登録が無い', () => {
       const stale = Object.keys(INDIRECT_SCRIPTS).filter(script => named.has(script))
       expect(stale.toSorted(compareStrings)).toEqual([])
     })
@@ -111,15 +111,15 @@ describe('baseline.json の hooks.scripts', () => {
 
   it('間接に動くスクリプトの呼び出し元が、そのスクリプトを実際に名指ししている', async () => {
     await explains('`baseline.json` の `hooks.scripts` のテストです。間接に動くスクリプトの呼び出し元が、テストで起動されるか登録済みであり、実際にそのスクリプトの名前をコードに含むことを確認します。')
-    const { scripts } = stepSync('baseline.json のスクリプトを読む', () => readBaseline().hooks)
-    const named = stepSync('テストが名指しするスクリプトを集める', () => scriptsNamedByTests(scripts))
-    const broken = stepSync('呼び出し元の名指しを調べる', () => {
+    const { scripts } = givenStepSync('baseline.json にスクリプトが列挙されている', () => readBaseline().hooks)
+    const named = givenStepSync('テストの名指しするスクリプトを集めてある', () => scriptsNamedByTests(scripts))
+    const broken = whenStepSync('呼び出し元の名指しの欠けを調べる', () => {
       const indirect = Object.keys(INDIRECT_SCRIPTS)
       return Object.entries(INDIRECT_SCRIPTS).flatMap(([script, referrers]) => referrers
         .filter(referrer => !(named.has(referrer) || indirect.includes(referrer)) || !scripts.includes(referrer) || !isNamedBy(referrer, script))
         .map(referrer => `${referrer} -> ${script}`))
     })
-    stepSync('名指しの欠けが無いことを確かめる', () => {
+    thenStepSync('名指しの欠けが無い', () => {
       expect(broken).toEqual([])
     })
   })
