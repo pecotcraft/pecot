@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """bats の @test の本体が、Given・When・Then の step をこの順に 1 つ以上ずつ持つかを確かめる。
 
-決まりは .claude/rules/test-conventions.md の「シナリオの書式」。引数のファイルのうち、SCENARIO_PROJECTS の project のものだけを読む。
+決まりは .claude/rules/test-conventions.md の「シナリオの書式」。引数のファイルをすべて読む。
 """
 
 from __future__ import annotations
@@ -13,10 +13,7 @@ from dataclasses import dataclass, field
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent / "lib"))
-from scenario_steps import CONVENTION, HELPERS, problem, project_of  # noqa: E402
-
-# 書式を求める project の名前（project.json の name）。書き直しの済んだ project を足す。
-SCENARIO_PROJECTS: frozenset[str] = frozenset({"pecot-tools", "pecot-visual", "pecot-workflow"})
+from scenario_steps import CONVENTION, HELPERS, problem  # noqa: E402
 
 # 補助を呼ばない、bats・bats-assert・pecot-bats の関数。assert_*・refute_*・bats_* も同じ扱いにする。
 LIBRARY = frozenset(
@@ -209,8 +206,6 @@ class _Walker:
 
 
 def problems(path: Path) -> list[str]:
-    if project_of(path) not in SCENARIO_PROJECTS:
-        return []
     lines = path.read_text(encoding="utf-8").splitlines()
     code, unclosed = _code_lines(lines)
     functions: dict[str, tuple[int, str]] = {}

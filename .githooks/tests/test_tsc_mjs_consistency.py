@@ -6,6 +6,7 @@ from pathlib import Path
 
 import allure
 import pytest
+from scenario import given_step, then_step, when_step
 
 _REPO_ROOT = Path(__file__).resolve().parents[2]
 _REFERENCE = "plugins/pecot-visual/cli/scripts/tsc.mjs"
@@ -25,8 +26,11 @@ _COPIES = (
 @pytest.mark.parametrize("relative", _COPIES)
 def test_tsc_mjs_は_pecot_visual_cli_と逐語一致する(relative: str) -> None:
     """配布の都合でプロジェクトごとに持つ `scripts/tsc.mjs` のテストです。各プロジェクトの写しが、`plugins/pecot-visual/cli/scripts/tsc.mjs` とバイト単位で一致することを確認します。"""
-    with allure.step("写しと pecot-visual/cli の tsc.mjs を読む"):
-        copy = (_REPO_ROOT / relative).read_bytes()
-        reference = (_REPO_ROOT / _REFERENCE).read_bytes()
-    with allure.step("2 つの中身が逐語で一致することを確かめる"):
+    with given_step(f"{relative} の tsc.mjs と、pecot-visual/cli の tsc.mjs がある"):
+        copy_path = _REPO_ROOT / relative
+        reference_path = _REPO_ROOT / _REFERENCE
+    with when_step("2 つの tsc.mjs をバイト列で読む"):
+        copy = copy_path.read_bytes()
+        reference = reference_path.read_bytes()
+    with then_step("2 つの中身が逐語で一致する"):
         assert copy == reference

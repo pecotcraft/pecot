@@ -5,21 +5,9 @@
 
 from __future__ import annotations
 
-import json
-from pathlib import Path
-
 CONVENTION = '(see "シナリオの書式" in .claude/rules/test-conventions.md)'
 HELPERS = {"given_step": "Given", "when_step": "When", "then_step": "Then"}
 ORDER = ["Given", "When", "Then"]
-
-
-def project_of(path: Path) -> str | None:
-    for directory in path.resolve().parents:
-        manifest = directory / "project.json"
-        if manifest.is_file():
-            name = json.loads(manifest.read_text(encoding="utf-8")).get("name")
-            return name if isinstance(name, str) else None
-    return None
 
 
 def _joined(names: list[str]) -> str:

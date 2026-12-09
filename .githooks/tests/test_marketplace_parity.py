@@ -12,6 +12,7 @@ from pathlib import Path
 
 import allure
 import pytest
+from scenario import given_step, then_step, when_step
 
 _CLAUDE = ".claude-plugin/marketplace.json"
 _COPILOT = ".github/plugin/marketplace.json"
@@ -29,20 +30,22 @@ def manifests(script_dir: Path) -> tuple[dict, dict]:
 @allure.title("Claude Code 用と Copilot CLI 用の marketplace.json は、name が pecot で一致する")
 def test_name_matches(manifests) -> None:
     """`.claude-plugin/marketplace.json` と `.github/plugin/marketplace.json` の `name` のテストです。どちらも `pecot` で、2 つが一致していることを確認します。"""
-    with allure.step("Claude 用と Copilot 用の marketplace.json を取り出す"):
-        claude, copilot = manifests
-
-    with allure.step("name が一致し、pecot であることを確かめる"):
+    with given_step("Claude Code 用と Copilot CLI 用の marketplace.json がある"):
+        manifest_pair = manifests
+    with when_step("2 つの marketplace.json の内容を取り出す"):
+        claude, copilot = manifest_pair
+    with then_step("name が一致し、どちらも pecot になる"):
         assert claude["name"] == copilot["name"] == "pecot"
 
 
 @allure.title("Claude Code 用と Copilot CLI 用の marketplace.json は、owner が一致する")
 def test_owner_matches(manifests) -> None:
     """`.claude-plugin/marketplace.json` と `.github/plugin/marketplace.json` の `owner` のテストです。2 つが一致し、`owner.name` が `pecot` であることを確認します。"""
-    with allure.step("Claude 用と Copilot 用の marketplace.json を取り出す"):
-        claude, copilot = manifests
-
-    with allure.step("owner が一致し、pecot であることを確かめる"):
+    with given_step("Claude Code 用と Copilot CLI 用の marketplace.json がある"):
+        manifest_pair = manifests
+    with when_step("2 つの marketplace.json の内容を取り出す"):
+        claude, copilot = manifest_pair
+    with then_step("owner が一致し、owner.name が pecot になる"):
         assert claude["owner"] == copilot["owner"]
         assert claude["owner"]["name"] == "pecot"
 
@@ -52,10 +55,13 @@ def test_owner_matches(manifests) -> None:
 )
 def test_claude_plugins_are_copilot_plugins_plus_pecot_c(manifests) -> None:
     """`.claude-plugin/marketplace.json` と `.github/plugin/marketplace.json` の `plugins` のテストです。Claude Code 用が、Copilot CLI 用の `pecot-w`・`pecot-v`・`pecot-t` の後ろに `pecot-c` だけを加えた形であることを確認します。"""
-    with allure.step("Claude 用と Copilot 用の marketplace.json を取り出す"):
-        claude, copilot = manifests
-
-    with allure.step("Copilot 用の plugins の後ろに pecot-c だけが加わることを確かめる"):
+    with given_step("Claude Code 用と Copilot CLI 用の marketplace.json がある"):
+        manifest_pair = manifests
+    with when_step("2 つの marketplace.json の内容を取り出す"):
+        claude, copilot = manifest_pair
+    with then_step(
+        "Claude 用の plugins は、Copilot 用の plugins の後ろに pecot-c だけを加えた形になる"
+    ):
         assert [p["name"] for p in copilot["plugins"]] == ["pecot-w", "pecot-v", "pecot-t"]
         assert claude["plugins"][:-1] == copilot["plugins"]
         assert claude["plugins"][-1]["name"] == "pecot-c"

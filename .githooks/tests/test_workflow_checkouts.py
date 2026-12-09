@@ -11,6 +11,7 @@ from typing import Any
 
 import allure
 import yaml
+from scenario import given_step, then_step, when_step
 
 _WORKFLOWS = Path(__file__).resolve().parents[2] / ".github/workflows"
 
@@ -32,18 +33,24 @@ def _checkouts_with_full_history() -> list[tuple[str, dict[str, Any]]]:
 @allure.title("全履歴を取得する checkout が、ワークフローに 1 つ以上存在する")
 def test_full_history_checkouts_exist() -> None:
     """`.github/workflows/*.yml` に `fetch-depth: 0` の checkout が存在することを確認するテストです。存在しない場合は、次のテストが何も検証しないまま通ってしまうのを防ぎます。"""
-    with allure.step("全履歴の checkout が 1 つ以上あることを確かめる"):
-        assert _checkouts_with_full_history()
+    with given_step("ワークフローのファイルがリポにある"):
+        pass
+    with when_step("ワークフローから、全履歴を取得する checkout を集める"):
+        found = _checkouts_with_full_history()
+    with then_step("全履歴の checkout が 1 つ以上あることを確かめる"):
+        assert found
 
 
 @allure.title("全履歴を取得する checkout は、すべて `filter: blob:none` を指定している")
 def test_full_history_checkouts_filter_blobs() -> None:
     """`fetch-depth: 0` で全履歴を取得する checkout のテストです。すべての checkout が `filter: blob:none` を指定し、指定が漏れているものが 1 件も存在しないことを確認します。"""
-    with allure.step("全履歴の checkout のうち、filter: blob:none の無いものを集める"):
+    with given_step("ワークフローのファイルがリポにある"):
+        pass
+    with when_step("全履歴の checkout のうち、filter: blob:none の無いものを集める"):
         missing = [
             label
             for label, with_ in _checkouts_with_full_history()
             if with_.get("filter") != "blob:none"
         ]
-    with allure.step("filter の無い checkout が無いことを確かめる"):
+    with then_step("filter の無い checkout が無いことを確かめる"):
         assert missing == []

@@ -20,6 +20,7 @@ import yaml
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 
 from attach import run_attached  # noqa: E402
+from scenario import given_step, then_step, when_step  # noqa: E402
 
 _REPO_ROOT = Path(__file__).resolve().parents[2]
 _BOARD_SYNC = _REPO_ROOT / ".github/board-sync"
@@ -30,7 +31,9 @@ _BOARD_SYNC = _REPO_ROOT / ".github/board-sync"
 )
 def test_handler_node_tests_pass() -> None:
     """Lambda の webhook 受け口（`.github/board-sync/handler.mjs`）の `node:test` を、pytest から実行するテストです。終了コードが 0 で、実行したテストが 1 件以上あり、失敗・skip・todo が 0 件であることを確認します。"""
-    with allure.step("handler.test.mjs を node --test で動かす"):
+    with given_step("handler.test.mjs のファイルがある"):
+        pass
+    with when_step("handler.test.mjs を node --test で動かす"):
         result = run_attached(
             ["node", "--test", "--test-reporter=tap", ".github/board-sync/handler.test.mjs"],
             cwd=_REPO_ROOT,
@@ -39,7 +42,7 @@ def test_handler_node_tests_pass() -> None:
             check=False,
         )
 
-    with allure.step("終了コード 0 と、テスト数・失敗 0 を確かめる"):
+    with then_step("終了コード 0 と、テスト数・失敗 0 を確かめる"):
         assert result.returncode == 0, result.stdout + result.stderr
         count = re.search(r"^# tests (\d+)$", result.stdout, flags=re.M)
         assert count, result.stdout
@@ -66,10 +69,12 @@ def _permissions() -> list[dict[str, Any]]:
 def test_public_invoke_function_requires_function_url() -> None:
     # 条件が無いと、誰でも Invoke API で Scheduler と同じ event を渡せる。
     """Lambda の公開された呼び出しの許可（`lambda:InvokeFunction`）の、条件のテストです。許可が 1 件だけで、`InvokedViaFunctionUrl` が `true` であることを確認します。"""
-    with allure.step("lambda:InvokeFunction の Permission を template から集める"):
+    with given_step("board-sync の template.yaml がある"):
+        pass
+    with when_step("lambda:InvokeFunction の Permission を template から集める"):
         props = [p for p in _permissions() if p["Action"] == "lambda:InvokeFunction"]
 
-    with allure.step("InvokedViaFunctionUrl が True の 1 件だけであることを確かめる"):
+    with then_step("InvokedViaFunctionUrl が True の 1 件だけであることを確かめる"):
         assert len(props) == 1
         assert props[0]["InvokedViaFunctionUrl"] is True
 
@@ -77,10 +82,12 @@ def test_public_invoke_function_requires_function_url() -> None:
 @allure.title("公開した lambda:InvokeFunctionUrl の許可は、認証なし（NONE）の 1 件だけにする")
 def test_public_invoke_function_url_is_auth_none_only() -> None:
     """Lambda の関数 URL の呼び出しの許可（`lambda:InvokeFunctionUrl`）のテストです。許可が 1 件だけで、`FunctionUrlAuthType` が `NONE` であることを確認します。"""
-    with allure.step("lambda:InvokeFunctionUrl の Permission を template から集める"):
+    with given_step("board-sync の template.yaml がある"):
+        pass
+    with when_step("lambda:InvokeFunctionUrl の Permission を template から集める"):
         props = [p for p in _permissions() if p["Action"] == "lambda:InvokeFunctionUrl"]
 
-    with allure.step("認証が NONE の 1 件だけであることを確かめる"):
+    with then_step("認証が NONE の 1 件だけであることを確かめる"):
         assert len(props) == 1
         assert props[0]["FunctionUrlAuthType"] == "NONE"
 
@@ -88,21 +95,25 @@ def test_public_invoke_function_url_is_auth_none_only() -> None:
 @allure.title("ハンドラが読む環境変数のキーは、すべて関数の環境変数として定義する")
 def test_function_environment_has_every_key_handler_reads() -> None:
     """`handler.mjs` が読み込む環境変数と、`template.yaml` の関数の環境変数のテストです。App ごとの接頭辞を付けたキーなどが、関数の `Environment` に過不足なく定義されていることを確認します。"""
-    with allure.step("handler.mjs から App の path と prefix を取り出す"):
+    with given_step("handler.mjs と template.yaml のファイルがある"):
+        pass
+
+    with when_step(
+        "handler.mjs から App の path・prefix・環境変数の接尾辞・定期実行の環境変数を取り出す"
+    ):
         handler = _handler_text()
         apps = re.findall(r'path: (null|"[^"]+"), prefix: "([A-Z_]+_)"', handler)
+        suffixes = re.findall(r"\$\{prefix\}([A-Z_]+)`", handler)
+        scheduled = re.findall(r'workflowEnv: "([A-Z_]+)"', handler)
 
-    with allure.step("webhook を受ける 2 つと、毎時の起動の App があることを確かめる"):
+    with then_step("webhook を受ける 2 つと、毎時の起動の App があることを確かめる"):
         assert apps == [
             ('"/security-alerts"', "PECOT_SECURITY_ALERTS_"),
             ('"/dependabot-prs"', "PECOT_DEPENDABOT_PRS_"),
             ("null", "PECOT_SCHEDULER_"),
         ]
 
-    with allure.step("handler.mjs から環境変数の接尾辞を取り出す"):
-        suffixes = re.findall(r"\$\{prefix\}([A-Z_]+)`", handler)
-
-    with allure.step("接尾辞の一覧を確かめる"):
+    with then_step("接尾辞の一覧が決めた 5 つであることを確かめる"):
         assert sorted(set(suffixes)) == [
             "APP_CLIENT_ID",
             "APP_INSTALLATION_ID",
@@ -112,13 +123,10 @@ def test_function_environment_has_every_key_handler_reads() -> None:
         ]
         scheduler_suffixes = {"APP_CLIENT_ID", "APP_INSTALLATION_ID", "SSM_PRIVATE_KEY_NAME"}
 
-    with allure.step("定期実行の環境変数を取り出す"):
-        scheduled = re.findall(r'workflowEnv: "([A-Z_]+)"', handler)
-
-    with allure.step("定期実行の環境変数が 4 つであることを確かめる"):
+    with then_step("定期実行の環境変数が 4 つであることを確かめる"):
         assert len(scheduled) == 4
 
-    with allure.step("期待する環境変数の集合を組み、template の Variables と比べて確かめる"):
+    with then_step("期待する環境変数の集合を組み、template の Variables と比べて確かめる"):
         expected = (
             {
                 f"{prefix}{s}"
@@ -140,11 +148,13 @@ def test_function_environment_has_every_key_handler_reads() -> None:
 @allure.title("WorkflowFile のパラメータの既定値は、存在するワークフローのファイル名にする")
 def test_workflow_file_defaults_name_existing_workflows() -> None:
     """`template.yaml` の `WorkflowFile` で終わるパラメータ 4 件のテストです。既定値のファイルが、すべて `.github/workflows` に存在することを確認します。"""
-    with allure.step("template の WorkflowFile のパラメータを集める"):
+    with given_step("board-sync の template.yaml がある"):
+        pass
+    with when_step("template の WorkflowFile のパラメータを集める"):
         parameters = _template()["Parameters"]
         names = [name for name in parameters if name.endswith("WorkflowFile")]
 
-    with allure.step("4 つあり、既定のワークフローが実在することを確かめる"):
+    with then_step("4 つあり、既定のワークフローが実在することを確かめる"):
         assert len(names) == 4
         for name in names:
             workflow = _REPO_ROOT / ".github/workflows" / parameters[name]["Default"]
@@ -154,10 +164,12 @@ def test_workflow_file_defaults_name_existing_workflows() -> None:
 @allure.title("スケジュールの入力の source は、ハンドラの SCHEDULER_SOURCE と一致する")
 def test_schedule_input_source_matches_handler() -> None:
     """`template.yaml` のスケジュールの入力と、`handler.mjs` の定数のテストです。入力の JSON の `source` が、`SCHEDULER_SOURCE` の値と一致することを確認します。"""
-    with allure.step("handler.mjs の SCHEDULER_SOURCE を読む"):
+    with given_step("handler.mjs と template.yaml のファイルがある"):
+        pass
+    with when_step("handler.mjs の SCHEDULER_SOURCE を読む"):
         source = re.search(r'const SCHEDULER_SOURCE = "([^"]+)"', _handler_text())
 
-    with allure.step("Schedule の Input が handler の source と一致することを確かめる"):
+    with then_step("Schedule の Input が handler の source と一致することを確かめる"):
         assert source
         target = _template()["Resources"]["Schedule"]["Properties"]["Target"]
         assert yaml.safe_load(target["Input"]) == {"source": source.group(1)}
@@ -166,11 +178,13 @@ def test_schedule_input_source_matches_handler() -> None:
 @allure.title("deploy.sh が書き込む SSM パラメータのパスは、template の既定値と一致する")
 def test_deploy_ssm_paths_match_template_defaults() -> None:
     """`deploy.sh` が書き込む SSM パラメータのパスのテストです。App ごとの秘密鍵と webhook の secret のパスが、`template.yaml` のパラメータの既定値と一致することを確認します。"""
-    with allure.step("deploy.sh から SSM の prefix とパスを読む"):
+    with given_step("deploy.sh と template.yaml のファイルがある"):
+        pass
+    with when_step("deploy.sh から SSM の prefix とパスを読む"):
         deploy = (_BOARD_SYNC / "deploy.sh").read_text(encoding="utf-8")
         prefix = re.search(r'^SSM_PREFIX="([^"]+)"$', deploy, flags=re.M)
 
-    with allure.step("SSM のパスが template の既定値と一致することを確かめる"):
+    with then_step("SSM のパスが template の既定値と一致することを確かめる"):
         assert prefix
         leaves = re.findall(r'"\$SSM_PREFIX/\$PUT_APP/([a-z-]+)"', deploy)
         assert leaves == ["app-private-key", "webhook-secret"]
@@ -196,10 +210,12 @@ def _agent_denies() -> dict[str, dict[str, Any]]:
 @allure.title("kms:Decrypt の拒否は、Lambda 経由の復号だけを例外にする")
 def test_agent_decrypt_deny_exempts_only_lambda() -> None:
     """エージェントのロールのポリシー（`NoDecryptOutsideLambda`）のテストです。`kms:Decrypt` の拒否が、`kms:ViaService` が Lambda の場合だけを除外する条件であることを確認します。"""
-    with allure.step("agent の policy から NoDecryptOutsideLambda の Deny を読む"):
+    with given_step("agent の role の policy のファイルがある"):
+        pass
+    with when_step("agent の policy から NoDecryptOutsideLambda の Deny を読む"):
         deny = _agent_denies()["NoDecryptOutsideLambda"]
 
-    with allure.step("Lambda 経由以外の復号だけを拒むことを確かめる"):
+    with then_step("Lambda 経由以外の復号だけを拒むことを確かめる"):
         assert deny["Action"] == "kms:Decrypt"
         assert deny["Resource"] == "*"
         assert deny["Condition"] == {
@@ -210,10 +226,12 @@ def test_agent_decrypt_deny_exempts_only_lambda() -> None:
 @allure.title("secret の読み出しの拒否は、条件を付けず、常に有効にする")
 def test_agent_secret_reads_stay_denied_unconditionally() -> None:
     """エージェントのロールのポリシー（`NoSecretReads`）のテストです。`ssm:GetParameter` などの拒否が、`Condition` を持たず、すべてのリソースに適用されることを確認します。"""
-    with allure.step("agent の policy から NoSecretReads の Deny を読む"):
+    with given_step("agent の role の policy のファイルがある"):
+        pass
+    with when_step("agent の policy から NoSecretReads の Deny を読む"):
         deny = _agent_denies()["NoSecretReads"]
 
-    with allure.step("条件なしで secret の読み出しを拒むことを確かめる"):
+    with then_step("条件なしで secret の読み出しを拒むことを確かめる"):
         assert "Condition" not in deny
         assert deny["Resource"] == "*"
         assert {"ssm:GetParameter", "ssm:GetParameters", "secretsmanager:GetSecretValue"} <= set(
@@ -224,17 +242,14 @@ def test_agent_secret_reads_stay_denied_unconditionally() -> None:
 @allure.title("deploy.sh が使う環境変数名の抽出は、template の環境変数と一致する")
 def test_deploy_env_keys_parse_from_template() -> None:
     """`deploy.sh` が環境変数の反映を確認するために使う、変数名の抽出のテストです。`sed` で `template.yaml` から取り出した名前が、関数の環境変数のキーと順序も含めて一致することを確認します。"""
-    with allure.step("環境変数名を取り出すコマンドと deploy.sh を用意する"):
+    with given_step("環境変数名を取り出すコマンドと deploy.sh がある"):
         script = (
             "sed -n '/^        Variables:$/,/^      [^ ]/p' \"$1\" | "
             "sed -n 's/^          \\([A-Z_][A-Z0-9_]*\\):$/\\1/p'"
         )
         deploy = (_BOARD_SYNC / "deploy.sh").read_text(encoding="utf-8")
 
-    with allure.step("deploy.sh に同じ取り出しのコマンドがあることを確かめる"):
-        assert "sed -n '/^        Variables:$/,/^      [^ ]/p'" in deploy
-
-    with allure.step("取り出しのコマンドを template に当てて、環境変数名を得る"):
+    with when_step("取り出しのコマンドを template に当てて、環境変数名を得る"):
         out = run_attached(
             ["bash", "-c", script, "_", str(_BOARD_SYNC / "template.yaml")],
             capture_output=True,
@@ -243,17 +258,22 @@ def test_deploy_env_keys_parse_from_template() -> None:
         ).stdout.split()
         variables = _template()["Resources"]["Function"]["Properties"]["Environment"]["Variables"]
 
-    with allure.step("取り出した名前が template の Variables と一致することを確かめる"):
+    with then_step("deploy.sh に同じ取り出しのコマンドがあることを確かめる"):
+        assert "sed -n '/^        Variables:$/,/^      [^ ]/p'" in deploy
+
+    with then_step("取り出した名前が template の Variables と一致することを確かめる"):
         assert out == list(variables)
 
 
 @allure.title("2 つのロールには、どちらも権限境界を設定する")
 def test_both_roles_carry_the_permissions_boundary() -> None:
     """`template.yaml` の `Role` と `SchedulerRole` のテストです。どちらの `PermissionsBoundary` も、`pecot-board-sync-boundary` のポリシーを指していることを確認します。"""
-    with allure.step("template の Resources を読む"):
+    with given_step("board-sync の template.yaml がある"):
+        pass
+    with when_step("template の Resources を読む"):
         resources = _template()["Resources"]
 
-    with allure.step("2 つの role に permissions boundary が付くことを確かめる"):
+    with then_step("2 つの role に permissions boundary が付くことを確かめる"):
         for name in ("Role", "SchedulerRole"):
             boundary = resources[name]["Properties"]["PermissionsBoundary"]
             assert boundary["Fn::Sub"].endswith(":policy/pecot-board-sync-boundary"), name
@@ -265,7 +285,9 @@ def test_both_roles_carry_the_permissions_boundary() -> None:
 def test_scheduler_trust_source_arn_is_the_schedule_group() -> None:
     # Scheduler は aws:SourceArn に schedule ではなく schedule group の ARN を渡す
     """`SchedulerRole` の信頼ポリシーのテストです。条件の `aws:SourceArn` が、スケジュールではなくスケジュールグループの ARN で終わることを確認します。"""
-    with allure.step("Scheduler の trust policy から SourceArn を読む"):
+    with given_step("board-sync の template.yaml がある"):
+        pass
+    with when_step("Scheduler の trust policy から SourceArn を読む"):
         resources = _template()["Resources"]
         group = resources["Schedule"]["Properties"].get("GroupName", "default")
         statement = resources["SchedulerRole"]["Properties"]["AssumeRolePolicyDocument"][
@@ -273,7 +295,7 @@ def test_scheduler_trust_source_arn_is_the_schedule_group() -> None:
         ][0]
         source_arn = statement["Condition"]["ArnEquals"]["aws:SourceArn"]["Fn::Sub"]
 
-    with allure.step("SourceArn が schedule group の ARN で終わることを確かめる"):
+    with then_step("SourceArn が schedule group の ARN で終わることを確かめる"):
         assert source_arn.endswith(f":schedule-group/{group}")
 
 
@@ -402,10 +424,12 @@ def test_deploy_shows_runnable_login_command_when_credentials_fail(
     tmp_path: Path, args: list[str], config: dict[str, dict[str, str]], expected: str
 ) -> None:
     """認証情報の期限が切れた状態で `deploy.sh` を実行したときの、案内のテストです。終了コード 1 で終わり、期限切れのメッセージと、`aws login --remote` に正しいプロファイルとリージョンを付けたコマンドを表示し、`gh` を呼び出さないことを確認します。"""
-    with allure.step("認証情報が失敗する状態で deploy.sh を動かす"):
+    with given_step(f"認証情報の確認が失敗する偽の aws と gh があり、引数 {args} を渡す"):
+        pass
+    with when_step("deploy.sh を動かす"):
         result = _run_deploy(tmp_path, args, config)
 
-    with allure.step("終了コード 1 と、実行できる aws login の案内を確かめる"):
+    with then_step("終了コード 1 と、実行できる aws login の案内を確かめる"):
         assert result.returncode == 1, result.stderr
         assert _EXPIRED in result.stderr
         assert _last_line(result) == f"aws login --remote {expected}"
@@ -415,13 +439,14 @@ def test_deploy_shows_runnable_login_command_when_credentials_fail(
 @allure.title("SSO など aws login ではない認証情報の期限が切れても、aws login を案内しない")
 def test_deploy_does_not_suggest_aws_login_for_other_credentials(tmp_path: Path) -> None:
     """SSO の認証情報の期限が切れた状態で `deploy.sh` を実行したときのテストです。終了コード 1 で終わり、`aws login` を案内せずに、認証情報を取得できないエラーを表示することを確認します。"""
-    with allure.step("SSO の設定で認証が失敗する状態で deploy.sh を動かす"):
+    with given_step("SSO の設定で認証情報の確認が失敗する偽の aws と gh がある"):
         config = {"sso": {"sso_session": "corp", "sso_account_id": "111111111111"}}
+    with when_step("deploy.sh を SSO のプロファイルで動かす"):
         result = _run_deploy(
             tmp_path, ["--profile", "sso"], config, sts_error="aws: [ERROR]: Token has expired"
         )
 
-    with allure.step("aws login を案内せず、エラーで止まることを確かめる"):
+    with then_step("aws login を案内せず、エラーで止まることを確かめる"):
         assert result.returncode == 1, result.stderr
         assert "aws login" not in result.stderr
         assert _last_line(result) == "ERROR: AWS の認証情報を得られません"
@@ -431,16 +456,17 @@ def test_deploy_does_not_suggest_aws_login_for_other_credentials(tmp_path: Path)
 @allure.title("認証情報の確認に失敗すると、secret の入力を求める前に終了する")
 def test_deploy_stops_before_secret_prompt(tmp_path: Path) -> None:
     """`--put-secrets` を指定して `deploy.sh` を実行したときのテストです。認証情報が使えない場合に、webhook の secret の入力を求める前に、終了コード 1 で終わることを確認します。"""
-    with allure.step("鍵ファイルを用意し、認証が失敗する状態で deploy.sh を動かす"):
+    with given_step("鍵ファイルがあり、認証情報の確認が失敗する偽の aws と gh がある"):
         key = tmp_path / "key.pem"
         key.write_text("dummy\n", encoding="utf-8")
+    with when_step("deploy.sh を秘密鍵の保存を指定して動かす"):
         result = _run_deploy(
             tmp_path,
             ["--profile", "pecot", "--put-secrets", "security-alerts", str(key)],
             _PECOT_CONFIG,
         )
 
-    with allure.step("secret の入力を求める前に止まることを確かめる"):
+    with then_step("secret の入力を求める前に止まることを確かめる"):
         assert result.returncode == 1, result.stderr
         assert "webhook の secret" not in result.stderr
         assert "初回は" not in result.stderr
@@ -450,10 +476,12 @@ def test_deploy_stops_before_secret_prompt(tmp_path: Path) -> None:
 @allure.title("認証情報が使えると、確認を通過して gh を呼び出す")
 def test_deploy_passes_the_check_when_credentials_work(tmp_path: Path) -> None:
     """認証情報の確認が成功する場合の、`deploy.sh` のテストです。確認を通過して `gh` を呼び出し、`aws login` を案内しないことを確認します。"""
-    with allure.step("認証が通る状態で deploy.sh を動かす"):
+    with given_step("認証情報の確認が通る偽の aws と gh がある"):
+        pass
+    with when_step("deploy.sh を動かす"):
         result = _run_deploy(tmp_path, ["--profile", "pecot"], _PECOT_CONFIG, sts_error=None)
 
-    with allure.step("gh が呼ばれ、aws login を案内しないことを確かめる"):
+    with then_step("gh が呼ばれ、aws login を案内しないことを確かめる"):
         assert (tmp_path / "gh-called").exists(), result.stderr
         assert "aws login" not in result.stderr
 
@@ -472,15 +500,18 @@ def test_deploy_starts_from_the_profile_aws_cli_uses(
     tmp_path: Path, extra_env: dict[str, str], expected: str
 ) -> None:
     """`AWS_PROFILE` と `AWS_DEFAULT_PROFILE` を指定して `deploy.sh` を実行したときのテストです。aws-cli と同じく `AWS_PROFILE` を優先してプロファイルを選び、`aws login` のコマンドに表示することを確認します。"""
-    with allure.step("環境変数でプロファイルを指して deploy.sh を動かす"):
+    with given_step(
+        f"プロファイルを指す環境変数 {extra_env} と、認証情報の確認が失敗する偽の aws と gh がある"
+    ):
         config = {
             "a": {"source_profile": "pecot"},
             "other": {"login_session": _LOGIN_SESSION},
             **_PECOT_CONFIG,
         }
+    with when_step("deploy.sh を動かす"):
         result = _run_deploy(tmp_path, [], config, extra_env=extra_env)
 
-    with allure.step("案内の aws login が、期待するプロファイルを使うことを確かめる"):
+    with then_step("案内の aws login が、期待するプロファイルを使うことを確かめる"):
         assert result.returncode == 1, result.stderr
         assert _last_line(result) == f"aws login --remote {expected} --region ap-southeast-2"
 
@@ -488,12 +519,14 @@ def test_deploy_starts_from_the_profile_aws_cli_uses(
 @allure.title("アクセスキーの環境変数で認証している場合は、aws login を案内しない")
 def test_deploy_does_not_suggest_aws_login_for_env_keys(tmp_path: Path) -> None:
     """`AWS_ACCESS_KEY_ID` を指定して `deploy.sh` を実行したときのテストです。終了コード 1 で終わり、`aws login --remote` を案内せずに、認証情報を取得できないエラーを表示することを確認します。"""
-    with allure.step("環境変数のアクセスキーで認証が失敗する状態で deploy.sh を動かす"):
+    with given_step("アクセスキーの環境変数と、認証情報の確認が失敗する偽の aws と gh がある"):
+        pass
+    with when_step("deploy.sh を動かす"):
         result = _run_deploy(
             tmp_path, [], _PECOT_CONFIG, extra_env={"AWS_ACCESS_KEY_ID": "AKIAFAKE"}
         )
 
-    with allure.step("aws login を案内せず、エラーで止まることを確かめる"):
+    with then_step("aws login を案内せず、エラーで止まることを確かめる"):
         assert result.returncode == 1, result.stderr
         assert "aws login --remote" not in result.stderr
         assert _last_line(result) == "ERROR: AWS の認証情報を得られません"

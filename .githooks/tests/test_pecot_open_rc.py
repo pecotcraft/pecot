@@ -11,6 +11,7 @@ from pathlib import Path
 
 import allure
 import pytest
+from scenario import given_step, then_step, when_step
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 
@@ -67,9 +68,11 @@ def _run(tmp_path: Path, script: str, args: list[str], *, existing: bool) -> tup
 )
 def test_pc_sends_rc_to_every_new_pane(tmp_path: Path) -> None:
     """`pecot-open.sh` に `--rc` を指定して、既定のレイアウトで新しいセッションを作成した場合のテストです。ホストの docker を偽物に置き換え、ペインに `pecot-rc.sh` を実行する `send-keys` が送信されることを確認します。"""
-    with allure.step("偽の docker で pecot-open.sh を --rc 付きで動かす"):
-        sent, _ = _run(tmp_path, "pecot-open.sh", ["--rc"], existing=False)
-    with allure.step("新しいペインに pecot-rc.sh を送ることを確かめる"):
+    with given_step("偽の docker と、まだ存在しないセッションがある"):
+        existing = False
+    with when_step("pecot-open.sh を --rc 付きで実行する"):
+        sent, _ = _run(tmp_path, "pecot-open.sh", ["--rc"], existing=existing)
+    with then_step("新しいペインに pecot-rc.sh を実行するキー入力を送る"):
         assert sent == [f"-t %0 {_RC} Enter"]
 
 
@@ -78,9 +81,11 @@ def test_pc_sends_rc_to_every_new_pane(tmp_path: Path) -> None:
 )
 def test_mobile_sends_rc_to_every_new_session(tmp_path: Path) -> None:
     """`pecot-open-mobile.sh` に `--rc` を指定して、既定のレイアウトで新しいセッションを作成した場合のテストです。ホストの docker を偽物に置き換え、base の pecot のセッションに `pecot-rc.sh` を実行する `send-keys` が送信されることを確認します。"""
-    with allure.step("偽の docker で pecot-open-mobile.sh を --rc 付きで動かす"):
-        sent, _ = _run(tmp_path, "pecot-open-mobile.sh", ["--rc"], existing=False)
-    with allure.step("新しいセッションに pecot-rc.sh を送ることを確かめる"):
+    with given_step("偽の docker と、まだ存在しないセッションがある"):
+        existing = False
+    with when_step("pecot-open-mobile.sh を --rc 付きで実行する"):
+        sent, _ = _run(tmp_path, "pecot-open-mobile.sh", ["--rc"], existing=existing)
+    with then_step("base の pecot のセッションに pecot-rc.sh を実行するキー入力を送る"):
         assert sent == [f"-t =pecot-base-default_base-pecot: {_RC} Enter"]
 
 
@@ -90,9 +95,11 @@ def test_mobile_sends_rc_to_every_new_session(tmp_path: Path) -> None:
 @pytest.mark.parametrize("script", ["pecot-open.sh", "pecot-open-mobile.sh"])
 def test_existing_session_gets_no_rc(tmp_path: Path, script: str) -> None:
     """既存のセッションがある状態で `--rc` を指定したときの、`pecot-open.sh` と `pecot-open-mobile.sh` のテストです。`send-keys` が 1 件も送信されず、標準エラー出力に「Remote Control を起動しません」と表示されることを確認します。"""
-    with allure.step("既存のセッションを置き、--rc 付きで動かす"):
-        sent, stderr = _run(tmp_path, script, ["--rc"], existing=True)
-    with allure.step("何も送らず、起動しない旨が stderr に出ることを確かめる"):
+    with given_step("偽の docker と、すでに存在するセッションがある"):
+        existing = True
+    with when_step(f"{script} を --rc 付きで実行する"):
+        sent, stderr = _run(tmp_path, script, ["--rc"], existing=existing)
+    with then_step("キー入力を送らず、Remote Control を起動しない旨を標準エラー出力に出す"):
         assert sent == []
         assert "Remote Control を起動しません" in stderr
 
@@ -101,7 +108,9 @@ def test_existing_session_gets_no_rc(tmp_path: Path, script: str) -> None:
 @pytest.mark.parametrize("script", ["pecot-open.sh", "pecot-open-mobile.sh"])
 def test_without_rc_sends_nothing(tmp_path: Path, script: str) -> None:
     """`--rc` を指定せずに新しいセッションを作成した場合の、`pecot-open.sh` と `pecot-open-mobile.sh` のテストです。`send-keys` が 1 件も送信されないことを確認します。"""
-    with allure.step("--rc 無しで動かす"):
-        sent, _ = _run(tmp_path, script, [], existing=False)
-    with allure.step("何も送らないことを確かめる"):
+    with given_step("偽の docker と、まだ存在しないセッションがある"):
+        existing = False
+    with when_step(f"{script} を --rc 無しで実行する"):
+        sent, _ = _run(tmp_path, script, [], existing=existing)
+    with then_step("キー入力を 1 件も送らない"):
         assert sent == []

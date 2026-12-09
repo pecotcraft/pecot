@@ -9,6 +9,7 @@ from pathlib import Path
 import allure
 import pytest
 import yaml
+from scenario import given_step, then_step, when_step
 
 _PR_KEYS = {
     "required_approving_review_count",
@@ -73,11 +74,13 @@ def _codeql_contexts(repo_root: Path) -> set[str]:
 )
 def test_required_contexts_are_ci_and_codeql_jobs(repo_root: Path, rules: dict[str, dict]) -> None:
     """`.github/rulesets/main.json` の必須のステータスチェックのテストです。`ci.yml` の `ci-result` と `version-plan` に加え、`codeql.yml` の言語ごとの `analyze (<言語>)` がすべて指定されていることを確認します。"""
-    with allure.step("ruleset の必須の check と、ci.yml の job 名・codeql.yml の言語を読む"):
+    with given_step("ruleset の main.json とワークフローのファイルがある"):
+        pass
+    with when_step("ruleset の必須の check と、ci.yml の job 名・codeql.yml の言語を読む"):
         contexts = {c["context"] for c in rules["required_status_checks"]["required_status_checks"]}
         jobs = _job_names((repo_root / ".github/workflows/ci.yml").read_text())
         codeql = _codeql_contexts(repo_root)
-    with allure.step(
+    with then_step(
         "必須の check が ci.yml の 2 つの job と codeql.yml の解析に一致することを確かめる"
     ):
         assert {"ci-result", "version-plan"} <= jobs
@@ -87,11 +90,13 @@ def test_required_contexts_are_ci_and_codeql_jobs(repo_root: Path, rules: dict[s
 @allure.title("codeql.yml の pull_request は、base のブランチで絞らずにすべての PR で動く")
 def test_codeql_runs_on_pull_requests_to_any_base(repo_root: Path) -> None:
     """`codeql.yml` の `pull_request` の trigger のテストです。必須のチェックを出せるように、base が main でないスタックの子の PR でも動くことを確認します。"""
-    with allure.step("codeql.yml の trigger を読む"):
+    with given_step("codeql.yml のファイルがある"):
+        pass
+    with when_step("codeql.yml の trigger を読む"):
         workflow = yaml.safe_load((repo_root / ".github/workflows/codeql.yml").read_text())
         # PyYAML は YAML 1.1 なので、キーの `on` を True と読む。
         triggers = workflow[True]
-    with allure.step("pull_request に branches の絞りが無いことを確かめる"):
+    with then_step("pull_request に branches の絞りが無いことを確かめる"):
         assert "pull_request" in triggers
         assert "branches" not in (triggers["pull_request"] or {})
 
@@ -99,9 +104,11 @@ def test_codeql_runs_on_pull_requests_to_any_base(repo_root: Path) -> None:
 @allure.title("pull_request の規則は、必須の項目を持ち、承認数 0 と squash だけを指定する")
 def test_pull_request_has_required_keys(rules: dict[str, dict]) -> None:
     """ruleset の `pull_request` の規則のテストです。レビューに関する 5 つの項目が存在し、必要な承認数が 0、許可するマージ方法が `squash` だけであることを確認します。"""
-    with allure.step("pull_request のルールの項目を読む"):
+    with given_step("ruleset の main.json のファイルがある"):
+        pass
+    with when_step("pull_request のルールの項目を読む"):
         params = rules["pull_request"]
-    with allure.step("必須の項目がそろい、承認数とマージ方法が決めた値であることを確かめる"):
+    with then_step("必須の項目がそろい、承認数とマージ方法が決めた値であることを確かめる"):
         assert _PR_KEYS <= params.keys()
         assert params["required_approving_review_count"] == 0
         assert params["allowed_merge_methods"] == ["squash"]
@@ -110,9 +117,11 @@ def test_pull_request_has_required_keys(rules: dict[str, dict]) -> None:
 @allure.title("merge_queue の規則は、7 つの項目をすべて持ち、SQUASH と ALLGREEN を指定する")
 def test_merge_queue_has_all_seven_keys(rules: dict[str, dict]) -> None:
     """ruleset の `merge_queue` の規則のテストです。パラメータが 7 つの項目だけで構成され、マージ方法が `SQUASH`、グループ化の方法が `ALLGREEN` であることを確認します。"""
-    with allure.step("merge_queue のルールの項目を読む"):
+    with given_step("ruleset の main.json のファイルがある"):
+        pass
+    with when_step("merge_queue のルールの項目を読む"):
         params = rules["merge_queue"]
-    with allure.step("7 項目がそろい、マージ方法と grouping が決めた値であることを確かめる"):
+    with then_step("7 項目がそろい、マージ方法と grouping が決めた値であることを確かめる"):
         assert set(params) == _QUEUE_KEYS
         assert params["merge_method"] == "SQUASH"
         assert params["grouping_strategy"] == "ALLGREEN"
@@ -121,9 +130,11 @@ def test_merge_queue_has_all_seven_keys(rules: dict[str, dict]) -> None:
 @allure.title("ルールを迂回できるのは、リリース用の GitHub App だけに限る")
 def test_bypass_is_release_app_only(repo_root: Path) -> None:
     """ruleset の `bypass_actors` のテストです。迂回できる対象が Integration 1 件だけで、`bypass_mode` が `always` であることを確認します。"""
-    with allure.step("ruleset の JSON を読む"):
+    with given_step("ruleset の main.json のファイルがある"):
+        pass
+    with when_step("ruleset の JSON を読む"):
         data = json.loads((repo_root / ".github/rulesets/main.json").read_text())
-    with allure.step("bypass できるのがリリース用の App だけであることを確かめる"):
+    with then_step("bypass できるのがリリース用の App だけであることを確かめる"):
         assert data["bypass_actors"] == [
             {"actor_id": 5676665, "actor_type": "Integration", "bypass_mode": "always"}
         ]

@@ -19,6 +19,7 @@ import pytest
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 
 from attach import read_output, run_attached  # noqa: E402
+from scenario import given_step, then_step, when_step  # noqa: E402
 
 _REPO = Path(__file__).resolve().parents[2]
 _STORE = _REPO / ".githooks/scripts/pages_site/store.py"
@@ -91,10 +92,14 @@ def _sphinx_like(tar: tarfile.TarFile) -> None:
 )
 def test_side_check_passes_sphinx_like_tree(tmp_path: Path) -> None:
     """`side_check` に Sphinx の出力に似た tar を渡した場合のテストです。`./` で始まるリンク、クエリ、断片、ディレクトリへのリンク、外部の URL、`/pecot/` 内の行き来があっても、指摘が 1 件も返らないことを確認します。"""
-    with allure.step("Sphinx のような tar の木が側の verify を通ることを確かめる"):
+    with given_step("Sphinx の出力に似た tar を用意する"):
+        tar = _tar(tmp_path, _sphinx_like)
+    with when_step("側の確認する"):
+        problems = store.side_check(tar)
+    with then_step("指摘が 1 件も返らない"):
         # `./` 始まり・クエリ・断片・ディレクトリへのリンク・外の URL・/pecot/ の行き来はどれも問題にしない。
         # Sphinx は _sources を出す（html_copy_source の既定）。実物の _build でも切れたリンクは無かった。
-        assert store.side_check(_tar(tmp_path, _sphinx_like)) == []
+        assert problems == []
 
 
 @allure.title("側の tar に {member} のような危険なメンバーがあると、理由を示して指摘する")
@@ -129,7 +134,7 @@ def test_side_check_rejects_unsafe_members(
     tmp_path: Path, member: str, kind: bytes, linkname: str, expected: str
 ) -> None:
     """`side_check` に、絶対パス、`..` を含むパス、シンボリックリンク、ハードリンク、特殊ファイルを含む tar を渡した場合のテストです。それぞれのメンバーについて、期待する理由を示した指摘が 1 件だけ返ることを確認します。"""
-    with allure.step("危険な名前を持つ tar を組み立てる"):
+    with given_step("危険なメンバーを含む tar を用意する"):
 
         def build(tar: tarfile.TarFile) -> None:
             _add_file(tar, "./index.html", _page())
@@ -138,14 +143,17 @@ def test_side_check_rejects_unsafe_members(
             else:
                 _add(tar, member, kind, linkname)
 
-    with allure.step("側の verify が期待の問題を返すことを確かめる"):
-        assert store.side_check(_tar(tmp_path, build)) == [expected]
+        tar = _tar(tmp_path, build)
+    with when_step("側の確認する"):
+        problems = store.side_check(tar)
+    with then_step("期待する理由を示した指摘が 1 件だけ返る"):
+        assert problems == [expected]
 
 
 @allure.title("側の中のリンクの先が存在しない場合は、リンクごとに指摘する")
 def test_side_check_rejects_broken_internal_links(tmp_path: Path) -> None:
     """存在しないファイルやディレクトリ、側の外、サイトの外の絶対パスを指すリンクを含む tar を `side_check` に渡した場合のテストです。ページとリンクの組ごとに、先がない旨か、側の外を指す旨の指摘が返ることを確認します。"""
-    with allure.step("切れた内部リンクを持つ tar を組み立てる"):
+    with given_step("切れた内部リンクを持つ tar を用意する"):
 
         def build(tar: tarfile.TarFile) -> None:
             _add_file(
@@ -157,8 +165,11 @@ def test_side_check_rejects_broken_internal_links(tmp_path: Path) -> None:
             )
             _add_file(tar, "./sub/page.html", '<img src="../img/none.png">')
 
-    with allure.step("側の verify がリンク切れを返すことを確かめる"):
-        assert store.side_check(_tar(tmp_path, build)) == [
+        tar = _tar(tmp_path, build)
+    with when_step("側の確認する"):
+        problems = store.side_check(tar)
+    with then_step("リンクごとに、先がない旨か側の外を指す旨の指摘が返る"):
+        assert problems == [
             "`index.html`: `missing.html` の先がありません",
             "`index.html`: `nodir/` の先がありません",
             "`index.html`: `../outside.html` は側の外を指します",
@@ -186,11 +197,14 @@ def _with_report_links(tar: tarfile.TarFile) -> None:
 )
 def test_side_check_lets_report_links_through_only_when_asked(tmp_path: Path) -> None:
     """`test-report/` への相対リンクを含む tar を `side_check` に渡した場合のテストです。`report_links=True` では指摘がなく、指定しない場合は、すべてのリンクについて先がない旨の指摘が返ることを確認します。"""
-    with allure.step("レポートへのリンクを持つ tar を組み立てる"):
+    with given_step("レポートへのリンクを持つ tar を用意する"):
         tar = _tar(tmp_path, _with_report_links)
-    with allure.step("指定したときだけレポートへのリンクが通ることを確かめる"):
-        assert store.side_check(tar, report_links=True) == []
-        assert store.side_check(tar) == [
+    with when_step("リンクの許可を変えて側の確認する"):
+        allowed = store.side_check(tar, report_links=True)
+        refused = store.side_check(tar)
+    with then_step("許可したときだけレポートへのリンクが通る"):
+        assert allowed == []
+        assert refused == [
             "`_generated/p/tool.html`: `../../test-report/index.html?tags=PW-B-02` の先がありません",
             *(f"`index.html`: `{link}` の先がありません" for link in _REPORT_LINKS),
         ]
@@ -199,18 +213,18 @@ def test_side_check_lets_report_links_through_only_when_asked(tmp_path: Path) ->
 @allure.title("`report_links` を指定しても、テストレポート以外へのリンクは引き続き確認する")
 def test_side_check_report_links_still_check_other_links(tmp_path: Path) -> None:
     """`report_links=True` で、`test-reports/` のようにレポートに似た別の名前のリンクを含む tar を渡した場合のテストです。そのリンクについて、先がない旨の指摘が返ることを確認します。"""
-    with allure.step("レポートへのリンクだけの tar を組み立てる"):
+    with given_step("レポートに似た別の名前へのリンクだけを持つ tar を用意する"):
         tar = _tar(tmp_path, lambda t: _add_file(t, "./index.html", _page("test-reports/x.html")))
-    with allure.step("レポートへのリンクを許してもほかのリンクは verify されることを確かめる"):
-        assert store.side_check(tar, report_links=True) == [
-            "`index.html`: `test-reports/x.html` の先がありません"
-        ]
+    with when_step("レポートへのリンクを許可して側の確認する"):
+        problems = store.side_check(tar, report_links=True)
+    with then_step("そのリンクについて先がない旨の指摘が返る"):
+        assert problems == ["`index.html`: `test-reports/x.html` の先がありません"]
 
 
 @allure.title("`report_links` を指定した場合は、側の中に `test-report/` があると指摘する")
 def test_side_check_with_report_links_refuses_a_test_report_dir(tmp_path: Path) -> None:
     """側の中に `test-report/` のディレクトリがある tar を渡した場合のテストです。保管がレポートを置く場所なので、`report_links=True` では指摘が返り、指定しない PR 版では指摘が返らないことを確認します。"""
-    with allure.step("test-report ディレクトリを持つ tar を組み立てる"):
+    with given_step("test-report ディレクトリを持つ tar を用意する"):
 
         def build(tar: tarfile.TarFile) -> None:
             _add_file(tar, "./index.html", _page("test-report/index.html"))
@@ -219,12 +233,13 @@ def test_side_check_with_report_links_refuses_a_test_report_dir(tmp_path: Path) 
             _add_file(tar, "./test-report/history.jsonl", "")
 
         tar = _tar(tmp_path, build)
-    with allure.step("レポートへのリンクを許しても test-report ディレクトリは断ることを確かめる"):
-        assert store.side_check(tar, report_links=True) == [
-            "`./test-report`: `test-report/` は保管でレポートを置く所です"
-        ]
+    with when_step("リンクの許可を変えて側の確認する"):
+        refused = store.side_check(tar, report_links=True)
         # PR 版は保管でレポートを置かないので、側の中身として扱う。
-        assert store.side_check(tar) == []
+        passed = store.side_check(tar)
+    with then_step("許可したときだけ test-report ディレクトリが指摘される"):
+        assert refused == ["`./test-report`: `test-report/` は保管でレポートを置く所です"]
+        assert passed == []
 
 
 def _report_tree(tar: tarfile.TarFile, history: str | None = None) -> None:
@@ -242,10 +257,12 @@ def _report_tree(tar: tarfile.TarFile, history: str | None = None) -> None:
 @pytest.mark.parametrize("side", ["release", "dev"])
 def test_report_check_passes_a_report_tree(tmp_path: Path, side: str) -> None:
     """`index.html` とデータのファイルを含み、`history.jsonl` を含まないレポートの tar を `report_check` に渡した場合のテストです。開発版とリリース版のどちらでも、指摘が 1 件も返らないことを確認します。"""
-    with allure.step("履歴の無いレポートの tar を組み立てる"):
+    with given_step("履歴の無いレポートの tar を用意する"):
         tar = _tar(tmp_path, _report_tree)
-    with allure.step("レポートの tar の木が verify を通ることを確かめる"):
-        assert store.report_check(tar, side) == []
+    with when_step("レポートの確認する"):
+        problems = store.report_check(tar, side)
+    with then_step("指摘が 1 件も返らない"):
+        assert problems == []
 
 
 @allure.title(
@@ -257,56 +274,68 @@ def test_report_check_passes_a_report_tree(tmp_path: Path, side: str) -> None:
 )
 def test_report_check_refuses_history_in_the_tar(tmp_path: Path, side: str, history: str) -> None:
     """読める・空・読めない `history.jsonl` を直下に含むレポートの tar を `report_check` に渡した場合のテストです。側と中身によらず、`history.jsonl` は保管に置かない旨の指摘が 1 件だけ返ることを確認します。"""
-    with allure.step("履歴を持つレポートの tar を verify する"):
-        problems = store.report_check(_tar(tmp_path, lambda t: _report_tree(t, history)), side)
-    with allure.step("保管に置かない旨の指摘だけが返ることを確かめる"):
+    with given_step("履歴を持つレポートの tar を用意する"):
+        tar = _tar(tmp_path, lambda t: _report_tree(t, history))
+    with when_step("レポートの確認する"):
+        problems = store.report_check(tar, side)
+    with then_step("保管に置かない旨の指摘が 1 件だけ返る"):
         assert problems == ["`history.jsonl` は保管に置きません"]
 
 
 @allure.title("レポートの tar の下のディレクトリにある `history.jsonl` は、指摘しない")
 def test_report_check_ignores_history_below_the_root(tmp_path: Path) -> None:
     """`data/history.jsonl` を含むリリース版のレポートの tar を `report_check` に渡した場合のテストです。直下の `history.jsonl` だけを保管の履歴として扱い、指摘が 1 件も返らないことを確認します。"""
-    with allure.step("下のディレクトリに履歴の名前のファイルを持つ tar を組み立てる"):
+    with given_step("下のディレクトリに履歴と同じ名前のファイルを持つ tar を用意する"):
 
         def build(tar: tarfile.TarFile) -> None:
             _report_tree(tar)
             _add_file(tar, "./data/history.jsonl", "{}\n")
 
-    with allure.step("レポートの verify が通ることを確かめる"):
-        assert store.report_check(_tar(tmp_path, build), "release") == []
+        tar = _tar(tmp_path, build)
+    with when_step("レポートの確認する"):
+        problems = store.report_check(tar, "release")
+    with then_step("指摘が 1 件も返らない"):
+        assert problems == []
 
 
 @allure.title("{side} のレポートの tar に `index.html` が存在しないと、存在しない旨を指摘する")
 @pytest.mark.parametrize("side", ["release", "dev"])
 def test_report_check_needs_index(tmp_path: Path, side: str) -> None:
     """`index.html` を含まないレポートの tar を `report_check` に渡した場合のテストです。開発版とリリース版のどちらでも、`index.html` が存在しない旨の指摘が 1 件だけ返ることを確認します。"""
-    with allure.step("index の無いレポートの tar を verify する"):
-        problems = store.report_check(_tar(tmp_path, lambda t: _add_file(t, "./a.js")), side)
-    with allure.step("index が無い旨の指摘だけが返ることを確かめる"):
+    with given_step("index.html の無いレポートの tar を用意する"):
+        tar = _tar(tmp_path, lambda t: _add_file(t, "./a.js"))
+    with when_step("レポートの確認する"):
+        problems = store.report_check(tar, side)
+    with then_step("index.html が存在しない旨の指摘が 1 件だけ返る"):
         assert problems == ["`index.html` がありません"]
 
 
 @allure.title("レポートの確認に PR 版の側を渡すと、例外が発生する")
 def test_report_check_refuses_other_sides(tmp_path: Path) -> None:
     """`report_check` に、開発版とリリース版のどちらでもない `pr` の側を渡した場合のテストです。側が不正である旨の `ValueError` が発生することを確認します。"""
-    with allure.step("PR 版の側でレポートの tar を verify して、例外になることを確かめる"):
-        with pytest.raises(ValueError, match="レポートの側"):
-            store.report_check(_tar(tmp_path, _report_tree), "pr")
+    with given_step("レポートの tar を用意する"):
+        tar = _tar(tmp_path, _report_tree)
+    with when_step("PR 版の側を指定してレポートの確認する"):
+        with pytest.raises(ValueError, match="レポートの側") as stopped:
+            store.report_check(tar, "pr")
+    with then_step("側が不正である旨の例外が発生する"):
+        assert isinstance(stopped.value, ValueError)
 
 
 @allure.title("レポートの確認でも、側の確認と同じ危険なメンバーを指摘する")
 def test_report_check_also_runs_side_check(tmp_path: Path) -> None:
     """シンボリックリンクを含むレポートの tar を `report_check` に渡した場合のテストです。側の確認と同じ、シンボリックリンクである旨の指摘が返ることを確認します。"""
-    with allure.step("シンボリックリンクを含むレポートの tar を組み立てる"):
+    with given_step("シンボリックリンクを含むレポートの tar を用意する"):
 
         def build(tar: tarfile.TarFile) -> None:
             _report_tree(tar)
             _add(tar, "./link", tarfile.SYMTYPE, "/etc/passwd")
 
-    with allure.step("レポートの verify が側の verify も動かすことを確かめる"):
-        assert store.report_check(_tar(tmp_path, build), "release") == [
-            "`./link`: シンボリックリンクです"
-        ]
+        tar = _tar(tmp_path, build)
+    with when_step("レポートの確認する"):
+        problems = store.report_check(tar, "release")
+    with then_step("側の確認と同じ、シンボリックリンクである旨の指摘が返る"):
+        assert problems == ["`./link`: シンボリックリンクです"]
 
 
 @allure.title(
@@ -314,12 +343,13 @@ def test_report_check_also_runs_side_check(tmp_path: Path) -> None:
 )
 def test_check_cli_prints_markdown_and_fails(tmp_path: Path) -> None:
     """リンク切れのある tar に対して `store.py check` を実行した場合のテストです。終了コードが 1 になり、標準出力に指摘が箇条書きの 1 行で表示されることを確認します。"""
-    with allure.step("リンク切れの tar で verify の CLI を動かす"):
+    with given_step("リンク切れのある tar を用意する"):
         tar = _tar(tmp_path, lambda t: _add_file(t, "./index.html", _page("gone.html")))
+    with when_step("`check` コマンドを実行する"):
         result = run_attached(
             [sys.executable, str(_STORE), "check", str(tar)], capture_output=True, text=True
         )
-    with allure.step("終了コードと Markdown の出力を確かめる"):
+    with then_step("終了コード 1 と、箇条書きの指摘が得られる"):
         assert (result.returncode, result.stdout) == (
             1,
             "- `index.html`: `gone.html` の先がありません\n",
@@ -342,12 +372,13 @@ def test_check_cli_chooses_the_check_by_kind_and_side(
     tmp_path: Path, args: tuple[str, ...], code: int
 ) -> None:
     """テストレポートへのリンクを含む tar に対して、`--kind` と `--side` の組み合わせを変えて `store.py check` を実行した場合のテストです。指定なしと PR 版では終了コード 1、開発版とリリース版では 0 になることを確認します。"""
-    with allure.step("レポートへのリンクを持つ tar で、種類と側を変えて verify の CLI を動かす"):
+    with given_step("レポートへのリンクを持つ tar を用意する"):
         tar = _tar(tmp_path, _with_report_links)
+    with when_step("種類と側を指定して `check` コマンドを実行する"):
         result = run_attached(
             [sys.executable, str(_STORE), "check", *args, str(tar)], capture_output=True, text=True
         )
-    with allure.step("種類と側に応じた終了コードを確かめる"):
+    with then_step("種類と側に応じた終了コードが得られる"):
         assert result.returncode == code, result.stdout + result.stderr
 
 
@@ -357,15 +388,16 @@ def test_check_cli_chooses_the_check_by_kind_and_side(
 @pytest.mark.parametrize("side", ["release", "dev"])
 def test_check_cli_report_uses_report_check(tmp_path: Path, side: str) -> None:
     """履歴を含まないレポートの tar と、`history.jsonl` も含む tar に対して、`--kind report` と側を指定して `store.py check` を実行した場合のテストです。前者は通り、後者は保管に置かない旨を表示して終了コード 1 になることを確認します。"""
-    with allure.step("履歴の無い tar と履歴を含む tar で、レポートの verify の CLI を動かす"):
+    with given_step("履歴の無い tar と履歴を含む tar を用意する"):
         plain = tmp_path / "plain"
         plain.mkdir()
         index_only = _tar(plain, _report_tree)
         with_history = _tar(tmp_path, lambda t: _report_tree(t, ""))
         command = [sys.executable, str(_STORE), "check", "--kind", "report", "--side", side]
+    with when_step("それぞれの tar に `check` コマンドを実行する"):
         passed = run_attached([*command, str(index_only)], capture_output=True, text=True)
         refused = run_attached([*command, str(with_history)], capture_output=True, text=True)
-    with allure.step("履歴の有無に応じた出力と終了コードを確かめる"):
+    with then_step("履歴の有無に応じた出力と終了コードが得られる"):
         assert (passed.returncode, passed.stdout) == (0, "")
         assert (refused.returncode, refused.stdout) == (
             1,
@@ -377,14 +409,15 @@ def test_check_cli_report_uses_report_check(tmp_path: Path, side: str) -> None:
 @pytest.mark.parametrize("args", [(), ("--side", "pr")], ids=["no-side", "pr"])
 def test_check_cli_report_needs_a_report_side(tmp_path: Path, args: tuple[str, ...]) -> None:
     """`--kind report` に、側を指定しない場合と PR 版を指定した場合の `store.py check` のテストです。引数の誤りとして終了コード 2 で終了し、標準エラー出力に `--side` の指定を求める旨が表示されることを確認します。"""
-    with allure.step("側を決めずにレポートの verify の CLI を動かす"):
+    with given_step("レポートの tar を用意する"):
         tar = _tar(tmp_path, _report_tree)
+    with when_step("側を決めずに `check` コマンドを実行する"):
         result = run_attached(
             [sys.executable, str(_STORE), "check", "--kind", "report", *args, str(tar)],
             capture_output=True,
             text=True,
         )
-    with allure.step("終了コード 2 と側を求める出力を確かめる"):
+    with then_step("終了コード 2 と、側を求める出力が得られる"):
         assert result.returncode == 2
         assert "--side dev か release" in result.stderr
 
@@ -392,43 +425,53 @@ def test_check_cli_report_needs_a_report_side(tmp_path: Path, args: tuple[str, .
 @allure.title("`checker` は、種類と側に応じた確認の関数を返す")
 def test_checker_follows_kind_and_side(tmp_path: Path) -> None:
     """`store.checker` に、種類と側の組み合わせを渡した場合のテストです。サイトではリンクの扱いが側で変わり、レポートではどちらの側も履歴を含む tar を断り、PR 版では例外が発生することを確認します。"""
-    with allure.step("レポートへのリンクを持つ tar と、履歴を持つレポートの tar を組み立てる"):
+    with given_step("レポートへのリンクを持つ tar と、履歴を持つレポートの tar を用意する"):
         links = _tar(tmp_path, _with_report_links)
         report = tmp_path / "report"
         report.mkdir()
         with_history = _tar(report, lambda t: _report_tree(t, '{"uuid":"a"}\n'))
-    with allure.step("種類と側に応じた verify が選ばれることを確かめる"):
-        assert store.checker("site", "dev")(links) == []
-        assert store.checker("site", "release")(links) == []
-        assert store.checker("site", "pr")(links) != []
-        for side in ("release", "dev"):
-            assert store.checker("report", side)(with_history) == [
-                "`history.jsonl` は保管に置きません"
-            ], side
-        with pytest.raises(ValueError, match="レポートの側"):
+    with when_step("種類と側を変えて確認の関数を選び、tar に適用する"):
+        site_dev = store.checker("site", "dev")(links)
+        site_release = store.checker("site", "release")(links)
+        site_pr = store.checker("site", "pr")(links)
+        report_problems = {
+            side: store.checker("report", side)(with_history) for side in ("release", "dev")
+        }
+        with pytest.raises(ValueError, match="レポートの側") as stopped:
             store.checker("report", "pr")
+    with then_step("サイトの確認は側でリンクの扱いを変え、レポートの確認は履歴を断る"):
+        assert site_dev == []
+        assert site_release == []
+        assert site_pr != []
+        for side in ("release", "dev"):
+            assert report_problems[side] == ["`history.jsonl` は保管に置きません"], side
+        assert isinstance(stopped.value, ValueError)
 
 
 @allure.title("`extract` は、渡された確認の関数を使い、指摘があれば展開しない")
 def test_extract_uses_the_given_check(tmp_path: Path) -> None:
     """テストレポートへのリンクを含む tar を `extract` に渡した場合のテストです。PR 版の確認では例外が発生して展開先が作られず、開発版の確認では展開が成功することを確認します。"""
-    with allure.step("レポートへのリンクを持つ tar を組み立てる"):
+    with given_step("レポートへのリンクを持つ tar を用意する"):
         tar = _tar(tmp_path, _with_report_links)
-    with allure.step("渡した verify に従って取り出しが断られたり通ったりすることを確かめる"):
-        with pytest.raises(ValueError, match="test-report/index.html"):
+    with when_step("PR 版の確認と開発版の確認のそれぞれで tar を展開する"):
+        with pytest.raises(ValueError, match="test-report/index.html") as stopped:
             store.extract(tar, tmp_path / "pr", check=store.side_check)
-        assert not (tmp_path / "pr").exists()
         store.extract(tar, tmp_path / "dev", check=store.checker("site", "dev"))
+    with then_step("PR 版では展開が断られ、開発版では展開が成功する"):
+        assert isinstance(stopped.value, ValueError)
+        assert not (tmp_path / "pr").exists()
         assert (tmp_path / "dev" / "_generated/p/tool.html").is_file()
 
 
 @allure.title("確認に通った tar は、中のファイルをすべて展開先に書き出す")
 def test_extract_writes_checked_tree(tmp_path: Path) -> None:
     """Sphinx の出力に似た tar を `extract` に渡した場合のテストです。展開先にファイルがすべて書き出され、`index.html` などの内容が読めることを確認します。"""
-    with allure.step("tar を verify 付きで取り出す"):
+    with given_step("Sphinx の出力に似た tar を用意する"):
+        tar = _tar(tmp_path, _sphinx_like)
         dest = tmp_path / "out"
-        store.extract(_tar(tmp_path, _sphinx_like), dest, check=store.side_check)
-    with allure.step("取り出した木のファイルを確かめる"):
+    with when_step("確認付きで tar を展開する"):
+        store.extract(tar, dest, check=store.side_check)
+    with then_step("展開先にファイルがすべて書き出される"):
         assert (dest / "guides/a.html").read_text(encoding="utf-8").startswith("<html>")
         assert sorted(p.relative_to(dest).as_posix() for p in dest.rglob("*") if p.is_file()) == [
             "_sources/index.rst.txt",
@@ -443,11 +486,13 @@ def test_extract_writes_checked_tree(tmp_path: Path) -> None:
 @allure.title("危険なメンバーを含む tar は、例外を発生させて展開先を作らない")
 def test_extract_refuses_unsafe_tar(tmp_path: Path) -> None:
     """シンボリックリンクを含む tar を `extract` に渡した場合のテストです。シンボリックリンクに関する例外が発生し、展開先のディレクトリが作られないことを確認します。"""
-    with allure.step("シンボリックリンクを含む tar を組み立てる"):
+    with given_step("シンボリックリンクを含む tar を用意する"):
         tar = _tar(tmp_path, lambda t: _add(t, "./link", tarfile.SYMTYPE, "/etc/passwd"))
-    with allure.step("取り出しが断られて何も書かれないことを確かめる"):
-        with pytest.raises(ValueError, match="シンボリックリンク"):
+    with when_step("tar を展開する"):
+        with pytest.raises(ValueError, match="シンボリックリンク") as stopped:
             store.extract(tar, tmp_path / "out", check=store.side_check)
+    with then_step("展開が断られ、展開先が作られない"):
+        assert isinstance(stopped.value, ValueError)
         assert not (tmp_path / "out").exists()
 
 
@@ -484,12 +529,13 @@ _BAND = ("/pecot/", "/pecot/dev/")
 @allure.title("空の保管には、リンクを含まない案内のページを作る")
 def test_empty_store_gets_guide_pages_without_links(tmp_path: Path) -> None:
     """何も保管していない状態で `apply` を実行した場合のテストです。トップ・開発版・テストレポートの案内のページが作られ、まだ公開していない旨が書かれ、リンクを含まず、記録が空になることを確認します。"""
-    with allure.step("空の保管先に案内のページを作る"):
+    with given_step("空の保管先を用意する"):
         root = tmp_path / "store"
         root.mkdir()
+    with when_step("側を指定せずに保管する"):
         store.apply(root, side="none", pr=None, tree=None, record=None, open_prs=[])
         files = _files(root)
-    with allure.step("ファイルの一覧と案内の内容とリンクを確かめる"):
+    with then_step("案内のページだけが作られ、リンクを含まない"):
         assert sorted(files) == [
             ".pecot-store.json",
             "dev/index.html",
@@ -510,13 +556,14 @@ def test_empty_store_gets_guide_pages_without_links(tmp_path: Path) -> None:
 @allure.title("開発版だけがある場合は、リリース版の案内のページから開発版へ誘導する")
 def test_dev_only_guides_release_to_dev(tmp_path: Path) -> None:
     """開発版だけを保管した場合のテストです。トップとテストレポートの案内のページに、リリース版がない旨と開発版へのリンクが表示され、記録の `dev` に保管した内容が入ることを確認します。"""
-    with allure.step("dev だけの保管先を作る"):
+    with given_step("開発版の木を用意する"):
         root = tmp_path / "store"
         root.mkdir()
         tree = _tree(tmp_path, "dev-tree", _BAND)
+    with when_step("開発版を保管する"):
         store.apply(root, side="dev", pr=None, tree=tree, record=_rec("d1"), open_prs=[])
         files = _files(root)
-    with allure.step("ファイルの一覧・案内・リンク・記録を確かめる"):
+    with then_step("リリース版の案内から開発版へのリンクが作られ、記録に開発版が入る"):
         assert sorted(files) == [
             ".pecot-store.json",
             "dev/index.html",
@@ -538,14 +585,15 @@ def test_dev_only_guides_release_to_dev(tmp_path: Path) -> None:
 @allure.title("リリース版だけがある場合は、開発版の案内のページからリリース版へ誘導する")
 def test_release_only_guides_dev_to_release(tmp_path: Path) -> None:
     """リリース版だけを保管した場合のテストです。開発版の案内のページに、開発版がない旨とリリース版へのリンクが表示され、記録の `release` に保管した内容が入ることを確認します。"""
-    with allure.step("release だけの保管先を作る"):
+    with given_step("リリース版の木と記録を用意する"):
         root = tmp_path / "store"
         root.mkdir()
         tree = _tree(tmp_path, "rel-tree", _BAND)
         record = {**_rec("r1"), "sources": {"skeleton": "s"}}
+    with when_step("リリース版を保管する"):
         store.apply(root, side="release", pr=None, tree=tree, record=record, open_prs=[])
         files = _files(root)
-    with allure.step("案内とファイルと記録とリンクを確かめる"):
+    with then_step("開発版の案内からリリース版へのリンクが作られ、記録にリリース版が入る"):
         assert "<h1>開発版はまだありません</h1>" in files["dev/index.html"]
         assert '<a href="/pecot/">リリース版</a>' in files["dev/index.html"]
         assert files["sub/page.html"] == "rel-tree"
@@ -556,7 +604,7 @@ def test_release_only_guides_dev_to_release(tmp_path: Path) -> None:
 @allure.title("リリース版を書き換えても、開発版と PR 版は残し、古いファイルは消す")
 def test_release_rewrite_keeps_dev_and_pr(tmp_path: Path) -> None:
     """開発版・PR 版・リリース版を保管した後で、リリース版を書き換えた場合のテストです。リリース版の古いファイルだけが消え、開発版と PR 版の内容と記録が変わらないことを確認します。"""
-    with allure.step("dev と PR のある保管先で release を書き換える"):
+    with given_step("開発版・PR 版・リリース版と古いファイルがある保管先を用意する"):
         root = tmp_path / "store"
         root.mkdir()
         store.apply(
@@ -579,6 +627,7 @@ def test_release_rewrite_keeps_dev_and_pr(tmp_path: Path) -> None:
             open_prs=None,
         )
         (root / "stale.html").write_text("old", encoding="utf-8")
+    with when_step("リリース版を書き換える"):
         store.apply(
             root,
             side="release",
@@ -588,7 +637,7 @@ def test_release_rewrite_keeps_dev_and_pr(tmp_path: Path) -> None:
             open_prs=None,
         )
         files = _files(root)
-    with allure.step("ファイルの一覧と dev と PR が残ることと記録を確かめる"):
+    with then_step("古いファイルだけが消え、開発版と PR 版は変わらない"):
         assert sorted(files) == [
             ".pecot-store.json",
             "dev/index.html",
@@ -620,7 +669,7 @@ def test_release_rewrite_keeps_dev_and_pr(tmp_path: Path) -> None:
 @allure.title("開発版を書き換えても、`dev/` と記録だけを変える")
 def test_dev_rewrite_touches_only_dev_and_record(tmp_path: Path) -> None:
     """リリース版と開発版を保管した後で、開発版を書き換えた場合のテストです。`dev/` の古いファイルが消え、`dev/` の外のファイルは変わらず、記録の `dev` だけが更新されることを確認します。"""
-    with allure.step("release のある保管先で dev を書き換える"):
+    with given_step("リリース版と、古いファイルのある開発版を保管した保管先を用意する"):
         root = tmp_path / "store"
         root.mkdir()
         store.apply(
@@ -641,6 +690,7 @@ def test_dev_rewrite_touches_only_dev_and_record(tmp_path: Path) -> None:
         )
         (root / "dev" / "stale.html").write_text("old", encoding="utf-8")
         before = {k: v for k, v in _files(root).items() if not k.startswith("dev/") and k[0] != "."}
+    with when_step("開発版を書き換える"):
         store.apply(
             root,
             side="dev",
@@ -650,7 +700,7 @@ def test_dev_rewrite_touches_only_dev_and_record(tmp_path: Path) -> None:
             open_prs=None,
         )
         after = _files(root)
-    with allure.step("dev と記録だけが変わることを確かめる"):
+    with then_step("`dev/` と記録の `dev` だけが変わる"):
         assert {
             k: v for k, v in after.items() if not k.startswith("dev/") and k[0] != "."
         } == before
@@ -692,12 +742,13 @@ def test_report_changes_only_its_test_report_and_record(
     tmp_path: Path, side: str, prefix: str
 ) -> None:
     """リリース版・開発版・PR 版の定義書を保管した後で、開発版またはリリース版のレポートを保管した場合のテストです。その側の `test-report/` と記録の `reports` だけが変わり、PR 版にはレポートが作られないことを確認します。"""
-    with allure.step("各側のある保管先でレポートを書き込む"):
+    with given_step("各側の定義書を保管した保管先を用意する"):
         root = tmp_path / "store"
         root.mkdir()
         _sites(root, tmp_path)
         before = _files(root)
         meta_before = _meta(root)
+    with when_step("レポートを保管する"):
         record = _rec("t1")
         store.apply(
             root,
@@ -713,7 +764,7 @@ def test_report_changes_only_its_test_report_and_record(
         unchanged = {
             k: v for k, v in after.items() if not k.startswith(place) and k != ".pecot-store.json"
         }
-    with allure.step("レポートと記録だけが変わることを確かめる"):
+    with then_step("その側のテストレポートと記録の `reports` だけが変わる"):
         assert unchanged == {
             k: v for k, v in before.items() if not k.startswith(place) and k != ".pecot-store.json"
         }
@@ -730,9 +781,10 @@ def test_report_changes_only_its_test_report_and_record(
 @allure.title("同じ側のレポートを保管し直すと、前のレポートを置き換える")
 def test_report_replaces_the_previous_report(tmp_path: Path) -> None:
     """開発版のレポートを 2 回保管した場合のテストです。1 回目だけにあるファイルが消え、`index.html` が 2 回目の内容になり、記録も 2 回目のものになることを確認します。"""
-    with allure.step("レポートを 2 回書き込む"):
+    with given_step("空の保管先を用意する"):
         root = tmp_path / "store"
         root.mkdir()
+    with when_step("レポートを 2 回保管する"):
         for name in ("rep1", "rep2"):
             tree = _report(tmp_path, name)
             if name == "rep1":
@@ -747,7 +799,7 @@ def test_report_replaces_the_previous_report(tmp_path: Path) -> None:
                 kind="report",
             )
         files = _files(root)
-    with allure.step("前のレポートが置き換わることを確かめる"):
+    with then_step("前のレポートが新しいレポートに置き換わる"):
         assert sorted(k for k in files if k.startswith("dev/test-report/")) == [
             "dev/test-report/data/a.json",
             "dev/test-report/index.html",
@@ -760,9 +812,10 @@ def test_report_replaces_the_previous_report(tmp_path: Path) -> None:
 @pytest.mark.parametrize(("side", "prefix"), [("dev", "dev/"), ("release", "")])
 def test_report_removes_the_stored_history(tmp_path: Path, side: str, prefix: str) -> None:
     """履歴を S3 に移す前の形で `history.jsonl` を持つレポートを保管した後で、履歴を持たないレポートを保管した場合のテストです。その側の `test-report/history.jsonl` が保管先から消えることを確認します。"""
-    with allure.step("履歴を持つレポートの後に、履歴を持たないレポートを書き込む"):
+    with given_step("空の保管先を用意する"):
         root = tmp_path / "store"
         root.mkdir()
+    with when_step("履歴を持つレポートと、履歴を持たないレポートを順に保管する"):
         for name in ("rep1", "rep2"):
             tree = _report(tmp_path, name)
             if name == "rep1":
@@ -777,7 +830,7 @@ def test_report_removes_the_stored_history(tmp_path: Path, side: str, prefix: st
                 kind="report",
             )
         files = _files(root)
-    with allure.step("保管済みの履歴が消えることを確かめる"):
+    with then_step("保管済みの履歴が消える"):
         assert f"{prefix}test-report/history.jsonl" not in files
         assert files[f"{prefix}test-report/index.html"] == "<html>rep2</html>"
 
@@ -786,7 +839,7 @@ def test_report_removes_the_stored_history(tmp_path: Path, side: str, prefix: st
 @pytest.mark.parametrize(("side", "prefix"), [("dev", "dev/"), ("release", "")])
 def test_site_rewrite_keeps_the_report(tmp_path: Path, side: str, prefix: str) -> None:
     """レポートを保管した後で、同じ側の定義書を 2 回書き換えた場合のテストです。レポートの `index.html` とデータのファイルが変わらず、定義書のファイルだけが新しくなり、記録の `reports` も残ることを確認します。"""
-    with allure.step("レポートのある保管先でサイトを書き換える"):
+    with given_step("レポートを保管した保管先を用意する"):
         root = tmp_path / "store"
         root.mkdir()
         store.apply(
@@ -798,6 +851,7 @@ def test_site_rewrite_keeps_the_report(tmp_path: Path, side: str, prefix: str) -
             open_prs=None,
             kind="report",
         )
+    with when_step("同じ側の定義書を 2 回書き換える"):
         for name in ("site1", "site2"):
             store.apply(
                 root,
@@ -808,7 +862,7 @@ def test_site_rewrite_keeps_the_report(tmp_path: Path, side: str, prefix: str) -
                 open_prs=None,
             )
         files = _files(root)
-    with allure.step("レポートが残ることを確かめる"):
+    with then_step("レポートが残り、定義書だけが新しくなる"):
         assert files[f"{prefix}test-report/data/a.json"] == '{"uuid":"a"}'
         assert files[f"{prefix}test-report/index.html"] == "<html>rep1</html>"
         assert files[f"{prefix}sub/page.html"] == "site2"
@@ -818,7 +872,7 @@ def test_site_rewrite_keeps_the_report(tmp_path: Path, side: str, prefix: str) -
 @allure.title("開発版の定義書が案内のページである間も、開発版のレポートは残す")
 def test_dev_report_survives_while_dev_site_is_a_guide(tmp_path: Path) -> None:
     """開発版のレポートだけを保管した後で、側を指定しない `apply` を実行した場合のテストです。`dev/` が案内のページで作り直されても、`dev/test-report/` のレポートは残ることを確認します。"""
-    with allure.step("dev のレポートを置いて dev のサイトを案内に戻す"):
+    with given_step("開発版のレポートを保管した保管先を用意する"):
         # 定義書の開発版がまだ無い間は、毎回 dev/ を案内のページで作り直す。そのときもレポートは残す。
         root = tmp_path / "store"
         root.mkdir()
@@ -831,9 +885,10 @@ def test_dev_report_survives_while_dev_site_is_a_guide(tmp_path: Path) -> None:
             open_prs=None,
             kind="report",
         )
+    with when_step("側を指定せずに保管する"):
         store.apply(root, side="none", pr=None, tree=None, record=None, open_prs=[])
         files = _files(root)
-    with allure.step("dev のレポートが残ることを確かめる"):
+    with then_step("開発版のレポートが残る"):
         assert "<h1>開発版はまだありません</h1>" in files["dev/index.html"]
         assert files["dev/test-report/index.html"] == "<html>rep1</html>"
         assert "<h1>テストレポートはまだありません</h1>" in files["test-report/index.html"]
@@ -842,12 +897,12 @@ def test_dev_report_survives_while_dev_site_is_a_guide(tmp_path: Path) -> None:
 @allure.title("レポートを保管すると、その側のテストレポートの案内のページがレポートに置き換わる")
 def test_report_guide_is_replaced_by_the_report(tmp_path: Path) -> None:
     """案内のページだけの状態で、リリース版のレポートを保管した場合のテストです。リリース版のテストレポートがレポートに置き換わり、開発版のテストレポートは案内のページのままであることを確認します。"""
-    with allure.step("レポートの案内だけの保管先を作る"):
+    with given_step("テストレポートの案内のページだけがある保管先を用意する"):
         root = tmp_path / "store"
         root.mkdir()
         store.apply(root, side="none", pr=None, tree=None, record=None, open_prs=[])
-    with allure.step("案内がレポートに置き換わることを確かめる"):
-        assert "テストレポートはまだありません" in _files(root)["test-report/index.html"]
+        guide = _files(root)["test-report/index.html"]
+    with when_step("リリース版のレポートを保管する"):
         store.apply(
             root,
             side="release",
@@ -858,6 +913,8 @@ def test_report_guide_is_replaced_by_the_report(tmp_path: Path) -> None:
             kind="report",
         )
         files = _files(root)
+    with then_step("リリース版の案内がレポートに置き換わり、開発版の案内は変わらない"):
+        assert "テストレポートはまだありません" in guide
         assert files["test-report/index.html"] == "<html>rep1</html>"
         assert "テストレポートはまだありません" in files["dev/test-report/index.html"]
 
@@ -866,13 +923,11 @@ def test_report_guide_is_replaced_by_the_report(tmp_path: Path) -> None:
 @pytest.mark.parametrize("side", ["pr", "none"])
 def test_report_refuses_pr_and_none(tmp_path: Path, side: str) -> None:
     """`kind=report` で、PR 版の側と、側を指定しない場合を `apply` に渡したテストです。どちらも `report` に関する例外が発生し、`pr/` のディレクトリが作られないことを確認します。"""
-    with allure.step("空の保管先を用意する"):
+    with given_step("空の保管先を用意する"):
         root = tmp_path / "store"
         root.mkdir()
-    with allure.step(
-        "レポートの書き込みに PR か none の側を渡して、断られて何も書かれないことを確かめる"
-    ):
-        with pytest.raises(ValueError, match="report"):
+    with when_step("PR 版か側なしを指定してレポートを保管する"):
+        with pytest.raises(ValueError, match="report") as stopped:
             store.apply(
                 root,
                 side=side,
@@ -882,6 +937,8 @@ def test_report_refuses_pr_and_none(tmp_path: Path, side: str) -> None:
                 open_prs=None,
                 kind="report",
             )
+    with then_step("保管が断られ、`pr/` のディレクトリが作られない"):
+        assert isinstance(stopped.value, ValueError)
         assert not (root / "pr").exists()
 
 
@@ -891,24 +948,27 @@ def test_report_refuses_pr_and_none(tmp_path: Path, side: str) -> None:
 @pytest.mark.parametrize("reports", [None, [], "x"])
 def test_read_meta_fixes_reports_that_are_not_an_object(tmp_path: Path, reports: object) -> None:
     """`reports` がない場合、リスト、文字列の場合の記録を `read_meta` で読んだテストです。いずれの場合も、`reports` が空のオブジェクトとして返ることを確認します。"""
-    with allure.step("オブジェクトでない reports の記録を書く"):
+    with given_step("オブジェクトでない reports を持つ記録を書く"):
         root = tmp_path / "store"
         root.mkdir()
         meta: dict[str, object] = {"release": None, "dev": None, "pr": {}}
         if reports is not None:
             meta["reports"] = reports
         (root / ".pecot-store.json").write_text(json.dumps(meta), encoding="utf-8")
-    with allure.step("記録を読むと reports が空のオブジェクトに直ることを確かめる"):
-        assert store.read_meta(root)["reports"] == {}
+    with when_step("記録を読む"):
+        loaded = store.read_meta(root)
+    with then_step("reports が空のオブジェクトに直る"):
+        assert loaded["reports"] == {}
 
 
 @allure.title("保管の大きさには、レポートの大きさも含める")
 def test_size_counts_the_reports(tmp_path: Path) -> None:
     """大きなデータのファイルを持つレポートを、開発版とリリース版の両方に保管した場合のテストです。レポートの外のファイルは上限に届かず、`store_size` の合計は上限を超え、`size_warning` が警告を返すことを確認します。"""
-    with allure.step("レポートのある保管先を作る"):
+    with given_step("大きなデータを持つレポートの木を用意する"):
         root = tmp_path / "store"
         root.mkdir()
         tree = _report(tmp_path, "rep1", "x" * 3000)
+    with when_step("開発版とリリース版にレポートを保管し、大きさを求める"):
         store.apply(
             root, side="dev", pr=None, tree=tree, record=_rec("t1"), open_prs=None, kind="report"
         )
@@ -927,16 +987,18 @@ def test_size_counts_the_reports(tmp_path: Path) -> None:
             for p in root.rglob("*")
             if p.is_file() and "test-report" not in p.parts
         )
-    with allure.step("保管先の大きさにレポートが数えられることを確かめる"):
+        total = store.store_size(root)
+        warning = store.size_warning(root, limit=6000)
+    with then_step("保管先の大きさにレポートが数えられ、上限を超えて警告が返る"):
         assert outside < 6000
-        assert store.store_size(root) > 6000
-        assert store.size_warning(root, limit=6000) is not None
+        assert total > 6000
+        assert warning is not None
 
 
 @allure.title("開いていない PR の側は、`apply` で削除し、記録からも消す")
 def test_closed_prs_are_removed(tmp_path: Path) -> None:
     """3 つの PR の側を保管した後で、開いている PR を絞って `apply` を実行した場合のテストです。`closed_prs` が閉じた PR を返し、その `pr/N/` と記録が消え、開いている PR がなければ `pr/` ごと消えることを確認します。"""
-    with allure.step("複数の PR のある保管先を作る"):
+    with given_step("複数の PR 版を保管した保管先を用意する"):
         root = tmp_path / "store"
         root.mkdir()
         for n in (3, 5, 8):
@@ -948,27 +1010,37 @@ def test_closed_prs_are_removed(tmp_path: Path) -> None:
                 record=_rec(f"p{n}"),
                 open_prs=None,
             )
-    with allure.step("閉じた PR が見つかり、消えることを確かめる"):
-        assert store.closed_prs(root, [5]) == [3, 8]
+    with when_step("開いている PR を絞って保管する"):
+        closed = store.closed_prs(root, [5])
         store.apply(root, side="none", pr=None, tree=None, record=None, open_prs=[5])
-        assert sorted(p.name for p in (root / "pr").iterdir()) == ["5"]
-        assert _meta(root)["pr"] == {"5": _rec("p5")}
+        dirs_after_one = sorted(p.name for p in (root / "pr").iterdir())
+        meta_after_one = _meta(root)["pr"]
         store.apply(root, side="none", pr=None, tree=None, record=None, open_prs=[])
-        assert not (root / "pr").exists()
-        assert _meta(root)["pr"] == {}
+        pr_dir_remains = (root / "pr").exists()
+        meta_after_none = _meta(root)["pr"]
+    with then_step(
+        "閉じた PR のディレクトリと記録が消え、開いている PR が無ければ `pr/` ごと消える"
+    ):
+        assert closed == [3, 8]
+        assert dirs_after_one == ["5"]
+        assert meta_after_one == {"5": _rec("p5")}
+        assert not pr_dir_remains
+        assert meta_after_none == {}
 
 
 @allure.title("側の間のリンクの先が存在しない場合は、リンクごとにページの数と例を示して指摘する")
 def test_check_cross_links_reports_missing_targets(tmp_path: Path) -> None:
     """`/pecot/pr/4/` のように、まだ保管していない側を指すリンクを含む保管に対して `check_cross_links` を実行した場合のテストです。先がない旨と、該当するページの数、例のページの名前を示した指摘が返ることを確認します。"""
-    with allure.step("切れたリンクのある保管先を作る"):
+    with given_step("切れたリンクのある保管先を用意する"):
         root = tmp_path / "store"
         root.mkdir()
         tree = _tree(tmp_path, "dev-tree", ("/pecot/", "/pecot/dev/sub/page.html", "/pecot/pr/4/"))
         store.apply(root, side="dev", pr=None, tree=tree, record=_rec("d1"), open_prs=[])
         (root / "dev" / "sub" / "x.html").write_text(_page("/pecot/pr/4/#a"), encoding="utf-8")
-    with allure.step("側の間のリンク切れが報告されることを確かめる"):
-        assert store.check_cross_links(root) == [
+    with when_step("側の間のリンクを確認する"):
+        problems = store.check_cross_links(root)
+    with then_step("先がない旨と、ページの数と例を示した指摘が返る"):
+        assert problems == [
             "`/pecot/pr/4/` の先がありません（1 ページ。例: `dev/index.html`）",
             "`/pecot/pr/4/#a` の先がありません（1 ページ。例: `dev/sub/x.html`）",
         ]
@@ -977,50 +1049,58 @@ def test_check_cross_links_reports_missing_targets(tmp_path: Path) -> None:
 @allure.title("側の間のリンクの確認では、`.git` の中のファイルは対象にしない")
 def test_check_cross_links_ignores_git_dir(tmp_path: Path) -> None:
     """`.git` の中に、リンクを含む HTML があり、トップのページが `.git` の中を指す場合のテストです。`.git` の中のページは確認されず、トップのページのリンクだけが指摘されることを確認します。"""
-    with allure.step(".git の下にリンクを置いた保管先を作る"):
+    with given_step(".git の中にリンクを含む HTML がある保管先を用意する"):
         root = tmp_path / "store"
         (root / ".git").mkdir(parents=True)
         (root / ".git" / "x.html").write_text(_page("/pecot/none/"), encoding="utf-8")
         (root / "index.html").write_text(_page("/pecot/.git/x.html"), encoding="utf-8")
-    with allure.step(".git の下が verify されないことを確かめる"):
-        assert store.check_cross_links(root) == [
-            "`/pecot/.git/x.html` の先がありません（1 ページ。例: `index.html`）"
-        ]
+    with when_step("側の間のリンクを確認する"):
+        problems = store.check_cross_links(root)
+    with then_step("トップのページのリンクだけが指摘される"):
+        assert problems == ["`/pecot/.git/x.html` の先がありません（1 ページ。例: `index.html`）"]
 
 
 @allure.title("保管の大きさが上限を超えると、警告を返す")
 def test_size_warning(tmp_path: Path) -> None:
     """`.git` の中を除いたファイルの合計が、上限ちょうどの場合と、1 バイト超える場合のテストです。上限を超えるまでは `None` が返り、超えると大きさと上限を示した警告が返り、既定の上限では `None` が返ることを確認します。"""
-    with allure.step(".git と通常のファイルで大きさを作る"):
+    with given_step(".git の中のファイルと通常のファイルを持つ保管先を用意する"):
         root = tmp_path / "store"
         (root / ".git").mkdir(parents=True)
         (root / ".git" / "pack").write_bytes(b"x" * 5000)
         (root / "a.html").write_bytes(b"x" * 1000)
-    with allure.step("上限に応じて警告が出ることを確かめる"):
-        assert store.size_warning(root, limit=1000) is None
+    with when_step("上限ちょうどと 1 バイト超過の場合に警告を求める"):
+        at_limit = store.size_warning(root, limit=1000)
         (root / "b.html").write_bytes(b"x")
-        assert store.size_warning(root, limit=1000) == (
+        over_limit = store.size_warning(root, limit=1000)
+        by_default = store.size_warning(root)
+    with then_step("上限を超えたときだけ警告が返り、既定の上限では返らない"):
+        assert at_limit is None
+        assert over_limit == (
             "pages-store の大きさが 0.0 MB で、0.0 MB を超えました（GitHub Pages の上限は 1 GB）"
         )
-        assert store.size_warning(root) is None
+        assert by_default is None
 
 
 @allure.title("`dev_is_newer` は、保管済みの開発版が祖先でなければ新しいと判定しない")
 def test_dev_is_newer() -> None:
     """保管済みの開発版が、存在しない・同じ・古い・新しいのそれぞれの場合の判定のテストです。新しいと判定されるのは前の 3 つの場合だけで、祖先の確認は必要な組に限って呼ばれることを確認します。"""
-    with allure.step("祖先の判定を記録する関数を用意する"):
+    with given_step("祖先の判定を記録する関数を用意する"):
         calls: list[tuple[str, str]] = []
 
         def is_ancestor(older: str, newer: str) -> bool:
             calls.append((older, newer))
             return older == "old"
 
-    with allure.step("保管済みの dev との新旧の判定を確かめる"):
-        assert store.dev_is_newer({"dev": None}, "head", is_ancestor)
-        assert store.dev_is_newer({}, "head", is_ancestor)
-        assert store.dev_is_newer({"dev": {"sha": "head"}}, "head", is_ancestor)
-        assert store.dev_is_newer({"dev": {"sha": "old"}}, "head", is_ancestor)
-        assert not store.dev_is_newer({"dev": {"sha": "newer"}}, "head", is_ancestor)
+    with when_step("保管済みの開発版が存在しない・同じ・古い・新しいそれぞれの場合を判定する"):
+        verdicts = [
+            store.dev_is_newer({"dev": None}, "head", is_ancestor),
+            store.dev_is_newer({}, "head", is_ancestor),
+            store.dev_is_newer({"dev": {"sha": "head"}}, "head", is_ancestor),
+            store.dev_is_newer({"dev": {"sha": "old"}}, "head", is_ancestor),
+            store.dev_is_newer({"dev": {"sha": "newer"}}, "head", is_ancestor),
+        ]
+    with then_step("新しいと判定されるのは前の 4 つで、祖先の確認は必要な組に限って呼ばれる"):
+        assert verdicts == [True, True, True, True, False]
         assert calls == [("old", "head"), ("newer", "head")]
 
 
@@ -1106,9 +1186,11 @@ def _remote_log(scene: dict[str, Path | str]) -> list[str]:
 @allure.title("初めての保管では、親のない commit を作って push し、結果の概要を返す")
 def test_publish_first_time_creates_orphan_commit(scene: dict[str, Path | str]) -> None:
     """リモートにブランチがない状態で `publish` を実行した場合のテストです。ブランチに必要なファイルと記録が揃い、commit の作者が bot の 1 件だけで、概要に側・採否・push の回数が表示され、警告が含まれないことを確認します。"""
-    with allure.step("最初の公開を動かす"):
-        code, summary, changed = store.publish(_opts(scene))
-    with allure.step("孤立した commit が作られ、ファイルと記録と要約を確かめる"):
+    with given_step("公開の設定を用意する"):
+        opts = _opts(scene)
+    with when_step("初めて公開する"):
+        code, summary, changed = store.publish(opts)
+    with then_step("孤立した commit が作られ、ファイルと記録と概要が得られる"):
         assert (code, changed) == (0, True)
         files = _remote_files(scene)
         assert sorted(files) == [
@@ -1133,15 +1215,17 @@ def test_publish_first_time_creates_orphan_commit(scene: dict[str, Path | str]) 
 @allure.title("保管を繰り返しても、ブランチの commit は 1 つのままで、中身を置き換える")
 def test_publish_replaces_and_stays_single_commit(scene: dict[str, Path | str]) -> None:
     """PR 版と開発版を保管した後で、開いていない PR を除いて開発版を保管した場合のテストです。ブランチの commit が 1 つのままで、PR 版が消え、記録が新しい開発版になり、概要に消した PR が表示されることを確認します。"""
-    with allure.step("公開を 2 回動かして commit が 1 つのままで置き換わることを確かめる"):
+    with given_step("PR 版と開発版を公開した保管先を用意する"):
         assert (
             store.publish(_opts(scene, side="pr", pr=12, sha=scene["c1"], open_prs=[12, 13])).code
             == 0
         )
         assert store.publish(_opts(scene, side="dev", sha=scene["c1"], open_prs=[12, 13])).code == 0
+    with when_step("開いていない PR を除いて開発版を公開する"):
         code, summary, changed = store.publish(
             _opts(scene, side="dev", sha=scene["c2"], open_prs=[13])
         )
+    with then_step("commit は 1 つのままで、PR 版が消え、記録が新しい開発版になる"):
         assert code == 0
         files = _remote_files(scene)
         assert sorted(files) == [
@@ -1161,7 +1245,7 @@ def test_publish_replaces_and_stays_single_commit(scene: dict[str, Path | str]) 
 @allure.title("push の前に別の保管が書き込まれた場合は、取り込み直して再び push する")
 def test_publish_retries_when_lease_is_stale(scene: dict[str, Path | str]) -> None:
     """push の直前に、別のクローンが `pr/9/` を追加して push した場合のテストです。2 回目の push で成功し、概要に回数が表示され、追加された `pr/9/` と新しい開発版の両方が残り、commit は 1 つのままであることを確認します。"""
-    with allure.step("push の競合を起こして公開を動かし、再試行で通ることを確かめる"):
+    with given_step("別のクローンから書き込める状態の保管先を用意する"):
         assert store.publish(_opts(scene, sha=scene["c0"])).code == 0
         intruder = Path(scene["tmp"]) / "intruder"
         _run_git(
@@ -1186,9 +1270,11 @@ def test_publish_retries_when_lease_is_stale(scene: dict[str, Path | str]) -> No
             _run_git(intruder, "commit", "-q", "-m", "other store")
             _run_git(intruder, "push", "-q", "origin", "HEAD:pages-store")
 
+    with when_step("push の直前に別の書き込みを起こして公開する"):
         code, summary, changed = store.publish(
             _opts(scene, sha=scene["c1"], open_prs=[9]), before_push=push_first
         )
+    with then_step("再試行で push が通り、別の書き込みと新しい開発版が残る"):
         assert code == 0
         assert "（2 回目の push）" in summary
         files = _remote_files(scene)
@@ -1200,10 +1286,12 @@ def test_publish_retries_when_lease_is_stale(scene: dict[str, Path | str]) -> No
 @allure.title("保管済みより古い開発版は、保管せずに終了コード 0 で終了する")
 def test_publish_skips_older_dev(scene: dict[str, Path | str]) -> None:
     """新しい開発版を保管した後で、古い SHA の開発版を `publish` に渡した場合のテストです。終了コードは 0 で、変更はなく、概要に保管しない理由と push しない旨が表示され、リモートの中身が変わらないことを確認します。"""
-    with allure.step("新しい dev の後に古い dev を公開して、保管されないことを確かめる"):
+    with given_step("新しい開発版を公開した保管先を用意する"):
         assert store.publish(_opts(scene, sha=scene["c2"])).code == 0
         before = _remote_files(scene)
+    with when_step("古い開発版を公開する"):
         code, summary, changed = store.publish(_opts(scene, sha=scene["c1"]))
+    with then_step("保管されず、リモートの中身が変わらない"):
         assert (code, changed) == (0, False)
         assert "- 採否: 保管しない（新しい開発版が先に保管されています）" in summary
         assert "- pages-store: 書き換えが無いので push しません" in summary
@@ -1213,13 +1301,14 @@ def test_publish_skips_older_dev(scene: dict[str, Path | str]) -> None:
 @allure.title("開発版の SHA が `main` の祖先でない場合は、終了コード 1 で終了し、push しない")
 def test_publish_refuses_dev_outside_main(scene: dict[str, Path | str]) -> None:
     """`main` から分かれたブランチの commit を開発版として `publish` に渡した場合のテストです。終了コード 1 で終了し、概要へ祖先ではない旨を表示し、リモートにブランチを作成しないことを確認します。"""
-    with allure.step("main の外の commit の dev を用意する"):
+    with given_step("main の外の commit を用意する"):
         history = Path(scene["history"])
         _run_git(history, "checkout", "-q", "-b", "topic")
         _run_git(history, "commit", "-q", "--allow-empty", "-m", "topic")
         topic = _run_git(history, "rev-parse", "HEAD")
+    with when_step("その commit を開発版として公開する"):
         code, summary, changed = store.publish(_opts(scene, sha=topic))
-    with allure.step("公開が断られて何も push されないことを確かめる"):
+    with then_step("公開が断られ、何も push されない"):
         assert (code, changed) == (1, False)
         assert "が `main` の祖先ではありません" in summary
         assert _run_git(Path(scene["remote"]), "branch", "--list") == ""
@@ -1228,10 +1317,11 @@ def test_publish_refuses_dev_outside_main(scene: dict[str, Path | str]) -> None:
 @allure.title("側の間のリンクの先が存在しない場合は、終了コード 1 で終了し、push しない")
 def test_publish_refuses_broken_cross_links(scene: dict[str, Path | str]) -> None:
     """まだ保管していない PR 版へのリンクを含む開発版を `publish` に渡した場合のテストです。終了コード 1 で終了し、概要へ切れたリンクの指摘を表示し、リモートにブランチを作成しないことを確認します。"""
-    with allure.step("側の間のリンクが切れた木を用意する"):
+    with given_step("側の間のリンクが切れた木を用意する"):
         tree = _tree(Path(scene["tmp"]), "broken", ("/pecot/pr/77/",))
+    with when_step("その木を公開する"):
         code, summary, changed = store.publish(_opts(scene, tree=tree))
-    with allure.step("公開が断られて何も push されないことを確かめる"):
+    with then_step("公開が断られ、何も push されない"):
         assert (code, changed) == (1, False)
         assert "- 側の間のリンクが切れているので push しません" in summary
         assert "`/pecot/pr/77/` の先がありません" in summary
@@ -1243,11 +1333,12 @@ def test_publish_refuses_broken_cross_links(scene: dict[str, Path | str]) -> Non
 )
 def test_publish_cli_release_with_sources(scene: dict[str, Path | str]) -> None:
     """`--sources` を指定してリリース版を `store.py publish` で保管した場合のテストです。終了コードが 0 になり、記録の `release` に `sources` と `run_id` が入り、開発版の案内のページが作られることを確認します。"""
-    with allure.step("release の元の記録を用意して公開の CLI を動かす"):
+    with given_step("リリース版の元の記録と木を用意する"):
         tmp = Path(scene["tmp"])
         sources = tmp / "release-sources.json"
         sources.write_text(json.dumps({"skeleton": scene["c2"]}), encoding="utf-8")
         tree = _tree(tmp, "rel", _BAND)
+    with when_step("`publish` コマンドを実行する"):
         result = run_attached(
             [
                 sys.executable,
@@ -1276,7 +1367,7 @@ def test_publish_cli_release_with_sources(scene: dict[str, Path | str]) -> None:
             capture_output=True,
             text=True,
         )
-    with allure.step("終了コードと出力と保管先の記録を確かめる"):
+    with then_step("終了コードと出力と保管先の記録が得られる"):
         assert result.returncode == 0, result.stderr
         assert "- 側: リリース版" in result.stdout
         files = _remote_files(scene)
@@ -1291,18 +1382,22 @@ def test_publish_cli_release_with_sources(scene: dict[str, Path | str]) -> None:
 )
 def test_publish_none_without_changes_does_not_push(scene: dict[str, Path | str]) -> None:
     """PR 版を保管した後で、側を指定せずに `publish` を 2 回実行した場合のテストです。1 回目は変更がなく push されず、2 回目は PR が閉じたので `pr/4/` が消え、変更ありになることを確認します。"""
-    with allure.step("変更の無い公開が push されず、PR を消すと push されることを確かめる"):
+    with given_step("PR 版を公開した保管先を用意する"):
         assert store.publish(_opts(scene, side="pr", pr=4, open_prs=[4])).code == 0
         head = _run_git(Path(scene["remote"]), "rev-parse", "pages-store")
-        code, summary, changed = store.publish(_opts(scene, side="none", tree=None, open_prs=[4]))
-        assert (code, changed) == (0, False)
-        assert "- 採否: 掃除だけ（側は受けていません）" in summary
-        assert "- pages-store: 書き換えが無いので push しません" in summary
-        assert _run_git(Path(scene["remote"]), "rev-parse", "pages-store") == head
-        code, summary, changed = store.publish(_opts(scene, side="none", tree=None, open_prs=[]))
-        assert (code, changed) == (0, True)
-        assert "- 消した PR の側: #4" in summary
-        assert "pr/4/index.html" not in _remote_files(scene)
+    with when_step("側を指定せずに、PR が開いている場合と閉じた場合の公開を順に実行する"):
+        kept = store.publish(_opts(scene, side="none", tree=None, open_prs=[4]))
+        head_after_kept = _run_git(Path(scene["remote"]), "rev-parse", "pages-store")
+        dropped = store.publish(_opts(scene, side="none", tree=None, open_prs=[]))
+        files = _remote_files(scene)
+    with then_step("変更が無ければ push されず、PR が閉じていれば消して push される"):
+        assert (kept.code, kept.changed) == (0, False)
+        assert "- 採否: 掃除だけ（側は受けていません）" in kept.summary
+        assert "- pages-store: 書き換えが無いので push しません" in kept.summary
+        assert head_after_kept == head
+        assert (dropped.code, dropped.changed) == (0, True)
+        assert "- 消した PR の側: #4" in dropped.summary
+        assert "pr/4/index.html" not in files
 
 
 def _cli(scene: dict[str, Path | str], *args: str) -> tuple[subprocess.CompletedProcess[str], str]:
@@ -1336,7 +1431,7 @@ def _cli(scene: dict[str, Path | str], *args: str) -> tuple[subprocess.Completed
 @allure.title("`publish` コマンドは、tar を受け取り、変更の有無を `GITHUB_OUTPUT` に書く")
 def test_publish_cli_takes_tar_and_writes_changed(scene: dict[str, Path | str]) -> None:
     """`--tar` を指定して `store.py publish` を 2 回実行した場合のテストです。新しい開発版では `changed=true` が書かれてファイルと記録が保管され、古い開発版では `changed=false` が書かれ、保管しない理由が表示されることを確認します。"""
-    with allure.step("tar を用意して公開の CLI を動かす"):
+    with given_step("定義書の tar と公開の指定を用意する"):
         tmp = Path(scene["tmp"])
         tar = tmp / "site.tar"
         with tarfile.open(tar, "w") as t:
@@ -1344,11 +1439,15 @@ def test_publish_cli_takes_tar_and_writes_changed(scene: dict[str, Path | str]) 
             _add_file(t, "./index.html", _page("sub/a.html", "/pecot/"))
             _add_file(t, "./sub/a.html", "a")
         args = ("--side", "dev", "--tar", str(tar), "--sha", str(scene["c1"]), "--run-id", "7")
+    with when_step("新しい開発版と古い開発版の順に `publish` コマンドを実行する"):
         result, output = _cli(scene, *args)
-    with allure.step("終了コードと changed の出力と保管先のファイルを確かめる"):
+        files = _remote_files(scene)
+        older, older_output = _cli(
+            scene, "--side", "dev", "--tar", str(tar), "--sha", str(scene["c0"])
+        )
+    with then_step("新しい開発版だけが保管され、changed の出力が変更の有無を示す"):
         assert result.returncode == 0, result.stderr
         assert output == "changed=true\n"
-        files = _remote_files(scene)
         assert (
             files["dev/sub/a.html"],
             json.loads(files[".pecot-store.json"])["dev"]["run_id"],
@@ -1356,22 +1455,22 @@ def test_publish_cli_takes_tar_and_writes_changed(scene: dict[str, Path | str]) 
             "a",
             "7",
         )
-        result, output = _cli(scene, "--side", "dev", "--tar", str(tar), "--sha", str(scene["c0"]))
-        assert result.returncode == 0, result.stderr
-        assert output == "changed=false\n"
-        assert "新しい開発版が先に保管されています" in result.stdout
+        assert older.returncode == 0, older.stderr
+        assert older_output == "changed=false\n"
+        assert "新しい開発版が先に保管されています" in older.stdout
 
 
 @allure.title("`publish` コマンドは、危険なメンバーを含む tar を拒否し、push しない")
 def test_publish_cli_refuses_unsafe_tar(scene: dict[str, Path | str]) -> None:
     """シンボリックリンクを含む tar を `--tar` に指定して `store.py publish` を実行した場合のテストです。終了コードが 1 になり、`changed=false` が書かれ、標準出力に指摘が表示されて、リモートにブランチが作られないことを確認します。"""
-    with allure.step("危険な tar を用意して公開の CLI を動かす"):
+    with given_step("危険なメンバーを含む tar を用意する"):
         tar = Path(scene["tmp"]) / "bad.tar"
         with tarfile.open(tar, "w") as t:
             _add_file(t, "./index.html", _page())
             _add(t, "./link", tarfile.SYMTYPE, "/etc/passwd")
+    with when_step("`publish` コマンドを実行する"):
         result, output = _cli(scene, "--side", "dev", "--tar", str(tar), "--sha", str(scene["c1"]))
-    with allure.step("終了コード 1・changed=false と、何も push されないことを確かめる"):
+    with then_step("終了コード 1 と changed=false が得られ、何も push されない"):
         assert result.returncode == 1
         assert output == "changed=false\n"
         assert "  - `./link`: シンボリックリンクです" in result.stdout
@@ -1385,9 +1484,7 @@ def test_publish_pr_changes_only_its_dir_and_record_and_drops_closed_prs(
     scene: dict[str, Path | str],
 ) -> None:
     """開発版と PR #5 を保管した後で、PR #12 を保管し、開いている PR を 12 だけにした場合のテストです。`pr/` の外が変わらず、`pr/12/` だけが残り、記録の `pr` に 12 だけが入り、概要に消した PR が表示されることを確認します。"""
-    with allure.step(
-        "PR の公開が、その PR のディレクトリと記録だけを変え、閉じた PR を消すことを確かめる"
-    ):
+    with given_step("開発版と PR #5 を公開した保管先を用意する"):
         # T037: PR 版の保管は pr/N/ と記録だけを変え、開いていない PR の pr/N/ を消す。
         assert store.publish(_opts(scene, side="dev", sha=scene["c1"], open_prs=[5, 12])).code == 0
         assert (
@@ -1397,11 +1494,11 @@ def test_publish_pr_changes_only_its_dir_and_record_and_drops_closed_prs(
         before = _remote_files(scene)
         meta_before = json.loads(before[".pecot-store.json"])
         assert "pr/5/index.html" in before
-
+    with when_step("PR #12 を、開いている PR をそれだけにして公開する"):
         code, summary, changed = store.publish(
             _opts(scene, side="pr", pr=12, sha=scene["c2"], run_id="300", open_prs=[12])
         )
-
+    with then_step("`pr/` の外が変わらず、PR #12 だけが残る"):
         assert (code, changed) == (0, True)
         after = _remote_files(scene)
         outside_pr = {
@@ -1459,21 +1556,30 @@ def _report_opts(scene: dict[str, Path | str], name: str, **over: object) -> obj
 @allure.title("レポートへのリンクを含む開発版の定義書を保管した後で、開発版のレポートを保管できる")
 def test_publish_dev_site_with_report_links_then_dev_report(scene: dict[str, Path | str]) -> None:
     """レポートへのリンクを含む定義書の tar を保管してから、開発版のレポートを保管し、定義書を置き直した場合のテストです。履歴を持たないレポートが保管されて記録が付き、概要に種類が表示され、定義書を置き直してもレポートが残ることを確認します。"""
-    with allure.step("dev のサイトの tar を用意する"):
+    with given_step("レポートへのリンクを含む開発版の定義書の tar を用意する"):
         site = _site_tar(scene, "site1")
-    with allure.step("dev のサイトとレポートを順に公開し、リンク・レポート・記録・要約を確かめる"):
-        assert store.publish(_opts(scene, tree=None, tar=site, sha=scene["c1"])).code == 0
-        files = _remote_files(scene)
-        assert files["dev/_generated/p/tool.html"].count("test-report/index.html?tags=X-01") == 1
-        assert "テストレポートはまだありません" in files["dev/test-report/index.html"]
-
+    with when_step("定義書、レポート、置き直した定義書を順に公開する"):
+        site_code = store.publish(_opts(scene, tree=None, tar=site, sha=scene["c1"])).code
+        site_files = _remote_files(scene)
         code, summary, changed = store.publish(_report_opts(scene, "rep1", sha=scene["c1"]))
+        report_files = _remote_files(scene)
+        report_log = _remote_log(scene)
+        # 定義書を置き直しても、レポートは残る。
+        rewrite_code = store.publish(
+            _opts(scene, tree=None, tar=_site_tar(scene, "site2"), sha=scene["c2"])
+        ).code
+        rewritten_files = _remote_files(scene)
+    with then_step("レポートが保管されて記録が付き、定義書を置き直してもレポートが残る"):
+        assert site_code == 0
+        assert (
+            site_files["dev/_generated/p/tool.html"].count("test-report/index.html?tags=X-01") == 1
+        )
+        assert "テストレポートはまだありません" in site_files["dev/test-report/index.html"]
         assert (code, changed) == (0, True), summary
-        files = _remote_files(scene)
-        assert files["dev/test-report/name.txt"] == "rep1"
-        assert "dev/test-report/history.jsonl" not in files
-        assert files["dev/sub/page.html"] == "site1"
-        meta = json.loads(files[".pecot-store.json"])
+        assert report_files["dev/test-report/name.txt"] == "rep1"
+        assert "dev/test-report/history.jsonl" not in report_files
+        assert report_files["dev/sub/page.html"] == "site1"
+        meta = json.loads(report_files[".pecot-store.json"])
         assert (meta["reports"]["dev"]["sha"], meta["reports"]["dev"]["run_id"]) == (
             scene["c1"],
             "45627254351",
@@ -1483,39 +1589,44 @@ def test_publish_dev_site_with_report_links_then_dev_report(scene: dict[str, Pat
         assert "- 側: 開発版" in summary
         assert "- 種類: レポート" in summary
         assert "- 採否: 保管した" in summary
-        assert len(_remote_log(scene)) == 1
-
-        # 定義書を置き直しても、レポートは残る。
+        assert len(report_log) == 1
+        assert rewrite_code == 0
         assert (
-            store.publish(
-                _opts(scene, tree=None, tar=_site_tar(scene, "site2"), sha=scene["c2"])
-            ).code
-            == 0
+            rewritten_files["dev/sub/page.html"],
+            rewritten_files["dev/test-report/name.txt"],
+        ) == (
+            "site2",
+            "rep1",
         )
-        files = _remote_files(scene)
-        assert (files["dev/sub/page.html"], files["dev/test-report/name.txt"]) == ("site2", "rep1")
-        assert json.loads(files[".pecot-store.json"])["reports"]["dev"]["sha"] == scene["c1"]
+        assert (
+            json.loads(rewritten_files[".pecot-store.json"])["reports"]["dev"]["sha"] == scene["c1"]
+        )
 
 
 @allure.title("定義書を保管した場合は、概要に種類として「定義書」を表示する")
 def test_publish_summary_names_the_site_kind(scene: dict[str, Path | str]) -> None:
     """`kind` を指定せずに `publish` を実行した場合のテストです。概要に、種類が定義書である旨の行が表示されることを確認します。"""
-    with allure.step("公開の要約に「定義書」の種類が出ることを確かめる"):
-        assert "- 種類: 定義書" in store.publish(_opts(scene)).summary
+    with given_step("定義書を公開する設定を用意する"):
+        opts = _opts(scene)
+    with when_step("種類を指定せずに公開する"):
+        summary = store.publish(opts).summary
+    with then_step("概要に種類が定義書である旨の行が表示される"):
+        assert "- 種類: 定義書" in summary
 
 
 @allure.title("リリース版のレポートを保管すると、`sources` をレポートの記録に書く")
 def test_publish_release_report_writes_sources(scene: dict[str, Path | str]) -> None:
     """`--sources` を指定して、リリース版のレポートを `publish` に渡した場合のテストです。リリース版の `test-report/` にレポートが入り、記録の `reports` に `sources` が書かれ、`release` は空のままであることを確認します。"""
-    with allure.step("release のレポートの元の記録を用意する"):
+    with given_step("リリース版のレポートの元の記録とレポートの tar を用意する"):
         sources = Path(scene["tmp"]) / "report-sources.json"
         body = {"side": "release", "runs": [], "missing": ["pecot-tools"]}
         sources.write_text(json.dumps(body), encoding="utf-8")
         tar = _report_tar(scene, "rel-report")
+    with when_step("リリース版のレポートを公開する"):
         code, summary, _ = store.publish(
             _report_opts(scene, "rel", side="release", sha=scene["c2"], sources=sources, tar=tar)
         )
-    with allure.step("公開した結果の終了コードとファイルと記録を確かめる"):
+    with then_step("終了コードとファイルと記録が得られる"):
         assert code == 0, summary
         files = _remote_files(scene)
         assert files["test-report/name.txt"] == "rel-report"
@@ -1530,12 +1641,12 @@ def test_publish_release_report_writes_sources(scene: dict[str, Path | str]) -> 
 @allure.title("保管済みより古い開発版のレポートは、保管せずに終了コード 0 で終了する")
 def test_publish_skips_older_dev_report(scene: dict[str, Path | str]) -> None:
     """新しい開発版のレポートを保管した後で、古い SHA のレポートを `publish` に渡した場合のテストです。終了コード 0 で終了し、概要へ保管しない理由を表示し、リモートの内容を変更しないことを確認します。"""
-    with allure.step(
-        "新しい dev のレポートの後に古いレポートを公開して、保管されないことを確かめる"
-    ):
+    with given_step("新しい開発版のレポートを公開した保管先を用意する"):
         assert store.publish(_report_opts(scene, "rep2", sha=scene["c2"])).code == 0
         before = _remote_files(scene)
+    with when_step("古い開発版のレポートを公開する"):
         code, summary, changed = store.publish(_report_opts(scene, "rep1", sha=scene["c1"]))
+    with then_step("保管されず、リモートの中身が変わらない"):
         assert (code, changed) == (0, False)
         assert "- 採否: 保管しない（新しい開発版のレポートが先に保管されています）" in summary
         assert _remote_files(scene) == before
@@ -1548,16 +1659,16 @@ def test_publish_dev_report_is_compared_with_the_stored_report_only(
     scene: dict[str, Path | str],
 ) -> None:
     """定義書の開発版が新しい状態で、古い SHA のレポートを保管し、さらに古いレポートを保管した場合のテストです。最初のレポートは保管され、さらに古いレポートは保管されず、定義書とレポートの SHA がそれぞれ記録に残ることを確認します。"""
-    with allure.step(
-        "dev のサイトの後に dev のレポートを公開し、保管済みのレポートとだけ比べられることを確かめる"
-    ):
+    with given_step("新しい開発版の定義書を公開した保管先を用意する"):
         # 定義書の開発版が新しくても、レポートの開発版が無ければ受ける。逆も同じ。
         assert store.publish(_opts(scene, sha=scene["c2"])).code == 0
-        code, summary, changed = store.publish(_report_opts(scene, "rep1", sha=scene["c1"]))
-        assert (code, changed) == (0, True), summary
-        code, summary, changed = store.publish(_report_opts(scene, "rep0", sha=scene["c0"]))
-        assert changed is False
+    with when_step("古い SHA のレポートと、さらに古い SHA のレポートを順に公開する"):
+        first = store.publish(_report_opts(scene, "rep1", sha=scene["c1"]))
+        older = store.publish(_report_opts(scene, "rep0", sha=scene["c0"]))
         meta = json.loads(_remote_files(scene)[".pecot-store.json"])
+    with then_step("最初のレポートは保管され、さらに古いレポートは保管されない"):
+        assert (first.code, first.changed) == (0, True), first.summary
+        assert older.changed is False
         assert (meta["dev"]["sha"], meta["reports"]["dev"]["sha"]) == (scene["c2"], scene["c1"])
 
 
@@ -1566,13 +1677,14 @@ def test_publish_dev_report_is_compared_with_the_stored_report_only(
 )
 def test_publish_refuses_dev_report_outside_main(scene: dict[str, Path | str]) -> None:
     """`main` から分かれたブランチの commit を、開発版のレポートとして `publish` に渡した場合のテストです。終了コード 1 で終了し、概要へ祖先ではない旨を表示し、リモートにブランチを作成しないことを確認します。"""
-    with allure.step("main の外の commit の dev のレポートを用意する"):
+    with given_step("main の外の commit を用意する"):
         history = Path(scene["history"])
         _run_git(history, "checkout", "-q", "-b", "topic")
         _run_git(history, "commit", "-q", "--allow-empty", "-m", "topic")
         topic = _run_git(history, "rev-parse", "HEAD")
+    with when_step("その commit を開発版のレポートとして公開する"):
         code, summary, changed = store.publish(_report_opts(scene, "rep", sha=topic))
-    with allure.step("公開が断られて何も push されないことを確かめる"):
+    with then_step("公開が断られ、何も push されない"):
         assert (code, changed) == (1, False)
         assert "が `main` の祖先ではありません" in summary
         assert _run_git(Path(scene["remote"]), "branch", "--list") == ""
@@ -1586,14 +1698,15 @@ def test_publish_refuses_a_report_that_fails_report_check(
     scene: dict[str, Path | str], side: str
 ) -> None:
     """直下に `history.jsonl` を含むレポートの tar を、開発版とリリース版のそれぞれで `publish` に渡した場合のテストです。終了コード 1 で終了し、概要へ指摘と種類を表示し、リモートにブランチを作成しないことを確認します。"""
-    with allure.step("確認に通らないレポートの tar を用意して公開する"):
+    with given_step("履歴を持つレポートの tar を用意する"):
         sources = Path(scene["tmp"]) / "report-sources.json"
         sources.write_text(json.dumps({"side": side, "runs": []}), encoding="utf-8")
         tar = _report_tar(scene, "bad", '{"u":1}\n')
+    with when_step("そのレポートを公開する"):
         code, summary, changed = store.publish(
             _report_opts(scene, "unused", tar=tar, side=side, sources=sources)
         )
-    with allure.step("公開が断られて理由が要約に出ることを確かめる"):
+    with then_step("公開が断られ、理由が概要に表示される"):
         assert (code, changed) == (1, False)
         assert "  - `history.jsonl` は保管に置きません" in summary
         assert "- 種類: レポート" in summary
@@ -1603,12 +1716,13 @@ def test_publish_refuses_a_report_that_fails_report_check(
 @allure.title("PR 版は、テストレポートへのリンクを含む tar を拒否する")
 def test_publish_refuses_pr_side_with_report_links(scene: dict[str, Path | str]) -> None:
     """テストレポートへのリンクを含む定義書の tar を、PR 版として `publish` に渡した場合のテストです。終了コードが 1 になり、概要にそのリンクの先がない旨の指摘が表示されることを確認します。"""
-    with allure.step("レポートへのリンクを持つ PR 側の tar を用意する"):
+    with given_step("レポートへのリンクを含む定義書の tar を用意する"):
         tar = _site_tar(scene, "pr")
+    with when_step("PR 版として公開する"):
         code, summary, _ = store.publish(
             _opts(scene, side="pr", pr=4, tree=None, tar=tar, open_prs=[4])
         )
-    with allure.step("公開が断られてリンク切れの理由が出ることを確かめる"):
+    with then_step("公開が断られ、概要にリンクの先がない旨の指摘が表示される"):
         assert code == 1
         assert "`index.html`: `test-report/index.html` の先がありません" in summary
 
@@ -1616,13 +1730,14 @@ def test_publish_refuses_pr_side_with_report_links(scene: dict[str, Path | str])
 @allure.title("定義書の tar に `test-report/` が含まれる場合は、終了コード 1 で終了する")
 def test_publish_refuses_a_site_tar_with_test_report(scene: dict[str, Path | str]) -> None:
     """`test-report/` のディレクトリを含む定義書の tar を `publish` に渡した場合のテストです。終了コードが 1 になり、概要に `test-report/` は保管がレポートを置く場所である旨が表示されることを確認します。"""
-    with allure.step("test-report を持つサイトの tar を用意して公開する"):
+    with given_step("test-report を含む定義書の tar を用意する"):
         tar = Path(scene["tmp"]) / "own.tar"
         with tarfile.open(tar, "w") as t:
             _add_file(t, "./index.html", _page())
             _add_file(t, "./test-report/index.html", "own")
+    with when_step("その tar を公開する"):
         code, summary, _ = store.publish(_opts(scene, tree=None, tar=tar))
-    with allure.step("公開が断られて理由が出ることを確かめる"):
+    with then_step("公開が断られ、理由が概要に表示される"):
         assert code == 1
         assert "`./test-report/index.html`: `test-report/` は保管でレポートを置く所です" in summary
 
@@ -1645,19 +1760,24 @@ def test_publish_report_option_errors(
     scene: dict[str, Path | str], over: dict[str, object], message: str
 ) -> None:
     """レポートの `publish` に、PR 版・側なし・tar なし・tree と tar の併用・不明な kind・`sources` のないリリース版を渡した場合のテストです。いずれも、該当するオプションを示す `ValueError` が発生することを確認します。"""
-    with allure.step("レポートの公開に誤った指定を渡すと、ValueError になることを確かめる"):
-        with pytest.raises(ValueError, match=message):
-            store.publish(_report_opts(scene, "rep", **over))
+    with given_step("誤ったオプションを含むレポートの公開の設定を用意する"):
+        opts = _report_opts(scene, "rep", **over)
+    with when_step("レポートを公開する"):
+        with pytest.raises(ValueError, match=message) as stopped:
+            store.publish(opts)
+    with then_step("該当するオプションを示す例外が発生する"):
+        assert isinstance(stopped.value, ValueError)
 
 
 @allure.title("`publish` コマンドでレポートの tar を渡すと、レポートとして保管し、変更ありと書く")
 def test_publish_cli_report(scene: dict[str, Path | str]) -> None:
     """`--kind report` を指定して、レポートの tar を `store.py publish` で保管した場合のテストです。終了コードが 0 になり、`changed=true` が書かれ、`dev/test-report/` にレポートが入り、記録に `run_id` が入ることを確認します。"""
-    with allure.step("レポートの tar を用意して公開の CLI を動かす"):
+    with given_step("レポートの tar と公開の指定を用意する"):
         tar = _report_tar(scene, "cli")
         args = ("--kind", "report", "--side", "dev", "--tar", str(tar), "--sha", str(scene["c1"]))
+    with when_step("`publish` コマンドを実行する"):
         result, output = _cli(scene, *args, "--run-id", "9")
-    with allure.step("終了コードと changed の出力と保管先のレポートを確かめる"):
+    with then_step("終了コードと changed の出力と保管先のレポートが得られる"):
         assert result.returncode == 0, result.stderr
         assert output == "changed=true\n"
         files = _remote_files(scene)

@@ -14,6 +14,7 @@ from pathlib import Path
 
 import allure
 import pytest
+from scenario import given_step, then_step, when_step
 
 _GITHOOKS_DIR = Path(__file__).resolve().parents[1]
 _PROJECT = json.loads((_GITHOOKS_DIR / "project.json").read_text(encoding="utf-8"))
@@ -48,10 +49,13 @@ _BROAD_INPUTS = {
 @allure.title("test の起点の target は、すべてのレーンをまとめて実行する")
 def test_test_entry_bundles_exactly_the_lanes() -> None:
     """`.githooks/project.json` の `test` の target のテストです。executor が `nx:noop` で、`dependsOn` が `test-` で始まるレーンの集合と一致することを確認します。"""
-    with allure.step("githooks の project.json から test target を読む"):
-        entry = _PROJECT["targets"]["test"]
+    with given_step("githooks の project.json に test の target がある"):
+        project = _PROJECT
 
-    with allure.step("nx:noop で、全レーンを依存に持つことを確かめる"):
+    with when_step("test の target を読む"):
+        entry = project["targets"]["test"]
+
+    with then_step("executor が nx:noop で、全レーンを依存に持つ"):
         assert entry["executor"] == "nx:noop"
         assert set(entry["dependsOn"]) == set(_LANES)
 
@@ -59,11 +63,15 @@ def test_test_entry_bundles_exactly_the_lanes() -> None:
 @allure.title("tests の各テストのファイルは、ちょうど 1 つのレーンに載る")
 def test_every_test_file_is_in_exactly_one_lane() -> None:
     """`.githooks/tests` にあるすべての `test_*.py` と、レーンの command に載るファイルのテストです。載っていないファイルも二重に載っているファイルも存在せず、2 つの一覧が一致することを確認します。"""
-    with allure.step("tests/ のファイルと、レーンの command のテストを集める"):
-        on_disk = {path.name for path in (_GITHOOKS_DIR / "tests").glob("test_*.py")}
-        listed = [name for lane in _LANES.values() for name in _command_tests(lane)]
+    with given_step("tests/ のテストのファイルと、各レーンの command がある"):
+        tests_dir = _GITHOOKS_DIR / "tests"
+        lanes = _LANES
 
-    with allure.step("すべてのテストがちょうど 1 つのレーンに載ることを確かめる"):
+    with when_step("tests/ のファイルと、レーンの command に載るテストを集める"):
+        on_disk = {path.name for path in tests_dir.glob("test_*.py")}
+        listed = [name for lane in lanes.values() for name in _command_tests(lane)]
+
+    with then_step("すべてのテストがちょうど 1 つのレーンに載る"):
         assert sorted(listed) == sorted(on_disk), (
             f"載っていない: {sorted(on_disk - set(listed))}、"
             f"二重に載っている: {sorted({n for n in listed if listed.count(n) > 1})}"
@@ -74,8 +82,14 @@ def test_every_test_file_is_in_exactly_one_lane() -> None:
 @pytest.mark.parametrize("lane_name", sorted(_LANES))
 def test_command_names_the_full_path_of_each_test(lane_name: str) -> None:
     """レーンの command に書かれたテストのパスのテストです。すべてのパスが `.githooks/tests/<ファイル名>` の形で、実際にファイルが存在することを確認します。"""
-    with allure.step("レーンの command が、実在するテストのフルパスを指すことを確かめる"):
-        for word in _command_words(_LANES[lane_name]):
+    with given_step(f"{lane_name} のレーンがある"):
+        lane = _LANES[lane_name]
+
+    with when_step("レーンの command に書かれたテストのパスを読む"):
+        words = _command_words(lane)
+
+    with then_step("すべてのパスが .githooks/tests からのパスで、実在するファイルを指す"):
+        for word in words:
             assert word == f".githooks/tests/{Path(word).name}", f"{lane_name}: {word}"
             assert (_GITHOOKS_DIR.parent / word).is_file(), f"{lane_name}: {word} が無い"
 
@@ -84,10 +98,13 @@ def test_command_names_the_full_path_of_each_test(lane_name: str) -> None:
 @pytest.mark.parametrize("lane_name", sorted(_LANES))
 def test_lane_declares_narrow_inputs(lane_name: str) -> None:
     """レーンの `inputs` のテストです。`default` などの広い入力を含まず、`test_*.py` の glob は `test-checks` だけが持ち、ほかのレーンは自分のテストのファイルを入力に挙げていることを確認します。"""
-    with allure.step("レーンの inputs を読む"):
-        inputs = _LANES[lane_name]["inputs"]
+    with given_step(f"{lane_name} のレーンがある"):
+        lane = _LANES[lane_name]
 
-    with allure.step("広い入力が無く、重複せず、テストごとの入力があることを確かめる"):
+    with when_step("レーンの inputs を読む"):
+        inputs = lane["inputs"]
+
+    with then_step("広い入力が無く、重複せず、テストごとの入力がある"):
         assert not _BROAD_INPUTS & {i for i in inputs if isinstance(i, str)}
         assert (_TEST_GLOB in inputs) == (lane_name == _GLOB_LANE)
         assert len(inputs) == len({json.dumps(i, sort_keys=True) for i in inputs}), "重複した入力"
@@ -102,25 +119,40 @@ def test_lane_declares_narrow_inputs(lane_name: str) -> None:
 @pytest.mark.parametrize("lane_name", sorted(_LANES))
 def test_lane_waits_for_the_shared_install(lane_name: str) -> None:
     """レーンの `dependsOn` のテストです。`pecot` の project の `install` の target が含まれていることを確認します。"""
-    with allure.step("レーンが共有の install を待つことを確かめる"):
-        assert {"projects": ["pecot"], "target": "install"} in _LANES[lane_name]["dependsOn"]
+    with given_step(f"{lane_name} のレーンがある"):
+        lane = _LANES[lane_name]
+
+    with when_step("レーンの dependsOn を読む"):
+        depends_on = lane["dependsOn"]
+
+    with then_step("共有の install の target を待つ"):
+        assert {"projects": ["pecot"], "target": "install"} in depends_on
 
 
 @allure.title("test-checks のレーンは、text-rules の build を待つ")
 def test_checks_lane_waits_for_the_text_rules_build() -> None:
     """`test-checks` の `dependsOn` のテストです。`test_check_text.py` が使う `libs/text-rules/dist` を作るため、`text-rules` の `build` の target が含まれていることを確認します。"""
-    with allure.step("test-checks が text-rules の build を待つことを確かめる"):
-        assert {"projects": ["text-rules"], "target": "build"} in _LANES["test-checks"]["dependsOn"]
+    with given_step("test-checks のレーンがある"):
+        lane = _LANES["test-checks"]
+
+    with when_step("レーンの dependsOn を読む"):
+        depends_on = lane["dependsOn"]
+
+    with then_step("text-rules の build の target を待つ"):
+        assert {"projects": ["text-rules"], "target": "build"} in depends_on
 
 
 @allure.title("{lane_name} は、共通の入力を使う")
 @pytest.mark.parametrize("lane_name", sorted(_LANES))
 def test_lane_uses_the_shared_inputs(lane_name: str) -> None:
     """レーンの `inputs` のテストです。`githooksTestGlobals` を含み、`githooksGraphInputs` は `test-nx-cache` など 3 つのレーンだけが含むことを確認します。"""
-    with allure.step("レーンの inputs を読む"):
-        inputs = _LANES[lane_name]["inputs"]
+    with given_step(f"{lane_name} のレーンがある"):
+        lane = _LANES[lane_name]
 
-    with allure.step("共通の入力を使うことを確かめる"):
+    with when_step("レーンの inputs を読む"):
+        inputs = lane["inputs"]
+
+    with then_step("共通の入力を使う"):
         assert "githooksTestGlobals" in inputs
         assert ("githooksGraphInputs" in inputs) == (
             lane_name in {"test-nx-cache", "test-nx-affected", "test-checks"}

@@ -22,6 +22,7 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import allure
 from attach import run_attached  # noqa: E402
+from scenario import given_step, then_step, when_step  # noqa: E402
 
 # git に存在しない 40 桁の sha。
 _MISSING_SHA = "0123456789abcdef0123456789abcdef01234567"
@@ -32,9 +33,10 @@ _BLOCK_CASE = "test_check_version_plan_required.py::test_01_block_no_plan"
 @allure.title("存在しない sha を `PECOT_VERSION_PLAN_BASE` に指定しても、block 系のケースが通る")
 def test_block_case_passes_with_push_range_env_set() -> None:
     """`PECOT_VERSION_PLAN_BASE` に存在しない sha を設定したまま、別の pytest プロセスで block 系のケースを実行した場合のテストです。conftest が push 範囲の環境変数を外すため、終了コードが 0 で `1 passed` と表示されることを確認します。"""
-    with allure.step("PECOT_VERSION_PLAN_BASE を設定した環境で pytest を子として動かす"):
+    with given_step("存在しない sha を push 範囲の環境変数に設定した環境がある"):
         tests_dir = Path(__file__).resolve().parent
         env = {**os.environ, "PECOT_VERSION_PLAN_BASE": _MISSING_SHA}
+    with when_step("その環境で block 系のケースを別の pytest プロセスで実行する"):
         result = run_attached(
             [
                 sys.executable,
@@ -55,6 +57,6 @@ def test_block_case_passes_with_push_range_env_set() -> None:
             timeout=120,
             check=False,
         )
-    with allure.step("終了コードと通過の件数を確かめる"):
+    with then_step("終了コード 0 で、1 件のテストが通過したと表示される"):
         assert result.returncode == 0, result.stdout + result.stderr
         assert "1 passed" in result.stdout
