@@ -1,0 +1,201 @@
+# pecot-workflow-template: github-ops 6
+#
+# Place this file at .github/workflows/pecot-github-ops.yml in your repository.
+# `workflow_install` (name: github-ops) places it and pins the pecot actions to a commit SHA.
+#
+# This workflow runs one GitHub operation that the official GitHub MCP server has no tool for.
+# The pecot skills start it with the actions_run_trigger tool of the official GitHub MCP server.
+# You do not start it by hand.
+#
+# Inputs.
+#   operation: the operation to run.
+#   request_id: an ID the caller chooses. It goes into the run name, so the caller can find the run.
+#   params: a JSON object with the values of the operation. The github-ops action on https://pecotcraft.github.io/pecot/reference/tools/pecot-actions-tools.html lists them.
+# The result is one line of the job log that starts with PECOT_RESULT, followed by JSON.
+# The JSON has ok, and result or error. The job fails when ok is false.
+#
+# Tokens.
+#   link-branch, stack-register, repo-settings and markdown-render use the GITHUB_TOKEN of the run.
+#   pr-attach uses its own token, described below. The other operations use a token of your GitHub App, narrowed to what the operation needs.
+#     project-fields, project-view: Organization projects (write).
+#     project-link: Organization projects (write) and Contents (write).
+#     workflow-doctor: Secrets (read) and Variables (read). It reads only the names, never the values.
+#   The App token covers only this repository.
+#   project-link is the exception, because params.repo can name another repository.
+#   Give the App these permissions and install it on the owner of this repository.
+#   Set these in Settings > Secrets and variables > Actions.
+#     Variable PECOT_AGENT_APP_CLIENT_ID.
+#     Secret PECOT_AGENT_APP_PRIVATE_KEY.
+#   The board must belong to the same organization as this repository.
+#   Boards of a personal account and boards of another owner are not supported.
+#
+# pr-attach.
+#   pr-attach puts images into the body of a pull request, as user-attachments URLs.
+#   Neither the GITHUB_TOKEN nor the token of a GitHub App can upload them.
+#   So this operation needs a fine-grained personal access token.
+#   Set it as Secret PECOT_ATTACH_TOKEN in Settings > Secrets and variables > Actions.
+#   You need it only when you use pr-attach.
+#   Create the token in your GitHub settings.
+#   The page is Developer settings > Personal access tokens > Fine-grained tokens.
+#     Resource owner: the owner of this repository.
+#     Repository access: Only select repositories, and choose only this repository.
+#     Repository permissions: Contents and Pull requests, both Read and write.
+#   In an organization, an owner may have to approve the token.
+#   The owner of the token needs a role with write access or higher on this repository.
+#   The text of the pull request changes under the name of the owner of the token.
+#   When the token expires, pr-attach fails with github-auth. Create a new one and replace the secret.
+#   The caller pushes the images to a temporary branch named pecot-attach/<ID>.
+#   The job reads and deletes that branch with the GITHUB_TOKEN.
+#   It also deletes pecot-attach/* and pecot-render/* branches older than 24 hours.
+#   It cannot be used on GitHub Enterprise Server.
+#   It cannot be used either when a ruleset of the repository forbids creating pecot-attach/* branches.
+#
+# markdown-render.
+#   markdown-render turns Markdown into HTML the way GitHub shows it.
+#   The pecot skills use the HTML for screenshots.
+#   The caller pushes the Markdown files to a temporary branch named pecot-render/<ID>.
+#   The job adds one HTML file for each Markdown file in a new commit on that branch.
+#   The caller fetches that commit after the run, so the job does not delete the branch.
+#   It deletes pecot-attach/* and pecot-render/* branches older than 24 hours instead.
+#   It runs with the GITHUB_TOKEN of the run and needs Contents (write) only.
+#   A ruleset that forbids creating or updating pecot-render/* branches stops it.
+#
+# The pecot actions are pinned to a commit SHA, with the release tag in the comment after it.
+# Dependabot can update them when .github/dependabot.yml has the github-actions ecosystem.
+name: pecot github-ops
+run-name: pecot github-ops ${{ inputs.operation }} ${{ inputs.request_id }}
+
+on:
+  workflow_dispatch:
+    inputs:
+      operation:
+        description: Operation to run
+        required: true
+        type: choice
+        options:
+          - link-branch
+          - stack-register
+          - project-fields
+          - project-view
+          - project-link
+          - repo-settings
+          - workflow-doctor
+          - pr-attach
+          - markdown-render
+      request_id:
+        description: ID the caller puts into the run name to find the run
+        required: false
+        default: ''
+        type: string
+      params:
+        description: JSON object with the values of the operation
+        required: false
+        default: '{}'
+        type: string
+
+permissions:
+  contents: read
+
+jobs:
+  # The operations that run with the GITHUB_TOKEN.
+  github-token:
+    if: ${{ contains(fromJSON('["link-branch","stack-register","repo-settings"]'), inputs.operation) }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: write
+      issues: write
+      pull-requests: write
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Run the operation
+        uses: ./actions/github-ops
+        with:
+          token: ${{ github.token }}
+          operation: ${{ inputs.operation }}
+          request-id: ${{ inputs.request_id }}
+          params: ${{ inputs.params }}
+
+  # The operations that run with the App token.
+  app:
+    if: ${{ !contains(fromJSON('["link-branch","stack-register","repo-settings","pr-attach","markdown-render"]'), inputs.operation) }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      # workflow-doctor reads the workflow files of the checked out branch.
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      # Without the variable, the operation runs without a token and its result line says github-auth.
+      - name: Generate GitHub App token
+        id: app-token
+        if: ${{ vars.PECOT_AGENT_APP_CLIENT_ID != '' }}
+        uses: actions/create-github-app-token@f418cff399f7aef4c2f0ad47e25ca7a6abbdd6fc # v3.4.0
+        with:
+          client-id: ${{ vars.PECOT_AGENT_APP_CLIENT_ID }}
+          private-key: ${{ secrets.PECOT_AGENT_APP_PRIVATE_KEY }}
+          owner: ${{ github.repository_owner }}
+          repositories: ${{ inputs.operation != 'project-link' && github.event.repository.name || '' }}
+          permission-organization-projects: ${{ contains(fromJSON('["project-fields","project-view","project-link"]'), inputs.operation) && 'write' || '' }}
+          permission-contents: ${{ inputs.operation == 'project-link' && 'write' || '' }}
+          permission-secrets: ${{ inputs.operation == 'workflow-doctor' && 'read' || '' }}
+          # create-github-app-token v3.4.0 does not declare this input and warns. The permission is still granted.
+          # Upstream: github/rest-api-description#5437, actions/create-github-app-token#231
+          permission-actions-variables: ${{ inputs.operation == 'workflow-doctor' && 'read' || '' }}
+
+      - name: Run the operation
+        uses: ./actions/github-ops
+        with:
+          token: ${{ steps.app-token.outputs.token }}
+          operation: ${{ inputs.operation }}
+          request-id: ${{ inputs.request_id }}
+          params: ${{ inputs.params }}
+
+  # The operation that uploads images with a fine-grained personal access token.
+  attach:
+    if: ${{ inputs.operation == 'pr-attach' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: write
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Run the operation
+        uses: ./actions/github-ops
+        with:
+          token: ${{ github.token }}
+          attach-token: ${{ secrets.PECOT_ATTACH_TOKEN }}
+          operation: ${{ inputs.operation }}
+          request-id: ${{ inputs.request_id }}
+          params: ${{ inputs.params }}
+
+  # The operation that renders Markdown on a temporary branch.
+  render:
+    if: ${{ inputs.operation == 'markdown-render' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: write
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Run the operation
+        uses: ./actions/github-ops
+        with:
+          token: ${{ github.token }}
+          operation: ${{ inputs.operation }}
+          request-id: ${{ inputs.request_id }}
+          params: ${{ inputs.params }}

@@ -5,6 +5,9 @@ import path from 'node:path'
 import { ESLint } from 'eslint'
 import { beforeAll, describe, expect, it } from 'vitest'
 
+import { explains } from './_helpers/explains.js'
+import { step } from './_helpers/step.js'
+
 import { COMMAND_GROUPS } from '@pecot/workflow-core/commands-shared/names.js'
 
 const ROOT = path.resolve(import.meta.dirname, '..')
@@ -12,8 +15,7 @@ const FIRST_PATH = path.join(ROOT, 'src', 'commands', 'project.ts')
 const PATHS: readonly (readonly [string, string])[] = [
   ['src/commands/project.ts', FIRST_PATH],
   ['src/commands/session.ts', path.join(ROOT, 'src', 'commands', 'session.ts')],
-  ['src/infra/worktree.ts', path.join(ROOT, 'src', 'infra', 'worktree.ts')],
-  ['src/domain/issue-surface.ts', path.join(ROOT, 'src', 'domain', 'issue-surface.ts')],
+  ['src/infra/state-store.ts', path.join(ROOT, 'src', 'infra', 'state-store.ts')],
 ]
 const TEST_PATH = path.join(ROOT, 'src', 'commands', 'tests', 'flag-hint.test.ts')
 
@@ -40,17 +42,25 @@ async function flagMessages(code: string, filePath = FIRST_PATH): Promise<readon
 }
 
 describe('案内の文字列を止める lint', () => {
-  describe.each(PATHS)('%s のパス', (_name, filePath) => {
+  describe.each(PATHS)('%s のパス', (name, filePath) => {
     it.each([
       ['文字列', 'export const text = \'run: pecot project init\'\n'],
       ['テンプレートの固定部分', 'declare const name: string\nexport const text = `run pecot issue block ${name} to fix`\n'],
-    ])('%s の案内は止まる', async (_kind, code) => {
-      expect(await hintMessages(code, filePath)).toHaveLength(1)
+    ])('%s でコマンドの案内を書くと、lint が 1 件報告する', async (kind, code) => {
+      await explains(`コマンドの案内を禁止する lint のテストです。\`${name}\` のファイルに、${kind}で \`pecot\` のコマンドの案内を書いたコードを渡した場合は、違反が 1 件報告されることを確認します。`)
+      const messages = await step('コマンドの案内を書いたコードを lint にかける', () => hintMessages(code, filePath))
+      await step('報告の件数を比べる', () => {
+        expect(messages).toHaveLength(1)
+      })
     })
   })
 
-  it.each(COMMAND_GROUPS.map(group => group.name))('グループ %s の案内は止まる', async (group) => {
-    expect(await hintMessages(`export const text = 'pecot ${group} x'\n`, FIRST_PATH)).toHaveLength(1)
+  it.each(COMMAND_GROUPS.map(group => group.name))('グループ %s のコマンドの案内を書くと、lint が 1 件報告する', async (group) => {
+    await explains(`コマンドの案内を禁止する lint のテストです。\`pecot ${group} x\` というコマンドの案内を書いたコードを渡した場合は、違反が 1 件報告されることを確認します。`)
+    const messages = await step('グループのコマンドの案内を書いたコードを lint にかける', () => hintMessages(`export const text = 'pecot ${group} x'\n`, FIRST_PATH))
+    await step('報告の件数を比べる', () => {
+      expect(messages).toHaveLength(1)
+    })
   })
 
   it.each([
@@ -58,17 +68,25 @@ describe('案内の文字列を止める lint', () => {
     ['グループの語で終わる文', 'export const text = \'not registered in the active pecot project\\nto add it to the pecot project:\'\n'],
     ['コメントの中', '// pecot project init を案内する\nexport const text = 1\n'],
     ['.pecot のパス', 'export const text = \'.pecot/work\'\n'],
-  ])('%s は止まらない', async (_kind, code) => {
-    expect(await hintMessages(code, FIRST_PATH)).toEqual([])
+  ])('%s なら、案内の lint は報告しない', async (kind, code) => {
+    await explains(`コマンドの案内を禁止する lint のテストです。コマンドの案内に当たらない書き方（${kind}）のコードを渡した場合は、違反が報告されないことを確認します。`)
+    const messages = await step('案内に当たらないコードを lint にかける', () => hintMessages(code, FIRST_PATH))
+    await step('報告が無いことを比べる', () => {
+      expect(messages).toEqual([])
+    })
   })
 
-  it('テストのファイルでは止まらない', async () => {
-    expect(await hintMessages('export const text = \'pecot project init\'\n', TEST_PATH)).toEqual([])
+  it('テストのファイルでは、コマンドの案内を書いても報告しない', async () => {
+    await explains('コマンドの案内を禁止する lint のテストです。テストのファイルに `pecot project init` と書いた場合に、違反が報告されないことを確認します。')
+    const messages = await step('テストのファイルとして案内を書いたコードを lint にかける', () => hintMessages('export const text = \'pecot project init\'\n', TEST_PATH))
+    await step('報告が無いことを比べる', () => {
+      expect(messages).toEqual([])
+    })
   })
 })
 
 describe('フラグ名の文字列を止める lint', () => {
-  describe.each(PATHS)('%s のパス', (_name, filePath) => {
+  describe.each(PATHS)('%s のパス', (name, filePath) => {
     it.each([
       ['呼び出しの引数の文字列', 'declare function stop(text: string): void\nstop(\'--reason is required with --wait merge\')\n'],
       ['new の引数の文字列', 'throw new Error(\'pass --repo to fix\')\n'],
@@ -79,8 +97,12 @@ describe('フラグ名の文字列を止める lint', () => {
       ['引数の null 合体演算子の右側のテンプレート', 'declare function stop(text: string): void\ndeclare const text: string | undefined\ndeclare const name: string\nstop(text ?? `pass --repo ${name}`)\n'],
       ['テンプレートの中の三項演算子の文字列', 'declare function stop(text: string): void\ndeclare const flag: boolean\nstop(`run it again${flag ? \' with --force\' : \'\'}`)\n'],
       ['テンプレートの中の三項演算子のテンプレート', 'declare function stop(text: string): void\ndeclare const flag: boolean\ndeclare const name: string\nstop(`run it again${flag ? ` with --force ${name}` : \'\'}`)\n'],
-    ])('%s のフラグ名は止まる', async (_kind, code) => {
-      expect(await flagMessages(code, filePath)).toHaveLength(1)
+    ])('%s にフラグ名を書くと、lint が 1 件報告する', async (kind, code) => {
+      await explains(`フラグ名の文字列を禁止する lint のテストです。\`${name}\` のファイルで、${kind}にフラグ名を含む文を書いたコードを渡した場合は、違反が 1 件報告されることを確認します。`)
+      const messages = await step('フラグ名を書いたコードを lint にかける', () => flagMessages(code, filePath))
+      await step('報告の件数を比べる', () => {
+        expect(messages).toHaveLength(1)
+      })
     })
   })
 
@@ -92,7 +114,11 @@ describe('フラグ名の文字列を止める lint', () => {
     ['return の文', 'export function text(): string {\n  return \'pass --repo to fix\'\n}\n'],
     ['短いオプション', 'declare function stop(text: string): void\nstop(\'check it with: git remote -v\')\n'],
     ['コメントの中', '// --repo を案内する\nexport const text = 1\n'],
-  ])('%s は止まらない', async (_kind, code) => {
-    expect(await flagMessages(code)).toEqual([])
+  ])('%s なら、フラグ名の lint は報告しない', async (kind, code) => {
+    await explains(`フラグ名の文字列を禁止する lint のテストです。フラグ名を含んでいても対象外の書き方（${kind}）のコードを渡した場合は、違反が報告されないことを確認します。`)
+    const messages = await step('対象外のコードを lint にかける', () => flagMessages(code))
+    await step('報告が無いことを比べる', () => {
+      expect(messages).toEqual([])
+    })
   })
 })

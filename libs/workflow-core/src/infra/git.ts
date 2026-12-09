@@ -12,7 +12,6 @@ import type { RemoteLocation } from '../domain/git-url.js'
 import { BaseError, InvalidValueError } from '../domain/errors.js'
 import { normalizeNewlines, pythonRepr, pythonStrip } from '../domain/python-format.js'
 import type { IssueReference } from '../domain/reference-parser.js'
-import type { RemoteTagLookup } from '../domain/release.js'
 import { childStdin } from './child-stdin.js'
 import { isFileNotFound, toOsError } from './os-error.js'
 import { MAX_OUTPUT_BYTES, runProcess } from './process-run.js'
@@ -330,30 +329,6 @@ export function remoteOnlyChanges(cwd: string, local: string, remoteBranch: stri
   return runGit(arguments_, { cwd, check: true }).stdout.split('\n').filter(line => line !== '')
 }
 
-export interface SharedChanges {
-  /**
-  other にあって base に無いコミットのうち、head が同じコミットか同じ変更（patch-id）を持つものがある。
-  other にそのコミットが無ければ、other が head の祖先か
-  */
-  readonly isShared: boolean
-  /**
-  head の側で、other と同じ変更を持つ最も新しいコミット。同じコミットを共有するだけなら undefined
-  */
-  readonly lastEquivalent: string | undefined
-}
-
-/**
-head が other の変更を持っているか。other をスタックし直して force-push した後も、patch-id で見つける
-*/
-export function changesSharedWith(cwd: string, head: string, other: string, base: string): SharedChanges {
-  const lines = (arguments_: readonly string[]): readonly string[] => runGit(arguments_, { cwd, check: true }).stdout.split('\n').filter(line => line !== '')
-  const own = lines(['rev-list', '--no-merges', other, `^${base}`, '--'])
-  if (own.length === 0) return { isShared: isAncestor(cwd, other, head), lastEquivalent: undefined }
-  const unmatched = lines(['rev-list', '--right-only', '--cherry-pick', '--no-merges', `${head}...${other}`, `^${base}`, '--'])
-  const equivalent = lines(['rev-list', '--left-only', '--cherry-mark', '--no-merges', `${head}...${other}`, `^${base}`, '--']).find(line => line.startsWith('='))
-  return { isShared: unmatched.length < own.length, lastEquivalent: equivalent?.slice(1) }
-}
-
 /**
 2 つの ref の木が同じか
 */
@@ -400,14 +375,4 @@ export async function remoteBranchHead(cwd: string, remote: string, branch: stri
   if (listed.exitCode === LS_REMOTE_NOT_FOUND) return { isReachable: true, sha: undefined }
   const [sha] = listed.exitCode === 0 ? listed.stdout.split(/\s/u, 1) : []
   return sha === undefined || sha === '' ? { isReachable: false } : { isReachable: true, sha }
-}
-
-/**
-remote にタグがあるか。届かないか時間切れなら failure に git の stderr を入れる
-*/
-export async function remoteTagExists(cwd: string, remote: string, tagName: string, signal?: Readonly<AbortSignal>): Promise<RemoteTagLookup> {
-  const listed = await runGitAsync(['ls-remote', '--tags', remote, `refs/tags/${tagName}`], { cwd, env: NON_INTERACTIVE_GIT, timeoutMilliseconds: LS_REMOTE_TIMEOUT_MILLISECONDS, signal })
-  if (listed.exitCode === GIT_TIMED_OUT) return { failure: `${listed.stderr}timed out after ${String(LS_REMOTE_TIMEOUT_MILLISECONDS / 1000)} seconds` }
-  if (listed.exitCode !== 0) return { failure: listed.stderr }
-  return { isFound: pythonStrip(listed.stdout) !== '' }
 }

@@ -135,7 +135,7 @@ dependabot の PR がマージされる（main に commit が載る。plan は�
 | 項目 | 値 |
 |---|---|
 | 主体 | 専用の GitHub App（名前は quickstart の準備で決める） |
-| 秘密 | 秘密鍵は Environment `release` と `release-plan` の secret `PECOT_BOT_PRIVATE_KEY` に置く。client id は変数 `vars.PECOT_BOT_CLIENT_ID` に置く |
+| 秘密 | 秘密鍵は Environment `release` と `release-plan` の secret `PECOT_RELEASE_APP_PRIVATE_KEY` に置く。client id は変数 `vars.PECOT_RELEASE_APP_CLIENT_ID` に置く |
 | 置き場所の理由 | Actions の secret に置くと、書き込み権のある人が任意のブランチから contents:write のトークンを作れる。Environment は deployment branch を `main` だけにして防ぐ |
 | Dependabot secrets | 自動マージ（Phase 7）の作業として置く。リリースでは使わない |
 | ruleset | bypass に `Integration`（App）を `always` で載せる |

@@ -1,7 +1,8 @@
-"""Claude Code 用と Copilot CLI 用の marketplace.json が一致することの確認。
+"""Claude Code 用と Copilot CLI 用の marketplace.json の name・owner・plugins が対応することの確認。
 
 Copilot の更新案内（plugin-update-notice.sh）は、Copilot キャッシュの marketplace.json の name を見る。
 導入先の名前と違うと、案内は何も出さずに止まる。
+pecot-c は claude.ai のプロジェクトの coordinator 向けで、Copilot CLI に当たる場所が無いので、Claude Code 用にだけ載せる。
 """
 
 from __future__ import annotations
@@ -25,7 +26,9 @@ def manifests(script_dir: Path) -> tuple[dict, dict]:
     )
 
 
+@allure.title("Claude Code 用と Copilot CLI 用の marketplace.json は、name が pecot で一致する")
 def test_name_matches(manifests) -> None:
+    """`.claude-plugin/marketplace.json` と `.github/plugin/marketplace.json` の `name` のテストです。どちらも `pecot` で、2 つが一致していることを確認します。"""
     with allure.step("Claude 用と Copilot 用の marketplace.json を取り出す"):
         claude, copilot = manifests
 
@@ -33,7 +36,9 @@ def test_name_matches(manifests) -> None:
         assert claude["name"] == copilot["name"] == "pecot"
 
 
+@allure.title("Claude Code 用と Copilot CLI 用の marketplace.json は、owner が一致する")
 def test_owner_matches(manifests) -> None:
+    """`.claude-plugin/marketplace.json` と `.github/plugin/marketplace.json` の `owner` のテストです。2 つが一致し、`owner.name` が `pecot` であることを確認します。"""
     with allure.step("Claude 用と Copilot 用の marketplace.json を取り出す"):
         claude, copilot = manifests
 
@@ -42,10 +47,16 @@ def test_owner_matches(manifests) -> None:
         assert claude["owner"]["name"] == "pecot"
 
 
-def test_plugins_match(manifests) -> None:
+@allure.title(
+    "Claude Code 用の marketplace.json の plugins は、Copilot CLI 用の plugins の後ろへ pecot-c を 1 つ加えた形と一致する"
+)
+def test_claude_plugins_are_copilot_plugins_plus_pecot_c(manifests) -> None:
+    """`.claude-plugin/marketplace.json` と `.github/plugin/marketplace.json` の `plugins` のテストです。Claude Code 用が、Copilot CLI 用の `pecot-w`・`pecot-v`・`pecot-t` の後ろに `pecot-c` だけを加えた形であることを確認します。"""
     with allure.step("Claude 用と Copilot 用の marketplace.json を取り出す"):
         claude, copilot = manifests
 
-    with allure.step("plugins が一致し、3 つのプラグインが並ぶことを確かめる"):
-        assert claude["plugins"] == copilot["plugins"]
-        assert [p["name"] for p in claude["plugins"]] == ["pecot-w", "pecot-v", "pecot-t"]
+    with allure.step("Copilot 用の plugins の後ろに pecot-c だけが加わることを確かめる"):
+        assert [p["name"] for p in copilot["plugins"]] == ["pecot-w", "pecot-v", "pecot-t"]
+        assert claude["plugins"][:-1] == copilot["plugins"]
+        assert claude["plugins"][-1]["name"] == "pecot-c"
+        assert claude["plugins"][-1]["source"] == "./plugins/pecot-coordinator"

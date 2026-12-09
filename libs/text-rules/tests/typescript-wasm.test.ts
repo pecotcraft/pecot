@@ -4,7 +4,8 @@ import { buildDescriptor } from '../lib/descriptor.js'
 import { main } from '../lib/main.js'
 import type { IgnoreCheck, MainDependencies } from '../lib/main.js'
 import { typescriptStrings } from '../lib/plugins/typescript.js'
-import { step, stepSync } from '../../interface-spec/src/vitest/step.js'
+import { givenStepSync, thenStepSync, whenStep } from '../../interface-spec/src/vitest/step.js'
+import { explains } from './helpers/explains.js'
 
 // wasm の置き場を解決できない環境を、comments plugin の package.json の解決だけを失敗させて作る。
 vi.mock('node:module', async (importOriginal) => {
@@ -23,15 +24,31 @@ vi.mock('node:module', async (importOriginal) => {
 })
 
 describe('typescript plugin: wasm の置き場の解決', () => {
-  it('解決はモジュールの読み込みでなく、最初の解析で行い、失敗は呼び出し側へ返す', async () => {
-    await step('wasm の解決に失敗する解析を動かし、失敗を比べる', async () => {
-      await expect(typescriptStrings('typescript')('const a = 1\n')).rejects.toThrow('wasm の置き場を解決できません')
+  it('wasm の置き場の解決は、最初の解析で行い、失敗を呼び出し側へ例外として返す', async () => {
+    await explains('TypeScript の文字列を取り出す plugin が、wasm ファイルの置き場を解決する処理のテストです。解決に失敗する環境で最初の解析を呼んだ場合に、モジュールの読み込みでは失敗せず、解析が例外で失敗することを確認します。')
+    const source = givenStepSync('wasm の置き場を解決できない環境で、TypeScript のソースがある', () => 'const a = 1\n')
+    const parse = typescriptStrings('typescript')
+    const failure = await whenStep('ソースを解析して、失敗を受け取る', async () => {
+      try {
+        await parse(source)
+      }
+      catch (error) {
+        return error
+      }
+      return new Error('解析が失敗しませんでした')
+    })
+    thenStepSync('解析が、wasm の置き場を解決できない例外で失敗する', () => {
+      expect(() => {
+        throw failure
+      }).toThrow('wasm の置き場を解決できません')
     })
   })
 
-  it('解決に失敗したら、違反ありの 1 ではなく実行失敗の 2 を返す', async () => {
+  it('wasm の置き場を解決できないと、違反ありの 1 ではなく、実行失敗の 2 を返す', async () => {
+    await explains('`pecot-text-lint` の `main` のテストです。wasm の置き場の解決に失敗する環境で `.ts` ファイルを渡した場合に、エラーメッセージを標準エラーへ 1 件出力し、終了コード 2 を返すことを確認します。')
     const stderr: string[] = []
-    const code = await step('規則にかける', () => main(['a.ts'], {
+    const source = givenStepSync('wasm の置き場を解決できない環境で、.ts ファイルがある', () => 'a.ts')
+    const code = await whenStep('.ts ファイルを規則にかける', () => main([source], {
       descriptor: buildDescriptor,
       readFile: () => Promise.resolve('const a = 1\n'),
       ignoreCheck: vi.fn<MainDependencies['ignoreCheck']>().mockResolvedValue(vi.fn<IgnoreCheck>().mockResolvedValue(false)),
@@ -40,7 +57,7 @@ describe('typescript plugin: wasm の置き場の解決', () => {
         stderr.push(text)
       },
     }))
-    stepSync('結果を比べる', () => {
+    thenStepSync('終了コード 2 を返し、エラーを標準エラーへ 1 件出力する', () => {
       expect(code).toBe(2)
       expect(stderr).toHaveLength(1)
       expect(stderr[0]).toMatch(/^pecot-text-lint: a\.ts: .*wasm の置き場を解決できません.*\n$/)

@@ -39,12 +39,30 @@
         "description": "CI と manual の stage の nx-affected-tests が起動する起点の target。レーン（test-*）はそれぞれの inputs でキャッシュされ、入力の変わったレーンだけが実行される。"
       }
     },
+    "test-cuj": {
+      "executor": "nx:run-commands",
+      "cache": false,
+      "dependsOn": ["install", "build-cli"],
+      "metadata": {
+        "description": "CUJ のテストを Cucumber.js で実行し、記録を tests の cuj/runs/ に書く。再実行の選択で選んだものだけを実行し、--all で全件を実行する。モデルの出力は同じ入力でも変わるので、キャッシュしない。CI と test の全量実行では動かさない。"
+      },
+      "options": {
+        "command": "node libs/scenario-runs/bin/test-cuj.mjs --project pecot-tools"
+      }
+    },
     "test-cli": {
       "executor": "nx:run-commands",
       "inputs": [
+        "{projectRoot}/test-layers.txt",
         "{workspaceRoot}/libs/interface-spec/src/vitest/unique-titles.ts",
         "{workspaceRoot}/libs/interface-spec/src/vitest/allure-reporter.ts",
+        "{workspaceRoot}/libs/interface-spec/src/vitest/report-labels.ts",
         "{workspaceRoot}/libs/interface-spec/src/vitest/attach.ts",
+        "{workspaceRoot}/libs/interface-spec/src/vitest/explains.ts",
+        "{workspaceRoot}/libs/interface-spec/src/vitest/step.ts",
+        "{workspaceRoot}/.githooks/scripts/test_report/step-gate.mjs",
+        "{workspaceRoot}/.githooks/scripts/test_report/step-gate.sh",
+        "{workspaceRoot}/.githooks/scripts/run-pnpm.sh",
         "{workspaceRoot}/libs/interface-spec/src/vitest/verifies.ts",
         "{projectRoot}/cli/**/*",
         "{projectRoot}/interface/**/*",
@@ -62,21 +80,25 @@
         "description": "install と cli/dist の build は、dependsOn 経由で実行ごとに 1 回だけ実行する (#1080)。run-tests.sh には PECOT_TOOLS_SKIP_INSTALL=1 を渡し、同じ処理の二重実行を止める。plugin.json、.mcp.json、mcp.json などの登録ファイルは、pecotToolsPluginTestGlobals が全レーンに引く。"
       },
       "options": {
-        "command": "rm -rf test-results/test-cli/allure-results && PECOT_TOOLS_SKIP_INSTALL=1 bash scripts/ci/run-tests.sh --scope=cli",
+        "command": "rm -rf test-results/test-cli/allure-results && PECOT_TOOLS_SKIP_INSTALL=1 bash scripts/ci/run-tests.sh --scope=cli && bash ../../.githooks/scripts/test_report/step-gate.sh test-results/test-cli/allure-results",
         "cwd": "plugins/pecot-tools"
       }
     },
     "test-release": {
       "executor": "nx:run-commands",
       "inputs": [
-        "{workspaceRoot}/.githooks/scripts/test_report/bash-test.sh",
+        "{workspaceRoot}/.githooks/test-layers.txt",
+        "{projectRoot}/test-layers.txt",
+        "{workspaceRoot}/.githooks/scripts/test_report/allure-result.sh",
+        "{workspaceRoot}/.githooks/scripts/test_report/bats/**/*",
+        "{workspaceRoot}/package.json",
         "{projectRoot}/scripts/release/**/*",
         "{workspaceRoot}/LICENSE",
         "{workspaceRoot}/.githooks/lib/mcp-publish-common.sh",
         "{workspaceRoot}/.githooks/scripts/attach-mcp-tgz.sh",
         "{workspaceRoot}/.githooks/scripts/origin-slug.mjs",
-        "{workspaceRoot}/.githooks/scripts/tests/attach-mcp-tgz.test.sh",
-        "{workspaceRoot}/.githooks/scripts/tests/mcp-publish-common.test.sh",
+        "{workspaceRoot}/.githooks/scripts/tests/attach-mcp-tgz.bats",
+        "{workspaceRoot}/.githooks/scripts/tests/mcp-publish-common.bats",
         "sharedGlobals",
         "pecotToolsPluginTestGlobals"
       ],
@@ -103,8 +125,13 @@
         "pecotToolsPluginLintGlobals",
         "{workspaceRoot}/libs/interface-spec/src/eslint/describe-title.ts",
         "{workspaceRoot}/libs/interface-spec/src/eslint/table-key.ts",
+        "{workspaceRoot}/libs/interface-spec/src/eslint/test-description.ts",
+        "{workspaceRoot}/libs/interface-spec/src/eslint/scenario-steps.ts",
         "{workspaceRoot}/libs/interface-spec/src/vitest/allure-reporter.ts",
+        "{workspaceRoot}/libs/interface-spec/src/vitest/report-labels.ts",
         "{workspaceRoot}/libs/interface-spec/src/vitest/attach.ts",
+        "{workspaceRoot}/libs/interface-spec/src/vitest/explains.ts",
+        "{workspaceRoot}/libs/interface-spec/src/vitest/step.ts",
         "{workspaceRoot}/libs/interface-spec/src/vitest/verifies.ts",
         "{projectRoot}/interface/generated.json"
       ],

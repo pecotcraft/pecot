@@ -1,12 +1,14 @@
 /* eslint-disable security/detect-non-literal-fs-filename -- 読むのは hooks 配下のみ */
 // hooks がエージェントへ返す文言に日本語が無いことの静的な確認（spec 021 FR-014・SC-007）。
-// 範囲は hooks/**/*.sh・hooks/hooks*.json・hooks/templates/*.md。
+// 範囲は hooks/**/*.sh・hooks/hooks*.json。
 // .sh は # で始まる行、.md は <!-- ... --> だけをコメントとして外す。.json は全行を調べる。
 import { globSync, readFileSync } from 'node:fs'
 import path from 'node:path'
 
 import { describe, expect, it } from 'vitest'
 
+import { explains } from '../_helpers/explains.js'
+import { stepSync } from '../_helpers/step.js'
 import { compareStrings } from '../parity/baseline.js'
 import { hooksDirectory } from './_helpers/paths.js'
 import { comparePathParts, splitLines } from './_helpers/text.js'
@@ -141,8 +143,7 @@ function targets(): string[] {
     })
     .toSorted(comparePathParts)
   const configs = globSync('hooks*.json', { cwd: hooksDirectory }).toSorted(compareStrings)
-  const templates = globSync('templates/*.md', { cwd: hooksDirectory }).toSorted(compareStrings)
-  return [...scripts, ...configs, ...templates]
+  return [...scripts, ...configs]
 }
 
 function violations(): string[] {
@@ -162,21 +163,31 @@ function violations(): string[] {
 }
 
 describe('hooks がエージェントへ返す文言', () => {
-  it('走査の対象に、代表的なスクリプト・設定・テンプレが含まれる', () => {
-    const names = new Set(targets().map(relative => path.basename(relative)))
-    expect(names.has('gh-command-check.sh')).toBe(true)
-    expect(names.has('hooks.json')).toBe(true)
-    expect(names.has('exit-plan-comment-update.md')).toBe(true)
+  it('走査の対象に、代表的なスクリプトと設定が含まれる', async () => {
+    await explains('hooks の文言の走査対象のテストです。走査対象に、`gh-command-check.sh` と `hooks.json` が含まれることを確認します。')
+    const names = stepSync('走査の対象を集める', () => new Set(targets().map(relative => path.basename(relative))))
+    stepSync('代表的なファイルが含まれることを確かめる', () => {
+      expect(names.has('gh-command-check.sh')).toBe(true)
+      expect(names.has('hooks.json')).toBe(true)
+    })
   })
 
-  it('コメントの判定は、heredoc と複数行の引用符の中を本文として扱う', () => {
+  it('コメントの判定は、heredoc と複数行の引用符の中を本文として扱う', async () => {
+    await explains('走査の前処理のテストです。シェルスクリプトでは、heredoc と複数行の引用符の中を本文として扱い、Markdown では HTML コメントだけをコメントとして除外することを確認します。')
     const sh = '# 日本語\necho a # 日本語\ncat <<EOF\n# 日本語\nEOF\nx="a\n# 日本語"\n'
-    expect(shLines(sh).map(([lineNumber]) => lineNumber)).toEqual([2, 3, 4, 5, 6, 7])
-    expect(mdLines('<!-- 日本語 -->\n# 見出し\n')).toEqual([[2, '# 見出し']])
+    const shResult = stepSync('シェルスクリプトの行を抜き出す', () => shLines(sh).map(([lineNumber]) => lineNumber))
+    const mdResult = stepSync('Markdown の行を抜き出す', () => mdLines('<!-- 日本語 -->\n# 見出し\n'))
+    stepSync('本文の行だけが残ることを確かめる', () => {
+      expect(shResult).toEqual([2, 3, 4, 5, 6, 7])
+      expect(mdResult).toEqual([[2, '# 見出し']])
+    })
   })
 
-  it('日本語を含む行が無い', () => {
-    const found = violations()
-    expect(found, `${String(found.length)} lines contain Japanese:\n${found.join('\n')}`).toEqual([])
+  it('日本語を含む行が存在しない', async () => {
+    await explains('hooks がエージェントへ返す文言のテストです。hooks のスクリプト・設定・テンプレートに、例外の行を除いて日本語を含む行が存在しないことを確認します。')
+    const found = stepSync('日本語を含む行を探す', () => violations())
+    stepSync('見つからないことを確かめる', () => {
+      expect(found, `${String(found.length)} lines contain Japanese:\n${found.join('\n')}`).toEqual([])
+    })
   })
 })

@@ -1,8 +1,9 @@
 # owner/repo の形式でない。exit 1。
 id: project-set-state
-command:
-  path: [project, set]
-  args: [aggregation_repo, roadmap]
+tool: project_set
+arguments:
+  key: aggregation_repo
+  value: roadmap
 setup:
   repo:
     files:
@@ -56,4 +57,3 @@ setup:
         }
       .pecot/config/projects/.active: |
         ghes.example.com_acme_board_acme.json
-github: []

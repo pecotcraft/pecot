@@ -1,3 +1,66 @@
+## 4.0.3 (2026-11-29)
+
+### 🩹 Fixes
+
+- 書き込む MCP ツールが、定義書どおりに `destructiveHint` と `idempotentHint` を明示するようにした。 ([#920](https://github.com/pecotcraft/pecot/pull/920), [#806](https://github.com/pecotcraft/pecot/issues/806))
+  読むだけのツールは `readOnlyHint: true` だけを返す。ツールの動きは変わらない。
+
+- pecot-tools の CLI のテストに名前の付いた **Allure の step** を書き、 ([#933](https://github.com/pecotcraft/pecot/pull/933), [#838](https://github.com/pecotcraft/pecot/issues/838))
+  step の無いテストを `test-cli` で止めるようにした。プラグインの動作は変わらない。
+
+- 開発用の、自分自身と比べていた `node-runtime.ts` の一致のテストを外した。 ([#903](https://github.com/pecotcraft/pecot/pull/903), [#843](https://github.com/pecotcraft/pecot/issues/843))
+  コメントを縮め、一致を確かめる場所を書いた。プラグインの動作は変わらない。
+
+- 開発用の、MCP 単体配布のリリースのテストを bats で書き、**Allure の結果** に説明を付けた。プラグインの動作は変わらない。 ([#898](https://github.com/pecotcraft/pecot/pull/898), [#875](https://github.com/pecotcraft/pecot/issues/875))
+- 開発用の、bash のテストを bats だけで動かすようにし、`bt_*` の確かめの仕組みを外した。プラグインの動作は変わらない。 ([#919](https://github.com/pecotcraft/pecot/pull/919), [#878](https://github.com/pecotcraft/pecot/issues/878))
+
+### ❤️ Thank You
+
+- Kohei Hayakawa @kouhei0831
+
+## 4.0.2 (2026-11-27)
+
+### 🩹 Fixes
+
+- 開発用のテストの **Allure の結果** に、重大度（severity）を付けた。プラグインとライブラリの動作は変わらない。 ([#869](https://github.com/pecotcraft/pecot/pull/869), [#812](https://github.com/pecotcraft/pecot/issues/812))
+- 開発用のテストの **Allure の結果** に、テストの層（unit・integration・e2e）を付けた。プラグインとライブラリの動作は変わらない。 ([#870](https://github.com/pecotcraft/pecot/pull/870), [#813](https://github.com/pecotcraft/pecot/issues/813))
+- 開発用の bash のテストの一部を bats で書き、**Allure の結果** に説明を付けた。プラグインの動作は変わらない。 ([#881](https://github.com/pecotcraft/pecot/pull/881), [#844](https://github.com/pecotcraft/pecot/issues/844))
+- 開発用の依存（**nx 24.0.7・typescript-eslint 8.74.0・vitest 5.1.2** など）を更新した。プラグインとライブラリの動作は変わらない。 ([#856](https://github.com/pecotcraft/pecot/pull/856), [#854](https://github.com/pecotcraft/pecot/issues/854))
+
+### ❤️ Thank You
+
+- Kohei Hayakawa @kouhei0831
+
+## 4.0.1 (2026-11-27)
+
+### 🩹 Fixes
+
+- 開発用のテストの **Allure の結果** に、機能の階層（epic・feature・story）を付けた。プラグインとライブラリの動作は変わらない。 ([#848](https://github.com/pecotcraft/pecot/pull/848), [#811](https://github.com/pecotcraft/pecot/issues/811))
+
+### ❤️ Thank You
+
+- Kohei Hayakawa @kouhei0831
+
+# 4.0.0 (2026-11-27)
+
+### 🩹 Fixes
+
+- ツールの output が MCP の結果の共通の項目（`kind`・`detail`・`log`・`warnings`）と同じ名前を持つと、ツールの定義で止める。プラグインの動作は変わらない。 ([#775](https://github.com/pecotcraft/pecot/pull/775), [#747](https://github.com/pecotcraft/pecot/issues/747))
+- `aws_sso_login` の MCP の `destructiveHint` を `true` にした。トークンのキャッシュを上書きするため。 ([#805](https://github.com/pecotcraft/pecot/pull/805), [#785](https://github.com/pecotcraft/pecot/issues/785))
+- `node-runtime.ts` のコメントから、無くなった CLI の記述を外した。動作は変わらない。 ([#841](https://github.com/pecotcraft/pecot/pull/841), [#795](https://github.com/pecotcraft/pecot/issues/795))
+- 開発用の bash のテストが、確かめ 1 つずつ **Allure の結果** を残すようにした。プラグインの動作は変わらない。 ([#829](https://github.com/pecotcraft/pecot/pull/829), [#810](https://github.com/pecotcraft/pecot/issues/810))
+- 開発用のテストが、テストレポートに **何を確認したかの説明** を残す。プラグインの動作は変わらない。 ([#842](https://github.com/pecotcraft/pecot/pull/842), [#815](https://github.com/pecotcraft/pecot/issues/815))
+- 開発用のテストが、判定で使った **CLI・MCP・hook の出力** を Allure の添付として残す。プラグインの動作は変わらない。 ([#831](https://github.com/pecotcraft/pecot/pull/831), [#816](https://github.com/pecotcraft/pecot/issues/816))
+
+### ⚠️  Breaking Changes
+
+- MCP は npm の `@pecot/tools-mcp` を npx で起動するようにし、`bin/` と `setup.sh` をなくした。 ([#827](https://github.com/pecotcraft/pecot/pull/827), [#796](https://github.com/pecotcraft/pecot/issues/796))
+  `pecot-tools-mcp` は引数を読まずにサーバを起動し、`--version` はなくなった。
+
+### ❤️ Thank You
+
+- Kohei Hayakawa @kouhei0831
+
 ## 3.1.0 (2026-11-26)
 
 ### 🚀 Features

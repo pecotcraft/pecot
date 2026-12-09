@@ -8,6 +8,7 @@ import { attachAtTestEnd } from './attach.js'
 
 import { runSlideCreate } from '../../src/commands/slidev-project/create.js'
 import { writeGeneratedFiles, linkNodeModules } from '../../src/infra/slidev-project/fs.js'
+import { stepInTest } from './step.js'
 import { copyFixtureTheme, type CopiedTheme } from './theme-fixtures.js'
 
 // tests/_helpers → tests → cli → plugins/pecot-visual
@@ -74,6 +75,10 @@ export async function createTalkDirectory(
   name = 'demo',
   extraLintRules: Readonly<Record<string, string>> = {},
 ): Promise<string> {
+  return await stepInTest('talk-dir を作る', async () => await buildTalkDirectory(root, name, extraLintRules))
+}
+
+async function buildTalkDirectory(root: string, name: string, extraLintRules: Readonly<Record<string, string>>): Promise<string> {
   const projectDirectory = path.join(root, name)
   const theme = copyThemeForTalk(root, `${name}-theme`)
   if (Object.keys(extraLintRules).length > 0) {
@@ -113,6 +118,10 @@ const LEGACY_FILES: readonly string[] = [
 `slides.md` は `theme: none`、`pages/` は初期の 3 ページ、`public/slides` は作品領域とする。
 */
 export async function createLegacyTalkDirectory(root: string, name = 'demo'): Promise<string> {
+  return await stepInTest('移行前の talk-dir を作る', async () => await buildLegacyTalkDirectory(root, name))
+}
+
+async function buildLegacyTalkDirectory(root: string, name: string): Promise<string> {
   const projectDirectory = path.join(root, name)
   for (const directory of LEGACY_DIRECTORIES) {
     mkdirSync(path.join(projectDirectory, directory), { recursive: true })

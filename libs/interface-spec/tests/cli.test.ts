@@ -10,7 +10,8 @@ import { defaultRoot, run } from '../src/cli.js'
 import { BORROWED_MAP, POSIX_MAP } from '../src/domain/field-map.js'
 import process from 'node:process'
 import { materialize } from './helpers/repository.js'
-import { step, stepSync } from '../src/vitest/step.js'
+import { givenStep, givenStepSync, thenStepSync, whenStep, whenStepSync } from '../src/vitest/step.js'
+import { explains } from '../src/vitest/explains.js'
 
 const exec = promisify(execFile)
 const PROJECT = path.join(import.meta.dirname, '..')
@@ -46,15 +47,21 @@ async function call(...argv: string[]): Promise<{ code: number, stdout: string, 
 }
 
 describe('validate', () => {
-  it('正しいリポジトリのとき、何も出さず 0 で終わる', async () => {
-    await step('正しいリポジトリを検証し、出力を比べる', async () => {
-      expect(await call('validate', '--root', await materialize('valid'))).toEqual({ code: 0, stdout: '', stderr: '' })
+  it('定義書が正しいリポジトリを validate すると、何も出力せず 0 で終了する', async () => {
+    await explains('`interface-spec validate` コマンドのテストです。定義書が正しいリポジトリを指定した場合に、標準出力と標準エラーのどちらにも何も出力せず、終了コード 0 で終了することを確認します。')
+    const root = await givenStep('正しい定義書を持つリポジトリがある', () => materialize('valid'))
+    const result = await whenStep('リポジトリを指定して validate を実行する', () => call('validate', '--root', root))
+    thenStepSync('何も出力せず、終了コード 0 で終了する', () => {
+      expect(result).toEqual({ code: 0, stdout: '', stderr: '' })
     })
   })
 
-  it('失敗があると、1 件ごとに 1 行を標準エラーに出して 1 で終わる', async () => {
-    await step('失敗のあるリポジトリを検証し、出力を比べる', async () => {
-      expect(await call('validate', '--root', await materialize('language'))).toEqual({
+  it('検証エラーがあると、1 件ごとに 1 行を標準エラーに出力し、1 で終了する', async () => {
+    await explains('`interface-spec validate` コマンドのテストです。定義書に検証エラーが 2 件ある場合に、エラーを 1 件ごとに 1 行で標準エラーへ出力し、終了コード 1 で終了することを確認します。')
+    const root = await givenStep('検証エラーを 2 件含む定義書を持つリポジトリがある', () => materialize('language'))
+    const result = await whenStep('リポジトリを指定して validate を実行する', () => call('validate', '--root', root))
+    thenStepSync('エラーを 1 件ごとに 1 行で標準エラーに出力し、終了コード 1 で終了する', () => {
+      expect(result).toEqual({
         code: 1,
         stdout: '',
         stderr: 'error: plugins/pecot-workflow/interface/authored.yaml: PW-ISSUE-CREATE: details[1]: contains Japanese text (write English)\n'
@@ -63,40 +70,48 @@ describe('validate', () => {
     })
   })
 
-  it('--root を省くと、リポジトリの root を指す', () => {
-    const targets = stepSync('既定の root から targets.json の場所を求める', () => path.join(defaultRoot(), 'libs/interface-spec/targets.json'))
-    stepSync('ファイルの有無を比べる', () => {
+  it('--root を省略すると、既定の root がこのリポジトリの root になる', async () => {
+    await explains('`defaultRoot` が返す、`--root` を省略したときの root のテストです。返された root の下に `libs/interface-spec/targets.json` が存在することを確認します。')
+    const relative = givenStepSync('このリポジトリに libs/interface-spec/targets.json がある', () => 'libs/interface-spec/targets.json')
+    const targets = whenStepSync('既定の root から targets.json のパスを求める', () => path.join(defaultRoot(), relative))
+    thenStepSync('そのパスにファイルが存在する', () => {
       expect(existsSync(targets)).toBe(true)
     })
   })
 
-  it('root が git リポジトリでないと、エラーを 1 行出して 2 で終わる', async () => {
-    const root = await mkdtemp(path.join(tmpdir(), 'interface-spec-nogit-'))
-    const fixture = path.join(PROJECT, 'tests', 'fixtures', 'valid')
-    await step('git でない root を検証し、出力を比べる', async () => {
-      try {
-        await cp(fixture, root, { recursive: true })
-        expect(await call('validate', '--root', root)).toEqual({
+  it('root が git リポジトリでないと、エラーを 1 行出力し、2 で終了する', async () => {
+    await explains('`interface-spec validate` コマンドのテストです。`--root` に git リポジトリでないディレクトリを指定した場合に、`git ls-files` の失敗を示すエラーを 1 行出力し、終了コード 2 で終了することを確認します。')
+    const root = await givenStep('定義書をコピーした、git リポジトリでないディレクトリがある', async () => {
+      const created = await mkdtemp(path.join(tmpdir(), 'interface-spec-nogit-'))
+      await cp(path.join(PROJECT, 'tests', 'fixtures', 'valid'), created, { recursive: true })
+      return created
+    })
+    try {
+      const result = await whenStep('ディレクトリを指定して validate を実行する', () => call('validate', '--root', root))
+      thenStepSync('git ls-files の失敗を示すエラーを 1 行出力し、終了コード 2 で終了する', () => {
+        expect(result).toEqual({
           code: 2,
           stdout: '',
           stderr: `error: ${root}: git ls-files failed (is it a git repository?)\n`,
         })
-      }
-      finally {
-        await rm(root, { recursive: true, force: true })
-      }
-    })
+      })
+    }
+    finally {
+      await rm(root, { recursive: true, force: true })
+    }
   })
 
-  it('想定外の読み取りエラーのとき、エラーを 1 行出して 2 で終わる', async () => {
-    const root = await materialize('valid')
+  it('定義書がディレクトリで読み取れないと、エラーを 1 行出力し、2 で終了する', async () => {
+    await explains('`interface-spec validate` コマンドのテストです。`authored.yaml` がファイルでなくディレクトリになっている場合に、`EISDIR` のエラーを 1 行出力し、終了コード 2 で終了することを確認します。')
+    const root = await givenStep('正しい定義書を持つリポジトリがある', () => materialize('valid'))
     const authored = path.join(root, 'plugins/pecot-workflow/interface/authored.yaml')
-    await step('authored.yaml をディレクトリに置き換える', async () => {
+    await givenStep('authored.yaml をディレクトリに置き換えてある', async () => {
       await rm(authored)
       await mkdir(authored)
     })
-    await step('検証を動かし、出力を比べる', async () => {
-      expect(await call('validate', '--root', root)).toEqual({ code: 2, stdout: '', stderr: `error: ${authored}: EISDIR\n` })
+    const result = await whenStep('リポジトリを指定して validate を実行する', () => call('validate', '--root', root))
+    thenStepSync('EISDIR のエラーを 1 行出力し、終了コード 2 で終了する', () => {
+      expect(result).toEqual({ code: 2, stdout: '', stderr: `error: ${authored}: EISDIR\n` })
     })
   })
 
@@ -107,17 +122,22 @@ describe('validate', () => {
     [['validate', '--bogus', 'x']],
     [['validate', '--root', 'a', 'b']],
     [['field-map', 'x']],
-  ])('%j を渡すと、使い方を出して 2 で終わる', async (argv) => {
-    await step('使い方を出すコマンドを動かし、出力を比べる', async () => {
-      expect(await call(...argv)).toEqual({ code: 2, stdout: '', stderr: 'usage: interface-spec validate [--root <dir>]\n       interface-spec links [--root <dir>]\n       interface-spec commands-md (--check | --write) [--root <dir>]\n       interface-spec field-map\n' })
+  ])('引数 %j を渡すと、使い方を出力し、2 で終了する', async (argv) => {
+    await explains(`\`interface-spec\` コマンドの引数の検証のテストです。引数が \`${JSON.stringify(argv)}\` の場合に、使い方を標準エラーへ出力し、終了コード 2 で終了することを確認します。`)
+    givenStepSync('使い方に合わない引数がある', () => argv)
+    const result = await whenStep('引数を渡してコマンドを実行する', () => call(...argv))
+    thenStepSync('使い方を標準エラーに出力し、終了コード 2 で終了する', () => {
+      expect(result).toEqual({ code: 2, stdout: '', stderr: 'usage: interface-spec validate [--root <dir>]\n       interface-spec links [--root <dir>]\n       interface-spec commands-md (--check | --write) [--root <dir>]\n       interface-spec field-map\n' })
     })
   })
 })
 
 describe('field-map', () => {
-  it('欄の対応の 2 つの表を JSON で標準出力に出し、0 で終わる', async () => {
-    const result = await step('field-map を動かす', () => call('field-map'))
-    stepSync('結果を比べる', () => {
+  it('field-map を実行すると、欄の対応の 2 つの表を JSON で標準出力に出力し、0 で終了する', async () => {
+    await explains('`interface-spec field-map` コマンドのテストです。実行した場合に、`posix` と `borrowed` の 2 つの表を JSON で標準出力へ出力し、終了コード 0 で終了することを確認します。')
+    givenStepSync('欄の対応の 2 つの表がある', () => ({ posix: POSIX_MAP, borrowed: BORROWED_MAP }))
+    const result = await whenStep('field-map を実行する', () => call('field-map'))
+    thenStepSync('2 つの表を JSON で標準出力に出力し、終了コード 0 で終了する', () => {
       expect(result.code).toBe(0)
       expect(result.stderr).toBe('')
       expect(JSON.parse(result.stdout)).toEqual({ posix: POSIX_MAP, borrowed: BORROWED_MAP })
@@ -126,10 +146,11 @@ describe('field-map', () => {
 })
 
 describe('the command line', () => {
-  it('lint-defs と同じく tsx から呼ぶと、欠けた欄を 1 行出して終了コード 1 で終わる', async () => {
-    const root = await materialize('field-missing')
-    const failure = await step('tsx から検証を動かす', () => failureOf(exec('pnpm', ['exec', 'tsx', 'src/cli.ts', 'validate', '--root', root], { cwd: PROJECT, env: CHILD_ENV })))
-    stepSync('出力を比べる', () => {
+  it('tsx で src/cli.ts を直接起動して validate すると、欠けている欄のエラーを 1 行出力し、1 で終了する', async () => {
+    await explains('`lint-defs` の target と同じ形で、`tsx` から `src/cli.ts` を起動するテストです。必須の欄が存在しない定義書を検証した場合に、その欄のエラーを標準エラーへ 1 行出力し、終了コード 1 で終了することを確認します。')
+    const root = await givenStep('必須の欄が無い定義書のリポジトリがある', () => materialize('field-missing'))
+    const failure = await whenStep('tsx から src/cli.ts を起動して validate を実行する', () => failureOf(exec('pnpm', ['exec', 'tsx', 'src/cli.ts', 'validate', '--root', root], { cwd: PROJECT, env: CHILD_ENV })))
+    thenStepSync('欠けている欄のエラーを 1 行出力し、終了コード 1 で終了する', () => {
       expect(failure).toMatchObject({
         code: 1,
         stderr: 'error: plugins/pecot-workflow/interface/authored.yaml: PW-ISSUE-CREATE: on_error: field is missing (write "default" if nothing remains)\n',

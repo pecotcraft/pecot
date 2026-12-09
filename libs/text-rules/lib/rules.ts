@@ -33,13 +33,12 @@ function loadPreset(name: string): TextlintPreset {
 export const PRESET_NAMES: readonly string[] = [
   '@textlint-ja/textlint-rule-preset-ai-writing',
   'textlint-rule-preset-ja-technical-writing',
-  'textlint-rule-preset-ai-words-ja',
 ]
 
 // preset から外す規則 ID。
 export const EXCLUDED_RULE_IDS: ReadonlySet<string> = new Set(['ja-no-mixed-period'])
 
-// rulesConfig に無い規則は外す。3 preset とも rules と rulesConfig のキー集合は一致する。
+// rulesConfig に無い規則は外す。2 preset とも rules と rulesConfig のキー集合は一致する。
 function toKernelRules(name: string): TextlintKernelRule[] {
   const preset = loadPreset(name)
   const config = Object.entries(preset.rulesConfig)

@@ -20,6 +20,7 @@ import type { ThemeFiles } from '../../domain/slidev-theme/ports.js'
 import { MIGRATE_ADVICE, ThemeResolveError, resolveTalkTheme } from '../../domain/slidev-theme/talk-theme.js'
 import { parseThemeSpec } from '../../domain/slidev-theme/theme-spec.js'
 import { themeStoreRoot } from '../../infra/_shared/dependency-root.js'
+import { themeGuidePath } from '../../infra/_shared/plugin-root.js'
 import { NodeThemeFiles } from '../../infra/slidev-theme/fs.js'
 import { fetchTheme } from '../../infra/slidev-theme/store.js'
 import { DrawioUrlRuntimeError, DrawioUrlUsageError } from './errors.js'
@@ -98,7 +99,7 @@ async function themeFromRoot(
   directory: string,
   info: (message: string) => void,
 ): Promise<DrawioTheme> {
-  const { declaration, warnings } = await readThemeDeclaration(files, directory)
+  const { declaration, warnings } = await readThemeDeclaration(files, directory, themeGuidePath())
   for (const warning of warnings) info(warning)
   return {
     source,

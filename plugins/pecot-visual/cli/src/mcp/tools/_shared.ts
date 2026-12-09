@@ -30,7 +30,7 @@ import { toPosixPath } from '../windows-path.js'
 /**
 パス型パラメータの description 末尾に足す 1 文 (直前の文は句点で閉じてから連結する)。
 
-配布 README は Windows の MCP クライアントに WSL2 経由での起動を案内しており、
+Windows の MCP クライアントから WSL2 経由で起動すると、
 クライアントが渡すパスは Windows 形式になる。受理する形を description に書かないと、
 エージェントは「絶対パス」の指示から POSIX パスだけを組み立てようとして詰まる。
 変換の実装は src/mcp/windows-path.ts。

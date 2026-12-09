@@ -1,0 +1,1291 @@
+format: 1
+plugin: pecot-actions
+prose: ja
+environment:
+  - name: GITHUB_SERVER_URL
+    effect: 'ワークフローが動く GitHub の URL です。`token` の input は、このホストのトークンとして使います。値が無いか URL として読めないときは、`github.com` とみなします。'
+  - name: GITHUB_REPOSITORY
+    effect: 'ワークフローが動くリポジトリです（`owner/repo`）。番号だけの参照（`N`）は、このリポジトリの Issue か PR とみなします。'
+  - name: GITHUB_RUN_ID
+    effect: 'ワークフローの実行の ID です。コメントの目印に使います。'
+  - name: GITHUB_RUN_ATTEMPT
+    effect: 'ワークフローの実行の試行の回数です。コメントの目印に使います。省くと `1` です。'
+  - name: GITHUB_ACTOR
+    effect: 'review-finish だけが読みます。ワークフローを起こした利用者です。この利用者がリポに書けないときは、コメントを書きません。名前が `[bot]` で終わるときと値が無いときは、書ける利用者とみなします。'
+  - name: GITHUB_WORKSPACE
+    effect: 'github-ops の `workflow-doctor` だけが読みます。checkout したリポのディレクトリです。無ければ作業ディレクトリを使います。'
+  - name: RUNNER_TEMP
+    effect: 'github-ops の `pr-attach` だけが読みます。この下に画像を書きます。値が無いと、入力エラーで止まります。'
+  - name: PECOT_REVIEW_TRIGGER_PHRASE
+    effect: 'review-finish だけが読みます。自動レビューをもう一度起こすコメントの言葉です。止まったことを知らせるコメントに書きます。省くと `@pecotbot review` です。'
+  - name: PECOT_GITHUB_API_URL
+    effect: 'GitHub API のリクエストを、本物のホストではなくこの URL に送ります。テストだけが使います。受け付けるのは `http://127.0.0.1` か `http://localhost` の URL だけです。'
+  - name: PECOT_GITHUB_*_TOKEN
+    effect: 'ホストの GitHub トークンです。`token` の input があれば、ワークフローが動くホストの変数にその値を入れます。変数の名前は、`github.com` なら `PECOT_GITHUB_COM_TOKEN`、ほかのホストなら `PECOT_GITHUB_<HOST>_TOKEN` です。`<HOST>` は、ホスト名を大文字にして `.` を `_` に替えたものです。`token` の input が空なら、step の `env` で渡したこの変数を使います。'
+  - name: GITHUB_COM_TOKEN
+    effect: '`github.com` の GitHub トークンです。`token` の input が空で、`PECOT_GITHUB_COM_TOKEN` も無いときに使います。'
+  - name: CLAUDE_PROJECT_DIR
+    effect: 'あれば、プロジェクトのルートにします。無ければ、作業ディレクトリの git の toplevel を使います。`.pecot/config/projects` の設定は、この下で探します。'
+common_behaviors: []
+entries:
+  PA-BOARD-SYNC:
+    summary: 'Ready・Blocked・Active・In Review の Issue を、判定に合った列と Status へ動かします。更新の新しい 20 件を超えた Archived の項目を、ボードから削除します。'
+    arguments:
+      token: 'ボードを読み書きする GitHub トークンです。ワークフローの App のトークンか PAT を渡します。'
+      project: '`.pecot/config/projects` の下にある、プロジェクトの設定の名前です。`.json` を付けずに渡します。省くと、アクティブなプロジェクトを使います。アクティブなプロジェクトが無く、設定が 1 つだけなら、その設定を使います。'
+      dry-run: '`true` なら、ボードへ書き込まず、動かす予定だけを出します。省くと `false` です。'
+    constraints: []
+    details:
+      - 'ワークフローの step が呼びます。定期起動のワークフローと、手で起動するワークフロー（`workflow_dispatch`）から呼べます。'
+      - 'ボードの全体を読み、Ready・Blocked・Active・In Review にある open の Issue を、判定が求める列と Status へ動かします。'
+      - '判定・列の移動・Status の書き込みは、ワークフローのほかの部分と同じです（blocked-by・ブランチ・PR を見ます）。'
+      - 'ブランチか PR のある Issue は動かしません。その Issue が blocked のときは、`warning` の行で知らせます。'
+      - 'Backlog・Pending・Archived にある Issue と、PR のカード・Tracker・Epic は動かしません。'
+      - '判定を読めない Issue（`develop_branch` が未設定のときなど）は動かさず、`warning` の行に理由を出します。'
+      - 'ブランチと PR はボードの一覧に載らないので、Blocked・Active・In Review の Issue は 1 件ずつ読みます。読むのを省くのは、一覧で前提が無いと分かる Ready の Issue だけです。'
+      - '動かした後で、Archived の項目を、更新の新しい 20 件を残して、ボードから削除します。削除できない Archived の項目は飛ばして続け、最後に step を失敗にします。'
+      - '設定は、`project` の設定、アクティブなプロジェクト、`.pecot/config/projects` にある唯一の設定の順で選びます。設定が 2 つ以上あってアクティブなプロジェクトが無いときは、`project` を求めて step を失敗にします。'
+      - '実行の前後に GraphQL の rate limit を読み（REST なので点数は減りません）、使った点数と残りの点数を出します。読めないときは、その行を省きます。実行中に rate limit の窓が切り替わったときと、差が負のときは、使った点数の行を省きます。'
+      - 'Issue の依存関係に対応していない GitHub Enterprise Server では、`warning` の行を 1 つ出し、何も動かしません。'
+      - '進行の欄がまだ旧い名前（`pecot-workflow-<suffix>`）なら、同じように Issue を動かします。旧い名前を載せて `project_check` で欄を直す手順を案内する `warning` の行を 1 つ出します。'
+      - 'Item の値に `pecot-priority`・`pecot-size` が残っていれば、残ったフィールドの名前を同じ警告に足します。値の入った Item が無いボードと、値が 10 個を超える Item だけのボードでは、残っていても気づけません。'
+    stdin: none
+    output:
+      format: none
+    diagnostics: '実行のログに、移動ごとの結果の行（`moved`）と、Status の書き込みごとの結果の行（`set`）と、削除した Archived の項目の結果の行（`deleted`）を出します。`dry-run` が `true` のときは、代わりに `dry-run` の行を出します。`warning` の行を出すのは、次のときです。ブランチか PR のある Issue が blocked のとき。判定を読めない Issue があるとき。書き込みに失敗したとき。Archived の項目を削除できなかったとき。ボードが定義していない値があるとき。GitHub Enterprise Server が Issue の依存関係に対応していないとき。進行の欄が旧い名前のときか、`pecot-priority`・`pecot-size` が残っているとき。`count` の行には、使った GraphQL の点数と残りを出します。rate limit を読んだ後にエラーで止まったときも出します。最後に、書き込みに失敗した Issue の数を `error` の行で出します。削除できなかった Archived の項目の数も、別の `error` の行で出します。'
+    environment:
+      - name: GITHUB_SERVER_URL
+        effect: '`token` を渡す先の GitHub のホストです。無いか空なら `github.com` にします。'
+    exit_status:
+      - kind: partial-failure
+        when: 'ボードへの書き込みが 1 件以上の Issue で失敗したか、Archived の項目を 1 件以上削除できませんでした。ほかの Issue をすべて同期した後で、step を失敗にします。'
+      - kind: no-active-project
+        when: 'アクティブなプロジェクトが無く、設定も 1 つに決まりません。step は失敗になります。'
+      - kind: project-not-found
+        when: '`project` の名前の設定がありません。step は失敗になります。'
+      - kind: config-invalid
+        when: '設定ファイルの内容が不正です。step は失敗になります。'
+      - kind: invalid-input
+        when: '`dry-run` が `true`・`false` のどちらでもありません。GitHub を読まずに、step を失敗にします。'
+      - kind: github-auth
+        when: 'GitHub トークンが見つからないか、GitHub がトークンを拒みました。step は失敗になります。'
+      - kind: github-not-found
+        when: 'GitHub に対象が見つかりません。step は失敗になります。'
+      - kind: github-rate-limit
+        when: 'GitHub API のレート制限に当たりました。step は失敗になります。'
+      - kind: github-api
+        when: 'GitHub API がほかのエラーを返しました。step は失敗になります。'
+      - kind: project-root-not-found
+        when: 'プロジェクトのルートを決められません。step は失敗になります。'
+      - kind: other
+        when: 'ほかの名前に当たらない失敗です。step は失敗になります。'
+    on_error: '既に書いた移動と、既に削除した Archived の項目は、そのまま残ります。書き込みの失敗は `warning` の行に出し、ほかの Issue の同期を続けてから、step を失敗にします。Archived の項目を削除できないときも `warning` の行に出して続け、step を失敗にします。判定を読めない Issue があるときと、Issue の依存関係に対応していない GitHub Enterprise Server のときは、step は成功です。'
+    effects:
+      - target: github
+        kind: read
+        what: 'ボードの項目を読みます。Blocked・Active・In Review の Issue と、前提のある Ready の Issue は、blocked-by・ブランチ・PR も読みます。GraphQL の rate limit も読みます。'
+      - target: github
+        kind: destructive
+        what: '判定に合っていない Issue の列（pecot-workflow のフィールド）と Status を設定します。'
+      - target: github
+        kind: destructive
+        what: '更新の新しい 20 件を超えた Archived の項目を、プロジェクトのボードから削除します。'
+      - target: file
+        kind: read
+        what: '設定ファイルを読みます。'
+    prerequisites:
+      - 'リポジトリを checkout した後の step で呼びます。'
+      - '`.pecot/config/projects` の下に設定が要ります。`project` で名前を渡した設定か、アクティブな設定か、唯一の設定を使います。'
+      - 'プロジェクトを編集する権限を持つ GitHub トークンが要ります。'
+    idempotent: true
+    examples:
+      - arguments:
+          token: '${{ steps.app-token.outputs.token }}'
+        note: '唯一の設定のボードを同期します。'
+      - arguments:
+          token: '${{ steps.app-token.outputs.token }}'
+          project: example-config
+        note: '名前を渡した設定のボードを同期します。設定が 2 つ以上あるリポで使います。'
+      - arguments:
+          token: '${{ steps.app-token.outputs.token }}'
+          dry-run: true
+        note: 'ボードへ書き込まず、動かす予定を出します。'
+    default_notes: {}
+    behaviors:
+      - id: PA-BOARD-SYNC-01
+        pattern: event
+        statement: '呼ぶと、Blocked の Issue の判定が `startable` か `stackable` なら、Ready へ動かします'
+      - id: PA-BOARD-SYNC-02
+        pattern: event
+        statement: 'Ready の Issue に済んでいない前提があると、Blocked へ動かします'
+      - id: PA-BOARD-SYNC-03
+        pattern: event
+        statement: '着手の跡の無い Issue が Active か In Review にあると、判定に合った列（Ready か Blocked）へ戻します'
+      - id: PA-BOARD-SYNC-04
+        pattern: unwanted
+        statement: 'もし着手の跡（ブランチか PR）のある Issue が `blocked` なら、列と札を変えず、`warning` の行で知らせます'
+      - id: PA-BOARD-SYNC-05
+        pattern: unwanted
+        statement: 'もし前提の無い Blocked の Issue に着手の跡があるなら、Ready へ動かしません'
+      - id: PA-BOARD-SYNC-06
+        pattern: state
+        statement: 'Backlog・Pending・Archived の間、その Issue の前提を読まず、列と札を動かしません'
+      - id: PA-BOARD-SYNC-07
+        pattern: event
+        statement: '前提がマージされずに閉じると、待っていた Issue の札を Needs Attention にします'
+      - id: PA-BOARD-SYNC-08
+        pattern: event
+        statement: '札が Needs Attention の Issue の前提がすべて済むと、札を Todo に戻します'
+      - id: PA-BOARD-SYNC-09
+        pattern: event
+        statement: '`dry-run` を `true` にして呼ぶと、ボードに書かず、動かす予定を `dry-run` の行で出します'
+      - id: PA-BOARD-SYNC-10
+        pattern: unwanted
+        statement: 'もし書き込みに失敗した Issue があるなら、`warning` の行を出してほかの Issue を続け、最後に step を失敗にします。選択肢の ID が古くて書けないときは、ID を読み直す `project_activate` の案内を、1 回の実行で 1 回だけ添えます'
+      - id: PA-BOARD-SYNC-11
+        pattern: event
+        statement: '一覧で前提が 0 件の Ready の Issue があると、前提を個別に読みません。Blocked・Active・In Review の Issue は、前提の件数によらず個別に読みます'
+      - id: PA-BOARD-SYNC-12
+        pattern: unwanted
+        statement: 'もし動かす先の値がボードに無いなら、その Issue を動かさず、`warning` の行を 1 つ出します'
+      - id: PA-BOARD-SYNC-13
+        pattern: unwanted
+        statement: 'もし GitHub Enterprise Server が Issue の依存関係に対応しないなら、`warning` の行を 1 つ出し、何も動かさずに step を成功にします'
+      - id: PA-BOARD-SYNC-14
+        pattern: event
+        statement: '呼ぶと、実行の前後の GraphQL の点数から、使用量と残りを `count` の行で出します。差が負か、点数の窓が途中で切り替わったときは、使用量の行を省きます'
+      - id: PA-BOARD-SYNC-15
+        pattern: unwanted
+        statement: 'もし点数を読めないなら、`count` の行を出さずに続けます'
+      - id: PA-BOARD-SYNC-16
+        pattern: unwanted
+        statement: 'もしボードの取得で GitHub API がエラーを返したなら、点数の行を出して、step を失敗にします'
+      - id: PA-BOARD-SYNC-17
+        pattern: state
+        statement: 'アクティブなプロジェクトが無く、設定がちょうど 1 つの間、その設定を使います'
+      - id: PA-BOARD-SYNC-18
+        pattern: unwanted
+        statement: 'もしアクティブなプロジェクトが無く、設定が 2 つ以上あるなら、`project` を求める `error` の行を出して、step を失敗にします'
+      - id: PA-BOARD-SYNC-19
+        pattern: event
+        statement: '`project` に設定の名前を渡して呼ぶと、アクティブな設定ではなく、その設定を使います'
+      - id: PA-BOARD-SYNC-20
+        pattern: unwanted
+        statement: 'もし `project` の設定が無いなら、使える設定の名前を `error` の行に出して、step を失敗にします'
+      - id: PA-BOARD-SYNC-21
+        pattern: unwanted
+        statement: 'もし設定が 1 つも無いなら、アクティブなプロジェクトが無いと `error` の行に出して、step を失敗にします'
+      - id: PA-BOARD-SYNC-22
+        pattern: event
+        statement: '一覧の新しいクエリがスキーマの失敗になると、古いクエリで読み直し、前提を読まずに step を成功にします'
+      - id: PA-BOARD-SYNC-23
+        pattern: unwanted
+        statement: 'もし判定を読めない Issue があるなら、理由を `warning` の行に出し、その Issue を動かしません'
+      - id: PA-BOARD-SYNC-24
+        pattern: event
+        statement: 'Ready の Issue の前提が輪になると、Blocked へ動かします'
+      - id: PA-BOARD-SYNC-25
+        pattern: unwanted
+        statement: 'もしカードが PR・Tracker・Epic なら、列と札を動かしません'
+      - id: PA-BOARD-SYNC-26
+        pattern: event
+        statement: '設定で先頭にないリポジトリの Issue を動かすと、結果の行で `owner/repo#N` の形で表します'
+      - id: PA-BOARD-SYNC-27
+        pattern: unwanted
+        statement: 'もし設定のファイルが JSON として読めないなら、`error` の行を出して、step を失敗にします'
+      - id: PA-BOARD-SYNC-28
+        pattern: event
+        statement: '更新の新しい 20 件を超える Archived の項目があると、超えた分だけをボードから削除し、件数を `deleted` の行で出します'
+      - id: PA-BOARD-SYNC-29
+        pattern: event
+        statement: '`dry-run` を `true` にして呼ぶと、Archived の項目を削除せず、`dry-run: would delete N archived items` の行を出します'
+      - id: PA-BOARD-SYNC-30
+        pattern: unwanted
+        statement: 'もし Archived の項目を削除できなかったなら、`warning` の行を出して続けます'
+      - id: PA-BOARD-SYNC-31
+        pattern: unwanted
+        statement: 'もし Archived の項目を削除できなかったなら、step を失敗にします。最後に `error: could not delete N archived items from the board` の行を出します'
+      - id: PA-BOARD-SYNC-33
+        pattern: state
+        statement: '進行の欄が旧い名前（`pecot-workflow-<suffix>`）である間、同じ Issue を動かし、`project_check` で欄を直す手順を案内する `warning` の行を 1 つ出します'
+      - id: PA-BOARD-SYNC-34
+        pattern: state
+        statement: 'Item の値に `pecot-priority`・`pecot-size` が残っている間、同じ Issue を動かします。残ったフィールドの名前は、`project_check` で欄を直す手順を案内する警告に足します。進行の欄の警告と合わせて、警告は 1 つです'
+      - id: PA-BOARD-SYNC-35
+        pattern: unwanted
+        statement: 'もし `dry-run` が `true`・`false` のどちらでもないなら、GitHub を読まず、入力の誤りの `error` の行を出して step を失敗にします'
+  PA-SESSION-FINISH:
+    summary: 'マージ済みの PR の、GitHub 側の後片付けをします。関連する Issue を閉じ、それを待っていた Issue の列と札を動かします。ブランチは削除しません。'
+    arguments:
+      token: 'Issue を閉じ、ボードを書く GitHub トークンです。ワークフローの App のトークンか PAT を渡します。'
+      pr: 'PR の参照です。`owner/repo/N` か、番号だけの `N` で渡します。`N` は、ワークフローが動くリポジトリの PR です。'
+      project: '`.pecot/config/projects` の下にある、プロジェクトの設定の名前です。`.json` を付けずに渡します。省くと、対象のリポを含む設定を使います。'
+      dry-run: '`true` なら、何も変えずに、する予定だけを出します。省くと `false` です。'
+    constraints: []
+    details:
+      - 'PR がマージされた後のワークフローの step が呼びます。マージ済みの PR の、GitHub 側の後片付けだけをします。'
+      - 'ブランチは削除しません。checkout したリポジトリのブランチとフラグのファイルにも触れません。'
+      - '関連する Issue は、PR のリポの closing issues と、head ブランチ名の末尾の番号の Issue です。base が既定ブランチでない PR では、本文の Closes・Fixes・Resolves の後に書いた、PR のリポの Issue も含めます。GitHub がキーワードを読むのは既定ブランチ宛ての PR だけなので、そこで読まない所（コードブロック・インラインコード・HTML コメントの中）は数えません。'
+      - '閉じた理由を残すため、すでに閉じた Issue は閉じ直さず、`unchanged` の行で知らせます。状態を読めない Issue も閉じず、`warning` の行で知らせます。'
+      - 'Epic と、sub-issue を持つ Issue は閉じず、`skipped` の行で知らせます。'
+      - 'Issue を閉じた後、その Issue を待っている Issue を読み、判定に合わせてボードの列と Status の札を動かします。着手の跡がある Issue は動かしません。判定に、閉じた Issue が済んだ前提として出ていないときは、約 1.5 秒後に 1 回だけ読み直します。それでも出なければ、後で pecot-board-sync のワークフローを手で起動するよう `warning` の行で知らせ、列を動かしません。'
+      - '判定が変わった Issue を、標準出力の `Readiness changed:` の行の下に、1 件 1 行で出します。`from` は、閉じた Issue と PR がまだ開いていたとしたときの判定です。'
+      - '待っている Issue のうち、種類が `stack` でブランチか PR を持つものは、この PR の子ブランチの Issue です。その作業ディレクトリでブランチをスタックし直すよう `warning` の行で知らせます。'
+      - '選んだプロジェクトのボードに無い Issue と、`Ready`・`Blocked`・`Active`・`In Review` の外の列の Issue は、動かしません。'
+      - '`project` で、使うプロジェクトの設定の名前を渡します。省くと、対象のリポを含む設定を使い、2 つ以上あるときは、そのうちアクティブな設定を使います。'
+    stdin: none
+    output:
+      format: text
+      description: 'outputs はありません。判定の変わった Issue があるときだけ、実行のログに `Readiness changed:` の行と、Issue ごとの `- <Issue> <前の判定> -> <後の判定>` の行を出します。'
+    diagnostics: '実行のログに、閉じる Issue の `count` の行を出し、続けて手順ごとに結果の行を 1 つ出します。結果の行は、`closed`・`skipped`・`unchanged`・`moved`・`set` です。`dry-run` が `true` のときは、結果の行の代わりに `dry-run: would` の行を出します。失敗した手順には、`warning` の行を出します。子ブランチがあるときと、待っている Issue の判定を確かめられないときも、`warning` の行を出します。'
+    environment:
+      - name: GITHUB_REPOSITORY
+        effect: '`pr` が番号だけのとき、補うリポジトリです。'
+      - name: GITHUB_SERVER_URL
+        effect: '`token` を渡す先の GitHub のホストです。無いか空なら `github.com` にします。'
+    exit_status:
+      - kind: no-active-project
+        when: '対象のリポを含むプロジェクトの設定が 2 つ以上あり、使う設定が決まりません。アクティブなプロジェクトが候補を指さず、`project` もありません。step は失敗になります。'
+      - kind: repo-not-in-project
+        when: '対象のリポを含むプロジェクトの設定がありません。`project` で選んだ設定が対象のリポを含まないときも含みます。step は失敗になります。'
+      - kind: project-not-found
+        when: '`project` の名前の設定がありません。step は失敗になります。'
+      - kind: pr-state
+        when: 'PR がマージされていません。何も変えずに、step を失敗にします。'
+      - kind: invalid-input
+        when: '`pr` の形が誤っているか、`dry-run` が `true`・`false` のどちらでもありません。GitHub を読まずに、step を失敗にします。'
+      - kind: github-auth
+        when: 'GitHub トークンが見つからないか、GitHub がトークンを拒みました。step は失敗になります。'
+      - kind: github-not-found
+        when: 'PR がないか、GitHub に対象が見つかりません。step は失敗になります。'
+      - kind: github-rate-limit
+        when: 'GitHub API のレート制限に当たりました。step は失敗になります。'
+      - kind: github-api
+        when: 'GitHub API がほかのエラーを返しました。step は失敗になります。'
+      - kind: project-root-not-found
+        when: 'プロジェクトのルートを決められません。step は失敗になります。'
+      - kind: other
+        when: 'ほかの名前に当たらない失敗です。step は失敗になります。'
+    on_error: 'マージされていない PR はそのまま残し、何も変えません。Issue を閉じられなかったときは `warning` の行を出し、ほかの Issue と後の手順を続けます。巻き戻しはしません。待っている Issue の列を書けなかったときも、`warning` の行を出して続けます。`warning` の行を出して飛ばした手順があっても、step は成功です。'
+    effects:
+      - target: github
+        kind: read
+        what: 'PR と、関連する Issue それぞれの種類と状態を読みます。閉じた Issue を待っている Issue の、ボードの項目と前提も読みます。'
+      - target: github
+        kind: destructive
+        what: '関連する Issue を閉じます。'
+      - target: github
+        kind: destructive
+        what: '閉じた Issue を待っている Issue の列（pecot-workflow のフィールド）と Status を設定します。'
+      - target: file
+        kind: read
+        what: 'プロジェクトの設定ファイルを読みます。対象のリポを含む設定を探すため、`.pecot/config/projects` の設定ファイルとアクティブな設定ファイルを全部読みます。'
+    prerequisites:
+      - 'リポジトリを checkout した後の step で呼びます。'
+      - '対象のリポを `repositories` か `aggregation_repo` に持つプロジェクトの設定が要ります。2 つ以上あるときは、アクティブなプロジェクトか `project` で選びます。'
+      - 'Issue を閉じ、プロジェクトを編集する権限を持つ GitHub トークンが要ります。'
+      - 'PR は、マージ済みでなければなりません。'
+    idempotent: true
+    examples:
+      - arguments:
+          token: '${{ steps.app-token.outputs.token }}'
+          pr: '${{ github.event.pull_request.number }}'
+        note: 'マージされた PR の、GitHub 側の後片付けをします。'
+      - arguments:
+          token: '${{ steps.app-token.outputs.token }}'
+          pr: example-org/my-repo/123
+          dry-run: true
+        note: '何も変えずに、後片付けの予定を出します。'
+    default_notes:
+      pr: '番号だけの `N` は、ワークフローが動くリポジトリ（`GITHUB_REPOSITORY`）で補います。'
+      project: '省くと、対象のリポを含む設定を使います。2 つ以上あるときは、その中のアクティブな設定を使います。'
+    behaviors:
+      - id: PA-SESSION-FINISH-01
+        pattern: event
+        statement: 'マージ済みの PR の `pr` を渡すと、PR のリポの closing issues と head ブランチ名の末尾の番号の Issue を close します。base が既定ブランチでない PR では、本文のコードと HTML コメントの外の Closes / Fixes / Resolves の後の、PR のリポの Issue も close します'
+      - id: PA-SESSION-FINISH-02
+        pattern: event
+        statement: 'Epic か sub-issue を持つ Issue があると、その Issue を close しません'
+      - id: PA-SESSION-FINISH-03
+        pattern: event
+        statement: 'Epic か sub-issue を持つ Issue があると、`skipped` の行で Epic として知らせます'
+      - id: PA-SESSION-FINISH-10
+        pattern: ubiquitous
+        statement: '常に、ブランチを消す要求を送らず、checkout したリポジトリのブランチとフラグのファイルに触れません'
+      - id: PA-SESSION-FINISH-12
+        pattern: event
+        statement: '`dry-run` を `true` にして呼ぶと、何も変えずに、する予定を `dry-run` の行で出します'
+      - id: PA-SESSION-FINISH-13
+        pattern: event
+        statement: '呼ぶと、close する Issue の件数を `count` の行で出します'
+      - id: PA-SESSION-FINISH-14
+        pattern: event
+        statement: 'Issue を close すると、`closed` の行を出します'
+      - id: PA-SESSION-FINISH-20
+        pattern: unwanted
+        statement: 'もし Issue の close に失敗したなら、`warning` の行を 1 つ出します'
+      - id: PA-SESSION-FINISH-21
+        pattern: unwanted
+        statement: 'もし Issue の close に失敗したなら、ほかの Issue と後の処理を続けます'
+      - id: PA-SESSION-FINISH-24
+        pattern: unwanted
+        statement: 'もし PR がマージされていないなら、GitHub の画面でマージするよう案内する `error` の行を出し、step を失敗にします'
+      - id: PA-SESSION-FINISH-25
+        pattern: unwanted
+        statement: 'もし PR がマージされていないなら、何も変えません'
+      - id: PA-SESSION-FINISH-26
+        pattern: unwanted
+        statement: 'もし対象のリポを含む設定が 2 つ以上あり、アクティブなプロジェクトがそのどれも指さないなら、候補の名前と `project` の案内を `error` の行に出し、step を失敗にします'
+      - id: PA-SESSION-FINISH-27
+        pattern: unwanted
+        statement: 'もし PR を取得できないか、PR が無いなら、step を失敗にします'
+      - id: PA-SESSION-FINISH-28
+        pattern: unwanted
+        statement: 'もし `pr` の形が誤っているなら、GitHub を読まず、step を失敗にします'
+      - id: PA-SESSION-FINISH-31
+        pattern: event
+        statement: 'Issue を閉じると、その Issue を待っている Issue の列と札を判定どおりに動かします'
+      - id: PA-SESSION-FINISH-32
+        pattern: unwanted
+        statement: 'もし待っている Issue に着手の跡があるなら、その列と札を動かしません'
+      - id: PA-SESSION-FINISH-33
+        pattern: event
+        statement: '待っている Issue の判定が変わると、その Issue を `Readiness changed:` の行の下に出します'
+      - id: PA-SESSION-FINISH-34
+        pattern: unwanted
+        statement: 'もし判定の変わった Issue が無いなら、`Readiness changed:` の行を出しません'
+      - id: PA-SESSION-FINISH-35
+        pattern: state
+        statement: '子ブランチがある間、`pr_restack` でのスタックし直しを `warning` の行で案内します'
+      - id: PA-SESSION-FINISH-36
+        pattern: unwanted
+        statement: 'もし読み直しても、閉じた Issue が済んだ前提として判定に出ないなら、pecot-board-sync のワークフローを案内する `warning` の行を出して列を動かしません'
+      - id: PA-SESSION-FINISH-37
+        pattern: event
+        statement: '`dry-run` を `true` にして呼ぶと、閉じる予定の Issue を済んだものとして判定し、列を書かずに、判定の変化を出します'
+      - id: PA-SESSION-FINISH-38
+        pattern: event
+        statement: 'base が開発ブランチでない PR を片付けると、その PR の Issue を閉じます'
+      - id: PA-SESSION-FINISH-40
+        pattern: unwanted
+        statement: 'もし待っている Issue の列を書けないなら、`warning` の行を出して続けます。選択肢の ID が古くて書けないときは、ID を読み直す `project_activate` の案内を、1 回の実行で 1 回だけ添えます'
+      - id: PA-SESSION-FINISH-41
+        pattern: event
+        statement: '閉じる対象にすでに閉じた Issue があると、close を送らず、`unchanged` の行を出します'
+      - id: PA-SESSION-FINISH-42
+        pattern: unwanted
+        statement: 'もし閉じる対象の Issue の種別と状態を読めないなら、`warning` の行を出し、その Issue を close しません'
+      - id: PA-SESSION-FINISH-43
+        pattern: unwanted
+        statement: 'もし対象のリポを含む設定が無いなら、`error` の行を出し、step を失敗にします'
+      - id: PA-SESSION-FINISH-44
+        pattern: event
+        statement: '`project` に設定の名前を渡して呼ぶと、対象のリポを含む設定が 2 つ以上あっても、その設定を使います'
+      - id: PA-SESSION-FINISH-48
+        pattern: unwanted
+        statement: 'もし `dry-run` が `true`・`false` のどちらでもないなら、GitHub を読まず、入力の誤りの `error` の行を出して step を失敗にします'
+      - id: PA-SESSION-FINISH-49
+        pattern: event
+        statement: '`pr` に番号だけを渡すと、ワークフローが動くリポジトリの PR として片付けます'
+  PA-REVIEW-FINISH:
+    summary: '自動レビューのワークフローの後始末の step から呼び、レビューを終えます。レビューが止まったときだけ、止まったことを知らせるコメントを PR に 1 つ書きます。'
+    arguments:
+      token: 'PR を読み、コメントを書くトークンです。ワークフローの App のトークンを渡します。'
+      pr: 'PR の参照です。ワークフローが動くリポの PR の番号 `N` か、`owner/repo/N` で渡します。'
+      job-status: 'job の終わり方（`job.status`）です。`success`・`failure`・`cancelled` のどれかです。'
+      execution-file: 'claude-code-action の出力 `execution_file` のパスです。'
+      since: '自動レビューの step を始めた時刻です。ISO 8601 で渡します。この時刻より後のインラインコメントから、止まった場所を決めます。空なら渡さないのと同じです。'
+      review-outcome: '自動レビューの step の `outcome` です。`success`・`failure`・`cancelled`・`skipped` のどれかです。'
+      review-conclusion: 'claude-code-action の出力 `conclusion` です。Claude Code を動かさなかった run では空なので、空のまま渡します。'
+      review-has-token: 'claude-code-action の出力 `github_token` があるかどうかです。`true` か `false` で渡し、トークンの値は受け取りません。'
+    constraints: []
+    details:
+      - '判定は、上から順に見て、最初に当たったもので決めます。'
+      - '自動レビューの step が `success` で `conclusion` が空なら、書きません。PR のブランチで雛形を変えたので、action がレビューを飛ばした run です。合言葉で起こし直してもこの PR では動かないことを、`skipped` の行で知らせます。'
+      - 'job が `success` のときは、コメントを書かずに、理由を `skipped` の行に出します。'
+      - 'job が `cancelled` のときは、`limit` として書きます。時間の上限と、人が run を取り消したときを見分けません。'
+      - 'job が `failure` のときは、まず `execution-file` の最後の `result` の行を見ます。'
+      - '`execution-file` の最後の `result` の行が `error_max_turns` なら、`limit` として書きます。'
+      - '`is_error` が真で `terminal_reason` が `api_error` なら、`failed` として書きます。`result` の文か `errors` に `authentication_error` があれば、トークンを作り直す手順を添えます。'
+      - '次に、自動レビューの step が `failure` で `github_token` が無ければ、`setup-missing` にします。Claude の GitHub App を入れる手順を添えます。'
+      - 'ほかの `failure` は `failed` として書きます。step が `failure` で `conclusion` が空なら、`GITHUB_ACTOR` の権限を読み、`admin` か `write` でなければ書きません。'
+      - '止まった場所は、`since` より後に作られ、先頭が `**F-NN**` のインラインコメントがあるかで決めます。`since` が無ければ「分からない」と書きます。'
+      - '本文の末尾に、`GITHUB_RUN_ID` と `GITHUB_RUN_ATTEMPT` を入れた、画面に出ない目印の行を付けます。同じ目印を持つ bot のコメントがあれば、書きません。'
+      - '閉じている PR には書きません。プロジェクトの設定は読まず、ホストは `github.com` です。'
+      - '本文は、action が持つテンプレート `review-stopped` を埋めて作ります。トークンの値と secret の値を書きません。'
+    stdin: none
+    output:
+      format: none
+    diagnostics: 'コメントを書いたときは、その URL を標準出力に出します。標準エラーに、書いたときは `created` の行を、書かなかったときは理由を添えた `skipped` の行を出します。権限を読めないときは `warning` の行を出して書きます。本文がテンプレートに合わないときは、`error` の行を出します。'
+    environment:
+      - name: GITHUB_RUN_ID
+        effect: '目印に入れる実行の ID です。無いか空なら、目印を付けず、既にあるコメントも読みません。'
+      - name: GITHUB_RUN_ATTEMPT
+        effect: '目印に入れる試行の番号です。無いか空なら `1` にします。'
+      - name: GITHUB_ACTOR
+        effect: '自動レビューの step が `conclusion` の空の `failure` のときに、権限を読む利用者です。無いときと空のときは、権限を読まずに書きます。名前が `[bot]` で終わるときも同じです。'
+      - name: GITHUB_REPOSITORY
+        effect: '`pr` が番号だけのときに補う `owner/repo` です。'
+      - name: PECOT_REVIEW_TRIGGER_PHRASE
+        effect: '次にすることの文に書く合言葉です。無いか空なら `@pecotbot review` を書きます。'
+    exit_status:
+      - kind: invalid-input
+        when: '`since` が ISO 8601 の時刻ではありません。何も読んでいません。'
+      - kind: invalid-input
+        when: '要る input が無いか、`job-status`・`review-outcome`・`review-has-token` の値が選べるもののどれでもないか、`pr` の形が誤っています。'
+      - kind: content-invalid
+        when: '埋めた本文がテンプレートに合いません。何も書いていません。'
+      - kind: github-auth
+        when: 'GitHub トークンが見つからないか、GitHub がトークンを拒みました。'
+      - kind: github-not-found
+        when: 'GitHub に対象が見つかりません。'
+      - kind: github-rate-limit
+        when: 'GitHub API のレート制限に当たりました。'
+      - kind: github-api
+        when: 'GitHub API がほかのエラーを返しました。'
+      - kind: other
+        when: 'ほかの名前に当たらない失敗です。'
+    on_error: 'コメントを書く前に止まったときは、PR に何も残りません。同じ実行の目印は、書いたコメントにだけ付くので、step を動かし直せば書きます。'
+    effects:
+      - target: github
+        kind: write
+        what: 'PR に、止まったことを知らせるコメントを 1 つ書きます。'
+      - target: github
+        kind: read
+        what: 'PR の状態、PR のコメント、行のコメント、起動した人の権限を読みます。'
+      - target: file
+        kind: read
+        what: '`execution-file` のファイルを読みます。'
+    prerequisites:
+      - '`token` に、`github.com` の PR を読み、コメントを書けるトークンが要ります。'
+    idempotent: true
+    examples:
+      - arguments:
+          pr: '123'
+          job-status: failure
+          review-outcome: failure
+          review-conclusion: failure
+          review-has-token: 'true'
+          execution-file: /home/runner/work/_temp/claude-execution-output.json
+          since: '2026-11-17T10:00:00Z'
+        note: 'ワークフローの後始末から、job が失敗したときにコメントを書きます。'
+    default_notes:
+      pr: '番号だけの `N` は、ワークフローが動くリポ（`GITHUB_REPOSITORY`）の PR にします。'
+    behaviors:
+      - id: PA-REVIEW-FINISH-01
+        pattern: event
+        statement: 'job と自動レビューの step が `failure` で、同じ実行のコメントが無いと、`failed` のコメントを PR に 1 つ書き、その URL を標準出力に出します'
+      - id: PA-REVIEW-FINISH-02
+        pattern: unwanted
+        statement: 'もし同じ実行・同じ試行の目印を持つ bot のコメントがあるなら、書かずに `skipped` の行を出し、step を成功にします'
+      - id: PA-REVIEW-FINISH-03
+        pattern: event
+        statement: 'job が `cancelled` だと、`limit` のコメントを書きます'
+      - id: PA-REVIEW-FINISH-04
+        pattern: event
+        statement: '実行のファイルの最後の `result` が `error_max_turns` だと、`limit` のコメントを書きます'
+      - id: PA-REVIEW-FINISH-05
+        pattern: event
+        statement: '実行のファイルの最後の `result` が `api_error` の認証の失敗だと、トークンを作り直す手順を添えた `failed` のコメントを書きます'
+      - id: PA-REVIEW-FINISH-06
+        pattern: event
+        statement: '自動レビューの step が `failure` で `github_token` が無いと、Claude の GitHub App を入れる手順を添えた `setup-missing` のコメントを書きます'
+      - id: PA-REVIEW-FINISH-07
+        pattern: unwanted
+        statement: 'もし step が `conclusion` の空の `failure` で、起動した人に `write` の権限が無いなら、書かずに `skipped` の行を出します'
+      - id: PA-REVIEW-FINISH-09
+        pattern: event
+        statement: 'job が `success` だと、PR を読まず、書かずに `skipped` の行を出します'
+      - id: PA-REVIEW-FINISH-10
+        pattern: unwanted
+        statement: 'もし PR が閉じているなら、書かずに `skipped` の行を出します'
+      - id: PA-REVIEW-FINISH-11
+        pattern: event
+        statement: '`since` より後に `**F-NN**` で始まるインラインコメントがあると、止まった場所を「インラインコメントを投稿した後」と書きます'
+      - id: PA-REVIEW-FINISH-12
+        pattern: state
+        statement: '`GITHUB_RUN_ID` が無い間、目印を付けず、PR のコメントを読みません'
+      - id: PA-REVIEW-FINISH-13
+        pattern: unwanted
+        statement: 'もし要る input が無いか、値が選べるもののどれでもないか、`since` が ISO 8601 でないなら、何も読まずに step を失敗にします'
+      - id: PA-REVIEW-FINISH-14
+        pattern: ubiquitous
+        statement: '常に、トークンの値を、標準出力・標準エラー・コメントに書きません'
+      - id: PA-REVIEW-FINISH-17
+        pattern: event
+        statement: '起動した人の権限を読めないと、`warning` の行を出して、コメントを書きます'
+      - id: PA-REVIEW-FINISH-18
+        pattern: event
+        statement: '`since` に空の値を渡すと、止まった場所を「分からない」と書きます'
+      - id: PA-REVIEW-FINISH-19
+        pattern: event
+        statement: '自動レビューの step が `success` で `conclusion` が空だと、PR を読まずに、雛形の食い違いを理由に添えた `skipped` の行を出します'
+  PA-TRACKER-SYNC:
+    summary: 'ワークフローが動くリポで、`source` に選んだものの一覧を、open の Tracker に書き直します。`dependabot` は人の判断を待つ Dependabot の PR、`security` は open のセキュリティ alert です。`issue-surface` は、GitHub の今のスキーマと Issue の機能の写しとの差です。'
+    arguments:
+      token: 'PR か alert を読み、Tracker とボードに書くトークンです。ワークフローの App のトークンか PAT を渡します。'
+      source: 'Tracker に載せるものです。`dependabot` は人の判断を待つ PR、`security` は open の alert です。`issue-surface` は、GitHub の今のスキーマと `surface-file` の写しとの差です。どれかを必ず渡します。'
+      surface-file: 'checkout したリポの中の、Issue の機能の写し（`github-issue-surface.json`）のパスです。`source` が `issue-surface` のときは必ず渡します。'
+      project: '`.pecot/config/projects` の下にある、プロジェクトの設定の名前です。`.json` を付けずに渡します。省くと、ワークフローが動くリポを含む設定を使います。'
+      dry-run: '`true` なら、何も変えずに、Tracker を変える予定の行だけを出します。既定は `false` です。'
+    constraints: []
+    details:
+      - '`source` で、Tracker に載せるものを選びます。`dependabot` は人の判断を待つ Dependabot の PR、`security` は open のセキュリティ alert です。'
+      - '`dependabot` では、ラベルが `dependabot-pr` で、本文に Tracker の印がある open の Tracker の Issue を探します。'
+      - '`dependabot` では、Tracker の本文の `list-begin` と `list-end` の間にある表を書き直します。'
+      - '`dependabot` では、表には、人の判断を待つ open の Dependabot の PR を載せます。'
+      - '`dependabot` では、判断を待つ理由の無い PR は載せません。'
+      - '`dependabot` では、PR が自動マージの対象になるのは、次の 2 つがそろうときです。最初のコミットの作者が `dependabot[bot]` で、署名が有効なこと。分かっている update type のうち最大のものが minor か patch であること。'
+      - '`dependabot` では、update type が不明の依存は、ほかの依存の type が分かっている間は無視します。PR を不明として数えるのは、どの依存の type も分からないときだけです。'
+      - '`dependabot` では、update type が major か不明の PR は載せます。'
+      - '`dependabot` では、対象の PR は、検証が失敗していると載せます。'
+      - '`dependabot` では、自動マージを入れた対象の PR は、最後の push から 24 時間たっても検証が終わらないと載せます。'
+      - '`dependabot` では、対象の PR は、30 分を超えて競合していると載せます。最後の push と base ブランチの最新のコミットのうち、遅い方から数えます。'
+      - '`dependabot` では、対象の PR は、最後の push の後で merge queue から外され、自動マージも merge queue の登録も無いと載せます。'
+      - '`dependabot` では、自動マージも merge queue の登録も無い対象の PR は、最後の push から 30 分たつと載せます。'
+      - '`dependabot` では、最後の push は、最後の force push です。force push が無ければ、PR の作成です。'
+      - '`dependabot` では、表の各行は、PR の題、PR へのリンク、検証の状態（passed・failed・pending・none）です。'
+      - '`dependabot` では、判断を待つ理由は、Tracker の表に入れず、結果の行に出します。'
+      - '`dependabot` では、open の Tracker が無く、載せる PR があるときは、Tracker を作ってプロジェクトのボードに足します。Status を Backlog にします。ほかの欄には値を入れません。'
+      - '`dependabot` では、open の Tracker が無く、載せる PR も無いときは、何も作りません。'
+      - '`dependabot` では、一覧が空で open の Tracker があるときは、一覧を none にし、Tracker を completed として閉じます。'
+      - '`dependabot` では、閉じない open の Tracker には、Status が空の間だけ値を入れます。人が変えた値は残ります。'
+      - '`security` では、ラベルが `security-alert` で、本文に Tracker の印がある open の Tracker の Issue を探します。'
+      - '`security` では、Tracker の本文の `list-begin` と `list-end` の間にある一覧を、open の alert で書き直します。'
+      - '`security` では、open の Dependabot alert と secret scanning alert を読みます。code scanning alert は、既定ブランチの open のものを読みます。'
+      - '`security` では、Tracker の本文の見出しと表を、alert の種類ごとに分けます。'
+      - '`security` では、表の 3 列目は Severity で、GitHub の alert の重大度をそのまま出します。Dependabot は脆弱性の重大度（critical・high・medium・low）です。code scanning は rule の security severity level で、無ければ rule の severity（error・warning・note・none）です。'
+      - '`security` では、GitHub が重大度を持たない secret scanning alert と、重大度の無い alert には `-` を出します。'
+      - '`security` では、行を重大度の高い順に並べ、同じなら番号の順にします。順は critical、high と error、medium と warning、low と note、none、`-` です。Dependabot の 1 つの advisory の行は、その alert のうち最も高い重大度を出します。'
+      - '`security` では、code scanning alert と secret scanning alert の行では、題を `masked` と書きます。'
+      - '`security` では、Dependabot の行には advisory の要約を書きます。同じ advisory の Dependabot alert は、1 つの行にまとめます。'
+      - '`security` では、機能が無効の種類は、見出しの下に `disabled` と書き、行を足しません。'
+      - '`security` では、code scanning の解析が無いリポジトリは、code scanning alert が無いものとして数えます。'
+      - '`security` では、一覧を取れない種類は、前の行を残します。前の行が無かったときは、`unavailable` と書きます。'
+      - '`security` では、取れない種類があるときは、ほかの種類を反映した後で、step を失敗にします。'
+      - '`security` では、Dependabot alert の 403 と secret scanning の 404 を、無効だと確かめられなければ、取れなかったものとして数えます。'
+      - '`security` では、open の Tracker が無く、載せる行があるときは、Tracker を作ってプロジェクトのボードに足します。Status を Backlog にします。ほかの欄には値を入れません。'
+      - '`security` では、open の Tracker が無く、載せる行も無いときは、何も作りません。'
+      - '`security` では、Tracker を閉じることはありません。'
+      - '`security` では、alert がすべて無くなると、どの種類も `none` と書きます。Tracker を閉じて Archived へ動かすのは、人です。'
+      - '`security` では、既にある Tracker には、Status が空の間だけ値を入れます。人が変えた値は残ります。'
+      - '`issue-surface` では、GitHub の公開スキーマ（GraphQL の SDL）と、REST の版 `2022-11-28` の OpenAPI を取ります。どちらも認証なしで取ります。'
+      - '`issue-surface` では、2 つから Issue の機能に関わる項目の id を抜き、`surface-file` の写しの項目と比べます。'
+      - '`issue-surface` では、ラベルが `issue-surface` で、本文に Tracker の印がある open の Tracker の Issue を探します。'
+      - '`issue-surface` では、Tracker の本文の `list-begin` と `list-end` の間に、取得元の URL と、増えた項目と消えた項目の一覧を書きます。'
+      - '`issue-surface` では、open の Tracker が無く、差があるときは、Tracker を作ってプロジェクトのボードに足します。Status を Backlog にします。ほかの欄には値を入れません。'
+      - '`issue-surface` では、open の Tracker が無く、差も無いときは、何も作りません。'
+      - '`issue-surface` では、差が無くなって open の Tracker があるときは、一覧を none にし、Tracker を completed として閉じます。'
+      - '`issue-surface` では、閉じない open の Tracker には、Status が空の間だけ値を入れます。人が変えた値は残ります。'
+      - 'Tracker の本文のうち、一覧の印の外にある文はそのまま残します。'
+      - 'プロジェクトの設定が定義していないフィールドは設定しません。'
+      - 'open の Tracker が複数あるときは、番号が最小のものを使い、ほかは open のまま残します。'
+      - '閉じた Tracker は使い回しません。'
+    stdin: none
+    output:
+      format: none
+    diagnostics: '`dependabot` では、`count` の行で、open の Dependabot の PR の数、判断を待つ PR の数、判断を待つ PR のうち検証の結果が無いものの数を出します。変更ごとに結果の行（`created`・`added`・`removed`・`updated`・`unchanged`・`closed`・`skipped`）を出します。`dry-run` が `true` のときは、代わりに `dry-run` の行を出します。open の Tracker が複数あるときは、`warning` の行を出します。失敗ごとに `error` の行を出します。`security` では、変更ごとに結果の行（`created`・`added`・`removed`・`updated`・`unchanged`・`skipped`）を出します。`dry-run` が `true` のときは、代わりに `dry-run` の行を出します。open の Tracker が複数あるときは、`warning` の行を出します。失敗ごとに `error` の行を出します。一覧を取れなかった種類ごとの行も含みます。`issue-surface` では、変更ごとに結果の行（`created`・`updated`・`unchanged`・`closed`・`skipped`）を出します。`dry-run` が `true` のときは、代わりに `dry-run` の行を出します。open の Tracker が複数あるときは、`warning` の行を出します。失敗ごとに `error` の行を出します。'
+    environment:
+      - name: GITHUB_REPOSITORY
+        effect: '対象のリポの `owner/repo` です。この形でなければ、step を失敗にします。'
+    exit_status:
+      - kind: no-active-project
+        when: 'ワークフローが動くリポを含むプロジェクトの設定が 2 つ以上あり、`project` がありません。'
+      - kind: repo-not-in-project
+        when: 'ワークフローが動くリポを含むプロジェクトの設定がありません。`project` で選んだ設定がそのリポを含まないときも含みます。'
+      - kind: project-not-found
+        when: '`project` の名前の設定がありません。'
+      - kind: content-invalid
+        when: 'Tracker の本文にある `list-begin` と `list-end` の印が、ちょうど 1 組ではありません。`issue-surface` で、`surface-file` が写しの形でないときも含みます。'
+      - kind: partial-failure
+        when: 'Tracker の作成・書き直し・クローズ・ボードへの配置のどれかに失敗しました。`security` で取れない種類があるときも含みます。'
+      - kind: invalid-input
+        when: '`source` が無いか、`dependabot`・`security`・`issue-surface` のどれでもありません。`source` が `issue-surface` で `surface-file` が無いときと、`dry-run` が `true` でも `false` でもないときも含みます。'
+      - kind: github-auth
+        when: 'GitHub トークンが見つからないか、GitHub がトークンを拒みました。'
+      - kind: github-not-found
+        when: 'GitHub に対象が見つかりません。'
+      - kind: github-rate-limit
+        when: 'GitHub API のレート制限に当たりました。'
+      - kind: github-api
+        when: 'GitHub API がほかのエラーを返しました。'
+      - kind: other
+        when: '`GITHUB_REPOSITORY` が `owner/repo` の形でありません。`issue-surface` で、`surface-file` を読めないときと、今のスキーマを取れないか読めないときも含みます。ほかの名前に当たらない失敗も含みます。'
+    on_error: '`dependabot` と `issue-surface` では、作った Tracker は、ボードへの配置に失敗しても GitHub に open のまま残り、次の実行でボードに置きます。本文の書き直しに失敗したときは、本文は元のままで、Tracker は open のままです。クローズに失敗したときは、一覧は none のまま、Tracker は open のままで、次の実行で閉じます。`security` では、作った Tracker は、ボードへの配置に失敗しても GitHub に open のまま残り、次の実行でボードに置きます。本文の書き直しに失敗したときは、本文は元のままで、次の実行でやり直します。どちらも、済んだ変更は巻き戻さず、step を失敗にします。'
+    effects:
+      - target: github
+        kind: read
+        what: '`dependabot` では、リポジトリの open の Dependabot の PR と、`dependabot-pr` のラベルが付いた Issue の一覧を読みます。'
+      - target: github
+        kind: write
+        what: '`dependabot` では、Tracker の Issue を作り、プロジェクトのボードに足します。'
+      - target: github
+        kind: destructive
+        what: '`dependabot` では、Tracker の Issue の本文を書き直し、閉じます。ボードの項目の Status を設定します。'
+      - target: github
+        kind: read
+        what: '`security` では、リポジトリの open の Dependabot・code scanning・secret scanning の alert の一覧を読みます。一覧を拒まれたときは、secret scanning と Dependabot の設定も読みます。`security-alert` のラベルが付いた Issue の一覧も読みます。'
+      - target: github
+        kind: write
+        what: '`security` では、Tracker の Issue を作り、プロジェクトのボードに足し、空の Status に値を入れます。'
+      - target: github
+        kind: destructive
+        what: '`security` では、Tracker の Issue の本文を書き直します。'
+      - target: github
+        kind: read
+        what: '`issue-surface` では、`docs.github.com` の公開スキーマと、`raw.githubusercontent.com` の REST の OpenAPI を、認証なしで取ります。'
+      - target: github
+        kind: read
+        what: '`issue-surface` では、`issue-surface` のラベルが付いた Issue の一覧を読みます。'
+      - target: github
+        kind: write
+        what: '`issue-surface` では、Tracker の Issue を作り、プロジェクトのボードに足します。'
+      - target: github
+        kind: destructive
+        what: '`issue-surface` では、Tracker の Issue の本文を書き直し、閉じます。ボードの項目の Status を設定します。'
+      - target: file
+        kind: read
+        what: 'checkout したリポの `.pecot/config/projects` の設定ファイルを読みます。対象のリポを含む設定を探すため、全部読みます。'
+      - target: file
+        kind: read
+        what: '`issue-surface` では、`surface-file` の写しを読みます。'
+    prerequisites:
+      - 'checkout したリポに、ワークフローが動くリポを `repositories` か `aggregation_repo` に持つプロジェクトの設定が要ります。2 つ以上あるときは、`project` で選びます。'
+      - '設定のホストの GitHub トークンと、Issue とプロジェクトを編集する権限が要ります。`security` では、セキュリティ alert を読む権限も要ります。'
+      - '`issue-surface` では、`surface-file` の写しを checkout したリポに置きます。'
+    idempotent: true
+    examples:
+      - arguments:
+          source: dependabot
+        note: 'Tracker の一覧を書き直します。必要なら、Tracker を作るか閉じます。'
+      - arguments:
+          source: security
+          dry-run: 'true'
+        note: 'GitHub へ書き込まず、Tracker を変える予定を出します。'
+      - arguments:
+          source: issue-surface
+          surface-file: plugins/pecot-workflow/interface/github-issue-surface.json
+        note: 'GitHub の今のスキーマを写しと比べ、差を Tracker に書き直します。差が無くなれば、Tracker を閉じます。'
+    default_notes: {}
+    behaviors:
+      - id: PA-TRACKER-SYNC-01
+        pattern: event
+        statement: '`dependabot` で、open の Tracker が無く、判断を待つ PR があると、label が `dependabot-pr` の Tracker の Issue を作ります'
+      - id: PA-TRACKER-SYNC-02
+        pattern: event
+        statement: '`dependabot` で、Tracker の Issue を作ると、ボードに足します'
+      - id: PA-TRACKER-SYNC-03
+        pattern: event
+        statement: '`dependabot` で、Tracker の Issue を作ると、Status を Backlog にします'
+      - id: PA-TRACKER-SYNC-04
+        pattern: event
+        statement: '`dependabot` で、Tracker の Issue を作ると、ボードの Status だけを設定し、ほかの欄には値を入れません'
+      - id: PA-TRACKER-SYNC-05
+        pattern: event
+        statement: '`dependabot` で、open の Tracker が無く、判断を待つ PR も無いと、Tracker の Issue を作りません'
+      - id: PA-TRACKER-SYNC-06
+        pattern: event
+        statement: '`dependabot` で、open の Tracker も判断を待つ PR も無いと、`skipped` の行を標準エラーに出します'
+      - id: PA-TRACKER-SYNC-07
+        pattern: event
+        statement: '`dependabot` で、open の Tracker があると、`list-begin` と `list-end` の間の表を、判断を待つ PR の行に書き直します'
+      - id: PA-TRACKER-SYNC-08
+        pattern: event
+        statement: '`dependabot` で、update type が major か不明の PR があると、その PR を表に載せます'
+      - id: PA-TRACKER-SYNC-09
+        pattern: event
+        statement: '`dependabot` で、自動マージの対象の PR の検証が失敗していると、その PR を表に載せます'
+      - id: PA-TRACKER-SYNC-10
+        pattern: event
+        statement: '`dependabot` で、自動マージを入れた PR の検証が最後の push から 24 時間たっても終わらないと、その PR を表に載せます'
+      - id: PA-TRACKER-SYNC-11
+        pattern: event
+        statement: '`dependabot` で、自動マージの対象の PR が競合したまま、最後の push と base の最新コミットの遅い方から 30 分を超えると、その PR を表に載せます'
+      - id: PA-TRACKER-SYNC-12
+        pattern: event
+        statement: '`dependabot` で、自動マージと queue のどちらも無い、自動マージの対象の PR が最後の push の後に merge queue から外されると、その PR を表に載せます'
+      - id: PA-TRACKER-SYNC-13
+        pattern: event
+        statement: '`dependabot` で、自動マージと queue と push 後の dequeue の記録が無い対象の PR の最後の push から 30 分を超えると、その PR を表に載せます'
+      - id: PA-TRACKER-SYNC-14
+        pattern: event
+        statement: '`dependabot` で、判断を待つ理由の無い PR があると、その PR を表に載せません'
+      - id: PA-TRACKER-SYNC-15
+        pattern: event
+        statement: '`dependabot` で、PR の一覧を取れて本文の印が正しいと、open の PR・判断を待つ PR・検証の結果が無い PR の数を `count` の行で出します'
+      - id: PA-TRACKER-SYNC-16
+        pattern: event
+        statement: '`dependabot` で、表に PR を足すと、`added` の行を理由とともに標準エラーに出します'
+      - id: PA-TRACKER-SYNC-17
+        pattern: event
+        statement: '`dependabot` で、表から PR を外すと、`removed` の行を標準エラーに出します'
+      - id: PA-TRACKER-SYNC-18
+        pattern: event
+        statement: '`dependabot` で、行の足し外しが無く本文だけが変わると、本文を書き直します'
+      - id: PA-TRACKER-SYNC-19
+        pattern: event
+        statement: '`dependabot` で、行の足し外しが無く本文だけが変わると、`updated` の行を標準エラーに出します'
+      - id: PA-TRACKER-SYNC-20
+        pattern: event
+        statement: '`dependabot` で、書き直した本文が今の本文と同じだと、本文を書き直しません'
+      - id: PA-TRACKER-SYNC-21
+        pattern: event
+        statement: '`dependabot` で、書き直した本文が今の本文と同じだと、`unchanged` の行を標準エラーに出します'
+      - id: PA-TRACKER-SYNC-22
+        pattern: event
+        statement: '`dependabot` で、判断を待つ PR が無く open の Tracker があると、表を none に書き直します'
+      - id: PA-TRACKER-SYNC-23
+        pattern: event
+        statement: '`dependabot` で、表を none に書き直すと、Tracker を completed の理由で閉じます'
+      - id: PA-TRACKER-SYNC-24
+        pattern: event
+        statement: '`dependabot` で、Tracker を閉じると、`closed` の行を標準エラーに出します'
+      - id: PA-TRACKER-SYNC-25
+        pattern: event
+        statement: '`dependabot` で、表が既に none の open の Tracker があると、本文を書き直しません'
+      - id: PA-TRACKER-SYNC-26
+        pattern: event
+        statement: '`dependabot` で、表が既に none の open の Tracker があると、Tracker を閉じます'
+      - id: PA-TRACKER-SYNC-27
+        pattern: event
+        statement: '`dependabot` で、閉じない open の Tracker の Status が空だと、Backlog を入れます。ほかの欄には値を入れません'
+      - id: PA-TRACKER-SYNC-28
+        pattern: event
+        statement: '`dependabot` で、open の Tracker が複数あると、番号が最小のものを使います'
+      - id: PA-TRACKER-SYNC-29
+        pattern: event
+        statement: '`dependabot` で、open の Tracker が複数あると、使わないものを閉じません'
+      - id: PA-TRACKER-SYNC-30
+        pattern: event
+        statement: '`dependabot` で、open の Tracker が複数あると、`warning` の行を標準エラーに出します'
+      - id: PA-TRACKER-SYNC-31
+        pattern: event
+        statement: '`dependabot` で `dry-run` が `true` だと、GitHub への書き込みをしません'
+      - id: PA-TRACKER-SYNC-32
+        pattern: event
+        statement: '`dependabot` で `dry-run` が `true` だと、予定の行を標準エラーに出します'
+      - id: PA-TRACKER-SYNC-33
+        pattern: unwanted
+        statement: 'もし `dependabot` で、対象のリポを含む設定から 1 つを選べないなら、候補の名前と `project` の案内を `error` の行に出して、step を失敗にします'
+      - id: PA-TRACKER-SYNC-34
+        pattern: unwanted
+        statement: 'もし `GITHUB_REPOSITORY` が `owner/repo` の形でないなら、`error` の行を出して、step を失敗にします'
+      - id: PA-TRACKER-SYNC-35
+        pattern: unwanted
+        statement: 'もし `dependabot` で、GitHub のトークンが見つからないなら、`error` の行を標準エラーに出して、step を失敗にします'
+      - id: PA-TRACKER-SYNC-37
+        pattern: unwanted
+        statement: 'もし `dependabot` で、PR か Issue の一覧を取れないなら、何も書きません'
+      - id: PA-TRACKER-SYNC-38
+        pattern: unwanted
+        statement: 'もし `dependabot` で、PR か Issue の一覧を取れないなら、`error` の行を出して、step を失敗にします'
+      - id: PA-TRACKER-SYNC-39
+        pattern: unwanted
+        statement: 'もし `dependabot` で、使う Tracker の本文に `list-begin` と `list-end` の印が 1 組だけ無いなら、何も書きません'
+      - id: PA-TRACKER-SYNC-40
+        pattern: unwanted
+        statement: 'もし `dependabot` で、使う Tracker の本文に `list-begin` と `list-end` の印が 1 組だけ無いなら、`error` の行を出して、step を失敗にします'
+      - id: PA-TRACKER-SYNC-41
+        pattern: unwanted
+        statement: 'もし `dependabot` で、Tracker の本文の書き直しに失敗したなら、Tracker を閉じません'
+      - id: PA-TRACKER-SYNC-42
+        pattern: unwanted
+        statement: 'もし `dependabot` で、Tracker の本文の書き直しに失敗したなら、step を失敗にします'
+      - id: PA-TRACKER-SYNC-43
+        pattern: unwanted
+        statement: 'もし `dependabot` で、表を none に書き直した後で Tracker を閉じられなかったなら、次の実行でやり直す旨の `error` の行を出します'
+      - id: PA-TRACKER-SYNC-44
+        pattern: unwanted
+        statement: 'もし `dependabot` で、表を none に書き直した後で Tracker を閉じられなかったなら、step を失敗にします'
+      - id: PA-TRACKER-SYNC-45
+        pattern: unwanted
+        statement: 'もし `dependabot` で、Tracker の作成かボードへの追加に失敗したなら、Tracker の失敗の文を `error` の行に出します'
+      - id: PA-TRACKER-SYNC-46
+        pattern: unwanted
+        statement: 'もし `dependabot` で、Tracker の作成かボードへの追加に失敗したなら、step を失敗にします'
+      - id: PA-TRACKER-SYNC-47
+        pattern: event
+        statement: '`security` で、open の Tracker が無く、載せる alert があると、label が `security-alert` の Tracker の Issue を作ります'
+      - id: PA-TRACKER-SYNC-48
+        pattern: event
+        statement: '`security` で、Tracker の Issue を作ると、ボードに足します'
+      - id: PA-TRACKER-SYNC-49
+        pattern: event
+        statement: '`security` で、Tracker の Issue を作ると、Status を Backlog にします'
+      - id: PA-TRACKER-SYNC-50
+        pattern: event
+        statement: '`security` で、Tracker の Issue を作ると、ボードの Status だけを設定し、ほかの欄には値を入れません'
+      - id: PA-TRACKER-SYNC-51
+        pattern: event
+        statement: '`security` で、open の Tracker が無く、載せる alert も無いと、Tracker の Issue を作りません'
+      - id: PA-TRACKER-SYNC-52
+        pattern: event
+        statement: '`security` で、open の Tracker が無く、載せる alert も無いと、`skipped` の行を標準エラーに出します'
+      - id: PA-TRACKER-SYNC-53
+        pattern: event
+        statement: '`security` で、open の Tracker があると、`list-begin` と `list-end` の間を、alert の種類ごとの見出しと表に書き直します'
+      - id: PA-TRACKER-SYNC-54
+        pattern: event
+        statement: '`security` で、表に alert を足すと、`added` の行を標準エラーに出します'
+      - id: PA-TRACKER-SYNC-55
+        pattern: event
+        statement: '`security` で、表から alert を外すと、`removed` の行を標準エラーに出します'
+      - id: PA-TRACKER-SYNC-56
+        pattern: event
+        statement: '`security` で、行の足し外しが無く本文だけが変わると、本文を書き直します'
+      - id: PA-TRACKER-SYNC-57
+        pattern: event
+        statement: '`security` で、行の足し外しが無く本文だけが変わると、`updated` の行を標準エラーに出します'
+      - id: PA-TRACKER-SYNC-58
+        pattern: event
+        statement: '`security` で、書き直した本文が今の本文と同じだと、本文を書き直しません'
+      - id: PA-TRACKER-SYNC-59
+        pattern: event
+        statement: '`security` で、書き直した本文が今の本文と同じだと、`unchanged` の行を標準エラーに出します'
+      - id: PA-TRACKER-SYNC-60
+        pattern: event
+        statement: '`security` で、open の alert がすべて無くなると、各種類の見出しの下に `none` を書きます'
+      - id: PA-TRACKER-SYNC-61
+        pattern: event
+        statement: '`security` で、open の alert がすべて無くなると、Tracker を閉じません'
+      - id: PA-TRACKER-SYNC-62
+        pattern: event
+        statement: '`security` で、code scanning と secret scanning の行を書くと、title を `masked` にします'
+      - id: PA-TRACKER-SYNC-63
+        pattern: event
+        statement: '`security` で、機能が無効の種類があると、その見出しの下に `disabled` を書きます'
+      - id: PA-TRACKER-SYNC-64
+        pattern: event
+        statement: '`security` で、機能が無効の種類があると、`skipped` の行を標準エラーに出します'
+      - id: PA-TRACKER-SYNC-65
+        pattern: event
+        statement: '`security` で、code scanning の解析が無いリポジトリだと、code scanning の alert を 0 件として扱います'
+      - id: PA-TRACKER-SYNC-66
+        pattern: event
+        statement: '`security` で、既存の Tracker の Status が空だと、Backlog を入れます。ほかの欄には値を入れません'
+      - id: PA-TRACKER-SYNC-67
+        pattern: event
+        statement: '`security` で、open の Tracker が複数あると、番号が最小のものを使います'
+      - id: PA-TRACKER-SYNC-68
+        pattern: event
+        statement: '`security` で、open の Tracker が複数あると、使わないものを閉じません'
+      - id: PA-TRACKER-SYNC-69
+        pattern: event
+        statement: '`security` で、open の Tracker が複数あると、`warning` の行を標準エラーに出します'
+      - id: PA-TRACKER-SYNC-70
+        pattern: event
+        statement: '`security` で `dry-run` が `true` だと、GitHub への書き込みをしません'
+      - id: PA-TRACKER-SYNC-71
+        pattern: event
+        statement: '`security` で `dry-run` が `true` だと、予定の行を標準エラーに出します'
+      - id: PA-TRACKER-SYNC-72
+        pattern: unwanted
+        statement: 'もし `security` で、対象のリポを含む設定から 1 つを選べないなら、候補の名前と `project` の案内を `error` の行に出して、step を失敗にします'
+      - id: PA-TRACKER-SYNC-74
+        pattern: unwanted
+        statement: 'もし `security` で、GitHub のトークンが見つからないなら、`error` の行を標準エラーに出して、step を失敗にします'
+      - id: PA-TRACKER-SYNC-76
+        pattern: unwanted
+        statement: 'もし `security` で、ある種類の alert の一覧を取れないなら、その種類の前の行を残します'
+      - id: PA-TRACKER-SYNC-77
+        pattern: unwanted
+        statement: 'もし `security` で、ある種類の alert の一覧を取れず、前の行も無いなら、見出しの下に `unavailable` を書きます'
+      - id: PA-TRACKER-SYNC-78
+        pattern: unwanted
+        statement: 'もし `security` で、ある種類の alert の一覧を取れないなら、その種類を触らない旨の `error` の行を標準エラーに出します'
+      - id: PA-TRACKER-SYNC-79
+        pattern: unwanted
+        statement: 'もし `security` で、ある種類の alert の一覧を取れないなら、ほかの種類を書き直します'
+      - id: PA-TRACKER-SYNC-80
+        pattern: unwanted
+        statement: 'もし `security` で、ある種類の alert の一覧を取れないなら、ほかの種類を書き直した後に、step を失敗にします'
+      - id: PA-TRACKER-SYNC-81
+        pattern: unwanted
+        statement: 'もし `security` で、Dependabot alert が有効なのに一覧を 403 で取れないなら、その種類を取れなかったものとして扱います'
+      - id: PA-TRACKER-SYNC-82
+        pattern: unwanted
+        statement: 'もし `security` で、secret scanning の一覧を 404 で取れず、無効とも確かめられないなら、その種類を取れなかったものとして扱います'
+      - id: PA-TRACKER-SYNC-83
+        pattern: unwanted
+        statement: 'もし `security` で、Issue の一覧を取れないなら、何も書きません'
+      - id: PA-TRACKER-SYNC-84
+        pattern: unwanted
+        statement: 'もし `security` で、Issue の一覧を取れないなら、`error` の行を出して、step を失敗にします'
+      - id: PA-TRACKER-SYNC-85
+        pattern: unwanted
+        statement: 'もし `security` で、使う Tracker の本文に `list-begin` と `list-end` の印が 1 組だけ無いなら、何も書きません'
+      - id: PA-TRACKER-SYNC-86
+        pattern: unwanted
+        statement: 'もし `security` で、使う Tracker の本文に `list-begin` と `list-end` の印が 1 組だけ無いなら、`error` の行を出して、step を失敗にします'
+      - id: PA-TRACKER-SYNC-87
+        pattern: unwanted
+        statement: 'もし `security` で、Tracker の本文の書き直しに失敗したなら、失敗の文を `error` の行に出します'
+      - id: PA-TRACKER-SYNC-88
+        pattern: unwanted
+        statement: 'もし `security` で、Tracker の本文の書き直しに失敗したなら、step を失敗にします'
+      - id: PA-TRACKER-SYNC-89
+        pattern: unwanted
+        statement: 'もし `security` で、Tracker の作成かボードへの追加に失敗したなら、Tracker の失敗の文を `error` の行に出します'
+      - id: PA-TRACKER-SYNC-90
+        pattern: unwanted
+        statement: 'もし `security` で、Tracker の作成かボードへの追加に失敗したなら、step を失敗にします'
+      - id: PA-TRACKER-SYNC-91
+        pattern: unwanted
+        statement: 'もし `source` を省いたなら、入力の誤りとして、終了コード 2 で step を失敗にします'
+      - id: PA-TRACKER-SYNC-92
+        pattern: unwanted
+        statement: 'もし `source` に `dependabot`・`security`・`issue-surface` のどれでもない値を渡したなら、入力の誤りとして、終了コード 2 で step を失敗にします'
+      - id: PA-TRACKER-SYNC-93
+        pattern: unwanted
+        statement: 'もし `dependabot` で、Tracker の Status の書き込みに失敗したなら、書けなかった欄と値を `error` の行に出し、最後に step を失敗にします。選択肢の ID が古くて書けないときは、ID を読み直す案内を、1 回の実行で 1 回だけ添えます'
+      - id: PA-TRACKER-SYNC-94
+        pattern: unwanted
+        statement: 'もし `security` で、Tracker の Status の書き込みに失敗したなら、書けなかった欄と値を `error` の行に出し、最後に step を失敗にします。選択肢の ID が古くて書けないときは、ID を読み直す案内を、1 回の実行で 1 回だけ添えます'
+      - id: PA-TRACKER-SYNC-95
+        pattern: unwanted
+        statement: 'もし対象のリポを含む設定が無いなら、`error` の行を出して、step を失敗にします'
+      - id: PA-TRACKER-SYNC-96
+        pattern: event
+        statement: '`project` で設定の名前を渡すと、対象のリポを含む設定が 2 つ以上あっても、その設定を使います'
+      - id: PA-TRACKER-SYNC-97
+        pattern: event
+        statement: '`security` で Tracker の本文を書くと、各表の 3 列目を Severity にし、GitHub の alert の重大度の値をそのまま出します'
+      - id: PA-TRACKER-SYNC-98
+        pattern: event
+        statement: '`security` で secret scanning alert か重大度の無い alert を表に書くと、Severity に `-` を出します'
+      - id: PA-TRACKER-SYNC-99
+        pattern: event
+        statement: '`security` で、既存の本文の行の印に旧い `priority=` があると、それを重大度として読み、次の書き直しで `severity=` の印にします'
+      - id: PA-TRACKER-SYNC-100
+        pattern: event
+        statement: '`issue-surface` で呼ぶと、公開スキーマの SDL と、REST の版 `2022-11-28` の OpenAPI を、認証なしで取ります'
+      - id: PA-TRACKER-SYNC-101
+        pattern: event
+        statement: '`issue-surface` で、open の Tracker が無く写しとの差があると、Tracker の Issue を作ってボードに足し、Status を Backlog にします'
+      - id: PA-TRACKER-SYNC-102
+        pattern: event
+        statement: '`issue-surface` で、open の Tracker も写しとの差も無いと、Tracker の Issue を作らずに、`skipped` の行を出します'
+      - id: PA-TRACKER-SYNC-103
+        pattern: event
+        statement: '`issue-surface` で、差が変わると、open の Tracker の `list-begin` と `list-end` の間だけを書き直し、外の文を残します'
+      - id: PA-TRACKER-SYNC-104
+        pattern: event
+        statement: '`issue-surface` で、open の Tracker の一覧が今の差と同じだと、本文を書き直さずに、`unchanged` の行を出します'
+      - id: PA-TRACKER-SYNC-105
+        pattern: event
+        statement: '`issue-surface` で、差が無くなると、open の Tracker の一覧を none に書き直してから、Tracker を completed として閉じます'
+      - id: PA-TRACKER-SYNC-106
+        pattern: event
+        statement: '`issue-surface` で、open の Tracker が 2 件以上あると、番号が最小のものを使い、ほかを `warning` の行に挙げます'
+      - id: PA-TRACKER-SYNC-107
+        pattern: event
+        statement: '`issue-surface` で `dry-run` が `true` だと、GitHub へ書き込まずに、作る・書き直す・閉じる予定を `dry-run` の行に出します'
+      - id: PA-TRACKER-SYNC-108
+        pattern: unwanted
+        statement: 'もし `source` が `issue-surface` で `surface-file` を省いたなら、GitHub を呼ばずに、入力の誤りとして終了コード 2 で step を失敗にします'
+      - id: PA-TRACKER-SYNC-109
+        pattern: unwanted
+        statement: 'もし `issue-surface` で、`surface-file` を読めないか写しの形でないなら、スキーマを取らずに、`error` の行を出して step を失敗にします'
+      - id: PA-TRACKER-SYNC-110
+        pattern: unwanted
+        statement: 'もし `issue-surface` で、今のスキーマを取れないなら、Tracker を探さずに、`error` の行を出して step を失敗にします'
+      - id: PA-TRACKER-SYNC-111
+        pattern: unwanted
+        statement: 'もし `issue-surface` で、Issue の一覧を取れないなら、`error` の行を出して、step を失敗にします'
+      - id: PA-TRACKER-SYNC-112
+        pattern: unwanted
+        statement: 'もし `issue-surface` で、使う Tracker の本文に一覧の印が 1 組だけ無いなら、何も書かずに、`error` の行を出して step を失敗にします'
+      - id: PA-TRACKER-SYNC-113
+        pattern: unwanted
+        statement: 'もし `issue-surface` で、Tracker の作成かボードの Status の書き込みに失敗したなら、`error` の行を出して、step を失敗にします'
+  PA-RELEASE-CHECK:
+    summary: 'リリースを出す前の確認をします。open の code scanning と secret scanning の alert があれば止めます。'
+    arguments:
+      token: 'alert を読む GitHub トークンです。ワークフローの App のトークンを渡します。'
+      project: '`.pecot/config/projects` の下にある、プロジェクトの設定の名前です。`.json` を付けずに渡します。省くと、対象のリポを含む設定を使います。'
+      log-file: '出力の行を、実行のログに加えて書くファイルです。同じ順で書き、前の中身は消します。ディレクトリが無ければ作ります。'
+    constraints: []
+    details:
+      - 'リリースの workflow の、リリースを始める前の step が呼びます。checkout したリポジトリのルートで動かします。'
+      - '確かめるのは、Dependabot・code scanning・secret scanning の open の alert です。1 つが失敗しても、残りを確かめてから結果を決めます。'
+      - 'open の Dependabot alert は、`warning` の行で知らせるだけで、リリースを止めません。code scanning と secret scanning は、open の alert が 1 件でもあれば止めます。'
+      - 'alert の機能が無効のリポジトリは、通します。確かめなかったことを `skipped` の行で知らせます。'
+    stdin: none
+    output:
+      format: text
+      description: 'outputs はありません。実行のログに、確認ごとの行を出します。'
+    diagnostics: '実行のログに、alert の確認ごとに `count`・`skipped`・`warning`・`error` のどれかの行を出します。止めるときは、理由を `error` の行に出します。'
+    environment:
+      - name: GITHUB_REPOSITORY
+        effect: '対象のリポジトリは、checkout した git の主の remote から決めます。この変数は読みません。'
+      - name: GITHUB_SERVER_URL
+        effect: '`token` を渡す先の GitHub のホストです。無いか空なら `github.com` にします。'
+    exit_status:
+      - kind: no-active-project
+        when: '対象のリポを含むプロジェクトの設定が 2 つ以上あり、使う設定が決まりません。step は失敗になります。'
+      - kind: repo-not-in-project
+        when: '対象のリポを含むプロジェクトの設定がありません。step は失敗になります。'
+      - kind: project-not-found
+        when: '`project` の名前の設定がありません。step は失敗になります。'
+      - kind: preflight-failed
+        when: 'open の code scanning か secret scanning の alert があるか、その alert を読めません。step は失敗になります。'
+      - kind: git-unresolved
+        when: '主の remote のリポジトリを読めません。step は失敗になります。'
+      - kind: github-auth
+        when: 'GitHub トークンが見つからないか、GitHub がトークンを拒みました。step は失敗になります。'
+      - kind: github-not-found
+        when: 'GitHub に対象が見つかりません。step は失敗になります。'
+      - kind: github-rate-limit
+        when: 'GitHub API のレート制限に当たりました。step は失敗になります。'
+      - kind: github-api
+        when: 'GitHub API がほかのエラーを返しました。step は失敗になります。'
+      - kind: project-root-not-found
+        when: 'プロジェクトのルートを決められません。step は失敗になります。'
+      - kind: other
+        when: 'ほかの名前に当たらない失敗です。step は失敗になります。'
+    on_error: 'alert を読めなかった確認は、`error` の行を出して失敗にし、残りの確認を続けます。Dependabot alert だけは、読めなくても `warning` の行を出して続けます。何も書き換えないので、巻き戻しはありません。'
+    effects:
+      - target: github
+        kind: read
+        what: 'リポジトリの Dependabot・code scanning・secret scanning の open の alert を読みます。'
+      - target: file
+        kind: read
+        what: 'プロジェクトの設定ファイルを読みます。'
+      - target: file
+        kind: write
+        what: '`log-file` を渡したときだけ、そのファイルに出力の行を書きます。'
+    prerequisites:
+      - 'リポジトリを checkout した後の step で呼びます。'
+      - '対象のリポを `repositories` に持つプロジェクトの設定が要ります。'
+      - 'alert を読む権限を持つ GitHub トークンが要ります。'
+    idempotent: true
+    examples:
+      - arguments:
+          token: '${{ steps.app-token.outputs.token }}'
+          log-file: .pecot/tmp/release/preflight.log
+        note: 'リリースを始める前に、alert を確かめ、出力を `preflight.log` にも残します。'
+    default_notes:
+      project: '省くと、対象のリポを含む設定を使います。2 つ以上あるときは、その中のアクティブな設定を使います。'
+    behaviors:
+      - id: PA-RELEASE-CHECK-01
+        pattern: event
+        statement: '呼ぶと、Dependabot・code scanning・secret scanning の open の alert の数を、確認ごとに `count` の行で出します'
+      - id: PA-RELEASE-CHECK-02
+        pattern: unwanted
+        statement: 'もし code scanning か secret scanning に open の alert があるなら、件数・番号・一覧の URL を `error` の行に出します。残りの確認は続けて、step を失敗にします'
+      - id: PA-RELEASE-CHECK-03
+        pattern: unwanted
+        statement: 'もし Dependabot の open の alert があるなら、件数・最も高い重大度・一覧を `warning` の行に出し、リリースは止めません'
+      - id: PA-RELEASE-CHECK-04
+        pattern: unwanted
+        statement: 'もし Dependabot alert を読めないなら、理由を `warning` の行に出し、リリースは止めません'
+      - id: PA-RELEASE-CHECK-05
+        pattern: unwanted
+        statement: 'もし code scanning か secret scanning の alert を読めないなら、理由を `error` の行に出し、残りの確認を続けて、step を失敗にします'
+      - id: PA-RELEASE-CHECK-11
+        pattern: event
+        statement: '`log-file` を渡すと、出力の行を実行のログに加えて、そのファイルに同じ順で書きます'
+  PA-GITHUB-OPS:
+    summary: '公式の GitHub の MCP に手の無い GitHub の操作を 1 つ行い、結果を実行のログの `PECOT_RESULT` の行に JSON で出します。'
+    arguments:
+      token: '操作に使う GitHub トークンです。`link-branch`・`stack-register`・`repo-settings`・`pr-attach`・`markdown-render` には `GITHUB_TOKEN` を渡します。ほかの操作には App のトークンを渡します。`pr-attach` と `markdown-render` は、一時ブランチの読み書きと削除にこのトークンを使います。'
+      attach-token: '`pr-attach` だけが使う fine-grained PAT です。このリポの Contents と Pull requests の書き込みの権限が要ります。gh にだけ渡し、画像のアップロードと PR の本文の書き換えに使います。省くと空の文字列です。'
+      operation: '行う操作の名前です。`params` の説明に並べた 10 個の操作のどれかを渡します。'
+      request-id: '呼び出し元が決める ID です。結果の行にそのまま入ります。省くと空の文字列です。'
+      params: '操作ごとの値を入れた JSON のオブジェクトです。省くと `{}` です。'
+    constraints: []
+    details:
+      - 'スキルが、公式の GitHub の MCP の `actions_run_trigger` で `pecot-github-ops.yml` を起動し、その job の step が呼びます。'
+      - 'どの操作も、渡された中身を書くか、読んだ値を返すだけです。何を書くかは呼び出し元が決めます。'
+      - '`link-branch` は `issue`・`branch`・`base` を受け、`base` の先頭から Issue につながったブランチを作ります。`base` を省くと、リポの既定のブランチを使います。同じ名前のブランチが Issue につながっていれば、作らずに、その名前と `base` との分かれ目の commit を返します。'
+      - '`stack-register` は `pr`・`parent_pr` を受け、子の PR を親の PR の直後へ登録します。親がスタックに無いときはスタックを作り、親が一番上なら足します。子が既に親の直後にあるときは書きません。'
+      - '`project-fields` は `project`・`changes` を受けます。`changes` の各項目は、`create`・`rename`・`delete`・`set-options` のどれかです。並べた順に 1 つずつ書き、書く前に欄を読み直します。'
+      - '`set-options` は、名前の合う既存の選択肢の ID・色・説明を引き継ぎます。ID を外すと選択肢が作り直され、カードの値が消えるためです。'
+      - '`project-view` は `project`・`name`・`column`・`row` を受け、列と行を単一選択の欄で分けたボードのビューを作ります。同じ名前のビューがあれば、作らずに返します。'
+      - '`project-link` は `project`・`repo` を受け、リポをボードにつなぎます。`repo` を省くと、ワークフローが動くリポを使います。'
+      - '`repo-settings` は、`delete_branch_on_merge`・既定のブランチ・持ち主の種類を返します。'
+      - '`workflow-doctor` は、secret と variable の名前と、checkout したリポに置いた pecot のワークフローの雛形の目印を返します。値は読みません。揃っているかの判定はしません。'
+      - '`pr-attach` は `pr`・`branch` を受け、一時ブランチの画像を PR の本文に載せます。`branch` は `pecot-attach/` で始まる名前に限ります。'
+      - '`pr-attach` は、初めに `pecot-attach/*` と `pecot-render/*` のブランチのうち、commit の日時が 24 時間より古いものを消します。渡されたブランチは消しません。'
+      - '次に、渡されたブランチの tree の直下を読みます。受けるのは、名前が英数字・`_`・`.`・`-` だけのファイルで、拡張子は png・jpg・jpeg・gif・webp・svg・mp4・mov・webm です。数は 50 個までです。合わないものが 1 つでもあれば、何も載せません。'
+      - '画像を `RUNNER_TEMP` の下の新しいディレクトリに書き、そのディレクトリで `gh pr edit <pr> --attach ./<名前>` を起こします。gh には `attach-token` を渡します。gh は、本文の `./<名前>` の参照を user-attachments の URL に書き換えます。'
+      - '起こす前に、`gh pr view` で本文を読みます。載せる画像の `./<名前>` を指すリンクがあれば、画像の記法に直した本文を `--body-file` で渡します。無ければ本文の flag を渡さず、gh が今の本文を保ちます。'
+      - '最後に、成否にかかわらず、渡されたブランチを消します。'
+      - '`markdown-render` は `branch` を受け、一時ブランチの直下の Markdown を HTML にします。`branch` は `pecot-render/` で始まる名前に限ります。'
+      - '`markdown-render` も、初めに `pecot-attach/*` と `pecot-render/*` のブランチのうち、commit の日時が 24 時間より古いものを消します。渡されたブランチは消しません。'
+      - '次に、渡されたブランチの tree の直下を読みます。受けるのは、名前が英数字・`_`・`.`・`-` だけで、拡張子が `.md` のファイルです。数は 50 個までです。合わないものが 1 つでもあるか、中身が UTF-8 でなければ、何も描きません。'
+      - '各ファイルを `POST /markdown` の `gfm` で描きます。`context` はワークフローが動くリポです。HTML は、拡張子を `.html` に替えた名前で commit に足します。その commit へ、ブランチの先頭を進めます。ブランチの先頭が動いていれば、上書きせずに止めます。'
+      - '`markdown-render` は、成否にかかわらず、渡されたブランチを消しません。呼び出し元が、描いた HTML を後で fetch するためです。'
+      - 'ボードは、ワークフローが動くリポと同じ組織のものだけを扱います。'
+    stdin: none
+    output:
+      format: text
+      description: 'outputs はありません。実行のログに、`PECOT_RESULT ` に続けて JSON を書いた行を 1 つ出します。JSON は `operation`・`request_id`・`ok` と、成功なら `result`、失敗なら `error`（`kind`・`message`）を持ちます。'
+    diagnostics: '失敗したときは、結果の行に加えて、標準エラーに `error:` の行を出します。'
+    environment:
+      - name: GITHUB_REPOSITORY
+        effect: '操作するリポジトリです。ボードの持ち主にもします。'
+      - name: GITHUB_SERVER_URL
+        effect: '`token` を渡す先の GitHub のホストです。無いか空なら `github.com` にします。'
+      - name: GITHUB_WORKSPACE
+        effect: '`workflow-doctor` だけが読みます。checkout したリポのディレクトリです。無ければ作業ディレクトリを使います。'
+      - name: RUNNER_TEMP
+        effect: '`pr-attach` だけが読みます。この下に、画像を書くディレクトリを作ります。無いか空なら、`invalid-input` になります。'
+      - name: PATH
+        effect: '`pr-attach` だけが読みます。gh の実行ファイルを探す場所です。gh は v2.99.0 以上が要ります。'
+    exit_status:
+      - kind: invalid-input
+        when: '`operation` が一覧に無いか、`params` が JSON でないか、操作の値の形と合いません。単一選択でない欄に `set-options` を渡したときも含みます。`pr-attach` の `branch` が `pecot-attach/` で、`markdown-render` の `branch` が `pecot-render/` で始まらないときも含みます。GitHub を呼ばずに、step を失敗にします。'
+      - kind: invalid-input
+        when: '`pr-attach` で、ブランチの直下に画像が無いか、受けない名前・拡張子・種類のものがあるか、50 個を超えます。`RUNNER_TEMP` が無いときも含みます。何も載せずにブランチを消し、step を失敗にします。'
+      - kind: invalid-input
+        when: '`markdown-render` で、ブランチの直下にファイルが無いか、`.md` でないもの・受けない名前や種類のものがあるか、50 個を超えます。中身が UTF-8 でないときも含みます。何も描かず、ブランチを残して step を失敗にします。'
+      - kind: already-exists
+        when: '`project-fields` の `create` で、同じ名前の欄が既にあります。step は失敗になります。'
+      - kind: order-conflict
+        when: '`stack-register` で、親が一番上でないスタックにあるか、子が別のスタックにあります。書かずに、step を失敗にします。'
+      - kind: github-auth
+        when: 'GitHub トークンが見つからないか、GitHub がトークンを拒みました。`repo-settings` で `delete_branch_on_merge` が返らないときも含みます。`pr-attach` で `attach-token` が空のときも含みます。step は失敗になります。'
+      - kind: github-not-found
+        when: 'ボード・欄・Issue・ブランチが GitHub に見つかりません。step は失敗になります。'
+      - kind: github-rate-limit
+        when: 'GitHub API のレート制限に当たりました。step は失敗になります。'
+      - kind: github-api
+        when: 'GitHub API がほかのエラーを返しました。`project-link` でつなげなかったときも含みます。`pr-attach` で gh が 0 以外で終わったときも含み、gh の標準エラーを `message` に入れます。step は失敗になります。'
+      - kind: other
+        when: 'ほかの名前に当たらない失敗です。step は失敗になります。'
+    on_error: '失敗した操作は、そこで止めます。`project-fields` で途中の変更が失敗したときは、書いた変更を巻き戻しません。`pr-attach` で gh が一部の画像を上げた後に失敗したときも、本文に載った分は戻しません。`pr-attach` は、失敗しても渡されたブランチを消します。`markdown-render` は、失敗しても渡されたブランチを消しません。成否にかかわらず、結果の行を 1 つ出します。'
+    effects:
+      - target: github
+        kind: write
+        what: '`link-branch` はブランチを作り、`stack-register` はスタック PR を登録し、`project-view` はビューを作り、`project-link` はリポをボードにつなぎます。'
+      - target: github
+        kind: destructive
+        what: '`project-fields` は、ボードの欄を作り・名前を変え・消し、選択肢を書き換えます。'
+      - target: github
+        kind: write
+        what: '`pr-attach` は、画像を user-attachments に上げ、PR の本文の `./<名前>` の参照を、その URL に書き換えます。'
+      - target: github
+        kind: destructive
+        what: '`pr-attach` は、渡された `pecot-attach/` のブランチと、commit が 24 時間より古い `pecot-attach/*`・`pecot-render/*` のブランチを消します。'
+      - target: github
+        kind: write
+        what: '`markdown-render` は、描いた HTML を足した commit を作り、渡された `pecot-render/` のブランチの先頭をそこへ進めます。'
+      - target: github
+        kind: destructive
+        what: '`markdown-render` は、commit が 24 時間より古い `pecot-attach/*`・`pecot-render/*` のブランチを消します。渡されたブランチは消しません。'
+      - target: github
+        kind: read
+        what: '`repo-settings` はリポの設定を、`workflow-doctor` は secret と variable の名前を読みます。'
+      - target: file
+        kind: read
+        what: '`workflow-doctor` は、checkout したリポの `.github/workflows` の下の pecot の雛形を読みます。'
+      - target: file
+        kind: write
+        what: '`pr-attach` は、`RUNNER_TEMP` の下に新しいディレクトリを作って画像を書き、gh が終わったら消します。'
+    prerequisites:
+      - '`workflow_dispatch` で起動したワークフローの step で呼びます。`workflow-doctor` は、リポを checkout した後の step で呼びます。'
+      - '操作に合った権限を持つ GitHub トークンが要ります。権限は `pecot-github-ops.yml` の雛形の先頭のコメントにあります。'
+    idempotent: false
+    examples:
+      - arguments:
+          token: '${{ github.token }}'
+          operation: link-branch
+          request-id: 'cuj-1'
+          params: '{"issue":7,"branch":"feat/demo/7"}'
+        note: 'Issue #7 につながったブランチを、既定のブランチの先頭から作ります。'
+      - arguments:
+          token: '${{ steps.app-token.outputs.token }}'
+          operation: project-view
+          params: '{"project":3,"name":"Lanes","column":"pecot-status","row":"pecot-lane"}'
+        note: 'ボード #3 に、`pecot-status` を列、`pecot-lane` を行にしたビューを作ります。'
+      - arguments:
+          token: '${{ github.token }}'
+          attach-token: '${{ secrets.PECOT_ATTACH_TOKEN }}'
+          operation: pr-attach
+          request-id: 'k3v9q2xa'
+          params: '{"pr":12,"branch":"pecot-attach/k3v9q2xa"}'
+        note: '`pecot-attach/k3v9q2xa` の画像を PR #12 の本文に載せ、ブランチを消します。'
+      - arguments:
+          token: '${{ github.token }}'
+          operation: markdown-render
+          request-id: 'p7m2c4rd'
+          params: '{"branch":"pecot-render/p7m2c4rd"}'
+        note: '`pecot-render/p7m2c4rd` の Markdown を HTML にした commit を、同じブランチに積みます。'
+    default_notes:
+      request-id: '省くと空の文字列です。'
+      attach-token: '省くと空の文字列です。`pr-attach` は `github-auth` になります。'
+      params: '省くか空なら `{}` として読みます。'
+    behaviors:
+      - id: PA-GITHUB-OPS-01
+        pattern: event
+        statement: '操作が成功すると、`operation`・`request_id`・`ok: true`・`result` を入れた `PECOT_RESULT` の行を 1 つ出します'
+      - id: PA-GITHUB-OPS-02
+        pattern: unwanted
+        statement: 'もし `operation` か `params` が誤っているなら、GitHub を呼ばず、`invalid-input` の結果の行を出して step を失敗にします'
+      - id: PA-GITHUB-OPS-03
+        pattern: unwanted
+        statement: 'もし GitHub が操作を断るか接続が切れたなら、`ok: false` と失敗の種類と GitHub の文を入れた結果の行を出し、step を失敗にします'
+      - id: PA-GITHUB-OPS-04
+        pattern: event
+        statement: '`link-branch` を呼ぶと、`base` か既定のブランチの先頭から Issue につながったブランチを作り、ブランチ名・元のブランチ・commit を返します。同じ名前のブランチが Issue につながっていれば、作らずに、その名前と `base` との分かれ目の commit を返します'
+      - id: PA-GITHUB-OPS-05
+        pattern: unwanted
+        statement: 'もし `link-branch` で GitHub がブランチの作成を断ったなら、GitHub の文を入れた `ok: false` の行を出します。GitHub が理由を返さないなら、同じ名前のブランチの有無と直し方か、確かめる所を文に入れます'
+      - id: PA-GITHUB-OPS-06
+        pattern: event
+        statement: '`stack-register` を呼ぶと、親の PR のスタックを作るか一番上に子の PR を足し、登録後の PR の並びを返します'
+      - id: PA-GITHUB-OPS-07
+        pattern: unwanted
+        statement: 'もし子の PR が既に親の直後へ並んでいるなら、書き込まず `unchanged` を返します。その順で登録できないなら、書き込まず `order-conflict` を返します'
+      - id: PA-GITHUB-OPS-08
+        pattern: event
+        statement: '`project-fields` を呼ぶと、`changes` を並べた順に書き、書いた後の欄と選択肢の ID を返します'
+      - id: PA-GITHUB-OPS-09
+        pattern: unwanted
+        statement: 'もし `changes` の項目が欄の有無や種類と合わないなら、その項目を書かずに `ok: false` を返します。`set-options` では、名前の合う選択肢の ID を引き継ぎます'
+      - id: PA-GITHUB-OPS-10
+        pattern: event
+        statement: '`project-view` を呼ぶと、列と行の欄で分けたビューを作ります。同じ名前のビューがあれば、作らずに `created: false` で返します'
+      - id: PA-GITHUB-OPS-11
+        pattern: event
+        statement: '`project-link` を呼ぶと、リポをボードにつなぎ、`linked` か `already_linked` を返します。つなげなければ `ok: false` を返します'
+      - id: PA-GITHUB-OPS-12
+        pattern: event
+        statement: '`repo-settings` を呼ぶと、`delete_branch_on_merge`・既定のブランチ・持ち主の種類を返します。`delete_branch_on_merge` が返らなければ `github-auth` を返します'
+      - id: PA-GITHUB-OPS-13
+        pattern: event
+        statement: '`workflow-doctor` を呼ぶと、secret と variable の名前と、置いたワークフローの雛形の目印を返します。読めない一覧は `complete: false` にします'
+      - id: PA-GITHUB-OPS-15
+        pattern: ubiquitous
+        statement: '常に、トークンの値を、結果の行と標準エラーに書きません'
+      - id: PA-GITHUB-OPS-16
+        pattern: event
+        statement: '`pr-attach` を呼ぶと、ブランチの直下の画像を `attach-token` の gh で PR の本文に載せ、ブランチを消し、載せた名前と消したブランチを返します'
+      - id: PA-GITHUB-OPS-17
+        pattern: event
+        statement: '`pr-attach` を呼ぶと、渡されたブランチのほかの `pecot-attach/*`・`pecot-render/*` のうち、commit が 24 時間より古いものだけを消します'
+      - id: PA-GITHUB-OPS-18
+        pattern: unwanted
+        statement: 'もし `pr-attach` が、画像の形の誤り・空の `attach-token`・gh の失敗のどれかで止まったなら、`ok: false` を返し、渡されたブランチを消します'
+      - id: PA-GITHUB-OPS-19
+        pattern: unwanted
+        statement: 'もし `pr-attach` の `branch` が `pecot-attach/` で始まらないなら、GitHub を呼ばず、ブランチを消さずに `invalid-input` を返します'
+      - id: PA-GITHUB-OPS-20
+        pattern: event
+        statement: '`pr-attach` を呼ぶと、PR の本文で載せる画像の `./<名前>` を指すリンクを、画像の記法に直してから載せます'
+      - id: PA-GITHUB-OPS-21
+        pattern: event
+        statement: '`markdown-render` を呼ぶと、ブランチの直下の `.md` を `gfm` で描き、`.html` を足した commit をブランチに積みます。ブランチを消さずに、commit の SHA とファイルの組を返します'
+      - id: PA-GITHUB-OPS-22
+        pattern: event
+        statement: '`markdown-render` を呼ぶと、渡されたブランチのほかの `pecot-attach/*`・`pecot-render/*` のうち、commit が 24 時間より古いものだけを消します'
+      - id: PA-GITHUB-OPS-23
+        pattern: unwanted
+        statement: 'もし `markdown-render` のブランチの直下が空か、描けないファイルを含むなら、何も描かずに `invalid-input` を返し、ブランチを残します'
+      - id: PA-GITHUB-OPS-24
+        pattern: unwanted
+        statement: 'もし `markdown-render` の `branch` が `pecot-render/` で始まらないなら、GitHub を呼ばずに `invalid-input` を返します'
+      - id: PA-GITHUB-OPS-25
+        pattern: unwanted
+        statement: 'もし `markdown-render` でブランチが無いか、GitHub が描画かブランチの更新を断ったなら、`ok: false` を返してブランチを残します'

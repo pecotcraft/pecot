@@ -9,13 +9,13 @@ export interface SettingName {
 }
 
 /**
-雛形が動くのに要る設定。
-- when: 変数 `when` があるときだけ、`require` が要る
-- anyOf: 候補のどれか 1 つの組が、全部そろっている
+雛形が動くのに要る設定。候補のどれか 1 つの組が、全部そろっている
 */
-export type SettingRequirement
-  = | { readonly type: 'when', readonly when: SettingName, readonly require: SettingName, readonly missing: string }
-    | { readonly type: 'anyOf', readonly options: readonly (readonly SettingName[])[], readonly missing: string }
+export interface SettingRequirement {
+  readonly type: 'anyOf'
+  readonly options: readonly (readonly SettingName[])[]
+  readonly missing: string
+}
 
 export interface WorkflowTemplate {
   readonly name: string
@@ -47,29 +47,40 @@ const MODEL_AUTH_REQUIREMENT: SettingRequirement = {
 }
 
 /**
-エージェント用の認証。自動処理が同じ名前で読む（spec 027 の data-model の「エージェント用の認証」）
+review・handoff はモデルの認証だけを読み、自前の App は読まない
 */
-const AGENT_REQUIREMENTS: readonly SettingRequirement[] = [
-  { type: 'when', when: APP_CLIENT_ID, require: APP_PRIVATE_KEY, missing: 'secret PECOT_AGENT_APP_PRIVATE_KEY' },
-  MODEL_AUTH_REQUIREMENT,
+const AGENT_REQUIREMENTS: readonly SettingRequirement[] = [MODEL_AUTH_REQUIREMENT]
+
+/**
+github-ops は自前の App だけを使い、モデルの認証は要らない。必須の 1 つの名前は、候補 1 つの anyOf で書く
+*/
+const GITHUB_OPS_REQUIREMENTS: readonly SettingRequirement[] = [
+  { type: 'anyOf', options: [[APP_CLIENT_ID]], missing: 'variable PECOT_AGENT_APP_CLIENT_ID' },
+  { type: 'anyOf', options: [[APP_PRIVATE_KEY]], missing: 'secret PECOT_AGENT_APP_PRIVATE_KEY' },
 ]
 
 /**
-自動処理は自前の App を必須にする（spec 023 の data-model の「エージェント用の認証」）。必須の 1 つの名前は、候補 1 つの anyOf で書く
+ボードの同期は App か PAT のどちらかの組を使う（雛形の先頭のコメント）
 */
-const AUTO_REQUIREMENTS: readonly SettingRequirement[] = [
-  { type: 'anyOf', options: [[APP_CLIENT_ID]], missing: 'variable PECOT_AGENT_APP_CLIENT_ID' },
-  { type: 'anyOf', options: [[APP_PRIVATE_KEY]], missing: 'secret PECOT_AGENT_APP_PRIVATE_KEY' },
-  MODEL_AUTH_REQUIREMENT,
+const BOARD_SYNC_REQUIREMENTS: readonly SettingRequirement[] = [
+  {
+    type: 'anyOf',
+    options: [
+      [{ kind: 'variable', name: 'PECOT_BOARD_SYNC_APP_CLIENT_ID' }, { kind: 'secret', name: 'PECOT_BOARD_SYNC_APP_PRIVATE_KEY' }],
+      [{ kind: 'variable', name: 'PECOT_BOARD_SYNC_USE_PAT' }, { kind: 'secret', name: 'PECOT_BOARD_SYNC_TOKEN' }],
+    ],
+    missing: 'variable PECOT_BOARD_SYNC_APP_CLIENT_ID and secret PECOT_BOARD_SYNC_APP_PRIVATE_KEY, or variable PECOT_BOARD_SYNC_USE_PAT and secret PECOT_BOARD_SYNC_TOKEN',
+  },
 ]
 
 /**
 雛形の一覧。雛形を足すときは行を足す
 */
 export const WORKFLOW_TEMPLATES: readonly WorkflowTemplate[] = [
+  { name: 'board-sync', templateFile: 'pecot-board-sync.yml', destination: '.github/workflows/pecot-board-sync.yml', requirements: BOARD_SYNC_REQUIREMENTS, claudeApp: false },
   { name: 'review', templateFile: 'pecot-review.yml', destination: '.github/workflows/pecot-review.yml', requirements: AGENT_REQUIREMENTS, claudeApp: true },
   { name: 'handoff', templateFile: 'pecot-handoff.yml', destination: '.github/workflows/pecot-handoff.yml', requirements: AGENT_REQUIREMENTS, claudeApp: false },
-  { name: 'auto', templateFile: 'pecot-auto.yml', destination: '.github/workflows/pecot-auto.yml', requirements: AUTO_REQUIREMENTS, claudeApp: false },
+  { name: 'github-ops', templateFile: 'pecot-github-ops.yml', destination: '.github/workflows/pecot-github-ops.yml', requirements: GITHUB_OPS_REQUIREMENTS, claudeApp: false },
 ]
 
 export function findWorkflowTemplate(name: string): WorkflowTemplate | undefined {
@@ -99,6 +110,56 @@ export function isOutdated(installed: string, bundled: string): boolean {
   const latest = readTemplateVersion(bundled)
   if (latest === undefined) throw new Error('the bundled template has no version marker')
   return current?.name !== latest.name || current.version < latest.version
+}
+
+/**
+雛形が pecot の action を指す行の、action の名前とタグ
+*/
+export interface PecotActionReference {
+  readonly action: string
+  readonly tag: string
+}
+
+// eslint-disable-next-line security/detect-unsafe-regex -- 行ごとに当てる。繰り返す群は空白と `- ` だけで、再試行は行の長さに比例して増えない
+const PECOT_ACTION_TAG = /^(\s*(?:-\s+)?uses:\s*)pecotcraft\/pecot\/actions\/([a-z][a-z-]*)@(pecot-actions\/v\S+)\s*$/u
+// eslint-disable-next-line security/detect-unsafe-regex -- 各行の先頭に錨がある。省ける群は空白と `- ` だけで、ほかの群は固定の文字列
+const PECOT_ACTION_USE = /^\s*(?:-\s+)?uses:\s*(?:pecotcraft\/pecot\/actions\/|\.\/(?:\.pecot-actions\/)?actions\/)/mu
+const NPX_WORKFLOW_MCP = /\bnpx\b.*@pecot\/workflow-mcp\b/u
+
+/**
+タグで pecot の action を指す行を、出てくる順に返す
+*/
+export function pecotActionReferences(text: string): readonly PecotActionReference[] {
+  return text.split('\n').flatMap((line) => {
+    const match = PECOT_ACTION_TAG.exec(line)
+    return match === null ? [] : { action: match[2] ?? '', tag: match[3] ?? '' }
+  })
+}
+
+/**
+タグで pecot の action を指す行を、`<SHA> # <タグ>` の形に直す。SHA は shaOf がタグごとに返す
+*/
+export function pinPecotActions(text: string, shaOf: (tag: string) => string): string {
+  return text.split('\n').map((line) => {
+    const match = PECOT_ACTION_TAG.exec(line)
+    if (match === null) return line
+    const [, prefix = '', action = '', tag = ''] = match
+    return `${prefix}pecotcraft/pecot/actions/${action}@${shaOf(tag)} # ${tag}`
+  }).join('\n')
+}
+
+/**
+`@pecot/workflow-mcp` を npx で呼ぶ行。pecot の action に移す前の雛形にある
+*/
+export function npxWorkflowMcpLines(text: string): readonly string[] {
+  return text.split('\n').filter(line => NPX_WORKFLOW_MCP.test(line) && !line.trimStart().startsWith('#'))
+}
+
+/**
+pecot の action を uses で呼ぶ行があるか
+*/
+export function hasPecotActionStep(text: string): boolean {
+  return PECOT_ACTION_USE.test(text)
 }
 
 const BLOCK_MARKER = /^\s*# pecot-[\w-]+:([\w-]+):(begin|end)\s*$/u
@@ -168,29 +229,15 @@ function allPresent(names: Readonly<SettingNames>, settings: readonly SettingNam
   return found.has(undefined) ? undefined : true
 }
 
-// 条件の付いた要件で、条件の名前が無いと undefined（項目にしない）
-function stateOf(names: Readonly<SettingNames>, requirement: Readonly<SettingRequirement>): RequirementState | undefined {
-  if (requirement.type === 'when') {
-    const condition = has(names, requirement.when)
-    if (condition === false) return undefined
-    const required = has(names, requirement.require)
-    if (required === true) return 'ok'
-    return condition === undefined || required === undefined ? 'skipped' : 'missing'
-  }
+function stateOf(names: Readonly<SettingNames>, requirement: Readonly<SettingRequirement>): RequirementState {
   const found = new Set(requirement.options.map(option => allPresent(names, option)))
   if (found.has(true)) return 'ok'
   return found.has(undefined) ? 'skipped' : 'missing'
 }
 
 /**
-要件ごとに、そろっているか（ok）・足りないか（missing）・読めない一覧に頼るので決まらないか（skipped）を返す。
-条件の名前が無い要件は返さない
+要件ごとに、そろっているか（ok）・足りないか（missing）・読めない一覧に頼るので決まらないか（skipped）を返す
 */
 export function evaluateRequirements(requirements: readonly SettingRequirement[], names: Readonly<SettingNames>): readonly RequirementResult[] {
-  const results: RequirementResult[] = []
-  for (const requirement of requirements) {
-    const state = stateOf(names, requirement)
-    if (state !== undefined) results.push({ name: requirement.missing, state })
-  }
-  return results
+  return requirements.map(requirement => ({ name: requirement.missing, state: stateOf(names, requirement) }))
 }

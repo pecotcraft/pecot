@@ -49,7 +49,7 @@ GitHub が実際に許した scope は、コネクタのツールからは読め
 | T012 | `update_pull_request` の `reviewers` | 通った。App が作った PR に `kouhei0831` を頼めた |
 | T013 | `actions_run_trigger`・`actions_list`・`actions_get`・`get_job_logs` | 通った。結果はログから読む（下の T013） |
 | T014 | `delete_branch_on_merge` を公式の MCP で読む | 読めなかった。試しのワークフローでは読めた（下の T014） |
-| T015 | claude.ai のコネクタと Copilot CLI の GitHub MCP | 手元の Claude Code はコネクタを OAuth で使えた。Copilot CLI は文書で読んだ（下の T015） |
+| T015 | claude.ai のコネクタと Copilot CLI の GitHub MCP | 手元の Claude Code はコネクタを OAuth で使えた。Copilot CLI は 2026-12-01 に 1.0.117 で動かした（下の T015） |
 | T016・T017 | token ごとの Actions の処理 | 下の「token ごとの結果」 |
 | T018 | 公式の MCP だけで Issue を起票から閉じる | pecot-workflow で同じ操作をした Issue と、ラベル・Issue type・Issue fields・カードの欄がそろった（下の T018） |
 
@@ -152,8 +152,83 @@ pecot-workflow の `issue_reopen` は、アーカイブを解き、`Status` の 
 - GitHub Copilot CLI 1.0.114 の `copilot --help` は、組み込みの GitHub MCP の toolset を `--add-github-mcp-toolset <toolset>`（既定の CLI の一部に足す。
   繰り返せる）で足し、`--enable-all-github-mcp-tools` で全部にすると書く。
   `copilot help config` は Insiders を設定の `githubMcpInsiders` で切り替えると書く。
-  Copilot CLI では動かしていない
-- pecot に要る toolset は、既定の toolset に `projects`・`actions` を足したものと、Insiders（前提の手）
+  この日は Copilot CLI では動かしていない。動かした結果は、下の「Copilot CLI で前提のツールを出す」
+- pecot に要る toolset は、既定の toolset に `projects`・`actions` を足したものと、features の `issue_dependencies`（前提の手）
+
+### Copilot CLI で前提のツールを出す（2026-12-01、#985）
+
+| 項目 | 値 |
+|---|---|
+| クライアント | GitHub Copilot CLI 1.0.117（devcontainer の端末。サインイン済み） |
+| 読んだ Issue | pecotcraft/pecot-sandbox#1（前提なし）・#882（前提は #881）。読むだけで、書いていない |
+
+どれも `copilot -p "<依頼>" <オプション> --allow-all-tools --output-format json` で打ち、JSONL を読んだ。
+依頼は「Issue の blocked-by を `issue_dependency_read` で読む。無ければ、issue を含むツールの名前を挙げる」。
+
+| 形 | オプション | 結果 |
+|---|---|---|
+| 組み込みのまま | `--enable-all-github-mcp-tools` | ツールは 117 で、`issue_dependency_read` は無い |
+| URL に features | `--disable-mcp-server github-mcp-server`、`url` が `https://api.githubcopilot.com/mcp/x/all?features=issue_dependencies,mcp_apps_disable_form_deferral` のサーバ `github` を `--additional-mcp-config` で足す、`--mcp-github-auth github=https://api.githubcopilot.com` | 起動の前に終了コード 1 で止まった（下のエラー） |
+| URL に features で、組み込みを上書き | 上の形で、サーバ名を `github-mcp-server` にし、`--disable-mcp-server` を外す | 同じエラーで止まった |
+| ヘッダーに features | `--disable-mcp-server github-mcp-server`、`url` が `https://api.githubcopilot.com/mcp/x/all` で `"headers":{"X-MCP-Features":"issue_dependencies,mcp_apps_disable_form_deferral"}` のサーバ `github` を足す、`--mcp-github-auth github=https://api.githubcopilot.com` | ツールは 119。`issue_dependency_read` を呼べた |
+| ヘッダーに features（ファイル） | 上の形の JSON を、`--additional-mcp-config @<ファイル>` で渡す | 上と同じ |
+| ヘッダーに features で、custom agent | 上の形に、`--agent pecot-w:w-plan-reviewer`（`tools` に `github/*`） | サーバ `github` は 119 ツールでつながったが、agent に渡ったツールに `github-` のものは 0 で、`issue_dependency_read` を呼べなかった |
+| 組み込みのまま、custom agent | `--agent pecot-w:w-plan-reviewer` だけ | agent に `github-mcp-server` の既定のツールが渡った。`github/*` は組み込みのサーバ `github-mcp-server` を指す |
+| ヘッダーに features で、組み込みを上書き | `--disable-mcp-server` を外し、ヘッダーの形のサーバ名を `github-mcp-server` にする。`--mcp-github-auth github-mcp-server=https://api.githubcopilot.com` | ツールは 119。`--agent pecot-w:w-plan-reviewer` の中でも `issue_dependency_read` を呼べた |
+
+URL に features を付けた 2 つの形のエラー:
+
+```text
+Invalid --mcp-github-auth configuration: Error: the Copilot SDK reported a failure: RPC error -32603: Request mcpSource.prepareGitHubAuth failed with message: The MCP endpoint must be a literal, credential-free URL on its approved origin.
+```
+
+`/mcp/x/all` を query string なしで渡すと通り（ツールは 117）、`/mcp/?features=issue_dependencies` は同じエラーで断られた。`--mcp-github-auth` は、query string のある URL を断る。
+
+組み込みを上書きする形が URL に features のときに断られたのは、URL の query string のためで、サーバ名のためではない。
+契約と w-help には、custom agent にもツールが渡る、組み込みを上書きする形を書いた。
+
+組み込みを上書きする形（契約と w-help に書いた形）の JSONL の抜粋。#882 を読んだ:
+
+```text
+session.mcp_server_status_changed {"serverName":"github-mcp-server","status":"connected","configSource":"user"}
+session.mcp_server_tools_loaded {"serverName":"github-mcp-server","toolCount":119}
+tool.execution_start {"mcpToolName":"issue_dependency_read","arguments":{"method":"get_blocked_by","issue_number":882,"owner":"pecotcraft","page":1,"perPage":100,"repo":"pecot-sandbox"}}
+tool.execution_complete {"success":true,"content":"{\"issues\":[{\"number\":881,…,\"state\":\"CLOSED\",…}],\"pageInfo\":{\"hasNextPage\":false,\"nextPage\":0}}"}
+```
+
+- `configSource` が `user` で、組み込みのサーバが、足した設定で上書きされた
+- debug ログのツールの一覧に、`github-mcp-server-issue_dependency_read`・`github-mcp-server-issue_dependency_write` の両方があった
+
+同じ形に `--agent pecot-w:w-plan-reviewer` を足した JSONL の抜粋:
+
+```text
+subagent.selected {"agentName":"pecot-w:w-plan-reviewer","tools":[…,"github/*"]}
+tool.execution_start {"toolName":"github-mcp-server-issue_dependency_read","arguments":{"issue_number":882,"method":"get_blocked_by","owner":"pecotcraft","repo":"pecot-sandbox"}}
+tool.execution_complete {"success":true, … "issues":[{"number":881, …}]}
+```
+
+- debug ログで、agent に渡ったツールに `github-mcp-server-` のものが 119 あった。別の名前 `github` で足した形では 0 だった
+
+この形で `issue_dependency_read` を呼んだ 6 回のうち、1 回目だけがサーバのエラーで失敗した。同じコマンドを打ち直した 3 回は、どれも通った。
+
+```text
+MCP server 'github-mcp-server': McpError: MCP error -32020: header mismatch: missing Mcp-Param-owner header for parameter "owner"
+```
+
+別の名前 `github` で足した形（最初の確かめ）の JSONL の抜粋。#1 を読んだ:
+
+```text
+session.mcp_server_tools_loaded {"serverName":"github","toolCount":119}
+tool.execution_start {"toolName":"github-issue_dependency_read","mcpToolName":"issue_dependency_read","arguments":{"issue_number":1,"method":"get_blocked_by","owner":"pecotcraft","perPage":100,"repo":"pecot-sandbox"}}
+tool.execution_complete {"success":true,"content":"{\"issues\":[],\"pageInfo\":{\"hasNextPage\":false,\"nextPage\":0}}"}
+```
+
+- #1 の前提が空なのは実際の値で、REST の `issue_dependencies_summary` も 0 だった
+- #882 では、`issue_dependency_read` が #881 を返し、REST の `/issues/882/dependencies/blocked_by` と同じだった
+- `list_issues` の結果は JSON（`{"issues":[…]}`）で、CSV のテキストではなかった
+- 増えた 2 つのツールは `issue_dependency_read`・`issue_dependency_write`。
+  github/github-mcp-server の commit `1a3b6a7a9151343200f3566ac24ea5db29f7319e` の `pkg/github/issue_dependencies.go` で、
+  2 つのツールの `FeatureRule` がどちらも `featureEnabledRule(FeatureFlagIssueDependencies)`
 
 ## T016・T017: token ごとの結果
 
@@ -207,7 +282,7 @@ run は次のとおり。どれも sandbox の Actions に残っている（試�
 - `tracker-sync` は、npm の `@pecot/workflow-mcp@9.0.0` の CLI が今の設定ファイル（`workflow_suffix` を持たない）を読めず、3 つとも同じエラーで止まった。
   sandbox には Dependabot alert も Dependabot の PR も無く、書き込みは起きない。
   tracker-sync の token は、要る読み書き（alert を読む・Issue を作る・ボードに足す）が上の表でそろう App とした。
-  このリポの `security-alerts.yml` の App（`SECURITY_APP_*`）は、Issues: write・Organization projects: write・Security events: read・Secret scanning alerts: read・Vulnerability alerts: read を求める。
+  このリポの `security-alerts.yml` の App（`PECOT_SECURITY_ALERTS_APP_*`）は、Issues: write・Organization projects: write・Security events: read・Secret scanning alerts: read・Vulnerability alerts: read を求める。
   sandbox の 2 つの App とは別の App
 
 ## T018: 公式の MCP だけで Issue を起票から閉じる

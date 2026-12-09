@@ -1,5 +1,7 @@
 import { describe, expect, it } from 'vitest'
 
+import { explains } from '../../../tests/_helpers/explains.js'
+import { givenStepSync, outcomeOf, replay, thenStepSync, whenStepSync } from '../../../tests/_helpers/step.js'
 import { parseRemoteUrl, RemoteUrlFormatError } from '../git-url.js'
 
 const parseWithSecret = (): unknown => parseRemoteUrl('https://user:ghp_secret@github.com/owner')
@@ -29,8 +31,13 @@ describe('parseRemoteUrl', () => {
     ['https://github.com/pecotcraft/pecot/', 'github.com', 'pecotcraft', 'pecot'],
     ['https://ghe.example:8443/o/r.git', 'ghe.example', 'o', 'r'],
     ['ftp://host/o/r.git', 'host', 'o', 'r'],
-  ])('%j を (host, owner, repository) に分ける', (url, host, owner, repository) => {
-    expect(parseRemoteUrl(url)).toEqual({ host, owner, repository })
+  ])('%j を渡すと、host・owner・repository に分けて返す', async (url, host, owner, repository) => {
+    await explains(`Git のリモート URL を分解する、\`parseRemoteUrl\` のテストです。\`${JSON.stringify(url)}\` を渡した場合に、host・owner・repository に分けた結果を返すことを確認します。`)
+    const input = givenStepSync(`リモート URL ${JSON.stringify(url)} がある`, () => url)
+    const parsed = whenStepSync('リモート URL を分解する', () => parseRemoteUrl(input))
+    thenStepSync('host・owner・repository に分けた結果を返す', () => {
+      expect(parsed).toEqual({ host, owner, repository })
+    })
   })
 
   it.each([
@@ -51,23 +58,46 @@ describe('parseRemoteUrl', () => {
     'git://host/~user/repo',
     'C:/o/r.git',
     'ssh://git@github.com:２２/o/r.git',
-  ])('%j は形式不正', (url) => {
-    expect(() => parseRemoteUrl(url)).toThrow(RemoteUrlFormatError)
-    expect(() => parseRemoteUrl(url)).toThrow(/^unexpected remote URL format: /u)
+  ])('%j を渡すと、形式が不正として例外が発生する', async (url) => {
+    await explains(`Git のリモート URL を分解する、\`parseRemoteUrl\` のテストです。形式が不正な \`${JSON.stringify(url)}\` を渡した場合に、\`RemoteUrlFormatError\` の例外が発生することを確認します。`)
+    const input = givenStepSync(`不正な形式のリモート URL ${JSON.stringify(url)} がある`, () => url)
+    const outcome = whenStepSync('リモート URL を分解する', () => outcomeOf(() => parseRemoteUrl(input)))
+    thenStepSync('RemoteUrlFormatError の例外を発生させる', () => {
+      expect(() => replay(outcome)).toThrow(RemoteUrlFormatError)
+      expect(() => replay(outcome)).toThrow(/^unexpected remote URL format: /u)
+    })
   })
 
-  it('https の userinfo は host に含めない', () => {
-    expect(parseRemoteUrl('https://user:ghp_secret@ghes.example.com/owner/repo.git')).toEqual({ host: 'ghes.example.com', owner: 'owner', repository: 'repo' })
-    expect(parseRemoteUrl('https://token@github.com/owner/repo')).toEqual({ host: 'github.com', owner: 'owner', repository: 'repo' })
+  it('https の URL に userinfo がある場合は、host に含めない', async () => {
+    await explains('Git のリモート URL を分解する、`parseRemoteUrl` のテストです。`https` の URL にユーザー名やトークンが含まれる場合に、host にそれらを含めず分解することを確認します。')
+    const urls = givenStepSync('ユーザー名とトークンを含む https の URL と、トークンだけを含む https の URL がある', () => [
+      'https://user:ghp_secret@ghes.example.com/owner/repo.git',
+      'https://token@github.com/owner/repo',
+    ])
+    const parsed = whenStepSync('それぞれの URL を分解する', () => urls.map(url => parseRemoteUrl(url)))
+    thenStepSync('userinfo を含めず、host・owner・repository に分けた結果を返す', () => {
+      expect(parsed[0]).toEqual({ host: 'ghes.example.com', owner: 'owner', repository: 'repo' })
+      expect(parsed[1]).toEqual({ host: 'github.com', owner: 'owner', repository: 'repo' })
+    })
   })
 
-  it('エラー文には userinfo（トークン）を出さない', () => {
-    expect(parseWithSecret).toThrow(RemoteUrlFormatError)
-    expect(parseWithSecret).toThrow('unexpected remote URL format: https://github.com/owner')
-    expect(parseWithSecret).toThrow(/^(?!.*ghp_secret)/su)
+  it('エラー文には userinfo（トークン）を表示しない', async () => {
+    await explains('Git のリモート URL を分解する、`parseRemoteUrl` のテストです。形式が不正でトークンを含む URL を渡した場合に、例外のメッセージにトークンが含まれないことを確認します。')
+    const parse = givenStepSync('形式が不正で、トークンを含む URL を分解する処理がある', () => parseWithSecret)
+    const outcome = whenStepSync('URL を分解する', () => outcomeOf(parse))
+    thenStepSync('トークンを含まないメッセージで、RemoteUrlFormatError の例外を発生させる', () => {
+      expect(() => replay(outcome)).toThrow(RemoteUrlFormatError)
+      expect(() => replay(outcome)).toThrow('unexpected remote URL format: https://github.com/owner')
+      expect(() => replay(outcome)).toThrow(/^(?!.*ghp_secret)/su)
+    })
   })
 
-  it('エラー文は空白を除いた URL を含む（Python と同じ）', () => {
-    expect(() => parseRemoteUrl('  foo  ')).toThrow('unexpected remote URL format: foo')
+  it('エラー文には、前後の空白を除いた URL を含める（Python と同じ）', async () => {
+    await explains('Git のリモート URL を分解する、`parseRemoteUrl` のテストです。前後に空白がある不正な URL を渡した場合に、例外のメッセージに空白を除いた URL が含まれることを確認します。')
+    const input = givenStepSync('前後に空白を持つ不正な URL がある', () => '  foo  ')
+    const outcome = whenStepSync('URL を分解する', () => outcomeOf(() => parseRemoteUrl(input)))
+    thenStepSync('空白を除いた URL を含むメッセージで、例外を発生させる', () => {
+      expect(() => replay(outcome)).toThrow('unexpected remote URL format: foo')
+    })
   })
 })

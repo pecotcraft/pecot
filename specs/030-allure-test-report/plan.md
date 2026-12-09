@@ -29,7 +29,7 @@ vitest と pytest の全レーン（12 本）に、Allure の公式のアダプ�
 **Primary Dependencies**: `allure` 3.33.0・`allure-vitest` 3.15.0・`allure-js-commons` 3.15.0（npm）、`allure-pytest` 2.16.2（PyPI）。版は固定する。
 今ある vitest 5.1.0・pytest 9.2.0・Sphinx・sphinx-needs 9.2.0 はそのまま。`sphinx-test-reports` は消す
 
-**Storage**: レポートは、保管ブランチ `pages-store` の `<側>/test-report/`。リリース版の履歴は S3 のバケット（#822）。開発版のレーンの最新の結果の置き場所は #821 で決める。結果とレポートの受け渡しは artifact（`retention-days: 7`）
+**Storage**: レポートは、保管ブランチ `pages-store` の `<側>/test-report/`。リリース版の履歴は S3 のバケット（#822）。開発版のレーンの最新の結果は、artifact `lane-latest`（90 日。#821）。結果とレポートの受け渡しは artifact（`retention-days: 7`）
 
 **Testing**: vitest（`verifies` の単体テスト、`interface-spec:test-site` でレポートの絞り込みの URL を実物で確かめる）、pytest（`.githooks/tests` の workflow の形・出どころの確かめ・保管・レーンの定め、`libs/interface-spec/docs/tests` の拡張）
 
@@ -62,7 +62,7 @@ vitest と pytest の全レーン（12 本）に、Allure の公式のアダプ�
 
 Phase 1 の後の再確認（2026-11-23）: 合格。
 `test-report.yml` の job は、リリース版の履歴を S3 で読み書きする job が OIDC のために `id-token: write` を持つほかは、`contents: read` だけにする（2026-11-26 に改めた）。
-公開サイト（`pages-store`）に書くのは `pages-deploy.yml` の store の job だけ。S3 に書く run と、ロールの信頼の条件は #822 で決める。
+公開サイト（`pages-store`）に書くのは `pages-deploy.yml` の store の job だけ。S3 に書くのは、リリース版の `history-put` の job だけ（#822。信頼の条件は contracts）。
 レポートの置き場所は、028 の側のディレクトリの中に足す形で、ほかの側と定義書を消さない。
 
 ## Project Structure

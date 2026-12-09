@@ -8,100 +8,93 @@ when_to_use: "Epic をサブタスクに分解したい、speckit で計画を�
 allowed-tools: mcp__plugin_pecot-w_pecot-workflow__session_finish
 ---
 
-# Epic分解：speckit 工程の逐次実行
+# Epic の分解（spec の一式）
 
-Epic の内容を読み取り、main が speckit コマンド（specify → clarify → plan → tasks）を
-逐次実行して分解する。分解の作業は、Epic の下のタスクとして起票し、そのタスクに紐づいたブランチで進める。
-speckit の成果物（`specs/` 配下のファイル）は、**w-breakdown を実行したリポジトリ** のそのブランチに作る。ただしプロジェクトの集約リポ（`aggregation_repo`）に
-**ロードマップリポ** が設定されている場合、そのロードマップリポでのみ実行を許可
-する。ロードマップリポ設定があるのに別リポで起動された場合は中止し、ロードマップリポでの
-再実行を案内する。
+**ボード確認→作成先の決定→Epic の特定→分解タスクの作成→工程の準備→specify 実行→clarify と plan の実行→tasks 実行→前提条件の確認→PR と Issue 化。**
 
-各工程の間で main は AskUserQuestion でユーザー承認を取り、承認を得てから次工程へ進む。
+Epic を speckit の工程（specify → clarify → plan → tasks）で分解するときに使う。分解の作業は Epic の下のタスクとして起票し、そのタスクに紐づいたブランチで main が逐次実行する。分解の PR と Issue 化を利用者に案内したら終わる。
 
 ## 手順
 
-### Step 1: ボードを確認する
+引数が `resume` なら、決定のカードの答えの後の呼び直しなので、答えを受けた Step から続ける。
+カードの答えで始まるターンでは、[利用者に聞く](../w-help/references/ask-user.md) のとおり、Skill ツールでこのスキルを引数 `resume` で呼び直す。
 
-pecot-workflow の MCP ツール `board_show` を使って、プロジェクトの設定を確かめる。
+### Step 1: ボード確認
 
-### Step 2: 成果物作成先の決定（ロードマップリポチェック）
+pecot-workflow の MCP ツール `project_get` を `key` なしで呼び、プロジェクトの設定（集約リポ・プロジェクトに登録したリポの開発ブランチ）を確かめる。
 
-Step 1 で確かめた集約リポ（`aggregation_repo`）と、CWD のリポを比べる。
+### Step 2: 作成先の決定
 
-CWD のリポを取得:
+speckit の成果物（`specs/` 配下のファイル）は、w-breakdown を実行したリポジトリのブランチに作る。Step 1 で確かめた集約リポ（`aggregation_repo`）と、CWD のリポを比べ、[作成先のリポジトリの判定](references/output-repo.md) のとおりに、成果物を作るリポジトリを決める。
+決定のカードで利用者に質問するときの出し方は、[利用者に聞く](../w-help/references/ask-user.md) のとおりにする。
 
-```bash
-gh repo view --json nameWithOwner -q .nameWithOwner
-```
+### Step 3: Epic の特定
 
-`gh repo view` が失敗した場合（GitHub remote 未設定など）は、CWD のリポを自動判定できないとユーザーに伝え、現在地が想定リポか AskUserQuestion で確認する。
+利用者の指示から対象 Epic を特定する。Epic 番号かタイトルの指定があれば、それを使う。不明なときは、Backlog 内の Epic を決定のカードで選んでもらう。
+候補が 4 つを超えうるので、[利用者に聞く](../w-help/references/ask-user.md) の「候補が 4 つを超えるとき」のとおりにする。
+公式の MCP の `issue_read`（`get`・`get_sub_issues`）で、その Epic と sub-issue を読む。
 
-判定:
+`owner/repo` は Epic Issue が置かれているリポを指す。speckit の成果物の作成先は Step 2 で決めたリポにする。
 
-- **`project.aggregation_repo` が null** → CWD のリポで成果物を作る前提で進む
-- **`project.aggregation_repo` が `<owner/repo>`** かつ **CWD == その値** → そのまま進む
-- **`project.aggregation_repo` が `<owner/repo>`** かつ **CWD が異なる** → 中止し、次の文をユーザーに案内する
-
-  > このプロジェクトではロードマップリポ `<owner/repo>` が設定されている。
-  > w-breakdown はロードマップリポでのみ実行できる。`<owner/repo>` のワークツリーで再実行すること。
-
-### Step 3: 対象Epicを特定
-
-ユーザーの指示から対象Epicを特定する。Epic番号・タイトル指定なら直接使用、不明な場合は AskUserQuestion で Backlog 内の Epic を選択させる。pecot-workflow の MCP ツール `issue_show` を使って、その Epic を読む。
-
-`owner/repo` は Epic Issue が置かれているリポ。speckit 成果物の作成先は Step 2 で確定済。
-
-### Step 4: 分解のタスクを起票する
+### Step 4: 分解タスクの作成
 
 Step 3 で読んだ Epic の sub-issue から、OPEN の分解のタスクを、次の順で探す。
 
 1. 題に「speckit で分解する:」を含む OPEN の sub-issue を探す。見つかれば、それを分解のタスクとする
 2. 見つからなければ、ほかの OPEN の sub-issue の紐づいたブランチを確かめる。名前が `feat/breakdown-` で始まるブランチを持つものを、分解のタスクとする
 
-紐づいたブランチは、pecot-workflow の MCP ツール `issue_show` でそのタスクを読んで確かめる。
+紐づいたブランチは公式の MCP の `list_branches` で、そのタスクのリポのブランチを読んで確かめる。pecot のブランチは、名前が `/<Issue 番号>` で終わる。
 
-| 見つかったもの | すること |
+| 探した結果 | すること |
 |---|---|
-| タスクと、紐づいたブランチ | 起票しない。そのブランチを checkout する。Step 5 で再開として扱う |
-| タスクだけ（ブランチが無い） | 起票しない。そのタスクで `session_start` を呼ぶ |
-| どちらも無い | 起票し、`session_start` を呼ぶ |
+| タスクとリンクされたブランチ | そのブランチを checkout する。Step 5 で再開として扱う |
+| タスクだけでブランチが存在しない | そのタスクで作業を始める |
+| どちらも存在しない | 起票し、作業を始める |
 
-起票は、pecot-workflow の MCP ツール `issue_create` で、次の入力を渡す。
+起票はテンプレートを通さない自由形式で行う。手順は [GitHub に公式の MCP と github-ops で書く](../w-help/references/github-write.md) の「Issue を作る」のとおり。公式の MCP のつなぎ方は [公式の MCP をつなぐ](../w-help/references/official-mcp.md) にある。
+pecot-workflow の MCP ツール `issue_check` に `template` を渡さずに通し、公式の MCP の `issue_write` で作る。値は次のとおり。
 
-- `freeform: true`
-- `parent_epic`: Step 3 で読んだ Epic の `owner/repo/N`。整数は `aggregation_repo` の Issue と読まれるので使わない
-- `repo`: Step 2 で決めたリポ
-- `message`: 1 行目を `speckit で分解する: <Epic の題>` にする。題は 1 行目の先頭の 50 文字から付くので、目印を先頭に置く。2 行目からは、分解する範囲を 1〜2 行で書く
+- 種類: `kind: task`
+- `parent_owner`・`parent_repo`・`parent_issue_number`: Step 3 で読んだ Epic
+- `owner`・`repo`: Step 2 で決めたリポ
+- `body`: 1 行目を `speckit で分解する: <Epic の題>` にする。題は 1 行目の先頭の 50 文字から作るので、目印を先頭に置く。2 行目からは分解する範囲を 1〜2 行で書く
+- `title`: 本文の 1 行目から作る。形は `issue_check` が確かめる
 
-ブランチは、pecot-workflow の MCP ツール `session_start` で作る。`issue_ref` はタスクの `owner/repo/N`、`branch` は `feat/breakdown-<英語の短い名前>` にする。
-`base` は渡さない。`session_start` が、タスクを Active に移す。
-ツールが止まったら、エラーの案内を利用者に示して止まる。
+作業は [GitHub に公式の MCP と github-ops で書く](../w-help/references/github-write.md) の「作業を始める」の手順で始める。
+`branch_check` に通してから、github-ops の `link-branch` でブランチを作る。ブランチの名前は `feat/breakdown-<英語の短い名前>/<タスクの番号>` にする。github-ops の起動と結果の読み方は [github-ops で書く](../w-help/references/github-ops.md) にある。
+セッションの git の決まりが push 先のブランチを決めているときは、push 先の名前 + `/<タスクの番号>` にする。push 先の名前そのもののブランチの扱いは同じ「作業を始める」に従う。
+この場合は、最初の工程の承認のカードに push するブランチを書き、その承認をタスクのブランチへの push の許可にする。
+続けて pecot-workflow の MCP ツール `session_start` を使って手元に作業を記録し、タスクのカードを `Active` へ動かす。
+チェックやツールが止まったら、エラーの案内を利用者に示して止まる。
 
-`session_start` の結果に `leftovers` があれば、前にマージされた PR の手元の片付けが残っている。checkout の前に、PR ごとに [マージされた後の片付け](references/after-merge.md) の「片付け」の節を行う。手元が wt ブランチに戻る。
+`session_start` の結果に `leftovers` があれば、前にマージされた PR の手元の片付けが残っている。checkout の前に、PR ごとに [マージされた後の片付け](../w-help/references/after-merge.md) の「片付け」の節を行う。
 
-checkout の前に、`git status --porcelain` が空であることを確かめる。空でなければ、commit・stash・破棄のどれにするかを利用者に確かめる。
+checkout の前に、`git status --porcelain` が空であることを確かめる。空でなければ、commit・stash・破棄のどれにするかを決定のカードで聞く。
 
 ```bash
 git fetch origin
 git checkout <ブランチ名>
 ```
 
-### Step 5: speckit 工程の準備
+### Step 5: 工程の準備
 
-工程の承認の後の commit は、利用者のリポの commit の規約に従い、メッセージに工程の名前（specify・clarify・plan・tasks）を入れる。
-規約が無ければ、`docs: #<タスクの番号> <工程の名前> の成果物` にする。再開では、このメッセージで済んだ工程を見分ける。
+#### 工程の承認の後の commit
 
-Step 4 で既存のタスクを使ったときは、再開として次を行う。新しく起票したときは、この段落を飛ばす。
+工程の承認の後の commit は利用者のリポの commit の規約に従い、メッセージに工程の名前（specify・clarify・plan・tasks）を含める。
+規約が無ければ、`docs: #<タスクの番号> <工程の名前> の成果物` にする。再開ではこのメッセージで済んだ工程を見分ける。
 
-1. 対象の spec のディレクトリを、次のコマンドで求める。`<開発ブランチ>` は Step 1 で確かめた `develop_branch` だ。`develop_branch` が null なら止め、pecot-workflow の MCP ツール `project_link` で設定するよう利用者に案内する
+#### 再開
+
+Step 4 で既存のタスクを使ったときは、再開として次を行う。新しく起票したときは、この節を飛ばす。
+
+1. 対象の spec のディレクトリを、次のコマンドで求める。`<開発ブランチ>` は Step 1 で確かめた `develop_branch` を指す。`develop_branch` が null なら止め、pecot-workflow の MCP ツール `project_link` で `develop_branch` を設定するよう利用者に案内する
 
    ```bash
    git diff --name-only origin/<開発ブランチ>...HEAD -- specs/
    ```
 
-2. 出たファイルの `specs/<NNN-名前>/` を対象にする。1 つも無ければ、新しく始める。2 つ以上あれば、AskUserQuestion で選ばせる
-3. `.specify/feature.json` が無いか、別のディレクトリを指すときは、次の形に書き直す。speckit 本体は、このファイルで対象のディレクトリを求める
+2. 出たファイルの `specs/<NNN-名前>/` を対象にする。1 つも無ければ、新しく始める。2 つ以上あれば、決定のカードで選んでもらう。候補が 4 つを超えるときは、[利用者に聞く](../w-help/references/ask-user.md) の「候補が 4 つを超えるとき」のとおりにする
+3. `.specify/feature.json` が無いか、別のディレクトリを指すときは、次の形に書き直す。speckit 本体はこのファイルで対象のディレクトリを求める
 
    ```json
    {
@@ -111,7 +104,7 @@ Step 4 で既存のタスクを使ったときは、再開として次を行う�
 
 4. 済んだ工程を、`git log --format=%s origin/<開発ブランチ>..HEAD -- specs/<NNN-名前>/` で求める。新しいほうから読み、最初に工程の名前が出た commit で決める。続ける場所は次のとおり
 
-   | 最後に承認した工程 | 続ける場所 |
+   | 最後に承認した工程 | 再開する工程 |
    |---|---|
    | tasks | Step 10 |
    | plan | Step 8 |
@@ -119,11 +112,9 @@ Step 4 で既存のタスクを使ったときは、再開として次を行う�
    | specify | Step 7 の `/speckit.clarify` |
    | 無い | Step 6 の承認（spec.md が無ければ `/speckit.specify` から） |
 
-Epic の番号・タイトル・本文・背景を読み取り、specify への入力として main 自身が整理する。
-工程ごとの責任者（spec / plan / tasks）は担当工程の概念として存在するが、本 single フローでは
-main がそれぞれの責任者役を担って各コマンドを実行する。
+#### specify への入力
 
-整理する情報:
+Epic の番号・タイトル・本文・背景を読み取り、specify への入力として main 自身が整理する。整理する情報は次のとおり。
 
 - Epic 番号（`#NNN`）
 - 目的・スコープ
@@ -132,33 +123,31 @@ main がそれぞれの責任者役を担って各コマンドを実行する。
 
 ### Step 6: specify 実行
 
-main が `/speckit.specify` を実行する。Epic の内容から目的・スコープ・要件・背景情報・
-Epic 番号を抽出し、`/speckit.specify` の引数として渡す。
+main が `/speckit.specify` を実行する。Epic の内容から目的・スコープ・要件・背景情報・Epic 番号を抽出し、`/speckit.specify` の引数として渡す。
 
-speckit の git 拡張は、`before_specify` の hook でブランチを作る。今のブランチのまま進めるため、次の指示を足す。
+speckit の git 拡張は `before_specify` の hook でブランチを作る。今のブランチのまま作業を進めるため、次の指示を足す。
 
 - 足す条件: `.specify/extensions.yml` の `hooks.before_specify` に `speckit.git.feature` の項目がある。その `enabled` は `false` でない
 - 足す場所: `/speckit.specify` の引数の末尾
 - `<ブランチ名>` は、`git branch --show-current` の値に置き換える
-- 条件に当たらないリポでは、何も足さない
 
 ```text
 次の指示は hook の動かし方で、機能の説明ではない。spec には書かない。before_specify の hook（speckit.git.feature）では、新しいブランチを作らない。GIT_BRANCH_NAME に <ブランチ名> を渡し、--allow-existing-branch を付けて create-new-feature-branch.sh --json を打つ。bash の例: GIT_BRANCH_NAME="<ブランチ名>" .specify/extensions/git/scripts/bash/create-new-feature-branch.sh --json --allow-existing-branch --short-name "<短い名前>" "<機能の説明>"。PowerShell では $env:GIT_BRANCH_NAME と -AllowExistingBranch を使う。
 ```
 
-実行後、AskUserQuestion でユーザー承認を取る（「次に進む」「修正を指示する」「やり直す」）。
+実行後、決定のカードで承認を取る。出し方は [利用者に聞く](../w-help/references/ask-user.md) のとおりにする。選択肢の名前は「次に進む」「修正を指示する」「やり直す」で、推奨は「次に進む」にする。
 承認を得たら、`specs/<NNN-名前>/` を commit し、タスクのブランチへ push する。別の clone でも、Step 5 の再開で続けられるようにする。
 
-### Step 7: clarify → plan を逐次実行
+### Step 7: clarify と plan の実行
 
-main が各工程を順に実行する。各工程完了後に AskUserQuestion で以下の承認 3 択を提示し、
-承認を得たら次工程へ進む。前工程の承認を得るまでは、次工程へ進まない。
+main が各工程を順に実行する。各工程完了後に、決定のカードで以下の承認 3 択を出し、承認を得たら次工程へ進む。
 承認を得るたびに、`specs/<NNN-名前>/` を commit し、タスクのブランチへ push する。
+推奨は「次に進む」と書く。
 
-| 選択 | 意味 |
+| 選択肢の名前 | 動作 |
 |------|------|
-| 次に進む | 次工程へ |
-| 修正を指示する | main が修正内容を指定して再実行 |
+| 次に進む | 次工程へ進む |
+| 修正を指示する | 選択肢を選んだ後に、直す点をスレッドに書いてもらう。その文を受けてから、工程を再実行する |
 | やり直す | 工程を最初からやり直す |
 
 工程の順序: `/speckit.clarify` → `/speckit.plan`
@@ -167,8 +156,8 @@ plan の承認を得たら、Step 8 へ進む。
 
 ### Step 8: tasks 実行
 
-main が `/speckit.tasks` を実行する。引数には、次のコードブロックの中身をそのまま貼る。言い換えない。要約もしない。
-spec-kit のテンプレートは変えない。前提の表の形は、この引数で渡す。
+main が `/speckit.tasks` を実行する。引数には次のコードブロックの中身をそのまま貼る。
+前提の表の形は spec-kit のテンプレートを変えずに、この引数で渡す。
 
 ```text
 tasks.md の `## Dependencies & Execution Order` の下にある `### Phase Dependencies` に、フェーズの前提を次の 4 列の表で書く。
@@ -192,7 +181,7 @@ tasks.md の `## Dependencies & Execution Order` の下にある `### Phase Depe
 開発ブランチは、フェーズの PR のマージ先のブランチだ。試験環境は、開発ブランチに入れる前の変更を動かして確かめる場所だ。プロジェクトの文書に、その場所で動かす手順があるときだけ使う。無いときは、手元のブランチだけで判断する。
 
 種類は、次の 2 つの問いで決める:
-- 前提の変更を、手元のブランチか試験環境で動かして、このフェーズの実装と確認ができる。このときは「スタック可」
+- 前提の変更を手元のブランチか試験環境で動かして、このフェーズの実装と確認ができる。このときは「スタック可」
 - 前提の変更が開発ブランチに入っていないと、手元のブランチと試験環境のどちらでも、このフェーズの実装か確認ができない。このときは「スタック不可」
 
 「スタック不可」になる例:
@@ -207,34 +196,40 @@ tasks.md の `## Dependencies & Execution Order` の下にある `### Phase Depe
 - 前提を持つフェーズが 1 つも無いときは、見出しの行と区切りの行だけの表を書く
 ```
 
-### Step 9: 前提の表を確かめる
+### Step 9: 前提条件の確認
 
-main が、できた tasks.md の `### Phase Dependencies` を読み、次の 4 つを確かめる。
+main ができた tasks.md の `### Phase Dependencies` を読み、次の 4 つを確かめる。
 
 1. `| Phase | 前提 | 種類 | 理由 |` の 4 列の表がある
 2. `Phase` と `前提` が数字だけで、どれも tasks.md のフェーズの見出し（`## Phase <番号>:`）にある
-3. `種類` の値が、どの行も「スタック可」か「スタック不可」
+3. `種類` の値がどの行も「スタック可」か「スタック不可」
 4. すべての行に `理由` がある
 
 見出しの行と区切りの行だけの表は、前提を持つフェーズが無い表として通す。
 
-通らないときの扱いは、確かめで分かれる。tasks の工程をやり直すものと、ユーザーに確かめるものがある。
+確認が通らないときの扱いは、外れた確かめで分かれる。tasks の工程をやり直すものと、決定のカードで聞くものがある。
 
-1〜3 が通らないときと、「スタック可」の行の理由が空のときは、tasks の工程（Step 8）をやり直す。やり直すときは、Step 8 のコードブロックをもう一度そのまま貼り、その後ろに、通らなかった確かめと箇所を 1 行足して `/speckit.tasks` を実行する。やり直しは 1 回まで。やり直しても通らないときは、外れた箇所をユーザーに示して判断を仰ぐ。
+1〜3 が通らないときと、「スタック可」の行の理由が空のときは、tasks の工程（Step 8）をやり直す。
+tasks の工程をやり直すときは、Step 8 のコードブロックをもう一度そのまま貼り、その後ろに、通らなかった確かめと箇所を 1 行足して `/speckit.tasks` を実行する。やり直しは 1 回まで。
+やり直しても確認が通らないときは、外れた箇所を返信に書き、進め方を決定のカードで聞く。選択肢は「言葉で答える」と「止める」にする。
+「言葉で答える」の動きの欄には選択肢を選んだ後に進め方をスレッドに書いてもらう旨を書く。
 
-「スタック不可」の行の理由が空のときは、開発ブランチに入っていないと進められない訳をユーザーに確かめる。エージェントが理由を作らない。ユーザーが答えた文を、main がその行の `理由` のセルにそのまま書く。tasks の工程はやり直さない。やり直しの回数に数えない。tasks の工程をやり直したときは、やり直した後の表でこの確かめをする。
+「スタック不可」の行の理由が空のときは、開発ブランチに入っていないと進められない訳を、決定のカードで聞く。
+推奨の値を作れない問いなので、選択肢は「言葉で答える」と「スタック可にする」にする。「言葉で答える」の動きの欄には選択肢を選んだ後に理由をスレッドに書いてもらう旨を書く。
+理由には、利用者が答えた文を、main がその行の `理由` のセルにそのまま書く。
+この問いは tasks の工程の再実行に当たらないので、やり直しの回数に数えない。tasks の工程をやり直したときは、工程をやり直した後の表でこの確認をする。
 
-確かめが通ったら、AskUserQuestion で Step 7 と同じ承認 3 択（次に進む・修正を指示する・やり直す）を提示する。
-「修正を指示する」「やり直す」で tasks の工程をもう一度実行するときも、Step 8 のコードブロックをもう一度そのまま貼る。「修正を指示する」なら、その後ろに直す点を足す。実行した後は、この Step の確かめからやり直す。
+確認が通ったら、決定のカードで Step 7 と同じ承認 3 択（次に進む・修正を指示する・やり直す）を出す。推奨は「次に進む」と書く。
+「修正を指示する」「やり直す」で tasks の工程をもう一度実行するときも、Step 8 のコードブロックをもう一度そのまま貼る。「修正を指示する」なら、その後ろに直す点を足す。工程を実行した後はこの Step の確認からやり直す。
 承認を得たら、`specs/<NNN-名前>/` を commit し、タスクのブランチへ push する。
 
-analyze（`/speckit.analyze`）は読み取り専用工程のため任意。成果物の確認・検証が要るときに実行する。
+成果物の確認・検証が要るときは、読み取り専用工程の analyze（`/speckit.analyze`）を実行する。
 
 ### Step 10: PR と Issue 化
 
 w-breakdown はここで終える。利用者に、次の 2 つを順に案内する。
 
-1. `/pecot-w:w-pr` で、分解のタスクを閉じる PR を出す。PR が `specs/<NNN-名前>/` を開発ブランチに入れる
+1. `/pecot-w:w-pr` で、分解のタスクを閉じる PR を出す。PR が `specs/<NNN-名前>/` を開発ブランチに追加する
 2. PR のマージの後に、`/pecot-w:w-issueize` で各フェーズを Issue として一括登録する。フェーズの Issue の実装で w-active が tasks.md に `[x]` を付けるには、spec の一式が開発ブランチに要る
 
-w-pr は、このスキルから起動しない。PR を出すかは利用者が決める。
+PR を出すかどうかは利用者が決める。

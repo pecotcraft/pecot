@@ -1,6 +1,5 @@
 /* eslint-disable unicorn/name-replacements
-   -- 対象 API (readSlidesTitle) と 'distDir' 命名は infra 側で確定。
-   sanitizeFilename / title 解析の純粋関数検証は domain/slidev-to-pptx/tests/slides-title.test.ts に移設済 */
+   -- 対象 API (readSlidesTitle) と 'distDir' 命名は infra 側で確定 */
 import { mkdir, mkdtemp, rm, writeFile } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import path from 'node:path'
@@ -8,6 +7,8 @@ import path from 'node:path'
 import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest'
 
 import { readSlidesTitle } from '../dom-converter.js'
+import { explains } from '../../../../tests/_helpers/explains.js'
+import { givenStep, givenStepSync, thenStep, whenStep } from '../../../../tests/_helpers/step.js'
 
 describe('readSlidesTitle', () => {
   const logger = { info: vi.fn(), verbose: vi.fn(), debug: vi.fn(), warn: vi.fn(), error: vi.fn() }
@@ -30,32 +31,52 @@ describe('readSlidesTitle', () => {
   }
 
   it('frontmatter の title を取得する', async () => {
-    const distDir = await writeSlidesMd('---\ntitle: Hello World\n---\n\n# Hi')
-    expect(await readSlidesTitle(distDir, logger)).toBe('Hello World')
+    await explains('スライドのタイトルを読み取る `readSlidesTitle` のテストです。`slides.md` の frontmatter に `title` がある場合に、その値を返すことを確認します。')
+    const distDir = await givenStep('title を持つ slides.md を書く', async () => await writeSlidesMd('---\ntitle: Hello World\n---\n\n# Hi'))
+    const title = await whenStep('スライドのタイトルを読み取る', async () => await readSlidesTitle(distDir, logger))
+    await thenStep('タイトルが Hello World になる', () => {
+      expect(title).toBe('Hello World')
+    })
   })
 
-  it('quoted title はクォートを取り除く', async () => {
-    const distDir = await writeSlidesMd('---\ntitle: \'Quoted Title\'\n---\n')
-    expect(await readSlidesTitle(distDir, logger)).toBe('Quoted Title')
+  it('title が引用符で囲まれている場合は、引用符を取り除いて返す', async () => {
+    await explains('`slides.md` の frontmatter の `title` が引用符で囲まれている場合のテストです。引用符を取り除いた値（`Quoted Title`）を返すことを確認します。')
+    const distDir = await givenStep('引用符付きの title を持つ slides.md を書く', async () => await writeSlidesMd('---\ntitle: \'Quoted Title\'\n---\n'))
+    const title = await whenStep('スライドのタイトルを読み取る', async () => await readSlidesTitle(distDir, logger))
+    await thenStep('タイトルが Quoted Title になる', () => {
+      expect(title).toBe('Quoted Title')
+    })
   })
 
-  it('frontmatter が無ければ null を返す', async () => {
-    const distDir = await writeSlidesMd('# No frontmatter\n')
-    expect(await readSlidesTitle(distDir, logger)).toBeNull()
+  it('frontmatter が存在しない場合は、null を返す', async () => {
+    await explains('`slides.md` に frontmatter が存在しない場合の、`readSlidesTitle` のテストです。`null` を返すことを確認します。')
+    const distDir = await givenStep('frontmatter の無い slides.md を書く', async () => await writeSlidesMd('# No frontmatter\n'))
+    const title = await whenStep('スライドのタイトルを読み取る', async () => await readSlidesTitle(distDir, logger))
+    await thenStep('タイトルが null になる', () => {
+      expect(title).toBeNull()
+    })
   })
 
-  it('frontmatter に title が無ければ null を返す', async () => {
-    const distDir = await writeSlidesMd('---\ntheme: default\n---\n# Hi')
-    expect(await readSlidesTitle(distDir, logger)).toBeNull()
+  it('frontmatter に title が存在しない場合は、null を返す', async () => {
+    await explains('`slides.md` の frontmatter に `title` が存在しない場合の、`readSlidesTitle` のテストです。`null` を返すことを確認します。')
+    const distDir = await givenStep('title の無い frontmatter の slides.md を書く', async () => await writeSlidesMd('---\ntheme: default\n---\n# Hi'))
+    const title = await whenStep('スライドのタイトルを読み取る', async () => await readSlidesTitle(distDir, logger))
+    await thenStep('タイトルが null になる', () => {
+      expect(title).toBeNull()
+    })
   })
 
-  it('slides.md が存在しなければ logger.warn してから null を返す', async () => {
-    const missingDist = path.join(workDir, 'no-such-dir', 'dist')
-    const warn = vi.fn()
-    const warnLogger = { ...logger, warn }
-    const result = await readSlidesTitle(missingDist, warnLogger)
-    expect(result).toBeNull()
-    expect(warn).toHaveBeenCalledOnce()
+  it('slides.md が存在しない場合は、警告をログに記録して null を返す', async () => {
+    await explains('`slides.md` が存在しないディレクトリを渡した場合のテストです。警告を 1 回だけログに記録し、`null` を返すことを確認します。')
+    const { missingDist, warn, warnLogger } = givenStepSync('slides.md の無いディレクトリと、警告を記録するロガーがある', () => {
+      const warn = vi.fn()
+      return { missingDist: path.join(workDir, 'no-such-dir', 'dist'), warn, warnLogger: { ...logger, warn } }
+    })
+    const result = await whenStep('slides.md の無いディレクトリでタイトルを読み取る', async () => await readSlidesTitle(missingDist, warnLogger))
+    await thenStep('結果が null で、警告が 1 回出ている', () => {
+      expect(result).toBeNull()
+      expect(warn).toHaveBeenCalledOnce()
+    })
   })
 })
 /* eslint-enable unicorn/name-replacements */

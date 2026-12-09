@@ -2,24 +2,25 @@
 paths:
   - "plugins/*/.claude-plugin/plugin.json"
   - "plugins/*/plugin.json"
-  - "plugins/*/.github/plugin/plugin.json"
   - "plugins/*/.mcp.json"
   - "plugins/*/mcp.json"
   - "plugins/*/hooks/hooks*.json"
   - "plugins/*/com.github.copilot/**"
-  - "plugins/*/bin/_lib.sh"
   - ".claude-plugin/marketplace.json"
   - ".github/plugin/marketplace.json"
   - "README.md"
   - "plugins/*/README.md"
   - "plugins/*/scripts/release/mcp-dist-README.md"
+  - "plugins/*/hooks/README.md"
+  - "actions/README.md"
 ---
 
 # manifest・データ置き場・名前・README を編集する前に
 
 ## manifest は 2 重に持つ
 
-3 プラグインは、2 つのクライアントが別のファイルを読むため manifest を 2 組持ちます。
+pecot-workflow・pecot-visual・pecot-tools は、2 つのクライアントが別のファイルを読むため manifest を 2 組持ちます。
+pecot-coordinator は MCP サーバと hooks を持たず、同じ 2 つの `plugin.json` だけを持ちます。マーケットプレイスは Claude Code の側にだけ載せます。
 
 | クライアント | 読むファイル |
 |:-----------|:----------|
@@ -36,15 +37,14 @@ paths:
     - `model` を書かない。auto で定義に `model` があると `400 model_not_supported` になるため（#416）
   - `tools` の値は `plugins/pecot-workflow/cli/tests/hooks/lib/agent-definitions.test.ts` が固定する
 - リモートの MCP サーバの `type` は、`.mcp.json` が `"http"`、`mcp.json` が `"streamable-http"` にする。1.0 のスキーマは `http` を認めない。`url` は同値
-- 一致は、次のファイルが確認する
-  - pecot-workflow: `plugins/pecot-workflow/cli/tests/bootstrap/manifest.sh`
-  - pecot-tools・pecot-visual: `plugins/<名前>/cli/tests/plugin-manifests.test.ts`
+  - 例外は `context7`。`.mcp.json` は `/mcp` に `headers` の `Authorization: Bearer ${CONTEXT7_API_KEY:-}` を付ける。`mcp.json` は、1.0 §7.2.1 が headers の変数の展開と資格情報を禁じるので、`/mcp/oauth` で `headers` を持たない
+- 一致は `plugins/<名前>/cli/tests/plugin-manifests.test.ts` が確認する。pecot-coordinator は `plugins/pecot-coordinator/tests/plugin-layout.test.ts` が確認する
 
 ## データ置き場は 3 段で解決する
 
 解決順は次のとおりです。
-pecot-workflow は `bin/_lib.sh` の data-dir ブロックで解決します。
-pecot-visual は `cli/src/infra/_shared/dependency-root.ts` で解決します。
+データ置き場を解決するのは pecot-visual だけで、`cli/src/infra/_shared/dependency-root.ts` で解決します。
+pecot-workflow と actions は、次の値を読みません。
 
 1. `CLAUDE_PLUGIN_DATA`
 2. `PLUGIN_DATA`
@@ -54,39 +54,29 @@ pecot-visual は `cli/src/infra/_shared/dependency-root.ts` で解決します�
   SessionStart の hook で置き場を Bash へ渡す仕組みも作らない。クライアントが置き場を渡さない起動は 3 段目で解決される
 - `PLUGIN_DATA` は 1 プラグイン専用の置き場で、project 名の階層が付かない。
   単体配布の MCP 登録の `env` にだけ書く案内にし、シェルで export する案内を書かない。複数プラグインが同じ `runtime/` を奪い合うためである
-- pecot-workflow も `${データ置き場}/runtime/` に実行用ミラーを作る。旧方式の `venv/` は、`bin/pecot` が解決した置き場と既定の場所の 2 か所から、毎回の起動で片づける（使用中の世代は次回に回す）
 - pecot-visual は、解決した置き場の `mcp-dist/` に依存を置く
 
 ## 名前は 4 層に分ける
 
 | 層 | 名前 | 使う場所 |
 |:--|:----|:-------|
-| 利用者が入力する層 | `pecot-w` / `pecot-v` / `pecot-t` | プラグイン名、スキルの名前空間、Copilot のインストール先 |
-| リポの層 | `pecot-workflow` / `pecot-visual` / `pecot-tools` | ディレクトリ、nx project、release group、タグ、MCP サーバのキー |
-| CLI の層 | `pecot` / `pecotv` / `pecot-tools` | コマンド名、作業ディレクトリ（`.pecot/` / `.pecotv/`）、npm・Python のパッケージ名、stderr の接頭辞。据え置く |
+| 利用者が入力する層 | `pecot-w` / `pecot-v` / `pecot-t` / `pecot-c` | プラグイン名、スキルの名前空間、Copilot のインストール先 |
+| リポの層 | `pecot-workflow` / `pecot-visual` / `pecot-tools` / `pecot-coordinator` | ディレクトリ、nx project、release group、タグ、MCP サーバのキー |
+| 作業の層 | `pecot` / `pecotv` / `pecot-tools` | 作業ディレクトリ（`.pecot/` / `.pecotv/`）、リポの中の npm のパッケージ名、stderr の接頭辞。据え置く（CLI のコマンドは #794・#795・#796 でなくした） |
 | 単体配布の層 | `@pecot/visual-mcp` / `@pecot/tools-mcp` / `@pecot/workflow-mcp`（bin は `pecot-visual-mcp` / `pecot-tools-mcp` / `pecot-workflow-mcp`） | MCP の単体配布の npm のパッケージ名と bin。スコープ `@pecot` の後ろに機能の名前を置く |
 
 MCP サーバのキーはリポの層（`pecot-visual` / `pecot-visual-playwright` / `pecot-tools`）にします。Copilot CLI はキーを
 そのままツール名の前置きにし、同名のキーは後から読んだものが勝つためです。キー・`MCP_SERVER_NAME`・スキルとエージェント本文の
-サーバ名・単体配布の登録例を同時に揃えます。
+サーバ名を同時に揃えます。
 
 pecot-tools のパッケージ名・配布物名・MCP サーバのキーには `aws` を入れません。awscli 以外の CLI を足すときは、
 ツール名の接頭辞（`aws_` など）だけを分けて同じサーバに同居させます。
 
-## 利用者向け README を書く
+## README は公開サイトへの案内だけにする
 
-対象はルート `README.md`、3 プラグインの `README.md`、単体配布の `scripts/release/mcp-dist-README.md` 3 本です。読者は導入して使う人です。
-各行に「読者がこれで何をするか」があるものだけ残します。
+ルート以外の README は、題・紹介の 1 文・公開サイト（`https://pecotcraft.github.io/pecot/`）の該当ページへのリンク・ライセンスの 1 行だけにします。
 
-骨組みは次のとおりです。持たない節は作りません。
-
-- プラグイン README: 1 文の紹介 → スキル／エージェント／MCP ツール → 動作要件 → 設定（利用者が変えられる環境変数） → ライセンス
-- 単体配布 README: 1 文の紹介 → 前提 → 登録（版の固定を含む） → 初回の操作 → ツール → 失敗したとき → 版
-- バッジは動作前提 → 技術スタックの順で、shields.io の `flat-square`。
-  バージョンは実際の下限に合わせる。
-  Node.js は `plugins/pecot-visual/cli/src/node-runtime.ts` の表に合わせる
-
-置かないもの:
-
-- 開発者向けの記述（元ファイルのパス、同期機構、実装経緯、ハッシュやロックの内部、開発手順、テストハーネス、リリース手順、命名の理由、「自動生成なので直接編集しない」）。内部の仕組みは `bin/_lib.sh` のコメント、開発手順は `CLAUDE.md` と w-release スキルに書く
-- 旧名からの移行手順。利用者が読む変更点は version-plan（CHANGELOG）に書く
+- 対象は、プラグインの `README.md`・`hooks/README.md`・`scripts/release/mcp-dist-README.md` と、`actions/README.md`
+- リンクはリリース版の URL にする
+- 開発者向けの README と CONTRIBUTING は置かない。開発の決まりは `.claude/rules/`、手順は `.claude/skills/` に書く
+- バッジは置かない

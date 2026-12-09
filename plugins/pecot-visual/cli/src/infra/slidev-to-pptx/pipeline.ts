@@ -111,7 +111,7 @@ export interface PipelineDependencies {
   cache-store 関数の差し替え (test 専用)。省略時は cache-store.js の実装をそのまま使う。
 
   実 fs I/O のエラー注入なしに、2 つの分岐を決定論的にテストするための DI 口。
-  - `computeDeckCacheKeys` の予期しない throw は、SC-004 の最終防波堤になる。外側 catch で警告し、全変換にフォールバックする。
+  - `computeDeckCacheKeys` の予期しない throw は、キャッシュ由来の失敗を変換へ波及させない最終防波堤になる。外側 catch で警告し、全変換にフォールバックする。
   - `materializeCacheEntry` の throw は、当該ステップを miss に降格する。
   */
   readonly cacheStore?: Readonly<{
@@ -260,10 +260,10 @@ function escalateToPartial(current: CacheInvalidation): CacheInvalidation {
 /**
 キー算出と manifest 読み取りを行う。
 キー算出に失敗した場合は、警告を積んで undefined を返す。
-呼び出し側は、キャッシュ無しの全変換にフォールバックする（SC-004）。
+呼び出し側は、キャッシュ無しの全変換にフォールバックする。
 
 `skipRead`（`--no-cache`）でも、manifest の読み取りと孤児掃除は通常どおり行う。
-飛ばすのは hit 判定だけで、prune には前回の manifest が要る（FR-010）。
+飛ばすのは hit 判定だけで、prune には前回の manifest が要る。
 判定していない run で `all:env` 等を報告すると、「無効化を検知した」と読めてしまう。
 そのため種別は none にする。
 
@@ -330,7 +330,7 @@ async function readCacheState(
       ? cacheManifestOutdatedWarning(read.schemaVersion)
       : CACHE_MANIFEST_INVALID_WARNING)
     // manifest が読めないと、「前回どのエントリが生きていたか」を prune 側で判定できない。
-    // すると、削除済みスライドの成果物が cache/ に恒久的に残る（FR-010）。
+    // すると、削除済みスライドの成果物が cache/ に恒久的に残る。
     // そこで既知パターンだけをここで一括掃除し、生存分は今回の run の保存で作り直す。
     await clearOrphanedCacheArtifacts(options.cacheDirectory)
     return { keys, previous: undefined, invalidated: 'all:manifest', reusable: false }
@@ -423,7 +423,7 @@ async function decideSteps(
 /**
 更新後のエントリ集合から参照されなくなった成果物を消す。
 `computePruneTargets` は、生存 stepIndex のエントリを対象にしない。
-そのため、prerender の枚数が減る変更を繰り返すと、旧ファイルが cache/ に残り続ける（FR-010）。
+そのため、prerender の枚数が減る変更を繰り返すと、旧ファイルが cache/ に残り続ける。
 */
 async function removeUnreferencedArtifacts(
   cacheDirectory: string,
@@ -742,7 +742,7 @@ export async function convertToPptx(
       let isManifestWritable = false
 
       if (isCacheAttempted) {
-        // キャッシュ由来の失敗で、変換自体を失敗させない (SC-004)。
+        // キャッシュ由来の失敗で、変換自体を失敗させない。
         // cache-store は mkdir / readdir を try の外で呼ぶ。
         // ここで包まないと、ENOSPC 等が変換の失敗として伝播する。
         try {
@@ -763,7 +763,7 @@ export async function convertToPptx(
           if (setup === undefined) {
             // キー算出失敗（computeDeckCacheKeys の ok:false）。
             // enabled: false は維持する。
-            // #898 の --no-cache は、同じく enabled: false だが invalidated: 'none' になる。
+            // --no-cache は、同じく enabled: false だが invalidated: 'none' になる。
             // JSON 上で区別できるよう、all:key を報告する。
             invalidated = 'all:key'
           }
@@ -858,7 +858,7 @@ export async function convertToPptx(
       let successCount = 0
       // hit / miss を分けず、ステップ順で集約する。
       // letterSpacingMap はテキスト内容がキーで、後勝ちになる。
-      // 順序が変わると、全変換時と勝者が入れ替わる (SC-003)。
+      // 順序が変わると、全変換時と勝者が入れ替わる。
       for (const plan of plans) {
         if (plan.cache === 'hit' && plan.materialized !== undefined) {
           Object.assign(allLetterSpacingMap, plan.materialized.letterSpacingMap)

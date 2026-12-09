@@ -1,9 +1,11 @@
 import { describe, expect, it } from 'vitest'
+import { explains } from '../../../tests/_helpers/explains.js'
+import { givenStepSync, thenStepSync, whenStepSync } from '../../../tests/_helpers/step.js'
 
 import type { PullRequestReadout } from '../issue-readout.js'
 import { createIssueReference } from '../reference-parser.js'
 import { createRepositoryReference } from '../repository-resolver.js'
-import { decideRestack, describeGone, describeNeedsRestack, describeRestackCheck } from '../restack.js'
+import { decideRestack, describeGone, describeRestackCheck } from '../restack.js'
 import type { RestackDecision, RestackInput } from '../restack.js'
 
 const RECORDED = 'a'.repeat(40)
@@ -36,8 +38,13 @@ describe('decideRestack', () => {
     { name: 'ブランチが消え、PR が閉じている', given: { lowerPullRequest: pullRequest('CLOSED'), lowerHead: undefined }, expected: { kind: 'gone', base: 'feat/lower/3', pullRequest: 21 } },
     { name: 'ブランチが消え、PR が開いている', given: { lowerHead: undefined }, expected: { kind: 'gone', base: 'feat/lower/3', pullRequest: 21 } },
     { name: 'ブランチが消え、PR が無い', given: { lowerPullRequest: undefined, lowerHead: undefined }, expected: { kind: 'gone', base: 'feat/lower/3', pullRequest: undefined } },
-  ])('$name と、$expected.kind に決める', ({ given, expected }) => {
-    expect(decideRestack(input(given))).toEqual(expected)
+  ])('$name の場合は、$expected.kind と判断する', async ({ name, given, expected }) => {
+    await explains('スタックした PR の base を付け替える必要があるかを決める、`decideRestack` のテストです。親ブランチの先頭と記録の違いや、親の PR の状態の組み合わせごとに、期待する判断の種類（`up-to-date` や `moved` など）を返すことを確認します。')
+    const restackInput = givenStepSync(`スタックした PR の状況（${name}）がある`, () => input(given))
+    const decision = whenStepSync('base を付け替える必要があるかを決める', () => decideRestack(restackInput))
+    thenStepSync(`${expected.kind} と判断する`, () => {
+      expect(decision).toEqual(expected)
+    })
   })
 })
 
@@ -48,30 +55,32 @@ describe('describeRestackCheck', () => {
     { decision: { kind: 'moved', base: 'feat/lower/3' }, expected: 'needs restack: feat/upper/4 on feat/lower/3 (base moved)' },
     { decision: { kind: 'merged', base: 'main', pullRequest: 21 }, expected: 'needs restack: feat/upper/4 onto main (base #21 merged)' },
     { decision: { kind: 'rebased', base: 'main' }, expected: 'up to date: feat/upper/4 on main' },
-  ])('$decision.kind の判断を、$expected と出す', ({ decision, expected }) => {
-    expect(describeRestackCheck('feat/upper/4', decision)).toBe(expected)
+  ])('$decision.kind の判断では、メッセージを $expected と表示する', async ({ decision, expected }) => {
+    await explains('判断をメッセージにする `describeRestackCheck` のテストです。判断の種類ごとに、`up to date` か `needs restack` で始まる英語のメッセージを返すことを確認します。')
+    const given = givenStepSync(`ブランチ feat/upper/4 と、${decision.kind} の判断がある`, () => decision)
+    const message = whenStepSync('判断をメッセージにする', () => describeRestackCheck('feat/upper/4', given))
+    thenStepSync(`メッセージ ${expected} を返す`, () => {
+      expect(message).toBe(expected)
+    })
   })
 })
 
 describe('describeGone', () => {
-  it('PR があれば、その番号を出す', () => {
-    expect(describeGone({ kind: 'gone', base: 'feat/lower/3', pullRequest: 21 })).toBe('base branch feat/lower/3 is gone and PR #21 was not merged')
+  it('PR が存在すれば、その番号をメッセージに含める', async () => {
+    await explains('親ブランチが消えた場合のメッセージを作る `describeGone` のテストです。親の PR が存在する場合に、PR の番号を含めて、マージされていないことを示すメッセージを返すことを確認します。')
+    const decision = givenStepSync('親ブランチ feat/lower/3 が消え、親の PR 21 番が存在する', (): Extract<RestackDecision, { kind: 'gone' }> => ({ kind: 'gone', base: 'feat/lower/3', pullRequest: 21 }))
+    const message = whenStepSync('親ブランチが消えた場合のメッセージを作る', () => describeGone(decision))
+    thenStepSync('PR の番号を含み、マージされていないことを示すメッセージを返す', () => {
+      expect(message).toBe('base branch feat/lower/3 is gone and PR #21 was not merged')
+    })
   })
 
-  it('PR が無ければ、PR が無いと出す', () => {
-    expect(describeGone({ kind: 'gone', base: 'feat/lower/3', pullRequest: undefined })).toBe('base branch feat/lower/3 is gone and it has no merged PR')
-  })
-})
-
-describe('describeNeedsRestack', () => {
-  it.for<{ readonly decision: RestackDecision, readonly expected: string | undefined }>([
-    { decision: { kind: 'up-to-date', base: 'feat/lower/3' }, expected: '- needs restack: no' },
-    { decision: { kind: 'not-stacked', base: 'main' }, expected: '- needs restack: no' },
-    { decision: { kind: 'moved', base: 'feat/lower/3' }, expected: '- needs restack: yes' },
-    { decision: { kind: 'merged', base: 'main', pullRequest: 21 }, expected: '- needs restack: yes' },
-    { decision: { kind: 'rebased', base: 'feat/lower/3' }, expected: '- needs restack: no' },
-    { decision: { kind: 'gone', base: 'feat/lower/3', pullRequest: 21 }, expected: undefined },
-  ])('$decision.kind の判断では、$expected を返す', ({ decision, expected }) => {
-    expect(describeNeedsRestack(decision)).toBe(expected)
+  it('PR が存在しなければ、マージされた PR がないことをメッセージに示す', async () => {
+    await explains('親ブランチが消えた場合の、`describeGone` のテストです。親の PR が存在しない場合に、マージされた PR がないことを示すメッセージを返すことを確認します。')
+    const decision = givenStepSync('親ブランチ feat/lower/3 が消え、親の PR が存在しない', (): Extract<RestackDecision, { kind: 'gone' }> => ({ kind: 'gone', base: 'feat/lower/3', pullRequest: undefined }))
+    const message = whenStepSync('親ブランチが消えた場合のメッセージを作る', () => describeGone(decision))
+    thenStepSync('マージされた PR が無いことを示すメッセージを返す', () => {
+      expect(message).toBe('base branch feat/lower/3 is gone and it has no merged PR')
+    })
   })
 })

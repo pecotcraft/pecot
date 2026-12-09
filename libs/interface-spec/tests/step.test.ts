@@ -1,8 +1,9 @@
 import type { RuntimeMessage } from 'allure-js-commons/sdk'
 import { getGlobalTestRuntime, MessageHolderTestRuntime, setGlobalTestRuntime } from 'allure-js-commons/sdk/runtime'
 import type { SyncTestRuntime } from 'allure-js-commons/sdk/runtime'
-import { afterEach, describe, expect, it, vi } from 'vitest'
-import { step, stepSync } from '../src/vitest/step.js'
+import { afterEach, describe, expect, it, TestRunner, vi } from 'vitest'
+import { explains } from '../src/vitest/explains.js'
+import { givenStep, givenStepSync, step, stepInTest, stepSync, stepSyncInTest, thenStep, thenStepSync, whenStep, whenStepSync } from '../src/vitest/step.js'
 
 // allure-js-commons 3.15.0 の sync の型（undefined を含む）は、exactOptionalPropertyTypes の下で TestRuntime に合わない。
 class HolderRuntime extends MessageHolderTestRuntime {
@@ -19,7 +20,8 @@ interface Recorded<T> {
   readonly steps: readonly { readonly type: string, readonly name?: string, readonly status?: string }[]
 }
 
-// runtime を差し替えて body を動かし、送られた step の message を返す。差し替えの間の step はテストの step にならないので、確かめの step はこの外で書く。
+// runtime を差し替えて body を動かし、送られた step の message を返す。差し替えの間の step はテストの step にならないので、Given・When・Then の step はこの外で書く。
+// When の step の開始と終了は、差し替える前の runtime が受け取る。そのため、この関数は When の step の本体から呼んでよい。
 async function recorded<T>(target: string, body: () => T | Promise<T>): Promise<Recorded<T>> {
   const previous = getGlobalTestRuntime()
   const runtime = new HolderRuntime()
@@ -46,32 +48,46 @@ function stepMessages(messages: readonly RuntimeMessage[]): Recorded<unknown>['s
   return steps
 }
 
+// Given の step で、決まった値を返す本体と、例外を投げる本体を作る。
+function returning<T>(value: T): () => T {
+  return () => value
+}
+
+function throwing(error: Error): () => never {
+  return () => {
+    throw error
+  }
+}
+
 afterEach(() => {
   vi.unstubAllEnvs()
 })
 
 describe('step', () => {
   it('レーンの中では、名前の付いた step を始めて閉じ、本体の値を返す', async () => {
-    const result = await recorded('test-unit', () => step('CLI を動かす', () => Promise.resolve(42)))
-    await step('送った step と値を比べる', () => {
+    await explains('名前の付いた Allure の step を送る `step` のテストです。nx のレーンの中で呼んだ場合に、名前の付いた step を開始して終了し、本体の値を返すことを確認します。')
+    const body = await givenStep('値 42 を返す本体がある', () => returning(Promise.resolve(42)))
+    const result = await whenStep('レーンの中で、本体を渡して step を呼び出す', () => recorded('test-unit', () => step('CLI を動かす', body)))
+    await thenStep('step の開始と成功の終了を送り、本体の値を返す', () => {
       expect(result).toEqual({ value: 42, steps: [{ type: 'step_start', name: 'CLI を動かす' }, { type: 'step_stop', status: 'passed' }] })
     })
   })
 
   it('レーンの中で本体が投げると、step を失敗で閉じ、同じ例外を投げる', async () => {
+    await explains('名前の付いた Allure の step を送る `step` のテストです。nx のレーンの中で本体が例外を発生させた場合に、step を失敗の状態で終了し、同じ例外を再度発生させることを確認します。')
     const thrown = new Error('本体が失敗した')
-    const fail = (): never => {
-      throw thrown
-    }
-    const result = await recorded('test-unit', () => step('CLI を動かす', fail))
-    await step('送った step と例外を比べる', () => {
+    const fail = await givenStep('例外を投げる本体がある', () => throwing(thrown))
+    const result = await whenStep('レーンの中で、本体を渡して step を呼び出す', () => recorded('test-unit', () => step('CLI を動かす', fail)))
+    await thenStep('step を失敗で終了し、同じ例外を投げる', () => {
       expect(result).toEqual({ error: thrown, steps: [{ type: 'step_start', name: 'CLI を動かす' }, { type: 'step_stop', status: 'broken' }] })
     })
   })
 
   it('NX_TASK_TARGET_TARGET が空だと、step を送らずに本体の値を返す', async () => {
-    const result = await recorded('', () => step('CLI を動かす', () => 'done'))
-    await step('値と、送った step が無いことを確かめる', () => {
+    await explains('名前の付いた Allure の step を送る `step` のテストです。nx のレーンの外（`NX_TASK_TARGET_TARGET` が空の場合）で呼んだ場合に、step を送信せず、本体の値だけを返すことを確認します。')
+    const body = await givenStep('値を返す本体がある', () => returning('done'))
+    const result = await whenStep('レーンの外で、本体を渡して step を呼び出す', () => recorded('', () => step('CLI を動かす', body)))
+    await thenStep('step を送らずに、本体の値を返す', () => {
       expect(result).toEqual({ value: 'done', steps: [] })
     })
   })
@@ -79,26 +95,130 @@ describe('step', () => {
 
 describe('stepSync', () => {
   it('レーンの中では、名前の付いた step を始めて閉じ、本体の値をそのまま返す', async () => {
-    const result = await recorded('test-unit', () => stepSync('規則にかける', () => 'ok'))
-    stepSync('送った step と値を比べる', () => {
+    await explains('名前の付いた Allure の step を送る `stepSync` のテストです。nx のレーンの中で呼んだ場合に、名前の付いた step を開始して終了し、本体の値をそのまま返すことを確認します。')
+    const body = givenStepSync('値を返す本体がある', () => returning('ok'))
+    const result = await whenStep('レーンの中で、本体を渡して stepSync を呼び出す', () => recorded('test-unit', () => stepSync('規則にかける', body)))
+    thenStepSync('step の開始と成功の終了を送り、本体の値を返す', () => {
       expect(result).toEqual({ value: 'ok', steps: [{ type: 'step_start', name: '規則にかける' }, { type: 'step_stop', status: 'passed' }] })
     })
   })
 
   it('レーンの中で本体が投げると、step を失敗で閉じ、同じ例外を投げる', async () => {
+    await explains('名前の付いた Allure の step を送る `stepSync` のテストです。nx のレーンの中で本体が例外を発生させた場合に、step を失敗の状態で終了し、同じ例外を再度発生させることを確認します。')
     const thrown = new Error('本体が失敗した')
-    const fail = (): never => {
-      throw thrown
-    }
-    const result = await recorded('test-unit', () => stepSync('規則にかける', fail))
-    stepSync('送った step と例外を比べる', () => {
+    const fail = givenStepSync('例外を投げる本体がある', () => throwing(thrown))
+    const result = await whenStep('レーンの中で、本体を渡して stepSync を呼び出す', () => recorded('test-unit', () => stepSync('規則にかける', fail)))
+    thenStepSync('step を失敗で終了し、同じ例外を投げる', () => {
       expect(result).toEqual({ error: thrown, steps: [{ type: 'step_start', name: '規則にかける' }, { type: 'step_stop', status: 'broken' }] })
     })
   })
 
   it('NX_TASK_TARGET_TARGET が空だと、step を送らずに本体の値を返す', async () => {
-    const result = await recorded('', () => stepSync('規則にかける', () => 7))
-    stepSync('値と、送った step が無いことを確かめる', () => {
+    await explains('名前の付いた Allure の step を送る `stepSync` のテストです。nx のレーンの外（`NX_TASK_TARGET_TARGET` が空の場合）で呼んだ場合に、step を送信せず、本体の値だけを返すことを確認します。')
+    const body = givenStepSync('値を返す本体がある', () => returning(7))
+    const result = await whenStep('レーンの外で、本体を渡して stepSync を呼び出す', () => recorded('', () => stepSync('規則にかける', body)))
+    thenStepSync('step を送らずに、本体の値を返す', () => {
+      expect(result).toEqual({ value: 7, steps: [] })
+    })
+  })
+})
+
+// テストの外（beforeAll など）で呼んだときを作る。差し替えは recorded の中だけにする。
+function outsideTest<T>(body: () => T): T {
+  const current = vi.spyOn(TestRunner, 'getCurrentTest').mockReturnValue(undefined)
+  try {
+    return body()
+  }
+  finally {
+    current.mockRestore()
+  }
+}
+
+describe('stepInTest', () => {
+  it('動いているテストの中では、名前の付いた step を始めて閉じ、本体の値を返す', async () => {
+    await explains('補助が使う `stepInTest` のテストです。動いているテストの中で呼んだ場合に、`step` と同じく名前の付いた step を開始して終了し、本体の値を返すことを確認します。')
+    const body = await givenStep('値 42 を返す本体がある', () => returning(Promise.resolve(42)))
+    const result = await whenStep('動いているテストの中で、本体を渡して stepInTest を呼び出す', () => recorded('test-unit', () => stepInTest('MCP のサーバにつなぐ', body)))
+    await thenStep('step の開始と成功の終了を送り、本体の値を返す', () => {
+      expect(result).toEqual({ value: 42, steps: [{ type: 'step_start', name: 'MCP のサーバにつなぐ' }, { type: 'step_stop', status: 'passed' }] })
+    })
+  })
+
+  it('テストの外（beforeAll など）では、step を送らずに本体の値を返す', async () => {
+    await explains('補助が使う `stepInTest` のテストです。`beforeAll` のようにテストの外で呼んだ場合に、step を送信せず、本体の値だけを返すことを確認します。')
+    const body = await givenStep('値を返す本体がある', () => returning(Promise.resolve('done')))
+    const result = await whenStep('テストの外で、本体を渡して stepInTest を呼び出す', () => recorded('test-unit', () => outsideTest(() => stepInTest('MCP のサーバにつなぐ', body))))
+    await thenStep('step を送らずに、本体の値を返す', () => {
+      expect(result).toEqual({ value: 'done', steps: [] })
+    })
+  })
+})
+
+describe('stepSyncInTest', () => {
+  it('動いているテストの中では、名前の付いた step を始めて閉じ、本体の値をそのまま返す', async () => {
+    await explains('補助が使う `stepSyncInTest` のテストです。動いているテストの中で呼んだ場合に、`stepSync` と同じく名前の付いた step を開始して終了し、本体の値をそのまま返すことを確認します。')
+    const body = givenStepSync('値を返す本体がある', () => returning('ok'))
+    const result = await whenStep('動いているテストの中で、本体を渡して stepSyncInTest を呼び出す', () => recorded('test-unit', () => stepSyncInTest('テーマを写す', body)))
+    thenStepSync('step の開始と成功の終了を送り、本体の値を返す', () => {
+      expect(result).toEqual({ value: 'ok', steps: [{ type: 'step_start', name: 'テーマを写す' }, { type: 'step_stop', status: 'passed' }] })
+    })
+  })
+
+  it('テストの外（beforeAll など）では、step を送らずに本体の値を返す', async () => {
+    await explains('補助が使う `stepSyncInTest` のテストです。`beforeAll` のようにテストの外で呼んだ場合に、step を送信せず、本体の値だけを返すことを確認します。')
+    const body = givenStepSync('値を返す本体がある', () => returning(7))
+    const result = await whenStep('テストの外で、本体を渡して stepSyncInTest を呼び出す', () => recorded('test-unit', () => outsideTest(() => stepSyncInTest('テーマを写す', body))))
+    thenStepSync('step を送らずに、本体の値を返す', () => {
+      expect(result).toEqual({ value: 7, steps: [] })
+    })
+  })
+})
+
+const SCENARIO_STEPS = [
+  { helper: 'givenStep', marker: 'Given', run: givenStep },
+  { helper: 'whenStep', marker: 'When', run: whenStep },
+  { helper: 'thenStep', marker: 'Then', run: thenStep },
+] as const
+
+const SCENARIO_SYNC_STEPS = [
+  { helper: 'givenStepSync', marker: 'Given', run: givenStepSync },
+  { helper: 'whenStepSync', marker: 'When', run: whenStepSync },
+  { helper: 'thenStepSync', marker: 'Then', run: thenStepSync },
+] as const
+
+describe('シナリオの step の補助', () => {
+  it.for(SCENARIO_STEPS)('$helper は、レーンの中で目印を付けた名前の step を始めて閉じ、本体の値を返す', async ({ helper, marker, run }) => {
+    await explains(`シナリオの書式の \`${helper}\` のテストです。レーンの中で、名前の先頭に「${marker}: 」を付けた step を開始して終了し、本体の値を返すことを確認します。`)
+    const body = await givenStep('値 42 を返す本体がある', () => returning(Promise.resolve(42)))
+    const result = await whenStep('レーンの中で、本体を渡して補助を呼び出す', () => recorded('test-unit', () => run('ボードに Issue が 2 件ある', body)))
+    await thenStep('目印を付けた名前の step の開始と成功の終了を送り、本体の値を返す', () => {
+      expect(result).toEqual({ value: 42, steps: [{ type: 'step_start', name: `${marker}: ボードに Issue が 2 件ある` }, { type: 'step_stop', status: 'passed' }] })
+    })
+  })
+
+  it.for(SCENARIO_SYNC_STEPS)('$helper は、レーンの中で目印を付けた名前の step を始めて閉じ、本体の値をそのまま返す', async ({ helper, marker, run }) => {
+    await explains(`シナリオの書式の \`${helper}\` のテストです。レーンの中で、名前の先頭に「${marker}: 」を付けた step を開始して終了し、本体の値をそのまま返すことを確認します。`)
+    const body = givenStepSync('値を返す本体がある', () => returning('ok'))
+    const result = await whenStep('レーンの中で、本体を渡して補助を呼び出す', () => recorded('test-unit', () => run('規則にかける', body)))
+    thenStepSync('目印を付けた名前の step の開始と成功の終了を送り、本体の値を返す', () => {
+      expect(result).toEqual({ value: 'ok', steps: [{ type: 'step_start', name: `${marker}: 規則にかける` }, { type: 'step_stop', status: 'passed' }] })
+    })
+  })
+
+  it.for(SCENARIO_STEPS)('$helper は、NX_TASK_TARGET_TARGET が空だと step を送らずに本体の値を返す', async ({ helper, run }) => {
+    await explains(`シナリオの書式の \`${helper}\` のテストです。\`NX_TASK_TARGET_TARGET\` が空の場合に、step を送信せず、本体の値だけを返すことを確認します。`)
+    const body = await givenStep('値を返す本体がある', () => returning('done'))
+    const result = await whenStep('レーンの外で、本体を渡して補助を呼び出す', () => recorded('', () => run('ボードに Issue が 2 件ある', body)))
+    await thenStep('step を送らずに、本体の値を返す', () => {
+      expect(result).toEqual({ value: 'done', steps: [] })
+    })
+  })
+
+  it.for(SCENARIO_SYNC_STEPS)('$helper は、NX_TASK_TARGET_TARGET が空だと step を送らずに本体の値を返す', async ({ helper, run }) => {
+    await explains(`シナリオの書式の \`${helper}\` のテストです。\`NX_TASK_TARGET_TARGET\` が空の場合に、step を送信せず、本体の値だけを返すことを確認します。`)
+    const body = givenStepSync('値を返す本体がある', () => returning(7))
+    const result = await whenStep('レーンの外で、本体を渡して補助を呼び出す', () => recorded('', () => run('規則にかける', body)))
+    thenStepSync('step を送らずに、本体の値を返す', () => {
       expect(result).toEqual({ value: 7, steps: [] })
     })
   })

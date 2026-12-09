@@ -22,39 +22,41 @@ const annotations = z.strictObject({
   openWorldHint: z.boolean().optional(),
 })
 
-// generated.json は書き出しのコマンドが書く。cli・mcp は公開しない面では持たない。
+// generated.json は書き出しのコマンドが書く。mcp・action は公開しない面では持たない。action は GitHub Actions の action のディレクトリ。
 export const generatedEntrySchema = z.strictObject({
   id: z.string(),
   name: z.string(),
   description: z.string(),
   surfaces: z.strictObject({
-    cli: z.strictObject({ path: z.array(z.string()).min(1) }).optional(),
     mcp: z.strictObject({ tool: z.string() }).optional(),
+    action: z.strictObject({ path: z.string() }).optional(),
   }),
   hidden: z.boolean(),
   deprecated: z.boolean(),
   input: jsonSchemaObject,
-  cli: z.strictObject({
-    positional: z.array(z.string()),
-    flags: z.record(z.string(), z.array(z.string())),
-    // CLI だけが受け取る入力。値は input.properties の値と同じ JSON Schema。MCP の入力（input）には入れない。
-    only: z.record(z.string(), z.unknown()).optional(),
-  }).optional(),
   mcp: z.strictObject({
     // Tool の最上位の title（表示名）。MCP の面を持つ項目で必須かは validate が確かめる。
     title: z.string().optional(),
     output: jsonSchemaObject.optional(),
     annotations: annotations.optional(),
   }).optional(),
+  // action.yml の outputs。キーは output の名前、値は action.yml の description。
+  action: z.strictObject({
+    outputs: z.record(z.string(), z.string()),
+  }).optional(),
 })
 
 export const NAME_SEPARATORS = [' ', '_'] as const
 // 名前の語は英小文字と数字。区切りを含まない。
 export const NAME_WORD_PATTERN = /^[a-z0-9]+$/u
+// 位置の一覧の語は、区切りでつないだ 2 語以上でもよい（issue_dependency のような複数の語の対象）。
+function isPositionWord(word: string): boolean {
+  return word.split(/[ _]/u).every(piece => NAME_WORD_PATTERN.test(piece))
+}
 
 // read_only は読むだけの動詞の印。印の語を名前に持つ項目は、read でない effects を持てない。
 const nameWordSchema = z.strictObject({
-  word: z.string().regex(NAME_WORD_PATTERN),
+  word: z.string().refine(isPositionWord, 'words of a position are lowercase letters and digits, joined by a separator'),
   meaning: z.string().trim().min(1),
   read_only: z.literal(true).optional(),
 })
@@ -105,11 +107,9 @@ const output = z.discriminatedUnion('format', [
 // constraints の要素は、持っているキーで schema を選んでから parse する（z.union にしない）。
 export const conflictConstraintSchema = z.strictObject({ conflicts: z.array(z.string()).min(2) })
 export const dependencyConstraintSchema = z.strictObject({ requires: z.record(z.string(), z.array(z.string())) })
-// kind の要素は、終了コードが決まっていれば code に書く。
-export const exitKindSchema = z.strictObject({ kind: authoredText, code: z.int().min(0).max(255).optional(), when: authoredText })
+export const exitKindSchema = z.strictObject({ kind: authoredText, when: authoredText })
 
-const runExample = z.strictObject({ run: authoredText, note: authoredText })
-// MCP の面を持つ項目の使用例。tools/call の params の arguments に当たる。
+// 使用例。MCP は tools/call の params の arguments、action は with: の inputs に当たる。
 const callExample = z.strictObject({ arguments: z.record(z.string(), z.unknown()), note: authoredText })
 
 export const authoredEntrySchema = z.strictObject({
@@ -135,20 +135,8 @@ export const authoredEntrySchema = z.strictObject({
   })),
   prerequisites: z.array(authoredText),
   idempotent: z.boolean(),
-  examples: z.array(z.union([runExample, callExample])),
-  // CLI の節をページに出す項目の、CLI の使用例。CLI の面を持つ項目だけが書ける。
-  // options は、cli.only の入力ごとの説明。
-  cli_reference: z.strictObject({
-    examples: z.array(runExample).min(1),
-    options: z.record(z.string(), authoredText).optional(),
-  }).optional(),
+  examples: z.array(callExample),
   default_notes: z.record(z.string(), authoredText),
-  // help は、CLI の --help に出す英語の文。prose が ja の定義書で、上の 3 つの欄の代わりに CLI が読む。
-  help: z.strictObject({
-    details: z.array(authoredText),
-    examples: z.array(runExample),
-    default_notes: z.record(z.string(), authoredText),
-  }).optional(),
   behaviors: z.array(behaviorSchema).min(1),
 })
 
@@ -171,6 +159,8 @@ export const authoredFileSchema = z.strictObject({
 export const targetsSchema = z.strictObject({
   format: z.literal(1),
   plugins: z.record(z.string().regex(/^[a-z0-9][a-z0-9-]*$/u), z.strictObject({
+    // 定義書（interface/）と glob の起点のディレクトリ。省いたら plugins/<名前>。
+    root: z.string().regex(/^[a-z0-9][a-z0-9/-]*$/u).optional(),
     entries: z.enum(ENTRIES_MODES),
     coverage: z.enum(COVERAGE_MODES),
     sources: z.array(z.string()),

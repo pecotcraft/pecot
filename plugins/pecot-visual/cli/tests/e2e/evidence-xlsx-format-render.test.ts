@@ -1,29 +1,6 @@
-// Issue #1029 — 固定書式 (帯・罫線・画像枠) が実レンダラを通しても消えないことの e2e。
-// `pnpm test:e2e` 経由でのみ起動する。
-//
-// CUJ: MCP `evidence_create` (実利用者の経由) で xlsx を生成する。
-// soffice で PDF 化し、pdftoppm で全ページを画像にし、色ヒストグラムで装飾の画素が存在することを見る。
-//
-// この流れでしか出ない欠陥クラスは次の 3 つ。
-//   - styles.xml の count / fillId / borderId のずれ。アプリが書式を通知なしに落とす。
-//     XML の構造テストは通るのに、塗りが消える。
-//   - 画像枠 (xdr:pic の a:ln) を描かないレンダラ。
-//   - 画像が丸ごと描画されない。アンカー・rId・media パーツの不整合による。
-//
-// 判定の柱は 2 本ある。
-//   1. 色ヒストグラム: 装飾と画像それぞれの画素が「存在する」ことだけを見る。
-//      ページ分割の位置はフォント代替とスケーリングに依存して動く。
-//      座標でサンプリングすると、書式が正しいまま skip でも fail でもない形で落ちる。
-//      装飾色はフィクスチャ画像の RGB から離してあるので、色の一致は「装飾が描かれた」ことだけを意味する。
-//   2. 帯の水平方向の幾何: 帯色の「途切れずに続く長さ」と「左端から右端までの幅」を比べる。
-//      色ヒストグラムは塗りの総量しか見ない。
-//      そのため、帯が内側の縦罫線で 2 分割された、帯がラベル列だけに縮んだ、といった欠陥は、
-//      画素数が変わらずそのまま通ってしまう。
-//      比率の閾値は置かず、設計上の等値関係だけを当てる。
-//      等値関係は、帯は途切れない / 帯の右端は画像の右端以上 / 帯はページ幅に収まる。
-//
-// skip 判定は既存 evidence-xlsx-soffice.test.ts と同じ CSV 変換スモークに pdftoppm の
-// 有無を足したもの。生成 xlsx 自身を probe にすると実装の欠陥を skip で隠す。
+// Issue #1029 — 固定書式（帯・罫線・画像枠）が実レンダラを通しても消えないことの e2e（`pnpm test:e2e` のみ）。evidence_create の xlsx を soffice で PDF 化し、色ヒストグラムと帯の水平方向の幾何を見る。
+// skip 判定は evidence-xlsx-soffice.test.ts と同じ CSV 変換スモークに、pdftoppm の有無を足したもの。
+// 生成 xlsx を probe にすると、欠陥を skip で隠してしまう。
 
 /* eslint-disable security/detect-non-literal-fs-filename */
 import { spawnSync } from 'node:child_process'
@@ -42,21 +19,18 @@ import { CLI_DIST, drainStderr, makeTransport } from '../_helpers/mcp-stdio.js'
 import { CONVERT_TIMEOUT_MS, ppmToPng, rasterize, readPpm } from '../_helpers/raster.js'
 import type { PpmImage } from '../_helpers/raster.js'
 import { useTemporaryDirectory } from '../_helpers/temporary-directory.js'
+import { explains } from '../_helpers/explains.js'
+import { givenStepSync, step, thenStepSync, whenStep } from '../_helpers/step.js'
 
 const REQUEST_TIMEOUT_MS = 60_000
 
 /**
-装飾ごとに必要な画素数の下限。
-計測の最小は淡青のラベル塗りの 6646 px で、500 はそこから 1 桁の余裕がある。
-滲みや圧縮由来の単発画素 (数 px) とは、桁で分かれる。
+装飾ごとの画素数の下限。計測の最小（淡青のラベル塗り 6646 px）から 1 桁の余裕があり、滲み由来の数 px とは桁で分かれる。
 */
 const MINIMUM_PIXELS = 500
 
 /**
-画像色の一致に許す各チャネルの差。
-LibreOffice は 300DPI 超の画像を再サンプルするため、宣言値からずれる。
-3840x200 の 1 枚は、計測で赤 40・緑 80・青 200 が、青 201 になった。
-装飾の塗りは vector で無変位なので、この許容は画像側にだけ与える。
+画像色の各チャネルの許容差。LibreOffice が 300DPI 超の画像を再サンプルするため（装飾の塗りは vector で無変位なので画像側だけ）。
 */
 const IMAGE_COLOR_TOLERANCE = 2
 
@@ -76,9 +50,7 @@ const DECORATION_COLORS: readonly (readonly [string, readonly [number, number, n
   ['ヘッダー表のラベル塗り (BDD7EE)', [0xBD, 0xD7, 0xEE]],
   ['画像枠 (BFBFBF)', [0xBF, 0xBF, 0xBF]],
   ['罫線 (808080)', [0x80, 0x80, 0x80]],
-  // 注記図形 (callout の枠・highlight・arrow) の線色。callout はセル書式と同じ
-  // フォントを a:latin / a:ea で明示しており、その指定で図形が描画されなくなる形の
-  // 退行をここで捕まえる。
+  // 注記図形の線色。a:latin / a:ea の指定で図形が描画されなくなる退行をここで捕まえる。
   ['注記の線 (FF0000)', [0xFF, 0x00, 0x00]],
 ]
 
@@ -173,11 +145,7 @@ interface ColorMeasurement {
 }
 
 /**
-指定色の画素数と水平方向の広がりを全ページから測る。
-
-`tolerance` は各チャネルの許容差。
-LibreOffice は 300DPI 超の画像を再サンプルするため、画像の色は宣言値から数階調ずれる。
-塗り (vector) は無変位なので、装飾色は 0 で見る。
+指定色の画素数と水平方向の広がりを全ページから測る。`tolerance` は画像の再サンプルによる色のずれ用（塗りは 0）。
 */
 function measureColor(
   // eslint-disable-next-line @typescript-eslint/prefer-readonly-parameter-types -- Buffer は mutable 型
@@ -242,108 +210,119 @@ afterAll(() => {
 })
 
 describe('固定書式のレンダリング', () => {
-  it('MCP evidence_create の出力に帯・罫線・画像枠が描かれる', { timeout: 600_000 }, async (context) => {
+  it('MCP の `evidence_create` が書き出した xlsx を PDF にすると、帯・罫線・画像の枠が描かれる', { timeout: 600_000 }, async (context) => {
+    await explains('エビデンスの xlsx の固定書式の描画のテストです。MCP の `evidence_create` が書き出した xlsx を PDF にして画像化した場合に、帯と罫線の色や画像が描かれ、帯が画像より広く、ページ幅に収まることを確認します。')
     skipWithoutRenderPipeline(context)
 
-    // 代表セットを 1 ブックに集約する。寸法・注記・キャプション長・extraHeaders を
-    // 1 回の変換でまとめて通すことで、重い soffice 起動を 1 度に抑える。
-    expect(LONG_CAPTION.length, '長キャプションの想定字数').toBeGreaterThanOrEqual(60)
-    expect(LONG_CAPTION.length).toBeLessThanOrEqual(80)
-
-    const caseRoot = temporaryRoot('format')
-    mkdirSync(caseRoot, { recursive: true })
-    const items = SHOTS.map((shot) => {
-      const imagePath = path.join(caseRoot, shot.name)
-      writeFileSync(imagePath, buildPng(shot.width, shot.height, [shot.rgb[0], shot.rgb[1], shot.rgb[2]]))
-      return { imagePath, caption: shot.caption }
+    // 代表セットを 1 ブックに集約し、重い soffice 起動を 1 度に抑える。
+    const { caseRoot, specPath, outPath } = givenStepSync('寸法の違う 4 枚の画像と、注記・追加ヘッダー付きの spec がある', () => {
+      const caseRoot = temporaryRoot('format')
+      const specPath = path.join(caseRoot, 'spec.json')
+      mkdirSync(caseRoot, { recursive: true })
+      const items = SHOTS.map((shot) => {
+        const imagePath = path.join(caseRoot, shot.name)
+        writeFileSync(imagePath, buildPng(shot.width, shot.height, [shot.rgb[0], shot.rgb[1], shot.rgb[2]]))
+        return { imagePath, caption: shot.caption }
+      })
+      writeFileSync(specPath, JSON.stringify({
+        title: 'ログイン機能 動作確認エビデンス',
+        createdDate: '2026-08-17',
+        extraHeaders: [
+          { label: '作成者', value: 'K. Hayakawa' },
+          { label: '環境', value: 'staging' },
+        ],
+        items: [
+          {
+            ...items[0],
+            annotations: [
+              {
+                type: 'callout',
+                text: 'ログインボタンを押下',
+                box: { x: 0.05, y: 0.62, w: 0.3, h: 0.12 },
+                anchor: { x: 0.3, y: 0.45 },
+              },
+              { type: 'highlight', box: { x: 0.2, y: 0.35, w: 0.2, h: 0.15 } },
+            ],
+          },
+          ...items.slice(1),
+        ],
+      }), 'utf8')
+      return { caseRoot, specPath, outPath: path.join(caseRoot, 'evidence.xlsx') }
     })
-    const specPath = path.join(caseRoot, 'spec.json')
-    writeFileSync(specPath, JSON.stringify({
-      title: 'ログイン機能 動作確認エビデンス',
-      createdDate: '2026-08-17',
-      extraHeaders: [
-        { label: '作成者', value: 'K. Hayakawa' },
-        { label: '環境', value: 'staging' },
-      ],
-      items: [
-        {
-          ...items[0],
-          annotations: [
-            {
-              type: 'callout',
-              text: 'ログインボタンを押下',
-              box: { x: 0.05, y: 0.62, w: 0.3, h: 0.12 },
-              anchor: { x: 0.3, y: 0.45 },
-            },
-            { type: 'highlight', box: { x: 0.2, y: 0.35, w: 0.2, h: 0.15 } },
-          ],
-        },
-        ...items.slice(1),
-      ],
-    }), 'utf8')
-    const outPath = path.join(caseRoot, 'evidence.xlsx')
 
-    const transport = makeTransport()
-    const readStderr = drainStderr(transport.stderr)
-    const client = new AttachingClient({ name: 'pecotv-e2e-evidence-format', version: '0.0.0' })
-    try {
-      await client.connect(transport, { timeout: REQUEST_TIMEOUT_MS })
-      const called = await client.callTool(
-        { name: 'evidence_create', arguments: { input_path: specPath, out_path: outPath } },
-        { timeout: REQUEST_TIMEOUT_MS },
-      )
-      await attachFile('エビデンスの xlsx', outPath)
-      expect(called.isError, `子プロセス stderr: ${readStderr()}`).toBeUndefined()
-    }
-    finally {
-      await client.close()
-    }
-    expect(existsSync(outPath)).toBe(true)
-
-    const converted = await new SofficePdfConverter().convertToPdf({
-      inputPath: outPath,
-      outputDirectory: path.join(caseRoot, 'pdf'),
-      timeoutMs: CONVERT_TIMEOUT_MS,
+    const { called, stderrText, converted, pages, rasters } = await whenStep('evidence_create で xlsx を書き出し、soffice で PDF にして画素に変換する', async () => {
+      const transport = makeTransport()
+      const readStderr = drainStderr(transport.stderr)
+      const client = new AttachingClient({ name: 'pecotv-e2e-evidence-format', version: '0.0.0' })
+      try {
+        await step('evidence 用の MCP のサーバへ接続する', () =>
+          client.connect(transport, { timeout: REQUEST_TIMEOUT_MS }))
+        const called = await step('spec から evidence_create で xlsx を書き出す', () =>
+          client.callTool(
+            { name: 'evidence_create', arguments: { input_path: specPath, out_path: outPath } },
+            { timeout: REQUEST_TIMEOUT_MS },
+          ))
+        await attachFile('エビデンスの xlsx', outPath)
+        const stderrText = readStderr()
+        const converted = await step('xlsx を soffice で PDF にする', () =>
+          new SofficePdfConverter().convertToPdf({
+            inputPath: outPath,
+            outputDirectory: path.join(caseRoot, 'pdf'),
+            timeoutMs: CONVERT_TIMEOUT_MS,
+          }))
+        const pageFiles = rasterize(converted.pdfPath, path.join(caseRoot, 'ppm'))
+        const rasters = pageFiles.map(page => readPpm(page))
+        return { called, stderrText, converted, pages: pageFiles, rasters }
+      }
+      finally {
+        await client.close()
+      }
     })
-    // soffice は load 失敗でも exit 0 を返すため、PDF の実在と非空を成否条件にする。
-    expect(existsSync(converted.pdfPath)).toBe(true)
-    expect(statSync(converted.pdfPath).size).toBeGreaterThan(0)
-
-    const pages = rasterize(converted.pdfPath, path.join(caseRoot, 'ppm'))
-    const rasters = pages.map(page => readPpm(page))
     for (const [index, raster] of rasters.entries()) {
       await attachContent(`判定した ${String(index + 1)} ページ目`, ppmToPng(raster), '.png')
     }
-    expect(pages.length).toBeGreaterThan(0)
 
-    for (const [label, rgb] of DECORATION_COLORS) {
-      expect(measureColor(rasters, rgb).pixels, `${label} の画素が足りない`)
-        .toBeGreaterThanOrEqual(MINIMUM_PIXELS)
-    }
-    // 装飾は出ているのに画像が描かれていない PDF を通さないための対照。1 枚でも
-    // 欠けると落ちるよう 4 枚すべてを見る。
-    for (const shot of SHOTS) {
-      expect(measureColor(rasters, shot.rgb, IMAGE_COLOR_TOLERANCE).pixels, `${shot.name} が描かれていない`)
-        .toBeGreaterThanOrEqual(MINIMUM_PIXELS)
-    }
-
-    // 帯の幾何。塗りの総量では捕まらない「帯が内側の縦罫線で 2 分割された」
-    // 「帯がラベル列だけに縮んだ」を、閾値ではなく等値関係で当てる。
-    // 1 枚目は 1920x1080 → 表示幅 960px で、帯と同じ幅に描かれるはずの画像。
-    const fullWidthImage = measureColor(rasters, SHOTS[0]?.rgb ?? [0, 0, 0], IMAGE_COLOR_TOLERANCE)
-    expect(fullWidthImage.longestRunAtWidestExtent).toBeGreaterThan(0)
-    const pageWidth = rasters[0]?.width ?? 0
-    for (const [label, rgb] of BAND_COLORS) {
-      const band = measureColor(rasters, rgb)
-      // 帯の内側に縦罫線が残ると、最も広い行でも連続長が幅に届かない。
-      expect(band.longestRunAtWidestExtent, `${label} が途中で途切れている`)
-        .toBe(band.widestExtent)
-      // 帯の右端は画像の右端に揃える設計。ラベル列だけに縮むと画像幅を大きく下回る。
-      expect(band.widestExtent, `${label} が画像より狭い`)
-        .toBeGreaterThanOrEqual(fullWidthImage.longestRunAtWidestExtent)
-      // A4 幅 1 ページの印刷設定が働いていれば帯はページ幅に収まる。
-      expect(band.rightmost, `${label} がページ幅からはみ出している`)
-        .toBeLessThan(pageWidth)
-    }
+    thenStepSync('長いキャプションが想定の字数で、evidence_create がエラーを返さずに xlsx を書き出す', () => {
+      expect(LONG_CAPTION.length, '長キャプションの想定字数').toBeGreaterThanOrEqual(60)
+      expect(LONG_CAPTION.length).toBeLessThanOrEqual(80)
+      expect(called.isError, `子プロセス stderr: ${stderrText}`).toBeUndefined()
+      expect(existsSync(outPath)).toBe(true)
+    })
+    thenStepSync('PDF が実在して空でなく、描画されたページがある', () => {
+      // soffice は load 失敗でも exit 0 を返すため、PDF の実在と非空を成否条件にする。
+      expect(existsSync(converted.pdfPath)).toBe(true)
+      expect(statSync(converted.pdfPath).size).toBeGreaterThan(0)
+      expect(pages.length).toBeGreaterThan(0)
+    })
+    thenStepSync('帯・罫線・画像枠・注記の色の画素が足りていて、4 枚の画像の色も描かれている', () => {
+      for (const [label, rgb] of DECORATION_COLORS) {
+        expect(measureColor(rasters, rgb).pixels, `${label} の画素が足りない`)
+          .toBeGreaterThanOrEqual(MINIMUM_PIXELS)
+      }
+      // 装飾は出ているのに画像が描かれていない PDF を通さないための対照。1 枚でも欠けると落ちるよう 4 枚すべてを見る。
+      for (const shot of SHOTS) {
+        expect(measureColor(rasters, shot.rgb, IMAGE_COLOR_TOLERANCE).pixels, `${shot.name} が描かれていない`)
+          .toBeGreaterThanOrEqual(MINIMUM_PIXELS)
+      }
+    })
+    thenStepSync('帯が途切れず、画像より狭くならず、ページ幅に収まる', () => {
+      // 塗りの総量では捕まらない「帯が内側の縦罫線で 2 分割された」「帯がラベル列だけに縮んだ」を、等値関係で当てる。
+      // 1 枚目は 1920x1080 → 表示幅 960px で、帯と同じ幅に描かれるはずの画像。
+      const fullWidthImage = measureColor(rasters, SHOTS[0]?.rgb ?? [0, 0, 0], IMAGE_COLOR_TOLERANCE)
+      expect(fullWidthImage.longestRunAtWidestExtent).toBeGreaterThan(0)
+      const pageWidth = rasters[0]?.width ?? 0
+      for (const [label, rgb] of BAND_COLORS) {
+        const band = measureColor(rasters, rgb)
+        // 帯の内側に縦罫線が残ると、最も広い行でも連続長が幅に届かない。
+        expect(band.longestRunAtWidestExtent, `${label} が途中で途切れている`)
+          .toBe(band.widestExtent)
+        // 帯の右端は画像の右端に揃える設計。ラベル列だけに縮むと画像幅を大きく下回る。
+        expect(band.widestExtent, `${label} が画像より狭い`)
+          .toBeGreaterThanOrEqual(fullWidthImage.longestRunAtWidestExtent)
+        // A4 幅 1 ページの印刷設定が働いていれば帯はページ幅に収まる。
+        expect(band.rightmost, `${label} がページ幅からはみ出している`)
+          .toBeLessThan(pageWidth)
+      }
+    })
   })
 })

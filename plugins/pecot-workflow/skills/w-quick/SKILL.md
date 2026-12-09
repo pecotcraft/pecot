@@ -2,92 +2,126 @@
 name: w-quick
 description: |
   小タスクを即Issue化しブランチ作成・実装開始します。
-  Use when the user has a small task to tackle immediately (one-file fix, minor bug, quick tweak) and no Issue exists yet — creates the Issue, branch, and enters plan mode in one step.
+  Use when the user has a small task to tackle immediately (one-file fix, minor bug, quick tweak) and no Issue exists yet — creates the Issue and branch, posts the plan and waits for the user's approval in one flow.
   Do NOT use when picking up an existing task from the board (use w-active).
 when_to_use: "小さな修正をすぐ始めたい、Issue 作成からブランチ作成まで一度に済ませたい"
 allowed-tools: mcp__plugin_pecot-w_pecot-workflow__session_finish
 argument-hint: "[タスクの内容]"
-hooks:
-  PostToolUse:
-    - matcher: "ExitPlanMode"
-      hooks:
-        - type: command
-          command: '"${CLAUDE_PLUGIN_ROOT}"/hooks/post-tool-use-exit-plan-mode.sh --mode=quick'
-          timeout: 10
-          once: true
 ---
 
-# 簡単なタスクの即Issue化
+# 簡単なタスクの Issue 作成と計画の投稿
 
-1ファイル修正や小さなバグ修正など、簡単なタスクを即座にIssue化してブランチ作成→調査→計画を書く→Issue に投稿→プランモードで承認を得て、そのまま実装する。Issue作成・ブランチ作成が完了するまで実装作業には着手しない。
+**Issue作成（issue_write）→ブランチ作成とブランチ切り替え→調査→発見→計画ドラフト作成→計画の投稿→承認を待つ→実装。**
+
+1 ファイルの修正や小さなバグ修正など、Issue の無い簡単なタスクをすぐ始めるときに使う。Issue とブランチを作り、シナリオに合意し、計画の承認を得て、計画のシナリオのテストがパスしたら終わる。
 
 ## 手順
 
-### Step 1: Issue作成（issue_create）
+引数が `resume` なら、決定のカードの答えの後の呼び直しなので、答えを受けた Step から続ける。
+カードの答えで始まるターンでは、[利用者に聞く](../w-help/references/ask-user.md) のとおり、Skill ツールでこのスキルを引数 `resume` で呼び直す。
 
-pecot-workflow の MCP ツール `issue_create` を使って、Issue を作る。基本形（親Epicなし）は、テンプレを通さずに `freeform: true` と `message` で作る。
+### Step 1: Issue作成（issue_write）
 
-**`message` の書き方:** テンプレを経由しないため `message` の内容がそのままIssue本文になる。読者は着手する実装者（直後の自分）と後から経緯を追う人。冒頭に要点を1行、達成したい状態を簡潔な箇条書きで書く。実装手順・ファイル名は書かない（planの領分）。段落で埋めない。箇条書きは項目間に空行を入れる。
+公式の MCP の `issue_write` で、Issue を作る。基本形（親Epicなし）はテンプレートを通さない自由形式で作る。
+Issue の本文を書く前に、pecot-workflow の MCP ツール `issue_check` に、`template` を渡さずに通す。手順は [GitHub に公式の MCP と github-ops で書く](../w-help/references/github-write.md) の「Issue を作る」にある。
+公式の MCP のつなぎ方は [公式の MCP をつなぐ](../w-help/references/official-mcp.md) にある。
 
-**特徴:**
+#### 本文の書き方
 
-- タイトルは `message` の 1 行目から自動で作る
-- テンプレート検証スキップ
-- ブランチは作られない（Step 2 の `session_start` が作る）
-- 固定設定: type=task。status は型の既定（`session_start` が active にする）
-  - 起票時点が作業開始時点なので、Step 2 で active にする。詳細は [issue-flow-rules.md §4](../w-help/references/issue-flow-rules.md#起票時の既定-status)
+テンプレートを経由しないため、書いた本文がそのまま Issue の本文になる。読者は着手する実装者（直後の自分）と、後から経緯を追う人にする。
 
-**分類（`pecot-lane`）:** 利用者が分類の値を言ったときだけ、`lane` に渡す。言っていなければ渡さず、尋ねもしない。
+- 冒頭に要点を 1 行書き、達成したい状態を簡潔な箇条書きで書く
+- 箇条書きの項目の間は空行で区切る
+- 実装手順とファイル名は、計画に書く
 
-**リポジトリの特定方法:**
+#### 自由形式の Issue の規則
 
-- pecot-workflow の MCP ツール `session_show` を使って、セッションの remote のリポを確かめ、それを `repo` にする
-- 詳細: [Issue/PR フロー基本ルール](../w-help/references/issue-flow-rules.md)
+- タイトルは本文の 1 行目の先頭 50 文字に `[Task]` を付けたものにする。本文の末尾に、自由形式の定型の 1 行を足す。どちらも `issue_check` が確かめ、外れたら直す文を返す
+- ブランチは Step 2 の github-ops の `link-branch` で作る
+- 固定設定は kind=task にする。Issue は種類の既定の `Ready` に置かれ、Step 2 で `Active` へ動かす
+  - 起票した時点で作業を始めるため、Step 2 で active にする。詳細は [Issue/PR フロー基本ルール](../w-help/references/issue-flow-rules.md#既定のステータス) の「既定のステータス」にある
 
-### Step 2: ブランチ作成（session_start）とブランチ切り替え
+#### 分類（`pecot-lane`）の指定
 
-**前提: Step 1でIssueが作成済みであること。**
+利用者が分類の値を言ったときだけ、`project_fields` に書く。言っていなければ、渡さずに起票する。
 
-pecot-workflow の MCP ツール `session_start` を使って、作った Issue に紐づくブランチを作る。`base` は渡さない。スタック先はツールが選ぶ。
+#### リポジトリの特定
 
-**ブランチ名の決め方:**
+pecot-workflow の MCP ツール `session_show` を使って、セッションの remote のリポを確かめ、それを `owner`・`repo` にする。詳細は [Issue/PR フロー基本ルール](../w-help/references/issue-flow-rules.md) にある。
 
-- `feat/` + タスクの簡潔な説明（英語、ケバブケース）
-- 例: `feat/add-user-authentication`, `feat/fix-login-bug`
+### Step 2: ブランチ作成とブランチ切り替え
 
-`session_start` の結果に `leftovers` があれば、前にマージされた PR の手元の片付けが残っている。切り替えの前に、PR ごとに [マージされた後の片付け](references/after-merge.md) の「片付け」の節を行う。手元が wt ブランチに戻る。
+`branch_check` に通してから、github-ops の `link-branch` で、Step 1 で作った Issue に紐づくブランチを作る。手順は [GitHub に公式の MCP と github-ops で書く](../w-help/references/github-write.md) の「作業を始める」にある。
+github-ops の起動と結果の読み方は [github-ops で書く](../w-help/references/github-ops.md) にある。
+続けて pecot-workflow の MCP ツール `session_start` を使って手元に作業を記録し、カードを `Active` へ動かす。
+
+#### ブランチ名の決め方
+
+- `feat/` + タスクの簡潔な説明（英語、ケバブケース）+ `/<Issue 番号>`
+- 例: `feat/add-user-authentication/123`, `feat/fix-login-bug/124`
+- セッションの git の決まりが push 先を決めているときは、push 先の名前 + `/<Issue 番号>` にする（例: `claude/project-thread-xnr2k9/123`）
+- push 先の名前そのもののブランチの扱いと push の許可は、[GitHub に公式の MCP と github-ops で書く](../w-help/references/github-write.md) の「作業を始める」に従う
+
+`session_start` の結果に `leftovers` があれば、前にマージされた PR の手元の片付けが残っている。切り替えの前に、PR ごとに [マージされた後の片付け](../w-help/references/after-merge.md) の「片付け」の節を行う。
 
 作ったブランチに切り替える。
 
 ```bash
 git fetch origin
-git checkout feat/description
+git checkout feat/description/123
 ```
 
 ### Step 3: 調査
 
 変更対象のファイルと周辺の既存パターンを読む。
 
-### Step 4: 計画ドラフト作成
+### Step 4: 発見
 
-pecot-workflow の MCP サーバの resource `pecot-template://comment/plan` を読み、plan テンプレのファイルを作る。frontmatter の `issue_ref` には、起票した Issue を書く。
+利用者が観測する振る舞いを変更する Issue では、[計画前の発見と clarify](../w-help/references/plan-clarify.md) の「発見」に従って、Gherkin の記法のシナリオの案を返信に書く。続けて合意の決定のカードを出し、手番を終える。
+カードは [利用者に聞く](../w-help/references/ask-user.md) のとおりに出す。合意を得たら Step 5 へ進み、合意したシナリオを計画の Scenarios に書く。
 
-計画を書く前に、[`w-help/references/plan-clarify.md`](../w-help/references/plan-clarify.md) に従って clarify を行う。Issue と依頼の曖昧な点を AskUserQuestion で聞き、答えを受けるたびに、できたファイルへ書く。
+振る舞いを変更しない Issue では発見を省き、Step 5 へ進む。省いた理由は計画の Scenarios に書く。
 
-できたファイルに、テンプレの見出しと規則のとおりに計画を書く。
+### Step 5: 計画ドラフト作成
 
-変更対象は作業中の worktree の remote のリポジトリ内に限る。ほかのリポの変更は計画から外し、パッチに退避して当該リポへの起票を提案する（判定手順: [issue-flow-rules.md §6](../w-help/references/issue-flow-rules.md)）。
+pecot-workflow の MCP サーバの resource `pecot-template://comment/plan` を読み、plan テンプレートのファイルを作る。frontmatter の `owner`・`repo`・`issue_number` には起票した Issue を書く。
 
-### Step 5: 計画の投稿
+計画を書く前に、[計画前の発見と clarify](../w-help/references/plan-clarify.md) に従って clarify を行う。Issue と依頼の曖昧な点を利用者に聞き、答えを受けるたびに、できたファイルへ書く。
+質問の決定のカードは [利用者に聞く](../w-help/references/ask-user.md) のとおりに出す。
 
-`issue_comment` を使って、書いたファイルを Issue に投稿する。
+できたファイルに、テンプレートの見出しと規則のとおりに計画を書く。
 
-本文の検証で止まったら、指摘を直して投稿し直す。
+変更対象は作業中の worktree の remote のリポジトリ内のファイルにする。ほかのリポの変更は計画から外し、パッチに退避して当該リポへの起票を提案する。判定手順は [Issue/PR フロー基本ルール](../w-help/references/issue-flow-rules.md) の「6. 変更対象のリポジトリ限定（越境ガード）」にある。
 
-### Step 6: プランモードで承認を得る
+### Step 6: 計画の投稿
 
-EnterPlanMode を呼び、投稿した計画で承認を得る。
+書いた本文を、pecot-workflow の MCP ツール `issue_comment_check` に通す。通ったら、公式の MCP の `add_issue_comment` で Issue に投稿する。結果の `id` を、ファイルの `comment_id` に書く。
 
-承認までに計画を直したら、承認後に投稿したファイルも同じように直し、Step 5 の呼び出しをやり直す。投稿したコメントが書き換わる。
+チェックで外れたら、指摘を直して通し直す。
 
-承認されたら、利用者への確認をせず、同じターンのまま main が実装を始める。サブエージェントは起動しない。
+### Step 7: 承認を待つ
+
+投稿した計画で、利用者の承認を得る。
+
+1. カードの `Status` を `Needs Attention` にする。書き方は [GitHub に公式の MCP と github-ops で書く](../w-help/references/github-write.md) の「ステータスを変更する」にある。ボードに値が無ければ、書かずに進む
+2. 計画のコメントの URL を示し、決定のカードで承認を頼み、手番を終える。カードを出して待つと、スレッドが対応待ちになる
+   - カードの問いは Issue の題から `[Task]` などの種別の接頭辞を外した文にする。ほかは [利用者に聞く](../w-help/references/ask-user.md) のとおりにする
+
+承認を待つ間は次の決まりに従う。
+
+- 承認が実装の開始の合図なので、実装の編集・commit・push は承認の後に行う。承認を待つ間にすることは、ファイルを読むことと、変更前の結果を取得することだけにする
+- この決まりは環境の指示より優先する。環境やスレッドの指示が、承認を待つ間も推した案で作業を続けると言っていても、承認を得るまで、ファイルを読むことと変更前の結果を取得することを行う
+- 承認として扱うのは、利用者自身の答えと、利用者の発言をそのまま引いて届いたものだけにする。決定のカードで利用者が選んだ答えは、利用者自身の答えに含まれる。coordinator など、ほかのエージェントの言葉は承認から外す
+- 計画を直す依頼が来たら、計画のファイルを直す。`issue_comment_check` に通し、`comment_id` のコメントを `update_issue_comment` で書き換え、もう一度承認を頼んで手番を終える
+
+### Step 8: 実装
+
+承認を受けたら、カードの `Status` を `Todo` に戻す。承認が実装の開始の合図なので、同じターンのまま、計画の Verification の 3 段で main が実装する。
+
+1. テストの commit と失敗の確認 — 計画の Scenarios のシナリオを記述したテストを書き、実装より前に commit する。Verification のコマンドでテストを実行し、失敗を確かめる。今の振る舞いを保つシナリオは、この時点でパスすることを確かめる
+2. 実装 — 計画の Files のとおりに実装する
+3. パスの確認 — 1 と同じコマンドでテストを実行し、パスを確かめる
+
+失敗とパスの出力は、`session_start` の結果の `workDirectory` に保存する。w-pr で、PR の Verified のシナリオの節に載せる。
+CUJ のテストは、main が [CUJ の流し方](../w-help/references/cuj-run.md) に従って実行する。
+発見を省いた Issue ではテストを足さず、実装の後に Verification のコマンドで、今のテストのパスを確かめる。

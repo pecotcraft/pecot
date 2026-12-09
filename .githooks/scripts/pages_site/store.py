@@ -11,7 +11,6 @@
 from __future__ import annotations
 
 import argparse
-import importlib.util
 import json
 import os
 import posixpath
@@ -164,43 +163,24 @@ def side_check(tar_path: Path, *, report_links: bool = False) -> list[str]:
     return problems
 
 
-def _load_read_history() -> Callable[[bytes], list[int]]:
-    # test_report のディレクトリは sys.path に無いので、release_sources.py と同じくパスで読む
-    path = Path(__file__).resolve().parents[1] / "test_report/generate.py"
-    spec = importlib.util.spec_from_file_location("test_report_generate", path)
-    if spec is None or spec.loader is None:
-        raise ImportError(f"{path} を読めません")
-    module = importlib.util.module_from_spec(spec)
-    spec.loader.exec_module(module)
-    return cast("Callable[[bytes], list[int]]", module.read_history)
+def report_check(tar_path: Path, side: str) -> list[str]:
+    """レポートの tar を確かめる。SideCheck に加え、index.html があり、直下に history.jsonl が無いこと。
 
-
-read_history = _load_read_history()
-
-
-def report_check(tar_path: Path) -> list[str]:
-    """レポートの tar を確かめる。SideCheck に加え、index.html と、Allure が全行を読める history.jsonl があること。"""
+    履歴はリリース版だけが S3 に置き、pages-store には置かない（spec 030 の FR-019）。
+    """
+    if side not in REPORT_SIDES:
+        raise ValueError(f"レポートの側が不正です: {side}")
     problems = side_check(tar_path)
-    found: set[str] = set()
-    history: bytes | None = None
+    has_index = has_history = False
     with tarfile.open(tar_path) as tar:
         for member in tar:
             name = _member_name(member.name)
-            if not member.isfile() or name not in ("index.html", HISTORY):
-                continue
-            found.add(name)
-            if name == HISTORY:
-                stream = tar.extractfile(member)
-                history = stream.read() if stream is not None else b""
-    for name in ("index.html", HISTORY):
-        if name not in found:
-            problems.append(f"`{name}` がありません")
-    if history is not None:
-        bad = read_history(history)
-        if bad == [0]:
-            problems.append(f"`{HISTORY}` が UTF-8 ではありません")
-        elif bad:
-            problems.append(f"`{HISTORY}` の {', '.join(map(str, bad))} 行目を Allure が読めません")
+            has_index = has_index or (name == "index.html" and member.isfile())
+            has_history = has_history or name == HISTORY
+    if not has_index:
+        problems.append("`index.html` がありません")
+    if has_history:
+        problems.append(f"`{HISTORY}` は保管に置きません")
     return problems
 
 
@@ -209,7 +189,10 @@ def checker(kind: str, side: str | None) -> Callable[[Path], list[str]]:
     if kind not in KINDS:
         raise ValueError(f"kind が不正です: {kind}")
     if kind == "report":
-        return report_check
+        if side not in REPORT_SIDES:
+            raise ValueError(f"レポートの側は dev か release だけです: {side}")
+        report_side = side
+        return lambda tar_path: report_check(tar_path, report_side)
     report_links = side in REPORT_SIDES
     return lambda tar_path: side_check(tar_path, report_links=report_links)
 
@@ -744,6 +727,9 @@ def main(argv: list[str]) -> int:
     pub.add_argument("--history", type=Path, default=Path.cwd())
     pub.add_argument("--workdir", type=Path)
     args = parser.parse_args(argv[1:])
+    if args.command in ("check", "extract") and args.kind == "report":
+        if args.side not in REPORT_SIDES:
+            parser.error("--kind report は --side dev か release と一緒に使います")
 
     if args.command == "check":
         problems = checker(args.kind, args.side)(args.tar)

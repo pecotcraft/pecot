@@ -5,12 +5,12 @@
 
 import type { CallToolResult } from '@modelcontextprotocol/server'
 import type { FailureKind } from '../domain/allowlist.js'
-// 上限（research R8）の定義は infra 側に置く。子プロセスの捕捉上限が同じ値を基準にするが、
+// 上限の定義は infra 側に置く。子プロセスの捕捉上限が同じ値を基準にするが、
 // 依存方向が infra → mcp を許さないため。
 import { OUTPUT_LIMIT_BYTES } from '../infra/awscli.js'
 
 /**
-ツール 1 回分の実行結果（data-model.md の ExecutionResult）。data はツールの項目で、structuredContent の最上位に並ぶ。
+ツール 1 回分の実行結果。data はツールの項目で、structuredContent の最上位に並ぶ。
 */
 export type ExecutionResult = SucceededExecution | FailedExecution
 

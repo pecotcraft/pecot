@@ -1,6 +1,5 @@
-// infra/slidev-project/eslint-runner.ts の unit test。
-// eslint bin は、argv / cwd を出力するだけの stub に fake resolver で差し替える。
-// 子プロセスへ渡す引数と cwd=talk-dir が成立することを、実 spawn で検証する。
+// infra/slidev-project/eslint-runner.ts の unit test。eslint bin を argv / cwd を出力する stub に差し替え、
+// 子プロセスへ渡す引数と cwd=talk-dir を実 spawn で検証する。
 
 /* eslint-disable security/detect-non-literal-fs-filename */
 import { mkdirSync, mkdtempSync, readFileSync, realpathSync, rmSync, writeFileSync } from 'node:fs'
@@ -18,6 +17,8 @@ import {
   resolveEslintBin,
 } from '../../../src/infra/slidev-project/eslint-runner.js'
 import { verifies } from '../../_helpers/verifies.js'
+import { explains } from '../../_helpers/explains.js'
+import { givenStepSync, thenStepSync, whenStep, whenStepSync } from '../../_helpers/step.js'
 
 const HERE = import.meta.dirname
 const PLUGIN_ROOT = path.resolve(HERE, '..', '..', '..', '..')
@@ -31,6 +32,19 @@ const LINT: DeckLintInput = {
 }
 
 const state = { temporaryRoot: '' }
+
+/**
+同期の処理が投げた例外を返す。投げなければ undefined を返す。
+*/
+function thrownBy(run: () => unknown): unknown {
+  try {
+    run()
+  }
+  catch (error: unknown) {
+    return error
+  }
+  return undefined
+}
 
 beforeEach(() => {
   const created = mkdtempSync(path.join(tmpdir(), 'pecotv-eslint-runner-'))
@@ -55,54 +69,69 @@ function writeStubBin(): string {
 }
 
 describe('ChildProcessEslintRunner', () => {
-  it('talk-dir を cwd に、本体の deck lint 設定と JSON formatter で eslint を起動する', async (context) => {
+  it('talk-dir を作業ディレクトリにして、本体の deck lint 設定と JSON 形式の出力で eslint を起動する', async (context) => {
     await verifies(context, 'PV-SLIDE-LINT-04')
-    const talkDirectory = path.join(state.temporaryRoot, 'talk')
-    mkdirSync(talkDirectory, { recursive: true })
-    const stub = writeStubBin()
+    await explains('eslint を子プロセスとして起動する `ChildProcessEslintRunner` のテストです。引数と作業ディレクトリを表示する代役を起動した場合に、deck lint の設定と対象の `pages/**/*.md`・`slides.md` が引数に渡されることを確認します。')
+    const { talkDirectory, stub } = givenStepSync('talk-dir と、引数と cwd を出力する eslint の代役', () => {
+      const talkDirectory = path.join(state.temporaryRoot, 'talk')
+      mkdirSync(talkDirectory, { recursive: true })
+      const stub = writeStubBin()
+      return { talkDirectory, stub }
+    })
 
-    const result = await new ChildProcessEslintRunner(() => stub).run({
+    const result = await whenStep('代役の eslint を ChildProcessEslintRunner で起動する', () => new ChildProcessEslintRunner(() => stub).run({
       talkDirectory,
       assetsDirectory: ASSETS_DIR,
       deckLintConfig: DECK_LINT_CONFIG,
       lint: LINT,
-    })
+    }))
 
-    expect(result.exitCode).toBe(0)
-    // eslint-disable-next-line no-restricted-syntax -- JSON.parse 戻りの narrowing
-    const observed = JSON.parse(result.stdout) as { argv: string[], cwd: string, deckLint: string }
-    expect(observed.argv).toStrictEqual([
-      '--no-fix',
-      '--config',
-      DECK_LINT_CONFIG,
-      '--format',
-      'json',
-      '--no-error-on-unmatched-pattern',
-      'pages/**/*.md',
-      'slides.md',
-    ])
-    // flat config の files / ignores は cwd 基準で解決されるため、cwd=talk-dir が成立条件。
-    expect(observed.cwd).toBe(talkDirectory)
-    // 本体の設定は宣言を読まず、解釈済みの lint の 4 項目を環境変数の JSON で受ける。
-    expect(JSON.parse(observed.deckLint)).toStrictEqual(LINT)
+    thenStepSync('終了コード 0 で、deck lint の設定と対象を引数に、talk-dir を cwd に、lint を環境変数の JSON に渡して起動する', () => {
+      expect(result.exitCode).toBe(0)
+      // eslint-disable-next-line no-restricted-syntax -- JSON.parse 戻りの narrowing
+      const observed = JSON.parse(result.stdout) as { argv: string[], cwd: string, deckLint: string }
+      expect(observed.argv).toStrictEqual([
+        '--no-fix',
+        '--config',
+        DECK_LINT_CONFIG,
+        '--format',
+        'json',
+        '--no-error-on-unmatched-pattern',
+        'pages/**/*.md',
+        'slides.md',
+      ])
+      // flat config の files / ignores は cwd 基準で解決されるため、cwd=talk-dir が成立条件。
+      expect(observed.cwd).toBe(talkDirectory)
+      // 本体の設定は宣言を読まず、解釈済みの lint の 4 項目を環境変数の JSON で受ける。
+      expect(JSON.parse(observed.deckLint)).toStrictEqual(LINT)
+    })
   })
 
-  it('glob はシェル展開されず文字列のまま eslint に渡る', async () => {
-    const talkDirectory = path.join(state.temporaryRoot, 'talk-glob')
-    mkdirSync(path.join(talkDirectory, 'pages'), { recursive: true })
-    writeFileSync(path.join(talkDirectory, 'pages', 'a.md'), '# a\n', 'utf8')
-    writeFileSync(path.join(talkDirectory, 'pages', 'b.md'), '# b\n', 'utf8')
-    const stub = writeStubBin()
-
-    const result = await new ChildProcessEslintRunner(() => stub).run({
-      talkDirectory,
-      assetsDirectory: ASSETS_DIR,
-      deckLintConfig: DECK_LINT_CONFIG,
-      lint: LINT,
+  it('glob は、シェルで展開せず、文字列のまま eslint に渡す', async () => {
+    await explains('eslint を子プロセスとして起動する `ChildProcessEslintRunner` のテストです。`pages/` の下に複数の Markdown がある場合に、`pages/**/*.md` を展開せず、そのままの文字列で eslint の引数に渡すことを確認します。')
+    const { talkDirectory, stub } = givenStepSync('pages の下の 2 つの md と、eslint の代役', () => {
+      const talkDirectory = path.join(state.temporaryRoot, 'talk-glob')
+      mkdirSync(path.join(talkDirectory, 'pages'), { recursive: true })
+      writeFileSync(path.join(talkDirectory, 'pages', 'a.md'), '# a\n', 'utf8')
+      writeFileSync(path.join(talkDirectory, 'pages', 'b.md'), '# b\n', 'utf8')
+      const stub = writeStubBin()
+      return { talkDirectory, stub }
     })
-    // eslint-disable-next-line no-restricted-syntax -- JSON.parse 戻りの narrowing
-    const observed = JSON.parse(result.stdout) as { argv: string[] }
-    expect(observed.argv).toContain('pages/**/*.md')
+
+    const observed = await whenStep('代役の eslint を起動して出力を読む', async () => {
+      const result = await new ChildProcessEslintRunner(() => stub).run({
+        talkDirectory,
+        assetsDirectory: ASSETS_DIR,
+        deckLintConfig: DECK_LINT_CONFIG,
+        lint: LINT,
+      })
+      // eslint-disable-next-line no-restricted-syntax -- JSON.parse 戻りの narrowing
+      return JSON.parse(result.stdout) as { argv: string[] }
+    })
+
+    thenStepSync('glob が展開されず、文字列のまま eslint の引数に渡る', () => {
+      expect(observed.argv).toContain('pages/**/*.md')
+    })
   })
 })
 
@@ -155,106 +184,175 @@ function writeHoistedEslint(options: Readonly<{
 }
 
 describe('resolveEslintBin', () => {
-  // 解決先のパスは package manager の配置で変わる。
-  // pnpm 11 以降の hoisted linker は同版の依存を symlink で共有し、realpath が assets の外になる。
+  // 解決先のパスは package manager の配置で変わる（pnpm 11 以降の hoisted linker は symlink で共有し、realpath が assets の外になる）。
   // 守るのは「assets/slidev が宣言した版の eslint」。
-  it('assets/slidev が宣言した版の eslint bin を解決する', () => {
-    const binPath = resolveEslintBin(ASSETS_DIR)
-    expect(binPath.endsWith(path.join('bin', 'eslint.js'))).toBe(true)
-    const resolvedManifestPath = path.join(path.dirname(binPath), '..', 'package.json')
-    const resolvedManifest: unknown = JSON.parse(readFileSync(resolvedManifestPath, 'utf8'))
-    const assetsManifestPath = path.join(ASSETS_DIR, 'package.json')
-    const assetsManifest: unknown = JSON.parse(readFileSync(assetsManifestPath, 'utf8'))
-    const resolvedVersion = isRecord(resolvedManifest) ? String(resolvedManifest['version']) : ''
-    const devDependencies = isRecord(assetsManifest) ? assetsManifest['devDependencies'] : undefined
-    const wantRange = isRecord(devDependencies) ? String(devDependencies['eslint']) : ''
-    const resolvedMajor = Number(resolvedVersion.split('.', 1)[0])
-    expect(doesRangeAllowMajor(wantRange, resolvedMajor), `${resolvedVersion} が ${wantRange} を満たさない`).toBe(true)
+  it('assets/slidev が宣言した版の eslint を解決する', async () => {
+    await explains('eslint の実行ファイルを解決する `resolveEslintBin` のテストです。実際の `assets/slidev` を渡した場合に、`bin/eslint.js` を解決し、そのバージョンのメジャーが `devDependencies.eslint` の範囲に含まれることを確認します。')
+    const assetsDirectory = givenStepSync('実際の assets/slidev', () => ASSETS_DIR)
+
+    const { binPath, resolvedVersion, wantRange, resolvedMajor } = whenStepSync('eslint の bin を解決し、解決した eslint と assets の manifest から版と範囲を読む', () => {
+      const binPath = resolveEslintBin(assetsDirectory)
+      const resolvedManifestPath = path.join(path.dirname(binPath), '..', 'package.json')
+      const resolvedManifest: unknown = JSON.parse(readFileSync(resolvedManifestPath, 'utf8'))
+      const assetsManifestPath = path.join(assetsDirectory, 'package.json')
+      const assetsManifest: unknown = JSON.parse(readFileSync(assetsManifestPath, 'utf8'))
+      const resolvedVersion = isRecord(resolvedManifest) ? String(resolvedManifest['version']) : ''
+      const devDependencies = isRecord(assetsManifest) ? assetsManifest['devDependencies'] : undefined
+      const wantRange = isRecord(devDependencies) ? String(devDependencies['eslint']) : ''
+      const resolvedMajor = Number(resolvedVersion.split('.', 1)[0])
+      return { binPath, resolvedVersion, wantRange, resolvedMajor }
+    })
+
+    thenStepSync('bin/eslint.js を解決し、その版のメジャーが assets の宣言の範囲に含まれる', () => {
+      expect(binPath.endsWith(path.join('bin', 'eslint.js'))).toBe(true)
+      expect(doesRangeAllowMajor(wantRange, resolvedMajor), `${resolvedVersion} が ${wantRange} を満たさない`).toBe(true)
+    })
   })
 
-  it('eslint 未 install の assets は eslint-not-launched で落とす', () => {
-    const fakeAssets = path.join(state.temporaryRoot, 'no-deps-assets')
-    mkdirSync(fakeAssets, { recursive: true })
-    writeFileSync(path.join(fakeAssets, 'package.json'), '{"name":"fake"}', 'utf8')
-    expect(() => resolveEslintBin(fakeAssets)).toThrow(/cannot resolve eslint from/)
+  it('eslint がインストールされていない assets を渡すと、解決に失敗して例外が発生する', async () => {
+    await explains('eslint の実行ファイルを解決する `resolveEslintBin` のテストです。`package.json` だけで eslint がない `assets` を渡した場合に、`cannot resolve eslint from` を含む例外が発生することを確認します。')
+    const fakeAssets = givenStepSync('package.json だけで eslint の無い assets', () => {
+      const fakeAssets = path.join(state.temporaryRoot, 'no-deps-assets')
+      mkdirSync(fakeAssets, { recursive: true })
+      writeFileSync(path.join(fakeAssets, 'package.json'), '{"name":"fake"}', 'utf8')
+      return fakeAssets
+    })
+
+    const error = whenStepSync('eslint の bin を解決する', () => thrownBy(() => resolveEslintBin(fakeAssets)))
+
+    thenStepSync('cannot resolve eslint from を含む例外が発生する', () => {
+      expect(error).toHaveProperty('message', expect.stringMatching(/cannot resolve eslint from/))
+    })
   })
 
-  // 以下 3 セルは assert の判定方式の全域。
-  // 判定材料は、解決した eslint のメジャーが assets/slidev の devDependencies.eslint の range に収まるかどうか。
-  // 解決先のパスは見ない。
-  // パス前置判定をやめたのは、単体配布の構成では eslint がプラグインルートの兄弟に置かれるため。
-  // 置き場所は `_npx/<hash>/node_modules/eslint` で、前置判定では必ず失敗する。
-  //
-  // assets の外に解決されること自体は許す。実際 <root>/outer/node_modules/eslint は
-  // inner の外側だが、assets の要求と同じメジャーなら lint 結果は保証される。
+  // 以下 3 セルは assert の判定方式の全域。判定材料は、解決した eslint のメジャーが assets/slidev の devDependencies.eslint の range に収まるかだけで、パスは見ない。
+  // 単体配布では eslint がプラグインルートの兄弟（`_npx/<hash>/node_modules/eslint`）に置かれ、パス前置判定では必ず失敗するため。
 
-  it('assets の要求と同じメジャーなら、assets の外に解決されても使う', () => {
-    const { inner, hoistedBin } = writeHoistedEslint({ version: '9.39.4', wantRange: '^9.17.0' })
+  it('assets が要求するものと同じメジャーなら、assets の外にある eslint でも使う', async () => {
+    await explains('eslint の実行ファイルを解決する `resolveEslintBin` のテストです。`assets` の外側に eslint 9.39.4 があり、`assets` が `^9.17.0` を宣言している場合に、その eslint の実行ファイルを返すことを確認します。')
+    const { inner, hoistedBin } = givenStepSync('assets の外にある、同じメジャーの eslint 9.39.4', () => {
+      const { inner, hoistedBin } = writeHoistedEslint({ version: '9.39.4', wantRange: '^9.17.0' })
+      return { inner, hoistedBin }
+    })
 
-    expect(resolveEslintBin(inner)).toBe(hoistedBin)
+    const resolved = whenStepSync('eslint の bin を解決する', () => resolveEslintBin(inner))
+
+    thenStepSync('assets の外にある eslint の実行ファイルを返す', () => {
+      expect(resolved).toBe(hoistedBin)
+    })
   })
 
-  it('assets の要求とメジャーが違う eslint は使わず中止する', () => {
-    // プラグイン側で hoist 構成が変わり CLI 側の eslint 10 系が引かれた場合。
-    const { inner } = writeHoistedEslint({ version: '10.2.1', wantRange: '^9.17.0' })
+  it('assets が要求するものとメジャーが違う eslint は使わず、例外が発生する', async () => {
+    await explains('eslint の実行ファイルを解決する `resolveEslintBin` のテストです。`assets` が `^9.17.0` を宣言し、解決される eslint が 10.2.1 の場合に、`a different major from` を含む例外が発生することを確認します。')
+    const inner = givenStepSync('assets の外にある、違うメジャーの eslint', () => {
+      // プラグイン側で hoist 構成が変わり CLI 側の eslint 10 系が引かれた場合。
+      const { inner } = writeHoistedEslint({ version: '10.2.1', wantRange: '^9.17.0' })
+      return inner
+    })
 
-    expect(() => resolveEslintBin(inner)).toThrow(/a different major from/)
+    const error = whenStepSync('eslint の bin を解決する', () => thrownBy(() => resolveEslintBin(inner)))
+
+    thenStepSync('a different major from を含む例外が発生する', () => {
+      expect(error).toHaveProperty('message', expect.stringMatching(/a different major from/))
+    })
   })
 
-  it('assets が eslint を宣言していなければ中止する', () => {
-    // 宣言が無いまま通すと「どのメジャーでもよい」ことになり、assert が無効になる (fail-closed)。
-    const { inner } = writeHoistedEslint({ version: '9.39.4' })
+  it('assets が eslint を宣言していなければ、例外が発生する', async () => {
+    await explains('eslint の実行ファイルを解決する `resolveEslintBin` のテストです。`assets` が eslint を宣言していない場合は、`does not declare devDependencies.eslint` を含む例外が発生することを確認します。')
+    const inner = givenStepSync('eslint を宣言しない assets', () => {
+      // 宣言が無いまま通すと「どのメジャーでもよい」ことになり、assert が無効になる (fail-closed)。
+      const { inner } = writeHoistedEslint({ version: '9.39.4' })
+      return inner
+    })
 
-    expect(() => resolveEslintBin(inner)).toThrow(/does not declare devDependencies\.eslint/)
+    const error = whenStepSync('eslint の bin を解決する', () => thrownBy(() => resolveEslintBin(inner)))
+
+    thenStepSync('does not declare devDependencies.eslint を含む例外が発生する', () => {
+      expect(error).toHaveProperty('message', expect.stringMatching(/does not declare devDependencies\.eslint/))
+    })
   })
 
-  it('eslint の version が読めなければ中止する (fail-closed)', () => {
-    // `Number.parseInt('')` は NaN。
-    // 判定材料が無いまま通すと、assets が想定しない eslint で lint が実行される。
-    // その結果、違反の検出結果が変わる。
-    const { inner } = writeHoistedEslint({ wantRange: '^9.17.0' })
+  it('eslint のバージョンを読み取れなければ、例外が発生する', async () => {
+    await explains('eslint の実行ファイルを解決する `resolveEslintBin` のテストです。解決される eslint の `package.json` に `version` がない場合に、`a different major from` を含む例外が発生することを確認します。')
+    const inner = givenStepSync('version の無い eslint', () => {
+      // `Number.parseInt('')` は NaN。判定材料が無いまま通すと、assets が想定しない eslint で lint が実行される。
+      const { inner } = writeHoistedEslint({ wantRange: '^9.17.0' })
+      return inner
+    })
 
-    expect(() => resolveEslintBin(inner)).toThrow(/a different major from/)
+    const error = whenStepSync('eslint の bin を解決する', () => thrownBy(() => resolveEslintBin(inner)))
+
+    thenStepSync('a different major from を含む例外が発生する', () => {
+      expect(error).toHaveProperty('message', expect.stringMatching(/a different major from/))
+    })
   })
 
-  it('version が数字で始まらない場合も中止する', () => {
-    const { inner } = writeHoistedEslint({ version: 'next', wantRange: '^9.17.0' })
+  it('バージョンが数字で始まらない場合も、例外が発生する', async () => {
+    await explains('eslint の実行ファイルを解決する `resolveEslintBin` のテストです。解決される eslint の `version` が `next` のように数字で始まらない場合に、`a different major from` を含む例外が発生することを確認します。')
+    const inner = givenStepSync('version が next で数字で始まらない eslint', () => {
+      const { inner } = writeHoistedEslint({ version: 'next', wantRange: '^9.17.0' })
+      return inner
+    })
 
-    expect(() => resolveEslintBin(inner)).toThrow(/a different major from/)
+    const error = whenStepSync('eslint の bin を解決する', () => thrownBy(() => resolveEslintBin(inner)))
+
+    thenStepSync('a different major from を含む例外が発生する', () => {
+      expect(error).toHaveProperty('message', expect.stringMatching(/a different major from/))
+    })
   })
 
-  it('assets の package.json が無ければ eslint-not-launched で中止する', () => {
-    // range を読む require が try / catch の外にあると、生の MODULE_NOT_FOUND が伝播する。
-    // すると reason 付きの失敗にならない。
-    // 同関数の上流で起きる eslint 解決失敗と、扱いを揃える。
-    const { inner } = writeHoistedEslint({ version: '9.39.4', templateManifest: 'missing' })
+  it('assets に package.json が存在しなければ、SlideLintRuntimeError が発生する', async () => {
+    await explains('eslint の実行ファイルを解決する `resolveEslintBin` のテストです。`assets` に `package.json` がない場合に、`SlideLintRuntimeError` が発生することを確認します。')
+    const inner = givenStepSync('package.json の無い assets', () => {
+      // range を読む require が try / catch の外にあると、生の MODULE_NOT_FOUND が伝播し、reason 付きの失敗にならない。
+      const { inner } = writeHoistedEslint({ version: '9.39.4', templateManifest: 'missing' })
+      return inner
+    })
 
-    expect(() => resolveEslintBin(inner)).toThrow(SlideLintRuntimeError)
-    expect(() => resolveEslintBin(inner)).toThrow(/cannot read package\.json in/)
+    const error = whenStepSync('eslint の bin を解決する', () => thrownBy(() => resolveEslintBin(inner)))
+
+    thenStepSync('SlideLintRuntimeError が cannot read package.json in を含むメッセージで発生する', () => {
+      expect(error).toBeInstanceOf(SlideLintRuntimeError)
+      expect(error).toHaveProperty('message', expect.stringMatching(/cannot read package\.json in/))
+    })
   })
 
-  it('assets の package.json が不正 JSON でも SlideLintRuntimeError になる', () => {
-    // この場合は Node の package config 検証が先に働くため、上流 (eslint の解決) 側で処理される。
-    // どちらで捕まえても reason は eslint-not-launched で揃う。
-    const { inner } = writeHoistedEslint({ version: '9.39.4', templateManifest: 'broken' })
+  it('assets の package.json が不正な JSON でも、SlideLintRuntimeError が発生する', async () => {
+    await explains('eslint の実行ファイルを解決する `resolveEslintBin` のテストです。`assets` の `package.json` が `{ not json` のように不正な JSON の場合に、`SlideLintRuntimeError` が発生することを確認します。')
+    const inner = givenStepSync('package.json が不正な JSON の assets', () => {
+      // この場合は Node の package config 検証が先に働くため、上流 (eslint の解決) 側で処理される。
+      // どちらで捕まえても reason は eslint-not-launched で揃う。
+      const { inner } = writeHoistedEslint({ version: '9.39.4', templateManifest: 'broken' })
+      return inner
+    })
 
-    expect(() => resolveEslintBin(inner)).toThrow(SlideLintRuntimeError)
+    const error = whenStepSync('eslint の bin を解決する', () => thrownBy(() => resolveEslintBin(inner)))
+
+    thenStepSync('SlideLintRuntimeError が発生する', () => {
+      expect(error).toBeInstanceOf(SlideLintRuntimeError)
+    })
   })
 
-  it('assets/slidev は 10 系を宣言し、解決される eslint も 10 系になる', () => {
-    // 現時点で得られた値の固定。
-    // メジャーが揃っているため、メジャー判定では plugin root 側の eslint を掴んだかどうかを区別できない。
-    // この判定は、assets の想定メジャーから外れた eslint を拒むためのものになる。
-    // eslint-disable-next-line no-restricted-syntax -- JSON.parse 戻りの narrowing
-    const assetsManifest = JSON.parse(
-      readFileSync(path.join(ASSETS_DIR, 'package.json'), 'utf8'),
-    ) as { devDependencies: Record<string, string> }
-    const resolvedBin = resolveEslintBin(ASSETS_DIR)
-    const resolvedManifestPath = path.join(path.dirname(resolvedBin), '..', 'package.json')
-    // eslint-disable-next-line no-restricted-syntax -- 同上
-    const resolved = JSON.parse(readFileSync(resolvedManifestPath, 'utf8')) as { version: string }
+  it('assets/slidev は eslint の 10 系を宣言し、解決される eslint も 10 系になる', async () => {
+    await explains('eslint の実行ファイルを解決する `resolveEslintBin` のテストです。現在の構成として、実際の `assets/slidev` の `devDependencies.eslint` が 10 系を指し、解決される eslint のメジャーが `10` であることを確認します。')
+    const assetsDirectory = givenStepSync('実際の assets/slidev', () => ASSETS_DIR)
 
-    expect(assetsManifest.devDependencies['eslint']).toMatch(/^\^?10\./)
-    expect(resolved.version.split('.', 1)[0]).toBe('10')
+    const { assetsManifest, resolved } = whenStepSync('assets の宣言と、解決した eslint の manifest を読む', () => {
+      // 現時点で得られた値の固定。メジャーが揃っているため、メジャー判定では plugin root 側の eslint を掴んだかを区別できない。
+      // eslint-disable-next-line no-restricted-syntax -- JSON.parse 戻りの narrowing
+      const assetsManifest = JSON.parse(
+        readFileSync(path.join(assetsDirectory, 'package.json'), 'utf8'),
+      ) as { devDependencies: Record<string, string> }
+      const resolvedBin = resolveEslintBin(assetsDirectory)
+      const resolvedManifestPath = path.join(path.dirname(resolvedBin), '..', 'package.json')
+      // eslint-disable-next-line no-restricted-syntax -- 同上
+      const resolved = JSON.parse(readFileSync(resolvedManifestPath, 'utf8')) as { version: string }
+      return { assetsManifest, resolved }
+    })
+
+    thenStepSync('assets の宣言も、解決した eslint のメジャーも 10 系になる', () => {
+      expect(assetsManifest.devDependencies['eslint']).toMatch(/^\^?10\./)
+      expect(resolved.version.split('.', 1)[0]).toBe('10')
+    })
   })
 })

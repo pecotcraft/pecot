@@ -20,12 +20,12 @@ jobs:
       group: dependabot-auto-merge-${{ github.event.pull_request.number }}
       cancel-in-progress: true
     env:
-      HAS_APP: ${{ secrets.PECOT_BOT_CLIENT_ID != '' && secrets.PECOT_BOT_PRIVATE_KEY != '' }}
+      HAS_APP: ${{ secrets.PECOT_DEPENDABOT_UPDATE_APP_CLIENT_ID != '' && secrets.PECOT_DEPENDABOT_UPDATE_APP_PRIVATE_KEY != '' }}
       PR_URL: ${{ github.event.pull_request.html_url }}
     steps:
       - name: Check app credentials
         if: ${{ env.HAS_APP != 'true' }}
-        run: echo "::notice::App の秘密（PECOT_BOT_CLIENT_ID・PECOT_BOT_PRIVATE_KEY）が無いので、自動マージを飛ばします。"
+        run: echo "::notice::dependabot-update の App の鍵が無いので、自動マージを飛ばします。"
 
       - name: Fetch Dependabot metadata
         id: metadata
@@ -55,8 +55,8 @@ jobs:
         if: ${{ steps.queue.outputs.enabled == 'true' }}
         uses: actions/create-github-app-token@f418cff399f7aef4c2f0ad47e25ca7a6abbdd6fc # v3.4.0
         with:
-          client-id: ${{ secrets.PECOT_BOT_CLIENT_ID }}
-          private-key: ${{ secrets.PECOT_BOT_PRIVATE_KEY }}
+          client-id: ${{ secrets.PECOT_DEPENDABOT_UPDATE_APP_CLIENT_ID }}
+          private-key: ${{ secrets.PECOT_DEPENDABOT_UPDATE_APP_PRIVATE_KEY }}
           permission-contents: write
           permission-pull-requests: write
 

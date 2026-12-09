@@ -10,7 +10,7 @@
 |---|---|---|
 | `project` | `pecot-workflow` | nx の project の名前 |
 | `target` | `test-hooks` | nx の target の名前。`test-` で始まる |
-| `plugin` | `pecot-workflow` | 配布するプラグインのレーンなら、その名前。libs と `.githooks` のレーンは持たない |
+| `plugin` | `pecot-workflow` | リリース版の単位のレーンなら、その名前。単位に属さないレーン（libs・`.githooks`）は持たない |
 | `results` | `plugins/pecot-workflow/test-results/test-hooks/allure-results` | レポートに入れるレーンだけが持つ。結果のディレクトリ。リポのルートからのパス |
 | `excluded` | `node --test` | レポートに入れないレーンだけが持つ。入れない理由。今は持つレーンが無い |
 
@@ -28,26 +28,40 @@ Allure の結果（`<uuid>-result.json`）に、このリポが足すもの。vi
 
 | 種類 | 名前 | 値 | 付ける所 |
 |---|---|---|---|
-| ラベル | `project` | nx の project の名前 | vitest は reporter の `globalLabels`、pytest は `conftest.py`、bash は `bash-test.sh` |
+| ラベル | `project` | nx の project の名前 | vitest は reporter の `globalLabels`、pytest は `conftest.py`、bash は `allure-result.sh`（bats の formatter と `run.sh` が呼ぶ） |
 | ラベル | `lane` | nx の target の名前 | 同上 |
+| ラベル | `epic` | nx の project の名前（#811） | vitest は reporter の `globalLabels`、pytest は `conftest.py`、bash は `allure-result.sh`（bats の formatter と `run.sh` が呼ぶ） |
+| ラベル | `feature` | 要件の ID を持つテストは、ID の属する定義書の項目の `name`（`<接頭辞>-COMMON-NN` は `<プラグイン> 共通`）。持たないテストは、ファイルのディレクトリ（リポのルートからのパス）（#811） | vitest は reporter の `listeners` の `beforeTestResultWrite`、pytest は `conftest.py`、bash は `allure-result.sh`（bats の formatter と `run.sh` が呼ぶ） |
+| ラベル | `story` | 要件の ID を持つテストは、その ID。持たないテストは、ファイル（リポのルートからのパス）（#811） | 同上 |
+| ラベル | `layer` | `unit`・`integration`・`e2e`。テストのファイルの属する project の `test-layers.txt` で決める（#813） | vitest は reporter の `listeners` の `beforeTestResultWrite`、pytest は `conftest.py`、bash は `allure-result.sh` の `allure_result_layer` |
+| ラベル | `severity` | テストに書いた段階。無ければ project・lane と要件の ID の有無から決めた段階（`.claude/rules/test-conventions.md` の「重大度」）（#812） | vitest は reporter の `listeners` の `beforeTestResultWrite`（`severityOf`）、pytest は `conftest.py`（minor）、bash は bats の `severity` で書いた段階か、`allure-result.sh` の `allure_result_severity_default` |
 | ラベル | `tag` | 要件の ID（`PW-…-01` など） | `verifies` |
 | リンク（型 `tms`） | 名前は要件の ID | `<側の URL>permalink.html?id=<ID>` | `verifies` と、reporter の `links.tms.urlTemplate` |
 | 添付 | テストが決める名前 | 判定に使った画面の画像か成果物 | 対象のテスト（research R11） |
 
 - 1 つのテストが複数の ID を `verifies` で書いたら、tag とリンクを ID の数だけ持つ
+  - `feature`・`story` は 1 組だけ持つ。COMMON でない ID のうち最初のもの、無ければ最初の COMMON の ID で決める。Allure の木は値の直積で作るので、全部持たせると実在しない組ができる
+- `feature`・`story` の値は、グラフが epic をまたいで値だけで集めるので、project をまたいで重ならない形にする
+- `layer` は、テストのピラミッドと層ごとの時間のグラフが集める。テストが自分で `layer` を付けたら、表の層を足さない
 - 側の URL は、環境変数 `PECOT_REPORT_SITE_URL` で渡す。開発版は `https://pecotcraft.github.io/pecot/dev/`、リリース版は `https://pecotcraft.github.io/pecot/`。渡さなければ `http://localhost:8000/`
-  - 開発版の材料になるマージキューの結果に、開発版の URL を渡す形は #821 で決める。この変数は nx の入力で、マージキューは PR の run の nx キャッシュを取り込むため
-- bash のテストにはアダプタが無いので、`.githooks/scripts/test_report/bash-test.sh` が結果のファイルを書く。上の `project`・`lane` のほかに書く欄は次のとおり
+  - 開発版の材料になる PR の CI とマージキューの結果には、`ci.yml` の workflow の env が開発版の URL を渡す（#821）。この変数は nx の入力なので、両方の run に同じ値を渡して、マージキューが PR の run の nx キャッシュを取り込めるようにする
+- bash のテストにはアダプタが無いので、`.githooks/scripts/test_report/allure-result.sh` が結果のファイルを書く
+  - 呼ぶのは、bats の report formatter（`bats/allure-formatter.sh`）と、読み込めなかったファイルの結果を書く `bats/run.sh`。bats 用の Allure の連携は、公式の物も第三者の物も無い（2026-11-27 に検索した）
+  - 上の `project`・`lane` のほかに書く欄は次のとおり
 
-| 欄 | 値 |
+| 欄 | bats の値 |
 |---|---|
-| `name` | 確かめの題 |
+| `name` | `@test` の題 |
 | `fullName` | `<project>:<target> <ファイルのパス>#<題>`。2 つのレーンで動くファイルが、1 件の再実行にまとまらないようにレーンを入れる |
-| `status` | `passed`・`failed`・`skipped`。ファイルが `bt_finish` の前で終わったら、題「最後まで動く」の `broken` |
-| `statusDetails` | `message` に理由、`bt_eq`・`bt_ne` は `expected`・`actual` も。broken は `trace` に stderr の末尾 20 行 |
-| `start`・`stop` | 整数のミリ秒。`start` は前の確かめの終わり |
+| `status` | ok は `passed`、not ok は `failed`、skip は `skipped`。ファイルの単位の失敗（`setup_file` など）と timeout は `broken`。bats がファイルを読み込めなければ、題「読み込む」の `broken` |
+| `statusDetails` | `message` に bats-assert の見出しか失敗したコマンドの行、`trace` に not ok の後の行。bats-assert の比べた値は `expected`・`actual` に入れる |
+| `description` | `explains` に渡した説明 |
+| `start`・`stop` | 整数のミリ秒。`start` は `stop` から bats の `-T` の時間を引いた値 |
 | ラベル `parentSuite` | リポのルートからのファイルのパス。vitest の結果と同じ段 |
-| ラベル `host`・`thread`・`language`・`framework` | `$HOSTNAME`・ファイルの PID・`bash`・`bash` |
+| ラベル `epic`・`feature`・`story` | `$NX_TASK_TARGET_PROJECT`・ファイルのディレクトリ・ファイル（どちらもリポのルートからのパス） |
+| ラベル `layer` | ファイルの属する project の `test-layers.txt` で引いた層。引けなければ書かない |
+| ラベル `severity` | `@test` で `severity` を呼べば、その段階。ほかは `$NX_TASK_TARGET_PROJECT`・`$NX_TASK_TARGET_TARGET` から決めた段階 |
+| ラベル `host`・`thread`・`language`・`framework` | `$HOSTNAME`・formatter の PID・`bash`・`bats` |
 
 ## レポートの材料（ReportSources）
 
@@ -56,21 +70,26 @@ Allure の結果（`<uuid>-result.json`）に、このリポが足すもの。vi
 | 欄 | 開発版 | リリース版 |
 |---|---|---|
 | `side` | `dev` | `release` |
-| `runs` | 結果がまだ無いレーンだけ。起動した run のコミットで流す（2026-11-26 に改めた。ほかのレーンは「レーンの最新の結果」を使う） | 結果を出せるタグを持つプラグインごとに 1 項目（そのタグのコミットで、そのプラグインのレーン）と、骨組みのコミットで、プラグインに属さないレーンの 1 項目 |
-| `missing` | 空 | 結果を出せないタグのプラグインの名前 |
+| `runs` | 結果がまだ無いレーンだけ。起動した run のコミットで流す（2026-11-26 に改めた。ほかのレーンは「レーンの最新の結果」を使う） | 結果を出せるタグを持つ単位ごとに 1 項目（そのタグのコミットで、その単位のレーン）と、骨組みのコミットで、単位に属さないレーンの 1 項目 |
+| `missing` | 空 | 結果を出せないタグの単位の名前 |
+| `latest` | 拾ったレーン（下の LaneLatest）。レーンごとに、コミット・試した run・取り出す元の run と artifact | 持たない |
 
-形（`report-sources.json`）。`generate.py` が読むのは `runs` だけで、`commit` は 40 桁の 16 進、`lanes` は `<project>:<target>`。
+形（`report-sources.json`）。`generate.py` が読むのは `runs` と `latest` で、`commit` は 40 桁の 16 進、`lanes`・`lane` は `<project>:<target>`。
 
 ```json
-{"side": "dev", "runs": [{"commit": "<SHA>", "lanes": ["pecot-workflow:test-cli"]}], "missing": []}
+{"side": "dev", "runs": [{"commit": "<SHA>", "lanes": ["pecot-workflow:test-cli"]}], "missing": [],
+ "latest": [{"lane": "pecot-tools:test-cli", "commit": "<SHA>", "run_id": 123, "from_run": 456, "artifact": "allure-results-pecot-tools-test-cli"}]}
 ```
+
+- 開発版の `runs` と `latest` のレーンは重ならず、合わせてレポートのレーンの全部になる。流すレーンが無ければ `runs` は空
+- `run_id` はそのレーンを試した run で、レポートに出す。`from_run`・`artifact` は結果を取り出す元。前の開発版の run から持ち越すレーンは、`from_run` が前の run、`artifact` が `lane-latest`
 
 決まり:
 
 - タグが結果を出せるかは、そのタグのコミットに `report-lanes.json` があるかで決める
-- リリース版の `runs` が空（どのプラグインも結果を出せない）なら、レポートを作らず、run は成功で終える
-- 骨組みのコミットが結果を出せないときは、プラグインに属さないレーンを入れない
-- 結果を出せるプラグインが無いときは、プラグインに属さないレーンも入れず、`runs` を空にする
+- リリース版の `runs` が空（どの単位も結果を出せない）なら、レポートを作らず、run は成功で終える
+- 骨組みのコミットが結果を出せないときは、単位に属さないレーンを入れない
+- 結果を出せる単位が無いときは、単位に属さないレーンも入れず、`runs` を空にする
 - タグのコミットと骨組みの決め方は、028 の ReleaseSources と同じ（最新のタグ・プレリリースを除く・main の祖先）
 
 ## レーンの最新の結果（LaneLatest）
@@ -80,33 +99,73 @@ Allure の結果（`<uuid>-result.json`）に、このリポが足すもの。vi
 | 欄 | 値 |
 |---|---|
 | レーン | `<project>:<target>` |
-| コミット | その結果を流したコミット。main に入ったコミット |
+| コミット | その結果が試した main のコミット。マージキューと PR の CI の結果は、そのマージキューのコミット（main に入ったコミット）。main で流した結果は、流したコミット |
+| run | そのレーンを試した run。PR の CI の結果は、PR の run |
 | 結果 | そのレーンの結果のディレクトリ（`allure-results`）の中身 |
 
 決まり:
 
-- 持つのは、main に入ったコミットを試したマージキューの run と、main で結果の無いレーンを流した run の結果だけ。マージされなかった run の結果は持たない
+- 持つのは、次の run の結果だけ。マージされなかった run の結果は持たない
+  - main に入ったコミットを試したマージキューの run
+  - そのマージキューの run が、積のモードで省いたレーンの分として指した PR の CI の run（2026-11-27 に足した）
+  - main で結果の無いレーンを流した、開発版の run
 - レーンごとに 1 回分だけを持ち、同じレーンの新しい結果で置き換える
 - マージの変更が届かないレーンは、前の結果のまま残す
 - 変更が届いたレーンは、マージキューが積のモードで省いたもの（PR の CI で試し済みのもの）も含め、その変更を試した run の結果に置き換える
-- マージキューを通らずに main に入るコミット（リリースの land など）で入力が変わったレーンは、main で流した結果に置き換える
-- 置き場所・書く run・コミットの確かめ方・積のモードで省いたレーンの結果の取り方・キューを通らないコミットの見分け方は #821 で決める
+- 一番新しい変更を試した結果が無いレーンには、それより古い結果を使わず、main で流す
+- マージキューを通らずに main に入るコミット（リリースの land など）で入力が変わったレーンは、main で流した結果に置き換える。キューを通ったかは、そのコミットを head とするマージキューの run の有無で見分ける
+
+置き場所（2026-11-27 に #821 で決めた）:
+
+| artifact | 上げる run | 中身 | 保持 |
+|---|---|---|---|
+| `allure-results-<slug>` | `ci.yml` の tests（同じリポの PR とマージキュー。成功した job だけ） | レーンの結果のディレクトリ | 30 日 |
+| `lane-sources` | `ci.yml` の lanes（マージキューだけ） | `{"commit", "pr", "pr_head", "pr_run", "merge_group": [レーン], "pull_request": [レーン]}`。そのコミットで変更が届いたレーンと、結果を持つ run | 30 日 |
+| `lane-latest` | `test-report.yml` の report（開発版だけ） | 全レーンの結果のディレクトリと `source.json` | 90 日 |
+| `lane-latest-index` | 同上 | `{"commit", "lanes": {"<レーン>": {"commit", "run_id"}}}` | 90 日 |
+
+- 開発版の run（`dev_sources.py`）は、前の開発版の run の `lane-latest-index` から始め、今のコミットから first-parent で遡ってレーンを決める
+- 読む run は、GitHub の API で確かめる
+  - 前の開発版の run: `test-report.yml` の `push` か `workflow_dispatch` の成功した run で、head が今のコミットの祖先
+  - マージキューの run: `ci.yml` の `merge_group` の run で、head がそのコミットで、`ci-result` の job が成功
+  - PR の run: `ci.yml` の `pull_request` の run で、head が `lane-sources` の `pr_head`
+    - あわせて、PR を `pulls/<番号>` で読み、base と head がこのリポで、head の SHA が `pr_head`、head のブランチが run の `head_branch` であることを確かめる
+    - マージ後の run の `pull_requests` は空になるので使わない
+- 前の run が無いか、50 コミット遡っても届かないとき（初めての run・artifact が消えた後）は、決まらなかったレーンを main で流す
 
 ## そろいの判定（ResultsCheck）
 
 `generate.py` が、レポートを作る前に行う。
 
+レーンの名前と結果のディレクトリは、`report-lanes.json` から引く。開発版は今のコミットのファイルを使う。リリース版は、`runs` の各コミットのファイルを `git show` で読む（2026-11-27 に #889 で決めた）。
+
+- リリース版の `tests` の job は、そのコミットのファイルから選んだレーンを動かす。今のファイルから消えたレーンも、そのコミットにあれば読む
+- コミットのファイルを読めないときと、そのファイルに無いレーンは、コミットの 7 桁を出して止まる
+
 | 確かめ | 落ちる条件 |
 |---|---|
-| 結果のディレクトリ | ReportSources の `runs` にあるレーン（開発版は、レーンの最新の結果も含めた全レーン）のうち、`results` のディレクトリが無いか、`*-result.json` が 1 つも無いレーンがある |
+| 結果のディレクトリ | ReportSources の `runs` にあるレーン（開発版は、`latest` も含めた全レーン）のうち、`results` のディレクトリが無いか、`*-result.json` が 1 つも無いレーンがある |
+| そろい（開発版） | `runs` と `latest` を合わせて、レポートのレーンの全部が無いか、同じレーンが 2 回ある |
 | コミット（リリース版） | 手元でない実行で、結果の artifact の `source.json`（`tests` の job が書く、レーンと取り出したコミット）が無いか、`runs` のコミットと違う |
-| コミット（開発版） | レーンごとのコミットが分からないか、main の祖先でない。確かめ方は #821 で決める（2026-11-26 に改めた） |
+| コミット（開発版） | `source.json` が `runs`・`latest` のコミットと違うか、そのコミットが今のコミット（`HEAD`）の祖先でない（`git merge-base --is-ancestor`）。`latest` のレーンの `source.json` は、report の job が取り出すときに書く（2026-11-27 に #821 で決めた） |
 
 - 落ちたら、欠けたレーンの名前を出して失敗する。レポートは作らない（FR-012・FR-015）
 - 手元では、ある結果だけで作る。欠けたレーンを出して続ける（FR-024）
 - 手元でない実行は、ReportSources（`--sources`）を必ず受ける。受けないと、コミットを確かめられない
 - `source.json` は、結果のディレクトリの親（`<project>/test-results/<target>/source.json`）に置く。形は `{"lane": "<project>:<target>", "commit": "<SHA>"}`
   - 結果のディレクトリの中に置かないのは、Allure がそのディレクトリのファイルを全部、読み手に渡すため
+
+## レーンの結果のコミット（ReportVariables）
+
+各レーンの結果がどのコミットのものかを、レポートの先頭の変数（Allure の `variables`）で出す（2026-11-27 に #821 で足した。spec の FR-012）。
+
+| 欄 | 値 |
+|---|---|
+| 名前 | レーン（`<project>:<target>`） |
+| 値 | `<40 桁の SHA> <試した run の URL>`。run の URL は `<GITHUB_SERVER_URL>/<GITHUB_REPOSITORY>/actions/runs/<ID>`。`runs` のレーンは、レポートを作る run |
+
+- `generate.py` が、手元でない実行で、環境変数 `PECOT_REPORT_VARIABLES`（JSON のオブジェクト）に入れて渡し、`allurerc.mjs` が `variables` にする。手元では渡さない
+- リポか run の ID が分からなければ、値は SHA だけにする
 
 ## 履歴（History）
 
@@ -115,20 +174,23 @@ Allure の結果（`<uuid>-result.json`）に、このリポが足すもの。vi
 | 欄 | 値 |
 |---|---|
 | 側 | リリース版だけ |
-| 置き場所 | S3 のバケットの 1 つのファイル `history.jsonl`。`pages-store` には置かない。バケットの名前は #822 で決める |
+| 置き場所 | S3 のバケット `pecot-test-report-history-<アカウント ID>`（ap-southeast-2）の `release/history.jsonl`。`pages-store` には置かない（#822） |
 | 形 | Allure 3 の履歴の JSONL。1 回の実行が 1 行 |
 | 上限 | 10 行（`historyLimit`。大きさの理由は research R5） |
-| 書く人 | `test-report.yml` の `report` の job が、読んだファイルに 1 行足す。S3 に書く run とロールは #822 で決める |
+| 読む人 | `test-report.yml` の `history-get` の job |
+| 足す人 | `report` の job。`generate.py` が、読んだファイルに 1 行足す |
+| 書く人 | `history-put` の job。S3 に条件付きの書き込みで戻す（#822） |
 
-状態の移り変わり:
+状態の移り変わり（`history-get` の `state`）:
 
-- 初めて: ファイルが無い。空の履歴でレポートを作り、1 行のファイルができる
-- 2 回目から: S3 に保管中のファイルを読み、1 行足す。10 行を超えたら、古い行から消える
-- 読めない（壊れている・取れない）: 空の履歴として作る（FR-021）。知らせを job summary に書く
+- `absent`（初めて）: ファイルが無い。空の履歴でレポートを作り、`If-None-Match: *` で 1 行のファイルを置く
+- `found`（2 回目から）: S3 のファイルを読み、1 行足し、取ったときの ETag を `If-Match` に付けて戻す。10 行を超えたら、古い行から消える
+- `unreadable`（入れない・S3 の失敗・読めない行）: 空の履歴として作る（FR-021）。知らせを job summary に書き、S3 には書き戻さない
+- 書き戻しが条件で断られた: S3 の履歴が、読んだ後に変わった。書かずに run を失敗にする
 
 決まり:
 
-- 読めない行は、Allure（Node の readline と `JSON.parse`）が読めない行とする。後の SideCheck も同じ決まりで読む
+- 読めない行は、Allure（Node の readline と `JSON.parse`）が読めない行とする。`history-get` は `generate.py` の `read_history` でこの決まりを確かめる
   - UTF-8 でないファイルは、全体を読めないとする
   - 行の区切りは `\r\n`・`\n`・`\r`・U+2028・U+2029（Node の readline）。`JSON.stringify` は U+2028 をエスケープしないので、文字列に U+2028 を含む行は 2 つに切れて読めない
     - Allure は自分で書いた行を次の回に読めない（テストの名前に U+2028 を含むと起きる）。`generate.py` は、Allure が書いた後で U+2028・U+2029 を `\u2028`・`\u2029` にエスケープする。値は変わらない（#698）
@@ -153,20 +215,21 @@ Allure の結果（`<uuid>-result.json`）に、このリポが足すもの。vi
 | `/dev/test-report/` | 開発版のレポート。履歴は持たない | 開発版のレポートを受けたとき。定義書の開発版を差し替えるときは残す |
 | `.pecot-store.json` の `reports` | 側ごとの、レポートを作った run の ID とコミット。リリース版は材料（`sources`）も書く | レポートを受けたとき |
 
-- レポートがまだ無い側の `test-report/index.html` には、案内のページを置く。リリース版で、結果を出せるプラグインが無い間も同じ
+- レポートがまだ無い側の `test-report/index.html` には、案内のページを置く。リリース版で、結果を出せる単位が無い間も同じ
 - `pr/<番号>/` には `test-report/` を置かない
 - 開発版のレポートは、保管中のレポートより古いコミットのものなら捨てる
+- レポートの tar に `history.jsonl` があれば、SideCheck が捨てる（開発版は 2026-11-27 に #821 で、リリース版は #822 で足した）。`test-report/` は丸ごと差し替えるので、前に保管した `history.jsonl` は次の保管で消える
 
 ## サイトのリンク（SiteStamp に足すもの）
 
 | 欄 | 出どころ | 値 |
 |---|---|---|
 | `report_url` | `PECOT_SITE_SIDE` | 開発版と、`report_plugins` が空でないリリース版は `test-report/index.html`（その側のルートからの相対）。PR 版・手元は無し |
-| `report_plugins` | `PECOT_SITE_REPORT_PLUGINS`（リリース版だけ。`release_build.py` が渡す） | レポートに入っているプラグインの名前の一覧。開発版は全部のプラグイン |
-| `report_missing` | サイトに載せるプラグインと `report_plugins` | リリース版で、`report_plugins` に無いプラグインの名前。ほかの側は空 |
+| `report_plugins` | `PECOT_SITE_REPORT_PLUGINS`（リリース版だけ。`release_build.py` が渡す） | レポートに入っている単位の名前の一覧。開発版は全部の単位 |
+| `report_missing` | サイトに載せる単位と `report_plugins` | リリース版で、`report_plugins` に無い単位の名前。ほかの側は空 |
 
 決まり:
 
 - 側からのリンクは、`report_url` があり、`report_plugins` が空でないときに出す
-- 項目からのリンク（`test-report/index.html?tags=<ID>`）は、その項目のプラグインが `report_plugins` にあるときに出す
-- リリース版で、`report_plugins` に無いプラグインがあれば、その名前を側からのリンクのそばに書く
+- 項目からのリンク（`test-report/index.html?tags=<ID>`）は、その項目の単位が `report_plugins` にあるときに出す
+- リリース版で、`report_plugins` に無い単位があれば、その名前を側からのリンクのそばに書く

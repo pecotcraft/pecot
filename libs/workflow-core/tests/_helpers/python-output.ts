@@ -8,7 +8,6 @@
 // 使い方は次のとおり。
 // - frontmatterOutputs() は、YAML と期待の対の表を返す。
 // - sectionsOutputs() は、本文ごとの検証結果を返す。
-// - worktreeConfigOutputs() は、WorktreeConfig の入力と、エラー文または保存結果を返す。
 // - validationErrorOutput(id) は、id の入力と検証エラーの文を返す。入力が文字列なら validationErrorTextOutput(id)。
 // - inputValueOutputs() は、入力値と、エラー文に出る input_value を返す。
 // - httpQueryOutput() は、REST の要求に付くクエリ文字列を返す。
@@ -45,7 +44,6 @@ const TableSchema = z.array(RowSchema)
 const FrontmatterSchema = z.object({
   issue: TableSchema,
   keyAndTag: TableSchema,
-  comment: TableSchema,
   pullRequest: TableSchema,
   yamlFailures: z.array(z.string()),
 })
@@ -76,20 +74,6 @@ const SectionsSchema = z.object({
 
 export function sectionsOutputs(): z.infer<typeof SectionsSchema> {
   return SectionsSchema.parse(load('sections'))
-}
-
-// worktree-config
-
-const WorktreeCaseSchema = z.object({ name: z.string(), input: JsonSchema, error: z.string().optional(), saved: z.string().optional() })
-const WorktreeConfigSchema = z.object({
-  cases: z.array(WorktreeCaseSchema),
-  defaultConfigSaved: z.string(),
-  defaultConfigWithSelfSaved: z.string(),
-  defaultIgnoreContent: z.string(),
-})
-
-export function worktreeConfigOutputs(): z.infer<typeof WorktreeConfigSchema> {
-  return WorktreeConfigSchema.parse(load('worktree-config'))
 }
 
 // validation-errors

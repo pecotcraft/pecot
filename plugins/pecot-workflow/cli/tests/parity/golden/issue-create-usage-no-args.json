@@ -1,7 +1,0 @@
-{
-  "stdout": "",
-  "stderr": "error: missing arguments\n  direct posting: pecot issue create --title <TITLE> --repo owner/repo --message <BODY>\n  free format: pecot issue create --freeform --repo owner/repo --message <BODY>\n  from a file: pecot issue create <path>\n",
-  "exitCode": 1,
-  "requests": [],
-  "files": {}
-}

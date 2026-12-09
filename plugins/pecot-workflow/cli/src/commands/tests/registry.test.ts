@@ -2,96 +2,85 @@ import { readFileSync } from 'node:fs'
 import path from 'node:path'
 
 import { describe, expect, it } from 'vitest'
+
+import { explains } from '../../../tests/_helpers/explains.js'
+import { stepSync } from '../../../tests/_helpers/step.js'
 import { z } from 'zod'
 
 import { compareStrings } from '../../../tests/parity/baseline.js'
-import { COMMON_OUTPUT_KEYS } from '@pecot/workflow-core/commands-shared/command-definition.js'
-import { commandNameViolations } from '@pecot/workflow-core/commands-shared/names.js'
-import { COMMANDS, defineCommand, findCommand, toolNameOf } from '../registry.js'
-import { exitWith } from './support.js'
+import { COMMON_OUTPUT_KEYS, interfaceIdOf } from '@pecot/workflow-core/commands-shared/command-definition.js'
+import { TOOL_HINT_COMMANDS } from '@pecot/workflow-core/commands-shared/hint-catalog.js'
+import { toolNameViolations } from '@pecot/workflow-core/commands-shared/names.js'
+import { TOOLS } from '../registry.js'
 
-const COMMAND_COUNT = 45
+const TOOL_COUNT = 20
 const GENERATED = path.resolve(import.meta.dirname, '../../../../interface/generated.json')
-const HINT_COMMANDS = path.resolve(import.meta.dirname, '../../../../../../libs/workflow-core/tests/_helpers/hint-commands.json')
 const EntrySchema = z.object({ id: z.string() })
-const GeneratedSchema = z.object({ prefix: z.string(), entries: z.array(EntrySchema) })
+const GeneratedSchema = z.object({ entries: z.array(EntrySchema) })
 
-describe('コマンドの一覧', () => {
-  it('45 個が登録され、path は重複しない', () => {
-    expect(COMMANDS).toHaveLength(COMMAND_COUNT)
-    expect(new Set(COMMANDS.map(command => command.path.join(' '))).size).toBe(COMMAND_COUNT)
-  })
-
-  it('ID の集合が、定義書の項目の ID と同じになる', () => {
-    const generated = GeneratedSchema.parse(JSON.parse(readFileSync(GENERATED, 'utf8')))
-    const ids = COMMANDS.map(command => `${generated.prefix}-${command.path.join('-').toUpperCase().replaceAll('_', '-')}`)
-    expect(ids.toSorted(compareStrings)).toEqual(generated.entries.map(entry => entry.id).toSorted(compareStrings))
-  })
-
-  it('全部の path が、コマンド名の決まりに合う', () => {
-    expect(commandNameViolations(COMMANDS.map(command => command.path))).toEqual([])
-  })
-
-  it('1 語目のグループごとにまとまり、グループは決めた順に並ぶ', () => {
-    expect(COMMANDS.map(command => command.path.join(' '))).toEqual([
-      'project list', 'project search', 'project init', 'project create', 'project activate', 'project link', 'project get', 'project set', 'project unset',
-      'board show', 'board add', 'board move', 'board sync',
-      'issue create', 'issue check', 'issue show', 'issue attributes', 'issue edit', 'issue comment', 'issue block', 'issue unblock', 'issue reopen',
-      'session start', 'session show', 'session finish',
-      'pr create', 'pr show', 'pr check', 'pr merge', 'pr restack',
-      'review finish',
-      'auto gate', 'auto start', 'auto finish',
-      'release check', 'release create', 'release merge',
-      'tracker sync',
-      'worktree add', 'worktree remove', 'worktree init', 'worktree link',
-      'branch delete',
-      'workflow install', 'workflow doctor',
-    ])
-  })
-
-  it.for(COMMANDS.map(command => ({ name: command.path.join(' '), output: command.output })))('$name の output は、入力の向きと出力の向きで JSON Schema が同じになる', ({ output }) => {
-    expect(z.toJSONSchema(output, { io: 'input' })).toEqual(z.toJSONSchema(output, { io: 'output' }))
-  })
-
-  it('lib のテストが登録するコマンドの形の写しが、登録した形と同じになる', () => {
-    const shapes: unknown = JSON.parse(readFileSync(HINT_COMMANDS, 'utf8'))
-    expect(shapes).toEqual(COMMANDS.map(command => ({
-      path: command.path,
-      positional: command.positional,
-      inputs: Object.keys(command.input.shape),
-      cliOnly: command.cliOnly,
-      hasOwnRepo: command.hasOwnRepo,
-    })))
-  })
-
-  it('toolName は重複せず、path から作られている', () => {
-    const names = COMMANDS.map(command => command.toolName)
-    expect(new Set(names).size).toBe(names.length)
-    for (const command of COMMANDS) expect(command.toolName).toBe(toolNameOf(command.path))
-  })
-
-  it('どのコマンドの output も、最上位に MCP の結果の共通の項目の名前を持たない', () => {
-    const overlaps = COMMANDS.flatMap(command => COMMON_OUTPUT_KEYS
-      .filter(key => Object.hasOwn(command.output.shape, key))
-      .map(key => `${command.path.join(' ')}: ${key}`))
-    expect(overlaps).toEqual([])
-  })
-})
-
-describe('findCommand', () => {
-  it('path が一致するコマンドを返し、一致しなければ undefined を返す', () => {
-    const command = defineCommand({
-      path: ['pr', 'read'],
-      title: 'Test command',
-      description: '',
-      input: z.object({}),
-      output: z.strictObject({}),
-      positional: [],
-      interactive: false,
-      run: async () => await exitWith(0),
+describe('ツールの一覧', () => {
+  it('20 個が登録され、名前は重複しない', async () => {
+    await explains('登録済みのツールの一覧（`TOOLS`）のテストです。ツールが 20 個あり、名前がすべて異なることを確認します。')
+    stepSync('ツールの数と名前の重複を比べる', () => {
+      expect(TOOLS).toHaveLength(TOOL_COUNT)
+      expect(new Set(TOOLS.map(tool => tool.name)).size).toBe(TOOL_COUNT)
     })
-    expect(findCommand(['pr', 'read'], [command])).toBe(command)
-    expect(findCommand(['pr', 'undo'], [command])).toBeUndefined()
-    expect(findCommand(['pr', 'undo'])).toBeUndefined()
+  })
+
+  it('ツールの ID の一覧が、定義書の項目の ID の一覧と一致する', async () => {
+    await explains('ツールと定義書（`generated.json`）の対応のテストです。各ツールの名前から作成した ID を並べ替えた一覧が、定義書の項目の ID の一覧と一致することを確認します。')
+    const generated = stepSync('定義書を読む', () => GeneratedSchema.parse(JSON.parse(readFileSync(GENERATED, 'utf8'))))
+    const ids = stepSync('ツールの ID を作る', () => TOOLS.map(tool => interfaceIdOf(tool.name)))
+    stepSync('ID の一覧を比べる', () => {
+      expect(ids.toSorted(compareStrings)).toEqual(generated.entries.map(entry => entry.id).toSorted(compareStrings))
+    })
+  })
+
+  it('すべてのツールの名前が、ツール名の規則に違反しない', async () => {
+    await explains('ツール名の規則のテストです。登録済みのすべてのツールの名前について、`toolNameViolations` が違反を 1 件も返さないことを確認します。')
+    const violations = stepSync('ツール名の規則の違反を求める', () => toolNameViolations(TOOLS.map(tool => tool.name)))
+    stepSync('違反が無いことを比べる', () => {
+      expect(violations).toEqual([])
+    })
+  })
+
+  it('ツールは、1 語目のグループごとにまとめ、決められた順に並べる', async () => {
+    await explains('ツールの並び順のテストです。登録済みのツールが、`project`・`board`・`issue` などのグループごとにまとまり、グループと各ツールが決められた順に並ぶことを確認します。')
+    stepSync('ツール名の並びを比べる', () => {
+      expect(TOOLS.map(tool => tool.name)).toEqual([
+        'project_list', 'project_check', 'project_activate', 'project_link', 'project_get', 'project_set', 'project_unset',
+        'board_show', 'board_check',
+        'issue_check', 'issue_dependency_check', 'issue_comment_check',
+        'session_start', 'session_show', 'session_finish',
+        'pr_check', 'pr_restack',
+        'branch_check',
+        'workflow_install', 'workflow_doctor',
+      ])
+    })
+  })
+
+  it.for(TOOLS.map(tool => ({ name: tool.name, output: tool.output })))('$name の output は、入力の向きと出力の向きで JSON Schema が同じになる', async ({ output }) => {
+    await explains('各ツールの `output` の JSON Schema のテストです。入力の向き（`input`）で変換した結果と、出力の向き（`output`）で変換した結果が一致することを確認します。')
+    const schemas = stepSync('入力の向きと出力の向きで JSON Schema を作る', () => ({ input: z.toJSONSchema(output, { io: 'input' }), output: z.toJSONSchema(output, { io: 'output' }) }))
+    stepSync('2 つの JSON Schema を比べる', () => {
+      expect(schemas.input).toEqual(schemas.output)
+    })
+  })
+
+  it('lib の案内の一覧のツールの形が、登録した形と同じになる', async () => {
+    await explains('`libs/workflow-core` の案内に使うツールの一覧（`TOOL_HINT_COMMANDS`）のテストです。一覧のツール名と入力名が、登録済みのツールの値と同じ順で一致することを確認します。')
+    stepSync('案内の一覧と登録したツールを比べる', () => {
+      expect(TOOL_HINT_COMMANDS).toEqual(TOOLS.map(tool => ({ name: tool.name, inputs: Object.keys(tool.input.shape) })))
+    })
+  })
+
+  it('どのツールの output も、最上位に MCP の結果の共通の項目の名前を含まない', async () => {
+    await explains('MCP の結果に共通する項目の名前（`COMMON_OUTPUT_KEYS`）のテストです。登録済みのどのツールの `output` も、最上位にその名前を持たないことを確認します。')
+    const overlaps = stepSync('output が共通の項目の名前を持つツールを探す', () => TOOLS.flatMap(tool => COMMON_OUTPUT_KEYS
+      .filter(key => Object.hasOwn(tool.output.shape, key))
+      .map(key => `${tool.name}: ${key}`)))
+    stepSync('重なりが無いことを比べる', () => {
+      expect(overlaps).toEqual([])
+    })
   })
 })

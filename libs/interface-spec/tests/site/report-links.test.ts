@@ -11,7 +11,9 @@ import { chromium } from 'playwright'
 import type { Browser } from 'playwright'
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
 import { attachContent } from '../../src/vitest/attach.js'
-import { step, stepSync } from '../../src/vitest/step.js'
+import { featureStory } from '../../src/vitest/report-labels.js'
+import { givenStepSync, step, thenStepSync, whenStep } from '../../src/vitest/step.js'
+import { explains } from '../../src/vitest/explains.js'
 
 const REPO_ROOT = path.resolve(import.meta.dirname, '../../../..')
 const GENERATE = path.join(REPO_ROOT, '.githooks/scripts/test_report/generate.py')
@@ -55,8 +57,9 @@ function report(): Report {
   return state.report
 }
 
-// verifies が残すのと同じ、tms のリンクと tag のラベルを持つ結果。
+// verifies が残すのと同じ tms のリンクと tag のラベルと、reporter が足す epic・feature・story を持つ結果。
 function result(index: number, name: string, id: string | undefined): TestResult {
+  const hierarchy = featureStory(id === undefined ? [] : [id], 'sample/tests/sample.test.ts', undefined)
   const start = 1_700_000_000_000 + index * 1000
   return {
     uuid: `00000000-0000-4000-8000-00000000000${String(index)}`,
@@ -75,6 +78,9 @@ function result(index: number, name: string, id: string | undefined): TestResult
     labels: [
       { name: 'project', value: 'sample' },
       { name: 'lane', value: 'test-unit' },
+      { name: 'epic', value: 'sample' },
+      { name: 'feature', value: hierarchy.feature },
+      { name: 'story', value: hierarchy.story },
       { name: 'suite', value: 'sample.test.ts' },
       ...(id === undefined ? [] : [{ name: 'tag', value: id }]),
     ],
@@ -144,29 +150,34 @@ afterAll(async () => {
 })
 
 describe('テストレポートの tag の絞り込み', () => {
-  it.for(TAGGED)('URL の tags に $id を渡して開くと、一覧に $id の tag を持つテストだけを出す', async ({ id, name }) => {
-    const tab = await step('タブを開く', () => report().browser.newPage({ viewport: { width: 1280, height: 720 } }))
-    await step('レポートを開く', async () => {
-      await tab.goto(`${report().origin}/index.html?tags=${encodeURIComponent(id)}`)
+  it.for(TAGGED)('URL の tags に $id を渡して開くと、一覧に $id の tag を持つテストだけを表示する', async ({ id, name }) => {
+    await explains(`テストレポートの tag による絞り込みのテストです。URL の \`tags\` に \`${id}\` を指定して開いた場合に、一覧に \`${id}\` の tag を持つテストだけが表示され、頭が同じ別の ID のテストは含まれないことを確認します。`)
+    const served = givenStepSync('tag を持つテストと持たないテストのレポートを配るサーバと、起動したブラウザがある', () => report())
+    const titles = await whenStep('URL の tags に ID を付けてレポートを開き、一覧のテストの題を集める', async () => {
+      const tab = await step('タブを開く', () => served.browser.newPage({ viewport: { width: 1280, height: 720 } }))
+      await step('レポートを開く', async () => {
+        await tab.goto(`${served.origin}/index.html?tags=${encodeURIComponent(id)}`)
+      })
+      await step('一覧の表示を待つ', async () => {
+        await tab.getByTestId('tree-section').first().waitFor()
+      })
+      await step('全体を折りたたむ', async () => {
+        // 木は 1 段目だけを開いて出る。すべて開いてから、葉のテストの名前を読む。
+        await tab.getByTestId('collapse-all-button').click()
+      })
+      await step('テストの題の表示を待つ', async () => {
+        await tab.getByTestId('tree-leaf-title').first().waitFor()
+      })
+      const collected = await step('題を集める', () => tab.getByTestId('tree-leaf-title').allTextContents())
+      await step('画面を添付する', async () => {
+        await attachContent(`tags=${id} の一覧`, await tab.screenshot({ fullPage: true, animations: 'disabled' }), '.png')
+      })
+      await step('タブを閉じる', async () => {
+        await tab.close()
+      })
+      return collected
     })
-    await step('一覧の表示を待つ', async () => {
-      await tab.getByTestId('tree-section').first().waitFor()
-    })
-    await step('全体を折りたたむ', async () => {
-      // 木は 1 段目だけを開いて出る。すべて開いてから、葉のテストの名前を読む。
-      await tab.getByTestId('collapse-all-button').click()
-    })
-    await step('テストの題の表示を待つ', async () => {
-      await tab.getByTestId('tree-leaf-title').first().waitFor()
-    })
-    const titles = await step('題を集める', () => tab.getByTestId('tree-leaf-title').allTextContents())
-    await step('画面を添付する', async () => {
-      await attachContent(`tags=${id} の一覧`, await tab.screenshot({ fullPage: true, animations: 'disabled' }), '.png')
-    })
-    await step('タブを閉じる', async () => {
-      await tab.close()
-    })
-    stepSync('題を比べる', () => {
+    thenStepSync('一覧に、その ID の tag を持つテストだけを表示する', () => {
       expect(titles).toEqual([name])
     })
   })
