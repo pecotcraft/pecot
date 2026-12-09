@@ -5,8 +5,8 @@
     "ボードの状態を尋ねると、pecot-workflow のサーバがつながり、定義書のツールがすべて並ぶ": {
       "kind": "assert",
       "result": "passed",
-      "commit": "336026da17371fc6592c577cc0fb8d5e283161fc",
-      "executed_at": "2026-12-09T12:29:10.878Z",
+      "commit": "7943a77c5e520df1d48fcabaa2341416b133cfae",
+      "executed_at": "2026-12-09T12:35:17.084Z",
       "read_files": {
         "known": true,
         "files": [
@@ -339,6 +339,10 @@
             "blob": "257bae887a39c30dd79cd515e429d526faafc44e"
           },
           {
+            "path": "libs/scenario-runs/src/domain/server-tools.ts",
+            "blob": "08a58b98028920be83e5dc4c6632fb7c009519ef"
+          },
+          {
             "path": "libs/scenario-runs/src/domain/session-events.ts",
             "blob": "8ec2c45ad3bbd1e6eab424f170cfa25cdb3a79ab"
           },
@@ -349,6 +353,10 @@
           {
             "path": "libs/scenario-runs/src/infra/copy-plugin.ts",
             "blob": "e24d741c90288491d4adbef5a890ac312ccf1368"
+          },
+          {
+            "path": "libs/scenario-runs/src/infra/released-definition.ts",
+            "blob": "6e287cab622d1a494debd1963d5abadc5d7feec3"
           },
           {
             "path": "libs/scenario-runs/src/infra/sandbox-snapshot.ts",
@@ -1256,7 +1264,7 @@
           },
           {
             "path": "plugins/pecot-workflow/cli/tests/features/steps/assert/workflows.ts",
-            "blob": "2858efcd350b801e8633b582e99976e7165b6417"
+            "blob": "037e6b1e8dcad31d73bfbb4d1cfebe9350466af7"
           },
           {
             "path": "plugins/pecot-workflow/cli/tests/features/steps/eval/example-app.ts",
