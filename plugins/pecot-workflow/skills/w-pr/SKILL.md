@@ -48,7 +48,7 @@ pecot-workflow の MCP ツール `session_show` で、作業中の Issue と、�
 1. pecot-workflow の MCP サーバの resource `pecot-template://pr/create` を読み、`.pecot/tmp/output/` にテンプレートの写しを作成する
 2. できたファイルを編集する
    - 冒頭の <!-- 読者: / 書き方: / フィールド: --> ガイドコメントに従って YAML フロントマターと本文を記述する
-   - Verified には、シナリオのテストの失敗とパスの出力を、シナリオごとの節に載せる。載せ方は [CUJ の流し方](../w-help/references/cuj-run.md) の「evidence の残し方」に従う
+   - Verified には、w-active が作業ディレクトリ（`.pecot/work/<Issue番号>/`）に保存した、シナリオのテストの失敗とパスの出力を、シナリオごとの節に載せる。載せ方は [CUJ の流し方](../w-help/references/cuj-run.md) の「evidence の残し方」に従う
    - 本文に収まらないログと、結果のスクリーンショットは、[PR に添付するログとスクリーンショット](references/pr-attachments.md) のとおりにする。ログと画像は、PR を作成した後に載せる。
      Markdown の描画と画像の添付で起動する github-ops の操作は、[github-ops で書く](../w-help/references/github-ops.md) のとおりに起動し、結果を読む
 3. [GitHub に公式の MCP と github-ops で書く](../w-help/references/github-write.md) の「PR の作成と更新」に従い、`pr_check` に通してから `create_pull_request` で作成する。別のブランチの上にスタックしたブランチではスタックに登録し、カードを `In Review` へ移動する。
