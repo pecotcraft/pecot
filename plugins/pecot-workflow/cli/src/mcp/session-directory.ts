@@ -1,5 +1,4 @@
 // サーバが起動のときに移る、セッションのディレクトリの判定。
-// GitHub Copilot CLI は、プラグインのサーバをプラグインの root を cwd にして起動する。
 import { readdirSync, statSync } from 'node:fs'
 import path from 'node:path'
 
@@ -72,33 +71,23 @@ function moveOrUnusable(name: string, value: string, cwd: string): SessionDirect
     : { kind: 'undetermined', reason: unusableReason(name, value, directory) }
 }
 
-// Agent Plugins 1.0 が約束する PLUGIN_ROOT と、Claude Code・Copilot CLI が渡す CLAUDE_PLUGIN_ROOT
-const PLUGIN_ROOT_VARIABLES = ['CLAUDE_PLUGIN_ROOT', 'PLUGIN_ROOT']
-
 /**
-サーバが対象のリポを見るディレクトリを決める。条件の表は specs/020-workflow-ts-mcp/contracts/mcp-tools.md の「対象のリポ」。
+サーバが対象のリポを見るディレクトリを決める。条件は plugins/pecot-workflow/interface/authored.yaml の CLAUDE_PLUGIN_ROOT・CLAUDE_PROJECT_DIR。
 相対パスの変数は、移る前の cwd を起点にして絶対パスへ直す
 */
 export function resolveSessionDirectory(environment: Readonly<Record<string, string | undefined>>, cwd: string): SessionDirectory {
   // cwd がプラグインの root の中でなければ、ホストがセッションのディレクトリを cwd にして起動している
-  let isInsidePlugin = false
-  for (const name of PLUGIN_ROOT_VARIABLES) {
-    const value = valueOf(environment, name)
-    if (value === undefined) continue
-    const result = containment(cwd, path.resolve(cwd, value))
-    if (result.kind === 'unresolved') return { kind: 'undetermined', reason: result.reason }
-    isInsidePlugin ||= result.kind === 'inside'
-  }
-  if (!isInsidePlugin) return { kind: 'stay' }
+  const pluginRoot = valueOf(environment, 'CLAUDE_PLUGIN_ROOT')
+  if (pluginRoot === undefined) return { kind: 'stay' }
+  const result = containment(cwd, path.resolve(cwd, pluginRoot))
+  if (result.kind === 'unresolved') return { kind: 'undetermined', reason: result.reason }
+  if (result.kind === 'outside') return { kind: 'stay' }
 
-  const session = valueOf(environment, 'COPILOT_SESSION_CWD')
-  if (session !== undefined) return moveOrUnusable('COPILOT_SESSION_CWD', session, cwd)
-  // COPILOT_PLUGIN_ROOT があれば Copilot CLI の起動で、CLAUDE_PROJECT_DIR は起動したシェルから継いだ値
   const project = valueOf(environment, 'CLAUDE_PROJECT_DIR')
-  if (project !== undefined && valueOf(environment, 'COPILOT_PLUGIN_ROOT') === undefined) return moveOrUnusable('CLAUDE_PROJECT_DIR', project, cwd)
+  if (project !== undefined) return moveOrUnusable('CLAUDE_PROJECT_DIR', project, cwd)
   return {
     kind: 'undetermined',
-    reason: `${UNDETERMINED_PREFIX}: the server was started in the plugin directory (${cwd}) and the host passed no session directory (COPILOT_SESSION_CWD); upgrade GitHub Copilot CLI to 1.0.106 or later, start the server in the target repository, or pass directory to the tool`,
+    reason: `${UNDETERMINED_PREFIX}: the server was started in the plugin directory (${cwd}) and the host passed no session directory (CLAUDE_PROJECT_DIR); start the server in the target repository, or pass directory to the tool`,
   }
 }
 

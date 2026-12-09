@@ -124,8 +124,6 @@ make_node_stubs() {
     assert [ -f "$proj/.pecotv/.gitignore" ]
 }
 
-# hookSpecificOutput とトップレベルに同じ additionalContext を入れる。
-# Copilot CLI 1.0.103 はトップレベルだけを、Claude Code は hookSpecificOutput だけを読む。
 @test "追跡していて * の行が欠けたリポでは、直す手順を JSON 1 個で案内し、index と中身を変えない" {
     explains "\`*\` の行が無い古い \`.gitignore\` を commit したリポのテストです。直す手順が 1 つの JSON の \`additionalContext\` で案内され、index とファイルの中身が変わらないことを確認します。"
     local proj="$BATS_TEST_TMPDIR/p"
@@ -150,7 +148,6 @@ make_node_stubs() {
     run jq -e '
         .hookSpecificOutput.hookEventName == "SessionStart"
         and (.hookSpecificOutput.additionalContext | contains("--print"))
-        and .additionalContext == .hookSpecificOutput.additionalContext
         and (has("systemMessage") | not)' <<< "$output"
     assert_success
 }
@@ -215,16 +212,15 @@ make_node_stubs() {
 }
 
 @test "古い node では、systemMessage と additionalContext に起動しない旨を案内する" {
-    explains "起動しない版の案内を返す \`node\` のスタブで起動するテストです。終了コード 0 で、\`systemMessage\` と 2 つの \`additionalContext\` に同じ案内が入ることを確認します。"
+    explains "起動しない版の案内を返す \`node\` のスタブで起動するテストです。終了コード 0 で、\`systemMessage\` と \`hookSpecificOutput.additionalContext\` に同じ案内が入ることを確認します。"
     local proj="$BATS_TEST_TMPDIR/p"
     given_step "起動しない版の案内を返す node のスタブと、空のプロジェクトがある"
     mkdir -p "$proj"
     make_node_stubs
     when_step "スタブの node を PATH に置いて session-start.sh を動かす"
     run_attached --separate-stderr _run_hook CLAUDE_PROJECT_DIR="$proj" PATH="$STUB_BLOCK:$PATH"
-    then_step "終了コード 0 で、systemMessage と 2 つの additionalContext に同じ案内を入れる"
+    then_step "終了コード 0 で、systemMessage と hookSpecificOutput.additionalContext に同じ案内を入れる"
     assert_success
-    assert_equal "$(jq -r '.additionalContext' <<< "$output")" "$NODE_OLD_MESSAGE"
     assert_equal "$(jq -r '.systemMessage' <<< "$output")" "$NODE_OLD_MESSAGE"
     assert_equal "$(jq -r '.hookSpecificOutput.hookEventName' <<< "$output")" "SessionStart"
     assert_equal "$(jq -r '.hookSpecificOutput.additionalContext' <<< "$output")" "$NODE_OLD_MESSAGE"

@@ -272,32 +272,21 @@ assert_self_status() {
     refute_output
 }
 
-# 名指しの @test が確かめるのはこの 2 本だけなので、hooks*.json が増えたらここで落とす。
-@test "hooks 設定のファイルは、command を確かめる 2 本だけを列挙する" {
-    explains "Claude Code 向けと Copilot CLI 向けの hooks 設定のファイルを列挙するテストです。\`hooks*.json\` の一覧が、\`command\` を確かめる 2 本とちょうど一致することを確認します。2 本は \`hooks/hooks.json\` と \`com.github.copilot/hooks/hooks.json\` です。"
-    given_step "hooks 直下と com.github.copilot/hooks 直下に hooks*.json がある"
+# 名指しの @test が確かめるのはこの 1 本だけなので、hooks*.json が増えたらここで落とす。
+@test "hooks 設定のファイルは、command を確かめる 1 本だけを列挙する" {
+    explains "hooks 設定のファイルを列挙するテストです。\`hooks*.json\` の一覧が、\`command\` を確かめる \`hooks/hooks.json\` の 1 本とちょうど一致することを確認します。"
+    given_step "hooks 直下に hooks*.json がある"
     local listed
     when_step "hooks*.json を探して一覧にする"
-    listed=$(
-        {
-            find "$HOOKS_DIR" -maxdepth 1 -type f -name 'hooks*.json'
-            find "$PLUGIN_ROOT/com.github.copilot/hooks" -maxdepth 1 -type f -name 'hooks*.json' 2> /dev/null || true
-        } | sed "s|^$PLUGIN_ROOT/||" | LC_ALL=C sort
-    )
-    then_step "一覧が hooks/hooks.json と com.github.copilot/hooks/hooks.json の 2 本とちょうど一致する"
-    assert_equal "$listed" "$(printf '%s\n' com.github.copilot/hooks/hooks.json hooks/hooks.json)"
+    listed=$(find "$HOOKS_DIR" -maxdepth 1 -type f -name 'hooks*.json' | sed "s|^$PLUGIN_ROOT/||" | LC_ALL=C sort)
+    then_step "一覧が hooks/hooks.json の 1 本とちょうど一致する"
+    assert_equal "$listed" "hooks/hooks.json"
 }
 
 @test "Claude Code 向けの hooks.json の command は、3 件とも hooks 直下の実在するエントリポイントを指す" {
     explains "\`hooks/hooks.json\` の \`command\` を読むテストです。\`command\` が 3 件あり、どれも \`\${CLAUDE_PLUGIN_ROOT}/hooks/\` 直下の実在するスクリプトを指すことを確認します。"
     given_step "Claude Code 向けの hooks/hooks.json がある"
     assert_hooks_config hooks/hooks.json
-}
-
-@test "Copilot CLI 向けの hooks.json の command は、3 件とも hooks 直下の実在するエントリポイントを指す" {
-    explains "\`com.github.copilot/hooks/hooks.json\` の \`command\` を読むテストです。\`command\` が 3 件あり、どれも \`hooks/\` 直下の実在するスクリプトを指すことを確認します。"
-    given_step "Copilot CLI 向けの com.github.copilot/hooks/hooks.json がある"
-    assert_hooks_config com.github.copilot/hooks/hooks.json
 }
 
 @test "実在しない sh の参照は、MISSING と判定する" {

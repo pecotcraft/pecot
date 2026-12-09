@@ -32,7 +32,7 @@ const guardedScripts: readonly string[] = [...entryPoints, ...libraryScripts]
 const MIN_GUARDED_SCRIPTS = 25
 const MIN_RESOLVED_REFERENCES = 39
 
-const CONFIG_FILES: readonly string[] = ['hooks.json', '../com.github.copilot/hooks/hooks.json']
+const CONFIG_FILES: readonly string[] = ['hooks.json']
 const PLUGIN_ROOT_PREFIX = '${CLAUDE_PLUGIN_ROOT}/'
 
 // 抽出器とは独立な「鈍い」走査。

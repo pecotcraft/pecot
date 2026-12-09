@@ -25,9 +25,8 @@
 #       PECOT_HOOK_PLAN_PATH        tool_input.planFilePath（ExitPlanMode の計画ファイル）。
 #       PECOT_HOOK_SKILL_NAME       tool_input.skill（Skill ツール）。
 #                                  Claude Code は pecot-w:w-help のような接頭辞付きで届く。
-#                                  Copilot CLI は w-help のような名前空間なしで届く。
+#                                  同名のスキルが無ければ、w-help のような名前空間なしでも届く。
 #       PECOT_HOOK_SOURCE           source（SessionStart の startup / resume / fork / clear / compact）。
-#                                  Copilot CLI は new / resume。
 #       PECOT_HOOK_SESSION_TITLE    session_title（Claude Code が送る現在のセッション名）。
 #                                  名前の無いセッションではキー自体が無く、空になる。
 #       PECOT_HOOK_COMMAND_OVERSIZE コマンドが PECOT_HOOK_COMMAND_MAX_BYTES を超えるとき 1、それ以外は空。

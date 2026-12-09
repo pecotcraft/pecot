@@ -33,7 +33,7 @@
                 <mxCell id="h-w1-bg" value="" style="rounded=1;arcSize=30;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=none;opacity=25;" parent="1" vertex="1"><mxGeometry x="595" y="270" width="210" height="40" as="geometry"/></mxCell>
                 <mxCell id="h-w1-l" value="&lt;font style=&quot;font-size:18px;&quot;&gt;&lt;b&gt;Claude Code&lt;/b&gt;&lt;/font&gt;" style="text;html=1;align=center;verticalAlign=middle;whiteSpace=wrap;fontFamily=Inter, Noto Sans JP, sans-serif;fontColor=#FFFFFF;strokeColor=none;fillColor=none;" parent="1" vertex="1"><mxGeometry x="595" y="270" width="210" height="40" as="geometry"/></mxCell>
                 <mxCell id="h-w2-bg" value="" style="rounded=1;arcSize=30;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=none;opacity=25;" parent="1" vertex="1"><mxGeometry x="595" y="322" width="210" height="40" as="geometry"/></mxCell>
-                <mxCell id="h-w2-l" value="&lt;font style=&quot;font-size:18px;&quot;&gt;&lt;b&gt;GitHub Copilot CLI&lt;/b&gt;&lt;/font&gt;" style="text;html=1;align=center;verticalAlign=middle;whiteSpace=wrap;fontFamily=Inter, Noto Sans JP, sans-serif;fontColor=#FFFFFF;strokeColor=none;fillColor=none;" parent="1" vertex="1"><mxGeometry x="595" y="322" width="210" height="40" as="geometry"/></mxCell>
+                <mxCell id="h-w2-l" value="&lt;font style=&quot;font-size:18px;&quot;&gt;&lt;b&gt;Claude Agent SDK&lt;/b&gt;&lt;/font&gt;" style="text;html=1;align=center;verticalAlign=middle;whiteSpace=wrap;fontFamily=Inter, Noto Sans JP, sans-serif;fontColor=#FFFFFF;strokeColor=none;fillColor=none;" parent="1" vertex="1"><mxGeometry x="595" y="322" width="210" height="40" as="geometry"/></mxCell>
             </root>
         </mxGraphModel>
     </diagram>

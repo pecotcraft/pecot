@@ -349,43 +349,24 @@ describe('session-start のロジックスクリプト', () => {
   })
 
   describe('session-start.sh（エントリ）', () => {
-    it('Copilot の SessionStart(source=new) でも、git pull を 1 回だけ実行する', async () => {
-      // 旧構成は Copilot が matcher を無視して new / clear / resume の 3 本を起動し、pull が 3 回動いた
-      await explains('`session-start.sh`（エントリ）のテストです。Copilot の SessionStart（`source=new`）の場合でも、`git pull` を 1 回だけ実行することを確認します。')
-      const { hookCase, repository, gitCallLog } = givenStepSync('到達できない remote を持つリポがある', () => {
-        const hookCase = createHookCase()
-        const { repository, gitCallLog } = setUpUnreachableRepository(hookCase, 'sync-entry')
-        return { hookCase, repository, gitCallLog }
-      })
-      const result = whenStepSync('session-start.sh のエントリを動かす', () => runSessionStartEntry(hookCase, repository, { source: 'new' }))
-      thenStepSync('pull が 1 回で、標準エラー出力に失敗の理由が出る', () => {
-        expect(result.exitCode).toBe(0)
-        expect(gitCallLog.count('pull')).toBe(1)
-        expect(result.stderr).toContain('fatal:')
-      })
-    })
-
-    it('git-sync の結果が JSON になり、hookSpecificOutput とトップレベルの両方に additionalContext が入る', async () => {
-      // Copilot CLI 1.0.103 は SessionStart ではトップレベルの additionalContext だけをモデルに渡す。
-      // Claude Code は hookSpecificOutput を読みトップレベルは読まないため、両方に出しても二重に入らない
-      await explains('`session-start.sh`（エントリ）のテストです。git-sync の結果が JSON で出力され、`hookSpecificOutput` とトップレベルの両方に `additionalContext` が含まれることを確認します。')
+    it('git-sync の結果が JSON になり、hookSpecificOutput の additionalContext に入る', async () => {
+      await explains('`session-start.sh`（エントリ）のテストです。git-sync の結果が JSON で出力され、`hookSpecificOutput` の `additionalContext` に含まれることを確認します。')
       const { hookCase, repository } = givenStepSync('到達できる remote を持つリポがある', () => {
         const hookCase = createHookCase()
         const repository = setUpReachableRepository(hookCase, 'sync-json')
         return { hookCase, repository }
       })
-      const result = whenStepSync('session-start.sh のエントリを動かす', () => runSessionStartEntry(hookCase, repository, { source: 'new' }))
+      const result = whenStepSync('session-start.sh のエントリを動かす', () => runSessionStartEntry(hookCase, repository, { source: 'startup' }))
       const { data, context } = whenStepSync('標準出力の JSON を読む', () => {
         const data = parseJson(result.stdout)
         const context = valueAt(data, 'hookSpecificOutput', 'additionalContext')
         return { data, context }
       })
-      thenStepSync('終了コードが 0 で、additionalContext が 2 つの位置に入っている', () => {
+      thenStepSync('終了コードが 0 で、additionalContext に git-sync の結果が入っている', () => {
         expect(result.exitCode).toBe(0)
         expect(valueAt(data, 'hookSpecificOutput', 'hookEventName')).toBe('SessionStart')
         expect(context).toEqual(containing('note: synced the branch with the remote'))
         expect(context).toEqual(containing('synced the branch with the remote'))
-        expect(valueAt(data, 'additionalContext')).toBe(context)
       })
     })
 
@@ -408,19 +389,16 @@ describe('session-start のロジックスクリプト', () => {
         return { hookCase, repository }
       })
       const result = whenStepSync('session-start.sh のエントリを動かす', () => runSessionStartEntry(hookCase, repository, { source: 'startup', transcript_path: '/t/c.jsonl' }))
-      const { data, hookContext, topContext } = whenStepSync('標準出力の JSON を読む', () => {
+      const { data, hookContext } = whenStepSync('標準出力の JSON を読む', () => {
         const data = parseJson(result.stdout)
         const hookContext = valueAt(data, 'hookSpecificOutput', 'additionalContext')
-        const topContext = valueAt(data, 'additionalContext')
-        return { data, hookContext, topContext }
+        return { data, hookContext }
       })
       thenStepSync('終了コードが 0 で、sessionTitle が additionalContext に混入しない', () => {
         expect(result.exitCode).toBe(0)
         expect(valueAt(data, 'hookSpecificOutput', 'sessionTitle')).toBe('#1253 題名')
         expect(hookContext).toEqual(containing('note: synced the branch with the remote'))
         expect(hookContext).not.toEqual(containing('sessionTitle'))
-        expect(typeof topContext).toBe('string')
-        expect(topContext).not.toEqual(containing('sessionTitle'))
       })
     })
 
@@ -471,7 +449,6 @@ describe('session-start のロジックスクリプト', () => {
         expect(result.exitCode).toBe(0)
         expect(result.stderr).toBe('')
         expect(valueAt(data, 'hookSpecificOutput', 'additionalContext')).toBeUndefined()
-        expect(valueAt(data, 'additionalContext')).toBeUndefined()
         expect(result.stdout).not.toContain('VSCode')
         expect(result.stdout).not.toContain('.gitignore')
         expect(result.stdout).not.toContain('plugin update available')

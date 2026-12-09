@@ -1,6 +1,5 @@
 #!/bin/bash
 # PreToolUse (Bash): Bashガード統合エントリスクリプト。
-# Claude Code / Copilot CLI 共通（Copilot も snake_case の tool_input.command を送る）。
 # merge-hook-outputs.sh で、ガードと /tmp リマインダーの出力を単一JSONにマージして返す。
 # deny / allow の判定と理由は落とさない。
 SCRIPT_DIR="$(cd "$(dirname "$0")" && pwd)"

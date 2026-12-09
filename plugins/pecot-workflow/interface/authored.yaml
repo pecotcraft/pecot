@@ -3,15 +3,9 @@ plugin: pecot-workflow
 prose: ja
 environment:
   - name: CLAUDE_PROJECT_DIR
-    effect: 'あれば、プロジェクトのルートにします。git の toplevel より先に使います。設定ファイル・アクティブなプロジェクトの設定・作業ディレクトリは、この下で探します。MCP のサーバは、起動時に、次の 3 つがそろうとこのディレクトリへ移ります。サーバがプラグインのディレクトリの中で起動されたこと、`COPILOT_SESSION_CWD` が無いこと、`COPILOT_PLUGIN_ROOT` が無いことです。`COPILOT_PLUGIN_ROOT` があるときは、この値を使わず、起動時にサーバのプロセスから消します。GitHub Copilot CLI を起動したシェルから引き継いだ値だからです。MCP のツールに `directory` を渡すと、サーバは呼び出しの間だけ、この変数をその Git リポジトリのルートにします。`directory` を省き、この値が Git リポジトリの外なら、ツールは `kind` が `session-directory-unresolved` の失敗を返します。'
+    effect: 'あれば、プロジェクトのルートにします。git の toplevel より先に使います。設定ファイル・アクティブなプロジェクトの設定・作業ディレクトリは、この下で探します。MCP のサーバは、プラグインのディレクトリの中で起動されたとき、起動時にこのディレクトリへ移ります。MCP のツールに `directory` を渡すと、サーバは呼び出しの間だけ、この変数をその Git リポジトリのルートにします。`directory` を省き、この値が Git リポジトリの外なら、ツールは `kind` が `session-directory-unresolved` の失敗を返します。'
   - name: CLAUDE_PLUGIN_ROOT
-    effect: 'プラグインのディレクトリの場所です。MCP のサーバは、起動時に、作業ディレクトリがこのディレクトリか `PLUGIN_ROOT` のディレクトリの中にあるかどうかを見ます。中にあれば、ホストがサーバをセッションのディレクトリではなくプラグインのディレクトリで起動したとみなします。'
-  - name: PLUGIN_ROOT
-    effect: 'MCP のサーバが起動時に読みます。Agent Plugins 1.0 の仕様がサーバに約束する、プラグインのディレクトリです。作業ディレクトリがこのディレクトリか `CLAUDE_PLUGIN_ROOT` のディレクトリの中にあるかどうかを見ます。中にあれば、ホストがサーバをセッションのディレクトリではなくプラグインのディレクトリで起動したとみなします。空の値は無視します。'
-  - name: COPILOT_PLUGIN_ROOT
-    effect: 'MCP のサーバが起動時に読み、値があるかどうかだけを見ます。あれば、GitHub Copilot CLI がサーバを起動したとみなし、セッションのディレクトリを決めるのに `CLAUDE_PROJECT_DIR` を使いません。空の値は無視します。'
-  - name: COPILOT_SESSION_CWD
-    effect: 'MCP のサーバが起動時に読みます。サーバがプラグインのディレクトリ（`CLAUDE_PLUGIN_ROOT`）の中で起動されたときに、起動時に 1 回だけこのディレクトリへ移り、セッションのディレクトリとして扱います。`CLAUDE_PROJECT_DIR` より先に使います。値が既にあるディレクトリでないと、`directory` に絶対パスを渡さない呼び出しは、`kind` が `session-directory-unresolved` の失敗を返します。`detail` には、変数の名前と値が出ます。この変数が無い 1.0.106 より古い GitHub Copilot CLI でも、同じ呼び出しは同じ `kind` の失敗を返します。`detail` は、アップグレードか `directory` を渡すことを求めます。空の値は無視します。'
+    effect: 'プラグインのディレクトリの場所です。MCP のサーバは、起動時に、作業ディレクトリがこのディレクトリの中にあるかどうかを見ます。中にあれば、ホストがサーバをセッションのディレクトリではなくプラグインのディレクトリで起動したとみなします。'
 entries:
   PW-APP-CREATE:
     summary: 'GitHub App を作成し、App の client ID と秘密鍵を、リポの GitHub Actions が読む variable と secret に登録します。秘密鍵を会話に通さないため、GitHub への読み書きをツールの中で実行します。'
@@ -2260,9 +2254,6 @@ common_behaviors:
   - id: PW-COMMON-39
     pattern: event
     statement: 'サーバが起動時にセッションのディレクトリを決められなくても、`directory` に絶対パスを渡すと、そのリポで動きます'
-  - id: PW-COMMON-41
-    pattern: event
-    statement: 'GitHub Copilot CLI がサーバを起動すると、シェルから継いだ `CLAUDE_PROJECT_DIR` をプロセスから消します。`directory` を省いた呼び出しは、移った先のリポで動きます'
   - id: PW-COMMON-42
     pattern: event
     statement: '`issue_read` の `get`・`get_comments`・`get_sub_issues` の結果を `reads` に渡すと、2 つの形を受けます。`structuredContent` と `content` の text の形です'
