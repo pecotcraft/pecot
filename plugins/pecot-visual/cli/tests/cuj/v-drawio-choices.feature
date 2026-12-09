@@ -2,7 +2,6 @@ Feature: v-drawio
 
   Scenario: インフォグラフィックを頼むと、図の案を決定のカードで聞く
     Given 利用者がクラウドのスレッドで pecot-visual を読み込んでいる
-    And 流す先に手元のディレクトリを使う
     When 利用者が次の依頼と答えを順に送る
       """
       /pecot-v:v-drawio 3 年の売上の推移のインフォグラフィックを作って
