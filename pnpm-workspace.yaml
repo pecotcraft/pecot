@@ -43,7 +43,7 @@ overrides:
   # GHSA-w3rx-r6r6-pgpr と GHSA-5p2g-fcmc-qvqq の修正版。runtime-install.test.ts が固定する。
   image-size: ^2.0.3
   # テーマの peer と同じ版。runtime-peers.test.ts が root の版との一致を見る。
-  uuid: 13.0.2
+  uuid: 14.0.3
   # GHSA-hrxw-jjj6-2g2j・GHSA-qm7q-q8h9-jg8q ほかの修正版。runtime/package.json と同値で、runtime-install.test.ts が固定する。
   dompurify: ^3.5.1
   # GHSA-238p-pmpm-9mq7 の修正版。永続層には入らない。
