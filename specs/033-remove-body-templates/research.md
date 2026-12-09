@@ -16,7 +16,8 @@
 
 - **Decision**: Markdown のテンプレートは frontmatter を除いた本文の見出しと記入欄に記入する。Issue フォームは `body` の `markdown` 以外の項目ごとに、`attributes.label` を `###` の見出しにして回答を書く。どちらも frontmatter・フォームの `name`・`description`・`type` は選ぶためだけに使う
 - **Rationale**: GitHub Docs の「Syntax for issue forms」によると、フォームで作成した Issue の本文は項目のラベルを `###` の見出しにした形になる。API で作成する Issue も同じ形にすると、画面で作成した Issue と並べて読める
-- **Alternatives considered**: テンプレートの `labels`・`assignees`・`projects` も Issue に付ける案。pecot は種類と欄を issue_check と board の手順で決めており、範囲を広げるため採らない。題はテンプレートの `title` を使わず、pecot の題の決まり（接頭辞と番号）に従う。題の決まりは本文以外のチェックで、spec の対象外
+- **Alternatives considered**: テンプレートの `labels`・`assignees`・`projects` も Issue に付ける案。pecot は種類と欄を issue_check と board の手順で決めており、範囲を広げるため採らない
+  - 題はテンプレートの `title` を使わず、pecot の題の決まり（接頭辞と番号）に従う。題の決まりは本文以外のチェックで、spec の対象外
 
 ## R4. 利用者のテンプレートが無いときの w-quick・w-breakdown の Issue
 
@@ -32,6 +33,9 @@
 
 ## R6. 照合に含まれ、削除するもの
 
-- **Decision**: 見出しの不足（`missing-section`）、見出しの横の要約（`heading-summary`）、書式（`body-style`）、折りたたみ（`fold`）、雛形に無い見出し（`extra-heading`）、冒頭のコメントの残り（`guide-comment`）、frontmatter の残り（`frontmatter`）、未知のテンプレート（`unknown-template`）、Issue の種類とテンプレートの不一致、PR の Summary の画像（`screenshot`）、番号の無い `Closes #`（`empty-closes`）
+- **Decision**: 次の照合を削除する
+  - 見出しの不足（`missing-section`）、見出しの横の要約（`heading-summary`）、書式（`body-style`）、折りたたみ（`fold`）、雛形に無い見出し（`extra-heading`）
+  - 冒頭のコメントの残り（`guide-comment`）、frontmatter の残り（`frontmatter`）、未知のテンプレート（`unknown-template`）、Issue の種類とテンプレートの不一致
+  - PR の Summary の画像（`screenshot`）、番号の無い `Closes #`（`empty-closes`）
 - **Rationale**: spec の背景の「照合の項目」と一致させる。PR が閉じる Issue の有無は本文以外の決まりのため残す
 - **Alternatives considered**: `frontmatter` の残りを本文の誤りとして残す案。照合の一部で、spec の FR-001 の対象のため採らない
