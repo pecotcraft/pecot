@@ -1,9 +1,9 @@
 // Playwright Chromium が起動するのに要る OS の共有ライブラリの確認と導入 (#1217)。
 //
 // Chromium の実行ファイルは `playwright install chromium` で取得できるが、それが読み込む
-// libatk / libpango 等の OS ライブラリは入らない。利用環境に無ければ drawio export / url の
-// PNG 出力と slide convert が起動時に失敗する。利用者に手作業をさせないため、bootstrap と
-// MCP の `setup` ツールがここを通り、足りなければ自分で入れる。
+// libatk / libpango 等の OS ライブラリは入らない。利用環境に無ければ drawio_export / drawio_create の
+// PNG 出力と slide_convert が起動時に失敗する。利用者に手作業をさせないため、
+// `runtime_setup` ツールがここを通り、足りなければ自分で入れる。
 //
 // 入れるのは共有ライブラリだけにする。
 // `playwright install-deps` は、フォント (fonts-wqy-zenhei 等) と headed 用の X サーバ (xvfb 等) も入れる。
@@ -45,11 +45,11 @@ apt-get が dpkg / apt のロックを待つ秒数。並行起動した apt-get 
 const APT_LOCK_TIMEOUT_SECONDS = 120
 
 /**
-確認の結果を記録する印のファイル名。`${データ置き場}/runtime` 直下（bin/pecotv と同じ場所）に置く。
+確認の結果を記録する印のファイル名。`${データ置き場}/runtime` 直下に置く。
 実行用ミラーを経ない形態（開発・単体配布）では、従来どおり依存ルートの node_modules 直下。
 
 中身は 1 行 `<chromium のリビジョン> <ok|missing|launch-failed> <記録時の epoch 秒>`。
-bin/pecotv は、リビジョンが一致し、かつ ok か (失敗系なら) 記録から 1 日以内であれば
+リビジョンが一致し、かつ ok か (失敗系なら) 記録から 1 日以内であれば
 確認を飛ばす。リビジョンを含めるので、Playwright を上げて Chromium が変わったときは
 改めて確認が動く。失敗も記録するのは、確認に通らない環境で起動のたびに確認と警告が
 動き続けないため。
@@ -204,14 +204,14 @@ export function hostDependenciesDefaultDependencies(): HostDependencies {
     nodePath: process.execPath,
     record: recordHostDependenciesResult,
     notify: () => {
-      // デフォルトでは通知しない。stderr へ出す呼び出し元 (pecotv chromium host-deps) が差し替える。
+      // デフォルトでは通知しない。
     },
   }
 }
 
 function spawnDetail(result: Readonly<SpawnResult>): string {
   const output = `${result.stderr}\n${result.stdout}`.trim()
-  return result.timedOut ? `時間内に終わりませんでした: ${output}` : output
+  return result.timedOut ? `did not finish in time: ${output}` : output
 }
 
 /**
@@ -242,7 +242,7 @@ export async function ensureChromiumHostDependencies(
     status: 'missing',
     libraries,
     packages,
-    detail: `Chromium の起動に要る OS のライブラリが足りません${libraryList}。${reason}`,
+    detail: `OS libraries required to launch Chromium are missing${libraryList}; ${reason}`,
   })
 
   // -n: パスワードを求めずに使えるときだけ通す (devcontainer 等)。対話で止めない。
@@ -260,10 +260,10 @@ export async function ensureChromiumHostDependencies(
   ]
   const update: { done: boolean, failure: string | undefined } = { done: false, failure: undefined }
   const runUpdate = async (): Promise<void> => {
-    if (!update.done) dependencies.notify('Chromium の起動に要る OS のライブラリが足りないため、apt-get で入れます (数分かかることがあります)。')
+    if (!update.done) dependencies.notify('OS libraries required to launch Chromium are missing; installing them with apt-get (this can take a few minutes)')
     update.done = true
     const result = await dependencies.run(command, [...aptGet, 'update'], APT_TIMEOUT_MS, signal)
-    update.failure = result.exitCode === 0 ? undefined : `apt-get update が失敗しました: ${spawnDetail(result)}`
+    update.failure = result.exitCode === 0 ? undefined : `apt-get update failed: ${spawnDetail(result)}`
   }
   const dryRun = async (): Promise<{ result: SpawnResult, packages: string[] }> => {
     const result = await dependencies.run(dependencies.nodePath, [dependencies.playwrightCli(), 'install-deps', '--dry-run', 'chromium'], SHORT_TIMEOUT_MS, signal)
@@ -278,23 +278,23 @@ export async function ensureChromiumHostDependencies(
   const { packages } = found
   if (packages.length === 0) {
     const reasons = [spawnDetail(found.result), update.failure].filter(text => text !== undefined && text !== '').join('\n')
-    return missing([], `この OS では入れるパッケージを割り出せませんでした。OS のパッケージ管理で上記のライブラリを入れてください: ${reasons}`)
+    return missing([], `cannot determine the packages to install on this OS; install the libraries above with the OS package manager: ${reasons}`)
   }
   if (!canElevate) {
-    return missing(packages, `root 権限が無いため自動では入れられません。次を実行してください: ${aptInstallCommand(packages)}`)
+    return missing(packages, `cannot install automatically without root privileges; run: ${aptInstallCommand(packages)}`)
   }
 
   if (!update.done) await runUpdate()
   const install = await dependencies.run(command, [...aptGet, 'install', '-y', '--no-install-recommends', ...packages], APT_TIMEOUT_MS, signal)
   if (install.exitCode !== 0) {
     const reasons = [spawnDetail(install), update.failure].filter(text => text !== undefined && text !== '').join('\n')
-    return missing(packages, `apt-get install に失敗しました。ネットワークとプロキシ設定を確認し、次を実行してください: ${aptInstallCommand(packages)}\n${reasons}`)
+    return missing(packages, `apt-get install failed; check the network and proxy settings, then run: ${aptInstallCommand(packages)}\n${reasons}`)
   }
 
   const retry = await dependencies.probe()
   if (retry === undefined) return { status: 'installed', packages }
   if (!isMissingHostDependencies(retry)) return { status: 'launch-failed', detail: retry }
-  return missing(packages, `${packages.join(' ')} を入れましたが、まだ起動できません: ${retry}`)
+  return missing(packages, `installed ${packages.join(' ')}, but Chromium still cannot launch: ${retry}`)
 }
 
 /**

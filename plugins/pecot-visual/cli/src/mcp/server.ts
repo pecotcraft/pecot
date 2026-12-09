@@ -16,6 +16,7 @@ import type { z } from 'zod'
 
 import { readVersion } from '../version.js'
 import { createExecutionQueue } from './queue.js'
+import { plainOutputSchema, standardOutputSchema, toolOutputSchema } from './result.js'
 import { ignoreRejection } from '../domain/_shared/ignore-rejection.js'
 
 /**
@@ -40,11 +41,14 @@ SDK は渡されたスキーマ自身で JSON Schema を作るため、ツール
 混在しない。引数を取らないツールは inputSchema に `z.object({})` を渡す。
 */
 export interface ToolConfig {
-  readonly title?: string
+  /**
+  Tool の最上位の title（表示名）。英語・4 語以内
+  */
+  readonly title: string
   readonly description?: string
   readonly inputSchema: z.ZodObject
   /**
-  指定すると SDK が structuredContent をこのスキーマで検証する。
+  ツールの項目の宣言。toolOutputSchema で共通の 4 項目と anyOf を足した JSON Schema にして、SDK に渡す。
   */
   readonly outputSchema?: z.ZodObject
   /**
@@ -92,6 +96,10 @@ export interface ToolDefinition {
   readonly name: string
   readonly config: ToolConfig
   readonly handler: ToolHandler
+  /**
+  フックが呼ぶツール。編集のたびに呼ばれるので直列のキューに並べず、outputSchema に共通の 4 項目を足さない。
+  */
+  readonly isForHook?: boolean
 }
 
 interface ProgressHeartbeat {
@@ -129,7 +137,7 @@ function startProgressHeartbeat(toolName: string, context: ServerContext, interv
 
   const { signal } = context.mcpReq
   let progress = 0
-  let phase = 'キュー待機中'
+  let phase = 'waiting in queue'
   let isStopped = false
 
   // 周期送出と reportProgress のどちらも通る関門。停止後・キャンセル後は何も送らない。
@@ -160,7 +168,7 @@ function startProgressHeartbeat(toolName: string, context: ServerContext, interv
   }
 
   return {
-    markRunning: () => { phase = '実行中' },
+    markRunning: () => { phase = 'running' },
     report: (message) => {
       phase = message
       send()
@@ -179,7 +187,7 @@ interface McpServerOptions {
 /**
 MCP サーバを生成し、渡されたツール定義を登録する。
 
-各ハンドラは登録時にキューで包むため、tools/call が並行に届いても実行は 1 件ずつになる
+各ハンドラは登録時にキューで包むため、tools/call が並行に届いても実行は 1 件ずつになる（isForHook のツールは除く）
 (直列化はここで構造的に保証し、ツール実装側には依存しない)。キューは再入を禁止するので、
 ハンドラ内から同じキューへ積み直すと ReentrantEnqueueError で失敗する。
 
@@ -204,19 +212,23 @@ export function createMcpServer(tools: readonly ToolDefinition[] = [], options: 
   const intervalMs = options.progressIntervalMs ?? PROGRESS_HEARTBEAT_INTERVAL_MS
 
   for (const tool of tools) {
+    const { outputSchema, ...config } = tool.config
+    const isForHook = tool.isForHook === true
+    const declaredSchema = outputSchema === undefined ? undefined : (isForHook ? plainOutputSchema(outputSchema) : toolOutputSchema(outputSchema))
     server.registerTool(
       tool.name,
-      tool.config,
+      { ...config, ...(declaredSchema !== undefined && { outputSchema: standardOutputSchema(declaredSchema) }) },
       async (arguments_: Readonly<Record<string, unknown>>, serverContext: ServerContext) => {
         const heartbeat = startProgressHeartbeat(tool.name, serverContext, intervalMs)
         const context: ToolContext = {
           reportProgress: (message) => { heartbeat?.report(message) },
         }
+        const run = (): Promise<CallToolResult> => {
+          heartbeat?.markRunning()
+          return tool.handler(arguments_, { signal: serverContext.mcpReq.signal }, context)
+        }
         try {
-          return await queue.enqueue(() => {
-            heartbeat?.markRunning()
-            return tool.handler(arguments_, { signal: serverContext.mcpReq.signal }, context)
-          })
+          return await (isForHook ? run() : queue.enqueue(run))
         }
         finally {
           heartbeat?.stop()

@@ -1,0 +1,1413 @@
+format: 1
+plugin: pecot-visual
+prose: ja
+environment:
+  - name: CLAUDE_PLUGIN_ROOT
+    effect: 'プラグインのディレクトリです。サーバは、ここからアセット・スクリプト・版を読みます。プラグインとして入れたときは、実行時依存を探す起点にもなります。'
+  - name: CLAUDE_PLUGIN_DATA
+    effect: '実行時依存（`mcp-dist`）と、取得したテーマを置くデータディレクトリです。最初に読みます。'
+  - name: PLUGIN_DATA
+    effect: '`CLAUDE_PLUGIN_DATA` が無いときのデータディレクトリです。どちらも絶対パスで渡します。'
+  - name: XDG_DATA_HOME
+    effect: '`CLAUDE_PLUGIN_DATA` と `PLUGIN_DATA` のどちらも無いときに、データディレクトリ（`<XDG_DATA_HOME>/pecot/pecot-visual`）の起点になります。絶対パスで渡します。'
+  - name: HOME
+    effect: '最後の候補のデータディレクトリ（`~/.local/share/pecot/pecot-visual`）の起点になります。Playwright のブラウザを置くディレクトリ（`~/.cache/ms-playwright`）の起点にもなります。'
+  - name: PATH
+    effect: 'サーバが pnpm の実行ファイルを探す場所です。同じ値を子プロセスにも渡します。'
+  - name: PLAYWRIGHT_BROWSERS_PATH
+    effect: 'Playwright の Chromium を入れて探すディレクトリを変えます。`0` にすると、パッケージの中に置きます。'
+  - name: NODE_EXTRA_CA_CERTS
+    effect: 'SSL を中継するプロキシの CA を書いた PEM ファイルです。子プロセス（pnpm・npm・Chromium のダウンロード）に渡します。'
+  - name: PECOTV_AUTO_INSTALL_BROWSER
+    effect: '`1` にすると、Chromium を使うツールが、その場で Chromium をダウンロードします。それ以外では、Chromium が無いときに `runtime_setup` の呼び出しを案内します。'
+  - name: WSL_DISTRO_NAME
+    effect: '今の WSL のディストリビューションの名前です。このディストリビューションの `\\wsl.localhost\<distro>\` のパスを、WSL の中のパスに変換します。'
+  - name: PECOTV_WSL_MOUNT_ROOT
+    effect: 'Windows のドライブのパス（`C:\...`）を変換する先の起点を変えます。無いときは `/mnt` です。'
+entries:
+  PV-DRAWIO-CREATE:
+    summary: draw.io の図を、ブラウザで開ける HTML と PNG にします。
+    arguments:
+      input_path: '入力の `.drawio` ファイルの絶対パスです。Windows 形式のパス（`C:\...` と `\\wsl.localhost\<distro>\...`）も渡せます。Windows 形式のパスは、`/mnt/<drive>/` の下か WSL の中の絶対パスに変換します。'
+      mode: 'URL の用途です。`view` と `edit` のどちらでも、作る URL は同じです。'
+      out_path: '表示用の HTML を書き出す `.html` の絶対パスです。Windows 形式のパスも、`input_path` と同じように渡せます。'
+      png: '`out_path` を渡したときに、PNG も書くかどうかです。PNG の書き出し先は、`out_path` の拡張子を `.png` に替えたパスです。'
+      theme: 'フォントとフォントサイズを確かめるテーマです。`git+https://<host>/<owner>/<repo>.git#<tag>`、`file:<絶対パス>`、talk-dir かテーマのルートの絶対パスのどれかで渡します。スライドに使う図を talk-dir の外に置くときは、talk-dir の絶対パスを渡します。Windows 形式のパスも、`input_path` と同じように渡せます。'
+    constraints: []
+    details:
+      - '`.drawio` ファイルを 1 つ読み、draw.io で開く URL を作ります。HTML を開くと、その URL へ移ります。'
+      - '図の中の `icon://` の参照は、データ URI にして埋め込みます。'
+      - '作る前に、ラベルの文面を文面の規則と照らし、フォントとフォントサイズをテーマの宣言と照らします。使ったテーマは `theme` に入ります。'
+    stdin: none
+    output:
+      format: none
+    mcp_output:
+      fields:
+        event: '結果の種類です。成功なら `drawio.url.done`、失敗なら `drawio.url.error` です。パスの引数を拒否したときは入りません。'
+        url: '図の URL です。`out_path` を省いたときだけ入ります。'
+        file: '書いた表示用 HTML の絶対パスです。`out_path` を渡したときだけ入ります。'
+        png: '書いた PNG の絶対パスです。`out_path` と `png` を渡したときに入ります。PNG を書けなかったときは `null` です。'
+        pngFailed: 'PNG を書けなかったかどうかです。`png` と同じときに入ります。'
+        theme: '確かめに使ったテーマです。出どころの `source`・名前の `name`・`fonts`・`fontSizes` を持ちます。成功のときだけ入ります。'
+        violations: '`text-violation` のときの、文の規則の違反の全件の配列です。要素は `item`・`ruleId`・`message`・`text` を持ちます。'
+        invalidPaths: '`invalid-path` のときの、拒否したパスの引数の配列です。要素は `<引数>=<値>` の形です。'
+        convertedPaths: '`invalid-path` のときの、拒否の前に変換した Windows 形式のパスです。引数の名前をキーに、`from` と `to` を持ちます。変換が無ければ入りません。'
+    diagnostics: default
+    environment:
+      - name: PECOTV_FORCE_PNG_FAIL
+        effect: '`1` にすると、PNG の描画をわざと失敗させます。呼び出しは、PNG を書かず、`pngFailed` を `true` にした成功の結果を返します。失敗したときの動きを試すために使います。'
+    exit_status:
+      - kind: invalid-path
+        when: 'パスの引数が、相対パスか、変換できない Windows 形式のパスです。渡された値は、そのまま `invalidPaths` に並びます。'
+      - kind: invalid-option
+        when: '`theme` が、相対パスか、変換できない `file:` のパスです。'
+      - kind: invalid-output-extension
+        when: '`out_path` の拡張子が `.html` ではありません。'
+      - kind: invalid-theme
+        when: '`theme` が、テーマの指定・talk-dir・テーマのルートのどれでもありません。'
+      - kind: input-not-found
+        when: '`input_path` のファイルがありません。'
+      - kind: output-write-failed
+        when: '`out_path` のファイルを書けませんでした。'
+      - kind: text-violation
+        when: 'ラベルの文面が文面の規則に反しているか、フォントがテーマの宣言に反しています。ファイルは書きません。違反は、全件が `violations` に並びます。'
+      - kind: text-lint-failed
+        when: '文面の規則を確かめる処理が動きませんでした。'
+      - kind: theme-invalid-shape
+        when: 'テーマの宣言が、決まった形ではありません。'
+      - kind: theme-unknown-rule
+        when: 'テーマの宣言に、存在しない lint の規則の名前があります。'
+      - kind: theme-connection
+        when: 'テーマのリポジトリに接続できません。'
+      - kind: theme-auth
+        when: 'テーマのリポジトリが、認証情報を受け付けません。'
+      - kind: theme-tag
+        when: 'テーマの tag が、リポジトリにありません。'
+      - kind: theme-install
+        when: 'pnpm でのテーマの依存のインストールに失敗しました。'
+      - kind: theme-unknown
+        when: 'テーマの取得が、上のどれにも当てはまらない理由で失敗しました。'
+      - kind: theme-none
+        when: '`theme` で指した talk-dir が、テーマを参照していません。'
+      - kind: theme-unlinked
+        when: 'talk-dir の `theme:` で指したパッケージは、`dependencies` にありません。'
+      - kind: theme-tag-required
+        when: '`theme` の git URL に `#<tag>` がありません。'
+      - kind: theme-tag-format
+        when: '`theme` の tag が、受け付ける形式ではありません。'
+      - kind: theme-semver-range
+        when: '`theme` の tag が、版の範囲になっています。'
+      - kind: theme-unsupported-spec
+        when: '`theme` が、`git+https` の URL でも `file:` のパスでもありません。'
+      - kind: unknown
+        when: '上のどのエラーにも当てはまらない理由で失敗しました。'
+    on_error: '文面の確認か入力の確認で失敗したときは、ファイルを 1 つも書きません。PNG を書けなかったときは、HTML を残し、失敗ではなく、`pngFailed` か `pdfFailed` を `true` にした成功の結果で返します。'
+    effects:
+      - target: file
+        kind: read
+        what: '`input_path` のファイル、同梱のアイコンのカタログ、テーマの宣言を読みます。テーマは、`theme` のものか、図の上にある talk-dir のものです。'
+      - target: file
+        kind: destructive
+        what: '表示用の HTML を `out_path` に書きます。PNG の書き出し先は、拡張子を `.png` に替えたパスです。同じパスにファイルがあれば、置き換えます。'
+      - target: process
+        kind: write
+        what: 'PNG を描くために Chromium を起動します。Chromium は、ネットワークから viewer.diagrams.net と Web フォントを読みます。'
+      - target: process
+        kind: write
+        what: '`theme` が、まだ取得していない git URL のときは、git と pnpm を動かしてテーマを取得します。'
+    prerequisites:
+      - '`out_path` を渡して PNG も書くときは、Playwright の Chromium が要ります。入っていなければ、先に `runtime_setup` を呼びます。入っていないときは、HTML だけを書き、`pngFailed` を `true` にして返します。'
+    idempotent: true
+    examples:
+      - arguments:
+          input_path: '/work/diagram.drawio'
+          out_path: '/work/diagram.html'
+        note: '表示用の HTML と、同じ名前の PNG を書きます。'
+      - arguments:
+          input_path: '/work/diagram.drawio'
+          mode: 'edit'
+        note: 'ファイルを書かずに、編集用の URL だけを受け取ります。'
+    default_notes:
+      out_path: '省くと、ファイルを書かずに `url` だけを返します。'
+      theme: '省くと、図が talk-dir の `public/` の下にあれば、その talk-dir のテーマを使います。それ以外は、組み込みの既定（sans-serif）を使います。'
+    behaviors:
+      - id: PV-DRAWIO-CREATE-01
+        pattern: event
+        statement: '`input_path` を渡して呼ぶと、データ URI に解決した図の URL を `url` に載せた成功の応答を返します'
+      - id: PV-DRAWIO-CREATE-02
+        pattern: event
+        statement: '`out_path` を渡して呼ぶと、その `.html` に表示用の HTML を書き、`file` に載せます'
+      - id: PV-DRAWIO-CREATE-03
+        pattern: event
+        statement: '`out_path` を渡して `png` を省くと、同じ名前で拡張子を `.png` にした PNG も書きます'
+      - id: PV-DRAWIO-CREATE-04
+        pattern: event
+        statement: '`png` を `false` にして呼ぶと、PNG を書かず、Chromium を起動しません'
+      - id: PV-DRAWIO-CREATE-05
+        pattern: unwanted
+        statement: 'もしラベルの文面が文面の規則に反するなら、何も書かずに `text-violation` の失敗を返し、違反の全件を `violations` に載せます'
+      - id: PV-DRAWIO-CREATE-06
+        pattern: unwanted
+        statement: 'もし PNG を書けなかったなら、HTML は残し、`pngFailed` が `true` の成功の応答を返します'
+      - id: PV-DRAWIO-CREATE-07
+        pattern: unwanted
+        statement: 'もし Chromium が入っていないなら、HTML だけを書き、`pngFailed` が `true` の成功の応答を返し、`warnings` で `runtime_setup` の呼び出しを案内します'
+      - id: PV-DRAWIO-CREATE-08
+        pattern: unwanted
+        statement: 'もし `out_path` の拡張子が `.html` でないなら、何も書かずに `invalid-output-extension` の失敗を返します'
+      - id: PV-DRAWIO-CREATE-09
+        pattern: unwanted
+        statement: 'もし `input_path` のファイルが無いなら、`input-not-found` の失敗を返します'
+  PV-DRAWIO-EXPORT:
+    summary: draw.io の図を、SVG と PDF に書き出します。
+    arguments:
+      icons_dir: '`icon://` の参照を解決する起点のディレクトリの絶対パスです。プロジェクト独自のアイコンのカタログを使う図では、必ず渡します。省いてもエラーになりません。Windows 形式のパスも、`input_path` と同じように渡せます。'
+      input_path: '入力の `.drawio` ファイルの絶対パスです。Windows 形式のパス（`C:\...` と `\\wsl.localhost\<distro>\...`）も渡せます。Windows 形式のパスは、`/mnt/<drive>/` の下か WSL の中の絶対パスに変換します。'
+      out_path: '書き出す SVG の絶対パスです。PDF の書き出し先は、拡張子を `.pdf` に替えたパスです。Windows 形式のパスも、`input_path` と同じように渡せます。'
+      pdf: 'SVG と一緒に PDF も書くかどうかです。'
+      print_hash: '`true` にすると、書き出さずに、図が古くなっていないかを確かめるための合成ハッシュだけを返します。'
+    constraints: []
+    details:
+      - '`.drawio` ファイルを 1 つ読み、静的な SVG と、同じ名前の PDF を書きます。'
+    stdin: none
+    output:
+      format: none
+    mcp_output:
+      fields:
+        event: '結果の種類です。書き出したなら `drawio.export.done`、`print_hash` なら `drawio.export.hash` です。失敗なら `drawio.export.error` か `chromium.unavailable` です。パスの引数を拒否したときは入りません。'
+        file: '書いた SVG の絶対パスです。`print_hash` のときは、入力の絶対パスです。成功のときだけ入ります。'
+        icons: '解決した `icon://` の参照の数です。成功のときだけ入ります。'
+        pdf: '書いた PDF の絶対パスです。`pdf` が `false` のときと、PDF を書けなかったときは `null` です。`print_hash` のときは入りません。'
+        pdfFailed: 'PDF を書けなかったかどうかです。`print_hash` のときは入りません。'
+        sourceSha256: '`print_hash` のときの、入力と参照するアイコンの合成ハッシュです。図が古くなっていないかを確かめるのに使います。'
+        expectedAt: '実行時依存か Chromium が置かれるはずの場所です。`runtime-dependencies-not-installed`・`chromium-not-installed`・`chromium-install-failed` のときだけ入ります。'
+        invalidPaths: '`invalid-path` のときの、拒否したパスの引数の配列です。要素は `<引数>=<値>` の形です。'
+        convertedPaths: '`invalid-path` のときの、拒否の前に変換した Windows 形式のパスです。引数の名前をキーに、`from` と `to` を持ちます。変換が無ければ入りません。'
+    diagnostics: default
+    environment:
+      - name: PECOTV_FORCE_SVG_FAIL
+        effect: '`1` にすると、SVG の書き出しをわざと失敗させます。呼び出しは `export-failed` で失敗します。失敗したときの動きを試すために使います。'
+      - name: PECOTV_FORCE_PDF_FAIL
+        effect: '`1` にすると、PDF の書き出しをわざと失敗させます。呼び出しは、PDF を書かず、`pdfFailed` を `true` にした成功の結果を返します。失敗したときの動きを試すために使います。'
+    exit_status:
+      - kind: invalid-path
+        when: 'パスの引数が、相対パスか、変換できない Windows 形式のパスです。渡された値は、そのまま `invalidPaths` に並びます。'
+      - kind: invalid-output-extension
+        when: '`print_hash` が `false` で、`out_path` の拡張子が `.pdf` です。'
+      - kind: input-not-found
+        when: '`input_path` のファイルがありません。'
+      - kind: icon-unresolved
+        when: '図の中の `icon://` の参照が、`icons_dir` の下にありません。'
+      - kind: export-failed
+        when: 'draw.io での SVG の書き出しに失敗しました。'
+      - kind: output-write-failed
+        when: '`out_path` のファイルを書けませんでした。'
+      - kind: chromium-not-installed
+        when: 'Playwright の Chromium が入っておらず、`PECOTV_AUTO_INSTALL_BROWSER` が `1` ではありません。`detail` が `runtime_setup` の呼び出しを案内します。'
+      - kind: chromium-install-failed
+        when: '`PECOTV_AUTO_INSTALL_BROWSER` が `1` で、Chromium のダウンロードに失敗しました。'
+      - kind: unknown
+        when: '上のどのエラーにも当てはまらない理由で失敗しました。'
+    on_error: '入力の確認か SVG の書き出しで失敗したときは、ファイルを 1 つも書きません。PDF を書けなかったときは、SVG を残し、失敗ではなく、`pngFailed` か `pdfFailed` を `true` にした成功の結果で返します。'
+    effects:
+      - target: file
+        kind: read
+        what: '`input_path` のファイルと、`icons_dir` の下のアイコンのカタログを読みます。'
+      - target: file
+        kind: destructive
+        what: 'SVG を `out_path` に書きます。PDF の書き出し先は、拡張子を `.pdf` に替えたパスです。同じパスにファイルがあれば、置き換えます。`print_hash` を `true` にしたときは、何も書きません。'
+      - target: process
+        kind: write
+        what: 'Chromium を起動し、SVG を書き出して PDF を印刷します。Chromium は、ネットワークから embed.diagrams.net と Web フォントを読みます。`print_hash` を `true` にしたときは、起動しません。'
+    prerequisites:
+      - 'Playwright の Chromium が要ります。入っていなければ、先に `runtime_setup` を呼びます。`print_hash` を `true` にするときは、要りません。'
+      - '図は、先に `drawio_create` を通しておきます。このツールは、図の文面を確かめません。'
+    idempotent: true
+    examples:
+      - arguments:
+          input_path: '/work/diagram.drawio'
+        note: '入力と同じディレクトリに、`diagram.drawio.svg` と `diagram.drawio.pdf` を書きます。'
+      - arguments:
+          input_path: '/work/diagram.drawio'
+          print_hash: true
+        note: '書き出さずに、図が古くなっていないかを確かめるためのハッシュだけを受け取ります。'
+    default_notes:
+      icons_dir: '省くと、プラグインに同梱のアイコンのカタログを使います。'
+      out_path: '省くと、`input_path` に `.svg` を付けたパスに書きます。'
+    behaviors:
+      - id: PV-DRAWIO-EXPORT-01
+        pattern: event
+        statement: '`input_path` を渡して呼ぶと、SVG と同じ名前の PDF を書き、`file` と `pdf` に載せた成功の応答を返します'
+      - id: PV-DRAWIO-EXPORT-02
+        pattern: event
+        statement: '`pdf` を `false` にして呼ぶと、SVG だけを書きます'
+      - id: PV-DRAWIO-EXPORT-03
+        pattern: event
+        statement: '`print_hash` を `true` にして呼ぶと、何も書かず、Chromium を起動せずに、`sourceSha256` に合成ハッシュを載せて返します'
+      - id: PV-DRAWIO-EXPORT-04
+        pattern: unwanted
+        statement: 'もし PDF を書けなかったなら、SVG は残し、`pdfFailed` が `true` の成功の応答を返します'
+      - id: PV-DRAWIO-EXPORT-05
+        pattern: unwanted
+        statement: 'もし SVG の書き出しに失敗したなら、何も書かずに `export-failed` の失敗を返します'
+      - id: PV-DRAWIO-EXPORT-06
+        pattern: unwanted
+        statement: 'もし `out_path` の拡張子が `.svg` でないなら、何も書かずに `invalid-output-extension` の失敗を返します'
+      - id: PV-DRAWIO-EXPORT-07
+        pattern: unwanted
+        statement: 'もし Chromium が入っていないなら、何も書かずに `chromium-not-installed` の失敗を返し、`detail` で `runtime_setup` の呼び出しを案内します'
+  PV-EVIDENCE-CREATE:
+    summary: スクリーンショットを貼った作業エビデンスの xlsx を作ります。
+    arguments:
+      input_path: 'EvidenceSpec を書いた JSON ファイルの絶対パスです。Windows 形式のパス（`C:\...` と `\\wsl.localhost\<distro>\...`）も渡せます。Windows 形式のパスは、`/mnt/<drive>/` の下か WSL の中の絶対パスに変換します。'
+      out_path: '書き出す xlsx の絶対パスです。Windows 形式のパスも、`input_path` と同じように渡せます。'
+    constraints: []
+    details:
+      - EvidenceSpec の JSON を読み、スクリーンショットを書いた順で並べた xlsx を 1 つ作ります。注釈は、スクリーンショットの上に重なります。
+    stdin: none
+    output:
+      format: none
+    mcp_output:
+      fields:
+        event: '結果の種類です。成功なら `result`、失敗なら `evidence.create.error` です。パスの引数を拒否したときは入りません。'
+        outPath: '書いた xlsx の絶対パスです。成功のときだけ入ります。'
+        items: '貼った画像の数です。成功のときだけ入ります。'
+        annotations: '足した注釈の数です。成功のときだけ入ります。'
+        skipped: '飛ばした画像の配列です。要素は、spec に書いたパスの `path` と、理由の `reason` を持ちます。理由は `not-found`・`unsupported-format`・`unreadable` のどれかです。飛ばした画像が無ければ空です。'
+        violations: '`text-violation` のときの、文の規則の違反の全件の配列です。要素は `item`・`ruleId`・`message`・`text` を持ちます。'
+        invalidPaths: '`invalid-path` のときの、拒否したパスの引数の配列です。要素は `<引数>=<値>` の形です。'
+        convertedPaths: '`invalid-path` のときの、拒否の前に変換した Windows 形式のパスです。引数の名前をキーに、`from` と `to` を持ちます。変換が無ければ入りません。'
+    diagnostics: default
+    environment: []
+    exit_status:
+      - kind: invalid-path
+        when: 'パスの引数が、相対パスか、変換できない Windows 形式のパスです。渡された値は、そのまま `invalidPaths` に並びます。'
+      - kind: input-not-found
+        when: '`input_path` のファイルがありません。'
+      - kind: invalid-json
+        when: '`input_path` のファイルを JSON として読めません。'
+      - kind: invalid-spec
+        when: 'JSON が EvidenceSpec の形式に合っていません。'
+      - kind: text-violation
+        when: '題・見出し・注釈のどれかが文面の規則に反しています。xlsx は書きません。違反は、全件が `violations` に並びます。'
+      - kind: text-lint-failed
+        when: '文面の規則を確かめる処理が動きませんでした。'
+      - kind: no-valid-images
+        when: 'EvidenceSpec の画像を 1 枚も貼れませんでした。'
+      - kind: output-write-failed
+        when: 'xlsx を書き込めませんでした。'
+      - kind: unknown
+        when: '上のどのエラーにも当てはまらない理由で失敗しました。'
+    on_error: EvidenceSpec の確認か文面の規則の確認で失敗したときは、ファイルを 1 つも書きません。
+    effects:
+      - target: file
+        kind: read
+        what: '`input_path` のファイルと、EvidenceSpec に書かれた画像のファイルを読みます。'
+      - target: file
+        kind: destructive
+        what: 'xlsx を `out_path` に書きます。同じパスにファイルがあれば、置き換えます。'
+    prerequisites: []
+    idempotent: true
+    examples:
+      - arguments:
+          input_path: '/work/evidence/spec.json'
+        note: 'EvidenceSpec のファイルと同じディレクトリに `evidence.xlsx` を作ります。'
+    default_notes:
+      out_path: '省くと、`input_path` と同じディレクトリの `evidence.xlsx` に書きます。'
+    behaviors:
+      - id: PV-EVIDENCE-CREATE-01
+        pattern: event
+        statement: '`input_path` を渡して呼ぶと、EvidenceSpec の順に画像を貼った xlsx を書き、`outPath` にそのパスを載せた成功の応答を返します'
+      - id: PV-EVIDENCE-CREATE-02
+        pattern: event
+        statement: '貼れない画像が EvidenceSpec に含まれると、その画像を飛ばし、飛ばした画像と理由を `skipped` に載せます'
+      - id: PV-EVIDENCE-CREATE-03
+        pattern: unwanted
+        statement: 'もし題・見出し・注釈が文面の規則に反するなら、何も書かずに `text-violation` の失敗を返し、違反の全件を `violations` に載せます'
+      - id: PV-EVIDENCE-CREATE-04
+        pattern: unwanted
+        statement: 'もし `input_path` の中身を JSON として読めないなら、`invalid-json` の失敗を返します'
+      - id: PV-EVIDENCE-CREATE-05
+        pattern: unwanted
+        statement: 'もし `input_path` のファイルが無いなら、`input-not-found` の失敗を返します'
+  PV-FILE-BRIEF:
+    summary: 編集したページの layout に当たる参照の YAML から、規約の節を原文のまま返します。PostToolUse のフックが呼びます。
+    arguments:
+      cwd: 'セッションの作業ディレクトリです。`file_path` が相対パスのときの起点にもなります。'
+      file_path: '書いたか編集したファイルの絶対パスです。フックが `tool_input.file_path` を渡します。'
+    constraints: []
+    details:
+      - 'talk-dir の `pages/` の下のページだけを見ます。ページの frontmatter の `layout` から参照の YAML を探し、`status`・`best_practices`・`anti_patterns` の節を写します。ページの良し悪しは判定しません。'
+      - '知らせることが無いときは `{}` を返します。知らせるときは、`hookSpecificOutput.additionalContext` に YAML のパスと節を載せます。3500 バイトを超えた分は省きます。'
+      - '失敗（`isError`）を返しません。テーマを読めないときも、知らせずに `{}` を返します。'
+      - 'ほかのツールの実行を待たずに動き、progress の通知を送りません。'
+    stdin: none
+    output:
+      format: none
+    mcp_output:
+      fields:
+        hookSpecificOutput: 'フックがエージェントへ渡す知らせです。`hookEventName` は `PostToolUse` で、`additionalContext` に文が入ります。知らせることが無いときは入りません。'
+    diagnostics: default
+    environment: []
+    exit_status: []
+    on_error: '失敗を返しません。処理の途中の例外も、`{}` を返して終えます。'
+    effects:
+      - target: file
+        kind: read
+        what: 'ページと、テーマの宣言・参照の YAML を読みます。'
+    prerequisites: []
+    idempotent: true
+    examples:
+      - arguments:
+          file_path: '/work/talk/pages/cover.md'
+        note: 'cover.md の layout に当たる参照の YAML から、規約の節を受け取ります。'
+    default_notes: {}
+    behaviors:
+      - id: PV-FILE-BRIEF-01
+        pattern: event
+        statement: 'talk-dir のページを渡すと、その `layout` の参照の YAML から規約の節を原文のまま写し、YAML のパスを添えて返します'
+      - id: PV-FILE-BRIEF-02
+        pattern: unwanted
+        statement: 'もしページに `layout` が無いか、参照の YAML が無いか、テーマを読めないなら、`{}` を返します'
+      - id: PV-FILE-BRIEF-03
+        pattern: event
+        statement: '`pages/` の下のページでないファイルを渡すと、`{}` を返します'
+      - id: PV-FILE-BRIEF-04
+        pattern: ubiquitous
+        statement: '常に、ファイルを書き換えず、失敗（`isError`）を返しません'
+      - id: PV-FILE-BRIEF-05
+        pattern: event
+        statement: 'ほかのツールの実行中に呼ぶと、キューで待たずに実行します'
+  PV-FILE-LINT:
+    summary: 書いたか編集したファイルを lint し、違反か lint しなかったことを知らせます。PostToolUse のフックが呼びます。
+    arguments:
+      cwd: 'セッションの作業ディレクトリです。git のリポジトリの外のファイルは、ここで文章の規則を動かし、ここの `.textlintignore` を読みます。`file_path` が相対パスのときの起点にもなります。'
+      file_path: '書いたか編集したファイルの絶対パスです。フックが `tool_input.file_path` を渡します。'
+    constraints: []
+    details:
+      - 'talk-dir の `pages/**/*.md` と `slides.md` は、テーマの規則で eslint を動かします。ファイルは直しません。'
+      - 'それ以外のファイルは、ファイルが属する git のリポジトリのルートで、文章の規則（pecot-text-lint）を動かします。リポジトリの外なら `cwd` で動かします。'
+      - '知らせることが無いときは `{}` を返します。違反と、lint しなかったことと理由は、`hookSpecificOutput.additionalContext` に載せます。eslint は 3500 バイト、文章の規則は 3000 バイトを超えた分を省き、省いた件数を最後の行に書きます。'
+      - 'eslint と pecot-text-lint を起動できない・時間切れ・異常終了のときも、失敗（`isError`）を返しません。'
+      - 'ほかのツールの実行を待たずに動き、progress の通知を送りません。'
+    stdin: none
+    output:
+      format: none
+    mcp_output:
+      fields:
+        hookSpecificOutput: 'フックがエージェントへ渡す知らせです。`hookEventName` は `PostToolUse` で、`additionalContext` に違反か、lint しなかったことと理由が入ります。知らせることが無いときは入りません。'
+    diagnostics: default
+    environment: []
+    exit_status: []
+    on_error: '失敗を返しません。処理の途中の例外も、lint しなかったことと理由を `additionalContext` に載せて返します。'
+    effects:
+      - target: file
+        kind: read
+        what: 'ファイルと、テーマの宣言を読みます。'
+      - target: process
+        kind: read
+        what: 'eslint か pecot-text-lint を動かし、その結果を読みます。ファイルは直さず、書きません。'
+    prerequisites: []
+    idempotent: true
+    examples:
+      - arguments:
+          file_path: '/work/talk/pages/cover.md'
+        note: 'ページをテーマの規則で lint します。'
+      - arguments:
+          file_path: '/work/repo/docs/guide.md'
+          cwd: '/work/repo'
+        note: 'ドキュメントを文章の規則で調べます。'
+    default_notes: {}
+    behaviors:
+      - id: PV-FILE-LINT-01
+        pattern: event
+        statement: 'talk-dir の `pages/**/*.md` か `slides.md` を渡すと、テーマの規則で eslint を動かし、違反を `additionalContext` に載せて返します'
+      - id: PV-FILE-LINT-02
+        pattern: event
+        statement: 'それ以外のファイルを渡すと、ファイルが属する git のリポジトリのルートで文章の規則を動かし、違反を `additionalContext` に載せて返します'
+      - id: PV-FILE-LINT-03
+        pattern: event
+        statement: '違反の無いファイルを渡すと、`{}` を返します'
+      - id: PV-FILE-LINT-04
+        pattern: unwanted
+        statement: 'もし lint を完走できない（起動できない・時間切れ・異常終了）なら、違反と言わずに lint しなかったことと理由を `additionalContext` に載せます'
+      - id: PV-FILE-LINT-05
+        pattern: unwanted
+        statement: 'もし違反の文が上限の大きさを超えたなら、上限までの行を残し、省いた件数を最後の行に書きます'
+      - id: PV-FILE-LINT-06
+        pattern: ubiquitous
+        statement: '常に、ファイルを書き換えず、失敗（`isError`）を返しません'
+      - id: PV-FILE-LINT-07
+        pattern: event
+        statement: 'ほかのツールの実行中に呼ぶと、キューで待たずに実行します'
+  PV-FILE-VALIDATE:
+    summary: 編集した参照の YAML がある dir を、参照のスキーマで検証します。PostToolUse のフックが呼びます。
+    arguments:
+      cwd: 'セッションの作業ディレクトリです。`file_path` が相対パスのときの起点にもなります。'
+      file_path: '書いたか編集したファイルの絶対パスです。フックが `tool_input.file_path` を渡します。'
+    constraints: []
+    details:
+      - 'テーマの `lint.referencesDirectories` にある dir の YAML だけを検証します。`_template.yaml` は検証しません。'
+      - 'validator は dir の直下の `*.yaml` 全体を検証します。結果は、編集したファイルの違反に限りません。'
+      - '知らせることが無いときは `{}` を返します。違反と、検証しなかったことと理由は、`hookSpecificOutput.additionalContext` に載せます。3000 バイトを超えた分は省きます。'
+      - 'validator を起動できない・時間切れ・異常終了のときも、失敗（`isError`）を返しません。'
+      - 'ほかのツールの実行を待たずに動き、progress の通知を送りません。'
+    stdin: none
+    output:
+      format: none
+    mcp_output:
+      fields:
+        hookSpecificOutput: 'フックがエージェントへ渡す知らせです。`hookEventName` は `PostToolUse` で、`additionalContext` に違反か、検証しなかったことと理由が入ります。知らせることが無いときは入りません。'
+    diagnostics: default
+    environment: []
+    exit_status: []
+    on_error: '失敗を返しません。処理の途中の例外も、検証しなかったことと理由を `additionalContext` に載せて返します。'
+    effects:
+      - target: file
+        kind: read
+        what: 'テーマの宣言と、参照の dir の YAML を読みます。'
+      - target: process
+        kind: read
+        what: 'validator を動かし、その結果を読みます。ファイルは書きません。'
+    prerequisites: []
+    idempotent: true
+    examples:
+      - arguments:
+          file_path: '/work/talk/node_modules/slidev-theme-example/references/cover.yaml'
+        note: 'テーマの参照の dir を検証します。'
+    default_notes: {}
+    behaviors:
+      - id: PV-FILE-VALIDATE-01
+        pattern: event
+        statement: 'テーマの参照の dir にある YAML を渡すと、その dir を参照のスキーマで検証し、違反を `additionalContext` に載せて返します'
+      - id: PV-FILE-VALIDATE-02
+        pattern: event
+        statement: '参照の dir の外の YAML、`_template.yaml`、YAML でないファイルを渡すと、検証せずに `{}` を返します'
+      - id: PV-FILE-VALIDATE-03
+        pattern: unwanted
+        statement: 'もし検証を完走できない（起動できない・時間切れ・異常終了）なら、違反と言わずに検証しなかったことと理由を `additionalContext` に載せます'
+      - id: PV-FILE-VALIDATE-04
+        pattern: ubiquitous
+        statement: '常に、ファイルを書き換えず、失敗（`isError`）を返しません'
+      - id: PV-FILE-VALIDATE-05
+        pattern: event
+        statement: 'ほかのツールの実行中に呼ぶと、キューで待たずに実行します'
+  PV-RUNTIME-SETUP:
+    summary: スライドと図のツールが使う実行時依存と Chromium を入れます。
+    constraints: []
+    details:
+      - '実行時依存（`@slidev/cli`・`dom-to-pptx`・`@slidev/parser` など）と Playwright の Chromium をダウンロードします。Chromium の起動に要る OS のライブラリも確かめます。'
+      - 'ほかのツールが `runtime-dependencies-not-installed` で失敗したときに呼びます。Chromium が入っていないと知らされたときにも呼びます。'
+      - '初回は、実行時依存を約 600MB、Chromium を約 120MB ダウンロードします。数十秒かかります。'
+      - '入っているものは飛ばします。繰り返し呼んでも、すぐに終わります。'
+      - 'OS のライブラリが足りないときは、sudo を使えれば apt-get で入れます。使えなければ、入れるためのコマンドを返します。'
+    stdin: none
+    output:
+      format: none
+    mcp_output:
+      fields:
+        event: '結果の種類です。何かを取得したときは `setup.done` です。すべて揃っていたときは `setup.skipped` です。失敗のときは `setup.error` です。'
+        runtime: '実行時依存の段階の結果です。`installed`・`downloaded`・`durationMs` を必ず持ちます。置き場所の `location` と、失敗の理由の `detail` も持つことがあります。'
+        chromium: 'Playwright の Chromium の段階の結果です。`runtime` と同じ項目を持ちます。'
+        hostDeps: 'OS のライブラリの段階の結果です。`runtime` と同じ項目を持ち、入れるためのコマンドは `detail` に入ります。Chromium を置けなかったときは入りません。'
+    diagnostics: default
+    environment: []
+    exit_status:
+      - kind: runtime-install-failed
+        when: '実行時依存のインストールに失敗しました。原因は `runtime.detail` に入ります。TLS の証明書の検証で失敗したときは、`NODE_EXTRA_CA_CERTS` の案内が加わります。'
+      - kind: chromium-install-failed
+        when: 'Chromium のダウンロードに失敗しました。'
+      - kind: chromium-host-deps-missing
+        when: 'Chromium の起動に要る OS のライブラリが足りず、入れられませんでした。入れるためのコマンドは `hostDeps.detail` に入ります。'
+    on_error: '失敗した手順より前にダウンロードしたものは、入ったまま残ります。原因を直してから呼ぶと、続きから進みます。実行時依存で失敗しても、Chromium と OS のライブラリの手順は続けます。'
+    effects:
+      - target: file
+        kind: destructive
+        what: '実行時依存を `<data-dir>/mcp-dist` の下に書き、その `package.json` とインストールの記録を置き換えます。Chromium は、Playwright のブラウザのディレクトリに書きます。'
+      - target: process
+        kind: write
+        what: 'npm を動かして実行時依存を入れ、Playwright を動かして Chromium をネットワークからダウンロードします。'
+      - target: process
+        kind: destructive
+        what: 'Chromium の起動に要る OS のライブラリが足りず、パスワードなしで sudo を使えるときは、`sudo apt-get` で入れます。'
+    prerequisites:
+      - 'npm のレジストリと、Playwright のダウンロード元にネットワークで届くことが要ります。SSL を中継するプロキシの内側では、`NODE_EXTRA_CA_CERTS` にプロキシの CA を渡します。'
+    idempotent: true
+    examples:
+      - arguments: {}
+        note: '最初の `slide_create` や `drawio_export` の前に、実行時依存と Chromium を入れます。'
+    default_notes: {}
+    behaviors:
+      - id: PV-RUNTIME-SETUP-01
+        pattern: event
+        statement: '実行時依存が未導入の状態で呼ぶと、実行時依存を取得し、`runtime.downloaded` を `true` にします'
+      - id: PV-RUNTIME-SETUP-02
+        pattern: event
+        statement: '実行時依存が導入済みの状態で呼ぶと、取得を飛ばし、`runtime.downloaded` を `false` にします'
+      - id: PV-RUNTIME-SETUP-03
+        pattern: event
+        statement: 'Chromium が未導入の状態で呼ぶと、Chromium を取得し、`chromium.downloaded` を `true` にします'
+      - id: PV-RUNTIME-SETUP-04
+        pattern: event
+        statement: 'すべて導入済みの状態で呼ぶと、`event` を `setup.skipped` にした成功の応答を返します'
+      - id: PV-RUNTIME-SETUP-05
+        pattern: unwanted
+        statement: 'もし実行時依存の取得に失敗したなら、Chromium の取得は続けて行います'
+      - id: PV-RUNTIME-SETUP-06
+        pattern: unwanted
+        statement: 'もし Chromium の起動に要る OS のライブラリが無くて入れられないなら、`chromium-host-deps-missing` の失敗を返し、入れるためのコマンドを `detail` に載せます'
+      - id: PV-RUNTIME-SETUP-07
+        pattern: unwanted
+        statement: 'もし取得の失敗が TLS の証明書の検証によるなら、`NODE_EXTRA_CA_CERTS` で証明書を渡す案内を `detail` に加えます'
+  PV-SLIDE-CONVERT:
+    summary: Slidev のスライドを PPTX に変換します。
+    arguments:
+      cache: '差分のキャッシュを読むかどうかです。`false` にしても、変換が終わるとキャッシュを作り直します。'
+      href_json_path: 'ハイパーリンクの JSON の絶対パスです。Windows 形式のパスも、`project_dir` と同じように渡せます。'
+      morph_option: 'morph の切り替え効果の粒度です。`transition_type` が `morph` のときだけ使います。'
+      out_path: '書き出す `.pptx` の絶対パスです。Windows 形式のパスも、`project_dir` と同じように渡せます。'
+      project_dir: 'Slidev のプロジェクト（talk-dir）の絶対パスです。Windows 形式のパス（`C:\...` と `\\wsl.localhost\<distro>\...`）も渡せます。Windows 形式のパスは、`/mnt/<drive>/` の下か WSL の中の絶対パスに変換します。'
+      spacing_json_path: '字間の JSON の絶対パスです。Windows 形式のパスも、`project_dir` と同じように渡せます。'
+      theme: '`slidev --theme` に渡す名前です。使える文字は `[a-zA-Z0-9@/_.-]` です。'
+      transition_duration_ms: 'スライドの切り替えにかける時間です。ミリ秒の正の整数で渡します。省くと 500 です。'
+      transition_type: 'スライドの切り替え効果の種類です。省くと `fade` です。'
+    constraints: []
+    details:
+      - 'Slidev のプロジェクトを 1 つ読み、PPTX を 1 つ書きます。'
+      - 'かかる時間は、スライドの枚数に比例します。55 枚で 30 秒弱です。'
+      - '出力先のディレクトリにある差分のキャッシュを読み、変わった工程だけを変換し直します。'
+      - '変換の前に、`node_modules` のテーマのリンクを張り直し、talk-dir の生成ファイルをそろえます。古くなったテーマのリンクは、この呼び出しで直ります。'
+    stdin: none
+    output:
+      format: none
+    mcp_output:
+      fields:
+        event: '結果の種類です。成功なら `slide.convert.done` です。失敗なら `slide.convert.error`・`runtime-dependencies.unavailable`・`chromium.unavailable` のどれかです。パスの引数を拒否したときは入りません。'
+        input: '変換した Slidev のプロジェクトの絶対パスです。成功のときだけ入ります。'
+        output: '書いた PPTX の絶対パスです。成功のときだけ入ります。'
+        durationMs: '変換にかかった時間です。単位はミリ秒です。成功のときだけ入ります。'
+        errors: 'スライドか要素ごとの変換のエラーの配列です。成功のときと `slide.convert.error` のときに入り、無ければ空です。要素のエラーだけなら、結果を失敗にしません。'
+        animationTimingRemovedSlides: '飾りの CSS アニメーションから作った `p:timing` を消したスライドの数です。成功のときだけ入ります。'
+        timings: '段階ごとにかかった時間です。単位はミリ秒です。測ったときだけ入ります。'
+        cache: '差分のキャッシュの結果です。`enabled`・`hits`・`misses`・`invalidated` を持ちます。キャッシュを扱ったときだけ入ります。'
+        expectedAt: '実行時依存か Chromium が置かれるはずの場所です。`runtime-dependencies-not-installed`・`chromium-not-installed`・`chromium-install-failed` のときだけ入ります。'
+        invalidPaths: '`invalid-path` のときの、拒否したパスの引数の配列です。要素は `<引数>=<値>` の形です。'
+        convertedPaths: '`invalid-path` のときの、拒否の前に変換した Windows 形式のパスです。引数の名前をキーに、`from` と `to` を持ちます。変換が無ければ入りません。'
+    diagnostics: default
+    environment:
+      - name: PECOTV_SINGLE_PASS
+        effect: '`0` にすると、1 回でまとめて描く処理を切ります。ほかの値のときと、無いときは、入ったままです。'
+      - name: PECOTV_SINGLE_PASS_CONCURRENCY
+        effect: '1 回でまとめて描く処理で、同時に描く組の数です。1 以上の整数で渡します。ほかの値は無視します。'
+    exit_status:
+      - kind: invalid-path
+        when: 'パスの引数が、相対パスか、変換できない Windows 形式のパスです。渡された値は、そのまま `invalidPaths` に並びます。'
+      - kind: runtime-dependencies-not-installed
+        when: '実行時依存が入っていません。`detail` が `runtime_setup` の呼び出しを案内します。'
+      - kind: chromium-not-installed
+        when: 'Playwright の Chromium が入っておらず、`PECOTV_AUTO_INSTALL_BROWSER` が `1` ではありません。`detail` が `runtime_setup` の呼び出しを案内します。'
+      - kind: chromium-install-failed
+        when: '`PECOTV_AUTO_INSTALL_BROWSER` が `1` で、Chromium のダウンロードに失敗しました。'
+      - kind: project-not-found
+        when: '`project_dir` が無いか、Slidev のプロジェクトではありません。'
+      - kind: invalid-theme
+        when: '`theme` に、`[a-zA-Z0-9@/_.-]` の外の文字があります。'
+      - kind: invalid-staging-json
+        when: '字間の JSON かハイパーリンクの JSON を読めないか、形が違います。'
+      - kind: slidev-build-failed
+        when: '`slidev build` がエラーで終わりました。診断は `warnings` と `errors` に、失敗の文は `detail` に、ビルドの出力は `log` に入ります。'
+      - kind: slidev-build-timeout
+        when: '`slidev build` が、制限時間の内に終わりませんでした。'
+      - kind: pptx-convert-failed
+        when: 'スライドの描画か、PPTX の組み立てに失敗しました。'
+      - kind: pptx-convert-timeout
+        when: '変換が、制限時間の内に終わりませんでした。'
+      - kind: merge-failed
+        when: '変換したスライドの結合か、出力の書き込みに失敗しました。'
+      - kind: cancelled
+        when: 'クライアントが呼び出しを取り消しました。'
+      - kind: theme-none
+        when: 'talk-dir がテーマを参照していません。移行前の talk-dir です。'
+      - kind: theme-unlinked
+        when: 'talk-dir のテーマが `node_modules` に張られていないか、`package.json` を読めません。`detail` が、直すための `slide_sync` の呼び出しを示します。'
+      - kind: theme-connection
+        when: 'テーマのリポジトリに接続できません。'
+      - kind: theme-auth
+        when: 'テーマのリポジトリが、認証情報を受け付けません。'
+      - kind: theme-tag
+        when: 'テーマの tag が、リポジトリにありません。'
+      - kind: theme-install
+        when: 'pnpm でのテーマの依存のインストールに失敗しました。'
+      - kind: theme-unknown
+        when: 'テーマの取得が、上のどれにも当てはまらない理由で失敗しました。'
+      - kind: theme-name-mismatch
+        when: '`dependencies` のテーマのキーが、テーマの名前と合っていません。'
+      - kind: unknown
+        when: '上のどのエラーにも当てはまらない理由で失敗しました。'
+    on_error: 'ビルドより後の手順で失敗したときは、`project_dir` の `dist` ディレクトリと `index.html` は消えたままで、PPTX は書きません。'
+    effects:
+      - target: file
+        kind: read
+        what: '`project_dir` の `slides.md`・`pages/`・`public/`・テーマと、字間の JSON・ハイパーリンクの JSON を読みます。'
+      - target: file
+        kind: destructive
+        what: 'PPTX を `out_path` に、差分のキャッシュを出力先のディレクトリに書きます。`project_dir` の `node_modules` を張り直し、`vite.config.ts` と `start.mjs` がプラグインのものと違えば書き直します。'
+      - target: file
+        kind: destructive
+        what: 'ビルドの前に、`project_dir` の `dist` ディレクトリと `index.html` を消します。`out_path` に PPTX があれば、置き換えます。'
+      - target: process
+        kind: write
+        what: '`slidev build` を動かし、スライドを描くために Chromium を起動します。'
+      - target: process
+        kind: write
+        what: 'テーマをまだ取得していないときは、git と pnpm を動かして取得します。'
+    prerequisites:
+      - '実行時依存と Playwright の Chromium が要ります。入っていなければ、先に `runtime_setup` を呼びます。'
+      - '`project_dir` は、テーマを参照する talk-dir です。'
+    idempotent: true
+    examples:
+      - arguments:
+          project_dir: '/work/talk'
+        note: 'talk-dir の `pptx` ディレクトリに PPTX を書きます。'
+      - arguments:
+          project_dir: '/work/talk'
+          out_path: '/work/out/talk.pptx'
+          transition_type: 'morph'
+          morph_option: 'byWord'
+        note: '単語ごとの morph の切り替え効果を付けて変換します。'
+    default_notes:
+      out_path: '省くと、`project_dir/pptx/` の下に書きます。ファイル名は、`slides.md` の title か、`project_dir` の最後の名前に `.pptx` を付けたものです。'
+      spacing_json_path: '省くと、`project_dir` に `staging/slides/letter-spacing.json` があれば、それを使います。'
+      href_json_path: '省くと、`project_dir` に `staging/slides/href-map.json` があれば、それを使います。'
+    behaviors:
+      - id: PV-SLIDE-CONVERT-01
+        pattern: event
+        statement: '`project_dir` を渡して呼ぶと、PPTX を書き、`output` にそのパスを載せた成功の応答を返します'
+      - id: PV-SLIDE-CONVERT-02
+        pattern: event
+        statement: '`out_path` を渡して呼ぶと、その場所に PPTX を書きます'
+      - id: PV-SLIDE-CONVERT-03
+        pattern: event
+        statement: '`cache` を省いて再度呼ぶと、変わっていない工程の変換を省きます'
+      - id: PV-SLIDE-CONVERT-04
+        pattern: event
+        statement: '`cache` を `false` にして呼ぶと、キャッシュを読まずに全工程を変換し、キャッシュを作り直します'
+      - id: PV-SLIDE-CONVERT-05
+        pattern: event
+        statement: '`transition_type` を `morph` にして呼ぶと、`morph_option` の粒度で切り替え効果を付けます'
+      - id: PV-SLIDE-CONVERT-06
+        pattern: unwanted
+        statement: 'もし実行時依存が未導入なら、`runtime-dependencies-not-installed` の失敗を返し、`detail` で `runtime_setup` の呼び出しを案内します'
+      - id: PV-SLIDE-CONVERT-07
+        pattern: unwanted
+        statement: 'もし Chromium が入っていないなら、`chromium-not-installed` の失敗を返し、`detail` で `runtime_setup` の呼び出しを案内します'
+      - id: PV-SLIDE-CONVERT-08
+        pattern: unwanted
+        statement: 'もし `project_dir` が Slidev のプロジェクトでないなら、`project-not-found` の失敗を返します'
+      - id: PV-SLIDE-CONVERT-09
+        pattern: unwanted
+        statement: 'もし talk-dir がテーマを参照していないなら、`theme-none` の失敗を返します'
+      - id: PV-SLIDE-CONVERT-10
+        pattern: unwanted
+        statement: 'もしクライアントが呼び出しを取り消したなら、変換を打ち切り、`cancelled` の失敗を返します'
+  PV-SLIDE-CREATE:
+    summary: テーマを参照する talk-dir を新しく作ります。
+    arguments:
+      force: '`project_dir` が既にあるときに、消して作り直すかどうかです。'
+      project_dir: '作る talk-dir の絶対パスです。後で編集できるように、呼び出すエージェントが書き込める場所（作業ディレクトリの下など）を渡します。Windows 形式のパス（`C:\...` と `\\wsl.localhost\<distro>\...`）も渡せます。Windows 形式のパスは、`/mnt/<drive>/` の下か WSL の中の絶対パスに変換します。'
+      theme: '参照するテーマです。tag 付きの git URL（`git+https://<host>/<owner>/<repo>.git#<tag>`）か、ローカルのパス（`file:<絶対パス>`）で渡します。tag の無い git URL は受け付けません。'
+    constraints: []
+    details:
+      - '`project_dir` に、`theme` の Slidev のテーマを参照する talk-dir を作ります。'
+      - 'テーマの提示カテゴリを `categories` に、選べるレイアウトを `layouts` に返します。'
+      - '作った直後にデッキ全体を lint し、結果を `lint` に返します。違反があっても、作成は成功です。'
+      - '作られる `start.mjs` は、`SLIDEV_PORT` があれば、そのポートで dev サーバを起動します。'
+    stdin: none
+    output:
+      format: none
+    mcp_output:
+      fields:
+        event: '結果の種類です。成功なら `slide.create.done` です。失敗なら `slide.create.error` か `runtime-dependencies.unavailable` です。パスの引数を拒否したときは入りません。'
+        projectDir: '作った talk-dir の絶対パスです。成功のときだけ入ります。'
+        theme: 'talk-dir が参照するテーマです。`name` と `spec` を持ちます。成功のときだけ入ります。'
+        categories: 'テーマが宣言する提示カテゴリの配列です。要素は `id`・`label`・`question` を持ちます。成功のときだけ入ります。'
+        layouts: '選べるレイアウトの配列です。隠したレイアウトは入りません。成功のときだけ入ります。'
+        lint: '作った直後のデッキ全体の lint の結果です。成功のときだけ入ります。'
+        expectedAt: '実行時依存か Chromium が置かれるはずの場所です。`runtime-dependencies-not-installed`・`chromium-not-installed`・`chromium-install-failed` のときだけ入ります。'
+        invalidPaths: '`invalid-path` のときの、拒否したパスの引数の配列です。要素は `<引数>=<値>` の形です。'
+        convertedPaths: '`invalid-path` のときの、拒否の前に変換した Windows 形式のパスです。引数の名前をキーに、`from` と `to` を持ちます。変換が無ければ入りません。'
+    diagnostics: default
+    environment:
+      - name: SLIDEV_PORT
+        effect: 'talk-dir から起動する dev サーバのポートです。ツールではなく、作られる `start.mjs` が読みます。'
+    exit_status:
+      - kind: invalid-path
+        when: 'パスの引数が、相対パスか、変換できない Windows 形式のパスです。渡された値は、そのまま `invalidPaths` に並びます。'
+      - kind: runtime-dependencies-not-installed
+        when: '実行時依存が入っていません。`detail` が `runtime_setup` の呼び出しを案内します。'
+      - kind: invalid-option
+        when: '`theme` の `file:` のパスが、相対パスか、変換できないパスです。'
+      - kind: dest-exists
+        when: '`project_dir` が既にあり、`force` が `false` です。'
+      - kind: theme-tag-required
+        when: '`theme` の git URL に `#<tag>` がありません。'
+      - kind: theme-tag-format
+        when: '`theme` の tag が、受け付ける形式ではありません。'
+      - kind: theme-semver-range
+        when: '`theme` の tag が、版の範囲になっています。'
+      - kind: theme-unsupported-spec
+        when: '`theme` が、`git+https` の URL でも `file:` のパスでもありません。'
+      - kind: theme-connection
+        when: 'テーマのリポジトリに接続できません。'
+      - kind: theme-auth
+        when: 'テーマのリポジトリが、認証情報を受け付けません。'
+      - kind: theme-tag
+        when: 'テーマの tag が、リポジトリにありません。'
+      - kind: theme-install
+        when: 'pnpm でのテーマの依存のインストールに失敗しました。'
+      - kind: theme-unknown
+        when: 'テーマの取得が、上のどれにも当てはまらない理由で失敗しました。'
+      - kind: theme-invalid-shape
+        when: 'テーマの宣言が、決まった形ではありません。'
+      - kind: theme-unknown-rule
+        when: 'テーマの宣言に、存在しない lint の規則の名前があります。'
+      - kind: copy-failed
+        when: 'talk-dir のファイルの組み立てに失敗しました。'
+      - kind: symlink-failed
+        when: '`node_modules` のリンクを張れませんでした。'
+      - kind: unknown
+        when: '上のどのエラーにも当てはまらない理由で失敗しました。'
+    on_error: 'どの手順で失敗しても、既にある `project_dir` はそのまま残り、一時ディレクトリは消えます。`force` を `true` にしたときも同じです。'
+    effects:
+      - target: file
+        kind: write
+        what: '`project_dir` を作り、`slides.md`・`package.json`・`pages/`・`public/slides/`・`vite.config.ts`・`start.mjs` を置きます。`node_modules` のリンクも張ります。取得したテーマは、`<data-dir>/themes` の下に置きます。'
+      - target: file
+        kind: destructive
+        what: '`force` が `true` のときは、新しい talk-dir を組み立てた後で、既にある `project_dir` を消します。'
+      - target: process
+        kind: write
+        what: 'git のテーマをまだ取得していないときは、git で tag を解決し、pnpm でテーマの依存をネットワークから入れます。'
+      - target: process
+        kind: read
+        what: '`lint` のために、作ったデッキに eslint を動かします。'
+    prerequisites:
+      - '実行時依存が要ります。入っていなければ、先に `runtime_setup` を呼びます。'
+      - '`project_dir` とその親に、書き込めることが要ります。'
+    idempotent: false
+    examples:
+      - arguments:
+          project_dir: '/work/talk'
+          theme: 'git+https://github.com/example/slidev-theme.git#v1.0.0'
+        note: 'tag 付きのテーマを参照する talk-dir を作ります。'
+      - arguments:
+          project_dir: '/work/talk'
+          theme: 'file:/work/theme'
+          force: true
+        note: 'ローカルのテーマから、talk-dir を作り直します。'
+    default_notes: {}
+    behaviors:
+      - id: PV-SLIDE-CREATE-01
+        pattern: event
+        statement: '`project_dir` と `theme` を渡して呼ぶと、テーマを参照する talk-dir を作り、`projectDir` に `project_dir` を載せた成功の応答を返します'
+      - id: PV-SLIDE-CREATE-02
+        pattern: event
+        statement: '呼ぶと、`categories` と `layouts` に、テーマの提示カテゴリと選べるレイアウトを載せます'
+      - id: PV-SLIDE-CREATE-03
+        pattern: event
+        statement: '呼ぶと、作った直後のデッキ全体の lint の結果を `lint` に載せます'
+      - id: PV-SLIDE-CREATE-04
+        pattern: unwanted
+        statement: 'もし作った直後の lint が違反を見つけたなら、作成は成功として返します'
+      - id: PV-SLIDE-CREATE-05
+        pattern: event
+        statement: '`force` を `true` にして呼ぶと、組み立てが済んだ後で、既にある `project_dir` を置き換えます'
+      - id: PV-SLIDE-CREATE-06
+        pattern: unwanted
+        statement: 'もし `project_dir` が既にあり `force` が `false` なら、何も変えずに `dest-exists` の失敗を返します'
+      - id: PV-SLIDE-CREATE-07
+        pattern: unwanted
+        statement: 'もし `theme` が tag の無い git URL なら、何も作らずに `theme-tag-required` の失敗を返します'
+      - id: PV-SLIDE-CREATE-08
+        pattern: unwanted
+        statement: 'もし `file:` の `theme` が相対パスなら、何も作らずに `invalid-option` の失敗を返します'
+      - id: PV-SLIDE-CREATE-09
+        pattern: unwanted
+        statement: 'もし実行時依存が未導入なら、何も作らずに `runtime-dependencies-not-installed` の失敗を返し、`detail` で `runtime_setup` の呼び出しを案内します'
+      - id: PV-SLIDE-CREATE-10
+        pattern: unwanted
+        statement: 'もし組み立ての途中で失敗したなら、既にある `project_dir` を残し、一時ディレクトリを消します'
+  PV-SLIDE-DEV:
+    summary: talk-dir の Slidev の dev サーバを起動し、プレビューの URL を返します。
+    arguments:
+      dir: 'dev サーバを起動する talk-dir の絶対パスです。Windows 形式のパス（`C:\...` と `\\wsl.localhost\<distro>\...`）も渡せます。Windows 形式のパスは、`/mnt/<drive>/` の下か WSL の中の絶対パスに変換します。'
+      port: '起動するポートです。使用中のときは、別のポートへ移らずに失敗します。起動中の talk-dir に別のポートを渡すと、そのポートで開き直します。'
+      stop: '`true` にすると、その talk-dir の dev サーバを止めます。止めるときは、`dir` のほかの引数を無視します。'
+    constraints: []
+    details:
+      - 'ブラウザで開ける URL を `url` に、ポートを `port` に返します。'
+      - '同じ talk-dir にもう一度呼ぶと、起動中のサーバをそのまま返します。`reused` が `true` になります。'
+      - 'サーバが動くのは、MCP サーバのプロセスが生きている間だけです。プレビューは、セッションと一緒に終わります。'
+      - '起動の前に、`node_modules` のテーマのリンクを張り直し、talk-dir の生成ファイルをそろえます。そのとき起動中のサーバがあれば、止めて起動し直します。'
+    stdin: none
+    output:
+      format: none
+    mcp_output:
+      fields:
+        event: '結果の種類です。成功なら `slide.dev.started`・`slide.dev.reused`・`slide.dev.stopped` のどれかです。失敗なら `slide.dev.error` か `runtime-dependencies.unavailable` です。パスの引数を拒否したときは入りません。'
+        dir: 'talk-dir の絶対パスです。成功のときと `slide.dev.error` のときに入ります。'
+        url: 'プレビューをブラウザで開く URL です。起動したときと、起動中のサーバを使ったときに入ります。'
+        port: 'サーバが待ち受けるポートです。止めるときは、動いていたサーバがあったときだけ入ります。'
+        reused: '起動中のサーバをそのまま返したかどうかです。起動したときと、起動中のサーバを使ったときに入ります。'
+        pid: 'dev サーバのプロセス ID です。手で止めるときに使います。分かったときだけ入ります。'
+        stopped: '動いていたサーバを止めたかどうかです。`stop` を `true` にしたときだけ入ります。'
+        expectedAt: '実行時依存か Chromium が置かれるはずの場所です。`runtime-dependencies-not-installed`・`chromium-not-installed`・`chromium-install-failed` のときだけ入ります。'
+        invalidPaths: '`invalid-path` のときの、拒否したパスの引数の配列です。要素は `<引数>=<値>` の形です。'
+        convertedPaths: '`invalid-path` のときの、拒否の前に変換した Windows 形式のパスです。引数の名前をキーに、`from` と `to` を持ちます。変換が無ければ入りません。'
+    diagnostics: default
+    environment: []
+    exit_status:
+      - kind: invalid-path
+        when: 'パスの引数が、相対パスか、変換できない Windows 形式のパスです。渡された値は、そのまま `invalidPaths` に並びます。'
+      - kind: runtime-dependencies-not-installed
+        when: '実行時依存が入っていません。`detail` が `runtime_setup` の呼び出しを案内します。'
+      - kind: talk-dir-not-found
+        when: '`dir` が無いか、ディレクトリではありません。'
+      - kind: slides-md-not-found
+        when: '`dir` に `slides.md` がありません。talk-dir ではありません。'
+      - kind: node-modules-unresolved
+        when: 'テーマを張り直しても、`dir` の `node_modules` を解決できません。`detail` が `slide_sync` の呼び出しを示します。'
+      - kind: dev-server-port-in-use
+        when: '渡したポートが使用中か、3030 から 3034 のポートがすべて使用中です。'
+      - kind: dev-server-spawn-failed
+        when: 'dev サーバのプロセスを起動できませんでした。'
+      - kind: dev-server-exited
+        when: 'dev サーバが、起動してすぐに終わりました。理由は `detail` に、dev サーバの出力は `log` に入ります。'
+      - kind: dev-server-timeout
+        when: 'dev サーバが、15 秒の内に応答しませんでした。'
+      - kind: dev-server-cancelled
+        when: 'サーバが起動する前に、クライアントが呼び出しを取り消しました。'
+      - kind: theme-none
+        when: 'talk-dir がテーマを参照していません。移行前の talk-dir です。'
+      - kind: theme-connection
+        when: 'テーマのリポジトリに接続できません。'
+      - kind: theme-auth
+        when: 'テーマのリポジトリが、認証情報を受け付けません。'
+      - kind: theme-tag
+        when: 'テーマの tag が、リポジトリにありません。'
+      - kind: theme-install
+        when: 'pnpm でのテーマの依存のインストールに失敗しました。'
+      - kind: theme-unknown
+        when: 'テーマの取得が、上のどれにも当てはまらない理由で失敗しました。'
+      - kind: unknown
+        when: '上のどのエラーにも当てはまらない理由で失敗しました。'
+    on_error: '応答できるようにならなかったサーバは止めます。動いたまま残しません。'
+    effects:
+      - target: file
+        kind: destructive
+        what: '`dir` の `node_modules` を張り直し、`vite.config.ts` と `start.mjs` がテーマとプラグインのものと違えば書き直します。'
+      - target: process
+        kind: write
+        what: 'Slidev の dev サーバを、MCP サーバの子プロセスとして起動します。サーバは、止めるか MCP サーバが終わるまで、ローカルのポートで待ち受けます。'
+      - target: process
+        kind: destructive
+        what: '`stop` が `true` のときと、張り直しで起動し直すときに、その talk-dir の起動中の dev サーバを止めます。'
+      - target: process
+        kind: write
+        what: 'テーマをまだ取得していないときは、git と pnpm を動かして取得します。'
+    prerequisites:
+      - '実行時依存が要ります。入っていなければ、先に `runtime_setup` を呼びます。'
+      - '`dir` は、テーマを参照する talk-dir です。'
+    idempotent: false
+    examples:
+      - arguments:
+          dir: '/work/talk'
+        note: 'プレビューを起動し、URL を受け取ります。'
+      - arguments:
+          dir: '/work/talk'
+          stop: true
+        note: 'プレビューを止めます。'
+    default_notes:
+      port: '省くと、3030 から 3034 を小さい順に試し、最初に空いていたポートを使います。'
+    behaviors:
+      - id: PV-SLIDE-DEV-01
+        pattern: event
+        statement: '`dir` を渡して呼ぶと、dev サーバを起動し、URL とポートを `url` と `port` に載せた成功の応答を返します'
+      - id: PV-SLIDE-DEV-02
+        pattern: event
+        statement: '起動中の talk-dir に同じ呼び出しをすると、起動中のサーバをそのまま返し、`reused` を `true` にします'
+      - id: PV-SLIDE-DEV-03
+        pattern: event
+        statement: '`port` を渡して呼ぶと、そのポートで起動します'
+      - id: PV-SLIDE-DEV-04
+        pattern: event
+        statement: '`stop` を `true` にして呼ぶと、その talk-dir の dev サーバを止め、`stopped` を `true` にします'
+      - id: PV-SLIDE-DEV-05
+        pattern: event
+        statement: '起動していない talk-dir に `stop` を `true` にして呼ぶと、何も止めずに、`stopped` を `false` にした成功の応答を返します'
+      - id: PV-SLIDE-DEV-06
+        pattern: unwanted
+        statement: 'もし `port` を渡して、そのポートが使用中なら、別のポートへ移らずに `dev-server-port-in-use` の失敗を返します'
+      - id: PV-SLIDE-DEV-07
+        pattern: unwanted
+        statement: 'もし `dir` が talk-dir でないなら、サーバを起動せずに `talk-dir-not-found` または `slides-md-not-found` の失敗を返します'
+      - id: PV-SLIDE-DEV-08
+        pattern: unwanted
+        statement: 'もし talk-dir がテーマを参照していないなら、サーバを起動せずに `theme-none` の失敗を返します'
+      - id: PV-SLIDE-DEV-09
+        pattern: unwanted
+        statement: 'もし実行時依存が未導入なら、サーバを起動せず `runtime-dependencies-not-installed` の失敗を返し、`detail` で `runtime_setup` を案内します'
+      - id: PV-SLIDE-DEV-10
+        pattern: unwanted
+        statement: 'もしサーバが 15 秒以内に応答しないなら、そのサーバを止め、`dev-server-timeout` の失敗を返します'
+  PV-SLIDE-LINT:
+    summary: talk-dir のデッキ全体を lint し、違反の一覧を返します。
+    arguments:
+      dir: 'lint する talk-dir の絶対パスです。Windows 形式のパス（`C:\...` と `\\wsl.localhost\<distro>\...`）も渡せます。Windows 形式のパスは、`/mnt/<drive>/` の下か WSL の中の絶対パスに変換します。'
+    constraints: []
+    details:
+      - 'talk-dir の全体（`pages/**/*.md` と `slides.md`）を、テーマの規則で lint します。ファイルは直しません。'
+      - '違反があっても、呼び出しは失敗（`isError`）になりません。違反は `violations` と `event` で読みます。'
+      - '`pages/` の下のシンボリックリンクのディレクトリは調べません。飛ばしたディレクトリは、`skippedSymlinkDirectories` に入ります。'
+    stdin: none
+    output:
+      format: none
+    mcp_output:
+      fields:
+        event: '結果の種類です。成功なら `slide.lint.done` か `slide.lint.violations` です。失敗なら `slide.lint.error` です。パスの引数を拒否したときは入りません。'
+        dir: 'lint した talk-dir の絶対パスです。成功のときだけ入ります。'
+        outcome: '結果の分類で、`clean`（違反無し）・`violations`（違反あり）・`no-target`（対象のファイル無し）のどれかです。成功のときだけ入ります。'
+        lintedFileCount: 'lint したファイルの数です。成功のときだけ入ります。'
+        errorCount: 'エラーの数です。成功のときだけ入ります。'
+        warningCount: '警告の数です。成功のときだけ入ります。'
+        violations: '見つけた違反の配列です。要素は `file`・`line`・`column`・`rule`・`message` を持ちます。違反があっても、結果は失敗（`isError`）になりません。'
+        skippedSymlinkDirectories: '`pages/` の下で lint しなかったシンボリックリンクのディレクトリです。talk-dir からの相対パスで並びます。成功のときだけ入ります。'
+        invalidPaths: '`invalid-path` のときの、拒否したパスの引数の配列です。要素は `<引数>=<値>` の形です。'
+        convertedPaths: '`invalid-path` のときの、拒否の前に変換した Windows 形式のパスです。引数の名前をキーに、`from` と `to` を持ちます。変換が無ければ入りません。'
+    diagnostics: default
+    environment: []
+    exit_status:
+      - kind: invalid-path
+        when: 'パスの引数が、相対パスか、変換できない Windows 形式のパスです。渡された値は、そのまま `invalidPaths` に並びます。'
+      - kind: dir-not-found
+        when: '`dir` がありません。'
+      - kind: not-a-directory
+        when: '`dir` がディレクトリではありません。'
+      - kind: not-talk-dir
+        when: '`dir` に `slides.md` がありません。talk-dir ではありません。'
+      - kind: eslint-not-launched
+        when: 'eslint を起動できませんでした。'
+      - kind: eslint-timeout
+        when: 'eslint が、制限時間の内に終わりませんでした。'
+      - kind: eslint-failed
+        when: 'eslint が、lint の違反ではないエラーで終わりました。'
+      - kind: invalid-report
+        when: 'eslint の結果を読めませんでした。'
+      - kind: theme-none
+        when: 'talk-dir がテーマを参照していません。移行前の talk-dir です。'
+      - kind: theme-unlinked
+        when: 'talk-dir のテーマが `node_modules` に張られていないか、`package.json` を読めません。`detail` が、直すための `slide_sync` の呼び出しを示します。'
+      - kind: theme-invalid-shape
+        when: 'テーマの宣言が、決まった形ではありません。'
+      - kind: theme-unknown-rule
+        when: 'テーマの宣言に、存在しない lint の規則の名前があります。'
+      - kind: unknown
+        when: '上のどのエラーにも当てはまらない理由で失敗しました。'
+    on_error: default
+    effects:
+      - target: file
+        kind: read
+        what: '`dir` の `slides.md`・`pages/**/*.md` と、テーマの宣言を読みます。'
+      - target: process
+        kind: read
+        what: 'デッキに eslint を動かし、その結果を読みます。ファイルは直さず、書きません。'
+    prerequisites:
+      - '`dir` は、テーマを参照する talk-dir です。'
+    idempotent: true
+    examples:
+      - arguments:
+          dir: '/work/talk'
+        note: 'デッキ全体を lint します。'
+    default_notes: {}
+    behaviors:
+      - id: PV-SLIDE-LINT-01
+        pattern: event
+        statement: '`dir` を渡して呼ぶと、デッキ全体を lint し、違反の一覧を `violations` に載せて返します'
+      - id: PV-SLIDE-LINT-02
+        pattern: unwanted
+        statement: 'もし違反が 1 件以上あるなら、失敗にせず、`event` を `slide.lint.violations` にします'
+      - id: PV-SLIDE-LINT-03
+        pattern: event
+        statement: '違反が無いデッキを渡すと、`event` が `slide.lint.done` の成功の応答を返します'
+      - id: PV-SLIDE-LINT-04
+        pattern: ubiquitous
+        statement: '常に、ファイルを書き換えません'
+      - id: PV-SLIDE-LINT-05
+        pattern: unwanted
+        statement: 'もし `dir` が talk-dir でないなら、lint を起動せずに `not-talk-dir` の失敗を返します'
+      - id: PV-SLIDE-LINT-06
+        pattern: unwanted
+        statement: 'もし talk-dir がテーマを参照していないなら、lint を起動せずに `theme-none` の失敗を返します'
+  PV-SLIDE-PAGE:
+    summary: レイアウトを 1 つ選び、骨組みのページを talk-dir に作ります。
+    arguments:
+      dir: 'ページを作る talk-dir の絶対パスです。Windows 形式のパス（`C:\...` と `\\wsl.localhost\<distro>\...`）も渡せます。Windows 形式のパスは、`/mnt/<drive>/` の下か WSL の中の絶対パスに変換します。'
+      file: '`pages/` の直下に作るファイルの名前です。`.md` は省けます。パスの区切りを含む名前と、数字で始まる名前は受け付けません。'
+      force: '同じ名前のページが既にあるときに、上書きするかどうかです。'
+      layout: 'レイアウトの名前です。`slide_create` か `slide_sync` の応答の `categories` で見せ方を決め、そのカテゴリの `layouts` にある名前から選びます。'
+    constraints: []
+    details:
+      - 'レイアウト 1 つの骨組みのページを、talk-dir の `pages/<file>.md` に書きます。'
+      - 'レイアウトの仕様（props・文字数の制約・クリックの数・良い例と悪い例）を `reference` に、その仕様が取り込む共通の仕様を `includes` に返します。'
+      - '作ったページは、`slides.md` には登録しません。`src:` の行は、呼び出した側が足します。'
+      - 'テーマに無いレイアウトの名前を渡すと失敗し、`categories` と `layouts` を返します。そこから名前を選び直せます。'
+    stdin: none
+    output:
+      format: none
+    mcp_output:
+      fields:
+        event: '結果の種類です。成功なら `slide.page.done`、失敗なら `slide.page.error` です。パスの引数を拒否したときは入りません。'
+        layout: '書いたページのレイアウトの名前です。成功のときだけ入ります。'
+        category: 'レイアウトのカテゴリの ID です。成功のときだけ入ります。'
+        deprecated: 'レイアウトが非推奨かどうかです。成功のときだけ入ります。'
+        path: '書いたページの絶対パスです。成功のときだけ入ります。'
+        skeleton: 'ページに書いた frontmatter です。成功のときだけ入ります。'
+        reference: 'レイアウトの仕様の yaml の全文です。成功のときだけ入ります。'
+        includes: '仕様が取り込む共通の yaml の全文です。名前をキーにします。成功のときだけ入り、無ければ空です。'
+        categories: '`unknown-layout` のときの、テーマが宣言する提示カテゴリの配列です。'
+        layouts: '`unknown-layout` のときの、選べるレイアウトの配列です。隠したレイアウトは入りません。'
+        invalidPaths: '`invalid-path` のときの、拒否したパスの引数の配列です。要素は `<引数>=<値>` の形です。'
+        convertedPaths: '`invalid-path` のときの、拒否の前に変換した Windows 形式のパスです。引数の名前をキーに、`from` と `to` を持ちます。変換が無ければ入りません。'
+    diagnostics: default
+    environment: []
+    exit_status:
+      - kind: invalid-path
+        when: 'パスの引数が、相対パスか、変換できない Windows 形式のパスです。渡された値は、そのまま `invalidPaths` に並びます。'
+      - kind: invalid-file-name
+        when: '`file` が空か、パスの区切りを含むか、ページの名前に使えない文字を含みます。'
+      - kind: numeric-filename-prefix
+        when: '`file` が数字で始まります。'
+      - kind: unknown-layout
+        when: '`layout` が、talk-dir のテーマにありません。選べる名前は、`categories` と `layouts` に並びます。'
+      - kind: skeleton-unavailable
+        when: 'レイアウトの仕様の yaml が無いか、使える骨組みがありません。'
+      - kind: reference-read-failed
+        when: 'レイアウトの仕様の yaml を読めませんでした。'
+      - kind: broken-reference
+        when: 'レイアウトの仕様の yaml が取り込む共通の仕様がありません。'
+      - kind: file-exists
+        when: '`pages/<file>.md` が既にあり、`force` が `false` です。'
+      - kind: write-failed
+        when: 'ページを書き込めませんでした。'
+      - kind: theme-none
+        when: 'talk-dir がテーマを参照していません。移行前の talk-dir です。'
+      - kind: theme-unlinked
+        when: 'talk-dir のテーマが `node_modules` に張られていないか、`package.json` を読めません。`detail` が、直すための `slide_sync` の呼び出しを示します。'
+      - kind: theme-invalid-shape
+        when: 'テーマの宣言が、決まった形ではありません。'
+      - kind: theme-unknown-rule
+        when: 'テーマの宣言に、存在しない lint の規則の名前があります。'
+      - kind: unknown
+        when: '上のどのエラーにも当てはまらない理由で失敗しました。'
+    on_error: default
+    effects:
+      - target: file
+        kind: read
+        what: 'テーマの宣言と、レイアウトの仕様の yaml を読みます。'
+      - target: file
+        kind: write
+        what: '`dir` の `pages/<file>.md` に、新しいページを書きます。'
+      - target: file
+        kind: destructive
+        what: '`force` が `true` のときは、既にある `pages/<file>.md` を置き換えます。'
+    prerequisites:
+      - '`dir` は、テーマを参照する talk-dir です。'
+      - 'レイアウトの名前は、`slide_create` か `slide_sync` の `layouts` から選びます。'
+    idempotent: false
+    examples:
+      - arguments:
+          layout: 'cover'
+          dir: '/work/talk'
+          file: 'cover'
+        note: '`cover` のレイアウトから、`pages/cover.md` を作ります。'
+    default_notes: {}
+    behaviors:
+      - id: PV-SLIDE-PAGE-01
+        pattern: event
+        statement: '`layout`・`dir`・`file` を渡して呼ぶと、`pages/` に骨組みのページを書き、`path` にそのパスを載せた成功の応答を返します'
+      - id: PV-SLIDE-PAGE-02
+        pattern: event
+        statement: '呼ぶと、レイアウトの仕様を `reference` に、その共通の仕様を `includes` に載せます'
+      - id: PV-SLIDE-PAGE-03
+        pattern: event
+        statement: '`file` を `.md` なしで渡すと、`.md` を補ったファイル名で書きます'
+      - id: PV-SLIDE-PAGE-04
+        pattern: event
+        statement: '`force` を `true` にして呼ぶと、同じ名前のページがあっても上書きします'
+      - id: PV-SLIDE-PAGE-05
+        pattern: unwanted
+        statement: 'もし同じ名前のページがあり `force` が `false` なら、何も書かずに `file-exists` の失敗を返します'
+      - id: PV-SLIDE-PAGE-06
+        pattern: unwanted
+        statement: 'もし `layout` がテーマに無いなら、何も書かずに `unknown-layout` の失敗を返し、`categories` と `layouts` を載せます'
+      - id: PV-SLIDE-PAGE-07
+        pattern: unwanted
+        statement: 'もし `file` が数字で始まるなら、何も書かずに `numeric-filename-prefix` の失敗を返します'
+      - id: PV-SLIDE-PAGE-08
+        pattern: unwanted
+        statement: 'もし `file` にパスの区切りが含まれるなら、何も書かずに `invalid-file-name` の失敗を返します'
+      - id: PV-SLIDE-PAGE-09
+        pattern: ubiquitous
+        statement: '常に、`slides.md` を書き換えません'
+  PV-SLIDE-SYNC:
+    summary: 既にある talk-dir を、テーマとプラグインの今の内容にそろえます。
+    arguments:
+      dir: 'そろえる talk-dir の絶対パスです。Windows 形式のパス（`C:\...` と `\\wsl.localhost\<distro>\...`）も渡せます。Windows 形式のパスは、`/mnt/<drive>/` の下か WSL の中の絶対パスに変換します。'
+      node_modules_only: '`true` にすると、`node_modules` の張り直しと、生成ファイル（`vite.config.ts`・`start.mjs`）をそろえることだけを行います。`package.json` のテーマは、先に取得してから張ります。取得済みなら、ネットワークを使いません。移行済みの talk-dir では、省いても同じ動きです。'
+      theme: '移行前の talk-dir に参照させるテーマです。`git+https://<host>/<owner>/<repo>.git#<tag>` か `file:<絶対パス>` で渡します。移行前の talk-dir では必須です。移行済みの talk-dir では使いません。'
+    constraints:
+      - conflicts:
+          - theme
+          - node_modules_only
+    details:
+      - '移行前の talk-dir（テンプレートの写しを持つもの）は、`theme` のテーマを参照する形へ移します。テンプレートから来たファイルを消し、作業の領域（`slides.md`・`pages/*.md`・`public/slides/`）を残します。消した名前は、`migration.removed` に入ります。'
+      - '移行済みの talk-dir は、`package.json` の依存に書かれた版でテーマを取得し、`node_modules` を張り直します。`vite.config.ts` と `start.mjs` は、プラグインの今の内容にそろえます。ほかのファイルは変えません。'
+      - 'テーマの版を上げるときは、呼ぶ前に、`package.json` の依存の `#<tag>` を書き換えます。'
+      - 'テーマの提示カテゴリ（`categories`）、選べるレイアウト（`layouts`）、そろえた後のデッキ全体の lint の結果を返します。'
+      - '起動中の `slide_dev` は、`stop` を `true` にして止めてから、起動し直します。'
+    stdin: none
+    output:
+      format: none
+    mcp_output:
+      fields:
+        event: '結果の種類です。成功なら `slide.sync.done` です。失敗なら `slide.sync.error` か `runtime-dependencies.unavailable` です。パスの引数を拒否したときは入りません。'
+        dir: 'そろえた talk-dir の絶対パスです。成功のときだけ入ります。'
+        nodeModulesTarget: 'talk-dir の `node_modules` のリンク先です。成功のときだけ入ります。'
+        nodeModulesOnly: '`node_modules` のリンクだけを張り直したかどうかです。成功のときだけ入ります。'
+        theme: 'talk-dir が参照するテーマです。`name`・`spec`・`directory` を持ちます。テーマを参照しないときは `null` です。'
+        migration: '移行したときの、消した名前（`removed`）です。移行しなかったときは `null` です。'
+        categories: 'テーマが宣言する提示カテゴリの配列です。要素は `id`・`label`・`question` を持ちます。成功のときだけ入ります。'
+        layouts: '選べるレイアウトの配列です。隠したレイアウトは入りません。成功のときだけ入ります。'
+        lint: 'そろえた後のデッキ全体の lint の結果です。成功のときだけ入ります。'
+        expectedAt: '実行時依存か Chromium が置かれるはずの場所です。`runtime-dependencies-not-installed`・`chromium-not-installed`・`chromium-install-failed` のときだけ入ります。'
+        invalidPaths: '`invalid-path` のときの、拒否したパスの引数の配列です。要素は `<引数>=<値>` の形です。'
+        convertedPaths: '`invalid-path` のときの、拒否の前に変換した Windows 形式のパスです。引数の名前をキーに、`from` と `to` を持ちます。変換が無ければ入りません。'
+    diagnostics: default
+    environment: []
+    exit_status:
+      - kind: invalid-path
+        when: 'パスの引数が、相対パスか、変換できない Windows 形式のパスです。渡された値は、そのまま `invalidPaths` に並びます。'
+      - kind: runtime-dependencies-not-installed
+        when: '実行時依存が入っていません。`detail` が `runtime_setup` の呼び出しを案内します。'
+      - kind: invalid-option
+        when: '`theme` の `file:` のパスが、相対パスか、変換できないパスです。'
+      - kind: dir-not-found
+        when: '`dir` がありません。'
+      - kind: not-a-directory
+        when: '`dir` がディレクトリではありません。'
+      - kind: not-talk-dir
+        when: '`dir` に `slides.md` がありません。talk-dir ではありません。'
+      - kind: theme-required
+        when: '`dir` が移行前の talk-dir で、`theme` を渡していません。'
+      - kind: theme-with-node-modules-only
+        when: '`theme` と `node_modules_only` を同時に渡しています。'
+      - kind: theme-root
+        when: '`file:` のテーマのディレクトリが、テーマのルートではありません。'
+      - kind: theme-name-mismatch
+        when: '`dependencies` のテーマのキーが、テーマの名前と合っていません。'
+      - kind: migrate-failed
+        when: '移行前の talk-dir を、テーマを参照する形へ移せませんでした。'
+      - kind: symlink-failed
+        when: '`node_modules` のリンクを張れませんでした。'
+      - kind: theme-tag-required
+        when: '`theme` の git URL に `#<tag>` がありません。'
+      - kind: theme-tag-format
+        when: '`theme` の tag が、受け付ける形式ではありません。'
+      - kind: theme-semver-range
+        when: '`theme` の tag が、版の範囲になっています。'
+      - kind: theme-unsupported-spec
+        when: '`theme` が、`git+https` の URL でも `file:` のパスでもありません。'
+      - kind: theme-connection
+        when: 'テーマのリポジトリに接続できません。'
+      - kind: theme-auth
+        when: 'テーマのリポジトリが、認証情報を受け付けません。'
+      - kind: theme-tag
+        when: 'テーマの tag が、リポジトリにありません。'
+      - kind: theme-install
+        when: 'pnpm でのテーマの依存のインストールに失敗しました。'
+      - kind: theme-unknown
+        when: 'テーマの取得が、上のどれにも当てはまらない理由で失敗しました。'
+      - kind: theme-unlinked
+        when: 'talk-dir のテーマが `node_modules` に張られていないか、`package.json` を読めません。`detail` が、直すための `slide_sync` の呼び出しを示します。'
+      - kind: unknown
+        when: '上のどのエラーにも当てはまらない理由で失敗しました。'
+    on_error: default
+    effects:
+      - target: file
+        kind: destructive
+        what: '移行前の talk-dir を移すときに、テンプレートから来たファイルを消します。作業の領域は残します。'
+      - target: file
+        kind: destructive
+        what: '`dir` の `package.json`・`slides.md`・`vite.config.ts`・`start.mjs` と、`node_modules` のリンクを書き直します。取得したテーマは、`<data-dir>/themes` の下に置きます。'
+      - target: process
+        kind: write
+        what: 'テーマをまだ取得していないときは、git と pnpm を動かして、ネットワークから取得します。'
+      - target: process
+        kind: read
+        what: '`lint` のために、デッキに eslint を動かします。'
+    prerequisites:
+      - '実行時依存が要ります。入っていなければ、先に `runtime_setup` を呼びます。'
+      - '`dir` の `slide_dev` が起動中なら、先に止めます。'
+    idempotent: true
+    examples:
+      - arguments:
+          dir: '/work/talk'
+          theme: 'git+https://github.com/example/slidev-theme.git#v1.0.0'
+        note: '移行前の talk-dir を、テーマを参照する形へ移します。'
+      - arguments:
+          dir: '/work/talk'
+          node_modules_only: true
+        note: '`node_modules` だけを張り直します。'
+    default_notes: {}
+    behaviors:
+      - id: PV-SLIDE-SYNC-01
+        pattern: event
+        statement: '移行前の talk-dir に `theme` を渡して呼ぶと、テンプレートから来たファイルを消してテーマを参照する形へ移し、消した名前を `migration.removed` に載せます'
+      - id: PV-SLIDE-SYNC-02
+        pattern: event
+        statement: '移行前の talk-dir を移すと、`slides.md`・`pages/*.md`・`public/slides/` を残します'
+      - id: PV-SLIDE-SYNC-03
+        pattern: event
+        statement: '移行済みの talk-dir を渡して呼ぶと、`package.json` の依存の版でテーマを取得し、`node_modules` を張り直します'
+      - id: PV-SLIDE-SYNC-04
+        pattern: event
+        statement: '移行済みの talk-dir を渡して呼ぶと、`vite.config.ts` と `start.mjs` をプラグインの今の内容にそろえます'
+      - id: PV-SLIDE-SYNC-05
+        pattern: event
+        statement: '`node_modules_only` を `true` にして呼ぶと、`node_modules` の張り直しと、生成ファイルをそろえることだけを行います'
+      - id: PV-SLIDE-SYNC-06
+        pattern: event
+        statement: '呼ぶと、そろえた後のデッキ全体の lint の結果を `lint` に載せます'
+      - id: PV-SLIDE-SYNC-07
+        pattern: unwanted
+        statement: 'もし移行前の talk-dir に `theme` を渡さないなら、何も変えずに `theme-required` の失敗を返します'
+      - id: PV-SLIDE-SYNC-08
+        pattern: unwanted
+        statement: 'もし `theme` と `node_modules_only` を同時に渡したなら、何も変えずに `theme-with-node-modules-only` の失敗を返します'
+      - id: PV-SLIDE-SYNC-09
+        pattern: unwanted
+        statement: 'もし実行時依存が未導入なら、何も変えずに `runtime-dependencies-not-installed` の失敗を返し、`detail` で `runtime_setup` の呼び出しを案内します'
+  PV-SLIDE-THEME:
+    summary: talk-dir が参照するテーマの宣言と、レイアウトの一覧を返します。
+    arguments:
+      dir: 'テーマを調べる talk-dir の絶対パスです。Windows 形式のパス（`C:\...` と `\\wsl.localhost\<distro>\...`）も渡せます。Windows 形式のパスは、`/mnt/<drive>/` の下か WSL の中の絶対パスに変換します。'
+    constraints: []
+    details:
+      - 'テーマの宣言には、フォント・フォントサイズ・PPTX のフォント・リンクの色・lint の規則が入ります。'
+      - 'ファイルは書き換えず、テーマも取得しません。スキルが、テーマの値を読むために使います。'
+    stdin: none
+    output:
+      format: none
+    mcp_output:
+      fields:
+        event: '結果の種類です。成功なら `slide.theme.done`、失敗なら `slide.theme.error` です。パスの引数を拒否したときは入りません。'
+        theme: 'talk-dir が参照するテーマです。`name`・`spec`・`declared`・`directory`・`linked` を持ちます。成功のときだけ入ります。'
+        declaration: 'テーマの宣言です。省いた項目には既定の値を入れます。成功のときだけ入ります。'
+        lint: 'デッキの lint に渡す入力です。成功のときだけ入ります。'
+        categories: 'テーマが宣言する提示カテゴリの配列です。要素は `id`・`label`・`question` を持ちます。成功のときだけ入ります。'
+        layouts: '選べるレイアウトの配列です。隠したレイアウトは入りません。成功のときだけ入ります。'
+        invalidPaths: '`invalid-path` のときの、拒否したパスの引数の配列です。要素は `<引数>=<値>` の形です。'
+        convertedPaths: '`invalid-path` のときの、拒否の前に変換した Windows 形式のパスです。引数の名前をキーに、`from` と `to` を持ちます。変換が無ければ入りません。'
+    diagnostics: default
+    environment: []
+    exit_status:
+      - kind: invalid-path
+        when: 'パスの引数が、相対パスか、変換できない Windows 形式のパスです。渡された値は、そのまま `invalidPaths` に並びます。'
+      - kind: theme-none
+        when: 'talk-dir がテーマを参照していません。移行前の talk-dir です。'
+      - kind: theme-unlinked
+        when: 'talk-dir のテーマが `node_modules` に張られていないか、`package.json` を読めません。`detail` が、直すための `slide_sync` の呼び出しを示します。'
+      - kind: theme-invalid-shape
+        when: 'テーマの宣言が、決まった形ではありません。'
+      - kind: theme-unknown-rule
+        when: 'テーマの宣言に、存在しない lint の規則の名前があります。'
+      - kind: unknown
+        when: '上のどのエラーにも当てはまらない理由で失敗しました。'
+    on_error: default
+    effects:
+      - target: file
+        kind: read
+        what: '`dir` の `package.json`・`slides.md` と、張られているテーマを読みます。'
+    prerequisites:
+      - '`dir` は、テーマを参照する talk-dir で、テーマが `node_modules` に張られています。'
+    idempotent: true
+    examples:
+      - arguments:
+          dir: '/work/talk'
+        note: 'テーマのフォント・フォントサイズ・レイアウトを受け取ります。'
+    default_notes: {}
+    behaviors:
+      - id: PV-SLIDE-THEME-01
+        pattern: event
+        statement: '`dir` を渡して呼ぶと、参照するテーマの名前・宣言・レイアウト・カテゴリを結果の最上位に載せた成功の応答を返します'
+      - id: PV-SLIDE-THEME-02
+        pattern: ubiquitous
+        statement: '常に、ファイルを書き換えず、テーマを取得しません'
+      - id: PV-SLIDE-THEME-03
+        pattern: unwanted
+        statement: 'もし talk-dir がテーマを参照していないなら、`theme-none` の失敗を返します'
+      - id: PV-SLIDE-THEME-04
+        pattern: unwanted
+        statement: 'もしテーマが `node_modules` に張られていないなら、`theme-unlinked` の失敗を返し、`detail` で `slide_sync` の呼び出しを案内します'
+      - id: PV-SLIDE-THEME-05
+        pattern: unwanted
+        statement: 'もしテーマの宣言が決まった形でないなら、`theme-invalid-shape` の失敗を返します'
+common_behaviors:
+  - id: PV-COMMON-01
+    pattern: unwanted
+    statement: 'もし `inputSchema` が宣言した型・範囲・列挙・必須に反する入力を渡したなら、ツールを実行せずに入力検証エラーを返し、`structuredContent` を返しません'
+  - id: PV-COMMON-02
+    pattern: event
+    statement: '最上位に宣言外のキーを渡すと、そのキーを無視して通常どおり実行します'
+  - id: PV-COMMON-03
+    pattern: unwanted
+    statement: 'もしパスを渡す入力が相対パスなら、処理を始めずに 失敗（`isError`）を返し、渡した値を `invalidPaths` に載せます（フックが呼ぶ `file_*` のツールを除く）'
+  - id: PV-COMMON-04
+    pattern: event
+    statement: 'Windows 形式のパスを渡すと、`/mnt/<ドライブ>/` の下か WSL の中の絶対パスに変換して処理します'
+  - id: PV-COMMON-05
+    pattern: unwanted
+    statement: 'もし Windows 形式のパスを POSIX の絶対パスに変換できないなら、処理を始めずに 失敗（`isError`）を返します'
+  - id: PV-COMMON-06
+    pattern: ubiquitous
+    statement: '常に、応答の `structuredContent` と同じ内容の JSON を、`content` のテキストにも載せます'
+  - id: PV-COMMON-07
+    pattern: unwanted
+    statement: 'もし結果が失敗なら、`isError` を真にし、`kind` と `detail` を最上位に載せます'
+  - id: PV-COMMON-08
+    pattern: event
+    statement: '呼び出しが同時に届くと、1 件ずつ到着順に実行します（フックが呼ぶ `file_*` のツールを除く）'
+  - id: PV-COMMON-09
+    pattern: event
+    statement: '`progressToken` を付けて呼ぶと、キューでの待機中と実行中の 10 秒ごとに progress 通知を送ります'
+  - id: PV-COMMON-10
+    pattern: unwanted
+    statement: 'もしクライアントが呼び出しを取り消したなら、取り消した呼び出しへの progress 通知を止めます'
+  - id: PV-COMMON-11
+    pattern: unwanted
+    statement: 'もし失敗のときの子プロセスの出力が 64 KiB を超えたなら、先頭を捨てて末尾の 64 KiB を `log` に残し、先頭に切り詰めを示す行を付けます'
+  - id: PV-COMMON-12
+    pattern: event
+    statement: '呼び出しが失敗した後に次の呼び出しが来ると、同じ接続でその呼び出しに応えます'
+  - id: PV-COMMON-13
+    pattern: unwanted
+    statement: 'もし公開していないツール名で呼ばれたなら、JSON-RPC エラー -32602 を返します'
+  - id: PV-COMMON-14
+    pattern: unwanted
+    statement: 'もしハンドラの中で捕捉されない例外が起きたなら、その呼び出しだけを失敗させ、サーバは次の呼び出しを受け付けます'
+common_mcp_output:
+  fields:
+    kind: '失敗の原因の名前です。値は、エラーの表のエラー名のどれかです。失敗のときだけ入ります。'
+    detail: '失敗の文と案内の全文です。失敗のときだけ入ります。'
+    log: '失敗のときの子プロセスの出力です。64KB を超えると末尾だけ残し、切り詰めたことを冒頭の 1 行で知らせます。'
+    warnings: '警告の文の配列です。無ければ項目ごと入りません。100 件か 64KB を超えた分は省き、最後の要素で省いた数を示します。'

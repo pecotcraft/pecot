@@ -1,4 +1,5 @@
-// 2 つの GitHub App の webhook と EventBridge Scheduler の起動を受け、Tracker をそろえる workflow を起こす。
+// 2 つの GitHub App の webhook と EventBridge Scheduler の起動を受け、Tracker とボードをそろえる workflow を起こす。
+// webhook を受けた分は受けた役割の App、Scheduler の起動の分はすべて scheduler の App の token で dispatch する。
 // 依存は標準の crypto と fetch、Lambda のランタイムに同梱の SSM の SDK だけ。
 import { createHmac, createPrivateKey, sign, timingSafeEqual } from "node:crypto";
 
@@ -14,11 +15,24 @@ const DEPENDABOT_PR_ACTIONS = new Set([
   "auto_merge_disabled",
 ]);
 const DEPENDABOT_LOGIN = "dependabot[bot]";
+// path を持つ役割だけが webhook を受ける。scheduler は path も webhook の secret も持たない。
 const APPS = {
-  security: { path: "/security", prefix: "SECURITY_" },
-  "dependabot-prs": { path: "/dependabot-prs", prefix: "DEPENDABOT_PRS_" },
+  "security-alerts": { path: "/security-alerts", prefix: "PECOT_SECURITY_ALERTS_" },
+  "dependabot-prs": { path: "/dependabot-prs", prefix: "PECOT_DEPENDABOT_PRS_" },
+  scheduler: { path: null, prefix: "PECOT_SCHEDULER_" },
 };
-const APP_BY_PATH = new Map(Object.entries(APPS).map(([name, app]) => [app.path, name]));
+const APP_BY_PATH = new Map(
+  Object.entries(APPS)
+    .filter(([, app]) => app.path)
+    .map(([name, app]) => [app.path, name]),
+);
+// Scheduler が起こす workflow。dispatch にはすべて scheduler の App を使う。
+const SCHEDULED = [
+  { app: "scheduler", workflowEnv: "PECOT_SECURITY_ALERTS_WORKFLOW_FILE" },
+  { app: "scheduler", workflowEnv: "PECOT_DEPENDABOT_PRS_WORKFLOW_FILE" },
+  { app: "scheduler", workflowEnv: "PECOT_BOARD_SYNC_WORKFLOW_FILE" },
+  { app: "scheduler", workflowEnv: "PECOT_ISSUE_SURFACE_DRIFT_WORKFLOW_FILE" },
+];
 const SCHEDULER_SOURCE = "pecot-scheduler";
 const DEPENDABOT_EVENTS = new Set(["pull_request", "workflow_run"]);
 const API_BASE = "https://api.github.com";
@@ -58,12 +72,12 @@ export function verifySignature(secret, body, header) {
 export function selectEvent(appName, eventName, payload, config) {
   if (eventName === "ping") return { dispatch: false, reason: "ping", status: 200 };
   const ignored = (reason) => ({ dispatch: false, reason, status: 202 });
-  const events = appName === "security" ? ALERT_EVENTS : DEPENDABOT_EVENTS;
+  const events = appName === "security-alerts" ? ALERT_EVENTS : DEPENDABOT_EVENTS;
   if (!events.has(eventName)) return ignored("ignored-event");
   if (String(payload?.repository?.id) !== String(config.repositoryId)) {
     return ignored("ignored-repository");
   }
-  if (appName === "security") {
+  if (appName === "security-alerts") {
     if (
       eventName === "code_scanning_alert" &&
       !REF_LESS_ACTIONS.has(payload?.action) &&
@@ -145,11 +159,12 @@ export async function dispatchWorkflow({ fetchFn, token, repository, workflowFil
   }
 }
 
-/** SSM から App の鍵と webhook の secret を読む。SDK は読み出すときに初めて import する。 */
+/** SSM から App の鍵と、webhook を受ける役割なら webhook の secret を読む。SDK は読み出すときに初めて import する。 */
 export async function loadSecretsFromSsm(env, appName, sdk) {
   const { SSMClient, GetParametersCommand } = sdk ?? (await import("@aws-sdk/client-ssm"));
-  const { prefix } = APPS[appName];
-  const names = [env[`${prefix}SSM_PRIVATE_KEY_NAME`], env[`${prefix}SSM_WEBHOOK_SECRET_NAME`]];
+  const { prefix, path } = APPS[appName];
+  const names = [env[`${prefix}SSM_PRIVATE_KEY_NAME`]];
+  if (path) names.push(env[`${prefix}SSM_WEBHOOK_SECRET_NAME`]);
   const client = new SSMClient({
     requestHandler: { requestTimeout: SSM_TIMEOUT_MS, connectionTimeout: SSM_CONNECT_TIMEOUT_MS },
     maxAttempts: SSM_MAX_ATTEMPTS,
@@ -159,8 +174,8 @@ export async function loadSecretsFromSsm(env, appName, sdk) {
   );
   const values = new Map((result.Parameters ?? []).map((p) => [p.Name, p.Value]));
   const privateKeyPem = values.get(names[0]);
-  const webhookSecret = values.get(names[1]);
-  if (!privateKeyPem || !webhookSecret) throw new Error("ssm parameters missing");
+  const webhookSecret = path ? values.get(names[1]) : undefined;
+  if (!privateKeyPem || (path && !webhookSecret)) throw new Error("ssm parameters missing");
   return { privateKeyPem, webhookSecret };
 }
 
@@ -202,6 +217,7 @@ export function createHandler(deps = {}) {
   // App ごとに、コールドスタートで 1 回だけ鍵を読む。失敗は持ち越さない。
   const secretsPromises = new Map();
   const cachedTokens = new Map();
+  const tokenPromises = new Map();
 
   const getSecrets = (appName) => {
     if (!secretsPromises.has(appName)) {
@@ -223,63 +239,82 @@ export function createHandler(deps = {}) {
     const nowMs = now();
     const cached = cachedTokens.get(appName);
     if (cached && nowMs < cached.expiresAtMs - TOKEN_MARGIN_MS) return cached.token;
-    const jwt = createAppJwt(privateKey, config.clientId, nowMs);
-    const repoName = config.repository.split("/")[1];
-    const fresh = await requestInstallationToken({
-      fetchFn,
-      jwt,
-      installationId: config.installationId,
-      repoName,
-    });
-    cachedTokens.set(appName, fresh);
-    return fresh.token;
+    // 並列の呼び出しが同じ発行を待てるよう、発行中の Promise を await の前に登録する。
+    if (!tokenPromises.has(appName)) {
+      const jwt = createAppJwt(privateKey, config.clientId, nowMs);
+      const repoName = config.repository.split("/")[1];
+      const pending = requestInstallationToken({
+        fetchFn,
+        jwt,
+        installationId: config.installationId,
+        repoName,
+      })
+        .then((fresh) => {
+          cachedTokens.set(appName, fresh);
+          return fresh.token;
+        })
+        .finally(() => tokenPromises.delete(appName));
+      tokenPromises.set(appName, pending);
+    }
+    return tokenPromises.get(appName);
   };
 
-  const dispatchFor = async (appName, secrets) => {
+  const dispatchFor = async (appName, secrets, workflowFile) => {
     const config = readConfig(env, appName);
     const send = async () => {
       const token = await withStage("token", () =>
         getInstallationToken(appName, config, secrets.privateKey),
       );
-      return withStage("dispatch", () =>
-        dispatchWorkflow({
-          fetchFn,
-          token,
-          repository: config.repository,
-          workflowFile: config.workflowFile,
-          ref: config.dispatchRef,
-        }),
-      );
+      try {
+        return await withStage("dispatch", () =>
+          dispatchWorkflow({
+            fetchFn,
+            token,
+            repository: config.repository,
+            workflowFile: workflowFile ?? config.workflowFile,
+            ref: config.dispatchRef,
+          }),
+        );
+      } catch (error) {
+        // 別の呼び出しが取り直した token は捨てない。
+        if (error?.status === 401 && cachedTokens.get(appName)?.token === token) {
+          cachedTokens.delete(appName);
+        }
+        throw error;
+      }
     };
     try {
       return await send();
     } catch (error) {
-      // 失効した token の 401 は、キャッシュを捨てて 1 回だけやり直す。
+      // 失効した token の 401 は、1 回だけやり直す。
       if (error?.stage !== "dispatch" || error.status !== 401) throw error;
-      cachedTokens.delete(appName);
       return send();
     }
   };
 
-  // 2 つの workflow を並列に起こす。片方が失敗してももう片方は起こし、
-  // 非同期の起動では返り値が Errors に数えられないので、両方終えてから throw する。
+  // 並列に起こす。非同期の起動では返り値が Errors に数えられないので、全部終えてから throw する。
   const handleScheduler = async () => {
     const results = await Promise.allSettled(
-      Object.keys(APPS).map(async (appName) => {
-        const secrets = await withStage("secrets", () => getSecrets(appName));
-        const runId = await dispatchFor(appName, secrets);
-        log({ via: "scheduler", app: appName, run: runId, result: "dispatched" });
+      SCHEDULED.map(async ({ app, workflowEnv }) => {
+        // 空のまま進めると、dispatchFor が App の既定の workflow を起こす。
+        if (!env[workflowEnv]) {
+          throw Object.assign(new Error(`${workflowEnv} is not set`), { stage: "config" });
+        }
+        const secrets = await withStage("secrets", () => getSecrets(app));
+        const runId = await dispatchFor(app, secrets, env[workflowEnv]);
+        log({ via: "scheduler", app, workflow: env[workflowEnv], run: runId, result: "dispatched" });
       }),
     );
     let failed = false;
     results.forEach((outcome, i) => {
       if (outcome.status === "fulfilled") return;
       failed = true;
-      const appName = Object.keys(APPS)[i];
+      const { app, workflowEnv } = SCHEDULED[i];
       const { reason } = outcome;
       log({
         via: "scheduler",
-        app: appName,
+        app,
+        ...(env[workflowEnv] ? { workflow: env[workflowEnv] } : { workflowEnv }),
         result: "dispatch-error",
         ...failureFields(reason?.stage ?? "dispatch", reason),
       });

@@ -37,7 +37,7 @@ job は次のとおり。必須チェックは `ci-result` と `version-plan` �
 | 項目 | 約束 |
 |---|---|
 | 起動 | `main` への push のうち `.devcontainer/**` と workflow 自身が変わったもの、`pull_request`（`.devcontainer/**` と workflow 自身が変わったもの。build だけで push しない）、週 1 回の schedule、`workflow_dispatch` |
-| 権限 | `contents: read`・`packages: write` |
+| 権限 | workflow は `contents: read`。`pull_request` の job `build` は `contents: read` だけ、それ以外の job `publish` は `contents: read`・`packages: write` |
 | 成果物 | `ghcr.io/pecotcraft/pecot-devcontainer:latest`（public） |
 
 ## dependabot-auto-merge.yml（自動マージ）
@@ -50,7 +50,7 @@ job は次のとおり。必須チェックは `ci-result` と `version-plan` �
 | 操作 | App のトークンで `gh pr merge --auto --squash "$PR_URL"` |
 | トークンの権限 | `permission-contents: write`・`permission-pull-requests: write` |
 | 権限 | `contents: read`・`pull-requests: read`（書き込みは App のトークンで行う） |
-| 秘密 | Dependabot secrets の `PECOT_BOT_CLIENT_ID`・`PECOT_BOT_PRIVATE_KEY`。無い間は notice を出して成功で終える |
+| 秘密 | Dependabot secrets の `PECOT_DEPENDABOT_UPDATE_APP_CLIENT_ID`・`PECOT_DEPENDABOT_UPDATE_APP_PRIVATE_KEY`（App `pecot-dependabot-update`）。無い間は notice を出して成功で終える |
 
 major のときは何もしない。PR にコメントも付けない（dependabot の PR 本文に更新の種類が出る）。
 
@@ -58,10 +58,10 @@ major のときは何もしない。PR にコメントも付けない（dependab
 
 | 項目 | 約束 |
 |---|---|
-| 起動 | `workflow_dispatch`。入力は無い。各 job に `if: github.ref == 'refs/heads/main' && vars.PECOT_BOT_CLIENT_ID != ''` を付ける |
+| 起動 | `workflow_dispatch`。入力は無い。各 job に `if: github.ref == 'refs/heads/main' && vars.PECOT_RELEASE_APP_CLIENT_ID != ''` を付ける |
 | concurrency | `release`、`cancel-in-progress: false`。承認待ちの run は group を持ち続け、後から起動した run は pending で待つ。cancel されるのは、さらに後の起動で pending になった側である |
 | 権限 | `contents: read`・`packages: read` |
-| 秘密 | client id は `vars.PECOT_BOT_CLIENT_ID`。秘密鍵は Environment secret の `PECOT_BOT_PRIVATE_KEY` |
+| 秘密 | client id は `vars.PECOT_RELEASE_APP_CLIENT_ID`。秘密鍵は Environment secret の `PECOT_RELEASE_APP_PRIVATE_KEY` |
 | トークン | App のトークンはコンテナを起こす直前に作る。コンテナへは `GH_TOKEN`・`PECOT_GITHUB_COM_TOKEN` だけを渡し、`GITHUB_TOKEN` は渡さない |
 | 時間の上限 | job ごとに `timeout-minutes: 60` |
 

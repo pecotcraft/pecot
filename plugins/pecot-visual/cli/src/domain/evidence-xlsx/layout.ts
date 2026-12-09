@@ -2,7 +2,7 @@
 // 統一フォーマットは単一の既定のみで、利用者からは設定できない。
 //
 // 入力は「skip 判定を通した有効 item だけ」。除外された item を含めないので、
-// 通し番号 (No.<n>) は配列順そのままで欠番が出ない (SC-002)。
+// 通し番号 (No.<n>) は配列順そのままで欠番が出ない。
 //
 // シートに出るセル・行高・行順はすべてここで確定させ、ooxml 側は rows をそのまま
 // 書き下すだけにする。ooxml 側で行をまとめ直すと、セルの取りこぼしと行順のずれが
@@ -28,7 +28,7 @@ import type {
 */
 export const SHEET_NAME = 'Evidence'
 /**
-画像の最大表示幅 (px)。超える画像は縦横比維持で縮小し、以下は原寸 (FR-005)。
+画像の最大表示幅 (px)。超える画像は縦横比維持で縮小し、以下は原寸。
 */
 export const DISPLAY_WIDTH_PX = 960
 /**
@@ -192,9 +192,8 @@ export interface ImageAnchor {
 }
 
 /**
-注記図形 1 件の共通部分。オフセットは画像左上を原点とする EMU で、
-画像と同じアンカーセルの colOff / rowOff にそのまま入る。
-これは pic 側の colOff / rowOff が 0 であることに依存するため、両者は一緒に変える。
+注記図形 1 件の共通部分。オフセットはグループ内の座標 (画像左上が原点) の EMU で、
+`a:off` にそのまま入る。
 */
 interface AnnotationShapeBase {
   readonly offsetXEmu: number

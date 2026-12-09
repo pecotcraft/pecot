@@ -1,5 +1,5 @@
-# Dependabot の PR に、runtime-lock.yaml と version plan を作る commit を足す。
-# push は App のトークンで行う。GITHUB_TOKEN の push で起きる ci の run は承認待ちで止まる。client id と鍵は Dependabot secrets から読む。
+# Dependabot の PR に、version plan・playwright-deps の版・override・actions/<処理>/dist・雛形の action の版を足す。
+# push は App のトークンで行う（GITHUB_TOKEN の push で起きる ci の run は承認待ちで止まる）。
 name: dependabot-commit
 
 on:
@@ -16,40 +16,59 @@ jobs:
   regenerate:
     if: ${{ github.event.pull_request.user.login == 'dependabot[bot]' && github.event.pull_request.head.repo.full_name == github.repository }}
     runs-on: ubuntu-latest
-    timeout-minutes: 15
+    # イメージの build を含むため長く取る。
+    timeout-minutes: 60
+    permissions:
+      contents: read
+      packages: write
     steps:
-      # App の push で起きる run は actor が App になり、Dependabot secrets を読めない。
-      # その run では lock と plan の差分が無く push もしないので、トークンを作らない。
-      - name: Generate GitHub App token
-        id: app-token
-        if: ${{ github.actor == 'dependabot[bot]' }}
-        uses: actions/create-github-app-token@64ab729a6294000f5aa4a4bc0b73d1f32bc45510 # v3.3.0
-        with:
-          client-id: ${{ secrets.PECOT_BOT_CLIENT_ID }}
-          private-key: ${{ secrets.PECOT_BOT_PRIVATE_KEY }}
-          permission-contents: write
-
+      # PR の依存のコード（build のツールなど）が動く間は、git の設定にトークンを残さない。
       - name: Checkout
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           ref: ${{ github.event.pull_request.head.ref }}
           fetch-depth: 0
-          token: ${{ steps.app-token.outputs.token || github.token }}
+          filter: blob:none
+          persist-credentials: false
 
       - name: Set up Node.js
-        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version: "24.22.1"
+          package-manager-cache: false
 
       # pnpm の版は package.json の packageManager が決める。
       - name: Enable Corepack
         run: corepack enable
 
+      # 後の pnpm run は、overrides が変わると scripts 付きの install をやり直すので、install の前に置く。
+      - name: Sync runtime overrides
+        id: overrides
+        continue-on-error: true
+        run: node .githooks/scripts/sync-runtime-overrides.mjs
+
       - name: Install dependencies
         run: pnpm install --frozen-lockfile --ignore-scripts
 
-      - name: Regenerate runtime lock
-        run: node .githooks/scripts/gen-runtime-lock.mjs --write
+      - name: Sync playwright-deps version
+        id: sync
+        continue-on-error: true
+        run: node .githooks/scripts/sync-playwright-deps.mjs
+
+      # Dependabot は .github/workflows/ の写しだけを上げる。配る雛形とプラグインの写しへ、同じ版を書き写す。
+      - name: Sync template pins
+        id: pins
+        continue-on-error: true
+        run: pnpm --dir actions run sync-template-pins --write
+
+      # nx の build は dependsOn の root の install が scripts 付きで pnpm install をやり直すので使わない。
+      # plan は作り直した dist の差分も見るので、plan の前に置く。
+      - name: Build actions dist
+        id: dist
+        continue-on-error: true
+        run: |
+          pnpm --dir libs/workflow-core run build
+          pnpm --dir actions run build
 
       - name: Create version plans
         id: plans
@@ -60,31 +79,122 @@ jobs:
         run: node .nx/nx-release/src/dependabot-plans.js --pr "$PR_NUMBER" --base "origin/$BASE_REF"
 
       # commit の本文の [dependabot skip] が無いと、dependabot は他者の commit がある PR を rebase しなくなる。
-      # 固定するテスト: .githooks/tests/test_gen_runtime_lock.py
-      - name: Push generated files
+      # 固定するテスト: .githooks/tests/test_dependabot_commit_workflow.py
+      - name: Commit generated files
+        id: commit
         env:
-          HEAD_REF: ${{ github.event.pull_request.head.ref }}
-          COMMIT_MSG: "chore(repo): runtime-lock と version plan を dependabot の更新から作る"
-          HAS_APP_TOKEN: ${{ steps.app-token.outputs.token != '' }}
-          NO_TOKEN_MSG: "App のトークンが無く、lock と plan を push できない。PR で @dependabot recreate を打つ"
+          COMMIT_MSG: "chore(repo): version plan・playwright-deps の版・override・actions の dist・雛形の版を dependabot の更新から作る"
         run: |
-          git add -A -- ':(glob)**/runtime-*.yaml' .nx/version-plans
+          git add -A -- .nx/version-plans .devcontainer/devcontainer.json ':(glob)actions/*/dist/**' \
+            actions/templates plugins/pecot-workflow/cli/templates/workflow pnpm-workspace.yaml pnpm-lock.yaml
           if git diff --cached --quiet; then
             exit 0
           fi
-          if [ "$HAS_APP_TOKEN" = "false" ]; then
-            echo "::error::${NO_TOKEN_MSG}"
-            exit 1
+          if git diff --cached --name-only | grep -qx '.devcontainer/devcontainer.json'; then
+            echo "image=true" >> "$GITHUB_OUTPUT"
           fi
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git commit -m "$COMMIT_MSG" -m "[dependabot skip]"
-          git push origin "HEAD:${HEAD_REF}"
+          echo "committed=true" >> "$GITHUB_OUTPUT"
+
+      # App の push で起きる run は actor が App になり、Dependabot secrets を読めない。
+      # その run では plan・版・override・dist・雛形の差分が無く push もしないので、トークンを作らない。
+      - name: Generate GitHub App token
+        id: app-token
+        if: ${{ github.actor == 'dependabot[bot]' && steps.commit.outputs.committed == 'true' }}
+        uses: actions/create-github-app-token@f418cff399f7aef4c2f0ad47e25ca7a6abbdd6fc # v3.4.0
+        with:
+          client-id: ${{ secrets.PECOT_DEPENDABOT_UPDATE_APP_CLIENT_ID }}
+          private-key: ${{ secrets.PECOT_DEPENDABOT_UPDATE_APP_PRIVATE_KEY }}
+          permission-contents: write
+
+      - name: Fail when App token is missing
+        if: ${{ steps.commit.outputs.committed == 'true' && steps.app-token.outputs.token == '' }}
+        env:
+          NO_TOKEN_MSG: "App のトークンが無く、plan・版・override・dist・雛形を push できない。PR で @dependabot recreate を打つ"
+        run: |
+          echo "::error::${NO_TOKEN_MSG}"
+          exit 1
+
+      # push で起きる ci の job が def-<key> を pull できるよう、push の前にイメージを載せる。
+      - name: Log in to GHCR
+        id: login
+        if: ${{ steps.commit.outputs.image == 'true' }}
+        continue-on-error: true
+        uses: docker/login-action@8aa5831fb8d48d8f76594c7ddde61ae58019f550 # v4.8.0
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Publish devcontainer image
+        id: publish
+        if: ${{ steps.commit.outputs.image == 'true' && steps.login.outcome == 'success' }}
+        continue-on-error: true
+        timeout-minutes: 40
+        env:
+          PECOT_CI_IMAGE_REPO: ghcr.io/pecotcraft/pecot-devcontainer
+          BASE_REF: ${{ github.event.pull_request.base.ref }}
+        run: |
+          .githooks/ci/dev-container.sh install-cli
+          .githooks/ci/dev-container.sh publish --push --base "$BASE_REF"
+
+      # 載せられなくても push は続ける。ci は PR の定義から build して通る。
+      - name: Warn when image was not published
+        if: ${{ steps.commit.outputs.image == 'true' && steps.publish.outcome != 'success' }}
+        run: |
+          msg="イメージを載せられなかった。ci は build に回る"
+          echo "::warning::${msg}"
+          echo "$msg" >> "$GITHUB_STEP_SUMMARY"
+
+      # App のトークンで push し、ci の run を起こす。トークンは URL に入れず、actions/checkout と同じ extraheader で渡す。
+      - name: Push generated files
+        if: ${{ steps.commit.outputs.committed == 'true' }}
+        env:
+          HEAD_REF: ${{ github.event.pull_request.head.ref }}
+          APP_TOKEN: ${{ steps.app-token.outputs.token }}
+        run: |
+          auth=$(printf 'x-access-token:%s' "$APP_TOKEN" | base64 -w0)
+          echo "::add-mask::$auth"
+          git -c http.https://github.com/.extraheader="AUTHORIZATION: basic $auth" push origin "HEAD:${HEAD_REF}"
 
       - name: Fail when version plans were not created
         if: ${{ steps.plans.outcome == 'failure' }}
         env:
-          PLANS_FAILED_MSG: "version plan を作れなかった。runtime-lock は push した。ログを見て、PR で @dependabot recreate を打つ"
+          PLANS_FAILED_MSG: "version plan を作れなかった。playwright-deps の版・override・actions の dist は push した。ログを見て、PR で @dependabot recreate を打つ"
         run: |
           echo "::error::${PLANS_FAILED_MSG}"
+          exit 1
+
+      - name: Fail when actions dist was not built
+        if: ${{ steps.dist.outcome == 'failure' }}
+        env:
+          DIST_FAILED_MSG: "actions の dist を作り直せなかった。version plan・playwright-deps の版・override は push した。ログを見て、PR で @dependabot recreate を打つ"
+        run: |
+          echo "::error::${DIST_FAILED_MSG}"
+          exit 1
+
+      - name: Fail when template pins were not synced
+        if: ${{ steps.pins.outcome == 'failure' }}
+        env:
+          PINS_FAILED_MSG: "配る雛形に action の版を書き写せなかった。ほかの生成物は push した。ログを見て、PR で @dependabot recreate を打つ"
+        run: |
+          echo "::error::${PINS_FAILED_MSG}"
+          exit 1
+
+      - name: Fail when playwright-deps was not synced
+        if: ${{ steps.sync.outcome == 'failure' }}
+        env:
+          SYNC_FAILED_MSG: "playwright-deps の版を同期できなかった。version plan・override・actions の dist は push した。ログを見て、PR で @dependabot recreate を打つ"
+        run: |
+          echo "::error::${SYNC_FAILED_MSG}"
+          exit 1
+
+      - name: Fail when runtime overrides were not synced
+        if: ${{ steps.overrides.outcome == 'failure' }}
+        env:
+          OVERRIDES_FAILED_MSG: "pnpm-workspace.yaml と pnpm-lock.yaml の override を runtime の package.json にそろえられなかった。ほかの生成物は push した。ログを見て、手で直す"
+        run: |
+          echo "::error::${OVERRIDES_FAILED_MSG}"
           exit 1

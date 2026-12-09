@@ -2,20 +2,11 @@
 # pecot-open-mobile.sh - pecot関連リポを devcontainer に接続し、独立した複数セッションで開く（スマホ用）
 #
 # 使い方は次のとおり。
-#   ./pecot-open-mobile.sh                         # base / layout=default / prefix=pecot-base-default:。
-#   ./pecot-open-mobile.sh -v wt1                  # wt1 / layout=default / prefix=pecot-wt1-default:。
-#   ./pecot-open-mobile.sh --layout parallel-a      # base / prefix=pecot-base-parallel-a:。
-#   ./pecot-open-mobile.sh -v wt1 --layout parallel-a # wt1 / prefix=pecot-wt1-parallel-a:。
-#   ./pecot-open-mobile.sh --list-layouts           # 利用可能なレイアウト一覧を表示する。
+#   ./pecot-open-mobile.sh                 # layout=default / prefix=pecot-base-default:。
+#   ./pecot-open-mobile.sh --rc            # 各セッションで Remote Control を起動する。
+#   ./pecot-open-mobile.sh --list-layouts  # 利用可能なレイアウト一覧を表示する。
 #
-# 各エントリ（レイアウト内の各 REPOS エントリ）ごとに別セッションを作成し、先頭にアタッチする。
-# REPOS エントリは `<repo>` または `<variant>:<repo>` 形式。省略時は -v の値。
-# セッション名は常に `pecot-<variant>-<layout>:<entry_variant>-<repo>[-<N>]`。
-# `-<N>` は、同じ (variant, repo) の組が同一 layout 内に複数回登場したときの連番。
-# 連番は layout スコープ内でユニークになる。
-# layout が異なれば別セッション群が作れるため、layout の並行起動ができる。
-# 例えば `./pecot-open-mobile.sh --layout default` と `./pecot-open-mobile.sh --layout parallel-a` を続けて実行する。
-# この結果、`pecot-base-default:*` と `pecot-base-parallel-a:*` の両セットが併存する。
+# レイアウトの REPOS の各リポを /workspaces/base/<repo> で、`pecot-base-<layout>:base-<repo>[-<N>]` の別セッションに開き、先頭にアタッチする。
 # 他セッションへは "Ctrl-b s" で切り替え可能。既存セッションはそのまま残す。
 # 事前に base devcontainer が起動している必要あり。
 
@@ -26,11 +17,11 @@ LAYOUTS_DIR="$SCRIPT_DIR/layouts"
 
 usage() {
     cat >&2 <<'EOF'
-Usage: pecot-open-mobile.sh [-v|--variant <name>] [-l|--layout <name>]
+Usage: pecot-open-mobile.sh [-l|--layout <name>] [--rc]
        pecot-open-mobile.sh --list-layouts
 
-  -v, --variant <name>  variant 名（例: base, wt1, wt2）。省略時は base。
   -l, --layout <name>   レイアウト名（layouts/<name>.conf）。省略時は default。
+      --rc              新しく作るセッションで .devcontainer/scripts/pecot-rc.sh を起動する。
       --list-layouts    利用可能なレイアウトを一覧表示して終了。
 EOF
 }
@@ -52,18 +43,13 @@ list_layouts() {
     done
 }
 
-VARIANT="base"
 LAYOUT="default"
+RC=0
 while (( $# > 0 )); do
     case "$1" in
-        -v|--variant)
-            if (( $# < 2 )); then
-                echo "Error: $1 にはバリアント名が必要です" >&2
-                usage
-                exit 1
-            fi
-            VARIANT="$2"
-            shift 2
+        --rc)
+            RC=1
+            shift
             ;;
         -l|--layout)
             if (( $# < 2 )); then
@@ -91,11 +77,6 @@ while (( $# > 0 )); do
 done
 
 NAME_RE='^[A-Za-z0-9_-]+$'
-if [[ ! "$VARIANT" =~ $NAME_RE ]]; then
-    echo "Error: variant '$VARIANT' に使える文字は英数字・ハイフン・アンダースコアのみです" >&2
-    usage
-    exit 1
-fi
 if [[ ! "$LAYOUT" =~ $NAME_RE ]]; then
     echo "Error: layout '$LAYOUT' に使える文字は英数字・ハイフン・アンダースコアのみです" >&2
     usage
@@ -175,30 +156,9 @@ elif (( ${#CIDS[@]} > 1 )); then
 fi
 CID="${CIDS[0]}"
 
-# REPOS エントリは `<repo>` または `<variant>:<repo>` 形式。
-# variant 省略時は -v フラグの値が使われる。
-entry_variant() {
-    local entry="$1"
-    if [[ "$entry" == *:* ]]; then
-        printf '%s' "${entry%%:*}"
-    else
-        printf '%s' "$VARIANT"
-    fi
-}
-entry_repo() {
-    local entry="$1"
-    printf '%s' "${entry##*:}"
-}
-
-for entry in "${REPOS[@]}"; do
-    v="$(entry_variant "$entry")"
-    r="$(entry_repo "$entry")"
-    if [[ ! "$v" =~ $NAME_RE ]]; then
-        echo "Error: REPOS エントリ '$entry' の variant '$v' が不正です" >&2
-        exit 1
-    fi
+for r in "${REPOS[@]}"; do
     if [[ ! "$r" =~ $NAME_RE ]]; then
-        echo "Error: REPOS エントリ '$entry' の repo '$r' が不正です" >&2
+        echo "Error: REPOS エントリ '$r' が不正です" >&2
         exit 1
     fi
 done
@@ -246,27 +206,21 @@ ctmux_attach() {
 }
 
 dir_for() {
-    local v r
-    v="$(entry_variant "$1")"
-    r="$(entry_repo "$1")"
-    printf '%s' "/workspaces/$v/$r"
+    printf '%s' "/workspaces/base/$1"
 }
 
-# (variant, repo) の組が複数出る場合は -2, -3... を付与（layout スコープ内でのみユニーク）
-declare -A VR_SEEN=()
+# 同じリポが複数出る場合は -2, -3... を付与（layout スコープ内でのみユニーク）
+declare -A REPO_SEEN=()
 SESSION_NAMES=()
-SESSION_PREFIX="pecot-$VARIANT-$LAYOUT"
-for entry in "${REPOS[@]}"; do
-    v="$(entry_variant "$entry")"
-    r="$(entry_repo "$entry")"
-    key="$v-$r"
-    seen="${VR_SEEN[$key]:-0}"
+SESSION_PREFIX="pecot-base-$LAYOUT"
+for r in "${REPOS[@]}"; do
+    seen="${REPO_SEEN[$r]:-0}"
     seen=$((seen + 1))
-    VR_SEEN[$key]=$seen
+    REPO_SEEN[$r]=$seen
     if (( seen == 1 )); then
-        base_name="$v-$r"
+        base_name="base-$r"
     else
-        base_name="$v-$r-$seen"
+        base_name="base-$r-$seen"
     fi
     SESSION_NAMES+=("$SESSION_PREFIX:$base_name")
 done
@@ -283,9 +237,15 @@ for i in "${!REPOS[@]}"; do
     session="${SESSION_NAMES[$i]}"
     if ctmux has-session -t "$(target_for "$session")" 2>/dev/null; then
         echo "既存セッション '$session' を再利用します"
+        if (( RC )); then
+            echo "既存セッション '$session' では Remote Control を起動しません" >&2
+        fi
     else
         ctmux new-session -d -s "$session" -c "$(dir_for "$entry")" bash
         echo "セッション '$session' を作成しました"
+        if (( RC )); then
+            ctmux send-keys -t "$(target_for "$session"):" .devcontainer/scripts/pecot-rc.sh Enter
+        fi
     fi
 done
 

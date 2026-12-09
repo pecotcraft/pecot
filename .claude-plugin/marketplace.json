@@ -4,7 +4,7 @@
     "name": "pecot"
   },
   "metadata": {
-    "description": "pecot workflow automation plugins（pecot-w = pecot-workflow、pecot-v = pecot-visual、pecot-t = pecot-tools）"
+    "description": "pecot workflow automation plugins（pecot-w = pecot-workflow、pecot-v = pecot-visual、pecot-t = pecot-tools、pecot-c = pecot-coordinator）"
   },
   "plugins": [
     {
@@ -21,6 +21,11 @@
       "name": "pecot-t",
       "source": "./plugins/pecot-tools",
       "description": "pecot-t（pecot-tools）— 許可リストで限定した CLI コマンドを MCP ツールとして提供するプラグイン"
+    },
+    {
+      "name": "pecot-c",
+      "source": "./plugins/pecot-coordinator",
+      "description": "pecot-c（pecot-coordinator）— claude.ai のプロジェクトの coordinator が pecot の流れで Issue を割り振るスキルのプラグイン"
     }
   ]
 }

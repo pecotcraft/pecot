@@ -1,0 +1,10 @@
+{
+  "isError": true,
+  "text": "invalid input: key: Invalid input: expected \"aggregation_repo\"",
+  "structuredContent": {
+    "kind": "invalid-input",
+    "detail": "invalid input: key: Invalid input: expected \"aggregation_repo\""
+  },
+  "stderr": "",
+  "files": {}
+}

@@ -102,13 +102,13 @@ description: "CLI の出力を共通の関数だけが書き、行の形がコ�
 
 ## Phase 4: User Story 2 — issue のコマンドをそろえる (Priority: P1)
 
-**Goal**: `issue` の 5 コマンドの出力が、共通の関数を通った英語になる
+**Goal**: `issue` の 5 コマンドと、同じ `issue.py` にある `add-to-project`・`update-issue-status` の出力が、共通の関数を通った英語になる
 
-**Independent Test**: golden の `issue-*` が記録し直した値と一致する。`cli/commands/issue.py` に `typer.echo` が 0 か所
+**Independent Test**: golden の `issue-*`・`add-to-project-*`・`update-issue-status-*`（39 件）が記録し直した値と一致する。`cli/commands/issue.py` に `typer.echo` が 0 か所
 
-- [ ] T017 [US2] `cli/tests/cli/` の issue のテストの期待値を、新しい行に書き換える。データ（Issue の本文）は stdout、それ以外の行は stderr に出ることを確かめる
-- [ ] T018 [US2] `cli/commands/issue.py` の `typer.echo` 141 か所を `Output` に移す。進捗の行は消す（research R4）
-- [ ] T019 [US2] golden の `issue-*` を記録し直す。スキル（`skills/*/SKILL.md`）が issue の出力の文言を引いていれば直す
+- [x] T017 [US2] `cli/tests/cli/` の issue のテストの期待値を、新しい行に書き換える。データ（Issue の本文）は stdout、それ以外の行は stderr に出ることを確かめる
+- [x] T018 [US2] `cli/commands/issue.py` の `typer.echo` 141 か所を `Output` に移す。進捗の行は消す（research R4）
+- [x] T019 [US2] golden の `issue-*`・`add-to-project-*`・`update-issue-status-*` を記録し直す。スキル（`skills/*/SKILL.md`）が issue の出力の文言を引いていれば直す
 
 **Checkpoint**: `record:parity:check` の差が 0 件
 
@@ -120,9 +120,9 @@ description: "CLI の出力を共通の関数だけが書き、行の形がコ�
 
 **Independent Test**: golden の `pr-*` が記録し直した値と一致する。`cli/commands/pr.py` に `typer.echo` が 0 か所
 
-- [ ] T020 [US2] `cli/tests/cli/` の pr のテストの期待値を、新しい行に書き換える。`pr create --dry-run` の予定の行が `dry-run: would ...` になることを含める
-- [ ] T021 [US2] `cli/commands/pr.py` の `typer.echo` 151 か所を `Output` に移す
-- [ ] T022 [US2] golden の `pr-*` を記録し直す。スキルと hooks が pr の出力の文言を引いていれば直す
+- [x] T020 [US2] `cli/tests/cli/` の pr のテストの期待値を、新しい行に書き換える。`pr create --dry-run` の予定の行が `dry-run: would ...` になることを含める
+- [x] T021 [US2] `cli/commands/pr.py` の `typer.echo` 151 か所を `Output` に移す
+- [x] T022 [US2] golden の `pr-*` を記録し直す。スキルと hooks が pr の出力の文言を引いていれば直す
 
 **Checkpoint**: `record:parity:check` の差が 0 件
 
@@ -134,12 +134,12 @@ description: "CLI の出力を共通の関数だけが書き、行の形がコ�
 
 **Independent Test**: golden の `project-*` が記録し直した値と一致する。`cli/commands/project.py` に `typer.echo` が 0 か所
 
-- [ ] T023 [US2] `cli/tests/cli/` と `cli/tests/e2e/` の project のテストの期待値を書き換える。`project info` の表はデータとして stdout に出ることを確かめる
-- [ ] T024 [US2] `cli/commands/project.py` の `typer.echo` 141 か所を `Output` に移す
+- [x] T023 [US2] `cli/tests/cli/` と `cli/tests/e2e/` の project のテストの期待値を書き換える。`project info` の表はデータとして stdout に出ることを確かめる
+- [x] T024 [US2] `cli/commands/project.py` の `typer.echo` 141 か所を `Output` に移す
   - `プロジェクト情報を取得中...` などの進捗の行は消す
   - Archived の削除は `deleted: <n> archived items` の結果の行にする
   - CLI が組み立てる見出しと項目名（`基本情報`・`ロードマップリポ`・`登録済みリポジトリ`・`ボード状況` など）を英語にする。GitHub から読んだ値は変えない
-- [ ] T025 [US2] golden の `project-*` を記録し直す。`project info` の出力を引くスキルを、新しい英語の見出しと項目名に直す
+- [x] T025 [US2] golden の `project-*` を記録し直す。`project info` の出力を引くスキルを、新しい英語の見出しと項目名に直す
   - `skills/w-breakdown/SKILL.md` の Step 2（`ロードマップリポ: ...` の行で判定している）
   - `skills/w-repo-add/SKILL.md`（`登録済みリポジトリ` の節を見ている）
   - 他のスキルと hooks の session-start も `grep` で確かめる
@@ -152,20 +152,38 @@ description: "CLI の出力を共通の関数だけが書き、行の形がコ�
 
 **Goal**: `release`・`worktree`・`repo`・`session` と、グループの無いコマンドがそろう。`cli/commands/` に日本語の固定の文言が残らない
 
-**Independent Test**: golden の全 224 件が一致する。`cli/tests/unit/test_english_only.py` が全リテラルで通る。`cli/commands/` の `_output.py` 以外で `typer.echo` が 0 か所
+**Independent Test**: golden の全 227 件が一致する。`cli/tests/unit/test_english_only.py` が全リテラルで通る。`cli/commands/` の `_output.py` 以外で `typer.echo` が 0 か所
 
-- [ ] T026 [US2] `cli/tests/unit/test_english_only.py` の対象を、`cli/commands/` の全文字列リテラル（f-string の固定部分を含む）に広げる。この時点では失敗する
-- [ ] T027 [P] [US2] `cli/commands/release.py`（73 か所）を `Output` に移す。テストの期待値も直す
-- [ ] T028 [P] [US2] `cli/commands/worktree.py`（47 か所）を同じ形に移す
-- [ ] T029 [P] [US2] repo のコマンドを移す。対象は `cli/commands/repo.py`（47 か所）・`repo_display.py`（3 か所）・`_repo_policy.py`（5 か所）
-- [ ] T030 [P] [US2] `cli/commands/session.py`（27 か所）を移す
-- [ ] T031 [US2] `cli/commands/main.py`（4 か所）を移す。グループの無いコマンド（`add-to-project`・`create-branch`・`delete-branch`・`update-issue-status`）も含める
-- [ ] T032 [US2] 残りの golden を記録し直す。全 224 件で `✔`・`✓` が 0 個になることを確かめる
+- [x] T026 [US2] `cli/tests/unit/test_english_only.py` の対象を、`cli/commands/` の全文字列リテラル（f-string の固定部分を含む）に広げる。この時点では失敗する。
+  `issue.py` の `_QUICK_BODY_FOOTER` は GitHub に書く本文である。`cli/templates/` へ移すか除外の一覧に入れ、テストから外す（research R10）
+- [x] T027 [P] [US2] `cli/commands/release.py`（73 か所）を `Output` に移す。テストの期待値も直す
+- [x] T028 [P] [US2] `cli/commands/worktree.py`（47 か所）を同じ形に移す
+- [x] T029 [P] [US2] repo のコマンドを移す。対象は `cli/commands/repo.py`（47 か所）・`repo_display.py`（3 か所）・`_repo_policy.py`（5 か所）。
+  `repo.py` の `_print_checkout_guide` の `★` 案内は、`issue quick` と同じ形の行にする。形は `created: branch <name> in <owner/repo>` である。
+  `skills/w-active/SKILL.md` の Step 5 も同じ PR で直す
+- [x] T030 [P] [US2] `cli/commands/session.py`（27 か所）を移す
+- [x] T031 [US2] `cli/commands/main.py`（4 か所）を移す。`add-to-project`・`update-issue-status` は Phase 4、`create-branch`・`delete-branch` は `repo.py` にあり T029 で移す
+- [x] T032 [US2] 残りの golden を記録し直す。Phase 4 で記録し直した `issue-*`・`add-to-project-*`・`update-issue-status-*` は触らない。全 227 件で `✔`・`✓` が 0 個になることを確かめる
   - `release-*`・`worktree-*`・`session-*`・`global-ok-show-repo-*`
   - `add-to-*`・`create-branch-*`・`delete-branch-*`・`update-issue-*`
-- [ ] T033 [US2] T026 が通ることを確かめる
+- [x] T033 [US2] T026 が通ることを確かめる
 
 **Checkpoint**: quickstart.md の 3 が通る
+
+---
+
+## Phase 7a: User Story 2 — core の文言を英語にする (Priority: P1)
+
+**Goal**: `cli/core/` が作る例外・検証・警告・ログの文言が英語になり、どのコマンドの `error:` の行にも core 由来の日本語が残らない
+
+**Independent Test**: `cli/tests/unit/test_english_only.py` の `cli/core/` の走査が通る。記録し直した golden の stdout・stderr に core 由来の日本語が 0 文字
+
+- [x] T065 [US2] `cli/tests/unit/test_english_only.py` に、`cli/core/` の全文字列リテラル（f-string の固定部分を含む）を走査するテストを足す。GitHub やファイルに書く中身と判定の材料は、理由つきの除外の一覧に載せる
+- [x] T066 [US2] `cli/core/` の例外・検証・logger・警告の文言と、それを包む `cli/commands/options.py` の文言を英語にする。テストの期待値も直す
+- [x] T067 [US2] `cli-node/src/` の対応する文言を同じ英語にする。`cli-node/tests/python-output/` の fixture は `record.py` で記録し直す（spec 020 の FR-007）
+- [x] T068 [US2] core の文言が出る golden を記録し直す
+
+**Checkpoint**: `record.py --check` と `record:parity:check` の差が 0 件
 
 ---
 
@@ -175,19 +193,20 @@ description: "CLI の出力を共通の関数だけが書き、行の形がコ�
 
 **Independent Test**: `cli/commands/issue.py` に `typer.echo("x")` を足すと ruff が `TID251` で止まる。`cli-node/src/cli.ts` に `process.stderr.write("x\n")` を足すと eslint が止まる
 
-- [ ] T034 [US3] `cli/pyproject.toml` の `[tool.ruff.lint]` を直す
+- [x] T034 [US3] `cli/pyproject.toml` の `[tool.ruff.lint]` を直す
   - `select` に `T20` と `TID251` を足す
   - `[tool.ruff.lint.flake8-tidy-imports.banned-api]` に、直接の出力の 6 つを足す。`typer.echo`・`typer.secho`・`click.echo`・`sys.stdout`・`sys.stderr`・`rich.print`
   - banned-api の理由の文言で、`cli/commands/_output.py` を使うよう示す
   - `per-file-ignores` で `commands/_output.py` と `tests/` を外す
-- [ ] T035 [US3] T034 で見つかる違反を直す。`cli/core/` などコマンドの外の出力は、`Output` に移すか、呼ぶ側のコマンドへ返す形にする
-- [ ] T036 [US3] `cli-node/eslint.config.js` に、直接の出力を止める規則を足す
+- [x] T035 [US3] T034 で見つかる違反を直す。`cli/core/` などコマンドの外の出力は、`Output` に移すか、呼ぶ側のコマンドへ返す形にする
+  - `cli/core/worktree.py`・`worktree_links.py` の logger も対象にする。handler が無く、Python の `lastResort` が前置きの無い行を stderr に出している。T034 の禁止の対象に logging は入らないので、ここで移す
+- [x] T036 [US3] `cli-node/eslint.config.js` に、直接の出力を止める規則を足す
   - `no-console`
   - `no-restricted-syntax` で、`stdout`・`stderr` という名前の識別子・プロパティへの `.write` 呼び出し。`process.stdout.write` も含む
   - 既存の `no-restricted-syntax` の配列を定数にし、出力のセレクタと合わせた配列を `src/**/*.ts` のブロックに置く。形は `plugins/pecot-visual/cli/eslint.config.js` に合わせる
   - `src/commands/output.ts` とテストは外す
-- [ ] T037 [US3] `cli-node/` の直接の出力を、共通の関数を使うか、呼ぶ側へ返す形に直す。対象は `src/cli.ts`・`src/infra/worktree-links.ts`・`src/infra/github/client.ts`
-- [ ] T038 [US3] quickstart.md の 4 を実行し、両方で止まること、`_output.py`・`output.ts` では止まらないことを確かめる
+- [x] T037 [US3] `cli-node/` の直接の出力を、共通の関数を使うか、呼ぶ側へ返す形に直す。対象は `src/cli.ts`・`src/infra/worktree-links.ts`・`src/infra/github/client.ts`
+- [x] T038 [US3] quickstart.md の 4 を実行し、両方で止まること、`_output.py`・`output.ts` では止まらないことを確かめる
 
 **Checkpoint**: pre-commit が全ファイルで通る
 
@@ -220,14 +239,14 @@ description: "CLI の出力を共通の関数だけが書き、行の形がコ�
 
 **Goal**: pecot-visual の MCP ツールが返す結果の `message`・エラーの文言・ツールと引数の説明文が英語になる
 
-**Independent Test**: `plugins/pecot-visual/cli/tests/english-only.test.ts` が通る。ツールの一覧の説明文と、依存が未取得のときの結果の `message` が英語
+**Independent Test**: `plugins/pecot-visual/cli/tests/unit/english-only.test.ts` が通る。ツールの一覧の説明文と、依存が未取得のときの結果の `message` が英語
 
-- [ ] T046 [US5] `plugins/pecot-visual/cli/tests/english-only.test.ts` を書く。`src/` の文字列リテラル（テンプレートリテラルの固定部分を含む）に日本語の文字が無いことを確かめる。この時点では失敗する
-- [ ] T047 [P] [US5] `plugins/pecot-visual/cli/src/mcp/tools/` の各ツールの説明文（`description`、35 か所）と引数の説明を英語にする
-- [ ] T048 [P] [US5] `plugins/pecot-visual/cli/src/mcp/tools/` の結果の `message` とエラーの文言を英語にする。`_shared.ts` の依存が未取得のときの文言を含める
-- [ ] T049 [P] [US5] `plugins/pecot-visual/cli/src/domain/`・`src/infra/` の、エラーとして結果に入る文言を英語にする。例は `cache-store.ts`・`image-dimensions.ts`
-- [ ] T050 [US5] `plugins/pecot-visual/cli/tests/` の日本語の文言を期待しているテストを書き換える。`plugins/pecot-visual/skills/*/SKILL.md` がツールの文言を引いていれば直す
-- [ ] T051 [US5] T046 が通ることを確かめる
+- [x] T046 [US5] `plugins/pecot-visual/cli/tests/unit/english-only.test.ts` を書く。`src/` の文字列リテラル（テンプレートリテラルの固定部分を含む）に日本語の文字が無いことを確かめる。この時点では失敗する
+- [x] T047 [P] [US5] `plugins/pecot-visual/cli/src/mcp/tools/` の各ツールの説明文（`description`、35 か所）と引数の説明を英語にする
+- [x] T048 [P] [US5] `plugins/pecot-visual/cli/src/mcp/tools/` の結果の `message` とエラーの文言を英語にする。`_shared.ts` の依存が未取得のときの文言を含める
+- [x] T049 [P] [US5] `plugins/pecot-visual/cli/src/domain/`・`src/infra/` の、エラーとして結果に入る文言を英語にする。例は `cache-store.ts`・`image-dimensions.ts`
+- [x] T050 [US5] `plugins/pecot-visual/cli/tests/` の日本語の文言を期待しているテストを書き換える。`plugins/pecot-visual/skills/*/SKILL.md` がツールの文言を引いていれば直す
+- [x] T051 [US5] T046 が通ることを確かめる
 
 **Checkpoint**: quickstart.md の 5 の MCP の文言の部分が、pecot-visual で通る
 
@@ -239,16 +258,16 @@ description: "CLI の出力を共通の関数だけが書き、行の形がコ�
 
 **Independent Test**: Node の版が下限より古いときの起動のエラーが `error:` で始まる。`plugins/pecot-tools/cli/tests/english-only.test.ts` と root のテストが通る
 
-- [ ] T052 [US5] `plugins/pecot-tools/cli/tests/english-only.test.ts` を T046 と同じ考えで書き、失敗することを確かめる。`pecot-tools:` を期待しているテストを `error:` に書き換える
-- [ ] T053 [US5] `plugins/pecot-tools/cli/tests/diagnostics-cases.json` を T040 と同じ値で置く。`plugins/pecot-tools/cli/src/diagnostics.ts` に error・warning・note の関数を実装し、全件と一致することをテストで確かめる
-- [ ] T054 [US5] `.githooks/tests/test_cli_output_lines_match.py` を書く。3 つの期待の行のファイルで、error・warning・note の要素が同じであることを確かめる
+- [x] T052 [US5] `plugins/pecot-tools/cli/src/tests/english-only.test.ts` を T046 と同じ考えで書き、失敗することを確かめる。`pecot-tools:` を期待しているテストを `error:` に書き換える
+- [x] T053 [US5] `plugins/pecot-tools/cli/tests/diagnostics-cases.json` を T040 と同じ値で置く。`plugins/pecot-tools/cli/src/diagnostics.ts` に error・warning・note の関数を実装し、全件と一致することをテストで確かめる
+- [x] T054 [US5] `.githooks/tests/test_cli_output_lines_match.py` を書く。3 つの期待の行のファイルで、error・warning の要素が同じであることを確かめる。note は、note の要素を持つファイルどうしで比べる
   - `plugins/pecot-workflow/cli-node/tests/output/cases.json`
   - `plugins/pecot-visual/cli/tests/diagnostics-cases.json`
   - `plugins/pecot-tools/cli/tests/diagnostics-cases.json`
-- [ ] T055 [US5] `plugins/pecot-tools/cli/src/cli.ts` と `src/mcp/serve.ts` の直接の出力を `diagnostics.ts` に移す。stdout のガードは残す
-- [ ] T056 [US5] `plugins/pecot-tools/cli/src/` のツールの説明文・結果の文言・エラーの文言を英語にする（日本語を含むファイル 32）。awscli から読んだ出力は変えない
-- [ ] T057 [US5] `plugins/pecot-tools/cli/eslint.config.js` に T036 と同じ規則を足す。`src/diagnostics.ts`・`src/mcp/serve.ts` の stdout のガード・テストは外す
-- [ ] T058 [US5] T052・T054 のテストと、`plugins/pecot-tools/cli/tests/integration/real-awscli.test.ts` が通ることを確かめる
+- [x] T055 [US5] `plugins/pecot-tools/cli/src/cli.ts` と `src/mcp/serve.ts` の直接の出力を `diagnostics.ts` に移す。stdout のガードは残す
+- [x] T056 [US5] `plugins/pecot-tools/cli/src/` のツールの説明文・結果の文言・エラーの文言を英語にする（日本語を含むファイル 32）。awscli から読んだ出力は変えない
+- [x] T057 [US5] `plugins/pecot-tools/cli/eslint.config.js` に T036 と同じ規則を足す。`src/diagnostics.ts` とテストは外す。`src/mcp/serve.ts` の stdout のガードは、その行の disable で外す
+- [x] T058 [US5] T052・T054 のテストと、`plugins/pecot-tools/cli/tests/integration/real-awscli.test.ts` が通ることを確かめる
 
 **Checkpoint**: quickstart.md の 5 が、pecot-tools でも通る
 

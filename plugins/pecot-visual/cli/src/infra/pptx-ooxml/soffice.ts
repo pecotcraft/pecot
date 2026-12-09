@@ -1,5 +1,5 @@
 // soffice (LibreOffice headless) を PdfConverter ポートに適合させるアダプタ。
-// `pecotv pptx preview` がプレビュー正規化済みの一時 PPTX を PDF にレンダリングする。
+// e2e が xlsx を PDF にレンダリングして見た目を確かめるときに使う。
 //
 // 成否判定の注意点 (tech-advisor 実機再現)。
 //   - soffice は変換失敗でも exit 0 を返す (`Error: source file could not be loaded` でも exitCode=0・outdir 空)。
@@ -99,7 +99,7 @@ commands 層が soffice-not-found にマップする。
 */
 export class SofficeSpawnError extends Error {
   constructor(readonly stderr: string) {
-    super(`soffice の起動に失敗しました: ${stderr}`)
+    super(`soffice failed to start: ${stderr}`)
     this.name = 'SofficeSpawnError'
   }
 }
@@ -111,7 +111,7 @@ commands 層が soffice-timeout にマップする。SofficeSpawnError (起動�
 */
 export class SofficeTimeoutError extends Error {
   constructor(readonly timeoutMs: number) {
-    super(`soffice の PDF 変換が ${String(timeoutMs)}ms でタイムアウトしました`)
+    super(`soffice PDF conversion timed out after ${String(timeoutMs)}ms`)
     this.name = 'SofficeTimeoutError'
   }
 }

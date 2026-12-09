@@ -23,7 +23,7 @@ consumer は `assets/slidev/deck-lint.config.js` や `assets/slidev/eslint.confi
   → 同上
 
 - `_shared/package.json` 経由で再 export している型 (`FrontmatterBase` 等) の名前 / 形を変える。
-  全 consumer plugin の型解決が連鎖して失敗する（#421 系）
+  全 consumer plugin の型解決が連鎖して失敗する
 
 ## 編集後の確認手順
 
@@ -31,7 +31,7 @@ consumer は `assets/slidev/deck-lint.config.js` や `assets/slidev/eslint.confi
    ビルド順は、各サブパッケージ tsconfig の `references` で `tsc -b` が解決する
 2. `pnpm -F @pecot/slidev-assets-dev lint` が `--no-cache` で pass
 3. dist 配下（`scripts/eslint/*/dist/`）は `.gitignore` で除外済みの **git 管理外**。
-   commit には含まれない。利用者環境では bin/pecotv の bootstrap が再生成する
+   commit には含まれない。利用者へは、npm の `@pecot/visual-mcp` に build 済みの dist が入る
 
 ## 揺れた時の切り分け
 

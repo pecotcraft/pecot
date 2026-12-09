@@ -7,10 +7,15 @@ from __future__ import annotations
 
 import functools
 import re
-import subprocess
+import sys
 from pathlib import Path
 
+import allure
 import pytest
+
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+
+from attach import run_attached  # noqa: E402
 
 _REPO_ROOT = Path(__file__).resolve().parents[2]
 
@@ -30,7 +35,7 @@ def _violates_uc1(tmp_path: Path, title: str, config: Path | None = None) -> boo
     msg = tmp_path / "msg.txt"
     msg.write_text(title + "\n", encoding="utf-8")
     # extra-path が cwd からの相対のため、cwd はリポのルートにする。
-    result = subprocess.run(
+    result = run_attached(
         [
             "uvx",
             "--python",
@@ -53,6 +58,7 @@ def _violates_uc1(tmp_path: Path, title: str, config: Path | None = None) -> boo
     return "UC1" in result.stderr
 
 
+@allure.title("タイトルが「{title}」のコミットは、日本語の規則に違反しない")
 @pytest.mark.parametrize(
     "title",
     [
@@ -63,13 +69,21 @@ def _violates_uc1(tmp_path: Path, title: str, config: Path | None = None) -> boo
     ],
 )
 def test_title_passes(tmp_path: Path, title: str) -> None:
-    assert not _violates_uc1(tmp_path, title)
+    """`.gitlint` の `title-requires-japanese`（`UC1`）のテストです。Dependabot の英語のタイトルや、日本語のタイトルを渡した場合に、`UC1` の違反を出力しないことを確認します。"""
+    with allure.step("gitlint でタイトルをチェックし、UC1 に違反しないことを確かめる"):
+        assert not _violates_uc1(tmp_path, title)
 
 
+@allure.title("Dependabot ではない英語のタイトルは、日本語の規則に違反する")
 def test_non_dependabot_english_title_fails(tmp_path: Path) -> None:
-    assert _violates_uc1(tmp_path, "build(pecot-tools): update deps")
+    """`build(pecot-tools): update deps` のように、Dependabot の形ではない英語のタイトルを渡した場合のテストです。`UC1` の違反を出力することを確認します。"""
+    with allure.step("gitlint で英語のタイトルをチェックし、UC1 に違反することを確かめる"):
+        assert _violates_uc1(tmp_path, "build(pecot-tools): update deps")
 
 
+@allure.title(
+    "タイトルが「{title}」のように、Dependabot の形に近いだけだと、日本語の規則に違反する"
+)
 @pytest.mark.parametrize(
     "title",
     [
@@ -78,16 +92,29 @@ def test_non_dependabot_english_title_fails(tmp_path: Path) -> None:
     ],
 )
 def test_near_miss_title_fails(tmp_path: Path, title: str) -> None:
-    assert _violates_uc1(tmp_path, title)
+    """`!` を付けた形や `bumpy` のように、Dependabot のタイトルに近い英語のタイトルを渡した場合のテストです。例外にならず、`UC1` の違反を出力することを確認します。"""
+    with allure.step(
+        "gitlint で dependabot に似たタイトルをチェックし、UC1 に違反することを確かめる"
+    ):
+        assert _violates_uc1(tmp_path, title)
 
 
+@allure.title("allow-dependabot を false にすると、Dependabot のタイトルも日本語の規則に違反する")
 def test_dependabot_title_fails_when_option_disabled(tmp_path: Path) -> None:
-    config = tmp_path / "gitlint.ini"
-    text = (_REPO_ROOT / ".gitlint").read_text(encoding="utf-8")
-    assert "allow-dependabot = true" in text
-    config.write_text(
-        text.replace("allow-dependabot = true", "allow-dependabot = false"),
-        encoding="utf-8",
-    )
-    title = "build(pecot-tools): bump commander in /plugins/pecot-tools"
-    assert _violates_uc1(tmp_path, title, config)
+    """`.gitlint` の `allow-dependabot` を `false` に変えた設定のテストです。Dependabot のタイトルを渡した場合に、`UC1` の違反を出力することを確認します。"""
+    with allure.step("元の .gitlint を読む"):
+        config = tmp_path / "gitlint.ini"
+        text = (_REPO_ROOT / ".gitlint").read_text(encoding="utf-8")
+
+    with allure.step("allow-dependabot が有効なことを確かめる"):
+        assert "allow-dependabot = true" in text
+
+    with allure.step("allow-dependabot を無効にした設定を書く"):
+        config.write_text(
+            text.replace("allow-dependabot = true", "allow-dependabot = false"),
+            encoding="utf-8",
+        )
+        title = "build(pecot-tools): bump commander in /plugins/pecot-tools"
+
+    with allure.step("gitlint でチェックし、UC1 に違反することを確かめる"):
+        assert _violates_uc1(tmp_path, title, config)

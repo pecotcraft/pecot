@@ -1,189 +1,173 @@
 # Issue/PR フロー基本ルール
 
-`/pecot-w:w-quick` / `/pecot-w:w-ready` / `/pecot-w:w-issueize` / `/pecot-w:w-backlog` が対象。
-これらの Issue 起票に共通する、判定ルールを定める。
-判定ルールは 4 つあり、投稿先リポ・親 Epic 参照・タイトル連番・テンプレート選択を扱う。
-着手前のセッションスコープ前提（§5）と、着手後の変更対象リポジトリ限定（§6）も、このファイルが定義元になる。
-AI は推測で埋めない。ここで定義される手順に従い、ユーザー指示と CLI 出力を組み合わせて決定する。
+w-quick・w-ready・w-issueize・w-backlog の起票の Step と、w-active の着手前の Step で読む。
 
-## 1. `repository` の決定
+これらの Issue 起票に共通する判定ルールを、4 つ定める（作成先のリポジトリ・親 Epic・タイトルの番号と前提条件・テンプレート選択）。
+着手前のセッションスコープ（§5）と、着手後の変更対象リポジトリ限定（§6）も、このファイルが定義元になる。
+値はここで定める手順に従い、ユーザー指示とツールの結果を組み合わせて決める。
 
-実装ファイル: `commands/issue.py::_resolve_epic_target_repo`
+## 目次
 
-Epic と、task / bug / tracker で挙動が異なる。
+- [1. 作成先のリポジトリ（`owner`・`repo`）の決定](#1-作成先のリポジトリownerrepoの決定)
+- [2. 親 Epic（`parent_owner`・`parent_repo`・`parent_issue_number`）](#2-親-epicparent_ownerparent_repoparent_issue_number)
+- [3. タイトルの番号と前提条件](#3-タイトルの番号と前提条件)
+- [4. テンプレート選択](#4-テンプレート選択)
+- [5. セッションスコープ（着手前の条件）](#5-セッションスコープ着手前の条件)
+- [6. 変更対象のリポジトリ限定（越境ガード）](#6-変更対象のリポジトリ限定越境ガード)
 
-| 種類 | 投稿先の決まり方 |
+## 1. 作成先のリポジトリ（`owner`・`repo`）の決定
+
+Epic と、task / bug / tracker で、作るリポの決め方が異なる。
+作るリポはテンプレートの frontmatter の `owner`・`repo` に書く。公式の MCP の `issue_write` に渡す引数と同じ名前になる。
+
+| 種類 | 作成先のリポジトリの決まり方 |
 |------|-----------------|
-| Epic | `aggregation_repo` が設定済みなら **そこに集約する**。`--repo` 未指定 + `repository: ""` でも CLI が自動補完。例外時のみ `--repo <owner/repo>` で明示（CLI が stderr 警告を出して作成は続行） |
-| 通常 Issue（task / bug） | **実装が行われるリポ** を指定する。Epic が aggregation_repo に置かれていても、その配下のサブタスクは aggregation_repo に作らない |
-| Tracker | task と同じく `--repo` が必須で、aggregation_repo に寄せない。security alert の Tracker は `pecot security sync` が実装リポに立てる |
+| Epic | `aggregation_repo` が設定済みなら **そこに集約する**。例外時のみ、ほかのリポを書く。pecot-workflow の MCP ツール `issue_check` は警告を出して通す |
+| 通常 Issue（task / bug） | **実装が行われるリポ** を書く。Epic が aggregation_repo に起票されていても、その配下のサブタスクは実装リポに作る |
+| Tracker | task と同じく実装リポに作る。security alert の Tracker は、pecot の action の tracker-sync が、`source` を `security` にして実装リポに立てる |
 
-Epic は「プロジェクト全体の進捗把握 / 親子追跡」のため集約リポに寄せる。一方サブタスクは
-実装コードが置かれるリポに作ることで、PR や branch と同じ場所で追跡できる。両者を混同すると
-aggregation_repo が雑多な実装サブタスクで埋まり、Epic の俯瞰性が失われる。
+ユーザー指示が無いときは、次の手順で決める。
 
-ユーザー指示が無い時の確認手順:
+1. pecot-workflow の MCP ツール `project_get` を使い（`key: "aggregation_repo"`）、集約リポを取得
+2. 集約リポと実装リポが異なる場合、サブタスクは実装リポを書く
+3. どちらに作るか判断材料が無い場合は、決定のカードで聞く
 
-1. `pecot project show-aggregation-repo` で集約リポを取得
-2. 集約リポと実装リポが異なる場合、サブタスクは実装リポ側を `--repo` で指定する
-3. どちらに作るべきか判断材料が無い場合は AskUserQuestion で確認する（推測で埋めない）
+`owner`・`repo` が空のときは、`issue_check` が外れと返す。
 
-CLI が exit 2 で失敗する代表ケース:
+## 2. 親 Epic（`parent_owner`・`parent_repo`・`parent_issue_number`）
 
-- Epic で `--repo` 未指定かつ `aggregation_repo` も未設定（決定不能）
-- 通常 Issue（task / bug / tracker）で `repository: ""` のまま投稿（必須フィールド欠落）
+親 Epic は frontmatter の `parent_owner`・`parent_repo`・`parent_issue_number` に書く。公式の MCP の `issue_write`（`create`）の引数と同じ名前になる。
+集約リポに起票した Epic の配下に、別リポのサブタスクを作るとき（典型的な pecot 運用）も、Epic のリポを `parent_owner`・`parent_repo` に書く。
 
-## 2. `parent_epic` の指定
+親 Epic は、サブタスクを作るときに `issue_write` の `parent_*` で付く。`issue_fields` を書いたときだけ、`issue_write` が `parent_*` と一緒に受け付けないので、サブタスクを作った後に `sub_issue_write` で付ける。
+手順は「GitHub に公式の MCP と github-ops で書く」にある。
 
-実装ファイル: `commands/issue.py::_resolve_parent_epic_ref` / `core/frontmatter.py::_normalize_parent_epic`
+## 3. タイトルの番号と前提条件
 
-受理形式は 2 通り。
+### タイトルの番号
 
-| 形式 | 解釈 |
-|------|------|
-| `owner/repo/N`（主軸形式・推奨） | そのまま該当リポの Issue #N を指す |
-| 整数 `N` 単体 | `aggregation_repo` の Issue #N として解決。`aggregation_repo` 未設定時は task repo にフォールバック |
-
-クロスリポで親 Epic を参照する場合は **full path 必須**。集約リポに置いた Epic の配下に
-別リポのサブタスクを作るケース（典型的な pecot 運用）では `parent_epic: acme-labs/aist-roadmap/123`
-のように書く。整数 `123` だけだと aggregation_repo 解釈になるため、サブタスクの task repo と
-aggregation_repo が同じ場合のみ意図通り動く。
-
-整数指定で aggregation_repo と task repo が異なるとき、CLI は stderr に note を出す。形式は次のとおり。
+task / bug の題は親 Epic の配下のサブタスクの通し番号を持つ。番号は、エージェントが題に書く。
+`{order}` は、2 桁に満たなければ 0 で埋めた値（例: `3` は `03`）を指す。形式は次のとおり。
 
 ```
-note: parent_epic=123 を aggregation_repo (acme-labs/aist-roadmap) の #123 として解決しました。
+[Task] #{epic}-{order}: <title>
+[Bug] #{epic}-{order}: <title>
 ```
 
-これは **エラーではなく挙動の確認通知**。AI は警告メッセージとして再投稿を試みたり、
-ユーザーに「失敗しました」と報告しない。フォーマットを誤検知して止めないこと。
+番号の決め方は次のとおり。
 
-CLI 受理後のフロントマター正規化（`_normalize_parent_epic`）は次のとおり。
+- 親 Epic の sub-issue を、公式の MCP の `issue_read`（`get_sub_issues`）で読む。OPEN / CLOSED を問わず、題で使っている番号の最大の次から割り当てる
+- 使った番号は CLOSED でも使用済みとして数える
+- Issue を一括で作るときは、ファイルの順に番号を割り当てる。前後関係は前提（`blocked_by`）で書く
+- 枝の文字の付いた既存の番号（`18a` など）は、数字の部分で数える。新しい番号は数字だけにする
 
-- `None` / 空文字 → `None`
-- `int` → そのまま
-- 数字文字列 `"21"` → `int(21)`
-- 任意文字列 `"owner/repo/21"` → `str` のまま（CLI 層で `parse_issue_ref` 対象）
+`issue_check` は、読んだ sub-issue の題と比べ、題の形・番号の重複・番号の再利用を外れとして返す。
 
-## 3. `order` と タイトル prefix
+Epic と Tracker の題は `[Epic]`・`[Tracker]` で始める。
 
-実装ファイル: `commands/issue.py::_build_issue_title` / `_check_duplicate_order`
+### 前提（`blocked_by`）と種類
 
-フロントマター側の実装ファイル: `core/frontmatter.py::IssueFrontmatter.validate_order_with_parent_epic`
+前提は Issue ファイルの `blocked_by` に書く。1 要素が 1 つの前提で、次のキーを持つ。
 
-`parent_epic` を指定した場合 `order` は **必須かつ 1 以上の整数**。`parent_epic` と `order` は
-相互依存で、片方だけ指定するとフロントマター validation が失敗する。
+| キー | 内容 |
+|---|---|
+| `issue` | 必須。同じ一括で作るファイルのキー（ファイル名から拡張子を除いたもの）、または `owner/repo/N` |
+| `wait` | `stack`（既定）か `merge` |
+| `reason` | `wait: merge` のとき必須。前提の表の `理由` の文をそのまま 1 行で写す |
 
-`parallel` は任意で、`a`〜`z` の小文字 1 文字を入れる。
-入れるのは、並列に進められる Issue が同じ段（`order`）で 2 件以上あるときだけ。`order` が無いと指定できない。
-
-タイトルは CLI が自動生成する。形式は次のとおり。
-
-```
-[Task] #{epic}-{order:02d}{parallel}: <title>
-[Bug]  #{epic}-{order:02d}{parallel}: <title>
-```
-
-`parallel` が無いときは `#{epic}-{order:02d}` のままになる。
-
-`order` の続番決定:
-
-- 同じ Epic に対する既存サブタスク（OPEN / CLOSED 問わず）を CLI が `_check_duplicate_order` で
-  チェックし、重複時は exit 1 で失敗する
-- 重複の判定は (`order`, `parallel`) の組で行う。同じ段で枝が違えば重複ではない。
-  同じ段の枝なしと枝ありは、どちらが既存でも重複とする
-- 続番を決めるときは、`pecot issue read <Epic の owner/repo/N>` の sub-issue 一覧で既存 `order` を確認する。
-  一覧のタイトルには `#<Epic番号>-NN`（枝があれば `NNa`）が含まれる。確認してから次の番号を指定する。
-  再利用はできない（CLOSED でも空き番号にしない）
-
-タイトル prefix（`[Task]` / `[Bug]` / `[Epic]` / `[Tracker]`）は `_build_issue_title` が type から自動付与する。
-ユーザー入力のタイトルに先頭で同じ prefix が入っていれば剥がしてから付け直す。
+- 前提にされるファイルを、それを待つファイルより前に並べる。後ろを指す前提と輪は、`issue_check` が外れとして返す
+- `stack`（スタック可）は前提の変更を手元のブランチか試験環境で動かして、実装と確認ができる前提。前提の PR の上にスタックして着手できる
+- `merge`（スタック不可）は、前提の変更が開発ブランチに入っていないと、手元のブランチと試験環境のどちらでも、実装か確認ができない前提。開発ブランチは config の `develop_branch`（trunk-based では main）。既定のブランチから配られるもの（action・公開したパッケージ）を使うときや、リリースの後の実物で動作を確かめるときが該当する
+  - 本文の末尾に `## Waits for merge` の節が要る。行は `- #N: 理由` の形。起票では `issue_check` が書く行を候補で返し、前提の付け外しでは `issue_dependency_check` が直した本文を返す
+- 試験環境は開発ブランチにマージする前の変更の動作を確かめる場所。プロジェクトの文書に、その場所で実行する手順があるときだけ使う。無いときは、手元のブランチだけで判断する
+- Issue のカードを配置する列（`pecot-status`）は、前提があれば `Blocked`、無ければ `Ready`。`issue_check` が `project_fields` の値を確かめる
+- 投稿の後の前提の見直しは、利用者が決める
 
 ## 4. テンプレート選択
 
-実装ファイル: `cli/templates/issue/{task,bug,epic,tracker,task-implement}.md`
+テンプレートの場所は `cli/templates/issue/{task,bug,epic,tracker,task-implement}.md`。
 
-スキル ↔ テンプレート対応:
+スキルとテンプレートの対応は次のとおり。
 
 | スキル | テンプレート | 用途 |
 |--------|-------------|------|
 | `/pecot-w:w-backlog` | `epic.md` | Epic を 1 件作成し Backlog 配置 |
-| `/pecot-w:w-ready` | `task.md` / `bug.md` | Epic または Tracker 配下のサブタスクを 1 件作成し Ready 配置 |
+| `/pecot-w:w-ready` | `task.md` / `bug.md` | Epic または Tracker 配下のサブタスクを 1 件作成し、前提に応じて Ready か Blocked に配置 |
 | `/pecot-w:w-issueize` | `task-implement.md`（または `task.md`） | 計画ファイル（speckit の tasks.md 等）の各フェーズを一括 Issue 化 |
 | `/pecot-w:w-quick` | `task.md` / `bug.md` | ユーザー指示が来た直後に小タスクを Issue 化 + ブランチ作成まで一気に進める |
 
-`task.md` / `bug.md` の使い分け:
+`task.md` と `bug.md` は次のように使い分ける。
 
 - `task.md`: 新機能・改善・リファクタ・タスク追加など、**達成したい状態** が主軸
 - `bug.md`: 既存挙動が期待値と乖離している事象の修正。**Problem（Expected / Actual を対置する表 + Repro）** が主軸
 
-`tracker.md` は、複数の作業を束ねる Tracker を `issue create` で起こすときのテンプレで、Backlog に置く。
-security alert の Tracker は `pecot security sync` が本文を作るので、このテンプレを通らない。
+`tracker.md` は、複数の作業を束ねる Tracker を作成するときのテンプレートで、Backlog に配置する。
+security alert の Tracker の本文は、pecot の action の tracker-sync が作る。
 
-`task-implement.md` は w-issueize 固有の「実装フェーズを順に展開する」フォーマットで、
-通常の単発起票では使わない。
+`task-implement.md` は w-issueize 固有の「実装フェーズを順に展開する」フォーマットで、一括の起票に使う。
 
-各テンプレ本文の `<!-- フィールド: -->` ブロックには、このファイルへの参照行が入っている。
+各テンプレート本文の `<!-- フィールド: -->` ブロックには、このファイルへの参照行が入っている。
 このファイルの場所は `skills/w-help/references/issue-flow-rules.md`。
-CLI が生成した prepared file を見れば、AI は判定基準に辿り着ける。
+テンプレートの resource を写したファイルを読めば、AI は判定基準に辿り着ける。
 
-### 起票時の既定 status
+### 既定のステータス
 
-本節は §4「テンプレート選択」の一部で、各テンプレで起票したときの既定 status を扱う。
+本節は §4「テンプレート選択」の一部で、各テンプレートで起票したときの既定 status を扱う。
 
-計画起票（`issue create` を使う w-backlog / w-ready / w-issueize）は、テンプレ既定の status で起票する。
-既定は task/bug=ready、epic=backlog、tracker=backlog で、#669 で CLI が型既定以外の status を拒否するようになった。
-これらは未着手の置き場であり、着手時に `create-branch` がボード Status を active に設定する。
+計画起票（w-backlog / w-ready / w-issueize）は、型の既定の status で起票する。Issue のカードを配置する列は frontmatter の `project_fields` に書く。
+既定は task/bug=ready（`blocked_by` があれば blocked）、epic=backlog、tracker=backlog。
+`issue_check` は、型の既定以外の status を外れとして返す。
+これらは未着手の置き場であり、着手時にスキルがカードを `Active` へ動かす。手順は「GitHub に公式の MCP と github-ops で書く」の「作業を始める」にある。
 
-`issue quick` は task/bug を active で起票する。
-quick は即着手フローで、起票時点が作業開始時点になる。
-board-status.md の `作業開始時に必ず設定` を起票と同時に適用したものであり、`issue create` との矛盾ではない。
-違いは、active を設定する担い手が `create-branch` か起票時かだけ。
+テンプレートを通さない自由形式の起票（w-quick・w-breakdown）も、task/bug を型の既定の status で起票する。
+即着手フロー（w-quick）も起票の直後に同じ手順でカードを `Active` へ動かす。
+どの起票でも、`Active` へ動かす手順は「作業を始める」の 1 つにそろえる。
 
-## 5. セッションスコープ（着手前の前提）
+## 5. セッションスコープ（着手前の条件）
 
 pecot は **1 WT = 1 セッション = 1 Issue = 1 リポ** を前提に状態を持つ。並行作業は別 WT で行う。
 
-`.pecot-active` の役割:
+作業中の Issue は次のように特定する。
 
-- 配置: `.pecot/state/.pecot-active`（`CLAUDE_PROJECT_DIR` 単位 = WT ごとに独立）
-- 書き手: `pecot create-branch` / `pecot issue quick` / `pecot session restore`（実行時に上書き）
-- `pecot pr cleanup` が消す。`pecot pr cleanup` を通さずに片付けた場合は残存し stale 化する。ボード Status 列の Active とは別レイヤ。詳細は [`flags.md`](./flags.md)。
+- git の remote（origin、無ければ最初）のリポと、ブランチ名の末尾の `/<番号>` から特定する
+- Issue にリンクされるブランチの名前は、末尾が `/<Issue番号>` になる。名前はスキルの指示で組み、`branch_check` が確かめる
+- remote が無い、または末尾が番号でない（`main` など）ときは、作業中の Issue は無い。ボードの Status 列の Active とは別のものになる。詳細は「フラグ一覧」にある。
 
-CLI ガード（この表が最終の基準）は次のとおり。
+ツールのガード（この表が最終の基準）は次のとおり。
+着手の決まりはブランチを作る前に `branch_check` が確かめる。`session_start` は着手の記録を手元に書くだけで、確かめない。
+手順は「GitHub に公式の MCP と github-ops で書く」の「作業を始める」にある。
 
-| 違反 | 検出箇所 | CLI 出力 | バイパス |
+| 違反 | 検出箇所 | 結果（`problems` の `code` / github-ops の `error.kind`） | 対処 |
 |------|----------|----------|----------|
-| CWD と Issue ref の owner/repo 不一致 | `pecot create-branch` の冒頭 | exit 2 + 対象リポ WT への移動誘導 | `--allow-cross-repo` / `-X` |
-| `.pecot-active` に OPEN な別 Issue ref | `pecot create-branch` ブランチ作成前 | exit 2 + WT 分離誘導 | `--force-overwrite-active` / `-F` |
-| `.pecot-active` の Issue が CLOSED | 同上 | stale note + 続行 | （バイパス不要） |
+| `base` を省略した場合 | `branch_check` | `required`（`field` は `base`） | 初めは省略して通すので、毎回この行になる。エージェントが `candidates` の値を `base` にして通し直す。`candidates` が無い（開発ブランチが設定に無い）ときは、利用者に示して止まる |
+| `base` がスタック先のブランチと違う | `branch_check` | `base-mismatch` | エージェントが `candidates` の値を `base` にして通し直す |
+| 作業ディレクトリの git の remote が、Issue のリポジトリと異なる | `branch_check` | `repository-mismatch` | 利用者に示して止まる。Issue のリポの clone で作業する。セッションのディレクトリが別のリポなら、以降のツールすべてに、その clone を `directory` で渡す |
+| Issue のリポジトリが、プロジェクトに登録されていない | `branch_check` | `not-in-project` | 利用者に示して止まる。`project_link` でリポをつなぐか、`project` で設定を選ぶかは利用者が決める |
+| Issue が閉じている | `branch_check` | `issue-closed` | 利用者に示して止まる。開き直すかは利用者が決める |
+| 前提が残っていて、スタックもできない | `branch_check` | `prerequisite-open` | 利用者に示して止まる。前提は残す。見直すかは利用者が決める |
+| 判定に必要な読み取りが `reads` に無い | `branch_check` | `read-required` | 利用者に示して止まる。項目の `message` に、足りない公式の MCP の読み取りがある |
+| ブランチ名の末尾が `/<Issue番号>` でない | `branch_check` | `branch-name` | 利用者に示して止まる |
+| `branch_check` の後に、`base` のブランチが無くなった | github-ops の `link-branch` | 結果の JSON の `error.kind` が `github-not-found` | 利用者に示して止まる。`issue_read` から読み直し、`branch_check` からやり直す |
 
-状況を着手前に把握したいときは、ユーザー / AI が `pecot session status -D .` を実行する。
-`.pecot-active` の内容と `=== アクティブIssue ===` の OPEN/CLOSED が表示される。
+状況を着手前に把握したいときは、pecot-workflow の MCP ツール `session_show` を使う。作業中の Issue と、その OPEN/CLOSED が分かる。
 
-未コミット差分の扱いは CLI ガード対象外（git status の判断は AI / 人間に委ねられる）。`git status` で前 Issue 由来の差分が残っていれば commit / stash / 破棄で clean にしてから着手する。
-
-関連: [`w-worktree-add/SKILL.md`](../../w-worktree-add/SKILL.md) / [`w-merge/references/worktree-handling.md`](../../w-merge/references/worktree-handling.md) / [`flags.md`](./flags.md)。
+未コミット差分はツールのガードの対象外で、AI と人間が `git status` で判断する。`git status` で前 Issue 由来の差分が残っていれば commit / stash / 破棄で clean にしてから着手する。
 
 ## 6. 変更対象のリポジトリ限定（越境ガード）
 
-計画・実装で変更するファイルは、active Issue の owner/repo が指すリポ内に限定する。
+計画・実装で変更するファイルは作業中の worktree の remote のリポ内に限定する。
 §5 が「着手してよい状態か」を扱うのに対し、本節は着手後に「どこまで触ってよいか」を扱う。
 
-判定手段:
+判定手段は次の 2 つ。
 
-- `.pecot/state/.pecot-active` に記録された owner/repo を見る
-- `pecot session status -D .` で `.pecot-active` の内容と OPEN/CLOSED を確認する
+- git の remote（origin、無ければ最初）の owner/repo を取得する
+- `session_show` を使って、作業中の Issue と状態を確認する
 
-他リポの変更が必要になった場合の手順:
+他リポの変更が必要になったときの手順は次のとおり。
 
-1. **当該リポのファイルを編集しない**。「一旦編集して `git diff` を取る」は越境編集の
-   実行そのもので、他リポの作業ツリーを dirty にするため diff 取得目的でも行わない
-2. 変更内容は書き起こした unified diff として `.pecot/work/<Issue番号>/<slug>.patch` に退避する
-3. 当該リポへの Issue 起票を提案する（起票するかはユーザーが判断する）
+1. 変更内容は当該リポの外で unified diff に書き起こし、`.pecot/work/<Issue番号>/<slug>.patch` に退避する。当該リポの作業ツリーは diff を作成する目的でも編集しない
+2. 当該リポへの Issue 起票を提案する（起票するかはユーザーが判断する）
 
-他リポへの dirty 残置・直接 commit はいずれも不可。持ち越す手段はパッチ退避だけ。
+他リポの変更を持ち越す手段はパッチ退避だけにする。
 
-例外はユーザーの明示指示がある場合のみで、そのときは対象リポの WT へ移って作業する
-（現 WT からは編集しない）。§5 の CLI ガードと同様、バイパスはユーザーの明示指示に限り、
-AI 側で例外を作らない。
+ユーザーの明示指示があるときだけ、対象リポの WT へ移って作業する（編集は移った WT で行う）。

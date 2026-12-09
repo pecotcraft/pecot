@@ -2,7 +2,7 @@
 /* eslint-disable @typescript-eslint/prefer-readonly-parameter-types */
 import { PassThrough, Writable } from 'node:stream'
 
-import { Client } from '@modelcontextprotocol/client'
+import type { Client } from '@modelcontextprotocol/client'
 import { InMemoryTransport, McpServer } from '@modelcontextprotocol/server'
 import { StdioServerTransport } from '@modelcontextprotocol/server/stdio'
 import { afterEach, describe, expect, it, vi, type Mock } from 'vitest'
@@ -17,7 +17,10 @@ import {
   type ProcessSignals,
 } from '../serve.js'
 import { createMcpServer, MCP_SERVER_NAME, type ToolDefinition } from '../server.js'
+import { AttachingClient, callToolWithoutStep } from '../../../tests/_helpers/attaching-client.js'
 import { rejectionOf } from '../../../tests/_helpers/rejection.js'
+import { explains } from '../../../tests/_helpers/explains.js'
+import { givenStep, givenStepSync, thenStep, thenStepSync, whenStep, whenStepSync } from '../../../tests/_helpers/step.js'
 
 type WriteCallback = (error?: Error | null) => void
 
@@ -57,61 +60,75 @@ async function writeAndFlush(stream: Writable): Promise<void> {
 
 describe('installStdoutGuard', () => {
   it('返した Writable への書き込みだけが元の stdout へ届く', async () => {
-    const stdout = makeTarget()
-    const stderr = makeTarget()
+    await explains('標準出力を保護する `installStdoutGuard` のテストです。返された `Writable` に書き込んだ内容だけが元の標準出力に届き、標準エラー出力には何も出力されないことを確認します。')
+    const { stdout, stderr } = givenStepSync('空の標準出力と標準エラー出力の記録先がある', () => ({ stdout: makeTarget(), stderr: makeTarget() }))
 
-    const protocolStdout = installStdoutGuard(stdout, stderr)
-    await writeAndFlush(protocolStdout)
+    await whenStep('標準出力を保護し、返された Writable に JSON-RPC の行を書き込む', async () => {
+      const protocolStdout = installStdoutGuard(stdout, stderr)
+      await writeAndFlush(protocolStdout)
+    })
 
-    expect(stdout.chunks).toEqual(['{"jsonrpc":"2.0","id":1}\n'])
-    expect(stderr.chunks).toEqual([])
+    thenStepSync('書き込んだ行が元の標準出力に届き、標準エラー出力は空になる', () => {
+      expect(stdout.chunks).toEqual(['{"jsonrpc":"2.0","id":1}\n'])
+      expect(stderr.chunks).toEqual([])
+    })
   })
 
-  it('ガード後の stdout 書き込みは stderr へ逃がす', () => {
-    const stdout = makeTarget()
-    const stderr = makeTarget()
+  it('保護を設定した後の標準出力への書き込みは、標準エラー出力へ振り替える', async () => {
+    await explains('`installStdoutGuard` を実行した後に、元の標準出力へ直接書き込んだ場合のテストです。書き込んだ内容が標準エラー出力に出力され、元の標準出力には何も届かないことを確認します。')
+    const { stdout, stderr } = givenStepSync('空の標準出力と標準エラー出力の記録先がある', () => ({ stdout: makeTarget(), stderr: makeTarget() }))
 
-    installStdoutGuard(stdout, stderr)
-    stdout.write('console.log 相当の混入\n')
+    whenStepSync('標準出力を保護した後で、元の標準出力へ直接書き込む', () => {
+      installStdoutGuard(stdout, stderr)
+      stdout.write('console.log 相当の混入\n')
+    })
 
-    expect(stderr.chunks).toEqual(['console.log 相当の混入\n'])
-    // 元の stdout には JSON-RPC 以外が一切載らない。
-    expect(stdout.chunks).toEqual([])
+    thenStepSync('書き込んだ内容が標準エラー出力へ回り、元の標準出力は空になる', () => {
+      expect(stderr.chunks).toEqual(['console.log 相当の混入\n'])
+      // 元の stdout には JSON-RPC 以外が一切載らない。
+      expect(stdout.chunks).toEqual([])
+    })
   })
 
-  it('逃がした書き込みでも callback は呼ぶ (encoding 付き / 無しの両形)', () => {
-    const stdout = makeTarget()
-    const stderr = makeTarget()
-    installStdoutGuard(stdout, stderr)
+  it('標準エラー出力へ振り替えた書き込みでも、完了を知らせるコールバックを呼び出す', async () => {
+    await explains('標準出力への書き込みを、コールバックを付けた場合と、文字コードとコールバックを付けた場合で実行したテストです。どちらの形でもコールバックが 1 回ずつ呼び出され、内容が標準エラー出力に出力されることを確認します。')
+    const { stdout, stderr } = givenStepSync('空の標準出力と標準エラー出力の記録先がある', () => ({ stdout: makeTarget(), stderr: makeTarget() }))
+    const withCallback = givenStepSync('完了を知らせるコールバックがある', () => vi.fn())
+    const withEncoding = givenStepSync('文字コードつきの書き込みのコールバックがある', () => vi.fn())
 
-    const withCallback = vi.fn()
-    const withEncoding = vi.fn()
-    stdout.write('a\n', withCallback)
-    stdout.write('b\n', 'utf8', withEncoding)
-    stdout.write('c\n')
+    whenStepSync('保護した標準出力へ、コールバック付きと文字コード付きの書き込みをする', () => {
+      installStdoutGuard(stdout, stderr)
+      stdout.write('a\n', withCallback)
+      stdout.write('b\n', 'utf8', withEncoding)
+      stdout.write('c\n')
+    })
 
-    expect(withCallback).toHaveBeenCalledTimes(1)
-    expect(withEncoding).toHaveBeenCalledTimes(1)
-    expect(stderr.chunks).toEqual(['a\n', 'b\n', 'c\n'])
+    thenStepSync('どちらのコールバックも 1 回ずつ呼ばれ、3 件の書き込みが標準エラー出力に届く', () => {
+      expect(withCallback).toHaveBeenCalledTimes(1)
+      expect(withEncoding).toHaveBeenCalledTimes(1)
+      expect(stderr.chunks).toEqual(['a\n', 'b\n', 'c\n'])
+    })
   })
 
-  it('同じ stdout への 2 回目は初回と同じ Writable を返す (冪等)', async () => {
-    const stdout = makeTarget()
-    const stderr = makeTarget()
+  it('同じ標準出力に対して 2 回実行した場合は、1 回目と同じ Writable を返す', async () => {
+    await explains('同じ標準出力に対して `installStdoutGuard` を 2 回実行した場合のテストです。2 回目も 1 回目と同じ `Writable` が返り、書き込みが元の標準出力に届いて、標準エラー出力に回らないことを確認します。')
+    const { stdout, stderr } = givenStepSync('空の標準出力と標準エラー出力の記録先がある', () => ({ stdout: makeTarget(), stderr: makeTarget() }))
 
-    const first = installStdoutGuard(stdout, stderr)
-    const second = installStdoutGuard(stdout, stderr)
+    const { first, second } = whenStepSync('同じ標準出力に保護を 2 回かける', () => ({ first: installStdoutGuard(stdout, stderr), second: installStdoutGuard(stdout, stderr) }))
+    await whenStep('2 回目に返された Writable へ JSON-RPC の行を書き込む', async () => writeAndFlush(second))
 
-    expect(second).toBe(first)
-    // 二重ガードだと 2 回目が「転送用 write」を元の write として束縛し、JSON-RPC が stderr に回る。
-    await writeAndFlush(second)
-    expect(stdout.chunks).toEqual(['{"jsonrpc":"2.0","id":1}\n'])
-    expect(stderr.chunks).toEqual([])
+    thenStepSync('2 回目も 1 回目と同じ Writable が返り、書き込みは元の標準出力に届いて標準エラー出力へは回らない', () => {
+      expect(second).toBe(first)
+      // 二重ガードだと 2 回目が「転送用 write」を元の write として束縛し、JSON-RPC が stderr に回る。
+      expect(stdout.chunks).toEqual(['{"jsonrpc":"2.0","id":1}\n'])
+      expect(stderr.chunks).toEqual([])
+    })
   })
 
-  it('stdout への書き込みが失敗したら stderr へ 1 行出して exit code 1 を立てる', async () => {
+  it('標準出力への書き込みが失敗した場合は、標準エラー出力へ 1 行出力し、終了コードを 1 にする', async () => {
+    await explains('標準出力への書き込みが `EPIPE` のように失敗した場合のテストです。標準エラー出力に `error: stdout write failed:` で始まるメッセージが出力され、終了コードが 1 になることを確認します。')
     // 実際の EPIPE は同期 throw ではなく write の callback にエラーが返る形で現れる。
-    const failing: FakeTarget = {
+    const failing = givenStepSync('書き込みが EPIPE で失敗する標準出力の記録先がある', (): FakeTarget => ({
       chunks: [],
       write(_chunk: string | Uint8Array, encodingOrCallback?: BufferEncoding | WriteCallback, callback?: WriteCallback): boolean {
         const done = typeof encodingOrCallback === 'function' ? encodingOrCallback : callback
@@ -120,15 +137,20 @@ describe('installStdoutGuard', () => {
         })
         return true
       },
-    }
-    const stderr = makeTarget()
-    const protocolStdout = installStdoutGuard(failing, stderr)
+    }))
+    const stderr = givenStepSync('空の標準エラー出力の記録先がある', () => makeTarget())
 
-    protocolStdout.write('{"jsonrpc":"2.0"}\n')
-    await vi.waitFor(() => {
-      expect(stderr.chunks.join('')).toContain('error: stdout への書き込みに失敗しました: EPIPE 相当')
+    whenStepSync('書き込みが失敗する標準出力を保護し、行を書き込む', () => {
+      const protocolStdout = installStdoutGuard(failing, stderr)
+      protocolStdout.write('{"jsonrpc":"2.0"}\n')
     })
-    expect(process.exitCode).toBe(1)
+
+    await thenStep('標準エラー出力に stdout write failed のメッセージが出て、終了コードが 1 になる', async () => {
+      await vi.waitFor(() => {
+        expect(stderr.chunks.join('')).toContain('error: stdout write failed: EPIPE 相当')
+      })
+      expect(process.exitCode).toBe(1)
+    })
     process.exitCode = undefined
   })
 })
@@ -197,7 +219,7 @@ function makeHarness(overrides: Partial<McpServeDependencies> = {}): Harness {
   return {
     deps: dependencies,
     servers,
-    client: new Client({ name: 'test-client', version: '0.0.0' }),
+    client: new AttachingClient({ name: 'test-client', version: '0.0.0' }),
     clientTransport,
     serverTransport,
     stdin,
@@ -207,14 +229,56 @@ function makeHarness(overrides: Partial<McpServeDependencies> = {}): Harness {
   }
 }
 
+/**
+サーバーを起動し、クライアントを接続する。
+*/
+async function serveAndConnect(harness: Harness): Promise<ReturnType<typeof runMcpServe>> {
+  const handle = runMcpServe(harness.deps)
+  await harness.client.connect(harness.clientTransport)
+  return handle
+}
+
+/**
+止まったままのツールを持つサーバーを起動して接続し、そのツールを呼び出してハンドラが始まるまで進める。
+*/
+async function serveWithHangingCall() {
+  const started: PromiseWithResolvers<AbortSignal> = Promise.withResolvers()
+  const gate: PromiseWithResolvers<void> = Promise.withResolvers()
+  const gated: ToolDefinition = {
+    name: 'gated',
+    config: { title: 'Test tool', description: '処理中の接続切断の検証', inputSchema: z.object({}) },
+    handler: async (_arguments, call) => {
+      started.resolve(call.signal)
+      await gate.promise
+      return { content: [] }
+    },
+  }
+  const harness = makeHarness({ createServer: () => createMcpServer([gated]) })
+  const handle = await serveAndConnect(harness)
+  const pending = rejectionOf(callToolWithoutStep(harness.client, { name: 'gated', arguments: {} }))
+  const signal = await started.promise
+  return { harness, handle, gate, pending, signal }
+}
+
+/**
+接続を閉じ、止めていた処理を再開して後片付けをする。
+*/
+async function releaseHangingCall(running: Awaited<ReturnType<typeof serveWithHangingCall>>): Promise<void> {
+  running.gate.resolve()
+  await running.pending
+  await running.harness.client.close()
+}
+
 describe('runMcpServe', () => {
-  it('transport へ接続し、クライアントから serverInfo が見える', async () => {
-    const harness = makeHarness()
-    const handle = runMcpServe(harness.deps)
-    await harness.client.connect(harness.clientTransport)
+  it('トランスポートに接続し、クライアントから serverInfo を取得できる', async () => {
+    await explains('MCP サーバーを起動する `runMcpServe` のテストです。トランスポートへ接続した後で、サーバー情報にサーバー名が含まれ、サーバーが接続済みになることを確認します。')
+    const harness = givenStepSync('テスト用の依存を持つサーバーとクライアントがある', () => makeHarness())
+    const handle = await whenStep('サーバーを起動し、クライアントをトランスポートへ接続する', async () => serveAndConnect(harness))
     try {
-      expect(harness.client.getServerVersion()).toMatchObject({ name: MCP_SERVER_NAME })
-      expect(harness.servers[0]?.isConnected()).toBe(true)
+      thenStepSync('サーバー情報にサーバー名が含まれ、サーバーが接続済みになる', () => {
+        expect(harness.client.getServerVersion()).toMatchObject({ name: MCP_SERVER_NAME })
+        expect(harness.servers[0]?.isConnected()).toBe(true)
+      })
     }
     finally {
       await harness.client.close()
@@ -222,14 +286,16 @@ describe('runMcpServe', () => {
     }
   })
 
-  it('1 接続でインスタンスを 1 つだけ作り、factory 以外の副作用で重複しない', async () => {
-    const harness = makeHarness()
-    const handle = runMcpServe(harness.deps)
-    await harness.client.connect(harness.clientTransport)
+  it('1 回の接続で作るサーバーのインスタンスは 1 つだけで、終了処理の登録も重複しない', async () => {
+    await explains('`runMcpServe` で 1 回接続した場合のテストです。サーバーのインスタンスが 1 つだけ作られ、終了の通知（`SIGTERM`、`SIGINT`、`exit`）の受け取り先が 3 つだけ登録されることを確認します。')
+    const harness = givenStepSync('テスト用の依存を持つサーバーとクライアントがある', () => makeHarness())
+    const handle = await whenStep('サーバーを起動し、クライアントを 1 回接続する', async () => serveAndConnect(harness))
     try {
-      expect(harness.servers).toHaveLength(1)
-      // 終了接続は factory の外で 1 回だけ (SIGTERM / SIGINT / exit)。
-      expect(harness.signals.listeners.size).toBe(3)
+      thenStepSync('インスタンスが 1 つだけ作られ、終了の通知の受け取り先が 3 つ登録されている', () => {
+        expect(harness.servers).toHaveLength(1)
+        // 終了接続は factory の外で 1 回だけ (SIGTERM / SIGINT / exit)。
+        expect(harness.signals.listeners.size).toBe(3)
+      })
     }
     finally {
       await harness.client.close()
@@ -237,140 +303,180 @@ describe('runMcpServe', () => {
     }
   })
 
-  it('stdin の EOF で dev サーバを止め、接続を閉じる', async () => {
-    const harness = makeHarness()
-    runMcpServe(harness.deps)
-    await harness.client.connect(harness.clientTransport)
-    expect(harness.servers[0]?.isConnected()).toBe(true)
+  it('標準入力が終了する前は、サーバーを接続済みのままにする', async () => {
+    await explains('標準入力が終了（EOF）する前のテストです。クライアントを接続した後、標準入力を閉じていない間は、サーバーが接続済みのままになることを確認します。')
+    const harness = givenStepSync('テスト用の依存を持つサーバーとクライアントがある', () => makeHarness())
+    const handle = await whenStep('サーバーを起動し、クライアントをトランスポートへ接続する', async () => serveAndConnect(harness))
+    try {
+      thenStepSync('サーバーが接続済みになる', () => {
+        expect(harness.servers[0]?.isConnected()).toBe(true)
+      })
+    }
+    finally {
+      await harness.client.close()
+      await handle.close()
+    }
+  })
 
-    // 実運用では transport.start() が付ける data listener が stdin を flowing にする。
-    // ここでは InMemoryTransport を使うため、明示的に resume してから EOF を起こす。
-    harness.stdin.resume()
-    harness.stdin.end()
+  it('標準入力が終了した場合は、開発用サーバーを停止し、接続を閉じる', async () => {
+    await explains('標準入力が終了（EOF）した場合のテストです。サーバーの接続が閉じられ、開発用サーバーを停止する処理が呼び出されることを確認します。')
+    const harness = givenStepSync('テスト用の依存を持つサーバーとクライアントがある', () => makeHarness())
+    await givenStep('サーバーを起動し、クライアントをトランスポートへ接続してある', async () => serveAndConnect(harness))
 
-    await vi.waitFor(() => {
-      expect(harness.servers[0]?.isConnected()).toBe(false)
+    whenStepSync('標準入力を流して終了させる', () => {
+      // 実運用では transport.start() が付ける data listener が stdin を flowing にする。
+      // ここでは InMemoryTransport を使うため、明示的に resume してから EOF を起こす。
+      harness.stdin.resume()
+      harness.stdin.end()
     })
-    // 子の stdio パイプがイベントループを保持するため、dev サーバを落とさないと
-    // 接続を閉じるだけでは `pecotv mcp` が自力終了できない。
-    expect(harness.shutdownDevServers).toHaveBeenCalled()
+
+    await thenStep('接続が閉じられ、開発用サーバーの停止が呼び出されている', async () => {
+      await vi.waitFor(() => {
+        expect(harness.servers[0]?.isConnected()).toBe(false)
+      })
+      // 子の stdio パイプがイベントループを保持するため、dev サーバを落とさないと
+      // 接続を閉じるだけでは サーバが自力終了できない。
+      expect(harness.shutdownDevServers).toHaveBeenCalled()
+    })
     await harness.client.close()
   })
 
-  it('stdin の EOF で処理中のハンドラの signal が abort される', async () => {
-    const started: PromiseWithResolvers<AbortSignal> = Promise.withResolvers()
-    const gate: PromiseWithResolvers<void> = Promise.withResolvers()
-    const gated: ToolDefinition = {
-      name: 'gated',
-      config: { description: '処理中の接続切断の検証', inputSchema: z.object({}) },
-      handler: async (_arguments, call) => {
-        started.resolve(call.signal)
-        await gate.promise
-        return { content: [] }
-      },
-    }
-    const harness = makeHarness({ createServer: () => createMcpServer([gated]) })
-    runMcpServe(harness.deps)
-    await harness.client.connect(harness.clientTransport)
-    const pending = rejectionOf(harness.client.callTool({ name: 'gated', arguments: {} }))
+  it('標準入力が終了する前は、処理中のハンドラの signal を中断しない', async () => {
+    await explains('ツールの処理中に、標準入力が終了（EOF）する前のテストです。ハンドラに渡された `signal` が中断されていないことを確認します。')
+    const running = await givenStep('止まったままのツールを呼び出し、ハンドラが signal を受け取ってある', async () => serveWithHangingCall())
     try {
-      const signal = await started.promise
-      expect(signal.aborted).toBe(false)
+      const signal = whenStepSync('ハンドラが受け取った signal を取り出す', () => running.signal)
 
-      harness.stdin.resume()
-      harness.stdin.end()
-
-      await vi.waitFor(() => {
-        expect(signal.aborted).toBe(true)
+      thenStepSync('signal が中断されていない', () => {
+        expect(signal.aborted).toBe(false)
       })
     }
     finally {
-      gate.resolve()
-      await pending
-      await harness.client.close()
+      await releaseHangingCall(running)
     }
   })
 
-  it('SIGTERM / SIGINT で dev サーバを止めてから明示的に終了する', async () => {
+  it('標準入力が終了した場合は、処理中のハンドラの signal を中断する', async () => {
+    await explains('ツールの処理中に、標準入力が終了（EOF）した場合のテストです。ハンドラに渡された `signal` が、終了の後に中断されることを確認します。')
+    const running = await givenStep('止まったままのツールを呼び出し、ハンドラが signal を受け取ってある', async () => serveWithHangingCall())
+    try {
+      whenStepSync('標準入力を流して終了させる', () => {
+        running.harness.stdin.resume()
+        running.harness.stdin.end()
+      })
+
+      await thenStep('ハンドラの signal が中断されている', async () => {
+        await vi.waitFor(() => {
+          expect(running.signal.aborted).toBe(true)
+        })
+      })
+    }
+    finally {
+      await releaseHangingCall(running)
+    }
+  })
+
+  it('SIGTERM と SIGINT を受け取った場合は、開発用サーバーを停止してから終了する', async () => {
+    await explains('`SIGTERM` と `SIGINT` を受け取った場合のテストです。開発用サーバーを停止する処理が 2 回呼び出され、終了コードがそれぞれ 143 と 130 になることを確認します。')
     // ハンドラを登録すると既定の即終了が無効になるため、exit を自分で呼ばないと
     // シグナルを受けたまま止まらないプロセスになる。
-    const harness = makeHarness()
-    const handle = runMcpServe(harness.deps)
-    await harness.client.connect(harness.clientTransport)
+    const harness = givenStepSync('テスト用の依存を持つサーバーとクライアントがある', () => makeHarness())
+    const handle = await givenStep('サーバーを起動し、クライアントをトランスポートへ接続してある', async () => serveAndConnect(harness))
     try {
-      harness.signals.listeners.get('SIGTERM')?.()
-      harness.signals.listeners.get('SIGINT')?.()
+      whenStepSync('SIGTERM と SIGINT のハンドラを呼び出す', () => {
+        harness.signals.listeners.get('SIGTERM')?.()
+        harness.signals.listeners.get('SIGINT')?.()
+      })
 
-      expect(harness.shutdownDevServers).toHaveBeenCalledTimes(2)
-      expect(harness.signals.exitCodes).toEqual([143, 130])
-    }
-    finally {
-      await harness.client.close()
-      await handle.close()
-    }
-  })
-
-  it('最後の網として process の exit でも dev サーバを止める', async () => {
-    const harness = makeHarness()
-    const handle = runMcpServe(harness.deps)
-    await harness.client.connect(harness.clientTransport)
-    try {
-      harness.signals.listeners.get('exit')?.()
-
-      expect(harness.shutdownDevServers).toHaveBeenCalledTimes(1)
-      // 'exit' では同期処理しか動かないので、exit の呼び直しはしない。
-      expect(harness.signals.exitCodes).toEqual([])
-    }
-    finally {
-      await harness.client.close()
-      await handle.close()
-    }
-  })
-
-  it('インスタンス内部のエラーを stderr へ 1 行流す', async () => {
-    // 不正な JSON-RPC やハンドラ不在は個別レスポンスにならず onerror にしか出てこない。
-    // 拾っていないと完全沈黙になり、接続不能の分けができなくなる。
-    const harness = makeHarness()
-    const handle = runMcpServe(harness.deps)
-    await harness.client.connect(harness.clientTransport)
-    try {
-      harness.servers[0]?.server.onerror?.(new Error('Unknown message type'))
-      expect(harness.stderr.chunks.join('')).toContain('error: Unknown message type')
-    }
-    finally {
-      await harness.client.close()
-      await handle.close()
-    }
-  })
-
-  it('JSON-RPC として不正な行は serveStdio の onerror 経由で stderr へ 1 行流す', async () => {
-    // 実際の StdioServerTransport を PassThrough の stdin につなぎ、不正な行を生で書き込む。
-    const harness = makeHarness({
-      createTransport: (stdin, stdout) => new StdioServerTransport(stdin, stdout),
-    })
-    const handle = runMcpServe(harness.deps)
-    try {
-      harness.stdin.write('{"jsonrpc":"2.0","foo":1}\n')
-
-      await vi.waitFor(() => {
-        expect(harness.stderr.chunks.join('')).toContain('error: ')
+      thenStepSync('開発用サーバーの停止が 2 回呼び出され、終了コードが 143 と 130 になる', () => {
+        expect(harness.shutdownDevServers).toHaveBeenCalledTimes(2)
+        expect(harness.signals.exitCodes).toEqual([143, 130])
       })
     }
     finally {
+      await harness.client.close()
       await handle.close()
+    }
+  })
+
+  it('プロセスが終了する場合にも、開発用サーバーを停止する', async () => {
+    await explains('プロセスの `exit` を受け取った場合のテストです。開発用サーバーを停止する処理が 1 回呼び出され、終了の再呼び出しが行われないことを確認します。')
+    const harness = givenStepSync('テスト用の依存を持つサーバーとクライアントがある', () => makeHarness())
+    const handle = await givenStep('サーバーを起動し、クライアントをトランスポートへ接続してある', async () => serveAndConnect(harness))
+    try {
+      whenStepSync('exit のハンドラを呼び出す', () => {
+        harness.signals.listeners.get('exit')?.()
+      })
+
+      thenStepSync('開発用サーバーの停止が 1 回呼び出され、終了コードの呼び出しは無い', () => {
+        expect(harness.shutdownDevServers).toHaveBeenCalledTimes(1)
+        // 'exit' では同期処理しか動かないので、exit の呼び直しはしない。
+        expect(harness.signals.exitCodes).toEqual([])
+      })
+    }
+    finally {
+      await harness.client.close()
+      await handle.close()
+    }
+  })
+
+  it('サーバーのインスタンス内部で発生したエラーを、標準エラー出力へ 1 行出力する', async () => {
+    await explains('サーバーのインスタンスの `onerror` にエラーが通知された場合のテストです。標準エラー出力に、`error:` で始まるそのエラーのメッセージが出力されることを確認します。')
+    // 不正な JSON-RPC やハンドラ不在は個別レスポンスにならず onerror にしか出てこない。
+    // 拾っていないと完全沈黙になり、接続不能の分けができなくなる。
+    const harness = givenStepSync('テスト用の依存を持つサーバーとクライアントがある', () => makeHarness())
+    const handle = await givenStep('サーバーを起動し、クライアントをトランスポートへ接続してある', async () => serveAndConnect(harness))
+    try {
+      whenStepSync('インスタンスの onerror にエラーを通知する', () => {
+        harness.servers[0]?.server.onerror?.(new Error('Unknown message type'))
+      })
+
+      thenStepSync('通知したエラーのメッセージが、error: 付きで標準エラー出力に出ている', () => {
+        expect(harness.stderr.chunks.join('')).toContain('error: Unknown message type')
+      })
+    }
+    finally {
+      await harness.client.close()
+      await handle.close()
+    }
+  })
+
+  it('JSON-RPC として不正な行を受け取った場合は、標準エラー出力へ 1 行出力する', async () => {
+    await explains('実際の標準入出力のトランスポートに、JSON-RPC として不正な行を書き込んだ場合のテストです。標準エラー出力に、`error:` で始まるメッセージが出力されることを確認します。')
+    // 実際の StdioServerTransport を PassThrough の stdin につなぎ、不正な行を生で書き込む。
+    const handle = givenStepSync('実際の標準入出力のトランスポートでサーバーを起動してある', () => {
+      const harness = makeHarness({
+        createTransport: (stdin, stdout) => new StdioServerTransport(stdin, stdout),
+      })
+      return { harness, handle: runMcpServe(harness.deps) }
+    })
+    try {
+      whenStepSync('標準入力へ不正な行を書き込む', () => {
+        handle.harness.stdin.write('{"jsonrpc":"2.0","foo":1}\n')
+      })
+
+      await thenStep('error: で始まる行が標準エラー出力に出ている', async () => {
+        await vi.waitFor(() => {
+          expect(handle.harness.stderr.chunks.join('')).toContain('error: ')
+        })
+      })
+    }
+    finally {
+      await handle.handle.close()
     }
   })
 })
 
 describe('runMcpServe (実 stdio transport)', () => {
-  it('接続確定後の不正な行は stderr へ 1 件だけ流す', async () => {
+  it('接続が確立した後に不正な行を受け取った場合は、標準エラー出力へ 1 件だけ出力する', async () => {
+    await explains('接続の確立後に、JSON-RPC として不正な行を書き込んだ場合のテストです。同じエラーが重複して報告されず、標準エラー出力に `error:` で始まる行が 1 件だけ出力されることを確認します。')
     // 確定後の異常は serveStdio の onerror とインスタンスの onerror の両方に届くため、
     // 同じ Error を 2 回報告すると診断が重複する。
-    const harness = makeHarness({
-      createTransport: (stdin, stdout) => new StdioServerTransport(stdin, stdout),
-    })
-    const handle = runMcpServe(harness.deps)
-    try {
+    const running = await givenStep('実際の標準入出力のトランスポートでサーバーを起動し、initialize を済ませてある', async () => {
+      const harness = makeHarness({
+        createTransport: (stdin, stdout) => new StdioServerTransport(stdin, stdout),
+      })
+      const handle = runMcpServe(harness.deps)
       harness.stdin.write(`${JSON.stringify({
         jsonrpc: '2.0',
         id: 1,
@@ -379,24 +485,30 @@ describe('runMcpServe (実 stdio transport)', () => {
       })}\n`)
       harness.stdin.write(`${JSON.stringify({ jsonrpc: '2.0', method: 'notifications/initialized' })}\n`)
       await vi.waitFor(() => {
-        expect(harness.servers[0]?.isConnected()).toBe(true)
+        if (harness.servers[0]?.isConnected() !== true) throw new Error('サーバーがまだ接続済みになっていません')
       })
-
-      harness.stdin.write('{"jsonrpc":"2.0","foo":1}\n')
-      await vi.waitFor(() => {
-        expect(harness.stderr.chunks.join('')).toContain('error: ')
-      })
-      // 重複があれば直後の同期区間で 2 件目が届く。macrotask を数回回して取りこぼしを防ぐ。
-      for (let turn = 0; turn < 5; turn += 1) {
-        await new Promise<void>((resolve) => {
-          setImmediate(resolve)
+      return { harness, handle }
+    })
+    try {
+      await whenStep('標準入力へ不正な行を書き込み、エラーの行が出るのを待つ', async () => {
+        running.harness.stdin.write('{"jsonrpc":"2.0","foo":1}\n')
+        await vi.waitFor(() => {
+          if (!running.harness.stderr.chunks.join('').includes('error: ')) throw new Error('エラーの行がまだ出ていません')
         })
-      }
+        // 重複があれば直後の同期区間で 2 件目が届く。macrotask を数回回して取りこぼしを防ぐ。
+        for (let turn = 0; turn < 5; turn += 1) {
+          await new Promise<void>((resolve) => {
+            setImmediate(resolve)
+          })
+        }
+      })
 
-      expect(harness.stderr.chunks.filter(chunk => chunk.startsWith('error: '))).toHaveLength(1)
+      thenStepSync('error: で始まる行が標準エラー出力に 1 件だけ出ている', () => {
+        expect(running.harness.stderr.chunks.filter(chunk => chunk.startsWith('error: '))).toHaveLength(1)
+      })
     }
     finally {
-      await handle.close()
+      await running.handle.close()
     }
   })
 })
@@ -406,77 +518,101 @@ describe('executeMcpServe', () => {
     process.exitCode = undefined
   })
 
-  it('サーバを起動する', async () => {
-    const harness = makeHarness()
+  it('サーバーを起動する', async () => {
+    await explains('サーバーを起動する `executeMcpServe` のテストです。クライアントが接続でき、サーバーが接続済みになり、終了コードが 0 のままになることを確認します。')
+    const harness = givenStepSync('テスト用の依存を持つサーバーとクライアントがある', () => makeHarness())
 
-    executeMcpServe(() => harness.deps)
-    await harness.client.connect(harness.clientTransport)
+    await whenStep('executeMcpServe でサーバーを起動し、クライアントをトランスポートへ接続する', async () => {
+      executeMcpServe(() => harness.deps)
+      await harness.client.connect(harness.clientTransport)
+    })
     try {
-      expect(harness.servers[0]?.isConnected()).toBe(true)
-      expect(process.exitCode ?? 0).toBe(0)
+      thenStepSync('サーバーが接続済みで、終了コードが 0 のままになる', () => {
+        expect(harness.servers[0]?.isConnected()).toBe(true)
+        expect(process.exitCode ?? 0).toBe(0)
+      })
     }
     finally {
       await harness.client.close()
     }
   })
 
-  it('起動に失敗したら stderr へ出して exit code 1 を立てる', () => {
-    const harness = makeHarness({
+  it('起動に失敗した場合は、標準エラー出力へ出力し、終了コードを 1 にする', async () => {
+    await explains('トランスポートの作成が失敗する場合のテストです。標準エラー出力に、`error:` で始まる失敗の内容が出力され、終了コードが 1 になることを確認します。')
+    const harness = givenStepSync('トランスポートの作成に失敗する依存がある', () => makeHarness({
       createTransport: () => {
         throw new Error('transport 生成に失敗')
       },
+    }))
+
+    whenStepSync('executeMcpServe でサーバーを起動する', () => {
+      executeMcpServe(() => harness.deps)
     })
 
-    executeMcpServe(() => harness.deps)
-
-    expect(harness.stderr.chunks.join('')).toContain('error: transport 生成に失敗')
-    expect(process.exitCode).toBe(1)
+    thenStepSync('失敗の内容が error: 付きで標準エラー出力に出て、終了コードが 1 になる', () => {
+      expect(harness.stderr.chunks.join('')).toContain('error: transport 生成に失敗')
+      expect(process.exitCode).toBe(1)
+    })
   })
 
-  it('Error 以外の throw も stderr へ出す', () => {
-    const harness = makeHarness({
+  it('Error 以外の値が throw された場合も、標準エラー出力へ出力する', async () => {
+    await explains('トランスポートの作成で、`Error` ではない文字列が throw された場合のテストです。標準エラー出力に、`error:` で始まるその文字列が出力され、終了コードが 1 になることを確認します。')
+    const harness = givenStepSync('トランスポートの作成が文字列を throw する依存がある', () => makeHarness({
       createTransport: () => {
         // eslint-disable-next-line @typescript-eslint/only-throw-error -- 非 Error throw の整形ルートを検証する
         throw 'plain string failure'
       },
+    }))
+
+    whenStepSync('executeMcpServe でサーバーを起動する', () => {
+      executeMcpServe(() => harness.deps)
     })
 
-    executeMcpServe(() => harness.deps)
-
-    expect(harness.stderr.chunks.join('')).toContain('error: plain string failure')
-    expect(process.exitCode).toBe(1)
+    thenStepSync('throw された文字列が error: 付きで標準エラー出力に出て、終了コードが 1 になる', () => {
+      expect(harness.stderr.chunks.join('')).toContain('error: plain string failure')
+      expect(process.exitCode).toBe(1)
+    })
   })
 
-  it('インスタンスの生成に失敗したら stderr へ 1 行出して exit code 1 を立て、接続を閉じる', async () => {
-    const harness = makeHarness({
+  it('サーバーのインスタンスの作成に失敗した場合は、標準エラー出力へ 1 行出力し、終了コードを 1 にして、接続を閉じる', async () => {
+    await explains('サーバーのインスタンスの作成が失敗する場合のテストです。クライアントの接続が失敗し、標準エラー出力に失敗の内容が 1 行だけ出力され、終了コードが 1 になることを確認します。')
+    const harness = givenStepSync('インスタンスの作成に失敗する依存がある', () => makeHarness({
       createServer: () => {
         throw new Error('インスタンス生成に失敗')
       },
+    }))
+
+    const { connecting } = whenStepSync('executeMcpServe でサーバーを起動し、クライアントの接続を試みる', () => {
+      executeMcpServe(() => harness.deps)
+      return { connecting: rejectionOf(harness.client.connect(harness.clientTransport)) }
     })
 
-    executeMcpServe(() => harness.deps)
-    const connecting = rejectionOf(harness.client.connect(harness.clientTransport))
-
-    await expect(connecting).resolves.toBeInstanceOf(Error)
-    await vi.waitFor(() => {
-      expect(harness.stderr.chunks.join('')).toContain('error: インスタンス生成に失敗')
+    await thenStep('接続が失敗し、失敗の内容が 1 行だけ標準エラー出力に出て、終了コードが 1 になる', async () => {
+      await expect(connecting).resolves.toBeInstanceOf(Error)
+      await vi.waitFor(() => {
+        expect(harness.stderr.chunks.join('')).toContain('error: インスタンス生成に失敗')
+      })
+      expect(harness.stderr.chunks.filter(chunk => chunk.includes('インスタンス生成に失敗'))).toHaveLength(1)
+      expect(process.exitCode).toBe(1)
     })
-    expect(harness.stderr.chunks.filter(chunk => chunk.includes('インスタンス生成に失敗'))).toHaveLength(1)
-    expect(process.exitCode).toBe(1)
   })
 })
 
 describe('mcpServeDefaultDependencies', () => {
-  it('実プロセスの stdio と SDK の stdio transport を組み立てる', () => {
-    const dependencies = mcpServeDefaultDependencies()
+  it('実プロセスの stdio と SDK の stdio transport を組み立てる', async () => {
+    await explains('既定の依存を作る `mcpServeDefaultDependencies` のテストです。実際のプロセスの標準入出力とシグナルを使い、SDK の標準入出力のトランスポートを作成することを確認します。')
+    const create = givenStepSync('既定の依存を作る関数がある', () => mcpServeDefaultDependencies)
+    const dependencies = whenStepSync('既定の依存を作る', () => create())
 
-    expect(dependencies.stdin).toBe(process.stdin)
-    expect(dependencies.stderr).toBe(process.stderr)
-    // 終了接続の相手は実 process。ここがフェイクのままだと SIGTERM で dev サーバが残る。
-    expect(dependencies.signals).toBe(process)
-    expect(typeof dependencies.shutdownDevServers).toBe('function')
-    expect(dependencies.createServer()).toBeInstanceOf(McpServer)
-    // start() は呼ばないため process.stdin へ listener は付かない。
-    expect(dependencies.createTransport(new PassThrough(), new PassThrough())).toBeInstanceOf(StdioServerTransport)
+    thenStepSync('標準入出力とシグナルが実プロセスのもので、サーバーと transport が SDK の型で作られる', () => {
+      expect(dependencies.stdin).toBe(process.stdin)
+      expect(dependencies.stderr).toBe(process.stderr)
+      // 終了接続の相手は実 process。ここがフェイクのままだと SIGTERM で dev サーバが残る。
+      expect(dependencies.signals).toBe(process)
+      expect(typeof dependencies.shutdownDevServers).toBe('function')
+      expect(dependencies.createServer()).toBeInstanceOf(McpServer)
+      // start() は呼ばないため process.stdin へ listener は付かない。
+      expect(dependencies.createTransport(new PassThrough(), new PassThrough())).toBeInstanceOf(StdioServerTransport)
+    })
   })
 })

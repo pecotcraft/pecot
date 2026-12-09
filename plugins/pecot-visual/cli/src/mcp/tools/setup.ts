@@ -1,36 +1,11 @@
-// setup ツール。実行時依存 (永続層) と Playwright Chromium を明示的に取得する。
-//
-// `pecotv mcp` は MCP クライアントの接続タイムアウト (Claude Code の MCP_TIMEOUT は既定
-// 30000ms) に収めるため、起動時に何も取得しない。また、モデルが呼ぶツールの側から 120MB 級の
-// ダウンロードを通知なしに始めることも避けている。
-// そのぶん「取得する」という操作を明示的に呼べる口として本ツールを置く。
-//
-// 取得対象は 2 つある。
-// - 実行時依存 (@slidev/cli / dom-to-pptx / @slidev/parser と、実行時依存の manifest が
-//   宣言するテーマの peer)。単体配布ルートでは npx が起動のたびに node_modules を作り直すため、
-//   これらを起動層に載せられない。データ置き場の `mcp-dist/` へ置いて永続させる。
-//   置き場は `PLUGIN_DATA` で選べる。
-//   既定は `$XDG_DATA_HOME/pecot/pecot-visual/mcp-dist`、無ければ `~/.local/share/pecot/pecot-visual/mcp-dist`。
-//   プラグインルートでは同梱されているので取得済み判定で通過する。
-// - Playwright Chromium。従来どおり `~/.cache/ms-playwright` へ置く。
-//   取得後に、起動に要る OS のライブラリを確かめ、足りなければ入れる。
-//   参照: #1217、infra/playwright/host-dependencies.ts。bin/pecotv の bootstrap と同じルート。
-//
-// 実行時依存を先に取るのは、取得ロックの置き場所 (installLockPath) が依存ルートの
-// node_modules だからで、先に作っておくと chromium 側もロック付きで走れる。
-//
-// 対応する CLI サブコマンドは持たない。
-// CLI 側の chromium 取得ルートは bin/pecotv の bootstrap (`pecotv drawio url` 等の初回実行) と setup.sh にある。
-// そちらは #543 の設計どおり、同期取得・失敗時 fatal のまま変えていない。
-//
-// 取得中の無音対策は不要。
-// progress ハートビートは createMcpServer が全ツール一律で送っている (src/mcp/server.ts の startProgressHeartbeat)。
-// そのため本ツールが長時間動いている間、クライアントの idle timer はリセットされ続ける。
+// runtime_setup ツール。実行時依存と Chromium を明示的に取得する。MCP の接続タイムアウトを守るため、起動では取得しない。
+// 実行時依存を先に取るのは、取得ロック (installLockPath) が依存ルートの node_modules に置かれるため。
 
 import { z } from 'zod'
 
 import type { CallToolResult } from '@modelcontextprotocol/server'
 
+import type { FailureKind } from '../../domain/_shared/failure-kind.js'
 import type { SpawnResult } from '../../domain/_shared/spawn-result.js'
 import { LOCK_CONFLICT_EXIT_CODE, LOCK_WAIT_SECONDS } from '../../infra/_shared/flock.js'
 import type { RuntimeInstallResult } from '../../infra/_shared/runtime-install.js'
@@ -42,17 +17,35 @@ import {
 import { toCallToolResult, type ToolResult } from '../result.js'
 import type { ToolDefinition, ToolCallContext } from '../server.js'
 import {
-  CHROMIUM_UNAVAILABLE_EXIT_CODE,
   chromiumDefaultDependencies,
   chromiumInstallFailureDetail,
   runtimeDefaultDependencies,
-  RUNTIME_UNAVAILABLE_EXIT_CODE,
-  spawnOutputPart,
   tlsCertificateHint,
-  TOOL_OUTPUT_SCHEMA,
+  toolOutputFields,
   type ChromiumDependencies,
   type RuntimeDependencies,
+  withSpawnOutput,
 } from './_shared.js'
+
+function stageOutput(subject: string): z.ZodObject {
+  return z.strictObject({
+    installed: z.boolean().describe(`Whether ${subject} are in place after this run`),
+    downloaded: z.boolean().describe(`Whether this run downloaded or installed ${subject}`),
+    durationMs: z.number().describe('Time spent on this stage in milliseconds (0 when skipped)'),
+    location: z.string().optional().describe('Where they are placed (omitted when it cannot be determined)'),
+    detail: z.string().optional().describe('Why the stage failed, or what it installed'),
+  })
+}
+
+const setupShape = {
+  event: z.string().describe('setup.done when something was downloaded, setup.skipped when everything was already in place, setup.error on failure'),
+  runtime: stageOutput('the runtime dependencies').describe('Result of the runtime dependencies stage'),
+  chromium: stageOutput('Playwright Chromium files').describe('Result of the Playwright Chromium stage'),
+  hostDeps: stageOutput('the OS libraries required to launch Chromium').describe(
+    'Result of the OS libraries stage (omitted when Chromium could not be placed)',
+  ),
+}
+const setupOutput = toolOutputFields(setupShape)
 
 /**
 取得 1 種類ぶんの結果。data / message の組み立てを 2 系統で共通化する。
@@ -64,6 +57,12 @@ interface StageOutcome {
   readonly location: string | undefined
   readonly detail: string | undefined
   readonly spawned: SpawnResult | undefined
+}
+
+interface StageFailure {
+  readonly label: string
+  readonly kind: FailureKind
+  readonly stage: StageOutcome
 }
 
 /**
@@ -94,7 +93,7 @@ async function runRuntimeStage(
   const detail = isInstalled
     ? undefined
     : (spawned.exitCode === 0
-        ? `取得コマンドは成功しましたが ${location ?? '永続層'} から実行時依存を解決できません。`
+        ? `download command succeeded, but runtime dependencies cannot be resolved from ${location ?? 'the persistent location'}`
         : runtimeInstallFailureDetail(spawned))
   return { installed: isInstalled, downloaded: isInstalled, durationMs, location, detail, spawned }
 }
@@ -112,18 +111,18 @@ function runtimeInstallFailureDetail(result: Readonly<RuntimeInstallResult>): st
 */
 function runtimeFailureReason(result: Readonly<RuntimeInstallResult>): string {
   if (result.exitCode === LOCK_CONFLICT_EXIT_CODE) {
-    return `別のプロセスが実行時依存を取得中です (ロック待ちが ${String(LOCK_WAIT_SECONDS)} 秒を超えました)。`
-      + '取得の完了を待ってから再実行してください。'
+    return `another process is downloading runtime dependencies (lock wait exceeded ${String(LOCK_WAIT_SECONDS)} seconds)`
+      + '; wait for it to finish, then run again'
   }
   if (result.timedOut) {
-    return '取得がタイムアウトしました。ネットワーク到達性 / プロキシ設定を確認のうえ再実行してください。'
+    return 'download timed out; check network reachability and the proxy settings, then run again'
   }
   if (result.exitCode === null) {
     return result.signal === null
-      ? 'npm を起動できませんでした (理由は stderr を参照)。'
-      : `取得コマンドが ${result.signal} で中断されました。取得が外部から打ち切られています。`
+      ? 'could not start npm (see log for the reason)'
+      : `download command was interrupted by ${result.signal}; the download was cut off externally`
   }
-  return `npm install が exit ${String(result.exitCode)} で終了しました (理由は stderr を参照)。`
+  return `npm install exited with ${String(result.exitCode)} (see log for the reason)`
 }
 
 /**
@@ -149,7 +148,7 @@ async function runChromiumStage(
   const detail = isInstalled
     ? undefined
     : (spawned.exitCode === 0
-        ? `取得コマンドは成功しましたが ${location ?? 'browsers ディレクトリ'} に chromium がありません。`
+        ? `download command succeeded, but chromium is not in ${location ?? 'the browsers directory'}`
         : chromiumInstallFailureDetail(spawned))
   return { installed: isInstalled, downloaded: isInstalled && !isInstalledBefore, durationMs, location, detail, spawned }
 }
@@ -158,8 +157,8 @@ async function runChromiumStage(
 Chromium が起動するのに要る OS のライブラリを確認し、足りなければ入れる (#1217)。
 
 実行ファイルの取得 (runChromiumStage) では OS のライブラリは入らない。本体は
-infra/playwright/host-dependencies.ts で、bin/pecotv の bootstrap と同じ判定・導入を通る。
-結果は bootstrap と同じ印に記録する (失敗も期限付きで記録し、毎回の確認を避ける)。
+infra/playwright/host-dependencies.ts。
+結果は印に記録する (失敗も期限付きで記録し、毎回の確認を避ける)。
 MCP は stdout を JSON-RPC に使うため、apt-get 開始前の通知 (deps.notify) は既定のまま何も出さない。
 */
 async function runHostDependenciesStage(
@@ -179,7 +178,7 @@ async function runHostDependenciesStage(
     }
     case 'installed': {
       dependencies.record('ok')
-      return { ...base, installed: true, downloaded: true, detail: `入れたパッケージ: ${outcome.packages.join(' ')}` }
+      return { ...base, installed: true, downloaded: true, detail: `installed packages: ${outcome.packages.join(' ')}` }
     }
     case 'missing': {
       dependencies.record('missing')
@@ -188,9 +187,9 @@ async function runHostDependenciesStage(
     case 'launch-failed': {
       // OS のライブラリ以外の原因 (実行ファイルの欠け等) は本段の担当外。
       // 実行ファイルは runChromiumStage が揃えており、起動の失敗は各ツールが案内付きで返す。
-      // そのためここでは理由を残して通す (bin/pecotv の `pecotv chromium host-deps` と同じ扱い)。
+      // そのためここでは理由を残して通す。
       dependencies.record('launch-failed')
-      return { ...base, installed: true, downloaded: false, detail: `Chromium を起動できませんでした (OS のライブラリ以外の原因): ${outcome.detail}` }
+      return { ...base, installed: true, downloaded: false, detail: `could not launch Chromium (cause other than OS libraries): ${outcome.detail}` }
     }
   }
 }
@@ -208,16 +207,6 @@ function stageData(outcome: Readonly<StageOutcome>): Record<string, unknown> {
   }
 }
 
-/**
-取得した実体の置き場所だけを artifacts に載せる。何も取得していなければ空。
-*/
-function artifactsOf(stages: readonly StageOutcome[]): string[] {
-  return stages
-    .filter(stage => stage.downloaded)
-    .map(stage => stage.location)
-    .filter((location): location is string => location !== undefined)
-}
-
 function successMessage(
   runtime: Readonly<StageOutcome>,
   chromium: Readonly<StageOutcome>,
@@ -225,12 +214,12 @@ function successMessage(
 ): string {
   const parts = [
     runtime.downloaded
-      ? `実行時依存を取得しました (${String(Math.round(runtime.durationMs / 1000))}s)`
-      : '実行時依存は取得済みです',
+      ? `runtime dependencies downloaded (${String(Math.round(runtime.durationMs / 1000))}s)`
+      : 'runtime dependencies already installed',
     chromium.downloaded
-      ? `Playwright Chromium を取得しました (${String(Math.round(chromium.durationMs / 1000))}s)`
-      : 'Playwright Chromium は取得済みです',
-    ...(hostDependencies.downloaded ? [`Chromium の起動に要る OS のライブラリを入れました (${hostDependencies.detail ?? ''})`] : []),
+      ? `Playwright Chromium downloaded (${String(Math.round(chromium.durationMs / 1000))}s)`
+      : 'Playwright Chromium already installed',
+    ...(hostDependencies.downloaded ? [`OS libraries required to launch Chromium installed (${hostDependencies.detail ?? ''})`] : []),
     // 起動できなかったが OS のライブラリ以外が原因 (launch-failed)。成功のまま理由を伝える。
     ...(hostDependencies.downloaded || hostDependencies.detail === undefined ? [] : [hostDependencies.detail]),
   ]
@@ -238,7 +227,7 @@ function successMessage(
 }
 
 /**
-`setup` を公開する。
+`runtime_setup` を公開する。
 
 引数は取らない。chromium 側は取得済みかを見て早期 return はしない。
 判定が「取得済み」になる状態でも、実体が欠けていることがある。
@@ -268,7 +257,7 @@ export function setupTool(
     // OS のライブラリは実行ファイルが揃ってからでないと起動で確かめられない。
     const hostDependencies = chromium.installed ? await runHostDependenciesStage(buildHostDependencies(), call.signal) : undefined
 
-    const artifacts = artifactsOf([runtime, chromium])
+    // 取得した実体の置き場所は runtime.location・chromium.location の項目で返す。
     const data = {
       runtime: stageData(runtime),
       chromium: stageData(chromium),
@@ -276,85 +265,73 @@ export function setupTool(
     }
 
     if (runtime.installed && chromium.installed && hostDependencies?.installed === true) {
-      const result: ToolResult = {
+      return toCallToolResult(withSpawnOutput({
         ok: true,
-        exitCode: 0,
-        // ダウンロードした実体の置き場所を成果物として返す。取得済みなら何も置いていない。
-        artifacts,
         data: {
           event: runtime.downloaded || chromium.downloaded || hostDependencies.downloaded ? 'setup.done' : 'setup.skipped',
           ...data,
         },
         message: successMessage(runtime, chromium, hostDependencies),
-        ...spawnOutputPart(chromium.spawned ?? emptySpawn()),
-      }
-      return toCallToolResult(result)
+      }, chromium.spawned ?? emptySpawn()))
     }
 
     // 両系統が失敗することもある (ネットワーク断・プロキシ誤設定では両方が落ちる)。
-    // 片方だけを見ると、もう片方の理由が data.<系統>.detail にしか残らず message から
+    // 片方だけを見ると、もう片方の理由が <系統>.detail にしか残らず detail から
     // 消えるため、失敗した系統を全て畳んで載せる。
     const failures = [
-      ...(runtime.installed ? [] : [{ label: '実行時依存', reason: 'runtime-install-failed', stage: runtime }]),
-      ...(chromium.installed ? [] : [{ label: 'Playwright Chromium', reason: 'chromium-install-failed', stage: chromium }]),
+      ...(runtime.installed ? [] : [{ label: 'runtime dependencies', kind: 'runtime-install-failed', stage: runtime } satisfies StageFailure]),
+      ...(chromium.installed ? [] : [{ label: 'Playwright Chromium', kind: 'chromium-install-failed', stage: chromium } satisfies StageFailure]),
       ...(hostDependencies === undefined || hostDependencies.installed
         ? []
-        : [{ label: 'Chromium の OS ライブラリ', reason: 'chromium-host-deps-missing', stage: hostDependencies }]),
+        : [{ label: 'Chromium OS libraries', kind: 'chromium-host-deps-missing', stage: hostDependencies } satisfies StageFailure]),
     ]
-    const detail = failures.map(failure => `${failure.label}: ${failure.stage.detail ?? ''}`).join(' / ')
     // OS ライブラリの失敗は「取得」ではなく「足りない」ことを案内するため、取得の失敗と分ける。
     // その detail は足りないライブラリと入れるコマンドまで書いた文なので、前置きを付けずに載せる。
-    const acquisitionFailures = failures.filter(failure => failure.reason !== 'chromium-host-deps-missing')
-    const hostDependenciesDetail = failures.find(failure => failure.reason === 'chromium-host-deps-missing')?.stage.detail
-    const message = [
+    const acquisitionFailures = failures.filter(failure => failure.kind !== 'chromium-host-deps-missing')
+    const hostDependenciesDetail = failures.find(failure => failure.kind === 'chromium-host-deps-missing')?.stage.detail
+    const detail = [
       ...(acquisitionFailures.length === 0
         ? []
-        : [`${acquisitionFailures.map(failure => failure.label).join(' / ')} の取得に失敗しました: `
+        : [`download failed for ${acquisitionFailures.map(failure => failure.label).join(' / ')}: `
           + acquisitionFailures.map(failure => `${failure.label}: ${failure.stage.detail ?? ''}`).join(' / ')]),
       ...(hostDependenciesDetail === undefined ? [] : [hostDependenciesDetail]),
     ].join(' / ')
-    const result: ToolResult = {
+    const result: ToolResult = withSpawnOutput({
       ok: false,
-      exitCode: runtime.installed ? CHROMIUM_UNAVAILABLE_EXIT_CODE : RUNTIME_UNAVAILABLE_EXIT_CODE,
-      artifacts,
+      // kind には最初に失敗した段の名前を入れる。ほかの失敗した段は、各段の installed で読める。
+      kind: failures[0]?.kind ?? 'unknown',
+      detail,
       data: {
         event: 'setup.error',
-        reason: failures.map(failure => failure.reason).join(','),
-        detail,
         ...data,
       },
-      message,
-      ...spawnOutputPart(mergeSpawned(failures.map(failure => failure.stage.spawned))),
-    }
+    }, mergeSpawned(failures.map(failure => failure.stage.spawned)))
     return toCallToolResult(result)
   }
 
   return {
-    name: 'setup',
+    name: 'runtime_setup',
     config: {
-      title: '実行環境の準備 (実行時依存 / Chromium 取得と OS ライブラリ)',
-      description: 'pecotv が使う実行時依存 (@slidev/cli / dom-to-pptx / @slidev/parser 等) と Playwright Chromium をダウンロードする。'
-        + 'slide_create / slide_convert / slide_sync が「実行時依存が未取得」で失敗したとき、'
-        + 'また drawio_export / slide_convert / drawio_create の PNG 出力が「Chromium が未取得」で失敗したときに呼ぶ。'
-        + '初回は実行時依存 約 600MB と Chromium 約 120MB をダウンロードするため完了まで数十秒かかる。'
-        + 'Chromium の起動に要る OS のライブラリが足りなければ、sudo を使える環境では apt-get で入れ、'
-        + '使えない環境では入れるコマンドを返す。'
-        + '取得済みなら skip するため短時間で終わる (何度呼んでも安全)。',
+      title: 'Set up runtime',
+      description: 'Downloads the runtime dependencies pecotv uses (@slidev/cli / dom-to-pptx / @slidev/parser, etc.) and Playwright Chromium. '
+        + 'Call it when slide_create / slide_convert / slide_sync fail with "runtime dependencies are not installed", '
+        + 'or when drawio_export / slide_convert / drawio_create PNG output fails with "Playwright Chromium is not installed". '
+        + 'The first run downloads about 600MB of runtime dependencies and about 120MB of Chromium, so it takes tens of seconds. '
+        + 'If OS libraries needed to launch Chromium are missing, it installs them with apt-get where sudo is available, '
+        + 'and otherwise returns the command to install them. '
+        + 'It skips what is already installed, so it finishes quickly and is safe to call repeatedly.',
       // 引数を取らないツールは空の z.object を渡す (src/mcp/server.ts の ToolConfig)。
       inputSchema: z.object({}),
-      outputSchema: TOOL_OUTPUT_SCHEMA,
-      // Claude Code は annotations から自動承認の可否を組み立てるため、既定値と同じでも
-      // 明示する。ダウンロードでファイルシステムを書き換え (destructive)、外部ホストへ
-      // 到達する (openWorld)。読み取り専用ではないので readOnlyHint は立てない。
-      // 取得済みなら skip するため、何度呼んでも状態は変わらない (idempotent)。
-      annotations: { destructiveHint: true, idempotentHint: true, openWorldHint: true },
+      outputSchema: setupOutput,
+      // ダウンロードでファイルシステムを書き換え、外部ホストへ到達する。取得済みなら skip するので idempotent。
+      annotations: { readOnlyHint: false, destructiveHint: true, idempotentHint: true, openWorldHint: true },
     },
     handler,
   }
 }
 
 /**
-取得を飛ばした系統には子プロセスが無い。stdout / stderr のキーは契約どおり残す。
+取得を飛ばした系統には子プロセスが無い。
 */
 function emptySpawn(): SpawnResult {
   // eslint-disable-next-line unicorn/no-null -- SpawnResult は起動なしを exitCode: null で表す
@@ -362,10 +339,7 @@ function emptySpawn(): SpawnResult {
 }
 
 /**
-失敗した系統の出力を 1 つに畳む。
-
-ToolResult の stdout / stderr は 1 組しか持てないため、両系統が失敗したときは
-どちらの出力も落とさずに連結する (原因が stdout 側にあることもある)。
+失敗した系統の出力を 1 つに畳む。両系統が失敗しても、どちらの出力も log に残す。
 */
 function mergeSpawned(spawned: readonly (SpawnResult | undefined)[]): SpawnResult {
   const present = spawned.filter((result): result is SpawnResult => result !== undefined)

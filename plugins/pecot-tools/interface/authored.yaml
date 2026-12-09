@@ -1,0 +1,1772 @@
+format: 1
+plugin: pecot-tools
+prose: ja
+environment:
+  - name: AWS_PROFILE
+    effect: 'ツールの呼び出しが `profile` を渡さないときに使う、awscli のプロファイルです。awscli が読みます。'
+  - name: AWS_REGION
+    effect: 'ツールの呼び出しが `region` を渡さないときに使うリージョンです。awscli が読みます。'
+  - name: AWS_DEFAULT_REGION
+    effect: '`region` を渡さず、`AWS_REGION` も無いときに使うリージョンです。awscli が読みます。'
+  - name: AWS_CONFIG_FILE
+    effect: 'プロファイルを書いた awscli の設定ファイルの場所を変えます。awscli が読みます。'
+  - name: AWS_SHARED_CREDENTIALS_FILE
+    effect: 'awscli の認証情報ファイルの場所を変えます。awscli が読みます。'
+  - name: PATH
+    effect: 'サーバが awscli の実行ファイルを探す場所です。awscli が無いと、`awscli-missing` の失敗になります。'
+entries:
+  PT-AWS-ATHENA-GET-QUERY-EXECUTION:
+    summary: Athena のクエリの実行 1 件の状態と統計を返します。
+    arguments:
+      profile: AWS のプロファイルの名前です。
+      query_execution_id: '`aws_athena_start_query_execution` が返した ID です。'
+      region: 'AWS のリージョンです（例: `ap-northeast-1`）。'
+    constraints: []
+    details:
+      - 'クエリの実行 1 件の状態（`QUEUED`・`RUNNING`・`SUCCEEDED`・`FAILED`・`CANCELLED` のどれか）と統計を返します。'
+    stdin: none
+    output:
+      format: none
+    mcp_output:
+      fields:
+        QueryExecution: 'クエリの実行の情報です。状態・統計・結果の置き場を持ちます。'
+        lines: '出力を 1 行ずつに分けた配列です。成功して、出力が JSON のオブジェクトでないときに入ります。空の出力と、警告だけの出力が当たります。'
+        output: '秘匿化した出力の先頭です。成功して、出力が上限を超えたときだけ入ります。このとき、AWS の応答の項目は入りません。'
+        truncated: '出力が上限を超えたときだけ、`true` で入ります。このとき `output` は出力の先頭だけを持ちます。'
+    diagnostics: default
+    environment: []
+    exit_status:
+      - kind: invalid-input
+        when: '入力が、書式か排他の規則に反しています。awscli を動かす前に確かめます。awscli が引数を受け付けなかったときも、この種別になります。'
+      - kind: awscli-missing
+        when: 'awscli が入っていないか、`PATH` にないか、2.22 より古い版です。'
+      - kind: auth-missing
+        when: プロファイルの認証情報も SSO の設定も見つかりません。
+      - kind: auth-expired
+        when: SSO のセッションか認証情報の期限が切れています。
+      - kind: permission-denied
+        when: プロファイルに、その操作の権限がありません。
+      - kind: resource-not-found
+        when: awscli が、対象のリソースが無いと返しました。
+      - kind: timeout
+        when: awscli が 120 秒以内に終わりません。
+      - kind: other
+        when: 'awscli が、上のどれにも当てはまらない理由で失敗しました。'
+    on_error: default
+    effects:
+      - target: aws
+        kind: read
+        what: '`athena get-query-execution` を呼びます。'
+    prerequisites:
+      - '`PATH` にある awscli v2（2.22 以降）が要ります。'
+      - '対象のプロファイルの認証情報が要ります。SSO のプロファイルでは、先に `aws_sso_login` を呼びます。'
+    idempotent: true
+    examples:
+      - arguments:
+          query_execution_id: '11111111-2222-3333-4444-555555555555'
+        note: クエリが終わったかどうかを確かめます。
+    default_notes:
+      profile: '省くと、awscli の決め方に従います。`AWS_PROFILE`、既定のプロファイルの順で決まります。'
+      region: '省くと、`AWS_REGION`、`AWS_DEFAULT_REGION`、プロファイルの設定の順で決まります。'
+    behaviors:
+      - id: PT-AWS-ATHENA-GET-QUERY-EXECUTION-01
+        pattern: event
+        statement: '`query_execution_id` を渡して呼ぶと、awscli の `athena get-query-execution` を実行し、JSON 出力の項目を結果の最上位に載せた成功の応答を返します'
+  PT-AWS-ATHENA-GET-QUERY-RESULTS:
+    summary: 終わった Athena のクエリの結果の行を返します。
+    arguments:
+      max_items: 1 回の応答で返す項目の数の上限です。
+      profile: AWS のプロファイルの名前です。
+      query_execution_id: '`aws_athena_start_query_execution` が返した ID です。'
+      region: 'AWS のリージョンです（例: `ap-northeast-1`）。'
+      starting_token: '前の応答の `nextToken` です。渡すと、次のページを取得します。'
+    constraints: []
+    details:
+      - 終わったクエリの結果の行を、1 回の呼び出しで 1 ページずつ返します。
+    stdin: none
+    output:
+      format: none
+    mcp_output:
+      fields:
+        NextToken: 'awscli が足す続きのトークンです。`max_items` で結果が切れたときだけ入ります。値は `nextToken` と同じです。'
+        ResultSet: 'クエリの結果です。行と、列の情報を持ちます。'
+        UpdateCount: 'DML の文が変えた行の数です。'
+        lines: '出力を 1 行ずつに分けた配列です。成功して、出力が JSON のオブジェクトでないときに入ります。空の出力と、警告だけの出力が当たります。'
+        nextToken: '`max_items` で結果が切れたときだけ入ります。続きを取るときは、この値を `starting_token` に渡します。'
+        output: '秘匿化した出力の先頭です。成功して、出力が上限を超えたときだけ入ります。このとき、AWS の応答の項目は入りません。'
+        truncated: '出力が上限を超えたときだけ、`true` で入ります。このとき `output` は出力の先頭だけを持ちます。'
+    diagnostics: default
+    environment: []
+    exit_status:
+      - kind: invalid-input
+        when: '入力が、書式か排他の規則に反しています。awscli を動かす前に確かめます。awscli が引数を受け付けなかったときも、この種別になります。'
+      - kind: awscli-missing
+        when: 'awscli が入っていないか、`PATH` にないか、2.22 より古い版です。'
+      - kind: auth-missing
+        when: プロファイルの認証情報も SSO の設定も見つかりません。
+      - kind: auth-expired
+        when: SSO のセッションか認証情報の期限が切れています。
+      - kind: permission-denied
+        when: プロファイルに、その操作の権限がありません。
+      - kind: resource-not-found
+        when: awscli が、対象のリソースが無いと返しました。
+      - kind: timeout
+        when: awscli が 120 秒以内に終わりません。
+      - kind: other
+        when: 'awscli が、上のどれにも当てはまらない理由で失敗しました。'
+    on_error: default
+    effects:
+      - target: aws
+        kind: read
+        what: '`athena get-query-results` を呼びます。'
+    prerequisites:
+      - '`PATH` にある awscli v2（2.22 以降）が要ります。'
+      - '対象のプロファイルの認証情報が要ります。SSO のプロファイルでは、先に `aws_sso_login` を呼びます。'
+    idempotent: true
+    examples:
+      - arguments:
+          query_execution_id: '11111111-2222-3333-4444-555555555555'
+          max_items: 100
+        note: 最初の 100 行を取得します。
+    default_notes:
+      profile: '省くと、awscli の決め方に従います。`AWS_PROFILE`、既定のプロファイルの順で決まります。'
+      region: '省くと、`AWS_REGION`、`AWS_DEFAULT_REGION`、プロファイルの設定の順で決まります。'
+    behaviors:
+      - id: PT-AWS-ATHENA-GET-QUERY-RESULTS-01
+        pattern: event
+        statement: '`query_execution_id` を渡して呼ぶと、awscli の `athena get-query-results` を実行し、JSON 出力の項目を結果の最上位に載せた成功の応答を返します'
+      - id: PT-AWS-ATHENA-GET-QUERY-RESULTS-02
+        pattern: event
+        statement: '応答に `NextToken` が含まれると、その値を `nextToken` に載せます'
+  PT-AWS-ATHENA-START-QUERY-EXECUTION:
+    summary: 参照専用の Athena のクエリを 1 つ始めます。
+    arguments:
+      catalog: 'データカタログの名前です。`database` と一緒に渡します。`catalog` だけでは渡せません。'
+      database: 既定のデータベースの名前です。
+      output_location: '結果の出力先です。`s3://` で始めます。'
+      profile: AWS のプロファイルの名前です。
+      query_string: '実行する参照専用のクエリです。`SELECT`・`WITH`・`SHOW`・`DESCRIBE`・`EXPLAIN` のどれかで始まる文を 1 つだけ渡します。全体を括弧で囲みません。'
+      region: 'AWS のリージョンです（例: `ap-northeast-1`）。'
+      work_group: ワークグループの名前です。
+    constraints:
+      - requires:
+          catalog:
+            - database
+    details:
+      - '参照専用の Athena のクエリ（`SELECT`・`WITH`・`SHOW`・`DESCRIBE`・`EXPLAIN`）を 1 つ始め、クエリ実行 ID を返します。'
+      - データを変えるクエリと、複数の文を含む入力は、awscli を動かす前に拒否します。
+      - '終わったかどうかは、`aws_athena_get_query_execution` で確かめます。'
+    stdin: none
+    output:
+      format: none
+    mcp_output:
+      fields:
+        QueryExecutionId: '始めたクエリの ID です。`aws_athena_get_query_execution` などに渡します。'
+        lines: '出力を 1 行ずつに分けた配列です。成功して、出力が JSON のオブジェクトでないときに入ります。空の出力と、警告だけの出力が当たります。'
+        output: '秘匿化した出力の先頭です。成功して、出力が上限を超えたときだけ入ります。このとき、AWS の応答の項目は入りません。'
+        truncated: '出力が上限を超えたときだけ、`true` で入ります。このとき `output` は出力の先頭だけを持ちます。'
+    diagnostics: default
+    environment: []
+    exit_status:
+      - kind: not-allowed
+        when: 入力が、公開している操作の外の操作を求めています。awscli は起動しません。
+      - kind: invalid-input
+        when: '入力が、書式か排他の規則に反しています。awscli を動かす前に確かめます。awscli が引数を受け付けなかったときも、この種別になります。'
+      - kind: awscli-missing
+        when: 'awscli が入っていないか、`PATH` にないか、2.22 より古い版です。'
+      - kind: auth-missing
+        when: プロファイルの認証情報も SSO の設定も見つかりません。
+      - kind: auth-expired
+        when: SSO のセッションか認証情報の期限が切れています。
+      - kind: permission-denied
+        when: プロファイルに、その操作の権限がありません。
+      - kind: resource-not-found
+        when: awscli が、対象のリソースが無いと返しました。
+      - kind: timeout
+        when: awscli が 120 秒以内に終わりません。
+      - kind: other
+        when: 'awscli が、上のどれにも当てはまらない理由で失敗しました。'
+    on_error: default
+    effects:
+      - target: aws
+        kind: write
+        what: '`athena start-query-execution` を呼びます。クエリが始まり、その結果が S3 に書かれます。'
+    prerequisites:
+      - '`PATH` にある awscli v2（2.22 以降）が要ります。'
+      - '対象のプロファイルの認証情報が要ります。SSO のプロファイルでは、先に `aws_sso_login` を呼びます。'
+      - 'ワークグループか `output_location` に、クエリの結果の置き場所が要ります。'
+    idempotent: false
+    examples:
+      - arguments:
+          query_string: 'SELECT 1'
+          work_group: 'primary'
+        note: '`primary` のワークグループでクエリを始めます。'
+    default_notes:
+      catalog: 省くと、Athena の決め方に従います。
+      database: 省くと、Athena の決め方に従います。
+      output_location: 省くと、ワークグループの結果の置き場所の設定に従います。
+      profile: '省くと、awscli の決め方に従います。`AWS_PROFILE`、既定のプロファイルの順で決まります。'
+      region: '省くと、`AWS_REGION`、`AWS_DEFAULT_REGION`、プロファイルの設定の順で決まります。'
+      work_group: 省くと、Athena のワークグループの決め方に従います。
+    behaviors:
+      - id: PT-AWS-ATHENA-START-QUERY-EXECUTION-01
+        pattern: event
+        statement: '参照専用のクエリを渡して呼ぶと、awscli の `athena start-query-execution` を実行し、クエリ実行 ID を含む JSON 出力の項目を結果の最上位に載せて返します'
+      - id: PT-AWS-ATHENA-START-QUERY-EXECUTION-02
+        pattern: unwanted
+        statement: 'もし `query_string` が参照専用でないなら、awscli を起動せず `not-allowed` の失敗を返します'
+      - id: PT-AWS-ATHENA-START-QUERY-EXECUTION-03
+        pattern: unwanted
+        statement: 'もし `query_string` が複数の文を含むなら、awscli を起動せず `not-allowed` の失敗を返します'
+      - id: PT-AWS-ATHENA-START-QUERY-EXECUTION-04
+        pattern: unwanted
+        statement: 'もし `catalog` を `database` なしで渡したなら、awscli を起動せず `invalid-input` の失敗を返します'
+      - id: PT-AWS-ATHENA-START-QUERY-EXECUTION-05
+        pattern: unwanted
+        statement: 'もし `database`・`catalog`・`output_location` に `,` `=` `{` `}` を含むなら、awscli を起動せず `invalid-input` の失敗を返します'
+  PT-AWS-CLOUDWATCH-GET-METRIC-STATISTICS:
+    summary: CloudWatch のメトリクス 1 つのデータポイントを返します。
+    arguments:
+      dimensions: 絞り込むディメンションです。メトリクスが持つ組み合わせと、ちょうど同じ組み合わせを渡します。
+      end_time: '終了時刻です。タイムゾーンを付けた ISO 8601 の形式（`Z` か `+09:00` の形）で、`start_time` と同じように渡します。'
+      metric_name: 'メトリクスの名前です（例: `NumberOfMessagesSent`）。'
+      namespace: 'メトリクスの名前空間です（例: `AWS/SQS`、`AWS/Lambda`）。'
+      period: 集計する間隔の秒数です。60 の倍数で渡します。
+      profile: AWS のプロファイルの名前です。
+      region: 'AWS のリージョンです（例: `ap-northeast-1`）。'
+      start_time: '開始時刻です。タイムゾーンを付けた ISO 8601 の形式（`Z` か `+09:00` の形）で渡します。例は `2026-09-01T00:00:00Z` と `2026-09-01T09:00:00+09:00` です。'
+      statistics: 取得する統計です。1〜5 個を渡します。
+      unit: 絞り込む単位です。データの単位と合わないと、結果は空になります。
+    constraints: []
+    details:
+      - 'メトリクス 1 つの、ある時間の範囲のデータポイントを返します。データポイントは、求めた統計を `period` ごとに集計した値です。'
+      - パーセンタイルの統計は公開していません。
+    stdin: none
+    output:
+      format: none
+    mcp_output:
+      fields:
+        Datapoints: '統計の値の配列です。期間ごとに 1 要素です。'
+        Label: 'メトリクスのラベルです。'
+        lines: '出力を 1 行ずつに分けた配列です。成功して、出力が JSON のオブジェクトでないときに入ります。空の出力と、警告だけの出力が当たります。'
+        output: '秘匿化した出力の先頭です。成功して、出力が上限を超えたときだけ入ります。このとき、AWS の応答の項目は入りません。'
+        truncated: '出力が上限を超えたときだけ、`true` で入ります。このとき `output` は出力の先頭だけを持ちます。'
+    diagnostics: default
+    environment: []
+    exit_status:
+      - kind: invalid-input
+        when: '入力が、書式か排他の規則に反しています。awscli を動かす前に確かめます。awscli が引数を受け付けなかったときも、この種別になります。'
+      - kind: awscli-missing
+        when: 'awscli が入っていないか、`PATH` にないか、2.22 より古い版です。'
+      - kind: auth-missing
+        when: プロファイルの認証情報も SSO の設定も見つかりません。
+      - kind: auth-expired
+        when: SSO のセッションか認証情報の期限が切れています。
+      - kind: permission-denied
+        when: プロファイルに、その操作の権限がありません。
+      - kind: resource-not-found
+        when: awscli が、対象のリソースが無いと返しました。
+      - kind: timeout
+        when: awscli が 120 秒以内に終わりません。
+      - kind: other
+        when: 'awscli が、上のどれにも当てはまらない理由で失敗しました。'
+    on_error: default
+    effects:
+      - target: aws
+        kind: read
+        what: '`cloudwatch get-metric-statistics` を呼びます。'
+    prerequisites:
+      - '`PATH` にある awscli v2（2.22 以降）が要ります。'
+      - '対象のプロファイルの認証情報が要ります。SSO のプロファイルでは、先に `aws_sso_login` を呼びます。'
+    idempotent: true
+    examples:
+      - arguments:
+          namespace: 'AWS/SQS'
+          metric_name: 'NumberOfMessagesSent'
+          dimensions:
+            - name: 'QueueName'
+              value: 'my-queue'
+          start_time: '2026-09-01T00:00:00Z'
+          end_time: '2026-09-01T01:00:00Z'
+          period: 300
+          statistics:
+            - 'Sum'
+        note: キューに送られたメッセージの数を、5 分ごとの合計で取得します。
+    default_notes:
+      profile: '省くと、awscli の決め方に従います。`AWS_PROFILE`、既定のプロファイルの順で決まります。'
+      region: '省くと、`AWS_REGION`、`AWS_DEFAULT_REGION`、プロファイルの設定の順で決まります。'
+    behaviors:
+      - id: PT-AWS-CLOUDWATCH-GET-METRIC-STATISTICS-01
+        pattern: event
+        statement: '必須の引数を渡して呼ぶと、awscli の `cloudwatch get-metric-statistics` を実行し、JSON 出力の項目を結果の最上位に載せた成功の応答を返します'
+      - id: PT-AWS-CLOUDWATCH-GET-METRIC-STATISTICS-02
+        pattern: unwanted
+        statement: 'もし `start_time` または `end_time` がタイムゾーンの無い日時なら、awscli を起動せず `invalid-input` の失敗を返します'
+      - id: PT-AWS-CLOUDWATCH-GET-METRIC-STATISTICS-03
+        pattern: unwanted
+        statement: 'もし `dimensions` の要素に宣言外のキーがあるなら、入力検証エラーを返し、awscli を起動しません'
+  PT-AWS-EC2-DESCRIBE-INSTANCES:
+    summary: EC2 のインスタンスを一覧にします。
+    arguments:
+      filters: 絞り込みの条件です。複数渡すと、すべてに合うインスタンスだけを返します。
+      instance_ids: '取得するインスタンスの ID です（`i-...` の形）。'
+      max_items: 1 回の応答で返す項目の数の上限です。
+      profile: AWS のプロファイルの名前です。
+      region: 'AWS のリージョンです（例: `ap-northeast-1`）。'
+      starting_token: '前の応答の `nextToken` です。渡すと、次のページを取得します。'
+    constraints: []
+    details:
+      - EC2 のインスタンスを一覧にします。インスタンスの ID かフィルタで絞り込めます。
+      - 複数のフィルタを渡すと、すべてに合うインスタンスだけを返します。
+    stdin: none
+    output:
+      format: none
+    mcp_output:
+      fields:
+        NextToken: 'awscli が足す続きのトークンです。`max_items` で結果が切れたときだけ入ります。値は `nextToken` と同じです。'
+        Reservations: '予約の配列です。要素の `Instances` に、インスタンスが並びます。'
+        lines: '出力を 1 行ずつに分けた配列です。成功して、出力が JSON のオブジェクトでないときに入ります。空の出力と、警告だけの出力が当たります。'
+        nextToken: '`max_items` で結果が切れたときだけ入ります。続きを取るときは、この値を `starting_token` に渡します。'
+        output: '秘匿化した出力の先頭です。成功して、出力が上限を超えたときだけ入ります。このとき、AWS の応答の項目は入りません。'
+        truncated: '出力が上限を超えたときだけ、`true` で入ります。このとき `output` は出力の先頭だけを持ちます。'
+    diagnostics: default
+    environment: []
+    exit_status:
+      - kind: invalid-input
+        when: '入力が、書式か排他の規則に反しています。awscli を動かす前に確かめます。awscli が引数を受け付けなかったときも、この種別になります。'
+      - kind: awscli-missing
+        when: 'awscli が入っていないか、`PATH` にないか、2.22 より古い版です。'
+      - kind: auth-missing
+        when: プロファイルの認証情報も SSO の設定も見つかりません。
+      - kind: auth-expired
+        when: SSO のセッションか認証情報の期限が切れています。
+      - kind: permission-denied
+        when: プロファイルに、その操作の権限がありません。
+      - kind: resource-not-found
+        when: awscli が、対象のリソースが無いと返しました。
+      - kind: timeout
+        when: awscli が 120 秒以内に終わりません。
+      - kind: other
+        when: 'awscli が、上のどれにも当てはまらない理由で失敗しました。'
+    on_error: default
+    effects:
+      - target: aws
+        kind: read
+        what: '`ec2 describe-instances` を呼びます。'
+    prerequisites:
+      - '`PATH` にある awscli v2（2.22 以降）が要ります。'
+      - '対象のプロファイルの認証情報が要ります。SSO のプロファイルでは、先に `aws_sso_login` を呼びます。'
+    idempotent: true
+    examples:
+      - arguments:
+          filters:
+            - name: 'instance-state-name'
+              values:
+                - 'running'
+        note: 動いているインスタンスを一覧にします。
+    default_notes:
+      profile: '省くと、awscli の決め方に従います。`AWS_PROFILE`、既定のプロファイルの順で決まります。'
+      region: '省くと、`AWS_REGION`、`AWS_DEFAULT_REGION`、プロファイルの設定の順で決まります。'
+    behaviors:
+      - id: PT-AWS-EC2-DESCRIBE-INSTANCES-01
+        pattern: event
+        statement: '引数なしで呼ぶと、awscli の `ec2 describe-instances` を実行し、JSON 出力の項目を結果の最上位に載せた成功の応答を返します'
+      - id: PT-AWS-EC2-DESCRIBE-INSTANCES-02
+        pattern: unwanted
+        statement: 'もし `filters` の要素に宣言外のキーがあるなら、入力検証エラーを返し、awscli を起動しません'
+      - id: PT-AWS-EC2-DESCRIBE-INSTANCES-03
+        pattern: event
+        statement: '応答に `NextToken` が含まれると、その値を `nextToken` に載せます'
+  PT-AWS-ECR-DESCRIBE-IMAGES:
+    summary: ECR のリポジトリ 1 つのイメージを返します。
+    arguments:
+      image_ids: '取得するイメージです。各要素には、`image_tag` と `image_digest` の少なくとも一方が要ります。`starting_token` と一緒には渡せません。'
+      max_items: 1 回の応答で返す項目の数の上限です。
+      profile: AWS のプロファイルの名前です。
+      region: 'AWS のリージョンです（例: `ap-northeast-1`）。'
+      registry_id: レジストリの AWS アカウント ID です（12 桁）。
+      repository_name: リポジトリの名前です。
+      starting_token: '前の応答の `nextToken` です。渡すと、次のページを取得します。'
+      tag_status: イメージにタグが付いているかどうかで絞り込みます。省くと、絞り込みません。
+    constraints:
+      - conflicts:
+          - image_ids
+          - starting_token
+    details:
+      - ECR のリポジトリ 1 つのイメージを返します。イメージの ID かタグの状態で絞り込めます。
+      - active のイメージだけを返します。
+    stdin: none
+    output:
+      format: none
+    mcp_output:
+      fields:
+        NextToken: 'awscli が足す続きのトークンです。`max_items` で結果が切れたときだけ入ります。値は `nextToken` と同じです。'
+        imageDetails: 'イメージの詳細の配列です。'
+        lines: '出力を 1 行ずつに分けた配列です。成功して、出力が JSON のオブジェクトでないときに入ります。空の出力と、警告だけの出力が当たります。'
+        nextToken: '`max_items` で結果が切れたときだけ入ります。続きを取るときは、この値を `starting_token` に渡します。'
+        output: '秘匿化した出力の先頭です。成功して、出力が上限を超えたときだけ入ります。このとき、AWS の応答の項目は入りません。'
+        truncated: '出力が上限を超えたときだけ、`true` で入ります。このとき `output` は出力の先頭だけを持ちます。'
+    diagnostics: default
+    environment: []
+    exit_status:
+      - kind: invalid-input
+        when: '入力が、書式か排他の規則に反しています。awscli を動かす前に確かめます。awscli が引数を受け付けなかったときも、この種別になります。'
+      - kind: awscli-missing
+        when: 'awscli が入っていないか、`PATH` にないか、2.22 より古い版です。'
+      - kind: auth-missing
+        when: プロファイルの認証情報も SSO の設定も見つかりません。
+      - kind: auth-expired
+        when: SSO のセッションか認証情報の期限が切れています。
+      - kind: permission-denied
+        when: プロファイルに、その操作の権限がありません。
+      - kind: resource-not-found
+        when: awscli が、対象のリソースが無いと返しました。
+      - kind: timeout
+        when: awscli が 120 秒以内に終わりません。
+      - kind: other
+        when: 'awscli が、上のどれにも当てはまらない理由で失敗しました。'
+    on_error: default
+    effects:
+      - target: aws
+        kind: read
+        what: '`ecr describe-images` を呼びます。'
+    prerequisites:
+      - '`PATH` にある awscli v2（2.22 以降）が要ります。'
+      - '対象のプロファイルの認証情報が要ります。SSO のプロファイルでは、先に `aws_sso_login` を呼びます。'
+    idempotent: true
+    examples:
+      - arguments:
+          repository_name: 'my-repo'
+          tag_status: 'TAGGED'
+          max_items: 20
+        note: タグの付いたイメージを 20 件まで一覧にします。
+    default_notes:
+      profile: '省くと、awscli の決め方に従います。`AWS_PROFILE`、既定のプロファイルの順で決まります。'
+      region: '省くと、`AWS_REGION`、`AWS_DEFAULT_REGION`、プロファイルの設定の順で決まります。'
+      registry_id: 省くと、呼び出すアカウントのレジストリです。
+    behaviors:
+      - id: PT-AWS-ECR-DESCRIBE-IMAGES-01
+        pattern: event
+        statement: '`repository_name` を渡して呼ぶと、awscli の `ecr describe-images` を実行し、JSON 出力の項目を結果の最上位に載せた成功の応答を返します'
+      - id: PT-AWS-ECR-DESCRIBE-IMAGES-02
+        pattern: event
+        statement: '`tag_status` を渡して呼ぶと、そのタグ状態のイメージだけに絞って取得します'
+      - id: PT-AWS-ECR-DESCRIBE-IMAGES-03
+        pattern: unwanted
+        statement: 'もし `image_ids` と `starting_token` を同時に渡したなら、awscli を起動せず `invalid-input` の失敗を返します'
+      - id: PT-AWS-ECR-DESCRIBE-IMAGES-04
+        pattern: event
+        statement: '応答に `NextToken` が含まれると、その値を `nextToken` に載せます'
+  PT-AWS-LAMBDA-GET-FUNCTION-CONFIGURATION:
+    summary: Lambda の関数 1 つの設定を返します。
+    arguments:
+      function_name: 関数の名前か、部分的な ARN か、完全な ARN です。
+      profile: AWS のプロファイルの名前です。
+      qualifier: バージョンの番号かエイリアスの名前です。
+      region: 'AWS のリージョンです（例: `ap-northeast-1`）。'
+    constraints: []
+    details:
+      - 'Lambda の関数 1 つの設定を返します。`qualifier` を渡すと、そのバージョンかエイリアスの設定を返します。'
+    stdin: none
+    output:
+      format: none
+    mcp_output:
+      fields:
+        Architectures: '命令セットのアーキテクチャの配列です。'
+        CapacityProviderConfig: 'キャパシティプロバイダーの設定です。'
+        CodeSha256: 'デプロイパッケージの SHA256 ハッシュです。'
+        CodeSize: 'デプロイパッケージの大きさです。単位はバイトです。'
+        ConfigSha256: '関数の設定の SHA256 ハッシュです。'
+        DeadLetterConfig: 'デッドレターキューの設定です。'
+        Description: '関数の説明です。'
+        DurableConfig: '永続実行の設定です。'
+        Environment: '環境変数の設定です。'
+        EphemeralStorage: '一時領域（`/tmp`）の大きさの設定です。'
+        FileSystemConfigs: '接続したファイルシステムの設定の配列です。'
+        FunctionArn: '関数の ARN です。'
+        FunctionName: '関数の名前です。'
+        Handler: 'Lambda が呼ぶハンドラです。'
+        ImageConfigResponse: 'コンテナイメージの設定です。'
+        KMSKeyArn: '暗号化に使う KMS キーの ARN です。'
+        LastModified: '最後に更新した日時です。ISO 8601 の文字列です。'
+        LastUpdateStatus: '最後の更新の状況です。'
+        LastUpdateStatusReason: '最後の更新が今の状況になった理由です。'
+        LastUpdateStatusReasonCode: '最後の更新が今の状況になった理由のコードです。'
+        Layers: 'レイヤーの配列です。'
+        LoggingConfig: 'ログの出力先と形式の設定です。'
+        MasterArn: 'Lambda@Edge の関数のとき、元の関数の ARN です。'
+        MemorySize: 'メモリの大きさです。単位は MB です。'
+        PackageType: 'デプロイパッケージの種類です。`Zip` か `Image` です。'
+        RevisionId: '最新のリビジョンの ID です。'
+        Role: '実行ロールの ARN です。'
+        Runtime: 'ランタイムの識別子です。'
+        RuntimeConfig: 'ランタイムの設定です。'
+        RuntimeVersionConfig: 'ランタイムのバージョンの設定です。'
+        SigningJobArn: '署名ジョブの ARN です。'
+        SigningProfileVersionArn: '署名プロファイルのバージョンの ARN です。'
+        SnapStart: 'SnapStart の設定です。'
+        State: '関数の今の状態です。'
+        StateReason: '今の状態になった理由です。'
+        StateReasonCode: '今の状態になった理由のコードです。'
+        TenancyConfig: 'テナント分離の設定です。'
+        Timeout: 'タイムアウトの秒数です。'
+        TracingConfig: 'X-Ray のトレースの設定です。'
+        Version: '関数のバージョンです。'
+        VpcConfig: 'VPC の設定です。'
+        lines: '出力を 1 行ずつに分けた配列です。成功して、出力が JSON のオブジェクトでないときに入ります。空の出力と、警告だけの出力が当たります。'
+        output: '秘匿化した出力の先頭です。成功して、出力が上限を超えたときだけ入ります。このとき、AWS の応答の項目は入りません。'
+        truncated: '出力が上限を超えたときだけ、`true` で入ります。このとき `output` は出力の先頭だけを持ちます。'
+    diagnostics: default
+    environment: []
+    exit_status:
+      - kind: invalid-input
+        when: '入力が、書式か排他の規則に反しています。awscli を動かす前に確かめます。awscli が引数を受け付けなかったときも、この種別になります。'
+      - kind: awscli-missing
+        when: 'awscli が入っていないか、`PATH` にないか、2.22 より古い版です。'
+      - kind: auth-missing
+        when: プロファイルの認証情報も SSO の設定も見つかりません。
+      - kind: auth-expired
+        when: SSO のセッションか認証情報の期限が切れています。
+      - kind: permission-denied
+        when: プロファイルに、その操作の権限がありません。
+      - kind: resource-not-found
+        when: 名前で指したリソースが、そのリージョンにありません。
+      - kind: timeout
+        when: awscli が 120 秒以内に終わりません。
+      - kind: other
+        when: 'awscli が、上のどれにも当てはまらない理由で失敗しました。'
+    on_error: default
+    effects:
+      - target: aws
+        kind: read
+        what: '`lambda get-function-configuration` を呼びます。'
+    prerequisites:
+      - '`PATH` にある awscli v2（2.22 以降）が要ります。'
+      - '対象のプロファイルの認証情報が要ります。SSO のプロファイルでは、先に `aws_sso_login` を呼びます。'
+    idempotent: true
+    examples:
+      - arguments:
+          function_name: 'my-function'
+          qualifier: 'prod'
+        note: '`prod` のエイリアスの設定を取得します。'
+    default_notes:
+      profile: '省くと、awscli の決め方に従います。`AWS_PROFILE`、既定のプロファイルの順で決まります。'
+      qualifier: '省くと、`$LATEST` です。'
+      region: '省くと、`AWS_REGION`、`AWS_DEFAULT_REGION`、プロファイルの設定の順で決まります。'
+    behaviors:
+      - id: PT-AWS-LAMBDA-GET-FUNCTION-CONFIGURATION-01
+        pattern: event
+        statement: '`function_name` を渡して呼ぶと、awscli の `lambda get-function-configuration` を実行し、JSON 出力の項目を最上位に載せた成功の応答を返します'
+      - id: PT-AWS-LAMBDA-GET-FUNCTION-CONFIGURATION-02
+        pattern: event
+        statement: '`qualifier` を渡して呼ぶと、そのバージョンまたはエイリアスの設定を取得します'
+  PT-AWS-LAMBDA-LIST-EVENT-SOURCE-MAPPINGS:
+    summary: Lambda のイベントソースマッピングを一覧にします。
+    arguments:
+      event_source_arn: 'イベントソースの ARN です。`arn:` で始まります。'
+      function_name: 関数の名前か、部分的な ARN か、完全な ARN です。
+      max_items: 1 回の応答で返す項目の数の上限です。
+      profile: AWS のプロファイルの名前です。
+      region: 'AWS のリージョンです（例: `ap-northeast-1`）。'
+      starting_token: '前の応答の `nextToken` です。渡すと、次のページを取得します。'
+    constraints: []
+    details:
+      - Lambda の関数とイベントソース（SQS のキューなど）を結ぶ、イベントソースマッピングを一覧にします。
+      - '`event_source_arn` と `function_name` は、片方だけを渡すことも、両方を渡すこともできます。'
+    stdin: none
+    output:
+      format: none
+    mcp_output:
+      fields:
+        EventSourceMappings: 'イベントソースマッピングの配列です。'
+        NextToken: 'awscli が足す続きのトークンです。`max_items` で結果が切れたときだけ入ります。値は `nextToken` と同じです。'
+        lines: '出力を 1 行ずつに分けた配列です。成功して、出力が JSON のオブジェクトでないときに入ります。空の出力と、警告だけの出力が当たります。'
+        nextToken: '`max_items` で結果が切れたときだけ入ります。続きを取るときは、この値を `starting_token` に渡します。'
+        output: '秘匿化した出力の先頭です。成功して、出力が上限を超えたときだけ入ります。このとき、AWS の応答の項目は入りません。'
+        truncated: '出力が上限を超えたときだけ、`true` で入ります。このとき `output` は出力の先頭だけを持ちます。'
+    diagnostics: default
+    environment: []
+    exit_status:
+      - kind: invalid-input
+        when: '入力が、書式か排他の規則に反しています。awscli を動かす前に確かめます。awscli が引数を受け付けなかったときも、この種別になります。'
+      - kind: awscli-missing
+        when: 'awscli が入っていないか、`PATH` にないか、2.22 より古い版です。'
+      - kind: auth-missing
+        when: プロファイルの認証情報も SSO の設定も見つかりません。
+      - kind: auth-expired
+        when: SSO のセッションか認証情報の期限が切れています。
+      - kind: permission-denied
+        when: プロファイルに、その操作の権限がありません。
+      - kind: resource-not-found
+        when: awscli が、対象のリソースが無いと返しました。
+      - kind: timeout
+        when: awscli が 120 秒以内に終わりません。
+      - kind: other
+        when: 'awscli が、上のどれにも当てはまらない理由で失敗しました。'
+    on_error: default
+    effects:
+      - target: aws
+        kind: read
+        what: '`lambda list-event-source-mappings` を呼びます。'
+    prerequisites:
+      - '`PATH` にある awscli v2（2.22 以降）が要ります。'
+      - '対象のプロファイルの認証情報が要ります。SSO のプロファイルでは、先に `aws_sso_login` を呼びます。'
+    idempotent: true
+    examples:
+      - arguments:
+          function_name: 'my-function'
+        note: 関数 1 つのマッピングを一覧にします。
+    default_notes:
+      profile: '省くと、awscli の決め方に従います。`AWS_PROFILE`、既定のプロファイルの順で決まります。'
+      region: '省くと、`AWS_REGION`、`AWS_DEFAULT_REGION`、プロファイルの設定の順で決まります。'
+    behaviors:
+      - id: PT-AWS-LAMBDA-LIST-EVENT-SOURCE-MAPPINGS-01
+        pattern: event
+        statement: '引数なしで呼ぶと、awscli の `lambda list-event-source-mappings` を実行し、JSON 出力の項目を結果の最上位に載せた成功の応答を返します'
+      - id: PT-AWS-LAMBDA-LIST-EVENT-SOURCE-MAPPINGS-02
+        pattern: event
+        statement: '応答に `NextToken` が含まれると、その値を `nextToken` に載せます'
+  PT-AWS-LAMBDA-LIST-FUNCTIONS:
+    summary: リージョンの Lambda の関数を一覧にします。
+    arguments:
+      max_items: 1 回の応答で返す項目の数の上限です。
+      profile: AWS のプロファイルの名前です。
+      region: 'AWS のリージョンです（例: `ap-northeast-1`）。'
+      starting_token: '前の応答の `nextToken` です。渡すと、次のページを取得します。'
+    constraints: []
+    details:
+      - リージョンの Lambda の関数を、1 回の呼び出しで 1 ページずつ一覧にします。
+      - '続きのページが残っているときは、`nextToken` を返します。'
+    stdin: none
+    output:
+      format: none
+    mcp_output:
+      fields:
+        Functions: '関数の設定の配列です。'
+        NextToken: 'awscli が足す続きのトークンです。`max_items` で結果が切れたときだけ入ります。値は `nextToken` と同じです。'
+        lines: '出力を 1 行ずつに分けた配列です。成功して、出力が JSON のオブジェクトでないときに入ります。空の出力と、警告だけの出力が当たります。'
+        nextToken: '`max_items` で結果が切れたときだけ入ります。続きを取るときは、この値を `starting_token` に渡します。'
+        output: '秘匿化した出力の先頭です。成功して、出力が上限を超えたときだけ入ります。このとき、AWS の応答の項目は入りません。'
+        truncated: '出力が上限を超えたときだけ、`true` で入ります。このとき `output` は出力の先頭だけを持ちます。'
+    diagnostics: default
+    environment: []
+    exit_status:
+      - kind: invalid-input
+        when: '入力が、書式か排他の規則に反しています。awscli を動かす前に確かめます。awscli が引数を受け付けなかったときも、この種別になります。'
+      - kind: awscli-missing
+        when: 'awscli が入っていないか、`PATH` にないか、2.22 より古い版です。'
+      - kind: auth-missing
+        when: プロファイルの認証情報も SSO の設定も見つかりません。
+      - kind: auth-expired
+        when: SSO のセッションか認証情報の期限が切れています。
+      - kind: permission-denied
+        when: プロファイルに、その操作の権限がありません。
+      - kind: resource-not-found
+        when: awscli が、対象のリソースが無いと返しました。
+      - kind: timeout
+        when: awscli が 120 秒以内に終わりません。
+      - kind: other
+        when: 'awscli が、上のどれにも当てはまらない理由で失敗しました。'
+    on_error: default
+    effects:
+      - target: aws
+        kind: read
+        what: '`lambda list-functions` を呼びます。'
+    prerequisites:
+      - '`PATH` にある awscli v2（2.22 以降）が要ります。'
+      - '対象のプロファイルの認証情報が要ります。SSO のプロファイルでは、先に `aws_sso_login` を呼びます。'
+    idempotent: true
+    examples:
+      - arguments:
+          region: 'ap-northeast-1'
+          max_items: 20
+        note: 関数を 20 件まで一覧にします。
+    default_notes:
+      profile: '省くと、awscli の決め方に従います。`AWS_PROFILE`、既定のプロファイルの順で決まります。'
+      region: '省くと、`AWS_REGION`、`AWS_DEFAULT_REGION`、プロファイルの設定の順で決まります。'
+    behaviors:
+      - id: PT-AWS-LAMBDA-LIST-FUNCTIONS-01
+        pattern: event
+        statement: '引数なしで呼ぶと、awscli の `lambda list-functions` を実行し、JSON 出力の項目を結果の最上位に載せた成功の応答を返します'
+      - id: PT-AWS-LAMBDA-LIST-FUNCTIONS-02
+        pattern: event
+        statement: '応答に `NextToken` が含まれると、その値を `nextToken` に載せます'
+  PT-AWS-LOGS-DESCRIBE-LOG-GROUPS:
+    summary: CloudWatch Logs のロググループを一覧にします。
+    arguments:
+      log_group_name_prefix: ロググループの名前の接頭辞です。
+      max_items: 1 回の応答で返す項目の数の上限です。
+      profile: AWS のプロファイルの名前です。
+      region: 'AWS のリージョンです（例: `ap-northeast-1`）。'
+      starting_token: '前の応答の `nextToken` です。渡すと、次のページを取得します。'
+    constraints: []
+    details:
+      - CloudWatch Logs のロググループを一覧にします。名前の接頭辞で絞り込めます。
+    stdin: none
+    output:
+      format: none
+    mcp_output:
+      fields:
+        NextToken: 'awscli が足す続きのトークンです。`max_items` で結果が切れたときだけ入ります。値は `nextToken` と同じです。'
+        lines: '出力を 1 行ずつに分けた配列です。成功して、出力が JSON のオブジェクトでないときに入ります。空の出力と、警告だけの出力が当たります。'
+        logGroups: 'ロググループの配列です。'
+        nextToken: '`max_items` で結果が切れたときだけ入ります。続きを取るときは、この値を `starting_token` に渡します。'
+        output: '秘匿化した出力の先頭です。成功して、出力が上限を超えたときだけ入ります。このとき、AWS の応答の項目は入りません。'
+        truncated: '出力が上限を超えたときだけ、`true` で入ります。このとき `output` は出力の先頭だけを持ちます。'
+    diagnostics: default
+    environment: []
+    exit_status:
+      - kind: invalid-input
+        when: '入力が、書式か排他の規則に反しています。awscli を動かす前に確かめます。awscli が引数を受け付けなかったときも、この種別になります。'
+      - kind: awscli-missing
+        when: 'awscli が入っていないか、`PATH` にないか、2.22 より古い版です。'
+      - kind: auth-missing
+        when: プロファイルの認証情報も SSO の設定も見つかりません。
+      - kind: auth-expired
+        when: SSO のセッションか認証情報の期限が切れています。
+      - kind: permission-denied
+        when: プロファイルに、その操作の権限がありません。
+      - kind: resource-not-found
+        when: awscli が、対象のリソースが無いと返しました。
+      - kind: timeout
+        when: awscli が 120 秒以内に終わりません。
+      - kind: other
+        when: 'awscli が、上のどれにも当てはまらない理由で失敗しました。'
+    on_error: default
+    effects:
+      - target: aws
+        kind: read
+        what: '`logs describe-log-groups` を呼びます。'
+    prerequisites:
+      - '`PATH` にある awscli v2（2.22 以降）が要ります。'
+      - '対象のプロファイルの認証情報が要ります。SSO のプロファイルでは、先に `aws_sso_login` を呼びます。'
+    idempotent: true
+    examples:
+      - arguments:
+          log_group_name_prefix: '/aws/lambda/'
+        note: Lambda のロググループを一覧にします。
+    default_notes:
+      profile: '省くと、awscli の決め方に従います。`AWS_PROFILE`、既定のプロファイルの順で決まります。'
+      region: '省くと、`AWS_REGION`、`AWS_DEFAULT_REGION`、プロファイルの設定の順で決まります。'
+    behaviors:
+      - id: PT-AWS-LOGS-DESCRIBE-LOG-GROUPS-01
+        pattern: event
+        statement: '引数なしで呼ぶと、awscli の `logs describe-log-groups` を実行し、JSON 出力の項目を結果の最上位に載せた成功の応答を返します'
+      - id: PT-AWS-LOGS-DESCRIBE-LOG-GROUPS-02
+        pattern: event
+        statement: '応答に `NextToken` が含まれると、その値を `nextToken` に載せます'
+  PT-AWS-LOGS-DESCRIBE-LOG-STREAMS:
+    summary: ロググループ 1 つのログストリームを一覧にします。
+    arguments:
+      descending: '`true` にすると、降順で並べます。'
+      log_group_name: 対象のロググループの名前です。
+      log_stream_name_prefix: ログストリームの名前の接頭辞です。
+      max_items: 1 回の応答で返す項目の数の上限です。
+      order_by: 並べ替えのキーです。
+      profile: AWS のプロファイルの名前です。
+      region: 'AWS のリージョンです（例: `ap-northeast-1`）。'
+      starting_token: '前の応答の `nextToken` です。渡すと、次のページを取得します。'
+    constraints: []
+    details:
+      - ロググループ 1 つのログストリームを一覧にします。
+      - '`LastEventTime` の降順で並べると、最新のストリームが先頭になります。'
+    stdin: none
+    output:
+      format: none
+    mcp_output:
+      fields:
+        NextToken: 'awscli が足す続きのトークンです。`max_items` で結果が切れたときだけ入ります。値は `nextToken` と同じです。'
+        lines: '出力を 1 行ずつに分けた配列です。成功して、出力が JSON のオブジェクトでないときに入ります。空の出力と、警告だけの出力が当たります。'
+        logStreams: 'ログストリームの配列です。'
+        nextToken: '`max_items` で結果が切れたときだけ入ります。続きを取るときは、この値を `starting_token` に渡します。'
+        output: '秘匿化した出力の先頭です。成功して、出力が上限を超えたときだけ入ります。このとき、AWS の応答の項目は入りません。'
+        truncated: '出力が上限を超えたときだけ、`true` で入ります。このとき `output` は出力の先頭だけを持ちます。'
+    diagnostics: default
+    environment: []
+    exit_status:
+      - kind: invalid-input
+        when: '入力が、書式か排他の規則に反しています。awscli を動かす前に確かめます。awscli が引数を受け付けなかったときも、この種別になります。'
+      - kind: awscli-missing
+        when: 'awscli が入っていないか、`PATH` にないか、2.22 より古い版です。'
+      - kind: auth-missing
+        when: プロファイルの認証情報も SSO の設定も見つかりません。
+      - kind: auth-expired
+        when: SSO のセッションか認証情報の期限が切れています。
+      - kind: permission-denied
+        when: プロファイルに、その操作の権限がありません。
+      - kind: resource-not-found
+        when: 名前で指したリソースが、そのリージョンにありません。
+      - kind: timeout
+        when: awscli が 120 秒以内に終わりません。
+      - kind: other
+        when: 'awscli が、上のどれにも当てはまらない理由で失敗しました。'
+    on_error: default
+    effects:
+      - target: aws
+        kind: read
+        what: '`logs describe-log-streams` を呼びます。'
+    prerequisites:
+      - '`PATH` にある awscli v2（2.22 以降）が要ります。'
+      - '対象のプロファイルの認証情報が要ります。SSO のプロファイルでは、先に `aws_sso_login` を呼びます。'
+    idempotent: true
+    examples:
+      - arguments:
+          log_group_name: '/aws/lambda/my-function'
+          order_by: 'LastEventTime'
+          descending: true
+          max_items: 1
+        note: 最新のログストリームを探します。
+    default_notes:
+      profile: '省くと、awscli の決め方に従います。`AWS_PROFILE`、既定のプロファイルの順で決まります。'
+      region: '省くと、`AWS_REGION`、`AWS_DEFAULT_REGION`、プロファイルの設定の順で決まります。'
+    behaviors:
+      - id: PT-AWS-LOGS-DESCRIBE-LOG-STREAMS-01
+        pattern: event
+        statement: '`log_group_name` を渡して呼ぶと、awscli の `logs describe-log-streams` を実行し、JSON 出力の項目を結果の最上位に載せた成功の応答を返します'
+      - id: PT-AWS-LOGS-DESCRIBE-LOG-STREAMS-02
+        pattern: event
+        statement: '`descending` を省いて呼ぶと、昇順を表す `--no-descending` を付けて実行します'
+      - id: PT-AWS-LOGS-DESCRIBE-LOG-STREAMS-03
+        pattern: event
+        statement: '応答に `NextToken` が含まれると、その値を `nextToken` に載せます'
+  PT-AWS-LOGS-FILTER-LOG-EVENTS:
+    summary: ロググループのイベントを、フィルタパターンで検索します。
+    arguments:
+      end_time: 終了時刻です（UNIX エポックからのミリ秒）。
+      filter_pattern: CloudWatch Logs のフィルタパターンです。
+      log_group_name: 対象のロググループの名前です。
+      log_stream_name_prefix: '検索するログストリームの名前の接頭辞です。`log_stream_names` と一緒には渡せません。'
+      log_stream_names: '検索するログストリームの名前です。`log_stream_name_prefix` と一緒には渡せません。'
+      max_items: 1 回の応答で返す項目の数の上限です。
+      profile: AWS のプロファイルの名前です。
+      region: 'AWS のリージョンです（例: `ap-northeast-1`）。'
+      start_time: 開始時刻です（UNIX エポックからのミリ秒）。
+      starting_token: '前の応答の `nextToken` です。渡すと、次のページを取得します。'
+    constraints:
+      - conflicts:
+          - log_stream_names
+          - log_stream_name_prefix
+    details:
+      - ロググループのイベントを、フィルタパターンで検索します。全部のストリームか、選んだストリームが対象です。
+    stdin: none
+    output:
+      format: none
+    mcp_output:
+      fields:
+        NextToken: 'awscli が足す続きのトークンです。`max_items` で結果が切れたときだけ入ります。値は `nextToken` と同じです。'
+        events: '条件に合ったログイベントの配列です。'
+        lines: '出力を 1 行ずつに分けた配列です。成功して、出力が JSON のオブジェクトでないときに入ります。空の出力と、警告だけの出力が当たります。'
+        nextToken: '`max_items` で結果が切れたときだけ入ります。続きを取るときは、この値を `starting_token` に渡します。'
+        output: '秘匿化した出力の先頭です。成功して、出力が上限を超えたときだけ入ります。このとき、AWS の応答の項目は入りません。'
+        searchedLogStreams: '調べたログストリームの配列です。AWS は今この項目を埋めず、空の配列を返します。'
+        truncated: '出力が上限を超えたときだけ、`true` で入ります。このとき `output` は出力の先頭だけを持ちます。'
+    diagnostics: default
+    environment: []
+    exit_status:
+      - kind: invalid-input
+        when: '入力が、書式か排他の規則に反しています。awscli を動かす前に確かめます。awscli が引数を受け付けなかったときも、この種別になります。'
+      - kind: awscli-missing
+        when: 'awscli が入っていないか、`PATH` にないか、2.22 より古い版です。'
+      - kind: auth-missing
+        when: プロファイルの認証情報も SSO の設定も見つかりません。
+      - kind: auth-expired
+        when: SSO のセッションか認証情報の期限が切れています。
+      - kind: permission-denied
+        when: プロファイルに、その操作の権限がありません。
+      - kind: resource-not-found
+        when: 名前で指したリソースが、そのリージョンにありません。
+      - kind: timeout
+        when: awscli が 120 秒以内に終わりません。
+      - kind: other
+        when: 'awscli が、上のどれにも当てはまらない理由で失敗しました。'
+    on_error: default
+    effects:
+      - target: aws
+        kind: read
+        what: '`logs filter-log-events` を呼びます。'
+    prerequisites:
+      - '`PATH` にある awscli v2（2.22 以降）が要ります。'
+      - '対象のプロファイルの認証情報が要ります。SSO のプロファイルでは、先に `aws_sso_login` を呼びます。'
+    idempotent: true
+    examples:
+      - arguments:
+          log_group_name: '/aws/lambda/my-function'
+          filter_pattern: 'ERROR'
+          max_items: 50
+        note: '`ERROR` のイベントを探します。'
+    default_notes:
+      profile: '省くと、awscli の決め方に従います。`AWS_PROFILE`、既定のプロファイルの順で決まります。'
+      region: '省くと、`AWS_REGION`、`AWS_DEFAULT_REGION`、プロファイルの設定の順で決まります。'
+    behaviors:
+      - id: PT-AWS-LOGS-FILTER-LOG-EVENTS-01
+        pattern: event
+        statement: '`log_group_name` を渡して呼ぶと、awscli の `logs filter-log-events` を実行し、JSON 出力の項目を結果の最上位に載せた成功の応答を返します'
+      - id: PT-AWS-LOGS-FILTER-LOG-EVENTS-02
+        pattern: unwanted
+        statement: 'もし `log_stream_names` と `log_stream_name_prefix` を共に渡したなら、awscli を起動せず `invalid-input` の失敗を返します'
+      - id: PT-AWS-LOGS-FILTER-LOG-EVENTS-03
+        pattern: event
+        statement: '応答に `NextToken` が含まれると、その値を `nextToken` に載せます'
+  PT-AWS-LOGS-GET-LOG-EVENTS:
+    summary: ログストリーム 1 つのイベントを返します。
+    arguments:
+      end_time: 終了時刻です（UNIX エポックからのミリ秒）。
+      limit: 返すイベントの数の上限です（1〜10000）。
+      log_group_name: 対象のロググループの名前です。
+      log_stream_name: 対象のログストリームの名前です。
+      next_token: '前の応答の `nextForwardToken` か `nextBackwardToken` です。'
+      profile: AWS のプロファイルの名前です。
+      region: 'AWS のリージョンです（例: `ap-northeast-1`）。'
+      start_from_head: '`true` にすると、古いイベントから先に返します。'
+      start_time: 開始時刻です（UNIX エポックからのミリ秒）。
+    constraints: []
+    details:
+      - 'ログストリーム 1 つのイベントを返します。API のページ送りのトークンは、結果の最上位に入ります。'
+      - '続きを取得するには、応答の `nextForwardToken` を `next_token` に渡します。'
+    stdin: none
+    output:
+      format: none
+    mcp_output:
+      fields:
+        events: 'ログイベントの配列です。'
+        lines: '出力を 1 行ずつに分けた配列です。成功して、出力が JSON のオブジェクトでないときに入ります。空の出力と、警告だけの出力が当たります。'
+        nextBackwardToken: '古い向きに続きを取るトークンです。'
+        nextForwardToken: '新しい向きに続きを取るトークンです。続きを取るときは、この値を `next_token` に渡します。'
+        output: '秘匿化した出力の先頭です。成功して、出力が上限を超えたときだけ入ります。このとき、AWS の応答の項目は入りません。'
+        truncated: '出力が上限を超えたときだけ、`true` で入ります。このとき `output` は出力の先頭だけを持ちます。'
+    diagnostics: default
+    environment: []
+    exit_status:
+      - kind: invalid-input
+        when: '入力が、書式か排他の規則に反しています。awscli を動かす前に確かめます。awscli が引数を受け付けなかったときも、この種別になります。'
+      - kind: awscli-missing
+        when: 'awscli が入っていないか、`PATH` にないか、2.22 より古い版です。'
+      - kind: auth-missing
+        when: プロファイルの認証情報も SSO の設定も見つかりません。
+      - kind: auth-expired
+        when: SSO のセッションか認証情報の期限が切れています。
+      - kind: permission-denied
+        when: プロファイルに、その操作の権限がありません。
+      - kind: resource-not-found
+        when: 名前で指したリソースが、そのリージョンにありません。
+      - kind: timeout
+        when: awscli が 120 秒以内に終わりません。
+      - kind: other
+        when: 'awscli が、上のどれにも当てはまらない理由で失敗しました。'
+    on_error: default
+    effects:
+      - target: aws
+        kind: read
+        what: '`logs get-log-events` を呼びます。'
+    prerequisites:
+      - '`PATH` にある awscli v2（2.22 以降）が要ります。'
+      - '対象のプロファイルの認証情報が要ります。SSO のプロファイルでは、先に `aws_sso_login` を呼びます。'
+    idempotent: true
+    examples:
+      - arguments:
+          log_group_name: '/aws/lambda/my-function'
+          log_stream_name: '2026/09/01/[$LATEST]abc'
+          limit: 100
+        note: ストリーム 1 つのイベントを 100 件取得します。
+    default_notes:
+      profile: '省くと、awscli の決め方に従います。`AWS_PROFILE`、既定のプロファイルの順で決まります。'
+      region: '省くと、`AWS_REGION`、`AWS_DEFAULT_REGION`、プロファイルの設定の順で決まります。'
+    behaviors:
+      - id: PT-AWS-LOGS-GET-LOG-EVENTS-01
+        pattern: event
+        statement: 'ロググループとストリームの名前を渡して呼ぶと、awscli の `logs get-log-events` を実行し、JSON 出力の項目を結果の最上位に載せた成功の応答を返します'
+      - id: PT-AWS-LOGS-GET-LOG-EVENTS-02
+        pattern: event
+        statement: '`start_from_head` を省いて呼ぶと、新しい側から返すことを表す `--no-start-from-head` を付けて実行します'
+  PT-AWS-RDS-DESCRIBE-DB-CLUSTERS:
+    summary: RDS の DB クラスターを一覧にします。
+    arguments:
+      db_cluster_identifier: クラスターの識別子か ARN です。省くと、すべてのクラスターが対象です。
+      max_items: 1 回の応答で返す項目の数の上限です。
+      profile: AWS のプロファイルの名前です。
+      region: 'AWS のリージョンです（例: `ap-northeast-1`）。'
+      starting_token: '前の応答の `nextToken` です。渡すと、次のページを取得します。'
+    constraints: []
+    details:
+      - 'RDS の DB クラスターを一覧にします。`db_cluster_identifier` を渡すと、そのクラスター 1 つを返します。'
+    stdin: none
+    output:
+      format: none
+    mcp_output:
+      fields:
+        DBClusters: 'DB クラスターの配列です。'
+        NextToken: 'awscli が足す続きのトークンです。`max_items` で結果が切れたときだけ入ります。値は `nextToken` と同じです。'
+        lines: '出力を 1 行ずつに分けた配列です。成功して、出力が JSON のオブジェクトでないときに入ります。空の出力と、警告だけの出力が当たります。'
+        nextToken: '`max_items` で結果が切れたときだけ入ります。続きを取るときは、この値を `starting_token` に渡します。'
+        output: '秘匿化した出力の先頭です。成功して、出力が上限を超えたときだけ入ります。このとき、AWS の応答の項目は入りません。'
+        truncated: '出力が上限を超えたときだけ、`true` で入ります。このとき `output` は出力の先頭だけを持ちます。'
+    diagnostics: default
+    environment: []
+    exit_status:
+      - kind: invalid-input
+        when: '入力が、書式か排他の規則に反しています。awscli を動かす前に確かめます。awscli が引数を受け付けなかったときも、この種別になります。'
+      - kind: awscli-missing
+        when: 'awscli が入っていないか、`PATH` にないか、2.22 より古い版です。'
+      - kind: auth-missing
+        when: プロファイルの認証情報も SSO の設定も見つかりません。
+      - kind: auth-expired
+        when: SSO のセッションか認証情報の期限が切れています。
+      - kind: permission-denied
+        when: プロファイルに、その操作の権限がありません。
+      - kind: resource-not-found
+        when: awscli が、対象のリソースが無いと返しました。
+      - kind: timeout
+        when: awscli が 120 秒以内に終わりません。
+      - kind: other
+        when: 'awscli が、上のどれにも当てはまらない理由で失敗しました。'
+    on_error: default
+    effects:
+      - target: aws
+        kind: read
+        what: '`rds describe-db-clusters` を呼びます。'
+    prerequisites:
+      - '`PATH` にある awscli v2（2.22 以降）が要ります。'
+      - '対象のプロファイルの認証情報が要ります。SSO のプロファイルでは、先に `aws_sso_login` を呼びます。'
+    idempotent: true
+    examples:
+      - arguments:
+          db_cluster_identifier: 'my-cluster'
+        note: クラスターを 1 つ取得します。
+    default_notes:
+      profile: '省くと、awscli の決め方に従います。`AWS_PROFILE`、既定のプロファイルの順で決まります。'
+      region: '省くと、`AWS_REGION`、`AWS_DEFAULT_REGION`、プロファイルの設定の順で決まります。'
+    behaviors:
+      - id: PT-AWS-RDS-DESCRIBE-DB-CLUSTERS-01
+        pattern: event
+        statement: '引数なしで呼ぶと、awscli の `rds describe-db-clusters` を実行し、JSON 出力の項目を結果の最上位に載せた成功の応答を返します'
+      - id: PT-AWS-RDS-DESCRIBE-DB-CLUSTERS-02
+        pattern: event
+        statement: '応答に `NextToken` が含まれると、その値を `nextToken` に載せます'
+  PT-AWS-RDS-DESCRIBE-DB-INSTANCES:
+    summary: RDS の DB インスタンスを一覧にします。
+    arguments:
+      db_instance_identifier: インスタンスの識別子か ARN です。省くと、すべてのインスタンスが対象です。
+      max_items: 1 回の応答で返す項目の数の上限です。
+      profile: AWS のプロファイルの名前です。
+      region: 'AWS のリージョンです（例: `ap-northeast-1`）。'
+      starting_token: '前の応答の `nextToken` です。渡すと、次のページを取得します。'
+    constraints: []
+    details:
+      - 'RDS の DB インスタンスを一覧にします。`db_instance_identifier` を渡すと、そのインスタンス 1 つを返します。'
+    stdin: none
+    output:
+      format: none
+    mcp_output:
+      fields:
+        DBInstances: 'DB インスタンスの配列です。'
+        NextToken: 'awscli が足す続きのトークンです。`max_items` で結果が切れたときだけ入ります。値は `nextToken` と同じです。'
+        lines: '出力を 1 行ずつに分けた配列です。成功して、出力が JSON のオブジェクトでないときに入ります。空の出力と、警告だけの出力が当たります。'
+        nextToken: '`max_items` で結果が切れたときだけ入ります。続きを取るときは、この値を `starting_token` に渡します。'
+        output: '秘匿化した出力の先頭です。成功して、出力が上限を超えたときだけ入ります。このとき、AWS の応答の項目は入りません。'
+        truncated: '出力が上限を超えたときだけ、`true` で入ります。このとき `output` は出力の先頭だけを持ちます。'
+    diagnostics: default
+    environment: []
+    exit_status:
+      - kind: invalid-input
+        when: '入力が、書式か排他の規則に反しています。awscli を動かす前に確かめます。awscli が引数を受け付けなかったときも、この種別になります。'
+      - kind: awscli-missing
+        when: 'awscli が入っていないか、`PATH` にないか、2.22 より古い版です。'
+      - kind: auth-missing
+        when: プロファイルの認証情報も SSO の設定も見つかりません。
+      - kind: auth-expired
+        when: SSO のセッションか認証情報の期限が切れています。
+      - kind: permission-denied
+        when: プロファイルに、その操作の権限がありません。
+      - kind: resource-not-found
+        when: awscli が、対象のリソースが無いと返しました。
+      - kind: timeout
+        when: awscli が 120 秒以内に終わりません。
+      - kind: other
+        when: 'awscli が、上のどれにも当てはまらない理由で失敗しました。'
+    on_error: default
+    effects:
+      - target: aws
+        kind: read
+        what: '`rds describe-db-instances` を呼びます。'
+    prerequisites:
+      - '`PATH` にある awscli v2（2.22 以降）が要ります。'
+      - '対象のプロファイルの認証情報が要ります。SSO のプロファイルでは、先に `aws_sso_login` を呼びます。'
+    idempotent: true
+    examples:
+      - arguments:
+          db_instance_identifier: 'my-db'
+        note: インスタンスを 1 つ取得します。
+    default_notes:
+      profile: '省くと、awscli の決め方に従います。`AWS_PROFILE`、既定のプロファイルの順で決まります。'
+      region: '省くと、`AWS_REGION`、`AWS_DEFAULT_REGION`、プロファイルの設定の順で決まります。'
+    behaviors:
+      - id: PT-AWS-RDS-DESCRIBE-DB-INSTANCES-01
+        pattern: event
+        statement: '引数なしで呼ぶと、awscli の `rds describe-db-instances` を実行し、JSON 出力の項目を結果の最上位に載せた成功の応答を返します'
+      - id: PT-AWS-RDS-DESCRIBE-DB-INSTANCES-02
+        pattern: event
+        statement: '応答に `NextToken` が含まれると、その値を `nextToken` に載せます'
+  PT-AWS-RDS-DESCRIBE-EVENTS:
+    summary: RDS のイベントを返します。
+    arguments:
+      duration: '今からさかのぼる分数です。`start_time`・`end_time` と一緒には渡せません。'
+      end_time: '終了時刻です。タイムゾーンを付けた ISO 8601 の形式（`Z` か `+09:00` の形）で、`start_time` と同じように渡します。'
+      event_categories: '絞り込むイベントのカテゴリです（例: `availability`、`failover`）。'
+      max_items: 1 回の応答で返す項目の数の上限です。
+      profile: AWS のプロファイルの名前です。
+      region: 'AWS のリージョンです（例: `ap-northeast-1`）。'
+      source_identifier: 'イベントの発生元の識別子です。渡すときは、`source_type` も渡します。'
+      source_type: イベントの発生元の種類です。
+      start_time: '開始時刻です。タイムゾーンを付けた ISO 8601 の形式（`Z` か `+09:00` の形）で渡します。例は `2026-09-01T00:00:00Z` と `2026-09-01T09:00:00+09:00` です。'
+      starting_token: '前の応答の `nextToken` です。渡すと、次のページを取得します。'
+    constraints:
+      - conflicts:
+          - start_time
+          - duration
+      - conflicts:
+          - end_time
+          - duration
+    details:
+      - DB インスタンスやクラスターといった RDS の発生元のイベント（停止やフェイルオーバーなど）を返します。
+      - '`duration` は、`start_time`・`end_time` のどちらとも一緒に渡せません。'
+    stdin: none
+    output:
+      format: none
+    mcp_output:
+      fields:
+        Events: 'イベントの配列です。'
+        NextToken: 'awscli が足す続きのトークンです。`max_items` で結果が切れたときだけ入ります。値は `nextToken` と同じです。'
+        lines: '出力を 1 行ずつに分けた配列です。成功して、出力が JSON のオブジェクトでないときに入ります。空の出力と、警告だけの出力が当たります。'
+        nextToken: '`max_items` で結果が切れたときだけ入ります。続きを取るときは、この値を `starting_token` に渡します。'
+        output: '秘匿化した出力の先頭です。成功して、出力が上限を超えたときだけ入ります。このとき、AWS の応答の項目は入りません。'
+        truncated: '出力が上限を超えたときだけ、`true` で入ります。このとき `output` は出力の先頭だけを持ちます。'
+    diagnostics: default
+    environment: []
+    exit_status:
+      - kind: invalid-input
+        when: '入力が、書式か排他の規則に反しています。awscli を動かす前に確かめます。awscli が引数を受け付けなかったときも、この種別になります。'
+      - kind: awscli-missing
+        when: 'awscli が入っていないか、`PATH` にないか、2.22 より古い版です。'
+      - kind: auth-missing
+        when: プロファイルの認証情報も SSO の設定も見つかりません。
+      - kind: auth-expired
+        when: SSO のセッションか認証情報の期限が切れています。
+      - kind: permission-denied
+        when: プロファイルに、その操作の権限がありません。
+      - kind: resource-not-found
+        when: awscli が、対象のリソースが無いと返しました。
+      - kind: timeout
+        when: awscli が 120 秒以内に終わりません。
+      - kind: other
+        when: 'awscli が、上のどれにも当てはまらない理由で失敗しました。'
+    on_error: default
+    effects:
+      - target: aws
+        kind: read
+        what: '`rds describe-events` を呼びます。'
+    prerequisites:
+      - '`PATH` にある awscli v2（2.22 以降）が要ります。'
+      - '対象のプロファイルの認証情報が要ります。SSO のプロファイルでは、先に `aws_sso_login` を呼びます。'
+    idempotent: true
+    examples:
+      - arguments:
+          source_type: 'db-instance'
+          source_identifier: 'my-db'
+          duration: 1440
+        note: 直近 24 時間のイベントを取得します。
+    default_notes:
+      profile: '省くと、awscli の決め方に従います。`AWS_PROFILE`、既定のプロファイルの順で決まります。'
+      region: '省くと、`AWS_REGION`、`AWS_DEFAULT_REGION`、プロファイルの設定の順で決まります。'
+    behaviors:
+      - id: PT-AWS-RDS-DESCRIBE-EVENTS-01
+        pattern: event
+        statement: '引数なしで呼ぶと、awscli の `rds describe-events` を実行し、JSON 出力の項目を結果の最上位に載せた成功の応答を返します'
+      - id: PT-AWS-RDS-DESCRIBE-EVENTS-02
+        pattern: unwanted
+        statement: 'もし `start_time` または `end_time` と `duration` を同時に渡したなら、awscli を起動せず `invalid-input` の失敗を返します'
+      - id: PT-AWS-RDS-DESCRIBE-EVENTS-03
+        pattern: unwanted
+        statement: 'もし `start_time` または `end_time` がタイムゾーンの無い日時なら、awscli を起動せず `invalid-input` の失敗を返します'
+      - id: PT-AWS-RDS-DESCRIBE-EVENTS-04
+        pattern: event
+        statement: '応答に `NextToken` が含まれると、その値を `nextToken` に載せます'
+  PT-AWS-S3-LS:
+    summary: S3 のバケットかプレフィックスの直下を一覧にします。
+    arguments:
+      profile: AWS のプロファイルの名前です。
+      region: 'AWS のリージョンです（例: `ap-northeast-1`）。'
+      s3_uri: '一覧にする対象です（`s3://bucket` か `s3://bucket/prefix/`）。省くと、バケットを一覧にします。'
+    constraints: []
+    details:
+      - 'S3 のバケットかプレフィックスの直下の項目を一覧にします。`s3_uri` を省くと、バケットを一覧にします。'
+      - 'このコマンドは JSON を出しません。出力は、1 行を 1 要素にして `lines` へ入れます。'
+    stdin: none
+    output:
+      format: none
+    mcp_output:
+      fields:
+        lines: '出力を 1 行ずつに分けた配列です。成功して、出力が上限を超えなかったときに入ります。'
+        output: '秘匿化した出力の先頭です。成功して、出力が上限を超えたときだけ入ります。このとき、`lines` は入りません。'
+        truncated: '出力が上限を超えたときだけ、`true` で入ります。このとき `output` は出力の先頭だけを持ちます。'
+    diagnostics: default
+    environment: []
+    exit_status:
+      - kind: invalid-input
+        when: '入力が、書式か排他の規則に反しています。awscli を動かす前に確かめます。awscli が引数を受け付けなかったときも、この種別になります。'
+      - kind: awscli-missing
+        when: 'awscli が入っていないか、`PATH` にないか、2.22 より古い版です。'
+      - kind: auth-missing
+        when: プロファイルの認証情報も SSO の設定も見つかりません。
+      - kind: auth-expired
+        when: SSO のセッションか認証情報の期限が切れています。
+      - kind: permission-denied
+        when: プロファイルに、その操作の権限がありません。
+      - kind: resource-not-found
+        when: 'バケットがありません（`NoSuchBucket`）。'
+      - kind: timeout
+        when: awscli が 120 秒以内に終わりません。
+      - kind: other
+        when: 'awscli が、上のどれにも当てはまらない理由で失敗しました。'
+    on_error: default
+    effects:
+      - target: aws
+        kind: read
+        what: '`s3 ls` を呼びます。'
+    prerequisites:
+      - '`PATH` にある awscli v2（2.22 以降）が要ります。'
+      - '対象のプロファイルの認証情報が要ります。SSO のプロファイルでは、先に `aws_sso_login` を呼びます。'
+    idempotent: true
+    examples:
+      - arguments:
+          s3_uri: 's3://my-bucket/logs/'
+        note: プレフィックスの下の項目を一覧にします。
+    default_notes:
+      profile: '省くと、awscli の決め方に従います。`AWS_PROFILE`、既定のプロファイルの順で決まります。'
+      region: '省くと、`AWS_REGION`、`AWS_DEFAULT_REGION`、プロファイルの設定の順で決まります。'
+    behaviors:
+      - id: PT-AWS-S3-LS-01
+        pattern: event
+        statement: '`s3_uri` を渡して呼ぶと、awscli の `s3 ls` を実行し、その出力を 1 行 1 要素にして `lines` に載せます'
+      - id: PT-AWS-S3-LS-02
+        pattern: event
+        statement: '`s3_uri` を省いて呼ぶと、バケットの一覧を `lines` に載せます'
+      - id: PT-AWS-S3-LS-03
+        pattern: unwanted
+        statement: 'もし `s3_uri` が `s3://` で始まる形でないなら、awscli を起動せず `invalid-input` の失敗を返します'
+  PT-AWS-SCHEDULER-GET-SCHEDULE:
+    summary: EventBridge Scheduler のスケジュール 1 つの定義を返します。
+    arguments:
+      group_name: スケジュールグループの名前です。
+      name: スケジュールの名前です。
+      profile: AWS のプロファイルの名前です。
+      region: 'AWS のリージョンです（例: `ap-northeast-1`）。'
+    constraints: []
+    details:
+      - EventBridge Scheduler のスケジュール 1 つの定義を返します。
+    stdin: none
+    output:
+      format: none
+    mcp_output:
+      fields:
+        ActionAfterCompletion: 'スケジュールが終わった後の動作です。`NONE` か `DELETE` です。'
+        Arn: 'スケジュールの ARN です。'
+        CreationDate: '作った日時です。ISO 8601 の文字列か、epoch 秒の数です。'
+        Description: 'スケジュールの説明です。'
+        EndDate: 'ターゲットを呼べる期間の終わりの日時です。ISO 8601 の文字列か、epoch 秒の数です。'
+        FlexibleTimeWindow: '呼び出しをずらせる幅の設定です。'
+        GroupName: 'スケジュールグループの名前です。'
+        KmsKeyArn: '暗号化に使う KMS キーの ARN です。'
+        LastModificationDate: '最後に変えた日時です。ISO 8601 の文字列か、epoch 秒の数です。'
+        Name: 'スケジュールの名前です。'
+        ScheduleExpression: 'スケジュールの式です。`at`・`rate`・`cron` のどれかの形です。'
+        ScheduleExpressionTimezone: 'スケジュールの式のタイムゾーンです。'
+        StartDate: 'ターゲットを呼べる期間の始めの日時です。ISO 8601 の文字列か、epoch 秒の数です。'
+        State: '`ENABLED` か `DISABLED` です。'
+        Target: 'ターゲットの設定です。'
+        lines: '出力を 1 行ずつに分けた配列です。成功して、出力が JSON のオブジェクトでないときに入ります。空の出力と、警告だけの出力が当たります。'
+        output: '秘匿化した出力の先頭です。成功して、出力が上限を超えたときだけ入ります。このとき、AWS の応答の項目は入りません。'
+        truncated: '出力が上限を超えたときだけ、`true` で入ります。このとき `output` は出力の先頭だけを持ちます。'
+    diagnostics: default
+    environment: []
+    exit_status:
+      - kind: invalid-input
+        when: '入力が、書式か排他の規則に反しています。awscli を動かす前に確かめます。awscli が引数を受け付けなかったときも、この種別になります。'
+      - kind: awscli-missing
+        when: 'awscli が入っていないか、`PATH` にないか、2.22 より古い版です。'
+      - kind: auth-missing
+        when: プロファイルの認証情報も SSO の設定も見つかりません。
+      - kind: auth-expired
+        when: SSO のセッションか認証情報の期限が切れています。
+      - kind: permission-denied
+        when: プロファイルに、その操作の権限がありません。
+      - kind: resource-not-found
+        when: 名前で指したリソースが、そのリージョンにありません。
+      - kind: timeout
+        when: awscli が 120 秒以内に終わりません。
+      - kind: other
+        when: 'awscli が、上のどれにも当てはまらない理由で失敗しました。'
+    on_error: default
+    effects:
+      - target: aws
+        kind: read
+        what: '`scheduler get-schedule` を呼びます。'
+    prerequisites:
+      - '`PATH` にある awscli v2（2.22 以降）が要ります。'
+      - '対象のプロファイルの認証情報が要ります。SSO のプロファイルでは、先に `aws_sso_login` を呼びます。'
+    idempotent: true
+    examples:
+      - arguments:
+          name: 'nightly-job'
+          group_name: 'default'
+        note: スケジュールを 1 つ取得します。
+    default_notes:
+      group_name: 省くと、既定のグループです。
+      profile: '省くと、awscli の決め方に従います。`AWS_PROFILE`、既定のプロファイルの順で決まります。'
+      region: '省くと、`AWS_REGION`、`AWS_DEFAULT_REGION`、プロファイルの設定の順で決まります。'
+    behaviors:
+      - id: PT-AWS-SCHEDULER-GET-SCHEDULE-01
+        pattern: event
+        statement: '`name` を渡して呼ぶと、awscli の `scheduler get-schedule` を実行し、JSON 出力の項目を結果の最上位に載せた成功の応答を返します'
+  PT-AWS-SCHEDULER-LIST-SCHEDULES:
+    summary: EventBridge Scheduler のスケジュールを一覧にします。
+    arguments:
+      group_name: 絞り込むスケジュールグループの名前です。
+      max_items: 1 回の応答で返す項目の数の上限です。
+      name_prefix: スケジュールの名前の接頭辞です。
+      profile: AWS のプロファイルの名前です。
+      region: 'AWS のリージョンです（例: `ap-northeast-1`）。'
+      starting_token: '前の応答の `nextToken` です。渡すと、次のページを取得します。'
+      state: 絞り込む状態です。
+    constraints: []
+    details:
+      - EventBridge Scheduler のスケジュールを一覧にします。グループ・名前の接頭辞・状態で絞り込めます。
+    stdin: none
+    output:
+      format: none
+    mcp_output:
+      fields:
+        NextToken: 'awscli が足す続きのトークンです。`max_items` で結果が切れたときだけ入ります。値は `nextToken` と同じです。'
+        Schedules: 'スケジュールの概要の配列です。'
+        lines: '出力を 1 行ずつに分けた配列です。成功して、出力が JSON のオブジェクトでないときに入ります。空の出力と、警告だけの出力が当たります。'
+        nextToken: '`max_items` で結果が切れたときだけ入ります。続きを取るときは、この値を `starting_token` に渡します。'
+        output: '秘匿化した出力の先頭です。成功して、出力が上限を超えたときだけ入ります。このとき、AWS の応答の項目は入りません。'
+        truncated: '出力が上限を超えたときだけ、`true` で入ります。このとき `output` は出力の先頭だけを持ちます。'
+    diagnostics: default
+    environment: []
+    exit_status:
+      - kind: invalid-input
+        when: '入力が、書式か排他の規則に反しています。awscli を動かす前に確かめます。awscli が引数を受け付けなかったときも、この種別になります。'
+      - kind: awscli-missing
+        when: 'awscli が入っていないか、`PATH` にないか、2.22 より古い版です。'
+      - kind: auth-missing
+        when: プロファイルの認証情報も SSO の設定も見つかりません。
+      - kind: auth-expired
+        when: SSO のセッションか認証情報の期限が切れています。
+      - kind: permission-denied
+        when: プロファイルに、その操作の権限がありません。
+      - kind: resource-not-found
+        when: awscli が、対象のリソースが無いと返しました。
+      - kind: timeout
+        when: awscli が 120 秒以内に終わりません。
+      - kind: other
+        when: 'awscli が、上のどれにも当てはまらない理由で失敗しました。'
+    on_error: default
+    effects:
+      - target: aws
+        kind: read
+        what: '`scheduler list-schedules` を呼びます。'
+    prerequisites:
+      - '`PATH` にある awscli v2（2.22 以降）が要ります。'
+      - '対象のプロファイルの認証情報が要ります。SSO のプロファイルでは、先に `aws_sso_login` を呼びます。'
+    idempotent: true
+    examples:
+      - arguments:
+          state: 'ENABLED'
+        note: 有効なスケジュールを一覧にします。
+    default_notes:
+      group_name: 省くと、すべてのグループのスケジュールが対象です。
+      profile: '省くと、awscli の決め方に従います。`AWS_PROFILE`、既定のプロファイルの順で決まります。'
+      region: '省くと、`AWS_REGION`、`AWS_DEFAULT_REGION`、プロファイルの設定の順で決まります。'
+    behaviors:
+      - id: PT-AWS-SCHEDULER-LIST-SCHEDULES-01
+        pattern: event
+        statement: '引数なしで呼ぶと、awscli の `scheduler list-schedules` を実行し、JSON 出力の項目を結果の最上位に載せた成功の応答を返します'
+      - id: PT-AWS-SCHEDULER-LIST-SCHEDULES-02
+        pattern: event
+        statement: '応答に `NextToken` が含まれると、その値を `nextToken` に載せます'
+  PT-AWS-SQS-GET-QUEUE-ATTRIBUTES:
+    summary: SQS のキュー 1 つの属性を返します。
+    arguments:
+      attribute_names: 取得する属性の名前です。省くと、すべての属性を取得します。
+      profile: AWS のプロファイルの名前です。
+      queue_url: 'キューの URL です。`https://` で始まります。'
+      region: 'AWS のリージョンです（例: `ap-northeast-1`）。'
+    constraints: []
+    details:
+      - SQS のキュー 1 つの属性を返します。
+      - '`attribute_names` を省くと、すべての属性を返します。'
+    stdin: none
+    output:
+      format: none
+    mcp_output:
+      fields:
+        Attributes: '属性の名前から値への対応です。値はどれも文字列です。'
+        lines: '出力を 1 行ずつに分けた配列です。成功して、出力が JSON のオブジェクトでないときに入ります。空の出力と、警告だけの出力が当たります。'
+        output: '秘匿化した出力の先頭です。成功して、出力が上限を超えたときだけ入ります。このとき、AWS の応答の項目は入りません。'
+        truncated: '出力が上限を超えたときだけ、`true` で入ります。このとき `output` は出力の先頭だけを持ちます。'
+    diagnostics: default
+    environment: []
+    exit_status:
+      - kind: invalid-input
+        when: '入力が、書式か排他の規則に反しています。awscli を動かす前に確かめます。awscli が引数を受け付けなかったときも、この種別になります。'
+      - kind: awscli-missing
+        when: 'awscli が入っていないか、`PATH` にないか、2.22 より古い版です。'
+      - kind: auth-missing
+        when: プロファイルの認証情報も SSO の設定も見つかりません。
+      - kind: auth-expired
+        when: SSO のセッションか認証情報の期限が切れています。
+      - kind: permission-denied
+        when: プロファイルに、その操作の権限がありません。
+      - kind: resource-not-found
+        when: 名前で指したリソースが、そのリージョンにありません。
+      - kind: timeout
+        when: awscli が 120 秒以内に終わりません。
+      - kind: other
+        when: 'awscli が、上のどれにも当てはまらない理由で失敗しました。'
+    on_error: default
+    effects:
+      - target: aws
+        kind: read
+        what: '`sqs get-queue-attributes` を呼びます。'
+    prerequisites:
+      - '`PATH` にある awscli v2（2.22 以降）が要ります。'
+      - '対象のプロファイルの認証情報が要ります。SSO のプロファイルでは、先に `aws_sso_login` を呼びます。'
+    idempotent: true
+    examples:
+      - arguments:
+          queue_url: 'https://sqs.ap-northeast-1.amazonaws.com/123456789012/my-queue'
+        note: キュー 1 つの属性をすべて取得します。
+    default_notes:
+      profile: '省くと、awscli の決め方に従います。`AWS_PROFILE`、既定のプロファイルの順で決まります。'
+      region: '省くと、`AWS_REGION`、`AWS_DEFAULT_REGION`、プロファイルの設定の順で決まります。'
+    behaviors:
+      - id: PT-AWS-SQS-GET-QUEUE-ATTRIBUTES-01
+        pattern: event
+        statement: '`queue_url` を渡して呼ぶと、awscli の `sqs get-queue-attributes` を実行し、JSON 出力の項目を結果の最上位に載せた成功の応答を返します'
+      - id: PT-AWS-SQS-GET-QUEUE-ATTRIBUTES-02
+        pattern: event
+        statement: '`attribute_names` を省いて呼ぶと、`All` を指定して全属性を取得します'
+  PT-AWS-SQS-LIST-QUEUES:
+    summary: リージョンの SQS のキューの URL を一覧にします。
+    arguments:
+      max_items: 1 回の応答で返す項目の数の上限です。
+      profile: AWS のプロファイルの名前です。
+      queue_name_prefix: キューの名前の接頭辞です。
+      region: 'AWS のリージョンです（例: `ap-northeast-1`）。'
+      starting_token: '前の応答の `nextToken` です。渡すと、次のページを取得します。'
+    constraints: []
+    details:
+      - リージョンの SQS のキューの URL を一覧にします。名前の接頭辞で絞り込めます。
+    stdin: none
+    output:
+      format: none
+    mcp_output:
+      fields:
+        NextToken: 'awscli が足す続きのトークンです。`max_items` で結果が切れたときだけ入ります。値は `nextToken` と同じです。'
+        QueueUrls: 'キューの URL の配列です。'
+        lines: '出力を 1 行ずつに分けた配列です。成功して、出力が JSON のオブジェクトでないときに入ります。空の出力と、警告だけの出力が当たります。'
+        nextToken: '`max_items` で結果が切れたときだけ入ります。続きを取るときは、この値を `starting_token` に渡します。'
+        output: '秘匿化した出力の先頭です。成功して、出力が上限を超えたときだけ入ります。このとき、AWS の応答の項目は入りません。'
+        truncated: '出力が上限を超えたときだけ、`true` で入ります。このとき `output` は出力の先頭だけを持ちます。'
+    diagnostics: default
+    environment: []
+    exit_status:
+      - kind: invalid-input
+        when: '入力が、書式か排他の規則に反しています。awscli を動かす前に確かめます。awscli が引数を受け付けなかったときも、この種別になります。'
+      - kind: awscli-missing
+        when: 'awscli が入っていないか、`PATH` にないか、2.22 より古い版です。'
+      - kind: auth-missing
+        when: プロファイルの認証情報も SSO の設定も見つかりません。
+      - kind: auth-expired
+        when: SSO のセッションか認証情報の期限が切れています。
+      - kind: permission-denied
+        when: プロファイルに、その操作の権限がありません。
+      - kind: resource-not-found
+        when: awscli が、対象のリソースが無いと返しました。
+      - kind: timeout
+        when: awscli が 120 秒以内に終わりません。
+      - kind: other
+        when: 'awscli が、上のどれにも当てはまらない理由で失敗しました。'
+    on_error: default
+    effects:
+      - target: aws
+        kind: read
+        what: '`sqs list-queues` を呼びます。'
+    prerequisites:
+      - '`PATH` にある awscli v2（2.22 以降）が要ります。'
+      - '対象のプロファイルの認証情報が要ります。SSO のプロファイルでは、先に `aws_sso_login` を呼びます。'
+    idempotent: true
+    examples:
+      - arguments:
+          queue_name_prefix: 'orders-'
+        note: '名前が `orders-` で始まるキューを一覧にします。'
+    default_notes:
+      profile: '省くと、awscli の決め方に従います。`AWS_PROFILE`、既定のプロファイルの順で決まります。'
+      region: '省くと、`AWS_REGION`、`AWS_DEFAULT_REGION`、プロファイルの設定の順で決まります。'
+    behaviors:
+      - id: PT-AWS-SQS-LIST-QUEUES-01
+        pattern: event
+        statement: '引数なしで呼ぶと、awscli の `sqs list-queues` を実行し、JSON 出力の項目を結果の最上位に載せた成功の応答を返します'
+      - id: PT-AWS-SQS-LIST-QUEUES-02
+        pattern: event
+        statement: '応答に `NextToken` が含まれると、その値を `nextToken` に載せます'
+  PT-AWS-SSO-LOGIN:
+    summary: AWS SSO のデバイス認可を始め、確認用の URL とユーザーコードを返します。
+    arguments:
+      profile: AWS のプロファイルの名前です。
+    constraints: []
+    details:
+      - プロファイルの AWS SSO のデバイス認可を始めます。承認を待たずに、確認用の URL とユーザーコードを返します。
+      - 認可がまだ承認待ちのプロファイルでもう一度呼ぶと、同じ URL とコードを返します。
+      - '終わったかどうかは、`aws_sso_login_status` で確かめます。'
+    stdin: none
+    output:
+      format: none
+    mcp_output:
+      fields:
+        profile: '認可するプロファイルです。awscli の決め方に任せたときは空です。成功のときと、`failed`・`timed-out` の失敗のときに入ります。'
+        state: '認可の状態です。`pending`・`completed`・`failed`・`timed-out` のどれかです。成功のときと、`failed`・`timed-out` の失敗のときに入ります。'
+        userCode: '`verificationUrl` の画面で入れるコードです。成功して、awscli がコードを出した後に入ります。'
+        verificationUrl: '承認のためにブラウザで開く URL です。成功して、awscli が URL を出した後に入ります。'
+        verificationUrlComplete: 'コードを埋めた URL です。開くと、コードを入れずに承認できます。成功して、awscli が URL を出した後に入ります。'
+    diagnostics: default
+    environment: []
+    exit_status:
+      - kind: invalid-input
+        when: awscli が引数を受け付けませんでした。
+      - kind: awscli-missing
+        when: 'awscli が入っていないか、`PATH` にないか、2.22 より古い版です。'
+      - kind: auth-missing
+        when: プロファイルの認証情報も SSO の設定も見つかりません。
+      - kind: auth-expired
+        when: SSO のセッションか認証情報の期限が切れています。
+      - kind: permission-denied
+        when: プロファイルに、その操作の権限がありません。
+      - kind: resource-not-found
+        when: 名前で指したリソースが、そのリージョンにありません。
+      - kind: timeout
+        when: 確認用の URL とユーザーコードが 15 秒以内に出ません。または、ユーザーが 10 分以内に承認しません。
+      - kind: other
+        when: 'awscli が、上のどれにも当てはまらない理由で失敗しました。'
+    on_error: '始めた認可は、完了・失敗・10 分での時間切れのどれかになるまで、承認待ちのままです。失敗と時間切れは、`aws_sso_login_status` が報告します。'
+    effects:
+      - target: process
+        kind: write
+        what: '`aws sso login --no-browser --use-device-code` をバックグラウンドで始めます。'
+      - target: file
+        kind: destructive
+        what: ユーザーが承認した後で、awscli の SSO のトークンキャッシュを書きます。同じ起動 URL のキャッシュが既にあると、上書きします。
+    prerequisites:
+      - '`PATH` にある awscli v2（2.22 以降）が要ります。'
+      - 'プロファイルに、SSO の設定（`sso_start_url` と `sso_region`）が要ります。'
+    idempotent: false
+    examples:
+      - arguments:
+          profile: 'dev'
+        note: '`dev` のプロファイルのデバイス認可を始めます。'
+    default_notes:
+      profile: '省くと、awscli の決め方に従います。`AWS_PROFILE`、既定のプロファイルの順で決まります。'
+    behaviors:
+      - id: PT-AWS-SSO-LOGIN-01
+        pattern: event
+        statement: 'デバイス認可を開始できると、確認用の URL とユーザーコードを結果の最上位に載せ、`state` が `pending` の応答を承認の完了を待たずに返します'
+      - id: PT-AWS-SSO-LOGIN-02
+        pattern: state
+        statement: '同じ `profile` の認可が `pending` の間、新しい認可を始めず、既存の URL とコードを返します'
+      - id: PT-AWS-SSO-LOGIN-03
+        pattern: unwanted
+        statement: 'もし awscli が 2.22 未満なら、認可を始めずに `kind` `awscli-missing` の失敗を返します'
+      - id: PT-AWS-SSO-LOGIN-04
+        pattern: unwanted
+        statement: 'もし `profile` に SSO 設定が無いなら、`kind` `auth-missing` の失敗を返します'
+      - id: PT-AWS-SSO-LOGIN-05
+        pattern: unwanted
+        statement: 'もし awscli が URL とコードを出す前に終了コード 0 で終わったなら、`state` が `completed` の応答を返します'
+  PT-AWS-SSO-LOGIN-STATUS:
+    summary: '`aws_sso_login` で始めた認可の状態を返します。'
+    arguments:
+      profile: AWS のプロファイルの名前です。
+    constraints: []
+    details:
+      - 'そのプロファイルで `aws_sso_login` が始めた認可の状態（`pending`・`completed`・`failed`・`timed-out` のどれか）を返します。'
+      - awscli は起動しません。
+    stdin: none
+    output:
+      format: none
+    mcp_output:
+      fields:
+        output: '`state` が `completed` のときの awscli の出力です。上限を超えると、先頭だけが残ります。'
+        state: '認可の状態です。`pending`・`completed`・`failed`・`timed-out` のどれかです。成功のときと、`failed`・`timed-out` の失敗のときに入ります。'
+        userCode: '`verificationUrl` の画面で入れるコードです。成功して、awscli がコードを出した後に入ります。'
+        verificationUrl: '承認のためにブラウザで開く URL です。成功して、awscli が URL を出した後に入ります。'
+        verificationUrlComplete: 'コードを埋めた URL です。開くと、コードを入れずに承認できます。成功して、awscli が URL を出した後に入ります。'
+    diagnostics: default
+    environment: []
+    exit_status:
+      - kind: invalid-input
+        when: 'そのプロファイルで `aws_sso_login` を呼んでいません。awscli は起動しません。'
+      - kind: auth-missing
+        when: プロファイルの認証情報も SSO の設定も見つかりません。
+      - kind: auth-expired
+        when: SSO のセッションか認証情報の期限が切れています。
+      - kind: permission-denied
+        when: プロファイルに、その操作の権限がありません。
+      - kind: resource-not-found
+        when: 名前で指したリソースが、そのリージョンにありません。
+      - kind: timeout
+        when: '`aws_sso_login` で始めた認可が、10 分以内に終わりません。'
+      - kind: other
+        when: 'awscli が、上のどれにも当てはまらない理由で失敗しました。'
+    on_error: default
+    effects:
+      - target: process
+        kind: read
+        what: 'MCP サーバが持っている、`aws_sso_login` で始めたログインの状態を読みます。'
+    prerequisites:
+      - '同じプロファイルで、先に `aws_sso_login` を呼んでおきます。'
+    idempotent: true
+    examples:
+      - arguments:
+          profile: 'dev'
+        note: '`dev` のプロファイルの認可が承認されたかどうかを確かめます。'
+    default_notes:
+      profile: '省くと、awscli の決め方に従います。`AWS_PROFILE`、既定のプロファイルの順で決まります。'
+    behaviors:
+      - id: PT-AWS-SSO-LOGIN-STATUS-01
+        pattern: event
+        statement: '承認が済んでから呼ぶと、`state` が `completed` の応答を返します'
+      - id: PT-AWS-SSO-LOGIN-STATUS-02
+        pattern: state
+        statement: '承認を待っている間、`state` が `pending` で、承認前であることを示す応答を返します'
+      - id: PT-AWS-SSO-LOGIN-STATUS-03
+        pattern: unwanted
+        statement: 'もし `aws_sso_login` で認可を開始していないなら、awscli を起動せず `invalid-input` の失敗を返します'
+      - id: PT-AWS-SSO-LOGIN-STATUS-04
+        pattern: unwanted
+        statement: 'もし認可が失敗していたなら、失敗の種別と awscli の出力を含む応答を返します'
+      - id: PT-AWS-SSO-LOGIN-STATUS-05
+        pattern: unwanted
+        statement: 'もし認可が 10 分以内に完了しなかったなら、`kind` `timeout` の失敗を返します'
+  PT-AWS-STS-GET-CALLER-IDENTITY:
+    summary: プロファイルが指す ID のアカウント・ユーザー ID・ARN を返します。
+    arguments:
+      profile: AWS のプロファイルの名前です。
+      region: 'AWS のリージョンです（例: `ap-northeast-1`）。'
+    constraints: []
+    details:
+      - プロファイルから決まる ID の、アカウント・ユーザー ID・ARN を返します。
+    stdin: none
+    output:
+      format: none
+    mcp_output:
+      fields:
+        Account: '呼び出した ID が属する AWS アカウントの ID です。'
+        Arn: '呼び出した ID の ARN です。'
+        UserId: '呼び出した ID の一意の識別子です。'
+        lines: '出力を 1 行ずつに分けた配列です。成功して、出力が JSON のオブジェクトでないときに入ります。空の出力と、警告だけの出力が当たります。'
+        output: '秘匿化した出力の先頭です。成功して、出力が上限を超えたときだけ入ります。このとき、AWS の応答の項目は入りません。'
+        truncated: '出力が上限を超えたときだけ、`true` で入ります。このとき `output` は出力の先頭だけを持ちます。'
+    diagnostics: default
+    environment: []
+    exit_status:
+      - kind: invalid-input
+        when: '入力が、書式か排他の規則に反しています。awscli を動かす前に確かめます。awscli が引数を受け付けなかったときも、この種別になります。'
+      - kind: awscli-missing
+        when: 'awscli が入っていないか、`PATH` にないか、2.22 より古い版です。'
+      - kind: auth-missing
+        when: プロファイルの認証情報も SSO の設定も見つかりません。
+      - kind: auth-expired
+        when: SSO のセッションか認証情報の期限が切れています。
+      - kind: permission-denied
+        when: プロファイルに、その操作の権限がありません。
+      - kind: resource-not-found
+        when: awscli が、対象のリソースが無いと返しました。
+      - kind: timeout
+        when: awscli が 120 秒以内に終わりません。
+      - kind: other
+        when: 'awscli が、上のどれにも当てはまらない理由で失敗しました。'
+    on_error: default
+    effects:
+      - target: aws
+        kind: read
+        what: '`sts get-caller-identity` を呼びます。'
+    prerequisites:
+      - '`PATH` にある awscli v2（2.22 以降）が要ります。'
+      - '対象のプロファイルの認証情報が要ります。SSO のプロファイルでは、先に `aws_sso_login` を呼びます。'
+    idempotent: true
+    examples:
+      - arguments:
+          profile: 'dev'
+        note: '`dev` のプロファイルがどの ID を使うかを確かめます。'
+    default_notes:
+      profile: '省くと、awscli の決め方に従います。`AWS_PROFILE`、既定のプロファイルの順で決まります。'
+      region: '省くと、`AWS_REGION`、`AWS_DEFAULT_REGION`、プロファイルの設定の順で決まります。'
+    behaviors:
+      - id: PT-AWS-STS-GET-CALLER-IDENTITY-01
+        pattern: event
+        statement: '引数なしで呼ぶと、awscli の `sts get-caller-identity` を実行し、JSON 出力の項目を結果の最上位に載せた成功の応答を返します'
+common_mcp_output:
+  fields:
+    kind: '失敗の種別です。失敗のときだけ入ります。`not-allowed` と `invalid-input` は、awscli を動かす前に拒んだ失敗です。ほかに `timeout`・`awscli-missing` と、awscli の失敗の種別があります。'
+    detail: '失敗の文と案内の全文です。失敗のときだけ入ります。'
+    log: '秘匿化した awscli の出力です。失敗のときだけ入ります。上限を超えると先頭だけ残り、切り詰めたときは `detail` の末尾で知らせます。'
+    warnings: '実行中に出た警告の文の配列です。警告が無いときは入りません。awscli の JSON の出力に、ツールが宣言していない最上位のキーがあると、そのキーを落とします。落としたキーの名前は、警告の 1 行で知らせます。'
+common_behaviors:
+  - id: PT-COMMON-01
+    pattern: unwanted
+    statement: 'もし `inputSchema` が宣言した型・範囲・列挙・必須・書式に反する入力を渡したなら、awscli を起動せず入力検証エラーを返します'
+  - id: PT-COMMON-02
+    pattern: event
+    statement: '最上位に宣言外のキーを渡すと、そのキーを無視して通常どおり実行します'
+  - id: PT-COMMON-03
+    pattern: unwanted
+    statement: 'もし配列の要素に宣言外のキーがあるなら、awscli を起動せずに入力検証エラーを返します'
+  - id: PT-COMMON-04
+    pattern: unwanted
+    statement: 'もし公開していないツール名で呼ばれたなら、awscli を起動せずに JSON-RPC エラー -32602 を返します'
+  - id: PT-COMMON-05
+    pattern: unwanted
+    statement: 'もし位置引数または文字列の配列の要素の値が `-` で始まるなら、awscli を起動せず `invalid-input` の失敗を返します'
+  - id: PT-COMMON-06
+    pattern: unwanted
+    statement: 'もし値に制御文字が含まれるなら、awscli を起動せず `invalid-input` の失敗を返します'
+  - id: PT-COMMON-07
+    pattern: unwanted
+    statement: 'もし awscli が見つからないか 2.22 未満なら、`awscli-missing` の失敗を返します'
+  - id: PT-COMMON-08
+    pattern: unwanted
+    statement: 'もし awscli が 120 秒以内に終わらないなら、`kind` `timeout` の失敗を返します'
+  - id: PT-COMMON-09
+    pattern: unwanted
+    statement: 'もし awscli が 0 以外の終了コードで終わったなら、結果は失敗（`isError`）で、失敗の種別 `kind` と、秘匿化済みの出力 `log` を含む応答を `isError` を真にして返します'
+  - id: PT-COMMON-10
+    pattern: ubiquitous
+    statement: '常に、応答の `structuredContent` と同じ内容の JSON を `content` のテキストにも載せます'
+  - id: PT-COMMON-11
+    pattern: unwanted
+    statement: 'もし awscli の出力が 256 KiB を超えたなら、先頭の 256 KiB を `output` に載せ、`truncated` を `true` にします'
+  - id: PT-COMMON-12
+    pattern: ubiquitous
+    statement: '常に、出力中の `aws_secret_access_key=`・`aws_session_token=`・`x-amz-security-token:` の値を `[redacted]` にします'
+  - id: PT-COMMON-13
+    pattern: event
+    statement: 'ツールの呼び出しが失敗した後に次の呼び出しが来ると、同じ接続でその呼び出しに応えます'
+  - id: PT-COMMON-14
+    pattern: unwanted
+    statement: 'もし許可リストの書式の規則に反する入力を渡したなら、awscli を起動せず `invalid-input` の失敗を返します'
+  - id: PT-COMMON-15
+    pattern: ubiquitous
+    statement: '常に、出力中の `AKIA` または `ASIA` で始まるアクセスキー ID を `[redacted]` にします'
+  - id: PT-COMMON-16
+    pattern: unwanted
+    statement: 'もし awscli の JSON の出力に、ツールが宣言していない最上位のキーがあるなら、そのキーを外して成功を返し、外したキーの名前を `warnings` で知らせます'

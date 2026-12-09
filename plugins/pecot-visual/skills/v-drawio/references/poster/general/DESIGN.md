@@ -227,17 +227,17 @@ components:
 - 想定読者: 図 1 枚を渡されて単独で読む日本語話者の技術メンバー・意思決定者。
 - 棲み分け: aws / azure はインフラ構成図のリソース描画、infographic は口頭補足前提の概念図、本スタイルは **文書としての密度** を持つ自己完結ポスター。
 - 本ファイルは、レイアウト指定がない汎用ポスターの設計仕様。スイムレーン処理フロー図のようにレイアウトが定まった依頼は、`references/poster/` 配下のレイアウト別ファイルが担当する。例は `poster/swimlane-flow/DESIGN.md`。
-- 思想ベース: [デジタル庁デザインシステム (DADS)](https://design.digital.go.jp/dads/foundations/typography/) の Typography 規範に準拠。宣言の書体を使い、weight は N(400) と B(700) の 2 階層。最小は 16px。行間は 1.5-1.7。letter-spacing は 0 または 0.02em。イタリックは禁止。サイズスケールは Major Third (1.25) で展開する。base 17px から 21 / 27 / 33 / 52 / 65 とし、14 / 16 も使う。
+- 思想ベース: [デジタル庁デザインシステム (DADS)](https://design.digital.go.jp/dads/foundations/typography/) の Typography 規範に準拠。宣言の書体を使い、weight は N(400) と B(700) の 2 階層。最小は 16px。行間は 1.5-1.7。letter-spacing は 0 または 0.02em。イタリックは禁止。サイズスケールは Major Third (1.25) で算出する。base 17px から 21 / 27 / 33 / 52 / 65 とし、14 / 16 も使う。
 - 本ファイルが記述するのは **design tokens（色・タイポ・余白・形・コンポーネント単位スタイル）のみ**。ページレイアウト・章構成・要素配置は題材ごとに生成エージェントが判断する（[google-labs-code/design.md](https://github.com/google-labs-code/design.md) 公式仕様準拠）。
 
 ### この定義の扱い
 
 - 元データは front matter の YAML とする。書式は [Google DESIGN.md 仕様](https://github.com/google-labs-code/design.md)（alpha）に従う。本文の値は YAML の写しで、食い違ったら YAML を正とする
-- 文字: `components.text-<段>` が `typography.<段>`（書体・大きさ・太さ・行間・字間の組）と文字色（`textColor`）を組にする。1 セルのコンポーネント（badge）でも文字は `text-badge` 側に置く
+- 文字: `components.text-<段>` が `typography.<段>`（書体・大きさ・太さ・行間・字間の組）と文字色（`textColor`）を組にする。1 セルのコンポーネント（badge）でも文字は `text-badge` 側に設定する
 - 面: `components.<部品>` の `backgroundColor`（塗り）・`rounded`・`padding`・`width` / `height` / `size`
 - 描線の色: 線だけのコンポーネント（`divider-*` / `arrow-*`）は、自身の `backgroundColor`。塗りと描線を持つコンポーネント（`panel`）は、`<コンポーネント>-stroke` コンポーネントの `backgroundColor`
 - 拡張の `components.<コンポーネント>.strokeColor` は style 側の写し。本体と食い違ったら、本体を正とする。本体とは、`<コンポーネント>-stroke` と線コンポーネントの `backgroundColor`
-- 仕様に置き場の無い値は、`$extensions` の `pecotv` の下（以下「拡張」）に置く。text セルの必須ベースは、拡張の `textCellBaseStyle`。画面寸法は `canvas`。線幅は `stroke`。コンポーネントごとの値は、拡張の `components.<コンポーネント>`（仕様側と同名）に置く。値は strokeColor / strokeWidth / dashed / endArrow / endFill / paddingX / paddingY / intent 等
+- 仕様に置き場の無い値は、`$extensions` の `pecotv` の下（以下「拡張」）に記述する。text セルの必須ベースは、拡張の `textCellBaseStyle`。画面寸法は `canvas`。線幅は `stroke`。コンポーネントごとの値は、拡張の `components.<コンポーネント>`（仕様側と同名）に記述する。値は strokeColor / strokeWidth / dashed / endArrow / endFill / paddingX / paddingY / intent 等
 - 角丸: `rounded` は実半径 px の尺度。draw.io での書き方は拡張の `rounded.<段>`
 - 余白: `spacing.base` と `spacing.ladder-<値>`（8px ladder の 9 段）
 
@@ -252,25 +252,25 @@ components:
 - `surfaceMuted` (#F3F4F6): 引用・参考ブロック背景。
 - `borderHairline` (#C7CBD1): 標準罫線色。
 
-色は 1 枚あたり 4-5 色に抑える。配色表にない純赤・純緑など追加禁止。
+色は 1 枚あたり 4-5 色に制限する。配色表にない純赤・純緑など追加禁止。
 
-コントラスト比は、白文字 `paperWhite` との組で見る。`badge` の primary 地は 6.29:1。`badge-accent` の accent 地は 5.18:1 で、どちらも WCAG AA（通常の文字 4.5:1）を満たす。
+コントラスト比は、白文字 `paperWhite` との組で確認する。`badge` の primary 地は 6.29:1。`badge-accent` の accent 地は 5.18:1 で、どちらも WCAG AA（通常の文字 4.5:1）を満たす。
 
 ## Typography
 
 - font-family: 段の `fontFamily` の値。宣言が決まっているときは、`fonts.body`、`eastAsian`（`body` に無ければ）、末尾の `sans-serif` の順に並べる。例は `Test Sans, Test Sans JP, sans-serif`。英文だけの書体の並びは禁止。
-- スケール: Major Third (1.25) / base 17px から ×1.25 で展開し四捨五入で整数化。14 / 17 / 21 / 27 / 33 / 52 / 65 px の 7 階層。
+- スケール: Major Third (1.25) / base 17px から ×1.25 で算出し四捨五入で整数化。14 / 17 / 21 / 27 / 33 / 52 / 65 px の 7 階層。
 - weight: N(400) / B(700) の 2 階層のみ（DADS 準拠）。中間ウェイト 500/600 禁止。
 - line-height: 1.4 / 1.5 / 1.7 のいずれか。本文 17px 以下は 1.7 を使う。
-- letter-spacing: 0 または 0.02em のみ。マイナス値（詰め）禁止（日本語の組版禁則）、0.01em は使わず 0 or 0.02 に絞る。
+- letter-spacing: 0 または 0.02em のみ。マイナス値（詰め）禁止（日本語の組版禁則）、0.01em は使わず 0 or 0.02 に限定する。
 - イタリック禁止（DADS。日本語の可読性が下がるため）。
 - UPPERCASE 化は欧文要素のみに限定。日本語にケース概念なし。
-- 最小フォントサイズ 16px。14px は `caption` / `badge` のみ例外。`caption` は注釈・補助情報（`text-caption`、Regular）に加え、列見出し・ノード内の補足行・エッジラベルといったラベル用途（`text-caption-label`、Bold）を含む。本文・見出しを 14px に落とすことは認めない。
+- 最小フォントサイズ 16px。14px は `caption` / `badge` のみ例外。`caption` は注釈・補助情報（`text-caption`、Regular）に加え、列見出し・ノード内の補足行・エッジラベルといったラベル用途（`text-caption-label`、Bold）を含む。本文・見出しを 14px に縮小することは許可しない。
 
 ## Layout & Spacing
 
 - 8px base ladder: 4 / 8 / 16 / 24 / 32 / 48 / 64 / 96 / 128（`spacing.ladder4` 〜 `spacing.ladder128`）。半端な数値（18, 21, 40 等）は使わない。
-- スケールから任意の値を取れるが、1 ページで多用すると団子化する。実運用上は 3-4 段に絞ると視覚的リズムが生まれる（どの段を選ぶかはエージェント判断）。
+- スケールから任意の値を取れるが、1 ページで多用すると団子化する。実運用上は 3-4 段に限定すると視覚的リズムが生まれる（どの段を選ぶかはエージェント判断）。
 
 ## Elevation & Depth
 
@@ -281,7 +281,7 @@ components:
 ## Shapes
 
 - 角丸: `sharp` (0) / `sm` (4) / `pill` (999) の 3 段階。中間値（2 / 6 / 8 / 12 / 16）禁止。段階の数値は **実半径 px** の規定であり、draw.io の `arcSize` 属性値の字面ではない。
-- draw.io では次の書き方で表す（拡張の `rounded.sharp` / `rounded.sm` / `rounded.pill`）。`arcSize` は `absoluteArcSize=1` を付けると直径相当（実半径 = `arcSize` ÷ 2）、付けないと短辺に対する % 解釈になるため、値をそのまま px 半径として読まない。
+- draw.io では次の書き方で表す（拡張の `rounded.sharp` / `rounded.sm` / `rounded.pill`）。`arcSize` は `absoluteArcSize=1` の指定で直径相当（実半径 = `arcSize` ÷ 2）、指定が無いと短辺に対する % 解釈になるため、値をそのまま px 半径として読まない。
   - `sharp`: `rounded=0`
   - `sm`（実半径 4px）: `rounded=1;absoluteArcSize=1;arcSize=8`
   - `pill`: `rounded=1;arcSize=50`（% 指定。短辺の半分 = 半円）
@@ -306,7 +306,7 @@ draw.io 上では、拡張の `textCellBaseStyle` を全 text セルの **必須
 style="text;html=1;whiteSpace=wrap;align=left;verticalAlign=top;strokeColor=none;fillColor=none;fontFamily=..."
 ```
 
-`whiteSpace=wrap` を欠くと、セル幅を超えるテキストが折り返されず、横にはみ出す。そのため必ず入れる。HTML 値は `<font style="font-size:Xpx;color:#hex;line-height:Y;letter-spacing:Z;">` 形式。
+`whiteSpace=wrap` を欠くと、セル幅を超えるテキストが折り返されず、横にはみ出す。そのため必ず指定する。HTML 値は `<font style="font-size:Xpx;color:#hex;line-height:Y;letter-spacing:Z;">` 形式。
 
 ### Containers
 
@@ -332,9 +332,9 @@ style="text;html=1;whiteSpace=wrap;align=left;verticalAlign=top;strokeColor=none
 - `arrow-emphasis`: accent 3px、filled arrowhead（最重要の因果と、図を貫く主要な流れの強調）
 - `arrow-reference`: borderHairline 1px、dashed、open arrowhead（参照関係）
 
-`arrow-emphasis` は、本数ではなく **系統数** で制限する。読者が最初に辿る主要な流れが 1 系統であれば、工程や区画をまたいで何本連ねてもよい。主要な流れから外れる枝は、`arrow-default` に下げて差を作る。互いに無関係な複数系統を同時に accent で描くと、主要な流れが埋もれる。そのため、1 図 1 系統に絞る。
+`arrow-emphasis` は、本数ではなく **系統数** で制限する。読者が最初に辿る主要な流れが 1 系統であれば、工程や区画をまたいで何本連ねてもよい。主要な流れから外れる枝は、`arrow-default` に格下げして差を作る。互いに無関係な複数系統を同時に accent で描くと、主要な流れが埋もれる。そのため、1 図 1 系統に限定する。
 
-エッジラベルは矢印に載せず、独立した text セルで置く。線の強弱と色・weight を一致させる。`arrow-default` に添えるラベルは `text-caption-label`（14px textMuted Bold）。`arrow-emphasis` に添えるラベルは、同じ 14px Bold で色を accent に差し替える。
+エッジラベルは矢印に載せず、独立した text セルで配置する。線の強弱と色・weight を一致させる。`arrow-default` に添えるラベルは `text-caption-label`（14px textMuted Bold）。`arrow-emphasis` に添えるラベルは、同じ 14px Bold で色を accent に差し替える。
 
 ### Icons
 

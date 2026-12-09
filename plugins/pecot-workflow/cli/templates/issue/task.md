@@ -1,13 +1,16 @@
 ---
+template: "pecot-template://issue/task"
+kind: task
+owner: ""
+repo: ""
 title: ""
-type: task
-repository: ""
-status: ready
-priority: ""
-size: ""
+type: ""
 labels: []
-parent_epic: ""
-order: ""
+parent_owner: ""
+parent_repo: ""
+parent_issue_number: null
+blocked_by: []
+project_fields: []
 ---
 
 <!--
@@ -17,10 +20,21 @@ order: ""
 - 見出しの `—` の後は、何がどうなったか（どうなるか）を、主語と述語のある 1 文で書く
 
 フィールド:
-- repository: 起票先 `owner/repo` 必須
-- parent_epic: `owner/repo/number` 推奨。番号のみは aggregation_repo 解釈なので別リポの Epic を指すなら full path 必須
-- order: 親 Epic 内の通し番号。タイトル先頭が `#{epic}-{order:02d}` で自動生成
-- 起票ルール: skills/w-help/references/issue-flow-rules.md （投稿先 / parent_epic / order の判定基準）
+- 鍵の名前は、書く公式の MCP のツールの引数の名前。`issue_check` に通してから、同じ値を渡す
+- template・kind: 変えない
+- owner・repo: 起票先のリポ。必須
+- title: `[Task] ` で始める。親 Epic があれば `[Task] #{親の番号}-{順}: ` にする。順は 2 桁で、親の sub-issue の題で使っていない番号
+- type: リポの Issue type の名前。Issue type を使わないリポでは消す
+- labels・assignees・milestone・issue_fields: 要るときだけ書く。`issue_fields` は `issue_write` と同じ `[{field_name, value}]` の形
+- parent_owner・parent_repo・parent_issue_number: 親 Epic。無ければ消す。`issue_fields` があるときは `sub_issue_write` で付ける
+- blocked_by: この Issue の着手を止める前提の一覧。前提が無ければ `[]` のまま
+  - `issue` は、前提の Issue を指す `owner/repo/N`
+  - スタック不可の前提だけ、`wait: merge` と、待つ理由の 1 文の `reason`（改行しない）を足す。本文の末尾の `## Waits for merge` の節にも挙げる。行は `- #N: 理由` の形で、書く行は `issue_check` が候補で返す
+  - 書く先は `issue_dependency_write`（`type: blocked_by`）
+- project_fields: ボードの欄を `[{name, value}]` で書く。書く先は `projects_write` の `update_project_item`
+  - `pecot-lane` は、分類したいときだけ書く。書かなければ親 Epic の値にそろえる
+  - 置く列（設定の workflow の欄）は、前提があれば `Blocked`、無ければ `Ready`
+- 起票ルール: skills/w-help/references/issue-flow-rules.md （投稿先 / 親 Epic / blocked_by の判定基準）
 
 例:
 

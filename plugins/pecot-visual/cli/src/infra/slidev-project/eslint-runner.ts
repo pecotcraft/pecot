@@ -1,7 +1,7 @@
 // 本体の assets/slidev が持つ eslint を子プロセスで起動する EslintRunner 実装。
 //
 // standalone talk-dir には lint 資材を同梱しない方針のため、eslint 本体と flat config は本体の `assets/slidev` から借りる。
-// テーマの宣言の解釈結果（`slide theme` の lint）は、環境変数 PECOTV_DECK_LINT に JSON で渡す。
+// テーマの宣言の解釈結果（slide_theme の lint）は、環境変数 PECOTV_DECK_LINT に JSON で渡す。
 // PostToolUse hook (`hooks/lib/post-tool-use/eslint-check.sh`) と同じ供給機構。
 //
 // cwd は必ず talk-dir にする。
@@ -57,8 +57,8 @@ export function resolveEslintBin(assetsDirectory: string): string {
   }
   catch (error: unknown) {
     throw new SlideLintRuntimeError(
-      `'${assetsRoot}' から eslint を解決できませんでした`
-      + `（本体の依存が未 install の可能性があります）: ${formatError(error)}`,
+      `cannot resolve eslint from ${assetsRoot}`
+      + ` (the core dependencies may not be installed): ${formatError(error)}`,
       'eslint-not-launched',
     )
   }
@@ -101,8 +101,8 @@ function assetsEslintRange(
   }
   catch (error: unknown) {
     throw new SlideLintRuntimeError(
-      `'${assetsRoot}' の package.json を読めませんでした`
-      + `（どの eslint で lint すべきか決められないため中止します）: ${formatError(error)}`,
+      `cannot read package.json in ${assetsRoot}`
+      + ` (aborting because the eslint to lint with cannot be decided): ${formatError(error)}`,
       'eslint-not-launched',
     )
   }
@@ -122,8 +122,8 @@ function assertEslintMatchesAssets(
 ): void {
   if (context.wantRange === '') {
     throw new SlideLintRuntimeError(
-      `'${context.assetsRoot}' の package.json が devDependencies.eslint を宣言していません。`
-      + ' どの eslint で lint すべきか決められないため中止します。',
+      `package.json in ${context.assetsRoot} does not declare devDependencies.eslint;`
+      + ' aborting because the eslint to lint with cannot be decided',
       'eslint-not-launched',
     )
   }
@@ -133,9 +133,9 @@ function assertEslintMatchesAssets(
   const resolvedMajor = majorText === '' ? NaN : Number(majorText)
   if (Number.isNaN(resolvedMajor) || !doesRangeAllowMajor(context.wantRange, resolvedMajor)) {
     throw new SlideLintRuntimeError(
-      `eslint bin '${context.binPath}' のバージョン '${context.resolvedVersion}' が`
-      + ` assets/slidev の要求 '${context.wantRange}' とメジャー違いです。`
-      + ' 本体が想定する eslint 以外では lint 結果が保証できないため中止します。',
+      `eslint bin ${context.binPath} is version ${context.resolvedVersion},`
+      + ` a different major from ${context.wantRange} required by assets/slidev;`
+      + ' aborting because lint results are not guaranteed with an eslint other than the one the core expects',
       'eslint-not-launched',
     )
   }
@@ -151,7 +151,7 @@ export class ChildProcessEslintRunner implements EslintRunner {
   /**
   `node <eslint-bin>` を、talk-dir を cwd にして起動する。
   引数は `--no-fix --config <本体の deck-lint.env.config.js> --format json` の 3 組。
-  環境変数 `PECOTV_DECK_LINT` に、`slide theme` が解釈した lint の 4 項目を JSON で渡す。
+  環境変数 `PECOTV_DECK_LINT` に、slide_theme が解釈した lint の 4 項目を JSON で渡す。
   さらに `--no-error-on-unmatched-pattern` と、対象 glob の `pages/**\/*.md slides.md` を渡す。
 
   - `--no-fix`: 対象ルールは全て `meta.fixable` 未宣言で、`--fix` は no-op。
@@ -174,6 +174,7 @@ export class ChildProcessEslintRunner implements EslintRunner {
     return spawnPromise(process.execPath, spawnArguments, {
       cwd: arguments_.talkDirectory,
       // deck lint の設定は、宣言を読まずこの JSON を受ける。create / sync の自動 lint も同じ設定で動く。
+      // interface-env: none
       env: { ...process.env, PECOTV_DECK_LINT: JSON.stringify(arguments_.lint) },
       timeoutMs: ESLINT_TIMEOUT_MS,
     })

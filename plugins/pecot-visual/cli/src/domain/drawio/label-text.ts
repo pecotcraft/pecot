@@ -1,5 +1,5 @@
 // 図のセルが表示する文言を、文章規則に渡す形で取り出す純粋関数。
-// fs / process には触れない（憲法 II）。
+// fs / process には触れない（憲法の層の分離）。
 
 import { DOMParser, MIME_TYPE } from '@xmldom/xmldom'
 
@@ -66,7 +66,7 @@ function expandedDocument(id: string, data: string): XmldomDocument {
     expanded = undefined
   }
   if (expanded === undefined) {
-    throw new Error(`圧縮された図 (diagram id="${id}") を展開できないため、文言を確認できません`)
+    throw new Error(`cannot check the text: compressed diagram (id="${id}") could not be expanded`)
   }
   return expanded
 }

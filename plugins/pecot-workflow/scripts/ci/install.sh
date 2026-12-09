@@ -3,7 +3,7 @@ set -euo pipefail
 cd "$(dirname "${BASH_SOURCE[0]}")/../.."   # プラグインルート (= plugins/pecot-workflow/)
 PLUGIN_ROOT="$PWD"
 
-# pecot-workflow plugin の Node 側（cli-node/）の依存を導入する。
+# pecot-workflow plugin の Node 側（cli/）の依存を導入する。
 # 1 push につき 1 回だけ実行するための nx target `pecot-workflow:install` の実体 (#1080)。
 #
 # nx の task graph は同一 `project:target` を 1 run につき 1 タスクへ dedupe する。
@@ -22,9 +22,8 @@ export COREPACK_ENABLE_DOWNLOAD_PROMPT=0
 # nx 経由実行と直接実行で挙動が割れる問題を予防的に塞ぐため、除去する。
 unset FORCE_COLOR
 
-# pnpm 起動コマンドの解決は bin/_lib.sh (resolve_pnpm) を使う。
-# shellcheck source=../../bin/_lib.sh
-. "$PLUGIN_ROOT/bin/_lib.sh"
+# shellcheck source=pnpm-lib.sh
+. "$PLUGIN_ROOT/scripts/ci/pnpm-lib.sh"
 
 PNPM="$(resolve_pnpm "$PLUGIN_ROOT")"
 if [ -z "$PNPM" ]; then

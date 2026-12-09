@@ -2,13 +2,13 @@
 // ファイル読み込みは呼び出し側 (infra) の責務で、domain は fs に依存しない。
 //
 // 寸法は xl/drawings/drawing1.xml の EMU 算出に使う。
-// 算出では DISPLAY_WIDTH_PX 以下へ縦横比を保って縮小する (FR-005)。
+// 算出では DISPLAY_WIDTH_PX 以下へ縦横比を保って縮小する。
 // 形式は xl/media/image<N>.<ext> と [Content_Types].xml の拡張子決定に使う。
-// 拡張子を偽ったファイルをその拡張子で格納すると、Excel が修復ダイアログを出す (SC-005 違反)。
+// 拡張子を偽ったファイルをその拡張子で格納すると、Excel が修復ダイアログを出す。
 // そのため形式はシグネチャから判定する。
 
 /**
-失敗理由。contracts/evidence-cli.md §1 の skip 語彙と 1:1 で対応する。
+失敗理由。workbook-writer の除外理由（skip 語彙）と 1:1 で対応する。
 */
 export type ImageDimensionsFailure = 'unsupported-format' | 'unreadable'
 
@@ -18,8 +18,8 @@ export type ImageDimensionsFailure = 'unsupported-format' | 'unreadable'
 export type ImageFormat = 'png' | 'jpeg'
 
 /**
-寸法読み取りの結果。1 件の失敗で xlsx 生成全体を落とさない (FR-006) ため、
-例外ではなく ok:false で返す。`message` は CLI がそのまま stderr に出せる文言。
+寸法読み取りの結果。1 件の失敗で xlsx 生成全体を落とさないため、
+例外ではなく ok:false で返す。`message` はそのまま利用者に出せる文言。
 
 `not-found` は fs アクセスの結果であり infra 側の責務なので、ここには持たせない。
 */
@@ -54,7 +54,7 @@ const JPEG_SOF_MINIMUM_LENGTH = 7
 /**
 PNG / JPEG のバイト列から原寸を読み取る。
 
-EXIF の orientation は**適用しない**。入力画像は xl/media/ へ無加工でコピーされる (FR-005)。
+EXIF の orientation は**適用しない**。入力画像は xl/media/ へ無加工でコピーされる。
 Excel / LibreOffice は orientation を解釈せず、SOF / IHDR に格納された寸法で描画する。
 ここで回転後の寸法を返すと、描画される画像と注記の枠だけがずれる。
 */
@@ -70,7 +70,7 @@ export function readImageDimensions(
   return {
     ok: false,
     reason: 'unsupported-format',
-    message: `PNG / JPEG のシグネチャに一致しません (先頭 ${describeHead(view)})`,
+    message: `not a PNG or JPEG signature (head: ${describeHead(view)})`,
   }
 }
 
@@ -86,14 +86,14 @@ function hasJpegSignature(view: Readonly<DataView>): boolean {
 
 function readPngDimensions(view: Readonly<DataView>): ImageDimensionsResult {
   if (view.byteLength < PNG_MINIMUM_LENGTH) {
-    return unreadable(`PNG の IHDR まで届きません (${view.byteLength.toString()} バイト)`)
+    return unreadable(`PNG ends before IHDR (${view.byteLength.toString()} bytes)`)
   }
   if (view.getUint32(12) !== PNG_IHDR_TYPE) {
-    return unreadable('PNG の第 1 チャンクが IHDR ではありません')
+    return unreadable('first PNG chunk is not IHDR')
   }
   const width = view.getUint32(16)
   const height = view.getUint32(20)
-  return width === 0 || height === 0 ? unreadable(`PNG の IHDR 寸法が 0 です (${width.toString()}x${height.toString()})`) : { ok: true, format: 'png', width, height }
+  return width === 0 || height === 0 ? unreadable(`PNG IHDR size is 0 (${width.toString()}x${height.toString()})`) : { ok: true, format: 'png', width, height }
 }
 
 function readJpegDimensions(view: Readonly<DataView>): ImageDimensionsResult {
@@ -102,13 +102,13 @@ function readJpegDimensions(view: Readonly<DataView>): ImageDimensionsResult {
   let index = 2
   while (index < view.byteLength) {
     if (view.getUint8(index) !== MARKER_PREFIX) {
-      return unreadable(`JPEG のマーカー境界が不正です (offset ${index.toString()})`)
+      return unreadable(`invalid JPEG marker boundary (offset ${index.toString()})`)
     }
     index += 1
     // マーカー直前の連続 0xFF は fill バイトなので読み飛ばす。
     while (index < view.byteLength && view.getUint8(index) === MARKER_PREFIX) index += 1
     if (index >= view.byteLength) {
-      return unreadable('JPEG がマーカーの途中で終端しています')
+      return unreadable('JPEG ends in the middle of a marker')
     }
     const marker = view.getUint8(index)
     index += 1
@@ -120,31 +120,31 @@ function readJpegDimensions(view: Readonly<DataView>): ImageDimensionsResult {
     }
     // SOS 以降はエントロピー符号化データで、SOF はもう現れない。
     if (marker === MARKER_SOS) {
-      return unreadable('JPEG に SOF セグメントがありません (SOS に到達)')
+      return unreadable('no SOF segment in JPEG (reached SOS)')
     }
     if (marker === MARKER_EOI) {
-      return unreadable('JPEG に SOF セグメントがありません (EOI に到達)')
+      return unreadable('no SOF segment in JPEG (reached EOI)')
     }
 
     if (index + 2 > view.byteLength) {
-      return unreadable('JPEG のセグメント長フィールドが欠けています')
+      return unreadable('JPEG segment length field is missing')
     }
     const segmentLength = view.getUint16(index)
     // 長さフィールド自身の 2 バイトを含む値なので 2 未満は破損。
     if (segmentLength < 2) {
-      return unreadable(`JPEG のセグメント長が不正です (${segmentLength.toString()})`)
+      return unreadable(`invalid JPEG segment length (${segmentLength.toString()})`)
     }
     if ([MARKER_SOF0, MARKER_SOF1, MARKER_SOF2].includes(marker)) {
       if (segmentLength < JPEG_SOF_MINIMUM_LENGTH || index + JPEG_SOF_MINIMUM_LENGTH > view.byteLength) {
-        return unreadable('JPEG の SOF セグメントが寸法の手前で切れています')
+        return unreadable('JPEG SOF segment is cut off before the size')
       }
       const height = view.getUint16(index + 3)
       const width = view.getUint16(index + 5)
-      return width === 0 || height === 0 ? unreadable(`JPEG の SOF 寸法が 0 です (${width.toString()}x${height.toString()})`) : { ok: true, format: 'jpeg', width, height }
+      return width === 0 || height === 0 ? unreadable(`JPEG SOF size is 0 (${width.toString()}x${height.toString()})`) : { ok: true, format: 'jpeg', width, height }
     }
     index += segmentLength
   }
-  return unreadable('JPEG に SOF セグメントがありません')
+  return unreadable('no SOF segment in JPEG')
 }
 
 function unreadable(message: string): ImageDimensionsResult {
@@ -160,5 +160,5 @@ function describeHead(view: Readonly<DataView>): string {
   for (let index = 0; index < limit; index += 1) {
     parts.push(view.getUint8(index).toString(16).padStart(2, '0'))
   }
-  return parts.length === 0 ? '(空)' : parts.join(' ')
+  return parts.length === 0 ? '(empty)' : parts.join(' ')
 }

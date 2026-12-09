@@ -1,22 +1,26 @@
 // 許可リストの型と実体。公開する awscli コマンドは全てここで静的に宣言し、
 // ツール実装（mcp/tools/*）はこの宣言からしか引数を組み立てない。
 //
-// エントリの並びは contracts/mcp-tools.md の表の順で、そのまま tools/list の並びになる。
+// エントリの並びは、SSO の 2 件の後の tools/list の並びになる。
 // 系統ごとの配列に分けてから ALLOWLIST へ連結する（1 系統を足すときに触る範囲が閉じる）。
 
 /**
-失敗理由の種別（research R4）。
+失敗理由の種別。
 */
-export type FailureCategory
-  = | 'not-allowed'
-    | 'invalid-input'
-    | 'awscli-missing'
-    | 'auth-missing'
-    | 'auth-expired'
-    | 'permission-denied'
-    | 'resource-not-found'
-    | 'timeout'
-    | 'other'
+// eslint-disable-next-line no-restricted-syntax -- 配列から型を作るための as const
+export const FAILURE_KINDS = [
+  'not-allowed',
+  'invalid-input',
+  'awscli-missing',
+  'auth-missing',
+  'auth-expired',
+  'permission-denied',
+  'resource-not-found',
+  'timeout',
+  'other',
+] as const
+
+export type FailureKind = (typeof FAILURE_KINDS)[number]
 
 /**
 入力 1 項目の値の種類。検証規則と awscli 引数への写し方の双方を決める。
@@ -34,8 +38,6 @@ export type InputKind
     | 'integer'
     | 'boolean'
     | 'enum'
-    | 'abs-path'
-    | 's3-uri'
     | 's3-list-uri'
     | 'shorthand'
     | 'shorthand-list'
@@ -65,7 +67,7 @@ export interface ShorthandElementPart {
 入力 1 項目の宣言。
 
 `awsFlag` を持つ項目は `--flag value`、`positional` を持つ項目は指定順の位置引数として渡す。
-どちらも持たない項目（`overwrite` 等）は検証だけに使い、awscli の引数には現れない。
+どちらも持たない項目（athena の `database` 等）は、そのままでは awscli の引数に現れない。
 */
 export interface InputSpec {
   readonly name: string
@@ -107,15 +109,15 @@ export interface InputSpec {
 }
 
 /**
-公開を許可する awscli コマンド 1 件の静的定義（data-model.md の AllowlistEntry）。
+公開を許可する awscli コマンド 1 件の静的定義。
 */
 export interface AllowlistEntry {
   readonly toolName: string
   readonly service: string
   readonly subcommand: string
-  readonly kind: 'read' | 'fetch' | 'execute' | 'auth'
+  readonly kind: 'read' | 'execute'
   /**
-  `--output json` を付与するか（`s3 ls` / `s3 cp` は高レベルコマンドのため false）。
+  `--output json` を付与するか（`s3 ls` は高レベルコマンドのため false）。
   */
   readonly jsonOutput: boolean
   readonly pagination: 'none' | 'max-items' | 'limit-next-token'
@@ -127,7 +129,7 @@ export interface AllowlistEntry {
 }
 
 /**
-`profile` の書式。data-model.md の `^[A-Za-z0-9_.-]+$` と同値（`\w` = `[A-Za-z0-9_]`）。
+`profile` の書式（`\w` = `[A-Za-z0-9_]`）。
 
 inputSchema へ載せる mcp 層も同じ定数を読む。書式の定義をここ 1 箇所に保つため。
 */
@@ -138,8 +140,6 @@ export const PROFILE_PATTERN = /^[\w.-]+$/
 
 先頭は 2〜4 文字。European Sovereign Cloud の `eusc-de-east-1` が 4 文字始まりで、
 2 文字固定だと入力検証エラーで弾かれる。
-契約書の共通規約も `^[a-z]{2,4}(-[a-z]+)+-\d$` で、本パターンと一致している。
-契約書は specs/012-awscli-mcp-server/contracts/mcp-tools.md を指す。
 */
 // eslint-disable-next-line security/detect-unsafe-regex -- 繰り返し部の先頭 '-' は内側の文字クラスに無く backtracking しない
 export const REGION_PATTERN = /^[a-z]{2,4}(?:-[a-z]+)+-\d$/
@@ -148,7 +148,7 @@ export const REGION_PATTERN = /^[a-z]{2,4}(?:-[a-z]+)+-\d$/
 ISO 8601 の日時（`2026-09-01T00:00Z` / `2026-09-01T00:00:00.000+09:00`）。
 
 CloudWatch と RDS の timestamp 引数はこの書式で渡す。CloudWatch Logs 系の epoch ミリ秒
-（integer）とは型が異なるので、契約と description にも「ISO 8601」と明記している。
+（integer）とは型が異なるので、定義書と description にも「ISO 8601」と明記している。
 `Z` とオフセット付きの双方を awscli 2.36.40 が正しく変換することを動作確認済み。
 */
 // eslint-disable-next-line security/detect-unsafe-regex -- 任意の繰り返しは `(?:\.\d+)?` の 1 段だけ。直前が固定文字 '.' で、直後は Z かオフセットの固定長。入れ子が無く backtracking しない
@@ -177,7 +177,7 @@ export const REGION_INPUT: InputSpec = {
 }
 
 /**
-ページング列が `max-items` のエントリが共通で持つ入力（契約の共通規約）。
+ページング列が `max-items` のエントリが共通で持つ入力（定義書の共通の入力）。
 */
 const MAX_ITEMS_INPUTS: readonly InputSpec[] = [
   { name: 'max_items', kind: 'integer', required: false, awsFlag: '--max-items', min: 1 },
@@ -444,7 +444,7 @@ const SQS_ENTRIES: readonly AllowlistEntry[] = [SQS_LIST_QUEUES, SQS_GET_QUEUE_A
 
 `database` / `catalog` / `output_location` は検証だけに使う。
 awscli へは shorthand の `--query-execution-context` / `--result-configuration` として渡す。利用者に shorthand の
-文字列そのものを書かせると契約外のキー（`ExpectedBucketOwner` 等）を混ぜられるため、
+文字列そのものを書かせると宣言外のキー（`ExpectedBucketOwner` 等）を混ぜられるため、
 組み立てはここの宣言に閉じる。
 */
 export const ATHENA_START_QUERY_EXECUTION: AllowlistEntry = {
@@ -523,44 +523,7 @@ export const S3_LS: AllowlistEntry = {
   ],
 }
 
-/**
-`s3 cp <s3_uri> <local_path>`。
-
-入力は「取得元は S3、書き出し先はローカル」の 2 項目に固定されている。
-そのため、アップロード方向は検証で弾くまでもなく表現できない（research R7）。
-*/
-export const S3_CP: AllowlistEntry = {
-  toolName: 'aws_s3_cp',
-  service: 's3',
-  subcommand: 'cp',
-  kind: 'fetch',
-  jsonOutput: false,
-  pagination: 'none',
-  inputs: [
-    { name: 's3_uri', kind: 's3-uri', required: true, positional: 0 },
-    { name: 'local_path', kind: 'abs-path', required: true, positional: 1 },
-    { name: 'overwrite', kind: 'boolean', required: false, default: false },
-  ],
-}
-
-export const S3API_GET_OBJECT: AllowlistEntry = {
-  toolName: 'aws_s3api_get_object',
-  service: 's3api',
-  subcommand: 'get-object',
-  kind: 'fetch',
-  jsonOutput: true,
-  pagination: 'none',
-  inputs: [
-    { name: 'bucket', kind: 'string', required: true, awsFlag: '--bucket' },
-    { name: 'key', kind: 'string', required: true, awsFlag: '--key' },
-    { name: 'outfile', kind: 'abs-path', required: true, positional: 0 },
-    { name: 'version_id', kind: 'string', required: false, awsFlag: '--version-id' },
-    { name: 'range', kind: 'string', required: false, awsFlag: '--range', pattern: /^bytes=/ },
-    { name: 'overwrite', kind: 'boolean', required: false, default: false },
-  ],
-}
-
-const S3_ENTRIES: readonly AllowlistEntry[] = [S3_LS, S3_CP, S3API_GET_OBJECT]
+const S3_ENTRIES: readonly AllowlistEntry[] = [S3_LS]
 
 /**
 イベントを引ける発生元の種別（`--source-type` の候補。awscli 2.36.40）。
@@ -578,7 +541,7 @@ export const RDS_SOURCE_TYPE_VALUES: readonly [string, ...string[]] = [
 `rds describe-events`。
 
 DB の停止・フェイルオーバー等のイベント履歴を引く。`--filters` は公開しない
-（API が受ける属性は版で動くので、契約に固定できる範囲へ絞る）。
+（API が受ける属性は版で動くので、定義書に固定できる範囲へ絞る）。
 
 `duration`（現在から遡る分数）は `start_time` / `end_time` と意味が重なるので排他にする。
 */
@@ -799,7 +762,7 @@ export const EC2_DESCRIBE_INSTANCES: AllowlistEntry = {
 const EC2_ENTRIES: readonly AllowlistEntry[] = [EC2_DESCRIBE_INSTANCES]
 
 /**
-公開するエントリの一覧。並びは契約表の順で、tools/list の並びもこれに従う。
+公開するエントリの一覧。tools/list の並びもこれに従う。
 */
 export const ALLOWLIST: readonly AllowlistEntry[] = [
   ...STS_ENTRIES,

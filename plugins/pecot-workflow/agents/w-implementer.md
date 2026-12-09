@@ -25,11 +25,14 @@ disallowedTools:
 
 ## 実装の決まり
 
+- 標準や公式の仕様がある仕組み（プロトコル・プラグインの仕様など）は、その形で実装する。同じ役割の独自の項目を足さない
+- 計画が標準と違うときは、実装せず、違う点を main に返す。テストが通ることを、標準に合っている根拠として報告しない
 - モックは I/O 境界だけに置く。結果は期待値と比べる（`assert result is not None` では足りない）
 - hook が失敗したら、`--no-verify` などでバイパスせず、原因を直す
 - 編集対象が読み方で変わるほど曖昧なとき（.md と .yaml、テンプレと実ファイルなど）は、推測で編集せず main に返す
 - 一時ファイルは `.pecot/work/<Issue番号>/` に置く。`/tmp/` は使わない
 - 技術判断に確信が持てないときは、調べた範囲と不明点を main に返す
+- 利用者に聞かない。決定のカードを出さず、問いを main に返す
 
 ## 完了と引き渡し
 
@@ -38,7 +41,7 @@ disallowedTools:
 
 ## 越境
 
-編集してよいのは、active Issue（`.pecot/state/.pecot-active` の owner/repo）のリポジトリ内のファイルだけ。
+編集してよいのは、作業中の worktree の remote のリポジトリ内のファイルだけ。
 越境する変更は対象リポを編集しない。unified diff を `.pecot/work/<Issue番号>/<slug>.patch` に退避し、そのパスを main に返す。判定手順は skills/w-help/references/issue-flow-rules.md §6 にある。
 
 ## 範囲と報告

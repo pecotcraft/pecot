@@ -1,0 +1,25 @@
+{#- テーマのヘッダーに、版の知らせと左上のワードマークだけを足す。 -#}
+{% extends "!header.html" %}
+{#- Read the Docs の版の知らせと同じく、リリース版でない側でだけ 1 行の知らせを出す。 -#}
+{%- block header_before %}
+{%- if site and site.notice %}
+<div class="pecot-site" data-side="{{ site.side|e }}" role="note">
+  <div class="container pecot-site-row">
+    <span>{{ site.notice|e }}</span>
+    {%- if site.pr_url %}
+    <a href="{{ site.pr_url|e }}" rel="noopener">プルリクエストを開く</a>
+    {%- endif %}
+    {%- if site.release_url %}
+    <a href="{{ site.release_url|e }}">最新のリリース版を見る</a>
+    {%- endif %}
+  </div>
+</div>
+{%- endif %}
+{%- endblock header_before %}
+{#- アイコンと文字の組の代わりに、ワードマークを置く。 -#}
+{%- block header_logo %}
+<a href="{{ pathto(master_doc) }}" class="flex items-center mr-6" aria-label="{{ docstitle }}">
+  <img height="24" class="h-6 w-auto dark:hidden" src="{{ pathto('_static/pecot-wordmark-light.svg', 1) }}" alt="{{ docstitle }}" />
+  <img height="24" class="h-6 w-auto hidden dark:block" src="{{ pathto('_static/pecot-wordmark-dark.svg', 1) }}" alt="{{ docstitle }}" />
+</a>
+{%- endblock header_logo %}

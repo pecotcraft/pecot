@@ -1,16 +1,5 @@
-// 11 ツール共通の outputSchema と、ハンドラが系統別ファイルに複製していた定型処理。
-//
-// outputSchema は ToolResult (src/mcp/result.ts) と同形の zod object で、全ツールが共有する。
-// contract.test.ts は、required が artifacts・data・exitCode・message・ok の sorted であることを pin している。
-// stdout / stderr は任意として pin しているため、フィールドの必須性はここでのみ管理する。
-//
-// 出力捕捉・エラー整形・パス引数の説明文は、11 ツールで同一の振る舞いが要る。
-// とくに stdout / stderr は「捕捉したなら空でもキーを残す」が契約なので、実装はここに 1 本だけ置く。
-//
-// 引数の narrowing も、4 ファイル共通の方式に揃える。
-// SDK は inputSchema で検証済みの引数を渡してくる。ただしハンドラの引数型は Record<string, unknown> のまま。
-// そこで inputSchema と同じ z.object で parse し直して型を得る。
-// これは `as` キャスト禁止の下で型を得る手段で、検証済みの引数に対しては既定値の適用も冪等になる。
+// 11 ツールが共有する outputSchema の項目・出力捕捉・エラー整形・実行時ガード。
+// ハンドラは inputSchema と同じ z.object で引数を parse し直して型を得る (`as` を使わないため)。
 
 import path from 'node:path'
 import type { Writable } from 'node:stream'
@@ -32,36 +21,121 @@ import {
   isAutoInstallEnabled,
   isChromiumInstalled,
 } from '../../infra/playwright/chromium.js'
-import { createOutputCapture, truncateCapturedText, type ToolResult } from '../result.js'
+import type { CallToolResult } from '@modelcontextprotocol/server'
+
+import { createOutputCapture, joinCapturedText, toCallToolResult, type FailedToolResult, type ToolResult } from '../result.js'
+import { warningsOf } from '../warnings.js'
 import { toPosixPath } from '../windows-path.js'
 
 /**
 パス型パラメータの description 末尾に足す 1 文 (直前の文は句点で閉じてから連結する)。
 
-配布 README は Windows の MCP クライアントに WSL2 経由での起動を案内しており、
+Windows の MCP クライアントから WSL2 経由で起動すると、
 クライアントが渡すパスは Windows 形式になる。受理する形を description に書かないと、
 エージェントは「絶対パス」の指示から POSIX パスだけを組み立てようとして詰まる。
 変換の実装は src/mcp/windows-path.ts。
 */
 export const WINDOWS_PATH_NOTE
-  = String.raw`Windows 形式 (C:\... / \\wsl.localhost\<distro>\...) で渡した場合は、`
-    + '/mnt/<drive>/ 配下または WSL 内の絶対パスへ変換して受け付ける。'
+  = String.raw`Windows-style paths (C:\... / \\wsl.localhost\<distro>\...) are accepted and `
+    + 'converted to an absolute path under /mnt/<drive>/ or inside WSL.'
 
 /**
-ToolResult 同形の outputSchema。
-
-data はツールごとに形が異なる (対応 CLI の --json 出力と同形) ため、共通スキーマでは
-record として受け、同形性の検証は contract / parity テスト側で行う。
+パス引数を拒んだときの項目 (parsePathArguments が作る)。パス引数を持つツールに混ぜる。
 */
-export const TOOL_OUTPUT_SCHEMA = z.object({
-  ok: z.boolean().describe('ツールが目的の実行を完了したか'),
-  exitCode: z.number().describe('終了コード (0 = success)'),
-  artifacts: z.array(z.string()).describe('生成・更新したファイル・ディレクトリの絶対パス'),
-  data: z.record(z.string(), z.unknown()).describe('実行結果の詳細オブジェクト'),
-  message: z.string().describe('呼び出し元エージェント向けの 1 行サマリ'),
-  stdout: z.string().optional().describe('捕捉した stdout (未捕捉のときは省略)'),
-  stderr: z.string().optional().describe('捕捉した stderr (未捕捉のときは省略)'),
-})
+export const PATH_REJECTION_OUTPUT_SHAPE = {
+  invalidPaths: z.array(z.string()).optional().describe(
+    'Rejected path arguments as <parameter>=<value> (failure only, kind invalid-path)',
+  ),
+  convertedPaths: z.record(z.string(), z.strictObject({
+    from: z.string().describe('Value that was passed'),
+    to: z.string().describe('Path it was converted to'),
+  })).optional().describe(
+    'Windows-style path arguments converted before the rejection, keyed by parameter name '
+    + '(failure only, kind invalid-path; omitted when nothing was converted)',
+  ),
+}
+
+/**
+実行時依存か Chromium が無くて止めたときの項目 (ensureRuntimeDependencies・ensureChromium が作る)。
+*/
+export const MISSING_RUNTIME_OUTPUT_SHAPE = {
+  expectedAt: z.string().optional().describe(
+    'Where the missing runtime dependencies or Playwright Chromium are expected '
+    + '(failure only, kind runtime-dependencies-not-installed / chromium-not-installed / chromium-install-failed)',
+  ),
+}
+
+/**
+文面の違反で生成を止めたときの項目。drawio_create と evidence_create に混ぜる。
+*/
+export const TEXT_VIOLATION_OUTPUT_SHAPE = {
+  violations: z.array(z.strictObject({
+    item: z.string().describe('Where the text is'),
+    ruleId: z.string().describe('ID of the violated rule'),
+    message: z.string().describe('What is wrong'),
+    text: z.string().describe('The checked text'),
+  })).optional().describe('Text rule violations (failure only, kind text-violation)'),
+}
+
+/**
+複数のツールが使う項目の組の説明に、そのツールでいつ入るか (例: `success only`) を足す。
+*/
+// zod のスキーマは readonly の型を持たない。
+// eslint-disable-next-line @typescript-eslint/prefer-readonly-parameter-types
+export function withPresence(shape: Readonly<Record<string, z.ZodType>>, presence: string): Record<string, z.ZodType> {
+  return Object.fromEntries(Object.entries(shape).map(
+    ([key, schema]) => [key, schema.describe(`${schema.description ?? ''} (${presence})`)],
+  ))
+}
+
+/**
+複数のツールが使う項目の組を、そのツールでは省略可にする (例: 失敗のときだけ入る)。
+*/
+// eslint-disable-next-line @typescript-eslint/prefer-readonly-parameter-types
+export function optionalFields(shape: Readonly<Record<string, z.ZodType>>): Record<string, z.ZodType> {
+  return Object.fromEntries(Object.entries(shape).map(([key, schema]) => [key, schema.optional()]))
+}
+
+/**
+ツールの項目と失敗の項目の組を、宣言に無い項目を拒む object にする。共通の 4 項目と anyOf は result.ts の toolOutputSchema が足す。
+*/
+// eslint-disable-next-line @typescript-eslint/prefer-readonly-parameter-types
+export function toolOutputFields(...shapes: readonly Readonly<z.ZodRawShape>[]): z.ZodObject {
+  const merged: z.ZodRawShape = {}
+  for (const shape of shapes) Object.assign(merged, shape)
+  return z.strictObject(merged)
+}
+
+/**
+捕捉した stdout / stderr の文字列。warnings を省くと stderr から取る。
+*/
+export interface CapturedText {
+  readonly stdout: string
+  readonly stderr: string
+  readonly warnings?: readonly string[]
+}
+
+function stringArrayOf(value: unknown): readonly string[] {
+  return Array.isArray(value) ? value.filter((item): item is string => typeof item === 'string') : []
+}
+
+/**
+捕捉した出力を ToolResult の data へ移す。warning の文は warnings へ (既にある文と重ねて重複を除く)、
+失敗のときは出力の全体を log へ入れる。
+*/
+export function withCapturedOutput<Result extends ToolResult>(result: Result, captured: Readonly<CapturedText>): Result {
+  const existing = stringArrayOf(result.data['warnings'])
+  const warnings = [...new Set([...existing, ...(captured.warnings ?? warningsOf(captured.stderr))])]
+  const log = result.ok ? '' : joinCapturedText([captured.stdout, captured.stderr])
+  return {
+    ...result,
+    data: {
+      ...result.data,
+      ...((warnings.length > 0 || 'warnings' in result.data) && { warnings }),
+      ...(log !== '' && { log }),
+    },
+  }
+}
 
 export interface CommandOutput {
   /**
@@ -70,12 +144,13 @@ export interface CommandOutput {
   readonly stdout: Writable
   readonly stderr: Writable
   /**
-  捕捉した内容を ToolResult へ転写する。
-
-  内容が空でもキーは残す。ToolResult の stdout / stderr が省略されるのは「捕捉していない」
-  ときで、捕捉した結果が空であることとは意味が違う。
+  捕捉した出力を withCapturedOutput で result の data へ移し、CallToolResult にする。
   */
-  part(): Pick<ToolResult, 'stdout' | 'stderr'>
+  finish(result: Readonly<ToolResult>): CallToolResult
+  /**
+  捕捉した stderr の warning の文。finish が warnings へ入れる配列と同じ。message の件数を作るときに使う。
+  */
+  warnings(): string[]
 }
 
 /**
@@ -87,25 +162,20 @@ export function captureCommandOutput(): CommandOutput {
   return {
     stdout: stdout.stream,
     stderr: stderr.stream,
-    part: () => ({ stdout: stdout.text(), stderr: stderr.text() }),
+    finish: result => toCallToolResult(withCapturedOutput(result, { stdout: stdout.text(), stderr: stderr.text(), warnings: stderr.warnings() })),
+    warnings: () => stderr.warnings(),
   }
 }
 
 /**
-子プロセスの結果を ToolResult の stdout / stderr へ載せる形に整える。
-
-Writable を通さない出力にも、captureCommandOutput と同じ上限をかけるための関数。
-空でもキーを残すのは CommandOutput.part() と同じ契約。
+子プロセスの出力を result の data へ移す。warning は切り詰める前の stderr の全体から取る。
 */
-export function spawnOutputPart(result: Readonly<SpawnResult>): Pick<ToolResult, 'stdout' | 'stderr'> {
-  return {
-    stdout: truncateCapturedText(result.stdout),
-    stderr: truncateCapturedText(result.stderr),
-  }
+export function withSpawnOutput<Result extends ToolResult>(result: Result, spawned: Readonly<SpawnResult>): Result {
+  return withCapturedOutput(result, { stdout: spawned.stdout, stderr: spawned.stderr })
 }
 
 /**
-ツールの失敗 message / data.detail に載せる 1 行の理由。
+ツールの失敗の detail に載せる 1 行の理由。
 */
 export function formatError(error: unknown): string {
   /* c8 ignore next -- 非 Error 例外は本実装範囲では未発生、false 分岐は防御網のみ */
@@ -113,10 +183,19 @@ export function formatError(error: unknown): string {
 }
 
 /**
-文面の違反で生成を止めたときの message。drawio_create と evidence_create で同じ文言にする。
+文面の違反で生成を止めたときの直し方。drawio_create と evidence_create で同じ文言にする。
 */
 export function textViolationMessage(count: number): string {
-  return `文面の違反 ${count.toString()} 件。規則は緩めず文面を直して再実行してください`
+  return `${count.toString()} text violations; fix the text without loosening the rules, then run again`
+}
+
+/**
+失敗の detail。文面の違反なら、違反の一覧に直し方の 1 行を足す。
+*/
+export function failureDetailOf(error: unknown, data: Readonly<Record<string, unknown>>): string {
+  const violationCount = violationCountOf(data)
+  const detail = formatError(error)
+  return violationCount === undefined ? detail : `${detail}\n${textViolationMessage(violationCount)}`
 }
 
 /**
@@ -128,19 +207,9 @@ export function violationCountOf(data: Readonly<Record<string, unknown>>): numbe
 }
 
 /**
-chromium 不在 / 取得失敗で実処理を諦めたときの exit code (各コマンドの RuntimeError と同じ 1)。
-*/
-export const CHROMIUM_UNAVAILABLE_EXIT_CODE = 1
-
-/**
-実行時依存 (永続層) 不在 / 取得失敗で実処理を諦めたときの exit code。
-*/
-export const RUNTIME_UNAVAILABLE_EXIT_CODE = 1
-
-/**
 永続層の場所を特定できないときに利用者向けの応答へ載せる既定の表記。
 */
-export const RUNTIME_ROOT_PLACEHOLDER = '<データ置き場>/mcp-dist'
+export const RUNTIME_ROOT_PLACEHOLDER = '<data-dir>/mcp-dist'
 
 /**
 chromium の取得状態を扱う依存。既定は infra/playwright/chromium.ts の実装。
@@ -169,14 +238,14 @@ export function chromiumDefaultDependencies(): ChromiumDependencies {
 取得先として期待している場所。特定できないときも、文言が崩れないようにする。
 */
 function expectedLocation(dependencies: Readonly<ChromiumDependencies>): string {
-  return dependencies.browsersRoot() ?? 'Playwright の既定の browsers ディレクトリ'
+  return dependencies.browsersRoot() ?? 'the default Playwright browsers directory'
 }
 
 /**
-取得先とネットワークの設定を確認させる誘導。bin/pecotv の fatal メッセージと同じ内容に揃える。
+取得先とネットワークの設定を確認させる誘導。
 */
 const NETWORK_HINT
-  = 'ネットワーク到達性 / プロキシ設定 (HTTPS_PROXY / HTTP_PROXY) / PLAYWRIGHT_DOWNLOAD_HOST を確認のうえ再実行してください。'
+  = '; check network reachability, the proxy settings (HTTPS_PROXY / HTTP_PROXY) and PLAYWRIGHT_DOWNLOAD_HOST, then run again'
 
 /**
 TLS の鎖の検証で失敗したと判断する stderr の目印。
@@ -205,9 +274,9 @@ SSL を中継するプロキシの配下では、そのプロキシの CA が必
 pecot は証明書を同梱しないので、利用者が NODE_EXTRA_CA_CERTS で渡す。
 */
 const TLS_CERT_HINT
-  = 'TLS 証明書の検証で失敗しています。SSL を中継するプロキシの配下では、'
-    + 'そのプロキシの CA を含む PEM ファイルのパスを NODE_EXTRA_CA_CERTS に設定してください。'
-    + '設定済みの場合は、その PEM にプロキシの CA が含まれているか確認してください。'
+  = '; TLS certificate verification failed. Behind a proxy that intercepts SSL, '
+    + 'set NODE_EXTRA_CA_CERTS to the path of a PEM file that contains the proxy\'s CA. '
+    + 'If it is already set, check that the PEM contains the proxy\'s CA'
 
 /**
 取得プロセスの stderr が TLS の証明書検証の失敗を示すなら足す 1 文。示さなければ空文字。
@@ -235,25 +304,25 @@ SpawnResult.exitCode は、起動失敗 (ENOENT・playwright 未解決) とシ�
 */
 function chromiumFailureReason(result: Readonly<SpawnResult>): string {
   if (result.exitCode === LOCK_CONFLICT_EXIT_CODE) {
-    return `別のプロセスが chromium を取得中です (ロック待ちが ${String(LOCK_WAIT_SECONDS)} 秒を超えました)。`
-      + '取得の完了を待ってから再実行してください。'
+    return `another process is downloading chromium (lock wait exceeded ${String(LOCK_WAIT_SECONDS)} seconds)`
+      + '; wait for it to finish, then run again'
   }
-  if (result.timedOut) return `取得がタイムアウトしました。${NETWORK_HINT}`
+  if (result.timedOut) return `download timed out${NETWORK_HINT}`
   if (result.exitCode === null) {
     return result.signal === null
-      ? '取得コマンドを起動できませんでした (理由は stderr を参照)。node_modules を再構築 (pnpm install) してから再実行してください。'
-      : `取得コマンドが ${result.signal} で中断されました。取得が外部から打ち切られています。`
+      ? 'could not start the download command (see log for the reason); rebuild node_modules (pnpm install), then run again'
+      : `download command was interrupted by ${result.signal}; the download was cut off externally`
   }
-  return `取得コマンドが exit ${String(result.exitCode)} で終了しました。${NETWORK_HINT}`
+  return `download command exited with ${String(result.exitCode)}${NETWORK_HINT}`
 }
 
 /**
 chromium を要するツールのハンドラ冒頭で使う実行時ガード (続行可否を ToolResult の有無で返す形)。
 続行してよければ undefined、諦めるなら失敗の ToolResult を返す。
 
-`pecotv mcp` は接続タイムアウト (Claude Code の MCP_TIMEOUT は 30000ms が初期値) に収めるため、
+MCP サーバは接続タイムアウト (Claude Code の MCP_TIMEOUT は 30000ms が初期値) に収めるため、
 起動時に chromium を取得しない。モデルから呼ばれるツールが 120MB のダウンロードを無断で始めないよう、
-初期状態では取得せず、`setup` ツールの呼び出しを案内する。
+初期状態では取得せず、`runtime_setup` ツールの呼び出しを案内する。
 PECOTV_AUTO_INSTALL_BROWSER=1 のときだけ、その場で取得してから処理を続行する。
 これは CI・コンテナ・繰り返し使う開発者が、往復を省くための抜け道になる。
 
@@ -265,24 +334,20 @@ export async function ensureChromium(
   dependencies: Readonly<ChromiumDependencies> = chromiumDefaultDependencies(),
   // eslint-disable-next-line @typescript-eslint/prefer-readonly-parameter-types -- AbortSignal は可変。EventTarget で addEventListener を呼ぶため readonly 化できない
   signal?: AbortSignal,
-): Promise<ToolResult | undefined> {
+): Promise<FailedToolResult | undefined> {
   if (await dependencies.isInstalled()) return undefined
 
   if (!dependencies.isAutoInstallEnabled()) {
     return {
       ok: false,
-      exitCode: CHROMIUM_UNAVAILABLE_EXIT_CODE,
-      artifacts: [],
+      kind: 'chromium-not-installed',
+      detail: `cannot run ${label}: Playwright Chromium is not installed in ${expectedLocation(dependencies)}`
+        + '; call the `runtime_setup` tool to download it (about 120MB)'
+        + `; to automate the download, set ${AUTO_INSTALL_ENV}=1`,
       data: {
         event: 'chromium.unavailable',
-        reason: 'chromium-not-installed',
-        detail: `${label} は Playwright Chromium を必要としますが、`
-          + `${expectedLocation(dependencies)} に見つかりません。`
-          + '`setup` ツールを呼ぶと取得できます (約 120MB のダウンロード)。'
-          + `取得を自動化する場合は ${AUTO_INSTALL_ENV}=1 を設定してください。`,
         expectedAt: expectedLocation(dependencies),
       },
-      message: `Playwright Chromium が未取得のため ${label} を実行できません。\`setup\` ツールを呼んでください`,
     }
   }
 
@@ -292,22 +357,18 @@ export async function ensureChromium(
   if (result.exitCode === 0 && await dependencies.isInstalled()) return undefined
 
   const detail = result.exitCode === 0
-    ? `取得コマンドは成功しましたが ${expectedLocation(dependencies)} に chromium がありません。`
+    ? `download command succeeded, but chromium is not in ${expectedLocation(dependencies)}`
     : chromiumInstallFailureDetail(result)
-  return {
+  // playwright install は失敗原因を stdout に書くこともあるため、両方を log に入れる。
+  return withSpawnOutput<FailedToolResult>({
     ok: false,
-    exitCode: CHROMIUM_UNAVAILABLE_EXIT_CODE,
-    artifacts: [],
+    kind: 'chromium-install-failed',
+    detail: `cannot run ${label}: downloading chromium with ${AUTO_INSTALL_ENV}=1 failed: ${detail}`,
     data: {
       event: 'chromium.unavailable',
-      reason: 'chromium-install-failed',
-      detail: `${label} のために ${AUTO_INSTALL_ENV}=1 で chromium を取得しようとして失敗しました。${detail}`,
       expectedAt: expectedLocation(dependencies),
     },
-    message: `Playwright Chromium の取得に失敗したため ${label} を実行できません`,
-    // 失敗原因が stdout 側にあることもある (playwright install は進捗・取得先を stdout へ書く)。
-    ...spawnOutputPart(result),
-  }
+  }, result)
 }
 
 /**
@@ -353,29 +414,26 @@ slide_create / slide_convert / slide_sync / slide_dev の 4 ツールが引数�
 実行時解決、dev は @slidev/cli の bin を使う。そこで未取得のときの失敗の型を、1 か所に置いて揃える。
 
 プラグインとして導入した場合、実行時依存は同梱されているため、このガードは常に通る。
-単体配布では起動層に重量依存を載せられないため、`setup` を呼ぶまで解決できない。
+単体配布では起動層に重量依存を載せられないため、`runtime_setup` を呼ぶまで解決できない。
 ensureChromium と違い、自動取得の抜け道は持たない。npm install は 600MB 級で、
-モデルから呼ばれるツールが無断で始めてよい規模ではないため、必ず `setup` を経由させる。
+モデルから呼ばれるツールが無断で始めてよい規模ではないため、必ず `runtime_setup` を経由させる。
 */
 export function ensureRuntimeDependencies(
   label: string,
   dependencies: Readonly<RuntimeDependencies> = runtimeDefaultDependencies(),
-): ToolResult | undefined {
+): FailedToolResult | undefined {
   if (dependencies.isInstalled()) return undefined
 
   const expectedAt = dependencies.root() ?? RUNTIME_ROOT_PLACEHOLDER
   return {
     ok: false,
-    exitCode: RUNTIME_UNAVAILABLE_EXIT_CODE,
-    artifacts: [],
+    kind: 'runtime-dependencies-not-installed',
+    detail: `cannot run ${label}: runtime dependencies are not installed`
+      + ` (@slidev/cli / dom-to-pptx / @slidev/parser cannot be resolved); ${DEPENDENCY_RECOVERY_HINT}`,
     data: {
       event: 'runtime-dependencies.unavailable',
-      reason: 'runtime-dependencies-not-installed',
-      detail: `${label} は @slidev/cli / dom-to-pptx / @slidev/parser を必要としますが、解決できません。`
-        + DEPENDENCY_RECOVERY_HINT,
       expectedAt,
     },
-    message: `実行時依存が未取得のため ${label} を実行できません。\`setup\` ツールを呼んでください`,
   }
 }
 
@@ -397,14 +455,14 @@ subject は拒む文言の主語（どの形の指定かを示す）。
 function absoluteThemePath(filePath: string, subject: string, original: string): { readonly ok: true, readonly path: string } | { readonly ok: false, readonly detail: string } {
   const conversion = toPosixPath(filePath)
   if (conversion.kind === 'unsupported') {
-    return { ok: false, detail: `${subject}のパスを解決できません: ${conversion.reason}` }
+    return { ok: false, detail: `cannot resolve ${subject} path: ${conversion.reason}` }
   }
   const resolved = conversion.kind === 'converted' ? conversion.path : filePath
   if (!path.isAbsolute(resolved)) {
     return {
       ok: false,
-      detail: `${subject}には絶対パスを指定してください（受け取った値: ${original}）。`
-        + 'MCP サーバの作業ディレクトリは呼び出し元と異なるため、相対パスは解決できません',
+      detail: `${subject} must be an absolute path: ${original}`
+        + ' (the MCP server working directory differs from the caller, so relative paths cannot be resolved)',
     }
   }
   return { ok: true, path: resolved }
@@ -418,10 +476,10 @@ slide_create はパスを受けないため、その値はそのまま返し、�
 */
 export function normalizeThemeArgument(theme: string, options: Readonly<{ allowPath?: boolean }> = {}): NormalizedThemeArgument {
   if (theme.startsWith(FILE_THEME_PREFIX)) {
-    const absolute = absoluteThemePath(theme.slice(FILE_THEME_PREFIX.length), 'theme の file: ', theme)
+    const absolute = absoluteThemePath(theme.slice(FILE_THEME_PREFIX.length), 'theme file:', theme)
     return absolute.ok ? { ok: true, theme: `${FILE_THEME_PREFIX}${absolute.path}` } : absolute
   }
   if (options.allowPath !== true || theme.startsWith(GIT_THEME_PREFIX)) return { ok: true, theme }
-  const absolute = absoluteThemePath(theme, 'theme ', theme)
+  const absolute = absoluteThemePath(theme, 'theme', theme)
   return absolute.ok ? { ok: true, theme: absolute.path } : absolute
 }

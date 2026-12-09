@@ -1,0 +1,6 @@
+# main ブランチで、作業中の Issue が無い。Active Issue は none で、GitHub を呼ばない。
+id: session-show-ok-no-issue
+tool: session_show
+arguments:
+  directory: .
+setup: {}

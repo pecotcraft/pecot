@@ -15,8 +15,6 @@ _print_definition() {
 *
 !/config/
 /config/*
-!/config/worktree-config.json
-!/config/.worktreeignore
 !/config/projects/
 /config/projects/*
 !/config/projects/*.json

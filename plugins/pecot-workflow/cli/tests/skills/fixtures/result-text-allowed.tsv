@@ -1,0 +1,2 @@
+skills/w-help/references/board-sync-workflow.md	GitHub Actions の実行のログ	| W | ボードに書き込む列と札の数。ログの `moved:`・`set:` の行の数 | 1 回 1 点として数える |
+skills/w-help/references/board-sync-workflow.md	GitHub Actions の実行のログ	Actions の画面から `workflow_dispatch` で 1 回起動し、ログの `moved:`・`set:`・warning の行を読みます。ボードへ書かずに動作を確認するときは、`board-sync` の step の `with:` へ `dry-run: 'true'` を足します。

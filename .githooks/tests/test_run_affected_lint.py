@@ -14,10 +14,16 @@ _isolate_git_env autouse に委譲する。
 
 from __future__ import annotations
 
+import sys
 from collections.abc import Callable
 from pathlib import Path
 
+import allure
 import pytest
+
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+
+from attach import read_output  # noqa: E402
 
 # 記録型 nx スタブ（全引数を 1 行で $STUB_NX_LOG へ追記し STUB_NX_EXIT で終了）。
 #
@@ -99,10 +105,13 @@ def install_nx_stub(nx_stub_graph_branch: Callable[[dict, dict], str]) -> Callab
     return _install
 
 
+@allure.title(
+    "変更ファイルを渡すと、lint のレーンを列挙した `nx affected` をそのファイルで実行する"
+)
 def test_changed_files_run_affected_lint(
     script_dir: Path, lint_repo: tuple[Path, Path], run_script, install_nx_stub
 ) -> None:
-    """1. 変更ファイル引数 → affected -t lint --files=<csv> で実行。"""
+    """変更ファイルを引数に `run-affected-lint.sh` を実行した場合のテストです。`lint` と `lint-` で始まるレーンの名前が `-t` に並び、変更ファイルが `--files` に渡されることを確認します。`--parallel=1` と `--output-style=stream` も付きます。"""
     repo, nx_log = lint_repo
     install_nx_stub(repo)
 
@@ -113,21 +122,23 @@ def test_changed_files_run_affected_lint(
         cwd=repo,
         env={"STUB_NX_LOG": str(nx_log)},
     )
-    assert result.returncode == 0
+    with allure.step("終了コードと nx の呼び出しを確かめる"):
+        assert result.returncode == 0
 
-    log = nx_log.read_text()
-    # 起点の `lint`（nx:noop）だけでなく、実体の `lint` と `lint-*` のレーンを名前で列挙する（#1232）。
-    # `linter` のように `lint-` で始まらない名前は含めない。
-    assert "affected -t lint,lint-docs,lint-src --files=" in log
-    assert "--files=plugins/pecot-workflow/cli/a.py,plugins/pecot-visual/cli/src/b.ts" in log
-    assert "--parallel=1" in log
-    assert "--output-style=stream" in log
+        log = read_output(nx_log)
+        # 起点の `lint`（nx:noop）だけでなく、実体の `lint` と `lint-*` のレーンを名前で列挙する（#1232）。
+        # `linter` のように `lint-` で始まらない名前は含めない。
+        assert "affected -t lint,lint-docs,lint-src --files=" in log
+        assert "--files=plugins/pecot-workflow/cli/a.py,plugins/pecot-visual/cli/src/b.ts" in log
+        assert "--parallel=1" in log
+        assert "--output-style=stream" in log
 
 
+@allure.title("変更ファイルが存在しないと、nx を起動せずに終了コード 0 で終了する")
 def test_no_changed_files_skips_nx(
     script_dir: Path, lint_repo: tuple[Path, Path], run_script, install_nx_stub
 ) -> None:
-    """2. 変更ファイルなし（引数 0 個）→ nx 未起動 / exit 0。"""
+    """引数なしで `run-affected-lint.sh` を実行した場合のテストです。終了コードが 0 になり、記録型の nx スタブが 1 度も呼ばれないことを確認します。"""
     repo, nx_log = lint_repo
     install_nx_stub(repo)
 
@@ -136,14 +147,16 @@ def test_no_changed_files_skips_nx(
         cwd=repo,
         env={"STUB_NX_LOG": str(nx_log)},
     )
-    assert result.returncode == 0
-    assert nx_log.read_text() == ""
+    with allure.step("終了コードと nx が呼ばれていないことを確かめる"):
+        assert result.returncode == 0
+        assert read_output(nx_log) == ""
 
 
+@allure.title("nx が失敗すると、終了コード 1 で終了してコミットを止める")
 def test_lint_failure_propagates(
     script_dir: Path, lint_repo: tuple[Path, Path], run_script, install_nx_stub
 ) -> None:
-    """3. lint 失敗（nx exit 1）→ exit 1 で伝播 / commit ブロック。"""
+    """nx が終了コード 1 で終了する状態で `run-affected-lint.sh` を実行した場合のテストです。スクリプトの終了コードも 1 になり、`affected -t lint` が実行されたことを確認します。"""
     repo, nx_log = lint_repo
     install_nx_stub(repo)
 
@@ -153,14 +166,16 @@ def test_lint_failure_propagates(
         cwd=repo,
         env={"STUB_NX_LOG": str(nx_log), "STUB_NX_EXIT": "1"},
     )
-    assert result.returncode == 1
-    assert "affected -t lint" in nx_log.read_text()
+    with allure.step("終了コードと nx の呼び出しを確かめる"):
+        assert result.returncode == 1
+        assert "affected -t lint" in read_output(nx_log)
 
 
+@allure.title("nx を解決できないと、復旧手順を添えたエラーを表示して終了コード 1 で終了する")
 def test_nx_unresolved_fail_closed(
     script_dir: Path, lint_repo: tuple[Path, Path], run_script
 ) -> None:
-    """4. nx 未解決 → fail-closed（exit 1 / 復旧手順入り ERROR）。"""
+    """`node_modules` と PATH のどちらにも nx が存在しない状態で `run-affected-lint.sh` を実行した場合のテストです。終了コードが 1 になり、出力に `ERROR` と `nx` が含まれることを確認します。"""
     repo, nx_log = lint_repo
     # install_nx_stub を呼ばない: node_modules と PATH のどちらにも nx は無い。
 
@@ -170,16 +185,18 @@ def test_nx_unresolved_fail_closed(
         cwd=repo,
         env={"STUB_NX_LOG": str(nx_log)},
     )
-    assert result.returncode == 1
-    out = result.stdout + result.stderr
-    assert "ERROR" in out
-    assert "nx" in out
+    with allure.step("終了コードとエラーの出力を確かめる"):
+        assert result.returncode == 1
+        out = result.stdout + result.stderr
+        assert "ERROR" in out
+        assert "nx" in out
 
 
+@allure.title("レーンの名前を固定せず、実行のたびに `nx graph` から 1 回取得する")
 def test_lane_names_come_from_the_graph_each_run(
     script_dir: Path, lint_repo: tuple[Path, Path], run_script, install_nx_stub
 ) -> None:
-    """レーン名は固定せず、実行ごとに `nx graph --file` で 1 回集める。"""
+    """`run-affected-lint.sh` を 1 回実行した場合のテストです。`graph --file` が 1 回だけ呼ばれ、`nx affected` の `-t` には graph から集めた `lint,lint-docs,lint-src` が渡されることを確認します。"""
     repo, nx_log = lint_repo
     install_nx_stub(repo)
 
@@ -189,35 +206,39 @@ def test_lane_names_come_from_the_graph_each_run(
         cwd=repo,
         env={"STUB_NX_LOG": str(nx_log)},
     )
-    assert result.returncode == 0
+    with allure.step("nx graph の呼び出しと lint のレーン名を確かめる"):
+        assert result.returncode == 0
 
-    graph_calls = Path(f"{nx_log}.graph").read_text().splitlines()
-    assert len(graph_calls) == 1
-    assert graph_calls[0].startswith("graph --file=")
-    affected = [ln for ln in nx_log.read_text().splitlines() if ln.startswith("affected ")]
-    assert len(affected) == 1
-    assert affected[0].split()[2] == "lint,lint-docs,lint-src"
+        graph_calls = read_output(Path(f"{nx_log}.graph")).splitlines()
+        assert len(graph_calls) == 1
+        assert graph_calls[0].startswith("graph --file=")
+        affected = [ln for ln in read_output(nx_log).splitlines() if ln.startswith("affected ")]
+        assert len(affected) == 1
+        assert affected[0].split()[2] == "lint,lint-docs,lint-src"
 
 
+@allure.title("変更ファイルが存在しないと、`nx graph` も実行しない")
 def test_no_changed_files_does_not_compute_the_graph(
     script_dir: Path, lint_repo: tuple[Path, Path], run_script, install_nx_stub
 ) -> None:
-    """変更ファイルが無ければ lint 対象なし。graph も計算しない。"""
+    """引数なしで `run-affected-lint.sh` を実行した場合のテストです。終了コードが 0 になり、graph の呼び出しの記録が作成されないことを確認します。"""
     repo, nx_log = lint_repo
     install_nx_stub(repo)
 
     result = run_script(
         script_dir / "run-affected-lint.sh", cwd=repo, env={"STUB_NX_LOG": str(nx_log)}
     )
-    assert result.returncode == 0
-    assert not Path(f"{nx_log}.graph").exists()
+    with allure.step("nx graph が呼ばれていないことを確かめる"):
+        assert result.returncode == 0
+        assert not Path(f"{nx_log}.graph").exists()
 
 
+@allure.title("{stub_env} が指定されると、nx affected を起動せずエラーで止める")
 @pytest.mark.parametrize("stub_env", ["STUB_NX_GRAPH_FAIL", "STUB_NX_GRAPH_NO_LANES"])
 def test_graph_unavailable_fail_closed(
     script_dir: Path, lint_repo: tuple[Path, Path], run_script, install_nx_stub, stub_env: str
 ) -> None:
-    """graph が取れない・lint のレーンが無いと、空の -t で nx を起動せず ERROR で commit を止める。"""
+    """`nx graph` が失敗する場合と、lint のレーンが 1 つも存在しない場合のテストです。終了コードが 1 になり、出力に `ERROR` が含まれ、`nx affected` が実行されないことを確認します。"""
     repo, nx_log = lint_repo
     install_nx_stub(repo)
 
@@ -227,6 +248,7 @@ def test_graph_unavailable_fail_closed(
         cwd=repo,
         env={"STUB_NX_LOG": str(nx_log), stub_env: "1"},
     )
-    assert result.returncode == 1
-    assert "ERROR" in (result.stdout + result.stderr)
-    assert "affected" not in nx_log.read_text()
+    with allure.step("終了コードとエラーの出力を確かめる"):
+        assert result.returncode == 1
+        assert "ERROR" in (result.stdout + result.stderr)
+        assert "affected" not in read_output(nx_log)

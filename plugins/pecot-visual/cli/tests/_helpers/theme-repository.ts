@@ -12,6 +12,7 @@ import { execFileSync } from 'node:child_process'
 import { cpSync, readFileSync, writeFileSync } from 'node:fs'
 import path from 'node:path'
 
+import { stepSyncInTest } from './step.js'
 import { FIXTURE_THEMES } from './theme-fixtures.js'
 
 /**
@@ -57,6 +58,10 @@ export interface ThemeRepositoryOptions {
 fixture `with-declaration` から、注釈付きタグを持つ bare リポジトリを作り、その url（`file://...`）を返す。
 */
 export function createThemeRepository(options: Readonly<ThemeRepositoryOptions>): string {
+  return stepSyncInTest('テーマの git のリポを用意する', () => buildThemeRepository(options))
+}
+
+function buildThemeRepository(options: Readonly<ThemeRepositoryOptions>): string {
   const { sourceDirectory, bareDirectory } = options
   cpSync(path.join(FIXTURE_THEMES, 'with-declaration'), sourceDirectory, { recursive: true })
   const manifestPath = path.join(sourceDirectory, 'package.json')
@@ -77,7 +82,7 @@ export function createThemeRepository(options: Readonly<ThemeRepositoryOptions>)
 }
 
 /**
-`slide create --theme` に渡す、build できる fixture テーマの指定（`git+file://<bare>#v1.0.0`）を返す。
+`slide_create` の `theme` に渡す、build できる fixture テーマの指定（`git+file://<bare>#v1.0.0`）を返す。
 作業ファイルは `workDirectory` 配下に作る（呼び出し側の一時ディレクトリ）。
 */
 export function createFixtureThemeSpec(workDirectory: string): string {

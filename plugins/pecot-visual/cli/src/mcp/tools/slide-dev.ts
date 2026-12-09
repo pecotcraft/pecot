@@ -1,12 +1,5 @@
 // slide_dev ツール。talk-dir の Slidev dev サーバを起動し、ブラウザで開ける URL を返す。
-//
-// 対応する CLI サブコマンドは持たない (`setup` と同じ MCP 専用ツール)。dev サーバの寿命は
-// MCP サーバプロセスに紐づくため、CLI から起動しても呼び出しの終了と同時に落ちるだけで
-// 意味を持たない。プレビュールートを MCP 一本に絞る #1023 の決定にも沿う。
-//
-// 実処理は src/mcp/dev-server-registry.ts が持つ。ここに置くのは引数の写像・実行前ガード・
-// ToolResult への正規化だけで、他のツールが commands/ の execute<Cmd>() を呼ぶ位置に
-// レジストリが入る形になる。
+// dev サーバの寿命が MCP サーバに紐づく。実処理は src/mcp/dev-server-registry.ts。
 
 // 参照するのは引数で受けた talk-dir と、その直下の固定名 (slides.md / node_modules) のみ。
 /* eslint-disable security/detect-non-literal-fs-filename */
@@ -24,32 +17,22 @@ import {
   type EnsureThemeLinkedResult,
   type ThemeLinkContext,
 } from '../../commands/slidev-project/linked-theme.js'
+import { failureKindOf, type FailureReason } from '../../domain/_shared/failure-kind.js'
 import { pluginDependencyRoot } from '../../infra/_shared/dependency-root.js'
-import { resolvePluginRoot } from '../../infra/_shared/plugin-root.js'
 import { devServerRegistry, type DevServerRegistry } from '../dev-server-registry.js'
 import { parsePathArguments, toCallToolResult } from '../result.js'
 import type { ToolResult } from '../result.js'
 import type { ToolDefinition, ToolCallContext } from '../server.js'
 import {
   ensureRuntimeDependencies,
+  MISSING_RUNTIME_OUTPUT_SHAPE,
+  PATH_REJECTION_OUTPUT_SHAPE,
   runtimeDefaultDependencies,
-  TOOL_OUTPUT_SCHEMA,
+  toolOutputFields,
   WINDOWS_PATH_NOTE,
   type RuntimeDependencies,
+  withCapturedOutput,
 } from './_shared.js'
-
-/**
-dev サーバを起動できなかったときの exit code (各コマンドの RuntimeError と同じ 1)。
-*/
-const DEV_SERVER_EXIT_CODE = 1
-
-/**
-子プロセスを起こす前に諦めたルートの出力。
-
-ToolResult の stdout / stderr が省略されるのは「捕捉していない」ときで、捕捉した結果が
-空であることとは意味が違う (tools/_shared.ts)。実行前ガードでも捕捉相当のキーは残す。
-*/
-const NO_OUTPUT: Pick<ToolResult, 'stdout' | 'stderr'> = { stdout: '', stderr: '' }
 
 /**
 テーマを今の値で張る port。dev は、テーマを参照しない talk-dir を `theme-none` で止める。
@@ -63,7 +46,7 @@ export type EnsureThemeLinked = (talkDirectory: string, context: ThemeLinkContex
 function ensureThemeLinkedWithDefaults(directory: string, context: ThemeLinkContext): Promise<EnsureThemeLinkedResult> {
   return ensureTalkThemeLinked(
     directory,
-    linkedThemeDefaultDependencies(pluginDependencyRoot() ?? resolvePluginRoot(), context),
+    linkedThemeDefaultDependencies(pluginDependencyRoot(), context),
     { requireTheme: true },
   )
 }
@@ -74,21 +57,35 @@ function defaultEnsureThemeLinked(): EnsureThemeLinked {
 
 const slideDevInput = z.object({
   dir: z.string()
-    .describe('Slidev dev サーバを起動する talk-dir の絶対パス。相対パスは受け付けない。'
+    .describe('Absolute path of the talk-dir to start the Slidev dev server for. Relative paths are not accepted. '
       + WINDOWS_PATH_NOTE),
   port: z.number().int().min(1).max(65_535).optional()
-    .describe('起動するポート。使用中なら別のポートへは移らず失敗する。'
-      + '省略時は 3030 から 3034 までを小さい順に試し、最初に空いていたポートで起動する。'
-      + '起動済みの talk-dir に別のポートを指定すると、そのポートで開き直す'),
+    .describe('Port to start on. If it is in use, the call fails instead of moving to another port. '
+      + 'If omitted, ports 3030 to 3034 are tried in ascending order and the first free one is used. '
+      + 'Specifying a different port for a talk-dir that is already running reopens it on that port'),
   stop: z.boolean().default(false)
-    .describe('true で該当 talk-dir の dev サーバを停止する (停止時は dir 以外の引数は意味を持たない)'),
+    .describe('Stop the dev server of the talk-dir when true (arguments other than dir have no effect when stopping)'),
 })
+
+const slideDevShape = {
+  event: z.string().describe(
+    'slide.dev.started, slide.dev.reused or slide.dev.stopped on success; '
+    + 'slide.dev.error or runtime-dependencies.unavailable on failure (omitted when a path argument is rejected)',
+  ),
+  dir: z.string().describe('Absolute path of the talk-dir (on success, and on failure with slide.dev.error)'),
+  url: z.string().optional().describe('URL that opens the preview in a browser (success only, when started or reused)'),
+  port: z.number().optional().describe('Port the server listens on (success only; when stopping, only if a server was running)'),
+  reused: z.boolean().optional().describe('Whether the running server was returned as it is (success only, when started or reused)'),
+  pid: z.number().optional().describe('Process ID of the dev server, for stopping it by hand (success only, when known)'),
+  stopped: z.boolean().optional().describe('Whether a running server was stopped (success only, with stop: true)'),
+}
+const slideDevOutput = toolOutputFields(slideDevShape, MISSING_RUNTIME_OUTPUT_SHAPE, PATH_REJECTION_OUTPUT_SHAPE)
 
 /**
 talk-dir の不備 1 件。spawn 前に返すため、reason は起動失敗系と混在しない名前にする。
 */
 interface TalkDirectoryDefect {
-  readonly reason: string
+  readonly reason: FailureReason
   readonly detail: string
 }
 
@@ -109,15 +106,15 @@ function inspectTalkDirectory(directory: string): TalkDirectoryDefect | undefine
   if (!isDirectory) {
     return {
       reason: 'talk-dir-not-found',
-      detail: `talk-dir がありません: ${directory}。`
-        + '`slide_create` で生成したディレクトリの絶対パスを指定してください。',
+      detail: `directory not found: ${directory}`
+        + '; specify the absolute path of a directory generated by `slide_create`',
     }
   }
 
   if (!existsSync(path.join(directory, 'slides.md'))) {
     return {
       reason: 'slides-md-not-found',
-      detail: `${directory} に slides.md がありません。Slidev プロジェクトのルートを指定してください。`,
+      detail: `not a talk-dir (no slides.md): ${directory}; specify the root of a Slidev project`,
     }
   }
 
@@ -133,8 +130,8 @@ function inspectNodeModules(directory: string): TalkDirectoryDefect | undefined 
   if (!existsSync(path.join(directory, 'node_modules'))) {
     return {
       reason: 'node-modules-unresolved',
-      detail: `${directory}/node_modules を解決できません (symlink が切れている可能性があります)。`
-        + `\`slide_sync\` (dir: ${directory}) を実行してから再試行してください。`,
+      detail: `cannot resolve ${directory}/node_modules (the symlink may be broken)`
+        + `; run \`slide_sync\` (dir: ${directory}), then try again`,
     }
   }
 
@@ -147,17 +144,13 @@ function inspectNodeModules(directory: string): TalkDirectoryDefect | undefined 
 function guardFailure(defect: Readonly<TalkDirectoryDefect>, directory: string, warnings: readonly string[] = []): ToolResult {
   return {
     ok: false,
-    exitCode: DEV_SERVER_EXIT_CODE,
-    artifacts: [],
+    kind: failureKindOf(defect.reason),
+    detail: defect.detail,
     data: {
       event: 'slide.dev.error',
-      reason: defect.reason,
-      detail: defect.detail,
       dir: directory,
       ...(warnings.length > 0 && { warnings }),
     },
-    message: defect.detail,
-    ...NO_OUTPUT,
   }
 }
 
@@ -189,8 +182,6 @@ export function slideDevTool(
       const stopped = buildRegistry().stop(input.dir)
       return toCallToolResult({
         ok: true,
-        exitCode: 0,
-        artifacts: [],
         data: {
           event: 'slide.dev.stopped',
           dir: input.dir,
@@ -199,9 +190,8 @@ export function slideDevTool(
         },
         // 動いていないサーバへの停止要求は失敗にしない (呼び出しの目的は達成されている)。
         message: stopped.stopped
-          ? `slide dev: 停止しました (${input.dir})`
-          : `slide dev: 起動中のサーバはありません (${input.dir})`,
-        ...NO_OUTPUT,
+          ? `slide_dev: stopped (${input.dir})`
+          : `slide_dev: no running server (${input.dir})`,
       })
     }
 
@@ -214,7 +204,7 @@ export function slideDevTool(
     if (defect !== undefined) return toCallToolResult(guardFailure(defect, input.dir))
 
     // テーマを今の値で張る。取得済みなら stamp を比べるだけで、ネットワークには出ない。
-    // 取得中の警告は応答の data.warnings に載せ、MCP のキャンセルは取得 (git) まで届ける。
+    // 取得中の警告は応答の warnings に載せ、MCP のキャンセルは取得 (git) まで届ける。
     const warnings: string[] = []
     let ensured: EnsureThemeLinkedResult
     const context: ThemeLinkContext = {
@@ -241,21 +231,20 @@ export function slideDevTool(
 
     const started = await buildRegistry().start(input.dir, { port: input.port, signal: call.signal })
     if (!started.ok) {
-      return toCallToolResult({
+      return toCallToolResult(withCapturedOutput({
         ok: false,
-        exitCode: DEV_SERVER_EXIT_CODE,
-        artifacts: [],
-        data: { event: 'slide.dev.error', reason: started.reason, detail: started.detail, dir: input.dir },
-        message: started.detail,
-        stdout: started.stdout,
-        stderr: started.stderr,
-      })
+        kind: started.reason,
+        detail: started.detail,
+        data: {
+          event: 'slide.dev.error',
+          dir: input.dir,
+          ...(warnings.length > 0 && { warnings }),
+        },
+      }, started))
     }
 
     return toCallToolResult({
       ok: true,
-      exitCode: 0,
-      artifacts: [],
       data: {
         event: started.reused ? 'slide.dev.reused' : 'slide.dev.started',
         dir: input.dir,
@@ -267,27 +256,24 @@ export function slideDevTool(
         ...(warnings.length > 0 && { warnings }),
       },
       message: started.reused
-        ? `slide dev: 起動済みのサーバを再利用します ${started.url}`
-        : `slide dev: 起動しました ${started.url}`,
-      ...NO_OUTPUT,
+        ? `slide_dev: reusing the running server ${started.url}`
+        : `slide_dev: started ${started.url}`,
     })
   }
 
   return {
     name: 'slide_dev',
     config: {
-      title: 'Slidev プレビュー起動',
-      description: 'talk-dir の Slidev dev サーバを起動し、ブラウザで開ける URL (data.url) を返す。'
-        + 'ポートは port で指定でき、省略時は 3030 から 3034 までの空きを使う。'
-        + '同じ talk-dir を再度呼ぶと起動済みのサーバをそのまま返す (data.reused: true)。'
-        + 'stop: true で停止する。'
-        + 'サーバは MCP サーバプロセスが生きている間だけ動き、セッションが終わるとプレビューも切れる。',
+      title: 'Start Slidev preview',
+      description: 'Starts the Slidev dev server of a talk-dir and returns a URL that opens in a browser (url). '
+        + 'The port can be set with port; if omitted, a free port from 3030 to 3034 is used. '
+        + 'Calling again for the same talk-dir returns the running server as it is (reused: true). '
+        + 'Set stop: true to stop it. '
+        + 'The server runs only while the MCP server process is alive; the preview ends with the session.',
       inputSchema: slideDevInput,
-      outputSchema: TOOL_OUTPUT_SCHEMA,
-      // annotations は明示しない。
-      // `--remote` で全インタフェースに LISTEN するため、openWorldHint: false の明示基準に反する。
-      // その基準は、ネットワークに到達しないことが確定していること。
-      // 子プロセスを起こす以上、readOnlyHint も立てられない。
+      outputSchema: slideDevOutput,
+      // `--remote` で全インタフェースに LISTEN するため、openWorldHint は SDK 既定 (true) のまま。
+      annotations: { readOnlyHint: false, destructiveHint: true, idempotentHint: false },
     },
     handler,
   }

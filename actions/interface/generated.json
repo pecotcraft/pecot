@@ -1,0 +1,299 @@
+{
+  "format": 1,
+  "plugin": "pecot-actions",
+  "prefix": "PA",
+  "names": {
+    "separator": " ",
+    "positions": [
+      [
+        {
+          "word": "board",
+          "meaning": "ボードの上の Issue の置き場所。設定ファイルは書かない"
+        },
+        {
+          "word": "session",
+          "meaning": "1 つの Issue の作業の始まりから終わりまで"
+        },
+        {
+          "word": "review",
+          "meaning": "PR の自動レビューの実行"
+        },
+        {
+          "word": "tracker",
+          "meaning": "Tracker の Issue の書き直し"
+        },
+        {
+          "word": "release",
+          "meaning": "リリース"
+        },
+        {
+          "word": "github",
+          "meaning": "公式の GitHub の MCP に手の無い、GitHub の 1 つの操作"
+        }
+      ],
+      [
+        {
+          "word": "sync",
+          "meaning": "GitHub の状態に合わせて書き直す"
+        },
+        {
+          "word": "finish",
+          "meaning": "終わった後の片付けをする"
+        },
+        {
+          "word": "check",
+          "meaning": "確かめる"
+        },
+        {
+          "word": "ops",
+          "meaning": "入力で選んだ操作を 1 つ行い、結果を返す"
+        }
+      ]
+    ],
+    "rest": false
+  },
+  "entries": [
+    {
+      "id": "PA-BOARD-SYNC",
+      "name": "board sync",
+      "description": "Move the Issues in Ready, Blocked, Active and In Review to the columns and Status values their judgment calls for, and delete the Archived items beyond the latest 20 from the board.",
+      "surfaces": {
+        "action": {
+          "path": "actions/board-sync"
+        }
+      },
+      "hidden": false,
+      "deprecated": false,
+      "input": {
+        "type": "object",
+        "properties": {
+          "dry-run": {
+            "type": "string",
+            "default": "false",
+            "description": "Show the planned moves without writing to the board"
+          },
+          "project": {
+            "type": "string",
+            "description": "Name of the project config under .pecot/config/projects (without .json). Without it, the active project; when none is active and only one config exists, that one"
+          },
+          "token": {
+            "type": "string",
+            "description": "Token to read and write the project board (the App token or PAT of the workflow)"
+          }
+        },
+        "additionalProperties": false
+      }
+    },
+    {
+      "id": "PA-GITHUB-OPS",
+      "name": "github ops",
+      "description": "Run one GitHub operation that the official GitHub MCP server has no tool for, and print the result as one PECOT_RESULT line of JSON in the job log.",
+      "surfaces": {
+        "action": {
+          "path": "actions/github-ops"
+        }
+      },
+      "hidden": false,
+      "deprecated": false,
+      "input": {
+        "type": "object",
+        "properties": {
+          "attach-token": {
+            "type": "string",
+            "default": "",
+            "description": "Fine-grained personal access token with Contents and Pull requests (write) on this repository. Only pr-attach uses it, and passes it only to gh, which uploads the images and rewrites the pull request body"
+          },
+          "operation": {
+            "type": "string",
+            "description": "Operation to run: link-branch, stack-register, project-fields, project-view, project-link, repo-settings, workflow-doctor, pr-attach or markdown-render"
+          },
+          "params": {
+            "type": "string",
+            "default": "{}",
+            "description": "JSON object with the values of the operation. link-branch: issue, branch, base (default: the default branch). stack-register: pr, parent_pr. project-fields: project, changes (each one of create {name, options}, rename {name, to}, delete {name}, set-options {name, options}). project-view: project, name, column, row. project-link: project, repo (default: this repository). repo-settings and workflow-doctor: none. pr-attach: pr, branch (a pecot-attach/ branch whose top-level files are the images to attach). markdown-render: branch (a pecot-render/ branch whose top-level files are the Markdown files to render)"
+          },
+          "request-id": {
+            "type": "string",
+            "default": "",
+            "description": "ID the caller chose for this run. It is copied into the result line, so the caller can tell its run apart"
+          },
+          "token": {
+            "type": "string",
+            "description": "Token for the operation. GITHUB_TOKEN for link-branch, stack-register, repo-settings, pr-attach and markdown-render; the App token for project-fields, project-view, project-link and workflow-doctor. pr-attach and markdown-render read, update and delete the pecot-attach/* and pecot-render/* branches with it"
+          }
+        },
+        "required": [
+          "operation"
+        ],
+        "additionalProperties": false
+      }
+    },
+    {
+      "id": "PA-RELEASE-CHECK",
+      "name": "release check",
+      "description": "Check that a release can go out. Check the open code scanning and secret scanning alerts (open Dependabot alerts only warn).",
+      "surfaces": {
+        "action": {
+          "path": "actions/release-check"
+        }
+      },
+      "hidden": false,
+      "deprecated": false,
+      "input": {
+        "type": "object",
+        "properties": {
+          "log-file": {
+            "type": "string",
+            "description": "File to write the output lines to as well (overwritten). The directory is created"
+          },
+          "project": {
+            "type": "string",
+            "description": "Name of the project config under .pecot/config/projects (without .json). Without it, the config that includes the target repository; when several do, the active one among them"
+          },
+          "token": {
+            "type": "string",
+            "description": "Token to read the alerts (the App token of the workflow)"
+          }
+        },
+        "additionalProperties": false
+      }
+    },
+    {
+      "id": "PA-REVIEW-FINISH",
+      "name": "review finish",
+      "description": "Finish an automated review. Post one comment on the PR only when the review stopped (failed, limit or setup-missing).",
+      "surfaces": {
+        "action": {
+          "path": "actions/review-finish"
+        }
+      },
+      "hidden": false,
+      "deprecated": false,
+      "input": {
+        "type": "object",
+        "properties": {
+          "execution-file": {
+            "type": "string",
+            "description": "Path of the execution_file output of claude-code-action"
+          },
+          "job-status": {
+            "type": "string",
+            "description": "Status of the job (job.status)"
+          },
+          "pr": {
+            "type": "string",
+            "description": "PR number in the repository of the workflow, or owner/repo/N"
+          },
+          "review-conclusion": {
+            "type": "string",
+            "description": "The conclusion output of claude-code-action. Pass it even when empty; empty means Claude Code did not run"
+          },
+          "review-has-token": {
+            "type": "string",
+            "description": "Whether claude-code-action output a github_token (true or false; never the token itself)"
+          },
+          "review-outcome": {
+            "type": "string",
+            "description": "Outcome of the automated review step (steps.<id>.outcome)"
+          },
+          "since": {
+            "type": "string",
+            "description": "Start time of the review step in ISO 8601, to find the inline comments it posted. Empty means the stop location is unknown"
+          },
+          "token": {
+            "type": "string",
+            "description": "Token to read the PR and write the comment (the workflow token)"
+          }
+        },
+        "required": [
+          "job-status",
+          "pr",
+          "review-conclusion",
+          "review-has-token",
+          "review-outcome"
+        ],
+        "additionalProperties": false
+      }
+    },
+    {
+      "id": "PA-SESSION-FINISH",
+      "name": "session finish",
+      "description": "Clean up on GitHub after a merged PR. Close the Issues the PR closes (except Epics) and move the Issues waiting for them on the board. It does not delete branches.",
+      "surfaces": {
+        "action": {
+          "path": "actions/session-finish"
+        }
+      },
+      "hidden": false,
+      "deprecated": false,
+      "input": {
+        "type": "object",
+        "properties": {
+          "dry-run": {
+            "type": "string",
+            "default": "false",
+            "description": "Dry-run (do not actually clean up)"
+          },
+          "pr": {
+            "type": "string",
+            "description": "PR number in the repository of the workflow, or owner/repo/N"
+          },
+          "project": {
+            "type": "string",
+            "description": "Name of the project config under .pecot/config/projects (without .json). Without it, the config that includes the target repository; when several do, the active one among them"
+          },
+          "token": {
+            "type": "string",
+            "description": "Token to close the Issues and write the project board (the App token or PAT of the workflow)"
+          }
+        },
+        "required": [
+          "pr"
+        ],
+        "additionalProperties": false
+      }
+    },
+    {
+      "id": "PA-TRACKER-SYNC",
+      "name": "tracker sync",
+      "description": "Rewrite the open Tracker's list for a source in the repository of the workflow. Dependabot PRs waiting for a human decision, open security alerts, or the difference between GitHub's current schema and the issue surface snapshot.",
+      "surfaces": {
+        "action": {
+          "path": "actions/tracker-sync"
+        }
+      },
+      "hidden": false,
+      "deprecated": false,
+      "input": {
+        "type": "object",
+        "properties": {
+          "dry-run": {
+            "type": "string",
+            "default": "false",
+            "description": "Show the planned Tracker changes without changing anything"
+          },
+          "project": {
+            "type": "string",
+            "description": "Name of the project config under .pecot/config/projects (without .json). Without it, the config that has the repository of the workflow"
+          },
+          "source": {
+            "type": "string",
+            "description": "What to put into the Tracker: dependabot (Dependabot PRs waiting for a human decision), security (open security alerts) or issue-surface (items added to or removed from GitHub's current schema compared with surface-file)"
+          },
+          "surface-file": {
+            "type": "string",
+            "description": "Path of the issue surface snapshot (github-issue-surface.json) in the checked-out repository. Required when source is issue-surface"
+          },
+          "token": {
+            "type": "string",
+            "description": "Token to read the PRs or alerts and write the Tracker and the board (the App token or PAT of the workflow)"
+          }
+        },
+        "required": [
+          "source"
+        ],
+        "additionalProperties": false
+      }
+    }
+  ]
+}

@@ -8,23 +8,26 @@ when_to_use: "Epic を Backlog に登録して、と明示的に頼まれたと�
 argument-hint: "[Epic の内容]"
 ---
 
-# Epic作成ワークフロー
+# Epic の作成
 
-ユーザー指示からEpicを作成し、Issue本文を直接充実させてBacklogに配置する。実装コード・ブランチ作成・プルリクエスト作成は行わない。実装は `/pecot-w:w-ready` でサブタスクを作成し、`/pecot-w:w-active` で行う。
+**ボードを確認する→既存Epicを確認→集約リポジトリの確認→Epic Issueを作成→完了報告。**
+
+利用者が Epic の登録を明示して頼んだときに使う。Epic の Issue を作って Backlog に置いたら終わる。実装は `/pecot-w:w-ready` でサブタスクを作成し、`/pecot-w:w-active` で行う。
 
 ## 手順
 
+利用者に聞く・承認を頼む手順は決定のカードで聞く。出し方は [利用者に聞く](../w-help/references/ask-user.md) のとおりにする。
+
 ### Step 1: ボードを確認する
 
-```bash
-pecot project info
-```
+pecot-workflow の MCP ツール `board_show` を使って、ボードの状態を確かめる。
 
 | ステータス | 意味 |
 |-----------|------|
 | Active | 別ワークツリーで作業中 |
-| Ready | 未着手タスク |
-| Pending | 後回し・保留中（Epic／タスク） |
+| Ready | 今、着手できるタスク |
+| Blocked | 前提を待っているタスク（pecot が置く。ボードに無ければ、w-help の「ボードのフィールドを追加・修正する」の手順で足す） |
+| Pending | 人が後回しにした（Epic／タスク） |
 | Backlog | Epic置き場 |
 
 ### Step 2: 既存Epicを確認
@@ -32,54 +35,50 @@ pecot project info
 Backlog内に類似のEpicがないか確認する。
 
 - 類似Epicがある場合は、統合や調整を提案する
-- **重複を避けるための確認は必須**
+- 重複する Epic を作らないよう、Backlog を確かめてから Step 3 へ進む
 
-### Step 3: 集約リポの事前確認
+### Step 3: 集約リポジトリの確認
 
-Epic の作成先を決定するため、`aggregation_repo` の設定状況をまず確認する。
+Epic の作成先を決めるため、pecot-workflow の MCP ツール `project_get` を使って、集約リポジトリ（`aggregation_repo`）の設定を確かめる。
 
-```bash
-pecot project show-aggregation-repo
-```
+- **設定済み** → Step 4 へ進む
+- **未設定** → 決定のカードで次の 2 つから選んでもらい、答えで分岐する
 
-- **設定済み**（`owner/repo` が返る）→ Step 4 へ進む
-- **未設定**（`未設定` が返る）→ AskUserQuestion で分岐:
-  - 「先に集約リポを設定する（推奨）」→ `/pecot-w:w-onboarding` を案内してこのスキルを中断
-  - 「このまま個別リポに Epic を作る（分散運用）」→ Step 4 へ進む（作成時 `repository` 必須）
+| 選択肢の名前 | 動作 |
+|---|---|
+| 先に設定する | `/pecot-w:w-onboarding` を案内して、このスキルを中断する |
+| 個別のリポジトリに作る | 分散運用で Step 4 へ進む。作成時は `owner`・`repo` が必須 |
 
-集約リポを後から追加すると、既存 Epic を移送する運用負荷が生じる。可能なら先に設定することを推奨する。
+既存 Epic の移送を避けるため、「先に設定する」を推奨にする。
 
 ### Step 4: Epic Issueを作成
 
-```bash
-# 1. テンプレート準備
-pecot issue create --prepare --template epic
+1. pecot-workflow の MCP サーバの resource `pecot-template://issue/epic` を読み、Epic のテンプレートのファイルを作る
+2. できたファイルを編集する
+   - YAMLフロントマターを設定する
+   - Issue本文を記述する（テンプレート冒頭コメントの `読者:`・`書き方:` に従う）
+3. pecot-workflow の MCP ツール `issue_check` に通してから、公式の MCP の `issue_write` で作り、`projects_write` でボードに足して欄を書く。手順は [GitHub に公式の MCP と github-ops で書く](../w-help/references/github-write.md) の「Issue を作る」。
+   公式の MCP のつなぎ方は [公式の MCP をつなぐ](../w-help/references/official-mcp.md) にある
 
-# 2. 出力されたファイルを編集
-#    - YAMLフロントマター設定
-#    - Issue本文を記述（テンプレ冒頭コメントの 読者:/書き方: に従う）
+ツールが出力したファイルのセクション構造を保って本文を埋める。テンプレート冒頭コメントの `読者:`（Epic を分解する人）の判断に使う情報だけを書く。
 
-# 3. 投稿
-pecot issue create <ファイルパス>
-```
+#### YAML フロントマターの設定
 
-CLI が出力したファイルのセクション構造を維持して本文を埋める。テンプレ冒頭コメントの `読者:`（Epic を分解する人）の判断に使われない情報は書かない。
+`title`（必須）を、`[Epic]` で始めて設定する。
 
-**YAMLフロントマターの設定:**
+利用者が分類（`pecot-lane`）の値を言ったときだけ、`project_fields` に書く。言っていなければ空のままにする。
 
-`title`（必須）を設定する。`[Epic]` プレフィックスはCLIが自動付与するため不要。
+#### 作成先のリポジトリ
 
-**リポジトリの特定方法:**
-
-- 集約リポ設定済（Step 3 で `owner/repo` が返った）→ `repository: ""` のまま。CLI が自動で集約リポに作成する
-- 集約リポ未設定（Step 3 で「このまま個別リポに作る」を選んだ）→ `repository: <owner/repo>` を **必須** で指定する。未指定だと `pecot issue create` が exit 2 で失敗
-- ユーザーが実装リポ名を言及しても安易に `--repo` で上書きせず、まず集約リポ行きで提案する。例外的に集約リポ以外へ作る時のみ `--repo <impl-repo>` で明示する（CLI は stderr 警告を出しつつ作成を許可）
+- 集約リポジトリ設定済 → `owner`・`repo` に、pecot-workflow の MCP ツール `project_get`（`key: aggregation_repo`）の集約リポジトリを書く
+- 集約リポジトリ未設定（Step 3 で「個別のリポジトリに作る」を選んだ）→ `owner`・`repo` に、作るリポを書く
+- ユーザーが実装リポ名を挙げても、まず Epic を集約リポジトリに作る案を示す。Epic を集約リポジトリ以外に作る例外のときだけ、そのリポを書く（`issue_check` は警告を出しつつ通す）
 - 詳細マトリクス: [Issue/PR フロー基本ルール](../w-help/references/issue-flow-rules.md)
 
 ### Step 5: 完了報告
 
-ユーザーに以下を報告:
+ユーザーに以下を報告する。
 
 - 作成したEpic Issue番号・タイトル
 - Epic概要（何を実現するか）
-- 次のステップの案内: **このEpicからタスクを切り出すには `/pecot-w:w-ready` を使用**
+- 次のステップの案内: このEpicからタスクを切り出すには `/pecot-w:w-ready` を使う

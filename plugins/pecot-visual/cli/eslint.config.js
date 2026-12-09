@@ -10,6 +10,15 @@ import { configs as regexpConfigs } from 'eslint-plugin-regexp'
 import security from 'eslint-plugin-security'
 import vitest from '@vitest/eslint-plugin'
 import stylistic from '@stylistic/eslint-plugin'
+import path from 'node:path'
+import { describeTitleConfig } from '../../../libs/interface-spec/src/eslint/describe-title.ts'
+import { scenarioStepsConfig } from '../../../libs/interface-spec/src/eslint/scenario-steps.ts'
+import { tableKeyConfig } from '../../../libs/interface-spec/src/eslint/table-key.ts'
+import { testDescriptionConfig } from '../../../libs/interface-spec/src/eslint/test-description.ts'
+
+const JA = String.raw`[\p{Script=Hiragana}\p{Script=Katakana}\p{Script=Han}]`
+const NO_JA = '題に日本語が無い（.claude/rules/test-conventions.md）'
+const KUTEN = '題が句点で終わる（.claude/rules/test-conventions.md）'
 
 const baseRestrictedSyntax = [
   { selector: 'TSEnumDeclaration', message: 'enum 禁止: const オブジェクト + as const か discriminated union を使う' },
@@ -37,6 +46,10 @@ export default defineConfig(
   regexpConfigs['flat/recommended'],
   security.configs.recommended,
   stylistic.configs.recommended,
+  {
+    // n/hashbang が src/main.ts を package.json の bin（dist/main.js）と結び付け、shebang を許すため。
+    settings: { n: { convertPath: [{ include: ['src/**/*.ts'], replace: [String.raw`^src/(.+)\.ts$`, 'dist/$1.js'] }] } },
+  },
   {
     files: ['**/*.ts'],
     languageOptions: {
@@ -105,7 +118,16 @@ export default defineConfig(
   {
     files: ['src/**/tests/**/*.ts', '**/*.test.ts'],
     plugins: { vitest },
-    rules: vitest.configs.recommended.rules,
+    rules: {
+      ...vitest.configs.recommended.rules,
+      'vitest/valid-title': [
+        'error',
+        {
+          mustMatch: { it: [JA, NO_JA], test: [JA, NO_JA] },
+          mustNotMatch: { it: ['。$', KUTEN], test: ['。$', KUTEN] },
+        },
+      ],
+    },
   },
   {
     // co-located test は production import 制約の対象外。
@@ -169,6 +191,13 @@ export default defineConfig(
       'unicorn/prefer-query-selector': 'off',
     },
   },
+  // tests/interface/ のいちばん外の describe の題が、定義書の name にあるかを確かめる。
+  // 規則は libs/interface-spec/src/eslint/describe-title.ts にある。
+  describeTitleConfig([path.resolve(import.meta.dirname, '../interface/generated.json')]),
+  // 表の題の $キー が、キーとして読める形かを確かめる。規則は libs/interface-spec/src/eslint/table-key.ts にある。
+  tableKeyConfig(['src/**/tests/**/*.ts', '**/*.test.ts']),
+  scenarioStepsConfig(['src/**/tests/**/*.ts', '**/*.test.ts']),
+  testDescriptionConfig(['src/**/tests/**/*.ts', '**/*.test.ts']),
   {
     files: ['**/*.js', '**/*.mjs', '**/*.cjs'],
     ...tsConfigs.disableTypeChecked,

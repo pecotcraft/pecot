@@ -1,13 +1,13 @@
-// drawio url が書体と文字サイズを確かめるときの、テーマの宣言の決め方。
+// drawio_create が書体と文字サイズを確かめるときの、テーマの宣言の決め方。
 //
-// 優先順は、`--theme`、図の祖先の talk-dir、本体の既定値。
-// - `--theme git+...#tag`: 置き場から取得する（fetchTheme）。
-// - `--theme file:<path>`: pecot-theme.json を直接読む。install は要らない。
-// - `--theme <path>`: talk-dir かテーマ root。slides.md か pecot-theme.json が無ければ invalid-theme。
+// 優先順は、`theme` の指定、図の祖先の talk-dir、本体の既定値。
+// - `theme: git+...#tag`: 置き場から取得する（fetchTheme）。
+// - `theme: file:<path>`: pecot-theme.json を直接読む。install は要らない。
+// - `theme: <path>`: talk-dir かテーマ root。slides.md か pecot-theme.json が無ければ invalid-theme。
 // - talk-dir: 祖先 D が slides.md を持ち、図が D/public/ の下にあるときだけ。
-// 書体は常に確かめる。5 段のサイズは、talk-dir の中か `--theme` 指定のときだけ確かめる。
+// 書体は常に確かめる。5 段のサイズは、talk-dir の中か `theme` 指定のときだけ確かめる。
 // 移行前の talk-dir（theme-none）は既定値で続ける。解けないテーマ（theme-unlinked・取得や宣言の失敗）は止める。
-// 宣言の欠落や schema の違いの警告は、図の作者には直せない。note で出し、exit 3 の件数に数えない。
+// 宣言の欠落や schema の違いの警告は、図の作者には直せない。note で出し、警告の件数に数えない。
 
 import path from 'node:path'
 
@@ -20,6 +20,7 @@ import type { ThemeFiles } from '../../domain/slidev-theme/ports.js'
 import { MIGRATE_ADVICE, ThemeResolveError, resolveTalkTheme } from '../../domain/slidev-theme/talk-theme.js'
 import { parseThemeSpec } from '../../domain/slidev-theme/theme-spec.js'
 import { themeStoreRoot } from '../../infra/_shared/dependency-root.js'
+import { themeGuidePath } from '../../infra/_shared/plugin-root.js'
 import { NodeThemeFiles } from '../../infra/slidev-theme/fs.js'
 import { fetchTheme } from '../../infra/slidev-theme/store.js'
 import { DrawioUrlRuntimeError, DrawioUrlUsageError } from './errors.js'
@@ -49,7 +50,7 @@ export interface DrawioThemeDependencies {
   readonly fetchTheme?: typeof fetchTheme
   readonly themeStoreRoot?: () => string | undefined
   /**
-  `--theme` の相対パスを絶対化する基準。省略時はカレント。
+  `theme` の相対パスを絶対化する基準。省略時はカレント。
   */
   readonly currentDirectory?: string
   readonly signal?: AbortSignal
@@ -67,7 +68,7 @@ const FALLBACK_THEME: DrawioTheme = {
 }
 
 /**
-`--json` と MCP の data に載せる `theme`。
+MCP の data に載せる `theme`。
 */
 export function themeData(theme: Readonly<DrawioTheme>): Readonly<Record<string, unknown>> {
   return {
@@ -98,7 +99,7 @@ async function themeFromRoot(
   directory: string,
   info: (message: string) => void,
 ): Promise<DrawioTheme> {
-  const { declaration, warnings } = await readThemeDeclaration(files, directory)
+  const { declaration, warnings } = await readThemeDeclaration(files, directory, themeGuidePath())
   for (const warning of warnings) info(warning)
   return {
     source,
@@ -134,7 +135,7 @@ async function hasTheme(files: ThemeFiles, directory: string, names: readonly st
 }
 
 function invalidTheme(option: string, detail: string): DrawioUrlUsageError {
-  return new DrawioUrlUsageError(`option --theme '${option}' ${detail}`, 'invalid-theme')
+  return new DrawioUrlUsageError(`invalid theme (${detail}): ${option}`, 'invalid-theme')
 }
 
 async function themeFromOption(
@@ -151,7 +152,7 @@ async function themeFromOption(
     const storeRoot = (dependencies.themeStoreRoot ?? themeStoreRoot)()
     if (storeRoot === undefined) {
       throw new DrawioUrlRuntimeError(
-        'テーマの置き場を決められません。データ置き場（CLAUDE_PLUGIN_DATA）を確認してください',
+        'cannot determine the theme location (fix: check the data directory CLAUDE_PLUGIN_DATA)',
         'theme-unknown',
       )
     }
@@ -168,10 +169,10 @@ async function themeFromOption(
   if (option.startsWith(FILE_PREFIX)) {
     const spec = parseThemeSpec(option)
     /* c8 ignore next 3 -- FILE_PREFIX で始まる指定は parseThemeSpec が必ず file kind にする */
-    if (spec.kind !== 'file') throw invalidTheme(option, 'を解釈できません')
+    if (spec.kind !== 'file') throw invalidTheme(option, 'cannot be parsed')
     const directory = path.resolve(currentDirectory, spec.path)
     if (!(await hasTheme(files, directory, [THEME_DECLARATION_FILE_NAME, 'package.json']))) {
-      throw invalidTheme(option, `のテーマ ${directory} に ${THEME_DECLARATION_FILE_NAME} も package.json もありません`)
+      throw invalidTheme(option, `theme ${directory} has neither ${THEME_DECLARATION_FILE_NAME} nor package.json`)
     }
     return await themeFromRoot(files, 'option', await packageNameOf(files, directory), directory, info)
   }
@@ -184,8 +185,8 @@ async function themeFromOption(
     }
     throw invalidTheme(
       option,
-      `は talk-dir とテーマ root のどちらでもありません（${directory} に ${SLIDES_FILE_NAME} と ${THEME_DECLARATION_FILE_NAME} が無い）。`
-      + 'git+https://<host>/<owner>/<repo>.git#<tag>・file:<path>・talk-dir のパスのどれかで指定してください',
+      `neither a talk-dir nor a theme root: ${directory} has no ${SLIDES_FILE_NAME} or ${THEME_DECLARATION_FILE_NAME}; `
+      + '(fix: pass git+https://<host>/<owner>/<repo>.git#<tag>, file:<path>, or a talk-dir path)',
     )
   }
   const resolved = await resolveTalkTheme(files, directory)
@@ -194,7 +195,7 @@ async function themeFromOption(
 
 /**
 図の確認に使うテーマを決める。
-`--theme`・図の祖先の talk-dir・既定値の順。解けないテーマは例外で止める（古い値で確かめ続けない）。
+`theme` の指定・図の祖先の talk-dir・既定値の順。解けないテーマは例外で止める（古い値で確かめ続けない）。
 info は取得や宣言の警告と、移行前の案内の出力先。
 */
 export async function resolveDrawioTheme(
@@ -223,7 +224,7 @@ export async function resolveDrawioTheme(
     // 移行前の talk-dir は、今は動いている図の作成を止めず、既定値で続ける。
     if (error instanceof ThemeResolveError && error.reason === 'theme-none') {
       info(
-        `${talk} はテーマを参照していないため、本体の既定の書体で確かめます。${MIGRATE_ADVICE}`,
+        `${talk} does not reference a theme; checking with the plugin default fonts. ${MIGRATE_ADVICE}`,
       )
       return FALLBACK_THEME
     }

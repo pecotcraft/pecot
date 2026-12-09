@@ -1,4 +1,4 @@
-// MCP ツール実行の逐次化キュー (FR-012)。
+// MCP ツール実行の逐次化キュー。
 //
 // MCP の Protocol 層は受信したリクエストを並行に捌くため、ツールハンドラ本体を
 // enqueue で包むことで「同時に動くのは 1 件」を保証する。Playwright / soffice /
@@ -16,7 +16,7 @@ import { AsyncLocalStorage } from 'node:async_hooks'
 */
 export class ReentrantEnqueueError extends Error {
   constructor() {
-    super('走行中のタスクから enqueue は呼べません (キューが自分自身の完了を待つデッドロックになります)')
+    super('enqueue cannot be called from a running task (the queue would deadlock waiting for itself)')
     this.name = 'ReentrantEnqueueError'
   }
 }

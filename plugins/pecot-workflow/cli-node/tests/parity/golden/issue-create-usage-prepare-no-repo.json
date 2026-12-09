@@ -1,7 +1,0 @@
-{
-  "stdout": "",
-  "stderr": "エラー: --repo owner/repo は --template task|bug|tracker|task-implement では必須です\n",
-  "exitCode": 2,
-  "requests": [],
-  "files": {}
-}

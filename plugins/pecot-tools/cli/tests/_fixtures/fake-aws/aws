@@ -15,7 +15,7 @@
 # <name>.<n>.<ext> を優先し、無ければ <name>.<ext> にフォールバックする。いずれも無ければ
 # stdout 空・exit 0。
 #
-# HANG と EXIT_WHEN_FILE は「出力してから待つ」意味にしてある（research R5 の sso_login は
+# HANG と EXIT_WHEN_FILE は「出力してから待つ」意味にしてある（sso_login は
 # URL とコードを出したうえで子が生き続ける）。出力の無い fixture では待機だけになる。
 # EXIT_WHEN_FILE は待機を解いた後に <name>.after.stdout があれば追加で出力する（SSO 認証の
 # 完了で成功行が続く経路）。

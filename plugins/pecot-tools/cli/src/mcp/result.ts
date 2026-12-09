@@ -4,37 +4,40 @@
 // そのためコマンド固有の戻り値ではなく、ExecutionResult に正規化してからプロトコル表現へ変換する。
 
 import type { CallToolResult } from '@modelcontextprotocol/server'
-import type { FailureCategory } from '../domain/allowlist.js'
-// 上限（research R8）の定義は infra 側に置く。子プロセスの捕捉上限が同じ値を基準にするが、
+import type { FailureKind } from '../domain/allowlist.js'
+// 上限の定義は infra 側に置く。子プロセスの捕捉上限が同じ値を基準にするが、
 // 依存方向が infra → mcp を許さないため。
 import { OUTPUT_LIMIT_BYTES } from '../infra/awscli.js'
 
 /**
-ツール 1 回分の実行結果（data-model.md の ExecutionResult）。
+ツール 1 回分の実行結果。data はツールの項目で、structuredContent の最上位に並ぶ。
 */
-export interface ExecutionResult {
-  readonly ok: boolean
-  /**
-  awscli の終了コード。実行前拒否は 2、時間切れは 124、awscli 不在は 127。
-  */
-  readonly exitCode: number
-  /**
-  失敗時のみ。ok が true のときはキーごと無い。
-  */
-  readonly category?: FailureCategory
+export type ExecutionResult = SucceededExecution | FailedExecution
+
+export interface SucceededExecution {
+  readonly ok: true
+  readonly kind?: never
   readonly data: Readonly<Record<string, unknown>>
   /**
-  書き出したローカルファイルの絶対パス。
-  */
-  readonly artifacts: readonly string[]
-  /**
-  エージェント向けの 1 行サマリ（失敗時は再試行方法を含む）。
+  content の 1 つ目の text に入るエージェント向けの 1 行。
   */
   readonly message: string
+}
+
+export interface FailedExecution {
+  readonly ok: false
   /**
-  失敗時の awscli stderr（秘匿化済み）。
+  終了コードの代わりに読む原因の名前。実行前拒否は not-allowed / invalid-input、時間切れは timeout、awscli 不在は awscli-missing。
   */
-  readonly stderr?: string
+  readonly kind: FailureKind
+  /**
+  失敗の文と再試行方法。structuredContent の detail と、content の 1 つ目の text に入る。
+  */
+  readonly detail: string
+  /**
+  awscli の秘匿化した出力（log）など。kind・detail と同じ名前は共通の値で上書きされる。
+  */
+  readonly data: Readonly<Record<string, unknown>>
 }
 
 /**
@@ -48,31 +51,23 @@ export interface LimitedOutput {
 /**
 ExecutionResult を MCP の CallToolResult へ変換する。
 
-content には structuredContent と同じ内容の JSON テキストを載せる。structuredContent を
-読めないクライアントでも結果を解釈できるようにするための二重化で、MCP 仕様が推奨する形。
-
-引数は deep readonly だが、戻り値は SDK 側の mutable 型のまま返す。
-SDK が readonly 型を公開していないため、この非対称は境界として許容する。
+content は文の text と、structuredContent と 1 字も違わない JSON の text（MCP の仕様の SHOULD）。
+戻り値は SDK 側の mutable 型のまま返す。SDK が readonly 型を公開していないため。
 */
 export function toCallToolResult(result: Readonly<ExecutionResult>): CallToolResult {
-  const structuredContent = toStructuredContent(result)
+  const structuredContent = result.ok
+    ? { ...result.data }
+    : { ...result.data, kind: result.kind, detail: result.detail }
+  const text = result.ok ? result.message : result.detail
+  const sentence: CallToolResult['content'] = text === '' ? [] : [{ type: 'text', text }]
   return {
-    content: [{ type: 'text', text: JSON.stringify(structuredContent) }],
+    content: [
+      ...sentence,
+      { type: 'text', text: JSON.stringify(structuredContent) },
+    ],
     // exactOptionalPropertyTypes 下で「成功時は isError キー自体を持たない」を表現する。
     ...(!result.ok && { isError: true }),
     structuredContent,
-  }
-}
-
-function toStructuredContent(result: Readonly<ExecutionResult>): Record<string, unknown> {
-  return {
-    ok: result.ok,
-    exitCode: result.exitCode,
-    ...(result.category !== undefined && { category: result.category }),
-    data: { ...result.data },
-    artifacts: [...result.artifacts],
-    message: result.message,
-    ...(result.stderr !== undefined && { stderr: result.stderr }),
   }
 }
 

@@ -1,6 +1,8 @@
 import { readFileSync } from 'node:fs'
 import { createRequire } from 'node:module'
 import { describe, expect, it } from 'vitest'
+import { givenStepSync, thenStepSync, whenStepSync } from '../../interface-spec/src/vitest/step.js'
+import { explains } from './helpers/explains.js'
 
 const require = createRequire(import.meta.url)
 
@@ -16,10 +18,19 @@ function webTreeSitterVersion(packageJson: string): unknown {
 
 describe('web-tree-sitter のバージョン', () => {
   // 片方だけを上げると、同梱の wasm の文法が読めなくなる。上げるときは、2 つを同時に更新する。
-  it('text-rules は comments plugin と同じバージョンに固定する', () => {
-    const own = webTreeSitterVersion(require.resolve('../package.json'))
-    const comments = webTreeSitterVersion(require.resolve('@cffnpwr/textlint-plugin-comments/package.json'))
-    expect(typeof own).toBe('string')
-    expect(own).toBe(comments)
+  it('web-tree-sitter のバージョンを、comments plugin と同じ値に固定している', async () => {
+    await explains('`web-tree-sitter` の依存のバージョンのテストです。text-rules の `package.json` の値が、comments plugin の値と同じ文字列であることを確認します。')
+    const packages = givenStepSync('text-rules と comments plugin の package.json のパスがある', () => ({
+      own: require.resolve('../package.json'),
+      comments: require.resolve('@cffnpwr/textlint-plugin-comments/package.json'),
+    }))
+    const versions = whenStepSync('それぞれの package.json から web-tree-sitter のバージョンを読み取る', () => ({
+      own: webTreeSitterVersion(packages.own),
+      comments: webTreeSitterVersion(packages.comments),
+    }))
+    thenStepSync('2 つのバージョンは同じ文字列になっている', () => {
+      expect(typeof versions.own).toBe('string')
+      expect(versions.own).toBe(versions.comments)
+    })
   })
 })

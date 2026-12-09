@@ -1,0 +1,6 @@
+# アクティブなプロジェクトが無い。exit 1。
+id: project-unset-state
+tool: project_unset
+arguments:
+  key: aggregation_repo
+setup: {}

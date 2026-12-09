@@ -1,21 +1,9 @@
-// 起動する Node.js の版判定。既知の脆弱性の修正を含まない版では CLI と MCP サーバを起動しない。
-// MCP サーバの stderr は利用者の目に入らないため、警告ではなく起動拒否にする。
-// 層構成（domain ← infra ← mcp）のどこにも属さない起動前の確認なので src 直下に置く。
-//
-// このファイルは Node.js 24 の型除去（type stripping）でそのまま実行できる構文だけで書く。
-// enum・namespace・パラメータプロパティを使わず、他モジュールを import しない。
-// ランチャーと hook が node から直接読み込んで checkNodeRuntime を呼ぶため。
-//
-// 判定は cli.ts の main() で行う。静的 import の評価後に動くため、import の段階で落ちる
-// 古い major（23 以前）では案内を出せないことがある。判定だけのエントリモジュールには分けない。
+// 起動する Node.js の版判定。既知の脆弱性の修正を含まない版では MCP サーバを起動しない（判定は main.ts）。
+// hook が node の型除去で直接読むので、enum・namespace・パラメータプロパティ・import を使わない。
 
 /**
-系列（major）ごとの最低版。2026-10-21 の Node.js セキュリティリリース
-（Brotli 展開の RCE CVE-2026-111497 ほか）の修正版。25 系はサポート終了で修正版が無い。
-次のセキュリティリリースで上げるときは、現行の版を次のコマンドで列挙する。
-`grep -rn '24.22.1' plugins .githooks`（node_modules・アイコン SVG のヒットは除く）。
-ヒットした箇所を同じ変更で更新する。
-表・engines・フックの期待値・両プラグインの複製の一致は node-runtime.test.ts が検証する。
+系列（major）ごとの最低版で、2026-10-21 の Node.js セキュリティリリース（CVE-2026-111497 ほか）の修正版。25 系は修正版が無い。
+上げ方は `.claude/rules/devcontainer.md` の「Node.js」。2 つの複製の一致は pecot-visual の node-runtime.test.ts が検証する。
 */
 export const MINIMUM_NODE_VERSIONS: Readonly<Record<number, string>> = {
   24: '24.22.1',
@@ -50,8 +38,8 @@ function isAtLeast(actual: ParsedVersion, minimum: VersionTuple): boolean {
 
 function requiredVersionsText(): string {
   return Object.entries(MINIMUM_NODE_VERSIONS)
-    .map(([major, minimum]) => `${major} 系は ${minimum} 以上`)
-    .join('、')
+    .map(([major, minimum]) => `${major}.x: ${minimum} or later`)
+    .join(', ')
 }
 
 /**
@@ -65,18 +53,19 @@ export function suggestedNodeVersion(): string {
 
 function guidance(version: string): string {
   return [
-    `Node.js ${version} は既知の脆弱性の修正を含まないため起動しません。`,
-    `  必要な版: ${requiredVersionsText()}`,
-    `  Node.js を更新して再実行してください（nvm の例: nvm install ${suggestedNodeVersion()}）。`,
+    `Node.js ${version} does not include fixes for known vulnerabilities; not starting`,
+    `required: ${requiredVersionsText()}`,
+    `(fix: update Node.js and run again; with nvm: nvm install ${suggestedNodeVersion()})`,
   ].join('\n')
 }
 
 /**
-起動してよい版なら undefined、止めるべき版なら利用者向けの案内文を返す。
+起動してよい版なら undefined、止めるべき版なら字下げ無しの複数行の案内文を返す。
+main.ts は診断行の共通の関数に渡し、続きの行の字下げはそちらが付ける。
 表に無い major は、表の最大 major より新しければ修正後のリリースとみなして許可し、
 それ以外（24 未満・サポート終了の 25 系）は止める。
 */
-export function checkNodeRuntime(version: string): string | undefined {
+export function nodeRuntimeGuidance(version: string): string | undefined {
   const actual = parseVersion(version)
   if (actual === undefined) return guidance(version)
   const minimum = MINIMUM_NODE_VERSIONS[actual.tuple[0]]
@@ -87,4 +76,11 @@ export function checkNodeRuntime(version: string): string | undefined {
   const minimumVersion = parseVersion(minimum)
   if (minimumVersion === undefined) return guidance(version)
   return isAtLeast(actual, minimumVersion.tuple) ? undefined : guidance(version)
+}
+
+/**
+hook がそのまま書く形。続きの行の先頭に空白 2 つを付けた案内文を返す。
+*/
+export function checkNodeRuntime(version: string): string | undefined {
+  return nodeRuntimeGuidance(version)?.split('\n').join('\n  ')
 }

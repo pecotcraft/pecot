@@ -7,11 +7,14 @@
 
 /* eslint-disable @typescript-eslint/prefer-readonly-parameter-types -- SDK の Client は mutable なクラス型 */
 
-import { Client, InMemoryTransport } from '@modelcontextprotocol/client'
-import type { CallToolResult } from '@modelcontextprotocol/client'
+import { InMemoryTransport } from '@modelcontextprotocol/client'
+import type { CallToolResult, Client } from '@modelcontextprotocol/client'
+import type { StandardSchemaWithJSON } from '@modelcontextprotocol/server'
 import { serveStdio, type StdioServerHandle } from '@modelcontextprotocol/server/stdio'
 
+import { AttachingClient } from '../../../tests/_helpers/attaching-client.js'
 import { isRecord } from '../../../tests/_helpers/records.js'
+import { step } from '../../../tests/_helpers/step.js'
 import { toCallToolResult, type ExecutionResult } from '../result.js'
 import { createMcpServer, type ToolDefinition } from '../server.js'
 import { allTools } from '../tools/index.js'
@@ -74,7 +77,7 @@ export async function connectMcp(
     () => createMcpServer(tools, options),
     { transport: serverTransport },
   )
-  const client = new Client(
+  const client = new AttachingClient(
     { name: 'test-client', version: '0.0.0' },
     options.era === 'modern' ? { versionNegotiation: { mode: { pin: MODERN_PROTOCOL_VERSION } } } : {},
   )
@@ -119,7 +122,7 @@ export async function connectSpied(era: ProtocolEra = 'legacy'): Promise<SpiedMc
     ...tool,
     handler: (arguments_) => {
       calls.push({ name: tool.name, arguments: arguments_ })
-      return Promise.resolve(toCallToolResult(SPY_RESULT))
+      return Promise.resolve(toCallToolResult(spyResultOf(tool.name)))
     },
   }))
   const connected = await connectMcp(spied, { era })
@@ -127,14 +130,34 @@ export async function connectSpied(era: ProtocolEra = 'legacy'): Promise<SpiedMc
 }
 
 /**
-spy が返す成功結果。outputSchema 検証を通る完全な形にしておく。
+spy が返す成功結果。outputSchema は閉じていて成功の必須項目も求めるので、対象のツールに合う形で作る。
 */
-export const SPY_RESULT: ExecutionResult = {
-  ok: true,
-  exitCode: 0,
-  data: { spy: true },
-  artifacts: [],
-  message: 'spy',
+export function spyResultOf(name: string): ExecutionResult {
+  const data = name === 'aws_sso_login'
+    ? { state: 'pending', profile: '' }
+    : (name === 'aws_sso_login_status' ? { state: 'pending' } : { lines: ['spy'] })
+  return { ok: true, data, message: 'spy' }
+}
+
+function outputSchemaOf(tool: Readonly<ToolDefinition>): StandardSchemaWithJSON {
+  const schema = tool.config.outputSchema
+  if (schema === undefined) throw new Error(`${tool.name} に outputSchema がありません`)
+  return schema
+}
+
+/**
+ツールの outputSchema の JSON Schema（tools/list に載る形）。
+*/
+export function outputJsonSchemaOf(tool: Readonly<ToolDefinition>): Record<string, unknown> {
+  return outputSchemaOf(tool)['~standard'].jsonSchema.output({ target: 'draft-2020-12' })
+}
+
+/**
+structuredContent が outputSchema に合わない理由。SDK が成功の結果に使うのと同じ validator で、失敗の結果も確かめる。
+*/
+export async function outputSchemaIssues(tool: Readonly<ToolDefinition>, value: unknown): Promise<readonly string[]> {
+  const checked = await outputSchemaOf(tool)['~standard'].validate(value)
+  return checked.issues === undefined ? [] : checked.issues.map(issue => issue.message)
 }
 
 /**
@@ -165,16 +188,18 @@ export async function classifyCall(
   name: string,
   arguments_: Readonly<Record<string, unknown>>,
 ): Promise<CallOutcome> {
-  let result: CallToolResult
-  try {
-    result = await client.callTool({ name, arguments: { ...arguments_ } })
-  }
-  catch (error: unknown) {
-    if (isRecord(error) && error['code'] === INVALID_PARAMS_CODE) return 'unknown-tool'
-    throw error
-  }
-  const isRejected = result.isError === true
-    && result.structuredContent === undefined
-    && textOf(result).includes('Input validation error')
-  return isRejected ? 'schema-rejected' : 'accepted'
+  return await step(`MCP で ${name} を呼ぶ`, async () => {
+    let result: CallToolResult
+    try {
+      result = await client.callTool({ name, arguments: { ...arguments_ } })
+    }
+    catch (error: unknown) {
+      if (isRecord(error) && error['code'] === INVALID_PARAMS_CODE) return 'unknown-tool'
+      throw error
+    }
+    const isRejected = result.isError === true
+      && result.structuredContent === undefined
+      && textOf(result).includes('Input validation error')
+    return isRejected ? 'schema-rejected' : 'accepted'
+  })
 }

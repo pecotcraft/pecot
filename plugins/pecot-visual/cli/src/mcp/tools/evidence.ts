@@ -1,7 +1,4 @@
 // evidence 系の MCP ツール定義 (evidence_create)。
-//
-// ハンドラは既存 CLI と同じ executeEvidenceCreate を呼ぶ。CLI の `--json` が出す
-// オブジェクトをそのまま ToolResult.data に載せるため、CLI と MCP の結果は同形になる。
 
 import path from 'node:path'
 
@@ -10,27 +7,47 @@ import { z } from 'zod'
 import type { CallToolResult } from '@modelcontextprotocol/server'
 import {
   errorData,
-  EVIDENCE_CREATE_FAILURE_EXIT_CODE,
+  errorToReason,
   evidenceCreateDefaultDependencies,
   executeEvidenceCreate,
   type EvidenceCreateDependencies,
 } from '../../commands/evidence-xlsx/create.js'
-import { parsePathArguments, toCallToolResult } from '../result.js'
+import { failureKindOf } from '../../domain/_shared/failure-kind.js'
+import { parsePathArguments, toCallToolResult, withoutCommonFailureFields } from '../result.js'
 import type { ToolDefinition } from '../server.js'
-import { captureCommandOutput, formatError, textViolationMessage, TOOL_OUTPUT_SCHEMA, violationCountOf, WINDOWS_PATH_NOTE } from './_shared.js'
+import {
+  captureCommandOutput,
+  failureDetailOf,
+  PATH_REJECTION_OUTPUT_SHAPE,
+  TEXT_VIOLATION_OUTPUT_SHAPE,
+  toolOutputFields,
+  WINDOWS_PATH_NOTE,
+} from './_shared.js'
 
 const evidenceCreateInput = z.object({
-  input_path: z.string().describe('EvidenceSpec JSON の絶対パス。' + WINDOWS_PATH_NOTE),
+  input_path: z.string().describe('Absolute path of the EvidenceSpec JSON. ' + WINDOWS_PATH_NOTE),
   out_path: z.string().optional().describe(
-    '出力する xlsx の絶対パス。省略時は input_path と同じディレクトリの evidence.xlsx。' + WINDOWS_PATH_NOTE,
+    'Absolute path of the xlsx to write. If omitted, evidence.xlsx in the same directory as input_path. ' + WINDOWS_PATH_NOTE,
   ),
 })
+
+const evidenceCreateShape = {
+  event: z.string().describe('result on success, evidence.create.error on failure (omitted when a path argument is rejected)'),
+  outPath: z.string().describe('Absolute path of the written xlsx (success only)'),
+  items: z.number().describe('Number of images placed (success only)'),
+  annotations: z.number().describe('Number of annotations added (success only)'),
+  skipped: z.array(z.strictObject({
+    path: z.string().describe('Path of the image as written in the spec'),
+    reason: z.enum(['not-found', 'unsupported-format', 'unreadable']).describe('Why the image was skipped'),
+  })).describe('Images that were skipped (success only; empty when none)'),
+}
+const evidenceCreateOutput = toolOutputFields(evidenceCreateShape, TEXT_VIOLATION_OUTPUT_SHAPE, PATH_REJECTION_OUTPUT_SHAPE)
 
 /**
 out_path 省略時の既定。
 
-CLI の既定 `./evidence.xlsx` は cwd 依存で、MCP サーバの cwd はクライアントの cwd と
-一致する保証が無い (FR-011 が相対パスを弾く理由と同じ)。input_path と同じディレクトリに置く。
+既定の `./evidence.xlsx` は cwd 依存で、MCP サーバの cwd はクライアントの cwd と
+一致する保証が無い。input_path と同じディレクトリに置く。
 */
 function defaultOutPath(inputPath: string): string {
   return path.join(path.dirname(inputPath), 'evidence.xlsx')
@@ -57,28 +74,21 @@ async function handleEvidenceCreate(
       { input: input.input_path, out: input.out_path ?? defaultOutPath(input.input_path) },
       dependencies,
     )
-    const counts = `項目 ${String(data.items)} 件 / 注記 ${String(data.annotations)} 件 / 除外 ${String(data.skipped.length)} 件`
-    return toCallToolResult({
+    const counts = `${String(data.items)} items; ${String(data.annotations)} annotations; ${String(data.skipped.length)} skipped`
+    // 書いた xlsx のパスは outPath の項目で返す。
+    return output.finish({
       ok: true,
-      exitCode: 0,
-      artifacts: [data.outPath],
       data: { ...data },
-      message: `エビデンス xlsx を生成しました: ${data.outPath} (${counts})`,
-      ...output.part(),
+      message: `generated evidence xlsx: ${data.outPath} (${counts})`,
     })
   }
   catch (error: unknown) {
     const data = errorData(error)
-    const violationCount = violationCountOf(data)
-    return toCallToolResult({
+    return output.finish({
       ok: false,
-      // usage エラー (exit 2) は commander の引数検証にしか無い。MCP では
-      // inputSchema と parsePathArguments が先に弾くため、ここは実行失敗の 1 のみ。
-      exitCode: EVIDENCE_CREATE_FAILURE_EXIT_CODE,
-      artifacts: [],
-      data,
-      message: violationCount === undefined ? formatError(error) : textViolationMessage(violationCount),
-      ...output.part(),
+      kind: failureKindOf(errorToReason(error)),
+      detail: failureDetailOf(error, data),
+      data: withoutCommonFailureFields(data),
     })
   }
 }
@@ -86,15 +96,15 @@ async function handleEvidenceCreate(
 export const evidenceCreateTool: ToolDefinition = {
   name: 'evidence_create',
   config: {
-    title: 'エビデンス xlsx 生成',
+    title: 'Create evidence workbook',
     description:
-      'EvidenceSpec JSON からスクリーンショット貼り付け済みの作業エビデンス xlsx を生成する。'
-      + ' spec に列挙した画像を順に配置し、注記を添える。'
-      + ' 生成前に title・caption・注記の文言を文章規則で確認し、違反があれば生成しない。',
+      'Generates a work-evidence xlsx with screenshots pasted in, from an EvidenceSpec JSON.'
+      + ' Places the images listed in the spec in order and adds annotations.'
+      + ' Before generating, it checks the title, captions and annotations against the text rules and generates nothing if there is a violation.',
     inputSchema: evidenceCreateInput,
-    outputSchema: TOOL_OUTPUT_SCHEMA,
+    outputSchema: evidenceCreateOutput,
     // ローカルの spec / 画像を読んで xlsx を書くだけでネットワークには到達しない。
-    annotations: { openWorldHint: false },
+    annotations: { readOnlyHint: false, destructiveHint: true, idempotentHint: true, openWorldHint: false },
   },
   handler: handleEvidenceCreate,
 }

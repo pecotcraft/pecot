@@ -20,12 +20,12 @@ jobs:
       group: dependabot-auto-merge-${{ github.event.pull_request.number }}
       cancel-in-progress: true
     env:
-      HAS_APP: ${{ secrets.PECOT_BOT_CLIENT_ID != '' && secrets.PECOT_BOT_PRIVATE_KEY != '' }}
+      HAS_APP: ${{ secrets.PECOT_DEPENDABOT_UPDATE_APP_CLIENT_ID != '' && secrets.PECOT_DEPENDABOT_UPDATE_APP_PRIVATE_KEY != '' }}
       PR_URL: ${{ github.event.pull_request.html_url }}
     steps:
       - name: Check app credentials
         if: ${{ env.HAS_APP != 'true' }}
-        run: echo "::notice::App の秘密（PECOT_BOT_CLIENT_ID・PECOT_BOT_PRIVATE_KEY）が無いので、自動マージを飛ばします。"
+        run: echo "::notice::dependabot-update の App の鍵が無いので、自動マージを飛ばします。"
 
       - name: Fetch Dependabot metadata
         id: metadata
@@ -33,13 +33,12 @@ jobs:
         uses: dependabot/fetch-metadata@25dd0e34f4fe68f24cc83900b1fe3fe149efef98 # v3.1.0
 
       # queue が無いと gh が即座にマージするため、queue がある場合だけ進む。
-      # major は人が見る。playwright は devcontainer の版とそろえるため、部分一致で @playwright/* なども人に回す。
+      # major は人が見る。
       - name: Check merge queue
         id: queue
         if: >-
           ${{ env.HAS_APP == 'true'
-          && contains(fromJSON('["version-update:semver-minor","version-update:semver-patch"]'), steps.metadata.outputs.update-type)
-          && !contains(steps.metadata.outputs.dependency-names, 'playwright') }}
+          && contains(fromJSON('["version-update:semver-minor","version-update:semver-patch"]'), steps.metadata.outputs.update-type) }}
         env:
           GH_TOKEN: ${{ github.token }}
           QUERY: "query($url:URI!){resource(url:$url){... on PullRequest{isMergeQueueEnabled}}}"
@@ -54,10 +53,10 @@ jobs:
       - name: Generate GitHub App token
         id: app-token
         if: ${{ steps.queue.outputs.enabled == 'true' }}
-        uses: actions/create-github-app-token@64ab729a6294000f5aa4a4bc0b73d1f32bc45510 # v3.3.0
+        uses: actions/create-github-app-token@f418cff399f7aef4c2f0ad47e25ca7a6abbdd6fc # v3.4.0
         with:
-          client-id: ${{ secrets.PECOT_BOT_CLIENT_ID }}
-          private-key: ${{ secrets.PECOT_BOT_PRIVATE_KEY }}
+          client-id: ${{ secrets.PECOT_DEPENDABOT_UPDATE_APP_CLIENT_ID }}
+          private-key: ${{ secrets.PECOT_DEPENDABOT_UPDATE_APP_PRIVATE_KEY }}
           permission-contents: write
           permission-pull-requests: write
 

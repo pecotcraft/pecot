@@ -57,8 +57,8 @@ pnpm -C plugins/pecot-tools/cli exec vitest run tests -t "runtime"
 MCP ツールの文言（FR-015）は、各プラグインの英語のテストで確かめる。
 
 ```bash
-pnpm -C plugins/pecot-visual/cli exec vitest run tests/english-only.test.ts
-pnpm -C plugins/pecot-tools/cli exec vitest run tests/english-only.test.ts
+pnpm -C plugins/pecot-visual/cli exec vitest run tests/unit/english-only.test.ts
+pnpm -C plugins/pecot-tools/cli exec vitest run src/tests/english-only.test.ts
 ```
 
 期待: `src/` の文字列リテラル（結果の `message`・エラーの文言・ツールの説明文）に、日本語の文字が 0 個。
@@ -68,7 +68,7 @@ pnpm -C plugins/pecot-tools/cli exec vitest run tests/english-only.test.ts
 ```bash
 cd plugins/pecot-workflow/cli && uv run pytest tests/unit/test_english_only.py
 cd plugins/pecot-workflow/hooks && uv run --project ../cli pytest tests/test_english_only.py
-plugins/pecot-visual/hooks/tests/english-only.test.sh
+bash .githooks/scripts/test_report/bats/run.sh plugins/pecot-visual/hooks/tests/english-only.bats
 ```
 
 期待: `cli/commands/` の文字列リテラルと docstring、hooks の shell のコメントでない行に、日本語の文字が 0 個。

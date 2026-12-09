@@ -2,14 +2,14 @@
 # https://docs.github.com/code-security/dependabot/dependabot-version-updates/configuration-options-for-the-dependabot.yml-file
 #
 # 対象は lock を持つ install 単位ごとに 1 エントリ。npm は root の pnpm workspace 1 つだけ。
-# 各 runtime-lock.yaml は .github/workflows/dependabot-commit.yml が、npm の PR のブランチで作り直す。
+# version plan は .github/workflows/dependabot-commit.yml が、npm の PR のブランチで足す。
+# github-actions の PR では、同じワークフローが写しの action の版を actions/templates/ の雛形とプラグインの写しへ書き写す。
 #
 # .pre-commit-config.yaml の外部 hook（ruff / markdownlint / gitlint 等）の rev は Dependabot の対象外。
 # pre-commit autoupdate で上げる。
 # gitlint のバージョンはその rev が定義元で、型確認用の venv も .githooks/scripts/run-lint.sh がそこから読む。
 #
 # cooldown の 1 日は pnpm-workspace.yaml の minimumReleaseAge: 1440 に揃える。
-# plugins/pecot-workflow/cli/pyproject.toml の [tool.uv] exclude-newer = "1 day" にも揃える。
 
 version: 2
 updates:
@@ -27,7 +27,7 @@ updates:
     groups:
       root-minor-patch:
         update-types: ["minor", "patch"]
-        # devcontainer の playwright-deps の版とそろえるため、手で上げる（test_devcontainer_playwright_version.py が固定）。
+        # イメージを作り直す playwright の PR を、ほかの依存と分ける。
         exclude-patterns: ["playwright", "@playwright/*"]
     # text-rules の web-tree-sitter は comments plugin と同じ版にする（web-tree-sitter-version.test.ts が固定）。2 つは手で一緒に上げる。
     # versions を書かないので security updates は立つ（dependabot-core の ignore_condition.rb）。
@@ -35,23 +35,7 @@ updates:
       - dependency-name: "web-tree-sitter"
       - dependency-name: "@cffnpwr/textlint-plugin-comments"
 
-  # pecot-workflow CLI（uv / pyproject.toml + uv.lock）
-  - package-ecosystem: "uv"
-    directory: "/plugins/pecot-workflow/cli"
-    schedule:
-      interval: "weekly"
-      day: "monday"
-      time: "09:00"
-      timezone: "Asia/Tokyo"
-    cooldown:
-      default-days: 1
-    commit-message:
-      prefix: "build(pecot-workflow)"
-    groups:
-      pecot-workflow-minor-patch:
-        update-types: ["minor", "patch"]
-
-  # GitHub Actions（.github/workflows/ の uses を SHA で固定している）
+  # GitHub Actions（.github/workflows/ の uses を SHA で固定している）。配る雛形は dependabot-commit.yml が書き写す
   - package-ecosystem: "github-actions"
     directory: "/"
     schedule:
@@ -66,6 +50,19 @@ updates:
     groups:
       github-actions-minor-patch:
         update-types: ["minor", "patch"]
+
+  # .devcontainer/Dockerfile のベースイメージ（tag と digest で固定。tag は版でないので digest だけが上がる）
+  - package-ecosystem: "docker"
+    directory: "/.devcontainer"
+    schedule:
+      interval: "weekly"
+      day: "monday"
+      time: "09:00"
+      timezone: "Asia/Tokyo"
+    cooldown:
+      default-days: 1
+    commit-message:
+      prefix: "build(repo)"
 
   # pecot-visual のリリース監査（plugins/pecot-visual/scripts/release/audit-mcp-dist.sh）が使う canary。
   # 用途は「監査先が advisory を返すこと」の確認。

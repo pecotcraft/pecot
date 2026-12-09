@@ -1,6 +1,8 @@
 import { describe, expect, it } from 'vitest'
 import { frontmatterOf, jsonStrings, pythonStrings, shellStrings, yamlStrings } from '../lib/plugins/scan.js'
 import type { Segment } from '../lib/plugins/scan.js'
+import { givenStepSync, thenStepSync, whenStepSync } from '../../interface-spec/src/vitest/step.js'
+import { explains } from './helpers/explains.js'
 
 type Scanner = (text: string) => readonly Segment[]
 
@@ -12,8 +14,13 @@ function bodiesOf(scanner: Scanner, text: string): string[] {
 }
 
 function check(scanner: Scanner, rows: readonly Row[]): void {
-  it.each(rows)('%s', (_name, input, bodies) => {
-    expect(bodiesOf(scanner, input)).toEqual(bodies)
+  it.each(rows)('%s のとき、引用符を含まない本文だけを切り出す', async (name, input, bodies) => {
+    await explains(`文字列の本文を切り出す \`${scanner.name}\` のテストです。入力が「${name}」の場合に、引用符を含まない本文だけが切り出され、期待した本文の一覧と一致することを確認します。`)
+    const text = givenStepSync('文字列を含む入力がある', () => input)
+    const actual = whenStepSync('文字列の本文を切り出す', () => bodiesOf(scanner, text))
+    thenStepSync('引用符を含まない本文だけが、期待した一覧と一致する', () => {
+      expect(actual).toEqual(bodies)
+    })
   })
 }
 
@@ -130,28 +137,58 @@ function split(text: string): { values: string[], rest: string } | undefined {
 }
 
 describe('frontmatterOf', () => {
-  it('値ごとに分け、閉じた --- より後を rest にする', () => {
-    expect(split('---\ntitle: あ\ntype: "い"\n---\n\n本文\n')).toEqual({ values: ['あ', 'い'], rest: '\n本文\n' })
+  it('frontmatter を値ごとに分け、閉じた --- より後ろを本文として残す', async () => {
+    await explains('先頭の frontmatter を切り出す `frontmatterOf` のテストです。`---` で囲んだ frontmatter と本文を渡した場合に、キーを除いた値が値ごとに分かれ、閉じた `---` より後ろの部分が本文として残ることを確認します。')
+    const text = givenStepSync('frontmatter を持つ入力がある', () => '---\ntitle: あ\ntype: "い"\n---\n\n本文\n')
+    const result = whenStepSync('frontmatter を値と本文に分ける', () => split(text))
+    thenStepSync('値と本文が期待どおりに分かれる', () => {
+      expect(result).toEqual({ values: ['あ', 'い'], rest: '\n本文\n' })
+    })
   })
 
-  it('キーは除く', () => {
-    expect(split('---\nあ: い\n---')).toEqual({ values: ['い'], rest: '' })
+  it('frontmatter のキーは除き、値だけを返す', async () => {
+    await explains('先頭の frontmatter を切り出す `frontmatterOf` のテストです。キーと値を持つ frontmatter を渡した場合に、キーは含まれず、値だけが返ることを確認します。')
+    const text = givenStepSync('frontmatter を持つ入力がある', () => '---\nあ: い\n---')
+    const result = whenStepSync('frontmatter を値と本文に分ける', () => split(text))
+    thenStepSync('値と本文が期待どおりに分かれる', () => {
+      expect(result).toEqual({ values: ['い'], rest: '' })
+    })
   })
 
-  it('インデントを除いて読み、複数行の値を元の位置で切り出す', () => {
-    expect(split('  ---\n  x: あ\n    い\n\n  y: う\n  ---\n')).toEqual({ values: ['あ\n    い', 'う'], rest: '' })
+  it('字下げを除いて読み、複数行の値を元の位置のまま切り出す', async () => {
+    await explains('先頭の frontmatter を切り出す `frontmatterOf` のテストです。字下げのある frontmatter を渡した場合に、字下げを除いて読み、複数行の値が元の位置のまま 1 つの値として切り出されることを確認します。')
+    const text = givenStepSync('frontmatter を持つ入力がある', () => '  ---\n  x: あ\n    い\n\n  y: う\n  ---\n')
+    const result = whenStepSync('frontmatter を値と本文に分ける', () => split(text))
+    thenStepSync('値と本文が期待どおりに分かれる', () => {
+      expect(result).toEqual({ values: ['あ\n    い', 'う'], rest: '' })
+    })
   })
 
-  it('先頭の空行を読み飛ばす', () => {
-    expect(split('\n\n---\nx: あ\n---\n')).toEqual({ values: ['あ'], rest: '' })
+  it('frontmatter の前に空行があっても、読み飛ばして値を切り出す', async () => {
+    await explains('先頭の frontmatter を切り出す `frontmatterOf` のテストです。先頭に空行がある frontmatter を渡した場合に、空行を読み飛ばして値を切り出すことを確認します。')
+    const text = givenStepSync('frontmatter を持つ入力がある', () => '\n\n---\nx: あ\n---\n')
+    const result = whenStepSync('frontmatter を値と本文に分ける', () => split(text))
+    thenStepSync('値と本文が期待どおりに分かれる', () => {
+      expect(result).toEqual({ values: ['あ'], rest: '' })
+    })
   })
 
-  it('値のブロックスカラーは指示子の行を除いた本文を返す', () => {
-    expect(split('---\nx: |\n  あ\n---\n')).toEqual({ values: ['  あ'], rest: '' })
+  it('値がブロックスカラーの場合は、指示子の行を除いた本文を返す', async () => {
+    await explains('先頭の frontmatter を切り出す `frontmatterOf` のテストです。値がブロックスカラーの frontmatter を渡した場合に、指示子の行を除いた本文を値として返すことを確認します。')
+    const text = givenStepSync('frontmatter を持つ入力がある', () => '---\nx: |\n  あ\n---\n')
+    const result = whenStepSync('frontmatter を値と本文に分ける', () => split(text))
+    thenStepSync('値と本文が期待どおりに分かれる', () => {
+      expect(result).toEqual({ values: ['  あ'], rest: '' })
+    })
   })
 
-  it('空の frontmatter は値を持たず、後ろは rest にする', () => {
-    expect(split('---\n---\nあ')).toEqual({ values: [], rest: 'あ' })
+  it('中身が空の frontmatter は、値を持たず、後ろの部分を本文として残す', async () => {
+    await explains('先頭の frontmatter を切り出す `frontmatterOf` のテストです。中身が空の frontmatter を渡した場合に、値の一覧が空になり、後ろの部分が本文として残ることを確認します。')
+    const text = givenStepSync('frontmatter を持つ入力がある', () => '---\n---\nあ')
+    const result = whenStepSync('frontmatter を値と本文に分ける', () => split(text))
+    thenStepSync('値と本文が期待どおりに分かれる', () => {
+      expect(result).toEqual({ values: [], rest: 'あ' })
+    })
   })
 
   it.each([
@@ -159,7 +196,12 @@ describe('frontmatterOf', () => {
     ['--- で始まらない', 'x\n---\ny: あ\n---\n'],
     ['空の本文', ''],
     ['構文エラー', ['---\nx: [', 'あ\n---\n'].join('')],
-  ])('%s ときは undefined', (_name, text) => {
-    expect(split(text)).toBeUndefined()
+  ])('%s ときは undefined を返す', async (name, text) => {
+    await explains(`先頭の frontmatter を切り出す \`frontmatterOf\` のテストです。入力が「${name}」の場合に、frontmatter とみなせないので \`undefined\` を返すことを確認します。`)
+    const input = givenStepSync('frontmatter とみなせない入力がある', () => text)
+    const result = whenStepSync('frontmatter を値と本文に分ける', () => split(input))
+    thenStepSync('undefined を返す', () => {
+      expect(result).toBeUndefined()
+    })
   })
 })

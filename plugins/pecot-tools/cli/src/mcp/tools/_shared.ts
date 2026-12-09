@@ -1,27 +1,24 @@
 // 全ツール共通の入出力スキーマと、許可リストのエントリを 1 本の実行手順へ通す処理。
-//
-// 系統別のツール定義（`mcp/tools/{sts,lambda,logs,sqs,athena,s3}.ts`）が宣言するのは、使うエントリと入力スキーマだけ。
-// 検証 → 実行前拒否 → 引数組み立て → awscli 起動 → 失敗種別判定 → 秘匿化 → 切り詰め、という手順はここに 1 本だけ置く。
-// 手順をツール側へ複製すると、秘匿化や上限の適用を忘れるおそれがある。
+// 秘匿化と上限の掛け忘れを防ぐため、検証から切り詰めまでの手順はここに 1 本だけ置く。
 
-/* eslint-disable @typescript-eslint/prefer-readonly-parameter-types -- call.signal は mutable なメンバを持つ。
-   readonly 化すると、SDK 側の型と適合しなくなる。 */
+/* eslint-disable @typescript-eslint/prefer-readonly-parameter-types -- call.signal は mutable */
 
 import { z } from 'zod'
 
-import type { ToolAnnotations } from '@modelcontextprotocol/server'
+import type { StandardSchemaWithJSON, ToolAnnotations } from '@modelcontextprotocol/server'
 
 import {
   PROFILE_PATTERN,
   REGION_PATTERN,
   type AllowlistEntry,
-  type FailureCategory,
+  type FailureKind,
 } from '../../domain/allowlist.js'
 import { buildArguments, validateInput, type CommonOptions } from '../../domain/arguments.js'
 import { classifyFailure } from '../../domain/failure.js'
 import { redactSecrets } from '../../domain/redact.js'
 import { ensureAwscli, OUTPUT_LIMIT_BYTES, runAwscli } from '../../infra/awscli.js'
 import type { LoginRegistry } from '../../infra/sso/login-registry.js'
+import { standardOutputSchema, toolOutputSchema, type SuccessRequired } from '../output-schema.js'
 import { limitOutput, toCallToolResult, type ExecutionResult } from '../result.js'
 import type { ToolCallContext, ToolDefinition } from '../server.js'
 
@@ -30,111 +27,135 @@ import type { ToolCallContext, ToolDefinition } from '../server.js'
 */
 export const TOOL_TIMEOUT_MS = 120_000
 
-// 終了コードの規約は、許可リストの呼び出しと SSO の呼び出しで同じ値を使う。
-// 応答を読む側が 1 つの表で解釈できるようにするため。SSO 側（tools/sso.ts）から参照するので export する。
 /**
-awscli を起動せずに拒否したときの終了コード（UsageError 相当）。
-*/
-export const PRE_EXECUTION_EXIT_CODE = 2
-/**
-時間切れの終了コード（coreutils timeout の慣習）。
-*/
-export const TIMEOUT_EXIT_CODE = 124
-/**
-コマンドが見つからないときの終了コード（シェルの慣習）。
-*/
-export const COMMAND_NOT_FOUND_EXIT_CODE = 127
-/**
-終了コードを持たない失敗（シグナル終了等）の既定値。
-*/
-export const UNKNOWN_FAILURE_EXIT_CODE = 1
-
-/**
-`profile` だけの入力。
-
-SSO の 2 件は region を取らない（contracts/mcp-tools.md §SSO 認証）。
-そのため共通入力から profile だけを切り出し、両方が同じ書式・同じ説明文を公開できるようにする。
+`profile` だけの入力。SSO の 2 件は region を取らないので、共通入力から切り出す。
 */
 export const PROFILE_INPUT_SHAPE = {
   profile: z.string().regex(PROFILE_PATTERN).optional()
-    .describe('AWS プロファイル名。未指定なら awscli の既定解決に従う'),
+    .describe('AWS profile name. If omitted, the awscli default resolution applies'),
 }
 
 /**
-全ツール共通の任意入力。
-
-書式の定義は domain/allowlist.ts の PROFILE_PATTERN / REGION_PATTERN にある。
-ここはその定数をそのまま inputSchema へ載せる（契約書の共通規約を tools/list で見せるため）。
-値を書き写さないので、定義は 1 箇所のまま。書式違反はハンドラ到達前に入力検証エラーとなる。awscli は起動しない。
+全ツール共通の任意入力。書式は allowlist.ts の PROFILE_PATTERN / REGION_PATTERN を載せ、tools/list で書式を見せる。
 */
 export const COMMON_INPUT_SHAPE = {
   ...PROFILE_INPUT_SHAPE,
   region: z.string().regex(REGION_PATTERN).optional()
-    .describe('AWS リージョン（ap-northeast-1 等）。未指定なら awscli の既定解決に従う'),
+    .describe('AWS region (e.g. ap-northeast-1). If omitted, the awscli default resolution applies'),
 }
 
 /**
 クライアント側ページング（`--max-items` / `--starting-token`）を持つツールの入力。
 */
 export const MAX_ITEMS_PAGINATION_SHAPE = {
-  max_items: z.number().int().min(1).optional().describe('1 回の応答に含める最大件数'),
-  starting_token: z.string().optional().describe('前回応答の nextToken。続きを取得する'),
+  max_items: z.number().int().min(1).optional().describe('Maximum number of items in one response'),
+  starting_token: z.string().optional().describe('nextToken from the previous response. Fetches the next page'),
 }
 
 /**
 API 固有ページング（`logs get-log-events`）を持つツールの入力。
 */
 export const LIMIT_NEXT_TOKEN_PAGINATION_SHAPE = {
-  limit: z.number().int().min(1).max(10_000).optional().describe('取得するイベント数の上限（1〜10000）'),
-  next_token: z.string().optional().describe('前回応答の nextForwardToken / nextBackwardToken'),
-  start_from_head: z.boolean().default(false).describe('true なら古いイベントから返す'),
+  limit: z.number().int().min(1).max(10_000).optional().describe('Maximum number of events to return (1-10000)'),
+  next_token: z.string().optional().describe('nextForwardToken / nextBackwardToken from the previous response'),
+  start_from_head: z.boolean().default(false).describe('If true, returns the oldest events first'),
 }
 
 /**
-ExecutionResult と同形の outputSchema。全ツールで共有する。
+全ツールの outputSchema に並べる共通の 4 項目。
 */
-export const TOOL_OUTPUT_SCHEMA = z.object({
-  ok: z.boolean().describe('awscli の実行が成功したか'),
-  exitCode: z.number().describe('終了コード (0 = success、実行前拒否 2、時間切れ 124、未導入 127)'),
-  category: z.string().optional().describe('失敗種別（成功時は省略）'),
-  data: z.record(z.string(), z.unknown()).describe('awscli の JSON 出力、または行配列'),
-  artifacts: z.array(z.string()).describe('書き出したローカルファイルの絶対パス'),
-  message: z.string().describe('呼び出し元エージェント向けの 1 行サマリ'),
-  stderr: z.string().optional().describe('秘匿化済みの awscli stderr（失敗時のみ）'),
-})
+export const COMMON_OUTPUT_SHAPE = {
+  kind: z.string().optional().describe('Failure kind (failure only): not-allowed / invalid-input = rejected before running, timeout, awscli-missing, and the awscli failure kinds'),
+  detail: z.string().optional().describe('Full text of the failure and how to recover (failure only)'),
+  log: z.string().optional().describe('Redacted awscli output, only the beginning when it exceeds the limit (failure only)'),
+  warnings: z.array(z.string()).optional()
+    .describe('Warnings raised during the run, such as top-level keys of the awscli JSON output that the tool does not declare and dropped (omitted when there are none)'),
+}
 
 /**
-失敗種別ごとの再試行方法。message の後半に載せる。
+awscli の出力から pecot-tools が作る項目。JSON のツールも、出力を JSON の object として読めないと lines を返す。
 */
-const FAILURE_HINTS: Record<FailureCategory, string> = {
-  'not-allowed': '許可されていない操作です。公開しているツールの範囲で実行してください',
-  'invalid-input': '入力を修正して再実行してください',
-  'awscli-missing': 'awscli v2 (2.22 以上) を導入して PATH を通してください',
-  'auth-missing': '認証設定がありません。aws_sso_login を実行するか profile を指定してください',
-  'auth-expired': '認証の有効期限が切れています。aws_sso_login で再認証してください',
-  'permission-denied': '権限が不足しています。profile / role を確認してください',
-  'resource-not-found': '対象が見つかりません。名前・リージョンを確認してください',
-  'timeout': '時間切れです。取得範囲を狭めて再実行してください',
-  'other': 'awscli が失敗しました。stderr を確認してください',
+const AWSCLI_OUTPUT_SHAPE = {
+  lines: z.array(z.string()).optional()
+    .describe('Output split into lines (success only). Returned when the output is not a JSON object: commands without JSON output, empty output, or warnings only'),
+  output: z.string().optional()
+    .describe('Beginning of the redacted output when it exceeds the limit (success only, together with truncated)'),
+  truncated: z.boolean().optional()
+    .describe('true when the output exceeded the limit and output holds only its beginning (success only)'),
+}
+
+const NEXT_TOKEN_OUTPUT_SHAPE = {
+  NextToken: z.string().optional()
+    .describe('Pagination token that awscli adds when max_items cut the result (success only). Same value as nextToken'),
+  nextToken: z.string().optional()
+    .describe('Pass as starting_token to fetch the next page (success only). Present only when max_items cut the result'),
+}
+
+/**
+AWS の応答の最上位のキーごとの型。入れ子の中は AWS が決める形なので開いたまま宣言する。
+*/
+export type ResponseShape = Readonly<Record<string, z.ZodType>>
+
+/**
+AWS の日時。awscli の出力は ISO 8601 の文字列だが、`cli_timestamp_format = none` の設定があると epoch 秒の数になる。
+*/
+export function awsTimestamp(description: string): z.ZodType {
+  return z.union([z.string(), z.number()]).describe(description)
+}
+
+/**
+AWS が中身を決める object 1 つ。
+*/
+export function awsObject(description: string): z.ZodType {
+  return z.looseObject({}).describe(description)
+}
+
+/**
+AWS が中身を決める object の配列。
+*/
+export function awsObjects(description: string): z.ZodType {
+  return z.array(z.looseObject({})).describe(description)
+}
+
+/**
+落としたキーを知らせる warnings の 1 行。
+*/
+function droppedKeysWarning(keys: readonly string[]): string {
+  return `Dropped undeclared top-level keys: ${keys.join(', ')}`
+}
+
+/**
+失敗種別ごとの再試行方法。detail の後半に載せる。
+*/
+const FAILURE_HINTS: Record<FailureKind, string> = {
+  'not-allowed': 'Operation not allowed. Use only the exposed tools',
+  'invalid-input': 'Fix the input and run again',
+  'awscli-missing': 'Install awscli v2 (2.22 or later) and add it to PATH',
+  'auth-missing': 'Not authenticated. Run aws_sso_login or specify a profile',
+  'auth-expired': 'Authentication has expired. Run aws_sso_login to sign in again',
+  'permission-denied': 'Permission denied. Check the profile / role',
+  'resource-not-found': 'Resource not found. Check the name and region',
+  'timeout': 'Timed out. Narrow the range and run again',
+  'other': 'awscli failed. Check log',
 }
 
 /**
 出力が上限を超えたときの案内。
 */
 const TRUNCATION_MESSAGE
-  = `出力が上限 ${String(OUTPUT_LIMIT_BYTES)} バイトを超えたため先頭のみ返しました。`
-    + 'max_items を減らすか starting_token で分割して再取得してください'
+  = `Output exceeded the limit of ${String(OUTPUT_LIMIT_BYTES)} bytes, so only the beginning is returned. `
+    + 'Reduce max_items or split the request with starting_token.'
 
 /**
-stderr が上限で切り詰められたときに message へ足す注記。
+log が上限で切り詰められたときに detail へ足す注記。
 */
-const STDERR_TRUNCATION_NOTE = '（stderr は上限を超えたため先頭のみ載せています）'
+const LOG_TRUNCATION_NOTE = '(log exceeded the limit, so only the beginning is included)'
 
 /**
 実行前に拒否したときの理由。awscli は起動しない。
 */
 export interface PreExecutionRejection {
-  readonly category: 'not-allowed' | 'invalid-input'
+  readonly kind: 'not-allowed' | 'invalid-input'
   readonly message: string
 }
 
@@ -144,16 +165,13 @@ export interface ExecuteOptions {
   */
   readonly timeoutMs?: number
   /**
-  許可リストの静的宣言だけでは表せない拒否条件（Athena の変更系クエリ、既存ファイルの上書き）。
-
-  validateInput の直後・awscli の存在確認より前に評価する。存在確認を先にすると、
-  awscli 未導入の環境で「拒否されるはずの呼び出し」が awscli-missing に化ける。
+  静的宣言で表せない拒否条件。awscli 未導入で拒否が awscli-missing に化けないよう、存在確認より前に評価する。
   */
   readonly reject?: (arguments_: Readonly<Record<string, unknown>>) => PreExecutionRejection | undefined
   /**
-  成功時に artifacts へ載せる書き出し先。切り詰めの有無に依らず適用する。
+  JSON 出力のうち残す最上位のキー。無ければ絞らない。
   */
-  readonly artifactsOf?: (arguments_: Readonly<Record<string, unknown>>) => readonly string[]
+  readonly responseKeys?: ReadonlySet<string>
 }
 
 /**
@@ -176,7 +194,15 @@ export interface AllowlistedToolSpec {
   readonly description: string
   readonly inputSchema: z.ZodObject
   readonly reject?: ExecuteOptions['reject']
-  readonly artifactsOf?: ExecuteOptions['artifactsOf']
+  /**
+  AWS の応答の最上位のキー（API リファレンスの Response Syntax）。awscli の JSON を出すツールだけが持つ。
+  awscli のページングが足す NextToken は allowlistedTool が足すので、ここには書かない。
+  */
+  readonly responseShape?: ResponseShape
+  /**
+  AWS の応答で必ず返る最上位のキー。根拠は awscli 同梱の botocore のモデルの出力の shape の required。
+  */
+  readonly responseRequired?: readonly string[]
 }
 
 function isRecord(value: unknown): value is Record<string, unknown> {
@@ -208,39 +234,43 @@ function toLines(text: string): string[] {
   return body === '' ? [] : body.split('\n')
 }
 
-/**
-失敗種別と awscli の終了コードから応答の exitCode を決める。
-
-exitCode を持たない失敗（シグナル終了・awscli を起動していない SSO の状態遷移）は
-省略するか null で渡し、1 以上へ畳む。ok: false と exitCode 0 が同居しないようにする。
-*/
-export function resolveExitCode(category: FailureCategory, exitCode?: number | null): number {
-  if (category === 'timeout') return TIMEOUT_EXIT_CODE
-  if (category === 'awscli-missing') return COMMAND_NOT_FOUND_EXIT_CODE
-  return exitCode ?? UNKNOWN_FAILURE_EXIT_CODE
-}
-
-function failureMessage(toolName: string, category: FailureCategory): string {
-  // eslint-disable-next-line security/detect-object-injection -- category は FailureCategory の列挙値
-  return `${toolName} が失敗しました (${category})。${FAILURE_HINTS[category]}`
+function failureMessage(toolName: string, kind: FailureKind): string {
+  // eslint-disable-next-line security/detect-object-injection -- kind は FailureKind の列挙値
+  return `${toolName} failed (${kind}). ${FAILURE_HINTS[kind]}`
 }
 
 /**
-成功時の data。JSON 出力はそのまま、非 JSON 出力は行配列にする。
+宣言したキーだけを残す。outputSchema は閉じているので、宣言に無いキーを返すと SDK が呼び出しごと止めるため。
 */
-function successData(entry: Readonly<AllowlistEntry>, stdout: string): Record<string, unknown> {
+function keepDeclaredKeys(
+  parsed: Readonly<Record<string, unknown>>,
+  responseKeys: ReadonlySet<string> | undefined,
+): Record<string, unknown> {
+  if (responseKeys === undefined) return { ...parsed }
+
+  const dropped = Object.keys(parsed).filter(key => !responseKeys.has(key))
+  const kept = Object.fromEntries(Object.entries(parsed).filter(([key]) => responseKeys.has(key)))
+  return dropped.length === 0 ? kept : { ...kept, warnings: [droppedKeysWarning(dropped)] }
+}
+
+/**
+成功時の data。JSON 出力は宣言したキーを、非 JSON 出力は行配列にする。
+*/
+function successData(
+  entry: Readonly<AllowlistEntry>,
+  stdout: string,
+  responseKeys: ReadonlySet<string> | undefined,
+): Record<string, unknown> {
   const parsed = entry.jsonOutput ? parseJsonOutput(stdout) : undefined
   if (parsed === undefined) return { lines: toLines(stdout) }
 
+  const data = keepDeclaredKeys(parsed, responseKeys)
   const nextToken = parsed['NextToken']
-  return typeof nextToken === 'string' && entry.pagination === 'max-items' ? { ...parsed, nextToken } : parsed
+  return typeof nextToken === 'string' && entry.pagination === 'max-items' ? { ...data, nextToken } : data
 }
 
 /**
-許可リストのエントリ 1 件を実行し、ExecutionResult を返す。
-
-検証で弾いた場合は awscli を起動しない（exitCode 2）。awscli の失敗は種別判定にかけ、
-応答へ載せる stdout / stderr は必ず秘匿化と上限を通す。
+許可リストのエントリ 1 件を実行し、ExecutionResult を返す。検証で弾けば awscli を起動せず、出力は秘匿化と上限を通す。
 */
 export async function executeAllowlisted(
   entry: Readonly<AllowlistEntry>,
@@ -252,11 +282,9 @@ export async function executeAllowlisted(
   if (invalid !== undefined) {
     return {
       ok: false,
-      exitCode: PRE_EXECUTION_EXIT_CODE,
-      category: invalid.category,
+      kind: invalid.kind,
+      detail: invalid.message,
       data: {},
-      artifacts: [],
-      message: invalid.message,
     }
   }
 
@@ -264,11 +292,9 @@ export async function executeAllowlisted(
   if (rejected !== undefined) {
     return {
       ok: false,
-      exitCode: PRE_EXECUTION_EXIT_CODE,
-      category: rejected.category,
+      kind: rejected.kind,
+      detail: rejected.message,
       data: {},
-      artifacts: [],
-      message: rejected.message,
     }
   }
 
@@ -276,11 +302,9 @@ export async function executeAllowlisted(
   if (!probe.ok) {
     return {
       ok: false,
-      exitCode: COMMAND_NOT_FOUND_EXIT_CODE,
-      category: probe.category,
+      kind: probe.kind,
+      detail: probe.message,
       data: {},
-      artifacts: [],
-      message: probe.message,
     }
   }
 
@@ -290,84 +314,113 @@ export async function executeAllowlisted(
   })
 
   if (result.timedOut || result.exitCode !== 0) {
-    const category = classifyFailure({
+    const kind = classifyFailure({
       exitCode: result.exitCode,
       stderr: result.stderr,
       timedOut: result.timedOut,
       ...(result.spawnErrorCode !== undefined && { spawnErrorCode: result.spawnErrorCode }),
     })
-    // 巨大な stderr は先頭だけを載せる。通知せず欠けると読み手が全文だと誤認するため、
-    // 切り詰めたことを message に残す。
+    // 巨大な出力は先頭だけを log に載せる。通知せず欠けると読み手が全文だと誤認するため、
+    // 切り詰めたことを detail に残す。
     const limitedStderr = limitOutput(redactSecrets(result.stderr))
     return {
       ok: false,
-      exitCode: resolveExitCode(category, result.exitCode),
-      category,
-      data: {},
-      artifacts: [],
-      message: failureMessage(entry.toolName, category)
-        + (limitedStderr.truncated ? STDERR_TRUNCATION_NOTE : ''),
-      stderr: limitedStderr.text,
+      kind,
+      detail: failureMessage(entry.toolName, kind)
+        + (limitedStderr.truncated ? LOG_TRUNCATION_NOTE : ''),
+      data: limitedStderr.text === '' ? {} : { log: limitedStderr.text },
     }
   }
 
-  // artifacts は切り詰めの有無に依らず載せる。書き出しは awscli 側で完了しており、
-  // 応答の切り詰めは「出力が長い」ことしか意味しないため。
-  const artifacts = options.artifactsOf?.(arguments_) ?? []
   const limited = limitOutput(redactSecrets(result.stdout))
   if (limited.truncated) {
     return {
       ok: true,
-      exitCode: 0,
       data: { output: limited.text, truncated: true },
-      artifacts,
       message: TRUNCATION_MESSAGE,
     }
   }
 
   return {
     ok: true,
-    exitCode: 0,
-    data: successData(entry, limited.text),
-    artifacts,
-    message: `${entry.toolName} が成功しました`,
+    data: successData(entry, limited.text, options.responseKeys),
+    message: `${entry.toolName} succeeded`,
   }
 }
 
 /**
-annotations を許可リストの kind から導く。
-
-契約表の「読取専用」列は read だけが true で、fetch（ローカルへ書き出す）と
-execute（Athena のクエリ起動）は false。destructiveHint は fetch だけ true にする:
-`overwrite: true` の呼び出しはローカルの既存ファイルを上書きして戻せない。
-openWorldHint は AWS API へ到達するので全件 true。
-
-契約書の共通規約も destructiveHint を fetch 2 件だけ true と定めており、ここはそれと一致する。
+annotations を許可リストの kind から導く。destructiveHint・idempotentHint は readOnlyHint が false のときだけ意味を持つので、read には出さない。
+execute は新しい結果を書くだけで、書くたびに別の結果になる。
 */
 function annotationsOf(entry: Readonly<AllowlistEntry>): ToolAnnotations {
-  return {
-    readOnlyHint: entry.kind === 'read',
-    destructiveHint: entry.kind === 'fetch',
-    openWorldHint: true,
-  }
+  return entry.kind === 'read'
+    ? { readOnlyHint: true, openWorldHint: true }
+    : { readOnlyHint: false, destructiveHint: false, idempotentHint: false, openWorldHint: true }
 }
 
 /**
-許可リストのエントリ 1 件を MCP ツール定義にする。
+AWS の応答のキーのうち、残す最上位のキー。max-items のツールは awscli が足す NextToken も残す。
+*/
+function responseShapeOf(spec: Readonly<AllowlistedToolSpec>): Record<string, z.ZodType> {
+  if (spec.entry.jsonOutput !== (spec.responseShape !== undefined)) {
+    throw new TypeError(`${spec.entry.toolName}: responseShape is required exactly when the command has JSON output`)
+  }
+  const undeclared = (spec.responseRequired ?? []).filter(key => !Object.hasOwn(spec.responseShape ?? {}, key))
+  if (undeclared.length > 0) {
+    throw new TypeError(`${spec.entry.toolName}: responseRequired has keys not in responseShape: ${undeclared.join(', ')}`)
+  }
+  const optional = Object.fromEntries(Object.entries(spec.responseShape ?? {}).map(([key, type]) => [key, type.optional()]))
+  return spec.entry.pagination === 'max-items' ? { ...optional, NextToken: NEXT_TOKEN_OUTPUT_SHAPE.NextToken } : optional
+}
 
-入力の検証は 2 段になる。
-inputSchema（型・列挙・書式）は SDK がハンドラ到達前に見て、入力検証エラーを返す。
-許可リスト側の規則（先頭 '-'・排他・shorthand の構成要素）は、executeAllowlisted が見て isError の応答にする。ハンドラで再度 zod parse はしない
-（SDK が既に未知キーの除去と default の適用を済ませている）。
+/**
+成功の形ごとの必須項目。JSON のツールは、AWS の応答で必ず返るキーを言えるときだけ枝を置く（言えなければ `{}` の成功もありうる）。
+*/
+function successRequiredOf(spec: Readonly<AllowlistedToolSpec>): SuccessRequired {
+  const awscliOutput = [['lines'], ['output', 'truncated']]
+  if (!spec.entry.jsonOutput) return awscliOutput
+  const required = spec.responseRequired ?? []
+  return required.length > 0 ? [required, ...awscliOutput] : []
+}
+
+/**
+ツール 1 件の outputSchema。AWS の応答のキー・pecot-tools が足す項目・共通の 4 項目を、閉じた object に並べる。
+*/
+function outputSchemaOf(spec: Readonly<AllowlistedToolSpec>, responseShape: Readonly<Record<string, z.ZodType>>): StandardSchemaWithJSON {
+  const output = toolOutputObject(spec.entry.toolName, responseShape, {
+    ...AWSCLI_OUTPUT_SHAPE,
+    ...(spec.entry.pagination === 'max-items' && { nextToken: NEXT_TOKEN_OUTPUT_SHAPE.nextToken }),
+  })
+  return standardOutputSchema(toolOutputSchema(output, successRequiredOf(spec)))
+}
+
+/**
+ツールの項目・pecot-tools が足す項目・共通の 4 項目を、閉じた object に並べる。名前が重なると、後の項目が知らせなしに上書きするので止める
+*/
+export function toolOutputObject(
+  toolName: string,
+  shape: Readonly<z.ZodRawShape>,
+  added: Readonly<z.ZodRawShape> = {},
+): z.ZodObject {
+  const reserved = [...Object.keys(shape), ...Object.keys(added)].filter(key => Object.hasOwn(COMMON_OUTPUT_SHAPE, key))
+  if (reserved.length > 0) throw new TypeError(`${toolName}: output keys reserved for the common fields of the MCP result: ${reserved.join(', ')}`)
+  const overlapped = Object.keys(shape).filter(key => Object.hasOwn(added, key))
+  if (overlapped.length > 0) throw new TypeError(`${toolName}: output keys that overlap the fields pecot-tools adds: ${overlapped.join(', ')}`)
+  return z.strictObject({ ...shape, ...added, ...COMMON_OUTPUT_SHAPE })
+}
+
+/**
+許可リストのエントリ 1 件を MCP ツール定義にする。zod の検証は SDK が済ませるので、ハンドラで再 parse しない。
 */
 export function allowlistedTool(
   spec: Readonly<AllowlistedToolSpec>,
   options: Readonly<ToolOptions> = {},
 ): ToolDefinition {
+  const responseShape = responseShapeOf(spec)
   const executeOptions: ExecuteOptions = {
     ...(options.timeoutMs !== undefined && { timeoutMs: options.timeoutMs }),
     ...(spec.reject !== undefined && { reject: spec.reject }),
-    ...(spec.artifactsOf !== undefined && { artifactsOf: spec.artifactsOf }),
+    ...(spec.entry.jsonOutput && { responseKeys: new Set(Object.keys(responseShape)) }),
   }
 
   return {
@@ -376,7 +429,7 @@ export function allowlistedTool(
       title: spec.title,
       description: spec.description,
       inputSchema: spec.inputSchema,
-      outputSchema: TOOL_OUTPUT_SCHEMA,
+      outputSchema: outputSchemaOf(spec, responseShape),
       annotations: annotationsOf(spec.entry),
     },
     handler: async (arguments_: Readonly<Record<string, unknown>>, call: ToolCallContext) =>

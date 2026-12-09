@@ -1,0 +1,189 @@
+{
+  "format": 1,
+  "plugin": "pecot-workflow",
+  "prefix": "PW",
+  "names": {
+    "separator": "_",
+    "positions": [
+      [
+        {
+          "word": "alpha",
+          "meaning": "見本のグループ"
+        }
+      ],
+      [
+        {
+          "word": "show",
+          "meaning": "見本の読む動詞",
+          "read_only": true
+        },
+        {
+          "word": "add",
+          "meaning": "見本の書く動詞"
+        }
+      ]
+    ],
+    "rest": false
+  },
+  "entries": [
+    {
+      "id": "PW-ALPHA",
+      "name": "alpha",
+      "description": "Greet someone",
+      "surfaces": {
+        "mcp": {
+          "tool": "alpha"
+        }
+      },
+      "hidden": false,
+      "deprecated": false,
+      "input": {
+        "type": "object",
+        "properties": {
+          "count": {
+            "type": "integer",
+            "default": 3,
+            "description": "How many times."
+          },
+          "json": {
+            "type": "boolean",
+            "default": false,
+            "description": "Print JSON."
+          },
+          "mode": {
+            "type": "string",
+            "enum": [
+              "fast",
+              "slow"
+            ],
+            "default": "fast",
+            "description": "Mode."
+          },
+          "name": {
+            "type": "string",
+            "description": "Name to greet."
+          },
+          "verbose": {
+            "type": "boolean",
+            "default": true,
+            "description": "Be loud."
+          }
+        },
+        "required": [
+          "name"
+        ],
+        "additionalProperties": false
+      },
+      "mcp": {
+        "title": "Greet someone",
+        "output": {
+          "type": "object",
+          "properties": {
+            "kind": {
+              "type": "string",
+              "description": "Failure kind (failure only)"
+            },
+            "detail": {
+              "type": "string",
+              "description": "Full failure text: the error message and the guidance lines that follow it (failure only)"
+            },
+            "log": {
+              "type": "string",
+              "description": "Raw output of a child process (failure only; omitted when not captured)"
+            },
+            "warnings": {
+              "type": "array",
+              "items": {
+                "type": "string"
+              },
+              "description": "Warning messages; continuation lines of a message are indented by two spaces (omitted when there is none)"
+            }
+          },
+          "additionalProperties": false
+        },
+        "annotations": {
+          "readOnlyHint": false,
+          "destructiveHint": true,
+          "idempotentHint": false
+        }
+      }
+    },
+    {
+      "id": "PW-BETA",
+      "name": "beta",
+      "description": "Read files.",
+      "surfaces": {
+        "mcp": {
+          "tool": "beta"
+        }
+      },
+      "hidden": false,
+      "deprecated": false,
+      "input": {
+        "type": "object",
+        "properties": {
+          "files": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "Files to read."
+          },
+          "label": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "Labels."
+          },
+          "limit": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 10,
+            "default": 5,
+            "description": "Upper limit."
+          },
+          "source": {
+            "type": "string",
+            "description": "Optional source."
+          }
+        },
+        "required": [],
+        "additionalProperties": false
+      },
+      "mcp": {
+        "title": "Read files",
+        "output": {
+          "type": "object",
+          "properties": {
+            "kind": {
+              "type": "string",
+              "description": "Failure kind (failure only)"
+            },
+            "detail": {
+              "type": "string",
+              "description": "Full failure text: the error message and the guidance lines that follow it (failure only)"
+            },
+            "log": {
+              "type": "string",
+              "description": "Raw output of a child process (failure only; omitted when not captured)"
+            },
+            "warnings": {
+              "type": "array",
+              "items": {
+                "type": "string"
+              },
+              "description": "Warning messages; continuation lines of a message are indented by two spaces (omitted when there is none)"
+            }
+          },
+          "additionalProperties": false
+        },
+        "annotations": {
+          "readOnlyHint": false,
+          "destructiveHint": true,
+          "idempotentHint": false
+        }
+      }
+    }
+  ]
+}

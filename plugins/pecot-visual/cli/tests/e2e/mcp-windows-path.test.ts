@@ -1,30 +1,21 @@
-// CUJ: Windows の MCP クライアントが、パス引数に Windows 形式のまま値を渡して成果物を得る。
-//
-// 配布 README は、Windows のクライアントに WSL2 経由 (`wsl npx ...`) での起動を案内している。
-// そのクライアントが組み立てるパスは、`C:\...` と `\\wsl.localhost\<distro>\...` になる。
-// 変換はサーバプロセスの中で起きる。
-// そのため in-process のハンドラテストでは、「dist に載ったサーバが実際にそのパスへ書くか」までは観測できない。
-//
-// devcontainer は WSL ではなく、`/mnt` も書けない。
-// そこで mount root は PECOTV_WSL_MOUNT_ROOT で tmp に差し替え、distro 名は WSL_DISTRO_NAME で固定して実プロセスへ注入する。
-//
-// mcp-tools.test.ts へ足さず、別ファイルにする。
-// 理由は、あちらが slide_create を 3 回呼び、e2e lane の最長側に寄っているため。
-// これは #1084 の E2E 分割方針。
-// 呼ぶツールは、Chromium と Slidev のどちらも起こさない evidence_create だけに絞る。
+// CUJ: Windows の MCP クライアント（WSL2 経由）が、パス引数に `C:\...` や `\\wsl.localhost\<distro>\...` のまま渡して成果物を得る。mount root は PECOTV_WSL_MOUNT_ROOT、distro 名は WSL_DISTRO_NAME で実プロセスへ注入する。
+// mcp-tools.test.ts が e2e lane の最長側のため別ファイルにする（#1084）。呼ぶのは Chromium と Slidev を起こさない evidence_create だけ。
 
 /* eslint-disable security/detect-non-literal-fs-filename */
 import { existsSync, mkdirSync, mkdtempSync, rmSync, statSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import path from 'node:path'
 
-import { Client } from '@modelcontextprotocol/client'
+import { AttachingClient } from '../_helpers/attaching-client.js'
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
 
 import { MOUNT_ROOT_ENV } from '../../src/mcp/windows-path.js'
+import { attachFile } from '../_helpers/attach.js'
 import { buildPng } from '../_helpers/image-fixture.js'
 import { CLI_DIST, drainStderr, makeTransport } from '../_helpers/mcp-stdio.js'
 import { useTemporaryDirectory } from '../_helpers/temporary-directory.js'
+import { explains } from '../_helpers/explains.js'
+import { givenStep, givenStepSync, thenStepSync, whenStep } from '../_helpers/step.js'
 
 /**
 SDK の request timeout。mcp-tools.test.ts と同値 (hang を it の timeout まで持ち越さない)。
@@ -73,90 +64,112 @@ afterAll(() => {
   if (mountRoot() !== '') rmSync(mountRoot(), { recursive: true, force: true })
 })
 
-describe('pecotv mcp が Windows 形式のパス引数を変換する (stdio)', () => {
-  it('evidence_create が UNC の spec を読み、ドライブ形式の out_path へ xlsx を書く', async () => {
+describe('MCP サーバが Windows 形式のパス引数を変換する (stdio)', () => {
+  it('`evidence_create` は、UNC 形式の仕様ファイルを読み、ドライブ形式の `out_path` へ xlsx を書き出す', async () => {
     // 実クライアントが送る形に寄せて、区切りは全てバックスラッシュにする。
+    await explains('`pecotv mcp` の Windows 形式のパスの変換のテストです。`\\\\wsl.localhost\\…` 形式の入力とドライブ形式の出力を渡した場合に、変換後のパスへ空でない xlsx を書き出すことを確認します。')
     const inputPath = `\\\\wsl.localhost\\${DISTRO}${specPath().replaceAll('/', '\\')}`
     const expectedOut = mountRoot('c', 'pecotv-1094', 'out.xlsx')
 
     const transport = makeTransport({ [MOUNT_ROOT_ENV]: mountRoot(), WSL_DISTRO_NAME: DISTRO })
     const readStderr = drainStderr(transport.stderr)
-    const client = new Client({ name: 'pecotv-e2e-windows-path', version: '0.0.0' })
+    const client = new AttachingClient({ name: 'pecotv-e2e-windows-path', version: '0.0.0' })
     try {
-      await client.connect(transport, { timeout: REQUEST_TIMEOUT_MS })
-      const called = await client.callTool(
-        { name: 'evidence_create', arguments: { input_path: inputPath, out_path: OUT_DRIVE_PATH } },
-        { timeout: REQUEST_TIMEOUT_MS },
-      )
+      await givenStep('WSL のディストリビューション名を渡したサーバにつながっている', () => client.connect(transport, { timeout: REQUEST_TIMEOUT_MS }))
+      const called = await whenStep('UNC 形式の入力で evidence_create を呼ぶ', async () =>
+        await client.callTool(
+          { name: 'evidence_create', arguments: { input_path: inputPath, out_path: OUT_DRIVE_PATH } },
+          { timeout: REQUEST_TIMEOUT_MS },
+        ))
+      await attachFile('エビデンスの xlsx', expectedOut)
 
-      expect(called.isError, `子プロセス stderr: ${readStderr()}`).toBeUndefined()
-      const structured = structuredOf(called)
-      expect(structured['ok']).toBe(true)
-      expect(structured['exitCode']).toBe(0)
-      // 変換に失敗していれば入り口のガードで弾かれ、ここに invalidPaths が載る。
-      expect(structured['data']).not.toHaveProperty('invalidPaths')
-      expect(structured['artifacts']).toEqual([expectedOut])
-      expect(existsSync(expectedOut)).toBe(true)
-      expect(statSync(expectedOut).size).toBeGreaterThan(0)
-
-      // 別 distro の UNC は解決不能として exitCode 2 で拒否される (#1094 F-14)。
-      // 同一 spawn 内に呼び出しを 1 本足すだけなので、この E2E の増分コストはほぼゼロ。
-      const otherDistro = `${DISTRO}-other`
-      const otherDistroPath = `\\\\wsl.localhost\\${otherDistro}${specPath().replaceAll('/', '\\')}`
-      const rejected = await client.callTool(
-        { name: 'evidence_create', arguments: { input_path: otherDistroPath, out_path: OUT_DRIVE_PATH } },
-        { timeout: REQUEST_TIMEOUT_MS },
-      )
-
-      expect(rejected.isError, `子プロセス stderr: ${readStderr()}`).toBe(true)
-      const rejectedStructured = structuredOf(rejected)
-      expect(rejectedStructured['exitCode']).toBe(2)
-      expect(rejectedStructured['message']).toContain('Windows 形式のパスを解決できません')
-      expect(rejectedStructured['message']).toContain(otherDistro)
+      thenStepSync('変換後のパスへ空でない xlsx が書き出される', () => {
+        expect(called.isError, `子プロセス stderr: ${readStderr()}`).toBeUndefined()
+        const structured = structuredOf(called)
+        expect(structured).not.toHaveProperty('kind')
+        // 変換に失敗していれば入り口のガードで弾かれ、ここに invalidPaths が載る。
+        expect(structured).not.toHaveProperty('invalidPaths')
+        expect(structured['outPath']).toBe(expectedOut)
+        expect(existsSync(expectedOut)).toBe(true)
+        expect(statSync(expectedOut).size).toBeGreaterThan(0)
+      })
     }
     finally {
       await client.close()
     }
   }, 120_000)
 
-  it('spec 内の imagePath は変換対象外で、Windows 形式のまま渡ると not-found で除外される (#1094 F-11)', async () => {
-    // 変換が働くのはツール引数 (input_path / out_path) のみで、EvidenceSpec の中身 (imagePath) までは変換しない。
-    // この境界を越えて imagePath に Windows 形式を書くと、全件なら exitCode 1 (配置できる画像がありません)。
-    // POSIX と混在なら ok: true のまま、当該画像だけ data.skipped に入る (成果物が静かに欠ける)。
-    // 混在ケースを pin する。
+  it('別のディストリビューションを指す UNC 形式の入力は、`invalid-path` で拒否する', async () => {
+    // 別 distro の UNC は解決不能として invalid-path で拒否される (#1094 F-14)。
+    await explains('`pecotv mcp` の Windows 形式のパスの変換のテストです。別のディストリビューションを指す `\\\\wsl.localhost\\…` 形式の入力を渡した場合に、`invalid-path` で拒否します。詳細に、解決できないパスとその distro 名を含めることも確認します。')
+    const otherDistro = `${DISTRO}-other`
+    const otherDistroPath = `\\\\wsl.localhost\\${otherDistro}${specPath().replaceAll('/', '\\')}`
+
+    const transport = makeTransport({ [MOUNT_ROOT_ENV]: mountRoot(), WSL_DISTRO_NAME: DISTRO })
+    const readStderr = drainStderr(transport.stderr)
+    const client = new AttachingClient({ name: 'pecotv-e2e-windows-path', version: '0.0.0' })
+    try {
+      await givenStep('WSL のディストリビューション名を渡したサーバにつながっている', () => client.connect(transport, { timeout: REQUEST_TIMEOUT_MS }))
+      const rejected = await whenStep('別のディストリビューションの入力で evidence_create を呼ぶ', async () =>
+        await client.callTool(
+          { name: 'evidence_create', arguments: { input_path: otherDistroPath, out_path: OUT_DRIVE_PATH } },
+          { timeout: REQUEST_TIMEOUT_MS },
+        ))
+
+      thenStepSync('invalid-path で拒否し、詳細に解決できないパスと distro 名を含める', () => {
+        expect(rejected.isError, `子プロセス stderr: ${readStderr()}`).toBe(true)
+        const rejectedStructured = structuredOf(rejected)
+        expect(rejectedStructured['kind']).toBe('invalid-path')
+        expect(rejectedStructured['detail']).toContain('cannot resolve Windows-style path')
+        expect(rejectedStructured['detail']).toContain(otherDistro)
+      })
+    }
+    finally {
+      await client.close()
+    }
+  }, 120_000)
+
+  it('仕様の中の `imagePath` は変換せず、Windows 形式のまま渡すと `not-found` として除外する', async () => {
+    // 変換が働くのはツール引数だけで、EvidenceSpec の imagePath は変換しない。POSIX との混在では成功のまま当該画像だけ skipped に入り（成果物が静かに欠ける）、その混在ケースを pin する。
+    await explains('`pecotv mcp` のパスの変換の範囲のテストです。仕様ファイルの中の画像のパスが Windows 形式の場合に、変換せず、存在しない画像として `skipped` に `not-found` を含め、存在する画像だけで xlsx を書き出すことを確認します。')
     const mixedRoot = mkdtempSync(path.join(tmpdir(), 'pecotv-1094-e2e-mixed-'))
     const validImagePath = path.join(mixedRoot, '01-login.png')
-    writeFileSync(validImagePath, buildPng(80, 60))
     const missingWindowsImagePath = String.raw`C:\shots\02-missing.png`
     const mixedSpecPath = path.join(mixedRoot, 'spec.json')
-    writeFileSync(mixedSpecPath, JSON.stringify({
-      title: 'ツール引数だけが変換対象であることの境界',
-      createdDate: '2026-09-08',
-      items: [
-        { imagePath: validImagePath, caption: 'ログイン画面' },
-        { imagePath: missingWindowsImagePath, caption: '変換されないはずの画像' },
-      ],
-    }), 'utf8')
+    givenStepSync('存在する画像と Windows 形式の画像を含む仕様ファイルが書き出されている', () => {
+      writeFileSync(validImagePath, buildPng(80, 60))
+      writeFileSync(mixedSpecPath, JSON.stringify({
+        title: 'ツール引数だけが変換対象であることの境界',
+        createdDate: '2026-09-08',
+        items: [
+          { imagePath: validImagePath, caption: 'ログイン画面' },
+          { imagePath: missingWindowsImagePath, caption: '変換されないはずの画像' },
+        ],
+      }), 'utf8')
+    })
     const outPath = path.join(mixedRoot, 'out.xlsx')
 
     const transport = makeTransport()
     const readStderr = drainStderr(transport.stderr)
-    const client = new Client({ name: 'pecotv-e2e-windows-path-spec-boundary', version: '0.0.0' })
+    const client = new AttachingClient({ name: 'pecotv-e2e-windows-path-spec-boundary', version: '0.0.0' })
     try {
-      await client.connect(transport, { timeout: REQUEST_TIMEOUT_MS })
-      const called = await client.callTool(
-        { name: 'evidence_create', arguments: { input_path: mixedSpecPath, out_path: outPath } },
-        { timeout: REQUEST_TIMEOUT_MS },
-      )
+      await givenStep('マウントの指定なしでサーバにつながっている', () => client.connect(transport, { timeout: REQUEST_TIMEOUT_MS }))
+      const called = await whenStep('仕様ファイルを指して evidence_create を呼ぶ', () =>
+        client.callTool(
+          { name: 'evidence_create', arguments: { input_path: mixedSpecPath, out_path: outPath } },
+          { timeout: REQUEST_TIMEOUT_MS },
+        ))
+      await attachFile('エビデンスの xlsx', outPath)
 
-      expect(called.isError, `子プロセス stderr: ${readStderr()}`).toBeUndefined()
-      const structured = structuredOf(called)
-      expect(structured['ok']).toBe(true)
-      expect(structured['exitCode']).toBe(0)
-      expect(structured['data']).toMatchObject({
-        skipped: [{ path: missingWindowsImagePath, reason: 'not-found' }],
+      thenStepSync('Windows 形式の画像が skipped に入り、xlsx が書き出された', () => {
+        expect(called.isError, `子プロセス stderr: ${readStderr()}`).toBeUndefined()
+        const structured = structuredOf(called)
+        expect(structured).not.toHaveProperty('kind')
+        expect(structured).toMatchObject({
+          skipped: [{ path: missingWindowsImagePath, reason: 'not-found' }],
+        })
+        expect(existsSync(outPath)).toBe(true)
       })
-      expect(existsSync(outPath)).toBe(true)
     }
     finally {
       await client.close()

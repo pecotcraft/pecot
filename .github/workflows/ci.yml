@@ -3,8 +3,6 @@ name: ci
 on:
   pull_request:
     types: [opened, synchronize, reopened]
-  push:
-    branches: [main]
   merge_group:
     types: [checks_requested]
 
@@ -19,6 +17,8 @@ env:
   PECOTV_E2E_CEILING_SCALE: "3"
   PECOT_NX_PARALLEL: "2"
   PECOT_CI_SUMMARY: /workspaces/base/pecot/.pecot/tmp/ci/step-summary.md
+  # tms のリンクを開発版に向ける。PR の run と merge queue の run で nx のキャッシュの hash をそろえるため、どちらにも渡す。
+  PECOT_REPORT_SITE_URL: https://pecotcraft.github.io/pecot/dev/
 
 concurrency:
   group: ci-${{ github.event.pull_request.number || github.ref }}
@@ -26,7 +26,10 @@ concurrency:
 
 jobs:
   # lint と、変更が届いたレーンごとの tests を別の job に分けて同時に動かす。
+  # main が進んでいない merge queue では lanes が lint=skip を出し、lint の runner を立てない。
   checks:
+    needs: lanes
+    if: ${{ !cancelled() && needs.lanes.outputs.lint != 'skip' }}
     runs-on: ubuntu-latest
     timeout-minutes: 45
     env:
@@ -44,13 +47,13 @@ jobs:
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           fetch-depth: 0
+          filter: blob:none
           persist-credentials: false
 
       - &prefetch
         name: Start pulling dev container image
         run: .githooks/ci/dev-container.sh prefetch
 
-      # error-on-no-successful-workflow は書かない。成功した run が無いとき、noPreviousBuild=true で全レーンのモードに入る。
       - name: Derive base and head SHAs
         id: shas
         uses: nrwl/nx-set-shas@e602fada7ad5987b0f7b1905e7a99ea1c661514c # v5.1.0
@@ -106,6 +109,7 @@ jobs:
     outputs:
       lanes: ${{ steps.list.outputs.lanes }}
       count: ${{ steps.list.outputs.count }}
+      lint: ${{ steps.list.outputs.lint }}
       base: ${{ steps.shas.outputs.base }}
       head: ${{ steps.shas.outputs.head }}
       no_prev: ${{ steps.shas.outputs.noPreviousBuild }}
@@ -114,9 +118,9 @@ jobs:
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           fetch-depth: 0
+          filter: blob:none
           persist-credentials: false
 
-      # error-on-no-successful-workflow は書かない。成功した run が無いとき、noPreviousBuild=true で全レーンのモードに入る。
       - name: Derive base and head SHAs
         id: shas
         uses: nrwl/nx-set-shas@e602fada7ad5987b0f7b1905e7a99ea1c661514c # v5.1.0
@@ -124,7 +128,7 @@ jobs:
           main-branch-name: main
 
       - name: Set up Node.js
-        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version: "24.22.1"
 
@@ -135,13 +139,95 @@ jobs:
       - name: Install dependencies
         run: pnpm install --frozen-lockfile --ignore-scripts --filter pecot
 
+      # merge queue の lanes が PR の CI で test した main を知るための印。同じ repo の PR だけが上げる。
+      - name: Write ci-base
+        if: github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository
+        run: |
+          mkdir -p .pecot/tmp/ci/ci-base
+          {
+            echo "main_sha=$(git rev-parse HEAD^1)"
+            echo "pr_head=$(git rev-parse HEAD^2)"
+          } > .pecot/tmp/ci/ci-base/ci-base.txt
+
+      - name: Upload ci-base
+        if: github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: ci-base
+          path: .pecot/tmp/ci/ci-base/ci-base.txt
+          retention-days: 30
+          overwrite: true
+          if-no-files-found: error
+
+      # 失敗しても pr_main が空になるだけで、全レーンを動かす側に倒れる。
+      - name: Find PR CI base
+        id: prbase
+        if: github.event_name == 'merge_group'
+        continue-on-error: true
+        env:
+          GH_TOKEN: ${{ github.token }}
+          HEAD_REF: ${{ github.event.merge_group.head_ref }}
+          REPO: ${{ github.repository }}
+          QUEUE_BASE: ${{ github.event.merge_group.base_sha }}
+          QUEUE_HEAD: ${{ github.event.merge_group.head_sha }}
+        run: .githooks/ci/find-pr-ci-base.sh >> "$GITHUB_OUTPUT"
+
       - name: List test lanes
         id: list
         env:
           NX_BASE: ${{ steps.shas.outputs.base }}
           NX_HEAD: ${{ steps.shas.outputs.head }}
           NO_PREV: ${{ steps.shas.outputs.noPreviousBuild }}
-        run: .githooks/ci/list-test-lanes.sh "$NX_BASE" "$NX_HEAD" >> "$GITHUB_OUTPUT"
+          PR_MAIN: ${{ steps.prbase.outputs.pr_main }}
+          QUEUE_BASE: ${{ github.event.merge_group.base_sha }}
+        run: |
+          args=()
+          if [ -n "$PR_MAIN" ]; then
+            args+=(--pr-main="$PR_MAIN" --queue-base="$QUEUE_BASE")
+          fi
+          .githooks/ci/list-test-lanes.sh "${args[@]}" "$NX_BASE" "$NX_HEAD" >> "$GITHUB_OUTPUT"
+
+      # 開発版のレポートが、このコミットのレーンの結果をどの run から取るかの印。pr_run が無ければ PR の欄は null にする。
+      - name: Write lane sources
+        if: github.event_name == 'merge_group'
+        env:
+          COMMIT: ${{ github.event.merge_group.head_sha }}
+          HEAD_REF: ${{ github.event.merge_group.head_ref }}
+          PR_RUN: ${{ steps.prbase.outputs.pr_run }}
+          PR_HEAD: ${{ steps.prbase.outputs.pr_head }}
+          LANES: ${{ steps.list.outputs.lanes }}
+          SKIPPED: ${{ steps.list.outputs.skipped }}
+        run: |
+          set -euo pipefail
+          source .githooks/lib/pr-run.sh
+          pr=""
+          if [[ "$PR_RUN" =~ ^[0-9]+$ ]] && [[ "$PR_HEAD" =~ ^[0-9a-f]{40}$ ]]; then
+            pr=$(pr_number_from_head_ref "$HEAD_REF") || pr=""
+          fi
+          out=.pecot/tmp/ci/lane-sources
+          mkdir -p "$out"
+          jq -n --arg commit "$COMMIT" --arg pr "$pr" --arg pr_head "$PR_HEAD" --arg pr_run "$PR_RUN" \
+            --argjson lanes "$LANES" --argjson skipped "$SKIPPED" '
+              ($pr != "") as $known
+              | {
+                  commit: $commit,
+                  pr: (if $known then ($pr | tonumber) else null end),
+                  pr_head: (if $known then $pr_head else null end),
+                  pr_run: (if $known then ($pr_run | tonumber) else null end),
+                  merge_group: [$lanes[].lane],
+                  pull_request: (if $known then $skipped else [] end)
+                }' > "$out/lane-sources.json"
+          cat "$out/lane-sources.json"
+
+      - name: Upload lane sources
+        if: github.event_name == 'merge_group'
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: lane-sources
+          path: .pecot/tmp/ci/lane-sources/lane-sources.json
+          retention-days: 30
+          overwrite: true
+          if-no-files-found: error
 
   # レーンが 0 本のとき、空の matrix は GitHub がエラーにするため job ごと飛ばす。
   tests:
@@ -157,14 +243,16 @@ jobs:
       CHECKS_LANE: ${{ matrix.lane }}
       CHECKS_SLUG: ${{ matrix.slug }}
       PECOT_CI_NX_CACHE: /workspaces/base/pecot/.pecot/tmp/ci/nx-remote
-      # Chromium を使うテストは pecot-visual だけにある。別のレーンに足すときは、この条件も直す。
-      PECOT_CI_BROWSER: ${{ startsWith(matrix.lane, 'pecot-visual:') && '1' || '0' }}
+      # Chromium を使うテストは、pecot-visual と interface-spec:test-site にある。別のレーンに足すときは、この条件も直す。
+      # test-report.yml の tests の job も同じ式を持つ（test_report_workflow.py が比べる）。
+      PECOT_CI_BROWSER: ${{ (startsWith(matrix.lane, 'pecot-visual:') || matrix.lane == 'interface-spec:test-site') && '1' || '0' }}
       # 共通の名前は dev-container.sh が渡す。ここには job 固有の名前だけを書く。
       DEVCONTAINER_ENV: |
         CHECKS_LANE
         CHECKS_SLUG
         PECOT_CI_NX_CACHE
         PECOT_CI_BROWSER
+        PECOT_REPORT_SITE_URL
     strategy:
       fail-fast: false
       matrix:
@@ -174,6 +262,7 @@ jobs:
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           fetch-depth: 0
+          filter: blob:none
           persist-credentials: false
 
       - *prefetch
@@ -253,9 +342,37 @@ jobs:
           retention-days: 7
           if-no-files-found: ignore
 
-  # ci-result の needs には入れない。main の push で飛ばしても、ci-result の結果は変わらない。
+      # 開発版のレポートの材料。レポートのレーンの結果だけを、リポのルートからのパスのまま置く。
+      - name: Stage results
+        if: (github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository) || github.event_name == 'merge_group'
+        # 集め終えたときだけ mv で置く。途中で落ちても、欠けた結果を上げない。
+        continue-on-error: true
+        run: |
+          set -euo pipefail
+          stage="$RUNNER_TEMP/ci-results"
+          partial="$RUNNER_TEMP/ci-results.partial"
+          rm -rf "$stage" "$partial"
+          results=$(python3 .githooks/scripts/test_report/lanes.py | jq -r --arg lane "$CHECKS_LANE" '.[] | select(.lane == $lane) | .results')
+          if [ -n "$results" ] && [ -d "$results" ]; then
+            mkdir -p "$partial/$(dirname "$results")"
+            cp -R "$results" "$partial/$(dirname "$results")/"
+            mv "$partial" "$stage"
+          fi
+
+      # 集められず上げられなくても、開発版のレポートがそのレーンを main で流し直すだけなので、job は落とさない。
+      - name: Upload results
+        if: (github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository) || github.event_name == 'merge_group'
+        continue-on-error: true
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: allure-results-${{ matrix.slug }}
+          path: ${{ runner.temp }}/ci-results/
+          retention-days: 30
+          overwrite: true
+          include-hidden-files: true
+          if-no-files-found: ignore
+
   version-plan:
-    if: github.event_name != 'push'
     runs-on: ubuntu-latest
     timeout-minutes: 45
     steps:
@@ -263,10 +380,11 @@ jobs:
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           fetch-depth: 0
+          filter: blob:none
           persist-credentials: false
 
       - name: Set up Node.js
-        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version: "24.22.1"
 
@@ -304,6 +422,7 @@ jobs:
           LANES_RESULT: ${{ needs.lanes.result }}
           TESTS_RESULT: ${{ needs.tests.result }}
           LANES_COUNT: ${{ needs.lanes.outputs.count }}
+          LINT_MODE: ${{ needs.lanes.outputs.lint }}
           LANES_JSON: ${{ needs.lanes.outputs.lanes }}
           GH_TOKEN: ${{ github.token }}
         run: .githooks/ci/check-ci-result.sh

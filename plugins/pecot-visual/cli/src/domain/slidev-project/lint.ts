@@ -1,4 +1,4 @@
-// `pecotv slide lint` の domain ロジック。talk-dir 全体 (`pages/**/*.md` + `slides.md`) を
+// slide_lint の domain ロジック。talk-dir 全体 (`pages/**/*.md` + `slides.md`) を
 // 本体の assets/slidev の eslint で lint し、結果を集計する。
 //
 // PostToolUse hook (`hooks/lib/post-tool-use/eslint-check.sh`) は、編集された 1 ファイルしか見ない。
@@ -59,7 +59,7 @@ export interface EslintRunArguments {
   */
   readonly deckLintConfig: string
   /**
-  テーマの宣言の解釈結果（`slide theme` の lint）。環境変数 PECOTV_DECK_LINT に JSON で渡る。
+  テーマの宣言の解釈結果（slide_theme の lint）。環境変数 PECOTV_DECK_LINT に JSON で渡る。
   */
   readonly lint: DeckLintInput
 }
@@ -68,7 +68,7 @@ export interface EslintRunArguments {
 本体の `assets/slidev` の eslint を子プロセスで起動する port。
 
 eslint・flat config・プラグインは `assets/slidev` の node_modules から解決され、
-CLI 自身の依存ツリーとは別にある。同じ 10 系でも別のインスタンスなので、
+本体自身の依存ツリーとは別にある。同じ 10 系でも別のインスタンスなので、
 Node.js API (`new ESLint()`) ではなく必ず子プロセス起動で実装する。
 */
 export interface EslintRunner {
@@ -126,10 +126,10 @@ export interface SlideLintDependencies {
 /**
 talk-dir マーカー検証。振り分けは domain/slidev-project/sync.ts の
 `assertTalkDirectory` と同一方針（例外型のみ Lint 系）。
-- 絶対パスでない: `relative-dir` (usage error / exit 2)。
-- 存在しない: `dir-not-found` (runtime error / exit 1)。
-- ディレクトリでない: `not-a-directory` (runtime error / exit 1)。
-- `slides.md` を含まない: `not-talk-dir` (runtime error / exit 1)。
+- 絶対パスでない: `relative-dir` (usage error)。
+- 存在しない: `dir-not-found` (runtime error)。
+- ディレクトリでない: `not-a-directory` (runtime error)。
+- `slides.md` を含まない: `not-talk-dir` (runtime error)。
 */
 export async function assertTalkDirectory(
   directory: string,
@@ -137,7 +137,7 @@ export async function assertTalkDirectory(
 ): Promise<void> {
   if (!path.isAbsolute(directory)) {
     throw new SlideLintUsageError(
-      `--dir には絶対パスを指定してください (受け取った値: '${directory}')`,
+      `dir must be an absolute path: ${directory}`,
       'relative-dir',
     )
   }
@@ -145,13 +145,13 @@ export async function assertTalkDirectory(
   const info = await fs.talkDirectoryExists(directory)
   if (!info.exists) {
     throw new SlideLintRuntimeError(
-      `'${directory}' はディレクトリとして存在しません`,
+      `directory not found: ${directory}`,
       'dir-not-found',
     )
   }
   if (!info.isDirectory) {
     throw new SlideLintRuntimeError(
-      `'${directory}' はディレクトリではありません`,
+      `not a directory: ${directory}`,
       'not-a-directory',
     )
   }
@@ -159,8 +159,8 @@ export async function assertTalkDirectory(
   const hasSlidesMd = await fs.doesSlidesMdExist(directory)
   if (!hasSlidesMd) {
     throw new SlideLintRuntimeError(
-      `'${directory}' に slides.md が無いため talk-dir として扱えません。`
-      + ' pecotv slide create で作成された talk-dir を指定してください。',
+      `not a talk-dir (no slides.md): ${directory}; `
+      + 'specify a talk-dir created by slide_create',
       'not-talk-dir',
     )
   }
@@ -170,7 +170,7 @@ export async function assertTalkDirectory(
 talk-dir 全体を lint し、集計結果を返す。
 
 eslint の exit code は 0=違反なし / 1=違反あり / 2=設定エラー・内部エラー。
-2 は CLI の usage error (exit 2) と衝突させないため `SlideLintRuntimeError` に変換する。
+2 は usage error と区別するため `SlideLintRuntimeError` に変換する。
 起動失敗 (`exitCode: null`) と timeout (`timedOut: true`) は SpawnResult の契約上
 reject されないので、ここで明示的に分岐する。
 */
@@ -191,19 +191,19 @@ export async function runSlideLint(
   // timedOut 時も SIGTERM で exitCode は null になるため、起動失敗より先に判定する。
   if (result.timedOut) {
     throw new SlideLintRuntimeError(
-      `eslint が時間内に終了しませんでした: ${summarizeStderr(result.stderr)}`,
+      `eslint did not finish in time: ${summarizeStderr(result.stderr)}`,
       'eslint-timeout',
     )
   }
   if (result.exitCode === null) {
     throw new SlideLintRuntimeError(
-      `eslint の起動に失敗しました: ${summarizeStderr(result.stderr)}`,
+      `eslint failed to start: ${summarizeStderr(result.stderr)}`,
       'eslint-not-launched',
     )
   }
   if (result.exitCode !== 0 && result.exitCode !== 1) {
     throw new SlideLintRuntimeError(
-      `eslint が異常終了しました (exit ${String(result.exitCode)}): ${summarizeStderr(result.stderr)}`,
+      `eslint exited abnormally (exit ${String(result.exitCode)}): ${summarizeStderr(result.stderr)}`,
       'eslint-failed',
     )
   }
@@ -240,13 +240,13 @@ function parseEslintReport(stdout: string): readonly EslintJsonFileReport[] {
   }
   catch (error: unknown) {
     throw new SlideLintRuntimeError(
-      `eslint の JSON 出力を解析できませんでした: ${formatError(error)}`,
+      `cannot parse the eslint JSON output: ${formatError(error)}`,
       'invalid-report',
     )
   }
   if (!Array.isArray(parsed)) {
     throw new SlideLintRuntimeError(
-      'eslint の JSON 出力が配列ではありません',
+      'eslint JSON output is not an array',
       'invalid-report',
     )
   }
@@ -310,7 +310,7 @@ const STDERR_EXCERPT_LIMIT = 400
 
 function summarizeStderr(stderr: string): string {
   const trimmed = stderr.trim()
-  if (trimmed === '') return '(stderr なし)'
+  if (trimmed === '') return '(no stderr)'
   if (trimmed.length <= STDERR_EXCERPT_LIMIT) return trimmed
   return `${trimmed.slice(0, STDERR_EXCERPT_LIMIT)}...`
 }

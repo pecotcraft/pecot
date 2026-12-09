@@ -22,14 +22,14 @@ const requireFromHere = createRequire(import.meta.url)
 
 解決できないときは throw する。畳み方は呼び出し元で違う。
 pptx 変換 (slidev-to-pptx/runner.ts) は、commands/slidev-to-pptx が RuntimeError として扱う。
-MCP 側では `setup` 誘導つきの ToolResult になる。
+MCP 側では `runtime_setup` 誘導つきの ToolResult になる。
 dev サーバ (mcp/dev-server-registry.ts) は、起動試行の try/catch が `dev-server-spawn-failed` として畳む。
 */
 /* c8 ignore start -- production の `@slidev/cli` を resolve する箇所。test は port で差し替える */
 export function resolveSlidevBin(): string {
   const packageJsonPath = resolveDependency('@slidev/cli/package.json', import.meta.url)
   if (packageJsonPath === undefined) {
-    throw new Error(`@slidev/cli が解決できません。${DEPENDENCY_RECOVERY_HINT}`)
+    throw new Error(`cannot resolve @slidev/cli; ${DEPENDENCY_RECOVERY_HINT}`)
   }
   // eslint-disable-next-line no-restricted-syntax -- JSON.parse 戻り値の narrowing
   const packageJson = requireFromHere(packageJsonPath) as Readonly<{ bin?: Readonly<Record<string, string>> | string }>

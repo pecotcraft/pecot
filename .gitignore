@@ -47,3 +47,18 @@ plugins/pecot-visual/cli/tests/fixtures/*/index.html
 # Claude Code local settings
 .claude/settings.local.json
 CLAUDE.local.md
+
+# Claude Code が作る worktree
+.claude/worktrees/
+
+# japanese-writing が推敲の前に skills の CLI で取得する yomiyasu
+/.claude/skills/yomiyasu/
+/skills-lock.json
+
+# vitest の JUnit 出力
+plugins/pecot-tools/cli/test-results/
+plugins/pecot-visual/cli/test-results/
+plugins/pecot-workflow/cli/test-results/
+
+# レーンが残す Allure の結果（<project>/test-results/<target>/allure-results）
+allure-results

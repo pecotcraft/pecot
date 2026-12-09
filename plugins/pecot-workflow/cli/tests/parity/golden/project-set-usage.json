@@ -1,0 +1,10 @@
+{
+  "isError": true,
+  "text": "invalid input: value: Invalid input: expected string, received undefined",
+  "structuredContent": {
+    "kind": "invalid-input",
+    "detail": "invalid input: value: Invalid input: expected string, received undefined"
+  },
+  "stderr": "",
+  "files": {}
+}

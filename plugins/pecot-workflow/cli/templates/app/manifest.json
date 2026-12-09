@@ -1,0 +1,14 @@
+{
+  "name": "pecot-<owner>",
+  "url": "https://pecotcraft.github.io/pecot/",
+  "redirect_url": "http://127.0.0.1:<port>/callback",
+  "public": false,
+  "default_permissions": {
+    "actions_variables": "read",
+    "contents": "write",
+    "issues": "read",
+    "organization_projects": "write",
+    "pull_requests": "read",
+    "secrets": "read"
+  }
+}

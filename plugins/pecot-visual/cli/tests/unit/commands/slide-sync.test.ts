@@ -1,6 +1,5 @@
 // commands/slidev-project/sync.ts の unit test。
-// commander parseAsync を使う。
-// commander のオプションパース挙動 / json error / usage error マッピング / default deps factory を網羅する。
+// 入力エラーの reason と、結果の data・テーマの扱い・default deps factory を見る。
 
 /* eslint-disable security/detect-non-literal-fs-filename */
 import { existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
@@ -11,22 +10,25 @@ import { afterEach, describe, expect, it, vi } from 'vitest'
 import {
   SlideSyncRuntimeError,
   SlideSyncUsageError,
-  createSlideSyncCommand,
   errorToReason,
-  isUsageError,
-  runSlideSyncFromCli,
+  executeSlideSync,
+  runSlideSyncDirectly,
   slideSyncDefaultDependencies,
 } from '../../../src/commands/slidev-project/sync.js'
+import type { SlideSyncDependencies, SlideSyncOptions } from '../../../src/commands/slidev-project/sync.js'
 import type { EnsureThemeLinkedPort } from '../../../src/domain/slidev-project/sync.js'
 import { viteConfigSource } from '../../../src/domain/slidev-project/generated-files.js'
 import { ThemeSpecError } from '../../../src/domain/slidev-theme/theme-spec.js'
+import { resolvePluginRoot } from '../../../src/infra/_shared/plugin-root.js'
 import {
   SlideCreateRuntimeError,
-  SlideCreateUsageError,
 } from '../../../src/domain/slidev-project/errors.js'
-import { parseJsonRecord } from '../../_helpers/records.js'
+import { rejectionOf } from '../../_helpers/rejection.js'
 import { seedDependencyRoot } from '../../_helpers/dependency-probes.js'
 import { useTemporaryDirectory } from '../../_helpers/temporary-directory.js'
+import { verifies } from '../../_helpers/verifies.js'
+import { explains } from '../../_helpers/explains.js'
+import { givenStepSync, thenStepSync, whenStep, whenStepSync } from '../../_helpers/step.js'
 
 // 実テンプレートが必要なテストは integration 側で実行するため、unit ではコマンドの
 // パース / エラーマッピング / default deps factory に絞る。
@@ -61,170 +63,67 @@ afterEach(() => {
 })
 
 describe('SlideSyncUsageError / SlideSyncRuntimeError re-export', () => {
-  it('command module から例外型が再エクスポートされる', () => {
-    expect(new SlideSyncUsageError('x', 'relative-dir').reason).toBe('relative-dir')
-    expect(new SlideSyncRuntimeError('y', 'unknown').reason).toBe('unknown')
+  it('コマンドのモジュールから、例外の型が再エクスポートされる', async () => {
+    await explains('例外の型の再エクスポートのテストです。`SlideSyncUsageError` と `SlideSyncRuntimeError` を作成した場合に、それぞれ渡した `reason` を保持していることを確認します。')
+    const errors = givenStepSync('再エクスポートされた 2 つの例外を作る', () => ({
+      usage: new SlideSyncUsageError('x', 'relative-dir'),
+      runtime: new SlideSyncRuntimeError('y', 'unknown'),
+    }))
+    const reasons = whenStepSync('それぞれの reason を読む', () => ({ usage: errors.usage.reason, runtime: errors.runtime.reason }))
+    thenStepSync('それぞれ渡した reason を保持している', () => {
+      expect(reasons).toStrictEqual({ usage: 'relative-dir', runtime: 'unknown' })
+    })
   })
 })
 
-describe('createSlideSyncCommand エラーマッピング', () => {
-  it('--dir 相対パス + --json で slide.sync.error(relative-dir) + exit 2', async () => {
-    const stdout = makeStream()
-    const stderr = makeStream()
-    const command = createSlideSyncCommand(() => ({
-      pluginRoot: temporaryRoot(), // template 解決前にエラーするのでダミーで OK
-      stdout: asStream(stdout),
-      stderr: asStream(stderr),
-    }))
-    const previousExitCode = process.exitCode
-    try {
-      await command.parseAsync(['--dir', 'relative/path', '--json'], { from: 'user' })
-      const lastLine = stdout.chunks.join('').trim().split('\n').findLast(l => l.length > 0) ?? ''
-      // eslint-disable-next-line no-restricted-syntax -- JSON.parse 戻りの narrowing
-      const parsed = JSON.parse(lastLine) as { event: string, reason: string }
-      expect(parsed.event).toBe('slide.sync.error')
-      expect(parsed.reason).toBe('relative-dir')
-      expect(process.exitCode).toBe(2)
-    }
-    finally {
-      process.exitCode = previousExitCode
-    }
+// template 解決前にエラーするので pluginRoot はダミーで足りる。
+function dependencies(): { pluginRoot: string, stdout: NodeJS.WritableStream, stderr: NodeJS.WritableStream } {
+  return { pluginRoot: temporaryRoot(), stdout: asStream(makeStream()), stderr: asStream(makeStream()) }
+}
+
+describe('executeSlideSync の入力エラー', () => {
+  it('相対パスの dir は relative-dir になる', async () => {
+    await explains('`executeSlideSync` の `dir` の検証のテストです。相対パスの `dir` を指定した場合に、例外が発生し、理由が `relative-dir` になることを確認します。')
+    givenStepSync('相対パスの dir がある', () => 'relative/path')
+    const error = await whenStep('相対パスの dir で executeSlideSync を呼んで失敗を受け取る', async () => await rejectionOf(executeSlideSync({ dir: 'relative/path', nodeModulesOnly: false }, dependencies())))
+    thenStepSync('reason が relative-dir になる', () => {
+      expect(errorToReason(error)).toBe('relative-dir')
+    })
   })
 
-  it('存在しない絶対パス + --json で slide.sync.error(dir-not-found) + exit 1', async () => {
-    const stdout = makeStream()
-    const command = createSlideSyncCommand(() => ({
-      pluginRoot: temporaryRoot(),
-      stdout: asStream(stdout),
-      stderr: asStream(makeStream()),
-    }))
-    const previousExitCode = process.exitCode
-    const fakeAbsolute = temporaryRoot('never-exists')
-    try {
-      await command.parseAsync(['--dir', fakeAbsolute, '--json'], { from: 'user' })
-      const lines = stdout.chunks.join('').trim().split('\n')
-      expect(lines.length).toBe(1)
-      // eslint-disable-next-line no-restricted-syntax -- JSON.parse 戻りの narrowing
-      const parsed = JSON.parse(lines[0] ?? '') as { event: string, reason: string }
-      expect(parsed.event).toBe('slide.sync.error')
-      expect(parsed.reason).toBe('dir-not-found')
-      expect(process.exitCode).toBe(1)
-    }
-    finally {
-      process.exitCode = previousExitCode
-    }
+  it('存在しない絶対パスは dir-not-found になる', async () => {
+    await explains('`executeSlideSync` の `dir` の検証のテストです。存在しない絶対パスを指定した場合に、例外が発生し、理由が `dir-not-found` になることを確認します。')
+    const missing = givenStepSync('存在しない絶対パスがある', () => temporaryRoot('never-exists'))
+    const error = await whenStep('存在しない絶対パスで executeSlideSync を呼んで失敗を受け取る', async () => await rejectionOf(executeSlideSync({ dir: missing, nodeModulesOnly: false }, dependencies())))
+    thenStepSync('reason が dir-not-found になる', () => {
+      expect(errorToReason(error)).toBe('dir-not-found')
+    })
   })
 
-  it('slides.md 無し dir + --json で slide.sync.error(not-talk-dir)', async () => {
-    const empty = temporaryRoot('empty')
-    mkdirSync(empty)
-    const stdout = makeStream()
-    const command = createSlideSyncCommand(() => ({
-      pluginRoot: temporaryRoot(),
-      stdout: asStream(stdout),
-      stderr: asStream(makeStream()),
-    }))
-    const previousExitCode = process.exitCode
-    try {
-      await command.parseAsync(['--dir', empty, '--json'], { from: 'user' })
-      const lastLine = stdout.chunks.join('').trim().split('\n').findLast(l => l.length > 0) ?? ''
-      // eslint-disable-next-line no-restricted-syntax -- JSON.parse 戻りの narrowing
-      const parsed = JSON.parse(lastLine) as { event: string, reason: string }
-      expect(parsed.reason).toBe('not-talk-dir')
-      expect(process.exitCode).toBe(1)
-    }
-    finally {
-      process.exitCode = previousExitCode
-    }
+  it('slides.md 無しの dir は not-talk-dir になる', async () => {
+    await explains('`executeSlideSync` の `dir` の検証のテストです。`slides.md` が存在しないディレクトリを指定した場合に、例外が発生し、理由が `not-talk-dir` になることを確認します。')
+    const empty = givenStepSync('slides.md の無い空の dir がある', () => {
+      const empty = temporaryRoot('empty')
+      mkdirSync(empty)
+      return empty
+    })
+    const error = await whenStep('その dir で executeSlideSync を呼んで失敗を受け取る', async () => await rejectionOf(executeSlideSync({ dir: empty, nodeModulesOnly: false }, dependencies())))
+    thenStepSync('reason が not-talk-dir になる', () => {
+      expect(errorToReason(error)).toBe('not-talk-dir')
+    })
   })
 
-  it('ファイル指定 (not-a-directory) + --json で reason="not-a-directory"', async () => {
-    const filePath = temporaryRoot('a-file')
-    writeFileSync(filePath, '')
-    const stdout = makeStream()
-    const command = createSlideSyncCommand(() => ({
-      pluginRoot: temporaryRoot(),
-      stdout: asStream(stdout),
-      stderr: asStream(makeStream()),
-    }))
-    const previousExitCode = process.exitCode
-    try {
-      await command.parseAsync(['--dir', filePath, '--json'], { from: 'user' })
-      const lastLine = stdout.chunks.join('').trim().split('\n').findLast(l => l.length > 0) ?? ''
-      // eslint-disable-next-line no-restricted-syntax -- JSON.parse 戻りの narrowing
-      const parsed = JSON.parse(lastLine) as { event: string, reason: string }
-      expect(parsed.reason).toBe('not-a-directory')
-      expect(process.exitCode).toBe(1)
-    }
-    finally {
-      process.exitCode = previousExitCode
-    }
-  })
-
-  it('--dir 未指定 + --json で commander writeErr が slide.sync.error(invalid-option) を吐く', async () => {
-    const stdout = makeStream()
-    const stderr = makeStream()
-    const command = createSlideSyncCommand(() => ({
-      pluginRoot: temporaryRoot(),
-      stdout: asStream(stdout),
-      stderr: asStream(stderr),
-    }))
-    const originalArgv = process.argv
-    process.argv = ['node', 'cli.js', 'slide', 'sync', '--json']
-    try {
-      await expect(
-        command.parseAsync(['--json'], { from: 'user' }),
-      ).rejects.toThrow()
-      const written = stdout.chunks.join('').trim()
-      // eslint-disable-next-line no-restricted-syntax -- JSON.parse 戻りの narrowing
-      const parsed = JSON.parse(written) as { event: string, reason: string }
-      expect(parsed.event).toBe('slide.sync.error')
-      expect(parsed.reason).toBe('invalid-option')
-      expect(stderr.chunks.length).toBe(0)
-    }
-    finally {
-      process.argv = originalArgv
-    }
-  })
-
-  it('--dir 未指定 + --json なしは commander が stderr に英文を出す', async () => {
-    const stdout = makeStream()
-    const stderr = makeStream()
-    const command = createSlideSyncCommand(() => ({
-      pluginRoot: temporaryRoot(),
-      stdout: asStream(stdout),
-      stderr: asStream(stderr),
-    }))
-    const originalArgv = process.argv
-    process.argv = ['node', 'cli.js', 'slide', 'sync']
-    try {
-      await expect(
-        command.parseAsync([], { from: 'user' }),
-      ).rejects.toThrow()
-      expect(stderr.chunks.join('')).toContain('--dir')
-      expect(stdout.chunks.length).toBe(0)
-    }
-    finally {
-      process.argv = originalArgv
-    }
-  })
-
-  it('相対パス + --json なしは stderr に "error: slide sync 失敗:" が出る', async () => {
-    const stderr = makeStream()
-    const command = createSlideSyncCommand(() => ({
-      pluginRoot: temporaryRoot(),
-      stdout: asStream(makeStream()),
-      stderr: asStream(stderr),
-    }))
-    const previousExitCode = process.exitCode
-    try {
-      await command.parseAsync(['--dir', 'relative/p'], { from: 'user' })
-      expect(stderr.chunks.join('')).toContain('error: slide sync 失敗:')
-      expect(process.exitCode).toBe(2)
-    }
-    finally {
-      process.exitCode = previousExitCode
-    }
+  it('ファイルの指定は not-a-directory になる', async () => {
+    await explains('`executeSlideSync` の `dir` の検証のテストです。ディレクトリではなくファイルを指定した場合に、例外が発生し、理由が `not-a-directory` になることを確認します。')
+    const filePath = givenStepSync('dir の代わりにファイルがある', () => {
+      const filePath = temporaryRoot('a-file')
+      writeFileSync(filePath, '')
+      return filePath
+    })
+    const error = await whenStep('そのファイルで executeSlideSync を呼んで失敗を受け取る', async () => await rejectionOf(executeSlideSync({ dir: filePath, nodeModulesOnly: false }, dependencies())))
+    thenStepSync('reason が not-a-directory になる', () => {
+      expect(errorToReason(error)).toBe('not-a-directory')
+    })
   })
 })
 
@@ -237,7 +136,7 @@ function createLegacyTalk(): string {
 
 const withoutTheme: EnsureThemeLinkedPort = () => Promise.resolve({ relinked: false, regenerated: false, theme: undefined, nodeModulesTarget: undefined })
 
-describe('createSlideSyncCommand 成否行とテーマ', () => {
+describe('executeSlideSync の結果とテーマ', () => {
   const THEME_NAME = 'slidev-theme-sample'
   const THEME_SPEC = 'git+https://example.com/org/theme.git#v1.0.1'
   const THEME_DIRECTORY = '/store/abc/v1.0.1/package'
@@ -257,104 +156,92 @@ describe('createSlideSyncCommand 成否行とテーマ', () => {
     nodeModulesTarget: '/runtime/current/node_modules',
   })
 
-  // eslint-disable-next-line @typescript-eslint/prefer-readonly-parameter-types
-  function buildCommand(stdout: CapturedStream, ensureThemeLinked: EnsureThemeLinkedPort): ReturnType<typeof createSlideSyncCommand> {
-    return createSlideSyncCommand(() => ({
+  function buildDependencies(ensureThemeLinked: EnsureThemeLinkedPort): SlideSyncDependencies {
+    return {
       pluginRoot: temporaryRoot('plugin'),
-      stdout: asStream(stdout),
+      stdout: asStream(makeStream()),
       stderr: asStream(makeStream()),
       ensureThemeLinked,
-    }))
+    }
   }
 
-  it('移行済みの talk-dir の通常 sync は、テーマの name と spec・置き場・変えていない旨を出す', async () => {
-    const talk = createMigratedTalk()
-    const stdout = makeStream()
-
-    await buildCommand(stdout, relinkedTheme).parseAsync(['--dir', talk], { from: 'user' })
-
-    const lines = stdout.chunks.join('').split('\n')
-    expect(lines.slice(0, 5)).toStrictEqual([
-      `slide sync: 成功 (${talk})`,
-      `  テーマ: ${THEME_NAME} (${THEME_SPEC})`,
-      `  置き場: ${THEME_DIRECTORY}`,
-      '  node_modules → /runtime/current/node_modules',
-      '  node_modules のほかは変えていません。',
-    ])
+  it('移行済みの talk-dir の通常 sync は、data に theme を { name, spec, directory } で載せ、移行はしない', async () => {
+    await explains('`executeSlideSync` の通常の同期のテストです。移行済みの talk-dir を同期した場合に、結果の `theme` へ `name`・`spec`・`directory` が含まれ、移行は行わないことを確認します。')
+    const talk = givenStepSync('移行済みの talk-dir がある', () => createMigratedTalk())
+    const data = await whenStep('通常の sync を呼ぶ', async () => {
+      const { data } = await executeSlideSync({ dir: talk, nodeModulesOnly: false }, buildDependencies(relinkedTheme))
+      return data
+    })
+    thenStepSync('event が slide.sync.done で、theme に name・spec・directory を載せ、nodeModulesTarget を返し、移行の情報が null になる', () => {
+      expect(data['event']).toBe('slide.sync.done')
+      expect(data['theme']).toStrictEqual({ name: THEME_NAME, spec: THEME_SPEC, directory: THEME_DIRECTORY })
+      expect(data['nodeModulesTarget']).toBe('/runtime/current/node_modules')
+      expect(data['nodeModulesOnly']).toBe(false)
+      expect(data['migration']).toBeNull()
+    })
   })
 
-  it('--node-modules-only は、今の行にテーマの name と spec を添える', async () => {
-    const talk = createMigratedTalk()
-    const stdout = makeStream()
-
-    await buildCommand(stdout, relinkedTheme).parseAsync(['--dir', talk, '--node-modules-only'], { from: 'user' })
-
-    expect(stdout.chunks.join('').split('\n').slice(0, 3)).toStrictEqual([
-      `slide sync (node_modules のみ): 成功 (${talk})`,
-      `  テーマ: ${THEME_NAME} (${THEME_SPEC})`,
-      '  node_modules → /runtime/current/node_modules',
-    ])
+  it('nodeModulesOnly は、data に nodeModulesOnly と theme を載せる', async () => {
+    await explains('`executeSlideSync` の `nodeModulesOnly` のテストです。移行済みの talk-dir へ `nodeModulesOnly` を指定した場合に、結果へ `nodeModulesOnly` と `theme` が含まれることを確認します。')
+    const talk = givenStepSync('移行済みの talk-dir がある', () => createMigratedTalk())
+    const data = await whenStep('nodeModulesOnly で sync を呼ぶ', async () => {
+      const { data } = await executeSlideSync({ dir: talk, nodeModulesOnly: true }, buildDependencies(relinkedTheme))
+      return data
+    })
+    thenStepSync('data に nodeModulesOnly が真で、theme の name と spec を載せる', () => {
+      expect(data['nodeModulesOnly']).toBe(true)
+      expect(data['theme']).toMatchObject({ name: THEME_NAME, spec: THEME_SPEC })
+    })
   })
 
-  it('--node-modules-only でテーマ無しの talk-dir は、今の行のままでテーマの行を出さない', async () => {
-    const talk = createLegacyTalk()
-    const stdout = makeStream()
-    const pluginRoot = temporaryRoot('plugin')
-    seedDependencyRoot(pluginRoot)
-    const command = createSlideSyncCommand(() => ({
-      pluginRoot,
-      stdout: asStream(stdout),
-      stderr: asStream(makeStream()),
-      ensureThemeLinked: withoutTheme,
-    }))
-
-    await command.parseAsync(['--dir', talk, '--node-modules-only'], { from: 'user' })
-
-    const lines = stdout.chunks.join('').split('\n')
-    expect(lines[0]).toBe(`slide sync (node_modules のみ): 成功 (${talk})`)
-    expect(lines[1]).toBe(`  node_modules → ${path.join(pluginRoot, 'node_modules')}`)
-    expect(stdout.chunks.join('')).not.toContain('テーマ:')
+  it('nodeModulesOnly でテーマ無しの talk-dir は、theme を null にして依存ルートの node_modules を指す', async () => {
+    await explains('`executeSlideSync` の `nodeModulesOnly` のテストです。テーマのない talk-dir へ `nodeModulesOnly` を指定した場合に、`theme` が `null` になり、依存ルートの `node_modules` を指すことを確認します。')
+    const talk = givenStepSync('テーマ無しの talk-dir がある', () => createLegacyTalk())
+    const pluginRoot = givenStepSync('依存ルートがある', () => {
+      const pluginRoot = temporaryRoot('plugin')
+      seedDependencyRoot(pluginRoot)
+      return pluginRoot
+    })
+    const data = await whenStep('nodeModulesOnly で sync を呼ぶ', async () => {
+      const { data } = await executeSlideSync(
+        { dir: talk, nodeModulesOnly: true },
+        { ...buildDependencies(withoutTheme), pluginRoot },
+      )
+      return data
+    })
+    thenStepSync('theme が null で、nodeModulesTarget が依存ルートの node_modules になる', () => {
+      expect(data['theme']).toBeNull()
+      expect(data['nodeModulesTarget']).toBe(path.join(pluginRoot, 'node_modules'))
+    })
   })
 
-  it('--json の slide.sync.done は theme を { name, spec, directory } で載せる', async () => {
-    const talk = createMigratedTalk()
-    const stdout = makeStream()
-
-    await buildCommand(stdout, relinkedTheme).parseAsync(['--dir', talk, '--json'], { from: 'user' })
-
-    // eslint-disable-next-line no-restricted-syntax -- JSON.parse 戻りの narrowing
-    const parsed = JSON.parse(stdout.chunks.join('').trim()) as Record<string, unknown>
-    expect(parsed['event']).toBe('slide.sync.done')
-    expect(parsed['theme']).toStrictEqual({ name: THEME_NAME, spec: THEME_SPEC, directory: THEME_DIRECTORY })
-    expect(parsed['nodeModulesTarget']).toBe('/runtime/current/node_modules')
-  })
-
-  it('package.json が読めない移行済みの talk-dir は、複写に進まず theme-unlinked で止まる', async () => {
-    const talk = createMigratedTalk()
-    writeFileSync(path.join(talk, 'package.json'), '{ "dependencies": { ')
-    const stdout = makeStream()
-    const ensureThemeLinked = vi.fn<EnsureThemeLinkedPort>()
-    const previousExitCode = process.exitCode
-    try {
-      await buildCommand(stdout, ensureThemeLinked).parseAsync(['--dir', talk, '--json'], { from: 'user' })
-      // eslint-disable-next-line no-restricted-syntax -- JSON.parse 戻りの narrowing
-      const parsed = JSON.parse(stdout.chunks.join('').trim()) as { event: string, reason: string }
-      expect(parsed.event).toBe('slide.sync.error')
-      expect(parsed.reason).toBe('theme-unlinked')
-      expect(process.exitCode).toBe(1)
-    }
-    finally {
-      process.exitCode = previousExitCode
-    }
-    expect(ensureThemeLinked).not.toHaveBeenCalled()
-    expect(existsSync(path.join(talk, 'layouts'))).toBe(false)
-    expect(readFileSync(path.join(talk, 'package.json'), 'utf8')).toBe('{ "dependencies": { ')
+  it('package.json を読み込めない移行済みの talk-dir は、コピーへ進まず、theme-unlinked で止まる', async () => {
+    await explains('`package.json` が不正な場合のテストです。JSON として不正な `package.json` を指定した場合に、`reason` が `theme-unlinked` で、テーマの処理が呼び出されず、ファイルが変更されないことを確認します。')
+    const talk = givenStepSync('不正な package.json を持つ移行済み talk-dir がある', () => {
+      const talk = createMigratedTalk()
+      writeFileSync(path.join(talk, 'package.json'), '{ "dependencies": { ')
+      return talk
+    })
+    const ensureThemeLinked = givenStepSync('ensureThemeLinked の stub がある', () => vi.fn<EnsureThemeLinkedPort>())
+    const error = await whenStep('sync を呼んで失敗を受け取る', async () => {
+      const error = await rejectionOf(executeSlideSync(
+        { dir: talk, nodeModulesOnly: false },
+        buildDependencies(ensureThemeLinked),
+      ))
+      return error
+    })
+    thenStepSync('reason が theme-unlinked で、テーマの処理を呼ばず、layouts をコピーせず、package.json を書き換えない', () => {
+      expect(errorToReason(error)).toBe('theme-unlinked')
+      expect(ensureThemeLinked).not.toHaveBeenCalled()
+      expect(existsSync(path.join(talk, 'layouts'))).toBe(false)
+      expect(readFileSync(path.join(talk, 'package.json'), 'utf8')).toBe('{ "dependencies": { ')
+    })
   })
 })
 
 const NO_STORE_ROOT = (): string | undefined => undefined
 
-describe('slide sync --theme (移行前の talk-dir)', () => {
+describe('slide_sync の theme 指定 (移行前の talk-dir)', () => {
   const THEME_FIXTURE = path.resolve(import.meta.dirname, '..', '..', 'fixtures', 'themes', 'with-declaration')
   const THEME_NAME = 'slidev-theme-pecotv-test-declared'
 
@@ -375,265 +262,297 @@ describe('slide sync --theme (移行前の talk-dir)', () => {
     return talk
   }
 
-  function buildCommand(pluginRoot: string): { command: ReturnType<typeof createSlideSyncCommand>, stdout: CapturedStream } {
-    const stdout = makeStream()
-    const command = createSlideSyncCommand(() => ({
+  function buildDependencies(pluginRoot: string): SlideSyncDependencies {
+    return {
       pluginRoot,
-      stdout: asStream(stdout),
+      stdout: asStream(makeStream()),
       stderr: asStream(makeStream()),
       themeStoreRoot: () => temporaryRoot('store'),
       fetchTheme: () => Promise.resolve({ name: THEME_NAME, directory: THEME_FIXTURE, reused: false }),
-    }))
-    return { command, stdout }
-  }
-
-  async function failureOf(arguments_: readonly string[]): Promise<{ parsed: Record<string, unknown>, exitCode: typeof process.exitCode }> {
-    const { command, stdout } = buildCommand(temporaryRoot('plugin'))
-    const previousExitCode = process.exitCode
-    try {
-      await command.parseAsync([...arguments_, '--json'], { from: 'user' })
-      return { parsed: parseJsonRecord(stdout.chunks.join('').trim()), exitCode: process.exitCode }
-    }
-    finally {
-      process.exitCode = previousExitCode
     }
   }
 
-  it('--theme が無ければ theme-required (exit 2) で、CLI と MCP の打ち方を示し、何も消さない', async () => {
-    const talk = createLegacyTalkWithWork()
+  async function failureOf(options: Readonly<SlideSyncOptions>): Promise<{ error: unknown, reason: string, detail: string }> {
+    const pluginRoot = temporaryRoot('plugin')
+    const error = await rejectionOf(executeSlideSync(options, buildDependencies(pluginRoot)))
+    return { error, reason: errorToReason(error), detail: error instanceof Error ? error.message : '' }
+  }
 
-    const { parsed, exitCode } = await failureOf(['--dir', talk])
-
-    expect(parsed['event']).toBe('slide.sync.error')
-    expect(parsed['reason']).toBe('theme-required')
-    expect(String(parsed['detail'])).toContain(`slide sync --dir ${talk} --theme <theme-spec>`)
-    expect(String(parsed['detail'])).toContain('slide_sync')
-    expect(exitCode).toBe(2)
-    expect(existsSync(path.join(talk, 'layouts'))).toBe(true)
+  it('theme が無ければ theme-required で、MCP の打ち方を示し、何も消さない', async () => {
+    await explains('`executeSlideSync` のテーマの必須の検証のテストです。移行前の talk-dir に `theme` を指定しなかった場合に、理由が `theme-required` で、`slide_sync` の使い方を示し、既存のファイルを削除しないことを確認します。')
+    const talk = givenStepSync('作品のある移行前の talk-dir がある', () => createLegacyTalkWithWork())
+    const failure = await whenStep('theme 指定なしで失敗を受け取る', async () => {
+      const failure = await failureOf({ dir: talk, nodeModulesOnly: false })
+      return failure
+    })
+    thenStepSync('reason が theme-required で、slide_sync の使い方を示し、layouts が残る', () => {
+      expect(failure.error).toBeInstanceOf(Error)
+      expect(failure.reason).toBe('theme-required')
+      expect(failure.detail).toContain('slide_sync')
+      expect(existsSync(path.join(talk, 'layouts'))).toBe(true)
+    })
   })
 
-  it('--node-modules-only との同時指定は theme-with-node-modules-only (exit 2)', async () => {
-    const talk = createLegacyTalkWithWork()
-
-    const { parsed, exitCode } = await failureOf(['--dir', talk, '--theme', 'file:/abs/theme', '--node-modules-only'])
-
-    expect(parsed['reason']).toBe('theme-with-node-modules-only')
-    expect(exitCode).toBe(2)
+  it('nodeModulesOnly との同時指定は theme-with-node-modules-only', async (context) => {
+    await verifies(context, 'PV-SLIDE-SYNC-08')
+    await explains('`executeSlideSync` の引数の組み合わせの検証のテストです。`nodeModulesOnly` と `theme` を同時に指定した場合に、理由が `theme-with-node-modules-only` になることを確認します。')
+    const talk = givenStepSync('作品のある移行前の talk-dir がある', () => createLegacyTalkWithWork())
+    const failure = await whenStep('theme と nodeModulesOnly を同時に指定して失敗を受け取る', async () => {
+      const failure = await failureOf({ dir: talk, theme: 'file:/abs/theme', nodeModulesOnly: true })
+      return failure
+    })
+    thenStepSync('reason が theme-with-node-modules-only になる', () => {
+      expect(failure.error).toBeInstanceOf(Error)
+      expect(failure.reason).toBe('theme-with-node-modules-only')
+    })
   })
 
-  it('解釈できない --theme は usage error (exit 2) で、何も消さない', async () => {
-    const talk = createLegacyTalkWithWork()
-
-    const { parsed, exitCode } = await failureOf(['--dir', talk, '--theme', 'git+https://example.com/org/theme.git'])
-
-    expect(parsed['reason']).toBe('theme-tag-required')
-    expect(exitCode).toBe(2)
-    expect(existsSync(path.join(talk, 'layouts'))).toBe(true)
-    expect(readFileSync(path.join(talk, 'slides.md'), 'utf8')).toContain('theme: none')
+  it('解釈できない theme は usage error で、何も消さない', async () => {
+    await explains('`executeSlideSync` の `theme` の指定の検証のテストです。タグのない `git+` の URL を指定した場合に、理由が `theme-tag-required` になり、既存のファイルを削除しないことを確認します。')
+    const talk = givenStepSync('作品のある移行前の talk-dir がある', () => createLegacyTalkWithWork())
+    const failure = await whenStep('タグの無い git の theme で失敗を受け取る', async () => {
+      const failure = await failureOf({ dir: talk, theme: 'git+https://example.com/org/theme.git', nodeModulesOnly: false })
+      return failure
+    })
+    thenStepSync('reason が theme-tag-required で、layouts が残り、slides.md が theme: none のままになる', () => {
+      expect(failure.error).toBeInstanceOf(Error)
+      expect(failure.reason).toBe('theme-tag-required')
+      expect(existsSync(path.join(talk, 'layouts'))).toBe(true)
+      expect(readFileSync(path.join(talk, 'slides.md'), 'utf8')).toContain('theme: none')
+    })
   })
 
-  it('依存ルートの実体が無ければ、取得の前に止まり、何も消さない', async () => {
-    const talk = createLegacyTalkWithWork()
-    const fetchTheme = vi.fn()
-    const stdout = makeStream()
-    const previousExitCode = process.exitCode
-    try {
-      await createSlideSyncCommand(() => ({
-        pluginRoot: temporaryRoot('no-runtime'),
-        stdout: asStream(stdout),
+  it('依存ルートの実体が存在しない場合は、取得の前に止まり、何も削除しない', async () => {
+    await explains('依存ルートの事前の確認のテストです。`node_modules` が存在しない状態で移行する場合に、`reason` が `symlink-failed` で、`fetchTheme` が呼び出されず、`layouts` が残ることを確認します。')
+    const talk = givenStepSync('作品のある移行前の talk-dir がある', () => createLegacyTalkWithWork())
+    const { fetchTheme, noRuntimeRoot } = givenStepSync('呼ばれない取得と、実体の無い依存ルートがある', () => {
+      const fetchTheme = vi.fn()
+      const noRuntimeRoot = temporaryRoot('no-runtime')
+      return { fetchTheme, noRuntimeRoot }
+    })
+    const error = await whenStep('実体の無い依存ルートで sync を呼んで失敗を受け取る', async () => {
+      const error = await rejectionOf(executeSlideSync(
+        { dir: talk, theme: 'file:/abs/theme', nodeModulesOnly: false },
+        { ...buildDependencies(noRuntimeRoot), fetchTheme },
+      ))
+      return error
+    })
+    thenStepSync('reason が symlink-failed で、取得を呼ばず、layouts が残る', () => {
+      expect(errorToReason(error)).toBe('symlink-failed')
+      expect(fetchTheme).not.toHaveBeenCalled()
+      expect(existsSync(path.join(talk, 'layouts'))).toBe(true)
+    })
+  })
+
+  it('テーマの保管場所を決定できない場合は、theme-unknown で止まり、何も削除しない', async () => {
+    await explains('テーマの保管場所の決定のテストです。`themeStoreRoot` が `undefined` を返す場合に、`reason` が `theme-unknown` で、終了コードが 1 になり、`layouts` が残ることを確認します。')
+    const talk = givenStepSync('作品のある移行前の talk-dir がある', () => createLegacyTalkWithWork())
+    const pluginRoot = givenStepSync('依存ルートがある', () => {
+      const pluginRoot = temporaryRoot('plugin')
+      seedDependencyRoot(pluginRoot)
+      return pluginRoot
+    })
+    const error = await whenStep('保管場所を返さない依存で sync を呼んで失敗を受け取る', async () => {
+      const error = await rejectionOf(executeSlideSync(
+        { dir: talk, theme: 'file:/abs/theme', nodeModulesOnly: false },
+        { ...buildDependencies(pluginRoot), themeStoreRoot: NO_STORE_ROOT },
+      ))
+      return error
+    })
+    thenStepSync('reason が theme-unknown で、layouts が残る', () => {
+      expect(errorToReason(error)).toBe('theme-unknown')
+      expect(existsSync(path.join(talk, 'layouts'))).toBe(true)
+    })
+  })
+
+  it('移行すると、data に消した名前・テーマ・移行の情報を載せる', async () => {
+    await explains('`executeSlideSync` の移行のテストです。移行前の talk-dir を `theme` つきで同期した場合に、結果へ削除した名前の一覧と移行の情報が含まれることを確認します。')
+    const talk = givenStepSync('作品のある移行前の talk-dir がある', () => createLegacyTalkWithWork())
+    const pluginRoot = givenStepSync('依存ルートがある', () => {
+      const pluginRoot = temporaryRoot('plugin')
+      seedDependencyRoot(pluginRoot)
+      return pluginRoot
+    })
+    const data = await whenStep('theme を指定して sync を呼ぶ', async () => {
+      const { data } = await executeSlideSync(
+        { dir: talk, theme: `file:${THEME_FIXTURE}`, nodeModulesOnly: false },
+        buildDependencies(pluginRoot),
+      )
+      return data
+    })
+    thenStepSync('event が slide.sync.done で、消した名前と theme の name・spec・directory を載せ、警告が空になる', () => {
+      expect(data['event']).toBe('slide.sync.done')
+      expect(data['migration']).toStrictEqual({ removed: ['layouts', 'pages/_references', 'public/assets'] })
+      expect(data['theme']).toStrictEqual({
+        name: THEME_NAME,
+        spec: `file:${path.relative(talk, THEME_FIXTURE)}`,
+        directory: THEME_FIXTURE,
+      })
+      expect(data['warnings']).toStrictEqual([])
+    })
+  })
+
+  it('runSlideSyncDirectly で移行し、作品と .gitignore を残して、テーマ付きの生成物を書く', async () => {
+    await explains('`runSlideSyncDirectly` の移行のテストです。移行前の talk-dir を同期した場合に、作品と `.gitignore` を残し、テーマに基づく生成物を書き出すことを確認します。')
+    const talk = givenStepSync('作品のある移行前の talk-dir がある', () => createLegacyTalkWithWork())
+    const pluginRoot = givenStepSync('依存ルートがある', () => {
+      const pluginRoot = temporaryRoot('plugin')
+      seedDependencyRoot(pluginRoot)
+      return pluginRoot
+    })
+    const summary = await whenStep('runSlideSyncDirectly で移行する', async () => {
+      const summary = await runSlideSyncDirectly(talk, { nodeModulesOnly: false, theme: `file:${THEME_FIXTURE}` }, {
+        pluginRoot,
+        stdout: asStream(makeStream()),
         stderr: asStream(makeStream()),
         themeStoreRoot: () => temporaryRoot('store'),
-        fetchTheme,
-      })).parseAsync(['--dir', talk, '--theme', 'file:/abs/theme', '--json'], { from: 'user' })
-      const parsed = parseJsonRecord(stdout.chunks.join('').trim())
-      expect(parsed['reason']).toBe('symlink-failed')
-    }
-    finally {
-      process.exitCode = previousExitCode
-    }
-    expect(fetchTheme).not.toHaveBeenCalled()
-    expect(existsSync(path.join(talk, 'layouts'))).toBe(true)
-  })
-
-  it('テーマの置き場を決められなければ theme-unknown で止まり、何も消さない', async () => {
-    const talk = createLegacyTalkWithWork()
-    const pluginRoot = temporaryRoot('plugin')
-    seedDependencyRoot(pluginRoot)
-    const stdout = makeStream()
-    const command = createSlideSyncCommand(() => ({
-      pluginRoot,
-      stdout: asStream(stdout),
-      stderr: asStream(makeStream()),
-      themeStoreRoot: NO_STORE_ROOT,
-    }))
-    const previousExitCode = process.exitCode
-    try {
-      await command.parseAsync(['--dir', talk, '--theme', 'file:/abs/theme', '--json'], { from: 'user' })
-      const parsed = parseJsonRecord(stdout.chunks.join('').trim())
-      expect(parsed['reason']).toBe('theme-unknown')
-      expect(process.exitCode).toBe(1)
-    }
-    finally {
-      process.exitCode = previousExitCode
-    }
-    expect(existsSync(path.join(talk, 'layouts'))).toBe(true)
-  })
-
-  it('移行すると、消した名前・テーマ・移行の情報を人向けの行と JSON に出す', async () => {
-    const talk = createLegacyTalkWithWork()
-    const pluginRoot = temporaryRoot('plugin')
-    seedDependencyRoot(pluginRoot)
-    const { command, stdout: human } = buildCommand(pluginRoot)
-    await command.parseAsync(['--dir', talk, '--theme', `file:${THEME_FIXTURE}`], { from: 'user' })
-    const lines = human.chunks.join('').split('\n')
-    expect(lines[0]).toBe(`slide sync: 成功 (${talk})`)
-    expect(lines[1]).toBe(`  テーマ: ${THEME_NAME} (file:${path.relative(talk, THEME_FIXTURE)})`)
-    expect(lines).toContain('  消した名前 (3 件): layouts, pages/_references, public/assets')
-  })
-
-  it('--json の slide.sync.done は migration.removed と warnings を載せる', async () => {
-    const talk = createLegacyTalkWithWork()
-    const pluginRoot = temporaryRoot('plugin')
-    seedDependencyRoot(pluginRoot)
-    const { command, stdout } = buildCommand(pluginRoot)
-
-    await command.parseAsync(['--dir', talk, '--theme', `file:${THEME_FIXTURE}`, '--json'], { from: 'user' })
-
-    const parsed = parseJsonRecord(stdout.chunks.join('').trim())
-    expect(parsed['event']).toBe('slide.sync.done')
-    expect(parsed['migration']).toStrictEqual({ removed: ['layouts', 'pages/_references', 'public/assets'] })
-    expect(parsed['theme']).toStrictEqual({
-      name: THEME_NAME,
-      spec: `file:${path.relative(talk, THEME_FIXTURE)}`,
-      directory: THEME_FIXTURE,
+        fetchTheme: () => Promise.resolve({ name: THEME_NAME, directory: THEME_FIXTURE, reused: false }),
+      })
+      return summary
     })
-    expect(parsed['warnings']).toStrictEqual([])
+    const migratedPackage = whenStepSync('移行後の package.json を読む', () => {
+      const migratedPackage: unknown = JSON.parse(readFileSync(path.join(talk, 'package.json'), 'utf8'))
+      return migratedPackage
+    })
+    thenStepSync('要約の mode が migrate で、removed に消した名前を載せる', () => {
+      expect(summary.mode).toBe('migrate')
+      expect(summary.removed).toStrictEqual(['layouts', 'pages/_references', 'public/assets'])
+    })
+    thenStepSync('slides.md の theme がテーマ名に書き換わり、ほかの内容は変わらない', () => {
+      expect(readFileSync(path.join(talk, 'slides.md'), 'utf8')).toBe(`---\ntheme: ${THEME_NAME}\ntitle: Legacy\n---\n# 表紙\n`)
+    })
+    thenStepSync('package.json が、作品の名前を保ち、テーマへの依存だけを持つ形に書き換わる', () => {
+      expect(migratedPackage).toStrictEqual({
+        name: 'legacy-work',
+        version: '0.0.0',
+        private: true,
+        type: 'module',
+        dependencies: { [THEME_NAME]: `file:${path.relative(talk, THEME_FIXTURE)}` },
+      })
+    })
+    thenStepSync('作品と .gitignore が残り、テンプレートのコピーは消え、vite.config.ts がテーマ付きで書かれ、テーマが node_modules にリンクされる', () => {
+      expect(readFileSync(path.join(talk, 'pages', 'cover.md'), 'utf8')).toBe('COVER')
+      expect(readFileSync(path.join(talk, 'public', 'slides', 'a.txt'), 'utf8')).toBe('A')
+      expect(readFileSync(path.join(talk, '.gitignore'), 'utf8')).toBe('node_modules\n')
+      expect(existsSync(path.join(talk, 'layouts'))).toBe(false)
+      expect(readFileSync(path.join(talk, 'vite.config.ts'), 'utf8')).toBe(viteConfigSource({ themeName: THEME_NAME }))
+      expect(existsSync(path.join(talk, 'node_modules', THEME_NAME))).toBe(true)
+    })
   })
 
-  it('runSlideSyncFromCli で移行し、作品と .gitignore を残して、テーマ付きの生成物を書く', async () => {
-    const talk = createLegacyTalkWithWork()
-    const pluginRoot = temporaryRoot('plugin')
-    seedDependencyRoot(pluginRoot)
-
-    const summary = await runSlideSyncFromCli(talk, { nodeModulesOnly: false, theme: `file:${THEME_FIXTURE}` }, {
-      pluginRoot,
-      stdout: asStream(makeStream()),
-      stderr: asStream(makeStream()),
-      themeStoreRoot: () => temporaryRoot('store'),
-      fetchTheme: () => Promise.resolve({ name: THEME_NAME, directory: THEME_FIXTURE, reused: false }),
+  it('テーマの取得中の警告は、標準エラーに出力する', async () => {
+    await explains('取得中の警告の出力のテストです。`fetchTheme` が警告を出した場合に、標準エラーに `warning: 取得の警告` が含まれることを確認します。')
+    const talk = givenStepSync('作品のある移行前の talk-dir がある', () => createLegacyTalkWithWork())
+    const pluginRoot = givenStepSync('依存ルートがある', () => {
+      const pluginRoot = temporaryRoot('plugin')
+      seedDependencyRoot(pluginRoot)
+      return pluginRoot
     })
-
-    expect(summary.mode).toBe('migrate')
-    expect(summary.removed).toStrictEqual(['layouts', 'pages/_references', 'public/assets'])
-    expect(readFileSync(path.join(talk, 'slides.md'), 'utf8')).toBe(`---\ntheme: ${THEME_NAME}\ntitle: Legacy\n---\n# 表紙\n`)
-    const migratedPackage: unknown = JSON.parse(readFileSync(path.join(talk, 'package.json'), 'utf8'))
-    expect(migratedPackage).toStrictEqual({
-      name: 'legacy-work',
-      version: '0.0.0',
-      private: true,
-      type: 'module',
-      dependencies: { [THEME_NAME]: `file:${path.relative(talk, THEME_FIXTURE)}` },
+    const stderr = givenStepSync('警告を受ける標準エラーがある', () => makeStream())
+    await whenStep('取得中に警告を出すテーマで runSlideSyncDirectly を呼ぶ', async () => {
+      await runSlideSyncDirectly(talk, { nodeModulesOnly: false, theme: `file:${THEME_FIXTURE}` }, {
+        pluginRoot,
+        stdout: asStream(makeStream()),
+        stderr: asStream(stderr),
+        themeStoreRoot: () => temporaryRoot('store'),
+        fetchTheme: (_spec, options) => {
+          options.warn?.('取得の警告')
+          return Promise.resolve({ name: THEME_NAME, directory: THEME_FIXTURE, reused: false })
+        },
+      })
     })
-    expect(readFileSync(path.join(talk, 'pages', 'cover.md'), 'utf8')).toBe('COVER')
-    expect(readFileSync(path.join(talk, 'public', 'slides', 'a.txt'), 'utf8')).toBe('A')
-    expect(readFileSync(path.join(talk, '.gitignore'), 'utf8')).toBe('node_modules\n')
-    expect(existsSync(path.join(talk, 'layouts'))).toBe(false)
-    expect(readFileSync(path.join(talk, 'vite.config.ts'), 'utf8')).toBe(viteConfigSource({ themeName: THEME_NAME }))
-    expect(existsSync(path.join(talk, 'node_modules', THEME_NAME))).toBe(true)
-  })
-
-  it('取得の警告は stderr に流す', async () => {
-    const talk = createLegacyTalkWithWork()
-    const pluginRoot = temporaryRoot('plugin')
-    seedDependencyRoot(pluginRoot)
-    const stderr = makeStream()
-
-    await runSlideSyncFromCli(talk, { nodeModulesOnly: false, theme: `file:${THEME_FIXTURE}` }, {
-      pluginRoot,
-      stdout: asStream(makeStream()),
-      stderr: asStream(stderr),
-      themeStoreRoot: () => temporaryRoot('store'),
-      fetchTheme: (_spec, options) => {
-        options.warn?.('取得の警告')
-        return Promise.resolve({ name: THEME_NAME, directory: THEME_FIXTURE, reused: false })
-      },
+    thenStepSync('標準エラーに warning: 取得の警告 が含まれる', () => {
+      expect(stderr.chunks.join('')).toContain('warning: 取得の警告')
     })
-
-    expect(stderr.chunks.join('')).toContain('warning: 取得の警告')
   })
 })
 
-describe('runSlideSyncFromCli helper', () => {
-  it('relative-dir を assertTalkDirectory が SlideSyncUsageError として上げる', async () => {
-    const stdout = asStream(makeStream())
-    const stderr = asStream(makeStream())
-    await expect(
-      runSlideSyncFromCli('relative/p', { nodeModulesOnly: false }, {
+describe('runSlideSyncDirectly helper', () => {
+  it('相対パスを渡した場合は、assertTalkDirectory が SlideSyncUsageError を発生させる', async () => {
+    await explains('`runSlideSyncFromCli` の入力の検証のテストです。相対パスの `--dir` を渡した場合に、`SlideSyncUsageError` が発生することを確認します。')
+    const { stdout, stderr } = givenStepSync('標準出力と標準エラーがある', () => {
+      const stdout = asStream(makeStream())
+      const stderr = asStream(makeStream())
+      return { stdout, stderr }
+    })
+    const error = await whenStep('相対パスで runSlideSyncDirectly を呼んで失敗を受け取る', async () => await rejectionOf(
+      runSlideSyncDirectly('relative/p', { nodeModulesOnly: false }, {
         pluginRoot: temporaryRoot(),
         stdout,
         stderr,
       }),
-    ).rejects.toThrow(SlideSyncUsageError)
+    ))
+    thenStepSync('SlideSyncUsageError で失敗する', () => {
+      expect(error).toBeInstanceOf(SlideSyncUsageError)
+    })
   })
 })
 
 describe('errorToReason', () => {
-  it('SlideSyncUsageError は reason をそのまま返す', () => {
-    expect(errorToReason(new SlideSyncUsageError('m', 'relative-dir'))).toBe('relative-dir')
+  it('errorToReason は、SlideSyncUsageError の reason をそのまま返す', async () => {
+    await explains('`errorToReason` のテストです。`relative-dir` の `SlideSyncUsageError` を渡した場合に、`relative-dir` が返ることを確認します。')
+    const error = givenStepSync('errorToReason に渡す例外がある', () => new SlideSyncUsageError('m', 'relative-dir'))
+    const reason = whenStepSync('errorToReason を呼ぶ', () => errorToReason(error))
+    thenStepSync('渡した reason の relative-dir を返す', () => {
+      expect(reason).toBe('relative-dir')
+    })
   })
 
-  it('SlideSyncRuntimeError は reason をそのまま返す', () => {
-    expect(errorToReason(new SlideSyncRuntimeError('m', 'symlink-failed'))).toBe('symlink-failed')
+  it('errorToReason は、SlideSyncRuntimeError の reason をそのまま返す', async () => {
+    await explains('`errorToReason` のテストです。`symlink-failed` の `SlideSyncRuntimeError` を渡した場合に、`symlink-failed` が返ることを確認します。')
+    const error = givenStepSync('errorToReason に渡す例外がある', () => new SlideSyncRuntimeError('m', 'symlink-failed'))
+    const reason = whenStepSync('errorToReason を呼ぶ', () => errorToReason(error))
+    thenStepSync('渡した reason の symlink-failed を返す', () => {
+      expect(reason).toBe('symlink-failed')
+    })
   })
 
-  it('SlideCreateRuntimeError も reason を伝播する（infra 層からの想定ルート）', () => {
-    expect(errorToReason(new SlideCreateRuntimeError('m', 'copy-failed'))).toBe('copy-failed')
+  it('errorToReason は、SlideCreateRuntimeError の reason も返す（infra 層から送出される想定）', async () => {
+    await explains('`errorToReason` のテストです。`copy-failed` の `SlideCreateRuntimeError` を渡した場合に、`copy-failed` が返ることを確認します。')
+    const error = givenStepSync('errorToReason に渡す例外がある', () => new SlideCreateRuntimeError('m', 'copy-failed'))
+    const reason = whenStepSync('errorToReason を呼ぶ', () => errorToReason(error))
+    thenStepSync('渡した reason の copy-failed を返す', () => {
+      expect(reason).toBe('copy-failed')
+    })
   })
 
-  it('テーマの指定の誤りは theme-<reason>', () => {
-    expect(errorToReason(new ThemeSpecError('m', 'tag-required'))).toBe('theme-tag-required')
+  it('errorToReason は、ThemeSpecError の reason に theme- を付けた値を返す', async () => {
+    await explains('`errorToReason` のテーマの指定の誤りのテストです。`tag-required` の `ThemeSpecError` を渡した場合に、`theme-tag-required` が返ることを確認します。')
+    const error = givenStepSync('errorToReason に渡す例外がある', () => new ThemeSpecError('m', 'tag-required'))
+    const reason = whenStepSync('errorToReason を呼ぶ', () => errorToReason(error))
+    thenStepSync('reason に theme- を付けた theme-tag-required を返す', () => {
+      expect(reason).toBe('theme-tag-required')
+    })
   })
 
-  it('未知の Error は "unknown" にまとめる', () => {
-    expect(errorToReason(new Error('m'))).toBe('unknown')
-  })
-})
-
-describe('isUsageError', () => {
-  it('SlideSyncUsageError は usage error', () => {
-    expect(isUsageError(new SlideSyncUsageError('m', 'relative-dir'))).toBe(true)
-  })
-
-  it('SlideCreateUsageError も usage error 扱い', () => {
-    expect(isUsageError(new SlideCreateUsageError('m', 'unknown-template'))).toBe(true)
-  })
-
-  it('テーマの指定の誤り (ThemeSpecError) も usage error', () => {
-    expect(isUsageError(new ThemeSpecError('m', 'tag-required'))).toBe(true)
-  })
-
-  it('SlideSyncRuntimeError は runtime error', () => {
-    expect(isUsageError(new SlideSyncRuntimeError('m', 'unknown'))).toBe(false)
-  })
-
-  it('SlideCreateRuntimeError は runtime error', () => {
-    expect(isUsageError(new SlideCreateRuntimeError('m', 'copy-failed'))).toBe(false)
+  it('errorToReason は、未知の Error に対して unknown を返す', async () => {
+    await explains('`errorToReason` のテストです。通常の `Error` を渡した場合に、`unknown` が返ることを確認します。')
+    const error = givenStepSync('errorToReason に渡す例外がある', () => new Error('m'))
+    const reason = whenStepSync('errorToReason を呼ぶ', () => errorToReason(error))
+    thenStepSync('unknown を返す', () => {
+      expect(reason).toBe('unknown')
+    })
   })
 })
 
 describe('slideSyncDefaultDependencies', () => {
-  it('CLAUDE_PLUGIN_ROOT を読んで pluginRoot を構築する', () => {
-    const previous = process.env['CLAUDE_PLUGIN_ROOT']
-    process.env['CLAUDE_PLUGIN_ROOT'] = '/tmp/x'
-    try {
-      const dependencies = slideSyncDefaultDependencies()
-      expect(dependencies.pluginRoot).toBe('/tmp/x')
+  it('CLAUDE_PLUGIN_ROOT があっても読まず、pluginRoot をサーバ自身の置き場所から求める', async () => {
+    await explains('`slideSyncDefaultDependencies` の既定の依存のテストです。環境変数 `CLAUDE_PLUGIN_ROOT` を設定しても、`pluginRoot` はサーバ自身の置き場所から求めた値になり、標準出力と標準エラー出力は `process` のものになることを確認します。')
+    givenStepSync('環境変数 CLAUDE_PLUGIN_ROOT が別の場所を指している', () => {
+      vi.stubEnv('CLAUDE_PLUGIN_ROOT', '/plugins/installed/pecot-visual')
+    })
+    const dependencies = whenStepSync('既定の依存を求める', () => {
+      try {
+        return slideSyncDefaultDependencies()
+      }
+      finally {
+        vi.unstubAllEnvs()
+      }
+    })
+    thenStepSync('pluginRoot がサーバ自身の置き場所になり、標準出力と標準エラー出力が process のものになる', () => {
+      expect(dependencies.pluginRoot).toBe(resolvePluginRoot())
       expect(dependencies.stdout).toBe(process.stdout)
       expect(dependencies.stderr).toBe(process.stderr)
-    }
-    finally {
-      if (previous === undefined) delete process.env['CLAUDE_PLUGIN_ROOT']
-      else process.env['CLAUDE_PLUGIN_ROOT'] = previous
-    }
+    })
   })
 })

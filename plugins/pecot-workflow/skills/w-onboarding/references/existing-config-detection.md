@@ -1,82 +1,67 @@
 # 既存設定検出の詳細
 
-`/pecot-w:w-onboarding` Step 1 の補足。以下 4 パターンを優先順位順に確認し、最初にマッチしたケースで対処する。
+`/pecot-w:w-onboarding` の Step 1 で読むページ。既存の設定とボードを、次の 3 つの探し方で優先順位順に確かめ、一致した最初のものを有効にする。
 
-## 1. カレントリポに設定あり
+## 設定を有効にする
+
+設定やボードを有効にするときは、pecot-workflow の MCP ツール `project_activate` に、公式の MCP で読んだボードを `reads` で渡す。
+
+| `reads` | 公式のツール |
+|---|---|
+| `project` | `projects_get`（`get_project`）。`project` に番号か設定ファイルを渡すとき |
+| `projects` | `projects_list`（`list_projects`。全ページ）。`project` にタイトルを渡すとき |
+| `fields` | `projects_list`（`list_project_fields`） |
+| `views` | `projects_list`（`list_project_views`） |
+
+## 1. 現在のリポジトリに設定がある
+
+pecot-workflow の MCP ツール `project_list` を使う。
+
+設定が複数あれば、決定のカードでどの設定を使うかを聞く。候補が 4 つを超えるときは、一覧を返信に書き、推奨の 3 つと「ほかを言葉で答える」を選択肢にする。設定ファイルの owner と番号のボードを、公式の MCP で読む。
+`projects_get` の `get_project` と、`projects_list` の `list_project_fields`・`list_project_views` を使う。
+`project_activate` に、設定の名前（`project`）と公式の MCP の読み取り結果（`reads`）を渡して有効にし、Step 3 へ進む。
+
+## 2. 兄弟リポジトリに同一プロジェクトの設定がある
+
+このスキルの base directory にある `scripts/detect-sibling-config.cjs` を実行し、その出力の行で決める。
+作業ディレクトリは現在のリポジトリのままにし、base directory から組んだ絶対パスで実行する。
+兄弟リポジトリはスクリプトの出力だけで調べる。
 
 ```bash
-pecot project list
+node <このスキルの base directory>/scripts/detect-sibling-config.cjs
 ```
 
-`(プロジェクト設定がありません)` が出力されなければ設定あり。AskUserQuestion でどの設定を使うか確認し、activate して Step 4 へ進む。
+| 出力 | 対処 |
+|---|---|
+| `MATCH: <パス>` | そのファイルをコピーする |
+| `MULTIPLE:` と、パスの一覧 | 決定のカードでどれを使うかを選ばせ、選んだファイルをコピーする。候補が 4 つを超えるときは、一覧を返信に書き、推奨の 3 つと「ほかを言葉で答える」を選択肢にする |
+| `NO_MATCH:` で始まる行 | 3 へ |
+| `ERROR:` で始まる行 | その行の理由を利用者に伝え、3 へ |
 
-```bash
-pecot project activate <設定ファイル名>
-```
-
-## 2. 兄弟リポに同一プロジェクトの設定あり
-
-親ディレクトリ直下の兄弟リポを走査し、カレントリポと同じ `host`/`owner` を持つ設定ファイルを探す。
-
-```bash
-python3 - <<'EOF'
-import json, pathlib, re, subprocess
-
-# git remote origin URL から host と owner を抽出
-origin = subprocess.check_output(["git", "remote", "get-url", "origin"], text=True).strip()
-m = re.match(r"git@([^:]+):([^/]+)/", origin) or re.match(r"https?://([^/]+)/([^/]+)/", origin)
-if not m:
-    print("ERROR: origin URL を解析できませんでした:", origin)
-    raise SystemExit(1)
-host, owner = m.group(1), m.group(2)
-
-# 兄弟リポの設定ファイルを走査して host/owner が一致するものを列挙
-matches = []
-for p in pathlib.Path("..").glob("*/.pecot/config/projects/*.json"):
-    try:
-        cfg = json.loads(p.read_text())
-        if cfg.get("host") == host and cfg.get("owner") == owner:
-            matches.append(p)
-    except Exception:
-        pass
-
-if not matches:
-    print("兄弟リポに一致する設定ファイルが見つかりませんでした")
-elif len(matches) == 1:
-    print(f"MATCH: {matches[0]}")
-else:
-    print("複数見つかりました（AskUserQuestion で選択）:")
-    for p in matches:
-        print(f"  {p}")
-EOF
-```
-
-マッチした設定ファイルが 1 件なら確認なしでコピー、複数なら AskUserQuestion で選択させる。
+コピーは次のとおり。コピーしたら `project_activate` を使い（`project: "<コピーしたファイル名（拡張子なし）>"`）、Step 3 へ進む。
 
 ```bash
 mkdir -p .pecot/config/projects
-cp <兄弟リポのJSONパス> .pecot/config/projects/
-pecot project activate <コピーしたファイル名（拡張子なし）>
+cp <出力のパス> .pecot/config/projects/
 ```
 
-→ Step 3 へ（`set-repo` でカレントリポを登録してから Step 4 へ）。
+## 3. GitHub のボード
 
-## 3. GitHub 上に init 済みプロジェクトあり
+pecot の欄を持つボードが GitHub 上にあるかを探す。決定のカードでホストとオーナーを聞く。推奨の値と「言葉で答える」を選択肢にする。答えを受け取ってから、公式の MCP の `projects_list`（`list_projects`）で、そのオーナーのボードを全ページ読む。
 
-AskUserQuestion でホスト・オーナーを確認してから検索する。
+ボードごとに `projects_list`（`list_project_fields`）で欄を読み、`pecot-status` の欄があるボードを決定のカードで選ばせる。候補が 4 つを超えるときは、一覧を返信に書き、推奨の 3 つと「ほかを言葉で答える」を選択肢にする。
+選んだボードを `projects_get`（`get_project`）と `projects_list`（`list_project_views`）でも読む。
+`project_activate` に、番号（`project: "<番号>"`）・`host`・`owner`・`owner_type` と、読み取り結果（`reads`）を渡して有効にし、Step 3 へ進む。
 
-```bash
-pecot project activate --host <host> --owner <owner>
-```
+## 既存設定が見つからなかった場合
 
-init 済みプロジェクトが表示されたら AskUserQuestion で選択させ、番号指定で activate:
+Step 2 へ進む。
 
-```bash
-pecot project activate <番号> --host <host> --owner <owner>
-```
+## ボードのレーンの確認
 
-→ Step 3 へ。
+1・2・3 のどれかで有効にしたら、ボードに `pecot-lane` があるかを確認してから Step 3 へ進む。
 
-## 4. どれもない → 新規作成
-
-→ Step 2 へ。
+1. 読んだ `fields` に `pecot-lane` が無ければ、決定のカードで、ボードに領域のレーンを設けるかを聞く（選択肢例: 設ける・設けない）
+   - 設けるなら、Step 2 と同じく `lanes` の値を決め、Step 2 の「フィールドとビューの作成」の手順で `pecot-lane` を足す
+   - 欄を足したら、`project_activate` を読み直した `fields` で呼び直す
+2. `pecot-lane` があれば、聞かずに Step 3 へ進む

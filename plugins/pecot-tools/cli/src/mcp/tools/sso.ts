@@ -1,67 +1,80 @@
-// SSO 認証の 2 段構成（contracts/mcp-tools.md §SSO 認証 / research R5 / FR-007）。
-//
-// `aws sso login` は認証が終わるまで戻らないため、開始（URL とコードを即時に返す）と
-// 完了確認を別のツールに分ける。子プロセスの保持と状態遷移は infra/sso/login-registry.ts が持ち、
-// ここは応答の組み立て（ヒント・上限・annotations）だけを持つ。
-//
-// この 2 件は許可リスト（domain/allowlist.ts）に入れない。許可リストは「awscli を 1 回起動して
-// 出力を返す」形のコマンド表で、tests/integration/real-awscli.test.ts が全件を実 awscli へ通す。
-// そのため、入れると実行のたびに本物のデバイス認証が発行される。
+// SSO 認証の 2 段構成。開始と完了確認を別ツールに分け、子の保持は login-registry.ts が持つ。
+// 許可リストに入れない。実 awscli テストが全件を通すため、入れると実行のたびに本物のデバイス認証が発行される。
 
 import { z } from 'zod'
 
-import type { FailureCategory } from '../../domain/allowlist.js'
+import type { FailureKind } from '../../domain/allowlist.js'
 import { ensureAwscli } from '../../infra/awscli.js'
 import {
   loginRegistry as sharedLoginRegistry,
   type LoginRegistry,
   type SsoLoginSession,
 } from '../../infra/sso/login-registry.js'
+import { standardOutputSchema, toolOutputSchema } from '../output-schema.js'
 import { limitOutput, toCallToolResult, type ExecutionResult } from '../result.js'
 import type { ToolDefinition } from '../server.js'
 import {
-  PRE_EXECUTION_EXIT_CODE,
   PROFILE_INPUT_SHAPE,
-  resolveExitCode,
-  TIMEOUT_EXIT_CODE,
-  TOOL_OUTPUT_SCHEMA,
-  UNKNOWN_FAILURE_EXIT_CODE,
+  toolOutputObject,
   type ToolOptions,
 } from './_shared.js'
 
 /**
-SSO 専用の失敗種別ごとの再試行方法。
-
-共通表（_shared.ts の FAILURE_HINTS）は auth-missing / auth-expired で、
-「aws_sso_login を実行してください」と案内する。SSO 自身の失敗に使うと、案内が循環する。
+promptData が返す項目と state。2 件が共通に返す。
 */
-const SSO_FAILURE_HINTS: Record<FailureCategory, string> = {
-  'not-allowed': '許可されていない操作です。公開しているツールの範囲で実行してください',
-  'invalid-input': 'profile を修正して再実行してください',
-  'awscli-missing': 'awscli v2 (2.22 以上) を導入して PATH を通してください',
-  'auth-missing': 'profile に SSO の設定がありません。端末で aws configure sso を実行してください',
-  'auth-expired': 'トークンのキャッシュを読めませんでした。profile の SSO 設定を確認してください',
-  'permission-denied': 'SSO の許可セットに対象アカウントが含まれているか確認してください',
-  'resource-not-found': 'profile の sso_start_url / sso_region を確認してください',
-  'timeout': '制限時間内に認証が完了しませんでした。aws_sso_login を再度呼び出してください',
-  'other': 'awscli が失敗しました。stderr を確認してください',
+const SSO_SESSION_OUTPUT_SHAPE = {
+  state: z.enum(['pending', 'completed', 'failed', 'timed-out']).optional()
+    .describe('State of the device authorization. Returned on success and on failed / timed-out'),
+  verificationUrl: z.string().optional()
+    .describe('URL to open in a browser to approve (success only, once awscli has printed it)'),
+  verificationUrlComplete: z.string().optional()
+    .describe('URL with the code filled in; no code entry is needed (success only, once awscli has printed it)'),
+  userCode: z.string().optional()
+    .describe('Code to enter at verificationUrl (success only, once awscli has printed it)'),
+}
+
+const LOGIN_OUTPUT = toolOutputObject('aws_sso_login', {
+  ...SSO_SESSION_OUTPUT_SHAPE,
+  profile: z.string().optional()
+    .describe('Profile being authenticated. Empty when the awscli default resolution applies. Returned on success and on failed / timed-out'),
+})
+
+const STATUS_OUTPUT = toolOutputObject('aws_sso_login_status', {
+  ...SSO_SESSION_OUTPUT_SHAPE,
+  output: z.string().optional()
+    .describe('awscli output when the state is completed, only the beginning when it exceeds the limit'),
+})
+
+// 成功は、開始なら state と profile、状態確認なら state を必ず返す。
+const LOGIN_OUTPUT_SCHEMA = standardOutputSchema(toolOutputSchema(LOGIN_OUTPUT, [['state', 'profile']]))
+const STATUS_OUTPUT_SCHEMA = standardOutputSchema(toolOutputSchema(STATUS_OUTPUT, [['state']]))
+
+/**
+SSO 専用の失敗種別ごとの再試行方法。共通表は「aws_sso_login を実行」と案内するので、SSO 自身の失敗に使うと循環する。
+*/
+const SSO_FAILURE_HINTS: Record<FailureKind, string> = {
+  'not-allowed': 'Operation not allowed. Use only the exposed tools',
+  'invalid-input': 'Fix the profile and run again',
+  'awscli-missing': 'Install awscli v2 (2.22 or later) and add it to PATH',
+  'auth-missing': 'The profile has no SSO configuration. Run aws configure sso in a terminal',
+  'auth-expired': 'Could not read the token cache. Check the SSO settings of the profile',
+  'permission-denied': 'Check that the SSO permission set includes the target account',
+  'resource-not-found': 'Check sso_start_url / sso_region of the profile',
+  'timeout': 'Authentication did not complete within the time limit. Call aws_sso_login again',
+  'other': 'awscli failed. Check log',
 }
 
 /**
-出力が上限で切り詰められたときに message へ足す注記。
+出力が上限で切り詰められたときに文へ足す注記。
 */
-const OUTPUT_TRUNCATION_NOTE = '（出力は上限を超えたため先頭のみ載せています）'
+const OUTPUT_TRUNCATION_NOTE = '(Output exceeded the limit, so only the beginning is included)'
 
 /**
-annotations（判断の根拠は契約書の共通規約）。
-
-`aws_sso_login` は AWS 側に新しいトークンを発行させるので readOnlyHint は false。
-`aws_sso_login_status` はレジストリを読むだけなので true。壊す対象を持たないため
-destructiveHint は 2 件とも false。openWorldHint は共通規約に合わせて 2 件とも true にする
-（status は awscli を起動しないが、返す内容は外界での承認の進み具合に依存する）。
+login は SSO のトークンキャッシュを上書きし（destructiveHint: true）、呼ぶたびに新しい認可を始める（idempotentHint: false）。
+status の結果は外界の承認の進み具合で変わるので、openWorldHint は 2 件とも true。
 */
-const LOGIN_ANNOTATIONS = { readOnlyHint: false, destructiveHint: false, openWorldHint: true }
-const STATUS_ANNOTATIONS = { readOnlyHint: true, destructiveHint: false, openWorldHint: true }
+const LOGIN_ANNOTATIONS = { readOnlyHint: false, destructiveHint: true, idempotentHint: false, openWorldHint: true }
+const STATUS_ANNOTATIONS = { readOnlyHint: true, openWorldHint: true }
 
 function profileOf(arguments_: Readonly<Record<string, unknown>>): string | undefined {
   const profile = arguments_['profile']
@@ -69,7 +82,7 @@ function profileOf(arguments_: Readonly<Record<string, unknown>>): string | unde
 }
 
 /**
-応答 data に載せる URL / コード。確定前と、デバイスフローに入らなかった場合は載らない。
+応答の項目に載せる URL / コード。確定前と、デバイスフローに入らなかった場合は載らない。
 */
 function promptData(session: Readonly<SsoLoginSession>): Record<string, unknown> {
   return {
@@ -80,53 +93,38 @@ function promptData(session: Readonly<SsoLoginSession>): Record<string, unknown>
 }
 
 /**
-pending 応答の案内文。
-
-`promptData` は未確定の項目をキーごと data から落とす。
-autofill URL（verificationUrlComplete）が未確定のときに、それを第一候補として案内すると、
-応答に無い項目を案内することになる。
-autofill 行は URL・コードより後の chunk で届くことがあり、揃うまでの間はこの分岐に入る。
+pending 応答の案内文。autofill URL は後の chunk で届くことがあり、未確定の間は応答に無い項目を案内しない。
 */
 function pendingMessage(session: Readonly<SsoLoginSession>): string {
   return (session.verificationUrlComplete === undefined
-    ? 'デバイス認証を開始しました。verificationUrl をブラウザで開き、userCode を入力してください。'
-    : 'デバイス認証を開始しました。verificationUrlComplete をブラウザで開けば'
-      + 'コード入力は要りません（verificationUrl を開いた場合は userCode を入力します）。')
-    + '承認後に aws_sso_login_status で完了を確認してください'
+    ? 'Device authorization started. Open verificationUrl in a browser and enter userCode. '
+    : 'Device authorization started. Open verificationUrlComplete in a browser; '
+      + 'no code entry is needed (if you open verificationUrl, enter userCode). ')
+    + 'After approval, check completion with aws_sso_login_status.'
 }
 
-function hintOf(category: FailureCategory): string {
-  // eslint-disable-next-line security/detect-object-injection -- category は FailureCategory の列挙値
-  return SSO_FAILURE_HINTS[category]
+function hintOf(kind: FailureKind): string {
+  // eslint-disable-next-line security/detect-object-injection -- kind は FailureKind の列挙値
+  return SSO_FAILURE_HINTS[kind]
 }
 
 /**
-失敗セッションを ExecutionResult にする。exitCode は必ず 1 以上になる。
+失敗セッションを ExecutionResult にする。
 */
 function failureResult(
   session: Readonly<SsoLoginSession>,
   data: Readonly<Record<string, unknown>>,
 ): ExecutionResult {
-  /* c8 ignore next -- レジストリは failed に必ず category を付ける。既定値は型を閉じるための防御網 */
-  const category = session.category ?? 'other'
+  /* c8 ignore next -- レジストリは failed に必ず kind を付ける。既定値は型を閉じるための防御網 */
+  const kind = session.kind ?? 'other'
   const limited = limitOutput(session.output)
-  // awscli の終了コードをそのまま返す（許可リストのツールと同じ規約。SSO 設定なしなら 253）。
-  // シグナル終了・未終了は resolveExitCode が 1 へ畳む。0 以下は ok: false と同居させられないので、
-  // ここでも 1 にする。
-  const resolved = resolveExitCode(category, session.exitCode)
 
   return {
     ok: false,
-    // resolveExitCode は 'timeout' なら 124、'awscli-missing' なら 127、それ以外は session.exitCode（未設定なら 1）を返す。
-    // 0 以下にならず、false 分岐は型を閉じるための防御。
-    /* c8 ignore next */
-    exitCode: resolved > 0 ? resolved : UNKNOWN_FAILURE_EXIT_CODE,
-    category,
-    data: { ...data },
-    artifacts: [],
-    message: `SSO 認証が失敗しました (${category})。${hintOf(category)}`
+    kind,
+    detail: `SSO authentication failed (${kind}). ${hintOf(kind)}`
       + (limited.truncated ? OUTPUT_TRUNCATION_NOTE : ''),
-    stderr: limited.text,
+    data: limited.text === '' ? { ...data } : { ...data, log: limited.text },
   }
 }
 
@@ -136,11 +134,9 @@ function failureResult(
 function timedOutResult(data: Readonly<Record<string, unknown>>): ExecutionResult {
   return {
     ok: false,
-    exitCode: TIMEOUT_EXIT_CODE,
-    category: 'timeout',
+    kind: 'timeout',
+    detail: `SSO authentication timed out. ${hintOf('timeout')}`,
     data: { ...data },
-    artifacts: [],
-    message: `SSO 認証が時間切れになりました。${hintOf('timeout')}`,
   }
 }
 
@@ -154,11 +150,9 @@ async function startLogin(
   if (!probe.ok) {
     return {
       ok: false,
-      exitCode: resolveExitCode(probe.category),
-      category: probe.category,
+      kind: probe.kind,
+      detail: probe.message,
       data: {},
-      artifacts: [],
-      message: probe.message,
     }
   }
 
@@ -169,19 +163,15 @@ async function startLogin(
     case 'pending': {
       return {
         ok: true,
-        exitCode: 0,
         data: { ...promptData(session), ...base },
-        artifacts: [],
         message: pendingMessage(session),
       }
     }
     case 'completed': {
       return {
         ok: true,
-        exitCode: 0,
         data: { ...promptData(session), ...base },
-        artifacts: [],
-        message: 'デバイス認証を始める前から認証済みでした',
+        message: 'Already authenticated before device authorization started',
       }
     }
     case 'timed-out': {
@@ -201,11 +191,9 @@ function loginStatus(
   if (session === undefined) {
     return {
       ok: false,
-      exitCode: PRE_EXECUTION_EXIT_CODE,
-      category: 'invalid-input',
+      kind: 'invalid-input',
+      detail: 'No SSO login in progress. Call aws_sso_login first',
       data: {},
-      artifacts: [],
-      message: '開始済みの SSO ログインがありません。aws_sso_login を先に呼んでください',
     }
   }
 
@@ -215,20 +203,16 @@ function loginStatus(
     case 'pending': {
       return {
         ok: true,
-        exitCode: 0,
         data: { ...promptData(session), ...base },
-        artifacts: [],
-        message: 'まだ承認されていません。案内した URL での承認後に再度呼び出してください',
+        message: 'Not approved yet. Approve at the given URL, then call again',
       }
     }
     case 'completed': {
       const limited = limitOutput(session.output)
       return {
         ok: true,
-        exitCode: 0,
         data: { ...promptData(session), ...base, output: limited.text },
-        artifacts: [],
-        message: 'SSO 認証が完了しました'
+        message: 'SSO authentication completed'
           + (limited.truncated ? OUTPUT_TRUNCATION_NOTE : ''),
       }
     }
@@ -242,11 +226,7 @@ function loginStatus(
 }
 
 /**
-SSO の 2 件を組み立てる。
-
-ハンドラは ToolCallContext（signal）を使わない。tools/call のキャンセルで子を落とすと、
-「開始だけして後で確認する」という 2 段構成の趣旨に反する。
-クライアントの接続断は serve.ts の stdin end の処理が子を片付けるため、孤児は残らない。
+SSO の 2 件を組み立てる。signal を使わないのは、キャンセルで子を落とすと 2 段構成の趣旨に反するため（接続断は serve.ts が片付ける）。
 */
 export function ssoTools(options: Readonly<ToolOptions> = {}): readonly ToolDefinition[] {
   // 既定の解決はここで済ませる。ハンドラ内で遅延解決すると、テストが注入したレジストリと
@@ -257,11 +237,11 @@ export function ssoTools(options: Readonly<ToolOptions> = {}): readonly ToolDefi
     {
       name: 'aws_sso_login',
       config: {
-        title: 'SSO ログインの開始',
-        description: 'AWS SSO のデバイス認証を開始し、認証 URL とコードを即時に返す。完了は待たないため、'
-          + '利用者の承認後に aws_sso_login_status で確認する',
+        title: 'Start SSO login',
+        description: 'Starts AWS SSO device authorization and returns the verification URL and code immediately. It does not wait for completion, so '
+          + 'check with aws_sso_login_status after the user approves',
         inputSchema: z.object({ ...PROFILE_INPUT_SHAPE }),
-        outputSchema: TOOL_OUTPUT_SCHEMA,
+        outputSchema: LOGIN_OUTPUT_SCHEMA,
         annotations: LOGIN_ANNOTATIONS,
       },
       handler: async (arguments_: Readonly<Record<string, unknown>>) =>
@@ -270,11 +250,11 @@ export function ssoTools(options: Readonly<ToolOptions> = {}): readonly ToolDefi
     {
       name: 'aws_sso_login_status',
       config: {
-        title: 'SSO ログインの完了確認',
-        description: 'aws_sso_login で開始した認証の状態（pending / completed / failed / timed-out）を返す。'
-          + 'awscli は起動しない',
+        title: 'Get SSO login status',
+        description: 'Returns the state (pending / completed / failed / timed-out) of the authorization started by aws_sso_login. '
+          + 'Does not run awscli',
         inputSchema: z.object({ ...PROFILE_INPUT_SHAPE }),
-        outputSchema: TOOL_OUTPUT_SCHEMA,
+        outputSchema: STATUS_OUTPUT_SCHEMA,
         annotations: STATUS_ANNOTATIONS,
       },
       handler: (arguments_: Readonly<Record<string, unknown>>) =>

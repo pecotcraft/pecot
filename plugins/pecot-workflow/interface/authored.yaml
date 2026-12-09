@@ -1,0 +1,2177 @@
+format: 1
+plugin: pecot-workflow
+prose: ja
+environment:
+  - name: CLAUDE_PROJECT_DIR
+    effect: 'あれば、プロジェクトのルートにします。git の toplevel より先に使います。設定ファイル・アクティブなプロジェクトの設定・作業ディレクトリは、この下で探します。MCP のサーバは、起動時に、次の 3 つがそろうとこのディレクトリへ移ります。サーバがプラグインのディレクトリの中で起動されたこと、`COPILOT_SESSION_CWD` が無いこと、`COPILOT_PLUGIN_ROOT` が無いことです。`COPILOT_PLUGIN_ROOT` があるときは、この値を使わず、起動時にサーバのプロセスから消します。GitHub Copilot CLI を起動したシェルから引き継いだ値だからです。MCP のツールに `directory` を渡すと、サーバは呼び出しの間だけ、この変数をその Git リポジトリのルートにします。`directory` を省き、この値が Git リポジトリの外なら、ツールは `kind` が `session-directory-unresolved` の失敗を返します。'
+  - name: CLAUDE_PLUGIN_ROOT
+    effect: 'プラグインのディレクトリの場所です。MCP のサーバは、起動時に、作業ディレクトリがこのディレクトリか `PLUGIN_ROOT` のディレクトリの中にあるかどうかを見ます。中にあれば、ホストがサーバをセッションのディレクトリではなくプラグインのディレクトリで起動したとみなします。'
+  - name: PLUGIN_ROOT
+    effect: 'MCP のサーバが起動時に読みます。Agent Plugins 1.0 の仕様がサーバに約束する、プラグインのディレクトリです。作業ディレクトリがこのディレクトリか `CLAUDE_PLUGIN_ROOT` のディレクトリの中にあるかどうかを見ます。中にあれば、ホストがサーバをセッションのディレクトリではなくプラグインのディレクトリで起動したとみなします。空の値は無視します。'
+  - name: COPILOT_PLUGIN_ROOT
+    effect: 'MCP のサーバが起動時に読み、値があるかどうかだけを見ます。あれば、GitHub Copilot CLI がサーバを起動したとみなし、セッションのディレクトリを決めるのに `CLAUDE_PROJECT_DIR` を使いません。空の値は無視します。'
+  - name: COPILOT_SESSION_CWD
+    effect: 'MCP のサーバが起動時に読みます。サーバがプラグインのディレクトリ（`CLAUDE_PLUGIN_ROOT`）の中で起動されたときに、起動時に 1 回だけこのディレクトリへ移り、セッションのディレクトリとして扱います。`CLAUDE_PROJECT_DIR` より先に使います。値が既にあるディレクトリでないと、`directory` に絶対パスを渡さない呼び出しは、`kind` が `session-directory-unresolved` の失敗を返します。`detail` には、変数の名前と値が出ます。この変数が無い 1.0.106 より古い GitHub Copilot CLI でも、同じ呼び出しは同じ `kind` の失敗を返します。`detail` は、アップグレードか `directory` を渡すことを求めます。空の値は無視します。'
+entries:
+  PW-BOARD-CHECK:
+    summary: '公式の MCP の `projects_write`（`update_project_item`）に渡す値を、書く前に pecot の決まりに照らします。GitHub を読み書きしません。'
+    arguments:
+      method: '`update_project_item` です。公式の `projects_write` の `method` と同じです。'
+      owner: 'ボードのオーナーです。公式の `projects_write` と同じです。'
+      project_number: 'ボードの番号です。公式の `projects_write` と同じです。'
+      issue_number: 'カードの Issue の番号です。'
+      item_owner: 'カードの Issue のリポのオーナーです。'
+      item_repo: 'カードの Issue のリポの名前です。'
+      updated_field: '書く欄と値です。公式の `projects_write` の `updated_field` と同じで、`id` か `name` のどちらか 1 つと `value` を持ちます。'
+      project: '使うプロジェクトの設定の名前です。`.pecot/config/projects` の下のファイル名から `.json` を除いたものです。省くと、Issue のリポを含む設定を使います。'
+      reads: '決まりを確かめるのに要る、公式の MCP の読み取りの結果です。ボードの欄とカード、Ready か Blocked に書くときは Issue・blocked-by・前提・前提を閉じる PR を、結果のまま渡します。'
+    constraints: []
+    details:
+      - '値を受けて、決まりに外れた所を `problems` に返します。GitHub を読み書きしません。'
+      - '`owner` と `project_number` が、Issue のリポを含む設定のボードかを見ます。'
+      - '欄がボードにあるか、single select の欄なら値が選択肢にあるかを見ます。`name` の形は選択肢の名前か ID を、`id` の形は選択肢の ID だけを受けます。公式の `projects_write` と同じです。'
+      - '進行の欄（`pecot-status`）に書けるのは、pecot の列に当たる選択肢だけです。空にはできません。'
+      - 'カードがボードに無いときは、`projects_write` の `add_project_item` で先に足すよう `not-found` の項目で案内します。'
+      - '`Ready` か `Blocked` に書くときは、その列に置いたとして、`issue_dependency_check` と同じ規則で前提を判定します。判定が別の列を示せば、`status-mismatch` の項目を返します。'
+      - '判定が Status の札も動かすときは、`warnings` で案内します。前提の PR を読んでおらず、スタックできるかを決められないときは、読む PR を `warnings` で案内します。'
+      - '外れた所が無ければ、成功の結果の文は `ok` です。あれば、最初の外れた所の `<引数>: <内容>` です。'
+    stdin: none
+    output:
+      format: none
+    mcp_output:
+      fields:
+        problems: '決まりに外れた所の配列です。要素は `field`・`code`・`message` を必ず持ちます。受け付ける値が決まっているときは `candidates` に入れます。空なら、値をそのまま書けます。'
+    diagnostics: default
+    environment: []
+    exit_status:
+      - kind: github-mcp-shape
+        when: '`reads` に渡した値が、公式の GitHub MCP のツールの結果の形と違います。'
+      - kind: invalid-input
+        when: '引数の形が誤っています。'
+      - kind: project-root-not-found
+        when: 'プロジェクトのルートを決められません。'
+      - kind: git-unresolved
+        when: '`directory` が Git リポジトリの外です。'
+      - kind: other
+        when: 'ほかの名前に当たらない失敗です。ツールの想定外の例外も含みます。'
+      - kind: session-directory-unresolved
+        when: '`directory` を省き、セッションのディレクトリが Git リポジトリの外です。ツールを動かしません。サーバが起動時にセッションのディレクトリを決められず、`directory` に絶対パスを渡さないときも含みます。`directory` の Git リポジトリのルートへ移れないときも同じです。'
+    on_error: default
+    effects:
+      - target: file
+        kind: read
+        what: 'プロジェクトの設定ファイルを読みます。'
+    prerequisites:
+      - 'Issue のリポを `repositories` に持つプロジェクトの設定が要ります。無いときは、失敗にせず `not-in-project` の項目を返します。'
+    idempotent: true
+    examples:
+      - arguments:
+          method: update_project_item
+          owner: acme
+          project_number: 1
+          issue_number: 7
+          item_owner: acme
+          item_repo: demo
+          updated_field:
+            name: pecot-status
+            value: Ready
+        note: 'Issue 7 を Ready に書いてよいかを確かめます。'
+    default_notes: {}
+    behaviors:
+      - id: PW-BOARD-CHECK-01
+        pattern: event
+        statement: '書く値を受けると、GitHub を読み書きせずに、決まりに外れた所を `problems` に返します。外れた所が無ければ空の配列です'
+      - id: PW-BOARD-CHECK-02
+        pattern: unwanted
+        statement: 'もし欄がボードに無いか、値が欄の選択肢に無いなら、`unknown-field` か `unknown-option` の項目を返し、候補を `candidates` に入れます'
+      - id: PW-BOARD-CHECK-03
+        pattern: event
+        statement: '`Ready` か `Blocked` に書く値を受けると、前提を判定し、判定が別の列を示せば `status-mismatch` の項目を返し、その列を `candidates` に入れます'
+      - id: PW-BOARD-CHECK-04
+        pattern: unwanted
+        statement: 'もし決まりを確かめるのに要る読み取りが `reads` に無いなら、読むツールを `read-required` の項目で案内します'
+      - id: PW-BOARD-CHECK-05
+        pattern: unwanted
+        statement: 'もしカードがボードに無いなら、`not-found` の項目を返します'
+      - id: PW-BOARD-CHECK-06
+        pattern: unwanted
+        statement: 'もし Issue のリポがプロジェクトに無いなら、`not-in-project` の項目を返します。`owner` か `project_number` が設定のボードと違うときは、`value` の項目を返します'
+      - id: PW-BOARD-CHECK-07
+        pattern: unwanted
+        statement: 'もし `updated_field` に `id` と `name` の両方を渡すか、どちらも渡さないなら、項目を返します'
+  PW-BOARD-SHOW:
+    summary: 公式の MCP で読んだボードのカードを列ごとの表にし、前提を読んだ Ready と Blocked の Issue に着手の判定を付けます。GitHub を読み書きしません。
+    arguments:
+      json: 'JSON で出力するかどうかです。結果の項目は、この値によらず同じです。'
+      repo: '表に出す項目のリポジトリです。`owner/repo` の形で明示して渡します。'
+      reads: '公式の MCP の読み取りの結果です。`items` にボードのカードの全ページを、`fields` にボードの欄を渡します。判定する Ready と Blocked の Issue は、Issue・blocked-by・前提・前提を閉じる PR も渡します。'
+    constraints: []
+    details:
+      - 'アクティブなプロジェクトのボードの状態を返します。GitHub を読み書きしません。'
+      - 'ボードの状態は、Backlog・Pending・Blocked・Ready・Active・In Review にある open の項目が対象です。'
+      - '`reads.items` は、`projects_list` の `list_project_items` の結果です。`fields` に `pecot-status`・`Status`・`pecot-lane` の欄の ID を渡して読みます。最後のページに続きがあれば、`warnings` に入れます。'
+      - '`repo` を渡すと、ボードの項目を 1 つのリポジトリに絞ります。'
+      - '`reads.blocked_by` を渡した Ready と Blocked の Issue だけを、`startable`・`stackable`・`blocked` のどれかに判定します。判定は `issue_dependency_check` と同じ規則です。'
+      - '判定は返すだけです。Issue の列と Status は、判定に合っていなくても変えません。'
+      - '判定に要る読み取りが足りない Issue は、判定を `unknown` にし、足りない読み取りを理由に入れます。'
+      - '判定と列か Status の食い違う Issue があると、件数を `mismatches` に入れ、`pecot-board-sync` のワークフローを手で動かすよう `warnings` で案内します。'
+      - 'リポジトリごとの Dependabot alert は出しません。公式の MCP の `list_dependabot_alerts` で読みます。'
+      - 'ボードに `pecot-status` の欄が無いときは、項目に列を付けず、`warnings` に入れます。'
+    stdin: none
+    output:
+      format: none
+    mcp_output:
+      fields:
+        board: 'ボードの状態です。`items` の配列を持ち、Backlog・Pending・Blocked・Ready・Active・In Review にある開いた項目が入ります。要素は `id`・`workflow`（列。無ければ `null`）・`lane`・`title`・`updatedAt`・`content`・`readiness` を持ちます。`content` は `number`・`state`・`url`・`labels`・`repository` を持ちます。`readiness` は、判定した Issue だけが `kind`・`stackOn`・`reason`・`text` を持ち、ほかの項目は `null` です。'
+        lanes: '`pecot-lane` の値ごとの Issue の数です。要素は `name`・`count`・`startable` を持ちます。選択肢の順に並び、値の無い組は `name` が `null` で末尾に来ます。ボードに `pecot-lane` が無ければ空の配列です。'
+        mismatches: '判定した Issue のうち、列と Status のどちらかが判定と食い違うものの件数です。'
+    diagnostics: default
+    environment: []
+    exit_status:
+      - kind: no-active-project
+        when: 'アクティブなプロジェクトがありません。'
+      - kind: config-invalid
+        when: 'アクティブな設定ファイルの内容が不正です。'
+      - kind: github-mcp-shape
+        when: '`reads` に渡した値が、公式の GitHub MCP のツールの結果の形と違います。'
+      - kind: invalid-input
+        when: '`repo` が `owner/repo` の形でないか、ほかの引数の誤りがあります。'
+      - kind: project-root-not-found
+        when: 'プロジェクトのルートを決められません。'
+      - kind: git-unresolved
+        when: '`directory` が Git リポジトリの外です。'
+      - kind: other
+        when: 'ほかの名前に当たらない失敗です。ツールの想定外の例外も含みます。'
+      - kind: session-directory-unresolved
+        when: '`directory` を省き、セッションのディレクトリが Git リポジトリの外です。ツールを動かしません。サーバが起動時にセッションのディレクトリを決められず、`directory` に絶対パスを渡さないときも含みます。`directory` の Git リポジトリのルートへ移れないときも同じです。'
+    on_error: default
+    effects:
+      - target: file
+        kind: read
+        what: 'アクティブな設定ファイルを読みます。'
+    prerequisites:
+      - 'アクティブなプロジェクトが要ります（`project_activate` で決めます）。'
+    idempotent: true
+    examples:
+      - arguments:
+          reads:
+            fields: '<list_project_fields の結果>'
+            items: ['<list_project_items の結果>']
+        note: 'ボードの表を返します。`reads` には、公式の MCP で読んだカードと欄を渡します。'
+    default_notes:
+      repo: '省くと、ボードの項目を絞り込みません。'
+    behaviors:
+      - id: PW-BOARD-SHOW-01
+        pattern: event
+        statement: 'ボードのカードと欄の読み取りを受けると、GitHub を読み書きせずに、Backlog から In Review までの開いた項目を `board` に入れます'
+      - id: PW-BOARD-SHOW-02
+        pattern: event
+        statement: '`json` を付けて呼ぶと、同じ内容を JSON にします。結果の項目は、`json` を省いたときと同じです'
+      - id: PW-BOARD-SHOW-03
+        pattern: event
+        statement: '`repo` を付けて呼ぶと、ボードの項目を 1 つのリポジトリに絞り、そのリポの Item だけで `lanes` を数えます'
+      - id: PW-BOARD-SHOW-10
+        pattern: unwanted
+        statement: 'もしアクティブなプロジェクトが無いなら、`kind` が `no-active-project` の失敗を返します'
+      - id: PW-BOARD-SHOW-14
+        pattern: event
+        statement: '`reads.blocked_by` を渡した Ready か Blocked の Issue があると、その項目の `readiness` に判定を入れます。判定とずれた列にあっても動かしません'
+      - id: PW-BOARD-SHOW-15
+        pattern: event
+        statement: '前提を読んでいない Issue と、Ready・Blocked の外の Issue は、`readiness` を `null` にします'
+      - id: PW-BOARD-SHOW-18
+        pattern: unwanted
+        statement: 'もし判定に要る読み取りが足りないなら、判定を `unknown` にし、足りない読み取りを理由に入れます'
+      - id: PW-BOARD-SHOW-33
+        pattern: event
+        statement: '判定と列か札の食い違う Issue があると、件数を `mismatches` に入れます。`warnings` にも、件数と `pecot-board-sync` のワークフローの案内を入れます'
+      - id: PW-BOARD-SHOW-38
+        pattern: state
+        statement: 'ボードに single select の `pecot-lane` がある間、各 Item の `lane` に値を入れます。`lanes` には、値ごとの開いた Issue の数と着手できる数を、選択肢の順で入れます。PR は数えません'
+      - id: PW-BOARD-SHOW-40
+        pattern: state
+        statement: 'ボードに single select の `pecot-lane` が無い間、各 Item の `lane` を null に、`lanes` を空にします'
+      - id: PW-BOARD-SHOW-43
+        pattern: unwanted
+        statement: 'もし `reads.items` の最後のページに続きがあるなら、読んだ分だけを返し、`warnings` に 1 つ入れます'
+  PW-BRANCH-CHECK:
+    summary: '`github-ops` の `link-branch` に渡す値を、ブランチを作る前に pecot の着手の決まりに照らします。GitHub を読み書きしません。'
+    arguments:
+      owner: '作業の Issue のリポのオーナーです。`link-branch` を動かすリポです。'
+      repo: '作業の Issue のリポの名前です。'
+      issue: '`link-branch` の `params.issue` と同じです。作業の Issue の番号です。'
+      branch: '`link-branch` の `params.branch` と同じです。`/<Issue の番号>` で終わるブランチの名前です。'
+      base: '`link-branch` の `params.base` と同じです。ブランチを作る元のブランチです。'
+      project: '使うプロジェクトの設定の名前です。`.pecot/config/projects` の下のファイル名から `.json` を除いたものです。省くと、Issue のリポを含む設定を使います。'
+      reads: '決まりを確かめるのに要る、公式の MCP の読み取りの結果です。作業の Issue と前提・blocked-by・前提を閉じる PR を、結果のまま渡します。前提が Pending にあるかを見るときは、ボードのカードと欄も渡します。'
+    constraints: []
+    details:
+      - '値を受けて、決まりに外れた所を `problems` に返します。GitHub を読み書きしません。'
+      - 'Issue が開いているか、前提が着手を許すかを、`issue_dependency_check` と同じ規則で判定します。'
+      - '前提の上にスタックするときは、`base` は前提のブランチでなければなりません。スタックしないときは、`base` を省くと、リポの既定のブランチから作られるため、開発ブランチを明示するよう求めます。'
+      - 'スタックするときは、スタック先の Issue を `stacked_on` に返します。`session_start` に渡します。'
+      - 'ブランチ名が `/<Issue の番号>` で終わるか、リポが設定の `repositories` にあるかを見ます。'
+      - '`directory`（省くとセッションのディレクトリ）の git remote が Issue のリポと違うときは、`repository-mismatch` の項目を返します。そのリポの clone を `directory` に渡して呼び直すよう案内します。'
+      - '外れた所が無ければ、成功の結果の文は `ok` です。あれば、最初の外れた所の `<引数>: <内容>` です。'
+    stdin: none
+    output:
+      format: none
+    mcp_output:
+      fields:
+        problems: '決まりに外れた所の配列です。要素は `field`・`code`・`message` を必ず持ちます。受け付ける値が決まっているときは `candidates` に入れます。空なら、値をそのまま渡せます。'
+        stacked_on: 'スタック先の Issue（`owner/repo/N`）です。開発ブランチから作るときは入りません。'
+    diagnostics: default
+    environment: []
+    exit_status:
+      - kind: github-mcp-shape
+        when: '`reads` に渡した値が、公式の GitHub MCP のツールの結果の形と違います。'
+      - kind: invalid-input
+        when: '引数の形が誤っています。'
+      - kind: project-root-not-found
+        when: 'プロジェクトのルートを決められません。'
+      - kind: git-unresolved
+        when: '`directory` が Git リポジトリの外です。'
+      - kind: other
+        when: 'ほかの名前に当たらない失敗です。ツールの想定外の例外も含みます。'
+      - kind: session-directory-unresolved
+        when: '`directory` を省き、セッションのディレクトリが Git リポジトリの外です。ツールを動かしません。サーバが起動時にセッションのディレクトリを決められず、`directory` に絶対パスを渡さないときも含みます。`directory` の Git リポジトリのルートへ移れないときも同じです。'
+    on_error: default
+    effects:
+      - target: file
+        kind: read
+        what: 'プロジェクトの設定ファイルを読みます。'
+      - target: git
+        kind: read
+        what: '作業ディレクトリの git remote を読みます。'
+    prerequisites:
+      - 'Issue のリポを `repositories` に持つプロジェクトの設定が要ります。無いときは、失敗にせず `not-in-project` の項目を返します。'
+    idempotent: true
+    examples:
+      - arguments:
+          owner: acme
+          repo: demo
+          issue: 7
+          branch: feat/7
+          base: main
+        note: 'Issue 7 のブランチを main から作ってよいかを確かめます。'
+    default_notes: {}
+    behaviors:
+      - id: PW-BRANCH-CHECK-01
+        pattern: event
+        statement: '前提が済んだ Issue の値を受けると、GitHub を読み書きせずに、`base` が開発ブランチかを見て `problems` を返します'
+      - id: PW-BRANCH-CHECK-02
+        pattern: event
+        statement: '前提の上にスタックできる Issue の値を受けると、`stacked_on` にスタック先を入れ、`base` が前提のブランチでなければ `base-mismatch` の項目を返します'
+      - id: PW-BRANCH-CHECK-03
+        pattern: unwanted
+        statement: 'もし前提が着手を許さないか、Issue が閉じているなら、`prerequisite-open` か `issue-closed` の項目を返します'
+      - id: PW-BRANCH-CHECK-04
+        pattern: unwanted
+        statement: 'もしブランチ名が `/<Issue の番号>` で終わらないなら、`branch-name` の項目を返します'
+      - id: PW-BRANCH-CHECK-05
+        pattern: unwanted
+        statement: 'もし `directory`（省くとセッションのディレクトリ）の git remote が Issue のリポと違うなら、`repository-mismatch` の項目を返します'
+      - id: PW-BRANCH-CHECK-06
+        pattern: unwanted
+        statement: 'もし Issue のリポがプロジェクトに無いなら、`not-in-project` の項目を返します'
+      - id: PW-BRANCH-CHECK-07
+        pattern: unwanted
+        statement: 'もし決まりを確かめるのに要る読み取りが `reads` に無いなら、読むツールを `read-required` の項目で案内します'
+      - id: PW-BRANCH-CHECK-08
+        pattern: unwanted
+        statement: 'もし開発ブランチから作るのに `base` を省くなら、開発ブランチを `candidates` に入れた `required` の項目を返します'
+  PW-ISSUE-CHECK:
+    summary: '公式の MCP の `issue_write` に渡す値を、書く前に pecot の決まりに照らします。GitHub を読み書きしません。'
+    arguments:
+      method: '`create` か `update` です。公式の `issue_write` の `method` と同じです。`create` では、一括で作る Issue を書く順に渡せます。`update` では、Issue を 1 つ渡します。'
+      issues: 'Issue ごとの値の配列です。`issue_write` の引数に、pecot の `kind`・`template`・`key`・`blocked_by`・`project_fields` を足した形です。'
+      project: '使うプロジェクトの設定の名前です。`.pecot/config/projects` の下のファイル名から `.json` を除いたものです。省くと、作り先のリポを含む設定を使います。2 つ以上あるときは、その中のアクティブなプロジェクトを使います。'
+      reads: '決まりを確かめるのに要る、公式の MCP の読み取りの結果です。親 Epic の sub-issue・前提の Issue・前提を閉じる PR・ボードの欄とカードなどを、結果のまま渡します。'
+    constraints: []
+    details:
+      - '値を受けて、決まりに外れた所を `problems` に返します。GitHub を読み書きせず、何も作りません。'
+      - '`problems` が空なら、値をそのまま `issue_write` に渡せます。'
+      - '同梱のテンプレート（`pecot-template://issue/<名前>`）を指すと、本文をテンプレートの見出しと書き方に照らします。差し替えたテンプレートを指すときは、本文に決まりを当てません。'
+      - '題の接頭辞と番号、ボードの欄と置く列、前提の待ち方は、テンプレートによらずいつも見ます。'
+      - '決まりを確かめるのに要る読み取りが `reads` に無いと、`code` が `read-required` の項目で、読むツールと `method` を案内します。'
+      - '`create` では、Issue ごとの進め方を `plan` に、スタックできる並びを `stackableChains` に入れます。'
+      - '外れた所が無ければ、成功の結果の文は `ok` です。あれば、最初の外れた所の `<Issue>: <引数>: <内容>` です。'
+      - '決まりに外れはしないが注意の要る値は、`warnings` に入れます。前提の PR を読んでおらず、スタックできるかを決められないときは、読む PR を `warnings` で案内します。'
+    stdin: none
+    output:
+      format: none
+    mcp_output:
+      fields:
+        problems: '決まりに外れた所の配列です。要素は `field`・`code`・`message` を必ず持ちます。`issue` は一括のキーか `owner/repo/N` で、対象が 1 つのときは入りません。受け付ける値が決まっているときは `candidates` に入れます。空なら、値をそのまま書けます。'
+        plan: '`create` のときだけ入る、Issue ごとの進め方の表です。渡した順に並びます。要素は `key`・`blockedBy`・`approach` を必ず持ちます。`approach` は `alone`・`wait-merge`・`stack`・`join` のどれかです。`order` は、親 Epic があるときだけ入ります。`stackOn` は、`approach` が `stack` のときだけ入ります。'
+        stackableChains: 'スタックできる並びの配列です。1 つの並びは、親から子の順に並べた文字列の配列です。一括の Issue はキー、既存の Issue は `#N` か `owner/repo#N` で書きます。スタックできる並びが無いときは入りません。'
+    diagnostics: default
+    environment: []
+    exit_status:
+      - kind: github-mcp-shape
+        when: '`reads` に渡した値が、公式の GitHub MCP のツールの結果の形と違います。'
+      - kind: invalid-input
+        when: '引数の形が誤っています。`method` が `create`・`update` でないときや、`issues` が空のときを含みます。'
+      - kind: project-root-not-found
+        when: 'プロジェクトのルートを決められません。'
+      - kind: git-unresolved
+        when: '`directory` が Git リポジトリの外です。'
+      - kind: other
+        when: 'ほかの名前に当たらない失敗です。ツールの想定外の例外も含みます。'
+      - kind: session-directory-unresolved
+        when: '`directory` を省き、セッションのディレクトリが Git リポジトリの外です。ツールを動かしません。サーバが起動時にセッションのディレクトリを決められず、`directory` に絶対パスを渡さないときも含みます。`directory` の Git リポジトリのルートへ移れないときも同じです。'
+    on_error: default
+    effects:
+      - target: file
+        kind: read
+        what: 'プロジェクトの設定ファイルと、同梱のテンプレートを読みます。'
+    prerequisites:
+      - '作り先のリポを `repositories` か `aggregation_repo` に持つプロジェクトの設定が要ります。無いときは、失敗にせず `not-in-project` の項目を返します。'
+    idempotent: true
+    examples:
+      - arguments:
+          method: create
+          issues:
+            - kind: task
+              template: pecot-template://issue/task
+              owner: acme
+              repo: demo
+              title: '[Task] #12-1: 一覧の画面を作る'
+              body: '## Summary — 一覧の画面を作る'
+              parent_owner: acme
+              parent_repo: demo
+              parent_issue_number: 12
+              project_fields:
+                - name: pecot-status
+                  value: Ready
+        note: '値を確かめ、外れた所を `problems` に、進め方を `plan` に返します。何も作りません。'
+    default_notes: {}
+    behaviors:
+      - id: PW-ISSUE-CHECK-01
+        pattern: event
+        statement: '`issue_write` に渡す値を受けると、GitHub を読み書きせずに、決まりに外れた所を `problems` に返します'
+      - id: PW-ISSUE-CHECK-02
+        pattern: event
+        statement: '`method` に `create` を渡すと、Issue ごとの番号・前提・進め方を `plan` に、スタックできる並びを `stackableChains` に入れます'
+      - id: PW-ISSUE-CHECK-03
+        pattern: unwanted
+        statement: 'もし題の接頭辞か番号が決まりに外れるなら、直した題を `candidates` に添えた項目を返します'
+      - id: PW-ISSUE-CHECK-04
+        pattern: unwanted
+        statement: 'もし決まりを確かめるのに要る読み取りが `reads` に無いなら、`code` が `read-required` の項目で、読むツールを案内します'
+      - id: PW-ISSUE-CHECK-05
+        pattern: event
+        statement: '同梱のテンプレートを指すと、本文をテンプレートの見出しと書き方に照らし、テンプレートの種別と `kind` も照らします'
+      - id: PW-ISSUE-CHECK-06
+        pattern: state
+        statement: '差し替えたテンプレートを指す間、本文にテンプレートの決まりを当てません'
+      - id: PW-ISSUE-CHECK-07
+        pattern: event
+        statement: 'テンプレートを指さないと、題と本文の 1 行目が同じことと、本文の末尾の行を確かめます'
+      - id: PW-ISSUE-CHECK-08
+        pattern: event
+        statement: '`method` に `create` を渡すと、置く列とボードの欄の値をボードの読み取りに照らし、置く列と選択肢を `candidates` に添えます'
+      - id: PW-ISSUE-CHECK-09
+        pattern: unwanted
+        statement: 'もし `method` が `update` で置く列を書くなら、列は決まりで動くとして項目を返します'
+      - id: PW-ISSUE-CHECK-10
+        pattern: event
+        statement: '前提を渡すと、待ち方・理由・`Waits for merge` の節を確かめ、置く列が `Ready` か `Blocked` かを決めます'
+      - id: PW-ISSUE-CHECK-11
+        pattern: state
+        statement: '前提の PR を読んでいない間、`Ready` と `Blocked` のどちらも受け、読む PR を `warnings` で案内します'
+      - id: PW-ISSUE-CHECK-12
+        pattern: event
+        statement: '前提の PR を `reads` で受けると、スタックできるかで `Ready` か `Blocked` を決め、もう一方の列を項目にします'
+      - id: PW-ISSUE-CHECK-13
+        pattern: unwanted
+        statement: 'もし `method` が `update` で `blocked_by` を渡すなら、`issue_dependency_check` を案内する項目を返します'
+      - id: PW-ISSUE-CHECK-14
+        pattern: unwanted
+        statement: 'もし作り先がプロジェクトに無いか、作り先・`issue_number`・担当の数が決まりに外れるなら、引数ごとの項目を返します'
+      - id: PW-ISSUE-CHECK-15
+        pattern: unwanted
+        statement: 'もし `reads` の値が公式の MCP の結果の形でないなら、`kind` が `github-mcp-shape` の失敗を返します'
+      - id: PW-ISSUE-CHECK-16
+        pattern: unwanted
+        statement: 'もし `method` が `update` で、本文の `Waits for merge` の節の行が `- #N: 理由` の形でないなら、行の形を添えた項目を返します'
+  PW-ISSUE-COMMENT-CHECK:
+    summary: '公式の MCP の `add_issue_comment`・`update_issue_comment` に渡す値を、書く前に pecot の決まりに照らします。GitHub を読み書きしません。'
+    arguments:
+      method: '`add` か `update` です。`add` は `add_issue_comment` の前に、`update` は `update_issue_comment` の前に通します。'
+      owner: 'コメントを書く Issue か PR のリポのオーナーです。'
+      repo: 'コメントを書く Issue か PR のリポの名前です。'
+      issue_number: 'コメントを書く Issue か PR の番号です。`update` では、書き換えるコメントが属するはずの Issue です。'
+      comment_id: '`update` のときだけ渡します。書き換えるコメントの ID です。'
+      body: '書くコメントの本文です。書き込みのツールに渡すものと同じです。'
+      template: '本文が従うテンプレートです。同梱のものは `pecot-template://comment/<名前>` で書き、決まりを当てます。差し替えたテンプレートのパスか URL は、本文を照らさずに受けます。'
+      template_text: '差し替えたテンプレートの本文です。本文をこれに照らしません。'
+      reads: '`update` のときに要る、公式の MCP の読み取りの結果です。同じ Issue の `issue_read`（`get_comments`）の結果を渡します。'
+    constraints: []
+    details:
+      - '値を受けて、決まりに外れた所を `problems` に返します。GitHub を読み書きしません。'
+      - '同梱のテンプレートを指すと、本文をテンプレートの見出しと書き方に照らします。差し替えたテンプレートを指すときと、テンプレートを省くときは、本文に決まりを当てません。'
+      - '`update` では、`comment_id` のコメントが `issue_number` の Issue に属することを、読み取りの結果で確かめます。'
+      - '外れた所が無ければ、成功の結果の文は `ok` です。あれば、最初の外れた所の `<引数>: <内容>` です。'
+    stdin: none
+    output:
+      format: none
+    mcp_output:
+      fields:
+        problems: '決まりに外れた所の配列です。要素は `field`・`code`・`message` を必ず持ちます。受け付ける値が決まっているときは `candidates` に入れます。空なら、値をそのまま書けます。'
+    diagnostics: default
+    environment: []
+    exit_status:
+      - kind: github-mcp-shape
+        when: '`reads.comments` に渡した値が、公式の GitHub MCP の `issue_read` の結果の形と違います。'
+      - kind: invalid-input
+        when: '引数の形が誤っています。`method` が `add`・`update` でないときを含みます。'
+      - kind: git-unresolved
+        when: '`directory` が Git リポジトリの外です。'
+      - kind: other
+        when: 'ほかの名前に当たらない失敗です。ツールの想定外の例外も含みます。'
+      - kind: session-directory-unresolved
+        when: '`directory` を省き、セッションのディレクトリが Git リポジトリの外です。ツールを動かしません。サーバが起動時にセッションのディレクトリを決められず、`directory` に絶対パスを渡さないときも含みます。`directory` の Git リポジトリのルートへ移れないときも同じです。'
+    on_error: default
+    effects:
+      - target: file
+        kind: read
+        what: '同梱のテンプレートを読みます。'
+    prerequisites: []
+    idempotent: true
+    examples:
+      - arguments:
+          method: add
+          owner: acme
+          repo: demo
+          issue_number: 12
+          template: pecot-template://comment/merge-diff
+          body: '## Merge — 実装は半分まで進んだ'
+        note: '本文を `merge-diff` のテンプレートに照らし、外れた所を `problems` に返します。'
+    default_notes: {}
+    behaviors:
+      - id: PW-ISSUE-COMMENT-CHECK-01
+        pattern: event
+        statement: 'コメントを書く値を受けると、GitHub を読み書きせずに、決まりに外れた所を `problems` に返します'
+      - id: PW-ISSUE-COMMENT-CHECK-02
+        pattern: event
+        statement: '同梱のテンプレートを指すと、本文をテンプレートの見出しと書き方に照らし、外れた所ごとに項目を返します'
+      - id: PW-ISSUE-COMMENT-CHECK-03
+        pattern: state
+        statement: '差し替えたテンプレートを指すか、テンプレートを省く間、本文にテンプレートの決まりを当てません'
+      - id: PW-ISSUE-COMMENT-CHECK-04
+        pattern: unwanted
+        statement: 'もし `add` に `comment_id` を渡すか、`update` に `comment_id` が無いなら、`comment_id` の項目を返します'
+      - id: PW-ISSUE-COMMENT-CHECK-05
+        pattern: unwanted
+        statement: 'もし `update` で `reads.comments` が無いなら、`issue_read` の `get_comments` で読むよう `read-required` の項目で案内します'
+      - id: PW-ISSUE-COMMENT-CHECK-06
+        pattern: event
+        statement: '`update` で読み取りの結果を受けると、`comment_id` のコメントが `issue_number` の Issue に属するかを確かめます'
+      - id: PW-ISSUE-COMMENT-CHECK-07
+        pattern: unwanted
+        statement: 'もし `reads.comments` の値が公式の MCP の結果の形でないなら、`kind` が `github-mcp-shape` の失敗を返します'
+      - id: PW-ISSUE-COMMENT-CHECK-08
+        pattern: unwanted
+        statement: 'もし `method` が `add`・`update` のどちらでもないなら、`kind` が `invalid-input` の失敗を返します'
+  PW-ISSUE-DEPENDENCY-CHECK:
+    summary: '公式の MCP の `issue_dependency_write` に渡す値を、書く前に pecot の決まりに照らし、書いた後に動かす列を返します。GitHub を読み書きしません。'
+    arguments:
+      method: '`add` か `remove` です。公式の `issue_dependency_write` の `method` と同じです。'
+      owner: '待つ側の Issue のリポのオーナーです。'
+      repo: '待つ側の Issue のリポの名前です。'
+      issue_number: '待つ側の Issue の番号です。'
+      related_owner: '前提の Issue のリポのオーナーです。省くと `owner` と同じです。'
+      related_repo: '前提の Issue のリポの名前です。省くと `repo` と同じです。'
+      related_issue_number: '前提の Issue の番号です。'
+      type: '公式の `issue_dependency_write` の `type` と同じです。pecot は `blocked_by` だけを書きます。'
+      wait: '`add` のときだけ渡します。`stack`（前提のブランチの上に作る。既定）か `merge`（マージを待つ）です。'
+      reason: '`add` で `wait` が `merge` のときだけ渡します。マージを待つ理由の 1 行です。'
+      project: '使うプロジェクトの設定の名前です。`.pecot/config/projects` の下のファイル名から `.json` を除いたものです。省くと、待つ側のリポを含む設定を使います。2 つ以上あるときは、その中のアクティブなプロジェクトを使います。'
+      reads: '決まりを確かめるのに要る、公式の MCP の読み取りの結果です。待つ側と前提の Issue・blocked-by・前提を閉じる PR・ボードの欄とカードを、結果のまま渡します。'
+    constraints: []
+    details:
+      - '値を受けて、決まりに外れた所を `problems` に返します。GitHub を読み書きしません。'
+      - '向き・待ち方・理由・自分自身や輪になる前提・すでにある前提・前提の数の上限を見ます。'
+      - '書いた後に待つ側の Issue を置く列を `expected_status` に、`Waits for merge` の節を直した待つ側の本文を `body` に返します。'
+      - '前提の PR を読んでいないときは、スタックできるかを決めず、`expected_status` を返しません。読む PR を `warnings` で案内します。'
+      - '外れた所が無ければ、成功の結果の文は `ok` です。あれば、最初の外れた所の `<引数>: <内容>` です。'
+    stdin: none
+    output:
+      format: none
+    mcp_output:
+      fields:
+        problems: '決まりに外れた所の配列です。要素は `field`・`code`・`message` を必ず持ちます。受け付ける値が決まっているときは `candidates` に入れます。空なら、値をそのまま書けます。'
+        expected_status: '書いた後に待つ側の Issue を動かす列（`pecot-status`）の、ボードの選択肢の名前です。列が変わらないときと、決められないときは入りません。'
+        body: '待つ側の Issue の本文に、`Waits for merge` の節の前提の行を足すか消したものです。`issue_check`（`update`）に通して `issue_write` で書きます。本文を直す必要が無いときは入りません。'
+    diagnostics: default
+    environment: []
+    exit_status:
+      - kind: github-mcp-shape
+        when: '`reads` に渡した値が、公式の GitHub MCP のツールの結果の形と違います。'
+      - kind: invalid-input
+        when: '引数の形が誤っています。'
+      - kind: project-root-not-found
+        when: 'プロジェクトのルートを決められません。'
+      - kind: git-unresolved
+        when: '`directory` が Git リポジトリの外です。'
+      - kind: other
+        when: 'ほかの名前に当たらない失敗です。ツールの想定外の例外も含みます。'
+      - kind: session-directory-unresolved
+        when: '`directory` を省き、セッションのディレクトリが Git リポジトリの外です。ツールを動かしません。サーバが起動時にセッションのディレクトリを決められず、`directory` に絶対パスを渡さないときも含みます。`directory` の Git リポジトリのルートへ移れないときも同じです。'
+    on_error: default
+    effects:
+      - target: file
+        kind: read
+        what: 'プロジェクトの設定ファイルを読みます。'
+    prerequisites:
+      - '待つ側のリポを `repositories` に持つプロジェクトの設定が要ります。無いときは、失敗にせず `not-in-project` の項目を返します。'
+    idempotent: true
+    examples:
+      - arguments:
+          method: add
+          owner: acme
+          repo: demo
+          issue_number: 7
+          related_issue_number: 5
+          type: blocked_by
+          wait: merge
+          reason: 'API の形が決まるまで待つ'
+        note: '前提を付けてよいかを確かめ、書いた後に動かす列と、直した本文を返します。'
+    default_notes: {}
+    behaviors:
+      - id: PW-ISSUE-DEPENDENCY-CHECK-01
+        pattern: event
+        statement: '`method` が `add` の値を受けると、GitHub を読み書きせずに、`problems` と書いた後に動かす列と直した本文を返します'
+      - id: PW-ISSUE-DEPENDENCY-CHECK-02
+        pattern: state
+        statement: '前提の PR を読んでいないか、PR の base を辿れない間、`expected_status` を返さず、読む PR を `warnings` で案内します'
+      - id: PW-ISSUE-DEPENDENCY-CHECK-03
+        pattern: event
+        statement: '前提の PR を `reads` で受けると、スタックできるなら `Ready`、できないなら `Blocked` を `expected_status` に返します'
+      - id: PW-ISSUE-DEPENDENCY-CHECK-04
+        pattern: unwanted
+        statement: 'もし前提がすでにあるか、自分自身か輪になるか、前提の数が上限を超えるなら、項目を返します'
+      - id: PW-ISSUE-DEPENDENCY-CHECK-05
+        pattern: unwanted
+        statement: 'もし決まりを確かめるのに要る読み取りが `reads` に無いか、続きのページがあるなら、読むツールを項目で案内します'
+      - id: PW-ISSUE-DEPENDENCY-CHECK-06
+        pattern: event
+        statement: '`method` が `remove` の値を受けると、`problems` と、書いた後に動かす列と、直した本文を返します'
+      - id: PW-ISSUE-DEPENDENCY-CHECK-07
+        pattern: unwanted
+        statement: 'もし `remove` で前提に無い Issue を指すか、`wait`・`reason` を渡すなら、項目を返します'
+      - id: PW-ISSUE-DEPENDENCY-CHECK-08
+        pattern: unwanted
+        statement: 'もし `type` が `blocking` か、`reason` が待ち方に合わないなら、項目を返します'
+      - id: PW-ISSUE-DEPENDENCY-CHECK-09
+        pattern: unwanted
+        statement: 'もし待つ側のリポがプロジェクトに無いなら、`not-in-project` の項目を返します'
+      - id: PW-ISSUE-DEPENDENCY-CHECK-10
+        pattern: unwanted
+        statement: 'もし `reads` の値が公式の MCP の結果の形でないなら、`kind` が `github-mcp-shape` の失敗を返します'
+  PW-PR-CHECK:
+    summary: '公式の MCP の `create_pull_request`・`update_pull_request`・`merge_pull_request` に渡す値を、書く前に pecot の決まりに照らします。GitHub を読み書きしません。'
+    arguments:
+      method: '`create`・`update`・`merge` のどれかです。それぞれ `create_pull_request`・`update_pull_request`・`merge_pull_request` の前に通します。'
+      owner: 'PR のリポのオーナーです。'
+      repo: 'PR のリポの名前です。'
+      title: '`create`・`update` で、PR の題です。書き込みのツールに渡すものと同じです。'
+      head: '`create` で、PR にするブランチです。fork のブランチは `owner:branch` で書きます。'
+      base: '`create`・`update` で、PR の base のブランチです。'
+      draft: '`create` で、PR を下書きにするかどうかです。'
+      body: '`create`・`update` で、PR の本文です。書き込みのツールに渡すものと同じです。'
+      pullNumber: '`update`・`merge` で、PR の番号です。'
+      merge_method: '`merge` で、`merge_pull_request` に渡すマージの方法です。'
+      expectedHeadSha: '`merge` で、`merge_pull_request` に渡す、マージする PR の先頭のコミットです。'
+      template: '本文が従うテンプレートです。同梱のものは `pecot-template://pr/<名前>` で書き、決まりを当てます。差し替えたテンプレートのパスか URL は、本文を照らさずに受けます。'
+      template_text: '差し替えたテンプレートの本文です。本文をこれに照らしません。'
+      screenshot: '同梱の `create` のテンプレートで、Summary に画像を入れない理由です。'
+      project: '`.pecot/config/projects` の下にある、プロジェクトの設定の名前です。`.json` を付けずに渡します。省くと、対象のリポを含む設定を使います。'
+      reads: '公式の MCP の読み取りの結果です。`pull_request` には PR の `pull_request_read`（`get`）を渡します。`pull_requests` には親ブランチの `list_pull_requests` を、`issue` にはブランチの Issue の `issue_read`（`get`）を渡します。'
+    constraints: []
+    details:
+      - '値を受けて、決まりに外れた所を `problems` に返します。GitHub を読み書きしません。読み取りが要る決まりは、`reads` の結果で照らします。'
+      - '同梱のテンプレートを指すと、本文をテンプレートの見出しと書き方に照らします。テンプレートの先頭の案内のコメントと frontmatter が本文に残っていれば、それも返します。'
+      - '差し替えたテンプレートを指すときと、テンプレートを省くときは、本文に見出しの決まりを当てません。'
+      - '`create` では `title`・`head`・`base` が要ります。`update` では `pullNumber` と、その PR の `reads.pull_request` が要ります。`update` で省いた `base` は、`reads.pull_request` の値で照らします。'
+      - '本文が Issue を閉じず（GitHub が認める 9 つの語か `owner/repo#N`）、ブランチの名前に Issue の番号があれば、`reads.issue` でその Issue を見ます。Epic でなければ、`Closes #N` を候補に `missing-closes` を返します。'
+      - '番号の空いた `Closes #` の行が本文に残っていれば、`empty-closes` を返します。'
+      - '`create` で、作業ディレクトリに `.pecot/state/.pecot-base` があり、head の末尾に Issue の番号が無いか番号が 0 なら、`head-issue` を返します。リリース PR と fork の head には当てません。'
+      - '同梱の `create` のテンプレートで、Summary に画像が無く `screenshot` も空なら、`screenshot` の項目を返します。'
+      - 'head が今のブランチなら、作業ディレクトリの `.pecot/state/.pecot-base` を読みます。スタックの記録があれば、`reads.pull_requests` の親 PR から base を決めます。親 PR が開いていれば親ブランチ、マージ済みなら開発ブランチです。'
+      - 'スタックの記録が無ければ、base は開発ブランチです。head が今のブランチでなく、記録を読めないときは、base を照らしません。'
+      - 'リリース PR とは、開発ブランチから `release_branch` への PR です。Issue・画像の決まりを当てません。'
+      - '`create` では、push していないか remote とずれたブランチ、変更したファイル、stash の項目を返します。スタックして remote とずれたブランチの直し方は、親 PR と remote の先頭から決めます。'
+      - '`merge` では、`reads.pull_request` の PR が開いていて、下書きでなく、衝突していないことを照らします。`expectedHeadSha` が PR の先頭と違えば、`head-moved` を返します。'
+      - '`merge` で base が開発ブランチでも `release_branch` でもなければ、`reads.pull_requests` を見ます。base を head に持つ開いた PR が無いことを照らします。'
+      - '`merge` の方法は、リリース PR が `merge`、ほかが `squash` です。`merge_method` を省くと、GitHub は `merge` でマージします。'
+      - '`project` で、使うプロジェクトの設定の名前を渡します。省くと、対象のリポを含む設定を使い、2 つ以上あるときは、そのうちアクティブな設定を使います。'
+      - '外れた所が無ければ、成功の結果の文は `ok` です。あれば、最初の外れた所の `<引数>: <内容>` です。'
+    stdin: none
+    output:
+      format: none
+    mcp_output:
+      fields:
+        problems: '決まりに外れた所の配列です。要素は `field`・`code`・`message` を必ず持ちます。受け付ける値が決まっているときは `candidates` に入れます。空なら、値をそのまま書けます。'
+    diagnostics: default
+    environment: []
+    exit_status:
+      - kind: github-mcp-shape
+        when: '`reads` に渡した値が、公式の GitHub MCP のツールの結果の形と違います。'
+      - kind: git-unresolved
+        when: '`create` で、作業ディレクトリが git のリポジトリでないか、remote か今のブランチを決められません。base の記録の位置が head の履歴に無いときと、`directory` が Git リポジトリの外のときも含みます。'
+      - kind: content-invalid
+        when: 'base の記録の形が誤っています。'
+      - kind: repo-setting-missing
+        when: '`develop_branch` が未設定です。'
+      - kind: invalid-input
+        when: '引数の形が誤っています。`method` が `create`・`update`・`merge` でないときを含みます。'
+      - kind: project-root-not-found
+        when: 'プロジェクトのルートを決められません。'
+      - kind: other
+        when: 'ほかの名前に当たらない失敗です。ツールの想定外の例外も含みます。'
+      - kind: session-directory-unresolved
+        when: '`directory` を省き、セッションのディレクトリが Git リポジトリの外です。ツールを動かしません。サーバが起動時にセッションのディレクトリを決められず、`directory` に絶対パスを渡さないときも含みます。`directory` の Git リポジトリのルートへ移れないときも同じです。'
+    on_error: default
+    effects:
+      - target: file
+        kind: read
+        what: 'プロジェクトの設定ファイル、同梱のテンプレート、`.pecot/state/.pecot-base` を読みます。'
+      - target: git
+        kind: read
+        what: '`git status`・`git stash list`・追跡参照との差を読みます。スタックして remote とずれたときは、親ブランチの remote の先頭を問い合わせます。'
+    prerequisites: []
+    idempotent: true
+    examples:
+      - arguments:
+          method: create
+          owner: acme
+          repo: demo
+          title: 'feat(demo): #12 見本の変更'
+          head: feat/demo/12
+          base: main
+          template: pecot-template://pr/create
+          body: '## Summary'
+        note: '本文と base を照らし、外れた所を `problems` に返します。'
+      - arguments:
+          method: merge
+          owner: acme
+          repo: demo
+          pullNumber: 21
+          merge_method: squash
+          expectedHeadSha: 0123456789abcdef0123456789abcdef01234567
+        note: '`reads.pull_request` の PR をマージしてよいかを照らします。'
+    default_notes:
+      project: '省くと、対象のリポを含む設定を使います。2 つ以上あるときは、その中のアクティブな設定を使います。'
+    behaviors:
+      - id: PW-PR-CHECK-01
+        pattern: event
+        statement: 'PR を書く値を受けると、GitHub を読み書きせずに、決まりに外れた所を `problems` に返します'
+      - id: PW-PR-CHECK-02
+        pattern: event
+        statement: '同梱のテンプレートを指すと、本文をテンプレートの見出しと書き方に照らし、外れた所ごとに項目を返します'
+      - id: PW-PR-CHECK-03
+        pattern: state
+        statement: '差し替えたテンプレートを指すか、テンプレートを省く間、本文にテンプレートの見出しの決まりを当てません'
+      - id: PW-PR-CHECK-04
+        pattern: unwanted
+        statement: 'もし `create` に `title`・`head`・`base` が無いか、`update`・`merge` に `pullNumber` が無いなら、その引数の `required` の項目を返します'
+      - id: PW-PR-CHECK-05
+        pattern: unwanted
+        statement: 'もし `update`・`merge` で `reads.pull_request` が無いなら、`read-required` の項目を返します。別の PR を読んだときは、`not-found` の項目を返します'
+      - id: PW-PR-CHECK-06
+        pattern: unwanted
+        statement: 'もし本文が Issue を閉じず、ブランチの Issue が Epic でないなら、`Closes #N` を候補に `missing-closes` の項目を返します'
+      - id: PW-PR-CHECK-07
+        pattern: unwanted
+        statement: 'もし本文が Issue を閉じず、`reads.issue` が無いなら、`issue_read` で読むよう `read-required` の項目で案内します'
+      - id: PW-PR-CHECK-08
+        pattern: state
+        statement: 'ブランチの Issue が Epic の間、本文に `Closes` を求めません'
+      - id: PW-PR-CHECK-09
+        pattern: unwanted
+        statement: 'もし同梱の `create` のテンプレートで、Summary に画像が無く `screenshot` も空なら、`screenshot` の項目を返します'
+      - id: PW-PR-CHECK-10
+        pattern: event
+        statement: 'スタックの記録のある head の値を受けると、親 PR が開いていれば親ブランチ、マージ済みなら開発ブランチを base とし、違えば `base-mismatch` を返します'
+      - id: PW-PR-CHECK-11
+        pattern: unwanted
+        statement: 'もし親ブランチに開いた PR もマージ済みの PR も無いなら、PR を開く案内を添えて `base-mismatch` を返します'
+      - id: PW-PR-CHECK-12
+        pattern: unwanted
+        statement: 'もしスタックの記録のある head で `reads.pull_requests` が無いなら、`list_pull_requests` で読むよう `read-required` の項目で案内します'
+      - id: PW-PR-CHECK-13
+        pattern: state
+        statement: 'スタックの記録が無い間、base を開発ブランチに照らします'
+      - id: PW-PR-CHECK-14
+        pattern: event
+        statement: '開発ブランチから `release_branch` への PR の値を受けると、Issue と画像の決まりを当てません'
+      - id: PW-PR-CHECK-16
+        pattern: event
+        statement: '`create` で、push していないブランチ、変更したファイル、stash があると、それぞれの項目を直し方を添えて返します'
+      - id: PW-PR-CHECK-17
+        pattern: state
+        statement: 'スタックしたブランチが remote とずれ、親ブランチが動いた間、Push Status の直し方を `pr_restack` にします'
+      - id: PW-PR-CHECK-18
+        pattern: unwanted
+        statement: 'もし base の記録の位置が head の履歴に無いなら、`kind` が `git-unresolved` の失敗を返します'
+      - id: PW-PR-CHECK-19
+        pattern: unwanted
+        statement: 'もし `merge` の PR がマージ済み・閉じている・下書き・衝突している、のどれかなら、`not-mergeable` の項目を返します'
+      - id: PW-PR-CHECK-20
+        pattern: unwanted
+        statement: 'もし `merge` で `expectedHeadSha` が無いか、PR の先頭と違うなら、`required` か `head-moved` の項目を返します'
+      - id: PW-PR-CHECK-21
+        pattern: unwanted
+        statement: 'もし `merge` で、PR の base を head に持つ開いた PR があるなら、`not-stack-bottom` の項目を返します'
+      - id: PW-PR-CHECK-22
+        pattern: event
+        statement: '`merge` の値を受けると、リリース PR では `merge`、ほかでは `squash` を `merge_method` に求め、違えば `merge-method` を返します'
+      - id: PW-PR-CHECK-23
+        pattern: unwanted
+        statement: 'もし対象のリポを含む設定が無いなら、`repo` の `not-in-project` の項目を返します'
+      - id: PW-PR-CHECK-24
+        pattern: unwanted
+        statement: 'もし `develop_branch` が未設定なら、`kind` が `repo-setting-missing` の失敗を返します'
+      - id: PW-PR-CHECK-25
+        pattern: unwanted
+        statement: 'もし `reads` の値が公式の MCP の結果の形でないなら、`kind` が `github-mcp-shape` の失敗を返します'
+      - id: PW-PR-CHECK-26
+        pattern: unwanted
+        statement: 'もし `method` が `create`・`update`・`merge` のどれでもないなら、`kind` が `invalid-input` の失敗を返します'
+      - id: PW-PR-CHECK-27
+        pattern: unwanted
+        statement: 'もし作業の記録があり、`create` の head の末尾に Issue の番号が無いなら、`head` の `head-issue` の項目を返します'
+  PW-PR-RESTACK:
+    summary: スタックしたブランチを、base にしたブランチの新しい位置へスタックし直します。
+    arguments:
+      check: 'スタックし直しが要るかだけを確かめます。'
+      continue: '衝突で止まったスタックし直しを、衝突を解いた後に続けます。'
+      abort: '衝突で止まったスタックし直しを取りやめ、スタックし直す前の位置に戻します。'
+      project: '`.pecot/config/projects` の下にある、プロジェクトの設定の名前です。`.json` を付けずに渡します。省くと、対象のリポを含む設定を使います。'
+      reads: '公式の MCP の読み取りの結果です。`pull_requests` は、スタックしたブランチのときに渡します。親ブランチを head に持つ PR の `list_pull_requests`（`head` は `<owner>:<親ブランチ>`、`state` は `all`）の結果です。`pull_request` には、今のブランチの開いている PR の `pull_request_read`（`get`）の結果を渡します。'
+    constraints: []
+    details:
+      - '今のブランチを、スタックして着手したときの base の記録を使って、親ブランチの新しい位置へスタックし直します。GitHub を読み書きしません。親 PR と今のブランチの PR は、`reads` に渡した公式の MCP の読み取りの結果から読みます。'
+      - '`check` を付けると、スタックし直しが要るかだけを返します。変わるのは、`git fetch` が進める手元の追跡参照だけです。'
+      - 'スタックしていないブランチ（開発ブランチからの着手の記録か、記録が無いもの）は、スタックし直しません。'
+      - 'スタックしたブランチで `reads.pull_requests` が無いときは、親ブランチと読み方を `detail` に入れ、`kind` が `invalid-input` の失敗を返します。'
+      - 'スタックし直しが要るのは、親ブランチの remote の先頭が記録の位置と違うときと、親 PR がマージ済みのときです。マージ済みなら開発ブランチへスタックし直し、base の記録を開発ブランチからの着手に変えます。'
+      - 'ブランチが新しい base の上に載り終えていれば、記録が古くても rebase をしません。載り終えているとは、新しい base がブランチの履歴にあり、記録の位置もブランチの履歴にあるなら、それが新しい base の履歴にもあることです。push と記録の書き直しは、`check` なしの `pr_restack` が行います。remote のブランチが同じ木で新しい base の上にあれば、push せずに remote のブランチに合わせます。'
+      - 'rebase の後、remote のブランチにだけあるコミットがあれば止まります。push がそのコミットを消すためです。ブランチはスタックし直す前の位置へ戻します。'
+      - '同じ変更かは、スタックし直す前と後のブランチの両方と比べます。GitHub が書き換えたコミットを、別の変更と見ないためです。'
+      - '`git rebase --no-update-refs --onto <新しい base> <記録の位置>` を動かします。'
+      - '記録の位置がブランチの履歴に無いときは、別の点から rebase を始めます。親ブランチの追跡参照からの fork-point を使い、求まらなければ新しい base との merge-base を使います。親 PR がマージ済みでも同じです。'
+      - '結果の木が remote のブランチと同じで、remote のブランチが新しい base の上にあれば、remote のブランチに合わせ、push しません。'
+      - 'そうでなければ、fetch した位置を期待の値にした `git push --force-with-lease` で push します。pre-push のフックを含めて、10 分まで待ちます。remote に無いブランチは push しません。'
+      - 'スタックし直した後、base の記録の位置を、ブランチと新しい base の merge-base に書き直します。'
+      - '開発ブランチへスタックし直すか合わせた後に、`reads.pull_request` の PR を見ます。今のブランチの開いている PR で、本文に `Closes` などのこのリポの Issue があれば、その番号と理由を `relink` に返します。GitHub は、スタック PR の `Closes` を Issue とリンクせず、base を付け替えても本文を読み直さないためです。PR は書きません。'
+      - '`relink` の `reason` には、`update_pull_request` で本文を変えずに保存し直す案内を入れます。PR の base が開発ブランチでなければ、base を開発ブランチにする案内も入れます。'
+      - '開発ブランチへスタックし直すか合わせた後に `reads.pull_request` が無いときは、`relink` を返さず、渡すよう案内する文を `warnings` に入れます。'
+      - '衝突したら、衝突したファイルを `conflicts` に入れ、rebase を途中のまま残します。途中の記録を書き、`kind` が `git-conflict` の失敗を返します。'
+      - '`continue` は、衝突を解いて `git add` した後に続けます。`abort` は、スタックし直す前の位置に戻します。どちらも途中の記録だけを読み、pecot が始めていない rebase は動かしません。'
+      - '`check`・`continue`・`abort` は、1 つだけ渡せます。'
+      - '`check` を付けたときの成功の結果の文は、`up to date: <branch> on <base>` か `needs restack: ...` です。'
+      - '書き換えるのは、セッションのディレクトリのブランチだけです。ほかの worktree には触れません。'
+      - '`project` で、使うプロジェクトの設定の名前を渡します。省くと、対象のリポを含む設定を使い、2 つ以上あるときは、そのうちアクティブな設定を使います。'
+    stdin: none
+    output:
+      format: none
+    mcp_output:
+      fields:
+        branch: 'スタックし直すブランチです。'
+        base: 'スタックし直した後の base のブランチです。親 PR がマージ済みなら、開発ブランチです。'
+        outcome: '起きたことです。`up-to-date`・`needs-restack`・`restacked`・`synced`・`conflict`・`aborted` のどれかです。`check` を付けたときは、スタックし直すと何が起きるかです。'
+        cause: 'スタックし直しが要る理由です。`base-moved` か `base-merged` です。`check` を付けて、スタックし直しが要るときだけ入ります。'
+        pullRequest: 'マージ済みの親 PR の番号です。`cause` が `base-merged` のときだけ入ります。'
+        pushed: 'ブランチを push したかどうかです。`outcome` が `restacked` のときだけ入ります。'
+        conflicts: '衝突したファイルの一覧です。`outcome` が `conflict` のときだけ入ります。'
+        relink: '`update_pull_request` で本文を保存し直す PR です。`pullRequest`（PR の番号）と `reason`（書く値と理由）を持ちます。開発ブランチへスタックし直すか合わせた後、`reads.pull_request` の開いている PR の本文がこのリポの Issue を閉じるときだけ入ります。'
+    diagnostics: default
+    environment: []
+    exit_status:
+      - kind: git-unresolved
+        when: 'ディレクトリが git のリポジトリではありません。git remote が無いときと、今のブランチかリポジトリを決められないときも含みます。'
+      - kind: git-unresolved
+        when: '`git fetch` が失敗したか、remote に届きません。スタックし直す先のブランチが手元の追跡参照に無いときも含みます。remote のブランチにだけあるコミットがあるときと、push が拒まれたか、時間切れのときも同じです。'
+      - kind: no-active-project
+        when: '対象のリポを含むプロジェクトの設定が 2 つ以上あり、使う設定が決まりません。アクティブなプロジェクトが候補を指さず、`project` もありません。'
+      - kind: repo-not-in-project
+        when: '対象のリポを含むプロジェクトの設定がありません。`project` で選んだ設定が対象のリポを含まないときも含みます。'
+      - kind: project-not-found
+        when: '`project` の名前の設定がありません。'
+      - kind: repo-setting-missing
+        when: '`develop_branch` が未設定です。'
+      - kind: content-invalid
+        when: 'スタックした base の記録か、途中の記録の形が誤っています。'
+      - kind: pr-state
+        when: '親ブランチが remote から消えていて、その PR がマージされていません。'
+      - kind: github-mcp-shape
+        when: '`reads` に渡した値が、公式の GitHub MCP の `list_pull_requests`・`pull_request_read` の結果の形と違います。'
+      - kind: preflight-failed
+        when: '未コミットの変更があります。`check`・`continue`・`abort` では確かめません。'
+      - kind: git-conflict
+        when: 'スタックし直しが衝突しました。`continue` の後に、また衝突したときも含みます。`detail` が、衝突を解く手順と、`continue`・`abort` の呼び出しを案内します。'
+      - kind: invalid-input
+        when: '`check`・`continue`・`abort` を 2 つ以上渡したか、途中のスタックし直しが無いのに `continue`・`abort` を渡しました。pecot の記録が無い rebase の途中のときと、スタックしたブランチで `reads.pull_requests` が無いとき、ほかの引数の誤りも含みます。'
+      - kind: project-root-not-found
+        when: 'プロジェクトのルートを決められません。'
+      - kind: other
+        when: 'ほかの名前に当たらない失敗です。ツールの想定外の例外も含みます。'
+      - kind: session-directory-unresolved
+        when: '`directory` を省き、セッションのディレクトリが Git リポジトリの外です。ツールを動かしません。サーバが起動時にセッションのディレクトリを決められず、`directory` に絶対パスを渡さないときも含みます。`directory` の Git リポジトリのルートへ移れないときも同じです。'
+    on_error: '衝突で止まったときは、rebase は途中のまま残り、base の記録は変わりません。push が拒否・時間切れ・取り消しで止まったときは、手元のブランチはスタックし直した後のままで、base の記録は変わりません。拒まれたか取り消されたときは、同じ引数で呼び直せば続きます。時間切れのときは、手で push してから呼び直すと、remote に合わせて続きます。remote のブランチにだけあるコミットで止まったときは、ブランチをスタックし直す前の位置へ戻します。'
+    effects:
+      - target: git
+        kind: destructive
+        what: '`git fetch` で追跡参照を進め、今のブランチを rebase で書き換え、`--force-with-lease` で remote のブランチを置き換えます。remote に合わせるときは、今のブランチを remote のブランチの位置に動かします。'
+      - target: file
+        kind: destructive
+        what: '`.pecot/state/.pecot-base` を書き直します。衝突で止まる間は `.pecot/state/.pecot-restack` を置き、終わるか取りやめると消します。'
+    prerequisites:
+      - '対象のリポを `repositories` か `aggregation_repo` に持つプロジェクトの設定が要ります。2 つ以上あるときは、アクティブなプロジェクトか `project` で選びます。'
+      - 'スタックして着手した作業ディレクトリで呼びます（`session_start` が base の記録を書きます）。'
+    idempotent: true
+    examples:
+      - arguments:
+          check: true
+        note: '今のブランチにスタックし直しが要るかを確かめます。'
+      - arguments: {}
+        note: '今のブランチをスタックし直して push します。'
+      - arguments:
+          continue: true
+        note: '衝突を解いて `git add` した後に、続けます。'
+      - arguments:
+          abort: true
+        note: 'スタックし直す前の位置に戻します。'
+    default_notes:
+      project: '省くと、対象のリポを含む設定を使います。2 つ以上あるときは、その中のアクティブな設定を使います。'
+    behaviors:
+      - id: PW-PR-RESTACK-01
+        pattern: event
+        statement: '`check` を付けて、親ブランチが動いていないときに呼ぶと、結果の `outcome` を `up-to-date` にします'
+      - id: PW-PR-RESTACK-02
+        pattern: event
+        statement: '`check` を付けて、親ブランチの remote の先頭が記録と違うときに呼ぶと、`outcome` を `needs-restack`、`cause` を `base-moved` にします'
+      - id: PW-PR-RESTACK-03
+        pattern: event
+        statement: '`check` を付けて、親 PR がマージ済みのときに呼ぶと、`outcome` を `needs-restack`、`cause` を `base-merged` にします。`pullRequest` には PR の番号を入れます'
+      - id: PW-PR-RESTACK-04
+        pattern: event
+        statement: 'スタックし直しが要るときに呼ぶと、新しい base へスタックし直して `git push --force-with-lease` で push し、`outcome` を `restacked` にします'
+      - id: PW-PR-RESTACK-05
+        pattern: event
+        statement: 'スタックし直した結果の木が remote のブランチと同じで、remote のブランチが新しい base に載っている状態で呼ぶと、push せずに remote のブランチへ合わせます。`outcome` は `synced` です'
+      - id: PW-PR-RESTACK-06
+        pattern: event
+        statement: '親ブランチが動いていないときに呼ぶと、何も変えずに `outcome` を `up-to-date` にします'
+      - id: PW-PR-RESTACK-07
+        pattern: unwanted
+        statement: 'もしスタックし直しが衝突したなら、衝突したファイルを `conflicts` に、`continue`・`abort` の案内を `detail` に入れます。途中の記録を書いて、`kind` が `git-conflict` の失敗を返します'
+      - id: PW-PR-RESTACK-08
+        pattern: unwanted
+        statement: 'もし未コミットの変更があるなら、スタックし直さずに、`kind` が `preflight-failed` の失敗を返します。`check` では確かめません'
+      - id: PW-PR-RESTACK-09
+        pattern: unwanted
+        statement: 'もし親ブランチが remote から消えていて、その PR がマージされていないなら、`kind` が `pr-state` の失敗を返します'
+      - id: PW-PR-RESTACK-10
+        pattern: state
+        statement: 'スタックしていないブランチの間、スタックし直しをしません。開発ブランチからの着手の記録があれば、fetch もしません。`check` の有無によらず、`outcome` を `up-to-date` にします'
+      - id: PW-PR-RESTACK-11
+        pattern: state
+        statement: 'remote に今のブランチが無い間、スタックし直すだけで push せず、`pushed` を `false` にします'
+      - id: PW-PR-RESTACK-12
+        pattern: event
+        statement: '`abort` を付けて呼ぶと、スタックし直す前の位置に戻し、途中の記録を消して、`outcome` を `aborted` にします'
+      - id: PW-PR-RESTACK-13
+        pattern: event
+        statement: '`continue` を付けて呼ぶと、rebase を続け、終われば push と記録の書き直しまで進みます。衝突が残っていれば、もう一度 `kind` が `git-conflict` の失敗を返します。利用者が rebase を終えていれば、残りの手順だけを進めます'
+      - id: PW-PR-RESTACK-14
+        pattern: unwanted
+        statement: 'もし途中の記録が無いのに `continue` か `abort` を付けたなら、途中の rebase を動かさずに、`kind` が `invalid-input` の失敗を返します'
+      - id: PW-PR-RESTACK-15
+        pattern: unwanted
+        statement: 'もし `check`・`continue`・`abort` を 2 つ以上付けたなら、`kind` が `invalid-input` の失敗を返します'
+      - id: PW-PR-RESTACK-16
+        pattern: unwanted
+        statement: 'もし remote のブランチにだけあるコミットがあるなら、ブランチをスタックし直す前の位置へ戻し、push をせずに、`kind` が `git-unresolved` の失敗を返します'
+      - id: PW-PR-RESTACK-17
+        pattern: unwanted
+        statement: 'もし push が拒まれたなら、base の記録を書き直さずに、`kind` が `git-unresolved` の失敗を返します'
+      - id: PW-PR-RESTACK-18
+        pattern: unwanted
+        statement: 'もし `git fetch` が失敗したなら、`kind` が `git-unresolved` の失敗を返します'
+      - id: PW-PR-RESTACK-19
+        pattern: event
+        statement: 'スタックし直しか、remote への合わせが済むと、base の記録を新しい base のブランチと位置に書き直します。開発ブランチへスタックし直したときは、スタック先の Issue を記録から外します'
+      - id: PW-PR-RESTACK-20
+        pattern: unwanted
+        statement: 'もしスタックした base の記録の形が誤っているなら、`kind` が `content-invalid` の失敗を返します'
+      - id: PW-PR-RESTACK-21
+        pattern: unwanted
+        statement: 'もし対象のリポを含む設定が 2 つ以上あり、アクティブなプロジェクトがそのどれも指さないなら、`kind` が `no-active-project` の失敗を返します。`detail` に候補の名前と `project` の案内を入れます'
+      - id: PW-PR-RESTACK-23
+        pattern: state
+        statement: '新しい base の上に載り終えていて記録だけが古い間、rebase をせずに push と記録の書き直しを行い、`outcome` を `restacked` にします。remote のブランチが同じ木で新しい base の上にあれば、push せずに合わせ、`outcome` を `synced` にします'
+      - id: PW-PR-RESTACK-24
+        pattern: state
+        statement: 'ブランチが新しい base の上に載り終えている間、`check` は `outcome` を `up-to-date` にし、base の記録を書き換えません'
+      - id: PW-PR-RESTACK-25
+        pattern: event
+        statement: '記録の位置が履歴に無いブランチをスタックし直すと、親ブランチからの fork-point を起点とします。求まらなければ、新しい base との merge-base です。古い親ブランチと base のコミットは当て直しません'
+      - id: PW-PR-RESTACK-26
+        pattern: unwanted
+        statement: 'もし新しい base を merge で取り込んだか、親ブランチが記録より古い位置へ戻されたなら、スタックし直し済みと見ずに、スタックし直しが要ると判断します'
+      - id: PW-PR-RESTACK-31
+        pattern: unwanted
+        statement: 'もし対象のリポを含む設定が無いなら、`kind` が `repo-not-in-project` の失敗を返します'
+      - id: PW-PR-RESTACK-32
+        pattern: event
+        statement: '`project` に設定の名前を渡して呼ぶと、対象のリポを含む設定が 2 つ以上あっても、その設定を使います'
+      - id: PW-PR-RESTACK-33
+        pattern: unwanted
+        statement: 'もし push が 10 分で終わらないなら、git を止めます。時間切れの旨と、手で push してから `pr_restack` を呼ぶ案内を `detail` に入れます。base の記録は書き直さず、`kind` が `git-unresolved` の失敗を返します'
+      - id: PW-PR-RESTACK-34
+        pattern: event
+        statement: '開発ブランチへスタックし直すか合わせると、`reads.pull_request` の開いている PR を調べます。本文がこのリポの Issue を閉じる PR なら、番号と保存し直しの案内を `relink` に返します。PR は書きません'
+      - id: PW-PR-RESTACK-35
+        pattern: unwanted
+        statement: 'もし開発ブランチへスタックし直した後に `reads.pull_request` が無いなら、`relink` を返さず、渡すよう案内する文を `warnings` に入れて成功を返します'
+      - id: PW-PR-RESTACK-36
+        pattern: unwanted
+        statement: 'もしスタックしたブランチで `reads.pull_requests` が無いなら、スタックし直しません。親ブランチと読み方を `detail` に入れ、`kind` が `invalid-input` の失敗を返します'
+      - id: PW-PR-RESTACK-37
+        pattern: unwanted
+        statement: 'もし `reads` の値が公式の MCP の結果の形でないなら、`kind` が `github-mcp-shape` の失敗を返します'
+  PW-PROJECT-ACTIVATE:
+    summary: 初期化済みのボードの設定ファイルを、公式の MCP で読んだ結果から書き、アクティブにします。GitHub を読み書きしません。
+    arguments:
+      host: 'GitHub のホストです。'
+      owner: 'ボードの所有者です。'
+      owner_type: '所有者の種類です。個人は `user`、organization は `org` で、`projects_get` に渡した値と同じです。'
+      project: 'ボードの番号か名前です。設定ファイルのパスかファイル名でも渡せます。所有者のボードは、公式の MCP の `projects_list`（`list_projects`）で一覧します。'
+      reads: 'ボードを公式の MCP で読んだ結果です。`project` は `projects_get` の `get_project`、`projects` は `projects_list` の `list_projects` のすべてのページの結果です。`fields` と `views` は、`projects_list` の `list_project_fields` と `list_project_views` の結果です。'
+    constraints: []
+    details:
+      - '`project` は必須です。'
+      - '初期化済みのプロジェクトとは、`pecot-status` のフィールドか、旧い名前の `pecot-workflow-<suffix>` のフィールドを持つプロジェクトです。初期化されていなければ、`project_check` の `fields` を案内して止まります。'
+      - '`project` にボードの番号を渡すと `reads.project` を、名前を渡すと `reads.projects` を読みます。どちらのときも、`reads.fields` が要ります。'
+      - '`project` にボードの番号か名前を渡すと、そのボードの設定ファイル `<host>_<owner>_<番号>.json` を読んだ結果から作り直し、アクティブなプロジェクトにします。'
+      - '`project` に設定ファイルのパスかファイル名を渡すと、ファイルに記録したホスト・所有者・番号で設定ファイルを作り直し、アクティブなプロジェクトにします。'
+      - '設定ファイルのパスかファイル名を渡すときは、`host` と `owner` のどちらも要りません。'
+      - '設定ファイルの `board_url` は、所有者の種類で `/users/` か `/orgs/` にします。種類は `owner_type`・`projects_get` の結果・設定ファイルの `board_url` の順に決めます。決まらなければ失敗を返します。'
+      - '`reads.views` を渡すと、`board_url` を最初のビューの URL にします。'
+      - '設定ファイルに既にある次の値は残します。登録したリポジトリと、その開発ブランチ・リリースブランチと、`aggregation_repo` です。'
+      - '同じプロジェクトを指す、別の名前の設定ファイルがあれば、新しい名前に移し、アクティブなプロジェクトも新しい名前にします。`project` の入力と Actions の変数 `PECOT_REVIEW_PROJECT` には、新しい名前を使います。移す元が 2 つ以上あるときは、何も移さずに失敗を返します。移したときは、新しい名前を使う案内を `warnings` に入れます。'
+      - '次の選択肢は、ボードにあるときだけ設定ファイルに書きます。pecot-status のフィールドの Blocked と、Status のフィールドの Todo・Needs Attention です。'
+      - 'Blocked の選択肢の無いボードも受け付けます。pecot-status のフィールドのほかの 6 つの選択肢は必須です。'
+      - '`host` が、渡した設定ファイルのホストと違うときは、`warnings` に入れて、設定ファイルのホストを使います。'
+    stdin: none
+    output:
+      format: none
+    mcp_output:
+      fields:
+        project: 'アクティブにした設定の名前です。'
+        configPath: 'プロジェクトの設定ファイルのパスです。'
+        change: '設定ファイルがどうなったかです。`create`・`update`・`unchanged` のどれかです。'
+        config_moved: '新しい名前に移した設定ファイルの `from`・`to` のファイル名です。移していなければ `null` です。'
+    diagnostics: default
+    environment: []
+    exit_status:
+      - kind: invalid-input
+        when: 'プロジェクトの番号か名前を渡したのに、`host` か `owner` がありません。'
+      - kind: invalid-input
+        when: '要る読み取りの結果が `reads` に無いか、`list_project_fields` の結果に次のページがあります。所有者の種類が決まらないときも含みます。'
+      - kind: github-mcp-shape
+        when: '`reads` に渡した値が、公式の GitHub MCP の結果の形と違います。'
+      - kind: project-not-found
+        when: '`reads.projects` に、名前のボードがありません。'
+      - kind: not-initialized
+        when: 'プロジェクトが初期化されていません。'
+      - kind: config-invalid
+        when: '設定ファイルを読み込めません。同じプロジェクトを指す、別の名前の設定ファイルが 2 つ以上あるときも含みます。'
+      - kind: invalid-input
+        when: '`project` が無いか、知らない引数など、ほかの引数の誤りがあります。'
+      - kind: project-root-not-found
+        when: 'プロジェクトのルートを決められません。'
+      - kind: git-unresolved
+        when: '`directory` が Git リポジトリの外です。'
+      - kind: other
+        when: 'ほかの名前に当たらない失敗です。ツールの想定外の例外も含みます。'
+      - kind: session-directory-unresolved
+        when: '`directory` を省き、セッションのディレクトリが Git リポジトリの外です。ツールを動かしません。サーバが起動時にセッションのディレクトリを決められず、`directory` に絶対パスを渡さないときも含みます。`directory` の Git リポジトリのルートへ移れないときも同じです。'
+    on_error: default
+    effects:
+      - target: file
+        kind: destructive
+        what: '`.pecot/config/projects/` の下の設定ファイルを作るか更新し、アクティブなプロジェクトを設定します。'
+      - target: file
+        kind: read
+        what: '設定ファイルと、アクティブなプロジェクトの設定を読みます。'
+    prerequisites:
+      - '公式の GitHub MCP で、ボードとそのフィールドを読んでおきます。'
+    idempotent: true
+    examples:
+      - arguments:
+          project: '1'
+          host: github.com
+          owner: example-org
+          owner_type: org
+        note: '番号でプロジェクトをアクティブにします。`reads` に `get_project` と `list_project_fields` の結果を渡します。'
+    default_notes:
+      owner: 'プロジェクトの番号か名前を渡すときは必須です。設定ファイルを渡したときは、ファイルに記録した所有者を使い、`owner` は使いません。'
+      owner_type: '`projects_get` の結果か、設定ファイルの `board_url` から決めます。'
+      host: 'プロジェクトの番号か名前を渡すときは必須です。設定ファイルを渡したときは、ファイルに記録したホストを使います。'
+    behaviors:
+      - id: PW-PROJECT-ACTIVATE-04
+        pattern: event
+        statement: '`project` にプロジェクトの番号か名前を渡すと、読み取りの結果からそのプロジェクトの設定ファイルを作ります'
+      - id: PW-PROJECT-ACTIVATE-05
+        pattern: event
+        statement: '`project` にプロジェクトの番号か名前を渡すと、そのプロジェクトをアクティブにします'
+      - id: PW-PROJECT-ACTIVATE-06
+        pattern: event
+        statement: '`project` に設定ファイルのパスかファイル名を渡すと、`host` を渡さなくても設定ファイルの `host` で同期します'
+      - id: PW-PROJECT-ACTIVATE-08
+        pattern: event
+        statement: '既存の設定ファイルがあるプロジェクトを同期すると、リポジトリごとの `branches` を引き継ぎます'
+      - id: PW-PROJECT-ACTIVATE-09
+        pattern: event
+        statement: '既存の設定ファイルがあるプロジェクトを同期すると、`aggregation_repo` を引き継ぎます'
+      - id: PW-PROJECT-ACTIVATE-12
+        pattern: unwanted
+        statement: 'もし `host` が要る場面で渡していないなら、`kind` が `invalid-input` の失敗を返します'
+      - id: PW-PROJECT-ACTIVATE-13
+        pattern: unwanted
+        statement: 'もし名前で指定したプロジェクトが `reads.projects` に無いなら、`kind` が `project-not-found` の失敗を返します'
+      - id: PW-PROJECT-ACTIVATE-14
+        pattern: unwanted
+        statement: 'もし指定したプロジェクトが初期化されていないなら、`project_check` を案内して、`kind` が `not-initialized` の失敗を返します'
+      - id: PW-PROJECT-ACTIVATE-16
+        pattern: unwanted
+        statement: 'もし渡した設定ファイルを読めないなら、`kind` が `config-invalid` の失敗を返します'
+      - id: PW-PROJECT-ACTIVATE-17
+        pattern: unwanted
+        statement: 'もし `host` が渡した設定ファイルの `host` と違うなら、`warnings` に 1 つ入れます'
+      - id: PW-PROJECT-ACTIVATE-18
+        pattern: unwanted
+        statement: 'もし `host` が渡した設定ファイルの `host` と違うなら、設定ファイルの `host` で同期します'
+      - id: PW-PROJECT-ACTIVATE-19
+        pattern: unwanted
+        statement: 'もし進行の欄に Blocked が無いなら、止めずに同期し、設定ファイルに `blocked` のキーを書きません'
+      - id: PW-PROJECT-ACTIVATE-20
+        pattern: event
+        statement: 'Blocked・Needs Attention がボードにあると、同期でその id を設定ファイルに書きます'
+      - id: PW-PROJECT-ACTIVATE-21
+        pattern: unwanted
+        statement: 'もし Status のフィールドが無いなら、設定ファイルに `fields.status` を書きません'
+      - id: PW-PROJECT-ACTIVATE-22
+        pattern: unwanted
+        statement: 'もし進行の欄に必須の値（Blocked を除く 6 つ）が欠けているなら、`kind` が `not-initialized` の失敗を返します'
+      - id: PW-PROJECT-ACTIVATE-24
+        pattern: event
+        statement: '`pecot-status` と旧い名前の進行の欄が両方あるボードを渡すと、`pecot-status` の欄で同期します'
+      - id: PW-PROJECT-ACTIVATE-25
+        pattern: event
+        statement: '同期した中身が既存の設定ファイルと同じだと、ファイルを書き換えずに `change` を `unchanged` にし、そのプロジェクトをアクティブにします'
+      - id: PW-PROJECT-ACTIVATE-26
+        pattern: event
+        statement: '同じプロジェクトを指す別の名前の設定ファイルがあると、それを新しい名前に移してアクティブにし、移した元と先を `config_moved` に入れます'
+      - id: PW-PROJECT-ACTIVATE-27
+        pattern: event
+        statement: '旧い名前の進行の欄だけがあるボードを渡すと、初期化済みとして同期します'
+      - id: PW-PROJECT-ACTIVATE-28
+        pattern: event
+        statement: '設定ファイルに `fields.priority`・`fields.size` が残っていると、内容がボードと同じでも設定ファイルを書き直して 2 つを消します'
+      - id: PW-PROJECT-ACTIVATE-29
+        pattern: event
+        statement: '所有者の種類が決まると、`board_url` を個人か organization のボードの URL にし、`reads.views` があれば最初のビューを指します'
+      - id: PW-PROJECT-ACTIVATE-30
+        pattern: unwanted
+        statement: 'もし要る読み取りの結果が `reads` に無いか、`list_project_fields` の結果に次のページがあるなら、読み方を案内して `kind` が `invalid-input` の失敗を返します'
+      - id: PW-PROJECT-ACTIVATE-31
+        pattern: unwanted
+        statement: 'もし `reads` の値が公式の MCP の結果の形でないなら、`kind` が `github-mcp-shape` の失敗を返します'
+  PW-PROJECT-CHECK:
+    summary: '公式の MCP の `projects_write`（`create_project`）と、github-ops の `project-fields` に渡す値を、書く前に pecot の決まりに照らします。GitHub を読み書きしません。'
+    arguments:
+      method: '`create` か `fields` です。`create` は `create_project` の前に、`fields` は `project-fields` の前か、ボードに足りない欄を見るときに通します。'
+      owner: 'ボードの所有者（ユーザーか組織）です。'
+      owner_type: '`create` のときだけ渡します。`create_project` に渡す `owner_type`（`user` か `org`）です。'
+      title: '`create` のときだけ渡します。`create_project` に渡す題です。'
+      project: '`fields` のときだけ渡します。ボードの番号（`project-fields` の `project`）です。'
+      changes: '`fields` のときだけ渡します。`project-fields` の `changes` です。読んだ欄に順に当てて、当てた後のボードを照らします。省くと、今のボードを照らします。'
+      lanes: '`fields` のときだけ渡します。`pecot-lane` の欄が持つべき値（作業の領域の英語の名前）です。ボードに lane が無いときは省きます。'
+      reads: '公式の MCP の読み取りの結果です。`create` は所有者の `list_projects` の全ページを `projects` に渡します。`fields` はボードの `list_project_fields` の結果を `fields` に渡します。どちらも `projects_list` の結果です。'
+    constraints: []
+    details:
+      - '値を受けて、決まりに外れた所を `problems` に返します。GitHub を読み書きしません。'
+      - '`create` では、所有者に同じ題のボードが無いことを見ます。'
+      - '`fields` では、`changes` を読んだ欄に当てた後のボードを見ます。pecot-status の欄と選択肢、Status の Needs Attention、`lanes` の値の `pecot-lane` が要ります。'
+      - '足りない欄と選択肢は、作る選択肢の色・説明と、足す位置を添えて返します。'
+      - '`changes` のうち github-ops が断るものと、カードの値を消すものを、`changes` の位置の項目にします。'
+      - '`fields` では、当てた後のボードにある pecot の使わない欄を `deletable` に返します。消すと全カードの値が消えるので、利用者の承認の後にだけ消します。'
+      - '外れた所が無ければ、成功の結果の文は `ok` です。あれば、最初の外れた所の `<引数>: <内容>` です。'
+    stdin: none
+    output:
+      format: none
+    mcp_output:
+      fields:
+        problems: '決まりに外れた所の配列です。要素は `field`・`code`・`message` を必ず持ちます。受け付ける値が決まっているときは `candidates` に入れます。空なら、値をそのまま書けます。'
+        deletable: '`fields` のときだけ入ります。当てた後のボードにある、pecot が使わない欄の名前です。`pecot-priority`・`pecot-size` と、pecot-status と並ぶ旧い `pecot-workflow-<suffix>` の欄です。'
+    diagnostics: default
+    environment: []
+    exit_status:
+      - kind: github-mcp-shape
+        when: '`reads` に渡した値が、公式の GitHub MCP の `projects_list` の結果の形と違います。'
+      - kind: invalid-input
+        when: '引数の形が誤っています。`method` が `create`・`fields` でないときを含みます。'
+      - kind: git-unresolved
+        when: '`directory` が Git リポジトリの外です。'
+      - kind: other
+        when: 'ほかの名前に当たらない失敗です。ツールの想定外の例外も含みます。'
+      - kind: session-directory-unresolved
+        when: '`directory` を省き、セッションのディレクトリが Git リポジトリの外です。ツールを動かしません。サーバが起動時にセッションのディレクトリを決められず、`directory` に絶対パスを渡さないときも含みます。`directory` の Git リポジトリのルートへ移れないときも同じです。'
+    on_error: default
+    effects: []
+    prerequisites: []
+    idempotent: true
+    examples:
+      - arguments:
+          method: create
+          owner: example-org
+          owner_type: org
+          title: Example Project
+        note: '`reads.projects` に `list_projects` の全ページを渡し、題が空いているかを返します。'
+      - arguments:
+          method: fields
+          owner: example-org
+          project: 3
+          lanes: [cli, skills]
+        note: '`reads.fields` に `list_project_fields` の結果を渡し、ボードに足りない欄と選択肢を返します。'
+    default_notes: {}
+    behaviors:
+      - id: PW-PROJECT-CHECK-01
+        pattern: event
+        statement: '`create` で所有者に同じ題のボードが無いと、GitHub を読み書きせずに、空の `problems` を返します'
+      - id: PW-PROJECT-CHECK-02
+        pattern: unwanted
+        statement: 'もし `create` で所有者に同じ題のボードがあるなら、そのボードの番号を添えた `title-taken` の項目を返します'
+      - id: PW-PROJECT-CHECK-03
+        pattern: unwanted
+        statement: 'もし `create` に `owner_type`・`title` が無いか `changes` を渡したなら、`required`・`unexpected` の項目を返します'
+      - id: PW-PROJECT-CHECK-04
+        pattern: unwanted
+        statement: 'もし `create` で `reads.projects` が無いか最後のページに続きがあるなら、`read-required` の項目で読み方を案内します'
+      - id: PW-PROJECT-CHECK-05
+        pattern: event
+        statement: '`fields` でボードが pecot の欄の決まりに合うと、空の `problems` と空の `deletable` を返します'
+      - id: PW-PROJECT-CHECK-06
+        pattern: unwanted
+        statement: 'もし pecot-status の欄が無いなら、作る選択肢を並べた `missing-field` の項目を返します。旧い名前の欄だけがあるときは、rename を案内します'
+      - id: PW-PROJECT-CHECK-07
+        pattern: unwanted
+        statement: 'もし pecot-status か Status に足りない選択肢があるなら、足す位置を添えた `missing-option` の項目を返します'
+      - id: PW-PROJECT-CHECK-08
+        pattern: event
+        statement: '`changes` を渡すと、読んだ欄に順に当てた後のボードを決まりに照らします'
+      - id: PW-PROJECT-CHECK-09
+        pattern: unwanted
+        statement: 'もし `changes` に github-ops が断る変更かカードの値を消す変更があるなら、`changes` の位置の項目を返します'
+      - id: PW-PROJECT-CHECK-10
+        pattern: unwanted
+        statement: 'もし pecot-status が単一選択の欄でないなら、`field-type` の項目を返します'
+      - id: PW-PROJECT-CHECK-11
+        pattern: event
+        statement: '`lanes` を渡すと、`pecot-lane` の欄が無いか値が足りないときに、足す値を添えた項目を返します'
+      - id: PW-PROJECT-CHECK-12
+        pattern: event
+        statement: '`fields` で当てた後のボードに pecot の使わない欄があると、その名前を `deletable` に並べます'
+      - id: PW-PROJECT-CHECK-13
+        pattern: unwanted
+        statement: 'もし `fields` に `project` が無いか、`create` の引数を渡したか、`reads.fields` が無いなら、その順に項目を返します'
+      - id: PW-PROJECT-CHECK-14
+        pattern: unwanted
+        statement: 'もし `reads` の値が公式の MCP の結果の形でないなら、`kind` が `github-mcp-shape` の失敗を返します'
+  PW-PROJECT-GET:
+    summary: 設定のキーの値を出します。キーを省くと、アクティブなプロジェクトと登録したリポジトリの要約を出します。
+    arguments:
+      key: '設定のキーです。今のキーは `aggregation_repo`（Epic を集めるリポジトリ）だけです。省くと要約を返します。'
+    constraints: []
+    details:
+      - 'アクティブな設定ファイルに保存してある、Epic を集めるリポジトリを `value` に入れて返します。未設定のときは、`value` を入れません。'
+      - 'キーは `aggregation_repo` だけです。ほかのキーを渡すと、`kind` が `invalid-input` の失敗を返します。'
+      - '`key` を省くと、設定の名前・host・所有者・番号・`aggregation_repo` を `project` に、リポジトリごとのブランチを `repositories` に入れます。'
+      - '`key` を渡したときの成功の結果の文は、Epic を集めるリポジトリの `owner/repo` です。未設定のときは `none` です。'
+    stdin: none
+    output:
+      format: none
+    mcp_output:
+      fields:
+        key: '`key` を渡したときだけ入ります。読んだ設定のキーです。今は `aggregation_repo` だけです。'
+        value: 'キーの値です。未設定のときと、`key` を省いたときは入りません。'
+        project: '`key` を省いたときだけ入ります。設定の名前（`name`）・`host`・`owner`・`number`・`aggregation_repo`（未設定は `null`）です。'
+        repositories: '`key` を省いたときだけ入ります。登録したリポジトリの配列です。要素は `full_name`・`develop_branch`・`release_branch` を持ちます。ブランチの未設定は `null` です。'
+    diagnostics: default
+    environment: []
+    exit_status:
+      - kind: no-active-project
+        when: 'アクティブなプロジェクトがありません。'
+      - kind: config-invalid
+        when: 'アクティブな設定ファイルの内容が不正です。'
+      - kind: invalid-input
+        when: '`key` が `aggregation_repo` ではありません。知らない引数などほかの引数の誤りも含みます。'
+      - kind: project-root-not-found
+        when: 'プロジェクトのルートを決められません。'
+      - kind: git-unresolved
+        when: '`directory` が Git リポジトリの外です。'
+      - kind: other
+        when: 'ほかの名前に当たらない失敗です。ツールの想定外の例外も含みます。'
+      - kind: session-directory-unresolved
+        when: '`directory` を省き、セッションのディレクトリが Git リポジトリの外です。ツールを動かしません。サーバが起動時にセッションのディレクトリを決められず、`directory` に絶対パスを渡さないときも含みます。`directory` の Git リポジトリのルートへ移れないときも同じです。'
+    on_error: default
+    effects:
+      - target: file
+        kind: read
+        what: 'アクティブな設定ファイルを読みます。'
+    prerequisites:
+      - 'アクティブなプロジェクトが要ります（`project_activate` で決めます）。'
+    idempotent: true
+    examples:
+      - arguments:
+          key: aggregation_repo
+        note: 'Epic を集めるリポジトリを返します。'
+    default_notes: {}
+    behaviors:
+      - id: PW-PROJECT-GET-01
+        pattern: event
+        statement: '値を設定していると、その値を結果の `value` に入れます'
+      - id: PW-PROJECT-GET-02
+        pattern: event
+        statement: '未設定だと、結果に `value` を入れずに成功を返します'
+      - id: PW-PROJECT-GET-03
+        pattern: unwanted
+        statement: 'もしアクティブなプロジェクトが無いなら、`kind` が `no-active-project` の失敗を返します'
+      - id: PW-PROJECT-GET-04
+        pattern: unwanted
+        statement: 'もし `aggregation_repo` でないキーを渡したなら、`kind` が `invalid-input` の失敗を返します'
+      - id: PW-PROJECT-GET-05
+        pattern: event
+        statement: '`key` を省いて呼ぶと、アクティブなプロジェクトの要約を `project` に、登録したリポジトリのブランチを `repositories` に入れます'
+  PW-PROJECT-LINK:
+    summary: プロジェクトの設定ファイルに、リポジトリを足すか更新します。GitHub のボードにはつなぎません。
+    arguments:
+      develop_branch: '開発ブランチの名前です。'
+      repo: 'リポジトリの名前です。`owner/repo` の形で渡します。'
+      release_branch: 'リリースブランチの名前です。'
+    constraints: []
+    details:
+      - 'アクティブなプロジェクトの設定ファイルに、リポジトリを足します。GitHub を読み書きしません。'
+      - 'リポジトリを GitHub のボードにつなぐのは、github-ops の `project-link` の操作です。'
+      - '登録済みのリポジトリでは、渡した引数の設定だけを更新します。'
+      - 'リポジトリの所有者は、プロジェクトの所有者と一致していなければなりません。'
+    stdin: none
+    output:
+      format: none
+    mcp_output:
+      fields:
+        repository: '設定に足した（変えた）リポジトリです。`owner/repo` の形です。'
+        projectNumber: 'アクティブなプロジェクトの番号です。'
+        change: '設定がどうなったかです。`create`（リポジトリを足した）か `update`（項目を変えた）です。'
+        configPath: 'プロジェクトの設定ファイルのパスです。'
+    diagnostics: default
+    environment: []
+    exit_status:
+      - kind: no-active-project
+        when: 'アクティブなプロジェクトがありません。'
+      - kind: config-invalid
+        when: 'アクティブな設定ファイルの内容が不正です。'
+      - kind: invalid-input
+        when: 'リポジトリが `owner/repo` の形でないか、所有者がプロジェクトの所有者と違います。'
+      - kind: invalid-input
+        when: '`repo` が無いか、ほかの引数の誤りがあります。'
+      - kind: project-root-not-found
+        when: 'プロジェクトのルートを決められません。'
+      - kind: git-unresolved
+        when: '`directory` が Git リポジトリの外です。'
+      - kind: other
+        when: 'ほかの名前に当たらない失敗です。ツールの想定外の例外も含みます。'
+      - kind: session-directory-unresolved
+        when: '`directory` を省き、セッションのディレクトリが Git リポジトリの外です。ツールを動かしません。サーバが起動時にセッションのディレクトリを決められず、`directory` に絶対パスを渡さないときも含みます。`directory` の Git リポジトリのルートへ移れないときも同じです。'
+    on_error: default
+    effects:
+      - target: file
+        kind: read
+        what: 'アクティブな設定ファイルを読みます。'
+      - target: file
+        kind: destructive
+        what: 'アクティブな設定ファイルに、リポジトリを足すか更新します。'
+    prerequisites:
+      - 'アクティブなプロジェクトが要ります（`project_activate` で決めます）。'
+    idempotent: true
+    examples:
+      - arguments:
+          repo: example-org/my-repo
+        note: 'リポジトリを登録します。'
+    default_notes: {}
+    behaviors:
+      - id: PW-PROJECT-LINK-01
+        pattern: event
+        statement: '未登録のリポジトリを渡すと、GitHub に要求を送らずに、設定ファイルだけに足します'
+      - id: PW-PROJECT-LINK-02
+        pattern: event
+        statement: '未登録のリポジトリを足すと、渡した引数の値を設定ファイルに書きます'
+      - id: PW-PROJECT-LINK-03
+        pattern: event
+        statement: '登録済みのリポジトリを渡すと、渡した引数の値だけを更新します'
+      - id: PW-PROJECT-LINK-13
+        pattern: unwanted
+        statement: 'もしリポジトリの所有者がプロジェクトの所有者と違うなら、`kind` が `invalid-input` の失敗を返します'
+      - id: PW-PROJECT-LINK-14
+        pattern: unwanted
+        statement: 'もしリポジトリが `owner/repo` の形でないなら、`kind` が `invalid-input` の失敗を返します'
+      - id: PW-PROJECT-LINK-15
+        pattern: unwanted
+        statement: 'もしアクティブなプロジェクトが無いなら、`kind` が `no-active-project` の失敗を返します'
+  PW-PROJECT-LIST:
+    summary: 使えるプロジェクトを一覧します。
+    constraints: []
+    details:
+      - '`.pecot/config/projects/` の下の設定ファイルを、ファイル名の順で `projects` に並べて返します。'
+      - 'アクティブなプロジェクトの要素は、`active` を `true` にします。'
+    stdin: none
+    output:
+      format: none
+    mcp_output:
+      fields:
+        projects: 'projects ディレクトリにあるプロジェクトの設定の配列です。1 つも無ければ空です。要素は `name`（`.json` を除いたファイル名）と `active`（アクティブな設定か）を持ちます。'
+    diagnostics: default
+    environment: []
+    exit_status:
+      - kind: invalid-input
+        when: '知らない引数など、引数の誤りがあります。'
+      - kind: project-root-not-found
+        when: 'プロジェクトのルートを決められません。'
+      - kind: git-unresolved
+        when: '`directory` が Git リポジトリの外です。'
+      - kind: other
+        when: 'ほかの名前に当たらない失敗です。ツールの想定外の例外も含みます。'
+      - kind: session-directory-unresolved
+        when: '`directory` を省き、セッションのディレクトリが Git リポジトリの外です。ツールを動かしません。サーバが起動時にセッションのディレクトリを決められず、`directory` に絶対パスを渡さないときも含みます。`directory` の Git リポジトリのルートへ移れないときも同じです。'
+    on_error: default
+    effects:
+      - target: file
+        kind: read
+        what: '`.pecot/config/projects/` の下の設定ファイルと、アクティブなプロジェクトの設定を読みます。'
+    prerequisites: []
+    idempotent: true
+    examples:
+      - arguments: {}
+        note: '設定ファイルとアクティブなプロジェクトを返します。'
+    default_notes: {}
+    behaviors:
+      - id: PW-PROJECT-LIST-01
+        pattern: event
+        statement: '設定ファイルがあると、ファイル名の順で `projects` に並べます'
+      - id: PW-PROJECT-LIST-02
+        pattern: event
+        statement: 'アクティブなプロジェクトの設定ファイルがあると、その要素の `active` を `true` にします'
+      - id: PW-PROJECT-LIST-03
+        pattern: event
+        statement: '設定ファイルが 1 つも無いと、`projects` を空の配列にして返します'
+  PW-PROJECT-SET:
+    summary: 設定のキーに値を入れます。キーは Epic を集めるリポジトリ（`aggregation_repo`）です。
+    arguments:
+      key: '設定のキーです。今のキーは `aggregation_repo`（Epic を集めるリポジトリ）だけです。'
+      value: 'Epic を集めるリポジトリです。`owner/repo` の形で渡します。'
+      yes: '既にある値を、確認なしで上書きするかどうかです。上書きの知らせは、`warnings` に入ります。'
+    constraints: []
+    details:
+      - 'Epic を集めるリポジトリを、アクティブなプロジェクトの設定ファイルに保存します。'
+      - 'キーは `aggregation_repo` だけです。ほかのキーを渡すと、`kind` が `invalid-input` の失敗を返します。'
+      - '`issue_check` は、`kind` が `epic` の Issue の作り先を、保存したリポジトリと比べます。'
+      - '違う値を上書きするときは、必ず `warnings` に 1 つ入れます。'
+      - '`yes` は、その知らせから確認の案内を省くだけです。'
+      - '既に保存してある値と同じ値を渡すと、何も変えずに、`change` を `unchanged` にして成功を返します。'
+    stdin: none
+    output:
+      format: none
+    mcp_output:
+      fields:
+        key: '設定したキーです。今は `aggregation_repo` だけです。'
+        value: '実行後のキーの値です。'
+        previous: '実行前のキーの値です。未設定だったときは入りません。'
+        change: '設定がどうなったかです。`create`（未設定だった）・`update`（値を置き換えた）・`unchanged`（既に同じ値だった）のどれかです。'
+        configPath: 'アクティブなプロジェクトの設定ファイルの絶対パスです。`change` がどれでも入ります。'
+    diagnostics: default
+    environment: []
+    exit_status:
+      - kind: invalid-input
+        when: '値が `owner/repo` の形ではありません。'
+      - kind: no-active-project
+        when: 'アクティブなプロジェクトがありません。'
+      - kind: config-invalid
+        when: 'アクティブな設定ファイルの内容が不正です。'
+      - kind: invalid-input
+        when: '`key` か `value` がありません。`key` が `aggregation_repo` でないときと、ほかの引数の誤りも含みます。'
+      - kind: project-root-not-found
+        when: 'プロジェクトのルートを決められません。'
+      - kind: git-unresolved
+        when: '`directory` が Git リポジトリの外です。'
+      - kind: other
+        when: 'ほかの名前に当たらない失敗です。ツールの想定外の例外も含みます。'
+      - kind: session-directory-unresolved
+        when: '`directory` を省き、セッションのディレクトリが Git リポジトリの外です。ツールを動かしません。サーバが起動時にセッションのディレクトリを決められず、`directory` に絶対パスを渡さないときも含みます。`directory` の Git リポジトリのルートへ移れないときも同じです。'
+    on_error: default
+    effects:
+      - target: file
+        kind: read
+        what: 'アクティブな設定ファイルを読みます。'
+      - target: file
+        kind: destructive
+        what: 'アクティブな設定ファイルに `aggregation_repo` を書きます。'
+    prerequisites:
+      - 'アクティブなプロジェクトが要ります（`project_activate` で決めます）。'
+    idempotent: true
+    examples:
+      - arguments:
+          key: aggregation_repo
+          value: example-org/roadmap
+        note: 'Epic を集めるリポジトリを設定します。'
+    default_notes: {}
+    behaviors:
+      - id: PW-PROJECT-SET-01
+        pattern: event
+        statement: '未設定の状態で値を渡すと、設定ファイルに書きます'
+      - id: PW-PROJECT-SET-02
+        pattern: event
+        statement: '未設定の状態で値を渡すと、結果の `change` を `create` にします'
+      - id: PW-PROJECT-SET-03
+        pattern: event
+        statement: '既にある値と同じ値を渡すと、結果の `change` を `unchanged` にします'
+      - id: PW-PROJECT-SET-04
+        pattern: unwanted
+        statement: 'もし既にある値と違う値を渡したなら、上書きの知らせを `warnings` に入れます'
+      - id: PW-PROJECT-SET-05
+        pattern: event
+        statement: '`yes` を付けて上書きすると、上書きの知らせから確認の案内を省きます'
+      - id: PW-PROJECT-SET-06
+        pattern: unwanted
+        statement: 'もし値が `owner/repo` の形でないなら、`kind` が `invalid-input` の失敗を返します'
+      - id: PW-PROJECT-SET-07
+        pattern: unwanted
+        statement: 'もしアクティブなプロジェクトが無いなら、`kind` が `no-active-project` の失敗を返します'
+      - id: PW-PROJECT-SET-08
+        pattern: unwanted
+        statement: 'もし `aggregation_repo` でないキーを渡したなら、`kind` が `invalid-input` の失敗を返します'
+  PW-PROJECT-UNSET:
+    summary: 設定のキーの値を消します。キーは Epic を集めるリポジトリ（`aggregation_repo`）で、消した後で Epic を作るには、引数 `repo` が要ります。
+    arguments:
+      key: '設定のキーです。今のキーは `aggregation_repo`（Epic を集めるリポジトリ）だけです。'
+    constraints: []
+    details:
+      - 'アクティブなプロジェクトの設定ファイルから、Epic を集めるリポジトリを消します。'
+      - 'キーは `aggregation_repo` だけです。ほかのキーを渡すと、`kind` が `invalid-input` の失敗を返します。'
+      - '未設定の値を消しても、何も変えずに、`change` を `unchanged` にして成功を返します。'
+      - '消した後は、`issue_check` が Epic の作り先を比べません。作り先は `owner`・`repo` で決めます。'
+    stdin: none
+    output:
+      format: none
+    mcp_output:
+      fields:
+        key: '消したキーです。今は `aggregation_repo` だけです。'
+        previous: '実行前のキーの値です。未設定だったときは入りません。'
+        change: '設定がどうなったかです。`delete`（キーを消した）か `unchanged`（もともと未設定だった）です。'
+        configPath: 'アクティブなプロジェクトの設定ファイルの絶対パスです。`change` がどれでも入ります。'
+    diagnostics: default
+    environment: []
+    exit_status:
+      - kind: no-active-project
+        when: 'アクティブなプロジェクトがありません。'
+      - kind: config-invalid
+        when: 'アクティブな設定ファイルの内容が不正です。'
+      - kind: invalid-input
+        when: '`key` がありません。`key` が `aggregation_repo` でないときと、知らない引数などほかの引数の誤りも含みます。'
+      - kind: project-root-not-found
+        when: 'プロジェクトのルートを決められません。'
+      - kind: git-unresolved
+        when: '`directory` が Git リポジトリの外です。'
+      - kind: other
+        when: 'ほかの名前に当たらない失敗です。ツールの想定外の例外も含みます。'
+      - kind: session-directory-unresolved
+        when: '`directory` を省き、セッションのディレクトリが Git リポジトリの外です。ツールを動かしません。サーバが起動時にセッションのディレクトリを決められず、`directory` に絶対パスを渡さないときも含みます。`directory` の Git リポジトリのルートへ移れないときも同じです。'
+    on_error: default
+    effects:
+      - target: file
+        kind: read
+        what: 'アクティブな設定ファイルを読みます。'
+      - target: file
+        kind: destructive
+        what: 'アクティブな設定ファイルから `aggregation_repo` を消します。'
+    prerequisites:
+      - 'アクティブなプロジェクトが要ります（`project_activate` で決めます）。'
+    idempotent: true
+    examples:
+      - arguments:
+          key: aggregation_repo
+        note: 'Epic を集めるリポジトリの設定を消します。'
+    default_notes: {}
+    behaviors:
+      - id: PW-PROJECT-UNSET-01
+        pattern: event
+        statement: '値を設定していると、設定ファイルから消します'
+      - id: PW-PROJECT-UNSET-02
+        pattern: event
+        statement: '値を設定していると、結果の `change` を `delete` にし、消した値を `previous` に入れます'
+      - id: PW-PROJECT-UNSET-03
+        pattern: event
+        statement: '未設定だと、結果の `change` を `unchanged` にします'
+      - id: PW-PROJECT-UNSET-04
+        pattern: unwanted
+        statement: 'もしアクティブなプロジェクトが無いなら、`kind` が `no-active-project` の失敗を返します'
+      - id: PW-PROJECT-UNSET-05
+        pattern: unwanted
+        statement: 'もし `aggregation_repo` でないキーを渡したなら、`kind` が `invalid-input` の失敗を返します'
+  PW-SESSION-FINISH:
+    summary: マージ済みの PR の手元の後片付けをします。待っている Issue の判定の変化と、スタックし直す Issue を返します。GitHub を読み書きしません。
+    arguments:
+      pr_ref: 'PR の参照です。`owner/repo/N` か、番号だけの短い形 `N` で渡します。'
+      project: '`.pecot/config/projects` の下にある、プロジェクトの設定の名前です。`.json` を付けずに渡します。省くと、対象のリポを含む設定を使います。'
+      reads: '公式の MCP の読み取りの結果です。PR（`pull_request_read` の `get`）は必ず渡します。閉じる Issue の `get_blocking` と、子 PR の `list_pull_requests` も渡します。待っている Issue の判定に要る Issue・blocked-by・PR・ボードは、結果のまま渡します。'
+    constraints: []
+    details:
+      - '`reads.pull_request` の PR がマージ済みかを見て、手元を片付けます。Issue を閉じず、ボードの列も動かしません。マージで動く `pecot-board-sync` のワークフローが行います。'
+      - 'リモートの head ブランチを消しません。マージの後にブランチを消すかは、リポの設定で決まります。'
+      - 'PR が閉じる Issue の 1 つ目は、本文の Closes・Fixes・Resolves の後に書いた PR のリポの Issue です。コードと HTML コメントの中は数えません。2 つ目は、head ブランチ名の末尾の番号の Issue です。'
+      - '`reads.blocking` の、閉じる Issue を待っている開いた Issue ごとに、マージの前と後の判定を求めます。判定が変わった Issue を `readinessChanges` に入れます。`from` は、閉じる Issue と PR がまだ開いていたとしたときの判定です。'
+      - '`restack` には 2 種類の Issue を入れます。閉じる Issue に `stack` で載って着手の跡がある Issue と、`reads.children` の開いた子 PR の Issue です。その作業ディレクトリでスタックし直すよう、`warnings` でも知らせます。'
+      - '判定に要る読み取りが無い Issue は判定せず、足りない読み取りを `warnings` で案内します。`reads.blocking` か `reads.children` が無いときも、`warnings` で案内します。'
+      - 'ローカルのチェックアウトを切り替える先は、Claude Code が `.claude/worktrees/<name>` に作った worktree では、`worktree-<name>` です。ほかの worktree では決まらないので、ローカルの片付けを飛ばします。worktree の外では、`develop_branch` です。切り替えた後、remote の `origin` から pull します。`origin` が無ければ、最初の remote を使います。その後、ローカルの head ブランチを `git branch -D` で削除します。'
+      - '今のディレクトリのリポジトリが PR のリポジトリと違うときは、ローカルの片付けを飛ばします。'
+      - 'ローカルの片付けを飛ばしたときと、手順が失敗したときは、その理由を `warnings` に入れます。'
+      - 'ローカルの片付けの後、`.pecot/state/` の下の `.pecot-base`・`.pecot-session-title` を消します。古い版の `.pecot-quick-mode`・`.pecot-active` が残っていても触れません。'
+      - 'フラグを消すのは、`.pecot-session-title` の番号が PR の閉じる Issue のときと、番号が無いときだけです。ほかの Issue の番号なら、次の Issue の記録なので消しません。'
+      - '参照の短い形の `N` は、引数 `repo` の値で補います。その値が無ければ、今のディレクトリの git remote で補います。'
+    stdin: none
+    output:
+      format: none
+    mcp_output:
+      fields:
+        deletedBranches: '削除したローカルのブランチの配列です。要素は `branch` と `location`（常に `local`）を持ちます。'
+        readinessChanges: '判定が変わった Issue の配列です。要素は `issue`（`#N` か `owner/repo#N`）・`from`・`to` を持ちます。`from` と `to` は `blocked`・`startable`・`stackable on #N` のどれかです。無ければ空の配列です。'
+        restack: 'マージしたブランチの上にスタックした Issue の配列です。要素は `issue` と、分かれば `branch` を持ちます。その作業ディレクトリでスタックし直しが要ります。無ければ空の配列です。'
+        currentBranch: 'ローカルの後片付けのあとのブランチです。後片付けを飛ばしたときは入りません。'
+    diagnostics: default
+    environment: []
+    exit_status:
+      - kind: no-active-project
+        when: '対象のリポを含むプロジェクトの設定が 2 つ以上あり、使う設定が決まりません。アクティブなプロジェクトが候補を指さず、`project` もありません。'
+      - kind: repo-not-in-project
+        when: '対象のリポを含むプロジェクトの設定がありません。`project` で選んだ設定が対象のリポを含まないときも含みます。'
+      - kind: project-not-found
+        when: '`project` の名前の設定がありません。'
+      - kind: pr-state
+        when: '`reads.pull_request` の PR がマージされていません。'
+      - kind: github-mcp-shape
+        when: '`reads` に渡した値が、公式の GitHub MCP のツールの結果の形と違います。'
+      - kind: invalid-input
+        when: '`pr_ref` の形が誤っているか、`reads.pull_request` が `pr_ref` の PR でないか、ほかの引数の誤りがあります。'
+      - kind: project-root-not-found
+        when: 'プロジェクトのルートを決められません。'
+      - kind: git-unresolved
+        when: '`directory` が Git リポジトリの外です。'
+      - kind: other
+        when: 'ほかの名前に当たらない失敗です。ツールの想定外の例外も含みます。'
+      - kind: session-directory-unresolved
+        when: '`directory` を省き、セッションのディレクトリが Git リポジトリの外です。ツールを動かしません。サーバが起動時にセッションのディレクトリを決められず、`directory` に絶対パスを渡さないときも含みます。`directory` の Git リポジトリのルートへ移れないときも同じです。'
+    on_error: 'マージされていない PR では、何も変えません。checkout に失敗したときは、pull とブランチの削除を飛ばし、フラグは消します。`warnings` に入れて飛ばした手順があっても、成功を返します。'
+    effects:
+      - target: git
+        kind: destructive
+        what: '開発ブランチか、Claude Code の worktree の `worktree-<name>` のブランチを checkout して pull します。ローカルの head ブランチを `git branch -D` で削除します。'
+      - target: file
+        kind: destructive
+        what: '`.pecot/state/` の下のフラグを消します。'
+      - target: file
+        kind: read
+        what: 'プロジェクトの設定ファイルを読みます。対象のリポを含む設定を探すため、`.pecot/config/projects` の設定ファイルとアクティブな設定ファイルを全部読みます。'
+    prerequisites:
+      - '対象のリポを `repositories` か `aggregation_repo` に持つプロジェクトの設定が要ります。2 つ以上あるときは、アクティブなプロジェクトか `project` で選びます。'
+      - 'PR は、マージ済みでなければなりません。'
+    idempotent: true
+    examples:
+      - arguments:
+          pr_ref: example-org/my-repo/123
+          reads:
+            pull_request: '<pull_request_read の get の結果>'
+        note: 'マージ済みの PR の手元の後片付けをします。`reads` には、公式の MCP で読んだ PR などを渡します。'
+    default_notes:
+      pr_ref: '短い形の `N` は、引数 `repo` の値で補います。その値が無ければ、今のディレクトリの git remote で補います。'
+      project: '省くと、対象のリポを含む設定を使います。2 つ以上あるときは、その中のアクティブな設定を使います。'
+    behaviors:
+      - id: PW-SESSION-FINISH-01
+        pattern: event
+        statement: 'マージ済みの PR の読み取りを受けると、手元を片付けます。GitHub を読み書きせず、Issue を閉じず、ボードの列も動かしません'
+      - id: PW-SESSION-FINISH-06
+        pattern: event
+        statement: 'セッションのリポジトリが PR のリポジトリと同じだと、worktree の外なら `develop_branch` のブランチに切り替えます。Claude Code が作った `.claude/worktrees/<name>` の worktree では、手元の `worktree-<name>` のブランチへ切り替えます'
+      - id: PW-SESSION-FINISH-07
+        pattern: event
+        statement: 'ブランチを切り替えると、`origin` の remote（無ければ最初の remote）から `develop_branch` を pull します'
+      - id: PW-SESSION-FINISH-08
+        pattern: event
+        statement: 'pull すると、ローカルの head ブランチを `git branch -D` で削除し、`deletedBranches` に `local` で入れます'
+      - id: PW-SESSION-FINISH-09
+        pattern: event
+        statement: 'ローカルの片付けを終えると、フラグのファイルを消します'
+      - id: PW-SESSION-FINISH-19
+        pattern: unwanted
+        statement: 'もしセッションのリポジトリが PR のリポジトリと違うなら、`warnings` に 1 つ入れ、ローカルの片付けを飛ばします'
+      - id: PW-SESSION-FINISH-23
+        pattern: unwanted
+        statement: 'もし checkout に失敗したなら、pull と `git branch -D` を飛ばします'
+      - id: PW-SESSION-FINISH-24
+        pattern: unwanted
+        statement: 'もし PR がマージされていないなら、`kind` が `pr-state` の失敗を返し、GitHub の画面でマージするよう案内する文を `detail` に入れ、何も変えません'
+      - id: PW-SESSION-FINISH-28
+        pattern: unwanted
+        statement: 'もし `pr_ref` の形が誤っているか、`reads.pull_request` が `pr_ref` の PR でないなら、`kind` が `invalid-input` の失敗を返します'
+      - id: PW-SESSION-FINISH-33
+        pattern: event
+        statement: '閉じる Issue を待っている Issue の判定がマージで変わると、その Issue を `readinessChanges` に入れます。変わった Issue が無ければ空の配列にします'
+      - id: PW-SESSION-FINISH-35
+        pattern: event
+        statement: 'マージしたブランチの上にスタックした Issue があると、`restack` に入れ、`pr_restack` でのスタックし直しを `warnings` で案内します'
+      - id: PW-SESSION-FINISH-43
+        pattern: unwanted
+        statement: 'もし対象のリポを含む設定が無いなら、`kind` が `repo-not-in-project` の失敗を返します'
+      - id: PW-SESSION-FINISH-44
+        pattern: event
+        statement: '`project` に設定の名前を渡して呼ぶと、対象のリポを含む設定が 2 つ以上あっても、その設定を使います'
+      - id: PW-SESSION-FINISH-46
+        pattern: unwanted
+        statement: 'もし `.pecot-session-title` の番号が PR の閉じる Issue でないなら、`.pecot-base` と `.pecot-session-title` を消さずに残します'
+      - id: PW-SESSION-FINISH-47
+        pattern: unwanted
+        statement: 'もし Claude Code の作った worktree でないか、ブランチ `worktree-<name>` が手元に無いなら、ブランチを切り替えません。`warnings` で伝え、ローカルの片付けを飛ばします'
+      - id: PW-SESSION-FINISH-48
+        pattern: unwanted
+        statement: 'もし判定に要る読み取りが `reads` に無いなら、その Issue を判定せず、足りない読み取りを `warnings` で案内します'
+  PW-SESSION-SHOW:
+    summary: セッションのブランチ、リポジトリ、作業中の Issue、スタックの記録、比べる base、worktree を手元で読んで出します。GitHub を読みません。
+    arguments:
+      directory: '対象の Git リポジトリのパスです。絶対パスと相対パスのどちらも渡せます。'
+      project: '`.pecot/config/projects` の下にある、プロジェクトの設定の名前です。`.json` を付けずに渡します。省くと、対象のリポを含む設定を使います。'
+    constraints: []
+    details:
+      - '今のブランチ、remote の `origin`（無ければ最初の remote）のリポジトリ、セッションの作業中の Issue を返します。どれも `directory` で読みます。'
+      - '作業中の Issue は `owner/repo/N` です。`owner/repo` はその remote のリポジトリで、`N` はブランチ名の最後のスラッシュより後ろにある末尾の番号です。remote を読めないか URL の形が合わないとき、ブランチ名の最後の区切りが数字だけでないとき、番号が 0 のとき、detached HEAD のときは、作業中の Issue はありません。'
+      - 'Issue の題・本文と、今のブランチを base にした PR は返しません。公式の MCP の `issue_read` と `list_pull_requests` で読みます。'
+      - '記録は、`directory` の git リポジトリの toplevel の `.pecot/state/.pecot-base` を読みます。スタック先の Issue を指すときは、`stack` にブランチ・Issue・着手したときのコミットを入れます。記録の形が誤っていれば、`warnings` に入れます。'
+      - '`baseBranch` は、作業と比べる remote のブランチです。スタックして親ブランチが remote にあれば `<remote>/<親ブランチ>`、そうでなければ `<remote>/<develop_branch>` です。親ブランチが remote にあるかは、`git fetch` をせずに remote へ尋ねて決めます。届かないときは、追跡参照で決めます。'
+      - '親ブランチが remote で見つかっても追跡参照が無いときは、`<remote>/<develop_branch>` と比べます。`warnings` に、`git fetch` の案内を入れます。'
+      - '`baseBranch` を決められないときは入れず、`warnings` に理由を入れます。設定を選べないとき、`develop_branch` が設定に無いとき、そのブランチが手元に無いときです。'
+      - '`worktree` には、`git worktree list` の出力、今のディレクトリの名前、linked worktree かどうかを入れます。'
+      - 'このツールは診断用です。読めない値は省き、失敗を返しません。何も書き込みません。'
+    stdin: none
+    output:
+      format: none
+    mcp_output:
+      fields:
+        branch: '今のブランチです。読めなければ入りません。'
+        repository: 'git remote のリポジトリ（`owner/repo`）です。読めなければ入りません。'
+        activeIssue: '作業中の Issue です。`reference`（`owner/repo/N`）を持ちます。無ければ入りません。'
+        stack: '`.pecot-base` のスタックの記録です。`branch`・`stackedOn`（`owner/repo/N`）・`sha` を持ちます。スタックしていなければ入りません。'
+        baseBranch: '作業と比べる remote のブランチ（`<remote>/<branch>`）です。決められなければ入りません。'
+        worktree: '`list`（`git worktree list` の出力）・`directoryName`（今のディレクトリの名前）・`isWorktree` を持ちます。`isWorktree` は linked worktree かどうかで、決められなければ入りません。'
+    diagnostics: default
+    environment: []
+    exit_status:
+      - kind: invalid-input
+        when: '知らない引数や、実在しない `directory` など、引数の誤りです。'
+      - kind: project-root-not-found
+        when: 'プロジェクトのルートを決められません。'
+      - kind: git-unresolved
+        when: '`directory` が Git リポジトリの外です。'
+      - kind: other
+        when: 'ほかの名前に当たらない失敗です。ツールの想定外の例外も含みます。'
+      - kind: session-directory-unresolved
+        when: '`directory` を省き、セッションのディレクトリが Git リポジトリの外です。ツールを動かしません。サーバが起動時にセッションのディレクトリを決められず、`directory` に絶対パスを渡さないときも含みます。`directory` の Git リポジトリのルートへ移れないときも同じです。'
+    on_error: default
+    effects:
+      - target: git
+        kind: read
+        what: '今のブランチ・remote・worktree の一覧を読み、スタックしているときは親ブランチが remote にあるかを `git ls-remote` で尋ねます。'
+      - target: file
+        kind: read
+        what: '`.pecot/state/.pecot-base` と、プロジェクトの設定ファイルを読みます。'
+    prerequisites: []
+    idempotent: true
+    examples:
+      - arguments:
+          directory: .
+        note: '今のディレクトリのセッションの状態を返します。'
+    default_notes:
+      directory: '省くと、今のディレクトリを読みます。'
+      project: '省くと、対象のリポを含む設定を使います。2 つ以上あるときは、その中のアクティブな設定を使います。'
+    behaviors:
+      - id: PW-SESSION-SHOW-01
+        pattern: event
+        statement: '呼ぶと、GitHub を読まずに、今のブランチ・remote のリポジトリ・作業中の Issue の参照・`worktree` を返します'
+      - id: PW-SESSION-SHOW-02
+        pattern: state
+        statement: '`.pecot-base` がスタック先の Issue を指す間、`stack` にブランチ・Issue・コミットを入れます'
+      - id: PW-SESSION-SHOW-03
+        pattern: event
+        statement: 'スタックしていないと、`baseBranch` に `<remote>/<develop_branch>` を入れます'
+      - id: PW-SESSION-SHOW-04
+        pattern: event
+        statement: 'スタックしていて親ブランチが remote にあると、`baseBranch` に `<remote>/<親ブランチ>` を入れます。remote に無いと答えたときは `<remote>/<develop_branch>` を入れます'
+      - id: PW-SESSION-SHOW-05
+        pattern: unwanted
+        statement: 'もし `baseBranch` を決められないなら、`baseBranch` を入れず、`warnings` に理由を入れ、失敗を返しません'
+      - id: PW-SESSION-SHOW-06
+        pattern: unwanted
+        statement: 'もしブランチ名が番号で終わらないなら、`activeIssue` を入れません'
+  PW-SESSION-START:
+    summary: '`github-ops` の `link-branch` で作ったブランチの着手を手元に記録します。GitHub を読み書きしません。'
+    arguments:
+      issue_ref: '作業の Issue の参照です。`owner/repo/N` の形で渡します。'
+      base: '`link-branch` の結果の `base` です。ブランチを作った元のブランチです。'
+      sha: '`link-branch` の結果の `sha` です。ブランチを作った元のコミットの SHA を、省かずに渡します。'
+      stacked_on: '`branch_check` の結果の `stacked_on` です。スタックしたときだけ渡します。'
+      title: '作業の Issue の題です。セッション名に使います。'
+      reads: '公式の MCP の読み取りの結果です。`pull_requests` に、今のブランチの `list_pull_requests`（`head` に `<owner>:<今のブランチ>`、`state` に `all`）の結果を渡します。'
+    constraints: []
+    details:
+      - '`.pecot/state/.pecot-base` に、`base`・`sha`、スタックしたときはスタック先の Issue を書きます。'
+      - '作業ディレクトリ `.pecot/work/<N>/` を作り、セッション名を `.pecot/state/.pecot-session-title` に書きます。'
+      - 'ブランチを作らず、チェックアウトもせず、ボードの列も動かしません。ブランチは、`branch_check` で確かめた引数で `github-ops` の `link-branch` が作ります。'
+      - '前にマージされた PR の手元の後片付けの取りこぼしを確かめます。見るのは、今のディレクトリのリポが Issue のリポで、今のブランチ名が `/<N>` で終わるときです。'
+      - '`reads.pull_requests` のそのブランチの PR がマージ済みで、開いた PR が無ければ、取りこぼしです。`warnings` と `leftovers` に入れ、呼ぶ `session_finish` を添えます。取りこぼしがあっても止めません。'
+      - '`reads.pull_requests` が無いときは、取りこぼしを確かめず、読むツールを `warnings` で案内します。'
+    stdin: none
+    output:
+      format: none
+    mcp_output:
+      fields:
+        repository: 'ブランチのリポジトリ（`owner/repo`）です。'
+        base: 'ブランチを作った元のブランチです。'
+        stackedOn: 'スタック先の Issue の番号です。スタックしていなければ入りません。'
+        issue: '作業の Issue（`owner/repo/N`）です。'
+        workDirectory: '作業ディレクトリの絶対パスです。作れなかったときは入りません。'
+        leftovers: '手元の後片付けが残った、前にマージされた PR の配列です。要素は `pullRequest`（`owner/repo/N`）を持ちます。無ければ入りません。'
+    diagnostics: default
+    environment: []
+    exit_status:
+      - kind: invalid-input
+        when: '`issue_ref` か `stacked_on` が `owner/repo/N` の形でないか、`sha` が SHA の形でないか、ほかの引数の誤りがあります。'
+      - kind: github-mcp-shape
+        when: '`reads` に渡した値が、公式の GitHub MCP のツールの結果の形と違います。'
+      - kind: project-root-not-found
+        when: 'プロジェクトのルートを決められません。'
+      - kind: git-unresolved
+        when: '`directory` が Git リポジトリの外です。'
+      - kind: other
+        when: 'ほかの名前に当たらない失敗です。ツールの想定外の例外も含みます。'
+      - kind: session-directory-unresolved
+        when: '`directory` を省き、セッションのディレクトリが Git リポジトリの外です。ツールを動かしません。サーバが起動時にセッションのディレクトリを決められず、`directory` に絶対パスを渡さないときも含みます。`directory` の Git リポジトリのルートへ移れないときも同じです。'
+    on_error: default
+    effects:
+      - target: file
+        kind: write
+        what: '`.pecot/state/.pecot-base`・`.pecot/state/.pecot-session-title` を書き、`.pecot/work/<N>/` を作ります。'
+      - target: git
+        kind: read
+        what: '今のブランチと remote を読みます。'
+    prerequisites:
+      - 'ブランチを `github-ops` の `link-branch` で作り、チェックアウトしておきます。'
+    idempotent: true
+    examples:
+      - arguments:
+          issue_ref: example-org/my-repo/42
+          base: main
+          sha: 0123456789abcdef0123456789abcdef01234567
+          title: 一覧画面に状態の列を出す
+        note: '`link-branch` で作ったブランチの着手を記録します。'
+    default_notes:
+      stacked_on: '省くと、スタックしていないものとして記録します。'
+      reads: '省くと、後片付けの取りこぼしを確かめません。'
+    behaviors:
+      - id: PW-SESSION-START-01
+        pattern: event
+        statement: '`issue_ref`・`base`・`sha` を受けると、GitHub を読み書きせず、ブランチを作らずに、`.pecot-base`・作業ディレクトリ・セッション名を書きます'
+      - id: PW-SESSION-START-02
+        pattern: event
+        statement: '`stacked_on` を受けると、`.pecot-base` にスタック先の Issue を書き、`stackedOn` にその番号を入れます'
+      - id: PW-SESSION-START-03
+        pattern: event
+        statement: '今のブランチの PR がマージ済みで開いた PR が無いと、`warnings` と `leftovers` に入れ、呼ぶ `session_finish` を添えます'
+      - id: PW-SESSION-START-04
+        pattern: unwanted
+        statement: 'もし `reads.pull_requests` が無いなら、取りこぼしを確かめず、読むツールを `warnings` で案内します'
+      - id: PW-SESSION-START-05
+        pattern: unwanted
+        statement: 'もし `issue_ref`・`stacked_on` が `owner/repo/N` の形でないか、`sha` が SHA の形でないなら、何も書かずに `kind` が `invalid-input` の失敗を返します'
+  PW-WORKFLOW-DOCTOR:
+    summary: ワークフローの雛形と、雛形の要る設定が、導入先のリポにそろっているかを確かめます。
+    arguments:
+      name: '雛形の一覧の名前です。`board-sync`・`review`・`handoff`・`github-ops` のどれかです。'
+      directory: '対象の Git リポジトリの中のディレクトリです。サブディレクトリでも、リポのルートを使います。絶対パスと相対パスのどちらも渡せます。省くと、セッションのディレクトリです。'
+      reads: 'github-ops の `workflow-doctor` の操作の結果を `settings` に渡します。`PECOT_RESULT` の行の JSON か、その `result` です。github-ops をまだ動かせないときは、省くか失敗の結果を渡します。'
+    constraints: []
+    details:
+      - '`directory` のリポに、名前の雛形のワークフローのファイルと、雛形が要る GitHub の設定がそろっているかを確かめます。GitHub を読み書きせず、何も書きません。'
+      - 'リポは `directory` の git remote から読みます。プロジェクトの設定とボードは読みません。'
+      - '確かめた項目を、結果の `items` に 1 つずつ入れます。状態の `state` は `ok`・`missing`・`outdated`・`skipped` のどれかです。'
+      - '項目は、ワークフローのファイル、その 1 行目の版の目印、雛形が要る secret と変数です。`review` では、Claude の GitHub App も項目です。`handoff`・`github-ops` は Claude の GitHub App を使いません。'
+      - '`review` と `handoff` の要る設定は同じで、モデルの認証だけです。secret `CLAUDE_CODE_OAUTH_TOKEN` か、`PECOT_AGENT_ANTHROPIC_*` の 4 つの変数のすべてが要ります。`PECOT_AGENT_APP_*` は読みません。'
+      - '`github-ops` では、変数 `PECOT_AGENT_APP_CLIENT_ID` と secret `PECOT_AGENT_APP_PRIVATE_KEY` の両方が要ります。それぞれを項目に入れます。モデルの認証は要りません。'
+      - '`board-sync` では、token の組が 1 つ要ります。1 つは、変数 `PECOT_BOARD_SYNC_APP_CLIENT_ID` と secret `PECOT_BOARD_SYNC_APP_PRIVATE_KEY` の組です。もう 1 つは、変数 `PECOT_BOARD_SYNC_USE_PAT` と secret `PECOT_BOARD_SYNC_TOKEN` の組です。'
+      - '同梱の雛形が pecot の action を使うときは、ファイルが npx の `@pecot/workflow-mcp` でなく pecot の action を呼んでいるかを項目に入れます。npx で `@pecot/workflow-mcp` を呼ぶファイルは `outdated` です。'
+      - 'secret と変数の名前は、`reads.settings` から読みます。github-ops がリポと organization の単位の一覧を読み、名前だけを返します。'
+      - '`reads.settings` の一覧が `complete` でないと、その一覧に名前の見つからない項目を `skipped` にします。`skipped` は足りないと数えません。'
+      - '`reads.settings` が無いか失敗の結果なら、secret と変数の項目をすべて `skipped` にします。'
+      - '`review` で、Claude の GitHub App が入っているかは、リポのトークンでは読めません。いつも `skipped` で入れます。'
+      - '`missing`・`outdated` の項目が 1 つでもあると、失敗を返します。'
+    stdin: none
+    output:
+      format: none
+    mcp_output:
+      fields:
+        repository: 'git remote のリポジトリです。`owner/repo` の形です。'
+        items: '確かめた項目の一覧です。項目ごとに `name`（確かめたもの）と `state`（`ok`・`missing`・`outdated`・`skipped`）を持ちます。失敗のときも入ります。'
+        ready: '`missing`・`outdated` の項目が無いかどうかです。'
+    diagnostics: default
+    environment: []
+    exit_status:
+      - kind: repo-setting-missing
+        when: '`missing`・`outdated` の項目があります。`detail` が、その項目の数を示します。'
+      - kind: invalid-input
+        when: '名前が雛形の一覧に無いか、`directory` が無いパス・ファイル・読めないディレクトリです。`reads.settings` が `workflow-doctor` の結果の形でないときと、ほかの引数の誤りも含みます。'
+      - kind: git-unresolved
+        when: '`directory` が Git リポジトリの外か、その git remote からリポジトリを読めません。'
+      - kind: other
+        when: 'ほかの名前に当たらない失敗です。ツールの想定外の例外も含みます。'
+      - kind: session-directory-unresolved
+        when: '`directory` を省き、セッションのディレクトリが Git リポジトリの外です。ツールを動かしません。サーバが起動時にセッションのディレクトリを決められず、`directory` に絶対パスを渡さないときも含みます。`directory` の Git リポジトリのルートへ移れないときも同じです。'
+    on_error: '`missing`・`outdated` の項目があるときは、`kind` が `repo-setting-missing` の失敗を返し、`detail` にその項目の数を入れます。この失敗の結果にも、`repository`・`items`・`ready` が入ります。'
+    effects:
+      - target: git
+        kind: read
+        what: '`directory` を含むリポのルートと、その remote の URL を読みます。'
+      - target: file
+        kind: read
+        what: 'リポのルートの下のワークフローのファイルと、同梱の雛形を読みます。'
+    prerequisites:
+      - 'secret と変数を確かめるには、先に github-ops の `workflow-doctor` の操作を動かし、その結果を `reads.settings` に渡します。'
+    idempotent: true
+    examples:
+      - arguments:
+          name: review
+        note: '自動レビューのファイルと設定を確かめます。`reads.settings` に github-ops の `workflow-doctor` の結果を渡します。'
+    default_notes:
+      directory: 'セッションのディレクトリです。'
+    behaviors:
+      - id: PW-WORKFLOW-DOCTOR-01
+        pattern: event
+        statement: '呼ぶと、確かめた項目を、`name` と `state` の組で結果の `items` に入れます'
+      - id: PW-WORKFLOW-DOCTOR-02
+        pattern: unwanted
+        statement: 'もしワークフローのファイルが無いなら、その項目を `missing` にして失敗を返します'
+      - id: PW-WORKFLOW-DOCTOR-03
+        pattern: unwanted
+        statement: 'もしファイルの版が同梱の雛形より古いなら、その項目を `outdated` にして失敗を返します'
+      - id: PW-WORKFLOW-DOCTOR-05
+        pattern: unwanted
+        statement: 'もしモデルの認証の secret も、4 つの変数のそろった組も無いなら、その項目を `missing` にして失敗を返します'
+      - id: PW-WORKFLOW-DOCTOR-06
+        pattern: event
+        statement: 'ファイルと設定がそろっていると、`ready` を `true` にして成功を返します'
+      - id: PW-WORKFLOW-DOCTOR-07
+        pattern: event
+        statement: '`review` を確かめると、Claude の GitHub App は読まずに、その項目を `skipped` で入れます'
+      - id: PW-WORKFLOW-DOCTOR-08
+        pattern: unwanted
+        statement: 'もし `reads.settings` の secret か変数の一覧が `complete` でないなら、その一覧に名前の見つからない項目を `skipped` で入れ、足りないと数えません'
+      - id: PW-WORKFLOW-DOCTOR-12
+        pattern: unwanted
+        statement: 'もし名前が雛形の一覧に無いなら、一覧の名前を `detail` に入れて、`kind` が `invalid-input` の失敗を返します'
+      - id: PW-WORKFLOW-DOCTOR-13
+        pattern: unwanted
+        statement: 'もし Git リポジトリの外か、git remote からリポジトリを読めないなら、`kind` が `git-unresolved` の失敗を返します'
+      - id: PW-WORKFLOW-DOCTOR-14
+        pattern: event
+        statement: 'リポのサブディレクトリを `directory` に渡すと、リポのルートに置いたワークフローのファイルを見ます'
+      - id: PW-WORKFLOW-DOCTOR-16
+        pattern: event
+        statement: '`handoff`・`github-ops` のどちらかを確かめると、Claude の GitHub App の項目を入れません'
+      - id: PW-WORKFLOW-DOCTOR-17
+        pattern: unwanted
+        statement: 'もし `github-ops` で、App の Client ID の変数か秘密鍵の secret が無いなら、無いものの項目を `missing` にして失敗を返します'
+      - id: PW-WORKFLOW-DOCTOR-18
+        pattern: unwanted
+        statement: 'もし置いたファイルが npx で `@pecot/workflow-mcp` を呼ぶか、同梱の雛形の使う pecot の action を呼ばないなら、その項目を `outdated` にして失敗を返します'
+      - id: PW-WORKFLOW-DOCTOR-19
+        pattern: unwanted
+        statement: 'もし `board-sync` で、App の組と PAT の組のどちらもそろっていないなら、token の組の項目を `missing` にして失敗を返します'
+      - id: PW-WORKFLOW-DOCTOR-20
+        pattern: unwanted
+        statement: 'もし `reads.settings` が無いか失敗の結果なら、secret と変数の項目を `skipped` にし、足りないと数えません'
+      - id: PW-WORKFLOW-DOCTOR-21
+        pattern: unwanted
+        statement: 'もし `reads.settings` が `workflow-doctor` の結果の形でないなら、渡し方を `detail` に入れて、`kind` が `invalid-input` の失敗を返します'
+  PW-WORKFLOW-INSTALL:
+    summary: pecot が同梱する GitHub Actions のワークフローの雛形を、リポに書き出します。
+    arguments:
+      name: '雛形の一覧の名前です。`board-sync`・`review`・`handoff`・`github-ops` のどれかです。'
+      check: '書き出さずに、置いたファイルの版が同梱の雛形と同じかを確かめるかどうかです。'
+      force: 'ファイルが既にあるときに上書きするかどうかです。'
+      directory: '対象の Git リポジトリの中のディレクトリです。サブディレクトリでも、リポのルートを使います。絶対パスと相対パスのどちらも渡せます。省くと、セッションのディレクトリです。'
+      reads: '公式の MCP の読み取りの結果です。雛形が pecot の action を使うときは、`get_commit` の結果を `commit` に渡します。`owner` は `pecotcraft`、`repo` は `pecot`、`sha` は `pecot-actions/v<版>` です。`check` では要りません。'
+    constraints:
+      - conflicts: [check, force]
+    details:
+      - '名前の雛形を、`directory` のリポに書き出します。`review` の置き先は `.github/workflows/pecot-review.yml` です。'
+      - '`handoff` の置き先は `.github/workflows/pecot-handoff.yml` です。PR がマージされると、GitHub Actions で、親 Epic へ merge-diff のコメントを、後続の Issue へ precede-notify のコメントを書きます。モデルの認証は `review` と同じで、Claude の GitHub App は要りません。'
+      - '`board-sync` の置き先は `.github/workflows/pecot-board-sync.yml` です。PR と Issue が変わるとボードの列を直し、マージした PR の Issue を閉じます。GitHub App か個人のアクセストークンの、どちらかの組の変数と secret が要ります。'
+      - '雛形が pecot の action をリリースのタグ（`pecot-actions/v<版>`）で指すときは、`reads.commit` の SHA に直します。`pecotcraft/pecot/actions/<処理>@<SHA> # pecot-actions/v<版>` の形で書きます。GitHub は読みません。'
+      - '`reads.commit` が無ければ、`get_commit` の読み方を `detail` に入れて、何も書かずに止まります。'
+      - '親のディレクトリが無ければ作ります。'
+      - '書き出した後は、モデルの認証を設定し、`workflow_doctor` で確かめます。`review` では、その前に Claude の GitHub App を入れます。'
+      - 'ファイルが既にあるときは、`force` が無ければ失敗を返します。'
+      - '`force` では、利用者が begin と end の印の間に足した行を、結果の `removedLines` と `warnings` に入れてから上書きします。'
+      - '`check` では何も書きません。ファイルの 1 行目の版が同梱の雛形と同じかを確かめ、結果の `upToDate` に入れます。ファイルが無いか古いときは、更新の呼び方を `detail` に入れて失敗を返します。'
+      - '合言葉や上限など利用者が変える値は、リポの変数にあります。ファイルを上書きしても消えません。'
+    stdin: none
+    output:
+      format: none
+    mcp_output:
+      fields:
+        path: 'リポのルートからのワークフローのファイルのパスです。'
+        version: '同梱の雛形の版です。'
+        installedVersion: '置いてあったファイルの版です。ファイルが無いか、版の目印が無いときは入りません。'
+        written: 'ファイルを書いたかどうかです。`check` のときは、いつも `false` です。'
+        upToDate: '`check` のときだけ入ります。置いたファイルの版が同梱の雛形と同じかどうかです。'
+        removedLines: '既にあるファイルを上書きするときだけ入ります。利用者が印の間に足した行で、雛形の中身に置き換わります。'
+    diagnostics: default
+    environment: []
+    exit_status:
+      - kind: already-exists
+        when: 'ファイルが既にあり、`force` がありません。'
+      - kind: not-ready
+        when: '`check` で、ファイルが無いか、版が同梱の雛形より古いです。'
+      - kind: invalid-input
+        when: '名前が雛形の一覧に無いか、`check` を `force` と一緒に渡したか、`directory` が無いパス・ファイル・読めないディレクトリです。pecot の action を使う雛形で `reads.commit` が無いときと、ほかの引数の誤りも含みます。'
+      - kind: github-mcp-shape
+        when: '`reads.commit` に渡した値が、公式の GitHub MCP の `get_commit` の結果の形と違います。'
+      - kind: git-unresolved
+        when: '`directory` が Git リポジトリの外です。'
+      - kind: other
+        when: 'ほかの名前に当たらない失敗です。ファイルを書けないときも含みます。ツールの想定外の例外も含みます。'
+      - kind: session-directory-unresolved
+        when: '`directory` を省き、セッションのディレクトリが Git リポジトリの外です。ツールを動かしません。サーバが起動時にセッションのディレクトリを決められず、`directory` に絶対パスを渡さないときも含みます。`directory` の Git リポジトリのルートへ移れないときも同じです。'
+    on_error: '`check` でファイルが無いか古いときは、`kind` が `not-ready` の失敗を返し、`detail` に `workflow_install` での更新の呼び方を入れます。この失敗の結果にも、`path`・`version`・`written`・`upToDate` が入ります。ファイルが既にあって `force` が無いときは、`kind` が `already-exists` の失敗を返し、`detail` に `force` を付けた呼び方を入れます。'
+    effects:
+      - target: git
+        kind: read
+        what: '`directory` を含むリポのルートを読みます。'
+      - target: file
+        kind: read
+        what: '同梱の雛形と、リポのルートの下に置いてあるワークフローのファイルを読みます。'
+      - target: file
+        kind: write
+        what: 'リポのルートの下に、ワークフローのファイルを書きます。'
+      - target: file
+        kind: destructive
+        what: '`force` のときは、既にあるファイルを上書きします。'
+    prerequisites:
+      - '雛形が pecot の action を使うときは、先に公式の MCP の `get_commit` でタグの commit を読みます。'
+    idempotent: false
+    examples:
+      - arguments:
+          name: review
+        note: '自動レビューのワークフローを書き出します。`reads.commit` に、雛形のタグの `get_commit` の結果を渡します。'
+      - arguments:
+          name: review
+          check: true
+        note: '置いたワークフローが新しいかを確かめます。'
+      - arguments:
+          name: review
+          force: true
+        note: '置いたワークフローを、同梱の版に更新します。'
+    default_notes:
+      directory: 'セッションのディレクトリです。'
+    behaviors:
+      - id: PW-WORKFLOW-INSTALL-01
+        pattern: event
+        statement: '置き先にファイルが無いとき呼ぶと、雛形を書き出し、結果の `written` を `true` にします'
+      - id: PW-WORKFLOW-INSTALL-02
+        pattern: event
+        statement: '雛形を書き出すと、結果の `path` に置き先を、`version` に同梱の雛形の版を入れます'
+      - id: PW-WORKFLOW-INSTALL-04
+        pattern: unwanted
+        statement: 'もし置き先にファイルのあるとき `force` を付けずに呼ぶなら、何も書かずに、`kind` が `already-exists` の失敗を返します'
+      - id: PW-WORKFLOW-INSTALL-05
+        pattern: event
+        statement: '`force` を付けて呼ぶと、既にあるファイルを雛形で上書きし、`written` を `true` にします'
+      - id: PW-WORKFLOW-INSTALL-06
+        pattern: event
+        statement: '`force` で、利用者の足した行が印の間にあると、消える行を `removedLines` と `warnings` に入れます'
+      - id: PW-WORKFLOW-INSTALL-07
+        pattern: event
+        statement: '置いたファイルの版が同梱の雛形と同じとき `check` を付けて呼ぶと、何も書かずに、`upToDate` を `true` にして成功を返します'
+      - id: PW-WORKFLOW-INSTALL-08
+        pattern: unwanted
+        statement: 'もし `check` で、ファイルが無いか版が古いなら、更新の呼び方を `detail` に入れて、`kind` が `not-ready` の失敗を返します'
+      - id: PW-WORKFLOW-INSTALL-09
+        pattern: unwanted
+        statement: 'もし名前が雛形の一覧に無いなら、一覧の名前を `detail` に入れて、`kind` が `invalid-input` の失敗を返します'
+      - id: PW-WORKFLOW-INSTALL-10
+        pattern: unwanted
+        statement: 'もし `check` を `force` と一緒に渡したなら、何も書かずに、`kind` が `invalid-input` の失敗を返します'
+      - id: PW-WORKFLOW-INSTALL-11
+        pattern: event
+        statement: 'リポのサブディレクトリを `directory` に渡すと、リポのルートからの置き先に書き出します'
+      - id: PW-WORKFLOW-INSTALL-12
+        pattern: unwanted
+        statement: 'もし `directory` が Git リポジトリの外なら、何も書かずに、`kind` が `git-unresolved` の失敗を返します'
+      - id: PW-WORKFLOW-INSTALL-15
+        pattern: event
+        statement: '雛形が pecot の action をタグで指すと、GitHub を読まずに、タグを `reads.commit` の SHA に直し、`<SHA> # <タグ>` の形で書き出します'
+      - id: PW-WORKFLOW-INSTALL-17
+        pattern: unwanted
+        statement: 'もし pecot の action を使う雛形で `reads.commit` が無いなら、読み方を `detail` に入れて、`kind` が `invalid-input` の失敗を返します'
+      - id: PW-WORKFLOW-INSTALL-18
+        pattern: unwanted
+        statement: 'もし `reads.commit` の値が公式の MCP の結果の形でないなら、何も書かずに、`kind` が `github-mcp-shape` の失敗を返します'
+common_behaviors:
+  - id: PW-COMMON-06
+    pattern: event
+    statement: '対象を決める入力を持たないツールに `repo` を渡すと、渡したリポジトリを対象にします'
+  - id: PW-COMMON-07
+    pattern: event
+    statement: '対象を決める入力を持たないツールで `repo` を省くと、カレントの git の `origin` remote のリポジトリを対象にします'
+  - id: PW-COMMON-08
+    pattern: event
+    statement: '対象を決める入力を持たないツールで `repo` を省いて `origin` remote が無いと、最初の remote のリポジトリを対象にします'
+  - id: PW-COMMON-10
+    pattern: unwanted
+    statement: 'もし `repo` が `owner/repo` の形でないなら、`owner/repo` の形を求める文を `detail` に入れて、`kind` が `invalid-input` の失敗を返します'
+  - id: PW-COMMON-14
+    pattern: unwanted
+    statement: 'もしツールがプロジェクトのルートを決められないなら、その理由を `detail` に入れて失敗を返します。ルートは、`directory` の Git リポジトリのルートか、省いたときはセッションのディレクトリから探します'
+  - id: PW-COMMON-15
+    pattern: unwanted
+    statement: 'もし読み込む設定ファイルの形式が不正なら、その理由を `detail` に入れて失敗を返します'
+  - id: PW-COMMON-16
+    pattern: unwanted
+    statement: 'もしツールが捕まえなかった pecot の独自の例外が起きたなら、その文を `detail` に入れて失敗を返します。文の続きの行は、空白 2 つで字下げします'
+  - id: PW-COMMON-17
+    pattern: unwanted
+    statement: 'もしツールが捕まえなかった pecot の独自の例外が起きたなら、リポジトリが曖昧なときも、`kind` が `other` の失敗を返します'
+  - id: PW-COMMON-18
+    pattern: unwanted
+    statement: 'もし MCP のツールが失敗したなら、`isError` を `true` にし、`kind`・`detail` と、止まる前に進んだ項目を最上位に入れて返します'
+  - id: PW-COMMON-19
+    pattern: event
+    statement: 'MCP のツールが warning を出すと、`warning: ` の前置きを除いた文を `warnings` に入れて返します。文の続きの行は、空白 2 つで字下げします'
+  - id: PW-COMMON-20
+    pattern: event
+    statement: 'MCP のツールがファイルやディレクトリを作ると、その絶対パスを、ツールごとの項目（`file`・`path`・`configPath` など）に入れて返します'
+  - id: PW-COMMON-21
+    pattern: unwanted
+    statement: 'もし `repo` を省き、git remote の URL から `owner/repo` を読めないなら、その理由を `detail` に入れて失敗を返します'
+  - id: PW-COMMON-22
+    pattern: unwanted
+    statement: 'もし `repo` の無い短い形 `N` で `owner/repo` を remote の URL から読めないなら、`kind` が `invalid-input` の失敗を返します。`detail` には、短い形の案内と読めない理由を入れます'
+  - id: PW-COMMON-23
+    pattern: ubiquitous
+    statement: '常に、git remote の URL から、次の 2 つの形で `owner/repo` を読みます。1 つはスキーム付きの `<scheme>://[user@]host[:port]/owner/repo[.git][/]` です。`<scheme>` は `http`・`https`・`ssh`・`git`・`ftp`・`ftps` のどれかです。もう 1 つは scp 形式の `[user@]host:[/]owner/repo[.git][/]` です'
+  - id: PW-COMMON-24
+    pattern: state
+    statement: 'MCP のツールが子プロセス（fetch・ls-remote・push・`git pull`・`gh auth token`）を待つ間、ping へすぐ答えます'
+  - id: PW-COMMON-25
+    pattern: event
+    statement: '子プロセスを待つ MCP のツールが取り消されると、子プロセスをその子ごと止め、ツールの続きを動かしません'
+  - id: PW-COMMON-26
+    pattern: unwanted
+    statement: 'もし MCP のツールの失敗の文が 2 つ以上あるなら、どの文にも `error: ` の前置きを付けずに、改行でつないで `detail` に入れます'
+  - id: PW-COMMON-27
+    pattern: unwanted
+    statement: 'もし MCP のツールが失敗の `detail` で次に呼ぶツールを案内するなら、ツール名と入力名で `call <ツール>` と書きます'
+  - id: PW-COMMON-28
+    pattern: unwanted
+    statement: 'もし MCP のツールが使い方の誤りで失敗したなら、誤りの文だけを `detail` に入れます'
+  - id: PW-COMMON-29
+    pattern: event
+    statement: 'MCP のツールが成功して結果の行を出すと、片付けの行を除いた最初の結果の行（dry-run の行を含む）を、`content` の最初の text にします'
+  - id: PW-COMMON-30
+    pattern: event
+    statement: 'MCP のツールが結果の行を出さずに成功すると、標準出力の最初の空でない行を、`content` の最初の text にします'
+  - id: PW-COMMON-31
+    pattern: ubiquitous
+    statement: '常に、応答の `structuredContent` と同じ内容の JSON を、`content` の text にも載せます'
+  - id: PW-COMMON-32
+    pattern: event
+    statement: '`projects_list` の欄とアイテムの結果を `reads` に渡すと、`structuredContent` と `content` の text のどちらの形も受けます'
+  - id: PW-COMMON-33
+    pattern: event
+    statement: 'MCP のツールに `directory` を渡すと、呼び出しの間だけ、その Git リポジトリのルートを作業ディレクトリと `CLAUDE_PROJECT_DIR` にして動きます。相対パスは、セッションのディレクトリを起点にします'
+  - id: PW-COMMON-34
+    pattern: event
+    statement: 'MCP のツールで `directory` を省くと、セッションのディレクトリで動きます'
+  - id: PW-COMMON-35
+    pattern: unwanted
+    statement: 'もし `directory` が無いパス・ファイル・読めないディレクトリなら、ツールを動かさずに、`kind` が `invalid-input` の失敗を返します'
+  - id: PW-COMMON-36
+    pattern: unwanted
+    statement: 'もし `directory` が Git リポジトリの外なら、ツールを動かさずに、`kind` が `git-unresolved` の失敗を返します'
+  - id: PW-COMMON-37
+    pattern: unwanted
+    statement: 'もし `directory` を省き、セッションのディレクトリが Git リポジトリの外なら、`kind` が `session-directory-unresolved` の失敗を返します。`detail` には、セッションのディレクトリの直下の Git リポジトリの候補と、`call <ツール> with directory` の案内を入れます'
+  - id: PW-COMMON-40
+    pattern: state
+    statement: 'セッションのディレクトリが Git リポジトリの外にある間、サーバの instructions に、そのことと、直下の Git リポジトリのパスと remote の owner/name を並べます'
+  - id: PW-COMMON-38
+    pattern: ubiquitous
+    statement: '常に、MCP のツールの呼び出しの後で、作業ディレクトリと環境変数を呼び出しの前の値に戻します'
+  - id: PW-COMMON-39
+    pattern: event
+    statement: 'サーバが起動時にセッションのディレクトリを決められなくても、`directory` に絶対パスを渡すと、そのリポで動きます'
+  - id: PW-COMMON-41
+    pattern: event
+    statement: 'GitHub Copilot CLI がサーバを起動すると、シェルから継いだ `CLAUDE_PROJECT_DIR` をプロセスから消します。`directory` を省いた呼び出しは、移った先のリポで動きます'
+  - id: PW-COMMON-42
+    pattern: event
+    statement: '`issue_read` の `get`・`get_comments`・`get_sub_issues` の結果を `reads` に渡すと、2 つの形を受けます。`structuredContent` と `content` の text の形です'
+common_mcp_output:
+  fields:
+    kind: '失敗の種別です。失敗のときだけ入ります。'
+    detail: '失敗の全文です。エラーの文と、それに続く案内の行が入ります。案内は、ツール名と入力名で書いてあります。失敗のときだけ入ります。'
+    log: '子プロセスの出力です。失敗のときだけ入り、出力を取れなかったときは入りません。'
+    warnings: '警告の文の配列です。先頭の `warning: ` は外してあります。文の続きの行は、空白 2 つで字下げしてあります。警告が無いときは入りません。'
+resources:
+  pecot-template://comment/plan:
+    summary: '実装の前に投稿する、計画のコメントのテンプレートです。`issue_comment_check` に通してから、`add_issue_comment`・`update_issue_comment` で書きます。'
+  pecot-template://comment/merge-diff:
+    summary: 'マージした結果と計画の違いを伝えるコメントのテンプレートです。`issue_comment_check` に通してから、`add_issue_comment`・`update_issue_comment` で書きます。'
+  pecot-template://comment/review-findings:
+    summary: 'PR に投稿する、レビューの指摘のコメントのテンプレートです。`issue_comment_check` に通してから、`add_issue_comment`・`update_issue_comment` で書きます。'
+  pecot-template://comment/review-resolution:
+    summary: 'レビューの指摘への対応を伝えるコメントのテンプレートです。`issue_comment_check` に通してから、`add_issue_comment`・`update_issue_comment` で書きます。'
+  pecot-template://comment/precede-notify:
+    summary: '前提がマージされたことを、待っている Issue に伝えるコメントのテンプレートです。`issue_comment_check` に通してから、`add_issue_comment`・`update_issue_comment` で書きます。'
+  pecot-template://issue/task:
+    summary: 'タスクの Issue のテンプレートです。`issue_check` に通してから、`issue_write` で書きます。'
+  pecot-template://issue/bug:
+    summary: 'バグの Issue のテンプレートです。`issue_check` に通してから、`issue_write` で書きます。'
+  pecot-template://issue/epic:
+    summary: 'Epic の Issue のテンプレートです。`issue_check` に通してから、`issue_write` で書きます。'
+  pecot-template://issue/tracker:
+    summary: 'Tracker の Issue のテンプレートです。`issue_check` に通してから、`issue_write` で書きます。'
+  pecot-template://issue/task-implement:
+    summary: '実装計画の 1 つのフェーズを受け持つ、タスクの Issue のテンプレートです。`issue_check` に通してから、`issue_write` で書きます。'
+  pecot-template://pr/create:
+    summary: 'PR のテンプレートです。`pr_check` に通してから、`create_pull_request`・`update_pull_request` で書きます。'

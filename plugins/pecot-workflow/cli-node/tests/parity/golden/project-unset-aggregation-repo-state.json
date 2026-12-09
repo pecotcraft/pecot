@@ -1,7 +1,0 @@
-{
-  "stdout": "",
-  "stderr": "アクティブなプロジェクトがありません\nヒント: pecot project activate <PROJECT> でプロジェクトを設定\n",
-  "exitCode": 1,
-  "requests": [],
-  "files": {}
-}

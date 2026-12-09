@@ -4,8 +4,11 @@
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs'
 import path from 'node:path'
 
+import { attachAtTestEnd } from './attach.js'
+
 import { runSlideCreate } from '../../src/commands/slidev-project/create.js'
 import { writeGeneratedFiles, linkNodeModules } from '../../src/infra/slidev-project/fs.js'
+import { stepInTest } from './step.js'
 import { copyFixtureTheme, type CopiedTheme } from './theme-fixtures.js'
 
 // tests/_helpers → tests → cli → plugins/pecot-visual
@@ -23,8 +26,10 @@ export interface CapturedStream {
   write: (data: string) => boolean
 }
 
-export function makeStream(): CapturedStream {
+export function makeStream(name?: string): CapturedStream {
   const chunks: string[] = []
+  // 名前を付けた stream は、テストが判定に使う出力なので、テストの終わりに添付する。
+  if (name !== undefined) attachAtTestEnd(name, () => chunks.join(''))
   return {
     chunks,
     write(data: string): boolean {
@@ -61,7 +66,7 @@ export function copyThemeForTalk(root: string, name = 'theme'): CopiedTheme {
 }
 
 /**
-`slide create --theme file:<fixture の写し>` で `<root>/<name>` に talk-dir を作って、そのパスを返す。
+`slide_create` に `theme: file:<fixture の写し>` を渡して `<root>/<name>` に talk-dir を作って、そのパスを返す。
 テーマの写しは `<root>/<name>-theme` に置く。
 `extraLintRules` を渡すと、写しの pecot-theme.json の `lint.rules` に足す（fixture 自体は変えない）。
 */
@@ -70,6 +75,10 @@ export async function createTalkDirectory(
   name = 'demo',
   extraLintRules: Readonly<Record<string, string>> = {},
 ): Promise<string> {
+  return await stepInTest('talk-dir を作る', async () => await buildTalkDirectory(root, name, extraLintRules))
+}
+
+async function buildTalkDirectory(root: string, name: string, extraLintRules: Readonly<Record<string, string>>): Promise<string> {
   const projectDirectory = path.join(root, name)
   const theme = copyThemeForTalk(root, `${name}-theme`)
   if (Object.keys(extraLintRules).length > 0) {
@@ -81,7 +90,7 @@ export async function createTalkDirectory(
   }
   await runSlideCreate(
     projectDirectory,
-    { theme: theme.spec, force: false, emitCatalog: false },
+    { theme: theme.spec, force: false },
     {
       pluginRoot: PLUGIN_ROOT,
       stdout: asStream(makeStream()),
@@ -109,6 +118,10 @@ const LEGACY_FILES: readonly string[] = [
 `slides.md` は `theme: none`、`pages/` は初期の 3 ページ、`public/slides` は作品領域とする。
 */
 export async function createLegacyTalkDirectory(root: string, name = 'demo'): Promise<string> {
+  return await stepInTest('移行前の talk-dir を作る', async () => await buildLegacyTalkDirectory(root, name))
+}
+
+async function buildLegacyTalkDirectory(root: string, name: string): Promise<string> {
   const projectDirectory = path.join(root, name)
   for (const directory of LEGACY_DIRECTORIES) {
     mkdirSync(path.join(projectDirectory, directory), { recursive: true })

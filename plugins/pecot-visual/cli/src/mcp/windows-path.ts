@@ -1,13 +1,13 @@
 // MCP ツールのパス引数に渡された Windows 形式のパスを、WSL 側の POSIX パスへ変換する。
 //
-// 配布 README は Windows の MCP クライアントに WSL2 経由 (`wsl npx ...`) での起動を案内している。
-// だがクライアントが組み立てるパスは `C:\Users\...` 形式になる。
+// Windows の MCP クライアントから WSL2 経由 (`wsl npx ...`) で起動すると、
+// クライアントが組み立てるパスは `C:\Users\...` 形式になる。
 // POSIX では `C:\...` は絶対パスと判定されない。
-// 変換を挟まないと FR-011 の絶対パス確認 (src/mcp/result.ts) が実処理の前に全て弾いてしまう。
-// 変換するのは入力側だけ。応答の artifacts / data には変換後の POSIX パスをそのまま載せる。
+// 変換を挟まないと絶対パスの確認 (src/mcp/result.ts) が実処理の前に全て弾いてしまう。
+// 変換するのは入力側だけ。応答の項目には変換後の POSIX パスをそのまま載せる。
 // Windows 形式への逆変換はしない。
 //
-// 変換後のパスは `..` を含むと mount root の外へ出うる (`C:\..\..\etc` → `/etc`)。FR-011 と
+// 変換後のパスは `..` を含むと mount root の外へ出うる (`C:\..\..\etc` → `/etc`)。絶対パスの確認と
 // 同じく cwd の曖昧さを排除するための変換であって、アクセス範囲を制限する境界ではない。
 
 import path from 'node:path'
@@ -72,6 +72,7 @@ filesystem はこのプロセスから見えないため、解決できない旨
 */
 export function toPosixPath(
   value: string,
+  // interface-env: WSL_DISTRO_NAME PECOTV_WSL_MOUNT_ROOT
   environment: Readonly<Record<string, string | undefined>> = process.env,
 ): PathConversion {
   const drive = DRIVE_ABSOLUTE_REGEX.exec(value)
@@ -86,8 +87,8 @@ export function toPosixPath(
   if (DRIVE_RELATIVE_REGEX.test(value)) {
     return {
       kind: 'unsupported',
-      reason: `ドライブ相対パス '${value}' は cwd 依存のため解決できません`
-        + ' (ドライブレターの直後に区切りを置いた絶対パスで指定してください)',
+      reason: `cannot resolve drive-relative path (depends on cwd): ${value}`
+        + ' (fix: put a separator right after the drive letter to make it absolute)',
     }
   }
 
@@ -97,8 +98,8 @@ export function toPosixPath(
   if (UNC_PREFIX_REGEX.test(value)) {
     return {
       kind: 'unsupported',
-      reason: `UNC パス '${value}' は解決できません`
-        + ' (WSL から見える絶対パス、またはドライブレター形式で指定してください)',
+      reason: `cannot resolve UNC path: ${value}`
+        + ' (fix: use an absolute path visible from WSL, or a drive-letter path)',
     }
   }
 
@@ -121,8 +122,7 @@ function fromWslUnc(
   if (current?.toLowerCase() !== distro.toLowerCase()) {
     return {
       kind: 'unsupported',
-      reason: `このサーバは distro '${current ?? '(WSL_DISTRO_NAME 未設定)'}' で動作しており、`
-        + `distro '${distro}' のパスは解決できません`,
+      reason: `cannot resolve a path on distro ${distro}: this server runs on distro ${current ?? '(WSL_DISTRO_NAME unset)'}`,
     }
   }
   return { kind: 'converted', path: path.posix.normalize(`/${toPosixSeparators(rest)}`) }
@@ -139,7 +139,7 @@ function toPosixSeparators(value: string): string {
 ドライブを mount する root。
 
 環境変数が絶対パスのときだけ採る。未設定・空・非絶対のときに既定へ倒すのは、
-誤設定で相対パスが組み上がると FR-011 の確認で弾かれ、原因が分かりにくくなるため。
+誤設定で相対パスが組み上がると絶対パスの確認で弾かれ、原因が分かりにくくなるため。
 */
 function resolveMountRoot(environment: Readonly<Record<string, string | undefined>>): string {
   // `/etc/wsl.conf` の `[automount] root` を既定から変えた環境向けの逃がし先。

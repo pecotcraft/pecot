@@ -28,6 +28,7 @@ import { mergeStderr } from '../infra/_shared/process.js'
 import { resolveSlidevBin } from '../infra/_shared/slidev-bin.js'
 import { createOutputCapture } from './result.js'
 import { memoize } from '../domain/_shared/memoize.js'
+import type { FailureKind } from '../domain/_shared/failure-kind.js'
 
 /**
 ready を待つ上限 (ms)。待っている間は直列キューを占有するため短くする (計測の ready は約 1 秒)。
@@ -122,12 +123,7 @@ export interface DevServerDependencies {
   readonly killEscalationMs: number
 }
 
-export type DevServerFailureReason
-  = 'dev-server-spawn-failed'
-    | 'dev-server-exited'
-    | 'dev-server-timeout'
-    | 'dev-server-cancelled'
-    | 'dev-server-port-in-use'
+export type DevServerFailureReason = Extract<FailureKind, `dev-server-${string}`>
 
 export interface DevServerStartOptions {
   /**
@@ -157,6 +153,10 @@ export interface DevServerStartFailure {
   readonly detail: string
   readonly stdout: string
   readonly stderr: string
+  /**
+  子の stderr の warning の文。stderr の切り詰めと関係なく保つ。子を起こしていなければ省く。
+  */
+  readonly warnings?: readonly string[]
 }
 
 export type DevServerStartResult = DevServerStarted | DevServerStartFailure
@@ -203,6 +203,7 @@ interface DevServerHandle {
   readonly kill: () => void
   readonly stdout: () => string
   readonly stderr: () => string
+  readonly warnings: () => string[]
 }
 
 /**
@@ -267,6 +268,7 @@ function trackChild(child: DevServerChild, port: number, killEscalationMs: numbe
     },
     stdout: () => stdoutCapture.text(),
     stderr: () => mergeStderr(stderrCapture.text(), spawnError),
+    warnings: () => stderrCapture.warnings(),
   }
 }
 
@@ -352,7 +354,7 @@ export function createDevServerRegistry(
         failure: {
           ok: false,
           reason: 'dev-server-spawn-failed',
-          detail: `Slidev dev サーバを起動できませんでした: ${detail}`,
+          detail: `could not start the Slidev dev server: ${detail}`,
           stdout: '',
           stderr: '',
         },
@@ -374,6 +376,7 @@ export function createDevServerRegistry(
         detail: failureDetailOf(outcome, handle.port, dependencies.readyTimeoutMs),
         stdout: handle.stdout(),
         stderr,
+        warnings: handle.warnings(),
       },
     }
   }
@@ -470,16 +473,17 @@ function portInUseFailure(
   // 無断で止めたり、ホストへ転送していないポートを自分で選んで開けない URL を返したりし得る。
   // どのポートが使用中かという事実だけ述べ、判断は利用者に確認してから動くよう案内する。
   const detail = port === undefined
-    ? `ポート ${defaultPorts.join(' / ')} はすべて使用中のため Slidev dev サーバを起動できません。`
-    + '停止してよいプレビューがあるか、使用するポートを利用者に確認してから呼び直してください。'
-    : `ポート ${String(port)} は使用中のため Slidev dev サーバを起動できません。`
-      + `ポート ${String(port)} が使用中であることを利用者に伝え、使用するポートを確認してから呼び直してください。`
+    ? `cannot start the Slidev dev server: ports ${defaultPorts.join(' / ')} are all in use`
+    + '; ask the user whether any preview may be stopped, or which port to use, then call again'
+    : `cannot start the Slidev dev server: port ${String(port)} is in use`
+      + `; tell the user that port ${String(port)} is in use, ask which port to use, then call again`
   return {
     ok: false,
     reason: 'dev-server-port-in-use',
     detail,
     stdout: raced?.stdout ?? '',
     stderr: raced?.stderr ?? '',
+    ...(raced?.warnings !== undefined && { warnings: raced.warnings }),
   }
 }
 
@@ -489,7 +493,7 @@ function portInUseFailure(
 attemptStart 経由 (子を起こした後に signal を見る failureDetailOf) と、start が子を起こす前に signal を見るルートがある。
 両方から使うため、文言をここで 1 箇所にまとめる。
 */
-const CANCELLED_DETAIL = '呼び出しがキャンセルされたため Slidev dev サーバの起動を打ち切りました。'
+const CANCELLED_DETAIL = 'Slidev dev server start aborted because the call was cancelled'
 
 /**
 spawn する前に中断済みと分かったときの失敗。子を起こしていないので stdout / stderr は空。
@@ -521,11 +525,11 @@ function failureReasonOf(outcome: Exclude<ReadyOutcome, 'ready'>): DevServerFail
 function failureDetailOf(outcome: Exclude<ReadyOutcome, 'ready'>, port: number, timeoutMs: number): string {
   switch (outcome) {
     case 'exited': {
-      return `Slidev dev サーバがポート ${String(port)} で起動直後に終了しました (理由は stderr を参照)。`
+      return `Slidev dev server on port ${String(port)} exited right after starting (see log for the reason)`
     }
     case 'timeout': {
-      return `Slidev dev サーバがポート ${String(port)} で応答するまで待ちましたが、`
-        + `${String(timeoutMs)}ms 以内に到達できませんでした。`
+      return `Slidev dev server on port ${String(port)} did not become reachable within `
+        + `${String(timeoutMs)}ms`
     }
     case 'cancelled': {
       return CANCELLED_DETAIL
@@ -547,6 +551,7 @@ export function devServerDefaultDependencies(): DevServerDependencies {
     spawn: (options: Readonly<DevServerSpawnOptions>) => {
       const spawnOptions: Parameters<typeof spawn>[2] = {
         cwd: options.directory,
+        // interface-env: none
         env: process.env,
         stdio: ['ignore', 'pipe', 'pipe'],
         shell: false,

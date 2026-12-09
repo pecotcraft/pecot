@@ -1,0 +1,168 @@
+{
+  "format": 1,
+  "plugin": "pecot-workflow",
+  "prefix": "PW",
+  "names": {
+    "separator": "_",
+    "positions": [
+      [
+        {
+          "word": "issue",
+          "meaning": "Issue"
+        },
+        {
+          "word": "pr",
+          "meaning": "PR"
+        }
+      ],
+      [
+        {
+          "word": "create",
+          "meaning": "create"
+        },
+        {
+          "word": "quick",
+          "meaning": "create and start"
+        },
+        {
+          "word": "old",
+          "meaning": "deprecated sample"
+        }
+      ]
+    ],
+    "rest": false
+  },
+  "entries": [
+    {
+      "id": "PW-PR-CREATE",
+      "name": "pr_create",
+      "description": "Create a pull request",
+      "surfaces": {
+        "mcp": {
+          "tool": "pr_create"
+        }
+      },
+      "hidden": false,
+      "deprecated": false,
+      "input": {
+        "type": "object",
+        "properties": {}
+      }
+    },
+    {
+      "id": "PW-ISSUE-QUICK",
+      "name": "issue_quick",
+      "description": "Create an issue | open <branch> at once",
+      "surfaces": {
+        "mcp": {
+          "tool": "issue_quick"
+        }
+      },
+      "hidden": false,
+      "deprecated": false,
+      "input": {
+        "type": "object",
+        "properties": {}
+      }
+    },
+    {
+      "id": "PW-ISSUE-CREATE",
+      "name": "issue_create",
+      "description": "Create an issue",
+      "surfaces": {
+        "mcp": {
+          "tool": "issue_create"
+        }
+      },
+      "hidden": false,
+      "deprecated": false,
+      "input": {
+        "type": "object",
+        "properties": {}
+      }
+    },
+    {
+      "id": "PW-ISSUE-OLD",
+      "name": "issue_old",
+      "description": "Old way to create an issue",
+      "surfaces": {
+        "mcp": {
+          "tool": "issue_old"
+        }
+      },
+      "hidden": false,
+      "deprecated": true,
+      "input": {
+        "type": "object",
+        "properties": {}
+      }
+    },
+    {
+      "id": "PW-CREATE-BRANCH",
+      "name": "create-branch",
+      "description": "Create a branch",
+      "surfaces": {
+        "mcp": {
+          "tool": "create-branch"
+        }
+      },
+      "hidden": false,
+      "deprecated": false,
+      "input": {
+        "type": "object",
+        "properties": {}
+      }
+    },
+    {
+      "id": "PW-ADD-TO-PROJECT",
+      "name": "add-to-project",
+      "description": "Add an issue to the board",
+      "surfaces": {
+        "mcp": {
+          "tool": "add-to-project"
+        }
+      },
+      "hidden": false,
+      "deprecated": false,
+      "input": {
+        "type": "object",
+        "properties": {}
+      }
+    },
+    {
+      "id": "PW-HIDDEN",
+      "name": "internal_hidden",
+      "description": "Internal command",
+      "surfaces": {
+        "mcp": {
+          "tool": "internal_hidden"
+        }
+      },
+      "hidden": true,
+      "deprecated": false,
+      "input": {
+        "type": "object",
+        "properties": {}
+      }
+    },
+    {
+      "id": "PW-ACTION-ONLY",
+      "name": "action only",
+      "description": "Action only",
+      "surfaces": {
+        "action": {
+          "path": "actions/action-only"
+        }
+      },
+      "hidden": false,
+      "deprecated": false,
+      "input": {
+        "type": "object",
+        "properties": {}
+      },
+      "mcp": {
+        "title": "Mcp only"
+      }
+    }
+  ]
+}

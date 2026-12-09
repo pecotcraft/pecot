@@ -17,7 +17,7 @@ export interface TextFindingLike {
 export type LintText = (text: string) => Promise<readonly TextFindingLike[]>
 
 /**
-契約の `violations` の要素。item は文言の場所、text はその文言。
+結果の `violations` の要素。item は文言の場所、text はその文言。
 */
 export interface TextViolation {
   readonly item: string
@@ -48,6 +48,6 @@ export async function collectTextViolations(
 違反を人が読む形に整える。
 */
 export function formatTextViolations(violations: readonly TextViolation[]): string {
-  const lines = violations.map(violation => `  - ${violation.item}: ${violation.message}（${violation.ruleId}）`)
-  return `文面の違反 ${violations.length.toString()} 件\n${lines.join('\n')}`
+  const lines = violations.map(violation => `  - ${violation.item}: ${violation.message} (${violation.ruleId})`)
+  return `${violations.length.toString()} text violation(s)\n${lines.join('\n')}`
 }

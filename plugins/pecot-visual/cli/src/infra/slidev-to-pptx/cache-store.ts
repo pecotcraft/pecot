@@ -6,7 +6,7 @@
 // 次の 2 つの規則を、本ファイル全体で disable する。
 // security/detect-non-literal-fs-filename は、実行時に組み立てたキャッシュ / staging ディレクトリ配下のパスを扱うため。
 // 理由は infra/slidev-project/fs.ts と同じ。
-// unicorn/name-replacements は、設計基準（specs/009-pptx-diff-cache）の用語 envHash を、実装名にもそのまま使うため。
+// unicorn/name-replacements は、manifest の鍵 `envHash` と同じ名前にするため。
 /* eslint-disable security/detect-non-literal-fs-filename, unicorn/name-replacements */
 
 import { createHash, randomUUID } from 'node:crypto'
@@ -48,7 +48,7 @@ import { memoizeAsync } from '../../domain/_shared/memoize.js'
 
 const MANIFEST_FILENAME = 'manifest.json'
 
-// research.md R2 の共有クロージャ。ここに挙げたパスの内容だけが envHash の材料になる。
+// 共有クロージャ。ここに挙げたパスの内容だけが envHash の材料になる。
 const SHARED_CLOSURE_DIRECTORIES: readonly string[] = [
   'layouts',
   'components',
@@ -165,7 +165,7 @@ export interface DeckCacheKeys {
 }
 
 /**
-キー算出に失敗した理由。呼び出し側（#896）が R4 の警告ログに使う。
+キー算出に失敗した理由。呼び出し側が警告ログに使う。
 
 - `slides-load-failed`: slides.md を読めない / パーサが例外を投げた。
 - `slides-has-errors`: load() が errors を記録した（src 先の不在等でスライドが欠落し得る）。
@@ -177,7 +177,7 @@ export type DeckCacheKeyFailure
 
 /**
 キー算出の結果。失敗は例外にせず ok:false で返す（キャッシュ由来のエラーで変換自体を
-失敗させない R4 / SC-004 の方針）。`message` は警告ログにそのまま出せる文言。
+失敗させない方針）。`message` は警告ログにそのまま出せる文言。
 */
 export type DeckCacheKeyResult
   = | { readonly ok: true, readonly keys: DeckCacheKeys }
@@ -318,7 +318,7 @@ async function collectSharedClosure(projectDirectory: string): Promise<readonly 
     const collected: string[] = []
     await collectFilesInto(path.join(projectDirectory, name), collected)
     for (const filePath of collected) {
-      // layouts/ は R2 の列挙どおり *.vue のみを材料にする。
+      // layouts/ は *.vue のみを材料にする。
       if (name === LAYOUTS_DIRECTORY && !filePath.endsWith('.vue')) continue
       absolutePaths.push(filePath)
     }
@@ -357,13 +357,13 @@ function isDeckLoader(value: unknown): value is typeof load {
 const slidevParserLoad = memoizeAsync(async (): Promise<typeof load> => {
   const entry = resolveDependency('@slidev/parser/fs', import.meta.url)
   if (entry === undefined) {
-    throw new Error(`@slidev/parser が解決できません。${DEPENDENCY_RECOVERY_HINT}`)
+    throw new Error(`cannot resolve @slidev/parser; ${DEPENDENCY_RECOVERY_HINT}`)
   }
   const module_: unknown = await import(pathToFileURL(entry).href)
   const loader = isRecord(module_) ? module_['load'] : undefined
   /* c8 ignore next 3 -- 解決できた @slidev/parser/fs が load を持たないのは防御網 */
   if (!isDeckLoader(loader)) {
-    throw new Error(`@slidev/parser/fs が load を公開していません (${entry})`)
+    throw new Error(`@slidev/parser/fs does not export load: ${entry}`)
   }
   return loader
 })
@@ -415,7 +415,7 @@ export async function computeDeckCacheKeys(
     return {
       ok: false,
       failure: 'invalid-environment',
-      message: 'Chromium / プラグインのバージョンが空のためキャッシュキーを算出できません',
+      message: 'cannot compute the cache key because the Chromium or plugin version is empty',
     }
   }
 
@@ -439,7 +439,7 @@ export async function computeDeckCacheKeys(
     return {
       ok: false,
       failure: 'slides-load-failed',
-      message: `slides.md を分解できません (${options.slidesPath}): ${errorMessage(error)}`,
+      message: `cannot parse slides.md: ${options.slidesPath}: ${errorMessage(error)}`,
     }
   }
 
@@ -450,7 +450,7 @@ export async function computeDeckCacheKeys(
     return {
       ok: false,
       failure: 'slides-has-errors',
-      message: `slides.md に解析エラーがあります: ${deckErrors}`,
+      message: `slides.md has parse errors: ${deckErrors}`,
     }
   }
 
@@ -459,7 +459,7 @@ export async function computeDeckCacheKeys(
     return {
       ok: false,
       failure: 'bundle-unreadable',
-      message: `dom-to-pptx.bundle.js を読めません: ${options.domToPptxBundlePath}`,
+      message: `cannot read dom-to-pptx.bundle.js: ${options.domToPptxBundlePath}`,
     }
   }
 
@@ -693,7 +693,7 @@ function isKnownCacheArtifact(name: string): boolean {
 /**
 manifest.json が破損して読めない（invalid）場合に、既知パターンの成果物ファイルを cache/ から一括で消す。
 manifest が読めないと、「前回どのエントリが生きていたか」を prune / removeUnreferencedArtifacts が判定できない。
-その結果、削除済みスライドの成果物が `pptx/cache/` に恒久残留する（FR-010）。
+その結果、削除済みスライドの成果物が `pptx/cache/` に恒久残留する。
 本関数はその救済として、manifest が使えない状態そのものを起点に既知パターンを掃除する。
 今回の run で改めて保存されるため、生存分は saveSlideToCache が復元する。
 */
