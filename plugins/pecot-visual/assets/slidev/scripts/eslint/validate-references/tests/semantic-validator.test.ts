@@ -2,7 +2,7 @@ import { afterEach, describe, it } from 'vitest';
 import assert from 'node:assert/strict';
 import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
-import yaml from 'js-yaml';
+import * as yaml from 'js-yaml';
 import { validateSemantics } from '../lib/semantic-validator.ts';
 import { join } from 'node:path';
 import { explains } from '../../../../../../../../libs/interface-spec/src/vitest/explains.js';
