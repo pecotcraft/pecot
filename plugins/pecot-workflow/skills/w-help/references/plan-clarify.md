@@ -28,23 +28,17 @@ w-active の Step 7・8 と w-quick の Step 4・5 で、計画のドラフト�
 
 #### Example: 値にカンマと改行を含む行も、CSV の 1 つのセルに収まる（テストレベル: e2e）
 
-- **Given**
-  - 一覧に、値にカンマと改行を含む行がある
-- **When**
-  - 利用者が `mytool export --format csv > out.csv` を実行する
-- **Then**
-  - カンマと改行を含む値が、1 つのセルに収まる
+- **Given** 一覧に、値にカンマと改行を含む行がある
+- **When** 利用者が `mytool export --format csv > out.csv` を実行する
+- **Then** カンマと改行を含む値が、1 つのセルに収まる
 
 ### Rule 2. 形式は csv と json だけを受け付ける
 
 #### Example: xml を指定すると、ファイルを出力せずにエラーになる（テストレベル: unit）
 
-- **Given**
-  - 一覧に行が 1 つ以上ある
-- **When**
-  - 利用者が `mytool export --format xml` を実行する
-- **Then**
-  - 「csv か json を指定してください」と表示される
+- **Given** 一覧に行が 1 つ以上ある
+- **When** 利用者が `mytool export --format xml` を実行する
+- **Then** 「csv か json を指定してください」と表示される
 ```
 
 ### シナリオごとのテストの選び方

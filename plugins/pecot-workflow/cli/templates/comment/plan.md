@@ -15,7 +15,7 @@ comment_id: null
 - Rules には、合意したシナリオを書く。Rule ごとに、`Rule 1.` の番号を付けた h3 を立てる。番号は、計画の中で 1 から通す
   - Rule の下に、Rule を説明する Example ごとに、`Example:` で始まる h4 を立て、名前の後ろにテストレベルを書く。Example には番号を付けない
   - テストレベル（unit・integration・e2e）を 1 つ書く。Then がエージェントの判断で決まる Example は、`（テストレベル: e2e、eval で判定）` と書く
-  - h4 の下に、Given・When・Then の語を 1 行ずつ置き、その下に文を 1 段下げた箇条書きで書く。条件や結果が複数あれば、1 つずつ別の行にする。実装では、この箇条書きを `.feature` の Example に写す
+  - h4 の下に、Given・When・Then の語を行の頭に置き、その後ろに文を続けた箇条書きで書く。条件や結果が複数あれば、同じ語で始まる行を 1 つずつ足す。実装では、この箇条書きを `.feature` の Example に写す
   - When の入力は、1 行ならインラインコードで文に入れ、複数行なら文の下にコードブロックで書く
   - Given は、その Example だけを読んで分かるように、Example ごとに書く
   - テストレベルが e2e の Example は、w-help の参照「CUJ の実行方法」（`skills/w-help/references/cuj-run.md`）の CUJ の定義に従い、Given に事前条件を、When に誰が製品の起点を操作するかを、Then に利用者が観測する期待結果を書く
@@ -38,36 +38,27 @@ comment_id: null
 
 #### Example: 値にカンマと改行を含む行も、CSV の 1 つのセルに収まる（テストレベル: e2e）
 
-- **Given**
-  - 一覧に、値にカンマと改行を含む行がある
-- **When**
-  - 利用者が `mytool export --format csv > out.csv` を実行する
-- **Then**
-  - out.csv の見出しの行が、`mytool list` の列と同じになる
-  - カンマと改行を含む値が、1 つのセルに収まる
+- **Given** 一覧に、値にカンマと改行を含む行がある
+- **When** 利用者が `mytool export --format csv > out.csv` を実行する
+- **Then** out.csv の見出しの行が、`mytool list` の列と同じになる
+- **Then** カンマと改行を含む値が、1 つのセルに収まる
 
 ### Rule 2. 形式は csv と json だけを受け付ける
 
 #### Example: xml を指定すると、ファイルを出力せずにエラーになる（テストレベル: unit）
 
-- **Given**
-  - 一覧に行が 1 つ以上ある
-- **When**
-  - 利用者が `mytool export --format xml` を実行する
-- **Then**
-  - 「csv か json を指定してください」と表示される
-  - ファイルは出力されない
+- **Given** 一覧に行が 1 つ以上ある
+- **When** 利用者が `mytool export --format xml` を実行する
+- **Then** 「csv か json を指定してください」と表示される
+- **Then** ファイルは出力されない
 
 ### Rule 3. --format を省くと、これまでどおり JSON で書き出す
 
 #### Example: --format を省くと、変更前と同じ JSON を出力する（テストレベル: e2e）
 
-- **Given**
-  - 変更前の版の `mytool export` の出力が、before.json に保存されている
-- **When**
-  - 利用者が `mytool export > out.json` を実行する
-- **Then**
-  - out.json の中身が、before.json と一致する
+- **Given** 変更前の版の `mytool export` の出力が、before.json に保存されている
+- **When** 利用者が `mytool export > out.json` を実行する
+- **Then** out.json の中身が、before.json と一致する
 
 ## Questions
 
