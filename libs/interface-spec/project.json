@@ -31,7 +31,8 @@
         "{projectRoot}/pyrightconfig.json",
         "{projectRoot}/scripts/lint-py.sh",
         "{projectRoot}/docs/pyproject.toml",
-        "{projectRoot}/docs/uv.lock"
+        "{projectRoot}/docs/uv.lock",
+        "{workspaceRoot}/.githooks/scripts/test_report/pytest/scenario.py"
       ],
       "dependsOn": [
         "install"
@@ -122,7 +123,7 @@
         "description": "vitest の単体テスト。カバレッジ閾値は 90%。pecot-workflow の書き出しの見本（cli/tests/interface-export/）を形式の検証に読むので、inputs に足してある。 tests/names.test.ts は pecot-visual・pecot-tools の定義書を材料に借りるだけなので、inputs に足さない。定義書が names に合うかは lint-defs が確かめる。 docs/tests の pytest（iface_defs 拡張）も動かす。"
       },
       "options": {
-        "command": "rm -rf test-results/test-unit/allure-results && pnpm exec vitest run --coverage && uv run --locked --project docs pytest docs/tests -q --alluredir test-results/test-unit/allure-results -o pecot_report_project=interface-spec -o pecot_report_lane=test-unit && bash ../../.githooks/scripts/test_report/step-gate.sh test-results/test-unit/allure-results",
+        "command": "rm -rf test-results/test-unit/allure-results && pnpm exec vitest run --coverage && uv run --locked --project docs pytest -c docs/pyproject.toml docs/tests -q --alluredir test-results/test-unit/allure-results -o pecot_report_project=interface-spec -o pecot_report_lane=test-unit && bash ../../.githooks/scripts/test_report/step-gate.sh test-results/test-unit/allure-results",
         "cwd": "libs/interface-spec"
       }
     },

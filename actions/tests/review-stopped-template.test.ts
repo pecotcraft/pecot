@@ -2,6 +2,7 @@
 import { describe, expect, it } from 'vitest'
 
 import { explains } from './_helpers/explains.js'
+import { givenStep, thenStep, whenStep } from './_helpers/step.js'
 
 import { stripFrontmatter, stripLeadingHtmlComment } from '@pecot/workflow-core/domain/frontmatter.js'
 import { renderReviewStopped, REVIEW_STOPPED_PLACEHOLDERS } from '@pecot/workflow-core/domain/review-finish.js'
@@ -22,7 +23,11 @@ describe('review-stopped.md', () => {
 
   it('テンプレートの本文が、埋めるプレースホルダをすべて含む', async () => {
     await explains('action が埋める `src/templates/review-stopped.md` のテストです。本文に、`REVIEW_STOPPED_PLACEHOLDERS` に定義されたプレースホルダがすべて含まれていることを確認します。')
-    for (const placeholder of Object.values(REVIEW_STOPPED_PLACEHOLDERS)) expect(TEMPLATE_BODY).toContain(placeholder)
+    await givenStep('テンプレートの本文がある', () => TEMPLATE_BODY)
+    const placeholders = await whenStep('埋めるプレースホルダの一覧を読み出す', () => Object.values(REVIEW_STOPPED_PLACEHOLDERS))
+    await thenStep('本文がプレースホルダをすべて含む', () => {
+      for (const placeholder of placeholders) expect(TEMPLATE_BODY).toContain(placeholder)
+    })
   })
 
   it.each<ReviewStoppedValues>([
@@ -32,22 +37,28 @@ describe('review-stopped.md', () => {
     { result: 'setup-missing', next: 'app-token', location: 'before-findings', triggerPhrase: '@pecotbot review' },
   ])('%$ 行目の $result と $next の本文が、テンプレートの検証を通る', async (values) => {
     await explains('レビューの停止を知らせるコメントを作成する `renderReviewStopped` のテストです。結果・次にすること・停止した位置・実行の情報を変えて本文を作成した場合に、テンプレートの節・見出しの要約・文体の検証を通ることを確認します。')
-    const body = renderReviewStopped(TEMPLATE_BODY, values)
-    expect(validateSections(body, sections)).toEqual([])
-    expect(validateHeadingSummaries(body, sections)).toEqual([])
-    expect(validateBodyStyle(body)).toEqual([])
+    await givenStep('テンプレートの本文と埋める値がある', () => values)
+    const body = await whenStep('値を埋めた本文を作成する', () => renderReviewStopped(TEMPLATE_BODY, values))
+    await thenStep('節・見出しの要約・文体の検証が指摘を返さない', () => {
+      expect(validateSections(body, sections)).toEqual([])
+      expect(validateHeadingSummaries(body, sections)).toEqual([])
+      expect(validateBodyStyle(body)).toEqual([])
+    })
   })
 
   it('冒頭のコメントに「読者:」と「例:」があり、例の本文がテンプレートの検証を通る', async () => {
     await explains('`src/templates/review-stopped.md` の冒頭の HTML コメントのテストです。コメントが「読者:」で始まって「例:」を持ち、例の本文がテンプレートの節・見出しの要約・文体の検証を通ることを確認します。')
-    const comment = leadingComment()
-    expect(comment.startsWith('読者: ')).toBe(true)
-    const at = comment.indexOf('\n例:\n')
-    expect(at).toBeGreaterThan(-1)
-    const example = comment.slice(at + '\n例:\n'.length)
-    expect(example).toMatch(/^#{2,3} /mu)
-    expect(validateSections(example, sections)).toEqual([])
-    expect(validateHeadingSummaries(example, sections)).toEqual([])
-    expect(validateBodyStyle(example)).toEqual([])
+    await givenStep('テンプレートの冒頭に HTML コメントがある', () => TEMPLATE)
+    const comment = await whenStep('冒頭のコメントを読み出す', () => leadingComment())
+    await thenStep('コメントが「読者:」で始まり、例の本文が検証を通る', () => {
+      expect(comment.startsWith('読者: ')).toBe(true)
+      const at = comment.indexOf('\n例:\n')
+      expect(at).toBeGreaterThan(-1)
+      const example = comment.slice(at + '\n例:\n'.length)
+      expect(example).toMatch(/^#{2,3} /mu)
+      expect(validateSections(example, sections)).toEqual([])
+      expect(validateHeadingSummaries(example, sections)).toEqual([])
+      expect(validateBodyStyle(example)).toEqual([])
+    })
   })
 })

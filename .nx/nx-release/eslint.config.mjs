@@ -4,6 +4,7 @@ import globals from "globals";
 
 import { describeTitleConfig } from "../../libs/interface-spec/src/eslint/describe-title.ts";
 import { tableKeyConfig } from "../../libs/interface-spec/src/eslint/table-key.ts";
+import { scenarioStepsConfig } from "../../libs/interface-spec/src/eslint/scenario-steps.ts";
 import { testDescriptionConfig } from "../../libs/interface-spec/src/eslint/test-description.ts";
 
 const testFiles = ["tests/**/*.test.mjs"];
@@ -34,4 +35,5 @@ export default [
   describeTitleConfig([]),
   tableKeyConfig(testFiles),
   testDescriptionConfig(testFiles),
+  scenarioStepsConfig(testFiles),
 ];

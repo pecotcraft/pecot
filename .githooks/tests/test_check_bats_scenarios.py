@@ -126,6 +126,66 @@ _COMPLETE = (
             "}",
         ),
         ('@test "題" { given_step "a"; when_step "b"; then_step "c"; }',),
+        (
+            '@test "case" {',
+            '    given_step "前提"',
+            "    local js='function f() {",
+            "}",
+            "'",
+            '    when_step "操作"',
+            '    run echo "$js"',
+            '    then_step "結果"',
+            "}",
+        ),
+        (
+            '@test "case" {',
+            '    given_step "前提"',
+            '    local text="a \\"quoted\\" {',
+            "}",
+            '"',
+            '    when_step "操作"',
+            '    run echo "$text"',
+            '    then_step "結果"',
+            "}",
+        ),
+        (
+            '@test "case" {',
+            '    given_step "前提"',
+            '    when_step "操作"',
+            '    assert_equal "$(node -e "',
+            "function f() {",
+            "}",
+            "process.stdout.write('x')",
+            '")" "x"',
+            '    then_step "結果"',
+            "}",
+        ),
+        (
+            '@test "case" {',
+            "    # don't stop here",
+            '    given_step "前提"',
+            '    when_step "操作"',
+            '    then_step "結果"',
+            "}",
+        ),
+        (
+            '@test "case" {',
+            '    given_step "前提"',
+            "    local text=$'it\\'s {",
+            "}",
+            "'",
+            '    when_step "操作"',
+            '    then_step "結果"',
+            "}",
+        ),
+        (
+            '@test "case" {',
+            '    given_step "前提"',
+            '    local n="${text//"\'"/}"',
+            '    when_step "操作"',
+            '    then_step "結果"',
+            "}",
+        ),
     ],
     ids=[
         "3 種類がそろったテスト",
@@ -134,10 +194,16 @@ _COMPLETE = (
         "bats_test_function で作るテスト",
         "heredoc の中に同じ字下げの } があるテスト",
         "1 行で閉じた補助だけのテスト",
+        "単一引用符の複数行の文字列の中に } だけの行があるテスト",
+        "二重引用符の複数行の文字列の中に } だけの行があるテスト",
+        "コマンド置換の中の複数行の文字列に } だけの行があるテスト",
+        "コメントに単一引用符があるテスト",
+        "ANSI-C の引用符の複数行の文字列に、エスケープした引用符と } だけの行があるテスト",
+        "二重引用符の中の ${…} に引用符を入れ子にしたテスト",
     ],
 )
 def test_passes_scenarios_in_order(tmp_path: Path, lines: tuple[str, ...]) -> None:
-    """Given・When・Then の step がこの順にそろった `.bats` を、一覧に project を入れた hook の写しに渡すテストです。同じ種類が続く形・同じファイルの関数の中の補助・`bats_test_function` の関数・heredoc を含む本体のどれでも、終了コード 0 で終わり、何も出力しないことを確認します。"""
+    """Given・When・Then の step がこの順にそろった `.bats` を、一覧に project を入れた hook の写しに渡すテストです。同じ種類が続く形・同じファイルの関数の中の補助・`bats_test_function` の関数・heredoc を含む本体を渡します。複数行の文字列やコメントの引用符を含む本体も渡し、どれでも終了コード 0 で終わり、何も出力しないことを確認します。"""
     with allure.step("一覧に sample を入れた hook の写しと、sample の project のテストを用意する"):
         hook = _hook_listing(tmp_path, {"sample"})
         target = _test_file(tmp_path, _source(*lines))
@@ -232,6 +298,34 @@ def test_passes_scenarios_in_order(tmp_path: Path, lines: tuple[str, ...]) -> No
             "case",
             "missing Then step",
         ),
+        (
+            (
+                '@test "case" {',
+                '    given_step "前提"',
+                '    when_step "操作"',
+                "    local text='",
+                '    then_step "結果"',
+                "'",
+                "}",
+            ),
+            5,
+            "case",
+            "missing Then step",
+        ),
+        (
+            (
+                "AWK='",
+                '    if (c == "<<" && x != "<<<") {',
+                "    }",
+                "'",
+                '@test "case" {',
+                '    when_step "操作"',
+                "}",
+            ),
+            9,
+            "case",
+            "missing Given and Then steps",
+        ),
     ],
     ids=[
         "Then の無いテスト",
@@ -242,12 +336,14 @@ def test_passes_scenarios_in_order(tmp_path: Path, lines: tuple[str, ...]) -> No
         "補助の関数を同じファイルで読めないテスト",
         "関数の定義の無い bats_test_function のテスト",
         "heredoc の中の } で本体を閉じないテスト",
+        "Then が複数行の文字列の中にだけあるテスト",
+        "文字列の中の << の後ろにあるテスト",
     ],
 )
 def test_reports_missing_or_unordered_steps(
     tmp_path: Path, lines: tuple[str, ...], line: int, title: str, message: str
 ) -> None:
-    """Given・When・Then の step が欠けたか、順序の違う `.bats` を、一覧に project を入れた hook の写しに渡すテストです。終了コード 1 で終わり、標準エラーに `error: <ファイル>:<行>: <題>: <問題> (see ...)` の 1 行だけを出力することを確認します。"""
+    """Given・When・Then の step が欠けたか、順序の違う `.bats` を、一覧に project を入れた hook の写しに渡すテストです。複数行の文字列の中の step と `<<` は数えません。終了コード 1 で終わり、標準エラーに `error: <ファイル>:<行>: <題>: <問題> (see ...)` の 1 行だけを出力することを確認します。"""
     with allure.step("一覧に sample を入れた hook の写しと、sample の project のテストを用意する"):
         hook = _hook_listing(tmp_path, {"sample"})
         target = _test_file(tmp_path, _source(*lines))
@@ -256,6 +352,30 @@ def test_reports_missing_or_unordered_steps(
     with allure.step("終了コードと標準エラーの行を比べる"):
         assert result.returncode == 1
         assert result.stderr.splitlines() == [f"error: {target}:{line}: {title}: {message} {_SEE}"]
+
+
+@allure.title("{param_id}を、閉じていない行の場所を添えて止める")
+@pytest.mark.parametrize(
+    "lines",
+    [
+        (*_COMPLETE, "TEXT='", '@test "later" {', "    run true", "}"),
+        (*_COMPLETE, "    cat <<EOF", '@test "later" {', "    run true", "}"),
+    ],
+    ids=["ファイルの終わりまで単一引用符が閉じないテスト", "heredoc の終わりの行が無いテスト"],
+)
+def test_reports_quote_left_open_at_end_of_file(tmp_path: Path, lines: tuple[str, ...]) -> None:
+    """引用符か heredoc がファイルの終わりまで閉じない `.bats` を、一覧に project を入れた hook の写しに渡すテストです。終了コード 1 で終わり、閉じていない状態が始まった行を標準エラーの 1 行で報告することを確認します。"""
+    with allure.step("一覧に sample を入れた hook の写しと、sample の project のテストを用意する"):
+        hook = _hook_listing(tmp_path, {"sample"})
+        target = _test_file(tmp_path, _source(*lines))
+    with allure.step("hook の写しを動かす"):
+        result = _run(hook, target)
+    with allure.step("終了コードと標準エラーの行を比べる"):
+        assert result.returncode == 1
+        assert result.stderr.splitlines() == [
+            f"error: {target}:14: a quote, $(...), ${{...}} or heredoc is not closed"
+            " by the end of the file; tests after this line are not checked"
+        ]
 
 
 @allure.title("{param_id}のテストのファイルは、step が無くても読まずに通す")

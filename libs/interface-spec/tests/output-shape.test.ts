@@ -3,7 +3,7 @@ import { readFileSync } from 'node:fs'
 import path from 'node:path'
 import { describe, expect, it } from 'vitest'
 import { generatedFileSchema } from '../src/domain/schema.js'
-import { stepSync } from '../src/vitest/step.js'
+import { givenStepSync, thenStepSync, whenStepSync } from '../src/vitest/step.js'
 import { explains } from '../src/vitest/explains.js'
 
 // #436 で外した、pecot 独自の入れ物の名前
@@ -22,25 +22,30 @@ describe.each(plugins)('%s の mcp.output', (plugin) => {
 
   it('MCP の面を持つ項目が 1 つ以上存在する', async () => {
     await explains(`${plugin} の定義書（\`generated.json\`）のテストです。MCP の面を持つ項目が 1 つ以上含まれていることを確認します。`)
-    stepSync('MCP の項目の数を比べる', () => {
-      expect(tools.length).toBeGreaterThan(0)
+    givenStepSync('プラグインの定義書を読み込んである', () => generated)
+    const count = whenStepSync('MCP の面を持つ項目を数える', () => tools.length)
+    thenStepSync('項目が 1 つ以上ある', () => {
+      expect(count).toBeGreaterThan(0)
     })
   })
 
   it.each(tools.map(entry => [entry.id, entry.mcp?.output] as const))('%s の mcp.output の最上位に、独自の入れ物の名前が含まれていない', async (id, output) => {
     await explains(`MCP ツールの \`mcp.output\` の最上位のプロパティのテストです。${plugin} の項目 \`${id}\` に、\`ok\`・\`exitCode\`・\`data\` など、pecot 独自の入れ物の名前が含まれないことを確認します。`)
-    stepSync('最上位の入れ物の名前を比べる', () => {
-      expect(Object.keys(output?.properties ?? {}).filter(name => ENVELOPE.has(name))).toEqual([])
+    givenStepSync('項目の mcp.output がある', () => output)
+    const envelopes = whenStepSync('最上位のプロパティから独自の入れ物の名前を抜き出す', () => Object.keys(output?.properties ?? {}).filter(name => ENVELOPE.has(name)))
+    thenStepSync('独自の入れ物の名前が 1 つも無い', () => {
+      expect(envelopes).toEqual([])
     })
   })
 
   it.each(standardTools.map(entry => [entry.id, entry.mcp?.output] as const))('%s の mcp.output は、type が object で、共通の 4 項目を properties に含む', async (id, output) => {
     await explains(`MCP ツールの \`mcp.output\` の形のテストです。${plugin} の項目 \`${id}\` の最上位が \`type: object\` で、\`kind\`・\`detail\`・\`log\`・\`warnings\` を \`properties\` に含むことを確認します。`)
-    stepSync('最上位の型を比べる', () => {
+    givenStepSync('項目の mcp.output がある', () => output)
+    const names = whenStepSync('最上位のプロパティの名前を一覧にする', () => Object.keys(output?.properties ?? {}))
+    thenStepSync('最上位の型が object になる', () => {
       expect(output?.type).toBe('object')
     })
-    const names = Object.keys(output?.properties ?? {})
-    stepSync('共通の項目を比べる', () => {
+    thenStepSync('共通の 4 項目がすべてそろう', () => {
       expect(COMMON.filter(name => !names.includes(name))).toEqual([])
     })
   })

@@ -14,6 +14,7 @@ import vitest from '@vitest/eslint-plugin'
 import stylistic from '@stylistic/eslint-plugin'
 import { describeTitleConfig } from '../libs/interface-spec/src/eslint/describe-title.ts'
 import { tableKeyConfig } from '../libs/interface-spec/src/eslint/table-key.ts'
+import { scenarioStepsConfig } from '../libs/interface-spec/src/eslint/scenario-steps.ts'
 import { testDescriptionConfig } from '../libs/interface-spec/src/eslint/test-description.ts'
 
 const JA = String.raw`[\p{Script=Hiragana}\p{Script=Katakana}\p{Script=Han}]`
@@ -145,6 +146,7 @@ export default defineConfig(
   describeTitleConfig([path.resolve(import.meta.dirname, 'interface/generated.json')]),
   tableKeyConfig(['**/*.test.ts']),
   testDescriptionConfig(['**/*.test.ts']),
+  scenarioStepsConfig(['**/*.test.ts']),
   {
     files: ['**/*.js', '**/*.mjs', '**/*.cjs'],
     ...tsConfigs.disableTypeChecked,

@@ -1,7 +1,7 @@
 import { rm } from 'node:fs/promises'
 import path from 'node:path'
 import { afterEach, describe, expect, it } from 'vitest'
-import { step, stepSync } from '../../interface-spec/src/vitest/step.ts'
+import { givenStep, thenStepSync, whenStepSync } from '../../interface-spec/src/vitest/step.ts'
 import { cdbGetAll, openCaseFrames } from '../lib/rules/no-omitted-argument/case-frames.ts'
 import { writeCdb } from './helpers/cdb.ts'
 import { explains } from './helpers/explains.ts'
@@ -30,10 +30,11 @@ describe('openCaseFrames', () => {
 
   it('述語の用法ごとに、格と用例を読み、格の印の＊を外して最初の並びだけを残す', async () => {
     await explains('京都大学格フレームを読む `openCaseFrames` のテストです。`cf.db` の位置から `cf.dat` の用法を読み、格ごとの用例を返すことを確認します。')
-    const caseFrames = openCaseFrames(await step('格フレームの辞書を用意する', () => dictionary()))
-    const first = stepSync('述語の格フレームを読む', () => caseFrames.framesOf('直す/なおす'))
-    const second = stepSync('同じ述語の格フレームをもう一度読む', () => caseFrames.framesOf('直す/なおす'))
-    stepSync('用法と格と用例を比べる', () => {
+    const dictionaryDirectory = await givenStep('格フレームの辞書がある', () => dictionary())
+    const caseFrames = whenStepSync('格フレームの辞書を開く', () => openCaseFrames(dictionaryDirectory))
+    const first = whenStepSync('述語の格フレームを読む', () => caseFrames.framesOf('直す/なおす'))
+    const second = whenStepSync('同じ述語の格フレームをもう一度読む', () => caseFrames.framesOf('直す/なおす'))
+    thenStepSync('用法と格と用例が期待どおりになる', () => {
       expect(second).toBe(first)
       expect(first).toEqual(new Map([['直す/なおす:動1', new Map([
         ['ガ', ['5:8', '137:4']],
@@ -46,11 +47,16 @@ describe('openCaseFrames', () => {
 
   it('CDB の同じキーの値をすべて返し、無いキーには空を返す', async () => {
     await explains('CDB を読む `cdbGetAll` のテストです。同じキーの値を書いた順にすべて返し、存在しないキーには空の配列を返すことを確認します。')
-    const file = path.join(await step('格フレームの辞書を用意する', () => dictionary()), 'cf.db')
-    stepSync('キーの値を比べる', () => {
-      expect(cdbGetAll(file, '重複/ちょうふく')).toEqual(['1', '2'])
-      expect(cdbGetAll(file, '語1999/ご')).toEqual(['1999'])
-      expect(cdbGetAll(file, '無い語/ないご')).toEqual([])
+    const file = await givenStep('格フレームの辞書がある', async () => path.join(await dictionary(), 'cf.db'))
+    const values = whenStepSync('キーごとに値を読む', () => ({
+      duplicated: cdbGetAll(file, '重複/ちょうふく'),
+      last: cdbGetAll(file, '語1999/ご'),
+      missing: cdbGetAll(file, '無い語/ないご'),
+    }))
+    thenStepSync('キーごとの値が期待どおりになる', () => {
+      expect(values.duplicated).toEqual(['1', '2'])
+      expect(values.last).toEqual(['1999'])
+      expect(values.missing).toEqual([])
     })
   })
 })

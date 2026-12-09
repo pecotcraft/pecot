@@ -4,7 +4,7 @@ import path from 'node:path'
 import process from 'node:process'
 import { promisify } from 'node:util'
 import { afterEach, describe, expect, it } from 'vitest'
-import { step } from '../../interface-spec/src/vitest/step.ts'
+import { givenStep, thenStepSync, whenStep } from '../../interface-spec/src/vitest/step.ts'
 import { explains } from './helpers/explains.ts'
 import { temporaryDirectory, writeIn } from './helpers/temporary.ts'
 
@@ -74,8 +74,8 @@ describe('heading-terms.mjs', () => {
     await explains('一覧を作る `heading-terms.mjs` のテストです。git のリポの指定の版から、指定のパスだけを取得することを確認します。項目名は Markdown の見出し・題・表のセル・太字・HTML の見出しと PO の msgstr と JSON の文字列から集め、本文の一覧には全体を書きます。')
     const created = await temporaryDirectory()
     directory = created
-    const commit = await step('比べる先の文書のリポを作る', () => sourceRepository(path.join(created, 'origin')))
-    const output = await step('一覧を作る', async () => {
+    const commit = await givenStep('比べる先の文書のリポがある', () => sourceRepository(path.join(created, 'origin')))
+    const output = await whenStep('一覧を作る', async () => {
       const sources = { sources: [{ name: 'docs', repository: `file://${path.join(created, 'origin')}`, commit, paths: ['/docs/ja/'], license: 'MIT' }] }
       const sourcesFile = await writeIn(created, 'sources.json', JSON.stringify(sources))
       const { stdout } = await run(process.execPath, [BUILDER, sourcesFile, path.join(created, 'work'), path.join(created, 'out')])
@@ -86,7 +86,7 @@ describe('heading-terms.mjs', () => {
       const text = await readFile(path.join(out, 'text.txt'), 'utf8')
       return { stdout, labels: labels.split('\n'), text: text.split('\n') }
     })
-    await step('書いた一覧を比べる', () => {
+    thenStepSync('書いた一覧が期待どおりになる', () => {
       expect(output.labels).toEqual(['kubectlの設定', 'イベントの一覧', 'クラスターの管理', 'ノードの追加', 'ポッド', '保存', '状態', '説明', '開く', '項目', ''])
       expect(output.text).toContain('クラスターを復元する。')
       expect(output.text).toContain('失敗したすべてのテストを表示する。')

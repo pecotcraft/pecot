@@ -450,6 +450,7 @@ def _lanes_reading(lane_input_files: dict[str, set[str]], changed_file: str) -> 
             (
                 ".githooks/scripts/test_report/step-gate.mjs",
                 {
+                    "pecot-actions:test-unit",
                     "githooks:test-checks",
                     "githooks:test-ci",
                     "githooks:test-nx-affected",
@@ -1426,7 +1427,11 @@ def test_graph_lanes_read_every_workspace_package_json(
                     "pecot-coordinator:lint",
                     "interface-spec:lint",
                     "interface-spec:lint-defs",
+                    "ja-writing:lint",
+                    "nx-release:lint-eslint",
+                    "pecot-actions:lint",
                     "pecot-tools:lint",
+                    "text-rules:lint",
                     "workflow-core:lint",
                 },
             ),

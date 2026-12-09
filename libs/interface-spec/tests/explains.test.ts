@@ -4,7 +4,7 @@ import type { SyncTestRuntime, TestRuntime } from 'allure-js-commons/sdk/runtime
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import * as subject from '../src/vitest/explains.js'
 import { explains } from '../src/vitest/explains.js'
-import { stepSync } from '../src/vitest/step.js'
+import { givenStepSync, thenStepSync, whenStep } from '../src/vitest/step.js'
 
 // allure-js-commons 3.15.0 の sync の型（undefined を含む）は、exactOptionalPropertyTypes の下で TestRuntime に合わない。
 class HolderRuntime extends MessageHolderTestRuntime {
@@ -29,11 +29,10 @@ describe('explains', () => {
   let previous: TestRuntime | undefined
 
   // テスト自身の説明を本物の runtime に残してから差し替えるので、beforeEach でなく本体で呼ぶ。
-  function holdRuntime(): HolderRuntime {
+  // When の step の開始と終了は、差し替える前の runtime が受け取る。そのため、差し替えは When の step の本体の中で行う。
+  function holdRuntime(runtime: HolderRuntime): void {
     previous = getGlobalTestRuntime()
-    const runtime = new HolderRuntime()
     setGlobalTestRuntime(runtime)
-    return runtime
   }
 
   // step は本物の runtime とレーンの環境に戻してから書く。
@@ -47,22 +46,28 @@ describe('explains', () => {
 
   it('nx のレーンの中では、渡した説明を Allure に 1 つだけ送る', async () => {
     await explains('nx のレーンの中で実行した場合（`NX_TASK_TARGET_TARGET` が設定されている場合）に、渡した説明を Allure へ 1 つだけ送信することを確認します。')
-    const runtime = holdRuntime()
-    vi.stubEnv('NX_TASK_TARGET_TARGET', 'test-unit')
-    await subject.explains('説明の文です。')
-    restoreRuntime()
-    stepSync('Allure に送った説明を比べる', () => {
+    const runtime = givenStepSync('Allure へ送った内容を記録する runtime がある', () => new HolderRuntime())
+    await whenStep('nx のレーンの中で、説明を渡して explains を呼び出す', async () => {
+      holdRuntime(runtime)
+      vi.stubEnv('NX_TASK_TARGET_TARGET', 'test-unit')
+      await subject.explains('説明の文です。')
+      restoreRuntime()
+    })
+    thenStepSync('渡した説明を 1 つだけ送る', () => {
       expect(descriptions(runtime.messages())).toEqual(['説明の文です。'])
     })
   })
 
   it('NX_TASK_TARGET_TARGET が空の場合は、説明を Allure に送らない', async () => {
     await explains('nx のレーンの外で実行した場合（`NX_TASK_TARGET_TARGET` が空の場合）に、Allure へ説明を送信しないことを確認します。')
-    const runtime = holdRuntime()
-    vi.stubEnv('NX_TASK_TARGET_TARGET', '')
-    await subject.explains('説明の文です。')
-    restoreRuntime()
-    stepSync('Allure に説明を送っていないことを比べる', () => {
+    const runtime = givenStepSync('Allure へ送った内容を記録する runtime がある', () => new HolderRuntime())
+    await whenStep('nx のレーンの外で、説明を渡して explains を呼び出す', async () => {
+      holdRuntime(runtime)
+      vi.stubEnv('NX_TASK_TARGET_TARGET', '')
+      await subject.explains('説明の文です。')
+      restoreRuntime()
+    })
+    thenStepSync('説明を送らない', () => {
       expect(descriptions(runtime.messages())).toEqual([])
     })
   })
