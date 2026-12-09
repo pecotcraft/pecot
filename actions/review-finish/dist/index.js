@@ -34179,11 +34179,18 @@ const LEVEL_1_OR_2_HEADING_PATTERN = /^ {0,3}#{1,2}(?:\s|$)/u;
 const QUESTIONS_HEADING_PATTERN = /^ {0,3}##\s+Questions(?:\s|$)/u;
 // eslint-disable-next-line security/detect-unsafe-regex -- 行ごとに当てる。マーカーの後の空白と本文の先頭の文字は重ならない
 const TOP_LEVEL_ITEM_PATTERN = /^(?:[*+-]|\p{Nd}+[).])[\t ]+(\S.*)?$/u;
-const ANSWER_ITEM_PATTERN = /^[\t ]+(?:[*+-]|\p{Nd}+[).])[\t ]+A:[\t ]*\S/u;
 const QUESTION_PREFIX = 'Q:';
-const UNANSWERED_QUESTION_HINT = 'ask the user and write the answer in a nested "- A:" item before posting';
-const QUESTION_ITEM_HINT = 'write "- Q:" with a nested "- A:" item, or "- 前提:"';
+const ANSWER_SEPARATOR = '→ A:';
+const UNANSWERED_QUESTION_HINT = 'ask the user and write the answer after " → A:" on the same line before posting';
+const QUESTION_ITEM_HINT = 'write "- Q: <question> → A: <answer>" or "- 前提: <assumption>"';
 const ASSUMPTION_PREFIX = '前提:';
+// Spec Kit の clarify と同じ `Q: <質問> → A: <答え>` の 1 行で、質問と答えの両方が空でないか
+function isAnsweredQuestion(text) {
+    const separator = text.indexOf(ANSWER_SEPARATOR);
+    const question = separator === -1 ? '' : text.slice(QUESTION_PREFIX.length, separator);
+    const answer = separator === -1 ? '' : text.slice(separator + ANSWER_SEPARATOR.length);
+    return question.trim() !== '' && answer.trim() !== '';
+}
 function questionsSectionLines(body) {
     const { lines, hasUnclosedFence } = maskedLines(body);
     if (hasUnclosedFence)
@@ -34202,7 +34209,7 @@ function questionsSectionLines(body) {
     return section;
 }
 /**
-計画の Questions の節が「なし」か、`- Q:`（下に `- A:` の項目を持つ）と `- 前提:` の項目だけかを判定する。
+計画の Questions の節が「なし」か、`- Q: <質問> → A: <答え>` と `- 前提:` の項目だけかを判定する。
 答えの無い質問と、どちらでもない項目を、1 つずつ文にして返す。節が無いときと未閉じのフェンスは空リスト（ほかの検証が出す）
 */
 function validateAnsweredQuestions(body) {
@@ -34213,31 +34220,22 @@ function validateAnsweredQuestions(body) {
     if (content.length === 1 && content[0]?.raw.trim() === 'なし')
         return [];
     const errors = [];
-    const questions = [];
-    let current;
     for (const { masked, raw } of content) {
-        const item = TOP_LEVEL_ITEM_PATTERN.exec(masked);
-        if (item !== null) {
+        if (TOP_LEVEL_ITEM_PATTERN.test(masked)) {
             const text = (TOP_LEVEL_ITEM_PATTERN.exec(raw)?.[1] ?? '').trim();
-            current = undefined;
             if (text.startsWith(QUESTION_PREFIX)) {
-                current = { text, hasAnswer: false };
-                questions.push(current);
+                if (!isAnsweredQuestion(text))
+                    errors.push(`question without an answer: ${text}; ${UNANSWERED_QUESTION_HINT}`);
             }
             else if (!text.startsWith(ASSUMPTION_PREFIX)) {
                 errors.push(`item that is neither Q: nor 前提: ${text}; ${QUESTION_ITEM_HINT}`);
             }
             continue;
         }
-        if (current !== undefined && ANSWER_ITEM_PATTERN.test(masked)) {
-            current.hasAnswer = true;
-            continue;
-        }
         if (!/^[\t ]/u.test(masked))
             errors.push(`item that is neither Q: nor 前提: ${raw.trim()}; ${QUESTION_ITEM_HINT}`);
     }
-    const unanswered = questions.filter(question => !question.hasAnswer).map(question => `question without an answer: ${question.text}; ${UNANSWERED_QUESTION_HINT}`);
-    return [...unanswered, ...errors];
+    return errors;
 }
 
 // 本文を同梱のテンプレートと比べ、外れた所を 1 つずつ返す。出し方は呼ぶ側が決める

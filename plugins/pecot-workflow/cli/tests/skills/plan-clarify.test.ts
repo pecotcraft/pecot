@@ -83,7 +83,7 @@ describe('plan-clarify.md', () => {
     thenStepSync('書くタイミングと反映先の記述がある', () => {
       expect(body).toContain('答えを 1 つ受けるたびに、計画のファイルに書く')
       expect(body).toContain('答えを、対応する見出し（Rules・Approach・Verification）に反映する')
-      expect(body).toContain('質問と答えを、Questions に `- Q:` の項目と、その下の `- A:` の項目で書く')
+      expect(body).toContain('質問と答えを、Spec Kit の clarify と同じ `- Q: <質問> → A: <答え>` の 1 行で Questions に書く')
       expect(body).toContain('計画は、すべての質問に答えが出てから投稿する')
     })
   })

@@ -145,11 +145,11 @@ describe('plan テンプレート', () => {
   })
 
   it('Questions の書き方は、答えの出た質問と答えの組と前提だけを書き、すべての質問に答えが出てから投稿させる', async () => {
-    await explains('plan テンプレートの「書き方」のテストです。Questions に答えの出た質問を Q: と A: の組で、前提の仮定と事実を 前提: で書き、すべての質問に答えが出てから投稿することが記載されていることを確認します。')
+    await explains('plan テンプレートの「書き方」のテストです。Questions に答えの出た質問を Q: → A: の 1 行で、前提の仮定と事実を 前提: で書き、すべての質問に答えが出てから投稿することが記載されていることを確認します。')
     const template = givenStepSync('確かめるテンプレートが plan になっている', () => PLAN_TEMPLATE)
     const rules = whenStepSync('plan テンプレートの「書き方」を読む', () => writingRules(template))
     thenStepSync('Questions の書き方の記述がある', () => {
-      expect(rules).toContain('Questions には、答えの出た質問を `- Q:` の項目と、その下の `- A:` の項目で書き、前提にした仮定と事実を `- 前提:` の項目で書く')
+      expect(rules).toContain('Questions には、答えの出た質問を、Spec Kit の clarify と同じ `- Q: <質問> → A: <答え>` の 1 行で書き')
       expect(rules).toContain('すべての質問に答えが出てから投稿する')
     })
   })

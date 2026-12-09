@@ -1150,10 +1150,10 @@ describe('validateAnsweredQuestions（計画の Questions には答えの出た�
 
   it.for([
     { name: 'なし だけの節', lines: 'なし' },
-    { name: '答えのある質問と前提', lines: '- Q: 列の順を変えますか\n  - A: 変えない\n- 前提: 表計算ソフトは入っていない' },
-    { name: '番号付きの項目', lines: '1. Q: 列の順を変えますか\n   1. A: 変えない' },
-    { name: '答えの下に続く項目', lines: '- Q: 列の順を変えますか\n  - A: 変えない\n  - 利用者がカードで選んだ' },
-    { name: 'インラインコードを含む質問', lines: '- Q: `--format` を省けますか\n  - A: 省ける' },
+    { name: '答えのある質問と前提', lines: '- Q: 列の順を変えますか → A: 変えない\n- 前提: 表計算ソフトは入っていない' },
+    { name: '番号付きの項目', lines: '1. Q: 列の順を変えますか → A: 変えない' },
+    { name: '答えの下に続く項目', lines: '- Q: 列の順を変えますか → A: 変えない\n  - 利用者がカードで選んだ' },
+    { name: 'インラインコードを含む質問と答え', lines: '- Q: `--format` を省けますか → A: 省くと `json` になる' },
     { name: 'Questions の節が無い本文', lines: '' },
   ])('$name は、空配列を返す', async ({ name, lines }) => {
     await explains(`${name}のテストです。答えの無い質問も、Q: と 前提: のどちらでもない項目も無いので、空の配列を返すことを確認します。`)
@@ -1165,26 +1165,29 @@ describe('validateAnsweredQuestions（計画の Questions には答えの出た�
   })
 
   it('答えの無い質問は、質問の文を挙げて 1 件返す', async () => {
-    await explains('答えの無い質問を持つ本文のテストです。下に `- A:` の項目が無い `- Q:` の項目を、質問の文を挙げたエラー 1 件として返すことを確認します。')
-    const input = givenStepSync('答えの無い質問を持つ本文がある', () => questions('- Q: 列の順を変えますか\n  - A: 変えない\n- Q: 見出しは英語にしますか'))
+    await explains('答えの無い質問を持つ本文のテストです。` → A:` の無い `- Q:` の項目を、質問の文を挙げたエラー 1 件として返すことを確認します。')
+    const input = givenStepSync('答えの無い質問を持つ本文がある', () => questions('- Q: 列の順を変えますか → A: 変えない\n- Q: 見出しは英語にしますか'))
     const result = whenStepSync('Questions の節を検証する', () => validateAnsweredQuestions(input))
     thenStepSync('答えの無い質問の文を挙げたエラーを 1 件返す', () => {
       expect(result).toEqual([`question without an answer: Q: 見出しは英語にしますか; ${UNANSWERED_QUESTION_HINT}`])
     })
   })
 
-  it('A: の後ろが空の質問は、答えの無い質問として返す', async () => {
-    await explains('答えの欄が空の質問のテストです。`- A:` の後ろに文が無い場合も、答えの無い質問としてエラーを返すことを確認します。')
-    const input = givenStepSync('答えの欄が空の質問を持つ本文がある', () => questions('- Q: 列の順を変えますか\n  - A:'))
+  it.for([
+    { name: 'A: の後ろが空の質問', lines: '- Q: 列の順を変えますか → A:', text: 'Q: 列の順を変えますか → A:' },
+    { name: '答えを下の項目に書いた質問', lines: '- Q: 列の順を変えますか\n  - A: 変えない', text: 'Q: 列の順を変えますか' },
+  ])('$name は、答えの無い質問として返す', async ({ name, lines, text }) => {
+    await explains(`${name}のテストです。Spec Kit の clarify と同じ 1 行の \`→ A:\` の後ろに答えが無いので、答えの無い質問としてエラーを返すことを確認します。`)
+    const input = givenStepSync('答えの無い質問を持つ本文がある', () => questions(lines))
     const result = whenStepSync('Questions の節を検証する', () => validateAnsweredQuestions(input))
     thenStepSync('答えの無い質問のエラーを 1 件返す', () => {
-      expect(result).toEqual([`question without an answer: Q: 列の順を変えますか; ${UNANSWERED_QUESTION_HINT}`])
+      expect(result).toEqual([`question without an answer: ${text}; ${UNANSWERED_QUESTION_HINT}`])
     })
   })
 
   it.for([
     { name: '接頭辞の無い項目', lines: '- 要確認: 列の順', text: '要確認: 列の順' },
-    { name: '全角のコロンの Q', lines: '- Q：列の順を変えますか\n  - A: 変えない', text: 'Q：列の順を変えますか' },
+    { name: '全角のコロンの Q', lines: '- Q：列の順を変えますか → A: 変えない', text: 'Q：列の順を変えますか → A: 変えない' },
   ])('$name は、Q: と 前提: のどちらでもない項目として返す', async ({ name, lines, text }) => {
     await explains(`${name}を持つ本文のテストです。\`- Q:\` と \`- 前提:\` のどちらでもない項目を、項目の文を挙げたエラーとして返すことを確認します。`)
     const input = givenStepSync('どちらでもない項目を持つ本文がある', () => questions(lines))
