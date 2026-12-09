@@ -1,0 +1,35 @@
+<h2 dir="auto">Story</h2>
+<p dir="auto">利用者は、<code class="notranslate">mytool list</code> の一覧を表計算ソフトで開きたい。<code class="notranslate">mytool export</code> は JSON しか書き出せないので、利用者は JSON を自分で CSV に変換している。</p>
+<h2 dir="auto">Rules</h2>
+<h3 dir="auto">--format csv を指定すると、一覧を CSV で書き出す</h3>
+<div class="highlight highlight-text-gherkin-feature" dir="auto"><pre class="notranslate"><span class="pl-k">@e2e</span>
+Example: カンマと改行を含む値を、1 つのセルに書き出す
+  <span class="pl-k">Given </span>利用者が devcontainer の端末で mytool を使っている
+  <span class="pl-k">And </span>カンマと改行を含む値を持つ行がある
+  <span class="pl-k">When </span>利用者が次のコマンドを打つ
+    <span class="pl-s">"""</span>
+<span class="pl-s">    mytool export --format csv &gt; out.csv</span>
+<span class="pl-s">    """</span>
+  <span class="pl-k">Then </span>out.csv の 1 行目が mytool list と同じ列の見出しになる
+  <span class="pl-k">And </span>カンマと改行を含む値が 1 つのセルに戻る</pre></div>
+<h3 dir="auto">形式の名前は csv か json に限る</h3>
+<div class="highlight highlight-text-gherkin-feature" dir="auto"><pre class="notranslate"><span class="pl-k">@unit</span>
+Example: xml を指定すると、書き出さずに止まる
+  <span class="pl-k">Given </span>行が 1 つ以上ある
+  <span class="pl-k">When </span>export を形式 xml で呼び出す
+  <span class="pl-k">Then </span>「csv か json を指定してください」で止まり、ファイルを書かない</pre></div>
+<h3 dir="auto">--format を省くと、今までどおり JSON を書き出す</h3>
+<div class="highlight highlight-text-gherkin-feature" dir="auto"><pre class="notranslate"><span class="pl-k">@e2e</span>
+Example: 変更前と同じ JSON を書き出す
+  <span class="pl-k">Given </span>利用者が devcontainer の端末で mytool を使っている
+  <span class="pl-k">And </span>変更前のブランチで書き出した JSON がある
+  <span class="pl-k">When </span>利用者が次のコマンドを打つ
+    <span class="pl-s">"""</span>
+<span class="pl-s">    mytool export &gt; out.json</span>
+<span class="pl-s">    """</span>
+  <span class="pl-k">Then </span>out.json が変更前の JSON と同じ内容になる</pre></div>
+<h2 dir="auto">Questions</h2>
+<h3 dir="auto">列の見出しは、<code class="notranslate">mytool list</code> の表示と同じ名前にしますか</h3>
+<p dir="auto">同じ名前にする。利用者が一覧と見比べるため。</p>
+<h3 dir="auto">列の順を、設定で変えられるようにしますか</h3>
+<p dir="auto">変えない。利用者が 2 つの順を覚えることになるため。</p>
