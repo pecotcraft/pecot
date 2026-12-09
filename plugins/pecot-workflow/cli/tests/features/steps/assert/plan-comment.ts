@@ -40,7 +40,7 @@ const RULES = [
   '',
   '### Rule 1. CSV を指定すると、値を 1 つのセルに書き出す',
   '',
-  '#### Example: カンマを含む値も、1 つのセルに収まる（テストレベル: e2e）',
+  '#### Scenario: カンマを含む値も、1 つのセルに収まる（テストレベル: e2e）',
   '',
   '- **Given** 一覧に、値にカンマを含む行がある',
   '- **When** 利用者が `mytool export --format csv > out.csv` を実行する',
@@ -96,7 +96,7 @@ const OLD_FORM_BODY = [
   '',
 ].join('\n')
 
-Given('3 つの h2 の下に、Rule 1 の Rule・Example・Q1 の質問の見出しを立てた計画の本文がある', function (this: World) {
+Given('3 つの h2 の下に、Rule 1 の Rule・シナリオ・Q1 の質問の見出しを立てた計画の本文がある', function (this: World) {
   stateOf(this).body = PLAN_BODY
 })
 
