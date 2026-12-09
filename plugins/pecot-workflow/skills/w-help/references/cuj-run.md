@@ -2,7 +2,7 @@
 
 w-active の Step 12 と w-quick の Step 8 の実装、w-pr の Step 3・5 で読む。
 
-計画の Scenarios の CUJ は、起点の操作から実行するテストとして記述し、利用者のリポのテストの道具（テストランナー）で実行する。
+計画の Rules の CUJ は、起点の操作から実行するテストとして記述し、利用者のリポのテストの道具（テストランナー）で実行する。
 テストはテストファーストの順で実行する。テストを commit して失敗を確かめ、実装の後に同じテストを実行してパスを確かめる。
 失敗とパスの出力は、PR の Verified のシナリオの節に載せる。w-pr でレビューの指摘を直した後も、直したファイルを読む CUJ のテストを main が再実行する。
 
@@ -57,7 +57,7 @@ CUJ のテストは、Given に誰が・流す先を、When に起点を、Then 
 - 子の CLI の `-p` は承認の要る呼び出しを止まらずに拒否する。使うツールを `--allowedTools=<ツール>` で許可する
 
 - EnterPlanMode / ExitPlanMode / AskUserQuestion を含む CUJ: `-p` では動かない。tmux の新しい session で対話のセッションを起動し、`send-keys` で依頼を送り、`capture-pane` で画面を読む
-  - tmux が無ければ、tmux を導入してから流す。導入できなければ、その CUJ のテストを書けない理由を計画の Scenarios に書く
+  - tmux が無ければ、tmux を導入してから流す。導入できなければ、その CUJ のテストを書けない理由を計画の Questions に書く
 - 流す先が検証用の CUJ: 検証用の clone を作業ディレクトリにして流す。プラグインの CUJ はその clone で子の CLI を起動する
   - clone の作り方・検証用のリポに書き込む前の確認・作るものの名前の形・片付けは、プロジェクトの指示に従う。指示に片付けが無ければ、作ったものを Verified に並べる
   - 子の CLI の中の MCP ツールは clone の設定で動く。clone でプロジェクトが有効でなければ、先に `project_activate` を呼び出させる

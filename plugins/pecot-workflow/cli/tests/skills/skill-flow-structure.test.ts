@@ -426,7 +426,7 @@ describe('w-review の手順', () => {
     const body = await whenStep('Step 1 の本文を取り出す', () => sectionBody(text, numberIndex(headings, 1)))
     await thenStep('w-review の Step 1 は、PR が閉じる Issue とコメントを公式の MCP で読み、計画が存在しなければ計画と比較する手順を省略する', () => {
       expect(body).not.toContain('pr_show')
-      for (const phrase of ['`pull_request_read`', '閉じるキーワード', '`issue_read`', '`get_comments`', '`## Plan` と `## PECOT-Workflow`', '計画と照らす手順を飛ばしてレビューを続ける']) expect(body).toContain(phrase)
+      for (const phrase of ['`pull_request_read`', '閉じるキーワード', '`issue_read`', '`get_comments`', '`## Story` と `## Rules`', '計画と照らす手順を飛ばしてレビューを続ける']) expect(body).toContain(phrase)
     })
   })
 
@@ -813,7 +813,7 @@ describe('w-handoff の手順', () => {
     })
     const body = await whenStep('Step 2 の本文を取り出す', () => sectionBody(text, numberIndex(headings, 2)))
     await thenStep('Step 2 は、diff と計画のコメントを比較し、テンプレートのガイドで書いた本文を issue_comment_check に通して Epic に投稿する', () => {
-      for (const phrase of ['`gh pr diff', '`## Plan` と `## PECOT-Workflow`', '`pecot-template://comment/merge-diff`', '`issue_comment_check`', '`add_issue_comment`', '計画どおりで違いが無いときも、その旨を投稿する。']) {
+      for (const phrase of ['`gh pr diff', '`## Story` と `## Rules`', '`pecot-template://comment/merge-diff`', '`issue_comment_check`', '`add_issue_comment`', '計画どおりで違いが無いときも、その旨を投稿する。']) {
         expect(body).toContain(phrase)
       }
     })

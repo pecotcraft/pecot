@@ -190,21 +190,18 @@ describe('issue/epic.md の実体（AS-IS / TO-BE / GAP）と検証器の結合'
   })
 })
 
-describe('comment/plan.md の実体の見出しの集合（#1330）', () => {
-  it('plan.md の見出しは 8 つで、先頭のガイドコメントの見出しは含まない', async () => {
-    await explains('コメントのテンプレート `comment/plan.md` から見出しを読み込むテストです。h2 の `Plan`・`PECOT-Workflow` と、h3 の 6 件の見出しを、この順に抽出することを確認します。h3 は `Context`・`Scenarios`・`Approach`・`Files`・`Notes`・`Verification` です。')
+describe('comment/plan.md の実体の見出しの集合（#1140）', () => {
+  it('plan.md の見出しは 5 つの h2 で、先頭のガイドコメントの見出しは含まない', async () => {
+    await explains('コメントのテンプレート `comment/plan.md` から見出しを読み込むテストです。h2 の `Story`・`Rules`・`Approach`・`Questions`・`Verification` を、この順に抽出することを確認します。')
     const file = givenStepSync('comment の plan のテンプレートがある', () => templateFile('comment', 'plan'))
     const sections = whenStepSync('plan.md の見出しを読む', () => readTemplateSections(file))
-    thenStepSync('見出しが 8 つで、先頭のガイドコメントの見出しを含まない', () => {
+    thenStepSync('見出しが 5 つの h2 で、先頭のガイドコメントの見出しを含まない', () => {
       expect(sectionNames(sections)).toEqual([
-        [2, 'Plan'],
-        [3, 'Context'],
-        [3, 'Scenarios'],
-        [3, 'Approach'],
-        [3, 'Files'],
-        [3, 'Notes'],
-        [2, 'PECOT-Workflow'],
-        [3, 'Verification'],
+        [2, 'Story'],
+        [2, 'Rules'],
+        [2, 'Approach'],
+        [2, 'Questions'],
+        [2, 'Verification'],
       ])
     })
   })

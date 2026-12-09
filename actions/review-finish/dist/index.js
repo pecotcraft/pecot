@@ -33763,17 +33763,11 @@ function gfm(options) {
 //   - コードブロックとインラインコードは、正規表現ではなく、GitHub と同じ形（CommonMark と GFM）の解析器で見つける
 // 見出しの em-dash 一行サマリの上限文字数
 const SUMMARY_MAX_CHARS = 50;
-// 折りたたみの開閉部分（<summary>）に許す唯一の形。文言を揃え、開閉部分を右寄せにする
-// （GitHub は style / class を除去するため、残る align 属性で寄せる）。テンプレ名ごとに検証を掛ける
-const PLAN_FOLD_SUMMARY = '<summary align="right">詳細はこちら</summary>';
-const FOLD_SUMMARY_BY_TEMPLATE = new Map([['plan', PLAN_FOLD_SUMMARY]]);
 /**
-テンプレに無い `##` / `###` 見出しを拒否するテンプレ名と、拒否したときに添える案内文。
-テンプレごとに閉じた見出しの集合を持たせる。
-Python の `issue.py` の `_report_template_violations` は、この Map にテンプレ名があるときだけ 2 つの検証を掛ける。
-掛ける検証は validateFoldBalance と validateClosedHeadings。コマンドを移すときは同じ条件にする
+テンプレに無い `##` / `###` 見出しと折りたたみを拒否するテンプレ名と、見出しを拒否したときに添える案内文。
+掛ける検証は validateNoFold と validateClosedHeadings
 */
-const CLOSED_HEADINGS_BY_TEMPLATE = new Map([['plan', 'put content that fits no other heading under ### Notes']]);
+const CLOSED_HEADINGS_BY_TEMPLATE = new Map([['plan', 'put decisions and rejected options under ## Approach, and assumptions under ## Questions']]);
 // 検証エラー文。テンプレの規約ブロックとの対応をテンプレートの単体テストが固定する
 const CHECKBOX_ERROR = 'checkbox syntax (- [ ] / 1. [ ]) is not allowed';
 const HORIZONTAL_RULE_ERROR = 'horizontal rules are not allowed';
@@ -34139,30 +34133,7 @@ function validateBodyStyle(body) {
     }
     return errors;
 }
-// 折りたたみ
-/**
-折りたたみ（`<details>`）の開閉が対応しているかを判定する。
-コードフェンス・インラインコード・HTML コメントの中の `<details>` は折りたたみとして扱わない。
-閉じられていない開きタグ、開きの無い閉じタグをエラーにする。折りたたみの外の文字数は見ない。
-未閉じのコードフェンスは空リストを返す（validateBodyStyle が別に出す）
-*/
-function validateFoldBalance(body) {
-    const { lines, hasUnclosedFence } = maskedLines(body);
-    if (hasUnclosedFence)
-        return [];
-    let depth = 0;
-    for (const maskedLine of lines) {
-        for (const match of tokensIn(maskedLine)) {
-            const tag = HTML_TAG_PATTERN.exec(match.text);
-            if (tag === null || (tag[1] ?? '').toLowerCase() !== 'details')
-                continue;
-            depth += match.text.startsWith('</') ? -1 : 1;
-            if (depth < 0)
-                return ['<details> has no matching opening tag'];
-        }
-    }
-    return depth === 0 ? [] : ['<details> is not closed'];
-}
+// 閉じた見出しと折りたたみ
 /**
 テンプレに無い `##` / `###` 見出しが本文に無いかを判定する。
 `(level, 名前)` の組で比べる。名前は em-dash の前の部分で、サマリは見ない。
@@ -34189,27 +34160,16 @@ function validateClosedHeadings(body, requiredSections) {
     return extra;
 }
 /**
-折りたたみの開閉部分（`<summary>`）が全て expected の形かを判定する。
-コードフェンス・インラインコード・HTML コメントの中の `<summary>` は対象外。
-開きタグの位置から expected と一字一句一致するかを見るため、属性・文言・閉じタグのどれが違っても違反になる
+折りたたみ（`<details>`）を 1 つも使わないかを判定する。
+コードフェンス・インラインコード・HTML コメントの中の `<details>` は数えない。
+未閉じのコードフェンスは空リストを返す（validateBodyStyle が別に出す）
 */
-function validateFoldSummaries(body, expected) {
+function validateNoFold(body, stem) {
     const { lines, hasUnclosedFence } = maskedLines(body);
     if (hasUnclosedFence)
         return [];
-    const errors = [];
-    for (const maskedLine of lines) {
-        for (const match of tokensIn(maskedLine)) {
-            const token = match.text;
-            const tag = HTML_TAG_PATTERN.exec(token);
-            if (tag === null || (tag[1] ?? '').toLowerCase() !== 'summary' || token.startsWith('</') || maskedLine.startsWith(expected, match.index))
-                continue;
-            const message = `${pythonStrip(maskedLine)} must be ${expected}`;
-            if (!errors.includes(message))
-                errors.push(message);
-        }
-    }
-    return errors;
+    const hasFold = lines.some(maskedLine => tokensIn(maskedLine).some(match => (HTML_TAG_PATTERN.exec(match.text)?.[1] ?? '').toLowerCase() === 'details'));
+    return hasFold ? [`<details> is not allowed in the ${stem} comment`] : [];
 }
 
 // 本文を同梱のテンプレートと比べ、外れた所を 1 つずつ返す。出し方は呼ぶ側が決める
@@ -34224,15 +34184,11 @@ function templateViolations(body, template) {
     const { stem, required } = template;
     const hasRequired = required.length > 0;
     const isClosed = CLOSED_HEADINGS_BY_TEMPLATE.has(stem);
-    const foldSummary = FOLD_SUMMARY_BY_TEMPLATE.get(stem);
     return [
         ...tagged('missing-section', hasRequired ? validateSections(body, required) : []),
         ...tagged('heading-summary', hasRequired ? validateHeadingSummaries(body, required) : []),
         ...tagged('body-style', validateBodyStyle(body)),
-        ...tagged('fold', [
-            ...isClosed ? validateFoldBalance(body) : [],
-            ...foldSummary === undefined ? [] : validateFoldSummaries(body, foldSummary),
-        ]),
+        ...tagged('fold', isClosed ? validateNoFold(body, stem) : []),
         ...tagged('extra-heading', isClosed && hasRequired ? validateClosedHeadings(body, required) : []),
     ];
 }

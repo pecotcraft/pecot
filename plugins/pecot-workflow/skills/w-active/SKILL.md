@@ -96,9 +96,9 @@ Issue の Tasks / Acceptance を起点に、変更対象のファイル・既存
 ### Step 7: 発見
 
 利用者が観測する振る舞いを変更する Issue では、[計画前の発見と clarify](../w-help/references/plan-clarify.md) の「発見」に従って、Gherkin の記法のシナリオの案を返信に書く。続けて合意の決定のカードを出し、手番を終える。
-カードは [利用者に聞く](../w-help/references/ask-user.md) のとおりに出す。合意を得たら Step 8 へ進み、合意したシナリオを計画の Scenarios に書く。
+カードは [利用者に聞く](../w-help/references/ask-user.md) のとおりに出す。合意を得たら Step 8 へ進み、合意したシナリオを計画の Rules に書く。
 
-振る舞いを変更しない Issue では発見を省き、Step 8 へ進む。省いた理由は計画の Scenarios に書く。
+振る舞いを変更しない Issue では発見を省き、Step 8 へ進む。省いた理由は計画の Rules に書く。
 
 ### Step 8: 計画ドラフト作成
 
@@ -109,7 +109,7 @@ pecot-workflow の MCP サーバの resource `pecot-template://comment/plan` を
 
 できたファイルに、テンプレートの見出しと規則のとおりに計画を書く。
 
-w-issueize で作ったフェーズの Issue は、Artifacts に speckit の一式（`specs/NNN-*/`）を持つ。一式が active Issue のリポにあるときは、このフェーズの Tasks に並ぶタスクを、その一式の tasks.md で `[x]` にする変更を Files に含める。tasks.md のチェックは並行で進められるタスクを探すときに読まれる。
+w-issueize で作ったフェーズの Issue は、Artifacts に speckit の一式（`specs/NNN-*/`）を持つ。一式が active Issue のリポにあるときは、このフェーズの Tasks に並ぶタスクを、その一式の tasks.md で `[x]` にする変更を、Approach の変更するファイルに含める。tasks.md のチェックは並行で進められるタスクを探すときに読まれる。
 
 変更対象は active Issue のリポジトリ内のファイルにする。ほかのリポの変更は計画から外し、パッチに退避して当該リポへの起票を提案する。判定手順は [Issue/PR フロー基本ルール](../w-help/references/issue-flow-rules.md) の「6. 変更対象のリポジトリ限定（越境ガード）」にある。
 
@@ -147,8 +147,8 @@ w-issueize で作ったフェーズの Issue は、Artifacts に speckit の一�
 
 承認を受けたら、カードの `Status` を `Todo` に戻す。承認が実装の開始の合図なので、同じターンのまま、計画の Verification の 3 段で実装する。
 
-1. テストの commit と失敗の確認 — 計画の Scenarios のシナリオを記述したテストを書き、実装より前に commit する。Verification のコマンドでテストを実行し、失敗を確かめる。今の振る舞いを保つシナリオは、この時点でパスすることを確かめる
-2. 実装 — 計画の Files の作業単位の順に実装する。main が実装するか、w-implementer に任せるかは、[サブエージェントの使い方](../w-help/references/subagent-usage.md) の「実装と修正を委譲する条件」で決める
+1. テストの commit と失敗の確認 — 計画の Rules の `.feature` と step 定義を書き、実装より前に commit する。Verification のコマンドでテストを実行し、失敗を確かめる。今の振る舞いを保つ Example は、この時点でパスすることを確かめる
+2. 実装 — 計画の Approach のとおりに実装する。main が実装するか、変更するファイルを作業単位に分けて w-implementer に任せるかは、[サブエージェントの使い方](../w-help/references/subagent-usage.md) の「実装と修正を委譲する条件」で決める
 3. パスの確認 — 1 と同じコマンドでテストを実行し、パスを確かめる
 
 失敗とパスの出力は、`session_start` の結果の `workDirectory` に保存する。w-pr で、PR の Verified のシナリオの節に載せる。

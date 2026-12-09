@@ -74,8 +74,8 @@ Then の語・書式は、plan テンプレ（`cli/templates/comment/plan.md`）
 
 ## [cuj] CUJ とテストの品質
 
-- 計画の Scenarios の節が合意したシナリオと一致し、シナリオごとに自動テスト（層）か eval かと、テストのファイルが記載されているかを確認する
-- Approach が、どの変更でどのシナリオをパスさせるかを記載しているかを確認する
+- 計画の Rules が合意したシナリオと一致し、`.feature` のパスと、Example ごとに層のタグ（`@unit`・`@integration`・`@e2e`）が 1 つ記載されているかを確認する。層のタグの無い Example は、その Example を挙げてタグを 1 つ付けるよう求める
+- Approach が、どの変更でどのルールの Example をパスさせるかを記載しているかを確認する
 - Verification が、テストの commit・実装・パスの確認の順になっているかを確認する
 - CUJ の Scenario で、Given に誰が・流す先を、When に起点を、Then に観測結果を記載しているかを確認する
 - 計画の CUJ を定義と Then の決まりで点検し、足りない観点と実行できる手順を提案する。書式は plan テンプレの例に合わせる
@@ -84,10 +84,6 @@ Then の語・書式は、plan テンプレ（`cli/templates/comment/plan.md`）
 - 「流す先」の項目が無い CUJ は、欠けとして CUJ の番号を挙げる
 - プロジェクトの指示に検証用の場所があるのに、外へ書き込む CUJ の流す先が作業中のリポなら、作業中のリポで流す計画として CUJ の番号を挙げる。指示に検証用の場所が無いリポでは挙げない
 - EnterPlanMode / ExitPlanMode / AskUserQuestion を手順に含む CUJ で、「誰が」の項目が `-p` のものは、対話のセッションに書き直させる。これらのツールは `-p` では動かない
-
-## 作業単位の表
-
-Files の作業単位の表が、w-help の参照 `subagent-usage.md` の「実装と修正を委譲する条件」と合っているかを見る。この点の指摘には `[tech]` を付ける。
 
 ## 範囲と報告
 
