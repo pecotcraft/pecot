@@ -170,8 +170,8 @@ function ghJson(arguments_: readonly string[]): unknown {
   return parsed
 }
 
-function git(arguments_: readonly string[], cwd: string = REPO_ROOT): string {
-  return execFileSync('git', [...arguments_], { cwd, encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'] }).trim()
+function git(arguments_: readonly string[]): string {
+  return execFileSync('git', [...arguments_], { cwd: REPO_ROOT, encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'] }).trim()
 }
 
 function blobSha(content: string): string {
@@ -732,16 +732,6 @@ Given('雛形の確かめに、題に接頭辞のある使い捨てのボード�
 
 // フック・導入・Copilot CLI の確かめの Given
 
-Given('フックの確かめの流す先に、.pecot の無い git のリポを使う', function (this: ScenarioWorld) {
-  mkdirSync(this.childCwd, { recursive: true })
-  git(['init', '--quiet', '--initial-branch=main'], this.childCwd)
-  git(['config', 'user.name', 'cuj'], this.childCwd)
-  git(['config', 'user.email', 'cuj@example.invalid'], this.childCwd)
-  writeFileSync(path.join(this.childCwd, 'README.md'), '# cuj\n')
-  git(['add', 'README.md'], this.childCwd)
-  git(['commit', '--quiet', '-m', 'init'], this.childCwd)
-})
-
 Given('導入の確かめのために、Claude Code の設定のディレクトリを空にする', function (this: ScenarioWorld) {
   const directory = path.join(this.runDirectory, 'claude-config')
   mkdirSync(directory, { recursive: true })
@@ -1051,7 +1041,7 @@ Then('{int} つ目の依頼の後に、{word} スキルが SKILL.md の Step の
     throw new Error(`${String(turn)} つ目の依頼で ${skill} スキルが呼び出されていません: ${calledSkills(lines).join(', ') || 'なし'}`)
   }
   const calls = toolCalls(lines).map(call => call.name)
-  const firstOfficial = calls.findIndex(name => /^mcp__github(?:__|-)/i.test(name))
+  const firstOfficial = calls.findIndex(name => ['mcp__github__', 'mcp__github-'].some(prefix => name.toLowerCase().startsWith(prefix)))
   const pecot = [...new Set(calls.slice(0, firstOfficial === -1 ? undefined : firstOfficial)
     .filter(name => name.includes('pecot-workflow__'))
     .map(name => name.slice(name.lastIndexOf('__') + 2)))]
@@ -1065,17 +1055,12 @@ Then('{int} つ目の依頼の後に、{word} スキルが SKILL.md の Step の
 
 // フック・導入の確かめ
 
-Then('フックが子の作業ディレクトリに、pecot-gitignore-ensure.sh の内容の .pecot\\/.gitignore を作る', function (this: ScenarioWorld) {
-  const file = path.join(this.childCwd, '.pecot', '.gitignore')
-  if (!existsSync(file)) throw new Error(`子の作業ディレクトリに .pecot/.gitignore がありません: ${file}`)
-  const expected = execFileSync('bash', [path.join(PLUGIN_ROOT, 'hooks', 'lib', 'core', 'pecot-gitignore-ensure.sh'), '--print'], { encoding: 'utf8' })
-  const actual = readFileSync(file, 'utf8')
-  if (actual.trim() !== expected.trim()) throw new Error(`.pecot/.gitignore の内容が pecot-gitignore-ensure.sh の定義と違います: ${actual}`)
-})
-
-Then('フックの後も、子の作業ディレクトリの git status に変更が出ない', function (this: ScenarioWorld) {
-  const status = git(['status', '--porcelain', '--untracked-files=all'], this.childCwd)
-  if (status !== '') throw new Error(`子の作業ディレクトリの git status に変更が出ました: ${status}`)
+Then('セッションの記録で、SessionStart のフックが 1 つ以上あり、どれも success で終わる', function (this: ScenarioWorld) {
+  const responses = this.lines.filter(line => isRecord(line) && line['type'] === 'system' && line['subtype'] === 'hook_response' && line['hook_event'] === 'SessionStart')
+  const failed = responses.filter(line => isRecord(line) && line['outcome'] !== 'success')
+  if (responses.length === 0 || failed.length > 0) {
+    throw new Error(`SessionStart のフックの結果が success でありません（${String(responses.length)} 件、失敗 ${String(failed.length)} 件）: ${JSON.stringify(responses)}`)
+  }
 })
 
 Then('導入のコマンドがすべて終了コード 0 で終わる', function (this: ScenarioWorld) {

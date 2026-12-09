@@ -812,7 +812,8 @@ Then('スキルの観測で、子のセッションが {word} のエージェン
 })
 
 Then('スキルの観測で、子のセッションが公式の MCP で最初に {word} のツールを呼び出す', function (this: ScenarioWorld, tool: string) {
-  const first = toolCalls(this.lines).find(call => call.name.startsWith('mcp__github__'))
+  // クラウドのスレッドのコネクタは mcp__GitHub-projects__、端末の設定は mcp__github__ で始まる
+  const first = toolCalls(this.lines).find(call => ['mcp__github__', 'mcp__github-'].some(prefix => call.name.toLowerCase().startsWith(prefix)))
   if (first === undefined || !isToolNamed(first.name, tool)) throw new Error(`公式の MCP で最初に呼び出したツールが ${tool} でありません: ${first?.name ?? 'なし'}`)
 })
 
