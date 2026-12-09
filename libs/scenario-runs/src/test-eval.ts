@@ -1,8 +1,8 @@
 /* eslint-disable security/detect-non-literal-fs-filename -- パスはリポの閾値のファイルと、リポの外の実行のディレクトリ */
 import { spawnSync } from 'node:child_process'
 import { randomBytes } from 'node:crypto'
-import { mkdirSync, readFileSync, rmSync } from 'node:fs'
-import { homedir } from 'node:os'
+import { mkdtempSync, readFileSync, rmSync } from 'node:fs'
+import { homedir, tmpdir } from 'node:os'
 import path from 'node:path'
 import process from 'node:process'
 import { parseArgs } from 'node:util'
@@ -80,8 +80,8 @@ function messageOf(error: unknown): string {
 function runCase(input: CaseRun): CaseOutcome {
   const name = path.posix.basename(input.scenario)
   const output = path.join(input.runDirectory, `${name}.json`)
-  const temporaryDirectory = path.join(input.runDirectory, 'tmp')
-  mkdirSync(temporaryDirectory, { recursive: true })
+  // サンドボックスの UNIX ソケットのパスは 107 字まで。子の TMPDIR の下に作られるので、短いパスにする
+  const temporaryDirectory = mkdtempSync(path.join(tmpdir(), 'pecot-eval-'))
   try {
     const child = spawnSync('claude', [
       'plugin', 'eval', input.pluginCopy,
