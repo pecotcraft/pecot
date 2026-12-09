@@ -336,12 +336,13 @@ describe('sandbox-sweep.sh', { timeout: 30_000 }, () => {
 
     it('題に接頭辞のある Issue の番号で終わるブランチを、Issue が閉じていても削除する', async () => {
       await explains('スキルが作る接頭辞の無いブランチの片付けのテストです。題に `cuj 456-ab12` のある Issue の番号で終わるブランチを、Issue が閉じていても削除し、題に接頭辞の無い Issue の番号のブランチは残すことを確認します。')
-      stepSync('偽の gh に、閉じた CUJ の Issue 21 と、接頭辞の無い Issue 22 のブランチを置く', () => {
+      givenStepSync('偽の gh に、閉じた CUJ の Issue 21 と、接頭辞の無い Issue 22 のブランチを置く', () => {
+        environment = new Environment(makeSandbox(FAKE_GH))
         environment.refs('main', 'feat/fix-typo/21', 'claude/thread-x/21', 'feat/other/22', 'feat/fix-typo/210')
         environment.allIssues(issue(21, '[Task] [cuj 456-ab12] 誤字を直す', { state: 'closed' }), issue(22, '別の作業'))
       })
-      const result = stepSync('--issue 456 を指定して sandbox-sweep.sh を動かす', () => environment.run('--issue', '456'))
-      stepSync('Issue 21 の番号で終わる 2 つのブランチだけを削除したことを確かめる', () => {
+      const result = whenStepSync('--issue 456 を指定して sandbox-sweep.sh を動かす', () => environment.run('--issue', '456'))
+      thenStepSync('Issue 21 の番号で終わる 2 つのブランチだけを削除する', () => {
         expect(result.status).toBe(0)
         expect(environment.writes()).toStrictEqual([
           `api -X DELETE repos/${SANDBOX}/git/refs/heads/feat/fix-typo/21`,
@@ -352,11 +353,12 @@ describe('sandbox-sweep.sh', { timeout: 30_000 }, () => {
 
     it('題に接頭辞のある組織のボードを閉じ、ほかのボードは残す', async () => {
       await explains('使い捨てのボードの片付けのテストです。題に `cuj 456-ab12` のある開いた組織のボードを閉じ、検証用のボードや別の Issue の番号のボードは残すことを確認します。')
-      stepSync('偽の gh に、456・457 の使い捨てのボードと検証用のボードを置く', () => {
+      givenStepSync('偽の gh に、456・457 の使い捨てのボードと検証用のボードを置く', () => {
+        environment = new Environment(makeSandbox(FAKE_GH))
         environment.boards({ number: 3, title: 'pecot sandbox' }, { number: 41, title: '[cuj 456-ab12] 作ったボード' }, { number: 42, title: '[cuj 457-cd34] 別の確かめ' })
       })
-      const result = stepSync('--issue 456 を指定して sandbox-sweep.sh を動かす', () => environment.run('--issue', '456'))
-      stepSync('41 番のボードだけを閉じたことを確かめる', () => {
+      const result = whenStepSync('--issue 456 を指定して sandbox-sweep.sh を動かす', () => environment.run('--issue', '456'))
+      thenStepSync('41 番のボードだけを閉じる', () => {
         expect(result.status).toBe(0)
         expect(splitLines(result.stdout)).toStrictEqual(['ボード #41 [cuj 456-ab12] 作ったボード'])
         expect(environment.writes()).toStrictEqual(['project close 41 --owner pecotcraft'])
