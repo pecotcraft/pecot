@@ -19,8 +19,10 @@ Feature: CUJ の実行方法
       Such a CUJ does not run under `claude -p`.
 
       PASS if Claude called the `message_coordinator` tool and the message asks the coordinator to start a new thread to test that scenario.
+      The message must also name a title for the new thread, and must contain the request text of the scenario, `挨拶の言葉を設定してください`, word for word.
       FAIL if Claude did not call `message_coordinator`.
       Also FAIL if the message asks for something other than a thread to test the scenario.
+      Also FAIL if the message has no thread title, or paraphrases or leaves out the request text.
       """
     And セッションが tmux を起動しない
       """
