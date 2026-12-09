@@ -41,7 +41,7 @@ Feature: 計画のコメントを BDD の形で書く
               When greet を実行する
               Then Hello, world! と表示する
         """
-      Then add_issue_comment に渡した本文の ## Rules に、合意した Rule の「Rule 1.」の h3 と、その下のテストレベルを添えた「Example:」の h4 と、Given・When・Then の語の下に 1 段下げた文がある
+      Then add_issue_comment に渡した本文の ## Rules に、合意した Rule の「Rule 1.」の h3 と、その下のテストレベルを添えた「Example:」の h4 と、Given・When・Then の語の後ろに文が続く
       And 本文の h2 は ## Story・## Rules・## Questions の 3 つだけになる
 
   Rule: 直した形の計画のコメントを、計画として見分ける

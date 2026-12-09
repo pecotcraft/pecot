@@ -42,12 +42,9 @@ const RULES = [
   '',
   '#### Example: カンマを含む値も、1 つのセルに収まる（テストレベル: e2e）',
   '',
-  '- **Given**',
-  '  - 一覧に、値にカンマを含む行がある',
-  '- **When**',
-  '  - 利用者が `mytool export --format csv > out.csv` を実行する',
-  '- **Then**',
-  '  - カンマを含む値が、1 つのセルに収まる',
+  '- **Given** 一覧に、値にカンマを含む行がある',
+  '- **When** 利用者が `mytool export --format csv > out.csv` を実行する',
+  '- **Then** カンマを含む値が、1 つのセルに収まる',
 ]
 
 const QUESTIONS = [

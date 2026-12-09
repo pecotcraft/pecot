@@ -123,8 +123,8 @@ describe('plan テンプレート', () => {
     })
   })
 
-  it('Rules の書き方に、番号付きの Rule の h3 と、テストレベルを添えた Example の h4、入れ子の Given・When・Then の決まりがある', async () => {
-    await explains('plan テンプレートの「書き方」のテストです。Rule の見出しの番号、Example の見出しのテストレベル、入れ子の Given・When・Then の記載を確認します。パス・`Background`・And・`R1.` の形を書かせないことも確認します。')
+  it('Rules の書き方に、番号付きの Rule の h3 と、テストレベルを添えた Example の h4、語に文を続ける Given・When・Then の決まりがある', async () => {
+    await explains('plan テンプレートの「書き方」のテストです。Rule の見出しの番号、Example の見出しのテストレベル、語に文を続ける Given・When・Then の記載を確認します。パス・`Background`・And・`R1.` の形を書かせないことも確認します。')
     const template = givenStepSync('確かめるテンプレートが plan になっている', () => PLAN_TEMPLATE)
     const rules = whenStepSync('plan テンプレートの「書き方」を読む', () => writingRules(template))
     thenStepSync('Rules の書き方の記述がある', () => {
@@ -132,7 +132,7 @@ describe('plan テンプレート', () => {
       expect(rules).toContain('Example ごとに、`Example:` で始まる h4 を立て、名前の後ろにテストレベルを書く。Example には番号を付けない')
       expect(rules).toContain('テストレベル（unit・integration・e2e）を 1 つ書く')
       expect(rules).toContain('（テストレベル: e2e、eval で判定）')
-      expect(rules).toContain('Given・When・Then の語を 1 行ずつ置き、その下に文を 1 段下げた箇条書きで書く')
+      expect(rules).toContain('Given・When・Then の語を行の頭に置き、その後ろに文を続けた箇条書きで書く。条件や結果が複数あれば、同じ語で始まる行を 1 つずつ足す')
       expect(rules).not.toContain('Background')
       expect(rules).not.toContain('パス')
       expect(rules).not.toContain('**And**')
@@ -163,15 +163,15 @@ describe('plan テンプレート', () => {
     })
   })
 
-  it('例の e2e の Example は、どれも When の下に利用者の操作を書き、Gherkin のコードブロックを使わない', async () => {
-    await explains('plan テンプレートの「例:」のテストです。テストレベルが e2e の Example のすべてで、When の下の 1 段下げた文が利用者の操作で始まり、例に Gherkin のコードブロックが無いことを確認します。')
+  it('例の e2e の Example は、どれも When の文に利用者の操作を書き、Gherkin のコードブロックを使わない', async () => {
+    await explains('plan テンプレートの「例:」のテストです。テストレベルが e2e の Example のすべてで、When の語の後ろの文が利用者の操作で始まり、例に Gherkin のコードブロックが無いことを確認します。')
     const template = givenStepSync('確かめるテンプレートが plan になっている', () => PLAN_TEMPLATE)
     const text = whenStepSync('plan テンプレートの「例:」を読む', () => example(template))
     const examples = whenStepSync('例の Example の h4 のうち、テストレベルが e2e のものを集める', () => text.split(/^#### /mu).slice(1).filter(block => block.split('\n', 1)[0]?.endsWith('（テストレベル: e2e）') === true))
-    thenStepSync('e2e の Example があり、どれも When の下が利用者の操作で始まり、Gherkin のコードブロックが無い', () => {
+    thenStepSync('e2e の Example があり、どれも When の文が利用者の操作で始まり、Gherkin のコードブロックが無い', () => {
       expect(examples.length).toBeGreaterThan(0)
       for (const block of examples) {
-        expect(block).toMatch(/^- \*\*When\*\*\n {2}- 利用者が /mu)
+        expect(block).toMatch(/^- \*\*When\*\* 利用者が /mu)
       }
       expect(text).not.toContain('```gherkin')
     })
