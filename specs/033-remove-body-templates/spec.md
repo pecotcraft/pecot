@@ -15,7 +15,7 @@
 | 本文の照合 | `issue_check`・`issue_comment_check`・`pr_check` は、引数の `template` にテンプレートを指定されると、本文をテンプレートと照合し、外れた箇所をエラーにする | 本文をテンプレートと照合しない |
 | 利用者のテンプレート | エージェントは読み込まない。PR だけ、パスを `template` に指定すれば照合を外せると w-help に 1 行ある | 利用者のリポに GitHub の Issue・PR のテンプレートがあれば、エージェントはそれを読み込んで本文を作成する |
 | pecot の雛形 | `pecot-template://` の resource として配布し、エージェントは写しに記入する | 変更しない。利用者のテンプレートが無いとき、エージェントは今までどおり pecot の雛形に記入する |
-| テンプレートを指定しない Issue の決まり | `issue_check` が `freeform-footer`・`freeform-title` のエラーを返す | [NEEDS CLARIFICATION: 照合をなくすと、テンプレートを指定する意味が無くなり、すべての Issue の本文がこの決まりの対象になる。2 つの決まりを廃止するか、`freeform-title`（題を本文の 1 行目から生成する決まり）だけを維持するか] |
+| テンプレートを指定しない Issue の決まり | `issue_check` が `freeform-footer`・`freeform-title` のエラーを返す | 2 つの決まりを廃止する |
 
 次のものは対象外です。
 
@@ -44,6 +44,12 @@
 | 照合 | チェックのツールが、本文をテンプレートの見出し・書き方と比べ、外れた箇所をエラーにする処理 |
 | pecot の雛形 | pecot-workflow のプラグインが `pecot-template://` の resource として配布する Issue・コメント・PR のテンプレート |
 | 利用者のテンプレート | 利用者のリポにある GitHub の Issue・PR のテンプレート |
+
+## Clarifications
+
+### Session 2026-12-09
+
+- Q: テンプレートを指定しない Issue の 2 つの決まり（`freeform-footer`・`freeform-title`）をどうするか → A: 両方廃止する
 
 ## User Scenarios & Testing *(mandatory)*
 
@@ -111,7 +117,7 @@
 - **FR-003**: Issue・PR の本文を作成するスキルは、利用者のリポに GitHub の Issue・PR のテンプレートがあれば、それを読み込んで本文を作成しなければならない
 - **FR-004**: 利用者のリポに作成する本文に合うテンプレートが無ければ、スキルは pecot の雛形に記入して本文を作成しなければならない。コメントは常に pecot の雛形に記入する
 - **FR-005**: pecot-workflow の MCP サーバは、pecot の雛形を今までどおり `pecot-template://` の resource として配布しなければならない
-- **FR-006**: `issue_check` の `freeform-footer`・`freeform-title` の扱いはスコープの表の NEEDS CLARIFICATION の答えに従う
+- **FR-006**: `issue_check` は、本文の末尾の HTML コメント（`freeform-footer`）と、題と本文の 1 行目の一致（`freeform-title`）を確かめてはならない
 - **FR-007**: 照合の代わりに、本文の書式を確かめるチェック・hook を追加してはならない
 - **FR-008**: CLAUDE.md・`.claude/rules/`・スキル・hook の案内の文・インタフェースの定義書・テストは、照合を前提にした記述を含んではならない
 
