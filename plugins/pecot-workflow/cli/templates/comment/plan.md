@@ -7,18 +7,18 @@ comment_id: null
 ---
 
 <!--
-読者: 承認者（実装の前に、ルールと例で振る舞いに合意する）と、次のセッションの実装者。形は Cucumber の Example Mapping（Story・Rule・Example・Question）に従う。末尾の「例:」の形で書く。
+読者: 承認者（実装の前に、ルールとシナリオで振る舞いに合意する）と、次のセッションの実装者。形は Cucumber の Example Mapping に従い、Story・Rule・シナリオ・Question で書く。末尾の「例:」の形で書く。
 
 書き方:
-- 見出しは Story・Rules・Questions の 3 つの h2 にする。Rule と質問は h3、Example は h4 にする。折りたたみ（`<details>`）は使わない
+- 見出しは Story・Rules・Questions の 3 つの h2 にする。Rule と質問は h3、シナリオは h4 にする。折りたたみ（`<details>`）は使わない
 - Story には、誰が何をしたいかと、今それができない理由を書く
 - Rules には、合意したシナリオを書く。Rule ごとに、`Rule 1.` の番号を付けた h3 を立てる。番号は、計画の中で 1 から通す
-  - Rule の下に、Rule を説明する Example ごとに、`Example:` で始まる h4 を立て、名前の後ろにテストレベルを書く。Example には番号を付けない
-  - テストレベル（unit・integration・e2e）を 1 つ書く。Then がエージェントの判断で決まる Example は、`（テストレベル: e2e、eval で判定）` と書く
-  - h4 の下に、Given・When・Then の語を行の頭に置き、その後ろに文を続けた箇条書きで書く。条件や結果が複数あれば、同じ語で始まる行を 1 つずつ足す。実装では、この箇条書きを `.feature` の Example に写す
+  - Rule の下に、Rule を説明するシナリオごとに、`Scenario:` で始まる h4 を立て、名前の後ろにテストレベルを書く。シナリオには番号を付けない
+  - テストレベル（unit・integration・e2e）を 1 つ書く。Then がエージェントの判断で決まるシナリオは、`（テストレベル: e2e、eval で判定）` と書く
+  - h4 の下に、Given・When・Then の語を行の頭に置き、その後ろに文を続けた箇条書きで書く。条件や結果が複数あれば、同じ語で始まる行を 1 つずつ足す。実装では、この箇条書きを `.feature` のシナリオに写す
   - When の入力は、1 行ならインラインコードで文に入れ、複数行なら文の下にコードブロックで書く
-  - Given は、その Example だけを読んで分かるように、Example ごとに書く
-  - テストレベルが e2e の Example は、w-help の参照「CUJ の実行方法」（`skills/w-help/references/cuj-run.md`）の CUJ の定義に従い、Given に事前条件を、When に誰が製品の起点を操作するかを、Then に利用者が観測する期待結果を書く
+  - Given は、そのシナリオだけを読んで分かるように、シナリオごとに書く
+  - テストレベルが e2e のシナリオは、w-help の参照「CUJ の実行方法」（`skills/w-help/references/cuj-run.md`）の CUJ の定義に従い、Given に事前条件を、When に誰が製品の起点を操作するかを、Then に利用者が観測する期待結果を書く
   - Given・When・Then には、利用者から見た振る舞いだけを書く。テストを実行する場所や手段は書かない
   - 発見を省いた Issue は、「なし」と省いた理由を書く
 - Questions には、決定のカードで聞いて答えの出た質問を書く。質問ごとに `Q1.` の番号を付けた h3 を立てる
@@ -36,7 +36,7 @@ comment_id: null
 
 ### Rule 1. --format csv を指定すると、一覧を CSV で書き出す
 
-#### Example: 値にカンマと改行を含む行も、CSV の 1 つのセルに収まる（テストレベル: e2e）
+#### Scenario: 値にカンマと改行を含む行も、CSV の 1 つのセルに収まる（テストレベル: e2e）
 
 - **Given** 一覧に、値にカンマと改行を含む行がある
 - **When** 利用者が `mytool export --format csv > out.csv` を実行する
@@ -45,7 +45,7 @@ comment_id: null
 
 ### Rule 2. 形式は csv と json だけを受け付ける
 
-#### Example: xml を指定すると、ファイルを出力せずにエラーになる（テストレベル: unit）
+#### Scenario: xml を指定すると、ファイルを出力せずにエラーになる（テストレベル: unit）
 
 - **Given** 一覧に行が 1 つ以上ある
 - **When** 利用者が `mytool export --format xml` を実行する
@@ -54,7 +54,7 @@ comment_id: null
 
 ### Rule 3. --format を省くと、これまでどおり JSON で書き出す
 
-#### Example: --format を省くと、変更前と同じ JSON を出力する（テストレベル: e2e）
+#### Scenario: --format を省くと、変更前と同じ JSON を出力する（テストレベル: e2e）
 
 - **Given** 変更前の版の `mytool export` の出力が、before.json に保存されている
 - **When** 利用者が `mytool export > out.json` を実行する
@@ -77,7 +77,7 @@ comment_id: null
 
 ## Rules
 
-<Rule 1 からの Rule の h3 と、その下の Example の h4 と、Given・When・Then の箇条書き。発見を省いた Issue は「なし」と、省いた理由>
+<Rule 1 からの Rule の h3 と、その下のシナリオの h4 と、Given・When・Then の箇条書き。発見を省いた Issue は「なし」と、省いた理由>
 
 ## Questions
 

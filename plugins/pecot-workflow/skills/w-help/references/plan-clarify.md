@@ -21,12 +21,12 @@ w-active の Step 7・8 と w-quick の Step 4・5 で、計画のドラフト�
 - 形は、計画のテンプレートの Rules と同じにする
 - 正常の例を 1 つ以上と、境界か失敗の例を 1 つ以上含める
 - Then は、利用者が観測する出力・状態で書く
-- CUJ の Example は、事前条件を Given に、誰が起点を操作するかと入力を When に、期待結果を Then に書く
+- CUJ のシナリオは、事前条件を Given に、誰が起点を操作するかと入力を When に、期待結果を Then に書く
 
 ```markdown
 ### Rule 1. --format csv を指定すると、一覧を CSV で書き出す
 
-#### Example: 値にカンマと改行を含む行も、CSV の 1 つのセルに収まる（テストレベル: e2e）
+#### Scenario: 値にカンマと改行を含む行も、CSV の 1 つのセルに収まる（テストレベル: e2e）
 
 - **Given** 一覧に、値にカンマと改行を含む行がある
 - **When** 利用者が `mytool export --format csv > out.csv` を実行する
@@ -34,7 +34,7 @@ w-active の Step 7・8 と w-quick の Step 4・5 で、計画のドラフト�
 
 ### Rule 2. 形式は csv と json だけを受け付ける
 
-#### Example: xml を指定すると、ファイルを出力せずにエラーになる（テストレベル: unit）
+#### Scenario: xml を指定すると、ファイルを出力せずにエラーになる（テストレベル: unit）
 
 - **Given** 一覧に行が 1 つ以上ある
 - **When** 利用者が `mytool export --format xml` を実行する
@@ -43,12 +43,12 @@ w-active の Step 7・8 と w-quick の Step 4・5 で、計画のドラフト�
 
 ### シナリオごとのテストの選び方
 
-Example ごとに、判定の方法とテストレベルを次の順で決め、案の Example の名前の後ろにテストレベル（unit・integration・e2e）を書く。
+シナリオごとに、判定の方法とテストレベルを次の順で決め、案のシナリオの名前の後ろにテストレベル（unit・integration・e2e）を書く。
 
 1. Then がエージェントの判断（スキル・ツールの呼び出しとその順・決定のカード・成果物の質）で決まる → eval
 2. それ以外 → Then を観測できるいちばん低いテストレベルの自動テスト（unit・integration・e2e）
 
-eval は、複数回の実行と閾値で判定するテストを指す。`claude plugin eval` で実行する。計画では、eval で判定する Example の名前の後ろに `（テストレベル: e2e、eval で判定）` と書く。`.feature` では、`@e2e @eval` のタグにする。
+eval は、複数回の実行と閾値で判定するテストを指す。`claude plugin eval` で実行する。計画では、eval で判定するシナリオの名前の後ろに `（テストレベル: e2e、eval で判定）` と書く。`.feature` では、`@e2e @eval` のタグにする。
 
 2 は、Fowler の「The Practical Test Pyramid」の「テストはピラミッドのできるだけ下に置く」に従う。上のテストレベルで確かめる振る舞いを、下のテストレベルで重ねて確かめない。
 
