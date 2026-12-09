@@ -35,7 +35,7 @@ const PLAN_TEMPLATE = 'cli/templates/comment/plan.md'
 const PR_CREATE_TEMPLATE = 'cli/templates/pr/create.md'
 
 // 見出しの名前だけを使うテンプレート（全文を読む PR、tasks.md を写す task-implement）
-const NAME_ONLY_TEMPLATES: ReadonlySet<string> = new Set([PR_CREATE_TEMPLATE, 'cli/templates/issue/task-implement.md'])
+const NAME_ONLY_TEMPLATES: ReadonlySet<string> = new Set([PR_CREATE_TEMPLATE, 'cli/templates/issue/task-implement.md', PLAN_TEMPLATE])
 
 function comment(template: string): string {
   const match = /<!--\n([\s\S]*?)\n-->/u.exec(readPluginFile(template))
@@ -86,8 +86,8 @@ describe.each(TEMPLATES)('%s', (template) => {
     })
   })
 
-  it('PR・task-implement 以外のテンプレートだけが、見出しの横にサマリ（名前 — サマリ）を書く', async () => {
-    await explains(`テンプレート \`${template}\` の見出しの書き方のテストです。見出しの横にサマリを書く形を、PR・task-implement 以外のテンプレートだけが使うことを確認します。`)
+  it('PR・task-implement・plan 以外のテンプレートだけが、見出しの横にサマリ（名前 — サマリ）を書く', async () => {
+    await explains(`テンプレート \`${template}\` の見出しの書き方のテストです。見出しの横にサマリを書く形を、PR・task-implement・plan 以外のテンプレートだけが使うことを確認します。`)
     const file = givenStepSync('確かめるテンプレートのパスがある', () => template)
     const hasSummary = whenStepSync('テンプレートの本文を読み、見出しの横のサマリを探す', () => /^#{2,3} .+ — /mu.test(body(file)))
     thenStepSync('サマリを書くのが、見出しの名前だけのテンプレート以外になっている', () => {
@@ -123,9 +123,9 @@ describe.each(TEMPLATES)('%s', (template) => {
 
 describe('plan テンプレート', () => {
   it('本文の見出しは Story・Rules・Approach・Questions・Verification の 5 つの h2 で、h3 と <details> を持たない', async () => {
-    await explains('plan テンプレートの本文の見出しのテストです。見出しが Example Mapping の 5 つの h2 の順で並び、h3 と折りたたみの `<details>` が存在しないことを確認します。')
+    await explains('plan テンプレートの本文の見出しのテストです。見出しが Example Mapping の 5 つの h2 だけで要約を持たずに並び、h3 と `<details>` が存在しないことを確認します。')
     const text = givenStepSync('配布する comment/plan.md がある', () => body(PLAN_TEMPLATE))
-    const headings = whenStepSync('本文の ## と ### の見出しを、要約を除いて読む', () => text.split('\n').filter(line => /^#{2,3} /u.test(line)).map(line => line.split(' — ', 1)[0]))
+    const headings = whenStepSync('本文の ## と ### の見出しを読む', () => text.split('\n').filter(line => /^#{2,3} /u.test(line)))
     thenStepSync('5 つの h2 が順に並び、h3 と <details> が無い', () => {
       expect(headings).toEqual(['## Story', '## Rules', '## Approach', '## Questions', '## Verification'])
       expect(text).not.toContain('<details>')

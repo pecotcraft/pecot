@@ -5,7 +5,7 @@ Feature: 計画のコメントを BDD の形で書く
 
     @integration
     Example: 5 つの h2 を持つ計画は、チェックを通る
-      Given 5 つの h2 を順に持ち、どの見出しにも要約がある計画の本文がある
+      Given 5 つの h2 を順に持つ計画の本文がある
       When スレッドの Claude が、その本文で issue_comment_check を呼ぶ
         """
         {"method": "add", "owner": "o", "repo": "r", "issue_number": 1, "template": "pecot-template://comment/plan"}
@@ -19,7 +19,7 @@ Feature: 計画のコメントを BDD の形で書く
         """
         {"method": "add", "owner": "o", "repo": "r", "issue_number": 1, "template": "pecot-template://comment/plan"}
         """
-      Then structuredContent の problems に、code が missing-section で "## Story — <summary>" を含む項目がある
+      Then structuredContent の problems に、code が missing-section で "## Story" を含む項目がある
       And code が extra-heading で "## Plan" を含む項目がある
 
     @integration

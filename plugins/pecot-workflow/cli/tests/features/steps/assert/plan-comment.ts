@@ -30,13 +30,13 @@ function stateOf(world: World): PlanCommentState {
 }
 
 const STORY = [
-  '## Story — 利用者が、CSV を表計算ソフトで開ける',
+  '## Story',
   '',
   '利用者は、mytool の一覧を表計算ソフトで開きたい。',
 ]
 
 const RULES = [
-  '## Rules — 1 つのルールを 1 つの例で確かめる',
+  '## Rules',
   '',
   '`tests/features/export.feature`',
   '',
@@ -57,19 +57,19 @@ const RULES = [
 ]
 
 const APPROACH = [
-  '## Approach — 書き手を形式ごとに分ける',
+  '## Approach',
   '',
   '- 形式ごとの書き手のファイルを 1 つ置く',
 ]
 
 const QUESTIONS = [
-  '## Questions — 未解決の質問は無い',
+  '## Questions',
   '',
   '- 表計算ソフトは devcontainer に入っていない',
 ]
 
 const VERIFICATION = [
-  '## Verification — テストを先に commit し、失敗を確認する',
+  '## Verification',
   '',
   '1. テストを commit し、失敗を確認する',
   '2. 実装する',
@@ -115,7 +115,7 @@ const OLD_FORM_BODY = [
   '',
 ].join('\n')
 
-Given('5 つの h2 を順に持ち、どの見出しにも要約がある計画の本文がある', function (this: World) {
+Given('5 つの h2 を順に持つ計画の本文がある', function (this: World) {
   stateOf(this).body = planBody(APPROACH)
 })
 

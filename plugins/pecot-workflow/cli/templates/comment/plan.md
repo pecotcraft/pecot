@@ -30,11 +30,11 @@ comment_id: null
 
 例:
 
-## Story — 利用者が、一覧を表計算ソフトで開ける CSV に書き出せる
+## Story
 
 利用者は、`mytool list` の一覧を表計算ソフトで開きたい。`mytool export` は JSON しか書き出せないので、利用者は JSON を自分で CSV に変換している。
 
-## Rules — 3 つのルールを 3 つの例で確かめ、1 つの .feature に記述する
+## Rules
 
 `tests/features/export.feature`（新規）
 
@@ -82,7 +82,7 @@ Feature: mytool export
       Then out.json が変更前の JSON と同じ内容になる
 ```
 
-## Approach — 形式ごとの書き手を足し、入口は形式の名前で書き手を選ぶ
+## Approach
 
 - CSV のルール: CSV の書き手を足す。標準ライブラリの `csv` モジュールで書き、カンマ・改行・ダブルクォートのエスケープを自前で書かない。列の順は `mytool list` の表示と同じにする
 - 形式の名前のルール: 入口で `--format` の値を確かめ、`json`（既定）と `csv` 以外は止める
@@ -96,11 +96,11 @@ Feature: mytool export
 - `src/writers/csv.py`（新規）
 - `src/writers/json.py`（新規）
 
-## Questions — 未解決の質問は無く、前提が 1 つある
+## Questions
 
 - 表計算ソフトは devcontainer に入っていない。表計算ソフトが読む形（RFC 4180）かは、書き出したファイルを Python の `csv` モジュールで読み戻して確かめる
 
-## Verification — テストを先に commit し、2 件の失敗と 1 件のパスを確認する
+## Verification
 
 1. `tests/features/export.feature` と step 定義を commit し、`cucumber-js tests/features/export.feature` で、CSV と形式の名前の 2 件の失敗と、既定の JSON の 1 件のパスを確かめる
 2. Approach のとおりに実装する
@@ -109,22 +109,22 @@ Feature: mytool export
 push するブランチは `claude/42-export-csv`（Issue にリンクしたブランチ）にする。
 -->
 
-## Story — <誰が何をしたいかの要約>
+## Story
 
 <誰が、何をしたいか。今それができない理由>
 
-## Rules — <ルールと例の数と、記述する .feature の数>
+## Rules
 
 <`.feature` のパスの行と、Feature の全文の Gherkin のコードブロック。発見を省いた Issue は「なし」と、省いた理由>
 
-## Approach — <方針の要約>
+## Approach
 
 <ルールごとの方針、採用しなかった案と理由、変更するファイルの一覧>
 
-## Questions — <未解決の質問と前提の数>
+## Questions
 
 <未解決の質問と、前提にした仮定と事実。無ければ「なし」>
 
-## Verification — <テストファーストの順序の要約>
+## Verification
 
 <テストの commit と失敗の確認・実装・パスの確認の 3 段で、打つコマンドと PR の Verified に載せる出力。push するブランチ>

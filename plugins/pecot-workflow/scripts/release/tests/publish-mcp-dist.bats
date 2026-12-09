@@ -641,7 +641,7 @@ SCAN_JS
     assert_equal "$(call_value "$out" 0 isError)" "false"
     assert_equal "$(call_value "$out" 0 branch)" "smoke-branch"
     assert_equal "$(call_value "$out" 0 isError reads)" "false"
-    call_value "$out" 0 text reads | grep -q '^## Story — ' || fail "resource で読んだテンプレートに '## Story' 節が無い"
+    call_value "$out" 0 text reads | grep -q '^## Story$' || fail "resource で読んだテンプレートに '## Story' 節が無い"
 }
 
 # --- 5. 冪等性の確認と Release への添付 ---
