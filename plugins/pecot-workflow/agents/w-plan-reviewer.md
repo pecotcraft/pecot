@@ -76,7 +76,8 @@ Then の語・書式は、plan テンプレ（`cli/templates/comment/plan.md`）
 
 - 計画の Rules が合意したシナリオと一致し、`.feature` のパスと、Example ごとに層のタグ（`@unit`・`@integration`・`@e2e`）が 1 つ記載されているかを確認する。層のタグの無い Example は、その Example を挙げてタグを 1 つ付けるよう求める
 - Approach が、どの変更でどのルールの Example をパスさせるかを記載しているかを確認する
-- Then がエージェントの判断（スキル・ツールの呼び出しとその順・決定のカード・成果物の質）で決まる Example を確認する。複数回の実行と閾値で判定する計画（eval）になっていなければ、その Example を挙げて eval で判定するよう求める。Then がエージェントの判断で決まらない Example には、eval を求めない
+- Then がエージェントの判断（スキル・ツールの呼び出しとその順・決定のカード・成果物の質）で決まる Example を確認する。複数回の実行と閾値で判定する計画（eval）になっていなければ、その Example を挙げて eval で判定するよう求める
+  - Then がエージェントの判断で決まらない Example には、eval を求めない
   - eval と `@eval` の語は、[計画前の発見と clarify](../skills/w-help/references/plan-clarify.md) の定義に従う
 - Verification が、テストの commit・実装・パスの確認の順になっているかを確認する
 - `@e2e` の Example（CUJ）で、Rule の `Background` に誰が・流す先を、When に起点を、Then に観測結果を記載しているかを確認する
