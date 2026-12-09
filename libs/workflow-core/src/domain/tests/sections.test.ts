@@ -1150,13 +1150,13 @@ describe('validateAnsweredQuestions（計画の Questions には答えの出た�
 
   it.for([
     { name: 'なし だけの節', lines: 'なし' },
-    { name: '答えのある質問と前提', lines: '- Q: 列の順を変えますか → A: 変えない\n- 前提: 表計算ソフトは入っていない' },
+    { name: '答えのある 2 つの質問', lines: '- Q: 列の順を変えますか → A: 変えない\n- Q: 見出しを付けますか → A: 付ける' },
     { name: '番号付きの項目', lines: '1. Q: 列の順を変えますか → A: 変えない' },
     { name: '答えの下に続く項目', lines: '- Q: 列の順を変えますか → A: 変えない\n  - 利用者がカードで選んだ' },
     { name: 'インラインコードを含む質問と答え', lines: '- Q: `--format` を省けますか → A: 省くと `json` になる' },
     { name: 'Questions の節が無い本文', lines: '' },
   ])('$name は、空配列を返す', async ({ name, lines }) => {
-    await explains(`${name}のテストです。答えの無い質問も、Q: と 前提: のどちらでもない項目も無いので、空の配列を返すことを確認します。`)
+    await explains(`${name}のテストです。答えの無い質問も、質問でない項目も無いので、空の配列を返すことを確認します。`)
     const input = givenStepSync('検証する本文がある', () => (lines === '' ? '## Approach\n\n方針です。\n' : questions(lines)))
     const result = whenStepSync('Questions の節を検証する', () => validateAnsweredQuestions(input))
     thenStepSync('空の配列を返す', () => {
@@ -1187,22 +1187,23 @@ describe('validateAnsweredQuestions（計画の Questions には答えの出た�
 
   it.for([
     { name: '接頭辞の無い項目', lines: '- 要確認: 列の順', text: '要確認: 列の順' },
+    { name: '前提の項目', lines: '- 前提: 表計算ソフトは入っていない', text: '前提: 表計算ソフトは入っていない' },
     { name: '全角のコロンの Q', lines: '- Q：列の順を変えますか → A: 変えない', text: 'Q：列の順を変えますか → A: 変えない' },
-  ])('$name は、Q: と 前提: のどちらでもない項目として返す', async ({ name, lines, text }) => {
-    await explains(`${name}を持つ本文のテストです。\`- Q:\` と \`- 前提:\` のどちらでもない項目を、項目の文を挙げたエラーとして返すことを確認します。`)
-    const input = givenStepSync('どちらでもない項目を持つ本文がある', () => questions(lines))
+  ])('$name は、質問でない項目として返す', async ({ name, lines, text }) => {
+    await explains(`${name}を持つ本文のテストです。\`- Q:\` で始まらない項目を、項目の文を挙げたエラーとして返すことを確認します。`)
+    const input = givenStepSync('質問でない項目を持つ本文がある', () => questions(lines))
     const result = whenStepSync('Questions の節を検証する', () => validateAnsweredQuestions(input))
     thenStepSync('項目の文を挙げたエラーを返す', () => {
-      expect(result).toEqual([`item that is neither Q: nor 前提: ${text}; ${QUESTION_ITEM_HINT}`])
+      expect(result).toEqual([`item that is not a question: ${text}; ${QUESTION_ITEM_HINT}`])
     })
   })
 
-  it('リストでない段落は、Q: と 前提: のどちらでもない項目として返す', async () => {
-    await explains('Questions に段落を書いた本文のテストです。リストの項目でない行を、`- Q:` と `- 前提:` のどちらでもない項目のエラーとして返すことを確認します。')
+  it('リストでない段落は、質問でない項目として返す', async () => {
+    await explains('Questions に段落を書いた本文のテストです。リストの項目でない行を、質問でない項目のエラーとして返すことを確認します。')
     const input = givenStepSync('段落を持つ本文がある', () => questions('列の順は未定です。'))
     const result = whenStepSync('Questions の節を検証する', () => validateAnsweredQuestions(input))
     thenStepSync('段落の文を挙げたエラーを返す', () => {
-      expect(result).toEqual([`item that is neither Q: nor 前提: 列の順は未定です。; ${QUESTION_ITEM_HINT}`])
+      expect(result).toEqual([`item that is not a question: 列の順は未定です。; ${QUESTION_ITEM_HINT}`])
     })
   })
 

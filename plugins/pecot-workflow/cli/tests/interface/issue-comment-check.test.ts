@@ -79,7 +79,7 @@ describe('issue_comment_check', () => {
     await thenStep('extra-heading の problem に置き場所の案内が添えられる', () => {
       const extra = problemsOf(outcome).find(problem => problem['code'] === 'extra-heading')
       expect(extra?.['message']).toContain('### Extra')
-      expect(extra?.['message']).toContain('put decisions and rejected options under ## Approach, and assumptions under ## Questions')
+      expect(extra?.['message']).toContain('put decisions, rejected options and facts under ## Approach, and answered questions under ## Questions')
     })
   })
 

@@ -19,8 +19,8 @@ comment_id: null
   - `@e2e` の Example は、w-help の参照「CUJ の流し方」（`skills/w-help/references/cuj-run.md`）の CUJ の定義に従い、Background に誰が・流す先を、When に製品の起点を、Then に利用者が観測する結果を書く
   - 流す先は、外へ書き込む Example ならプロジェクトの指示にある検証用の場所を、指示に無ければ作業中のリポを書く。外へ書き込まない Example は手元にする。外へ書き込むとは、Issue・PR・ブランチ・ボード・リリースなど、リポの外から見えるものを作成・変更することを指す
   - 発見を省いた Issue は、「なし」と省いた理由を書く
-- Approach には、ルールごとの方針、採用しなかった案と理由、変更するファイルの一覧を書く。Example は繰り返さない
-- Questions には、答えの出た質問を、Spec Kit の clarify と同じ `- Q: <質問> → A: <答え>` の 1 行で書き、前提にした仮定と事実を `- 前提:` の項目で書く。答えは Rules か Approach にも反映する。すべての質問に答えが出てから投稿する。無ければ「なし」と書く
+- Approach には、ルールごとの方針と、方針が当てにする事実、採用しなかった案と理由を書く。Example は繰り返さない
+- Questions には、答えの出た質問を、Spec Kit の clarify と同じ `- Q: <質問> → A: <答え>` の 1 行で書く。答えは Rules か Approach にも反映する。すべての質問に答えが出てから投稿する。質問が無ければ「なし」と書く
 - Verification には、テストの commit と失敗の確認・実装・パスの確認の 3 段で、打つコマンドと PR の Verified に載せる出力を書く
   - 合格の基準は Rules の Then にあるので、重ねて書かない
   - 今の振る舞いを保つ Example は、テストの commit の段で、失敗の代わりにパスを確かめる
@@ -87,19 +87,12 @@ Feature: mytool export
 - CSV のルール: CSV の書き手を足す。標準ライブラリの `csv` モジュールで書き、カンマ・改行・ダブルクォートのエスケープを自前で書かない。列の順は `mytool list` の表示と同じにする
 - 形式の名前のルール: 入口で `--format` の値を確かめ、`json`（既定）と `csv` 以外は止める
 - 既定の JSON のルール: JSON を書き出す処理を、出力を変えずに書き手のファイルへ移す
+- 表計算ソフトは devcontainer に入っていないので、表計算ソフトが読む形（RFC 4180）かは、書き出したファイルを Python の `csv` モジュールで読み戻して確かめる
 - 採用しなかった案: 設定で列の順を変える案。利用者が 2 つの順を覚えることになる
-
-変更するファイル
-
-- `tests/features/export.feature`（新規）と step 定義
-- `src/export.py`
-- `src/writers/csv.py`（新規）
-- `src/writers/json.py`（新規）
 
 ## Questions
 
 - Q: 列の見出しは、`mytool list` の表示と同じ名前にしますか → A: 同じ名前にする。利用者が一覧と見比べるため
-- 前提: 表計算ソフトは devcontainer に入っていない。表計算ソフトが読む形（RFC 4180）かは、書き出したファイルを Python の `csv` モジュールで読み戻して確かめる
 
 ## Verification
 
@@ -120,11 +113,11 @@ push するブランチは `claude/42-export-csv`（Issue にリンクしたブ�
 
 ## Approach
 
-<ルールごとの方針、採用しなかった案と理由、変更するファイルの一覧>
+<ルールごとの方針と、方針が当てにする事実、採用しなかった案と理由>
 
 ## Questions
 
-<答えの出た質問の Q: → A: の行と、前提にした仮定と事実の 前提:。無ければ「なし」>
+<答えの出た質問の Q: → A: の行。質問が無ければ「なし」>
 
 ## Verification
 

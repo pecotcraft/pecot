@@ -148,7 +148,7 @@ w-issueize で作ったフェーズの Issue は、Artifacts に speckit の一�
 承認を受けたら、カードの `Status` を `Todo` に戻す。承認が実装の開始の合図なので、同じターンのまま、計画の Verification の 3 段で実装する。
 
 1. テストの commit と失敗の確認 — 計画の Rules の `.feature` と step 定義を書き、実装より前に commit する。Verification のコマンドでテストを実行し、失敗を確かめる。今の振る舞いを保つ Example は、この時点でパスすることを確かめる
-2. 実装 — 計画の Approach のとおりに実装する。main が実装するか、変更するファイルを作業単位に分けて w-implementer に任せるかは、[サブエージェントの使い方](../w-help/references/subagent-usage.md) の「実装と修正を委譲する条件」で決める
+2. 実装 — 計画の Approach のとおりに実装する。main が実装するか、Approach の方針を作業単位に分けて w-implementer に任せるかは、[サブエージェントの使い方](../w-help/references/subagent-usage.md) の「実装と修正を委譲する条件」で決める
 3. パスの確認 — 1 と同じコマンドでテストを実行し、パスを確かめる
 
 失敗とパスの出力は、`session_start` の結果の `workDirectory` に保存する。w-pr で、PR の Verified のシナリオの節に載せる。

@@ -33767,9 +33767,9 @@ const SUMMARY_MAX_CHARS = 50;
 テンプレに無い `##` / `###` 見出しと折りたたみを拒否するテンプレ名と、見出しを拒否したときに添える案内文。
 掛ける検証は validateNoFold と validateClosedHeadings
 */
-const CLOSED_HEADINGS_BY_TEMPLATE = new Map([['plan', 'put decisions and rejected options under ## Approach, and assumptions under ## Questions']]);
+const CLOSED_HEADINGS_BY_TEMPLATE = new Map([['plan', 'put decisions, rejected options and facts under ## Approach, and answered questions under ## Questions']]);
 /**
-Questions の節に、答えの出た質問と前提だけを書かせるテンプレ名。掛ける検証は validateAnsweredQuestions
+Questions の節に、答えの出た質問だけを書かせるテンプレ名。掛ける検証は validateAnsweredQuestions
 */
 const ANSWERED_QUESTIONS_TEMPLATES = new Set(['plan']);
 // 検証エラー文。テンプレの規約ブロックとの対応をテンプレートの単体テストが固定する
@@ -34182,8 +34182,7 @@ const TOP_LEVEL_ITEM_PATTERN = /^(?:[*+-]|\p{Nd}+[).])[\t ]+(\S.*)?$/u;
 const QUESTION_PREFIX = 'Q:';
 const ANSWER_SEPARATOR = '→ A:';
 const UNANSWERED_QUESTION_HINT = 'ask the user and write the answer after " → A:" on the same line before posting';
-const QUESTION_ITEM_HINT = 'write "- Q: <question> → A: <answer>" or "- 前提: <assumption>"';
-const ASSUMPTION_PREFIX = '前提:';
+const QUESTION_ITEM_HINT = 'write only "- Q: <question> → A: <answer>" lines, and put facts under ## Approach';
 // Spec Kit の clarify と同じ `Q: <質問> → A: <答え>` の 1 行で、質問と答えの両方が空でないか
 function isAnsweredQuestion(text) {
     const separator = text.indexOf(ANSWER_SEPARATOR);
@@ -34209,8 +34208,8 @@ function questionsSectionLines(body) {
     return section;
 }
 /**
-計画の Questions の節が「なし」か、`- Q: <質問> → A: <答え>` と `- 前提:` の項目だけかを判定する。
-答えの無い質問と、どちらでもない項目を、1 つずつ文にして返す。節が無いときと未閉じのフェンスは空リスト（ほかの検証が出す）
+計画の Questions の節が「なし」か、`- Q: <質問> → A: <答え>` の項目だけかを判定する。
+答えの無い質問と、質問でない項目を、1 つずつ文にして返す。節が無いときと未閉じのフェンスは空リスト（ほかの検証が出す）
 */
 function validateAnsweredQuestions(body) {
     const section = questionsSectionLines(body);
@@ -34223,17 +34222,14 @@ function validateAnsweredQuestions(body) {
     for (const { masked, raw } of content) {
         if (TOP_LEVEL_ITEM_PATTERN.test(masked)) {
             const text = (TOP_LEVEL_ITEM_PATTERN.exec(raw)?.[1] ?? '').trim();
-            if (text.startsWith(QUESTION_PREFIX)) {
-                if (!isAnsweredQuestion(text))
-                    errors.push(`question without an answer: ${text}; ${UNANSWERED_QUESTION_HINT}`);
-            }
-            else if (!text.startsWith(ASSUMPTION_PREFIX)) {
-                errors.push(`item that is neither Q: nor 前提: ${text}; ${QUESTION_ITEM_HINT}`);
-            }
+            if (!text.startsWith(QUESTION_PREFIX))
+                errors.push(`item that is not a question: ${text}; ${QUESTION_ITEM_HINT}`);
+            else if (!isAnsweredQuestion(text))
+                errors.push(`question without an answer: ${text}; ${UNANSWERED_QUESTION_HINT}`);
             continue;
         }
         if (!/^[\t ]/u.test(masked))
-            errors.push(`item that is neither Q: nor 前提: ${raw.trim()}; ${QUESTION_ITEM_HINT}`);
+            errors.push(`item that is not a question: ${raw.trim()}; ${QUESTION_ITEM_HINT}`);
     }
     return errors;
 }

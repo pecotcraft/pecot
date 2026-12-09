@@ -71,8 +71,8 @@ describe('plan-clarify.md', () => {
     const body = whenStepSync('「質問する」の節を読む', () => section(title))
     thenStepSync('待つ間の決まりの記述がある', () => {
       expect(body).toContain('答えは受けてから計画に書く。次の質問は、前の答えを計画に書いてから出す。計画は質問を終えてから Issue に投稿する')
-      expect(body).toContain('答えの出ていない質問が無くなったとき、利用者が質問を切り上げたときに終える')
-      expect(body).toContain('利用者が切り上げたときは、残りの質問ごとに仮定を決め、Questions に `- 前提:` の項目で書く')
+      expect(body).toContain('答えの出ていない質問が無くなったときに終える')
+      expect(body).not.toContain('前提')
     })
   })
 

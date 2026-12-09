@@ -48,7 +48,7 @@ describe('templateViolations', () => {
     const mergeDiffGuidance = whenStepSync('merge-diff の案内の文を読む', () => closedHeadingGuidance('merge-diff'))
     thenStepSync('extra-heading を返し、plan だけが案内の文を持つ', () => {
       expect(violations).toEqual([{ code: 'extra-heading', detail: '### Extra' }])
-      expect(planGuidance).toBe('put decisions and rejected options under ## Approach, and assumptions under ## Questions')
+      expect(planGuidance).toBe('put decisions, rejected options and facts under ## Approach, and answered questions under ## Questions')
       expect(mergeDiffGuidance).toBeUndefined()
     })
   })
