@@ -164,7 +164,7 @@ CI が成功したら、PR に付いたレビューの指摘に対応する。�
 
 #### シナリオのテストの再実行
 
-修正が、計画の Rules の Example のテストの対象に触れるなら、main が計画の Verification と同じコマンドでテストを再実行する。CUJ のテストは [CUJ の流し方](../w-help/references/cuj-run.md) に従って実行する。テストの再実行は main だけが実施する。結果が失敗なら修正に戻る。
+修正が、計画の Rules の Example のテストの対象に触れるなら、main が計画の Verification と同じコマンドでテストを再実行する。シナリオのテストは [CUJ の流し方](../w-help/references/cuj-run.md) に従って実行する。テストの再実行は main だけが実施する。結果が失敗なら修正に戻る。
 再実行した結果で、Verified のパスの記録を書き直す。コメントに分割したログは [PR に添付するログとスクリーンショット](references/pr-attachments.md) の「ログ」の手順で新しいコメントに載せ、Verified のリンクを差し替える。
 
 #### スレッドを一括 resolve

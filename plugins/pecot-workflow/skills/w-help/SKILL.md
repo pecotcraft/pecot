@@ -70,7 +70,7 @@ pecot-workflow の MCP ツールとスキルの使い方で迷ったとき、何
 | サブエージェントに委譲する条件と、サブエージェントを起動する箇所ごとの理由 | [サブエージェントの使い方](references/subagent-usage.md) |
 | 計画を書く前に、利用者とシナリオに合意し、Issue と依頼の曖昧な点を利用者に聞く | [計画前の発見と clarify](references/plan-clarify.md) |
 | スキルが利用者に質問する・承認を求める | [利用者に聞く](references/ask-user.md) |
-| 計画の Rules の CUJ のテストを実行する（実装の Step、PR のレビューの指摘を修正した後） | [CUJ の流し方](references/cuj-run.md) |
+| 計画の Rules の Example のテストを実行する（実装の Step、PR のレビューの指摘を修正した後） | [CUJ の流し方](references/cuj-run.md) |
 
 ### Step 3: 質問に答える
 

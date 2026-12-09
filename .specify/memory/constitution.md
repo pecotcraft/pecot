@@ -2,11 +2,12 @@
   =========================================================================
   Sync Impact Report
   =========================================================================
-  Version change: 6.0.0 → 6.0.1
+  Version change: 6.0.1 → 6.1.0
   Modified principles:
-    - IV. 標準準拠と不適合の是正（対象に挙げるプラグインの仕様の例を、Claude Code のプラグインに改める。
-      意味の変更は無い）
-  Reason: 対応するクライアントを Claude Code だけにした（#1135）
+    - IX. 統合を先にするテスト（「このリポジトリでは」の外へ書き込むテストの呼び名を「外へ書き込むシナリオ」に改める。
+      原則の再定義でなく、このリポの決まりの修正なので MINOR にする）
+  Reason: 利用者と合意したシナリオをすべて .feature に記述し、エージェントの判断で Then が決まる Scenario は
+    @eval で判定することにした（#1139）
   Added principles: なし
   Removed principles: なし
   Templates requiring updates:
@@ -176,7 +177,7 @@ Actions のプロジェクト（`actions/`）は action で公開する。
   - pytest: `assert result is not None`・`assert isinstance(...)`・`assert len(...) > 0`
 - テストの入力は、実際の使い方を反映させる。ハッピーパスだけを通る作為的な例にしない
 - 単体テストの通過は、正しさの十分な証拠にならない。変更は、`.claude/rules/test-conventions.md` の
-  「シナリオごとのテストの選び方」で選んだテストで確かめる（MUST）。外へ書き込む CUJ のテストは、検証用のリポ `pecotcraft/pecot-sandbox` に流す
+  「シナリオごとのテストの選び方」で選んだテストで確かめる（MUST）。外へ書き込むシナリオは、検証用のリポ `pecotcraft/pecot-sandbox` に流す
 
 ## ガバナンス
 
@@ -194,4 +195,4 @@ Spec Kit の成果物（仕様・計画・タスク・チェックリスト）�
 - **版**: セマンティック バージョニング（MAJOR.MINOR.PATCH）に従う。
   MAJOR は原則の削除・再定義、MINOR は追加・拡張、PATCH は明確化・誤字の修正とする
 
-**Version**: 6.0.1 | **Ratified**: 2026-02-21 | **Last Amended**: 2026-12-09
+**Version**: 6.1.0 | **Ratified**: 2026-02-21 | **Last Amended**: 2026-12-09
