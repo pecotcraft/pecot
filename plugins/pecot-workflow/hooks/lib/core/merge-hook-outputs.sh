@@ -100,13 +100,5 @@ FINAL=$(jq -n '{}')
 if [ "$(echo "$HSO" | jq 'length')" -gt 0 ]; then
     FINAL=$(echo "$FINAL" | jq --argjson hso "$HSO" '.hookSpecificOutput = $hso')
 fi
-# Copilot CLI 1.0.103 は SessionStart / PostToolUse でトップレベルの additionalContext だけを渡す。
-# 出すのは SessionStart だけ（PostToolUse は Copilot 向けの定義に無い）。Claude Code は読まない。
-case "$MERGED_HOOK_EVENT_NAME" in
-    SessionStart)
-        [ -n "$MERGED_ADDITIONAL_CONTEXT" ] && \
-            FINAL=$(echo "$FINAL" | jq --arg v "$MERGED_ADDITIONAL_CONTEXT" '.additionalContext = $v')
-        ;;
-esac
 
 echo "$FINAL"

@@ -40,7 +40,6 @@
       "Bash(gh *)",
       "Bash(GH_HOST=github.com gh *)",
       "Bash(claude --version)",
-      "Bash(copilot --version)",
       "Bash(plugins/pecot-workflow/scripts/ci/run-tests.sh *)",
       "Bash(plugins/pecot-visual/scripts/ci/run-tests.sh *)",
       "Bash(plugins/pecot-tools/scripts/ci/run-tests.sh *)",

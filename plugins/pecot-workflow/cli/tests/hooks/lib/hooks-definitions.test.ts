@@ -1,5 +1,5 @@
 /* eslint-disable security/detect-non-literal-fs-filename -- 読むのはプラグインのリポジトリ内のファイルのみ */
-// hooks 定義 4 本の timeout・matcher・イベントの構成と、command が指すファイルの実在を固定する。
+// hooks 定義 2 本の timeout・matcher・イベントの構成と、command が指すファイルの実在を固定する。
 import { accessSync, constants, existsSync, readFileSync } from 'node:fs'
 import path from 'node:path'
 
@@ -16,27 +16,17 @@ import { givenStepSync, thenStepSync, whenStepSync } from '../../_helpers/step.j
 const WORKFLOW = 'pecot-workflow'
 const VISUAL = 'pecot-visual'
 
-const COPILOT_HOOKS = 'com.github.copilot/hooks/hooks.json'
-const COPILOT_VISUAL = COPILOT_HOOKS
-
 interface Definition {
   readonly label: string
   readonly plugin: string
   readonly name: string
 }
 
-function definition(plugin: string, name: string): Definition {
-  return { label: `${plugin}/${name}`, plugin, name }
+function definition(plugin: string): Definition {
+  return { label: `${plugin}/hooks.json`, plugin, name: 'hooks.json' }
 }
 
-const DEFINITIONS = [
-  definition(WORKFLOW, 'hooks.json'),
-  definition(WORKFLOW, COPILOT_HOOKS),
-  definition(VISUAL, 'hooks.json'),
-  definition(VISUAL, COPILOT_VISUAL),
-]
-const CLAUDE_DEFINITIONS = [definition(WORKFLOW, 'hooks.json'), definition(VISUAL, 'hooks.json')]
-const COPILOT_DEFINITIONS = [definition(WORKFLOW, COPILOT_HOOKS), definition(VISUAL, COPILOT_VISUAL)]
+const DEFINITIONS = [definition(WORKFLOW), definition(VISUAL)]
 
 // 撤廃したエントリの matcher に入っていたツール名（spec 025 FR-010〜FR-014）。
 const REMOVED_PRE_TOOLS: ReadonlySet<string> = new Set(['Edit', 'Write', 'MultiEdit', 'NotebookEdit', 'EnterPlanMode', 'WebSearch'])
@@ -44,7 +34,6 @@ const REMOVED_POST_TOOLS: ReadonlySet<string> = new Set(['Skill', 'skill', 'Bash
 const QUOTED_COMMAND = /^"\$\{CLAUDE_PLUGIN_ROOT\}"\/hooks\/(?<file>[\w.-]+\.sh)$/u
 // ファイル名の抽出用。クォートの有無は問わない。
 const FILE = /\/hooks\/(?<file>[\w.-]+\.sh)$/u
-const PASCAL_CASE_EVENTS = new Set(['SessionStart', 'UserPromptSubmit', 'PreToolUse', 'PostToolUse', 'Stop', 'Notification'])
 
 const pluginsDirectory = path.join(projectRoot, 'plugins')
 
@@ -95,7 +84,7 @@ function toEntries(value: unknown): Entry[] {
 }
 
 function definitionPath(plugin: string, name: string): string {
-  return name.includes('/') ? path.join(pluginsDirectory, plugin, name) : path.join(pluginsDirectory, plugin, 'hooks', name)
+  return path.join(pluginsDirectory, plugin, 'hooks', name)
 }
 
 function load(plugin: string, name: string): Hooks {
@@ -217,16 +206,6 @@ describe('全定義共通', () => {
       }
     })
   })
-
-  // camelCase のイベント名は camelCase の入力を送る形式になり、hooks が読めない。
-  it.for(COPILOT_DEFINITIONS)('$label のイベント名は、PascalCase になっている', async (row) => {
-    await explains(`Copilot 向けの hook の定義（\`${row.label}\`）のテストです。すべてのイベント名が、PascalCase の一覧に含まれることを確認します。`)
-    const target = givenStepSync('対象の hooks の定義がある', () => ({ plugin: row.plugin, name: row.name }))
-    const events = whenStepSync('対象の hooks.json を読む', () => eventsOf(load(target.plugin, target.name)))
-    thenStepSync('イベント名が PascalCase になっている', () => {
-      expect(events.filter(event => !PASCAL_CASE_EVENTS.has(event))).toEqual([])
-    })
-  })
 })
 
 // matcher を `|` で分けたツール名。
@@ -236,48 +215,36 @@ function toolsOf(matcher = ''): string[] {
 
 // 撤廃したエントリ（pecot-workflow）。
 describe('撤廃したエントリ', () => {
-  it.for([
-    { label: 'Claude', name: 'hooks.json' },
-    { label: 'Copilot', name: COPILOT_HOOKS },
-  ])('$label の PreToolUse の matcher に、Edit 系と WebSearch が無い', async (row) => {
-    await explains(`pecot-workflow の hook の定義（${row.label}）のテストです。PreToolUse の \`matcher\` に、撤廃した Edit 系のツールと \`WebSearch\` が含まれないことを確認します。`)
-    const name = givenStepSync('pecot-workflow の hooks 定義のファイル名がある', () => row.name)
+  it('PreToolUse の matcher に、Edit 系と WebSearch が無い', async () => {
+    await explains('pecot-workflow の hook の定義のテストです。PreToolUse の `matcher` に、撤廃した Edit 系のツールと `WebSearch` が含まれないことを確認します。')
+    const name = givenStepSync('pecot-workflow の hooks 定義のファイル名がある', () => 'hooks.json')
     const tools = whenStepSync('pecot-workflow の hooks.json を読む', () => entriesOf(load(WORKFLOW, name), 'PreToolUse').flatMap(entry => toolsOf(entry.matcher)))
     thenStepSync('PreToolUse の matcher に撤廃したツールが無い', () => {
       expect(tools.filter(tool => REMOVED_PRE_TOOLS.has(tool))).toEqual([])
     })
   })
 
-  it.for([
-    { label: 'Claude', name: 'hooks.json' },
-    { label: 'Copilot', name: COPILOT_HOOKS },
-  ])('$label の PostToolUse の matcher に、Skill と Bash が無い', async (row) => {
-    await explains(`pecot-workflow の hook の定義（${row.label}）のテストです。PostToolUse の \`matcher\` に、撤廃した \`Skill\` と \`Bash\` が含まれないことを確認します。`)
-    const name = givenStepSync('pecot-workflow の hooks 定義のファイル名がある', () => row.name)
+  it('PostToolUse の matcher に、Skill と Bash が無い', async () => {
+    await explains('pecot-workflow の hook の定義のテストです。PostToolUse の `matcher` に、撤廃した `Skill` と `Bash` が含まれないことを確認します。')
+    const name = givenStepSync('pecot-workflow の hooks 定義のファイル名がある', () => 'hooks.json')
     const tools = whenStepSync('pecot-workflow の hooks.json を読む', () => entriesOf(load(WORKFLOW, name), 'PostToolUse').flatMap(entry => toolsOf(entry.matcher)))
     thenStepSync('PostToolUse の matcher に撤廃したツールが無い', () => {
       expect(tools.filter(tool => REMOVED_POST_TOOLS.has(tool))).toEqual([])
     })
   })
 
-  it.for([
-    { label: 'Claude', name: 'hooks.json' },
-    { label: 'Copilot', name: COPILOT_HOOKS },
-  ])('$label の定義に、Stop と Notification のエントリが無い', async (row) => {
-    await explains(`pecot-workflow の hook の定義（${row.label}）のテストです。\`Stop\` と \`Notification\` のイベントが、定義に含まれないことを確認します。`)
-    const name = givenStepSync('pecot-workflow の hooks 定義のファイル名がある', () => row.name)
+  it('定義に、Stop と Notification のエントリが無い', async () => {
+    await explains('pecot-workflow の hook の定義のテストです。`Stop` と `Notification` のイベントが、定義に含まれないことを確認します。')
+    const name = givenStepSync('pecot-workflow の hooks 定義のファイル名がある', () => 'hooks.json')
     const events = whenStepSync('pecot-workflow の hooks.json を読む', () => eventsOf(load(WORKFLOW, name)))
     thenStepSync('Stop と Notification のイベントが無い', () => {
       expect(events.filter(event => event === 'Stop' || event === 'Notification')).toEqual([])
     })
   })
 
-  it.for([
-    { label: 'Claude', name: 'hooks.json' },
-    { label: 'Copilot', name: COPILOT_HOOKS },
-  ])('$label の定義の description に、通知の言及が無い', async (row) => {
-    await explains(`pecot-workflow の hook の定義（${row.label}）のテストです。定義の \`description\` に、通知（\`notification\`）への言及が含まれないことを確認します。`)
-    const name = givenStepSync('pecot-workflow の hooks 定義のファイル名がある', () => row.name)
+  it('定義の description に、通知の言及が無い', async () => {
+    await explains('pecot-workflow の hook の定義のテストです。定義の `description` に、通知（`notification`）への言及が含まれないことを確認します。')
+    const name = givenStepSync('pecot-workflow の hooks 定義のファイル名がある', () => 'hooks.json')
     const root = whenStepSync('定義のファイルを読む', () => {
       const text = readFileSync(definitionPath(WORKFLOW, name), 'utf8')
       return toRecord(parseJson(text), '定義')
@@ -290,8 +257,8 @@ describe('撤廃したエントリ', () => {
 
 // SessionStart
 describe('SessionStart', () => {
-  it.for(CLAUDE_DEFINITIONS)('$label の Claude 定義は、SessionStart を session-start.sh の 1 エントリにまとめる', async (row) => {
-    await explains(`Claude Code 向けの hook の定義（\`${row.label}\`）のテストです。SessionStart が \`session-start.sh\` の 1 つのエントリだけであることを確認します。`)
+  it.for(DEFINITIONS)('$label は、SessionStart を session-start.sh の 1 エントリにまとめる', async (row) => {
+    await explains(`hook の定義（\`${row.label}\`）のテストです。SessionStart が \`session-start.sh\` の 1 つのエントリだけであることを確認します。`)
     const target = givenStepSync('対象の hooks の定義がある', () => ({ plugin: row.plugin, name: row.name }))
     const entries = whenStepSync('対象の hooks.json の SessionStart を読む', () => entriesOf(load(target.plugin, target.name), 'SessionStart'))
     const rest = whenStepSync('先頭を除くエントリを読む', () => entries.slice(1).map(entry => ({ matcher: entry.matcher, files: entry.hooks.map(hook => fileOf(hook)) })))
@@ -322,69 +289,26 @@ describe('SessionStart', () => {
       expect(isExists).toBe(false)
     })
   })
-
-  // sessionTitle は Claude Code 専用の出力項目なので、com.github.copilot/hooks/hooks.json には載せない。
-  it('セッション名のエントリは、Claude の定義にだけ置く', async () => {
-    await explains('セッション名のエントリのテストです。`user-prompt-submit-title.sh` が Claude Code 向けの定義にだけ登録され、Copilot 向けの定義には含まれないことを確認します。')
-    const names = givenStepSync('pecot-workflow の Claude 用と Copilot 用の定義のファイル名がある', () => ({ claude: 'hooks.json', copilot: COPILOT_HOOKS }))
-    const claude = whenStepSync('pecot-workflow の hooks.json を読む', () => entriesOf(load(WORKFLOW, names.claude), 'UserPromptSubmit').flatMap(entry => entry.hooks.map(hook => fileOf(hook))))
-    const copilot = whenStepSync('pecot-workflow の Copilot 用 hooks.json を読む', () => entriesOf(load(WORKFLOW, names.copilot), 'UserPromptSubmit').flatMap(entry => entry.hooks.map(hook => fileOf(hook))))
-    thenStepSync('title のエントリが Claude の定義にだけある', () => {
-      expect(claude).toEqual(['user-prompt-submit.sh', 'user-prompt-submit-title.sh'])
-      expect(copilot).not.toContain('user-prompt-submit-title.sh')
-    })
-  })
-
-  it.for(COPILOT_DEFINITIONS)('$label の Copilot 定義は、matcher の無い SessionStart を session-start.sh の 1 エントリで持つ', async (row) => {
-    await explains(`Copilot 向けの hook の定義（\`${row.label}\`）のテストです。\`matcher\` を持たない SessionStart が、\`session-start.sh\` の 1 つのエントリだけであることを確認します。`)
-    const target = givenStepSync('対象の hooks の定義がある', () => ({ plugin: row.plugin, name: row.name }))
-    const entries = whenStepSync('対象の hooks.json の SessionStart を読む', () => entriesOf(load(target.plugin, target.name), 'SessionStart'))
-    const files = whenStepSync('エントリのファイルを読む', () => entries.map(entry => entry.hooks.map(hook => fileOf(hook))))
-    thenStepSync('SessionStart に matcher が無く、session-start.sh の 1 エントリだけとなっている', () => {
-      expect(entries.every(entry => !entry.hasMatcher)).toBe(true)
-      expect(files).toEqual([['session-start.sh']])
-    })
-  })
 })
 
-// Copilot CLI の matcher は全体一致 `^(?:PATTERN)$` で、skill と MCP に Claude の名前が無い。
+// PreToolUse のうち、entryFile を指すエントリの matcher。
 function matchersOf(hooks: Hooks, entryFile: string): (string | undefined)[] {
   return entriesOf(hooks, 'PreToolUse').filter(entry => entry.hooks.some(hook => fileOf(hook) === entryFile)).map(entry => entry.matcher)
 }
 
-describe('Copilot CLI の matcher', () => {
-  it('pecot-workflow の PreToolUse の skill の matcher は、生の tool 名を含む', async () => {
-    await explains('Copilot 向けの hook の `matcher` のテストです。pecot-workflow の PreToolUse で skill を扱うエントリの `matcher` が、`Skill|skill` であることを確認します。')
-    const name = givenStepSync('pecot-workflow の Copilot 用の定義のファイル名がある', () => COPILOT_HOOKS)
-    const matchers = whenStepSync('pecot-workflow の Copilot 用 hooks.json を読む', () => matchersOf(load(WORKFLOW, name), 'pre-tool-use-skill.sh'))
-    thenStepSync('skill の matcher が Skill|skill になっている', () => {
-      expect(matchers).toEqual(['Skill|skill'])
+describe('PreToolUse の matcher と PostToolUse', () => {
+  it('pecot-workflow の定義は、PostToolUse のキーを持たない', async () => {
+    await explains('pecot-workflow の hook の定義のテストです。定義が PostToolUse のイベントを持たないことを確認します。')
+    const name = givenStepSync('pecot-workflow の定義のファイル名がある', () => 'hooks.json')
+    const events = whenStepSync('pecot-workflow の hooks.json を読む', () => eventsOf(load(WORKFLOW, name)))
+    thenStepSync('定義に PostToolUse のイベントが無い', () => {
+      expect(events).not.toContain('PostToolUse')
     })
   })
 
-  it('pecot-workflow の 2 つの定義は、PostToolUse のキーを持たない', async () => {
-    await explains('Copilot 向けと Claude Code 向けの hook の定義のテストです。pecot-workflow の 2 つの定義が、どちらも PostToolUse のイベントを持たないことを確認します。')
-    const names = givenStepSync('pecot-workflow の Claude 用と Copilot 用の定義のファイル名がある', () => ({ claude: 'hooks.json', copilot: COPILOT_HOOKS }))
-    const copilot = whenStepSync('pecot-workflow の Copilot 用 hooks.json を読む', () => eventsOf(load(WORKFLOW, names.copilot)))
-    const claude = whenStepSync('pecot-workflow の hooks.json を読む', () => eventsOf(load(WORKFLOW, names.claude)))
-    thenStepSync('どちらの定義にも PostToolUse のイベントが無い', () => {
-      expect(copilot).not.toContain('PostToolUse')
-      expect(claude).not.toContain('PostToolUse')
-    })
-  })
-
-  it('pecot-visual の skill の matcher は、生の tool 名を含む', async () => {
-    await explains('Copilot 向けの hook の `matcher` のテストです。pecot-visual の PreToolUse で skill を扱うエントリの `matcher` が、`Skill|skill` であることを確認します。')
-    const name = givenStepSync('pecot-visual の Copilot 用の定義のファイル名がある', () => COPILOT_VISUAL)
-    const matchers = whenStepSync('pecot-visual の Copilot 用 hooks.json を読む', () => matchersOf(load(VISUAL, name), 'pre-tool-use-skill.sh'))
-    thenStepSync('skill の matcher が Skill|skill になっている', () => {
-      expect(matchers).toEqual(['Skill|skill'])
-    })
-  })
-
-  it('Claude の skill の matcher は、変えない', async () => {
-    await explains('Claude Code 向けの hook の `matcher` のテストです。pecot-workflow と pecot-visual の PreToolUse で skill を扱うエントリの `matcher` が、どちらも `Skill` のままであることを確認します。')
-    const name = givenStepSync('Claude 用の定義のファイル名がある', () => 'hooks.json')
+  it('skill の matcher は、Skill になっている', async () => {
+    await explains('hook の `matcher` のテストです。pecot-workflow と pecot-visual の PreToolUse で skill を扱うエントリの `matcher` が、どちらも `Skill` であることを確認します。')
+    const name = givenStepSync('定義のファイル名がある', () => 'hooks.json')
     const workflow = whenStepSync('pecot-workflow の hooks.json を読む', () => matchersOf(load(WORKFLOW, name), 'pre-tool-use-skill.sh'))
     const visual = whenStepSync('pecot-visual の hooks.json を読む', () => matchersOf(load(VISUAL, name), 'pre-tool-use-skill.sh'))
     thenStepSync('どちらの skill の matcher も Skill になっている', () => {
@@ -395,10 +319,7 @@ describe('Copilot CLI の matcher', () => {
 })
 
 // 残すフックの一覧（spec 025 の research.md R1）。
-const REGISTERED_SCRIPTS = new Map([
-  ['hooks.json', ['pre-tool-use-bash.sh', 'pre-tool-use-skill.sh', 'session-start.sh', 'user-prompt-submit-title.sh', 'user-prompt-submit.sh']],
-  [COPILOT_HOOKS, ['pre-tool-use-bash.sh', 'pre-tool-use-skill.sh', 'session-start.sh', 'user-prompt-submit.sh']],
-])
+const REGISTERED_SCRIPTS = ['pre-tool-use-bash.sh', 'pre-tool-use-skill.sh', 'session-start.sh', 'user-prompt-submit-title.sh', 'user-prompt-submit.sh']
 const CONFIG_KEYS = [
   'claude-bash-guards',
   'gh-issue-create-check',
@@ -413,12 +334,12 @@ const CONFIG_KEYS = [
 ]
 
 describe('残すフックの一覧', () => {
-  it.for([...REGISTERED_SCRIPTS].map(([name, scripts]) => ({ name, scripts })))('$name に登録したスクリプトは、一覧と同じ集合になる', async (row) => {
-    await explains(`pecot-workflow の hook の定義（\`${row.name}\`）のテストです。登録されているスクリプトの集合が、残すと決めた一覧と一致することを確認します。`)
-    const name = givenStepSync('pecot-workflow の hooks 定義のファイル名がある', () => row.name)
+  it('hooks.json に登録したスクリプトは、一覧と同じ集合になる', async () => {
+    await explains('pecot-workflow の hook の定義（`hooks.json`）のテストです。登録されているスクリプトの集合が、残すと決めた一覧と一致することを確認します。')
+    const name = givenStepSync('pecot-workflow の hooks 定義のファイル名がある', () => 'hooks.json')
     const files = whenStepSync('pecot-workflow の hooks.json を読む', () => new Set(allHooks(load(WORKFLOW, name)).map(({ hook }) => fileOf(hook))))
     thenStepSync('登録スクリプトが一覧と同じ集合になっている', () => {
-      expect([...files].toSorted(compareStrings)).toEqual(row.scripts)
+      expect([...files].toSorted(compareStrings)).toEqual(REGISTERED_SCRIPTS)
     })
   })
 
@@ -431,10 +352,10 @@ describe('残すフックの一覧', () => {
     })
   })
 
-  it('Copilot 定義の Bash の PreToolUse は、Claude と同じエントリを指す', async () => {
-    await explains('Copilot 向けの hook の定義のテストです。Bash の PreToolUse が、Claude Code 向けと同じ `pre-tool-use-bash.sh` を `Bash` の `matcher` で指すことを確認します。')
-    const name = givenStepSync('pecot-workflow の Copilot 用の定義のファイル名がある', () => COPILOT_HOOKS)
-    const matchers = whenStepSync('pecot-workflow の Copilot 用 hooks.json を読む', () => matchersOf(load(WORKFLOW, name), 'pre-tool-use-bash.sh'))
+  it('Bash の PreToolUse は、pre-tool-use-bash.sh を Bash の matcher で指す', async () => {
+    await explains('pecot-workflow の hook の定義のテストです。Bash の PreToolUse が、`pre-tool-use-bash.sh` を `Bash` の `matcher` で指すことを確認します。')
+    const name = givenStepSync('pecot-workflow の定義のファイル名がある', () => 'hooks.json')
+    const matchers = whenStepSync('pecot-workflow の hooks.json を読む', () => matchersOf(load(WORKFLOW, name), 'pre-tool-use-bash.sh'))
     thenStepSync('Bash の matcher が Bash になっている', () => {
       expect(matchers).toEqual(['Bash'])
     })
@@ -443,12 +364,9 @@ describe('残すフックの一覧', () => {
 
 // MCP ツールの呼び出しにはフックを付けない（spec 025 FR-001〜FR-008）。
 describe('MCP の PreToolUse', () => {
-  it.for([
-    { label: 'Claude Code', file: 'hooks.json' },
-    { label: 'Copilot CLI', file: COPILOT_HOOKS },
-  ])('$label の pecot-workflow の定義に、MCP ツールに当たる PreToolUse のエントリが無い', async (row) => {
-    await explains(`pecot-workflow の hook の定義（${row.label}）のテストです。MCP ツールに当たる PreToolUse のエントリが存在せず、\`pre-tool-use-mcp.sh\` を指すエントリも存在しないことを確認します。`)
-    const name = givenStepSync('pecot-workflow の hooks 定義のファイル名がある', () => row.file)
+  it('pecot-workflow の定義に、MCP ツールに当たる PreToolUse のエントリが無い', async () => {
+    await explains('pecot-workflow の hook の定義のテストです。MCP ツールに当たる PreToolUse のエントリが存在せず、`pre-tool-use-mcp.sh` を指すエントリも存在しないことを確認します。')
+    const name = givenStepSync('pecot-workflow の hooks 定義のファイル名がある', () => 'hooks.json')
     const matchers = whenStepSync('pecot-workflow の hooks.json を読む', () => entriesOf(load(WORKFLOW, name), 'PreToolUse').map(entry => entry.matcher ?? ''))
     const mcpMatchers = whenStepSync('MCP のエントリを探す', () => matchersOf(load(WORKFLOW, name), 'pre-tool-use-mcp.sh'))
     thenStepSync('MCP ツールに当たるエントリが無い', () => {

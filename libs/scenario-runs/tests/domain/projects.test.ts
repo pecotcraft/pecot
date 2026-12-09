@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 
-import { cujProject, isRunRecord, pluginProject, recordPath } from '../../src/domain/projects.js'
+import { cujProject, evalProject, isRunRecord, pluginProject, recordPath } from '../../src/domain/projects.js'
 import { explains } from '../_helpers/explains.js'
 import { thrownMessage } from '../_helpers/thrown.js'
 import { givenStepSync, thenStepSync, whenStepSync } from '../_helpers/step.js'
@@ -59,6 +59,30 @@ describe('isRunRecord', () => {
     const judged = whenStepSync('記録のファイルかを判定する', () => files.map(file => isRunRecord(file)))
     thenStepSync('cuj と evals の runs の下だけが記録のファイルになる', () => {
       expect(judged).toEqual([true, true, false, false])
+    })
+  })
+})
+
+describe('evalProject', () => {
+  it.each([
+    { case: 'evals の下の階層が深い', scenario: 'plugins/pecot-workflow/cli/tests/evals/sub/plan' },
+    { case: '実行の記録のディレクトリ', scenario: 'plugins/pecot-workflow/cli/tests/evals/runs' },
+    { case: 'プラグインの tests の外', scenario: 'libs/workflow-core/tests/evals/plan' },
+  ])('eval のケースの置き場所でないパス（$case）は例外にする', async ({ scenario }) => {
+    await explains('eval のケースのパスの確認のテストです。プラグインの tests の `evals/` の直下のケースでない場合に、置き場所を示すエラーを投げることを確認します。')
+    const given = givenStepSync('置き場所の違うパスがある', () => scenario)
+    const message = whenStepSync('プラグインを求める', () => thrownMessage(() => evalProject(given)))
+    thenStepSync('置き場所を示すエラーを投げる', () => {
+      expect(message).toBe(`eval のケースのディレクトリではありません: ${scenario}（<プラグインの tests>/evals/<名前>）`)
+    })
+  })
+
+  it('evals の直下のケースのディレクトリは、そのプラグインを返す', async () => {
+    await explains('eval のケースのパスの確認のテストです。プラグインの tests の `evals/` の直下のディレクトリの場合に、そのプラグインの project を返すことを確認します。')
+    const given = givenStepSync('pecot-workflow の eval のケースがある', () => 'plugins/pecot-workflow/cli/tests/evals/plan')
+    const project = whenStepSync('プラグインを求める', () => evalProject(given))
+    thenStepSync('pecot-workflow を返す', () => {
+      expect(project.project).toBe('pecot-workflow')
     })
   })
 })

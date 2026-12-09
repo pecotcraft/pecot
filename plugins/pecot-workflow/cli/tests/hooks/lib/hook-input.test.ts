@@ -67,23 +67,11 @@ describe('hook-input.sh', () => {
     })
   })
 
-  it('Copilot の apply_patch のように tool_input がパッチ文字列でも、受け入れる', async () => {
-    await explains('`hook-input.sh` のテストです。Copilot の `apply_patch` のように `tool_input` がパッチの文字列の場合でも、エラーにならず、`PECOT_HOOK_COMMAND` が空文字になることを確認します。')
-    const hookCase = givenStepSync('フックの試験環境がある', () => createHookCase())
-    const payload = givenStepSync('tool_input がパッチ文字列の入力がある', () => jsonDumps({ tool_name: 'Edit', tool_input: '*** Begin Patch\n*** End Patch', cwd: '/w' }))
-    const got = whenStepSync('パッチ文字列の入力を読み込む', () => load(hookCase, payload))
-    thenStepSync('ツール名と cwd が設定され、コマンドが空文字になっている', () => {
-      expect(got.get('PECOT_HOOK_TOOL_NAME')).toBe('Edit')
-      expect(got.get('PECOT_HOOK_COMMAND')).toBe('')
-      expect(got.get('PECOT_HOOK_CWD')).toBe('/w')
-    })
-  })
-
   it('skill の名前と plan のパスを読む', async () => {
     await explains('`hook-input.sh` のテストです。`skill` の入力と `ExitPlanMode` の入力を読み込んだ場合に、スキル名とプランのパスが `PECOT_HOOK_*` に設定されることを確認します。')
     const hookCase = givenStepSync('フックの試験環境がある', () => createHookCase())
     const payloads = givenStepSync('skill の入力と ExitPlanMode の入力がある', () => ({
-      skill: jsonDumps({ tool_name: 'skill', tool_input: { skill: 'w-help' } }),
+      skill: jsonDumps({ tool_name: 'Skill', tool_input: { skill: 'w-help' } }),
       plan: jsonDumps({ tool_name: 'ExitPlanMode', tool_input: { plan: 'p', planFilePath: '/p/x.md' } }),
     }))
     const skill = whenStepSync('skill の入力を読み込む', () => load(hookCase, payloads.skill))

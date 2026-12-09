@@ -24,20 +24,15 @@ interface AgentRow {
   readonly agent: string
   readonly tools: readonly string[]
   readonly window: number
-  // Copilot CLI 向けの定義（com.github.copilot/agents/）の tools。Claude Code で禁じていないツールを Copilot の名前で書く。
-  readonly copilotTools: readonly string[]
 }
 
 const ASK = 'AskUserQuestion'
 const PLAN = ['EnterPlanMode', 'ExitPlanMode']
-// 書いた名前のうち、入れていないプラグインのサーバは、Copilot が知らない名前として無視する。
-const MCP = ['pecot-workflow/*', 'pecot-workflow-playwright/*', 'context7/*', 'pecot-visual/*', 'pecot-visual-playwright/*', 'pecot-tools/*', 'github/*']
-const COPILOT_KEYS = ['name', 'description', 'tools', 'include-custom-instructions']
 // label の昇順に並べる。
 const AGENT_ROWS: readonly AgentRow[] = [
-  { label: 'pecot-visual/v-diagram-creator', plugin: 'pecot-visual', agent: 'v-diagram-creator', tools: ['Agent', 'WebSearch', 'WebFetch', ...PLAN, ASK], window: 200_000, copilotTools: ['read', 'edit', 'search', 'execute', 'todo', ...MCP] },
-  { label: 'pecot-workflow/w-implementer', plugin: 'pecot-workflow', agent: 'w-implementer', tools: ['Agent', ...PLAN, ASK, 'Monitor'], window: 300_000, copilotTools: ['read', 'edit', 'search', 'execute', 'web', 'todo', ...MCP] },
-  { label: 'pecot-workflow/w-plan-reviewer', plugin: 'pecot-workflow', agent: 'w-plan-reviewer', tools: ['Edit', 'Write', 'NotebookEdit', 'Agent', ...PLAN, ASK, 'Monitor'], window: 400_000, copilotTools: ['read', 'search', 'execute', 'web', 'todo', ...MCP] },
+  { label: 'pecot-visual/v-diagram-creator', plugin: 'pecot-visual', agent: 'v-diagram-creator', tools: ['Agent', 'WebSearch', 'WebFetch', ...PLAN, ASK], window: 200_000 },
+  { label: 'pecot-workflow/w-implementer', plugin: 'pecot-workflow', agent: 'w-implementer', tools: ['Agent', ...PLAN, ASK, 'Monitor'], window: 300_000 },
+  { label: 'pecot-workflow/w-plan-reviewer', plugin: 'pecot-workflow', agent: 'w-plan-reviewer', tools: ['Edit', 'Write', 'NotebookEdit', 'Agent', ...PLAN, ASK, 'Monitor'], window: 400_000 },
 ]
 
 const WORKFLOW_SKILLS = 'w-active w-backlog w-breakdown w-handoff w-help w-issueize w-onboarding w-pr w-quick w-ready w-review'.split(' ')
@@ -86,7 +81,6 @@ function keyed(kind: string, pattern: string, name: (found: string) => string): 
 }
 
 const agentFiles = () => keyed('agents', '*.md', found => path.basename(found, '.md'))
-const copilotAgentFiles = () => keyed('com.github.copilot/agents', '*.md', found => path.basename(found, '.md'))
 const skillFiles = () => keyed('skills', '*/SKILL.md', found => path.dirname(found))
 
 function fileOf(files: Map<string, string>, key: string): string {
@@ -250,34 +244,6 @@ describe('型と内容', () => {
     thenStepSync('autoCompactWindow が期待の整数になっている', () => {
       expect(Number.isSafeInteger(value), `${row.agent}: autoCompactWindow が int ではない`).toBe(true)
       expect(value).toBe(row.window)
-    })
-  })
-
-  it('Copilot 向けのエージェントの集合が、Claude Code 向けと同じになっている', async () => {
-    await explains('Copilot 向けのエージェント定義の一覧のテストです。`com.github.copilot/agents` にあるエージェントの集合が、Claude Code 向けの一覧と一致することを確認します。')
-    const expected = givenStepSync('期待するエージェントの一覧がある', () => AGENT_ROWS.map(row => row.label))
-    const keys = whenStepSync('Copilot 向けの一覧を集める', () => keysOf(copilotAgentFiles()))
-    thenStepSync('一覧が期待の値と同じになっている', () => {
-      expect(keys).toEqual(expected)
-    })
-  })
-
-  it.for(AGENT_ROWS)('$label の Copilot 向けの frontmatter は、Copilot が読むキーだけを持つ', async (row) => {
-    await explains(`Copilot 向けのエージェント定義の frontmatter のテストです。\`${row.label}\` が Copilot の読むキーだけを持ち、\`include-custom-instructions\` が \`true\` であることを確認します。`)
-    const files = givenStepSync(`${row.label} の Copilot 向けの定義の一覧がある`, () => copilotAgentFiles())
-    const fm = whenStepSync('定義の frontmatter を読む', () => frontmatter(fileOf(files, row.label)))
-    thenStepSync('キーが Copilot の読むキーだけで、include-custom-instructions が true になっている', () => {
-      expect(Object.keys(fm).toSorted(compareStrings)).toEqual(COPILOT_KEYS.toSorted(compareStrings))
-      expect(fm['include-custom-instructions']).toBe(true)
-    })
-  })
-
-  it.for(AGENT_ROWS)('$label の Copilot 向けの tools は、期待どおりに完全一致する', async (row) => {
-    await explains(`Copilot 向けのエージェント定義の frontmatter のテストです。\`${row.label}\` の \`tools\` が、期待するツールの一覧と一致することを確認します。`)
-    const files = givenStepSync(`${row.label} の Copilot 向けの定義の一覧がある`, () => copilotAgentFiles())
-    const fm = whenStepSync('定義の frontmatter を読む', () => frontmatter(fileOf(files, row.label)))
-    thenStepSync('tools が期待の値になっている', () => {
-      expect(fm['tools']).toEqual(row.copilotTools)
     })
   })
 

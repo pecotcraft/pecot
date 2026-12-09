@@ -75,7 +75,7 @@ PR を作成した後は結果を確認して利用者に伝える。
 
 base が進んでもコンフリクトを指摘される前に修正できるよう、CI の結果と一緒に、base とのコンフリクトと merge queue からの外れを待つ。
 
-次のコマンドで待ち、CI が終わるか PR の状態が変わったときに 1 語だけ出力する。Claude Code では Bash の background 実行、GitHub Copilot CLI では非同期の実行で起動する。
+次のコマンドで待ち、CI が終わるか PR の状態が変わったときに 1 語だけ出力する。Bash の background 実行で起動する。
 
 クラウドのプロキシは、セッションにつないだリポの API だけを通すので、つないでいないリポの PR では、`ERROR: cannot keep waiting:` で止まる。
 
@@ -85,7 +85,7 @@ node <このスキルの base directory>/scripts/wait-pr.cjs ci <PR の URL>
 
 間隔と上限は [Step 6](#step-6-マージを待ち受けて片付ける) と同じで、3 つ目と 4 つ目の引数に秒で渡せる。
 
-allowed-tools の許可はスキルを起動したターンの間だけ続き、通知で始まるターンでは切れている。そのため、Claude Code では、待ちが終わった通知を受け取ったら、出力を読む前に、Skill ツールで `pecot-w:w-pr` を引数 `resume` で呼び直す。GitHub Copilot CLI では呼び直さず、そのまま出力を読む。
+allowed-tools の許可はスキルを起動したターンの間だけ続き、通知で始まるターンでは切れている。そのため、待ちが終わった通知を受け取ったら、出力を読む前に、Skill ツールで `pecot-w:w-pr` を引数 `resume` で呼び直す。
 
 | 出力 | 次の手順 |
 |---|---|
@@ -153,7 +153,7 @@ CI が成功したら、PR に付いたレビューの指摘に対応する。�
 
 - 複数 w-implementer の並列起動を既定とする。実装者を直列にする場合のみ、理由を `w-implementer-1` の Goal 末尾に括弧書きで添える（例: `(直列の理由: ...)`）
 - 採用した F-NN をファイル群に分類し、1 群に 1 体を割り当てる。1 つのファイルは 1 体だけに渡す。ファイルに紐づかない F-NN は main が修正する
-- 群ごとに実装者のモデル（`sonnet` / `opus`）を選び、`Agent` の `model` に渡す。基準は [エージェントのモデル](../w-help/references/agent-models.md)。GitHub Copilot CLI では `model` を省く（auto で名前を渡すと `400 model_not_supported` で失敗する）
+- 群ごとに実装者のモデル（`sonnet` / `opus`）を選び、`Agent` の `model` に渡す。基準は [エージェントのモデル](../w-help/references/agent-models.md)
 - spawn の前に、割り当て表（実装者名 / モデル / 担当 F-NN / 担当ファイル群）をチャットに出力する
 - 実装者を並列にするため、1 メッセージ内の複数 `Agent` 呼び出しで spawn する
 - 全員の結果がそろったら、main が 1 コミットにまとめる
@@ -192,7 +192,7 @@ CI が成功したら、PR に付いたレビューの指摘に対応する。�
 
 マージは、利用者が GitHub の画面で実施する。PR がマージされるか閉じられるまで待ち、マージされたらその場で片付ける。
 
-次のコマンドで待ち、PR の状態が変わったときに 1 語だけ出力する。Step 4 と同じく、Claude Code では Bash の background 実行、GitHub Copilot CLI では非同期の実行で起動する。
+次のコマンドで待ち、PR の状態が変わったときに 1 語だけ出力する。Step 4 と同じく、Bash の background 実行で起動する。
 
 ```bash
 node <このスキルの base directory>/scripts/wait-pr.cjs merge <PR の URL>
@@ -200,7 +200,7 @@ node <このスキルの base directory>/scripts/wait-pr.cjs merge <PR の URL>
 
 待ち方と URL だけを渡すと、60 秒おきに PR を読み、25 分で切り上げる。間隔と上限は、3 つ目と 4 つ目の引数に秒で渡せる。
 
-Claude Code では、待ちが終わった通知を受け取ったら、Step 4 と同じく Skill ツールで `pecot-w:w-pr` を引数 `resume` で呼び直してから出力に合う行を実行する。マージを待ち直したときも、待ちが終わるたびに呼び直す。GitHub Copilot CLI では呼び直さず、そのまま出力に合う行を実行する。
+待ちが終わった通知を受け取ったら、Step 4 と同じく Skill ツールで `pecot-w:w-pr` を引数 `resume` で呼び直してから出力に合う行を実行する。マージを待ち直したときも、待ちが終わるたびに呼び直す。
 
 | 出力 | 次の手順 |
 |---|---|

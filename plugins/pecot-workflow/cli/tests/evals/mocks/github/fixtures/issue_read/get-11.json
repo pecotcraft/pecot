@@ -1,0 +1,45 @@
+{
+  "issue": {
+    "assignees": [],
+    "body": "## Goal — 利用者ごとの通知の設定が保存される\n\n今は通知の設定を保存する場所が無く、すべての利用者に同じ通知が届く。\n\n## Acceptance — 保存した設定を読み直せる\n\n- 利用者の設定を保存すると、同じ利用者の設定として読める — 確認: 保存と読み出しのテスト\n",
+    "closed_at": "2026-11-28T00:00:00Z",
+    "comments": 1,
+    "created_at": "2026-11-21T00:00:00Z",
+    "html_url": "https://github.com/example-org/example-app/issues/11",
+    "number": 11,
+    "state": "closed",
+    "state_reason": "completed",
+    "title": "[Task] #10-01: 利用者ごとの通知の設定を保存する",
+    "updated_at": "2026-11-28T00:00:00Z",
+    "user": {
+      "id": 1001,
+      "login": "example-user"
+    },
+    "author_association": "MEMBER",
+    "closed_by_pull_requests": {
+      "references": [
+        {
+          "number": 20,
+          "repository": "example-org/example-app",
+          "state": "MERGED",
+          "title": "feat: #11 利用者ごとの通知の設定を保存する",
+          "url": "https://github.com/example-org/example-app/pull/20"
+        }
+      ],
+      "total_count": 1
+    },
+    "has_children": false,
+    "has_parent": true,
+    "parent": {
+      "number": 10,
+      "repository": "example-org/example-app",
+      "state": "OPEN",
+      "title": "[Epic] 利用者が通知の受け取り方を選べる",
+      "url": "https://github.com/example-org/example-app/issues/10"
+    },
+    "reactions": {
+      "total_count": 0
+    }
+  },
+  "method": "get"
+}

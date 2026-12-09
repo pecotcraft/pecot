@@ -28,11 +28,11 @@ Summary に画像があるときは、`screenshot` を空にする。画像と�
 2. CLI の出力は実行したコマンドと出力を ```` ```console ```` のフェンスで囲み、同じ手順で描画する
 3. 下の配信のスクリプトで、`.pecot/work/<Issue番号>` を起点に静的配信を立てる。
    Playwright MCP は初期設定で `file://` を開けないので、http で配信する。
-   background で立てる（Claude Code は Bash の background 実行、GitHub Copilot CLI は非同期の実行）。撮り終えたら停止する
+   Bash の background 実行で立てる。撮り終えたら停止する
 4. スクリプトが `Serving http://127.0.0.1:<port>/` と出力してから、次の URL を Playwright MCP で開く。
    `http://127.0.0.1:<port>/<file>.html`
    `配信を立てられません:` と出て終了したら、port や起点を修正して立て直す。
-   Playwright MCP の screenshot のツールで撮る。ツール名は Claude Code と GitHub Copilot CLI で違う
+   Playwright MCP の screenshot のツールで撮る
 5. screenshot のツールの `filename` に相対名を渡すと、workspace root（セッションの作業ディレクトリ）を起点に解かれる。
    `.playwright-mcp/<名前>.png` を渡す。名前だけを渡すと、作業ディレクトリの直下に保存され、`git add` の対象に含まれる
 

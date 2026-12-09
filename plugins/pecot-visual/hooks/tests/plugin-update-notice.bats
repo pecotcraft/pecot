@@ -1,5 +1,5 @@
-# plugin-update-notice.sh を確かめる。installed が marketplace clone より古いときだけ更新の案内を出すことを、
-# Claude と Copilot の両レイアウトで見る。フィクスチャは一時 dir の中で閉じ、実環境の ~/.claude を見ない。
+# plugin-update-notice.sh を確かめる。installed が marketplace clone より古いときだけ更新の案内を出すことを見る。
+# フィクスチャは一時 dir の中で閉じ、実環境の ~/.claude を見ない。
 
 bats_require_minimum_version 1.5.0
 
@@ -41,19 +41,6 @@ make_claude_fixture() {
     printf '%s' "$root"
 }
 
-# Copilot レイアウトのフィクスチャ（Claude Code 側の clone を使う形）。
-make_copilot_fixture() {
-    local base="$1" installed="$2" latest="$3"
-    local root="$base/.copilot/installed-plugins/pecot/pecot-v"
-    local mp="$base/.claude/plugins/marketplaces/pecot/plugins/pecot-visual/.claude-plugin"
-    local mpjson="$base/.claude/plugins/marketplaces/pecot/.claude-plugin"
-    mkdir -p "$root/.claude-plugin" "$mp" "$mpjson"
-    printf '{"version":"%s"}\n' "$installed" > "$root/.claude-plugin/plugin.json"
-    printf '{"version":"%s"}\n' "$latest" > "$mp/plugin.json"
-    printf '{"plugins":[{"name":"pecot-v","source":"./plugins/pecot-visual"}]}\n' > "$mpjson/marketplace.json"
-    printf '%s' "$root"
-}
-
 # plugins ルート $1 の下に Claude 形（cache + 兄弟 marketplaces + known_marketplaces.json）を作る。
 # CLAUDE_PLUGIN_ROOT 用のパスを出力する。$2=installed。
 make_claude_at() {
@@ -68,16 +55,6 @@ make_claude_at() {
     printf '{"pecot":{"installLocation":"%s/marketplaces/pecot"}}\n' "$plugins" \
         > "$plugins/known_marketplaces.json"
     printf '%s' "$root"
-}
-
-# Copilot 単独環境（Copilot 自身の marketplace キャッシュのみ）を $1 の下に作る。ROOT_SOLO・CLONE_SOLO に置く。
-make_copilot_solo() {
-    ROOT_SOLO="$1/.copilot/installed-plugins/pecot/pecot-v"
-    CLONE_SOLO="$1/.copilot/.cache/copilot/marketplaces/https---example-com-o-r-git"
-    mkdir -p "$ROOT_SOLO/.claude-plugin" "$CLONE_SOLO/.claude-plugin" "$CLONE_SOLO/plugins/pecot-visual/.claude-plugin"
-    printf '{"version":"0.29.0"}\n' > "$ROOT_SOLO/.claude-plugin/plugin.json"
-    printf '{"name":"pecot","plugins":[{"name":"pecot-v","source":"./plugins/pecot-visual"}]}\n' > "$CLONE_SOLO/.claude-plugin/marketplace.json"
-    printf '{"version":"0.30.0"}\n' > "$CLONE_SOLO/plugins/pecot-visual/.claude-plugin/plugin.json"
 }
 
 # 直前の run の結果が、更新案内（先頭が note:・$1 を含む・最新版 0.30.0 を含む）であること。
@@ -128,19 +105,7 @@ setup_file() {
     expect_silent
 }
 
-@test "Copilot 形で installed が古いと、copilot plugin update の案内を出す" {
-    explains "Copilot 形のレイアウトで installed が最新より古いテストです。案内に \`copilot plugin update pecot-v@pecot\` が含まれることを確認します。"
-    given_step "installed が最新より古い Copilot 形のレイアウトがある"
-    local root
-    root=$(make_copilot_fixture "$T/c3" "0.29.0" "0.30.0")
-    when_step "更新案内のフックを動かす"
-    run_attached --separate-stderr _run CLAUDE_PLUGIN_ROOT="$root"
-    then_step "copilot plugin update の案内を出す"
-    assert_success
-    assert_output --partial 'copilot plugin update pecot-v@pecot'
-}
-
-@test "どちらのレイアウトにも合わない dev パス形では、何も出さない" {
+@test "Claude 形のレイアウトに合わない dev パス形では、何も出さない" {
     explains "\`plugins/pecot-visual\` を直に指す dev パス形のテストです。非対象のレイアウトとして skip され、stdout が空で終了コード 0 になることを確認します。"
     given_step "plugins/pecot-visual を直に指す dev パスがある"
     local dev="$T/dev/plugins/pecot-visual"
@@ -199,7 +164,7 @@ setup_file() {
 }
 
 @test "marketplace clone が無いとき、何も出さない" {
-    explains "marketplace clone が無い構成のテストです。Copilot 単独環境の主な形で、stdout が空で終了コード 0 になることを確認します。"
+    explains "marketplace clone が無い構成のテストです。stdout が空で終了コード 0 になることを確認します。"
     given_step "marketplace clone が無い Claude 形のレイアウトがある"
     local root
     root=$(make_claude_fixture "$T/c9" "0.29.0" "")
@@ -363,40 +328,6 @@ setup_file() {
     mkdir -p "$root/sub/.claude-plugin"
     when_step "更新案内のフックを動かす"
     run_attached --separate-stderr _run CLAUDE_PLUGIN_ROOT="$root/sub"
-    then_step "終了コード 0 で、stdout に何も出さない"
-    expect_silent
-}
-
-@test "Copilot 形では、CLAUDE_CONFIG_DIR の下にある Claude 側の clone を読む" {
-    explains "Copilot 形で Copilot 側のキャッシュが無いテストです。\`CLAUDE_CONFIG_DIR\` の下の Claude 側の clone を読み、\`copilot plugin update\` の案内が出ることを確認します。"
-    given_step "Copilot 形の installed と、CLAUDE_CONFIG_DIR の下の Claude 側の clone がある"
-    local cfg="$T/c14/custom-claude-config" root22="$T/c22/.copilot/installed-plugins/pecot/pecot-v"
-    make_claude_at "$cfg/plugins" "0.29.0" > /dev/null
-    mkdir -p "$root22/.claude-plugin"
-    printf '{"version":"0.29.0"}\n' > "$root22/.claude-plugin/plugin.json"
-    when_step "CLAUDE_CONFIG_DIR を渡して更新案内のフックを動かす"
-    run_attached --separate-stderr _run CLAUDE_CONFIG_DIR="$cfg" CLAUDE_PLUGIN_ROOT="$root22"
-    then_step "Claude 側の clone から最新版を引いて、copilot plugin update の案内を出す"
-    expect_notice 'copilot plugin update pecot-v@pecot'
-}
-
-@test "Copilot 単独環境では、自身のキャッシュから最新版を引いて更新案内を出す" {
-    explains "Copilot 自身の marketplace キャッシュだけがある環境のテストです。そのキャッシュから最新版を引き、\`copilot plugin update\` の案内が出ることを確認します。"
-    given_step "Copilot 自身の marketplace キャッシュだけがある環境がある"
-    make_copilot_solo "$T/c23"
-    when_step "更新案内のフックを動かす"
-    run_attached --separate-stderr _run CLAUDE_PLUGIN_ROOT="$ROOT_SOLO"
-    then_step "キャッシュから最新版を引いて、copilot plugin update の案内を出す"
-    expect_notice 'copilot plugin update pecot-v@pecot'
-}
-
-@test "Copilot のキャッシュの marketplace 名が違うとき、何も出さない" {
-    explains "Copilot 単独環境で、キャッシュの \`marketplace.json\` の名前を別の名前に変えたテストです。stdout が空で終了コード 0 になることを確認します。"
-    given_step "marketplace.json の名前が別の名前の Copilot 単独環境がある"
-    make_copilot_solo "$T/c23"
-    printf '{"name":"other","plugins":[{"name":"pecot-v","source":"./plugins/pecot-visual"}]}\n' > "$CLONE_SOLO/.claude-plugin/marketplace.json"
-    when_step "更新案内のフックを動かす"
-    run_attached --separate-stderr _run CLAUDE_PLUGIN_ROOT="$ROOT_SOLO"
     then_step "終了コード 0 で、stdout に何も出さない"
     expect_silent
 }

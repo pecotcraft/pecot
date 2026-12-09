@@ -30,6 +30,12 @@
     "excluded": "CUJ のテスト。モデルを呼ぶので CI のレーンにせず、手で起動する（.githooks/lib/nx-lanes.sh の NX_LANE_EXCLUDED_TARGETS）"
   },
   {
+    "project": "pecot-workflow",
+    "target": "test-eval",
+    "plugin": "pecot-workflow",
+    "excluded": "スキルの eval。モデルを呼ぶので CI のレーンにせず、手で起動する（.githooks/lib/nx-lanes.sh の NX_LANE_EXCLUDED_TARGETS）"
+  },
+  {
     "project": "pecot-visual",
     "target": "test-cli",
     "plugin": "pecot-visual",

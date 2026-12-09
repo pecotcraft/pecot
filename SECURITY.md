@@ -6,7 +6,7 @@ pecot（pecot-w / pecot-v / pecot-t）の脆弱性を見つけたときの報告
 
 GitHub の非公開の脆弱性報告で受け付けます。[Report a vulnerability](https://github.com/pecotcraft/pecot/security/advisories/new)（リポジトリの Security タブ）から送ってください。本文に次を書いてください。
 
-- 影響するプラグインとバージョン（`claude plugin list` / `copilot plugin list` で分かる）
+- 影響するプラグインとバージョン（`claude plugin list` で分かる）
 - 再現手順と、何が起きるか（例: 許可リスト外のコマンドが実行できる、認証情報がログに出る）
 
 公開 Issue は誰でも読めるので、脆弱性は Issue に書かないでください。
@@ -18,7 +18,7 @@ GitHub の非公開の脆弱性報告で受け付けます。[Report a vulnerabi
 - 3 プラグインのコード（スキル・hooks・CLI・MCP サーバ）
 - npm のパッケージ `@pecot/visual-mcp` / `@pecot/tools-mcp` / `@pecot/workflow-mcp` の配布物
 - 依存ライブラリの脆弱性は、このプラグインの使い方で悪用できる場合に、advisory の URL を添えて報告する
-- Claude Code / GitHub Copilot CLI 本体や、awscli などの外部ツール本体の脆弱性は対象外。それぞれの提供元に報告する
+- Claude Code 本体や、awscli などの外部ツール本体の脆弱性は対象外。それぞれの提供元に報告する
 
 ## サポート対象のバージョン
 

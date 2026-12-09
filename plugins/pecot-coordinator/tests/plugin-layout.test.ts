@@ -10,12 +10,9 @@ import { pluginRoot, readJson } from './_helpers/plugin.js'
 import { givenStep, thenStep, whenStep } from './_helpers/step.js'
 
 const CLAUDE_MANIFEST = '.claude-plugin/plugin.json'
-const AGENT_MANIFEST = 'plugin.json'
-const AGENT_SCHEMA = 'https://agent-plugins.org/schemas/1.0.0/plugin.schema.json'
 
 const ALLOWED_FILES = new Set([
   CLAUDE_MANIFEST,
-  AGENT_MANIFEST,
   'README.md',
   'CHANGELOG.md',
   'project.json',
@@ -30,7 +27,7 @@ const ALLOWED_FILES = new Set([
 const ALLOWED_DIRECTORIES = ['skills/', 'tests/']
 // 依存の導入とテストのレーンが作るもの。git は追跡しない
 const GENERATED_DIRECTORIES = new Set(['node_modules', 'test-results'])
-const FORBIDDEN = ['bin', 'hooks', '.mcp.json', 'mcp.json']
+const FORBIDDEN = ['bin', 'hooks', '.mcp.json']
 
 function pluginFiles(): readonly string[] {
   return readdirSync(pluginRoot, { recursive: true, withFileTypes: true })
@@ -55,9 +52,9 @@ describe('プラグインの直下', () => {
   })
 
   it('プラグインの直下に、bin・hooks のディレクトリと MCP サーバの登録ファイルが無い', async () => {
-    await explains('pecot-coordinator の直下のテストです。`bin`・`hooks`・`.mcp.json`・`mcp.json` のいずれも存在しないことを確認します。')
+    await explains('pecot-coordinator の直下のテストです。`bin`・`hooks`・`.mcp.json` のいずれも存在しないことを確認します。')
     await givenStep('プラグインの直下にファイルが置いてある', () => pluginRoot)
-    const present = await whenStep('直下の bin・hooks・.mcp.json・mcp.json を探す', () => FORBIDDEN.filter(name => existsSync(path.join(pluginRoot, name))))
+    const present = await whenStep('直下の bin・hooks・.mcp.json を探す', () => FORBIDDEN.filter(name => existsSync(path.join(pluginRoot, name))))
     await thenStep('どれも存在しない', () => {
       expect(present).toEqual([])
     })
@@ -65,30 +62,24 @@ describe('プラグインの直下', () => {
 })
 
 describe('プラグインのマニフェスト', () => {
-  it('2 つのマニフェストは mcpServers と hooks のキーを持たない', async () => {
-    await explains('Claude Code 向けの `.claude-plugin/plugin.json` と Agent Plugins 1.0 の `plugin.json` のテストです。どちらにも `mcpServers` と `hooks` のキーが存在しないことを確認します。')
-    await givenStep('Claude Code 向けと Agent Plugins 1.0 のマニフェストがある', () => [CLAUDE_MANIFEST, AGENT_MANIFEST])
-    const keys = await whenStep('2 つのマニフェストのキーを読む', () => [CLAUDE_MANIFEST, AGENT_MANIFEST].flatMap(file => Object.keys(readJson(file)).map(key => `${file}: ${key}`)))
+  it('マニフェストは mcpServers と hooks のキーを持たない', async () => {
+    await explains('Claude Code 向けの `.claude-plugin/plugin.json` のテストです。`mcpServers` と `hooks` のキーが存在しないことを確認します。')
+    await givenStep('Claude Code 向けのマニフェストがある', () => CLAUDE_MANIFEST)
+    const keys = await whenStep('マニフェストのキーを読む', () => Object.keys(readJson(CLAUDE_MANIFEST)))
     await thenStep('mcpServers と hooks のキーが無い', () => {
       expect(keys.length).toBeGreaterThan(0)
-      expect(keys.filter(key => key.endsWith(': mcpServers') || key.endsWith(': hooks'))).toEqual([])
+      expect(keys.filter(key => key === 'mcpServers' || key === 'hooks')).toEqual([])
     })
   })
 
-  it('2 つのマニフェストは name・version・repository が同じで、ルートの plugin.json が Agent Plugins 1.0 の $schema を持つ', async () => {
-    await explains('2 つのマニフェストの一致のテストです。`name`・`version`・`repository` が同じ値で、ルートの `plugin.json` の `$schema` が Agent Plugins 1.0.0 であることを確認します。')
-    await givenStep('Claude Code 向けと Agent Plugins 1.0 のマニフェストがある', () => [CLAUDE_MANIFEST, AGENT_MANIFEST])
-    const { claude, agent } = await whenStep('2 つのマニフェストを読む', () => ({
-      claude: readJson(CLAUDE_MANIFEST),
-      agent: readJson(AGENT_MANIFEST),
-    }))
-    await thenStep('name・version・repository が一致し、$schema の版に 1.0.0 を書いている', () => {
+  it('マニフェストは name が pecot-c で、version と repository を文字列で持つ', async () => {
+    await explains('Claude Code 向けの `.claude-plugin/plugin.json` の項目のテストです。`name` が `pecot-c` で、`version` と `repository` が文字列であることを確認します。')
+    await givenStep('Claude Code 向けのマニフェストがある', () => CLAUDE_MANIFEST)
+    const claude = await whenStep('マニフェストを読む', () => readJson(CLAUDE_MANIFEST))
+    await thenStep('name が pecot-c で、version と repository が文字列になっている', () => {
       expect(claude['name']).toBe('pecot-c')
       expect(typeof claude['version']).toBe('string')
       expect(typeof claude['repository']).toBe('string')
-      expect({ name: agent['name'], version: agent['version'], repository: agent['repository'] })
-        .toEqual({ name: claude['name'], version: claude['version'], repository: claude['repository'] })
-      expect(agent['$schema']).toBe(AGENT_SCHEMA)
     })
   })
 })

@@ -56,6 +56,17 @@
         "command": "node libs/scenario-runs/bin/test-cuj.mjs --project pecot-workflow"
       }
     },
+    "test-eval": {
+      "executor": "nx:run-commands",
+      "cache": false,
+      "dependsOn": ["install", "build-cli"],
+      "metadata": {
+        "description": "スキルの eval を claude plugin eval で実行し、記録を tests の evals/runs/ に書く。再実行の選択で選んだケースだけを実行し、--release で全件を実行する。モデルの出力は同じ入力でも変わるので、キャッシュしない。CI と test の全量実行では動かさない。"
+      },
+      "options": {
+        "command": "node libs/scenario-runs/bin/test-eval.mjs --project pecot-workflow"
+      }
+    },
     "test-cli": {
       "executor": "nx:run-commands",
       "inputs": [
@@ -81,11 +92,8 @@
         "pecotPluginEnv",
         "pecotPluginNodeInputs",
         "{projectRoot}/.claude-plugin/plugin.json",
-        "{projectRoot}/plugin.json",
-        "{projectRoot}/mcp.json",
         "{projectRoot}/.mcp.json",
         "{projectRoot}/agents/*.md",
-        "{projectRoot}/com.github.copilot/**/*",
         "{projectRoot}/scripts/ci/run-tests.sh",
         "{projectRoot}/cli/templates/**/*",
         "{projectRoot}/interface/generated.json",
@@ -108,7 +116,7 @@
       "dependsOn": ["install", "build-cli", { "projects": ["workflow-core"], "target": "build" }],
       "outputs": ["{projectRoot}/cli/test-results/junit.xml", "{projectRoot}/test-results/test-cli/allure-results"],
       "metadata": {
-        "description": "cli の vitest（project cli）。hooks/ を読むテストは tests/hooks/ に置き、test-hooks が実行するので、入力から tests/hooks/ を除く。前後比較のテスト（tests/parity/）は一時リポで git を起動するので、git のバージョンを runtime 入力に置く。cli/templates/・interface/ の定義書は、それぞれを読むテストのために宣言する。plugin.json・mcp.json・.mcp.json・agents/・com.github.copilot/ の登録ファイルも、同じ理由で宣言する。hooks/lib/core の pecot-gitignore-ensure.sh も同じ理由で宣言する。interface/ の GitHub の Issue の機能の写しと担保の一覧は、網羅のテスト（tests/issue-coverage.test.ts）が照らす対象なので宣言する。scripts/sandbox/ と spec 026 の spec.md は、tests/sandbox/ が動かして読むので宣言する。.github/workflows/ci.yml は、tests/interface/workflow-install.test.ts が CI の名前を読むので宣言する。libs/workflow-core の変更は、project graph の依存先として ^production が取り込む。cli が読む dist は、workflow-core:build が作る。cli のテストが相対パスで読む lib のテストのヘルパー・Python の出力の fixture・偽の GitHub のクライアントは ^production に入らないので宣言する。install と build は dependsOn 経由で 1 回だけ流し、run-tests.sh には PECOT_WORKFLOW_SKIP_INSTALL=1 を渡す。"
+        "description": "cli の vitest（project cli）。hooks/ を読むテストは tests/hooks/ に置き、test-hooks が実行するので、入力から tests/hooks/ を除く。前後比較のテスト（tests/parity/）は一時リポで git を起動するので、git のバージョンを runtime 入力に置く。cli/templates/・interface/ の定義書は、それぞれを読むテストのために宣言する。.claude-plugin/plugin.json・.mcp.json・agents/ の登録ファイルも、同じ理由で宣言する。hooks/lib/core の pecot-gitignore-ensure.sh も同じ理由で宣言する。interface/ の GitHub の Issue の機能の写しと担保の一覧は、網羅のテスト（tests/issue-coverage.test.ts）が照らす対象なので宣言する。scripts/sandbox/ と spec 026 の spec.md は、tests/sandbox/ が動かして読むので宣言する。.github/workflows/ci.yml は、tests/interface/workflow-install.test.ts が CI の名前を読むので宣言する。libs/workflow-core の変更は、project graph の依存先として ^production が取り込む。cli が読む dist は、workflow-core:build が作る。cli のテストが相対パスで読む lib のテストのヘルパー・Python の出力の fixture・偽の GitHub のクライアントは ^production に入らないので宣言する。install と build は dependsOn 経由で 1 回だけ流し、run-tests.sh には PECOT_WORKFLOW_SKIP_INSTALL=1 を渡す。"
       },
       "options": {
         "command": "rm -rf test-results/test-cli/allure-results && PECOT_WORKFLOW_SKIP_INSTALL=1 bash scripts/ci/run-tests.sh --scope=cli && bash ../../.githooks/scripts/test_report/step-gate.sh test-results/test-cli/allure-results",
@@ -194,9 +202,6 @@
         "{workspaceRoot}/plugins/pecot-visual/skills/*/SKILL.md",
         "{projectRoot}/.claude-plugin/plugin.json",
         "{projectRoot}/.mcp.json",
-        "{projectRoot}/mcp.json",
-        "{projectRoot}/plugin.json",
-        "{projectRoot}/com.github.copilot/**/*",
         "{workspaceRoot}/plugins/pecot-visual/.mcp.json",
         "{projectRoot}/skills/w-help/references/issue-flow-rules.md",
         "{projectRoot}/skills/w-help/references/cuj-run.md",
@@ -209,7 +214,6 @@
         "{workspaceRoot}/plugins/pecot-tools/scripts/ci/run-tests.sh",
         "{workspaceRoot}/plugins/pecot-tools/project.json",
         "{workspaceRoot}/plugins/pecot-visual/hooks/hooks*.json",
-        "{workspaceRoot}/plugins/pecot-visual/com.github.copilot/hooks/hooks.json",
         "^production"
       ],
       "dependsOn": ["install", "build-cli", { "projects": ["workflow-core"], "target": "build" }],
@@ -326,10 +330,7 @@
   "release": {
     "version": {
       "versionActions": "./.nx/nx-release/src/version-actions.js",
-      "manifestRootsToUpdate": [
-        { "path": "{projectRoot}/.claude-plugin" },
-        { "path": "{projectRoot}" }
-      ]
+      "manifestRootsToUpdate": [{ "path": "{projectRoot}/.claude-plugin" }]
     }
   }
 }

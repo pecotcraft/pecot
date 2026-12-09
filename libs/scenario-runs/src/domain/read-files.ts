@@ -1,6 +1,7 @@
 import path from 'node:path'
 
 import { PLUGIN_PROJECTS } from './projects.js'
+import type { Kind } from './projects.js'
 import { byCodePoint } from './record.js'
 
 export interface ReadFiles {
@@ -23,8 +24,9 @@ export interface ProjectReference {
 }
 
 export interface ReadFilesInput {
+  readonly kind: Kind
   /**
-  CUJ のテストの .feature の、リポのルートからのパス
+  CUJ のテストの .feature か eval のケースのディレクトリの、リポのルートからのパス
   */
   readonly scenario: string
   /**
@@ -59,7 +61,16 @@ const SHARED_STEPS: readonly string[] = [
   'libs/scenario-runs/src/infra/thread-bridge.ts',
   'libs/scenario-runs/src/domain/session-events.ts',
 ]
+// eval のケースを claude plugin eval で実行する処理と、プラグインの写し
+const EVAL_RUNNER: readonly string[] = [
+  'libs/scenario-runs/src/test-eval.ts',
+  'libs/scenario-runs/bin/test-eval.mjs',
+  'libs/scenario-runs/src/infra/copy-plugin.ts',
+]
 const MCP_PREFIX = 'mcp__plugin_'
+// pecot のサーバの resource（pecot-template://）は cli/templates/ から作る
+const RESOURCE_TOOL = 'ReadMcpResourceTool'
+const RESOURCE_LIST_TOOL = 'ListMcpResourcesTool'
 // 写しの中をこれらで読むと、読んだファイルを入力から決められない
 const UNTRACEABLE_TOOLS: ReadonlySet<string> = new Set(['Bash', 'Grep', 'Glob'])
 // pnpm exec・npx の後ろの語が、利用者が実行したコマンドの名前
@@ -106,13 +117,26 @@ function failedToolUses(lines: readonly unknown[]): ReadonlySet<string> {
   return failed
 }
 
+function deniedToolUses(lines: readonly unknown[]): ReadonlySet<string> {
+  const denied = new Set<string>()
+  for (const line of lines) {
+    if (isObject(line) && line['type'] === 'system' && line['subtype'] === 'permission_denied' && typeof line['tool_use_id'] === 'string') {
+      denied.add(line['tool_use_id'])
+    }
+  }
+  return denied
+}
+
 function toolCalls(lines: readonly unknown[]): ToolCall[] {
   const failed = failedToolUses(lines)
+  // 権限で拒否された呼び出しは実行されていないので、何も読んでいない
+  const denied = deniedToolUses(lines)
   const calls: ToolCall[] = []
   for (const line of lines) {
     if (!isObject(line) || line['type'] !== 'assistant') continue
     for (const block of contentBlocks(line)) {
       if (!isObject(block) || block['type'] !== 'tool_use' || typeof block['name'] !== 'string') continue
+      if (typeof block['id'] === 'string' && denied.has(block['id'])) continue
       const input = isObject(block['input']) ? block['input'] : {}
       calls.push({ name: block['name'], input, isError: typeof block['id'] === 'string' && failed.has(block['id']) })
     }
@@ -192,11 +216,26 @@ function mcpServer(copies: readonly PluginCopy[], toolName: string): McpServer {
   for (const copy of copies) {
     if (!pluginAndServer.startsWith(`${copy.name}_`)) continue
     const server = pluginAndServer.slice(copy.name.length + 1)
-    if (server !== path.posix.basename(copy.root)) return { type: 'external' }
-    const project = PLUGIN_PROJECTS.find(entry => entry.root === copy.root)
-    return project === undefined ? { type: 'unknown' } : { type: 'pecot', project: { project: project.project, root: project.root } }
+    return server === path.posix.basename(copy.root) ? pluginServer(copy) : { type: 'external' }
   }
   return { type: 'external' }
+}
+
+// ReadMcpResourceTool・ListMcpResourcesTool の server（plugin:<プラグイン>:<サーバ>）から、写しの pecot のサーバを求める
+function resourceServer(copies: readonly PluginCopy[], server: unknown): McpServer {
+  const match = typeof server === 'string' ? /^plugin:([^:]+):([^:]+)$/.exec(server) ?? undefined : undefined
+  const copy = match === undefined ? undefined : copies.find(entry => entry.name === match[1])
+  return match === undefined || copy === undefined || match[2] !== path.posix.basename(copy.root) ? { type: 'external' } : pluginServer(copy)
+}
+
+function pluginServer(copy: PluginCopy): McpServer {
+  const project = PLUGIN_PROJECTS.find(entry => entry.root === copy.root)
+  return project === undefined ? { type: 'unknown' } : { type: 'pecot', project: { project: project.project, root: project.root } }
+}
+
+// server を省いた ListMcpResourcesTool は、MCP のサーバを持つすべての写しの resource の一覧を返す
+function listedServers(copies: readonly PluginCopy[], repositoryFiles: readonly string[], server: unknown): McpServer[] {
+  return server === undefined ? copies.filter(copy => repositoryFiles.includes(`${copy.root}/.mcp.json`)).map(copy => pluginServer(copy)) : [resourceServer(copies, server)]
 }
 
 function commandWord(command: string): string | undefined {
@@ -223,11 +262,12 @@ function collectCall(call: ToolCall, copies: readonly PluginCopy[], repositoryFi
     const text = JSON.stringify(call.input)
     return copies.every(copy => !text.includes(copy.path)) ? NOTHING : undefined
   }
-  if (call.name.startsWith(MCP_PREFIX)) {
+  if (call.name.startsWith(MCP_PREFIX) || call.name === RESOURCE_TOOL || call.name === RESOURCE_LIST_TOOL) {
     // 失敗の結果もサーバが返すので、サーバのファイルは読み込まれている
-    const server = mcpServer(copies, call.name)
-    if (server.type === 'unknown') return undefined
-    return server.type === 'pecot' ? { files: [], projects: [server.project] } : NOTHING
+    const servers = call.name === RESOURCE_LIST_TOOL
+      ? listedServers(copies, repositoryFiles, call.input['server'])
+      : [call.name === RESOURCE_TOOL ? resourceServer(copies, call.input['server']) : mcpServer(copies, call.name)]
+    return servers.some(server => server.type === 'unknown') ? undefined : { files: [], projects: servers.flatMap(server => server.type === 'pecot' ? [server.project] : []) }
   }
   // 失敗した Read・Skill は、ファイルを読み込んでいない
   if (call.isError) return NOTHING
@@ -243,6 +283,8 @@ function collectCall(call: ToolCall, copies: readonly PluginCopy[], repositoryFi
 function streamReads(stream: readonly unknown[], repositoryFiles: readonly string[]): Collected | undefined {
   if (findLine(stream, 'system', 'init') === undefined || findLine(stream, 'result') === undefined) return undefined
   const copies = pluginCopies(stream, repositoryFiles)
+  // 写しが無いと、起動のときのファイルとスキルのファイルを決められない
+  if (copies.length === 0) return undefined
   const files = copies.flatMap(copy => startupFiles(repositoryFiles, copy.root))
   const projects: ProjectReference[] = []
   const calls = toolCalls(stream)
@@ -267,16 +309,30 @@ function commandReads(input: ReadFilesInput): ProjectReference[] | undefined {
   return projects
 }
 
+// 子のセッションの読み方にかかわらず、シナリオの実行の条件を決めるファイル
+function scenarioFiles(input: ReadFilesInput): string[] {
+  if (input.kind === 'cuj') {
+    return [
+      input.scenario,
+      ...SHARED_STEPS.flatMap(prefix => filesUnder(input.repoFiles, prefix)),
+      ...filesUnder(input.repoFiles, `${path.posix.dirname(input.scenario)}/steps/`),
+    ]
+  }
+  const evals = path.posix.dirname(input.scenario)
+  return [
+    ...filesUnder(input.repoFiles, `${input.scenario}/`),
+    ...filesUnder(input.repoFiles, `${evals}/mocks/`),
+    ...filesUnder(input.repoFiles, `${evals}/scaffold/`),
+    ...input.repoFiles.filter(file => file === `${evals}/thresholds.json`),
+    ...EVAL_RUNNER.flatMap(file => input.repoFiles.filter(candidate => candidate === file)),
+  ]
+}
+
 function analyze(input: ReadFilesInput): Analysis {
   const fromStream = input.stream === undefined ? NOTHING : streamReads(input.stream, input.repoFiles)
   const fromCommands = commandReads(input)
   if (fromStream === undefined || fromCommands === undefined) return UNKNOWN
-  const files = new Set([
-    input.scenario,
-    ...SHARED_STEPS.flatMap(prefix => filesUnder(input.repoFiles, prefix)),
-    ...filesUnder(input.repoFiles, `${path.posix.dirname(input.scenario)}/steps/`),
-    ...fromStream.files,
-  ])
+  const files = new Set([...scenarioFiles(input), ...fromStream.files])
   const projects = [...fromStream.projects, ...fromCommands]
   return { known: true, files, projects: projects.filter((project, index) => projects.findIndex(other => other.project === project.project) === index) }
 }

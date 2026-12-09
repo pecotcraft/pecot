@@ -7,8 +7,8 @@
 #
 # .prompt 側が名前空間なしの短縮形（/w-help）も見るのは、Claude Code がプラグイン
 # コマンドを短縮形でも受け付け、その場合 .prompt に名前空間が付かないため（#939）。
-# .tool_input.skill 側は Claude Code では正規名（`^pecot-w:`）で届く。Copilot CLI は名前空間なしの
-# 名前（w-help）で届くため、PECOT_HOOK_SKILL_NAME を skill-name.sh で正規化してから判定する。
+# .tool_input.skill 側も名前空間なしの名前（w-help）で届くことがあるため、
+# PECOT_HOOK_SKILL_NAME を skill-name.sh で正規化してから判定する。
 #
 # 配置は hooks/lib/core/pecot-dir-init-detect.sh。
 # 呼び出し元: hooks/user-prompt-submit.sh / hooks/pre-tool-use-skill.sh。

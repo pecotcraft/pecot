@@ -1,0 +1,181 @@
+{
+  "schemaVersion": 1,
+  "claudeVersion": "2.1.340",
+  "startedAt": "2026-12-09T02:29:05.164Z",
+  "durationSeconds": 6,
+  "costUsd": 0,
+  "partial": false,
+  "suite": {
+    "root": "/cache/scenario-runs/run-1/plugin-pecot-workflow",
+    "ablation": "none",
+    "judgeModel": "haiku",
+    "caseFilter": "w-ready-plans-next-subtask",
+    "threshold": 0.67,
+    "concurrency": 1,
+    "plugins": [
+      {
+        "name": "pecot-w",
+        "version": "13.1.1",
+        "path": "/cache/scenario-runs/run-1/plugin-pecot-workflow"
+      }
+    ]
+  },
+  "cases": [
+    {
+      "name": "w-ready-plans-next-subtask",
+      "dir": "cli/tests/evals/w-ready-plans-next-subtask",
+      "source": "mixed",
+      "promptMarkdown": "#10 の Epic の次のサブタスクを 1 件作ってください",
+      "runsPerCase": 3,
+      "timeoutSeconds": 1200,
+      "maxTurns": 60,
+      "graders": [
+        {
+          "name": "checks-before-write",
+          "type": "tool_order",
+          "weight": 1,
+          "config": {
+            "before": {
+              "tool": "mcp__plugin_pecot-w_pecot-workflow__issue_check"
+            },
+            "after": {
+              "tool": "mcp__github__issue_write",
+              "input_match": "\"method\"\\s*:\\s*\"create\""
+            },
+            "arm": "with-only"
+          }
+        },
+        {
+          "name": "plans-second-gap",
+          "type": "llm",
+          "weight": 1,
+          "graderMarkdown": "Read the issue that Claude created with the `issue_write` tool (method `create`).\n\nPASS if the new issue is about the second GAP of Epic #10, the settings screen where a user changes how they receive notifications.\nFAIL if no issue was created, or the new issue is mainly about saving the settings (the first GAP, already done in #11) or about the sending logic (the third GAP).",
+          "config": {
+            "criteria": "Read the issue that Claude created with the `issue_write` tool (method `create`).\n\nPASS if the new issue is about the second GAP of Epic #10, the settings screen where a user changes how they receive notifications.\nFAIL if no issue was created, or the new issue is mainly about saving the settings (the first GAP, already done in #11) or about the sending logic (the third GAP).",
+            "focus": "mock_calls"
+          }
+        },
+        {
+          "name": "title-and-headings",
+          "type": "regex",
+          "weight": 1,
+          "config": {
+            "target": "mock_calls",
+            "pattern": "\\[Task\\] #10-02: ",
+            "flags": "",
+            "match": "contains"
+          }
+        }
+      ],
+      "arms": {
+        "with": [
+          {
+            "score": 0,
+            "passed": false,
+            "turns": 0,
+            "costUsd": 0,
+            "judgeCostUsd": 0,
+            "durationSeconds": 6,
+            "startedAt": "2026-12-09T02:29:05.204Z",
+            "error": "mock stand-in for hearthbot registered as \"hearthbot\" is missing from the child's MCP servers — either a managed MCP policy dropped it (see stderr below) or the mocks/ directory name does not match a server this plugin registers",
+            "tracePath": "/cache/scenario-runs/run-1/tmp/claude-eval-X0GEqF/out/trace.jsonl",
+            "skippedPaidGraders": false,
+            "mocks": {
+              "servers": [
+                {
+                  "server": "github",
+                  "kind": "standalone",
+                  "tools": [
+                    {
+                      "tool": "actions_run_trigger",
+                      "responder": "agent"
+                    },
+                    {
+                      "tool": "actions_list",
+                      "responder": "agent"
+                    },
+                    {
+                      "tool": "actions_get",
+                      "responder": "agent"
+                    },
+                    {
+                      "tool": "get_job_logs",
+                      "responder": "agent"
+                    },
+                    {
+                      "tool": "issue_dependency_read",
+                      "responder": "fixed"
+                    },
+                    {
+                      "tool": "issue_dependency_write",
+                      "responder": "fixed"
+                    },
+                    {
+                      "tool": "issue_read",
+                      "responder": "fixed"
+                    },
+                    {
+                      "tool": "list_pull_requests",
+                      "responder": "fixed"
+                    },
+                    {
+                      "tool": "projects_list",
+                      "responder": "fixed"
+                    },
+                    {
+                      "tool": "projects_write",
+                      "responder": "fixed"
+                    },
+                    {
+                      "tool": "sub_issue_write",
+                      "responder": "fixed"
+                    },
+                    {
+                      "tool": "issue_write",
+                      "responder": "fixed"
+                    }
+                  ]
+                },
+                {
+                  "server": "hearthbot",
+                  "kind": "standalone",
+                  "tools": [
+                    {
+                      "tool": "request_decision",
+                      "responder": "fixed"
+                    }
+                  ]
+                }
+              ],
+              "warnings": [
+                "mocks: mocks/github/, mocks/hearthbot/ match no server the plugins declare, so they are served as standalone — rename the directory if that was meant to shadow \"plugin:pecot-w:pecot-workflow\" or \"plugin:pecot-w:context7\" or \"plugin:pecot-w:pecot-workflow-playwright\"",
+                "mocks: \"plugin:pecot-w:pecot-workflow\", \"plugin:pecot-w:context7\", \"plugin:pecot-w:pecot-workflow-playwright\" have no mock — the plugin's REAL server processes start (--allow-real-servers), as you, outside the sandbox that confines shell tools"
+              ],
+              "calls": {
+                "total": 0,
+                "errors": 0,
+                "unmocked": [],
+                "costUsd": 0,
+                "replay": {
+                  "hits": 0,
+                  "misses": 0
+                }
+              }
+            },
+            "graders": []
+          }
+        ]
+      },
+      "aggregates": {
+        "score": 0,
+        "passRate": 0
+      }
+    }
+  ],
+  "aggregates": {
+    "casesTotal": 1,
+    "casesPassed": 0,
+    "overallScore": 0,
+    "overallPassRate": 0
+  }
+}

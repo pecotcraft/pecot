@@ -1,0 +1,33 @@
+{
+  "issue": {
+    "assignees": [],
+    "author_association": "MEMBER",
+    "body": "## AS-IS — 通知はすべての利用者に同じ設定で届く\n\n- 通知を止める手段が無い — 問い合わせの 2 割が通知を止める方法\n\n## TO-BE — 利用者が通知の受け取り方を自分で選べる\n\n- **利用者ごとの通知の設定が保存される**\n\n- **利用者がコマンドで、受け取り方（すべて・重要なものだけ・止める）を選べる**\n\n- **送信の処理が、利用者の選んだ受け取り方に従う**\n\n## GAP — 設定の保存・受け取り方を選ぶコマンド・送信の判定が無い\n\n- 設定の保存 — 利用者ごとの通知の設定を保存する場所が無い\n\n- 受け取り方を選ぶコマンド — 利用者が受け取り方（すべて・重要なものだけ・止める）を選ぶコマンドが無く、設定に保存する値が決まっていない\n\n- 送信の判定 — 送信の処理が、コマンドで選んだ受け取り方を読まない\n",
+    "closed_by_pull_requests": {
+      "references": [],
+      "total_count": 0
+    },
+    "comments": 0,
+    "created_at": "2026-11-20T00:00:00Z",
+    "has_children": true,
+    "has_parent": false,
+    "html_url": "https://github.com/example-org/example-app/issues/10",
+    "number": 10,
+    "reactions": {
+      "total_count": 0
+    },
+    "state": "open",
+    "sub_issues_summary": {
+      "completed": 1,
+      "percent_completed": 100,
+      "total": 1
+    },
+    "title": "[Epic] 利用者が通知の受け取り方を選べる",
+    "updated_at": "2026-12-01T00:00:00Z",
+    "user": {
+      "id": 1001,
+      "login": "example-user"
+    }
+  },
+  "method": "get"
+}

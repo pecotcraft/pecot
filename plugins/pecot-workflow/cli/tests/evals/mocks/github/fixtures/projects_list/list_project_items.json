@@ -1,0 +1,110 @@
+{
+  "items": {
+    "items": [
+      {
+        "content": {
+          "author": "example-user",
+          "html_url": "https://github.com/example-org/example-app/issues/7",
+          "number": 7,
+          "repository": "example-org/example-app",
+          "state": "open",
+          "title": "[Task] greet の出力に感嘆符を付けない"
+        },
+        "content_type": "Issue",
+        "fields": [
+          {
+            "data_type": "single_select",
+            "id": 100002,
+            "name": "Status",
+            "value": {
+              "id": "47fc9ee4",
+              "name": "In Progress"
+            }
+          },
+          {
+            "data_type": "single_select",
+            "id": 100003,
+            "name": "pecot-status",
+            "value": {
+              "id": "24697fc9",
+              "name": "Active"
+            }
+          }
+        ],
+        "id": 3000007,
+        "node_id": "PVTI_lADOExample01_7"
+      },
+      {
+        "content": {
+          "author": "example-user",
+          "html_url": "https://github.com/example-org/example-app/issues/10",
+          "number": 10,
+          "repository": "example-org/example-app",
+          "state": "open",
+          "title": "[Epic] 利用者が通知の受け取り方を選べる"
+        },
+        "content_type": "Issue",
+        "fields": [
+          {
+            "data_type": "single_select",
+            "id": 100002,
+            "name": "Status",
+            "value": {
+              "id": "f75ad846",
+              "name": "Todo"
+            }
+          },
+          {
+            "data_type": "single_select",
+            "id": 100003,
+            "name": "pecot-status",
+            "value": {
+              "id": "278717f8",
+              "name": "Backlog"
+            }
+          }
+        ],
+        "id": 3000010,
+        "node_id": "PVTI_lADOExample01_10"
+      },
+      {
+        "content": {
+          "author": "example-user",
+          "html_url": "https://github.com/example-org/example-app/issues/11",
+          "number": 11,
+          "repository": "example-org/example-app",
+          "state": "closed",
+          "title": "[Task] #10-01: 利用者ごとの通知の設定を保存する"
+        },
+        "content_type": "Issue",
+        "fields": [
+          {
+            "data_type": "single_select",
+            "id": 100002,
+            "name": "Status",
+            "value": {
+              "id": "98236657",
+              "name": "Done"
+            }
+          },
+          {
+            "data_type": "single_select",
+            "id": 100003,
+            "name": "pecot-status",
+            "value": {
+              "id": "a0870f5a",
+              "name": "Archived"
+            }
+          }
+        ],
+        "id": 3000011,
+        "node_id": "PVTI_lADOExample01_11"
+      }
+    ],
+    "pageInfo": {
+      "hasNextPage": false,
+      "hasPreviousPage": false
+    }
+  },
+  "method": "list_project_items"
+}

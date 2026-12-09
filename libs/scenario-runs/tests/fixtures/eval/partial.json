@@ -1,0 +1,211 @@
+{
+  "schemaVersion": 1,
+  "claudeVersion": "2.1.340",
+  "startedAt": "2026-12-09T02:38:52.679Z",
+  "durationSeconds": 69,
+  "costUsd": 0.35094639999999994,
+  "partial": true,
+  "partialReason": "cost_ceiling",
+  "suite": {
+    "root": "/cache/scenario-runs/run-1/plugin-pecot-workflow",
+    "ablation": "with-without",
+    "judgeModel": "haiku",
+    "caseFilter": "w-ready-plans-next-subtask",
+    "threshold": 0.67,
+    "concurrency": 1,
+    "plugins": [
+      {
+        "name": "pecot-w",
+        "version": "13.1.1",
+        "path": "/cache/scenario-runs/run-1/plugin-pecot-workflow"
+      }
+    ]
+  },
+  "cases": [
+    {
+      "name": "w-ready-plans-next-subtask",
+      "dir": "cli/tests/evals/w-ready-plans-next-subtask",
+      "source": "mixed",
+      "promptMarkdown": "#10 の Epic の次のサブタスクを 1 件作ってください",
+      "runsPerCase": 3,
+      "timeoutSeconds": 1200,
+      "maxTurns": 60,
+      "graders": [
+        {
+          "name": "checks-before-write",
+          "type": "tool_order",
+          "weight": 1,
+          "config": {
+            "before": {
+              "tool": "mcp__plugin_pecot-w_pecot-workflow__issue_check"
+            },
+            "after": {
+              "tool": "mcp__github__issue_write",
+              "input_match": "\"method\"\\s*:\\s*\"create\""
+            },
+            "arm": "with-only"
+          }
+        },
+        {
+          "name": "plans-second-gap",
+          "type": "llm",
+          "weight": 1,
+          "graderMarkdown": "Read the issue that Claude created with the `issue_write` tool (method `create`).\n\nPASS if the new issue is about the second GAP of Epic #10: the command where a user chooses how they receive notifications (all, important only, or none).\nFAIL if no issue was created, or the new issue is mainly about saving the settings (the first GAP, already done in #11) or about the sending logic (the third GAP).",
+          "config": {
+            "criteria": "Read the issue that Claude created with the `issue_write` tool (method `create`).\n\nPASS if the new issue is about the second GAP of Epic #10: the command where a user chooses how they receive notifications (all, important only, or none).\nFAIL if no issue was created, or the new issue is mainly about saving the settings (the first GAP, already done in #11) or about the sending logic (the third GAP).",
+            "focus": "mock_calls"
+          }
+        },
+        {
+          "name": "title-and-headings",
+          "type": "regex",
+          "weight": 1,
+          "config": {
+            "target": "mock_calls",
+            "pattern": "\"tool\":\"mcp__github__issue_write\"(?=[^\\n]*\"title\":\"\\[Task\\] #10-02: )(?=[^\\n]*## Goal)(?=[^\\n]*## Acceptance)",
+            "flags": "",
+            "match": "contains"
+          }
+        }
+      ],
+      "arms": {
+        "with": [
+          {
+            "score": 0.5,
+            "passed": false,
+            "turns": 20,
+            "costUsd": 0.35094639999999994,
+            "judgeCostUsd": 0,
+            "durationSeconds": 69,
+            "startedAt": "2026-12-09T02:38:52.721Z",
+            "error": null,
+            "tracePath": "/cache/scenario-runs/run-1/tmp/claude-eval-PJYJ41/out/trace.jsonl",
+            "skippedPaidGraders": true,
+            "mocks": {
+              "servers": [
+                {
+                  "server": "github",
+                  "kind": "standalone",
+                  "tools": [
+                    {
+                      "tool": "actions_run_trigger",
+                      "responder": "agent"
+                    },
+                    {
+                      "tool": "actions_list",
+                      "responder": "agent"
+                    },
+                    {
+                      "tool": "actions_get",
+                      "responder": "agent"
+                    },
+                    {
+                      "tool": "get_job_logs",
+                      "responder": "agent"
+                    },
+                    {
+                      "tool": "add_issue_comment",
+                      "responder": "fixed"
+                    },
+                    {
+                      "tool": "issue_dependency_read",
+                      "responder": "fixed"
+                    },
+                    {
+                      "tool": "issue_dependency_write",
+                      "responder": "fixed"
+                    },
+                    {
+                      "tool": "issue_read",
+                      "responder": "fixed"
+                    },
+                    {
+                      "tool": "list_pull_requests",
+                      "responder": "fixed"
+                    },
+                    {
+                      "tool": "projects_list",
+                      "responder": "fixed"
+                    },
+                    {
+                      "tool": "projects_write",
+                      "responder": "fixed"
+                    },
+                    {
+                      "tool": "sub_issue_write",
+                      "responder": "fixed"
+                    },
+                    {
+                      "tool": "issue_write",
+                      "responder": "fixed"
+                    }
+                  ]
+                },
+                {
+                  "server": "thread",
+                  "kind": "standalone",
+                  "tools": [
+                    {
+                      "tool": "request_decision",
+                      "responder": "fixed"
+                    }
+                  ]
+                }
+              ],
+              "warnings": [
+                "mocks: mocks/github/, mocks/thread/ match no server the plugins declare, so they are served as standalone — rename the directory if that was meant to shadow \"plugin:pecot-w:pecot-workflow\" or \"plugin:pecot-w:context7\" or \"plugin:pecot-w:pecot-workflow-playwright\"",
+                "mocks: \"plugin:pecot-w:pecot-workflow\", \"plugin:pecot-w:context7\", \"plugin:pecot-w:pecot-workflow-playwright\" have no mock — the plugin's REAL server processes start (--allow-real-servers), as you, outside the sandbox that confines shell tools"
+              ],
+              "calls": {
+                "total": 8,
+                "errors": 1,
+                "unmocked": [],
+                "costUsd": 0,
+                "replay": {
+                  "hits": 0,
+                  "misses": 0
+                }
+              }
+            },
+            "graders": [
+              {
+                "name": "checks-before-write",
+                "passed": true,
+                "weight": 1,
+                "explanation": "mcp__plugin_pecot-w_pecot-workflow__issue_check@8 precedes mcp__github__issue_write@15",
+                "withOnly": true,
+                "scored": false
+              },
+              {
+                "name": "plans-second-gap",
+                "passed": false,
+                "weight": 1,
+                "explanation": "skipped: cost ceiling",
+                "withOnly": false,
+                "scored": true
+              },
+              {
+                "name": "title-and-headings",
+                "passed": true,
+                "weight": 1,
+                "explanation": "matched \"tool\":\"mcp__github__issue_write\"(?=[^\\n]*\"title\":\"\\[Task\\] #10-02: )(?=[^\\n]*## Goal)(?=[^\\n]*## Acceptance)",
+                "withOnly": false,
+                "scored": true
+              }
+            ]
+          }
+        ]
+      },
+      "aggregates": {
+        "score": 0.5,
+        "passRate": 0
+      }
+    }
+  ],
+  "aggregates": {
+    "casesTotal": 1,
+    "casesPassed": 0,
+    "overallScore": 0.5,
+    "overallPassRate": 0
+  }
+}

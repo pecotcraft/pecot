@@ -1,9 +1,5 @@
-// markdownlint-cli2 設定
-// .markdownlint.json 単体では per-file ignore ができないため .markdownlint-cli2.jsonc
-// に移行した。config は旧 .markdownlint.json からそのまま移植。
-// ignores: CHANGELOG.md は除外する。
-// Nx Release が自動生成する行末 PR/Issue URL refs で、MD013 (line_length: 200) を必然的に超過するため。
-// plan 本文の長さ制御は .githooks/pre-commit/check-version-plan-format.sh で別途担保する。
+// CHANGELOG.md は、Nx Release の生成する行が MD013 の長さを超えるため除外する。
+// eval の prompt.md は、--fix で依頼の文（`#10` など）が書き換わるため除外する。
 {
   "config": {
     "default": true,
@@ -23,5 +19,5 @@
     "MD051": false,
     "MD060": false
   },
-  "ignores": ["**/CHANGELOG.md"]
+  "ignores": ["**/CHANGELOG.md", "plugins/*/cli/tests/evals/*/prompt.md"]
 }

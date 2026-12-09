@@ -61,7 +61,7 @@ function sorted(files: readonly string[]): string[] {
 }
 
 function base(overrides: Partial<ReadFilesInput>): ReadFilesInput {
-  return { scenario: FEATURE, repoFiles: REPO_FILES, ...overrides }
+  return { kind: 'cuj', scenario: FEATURE, repoFiles: REPO_FILES, ...overrides }
 }
 
 function init(plugins: readonly unknown[]): unknown {
@@ -74,6 +74,10 @@ function call(name: string, input: unknown, id = 'toolu_1'): unknown {
 
 function failure(id: string): unknown {
   return { type: 'user', message: { content: [{ type: 'tool_result', tool_use_id: id, is_error: true }] } }
+}
+
+function denial(id: string, tool: string): unknown {
+  return { type: 'system', subtype: 'permission_denied', tool_name: tool, tool_use_id: id }
 }
 
 const RESULT: unknown = { type: 'result' }
@@ -181,6 +185,7 @@ describe('readFiles', () => {
     { case: 'stream-json に result が無い', input: { stream: [init([PECOT_W])] } },
     { case: '写しの中を Grep で読んだ', input: { stream: [init([PECOT_W]), call('Grep', { pattern: 'x', path: COPY }), RESULT] } },
     { case: '写しの中の作業ツリーに無いファイルを Read した', input: { stream: [init([PECOT_W]), call('Read', { file_path: `${COPY}/skills/w-help/gone.md` }), RESULT] } },
+    { case: 'init の plugins に作業ツリーのプラグインの写しが無い', input: { stream: [init([{ name: 'builtin', path: 'builtin' }]), RESULT] } },
     { case: 'pecot のサーバの project が分からない', input: { stream: [init([{ name: 'pecot-x', path: '/x/plugin-pecot-x' }]), call('mcp__plugin_pecot-x_pecot-x__run', {}), RESULT] } },
     { case: 'bin の無いコマンドを打った', input: { commands: ['pnpm exec unknown-tool'], commandProjects: new Map<string, ProjectReference>() } },
     { case: 'コマンドの行が空', input: { commands: ['pnpm exec'] } },
@@ -197,6 +202,43 @@ describe('readFiles', () => {
     })
   })
 
+  it('権限で拒否された Bash・Grep・Glob は、写しの中を指していても数えない', async () => {
+    await explains('読み込まれたファイルの求め方のテストです。写しの中を指す `Bash`・`Grep`・`Glob` を `permission_denied` で拒否した場合に、実行されなかったものとして扱い、`known` を `true` のまま返すことを確認します。')
+    const input = givenStepSync('写しの中を指す呼び出しをすべて拒否した stream-json がある', () => base({
+      stream: [
+        init([PECOT_W]),
+        call('Bash', { command: `ls ${COPY}` }, 'toolu_bash'),
+        denial('toolu_bash', 'Bash'),
+        call('Grep', { pattern: 'x', path: COPY }, 'toolu_grep'),
+        denial('toolu_grep', 'Grep'),
+        call('Glob', { pattern: '**', path: COPY }, 'toolu_glob'),
+        denial('toolu_glob', 'Glob'),
+        RESULT,
+      ],
+    }))
+    const read = whenStepSync('読み込まれたファイルを求める', () => readFiles(input))
+    thenStepSync('シナリオのファイルと起動のときのファイルを返す', () => {
+      expect(read).toEqual({ known: true, files: sorted([...SHARED, FEATURE, STEPS, ...STARTUP]) })
+    })
+  })
+
+  it('拒否されていない写しの中の Grep があると、拒否された呼び出しがあっても known を false にする', async () => {
+    await explains('読み込まれたファイルの求め方のテストです。拒否された呼び出しと、拒否されずに写しの中を読んだ `Grep` の両方がある場合に、拒否は別の呼び出しに及ばず、`known` を `false` にすることを確認します。')
+    const input = givenStepSync('拒否された Bash と、実行された写しの中の Grep を持つ stream-json がある', () => base({
+      stream: [
+        init([PECOT_W]),
+        call('Bash', { command: `ls ${COPY}` }, 'toolu_bash'),
+        denial('toolu_bash', 'Bash'),
+        call('Grep', { pattern: 'x', path: COPY }, 'toolu_grep'),
+        RESULT,
+      ],
+    }))
+    const read = whenStepSync('読み込まれたファイルを求める', () => readFiles(input))
+    thenStepSync('known を false にしてファイルを空にする', () => {
+      expect(read).toEqual({ known: false, files: [] })
+    })
+  })
+
   it('読み込まれたファイルを決められないときは、build の入力を問い合わせる project を空にする', async () => {
     await explains('build の入力を問い合わせる project の求め方のテストです。写しの中を `Bash` で読んだ場合に、問い合わせる project を空で返すことを確認します。')
     const input = givenStepSync('写しの中を Bash で読み、MCP のツールも呼んだ stream-json がある', () => base({
@@ -205,6 +247,75 @@ describe('readFiles', () => {
     const projects = whenStepSync('問い合わせる project を求める', () => requiredProjects(input))
     thenStepSync('空を返す', () => {
       expect(projects).toEqual([])
+    })
+  })
+
+  it('pecot のサーバの resource を読んだ子のセッションは、そのサーバの project だけを問い合わせる', async () => {
+    await explains('build の入力を問い合わせる project の求め方のテストです。`ReadMcpResourceTool` で pecot のサーバとほかのサーバの resource を読んだ場合に、pecot のサーバの project だけを返すことを確認します。')
+    const input = givenStepSync('pecot-workflow とほかのサーバの resource を読んだ stream-json がある', () => base({
+      stream: [
+        init([PECOT_W]),
+        call('ReadMcpResourceTool', { server: 'plugin:pecot-w:pecot-workflow', uri: 'pecot-template://pr/create' }, 'toolu_1'),
+        call('ReadMcpResourceTool', { server: 'plugin:pecot-w:context7', uri: 'context7://x' }, 'toolu_2'),
+        call('ReadMcpResourceTool', {}, 'toolu_3'),
+        RESULT,
+      ],
+    }))
+    const projects = whenStepSync('問い合わせる project を求める', () => requiredProjects(input))
+    thenStepSync('pecot-workflow だけを返す', () => {
+      expect(projects).toEqual([PECOT_WORKFLOW])
+    })
+  })
+
+  it.for([
+    { name: 'pecot-workflow のサーバを指定する', server: 'plugin:pecot-w:pecot-workflow', expected: [PECOT_WORKFLOW] },
+    { name: 'サーバを省く', server: undefined, expected: [PECOT_WORKFLOW] },
+    { name: 'ほかのサーバを指定する', server: 'plugin:pecot-w:context7', expected: [] },
+  ])('resource の一覧の呼び出しで $name と、一覧を返す pecot のサーバの project だけを問い合わせる', async (row) => {
+    await explains('build の入力を問い合わせる project の求め方のテストです。`ListMcpResourcesTool` で resource の一覧だけを読んだ場合に、一覧を返した pecot のサーバの project を返すことを確認します。')
+    const input = givenStepSync(`resource の一覧の呼び出しで ${row.name} stream-json がある`, () => base({
+      stream: [
+        init([PECOT_W, { name: 'pecot-v', path: '/root/.cache/pecot/scenario-runs/capture-mxehdaw4/plugin-pecot-visual' }]),
+        call('ListMcpResourcesTool', row.server === undefined ? {} : { server: row.server }),
+        RESULT,
+      ],
+    }))
+    const projects = whenStepSync('問い合わせる project を求める', () => requiredProjects(input))
+    thenStepSync('一覧を返した pecot のサーバの project を返す', () => {
+      expect(projects).toEqual(row.expected)
+    })
+  })
+})
+
+describe('readFiles（eval のケース）', () => {
+  const EVALS = `${ROOT}/cli/tests/evals`
+  const CASE = `${EVALS}/w-ready-plans`
+  const CASE_FILES = [`${CASE}/prompt.md`, `${CASE}/graders/gap.md`]
+  const EVAL_COMMON = [`${EVALS}/mocks/github/issue_read.md`, `${EVALS}/scaffold/common.sh`, `${EVALS}/thresholds.json`]
+  const RUNNER = ['libs/scenario-runs/bin/test-eval.mjs', 'libs/scenario-runs/src/test-eval.ts']
+  const EVAL_REPO_FILES = [
+    ...REPO_FILES,
+    ...CASE_FILES,
+    ...EVAL_COMMON,
+    ...RUNNER,
+    `${EVALS}/w-pr/prompt.md`,
+    `${EVALS}/runs/w-ready-plans.json`,
+  ]
+
+  it('eval のケースは、ケース・evals の共通のファイル・実行の処理を返し、CUJ のステップ定義を返さない', async () => {
+    await explains('eval のケースの読み込まれたファイルの求め方のテストです。tool を呼ばない trace の場合に、ケースの下・`evals/` の共通のファイル・eval の実行の処理・起動のときのファイルを返すことを確認します。ほかのケース・`runs/`・CUJ のステップ定義は返しません。')
+    const input = givenStepSync('tool を呼ばずに答えた trace と、eval のケースのあるリポがある', (): ReadFilesInput => ({
+      kind: 'eval',
+      scenario: CASE,
+      repoFiles: EVAL_REPO_FILES,
+      stream: fixture('no-skill'),
+    }))
+    const read = whenStepSync('読み込まれたファイルを求める', () => readFiles(input))
+    thenStepSync('ケースと evals の共通のファイルと起動のときのファイルを返す', () => {
+      expect(read).toEqual({
+        known: true,
+        files: sorted([...CASE_FILES, ...EVAL_COMMON, ...RUNNER, 'libs/scenario-runs/src/infra/copy-plugin.ts', ...STARTUP]),
+      })
     })
   })
 })

@@ -3,7 +3,7 @@ import path from 'node:path'
 import process from 'node:process'
 import { parseArgs } from 'node:util'
 
-import { listCommand, recordCuj, selectCommand } from './commands.js'
+import { listCommand, recordCuj, recordEval, selectCommand } from './commands.js'
 import { PLUGIN_PROJECTS, pluginProject } from './domain/projects.js'
 import type { Kind, PluginProject } from './domain/projects.js'
 import type { Result } from './domain/record.js'
@@ -20,7 +20,13 @@ export interface CliIo {
   readonly stderr: (text: string) => void
 }
 
-const USAGE = 'scenario-runs list|select --kind cuj|eval [--project <nx project>]... | record cuj --scenario <.feature> --result passed|failed [--stream <file>] [--command <line>]... | bridge pending [--runs <dir>] | bridge respond --request <file> --text <s>|--from <file>|--page <file>...|--error <s>'
+const USAGE = `scenario-runs ${[
+  'list|select --kind cuj|eval [--project <nx project>]...',
+  'record cuj --scenario <.feature> --result passed|failed [--stream <file>] [--command <line>]...',
+  'bridge pending [--runs <dir>]',
+  'bridge respond --request <file> --text <s>|--from <file>|--page <file>...|--error <s>',
+  'record eval --case <ケースのディレクトリ> --json <claude plugin eval の出力> --threshold <0〜1>',
+].join(' | ')}`
 
 function kindOf(value: string | undefined): Kind {
   if (value === 'cuj' || value === 'eval') return value
@@ -32,6 +38,12 @@ function resultOf(value: string | undefined): Result {
   throw new Error(`--result は passed か failed です: ${value ?? '（無し）'}`)
 }
 
+function thresholdOf(value: string | undefined): number {
+  const threshold = value === undefined || value.trim() === '' ? NaN : Number(value)
+  if (!Number.isFinite(threshold) || threshold < 0 || threshold > 1) throw new Error(`--threshold は 0 以上 1 以下の数です: ${value ?? '（無し）'}`)
+  return threshold
+}
+
 function projectsOf(values: readonly string[] | undefined): PluginProject[] {
   return values === undefined || values.length === 0 ? [...PLUGIN_PROJECTS] : values.map(value => pluginProject(value))
 }
@@ -40,7 +52,7 @@ function json(value: unknown): string {
   return `${JSON.stringify(value, undefined, 2)}\n`
 }
 
-function run(arguments_: readonly string[], repositoryRoot: () => string): string {
+function run(arguments_: readonly string[], cwd: string, repositoryRoot: () => string): string {
   const { values, positionals } = parseArgs({
     args: [...arguments_],
     allowPositionals: true,
@@ -58,6 +70,9 @@ function run(arguments_: readonly string[], repositoryRoot: () => string): strin
       from: { type: 'string' },
       page: { type: 'string', multiple: true },
       error: { type: 'string' },
+      case: { type: 'string' },
+      json: { type: 'string' },
+      threshold: { type: 'string' },
     },
   })
   const [command, subcommand, ...rest] = positionals
@@ -77,6 +92,17 @@ function run(arguments_: readonly string[], repositoryRoot: () => string): strin
       result: resultOf(values.result),
       stream: values.stream,
       commands: values.command,
+    }))
+  }
+  if (command === 'record' && subcommand === 'eval') {
+    if (values.case === undefined) throw new Error('--case で eval のケースのディレクトリを指定してください')
+    if (values.json === undefined) throw new Error('--json で claude plugin eval --json の出力のファイルを指定してください')
+    const threshold = thresholdOf(values.threshold)
+    return json(recordEval({
+      repositoryRoot: repositoryRoot(),
+      scenario: values.case,
+      output: path.resolve(cwd, values.json),
+      threshold,
     }))
   }
   if (command === 'bridge' && subcommand === 'pending') return json(pendingRequests(values.runs ?? RUNS_ROOT))
@@ -108,7 +134,7 @@ function bridgeResponse(options: RespondOptions): BridgeResponse {
 */
 export function main(arguments_: readonly string[], io: CliIo): number {
   try {
-    io.stdout(run(arguments_, () => findRepositoryRoot(io.cwd)))
+    io.stdout(run(arguments_, io.cwd, () => findRepositoryRoot(io.cwd)))
     return 0
   }
   catch (error) {

@@ -249,20 +249,20 @@
 
 ### テスト
 
-- [ ] T087 [P] [US5] `claude plugin eval --json` の実際の出力を fixtures に保存し、
+- [x] T087 [P] [US5] `claude plugin eval --json` の実際の出力を fixtures に保存し、
       `record eval` が `runs`・`pass_rate`・`threshold`・`without_plugin_pass_rate`・`previous_pass_rate` を写すテストを `libs/scenario-runs/tests/record-eval.test.ts` に作成する。
       前の記録が無いとき `previous_pass_rate` が `null` になるケースを含める
-- [ ] T088 [P] [US6] `select --kind eval --release` がファイルの比較に関わらず全件を選ぶテストを `libs/scenario-runs/tests/select.test.ts` に追加する
+- [x] T088 [P] [US6] `select --kind eval --release` がファイルの比較に関わらず全件を選ぶテストを `libs/scenario-runs/tests/select.test.ts` に追加する
 
 ### 実装
 
-- [ ] T089 [US5] `claude plugin eval` の help と公式の文書を読み、ケースの形・`--eval-dir`・`--runs`・`--threshold`・`--json`・`--mocks` の今の仕様を `.pecot/work/<Issue番号>/eval-spec.md` に記録する。
+- [x] T089 [US5] `claude plugin eval` の help と公式の文書を読み、ケースの形・`--eval-dir`・`--runs`・`--threshold`・`--json`・`--mocks` の今の仕様を `.pecot/work/<Issue番号>/eval-spec.md` に記録する。
       research の R6 と違う点があれば research に追記する
-- [ ] T090 [US5] `libs/scenario-runs/src/cli.ts` に `record eval` を追加し、`select` に `--release` を追加する
-- [ ] T091 [US5] 対象のスキルを 3 つ以上選ぶ。案は w-quick（Issue と計画の作成）・w-ready（サブタスクの作成）・w-pr（PR の題と説明の作成）とし、GitHub への書き込みは `--mocks` で置き換える。選んだスキルと理由を PR に記載する
-- [ ] T092 [P] [US5] 選んだスキルごとに `plugins/pecot-workflow/cli/tests/evals/<ケース>/prompt.md` と `graders/*.md` を `claude plugin eval init` の形で作成する。前提は frontmatter と scaffold、操作は本文、結果は graders に記述する
-- [ ] T093 [US5] pecot-workflow の `project.json` に `test-eval` を追加する（`cache: false`）。T078 と同じく CI のレーンから外す
-- [ ] T094 [US5] [quickstart.md](quickstart.md) の「5. eval」を実行し、2 回分の記録の変化と通過率を PR の Verified に記載する。ケースごとの閾値を決め、根拠（プラグインを読み込まない実行との差）を記載する
+- [x] T090 [US5] `libs/scenario-runs/src/cli.ts` に `record eval` を追加し、`select` に `--release` を追加する
+- [x] T091 [US5] 対象のスキルを 3 つ以上選ぶ。案は w-quick（Issue と計画の作成）・w-ready（サブタスクの作成）・w-pr（PR の題と説明の作成）とし、GitHub への書き込みは `--mocks` で置き換える。選んだスキルと理由を PR に記載する
+- [x] T092 [P] [US5] 選んだスキルごとに `plugins/pecot-workflow/cli/tests/evals/<ケース>/prompt.md` と `graders/*.md` を `claude plugin eval init` の形で作成する。前提は frontmatter と scaffold、操作は本文、結果は graders に記述する
+- [x] T093 [US5] pecot-workflow の `project.json` に `test-eval` を追加する（`cache: false`）。T078 と同じく CI のレーンから外す
+- [x] T094 [US5] [quickstart.md](quickstart.md) の「5. eval」を実行し、2 回分の記録の変化と通過率を PR の Verified に記載する。ケースごとの閾値を決め、根拠（プラグインを読み込まない実行との差）を記載する
 
 ---
 

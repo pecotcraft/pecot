@@ -130,9 +130,6 @@
         "pecotvPluginTestGlobals",
         "{projectRoot}/.claude-plugin/plugin.json",
         "{projectRoot}/.mcp.json",
-        "{projectRoot}/plugin.json",
-        "{projectRoot}/mcp.json",
-        "{projectRoot}/com.github.copilot/**/*",
         "{projectRoot}/agents/*.md",
         "{projectRoot}/assets/drawio-icons/**",
         "{projectRoot}/assets/slidev/THEME.md",
@@ -157,7 +154,7 @@
         "build-cli"
       ],
       "metadata": {
-        "description": "cli の build / test / test:e2e。install と cli/dist の build は、dependsOn 経由で実行ごとに 1 回だけ実行する (#1080)。run-tests.sh には PECOTV_SKIP_INSTALL=1 を渡し、同じ処理の二重実行を止める。cli/ 以外の inputs は、strace で棚卸しした実際の読み込みに従う (#1225)。2 組の manifest・com.github.copilot・agents は plugin-manifests.test.ts が比べる。assets は、drawio の E2E が読むアイコンと証明書になる。skills の references は drawio の E2E が読む。pecot-tools の 3 ファイルと drift の確認は、node-runtime の同期テストが読む。assets/slidev から inputs に入れるのは 4 つだけとする。deck-lint.config.js、deck-lint.env.config.js、scripts/eslint/**（テスト以外）、THEME.md。slide lint 系のテスト（slide-lint.test.ts と mcp-tools.test.ts の slide_lint）が、子プロセスで起動するファイルを指す。THEME.md は、宣言の誤りが案内する文書として plugin-root.test.ts が読む。eslint plugin の dist は build-slidev が作るので、dependsOn へ載せる。これでソースを変えた変更では、古い dist の成功が残らない。実行時依存の manifest は assets/slidev/runtime/package.json にある。runtime-install.test.ts と runtime-peers.test.ts が読む。pecotvPluginTestGlobals の **/package.json が拾うので、個別には入れない。上の 4 つ以外の assets/slidev（lint の補助スクリプトとそのテスト等）は、E2E が読まないので入れない。入れると、それらを変えるたびに本レーンが実行される（.claude/rules/nx-inputs.md）。step の関数と、最後に打つ step の gate（step-gate.mjs・step-gate.sh・run-pnpm.sh）は、変えたときにキャッシュを外すために入れる。"
+        "description": "cli の build / test / test:e2e。install と cli/dist の build は、dependsOn 経由で実行ごとに 1 回だけ実行する (#1080)。run-tests.sh には PECOTV_SKIP_INSTALL=1 を渡し、同じ処理の二重実行を止める。cli/ 以外の inputs は、strace で棚卸しした実際の読み込みに従う (#1225)。manifest・agents は plugin-manifests.test.ts が確かめる。assets は、drawio の E2E が読むアイコンと証明書になる。skills の references は drawio の E2E が読む。pecot-tools の 3 ファイルと drift の確認は、node-runtime の同期テストが読む。assets/slidev から inputs に入れるのは 4 つだけとする。deck-lint.config.js、deck-lint.env.config.js、scripts/eslint/**（テスト以外）、THEME.md。slide lint 系のテスト（slide-lint.test.ts と mcp-tools.test.ts の slide_lint）が、子プロセスで起動するファイルを指す。THEME.md は、宣言の誤りが案内する文書として plugin-root.test.ts が読む。eslint plugin の dist は build-slidev が作るので、dependsOn へ載せる。これでソースを変えた変更では、古い dist の成功が残らない。実行時依存の manifest は assets/slidev/runtime/package.json にある。runtime-install.test.ts と runtime-peers.test.ts が読む。pecotvPluginTestGlobals の **/package.json が拾うので、個別には入れない。上の 4 つ以外の assets/slidev（lint の補助スクリプトとそのテスト等）は、E2E が読まないので入れない。入れると、それらを変えるたびに本レーンが実行される（.claude/rules/nx-inputs.md）。step の関数と、最後に打つ step の gate（step-gate.mjs・step-gate.sh・run-pnpm.sh）は、変えたときにキャッシュを外すために入れる。"
       },
       "options": {
         "command": "rm -rf test-results/test-cli/allure-results && PECOTV_SKIP_INSTALL=1 bash scripts/ci/run-tests.sh --scope=cli && bash ../../.githooks/scripts/test_report/step-gate.sh test-results/test-cli/allure-results",
@@ -209,13 +206,12 @@
         "{projectRoot}/hooks/**/*",
         "sharedGlobals",
         "pecotvPluginTestGlobals",
-        "{projectRoot}/cli/src/node-runtime.ts",
-        "{projectRoot}/com.github.copilot/hooks/hooks.json"
+        "{projectRoot}/cli/src/node-runtime.ts"
       ],
       "dependsOn": ["install", "check-pm-guard"],
       "outputs": ["{projectRoot}/test-results/test-hooks/allure-results"],
       "metadata": {
-        "description": "hooks/ の *.bats。session-start の Node の版の案内は cli/src/node-runtime.ts を読む。hooks-json.bats は Copilot CLI 向けの hooks.json も読む。"
+        "description": "hooks/ の *.bats。session-start の Node の版の案内は cli/src/node-runtime.ts を読む。"
       },
       "options": {
         "command": "rm -rf test-results/test-hooks/allure-results && PECOTV_SKIP_INSTALL=1 bash scripts/ci/run-tests.sh --scope=hooks",
@@ -403,10 +399,7 @@
   "release": {
     "version": {
       "versionActions": "./.nx/nx-release/src/version-actions.js",
-      "manifestRootsToUpdate": [
-        { "path": "{projectRoot}/.claude-plugin" },
-        { "path": "{projectRoot}" }
-      ]
+      "manifestRootsToUpdate": [{ "path": "{projectRoot}/.claude-plugin" }]
     }
   }
 }
