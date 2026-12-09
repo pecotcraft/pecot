@@ -86,7 +86,8 @@ Step 1 で集める Issue には発見の Step のスレッドの Issue が入�
 - 1 つのスレッドには 1 つの Issue と 1 つのリポを割り振る
 - 指示には PR を出すリポをスレッドのセッションへつなぐことも添える
 - Issue の無い小さな作業は新しいスレッドで `/pecot-w:w-quick` を実行させる
-- 利用者が Epic の起票を頼んだら、新しいスレッドで `/pecot-w:w-backlog` を実行させる。依頼に無い範囲が Epic に入らないよう、指示に記載するのは利用者の発言の引用と `/pecot-w:w-backlog` だけにする。範囲は、w-backlog のスレッドが利用者に確かめる
+- 利用者が Epic の起票を頼んだら、新しいスレッドで `/pecot-w:w-backlog` を実行させる。依頼に無い範囲が Epic に入らないよう、指示に記載するのは、利用者の発言の引用と `/pecot-w:w-backlog` と、スレッドのセッションへつなぐリポだけにする。範囲は、w-backlog のスレッドが利用者に確かめる
+  - つなぐリポは `aggregation_repo` のリポにする。`aggregation_repo` が null なら、利用者が挙げたリポにする
 - 利用者が名指しした Issue が Epic なら、`/pecot-w:w-active` の代わりに「Epic の分解」の節のとおりにスレッドを立てる。`issue_read`（`get`）で読んだ題が `[Epic]` で始まるか、`issue_type` が `Epic` の Issue を Epic とする
 - 開発を伴わない運用の作業（ボードの移行など）は、きっかけになった PR をマージしたスレッドに行わせる
 
