@@ -110,7 +110,7 @@ defineEvalContext(/^計画に、(.+) CUJ のシナリオがある$/, (setup, [ki
     'FEATURE',
     'printf \'{"name":"example-app","version":"1.0.0"}\\n\' > .claude-plugin/plugin.json',
     'git add tests .claude-plugin',
-    'git commit -q -m \'test: #7 greet-setup のシナリオのテストを書く\'',
+    'git commit -q -m \'test: #7 計画（.pecot/work/7/plan.md）のシナリオ 1 のテストを書く\'',
     '',
   ].join('\n')
   setup.addScaffold('cuj-plan', script)
