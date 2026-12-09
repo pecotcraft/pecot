@@ -59,6 +59,7 @@ _EXEMPT: dict[str, str] = {
     "COPILOT_PROVIDER_BASE_URL": "COPILOT_PLUGIN_DIR_ONLY と同じ",
     "FAKE_CLAUDE_SERVERS": "run-claude.test.ts が vi.stubEnv で渡し、偽の claude が読む。外の値は読まれない",
     "PECOT_STUB_RESPONSES": "CUJ のテストの代役の MCP サーバが、子の claude から渡された値を読む。単体のテストは値を引数で渡す",
+    "CUJ_WORK": "CUJ のテストの step が自分で置いて読む作業ディレクトリ。外の値は読まれない",
     "FAKE_PNPM_CALLS": "dev-install-lib.bats が export し、heredoc で書く偽の pnpm が実行時に読む。外の値は読まれない",
     "FAKE_PNPM_CWD": "FAKE_PNPM_CALLS と同じ",
     "FAKE_PNPM_RC": "dev-install-lib.bats が失敗の @test でだけ export する偽の pnpm の終了コード。外の値は読まれない",
