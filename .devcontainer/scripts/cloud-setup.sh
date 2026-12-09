@@ -1,7 +1,8 @@
 #!/bin/bash
 # プロジェクトのクラウドの環境の setup script。中身を環境の Setup script に貼る（.claude/rules/cloud-environment.md）。
 # PATH に入っている node22 の bin に node24 のコマンドをリンクで置き、既定の Node を 24 にする。
-# 続けて、japanese-writing スキルの textlint の規則が使う KNP を組み立てる。
+# 続けて、claude plugin eval で Bash を許可するのに要る bubblewrap と socat を導入する。
+# japanese-writing スキルの textlint の規則が使う KNP も組み立てる。
 set -u
 
 # 引数は /opt の代わりで、テストだけが渡す。0 以外で終わるとセッションが始まらないので、置けないときも 0 で終わる
@@ -24,15 +25,27 @@ setup_resources() {
     rm -rf "$checkout"
 }
 
-if [ ! -x "$node24_bin/node" ]; then
-    echo "warning: $node24_bin/node not found; kept the default Node" >&2
+# テストの実行（引数あり）では導入しない
+install_sandbox_tools() {
+    [ "$#" -eq 0 ] || return 0
+    command -v bwrap >/dev/null && command -v socat >/dev/null && return 0
+    { timeout 120 apt-get update -qq && DEBIAN_FRONTEND=noninteractive timeout 120 apt-get install -y -qq bubblewrap socat; } >/dev/null 2>&1 \
+        || echo "warning: could not install bubblewrap and socat; claude plugin eval cannot allow Bash" >&2
+}
+
+finish() {
+    install_sandbox_tools "$@"
     setup_resources "$@"
     exit 0
+}
+
+if [ ! -x "$node24_bin/node" ]; then
+    echo "warning: $node24_bin/node not found; kept the default Node" >&2
+    finish "$@"
 fi
 if [ ! -d "$node22_bin" ]; then
     echo "warning: $node22_bin not found; kept the default Node" >&2
-    setup_resources "$@"
-    exit 0
+    finish "$@"
 fi
 
 # Node の配布物の 4 つだけを置き、node22 の bin の claude・pnpm などは残す。npm などは ../lib への相対のリンクなので、絶対パスで置く
@@ -48,5 +61,4 @@ mkdir -p "$root/node24/etc"
 } > "$root/node24/etc/npmrc.tmp" && mv "$root/node24/etc/npmrc.tmp" "$root/node24/etc/npmrc"
 
 echo "set: default Node $("$node22_bin/node" --version)" >&2
-setup_resources "$@"
-exit 0
+finish "$@"

@@ -1,6 +1,7 @@
 import path from 'node:path'
 
 import { PLUGIN_PROJECTS } from './projects.js'
+import type { Kind } from './projects.js'
 import { byCodePoint } from './record.js'
 
 export interface ReadFiles {
@@ -23,8 +24,9 @@ export interface ProjectReference {
 }
 
 export interface ReadFilesInput {
+  readonly kind: Kind
   /**
-  CUJ のテストの .feature の、リポのルートからのパス
+  CUJ のテストの .feature か eval のケースのディレクトリの、リポのルートからのパス
   */
   readonly scenario: string
   /**
@@ -54,6 +56,12 @@ const SHARED_STEPS: readonly string[] = [
   'libs/scenario-runs/src/cucumber/',
   'libs/scenario-runs/src/infra/copy-plugin.ts',
   'libs/scenario-runs/src/infra/run-claude.ts',
+]
+// eval のケースを claude plugin eval で実行する処理と、プラグインの写し
+const EVAL_RUNNER: readonly string[] = [
+  'libs/scenario-runs/src/test-eval.ts',
+  'libs/scenario-runs/bin/test-eval.mjs',
+  'libs/scenario-runs/src/infra/copy-plugin.ts',
 ]
 const MCP_PREFIX = 'mcp__plugin_'
 // 写しの中をこれらで読むと、読んだファイルを入力から決められない
@@ -102,13 +110,26 @@ function failedToolUses(lines: readonly unknown[]): ReadonlySet<string> {
   return failed
 }
 
+function deniedToolUses(lines: readonly unknown[]): ReadonlySet<string> {
+  const denied = new Set<string>()
+  for (const line of lines) {
+    if (isObject(line) && line['type'] === 'system' && line['subtype'] === 'permission_denied' && typeof line['tool_use_id'] === 'string') {
+      denied.add(line['tool_use_id'])
+    }
+  }
+  return denied
+}
+
 function toolCalls(lines: readonly unknown[]): ToolCall[] {
   const failed = failedToolUses(lines)
+  // 権限で拒否された呼び出しは実行されていないので、何も読んでいない
+  const denied = deniedToolUses(lines)
   const calls: ToolCall[] = []
   for (const line of lines) {
     if (!isObject(line) || line['type'] !== 'assistant') continue
     for (const block of contentBlocks(line)) {
       if (!isObject(block) || block['type'] !== 'tool_use' || typeof block['name'] !== 'string') continue
+      if (typeof block['id'] === 'string' && denied.has(block['id'])) continue
       const input = isObject(block['input']) ? block['input'] : {}
       calls.push({ name: block['name'], input, isError: typeof block['id'] === 'string' && failed.has(block['id']) })
     }
@@ -233,6 +254,8 @@ function collectCall(call: ToolCall, copies: readonly PluginCopy[], repositoryFi
 function streamReads(stream: readonly unknown[], repositoryFiles: readonly string[]): Collected | undefined {
   if (findLine(stream, 'system', 'init') === undefined || findLine(stream, 'result') === undefined) return undefined
   const copies = pluginCopies(stream, repositoryFiles)
+  // 写しが無いと、起動のときのファイルとスキルのファイルを決められない
+  if (copies.length === 0) return undefined
   const files = copies.flatMap(copy => startupFiles(repositoryFiles, copy.root))
   const projects: ProjectReference[] = []
   const calls = toolCalls(stream)
@@ -257,16 +280,30 @@ function commandReads(input: ReadFilesInput): ProjectReference[] | undefined {
   return projects
 }
 
+// 子のセッションの読み方にかかわらず、シナリオの実行の条件を決めるファイル
+function scenarioFiles(input: ReadFilesInput): string[] {
+  if (input.kind === 'cuj') {
+    return [
+      input.scenario,
+      ...SHARED_STEPS.flatMap(prefix => filesUnder(input.repoFiles, prefix)),
+      ...filesUnder(input.repoFiles, `${path.posix.dirname(input.scenario)}/steps/`),
+    ]
+  }
+  const evals = path.posix.dirname(input.scenario)
+  return [
+    ...filesUnder(input.repoFiles, `${input.scenario}/`),
+    ...filesUnder(input.repoFiles, `${evals}/mocks/`),
+    ...filesUnder(input.repoFiles, `${evals}/scaffold/`),
+    ...input.repoFiles.filter(file => file === `${evals}/thresholds.json`),
+    ...EVAL_RUNNER.flatMap(file => input.repoFiles.filter(candidate => candidate === file)),
+  ]
+}
+
 function analyze(input: ReadFilesInput): Analysis {
   const fromStream = input.stream === undefined ? NOTHING : streamReads(input.stream, input.repoFiles)
   const fromCommands = commandReads(input)
   if (fromStream === undefined || fromCommands === undefined) return UNKNOWN
-  const files = new Set([
-    input.scenario,
-    ...SHARED_STEPS.flatMap(prefix => filesUnder(input.repoFiles, prefix)),
-    ...filesUnder(input.repoFiles, `${path.posix.dirname(input.scenario)}/steps/`),
-    ...fromStream.files,
-  ])
+  const files = new Set([...scenarioFiles(input), ...fromStream.files])
   const projects = [...fromStream.projects, ...fromCommands]
   return { known: true, files, projects: projects.filter((project, index) => projects.findIndex(other => other.project === project.project) === index) }
 }

@@ -43,6 +43,18 @@ export function cujProject(scenario: string): PluginProject {
   return found
 }
 
+/**
+eval のケースのディレクトリが、どのプラグインの tests/evals の直下にあるかを求める
+*/
+export function evalProject(scenario: string): PluginProject {
+  const name = path.posix.basename(scenario)
+  const found = PLUGIN_PROJECTS.find(entry => path.posix.dirname(scenario) === `${entry.tests}/evals`)
+  if (found === undefined || ['runs', 'mocks', 'scaffold'].includes(name)) {
+    throw new Error(`eval のケースのディレクトリではありません: ${scenario}（<プラグインの tests>/evals/<名前>）`)
+  }
+  return found
+}
+
 // 記録のファイルは、同じ実行で続けて書くので HEAD と比べない
 export function isRunRecord(file: string): boolean {
   return /(?:^|\/)(?:cuj|evals)\/runs\//.test(file)

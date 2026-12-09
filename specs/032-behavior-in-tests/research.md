@@ -78,6 +78,14 @@
   - 通過率の閾値は `--threshold` で指定し、値はケースごとに plan の後の実装で決める
 - **Rationale**: 憲章の原則 IV と FR-026 に従い、Claude Code の公式の手段と形式をそのまま使う。`--runs` の既定は 3 回で、FR-023 の複数回の実行を満たす
 - **Alternatives considered**: CUJ のテストと同じく vitest から子の `claude -p` を複数回起動して採点する案。公式の手段がある部分を独自に作ることになり、原則 IV の「独自の項目を作らない」に反する
+- **Decision と仕様の違い**（#1098、Claude Code 2.1.340）
+  - `--mocks` というオプションは無い。`<eval-dir>/mocks/<サーバ>/<ツール>.md` とケースの下の `mocks/` に、応答のファイルを配置する。プラグインの `.mcp.json` に無いサーバの mocks も、`standalone` のサーバとして子のセッションに登録される
+  - `prompt.md` の frontmatter の未知の鍵はエラーになるので、ケースごとの閾値を frontmatter に記載できない。`--threshold` は 1 回の実行に 1 つなので、閾値は `evals/thresholds.json` に記載し、`--case` で 1 件ずつ実行する
+  - `--threshold` は `aggregates.score`（grader の通過の加重平均の、実行の平均）と比べる。記録の `pass_rate` には score を写す
+  - プラグインを読み込む実行と読み込まない実行の 2 つを実行するときは、`arm: with-only` の grader・`Skill` の `tool_used`・プラグインのサーバの mocks だけを対象にする grader を採点しない。結果は表示だけに使われる
+  - `cases[].runsPerCase` は `--runs` を反映しない。記録の `runs` には、プラグインを読み込む実行の数を記録する
+  - 子のセッションの trace は、`--keep-temp` を指定したときだけ `tracePath` に残る
+  - Bash を許可するには、OS のサンドボックス（Linux では bubblewrap と socat）が要る
 
 ## R7. 実行の記録の保存先と形式
 

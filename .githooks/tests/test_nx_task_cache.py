@@ -977,6 +977,7 @@ def test_runtime_commands_exit_zero_and_print_a_version(nx_bin: Path) -> None:
         "text-rules:build",
         "text-rules:test",
         "pecot-workflow:test-cuj",
+        "pecot-workflow:test-eval",
         "pecot-visual:test-cuj",
         "pecot-tools:test-cuj",
         "pecot-coordinator:test-cuj",

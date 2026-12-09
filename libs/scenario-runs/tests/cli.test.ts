@@ -227,6 +227,13 @@ describe('scenario-runs の失敗', () => {
     { case: 'scenario が無い', arguments_: ['record', 'cuj', '--result', 'passed'], message: '--scenario で CUJ のテストの .feature を指定してください' },
     { case: 'result が違う', arguments_: ['record', 'cuj', '--scenario', FEATURE, '--result', 'ok'], message: '--result は passed か failed です: ok' },
     { case: 'result が無い', arguments_: ['record', 'cuj', '--scenario', FEATURE], message: '--result は passed か failed です: （無し）' },
+    { case: 'eval の case が無い', arguments_: ['record', 'eval', '--json', 'o.json', '--threshold', '0.5'], message: '--case で eval のケースのディレクトリを指定してください' },
+    { case: 'eval の json が無い', arguments_: ['record', 'eval', '--case', `${TESTS}/evals/plan`, '--threshold', '0.5'], message: '--json で claude plugin eval --json の出力のファイルを指定してください' },
+    { case: '閾値が 1 より大きい', arguments_: ['record', 'eval', '--case', `${TESTS}/evals/plan`, '--json', 'o.json', '--threshold', '1.5'], message: '--threshold は 0 以上 1 以下の数です: 1.5' },
+    { case: '閾値が数でない', arguments_: ['record', 'eval', '--case', `${TESTS}/evals/plan`, '--json', 'o.json', '--threshold', 'high'], message: '--threshold は 0 以上 1 以下の数です: high' },
+    { case: '閾値が無い', arguments_: ['record', 'eval', '--case', `${TESTS}/evals/plan`, '--json', 'o.json'], message: '--threshold は 0 以上 1 以下の数です: （無し）' },
+    { case: 'eval のケースの置き場所が違う', arguments_: ['record', 'eval', '--case', `${TESTS}/cuj`, '--json', 'o.json', '--threshold', '0.5'], message: 'eval のケースのディレクトリではありません' },
+    { case: 'eval の出力が無い', arguments_: ['record', 'eval', '--case', `${TESTS}/evals/plan`, '--json', 'missing.json', '--threshold', '0.5'], message: 'JSON のファイルを読めません' },
     { case: 'stream-json が壊れている', arguments_: ['record', 'cuj', '--scenario', FEATURE, '--result', 'passed', '--stream', 'broken.jsonl'], message: 'stream-json の 2 行目を JSON として読めません' },
   ])('引数が違うとき（$case）は、終了コード 1 と理由を 1 行で返す', async ({ arguments_, message }) => {
     await explains('`scenario-runs` の引数の確認のテストです。コマンド・オプション・入力のファイルが違う場合に、標準出力に何も書かず、終了コード 1 と理由の 1 行を標準エラー出力に返すことを確認します。')
