@@ -1,13 +1,16 @@
 /* eslint-disable @typescript-eslint/prefer-readonly-parameter-types -- World は可変のクラスで、step が状態を書く */
 import { execFileSync } from 'node:child_process'
+import path from 'node:path'
 
 import { Client } from '@modelcontextprotocol/client'
 import { Given, Then, When } from '@cucumber/cucumber'
 
 import type { AssertWorld } from '../../../../../../../libs/scenario-runs/src/cucumber/assert/world.js'
-import { ALLOWLIST } from '../../../../src/domain/allowlist.js'
+import { missingServerTools } from '../../../../../../../libs/scenario-runs/src/domain/server-tools.js'
+import { serverToolsOptions } from '../../../../../../../libs/scenario-runs/src/infra/released-definition.js'
 import { drainStderr, makeTransport } from '../../../_helpers/mcp-stdio.js'
 
+const REPO_ROOT = path.resolve(import.meta.dirname, '../../../../../../..')
 const PROFILE = 'pecot'
 const S3_LS = 'aws_s3_ls'
 const CALL_TIMEOUT_MS = 120_000
@@ -86,10 +89,6 @@ Then('pecot-tools の aws_s3_ls が isError でなく、バケットの一覧を
 
 Then('system\\/init の tools に、pecot-tools の許可リストのツールがすべて並ぶ', function (this: AssertWorld) {
   const init = this.lines.find(line => isRecord(line) && line['type'] === 'system' && line['subtype'] === 'init')
-  const tools: readonly unknown[] = isRecord(init) && Array.isArray(init['tools']) ? init['tools'] : []
-  const names = tools.filter((name): name is string => typeof name === 'string' && name.includes('pecot-tools'))
-  const missing = ALLOWLIST.map(entry => entry.toolName).filter(toolName => names.every(name => !name.endsWith(`__${toolName}`)))
-  if (missing.length > 0) {
-    throw new Error(`system/init の tools に無い許可リストのツール: ${missing.join(', ')}。並んだ pecot-tools のツール: ${names.join(', ') || 'なし'}`)
-  }
+  const { ref, missing } = missingServerTools(init, serverToolsOptions(REPO_ROOT, 'pecot-tools'))
+  if (missing.length > 0) throw new Error(`system/init の tools に、${ref} の定義書の pecot-tools のツールが欠けています: ${missing.join(', ')}`)
 })
