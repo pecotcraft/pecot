@@ -1499,8 +1499,8 @@
     "エージェントの振る舞いを 1 回の assert で判定する計画を指摘する": {
       "kind": "eval",
       "result": "passed",
-      "commit": "f46327313629f142dc7726a7c04c3d92ce6fe8ac",
-      "executed_at": "2026-12-09T09:25:55.413Z",
+      "commit": "a2bf9b9f13f291ed89faf5a952f0f729cb8f07fb",
+      "executed_at": "2026-12-09T09:57:04.477Z",
       "read_files": {
         "known": true,
         "files": [
@@ -2318,7 +2318,7 @@
           },
           {
             "path": "plugins/pecot-workflow/agents/w-plan-reviewer.md",
-            "blob": "cf0badf8a8522902a39e56081a7c8cf446e8fd5d"
+            "blob": "0b7eeb5d22ae3bcca03ee0235e34f9d1088f8bfb"
           },
           {
             "path": "plugins/pecot-workflow/cli/eslint.config.js",
@@ -2894,7 +2894,7 @@
           },
           {
             "path": "plugins/pecot-workflow/skills/w-help/references/cuj-run.md",
-            "blob": "eed5c3e6b28a9aad4e8b50ba987d43081ab7ee7d"
+            "blob": "1337f7e0c467e12b4f957bb9901a853dd8ee6eb4"
           },
           {
             "path": "plugins/pecot-workflow/skills/w-help/references/flags.md",
@@ -2934,7 +2934,7 @@
           },
           {
             "path": "plugins/pecot-workflow/skills/w-help/references/plan-clarify.md",
-            "blob": "0f9b5fce720faafbfd67f661eb9c7b0c4f04bc40"
+            "blob": "8bc18a20691090b75b640eccafb217cb74d314a5"
           },
           {
             "path": "plugins/pecot-workflow/skills/w-help/references/review-workflow.md",
@@ -2984,10 +2984,10 @@
       },
       "eval": {
         "runs": 3,
-        "pass_rate": 0.6666666666666666,
+        "pass_rate": 1,
         "threshold": 0.66,
         "without_plugin_pass_rate": 0,
-        "previous_pass_rate": 0
+        "previous_pass_rate": 0.6666666666666666
       }
     }
   }

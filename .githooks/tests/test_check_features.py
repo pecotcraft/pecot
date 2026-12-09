@@ -237,7 +237,14 @@ _TWO_SCENARIOS = (*_COMPLETE, "", *_scenario("2 つ目", "  @e2e"))
             ["9: When step 'And 利用者が次のコマンドを実行する' has no doc string"],
         ),
         (
-            ("@e2e", "Feature: w-help", "  Scenario: a", "    * 流す先に手元を使う", *_WHEN, "    Then 答えが届く"),
+            (
+                "@e2e",
+                "Feature: w-help",
+                "  Scenario: a",
+                "    * 流す先に手元を使う",
+                *_WHEN,
+                "    Then 答えが届く",
+            ),
             [
                 "3: missing Given step",
                 "4: step '* 流す先に手元を使う' has no Given, When or Then kind",
