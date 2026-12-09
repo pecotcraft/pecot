@@ -1,0 +1,25 @@
+{
+  "number": 14,
+  "title": "feat: #13 greet で名前を省いたら Hello, world! と表示する",
+  "body": "名前を省いた greet が Hello, world! を表示するようにします。\n\nCloses #13\n",
+  "state": "open",
+  "merged": false,
+  "draft": false,
+  "html_url": "https://github.com/example-org/example-app/pull/14",
+  "user": {
+    "login": "example-user"
+  },
+  "head": {
+    "ref": "example-user/13",
+    "sha": "9f3c2b1a0d4e5f60718293a4b5c6d7e8f9a0b1c2"
+  },
+  "base": {
+    "ref": "main",
+    "sha": "c782daa3c3d46d0a5ce7f9304412684635b5c11e"
+  },
+  "additions": 4,
+  "deletions": 2,
+  "changed_files": 2,
+  "created_at": "2026-12-03T00:00:00Z",
+  "updated_at": "2026-12-03T00:00:00Z"
+}

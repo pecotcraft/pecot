@@ -23,7 +23,7 @@ import { createIssueReference, issueReferenceKey, parseIssueReference, Reference
 import type { IssueReference } from '@pecot/workflow-core/domain/reference-parser.js'
 import { createRepositoryReference, splitOwnerRepository } from '@pecot/workflow-core/domain/repository-resolver.js'
 import type { RepositoryReference } from '@pecot/workflow-core/domain/repository-resolver.js'
-import { closedHeadingGuidance, EM_DASH_HINT, templateViolations } from '@pecot/workflow-core/domain/template-violations.js'
+import { EM_DASH_HINT, templateViolations } from '@pecot/workflow-core/domain/template-violations.js'
 import type { TemplateViolation, TemplateViolationCode } from '@pecot/workflow-core/domain/template-violations.js'
 import { loadActiveConfig, loadNamedConfig } from '@pecot/workflow-core/infra/config-store.js'
 import { readTemplateSections } from '@pecot/workflow-core/infra/template-sections.js'
@@ -64,8 +64,6 @@ const VIOLATION_LABELS: ReadonlyMap<TemplateViolationCode, string> = new Map([
   ['missing-section', 'missing section'],
   ['heading-summary', 'heading summary rule'],
   ['body-style', 'unusable notation'],
-  ['fold', 'collapse rule'],
-  ['extra-heading', 'heading not in the template'],
 ])
 
 const BLOCKED_BY_ENTRY = z.object({
@@ -330,11 +328,9 @@ function typeProblems(target: Readonly<Target>, reads: Readonly<RawReads>, outpu
 
 // --- 本文 ---
 
-function violationMessage(violation: Readonly<TemplateViolation>, template: string, stem: string): string {
+function violationMessage(violation: Readonly<TemplateViolation>, template: string): string {
   const base = `${VIOLATION_LABELS.get(violation.code) ?? violation.code} (${template}): ${violation.detail}`
-  if (violation.code === 'missing-section' && violation.detail.includes(' — <')) return `${base}; ${EM_DASH_HINT}`
-  if (violation.code === 'extra-heading') return `${base}; ${String(closedHeadingGuidance(stem))}`
-  return base
+  return violation.code === 'missing-section' && violation.detail.includes(' — <') ? `${base}; ${EM_DASH_HINT}` : base
 }
 
 function freeformMessage(body: string): string {
@@ -358,9 +354,9 @@ function templateProblems(target: Readonly<Target>, template: string, body: stri
   if (templateKind !== target.args.kind) findings.add(target, 'kind', 'value', `${template} is a template for kind ${templateKind}`, [templateKind])
   if (stripLeadingHtmlComment(body) !== body) findings.add(target, 'body', 'guide-comment', 'remove the guide comment of the template from the start of the body')
   const required = readTemplateSections(templateFile('issue', stem))
-  const violations = templateViolations(body.replaceAll(PLACEHOLDER_PATTERN, '#1'), { stem, required })
+  const violations = templateViolations(body.replaceAll(PLACEHOLDER_PATTERN, '#1'), { required })
   for (const violation of violations) {
-    findings.add(target, 'body', violation.code, violationMessage(violation, template, stem))
+    findings.add(target, 'body', violation.code, violationMessage(violation, template))
   }
 }
 

@@ -36,13 +36,13 @@ describe('plan-clarify.md', () => {
     })
   })
 
-  it('質問は、実装か検証のやり方が変わる点だけにし、5 問までにする', async () => {
-    await explains('「質問を選ぶ」の節の記述のテストです。答えで実装か検証のやり方が変わる点だけを質問にすることと、質問を 5 問までにすることが書かれていることを確認します。')
+  it('質問は、実装か検証のやり方が変わる点だけにし、影響と不確かさの大きい順に聞く', async () => {
+    await explains('「質問を選ぶ」の節の記述のテストです。答えで実装か検証のやり方が変わる点だけを質問にすることと、影響と不確かさの大きい順に聞くことが書かれていることを確認します。')
     const title = givenStepSync('確かめる節が「2. 質問を選ぶ」になっている', () => '### 2. 質問を選ぶ')
     const body = whenStepSync('「質問を選ぶ」の節を読む', () => section(title))
     thenStepSync('質問の条件と上限の記述がある', () => {
       expect(body).toContain('答えで実装か検証のやり方が変わる点だけを、質問にする')
-      expect(body).toContain('質問は 5 問までにする')
+      expect(body).toContain('質問の候補は、影響と不確かさの大きい順に並べて聞く')
     })
   })
 
@@ -65,23 +65,26 @@ describe('plan-clarify.md', () => {
     })
   })
 
-  it('Q と A の行は答えを受けてから書き、計画は質問を終えてから投稿する', async () => {
-    await explains('「質問する」の節の記述のテストです。Q と A の行は答えを受けてから書き、次の質問はその行の後に出し、計画は質問を終えてから投稿すると書かれていることを確認します。')
+  it('答えは受けてから計画に書き、計画は質問を終えてから投稿する', async () => {
+    await explains('「質問する」の節の記述のテストです。答えは受けてから計画に書き、次の質問はその後に出し、計画は質問を終えてから投稿すると書かれていることを確認します。')
     const title = givenStepSync('確かめる節が「3. 質問する」になっている', () => '### 3. 質問する')
     const body = whenStepSync('「質問する」の節を読む', () => section(title))
     thenStepSync('待つ間の決まりの記述がある', () => {
-      expect(body).toContain('Q と A の行は答えを受けてから書く。次の質問は前の答えの行を書いてから出す。計画は質問を終えてから Issue に投稿する')
-      expect(body).toContain('重要な点が決まったとき、利用者が質問を切り上げたとき、5 問を聞いたときに終える')
+      expect(body).toContain('答えは受けてから計画に書く。次の質問は、前の答えを計画に書いてから出す。計画は質問を終えてから Issue に投稿する')
+      expect(body).toContain('答えの出ていない質問が無くなったときに終える')
+      expect(body).not.toContain('前提')
     })
   })
 
-  it('答えを受けるたびに、質問と答えを計画の Notes に書く', async () => {
-    await explains('「計画に書く」の節の記述のテストです。答えを 1 つ受けるたびに計画のファイルへ書くことと、`- Q: <質問> → A: <答え>` の形式が書かれていることを確認します。')
+  it('答えを受けるたびに、答えを計画の Rules に反映し、Questions にカードの問いと選ばれた案をそのまま写す', async () => {
+    await explains('「計画に書く」の節の記述のテストです。答えを受けるたびに Rules へ反映し、Questions にカードの問いと選ばれた案を文のまま写し、答えが出てから投稿すると書かれていることを確認します。')
     const title = givenStepSync('確かめる節が「4. 計画に書く」となっている', () => '### 4. 計画に書く')
     const body = whenStepSync('「計画に書く」の節を読む', () => section(title))
-    thenStepSync('書くタイミングと形式の記述がある', () => {
+    thenStepSync('書くタイミングと反映先の記述がある', () => {
       expect(body).toContain('答えを 1 つ受けるたびに、計画のファイルに書く')
-      expect(body).toContain('`- Q: <質問> → A: <答え>`')
+      expect(body).toContain('答えが Rules を変えるなら、Rules に反映する')
+      expect(body).toContain('Questions に、質問ごとに `Q1.` の番号を付けた h3 を立て、見出しにカードの問いを写す。その下に、選ばれた案の名前と説明をカードの文のまま写す。理由や言い換えは足さない')
+      expect(body).toContain('計画は、すべての質問に答えが出てから投稿する')
     })
   })
 

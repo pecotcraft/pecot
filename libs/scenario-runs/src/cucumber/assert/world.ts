@@ -1,5 +1,3 @@
-import path from 'node:path'
-
 import { setWorldConstructor, World } from '@cucumber/cucumber'
 
 import { newRunDirectory } from '../run-directory.js'
@@ -11,7 +9,6 @@ export class AssertWorld extends World {
   readonly startedAt = new Date().toISOString()
   readonly runDirectory = newRunDirectory()
   readonly commands: string[] = []
-  childCwd = path.join(this.runDirectory, 'work')
   commandOutput = ''
   commandExitCode = 0
 }

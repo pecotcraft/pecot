@@ -44,6 +44,7 @@ _INCLUDED = [
     "pecot-visual:test-skills",
     "pecot-visual:test-slidev",
     "pecot-workflow:test-cli",
+    "pecot-workflow:test-features",
     "pecot-workflow:test-hooks",
     "pecot-workflow:test-release",
     "pecot-workflow:test-skills",
