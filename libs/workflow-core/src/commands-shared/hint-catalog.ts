@@ -27,6 +27,7 @@ export const TOOL_HINT_COMMANDS: readonly HintCommandShape[] = [
   { name: 'branch_check', inputs: ['owner', 'repo', 'issue', 'branch', 'base', 'project', 'reads', 'directory'] },
   { name: 'workflow_install', inputs: ['name', 'check', 'force', 'directory', 'reads', 'repo'] },
   { name: 'workflow_doctor', inputs: ['name', 'directory', 'reads', 'repo'] },
+  { name: 'app_create', inputs: ['repos', 'owner_type', 'registration', 'name', 'repo', 'directory'] },
 ]
 
 /**

@@ -2,6 +2,7 @@
 import { StdioClientTransport } from '@modelcontextprotocol/client/stdio'
 import { describe, expect, it } from 'vitest'
 
+import { createGitRepository } from '../../../../../libs/workflow-core/tests/_helpers/git-repository.js'
 import { makeTemporaryDirectory } from '../../../../../libs/workflow-core/tests/_helpers/temporary.js'
 import { AttachingClient } from '../_helpers/attaching-client.js'
 import { toolOutcomeOf } from '../_helpers/mcp-client.js'
@@ -19,10 +20,10 @@ describe('build した MCP のサーバの app_create', () => {
     await explains('build した MCP のサーバを、URL モードを宣言しないクライアントで起動した場合のテストです。ツールの一覧に `app_create` が存在し、持ち主の違う 2 つのリポを渡すと `invalid-repos` を返すことを確認します。')
     const problem = await givenStep('MCP のサーバが build されている', () => builtServerProblem())
     const client = new AttachingClient({ name: 'inspector-like-client', version: '0.0.0' })
-    const home = makeTemporaryDirectory()
-    const environment = { PATH: process.env['PATH'] ?? '/usr/bin:/bin', HOME: home, CLAUDE_PROJECT_DIR: home, GIT_CONFIG_NOSYSTEM: '1', GIT_CONFIG_GLOBAL: '/dev/null' }
+    const session = createGitRepository()
+    const environment = { PATH: process.env['PATH'] ?? '/usr/bin:/bin', HOME: makeTemporaryDirectory(), CLAUDE_PROJECT_DIR: session, GIT_CONFIG_NOSYSTEM: '1', GIT_CONFIG_GLOBAL: '/dev/null' }
     const observed = await whenStep('サーバを起動し、tools/list と、持ち主の違う 2 つのリポでの app_create を呼ぶ', async () => {
-      await client.connect(new StdioClientTransport({ command: builtServer.command, args: [...builtServer.args], env: environment, cwd: home, stderr: 'ignore' }))
+      await client.connect(new StdioClientTransport({ command: builtServer.command, args: [...builtServer.args], env: environment, cwd: session, stderr: 'ignore' }))
       try {
         const { tools } = await client.listTools()
         const outcome: ToolOutcome = toolOutcomeOf(await client.callTool({ name: 'app_create', arguments: { repos: ['acme/a', 'other/b'], owner_type: 'organization' } }))

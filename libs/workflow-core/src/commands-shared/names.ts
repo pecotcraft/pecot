@@ -32,6 +32,7 @@ export const COMMAND_GROUPS: readonly CommandWord[] = [
   { name: 'release', meaning: 'リリース' },
   { name: 'branch', meaning: 'Issue につないだブランチ' },
   { name: 'workflow', meaning: '導入先のリポに置く GitHub Actions のワークフロー' },
+  { name: 'app', meaning: '利用者が作成する GitHub App' },
 ]
 
 /**
@@ -44,6 +45,7 @@ export const COMMAND_VERBS: readonly CommandWord[] = [
   { name: 'check', meaning: '次の操作の前に確かめる。公式の MCP で書く値が決まりに合うかを確かめるのにも使う', readOnly: true },
   { name: 'doctor', meaning: '導入に要る設定がそろっているかを確かめる', readOnly: true },
   { name: 'install', meaning: '雛形をリポに書き出す' },
+  { name: 'create', meaning: '新しく作成する' },
   { name: 'set', meaning: '設定のキーに値を入れる' },
   { name: 'unset', meaning: '設定のキーの値を消す' },
   { name: 'link', meaning: 'リポジトリをプロジェクトにつなぐ' },

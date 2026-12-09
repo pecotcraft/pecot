@@ -55,10 +55,10 @@
 
 | 状態 | 条件 | 失敗の扱い |
 |---|---|---|
-| 事前の確認 | URL モードの宣言・`repos` の持ち主・組織の owner の権限と gh のスコープが揃い、組織に鍵が無い | 何も作成せずに、`elicitation-unsupported`・`invalid-repos`・`permission-missing`・`already-registered` を返す |
+| 事前の確認 | `repos` の持ち主・URL モードの宣言・組織の owner の権限と gh のスコープが揃い、組織に鍵が無い。鍵をリポに登録するリポは、admin の権限があり、リポに鍵が無い | 何も作成せずに、`elicitation-unsupported`・`invalid-repos`・`permission-missing`・`already-registered` を返す |
 | 登録先の決定 | リポごとに、組織かリポかを決めた | ツールのエラーとして返す |
 | サーバの起動 | 127.0.0.1 の空いているポートで HTTP サーバが起動した | ツールのエラーとして返す |
-| URL の提示 | 利用者が elicitation で URL を開くことに同意した | 利用者が拒否したら、何も作成せずに終了する |
+| URL の提示 | `input_required` の結果で URL を提示し、利用者が「I'm done, continue」でツールを呼び直した | 利用者が拒否したら、何も作成せずに終了する |
 | 作成の待機 | `/callback` に一時コードと state が届いた | 10 分を過ぎたら、App が作成されていない可能性と、やり直しの手順を返す |
 | state の照合 | state が一致した | 一致しなければ交換せずに終了する |
 | 交換 | conversions が成功した | 期限切れなどの失敗は、作成済みの App の削除とやり直しの手順を返す |

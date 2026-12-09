@@ -66,7 +66,9 @@ async function start(timeoutMilliseconds?: number): Promise<AppCallbackServer> {
 }
 
 afterEach(async () => {
-  await Promise.all(started.splice(0).map(async server => await server.stop()))
+  await Promise.all(started.splice(0).map(async (server) => {
+    await server.stop()
+  }))
 })
 
 function callbackUrl(server: Readonly<AppCallbackServer>, query: string): string {

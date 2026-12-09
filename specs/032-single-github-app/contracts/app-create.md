@@ -15,20 +15,22 @@ pecot-workflow の MCP サーバのツールです。利用者の端末で実行
 ## 処理
 
 1. 事前の確認をする。どれかが通らなければ、App を作成せずに `problems` を返す
-   - クライアントが `initialize` で elicitation の URL モードを宣言している
-   - `repos` の持ち主がどれも同じ
+   - `repos` が空でなく、持ち主がどれも同じ
+   - クライアントが elicitation の URL モードを宣言している。2026-07-28 の接続では要求の envelope の `clientCapabilities`、2025 版の接続では `initialize` の宣言で確認する
    - 登録先が組織なら、`GET /user/memberships/orgs/{org}` の `role` が `admin` で、gh のログインに `admin:org` のスコープがある
    - 登録先が組織なら、`GET /orgs/{org}/actions/variables/PECOT_APP_CLIENT_ID` が 404 で、組織に鍵が無い
 2. 登録先が組織なら、リポごとに組織の鍵を読めるかを決める。`GET /orgs/{org}` の `plan.name` が `free` で、`GET /repos/{owner}/{repo}` の `visibility` が `private` のリポは、リポに登録する
-3. 127.0.0.1 の空いているポートで HTTP サーバを起動する
-4. elicitation の URL モードで、HTTP サーバのページの URL を提示する。`message` に、App の名前と、鍵を登録するリポと登録先を記載する
-5. HTTP サーバのページが、manifest を作成画面へ POST する。state は送信先の URL のクエリに指定する
-6. `/callback` で一時コードと state を受け取り、`notifications/elicitation/complete` を送ってから、state を照合する
-7. `POST /app-manifests/{code}/conversions` で交換する
-8. 鍵を登録する。秘密鍵は、どの登録でも標準入力で入力する
-   - 組織に登録するリポ: `gh variable set PECOT_APP_CLIENT_ID --org <組織> --repos <リポ>,...` と `gh secret set PECOT_APP_PRIVATE_KEY --org <組織> --repos <リポ>,...` を 1 回ずつ実行する
-   - リポに登録するリポ: リポごとに `gh variable set PECOT_APP_CLIENT_ID --repo <owner>/<repo>` と `gh secret set PECOT_APP_PRIVATE_KEY --repo <owner>/<repo>` を実行する
-9. HTTP サーバを停止し、結果を返す
+3. 鍵をリポに登録するリポは、`GET /repos/{owner}/{repo}` の `permissions.admin` が `true` で、`GET /repos/{owner}/{repo}/actions/variables/PECOT_APP_CLIENT_ID` が 404 であることを確認する。
+   どちらかを満たさなければ、App を作成せずに `permission-missing`・`already-registered` を返す
+4. 127.0.0.1 の空いているポートで HTTP サーバを起動する
+5. elicitation の URL モードの要求を含む `input_required` の結果で、HTTP サーバのページの URL を提示する。`message` に、App の名前と、鍵を登録するリポと登録先を記載する。`requestState` には、HTTP サーバを探す乱数の id を署名して指定する
+6. HTTP サーバのページが、manifest を作成画面へ POST する。state は送信先の URL のクエリに指定する
+7. クライアントの呼び直しで、`/callback` の一時コードと state を、HTTP サーバの起動から合わせて 10 分まで待つ。受け取ったら state を照合する
+8. `POST /app-manifests/{code}/conversions` で交換する
+9. 鍵を登録する。どの登録先でも、secret を先に、variable を後に登録する。秘密鍵は標準入力で入力する
+   - 鍵を組織に登録するリポ: `gh secret set PECOT_APP_PRIVATE_KEY --org <組織> --repos <リポ>,...` と `gh variable set PECOT_APP_CLIENT_ID --org <組織> --repos <リポ>,...` を 1 回ずつ実行する
+   - 鍵をリポに登録するリポ: リポごとに `gh secret set PECOT_APP_PRIVATE_KEY --repo <owner>/<repo>` と `gh variable set PECOT_APP_CLIENT_ID --repo <owner>/<repo>` を実行する
+10. HTTP サーバを停止し、結果を返す。完了・失敗・10 分の経過・呼び出しの取り消しのどれでも停止する
 
 ## 結果
 
@@ -48,9 +50,9 @@ pecot-workflow の MCP サーバのツールです。利用者の端末で実行
 |---|---|---|
 | `elicitation-unsupported` | クライアントが URL モードを宣言していない | 何も作成していない。Claude Code のセッションで実行する |
 | `invalid-repos` | `repos` が空か、持ち主が違うリポを含む | 何も作成していない。同じ持ち主のリポを指定して、もう一度実行する |
-| `permission-missing` | 組織の owner でないか、gh のスコープが足りない | 何も作成していない。組織の owner に実行を依頼するか、`gh auth refresh -s admin:org` の後に、もう一度実行する |
-| `already-registered` | 組織に `PECOT_APP_*` が登録済み | 何も作成していない。組織の鍵の値と公開先を上書きしないため止まった。下の「リポジトリの追加」の手順で、公開先にリポを足す |
-| `declined` | 利用者が URL を開くことを拒否した | 何も作成していない。もう一度 `app_create` を実行する |
+| `permission-missing` | 組織の owner でないか、gh のスコープが足りないか、鍵をリポに登録するリポの admin でない | 何も作成していない。組織の owner に実行を依頼するか、`gh auth refresh -s admin:org` の後に、もう一度実行する |
+| `already-registered` | 組織か、鍵をリポに登録するリポに `PECOT_APP_*` が登録済み | 何も作成していない。組織の鍵の値と公開先を上書きしないため止まった。下の「リポジトリの追加」の手順で、公開先にリポを足す |
+| `declined` | 利用者が URL を開くことを拒否したか、ダイアログを閉じた | 何も作成していない。もう一度 `app_create` を実行する |
 | `timeout` | 10 分のうちにリダイレクトが届かなかった | 作成画面で App を作成していれば、その App を削除してから、もう一度実行する |
 | `state-mismatch` | state が一致しない | 交換していない。もう一度実行する |
 | `conversion-failed` | 期限切れなどで交換が失敗した | 作成済みの App を削除してから、もう一度実行する |
