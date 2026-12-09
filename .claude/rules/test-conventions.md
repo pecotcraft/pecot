@@ -490,6 +490,7 @@ Feature: w-quick
 - `@eval` の Scenario の step 定義は、`claude plugin eval` を 3 回流す。When の doc string が依頼、Then が採点の基準になる。grader はすべて `arm: both` にする
 - eval の score は、実行ごとの grader の通過の割合の平均にする。この score を `--threshold`（0.66）と比べて、合否を決める
 - Cucumber.js の profile は 2 つある。普段の profile は `not @eval` の Scenario を、eval の profile は `@eval` の Scenario を実行する。`@eval` は普段の実行から外れ、リリースの前に `test-features-e2e` へ `--release` を付与して全件を実行する
+- 1 つの Scenario は `<ファイル>:<行>` で選ぶ。nx 経由では、`--` の後に置く（`pnpm exec nx run <project>:test-features-e2e -- --release <ファイル>:<行>`）。`--` の前に置くと、nx が `--release` を受け取り、シナリオの実行に渡らない
 - 実行の記録は、`.feature` ごとに 1 つのファイル `features/runs/<名前>.json` に記述する。中身は Scenario の名前ごとの結果
 - ステップ定義は Cucumber.js の `Given`・`When`・`Then` で記述し、包む層を作らない
 

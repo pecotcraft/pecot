@@ -375,6 +375,49 @@ def test_stops_a_feature_out_of_format(
             assert error.endswith(_SEE), error
 
 
+def _command_feature(command: str) -> tuple[str, ...]:
+    return (
+        "@e2e",
+        "Feature: w-help",
+        "  Scenario: a",
+        _LOCAL,
+        "    When 利用者が次のコマンドを実行する",
+        '      """',
+        f"      {command}",
+        '      """',
+        "    Then 答えが届く",
+    )
+
+
+@allure.title("When の doc string の「{command}」を、子のエージェントの起動と{judged}")
+@pytest.mark.parametrize(
+    ("command", "judged", "starts"),
+    [
+        ('pnpm exec claude -p "依頼"', "判定する", True),
+        ('npx claude -p "依頼"', "判定する", True),
+        ('env FOO=1 claude -p "依頼"', "判定する", True),
+        ('timeout 600 claude -p "依頼"', "判定する", True),
+        ('out=$(claude -p "依頼")', "判定する", True),
+        ("bash -c 'claude -p 依頼'", "判定する", True),
+        ('/usr/local/bin/claude -p "依頼"', "判定する", True),
+        ("claude-foo run", "判定しない", False),
+        ("cat claude.txt", "判定しない", False),
+        ("grep claude run.log", "判定しない", False),
+    ],
+)
+def test_detects_a_child_agent_in_a_command(
+    tmp_path: Path, command: str, judged: str, starts: bool
+) -> None:
+    """When の doc string のコマンドから、子のエージェントの起動を見分けるテストです。前置き（pnpm exec・env・timeout など）・コマンド置換・パスを付けた claude を起動と判定し、claude を含む別の語は起動と判定しないことを確認します。"""
+    with given_step("@eval の無い Scenario の When に、コマンドが 1 行ある"):
+        target = _feature(tmp_path, _command_feature(command))
+    with when_step("hook を動かす"):
+        result = _run(target)
+    with then_step(f"子のエージェントの起動と{judged}"):
+        assert ("starts a child agent" in result.stderr) is starts, result.stderr
+        assert result.returncode == (1 if starts else 0), result.stderr
+
+
 @allure.title("複数のファイルを渡すと、書式に合わないファイルだけを表示して止める")
 def test_reports_only_the_files_out_of_format(tmp_path: Path) -> None:
     """書式に合う `.feature` と合わない `.feature` を 1 回の hook の実行に渡すテストです。終了コード 1 で終わり、合わないファイルの問題だけを表示することを確認します。"""

@@ -76,7 +76,7 @@ Then の語・書式は、plan テンプレ（`cli/templates/comment/plan.md`）
 
 - 計画の Scenarios の節が合意したシナリオと一致し、シナリオごとに自動テスト（層）か eval かと、テストのファイルが記載されているかを確認する
 - Approach が、どの変更でどのシナリオをパスさせるかを記載しているかを確認する
-- Then がエージェントの判断（スキル・ツールの呼び出しとその順・決定のカード・成果物の質）で決まる Scenario を確認する。複数回の実行と閾値（eval。このリポでは `@eval` のタグ）で判定する計画になっていなければ、その Scenario を挙げて eval で判定するよう求める。Then がエージェントの判断で決まらない Scenario には、eval を求めない
+- Then がエージェントの判断（スキル・ツールの呼び出しとその順・決定のカード・成果物の質）で決まる Scenario を確認する。複数回の実行と閾値で判定する計画（eval）になっていなければ、その Scenario を挙げて eval で判定するよう求める。eval と `@eval` の語は、[計画前の発見と clarify](../skills/w-help/references/plan-clarify.md) の定義に従う。Then がエージェントの判断で決まらない Scenario には、eval を求めない
 - Verification が、テストの commit・実装・パスの確認の順になっているかを確認する
 - CUJ の Scenario で、Given に誰が・流す先を、When に起点を、Then に観測結果を記載しているかを確認する
 - 計画の CUJ を定義と Then の決まりで点検し、足りない観点と実行できる手順を提案する。書式は plan テンプレの例に合わせる

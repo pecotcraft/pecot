@@ -28,6 +28,7 @@ function scenarioAt(argument: string, cwd: string, repositoryRoot: string, proje
   const line = Number(match[2])
   const found = featureScenarios(absolute, feature).find(entry => entry.line === line)
   if (found === undefined) throw new Error(`その行に Scenario がありません: ${argument}`)
+  if (!found.tags.has(E2E)) throw new Error(`@e2e の Scenario ではありません。@unit・@integration は ${project.project}:test-features で流します: ${argument}`)
   return { feature: found.feature, name: found.name, line: found.line, kind: found.kind }
 }
 

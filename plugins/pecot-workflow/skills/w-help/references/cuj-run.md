@@ -27,11 +27,12 @@ Then の語・書式は plan テンプレート（`cli/templates/comment/plan.md
 シナリオのテストは、Given に誰が・流す先を、When に起点を、Then に観測結果を記述する。テストランナーは起点を起動して Then を確かめる。失敗とパスの出力を、PR の Verified のシナリオの節に書く。残し方は [evidence の残し方](#evidence-の残し方) に従う。
 
 Then がエージェントの判断（スキル・ツールの呼び出しとその順・決定のカード・成果物の質）で決まる Scenario は、`claude plugin eval` を複数回流す。score を閾値と比べて判定する。
-実行は、`test-features-e2e` に `--release` と `<ファイル>:<行>` を付与する。nx 経由では、`--` の後に配置する（`pnpm exec nx run <project>:test-features-e2e -- --release <ファイル>:<行>`）。
-Verified には、`@eval` の Scenario の score と閾値を載せる。
+回数は `--runs`、閾値は `--threshold` で渡す。プロジェクトに実行のコマンドがあれば、それを使う。
+Verified には、eval で判定した Scenario の score と閾値を載せる。
 Then がエージェントの判断で決まらない Scenario は、1 回の実行で判定する。
 
-次の項目は、シナリオのテストが子の CLI を起動するときの形にする。テストは、これらのコマンドで子の CLI を起動し、その出力を Then で確かめる。
+次の項目は、Then がエージェントの判断で決まらない Scenario（hook の発火・プラグインの読み込み・画面の表示）のテストが、子の CLI を起動するときの形にする。
+テストは、これらのコマンドで子の CLI を 1 回起動し、その出力を Then で確かめる。eval で判定する Scenario の子の CLI は、`claude plugin eval` が起動する。
 
 - 変えたものが Claude Code のプラグイン（スキル・hook・MCP サーバ・エージェント）なら、作業ツリーのプラグインで起動する。`--plugin-dir` に作業ツリーのプラグインの絶対パスを渡して、新しいセッションを起動する。省くと、インストール版が動く
   - スキル・hook・エージェントは `--plugin-dir` で作業ツリーのものが動く
