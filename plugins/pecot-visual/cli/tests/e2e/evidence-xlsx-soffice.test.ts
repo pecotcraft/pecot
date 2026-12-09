@@ -18,7 +18,7 @@ import type { PixelRegion, PpmImage } from '../_helpers/raster.js'
 import { CONVERT_TIMEOUT_MS, colorBounds, countColorOutside, ppmToPng, rasterize, readPpm } from '../_helpers/raster.js'
 import { useTemporaryDirectory } from '../_helpers/temporary-directory.js'
 import { explains } from '../_helpers/explains.js'
-import { step, stepSync } from '../_helpers/step.js'
+import { givenStep, stepSync, thenStepSync, whenStep } from '../_helpers/step.js'
 
 const temporaryRoot = useTemporaryDirectory('pecotv-922-evidence-', { hook: 'all' })
 function isCommandAvailable(command: string): boolean {
@@ -332,17 +332,14 @@ describe('生成 xlsx の soffice 変換', () => {
     await explains('エビデンスの xlsx の PDF への変換のテストです。2 枚の画像を持つ xlsx を soffice で PDF へ変換した場合に、修復なしで成功し、タイトルと `No.1`・`No.2` のキャプションが本文に含まれることを確認します。')
     skipUnless(context, isCalcConversionUsable, 'soffice の Calc → PDF 変換')
 
-    const caseRoot = caseDirectory('basic')
-    const first = path.join(caseRoot, '01-login.png')
-    const second = path.join(caseRoot, '02-home.png')
-    stepSync('サイズの違う 2 枚の画像を置く', () => {
+    const { result, out, caseRoot } = await givenStep('サイズの違う 2 枚の画像を持つ xlsx がある', async () => {
+      const caseRoot = caseDirectory('basic')
+      const first = path.join(caseRoot, '01-login.png')
+      const second = path.join(caseRoot, '02-home.png')
       writeFileSync(first, buildPng(1920, 1080, [200, 40, 40]))
       writeFileSync(second, buildPng(800, 600, [40, 80, 200]))
-    })
-    const out = path.join(caseRoot, 'evidence.xlsx')
-
-    const result = await step('2 枚の画像を持つ xlsx を書き出す', () =>
-      writeEvidenceWorkbook({
+      const out = path.join(caseRoot, 'evidence.xlsx')
+      const result = await writeEvidenceWorkbook({
         title: 'ログイン機能 動作確認エビデンス',
         createdDate: '2026-08-17',
         extraHeaders: [{ label: '作成者', value: 'K. Hayakawa' }],
@@ -350,29 +347,27 @@ describe('生成 xlsx の soffice 変換', () => {
           { imagePath: first, caption: 'ログイン画面を表示', annotations: [] },
           { imagePath: second, caption: 'ホーム画面へ遷移', annotations: [] },
         ],
-      }, out))
-    await attachFile('エビデンスの xlsx', out)
-    stepSync('書き出した画像の数を比べる', () => {
-      expect(result.items).toBe(2)
+      }, out)
+      await attachFile('エビデンスの xlsx', out)
+      return { result, out, caseRoot }
     })
-
-    const outputDirectory = path.join(caseRoot, 'pdf')
-    const converted = await step('xlsx を soffice で PDF にする', () =>
-      new SofficePdfConverter().convertToPdf({
+    const converted = await whenStep('xlsx を soffice で PDF にする', async () => {
+      const converted = await new SofficePdfConverter().convertToPdf({
         inputPath: out,
-        outputDirectory,
+        outputDirectory: path.join(caseRoot, 'pdf'),
         timeoutMs: CONVERT_TIMEOUT_MS,
-      }))
-    await attachFile('変換した PDF', converted.pdfPath)
-
-    stepSync('PDF が実在し空でないことを比べる', () => {
+      })
+      await attachFile('変換した PDF', converted.pdfPath)
+      return converted
+    })
+    thenStepSync('書き出した画像が 2 枚で、PDF が実在して空でない', () => {
+      expect(result.items).toBe(2)
       // soffice は load 失敗でも exit 0 を返すため、PDF の実在と非空を成否条件にする。
       expect(existsSync(converted.pdfPath)).toBe(true)
       expect(statSync(converted.pdfPath).size).toBeGreaterThan(0)
     })
-
-    const text = stepSync('PDF の本文を pdftotext で取り出す', () => pdfText(converted.pdfPath))
-    stepSync('タイトル・作成日・2 件のキャプションが本文にあることを比べる', () => {
+    thenStepSync('PDF の本文にタイトル・作成日・2 件のキャプションがある', () => {
+      const text = stepSync('PDF の本文を pdftotext で取り出す', () => pdfText(converted.pdfPath))
       expect(text).toContain('ログイン機能 動作確認エビデンス')
       expect(text).toContain('作成日')
       expect(text).toContain('No.1 ログイン画面を表示')
@@ -384,15 +379,12 @@ describe('生成 xlsx の soffice 変換', () => {
     await explains('エビデンスの xlsx の注記のテストです。吹き出し・強調・矢印の注記を持つ xlsx を PDF へ変換した場合に、修復なしで成功し、吹き出しの文言 `ログインボタンを押下` が本文に含まれることを確認します。')
     skipUnless(context, isCalcConversionUsable, 'soffice の Calc → PDF 変換')
 
-    const caseRoot = caseDirectory('annotated')
-    const shot = path.join(caseRoot, '11-annotated.png')
-    stepSync('注記を載せる画像を 1 枚置く', () => {
+    const { result, out, caseRoot } = await givenStep('吹き出し・強調・矢印の注記を持つ xlsx がある', async () => {
+      const caseRoot = caseDirectory('annotated')
+      const shot = path.join(caseRoot, '11-annotated.png')
       writeFileSync(shot, buildPng(1920, 1080, [230, 230, 230]))
-    })
-    const out = path.join(caseRoot, 'evidence-annotated.xlsx')
-
-    const result = await step('吹き出し・強調・矢印の注記を持つ xlsx を書き出す', () =>
-      writeEvidenceWorkbook({
+      const out = path.join(caseRoot, 'evidence-annotated.xlsx')
+      const result = await writeEvidenceWorkbook({
         title: '注記付きエビデンス',
         createdDate: '2026-08-17',
         extraHeaders: [],
@@ -410,57 +402,50 @@ describe('生成 xlsx の soffice 変換', () => {
             { type: 'arrow', from: { x: 0.45, y: 0.62 }, to: { x: 0.32, y: 0.47 } },
           ],
         }],
-      }, out))
-    await attachFile('エビデンスの xlsx', out)
-    stepSync('書き出した注記の数を比べる', () => {
-      expect(result.annotations).toBe(3)
+      }, out)
+      await attachFile('エビデンスの xlsx', out)
+      return { result, out, caseRoot }
     })
-
-    const outputDirectory = path.join(caseRoot, 'pdf-annotated')
-    const converted = await step('注記付きの xlsx を soffice で PDF にする', () =>
-      new SofficePdfConverter().convertToPdf({
+    const converted = await whenStep('注記付きの xlsx を soffice で PDF にする', async () => {
+      const converted = await new SofficePdfConverter().convertToPdf({
         inputPath: out,
-        outputDirectory,
+        outputDirectory: path.join(caseRoot, 'pdf-annotated'),
         timeoutMs: CONVERT_TIMEOUT_MS,
-      }))
-    await attachFile('変換した PDF', converted.pdfPath)
-
-    stepSync('PDF が実在することを比べる', () => {
+      })
+      await attachFile('変換した PDF', converted.pdfPath)
+      return converted
+    })
+    thenStepSync('書き出した注記が 3 件で、PDF が実在する', () => {
+      expect(result.annotations).toBe(3)
       expect(existsSync(converted.pdfPath)).toBe(true)
     })
-    const text = stepSync('PDF の本文を pdftotext で取り出す', () => pdfText(converted.pdfPath))
-    stepSync('吹き出しの文言が本文にあることを比べる', () => {
+    thenStepSync('PDF の本文に吹き出しの文言がある', () => {
+      const text = stepSync('PDF の本文を pdftotext で取り出す', () => pdfText(converted.pdfPath))
       // 図形が読み飛ばされていれば PDF は出ても文言が現れない。
       expect(text).toContain('ログインボタンを押下')
     })
   })
 
-  // #924: ヘッダーの追加項目と items の指定順が、実レンダラを通した後も宣言順で
-  // 上から並ぶことを見る。XPath の統合テストは XML 上の順序しか見ないため、
-  // 行割付を取り違えて重なった / 逆順に描かれた場合はこの流れでしか出ない。
+  // #924: ヘッダーの追加項目と items が、実レンダラを通しても宣言順で上から並ぶ（行割付の取り違えは XPath の統合テストでは出ない）。
   it('追加のヘッダーと画像の指定順が、PDF でも宣言した順に並ぶ', { timeout: 240_000 }, async (context) => {
     await explains('エビデンスの xlsx の並び順のテストです。追加のヘッダーと画像を指定した場合に、PDF の本文で、タイトル・作成日・追加のヘッダー・`No.1` から `No.3` の順に並び、値も宣言順に並ぶことを確認します。')
     skipUnless(context, isCalcConversionUsable, 'soffice の Calc → PDF 変換')
 
-    // ファイル名の自然順 (01 → 02 → 03) とは別の順序で並べる。
-    // この流れは正規化済み spec を直接渡すので、caption は常に明示値になる。
-    // 2 件目だけファイル名の stem と異なる文言にして、「描画されるのは caption であってファイル名ではない」を判別する。
-    const caseRoot = caseDirectory('headers')
+    // ファイル名の自然順 (01 → 02 → 03) とは別の順序で並べる。caption は常に明示値で、2 件目だけファイル名の stem と異なる。
     const shots: readonly EvidenceShot[] = [
       { name: '03-logout.png', width: 1920, height: 1080, rgb: [200, 40, 40], caption: '03-logout' },
       { name: '01-login.png', width: 800, height: 600, rgb: [40, 80, 200], caption: 'ログイン画面を表示' },
       { name: '02-submit.png', width: 400, height: 300, rgb: [40, 160, 80], caption: '02-submit' },
     ]
-    const items = stepSync('ファイル名の順と違う順で 3 枚の画像を置く', () =>
-      shots.map((shot) => {
+    const { result, out, caseRoot } = await givenStep('ファイル名の順と違う順で 3 枚の画像と追加のヘッダー 2 件を持つ xlsx がある', async () => {
+      const caseRoot = caseDirectory('headers')
+      const items = shots.map((shot) => {
         const imagePath = path.join(caseRoot, shot.name)
         writeFileSync(imagePath, buildPng(shot.width, shot.height, shot.rgb))
         return { imagePath, caption: shot.caption, annotations: [] }
-      }))
-    const out = path.join(caseRoot, 'evidence-headers.xlsx')
-
-    const result = await step('追加のヘッダー 2 件と 3 枚の画像を持つ xlsx を書き出す', () =>
-      writeEvidenceWorkbook({
+      })
+      const out = path.join(caseRoot, 'evidence-headers.xlsx')
+      const result = await writeEvidenceWorkbook({
         title: 'ログイン機能 動作確認エビデンス',
         createdDate: '2026-08-17',
         extraHeaders: [
@@ -468,29 +453,26 @@ describe('生成 xlsx の soffice 変換', () => {
           { label: '環境', value: 'staging' },
         ],
         items,
-      }, out))
-    await attachFile('エビデンスの xlsx', out)
-    stepSync('書き出した画像の数を比べる', () => {
-      expect(result.items).toBe(3)
+      }, out)
+      await attachFile('エビデンスの xlsx', out)
+      return { result, out, caseRoot }
     })
-
-    const outputDirectory = path.join(caseRoot, 'pdf-headers')
-    const converted = await step('ヘッダー付きの xlsx を soffice で PDF にする', () =>
-      new SofficePdfConverter().convertToPdf({
+    const converted = await whenStep('ヘッダー付きの xlsx を soffice で PDF にする', async () => {
+      const converted = await new SofficePdfConverter().convertToPdf({
         inputPath: out,
-        outputDirectory,
+        outputDirectory: path.join(caseRoot, 'pdf-headers'),
         timeoutMs: CONVERT_TIMEOUT_MS,
-      }))
-    await attachFile('変換した PDF', converted.pdfPath)
-
-    stepSync('PDF が実在することを比べる', () => {
+      })
+      await attachFile('変換した PDF', converted.pdfPath)
+      return converted
+    })
+    thenStepSync('書き出した画像が 3 枚で、PDF が実在する', () => {
+      expect(result.items).toBe(3)
       expect(existsSync(converted.pdfPath)).toBe(true)
     })
-    const text = stepSync('PDF の本文を pdftotext で取り出す', () => pdfText(converted.pdfPath))
-    stepSync('タイトルからキャプションまでが宣言順に並ぶことを比べる', () => {
-      // LibreOffice は列の並びでページを割るため、pdftotext の出力は B 列のページ群
-      // (ラベルとキャプション) が先、C 列のページ群 (ヘッダーの値) が後になる。
-      // 縦並び順は列ごとに見る。
+    thenStepSync('PDF の本文でタイトルからキャプションまでが宣言順に並ぶ', () => {
+      const text = stepSync('PDF の本文を pdftotext で取り出す', () => pdfText(converted.pdfPath))
+      // LibreOffice は列の並びでページを割るため、B 列のページ群 (ラベルとキャプション) が先、C 列 (ヘッダーの値) が後になる。縦並び順は列ごとに見る。
       expectInOrder(text, [
         'ログイン機能 動作確認エビデンス',
         '作成日',
@@ -501,7 +483,8 @@ describe('生成 xlsx の soffice 変換', () => {
         'No.3 02-submit',
       ])
     })
-    stepSync('ヘッダーの値が宣言順に並ぶことを比べる', () => {
+    thenStepSync('PDF の本文でヘッダーの値が宣言順に並ぶ', () => {
+      const text = stepSync('PDF の本文を pdftotext で取り出す', () => pdfText(converted.pdfPath))
       expectInOrder(text, ['2026-08-17', 'K. Hayakawa', 'staging'])
     })
   })
@@ -511,41 +494,40 @@ describe('生成 xlsx の soffice 変換', () => {
     await explains('エビデンスの xlsx の注記の位置のテストです。2 枚の画像に端の位置を含む注記を置いた場合に、PDF を画像化した各注記が、仕様の相対座標が指す位置に縮まず描かれ、互いの領域が重ならないことを確認します。')
     skipUnless(context, isRasterUsable, 'soffice の Calc → PDF 変換と pdftoppm')
 
-    const caseRoot = caseDirectory('position')
-    const items = stepSync('端の位置を含む注記を載せる 2 枚の画像を置く', () =>
-      POSITION_SHOTS.map((shot) => {
+    const { result, caseRoot } = await givenStep('端の位置を含む注記を載せる 2 枚の画像を持つ xlsx がある', async () => {
+      const caseRoot = caseDirectory('position')
+      const items = POSITION_SHOTS.map((shot) => {
         const imagePath = path.join(caseRoot, shot.name)
         writeFileSync(imagePath, buildPng(1920, 1080, [...shot.rgb]))
         return { imagePath, caption: shot.caption, annotations: shot.cases.map(testCase => testCase.annotation) }
-      }))
-    const result = await step('注記付きの 2 枚の画像を持つ xlsx を書き出す', () =>
-      writeEvidenceWorkbook({
+      })
+      const result = await writeEvidenceWorkbook({
         title: '注記の位置',
         createdDate: '2026-08-17',
         extraHeaders: [],
         items,
-      }, path.join(caseRoot, 'evidence-position.xlsx')))
-    await attachFile('エビデンスの xlsx', path.join(caseRoot, 'evidence-position.xlsx'))
-    stepSync('書き出した注記の数を比べる', () => {
-      expect(result.annotations).toBe(POSITION_SHOTS.flatMap(shot => shot.cases).length)
+      }, path.join(caseRoot, 'evidence-position.xlsx'))
+      await attachFile('エビデンスの xlsx', path.join(caseRoot, 'evidence-position.xlsx'))
+      return { result, caseRoot }
     })
-
-    const converted = await step('注記付きの xlsx を soffice で PDF にする', () =>
-      new SofficePdfConverter().convertToPdf({
+    const { converted, pages } = await whenStep('注記付きの xlsx を soffice で PDF にし、ページごとの画素に変換する', async () => {
+      const converted = await new SofficePdfConverter().convertToPdf({
         inputPath: path.join(caseRoot, 'evidence-position.xlsx'),
         outputDirectory: path.join(caseRoot, 'pdf'),
         timeoutMs: CONVERT_TIMEOUT_MS,
-      }))
-    stepSync('PDF が実在することを比べる', () => {
-      expect(existsSync(converted.pdfPath)).toBe(true)
+      })
+      const pages = rasterize(converted.pdfPath, path.join(caseRoot, 'ppm')).map(file => readPpm(file))
+      return { converted, pages }
     })
-    const pages = stepSync('PDF をページごとの画素に変換する', () =>
-      rasterize(converted.pdfPath, path.join(caseRoot, 'ppm')).map(file => readPpm(file)))
     for (const [index, page] of pages.entries()) {
       await attachContent(`判定した ${String(index + 1)} ページ目`, ppmToPng(page), '.png')
     }
 
-    stepSync('各注記が仕様の座標の位置に描かれ、領域が重ならないことを比べる', () => {
+    thenStepSync('書き出した注記が仕様の件数で、PDF が実在する', () => {
+      expect(result.annotations).toBe(POSITION_SHOTS.flatMap(shot => shot.cases).length)
+      expect(existsSync(converted.pdfPath)).toBe(true)
+    })
+    thenStepSync('各注記が仕様の座標の位置に描かれ、領域が重ならない', () => {
       const regionsByPage = new Map<PpmImage, PixelRegion[]>()
       for (const shot of POSITION_SHOTS) {
         const page = pageWithImage(pages, shot.rgb)

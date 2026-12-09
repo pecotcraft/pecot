@@ -1,6 +1,4 @@
-// InProcessSlidevPptxPipeline の挙動 unit test。
-// Step 3 part 2 で、旧 ChildProcessPptxConverter を置き換えた in-process pipeline を対象とする。
-// convertToPptx を DI で stub し、success / runtime error / timeout abort の 3 つの結末を網羅する。
+// InProcessSlidevPptxPipeline の挙動 unit test。convertToPptx を DI で stub し、success / runtime error / timeout abort の 3 つの結末を網羅する。
 
 import { describe, expect, it, vi } from 'vitest'
 
@@ -13,7 +11,7 @@ import type { PipelineResult } from '../../../domain/slidev-to-pptx/types.js'
 import { InProcessSlidevPptxPipeline, type ConvertToPptxRunner } from '../index.js'
 import { rejectionOf } from '../../../../tests/_helpers/rejection.js'
 import { explains } from '../../../../tests/_helpers/explains.js'
-import { step, stepSync } from '../../../../tests/_helpers/step.js'
+import { givenStepSync, thenStepSync, whenStep, whenStepSync } from '../../../../tests/_helpers/step.js'
 
 function makeResult(): PipelineResult {
   return {
@@ -62,9 +60,9 @@ const abortAwareRunner: ConvertToPptxRunner = (_config, dependencies) => new Pro
 describe('InProcessSlidevPptxPipeline', () => {
   it('runner が成功した場合は、その戻り値をそのまま返す', async () => {
     await explains('変換処理の runner が成功した場合の、`InProcessSlidevPptxPipeline.convert` のテストです。runner の戻り値（`success` と `slideCount`）が、そのまま返されることを確認します。')
-    const pipeline = stepSync('成功する runner のパイプラインを用意する', () => new InProcessSlidevPptxPipeline({ convertToPptxRunner: successRunner }))
+    const pipeline = givenStepSync('成功する runner のパイプラインがある', () => new InProcessSlidevPptxPipeline({ convertToPptxRunner: successRunner }))
 
-    const result = await step('パイプラインで変換する', async () => await pipeline.convert({
+    const result = await whenStep('パイプラインで変換する', async () => await pipeline.convert({
       presDirectory: '/tmp/pres',
       targetDirectory: '/tmp/dist',
       outputDirectory: '/tmp/out',
@@ -72,7 +70,7 @@ describe('InProcessSlidevPptxPipeline', () => {
       skipPostprocess: true,
     }))
 
-    stepSync('success と slideCount を比べる', () => {
+    thenStepSync('success が true で、slideCount が 1 になっている', () => {
       expect(result.success).toBe(true)
       expect(result.slideCount).toBe(1)
     })
@@ -85,9 +83,9 @@ describe('InProcessSlidevPptxPipeline', () => {
       captured.config = config
       return Promise.resolve(makeResult())
     }
-    const pipeline = stepSync('受け取った設定を記録する runner のパイプラインを用意する', () => new InProcessSlidevPptxPipeline({ convertToPptxRunner: captureRunner }))
+    const pipeline = givenStepSync('受け取った設定を記録する runner のパイプラインがある', () => new InProcessSlidevPptxPipeline({ convertToPptxRunner: captureRunner }))
 
-    await step('各ディレクトリと skipPostprocess を指定して変換する', async () => {
+    await whenStep('各ディレクトリと skipPostprocess を指定して変換する', async () => {
       await pipeline.convert({
         presDirectory: '/tmp/pres',
         targetDirectory: '/tmp/dist',
@@ -97,7 +95,7 @@ describe('InProcessSlidevPptxPipeline', () => {
       })
     })
 
-    stepSync('runner が受け取った設定を比べる', () => {
+    thenStepSync('runner が skipPostprocess・slidePrefix・presDir・templatePath・outputDir の設定を受け取っている', () => {
       expect(captured.config?.skipPostprocess).toBe(true)
       expect(captured.config?.slidePrefix).toBe('slide-')
       // path.resolve 経由で絶対 path 化されることを確認
@@ -114,14 +112,14 @@ describe('InProcessSlidevPptxPipeline', () => {
       received.push(config.singlePass)
       return Promise.resolve(makeResult())
     }
-    const pipeline = stepSync('singlePass を記録する runner のパイプラインを用意する', () => new InProcessSlidevPptxPipeline({ convertToPptxRunner: captureRunner }))
+    const pipeline = givenStepSync('singlePass を記録する runner のパイプラインがある', () => new InProcessSlidevPptxPipeline({ convertToPptxRunner: captureRunner }))
     const arguments_ = {
       presDirectory: '/tmp/pres',
       targetDirectory: '/tmp/dist',
       outputDirectory: '/tmp/out',
       idleTimeoutMs: 60_000,
     }
-    await step('環境変数を未設定・1・空文字・0 に変えて変換する', async () => {
+    await whenStep('環境変数を未設定・1・空文字・0 に変えて変換する', async () => {
       try {
         vi.stubEnv('PECOTV_SINGLE_PASS', undefined)
         await pipeline.convert(arguments_)
@@ -136,7 +134,7 @@ describe('InProcessSlidevPptxPipeline', () => {
         vi.unstubAllEnvs()
       }
     })
-    stepSync('環境変数ごとの singlePass を比べる', () => {
+    thenStepSync('環境変数ごとの singlePass が、順に true・true・true・false になっている', () => {
       expect(received).toStrictEqual([true, true, true, false])
     })
   })
@@ -148,7 +146,7 @@ describe('InProcessSlidevPptxPipeline', () => {
       received.push(config.singlePass)
       return Promise.resolve(makeResult())
     }
-    const pipeline = stepSync('singlePass を記録する runner のパイプラインを用意する', () => new InProcessSlidevPptxPipeline({ convertToPptxRunner: captureRunner }))
+    const pipeline = givenStepSync('singlePass を記録する runner のパイプラインがある', () => new InProcessSlidevPptxPipeline({ convertToPptxRunner: captureRunner }))
     const arguments_ = {
       presDirectory: '/tmp/pres',
       targetDirectory: '/tmp/dist',
@@ -156,7 +154,7 @@ describe('InProcessSlidevPptxPipeline', () => {
       idleTimeoutMs: 60_000,
       singlePass: false as const,
     }
-    await step('環境変数を 1 と未設定にして singlePass: false で変換する', async () => {
+    await whenStep('環境変数を 1 と未設定にして singlePass: false で変換する', async () => {
       try {
         vi.stubEnv('PECOTV_SINGLE_PASS', '1')
         await pipeline.convert(arguments_)
@@ -168,7 +166,7 @@ describe('InProcessSlidevPptxPipeline', () => {
         vi.unstubAllEnvs()
       }
     })
-    stepSync('どちらも singlePass が false かを比べる', () => {
+    thenStepSync('どちらも singlePass が false になっている', () => {
       expect(received).toStrictEqual([false, false])
     })
   })
@@ -180,14 +178,14 @@ describe('InProcessSlidevPptxPipeline', () => {
       received.push(config.singlePassConcurrency)
       return Promise.resolve(makeResult())
     }
-    const pipeline = stepSync('singlePassConcurrency を記録する runner のパイプラインを用意する', () => new InProcessSlidevPptxPipeline({ convertToPptxRunner: captureRunner }))
+    const pipeline = givenStepSync('singlePassConcurrency を記録する runner のパイプラインがある', () => new InProcessSlidevPptxPipeline({ convertToPptxRunner: captureRunner }))
     const arguments_ = {
       presDirectory: '/tmp/pres',
       targetDirectory: '/tmp/dist',
       outputDirectory: '/tmp/out',
       idleTimeoutMs: 60_000,
     }
-    await step('並列数の環境変数を 6 通りに変えて変換する', async () => {
+    await whenStep('並列数の環境変数を 6 通りに変えて変換する', async () => {
       try {
         for (const value of ['3', '1', '0', 'abc', '2.5', '']) {
           vi.stubEnv('PECOTV_SINGLE_PASS_CONCURRENCY', value)
@@ -198,7 +196,7 @@ describe('InProcessSlidevPptxPipeline', () => {
         vi.unstubAllEnvs()
       }
     })
-    stepSync('並列数の反映結果を比べる', () => {
+    thenStepSync('並列数が 3・1 を反映し、残りは未指定になっている', () => {
       expect(received).toStrictEqual([3, 1, undefined, undefined, undefined, undefined])
     })
   })
@@ -210,9 +208,9 @@ describe('InProcessSlidevPptxPipeline', () => {
       captured.config = config
       return Promise.resolve(makeResult())
     }
-    const pipeline = stepSync('受け取った設定を記録する runner のパイプラインを用意する', () => new InProcessSlidevPptxPipeline({ convertToPptxRunner: captureRunner }))
+    const pipeline = givenStepSync('受け取った設定を記録する runner のパイプラインがある', () => new InProcessSlidevPptxPipeline({ convertToPptxRunner: captureRunner }))
 
-    await step('skipPostprocess を指定せずに変換する', async () => {
+    await whenStep('skipPostprocess を指定せずに変換する', async () => {
       await pipeline.convert({
         presDirectory: '/tmp/pres',
         targetDirectory: '/tmp/dist',
@@ -221,40 +219,40 @@ describe('InProcessSlidevPptxPipeline', () => {
       })
     })
 
-    stepSync('skipPostprocess が false かを比べる', () => {
+    thenStepSync('skipPostprocess が false になっている', () => {
       expect(captured.config?.skipPostprocess).toBe(false)
     })
   })
 
   it('runner が例外を発生させた場合は、PipelineRuntimeError に包んで失敗する', async () => {
     await explains('runner が通常のエラーで失敗した場合のテストです。`convert` が `PipelineRuntimeError` で失敗することを確認します。')
-    const pipeline = stepSync('例外を発生させる runner のパイプラインを用意する', () => new InProcessSlidevPptxPipeline({ convertToPptxRunner: failingRunner }))
+    const pipeline = givenStepSync('例外を発生させる runner のパイプラインがある', () => new InProcessSlidevPptxPipeline({ convertToPptxRunner: failingRunner }))
 
-    await step('変換して PipelineRuntimeError での失敗を確かめる', async () => {
-      await expect(pipeline.convert({
-        presDirectory: '/tmp/pres',
-        targetDirectory: '/tmp/dist',
-        outputDirectory: '/tmp/out',
-        idleTimeoutMs: 60_000,
-      })).rejects.toBeInstanceOf(PipelineRuntimeError)
+    const error = await whenStep('変換する', async () => await rejectionOf(pipeline.convert({
+      presDirectory: '/tmp/pres',
+      targetDirectory: '/tmp/dist',
+      outputDirectory: '/tmp/out',
+      idleTimeoutMs: 60_000,
+    })))
+    thenStepSync('PipelineRuntimeError で失敗している', () => {
+      expect(error).toBeInstanceOf(PipelineRuntimeError)
     })
   })
 
   it('タイムアウトで中断された場合は、PipelineTimeoutError で失敗する', async () => {
-    // 本実装の setTimeout(controller.abort, idleTimeoutMs) が発火した後を考える。
-    // runner が signal.aborted を検知して reject する。
-    // その reject を pipeline.convert が PipelineTimeoutError に wrap して再 throw する。
-    // この流れを観測する。
+    // idle 上限の setTimeout が発火した後、runner が signal.aborted で reject する。
+    // pipeline.convert が PipelineTimeoutError に wrap して再 throw する流れを観測する。
     await explains('無通信の上限（`idleTimeoutMs`）を過ぎて中断された場合のテストです。runner が中断を検知して失敗したときに、`convert` が `PipelineTimeoutError` で失敗することを確認します。')
-    const pipeline = stepSync('中断を検知して失敗する runner のパイプラインを用意する', () => new InProcessSlidevPptxPipeline({ convertToPptxRunner: abortAwareRunner }))
+    const pipeline = givenStepSync('中断を検知して失敗する runner のパイプラインがある', () => new InProcessSlidevPptxPipeline({ convertToPptxRunner: abortAwareRunner }))
 
-    await step('無通信の上限 50 ミリ秒で変換して PipelineTimeoutError での失敗を確かめる', async () => {
-      await expect(pipeline.convert({
-        presDirectory: '/tmp/pres',
-        targetDirectory: '/tmp/dist',
-        outputDirectory: '/tmp/out',
-        idleTimeoutMs: 50,
-      })).rejects.toBeInstanceOf(PipelineTimeoutError)
+    const error = await whenStep('無通信の上限 50 ミリ秒で変換する', async () => await rejectionOf(pipeline.convert({
+      presDirectory: '/tmp/pres',
+      targetDirectory: '/tmp/dist',
+      outputDirectory: '/tmp/out',
+      idleTimeoutMs: 50,
+    })))
+    thenStepSync('PipelineTimeoutError で失敗している', () => {
+      expect(error).toBeInstanceOf(PipelineTimeoutError)
     })
   })
 
@@ -269,9 +267,9 @@ describe('InProcessSlidevPptxPipeline', () => {
       })
       external.abort()
     })
-    const pipeline = stepSync('呼び出し元の signal を中断する runner のパイプラインを用意する', () => new InProcessSlidevPptxPipeline({ convertToPptxRunner: runner }))
+    const pipeline = givenStepSync('呼び出し元の signal を中断する runner のパイプラインがある', () => new InProcessSlidevPptxPipeline({ convertToPptxRunner: runner }))
 
-    const error = await step('呼び出し元の signal を渡して変換し、失敗を受け取る', async () => await rejectionOf(pipeline.convert({
+    const error = await whenStep('呼び出し元の signal を渡して変換し、失敗を受け取る', async () => await rejectionOf(pipeline.convert({
       presDirectory: '/tmp/pres',
       targetDirectory: '/tmp/dist',
       outputDirectory: '/tmp/out',
@@ -279,7 +277,7 @@ describe('InProcessSlidevPptxPipeline', () => {
       signal: external.signal,
     })))
 
-    stepSync('runner の signal の中断と失敗の種類を比べる', () => {
+    thenStepSync('runner の signal が中断され、PipelineTimeoutError ではなく PipelineRuntimeError で失敗している', () => {
       expect(captured.runnerSignal?.aborted).toBe(true)
       expect(error).toBeInstanceOf(PipelineRuntimeError)
       expect(error).not.toBeInstanceOf(PipelineTimeoutError)
@@ -293,9 +291,9 @@ describe('InProcessSlidevPptxPipeline', () => {
       captured.runnerSignal = dependencies.signal
       return Promise.resolve(makeResult())
     }
-    const pipeline = stepSync('受け取った signal を記録する runner のパイプラインを用意する', () => new InProcessSlidevPptxPipeline({ convertToPptxRunner: runner }))
+    const pipeline = givenStepSync('受け取った signal を記録する runner のパイプラインがある', () => new InProcessSlidevPptxPipeline({ convertToPptxRunner: runner }))
 
-    await step('中断済みの signal を渡して変換する', async () => {
+    await whenStep('中断済みの signal を渡して変換する', async () => {
       await pipeline.convert({
         presDirectory: '/tmp/pres',
         targetDirectory: '/tmp/dist',
@@ -305,16 +303,14 @@ describe('InProcessSlidevPptxPipeline', () => {
       })
     })
 
-    stepSync('runner が受け取った signal が中断済みかを比べる', () => {
+    thenStepSync('runner が受け取った signal が中断済みになっている', () => {
       expect(captured.runnerSignal?.aborted).toBe(true)
     })
   })
 
   it('進捗が上限時間内に報告され続ける間は中断せず、報告が止まった時点で中断する', async () => {
-    // 合計時間は idle 上限 (200ms) を大きく超える (進捗 6 回 × 50ms = 300ms) が、進捗のたびに
-    // 計時をやり直すため打ち切られない。進捗を止めた後は 200ms で abort される。
-    // tick 間隔 (50ms) と idle 上限 (200ms) の間に 4 倍のマージンを取り、実タイマー依存の
-    // スケジューリング遅延で早期 abort が誤発火しないようにする (F-09)。
+    // 合計時間は idle 上限 (200ms) を超える (進捗 6 回 × 50ms = 300ms) が、進捗のたびに計時をやり直すため打ち切られない。
+    // tick 間隔と idle 上限の間に 4 倍のマージンを取り、実タイマーのスケジューリング遅延による早期 abort の誤発火を避ける (F-09)。
     await explains('無通信の上限（`idleTimeoutMs`）を使った、中断の判定のテストです。進捗が上限内に報告され続ける間は中断せず、報告が止まって上限を過ぎた時点で `PipelineTimeoutError` で失敗することを確認します。')
     const progress = { isAborted: false, count: 0 }
     const runner: ConvertToPptxRunner = (_config, dependencies) => new Promise<PipelineResult>((_resolve, reject) => {
@@ -330,19 +326,19 @@ describe('InProcessSlidevPptxPipeline', () => {
       }
       setTimeout(tick, 50)
     })
-    const pipeline = stepSync('50 ミリ秒ごとに 6 回進捗を報告して止まる runner のパイプラインを用意する', () => new InProcessSlidevPptxPipeline({ convertToPptxRunner: runner }))
+    const pipeline = givenStepSync('50 ミリ秒ごとに 6 回進捗を報告して止まる runner のパイプラインがある', () => new InProcessSlidevPptxPipeline({ convertToPptxRunner: runner }))
 
-    const error = await step('無通信の上限 200 ミリ秒で変換し、失敗を受け取る', async () => await rejectionOf(pipeline.convert({
+    const error = await whenStep('無通信の上限 200 ミリ秒で変換し、失敗を受け取る', async () => await rejectionOf(pipeline.convert({
       presDirectory: '/tmp/pres',
       targetDirectory: '/tmp/dist',
       outputDirectory: '/tmp/out',
       idleTimeoutMs: 200,
     })))
 
-    stepSync('進捗の回数を比べる', () => {
+    thenStepSync('進捗が 6 回報告されている', () => {
       expect(progress.count).toBe(6)
     })
-    stepSync('タイムアウトのエラーの内容を比べる', () => {
+    thenStepSync('PipelineTimeoutError で失敗し、待機時間・最後の進捗・経過時間・文言が実際の値になっている', () => {
       expect(error).toBeInstanceOf(PipelineTimeoutError)
       const timeoutError = error as PipelineTimeoutError
       expect(timeoutError.idleTimeoutMs).toBe(200)
@@ -354,10 +350,43 @@ describe('InProcessSlidevPptxPipeline', () => {
     })
   })
 
-  it('中断した後に届いた進捗の報告は無視し、タイマーを再設定しない', async () => {
-    // index.ts の onProgress は、`if (controller.signal.aborted) return` で abort 後の遅延報告を無視する。
-    // ガードが無いと、abort 後もタイマーが再武装され続け、setTimeout が残り続ける。
-    // 実運用では、Phase 1 の実行中タスクが abort 後も最後まで動き、完了時に onProgress を呼ぶ。
+  it('タイムアウトで中断した場合は、変換が PipelineTimeoutError で失敗する', async () => {
+    // index.ts の onProgress は abort 後の遅延報告を `controller.signal.aborted` で無視する。
+    // ガードが無いと abort 後もタイマーが再武装され続ける。実運用では Phase 1 の実行中タスクが abort 後も完了時に onProgress を呼ぶ。
+    await explains('無通信の上限（`idleTimeoutMs`）を過ぎて中断された場合のテストです。runner が進捗を報告する実装でも、`convert` が `PipelineTimeoutError` で失敗することを確認します。')
+    const captured: { onProgress?: ((label: string) => void) | undefined } = {}
+    vi.useFakeTimers()
+    const runner: ConvertToPptxRunner = (_config, dependencies) => new Promise<PipelineResult>((_resolve, reject) => {
+      captured.onProgress = dependencies.onProgress
+      dependencies.signal?.addEventListener('abort', () => {
+        reject(new PipelineRuntimeError('aborted'))
+      })
+    })
+    const pipeline = givenStepSync('偽のタイマーと進捗の報告関数を記録する runner がある', () => new InProcessSlidevPptxPipeline({ convertToPptxRunner: runner }))
+    try {
+      const promise = whenStep('変換を開始して失敗を待つ', async () => await rejectionOf(pipeline.convert({
+        presDirectory: '/tmp/pres',
+        targetDirectory: '/tmp/dist',
+        outputDirectory: '/tmp/out',
+        idleTimeoutMs: 50,
+      })))
+
+      const error = await whenStep('無通信の上限まで時間を進めて失敗を受け取る', async () => {
+        await vi.advanceTimersByTimeAsync(50)
+        return await promise
+      })
+      thenStepSync('PipelineTimeoutError で失敗している', () => {
+        expect(error).toBeInstanceOf(PipelineTimeoutError)
+      })
+    }
+    finally {
+      vi.useRealTimers()
+    }
+  })
+
+  it('中断した後に届いた進捗の報告は、タイマーを再設定しない', async () => {
+    // index.ts の onProgress は abort 後の遅延報告を `controller.signal.aborted` で無視する。
+    // ガードが無いと abort 後もタイマーが再武装され続ける。実運用では Phase 1 の実行中タスクが abort 後も完了時に onProgress を呼ぶ。
     await explains('タイムアウトで中断した後に、runner が進捗を報告した場合のテストです。報告が無視され、タイマー（`setTimeout`）が再設定されないことを確認します。')
     const captured: { onProgress?: ((label: string) => void) | undefined } = {}
     vi.useFakeTimers()
@@ -367,29 +396,26 @@ describe('InProcessSlidevPptxPipeline', () => {
         reject(new PipelineRuntimeError('aborted'))
       })
     })
-    const pipeline = stepSync('偽のタイマーと進捗の報告関数を記録する runner を用意する', () => new InProcessSlidevPptxPipeline({ convertToPptxRunner: runner }))
+    const pipeline = givenStepSync('偽のタイマーと進捗の報告関数を記録する runner がある', () => new InProcessSlidevPptxPipeline({ convertToPptxRunner: runner }))
     try {
-      const promise = step('変換を開始して失敗を待つ', async () => await rejectionOf(pipeline.convert({
+      const promise = whenStep('変換を開始して失敗を待つ', async () => await rejectionOf(pipeline.convert({
         presDirectory: '/tmp/pres',
         targetDirectory: '/tmp/dist',
         outputDirectory: '/tmp/out',
         idleTimeoutMs: 50,
       })))
 
-      const error = await step('無通信の上限まで時間を進めて失敗を受け取る', async () => {
+      await whenStep('無通信の上限まで時間を進めて失敗を受け取る', async () => {
         await vi.advanceTimersByTimeAsync(50)
         return await promise
       })
-      stepSync('タイムアウトで失敗したかを比べる', () => {
-        expect(error).toBeInstanceOf(PipelineTimeoutError)
-      })
 
-      const setTimeoutSpy = stepSync('中断後に進捗を報告して setTimeout を監視する', () => {
+      const setTimeoutSpy = whenStepSync('中断後に進捗を報告して setTimeout を監視する', () => {
         const spy = vi.spyOn(globalThis, 'setTimeout')
         captured.onProgress?.('abort後に遅れて届いた進捗')
         return spy
       })
-      stepSync('タイマーが再設定されていないかを比べる', () => {
+      thenStepSync('タイマーが再設定されていない', () => {
         // ガードが働いていれば、タイマーを再武装せず、setTimeout を呼ばない。
         expect(setTimeoutSpy).not.toHaveBeenCalled()
       })
@@ -401,16 +427,16 @@ describe('InProcessSlidevPptxPipeline', () => {
 
   it('進捗が 1 件もない状態で中断された場合は、lastProgress が undefined になる', async () => {
     await explains('進捗が一度も報告されないまま、タイムアウトで中断された場合のテストです。`PipelineTimeoutError` の `lastProgress` が `undefined` になり、メッセージにスキャン開始前であることを示す文言が含まれることを確認します。')
-    const pipeline = stepSync('進捗を報告しない runner のパイプラインを用意する', () => new InProcessSlidevPptxPipeline({ convertToPptxRunner: abortAwareRunner }))
+    const pipeline = givenStepSync('進捗を報告しない runner のパイプラインがある', () => new InProcessSlidevPptxPipeline({ convertToPptxRunner: abortAwareRunner }))
 
-    const error = await step('無通信の上限 50 ミリ秒で変換し、失敗を受け取る', async () => await rejectionOf(pipeline.convert({
+    const error = await whenStep('無通信の上限 50 ミリ秒で変換し、失敗を受け取る', async () => await rejectionOf(pipeline.convert({
       presDirectory: '/tmp/pres',
       targetDirectory: '/tmp/dist',
       outputDirectory: '/tmp/out',
       idleTimeoutMs: 50,
     })))
 
-    stepSync('lastProgress とスキャン開始前の文言を比べる', () => {
+    thenStepSync('PipelineTimeoutError で失敗し、最後の進捗が無く、スキャン開始前の文言になっている', () => {
       expect(error).toBeInstanceOf(PipelineTimeoutError)
       expect((error as PipelineTimeoutError).lastProgress).toBeUndefined()
       expect((error as PipelineTimeoutError).message).toContain('before the scan started')
@@ -427,16 +453,16 @@ describe('InProcessSlidevPptxPipeline', () => {
         reject(new PipelineRuntimeError('aborted', { warnings }))
       })
     })
-    const pipeline = stepSync('警告を持つエラーで失敗する runner のパイプラインを用意する', () => new InProcessSlidevPptxPipeline({ convertToPptxRunner: runner }))
+    const pipeline = givenStepSync('警告を持つエラーで失敗する runner のパイプラインがある', () => new InProcessSlidevPptxPipeline({ convertToPptxRunner: runner }))
 
-    const error = await step('無通信の上限 50 ミリ秒で変換し、失敗を受け取る', async () => await rejectionOf(pipeline.convert({
+    const error = await whenStep('無通信の上限 50 ミリ秒で変換し、失敗を受け取る', async () => await rejectionOf(pipeline.convert({
       presDirectory: '/tmp/pres',
       targetDirectory: '/tmp/dist',
       outputDirectory: '/tmp/out',
       idleTimeoutMs: 50,
     })))
 
-    stepSync('引き継がれた警告を比べる', () => {
+    thenStepSync('PipelineTimeoutError が、引き継いだ警告を持っている', () => {
       expect(error).toBeInstanceOf(PipelineTimeoutError)
       expect((error as PipelineTimeoutError).warnings).toStrictEqual(warnings)
     })
@@ -455,16 +481,16 @@ describe('InProcessSlidevPptxPipeline', () => {
         reject(new PipelineRuntimeError('aborted', { errors }))
       })
     })
-    const pipeline = stepSync('変換エラーを持つエラーで失敗する runner のパイプラインを用意する', () => new InProcessSlidevPptxPipeline({ convertToPptxRunner: runner }))
+    const pipeline = givenStepSync('変換エラーを持つエラーで失敗する runner のパイプラインがある', () => new InProcessSlidevPptxPipeline({ convertToPptxRunner: runner }))
 
-    const error = await step('無通信の上限 50 ミリ秒で変換し、失敗を受け取る', async () => await rejectionOf(pipeline.convert({
+    const error = await whenStep('無通信の上限 50 ミリ秒で変換し、失敗を受け取る', async () => await rejectionOf(pipeline.convert({
       presDirectory: '/tmp/pres',
       targetDirectory: '/tmp/dist',
       outputDirectory: '/tmp/out',
       idleTimeoutMs: 50,
     })))
 
-    stepSync('引き継がれた変換エラーを比べる', () => {
+    thenStepSync('PipelineTimeoutError が、引き継いだ変換エラーを持っている', () => {
       expect(error).toBeInstanceOf(PipelineTimeoutError)
       expect((error as PipelineTimeoutError).errors).toStrictEqual(errors)
     })
@@ -474,15 +500,16 @@ describe('InProcessSlidevPptxPipeline', () => {
     await explains('runner が `PipelineRuntimeError` で失敗した場合のテストです。`convert` が同じエラーのインスタンスをそのまま発生させ、別のエラーで包み直さないことを確認します。')
     const original = new PipelineRuntimeError('inner already-wrapped error')
     const wrappingRunner: ConvertToPptxRunner = () => Promise.reject(original)
-    const pipeline = stepSync('PipelineRuntimeError で失敗する runner のパイプラインを用意する', () => new InProcessSlidevPptxPipeline({ convertToPptxRunner: wrappingRunner }))
+    const pipeline = givenStepSync('PipelineRuntimeError で失敗する runner のパイプラインがある', () => new InProcessSlidevPptxPipeline({ convertToPptxRunner: wrappingRunner }))
 
-    await step('変換して同じエラーのまま失敗することを確かめる', async () => {
-      await expect(pipeline.convert({
-        presDirectory: '/tmp/pres',
-        targetDirectory: '/tmp/dist',
-        outputDirectory: '/tmp/out',
-        idleTimeoutMs: 60_000,
-      })).rejects.toBe(original)
+    const error = await whenStep('変換する', async () => await rejectionOf(pipeline.convert({
+      presDirectory: '/tmp/pres',
+      targetDirectory: '/tmp/dist',
+      outputDirectory: '/tmp/out',
+      idleTimeoutMs: 60_000,
+    })))
+    thenStepSync('包み直されず、同じエラーのインスタンスで失敗している', () => {
+      expect(error).toBe(original)
     })
   })
 
@@ -493,9 +520,9 @@ describe('InProcessSlidevPptxPipeline', () => {
       captured.config = config
       return Promise.resolve(makeResult())
     }
-    const pipeline = stepSync('受け取った設定を記録する runner のパイプラインを用意する', () => new InProcessSlidevPptxPipeline({ convertToPptxRunner: captureRunner }))
+    const pipeline = givenStepSync('受け取った設定を記録する runner のパイプラインがある', () => new InProcessSlidevPptxPipeline({ convertToPptxRunner: captureRunner }))
 
-    await step('port・concurrency・logLevel を指定して変換する', async () => {
+    await whenStep('port・concurrency・logLevel を指定して変換する', async () => {
       await pipeline.convert({
         presDirectory: '/tmp/pres',
         targetDirectory: '/tmp/dist',
@@ -507,7 +534,7 @@ describe('InProcessSlidevPptxPipeline', () => {
       })
     })
 
-    stepSync('runner が受け取った port・concurrency・logLevel を比べる', () => {
+    thenStepSync('runner が port 4002・concurrency 2・logLevel verbose を受け取っている', () => {
       expect(captured.config?.port).toBe(4002)
       expect(captured.config?.concurrency).toBe(2)
       expect(captured.config?.logLevel).toBe('verbose')
@@ -517,11 +544,11 @@ describe('InProcessSlidevPptxPipeline', () => {
   it('stderr を渡した場合は、警告を渡した stderr に warning: の行として出力し、process.stdout には出力しない', async () => {
     await explains('出力先の `stderr` を渡した場合の、警告の出力のテストです。runner が出した警告が `warning:` の行として渡した `stderr` にだけ出力され、標準出力には書き込まれないことを確認します。')
     const stderr = makeStream()
-    const isProcessStdoutWrite = stepSync('process.stdout への書き込みを監視する', () => vi.spyOn(process.stdout, 'write').mockImplementation(() => true))
+    const isProcessStdoutWrite = givenStepSync('process.stdout への書き込みを監視している', () => vi.spyOn(process.stdout, 'write').mockImplementation(() => true))
     try {
-      const pipeline = stepSync('info と warn を出す runner のパイプラインを用意する', () => new InProcessSlidevPptxPipeline({ convertToPptxRunner: loggingRunner }))
+      const pipeline = givenStepSync('info と warn を出す runner のパイプラインがある', () => new InProcessSlidevPptxPipeline({ convertToPptxRunner: loggingRunner }))
 
-      await step('stderr を渡して変換する', async () => {
+      await whenStep('stderr を渡して変換する', async () => {
         await pipeline.convert({
           presDirectory: '/tmp/pres',
           targetDirectory: '/tmp/dist',
@@ -531,7 +558,7 @@ describe('InProcessSlidevPptxPipeline', () => {
         })
       })
 
-      stepSync('渡した stderr の行と process.stdout の未使用を比べる', () => {
+      thenStepSync('渡した stderr に警告の行が書かれ、process.stdout は使われていない', () => {
         expect(stderr.chunks).toStrictEqual(['warning: warn-line\n'])
         expect(isProcessStdoutWrite).not.toHaveBeenCalled()
       })
@@ -543,14 +570,14 @@ describe('InProcessSlidevPptxPipeline', () => {
 
   it('stderr を渡さない場合は、警告を process.stderr に warning: の行として出力する', async () => {
     await explains('出力先の `stderr` を渡さない場合の、警告の出力のテストです。警告が `warning:` の行として `process.stderr` に出力され、`process.stdout` には書き込まれないことを確認します。')
-    const { isProcessStdoutWrite, isProcessStderrWrite } = stepSync('process.stdout と process.stderr への書き込みを監視する', () => ({
+    const { isProcessStdoutWrite, isProcessStderrWrite } = givenStepSync('process.stdout と process.stderr への書き込みを監視している', () => ({
       isProcessStdoutWrite: vi.spyOn(process.stdout, 'write').mockImplementation(() => true),
       isProcessStderrWrite: vi.spyOn(process.stderr, 'write').mockImplementation(() => true),
     }))
     try {
-      const pipeline = stepSync('info と warn を出す runner のパイプラインを用意する', () => new InProcessSlidevPptxPipeline({ convertToPptxRunner: loggingRunner }))
+      const pipeline = givenStepSync('info と warn を出す runner のパイプラインがある', () => new InProcessSlidevPptxPipeline({ convertToPptxRunner: loggingRunner }))
 
-      await step('stderr を渡さずに変換する', async () => {
+      await whenStep('stderr を渡さずに変換する', async () => {
         await pipeline.convert({
           presDirectory: '/tmp/pres',
           targetDirectory: '/tmp/dist',
@@ -559,7 +586,7 @@ describe('InProcessSlidevPptxPipeline', () => {
         })
       })
 
-      stepSync('process.stderr の行と process.stdout の未使用を比べる', () => {
+      thenStepSync('process.stderr に警告の行が書かれ、process.stdout は使われていない', () => {
         expect(isProcessStderrWrite.mock.calls.map(call => call[0])).toStrictEqual(['warning: warn-line\n'])
         expect(isProcessStdoutWrite).not.toHaveBeenCalled()
       })

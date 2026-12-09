@@ -99,14 +99,14 @@
 
 **Independent Test**: Phase 2 と同じ比較で、pecot-visual の vitest のレーンの差が 0 件になる
 
-- [ ] T029 [US1] pecot-visual の vitest のレーンを実行し、書き直しの前の JUnit の結果を保存する
-- [ ] T030 [P] [US1] `plugins/pecot-visual/cli/src/` の下のテストを書き直す
-- [ ] T031 [P] [US1] `plugins/pecot-visual/cli/tests/unit/` のテストを書き直す
-- [ ] T032 [P] [US1] `plugins/pecot-visual/cli/tests/` のうち `unit/` 以外のテストを書き直す
-- [ ] T033 [P] [US1] `plugins/pecot-visual/assets/slidev/scripts/` のテストを書き直す
-- [ ] T034 [US1] `plugins/pecot-visual/cli/eslint.config.js` と `plugins/pecot-visual/assets/slidev/eslint.config.js` で `test-scenario/steps` を有効にし、`step-gate.mjs` の対象の一覧に pecot-visual を追加する。
+- [x] T029 [US1] pecot-visual の vitest のレーンを実行し、書き直しの前の JUnit の結果を保存する
+- [x] T030 [P] [US1] `plugins/pecot-visual/cli/src/` の下のテストを書き直す
+- [x] T031 [P] [US1] `plugins/pecot-visual/cli/tests/unit/` のテストを書き直す
+- [x] T032 [P] [US1] `plugins/pecot-visual/cli/tests/` のうち `unit/` 以外のテストを書き直す
+- [x] T033 [P] [US1] `plugins/pecot-visual/assets/slidev/scripts/` のテストを書き直す
+- [x] T034 [US1] `plugins/pecot-visual/cli/eslint.config.js` と `plugins/pecot-visual/assets/slidev/eslint.config.js` で `test-scenario/steps` を有効にし、`step-gate.mjs` の対象の一覧に pecot-visual を追加する。
       今は `test-title` の規則を読み込んでいないので、`plugins/pecot-workflow/cli/eslint.config.js` と同じ形で読み込む
-- [ ] T035 [US1] 書き直しの後の JUnit の結果を前と比較し、差が 0 件であることとカバレッジの値を PR の Verified に記載する
+- [x] T035 [US1] 書き直しの後の JUnit の結果を前と比較し、差が 0 件であることとカバレッジの値を PR の Verified に記載する
 
 ---
 

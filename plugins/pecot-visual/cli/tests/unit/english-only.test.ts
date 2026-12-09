@@ -1,6 +1,5 @@
 // cli/src/ と eslint の規則・設定の固定の文言が英語であることを確かめる（spec 021 FR-015 / SC-007）。
-// 文字列リテラルと、テンプレートリテラルの固定部分を調べる。コメントと、`${}` の中の式は対象外。
-// tests/・dist/・node_modules/ と *.test.ts は外す。
+// 対象は文字列リテラルとテンプレートリテラルの固定部分。コメント・`${}` の中・tests/・dist/・node_modules/・*.test.ts は外す。
 
 /* eslint-disable security/detect-non-literal-fs-filename -- src ツリーの走査と読み込みのみ */
 import { readdirSync, readFileSync } from 'node:fs'
@@ -9,7 +8,7 @@ import path from 'node:path'
 import ts from 'typescript'
 import { describe, expect, it } from 'vitest'
 import { explains } from '../_helpers/explains.js'
-import { stepSync } from '../_helpers/step.js'
+import { givenStepSync, thenStepSync, whenStepSync } from '../_helpers/step.js'
 
 // tests/unit → プラグインのルート。報告のパスと例外の file はこのルートからの相対にする。
 const PLUGIN_ROOT = path.resolve(import.meta.dirname, '..', '..', '..')
@@ -102,15 +101,18 @@ const FINDINGS = FILES.flatMap(file => japaneseLiterals(file, readFileSync(path.
 describe('cli/src/ と eslint の規則・設定の固定の文言が英語', () => {
   it('検索対象の .ts ファイルが 1 件以上見つかる', async () => {
     await explains('`cli/src/` と eslint の規則・設定から、英語の文言を確認する対象の `.ts` ファイルを集める処理のテストです。対象のファイルが 1 件以上見つかることを確認します。')
-    stepSync('見つかったファイルの件数を比べる', () => {
-      expect(FILES.length).toBeGreaterThan(0)
+    const files = givenStepSync('cli/src/ と eslint の規則・設定がある', () => FILES)
+    const count = whenStepSync('見つかったファイルの件数を数える', () => files.length)
+    thenStepSync('対象の .ts ファイルが 1 件以上見つかる', () => {
+      expect(count).toBeGreaterThan(0)
     })
   })
 
   it('eslint の規則・index.ts・設定ファイルも、検索対象に含まれる', async () => {
     await explains('英語の文言を確認する対象のファイルの一覧のテストです。`textlint.ts` などの規則と各パッケージの `index.ts`、設定ファイルが含まれ、`tests` や `dist` のファイルは含まれないことを確認します。')
-    const base = 'assets/slidev'
-    stepSync('規則・index.ts・設定ファイルが含まれることを比べる', () => {
+    const base = givenStepSync('slidev の assets のディレクトリがある', () => 'assets/slidev')
+    const hasExcluded = whenStepSync('tests と dist のファイルを探す', () => FILES.some(file => file.includes('/tests/') || file.includes('/dist/')))
+    thenStepSync('規則・index.ts・設定ファイルが含まれ、tests と dist のファイルは含まれない', () => {
       expect(FILES).toEqual(expect.arrayContaining([
         `${base}/scripts/eslint/text-constraints/lib/rules/textlint.ts`,
         `${base}/scripts/eslint/validate-references/index.ts`,
@@ -119,28 +121,28 @@ describe('cli/src/ と eslint の規則・設定の固定の文言が英語', ()
         `${base}/deck-lint.env.config.js`,
         `${base}/eslint.config.js`,
       ]))
-    })
-    stepSync('tests と dist のファイルが含まれないことを比べる', () => {
-      expect(FILES.some(file => file.includes('/tests/') || file.includes('/dist/'))).toBe(false)
+      expect(hasExcluded).toBe(false)
     })
   })
 
   it('対象のファイルの文字列リテラルに、日本語の文字が含まれない', async () => {
     await explains('`cli/src/` と eslint の規則・設定の、文字列リテラルとテンプレートリテラルの固定部分のテストです。許可した例外を除き、ひらがな・カタカナ・漢字などの日本語の文字が含まれないことを確認します。')
-    const report = stepSync('例外を除いた、日本語を含むリテラルを集める', () => FINDINGS.filter(finding => !isAllowed(finding)).map(
+    const findings = givenStepSync('対象のファイルの文字列リテラルとテンプレートリテラルの固定部分から見つけた、日本語を含むリテラルがある', () => FINDINGS)
+    const report = whenStepSync('許可した例外を除いた、日本語を含むリテラルを集める', () => findings.filter(finding => !isAllowed(finding)).map(
       finding => `${finding.file}:${String(finding.line)}: ${finding.text.trim().slice(0, 40)}`,
     ))
-    stepSync('日本語を含むリテラルが無いことを比べる', () => {
+    thenStepSync('日本語を含むリテラルが無い', () => {
       expect(report, `Japanese text in string literals:\n${report.join('\n')}`).toEqual([])
     })
   })
 
   it('許可した例外は、すべて実際に使われている', async () => {
     await explains('日本語の文字を許可する例外の一覧のテストです。一覧のすべての項目が、実際に対象のファイルから見つかることを確認します。')
-    const unused = stepSync('使われていない例外を集める', () => ALLOWED.filter(
+    const allowedList = givenStepSync('日本語の文字を許可する例外の一覧がある', () => ALLOWED)
+    const unused = whenStepSync('使われていない例外を集める', () => allowedList.filter(
       allowed => FINDINGS.every(finding => !(finding.file === allowed.file && finding.text === allowed.text)),
     ))
-    stepSync('使われていない例外が無いことを比べる', () => {
+    thenStepSync('使われていない例外が無い', () => {
       expect(unused).toEqual([])
     })
   })
@@ -159,8 +161,9 @@ describe('判定器', () => {
     ['// コメント\nconst a = 1', 0],
   ])('ソースが %s のとき、日本語を含むリテラルを %i 件見つける', async (source, expected) => {
     await explains('日本語を含む文字列リテラルを見つける `japaneseLiterals` のテストです。文字列と、テンプレートリテラルの固定部分に日本語がある場合だけ数え、英語や記号だけの文字列、`${}` の中の式、正規表現、コメントは数えないことを確認します。')
-    const literals = stepSync('ソースから日本語を含むリテラルを見つける', () => japaneseLiterals('sample.ts', source))
-    stepSync('見つけた件数を比べる', () => {
+    const code = givenStepSync('ソースがある', () => source)
+    const literals = whenStepSync('ソースから日本語を含むリテラルを見つける', () => japaneseLiterals('sample.ts', code))
+    thenStepSync('期待した件数のリテラルを見つける', () => {
       expect(literals).toHaveLength(expected)
     })
   })

@@ -41,4 +41,13 @@ export class AttachingClient extends Client {
     })
     return valueOf(settled)
   }
+
+  async callToolWithoutStep(...arguments_: Parameters<Client['callTool']>): ReturnType<Client['callTool']> {
+    return await super.callTool(...arguments_)
+  }
+}
+
+// 応答を待たずに残す呼び出し向け。開いたままの step があると、テストの後の step がその中に入る。
+export async function callToolWithoutStep(client: Client, ...arguments_: Parameters<Client['callTool']>): ReturnType<Client['callTool']> {
+  return client instanceof AttachingClient ? await client.callToolWithoutStep(...arguments_) : await client.callTool(...arguments_)
 }

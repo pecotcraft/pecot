@@ -1,9 +1,5 @@
-// evidence_create の integration test。
-// 実 PNG / JPEG をテスト内で組み立て、executeEvidenceCreate を実 fs で回す。
-// 生成 xlsx は yauzl + xmldom の XPath で観測する。
-//
-// XPath は prefix 必須。sheet1.xml / workbook.xml は既定名前空間つき文書なので
-// prefix なしの `//c` はヒットしない (probe/xpath-check.mjs で確認済み)。
+// evidence_create の integration test。実 PNG / JPEG を組み立てて executeEvidenceCreate を実 fs で回し、生成 xlsx を yauzl + xmldom の XPath で観測する。
+// sheet1.xml / workbook.xml は既定名前空間つきなので、XPath は prefix 必須（prefix なしの `//c` はヒットしない）。
 
 /* eslint-disable security/detect-non-literal-fs-filename -- 一時ディレクトリ配下のテスト生成物のみを触る */
 import { existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
@@ -31,7 +27,7 @@ import { useTemporaryDirectory } from '../../_helpers/temporary-directory.js'
 import { verifies } from '../../_helpers/verifies.js'
 import { attachAtTestEnd } from '../../_helpers/attach.js'
 import { explains } from '../../_helpers/explains.js'
-import { step, stepSync } from '../../_helpers/step.js'
+import { givenStep, givenStepSync, thenStepSync, whenStep, whenStepSync } from '../../_helpers/step.js'
 
 interface CapturedStream {
   readonly chunks: string[]
@@ -119,7 +115,7 @@ describe('evidence_create — 正常系 (観測点)', () => {
       // caption 省略 → ファイル名 (拡張子除く) から補完される。
       { bytes: buildPng(400, 300, [40, 160, 80]), name: '03-logout.png', caption: undefined },
     ]
-    const specPath = stepSync('ログイン・ホーム・ログアウトの画像 3 枚と spec を置く', () => {
+    const specPath = givenStepSync('ログイン・ホーム・ログアウトの画像 3 枚と spec をが置かれている', () => {
       const items = shots.map(shot => (shot.caption === undefined
         ? { imagePath: place(shot.name, shot.bytes) }
         : { imagePath: place(shot.name, shot.bytes), caption: shot.caption }))
@@ -132,11 +128,12 @@ describe('evidence_create — 正常系 (観測点)', () => {
     })
     const out = workDirectory('evidence.xlsx')
 
-    await step('画像 3 枚の spec からエビデンスの xlsx を作る', async () => {
+    const entries = await whenStep('画像 3 枚の spec からエビデンスの xlsx を作り、zip を読む', async () => {
       await runCreate(specPath, out)
+      return await readZipEntries(out)
     })
 
-    stepSync('結果の event・出力先・画像数・注記数・除外を比べる', () => {
+    thenStepSync('結果が result のイベントで、出力先の絶対パス・画像 3 件・注記 0 件・除外 0 件を返す', () => {
       const event = readJsonEvent()
       expect(event['event']).toBe('result')
       expect(event['outPath']).toBe(out)
@@ -146,16 +143,14 @@ describe('evidence_create — 正常系 (観測点)', () => {
       expect(event['skipped']).toStrictEqual([])
     })
 
-    const entries = await step('作った xlsx の zip を読む', async () => await readZipEntries(out))
-
-    stepSync('シートが Evidence の 1 枚だけか比べる', () => {
+    thenStepSync('シートが Evidence の 1 枚だけになる', () => {
       const workbook = parsePart(entries, 'xl/workbook.xml')
       const sheets = workbook.selectNodes('//s:sheets/s:sheet', OOXML_NS)
       expect(sheets).toHaveLength(1)
       expect(sheets[0]?.getAttr('name')).toBe('Evidence')
     })
 
-    stepSync('ヘッダーの文言と No. の連番を比べる', () => {
+    thenStepSync('ヘッダーの文言と No.1 から No.3 の連番が欠番なく出力される', () => {
       // ヘッダー文言と No.<n> が inline string として現れる (欠番なし)
       const sheet = parsePart(entries, 'xl/worksheets/sheet1.xml')
       const texts = inlineStringTexts(sheet)
@@ -173,7 +168,7 @@ describe('evidence_create — 正常系 (観測点)', () => {
       expect(sheet.selectNodes('//c')).toHaveLength(0)
     })
 
-    stepSync('画像の数・注記図形の数・表示サイズの EMU を比べる', () => {
+    thenStepSync('画像が 3 件で注記図形が 0 件で、表示サイズが px × 9525 の EMU になる', () => {
       // 画像 3 枚・注記図形 0・EMU は「表示 px × 9525」
       const drawing = parsePart(entries, 'xl/drawings/drawing1.xml')
       expect(drawing.selectNodes('//xdr:oneCellAnchor//xdr:pic', OOXML_NS)).toHaveLength(3)
@@ -188,7 +183,7 @@ describe('evidence_create — 正常系 (観測点)', () => {
       ])
     })
 
-    stepSync('埋め込まれた media が入力の画像と一致するか比べる', () => {
+    thenStepSync('埋め込まれた media が入力の画像と一致する', () => {
       // media は rels から解決した格納名で、入力と byte 一致する
       const drawing = parsePart(entries, 'xl/drawings/drawing1.xml')
       const mediaParts = mediaPartsByRelationship(entries)
@@ -202,19 +197,19 @@ describe('evidence_create — 正常系 (観測点)', () => {
   it('拡張子が png の JPEG ファイルを渡すと、image1.jpeg として格納し、関係定義もそのファイルを指す', async () => {
     await explains('拡張子と実際の形式が異なる画像を渡した場合の、`evidence create` のテストです。拡張子が `.png` の JPEG を渡した場合に、xlsx の中へ `xl/media/image1.jpeg` として格納され、中身が元の画像と一致することを確認します。')
     const jpeg = buildJpeg(640, 480)
-    const specPath = stepSync('拡張子が png の JPEG を置いて spec を書く', () => writeSpec({
+    const specPath = givenStepSync('拡張子が png の JPEG が置かれ、spec が書かれている', () => writeSpec({
       title: 'T',
       createdDate: '2026-08-17',
       items: [{ imagePath: place('fake.png', jpeg) }],
     }))
     const out = workDirectory('evidence.xlsx')
 
-    await step('拡張子が png の JPEG からエビデンスの xlsx を作る', async () => {
+    await givenStep('拡張子が png の JPEG からエビデンスの xlsx がある', async () => {
       await runCreate(specPath, out)
     })
 
-    const entries = await step('作った xlsx の zip を読む', async () => await readZipEntries(out))
-    stepSync('media の格納名と中身が JPEG のままか比べる', () => {
+    const entries = await whenStep('作った xlsx の zip を読む', async () => await readZipEntries(out))
+    thenStepSync('media の格納名と中身が JPEG のままになる', () => {
       const mediaParts = mediaPartsByRelationship(entries)
       expect(mediaParts.values().toArray()).toStrictEqual(['xl/media/image1.jpeg'])
       expect(entries.get('xl/media/image1.jpeg')?.equals(jpeg)).toBe(true)
@@ -227,7 +222,7 @@ describe('evidence_create — 混在入力', () => {
     await explains('`evidence create` コマンドの読み込めない画像のテストです。存在しない画像・画像ではないファイル・途中で切れた画像を含む場合に、`skipped` へ理由を出力し、有効な画像だけを番号を振り直して xlsx に出力することを確認します。')
     const directoryPath = workDirectory('shots')
     const missing = workDirectory('missing.png')
-    const fixture = stepSync('不在・偽・途中で切れた・有効の 4 件の画像を並べた spec を置く', () => {
+    const fixture = givenStepSync('不在・偽・途中で切れた・有効の 4 件の画像を並べた spec をが置かれている', () => {
       mkdirSync(directoryPath)
       const fake = place('note.png', Buffer.from('これは画像ではありません', 'utf8'))
       const truncated = place('cut.png', buildTruncatedPng())
@@ -246,11 +241,12 @@ describe('evidence_create — 混在入力', () => {
     })
     const out = workDirectory('evidence.xlsx')
 
-    await step('混在した画像の spec からエビデンスの xlsx を作る', async () => {
+    const entries = await whenStep('混在した画像の spec からエビデンスの xlsx を作り、zip を読む', async () => {
       await runCreate(fixture.specPath, out)
+      return await readZipEntries(out)
     })
 
-    stepSync('有効な画像の数と skipped の理由を比べる', () => {
+    thenStepSync('有効な画像が 1 件で、skipped に 3 件の理由が並ぶ', () => {
       const event = readJsonEvent()
       expect(event['items']).toBe(1)
       expect(event['skipped']).toStrictEqual([
@@ -260,8 +256,7 @@ describe('evidence_create — 混在入力', () => {
       ])
     })
 
-    const entries = await step('作った xlsx の zip を読む', async () => await readZipEntries(out))
-    stepSync('有効な 1 枚だけが No.1 の見出しと画像で残るか比べる', () => {
+    thenStepSync('有効な 1 枚だけが No.1 の見出しと画像で残る', () => {
       const sheet = parsePart(entries, 'xl/worksheets/sheet1.xml')
       const texts = inlineStringTexts(sheet)
       expect(texts).toContain('No.1 有効な 1 枚')
@@ -306,7 +301,7 @@ describe('evidence_create — 注記の描画', () => {
   it('注記ありの画像・注記なしの画像・除外された画像が混在すると、注記図形を注記ありの画像のアンカーにだけ付ける', async () => {
     await explains('画像に付ける注記図形のテストです。注記ありの画像・注記なしの画像・除外された画像が混在した場合に、注記図形が注記ありの画像のアンカーにだけ付き、図形の位置・大きさ・矢印の向き・文言が仕様どおりに出力されることを確認します。')
     const missing = workDirectory('missing.png')
-    const specPath = stepSync('注記あり・注記なし・不在の画像を並べた spec を置く', () => {
+    const specPath = givenStepSync('注記あり・注記なし・不在の画像を並べた spec をが置かれている', () => {
       const annotated = place('01-login.png', buildPng(1920, 1080, [200, 40, 40]))
       const plain = place('02-home.png', buildPng(800, 600, [40, 80, 200]))
       return writeSpec({
@@ -340,29 +335,27 @@ describe('evidence_create — 注記の描画', () => {
     })
     const out = workDirectory('evidence.xlsx')
 
-    await step('注記付きの spec からエビデンスの xlsx を作る', async () => {
+    const entries = await whenStep('注記付きの spec からエビデンスの xlsx を作り、zip を読む', async () => {
       await runCreate(specPath, out)
+      return await readZipEntries(out)
     })
 
-    stepSync('画像数・注記数・除外された画像を比べる', () => {
+    const drawing = whenStepSync('drawing の XML を読む', () => parsePart(entries, 'xl/drawings/drawing1.xml'))
+
+    thenStepSync('画像数・注記数が除外された画像を除いた値になり、除外された画像が skipped に載る', () => {
       const event = readJsonEvent()
       expect(event['items']).toBe(2)
       expect(event['annotations']).toBe(3)
       expect(event['skipped']).toStrictEqual([{ path: missing, reason: 'not-found' }])
     })
 
-    const entries = await step('作った xlsx の zip を読む', async () => await readZipEntries(out))
-    const drawing = stepSync('drawing の XML を読む', () => parsePart(entries, 'xl/drawings/drawing1.xml'))
-
-    stepSync('注記図形の数が結果の注記数と一致するか比べる', () => {
+    thenStepSync('注記図形の数が結果の注記数と一致する', () => {
       // 出力された sp の実数が --json の annotations と一致する。
       expect(drawing.selectNodes('//xdr:sp', OOXML_NS)).toHaveLength(3)
     })
 
-    stepSync('注記付きの画像だけがグループのアンカーに載るか比べる', () => {
-      // 注記付きの画像は、画像と注記を grpSp にまとめて 1 つのアンカーに置く。
-      // アンカーのオフセットは 0。注記の位置は、グループ内の a:off (画像左上が原点) で表す。
-      // 1920x1080 → 960x540 なので相対座標には 0.5 倍が伝播する。
+    thenStepSync('注記付きの画像だけがグループのアンカーに載る', () => {
+      // 注記付きの画像は、画像と注記を grpSp にまとめて 1 つのアンカー（オフセット 0）に置く。注記の位置は a:off（画像左上が原点）で、1920x1080 → 960x540 なので 0.5 倍が伝播する。
       expect(anchorSummaries(drawing)).toStrictEqual([
         { kind: 'grpSp', cell: '1,6', colOff: '0', rowOff: '0', extent: ['9144000', '5143500'] },
         // 注記なしの画像は pic だけを置く。
@@ -370,7 +363,7 @@ describe('evidence_create — 注記の描画', () => {
       ])
     })
 
-    stepSync('吹き出し・枠・矢印の種類と位置と大きさを比べる', () => {
+    thenStepSync('吹き出し・枠・矢印の種類・位置・大きさが仕様どおりの値になる', () => {
       const shapes = drawing.selectNodes('//xdr:grpSp/xdr:sp', OOXML_NS).map((shape) => {
         const xfrm = shape.selectNodes('./xdr:spPr/a:xfrm', OOXML_NS)[0]
         const off = xfrm?.selectNodes('./a:off', OOXML_NS)[0]
@@ -388,19 +381,19 @@ describe('evidence_create — 注記の描画', () => {
       ])
     })
 
-    stepSync('矢印の向きを示す flip を比べる', () => {
+    thenStepSync('矢印の向きを示す flip が、向きに応じた値を取る', () => {
       // 矢印の向きは flip で表す (左上向きなので両方立つ)。
       const arrow = drawing.selectNodes('//xdr:sp[.//a:prstGeom/@prst="line"]//a:xfrm', OOXML_NS)[0]
       expect([arrow?.getAttr('flipH'), arrow?.getAttr('flipV')]).toStrictEqual(['1', '1'])
     })
 
-    stepSync('吹き出しの文言がエスケープ前の文字列で読めるか比べる', () => {
+    thenStepSync('吹き出しの文言がエスケープ前の文字列で読める', () => {
       // callout の文言は 5 文字エスケープを通っても元の文字列として読み出せる。
       expect(drawing.selectNodes('//xdr:sp//a:t', OOXML_NS).map(node => node.text()))
         .toStrictEqual([`A&B <tag> "q"`])
     })
 
-    stepSync('図形の id が重ならないか比べる', () => {
+    thenStepSync('図形の id が重ならない', () => {
       // shape id はグループ・画像・注記を通して一意。
       const ids = drawing.selectNodes('//xdr:cNvPr', OOXML_NS).map(node => node.getAttr('id') ?? '')
       expect(ids).toHaveLength(6)
@@ -412,19 +405,15 @@ describe('evidence_create — 注記の描画', () => {
 describe('evidence_create — ヘッダー・キャプション・並び順の指定', () => {
   it('items の指定順が通し番号になり、caption の明示と省略が混在しても崩れない', async (context) => {
     await verifies(context, 'PV-EVIDENCE-CREATE-01')
-    // ファイル名の自然順 (01 → 02 → 03) ではなく spec の
-    // 宣言順 (03 → 01 → 02) が No. と縦並び順になる。extraHeaders は 2 件を宣言順で出す。
-    //
-    // caption は 2 件目だけファイル名の stem と異なる文言を明示する。全件省略にすると
-    // 「明示された caption を無視して常に stem を使う」実装も通ってしまい、明示と補完
-    // の判別ができない。
+    // ファイル名の自然順ではなく spec の宣言順（03 → 01 → 02）が No. と縦並び順になる。
+    // caption は 2 件目だけ明示する（全件省略だと、明示を無視して常に stem を使う実装も通ってしまう）。
     await explains('画像の並び順と見出しのテストです。`items` を宣言した順に `No.` の通し番号と画像が並び、`caption` を省略した画像にはファイル名が、明示した画像にはその文言が使われることを確認します。')
     const shots = [
       { name: '03-logout.png', bytes: buildPng(1920, 1080, [200, 40, 40]), caption: undefined },
       { name: '01-login.png', bytes: buildPng(800, 600, [40, 80, 200]), caption: 'ログイン画面を表示' },
       { name: '02-submit.png', bytes: buildPng(400, 300, [40, 160, 80]), caption: undefined },
     ]
-    const specPath = stepSync('03・01・02 の順に画像を宣言した spec を置く', () => writeSpec({
+    const specPath = givenStepSync('03・01・02 の順に画像を宣言した spec をが置かれている', () => writeSpec({
       title: 'ログイン機能 動作確認エビデンス',
       createdDate: '2026-08-17',
       extraHeaders: [
@@ -437,17 +426,16 @@ describe('evidence_create — ヘッダー・キャプション・並び順の�
     }))
     const out = workDirectory('evidence.xlsx')
 
-    await step('宣言順の spec からエビデンスの xlsx を作る', async () => {
+    const entries = await whenStep('宣言順の spec からエビデンスの xlsx を作り、zip を読む', async () => {
       await runCreate(specPath, out)
+      return await readZipEntries(out)
     })
 
-    stepSync('画像数が 3 件か比べる', () => {
+    thenStepSync('画像数が 3 件になる', () => {
       expect(readJsonEvent()['items']).toBe(3)
     })
 
-    const entries = await step('作った xlsx の zip を読む', async () => await readZipEntries(out))
-
-    stepSync('見出しと No. が宣言順に並ぶか比べる', () => {
+    thenStepSync('見出しと No. が宣言順に並ぶ', () => {
       const sheet = parsePart(entries, 'xl/worksheets/sheet1.xml')
       expect(inlineStringTexts(sheet)).toStrictEqual([
         'ログイン機能 動作確認エビデンス',
@@ -464,7 +452,7 @@ describe('evidence_create — ヘッダー・キャプション・並び順の�
       ])
     })
 
-    stepSync('画像が宣言順に埋め込まれているか比べる', () => {
+    thenStepSync('画像が宣言順に埋め込まれる', () => {
       // 画像も同じ順で並ぶ (rId 順 = 宣言順 = No. 順) ことを media の byte で確かめる。
       // 3 枚は寸法違いで byte が異なるため、取り違えれば一致しない。
       const drawing = parsePart(entries, 'xl/drawings/drawing1.xml')
@@ -479,19 +467,19 @@ describe('evidence_create — ヘッダー・キャプション・並び順の�
 
   it('extraHeaders 未指定ではヘッダーがタイトルと作成日だけになる', async () => {
     await explains('ヘッダーの出力のテストです。`extraHeaders` を指定しなかった場合に、ヘッダーがタイトルと作成日だけになり、追加の行が 1 行も出力されないことを確認します。')
-    const specPath = stepSync('extraHeaders を持たない spec を置く', () => writeSpec({
+    const specPath = givenStepSync('extraHeaders を持たない spec が置かれている', () => writeSpec({
       title: 'ヘッダー既定のエビデンス',
       createdDate: '2026-08-17',
       items: [{ imagePath: place('01-login.png', buildPng(400, 300)), caption: 'ログイン画面を表示' }],
     }))
     const out = workDirectory('evidence.xlsx')
 
-    await step('extraHeaders の無い spec からエビデンスの xlsx を作る', async () => {
+    await givenStep('extraHeaders の無い spec からエビデンスの xlsx がある', async () => {
       await runCreate(specPath, out)
     })
 
-    const entries = await step('作った xlsx の zip を読む', async () => await readZipEntries(out))
-    stepSync('ヘッダーがタイトルと作成日だけか比べる', () => {
+    const entries = await whenStep('作った xlsx の zip を読む', async () => await readZipEntries(out))
+    thenStepSync('ヘッダーがタイトルと作成日だけになる', () => {
       const sheet = parsePart(entries, 'xl/worksheets/sheet1.xml')
       // 追加ヘッダー行が 1 行も無いことを全文一致で見る (部分一致だと余分な行を見逃す)。
       expect(inlineStringTexts(sheet)).toStrictEqual([
@@ -509,7 +497,7 @@ describe('evidence_create — 失敗系', () => {
     await explains('`evidence create` コマンドの有効な画像がない場合のテストです。すべての画像が存在しない場合に、理由が `no-valid-images` のエラーのイベントを出力し、既存の出力先のファイルを変更しないことを確認します。')
     const out = workDirectory('evidence.xlsx')
     const existing = Buffer.from('前回の生成物', 'utf8')
-    const specPath = stepSync('前回の出力ファイルと、画像がすべて不在の spec を置く', () => {
+    const specPath = givenStepSync('前回の出力ファイルと、画像がすべて不在の spec が置かれている', () => {
       writeFileSync(out, existing)
       return writeSpec({
         title: '全滅',
@@ -521,23 +509,23 @@ describe('evidence_create — 失敗系', () => {
       })
     })
 
-    await step('画像がすべて不在の spec で xlsx の作成を試す', async () => {
+    await whenStep('画像がすべて不在の spec で xlsx の作成を試す', async () => {
       await runCreate(specPath, out)
     })
 
-    stepSync('no-valid-images のエラーのイベントを比べる', () => {
+    thenStepSync('no-valid-images のエラーのイベントを返し、既存の出力ファイルが変わらない', () => {
       const event = readJsonEvent()
       expect(event['event']).toBe('evidence.create.error')
       expect(event['reason']).toBe('no-valid-images')
     })
-    stepSync('前回の出力ファイルが変わっていないか比べる', () => {
+    thenStepSync('前回の出力ファイルが変わっていない', () => {
       expect(readFileSync(out).equals(existing)).toBe(true)
     })
   })
 
   it('検証エラーは detail に全件を列挙し xlsx を作らない', async () => {
     await explains('`evidence create` コマンドの入力の検証のテストです。注釈の位置や向きが不正な場合に、エラーのイベントの `detail` へ違反をすべて含め、xlsx を作成しないことを確認します。')
-    const specPath = stepSync('はみ出す吹き出しと同じ点の矢印を持つ spec を置く', () => writeSpec({
+    const specPath = givenStepSync('はみ出す吹き出しと同じ点の矢印を持つ spec が置かれている', () => writeSpec({
       title: '検証エラー',
       createdDate: '2026-08-17',
       items: [{
@@ -550,11 +538,11 @@ describe('evidence_create — 失敗系', () => {
     }))
     const out = workDirectory('evidence.xlsx')
 
-    await step('不正な注釈の spec で xlsx の作成を試す', async () => {
+    await whenStep('不正な注釈の spec で xlsx の作成を試す', async () => {
       await runCreate(specPath, out)
     })
 
-    stepSync('detail に 2 件の違反が並び、xlsx が無いか比べる', () => {
+    thenStepSync('detail に 2 件の違反が並び、xlsx が無い', () => {
       const written = String(readJsonEvent()['detail'])
       expect(written).toContain('items[0].annotations[0].box.w: x + w exceeds 1')
       expect(written).toContain('items[0].annotations[1]: arrow from and to must not be the same point')
