@@ -14,8 +14,10 @@ const KIND = {
 };
 const ORDER = ["Given", "When", "Then"];
 const LAYERS = ["@unit", "@integration", "@e2e"];
-// 子のエージェントの結果を 1 回の assert で判定させないため、@eval の無い Scenario では使わせない。
+// 子のエージェントの判断で決まる結果を 1 回の assert で判定させないため、@eval の無い Scenario では使わせない。
+// Then がすべて起動の時点で決まる観測（system/init・SessionStart のフック）なら、エージェントの判断に依らないので止めない
 const CLOUD_GIVEN = /^利用者がクラウドのスレッドで .+ を読み込んでいる$/;
+const LAUNCH_THEN = /system\/init|SessionStart のフック/;
 // コマンドの語として現れる claude・copilot。前置き（pnpm exec・env・timeout など）とパスを許し、
 // エージェントを起動しない claude のサブコマンド（plugin・mcp など）を除く
 const COMMAND_START = String.raw`(?:^|[;&|(\x60'"]|\$\()\s*`;
@@ -92,6 +94,8 @@ const checkPickle = (pickle, steps, names) => {
     problems.push([line, `scenario needs exactly 1 layer tag of ${LAYERS.join(", ")}; found ${found}`]);
   }
   if (tags.has("@eval") && !tags.has("@e2e")) problems.push([line, "@eval is allowed only with @e2e"]);
+  const outcomes = pickle.steps.filter((pickleStep) => pickleStep.type === PickleStepType.OUTCOME);
+  const decidedAtLaunch = outcomes.length > 0 && outcomes.every((pickleStep) => LAUNCH_THEN.test(pickleStep.text));
   const kinds = [];
   for (const pickleStep of pickle.steps) {
     const step = steps.get(pickleStep.astNodeIds[0]);
@@ -106,7 +110,7 @@ const checkPickle = (pickle, steps, names) => {
     if (kind === "When" && !docString) {
       problems.push([step.location.line, `When step ${label} has no doc string`]);
     }
-    if (tags.has("@eval")) continue;
+    if (tags.has("@eval") || decidedAtLaunch) continue;
     if (kind === "Given" && CLOUD_GIVEN.test(pickleStep.text)) {
       problems.push([step.location.line, `step ${label} loads a child agent; tag the scenario @eval`]);
     }
