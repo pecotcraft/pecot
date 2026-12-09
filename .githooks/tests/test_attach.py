@@ -17,6 +17,7 @@ import allure
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 
 from attach import run_attached  # noqa: E402
+from scenario import given_step, then_step, when_step  # noqa: E402
 
 _ATTACH = Path(__file__).resolve().parent / "attach.py"
 
@@ -90,10 +91,13 @@ def test_run() -> None:
     done = run_attached([*EMIT, "out", "err", "3"], capture_output=True, text=True)
     assert (done.returncode, done.stdout, done.stderr) == (3, "out", "err")
 """
-    with allure.step("run_attached を呼ぶテストを子の pytest で動かす"):
+    with given_step("run_attached を呼ぶテストのコードと、結果の出力先がある"):
         results = tmp_path / "allure-results"
+    with when_step("そのテストを、--alluredir を付けて子の pytest で実行する"):
         done = _run_pytest(tmp_path, body, "--alluredir", str(results))
-    with allure.step("stdout と stderr の添付を比べる"):
+    with then_step(
+        "コマンドと終了コードを名前にした stdout と stderr の添付が残り、実行結果がそのまま返る"
+    ):
         assert done.returncode == 0, done.stdout + done.stderr
         assert _attachments(results)["test_run"] == [
             (
@@ -118,10 +122,11 @@ def test_run_attached_check_attaches_before_raising(tmp_path: Path) -> None:
 def test_check() -> None:
     run_attached([*EMIT, "", "broken", "1"], capture_output=True, text=True, check=True)
 """
-    with allure.step("check=True で落ちるテストを子の pytest で動かす"):
+    with given_step("check=True で子プロセスが失敗するテストのコードと、結果の出力先がある"):
         results = tmp_path / "allure-results"
+    with when_step("そのテストを、--alluredir を付けて子の pytest で実行する"):
         done = _run_pytest(tmp_path, body, "--alluredir", str(results))
-    with allure.step("CalledProcessError と stderr の添付を確かめる"):
+    with then_step("CalledProcessError が発生し、stderr の添付が残る"):
         assert done.returncode == 1
         assert "CalledProcessError" in done.stdout
         assert _attachments(results)["test_check"] == [
@@ -140,10 +145,11 @@ def test_run_attached_timeout_attaches_partial_output(tmp_path: Path) -> None:
 def test_timeout() -> None:
     run_attached([*EMIT, "started", "", "0", "5"], capture_output=True, text=True, timeout=1)
 """
-    with allure.step("timeout で止まるテストを子の pytest で動かす"):
+    with given_step("timeout で止まるテストのコードと、結果の出力先がある"):
         results = tmp_path / "allure-results"
+    with when_step("そのテストを、--alluredir を付けて子の pytest で実行する"):
         done = _run_pytest(tmp_path, body, "--alluredir", str(results))
-    with allure.step("TimeoutExpired と途中までの出力の添付を確かめる"):
+    with then_step("TimeoutExpired が発生し、途中まで出力した stdout の添付が残る"):
         assert done.returncode == 1
         assert "TimeoutExpired" in done.stdout
         assert _attachments(results)["test_timeout"] == [
@@ -168,10 +174,11 @@ def test_files(tmp_path: Path) -> None:
     assert read_output(tmp_path / "report.md") == "# Title\\n"
     assert read_output(tmp_path / "result.json") == '{"a": 1}'
 """
-    with allure.step("attach_output と read_output を呼ぶテストを子の pytest で動かす"):
+    with given_step("attach_output と read_output を呼ぶテストのコードと、結果の出力先がある"):
         results = tmp_path / "allure-results"
+    with when_step("そのテストを、--alluredir を付けて子の pytest で実行する"):
         done = _run_pytest(tmp_path, body, "--alluredir", str(results))
-    with allure.step("出力とファイルの添付を比べる"):
+    with then_step("空の stdout が 1 つ添付され、読み込んだファイルは拡張子に合う型で添付される"):
         assert done.returncode == 0, done.stdout + done.stderr
         assert _attachments(results)["test_files"] == [
             ("server（終了コード 0） stdout", "text/plain", ""),
@@ -188,8 +195,10 @@ def test_run() -> None:
     done = run_attached([*EMIT, "out", "", "0"], capture_output=True, text=True, check=True)
     assert done.stdout == "out"
 """
-    with allure.step("--alluredir を渡さずに子の pytest を動かす"):
+    with given_step("run_attached を呼ぶテストのコードがある"):
+        pass
+    with when_step("--alluredir を渡さずに、そのテストを子の pytest で実行する"):
         done = _run_pytest(tmp_path, body)
-    with allure.step("通って、結果のディレクトリが無いことを確かめる"):
+    with then_step("テストが通り、Allure の結果のディレクトリは作られない"):
         assert done.returncode == 0, done.stdout + done.stderr
         assert not (tmp_path / "allure-results").exists()

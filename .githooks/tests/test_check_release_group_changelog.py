@@ -17,6 +17,7 @@ from pathlib import Path
 
 import allure
 import pytest
+from scenario import given_step, then_step, when_step
 
 SCRIPT = "check-release-group-changelog.sh"
 
@@ -74,10 +75,12 @@ def repo(git_repo) -> Path:
 )
 def test_all_groups_satisfied_passes(script_dir: Path, repo: Path, run_script) -> None:
     """`check-release-group-changelog.sh` の、正常な場合のテストです。すべての group の CHANGELOG が存在し、空ではなく、末尾が改行で終わっているときに、終了コード 0 で終わることを確認します。"""
-    with allure.step("全 group の CHANGELOG がそろった状態で hook を動かす"):
-        result = run_script(script_dir / SCRIPT, cwd=repo)
+    with given_step("CHANGELOG と nx.json がそろった temp リポを用意する"):
+        repo_dir = repo
+    with when_step("check-release-group-changelog.sh を実行する"):
+        result = run_script(script_dir / SCRIPT, cwd=repo_dir)
 
-    with allure.step("終了コード 0 を確かめる"):
+    with then_step("終了コード 0 で終わる"):
         assert result.returncode == 0, result.stdout + result.stderr
 
 
@@ -86,7 +89,7 @@ def test_missing_file_fails_with_group_and_seed_hint(
     script_dir: Path, repo: Path, run_script
 ) -> None:
     """group を追加して、CHANGELOG を作成していない場合のテストです。終了コード 1 で終わり、group 名とファイルのパス、作成用の `printf` の手順を出力することを確認します。"""
-    with allure.step("CHANGELOG の無い group を足して hook を動かす"):
+    with given_step("CHANGELOG の無い group が加わった nx.json のリポがある"):
         _write_nx_json(
             repo,
             {
@@ -95,10 +98,11 @@ def test_missing_file_fails_with_group_and_seed_hint(
                 "pecot-tools": _group("plugins/pecot-tools/CHANGELOG.md"),
             },
         )
+    with when_step("check-release-group-changelog.sh を実行する"):
         result = run_script(script_dir / SCRIPT, cwd=repo)
         out = result.stdout + result.stderr
 
-    with allure.step("終了コード 1 と、group 名・seed の手順の表示を確かめる"):
+    with then_step("終了コード 1 で終わり、group 名と作成の手順を出力する"):
         assert result.returncode == 1
         assert "pecot-tools" in out
         assert "plugins/pecot-tools/CHANGELOG.md" in out
@@ -108,12 +112,13 @@ def test_missing_file_fails_with_group_and_seed_hint(
 @allure.title("CHANGELOG が空ファイルだと、失敗で終わる")
 def test_empty_file_fails(script_dir: Path, repo: Path, run_script) -> None:
     """CHANGELOG が空ファイルの場合のテストです。Nx が新規作成する場合と同じ状態になるため、終了コード 1 で終わり、group 名と、空であることを示すメッセージを出力することを確認します。"""
-    with allure.step("CHANGELOG を空にして hook を動かす"):
+    with given_step("CHANGELOG が空ファイルのリポがある"):
         _write_changelog(repo, "plugins/pecot-visual/CHANGELOG.md", "")
+    with when_step("check-release-group-changelog.sh を実行する"):
         result = run_script(script_dir / SCRIPT, cwd=repo)
         out = result.stdout + result.stderr
 
-    with allure.step("終了コード 1 と、group 名・「空」の表示を確かめる"):
+    with then_step("終了コード 1 で終わり、group 名と空であることを示すメッセージを出力する"):
         assert result.returncode == 1
         assert "pecot-visual" in out
         assert "空" in out
@@ -122,12 +127,13 @@ def test_empty_file_fails(script_dir: Path, repo: Path, run_script) -> None:
 @allure.title("CHANGELOG の末尾に改行が存在しないと、失敗で終わる")
 def test_missing_trailing_newline_fails(script_dir: Path, repo: Path, run_script) -> None:
     """CHANGELOG の末尾に改行が存在しない場合のテストです。end-of-file-fixer がコミットを失敗させるため、終了コード 1 で終わり、ファイルのパスと改行に関するメッセージを出力することを確認します。"""
-    with allure.step("末尾改行の無い CHANGELOG を置いて hook を動かす"):
+    with given_step("CHANGELOG の末尾に改行が無いリポを用意する"):
         _write_changelog(repo, "plugins/pecot-workflow/CHANGELOG.md", "# pecot-workflow")
+    with when_step("check-release-group-changelog.sh を実行する"):
         result = run_script(script_dir / SCRIPT, cwd=repo)
         out = result.stdout + result.stderr
 
-    with allure.step("終了コード 1 と、パス・「改行」の表示を確かめる"):
+    with then_step("終了コード 1 で終わり、パスと改行に関するメッセージを出力する"):
         assert result.returncode == 1
         assert "plugins/pecot-workflow/CHANGELOG.md" in out
         assert "改行" in out
@@ -138,7 +144,7 @@ def test_directory_path_fails_with_not_a_file_message(
     script_dir: Path, repo: Path, run_script
 ) -> None:
     """CHANGELOG のパスがディレクトリの場合のテストです。終了コード 1 で終わり、「存在しません」ではなく「ファイルではありません」と、リポジトリルートからの相対パスで指定する旨を出力することを確認します。"""
-    with allure.step("CHANGELOG のパスをディレクトリにして hook を動かす"):
+    with given_step("CHANGELOG のパスがディレクトリのリポがある"):
         _write_nx_json(
             repo,
             {
@@ -148,10 +154,11 @@ def test_directory_path_fails_with_not_a_file_message(
             },
         )
         (repo / "plugins/pecot-tools/CHANGELOG.md").mkdir(parents=True)
+    with when_step("check-release-group-changelog.sh を実行する"):
         result = run_script(script_dir / SCRIPT, cwd=repo)
         out = result.stdout + result.stderr
 
-    with allure.step("終了コード 1 と、「ファイルではありません」の表示を確かめる"):
+    with then_step("終了コード 1 で終わり、ファイルではない旨を出力する"):
         assert result.returncode == 1
         assert "pecot-tools" in out
         assert "ファイルではありません" in out
@@ -170,7 +177,7 @@ def test_disabled_project_changelog_is_silently_skipped(
     script_dir: Path, repo: Path, run_script, changelog: object
 ) -> None:
     """`changelog` に `false` を指定した場合や、`file` に `false` を指定した場合のテストです。生成物が存在しないため、終了コード 0 で終わり、標準エラーに group 名を出力しないことを確認します。"""
-    with allure.step("CHANGELOG を無効にした group を足して hook を動かす"):
+    with given_step("CHANGELOG を無効にした group が加わった nx.json のリポがある"):
         _write_nx_json(
             repo,
             {
@@ -179,9 +186,10 @@ def test_disabled_project_changelog_is_silently_skipped(
                 "nofile": _group_changelog(changelog),
             },
         )
+    with when_step("check-release-group-changelog.sh を実行する"):
         result = run_script(script_dir / SCRIPT, cwd=repo)
 
-    with allure.step("終了コード 0 で、WARN が出ないことを確かめる"):
+    with then_step("終了コード 0 で終わり、標準エラーに group 名を出力しない"):
         assert result.returncode == 0, result.stdout + result.stderr
         assert "nofile" not in result.stderr
 
@@ -199,7 +207,9 @@ def test_non_string_changelog_file_warns_and_skips(
     script_dir: Path, repo: Path, run_script, changelog: object
 ) -> None:
     """`changelog` が `true` の場合や、`file` が未定義または文字列でない場合のテストです。既定のパスが有効になり確認できないため、終了コード 0 で終わり、標準エラーに `WARN` と group 名を出力することを確認します。"""
-    with allure.step("file が文字列でない group を足して hook を動かす"):
+    with given_step(
+        "CHANGELOG のパスを文字列でない値にした group を加えた nx.json のリポを用意する"
+    ):
         _write_nx_json(
             repo,
             {
@@ -208,9 +218,10 @@ def test_non_string_changelog_file_warns_and_skips(
                 "nofile": _group_changelog(changelog),
             },
         )
+    with when_step("check-release-group-changelog.sh を実行する"):
         result = run_script(script_dir / SCRIPT, cwd=repo)
 
-    with allure.step("終了コード 0 と、WARN の表示を確かめる"):
+    with then_step("終了コード 0 で終わり、標準エラーに WARN と group 名を出力する"):
         assert result.returncode == 0, result.stdout + result.stderr
         assert "WARN" in result.stderr
         assert "nofile" in result.stderr
@@ -228,7 +239,7 @@ def test_interpolated_changelog_file_warns_and_skips(
     script_dir: Path, repo: Path, run_script, file_value: str
 ) -> None:
     """`projectRoot` などの nx の補間トークンを含むパスの場合のテストです。パスを解決できないため、失敗にはせず、終了コード 0 で終わり、標準エラーに `WARN` と group 名を出力することを確認します。"""
-    with allure.step("補間トークンを含む file の group を足して hook を動かす"):
+    with given_step("CHANGELOG のパスに補間のトークンを含む group が加わった nx.json のリポがある"):
         _write_nx_json(
             repo,
             {
@@ -237,9 +248,10 @@ def test_interpolated_changelog_file_warns_and_skips(
                 "interp": _group(file_value),
             },
         )
+    with when_step("check-release-group-changelog.sh を実行する"):
         result = run_script(script_dir / SCRIPT, cwd=repo)
 
-    with allure.step("終了コード 0 と、WARN の表示を確かめる"):
+    with then_step("終了コード 0 で終わり、標準エラーに WARN と group 名を出力する"):
         assert result.returncode == 0, result.stdout + result.stderr
         assert "WARN" in result.stderr
         assert "interp" in result.stderr
@@ -248,7 +260,7 @@ def test_interpolated_changelog_file_warns_and_skips(
 @allure.title("root の projectChangelogs が有効だと、警告を出して確認を飛ばす")
 def test_root_project_changelogs_warns_and_skips(script_dir: Path, repo: Path, run_script) -> None:
     """`nx.json` の `release.changelog` で `projectChangelogs` を有効にした場合のテストです。既定のパスを有効にするだけで確認できないため、終了コード 0 で終わり、標準エラーに `projectChangelogs` を出力することを確認します。"""
-    with allure.step("projectChangelogs を有効にした nx.json で hook を動かす"):
+    with given_step("projectChangelogs を有効にした nx.json のリポがある"):
         (repo / "nx.json").write_text(
             json.dumps(
                 {
@@ -260,9 +272,10 @@ def test_root_project_changelogs_warns_and_skips(script_dir: Path, repo: Path, r
                 ensure_ascii=False,
             )
         )
+    with when_step("check-release-group-changelog.sh を実行する"):
         result = run_script(script_dir / SCRIPT, cwd=repo)
 
-    with allure.step("終了コード 0 と、WARN の表示を確かめる"):
+    with then_step("終了コード 0 で終わり、標準エラーに projectChangelogs を出力する"):
         assert result.returncode == 0, result.stdout + result.stderr
         assert "projectChangelogs" in result.stderr
 
@@ -270,11 +283,12 @@ def test_root_project_changelogs_warns_and_skips(script_dir: Path, repo: Path, r
 @allure.title("nx.json が存在しないと、警告を出して成功で終わる")
 def test_missing_nx_json_skips(script_dir: Path, git_repo, run_script) -> None:
     """リポジトリに `nx.json` が存在しない場合のテストです。確認を飛ばす設計のため、終了コード 0 で終わり、標準エラーに `WARN` を出力することを確認します。"""
-    with allure.step("nx.json の無いリポで hook を動かす"):
+    with given_step("nx.json が存在しないリポがある"):
         r = git_repo("nonx")
+    with when_step("check-release-group-changelog.sh を実行する"):
         result = run_script(script_dir / SCRIPT, cwd=r)
 
-    with allure.step("終了コード 0 と、WARN の表示を確かめる"):
+    with then_step("終了コード 0 で終わり、標準エラーに WARN を出力する"):
         assert result.returncode == 0
         assert "WARN" in result.stderr
 
@@ -282,11 +296,12 @@ def test_missing_nx_json_skips(script_dir: Path, git_repo, run_script) -> None:
 @allure.title("nx.json が不正で解析できないと、警告を出して成功で終わる")
 def test_broken_nx_json_skips(script_dir: Path, repo: Path, run_script) -> None:
     """`nx.json` の内容が JSON として不正な場合のテストです。確認を飛ばす設計のため、終了コード 0 で終わり、標準エラーに `WARN` を出力することを確認します。"""
-    with allure.step("読めない nx.json で hook を動かす"):
+    with given_step("JSON として不正な nx.json のリポがある"):
         (repo / "nx.json").write_text("{ not json")
+    with when_step("check-release-group-changelog.sh を実行する"):
         result = run_script(script_dir / SCRIPT, cwd=repo)
 
-    with allure.step("終了コード 0 と、WARN の表示を確かめる"):
+    with then_step("終了コード 0 で終わり、標準エラーに WARN を出力する"):
         assert result.returncode == 0
         assert "WARN" in result.stderr
 
@@ -294,14 +309,15 @@ def test_broken_nx_json_skips(script_dir: Path, repo: Path, run_script) -> None:
 @allure.title("release.groups が存在しない nx.json は、確認の対象がなく成功で終わる")
 def test_no_release_groups_passes(script_dir: Path, git_repo, run_script) -> None:
     """`nx.json` に `release.groups` が存在しない場合のテストです。確認の対象が 0 件のため、終了コード 0 で終わることを確認します。"""
-    with allure.step("release.groups の無い nx.json で hook を動かす"):
+    with given_step("release.groups が存在しない nx.json のリポがある"):
         r = git_repo("nogroups")
         (r / "nx.json").write_text(
             json.dumps({"release": {"versionPlans": {"ignorePatternsForPlanCheck": ["README.md"]}}})
         )
+    with when_step("check-release-group-changelog.sh を実行する"):
         result = run_script(script_dir / SCRIPT, cwd=r)
 
-    with allure.step("終了コード 0 を確かめる"):
+    with then_step("終了コード 0 で終わる"):
         assert result.returncode == 0, result.stdout + result.stderr
 
 
@@ -331,15 +347,16 @@ def _hook_entry_lines(config_text: str, hook_id: str) -> list[str]:
 @allure.title("pre-commit の設定は、CHANGELOG を削除したコミットを検知できる形にする")
 def test_pre_commit_config_wiring_catches_deletions(script_dir: Path) -> None:
     """`.pre-commit-config.yaml` の `check-release-group-changelog` の設定のテストです。`always_run: true` と `fail_fast: true` があり、`files:` が存在しないことを確認します。"""
-    with allure.step("pre-commit の設定から hook のエントリを切り出す"):
+    with given_step("pre-commit の設定ファイルがある"):
         repo_root = script_dir.parents[1]
+    with when_step("その設定から check-release-group-changelog の hook のエントリを切り出す"):
         block = _hook_entry_lines(
             (repo_root / ".pre-commit-config.yaml").read_text(),
             "check-release-group-changelog",
         )
         stripped = [line.strip() for line in block]
 
-    with allure.step("always_run と fail_fast があり、files が無いことを確かめる"):
+    with then_step("always_run と fail_fast があり、files が存在しない"):
         assert "always_run: true" in stripped
         assert "fail_fast: true" in stripped
         assert not [line for line in stripped if line.startswith("files:")]

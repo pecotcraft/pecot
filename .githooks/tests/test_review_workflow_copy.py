@@ -7,6 +7,7 @@ from pathlib import Path
 
 import allure
 import pytest
+from scenario import given_step, then_step, when_step
 
 _REPO_ROOT = Path(__file__).resolve().parents[2]
 _TEMPLATE = "actions/templates/pecot-review.yml"
@@ -43,10 +44,12 @@ def _masked(path: str) -> str:
 )
 def test_workflow_is_a_copy_of_the_template() -> None:
     """`.github/workflows/pecot-review.yml` と配布する雛形を比較するテストです。pecot の action のタグと、このリポだけの checkout の step を除いた内容が、雛形と一致することを確認します。"""
-    with allure.step("写しと雛形を、pecot の action のタグとこのリポだけの step を伏せて読む"):
+    with given_step("ワークフローの写しと雛形のファイルがある"):
+        pass
+    with when_step("写しと雛形を、pecot の action のタグとこのリポだけの step を伏せて読む"):
         copy = _masked(_COPY)
         template = _masked(_TEMPLATE)
-    with allure.step("写しが雛形と同じことを確かめる"):
+    with then_step("写しが雛形と同じことを確かめる"):
         assert copy == template, (
             f"{_COPY} が雛形と違う。action の版だけが違うなら、`pnpm --dir actions run sync-template-pins --write` で雛形へ書き写す。ほかの違いは `cp {_TEMPLATE} {_COPY}` で写し直し、"
             "pecot の action を `./.pecot-actions/actions/<処理>` に替え、Finish の前に Check out the pecot actions の step を足す"
@@ -56,10 +59,12 @@ def test_workflow_is_a_copy_of_the_template() -> None:
 @allure.title("写しは、既定のブランチを別のパスに checkout して pecot の action を呼ぶ")
 def test_copy_checks_out_the_default_branch_for_the_pecot_actions() -> None:
     """このリポの自動レビューのワークフローで、後始末の action の呼び方のテストです。既定のブランチを `.pecot-actions` に checkout し、そこの `review-finish` を呼ぶことを確認します。"""
-    with allure.step("写しから Check out the pecot actions の step を探す"):
+    with given_step("ワークフローの写しのファイルがある"):
+        pass
+    with when_step("写しから Check out the pecot actions の step を探す"):
         text = (_REPO_ROOT / _COPY).read_text(encoding="utf-8")
         step = _LOCAL_STEP.search(text)
-    with allure.step("既定のブランチを .pecot-actions に置き、そこの action を呼ぶことを確かめる"):
+    with then_step("既定のブランチを .pecot-actions に置き、そこの action を呼ぶことを確かめる"):
         assert step is not None, f"{_COPY} に Check out the pecot actions の step が無い"
         assert "ref: ${{ github.event.repository.default_branch }}" in step[0]
         assert "path: .pecot-actions" in step[0]
@@ -70,9 +75,11 @@ def test_copy_checks_out_the_default_branch_for_the_pecot_actions() -> None:
 @pytest.mark.parametrize("path", [_COPY, _TEMPLATE])
 def test_no_step_runs_the_npm_package(path: str) -> None:
     """自動レビューのワークフローとその雛形で、pecot の処理の呼び方のテストです。`@pecot/workflow-mcp` を npx で呼ぶ行が存在しないことを確認します。"""
-    with allure.step("ワークフローを読む"):
+    with given_step(f"{path} のワークフローのファイルがある"):
+        pass
+    with when_step("ワークフローを読む"):
         text = (_REPO_ROOT / path).read_text(encoding="utf-8")
-    with allure.step("npm の package を呼ぶ行が無いことを確かめる"):
+    with then_step("npm の package を呼ぶ行が無いことを確かめる"):
         assert "@pecot/workflow-mcp" not in text
 
 
@@ -86,10 +93,12 @@ def test_no_step_runs_the_npm_package(path: str) -> None:
 )
 def test_every_action_is_pinned(path: str, pecot_action: re.Pattern[str]) -> None:
     """自動レビューのワークフローとその雛形の、`uses:` の行のテストです。pecot の action を呼ぶ行があり、ほかの action がすべて 40 桁の SHA で固定されていることを確認します。"""
-    with allure.step("ワークフローの uses の行を集める"):
+    with given_step(f"{path} のワークフローのファイルがある"):
+        pass
+    with when_step("ワークフローの uses の行を集める"):
         text = (_REPO_ROOT / path).read_text(encoding="utf-8")
         uses = [match[0] for match in _USES_LINE.findall(text)]
-    with allure.step(
+    with then_step(
         "pecot の action を呼び、ほかの action が 40 桁の SHA で固定されていることを確かめる"
     ):
         assert uses, (

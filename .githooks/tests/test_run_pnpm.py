@@ -16,6 +16,7 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import allure
 from attach import run_attached  # noqa: E402
+from scenario import given_step, then_step, when_step  # noqa: E402
 
 _REPO_ROOT = Path(__file__).resolve().parents[2]
 _SCRIPT = _REPO_ROOT / ".githooks" / "scripts" / "run-pnpm.sh"
@@ -38,7 +39,7 @@ def _minimal_path(tmp_path: Path) -> Path:
 @allure.title("pnpm が PATH に存在しないと、npx に固定した版・作業ディレクトリ・引数を渡す")
 def test_npx_branch_passes_pinned_version_dir_and_args(tmp_path: Path) -> None:
     """pnpm と corepack が PATH に存在しない環境で `run-pnpm.sh install` を実行した場合のテストです。偽の npx が、`package.json` の `packageManager` の版の pnpm、`--dir` に続く作業ディレクトリ、`install` の順に引数を受け取ることを確認します。"""
-    with allure.step("偽の npx だけの PATH を作り、run-pnpm.sh を動かす"):
+    with given_step("pnpm と corepack が無く、偽の npx だけがある PATH を用意している"):
         bin_dir = _minimal_path(tmp_path)
         cwd = tmp_path / "work"
         cwd.mkdir()
@@ -46,6 +47,7 @@ def test_npx_branch_passes_pinned_version_dir_and_args(tmp_path: Path) -> None:
         version = re.match(r"pnpm@([^+]+)", manifest["packageManager"])
         assert version
 
+    with when_step("run-pnpm.sh に install を渡して実行する"):
         result = run_attached(
             [str(bin_dir / "bash"), str(_SCRIPT), "install"],
             cwd=cwd,
@@ -55,9 +57,7 @@ def test_npx_branch_passes_pinned_version_dir_and_args(tmp_path: Path) -> None:
             check=False,
         )
 
-    with allure.step(
-        "終了コードが 0 で、固定した版・ディレクトリ・引数が npx に渡ることを確かめる"
-    ):
+    with then_step("終了コードが 0 で、固定した版・ディレクトリ・引数が npx に渡る"):
         assert result.returncode == 0, result.stderr
         assert result.stdout.splitlines() == [
             "--yes",
@@ -72,5 +72,11 @@ def test_npx_branch_passes_pinned_version_dir_and_args(tmp_path: Path) -> None:
 @allure.title("run-pnpm.sh には実行権限が付いている")
 def test_script_is_executable() -> None:
     """`.githooks/scripts/run-pnpm.sh` に実行権限が付いていることを確認するテストです。"""
-    with allure.step("run-pnpm.sh が実行できることを確かめる"):
-        assert os.access(_SCRIPT, os.X_OK)
+    with given_step("run-pnpm.sh のファイルがある"):
+        script = _SCRIPT
+
+    with when_step("run-pnpm.sh を実行できるかを調べる"):
+        executable = os.access(script, os.X_OK)
+
+    with then_step("実行権限が付いている"):
+        assert executable

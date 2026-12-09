@@ -14,6 +14,7 @@ from pathlib import Path
 
 import allure
 import pytest
+from scenario import given_step, then_step, when_step
 
 
 def _make_plan(path: Path) -> None:
@@ -40,12 +41,13 @@ def plan_dir(tmp_path: Path) -> Path:
 )
 def test_valid_filename_passes(script_dir: Path, plan_dir: Path, run_script, filename: str) -> None:
     """`check-version-plan-format.sh` に、ファイル名の規則（`<番号>-<slug>.md`）に合う version plan を渡した場合のテストです。終了コード 0 で終わることを確認します。"""
-    with allure.step("plan ファイルを作り、check-version-plan-format.sh を動かす"):
+    with given_step(f"ファイル名が {filename} の version plan がある"):
         f = plan_dir / filename
         _make_plan(f)
+    with when_step("check-version-plan-format.sh をその plan に実行する"):
         result = run_script(script_dir / "check-version-plan-format.sh", str(f))
 
-    with allure.step("終了コード 0 を確かめる"):
+    with then_step("終了コード 0 で終わる"):
         assert result.returncode == 0
 
 
@@ -65,12 +67,13 @@ def test_invalid_filename_fails(
     script_dir: Path, plan_dir: Path, run_script, filename: str
 ) -> None:
     """ファイル名が規則（`<番号>-<slug>.md`）に合わない version plan を渡した場合のテストです。終了コード 1 で終わり、規則の形（`<番号>-<slug>.md`）を出力することを確認します。"""
-    with allure.step("規則外の名前の plan ファイルを作り、check-version-plan-format.sh を動かす"):
+    with given_step(f"ファイル名が規則に合わない {filename} の version plan がある"):
         f = plan_dir / filename
         _make_plan(f)
+    with when_step("check-version-plan-format.sh をその plan に実行する"):
         result = run_script(script_dir / "check-version-plan-format.sh", str(f))
 
-    with allure.step("終了コード 1 と、ファイル名の形式の案内を確かめる"):
+    with then_step("終了コード 1 で終わり、規則の形を出力する"):
         assert result.returncode == 1
         assert "<番号>-<slug>.md" in (result.stdout + result.stderr)
 
@@ -78,12 +81,13 @@ def test_invalid_filename_fails(
 @allure.title("旧 group 名の pecot をキーにした version plan は、有効なキーを出力して失敗で終わる")
 def test_stale_group_key_fails(script_dir: Path, plan_dir: Path, run_script) -> None:
     """frontmatter のキーが旧 group 名の `pecot` で、`nx.json` の `release.groups` に存在しない場合のテストです。終了コード 1 で終わり、`'pecot'` と `release.groups`、有効なキー（`pecot-workflow` など）を出力することを確認します。"""
-    with allure.step("旧 group 名をキーにした plan を書き、check-version-plan-format.sh を動かす"):
+    with given_step("旧 group 名の pecot をキーにした version plan がある"):
         f = plan_dir / "227-stale-key.md"
         f.write_text("---\npecot: patch\n---\n\n旧キーの検証用ダミー本文。\n")
+    with when_step("check-version-plan-format.sh をその plan に実行する"):
         result = run_script(script_dir / "check-version-plan-format.sh", str(f))
 
-    with allure.step("終了コード 1 と、有効なキーの案内を確かめる"):
+    with then_step("終了コード 1 で終わり、旧 group 名と release.groups と有効なキーを出力する"):
         assert result.returncode == 1
         output = result.stdout + result.stderr
         assert "'pecot'" in output
@@ -94,27 +98,27 @@ def test_stale_group_key_fails(script_dir: Path, plan_dir: Path, run_script) -> 
 @allure.title("3 つの release group をすべてキーにした version plan は、成功で終わる")
 def test_all_release_group_keys_pass(script_dir: Path, plan_dir: Path, run_script) -> None:
     """`pecot-workflow`・`pecot-visual`・`pecot-tools` の 3 つの release group をキーにした version plan を渡した場合のテストです。終了コード 0 で終わることを確認します。"""
-    with allure.step(
-        "全 release group をキーにした plan を書き、check-version-plan-format.sh を動かす"
-    ):
+    with given_step("3 つの release group をすべてキーにした version plan がある"):
         f = plan_dir / "227-all-groups.md"
         f.write_text(
             "---\npecot-workflow: patch\npecot-visual: minor\npecot-tools: major\n---\n\n"
             "全 group の検証用ダミー本文。\n"
         )
+    with when_step("check-version-plan-format.sh をその plan に実行する"):
         result = run_script(script_dir / "check-version-plan-format.sh", str(f))
 
-    with allure.step("終了コード 0 を確かめる"):
+    with then_step("終了コード 0 で終わる"):
         assert result.returncode == 0, result.stdout + result.stderr
 
 
 @allure.title("text-rules の release group をキーにした version plan は、成功で終わる")
 def test_text_rules_group_key_passes(script_dir: Path, plan_dir: Path, run_script) -> None:
     """`libs/text-rules` の release group である `text-rules` をキーにした version plan を渡した場合のテストです。終了コード 0 で終わることを確認します。"""
-    with allure.step("text-rules をキーにした plan を書き、check-version-plan-format.sh を動かす"):
+    with given_step("text-rules の release group をキーにした version plan がある"):
         f = plan_dir / "1278-text-rules.md"
         f.write_text("---\ntext-rules: patch\n---\n\ntext-rules 用の検証ダミー本文。\n")
+    with when_step("check-version-plan-format.sh をその plan に実行する"):
         result = run_script(script_dir / "check-version-plan-format.sh", str(f))
 
-    with allure.step("終了コード 0 を確かめる"):
+    with then_step("終了コード 0 で終わる"):
         assert result.returncode == 0, result.stdout + result.stderr

@@ -34,6 +34,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 
 from attach import attach_json, attach_output, run_attached  # noqa: E402
 from lane_targets import excluded_lane_targets  # noqa: E402
+from scenario import given_step, then_step, when_step  # noqa: E402
 
 # parents[0]=tests, [1]=.githooks, [2]=リポルート。
 _REPO_ROOT = Path(__file__).resolve().parents[2]
@@ -132,8 +133,12 @@ def _affected(nx_bin: Path, cwd: Path, *args: str, nx_state: Path | None = None)
 )
 def test_outside_project_file_affects_nothing(nx_bin: Path, changed_file: str) -> None:
     """実際の nx を使った、ファイルと project の対応のテストです。project の外にあるルートの lockfile を変更したときに、`nx show projects --affected` が空の一覧を返すことを確認します。"""
-    with allure.step("project の外のファイルの変更が、どの project にも届かないことを確かめる"):
-        assert _affected(nx_bin, _REPO_ROOT, f"--files={changed_file}") == []
+    with given_step("project の外にあるルートのファイルを変更したことにする"):
+        files_option = f"--files={changed_file}"
+    with when_step("変更したファイルを指定して affected の project を調べる"):
+        affected = _affected(nx_bin, _REPO_ROOT, files_option)
+    with then_step("affected の project が 1 つも無い"):
+        assert affected == []
 
 
 @allure.title(
@@ -156,23 +161,29 @@ def test_outside_project_file_affects_only_the_root_project(
     nx_bin: Path, changed_file: str
 ) -> None:
     """実際の nx を使った、ファイルと project の対応のテストです。`.markdownlint-cli2.jsonc` など、プラグインの外にあるファイルを変更した場合に、affected になる project がルートの `pecot` だけであることを確認します。"""
-    with allure.step("project の外のファイルの変更が、root の project だけに届くことを確かめる"):
-        assert _affected(nx_bin, _REPO_ROOT, f"--files={changed_file}") == ["pecot"]
+    with given_step("プラグインの外にあるファイルを変更したことにする"):
+        files_option = f"--files={changed_file}"
+    with when_step("変更したファイルを指定して affected の project を調べる"):
+        affected = _affected(nx_bin, _REPO_ROOT, files_option)
+    with then_step("affected の project がルートの pecot だけになる"):
+        assert affected == ["pecot"]
 
 
 @allure.title("nx が認識する project の集合は、期待する 9 件と一致する")
 def test_project_set_is_the_expected_one(nx_bin: Path) -> None:
     """実際の nx が認識する project の一覧のテストです。入れ子になったメンバーが独立した project にならず、`nx show projects` の結果が期待する集合と一致することを確認します。"""
-    with allure.step("nx show projects を動かす"):
+    with given_step("リポジトリ実体の nx を使う"):
+        command = [str(nx_bin), "show", "projects", "--json"]
+    with when_step("nx show projects を動かす"):
         result = run_attached(
-            [str(nx_bin), "show", "projects", "--json"],
+            command,
             cwd=_REPO_ROOT,
             capture_output=True,
             text=True,
             timeout=180,
             env=_nx_env(),
         )
-    with allure.step("終了コード 0 で、project の集合が期待どおりであることを確かめる"):
+    with then_step("終了コード 0 で、project の集合が期待する集合と一致する"):
         assert result.returncode == 0, f"nx 失敗: {result.stderr}"
         assert set(json.loads(result.stdout.strip().splitlines()[-1])) == _EXPECTED_PROJECTS
 
@@ -199,19 +210,24 @@ def test_plugin_source_affects_own_projects(
     nx_bin: Path, changed_file: str, expected: frozenset[str]
 ) -> None:
     """プラグインやライブラリのソースを変更した場合のテストです。`nx show projects --affected` の結果に、そのソースを持つ project が含まれることを確認します。`workflow-core` の変更では、依存する `pecot-workflow` も含まれます。"""
-    with allure.step("代表ファイルが実在し、変更が自分の project に届くことを確かめる"):
+    with given_step("プラグインやライブラリのソースの代表ファイルが実在する"):
         # 存在しないパスを --files に渡すと、nx は何も言わずに [] を返す。
         # そのため代表ファイルの移動や改名は、「affected が空」ではなく明示的な失敗として出す。
         assert (_REPO_ROOT / changed_file).exists(), f"代表ファイルが移動している: {changed_file}"
-        assert expected <= set(_affected(nx_bin, _REPO_ROOT, f"--files={changed_file}"))
+    with when_step("変更したファイルを指定して affected の project を調べる"):
+        affected = set(_affected(nx_bin, _REPO_ROOT, f"--files={changed_file}"))
+    with then_step("そのソースを持つ project が affected に含まれる"):
+        assert expected <= affected
 
 
 @allure.title("nx.json を変更すると、すべての project が affected になる")
 def test_nx_json_still_affects_all_projects(nx_bin: Path) -> None:
     """`nx.json` を変更した場合のテストです。`nx.json` は共通の入力に含める設計のため、`pecot-workflow` や `pecot-visual` など、主要な project がすべて affected になることを確認します。"""
-    with allure.step("nx.json の変更で affected を調べる"):
-        affected = set(_affected(nx_bin, _REPO_ROOT, "--files=nx.json"))
-    with allure.step("全プラグインの project に届くことを確かめる"):
+    with given_step("リポジトリ実体の nx を使う"):
+        files_option = "--files=nx.json"
+    with when_step("nx.json を変更したことにして affected の project を調べる"):
+        affected = set(_affected(nx_bin, _REPO_ROOT, files_option))
+    with then_step("全プラグインの project が affected に含まれる"):
         assert {"pecot-workflow", "pecot-visual", "pecot-tools", "text-rules"} <= affected
 
 
@@ -227,12 +243,11 @@ def test_nx_json_still_affects_all_projects(nx_bin: Path) -> None:
 )
 def test_devcontainer_change_affects_all_projects(nx_bin: Path, changed_file: str) -> None:
     """CI のイメージや起動に関わる、`.devcontainer` のファイルを変更した場合のテストです。代表ファイルが存在し、主要な project がすべて affected になることを確認します。"""
-    with allure.step("代表ファイルが実在することを確かめる"):
+    with given_step("devcontainer の代表ファイルが実在する"):
         assert (_REPO_ROOT / changed_file).exists(), f"代表ファイルが移動している: {changed_file}"
-    with allure.step(
-        "変更したファイルで affected を調べ、全プラグインの project に届くことを確かめる"
-    ):
+    with when_step("変更したファイルを指定して affected の project を調べる"):
         affected = set(_affected(nx_bin, _REPO_ROOT, f"--files={changed_file}"))
+    with then_step("全プラグインの project が affected に含まれる"):
         assert {"pecot-workflow", "pecot-visual", "pecot-tools", "text-rules"} <= affected
 
 
@@ -515,8 +530,12 @@ def test_out_of_lane_input_reruns_only_consumer_lane(
     lane_input_files: dict[str, set[str]], changed_file: str, expected: frozenset[str]
 ) -> None:
     """レーンのディレクトリの外にあるファイルが、レーンの inputs に含まれるかのテストです。そのファイルを使うレーンだけが inputs に宣言していて、ほかのレーンは再実行されないことを確認します。"""
-    with allure.step("レーンの外の入力を、消費者のレーンだけが読むことを確かめる"):
-        assert _lanes_reading(lane_input_files, changed_file) == expected
+    with given_step("全レーンの inputs のファイルを集めてある"):
+        lane_inputs = lane_input_files
+    with when_step("変更したファイルを inputs に持つレーンを調べる"):
+        lanes = _lanes_reading(lane_inputs, changed_file)
+    with then_step("そのファイルを使うレーンだけが inputs に持つ"):
+        assert lanes == expected
 
 
 @allure.title("{changed_file} を変更すると、pecot-workflow:test-hooks レーンが再実行される")
@@ -531,8 +550,12 @@ def test_skill_definition_change_runs_definition_check(
     lane_input_files: dict[str, set[str]], changed_file: str
 ) -> None:
     """`SKILL.md` を変更した場合のテストです。frontmatter を確認する `pecot-workflow:test-hooks` レーンの inputs に、そのファイルが含まれることを確認します。"""
-    with allure.step("SKILL.md の変更を、pecot-workflow の hooks レーンが読むことを確かめる"):
-        assert "pecot-workflow:test-hooks" in _lanes_reading(lane_input_files, changed_file)
+    with given_step("全レーンの inputs のファイルを集めてある"):
+        lane_inputs = lane_input_files
+    with when_step("SKILL.md を inputs に持つレーンを調べる"):
+        lanes = _lanes_reading(lane_inputs, changed_file)
+    with then_step("pecot-workflow の hooks レーンが含まれる"):
+        assert "pecot-workflow:test-hooks" in lanes
 
 
 @allure.title("{changed_file} を変更すると、pecot-workflow:test-skills レーンが再実行される")
@@ -548,8 +571,12 @@ def test_skill_body_change_runs_skills_lane(
     lane_input_files: dict[str, set[str]], changed_file: str
 ) -> None:
     """スキルやエージェントの本文、または `main.ts` を変更した場合のテストです。本文を確認する `pecot-workflow:test-skills` レーンの inputs に、そのファイルが含まれることを確認します。"""
-    with allure.step("スキルの本文の変更を、pecot-workflow の skills レーンが読むことを確かめる"):
-        assert "pecot-workflow:test-skills" in _lanes_reading(lane_input_files, changed_file)
+    with given_step("全レーンの inputs のファイルを集めてある"):
+        lane_inputs = lane_input_files
+    with when_step("スキルの本文などを inputs に持つレーンを調べる"):
+        lanes = _lanes_reading(lane_inputs, changed_file)
+    with then_step("pecot-workflow の skills レーンが含まれる"):
+        assert "pecot-workflow:test-skills" in lanes
 
 
 @allure.title("{changed_file} を変更しても、{release_lane} はキャッシュを再利用する")
@@ -571,16 +598,20 @@ def test_release_lane_is_cached_and_not_run_by_unrelated_changes(
     release_lane: str,
 ) -> None:
     """`cli/src` や `SKILL.md` などを変更した場合の、release レーンのテストです。そのファイルが release レーンの inputs に含まれず、レーンの `cache` が `true` であることを確認します。"""
-    with allure.step("cli/src などの変更を、release レーンが読まないことを確かめる"):
-        assert release_lane not in _lanes_reading(lane_input_files, changed_file)
-    with allure.step("nx graph を書き出し、release レーンの設定を取り出す"):
+    with given_step("全レーンの inputs のファイルを集めてある"):
         graph_file = tmp_path / "graph.json"
+        lane_inputs = lane_input_files
+    with when_step(
+        "変更したファイルを inputs に持つレーンを調べ、nx graph から release レーンの設定を取り出す"
+    ):
+        lanes = _lanes_reading(lane_inputs, changed_file)
         _nx(nx_bin, "graph", f"--file={graph_file}")
         project, target = release_lane.split(":")
         nodes = json.loads(graph_file.read_text(encoding="utf-8"))["graph"]["nodes"]
         config = nodes[project]["data"]["targets"][target]
         attach_json(f"graph.json の {release_lane}", config)
-    with allure.step("release レーンが cache: true であることを確かめる"):
+    with then_step("release レーンは変更を読まず、cache は true になる"):
+        assert release_lane not in lanes
         assert config.get("cache") is True
 
 
@@ -603,8 +634,12 @@ def test_nx_release_lane_follows_its_inputs(
     lane_input_files: dict[str, set[str]], changed_file: str
 ) -> None:
     """nx の本体やリリースの設定を変更した場合のテストです。`.nx/nx-release` の `nx-release:test-unit` レーンの inputs に、そのファイルが含まれることを確認します。"""
-    with allure.step("nx の更新と release の設定の変更を、nx-release のレーンが読むことを確かめる"):
-        assert "nx-release:test-unit" in _lanes_reading(lane_input_files, changed_file)
+    with given_step("全レーンの inputs のファイルを集めてある"):
+        lane_inputs = lane_input_files
+    with when_step("nx や release の設定のファイルを inputs に持つレーンを調べる"):
+        lanes = _lanes_reading(lane_inputs, changed_file)
+    with then_step("nx-release のレーンが含まれる"):
+        assert "nx-release:test-unit" in lanes
 
 
 # -----------------------------------------------------------------------------
@@ -624,8 +659,9 @@ def test_nx_release_lane_follows_its_inputs(
 @allure.title("pecot-visual のテストのレーンは、共有の install と build-cli のタスクに依存する")
 def test_pecotv_test_lanes_depend_on_shared_install_and_build(tmp_path: Path, nx_bin: Path) -> None:
     """`pecot-visual` のレーンの、task graph のテストです。すべてのレーンが `install` に依存し、`test-cli` などの dist を読むレーンが `build-cli` にも依存することを確認します。"""
-    with allure.step("pecot-visual の test の依存を graph に書き出して集める"):
+    with given_step("pecot-visual の test の依存を書き出す graph ファイルの置き場を決める"):
         graph_file = tmp_path / "graph.json"
+    with when_step("pecot-visual の test の依存を graph に書き出して集める"):
         _nx(nx_bin, "run-many", "-t", "test", "-p", "pecot-visual", f"--graph={graph_file}")
         tasks = json.loads(graph_file.read_text(encoding="utf-8"))["tasks"]
         # nx 24 の dependencies は、task id から `[{"id": <依存 task id>}]` への対応になる。
@@ -635,7 +671,7 @@ def test_pecotv_test_lanes_depend_on_shared_install_and_build(tmp_path: Path, nx
         }
         attach_json("graph.json のタスクの依存", {task: sorted(ids) for task, ids in deps.items()})
         lanes = [t for t in tasks["tasks"] if t.startswith("pecot-visual:test-")]
-    with allure.step("レーンが install と build を共有して待つことを確かめる"):
+    with then_step("レーンが install と build を共有して待つ"):
         assert "pecot-visual:test-compare" in lanes, lanes
         for lane in lanes:
             assert "pecot-visual:install" in deps[lane], f"{lane} が install に依存しない"
@@ -680,7 +716,7 @@ def test_pecotv_test_lanes_depend_on_shared_install_and_build(tmp_path: Path, nx
 )
 def test_lockfile_only_commit_affects_nothing_via_base_head(nx_bin: Path, tmp_path: Path) -> None:
     """複製したリポジトリで、`pnpm-lock.yaml` の依存の版だけを変更してコミットした場合のテストです。`--base` と `--head` を指定した `nx show projects --affected` が、空の一覧を返すことを確認します。"""
-    with allure.step("probe のリポを作り、nx の設定を写して base を決める"):
+    with given_step("nx の設定を写した base の commit を持つ probe のリポがある"):
         probe = tmp_path / "probe"
         # --no-hardlinks は必須とする。
         # tmp_path はリポジトリと別マウントになり得る。
@@ -722,7 +758,7 @@ def test_lockfile_only_commit_affects_nothing_via_base_head(nx_bin: Path, tmp_pa
             ["git", "rev-parse", "HEAD"], cwd=probe, check=True, capture_output=True, text=True
         ).stdout.strip()
 
-    with allure.step("lockfile の推移的な版を上げて commit する"):
+    with when_step("lockfile の推移的な版を上げて commit し、base と head で affected を調べる"):
         # プローブ 2: root lockfile だけを変更する（packages の 1 件の版を、キーと参照箇所の両方で書き換える）。
         # 実際の依存の変更にしておく。末尾へのコメント追加では、projectsAffectedByDependencyUpdates が
         # 'auto' でも通ってしまい、.nxignore を外した退行を検出できない。
@@ -733,17 +769,14 @@ def test_lockfile_only_commit_affects_nothing_via_base_head(nx_bin: Path, tmp_pa
         lockfile.write_text(bumped, encoding="utf-8")
         git("add", "-A")
         git("commit", "-q", "-m", "probe: bump transitive lockfile version")
-    with allure.step("base と head で affected を調べ、何も届かないことを確かめる"):
         head = run_attached(
             ["git", "rev-parse", "HEAD"], cwd=probe, check=True, capture_output=True, text=True
         ).stdout.strip()
-
-        assert (
-            _affected(
-                nx_bin, probe, f"--base={base}", f"--head={head}", nx_state=tmp_path / "nx-state"
-            )
-            == []
+        affected = _affected(
+            nx_bin, probe, f"--base={base}", f"--head={head}", nx_state=tmp_path / "nx-state"
         )
+    with then_step("どの project も affected にならない"):
+        assert affected == []
 
 
 # -----------------------------------------------------------------------------
@@ -1071,10 +1104,12 @@ def test_gate_selects_only_the_lanes_the_change_reaches(
     nx_bin: Path, tmp_path: Path, changed_file: str, expected: frozenset[str]
 ) -> None:
     """pre-push の確認と同じ、`nx affected` にレーン名を指定する呼び方のテストです。変更したファイルを読むレーンだけが選ばれ、関係のないレーンは選ばれないことを確認します。"""
-    with allure.step("test のレーン名を集める"):
+    with given_step("graph から test のレーン名を集めてある"):
         lanes = _graph_lane_names(nx_bin, tmp_path, "test")
-    with allure.step("変更したファイルで選ばれるレーンが期待どおりであることを確かめる"):
-        assert _selected_lanes(nx_bin, tmp_path, lanes, changed_file) == expected
+    with when_step("変更したファイルを指定してレーンを選ぶ"):
+        selected = _selected_lanes(nx_bin, tmp_path, lanes, changed_file)
+    with then_step("選ばれたレーンが期待するレーンと一致する"):
+        assert selected == expected
 
 
 @allure.title("{changed_file} を変更すると、それを読む githooks のレーンだけが選ばれる")
@@ -1165,10 +1200,11 @@ def test_gate_selects_the_githooks_lanes_that_read_the_change(
     nx_bin: Path, tmp_path: Path, changed_file: str, expected: frozenset[str]
 ) -> None:
     """githooks のレーンだけを対象にした、`nx affected` のテストです。変更したファイルを読む githooks のレーンだけが選ばれ、読まないファイルでは 1 つも選ばれないことを確認します。"""
-    with allure.step("test のレーン名を集め、変更したファイルで選ぶ"):
+    with given_step("graph から test のレーン名を集めてある"):
         lanes = _graph_lane_names(nx_bin, tmp_path, "test")
+    with when_step("変更したファイルを指定してレーンを選ぶ"):
         selected = _selected_lanes(nx_bin, tmp_path, lanes, changed_file)
-    with allure.step("選ばれた githooks のレーンが期待どおりであることを確かめる"):
+    with then_step("選ばれた githooks のレーンが期待するレーンと一致する"):
         assert {lane for lane in selected if lane.startswith("githooks:")} == expected
 
 
@@ -1262,12 +1298,12 @@ def test_workspace_catalog_commit_selects_graph_lanes_via_base_head(
     nx_bin: Path, tmp_path: Path
 ) -> None:
     """複製したリポジトリで、`pnpm-workspace.yaml` の `catalog` の値だけを変更してコミットした場合のテストです。`--base` と `--head` を指定した `nx affected` が、`githooks:test-ci` を選ばず、graph を読む 3 つの githooks のレーンだけを選ぶことを確認します。"""
-    with allure.step("probe のリポで catalog の値を変えて commit する"):
+    with given_step("graph から test のレーン名を集めてある"):
         lanes = _graph_lane_names(nx_bin, tmp_path, "test")
+    with when_step("probe のリポで catalog の値を変えて commit し、base と head でレーンを選ぶ"):
         probe, base, head = _probe_workspace_yaml_commit(tmp_path, "catalog")
-    with allure.step("base と head でレーンを選ぶ"):
         selected = _selected_lanes_between(nx_bin, probe, lanes, base, head, tmp_path / "nx-state")
-    with allure.step("選ばれた githooks のレーンが graph を読む 3 つであることを確かめる"):
+    with then_step("選ばれた githooks のレーンが graph を読む 3 つと一致する"):
         assert {lane for lane in selected if lane.startswith("githooks:")} == _GITHOOKS_GRAPH
 
 
@@ -1278,12 +1314,14 @@ def test_workspace_overrides_commit_affects_every_project_via_base_head(
     nx_bin: Path, tmp_path: Path
 ) -> None:
     """複製したリポジトリで、`pnpm-workspace.yaml` の `overrides` の値を変更してコミットした場合のテストです。`--base` と `--head` を指定した `nx show projects --affected` が、すべての project を返すことを確認します。"""
-    with allure.step("probe のリポで overrides の値を変えて commit する"):
+    with given_step("pnpm-workspace.yaml の overrides を変える先の置き場を決める"):
+        nx_state = tmp_path / "nx-state"
+    with when_step(
+        "probe のリポで overrides の値を変えて commit し、base と head で affected を調べる"
+    ):
         probe, base, head = _probe_workspace_yaml_commit(tmp_path, "overrides")
-    with allure.step("base と head で affected を調べ、すべての project が届くことを確かめる"):
-        affected = _affected(
-            nx_bin, probe, f"--base={base}", f"--head={head}", nx_state=tmp_path / "nx-state"
-        )
+        affected = _affected(nx_bin, probe, f"--base={base}", f"--head={head}", nx_state=nx_state)
+    with then_step("すべての project が affected になる"):
         assert set(affected) == _EXPECTED_PROJECTS
 
 
@@ -1295,11 +1333,12 @@ def test_graph_lanes_read_every_workspace_package_json(
     lane_input_files: dict[str, set[str]], lane: str
 ) -> None:
     """graph を作る `package.json` の、入力の宣言のテストです。`pnpm-workspace.yaml` の `packages` にある `package.json` とルートの `package.json` が、レーンの入力と過不足なく一致することを確認します。"""
-    with allure.step("workspace の package.json の一覧と、追跡するファイルを集める"):
+    with given_step("pnpm-workspace.yaml の packages から、期待する package.json の一覧を作る"):
         workspace = yaml.safe_load((_REPO_ROOT / "pnpm-workspace.yaml").read_text(encoding="utf-8"))
         expected = {f"{package}/package.json" for package in workspace["packages"]} | {
             "package.json"
         }
+    with when_step("追跡している package.json のうち、レーンが読むものを集める"):
         tracked = run_attached(
             ["git", "ls-files", "--", "*package.json"],
             cwd=_REPO_ROOT,
@@ -1308,7 +1347,7 @@ def test_graph_lanes_read_every_workspace_package_json(
             check=True,
         ).stdout.split()
         read = {f for f in lane_input_files[lane] if f in set(tracked)}
-    with allure.step("レーンが読む package.json が過不足なく一致することを確かめる"):
+    with then_step("レーンが読む package.json が、期待する一覧と過不足なく一致する"):
         assert read == expected & set(tracked), sorted(read ^ expected)
 
 
@@ -1466,18 +1505,22 @@ def test_lint_gate_selects_only_the_lanes_the_change_reaches(
     nx_bin: Path, tmp_path: Path, changed_file: str, expected: frozenset[str]
 ) -> None:
     """pre-commit の確認と同じ、`nx affected` に lint のレーン名を指定する呼び方のテストです。変更したファイルを読む lint のレーンだけが選ばれることを確認します。"""
-    with allure.step("lint のレーン名を集める"):
+    with given_step("graph から lint のレーン名を集めてある"):
         lanes = _graph_lane_names(nx_bin, tmp_path, "lint")
-    with allure.step("変更したファイルで選ばれるレーンが期待どおりであることを確かめる"):
-        assert _selected_lanes(nx_bin, tmp_path, lanes, changed_file) == expected
+    with when_step("変更したファイルを指定してレーンを選ぶ"):
+        selected = _selected_lanes(nx_bin, tmp_path, lanes, changed_file)
+    with then_step("選ばれたレーンが期待するレーンと一致する"):
+        assert selected == expected
 
 
 @allure.title("{kind} のレーン名は、nx-lanes.sh が返す名前と graph から集めた名前が一致する")
 @pytest.mark.parametrize("kind", ["test", "lint"])
 def test_gate_lane_names_match_the_lib(nx_bin: Path, tmp_path: Path, kind: str) -> None:
     """`.githooks/lib/nx-lanes.sh` の `nx_lane_targets` のテストです。この関数のレーン名が、graph の定義から集めた名前と一致することを確認します。"""
-    with allure.step("nx-lanes.sh を動かす"):
+    with given_step("nx-lanes.sh が実在する"):
         lib = _REPO_ROOT / ".githooks" / "lib" / "nx-lanes.sh"
+        assert lib.exists()
+    with when_step("nx-lanes.sh の nx_lane_targets を動かす"):
         result = run_attached(
             ["bash", "-c", f'source "{lib}" && nx_lane_targets "{nx_bin}" "{_REPO_ROOT}" {kind}'],
             capture_output=True,
@@ -1485,7 +1528,7 @@ def test_gate_lane_names_match_the_lib(nx_bin: Path, tmp_path: Path, kind: str) 
             timeout=180,
             env=_nx_env(),
         )
-    with allure.step("終了コード 0 で、graph から集めたレーン名と一致することを確かめる"):
+    with then_step("終了コード 0 で、graph から集めたレーン名と一致する"):
         assert result.returncode == 0, result.stderr
         assert result.stdout.strip().split(",") == _graph_lane_names(nx_bin, tmp_path, kind)
 
@@ -1514,38 +1557,46 @@ _NOT_LISTED = {"pnpm-lock.yaml", ".pecot/config/projects/github.com_pecotcraft_1
 @allure.title("代表ファイルの一覧は、このファイルの parametrize の代表ファイルと一致する")
 def test_representative_files_list_matches_the_parametrized_ones() -> None:
     """`representative-files.txt` のテストです。一覧の内容が、このファイルの `parametrize` が `changed_file` に渡す代表ファイルと一致することを確認します。"""
-    with allure.step("runtime の入力が実在を見る一覧を読む"):
-        listed = set(
-            (_REPO_ROOT / ".githooks/tests/representative-files.txt")
-            .read_text(encoding="utf-8")
-            .split()
-        )
-    with allure.step("このファイルの代表ファイルと一致することを確かめる"):
-        assert _parametrized_changed_files() - _NOT_LISTED == listed
+    with given_step("代表ファイルの一覧が実在する"):
+        listing = _REPO_ROOT / ".githooks/tests/representative-files.txt"
+        assert listing.exists()
+    with when_step("一覧を読み、このファイルの代表ファイルを集める"):
+        listed = set(listing.read_text(encoding="utf-8").split())
+        parametrized = _parametrized_changed_files() - _NOT_LISTED
+    with then_step("一覧がこのファイルの代表ファイルと一致する"):
+        assert parametrized == listed
 
 
 @allure.title("lint-defs は、すべてのプラグインの定義書を入力に宣言している")
 def test_lint_defs_reads_the_definitions_of_every_plugin() -> None:
     """`libs/interface-spec/project.json` のテストです。`lint-defs` の inputs に、`plugins/*/interface/` 以下のすべてのファイルが含まれることを確認します。"""
-    with allure.step("lint-defs の inputs を読む"):
-        project = json.loads((_REPO_ROOT / "libs/interface-spec/project.json").read_text("utf-8"))
+    with given_step("interface-spec の project.json が実在する"):
+        project_file = _REPO_ROOT / "libs/interface-spec/project.json"
+        assert project_file.exists()
+    with when_step("lint-defs の inputs を読む"):
+        project = json.loads(project_file.read_text("utf-8"))
         inputs = project["targets"]["lint-defs"]["inputs"]
-    with allure.step("全プラグインの定義書を読む宣言があることを確かめる"):
+    with then_step("全プラグインの定義書を読む宣言が含まれる"):
         assert "{workspaceRoot}/plugins/*/interface/**/*" in inputs
 
 
 @allure.title("lint-defs の inputs は、各プラグインの sources と tests の glob をすべて含む")
 def test_lint_defs_inputs_cover_the_sources_and_tests_of_every_plugin() -> None:
     """`targets.json` に記載した各プラグインの `sources` と `tests` の glob のテストです。それらがすべて、`lint-defs` の inputs に含まれることを確認します。"""
-    with allure.step("targets.json と lint-defs の inputs を読む"):
-        targets = json.loads((_REPO_ROOT / "libs/interface-spec/targets.json").read_text("utf-8"))
-        project = json.loads((_REPO_ROOT / "libs/interface-spec/project.json").read_text("utf-8"))
+    with given_step("interface-spec の targets.json と project.json が実在する"):
+        targets_file = _REPO_ROOT / "libs/interface-spec/targets.json"
+        project_file = _REPO_ROOT / "libs/interface-spec/project.json"
+        assert targets_file.exists()
+        assert project_file.exists()
+    with when_step("targets.json と lint-defs の inputs を読む"):
+        targets = json.loads(targets_file.read_text("utf-8"))
+        project = json.loads(project_file.read_text("utf-8"))
         inputs = {
             entry.removeprefix("{workspaceRoot}/")
             for entry in project["targets"]["lint-defs"]["inputs"]
             if isinstance(entry, str) and entry.startswith("{workspaceRoot}/")
         }
-    with allure.step("各プラグインの sources と tests の glob が inputs に覆われることを確かめる"):
+    with then_step("各プラグインの sources と tests の glob が inputs に含まれる"):
         for name, plugin in targets["plugins"].items():
             base = plugin.get("root", f"plugins/{name}")
             for key in ("sources", "tests"):
@@ -1569,16 +1620,19 @@ def _matches_by_segment(path: str, glob: str) -> bool:
 @pytest.mark.parametrize("src_dir", ["cli/src", "../../libs/workflow-core/src"])
 def test_pecot_workflow_sources_list_every_directory_of_cli_node_src(src_dir: str) -> None:
     """`targets.json` の `pecot-workflow` の `sources` のテストです。`tests` を除き、`.ts` を直下に持つディレクトリがすべて、`sources` のいずれかの glob に載ることを確認します。ディレクトリの一部のファイルだけを名指しする glob も、載っていると数えます。"""
-    with allure.step("sources の glob と、.ts を持つディレクトリを集める"):
-        sources = json.loads((_REPO_ROOT / "libs/interface-spec/targets.json").read_text("utf-8"))[
-            "plugins"
-        ]["pecot-workflow"]["sources"]
+    with given_step("interface-spec の targets.json が実在する"):
+        targets_file = _REPO_ROOT / "libs/interface-spec/targets.json"
+        assert targets_file.exists()
+    with when_step("sources の glob と、.ts を持つディレクトリを集める"):
+        sources = json.loads(targets_file.read_text("utf-8"))["plugins"]["pecot-workflow"][
+            "sources"
+        ]
         globs = [posixpath.normpath(f"plugins/pecot-workflow/{glob}") for glob in sources]
         src = _REPO_ROOT / posixpath.normpath(f"plugins/pecot-workflow/{src_dir}")
         directories = {
             path.parent for path in src.rglob("*.ts") if "tests" not in path.relative_to(src).parts
         }
-    with allure.step("どのディレクトリも sources の glob に載ることを確かめる"):
+    with then_step("どのディレクトリも sources の glob に含まれる"):
         assert directories, f"{src_dir} に .ts が無い"
         for directory in sorted(directories):
             relative = directory.relative_to(_REPO_ROOT).as_posix()

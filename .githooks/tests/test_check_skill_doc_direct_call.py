@@ -11,6 +11,7 @@ from pathlib import Path
 
 import allure
 import pytest
+from scenario import given_step, then_step, when_step
 
 
 @pytest.fixture
@@ -30,32 +31,34 @@ def _make_skill(git, repo: Path, rel: str, content: str) -> None:
 @allure.title("SKILL.md が pecotv の CLI だけを使っていると、成功で終わる")
 def test_pecotv_cli_only_passes(script_dir: Path, skill_repo: Path, run_script, git) -> None:
     """`check-skill-doc-direct-call.sh` の、SKILL.md に `pecotv slidev create` だけを書いた場合のテストです。終了コード 0 で終わることを確認します。"""
-    with allure.step("pecotv の CLI だけを書いた SKILL.md を用意して hook を動かす"):
+    with given_step("pecotv の CLI だけを書いた SKILL.md がある"):
         _make_skill(
             git,
             skill_repo,
             "v-slidev",
             "実行例:\n```bash\npecotv slidev create ./out\n```",
         )
+    with when_step("check-skill-doc-direct-call.sh を実行する"):
         result = run_script(script_dir / "check-skill-doc-direct-call.sh", cwd=skill_repo)
 
-    with allure.step("終了コード 0 を確かめる"):
+    with then_step("終了コード 0 で終わる"):
         assert result.returncode == 0
 
 
 @allure.title("SKILL.md が python3 でプラグインのスクリプトを直接呼んでいると、失敗で終わる")
 def test_python3_abs_path_fails(script_dir: Path, skill_repo: Path, run_script, git) -> None:
     """SKILL.md に `python3 plugins/pecot-visual/skills/` から始まるパスで、スクリプトを直接呼ぶ記述がある場合のテストです。終了コード 1 で終わり、SKILL.md のパスと該当の記述、許可リストの機構が存在しない旨を出力することを確認します。"""
-    with allure.step("python3 で絶対パスの script を呼ぶ SKILL.md を用意して hook を動かす"):
+    with given_step("python3 でプラグインのスクリプトを絶対パスで直接呼ぶ SKILL.md がある"):
         _make_skill(
             git,
             skill_repo,
             "v-slidev",
             "実行例:\npython3 plugins/pecot-visual/skills/v-slidev/scripts/create_presentation.py\n",
         )
+    with when_step("check-skill-doc-direct-call.sh を実行する"):
         result = run_script(script_dir / "check-skill-doc-direct-call.sh", cwd=skill_repo)
 
-    with allure.step("終了コード 1 と、違反箇所の表示を確かめる"):
+    with then_step("終了コード 1 で終わり、SKILL.md のパスと該当の記述と注意書きを出力する"):
         assert result.returncode == 1
         out = result.stdout + result.stderr
         assert "plugins/pecot-visual/skills/v-slidev/SKILL.md" in out
@@ -66,16 +69,17 @@ def test_python3_abs_path_fails(script_dir: Path, skill_repo: Path, run_script, 
 @allure.title("SKILL.md が python3 で scripts の相対パスのスクリプトを呼んでいると、失敗で終わる")
 def test_python3_rel_path_fails(script_dir: Path, skill_repo: Path, run_script, git) -> None:
     """SKILL.md に `python3 scripts/drawio-url.py` の形の記述がある場合のテストです。終了コード 1 で終わり、該当の記述を出力することを確認します。"""
-    with allure.step("python3 で相対パスの script を呼ぶ SKILL.md を用意して hook を動かす"):
+    with given_step("python3 で scripts の相対パスのスクリプトを呼ぶ SKILL.md がある"):
         _make_skill(
             git,
             skill_repo,
             "v-drawio",
             "実行例:\npython3 scripts/drawio-url.py ./output/foo.drawio\n",
         )
+    with when_step("check-skill-doc-direct-call.sh を実行する"):
         result = run_script(script_dir / "check-skill-doc-direct-call.sh", cwd=skill_repo)
 
-    with allure.step("終了コード 1 と、違反箇所の表示を確かめる"):
+    with then_step("終了コード 1 で終わり、該当の記述を出力する"):
         assert result.returncode == 1
         assert "python3 scripts/drawio-url.py" in (result.stdout + result.stderr)
 
@@ -83,11 +87,12 @@ def test_python3_rel_path_fails(script_dir: Path, skill_repo: Path, run_script, 
 @allure.title("SKILL.md に uv run の記述があると、失敗で終わる")
 def test_uv_run_fails(script_dir: Path, skill_repo: Path, run_script, git) -> None:
     """SKILL.md に `uv run` でスクリプトを実行する記述がある場合のテストです。終了コード 1 で終わり、`uv run` を含むメッセージを出力することを確認します。"""
-    with allure.step("uv run を書いた SKILL.md を用意して hook を動かす"):
+    with given_step("uv run を書いた SKILL.md がある"):
         _make_skill(git, skill_repo, "v-slidev", "uv run --directory /x do_something\n")
+    with when_step("check-skill-doc-direct-call.sh を実行する"):
         result = run_script(script_dir / "check-skill-doc-direct-call.sh", cwd=skill_repo)
 
-    with allure.step("終了コード 1 と、違反箇所の表示を確かめる"):
+    with then_step("終了コード 1 で終わり、該当の記述を出力する"):
         assert result.returncode == 1
         assert "uv run" in (result.stdout + result.stderr)
 
@@ -95,7 +100,7 @@ def test_uv_run_fails(script_dir: Path, skill_repo: Path, run_script, git) -> No
 @allure.title("CHANGELOG.md の中の違反の表記は、対象にしない")
 def test_changelog_out_of_scope(script_dir: Path, skill_repo: Path, run_script, git) -> None:
     """正常な SKILL.md を 1 件用意したうえで、`CHANGELOG.md` に `python3 scripts/` や `uv run` の記述を入れた場合のテストです。`CHANGELOG.md` は対象の範囲外のため、終了コード 0 で終わることを確認します。"""
-    with allure.step("正常な SKILL.md と、違反表記のある CHANGELOG.md を用意して hook を動かす"):
+    with given_step("正常な SKILL.md と、違反の表記を含む CHANGELOG.md がある"):
         _make_skill(
             git,
             skill_repo,
@@ -106,7 +111,8 @@ def test_changelog_out_of_scope(script_dir: Path, skill_repo: Path, run_script, 
         cl.parent.mkdir(parents=True, exist_ok=True)
         cl.write_text("旧表記: python3 scripts/drawio-url.py や uv run create が含まれている\n")
         git(skill_repo, "add", str(cl.relative_to(skill_repo)))
+    with when_step("check-skill-doc-direct-call.sh を実行する"):
         result = run_script(script_dir / "check-skill-doc-direct-call.sh", cwd=skill_repo)
 
-    with allure.step("終了コード 0（CHANGELOG は対象外）を確かめる"):
+    with then_step("CHANGELOG.md は対象外として、終了コード 0 で終わる"):
         assert result.returncode == 0
