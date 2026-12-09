@@ -3,6 +3,8 @@ import { execFileSync } from 'node:child_process'
 import { readFileSync } from 'node:fs'
 import path from 'node:path'
 
+import type { ServerToolsOptions } from '../domain/server-tools.js'
+
 function git(cwd: string, arguments_: readonly string[]): string {
   return execFileSync('git', arguments_, { cwd, encoding: 'utf8', stdio: ['pipe', 'pipe', 'pipe'], maxBuffer: 64 * 1024 * 1024 })
 }
@@ -46,4 +48,11 @@ export function definitionAt(repositoryRoot: string, directory: string): (refere
     }
     return JSON.parse(git(repositoryRoot, ['show', `${reference}:plugins/${directory}/interface/generated.json`]))
   }
+}
+
+/**
+plugins/<directory> のサーバの接続の確かめに渡すものを、作業ツリーの plugin.json と nx.json から組み立てます
+*/
+export function serverToolsOptions(repositoryRoot: string, directory: string): ServerToolsOptions {
+  throw new Error(`serverToolsOptions は未実装です: ${repositoryRoot} ${directory}`)
 }
