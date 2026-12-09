@@ -1,9 +1,8 @@
-@e2e
+@e2e @sandbox
 Feature: pecot-board-sync
 
   Scenario: 鍵の変数が無いリポで雛形の board-sync を起動すると、sync の job を飛ばし、run は失敗しない
-    Given 流す先に検証用のリポとボードを使う
-    And 検証用のリポのブランチに作業ツリーの pecot-board-sync の雛形を入れる
+    Given 検証用のリポのブランチに作業ツリーの pecot-board-sync の雛形を入れる
     And 検証用のリポの変数 PECOT_BOARD_SYNC_APP_CLIENT_ID を雛形の確かめの間だけ外す
     When 利用者が次のコマンドを実行する
       """

@@ -1,9 +1,8 @@
-@e2e
+@e2e @sandbox
 Feature: pecot-board-sync
 
   Scenario: 前提の Issue を PR 無しで閉じると、board-sync が issues の契機で動き、待つ Issue を Ready に移す
-    Given 流す先に検証用のリポとボードを使う
-    And 検証用のリポの main に作業ツリーの pecot-board-sync の雛形を入れる
+    Given 検証用のリポの main に作業ツリーの pecot-board-sync の雛形を入れる
     And 雛形の確かめに、検証用のボードに前提の Issue と、それを待つ Blocked の Issue がある
     When 利用者が次のコマンドを実行する
       """

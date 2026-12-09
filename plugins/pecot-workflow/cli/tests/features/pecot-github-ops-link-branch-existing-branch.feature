@@ -1,9 +1,8 @@
-@e2e
+@e2e @sandbox
 Feature: pecot-github-ops
 
   Scenario: 同じ名前のブランチがあるときに link-branch を起動すると、github-api の失敗と既にあることを返す
-    Given 流す先に検証用のリポとボードを使う
-    And 検証用のリポのブランチに作業ツリーの pecot-github-ops の雛形を入れる
+    Given 検証用のリポのブランチに作業ツリーの pecot-github-ops の雛形を入れる
     And 雛形の確かめに、Issue と、その番号で終わる紐づけの無いブランチがある
     When 利用者が次のコマンドを実行する
       """

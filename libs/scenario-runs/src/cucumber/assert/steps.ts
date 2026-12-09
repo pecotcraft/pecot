@@ -15,10 +15,6 @@ Given('利用者がクラウドのスレッドで {word} を読み込んでい�
   this.plugins.push(plugin)
 })
 
-Given('流す先に手元のディレクトリを使う', function (this: AssertWorld) {
-  mkdirSync(this.childCwd, { recursive: true })
-})
-
 When('利用者が次の依頼を送る', async function (this: AssertWorld, block: string) {
   await runThread(this, this.fill(block))
 })

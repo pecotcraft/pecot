@@ -79,6 +79,7 @@ async function withServer<T>(world: AssertWorld, use: (client: Client) => Promis
 
 Given('手元のディレクトリに、テーマを参照するスライドの talk-dir がある', async function (this: AssertWorld) {
   const theme = path.join(this.childCwd, 'theme')
+  mkdirSync(this.childCwd, { recursive: true })
   cpSync(path.join(FIXTURE_THEMES, 'with-declaration'), theme, { recursive: true })
   const manifestPath = path.join(theme, 'package.json')
   const manifest: unknown = JSON.parse(readFileSync(manifestPath, 'utf8'))

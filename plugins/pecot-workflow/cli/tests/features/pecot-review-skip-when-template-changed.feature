@@ -1,9 +1,8 @@
-@e2e
+@e2e @sandbox
 Feature: pecot-review
 
   Scenario: レビューの雛形を変える PR を作ると、レビューを飛ばし、Finish の step がコメント無しで成功する
-    Given 流す先に検証用のリポとボードを使う
-    And 検証用のリポの main に作業ツリーの pecot-review の雛形を入れる
+    Given 検証用のリポの main に作業ツリーの pecot-review の雛形を入れる
     And 雛形の確かめに、レビューの雛形を変えるブランチがある
     When 利用者が次のコマンドを実行する
       """

@@ -135,7 +135,7 @@ function repositoryName(target: SandboxTarget): string {
 function sandboxOf(world: AssertWorld): SandboxTarget {
   const target = world.sandbox
   if (target === undefined) {
-    throw new Error('検証用のリポがありません。先に「流す先に検証用のリポとボードを使う」を置いてください')
+    throw new Error('検証用のリポがありません。Scenario に @sandbox のタグを付けてください')
   }
   const state = stateOf(world)
   if (!state.environment.has('CUJ_REPO')) {

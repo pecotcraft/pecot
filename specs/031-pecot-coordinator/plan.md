@@ -53,7 +53,7 @@ GitHub Actions の JavaScript の action（`runs.using: node24`、rollup でま�
 | VI. 層の分離 | 合格 | ドメイン層（`libs/workflow-core` の domain）は I/O を持たない。GitHub の I/O は、スレッドではエージェントの MCP のツール、Actions では `libs/workflow-core` のインフラ層が受け持つ |
 | VII. シンプルさ | 合格 | 新しい project は 3 つで、どれも置き場所の決まりと役割の分け方（FR-010・FR-023）から要る。クラウドのスレッド向けのスキルは別に作らない |
 | VIII. 抽象化しない | 合格 | GitHub 公式の MCP のツールをスキルから直接呼ぶ。action は処理ごとに 1 つで、共通の包みを作らない |
-| IX. 統合を先にするテスト | 合格 | 試していない手と token を Phase 2 で実物で試してから作り替える。作り替えた後は、sandbox への CUJ を手元とクラウドのスレッドで流す |
+| IX. モックより実物でテストする | 合格 | 試していない手と token を Phase 2 で実物で試してから作り替える。作り替えた後は、sandbox への CUJ を手元とクラウドのスレッドで流す |
 
 Phase 1 の後の再確認（2026-11-26）: 合格。ルート直下に `actions/` を足すのは、利用者が 2026-11-26 に許した。`.claude/rules/repo-root-layout.md` の一覧と hook の `ALLOWED` を同じ変更で直す。原則 II は、利用者が 2026-11-26 に許した直しで 5.0.0 にし、この計画の PR で入れる。
 

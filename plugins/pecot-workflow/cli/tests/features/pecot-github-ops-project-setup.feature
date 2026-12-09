@@ -1,9 +1,8 @@
-@e2e
+@e2e @sandbox
 Feature: pecot-github-ops
 
   Scenario: 使い捨てのボードに project-fields・project-view・project-link を起動すると、欄とビューが結果と同じになる
-    Given 流す先に使い捨てのボードを使う
-    And 検証用のリポのブランチに作業ツリーの pecot-github-ops の雛形を入れる
+    Given 検証用のリポのブランチに作業ツリーの pecot-github-ops の雛形を入れる
     And 雛形の確かめに、題に接頭辞のある使い捨てのボードがある
     When 利用者が次のコマンドを実行する
       """

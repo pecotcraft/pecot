@@ -8,7 +8,7 @@ Claude Code 向けプラグインの monorepo（nx workspace）。1 ディレク
 
 | ディレクトリ | 役割 | nx project | test レーン（target） |
 |---|---|---|---|
-| `plugins/pecot-workflow` | Issue/PR/リリース運用のワークフロー管理 | `pecot-workflow` | `test-cli` / `test-hooks` / `test-skills` / `test-release` / `test-features-e2e` |
+| `plugins/pecot-workflow` | Issue/PR/リリース運用のワークフロー管理 | `pecot-workflow` | `test-cli` / `test-hooks` / `test-skills` / `test-release` / `test-features` / `test-features-e2e` |
 | `plugins/pecot-visual` | ビジュアル系スキル（Slidev / draw.io） | `pecot-visual` | `test-cli` / `test-slidev` / `test-hooks` / `test-compare` / `test-release` / `test-skills` / `test-features-e2e` |
 | `plugins/pecot-tools` | 許可リストで限定した awscli コマンドの MCP サーバ | `pecot-tools` | `test-cli` / `test-release` / `test-features-e2e` |
 | `plugins/pecot-coordinator` | claude.ai のプロジェクトの coordinator が Issue を割り振るスキル | `pecot-coordinator` | `test-skills` / `test-features-e2e` |
@@ -47,7 +47,7 @@ Claude Code 向けプラグインの monorepo（nx workspace）。1 ディレク
   - 絞り方は、vitest・pytest はファイル・ケース、bats は 1 ファイル
 - CI の失敗の再現は ci-repro スキルに従う
 - 検証用のリポは `pecotcraft/pecot-sandbox`、ボードは `pecot sandbox`
-  - 外へ書き込む CUJ は、検証用を流す先にする。このリポを流す先にしない
+  - 外へ書き込む CUJ は、検証用をテスト環境にする。このリポをテスト環境にしない
   - 検証用へ書き込むときは、PR を 1 本作るだけのときも、`sandbox-check` スキルに従う
 - 手元の検証は pre-commit（lint は `nx-affected-lint`）と commit-msg が行う。hook の一覧は `.pre-commit-config.yaml`
 

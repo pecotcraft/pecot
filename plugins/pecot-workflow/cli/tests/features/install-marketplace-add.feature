@@ -2,8 +2,7 @@
 Feature: pecot のマーケットプレイス
 
   Scenario: マーケットプレイスを足して 4 つのプラグインを入れると、どれも成功し、一覧に 4 つが並ぶ
-    Given 流す先に手元のディレクトリを使う
-    And 導入の確かめのために、Claude Code の設定のディレクトリを空にする
+    Given 導入の確かめのために、Claude Code の設定のディレクトリを空にする
     When 利用者が次のコマンドを実行する
       """
       claude plugin marketplace add https://github.com/pecotcraft/pecot.git

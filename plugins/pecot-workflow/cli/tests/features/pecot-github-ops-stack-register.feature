@@ -1,9 +1,8 @@
-@e2e
+@e2e @sandbox
 Feature: pecot-github-ops
 
   Scenario: 親と子の PR で stack-register を 2 回起動すると、親と子の順のスタックが 1 つできて変わらない
-    Given 流す先に検証用のリポとボードを使う
-    And 検証用のリポのブランチに作業ツリーの pecot-github-ops の雛形を入れる
+    Given 検証用のリポのブランチに作業ツリーの pecot-github-ops の雛形を入れる
     And 雛形の確かめに、親と子の draft の PR がある
     When 利用者が次のコマンドを実行する
       """

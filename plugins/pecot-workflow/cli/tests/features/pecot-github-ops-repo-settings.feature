@@ -1,9 +1,8 @@
-@e2e
+@e2e @sandbox
 Feature: pecot-github-ops
 
   Scenario: repo-settings を起動すると、ok を返し、検証用のリポの設定のずれが 0 件になる
-    Given 流す先に検証用のリポとボードを使う
-    And 検証用のリポのブランチに作業ツリーの pecot-github-ops の雛形を入れる
+    Given 検証用のリポのブランチに作業ツリーの pecot-github-ops の雛形を入れる
     When 利用者が次のコマンドを実行する
       """
       gh api -X POST "repos/$CUJ_REPO/actions/workflows/pecot-github-ops.yml/dispatches" -f ref="$CUJ_REF" -f "inputs[operation]=repo-settings" -f "inputs[request_id]=$CUJ_REQUEST_ID-1" -f "inputs[params]={}"

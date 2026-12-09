@@ -25,6 +25,12 @@
   },
   {
     "project": "pecot-workflow",
+    "target": "test-features",
+    "plugin": "pecot-workflow",
+    "results": "plugins/pecot-workflow/test-results/test-features/allure-results"
+  },
+  {
+    "project": "pecot-workflow",
     "target": "test-features-e2e",
     "plugin": "pecot-workflow",
     "excluded": "シナリオ（.feature）のテスト。子のエージェントを呼ぶので CI のレーンにせず、手で起動する（.githooks/lib/nx-lanes.sh の NX_LANE_EXCLUDED_TARGETS）"

@@ -27,6 +27,9 @@ function applyContext(world: EvalWorld, text: string, documentString: string | u
     addMock: (server, tool, content) => {
       world.mocks.push({ server, tool, content })
     },
+    appendSystemPrompt: (text) => {
+      world.systemPrompts.push(text)
+    },
   }, matched.captures, documentString)
   world.givens.push(text)
 }

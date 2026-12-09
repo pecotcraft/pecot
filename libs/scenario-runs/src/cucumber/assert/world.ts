@@ -19,7 +19,10 @@ export class AssertWorld extends World {
   */
   readonly plugins: string[] = []
   readonly commands: string[] = []
-  childCwd = path.join(this.runDirectory, 'work')
+  /**
+  子のプロセスの作業のディレクトリ。@sandbox では検証用のリポを clone する
+  */
+  readonly childCwd = path.join(this.runDirectory, 'work')
   streamFile: string | undefined
   lines: readonly unknown[] = []
   commandOutput = ''
@@ -52,7 +55,7 @@ export class AssertWorld extends World {
       return text
     }
     if (this.sandbox === undefined) {
-      throw new Error('{{prefix}} を使うには、先に「流す先に検証用のリポとボードを使う」を置いてください')
+      throw new Error('{{prefix}} を使うには、Scenario に @sandbox のタグを付けてください')
     }
     return text.split('{{prefix}}').join(this.sandbox.titlePrefix)
   }

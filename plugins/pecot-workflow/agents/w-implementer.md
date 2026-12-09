@@ -1,6 +1,6 @@
 ---
 name: w-implementer
-description: コードの実装とテストの作成を担うエージェント。計画の Files にある作業単位を実装させるときに使う。
+description: コードの実装とテストの作成を担うエージェント。計画の承認の後の実装と w-pr の修正を、作業単位ごとに任せるときに使う。
 model: sonnet
 autoCompactWindow: 300000
 disallowedTools:

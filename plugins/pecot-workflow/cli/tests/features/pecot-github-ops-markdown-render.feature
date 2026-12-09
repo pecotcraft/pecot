@@ -1,9 +1,8 @@
-@e2e
+@e2e @sandbox
 Feature: pecot-github-ops
 
   Scenario: Markdown を一時ブランチに送って markdown-render を起動すると、render の job だけが動き ok を返す
-    Given 流す先に検証用のリポとボードを使う
-    And 検証用のリポのブランチに作業ツリーの pecot-github-ops の雛形を入れる
+    Given 検証用のリポのブランチに作業ツリーの pecot-github-ops の雛形を入れる
     And 雛形の確かめに、描かせる Markdown のファイルが手元にある
     When 利用者が次のコマンドを実行する
       """

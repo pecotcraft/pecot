@@ -293,7 +293,7 @@ describe('w-active の手順', () => {
   })
 
   it('実装の Step は、シナリオのテストを main が cuj-run.md に従って実行すると書き、リンク先が実在する', async () => {
-    await explains('`w-active` の実装の Step のテストです。計画の Scenarios の シナリオのテストを `cuj-run.md` に従って実行すると書かれ、リンク先のファイルが存在することを確認します。')
+    await explains('`w-active` の実装の Step のテストです。計画の Rules のシナリオのテストを `cuj-run.md` に従って実行すると書かれ、リンク先のファイルが存在することを確認します。')
     const skill = await givenStep('確かめるスキルが w-active になっている', () => 'w-active')
     const { text, headings } = await whenStep('SKILL.md の本文と Step の見出しを読む', () => {
       const text = readSkill(skill)
@@ -301,7 +301,7 @@ describe('w-active の手順', () => {
     })
     const body = await whenStep('実装の Step の本文を取り出す', () => sectionBody(text, titleIndex(headings, '実装')))
     await thenStep('実装の Step は、シナリオのテストを main が cuj-run.md に従って実行すると書き、リンク先が実在する', () => {
-      expect(body).toContain('シナリオのテストは、main が [CUJ の流し方](../w-help/references/cuj-run.md) に従って実行する。')
+      expect(body).toContain('シナリオのテストは、main が [CUJ の実行方法](../w-help/references/cuj-run.md) に従って実行する。')
       expect(existsSync(path.join(pluginRoot, 'skills', 'w-help', 'references', 'cuj-run.md'))).toBe(true)
     })
   })
@@ -426,7 +426,7 @@ describe('w-review の手順', () => {
     const body = await whenStep('Step 1 の本文を取り出す', () => sectionBody(text, numberIndex(headings, 1)))
     await thenStep('w-review の Step 1 は、PR が閉じる Issue とコメントを公式の MCP で読み、計画が存在しなければ計画と比較する手順を省略する', () => {
       expect(body).not.toContain('pr_show')
-      for (const phrase of ['`pull_request_read`', '閉じるキーワード', '`issue_read`', '`get_comments`', '`## Plan` と `## PECOT-Workflow`', '計画と照らす手順を飛ばしてレビューを続ける']) expect(body).toContain(phrase)
+      for (const phrase of ['`pull_request_read`', '閉じるキーワード', '`issue_read`', '`get_comments`', '`## Story` と `## Rules`', '計画と照らす手順を飛ばしてレビューを続ける']) expect(body).toContain(phrase)
     })
   })
 
@@ -597,17 +597,17 @@ describe('w-pr の手順', () => {
     })
   })
 
-  it('Step 5 のシナリオのテストの再実行は、main だけが計画の Verification と同じコマンドで実行する', async () => {
-    await explains('`w-pr` の Step 5 のテストです。修正がシナリオのテストの対象に触れるときは、`main` が計画の Verification と同じコマンドでテストを再実行すると書かれていることを確認します。シナリオのテストは `cuj-run.md` に従い、再実行を `main` だけが行うと書かれていることも確認します。')
+  it('Step 5 のシナリオのテストの再実行は、main だけが計画の Rules のシナリオのテストを実行する', async () => {
+    await explains('`w-pr` の Step 5 のテストです。修正がシナリオのテストの対象に触れるときは、`main` が計画の Rules のシナリオのテストを再実行すると書かれていることを確認します。シナリオのテストは `cuj-run.md` に従い、再実行を `main` だけが行うと書かれていることも確認します。')
     const skill = await givenStep('確かめるスキルが w-pr になっている', () => 'w-pr')
     const { text, headings } = await whenStep('SKILL.md の本文と Step の見出しを読む', () => {
       const text = readSkill(skill)
       return { text, headings: stepHeadings(text) }
     })
     const body = await whenStep('Step 5 の本文を取り出す', () => sectionBody(text, numberIndex(headings, 5)))
-    await thenStep('Step 5 のシナリオのテストの再実行は、main だけが計画の Verification と同じコマンドで実行する', () => {
-      expect(body).toContain('main が計画の Verification と同じコマンドでテストを再実行する。')
-      expect(body).toContain('シナリオのテストは [CUJ の流し方](../w-help/references/cuj-run.md) に従って実行する。')
+    await thenStep('Step 5 のシナリオのテストの再実行は、main だけが計画の Rules のシナリオのテストを実行する', () => {
+      expect(body).toContain('main が計画の Rules のシナリオのテストを再実行する。')
+      expect(body).toContain('シナリオのテストは [CUJ の実行方法](../w-help/references/cuj-run.md) に従って実行する。')
       expect(body).toContain('テストの再実行は main だけが実施する。')
     })
   })
@@ -813,7 +813,7 @@ describe('w-handoff の手順', () => {
     })
     const body = await whenStep('Step 2 の本文を取り出す', () => sectionBody(text, numberIndex(headings, 2)))
     await thenStep('Step 2 は、diff と計画のコメントを比較し、テンプレートのガイドで書いた本文を issue_comment_check に通して Epic に投稿する', () => {
-      for (const phrase of ['`gh pr diff', '`## Plan` と `## PECOT-Workflow`', '`pecot-template://comment/merge-diff`', '`issue_comment_check`', '`add_issue_comment`', '計画どおりで違いが無いときも、その旨を投稿する。']) {
+      for (const phrase of ['`gh pr diff', '`## Story` と `## Rules`', '`pecot-template://comment/merge-diff`', '`issue_comment_check`', '`add_issue_comment`', '計画どおりで違いが無いときも、その旨を投稿する。']) {
         expect(body).toContain(phrase)
       }
     })
@@ -1824,12 +1824,12 @@ function skillDocuments(root: string): readonly string[] {
 }
 
 describe('利用者に聞く手', () => {
-  // ツールを拒む一覧を書く参照と、CUJ の流し方を書く参照は、聞く手順でないので除く
+  // ツールを拒む一覧を書く参照と、CUJ の実行方法を書く参照は、聞く手順でないので除く
   const ASK_TOOL_ALLOWED = new Set(['skills/w-help/references/handoff-workflow.md', 'skills/w-help/references/cuj-run.md'])
   const ASIDE_WORDS = ['地の文で尋ね', '地の文で頼む', 'ユーザーに確認', '判断を仰ぐ']
 
   it('スキルの Markdown に、AskUserQuestion と決定のカード以外の聞き方が残らない', async () => {
-    await explains('スキルの手順で利用者に聞く手のテストです。`skills` の下の Markdown に、`AskUserQuestion` と、地の文で聞く言い回しが存在しないことを確認します。ツールを拒む一覧と CUJ の流し方を書く参照は除きます。')
+    await explains('スキルの手順で利用者に聞く手のテストです。`skills` の下の Markdown に、`AskUserQuestion` と、地の文で聞く言い回しが存在しないことを確認します。ツールを拒む一覧と CUJ の実行方法を書く参照は除きます。')
     const root = await givenStep('確かめる文書が skills の下の Markdown になっている', () => 'skills')
     const { documents, found } = await whenStep('skills の下の Markdown を集めて、聞き方の言葉を探す', () => {
       const documents = skillDocuments(root)

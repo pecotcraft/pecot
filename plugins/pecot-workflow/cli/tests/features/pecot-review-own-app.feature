@@ -1,9 +1,8 @@
-@e2e
+@e2e @sandbox
 Feature: pecot-review
 
   Scenario: 自前の App の変数があるリポで PR を作ると、レビューが ## Findings のコメントを github-actions[bot] で付ける
-    Given 流す先に検証用のリポとボードを使う
-    And 検証用のリポの main に作業ツリーの pecot-review の雛形を入れる
+    Given 検証用のリポの main に作業ツリーの pecot-review の雛形を入れる
     And 雛形の確かめに、検証用のリポの変数 PECOT_AGENT_APP_CLIENT_ID が置いてある
     And 雛形の確かめに、指摘の出る変更を載せたブランチがある
     When 利用者が次のコマンドを実行する

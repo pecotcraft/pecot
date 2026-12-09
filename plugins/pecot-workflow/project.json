@@ -40,7 +40,7 @@
     },
     "test": {
       "executor": "nx:noop",
-      "dependsOn": ["test-cli", "test-hooks", "test-skills", "test-release"],
+      "dependsOn": ["test-cli", "test-hooks", "test-skills", "test-release", "test-features"],
       "metadata": {
         "description": "CI と manual の stage の nx-affected-tests が起動する起点。レーン（test-*）はそれぞれの inputs でキャッシュされ、入力の変わったレーンだけが実行される。"
       }
@@ -54,6 +54,30 @@
       },
       "options": {
         "command": "node libs/scenario-runs/bin/test-features.mjs --project pecot-workflow"
+      }
+    },
+    "test-features": {
+      "executor": "nx:run-commands",
+      "inputs": [
+        "{projectRoot}/cli/src/**/*",
+        "{projectRoot}/cli/templates/**/*",
+        "{projectRoot}/cli/tests/features/**/*",
+        "{projectRoot}/cli/package.json",
+        "{workspaceRoot}/libs/scenario-runs/src/**/*",
+        "{workspaceRoot}/libs/scenario-runs/package.json",
+        "^production",
+        "runtime",
+        "env",
+        "pecotPluginEnv"
+      ],
+      "outputs": ["{projectRoot}/test-results/test-features/allure-results"],
+      "dependsOn": ["install", { "projects": ["workflow-core"], "target": "build" }],
+      "metadata": {
+        "description": "cli/tests/features/ の @unit・@integration の Scenario を Cucumber.js で実行する（@e2e は除く）。step 定義は cli/src を直に読み、cli/src が読む dist は workflow-core:build が作る。"
+      },
+      "options": {
+        "command": "rm -rf test-results/test-features/allure-results && pnpm exec cucumber-js --config cli/tests/features/cucumber.mjs --tags 'not @e2e' --format-options '{\"resultsDir\":\"test-results/test-features/allure-results\"}'",
+        "cwd": "plugins/pecot-workflow"
       }
     },
     "test-cli": {

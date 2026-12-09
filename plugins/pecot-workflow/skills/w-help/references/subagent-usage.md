@@ -28,14 +28,14 @@ w-pr の Step 5 の修正と、w-active の計画の承認の後の実装の引�
 
 ## w-implementer への引き渡し
 
-計画の Files の作業単位の表から、条件に該当する単位を抽出し、1 単位を 1 回の `Agent` で起動する。条件に該当しない単位は main が実装する。
+main が、計画の Rules を、独立して実装できる作業単位に分ける。条件に該当する単位は 1 単位を 1 回の `Agent` で起動し、該当しない単位は main が実装する。
 
 ```text
 Agent ツール:
-  name: w-implementer-1（計画の表の名前に合わせる）
+  name: w-implementer-1
   subagent_type: w-implementer
-  model: 計画が単位に付けたモデル。付いていなければ sonnet
-  prompt: 計画の、その単位の指示・対象のファイル・expected_output をそのまま貼る
+  model: 「エージェントのモデル」の基準で単位ごとに選んだモデル
+  prompt: 単位の対象のファイル、計画の Rules と Questions の該当箇所、expected_output
 ```
 
 - モデルの基準は「エージェントのモデル」にある
@@ -51,7 +51,7 @@ Agent ツール:
 |---|---|---|
 | w-active の Step 9 | w-plan-reviewer | 独立したレビュー。計画を、書いた会話の経緯に引きずられずにレビューする。視点は 1 体の中で分割する |
 | w-review の Step 2 | なし（main がレビューする） | レビューの材料（PR の本文・diff・Issue）は Step 1 で main が読み終えており、サブエージェントに分割して任せる作業の文脈が無い |
-| シナリオのテストの実行（実装の Step、w-pr の Step 5） | なし（main が実行する） | シナリオのテストは計画と実装の文脈で判断が要り、受け渡すと手順だけが渡って決まりが失われる。実行の仕方は「CUJ の流し方」 |
+| シナリオのテストの実行（実装の Step、w-pr の Step 5） | なし（main が実行する） | シナリオのテストは計画と実装の文脈で判断が要り、受け渡すと手順だけが渡って決まりが失われる。実行の仕方は「CUJ の実行方法」 |
 | 計画の承認の後の実装、w-pr の Step 5 | w-implementer | 実装と修正を委譲する条件に該当するときだけ起動する。該当しなければ main が実装する |
 | pecot-visual の v-drawio・v-slidev の図 | v-diagram-creator | XML とスタイル参照を大量に読み書きし、返すのはファイルのパスだけ |
 | pecot-visual の v-slidev のページ | なし（main が作る） | ページは目次・前後のつながり・語の統一で互いに依存する。同じレイアウトの仕様は 1 回読めば足りる |
