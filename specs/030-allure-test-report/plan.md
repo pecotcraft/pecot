@@ -58,7 +58,7 @@ vitest と pytest の全レーン（12 本）に、Allure の公式のアダプ�
 | VI. 層の分離 | 合格 | レーンの定めの読み込みと判定（どのレーンがそろったか）は純粋な処理、`allure` の起動と artifact の扱いは I/O に分ける |
 | VII. シンプルさ | 合格 | 新しい nx project は作らない。PR 版のレポート・過去のレポートの保存・`historyBaseUrl`・pytest 用の `verifies` は作らない |
 | VIII. 抽象化しない | 合格 | Allure のアダプタと CLI を直接使う。結果の形を自前で作らない。`verifies` の 3 つの写しを 1 つにする |
-| IX. 統合を先にするテスト | 合格 | レポートの絞り込みは、実物の結果から作ったレポートを Chromium で開いて確かめる。出どころの確かめは、GitHub の API の応答の実物の形を入力にする。quickstart の手順を実物で動かす |
+| IX. モックより実物でテストする | 合格 | レポートの絞り込みは、実物の結果から作ったレポートを Chromium で開いて確かめる。出どころの確かめは、GitHub の API の応答の実物の形を入力にする。quickstart の手順を実物で動かす |
 
 Phase 1 の後の再確認（2026-11-23）: 合格。
 `test-report.yml` の job は、リリース版の履歴を S3 で読み書きする job が OIDC のために `id-token: write` を持つほかは、`contents: read` だけにする（2026-11-26 に改めた）。

@@ -119,8 +119,8 @@ pecot-workflow の MCP サーバの resource `pecot-template://comment/plan` を
 
 承認を受けたら、カードの `Status` を `Todo` に戻す。承認が実装の開始の合図なので、同じターンのまま、次の 3 段で main が実装する。
 
-1. テストの commit と失敗の確認 — 計画の Rules の Example を `.feature` に書き、step 定義を足して、実装より前に commit する。テストを実行し、失敗を確かめる。今の振る舞いを保つ Example は、この時点でパスすることを確かめる
-2. 実装 — 計画の Rules の Example がパスし、Questions の答えに沿うように実装する
+1. テストの commit と失敗の確認 — 計画の Rules のシナリオを `.feature` に書き、step 定義を足して、実装より前に commit する。テストを実行し、失敗を確かめる。今の振る舞いを保つシナリオは、この時点でパスすることを確かめる
+2. 実装 — 計画の Rules のシナリオがパスし、Questions の答えに沿うように実装する
 3. パスの確認 — 1 と同じコマンドでテストを実行し、パスを確かめる
 
 失敗とパスの出力は、`session_start` の結果の `workDirectory` に保存する。w-pr で、PR の Verified のシナリオの節に載せる。

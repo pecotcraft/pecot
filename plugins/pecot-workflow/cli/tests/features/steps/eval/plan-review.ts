@@ -30,7 +30,7 @@ const SCENARIOS: ReadonlyMap<string, PlannedScenario> = new Map([
   }],
 ])
 
-// level は Example の名前の後ろに書くテストレベル。undefined ならテストレベルを書かない
+// level はシナリオの名前の後ろに書くテストレベル。undefined ならテストレベルを書かない
 function planMarkdown(scenario: PlannedScenario, then: string, level: string | undefined): string {
   return [
     '## Story',
@@ -41,19 +41,16 @@ function planMarkdown(scenario: PlannedScenario, then: string, level: string | u
     '',
     `### Rule 1. ${scenario.title}`,
     '',
-    `#### Example: ${scenario.example}${level === undefined ? '' : `（テストレベル: ${level}）`}`,
+    `#### Scenario: ${scenario.example}${level === undefined ? '' : `（テストレベル: ${level}）`}`,
     '',
-    '- **Given**',
-    ...scenario.givens.map(given => `  - ${given}`),
-    '- **When**',
-    `  - ${scenario.when}`,
+    ...scenario.givens.map(given => `- **Given** ${given}`),
+    `- **When** ${scenario.when}`,
     '',
-    '    ```text',
-    `    ${scenario.input}`,
-    '    ```',
+    '  ```text',
+    `  ${scenario.input}`,
+    '  ```',
     '',
-    '- **Then**',
-    `  - ${then}`,
+    `- **Then** ${then}`,
     '',
     '## Questions',
     '',
@@ -73,16 +70,16 @@ function plannedScenario(then: string): PlannedScenario {
   return scenario
 }
 
-defineEvalContext(/^計画の Example の 1 つが「(.+)」を Then に持ち、eval で判定する記載が無い$/, (setup, [then = '']) => {
+defineEvalContext(/^計画のシナリオの 1 つが「(.+)」を Then に持ち、eval で判定する記載が無い$/, (setup, [then = '']) => {
   addPlan(setup, planMarkdown(plannedScenario(then), then, 'システムテスト'))
 })
 
 const UNTAGGED_THEN = 'out.csv の 1 行目が列の見出しになる'
 
-defineEvalContext(/^\.pecot\/work\/7\/plan\.md の ## Rules に、テストレベルの無い Example がある$/, (setup) => {
+defineEvalContext(/^\.pecot\/work\/7\/plan\.md の ## Rules に、テストレベルの無いシナリオがある$/, (setup) => {
   addPlan(setup, planMarkdown(plannedScenario(UNTAGGED_THEN), UNTAGGED_THEN, undefined))
 })
 
-defineEvalContext(/^\.pecot\/work\/7\/plan\.md の ## Rules に、テストレベルが e2e の Example がある$/, (setup) => {
+defineEvalContext(/^\.pecot\/work\/7\/plan\.md の ## Rules に、テストレベルが e2e のシナリオがある$/, (setup) => {
   addPlan(setup, planMarkdown(plannedScenario(UNTAGGED_THEN), UNTAGGED_THEN, 'e2e'))
 })

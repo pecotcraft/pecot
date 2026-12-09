@@ -70,7 +70,7 @@
 | VI. 層の分離 | 合格 | 照らし合わせ（AttributeDefinition・AttributeValue）、移行の判定、レーンの集計、写しの抜き出しと差は domain の純粋な関数に置く。GitHub の読み書きは infra に置き、コマンドとスクリプトはつなぐだけにする |
 | VII. シンプルさ | 合格 | 新しい nx project は作らない（pecot-workflow と githooks の 2 つに触る）。`pecot-lane` の値の自動判定は CLI に置かず、スキルの判断にする。ビューは 1 つだけ作る。定義のキャッシュは作らない |
 | VIII. 抽象化しない | 合格 | GitHub の API を包む層を作らず、今の infra から直接呼ぶ。`pecot-lane` の選択肢は設定に写さず、ボードだけを正にする（research R4）。名前から選択肢を引く関数は A と B で 1 つにする。`pecot-status` と組み込みの Status は `attributes` から書けなくし、列の移動を `board_move` の 1 つにする（research R7） |
-| IX. 統合を先にするテスト | 合格 | GitHub の応答は、実物の形（公開スキーマに合う JSON）を入力にする。モックは API の境界だけ。担保の網羅は、写しと一覧のテストで機械的に止める。テストの通過とは別に、quickstart を検証用のボード（`pecot sandbox`）で動かす |
+| IX. モックより実物でテストする | 合格 | GitHub の応答は、実物の形（公開スキーマに合う JSON）を入力にする。モックは API の境界だけ。担保の網羅は、写しと一覧のテストで機械的に止める。テストの通過とは別に、quickstart を検証用のボード（`pecot sandbox`）で動かす |
 
 標準との照らし合わせ（IV）:
 
