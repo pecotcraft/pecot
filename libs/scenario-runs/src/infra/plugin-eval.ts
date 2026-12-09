@@ -43,7 +43,8 @@ export function runPluginEval(input: PluginEvalInput, afterRun?: (status: number
       '--case', input.caseName,
       '--runs', String(EVAL_RUNS),
       '--threshold', String(EVAL_THRESHOLD),
-      '--judge-model', 'haiku',
+      // haiku の採点は、基準を満たす同じ返答に PASS と FAIL を出し分けた（#1139）
+      '--judge-model', 'sonnet',
       '--json', input.output,
       '--keep-temp',
       '--trust-plugin',

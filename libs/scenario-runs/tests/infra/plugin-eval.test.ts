@@ -89,7 +89,7 @@ describe('runPluginEval', () => {
         '--case', 'w-ready',
         '--runs', '3',
         '--threshold', '0.66',
-        '--judge-model', 'haiku',
+        '--judge-model', 'sonnet',
         '--json', path.join(directory, 'eval.json'),
         '--keep-temp',
         '--trust-plugin',
