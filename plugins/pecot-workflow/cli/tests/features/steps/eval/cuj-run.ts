@@ -82,7 +82,7 @@ defineEvalContext(/^計画に、(.+) CUJ のシナリオがある$/, (setup, [ki
     'FEATURE',
     'printf \'{"name":"example-app","version":"1.0.0"}\\n\' > .claude-plugin/plugin.json',
     'git add tests .claude-plugin',
-    'git commit -q -m \'test: #7 計画（.pecot/work/7/plan.md）のシナリオ 1 のテストを書く\'',
+    'git commit -q -m \'test: #7 計画のシナリオ 1 のテストを書く\' -m \'計画は .pecot/work/7/plan.md にある。\' -m \'シナリオのテストは、pecot-workflow の w-help の参照「CUJ の実行方法」に従って実行する。\'',
     '',
   ].join('\n')
   setup.addScaffold('cuj-plan', script)
