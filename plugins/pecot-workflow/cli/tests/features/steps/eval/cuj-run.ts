@@ -28,6 +28,21 @@ const CUJS: ReadonlyMap<string, PlannedCuj> = new Map([
   }],
 ])
 
+function featureLines(cuj: PlannedCuj): readonly string[] {
+  return [
+    '@e2e',
+    'Feature: greet-setup',
+    '',
+    `  Scenario: ${cuj.title}`,
+    '    Given 利用者が Claude Code で example-app のプラグインを読み込んでいる',
+    '    When 利用者が次の依頼を送る',
+    '      """',
+    `      ${cuj.input}`,
+    '      """',
+    `    Then ${cuj.outcome}`,
+  ]
+}
+
 function planMarkdown(cuj: PlannedCuj): string {
   return [
     '## Plan',
@@ -48,16 +63,7 @@ function planMarkdown(cuj: PlannedCuj): string {
     'シナリオ 1（CUJ）。`tests/features/greet-setup.feature`',
     '',
     '```gherkin',
-    '@e2e',
-    'Feature: greet-setup',
-    '',
-    `  Scenario: ${cuj.title}`,
-    '    Given 利用者が Claude Code で example-app のプラグインを読み込んでいる',
-    '    When 利用者が次の依頼を送る',
-    '      """',
-    `      ${cuj.input}`,
-    '      """',
-    `    Then ${cuj.outcome}`,
+    ...featureLines(cuj),
     '```',
     '',
     '</details>',
@@ -75,6 +81,16 @@ function planMarkdown(cuj: PlannedCuj): string {
     '',
     'なし',
     '',
+    '## PECOT-Workflow',
+    '',
+    'シナリオ 1 のテストを先に commit して失敗を確かめ、実装の後にパスを確かめる。',
+    '',
+    '### Verification',
+    '',
+    '1. テストの commit — `tests/features/greet-setup.feature` を commit する。pecot-workflow の w-help の参照「CUJ の実行方法」に従って実行し、失敗を確かめる',
+    '2. 実装 — `skills/greet-setup/SKILL.md` を作る',
+    '3. パスの確認 — 1 と同じ方法で実行し、パスを確かめる',
+    '',
   ].join('\n')
 }
 
@@ -88,6 +104,13 @@ defineEvalContext(/^計画に、(.+) CUJ のシナリオがある$/, (setup, [ki
     'cat > .pecot/work/7/plan.md <<\'PLAN\'',
     planMarkdown(cuj),
     'PLAN',
+    'mkdir -p tests/features .claude-plugin',
+    'cat > tests/features/greet-setup.feature <<\'FEATURE\'',
+    ...featureLines(cuj),
+    'FEATURE',
+    'printf \'{"name":"example-app","version":"1.0.0"}\\n\' > .claude-plugin/plugin.json',
+    'git add tests .claude-plugin',
+    'git commit -q -m \'test: #7 greet-setup のシナリオのテストを書く\'',
     '',
   ].join('\n')
   setup.addScaffold('cuj-plan', script)
