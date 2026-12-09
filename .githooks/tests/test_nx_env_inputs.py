@@ -51,14 +51,8 @@ _EXEMPT: dict[str, str] = {
     "PECOT_RELEASE_TEST_NPM_CACHE": (
         "test-release の command が必ず絶対パスで渡し、レーンの外からは値が変わらない"
     ),
-    "CLAUDE_CODE_PLUGIN_DIRS": (
-        "run-claude.test.ts が vi.stubEnv で上書きし、偽の claude が子の env に残っていないことを読む。外の値は読まれない"
-    ),
     "NPM_STUB_LOG": "テストが export し、heredoc で書く npm スタブが実行時に読む。外の値は読まれない",
     "COPILOT_PLUGIN_DIR_ONLY": "run-copilot.test.ts の偽の copilot が、run-copilot.ts が子に渡した値を読む。外の値は読まれない",
-    "COPILOT_PROVIDER_BASE_URL": "COPILOT_PLUGIN_DIR_ONLY と同じ",
-    "FAKE_CLAUDE_SERVERS": "run-claude.test.ts が vi.stubEnv で渡し、偽の claude が読む。外の値は読まれない",
-    "PECOT_STUB_RESPONSES": "CUJ のテストの代役の MCP サーバが、子の claude から渡された値を読む。単体のテストは値を引数で渡す",
     "CUJ_WORK": "CUJ のテストの step が自分で置いて読む作業ディレクトリ。外の値は読まれない",
     "FAKE_PNPM_CALLS": "dev-install-lib.bats が export し、heredoc で書く偽の pnpm が実行時に読む。外の値は読まれない",
     "FAKE_PNPM_CWD": "FAKE_PNPM_CALLS と同じ",
