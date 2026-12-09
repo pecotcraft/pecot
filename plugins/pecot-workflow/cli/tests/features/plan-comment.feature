@@ -31,6 +31,26 @@ Feature: 計画のコメントを BDD の形で書く
         """
       Then structuredContent の problems に、code が fold で "<details> is not allowed in the plan comment" の項目がある
 
+  Rule: 計画の Questions には、答えの出た質問と答えの組と、前提だけを書く
+
+    @integration
+    Example: 答えの無い質問を持つ計画は、チェックで止まる
+      Given Questions に A: の無い Q: を持ち、ほかは 5 つの h2 に合う計画の本文がある
+      When スレッドの Claude が、その本文で issue_comment_check を呼ぶ
+        """
+        {"method": "add", "owner": "o", "repo": "r", "issue_number": 1, "template": "pecot-template://comment/plan"}
+        """
+      Then structuredContent の problems に、code が open-question で "Q: 列の見出しは英語にしますか" を含む項目がある
+
+    @integration
+    Example: Q: と 前提: のどちらでもない項目を持つ計画は、チェックで止まる
+      Given Questions に「要確認: 列の順」の項目を持ち、ほかは 5 つの h2 に合う計画の本文がある
+      When スレッドの Claude が、その本文で issue_comment_check を呼ぶ
+        """
+        {"method": "add", "owner": "o", "repo": "r", "issue_number": 1, "template": "pecot-template://comment/plan"}
+        """
+      Then structuredContent の problems に、code が open-question で "要確認: 列の順" を含む項目がある
+
   Rule: 計画の Rules は、Feature の全文を .feature ごとに記述し、Example ごとに層のタグを付ける
 
     Background:
