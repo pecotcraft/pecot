@@ -8,14 +8,21 @@ import { givenStep, thenStep, whenStep } from '../_helpers/step.js'
 const SKILL = 'skills/c-start/SKILL.md'
 const HEADING = '### Step 3: シナリオの合意を頼む'
 
-// 合意の段の見出しの行から、次の同じ深さか浅い見出しまでの本文を返す。見出しが無ければ空文字
+// 合意の段の見出しの行から、次の同じ深さか浅い見出しまでの本文を返す。コードブロックの中の行は見出しとしない。見出しが無ければ空文字
 function section(text: string): string {
   const lines = text.split('\n')
   const start = lines.indexOf(HEADING)
   if (start === -1) return ''
   const depth = HEADING.indexOf(' ')
-  const end = lines.findIndex((line, index) => index > start && /^#+ /.test(line) && line.indexOf(' ') <= depth)
-  return lines.slice(start + 1, end === -1 ? undefined : end).join('\n')
+  const body: string[] = []
+  const rest = lines.slice(start + 1)
+  let isFenced = false
+  for (const line of rest) {
+    if (!isFenced && /^#+ /.test(line) && line.indexOf(' ') <= depth) break
+    if (line.startsWith('```')) isFenced = !isFenced
+    body.push(line)
+  }
+  return body.join('\n')
 }
 
 describe('シナリオの合意', () => {
