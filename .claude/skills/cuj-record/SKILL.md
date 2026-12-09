@@ -15,15 +15,16 @@ CUJ のテストの step は、GitHub の読み書きと、スレッドの記録
 
 ### Step 1: 記録の準備
 
-記録の commit は、試験のスレッドが読み込むプラグインと同じ版にする。試験のスレッドは、立った時の `main` の先頭を clone してプラグインを読み込むので、記録を取るブランチを `origin/main` の先頭から作る。
+記録の中のプラグインのファイルは、試験のスレッドが読み込む版と同じにする。試験のスレッドは、立った時の `main` の先頭を clone してプラグインを読み込む。記録を取るブランチに `origin/main` を取り込み、プラグインの本体が `origin/main` と同じことを確かめる。
 
 ```bash
 git fetch origin main
-git switch -c <作業ブランチ> origin/main
+git merge --no-edit origin/main
+git diff --quiet origin/main HEAD -- ':(glob)plugins/*/.claude-plugin/**' ':(glob)plugins/*/.mcp.json' ':(glob)plugins/*/skills/**' ':(glob)plugins/*/agents/**' ':(glob)plugins/*/hooks/**' ':(glob)plugins/*/cli/src/**' ':(glob)plugins/*/cli/templates/**'
 pnpm exec scenario-runs select --kind cuj
 ```
 
-`select` が返す CUJ のテストが、記録を取る対象になる。頼まれた CUJ のテストがあれば、それを対象にする。
+`git diff` の対象は、試験のスレッドが読み込むプラグインの本体。違いを返したら、その変更を `main` にマージしてから記録を取る。`select` が返す CUJ のテストが、記録を取る対象になる。頼まれた CUJ のテストがあれば、それを対象にする。
 
 ### Step 2: 流し方の決定
 
@@ -56,11 +57,11 @@ cucumber-js が終わったら、結果の `passed`・`failed`・`skipped` を�
 
 ### Step 5: 記録の確認と commit
 
-記録を取った後に `main` が進んでいないことを確かめる。進んでいれば、試験のスレッドが読み込んだ版と記録の commit がずれるので、Step 1 からやり直す。
+記録を取った後に `main` のプラグインの本体が進んでいないことを確かめる。進んでいれば、試験のスレッドが読み込んだ版と記録がずれるので、Step 1 からやり直す。
 
 ```bash
 git fetch origin main
-test "$(git rev-parse HEAD)" = "$(git rev-parse origin/main)"
+git diff --quiet origin/main HEAD -- ':(glob)plugins/*/.claude-plugin/**' ':(glob)plugins/*/.mcp.json' ':(glob)plugins/*/skills/**' ':(glob)plugins/*/agents/**' ':(glob)plugins/*/hooks/**' ':(glob)plugins/*/cli/src/**' ':(glob)plugins/*/cli/templates/**'
 pnpm exec scenario-runs list --kind cuj
 ```
 
