@@ -45,7 +45,7 @@ Feature: mytool export
 1. Then がエージェントの判断（スキル・ツールの呼び出しとその順・決定のカード・成果物の質）で決まる → eval
 2. それ以外 → Then を観測できるいちばん低い層の自動テスト（unit・integration・e2e）
 
-eval は、複数回の実行と閾値で判定するテストで、`claude plugin eval` で流す。`@eval` は、eval で判定する Scenario に付与するタグで、`@e2e` と一緒にだけ付与する。
+eval は、複数回の実行と閾値で判定するテストを指す。`claude plugin eval` で流す。`@eval` は、eval で判定する Scenario に付与するタグで、`@e2e` と一緒にだけ付与する。
 
 2 は、Fowler の「The Practical Test Pyramid」の「テストはピラミッドのできるだけ下に置く」に従う。上の層で確かめる振る舞いを、下の層で重ねて確かめない。
 

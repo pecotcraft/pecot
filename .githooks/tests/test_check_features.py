@@ -378,7 +378,7 @@ def test_stops_a_feature_out_of_format(
 @allure.title("複数のファイルを渡すと、書式に合わないファイルだけを表示して止める")
 def test_reports_only_the_files_out_of_format(tmp_path: Path) -> None:
     """書式に合う `.feature` と合わない `.feature` を 1 回の hook の実行に渡すテストです。終了コード 1 で終わり、合わないファイルの問題だけを表示することを確認します。"""
-    with given_step("書式に合うファイルと、層のタグが無いファイルがある"):
+    with given_step("書式に合うファイルと、層のタグを持たないファイルがある"):
         good = _feature(tmp_path, _COMPLETE, "good.feature")
         bad = _feature(tmp_path, ("Feature: w-help", *_scenario("a")), "bad.feature")
     with when_step("2 つのファイルを hook に渡す"):

@@ -27,16 +27,18 @@ class FeatureRunWorld extends World {
 
 setWorldConstructor(FeatureRunWorld)
 
-const EVAL_SCENARIO = `  @e2e @eval
-  Scenario: 試しの依頼に答える
-    Given 利用者がクラウドのスレッドで pecot-coordinator を読み込んでいる
-    And 流す先に手元のディレクトリを使う
-    When 利用者が次の依頼を送る
-      """
-      ${REQUEST}
-      """
-${OUTCOMES.map((text, index) => `    ${index === 0 ? 'Then' : 'And'} ${text}`).join('\n')}
-`
+const EVAL_SCENARIO = [
+  '  @e2e @eval',
+  '  Scenario: 試しの依頼に答える',
+  '    Given 利用者がクラウドのスレッドで pecot-coordinator を読み込んでいる',
+  '    And 流す先に手元のディレクトリを使う',
+  '    When 利用者が次の依頼を送る',
+  '      """',
+  `      ${REQUEST}`,
+  '      """',
+  ...OUTCOMES.map((text, index) => `    ${index === 0 ? 'Then' : 'And'} ${text}`),
+  '',
+].join('\n')
 
 const ASSERT_SCENARIO = `  @e2e
   Scenario: 試しのコマンドを実行する

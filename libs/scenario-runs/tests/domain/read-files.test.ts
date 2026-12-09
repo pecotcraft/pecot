@@ -299,7 +299,7 @@ describe('readFiles（@eval の Scenario）', () => {
   ]
 
   it('@eval の Scenario は、.feature・step 定義・support・eval の実行の処理を返し、ほかの .feature と runs を返さない', async () => {
-    await explains('@eval の Scenario の読み込まれたファイルの求め方のテストです。tool を呼ばない trace の場合に、`.feature`・`features/` の step 定義と support と cucumber.mjs・共通の step 定義・eval の実行の処理・起動のときのファイルを返すことを確認します。ほかの `.feature` と `runs/` は返しません。')
+    await explains('@eval の Scenario の読み込まれたファイルの求め方のテストです。tool を呼ばない trace の場合に、`.feature`・`features/` の step 定義・support・cucumber.mjs を返すことを確認します。共通の step 定義・eval の実行の処理・起動のときのファイルも返します。ほかの `.feature` と `runs/` は返しません。')
     const input = givenStepSync('tool を呼ばずに答えた trace と、@eval の Scenario のあるリポがある', (): ReadFilesInput => ({
       kind: 'eval',
       feature: EVAL_FEATURE,

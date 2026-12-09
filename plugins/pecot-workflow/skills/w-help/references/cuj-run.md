@@ -26,8 +26,8 @@ Then の語・書式は plan テンプレート（`cli/templates/comment/plan.md
 
 シナリオのテストは、Given に誰が・流す先を、When に起点を、Then に観測結果を記述する。テストランナーは起点を起動して Then を確かめる。失敗とパスの出力を、PR の Verified のシナリオの節に書く。残し方は [evidence の残し方](#evidence-の残し方) に従う。
 
-Then がエージェントの判断（スキル・ツールの呼び出しとその順・決定のカード・成果物の質）で決まる Scenario は、`claude plugin eval` を複数回流し、score を閾値と比べて判定する。
-実行は、`test-features-e2e` に `--release` と `<ファイル>:<行>` を付与する。nx 経由では、`--` の後に `--release` と `<ファイル>:<行>` を配置する（`pnpm exec nx run <project>:test-features-e2e -- --release <ファイル>:<行>`）。
+Then がエージェントの判断（スキル・ツールの呼び出しとその順・決定のカード・成果物の質）で決まる Scenario は、`claude plugin eval` を複数回流す。score を閾値と比べて判定する。
+実行は、`test-features-e2e` に `--release` と `<ファイル>:<行>` を付与する。nx 経由では、`--` の後に配置する（`pnpm exec nx run <project>:test-features-e2e -- --release <ファイル>:<行>`）。
 Verified には、`@eval` の Scenario の score と閾値を載せる。
 Then がエージェントの判断で決まらない Scenario は、1 回の実行で判定する。
 

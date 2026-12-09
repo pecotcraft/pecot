@@ -75,7 +75,7 @@ function parsed(text: string): unknown {
 
 describe('scenario-runs list', () => {
   it('記録の無い Scenario を、行と判定の手段と null の結果で返す', async () => {
-    await explains('`scenario-runs list` のテストです。記録の無い assert と @eval の Scenario がある場合に、`.feature` のパス・Scenario の名前・行・判定の手段と、`result`・`commit`・`executed_at` を `null` にした JSON を返すことを確認します。')
+    await explains('`scenario-runs list` のテストです。記録の無い assert と @eval の Scenario がある場合に、`.feature` のパス・Scenario の名前・行・判定の手段を返すことを確認します。`result`・`commit`・`executed_at` は `null` にした JSON です。')
     const repository = givenStepSync('assert と @eval の Scenario を commit したリポがある', () => committedRepository())
     const run = whenStepSync('list --project pecot-workflow を実行する', () => runCli(repository.root, ['list', '--project', 'pecot-workflow']))
     thenStepSync('2 つの Scenario を null の結果で返す', () => {
