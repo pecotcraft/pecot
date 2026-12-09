@@ -19,7 +19,7 @@
     "@eslint/js": "^10.0.1",
     "@pecot/scenario-runs-src": "workspace:*",
     "@pecot/textlint-rule-preset-ja-writing": "workspace:*",
-    "@types/node": "^25.9.9",
+    "@types/node": "^26.6.11",
     "@vitest/coverage-v8": "^5.1.2",
     "@vitest/eslint-plugin": "^1.6.28",
     "allure": "3.33.0",

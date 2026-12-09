@@ -45,6 +45,10 @@
         {
           "word": "workflow",
           "meaning": "導入先のリポに置く GitHub Actions のワークフロー"
+        },
+        {
+          "word": "app",
+          "meaning": "利用者が作成する GitHub App"
         }
       ],
       [
@@ -76,6 +80,10 @@
         {
           "word": "install",
           "meaning": "雛形をリポに書き出す"
+        },
+        {
+          "word": "create",
+          "meaning": "新しく作成する"
         },
         {
           "word": "set",
@@ -110,6 +118,206 @@
     "rest": false
   },
   "entries": [
+    {
+      "id": "PW-APP-CREATE",
+      "name": "app_create",
+      "description": "Create the GitHub App that the pecot workflows use, through the page that creates an App from a manifest, and set its client ID and private key as GitHub Actions variable and secret (PECOT_APP_CLIENT_ID, PECOT_APP_PRIVATE_KEY) for repos. The user opens the page from a URL elicitation, presses Create GitHub App on GitHub and continues; the private key never enters the conversation. Needs a client that supports URL elicitation and a gh login that can set the secrets",
+      "surfaces": {
+        "mcp": {
+          "tool": "app_create"
+        }
+      },
+      "hidden": false,
+      "deprecated": false,
+      "input": {
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string",
+            "minLength": 1,
+            "description": "Suggested name of the App; it can be changed on the page that creates the App (default: pecot-<owner>)"
+          },
+          "owner_type": {
+            "type": "string",
+            "enum": [
+              "organization",
+              "user"
+            ],
+            "description": "Whether the owner of repos is an organization or a personal account; decides the page that creates the App and where the keys go"
+          },
+          "registration": {
+            "type": "string",
+            "enum": [
+              "organization",
+              "repository"
+            ],
+            "description": "Where to set the keys: organization (organization secret and variable shared with repos) or repository (each repository). Default: organization for an organization, repository for a personal account"
+          },
+          "repos": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "Repositories whose GitHub Actions read the keys of the App, as 'owner/repo'; one or more, all with the same owner"
+          }
+        },
+        "required": [
+          "owner_type",
+          "repos"
+        ],
+        "additionalProperties": false
+      },
+      "mcp": {
+        "title": "Create GitHub App",
+        "output": {
+          "type": "object",
+          "properties": {
+            "app": {
+              "type": "object",
+              "properties": {
+                "slug": {
+                  "type": "string",
+                  "description": "Slug of the created App"
+                },
+                "html_url": {
+                  "type": "string",
+                  "description": "URL of the App on GitHub"
+                }
+              },
+              "required": [
+                "slug",
+                "html_url"
+              ],
+              "additionalProperties": false,
+              "description": "The created App"
+            },
+            "install_url": {
+              "type": "string",
+              "description": "URL that installs the App on repositories"
+            },
+            "registered": {
+              "type": "array",
+              "items": {
+                "type": "object",
+                "properties": {
+                  "target": {
+                    "type": "string",
+                    "enum": [
+                      "organization",
+                      "repository"
+                    ],
+                    "description": "organization: organization secret and variable with repositories as their access; repository: secret and variable of the repository"
+                  },
+                  "repositories": {
+                    "type": "array",
+                    "items": {
+                      "type": "string"
+                    },
+                    "description": "Repositories (owner/repo) that read the keys"
+                  },
+                  "variables": {
+                    "type": "array",
+                    "items": {
+                      "type": "string"
+                    },
+                    "description": "Names of the Actions variables that were set"
+                  },
+                  "secrets": {
+                    "type": "array",
+                    "items": {
+                      "type": "string"
+                    },
+                    "description": "Names of the Actions secrets that were set"
+                  }
+                },
+                "required": [
+                  "target",
+                  "repositories",
+                  "variables",
+                  "secrets"
+                ],
+                "additionalProperties": false
+              },
+              "description": "Keys that were set, one entry per organization or repository"
+            },
+            "problems": {
+              "type": "array",
+              "items": {
+                "type": "object",
+                "properties": {
+                  "code": {
+                    "type": "string",
+                    "enum": [
+                      "elicitation-unsupported",
+                      "invalid-repos",
+                      "permission-missing",
+                      "already-registered",
+                      "declined",
+                      "timeout",
+                      "state-mismatch",
+                      "conversion-failed",
+                      "register-failed"
+                    ],
+                    "description": "Why app_create stopped"
+                  },
+                  "message": {
+                    "type": "string",
+                    "description": "What happened and how to retry"
+                  }
+                },
+                "required": [
+                  "code",
+                  "message"
+                ],
+                "additionalProperties": false
+              },
+              "description": "Why app_create stopped and how to retry; empty on success"
+            },
+            "kind": {
+              "type": "string",
+              "description": "Failure kind (failure only)"
+            },
+            "detail": {
+              "type": "string",
+              "description": "Full failure text: the error message and the guidance lines that follow it (failure only)"
+            },
+            "log": {
+              "type": "string",
+              "description": "Raw output of a child process (failure only; omitted when not captured)"
+            },
+            "warnings": {
+              "type": "array",
+              "items": {
+                "type": "string"
+              },
+              "description": "Warning messages; continuation lines of a message are indented by two spaces (omitted when there is none)"
+            }
+          },
+          "additionalProperties": false,
+          "anyOf": [
+            {
+              "required": [
+                "app",
+                "install_url",
+                "registered",
+                "problems"
+              ]
+            },
+            {
+              "required": [
+                "kind",
+                "detail"
+              ]
+            }
+          ]
+        },
+        "annotations": {
+          "readOnlyHint": false,
+          "destructiveHint": false,
+          "idempotentHint": false
+        }
+      }
+    },
     {
       "id": "PW-BOARD-CHECK",
       "name": "board_check",

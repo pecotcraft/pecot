@@ -3,7 +3,7 @@
 import { readFileSync, readdirSync, realpathSync } from 'node:fs';
 import { join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import yaml from 'js-yaml';
+import * as yaml from 'js-yaml';
 import { validateSchema } from './lib/schema-validator.ts';
 import { validateSemantics } from './lib/semantic-validator.ts';
 

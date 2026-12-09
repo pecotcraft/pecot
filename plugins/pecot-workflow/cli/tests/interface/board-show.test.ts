@@ -5,7 +5,7 @@ import { z } from 'zod'
 
 import { setEnvironment, useIsolatedEnvironment } from '../../../../../libs/workflow-core/tests/_helpers/environment.js'
 import { makeTemporaryDirectory } from '../../../../../libs/workflow-core/tests/_helpers/temporary.js'
-import { step } from '../_helpers/step.js'
+import { givenStepSync, thenStep, whenStep } from '../_helpers/step.js'
 import { BOARD_SHOW_TOOLS } from '../../src/commands/board-show.js'
 import { explains } from '../_helpers/explains.js'
 import { verifies } from '../_helpers/verifies.js'
@@ -143,9 +143,11 @@ describe('board_show', () => {
     await verifies(context, 'PW-BOARD-SHOW-01')
     await verifies(context, 'PW-BOARD-SHOW-15')
     await explains('カードの一覧と欄の読み取りだけを渡した場合のテストです。閉じた項目と `Archived` の項目を除いた開いた項目を `board` に入れ、前提を読まない Issue の `readiness` を `null` にすることを確認します。')
-    useProject()
-    const outcome = await show({ reads: { items: [page(CARDS)], fields: FIELDS } })
-    await step('結果を確かめる', () => {
+    givenStepSync('プロジェクトの設定がある', () => {
+      useProject()
+    })
+    const outcome = await whenStep('board_show を呼ぶ', () => show({ reads: { items: [page(CARDS)], fields: FIELDS } }))
+    await thenStep('Backlog から In Review までの開いた項目を board に入る', () => {
       expect(outcome.isError).toBe(false)
       expect(itemsOf(outcome)).toEqual([
         shownItem({ number: 1, column: 'Backlog', lane: 'cli' }),
@@ -162,11 +164,13 @@ describe('board_show', () => {
   it('json を付けても、結果の項目を json を省いたときと同じにする', async (context) => {
     await verifies(context, 'PW-BOARD-SHOW-02')
     await explains('`json` を付けて呼んだ場合のテストです。結果の `board`・`lanes`・`mismatches` が、`json` を省いて呼んだ場合と同じであることを確認します。')
-    useProject()
-    const reads = { items: [page(CARDS)], fields: FIELDS, ...JUDGED_READS }
-    const asText = await show({ reads })
-    const asJson = await show({ json: true, reads })
-    await step('結果を確かめる', () => {
+    givenStepSync('プロジェクトの設定がある', () => {
+      useProject()
+    })
+    const reads = givenStepSync('読み取りの結果がある', () => ({ items: [page(CARDS)], fields: FIELDS, ...JUDGED_READS }))
+    const asText = await whenStep('board_show を呼ぶ', () => show({ reads }))
+    const asJson = await whenStep('board_show を呼ぶ（2 回目）', () => show({ json: true, reads }))
+    await thenStep('結果の項目を json を省いたときと同じになる', () => {
       expect(asJson.isError).toBe(false)
       expect(asJson.structured).toEqual(asText.structured)
     })
@@ -175,9 +179,11 @@ describe('board_show', () => {
   it('repo を付けると、そのリポジトリの項目だけを board に入れ、lanes もその項目で数える', async (context) => {
     await verifies(context, 'PW-BOARD-SHOW-03')
     await explains('`repo` に `acme/other` を指定した場合のテストです。そのリポジトリの項目だけを `board` に入れ、`lanes` もその項目だけで数えることを確認します。')
-    useProject()
-    const outcome = await show({ repo: 'acme/other', reads: { items: [page(CARDS)], fields: FIELDS } })
-    await step('結果を確かめる', () => {
+    givenStepSync('プロジェクトの設定がある', () => {
+      useProject()
+    })
+    const outcome = await whenStep('board_show を呼ぶ', () => show({ repo: 'acme/other', reads: { items: [page(CARDS)], fields: FIELDS } }))
+    await thenStep('指定したリポジトリの項目だけが board に入り、lanes がその項目で数えられている', () => {
       expect(itemsOf(outcome)).toEqual([shownItem({ number: 3, column: 'Active', repository: 'acme/other', lane: 'docs' })])
       expect(outcome.structured['lanes']).toEqual([{ name: 'cli', count: 0, startable: 0 }, { name: 'docs', count: 1, startable: 0 }])
     })
@@ -186,9 +192,11 @@ describe('board_show', () => {
   it('アクティブなプロジェクトが無いと、kind が no-active-project の失敗を返す', async (context) => {
     await verifies(context, 'PW-BOARD-SHOW-10')
     await explains('プロジェクトの設定が存在しない状態で呼んだ場合のテストです。`kind` が `no-active-project` の失敗を返すことを確認します。')
-    setEnvironment({ CLAUDE_PROJECT_DIR: makeTemporaryDirectory('pecot-project-') })
-    const outcome = await show({ reads: { items: [page(CARDS)], fields: FIELDS } })
-    await step('結果を確かめる', () => {
+    givenStepSync('プロジェクトの設定の無い作業ディレクトリになっている', () => {
+      setEnvironment({ CLAUDE_PROJECT_DIR: makeTemporaryDirectory('pecot-project-') })
+    })
+    const outcome = await whenStep('board_show を呼ぶ', () => show({ reads: { items: [page(CARDS)], fields: FIELDS } }))
+    await thenStep('kind が no-active-project の失敗が返る', () => {
       expect(outcome.isError).toBe(true)
       expect(outcome.structured['kind']).toBe('no-active-project')
     })
@@ -199,9 +207,11 @@ describe('board_show', () => {
     await verifies(context, 'PW-BOARD-SHOW-15')
     await verifies(context, 'PW-BOARD-SHOW-33')
     await explains('`Ready` の #7 と `Blocked` の #8 の前提を `reads.blocked_by` に渡した場合のテストです。#7 を着手できる、#8 を開いた前提を待つと判定し、前提を読まない #9 の判定を `null` にすることを確認します。')
-    useProject()
-    const outcome = await show({ reads: { items: [page(CARDS)], fields: FIELDS, ...JUDGED_READS } })
-    await step('結果を確かめる', () => {
+    givenStepSync('プロジェクトの設定がある', () => {
+      useProject()
+    })
+    const outcome = await whenStep('board_show を呼ぶ', () => show({ reads: { items: [page(CARDS)], fields: FIELDS, ...JUDGED_READS } }))
+    await thenStep('Ready と Blocked の Issue に readiness が入り、列は動かず、warnings が無い', () => {
       const items = itemsOf(outcome)
       expect(items.find(item => item['id'] === 1007)).toEqual(shownItem({ number: 7, column: 'Ready', lane: 'cli', readiness: STARTABLE }))
       expect(items.find(item => item['id'] === 1008)).toEqual(shownItem({ number: 8, column: 'Blocked', readiness: BLOCKED }))
@@ -214,9 +224,11 @@ describe('board_show', () => {
   it('判定に要る前提の Issue の読み取りが無いと、readiness を unknown にして理由を入れる', async (context) => {
     await verifies(context, 'PW-BOARD-SHOW-18')
     await explains('#8 の前提の #5 を `reads.issues` に渡さない場合のテストです。#8 の判定を `unknown` にし、不足している読み取りを理由の文に入れることを確認します。')
-    useProject()
-    const outcome = await show({ reads: { items: [page(CARDS)], fields: FIELDS, issues: [issueRead(7), issueRead(8)], blocked_by: JUDGED_READS.blocked_by } })
-    await step('結果を確かめる', () => {
+    givenStepSync('プロジェクトの設定がある', () => {
+      useProject()
+    })
+    const outcome = await whenStep('board_show を呼ぶ', () => show({ reads: { items: [page(CARDS)], fields: FIELDS, issues: [issueRead(7), issueRead(8)], blocked_by: JUDGED_READS.blocked_by } }))
+    await thenStep('readiness を unknown にして理由が入る', () => {
       const blocked = itemsOf(outcome).find(item => item['id'] === 1008)
       expect(blocked?.['readiness']).toEqual({ kind: 'unknown', stackOn: null, reason: null, text: containing('issue_read') })
     })
@@ -225,10 +237,12 @@ describe('board_show', () => {
   it('判定と列のずれた Issue があると、件数を mismatches に入れ、pecot-board-sync を warning で案内する', async (context) => {
     await verifies(context, 'PW-BOARD-SHOW-33')
     await explains('開いた前提を待つ #8 が `Ready` の列にある場合のテストです。食い違いの件数 1 を `mismatches` に入れ、`pecot-board-sync` のワークフローを `warnings` で案内することを確認します。')
-    useProject()
-    const cards = CARDS.map(item => item['id'] === 1008 ? card({ number: 8, column: 'Ready' }) : item)
-    const outcome = await show({ reads: { items: [page(cards)], fields: FIELDS, ...JUDGED_READS } })
-    await step('結果を確かめる', () => {
+    givenStepSync('プロジェクトの設定がある', () => {
+      useProject()
+    })
+    const cards = givenStepSync('ボードのカードの一覧がある', () => CARDS.map(item => item['id'] === 1008 ? card({ number: 8, column: 'Ready' }) : item))
+    const outcome = await whenStep('board_show を呼ぶ', () => show({ reads: { items: [page(cards)], fields: FIELDS, ...JUDGED_READS } }))
+    await thenStep('件数が mismatches に入り、pecot-board-sync が warning で案内される', () => {
       expect(outcome.structured['mismatches']).toBe(1)
       expect(outcome.structured['warnings']).toEqual([expect.stringMatching(/^1 Ready or Blocked Issue may be in a column or Status that does not match its judgment; start the pecot-board-sync workflow with actions_run_trigger/u)])
       expect(itemsOf(outcome).find(item => item['id'] === 1008)?.['workflow']).toBe('Ready')
@@ -238,9 +252,11 @@ describe('board_show', () => {
   it('ボードに pecot-lane があると、各 Item の lane と、選択肢の順の lanes を PR を除いて数える', async (context) => {
     await verifies(context, 'PW-BOARD-SHOW-38')
     await explains('ボードに `pecot-lane` の欄がある場合のテストです。`lanes` に、選択肢の順で開いた Issue の数と着手できる数を入れ、値の無い Issue を最後に数え、PR を数えないことを確認します。')
-    useProject()
-    const outcome = await show({ reads: { items: [page(CARDS)], fields: FIELDS, ...JUDGED_READS } })
-    await step('結果を確かめる', () => {
+    givenStepSync('プロジェクトの設定がある', () => {
+      useProject()
+    })
+    const outcome = await whenStep('board_show を呼ぶ', () => show({ reads: { items: [page(CARDS)], fields: FIELDS, ...JUDGED_READS } }))
+    await thenStep('各 Item の lane と、選択肢の順の lanes が PR を除いて数えられている', () => {
       expect(outcome.structured['lanes']).toEqual([
         { name: 'cli', count: 2, startable: 1 },
         { name: 'docs', count: 1, startable: 0 },
@@ -252,9 +268,11 @@ describe('board_show', () => {
   it('ボードに pecot-lane が無いと、各 Item の lane を null に、lanes を空にする', async (context) => {
     await verifies(context, 'PW-BOARD-SHOW-40')
     await explains('ボードに `pecot-lane` の欄が存在しない場合のテストです。各 Item の `lane` を `null` にし、`lanes` を空の配列にすることを確認します。')
-    useProject()
-    const outcome = await show({ reads: { items: [page(CARDS)], fields: FIELDS_WITHOUT_LANE } })
-    await step('結果を確かめる', () => {
+    givenStepSync('プロジェクトの設定がある', () => {
+      useProject()
+    })
+    const outcome = await whenStep('board_show を呼ぶ', () => show({ reads: { items: [page(CARDS)], fields: FIELDS_WITHOUT_LANE } }))
+    await thenStep('各 Item の lane が null で、lanes が空になっている', () => {
       expect(itemsOf(outcome).map(item => item['lane'])).toEqual([null, null, null, null, null, null])
       expect(outcome.structured['lanes']).toEqual([])
     })
@@ -263,16 +281,16 @@ describe('board_show', () => {
   it('カードと欄の読み取りを content の text の形で渡すと、structuredContent の形と同じ board・lanes・mismatches を返す', async (context) => {
     await verifies(context, 'PW-COMMON-32')
     await explains('`reads.items` の各ページと `reads.fields` を `content` の text の形で渡した場合のテストです。`board`・`lanes`・`mismatches` が `structuredContent` の形と同じになり、最後のページの続きも読むことを確認します。')
-    useProject()
-    const structured = await show({ reads: { items: [page(CARDS.slice(0, 3), true), page(CARDS.slice(3))], fields: FIELDS, ...JUDGED_READS } })
-    const text = await show({ reads: { items: [textPage(CARDS.slice(0, 3), true), textPage(CARDS.slice(3))], fields: TEXT_FIELDS, ...JUDGED_READS } })
-    await step('2 つの形の結果を比べる', () => {
+    givenStepSync('プロジェクトの設定がある', () => {
+      useProject()
+    })
+    const structured = await whenStep('structuredContent の形の読み取りで board_show を呼ぶ', () => show({ reads: { items: [page(CARDS.slice(0, 3), true), page(CARDS.slice(3))], fields: FIELDS, ...JUDGED_READS } }))
+    const text = await whenStep('content の text の形の読み取りで board_show を呼ぶ', () => show({ reads: { items: [textPage(CARDS.slice(0, 3), true), textPage(CARDS.slice(3))], fields: TEXT_FIELDS, ...JUDGED_READS } }))
+    const more = await whenStep('最後のページに続きのある text の形の読み取りで board_show を呼ぶ', () => show({ reads: { items: [textPage(CARDS.slice(0, 2), true)], fields: TEXT_FIELDS } }))
+    await thenStep('2 つの形の結果が同じで、最後のページに続きがある旨の warning が返る', () => {
       expect(text.isError).toBe(false)
       expect(text.structured).toEqual(structured.structured)
       expect(itemsOf(text).map(item => item['id'])).toEqual([1001, 1007, 1008, 1009, 1020, 1003])
-    })
-    const more = await show({ reads: { items: [textPage(CARDS.slice(0, 2), true)], fields: TEXT_FIELDS } })
-    await step('text の形の最後のページに続きがあるときの warning を確かめる', () => {
       expect(more.structured['warnings']).toEqual(['the last page in reads.items has more pages: the board shows only the items read so far'])
     })
   })
@@ -280,9 +298,11 @@ describe('board_show', () => {
   it('reads.items の最後のページに続きがあると、読んだ分だけを返し、warning を 1 つ入れる', async (context) => {
     await verifies(context, 'PW-BOARD-SHOW-43')
     await explains('`reads.items` の最後のページの `hasNextPage` が `true` の場合のテストです。読んだページの項目だけを返し、残りのページがある旨の警告を 1 つ入れることを確認します。')
-    useProject()
-    const outcome = await show({ reads: { items: [page(CARDS.slice(0, 2), true)], fields: FIELDS } })
-    await step('結果を確かめる', () => {
+    givenStepSync('プロジェクトの設定がある', () => {
+      useProject()
+    })
+    const outcome = await whenStep('board_show を呼ぶ', () => show({ reads: { items: [page(CARDS.slice(0, 2), true)], fields: FIELDS } }))
+    await thenStep('読んだ分の項目だけが返り、warning が 1 つ入っている', () => {
       expect(itemsOf(outcome).map(item => item['id'])).toEqual([1001, 1007])
       expect(outcome.structured['warnings']).toEqual(['the last page in reads.items has more pages: the board shows only the items read so far'])
     })

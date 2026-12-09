@@ -8,7 +8,7 @@ import { z } from 'zod'
 
 import { MCP_SERVER_NAME } from '../src/mcp/server.js'
 import { explains } from './_helpers/explains.js'
-import { stepSync } from './_helpers/step.js'
+import { givenStepSync, thenStepSync, whenStepSync } from './_helpers/step.js'
 
 const PLUGIN_ROOT = path.resolve(import.meta.dirname, '../..')
 const PACKAGE_NAME = '@pecot/workflow-mcp'
@@ -25,6 +25,7 @@ const ServerSchema = z.strictObject({
   url: z.string().optional(),
   headers: z.unknown().optional(),
   env: z.unknown().optional(),
+  timeout: z.number().optional(),
 })
 const McpSchema = z.object({ $schema: z.string().optional(), mcpServers: z.record(z.string(), ServerSchema) })
 const ManifestSchema = z.looseObject({ $schema: z.string().optional(), name: z.string(), version: z.string(), description: z.string().optional() })
@@ -88,25 +89,30 @@ const agentFiles = (directory: string): readonly string[] => readdirSync(path.jo
 describe('プラグインの 2 組の manifest', () => {
   it('.claude-plugin/plugin.json の name は pecot-w', async () => {
     await explains('Claude Code 向けの manifest（`.claude-plugin/plugin.json`）のテストです。`name` がプラグインの名前 `pecot-w` であることを確認します。')
-    stepSync('name を比べる', () => {
-      expect(claudeManifest.name).toBe(PLUGIN_NAME)
+    const expected = givenStepSync('プラグインの名前が pecot-w と決まっている', () => PLUGIN_NAME)
+    const name = whenStepSync('Claude Code 向けの manifest の name を読む', () => claudeManifest.name)
+    thenStepSync('name がプラグインの名前になっている', () => {
+      expect(name).toBe(expected)
     })
   })
 
   it('plugin.json の name・version が .claude-plugin/plugin.json と一致する', async () => {
     await explains('Agent Plugins 向けの `plugin.json` と、Claude Code 向けの manifest の整合のテストです。`name` と `version` が、両方の manifest で一致することを確認します。')
-    stepSync('name と version を比べる', () => {
-      expect([manifest.name, manifest.version]).toEqual([claudeManifest.name, claudeManifest.version])
+    const expected = givenStepSync('Claude Code 向けの manifest に name と version がある', () => [claudeManifest.name, claudeManifest.version])
+    const actual = whenStepSync('plugin.json の name と version を読む', () => [manifest.name, manifest.version])
+    thenStepSync('name と version が Claude Code 向けの manifest と一致する', () => {
+      expect(actual).toEqual(expected)
     })
   })
 
   it('plugin.json と mcp.json の $schema が、同じ版の Agent Plugins のスキーマを指す', async () => {
     await explains('`plugin.json` と `mcp.json` の `$schema` のテストです。どちらも同じ版の Agent Plugins のスキーマを指していることを確認します。')
-    const { pluginVersion, mcpVersion } = stepSync('2 つの $schema から版を読む', () => ({
-      pluginVersion: PLUGIN_SCHEMA.exec(manifest.$schema ?? '')?.[1],
-      mcpVersion: MCP_SCHEMA.exec(mcp.$schema ?? '')?.[1],
+    const schemas = givenStepSync('plugin.json と mcp.json に $schema がある', () => ({ plugin: manifest.$schema ?? '', mcp: mcp.$schema ?? '' }))
+    const { pluginVersion, mcpVersion } = whenStepSync('2 つの $schema から版を読む', () => ({
+      pluginVersion: PLUGIN_SCHEMA.exec(schemas.plugin)?.[1],
+      mcpVersion: MCP_SCHEMA.exec(schemas.mcp)?.[1],
     }))
-    stepSync('スキーマの版を比べる', () => {
+    thenStepSync('mcp.json の版が plugin.json の版と同じになっている', () => {
       expect(pluginVersion).toBeDefined()
       expect(mcpVersion).toBe(pluginVersion)
     })
@@ -114,8 +120,9 @@ describe('プラグインの 2 組の manifest', () => {
 
   it('plugin.json は 1.0 の閉じたスキーマに無いキーを持たず、description を持つ', async () => {
     await explains('Agent Plugins 1.0 の `plugin.json` の項目のテストです。閉じたスキーマに存在しないキーを持たず、`description` が空でないことを確認します。')
-    const unknownKeys = stepSync('スキーマに無いキーを集める', () => Object.keys(manifest).filter(key => !ALLOWED_MANIFEST_KEYS.has(key)))
-    stepSync('キーと description を比べる', () => {
+    const allowed = givenStepSync('1.0 の閉じたスキーマのキーの一覧がある', () => ALLOWED_MANIFEST_KEYS)
+    const unknownKeys = whenStepSync('スキーマに無いキーを集める', () => Object.keys(manifest).filter(key => !allowed.has(key)))
+    thenStepSync('スキーマに無いキーが無く、description が空でない', () => {
       expect(unknownKeys).toEqual([])
       expect(manifest.description).toMatch(/\S/)
     })
@@ -123,20 +130,21 @@ describe('プラグインの 2 組の manifest', () => {
 
   it('mcp.json は $schema と mcpServers だけを持つ', async () => {
     await explains('Agent Plugins 向けの `mcp.json` の項目のテストです。最上位のキーが `$schema` と `mcpServers` だけであることを確認します。')
-    const keys = stepSync('最上位のキーを集める', () => Object.keys(mcpRaw).toSorted(byCodePoint))
-    stepSync('キーを比べる', () => {
+    const raw = givenStepSync('mcp.json を読んだ値がある', () => mcpRaw)
+    const keys = whenStepSync('最上位のキーを集める', () => Object.keys(raw).toSorted(byCodePoint))
+    thenStepSync('キーが $schema と mcpServers だけになっている', () => {
       expect(keys).toEqual(['$schema', 'mcpServers'])
     })
   })
 
   it('MCP のサーバは 2 組とも MCP_SERVER_NAME・playwright・context7 の 3 つ', async () => {
     await explains('MCP のサーバーの定義のテストです。`mcp.json` と `.mcp.json` のどちらも、サーバーが `MCP_SERVER_NAME`・playwright・context7 の 3 つだけであることを確認します。')
-    const expected = [MCP_SERVER_NAME, PLAYWRIGHT_SERVER_NAME, REMOTE_SERVER_NAME].toSorted(byCodePoint)
-    const { agentPluginsNames, claudeNames } = stepSync('2 組のサーバーの名前を集める', () => ({
+    const expected = givenStepSync('サーバーが MCP_SERVER_NAME・playwright・context7 の 3 つと決まっている', () => [MCP_SERVER_NAME, PLAYWRIGHT_SERVER_NAME, REMOTE_SERVER_NAME].toSorted(byCodePoint))
+    const { agentPluginsNames, claudeNames } = whenStepSync('2 組のサーバーの名前を集める', () => ({
       agentPluginsNames: Object.keys(mcp.mcpServers).toSorted(byCodePoint),
       claudeNames: Object.keys(claudeMcp.mcpServers).toSorted(byCodePoint),
     }))
-    stepSync('サーバーの名前を比べる', () => {
+    thenStepSync('2 組とも 3 つのサーバーだけになっている', () => {
       expect(agentPluginsNames).toEqual(expected)
       expect(claudeNames).toEqual(expected)
     })
@@ -144,8 +152,9 @@ describe('プラグインの 2 組の manifest', () => {
 
   it('旧 .github/plugin/plugin.json を持たない（1.0 形式では Copilot CLI が読まない）', async () => {
     await explains('旧い形式の定義が残っていないことのテストです。`.github/plugin/plugin.json` が存在しないことを確認します。')
-    const isExisting = stepSync('旧い定義のファイルの有無を調べる', () => hasPluginFile('.github/plugin/plugin.json'))
-    stepSync('ファイルが無いことを比べる', () => {
+    const file = givenStepSync('旧い定義のパスが .github/plugin/plugin.json になっている', () => '.github/plugin/plugin.json')
+    const isExisting = whenStepSync('そのファイルの有無を調べる', () => hasPluginFile(file))
+    thenStepSync('ファイルが無い', () => {
       expect(isExisting).toBe(false)
     })
   })
@@ -154,38 +163,42 @@ describe('プラグインの 2 組の manifest', () => {
 describe('MCP のサーバの起動', () => {
   const pinned = `${PACKAGE_NAME}@${claudeManifest.version}`
 
-  it('.mcp.json は npx で、plugin.json と同じ版の npm の package を起動する', async () => {
-    await explains('Claude Code 向けの `.mcp.json` の起動の定義のテストです。`npx` で、`plugin.json` と同じ版の npm の package を起動することを確認します。')
-    const server = stepSync('.mcp.json のサーバーの定義を読む', () => claudeServers.get(MCP_SERVER_NAME))
-    stepSync('起動の定義を比べる', () => {
-      expect(server).toEqual({ command: 'npx', args: ['--prefix=${CLAUDE_PLUGIN_DATA}', '-y', pinned] })
+  it('.mcp.json は npx で、plugin.json と同じ版の npm の package を、15 分の打ち切りで起動する', async () => {
+    await explains('Claude Code 向けの `.mcp.json` の起動の定義のテストです。`npx` で、`plugin.json` と同じ版の npm の package を起動し、ツールの打ち切りを `app_create` の待機より長い 15 分にすることを確認します。')
+    const expected = givenStepSync('plugin.json と同じ版の npm の package が決まっている', () => ({ command: 'npx', args: ['--prefix=${CLAUDE_PLUGIN_DATA}', '-y', pinned], timeout: 900_000 }))
+    const server = whenStepSync('.mcp.json のサーバーの定義を読む', () => claudeServers.get(MCP_SERVER_NAME))
+    thenStepSync('npx で同じ版の package を 15 分の打ち切りで起動する定義になっている', () => {
+      expect(server).toEqual(expected)
     })
   })
 
   it('mcp.json は stdio の npx で、plugin.json と同じ版の npm の package を起動する', async () => {
     await explains('Agent Plugins 向けの `mcp.json` の起動の定義のテストです。`stdio` の `npx` で、`plugin.json` と同じ版の npm の package を起動することを確認します。')
-    const server = stepSync('mcp.json のサーバーの定義を読む', () => agentPluginsServers.get(MCP_SERVER_NAME))
-    stepSync('起動の定義を比べる', () => {
-      expect(server).toEqual({ type: 'stdio', command: 'npx', args: ['--prefix=${PLUGIN_DATA}', '-y', pinned] })
+    const expected = givenStepSync('plugin.json と同じ版の npm の package が決まっている', () => ({ type: 'stdio', command: 'npx', args: ['--prefix=${PLUGIN_DATA}', '-y', pinned] }))
+    const server = whenStepSync('mcp.json のサーバーの定義を読む', () => agentPluginsServers.get(MCP_SERVER_NAME))
+    thenStepSync('stdio の npx で同じ版の package を起動する定義になっている', () => {
+      expect(server).toEqual(expected)
     })
   })
 
   it.for([MCP_SERVER_NAME, PLAYWRIGHT_SERVER_NAME])('%s の 2 組の args は、データ置き場の変数名だけが違う', async (name) => {
     await explains('2 組の MCP の定義の整合のテストです。それぞれのサーバーの `args` が、データ置き場の変数名を除いて一致することを確認します。')
-    const { agentPlugins, claudeCode } = stepSync('2 組の args からデータ置き場の変数名を伏せる', () => ({
-      agentPlugins: maskDataDirectory(agentPluginsServers.get(name)?.args ?? []),
-      claudeCode: maskDataDirectory(claudeServers.get(name)?.args ?? []),
+    const serverName = givenStepSync('サーバーの名前が決まっている', () => name)
+    const { agentPlugins, claudeCode } = whenStepSync('2 組の args からデータ置き場の変数名を伏せる', () => ({
+      agentPlugins: maskDataDirectory(agentPluginsServers.get(serverName)?.args ?? []),
+      claudeCode: maskDataDirectory(claudeServers.get(serverName)?.args ?? []),
     }))
-    stepSync('args を比べる', () => {
+    thenStepSync('args が一致する', () => {
       expect(agentPlugins).toEqual(claudeCode)
     })
   })
 
   it('playwright のサーバは、データ置き場を --prefix にした npx で版を固定した package を起動する', async () => {
     await explains('playwright のサーバーの起動の定義のテストです。データ置き場を `--prefix` にした `npx` で、版を固定した package を起動し、`stdio` で接続することを確認します。')
-    const server = stepSync('playwright のサーバーの定義を読む', () => claudeServers.get(PLAYWRIGHT_SERVER_NAME))
-    const packageSpec = server?.args?.find(argument => !argument.startsWith('-'))
-    stepSync('起動の定義と固定した版を比べる', () => {
+    const serverName = givenStepSync('サーバーの名前が playwright になっている', () => PLAYWRIGHT_SERVER_NAME)
+    const server = whenStepSync('playwright のサーバーの定義を読む', () => claudeServers.get(serverName))
+    thenStepSync('--prefix を付けた npx が、版を固定した package を stdio で起動する', () => {
+      const packageSpec = server?.args?.find(argument => !argument.startsWith('-'))
       expect([server?.command, server?.args?.[0], server?.env]).toEqual(['npx', '--prefix=${CLAUDE_PLUGIN_DATA}', undefined])
       expect(pinnedVersion(packageSpec ?? '')).toMatch(PINNED_VERSION)
       expect(agentPluginsServers.get(PLAYWRIGHT_SERVER_NAME)?.type).toBe('stdio')
@@ -194,11 +207,12 @@ describe('MCP のサーバの起動', () => {
 
   it('context7 を、Claude Code にはキーを Bearer で渡す /mcp で、Agent Plugins には headers の無い /mcp/oauth で定義する', async () => {
     await explains('リモートの MCP サーバー（context7）の定義のテストです。`.mcp.json` が `/mcp` に `CONTEXT7_API_KEY` を空の既定付きの `Authorization` で渡すことを確認します。`mcp.json` は、Agent Plugins 1.0 が headers の変数を禁じるため、`/mcp/oauth` で `headers` を持たないことを確認します。')
-    const { claudeCode, agentPlugins } = stepSync('2 組の context7 の定義を読む', () => ({
-      claudeCode: claudeServers.get(REMOTE_SERVER_NAME),
-      agentPlugins: agentPluginsServers.get(REMOTE_SERVER_NAME),
+    const serverName = givenStepSync('サーバーの名前が context7 になっている', () => REMOTE_SERVER_NAME)
+    const { claudeCode, agentPlugins } = whenStepSync('2 組の context7 の定義を読む', () => ({
+      claudeCode: claudeServers.get(serverName),
+      agentPlugins: agentPluginsServers.get(serverName),
     }))
-    stepSync('接続の種類と url と headers・env を比べる', () => {
+    thenStepSync('接続の種類・url・headers・env が、それぞれの形になっている', () => {
       expect([claudeCode?.type, agentPlugins?.type]).toEqual(['http', 'streamable-http'])
       expect([claudeCode?.url, agentPlugins?.url]).toEqual(['https://mcp.context7.com/mcp', 'https://mcp.context7.com/mcp/oauth'])
       expect(claudeCode?.headers).toEqual({ Authorization: 'Bearer ${CONTEXT7_API_KEY:-}' })
@@ -208,8 +222,9 @@ describe('MCP のサーバの起動', () => {
 
   it('プラグインの直下に bin/ を持たない', async () => {
     await explains('プラグインの構成のテストです。プラグインの直下に `bin/` が存在しないことを確認します。')
-    const isExisting = stepSync('bin/ の有無を調べる', () => hasPluginFile('bin'))
-    stepSync('bin/ が無いことを比べる', () => {
+    const directory = givenStepSync('プラグインの直下の bin/ のパスがある', () => 'bin')
+    const isExisting = whenStepSync('bin/ の有無を調べる', () => hasPluginFile(directory))
+    thenStepSync('bin/ が無い', () => {
       expect(isExisting).toBe(false)
     })
   })
@@ -220,21 +235,34 @@ describe('Copilot CLI 向けの定義', () => {
 
   it('com.github.copilot/hooks/hooks.json があり、旧 hooks/hooks-copilot.json は無い', async () => {
     await explains('Copilot CLI 向けの hook の定義のテストです。`com.github.copilot/hooks/hooks.json` が存在し、旧い `hooks/hooks-copilot.json` が存在しないことを確認します。')
-    const isOldExisting = stepSync('旧い hook の定義の有無を調べる', () => hasPluginFile('hooks/hooks-copilot.json'))
-    stepSync('hook の定義を比べる', () => {
-      expect(() => readJson('com.github.copilot/hooks/hooks.json')).not.toThrow()
+    const { current, old } = givenStepSync('新しい hook の定義と旧い hook の定義のパスがある', () => ({ current: 'com.github.copilot/hooks/hooks.json', old: 'hooks/hooks-copilot.json' }))
+    const { isCurrentReadable, isOldExisting } = whenStepSync('2 つの定義の有無を調べる', () => ({
+      isCurrentReadable: (() => {
+        try {
+          readJson(current)
+          return true
+        }
+        catch {
+          return false
+        }
+      })(),
+      isOldExisting: hasPluginFile(old),
+    }))
+    thenStepSync('新しい定義を読め、旧い定義が無い', () => {
+      expect(isCurrentReadable).toBe(true)
       expect(isOldExisting).toBe(false)
     })
   })
 
   it('com.github.copilot/agents は symlink でない実ディレクトリで、ファイル名の集合が agents/*.md と同じ', async () => {
     await explains('Copilot CLI 向けのエージェントの定義のテストです。`com.github.copilot/agents` がシンボリックリンクではない実ディレクトリで、ファイル名の集合が `agents/*.md` と一致することを確認します。')
-    const { isDirectory, originals, copies } = stepSync('エージェントの定義のディレクトリとファイル名を読む', () => ({
-      isDirectory: lstatSync(path.join(PLUGIN_ROOT, copilotAgentsDirectory)).isDirectory(),
+    const directory = givenStepSync('Copilot CLI 向けのエージェントの定義のディレクトリがある', () => path.join(PLUGIN_ROOT, copilotAgentsDirectory))
+    const { isDirectory, originals, copies } = whenStepSync('ディレクトリの種類とファイル名を読む', () => ({
+      isDirectory: lstatSync(directory).isDirectory(),
       originals: agentFiles('agents'),
       copies: agentFiles(copilotAgentsDirectory),
     }))
-    stepSync('ディレクトリの種類とファイル名を比べる', () => {
+    thenStepSync('実ディレクトリで、ファイル名の集合が agents/*.md と同じになっている', () => {
       expect(isDirectory).toBe(true)
       expect(originals.length).toBeGreaterThan(0)
       expect(copies).toEqual(originals)
@@ -244,11 +272,12 @@ describe('Copilot CLI 向けの定義', () => {
   // auto は定義に model があると 400 model_not_supported で失敗する（#416）。
   it.for(agentFiles(copilotAgentsDirectory))('com.github.copilot/agents/%s は model を持たず、name・description・本文が agents/ と同じ', async (file) => {
     await explains('Copilot CLI 向けのエージェントの定義のテストです。各ファイルが `model` を持たず、`name`・`description`・本文が `agents/` の同名のファイルと一致することを確認します。')
-    const { copy, original } = stepSync('写しと元のエージェントの定義を読む', () => ({
-      copy: splitDefinition(readText(path.join(copilotAgentsDirectory, file))),
-      original: splitDefinition(readText(path.join('agents', file))),
+    const agentFile = givenStepSync('エージェントの定義のファイル名がある', () => file)
+    const { copy, original } = whenStepSync('写しと元のエージェントの定義を読む', () => ({
+      copy: splitDefinition(readText(path.join(copilotAgentsDirectory, agentFile))),
+      original: splitDefinition(readText(path.join('agents', agentFile))),
     }))
-    stepSync('model の有無と name・description・本文を比べる', () => {
+    thenStepSync('写しは model を持たず、name・description・本文が元と同じになっている', () => {
       expect(copy?.keys.has('model')).toBe(false)
       expect([copy?.keys.get('name'), copy?.keys.get('description'), copy?.body]).toEqual([original?.keys.get('name'), original?.keys.get('description'), original?.body])
     })

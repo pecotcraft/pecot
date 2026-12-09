@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """pytest の test_* 関数の本体が、Given・When・Then の step をこの順に 1 つ以上ずつ持つかを確かめる。
 
-決まりは .claude/rules/test-conventions.md の「シナリオの書式」。引数のファイルのうち、SCENARIO_PROJECTS の project のものだけを読む。
+決まりは .claude/rules/test-conventions.md の「シナリオの書式」。引数のファイルをすべて読む。
 """
 
 from __future__ import annotations
@@ -14,10 +14,7 @@ from dataclasses import dataclass, field
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent / "lib"))
-from scenario_steps import CONVENTION, HELPERS, problem, project_of  # noqa: E402
-
-# 書式を求める project の名前（project.json の name）。書き直しの済んだ project を足す。
-SCENARIO_PROJECTS: frozenset[str] = frozenset({"interface-spec"})
+from scenario_steps import CONVENTION, HELPERS, problem  # noqa: E402
 
 BUILTINS = frozenset(dir(builtins))
 
@@ -89,8 +86,6 @@ class _Walker:
 
 
 def problems(path: Path) -> list[str]:
-    if project_of(path) not in SCENARIO_PROJECTS:
-        return []
     tree = ast.parse(path.read_text(encoding="utf-8"), filename=str(path))
     functions = {node.name: node for node in tree.body if isinstance(node, FunctionNode)}
     found: list[str] = []

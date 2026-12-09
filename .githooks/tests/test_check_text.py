@@ -22,6 +22,7 @@ from pathlib import Path
 
 import allure
 import pytest
+from scenario import given_step, then_step, when_step
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 
@@ -215,13 +216,14 @@ def test_check_text_reports_violation(
     script_dir: Path, repo_root: Path, work_dir: Path, run_script
 ) -> None:
     """`check-text.sh` に、101 文字の文を含む Markdown を渡した場合のテストです。終了コード 1 で終わり、違反した行を `sentence-length` の規則名とともに出力することを確認します。"""
-    with allure.step("長い文を含む bad.md を書き、check-text.sh を動かす"):
+    with given_step("Markdown に文の長さの規則に違反する文がある"):
         _require_bin(repo_root)
         target = work_dir / "bad.md"
         target.write_text(f"# 見出し\n\n{_LONG_SENTENCE}\n")
+    with when_step("その Markdown を渡して check-text.sh を実行する"):
         result = run_script(script_dir / "check-text.sh", str(target), cwd=repo_root)
 
-    with allure.step("終了コード 1 と、sentence-length の違反を確かめる"):
+    with then_step("終了コード 1 で終わり、違反した行を sentence-length の規則名とともに出力する"):
         assert result.returncode == 1
         lines = [line for line in result.stdout.splitlines() if line.startswith(f"{target}:3:")]
         assert any("sentence-length" in line for line in lines), result.stdout
@@ -232,13 +234,14 @@ def test_check_text_passes_clean_file(
     script_dir: Path, repo_root: Path, work_dir: Path, run_script
 ) -> None:
     """`check-text.sh` に、短い文だけを含む Markdown を渡した場合のテストです。終了コード 0 で終わり、標準出力に何も出力しないことを確認します。"""
-    with allure.step("短い文だけの ok.md を書き、check-text.sh を動かす"):
+    with given_step("文の長さの規則に違反しない Markdown がある"):
         _require_bin(repo_root)
         target = work_dir / "ok.md"
         target.write_text("# 見出し\n\n短い文を書く。\n")
+    with when_step("その Markdown を渡して check-text.sh を実行する"):
         result = run_script(script_dir / "check-text.sh", str(target), cwd=repo_root)
 
-    with allure.step("終了コード 0 で、出力が空であることを確かめる"):
+    with then_step("終了コード 0 で終わり、標準出力に何も出力しない"):
         assert result.returncode == 0, result.stdout + result.stderr
         assert result.stdout == ""
 
@@ -246,10 +249,12 @@ def test_check_text_passes_clean_file(
 @allure.title("引数を渡さずに check-text.sh を実行すると、成功で終わる")
 def test_check_text_without_arguments_passes(script_dir: Path, repo_root: Path, run_script) -> None:
     """`check-text.sh` を引数なしで実行するテストです。確認の対象が 0 件のため、終了コード 0 で終わることを確認します。"""
-    with allure.step("引数なしで check-text.sh を動かす"):
-        result = run_script(script_dir / "check-text.sh", cwd=repo_root)
+    with given_step("このリポジトリの作業ツリーがある"):
+        repo = repo_root
+    with when_step("引数なしで check-text.sh を実行する"):
+        result = run_script(script_dir / "check-text.sh", cwd=repo)
 
-    with allure.step("終了コード 0 を確かめる"):
+    with then_step("終了コード 0 で終わる"):
         assert result.returncode == 0
 
 
@@ -258,13 +263,14 @@ def test_check_text_errors_without_dist(
     script_dir: Path, git_repo: Callable[..., Path], run_script
 ) -> None:
     """`libs/text-rules/dist` を持たない一時リポジトリで、`check-text.sh` を実行した場合のテストです。終了コード 1 で終わり、`pnpm install --frozen-lockfile` を案内する `ERROR:` の行を出力することを確認します。"""
-    with allure.step("dist の無いリポで check-text.sh を動かす"):
+    with given_step("dist が存在しないリポがある"):
         repo = git_repo("nodist")
         target = repo / "a.md"
         target.write_text("# 見出し\n")
+    with when_step("check-text.sh を実行する"):
         result = run_script(script_dir / "check-text.sh", str(target), cwd=repo)
 
-    with allure.step("終了コード 1 と、pnpm install の案内を確かめる"):
+    with then_step("終了コード 1 で終わり、pnpm install の案内を出力する"):
         assert result.returncode == 1
         errors = [line for line in result.stderr.splitlines() if line.startswith("ERROR:")]
         assert any("pnpm install --frozen-lockfile" in line for line in errors), result.stderr
@@ -275,17 +281,16 @@ def test_check_text_errors_when_deps_cannot_be_restored(
     script_dir: Path, git_repo: Callable[..., Path], run_script, tmp_path: Path
 ) -> None:
     """`dist` は存在するが、root の `node_modules` が存在しない状態で、`check-text.sh` を実行したときのテストです。偽の `pnpm` が失敗する場合に、終了コード 1 で終わり、依存が欠けている旨の案内を出力し、`pnpm install --frozen-lockfile` を 1 回だけ呼び出すことを確認します。"""
-    with allure.step(
-        "dist だけあるリポと、復旧できない偽の pnpm を用意して check-text.sh を動かす"
-    ):
+    with given_step("dist だけを残し、復旧できない偽の pnpm があるリポを用意する"):
         repo = _repo_with_dist_only(git_repo)
         env, calls = _fake_pnpm(tmp_path, restores=False)
         target = repo / "a.md"
         target.write_text("# 見出し\n")
+    with when_step("check-text.sh を実行する"):
         result = run_script(script_dir / "check-text.sh", str(target), cwd=repo, env=env)
-        _assert_deps_guidance(result)
 
-    with allure.step("依存が欠けている案内と、pnpm の呼び出しを確かめる"):
+    with then_step("依存が欠けている案内を出力し、pnpm install を 1 回だけ呼び出す"):
+        _assert_deps_guidance(result)
         assert _pnpm_calls(calls) == ["install --frozen-lockfile"]
 
 
@@ -296,14 +301,15 @@ def test_check_text_restores_missing_deps(
     script_dir: Path, git_repo: Callable[..., Path], run_script, tmp_path: Path
 ) -> None:
     """`dist` は存在するが、root の `node_modules` が存在しない状態で、`check-text.sh` を実行したときのテストです。偽の `pnpm` が依存を戻す場合に、終了コード 0 で終わり、`pnpm install --frozen-lockfile` を 1 回だけ呼び出して、`ERROR:` を出力しないことを確認します。"""
-    with allure.step("dist だけあるリポと、復旧できる偽の pnpm を用意して check-text.sh を動かす"):
+    with given_step("dist だけを残し、復旧できる偽の pnpm があるリポを用意する"):
         repo = _repo_with_dist_only(git_repo)
         env, calls = _fake_pnpm(tmp_path, restores=True)
         target = repo / "a.md"
         target.write_text("# 見出し\n")
+    with when_step("check-text.sh を実行する"):
         result = run_script(script_dir / "check-text.sh", str(target), cwd=repo, env=env)
 
-    with allure.step("終了コード 0 と、install を 1 回呼んだことを確かめる"):
+    with then_step("終了コード 0 で終わり、pnpm install を 1 回だけ呼び出す"):
         assert result.returncode == 0, result.stdout + result.stderr
         assert result.stdout == ""
         assert _pnpm_calls(calls) == ["install --frozen-lockfile"]
@@ -313,15 +319,16 @@ def test_check_text_restores_missing_deps(
 @allure.title("dist がソースより古いと、作り直してから文章規則を適用する")
 def test_check_text_rebuilds_stale_dist(script_dir: Path, source_repo: Path, run_script) -> None:
     """規則のソース（`lib/rules.ts`）を変更して、`dist` が古くなった状態で `check-text.sh` を実行するテストです。`dist` を作り直す旨を出力し、新しい規則で確認して成功し、`source-hash` が期待値に更新されることを確認します。"""
-    with allure.step("lib/ の規則を変えて dist を古くし、check-text.sh を動かす"):
+    with given_step("規則のソースを変えて dist が古くなったリポを用意する"):
         package_dir = source_repo / "libs/text-rules"
         before = _stamp(package_dir)
         _disable_all_rules(package_dir)
         target = source_repo / "long.md"
         target.write_text(f"# 見出し\n\n{_LONG_SENTENCE}\n")
+    with when_step("check-text.sh を実行する"):
         result = run_script(script_dir / "check-text.sh", str(target), cwd=source_repo)
 
-    with allure.step("dist が作り直され、stamp が更新されたことを確かめる"):
+    with then_step("dist を作り直し、source-hash が更新される"):
         assert result.returncode == 0, result.stdout + result.stderr
         assert result.stdout == ""
         assert "作り直します" in result.stderr
@@ -334,15 +341,16 @@ def test_check_text_restores_deps_then_builds_dist(
     script_dir: Path, git_repo: Callable[..., Path], run_script, tmp_path: Path
 ) -> None:
     """root の `node_modules` と `dist` の両方が存在しない一時リポジトリで、`check-text.sh` を実行したときのテストです。依存が欠けている旨と `dist` を作り直す旨を出力し、終了コード 0 で終わり、`source-hash` が期待値と一致することを確認します。"""
-    with allure.step("依存・dist の無いリポで check-text.sh を動かす"):
+    with given_step("依存と dist の両方が存在しないリポを用意する"):
         repo = git_repo("fresh-clone")
         package_dir = _copy_real_sources(repo, link_node_modules=False)
         env, calls = _fake_pnpm(tmp_path, restores=True, link_real=True)
         target = repo / "a.md"
         target.write_text("# 見出し\n")
+    with when_step("check-text.sh を実行する"):
         result = run_script(script_dir / "check-text.sh", str(target), cwd=repo, env=env)
 
-    with allure.step("依存の復旧と dist の作成が順に行われたことを確かめる"):
+    with then_step("依存の復旧と dist の作成が順に行われ、終了コード 0 で終わる"):
         assert result.returncode == 0, result.stdout + result.stderr
         assert _pnpm_calls(calls) == ["install --frozen-lockfile"]
         assert "依存が欠けている" in result.stderr
@@ -355,16 +363,17 @@ def test_check_text_errors_when_build_fails(
     script_dir: Path, source_repo: Path, run_script
 ) -> None:
     """ソースに型エラーを入れ、`dist` を削除して `check-text.sh` を実行したときのテストです。終了コード 1 で終わり、`dist` を作れない旨を出力して、`source-hash` を書き込まないことを確認します。"""
-    with allure.step("ビルドが失敗して dist が無い状態で check-text.sh を動かす"):
+    with given_step("ソースに型エラーがあり、dist が存在しないリポがある"):
         package_dir = source_repo / "libs/text-rules"
         with (package_dir / "lib/findings.ts").open("a") as f:
             f.write("\nconst broken: number = 'a'\n")
         shutil.rmtree(package_dir / "dist")
         target = source_repo / "ok.md"
         target.write_text("# 見出し\n")
+    with when_step("check-text.sh を実行する"):
         result = run_script(script_dir / "check-text.sh", str(target), cwd=source_repo)
 
-    with allure.step("終了コード 1 と、stamp が書かれないことを確かめる"):
+    with then_step("終了コード 1 で終わり、source-hash を書き込まない"):
         assert result.returncode == 1
         assert "作れません" in result.stderr
         assert result.stdout == ""
@@ -374,15 +383,16 @@ def test_check_text_errors_when_build_fails(
 @allure.title("ソースが dist と同じなら、dist を作り直さない")
 def test_check_text_keeps_fresh_dist(script_dir: Path, source_repo: Path, run_script) -> None:
     """ソースと `dist` が一致している状態で `check-text.sh` を実行するテストです。終了コード 0 で終わり、作り直す旨を出力せず、`source-hash` の内容と更新時刻が変わらないことを確認します。"""
-    with allure.step("dist が新しい状態で check-text.sh を動かす"):
+    with given_step("ソースと一致する dist があるリポを用意する"):
         package_dir = source_repo / "libs/text-rules"
         stamp_file = package_dir / "dist/source-hash"
         before = (_stamp(package_dir), stamp_file.stat().st_mtime_ns)
         target = source_repo / "ok.md"
         target.write_text("# 見出し\n\n短い文を書く。\n")
+    with when_step("check-text.sh を実行する"):
         result = run_script(script_dir / "check-text.sh", str(target), cwd=source_repo)
 
-    with allure.step("作り直さず、stamp が動かないことを確かめる"):
+    with then_step("dist を作り直さず、source-hash が変わらない"):
         assert result.returncode == 0, result.stdout + result.stderr
         assert "作り直します" not in result.stderr
         assert (_stamp(package_dir), stamp_file.stat().st_mtime_ns) == before
@@ -391,14 +401,15 @@ def test_check_text_keeps_fresh_dist(script_dir: Path, source_repo: Path, run_sc
 @allure.title("dist が存在しなくても、ソースがあれば作ってから文章規則を適用する")
 def test_check_text_builds_missing_dist(script_dir: Path, source_repo: Path, run_script) -> None:
     """`dist` を削除して、違反のあるファイルで `check-text.sh` を実行するテストです。`dist` を作ったうえで、終了コード 1 で終わり、`sentence-length` を出力して、`source-hash` が期待値と一致することを確認します。"""
-    with allure.step("dist を消して check-text.sh を動かす"):
+    with given_step("dist を削除したリポがある"):
         package_dir = source_repo / "libs/text-rules"
         shutil.rmtree(package_dir / "dist")
         target = source_repo / "long.md"
         target.write_text(f"# 見出し\n\n{_LONG_SENTENCE}\n")
+    with when_step("check-text.sh を実行する"):
         result = run_script(script_dir / "check-text.sh", str(target), cwd=source_repo)
 
-    with allure.step("dist が作られ、違反が出ることを確かめる"):
+    with then_step("dist が作られ、違反を出力して終了コード 1 で終わる"):
         assert result.returncode == 1, result.stdout + result.stderr
         assert "sentence-length" in result.stdout
         assert (package_dir / "dist/bin/pecot-text-lint.js").is_file()
@@ -412,15 +423,16 @@ def test_check_commit_text_reports_violation(
     script_dir: Path, repo_root: Path, work_dir: Path, run_script
 ) -> None:
     """`check-commit-text.sh` に、101 文字の文を含むコミットメッセージを渡した場合のテストです。終了コード 1 で終わり、3 行目の違反を `sentence-length` とともに出力することを確認します。"""
-    with allure.step("長い文を含むコミットメッセージで check-commit-text.sh を動かす"):
+    with given_step("コミットメッセージに文の長さの規則に違反する文がある"):
         _require_bin(repo_root)
         message = work_dir / "COMMIT_EDITMSG"
         message.write_text(f"test: 動作確認\n\n{_LONG_SENTENCE}\n")
+    with when_step("そのコミットメッセージを渡して check-commit-text.sh を実行する"):
         result = run_script(
             script_dir.parent / "commit-msg" / "check-commit-text.sh", str(message), cwd=repo_root
         )
 
-    with allure.step("終了コード 1 と、違反の表示を確かめる"):
+    with then_step("終了コード 1 で終わり、違反を sentence-length とともに出力する"):
         assert result.returncode == 1
         assert f"{message}:3:" in result.stdout
         assert "sentence-length" in result.stdout
@@ -431,15 +443,16 @@ def test_check_commit_text_ignores_comment_lines(
     script_dir: Path, repo_root: Path, work_dir: Path, run_script
 ) -> None:
     """違反する文を `#` で始まるコメント行に書いた、コミットメッセージのテストです。コメント行は確認しないため、終了コード 0 で終わることを確認します。"""
-    with allure.step("コメント行だけが長いコミットメッセージで check-commit-text.sh を動かす"):
+    with given_step("コミットメッセージのコメント行だけに違反する文がある"):
         _require_bin(repo_root)
         message = work_dir / "COMMIT_EDITMSG"
         message.write_text(f"test: 動作確認\n\n# {_LONG_SENTENCE}\n")
+    with when_step("そのコミットメッセージを渡して check-commit-text.sh を実行する"):
         result = run_script(
             script_dir.parent / "commit-msg" / "check-commit-text.sh", str(message), cwd=repo_root
         )
 
-    with allure.step("終了コード 0 を確かめる"):
+    with then_step("終了コード 0 で終わる"):
         assert result.returncode == 0, result.stdout + result.stderr
 
 
@@ -450,15 +463,16 @@ def test_check_commit_text_errors_without_dist(
     script_dir: Path, git_repo: Callable[..., Path], run_script
 ) -> None:
     """`libs/text-rules/dist` を持たない一時リポジトリで、`check-commit-text.sh` を実行した場合のテストです。終了コード 1 で終わり、`pnpm install --frozen-lockfile` を案内する `ERROR:` の行を出力することを確認します。"""
-    with allure.step("dist の無いリポで check-commit-text.sh を動かす"):
+    with given_step("dist が存在しないリポがある"):
         repo = git_repo("nodist")
         message = repo / "COMMIT_EDITMSG"
         message.write_text("test: 動作確認\n")
+    with when_step("check-commit-text.sh を実行する"):
         result = run_script(
             script_dir.parent / "commit-msg" / "check-commit-text.sh", str(message), cwd=repo
         )
 
-    with allure.step("終了コード 1 と、pnpm install の案内を確かめる"):
+    with then_step("終了コード 1 で終わり、pnpm install の案内を出力する"):
         assert result.returncode == 1
         errors = [line for line in result.stderr.splitlines() if line.startswith("ERROR:")]
         assert any("pnpm install --frozen-lockfile" in line for line in errors), result.stderr
@@ -471,13 +485,12 @@ def test_check_commit_text_errors_when_deps_cannot_be_restored(
     script_dir: Path, git_repo: Callable[..., Path], run_script, tmp_path: Path
 ) -> None:
     """`dist` は存在するが、root の `node_modules` が存在しない状態で、`check-commit-text.sh` を実行したときのテストです。偽の `pnpm` が失敗する場合に、終了コード 1 で終わり、依存が欠けている旨の案内を出力し、`pnpm install --frozen-lockfile` を 1 回だけ呼び出すことを確認します。"""
-    with allure.step(
-        "dist だけあるリポと、復旧できない偽の pnpm を用意して check-commit-text.sh を動かす"
-    ):
+    with given_step("dist だけを残し、復旧できない偽の pnpm があるリポを用意する"):
         repo = _repo_with_dist_only(git_repo)
         env, calls = _fake_pnpm(tmp_path, restores=False)
         message = repo / "COMMIT_EDITMSG"
         message.write_text("test: 動作確認\n")
+    with when_step("check-commit-text.sh を実行する"):
         result = run_script(
             script_dir.parent / "commit-msg" / "check-commit-text.sh",
             str(message),
@@ -485,7 +498,7 @@ def test_check_commit_text_errors_when_deps_cannot_be_restored(
             env=env,
         )
 
-    with allure.step("依存が欠けている案内と、pnpm の呼び出しを確かめる"):
+    with then_step("依存が欠けている案内を出力し、pnpm install を 1 回だけ呼び出す"):
         _assert_deps_guidance(result)
         assert _pnpm_calls(calls) == ["install --frozen-lockfile"]
 
@@ -497,13 +510,12 @@ def test_check_commit_text_restores_missing_deps(
     script_dir: Path, git_repo: Callable[..., Path], run_script, tmp_path: Path
 ) -> None:
     """`dist` は存在するが、root の `node_modules` が存在しない状態で、`check-commit-text.sh` を実行したときのテストです。偽の `pnpm` が依存を戻す場合に、終了コード 0 で終わり、`pnpm install --frozen-lockfile` を 1 回だけ呼び出すことを確認します。"""
-    with allure.step(
-        "dist だけあるリポと、復旧できる偽の pnpm を用意して check-commit-text.sh を動かす"
-    ):
+    with given_step("dist だけを残し、復旧できる偽の pnpm があるリポを用意する"):
         repo = _repo_with_dist_only(git_repo)
         env, calls = _fake_pnpm(tmp_path, restores=True)
         message = repo / "COMMIT_EDITMSG"
         message.write_text("test: 動作確認\n")
+    with when_step("check-commit-text.sh を実行する"):
         result = run_script(
             script_dir.parent / "commit-msg" / "check-commit-text.sh",
             str(message),
@@ -511,7 +523,7 @@ def test_check_commit_text_restores_missing_deps(
             env=env,
         )
 
-    with allure.step("終了コード 0 と、install を 1 回呼んだことを確かめる"):
+    with then_step("終了コード 0 で終わり、pnpm install を 1 回だけ呼び出す"):
         assert result.returncode == 0, result.stdout + result.stderr
         assert _pnpm_calls(calls) == ["install --frozen-lockfile"]
 
@@ -521,17 +533,18 @@ def test_check_commit_text_rebuilds_stale_dist(
     script_dir: Path, source_repo: Path, run_script
 ) -> None:
     """規則のソース（`lib/rules.ts`）を変更して、`dist` が古くなった状態で `check-commit-text.sh` を実行するテストです。新しい規則で確認して終了コード 0 で終わり、`source-hash` が更新されることを確認します。"""
-    with allure.step("lib/ の規則を変えて dist を古くし、check-commit-text.sh を動かす"):
+    with given_step("規則のソースを変えて dist が古くなったリポを用意する"):
         package_dir = source_repo / "libs/text-rules"
         before = _stamp(package_dir)
         _disable_all_rules(package_dir)
         message = source_repo / "COMMIT_EDITMSG"
         message.write_text(f"test: 動作確認\n\n{_LONG_SENTENCE}\n")
+    with when_step("check-commit-text.sh を実行する"):
         result = run_script(
             script_dir.parent / "commit-msg" / "check-commit-text.sh", str(message), cwd=source_repo
         )
 
-    with allure.step("終了コード 0 と、stamp の更新を確かめる"):
+    with then_step("終了コード 0 で終わり、source-hash が更新される"):
         assert result.returncode == 0, result.stdout + result.stderr
         assert _stamp(package_dir) != before
 
@@ -543,12 +556,12 @@ def test_check_commit_text_without_argument_guides(
     script_dir: Path, repo_root: Path, run_script
 ) -> None:
     """`check-commit-text.sh` を引数なしで実行するテストです。終了コード 1 で終わり、`COMMIT_EDITMSG` のパスを渡す旨の案内を出力することを確認します。"""
-    with allure.step("引数なしで check-commit-text.sh を動かす"):
-        result = run_script(
-            script_dir.parent / "commit-msg" / "check-commit-text.sh", cwd=repo_root
-        )
+    with given_step("このリポジトリの作業ツリーがある"):
+        repo = repo_root
+    with when_step("引数なしで check-commit-text.sh を実行する"):
+        result = run_script(script_dir.parent / "commit-msg" / "check-commit-text.sh", cwd=repo)
 
-    with allure.step("終了コード 1 と、COMMIT_EDITMSG の案内を確かめる"):
+    with then_step("終了コード 1 で終わり、COMMIT_EDITMSG のパスを渡す案内を出力する"):
         assert result.returncode == 1
         assert "COMMIT_EDITMSG のパスを渡してください" in result.stderr
 
@@ -602,12 +615,13 @@ def test_check_text_push_reports_violation_in_range(
     script_dir: Path, run_script, push_repo: _PushRepo
 ) -> None:
     """`check-text-push.sh` の、push の範囲に違反を含む Markdown を追加したコミットがある場合のテストです。終了コード 1 で終わり、`docs-src/bad.md:3:` の形でファイルと行を出力することを確認します。"""
-    with allure.step("違反のある文書を commit して、push のチェックを動かす"):
+    with given_step("違反のある文書を commit した push のリポがある"):
         push_repo.write("docs-src/bad.md", f"# 見出し\n\n{_LONG_SENTENCE}\n")
         push_repo.commit("feat: bad")
+    with when_step("check-text-push.sh を実行する"):
         result = _run_push(script_dir, run_script, push_repo)
 
-    with allure.step("終了コード 1 と、違反の行を確かめる"):
+    with then_step("終了コード 1 で終わり、違反のファイルと行を出力する"):
         assert result.returncode == 1
         assert "docs-src/bad.md:3:" in result.stdout, result.stdout
 
@@ -617,14 +631,15 @@ def test_check_text_push_rebuilds_stale_dist(
     script_dir: Path, run_script, push_repo: _PushRepo
 ) -> None:
     """規則のソースを変更して `dist` が古くなった状態で、`check-text-push.sh` を実行するテストです。新しい規則で確認して終了コード 0 で終わり、`source-hash` が更新されることを確認します。"""
-    with allure.step("規則を変えて dist を古くし、長い文を commit して push のチェックを動かす"):
+    with given_step("規則のソースを変えて dist が古くなり、長い文を commit した push のリポがある"):
         before = _stamp(push_repo.package_dir)
         _disable_all_rules(push_repo.package_dir)
         push_repo.write("docs-src/long.md", f"# 見出し\n\n{_LONG_SENTENCE}\n")
         push_repo.commit("feat: long")
+    with when_step("check-text-push.sh を実行する"):
         result = _run_push(script_dir, run_script, push_repo)
 
-    with allure.step("終了コード 0 と、stamp の更新を確かめる"):
+    with then_step("終了コード 0 で終わり、source-hash が更新される"):
         assert result.returncode == 0, result.stdout + result.stderr
         assert _stamp(push_repo.package_dir) != before
 
@@ -634,13 +649,14 @@ def test_check_text_push_errors_without_deps(
     script_dir: Path, run_script, push_repo: _PushRepo
 ) -> None:
     """root の `node_modules` を削除した状態で、`check-text-push.sh` を実行するテストです。終了コード 1 で終わり、依存が欠けている旨の案内を出力することを確認します。"""
-    with allure.step("依存を消し、文書を commit して push のチェックを動かす"):
+    with given_step("依存を削除し、文書を commit した push のリポがある"):
         (push_repo.repo / "node_modules").unlink()
         push_repo.write("docs-src/a.md", "# 見出し\n")
         push_repo.commit("feat: add")
+    with when_step("check-text-push.sh を実行する"):
         result = _run_push(script_dir, run_script, push_repo)
 
-    with allure.step("依存が欠けている案内を確かめる"):
+    with then_step("依存が欠けている案内を出力する"):
         _assert_deps_guidance(result)
 
 
@@ -649,8 +665,8 @@ def test_check_text_push_ignores_violation_outside_range(
     script_dir: Path, run_script, push_repo: _PushRepo, git
 ) -> None:
     """`main` に違反のあるファイルを追加し、`main` を取り込んだブランチで、違反のない変更を push する場合のテストです。範囲の外の違反は対象外のため、終了コード 0 で終わることを確認します。"""
-    with allure.step(
-        "main に違反を commit し、feature を rebase して違反の無い文書を足し、push のチェックを動かす"
+    with given_step(
+        "main に違反を commit し、違反のない文書を足した feature ブランチの push のリポがある"
     ):
         git(push_repo.repo, "checkout", "-q", "main")
         push_repo.write("old.md", f"# 見出し\n\n{_LONG_SENTENCE}\n")
@@ -660,9 +676,10 @@ def test_check_text_push_ignores_violation_outside_range(
         git(push_repo.repo, "rebase", "-q", "main")
         push_repo.write("new.md", "# 見出し\n\n短い文を書く。\n")
         push_repo.commit("feat: clean")
+    with when_step("check-text-push.sh を実行する"):
         result = _run_push(script_dir, run_script, push_repo)
 
-    with allure.step("終了コード 0（範囲外の違反は対象外）を確かめる"):
+    with then_step("範囲の外の違反は対象外として、終了コード 0 で終わる"):
         assert result.returncode == 0, result.stdout + result.stderr
 
 
@@ -671,7 +688,7 @@ def test_check_text_push_passes_without_text_targets(
     script_dir: Path, run_script, push_repo: _PushRepo
 ) -> None:
     """対象外の拡張子のファイルと、生成物（`CHANGELOG.md` と golden のファイル）だけを変更した場合のテストです。いずれも違反を含んでいても、終了コード 0 で終わることを確認します。"""
-    with allure.step("対象外の拡張子と生成物に違反を書いて commit し、push のチェックを動かす"):
+    with given_step("対象外の拡張子と生成物に違反を書いて commit した push のリポがある"):
         push_repo.write("logo.txt", _LONG_SENTENCE)
         push_repo.write(
             "plugins/pecot-workflow/cli/tests/parity/golden/x.md",
@@ -679,9 +696,10 @@ def test_check_text_push_passes_without_text_targets(
         )
         push_repo.write("pkg/CHANGELOG.md", f"# 見出し\n\n{_LONG_SENTENCE}\n")
         push_repo.commit("feat: non targets")
+    with when_step("check-text-push.sh を実行する"):
         result = _run_push(script_dir, run_script, push_repo)
 
-    with allure.step("終了コード 0 を確かめる"):
+    with then_step("終了コード 0 で終わる"):
         assert result.returncode == 0, result.stdout + result.stderr
 
 
@@ -692,19 +710,21 @@ def test_check_text_push_skips_textlintignore(
     script_dir: Path, run_script, push_repo: _PushRepo
 ) -> None:
     """`.textlintignore` で除外した `specs/` の Markdown と、除外していない Markdown に、それぞれ違反がある場合のテストです。前者だけのときは終了コード 0、後者を追加したときは終了コード 1 で終わり、後者のファイルだけを出力することを確認します。"""
-    with allure.step("specs/ に違反のある文書を commit する"):
+    with given_step("除外した specs/ に違反のある文書を commit した push のリポがある"):
         push_repo.write("specs/001-x/spec.md", f"# 見出し\n\n{_LONG_SENTENCE}\n")
         push_repo.commit("docs: spec")
-
-    with allure.step("push のチェックを動かし、終了コード 0 を確かめる"):
-        assert _run_push(script_dir, run_script, push_repo).returncode == 0
-
-    with allure.step("docs-src に違反のある文書を commit して、push のチェックを動かす"):
+    with when_step(
+        "push のチェックを動かし、除外していない docs-src に違反のある文書を commit して、もう一度動かす"
+    ):
+        excluded_only = _run_push(script_dir, run_script, push_repo)
         push_repo.write("docs-src/bad.md", f"# 見出し\n\n{_LONG_SENTENCE}\n")
         push_repo.commit("feat: bad")
         result = _run_push(script_dir, run_script, push_repo)
 
-    with allure.step("終了コード 1 と、違反の表示の有無を確かめる"):
+    with then_step(
+        "除外したファイルだけのときは終了コード 0、除外していないファイルを加えると終了コード 1 で、後者だけを出力する"
+    ):
+        assert excluded_only.returncode == 0
         assert result.returncode == 1
         assert "specs/001-x/spec.md" not in result.stdout, result.stdout
         assert "docs-src/bad.md:3:" in result.stdout, result.stdout
@@ -715,14 +735,15 @@ def test_check_text_push_skips_deleted_files(
     script_dir: Path, run_script, push_repo: _PushRepo
 ) -> None:
     """追加したファイルを、次のコミットで削除した場合のテストです。存在しないファイルを確認せず、終了コード 0 で終わることを確認します。"""
-    with allure.step("ファイルを追加して削除し、push のチェックを動かす"):
+    with given_step("ファイルを追加して削除した push のリポがある"):
         push_repo.write("gone.md", "# 見出し\n")
         push_repo.commit("feat: add")
         (push_repo.repo / "gone.md").unlink()
         push_repo.commit("feat: remove")
+    with when_step("check-text-push.sh を実行する"):
         result = _run_push(script_dir, run_script, push_repo)
 
-    with allure.step("終了コード 0 を確かめる"):
+    with then_step("終了コード 0 で終わる"):
         assert result.returncode == 0, result.stdout + result.stderr
 
 
@@ -731,11 +752,13 @@ def test_check_text_push_without_push_info_warns_and_passes(
     script_dir: Path, run_script, push_repo: _PushRepo
 ) -> None:
     """標準入力が空で、push の情報が渡されない場合の、`check-text-push.sh` のテストです。終了コード 0 で終わり、標準エラーに `WARN` を出力することを確認します。"""
-    with allure.step("push の情報なしで check-text-push.sh を動かす"):
+    with given_step("push の範囲の変更が無い push のリポがある"):
+        repo = push_repo.repo
+    with when_step("標準入力を空にして check-text-push.sh を実行する"):
         result = run_script(
-            script_dir.parent / "pre-push" / "check-text-push.sh", stdin="", cwd=push_repo.repo
+            script_dir.parent / "pre-push" / "check-text-push.sh", stdin="", cwd=repo
         )
 
-    with allure.step("終了コード 0 と、WARN の表示を確かめる"):
+    with then_step("終了コード 0 で終わり、標準エラーに WARN を出力する"):
         assert result.returncode == 0
         assert "WARN" in result.stderr

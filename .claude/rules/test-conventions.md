@@ -125,7 +125,7 @@ def test_ini_labels_are_added_to_every_result(tmp_path: Path) -> None:
 | pytest の `test_*` 関数に、文字列を渡す `@allure.title` が無い（hook `check-pytest-titles`） | `文字列を渡す @allure.title（題）が無い` |
 | pytest の `test_*` 関数の docstring が無い、改行で始まる、空行を含む（同上） | `docstring（説明）が無い` など |
 | bats の `@test` の本体の最初のコマンドが `explains` でない（hook `check-bats-explains`） | `本体の最初のコマンドが explains（説明）でない` など |
-| 対象の project のテストの本体に、Given・When・Then の step がそろわない（ESLint の `test-scenario/steps`、hook `check-pytest-scenarios`・`check-bats-scenarios`） | `missing Then step` など。「シナリオの書式」の節に一覧がある |
+| テストの本体に、Given・When・Then の step がそろわない（ESLint の `test-scenario/steps`、hook `check-pytest-scenarios`・`check-bats-scenarios`） | `missing Then step` など。「シナリオの書式」の節に一覧がある |
 | CUJ のテストの `.feature` が、Scenario 1 つと Given・When・Then の step を持たない（hook `check-cuj-features`） | `found 2 scenarios; …` など。「CUJ のテストの書式」の節に一覧がある |
 
 日本語が無く、しかも句点で終わる題では、句点の文言だけが出ます。
@@ -394,7 +394,7 @@ passed のテストのうち、名前の付いた step を 1 つも持たない�
   - githooks の 4 本（`run.sh`）
   - `text-rules`・`ja-writing`・`workflow-core`・`pecot-actions` の `test-unit`
   - `interface-spec:test-unit`・`test-site`
-  - `pecot-workflow:test-cli`・`test-hooks`・`test-skills`
+  - `pecot-workflow:test-cli`・`test-hooks`・`test-skills`・`test-release`
   - `pecot-visual:test-cli`・`test-slidev`
   - `pecot-tools:test-cli`
   - `pecot-coordinator:test-skills`
@@ -445,26 +445,20 @@ it('Ready の Issue が 2 件あると、番号の順に並べて返す', async 
 
 ### 書式を守らないテストを止める
 
-| テスト | 止めるもの | 対象の project の一覧 |
+| テスト | 止めるもの | 対象 |
 |---|---|---|
-| vitest | ESLint の規則 `test-scenario/steps`（`libs/interface-spec/src/eslint/scenario-steps.ts`） | eslint の設定で `scenarioStepsConfig(files)` を読み込む |
-| pytest | hook `check-pytest-scenarios`（`.githooks/pre-commit/check-pytest-scenarios.py`） | hook の先頭の `SCENARIO_PROJECTS` |
-| bats | hook `check-bats-scenarios`（`.githooks/pre-commit/check-bats-scenarios.py`） | hook の先頭の `SCENARIO_PROJECTS` |
-| レーンの結果 | step gate（`step-gate.mjs`）の規則 `scenario` | `step-gate.mjs` の `SCENARIO_PROJECTS` |
+| vitest | ESLint の規則 `test-scenario/steps`（`libs/interface-spec/src/eslint/scenario-steps.ts`） | すべての project。各 project の eslint の設定で `scenarioStepsConfig(files)` を読み込む |
+| pytest | hook `check-pytest-scenarios`（`.githooks/pre-commit/check-pytest-scenarios.py`） | すべての project。hook の `files` が `test_*.py` を選ぶ |
+| bats | hook `check-bats-scenarios`（`.githooks/pre-commit/check-bats-scenarios.py`） | すべての project。hook の `files` が `.bats` を選ぶ |
+| レーンの結果 | step gate（`step-gate.mjs`）の規則 `scenario` | すべての project の passed のテスト |
 | CUJ のテスト | hook `check-cuj-features`（`.githooks/pre-commit/check-cuj-features.mjs`）。「CUJ のテストの書式」の節 | すべての project。hook の `files` が `cuj/` の直下の `.feature` を選ぶ |
 
 - ESLint の規則と hook は、`it`・`test`・`def test_`・`@test` の本体の補助の呼び出しを数える。続けて並ぶ同じ種類の呼び出しは、1 つとして数える
 - 本体が同じファイルの関数を呼び出すだけのテスト（表を回すテストの共通の関数など）は、その関数の中の補助の呼び出しを数える
 - 関数を同じファイルの中で読めないときは、その関数の名前を表示して止める
 - step gate は、passed のテストのいちばん外の step の名前を見る。落ちたテストと skip は見ない
-- 規則は、テストを書き直した project から有効にする。いま有効にしている project は次のとおり
-  - ESLint の規則（`scenarioStepsConfig` を読み込む eslint の設定）: text-rules・ja-writing・workflow-core・interface-spec
-    - pecot-actions・nx-release・pecot-tools・pecot-coordinator・scenario-runs・pecot-visual も同じ。pecot-visual は cli と slidev の 2 つ
-  - `check-pytest-scenarios`: interface-spec
-  - `check-bats-scenarios`: pecot-tools・pecot-visual
-  - step gate: ESLint の規則と同じ 10 の project
-  - pecot-visual の bats のレーンは step gate を呼び出さない
-- ほかの project は、テストを書き直した後に、eslint の設定と `SCENARIO_PROJECTS` に加える
+- 新しい project は、eslint の設定で `scenarioStepsConfig` を読み込む
+- pecot-visual の bats のレーンは step gate を呼び出さない
 
 | 起きること | 出る文言 |
 |---|---|

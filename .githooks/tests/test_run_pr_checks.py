@@ -31,6 +31,7 @@ import pytest
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 
 from attach import read_output, run_attached  # noqa: E402
+from scenario import given_step, then_step, when_step  # noqa: E402
 
 _STAGES = ["pre-commit", "pre-push", "manual"]
 
@@ -178,8 +179,15 @@ def pr_repo(
 )
 def test_stages_run_in_order_with_range(pr_repo: _PrChecksRepo, run_script) -> None:
     """`run-pr-checks.sh` を既定の引数で実行した場合のテストです。偽の `pre-commit` が 3 つの stage の順に呼ばれ、どの呼び出しにも `--from-ref` と `--to-ref` が渡され、`--all-files` は含まれないことを確認します。"""
-    result = pr_repo.run(run_script)
-    with allure.step("3 つの stage が順に、base と head の範囲で呼ばれることを確かめる"):
+    with given_step("base と head の 2 commit を持つ repo と、偽の pre-commit を用意している"):
+        base, head = pr_repo.base, pr_repo.head
+
+    with when_step("既定の引数で run-pr-checks.sh を実行する"):
+        result = pr_repo.run(run_script, base, head)
+
+    with then_step(
+        "pre-commit・pre-push・manual の stage が順に、base と head の範囲を指定して呼び出され、--all-files は付かない"
+    ):
         assert result.returncode == 0, result.stderr
 
         calls = pr_repo.calls()
@@ -198,8 +206,15 @@ def test_stages_run_in_order_with_range(pr_repo: _PrChecksRepo, run_script) -> N
 )
 def test_skip_and_plan_base_per_stage(pr_repo: _PrChecksRepo, run_script) -> None:
     """`pre-commit` に渡す環境変数のテストです。`SKIP` に `check-version-plan-required` が指定されます。`PECOT_VERSION_PLAN_BASE` は、pre-commit では未設定で、pre-push と manual では base になることを確認します。"""
-    result = pr_repo.run(run_script)
-    with allure.step("stage ごとの SKIP と version plan の base を確かめる"):
+    with given_step("base と head の 2 commit を持つ repo と、偽の pre-commit を用意している"):
+        base, head = pr_repo.base, pr_repo.head
+
+    with when_step("既定の引数で run-pr-checks.sh を実行する"):
+        result = pr_repo.run(run_script, base, head)
+
+    with then_step(
+        "SKIP は全 stage で version plan の判定だけを指定し、PECOT_VERSION_PLAN_BASE は pre-push と manual にだけ渡る"
+    ):
         assert result.returncode == 0, result.stderr
 
         by_stage = {c["stage"]: c for c in pr_repo.calls()}
@@ -229,8 +244,13 @@ def test_part_selects_stages_and_skip(
     pr_repo: _PrChecksRepo, run_script, part: str, stages: list[str], skips: list[str]
 ) -> None:
     """`--part` に lint と tests を指定した場合のテストです。lint では pre-commit と pre-push、tests では manual の stage だけが呼ばれ、`SKIP` の値が期待どおりになることを確認します。"""
-    result = pr_repo.run(run_script, f"--part={part}", pr_repo.base, pr_repo.head)
-    with allure.step("part に応じた stage と SKIP を確かめる"):
+    with given_step("base と head の 2 commit を持つ repo と、偽の pre-commit を用意している"):
+        base, head = pr_repo.base, pr_repo.head
+
+    with when_step(f"--part={part} を指定して run-pr-checks.sh を実行する"):
+        result = pr_repo.run(run_script, f"--part={part}", base, head)
+
+    with then_step("part に応じた stage だけが呼び出され、SKIP の値が期待どおりになる"):
         assert result.returncode == 0, result.stderr
 
         calls = pr_repo.calls()
@@ -241,8 +261,15 @@ def test_part_selects_stages_and_skip(
 @allure.title("`--part` は、位置引数の後ろに置いても指定できる")
 def test_part_option_may_follow_positionals(pr_repo: _PrChecksRepo, run_script) -> None:
     """`--part=lint` を base と head の後ろに置いた場合のテストです。オプションが認識され、pre-commit と pre-push の 2 つの stage だけが呼ばれることを確認します。"""
-    result = pr_repo.run(run_script, pr_repo.base, pr_repo.head, "--part=lint")
-    with allure.step("位置引数の後ろの --part でも stage が選ばれることを確かめる"):
+    with given_step("base と head の 2 commit を持つ repo と、偽の pre-commit を用意している"):
+        base, head = pr_repo.base, pr_repo.head
+
+    with when_step(
+        "base と head の後ろに --part=lint を続けて指定して run-pr-checks.sh を実行する"
+    ):
+        result = pr_repo.run(run_script, base, head, "--part=lint")
+
+    with then_step("pre-commit と pre-push の 2 つの stage だけが呼び出される"):
         assert result.returncode == 0, result.stderr
         assert [c["stage"] for c in pr_repo.calls()] == ["pre-commit", "pre-push"]
 
@@ -250,8 +277,15 @@ def test_part_option_may_follow_positionals(pr_repo: _PrChecksRepo, run_script) 
 @allure.title("不明な `--part` を指定すると、使い方を表示して終了コード 2 で終了する")
 def test_unknown_part_exit_2(pr_repo: _PrChecksRepo, run_script) -> None:
     """`--part=bogus` のように存在しない part を指定した場合のテストです。終了コードが 2 になり、標準エラー出力に使い方が表示され、`pre-commit` が呼ばれないことを確認します。"""
-    result = pr_repo.run(run_script, "--part=bogus", pr_repo.base, pr_repo.head)
-    with allure.step("終了コード 2 と使い方の出力と pre-commit が呼ばれないことを確かめる"):
+    with given_step("base と head の 2 commit を持つ repo と、偽の pre-commit を用意している"):
+        base, head = pr_repo.base, pr_repo.head
+
+    with when_step("存在しない --part=bogus を指定して run-pr-checks.sh を実行する"):
+        result = pr_repo.run(run_script, "--part=bogus", base, head)
+
+    with then_step(
+        "終了コード 2 で終了し、標準エラー出力に使い方が表示され、pre-commit は呼び出されない"
+    ):
         assert result.returncode == 2
         assert "使い方" in result.stderr
         assert read_output(pr_repo.pc_log) == ""
@@ -262,9 +296,16 @@ def test_summary_without_lane_sections_for_non_test_part(
     pr_repo: _PrChecksRepo, run_script
 ) -> None:
     """`--part=lint` で実行した場合の Summary のテストです。見出しに part が含まれ、範囲と環境の欄は表示される一方で、レーン・失敗・skip の欄が存在しないことを確認します。"""
-    result = pr_repo.run(run_script, "--part=lint", pr_repo.base, pr_repo.head)
-    out = result.stdout
-    with allure.step("lint の Summary の見出しと欄を確かめる"):
+    with given_step("base と head の 2 commit を持つ repo と、偽の pre-commit を用意している"):
+        base, head = pr_repo.base, pr_repo.head
+
+    with when_step("--part=lint を指定して run-pr-checks.sh を実行する"):
+        result = pr_repo.run(run_script, "--part=lint", base, head)
+
+    with then_step(
+        "見出しに part が含まれ、範囲と環境の欄は表示され、レーン・失敗・skip の欄は表示されない"
+    ):
+        out = result.stdout
         assert "## 検証の結果（lint）\n" in out
         assert "### 範囲" in out
         assert "### 環境" in out
@@ -275,9 +316,14 @@ def test_summary_without_lane_sections_for_non_test_part(
 @allure.title("tests の Summary は、見出しに part を書き、レーン・失敗・skip の欄を表示する")
 def test_summary_with_lane_sections_for_tests_part(pr_repo: _PrChecksRepo, run_script) -> None:
     """`--part=tests` で実行した場合の Summary のテストです。見出しに part が含まれ、レーン・失敗・skip の欄がすべて表示されることを確認します。"""
-    result = pr_repo.run(run_script, "--part=tests", pr_repo.base, pr_repo.head)
-    out = result.stdout
-    with allure.step("tests の Summary の見出しと欄を確かめる"):
+    with given_step("base と head の 2 commit を持つ repo と、偽の pre-commit を用意している"):
+        base, head = pr_repo.base, pr_repo.head
+
+    with when_step("--part=tests を指定して run-pr-checks.sh を実行する"):
+        result = pr_repo.run(run_script, "--part=tests", base, head)
+
+    with then_step("見出しに part が含まれ、レーン・失敗・skip の欄が表示される"):
+        out = result.stdout
         assert "## 検証の結果（tests）\n" in out
         for heading in ("### レーン", "### 失敗", "### skip"):
             assert heading in out
@@ -288,8 +334,13 @@ def test_summary_without_part_has_plain_heading_and_lane_sections(
     pr_repo: _PrChecksRepo, run_script
 ) -> None:
     """`--part` を指定せずに実行した場合の Summary のテストです。見出しが part なしの形になり、レーン・失敗・skip の欄がすべて表示されることを確認します。"""
-    out = pr_repo.run(run_script).stdout
-    with allure.step("part なしの Summary の見出しと欄を確かめる"):
+    with given_step("base と head の 2 commit を持つ repo と、偽の pre-commit を用意している"):
+        base, head = pr_repo.base, pr_repo.head
+
+    with when_step("--part を指定せずに run-pr-checks.sh を実行する"):
+        out = pr_repo.run(run_script, base, head).stdout
+
+    with then_step("見出しに part が含まれず、レーン・失敗・skip の欄が表示される"):
         assert "## 検証の結果\n" in out
         for heading in ("### レーン", "### 失敗", "### skip"):
             assert heading in out
@@ -298,14 +349,19 @@ def test_summary_without_part_has_plain_heading_and_lane_sections(
 @allure.title("`--part=tests` の失敗の案内は、artifact の名前を `ci-logs-tests` にする")
 def test_failure_guide_names_part_artifact(pr_repo: _PrChecksRepo, run_script) -> None:
     """`--part=tests` で nx のログに失敗が含まれる場合のテストです。失敗の案内に、`ci-logs-tests` の artifact が表示され、part なしの `ci-logs` が表示されないことを確認します。"""
-    result = pr_repo.run(
-        run_script,
-        "--part=tests",
-        pr_repo.base,
-        pr_repo.head,
-        env={"STUB_NX_LOG_SRC": str(pr_repo.write("nx-failed.log", _NX_LOG_FAILED))},
-    )
-    with allure.step("失敗の案内の artifact 名を確かめる"):
+    with given_step("base と head の 2 commit を持つ repo と、偽の pre-commit を用意している"):
+        base, head = pr_repo.base, pr_repo.head
+
+    with when_step("失敗を含む nx のログを渡して、--part=tests で run-pr-checks.sh を実行する"):
+        result = pr_repo.run(
+            run_script,
+            "--part=tests",
+            base,
+            head,
+            env={"STUB_NX_LOG_SRC": str(pr_repo.write("nx-failed.log", _NX_LOG_FAILED))},
+        )
+
+    with then_step("失敗の案内に artifact の ci-logs-tests が表示され、ci-logs は表示されない"):
         assert "artifact `ci-logs-tests`" in result.stdout
         assert "artifact `ci-logs`" not in result.stdout
 
@@ -315,22 +371,36 @@ def test_failure_guide_names_part_artifact(pr_repo: _PrChecksRepo, run_script) -
 )
 def test_lane_is_passed_to_pre_commit_env(pr_repo: _PrChecksRepo, run_script) -> None:
     """`--lane` の指定の有無で、`pre-commit` に渡る環境変数が変わるかのテストです。`--lane` を指定した場合は `PECOT_NX_LANE` にそのレーンが入り、指定しない場合は未設定になることを確認します。"""
-    lane = "pecot-visual:test-cli"
-    result = pr_repo.run(run_script, "--part=tests", f"--lane={lane}", pr_repo.base, pr_repo.head)
-    with allure.step("--lane が pre-commit の環境変数に渡り、無いと渡らないことを確かめる"):
-        assert result.returncode == 0, result.stderr
-        assert [c["LANE"] for c in pr_repo.calls()] == [lane]
+    with given_step("指定するレーンの名前と、偽の pre-commit を持つ repo を用意している"):
+        lane = "pecot-visual:test-cli"
+        base, head = pr_repo.base, pr_repo.head
+
+    with when_step("--lane を指定した実行と、指定しない実行を続けて run-pr-checks.sh で行う"):
+        result = pr_repo.run(run_script, "--part=tests", f"--lane={lane}", base, head)
+        lanes_with_option = [c["LANE"] for c in pr_repo.calls()]
 
         pr_repo.pc_log.write_text("")
-        pr_repo.run(run_script, "--part=tests", pr_repo.base, pr_repo.head)
-        assert [c["LANE"] for c in pr_repo.calls()] == ["unset"]
+        pr_repo.run(run_script, "--part=tests", base, head)
+        lanes_without_option = [c["LANE"] for c in pr_repo.calls()]
+
+    with then_step("--lane を指定すると PECOT_NX_LANE にそのレーンが渡り、指定しないと渡らない"):
+        assert result.returncode == 0, result.stderr
+        assert lanes_with_option == [lane]
+        assert lanes_without_option == ["unset"]
 
 
 @allure.title("`--lane` は、位置引数の後ろに置いても指定できる")
 def test_lane_option_may_follow_positionals(pr_repo: _PrChecksRepo, run_script) -> None:
     """`--part=tests` と `--lane` を base と head の後ろに置いた場合のテストです。オプションが認識され、`PECOT_NX_LANE` に指定したレーンが渡されることを確認します。"""
-    result = pr_repo.run(run_script, pr_repo.base, pr_repo.head, "--part=tests", "--lane=a:test-b")
-    with allure.step("位置引数の後ろの --lane でも渡ることを確かめる"):
+    with given_step("base と head の 2 commit を持つ repo と、偽の pre-commit を用意している"):
+        base, head = pr_repo.base, pr_repo.head
+
+    with when_step(
+        "base と head の後ろに --part=tests と --lane を続けて指定して run-pr-checks.sh を実行する"
+    ):
+        result = pr_repo.run(run_script, base, head, "--part=tests", "--lane=a:test-b")
+
+    with then_step("PECOT_NX_LANE に指定したレーンが渡される"):
         assert result.returncode == 0, result.stderr
         assert [c["LANE"] for c in pr_repo.calls()] == ["a:test-b"]
 
@@ -347,8 +417,15 @@ def test_lane_option_may_follow_positionals(pr_repo: _PrChecksRepo, run_script) 
 )
 def test_lane_without_tests_part_exit_2(pr_repo: _PrChecksRepo, run_script, args: tuple) -> None:
     """`--lane` を、`--part` なしで指定した場合と、`--part=lint` と組み合わせた場合のテストです。終了コードが 2 になり、標準エラー出力に使い方が表示され、`pre-commit` が呼ばれないことを確認します。"""
-    result = pr_repo.run(run_script, *args, pr_repo.base, pr_repo.head)
-    with allure.step("終了コード 2 と使い方の出力と pre-commit が呼ばれないことを確かめる"):
+    with given_step("base と head の 2 commit を持つ repo と、偽の pre-commit を用意している"):
+        base, head = pr_repo.base, pr_repo.head
+
+    with when_step(f"--part=tests なしで {args} を指定して run-pr-checks.sh を実行する"):
+        result = pr_repo.run(run_script, *args, base, head)
+
+    with then_step(
+        "終了コード 2 で終了し、標準エラー出力に使い方が表示され、pre-commit は呼び出されない"
+    ):
         assert result.returncode == 2
         assert "使い方" in result.stderr
         assert read_output(pr_repo.pc_log) == ""
@@ -359,15 +436,24 @@ def test_lane_without_tests_part_exit_2(pr_repo: _PrChecksRepo, run_script, args
 )
 def test_lane_summary_heading_and_artifact_name(pr_repo: _PrChecksRepo, run_script) -> None:
     """`--part=tests` と `--lane=pecot-visual:test-cli` を指定した場合のテストです。見出しにレーンが含まれ、artifact の名前が `ci-logs-tests-pecot-visual-test-cli` になることを確認します。"""
-    result = pr_repo.run(
-        run_script,
-        "--part=tests",
-        "--lane=pecot-visual:test-cli",
-        pr_repo.base,
-        pr_repo.head,
-        env={"STUB_NX_LOG_SRC": str(pr_repo.write("nx-failed.log", _NX_LOG_FAILED))},
-    )
-    with allure.step("Summary の見出しと失敗の案内の artifact 名にレーンが入ることを確かめる"):
+    with given_step("base と head の 2 commit を持つ repo と、偽の pre-commit を用意している"):
+        base, head = pr_repo.base, pr_repo.head
+
+    with when_step(
+        "失敗を含む nx のログを渡して、--part=tests と --lane=pecot-visual:test-cli を指定して run-pr-checks.sh を実行する"
+    ):
+        result = pr_repo.run(
+            run_script,
+            "--part=tests",
+            "--lane=pecot-visual:test-cli",
+            base,
+            head,
+            env={"STUB_NX_LOG_SRC": str(pr_repo.write("nx-failed.log", _NX_LOG_FAILED))},
+        )
+
+    with then_step(
+        "Summary の見出しにレーンが含まれ、失敗の案内の artifact の名前にレーンの slug が付く"
+    ):
         assert "## 検証の結果（tests: pecot-visual:test-cli）\n" in result.stdout
         assert "artifact `ci-logs-tests-pecot-visual-test-cli`" in result.stdout
 
@@ -377,20 +463,33 @@ def test_lane_summary_heading_and_artifact_name(pr_repo: _PrChecksRepo, run_scri
 )
 def test_lane_summary_artifact_name_prefers_checks_slug(pr_repo: _PrChecksRepo, run_script) -> None:
     """`@scope/pkg:test-cli` のように記号を含むレーンを指定した場合のテストです。`CHECKS_SLUG` がないときは英数字と `.`・`_`・`-` 以外が `-` に置き換わり、`CHECKS_SLUG` があるときはその値が artifact の名前に使われることを確認します。"""
-    nx_log = {"STUB_NX_LOG_SRC": str(pr_repo.write("nx-failed.log", _NX_LOG_FAILED))}
-    args = ("--part=tests", "--lane=@scope/pkg:test-cli", pr_repo.base, pr_repo.head)
-    result = pr_repo.run(run_script, *args, env=nx_log)
-    with allure.step("CHECKS_SLUG があるときとないときの artifact 名を確かめる"):
-        assert "artifact `ci-logs-tests--scope-pkg-test-cli`" in result.stdout
-        result = pr_repo.run(run_script, *args, env={**nx_log, "CHECKS_SLUG": "custom-slug"})
-        assert "artifact `ci-logs-tests-custom-slug`" in result.stdout
+    with given_step("失敗を含む nx のログと、記号を含むレーンの指定を用意している"):
+        nx_log = {"STUB_NX_LOG_SRC": str(pr_repo.write("nx-failed.log", _NX_LOG_FAILED))}
+        args = ("--part=tests", "--lane=@scope/pkg:test-cli", pr_repo.base, pr_repo.head)
+
+    with when_step("CHECKS_SLUG を指定しない実行と、指定する実行を続けて run-pr-checks.sh で行う"):
+        without_slug = pr_repo.run(run_script, *args, env=nx_log)
+        with_slug = pr_repo.run(run_script, *args, env={**nx_log, "CHECKS_SLUG": "custom-slug"})
+
+    with then_step(
+        "指定しないと記号が - に置き換わり、指定するとその値が artifact の名前に使われる"
+    ):
+        assert "artifact `ci-logs-tests--scope-pkg-test-cli`" in without_slug.stdout
+        assert "artifact `ci-logs-tests-custom-slug`" in with_slug.stdout
 
 
 @allure.title("環境変数 `SKIP` がすでに設定されている場合は、連結して引き継ぐ")
 def test_existing_skip_is_kept(pr_repo: _PrChecksRepo, run_script) -> None:
     """`SKIP=other-hook` を指定して実行した場合のテストです。どの呼び出しでも、`SKIP` が `other-hook` で始まり、`check-version-plan-required` が連結されることを確認します。"""
-    result = pr_repo.run(run_script, env={"SKIP": "other-hook"})
-    with allure.step("元の SKIP が連結されて引き継がれることを確かめる"):
+    with given_step("base と head の 2 commit を持つ repo と、偽の pre-commit を用意している"):
+        base, head = pr_repo.base, pr_repo.head
+
+    with when_step("環境変数 SKIP に other-hook を指定して run-pr-checks.sh を実行する"):
+        result = pr_repo.run(run_script, base, head, env={"SKIP": "other-hook"})
+
+    with then_step(
+        "どの呼び出しでも、SKIP は other-hook の後ろに check-version-plan-required が連結される"
+    ):
         assert result.returncode == 0, result.stderr
         for call in pr_repo.calls():
             assert call["SKIP"].startswith("other-hook,check-version-plan-required")
@@ -404,8 +503,15 @@ def test_failed_stage_does_not_stop_later_stages(
     pr_repo: _PrChecksRepo, run_script, failing: str
 ) -> None:
     """3 つの stage のいずれかが失敗する場合のテストです。失敗した stage の後ろも実行され、Summary に失敗と成功が stage ごとに表示されて、完了の印に 1 が書かれることを確認します。"""
-    result = pr_repo.run(run_script, env={"STUB_FAIL_STAGE": failing})
-    with allure.step("終了コードと後ろの stage が動くことと失敗の表示を確かめる"):
+    with given_step("base と head の 2 commit を持つ repo と、偽の pre-commit を用意している"):
+        base, head = pr_repo.base, pr_repo.head
+
+    with when_step(f"{failing} の stage が失敗する状態で run-pr-checks.sh を実行する"):
+        result = pr_repo.run(run_script, base, head, env={"STUB_FAIL_STAGE": failing})
+
+    with then_step(
+        "終了コードは 1 で、後ろの stage も実行され、Summary に stage ごとの成功と失敗が表示され、完了の印は 1 になる"
+    ):
         assert result.returncode == 1
 
         assert [c["stage"] for c in pr_repo.calls()] == _STAGES
@@ -433,26 +539,42 @@ def _assert_all_lanes(pr_repo: _PrChecksRepo, result) -> None:
 @allure.title("`NO_PREV=true` の場合は、base が履歴にあっても全レーンのモードにする")
 def test_no_prev_runs_all_lanes(pr_repo: _PrChecksRepo, run_script) -> None:
     """環境変数 `NO_PREV` を `true` にして実行した場合のテストです。範囲ではなく `--all-files` で全 stage が呼ばれ、Summary に全レーンのモードと表示されることを確認します。"""
-    with allure.step("NO_PREV=true で動かして全レーンのモードになることを確かめる"):
-        result = pr_repo.run(run_script, env={"NO_PREV": "true"})
+    with given_step("base が履歴にある repo と、偽の pre-commit を用意している"):
+        base, head = pr_repo.base, pr_repo.head
+
+    with when_step("NO_PREV を true にして run-pr-checks.sh を実行する"):
+        result = pr_repo.run(run_script, base, head, env={"NO_PREV": "true"})
+
+    with then_step("全 stage が --all-files で呼び出され、Summary に全レーンのモードが表示される"):
         _assert_all_lanes(pr_repo, result)
 
 
 @allure.title("base が履歴に存在しない場合は、全レーンのモードにする")
 def test_unknown_base_runs_all_lanes(pr_repo: _PrChecksRepo, run_script) -> None:
     """履歴に存在しない SHA を base に指定した場合のテストです。全 stage が `--all-files` で呼ばれ、Summary に全レーンのモードと、指定した base の SHA が表示されることを確認します。"""
-    missing = "1" * 40
-    result = pr_repo.run(run_script, missing, pr_repo.head)
-    _assert_all_lanes(pr_repo, result)
-    with allure.step("履歴に無い base で動かして全レーンのモードになることを確かめる"):
+    with given_step("履歴に存在しない SHA を base にする準備をしている"):
+        missing = "1" * 40
+
+    with when_step("存在しない base を渡して run-pr-checks.sh を実行する"):
+        result = pr_repo.run(run_script, missing, pr_repo.head)
+
+    with then_step(
+        "全 stage が --all-files で呼び出され、Summary に全レーンのモードと指定した base の SHA が表示される"
+    ):
+        _assert_all_lanes(pr_repo, result)
         assert missing in result.stdout
 
 
 @allure.title("通常のモードでは、範囲の欄に base と head の SHA とモードを書く")
 def test_normal_mode_is_reported(pr_repo: _PrChecksRepo, run_script) -> None:
     """base が履歴にある通常の実行のテストです。Summary の範囲の欄に、base と head の SHA に加えて、通常のモードであることが表示されることを確認します。"""
-    result = pr_repo.run(run_script)
-    with allure.step("範囲の欄の base・head と、通常のモードを確かめる"):
+    with given_step("base と head の 2 commit を持つ repo と、偽の pre-commit を用意している"):
+        base, head = pr_repo.base, pr_repo.head
+
+    with when_step("既定の引数で run-pr-checks.sh を実行する"):
+        result = pr_repo.run(run_script, base, head)
+
+    with then_step("範囲の欄に base と head の SHA と通常のモードが表示される"):
         assert f"- base: `{pr_repo.base}`" in result.stdout
         assert f"- head: `{pr_repo.head}`（PR では head は merge commit）" in result.stdout
         assert "モード: 通常" in result.stdout
@@ -463,15 +585,23 @@ def test_normal_mode_is_reported(pr_repo: _PrChecksRepo, run_script) -> None:
 )
 def test_lane_table_marks_cache_hits(pr_repo: _PrChecksRepo, run_script) -> None:
     """所要時間の記録に、ローカルとリモートのキャッシュ由来の状態と、実行した状態が並んでいる場合のテストです。レーンの表で、キャッシュ由来のレーンだけが「成功（キャッシュ）」と表示されることを確認します。"""
-    tsv = (
-        "2026-11-06T01:00:01+0000\ttask\tproj-a:test-cli\t1.0\tstatus=local-cache\n"
-        "2026-11-06T01:00:02+0000\ttask\tproj-a:test-hooks\t1.0\tstatus=remote-cache\n"
-        "2026-11-06T01:00:03+0000\ttask\tproj-a:test-py\t1.0\tstatus=local-cache-kept-existing\n"
-        "2026-11-06T01:00:04+0000\ttask\tproj-a:test-skills\t1.0\tstatus=success\n"
-    )
-    result = pr_repo.run(run_script, env={"STUB_TSV_APPEND": str(pr_repo.write("tsv", tsv))})
-    out = result.stdout
-    with allure.step("レーンの表がキャッシュの成功と実行の成功を区別することを確かめる"):
+    with given_step(
+        "ローカルとリモートのキャッシュ由来の状態と、実行した状態を並べた所要時間の記録を用意している"
+    ):
+        tsv = (
+            "2026-11-06T01:00:01+0000\ttask\tproj-a:test-cli\t1.0\tstatus=local-cache\n"
+            "2026-11-06T01:00:02+0000\ttask\tproj-a:test-hooks\t1.0\tstatus=remote-cache\n"
+            "2026-11-06T01:00:03+0000\ttask\tproj-a:test-py\t1.0\tstatus=local-cache-kept-existing\n"
+            "2026-11-06T01:00:04+0000\ttask\tproj-a:test-skills\t1.0\tstatus=success\n"
+        )
+
+    with when_step("所要時間の記録を追加する偽の pre-commit で run-pr-checks.sh を実行する"):
+        result = pr_repo.run(run_script, env={"STUB_TSV_APPEND": str(pr_repo.write("tsv", tsv))})
+
+    with then_step(
+        "キャッシュ由来のレーンだけが「成功（キャッシュ）」と表示され、実行したレーンは「成功」と表示される"
+    ):
+        out = result.stdout
         assert "| proj-a:test-cli | 成功（キャッシュ） | 1.0s |" in out
         assert "| proj-a:test-hooks | 成功（キャッシュ） | 1.0s |" in out
         assert "| proj-a:test-py | 成功（キャッシュ） | 1.0s |" in out
@@ -494,17 +624,23 @@ def test_tests_part_with_nx_cache_uses_remote_cache(
     pr_repo: _PrChecksRepo, run_script, tmp_path: Path
 ) -> None:
     """`--part=tests` で `PECOT_CI_NX_CACHE` に保存先を指定した場合のテストです。manual の stage に `http://127.0.0.1:` で始まるサーバの URL が渡され、`NX_SKIP_NX_CACHE` は未設定になり、取り込み件数が表示されることを確認します。"""
-    cache = tmp_path / "nx-remote"
-    cache.mkdir()
-    (cache / "abc123.tar.gz").write_bytes(b"x")
-    result = pr_repo.run(
-        run_script,
-        "--part=tests",
-        pr_repo.base,
-        pr_repo.head,
-        env={"PECOT_CI_NX_CACHE": str(cache)},
-    )
-    with allure.step("終了コードとキャッシュサーバの環境と取り込みの表示を確かめる"):
+    with given_step("偽の pre-commit と、成果物を 1 件持つキャッシュの保存先を用意している"):
+        cache = tmp_path / "nx-remote"
+        cache.mkdir()
+        (cache / "abc123.tar.gz").write_bytes(b"x")
+
+    with when_step("保存先を指定して、--part=tests で run-pr-checks.sh を実行する"):
+        result = pr_repo.run(
+            run_script,
+            "--part=tests",
+            pr_repo.base,
+            pr_repo.head,
+            env={"PECOT_CI_NX_CACHE": str(cache)},
+        )
+
+    with then_step(
+        "manual の stage にサーバの URL が渡り、NX_SKIP_NX_CACHE は未設定になり、取り込み件数が表示される"
+    ):
         assert result.returncode == 0, result.stderr
         call = _manual_call(pr_repo)
         assert call["NXC"] == "unset"
@@ -519,14 +655,21 @@ def test_other_parts_with_nx_cache_skip_the_cache(
     pr_repo: _PrChecksRepo, run_script, tmp_path: Path
 ) -> None:
     """`--part=lint` で `PECOT_CI_NX_CACHE` に保存先を指定した場合のテストです。どの stage でも `NX_SKIP_NX_CACHE` が `true` のままで、サーバの URL が渡されず、Summary にキャッシュの行が表示されないことを確認します。"""
-    result = pr_repo.run(
-        run_script,
-        "--part=lint",
-        pr_repo.base,
-        pr_repo.head,
-        env={"PECOT_CI_NX_CACHE": str(tmp_path / "nx-remote")},
-    )
-    with allure.step("tests 以外の part でキャッシュを使わないことを確かめる"):
+    with given_step("base と head の 2 commit を持つ repo と、偽の pre-commit を用意している"):
+        base, head = pr_repo.base, pr_repo.head
+
+    with when_step("保存先と --part=lint を指定して run-pr-checks.sh を実行する"):
+        result = pr_repo.run(
+            run_script,
+            "--part=lint",
+            base,
+            head,
+            env={"PECOT_CI_NX_CACHE": str(tmp_path / "nx-remote")},
+        )
+
+    with then_step(
+        "どの stage でも NX_SKIP_NX_CACHE は true のままで、サーバの URL は渡らず、キャッシュの行は表示されない"
+    ):
         assert result.returncode == 0, result.stderr
         for call in pr_repo.calls():
             assert call["NXC"] == "true"
@@ -538,9 +681,16 @@ def test_other_parts_with_nx_cache_skip_the_cache(
 @allure.title("tests の part でも、保存先を指定しなければキャッシュを使わない")
 def test_tests_part_without_nx_cache_skips_the_cache(pr_repo: _PrChecksRepo, run_script) -> None:
     """`PECOT_CI_NX_CACHE` を指定せずに `--part=tests` で実行した場合のテストです。manual の stage で `NX_SKIP_NX_CACHE` が `true` になり、サーバの URL が渡されず、Summary にキャッシュの行が表示されないことを確認します。"""
-    result = pr_repo.run(run_script, "--part=tests", pr_repo.base, pr_repo.head)
-    call = _manual_call(pr_repo)
-    with allure.step("保存先が無いとキャッシュを使わないことを確かめる"):
+    with given_step("base と head の 2 commit を持つ repo と、偽の pre-commit を用意している"):
+        base, head = pr_repo.base, pr_repo.head
+
+    with when_step("保存先を指定せずに --part=tests で run-pr-checks.sh を実行する"):
+        result = pr_repo.run(run_script, "--part=tests", base, head)
+
+    with then_step(
+        "manual の stage でキャッシュを使わない設定になり、キャッシュの行は表示されない"
+    ):
+        call = _manual_call(pr_repo)
         assert (call["NXC"], call["SRV"], call["NXCF"]) == ("true", "unset", "unset")
         assert "キャッシュ:" not in result.stdout
 
@@ -552,16 +702,24 @@ def test_server_start_failure_falls_back_to_skip(
     pr_repo: _PrChecksRepo, run_script, tmp_path: Path
 ) -> None:
     """保存先のパスの途中がファイルになっていて、ディレクトリを作成できない場合のテストです。警告が表示されるものの終了コードは 0 のままで、manual の stage ではキャッシュを使わない設定になることを確認します。"""
-    blocker = tmp_path / "blocker"
-    blocker.write_text("file\n")
-    result = pr_repo.run(
-        run_script,
-        "--part=tests",
-        pr_repo.base,
-        pr_repo.head,
-        env={"PECOT_CI_NX_CACHE": str(blocker / "nx-remote")},
-    )
-    with allure.step("終了コードと警告とキャッシュを使わないことを確かめる"):
+    with given_step(
+        "保存先の途中がファイルになっていて、ディレクトリを作成できない状態を用意している"
+    ):
+        blocker = tmp_path / "blocker"
+        blocker.write_text("file\n")
+
+    with when_step("その保存先を指定して、--part=tests で run-pr-checks.sh を実行する"):
+        result = pr_repo.run(
+            run_script,
+            "--part=tests",
+            pr_repo.base,
+            pr_repo.head,
+            env={"PECOT_CI_NX_CACHE": str(blocker / "nx-remote")},
+        )
+
+    with then_step(
+        "警告が表示されるが終了コードは 0 のままで、manual の stage ではキャッシュを使わない設定になる"
+    ):
         assert result.returncode == 0, result.stderr
         call = _manual_call(pr_repo)
         assert (call["NXC"], call["SRV"]) == ("true", "unset")
@@ -592,16 +750,20 @@ def test_summary_reports_nx_cache_source(
     pr_repo: _PrChecksRepo, run_script, tmp_path: Path, source: str | None, expected: str
 ) -> None:
     """取り込み元の記録が、取り込みあり・取り込みなし・記録なしのそれぞれの場合のテストです。Summary のキャッシュの行に、run の番号や理由を含む期待どおりの文が表示されることを確認します。"""
-    if source is not None:
-        _write_source(pr_repo, source)
-    result = pr_repo.run(
-        run_script,
-        "--part=tests",
-        pr_repo.base,
-        pr_repo.head,
-        env={"PECOT_CI_NX_CACHE": str(tmp_path / "nx-remote")},
-    )
-    with allure.step("Summary に nx のキャッシュの出どころが出ることを確かめる"):
+    with given_step("キャッシュの取り込み元の記録を用意している"):
+        if source is not None:
+            _write_source(pr_repo, source)
+
+    with when_step("保存先を指定して、--part=tests で run-pr-checks.sh を実行する"):
+        result = pr_repo.run(
+            run_script,
+            "--part=tests",
+            pr_repo.base,
+            pr_repo.head,
+            env={"PECOT_CI_NX_CACHE": str(tmp_path / "nx-remote")},
+        )
+
+    with then_step(f"Summary のキャッシュの行が「{expected}」になる"):
         assert expected in result.stdout.splitlines()
 
 
@@ -626,38 +788,40 @@ def test_missing_node_falls_back_to_skip(
     pr_repo: _PrChecksRepo, run_script, monkeypatch: pytest.MonkeyPatch, tmp_path: Path
 ) -> None:
     """`PATH` から `node` を取り除いて実行した場合のテストです。標準エラー出力に警告が表示され、終了コードは 0 のままで、manual の stage ではキャッシュを使わない設定になることを確認します。"""
-    only = tmp_path / "no-node-bin"
-    only.mkdir()
-    for name in (
-        "git",
-        "bash",
-        "env",
-        "head",
-        "od",
-        "tr",
-        "find",
-        "wc",
-        "sleep",
-        "dirname",
-        "mkdir",
-        "rm",
-        "cat",
-        "cut",
-        "tail",
-        "kill",
-        "sed",
-        "sort",
-        "sha256sum",
-        "cp",
-        "uname",
-        "pre-commit",
-    ):
-        found = shutil.which(name)
-        if found:
-            (only / name).symlink_to(found)
-    monkeypatch.setenv("PATH", str(only))
-    with allure.step("終了コードと警告とキャッシュを使わないことを確かめる"):
+    with given_step("node が見つからない PATH と、偽の pre-commit を持つ repo を用意している"):
+        only = tmp_path / "no-node-bin"
+        only.mkdir()
+        for name in (
+            "git",
+            "bash",
+            "env",
+            "head",
+            "od",
+            "tr",
+            "find",
+            "wc",
+            "sleep",
+            "dirname",
+            "mkdir",
+            "rm",
+            "cat",
+            "cut",
+            "tail",
+            "kill",
+            "sed",
+            "sort",
+            "sha256sum",
+            "cp",
+            "uname",
+            "pre-commit",
+        ):
+            found = shutil.which(name)
+            if found:
+                (only / name).symlink_to(found)
+        monkeypatch.setenv("PATH", str(only))
         assert shutil.which("node") is None
+
+    with when_step("保存先を指定して、--part=tests で run-pr-checks.sh を実行する"):
         result = pr_repo.run(
             run_script,
             "--part=tests",
@@ -665,6 +829,10 @@ def test_missing_node_falls_back_to_skip(
             pr_repo.head,
             env={"PECOT_CI_NX_CACHE": str(tmp_path / "nx-remote")},
         )
+
+    with then_step(
+        "警告が表示されるが終了コードは 0 のままで、manual の stage ではキャッシュを使わない設定になる"
+    ):
         assert result.returncode == 0, result.stderr
         assert "WARN: node が無いため" in result.stderr
         call = _manual_call(pr_repo)
@@ -684,19 +852,30 @@ def test_server_without_port_falls_back_to_skip(
     mode: str,
 ) -> None:
     """サーバが port を書かずに待ち続ける場合と、port を書く前に終了する場合のテストです。待機の上限に達すると警告が表示され、サーバのプロセスが残らず、manual の stage ではキャッシュを使わない設定になることを確認します。"""
-    if mode == "silent":
-        pid_file = _install_fake_node(mock_bin, monkeypatch, tmp_path, "silent")
-    else:
-        mock_bin.install("node", "exit 1\n")
-        pid_file = tmp_path / "node.pid"
-    result = pr_repo.run(
-        run_script,
-        "--part=tests",
-        pr_repo.base,
-        pr_repo.head,
-        env={"PECOT_CI_NX_CACHE": str(tmp_path / "nx-remote"), "PECOT_CI_NX_CACHE_WAIT_TICKS": "5"},
-    )
-    with allure.step("終了コードと警告とキャッシュを使わないことを確かめる"):
+    with given_step(f"port を書かない偽の node を用意している（{mode}）"):
+        if mode == "silent":
+            pid_file = _install_fake_node(mock_bin, monkeypatch, tmp_path, "silent")
+        else:
+            mock_bin.install("node", "exit 1\n")
+            pid_file = tmp_path / "node.pid"
+
+    with when_step(
+        "待機の上限を短くして、保存先を指定し、--part=tests で run-pr-checks.sh を実行する"
+    ):
+        result = pr_repo.run(
+            run_script,
+            "--part=tests",
+            pr_repo.base,
+            pr_repo.head,
+            env={
+                "PECOT_CI_NX_CACHE": str(tmp_path / "nx-remote"),
+                "PECOT_CI_NX_CACHE_WAIT_TICKS": "5",
+            },
+        )
+
+    with then_step(
+        "警告が表示され、サーバのプロセスは残らず、manual の stage ではキャッシュを使わない設定になる"
+    ):
         assert result.returncode == 0, result.stderr
         assert "WARN: nx のキャッシュサーバが起動しませんでした" in result.stderr
         call = _manual_call(pr_repo)
@@ -710,15 +889,21 @@ def test_server_dead_before_manual_stage_falls_back_to_skip(
     pr_repo: _PrChecksRepo, run_script, mock_bin, monkeypatch: pytest.MonkeyPatch, tmp_path: Path
 ) -> None:
     """起動の直後にサーバが終了する場合のテストです。nx がつながらずに task が失敗するのを避けるため、manual の前に生存を確認して、キャッシュを使わない設定になり、標準エラー出力にサーバが落ちている旨が表示されることを確認します。"""
-    _install_fake_node(mock_bin, monkeypatch, tmp_path, "exit")
-    result = pr_repo.run(
-        run_script,
-        "--part=tests",
-        pr_repo.base,
-        pr_repo.head,
-        env={"PECOT_CI_NX_CACHE": str(tmp_path / "nx-remote")},
-    )
-    with allure.step("終了コードと警告とキャッシュを使わないことを確かめる"):
+    with given_step("起動の直後に終了する偽の node を用意している"):
+        _install_fake_node(mock_bin, monkeypatch, tmp_path, "exit")
+
+    with when_step("保存先を指定して、--part=tests で run-pr-checks.sh を実行する"):
+        result = pr_repo.run(
+            run_script,
+            "--part=tests",
+            pr_repo.base,
+            pr_repo.head,
+            env={"PECOT_CI_NX_CACHE": str(tmp_path / "nx-remote")},
+        )
+
+    with then_step(
+        "終了コードは 0 のままで、サーバが落ちている旨が表示され、manual の stage ではキャッシュを使わない設定になる"
+    ):
         assert result.returncode == 0, result.stderr
         call = _manual_call(pr_repo)
         assert (call["NXC"], call["SRV"]) == ("true", "unset")
@@ -730,15 +915,24 @@ def test_server_is_stopped_by_trap_when_script_is_terminated(
     pr_repo: _PrChecksRepo, run_script, mock_bin, monkeypatch: pytest.MonkeyPatch, tmp_path: Path
 ) -> None:
     """manual の stage で、スクリプトの親プロセスに SIGTERM が送られる場合のテストです。終了コードが 0 以外になり、サーバのプロセスが残らず、完了の印が書かれることを確認します。"""
-    pid_file = _install_fake_node(mock_bin, monkeypatch, tmp_path)
-    result = pr_repo.run(
-        run_script,
-        "--part=tests",
-        pr_repo.base,
-        pr_repo.head,
-        env={"PECOT_CI_NX_CACHE": str(tmp_path / "nx-remote"), "STUB_KILL_PARENT_STAGE": "manual"},
-    )
-    with allure.step("終了コードとサーバが止まったことと完了の印を確かめる"):
+    with given_step("待ち続ける偽の node を用意している"):
+        pid_file = _install_fake_node(mock_bin, monkeypatch, tmp_path)
+
+    with when_step(
+        "manual の stage で親プロセスに SIGTERM が送られる状態にして、--part=tests で run-pr-checks.sh を実行する"
+    ):
+        result = pr_repo.run(
+            run_script,
+            "--part=tests",
+            pr_repo.base,
+            pr_repo.head,
+            env={
+                "PECOT_CI_NX_CACHE": str(tmp_path / "nx-remote"),
+                "STUB_KILL_PARENT_STAGE": "manual",
+            },
+        )
+
+    with then_step("終了コードは 0 以外になり、サーバのプロセスは残らず、完了の印が書かれる"):
         assert result.returncode != 0
         assert pid_file.exists()
         assert not _pid_alive(pid_file)
@@ -750,15 +944,21 @@ def test_failed_stage_stops_the_server(
     pr_repo: _PrChecksRepo, run_script, mock_bin, monkeypatch: pytest.MonkeyPatch, tmp_path: Path
 ) -> None:
     """manual の stage が失敗した場合のテストです。終了コードが 1 になり、起動したサーバのプロセスが残らないことを確認します。"""
-    pid_file = _install_fake_node(mock_bin, monkeypatch, tmp_path)
-    result = pr_repo.run(
-        run_script,
-        "--part=tests",
-        pr_repo.base,
-        pr_repo.head,
-        env={"PECOT_CI_NX_CACHE": str(tmp_path / "nx-remote"), "STUB_FAIL_STAGE": "manual"},
-    )
-    with allure.step("終了コードとサーバが止まったことを確かめる"):
+    with given_step("待ち続ける偽の node を用意している"):
+        pid_file = _install_fake_node(mock_bin, monkeypatch, tmp_path)
+
+    with when_step(
+        "manual の stage が失敗する状態にして、--part=tests で run-pr-checks.sh を実行する"
+    ):
+        result = pr_repo.run(
+            run_script,
+            "--part=tests",
+            pr_repo.base,
+            pr_repo.head,
+            env={"PECOT_CI_NX_CACHE": str(tmp_path / "nx-remote"), "STUB_FAIL_STAGE": "manual"},
+        )
+
+    with then_step("終了コードは 1 になり、サーバのプロセスは残らない"):
         assert result.returncode == 1
         assert not _pid_alive(pid_file)
 
@@ -770,21 +970,27 @@ def test_upload_dir_holds_only_used_artifacts(
     pr_repo: _PrChecksRepo, run_script, mock_bin, monkeypatch: pytest.MonkeyPatch, tmp_path: Path
 ) -> None:
     """`nx-used.txt` に、実在する hash、存在しない hash、`../evil` のような不正な hash が並んでいる場合のテストです。upload 用の場所に、使われた 2 つの成果物と `tested-tree.txt` だけが入り、自分の tree の値が書かれることを確認します。"""
-    _install_fake_node(mock_bin, monkeypatch, tmp_path)
-    monkeypatch.setenv("FAKE_USED", "abc1\n../evil\ndef2\nmissing\n")
-    cache = tmp_path / "nx-remote"
-    cache.mkdir()
-    for name in ("abc1", "def2", "old3"):
-        (cache / f"{name}.tar.gz").write_bytes(name.encode())
-    (tmp_path / "evil.tar.gz").write_bytes(b"x")
-    result = pr_repo.run(
-        run_script,
-        "--part=tests",
-        pr_repo.base,
-        pr_repo.head,
-        env={"PECOT_CI_NX_CACHE": str(cache)},
-    )
-    with allure.step("終了コードと上げる場所に使った成果物だけが写ることを確かめる"):
+    with given_step("使われた成果物と不正な hash を並べた一覧と、保存先の成果物を用意している"):
+        _install_fake_node(mock_bin, monkeypatch, tmp_path)
+        monkeypatch.setenv("FAKE_USED", "abc1\n../evil\ndef2\nmissing\n")
+        cache = tmp_path / "nx-remote"
+        cache.mkdir()
+        for name in ("abc1", "def2", "old3"):
+            (cache / f"{name}.tar.gz").write_bytes(name.encode())
+        (tmp_path / "evil.tar.gz").write_bytes(b"x")
+
+    with when_step("保存先を指定して、--part=tests で run-pr-checks.sh を実行する"):
+        result = pr_repo.run(
+            run_script,
+            "--part=tests",
+            pr_repo.base,
+            pr_repo.head,
+            env={"PECOT_CI_NX_CACHE": str(cache)},
+        )
+
+    with then_step(
+        "upload 用の場所には使われた 2 つの成果物と tested-tree.txt だけがあり、自分の tree の値が書かれる"
+    ):
         assert result.returncode == 0, result.stderr
         upload = pr_repo.repo / ".pecot" / "tmp" / "ci" / "nx-upload"
         assert sorted(p.name for p in upload.iterdir()) == [
@@ -804,18 +1010,22 @@ def test_server_receives_used_file_path(
     pr_repo: _PrChecksRepo, run_script, mock_bin, monkeypatch: pytest.MonkeyPatch, tmp_path: Path
 ) -> None:
     """`--part=tests` でキャッシュを使う場合のテストです。サーバの起動の引数に、`.pecot/tmp/ci/nx-used.txt` を指す `--used-file` が含まれることを確認します。"""
-    _install_fake_node(mock_bin, monkeypatch, tmp_path)
-    args_file = tmp_path / "node.args"
-    monkeypatch.setenv("FAKE_NODE_ARGS", str(args_file))
-    pr_repo.run(
-        run_script,
-        "--part=tests",
-        pr_repo.base,
-        pr_repo.head,
-        env={"PECOT_CI_NX_CACHE": str(tmp_path / "nx-remote")},
-    )
-    used = pr_repo.repo / ".pecot" / "tmp" / "ci" / "nx-used.txt"
-    with allure.step("サーバに使ったキーのファイルの path が渡ることを確かめる"):
+    with given_step("起動の引数を記録する偽の node を用意している"):
+        _install_fake_node(mock_bin, monkeypatch, tmp_path)
+        args_file = tmp_path / "node.args"
+        monkeypatch.setenv("FAKE_NODE_ARGS", str(args_file))
+
+    with when_step("保存先を指定して、--part=tests で run-pr-checks.sh を実行する"):
+        pr_repo.run(
+            run_script,
+            "--part=tests",
+            pr_repo.base,
+            pr_repo.head,
+            env={"PECOT_CI_NX_CACHE": str(tmp_path / "nx-remote")},
+        )
+
+    with then_step("サーバの起動の引数に、nx-used.txt を指す --used-file が含まれる"):
+        used = pr_repo.repo / ".pecot" / "tmp" / "ci" / "nx-used.txt"
         assert f"--used-file={used}" in read_output(args_file)
 
 
@@ -824,19 +1034,23 @@ def test_upload_dir_is_empty_without_used_file(
     pr_repo: _PrChecksRepo, run_script, mock_bin, monkeypatch: pytest.MonkeyPatch, tmp_path: Path
 ) -> None:
     """サーバが `nx-used.txt` を書かずに終了する場合のテストです。保存先に成果物があっても、upload 用の場所が空のままになることを確認します。"""
-    _install_fake_node(mock_bin, monkeypatch, tmp_path, "exit")
-    cache = tmp_path / "nx-remote"
-    cache.mkdir()
-    (cache / "abc1.tar.gz").write_bytes(b"x")
-    pr_repo.run(
-        run_script,
-        "--part=tests",
-        pr_repo.base,
-        pr_repo.head,
-        env={"PECOT_CI_NX_CACHE": str(cache)},
-    )
-    upload = pr_repo.repo / ".pecot" / "tmp" / "ci" / "nx-upload"
-    with allure.step("上げる場所が空であることを確かめる"):
+    with given_step("一覧を書かずに終了する偽の node と、成果物を持つ保存先を用意している"):
+        _install_fake_node(mock_bin, monkeypatch, tmp_path, "exit")
+        cache = tmp_path / "nx-remote"
+        cache.mkdir()
+        (cache / "abc1.tar.gz").write_bytes(b"x")
+
+    with when_step("保存先を指定して、--part=tests で run-pr-checks.sh を実行する"):
+        pr_repo.run(
+            run_script,
+            "--part=tests",
+            pr_repo.base,
+            pr_repo.head,
+            env={"PECOT_CI_NX_CACHE": str(cache)},
+        )
+
+    with then_step("upload 用の場所は空のままになる"):
+        upload = pr_repo.repo / ".pecot" / "tmp" / "ci" / "nx-upload"
         assert list(upload.iterdir()) == []
 
 
@@ -847,29 +1061,38 @@ def test_cache_inputs_are_logged_and_summarized(
     pr_repo: _PrChecksRepo, run_script, git_rev_parse, tmp_path: Path
 ) -> None:
     """キャッシュの入力を記録するテストです。取り込み元と自分の tree、lock の hash が標準エラー出力と Summary に表示され、apt の一覧の hash の行は 1 行だけであることを確認します。"""
-    (pr_repo.repo / "pnpm-lock.yaml").write_text("lock\n")
-    own_tree = git_rev_parse(pr_repo.repo, "HEAD^{tree}")
-    lock_hash = run_attached(
-        ["git", "hash-object", "pnpm-lock.yaml"], cwd=pr_repo.repo, capture_output=True, text=True
-    ).stdout.strip()
-    _write_source(pr_repo, "status=imported\nrun_id=1\npr=2\nhead_sha=abc\n")
-    nx_remote = tmp_path / "nx-remote"
-    nx_remote.mkdir()
-    (nx_remote / "tested-tree.txt").write_text("srctree99\n")
-    result = pr_repo.run(
-        run_script,
-        "--part=tests",
-        pr_repo.base,
-        pr_repo.head,
-        env={"PECOT_CI_NX_CACHE": str(tmp_path / "nx-remote")},
-    )
-    expected = [
-        f"キャッシュの入力: 取り込み元の tree srctree99、自分の tree {own_tree}",
-        f"キャッシュの入力: pnpm-lock.yaml の hash {lock_hash}",
-    ]
-    with allure.step(
-        "取り込み元の tree と lock の hash と apt の一覧の hash がログと Summary に出ることを確かめる"
+    with given_step(
+        "pnpm-lock.yaml と、取り込み元の記録と、取り込み済みの tested-tree.txt を用意している"
     ):
+        (pr_repo.repo / "pnpm-lock.yaml").write_text("lock\n")
+        own_tree = git_rev_parse(pr_repo.repo, "HEAD^{tree}")
+        lock_hash = run_attached(
+            ["git", "hash-object", "pnpm-lock.yaml"],
+            cwd=pr_repo.repo,
+            capture_output=True,
+            text=True,
+        ).stdout.strip()
+        _write_source(pr_repo, "status=imported\nrun_id=1\npr=2\nhead_sha=abc\n")
+        nx_remote = tmp_path / "nx-remote"
+        nx_remote.mkdir()
+        (nx_remote / "tested-tree.txt").write_text("srctree99\n")
+
+    with when_step("保存先を指定して、--part=tests で run-pr-checks.sh を実行する"):
+        result = pr_repo.run(
+            run_script,
+            "--part=tests",
+            pr_repo.base,
+            pr_repo.head,
+            env={"PECOT_CI_NX_CACHE": str(tmp_path / "nx-remote")},
+        )
+
+    with then_step(
+        "取り込み元の tree・自分の tree・lock の hash が標準エラー出力と Summary に表示され、apt の一覧の hash の行は 1 行だけになる"
+    ):
+        expected = [
+            f"キャッシュの入力: 取り込み元の tree srctree99、自分の tree {own_tree}",
+            f"キャッシュの入力: pnpm-lock.yaml の hash {lock_hash}",
+        ]
         for line in expected:
             assert line in result.stderr.splitlines()
             assert f"- {line}" in result.stdout.splitlines()
@@ -888,14 +1111,19 @@ def test_cache_inputs_use_dash_without_sources(
     pr_repo: _PrChecksRepo, run_script, tmp_path: Path
 ) -> None:
     """取り込み元の `tested-tree.txt` と `pnpm-lock.yaml` が存在しない場合のテストです。Summary のキャッシュの入力の行で、該当する値が `-` と表示されることを確認します。"""
-    result = pr_repo.run(
-        run_script,
-        "--part=tests",
-        pr_repo.base,
-        pr_repo.head,
-        env={"PECOT_CI_NX_CACHE": str(tmp_path / "nx-remote")},
-    )
-    with allure.step("キャッシュの入力が「-」で出ることを確かめる"):
+    with given_step("base と head の 2 commit を持つ repo と、偽の pre-commit を用意している"):
+        base, head = pr_repo.base, pr_repo.head
+
+    with when_step("保存先を指定して、--part=tests で run-pr-checks.sh を実行する"):
+        result = pr_repo.run(
+            run_script,
+            "--part=tests",
+            base,
+            head,
+            env={"PECOT_CI_NX_CACHE": str(tmp_path / "nx-remote")},
+        )
+
+    with then_step("キャッシュの入力の行で、該当する値が - と表示される"):
         assert "- キャッシュの入力: pnpm-lock.yaml の hash -" in result.stdout.splitlines()
         assert any(
             ln.startswith("- キャッシュの入力: 取り込み元の tree -、自分の tree ")
@@ -906,16 +1134,21 @@ def test_cache_inputs_use_dash_without_sources(
 @allure.title("`PECOT_CI_NX_CACHE` を指定しない場合は、キャッシュの入力の行を表示しない")
 def test_cache_inputs_absent_without_nx_cache(pr_repo: _PrChecksRepo, run_script) -> None:
     """`PECOT_CI_NX_CACHE` を指定せずに `--part=tests` で実行した場合のテストです。標準出力と標準エラー出力のどちらにも、キャッシュの入力の行が表示されないことを確認します。"""
-    result = pr_repo.run(run_script, "--part=tests", pr_repo.base, pr_repo.head)
-    with allure.step("キャッシュの入力の行が出ないことを確かめる"):
+    with given_step("base と head の 2 commit を持つ repo と、偽の pre-commit を用意している"):
+        base, head = pr_repo.base, pr_repo.head
+
+    with when_step("保存先を指定せずに --part=tests で run-pr-checks.sh を実行する"):
+        result = pr_repo.run(run_script, "--part=tests", base, head)
+
+    with then_step("キャッシュの入力の行は、標準出力と標準エラー出力のどちらにも表示されない"):
         assert "キャッシュの入力" not in result.stdout + result.stderr
 
 
 @allure.title("リモートキャッシュにつながらない場合は、実 nx が task を実行せずに失敗する")
 def test_nx_fails_the_task_when_remote_cache_is_unreachable(tmp_path: Path) -> None:
     """誰も待ち受けない port をリモートキャッシュとして指定し、実際の `nx` を起動する場合のテストです。task が実行されずに失敗する一方で、`NX_SKIP_NX_CACHE` を指定した場合は task が実行されて成功することを確認します。`node_modules/.bin/nx` が存在しない場合は skip します。"""
-    with allure.step(
-        "実 nx の一時のワークスペースを用意して、待ち受けの無い remote cache へ向けて動かす"
+    with given_step(
+        "実 nx の一時のワークスペースと、待ち受けの無い remote cache の指定を用意している"
     ):
         nx_bin = Path(__file__).resolve().parents[2] / "node_modules" / ".bin" / "nx"
         if not nx_bin.exists():
@@ -940,6 +1173,10 @@ def test_nx_fails_the_task_when_remote_cache_is_unreachable(tmp_path: Path) -> N
             "NX_SELF_HOSTED_REMOTE_CACHE_ACCESS_TOKEN": "x",
         }
         env.pop("NX_SKIP_NX_CACHE", None)
+
+    with when_step(
+        "remote cache を指定した実行と、キャッシュを飛ばす指定をした実行を続けて nx で行う"
+    ):
         result = run_attached(
             [str(nx_bin), "run", "p:tgt"],
             cwd=ws,
@@ -948,10 +1185,7 @@ def test_nx_fails_the_task_when_remote_cache_is_unreachable(tmp_path: Path) -> N
             text=True,
             timeout=20,
         )
-    with allure.step("task が失敗し、skip を付けると通ることを確かめる"):
-        assert result.returncode != 0
-        assert "Failed to send request" in result.stdout + result.stderr
-        assert not (ws / "ran-the-task").exists()
+        task_ran_with_cache = (ws / "ran-the-task").exists()
 
         env["NX_SKIP_NX_CACHE"] = "true"
         for key in (
@@ -967,6 +1201,14 @@ def test_nx_fails_the_task_when_remote_cache_is_unreachable(tmp_path: Path) -> N
             text=True,
             timeout=20,
         )
+
+    with then_step(
+        "remote cache につながらないと task が実行されずに失敗し、キャッシュを飛ばすと成功する"
+    ):
+        assert result.returncode != 0
+        assert "Failed to send request" in result.stdout + result.stderr
+        assert not task_ran_with_cache
+
         assert skipped.returncode == 0, skipped.stderr
         assert (ws / "ran-the-task").exists()
 
@@ -974,8 +1216,15 @@ def test_nx_fails_the_task_when_remote_cache_is_unreachable(tmp_path: Path) -> N
 @allure.title("`--lane` を指定した場合も、Summary に範囲・レーン・失敗・skip・環境の欄を表示する")
 def test_lane_option_emits_summary_with_environment(pr_repo: _PrChecksRepo, run_script) -> None:
     """`--part=tests` と `--lane` を指定して実行した場合のテストです。Summary に 5 つの欄の見出しがすべて表示されることを確認します。"""
-    result = pr_repo.run(run_script, "--part=tests", "--lane=a:test-b", pr_repo.base, pr_repo.head)
-    with allure.step("終了コードと Summary の欄を確かめる"):
+    with given_step("base と head の 2 commit を持つ repo と、偽の pre-commit を用意している"):
+        base, head = pr_repo.base, pr_repo.head
+
+    with when_step("--part=tests と --lane を指定して run-pr-checks.sh を実行する"):
+        result = pr_repo.run(run_script, "--part=tests", "--lane=a:test-b", base, head)
+
+    with then_step(
+        "終了コード 0 で終了し、範囲・レーン・失敗・skip・環境の 5 つの欄が Summary に表示される"
+    ):
         assert result.returncode == 0, result.stderr
         for heading in ("### 範囲", "### レーン", "### 失敗", "### skip", "### 環境"):
             assert heading in result.stdout
@@ -997,12 +1246,16 @@ _TSV_NEW = (
 )
 def test_lane_table_reads_only_rows_after_start(pr_repo: _PrChecksRepo, run_script) -> None:
     """所要時間の記録に、開始前の行と、install や起点の `test` の行が並んでいる場合のテストです。開始後の `test-*` の task だけが成功と失敗の状態つきで表示され、それ以外の行は含まれないことを確認します。"""
-    pr_repo.tsv().parent.mkdir(parents=True)
-    pr_repo.tsv().write_text(_TSV_OLD)
-    result = pr_repo.run(
-        run_script, env={"STUB_TSV_APPEND": str(pr_repo.write("tsv-new", _TSV_NEW))}
-    )
-    with allure.step("終了コードとレーンの表が開始後の test の行だけであることを確かめる"):
+    with given_step("開始前の task の行を持つ所要時間の記録を用意している"):
+        pr_repo.tsv().parent.mkdir(parents=True)
+        pr_repo.tsv().write_text(_TSV_OLD)
+
+    with when_step("開始後に追加される所要時間の記録を渡して run-pr-checks.sh を実行する"):
+        result = pr_repo.run(
+            run_script, env={"STUB_TSV_APPEND": str(pr_repo.write("tsv-new", _TSV_NEW))}
+        )
+
+    with then_step("開始後の test-* の task だけが、成功と失敗の状態つきでレーンの表に表示される"):
         assert result.returncode == 0, result.stderr
 
         out = result.stdout
@@ -1017,10 +1270,14 @@ def test_lane_table_reads_only_rows_after_start(pr_repo: _PrChecksRepo, run_scri
 @allure.title("`test-*` の task の行が 0 件の場合は、「対象なし（成功）」と表示する")
 def test_lane_table_without_lanes(pr_repo: _PrChecksRepo, run_script) -> None:
     """開始後の task の行が存在しない場合のテストです。レーンの欄に、「対象なし（成功）」と表示されることを確認します。"""
-    pr_repo.tsv().parent.mkdir(parents=True)
-    pr_repo.tsv().write_text(_TSV_OLD)
-    result = pr_repo.run(run_script)
-    with allure.step("レーンの表が「対象なし」になることを確かめる"):
+    with given_step("開始前の task の行だけを持つ所要時間の記録を用意している"):
+        pr_repo.tsv().parent.mkdir(parents=True)
+        pr_repo.tsv().write_text(_TSV_OLD)
+
+    with when_step("既定の引数で run-pr-checks.sh を実行する"):
+        result = pr_repo.run(run_script)
+
+    with then_step("レーンの欄に「対象なし（成功）」と表示される"):
         assert "対象なし（成功）" in result.stdout
 
 
@@ -1048,11 +1305,21 @@ Failed tasks:
 @allure.title("失敗の欄には、nx のログの `Failed tasks:` 以降のレーンを、重複を除いて表示する")
 def test_failure_section_lists_failed_lanes(pr_repo: _PrChecksRepo, run_script) -> None:
     """同じレーンが 2 回現れる失敗のログを渡した場合のテストです。失敗の欄に、失敗した 2 つのレーンが 1 回ずつ表示され、`ci-logs` の artifact の案内が含まれることを確認します。"""
-    result = pr_repo.run(
-        run_script, env={"STUB_NX_LOG_SRC": str(pr_repo.write("nx-failed.log", _NX_LOG_FAILED))}
-    )
-    out = result.stdout
-    with allure.step("失敗の欄が失敗したレーンを重複なしで出すことを確かめる"):
+    with given_step("base と head の 2 commit を持つ repo と、偽の pre-commit を用意している"):
+        base, head = pr_repo.base, pr_repo.head
+
+    with when_step("同じレーンが 2 回現れる失敗のログを渡して run-pr-checks.sh を実行する"):
+        result = pr_repo.run(
+            run_script,
+            base,
+            head,
+            env={"STUB_NX_LOG_SRC": str(pr_repo.write("nx-failed.log", _NX_LOG_FAILED))},
+        )
+
+    with then_step(
+        "失敗の欄に失敗した 2 つのレーンが 1 回ずつ表示され、ci-logs の artifact の案内が含まれる"
+    ):
+        out = result.stdout
         assert "- proj-a:test-cli\n- proj-b:test-unit\n" in out
         assert out.count("- proj-a:test-cli") == 1
         assert "artifact `ci-logs`" in out
@@ -1062,11 +1329,15 @@ def test_failure_section_lists_failed_lanes(pr_repo: _PrChecksRepo, run_script) 
 @allure.title("この run で書かれていない古いログの失敗は、失敗の欄に表示しない")
 def test_failure_section_ignores_log_from_earlier_run(pr_repo: _PrChecksRepo, run_script) -> None:
     """以前の実行で残った、失敗を含む nx のログがある場合のテストです。失敗の欄が「なし」になり、古いログのレーンが表示されないことを確認します。"""
-    log = pr_repo.repo / ".pecot" / "tmp" / "pre-push" / "nx-affected-tests.log"
-    log.parent.mkdir(parents=True)
-    log.write_text(_NX_LOG_FAILED)
-    result = pr_repo.run(run_script)
-    with allure.step("古いログの失敗が失敗の欄に出ないことを確かめる"):
+    with given_step("以前の実行で残った、失敗を含む nx のログを用意している"):
+        log = pr_repo.repo / ".pecot" / "tmp" / "pre-push" / "nx-affected-tests.log"
+        log.parent.mkdir(parents=True)
+        log.write_text(_NX_LOG_FAILED)
+
+    with when_step("既定の引数で run-pr-checks.sh を実行する"):
+        result = pr_repo.run(run_script)
+
+    with then_step("古いログのレーンは表示されず、失敗の欄は「なし」になる"):
         assert "proj-b:test-unit" not in result.stdout
         assert "### 失敗\n\nなし" in result.stdout
 
@@ -1101,11 +1372,23 @@ _NX_LOG_SKIPS = """\
 )
 def test_skip_counts_per_lane(pr_repo: _PrChecksRepo, run_script) -> None:
     """vitest の `Tests` の行と pytest の要約の行が、複数の task の塊に含まれる場合のテストです。同じレーンの塊は合計され、`Test Files` の行や `test-*` ではない target の塊は数えられないことを確認します。"""
-    result = pr_repo.run(
-        run_script, env={"STUB_NX_LOG_SRC": str(pr_repo.write("nx-skips.log", _NX_LOG_SKIPS))}
-    )
-    out = result.stdout
-    with allure.step("レーンごとの skip の件数を確かめる"):
+    with given_step("base と head の 2 commit を持つ repo と、偽の pre-commit を用意している"):
+        base, head = pr_repo.base, pr_repo.head
+
+    with when_step(
+        "vitest と pytest の skip の行を含む nx のログを渡して run-pr-checks.sh を実行する"
+    ):
+        result = pr_repo.run(
+            run_script,
+            base,
+            head,
+            env={"STUB_NX_LOG_SRC": str(pr_repo.write("nx-skips.log", _NX_LOG_SKIPS))},
+        )
+
+    with then_step(
+        "同じレーンの塊は合計され、Test Files の行と test-* でない target の塊は数えられない"
+    ):
+        out = result.stdout
         # proj-a:test-cli は 2 つの塊の合計（2 + 3 + 1）。Test Files 行は数えない。
         assert "| proj-a:test-cli | 6 |" in out
         # proj-b:test-unit は pytest の 2 形式の合計（4 + 2）。NX 行の後ろは数えない。
@@ -1117,8 +1400,13 @@ def test_skip_counts_per_lane(pr_repo: _PrChecksRepo, run_script) -> None:
 @allure.title("nx のログがない場合は、skip の欄を「なし」と表示する")
 def test_skip_section_without_log(pr_repo: _PrChecksRepo, run_script) -> None:
     """nx のログが存在しない場合のテストです。Summary の skip の欄が、「なし」と表示されることを確認します。"""
-    result = pr_repo.run(run_script)
-    with allure.step("ログが無いと skip の欄が「なし」になることを確かめる"):
+    with given_step("base と head の 2 commit を持つ repo と、偽の pre-commit を用意している"):
+        base, head = pr_repo.base, pr_repo.head
+
+    with when_step("nx のログが無い状態で run-pr-checks.sh を実行する"):
+        result = pr_repo.run(run_script, base, head)
+
+    with then_step("skip の欄は「なし」と表示される"):
         assert "### skip\n\nなし" in result.stdout
 
 
@@ -1127,10 +1415,14 @@ def test_done_marker_written_on_success_and_replaces_stale(
     pr_repo: _PrChecksRepo, run_script
 ) -> None:
     """完了の印に古い値が残っている状態で、成功する実行をした場合のテストです。終了コードが 0 になり、完了の印が古い値ではなく 0 に書き換わることを確認します。"""
-    pr_repo.done().parent.mkdir(parents=True)
-    pr_repo.done().write_text("9\n")
-    result = pr_repo.run(run_script)
-    with allure.step("終了コードと完了の印が新しくなることを確かめる"):
+    with given_step("古い値が書かれた完了の印を用意している"):
+        pr_repo.done().parent.mkdir(parents=True)
+        pr_repo.done().write_text("9\n")
+
+    with when_step("既定の引数で run-pr-checks.sh を実行する"):
+        result = pr_repo.run(run_script)
+
+    with then_step("終了コードは 0 で、完了の印が古い値から 0 に書き換わる"):
         assert result.returncode == 0, result.stderr
         assert read_output(pr_repo.done()).strip() == "0"
 
@@ -1140,11 +1432,23 @@ def test_done_marker_written_on_success_and_replaces_stale(
 )
 def test_summary_goes_to_file_when_set(pr_repo: _PrChecksRepo, run_script) -> None:
     """`PECOT_CI_SUMMARY` に、まだ存在しないディレクトリの中のパスを指定した場合のテストです。Summary がそのファイルに書かれ、標準出力には表示されず、既存の内容が上書きされることを確認します。"""
-    summary = pr_repo.tmp / "deep" / "dir" / "summary.md"
-    result = pr_repo.run(run_script, env={"PECOT_CI_SUMMARY": str(summary)})
-    with allure.step("終了コードと Summary のファイルの内容と上書きを確かめる"):
-        assert result.returncode == 0, result.stderr
+    with given_step("まだ存在しないディレクトリの中の Summary のパスを決めている"):
+        summary = pr_repo.tmp / "deep" / "dir" / "summary.md"
+
+    with when_step(
+        "PECOT_CI_SUMMARY を指定した実行と、既存の内容を上書きする実行を続けて run-pr-checks.sh で行う"
+    ):
+        result = pr_repo.run(run_script, env={"PECOT_CI_SUMMARY": str(summary)})
         text = read_output(summary)
+
+        summary.write_text("stale\n")
+        pr_repo.run(run_script, env={"PECOT_CI_SUMMARY": str(summary)})
+        rewritten = read_output(summary)
+
+    with then_step(
+        "Summary が指定したファイルに書かれて既存の内容を上書きし、標準出力には表示されない"
+    ):
+        assert result.returncode == 0, result.stderr
         assert "### 範囲" in text
         assert "### レーン" in text
         assert "### 失敗" in text
@@ -1152,26 +1456,33 @@ def test_summary_goes_to_file_when_set(pr_repo: _PrChecksRepo, run_script) -> No
         assert "### 環境" in text
         assert "### 範囲" not in result.stdout
 
-        summary.write_text("stale\n")
-        pr_repo.run(run_script, env={"PECOT_CI_SUMMARY": str(summary)})
-        assert "stale" not in read_output(summary)
+        assert "stale" not in rewritten
 
 
 @allure.title("`PECOT_CI_SUMMARY` を指定しない場合は、Summary を標準出力に表示する")
 def test_summary_goes_to_stdout_when_unset(pr_repo: _PrChecksRepo, run_script) -> None:
     """`PECOT_CI_SUMMARY` を指定せずに実行した場合のテストです。標準出力に Summary の見出しが表示されることを確認します。"""
-    result = pr_repo.run(run_script)
-    with allure.step("Summary が標準出力に出ることを確かめる"):
+    with given_step("base と head の 2 commit を持つ repo と、偽の pre-commit を用意している"):
+        base, head = pr_repo.base, pr_repo.head
+
+    with when_step("PECOT_CI_SUMMARY を指定せずに run-pr-checks.sh を実行する"):
+        result = pr_repo.run(run_script, base, head)
+
+    with then_step("標準出力に Summary の見出しが表示される"):
         assert "## 検証の結果" in result.stdout
 
 
 @allure.title("環境の欄には、イメージ名と各ツールの版の 1 行目を表示する")
 def test_environment_section(pr_repo: _PrChecksRepo, run_script, mock_bin) -> None:
     """`PECOT_CI_IMAGE` を指定し、複数行を出力する偽の `actionlint` を用意した場合のテストです。イメージ名と、ツールの版が 1 行目だけ表示され、2 行目以降は含まれないことを確認します。"""
-    mock_bin.install("actionlint", "echo 'actionlint-1.2.3'\necho second-line\n")
-    result = pr_repo.run(run_script, env={"PECOT_CI_IMAGE": "ghcr.io/example/image:tag"})
-    out = result.stdout
-    with allure.step("環境の欄のイメージ名とツールの版を確かめる"):
+    with given_step("複数行を出力する偽の actionlint を用意している"):
+        mock_bin.install("actionlint", "echo 'actionlint-1.2.3'\necho second-line\n")
+
+    with when_step("PECOT_CI_IMAGE を指定して run-pr-checks.sh を実行する"):
+        result = pr_repo.run(run_script, env={"PECOT_CI_IMAGE": "ghcr.io/example/image:tag"})
+
+    with then_step("イメージ名とツールの版が表示され、版は 1 行目だけになる"):
+        out = result.stdout
         assert "- イメージ: ghcr.io/example/image:tag" in out
         assert "- actionlint: actionlint-1.2.3" in out
         assert "second-line" not in out
@@ -1181,8 +1492,13 @@ def test_environment_section(pr_repo: _PrChecksRepo, run_script, mock_bin) -> No
 @allure.title("`PECOT_CI_IMAGE` を指定しない場合は、イメージを `-` と表示する")
 def test_environment_section_defaults(pr_repo: _PrChecksRepo, run_script) -> None:
     """`PECOT_CI_IMAGE` を指定せずに実行した場合のテストです。環境の欄のイメージの行が、`-` と表示されることを確認します。"""
-    result = pr_repo.run(run_script)
-    with allure.step("イメージが「-」になることを確かめる"):
+    with given_step("base と head の 2 commit を持つ repo と、偽の pre-commit を用意している"):
+        base, head = pr_repo.base, pr_repo.head
+
+    with when_step("PECOT_CI_IMAGE を指定せずに run-pr-checks.sh を実行する"):
+        result = pr_repo.run(run_script, base, head)
+
+    with then_step("イメージの行が - と表示される"):
         assert "- イメージ: -\n" in result.stdout
 
 
@@ -1190,10 +1506,15 @@ def test_environment_section_defaults(pr_repo: _PrChecksRepo, run_script) -> Non
 @pytest.mark.parametrize("args", [(), ("only-base",), ("", "head")])
 def test_missing_arguments_exit_2(pr_repo: _PrChecksRepo, run_script, args: tuple) -> None:
     """引数がない場合と、base だけの場合と、base が空文字列の場合のテストです。終了コードが 2 になり、標準エラー出力に使い方が表示され、`pre-commit` が呼ばれないことを確認します。"""
-    result = run_script(
-        pr_repo.script, *args, cwd=pr_repo.repo, env={"STUB_PC_LOG": str(pr_repo.pc_log)}
-    )
-    with allure.step("終了コード 2 と使い方の出力と pre-commit が呼ばれないことを確かめる"):
+    with given_step("引数が不足した状態と、偽の pre-commit を持つ repo を用意している"):
+        env = {"STUB_PC_LOG": str(pr_repo.pc_log)}
+
+    with when_step(f"引数 {args} で run-pr-checks.sh を実行する"):
+        result = run_script(pr_repo.script, *args, cwd=pr_repo.repo, env=env)
+
+    with then_step(
+        "終了コード 2 で終了し、標準エラー出力に使い方が表示され、pre-commit は呼び出されない"
+    ):
         assert result.returncode == 2
         assert "使い方" in result.stderr
         assert read_output(pr_repo.pc_log) == ""
@@ -1202,9 +1523,13 @@ def test_missing_arguments_exit_2(pr_repo: _PrChecksRepo, run_script, args: tupl
 @allure.title("`PECOT_PRE_COMMIT` を指定すると、その実行ファイルを `pre-commit` として使う")
 def test_explicit_pre_commit_env(pr_repo: _PrChecksRepo, run_script, mock_bin) -> None:
     """`PECOT_PRE_COMMIT` に別名の実行ファイルを指定した場合のテストです。指定した実行ファイルが 3 つの stage の順に呼ばれ、終了コードが 0 になることを確認します。"""
-    other = mock_bin.install("other-pre-commit", _PRE_COMMIT_STUB)
-    result = pr_repo.run(run_script, env={"PECOT_PRE_COMMIT": str(other)})
-    with allure.step("終了コードと明示した pre-commit で stage が呼ばれることを確かめる"):
+    with given_step("別名の偽の pre-commit を用意している"):
+        other = mock_bin.install("other-pre-commit", _PRE_COMMIT_STUB)
+
+    with when_step("PECOT_PRE_COMMIT に別名の実行ファイルを指定して run-pr-checks.sh を実行する"):
+        result = pr_repo.run(run_script, env={"PECOT_PRE_COMMIT": str(other)})
+
+    with then_step("終了コード 0 で終了し、指定した実行ファイルが 3 つの stage の順に呼び出される"):
         assert result.returncode == 0, result.stderr
         assert [c["stage"] for c in pr_repo.calls()] == _STAGES
 
@@ -1234,28 +1559,33 @@ def test_unresolvable_base_falls_back_to_run_many(
     nx_stub_graph_branch: Callable[[dict, dict], str],
 ) -> None:
     """`run-pr-checks.sh` が全レーンのモードで渡す環境変数を、`run-affected-tests.sh` に指定した場合のテストです。`nx run-many -t test` が呼ばれて `affected` は呼ばれず、`refs/pecot/ci-no-base` の参照が残らないことを確認します。"""
-    repo = git_repo("repo", initial_branch="main")
-    (repo / "node_modules" / ".bin").mkdir(parents=True)
-    (repo / "README.md").write_text("head\n")
-    git(repo, "add", "README.md")
-    git(repo, "commit", "-q", "-m", "chore: init")
-    head = git_rev_parse(repo, "HEAD")
-    stub = repo / "node_modules" / ".bin" / "nx"
-    stub.write_text(_NX_STUB.replace("@@GRAPH_BRANCH@@", nx_stub_graph_branch(_GRAPH, _GRAPH)))
-    stub.chmod(0o755)
-    nx_log = tmp_path / "nx.log"
-    nx_log.write_text("")
+    with given_step("nx のスタブと、base を解決できない head だけの repo を用意している"):
+        repo = git_repo("repo", initial_branch="main")
+        (repo / "node_modules" / ".bin").mkdir(parents=True)
+        (repo / "README.md").write_text("head\n")
+        git(repo, "add", "README.md")
+        git(repo, "commit", "-q", "-m", "chore: init")
+        head = git_rev_parse(repo, "HEAD")
+        stub = repo / "node_modules" / ".bin" / "nx"
+        stub.write_text(_NX_STUB.replace("@@GRAPH_BRANCH@@", nx_stub_graph_branch(_GRAPH, _GRAPH)))
+        stub.chmod(0o755)
+        nx_log = tmp_path / "nx.log"
+        nx_log.write_text("")
 
-    result = run_script(
-        script_dir.parent / "ci" / "run-affected-tests.sh",
-        cwd=repo,
-        env={
-            "STUB_NX_LOG": str(nx_log),
-            "PRE_COMMIT_TO_REF": head,
-            "PECOT_VERSION_PLAN_BASE": "refs/pecot/ci-no-base",
-        },
-    )
-    with allure.step("終了コードと run-many で動き affected を使わないことを確かめる"):
+    with when_step("base を解決できない環境変数を渡して run-affected-tests.sh を実行する"):
+        result = run_script(
+            script_dir.parent / "ci" / "run-affected-tests.sh",
+            cwd=repo,
+            env={
+                "STUB_NX_LOG": str(nx_log),
+                "PRE_COMMIT_TO_REF": head,
+                "PECOT_VERSION_PLAN_BASE": "refs/pecot/ci-no-base",
+            },
+        )
+
+    with then_step(
+        "nx run-many -t test が呼び出され、affected は呼び出されず、refs/pecot/ci-no-base の参照は残らない"
+    ):
         assert result.returncode == 0, result.stderr
 
         log = read_output(nx_log)
@@ -1298,10 +1628,13 @@ def _write_ci_files(work: Path, *, summary: str | None, done: str | None) -> Non
 @allure.title("完了の印が 0 の場合は、Summary を書き写して終了コード 0 で終了する")
 def test_finish_copies_summary_and_passes_on_done_0(githooks_dir: Path, tmp_path: Path) -> None:
     """`finish-ci-summary.sh` を、完了の印が 0 で outcome が成功の状態で実行した場合のテストです。終了コードが 0 になり、CI の Summary のファイルに元の内容が書き写されることを確認します。"""
-    with allure.step("完了の印が 0 の状態で完了処理を動かす"):
+    with given_step("完了の印が 0 で、Summary の元のファイルがある状態を用意している"):
         _write_ci_files(tmp_path, summary="## 検証の結果\n", done="0\n")
+
+    with when_step("outcome を成功にして finish-ci-summary.sh を実行する"):
         result = _run_finish(githooks_dir, tmp_path, "success")
-    with allure.step("終了コードと Summary がコピーされることを確かめる"):
+
+    with then_step("終了コード 0 で終了し、CI の Summary のファイルに元の内容が書き写される"):
         assert result.returncode == 0
         assert read_output(tmp_path / "summary.md") == "## 検証の結果\n"
 
@@ -1309,10 +1642,14 @@ def test_finish_copies_summary_and_passes_on_done_0(githooks_dir: Path, tmp_path
 @allure.title("完了の印が 0 以外の場合は、終了コード 1 で終了する")
 def test_finish_fails_on_nonzero_done(githooks_dir: Path, tmp_path: Path) -> None:
     """`finish-ci-summary.sh` を、完了の印が 1 の状態で実行した場合のテストです。outcome が成功でも、終了コードが 1 になることを確認します。"""
-    with allure.step("完了の印が 0 でない状態を用意する"):
+    with given_step("完了の印が 1 で、Summary の元のファイルがある状態を用意している"):
         _write_ci_files(tmp_path, summary="x\n", done="1\n")
-    with allure.step("完了処理の終了コードが 1 になることを確かめる"):
-        assert _run_finish(githooks_dir, tmp_path, "success").returncode == 1
+
+    with when_step("outcome を成功にして finish-ci-summary.sh を実行する"):
+        result = _run_finish(githooks_dir, tmp_path, "success")
+
+    with then_step("終了コードが 1 になる"):
+        assert result.returncode == 1
 
 
 @allure.title(
@@ -1320,10 +1657,13 @@ def test_finish_fails_on_nonzero_done(githooks_dir: Path, tmp_path: Path) -> Non
 )
 def test_finish_fails_without_done_marker(githooks_dir: Path, tmp_path: Path) -> None:
     """`finish-ci-summary.sh` を、完了の印と Summary がどちらも存在しない状態で実行した場合のテストです。終了コードが 1 になり、Summary に検証が完了していない旨が書かれることを確認します。"""
-    with allure.step("完了の印が無い状態で完了処理を動かす"):
+    with given_step("完了の印も Summary の元のファイルも無い状態を用意している"):
         _write_ci_files(tmp_path, summary=None, done=None)
+
+    with when_step("outcome を成功にして finish-ci-summary.sh を実行する"):
         result = _run_finish(githooks_dir, tmp_path, "success")
-    with allure.step("終了コード 1 と「検証が完了していない」の Summary を確かめる"):
+
+    with then_step("終了コード 1 で終了し、検証が完了していない旨が Summary に書かれる"):
         assert result.returncode == 1
         assert "検証が完了していない" in read_output(tmp_path / "summary.md")
 
@@ -1331,10 +1671,13 @@ def test_finish_fails_without_done_marker(githooks_dir: Path, tmp_path: Path) ->
 @allure.title("outcome が失敗の場合は、基盤の失敗と Summary に書き、終了コード 1 で終了する")
 def test_finish_reports_infra_failure(githooks_dir: Path, tmp_path: Path) -> None:
     """`finish-ci-summary.sh` を、outcome が失敗で完了の印がない状態で実行した場合のテストです。終了コードが 1 になり、Summary に基盤の失敗である旨が書かれることを確認します。"""
-    with allure.step("基盤が失敗した状態で完了処理を動かす"):
+    with given_step("完了の印も Summary の元のファイルも無い状態を用意している"):
         _write_ci_files(tmp_path, summary=None, done=None)
+
+    with when_step("outcome を失敗にして finish-ci-summary.sh を実行する"):
         result = _run_finish(githooks_dir, tmp_path, "failure")
-    with allure.step("終了コード 1 と「基盤の失敗」の Summary を確かめる"):
+
+    with then_step("終了コード 1 で終了し、基盤の失敗の旨が Summary に書かれる"):
         assert result.returncode == 1
         assert "基盤の失敗" in read_output(tmp_path / "summary.md")
 
@@ -1342,8 +1685,10 @@ def test_finish_reports_infra_failure(githooks_dir: Path, tmp_path: Path) -> Non
 @allure.title("基盤の失敗の場合は、Summary にイメージ名も書く")
 def test_finish_reports_image_on_infra_failure(githooks_dir: Path, tmp_path: Path) -> None:
     """`finish-ci-summary.sh` を、outcome が失敗で、`PECOT_CI_IMAGE` を指定した状態で実行した場合のテストです。終了コードが 1 になり、Summary にイメージ名の行が含まれることを確認します。"""
-    with allure.step("基盤が失敗した状態で、イメージ付きで完了処理を動かす"):
+    with given_step("完了の印も Summary の元のファイルも無い状態を用意している"):
         _write_ci_files(tmp_path, summary=None, done=None)
+
+    with when_step("outcome を失敗にし、イメージ名を指定して finish-ci-summary.sh を実行する"):
         result = run_attached(
             [str(githooks_dir / "ci" / "finish-ci-summary.sh")],
             cwd=tmp_path,
@@ -1357,6 +1702,6 @@ def test_finish_reports_image_on_infra_failure(githooks_dir: Path, tmp_path: Pat
             text=True,
             check=False,
         )
-    with allure.step("終了コード 1 と Summary のイメージを確かめる"):
+    with then_step("終了コード 1 で終了し、Summary にイメージ名の行が書かれる"):
         assert result.returncode == 1
         assert "- イメージ: img:def-abc@sha256:123" in read_output(tmp_path / "summary.md")

@@ -18,6 +18,7 @@ from pathlib import Path
 
 import allure
 import pytest
+from scenario import given_step, then_step, when_step
 
 
 @pytest.fixture
@@ -54,12 +55,14 @@ def test_main_release_commit_allowed(
     script_dir: Path, direct_commit_repo: Path, run_script, git
 ) -> None:
     """`main` ブランチで `chore(release): publish` のコミットメッセージを渡した場合の、`check-direct-commit.sh` のテストです。単一ブランチの運用ではリリースのコミットが `main` に載るため、終了コード 0 で終わることを確認します。"""
-    with allure.step("main で release のコミットメッセージをチェックする"):
-        result = _run_hook_on(
-            script_dir, direct_commit_repo, run_script, git, "main", "chore(release): publish"
-        )
+    with given_step("main に初期コミット済みのリポがある"):
+        repo = direct_commit_repo
+    with when_step(
+        "main ブランチで chore(release) のコミットメッセージを check-direct-commit.sh に渡す"
+    ):
+        result = _run_hook_on(script_dir, repo, run_script, git, "main", "chore(release): publish")
 
-    with allure.step("許可（終了コード 0）を確かめる"):
+    with then_step("終了コード 0 で終わる"):
         assert result.returncode == 0
 
 
@@ -68,12 +71,12 @@ def test_main_normal_commit_blocked(
     script_dir: Path, direct_commit_repo: Path, run_script, git
 ) -> None:
     """`main` ブランチで `fix: something` のコミットメッセージを渡した場合のテストです。終了コードが 0 以外で、`main` への変更はフィーチャーブランチからの PR のみ許可する旨のメッセージを出力することを確認します。"""
-    with allure.step("main で通常のコミットメッセージをチェックする"):
-        result = _run_hook_on(
-            script_dir, direct_commit_repo, run_script, git, "main", "fix: something"
-        )
+    with given_step("main に初期コミット済みのリポがある"):
+        repo = direct_commit_repo
+    with when_step("main ブランチで通常のコミットメッセージを check-direct-commit.sh に渡す"):
+        result = _run_hook_on(script_dir, repo, run_script, git, "main", "fix: something")
 
-    with allure.step("block と案内の文を確かめる"):
+    with then_step("終了コードが 0 以外で、feature branch からの PR のみ許可する案内を出力する"):
         assert result.returncode != 0
         assert "main への変更は feature branch からのPRのみ許可" in (result.stdout + result.stderr)
 
@@ -83,12 +86,14 @@ def test_develop_pecot_normal_commit_allowed(
     script_dir: Path, direct_commit_repo: Path, run_script, git
 ) -> None:
     """保護の対象から外した `develop-aist` ブランチで、通常のコミットメッセージを渡した場合のテストです。終了コード 0 で終わることを確認します。"""
-    with allure.step("develop-aist で通常のコミットメッセージをチェックする"):
-        result = _run_hook_on(
-            script_dir, direct_commit_repo, run_script, git, "develop-aist", "fix: something"
-        )
+    with given_step("main に初期コミット済みのリポがある"):
+        repo = direct_commit_repo
+    with when_step(
+        "develop-aist ブランチで通常のコミットメッセージを check-direct-commit.sh に渡す"
+    ):
+        result = _run_hook_on(script_dir, repo, run_script, git, "develop-aist", "fix: something")
 
-    with allure.step("許可（終了コード 0）を確かめる"):
+    with then_step("終了コード 0 で終わる"):
         assert result.returncode == 0
 
 
@@ -97,10 +102,12 @@ def test_feature_branch_normal_commit_allowed(
     script_dir: Path, direct_commit_repo: Path, run_script, git
 ) -> None:
     """`feat/some-feature` のブランチで、通常のコミットメッセージを渡した場合のテストです。終了コード 0 で終わることを確認します。"""
-    with allure.step("feature branch で通常のコミットメッセージをチェックする"):
+    with given_step("main に初期コミット済みのリポがある"):
+        repo = direct_commit_repo
+    with when_step("feature ブランチで通常のコミットメッセージを check-direct-commit.sh に渡す"):
         result = _run_hook_on(
-            script_dir, direct_commit_repo, run_script, git, "feat/some-feature", "fix: something"
+            script_dir, repo, run_script, git, "feat/some-feature", "fix: something"
         )
 
-    with allure.step("許可（終了コード 0）を確かめる"):
+    with then_step("終了コード 0 で終わる"):
         assert result.returncode == 0

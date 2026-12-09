@@ -15,7 +15,7 @@ import type { RunResult } from '../_helpers/run.js'
 import { splitLines } from '../_helpers/text.js'
 import { readOutput } from '../../../../../../libs/interface-spec/src/vitest/attach.js'
 import { explains } from '../../_helpers/explains.js'
-import { stepSync } from '../../_helpers/step.js'
+import { givenStepSync, thenStepSync, whenStepSync } from '../../_helpers/step.js'
 
 const INIT_SCRIPT = path.join(coreDirectory, 'pecot-dir-init.sh')
 
@@ -61,17 +61,16 @@ function setUpIsolatedPluginHooks(hookCase: HookCase): void {
 describe('pecot-dir-init.sh', () => {
   it('.pecot が無いとき、必要なディレクトリとファイルを作り、hosts.json と .env は作らない', async () => {
     await explains('`pecot-dir-init.sh` のテストです。`.pecot` が存在しない場合に、必要なディレクトリ（`state` や `config` など）とファイルを作成することを確認します。`hosts.json`・`.env`・`.gitkeep` は作成しません。')
-    const { hookCase, project } = stepSync('CLAUDE_PROJECT_DIR を向けた作業のディレクトリを用意する', () => {
+    const { hookCase, project } = givenStepSync('CLAUDE_PROJECT_DIR を向けた作業のディレクトリがある', () => {
       const hookCase = createHookCase()
       const project = setUpDirectoryInit(hookCase)
       return { hookCase, project }
     })
-    const result = stepSync('pecot-dir-init.sh を動かす', () => runInit(hookCase))
+    const result = whenStepSync('pecot-dir-init.sh を動かす', () => runInit(hookCase))
     const pecot = path.join(project, '.pecot')
-    stepSync('hosts.json と .env は作らないことを確かめる', () => {
+    const gitignoreLines = whenStepSync('.gitignore を読む', () => splitLines(readOutput(path.join(pecot, '.gitignore'))))
+    thenStepSync('終了コードが 0 で、必要なディレクトリとファイルがあり、hosts.json と .env は無い', () => {
       expect(result.exitCode).toBe(0)
-    })
-    stepSync('作られたディレクトリとファイルを比べる', () => {
       expect(statSync(pecot).isDirectory()).toBe(true)
       expect(statSync(path.join(pecot, 'state')).isDirectory()).toBe(true)
       expect(statSync(path.join(pecot, 'tmp')).isDirectory()).toBe(true)
@@ -85,8 +84,7 @@ describe('pecot-dir-init.sh', () => {
       expect(existsSync(path.join(pecot, 'config', '.env'))).toBe(false)
       expect(statSync(path.join(pecot, 'state', '.plugin-sync-version')).isFile()).toBe(true)
     })
-    const gitignoreLines = stepSync('.gitignore を読む', () => splitLines(readOutput(path.join(pecot, '.gitignore'))))
-    stepSync('.gitignore の行を比べる', () => {
+    thenStepSync('.gitignore に * と /config/* の行がある', () => {
       expect(gitignoreLines).toContain('*')
       expect(gitignoreLines).toContain('/config/*')
     })
@@ -94,14 +92,14 @@ describe('pecot-dir-init.sh', () => {
 
   it('CLAUDE_PROJECT_DIR が未設定のとき、何もせず、.pecot を作らない', async () => {
     await explains('`pecot-dir-init.sh` のテストです。環境変数 `CLAUDE_PROJECT_DIR` が設定されていない場合に、何も実行せず終了コード 0 で終了し、`.pecot` ディレクトリを作成しないことを確認します。')
-    const { hookCase, project } = stepSync('CLAUDE_PROJECT_DIR を向けた作業のディレクトリを用意する', () => {
+    const { hookCase, project } = givenStepSync('CLAUDE_PROJECT_DIR を向けた作業のディレクトリがある', () => {
       const hookCase = createHookCase()
       const project = setUpDirectoryInit(hookCase)
       hookCase.setEnv('CLAUDE_PROJECT_DIR', undefined)
       return { hookCase, project }
     })
-    const result = stepSync('pecot-dir-init.sh を動かす', () => runInit(hookCase))
-    stepSync('終了コードと .pecot の有無を比べる', () => {
+    const result = whenStepSync('pecot-dir-init.sh を動かす', () => runInit(hookCase))
+    thenStepSync('終了コードが 0 で、.pecot は無い', () => {
       expect(result.exitCode).toBe(0)
       // プロジェクトディレクトリは元のままで .pecot は存在しない。
       expect(existsSync(path.join(project, '.pecot'))).toBe(false)
@@ -110,25 +108,24 @@ describe('pecot-dir-init.sh', () => {
 
   it('マーカーが plugin.json より新しいとき、同期をスキップする', async () => {
     await explains('`pecot-dir-init.sh` のテストです。同期済みのマーカー（`.plugin-sync-version`）が `plugin.json` より新しい場合に、同期を省略し、`README.md` の更新時刻が変わらないことを確認します。')
-    const { hookCase, project } = stepSync('CLAUDE_PROJECT_DIR を向けた作業のディレクトリを用意する', () => {
+    const { hookCase, project } = givenStepSync('CLAUDE_PROJECT_DIR を向けた作業のディレクトリがある', () => {
       const hookCase = createHookCase()
       const project = setUpDirectoryInit(hookCase)
       setUpIsolatedPluginHooks(hookCase)
       return { hookCase, project }
     })
-    const first = stepSync('pecot-dir-init.sh を初回に動かす', () => runInit(hookCase))
+    const first = whenStepSync('pecot-dir-init.sh を初回に動かす', () => runInit(hookCase))
     const readme = path.join(project, '.pecot', 'README.md')
-    const before = stepSync('README.md の更新時刻を過去にする', () => {
+    const before = whenStepSync('README.md の更新時刻を過去にし、マーカーを plugin.json より新しくする', () => {
+      touchAt(hookCase, '200001010000', readme)
+      const modified = modifiedSeconds(readme)
+      touchAt(hookCase, '202501010000', path.join(project, '.pecot', 'state', '.plugin-sync-version'))
+      return modified
+    })
+    const second = whenStepSync('pecot-dir-init.sh を再び動かす', () => runInit(hookCase))
+    thenStepSync('どちらも終了コードが 0 で、README.md の更新時刻が据え置きになっている', () => {
       expect(first.exitCode).toBe(0)
       expect(statSync(readme).isFile()).toBe(true)
-      touchAt(hookCase, '200001010000', readme)
-      return modifiedSeconds(readme)
-    })
-    stepSync('マーカーを plugin.json より新しくする', () => {
-      touchAt(hookCase, '202501010000', path.join(project, '.pecot', 'state', '.plugin-sync-version'))
-    })
-    const second = stepSync('pecot-dir-init.sh を再び動かす', () => runInit(hookCase))
-    stepSync('README.md の更新時刻を比べる', () => {
       expect(second.exitCode).toBe(0)
       // README.md は更新されていない（mtime 据え置き）。
       expect(modifiedSeconds(readme)).toBe(before)
@@ -137,25 +134,24 @@ describe('pecot-dir-init.sh', () => {
 
   it('マーカーが plugin.json より古いとき、同期して更新する', async () => {
     await explains('`pecot-dir-init.sh` のテストです。同期済みのマーカー（`.plugin-sync-version`）が `plugin.json` より古い場合に、同期を実行し、`README.md` の更新時刻が新しくなることを確認します。')
-    const { hookCase, project } = stepSync('CLAUDE_PROJECT_DIR を向けた作業のディレクトリを用意する', () => {
+    const { hookCase, project } = givenStepSync('CLAUDE_PROJECT_DIR を向けた作業のディレクトリがある', () => {
       const hookCase = createHookCase()
       const project = setUpDirectoryInit(hookCase)
       setUpIsolatedPluginHooks(hookCase)
       return { hookCase, project }
     })
-    const first = stepSync('pecot-dir-init.sh を初回に動かす', () => runInit(hookCase))
+    const first = whenStepSync('pecot-dir-init.sh を初回に動かす', () => runInit(hookCase))
     const readme = path.join(project, '.pecot', 'README.md')
-    const before = stepSync('README.md の更新時刻を過去にする', () => {
+    const before = whenStepSync('README.md の更新時刻を過去にし、マーカーを plugin.json より古くする', () => {
+      touchAt(hookCase, '200001010000', readme)
+      const modified = modifiedSeconds(readme)
+      touchAt(hookCase, '201001010000', path.join(project, '.pecot', 'state', '.plugin-sync-version'))
+      return modified
+    })
+    const second = whenStepSync('pecot-dir-init.sh を再び動かす', () => runInit(hookCase))
+    thenStepSync('どちらも終了コードが 0 で、README.md の更新時刻が新しくなる', () => {
       expect(first.exitCode).toBe(0)
       expect(statSync(readme).isFile()).toBe(true)
-      touchAt(hookCase, '200001010000', readme)
-      return modifiedSeconds(readme)
-    })
-    stepSync('マーカーを plugin.json より古くする', () => {
-      touchAt(hookCase, '201001010000', path.join(project, '.pecot', 'state', '.plugin-sync-version'))
-    })
-    const second = stepSync('pecot-dir-init.sh を再び動かす', () => runInit(hookCase))
-    stepSync('README.md の更新時刻を比べる', () => {
       expect(second.exitCode).toBe(0)
       // README.md は更新されている（mtime が新しくなる）。
       expect(modifiedSeconds(readme)).toBeGreaterThan(before)
@@ -164,7 +160,7 @@ describe('pecot-dir-init.sh', () => {
 
   it('既存の hosts.json と .env は、消さず書き換えない', async () => {
     await explains('`pecot-dir-init.sh` のテストです。利用者が編集した `hosts.json` と `.env` が既に存在する場合に、その内容を消さず書き換えずに保持することを確認します。')
-    const { hookCase, config } = stepSync('既存の hosts.json と .env を置く', () => {
+    const { hookCase, config } = givenStepSync('既存の hosts.json と .env がある', () => {
       const hookCase = createHookCase()
       const project = setUpDirectoryInit(hookCase)
       const config = path.join(project, '.pecot', 'config')
@@ -173,12 +169,12 @@ describe('pecot-dir-init.sh', () => {
       writeFileSync(path.join(config, '.env'), 'MY_CUSTOM_TOKEN=secret')
       return { hookCase, config }
     })
-    const result = stepSync('pecot-dir-init.sh を動かす', () => runInit(hookCase))
-    const contents = stepSync('hosts.json と .env を読む', () => ({
+    const result = whenStepSync('pecot-dir-init.sh を動かす', () => runInit(hookCase))
+    const contents = whenStepSync('hosts.json と .env を読む', () => ({
       hosts: readOutput(path.join(config, 'hosts.json')),
       env: readOutput(path.join(config, '.env')),
     }))
-    stepSync('終了コードと保持された内容を比べる', () => {
+    thenStepSync('終了コードが 0 で、カスタム内容が保持される', () => {
       expect(result.exitCode).toBe(0)
       // カスタム内容が保持されている。
       expect(contents.hosts).toBe('{"custom": true}')
@@ -189,7 +185,7 @@ describe('pecot-dir-init.sh', () => {
   it('旧内容の .gitignore を実 git リポに置いても、untracked が残らない', async () => {
     // 旧内容は tmp/ だけの .pecot/.gitignore
     await explains('`pecot-dir-init.sh` のテストです。古い内容（`tmp/` だけ）の `.gitignore` が実際の git リポジトリにある場合は、実行後の `git status` で `.pecot/` の未追跡のファイルが表示されないことを確認します。')
-    const { hookCase, repository } = stepSync('旧内容の .gitignore を置く', () => {
+    const { hookCase, repository } = givenStepSync('旧内容の .gitignore を持つ git リポがある', () => {
       const hookCase = createHookCase()
       setUpDirectoryInit(hookCase)
       const repository = gitRepository(hookCase, 'repo')
@@ -198,9 +194,9 @@ describe('pecot-dir-init.sh', () => {
       writeFileSync(path.join(repository, '.pecot', '.gitignore'), 'tmp/\n')
       return { hookCase, repository }
     })
-    const result = stepSync('pecot-dir-init.sh を動かす', () => runInit(hookCase))
-    const status = stepSync('git status を読む', () => git(hookCase, repository, 'status', '--porcelain', '-uall', '--', '.pecot/'))
-    stepSync('.pecot に untracked のファイルが残らないことを確かめる', () => {
+    const result = whenStepSync('pecot-dir-init.sh を動かす', () => runInit(hookCase))
+    const status = whenStepSync('git status を読む', () => git(hookCase, repository, 'status', '--porcelain', '-uall', '--', '.pecot/'))
+    thenStepSync('.pecot に untracked のファイルが残らない', () => {
       expect(result.exitCode).toBe(0)
       expect(status.exitCode).toBe(0)
       expect(status.stdout).toBe('')
@@ -210,7 +206,7 @@ describe('pecot-dir-init.sh', () => {
   it('最初のコピー対象が dangling symlink で失敗しても、untracked が残らない', async () => {
     // 最初のコピー対象は hooks-config.json
     await explains('`pecot-dir-init.sh` のテストです。最初のコピー対象（`hooks-config.json`）が参照先のないシンボリックリンクで失敗した場合は、終了コード 0 以外で終了し、`.pecot/` の未追跡のファイルが残らないことを確認します。')
-    const { hookCase, repository } = stepSync('参照先のないシンボリックリンクを置く', () => {
+    const { hookCase, repository } = givenStepSync('参照先のないシンボリックリンクを持つ git リポがある', () => {
       const hookCase = createHookCase()
       setUpDirectoryInit(hookCase)
       const repository = gitRepository(hookCase, 'repo')
@@ -220,9 +216,9 @@ describe('pecot-dir-init.sh', () => {
       symlinkSync(path.join(path.dirname(repository), 'nonexistent', 'target'), path.join(repository, '.pecot', 'config', 'hooks-config.json'))
       return { hookCase, repository }
     })
-    const result = stepSync('pecot-dir-init.sh を動かす', () => runInit(hookCase))
-    const status = stepSync('git status を読む', () => git(hookCase, repository, 'status', '--porcelain', '-uall', '--', '.pecot/'))
-    stepSync('.pecot に untracked のファイルが残らないことを確かめる', () => {
+    const result = whenStepSync('pecot-dir-init.sh を動かす', () => runInit(hookCase))
+    const status = whenStepSync('git status を読む', () => git(hookCase, repository, 'status', '--porcelain', '-uall', '--', '.pecot/'))
+    thenStepSync('.pecot に untracked のファイルが残らない', () => {
       // 最初のコピーが dangling symlink で失敗し set -e で非 0 終了する。
       expect(result.exitCode).not.toBe(0)
       expect(status.exitCode).toBe(0)
@@ -232,7 +228,7 @@ describe('pecot-dir-init.sh', () => {
 
   it('README の cp が dangling symlink で失敗しても、untracked が残らない', async () => {
     await explains('`pecot-dir-init.sh` のテストです。`README.md` のコピーが参照先のないシンボリックリンクで失敗した場合は、終了コード 0 以外で終了し、`.pecot/` の未追跡のファイルが残らないことを確認します。')
-    const { hookCase, repository } = stepSync('参照先のないシンボリックリンクを置く', () => {
+    const { hookCase, repository } = givenStepSync('参照先のないシンボリックリンクを持つ git リポがある', () => {
       const hookCase = createHookCase()
       setUpDirectoryInit(hookCase)
       const repository = gitRepository(hookCase, 'repo')
@@ -242,9 +238,9 @@ describe('pecot-dir-init.sh', () => {
       symlinkSync(path.join(path.dirname(repository), 'nonexistent', 'target'), path.join(repository, '.pecot', 'README.md'))
       return { hookCase, repository }
     })
-    const result = stepSync('pecot-dir-init.sh を動かす', () => runInit(hookCase))
-    const status = stepSync('git status を読む', () => git(hookCase, repository, 'status', '--porcelain', '-uall', '--', '.pecot/'))
-    stepSync('.pecot に untracked のファイルが残らないことを確かめる', () => {
+    const result = whenStepSync('pecot-dir-init.sh を動かす', () => runInit(hookCase))
+    const status = whenStepSync('git status を読む', () => git(hookCase, repository, 'status', '--porcelain', '-uall', '--', '.pecot/'))
+    thenStepSync('.pecot に untracked のファイルが残らない', () => {
       // cp 失敗で set -e により非 0 終了する。
       expect(result.exitCode).not.toBe(0)
       expect(status.exitCode).toBe(0)

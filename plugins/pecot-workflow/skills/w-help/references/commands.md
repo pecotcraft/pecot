@@ -4,6 +4,12 @@
 
 入力と詳しい振る舞いは、MCP のツールの定義（tools/list）で確かめてください。
 
+## app
+
+| ツール | 説明 |
+| --- | --- |
+| `app_create` | Create the GitHub App that the pecot workflows use, through the page that creates an App from a manifest, and set its client ID and private key as GitHub Actions variable and secret (PECOT_APP_CLIENT_ID, PECOT_APP_PRIVATE_KEY) for repos. The user opens the page from a URL elicitation, presses Create GitHub App on GitHub and continues; the private key never enters the conversation. Needs a client that supports URL elicitation and a gh login that can set the secrets |
+
 ## board
 
 | ツール | 説明 |

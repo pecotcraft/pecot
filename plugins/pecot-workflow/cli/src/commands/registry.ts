@@ -1,4 +1,5 @@
 // MCP のツールの一覧。各ツールは defineTool() で定義して、グループのファイルの一覧に足す。
+import { APP_TOOLS } from './app-create.js'
 import { BOARD_TOOLS } from './board.js'
 import { BRANCH_TOOLS } from './branch.js'
 import type { ToolDefinition } from '@pecot/workflow-core/commands-shared/command-definition.js'
@@ -23,6 +24,7 @@ export const TOOLS: readonly ToolDefinition[] = [
   ...PR_RESTACK_TOOLS,
   ...BRANCH_TOOLS,
   ...WORKFLOW_TOOLS,
+  ...APP_TOOLS,
 ]
 
 registerToolHints(TOOLS)

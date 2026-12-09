@@ -4,7 +4,7 @@ import { fromJsonSchema } from '@modelcontextprotocol/server'
 import type { CallToolResult, JsonSchemaType, StandardSchemaWithJSON } from '@modelcontextprotocol/server'
 import { z } from 'zod'
 
-import type { CommonOutputKey } from '@pecot/workflow-core/commands-shared/command-definition.js'
+import type { CommandInputs, CommonOutputKey } from '@pecot/workflow-core/commands-shared/command-definition.js'
 import { ABORTED_KIND } from '@pecot/workflow-core/commands-shared/failure-kind.js'
 import type { FailureKind } from '@pecot/workflow-core/commands-shared/failure-kind.js'
 import type { CommandIo } from '../commands/registry.js'
@@ -59,9 +59,9 @@ export interface CollectedIo {
 }
 
 /**
-stdout・stderr に書かれた文字列と、失敗の原因の名前、最初の結果の行、項目、warning と失敗の文、子プロセスの出力を集める io。signal は io にそのまま渡す
+stdout・stderr に書かれた文字列と、失敗の原因の名前、最初の結果の行、項目、warning と失敗の文、子プロセスの出力を集める io。signal と inputs は io にそのまま渡す
 */
-export function collectIo(signal?: Readonly<AbortSignal>): CollectedIo {
+export function collectIo(signal?: Readonly<AbortSignal>, inputs?: CommandInputs): CollectedIo {
   const out: string[] = []
   const error: string[] = []
   let failureKind: FailureKind | undefined
@@ -80,6 +80,7 @@ export function collectIo(signal?: Readonly<AbortSignal>): CollectedIo {
         error.push(text)
       },
       ...(signal !== undefined && { signal }),
+      ...(inputs !== undefined && { inputs }),
       failureKind: (kind) => {
         failureKind ??= kind
       },

@@ -14,6 +14,7 @@ import path from 'node:path'
 import { describeTitleConfig } from '../../../libs/interface-spec/src/eslint/describe-title.ts'
 import { tableKeyConfig } from '../../../libs/interface-spec/src/eslint/table-key.ts'
 import { testDescriptionConfig } from '../../../libs/interface-spec/src/eslint/test-description.ts'
+import { scenarioStepsConfig } from '../../../libs/interface-spec/src/eslint/scenario-steps.ts'
 
 const JA = String.raw`[\p{Script=Hiragana}\p{Script=Katakana}\p{Script=Han}]`
 const NO_JA = '題に日本語が無い（.claude/rules/test-conventions.md）'
@@ -34,7 +35,7 @@ const outputWriteSyntax = [
 
 // 次に打つコマンドの案内を `pecot <グループ> ...` の文字列で書かせない。グループは @pecot/workflow-core の commands-shared/names.ts の COMMAND_GROUPS
 const directHintMessage = 'コマンドの案内を文字列で書かない: @pecot/workflow-core の commandHint・inputHint を使う（MCP ではツールの呼び方になる）'
-const directHintPattern = '/pecot (project|board|issue_dependency|issue_comment|issue|session|pr|review|release|tracker|branch|workflow) [a-z]/'
+const directHintPattern = '/pecot (project|board|issue_dependency|issue_comment|issue|session|pr|review|release|tracker|branch|workflow|app) [a-z]/'
 // 呼び出しの引数に書いた文の中のロングオプションも止める。.describe() の help の文と、空白の無い値（git の引数など）は止めない
 const flagHintMessage = 'フラグ名を文字列で書かない: @pecot/workflow-core の inputHint・inputNameHint を使う（MCP では入力名になる）'
 const flagHintPattern = String.raw`/(^|[\s(\x60'])--[a-z][a-z-]*[a-z]([\s,.:;)\x60']|$)/`
@@ -69,9 +70,7 @@ const githubIoPattern = {
   message: 'cli から GitHub の client と偽の GitHub を import しない（GitHub の読み書きは公式の MCP と actions/ が担う）',
 }
 
-function libraryCommandsPattern(layer) {
-  return { group: ['@pecot/workflow-core/commands-shared/*'], message: `${layer} から commands への import 禁止 (依存方向違反)` }
-}
+const infraLibraryPattern = { group: ['@pecot/workflow-core/commands-shared/*'], message: 'infra から commands への import 禁止 (依存方向違反)' }
 
 export default defineConfig(
   { ignores: ['dist/**', 'coverage/**', 'node_modules/**'] },
@@ -138,8 +137,17 @@ export default defineConfig(
     ignores: ['src/infra/tests/**'],
     rules: {
       // flat config は options 付きの同じ規則を丸ごと置き換えるので、GitHub の型も合わせて置く
-      'no-restricted-imports': ['error', { patterns: [githubIoPattern, libraryCommandsPattern('infra')] }],
+      'no-restricted-imports': ['error', { patterns: [githubIoPattern, infraLibraryPattern] }],
     },
+  },
+  {
+    // app_create は秘密鍵を会話に通さないため、交換と事前の確認で GitHub を呼ぶ（.claude/rules/pecot-workflow-tools.md）
+    files: ['src/commands/app-create.ts', 'src/infra/tests/app-conversion.test.ts', 'src/infra/tests/repository-settings.test.ts', 'tests/interface/app-create.test.ts'],
+    rules: { 'no-restricted-imports': 'off' },
+  },
+  {
+    files: ['src/infra/app-conversion.ts', 'src/infra/repository-settings.ts'],
+    rules: { 'no-restricted-imports': ['error', { patterns: [infraLibraryPattern] }] },
   },
   {
     // flat config は options 付きの同じ規則を丸ごと置き換えるので、既存の配列と合わせて置く。
@@ -177,6 +185,8 @@ export default defineConfig(
   // 表の題の $キー が、キーとして読める形かを確かめる。規則は libs/interface-spec/src/eslint/table-key.ts にある。
   tableKeyConfig(['src/**/tests/**/*.ts', '**/*.test.ts']),
   testDescriptionConfig(['src/**/tests/**/*.ts', '**/*.test.ts']),
+  // テストの本体が Given・When・Then の step をこの順に持つかを確かめる。規則は libs/interface-spec/src/eslint/scenario-steps.ts にある。
+  scenarioStepsConfig(['src/**/tests/**/*.ts', '**/*.test.ts']),
   {
     files: ['**/*.js', '**/*.mjs', '**/*.cjs'],
     ...tsConfigs.disableTypeChecked,

@@ -1,9 +1,10 @@
 // TOOLS の全ツールを MCP のツールとして、テンプレートを resource として登録するサーバ。
 /* eslint-disable @typescript-eslint/prefer-readonly-parameter-types -- zod と SDK の型は readonly にできない */
+import { randomBytes } from 'node:crypto'
 import path from 'node:path'
 
-import { McpServer } from '@modelcontextprotocol/server'
-import type { CallToolResult, StandardSchemaWithJSON } from '@modelcontextprotocol/server'
+import { CLIENT_CAPABILITIES_META_KEY, McpServer, createRequestStateCodec, inputRequired, inputResponse } from '@modelcontextprotocol/server'
+import type { CallToolResult, InputRequiredResult, InputRequests, ServerContext, StandardSchemaWithJSON } from '@modelcontextprotocol/server'
 import { z } from 'zod'
 
 import { CancelledError, InvalidValueError } from '@pecot/workflow-core/domain/errors.js'
@@ -12,6 +13,8 @@ import { gitToplevel } from '@pecot/workflow-core/infra/git.js'
 import { cancelledBy } from '@pecot/workflow-core/infra/process-run.js'
 import { AbortedError, createOutput } from '@pecot/workflow-core/commands-shared/output.js'
 import { exitCodeOfFailure } from '@pecot/workflow-core/commands-shared/failure.js'
+import { InputRequired } from '@pecot/workflow-core/commands-shared/command-definition.js'
+import type { CommandInputs, InputAnswer } from '@pecot/workflow-core/commands-shared/command-definition.js'
 import type { FailureKind } from '@pecot/workflow-core/commands-shared/failure-kind.js'
 import { isRecord } from '../commands/input-schema.js'
 import { TOOLS } from '../commands/registry.js'
@@ -224,8 +227,8 @@ function leave(entered: Entered, host: CallHost, options: Readonly<McpServerOpti
   }
 }
 
-async function invoke(definition: Readonly<ToolDefinition>, raw: unknown, options: Readonly<McpServerOptions>, signal: Readonly<AbortSignal>): Promise<CallToolResult> {
-  const collected = collectIo(signal)
+async function invoke(definition: Readonly<ToolDefinition>, raw: unknown, options: Readonly<McpServerOptions>, signal: Readonly<AbortSignal>, inputs: CommandInputs): Promise<CallToolResult | InputRequiredResult> {
+  const collected = collectIo(signal, inputs)
   const host = options.host ?? PROCESS_HOST
   let exitCode: number
   let message: string | undefined
@@ -246,6 +249,7 @@ async function invoke(definition: Readonly<ToolDefinition>, raw: unknown, option
     }
   }
   catch (error: unknown) {
+    if (error instanceof InputRequired) return await toInputRequiredResult(definition, error)
     if (error instanceof CancelledError) {
       options.reportCancelled?.(error.message)
       return toAbortedResult()
@@ -306,10 +310,58 @@ function partialData(definition: Readonly<ToolDefinition>, raw: Readonly<Record<
   return undefined
 }
 
+/**
+requestState に署名して入れる中身。tool は、ほかのツールが出した requestState を拒むために持つ
+*/
+const RequestStatePayloadSchema = z.strictObject({ tool: z.string(), state: z.string() })
+type RequestStatePayload = z.output<typeof RequestStatePayloadSchema>
+
+// serveStdio は 1 つの接続でも factory を何度も呼ぶので、鍵はプロセスで 1 つにする。
+// 有効期限は、ツールの待機（10 分）より長く、.mcp.json の打ち切り（900000 ms）と同じ 15 分
+const REQUEST_STATE_CODEC = createRequestStateCodec<RequestStatePayload>({ key: randomBytes(32), ttlSeconds: 15 * 60 })
+
+async function toInputRequiredResult(definition: Readonly<ToolDefinition>, error: Readonly<InputRequired>): Promise<InputRequiredResult> {
+  const inputRequests: InputRequests = Object.fromEntries(Object.entries(error.requests).map(([key, request]) => [key, inputRequired.elicitUrl({ url: request.url, message: request.message })]))
+  const requestState = await REQUEST_STATE_CODEC.mint({ tool: definition.name, state: error.state })
+  return inputRequired({ inputRequests, requestState })
+}
+
+const ClientCapabilitiesSchema = z.looseObject({ elicitation: z.looseObject({ url: z.unknown() }).optional() })
+
+// 2026-07-28 の要求は envelope に宣言を持つ。2025 版の接続は initialize の宣言を読む（SDK もこの順で決める）
+function canElicitUrl(server: McpServer, context: ServerContext): boolean {
+  const { envelope } = context.mcpReq
+  const perRequest: unknown = envelope === undefined ? undefined : Reflect.get(envelope, CLIENT_CAPABILITIES_META_KEY)
+  // eslint-disable-next-line @typescript-eslint/no-deprecated -- 2025 版の initialize の宣言は、ここでしか読めない
+  const declared = perRequest ?? server.server.getClientCapabilities()
+  const parsed = ClientCapabilitiesSchema.safeParse(declared)
+  return parsed.success && parsed.data.elicitation?.url !== undefined
+}
+
+function answerOf(context: ServerContext, key: string): InputAnswer {
+  const view = inputResponse(context.mcpReq.inputResponses, key)
+  return view.kind === 'elicit' ? { kind: 'url', action: view.action } : { kind: 'missing' }
+}
+
+/**
+ツールの呼び出しの要求から、コマンドに渡す入力の要求の宣言と答えを作る。requestState がほかのツールのものなら、拒む理由を返す
+*/
+function commandInputsOf(server: McpServer, definition: Readonly<ToolDefinition>, context: ServerContext): CommandInputs | string {
+  // 署名の検証は SDK が ServerOptions.requestState.verify で済ませ、ここには復号した中身が届く
+  const verified = context.mcpReq.requestState()
+  let state: string | undefined
+  if (verified !== undefined) {
+    const payload = RequestStatePayloadSchema.safeParse(verified)
+    if (!payload.success || payload.data.tool !== definition.name) return `invalid input: requestState was not issued by ${definition.name}`
+    state = payload.data.state
+  }
+  return { supportsUrl: canElicitUrl(server, context), answer: key => answerOf(context, key), state }
+}
+
 // 呼び出しごとに cwd と環境変数を移し、コマンドは .pecot/ の状態ファイルも読み書きするので、呼び出しは 1 件ずつ実行する。接続が複数あっても共有する
 const sequence: { tail: Promise<boolean> } = { tail: Promise.resolve(true) }
 
-async function inSequence(signal: Readonly<AbortSignal>, options: Readonly<McpServerOptions>, task: () => Promise<CallToolResult>): Promise<CallToolResult> {
+async function inSequence(signal: Readonly<AbortSignal>, options: Readonly<McpServerOptions>, task: () => Promise<CallToolResult | InputRequiredResult>): Promise<CallToolResult | InputRequiredResult> {
   const previous = sequence.tail
   const turn = Promise.withResolvers<boolean>()
   sequence.tail = turn.promise
@@ -361,13 +413,18 @@ function registerTemplates(server: McpServer): void {
 MCP サーバを作り、tools のそれぞれをツールとして、テンプレートを resource として登録する。並びは tools の順
 */
 export function createMcpServer(tools: readonly ToolDefinition[] = TOOLS, options: Readonly<McpServerOptions> = {}): McpServer {
-  const server = new McpServer({ name: MCP_SERVER_NAME, version: readVersion() }, { instructions: instructionsOf(options) })
+  const server = new McpServer({ name: MCP_SERVER_NAME, version: readVersion() }, { instructions: instructionsOf(options), requestState: { verify: async (state, context) => await REQUEST_STATE_CODEC.verify(state, context) } })
   registerTemplates(server)
   for (const definition of tools) {
     server.registerTool(
       definition.name,
       { title: definition.title, description: definition.description, inputSchema: passthroughSchema(definition), outputSchema: standardOutputSchema(toolOutputSchema(definition.output)), annotations: toolAnnotationsOf(definition) },
-      async (arguments_, serverContext) => await inSequence(serverContext.mcpReq.signal, options, async () => await invoke(definition, arguments_, options, serverContext.mcpReq.signal)),
+      async (arguments_, serverContext) => {
+        const inputs = commandInputsOf(server, definition, serverContext)
+        return typeof inputs === 'string'
+          ? toRejectedResult(inputs)
+          : await inSequence(serverContext.mcpReq.signal, options, async () => await invoke(definition, arguments_, options, serverContext.mcpReq.signal, inputs))
+      },
     )
   }
   return server

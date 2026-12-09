@@ -8,13 +8,18 @@ from pathlib import Path
 
 import allure
 import pytest
+from scenario import given_step, then_step, when_step
 
 _HOOK = Path(__file__).resolve().parents[1] / "pre-commit" / "check-bats-explains.py"
 
 
-def _check(tmp_path: Path, body: str) -> subprocess.CompletedProcess[str]:
+def _write(tmp_path: Path, body: str) -> Path:
     target = tmp_path / "sample.bats"
     target.write_text("setup() {\n    bats_load_library pecot-bats\n}\n\n" + body, encoding="utf-8")
+    return target
+
+
+def _check(target: Path) -> subprocess.CompletedProcess[str]:
     return subprocess.run(
         [sys.executable, str(_HOOK), str(target)],
         capture_output=True,
@@ -51,9 +56,11 @@ def _check(tmp_path: Path, body: str) -> subprocess.CompletedProcess[str]:
 )
 def test_passes_when_explains_comes_first(tmp_path: Path, body: str) -> None:
     """bats のテストのファイルを hook に渡すテストです。どの `@test` と `bats_test_function` の関数も本体の先頭で `explains` を呼ぶ場合に、終了コード 0 で終わり、標準エラーに何も出力しないことを確認します。"""
-    with allure.step("hook を動かす"):
-        result = _check(tmp_path, body)
-    with allure.step("終了コードと標準エラーを比べる"):
+    with given_step("bats のテストのファイルがある"):
+        target = _write(tmp_path, body)
+    with when_step("check-bats-explains.py をそのファイルに実行する"):
+        result = _check(target)
+    with then_step("終了コード 0 で終わり、標準エラーに何も出力しない"):
         assert (result.returncode, result.stderr) == (0, "")
 
 
@@ -117,9 +124,11 @@ def test_reports_test_without_explains(
     tmp_path: Path, body: str, reason: str, message: str
 ) -> None:
     """説明の付け方が決まりに合わない `@test` を hook に渡すテストです。終了コード 1 で終わり、`ファイル:行: 題: 理由` の形の行と、規約のファイルへの案内を出力することを確認します。"""
-    with allure.step("hook を動かす"):
-        result = _check(tmp_path, body)
-    with allure.step("終了コードと、場所と理由の行を比べる"):
+    with given_step("bats のテストのファイルがある"):
+        target = _write(tmp_path, body)
+    with when_step("check-bats-explains.py をそのファイルに実行する"):
+        result = _check(target)
+    with then_step("終了コード 1 で終わり、場所と理由の行と規約への案内を出力する"):
         assert result.returncode == 1
         assert result.stderr.splitlines()[0] == f"{tmp_path / 'sample.bats'}:5: 題です: {message}"
         assert ".claude/rules/test-conventions.md" in result.stderr
@@ -146,8 +155,10 @@ def test_reports_test_without_explains(
 )
 def test_reports_dynamic_test_without_explains(tmp_path: Path, body: str, message: str) -> None:
     """`bats_test_function` と `# @test` の印で、関数から作るテストを hook に渡すテストです。関数の本体が `explains` で始まらない場合と、定義が無い場合に、関数名と理由を添えて終了コード 1 で止めることを確認します。"""
-    with allure.step("hook を動かす"):
-        result = _check(tmp_path, body)
-    with allure.step("終了コードと理由の行を比べる"):
+    with given_step("bats のテストのファイルがある"):
+        target = _write(tmp_path, body)
+    with when_step("check-bats-explains.py をそのファイルに実行する"):
+        result = _check(target)
+    with then_step("終了コード 1 で終わり、関数名と理由の行を出力する"):
         assert result.returncode == 1
         assert result.stderr.splitlines()[0].endswith(f": check_one: {message}")

@@ -14,6 +14,7 @@ from pathlib import Path
 
 import allure
 import pytest
+from scenario import given_step, then_step, when_step
 
 # parents[0]=tests, [1]=.githooks, [2]=リポルート。
 _REPO_ROOT = Path(__file__).resolve().parents[2]
@@ -32,38 +33,54 @@ def root() -> dict:
 @allure.title("root の package.json は、配布しない nx workspace として定義されている")
 def test_root_is_a_private_nx_workspace(root: dict) -> None:
     """root の `package.json` の定義のテストです。名前が `pecot`、`private` が `true` で、`nx` が `devDependencies` に存在することを確認します。`overrides` は `package.json` ではなく `pnpm-workspace.yaml` に置きます。"""
-    with allure.step("root の package.json が private な nx workspace であることを確かめる"):
-        assert root["name"] == "pecot"
-        assert root["private"] is True
-        assert root["version"] == "0.0.0"
-        assert "nx" in root["devDependencies"]
-        assert "overrides" not in root
-        assert re.search(
-            r"^overrides:$", (_REPO_ROOT / "pnpm-workspace.yaml").read_text(encoding="utf-8"), re.M
-        )
+    with given_step("root の package.json と pnpm-workspace.yaml がある"):
+        manifest = root
+    with when_step("pnpm-workspace.yaml を読む"):
+        workspace = (_REPO_ROOT / "pnpm-workspace.yaml").read_text(encoding="utf-8")
+    with then_step(
+        "root は名前が pecot の private な nx workspace で、overrides は pnpm-workspace.yaml にある"
+    ):
+        assert manifest["name"] == "pecot"
+        assert manifest["private"] is True
+        assert manifest["version"] == "0.0.0"
+        assert "nx" in manifest["devDependencies"]
+        assert "overrides" not in manifest
+        assert re.search(r"^overrides:$", workspace, re.M)
 
 
 @allure.title("root の package.json には、配布用の項目を定義しない")
 def test_root_does_not_distribute(root: dict) -> None:
     """root の `package.json` に、`exports`・`bin`・`files`・`dependencies` のいずれも存在しないことを確認するテストです。"""
-    with allure.step("root の package.json に配布用の項目が無いことを確かめる"):
+    with given_step("root の package.json がある"):
+        manifest = root
+    with when_step("package.json の項目の名前を集める"):
+        keys = set(manifest)
+    with then_step("exports・bin・files・dependencies のどれも存在しない"):
         for key in ("exports", "bin", "files", "dependencies"):
-            assert key not in root, key
+            assert key not in keys, key
 
 
 @allure.title("root の package.json に、prepare スクリプトを定義しない")
 def test_root_has_no_prepare(root: dict) -> None:
     """root の `package.json` の `scripts` に `prepare` が存在しないことを確認するテストです。ライブラリの build は nx の `text-rules:build` が担います。"""
-    with allure.step("root の scripts に prepare が無いことを確かめる"):
-        assert "prepare" not in root.get("scripts", {})
+    with given_step("root の package.json がある"):
+        manifest = root
+    with when_step("scripts を読む"):
+        scripts = manifest.get("scripts", {})
+    with then_step("scripts に prepare が存在しない"):
+        assert "prepare" not in scripts
 
 
 @allure.title("root の install target は、lockfile を固定した pnpm install を実行する")
 def test_root_install_target_is_a_frozen_pnpm_install(root: dict) -> None:
     """root の `nx` の `install` target のテストです。キャッシュが無効で、コマンドが `run-pnpm.sh install --frozen-lockfile` で終わり、呼び出すスクリプトが実在することを確認します。"""
-    with allure.step("install の target の設定を読む"):
-        install = root["nx"]["targets"]["install"]
-    with allure.step("lockfile を固定した pnpm install で、script が実在することを確かめる"):
+    with given_step("root の package.json がある"):
+        manifest = root
+    with when_step("install の target の設定を読む"):
+        install = manifest["nx"]["targets"]["install"]
+    with then_step(
+        "キャッシュが無効で、lockfile を固定した pnpm install を実行し、呼ぶスクリプトが実在する"
+    ):
         assert install["cache"] is False
         command = install["options"]["command"]
         assert command.endswith(".githooks/scripts/run-pnpm.sh install --frozen-lockfile")
@@ -74,14 +91,19 @@ def test_root_install_target_is_a_frozen_pnpm_install(root: dict) -> None:
 @allure.title("違うパッケージマネージャの install を止める宣言を、root とライブラリで維持する")
 def test_package_manager_guard_is_kept(root: dict) -> None:
     """`devEngines` によるパッケージマネージャの制限のテストです。root は `onFail: download`、`libs/text-rules` は `onFail: error` で `pnpm` を指定していることを確認します。`libs/text-rules` の `engines` には、`node` だけが存在します。"""
-    with allure.step("違うパッケージマネージャを止める宣言が残っていることを確かめる"):
+    with given_step("root と libs/text-rules の package.json がある"):
+        manifest = root
+    with when_step("libs/text-rules の package.json を読む"):
+        lib = _load(_LIB_DIR / "package.json")
+    with then_step(
+        "root は download、libs/text-rules は error で、pnpm 以外を止める宣言が残っている"
+    ):
         # engines の npm / yarn の "<0.0.0" は使わない。止める役は devEngines.packageManager が持つ。
-        assert "engines" not in root
-        pm = root["devEngines"]["packageManager"]
+        assert "engines" not in manifest
+        pm = manifest["devEngines"]["packageManager"]
         assert pm["name"] == "pnpm"
         assert pm["onFail"] == "download"
-        assert root["packageManager"].startswith(f"pnpm@{pm['version']}+")
-        lib = _load(_LIB_DIR / "package.json")
+        assert manifest["packageManager"].startswith(f"pnpm@{pm['version']}+")
         assert lib["devEngines"]["packageManager"] == {"name": "pnpm", "onFail": "error"}
         assert "packageManager" not in lib
         assert set(lib["engines"]) == {"node"}

@@ -6,7 +6,7 @@ import path from 'node:path'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 
 import { explains } from '../../../tests/_helpers/explains.js'
-import { stepSync } from '../../../tests/_helpers/step.js'
+import { givenStepSync, thenStepSync, whenStepSync } from '../../../tests/_helpers/step.js'
 
 import { setEnvironment, useIsolatedEnvironment } from '../../../../../../libs/workflow-core/tests/_helpers/environment.js'
 import { makeTemporaryDirectory } from '../../../../../../libs/workflow-core/tests/_helpers/temporary.js'
@@ -43,38 +43,52 @@ function useProject(): string {
   return root
 }
 
+// run が投げた値。投げなければ undefined
+function thrownBy(run: () => unknown): unknown {
+  try {
+    run()
+  }
+  catch (error: unknown) {
+    return error
+  }
+  return
+}
+
 describe('state-store（想定外の失敗）', () => {
   it('作業ディレクトリの作成が OS のエラーでない理由で失敗した場合は、そのまま送出する', async () => {
     await explains('作業ディレクトリを作成する `ensureWorkDirectory` のテストです。ディレクトリの作成が OS のエラーではない理由で失敗した場合に、握りつぶさずに例外を送出することを確認します。')
-    stepSync('作成を失敗させる準備をする', () => {
+    givenStepSync('作業ディレクトリの作成が OS のエラーでない理由で失敗する', () => {
       useProject()
       failures.mkdir = true
     })
-    stepSync('作業ディレクトリの作成の例外を比べる', () => {
-      expect(() => ensureWorkDirectory('o/r/1')).toThrow('unexpected mkdir failure')
+    const error = whenStepSync('作業ディレクトリを作成する', () => thrownBy(() => ensureWorkDirectory('o/r/1')))
+    thenStepSync('例外がそのまま送出される', () => {
+      expect(error).toHaveProperty('message', expect.stringContaining('unexpected mkdir failure'))
     })
   })
 
   it('フラグの確認が OS のエラーでない理由で失敗した場合は、そのまま送出する', async () => {
     await explains('フラグの有無を調べる `hasFlag` のテストです。ファイルの状態の取得が OS のエラーではない理由で失敗した場合に、false にせず例外を送出することを確認します。')
-    stepSync('状態の取得を失敗させる準備をする', () => {
+    givenStepSync('ファイルの状態の取得が OS のエラーでない理由で失敗する', () => {
       useProject()
       failures.stat = true
     })
-    stepSync('フラグの確認の例外を比べる', () => {
-      expect(() => hasFlag('.flag')).toThrow('unexpected stat failure')
+    const error = whenStepSync('フラグの有無を調べる', () => thrownBy(() => hasFlag('.flag')))
+    thenStepSync('例外がそのまま送出される', () => {
+      expect(error).toHaveProperty('message', expect.stringContaining('unexpected stat failure'))
     })
   })
 
   it('フラグの名前の途中がファイルの場合は、OsError を送出する', async () => {
     await explains('フラグファイルを読み込む `readFlag` のテストです。名前の途中のパスがファイルのため、読み取りが失敗する場合は、OsError を送出することを確認します。')
-    stepSync('途中がファイルのフラグを置く', () => {
+    givenStepSync('名前の途中がファイルのフラグがある', () => {
       const root = useProject()
       mkdirSync(path.join(root, '.pecot', 'state'), { recursive: true })
       writeFileSync(path.join(root, '.pecot', 'state', 'plain'), 'x')
     })
-    stepSync('フラグを読んだときの例外を比べる', () => {
-      expect(() => readFlag('plain/child')).toThrow(OsError)
+    const error = whenStepSync('フラグを読む', () => thrownBy(() => readFlag('plain/child')))
+    thenStepSync('OsError が送出される', () => {
+      expect(error).toBeInstanceOf(OsError)
     })
   })
 })

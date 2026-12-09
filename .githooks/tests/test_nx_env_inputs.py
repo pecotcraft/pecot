@@ -12,6 +12,7 @@ from pathlib import Path
 
 import allure
 import pytest
+from scenario import given_step, then_step, when_step
 
 # parents[0]=tests, [1]=.githooks, [2]=リポルート。
 _REPO_ROOT = Path(__file__).resolve().parents[2]
@@ -354,16 +355,19 @@ def repo_reads() -> dict[str, set[str]]:
 )
 def test_every_env_read_is_declared_or_exempt(repo_reads: dict[str, set[str]]) -> None:
     """レーンが読むコードと設定から抜き出した環境変数の、宣言のテストです。読む変数がすべて、そのファイルのあるプラグインの `env` か共通の `env` に宣言されているか、`_EXEMPT` に載っていることを確認します。"""
-    with allure.step("読まれる環境変数のうち、宣言・免除の無いものを集める"):
+    with given_step("リポジトリの追跡ファイルが読む環境変数の一覧がある"):
+        reads = repo_reads
+
+    with when_step("読まれる環境変数から、宣言と免除のどちらも無いものを集める"):
         undeclared: dict[str, list[str]] = {}
-        for name, files in sorted(repo_reads.items()):
+        for name, files in sorted(reads.items()):
             if name in _EXEMPT:
                 continue
             missing = sorted(f for f in files if name not in _declared_for(_plugin_of(f)))
             if missing:
                 undeclared[name] = missing[:3]
 
-    with allure.step("宣言・免除の無い変数が無いことを確かめる"):
+    with then_step("宣言と免除のどちらも無い変数は存在しない"):
         assert not undeclared, (
             "次の環境変数が、どこにも宣言されていません。"
             "宣言先は、読むファイルのあるプラグインの env、共通の env、_EXEMPT のどれかです。"
@@ -378,17 +382,21 @@ def test_every_env_read_is_declared_or_exempt(repo_reads: dict[str, set[str]]) -
 @allure.title("共通の env には、すべてのプラグインが読む変数だけを置く")
 def test_common_env_is_only_what_every_plugin_reads(repo_reads: dict[str, set[str]]) -> None:
     """`nx.json` の共通の `env` のテストです。読み取りが見える変数について、一部のプラグインしか読まないものが含まれていないことを確認します。プラグインの env を持たない project（pecot-tools・ライブラリ）が読む変数は、共通の env にしか置けないので対象から外します。"""
-    with allure.step("共通の env の変数ごとに、読むプラグインを集める"):
+    with given_step("リポジトリの追跡ファイルが読む環境変数の一覧と、共通の env がある"):
+        reads = repo_reads
+        common = sorted(_declared_env())
+
+    with when_step("共通の env の変数ごとに、読むプラグインを集める"):
         narrow = {
-            name: sorted({_plugin_of(f) for f in repo_reads[name]} & set(_PLUGIN_ENV_INPUT))
-            for name in sorted(_declared_env())
-            if name in repo_reads
-            and {_plugin_of(f) for f in repo_reads[name]} <= set(_PLUGIN_ENV_INPUT)
-            and len({_plugin_of(f) for f in repo_reads[name]} & set(_PLUGIN_ENV_INPUT))
+            name: sorted({_plugin_of(f) for f in reads[name]} & set(_PLUGIN_ENV_INPUT))
+            for name in common
+            if name in reads
+            and {_plugin_of(f) for f in reads[name]} <= set(_PLUGIN_ENV_INPUT)
+            and len({_plugin_of(f) for f in reads[name]} & set(_PLUGIN_ENV_INPUT))
             < len(_PLUGIN_ENV_INPUT)
         }
 
-    with allure.step("一部のプラグインしか読まない変数が共通の env に無いことを確かめる"):
+    with then_step("一部のプラグインしか読まない変数が、共通の env に無い"):
         assert not narrow, f"共通の env にあるが、一部のプラグインしか読まない変数: {narrow}"
 
 
@@ -396,8 +404,10 @@ def test_common_env_is_only_what_every_plugin_reads(repo_reads: dict[str, set[st
 @pytest.mark.parametrize("plugin", sorted(_PLUGIN_ENV_INPUT))
 def test_plugin_env_is_mentioned_in_that_plugin(plugin: str) -> None:
     """プラグインの `env` に載せた変数のテストです。すべての変数の名前が、そのプラグインの追跡しているファイルのどこかに出てくることを確認します。"""
-    with allure.step("プラグインの env の変数が、そのプラグインのファイルに出てくるか探す"):
+    with given_step(f"{plugin} の env に載せた変数がある"):
         pending = _named_env(_PLUGIN_ENV_INPUT[plugin])
+
+    with when_step(f"{plugin} のファイルを読んで、変数の名前が出てくるか探す"):
         for rel in _tracked_plugin_files():
             if not pending:
                 break
@@ -410,7 +420,7 @@ def test_plugin_env_is_mentioned_in_that_plugin(plugin: str) -> None:
             pending = {name for name in pending if name not in text}
         absent = sorted(pending)
 
-    with allure.step("どのファイルにも出てこない変数が無いことを確かめる"):
+    with then_step("どのファイルにも出てこない変数が無い"):
         assert not absent, f"plugins/{plugin} のどのファイルにも出てこない変数: {absent}"
 
 
@@ -420,10 +430,13 @@ def test_plugin_env_is_mentioned_in_that_plugin(plugin: str) -> None:
 @pytest.mark.parametrize("plugin", sorted(_PLUGIN_ENV_INPUT))
 def test_lane_globals_include_common_and_plugin_env(plugin: str) -> None:
     """`nx.json` のレーンの共通入力（`namedInputs`）のテストです。共通の `env` とプラグインの `env` が含まれ、ほかのプラグインの `env` が含まれていないことを確認します。"""
-    with allure.step("nx.json を読む"):
-        nx_json = json.loads((_REPO_ROOT / "nx.json").read_text(encoding="utf-8"))
+    with given_step("nx.json がある"):
+        nx_json_path = _REPO_ROOT / "nx.json"
 
-    with allure.step("レーンの globals に、共通の env とプラグインの env だけが入ることを確かめる"):
+    with when_step("nx.json を読む"):
+        nx_json = json.loads(nx_json_path.read_text(encoding="utf-8"))
+
+    with then_step("レーンの globals に、共通の env とプラグインの env だけが入る"):
         for globals_name in _PLUGIN_GLOBALS[plugin]:
             entries = [e for e in nx_json["namedInputs"][globals_name] if isinstance(e, str)]
             assert "env" in entries, f"{globals_name} に共通の env が無い"
@@ -435,12 +448,15 @@ def test_lane_globals_include_common_and_plugin_env(plugin: str) -> None:
 @allure.title("libs の追跡ファイルは走査し、宣言済みとみなすのは共通の env だけにする")
 def test_library_project_files_are_scanned_against_the_common_env() -> None:
     """`libs/<name>/` のファイルの走査のテストです。`libs/text-rules/index.ts` が走査の対象に含まれ、プラグインに属さないため、宣言済みの扱いが共通の `env` だけになることを確認します。"""
-    with allure.step("追跡しているファイルの一覧を得る"):
+    with given_step("libs/text-rules/index.ts を追跡しているリポジトリがある"):
+        library_file = "libs/text-rules/index.ts"
+
+    with when_step("追跡しているファイルの一覧を得る"):
         files = _tracked_plugin_files()
 
-    with allure.step("libs 配下も走査し、宣言済みとみなすのが共通の env だけであることを確かめる"):
-        assert "libs/text-rules/index.ts" in files
-        assert _plugin_of("libs/text-rules/index.ts") == "libs/text-rules"
+    with then_step("libs 配下も走査の対象で、宣言済みとみなすのは共通の env だけになる"):
+        assert library_file in files
+        assert _plugin_of(library_file) == "libs/text-rules"
         assert _plugin_of("plugins/pecot-tools/cli/src/a.ts") == "pecot-tools"
         assert _declared_for("libs/text-rules") == _declared_env()
 
@@ -448,43 +464,57 @@ def test_library_project_files_are_scanned_against_the_common_env() -> None:
 @allure.title("プラグインに同梱するライブラリは、そのプラグインの env で宣言済みとみなす")
 def test_bundled_library_is_scanned_against_its_plugin_env() -> None:
     """`libs/workflow-core` の走査のテストです。同梱先の `pecot-workflow` のプラグインに属するものとして扱い、`test-unit` の入力に `pecotPluginEnv` を持つことを確認します。"""
-    with allure.step("同梱するライブラリの所属するプラグインを確かめる"):
-        assert _plugin_of("libs/workflow-core/src/infra/paths.ts") == "pecot-workflow"
+    with given_step("プラグインに同梱するライブラリ libs/workflow-core がある"):
+        project_json = _REPO_ROOT / "libs/workflow-core/project.json"
 
-    with allure.step("libs/workflow-core の project.json を読む"):
-        project = json.loads(
-            (_REPO_ROOT / "libs/workflow-core/project.json").read_text(encoding="utf-8")
-        )
+    with when_step("ライブラリの所属するプラグインを調べ、project.json を読む"):
+        plugin = _plugin_of("libs/workflow-core/src/infra/paths.ts")
+        project = json.loads(project_json.read_text(encoding="utf-8"))
 
-    with allure.step("test-unit の入力にプラグインの env があることを確かめる"):
+    with then_step(
+        "所属するプラグインは pecot-workflow で、test-unit の入力にそのプラグインの env がある"
+    ):
+        assert plugin == "pecot-workflow"
         assert "pecotPluginEnv" in project["targets"]["test-unit"]["inputs"]
 
 
 @allure.title("_EXEMPT の変数は、現在も読み取りが存在する")
 def test_exempt_entries_are_still_read(repo_reads: dict[str, set[str]]) -> None:
     """`_EXEMPT` に載せた変数のテストです。読まれなくなった変数が残っておらず、すべてがどこかで読まれていることを確認します。"""
-    with allure.step("読まれていない _EXEMPT の項目を集める"):
-        stale = sorted(name for name in _EXEMPT if name not in repo_reads)
+    with given_step("リポジトリの追跡ファイルが読む環境変数の一覧と、_EXEMPT がある"):
+        reads = repo_reads
 
-    with allure.step("残っている項目が無いことを確かめる"):
+    with when_step("読まれていない _EXEMPT の項目を集める"):
+        stale = sorted(name for name in _EXEMPT if name not in reads)
+
+    with then_step("読まれていない項目が残っていない"):
         assert not stale, f"_EXEMPT に残っているが、どこからも読まれていない変数: {stale}"
 
 
 @allure.title("_EXEMPT の変数は、env に宣言済みの変数と重ならない")
 def test_exempt_and_declared_do_not_overlap() -> None:
     """`_EXEMPT` と、`env` に宣言した変数のテストです。2 つの集合に共通する変数が存在しないことを確認します。"""
-    with allure.step("宣言済みの変数と _EXEMPT の重なりを集める"):
-        both = sorted(set(_EXEMPT) & _all_declared_env())
+    with given_step("nx.json に宣言済みの変数と、_EXEMPT がある"):
+        exempt = set(_EXEMPT)
 
-    with allure.step("重なりが無いことを確かめる"):
+    with when_step("宣言済みの変数と _EXEMPT の重なりを集める"):
+        both = sorted(exempt & _all_declared_env())
+
+    with then_step("重なりが無い"):
         assert not both, f"env に宣言済みの変数が _EXEMPT にもある: {both}"
 
 
 @allure.title("_EXEMPT のすべての変数に、理由を添える")
 def test_exempt_reasons_are_not_empty() -> None:
     """`_EXEMPT` の各項目のテストです。すべての変数の理由が、空ではない文字列であることを確認します。"""
-    with allure.step("_EXEMPT の理由がすべて空でないことを確かめる"):
-        assert all(reason.strip() for reason in _EXEMPT.values())
+    with given_step("理由を添えた _EXEMPT がある"):
+        reasons = list(_EXEMPT.values())
+
+    with when_step("理由の空白を取り除く"):
+        stripped = [reason.strip() for reason in reasons]
+
+    with then_step("すべての理由が空でない"):
+        assert all(stripped)
 
 
 # --- 検出の仕組み自体を固定する。走査が対象を取りこぼさないことを確かめる ---
@@ -495,7 +525,7 @@ def test_exempt_reasons_are_not_empty() -> None:
 )
 def test_scan_finds_undeclared_variable_in_each_kind_of_file(tmp_path: Path) -> None:
     """環境変数の走査（`scan_env_reads`）のテストです。シェルのスクリプトと `bin`、`package.json`、設定とソースとテストの TypeScript、Python のファイルに書いた 8 つの変数を、すべて検出することを確認します。"""
-    with allure.step("種類の違うファイルを書き、宣言の無い変数を走査する"):
+    with given_step("種類の違うファイルが、宣言の無い変数をそれぞれ読む"):
         files = {
             "plugins/p/scripts/ci/run-tests.sh": 'echo "${UNDECLARED_SH:-x}"\n',
             "plugins/p/scripts/ci/run-lint.sh": 'if [ -n "$UNDECLARED_LINT" ]; then :; fi\n',
@@ -512,9 +542,10 @@ def test_scan_finds_undeclared_variable_in_each_kind_of_file(tmp_path: Path) -> 
             (tmp_path / rel).parent.mkdir(parents=True, exist_ok=True)
             (tmp_path / rel).write_text(text, encoding="utf-8")
 
+    with when_step("ファイルを走査して、環境変数の読み取りを集める"):
         reads = scan_env_reads(tmp_path, list(files))
 
-    with allure.step("すべての変数が見つかることを確かめる"):
+    with then_step("すべての変数が見つかる"):
         assert set(reads) == {
             "UNDECLARED_SH",
             "UNDECLARED_LINT",
@@ -530,7 +561,7 @@ def test_scan_finds_undeclared_variable_in_each_kind_of_file(tmp_path: Path) -> 
 @allure.title("走査は、ファイル自身が代入した変数を数えない")
 def test_scan_ignores_variables_the_file_assigns_itself(tmp_path: Path) -> None:
     """シェルの代入や `vi.stubEnv` など、ファイル自身が環境変数を設定する場合のテストです。外の値を読まないため、検出結果が空になることを確認します。"""
-    with allure.step("ファイル自身が代入する変数を読むファイルを書き、走査する"):
+    with given_step("ファイル自身が代入した変数を読むファイルがある"):
         files = {
             "plugins/p/scripts/ci/run-tests.sh": 'LOCAL_SH=1\nexport EXPORTED_SH=2\necho "$LOCAL_SH $EXPORTED_SH"\n',
             "plugins/p/cli/package.json": json.dumps(
@@ -548,14 +579,17 @@ def test_scan_ignores_variables_the_file_assigns_itself(tmp_path: Path) -> None:
             (tmp_path / rel).parent.mkdir(parents=True, exist_ok=True)
             (tmp_path / rel).write_text(text, encoding="utf-8")
 
-    with allure.step("何も見つからないことを確かめる"):
-        assert scan_env_reads(tmp_path, list(files)) == {}
+    with when_step("ファイルを走査して、環境変数の読み取りを集める"):
+        reads = scan_env_reads(tmp_path, list(files))
+
+    with then_step("何も見つからない"):
+        assert reads == {}
 
 
 @allure.title("走査は、コメントの中の変数とシェルの組み込みの変数を数えない")
 def test_scan_skips_comments_and_shell_builtins(tmp_path: Path) -> None:
     """コメントの中の変数と、`BASH_SOURCE` や `PWD` のようなシェルの組み込みの変数がある場合のテストです。検出結果が空になることを確認します。"""
-    with allure.step("コメントとシェル組み込みの変数だけのスクリプトを書き、走査する"):
+    with given_step("コメントとシェルの組み込みの変数だけを持つスクリプトがある"):
         rel = "plugins/p/scripts/ci/run-tests.sh"
         (tmp_path / rel).parent.mkdir(parents=True)
         (tmp_path / rel).write_text(
@@ -563,8 +597,11 @@ def test_scan_skips_comments_and_shell_builtins(tmp_path: Path) -> None:
             encoding="utf-8",
         )
 
-    with allure.step("何も見つからないことを確かめる"):
-        assert scan_env_reads(tmp_path, [rel]) == {}
+    with when_step("スクリプトを走査して、環境変数の読み取りを集める"):
+        reads = scan_env_reads(tmp_path, [rel])
+
+    with then_step("何も見つからない"):
+        assert reads == {}
 
 
 def _write_files(root: Path, files: dict[str, str]) -> list[str]:
@@ -580,7 +617,7 @@ def test_scan_counts_default_expansion_even_when_the_file_assigns_the_variable(
     tmp_path: Path, operator: str
 ) -> None:
     """同じ変数に `X=${X:-1}` のような既定値つきの展開を代入するシェルのスクリプトのテストです。代入より先に外の値を読むため、その変数を検出することを確認します。"""
-    with allure.step("既定値の展開で代入するスクリプトを書き、走査する"):
+    with given_step(f"既定値の展開（{operator}）で、自分が代入する変数を読むスクリプトがある"):
         rels = _write_files(
             tmp_path,
             {
@@ -588,14 +625,17 @@ def test_scan_counts_default_expansion_even_when_the_file_assigns_the_variable(
             },
         )
 
-    with allure.step("代入があっても、外の値の読み取りとして数えることを確かめる"):
-        assert set(scan_env_reads(tmp_path, rels)) == {"DEFAULTED_SH"}
+    with when_step("スクリプトを走査して、環境変数の読み取りを集める"):
+        reads = set(scan_env_reads(tmp_path, rels))
+
+    with then_step("代入があっても、外の値の読み取りとして数える"):
+        assert reads == {"DEFAULTED_SH"}
 
 
 @allure.title("シェルでは、最初の代入より前の読み取りを、外の値の読み取りとして数える")
 def test_scan_counts_shell_reads_before_the_first_assignment(tmp_path: Path) -> None:
     """ファイルの後ろで代入している変数の場合のテストです。代入より前の行で読む `READ_FIRST` は検出し、代入より後で読む `ASSIGNED_FIRST` は検出しないことを確認します。"""
-    with allure.step("代入の前に読むスクリプトを書き、走査する"):
+    with given_step("代入の前に変数を読むスクリプトがある"):
         rels = _write_files(
             tmp_path,
             {
@@ -609,8 +649,11 @@ def test_scan_counts_shell_reads_before_the_first_assignment(tmp_path: Path) -> 
             },
         )
 
-    with allure.step("最初の代入より前の読み取りだけを数えることを確かめる"):
-        assert set(scan_env_reads(tmp_path, rels)) == {"READ_FIRST"}
+    with when_step("スクリプトを走査して、環境変数の読み取りを集める"):
+        reads = set(scan_env_reads(tmp_path, rels))
+
+    with then_step("最初の代入より前の読み取りだけを数える"):
+        assert reads == {"READ_FIRST"}
 
 
 @allure.title("代入があっても、JavaScript の既定値つきの読み取り（{read} {default}）は数える")
@@ -620,7 +663,7 @@ def test_scan_counts_js_default_reads_even_when_the_file_assigns_the_variable(
     tmp_path: Path, default: str, read: str
 ) -> None:
     """ファイルの中で代入している環境変数を、`??` か `||` で既定値を付けて読む TypeScript のテストです。`process.env.X` と `process.env['X']` のどちらの書き方でも、その変数を検出することを確認します。"""
-    with allure.step("代入と既定値つきの読み取りを含む JS を書き、走査する"):
+    with given_step(f"代入と、既定値つきの読み取り（{read} {default}）を含む JS のファイルがある"):
         rels = _write_files(
             tmp_path,
             {
@@ -630,14 +673,17 @@ def test_scan_counts_js_default_reads_even_when_the_file_assigns_the_variable(
             },
         )
 
-    with allure.step("代入があっても、既定値つきの読み取りを数えることを確かめる"):
-        assert set(scan_env_reads(tmp_path, rels)) == {"DEFAULTED_JS"}
+    with when_step("ファイルを走査して、環境変数の読み取りを集める"):
+        reads = set(scan_env_reads(tmp_path, rels))
+
+    with then_step("代入があっても、既定値つきの読み取りを数える"):
+        assert reads == {"DEFAULTED_JS"}
 
 
 @allure.title("走査は、tests 配下のシェルは読み、hooks 配下と対象外の場所のシェルは読まない")
 def test_scan_reads_shell_under_tests_but_not_under_hooks(tmp_path: Path) -> None:
     """tests 配下、release の tests 配下、hooks 配下、`cli/src` 配下にシェルのスクリプトを置いた場合のテストです。tests 配下の 2 つの変数だけを検出し、hooks 配下と `cli/src` 配下の変数は検出しないことを確認します。"""
-    with allure.step("tests・hooks・src の下にシェルを書き、走査する"):
+    with given_step("tests・hooks・src の下に、それぞれシェルのファイルがある"):
         rels = _write_files(
             tmp_path,
             {
@@ -650,8 +696,11 @@ def test_scan_reads_shell_under_tests_but_not_under_hooks(tmp_path: Path) -> Non
             },
         )
 
-    with allure.step("tests 配下だけが走査されることを確かめる"):
-        assert set(scan_env_reads(tmp_path, rels)) == {
+    with when_step("ファイルを走査して、環境変数の読み取りを集める"):
+        reads = set(scan_env_reads(tmp_path, rels))
+
+    with then_step("tests 配下のシェルの変数だけを数える"):
+        assert reads == {
             "UNDECLARED_TESTS_SH",
             "UNDECLARED_RELEASE_TEST",
             "UNDECLARED_BATS",
@@ -661,7 +710,7 @@ def test_scan_reads_shell_under_tests_but_not_under_hooks(tmp_path: Path) -> Non
 @allure.title("名前を定数で渡して読む場合は、interface-env のコメントの名前を数える")
 def test_scan_counts_interface_env_names_for_reads_by_a_constant(tmp_path: Path) -> None:
     """TypeScript と Python のファイルに、`interface-env:` のコメントと、定数や変数で名前を渡す読み取りを書く場合のテストです。コメントに書いた 4 つの名前を、同じファイルの `stubEnv` に関わらず、すべて検出することを確認します。"""
-    with allure.step("interface-env を添えた読み取りを書き、走査する"):
+    with given_step("名前を定数で渡して読み、interface-env のコメントを添えたファイルがある"):
         rels = _write_files(
             tmp_path,
             {
@@ -674,14 +723,17 @@ def test_scan_counts_interface_env_names_for_reads_by_a_constant(tmp_path: Path)
             },
         )
 
-    with allure.step("interface-env の名前で数えることを確かめる"):
-        assert set(scan_env_reads(tmp_path, rels)) == {"A", "B", "C", "D"}
+    with when_step("ファイルを走査して、環境変数の読み取りを集める"):
+        reads = set(scan_env_reads(tmp_path, rels))
+
+    with then_step("interface-env のコメントの名前で数える"):
+        assert reads == {"A", "B", "C", "D"}
 
 
 @allure.title("interface-env の none と、文字列の中の目印は数えない")
 def test_scan_skips_interface_env_none_and_markers_inside_strings(tmp_path: Path) -> None:
     """`interface-env: none` と、行頭ではない文字列の中の `interface-env:` がある場合のテストです。行頭のコメントの `KEPT` だけを検出することを確認します。"""
-    with allure.step("interface-env: none と、文字列中の印を含むファイルを書き、走査する"):
+    with given_step("interface-env: none と、文字列の中の目印を含むファイルがある"):
         rels = _write_files(
             tmp_path,
             {
@@ -695,14 +747,17 @@ def test_scan_skips_interface_env_none_and_markers_inside_strings(tmp_path: Path
             },
         )
 
-    with allure.step("文字列中の印と none を数えないことを確かめる"):
-        assert set(scan_env_reads(tmp_path, rels)) == {"KEPT"}
+    with when_step("ファイルを走査して、環境変数の読み取りを集める"):
+        reads = set(scan_env_reads(tmp_path, rels))
+
+    with then_step("文字列の中の目印と none を数えない"):
+        assert reads == {"KEPT"}
 
 
 @allure.title("interface-env のコメントからは、変数名の形をした語だけを取り出す")
 def test_scan_keeps_only_valid_names_in_interface_env(tmp_path: Path) -> None:
     """`interface-env:` のコメントに、ワイルドカードを含む名前と、説明の文字列を書く場合のテストです。`PECOT_GITHUB_*_TOKEN` と `PLAIN_NAME` だけを検出し、説明の語は検出しないことを確認します。"""
-    with allure.step("無効な語を含む interface-env を書き、走査する"):
+    with given_step("変数名の形ではない語を含む interface-env のコメントがある"):
         rels = _write_files(
             tmp_path,
             {
@@ -712,5 +767,8 @@ def test_scan_keeps_only_valid_names_in_interface_env(tmp_path: Path) -> None:
             },
         )
 
-    with allure.step("有効な名前だけが残ることを確かめる"):
-        assert set(scan_env_reads(tmp_path, rels)) == {"PECOT_GITHUB_*_TOKEN", "PLAIN_NAME"}
+    with when_step("ファイルを走査して、環境変数の読み取りを集める"):
+        reads = set(scan_env_reads(tmp_path, rels))
+
+    with then_step("変数名の形をした語だけが残る"):
+        assert reads == {"PECOT_GITHUB_*_TOKEN", "PLAIN_NAME"}

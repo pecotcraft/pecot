@@ -15,6 +15,7 @@ from pathlib import Path
 
 import allure
 import pytest
+from scenario import given_step, then_step, when_step
 
 _TARGETS = [
     "plugins/pecot-workflow",
@@ -80,19 +81,20 @@ def test_fails_without_claude(
     script_dir: Path, repo_root: Path, run_script, tmp_path: Path
 ) -> None:
     """`plugin-validate.sh` を、claude CLI が PATH に存在しない環境で実行した場合のテストです。skip されず終了コードが 0 以外になり、標準エラー出力に `claude` が `not found` である旨が表示されることを確認します。"""
-    with allure.step("PATH を bash と git だけにして plugin-validate.sh を動かす"):
+    with given_step("bash と git だけが PATH にあり、claude CLI は PATH に無い環境がある"):
         bin_dir = tmp_path / "bin"
         bin_dir.mkdir()
         for cmd in ("bash", "git"):
             found = shutil.which(cmd)
             assert found is not None
             (bin_dir / cmd).symlink_to(found)
+    with when_step("plugin-validate.sh を実行する"):
         result = run_script(
             script_dir / "plugin-validate.sh",
             cwd=repo_root,
             env={"PATH": str(bin_dir)},
         )
-    with allure.step("終了コードが 0 でなく、claude が無い旨を stderr に出すことを確かめる"):
+    with then_step("終了コードが 0 以外になり、claude が見つからない旨を標準エラー出力に出す"):
         assert result.returncode != 0
         assert "claude" in result.stderr
         assert "not found" in result.stderr
@@ -102,9 +104,11 @@ def test_fails_without_claude(
 @requires_claude
 def test_current_repo_passes(script_dir: Path, repo_root: Path, run_script) -> None:
     """`plugin-validate.sh` を現在のリポジトリで実行した場合のテストです。4 つのプラグインとリポジトリルートの検証がすべて成功し、終了コードが 0 になることを確認します。"""
-    with allure.step("現リポで plugin-validate.sh を動かす"):
-        result = run_script(script_dir / "plugin-validate.sh", cwd=repo_root)
-    with allure.step("終了コードが 0 であることを確かめる"):
+    with given_step("4 つのプラグインとリポジトリルートを持つ、現在のリポジトリがある"):
+        target_root = repo_root
+    with when_step("現在のリポジトリで plugin-validate.sh を実行する"):
+        result = run_script(script_dir / "plugin-validate.sh", cwd=target_root)
+    with then_step("終了コード 0 で終わる"):
         assert result.returncode == 0, result.stdout + result.stderr
 
 
@@ -112,10 +116,11 @@ def test_current_repo_passes(script_dir: Path, repo_root: Path, run_script) -> N
 @requires_claude
 def test_fixture_repo_passes(script_dir: Path, run_script, tmp_path: Path) -> None:
     """4 つのプラグインと `marketplace.json` だけの最小構成で `plugin-validate.sh` を実行した場合のテストです。終了コードが 0 になり、後続の失敗が SKILL.md を壊したことだけに起因することを確認します。"""
-    with allure.step("最小構成のリポを作り、plugin-validate.sh を動かす"):
+    with given_step("4 つのプラグインと marketplace.json だけの最小構成のリポジトリがある"):
         _make_marketplace_repo(tmp_path)
+    with when_step("最小構成のリポジトリで plugin-validate.sh を実行する"):
         result = run_script(script_dir / "plugin-validate.sh", cwd=tmp_path)
-    with allure.step("終了コードが 0 であることを確かめる"):
+    with then_step("終了コード 0 で終わる"):
         assert result.returncode == 0, result.stdout + result.stderr
 
 
@@ -123,14 +128,17 @@ def test_fixture_repo_passes(script_dir: Path, run_script, tmp_path: Path) -> No
 @requires_claude
 def test_broken_skill_frontmatter_fails(script_dir: Path, run_script, tmp_path: Path) -> None:
     """1 つのプラグインの `SKILL.md` の frontmatter を閉じずに `plugin-validate.sh` を実行した場合のテストです。終了コードが 0 以外になり、`plugins/pecot-visual` と `frontmatter` が出力に含まれ、`plugins/pecot-workflow` が含まれないことを確認します。"""
-    with allure.step("SKILL.md の frontmatter を壊し、plugin-validate.sh を動かす"):
+    with given_step(
+        "1 つのプラグインの SKILL.md の frontmatter が閉じていない最小構成のリポジトリがある"
+    ):
         _make_marketplace_repo(tmp_path)
         skill = tmp_path / "plugins" / "pecot-visual" / "skills" / "pecot-visual-skill" / "SKILL.md"
         skill.write_text(
             "---\nname: pecot-visual-skill\ndescription: |\n  不正な frontmatter\n\n# x\n"
         )
+    with when_step("plugin-validate.sh を実行する"):
         result = run_script(script_dir / "plugin-validate.sh", cwd=tmp_path)
-    with allure.step("失敗した対象だけが出力に出ることを確かめる"):
+    with then_step("終了コードが 0 以外になり、失敗した対象だけを出力する"):
         assert result.returncode != 0
         output = result.stdout + result.stderr
         assert "plugins/pecot-visual" in output

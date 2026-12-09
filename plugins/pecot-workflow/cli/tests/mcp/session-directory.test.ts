@@ -15,7 +15,7 @@ import { runScenario } from '../parity/run.js'
 import type { Outcome } from '../parity/run.js'
 import { readScenario } from '../parity/scenario.js'
 import { explains } from '../_helpers/explains.js'
-import { step, stepSync } from '../_helpers/step.js'
+import { givenStep, givenStepSync, thenStepSync, whenStep, whenStepSync } from '../_helpers/step.js'
 import { verifies } from '../_helpers/verifies.js'
 
 const TEST_TIMEOUT_MS = 30_000
@@ -46,17 +46,18 @@ async function statusFrom(pluginRoot: string, environment: Readonly<Record<strin
 describe('MCP のサーバのセッションのディレクトリ', () => {
   it('MCP のサーバがビルドされている場合は、ビルドの問題を報告しない', async () => {
     await explains('ビルド済みの MCP のサーバ（`dist/main.js`）が存在するかを確認するテストです。ビルドに関する問題が報告されないことを確認します。')
-    const problem = stepSync('ビルドの問題を調べる', () => builtServerProblem())
-    stepSync('問題が無いことを確かめる', () => {
+    const inspect = givenStepSync('ビルド済みの MCP のサーバを調べる手段がある', () => builtServerProblem)
+    const problem = whenStepSync('ビルドの問題を調べる', () => inspect())
+    thenStepSync('ビルドの問題が報告されない', () => {
       expect(problem).toBeUndefined()
     })
   })
 
   it('プラグインの root で起動され、COPILOT_SESSION_CWD があれば、そのリポを対象にする', { timeout: TEST_TIMEOUT_MS }, async () => {
     await explains('プラグインの root で起動した MCP のサーバが、対象のリポジトリを決める方法のテストです。`COPILOT_SESSION_CWD` を指定した場合に、そのディレクトリのリポジトリ（`acme/session-repo`）を対象にすることを確認します。')
-    const { pluginRoot, session } = stepSync('プラグインの root と、セッションのリポを用意する', () => ({ pluginRoot: repositoryWithRemote('plugin-root'), session: repositoryWithRemote('session-repo') }))
-    const outcome = await step('COPILOT_SESSION_CWD を指定してサーバを起動する', async () => await statusFrom(pluginRoot, { COPILOT_SESSION_CWD: session }))
-    stepSync('セッションのリポが対象になることを確かめる', () => {
+    const { pluginRoot, session } = givenStepSync('プラグインの root と、セッションのリポがある', () => ({ pluginRoot: repositoryWithRemote('plugin-root'), session: repositoryWithRemote('session-repo') }))
+    const outcome = await whenStep('COPILOT_SESSION_CWD を指定してサーバを起動する', async () => await statusFrom(pluginRoot, { COPILOT_SESSION_CWD: session }))
+    thenStepSync('セッションのリポが対象になる', () => {
       expect(outcome.spawnError).toBeUndefined()
       expect(outcome.golden).toMatchObject({ isError: false, stderr: '', structuredContent: { repository: 'acme/session-repo' } })
     })
@@ -64,9 +65,9 @@ describe('MCP のサーバのセッションのディレクトリ', () => {
 
   it('COPILOT_SESSION_CWD が無くても、CLAUDE_PROJECT_DIR があれば、そのリポを対象にする', { timeout: TEST_TIMEOUT_MS }, async () => {
     await explains('プラグインの root で起動した MCP のサーバが、対象のリポジトリを決める方法のテストです。`COPILOT_SESSION_CWD` を指定せず、`CLAUDE_PROJECT_DIR` を指定した場合に、そのリポジトリ（`acme/project-repo`）を対象にすることを確認します。')
-    const { pluginRoot, project } = stepSync('プラグインの root と、プロジェクトのリポを用意する', () => ({ pluginRoot: repositoryWithRemote('plugin-root'), project: repositoryWithRemote('project-repo') }))
-    const outcome = await step('CLAUDE_PROJECT_DIR を指定してサーバを起動する', async () => await statusFrom(pluginRoot, { CLAUDE_PROJECT_DIR: project }))
-    stepSync('プロジェクトのリポが対象になることを確かめる', () => {
+    const { pluginRoot, project } = givenStepSync('プラグインの root と、CLAUDE_PROJECT_DIR のリポがある', () => ({ pluginRoot: repositoryWithRemote('plugin-root'), project: repositoryWithRemote('project-repo') }))
+    const outcome = await whenStep('CLAUDE_PROJECT_DIR を指定してサーバを起動する', async () => await statusFrom(pluginRoot, { CLAUDE_PROJECT_DIR: project }))
+    thenStepSync('CLAUDE_PROJECT_DIR のリポが対象になる', () => {
       expect(outcome.spawnError).toBeUndefined()
       expect(outcome.golden).toMatchObject({ isError: false, stderr: '', structuredContent: { repository: 'acme/project-repo' } })
     })
@@ -74,9 +75,9 @@ describe('MCP のサーバのセッションのディレクトリ', () => {
 
   it('どちらの環境変数も指定しなければ、プラグインの root のリポを使わず、理由を失敗で返す', { timeout: TEST_TIMEOUT_MS }, async () => {
     await explains('プラグインの root で起動し、どちらの環境変数も指定しない場合のテストです。プラグインの root のリポジトリを対象にせず、理由と対処を示す失敗の結果を返すことを確認します。')
-    const pluginRoot = stepSync('プラグインの root を用意する', () => repositoryWithRemote('plugin-root'))
-    const outcome = await step('環境変数を指定せずにサーバを起動する', async () => await statusFrom(pluginRoot, {}))
-    stepSync('理由を示す失敗になることを確かめる', () => {
+    const pluginRoot = givenStepSync('プラグインの root のリポがある', () => repositoryWithRemote('plugin-root'))
+    const outcome = await whenStep('環境変数を指定せずにサーバを起動する', async () => await statusFrom(pluginRoot, {}))
+    thenStepSync('理由を示す失敗になる', () => {
       expect(outcome.spawnError).toBeUndefined()
       expect(outcome.golden).toMatchObject({ isError: true, structuredContent: { kind: 'session-directory-unresolved' } })
       expect(outcome.golden?.structuredContent['detail']).toContain(`${REASON} (`)
@@ -86,9 +87,9 @@ describe('MCP のサーバのセッションのディレクトリ', () => {
 
   it('Copilot CLI の起動で COPILOT_SESSION_CWD が無ければ、継いだ CLAUDE_PROJECT_DIR のリポを使わず、理由を失敗で返す', { timeout: TEST_TIMEOUT_MS }, async () => {
     await explains('Copilot CLI から起動し、`COPILOT_SESSION_CWD` を指定しない場合のテストです。継承した `CLAUDE_PROJECT_DIR` のリポジトリを対象にせず、理由を示す失敗の結果を返すことを確認します。')
-    const { pluginRoot, inherited } = stepSync('プラグインの root と、継いだリポを用意する', () => ({ pluginRoot: repositoryWithRemote('plugin-root'), inherited: repositoryWithRemote('inherited-repo') }))
-    const outcome = await step('Copilot CLI の起動でサーバを起動する', async () => await statusFrom(pluginRoot, { COPILOT_PLUGIN_ROOT: pluginRoot, CLAUDE_PROJECT_DIR: inherited }))
-    stepSync('継いだリポを使わず、理由を示す失敗になることを確かめる', () => {
+    const { pluginRoot, inherited } = givenStepSync('プラグインの root と、継いだ CLAUDE_PROJECT_DIR のリポがある', () => ({ pluginRoot: repositoryWithRemote('plugin-root'), inherited: repositoryWithRemote('inherited-repo') }))
+    const outcome = await whenStep('Copilot CLI の起動でサーバを起動する', async () => await statusFrom(pluginRoot, { COPILOT_PLUGIN_ROOT: pluginRoot, CLAUDE_PROJECT_DIR: inherited }))
+    thenStepSync('継いだリポを使わず、理由を示す失敗になる', () => {
       expect(outcome.spawnError).toBeUndefined()
       expect(outcome.golden).toMatchObject({ isError: true, structuredContent: { kind: 'session-directory-unresolved' } })
       expect(outcome.golden?.structuredContent['detail']).toContain(`${REASON} (`)
@@ -102,7 +103,7 @@ describe('MCP のサーバのセッションのディレクトリ', () => {
   ])('Copilot CLI の起動で、継いだ CLAUDE_PROJECT_DIR が$label でも、directory を省いた呼び出しは COPILOT_SESSION_CWD のリポで動く', { timeout: TEST_TIMEOUT_MS }, async ({ inGit }, context) => {
     await verifies(context, 'PW-COMMON-41')
     await explains('Copilot CLI から起動し、シェルから継いだ `CLAUDE_PROJECT_DIR` を持つ MCP のサーバのテストです。`directory` を省いて `project_list` を呼んだ場合に、`COPILOT_SESSION_CWD` のリポジトリのボードを返すことを確認します。')
-    const { pluginRoot, session, inherited } = stepSync('プラグインの root と、セッションのリポと、継いだディレクトリを用意する', () => ({
+    const { pluginRoot, session, inherited } = givenStepSync('プラグインの root と、セッションのリポと、継いだディレクトリがある', () => ({
       pluginRoot: repositoryWithRemote('plugin-root'),
       session: repositoryWithBoard('session-repo', 1),
       inherited: inGit ? repositoryWithBoard('inherited-repo', 2) : makeTemporaryDirectory('pecot-nogit-'),
@@ -119,27 +120,27 @@ describe('MCP のサーバのセッションのディレクトリ', () => {
       GIT_CONFIG_GLOBAL: '/dev/null',
     }
     const client = new AttachingClient({ name: 'test-client', version: '0.0.0' })
-    await step('サーバを起動して接続する', async () => {
+    await givenStep('サーバを起動して接続している', async () => {
       await client.connect(new StdioClientTransport({ command: builtServer.command, args: [...builtServer.args], env: environment, cwd: pluginRoot, stderr: 'ignore' }))
     })
     let outcome: ToolOutcome
     try {
-      outcome = await step('project_list ツールを directory なしで呼ぶ', async () => toolOutcomeOf(await client.callTool({ name: 'project_list', arguments: {} })))
+      outcome = await whenStep('project_list ツールを directory なしで呼び出す', async () => toolOutcomeOf(await client.callTool({ name: 'project_list', arguments: {} })))
     }
     finally {
       await client.close()
     }
-    stepSync('セッションのリポのボードが返ることを確かめる', () => {
+    thenStepSync('セッションのリポのボードが返る', () => {
       expect(outcome.structured).toEqual({ projects: [{ name: 'github.com_acme_1', active: true }] })
     })
   })
 
   it('COPILOT_SESSION_CWD が実在しなければ、理由を失敗で返す', { timeout: TEST_TIMEOUT_MS }, async () => {
     await explains('`COPILOT_SESSION_CWD` に存在しないディレクトリを指定した場合に、使用できないディレクトリであることを示す失敗の結果を返すことを確認します。')
-    const pluginRoot = stepSync('プラグインの root を用意する', () => repositoryWithRemote('plugin-root'))
+    const pluginRoot = givenStepSync('プラグインの root のリポがある', () => repositoryWithRemote('plugin-root'))
     const missing = `${pluginRoot}/missing`
-    const outcome = await step('存在しないディレクトリを指定してサーバを起動する', async () => await statusFrom(pluginRoot, { COPILOT_SESSION_CWD: missing }))
-    stepSync('理由を示す失敗になることを確かめる', () => {
+    const outcome = await whenStep('存在しないディレクトリを指定してサーバを起動する', async () => await statusFrom(pluginRoot, { COPILOT_SESSION_CWD: missing }))
+    thenStepSync('理由を示す失敗になる', () => {
       expect(outcome.spawnError).toBeUndefined()
       expect(outcome.golden).toMatchObject({
         isError: true,
@@ -150,7 +151,7 @@ describe('MCP のサーバのセッションのディレクトリ', () => {
 
   it('git の外のセッションで起動すると、directory を渡した呼び出しはそのリポの設定を読み、渡さない呼び出しは理由を返す', { timeout: TEST_TIMEOUT_MS }, async () => {
     await explains('git の作業ツリーの外のディレクトリを cwd と `CLAUDE_PROJECT_DIR` にして起動した MCP のサーバのテストです。直下の 2 つの clone を `directory` に渡すと、それぞれのリポジトリの設定を読むことを確認します。渡さないと、直下の clone の候補と案内を持つ `session-directory-unresolved` の失敗を返します。')
-    const session = stepSync('git の外のセッションのディレクトリと、直下の 2 つの clone を用意する', () => {
+    const session = givenStepSync('git の外のセッションのディレクトリと、直下の 2 つの clone がある', () => {
       const session = makeTemporaryDirectory('pecot-nogit-')
       const clones: readonly { readonly name: string, readonly number: number }[] = [{ name: 'alpha', number: 1 }, { name: 'beta', number: 2 }]
       for (const { name, number } of clones) {
@@ -172,20 +173,21 @@ describe('MCP のサーバのセッションのディレクトリ', () => {
       GIT_CONFIG_GLOBAL: '/dev/null',
     }
     const client = new AttachingClient({ name: 'test-client', version: '0.0.0' })
-    await step('サーバを起動して接続する', async () => {
+    await givenStep('サーバを起動して接続している', async () => {
       await client.connect(new StdioClientTransport({ command: builtServer.command, args: [...builtServer.args], env: environment, cwd: session, stderr: 'ignore' }))
     })
     const outcomes: ToolOutcome[] = []
     try {
-      for (const arguments_ of [{ directory: path.join(session, 'alpha') }, { directory: 'beta' }, {}]) {
-        const result = await step('project_list ツールを呼ぶ', async () => await client.callTool({ name: 'project_list', arguments: arguments_ }))
-        outcomes.push(toolOutcomeOf(result))
-      }
+      await whenStep('directory に alpha・beta を渡した場合と、渡さない場合で project_list ツールを呼び出す', async () => {
+        for (const arguments_ of [{ directory: path.join(session, 'alpha') }, { directory: 'beta' }, {}]) {
+          outcomes.push(toolOutcomeOf(await client.callTool({ name: 'project_list', arguments: arguments_ })))
+        }
+      })
     }
     finally {
       await client.close()
     }
-    stepSync('3 つの結果を比べる', () => {
+    thenStepSync('渡した clone のボードが返り、渡さない場合は候補と案内を持つ失敗が返る', () => {
       expect(outcomes.map(outcome => outcome.structured)).toEqual([
         { projects: [{ name: 'github.com_acme_1', active: true }] },
         { projects: [{ name: 'github.com_acme_2', active: true }] },

@@ -28,6 +28,7 @@ unit cli/tests/hooks/lib/agent-definitions.test.ts
 unit cli/tests/hooks/lib/hooks-definitions.test.ts
 unit cli/tests/mcp/
 e2e cli/tests/mcp/session-directory.test.ts
+e2e cli/tests/mcp/app-create.test.ts
 unit cli/tests/parity/
 e2e cli/tests/parity/parity.test.ts
 integration cli/tests/parity/run.test.ts
