@@ -64,6 +64,8 @@ const EVAL_RUNNER: readonly string[] = [
   'libs/scenario-runs/src/infra/copy-plugin.ts',
 ]
 const MCP_PREFIX = 'mcp__plugin_'
+// pecot のサーバの resource（pecot-template://）は cli/templates/ から作る
+const RESOURCE_TOOL = 'ReadMcpResourceTool'
 // 写しの中をこれらで読むと、読んだファイルを入力から決められない
 const UNTRACEABLE_TOOLS: ReadonlySet<string> = new Set(['Bash', 'Grep', 'Glob'])
 // pnpm exec・npx の後ろの語が、利用者が実行したコマンドの名前
@@ -210,6 +212,15 @@ function mcpServer(copies: readonly PluginCopy[], toolName: string): McpServer {
   return { type: 'external' }
 }
 
+// ReadMcpResourceTool の server（plugin:<プラグイン>:<サーバ>）から、写しの pecot のサーバを求める
+function resourceServer(copies: readonly PluginCopy[], server: unknown): McpServer {
+  const match = typeof server === 'string' ? /^plugin:([^:]+):([^:]+)$/.exec(server) ?? undefined : undefined
+  const copy = match === undefined ? undefined : copies.find(entry => entry.name === match[1])
+  if (match === undefined || copy === undefined || match[2] !== path.posix.basename(copy.root)) return { type: 'external' }
+  const project = PLUGIN_PROJECTS.find(entry => entry.root === copy.root)
+  return project === undefined ? { type: 'unknown' } : { type: 'pecot', project: { project: project.project, root: project.root } }
+}
+
 function commandWord(command: string): string | undefined {
   let words = command.trim().split(/\s+/).filter(word => word !== '')
   for (const runner of RUNNERS) {
@@ -234,9 +245,9 @@ function collectCall(call: ToolCall, copies: readonly PluginCopy[], repositoryFi
     const text = JSON.stringify(call.input)
     return copies.every(copy => !text.includes(copy.path)) ? NOTHING : undefined
   }
-  if (call.name.startsWith(MCP_PREFIX)) {
+  if (call.name.startsWith(MCP_PREFIX) || call.name === RESOURCE_TOOL) {
     // 失敗の結果もサーバが返すので、サーバのファイルは読み込まれている
-    const server = mcpServer(copies, call.name)
+    const server = call.name === RESOURCE_TOOL ? resourceServer(copies, call.input['server']) : mcpServer(copies, call.name)
     if (server.type === 'unknown') return undefined
     return server.type === 'pecot' ? { files: [], projects: [server.project] } : NOTHING
   }

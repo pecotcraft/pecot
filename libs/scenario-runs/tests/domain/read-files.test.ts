@@ -238,6 +238,23 @@ describe('readFiles', () => {
       expect(projects).toEqual([])
     })
   })
+
+  it('pecot のサーバの resource を読んだ子のセッションは、そのサーバの project だけを問い合わせる', async () => {
+    await explains('build の入力を問い合わせる project の求め方のテストです。`ReadMcpResourceTool` で pecot のサーバとほかのサーバの resource を読んだ場合に、pecot のサーバの project だけを返すことを確認します。')
+    const input = givenStepSync('pecot-workflow とほかのサーバの resource を読んだ stream-json がある', () => base({
+      stream: [
+        init([PECOT_W]),
+        call('ReadMcpResourceTool', { server: 'plugin:pecot-w:pecot-workflow', uri: 'pecot-template://pr/create' }, 'toolu_1'),
+        call('ReadMcpResourceTool', { server: 'plugin:pecot-w:context7', uri: 'context7://x' }, 'toolu_2'),
+        call('ReadMcpResourceTool', {}, 'toolu_3'),
+        RESULT,
+      ],
+    }))
+    const projects = whenStepSync('問い合わせる project を求める', () => requiredProjects(input))
+    thenStepSync('pecot-workflow だけを返す', () => {
+      expect(projects).toEqual([PECOT_WORKFLOW])
+    })
+  })
 })
 
 describe('readFiles（eval のケース）', () => {

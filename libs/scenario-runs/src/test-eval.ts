@@ -31,6 +31,9 @@ const ALLOWED_TOOLS: ReadonlyMap<string, readonly string[]> = new Map([
   ['pecot-workflow', [
     'Write',
     'Edit',
+    // pecot-template:// の resource を読むために要る
+    'ReadMcpResourceTool',
+    'ListMcpResourcesTool',
     ...['status', 'log', 'diff', 'branch', 'rev-parse', 'fetch', 'checkout', 'switch'].map(command => `Bash(git ${command} *)`),
     ...PECOT_WORKFLOW_TOOLS.map(tool => `mcp__plugin_pecot-w_pecot-workflow__${tool}`),
   ]],
