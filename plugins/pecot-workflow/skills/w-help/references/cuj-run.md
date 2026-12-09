@@ -62,8 +62,10 @@ Then がエージェントの判断で決まらない Scenario は、1 回の実
 
 - 子の CLI の `-p` は承認の要る呼び出しを止まらずに拒否する。使うツールを `--allowedTools=<ツール>` で許可する
 
-- EnterPlanMode / ExitPlanMode / AskUserQuestion を含む CUJ: `-p` では動かない。tmux の新しい session で対話のセッションを起動し、`send-keys` で依頼を送り、`capture-pane` で画面を読む
-  - tmux が無ければ、tmux を導入してから流す。導入できなければ、そのシナリオのテストを書けない理由を計画の Scenarios に書く
+- EnterPlanMode / ExitPlanMode / AskUserQuestion を含む CUJ: `-p` では動かない。coordinator に試験のスレッドを立てるよう頼み、試験のスレッドで確かめる
+  - 頼みには、スレッドの題と、試験のスレッドへの依頼の文を書く。依頼の文は、利用者が本番で送る依頼の文と同じにする
+  - 試験のスレッドは、スレッドの開始の時点のプラグインを読み込む。編集したプラグインは、マージの後に立てた試験のスレッドで確かめ、パスの出力を PR のコメントに載せる
+  - 試験のスレッドの作業が完了したら、スレッドの記録を読んで Then を確かめ、coordinator にスレッドを resolve するよう頼む
 - 流す先が検証用の CUJ: 検証用の clone を作業ディレクトリにして流す。プラグインの CUJ はその clone で子の CLI を起動する
   - clone の作り方・検証用のリポに書き込む前の確認・作るものの名前の形・片付けは、プロジェクトの指示に従う。指示に片付けが無ければ、作ったものを Verified に並べる
   - 子の CLI の中の MCP ツールは clone の設定で動く。clone でプロジェクトが有効でなければ、先に `project_activate` を呼び出させる
