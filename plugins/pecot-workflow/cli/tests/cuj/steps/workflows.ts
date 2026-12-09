@@ -379,6 +379,27 @@ async function installTemplate(world: ScenarioWorld, name: string, isOnMain: boo
   exportValue(world, 'CUJ_REF', 'main')
 }
 
+// main の雛形の 1 行目の版を 1 つ下げて入れ、確かめの後に戻す
+async function installOutdatedTemplate(world: ScenarioWorld, file: string): Promise<void> {
+  const target = sandboxOf(world)
+  const original = gh(['api', `repos/${target.repo}/contents/${file}?ref=main`, '-H', 'Accept: application/vnd.github.raw'])
+  const [head = '', ...rest] = original.split('\n')
+  const match = /^(# pecot-workflow-template: [\w-]+ )(\d+)$/.exec(head)
+  if (match === null || Number(match[2]) < 2) throw new Error(`検証用のリポの main の ${file} の 1 行目から雛形の版を読めません: ${head}`)
+  const content = [`${match[1] ?? ''}${String(Number(match[2]) - 1)}`, ...rest].join('\n')
+  const name = path.basename(file, '.yml')
+  const branch = `${target.branchPrefix}/template-${name}-outdated`
+  await branchWithFile(world, { branch, from: 'main', file, content, sha: blobSha(original) })
+  const state = stateOf(world)
+  const title = `${name} の雛形を古い版にする`
+  state.installTitles.push(`${target.titlePrefix} ${title}`)
+  state.cleanups.push({ name: `${name} の雛形を戻す`, run: () => restoreTemplate(world, name, original) })
+  const pull = await createPull(world, title, branch, 'main', 'CUJ のテストのために、雛形の版を 1 つ下げます。')
+  await mergeAndWait(target.repo, pull)
+  git(['fetch', 'origin', 'main'], world.childCwd)
+  if (git(['branch', '--show-current'], world.childCwd) === 'main') git(['merge', '--ff-only', 'origin/main'], world.childCwd)
+}
+
 // run と job
 
 function parseRun(entry: unknown): WorkflowRun | undefined {
@@ -578,6 +599,10 @@ Given('検証用のリポのブランチに作業ツリーの {word} の雛形�
 
 Given('検証用のリポの main に作業ツリーの {word} の雛形を入れる', { timeout: 60 * MINUTE }, async function (this: ScenarioWorld, name: string) {
   await installTemplate(this, name, true)
+})
+
+Given('スキルの前提として、検証用のリポの main の {string} が古い雛形になっている', { timeout: 60 * MINUTE }, async function (this: ScenarioWorld, file: string) {
+  await installOutdatedTemplate(this, file)
 })
 
 Given('検証用のリポの変数 {word} を雛形の確かめの間だけ外す', function (this: ScenarioWorld, name: string) {
