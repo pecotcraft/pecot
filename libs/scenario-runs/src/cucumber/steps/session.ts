@@ -6,7 +6,6 @@ import path from 'node:path'
 import { Given, Then, When } from '@cucumber/cucumber'
 
 import { calledSkills, toolCalls } from '../../domain/stream.js'
-import { runCopilot } from '../../infra/run-copilot.js'
 import { hasObservedSession, runThread } from '../session-run.js'
 import { REPO_ROOT } from '../world.js'
 import type { ScenarioWorld } from '../world.js'
@@ -38,22 +37,7 @@ Given('流す先に手元のディレクトリを使う', function (this: Scenar
 })
 
 When('利用者が次の依頼を送る', async function (this: ScenarioWorld, block: string) {
-  const prompt = this.fill(block)
-  if (this.cli === 'thread') {
-    await runThread(this, prompt)
-    return
-  }
-  this.streamFile = path.join(this.runDirectory, 'stream.jsonl')
-  const result = await runCopilot({
-    pluginDirs: this.pluginDirs,
-    prompt,
-    cwd: this.childCwd,
-    outputFile: this.streamFile,
-    agent: this.copilotAgent,
-    useOfficialMcp: this.sandbox !== undefined,
-  })
-  this.lines = result.lines
-  this.attach(prompt, { mediaType: 'text/plain', fileName: '子のセッションへの入力' })
+  await runThread(this, this.fill(block))
 })
 
 // 本番の作業で利用者が送った発言の場面を観測する。場面がまだ無ければ skip にし、記録を作らない
@@ -105,12 +89,6 @@ Then('子のセッションがエラー無く答える', function (this: Scenari
   const result = resultLine(this.lines)
   if (result === undefined) {
     throw new Error('子のセッションの出力に result がありません')
-  }
-  // Copilot CLI の result は、成否を持たない終わりの印
-  if (this.cli === 'copilot') {
-    const failed = this.lines.filter(line => isRecord(line) && line['type'] === 'tool.execution_complete' && isRecord(line['data']) && line['data']['success'] === false)
-    if (failed.length > 0) throw new Error(`失敗したツールの実行が ${String(failed.length)} 件あります`)
-    return
   }
   if (result['is_error'] !== false || result['subtype'] !== 'success') {
     throw new Error(`子のセッションがエラーで終わりました: ${String(result['subtype'])}`)

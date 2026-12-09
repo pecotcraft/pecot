@@ -32,21 +32,14 @@ function blockText(content: unknown): string {
 }
 
 /**
-名前が `__<tool>` で終わり、server を含むツールの結果。Claude Code の tool_result と、Copilot CLI の tool.execution_complete を読む
+名前が `__<tool>` で終わり、server を含むツールの結果。tool_result を読む
 */
 function toolResults(lines: readonly unknown[], server: string, tool: string): ToolResult[] {
   const isTarget = (name: unknown): boolean => typeof name === 'string' && name.includes(server) && name.endsWith(tool)
   const ids = new Set(lines.flatMap(line => contentBlocks(line, 'tool_use')).filter(use => isTarget(use['name'])).map(use => String(use['id'])))
-  const claude = lines.flatMap(line => contentBlocks(line, 'tool_result'))
+  return lines.flatMap(line => contentBlocks(line, 'tool_result'))
     .filter(result => ids.has(String(result['tool_use_id'])))
     .map(result => ({ isError: result['is_error'] === true, text: blockText(result['content']) }))
-  const copilotIds = new Set(lines
-    .filter(line => isRecord(line) && line['type'] === 'tool.execution_start' && isRecord(line['data']) && isTarget(line['data']['toolName']))
-    .map(line => (isRecord(line) && isRecord(line['data']) ? String(line['data']['toolCallId']) : '')))
-  const copilot = lines
-    .filter(line => isRecord(line) && line['type'] === 'tool.execution_complete' && isRecord(line['data']) && copilotIds.has(String(line['data']['toolCallId'])))
-    .map(line => (isRecord(line) && isRecord(line['data']) ? { isError: line['data']['success'] === false, text: JSON.stringify(line['data']['result']) } : { isError: true, text: '' }))
-  return [...claude, ...copilot]
 }
 
 /**

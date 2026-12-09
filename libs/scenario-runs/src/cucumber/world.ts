@@ -29,7 +29,6 @@ export class ScenarioWorld extends World {
   readonly startedAt = new Date().toISOString()
   readonly runDirectory = path.join(RUNS_ROOT, runId())
   readonly bridge = new ThreadBridge(this.runDirectory)
-  readonly pluginDirs: string[] = []
   /**
   Given で読み込むと決めたプラグインの名前。スレッドの init の plugins で確かめる
   */
@@ -40,11 +39,6 @@ export class ScenarioWorld extends World {
   lines: readonly unknown[] = []
   commandOutput = ''
   commandExitCode = 0
-  /**
-  Copilot CLI を起動するときは copilot。ほかは試験のスレッドか本番の作業の観測
-  */
-  cli: 'thread' | 'copilot' = 'thread'
-  copilotAgent: string | undefined
   sandbox: SandboxTarget | undefined
   /**
   記録を取るスレッドが選んだセッション。試験のスレッドか、観測した本番の作業のスレッド

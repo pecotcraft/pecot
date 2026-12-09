@@ -58,7 +58,7 @@ When('利用者が次の依頼と答えを順に送る', async function (this: S
   if (prompt === undefined) {
     throw new Error('送る依頼がありません')
   }
-  if (answers.length > 0 || this.cli !== 'thread') {
+  if (answers.length > 0) {
     throw new Error('答えの要る CUJ は試験のスレッドで流せません。「利用者が本番の作業で次の発言を順に送った」で観測してください')
   }
   await runThread(this, prompt)

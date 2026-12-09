@@ -70,23 +70,18 @@ describe('permissionDenials', () => {
 })
 
 describe('toolCalls', () => {
-  it('Claude Code の tool_use と Copilot CLI の tool.execution_start を、名前と入力の組にそろえる', async () => {
-    await explains('子の CLI のツールの呼び出しを読むテストです。Claude Code と Copilot CLI の両方の出力から、ツールの名前と入力を同じ形で返し、呼び出したスキルの名前も返すことを確認します。')
-    const lines = givenStepSync('Claude Code の Skill と Copilot CLI の skill の呼び出しがある', () => [
+  it('tool_use を名前と入力の組にそろえ、Skill の呼び出しからスキルの名前を返す', async () => {
+    await explains('子のセッションのツールの呼び出しを読むテストです。stream-json の tool_use から、ツールの名前と入力の組と、呼び出したスキルの名前を返すことを確認します。')
+    const lines = givenStepSync('Skill と Read の呼び出しがある', () => [
       assistant({ type: 'tool_use', id: 'a', name: 'Skill', input: { skill: 'pecot-w:w-help' } }, { type: 'tool_use', id: 'b', name: 'Read' }),
-      { type: 'tool.execution_start', data: { toolName: 'skill', arguments: { skill: 'w-quick' } } },
-      { type: 'tool.execution_start', data: { toolName: 'bash' } },
-      { type: 'tool.execution_start' },
     ])
     const result = whenStepSync('ツールの呼び出しとスキルを読む', () => ({ calls: toolCalls(lines), skills: calledSkills(lines) }))
-    thenStepSync('4 つの呼び出しと 2 つのスキルを返す', () => {
+    thenStepSync('2 つの呼び出しと 1 つのスキルを返す', () => {
       expect(result.calls).toEqual([
         { name: 'Skill', input: { skill: 'pecot-w:w-help' } },
         { name: 'Read', input: {} },
-        { name: 'skill', input: { skill: 'w-quick' } },
-        { name: 'bash', input: {} },
       ])
-      expect(result.skills).toEqual(['pecot-w:w-help', 'w-quick'])
+      expect(result.skills).toEqual(['pecot-w:w-help'])
     })
   })
 })

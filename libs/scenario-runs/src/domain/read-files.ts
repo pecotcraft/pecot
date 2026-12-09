@@ -54,7 +54,6 @@ const SHARED_STEPS: readonly string[] = [
   'libs/scenario-runs/src/cucumber/',
   'libs/scenario-runs/src/domain/stream.ts',
   'libs/scenario-runs/src/infra/copy-plugin.ts',
-  'libs/scenario-runs/src/infra/run-copilot.ts',
   'libs/scenario-runs/src/infra/sandbox-snapshot.ts',
   'libs/scenario-runs/src/infra/sandbox-target.ts',
   'libs/scenario-runs/src/infra/thread-bridge.ts',

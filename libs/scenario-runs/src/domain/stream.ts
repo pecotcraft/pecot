@@ -80,7 +80,7 @@ export interface ToolCall {
 }
 
 /**
-子の CLI のツールの呼び出し。Claude Code の stream-json の tool_use と、Copilot CLI の JSON の tool.execution_start を読む
+子のセッションのツールの呼び出し。Claude Code の stream-json の tool_use を読む
 */
 export function toolCalls(lines: readonly unknown[]): ToolCall[] {
   const calls: ToolCall[] = []
@@ -88,20 +88,15 @@ export function toolCalls(lines: readonly unknown[]): ToolCall[] {
     for (const use of blocks(line, 'tool_use')) {
       calls.push({ name: String(use['name']), input: isRecord(use['input']) ? use['input'] : {} })
     }
-    if (!isRecord(line) || line['type'] !== 'tool.execution_start' || !isRecord(line['data'])) {
-      continue
-    }
-    const data = line['data']
-    calls.push({ name: String(data['toolName']), input: isRecord(data['arguments']) ? data['arguments'] : {} })
   }
   return calls
 }
 
 /**
-呼び出したスキルの名前。Claude Code は Skill、Copilot CLI は skill のツールの skill の値
+呼び出したスキルの名前。Skill のツールの skill の値
 */
 export function calledSkills(lines: readonly unknown[]): string[] {
   return toolCalls(lines)
-    .filter(call => call.name === 'Skill' || call.name === 'skill')
+    .filter(call => call.name === 'Skill')
     .map(call => (typeof call.input['skill'] === 'string' ? call.input['skill'] : ''))
 }

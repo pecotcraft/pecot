@@ -2,7 +2,7 @@
 /* eslint-disable security/detect-non-literal-fs-filename -- パスは実行のディレクトリ・子の作業ディレクトリ・リポの中 */
 import { execFileSync } from 'node:child_process'
 import { randomBytes } from 'node:crypto'
-import { existsSync, mkdirSync, readdirSync, readFileSync, writeFileSync } from 'node:fs'
+import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs'
 import path from 'node:path'
 import process from 'node:process'
 import { setTimeout as sleep } from 'node:timers/promises'
@@ -61,7 +61,7 @@ interface Comment {
 }
 
 /**
-雛形・フック・導入・Copilot CLI の確かめが、1 つの Scenario の間に持つ状態
+雛形・フック・導入の確かめが、1 つの Scenario の間に持つ状態
 */
 interface WorkflowState {
   readonly requestId: string
@@ -563,9 +563,9 @@ BeforeStep(function (this: ScenarioWorld, { pickleStep }) {
 })
 
 // After は定義の逆の順に動く。共通の片付けより先に動き、共通の片付けが呼ぶ afterScenario に足す
-After({ name: '雛形・フック・Copilot CLI の確かめを片付ける' }, function (this: ScenarioWorld) {
+After({ name: '雛形・フックの確かめを片付ける' }, function (this: ScenarioWorld) {
   const state = states.get(this)
-  if (state === undefined && (this.cli !== 'copilot' || this.sandbox === undefined)) return
+  if (state === undefined) return
   this.afterScenario.push(() => closeScenario(this, state))
 })
 
@@ -730,24 +730,12 @@ Given('雛形の確かめに、題に接頭辞のある使い捨てのボード�
   remember(this, 'project', 'CUJ_PROJECT', number)
 })
 
-// フック・導入・Copilot CLI の確かめの Given
+// フック・導入の確かめの Given
 
 Given('導入の確かめのために、Claude Code の設定のディレクトリを空にする', function (this: ScenarioWorld) {
   const directory = path.join(this.runDirectory, 'claude-config')
   mkdirSync(directory, { recursive: true })
   exportValue(this, 'CLAUDE_CONFIG_DIR', directory)
-})
-
-Given('Copilot CLI が書き換える {word} のファイルが、手元の作業ディレクトリにある', function (this: ScenarioWorld, file: string) {
-  mkdirSync(this.childCwd, { recursive: true })
-  writeFileSync(path.join(this.childCwd, file), '1 行目\n古い行\n3 行目\n')
-})
-
-Given('Copilot CLI がレビューする計画と前提の Issue が、検証用のリポにある', async function (this: ScenarioWorld) {
-  const target = sandboxOf(this)
-  const prerequisite = await createIssue(this, '設定の読み込みを足す', 'CUJ のテストの、前提の Issue です。')
-  const plan = await createIssue(this, '設定の値を README に書く', `## 計画\n\n1. #${String(prerequisite)} の設定の値を読む\n2. README に設定の節を足す\n3. 節の例を手元で確かめる\n`)
-  await callGithub(this, 'issue_dependency_write', { method: 'add', type: 'blocked_by', owner: target.owner, repo: repositoryName(target), issue_number: plan, related_issue_number: prerequisite })
 })
 
 // 雛形の確かめの Then
@@ -1074,76 +1062,4 @@ Then('導入したプラグインの一覧に、マーケットプレイスの 4
   const listed = execFileSync('claude', ['plugin', 'list', '--json'], { encoding: 'utf8' })
   const missing = plugins.filter(plugin => !listed.includes(plugin))
   if (plugins.length !== 4 || missing.length > 0) throw new Error(`導入したプラグインの一覧に、${missing.join(', ')} がありません（マーケットプレイスは ${String(plugins.length)} つ）: ${listed}`)
-})
-
-// Copilot CLI の確かめ
-
-function copilotEvents(lines: readonly unknown[], type: string): Json[] {
-  return lines.filter(line => valueAt(line, 'type') === type).map(line => valueAt(line, 'data')).filter(data => isRecord(data))
-}
-
-function isServer(name: string, server: string): boolean {
-  return name === server || name.endsWith(`:${server}`) || name.endsWith(`/${server}`)
-}
-
-Then('Copilot CLI の出力で、{word} のサーバがプラグインから登録され、ツールを読み込む', function (this: ScenarioWorld, server: string) {
-  const servers = copilotEvents(this.lines, 'session.mcp_servers_loaded').flatMap(data => arrayIn(data['servers'], 'servers'))
-  const registered = servers.find(entry => isServer(textOf(valueAt(entry, 'name')), server))
-  const loaded = copilotEvents(this.lines, 'session.mcp_server_tools_loaded').find(data => isServer(textOf(data['serverName']), server))
-  // -p の実行では status が pending のまま出るので、登録元とツールの数で確かめる
-  if (valueAt(registered, 'source') !== 'plugin' || typeof loaded?.['toolCount'] !== 'number' || loaded['toolCount'] === 0) {
-    throw new Error(`${server} のサーバが、プラグインから登録されてツールを読み込んでいません: ${JSON.stringify({ servers, loaded })}`)
-  }
-})
-
-// Copilot CLI の出力はツールの名前を持たないので、読み込んだツールの数を定義書と比べる
-Then('Copilot CLI の出力で、pecot-workflow のサーバが、定義書のツールと同じ数のツールを読み込む', function (this: ScenarioWorld) {
-  const loaded = copilotEvents(this.lines, 'session.mcp_server_tools_loaded').find(data => isServer(textOf(data['serverName']), 'pecot-workflow'))
-  const expected = definitionTools().length
-  if (loaded?.['toolCount'] !== expected) throw new Error(`pecot-workflow のサーバの読み込んだツールは ${String(loaded?.['toolCount'])} 個です（定義書は ${String(expected)} 個）`)
-})
-
-Then('Copilot CLI の出力に、読み込んだプラグインのエージェントがすべて並ぶ', function (this: ScenarioWorld) {
-  const expected = this.pluginDirs.flatMap((directory) => {
-    const agents = path.join(directory, 'agents')
-    return existsSync(agents) ? readdirSync(agents).filter(file => file.endsWith('.md')).map(file => path.basename(file, '.md')) : []
-  })
-  const ids = copilotEvents(this.lines, 'session.custom_agents_updated').flatMap(data => arrayIn(data['agents'], 'agents').map(agent => textOf(valueAt(agent, 'id'))))
-  const missing = expected.filter(name => ids.every(id => !(id === name || id.endsWith(`:${name}`))))
-  if (expected.length === 0 || missing.length > 0) throw new Error(`Copilot CLI が読み込んだエージェントに ${missing.join(', ') || '期待するもの'} がありません: ${ids.join(', ') || 'なし'}`)
-})
-
-Then('Copilot CLI の出力に、警告とエラーの行が無い', function (this: ScenarioWorld) {
-  const found = [...copilotEvents(this.lines, 'session.warning'), ...copilotEvents(this.lines, 'session.error')]
-  if (found.length > 0) throw new Error(`Copilot CLI の出力に、警告かエラーの行があります: ${JSON.stringify(found).slice(0, 2000)}`)
-})
-
-Then('Copilot CLI の子のセッションが {word} のファイルを読む', function (this: ScenarioWorld, file: string) {
-  const reads = toolCalls(this.lines).filter(call => !/edit|create|write/i.test(call.name) && JSON.stringify(call.input).includes(file))
-  if (reads.length === 0) throw new Error(`Copilot CLI の子のセッションが ${file} を読んでいません。呼んだツール: ${[...new Set(toolCalls(this.lines).map(call => call.name))].join(', ') || 'なし'}`)
-})
-
-Then('Copilot CLI の子のセッションが {word} のツールをエラー無く呼び出す', function (this: ScenarioWorld, tool: string) {
-  const ids = new Set(copilotEvents(this.lines, 'tool.execution_start')
-    .filter((data) => {
-      const name = textOf(data['toolName'])
-      return name === tool || name.endsWith(`-${tool}`) || name.endsWith(`__${tool}`)
-    })
-    .map(data => textOf(data['toolCallId'])))
-  const completed = copilotEvents(this.lines, 'tool.execution_complete').filter(data => ids.has(textOf(data['toolCallId'])))
-  if (ids.size === 0 || completed.length === 0 || completed.some(data => data['success'] !== true)) {
-    throw new Error(`Copilot CLI の子のセッションが ${tool} のツールをエラー無く呼び出していません: ${JSON.stringify(completed).slice(0, 2000)}`)
-  }
-})
-
-Then('Copilot CLI が書き換えた {word} に {string} の行がある', function (this: ScenarioWorld, file: string, expected: string) {
-  const content = readFileSync(path.join(this.childCwd, file), 'utf8')
-  if (!content.split('\n').includes(expected)) throw new Error(`${file} に「${expected}」の行がありません: ${content}`)
-})
-
-Then('Copilot CLI の子のセッションが、検証用のリポで、題に接頭辞のある Issue を {int} 件作る', function (this: ScenarioWorld, count: number) {
-  const target = sandboxOf(this)
-  const result = ghJson(['api', '-X', 'GET', `repos/${target.repo}/issues`, '-f', 'state=all', '-f', `since=${this.startedAt}`, '-f', 'per_page=100'])
-  const issues = arrayIn(result, 'items').filter(entry => isRecord(entry) && !('pull_request' in entry) && textOf(entry['title']).includes(target.titlePrefix))
-  if (issues.length !== count) throw new Error(`検証用のリポに、題に ${target.titlePrefix} のある Issue が ${String(count)} 件でなく ${String(issues.length)} 件あります`)
 })

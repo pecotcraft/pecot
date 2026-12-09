@@ -53,7 +53,6 @@ _EXEMPT: dict[str, str] = {
         "test-release の command が必ず絶対パスで渡し、レーンの外からは値が変わらない"
     ),
     "NPM_STUB_LOG": "テストが export し、heredoc で書く npm スタブが実行時に読む。外の値は読まれない",
-    "COPILOT_PLUGIN_DIR_ONLY": "run-copilot.test.ts の偽の copilot が、run-copilot.ts が子に渡した値を読む。外の値は読まれない",
     "CUJ_WORK": "CUJ のテストの step が自分で置いて読む作業ディレクトリ。外の値は読まれない",
     "FAKE_PNPM_CALLS": "dev-install-lib.bats が export し、heredoc で書く偽の pnpm が実行時に読む。外の値は読まれない",
     "FAKE_PNPM_CWD": "FAKE_PNPM_CALLS と同じ",

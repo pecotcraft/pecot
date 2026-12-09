@@ -113,10 +113,10 @@ function listOf(value: unknown): unknown[] {
 
 function numberOf(value: unknown): number | undefined {
   if (!isRecord(value)) return undefined
-  if (typeof value['number'] === 'number') return value['number']
   // 公式の MCP の issue_write は {"issue":{"id","url"}} を返す
-  if (isRecord(value['issue'])) return numberOf(value['issue'])
-  const url = typeof value['url'] === 'string' ? value['url'] : (typeof value['html_url'] === 'string' ? value['html_url'] : '')
+  const entry = typeof value['number'] !== 'number' && isRecord(value['issue']) ? value['issue'] : value
+  if (typeof entry['number'] === 'number') return entry['number']
+  const url = typeof entry['url'] === 'string' ? entry['url'] : (typeof entry['html_url'] === 'string' ? entry['html_url'] : '')
   const match = /\/(?:issues|pull)\/(\d+)/.exec(url)
   return match?.[1] === undefined ? undefined : Number(match[1])
 }

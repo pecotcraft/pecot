@@ -33,7 +33,6 @@
 | `runThread`・`hasObservedSession` | 試験のスレッドの頼み（題と依頼の文）と、本番の作業の観測の頼み（Given の文と発言の並び）を渡す。答えの `list_events` のページを `sessionEventLines` で `stream-json` と同じ行に直し、ファイルに保存して `record cuj` に渡す。観測で合う場面が無いときは、Scenario を skip にする |
 | `sandboxTarget({ branch, environment })` | 検証用のリポ（`pecotcraft/pecot-sandbox`）とボード（`pecotcraft` の 3 番）と、名前の接頭辞（`[cuj <Issue番号>-<乱数 4 文字>]`・`cuj/<Issue番号>-<乱数 4 文字>`）を返す。Issue の番号は、環境変数 `PECOT_CUJ_ISSUE`、作業ブランチの末尾の `/<数字>` の順に読む。どちらでも決められないときは例外を送出し、書き込みの前にテストを中止する（FR-019） |
 | `readSandbox`・`closeCreated` | 記録を取るスレッドへの中継で、検証用のリポの `main` の先頭・作った Issue の番号で終わるブランチ・作った Issue と PR の状態とボードの欄を読む。After の hook が、子が作った Issue と PR を閉じる |
-| `runCopilot({ pluginDirs, prompt, cwd, outputFile, agent, useOfficialMcp })` | 子の Copilot CLI を `cuj-run.md` の形（`COPILOT_PLUGIN_DIR_ONLY=true`・`--plugin-dir`・`--trust-folder`・`--allow-all-tools`・`--output-format json`）で起動し、JSON の行を返す。利用者の端末で、利用者の Copilot のログインのまま動かす |
 
 - 試験のスレッドへの依頼と、実行するコマンドの行には、When の step の doc string だけを使う。実装者の計画や会話を入力しない（FR-018）
 - 流し方は、試験のスレッド・本番の作業の観測・利用者の端末の 3 つ。どれも利用者が pecot を使うときと同じ経路で動く。記録を取る手順は `.claude/skills/cuj-record/SKILL.md`

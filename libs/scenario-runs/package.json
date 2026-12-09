@@ -45,7 +45,6 @@
     ],
     "ignoreExportsUsedInFile": true,
     "ignoreBinaries": [
-      "copilot",
       "nx"
     ]
   },
