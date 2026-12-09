@@ -10,6 +10,7 @@ from pathlib import Path
 
 import allure
 import pytest
+from scenario import given_step, then_step, when_step
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 
@@ -126,12 +127,11 @@ def _run(repo: Path) -> subprocess.CompletedProcess[str]:
 )
 def test_newer_runtime_value_updates_only_the_override_lines(repo: Path) -> None:
     """`pnpm-workspace.yaml` の `dompurify` の override が runtime の `package.json` より古い場合のテストです。workspace と lock の `overrides:` の行だけが runtime の値になり、ほかの行が変わらないことを確認します。"""
-    with allure.step(
-        "dompurify の版が古い workspace と lock を置き、sync-runtime-overrides.mjs を動かす"
-    ):
+    with given_step("dompurify の版が runtime より古い workspace と lock がある"):
         paths = _setup(repo, _workspace("^3.4.17"), _lock("^3.4.17"), _runtime("^3.5.1"))
+    with when_step("sync-runtime-overrides.mjs を実行する"):
         result = _run(repo)
-    with allure.step("overrides の行だけが更新されたことを確かめる"):
+    with then_step("workspace と lock の overrides の行だけが runtime の値に更新される"):
         assert result.returncode == 0, result.stderr
         assert read_output(paths["workspace"]) == _workspace("^3.5.1")
         assert read_output(paths["lock"]) == _lock("^3.4.17").replace(
@@ -147,10 +147,13 @@ def test_newer_runtime_value_updates_only_the_override_lines(repo: Path) -> None
 @pytest.mark.parametrize(("newer", "older"), [("3.10.0", "3.9.0"), ("10.0.0", "9.9.9")])
 def test_versions_are_compared_as_numbers(repo: Path, newer: str, older: str) -> None:
     """override の版の比較のテストです。文字列の順では逆になる版の組で、runtime の新しい版に workspace の値が更新されることを確認します。"""
-    with allure.step("文字列の順と数の順が逆になる版を置き、sync-runtime-overrides.mjs を動かす"):
+    with given_step(
+        f"文字列の順と数の順が逆になる、^{older} の workspace と ^{newer} の runtime がある"
+    ):
         paths = _setup(repo, _workspace(f"^{older}"), _lock(f"^{older}"), _runtime(f"^{newer}"))
+    with when_step("sync-runtime-overrides.mjs を実行する"):
         result = _run(repo)
-    with allure.step("新しい版に更新されたことを確かめる"):
+    with then_step("workspace が新しい版に更新される"):
         assert result.returncode == 0, result.stderr
         assert read_output(paths["workspace"]) == _workspace(f"^{newer}")
 
@@ -158,8 +161,8 @@ def test_versions_are_compared_as_numbers(repo: Path, newer: str, older: str) ->
 @allure.title("複数のキーが食い違うと、1 回の実行ですべてのキーを更新する")
 def test_several_differing_keys_are_updated_in_one_run(repo: Path) -> None:
     """`dompurify` と `image-size` の両方の override が runtime の `package.json` より古い場合のテストです。1 回の実行で、workspace と lock の 2 つのキーがどちらも runtime の値になることを確認します。"""
-    with allure.step(
-        "2 つのキーが古い workspace と lock を置き、sync-runtime-overrides.mjs を動かす"
+    with given_step(
+        "dompurify と image-size の 2 つの版が runtime より古い workspace と lock がある"
     ):
         paths = _setup(
             repo,
@@ -167,8 +170,9 @@ def test_several_differing_keys_are_updated_in_one_run(repo: Path) -> None:
             _lock("^3.4.17", "^2.0.3"),
             _runtime("^3.5.1", "^2.1.0"),
         )
+    with when_step("sync-runtime-overrides.mjs を 1 回実行する"):
         result = _run(repo)
-    with allure.step("2 つのキーが更新されたことを確かめる"):
+    with then_step("2 つのキーが workspace と lock の両方で更新される"):
         assert result.returncode == 0, result.stderr
         assert read_output(paths["workspace"]) == _workspace("^3.5.1", "^2.1.0")
         assert "  image-size: ^2.1.0\n  dompurify: ^3.5.1\n" in read_output(paths["lock"])
@@ -178,16 +182,16 @@ def test_several_differing_keys_are_updated_in_one_run(repo: Path) -> None:
 @allure.title("更新した後にもう一度動かすと、unchanged を出力し、ファイルを書き込まない")
 def test_second_run_after_update_leaves_files_unchanged(repo: Path) -> None:
     """古い override を更新した後に、スクリプトをもう一度実行した場合のテストです。2 回目は `unchanged:` の 1 行を出力し、ファイルの内容と更新時刻が 1 回目の後から変わらないことを確認します。"""
-    with allure.step("古い値の workspace と lock を置き、sync-runtime-overrides.mjs を 1 回動かす"):
+    with given_step("runtime の値に更新し終えた workspace と lock がある"):
         paths = _setup(repo, _workspace("^3.4.17"), _lock("^3.4.17"), _runtime("^3.5.1"))
         first = _run(repo)
         assert first.returncode == 0, first.stderr
         assert first.stderr.startswith("updated: ")
         contents = {name: read_output(path) for name, path in paths.items()}
         mtimes = {name: path.stat().st_mtime_ns for name, path in paths.items()}
-    with allure.step("sync-runtime-overrides.mjs をもう一度動かす"):
+    with when_step("sync-runtime-overrides.mjs をもう一度実行する"):
         second = _run(repo)
-    with allure.step("2 回目はファイルを書き込まず、unchanged を出力したことを確かめる"):
+    with then_step("ファイルを書き込まず、unchanged を出力する"):
         assert second.returncode == 0, second.stderr
         assert second.stderr.startswith("unchanged: ")
         assert {name: path.stat().st_mtime_ns for name, path in paths.items()} == mtimes
@@ -233,10 +237,11 @@ def test_unsyncable_overrides_stop_without_writing(
     repo: Path, case: str, workspace: str, lock: str, runtime: str, message: str
 ) -> None:
     """override の値をそろえられない場合のテストです。終了コードが 1 になり、標準エラー出力に `error:` で始まる理由を表示し、3 つのファイルが変更されないことを確認します。"""
-    with allure.step(f"{case} 状態のファイルを置き、sync-runtime-overrides.mjs を動かす"):
+    with given_step(f"{case}状態の workspace・lock・runtime がある"):
         paths = _setup(repo, workspace, lock, runtime)
+    with when_step("sync-runtime-overrides.mjs を実行する"):
         result = _run(repo)
-    with allure.step("終了コード 1 で止まり、ファイルが変わらないことを確かめる"):
+    with then_step("終了コード 1 で止まり、理由を出力して、どのファイルも変更しない"):
         assert result.returncode == 1
         assert result.stderr.startswith("error: ")
         assert message in result.stderr
@@ -248,11 +253,12 @@ def test_unsyncable_overrides_stop_without_writing(
 @allure.title("pnpm-lock.yaml が存在しないと、1 行のエラーで止まる")
 def test_missing_lock_stops_with_one_line_error(repo: Path) -> None:
     """`pnpm-lock.yaml` が存在しない場合のテストです。終了コードが 1 になり、標準エラー出力が `error: cannot read pnpm-lock.yaml` の 1 行であることを確認します。"""
-    with allure.step("lock の無いリポで sync-runtime-overrides.mjs を動かす"):
+    with given_step("pnpm-lock.yaml が無く、workspace と runtime だけがあるリポがある"):
         paths = _setup(repo, _workspace("^3.4.17"), "", _runtime("^3.5.1"))
         paths["lock"].unlink()
+    with when_step("sync-runtime-overrides.mjs を実行する"):
         result = _run(repo)
-    with allure.step("終了コード 1 で止まり、1 行のエラーが出ることを確かめる"):
+    with then_step("終了コード 1 で止まり、1 行のエラーを標準エラー出力に出す"):
         assert result.returncode == 1
         assert result.stderr.strip().count("\n") == 0
         assert result.stderr.startswith("error: cannot read pnpm-lock.yaml")

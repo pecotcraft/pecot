@@ -16,6 +16,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 
 from attach import run_attached  # noqa: E402
 from lane_targets import excluded_lane_targets  # noqa: E402
+from scenario import given_step, then_step, when_step  # noqa: E402
 
 _REPO = Path(__file__).resolve().parents[2]
 _REPORT_LANES = _REPO / ".githooks/scripts/test_report/report-lanes.json"
@@ -87,10 +88,12 @@ def _roots() -> dict[str, str]:
 @allure.title("`project.json` の収集結果に、置き場所の 4 種類がすべて含まれる")
 def test_project_files_include_all_kinds() -> None:
     """`git ls-files` から `project.json` を集める処理のテストです。`.githooks`・`.nx/nx-release`・`libs`・`plugins` の 4 種類の置き場所が、いずれも収集結果に含まれることを確認します。"""
-    with allure.step("project.json の一覧を読む"):
+    with given_step("リポジトリが git で管理するファイルの一覧がある"):
+        pass
+    with when_step("project.json の一覧を読む"):
         # 集め方が狭まると、下の突き合わせが抜けに気づかず通るので、置き場所の 4 種類を確かめる。
         files = _project_files()
-    with allure.step("全種類のプロジェクトのファイルが含まれることを確かめる"):
+    with then_step("4 種類の置き場所の project.json がすべて含まれる"):
         assert ".githooks/project.json" in files
         assert ".nx/nx-release/project.json" in files
         assert "libs/interface-spec/project.json" in files
@@ -100,33 +103,39 @@ def test_project_files_include_all_kinds() -> None:
 @allure.title("nx の test target は、すべて report-lanes.json に載っている")
 def test_every_test_target_is_listed() -> None:
     """`project.json` に定義された `test-` で始まる target（`nx:noop` を除く）のテストです。`report-lanes.json` に載っていない target が 1 件も存在しないことを確認します。"""
-    with allure.step("nx の test target を読む"):
+    with given_step("project.json の test target と report-lanes.json がある"):
+        pass
+    with when_step("nx の test target を読み、report-lanes.json に載る項目と突き合わせる"):
         listed = {(entry["project"], entry["target"]) for entry in _entries()}
         missing = sorted(f"{p}:{t}" for p, t in set(_test_targets()) - listed)
-    with allure.step("すべてが report-lanes.json に載っていることを確かめる"):
+    with then_step("すべての test target が report-lanes.json に載っている"):
         assert missing == [], f"report-lanes.json に無い target: {missing}"
 
 
 @allure.title("report-lanes.json の項目は、すべて実在する nx の target を指す")
 def test_every_entry_is_a_real_target() -> None:
     """`report-lanes.json` の各項目のテストです。project と target の組み合わせが、nx に存在しない項目が 1 件も存在しないことを確認します。"""
-    with allure.step("report-lanes.json の項目を読む"):
+    with given_step("report-lanes.json と project.json の test target がある"):
+        pass
+    with when_step("report-lanes.json の項目を読み、nx の test target と突き合わせる"):
         targets = _test_targets()
         unknown = sorted(
             f"{entry['project']}:{entry['target']}"
             for entry in _entries()
             if (entry["project"], entry["target"]) not in targets
         )
-    with allure.step("すべてが nx の実在の target であることを確かめる"):
+    with then_step("すべての項目が、nx に存在する target を指す"):
         assert unknown == [], f"nx に無い target: {unknown}"
 
 
 @allure.title("report-lanes.json の項目は、project と target の組み合わせが重ならない")
 def test_entries_are_unique() -> None:
     """`report-lanes.json` の項目の識別子（`project:target`）に、重複が存在しないことを確認するテストです。"""
-    with allure.step("項目の識別子を集める"):
+    with given_step("report-lanes.json の項目がある"):
+        pass
+    with when_step("項目の識別子を集める"):
         ids = _entry_ids()
-    with allure.step("識別子が重ならないことを確かめる"):
+    with then_step("識別子が重ならない"):
         assert len(ids) == len(set(ids))
 
 
@@ -134,9 +143,15 @@ def test_entries_are_unique() -> None:
 @pytest.mark.parametrize("entry", _entries(), ids=_entry_ids())
 def test_entry_has_either_results_or_excluded(entry: dict[str, Any]) -> None:
     """`report-lanes.json` の各項目のテストです。使える項目名が決まった範囲に収まり、`results` と `excluded` のうち一方だけが存在し、値が空でない文字列であることを確認します。"""
-    with allure.step("項目のキーの種類を確かめる"):
-        assert set(entry) <= {"project", "target", "plugin", "results", "excluded"}
+    with given_step("レポートの項目がある"):
+        pass
+    with when_step("項目のキーを集める"):
+        keys = set(entry)
         kinds = [key for key in ("results", "excluded") if key in entry]
+    with then_step(
+        "使える項目名の範囲に収まり、results と excluded のどちらか一方だけが空でない文字列で存在する"
+    ):
+        assert keys <= {"project", "target", "plugin", "results", "excluded"}
         assert len(kinds) == 1, f"results と excluded のどちらか一方だけが要ります: {kinds}"
         assert isinstance(entry[kinds[0]], str) and entry[kinds[0]]
 
@@ -144,20 +159,24 @@ def test_entry_has_either_results_or_excluded(entry: dict[str, Any]) -> None:
 @allure.title("レポートに載せるレーンは、期待する一覧と一致する")
 def test_included_lanes_match_the_list() -> None:
     """`results` を持つ項目、つまりレポートに載せるレーンのテストです。レーンの一覧が、期待する一覧と過不足なく一致することを確認します。"""
-    with allure.step("results を持つ項目を集める"):
+    with given_step("report-lanes.json と、期待するレーンの一覧がある"):
+        pass
+    with when_step("results を持つ項目を集める"):
         included = sorted(f"{e['project']}:{e['target']}" for e in _entries() if "results" in e)
-    with allure.step("含めるレーンが期待の一覧と同じことを確かめる"):
+    with then_step("含めるレーンが、期待の一覧と過不足なく一致する"):
         assert included == _INCLUDED
 
 
 @allure.title("report-lanes.json で除外するレーンは、CI のレーンにしない target のレーンだけになる")
 def test_excluded_reasons() -> None:
     """`excluded` を持つ項目のテストです。除外するレーンが `test-cuj` と `test-eval` だけで、target が `NX_LANE_EXCLUDED_TARGETS` にあり、理由がその変数の名前を示すことを確認します。"""
-    with allure.step("除外の理由を集める"):
+    with given_step("report-lanes.json の excluded を持つ項目がある"):
+        pass
+    with when_step("除外の理由を集める"):
         reasons = {
             f"{e['project']}:{e['target']}": e["excluded"] for e in _entries() if "excluded" in e
         }
-    with allure.step("除外するレーンが CUJ のテストと eval のレーンだけであることを確かめる"):
+    with then_step("除外するレーンは CUJ のテストと eval のレーンだけで、理由が変数の名前を示す"):
         assert sorted(reasons) == [
             "pecot-coordinator:test-cuj",
             "pecot-tools:test-cuj",
@@ -177,13 +196,15 @@ def test_excluded_reasons() -> None:
 )
 def test_results_is_in_outputs(entry: dict[str, Any]) -> None:
     """レポートに載せる各レーンの `results` のテストです。`project.json` の `outputs` から求めたパスの一覧に、`results` の値が含まれることを確認します。"""
-    with allure.step("target の outputs を読む"):
+    with given_step("レポートに載せるレーンの項目がある"):
+        pass
+    with when_step("target の outputs を読む"):
         root, definition = _test_targets()[(entry["project"], entry["target"])]
         outputs = [
             output.replace("{projectRoot}", root).replace("{workspaceRoot}/", "").rstrip("/")
             for output in definition.get("outputs", [])
         ]
-    with allure.step("results が outputs に入っていることを確かめる"):
+    with then_step("results が outputs に含まれる"):
         assert entry["results"] in outputs, (
             f"{entry['project']}:{entry['target']} の outputs: {outputs}"
         )
@@ -197,10 +218,13 @@ def test_results_is_in_outputs(entry: dict[str, Any]) -> None:
 )
 def test_results_path_shape(entry: dict[str, Any]) -> None:
     """レポートに載せる各レーンの `results` のテストです。名前が `allure-results` で、パスが `<project のルート>/test-results/<target>/allure-results` の形であることを確認します。"""
-    with allure.step("results の path の形を確かめる"):
+    with given_step("レポートに載せるレーンの項目がある"):
+        pass
+    with when_step("project のルートを読む"):
+        root = _roots()[entry["project"]]
+    with then_step("results のパスが、project のルート配下の決まった形になる"):
         # allure-reporter.ts と run.sh が、この形でディレクトリを作る。
         assert PurePosixPath(entry["results"]).name == "allure-results"
-        root = _roots()[entry["project"]]
         assert entry["results"] == f"{root}/test-results/{entry['target']}/allure-results"
 
 
@@ -210,9 +234,11 @@ def test_results_path_shape(entry: dict[str, Any]) -> None:
 @pytest.mark.parametrize("entry", _entries(), ids=_entry_ids())
 def test_plugin_only_for_release_units(entry: dict[str, Any]) -> None:
     """`report-lanes.json` の各項目の `plugin` のテストです。リリース版の単位（`targets.json` の `plugins` のキー）の project では `plugin` が project 名と一致することを確認します。ほかの project では `plugin` が存在しないことを確認します。"""
-    with allure.step("リリース版の単位の名前を読む"):
+    with given_step("report-lanes.json の項目と、リリース版の単位の一覧がある"):
+        pass
+    with when_step("リリース版の単位の名前を読む"):
         units = set(json.loads(_TARGETS.read_text(encoding="utf-8"))["plugins"])
-    with allure.step("plugin の項目がリリース版の単位にだけあることを確かめる"):
+    with then_step("plugin の項目は、リリース版の単位の project にだけある"):
         if entry["project"] in units:
             assert entry.get("plugin") == entry["project"]
         else:
@@ -222,10 +248,12 @@ def test_plugin_only_for_release_units(entry: dict[str, Any]) -> None:
 @allure.title("リリース版の単位は、どれも report-lanes.json に、results を持つレーンがある")
 def test_every_release_unit_has_a_lane_in_the_report() -> None:
     """`targets.json` の `plugins` のキー（リリース版の単位）のテストです。どの単位も、`plugin` が単位の名前で `results` を持つレーンを、`report-lanes.json` に 1 つ以上持つことを確認します。"""
-    with allure.step("リリース版の単位と、レポートに載るレーンの plugin を読む"):
+    with given_step("リリース版の単位の一覧と、report-lanes.json がある"):
+        pass
+    with when_step("リリース版の単位と、レポートに載るレーンの plugin を読む"):
         units = set(json.loads(_TARGETS.read_text(encoding="utf-8"))["plugins"])
         owners = {e["plugin"] for e in _entries() if "results" in e and "plugin" in e}
-    with allure.step("どの単位にもレーンがあることを確かめる"):
+    with then_step("どの単位にも、results を持つレーンがある"):
         assert sorted(units - owners) == []
 
 
@@ -250,9 +278,11 @@ def _js_slug(lanes: list[str]) -> list[str]:
 @allure.title("実際の report-lanes.json から、すべてのレーンの job を 1 行の JSON で出力する")
 def test_real_lanes_make_one_job_per_lane_on_one_line() -> None:
     """`lanes.py` を引数なしで実行した場合のテストです。標準出力が改行 1 つの JSON で、job の順序と先頭の内容が期待どおりであり、slug が ci.yml の matrix と一致することを確認します。"""
-    with allure.step("実際のレーンの一覧で CLI を動かす"):
+    with given_step("実際の report-lanes.json がある"):
+        pass
+    with when_step("引数なしで lanes.py を実行する"):
         result = _run()
-    with allure.step("終了コード・1 行の matrix・レーンごとの job を確かめる"):
+    with then_step("終了コード 0 で、1 行の matrix にレーンごとの job が並ぶ"):
         assert result.returncode == 0, result.stderr
         assert result.stdout.count("\n") == 1
         matrix = json.loads(result.stdout)
@@ -268,7 +298,7 @@ def test_real_lanes_make_one_job_per_lane_on_one_line() -> None:
 @allure.title("レーン名から作る slug は、ci.yml の matrix の式と一致する")
 def test_slug_matches_ci_matrix(tmp_path: Path) -> None:
     """記号や空白を含むレーン名を持つ `report-lanes.json` から、`lanes.py` が slug を作る場合のテストです。`list-test-lanes.sh` の JavaScript の式と同じ slug になり、除外したレーンは出力に含まれないことを確認します。"""
-    with allure.step("記号を含むレーン名の一覧を書いて CLI を動かす"):
+    with given_step("記号や空白を含むレーン名と除外したレーンを持つ report-lanes.json がある"):
         lanes = ["p:test-a", "p/x:test b", "p.q_r:test-c"]
         path = tmp_path / "report-lanes.json"
         path.write_text(
@@ -281,8 +311,9 @@ def test_slug_matches_ci_matrix(tmp_path: Path) -> None:
             ),
             encoding="utf-8",
         )
+    with when_step("その report-lanes.json で lanes.py を実行する"):
         result = _run(str(path))
-    with allure.step("slug が CI の matrix と合うことを確かめる"):
+    with then_step("slug が CI の matrix の式と合い、除外したレーンは出力に含まれない"):
         assert result.returncode == 0, result.stderr
         by_lane = {job["lane"]: job["slug"] for job in json.loads(result.stdout)}
         assert [by_lane[lane] for lane in lanes] == _js_slug(lanes)
@@ -309,11 +340,12 @@ def test_slug_matches_ci_matrix(tmp_path: Path) -> None:
 )
 def test_broken_lanes_stop_with_one_line(tmp_path: Path, lanes: object, message: str) -> None:
     """形式が正しくない `report-lanes.json` を渡した場合のテストです。終了コードが 1 になり、標準出力が空で、標準エラー出力に原因を示す 1 行のメッセージが表示されることを確認します。"""
-    with allure.step("読めないレーンの一覧を書いて CLI を動かす"):
+    with given_step("形式が正しくない report-lanes.json がある"):
         path = tmp_path / "report-lanes.json"
         path.write_text(json.dumps(lanes), encoding="utf-8")
+    with when_step("その report-lanes.json で lanes.py を実行する"):
         result = _run(str(path))
-    with allure.step("終了コード 1 と 1 行のエラーの出力を確かめる"):
+    with then_step("終了コード 1 で、標準出力が空になり、原因を示す 1 行のエラーを出力する"):
         assert result.returncode == 1
         assert result.stdout == ""
         assert message in result.stderr
@@ -323,9 +355,11 @@ def test_broken_lanes_stop_with_one_line(tmp_path: Path, lanes: object, message:
 @allure.title("report-lanes.json が存在しないと、`ERROR:` で始まるメッセージを表示して止まる")
 def test_missing_file_stops(tmp_path: Path) -> None:
     """存在しないファイルのパスを渡して `lanes.py` を実行した場合のテストです。終了コードが 1 になり、標準出力が空で、標準エラー出力が `ERROR: ` で始まることを確認します。"""
-    with allure.step("存在しないファイルで CLI を動かす"):
+    with given_step("存在しない report-lanes.json のパスがある"):
+        pass
+    with when_step("そのパスで lanes.py を実行する"):
         result = _run(str(tmp_path / "none.json"))
-    with allure.step("終了コード 1 と ERROR の出力を確かめる"):
+    with then_step("終了コード 1 で、標準出力が空になり、ERROR で始まるエラーを出力する"):
         assert result.returncode == 1
         assert result.stdout == ""
         assert result.stderr.startswith("ERROR: ")

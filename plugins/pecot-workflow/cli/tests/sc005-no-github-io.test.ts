@@ -23,13 +23,16 @@ const CHECK_TOOL_FILES = [
   'commands/project-check.ts',
 ].map(file => path.join(CLI_SRC, file))
 
+// 秘密鍵を会話に通さないため、GitHub に読み書きしてよいツール。.claude/rules/pecot-workflow-tools.md の例外。起点にも、辿る先にもしない
+const GITHUB_IO_TOOL_FILES: ReadonlySet<string> = new Set([path.join(CLI_SRC, 'commands/app-create.ts')])
+
 // ツールを defineTool() で定義するファイルと、ツールを呼ぶ MCP のサーバ
 const TOOL_ENTRY_FILES = [
   ...readdirSync(path.join(CLI_SRC, 'commands'))
     .filter(name => name.endsWith('.ts') && readFileSync(path.join(CLI_SRC, 'commands', name), 'utf8').includes('defineTool('))
     .map(name => path.join(CLI_SRC, 'commands', name)),
   path.join(CLI_SRC, 'mcp/server.ts'),
-]
+].filter(file => !GITHUB_IO_TOOL_FILES.has(file))
 
 const GITHUB_INFRA = path.join(CORE_SRC, 'infra/github')
 
@@ -103,7 +106,7 @@ function forbiddenImports(entry: string): string[] {
   const queue = [entry]
   while (queue.length > 0) {
     const file = queue.shift() ?? ''
-    if (seen.has(file)) continue
+    if (seen.has(file) || GITHUB_IO_TOOL_FILES.has(file)) continue
     seen.add(file)
     for (const target of valueImports(file)) {
       if (isForbidden(target)) {

@@ -11,6 +11,7 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import allure
 from attach import run_attached  # noqa: E402
+from scenario import given_step, then_step, when_step  # noqa: E402
 
 _REPO_ROOT = Path(__file__).resolve().parents[2]
 _SCRIPT = _REPO_ROOT / ".devcontainer" / "scripts" / "exclude-pages-store.sh"
@@ -57,26 +58,46 @@ def _remote_refs(git: Git, repo: Path) -> list[str]:
 def test_excludes_pages_store_and_removes_tracking_ref(
     git_repo: Callable[..., Path], git: Git, run_script: RunScript, tmp_path: Path
 ) -> None:
-    """pages-store ブランチを持つ取得元から clone したリポジトリで、`exclude-pages-store.sh` を 2 回実行するテストです。fetch の refspec に除外の指定が 1 つだけ加わり、`fetch --prune` のあとも `pages-store` が取得されないことを確認します。"""
-    with allure.step("pages-store を持つ取得元を clone する"):
+    """pages-store ブランチを持つ取得元から clone したリポジトリで、`exclude-pages-store.sh` を 2 回実行するテストです。fetch の refspec に除外の指定が 1 つだけ加わり、`pages-store` の追跡 ref が削除されることを確認します。"""
+    with given_step("pages-store ブランチを持つ取得元から clone したリポジトリがある"):
         src = _source(git_repo, git)
         clone = _clone(git, src, tmp_path / "clone")
         assert "refs/remotes/origin/pages-store" in _remote_refs(git, clone)
 
-    with allure.step("exclude-pages-store.sh を 2 回動かし、取得の対象と追跡 ref を確かめる"):
+    with when_step("exclude-pages-store.sh を 2 回実行する"):
         for _ in range(2):
             result = run_script(_SCRIPT, str(clone))
             assert result.returncode == 0, result.stderr
 
+    with then_step("取得の対象に除外の指定が 1 つだけ加わり、pages-store の追跡 ref が無くなる"):
         assert _fetch_refspecs(git, clone) == [_DEFAULT_FETCH, _EXCLUDE]
         assert _remote_refs(git, clone) == ["refs/remotes/origin/HEAD", "refs/remotes/origin/main"]
 
+
+@allure.title(
+    "exclude-pages-store.sh を実行した後に fetch --prune すると、pages-store を取得しない"
+)
+def test_fetch_prune_after_exclusion_does_not_retrieve_pages_store(
+    git_repo: Callable[..., Path], git: Git, run_script: RunScript, tmp_path: Path
+) -> None:
+    """`exclude-pages-store.sh` を実行した clone で、取得元に新しい commit を作り、`fetch --prune` を実行するテストです。`pages-store` は取得されず、`origin/main` は取得元の `main` に追従することを確認します。"""
+    with given_step("exclude-pages-store.sh を 2 回実行した clone と、その取得元がある"):
+        src = _source(git_repo, git)
+        clone = _clone(git, src, tmp_path / "clone")
+        for _ in range(2):
+            result = run_script(_SCRIPT, str(clone))
+            assert result.returncode == 0, result.stderr
+
+    with when_step(
+        "取得元の main と pages-store に新しい commit を作り、clone で fetch --prune する"
+    ):
         _commit(git, src, "main2.txt")
         git(src, "switch", "-q", "pages-store")
         _commit(git, src, "store2.txt")
         git(src, "switch", "-q", "main")
         git(clone, "fetch", "-q", "--prune")
 
+    with then_step("pages-store は取得されず、origin/main は取得元の main と同じ commit になる"):
         assert git(clone, "branch", "-r", "--format=%(refname:short)").stdout.splitlines() == [
             "origin",
             "origin/main",
@@ -89,16 +110,19 @@ def test_defaults_to_repo_holding_the_script(
     git_repo: Callable[..., Path], git: Git, run_script: RunScript, tmp_path: Path
 ) -> None:
     """リポジトリの中に置いた `exclude-pages-store.sh` を、別のディレクトリから引数なしで実行するテストです。スクリプトを含むリポジトリで、`pages-store` が取得の対象から外れることを確認します。"""
-    with allure.step("clone の中に script を写し、引数なしで動かす"):
+    with given_step("スクリプトを含む clone と、その外のディレクトリがある"):
         src = _source(git_repo, git)
         clone = _clone(git, src, tmp_path / "clone")
         script = clone / ".devcontainer" / "scripts" / "exclude-pages-store.sh"
         script.parent.mkdir(parents=True)
         shutil.copy(_SCRIPT, script)
 
+    with when_step("clone の外のディレクトリから、引数なしでスクリプトを実行する"):
         result = run_script(script, cwd=tmp_path)
 
-    with allure.step("script のあるリポの取得の対象と追跡 ref が変わることを確かめる"):
+    with then_step(
+        "スクリプトを含む clone の取得の対象が変わり、pages-store の追跡 ref が無くなる"
+    ):
         assert result.returncode == 0, result.stderr
         assert _fetch_refspecs(git, clone) == [_DEFAULT_FETCH, _EXCLUDE]
         assert _remote_refs(git, clone) == ["refs/remotes/origin/HEAD", "refs/remotes/origin/main"]
@@ -109,12 +133,13 @@ def test_leaves_repo_without_origin_unchanged(
     git_repo: Callable[..., Path], git: Git, run_script: RunScript
 ) -> None:
     """`origin` を持たないリポジトリで `exclude-pages-store.sh` を実行するテストです。終了コード 0 で終わり、`remote.*` の設定が追加されないことを確認します。"""
-    with allure.step("origin の無いリポで exclude-pages-store.sh を動かす"):
+    with given_step("origin を持たないリポジトリがある"):
         repo = git_repo("lone", initial_branch="main")
 
+    with when_step("exclude-pages-store.sh を実行する"):
         result = run_script(_SCRIPT, str(repo))
 
-    with allure.step("終了コード 0 で、remote の設定が増えないことを確かめる"):
+    with then_step("終了コード 0 で終わり、remote の設定は増えない"):
         assert result.returncode == 0, result.stderr
         remotes = run_attached(
             ["git", "config", "--get-regexp", "^remote\\."],

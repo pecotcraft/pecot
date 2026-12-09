@@ -15,6 +15,7 @@ import allure
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 
 from attach import read_output, run_attached  # noqa: E402
+from scenario import given_step, then_step, when_step  # noqa: E402
 
 _SCENARIO_DIR = Path(__file__).resolve().parents[1] / "scripts" / "test_report" / "pytest"
 
@@ -66,9 +67,15 @@ def _shape(steps: list[dict[str, Any]]) -> list[tuple[str, str, list[Any]]]:
 @allure.title("3 つの補助は、目印の付いた step を順に作り、入れ子の step を When の内側に入れる")
 def test_helpers_make_marked_steps_in_order(tmp_path: Path) -> None:
     """`given_step`・`when_step`・`then_step` を順に使い、When の中で `allure.step` を入れ子にしたテストを、pytest の子プロセスで実行するテストです。Allure の結果の step が `Given:`・`When:`・`Then:` の目印付きの名前でこの順に並び、入れ子の step は目印なしで When の内側に入ります。どれも passed になることも確認します。"""
-    with allure.step("補助を使う成功するテストを、--alluredir を付けて子の pytest で動かす"):
+    with given_step(
+        "3 つの補助を使い、When の中で allure.step を入れ子にした成功するテストのコードがある"
+    ):
+        pass
+    with when_step("そのテストを、--alluredir を付けて子の pytest で実行する"):
         result = _run(tmp_path, _PASSING)
-    with allure.step("結果の step の名前・状態・入れ子を比べる"):
+    with then_step(
+        "step が目印付きの名前でこの順に並び、入れ子の step は目印なしで When の内側に入る"
+    ):
         assert result["status"] == "passed"
         assert _shape(result["steps"]) == [
             ("Given: 値が 1 ある", "passed", []),
@@ -80,11 +87,11 @@ def test_helpers_make_marked_steps_in_order(tmp_path: Path) -> None:
 @allure.title("Then の中で assert が失敗すると、Then の step だけが failed になる")
 def test_failed_assert_marks_only_the_then_step(tmp_path: Path) -> None:
     """Then の step の中で assert を失敗させたテストを、pytest の子プロセスで実行するテストです。テストの結果が failed になり、Then の step が failed、その前の Given と When の step が passed になることを確認します。"""
-    with allure.step(
-        "Then の中で assert が失敗するテストを、--alluredir を付けて子の pytest で動かす"
-    ):
+    with given_step("Then の中で assert が失敗するテストのコードがある"):
+        pass
+    with when_step("そのテストを、--alluredir を付けて子の pytest で実行する"):
         result = _run(tmp_path, _FAILING)
-    with allure.step("結果と step の状態を比べる"):
+    with then_step("テストの結果が failed になり、Then の step だけが failed になる"):
         assert result["status"] == "failed"
         assert _shape(result["steps"]) == [
             ("Given: 値が 1 ある", "passed", []),

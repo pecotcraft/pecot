@@ -8,6 +8,7 @@ from collections.abc import Callable
 from pathlib import Path
 
 import allure
+from scenario import given_step, then_step, when_step
 
 _REPO_ROOT = Path(__file__).resolve().parents[2]
 _SCRIPT = _REPO_ROOT / ".devcontainer" / "scripts" / "cloud-setup.sh"
@@ -62,12 +63,11 @@ def _snapshot(opt: Path) -> dict[str, str]:
 )
 def test_links_node24_commands_into_node22_bin(tmp_path: Path, run_script: RunScript) -> None:
     """node22 と node24 を持つ VM の `/opt` に当たるディレクトリで `cloud-setup.sh` を実行するテストです。node22 の bin の `node`・`npm`・`npx`・`corepack` が node24 の実体を指すことを確認します。node24 が同じ名前を持つ `claude` と、`pnpm` は元のまま残ることも確認します。"""
-    with allure.step("node22 と node24 を持つ /opt の代わりを作る"):
+    with given_step("node22 と node24 を持つ /opt の代わりがある"):
         opt = _fake_opt(tmp_path)
-
-    result = run_script(_SCRIPT, str(opt))
-
-    with allure.step("node22 の bin のリンク先と、残ったコマンドを確かめる"):
+    with when_step("cloud-setup.sh を実行する"):
+        result = run_script(_SCRIPT, str(opt))
+    with then_step("node22 の bin のコマンドが node24 を指し、claude と pnpm は元のまま残る"):
         assert result.returncode == 0, result.stderr
         node22_bin = opt / "node22/bin"
         for name in _NODE24_COMMANDS:
@@ -83,12 +83,11 @@ def test_links_node24_commands_into_node22_bin(tmp_path: Path, run_script: RunSc
 @allure.title("node24 の npmrc に、npm の global の置き場所として node22 を書く")
 def test_writes_node22_as_npm_global_prefix(tmp_path: Path, run_script: RunScript) -> None:
     """node22 と node24 を持つディレクトリで `cloud-setup.sh` を実行するテストです。npm が global に入れるコマンドを PATH の上の node22 に置くよう、`node24/etc/npmrc` の `prefix` が node22 を指すことを確認します。"""
-    with allure.step("node22 と node24 を持つ /opt の代わりを作る"):
+    with given_step("node22 と node24 を持つ /opt の代わりがある"):
         opt = _fake_opt(tmp_path)
-
-    result = run_script(_SCRIPT, str(opt))
-
-    with allure.step("node24 の npmrc の中身を確かめる"):
+    with when_step("cloud-setup.sh を実行する"):
+        result = run_script(_SCRIPT, str(opt))
+    with then_step("node24 の npmrc の prefix が node22 を指す"):
         assert result.returncode == 0, result.stderr
         assert (opt / "node24/etc/npmrc").read_text(
             encoding="utf-8"
@@ -100,16 +99,17 @@ def test_writes_node22_as_npm_global_prefix(tmp_path: Path, run_script: RunScrip
 )
 def test_carries_over_node22_npmrc(tmp_path: Path, run_script: RunScript) -> None:
     """`registry` と古い `prefix` を書いた `node22/etc/npmrc` を置いて `cloud-setup.sh` を実行するテストです。`node24/etc/npmrc` に `registry` の行が残り、`prefix` が node22 を指す 1 行だけになることを確認します。"""
-    with allure.step("npm の設定ファイルを持つ node22 と、node24 を用意する"):
+    with given_step("npm の設定ファイルを持つ node22 と、node24 を持つ /opt の代わりがある"):
         opt = _fake_opt(tmp_path)
         (opt / "node22/etc").mkdir()
         (opt / "node22/etc/npmrc").write_text(
             "registry=https://registry.example.test/\nprefix=/old\n", encoding="utf-8"
         )
-
-    result = run_script(_SCRIPT, str(opt))
-
-    with allure.step("node24 の npmrc の中身を確かめる"):
+    with when_step("cloud-setup.sh を実行する"):
+        result = run_script(_SCRIPT, str(opt))
+    with then_step(
+        "node24 の npmrc に registry の行が残り、prefix が node22 を指す 1 行だけになる"
+    ):
         assert result.returncode == 0, result.stderr
         assert (opt / "node24/etc/npmrc").read_text(encoding="utf-8") == (
             f"registry=https://registry.example.test/\nprefix={opt / 'node22'}\n"
@@ -119,12 +119,11 @@ def test_carries_over_node22_npmrc(tmp_path: Path, run_script: RunScript) -> Non
 @allure.title("切り替えた後に、node22 の bin の node が返す版を出力する")
 def test_prints_node_version_after_switch(tmp_path: Path, run_script: RunScript) -> None:
     """node22 と node24 を持つディレクトリで `cloud-setup.sh` を実行するテストです。標準エラー出力の最後の行に、node22 の bin の `node` が返す node24 の版を表示することを確認します。"""
-    with allure.step("node22 と node24 を持つ /opt の代わりを作る"):
+    with given_step("node22 と node24 を持つ /opt の代わりがある"):
         opt = _fake_opt(tmp_path)
-
-    result = run_script(_SCRIPT, str(opt))
-
-    with allure.step("出力の最後の行を確かめる"):
+    with when_step("cloud-setup.sh を実行する"):
+        result = run_script(_SCRIPT, str(opt))
+    with then_step("標準エラー出力の最後の行に、切り替えた Node の版が出る"):
         assert result.returncode == 0, result.stderr
         assert result.stderr.splitlines()[-1] == "set: default Node v24.22.3"
 
@@ -132,15 +131,16 @@ def test_prints_node_version_after_switch(tmp_path: Path, run_script: RunScript)
 @allure.title("2 度実行しても、1 度目と同じリンクと npmrc のままで、終了コード 0 で終わる")
 def test_second_run_keeps_same_result(tmp_path: Path, run_script: RunScript) -> None:
     """`cloud-setup.sh` を同じディレクトリで 2 度実行するテストです。2 度目も終了コード 0 で終わり、リンクと npmrc が 1 度目の後と同じになることを確認します。"""
-    with allure.step("node22 と node24 を持つ /opt の代わりを作り、1 度目を実行する"):
+    with given_step(
+        "node22 と node24 を持つ /opt の代わりに、cloud-setup.sh を 1 度実行した後の状態がある"
+    ):
         opt = _fake_opt(tmp_path)
         first = run_script(_SCRIPT, str(opt))
         assert first.returncode == 0, first.stderr
         after_first = _snapshot(opt)
-
-    second = run_script(_SCRIPT, str(opt))
-
-    with allure.step("2 度目の終了コードと、ファイルとリンクを確かめる"):
+    with when_step("cloud-setup.sh をもう一度実行する"):
+        second = run_script(_SCRIPT, str(opt))
+    with then_step("終了コード 0 で終わり、リンクと npmrc が 1 度目の後と同じになる"):
         assert second.returncode == 0, second.stderr
         assert _snapshot(opt) == after_first
 
@@ -150,13 +150,14 @@ def test_second_run_keeps_same_result(tmp_path: Path, run_script: RunScript) -> 
 )
 def test_skips_without_node24(tmp_path: Path, run_script: RunScript) -> None:
     """node24 の無いディレクトリで `cloud-setup.sh` を実行するテストです。セッションの開始を止めないよう終了コード 0 で終わり、node22 を変えず、node24 が無いことを標準エラー出力に出すことを確認します。"""
-    with allure.step("node22 だけを持つ /opt の代わりを作る"):
+    with given_step("node22 だけを持つ /opt の代わりがある"):
         opt = _fake_opt(tmp_path, node24=False)
         before = _snapshot(opt)
-
-    result = run_script(_SCRIPT, str(opt))
-
-    with allure.step("終了コード・標準エラー出力・ファイルとリンクを確かめる"):
+    with when_step("cloud-setup.sh を実行する"):
+        result = run_script(_SCRIPT, str(opt))
+    with then_step(
+        "終了コード 0 で終わり、何も変えず、node24 の node が無いことを標準エラー出力に出す"
+    ):
         assert result.returncode == 0
         assert f"warning: {opt}/node24/bin/node not found" in result.stderr
         assert _snapshot(opt) == before
@@ -167,13 +168,14 @@ def test_skips_without_node24(tmp_path: Path, run_script: RunScript) -> None:
 )
 def test_skips_without_node22(tmp_path: Path, run_script: RunScript) -> None:
     """node22 の無いディレクトリで `cloud-setup.sh` を実行するテストです。終了コード 0 で終わり、node24 を変えず、node22 の bin が無いことを標準エラー出力に出すことを確認します。"""
-    with allure.step("node24 だけを持つ /opt の代わりを作る"):
+    with given_step("node24 だけを持つ /opt の代わりがある"):
         opt = _fake_opt(tmp_path, node22=False)
         before = _snapshot(opt)
-
-    result = run_script(_SCRIPT, str(opt))
-
-    with allure.step("終了コード・標準エラー出力・ファイルとリンクを確かめる"):
+    with when_step("cloud-setup.sh を実行する"):
+        result = run_script(_SCRIPT, str(opt))
+    with then_step(
+        "終了コード 0 で終わり、何も変えず、node22 の bin が無いことを標準エラー出力に出す"
+    ):
         assert result.returncode == 0
         assert f"warning: {opt}/node22/bin not found" in result.stderr
         assert _snapshot(opt) == before

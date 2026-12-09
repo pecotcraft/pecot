@@ -11,6 +11,9 @@
 set -euo pipefail
 
 TESTS_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)/../tests"
+# シナリオの補助（scenario.py）を読めるようにする。run.sh と同じ置き場を渡す。
+PYTHONPATH="$(dirname "$TESTS_DIR")/scripts/test_report/pytest${PYTHONPATH:+:$PYTHONPATH}"
+export PYTHONPATH
 
 # テストの step に allure を使う。版は run.sh と同じにする。
 uvx --python 3.12 --with allure-pytest==2.16.2 pytest "$TESTS_DIR/test_nx_env_inputs.py" -q --import-mode=importlib -p no:cacheprovider

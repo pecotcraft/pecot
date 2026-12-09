@@ -10,6 +10,7 @@ import re
 from pathlib import Path
 
 import allure
+from scenario import given_step, then_step, when_step
 
 # parents[0]=tests, [1]=.githooks, [2]=リポルート。
 _REPO_ROOT = Path(__file__).resolve().parents[2]
@@ -32,16 +33,15 @@ def _devcontainer_version() -> str:
 @allure.title("devcontainer の playwright-deps の版は、pnpm-lock.yaml の playwright の版と一致する")
 def test_playwright_deps_version_matches_lock() -> None:
     """`.devcontainer/devcontainer.json` の `playwright-deps` の `version` と、`pnpm-lock.yaml` の `playwright` のテストです。lock に `playwright` の版が 1 つだけ存在し、devcontainer の版がそれと一致していることを確認します。"""
-    with allure.step("pnpm-lock.yaml の playwright の版を読む"):
+    with given_step("pnpm-lock.yaml と devcontainer.json がある"):
+        lock_path = _REPO_ROOT / "pnpm-lock.yaml"
+        assert lock_path.exists()
+    with when_step("pnpm-lock.yaml の playwright の版を読む"):
         locked = _lock_playwright_versions()
-
-    with allure.step("playwright の版が見つかることを確かめる"):
-        assert locked, "pnpm-lock.yaml に playwright@X.Y.Z がない"
-
-    with allure.step("devcontainer.json の playwright-deps の版を読む"):
+    with when_step("devcontainer.json の playwright-deps の版を読む"):
         actual = _devcontainer_version()
-
-    with allure.step("版が lock と一致し、複数版でないことを確かめる"):
+    with then_step("playwright の版が見つかり、devcontainer の版が lock と一致して、複数版でない"):
+        assert locked, "pnpm-lock.yaml に playwright@X.Y.Z がない"
         assert actual in locked, (
             "devcontainer.json の playwright-deps の version を pnpm-lock.yaml の playwright にそろえる。"
             f" devcontainer.json: {actual}、pnpm-lock.yaml の playwright: {locked}"

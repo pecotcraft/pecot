@@ -41,6 +41,56 @@ export interface CommandIo {
   子プロセスの生の出力を受け取る。MCP だけが渡す
   */
   readonly log?: (text: string) => void
+  /**
+  クライアントへの入力の要求（MCP の Multi Round-Trip Requests）の答えを読む。MCP だけが渡す
+  */
+  readonly inputs?: CommandInputs
+}
+
+/**
+呼び直しで届いた、1 つの入力の要求への答え。url は elicitation の URL モードへの利用者の操作
+*/
+export type InputAnswer = { readonly kind: 'missing' } | { readonly kind: 'url', readonly action: 'accept' | 'decline' | 'cancel' }
+
+/**
+クライアントへの入力の要求の、宣言と答え。要求は InputRequired を投げて出す
+*/
+export interface CommandInputs {
+  /**
+  クライアントが elicitation の URL モードを宣言している
+  */
+  readonly supportsUrl: boolean
+  /**
+  呼び直しの inputResponses から key の答えを読む。1 回目の呼び出しでは missing
+  */
+  readonly answer: (key: string) => InputAnswer
+  /**
+  呼び直しで届いた、検証済みの requestState の中身。1 回目は undefined
+  */
+  readonly state: string | undefined
+}
+
+/**
+elicitation の URL モードで利用者に開いてもらう URL と、その案内の文
+*/
+export interface UrlInputRequest {
+  readonly url: string
+  readonly message: string
+}
+
+/**
+クライアントに入力を求めて、呼び直しを待つための例外。MCP のサーバが input_required の結果にする。
+state は呼び直しで CommandInputs.state として戻る。署名はサーバが行い、中身は読まれうるので秘密を入れない
+*/
+export class InputRequired extends BaseError {
+  readonly requests: Readonly<Record<string, UrlInputRequest>>
+  readonly state: string
+
+  constructor(requests: Readonly<Record<string, UrlInputRequest>>, state: string) {
+    super(`input required: ${Object.keys(requests).join(', ')}`)
+    this.requests = requests
+    this.state = state
+  }
 }
 
 /**

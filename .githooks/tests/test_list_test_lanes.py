@@ -159,10 +159,11 @@ def _skipped(stdout: str) -> list[str]:
 @allure.title("affected のモードでは、タスクのうちレーンのものだけを残して出力する")
 def test_affected_mode_keeps_only_lane_tasks(env: _Env) -> None:
     """`list-test-lanes.sh` を偽の `nx` で動かし、タスクの一覧から `test-` のレーンだけを残すことのテストです。`install` や `build` のタスクを除外し、`p:test-cli` と `q:test-hooks` の 2 件を `lanes` と `count` に出力することを確認します。"""
-    with allure.step("nx のタスクを用意してレーン一覧を作る"):
+    with given_step("nx のタスクに、レーンとレーン以外が混ざっている"):
         env.set_tasks("q:test-hooks", "p:install", "p:test-cli", "p:build-cli", "q:build")
+    with when_step("レーンの一覧を作る"):
         r = env.run()
-    with allure.step("終了コードとレーンの一覧と件数を確かめる"):
+    with then_step("レーンのタスクだけを、lanes と count に出力する"):
         assert r.returncode == 0, r.stderr
         lanes, count = _parse(r.stdout)
         assert lanes == [
@@ -175,10 +176,12 @@ def test_affected_mode_keeps_only_lane_tasks(env: _Env) -> None:
 @allure.title("affected のモードでは、base と head とレーン名を nx affected に渡す")
 def test_affected_mode_passes_base_head_and_lane_names(env: _Env) -> None:
     """偽の `nx` の呼び出しの記録のテストです。`affected` を 1 回だけ呼び、`-t` にレーン名（`test` や `install` などは除く）、`--base` と `--head` に sha を渡し、`run-many` を呼ばないことを確認します。"""
-    with allure.step("レーン一覧を作る"):
+    with given_step("nx のタスクに p:test-unit がある"):
         env.set_tasks("p:test-unit")
-    with allure.step("affected の呼び出しの base・head・レーン名と環境変数を確かめる"):
-        assert env.run().returncode == 0
+    with when_step("レーンの一覧を作る"):
+        returncode = env.run().returncode
+    with then_step("nx affected に、base と head とレーン名を 1 回だけ渡す"):
+        assert returncode == 0
         affected = [c for c in env.calls() if c.startswith("affected ")]
         assert len(affected) == 1
         assert (
@@ -219,10 +222,11 @@ def test_excluded_targets_are_not_lanes(env: _Env, target: str) -> None:
 @allure.title("NO_PREV が true だと、affected ではなく run-many を使う")
 def test_no_prev_uses_run_many(env: _Env) -> None:
     """`NO_PREV=true` を指定して実行するテストです。`affected` を呼ばず、`run-many -t` にレーン名を渡して、`count` が 2 になることを確認します。"""
-    with allure.step("前の結果なしの指定でレーン一覧を作る"):
+    with given_step("nx のタスクに p:test-unit と q:test-hooks がある"):
         env.set_tasks("p:test-unit", "q:test-hooks")
+    with when_step("NO_PREV を true にして、レーンの一覧を作る"):
         r = env.run(NO_PREV="true")
-    with allure.step("run-many を使い affected を使わないことを確かめる"):
+    with then_step("run-many を使い、affected を使わない"):
         assert r.returncode == 0, r.stderr
         assert any(
             c.startswith("run-many -t test-cli,test-hooks,test-unit --graph=") for c in env.calls()
@@ -234,10 +238,11 @@ def test_no_prev_uses_run_many(env: _Env) -> None:
 @allure.title("base のコミットが存在しないと、affected ではなく run-many を使う")
 def test_missing_base_uses_run_many(env: _Env) -> None:
     """base に、リポジトリに存在しない sha（`0` を 40 個並べたもの）を渡す場合のテストです。`affected` を呼ばず、`run-many` を呼ぶことを確認します。"""
-    with allure.step("存在しない base でレーン一覧を作る"):
+    with given_step("nx のタスクに p:test-unit があり、base の sha がリポジトリに存在しない"):
         env.set_tasks("p:test-unit")
+    with when_step("存在しない base を渡して、レーンの一覧を作る"):
         r = env.run(base="0" * 40)
-    with allure.step("run-many を使い affected を使わないことを確かめる"):
+    with then_step("run-many を使い、affected を使わない"):
         assert r.returncode == 0, r.stderr
         assert any(c.startswith("run-many ") for c in env.calls())
         assert not any(c.startswith("affected") for c in env.calls())
@@ -246,7 +251,7 @@ def test_missing_base_uses_run_many(env: _Env) -> None:
 @allure.title("異なるレーンの slug が衝突すると、ERROR を出力して失敗で終わる")
 def test_slug_collision_fails_closed(env: _Env) -> None:
     """`a:test-b-test-c` と `a-test-b:test-c` のように、slug が同じになるレーンがある場合のテストです。終了コードが 0 以外で、`ERROR` と衝突した slug を標準エラーに出力し、標準出力には何も出力しないことを確認します。"""
-    with allure.step("slug が同じになるレーンの graph を用意して動かす"):
+    with given_step("slug が同じになる 2 つのレーンがある"):
         graph = {
             "graph": {
                 "nodes": {
@@ -257,8 +262,9 @@ def test_slug_collision_fails_closed(env: _Env) -> None:
         }
         env.project_graph.write_text(json.dumps(graph))
         env.set_tasks("a:test-b-test-c", "a-test-b:test-c")
+    with when_step("レーンの一覧を作る"):
         r = env.run()
-    with allure.step("非 0 の終了と ERROR の出力を確かめる"):
+    with then_step("終了コードが 0 以外で、標準エラーに ERROR と衝突した slug を出力する"):
         assert r.returncode != 0
         assert "ERROR" in r.stderr
         assert "a-test-b-test-c" in r.stderr
@@ -268,10 +274,11 @@ def test_slug_collision_fails_closed(env: _Env) -> None:
 @allure.title("レーンのタスクが存在しないと、空の lanes と count の 0 を出力する")
 def test_zero_lanes(env: _Env) -> None:
     """タスクが、レーン以外（`install` と `build-cli`）だけの場合のテストです。標準出力が `lanes=[]`、`count=0`、`skipped=[]`、`lint=run` の 4 行になることを確認します。"""
-    with allure.step("レーンの無いタスクだけで動かす"):
+    with given_step("nx のタスクは、レーン以外の install と build-cli だけになる"):
         env.set_tasks("p:install", "p:build-cli")
+    with when_step("レーンの一覧を作る"):
         r = env.run()
-    with allure.step("終了コードとレーンが空の出力を確かめる"):
+    with then_step("lanes が空で count が 0 の 4 行を出力する"):
         assert r.returncode == 0, r.stderr
         assert r.stdout == "lanes=[]\ncount=0\nskipped=[]\nlint=run\n"
 
@@ -282,10 +289,11 @@ def test_zero_lanes(env: _Env) -> None:
 )
 def test_skipped_is_empty_outside_stack_mode(env: _Env, mode: str, extra: dict[str, str]) -> None:
     """積でないモード（`nx affected` と `nx run-many`）で、レーンが 2 件ある場合のテストです。`lanes` に 2 件を出力し、`skipped` には空の配列を出力することを確認します。"""
-    with allure.step(f"{mode}のモードでレーン一覧を作る"):
+    with given_step(f"{mode}のモードで、nx のタスクにレーンが 2 件ある"):
         env.set_tasks("p:test-cli", "q:test-hooks")
+    with when_step(f"{mode}のモードで、レーンの一覧を作る"):
         r = env.run(**extra)
-    with allure.step("lanes が 2 件で、skipped が空であることを確かめる"):
+    with then_step("lanes に 2 件を出力し、skipped は空の配列になる"):
         assert r.returncode == 0, r.stderr
         assert _parse(r.stdout)[1] == "2"
         assert _skipped(r.stdout) == []
@@ -294,9 +302,11 @@ def test_skipped_is_empty_outside_stack_mode(env: _Env, mode: str, extra: dict[s
 @allure.title("project graph の取得に失敗すると、ERROR を出力して失敗で終わる")
 def test_graph_failure_fails_closed(env: _Env) -> None:
     """偽の `nx graph` が失敗する場合のテストです。終了コードが 0 以外で、標準エラーに `ERROR` を出力し、標準出力には何も出力しないことを確認します。"""
-    with allure.step("nx graph が失敗する状態で動かす"):
-        r = env.run(STUB_GRAPH_FAIL="1")
-    with allure.step("非 0 の終了と ERROR の出力を確かめる"):
+    with given_step("nx graph が失敗する偽の nx がある"):
+        failing = {"STUB_GRAPH_FAIL": "1"}
+    with when_step("レーンの一覧を作る"):
+        r = env.run(**failing)
+    with then_step("終了コードが 0 以外で、標準エラーに ERROR を出力し、標準出力は空になる"):
         assert r.returncode != 0
         assert "ERROR" in r.stderr
         assert r.stdout == ""
@@ -305,9 +315,11 @@ def test_graph_failure_fails_closed(env: _Env) -> None:
 @allure.title("task graph の取得に失敗すると、ERROR を出力して失敗で終わる")
 def test_task_graph_failure_fails_closed(env: _Env) -> None:
     """偽の `nx affected` が失敗する場合のテストです。終了コードが 0 以外で、標準エラーに `ERROR` を出力し、標準出力には何も出力しないことを確認します。"""
-    with allure.step("タスクグラフの取得が失敗する状態で動かす"):
-        r = env.run(STUB_TASKS_FAIL="1")
-    with allure.step("非 0 の終了と ERROR の出力を確かめる"):
+    with given_step("nx affected が失敗する偽の nx がある"):
+        failing = {"STUB_TASKS_FAIL": "1"}
+    with when_step("レーンの一覧を作る"):
+        r = env.run(**failing)
+    with then_step("終了コードが 0 以外で、標準エラーに ERROR を出力し、標準出力は空になる"):
         assert r.returncode != 0
         assert "ERROR" in r.stderr
         assert r.stdout == ""
@@ -316,9 +328,11 @@ def test_task_graph_failure_fails_closed(env: _Env) -> None:
 @allure.title("task graph が不正な JSON だと、ERROR を出力して失敗で終わる")
 def test_broken_task_graph_fails_closed(env: _Env) -> None:
     """偽の `nx` が、JSON として不正な task graph を書き出す場合のテストです。終了コードが 0 以外で、標準エラーに `ERROR` を出力し、標準出力には何も出力しないことを確認します。"""
-    with allure.step("読めないタスクグラフを返す状態で動かす"):
-        r = env.run(STUB_TASKS_BROKEN="1")
-    with allure.step("非 0 の終了と ERROR の出力を確かめる"):
+    with given_step("JSON として不正な task graph を書き出す偽の nx がある"):
+        broken = {"STUB_TASKS_BROKEN": "1"}
+    with when_step("レーンの一覧を作る"):
+        r = env.run(**broken)
+    with then_step("終了コードが 0 以外で、標準エラーに ERROR を出力し、標準出力は空になる"):
         assert r.returncode != 0
         assert "ERROR" in r.stderr
         assert r.stdout == ""
@@ -327,10 +341,12 @@ def test_broken_task_graph_fails_closed(env: _Env) -> None:
 @allure.title("一時ディレクトリは、実行後に削除する")
 def test_temp_dir_is_removed(env: _Env) -> None:
     """`list-test-lanes.sh` を正常に実行したあとのテストです。`.pecot/tmp` に、`list-test-lanes.` で始まるディレクトリが残っていないことを確認します。"""
-    with allure.step("レーン一覧を作る"):
+    with given_step("nx のタスクに p:test-unit がある"):
         env.set_tasks("p:test-unit")
-    with allure.step("一時ディレクトリが残っていないことを確かめる"):
-        assert env.run().returncode == 0
+    with when_step("レーンの一覧を作る"):
+        returncode = env.run().returncode
+    with then_step("正常に終了し、一時ディレクトリが残らない"):
+        assert returncode == 0
         tmp = env.repo / ".pecot" / "tmp"
         assert not list(tmp.glob("list-test-lanes.*"))
 
@@ -348,12 +364,13 @@ def _affected(env: _Env) -> list[str]:
 )
 def test_stack_same_main_calls_nx_once_and_skips_lint(env: _Env) -> None:
     """`--pr-main` と `--queue-base` が同じ sha の場合の、積モードのテストです。`affected` を 1 回だけ呼び、`lint=skip` と `count=0` を出力し、PR の変更のレーンと「積: なし」を標準エラーに出力することを確認します。"""
-    with allure.step("積の base が PR と同じ main の状態で動かす"):
+    with given_step("積の base が PR と同じ main で、PR の変更のレーンが 2 件ある"):
         m0 = env.head
         head = env.new_commit("a")
         env.set_tasks("p:test-cli", "q:test-hooks")
+    with when_step("積のモードで、レーンの一覧を作る"):
         r = env.run(base=m0, opts=_stack_opts(m0, m0), head=head)
-    with allure.step("レーンが空で nx を 1 回だけ呼び、lint を飛ばすことを確かめる"):
+    with then_step("lanes が空で、nx を 1 回だけ呼び、lint を飛ばす"):
         assert r.returncode == 0, r.stderr
         lanes, count = _parse(r.stdout, lint="skip")
         assert [x["lane"] for x in lanes] == []
@@ -376,14 +393,15 @@ def _stack_run(env: _Env, m0: str, qbase: str, head: str, **extra: str):
 )
 def test_stack_overlap_remains(env: _Env) -> None:
     """PR の main と queue の base が異なり、PR の変更のレーンと main の変更のレーンに共通するものがある場合の、積モードのテストです。共通する `q:test-hooks` だけを `lanes` に出力し、`lint=run` になり、`affected` を 2 回呼ぶことを確認します。"""
-    with allure.step("main に重なるレーンのある積の状態で動かす"):
+    with given_step("PR の変更と main の変更に、共通するレーンが 1 件ある"):
         m0 = env.head
         qbase = env.new_commit("m")
         head = env.new_commit("a")
         env.set_tasks_for_base(qbase, "p:test-cli", "q:test-hooks")
         env.set_tasks_for_base(m0, "q:test-hooks", "p:test-unit")
+    with when_step("積のモードで、レーンの一覧を作る"):
         r = _stack_run(env, m0, qbase, head)
-    with allure.step("重なるレーンだけが残り、nx を 2 回呼ぶことを確かめる"):
+    with then_step("共通するレーンだけを出力し、nx を 2 回呼ぶ"):
         assert r.returncode == 0, r.stderr
         lanes, count = _parse(r.stdout, lint="run")
         assert lanes == [{"lane": "q:test-hooks", "slug": "q-test-hooks"}]
@@ -401,14 +419,15 @@ def test_stack_overlap_remains(env: _Env) -> None:
 )
 def test_stack_skipped_lists_pr_lanes_outside_product_sorted(env: _Env) -> None:
     """積モードで、PR の変更のレーンが 3 件あり、main の変更と共通するものが 1 件だけの場合のテストです。積に入らなかった 2 件を、名前の順に並べて `skipped` に出力することを確認します。"""
-    with allure.step("PR の変更のレーンを名前の逆順に並べた積の状態で動かす"):
+    with given_step("PR の変更のレーンが 3 件あり、main の変更と共通するのは 1 件だけになる"):
         m0 = env.head
         qbase = env.new_commit("m")
         head = env.new_commit("a")
         env.set_tasks_for_base(qbase, "q:test-hooks", "p:test-unit", "p:test-cli")
         env.set_tasks_for_base(m0, "p:test-unit")
+    with when_step("積のモードで、レーンの一覧を作る"):
         r = _stack_run(env, m0, qbase, head)
-    with allure.step("積のレーンと、名前の順の skipped を確かめる"):
+    with then_step("積から外れた 2 件を、名前順で skipped へ出力する"):
         assert r.returncode == 0, r.stderr
         lanes, _ = _parse(r.stdout, lint="run")
         assert [x["lane"] for x in lanes] == ["p:test-unit"]
@@ -418,14 +437,15 @@ def test_stack_skipped_lists_pr_lanes_outside_product_sorted(env: _Env) -> None:
 @allure.title("積モードで共通するレーンが存在しないと、lanes を空にして lint は実行する")
 def test_stack_no_overlap(env: _Env) -> None:
     """PR の変更と main の変更に、共通するレーンが存在しない場合の、積モードのテストです。`lanes` が空で `count` が 0、`lint=run` になり、標準エラーに「積: なし」を出力することを確認します。"""
-    with allure.step("main に重なるレーンの無い積の状態で動かす"):
+    with given_step("PR の変更と main の変更に、共通するレーンが無い"):
         m0 = env.head
         qbase = env.new_commit("m")
         head = env.new_commit("a")
         env.set_tasks_for_base(qbase, "p:test-cli")
         env.set_tasks_for_base(m0, "q:test-hooks")
+    with when_step("積のモードで、レーンの一覧を作る"):
         r = _stack_run(env, m0, qbase, head)
-    with allure.step("レーンが空で、積が無いと出力することを確かめる"):
+    with then_step("lanes が空で、標準エラーに「積: なし」を出力する"):
         assert r.returncode == 0, r.stderr
         assert _parse(r.stdout, lint="run") == ([], "0")
         assert "積: なし" in r.stderr
@@ -435,14 +455,15 @@ def test_stack_no_overlap(env: _Env) -> None:
 @allure.title("積モードでは、NO_PREV が true でも run-many を使わない")
 def test_stack_ignores_no_prev(env: _Env) -> None:
     """積モードで `NO_PREV=true` を指定して実行するテストです。`run-many` を呼ばず、共通する `q:test-hooks` を 1 件出力することを確認します。"""
-    with allure.step("積の状態で前の結果なしの指定を付けて動かす"):
+    with given_step("PR の変更と main の変更に、共通するレーンが 1 件ある"):
         m0 = env.head
         qbase = env.new_commit("m")
         head = env.new_commit("a")
         env.set_tasks_for_base(qbase, "q:test-hooks")
         env.set_tasks_for_base(m0, "q:test-hooks")
+    with when_step("NO_PREV を true にして、積のモードでレーンの一覧を作る"):
         r = _stack_run(env, m0, qbase, head, NO_PREV="true")
-    with allure.step("件数と run-many を使わないことを確かめる"):
+    with then_step("run-many を使わず、共通するレーンを 1 件出力する"):
         assert r.returncode == 0, r.stderr
         assert _parse(r.stdout, lint="run")[1] == "1"
         assert not any(c.startswith("run-many") for c in env.calls())
@@ -452,9 +473,11 @@ def test_stack_ignores_no_prev(env: _Env) -> None:
 @pytest.mark.parametrize("opt", ["--pr-main", "--queue-base"])
 def test_stack_single_option_is_usage_error(env: _Env, opt: str) -> None:
     """`--pr-main` と `--queue-base` のどちらか一方だけを渡す場合のテストです。終了コード 2 で終わり、標準エラーに使い方を出力し、`nx` を呼び出さないことを確認します。"""
-    with allure.step("積の指定を片方だけ付けて動かす"):
-        r = env.run(opts=[f"{opt}={env.head}"])
-    with allure.step("使い方のエラーを確かめる"):
+    with given_step(f"積の指定のうち {opt} だけがある"):
+        opts = [f"{opt}={env.head}"]
+    with when_step("その指定を渡して、レーンの一覧を作る"):
+        r = env.run(opts=opts)
+    with then_step("終了コード 2 で、標準エラーに使い方を出力し、nx を呼び出さない"):
         assert r.returncode == 2
         assert "使い方" in r.stderr
         assert r.stdout == ""
@@ -465,13 +488,14 @@ def test_stack_single_option_is_usage_error(env: _Env, opt: str) -> None:
 @pytest.mark.parametrize("bad", ["pr_main", "queue_base"])
 def test_stack_unreadable_sha_falls_back_to_normal(env: _Env, bad: str) -> None:
     """`--pr-main` か `--queue-base` の sha が、リポジトリに存在しない場合のテストです。終了コード 0 で終わり、標準エラーに `WARN` を出力し、通常のモードとして `affected` を 1 回呼んで `count` が 1 になることを確認します。"""
-    with allure.step("読めない SHA を積の指定に渡して動かす"):
+    with given_step(f"積の指定のうち {bad} の sha が、リポジトリに存在しない"):
         env.set_tasks("p:test-unit")
         good = env.head
         pr_main = "0" * 40 if bad == "pr_main" else good
         queue_base = "0" * 40 if bad == "queue_base" else good
+    with when_step("その指定を渡して、レーンの一覧を作る"):
         r = env.run(opts=_stack_opts(pr_main, queue_base))
-    with allure.step("警告を出して通常の動きに戻ることを確かめる"):
+    with then_step("標準エラーに WARN を出力し、通常のモードで nx affected を 1 回呼ぶ"):
         assert r.returncode == 0, r.stderr
         assert "WARN" in r.stderr
         assert _parse(r.stdout, lint="run")[1] == "1"

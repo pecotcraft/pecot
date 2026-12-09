@@ -7,6 +7,7 @@ from pathlib import Path
 
 import allure
 import pytest
+from scenario import given_step, then_step, when_step
 
 _REPO_ROOT = Path(__file__).resolve().parents[2]
 _TEMPLATE = "actions/templates/pecot-handoff.yml"
@@ -25,10 +26,12 @@ def _masked(path: str) -> str:
 @allure.title("引き継ぎのワークフローは、pecot の action のタグを除いて雛形と一致する")
 def test_workflow_is_a_copy_of_the_template() -> None:
     """`.github/workflows/pecot-handoff.yml` が、配布する雛形の写しであることのテストです。pecot の action のタグを伏せた内容が、雛形と一致することを確認します。"""
-    with allure.step("写しと雛形を、pecot の action のタグを伏せて読む"):
+    with given_step("引き継ぎのワークフローの写しと雛形のファイルがある"):
+        pass
+    with when_step("写しと雛形を、pecot の action のタグを伏せて読む"):
         copy = _masked(_COPY)
         template = _masked(_TEMPLATE)
-    with allure.step("写しが雛形と同じことを確かめる"):
+    with then_step("写しが雛形と同じことを確かめる"):
         assert copy == template, (
             f"{_COPY} が雛形と違う。action の版だけが違うなら、`pnpm --dir actions run sync-template-pins --write` で雛形へ書き写す。ほかの違いは `cp {_TEMPLATE} {_COPY}` で写し直す"
         )
@@ -38,10 +41,12 @@ def test_workflow_is_a_copy_of_the_template() -> None:
 @pytest.mark.parametrize("path", [_COPY, _TEMPLATE])
 def test_every_action_is_pinned_to_a_full_sha(path: str) -> None:
     """ワークフローの写しと雛形の、`uses:` の行のテストです。`uses:` の行が 1 件以上あり、すべての action が 40 桁の SHA で固定されていることを確認します。"""
-    with allure.step("ワークフローの uses の行を集める"):
+    with given_step(f"{path} のワークフローのファイルがある"):
+        pass
+    with when_step("ワークフローの uses の行を集める"):
         text = (_REPO_ROOT / path).read_text(encoding="utf-8")
         uses = _USES_LINE.findall(text)
-    with allure.step("すべての action が 40 桁の SHA で固定されていることを確かめる"):
+    with then_step("すべての action が 40 桁の SHA で固定されていることを確かめる"):
         assert uses, (
             f"{path} に `uses:` の行が無い。正規表現 _USES_LINE が当たらなくなっていないか確かめる"
         )

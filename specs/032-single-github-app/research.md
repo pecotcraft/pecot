@@ -12,14 +12,22 @@ spec の FR の実装の方式を決めるための調査の結果です。出�
 
 ## R2. 作成画面の URL を利用者に提示する方法
 
-- **Decision**: MCP の elicitation の URL モード（`elicitation/create` の `mode: "url"`）で、ツールの処理の途中に、localhost のページの URL を利用者に提示する
+- **Decision**: MCP の elicitation の URL モードで、localhost のページの URL を利用者に提示する。MCP の 2026-07-28 の仕様の形にする。
+  ツールは URL モードの要求を含む `input_required` の結果を返し、クライアントの呼び直しで答えを受け取る（Multi Round-Trip Requests）
 - **Rationale**: MCP の仕様（2025-11-25 から）は、資格情報を扱う操作を URL モードで扱うよう定めている（「Servers MUST use URL mode for interactions involving such sensitive information」）。URL モードでは、URL のほかのデータがクライアントに渡らない。
   秘密鍵をモデルとの会話に通さないという clarify の判断と一致する
 - ツールは、利用者が作成画面で App を作成し、localhost にリダイレクトされるまで待つ。待つ時間の上限は、一時コードの有効期限より短い 10 分にする
 - 2026-12-08 に、Claude Code v2.1.339 と最小の MCP サーバ（`--plugin-dir` で読み込んだプラグインの stdio サーバ）で、次のとおり確かめた
   - Claude Code は、`initialize` で `elicitation: {form: {}, url: {}}` を宣言した。公式の文書（`https://code.claude.com/docs/en/mcp.md` の「Elicitation modes Claude Code declares」）は、v2.1.287 以降の stdio サーバへの宣言として記載している
-  - URL モードの要求で、Claude Code は URL と `message` の文を表示し、Accept と Decline を選ばせた。Accept の後は「Waiting for the server to confirm completion」を表示し、サーバの `notifications/elicitation/complete` を受信してダイアログを閉じた。
-    `app_create` は、`/callback` を受け取ったときにこの通知を送る
+  - 2026-12-08 の確認は、2025-11-25 の仕様の `elicitation/create` と `notifications/elicitation/complete` の形で確認した。次の 2026-12-09 の確認で、この形は今の Claude Code では動作しないことを確認した
+- 2026-12-09 に、Claude Code v2.1.340・SDK 2.4.0 と最小の MCP サーバで、次のとおり確かめた（#1103）
+  - Claude Code は MCP 2026-07-28 で接続し、URL モードを宣言した。2026-07-28 の仕様は URL モードを Multi Round-Trip Requests の要求に変更し、完了の通知と `elicitationId` を削除した
+  - SDK 2.4.0 では `elicitInput`・`createElicitationCompletionNotifier` が `@deprecated` になり、2026-07-28 の接続では `elicitInput` が例外を投げる
+  - ツールが `inputRequired({ inputRequests: { … inputRequired.elicitUrl(…) } })` を返すと、Claude Code は URL と「Open in browser」「I'm done, continue」「Decline」を表示した。
+    「I'm done, continue」を押すと同じツールを呼び直し、`inputResponse(…)` は `action: accept` を返した
+  - 2025 版の接続には、SDK の legacy shim が `elicitation/create` を送って呼び直しを代行する
+  - そのため `app_create` は、1 回目の呼び出しで HTTP サーバを起動して `input_required` を返し、呼び直しで `/callback` の受け取りを待つ。HTTP サーバは呼び出しをまたいでサーバのプロセスの中で生かし、`requestState` の乱数の id で探す。
+    `requestState` はプロセスごとの乱数の鍵の HMAC で署名する（仕様の MUST）
   - ツールの呼び出しの打ち切りは、環境変数 `MCP_TOOL_TIMEOUT` で決まる。既定は約 28 時間で、クラウドの環境は 60 秒に設定している。60 秒の環境では、150 秒待つツールが 60 秒で打ち切られた。サーバの設定の `timeout`（ミリ秒）は環境変数より優先され、`900000` を指定すると 92 秒待つツールが成功した。
     pecot-workflow の `.mcp.json` の pecot-workflow のサーバに `timeout: 900000` を指定する
   - stdio のサーバの無応答の打ち切り（既定 30 分）と、2 分を過ぎた呼び出しのバックグラウンドへの移動は、10 分の待機の間には発生しない。公式の文書は、elicitation のダイアログを開いている間はバックグラウンドへ移動しないと記載している

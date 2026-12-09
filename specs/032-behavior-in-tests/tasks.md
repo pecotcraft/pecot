@@ -149,11 +149,11 @@
 
 **Independent Test**: Phase 2 と同じ比較で、githooks のすべてのレーンの差が 0 件になる
 
-- [ ] T049 [US1] githooks のすべてのレーンを実行し、書き直しの前の JUnit の結果を保存する
-- [ ] T050 [P] [US1] `.githooks/tests/` の pytest を、ファイルの名前の先頭の区分（`test_report_*`・`test_check_*` など）ごとに書き直す
-- [ ] T051 [P] [US1] `.githooks/scripts/tests/` などの bats のテストを書き直す
-- [ ] T052 [US1] `check-pytest-scenarios.py`・`check-bats-scenarios.py`・`step-gate.mjs` の対象の一覧に githooks を追加する。すべての project がそろったので、一覧を廃止して全体を対象にする
-- [ ] T053 [US1] 書き直しの後の JUnit の結果を前と比較し、差が 0 件であることを PR の Verified に記載する
+- [x] T049 [US1] githooks のすべてのレーンを実行し、書き直しの前の JUnit の結果を保存する
+- [x] T050 [P] [US1] `.githooks/tests/` の pytest を、ファイルの名前の先頭の区分（`test_report_*`・`test_check_*` など）ごとに書き直す
+- [x] T051 [P] [US1] `.githooks/scripts/tests/` などの bats のテストを書き直す
+- [x] T052 [US1] `check-pytest-scenarios.py`・`check-bats-scenarios.py`・`step-gate.mjs` の対象の一覧に githooks を追加する。すべての project がそろったので、一覧を廃止して全体を対象にする
+- [x] T053 [US1] 書き直しの後の JUnit の結果を前と比較し、差が 0 件であることを PR の Verified に記載する。pytest は Allure の結果で比べた。理由は #1094 の計画の Notes
 
 ---
 

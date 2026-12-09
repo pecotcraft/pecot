@@ -34,6 +34,7 @@ from pathlib import Path
 
 import allure
 import pytest
+from scenario import given_step, then_step, when_step
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 
@@ -384,16 +385,15 @@ def _wrapper_bin(tmp_path: Path, tool: str, version_output: str | None = None) -
 @allure.title("空のコミットを push し直すと、すべてのレーンがキャッシュを再利用する")
 def test_empty_commit_repush_reuses_every_lane(ws: _Workspace) -> None:
     """実際の nx を使った、pre-push のテストの task cache のテストです。1 回目のレーンがすべて `success` になり、空のコミットを挟んだ 2 回目は、すべてのレーンが再利用されることを確認します。"""
-    with allure.step("push 前のチェックを 1 回目に動かす"):
-        first, first_statuses = ws.run_gate()
-    with allure.step("全レーンが成功することを確かめる"):
+    with given_step("すべてのレーンの入力を変更した feature ブランチの nx のリポジトリがある"):
+        workspace = ws
+    with when_step("push 前のチェックを動かし、空のコミットを足して、もう一度動かす"):
+        first, first_statuses = workspace.run_gate()
+        workspace.commit_empty()
+        second, second_statuses = workspace.run_gate()
+    with then_step("1 回目はすべてのレーンが success で、2 回目はすべてのレーンが再利用される"):
         assert first.returncode == 0, first.stderr
         assert _lane_status(first_statuses) == dict.fromkeys(_LANES, "success")
-
-    with allure.step("空の commit を足して、2 回目を動かす"):
-        ws.commit_empty()
-        second, second_statuses = ws.run_gate()
-    with allure.step("全レーンが再利用されることを確かめる"):
         assert second.returncode == 0, second.stderr
         reused = _lane_status(second_statuses)
         assert all(status in _REUSED for status in reused.values()), reused
@@ -402,16 +402,18 @@ def test_empty_commit_repush_reuses_every_lane(ws: _Workspace) -> None:
 @allure.title("あるレーンの入力を変更すると、そのレーンだけが再実行される")
 def test_changed_input_reruns_only_its_lane(ws: _Workspace) -> None:
     """`lane-tools` のソースを変更してコミットした場合のテストです。`lane-tools` だけが `success` で再実行され、ほかのレーンはキャッシュを再利用することを確認します。"""
-    with allure.step("push 前のチェックを 1 回目に動かす"):
-        assert ws.run_gate()[0].returncode == 0
-    with allure.step("lane-tools の入力を変えて commit する"):
-        _write(_lane_src(ws.repo, "lane-tools"), "v2\n")
-        ws.git(ws.repo, "add", "-A")
-        ws.git(ws.repo, "commit", "-q", "-m", "fix: lane-tools")
-
-    with allure.step("push 前のチェックを動かす"):
-        result, statuses = ws.run_gate()
-    with allure.step("lane-tools だけが再実行されることを確かめる"):
+    with given_step("すべてのレーンの入力を変更した feature ブランチの nx のリポジトリがある"):
+        workspace = ws
+    with when_step(
+        "push 前のチェックを動かし、lane-tools の入力を変更してコミットして、もう一度動かす"
+    ):
+        first = workspace.run_gate()[0]
+        _write(_lane_src(workspace.repo, "lane-tools"), "v2\n")
+        workspace.git(workspace.repo, "add", "-A")
+        workspace.git(workspace.repo, "commit", "-q", "-m", "fix: lane-tools")
+        result, statuses = workspace.run_gate()
+    with then_step("lane-tools だけが再実行され、ほかのレーンはキャッシュを再利用する"):
+        assert first.returncode == 0
         assert result.returncode == 0, result.stderr
         lanes = _lane_status(statuses)
         assert lanes.pop("lane-tools") == "success"
@@ -421,26 +423,23 @@ def test_changed_input_reruns_only_its_lane(ws: _Workspace) -> None:
 @allure.title("失敗したレーンは、入力が同じでも再利用せずに再実行する")
 def test_failed_lane_is_rerun_not_reused(ws: _Workspace) -> None:
     """`lane-flaky` を失敗させて、空のコミットで push し直す場合のテストです。2 回目も失敗が再利用されずに終了コードが 0 以外になり、原因を取り除いた 3 回目は成功することを確認します。"""
-    with allure.step("レーンが失敗するようにして、1 回目を動かす"):
+    with given_step("lane-flaky が失敗するようにした nx のリポジトリがある"):
         ws.flag.write_text("fail\n")
+    with when_step(
+        "push 前のチェックを動かし、空のコミットを足してもう一度動かし、失敗の原因を取り除いてさらに動かす"
+    ):
         first, first_statuses = ws.run_gate()
-    with allure.step("失敗することを確かめる"):
-        assert first.returncode != 0
-        assert first_statuses["lane-flaky"] == "failure"
-
-    with allure.step("空の commit を足して、2 回目を動かす"):
         ws.commit_empty()
         second, second_statuses = ws.run_gate()
-    with allure.step("失敗が再利用されず、また失敗することを確かめる"):
-        assert second.returncode != 0, "失敗が再利用されて push が通ってしまった"
-        assert second_statuses["lane-flaky"] == "failure"
-
-    with allure.step("失敗の原因を外し、空の commit を足して、3 回目を動かす"):
         # 入力は変えずに失敗の原因だけ取り除くと、再実行されて成功する。
         ws.flag.unlink()
         ws.commit_empty()
         third, third_statuses = ws.run_gate()
-    with allure.step("成功することを確かめる"):
+    with then_step("1 回目と 2 回目は失敗が再利用されずに失敗し、3 回目は成功する"):
+        assert first.returncode != 0
+        assert first_statuses["lane-flaky"] == "failure"
+        assert second.returncode != 0, "失敗が再利用されて push が通ってしまった"
+        assert second_statuses["lane-flaky"] == "failure"
         assert third.returncode == 0, third.stderr
         assert third_statuses["lane-flaky"] == "success"
 
@@ -448,50 +447,51 @@ def test_failed_lane_is_rerun_not_reused(ws: _Workspace) -> None:
 @allure.title("入力が同じなら、commit 時の lint は前回の成功を再利用する")
 def test_lint_with_unchanged_input_is_reused(ws: _Workspace) -> None:
     """pre-commit の lint を、入力を変えずに 2 回実行する場合のテストです。2 回目は lint が再実行されず、実行回数が 1 回のままであることを確認します。"""
-    with allure.step("lint を 1 回目に動かす"):
-        first = ws.run_lint()
-    with allure.step("成功し、実行が 1 回であることを確かめる"):
+    with given_step("lane-lint の lint を持つ nx のリポジトリがある"):
+        workspace = ws
+    with when_step("入力を変えずに、lint を 2 回動かす"):
+        first = workspace.run_lint()
+        runs_after_first = workspace.lint_runs
+        second = workspace.run_lint()
+    with then_step("1 回目は成功して実行され、2 回目は再利用されて実行は 1 回のままになる"):
         assert first.returncode == 0, first.stderr
-        assert ws.lint_runs == 1
-
-    with allure.step("lint を 2 回目に動かす"):
-        second = ws.run_lint()
-    with allure.step("再利用され、実行が 1 回のままであることを確かめる"):
+        assert runs_after_first == 1
         assert second.returncode == 0, second.stderr
-        assert ws.lint_runs == 1, "同じ入力なのに lint が再実行された"
+        assert workspace.lint_runs == 1, "同じ入力なのに lint が再実行された"
 
 
 @allure.title("入力を変更すると、commit 時の lint を再実行する")
 def test_lint_input_change_reruns(ws: _Workspace) -> None:
     """pre-commit の lint を実行したあとに、`lane-lint` の入力を変更して再び実行する場合のテストです。lint の実行回数が 2 回になることを確認します。"""
-    with allure.step("lint を動かし、入力を変えて、もう一度動かす"):
-        assert ws.run_lint().returncode == 0
-        _write(ws.repo / "lane-lint" / "src.txt", "v1\n")
-        assert ws.run_lint().returncode == 0
-    with allure.step("実行が 2 回であることを確かめる"):
-        assert ws.lint_runs == 2
+    with given_step("lane-lint の lint を持つ nx のリポジトリがある"):
+        workspace = ws
+    with when_step("lint を動かし、lane-lint の入力を変えて、もう一度動かす"):
+        first = workspace.run_lint()
+        _write(workspace.repo / "lane-lint" / "src.txt", "v1\n")
+        second = workspace.run_lint()
+    with then_step("どちらも成功し、lint の実行が 2 回になる"):
+        assert first.returncode == 0
+        assert second.returncode == 0
+        assert workspace.lint_runs == 2
 
 
 @allure.title("失敗した lint は、直るまで再利用せずに再実行する")
 def test_failed_lint_is_rerun_until_fixed(ws: _Workspace) -> None:
     """lint を失敗させたあと、入力を変えずに再び実行する場合のテストです。2 回目も失敗が再利用されずに再実行され、原因を取り除いた 3 回目に成功することを確認します。"""
-    with allure.step("lint が失敗するようにして、1 回目を動かす"):
+    with given_step("lint が失敗するようにした nx のリポジトリがある"):
         ws.lint_flag.write_text("fail\n")
+    with when_step("入力を変えずに lint を 2 回動かし、失敗の原因を取り除いて 3 回目を動かす"):
         first = ws.run_lint()
-    with allure.step("失敗し、実行が 1 回であることを確かめる"):
-        assert first.returncode != 0
-        assert ws.lint_runs == 1
-
-    with allure.step("2 回目を動かす"):
+        runs_after_first = ws.lint_runs
         second = ws.run_lint()
-    with allure.step("失敗が再利用されず、実行が 2 回であることを確かめる"):
-        assert second.returncode != 0, "失敗した lint が再利用されて commit が通ってしまった"
-        assert ws.lint_runs == 2
-
-    with allure.step("失敗の原因を外して、3 回目を動かす"):
+        runs_after_second = ws.lint_runs
         ws.lint_flag.unlink()
         third = ws.run_lint()
-    with allure.step("成功し、実行が 3 回であることを確かめる"):
+    with then_step("1 回目と 2 回目は失敗が再利用されずに実行され、3 回目は成功する"):
+        assert first.returncode != 0
+        assert runs_after_first == 1
+        assert second.returncode != 0, "失敗した lint が再利用されて commit が通ってしまった"
+        assert runs_after_second == 2
         assert third.returncode == 0, third.stderr
         assert ws.lint_runs == 3
 
@@ -499,28 +499,30 @@ def test_failed_lint_is_rerun_until_fixed(ws: _Workspace) -> None:
 @allure.title("共通の環境変数を変更すると、すべてのレーンが再実行される")
 def test_common_env_change_reruns_every_lane(ws: _Workspace, tmp_path: Path) -> None:
     """`nx.json` の `env` に宣言した、共通の環境変数 `HOME` を変更する場合のテストです。同じ値ならすべてのレーンが再利用され、値を変えるとすべてのレーンが再実行されることを確認します。"""
-    with allure.step("nx.json の env を読み、共通の変数が宣言されていることを確かめる"):
+    with given_step(
+        "共通の環境変数 HOME を nx.json の env に宣言した nx のリポジトリと、2 つの置き場がある"
+    ):
         declared = _declared_env(json.loads(_NX_JSON.read_text(encoding="utf-8")))
-        assert _COMMON_ENV_PROBE in declared, (
-            f"{_COMMON_ENV_PROBE} が nx.json の env に宣言されていない"
-        )
-
-    with allure.step("env の置き場を 2 つ用意し、1 回目を動かす"):
         home_a, home_b = tmp_path / "home-a", tmp_path / "home-b"
         home_a.mkdir()
         home_b.mkdir()
-        assert ws.run_gate({_COMMON_ENV_PROBE: str(home_a)})[0].returncode == 0
-    with allure.step("空の commit を足し、同じ env で動かす"):
+    with when_step(
+        "HOME を a にして動かし、空のコミットを足して同じ値で動かし、空のコミットを足して b にして動かす"
+    ):
+        first = ws.run_gate({_COMMON_ENV_PROBE: str(home_a)})[0]
         ws.commit_empty()
         same, same_statuses = ws.run_gate({_COMMON_ENV_PROBE: str(home_a)})
-    with allure.step("同じ env のとき、全レーンが再利用されることを確かめる"):
-        assert same.returncode == 0, same.stderr
-        assert all(s in _REUSED for s in _lane_status(same_statuses).values()), same_statuses
-
-    with allure.step("空の commit を足し、別の env で動かす"):
         ws.commit_empty()
         changed, changed_statuses = ws.run_gate({_COMMON_ENV_PROBE: str(home_b)})
-    with allure.step("別の env のとき、全レーンが再実行されることを確かめる"):
+    with then_step(
+        "同じ値のときはすべてのレーンが再利用され、別の値のときはすべてのレーンが再実行される"
+    ):
+        assert _COMMON_ENV_PROBE in declared, (
+            f"{_COMMON_ENV_PROBE} が nx.json の env に宣言されていない"
+        )
+        assert first.returncode == 0
+        assert same.returncode == 0, same.stderr
+        assert all(s in _REUSED for s in _lane_status(same_statuses).values()), same_statuses
         assert changed.returncode == 0, changed.stderr
         assert _lane_status(changed_statuses) == dict.fromkeys(_LANES, "success")
 
@@ -533,11 +535,14 @@ def test_plugin_env_change_reruns_only_that_plugins_lanes(
     ws: _Workspace, variable: str, rerun_lanes: tuple[str, ...]
 ) -> None:
     """プラグインごとに宣言した環境変数を変更する場合のテストです。その環境変数を使うレーンだけが再実行され、無関係なレーンはキャッシュを再利用することを確認します。"""
-    with allure.step("env を a にして動かし、空の commit を足して、b にして動かす"):
-        assert ws.run_gate({variable: "a"})[0].returncode == 0
-        ws.commit_empty()
-        result, statuses = ws.run_gate({variable: "b"})
-    with allure.step("そのプラグインのレーンだけが再実行されることを確かめる"):
+    with given_step(f"プラグイン別の環境変数 {variable} を宣言した nx のリポジトリがある"):
+        workspace = ws
+    with when_step(f"{variable} を a にして動かし、空のコミットを足して、b にして動かす"):
+        first = workspace.run_gate({variable: "a"})[0]
+        workspace.commit_empty()
+        result, statuses = workspace.run_gate({variable: "b"})
+    with then_step("そのプラグインのレーンだけが再実行され、ほかのレーンは再利用される"):
+        assert first.returncode == 0
         assert result.returncode == 0, result.stderr
         for name, status in _lane_status(statuses).items():
             if name in rerun_lanes:
@@ -564,14 +569,17 @@ def test_runtime_change_reruns_only_lanes_that_use_the_tool(
     ws: _Workspace, tmp_path: Path, tool: str, rerun_lanes: tuple[str, ...]
 ) -> None:
     """`--version` の出力を差し替えたラッパーを、`PATH` の先頭に置いて実行する場合のテストです。`node` では全レーン、`aws` では `lane-tools` だけが再実行され、ほかのレーンは再利用されることを確認します。"""
-    with allure.step("push 前のチェックを動かし、ツールの版を変えて、もう一度動かす"):
-        assert ws.run_gate()[0].returncode == 0
-        ws.commit_empty()
-
+    with given_step(f"{tool} の版を別の値で答えるラッパーと、nx のリポジトリがある"):
         bin_dir = _wrapper_bin(tmp_path, tool)
         path = f"{bin_dir}{os.pathsep}{os.environ.get('PATH', '')}"
+    with when_step(
+        f"push 前のチェックを動かし、空のコミットを足して、{tool} の版を変えてもう一度動かす"
+    ):
+        first = ws.run_gate()[0]
+        ws.commit_empty()
         result, statuses = ws.run_gate({"PATH": path})
-    with allure.step("ツールを使うレーンだけが再実行されることを確かめる"):
+    with then_step(f"{tool} を入力に持つレーンだけが再実行され、ほかのレーンは再利用される"):
+        assert first.returncode == 0
         assert result.returncode == 0, result.stderr
         lanes = _lane_status(statuses)
         for name, status in lanes.items():
@@ -590,7 +598,7 @@ def test_aws_runtime_ignores_the_kernel_version_in_its_output(
     ws: _Workspace, tmp_path: Path
 ) -> None:
     """`aws --version` の出力に、ホストのカーネルの版が含まれる場合のテストです。カーネルの版だけを変えて実行しても、`lane-tools` が再利用されることを確認します。"""
-    with allure.step("カーネルの版を差し替えられる aws の出力を用意する"):
+    with given_step("カーネルの版を差し替えられる aws の出力と、nx のリポジトリがある"):
         version = "aws-cli/2.0.0 Python/3.13.0 Linux/{kernel} exe/x86_64.debian.12"
 
         def gate_with_kernel(kernel: str) -> dict[str, str]:
@@ -600,23 +608,31 @@ def test_aws_runtime_ignores_the_kernel_version_in_its_output(
             assert result.returncode == 0, result.stderr
             return _lane_status(statuses)
 
-    with allure.step("1 回目の push 前のチェックが成功することを確かめる"):
-        assert gate_with_kernel("7.0.0-38-generic")["lane-tools"] == "success"
-    with allure.step("空の commit を足し、カーネルの版を変えて動かす"):
+    with when_step(
+        "push 前のチェックを動かし、空のコミットを足して、カーネルの版を変えてもう一度動かす"
+    ):
+        first_status = gate_with_kernel("7.0.0-38-generic")["lane-tools"]
         ws.commit_empty()
-    with allure.step("lane-tools が再利用されることを確かめる"):
-        assert gate_with_kernel("7.0.0-41-generic")["lane-tools"] in _REUSED
+        second_status = gate_with_kernel("7.0.0-41-generic")["lane-tools"]
+    with then_step("1 回目は lane-tools が success で、2 回目は再利用される"):
+        assert first_status == "success"
+        assert second_status in _REUSED
 
 
 @allure.title("nx のキャッシュをリセットすると、すべてのレーンを実行し直す")
 def test_nx_reset_falls_back_to_execution(ws: _Workspace) -> None:
     """`nx reset` でキャッシュを消した場合のテストです。再利用できる結果が残っていなくても、すべてのレーンが実行されて `success` になることを確認します。"""
-    with allure.step("push 前のチェックを動かし、nx を初期化して、もう一度動かす"):
-        assert ws.run_gate()[0].returncode == 0
-        ws.commit_empty()
-        ws.reset_nx()
-        result, statuses = ws.run_gate()
-    with allure.step("全レーンが実行に戻ることを確かめる"):
+    with given_step("すべてのレーンの入力を変更した feature ブランチの nx のリポジトリがある"):
+        workspace = ws
+    with when_step(
+        "push 前のチェックを動かし、空のコミットを足して、nx のキャッシュをリセットしてもう一度動かす"
+    ):
+        first = workspace.run_gate()[0]
+        workspace.commit_empty()
+        workspace.reset_nx()
+        result, statuses = workspace.run_gate()
+    with then_step("すべてのレーンが実行されて success になる"):
+        assert first.returncode == 0
         assert result.returncode == 0, result.stderr
         assert _lane_status(statuses) == dict.fromkeys(_LANES, "success")
 
@@ -738,30 +754,41 @@ def test_graph_has_no_test_or_lint_target_outside_project_json(
     resolved_targets: dict[str, dict],
 ) -> None:
     """graph に現れる test と lint の target のテストです。`package.json` などから推論された target が含まれず、`project.json` に宣言した target と一致することを確認します。"""
-    with allure.step("解決した target から test と lint のものを集める"):
+    with given_step(
+        "nx が解決した target の一覧と、project.json に宣言した test と lint の target がある"
+    ):
+        targets = resolved_targets
+        declared = set(_TEST_LINT_IDS)
+    with when_step("解決した target から test と lint のものを集める"):
         resolved = {
             k
-            for k, config in resolved_targets.items()
+            for k, config in targets.items()
             if _is_test_or_lint(k.split(":", 1)[1]) and config.get("executor") != "nx:noop"
         }
-    with allure.step("project.json の外から推論された target が無いことを確かめる"):
-        assert resolved == set(_TEST_LINT_IDS)
+    with then_step("project.json の外から推論された target が無く、宣言した target と一致する"):
+        assert resolved == declared
 
 
 @allure.title("起点の test と lint は、同じ project のレーンだけを束ねる")
 def test_entry_targets_only_bundle_lanes(resolved_targets: dict[str, dict]) -> None:
     """`nx:noop` の起点の target のテストです。`dependsOn` が、同じ project の `test-*` または `lint-*` のレーンと過不足なく一致することを確認します。"""
-    with allure.step("起点の target が、同じ project のレーンだけを束ねることを確かめる"):
-        for key, config in resolved_targets.items():
+    with given_step("nx が解決した target の一覧がある"):
+        targets = resolved_targets
+    with when_step("起点の target ごとに、同じ project のレーンを集める"):
+        bundled = {}
+        for key, config in targets.items():
             project, target = key.split(":", 1)
             if target not in {"test", "lint"} or config.get("executor") != "nx:noop":
                 continue
             lanes = {
                 t
-                for k, t in (s.split(":", 1) for s in resolved_targets)
+                for k, t in (s.split(":", 1) for s in targets)
                 if k == project and t.startswith(f"{target}-") and _is_test_or_lint(t)
             }
-            assert set(config.get("dependsOn", [])) == lanes, key
+            bundled[key] = (set(config.get("dependsOn", [])), lanes)
+    with then_step("起点の target の dependsOn が、同じ project のレーンと過不足なく一致する"):
+        for key, (depends_on, lanes) in bundled.items():
+            assert depends_on == lanes, key
 
 
 @allure.title("{project_target} は、キャッシュを有効にし、runtime と環境変数を入力に宣言する")
@@ -770,18 +797,18 @@ def test_cacheable_target_declares_runtime_and_env(
     nx_bin: Path, resolved_targets: dict[str, dict], project_target: str
 ) -> None:
     """test と lint の各 target のテストです。`cache` が `true` で、入力に `node --version` と、共通と自分のプラグインの環境変数が含まれ、ほかのプラグインの変数は含まれないことを確認します。"""
-    with allure.step("target の設定を読み、cache が true であることを確かめる"):
+    with given_step(f"nx が解決した {project_target} の target と、nx.json の env がある"):
         config = resolved_targets[project_target]
-        assert config.get("cache") is True, f"{project_target} が cache: true でない"
-
-    with allure.step("nx.json の env と target の入力を読む"):
         nx_json = json.loads(_NX_JSON.read_text(encoding="utf-8"))
+    with when_step("target の入力を読む"):
         declared_env = _declared_env(nx_json)
-        assert declared_env, "nx.json の env が空"
         inputs = _target_inputs(nx_bin, project_target)
-    with allure.step("runtime に node の版が入ることを確かめる"):
+    with then_step(
+        "cache が true で、runtime に node の版があり、env の入力に宣言した変数があって他のプラグインの変数が無い"
+    ):
+        assert config.get("cache") is True, f"{project_target} が cache: true でない"
+        assert declared_env, "nx.json の env が空"
         assert "node --version" in inputs.get("runtime", []), inputs
-    with allure.step("env の入力に宣言した変数があり、他のプラグインの変数が無いことを確かめる"):
         # 共通の env は全レーンに、プラグイン別の env はそのプラグインのレーンだけに入る。
         expected = set(declared_env)
         unexpected: set[str] = set()
@@ -807,9 +834,11 @@ def test_lane_specific_runtime_is_declared(
     nx_bin: Path, project_target: str, commands: list[str]
 ) -> None:
     """`pecot-tools:test-cli` の runtime のテストです。`aws --version` から版の先頭の 1 語だけを取り出すコマンドが、入力の runtime に含まれることを確認します。"""
-    with allure.step("target の runtime の入力を読む"):
-        runtime = _target_inputs(nx_bin, project_target).get("runtime", [])
-    with allure.step("レーンに固有の runtime が宣言されていることを確かめる"):
+    with given_step(f"{project_target} の target がある"):
+        target_name = project_target
+    with when_step("target の runtime の入力を読む"):
+        runtime = _target_inputs(nx_bin, target_name).get("runtime", [])
+    with then_step("レーンに固有の runtime が宣言されている"):
         assert set(commands) <= set(runtime), runtime
 
 
@@ -817,9 +846,11 @@ def test_lane_specific_runtime_is_declared(
 @pytest.mark.parametrize("lane", ["test-hooks", "test-skills"])
 def test_pecot_workflow_lanes_do_not_declare_the_uv_runtime(nx_bin: Path, lane: str) -> None:
     """vitest だけで動く、`pecot-workflow` のレーンの runtime のテストです。入力の runtime に、`uv --version` が含まれないことを確認します。"""
-    with allure.step("レーンの runtime の入力を読む"):
-        runtime = _target_inputs(nx_bin, f"pecot-workflow:{lane}").get("runtime", [])
-    with allure.step("uv の版が入っていないことを確かめる"):
+    with given_step(f"pecot-workflow の {lane} のレーンがある"):
+        project_target = f"pecot-workflow:{lane}"
+    with when_step("レーンの runtime の入力を読む"):
+        runtime = _target_inputs(nx_bin, project_target).get("runtime", [])
+    with then_step("uv の版が runtime に入っていない"):
         assert "uv --version" not in runtime, runtime
 
 
@@ -828,11 +859,12 @@ def test_nx_env_drops_the_variables_that_move_the_cache_location(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
     """`NX_CACHE_DIRECTORY` など 3 つの環境変数を設定した状態で、`_nx_env` を呼ぶテストです。3 つの変数が環境に含まれず、`NX_DAEMON` が `false` であることを確認します。"""
-    with allure.step("キャッシュの場所を動かす変数を設定し、nx の env を作る"):
+    with given_step("キャッシュの置き場を変える 3 つの環境変数が設定されている"):
         for key in ("NX_CACHE_DIRECTORY", "NX_WORKSPACE_DATA_DIRECTORY", "NX_SKIP_NX_CACHE"):
             monkeypatch.setenv(key, "/somewhere/else")
+    with when_step("nx を起動する環境を作る"):
         env = _nx_env()
-    with allure.step("それらの変数が env から消え、NX_DAEMON が false であることを確かめる"):
+    with then_step("3 つの変数は環境に含まれず、NX_DAEMON は false になる"):
         assert not {"NX_CACHE_DIRECTORY", "NX_WORKSPACE_DATA_DIRECTORY", "NX_SKIP_NX_CACHE"} & set(
             env
         )
@@ -849,8 +881,12 @@ def test_lane_that_runs_template_eslint_plugins_builds_them_first(
     resolved_targets: dict[str, dict], project_target: str
 ) -> None:
     """`assets/slidev` の eslint plugin を起動するレーンのテストです。`dependsOn` に `build-slidev` が含まれることを確認します。"""
-    with allure.step("レーンの dependsOn に slidev の build が入っていることを確かめる"):
-        assert _SLIDEV_BUILD in resolved_targets[project_target]["dependsOn"]
+    with given_step(f"nx が解決した {project_target} のレーンがある"):
+        lane = resolved_targets[project_target]
+    with when_step("レーンの dependsOn を読む"):
+        depends_on = lane["dependsOn"]
+    with then_step("dependsOn に slidev の build が含まれる"):
+        assert _SLIDEV_BUILD in depends_on
 
 
 @allure.title(
@@ -858,16 +894,14 @@ def test_lane_that_runs_template_eslint_plugins_builds_them_first(
 )
 def test_cli_test_inputs_take_the_deck_lint_files_but_not_the_layouts(nx_bin: Path) -> None:
     """`assets/slidev` のうち、`pecot-visual:test-cli` の inputs に含まれるファイルのテストです。`deck-lint` の設定と eslint plugin のソースと `THEME.md` は含まれ、`templates/` のレイアウトや plugin のテストは含まれないことを確認します。"""
-    with allure.step("cli の test の inputs から slidev のファイルを集める"):
+    with given_step("pecot-visual:test-cli のレーンがある"):
+        project_target = "pecot-visual:test-cli"
+    with when_step("レーンの inputs から slidev のファイルを集める"):
         files = [
-            f
-            for f in _target_inputs(nx_bin, "pecot-visual:test-cli")["files"]
-            if f.startswith(_SLIDEV)
+            f for f in _target_inputs(nx_bin, project_target)["files"] if f.startswith(_SLIDEV)
         ]
         attach_json(f"pecot-visual:test-cli の inputs の {_SLIDEV} の files", files)
-    with allure.step(
-        "eslint の設定と plugin のソースだけが入り、レイアウトとテストは入らないことを確かめる"
-    ):
+    with then_step("eslint の設定と plugin のソースだけが入り、レイアウトとテストは入らない"):
         assert _SLIDEV + "deck-lint.config.js" in files
         assert _SLIDEV + "deck-lint.env.config.js" in files
         assert _SLIDEV + "scripts/eslint/slidev-pages-lint/index.ts" in files
@@ -898,14 +932,16 @@ def test_cli_test_inputs_take_the_deck_lint_files_but_not_the_layouts(nx_bin: Pa
 )
 def test_hooks_test_inputs_do_not_take_slidev_assets(nx_bin: Path) -> None:
     """`pecot-visual:test-hooks` の inputs のテストです。slidev の資産と `cli/tests/fixtures/` のファイルは `package.json` を除いて含まれず、`node-runtime.ts` が含まれることを確認します。"""
-    with allure.step("hooks の test の inputs のファイルを集める"):
-        files = _target_inputs(nx_bin, "pecot-visual:test-hooks")["files"]
+    with given_step("pecot-visual:test-hooks のレーンがある"):
+        project_target = "pecot-visual:test-hooks"
+    with when_step("レーンの inputs のファイルを集める"):
+        files = _target_inputs(nx_bin, project_target)["files"]
         attach_json(
             "pecot-visual:test-hooks の inputs の、判定に使う files",
             [f for f in files if f.startswith(_SLIDEV) or "/cli/tests/fixtures/" in f],
         )
 
-    with allure.step("slidev の資産と fixture が入らず、node-runtime.ts が入ることを確かめる"):
+    with then_step("slidev の資産と fixture が入らず、node-runtime.ts が入る"):
         assert not [f for f in files if f.startswith(_SLIDEV) and not f.endswith("/package.json")]
         assert not [
             f for f in files if "/cli/tests/fixtures/" in f and not f.endswith("/package.json")
@@ -924,14 +960,15 @@ _RUNTIME_OUTPUT_PATTERNS = {
 @allure.title("runtime の各コマンドは、終了コード 0 で終わり、版を含む出力を返す")
 def test_runtime_commands_exit_zero_and_print_a_version(nx_bin: Path) -> None:
     """すべての test と lint の target が、入力に宣言した runtime のコマンドのテストです。ワークスペースのルートで実行して終了コード 0 で終わり、出力が版やハッシュなど、期待する形であることを確認します。"""
-    with allure.step("test と lint の target の runtime を集める"):
+    with given_step("test と lint のレーンが、runtime の入力を宣言している"):
+        lanes = list(_TEST_LINT)
+    with when_step("すべての runtime のコマンドを、ワークスペースのルートで実行する"):
         commands: set[str] = set()
-        for project, target, _ in _TEST_LINT:
+        for project, target, _ in lanes:
             commands.update(_target_inputs(nx_bin, f"{project}:{target}").get("runtime", []))
-    with allure.step("各 runtime のコマンドを動かし、終了コード 0 で版が出ることを確かめる"):
-        assert commands, "runtime の入力が 1 つも宣言されていない"
+        results = {}
         for command in sorted(commands):
-            result = run_attached(
+            results[command] = run_attached(
                 command,
                 shell=True,
                 cwd=_REPO_ROOT,
@@ -940,6 +977,11 @@ def test_runtime_commands_exit_zero_and_print_a_version(nx_bin: Path) -> None:
                 timeout=60,
                 env=_nx_env(),
             )
+    with then_step(
+        "すべてのコマンドが終了コード 0 で終わり、出力が版やハッシュなど期待する形になる"
+    ):
+        assert commands, "runtime の入力が 1 つも宣言されていない"
+        for command, result in results.items():
             assert result.returncode == 0, (
                 f"`{command}` が exit {result.returncode}: {result.stderr}"
             )
@@ -987,16 +1029,22 @@ def test_non_cacheable_target_says_cache_false(
     resolved_targets: dict[str, dict], project_target: str
 ) -> None:
     """キャッシュしない target のテストです。graph に解決した設定の `cache` が、`false` であることを確認します。"""
-    with allure.step("target が cache: false であることを確かめる"):
-        assert resolved_targets[project_target].get("cache") is False
+    with given_step(f"nx が解決した {project_target} の target がある"):
+        config = resolved_targets[project_target]
+    with when_step("target の cache の設定を読む"):
+        cache = config.get("cache")
+    with then_step("cache は false になる"):
+        assert cache is False
 
 
 @allure.title("nx:noop の起点の target は、inputs を持たない")
 def test_noop_entry_targets_have_no_inputs(resolved_targets: dict[str, dict]) -> None:
     """起点の `test` と `lint` のテストです。`nx.json` の `nx:noop` の `inputs` が空で、解決後の起点の target も `inputs` が空であることを確認します。"""
-    with allure.step("nx.json と起点の target を読む"):
-        nx_json = json.loads(_NX_JSON.read_text(encoding="utf-8"))
-    with allure.step("起点の target が inputs を持たないことを確かめる"):
+    with given_step("nx.json と、nx が解決した target の一覧がある"):
+        nx_json_path = _NX_JSON
+    with when_step("nx.json を読む"):
+        nx_json = json.loads(nx_json_path.read_text(encoding="utf-8"))
+    with then_step("nx:noop の既定の inputs と、解決後の起点の target の inputs が空になる"):
         assert nx_json["targetDefaults"]["nx:noop"]["inputs"] == []
         entries = {
             key: config
@@ -1018,28 +1066,34 @@ def test_noop_entry_targets_have_no_inputs(resolved_targets: dict[str, dict]) ->
 @allure.title("リリースの設定は、0.x の版の上げ方を nx 22 と同じにする")
 def test_release_keeps_zero_major_versions_as_before_nx_24() -> None:
     """`nx.json` の `release` の設定のテストです。`adjustSemverBumpsForZeroMajorVersion` が `false` であることを確認します。"""
-    with allure.step("nx.json の release を読む"):
-        release = json.loads(_NX_JSON.read_text(encoding="utf-8"))["release"]
-    with allure.step("0.x の bump を下げない設定であることを確かめる"):
+    with given_step("nx.json がある"):
+        nx_json_path = _NX_JSON
+    with when_step("nx.json の release の設定を読む"):
+        release = json.loads(nx_json_path.read_text(encoding="utf-8"))["release"]
+    with then_step("0.x の版の bump を下げない設定になっている"):
         assert release["version"]["adjustSemverBumpsForZeroMajorVersion"] is False
 
 
 @allure.title("affected の設定は、legacy を置かず、タスク単位の選択を使う")
 def test_affected_uses_task_level_selection() -> None:
     """`nx.json` の `affected` の設定のテストです。project 単位の選択に戻す `legacy` が含まれないことを確認します。"""
-    with allure.step("nx.json を読む"):
-        nx_json = json.loads(_NX_JSON.read_text(encoding="utf-8"))
-    with allure.step("affected に legacy が無いことを確かめる"):
+    with given_step("nx.json がある"):
+        nx_json_path = _NX_JSON
+    with when_step("nx.json を読む"):
+        nx_json = json.loads(nx_json_path.read_text(encoding="utf-8"))
+    with then_step("affected に legacy が含まれない"):
         assert "legacy" not in nx_json.get("affected", {})
 
 
 @allure.title("nx-release のテストは、入っている nx の版を入力として読む")
 def test_nx_release_test_reads_the_installed_nx_version() -> None:
     """`.nx/nx-release/project.json` の `test-unit` の inputs のテストです。`package-lock.json` を含まず、`nx/package.json` を読む runtime と、`runtime` および `env` が含まれることを確認します。"""
-    with allure.step("nx-release の project.json の inputs を読む"):
-        data = json.loads((_REPO_ROOT / ".nx" / "nx-release" / "project.json").read_text("utf-8"))
+    with given_step("nx-release の project.json がある"):
+        project_json = _REPO_ROOT / ".nx" / "nx-release" / "project.json"
+    with when_step("test-unit の inputs を読む"):
+        data = json.loads(project_json.read_text("utf-8"))
         inputs = data["targets"]["test-unit"]["inputs"]
-    with allure.step("入っている nx の版を入力に見ていることを確かめる"):
+    with then_step("入っている nx の版を入力として読む"):
         assert "{workspaceRoot}/package-lock.json" not in inputs
         runtimes = [i["runtime"] for i in inputs if isinstance(i, dict) and "runtime" in i]
         assert any("nx/package.json" in command for command in runtimes), inputs
