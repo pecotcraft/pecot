@@ -5,7 +5,6 @@
     "ghcr.io/devcontainers/features/github-cli:1": {},
     "ghcr.io/va-h/devcontainers-features/uv:1": {},
     "ghcr.io/devcontainers/features/node:2": { "version": "24.22.1" },
-    "ghcr.io/devcontainers/features/copilot-cli:1": {},
     "ghcr.io/devcontainers/features/aws-cli:1": { "version": "2.39.4" },
     // version は pnpm-lock.yaml の playwright の版にそろえる。
     "./features/playwright-deps": { "version": "1.65.0" },

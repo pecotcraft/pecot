@@ -1,26 +1,8 @@
 // @ts-check
 "use strict";
 
-/**
- * pecot monorepo 専用 VersionActions 実装。
- *
- * 配布チャネルごとの plugin.json の version を同期更新する。
- *   - Claude Code: `.claude-plugin/plugin.json`（全プラグイン）。
- *   - Copilot CLI: 3 プラグインとも、Agent Plugins 1.0 形式のルートの `plugin.json`（`$schema` 付き）。
- *     Copilot はこの形式では `.github/plugin/plugin.json` を読まない。
- *
- * Node の CLI は自分の配布物の plugin.json から版を読むので、package.json の version は bump しない。
- * project の直下の `.mcp.json`・`mcp.json` が npx で起動する `@pecot/<名前>-mcp@<版>` も、同じ版に書き換える。
- *
- * project.json で `manifestRootsToUpdate` に plugin.json を持つ root を列挙する。
- * 親クラスの init() が各 root で `validManifestFilenames=["plugin.json"]` を first-match で展開する。
- * この流れは標準の処理に乗る。
- *
- * release の依存には、`implicitDependencies` の辺も数える（`readDependencies`）。
- *
- * 回帰テスト: `.nx/nx-release/tests/version-actions.test.mjs`。
- * 実際の 3 プラグインの project.json から init() を通して、manifest の展開と読み書きを単体で確かめる。
- */
+// `.claude-plugin/plugin.json` の version と、`.mcp.json` が npx で起動する `@pecot/<名前>-mcp@<版>` を同じ版に書き換える。
+// package.json の version は bump しない。Node の CLI は配布物の plugin.json から版を読むため。
 
 const path = require("node:path");
 const { VersionActions } = require("nx/src/command-line/release/version/version-actions");
@@ -123,7 +105,7 @@ class PecotVersionActions extends VersionActions {
     const packageName = `@pecot/${name.replace(/^pecot-/, "")}-mcp@`;
     const pattern = new RegExp(`(${packageName.replace(/[.*+?^${}()|[\]\\/]/g, "\\$&")})[^"\\s]+`, "g");
     const logs = [];
-    for (const file of [".mcp.json", "mcp.json"]) {
+    for (const file of [".mcp.json"]) {
       const filePath = path.posix.join(data.root, file);
       if (!tree.exists(filePath)) continue;
       const original = tree.read(filePath)?.toString() ?? "";

@@ -83,7 +83,7 @@ _EXEMPT: dict[str, str] = {
         "bootstrap テストと pytest の conftest・vitest の setupFiles は一時ディレクトリを自分で向ける"
     ),
     "PLUGIN_DATA": (
-        "Agent Plugins 1.0 の MCP と単体配布の登録の env が渡すデータ置き場。pre-push で動く run-tests.sh が"
+        "MCP サーバの単体配布の登録の env が渡すデータ置き場。pre-push で動く run-tests.sh が"
         "unset して固定し、解決順を確かめるテストだけが自分で env に渡す"
     ),
     "XDG_DATA_HOME": (

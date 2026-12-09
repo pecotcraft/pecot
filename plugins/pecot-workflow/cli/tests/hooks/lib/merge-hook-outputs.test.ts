@@ -12,7 +12,7 @@ import { toRecord } from '../_helpers/json.js'
 import { coreDirectory } from '../_helpers/paths.js'
 import { runShell } from '../_helpers/run.js'
 import type { RunResult } from '../_helpers/run.js'
-import { jsonDumps, parseJson } from '../_helpers/text.js'
+import { parseJson } from '../_helpers/text.js'
 import { explains } from '../../_helpers/explains.js'
 import { givenStepSync, thenStepSync, whenStepSync } from '../../_helpers/step.js'
 
@@ -220,47 +220,8 @@ describe('merge-hook-outputs.sh', () => {
     })
   })
 
-  // トップレベルの additionalContext（Copilot CLI 1.0.103 は SessionStart でこれだけを読む）。
-  it.for([{ label: 'SessionStart', event: 'SessionStart' }])('$label のとき、additionalContext をトップレベルにも出す', async (row) => {
-    await explains(`\`merge-hook-outputs.sh\` のテストです。イベントが ${row.label} の場合に、\`additionalContext\` を \`hookSpecificOutput\` の中だけでなく、トップレベルにも出力することを確認します。`)
-    const { hookCase, script } = givenStepSync('SessionStart の入力と additionalContext を出すサブスクリプトを持つケースがある', () => {
-      const hookCase = createHookCase()
-      const scripts = setUpScripts(hookCase)
-      const script = contextScript(scripts)
-      return { hookCase, script }
-    })
-    const result = whenStepSync('merge-hook-outputs.sh を動かす', () => runMerge(hookCase, [script], jsonDumps({ hook_event_name: row.event })))
-    thenStepSync('additionalContext がトップレベルにも出る', () => {
-      const data = parseRecord(result.stdout)
-      const specific = hookSpecificOutput(data)
-      expect(data['additionalContext']).toBe('hello')
-      expect(specific['additionalContext']).toBe('hello')
-      expect(specific['hookEventName']).toBe(row.event)
-    })
-  })
-
-  it.for([
-    { label: 'PreToolUse', event: 'PreToolUse' },
-    { label: 'PostToolUse', event: 'PostToolUse' },
-    { label: 'UserPromptSubmit', event: 'UserPromptSubmit' },
-  ])('$label のとき、additionalContext をトップレベルには出さない', async (row) => {
-    await explains(`\`merge-hook-outputs.sh\` のテストです。イベントが ${row.label} の場合に、\`additionalContext\` を \`hookSpecificOutput\` の中だけに出力し、トップレベルには出力しないことを確認します。`)
-    const { hookCase, script } = givenStepSync('additionalContext を出すサブスクリプトと各イベントの入力を持つケースがある', () => {
-      const hookCase = createHookCase()
-      const scripts = setUpScripts(hookCase)
-      const script = contextScript(scripts)
-      return { hookCase, script }
-    })
-    const result = whenStepSync('merge-hook-outputs.sh を動かす', () => runMerge(hookCase, [script], jsonDumps({ hook_event_name: row.event })))
-    thenStepSync('additionalContext がトップレベルには出ない', () => {
-      const data = parseRecord(result.stdout)
-      expect(data).not.toHaveProperty('additionalContext')
-      expect(hookSpecificOutput(data)['additionalContext']).toBe('hello')
-    })
-  })
-
-  it('素のテキストと JSON が両方あるとき、JSON に畳み、トップレベルにも同じ連結結果を出す', async () => {
-    await explains('`merge-hook-outputs.sh` のテストです。素のテキストと JSON の両方がある場合に、JSON へまとめた `additionalContext` を出力し、トップレベルにも同じ連結結果を出力することを確認します。')
+  it('素のテキストと JSON が両方あるとき、JSON に畳み、additionalContext を連結する', async () => {
+    await explains('`merge-hook-outputs.sh` のテストです。素のテキストと JSON の両方がある場合に、JSON へまとめ、両方を連結した `additionalContext` を出力することを確認します。')
     const { hookCase, text, json } = givenStepSync('素のテキストと JSON のサブスクリプトを持つケースがある', () => {
       const hookCase = createHookCase()
       const scripts = setUpScripts(hookCase)
@@ -269,24 +230,8 @@ describe('merge-hook-outputs.sh', () => {
       return { hookCase, text, json }
     })
     const result = whenStepSync('merge-hook-outputs.sh を動かす', () => runMerge(hookCase, [text, json], '{"hook_event_name":"SessionStart"}'))
-    thenStepSync('トップレベルにも同じ連結結果が出る', () => {
-      const data = parseRecord(result.stdout)
-      expect(data['additionalContext']).toBe('# Git Sync\nsecond')
-      expect(hookSpecificOutput(data)['additionalContext']).toBe(data['additionalContext'])
-    })
-  })
-
-  it('additionalContext が無いとき、トップレベルにも出さない', async () => {
-    await explains('`merge-hook-outputs.sh` のテストです。出力に `additionalContext` が含まれない場合は、トップレベルにも `additionalContext` を出力しないことを確認します。')
-    const { hookCase, message } = givenStepSync('additionalContext の無い出力のサブスクリプトを持つケースがある', () => {
-      const hookCase = createHookCase()
-      const scripts = setUpScripts(hookCase)
-      const message = makeScript(scripts, 'title.sh', `echo '{"hookSpecificOutput":{"sessionTitle":"#1"}}'`)
-      return { hookCase, message }
-    })
-    const result = whenStepSync('merge-hook-outputs.sh を動かす', () => runMerge(hookCase, [message], '{"hook_event_name":"SessionStart"}'))
-    thenStepSync('トップレベルにも additionalContext が出ない', () => {
-      expect(parseRecord(result.stdout)).not.toHaveProperty('additionalContext')
+    thenStepSync('hookSpecificOutput に連結結果が出る', () => {
+      expect(parseRecord(result.stdout)).toEqual({ hookSpecificOutput: { additionalContext: '# Git Sync\nsecond', hookEventName: 'SessionStart' } })
     })
   })
 

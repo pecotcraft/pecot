@@ -1,6 +1,6 @@
 # pecot-workflow
 
-Issue と PR の運用を GitHub Projects のボードで管理する、Claude Code と GitHub Copilot CLI のプラグインです。
+Issue と PR の運用を GitHub Projects のボードで管理する、Claude Code のプラグインです。
 
 ツールの仕様は、公開サイトの [pecot-workflow](https://pecotcraft.github.io/pecot/reference/tools/pecot-workflow.html) にあります。
 

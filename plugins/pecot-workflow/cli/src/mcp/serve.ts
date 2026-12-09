@@ -128,10 +128,6 @@ export interface McpServeDependencies {
   作業ディレクトリを移す。失敗したら投げる
   */
   readonly changeDirectory: (directory: string) => void
-  /**
-  サーバのプロセスの環境変数を消す
-  */
-  readonly unsetEnvironment: (name: string) => void
 }
 
 function runShutdown(dependencies: Readonly<McpServeDependencies>): void {
@@ -207,9 +203,6 @@ export function runMcpServe(dependencies: Readonly<McpServeDependencies>): Stdio
 function hostEnvironment(): Record<string, string | undefined> {
   return {
     CLAUDE_PLUGIN_ROOT: process.env['CLAUDE_PLUGIN_ROOT'],
-    PLUGIN_ROOT: process.env['PLUGIN_ROOT'],
-    COPILOT_PLUGIN_ROOT: process.env['COPILOT_PLUGIN_ROOT'],
-    COPILOT_SESSION_CWD: process.env['COPILOT_SESSION_CWD'],
     CLAUDE_PROJECT_DIR: process.env['CLAUDE_PROJECT_DIR'],
   }
 }
@@ -228,10 +221,6 @@ export function defaultDependencies(): McpServeDependencies {
     cwd: () => process.cwd(),
     changeDirectory: (directory) => {
       process.chdir(directory)
-    },
-    unsetEnvironment: (name) => {
-      // interface-env: none
-      Reflect.deleteProperty(process.env, name)
     },
   }
 }
@@ -261,14 +250,6 @@ function moveToSessionDirectory(dependencies: Readonly<McpServeDependencies>): S
   catch (error: unknown) {
     return { kind: 'unavailable', reason: unusableReason(decision.variable, decision.value, decision.directory, messageOf(error)) }
   }
-}
-
-// Copilot CLI の起動では、CLAUDE_PROJECT_DIR はシェルから継いだ値なので、プロセスから消して projectRoot に使わせない
-function withoutInheritedProjectDirectory(dependencies: Readonly<McpServeDependencies>): Readonly<Record<string, string | undefined>> {
-  const { environment } = dependencies
-  if (!isSet(environment['COPILOT_PLUGIN_ROOT']) || environment['CLAUDE_PROJECT_DIR'] === undefined) return environment
-  dependencies.unsetEnvironment('CLAUDE_PROJECT_DIR')
-  return { ...environment, CLAUDE_PROJECT_DIR: undefined }
 }
 
 function isSet(value: string | undefined): value is string {
@@ -301,7 +282,7 @@ export function executeMcpServe(buildDependencies: () => McpServeDependencies = 
     // 移るのは起動の 1 回だけ。決められなくても起動し、ツールの呼び出しで理由を返す（起動に失敗したサーバは、ホストにはツールが無いように見える）
     const target = moveToSessionDirectory(dependencies)
     if (target.kind === 'unavailable') reportTo(dependencies.stderr)(target.reason)
-    const session = sessionOptions(target, withoutInheritedProjectDirectory(dependencies))
+    const session = sessionOptions(target, dependencies.environment)
     runMcpServe({ ...dependencies, createServer: options => dependencies.createServer({ ...options, ...session }) })
     return 0
   }

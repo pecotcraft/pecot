@@ -1,11 +1,8 @@
 #!/bin/bash
-# Bashガード統合ロジック（Claude Code / Copilot CLI 共通）。
+# Bashガード統合ロジック。
 #
 # PECOT_HOOK_*（エントリの project-root.sh が hook-input.sh で export）→ 環境変数設定 →
 # コア順次実行 → 結果変換。stdin の JSON は読まない。
-# Copilot CLI も、PascalCase の定義では snake_case の tool_input.command を送る。
-# そのため、入力形式の分岐は無い（#1229）。
-# camelCase の toolName / toolArgs は届かない。
 #
 # 実行順序は次のとおり。
 #   1. gh-command-check.sh           → exit 1ならdeny JSON出力して終了
@@ -14,8 +11,6 @@
 #      （全denyガード通過後のみ実行。deny > allow の不変条件を維持）。
 #
 # deny は hookSpecificOutput.permissionDecision で返す。
-# トップレベルの decision:block は使わない。
-# Copilot CLI はトップレベルの decision を無視するため、deny が働かない。
 # 常にexit 0（フックの規約）。
 
 SCRIPT_DIR="$(cd "$(dirname "$0")" && pwd)"

@@ -1,19 +1,6 @@
 #!/usr/bin/env bash
-# SessionStart hook: .pecotv が既に存在するリポに限り、.gitignore を書く。
-# 書く元は、単一の出所（pecotv-gitignore-ensure.sh）とする。ファイルが無いか追跡していないときだけ書き、追跡しているファイルは書き換えない。
-# .pecotv/ の新規作成は利用検知側（pecotv-dir-init.sh）に一本化されており、ここでは行わない。
-# （#662 / #676。pecot の session-start-common.sh と対称。）
-#
-# - Claude Code は matcher `startup|clear|resume` の 1 エントリで登録される（compact では起動しない）。
-#   Copilot CLI は matcher を解釈しないため、matcher 無しの 1 エントリで、new / resume で起動する。
-#   処理は、冪等な .gitignore 再生成と tracked 検知だけで、tracked 検知は再生成の後に続く。
-#   tracked 検知は、読み取りと stdout 出力のみで index を変異させない。
-#   そのため重複して起動しても無害。
-# - lock は張らない。エントリが 1 つで、後続処理が index を変異させないためだ。
-#   pecot の git-sync 等に相当するものは無い。
-#   gitignore-ensure は mktemp+mv でアトミックだ。
-#   SessionStart に処理を追加する場合は、直列化の要否を再検討すること。
-#   後続の plugin-update-notice も読み取り専用（ファイル変異なし・stdout 出力のみ）なので、lock は不要。
+# SessionStart hook: .pecotv があるリポに限り .gitignore を書き、案内を JSON 1 個の additionalContext にまとめて出す。
+# どの処理も冪等で index を変えないので、lock は張らない。処理を足すときは直列化の要否を見直す。
 set -euo pipefail
 
 PROJECT_DIR="${CLAUDE_PROJECT_DIR:-$(pwd)}"
@@ -26,19 +13,10 @@ if [ -d "$PECOTV_DIR" ]; then
     CLAUDE_PROJECT_DIR="$PROJECT_DIR" "${SCRIPT_DIR}/lib/core/pecotv-gitignore-ensure.sh" || true
 fi
 
-# hooks-config.json による無効化ガードを読み込む（pecot 側 config-dispatcher.sh と対称）。
-# dispatcher は ${CLAUDE_PROJECT_DIR} を参照して config パスを解決する。
-# そのため source 前に、確定済みの PROJECT_DIR をエクスポートしておく（set -u 下でも安全）。
-# gitignore-ensure 自体はガード対象にしない。pecot 側も ensure は無条件に実行する。
+# dispatcher は ${CLAUDE_PROJECT_DIR} で hooks-config.json を探すので、source の前に export する。
 export CLAUDE_PROJECT_DIR="$PROJECT_DIR"
 source "${SCRIPT_DIR}/lib/core/config-dispatcher.sh"
 
-# SessionStart の出力は JSON 1 個にまとめる。
-# 以降の各ブロックの stdout（素のテキスト）は一時ファイルに集め、終了時に additionalContext へ畳む。
-# hookSpecificOutput.additionalContext は Claude Code が読む。
-# トップレベルの additionalContext は Copilot CLI 1.0.103 が読む。
-# Copilot は SessionStart では、素のテキストも hookSpecificOutput.additionalContext もモデルに渡さない。
-# Claude Code はトップレベルを読まないので、二重に入らない。
 # MCP のサーバが node の版で起動を拒むとき、Claude Code では failed と見えるだけなので、理由を systemMessage と additionalContext に出す。
 NODE_RUNTIME_MESSAGE=""
 if pecotv_hook_enabled "node-runtime-notice" true; then
@@ -62,10 +40,7 @@ _emit_session_start() {
     [ -n "$context" ] || return 0
     if command -v jq >/dev/null 2>&1; then
         jq -n --arg notice "$notice" --arg ctx "$context" '
-            {
-                hookSpecificOutput: {hookEventName: "SessionStart", additionalContext: $ctx},
-                additionalContext: $ctx
-            }
+            {hookSpecificOutput: {hookEventName: "SessionStart", additionalContext: $ctx}}
             | if $notice != "" then .systemMessage = $notice else . end'
     else
         printf '%s\n' "$context"
@@ -73,18 +48,8 @@ _emit_session_start() {
 }
 trap _emit_session_start EXIT
 
-# 追跡の案内。必ず gitignore-ensure の後に置く。
-# ブランチ跨ぎの直後は、.gitignore の実体が一時的に消えることがある。
-# ensure の後なら実体が必ず存在するため、判定が index のみに依存して安定する。
-# gitignore-track-notice を false にすると、この案内ごと抑止される（pecot 側の同名フックと対称）。
-#
-# 案内は子プロセスで呼ぶ。source すると notice の `exit 0` で、後ろの plugin-update-notice が飛ぶため。
-# stdout は一時ファイルへ向けてあるので、案内は JSON の additionalContext にまとまる。
-# 検知は、読み取り（git ls-files）と stdout 出力のみで index を変異させない。
+# ensure の後に置く（ブランチを跨いだ直後に .gitignore が消えていても、判定が index だけで決まる）。
+# source すると notice の `exit 0` で後ろの plugin-update-notice が飛ぶので、子プロセスで呼ぶ。
 "${SCRIPT_DIR}/lib/session-start/gitignore-track-notice.sh" || true
 
-# installed プラグインと marketplace clone のバージョン比較による更新案内。
-# set -euo pipefail 下のため非 0 exit でセッションを落とさないよう `|| true` を付ける。
-# CLAUDE_PROJECT_DIR は上で export 済み。サブスクリプトは config-dispatcher 経由で
-# 無効化ガード（plugin-update-notice）を自前で確認するためここでは素通しでよい。
 "${SCRIPT_DIR}/lib/session-start/plugin-update-notice.sh" || true

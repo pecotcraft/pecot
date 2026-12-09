@@ -4,7 +4,7 @@
 
 ## リポジトリ構成
 
-Claude Code / GitHub Copilot CLI 向けプラグインの monorepo（nx workspace）。1 ディレクトリ = 1 nx project。
+Claude Code 向けプラグインの monorepo（nx workspace）。1 ディレクトリ = 1 nx project。
 
 | ディレクトリ | 役割 | nx project | test レーン（target） |
 |---|---|---|---|
@@ -34,7 +34,7 @@ Claude Code / GitHub Copilot CLI 向けプラグインの monorepo（nx workspac
 
 ## 標準に従う
 
-- 仕組みに標準や公式の仕様（MCP・Agent Plugins・GitHub Actions など）があるなら、その形に従う。設計の前に、仕様の文と公式の参照実装を読む
+- 仕組みに標準や公式の仕様（MCP・Claude Code のプラグイン・GitHub Actions など）があるなら、その形に従う。設計の前に、仕様の文と公式の参照実装を読む
 - 標準とのズレは不適合として扱う。見つけたら、その場でユーザーに伝え、Issue にして直す。直す手間は、残す理由にならない
 - 不適合を残せるのは、ユーザーが明示して承認したときだけ。計画に、残す項目と理由を書く
 - テストの通過を、標準に合っていることの根拠にしない

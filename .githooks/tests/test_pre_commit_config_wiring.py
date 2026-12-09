@@ -176,9 +176,7 @@ def test_nx_env_inputs_skips_unrelated_paths(script_dir: Path, changed_path: str
     "changed_path",
     [
         ".claude-plugin/marketplace.json",
-        ".github/plugin/marketplace.json",
         "plugins/pecot-workflow/.claude-plugin/plugin.json",
-        "plugins/pecot-visual/.github/plugin/plugin.json",
         "plugins/pecot-workflow/hooks/hooks.json",
         "plugins/pecot-tools/.mcp.json",
         "plugins/pecot-workflow/skills/w-pr/SKILL.md",

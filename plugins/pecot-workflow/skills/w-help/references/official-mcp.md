@@ -20,17 +20,6 @@ GitHub は公式の MCP サーバ（github-mcp-server）のツールで読み書
 
 - `https://api.githubcopilot.com/mcp/x/all?features=issue_dependencies,mcp_apps_disable_form_deferral`
 
-## GitHub Copilot CLI でつなぐ
-
-GitHub Copilot CLI は組み込みのサーバ（`github-mcp-server`）に features を渡す設定が無い。同じ名前のサーバで組み込みを上書きし、`/x/all` に `X-MCP-Features` ヘッダーで同じ features を渡して起動する。
-`--mcp-github-auth` が query string のある URL を断るので、上の URL でなく、サーバにヘッダーを渡す次の形を使う。
-
-```bash
-copilot \
-  --additional-mcp-config '{"mcpServers":{"github-mcp-server":{"type":"http","url":"https://api.githubcopilot.com/mcp/x/all","headers":{"X-MCP-Features":"issue_dependencies,mcp_apps_disable_form_deferral"},"tools":["*"]}}}' \
-  --mcp-github-auth github-mcp-server=https://api.githubcopilot.com
-```
-
 ## 書き込みができない場合
 
 公式のツールが無い、または読み取りだけでつながっているときは、書かずに中断する。利用者に、上の形で書き込みのできるサーバをつなぐよう伝える。
