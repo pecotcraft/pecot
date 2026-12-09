@@ -12,6 +12,7 @@ from typing import Any
 
 import allure
 import pytest
+from scenario import given_step, then_step, when_step
 
 _REPO = Path(__file__).resolve().parents[2]
 _GATE = _REPO / ".githooks/scripts/test_report/step-gate.sh"
@@ -274,3 +275,22 @@ def test_scenario_rule_ignores_other_projects_and_unpassed_tests(tmp_path: Path)
     done = _scenario_gate(tmp_path, tmp_path / "results")
     with allure.step("終了コードを確かめる"):
         assert done.returncode == 0, done.stdout + done.stderr
+
+
+@allure.title(
+    "一覧に無かった project の passed のテストに Then の step が無いと、gate が missing Then を表示して失敗する"
+)
+def test_scenario_rule_checks_every_project(tmp_path: Path) -> None:
+    """一覧に無かった project（`beta`）の、Then の step が無い passed のテストの結果を、配る gate に渡すテストです。gate が失敗の終了コードで終わり、`missing Then` を表示することを確認します。"""
+    with given_step(
+        "一覧に無かった project の Allure の結果に、Then の step の無い passed のテストがある"
+    ):
+        _write(
+            tmp_path / "results",
+            _scenario_result("1", "a", "beta", "Given: a", "When: b"),
+        )
+    with when_step("レーンの最後に step gate を実行する"):
+        done = _gate(tmp_path / "results", tmp_path)
+    with then_step("step gate が missing Then を表示して失敗する"):
+        assert done.returncode != 0
+        assert "missing Then" in re.sub(r"\x1b\[[0-9;]*m", "", done.stderr)

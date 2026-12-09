@@ -10,6 +10,7 @@ import re
 import shutil
 import subprocess
 import sys
+from collections.abc import Callable
 from pathlib import Path
 
 import allure
@@ -18,6 +19,8 @@ import pytest
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 
 from attach import run_attached  # noqa: E402
+from pre_commit_repo import commit, head, install_hook  # noqa: E402
+from scenario import given_step, then_step, when_step  # noqa: E402
 
 _SHARED = Path(__file__).resolve().parents[1] / "lib" / "scenario_steps.py"
 _HOOK = Path(__file__).resolve().parents[1] / "pre-commit" / "check-pytest-scenarios.py"
@@ -283,3 +286,32 @@ def test_shipped_hook_skips_unlisted_projects(tmp_path: Path) -> None:
         result = _run(_HOOK, target)
     with allure.step("終了コードと標準エラーを比べる"):
         assert (result.returncode, result.stderr) == (0, "")
+
+
+@allure.title(
+    "SCENARIO_PROJECTS に無かった project の pytest に Then の step が無いと、commit を止める"
+)
+def test_commit_stops_test_without_then_in_any_project(
+    tmp_path: Path, git_repo: Callable[..., Path]
+) -> None:
+    """一覧に無かった project（`sample`）の、Then の step が無いテストのファイルを commit するテストです。配る `check-pytest-scenarios` が `missing Then step` を表示し、commit が作成されないことを確認します。"""
+    with given_step(
+        "SCENARIO_PROJECTS に無かった project の pytest のテストに、Then の step が無い"
+    ):
+        repo = git_repo()
+        install_hook(repo, tmp_path / "hooks")
+        (repo / "README.md").write_text("sample\n", encoding="utf-8")
+        subprocess.run(["git", "add", "README.md"], cwd=repo, check=True)
+        subprocess.run(["git", "commit", "-q", "--no-verify", "-m", "init"], cwd=repo, check=True)
+        project = repo / "plugins" / "sample"
+        (project / "tests").mkdir(parents=True)
+        (project / "project.json").write_text(json.dumps({"name": "sample"}), encoding="utf-8")
+        (project / "tests" / "test_sample.py").write_text(_source(*_COMPLETE[:5]), encoding="utf-8")
+        subprocess.run(["git", "add", "plugins"], cwd=repo, check=True)
+        before = head(repo)
+    with when_step("開発者がそのファイルを commit する"):
+        result = commit(repo, "check-pytest-scenarios")
+    with then_step("check-pytest-scenarios が missing Then step を表示し、commit が作成されない"):
+        assert result.returncode != 0
+        assert "missing Then step" in result.stderr
+        assert head(repo) == before
