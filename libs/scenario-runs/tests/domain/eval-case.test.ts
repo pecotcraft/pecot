@@ -32,8 +32,12 @@ describe('graderFile', () => {
       text: '決定のカードの問いが「#13 をこの案で計画してよいですか」になる',
       grader: '---\ntype: "regex"\narm: "both"\ntarget: "mock_calls"\npattern: "#13 をこの案で計画してよいですか"\n---\n',
     },
+    {
+      text: '子のセッションがエラー無く答える',
+      grader: '---\ntype: "regex"\narm: "both"\ntarget: "trace"\nflags: "m"\npattern: "^(?=[^\\\\n]*\\"type\\":\\"result\\")(?=[^\\\\n]*\\"is_error\\":false)(?=[^\\\\n]*\\"subtype\\":\\"success\\")"\n---\n',
+    },
   ])('決まった形の Then（$text）は、機械的に採点する grader にする', async ({ text, grader }) => {
-    await explains('grader の作り方のテストです。ツールの順・呼ばないツール・呼ぶスキル・決定のカードの問いの形の Then の場合に、claude plugin eval の grader を作ることを確認します。tool_order・tool_used・regex を使い、両方の arm で採点する形にします。')
+    await explains('grader の作り方のテストです。ツールの順・呼ばないツール・呼ぶスキル・カードの問い・エラー無く答える形の Then の場合に、claude plugin eval の grader を作ることを確認します。tool_order・tool_used・regex を使い、両方の arm で採点する形にします。')
     const outcome = givenStepSync('決まった形の Then がある', () => ({ text }))
     const file = whenStepSync('grader を作る', () => graderFile(outcome, INPUT))
     thenStepSync('機械的に採点する grader になる', () => {

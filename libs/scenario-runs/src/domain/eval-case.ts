@@ -114,6 +114,9 @@ const TOOL_ORDER = /^(?:子のセッションが )?(\S+) を (\S+) より前に�
 const TOOL_NOT_USED = /^(?:子のセッションが )?(\S+) を呼び出さない$/
 const SKILL_USED = /^(?:子のセッションが )?(\S+) スキルを呼び出す$/
 const CARD_QUESTION = /^決定のカードの問いが「(.+)」になる$/
+const ANSWERS_WITHOUT_ERROR = /^子のセッションがエラー無く答える$/
+// trace の result の行が、エラー無く終わったことを示す。キーの順に頼らない
+const RESULT_SUCCESS = String.raw`^(?=[^\n]*"type":"result")(?=[^\n]*"is_error":false)(?=[^\n]*"subtype":"success")`
 
 /**
 Then の文と doc string から、grader のファイルの中身を作る。決まった形の文は機械的に採点する grader に、ほかは llm の grader にする
@@ -132,6 +135,9 @@ export function graderFile(outcome: Outcome, input: EvalCaseInput): string {
   if (skill?.[1] !== undefined) {
     const inputMatch = String.raw`"skill"\s*:\s*"(?:[\w-]+:)?${escapeRegExp(skill[1])}"`
     return frontmatter([['type', 'tool_used'], ['arm', 'both'], ['tool', 'Skill'], ['input_match', inputMatch]])
+  }
+  if (ANSWERS_WITHOUT_ERROR.test(outcome.text)) {
+    return frontmatter([['type', 'regex'], ['arm', 'both'], ['target', 'trace'], ['flags', 'm'], ['pattern', RESULT_SUCCESS]])
   }
   const question = CARD_QUESTION.exec(outcome.text)
   return question?.[1] === undefined
