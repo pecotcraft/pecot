@@ -70,6 +70,10 @@ export interface EvalCaseInput {
   readonly outcomes: readonly Outcome[]
   readonly scaffolds: readonly Scaffold[]
   readonly mocks: readonly CaseMock[]
+  /**
+  子のセッションのシステムプロンプトに足す文
+  */
+  readonly systemPrompts?: readonly string[]
 }
 
 function quoted(value: string): string {
@@ -154,7 +158,9 @@ function scaffoldFile(index: number, scaffold: Scaffold): string {
 claude plugin eval の 1 つのケースのディレクトリのファイル。キーはケースのディレクトリからのパス
 */
 export function evalCaseFiles(input: EvalCaseInput): Map<string, string> {
-  const prompt = ['---', 'max_turns: 60', 'timeout_seconds: 1200', 'allowed_tools: [Read, Glob, Grep, Skill]', '---', '', input.request, ''].join('\n')
+  const systemPrompt = (input.systemPrompts ?? []).join('\n\n')
+  const appended = systemPrompt === '' ? [] : [`append_system_prompt: ${quoted(systemPrompt)}`]
+  const prompt = ['---', 'max_turns: 60', 'timeout_seconds: 1200', 'allowed_tools: [Read, Glob, Grep, Skill]', ...appended, '---', '', input.request, ''].join('\n')
   const files = new Map<string, string>([['prompt.md', prompt]])
   const caseYaml = [`schema_version: "1.1"`, `name: ${quoted(input.name)}`]
   if (input.scaffolds.length > 0) {

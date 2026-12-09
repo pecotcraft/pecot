@@ -62,13 +62,10 @@ const SectionsCaseSchema = z.object({
   style: MessagesSchema,
   sections: MessageGroupsSchema,
   summaries: MessageGroupsSchema,
-  balance: MessagesSchema,
   closed: MessageGroupsSchema,
-  fold: MessagesSchema,
 })
 const SectionsSchema = z.object({
   required: z.array(z.array(HeadingSchema)),
-  closedHeadingsByTemplate: z.record(z.string(), z.string()),
   cases: z.array(SectionsCaseSchema),
 })
 

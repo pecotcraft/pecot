@@ -1,55 +1,6 @@
 {
   "tools": [
     {
-      "name": "issue_read",
-      "description": "Get information about a specific issue in a GitHub repository.",
-      "inputSchema": {
-        "properties": {
-          "issue_number": {
-            "description": "The number of the issue",
-            "type": "number"
-          },
-          "method": {
-            "description": "The read operation to perform on a single issue.\nOptions are:\n1. get - Get issue details. Also returns best-effort hierarchy flags (`has_parent`, `has_children`); `parent` and `sub_issues_summary` are optional relationship summaries, and `closed_by_pull_requests` summarizes the pull requests configured to close the issue as `total_count` plus up to 5 `references`.\n2. get_comments - Get issue comments.\n3. get_sub_issues - Get sub-issues (children) of the issue.\n4. get_parent - Get the parent issue, if this issue is a sub-issue of another.\n5. get_labels - Get labels assigned to the issue.\n",
-            "enum": [
-              "get",
-              "get_comments",
-              "get_sub_issues",
-              "get_parent",
-              "get_labels"
-            ],
-            "type": "string"
-          },
-          "owner": {
-            "description": "The owner of the repository",
-            "type": "string"
-          },
-          "page": {
-            "description": "Page number for pagination (min 1)",
-            "minimum": 1,
-            "type": "number"
-          },
-          "perPage": {
-            "description": "Results per page for pagination (min 1, max 100)",
-            "maximum": 100,
-            "minimum": 1,
-            "type": "number"
-          },
-          "repo": {
-            "description": "The name of the repository",
-            "type": "string"
-          }
-        },
-        "required": [
-          "method",
-          "owner",
-          "repo",
-          "issue_number"
-        ],
-        "type": "object"
-      }
-    },
-    {
       "name": "projects_list",
       "description": "Tools for listing GitHub Projects resources.\nUse this tool to list projects for a user or organization, or list project fields, items, views, and status updates for a specific project.\n",
       "inputSchema": {
@@ -115,6 +66,55 @@
         "required": [
           "method",
           "owner"
+        ],
+        "type": "object"
+      }
+    },
+    {
+      "name": "issue_read",
+      "description": "Get information about a specific issue in a GitHub repository.",
+      "inputSchema": {
+        "properties": {
+          "issue_number": {
+            "description": "The number of the issue",
+            "type": "number"
+          },
+          "method": {
+            "description": "The read operation to perform on a single issue.\nOptions are:\n1. get - Get issue details. Also returns best-effort hierarchy flags (`has_parent`, `has_children`); `parent` and `sub_issues_summary` are optional relationship summaries, and `closed_by_pull_requests` summarizes the pull requests configured to close the issue as `total_count` plus up to 5 `references`.\n2. get_comments - Get issue comments.\n3. get_sub_issues - Get sub-issues (children) of the issue.\n4. get_parent - Get the parent issue, if this issue is a sub-issue of another.\n5. get_labels - Get labels assigned to the issue.\n",
+            "enum": [
+              "get",
+              "get_comments",
+              "get_sub_issues",
+              "get_parent",
+              "get_labels"
+            ],
+            "type": "string"
+          },
+          "owner": {
+            "description": "The owner of the repository",
+            "type": "string"
+          },
+          "page": {
+            "description": "Page number for pagination (min 1)",
+            "minimum": 1,
+            "type": "number"
+          },
+          "perPage": {
+            "description": "Results per page for pagination (min 1, max 100)",
+            "maximum": 100,
+            "minimum": 1,
+            "type": "number"
+          },
+          "repo": {
+            "description": "The name of the repository",
+            "type": "string"
+          }
+        },
+        "required": [
+          "method",
+          "owner",
+          "repo",
+          "issue_number"
         ],
         "type": "object"
       }
@@ -187,54 +187,69 @@
       }
     },
     {
-      "name": "get_file_contents",
-      "description": "Get the contents of a file or directory from a GitHub repository",
-      "inputSchema": {
-        "type": "object",
-        "properties": {
-          "owner": {
-            "type": "string"
-          },
-          "repo": {
-            "type": "string"
-          },
-          "path": {
-            "type": "string",
-            "description": "Path to file/directory"
-          },
-          "ref": {
-            "type": "string"
-          }
-        },
-        "required": [
-          "owner",
-          "repo"
-        ]
-      }
-    },
-    {
       "name": "list_branches",
       "description": "List branches in a GitHub repository",
       "inputSchema": {
-        "type": "object",
         "properties": {
           "owner": {
-            "type": "string"
-          },
-          "repo": {
+            "description": "Repository owner",
             "type": "string"
           },
           "page": {
+            "description": "Page number for pagination (min 1)",
+            "minimum": 1,
             "type": "number"
           },
           "perPage": {
+            "description": "Results per page for pagination (min 1, max 100)",
+            "maximum": 100,
+            "minimum": 1,
             "type": "number"
+          },
+          "repo": {
+            "description": "Repository name",
+            "type": "string"
           }
         },
         "required": [
           "owner",
           "repo"
-        ]
+        ],
+        "type": "object"
+      }
+    },
+    {
+      "name": "get_file_contents",
+      "description": "Get the contents of a file or directory from a GitHub repository",
+      "inputSchema": {
+        "properties": {
+          "owner": {
+            "description": "Repository owner (username or organization)",
+            "type": "string"
+          },
+          "path": {
+            "default": "/",
+            "description": "Path to file/directory",
+            "type": "string"
+          },
+          "ref": {
+            "description": "Accepts optional git refs such as `refs/tags/{tag}`, `refs/heads/{branch}` or `refs/pull/{pr_number}/head`",
+            "type": "string"
+          },
+          "repo": {
+            "description": "Repository name",
+            "type": "string"
+          },
+          "sha": {
+            "description": "Accepts optional commit SHA. If specified, it will be used instead of ref",
+            "type": "string"
+          }
+        },
+        "required": [
+          "owner",
+          "repo"
+        ],
+        "type": "object"
       }
     }
   ]

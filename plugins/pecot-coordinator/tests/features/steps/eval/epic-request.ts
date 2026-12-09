@@ -4,7 +4,6 @@ import { defineEvalContext } from '../../../../../../libs/scenario-runs/src/cucu
 
 const SUPPORT = path.resolve(import.meta.dirname, '../../support')
 
-defineEvalContext(/^coordinator が pecot-coordinator を読み込んでいる$/, (setup) => {
-  setup.loadPlugin('pecot-coordinator')
-  setup.addMocks(path.join(SUPPORT, 'mocks'))
+defineEvalContext(/^ボードに Ready の Issue が無く、動いているスレッドと開いている PR も無い$/, (setup) => {
+  setup.addMocks(path.join(SUPPORT, 'mocks-epic-request'))
 })

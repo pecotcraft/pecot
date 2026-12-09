@@ -1,0 +1,15 @@
+diff --git a/src/export.js b/src/export.js
+new file mode 100644
+index 0000000..4c2d9e7
+--- /dev/null
++++ b/src/export.js
+@@ -0,0 +1,9 @@
++const COLUMNS = ['sent_at', 'channel', 'message']
++
++export function exportCsv(history) {
++  const lines = [COLUMNS.join(',')]
++  for (const entry of history) {
++    lines.push(COLUMNS.map(column => entry[column]).join(','))
++  }
++  return `${lines.join('\n')}\n`
++}

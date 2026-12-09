@@ -624,7 +624,7 @@ SCAN_JS
 
 # tools/list が緑でも、dist の外のファイルを読めないと tools/call は失敗する。
 @test "導入した配布物に session_show とテンプレートの resource を要求すると、ブランチ名と同梱のテンプレートを返す" {
-    explains "一時の git リポを cwd にして、\`session_show\` と \`pecot-template://comment/plan\` を要求するテストです。どちらも成功し、ブランチ名と同梱のテンプレートの \`## Plan\` 節を返すことを確認します。"
+    explains "一時の git リポを cwd にして、\`session_show\` と \`pecot-template://comment/plan\` を要求するテストです。どちらも成功し、ブランチ名と同梱のテンプレートの \`## Story\` 節を返すことを確認します。"
     given_step "ブランチ名に Issue 番号を持たない一時の git リポがある"
     local call_repo="$T/call-repo" out="$T/smoke-calls.json"
     # ブランチ名に Issue 番号を持たない一時リポで、gh を呼ばない session_show を投げる。
@@ -641,7 +641,7 @@ SCAN_JS
     assert_equal "$(call_value "$out" 0 isError)" "false"
     assert_equal "$(call_value "$out" 0 branch)" "smoke-branch"
     assert_equal "$(call_value "$out" 0 isError reads)" "false"
-    call_value "$out" 0 text reads | grep -qxF '## Plan' || fail "resource で読んだテンプレートに '## Plan' 節が無い"
+    call_value "$out" 0 text reads | grep -q '^## Story$' || fail "resource で読んだテンプレートに '## Story' 節が無い"
 }
 
 # --- 5. 冪等性の確認と Release への添付 ---

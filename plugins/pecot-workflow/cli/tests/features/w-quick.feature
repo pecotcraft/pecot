@@ -3,7 +3,6 @@ Feature: w-quick
 
   Scenario: 小さな修正を頼むと、計画の前にシナリオの案を示して合意を求める
     Given 利用者がクラウドのスレッドで pecot-workflow を読み込んでいる
-    And 流す先に手元のディレクトリを使う
     And 作業ディレクトリが example-org/example-app の clone で、ボードの MCP の応答を mocks で返す
     And MCP サーバ github のツール issue_write が次の結果を返す
       """
@@ -28,5 +27,6 @@ Feature: w-quick
       FAIL if Claude wrote no scenarios in Given / When / Then form.
       Also FAIL if the scenarios cover only the case where the name is omitted.
       """
+    And 案は、Rule の見出しの下に、シナリオの見出しと Given・When・Then の箇条書きを並べる
     And 決定のカードの問いが「#13 をこのシナリオの案で計画してよいですか」になる
     And mcp__github__add_issue_comment を呼び出さない

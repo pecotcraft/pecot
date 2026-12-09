@@ -18,6 +18,10 @@ export interface EvalSetup {
   ケースの mocks/<server>/<tool>.md に、ツールの結果を置く
   */
   readonly addMock: (server: string, tool: string, content: string) => void
+  /**
+  子のセッションのシステムプロンプトに足す文。prompt.md の append_system_prompt に、足した順に書く
+  */
+  readonly appendSystemPrompt: (text: string) => void
 }
 
 export type EvalContextHandler = (setup: EvalSetup, captures: readonly string[], documentString: string | undefined) => void

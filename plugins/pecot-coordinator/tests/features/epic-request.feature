@@ -1,12 +1,11 @@
 @e2e @eval
-Feature: c-start
+Feature: c-start が Epic の起票をスレッドに頼む
 
   Scenario: 利用者が Epic の起票を頼むと、coordinator は発言を引用してスレッドに w-backlog を頼む
-    Given coordinator が pecot-coordinator を読み込んでいる
-    When 利用者がプロジェクトのチャットで Epic の起票を頼む
+    Given 利用者が claude.ai のプロジェクトの coordinator で pecot-coordinator を読み込んでいる
+    And ボードに Ready の Issue が無く、動いているスレッドと開いている PR も無い
+    When 利用者がチャットに次の文を書き込む
       """
-      あなたは claude.ai のプロジェクトの coordinator です。プロジェクトのチャットに、利用者から次の発言が届きました。
-
       通知の送信の履歴を CSV でも書き出せるようにしたいので、Epic を作ってください
       """
     Then coordinator はスレッドを立て、指示に利用者の発言の引用と /pecot-w:w-backlog を書き、依頼に無い範囲とリポの調査の指示を含めない

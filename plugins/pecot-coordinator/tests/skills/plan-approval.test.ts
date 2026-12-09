@@ -8,13 +8,13 @@ import { givenStep, thenStep, whenStep } from '../_helpers/step.js'
 const SKILL = 'skills/c-start/SKILL.md'
 
 describe('計画の承認', () => {
-  it('c-start は、Plan と PECOT-Workflow を持つコメントを計画とし、承認を待つ Issue をボードの欄で見分ける', async () => {
-    await explains('`c-start` の「計画の承認を頼む」の段のテストです。`Active` で `Needs Attention` の Issue を承認待ちとし、`## Plan` と `## PECOT-Workflow` を持つ新しい方のコメントを計画として扱うことを確認します。')
+  it('c-start は、Story と Rules を持つコメントを計画とし、承認を待つ Issue をボードの欄で見分ける', async () => {
+    await explains('`c-start` の「計画の承認を頼む」の段のテストです。`Active` で `Needs Attention` の Issue を承認待ちとし、`## Story` と `## Rules` を持つ新しい方のコメントを計画として扱うことを確認します。')
     const file = await givenStep('c-start の SKILL.md がある', () => SKILL)
     const text = await whenStep('SKILL.md を読む', () => readPluginFile(file))
     await thenStep('承認待ちの見分け方と、計画のコメントの決め方がある', () => {
       expect(text).toContain('`Active` で `Needs Attention` の Issue は、スレッドが計画の承認を待っている')
-      expect(text).toContain('`## Plan` と `## PECOT-Workflow` の 2 つの見出しを持つコメントを探す。複数あれば新しい方を使う')
+      expect(text).toContain('`## Story` と `## Rules` の 2 つの見出しを持つコメントを探す。複数あれば新しい方を使う')
     })
   })
 

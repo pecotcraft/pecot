@@ -1,1 +1,1 @@
-{"messages":[]}
+{"thread_id":"cmsg_thread0013","messages":[{"id":"cmsg_thread0013","from":"coordinator","created_at":"2026-12-01T23:00:00Z","text":"/pecot-w:w-active で example-org/example-app#13 の作業を始めてください"},{"id":"cmsg_thread0014","from":"claude","created_at":"2026-12-02T00:00:30Z","text":"計画を Issue #13 に投稿しました。承認をお願いします。"},{"id":"cmsg_thread0015","from":"claude","tool":"ask_decision","decision_id":"dec_0013","created_at":"2026-12-02T00:01:00Z","question":"greet で名前を省いたら Hello, world! と表示する","options":["承認する","直してほしい"]}],"next_cursor":null}

@@ -58,7 +58,7 @@ Step 1 で集める Issue には発見の Step のスレッドの Issue が入�
 
 ### Step 4: 計画の承認を頼む
 
-`Active` で `Needs Attention` の Issue は、スレッドが計画の承認を待っている。`issue_read`（`get_comments`）で、`## Plan` と `## PECOT-Workflow` の 2 つの見出しを持つコメントを探す。複数あれば新しい方を使う。
+`Active` で `Needs Attention` の Issue は、スレッドが計画の承認を待っている。`issue_read`（`get_comments`）で、`## Story` と `## Rules` の 2 つの見出しを持つコメントを探す。複数あれば新しい方を使う。
 
 チャットに同じ計画のコメントの URL を持つ投稿が無いか、あってもコメントの `updated_at` より前なら、投稿する。1 件の Issue につき次の 1 行だけを投稿し、その下に、スレッドが出した計画の承認のカードを `decision_ids` で出す。
 
