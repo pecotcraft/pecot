@@ -136,6 +136,18 @@ def _scenario(name: str, *tags: str) -> tuple[str, ...]:
         ),
         (
             "@e2e",
+            "Feature: pecot-workflow",
+            "  Scenario: スキルを使うと、サーバがつながり、フックが成功で終わる",
+            "    Given 利用者がクラウドのスレッドで pecot-workflow を読み込んでいる",
+            "    When 利用者が次の依頼を送る",
+            '      """',
+            "      /pecot-w:w-help pecot の使い方を教えて",
+            '      """',
+            "    Then system/init で pecot-workflow が connected になる",
+            "    And セッションの記録で、SessionStart のフックが 1 つ以上あり、どれも success で終わる",
+        ),
+        (
+            "@e2e",
             "Feature: w-help",
             "  @eval",
             "  Scenario: 子のエージェントを起動する",
@@ -156,6 +168,7 @@ def _scenario(name: str, *tags: str) -> tuple[str, ...]:
         "Scenario ごとに層のタグを付けた文書",
         "doc string に claude の語だけを含む文書",
         "doc string が claude のエージェントを起動しないサブコマンドだけを打つ文書",
+        "子のエージェントを起動し、Then が起動の時点で決まる観測だけの文書",
         "@eval の Scenario が子のエージェントを起動する文書",
     ],
 )

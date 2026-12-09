@@ -515,7 +515,7 @@ hook は、`@cucumber/gherkin` で読み、Cucumber.js が実行する単位（p
 | 順序が違う | `steps out of order: Given, Then, When; expected Given, When, Then` |
 | 種類の決まらない step がある（`*` の step、Scenario の先頭の `And`・`But`） | `step '* …' has no Given, When or Then kind` |
 | When の step に doc string が無い | `When step 'When …' has no doc string` |
-| `@eval` の無い Scenario が、子のエージェントを起動する | `step '…' loads a child agent; tag the scenario @eval`・`When step '…' starts a child agent; tag the scenario @eval` |
+| `@eval` の無い Scenario が、子のエージェントを起動する。Then がすべて起動の時点で決まる観測（system/init・SessionStart のフック）なら止めない | `step '…' loads a child agent; tag the scenario @eval`・`When step '…' starts a child agent; tag the scenario @eval` |
 
 文言の後ろには `(see "シナリオの書式（Gherkin）" in .claude/rules/test-conventions.md)` が付きます。
 hook は `error: <パス>:<行>: <文言>` の形で表示します。
