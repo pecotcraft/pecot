@@ -2,7 +2,7 @@
 import { describe, expect, it } from 'vitest'
 
 import { explains } from '../_helpers/explains.js'
-import { stepSync } from '../_helpers/step.js'
+import { givenStepSync, stepSync, thenStepSync, whenStepSync } from '../_helpers/step.js'
 import { readPluginFile } from './_helpers/documents.js'
 
 const text = readPluginFile('skills/w-help/references/plan-clarify.md')
@@ -73,6 +73,15 @@ describe('plan-clarify.md', () => {
     stepSync('書くタイミングと形式の記述があることを確かめる', () => {
       expect(body).toContain('答えを 1 つ受けるたびに、計画のファイルに書く')
       expect(body).toContain('`- Q: <質問> → A: <答え>`')
+    })
+  })
+
+  it('合意の決定のカードの問いを、Issue の番号を含む決まった文にする', async () => {
+    await explains('「合意の決定のカード」の節の記述のテストです。coordinator がチャットで合意のカードを見分けられるように、問いが Issue の番号を含む決まった文で書かれていることを確認します。')
+    const heading = givenStepSync('plan-clarify.md に合意の決定のカードの節がある', () => '### 合意の決定のカード')
+    const body = whenStepSync('合意の決定のカードの節を読む', () => section(heading))
+    thenStepSync('カードの問いの決まった文がある', () => {
+      expect(body).toContain('問いは `#<Issue の番号> をこのシナリオの案で計画してよいですか` にする')
     })
   })
 })
