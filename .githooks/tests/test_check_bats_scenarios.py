@@ -1,13 +1,11 @@
 """check-bats-scenarios.py のテスト。
 
-hook を一時ディレクトリへ写し、SCENARIO_PROJECTS を書き換えた写しを、一時の project の .bats に動かす。
+配る hook を、一時のディレクトリの .bats に動かす。
 """
 
 from __future__ import annotations
 
 import json
-import re
-import shutil
 import subprocess
 import sys
 from collections.abc import Callable
@@ -22,9 +20,7 @@ from attach import run_attached  # noqa: E402
 from pre_commit_repo import commit, head, install_hook  # noqa: E402
 from scenario import given_step, then_step, when_step  # noqa: E402
 
-_SHARED = Path(__file__).resolve().parents[1] / "lib" / "scenario_steps.py"
 _HOOK = Path(__file__).resolve().parents[1] / "pre-commit" / "check-bats-scenarios.py"
-_LIST = re.compile(r"^SCENARIO_PROJECTS: frozenset\[str\] = frozenset\(.*\)$", re.MULTILINE)
 _SEE = '(see "シナリオの書式" in .claude/rules/test-conventions.md)'
 _SETUP = ("setup() {", "    bats_load_library pecot-bats", "}", "")
 
@@ -33,31 +29,19 @@ def _source(*lines: str) -> str:
     return "\n".join((*_SETUP, *lines, ""))
 
 
-def _hook_listing(tmp_path: Path, projects: set[str]) -> Path:
-    text = _HOOK.read_text(encoding="utf-8")
-    assert len(_LIST.findall(text)) == 1
-    hook = tmp_path / "hook" / _HOOK.name
-    hook.parent.mkdir()
-    hook.write_text(_LIST.sub(lambda _: f"SCENARIO_PROJECTS = frozenset({projects!r})", text))
-    (tmp_path / "lib").mkdir()
-    shutil.copy(_SHARED, tmp_path / "lib" / _SHARED.name)
-    return hook
-
-
-def _test_file(tmp_path: Path, source: str, project: str | None = "sample") -> Path:
+def _test_file(tmp_path: Path, source: str) -> Path:
     root = tmp_path / "repo"
-    if project is not None:
-        root.mkdir()
-        (root / "project.json").write_text(json.dumps({"name": project}), encoding="utf-8")
+    root.mkdir()
+    (root / "project.json").write_text(json.dumps({"name": "sample"}), encoding="utf-8")
     target = root / "tests" / "sample.bats"
     target.parent.mkdir(parents=True)
     target.write_text(source, encoding="utf-8")
     return target
 
 
-def _run(hook: Path, target: Path) -> subprocess.CompletedProcess[str]:
+def _run(target: Path) -> subprocess.CompletedProcess[str]:
     return run_attached(
-        [sys.executable, str(hook), str(target)], capture_output=True, text=True, check=False
+        [sys.executable, str(_HOOK), str(target)], capture_output=True, text=True, check=False
     )
 
 
@@ -74,7 +58,7 @@ _COMPLETE = (
 )
 
 
-@allure.title("{param_id}は、一覧にある project のファイルでも止めない")
+@allure.title("{param_id}は止めない")
 @pytest.mark.parametrize(
     "lines",
     [
@@ -206,13 +190,12 @@ _COMPLETE = (
     ],
 )
 def test_passes_scenarios_in_order(tmp_path: Path, lines: tuple[str, ...]) -> None:
-    """Given・When・Then の step がこの順にそろった `.bats` を、一覧に project を入れた hook の写しに渡すテストです。同じ種類が続く形・同じファイルの関数の中の補助・`bats_test_function` の関数・heredoc を含む本体を渡します。複数行の文字列やコメントの引用符を含む本体も渡し、どれでも終了コード 0 で終わり、何も出力しないことを確認します。"""
-    with allure.step("一覧に sample を入れた hook の写しと、sample の project のテストを用意する"):
-        hook = _hook_listing(tmp_path, {"sample"})
+    """Given・When・Then の step がこの順にそろった `.bats` を、hook に渡すテストです。同じ種類が続く形・同じファイルの関数の中の補助・`bats_test_function` の関数・heredoc を含む本体を渡します。複数行の文字列やコメントの引用符を含む本体も渡し、どれでも終了コード 0 で終わり、何も出力しないことを確認します。"""
+    with given_step("Given・When・Then の step がそろった .bats がある"):
         target = _test_file(tmp_path, _source(*lines))
-    with allure.step("hook の写しを動かす"):
-        result = _run(hook, target)
-    with allure.step("終了コードと標準エラーを比べる"):
+    with when_step("check-bats-scenarios.py を実行する"):
+        result = _run(target)
+    with then_step("終了コード 0 で終わり、標準エラーに何も出力しない"):
         assert (result.returncode, result.stderr) == (0, "")
 
 
@@ -346,13 +329,12 @@ def test_passes_scenarios_in_order(tmp_path: Path, lines: tuple[str, ...]) -> No
 def test_reports_missing_or_unordered_steps(
     tmp_path: Path, lines: tuple[str, ...], line: int, title: str, message: str
 ) -> None:
-    """Given・When・Then の step が欠けたか、順序の違う `.bats` を、一覧に project を入れた hook の写しに渡すテストです。複数行の文字列の中の step と `<<` は数えません。終了コード 1 で終わり、標準エラーに `error: <ファイル>:<行>: <題>: <問題> (see ...)` の 1 行だけを出力することを確認します。"""
-    with allure.step("一覧に sample を入れた hook の写しと、sample の project のテストを用意する"):
-        hook = _hook_listing(tmp_path, {"sample"})
+    """Given・When・Then の step が欠けたか、順序の違う `.bats` を、hook に渡すテストです。複数行の文字列の中の step と `<<` は数えません。終了コード 1 で終わり、標準エラーに `error: <ファイル>:<行>: <題>: <問題> (see ...)` の 1 行だけを出力することを確認します。"""
+    with given_step("Given・When・Then の step が欠けたか、順序の違う .bats がある"):
         target = _test_file(tmp_path, _source(*lines))
-    with allure.step("hook の写しを動かす"):
-        result = _run(hook, target)
-    with allure.step("終了コードと標準エラーの行を比べる"):
+    with when_step("check-bats-scenarios.py を実行する"):
+        result = _run(target)
+    with then_step("終了コード 1 で終わり、場所と欠けた部分を 1 行で表示する"):
         assert result.returncode == 1
         assert result.stderr.splitlines() == [f"error: {target}:{line}: {title}: {message} {_SEE}"]
 
@@ -367,48 +349,17 @@ def test_reports_missing_or_unordered_steps(
     ids=["ファイルの終わりまで単一引用符が閉じないテスト", "heredoc の終わりの行が無いテスト"],
 )
 def test_reports_quote_left_open_at_end_of_file(tmp_path: Path, lines: tuple[str, ...]) -> None:
-    """引用符か heredoc がファイルの終わりまで閉じない `.bats` を、一覧に project を入れた hook の写しに渡すテストです。終了コード 1 で終わり、閉じていない状態が始まった行を標準エラーの 1 行で報告することを確認します。"""
-    with allure.step("一覧に sample を入れた hook の写しと、sample の project のテストを用意する"):
-        hook = _hook_listing(tmp_path, {"sample"})
+    """引用符か heredoc がファイルの終わりまで閉じない `.bats` を、hook に渡すテストです。終了コード 1 で終わり、閉じていない状態が始まった行を標準エラーの 1 行で報告することを確認します。"""
+    with given_step("引用符か heredoc がファイルの終わりまで閉じない .bats がある"):
         target = _test_file(tmp_path, _source(*lines))
-    with allure.step("hook の写しを動かす"):
-        result = _run(hook, target)
-    with allure.step("終了コードと標準エラーの行を比べる"):
+    with when_step("check-bats-scenarios.py を実行する"):
+        result = _run(target)
+    with then_step("終了コード 1 で終わり、閉じていない状態が始まった行を 1 行で表示する"):
         assert result.returncode == 1
         assert result.stderr.splitlines() == [
             f"error: {target}:14: a quote, $(...), ${{...}} or heredoc is not closed"
             " by the end of the file; tests after this line are not checked"
         ]
-
-
-@allure.title("{param_id}のテストのファイルは、step が無くても読まずに通す")
-@pytest.mark.parametrize(
-    "project",
-    ["other", None],
-    ids=["一覧に無い project", "project.json の無いディレクトリ"],
-)
-def test_skips_files_outside_listed_projects(tmp_path: Path, project: str | None) -> None:
-    """step の無い `.bats` を、一覧に sample だけを入れた hook の写しに渡すテストです。ファイルの project が一覧の外のときと、上の階層に `project.json` が無いときのどちらも、終了コード 0 で終わり、標準エラーに何も出力しないことを確認します。"""
-    with allure.step(
-        "一覧に sample を入れた hook の写しと、一覧の外の step の無いテストを用意する"
-    ):
-        hook = _hook_listing(tmp_path, {"sample"})
-        target = _test_file(tmp_path, _source('@test "case" {', "    run true", "}"), project)
-    with allure.step("hook の写しを動かす"):
-        result = _run(hook, target)
-    with allure.step("終了コードと標準エラーを比べる"):
-        assert (result.returncode, result.stderr) == (0, "")
-
-
-@allure.title("配る hook の一覧は空で、どの project のファイルも読まない")
-def test_shipped_list_is_empty(tmp_path: Path) -> None:
-    """step の無い `.bats` を、書き換えていない hook に渡すテストです。このフェーズでは一覧が空なので、`project.json` のある project のファイルでも、終了コード 0 で終わることを確認します。"""
-    with allure.step("step の無い sample の project のテストを用意する"):
-        target = _test_file(tmp_path, _source('@test "case" {', "    run true", "}"))
-    with allure.step("書き換えていない hook を動かす"):
-        result = _run(_HOOK, target)
-    with allure.step("終了コードと標準エラーを比べる"):
-        assert (result.returncode, result.stderr) == (0, "")
 
 
 @allure.title(

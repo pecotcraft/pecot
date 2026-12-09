@@ -37,12 +37,8 @@ const namedStepsRule = {
   },
 };
 
-// Given・When・Then の step を確かめる project。テストを書き直した project から足す（.claude/rules/test-conventions.md の「シナリオの書式」）。
-const SCENARIO_PROJECTS = new Set(["text-rules", "ja-writing", "workflow-core", "interface-spec", "pecot-actions", "nx-release", "pecot-tools", "pecot-coordinator", "scenario-runs", "pecot-visual", "pecot-workflow"]);
 const SCENARIO_KINDS = ["Given", "When", "Then"];
 const SCENARIO_CONVENTION = '(see "シナリオの書式" in .claude/rules/test-conventions.md)';
-
-const projectOf = (tr) => (tr.labels ?? []).find((label) => label.name === "project")?.value;
 
 const missingKinds = (steps) =>
   SCENARIO_KINDS.filter(
@@ -78,7 +74,7 @@ export default defineConfig({
     // 落ちたテストと skip は、最初の step の前で止まることがあり、欠けと見分けられない。
     rules: [
       { namedSteps: true, filter: (tr) => tr.status === "passed" },
-      { id: "scenario", scenarioSteps: true, filter: (tr) => tr.status === "passed" && SCENARIO_PROJECTS.has(projectOf(tr)) },
+      { id: "scenario", scenarioSteps: true, filter: (tr) => tr.status === "passed" },
     ],
     use: [namedStepsRule, scenarioStepsRule],
   },
