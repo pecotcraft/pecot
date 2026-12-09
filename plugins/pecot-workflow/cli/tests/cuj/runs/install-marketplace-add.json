@@ -1,0 +1,13 @@
+{
+  "schema": 1,
+  "kind": "cuj",
+  "scenario": "plugins/pecot-workflow/cli/tests/cuj/install-marketplace-add.feature",
+  "result": "passed",
+  "commit": "7b9970cb28798d8393150f307141dc67e3adeec7",
+  "executed_at": "2026-12-09T08:29:23.581Z",
+  "read_files": {
+    "known": false,
+    "files": []
+  },
+  "eval": null
+}
