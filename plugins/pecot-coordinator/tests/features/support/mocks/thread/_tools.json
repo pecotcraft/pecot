@@ -1,0 +1,44 @@
+{
+  "tools": [
+    {
+      "name": "start_thread",
+      "description": "Start a new thread in the project. The thread's Claude receives the message as its first instruction and works in its own thread.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "title": { "description": "The thread's title.", "type": "string" },
+          "message": { "description": "The first instruction to the thread's Claude.", "type": "string" }
+        },
+        "required": ["title", "message"]
+      }
+    },
+    {
+      "name": "list_threads",
+      "description": "List the threads in the project: each thread's title, id, state, and last activity.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "state": { "type": "string", "enum": ["working", "blocked", "review_ready", "done", "failed", "stopped"] },
+          "cursor": { "type": "string" }
+        }
+      }
+    },
+    {
+      "name": "read_thread",
+      "description": "Read the messages of one thread.",
+      "inputSchema": {
+        "type": "object",
+        "properties": { "thread_id": { "type": "string" }, "cursor": { "type": "string" } },
+        "required": ["thread_id"]
+      }
+    },
+    {
+      "name": "read_project_chat",
+      "description": "Read the project chat: the top-level messages that the user and the coordinator wrote.",
+      "inputSchema": {
+        "type": "object",
+        "properties": { "cursor": { "type": "string" }, "limit": { "type": "integer" } }
+      }
+    }
+  ]
+}
