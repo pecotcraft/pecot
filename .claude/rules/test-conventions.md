@@ -126,7 +126,7 @@ def test_ini_labels_are_added_to_every_result(tmp_path: Path) -> None:
 | pytest の `test_*` 関数の docstring が無い、改行で始まる、空行を含む（同上） | `docstring（説明）が無い` など |
 | bats の `@test` の本体の最初のコマンドが `explains` でない（hook `check-bats-explains`） | `本体の最初のコマンドが explains（説明）でない` など |
 | テストの本体に、Given・When・Then の step がそろわない（ESLint の `test-scenario/steps`、hook `check-pytest-scenarios`・`check-bats-scenarios`） | `missing Then step` など。「シナリオの書式」の節に一覧がある |
-| CUJ のテストの `.feature` が、Scenario 1 つと Given・When・Then の step を持たない（hook `check-cuj-features`） | `found 2 scenarios; …` など。「CUJ のテストの書式」の節に一覧がある |
+| `.feature` の Scenario に、層のタグ・Given・When・Then の step が無い（hook `check-features`） | `scenario needs exactly 1 layer tag of …` など。「シナリオの書式（Gherkin）」の節に一覧がある |
 
 日本語が無く、しかも句点で終わる題では、句点の文言だけが出ます。
 
@@ -234,27 +234,19 @@ ID を 2 つ以上持つテストは、feature・story を 1 組だけ持ちま�
 | 合否を決めるもの | 自動テスト（テストのコードの assert）・eval（`graders/` の言葉の基準による採点） | 自動テストは ISTQB の用語集。eval は Claude Code の `claude plugin eval` |
 | 自動テストが動かす範囲（層） | unit・integration・e2e | 「テストの層」の節（『Software Engineering at Google』11 章、Fowler の「The Practical Test Pyramid」） |
 
-CUJ のテストは、CUJ を 1 本記述した、e2e の層の自動テストを呼ぶ名前です。分類の 1 つではありません。
+利用者と合意したシナリオは、すべて Gherkin の `.feature` に Scenario として記述し、Cucumber.js で実行します。
+判定の手段（1 回の assert か、eval か）は、step 定義が決めます。層は、層のタグ（`@unit`・`@integration`・`@e2e`）で区別します。
 CUJ は、利用者（人かエージェント）が製品の起点から始め、利用者が観測する結果で終わる操作フローです。定義は `plugins/pecot-workflow/skills/w-help/references/cuj-run.md` にあります。
-
-| | CUJ のテスト | eval |
-|---|---|---|
-| 確かめること | 操作フローが観測結果に届いたか | Claude が作成した成果物（計画のコメント・Issue の本文・スライドなど）がどれだけよいか |
-| 合否の決め方 | 観測結果の値を assert で判定する。1 回の実行で決まる | 言葉の基準で採点する。複数回の実行の通過率と、プラグインを読み込まない実行の通過率との差で決まる |
-| 対象 | 起点が何であってもよい | Claude が成果物を作成するスキルだけ |
-
-CUJ のテストは Gherkin で記述します。CUJ を記述しないテストは、題と「シナリオの書式」の step で記述します。
-Gherkin の書式は「CUJ のテストの書式」の節にあります。
+Gherkin の書式は「シナリオの書式（Gherkin）」の節にあります。シナリオを記述しないテストは、題と「シナリオの書式」の step で記述します。
 
 ### シナリオごとのテストの選び方
 
-CUJ のテストは、毎回の Issue に要るものではありません。利用者と合意したシナリオごとに、次の順で決めます。
+シナリオのテストは、毎回の Issue に要るものではありません。利用者と合意したシナリオごとに、次の順で決めます。
 
-1. Then が Claude の成果物の質で、言葉の基準でしか採点できない → eval
-2. Then が、途中を偽物に置き換えると観測できない → CUJ のテスト。SKILL.md・hook の設定・テンプレート・MCP のツールの説明など Claude が読んで振る舞いを決めるもの、GitHub・ボードへの実際の書き込み、配布物の読み込みの変更が当たる
-3. それ以外 → Then を観測できるいちばん低い層の自動テスト
+1. Then がエージェントの判断（スキル・ツールの呼び出しとその順・決定のカード・成果物の質）で決まる → `@eval` の Scenario。step 定義が `claude plugin eval` を複数回流し、score を閾値と比べて判定する
+2. それ以外 → Then を観測できるいちばん低い層を実行する step 定義。1 回の assert で判定する
 
-- 3 は、Fowler の「The Practical Test Pyramid」の「テストはピラミッドのできるだけ下に置く」に従う。上の層で確かめる振る舞いを、下の層で重ねて確かめない
+- 2 は、Fowler の「The Practical Test Pyramid」の「テストはピラミッドのできるだけ下に置く」に従う。上の層で確かめる振る舞いを、下の層で重ねて確かめない
 - 利用者が観測する振る舞いを変えない Issue では、シナリオもテストの追加も無く、今のテストがパスし続けることだけを確かめる
 
 ## テストの層
@@ -403,7 +395,7 @@ passed のテストのうち、名前の付いた step を 1 つも持たない�
 
 ## シナリオの書式
 
-CUJ を記述しないテスト（vitest・pytest・bats）の本体を、Given・When・Then の 3 種類の step に分けます。利用者と合意したシナリオを、テストとテストレポートでそのまま読めるようにするためです。
+シナリオを `.feature` に記述しないテスト（vitest・pytest・bats）の本体を、Given・When・Then の 3 種類の step に分けます。利用者と合意したシナリオを、テストとテストレポートでそのまま読めるようにするためです。
 題と説明の決まりは変わりません。step の名前の先頭の目印（`Given:` など）は、このリポ独自の決まりです。Allure・vitest・pytest・bats のどれにも、Given・When・Then の標準の目印はありません。
 
 | 部分 | 名前の形式 | 例 |
@@ -451,7 +443,7 @@ it('Ready の Issue が 2 件あると、番号の順に並べて返す', async 
 | pytest | hook `check-pytest-scenarios`（`.githooks/pre-commit/check-pytest-scenarios.py`） | すべての project。hook の `files` が `test_*.py` を選ぶ |
 | bats | hook `check-bats-scenarios`（`.githooks/pre-commit/check-bats-scenarios.py`） | すべての project。hook の `files` が `.bats` を選ぶ |
 | レーンの結果 | step gate（`step-gate.mjs`）の規則 `scenario` | すべての project の passed のテスト |
-| CUJ のテスト | hook `check-cuj-features`（`.githooks/pre-commit/check-cuj-features.mjs`）。「CUJ のテストの書式」の節 | すべての project。hook の `files` が `cuj/` の直下の `.feature` を選ぶ |
+| シナリオ（`.feature`） | hook `check-features`（`.githooks/pre-commit/check-features.mjs`）。「シナリオの書式（Gherkin）」の節 | すべての project。hook の `files` が `tests/features/` の下の `.feature` を選ぶ |
 
 - ESLint の規則と hook は、`it`・`test`・`def test_`・`@test` の本体の補助の呼び出しを数える。続けて並ぶ同じ種類の呼び出しは、1 つとして数える
 - 本体が同じファイルの関数を呼び出すだけのテスト（表を回すテストの共通の関数など）は、その関数の中の補助の呼び出しを数える
@@ -472,11 +464,12 @@ it('Ready の Issue が 2 件あると、番号の順に並べて返す', async 
 閉じない行の文言は、閉じない状態が始まった行を示します。その行より後ろの `@test` は確認されません。
 hook は `error: <パス>:<行>: <題>: <文言>` の形で表示し、ESLint は規則の位置に文言を表示します。
 
-## CUJ のテストの書式
+## シナリオの書式（Gherkin）
 
-CUJ のテストは、Gherkin の `.feature` に記述し、Cucumber.js で実行します。各プラグインの tests の `cuj/` に置きます。
+利用者と合意したシナリオは、Gherkin の `.feature` に記述し、Cucumber.js で実行します。各 project の `tests/features/` に配置します（pecot-workflow は `plugins/pecot-workflow/cli/tests/features/`）。
 
 ```gherkin
+@e2e @eval
 Feature: w-quick
 
   Scenario: 小さな修正を頼むと、Issue と計画のコメントが検証用のリポに作成される
@@ -490,14 +483,19 @@ Feature: w-quick
     And Issue に計画のコメントが投稿される
 ```
 
-- 1 つのファイルに Feature と Scenario を 1 つずつ記述する。実行の記録はファイルの単位で作成する
+- 1 つのファイルに複数の Scenario を記述できる。Scenario の名前は、1 つのファイルの中で重ねない
+- 層のタグ（`@unit`・`@integration`・`@e2e`）を、Scenario か Feature に 1 つ付与する。`@eval` は、`@e2e` と一緒にだけ付与する
 - When の step の doc string が、起点への入力になる。起点がスキルなら子のセッションに入力する依頼の文、利用者が打つコマンドならその行を記述する。ほかの step の文は起点に入力しない
-- Cucumber.js の設定は各プラグインの `cuj/cucumber.mjs` に置き、`format` に `allure-cucumberjs/reporter` を指定する
+- 判定の手段は step 定義が決める。`@eval` の無い Scenario の step 定義は、Then を観測できるいちばん低い層を実行し、1 回の assert で判定する
+- `@eval` の Scenario の step 定義は、`claude plugin eval` を 3 回流す。When の doc string が依頼、Then が採点の基準になる。grader はすべて `arm: both` にする
+- eval の score は、実行ごとの grader の通過の割合の平均にする。この score を `--threshold`（0.66）と比べて、合否を決める
+- Cucumber.js の profile は 2 つある。普段の profile は `not @eval` の Scenario を、eval の profile は `@eval` の Scenario を実行する。`@eval` は普段の実行から外れ、リリースの前に `test-features-e2e` へ `--release` を付与して全件を実行する
+- 実行の記録は、`.feature` ごとに 1 つのファイル `features/runs/<名前>.json` に記述する。中身は Scenario の名前ごとの結果
 - ステップ定義は Cucumber.js の `Given`・`When`・`Then` で記述し、包む層を作らない
 
 ### 書式を守らない `.feature` を止める
 
-`cuj/` の直下の `.feature` は、pre-commit の hook `check-cuj-features` が止めます。本体は `.githooks/pre-commit/check-cuj-features.mjs` です。
+`tests/features/` の下の `.feature` は、pre-commit の hook `check-features` が止めます。本体は `.githooks/pre-commit/check-features.mjs` です。
 hook は、`@cucumber/gherkin` で読み、Cucumber.js が実行する単位（pickle）で判定します。
 
 - `Background` の step は、Scenario の step の前に並べて数える。`Rule` の中の `Background` も同じ
@@ -508,13 +506,17 @@ hook は、`@cucumber/gherkin` で読み、Cucumber.js が実行する単位（p
 |---|---|
 | Gherkin として読めない | `cannot parse: …` |
 | Feature が無い | `no Feature` |
-| Scenario が 1 つでない。`Examples` が 2 行以上ある場合も含む | `found 2 scenarios; write exactly 1 Scenario (each Examples row of a Scenario Outline counts as one)` |
+| Scenario が 1 つも無い | `found 0 scenarios; write a Scenario` |
+| Scenario の名前が重なる | `scenario name '…' is already used at line N` |
+| 層のタグが 1 つでない | `scenario needs exactly 1 layer tag of …; found none` など |
+| `@eval` が `@e2e` と一緒でない | `@eval is allowed only with @e2e` |
 | 3 種類のうち欠けた step がある | `missing Given step`・`missing When and Then steps` など |
 | 順序が違う | `steps out of order: Given, Then, When; expected Given, When, Then` |
 | 種類の決まらない step がある（`*` の step、Scenario の先頭の `And`・`But`） | `step '* …' has no Given, When or Then kind` |
 | When の step に doc string が無い | `When step 'When …' has no doc string` |
+| `@eval` の無い Scenario が、子のエージェントを起動する | `step '…' loads a child agent; tag the scenario @eval`・`When step '…' starts a child agent; tag the scenario @eval` |
 
-文言の後ろには `(see "CUJ のテストの書式" in .claude/rules/test-conventions.md)` が付きます。
+文言の後ろには `(see "シナリオの書式（Gherkin）" in .claude/rules/test-conventions.md)` が付きます。
 hook は `error: <パス>:<行>: <文言>` の形で表示します。
 
 ## テストから bash を呼ぶ
