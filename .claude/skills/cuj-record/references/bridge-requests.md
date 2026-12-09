@@ -18,7 +18,8 @@
 
 ## thread
 
-試験のスレッドを立てる頼み。`payload.title` がスレッドの題、`payload.prompt` が試験のスレッドへの依頼の文になる。
+`payload.follow_up` の無い頼みは、試験のスレッドを立てる。`payload.title` がスレッドの題、`payload.prompt` が試験のスレッドへの依頼の文になる。
+`payload.follow_up` が `true` の頼みは、次の手順ではなく [follow_up の頼み](#follow_up-の頼み) の手順で答える。
 
 1. hearthbot の `message_coordinator` で、このプロジェクトに試験のスレッドを立てるよう coordinator に頼む
    - 題は `payload.title` のとおりにする
