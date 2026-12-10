@@ -117,8 +117,8 @@ export interface EvalCaseInput {
 }
 
 function quoted(value: string): string {
-  // JSON の文字列は YAML の二重引用符の文字列としても読める
-  return JSON.stringify(value)
+  // JSON の文字列は YAML の二重引用符の文字列としても読める。claude plugin eval は frontmatter の終わりを値の中の --- でも探すので、- を escape する
+  return JSON.stringify(value).replaceAll(/-{3,}/g, run => String.raw`\u002d`.repeat(run.length))
 }
 
 function escapeRegExp(text: string): string {

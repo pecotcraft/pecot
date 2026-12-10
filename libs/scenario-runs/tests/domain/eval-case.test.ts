@@ -134,6 +134,15 @@ describe('evalCaseFiles', () => {
     })
   })
 
+  it('システムプロンプトに 3 つ以上続く - があると、frontmatter の区切りと読まれないように escape する', async () => {
+    await explains('eval のケースの作り方のテストです。`-` が 3 つ以上続く表をシステムプロンプトへ足す場合に、`prompt.md` の値の `-` を YAML の escape で書くことを確認します。')
+    const input = givenStepSync('表を含むシステムプロンプトがある', () => ({ ...INPUT, systemPrompts: ['| a |\n|-----|'] }))
+    const files = whenStepSync('ケースのファイルを作る', () => evalCaseFiles(input))
+    thenStepSync('- を escape して書く', () => {
+      expect(files.get('prompt.md')).toContain(String.raw`append_system_prompt: "| a |\n|\u002d\u002d\u002d\u002d\u002d|"`)
+    })
+  })
+
   it('上限を渡したケースは、prompt.md の max_turns と timeout_seconds にその値を書く', async () => {
     await explains('eval のケースの作り方のテストです。実行の上限を渡した場合に、`prompt.md` の `max_turns` と `timeout_seconds` に渡した値を書くことを確認します。')
     const input = givenStepSync('上限を持つ Scenario がある', () => ({ ...INPUT, limits: { maxTurns: 200, timeoutSeconds: 3600 } }))

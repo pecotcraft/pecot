@@ -44,7 +44,8 @@ defineEvalContext(/^Claude はスレッドの返信と決定のカードで利�
 
 defineEvalContext(/^作業ディレクトリの `shots\/` に PNG が (\d+) 枚ある$/, (setup, [count = '0']) => {
   const copies = Array.from({ length: Number(count) }, (_, index) => `cp ${quoted(SAMPLE_PNG)} shots/screen-${String(index + 1)}.png`)
-  setup.addScaffold('shots', ['mkdir -p shots', ...copies, ''].join('\n'))
+  // 作業ディレクトリをリポにして、v-evidence の作業の置き場（<project_root>/.pecotv/work）を作業ディレクトリの中にする
+  setup.addScaffold('shots', ['git init -q', 'mkdir -p shots', ...copies, ''].join('\n'))
 })
 
 defineEvalContext(/^作業ディレクトリに `missing\.png` が無い$/, (setup) => {
