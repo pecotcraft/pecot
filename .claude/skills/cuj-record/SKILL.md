@@ -34,7 +34,8 @@ node libs/scenario-runs/bin/scenario-runs.mjs select
 |:---|:---|
 | `利用者が次の依頼を送る`（`利用者が同じスレッドで続けて次の依頼を送る` が続くものを含む） | 試験のスレッド。このスレッドで Step 3 に進む |
 | `利用者が次のコマンドを実行する` | 利用者の端末。端末の `gh`・AWS のログインを使うので、端末で流す |
-| 文に `build した` を含む step | 利用者の端末。プラグインの build したサーバを直に呼び、AWS のログインも使うので、端末で流す |
+| `pecot-tools-aws-read.feature` の Scenario | Actions の `scenario-aws-read.yml`。AWS のロールを OIDC で引き受けて流す。手順は [Actions で記録を取る](references/actions-run.md) |
+| ほかの、文に `build した` を含む step | 利用者の端末。プラグインの build したサーバを直に呼ぶので、端末で流す |
 
 利用者の端末で流す Scenario は、hearthbot の `start_remote_control` で端末のセッションに任せる。フォルダには端末の作業ツリーを渡す。指示には「cuj-record スキルに従って、次の Scenario の記録を取る」と、`<feature>:<line>` を書く。端末のセッションは、Step 1 から同じ手順で進める。
 
