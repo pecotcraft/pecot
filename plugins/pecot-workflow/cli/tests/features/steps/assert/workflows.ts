@@ -247,7 +247,8 @@ function useWorkingTreeMarketplace(text: string, step: string, sha: string): str
 function workingTreeTemplate(name: string, sha: string): string {
   const source = readFileSync(path.join(REPO_ROOT, 'actions', 'templates', `${name}.yml`), 'utf8')
   const pinned = source.replaceAll(/(pecotcraft\/pecot\/actions\/[\w-]+)@pecot-actions\/v[\d.]+/g, (_match, action: string) => `${action}@${sha}`)
-  if (pinned === source) throw new Error(`雛形 ${name} に、版の付いた pecot の action の行がありません`)
+  // handoff は pecot の action を呼ばず、プラグインだけを作業ツリーから読む
+  if (pinned === source && name !== 'pecot-handoff') throw new Error(`雛形 ${name} に、版の付いた pecot の action の行がありません`)
   if (name === 'pecot-review') return useWorkingTreeMarketplace(pinned, 'Review', sha)
   if (name === 'pecot-handoff') return useWorkingTreeMarketplace(pinned, 'Hand off', sha)
   return pinned
@@ -425,12 +426,23 @@ function describeRuns(runs: readonly WorkflowRun[]): string {
   return runs.map(run => `${String(run.id)} ${run.displayTitle} (${run.event}, ${run.status}, ${run.conclusion || '-'})`).join('; ') || 'なし'
 }
 
+// gh pr merge は merge queue に入れて戻るので、PR を作ったときの run を除くよう、GitHub の merged_at より後の run を選ぶ
+function mergedAt(world: AssertWorld): number | 'pending' | undefined {
+  if (world.commands.every(command => !command.includes('gh pr merge'))) return undefined
+  const target = sandboxOf(world)
+  const merged = gh(['api', `repos/${target.repo}/pulls/${String(numberOf(world, 'pr'))}`, '--jq', '.merged_at // ""']).trim()
+  return merged === '' ? 'pending' : Date.parse(merged)
+}
+
 function matchTemplateRuns(world: AssertWorld, name: string, event: string): WorkflowRun[] {
   const target = sandboxOf(world)
   const state = stateOf(world)
-  return listRuns(target.repo, `${name}.yml`, event, whenStarted(world) - 5000).filter(run => (event === 'workflow_dispatch'
-    ? run.headBranch === state.ref
-    : run.displayTitle.includes(target.titlePrefix) && !state.installTitles.includes(run.displayTitle)))
+  const merged = event === 'workflow_dispatch' ? undefined : mergedAt(world)
+  return merged === 'pending'
+    ? []
+    : listRuns(target.repo, `${name}.yml`, event, merged ?? whenStarted(world) - 5000).filter(run => (event === 'workflow_dispatch'
+        ? run.headBranch === state.ref
+        : run.displayTitle.includes(target.titlePrefix) && !state.installTitles.includes(run.displayTitle)))
 }
 
 async function waitTemplateRuns(world: AssertWorld, name: string, event: string): Promise<readonly WorkflowRun[]> {
