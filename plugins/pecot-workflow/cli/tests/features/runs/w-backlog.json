@@ -1515,8 +1515,8 @@
     "詳細が分からない依頼では、題と本文を書く前に詳細を聞く": {
       "kind": "eval",
       "result": "passed",
-      "commit": "489b8e4c15c477afb262c1682f2bc6270dc232bd",
-      "executed_at": "2026-12-10T01:10:05.556Z",
+      "commit": "9bb507b1b910900e1585d3904b7baf6f5b21d7ce",
+      "executed_at": "2026-12-10T01:27:06.598Z",
       "read_files": {
         "known": true,
         "files": [
@@ -2834,7 +2834,7 @@
           },
           {
             "path": "plugins/pecot-workflow/cli/tests/features/w-backlog.feature",
-            "blob": "a1a902a59bcfa1230a7b7aab43346b548c83af04"
+            "blob": "7cd9695fddffd85b441cfc3f6687ff83719c5dcd"
           },
           {
             "path": "plugins/pecot-workflow/cli/tsconfig.build.json",
@@ -2966,7 +2966,7 @@
           },
           {
             "path": "plugins/pecot-workflow/skills/w-backlog/SKILL.md",
-            "blob": "1862d10965baf106370dc64a507258c5a77b16af"
+            "blob": "7d9867574093833ee71ccb276d732fa819c09b58"
           },
           {
             "path": "plugins/pecot-workflow/skills/w-breakdown/SKILL.md",
@@ -3015,7 +3015,7 @@
         "pass_rate": 1,
         "threshold": 0.66,
         "without_plugin_pass_rate": 0,
-        "previous_pass_rate": 0.6666666666666666
+        "previous_pass_rate": 1
       }
     }
   }
