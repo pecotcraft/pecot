@@ -1,4 +1,4 @@
-@e2e
+@system
 Feature: pecot-workflow
 
   Scenario: ページをブラウザで開くよう頼み、続けて依頼を送ると、pecot-workflow-playwright のサーバがつながる

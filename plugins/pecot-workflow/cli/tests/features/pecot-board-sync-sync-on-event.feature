@@ -1,4 +1,4 @@
-@e2e @sandbox
+@system @sandbox
 Feature: pecot-board-sync
 
   Scenario: 前提の Issue を閉じる PR をマージすると、board-sync が前提を待つ Issue を Ready に移す

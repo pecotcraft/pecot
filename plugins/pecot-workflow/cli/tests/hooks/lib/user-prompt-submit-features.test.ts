@@ -39,7 +39,7 @@ describe('user-prompt-submit.sh', () => {
     { label: '通常の文', prompt: 'hello world' },
   ])('プロンプトが $label のとき、何も出さず、起票待ちのフラグを作らない', async (row) => {
     await explains(`\`user-prompt-submit.sh\`（エントリ）のテストです。プロンプトが \`${row.label}\` の場合に、何も出力せず、起票待ちのフラグ（\`issue-pending\`）を作成しないことを確認します。`)
-    const hookCase = givenStepSync('フックの試験環境がある', () => createHookCase())
+    const hookCase = givenStepSync('フックのテスト環境がある', () => createHookCase())
     const repository = givenStepSync('.pecot/state を持つリポがある', () => setUpRepository(hookCase))
     const state = path.join(repository, '.pecot', 'state')
     const result = whenStepSync('プロンプトを UserPromptSubmit フックへ渡す', () => runEntry(hookCase, repository, row.prompt))

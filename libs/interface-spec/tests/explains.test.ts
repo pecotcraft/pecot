@@ -15,7 +15,7 @@ class HolderRuntime extends MessageHolderTestRuntime {
   }
 }
 
-// レーンの中では、allure-vitest の expect も step を runtime に送るので、metadata の description だけを見る。
+// テストスイートの中では、allure-vitest の expect も step を runtime に送るので、metadata の description だけを見る。
 function descriptions(messages: readonly RuntimeMessage[]): string[] {
   const found: string[] = []
   for (const message of messages) {
@@ -35,7 +35,7 @@ describe('explains', () => {
     setGlobalTestRuntime(runtime)
   }
 
-  // step は本物の runtime とレーンの環境に戻してから書く。
+  // step は本物の runtime とテストスイートの環境に戻してから書く。
   function restoreRuntime(): void {
     if (previous !== undefined) setGlobalTestRuntime(previous)
     previous = undefined
@@ -44,10 +44,10 @@ describe('explains', () => {
 
   afterEach(restoreRuntime)
 
-  it('nx のレーンの中では、渡した説明を Allure に 1 つだけ送る', async () => {
-    await explains('nx のレーンの中で実行した場合（`NX_TASK_TARGET_TARGET` が設定されている場合）に、渡した説明を Allure へ 1 つだけ送信することを確認します。')
+  it('nx のテストスイートの中では、渡した説明を Allure に 1 つだけ送る', async () => {
+    await explains('nx のテストスイートの中で実行した場合（`NX_TASK_TARGET_TARGET` が設定されている場合）に、渡した説明を Allure へ 1 つだけ送信することを確認します。')
     const runtime = givenStepSync('Allure へ送った内容を記録する runtime がある', () => new HolderRuntime())
-    await whenStep('nx のレーンの中で、説明を渡して explains を呼び出す', async () => {
+    await whenStep('nx のテストスイートの中で、説明を渡して explains を呼び出す', async () => {
       holdRuntime(runtime)
       vi.stubEnv('NX_TASK_TARGET_TARGET', 'test-unit')
       await subject.explains('説明の文です。')
@@ -59,9 +59,9 @@ describe('explains', () => {
   })
 
   it('NX_TASK_TARGET_TARGET が空の場合は、説明を Allure に送らない', async () => {
-    await explains('nx のレーンの外で実行した場合（`NX_TASK_TARGET_TARGET` が空の場合）に、Allure へ説明を送信しないことを確認します。')
+    await explains('nx のテストスイートの外で実行した場合（`NX_TASK_TARGET_TARGET` が空の場合）に、Allure へ説明を送信しないことを確認します。')
     const runtime = givenStepSync('Allure へ送った内容を記録する runtime がある', () => new HolderRuntime())
-    await whenStep('nx のレーンの外で、説明を渡して explains を呼び出す', async () => {
+    await whenStep('nx のテストスイートの外で、説明を渡して explains を呼び出す', async () => {
       holdRuntime(runtime)
       vi.stubEnv('NX_TASK_TARGET_TARGET', '')
       await subject.explains('説明の文です。')

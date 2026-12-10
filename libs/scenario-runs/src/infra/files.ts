@@ -43,7 +43,7 @@ export function featureScenarios(file: string, feature: string): (ScenarioEntry 
 }
 
 /**
-project の <tests>/features/ の下の .feature から、@e2e の Scenario を、パスと行の順に返す
+project の <tests>/features/ の下の .feature から、@system の Scenario を、パスと行の順に返す
 */
 export function listScenarios(repositoryRoot: string, project: ScenarioProject): ScenarioEntry[] {
   const directory = featuresDirectory(project)
@@ -54,7 +54,7 @@ export function listScenarios(repositoryRoot: string, project: ScenarioProject):
     .filter(name => name.endsWith('.feature') && !name.split('/').includes('node_modules'))
     .toSorted(byCodePoint)
   return features.flatMap(name => featureScenarios(path.join(absolute, name), path.posix.join(directory, name))
-    .filter(entry => entry.tags.has('@e2e'))
+    .filter(entry => entry.tags.has('@system'))
     .map(({ feature, name: scenario, line, kind }) => ({ feature, name: scenario, line, kind })))
 }
 

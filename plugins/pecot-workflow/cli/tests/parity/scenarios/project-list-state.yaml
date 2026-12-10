@@ -1,4 +1,4 @@
-# プロジェクト設定が 1 つも無い状態で project list を流す。GitHub は呼ばない。
+# プロジェクト設定が 1 つも無い状態で project list を実行する。GitHub は呼ばない。
 id: project-list-state
 tool: project_list
 arguments: {}

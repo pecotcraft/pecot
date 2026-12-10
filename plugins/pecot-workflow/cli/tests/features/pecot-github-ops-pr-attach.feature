@@ -1,4 +1,4 @@
-@e2e @sandbox
+@system @sandbox
 Feature: pecot-github-ops
 
   Scenario: 画像を一時ブランチに送って pr-attach を起動すると、PR の本文の画像の印が画像の URL に替わる

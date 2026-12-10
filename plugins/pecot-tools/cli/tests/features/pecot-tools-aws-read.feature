@@ -1,4 +1,4 @@
-@e2e
+@system
 Feature: pecot-tools
 
   Scenario: pecot-tools のサーバの aws_s3_ls を呼ぶと、エラー無くバケットの一覧を返す

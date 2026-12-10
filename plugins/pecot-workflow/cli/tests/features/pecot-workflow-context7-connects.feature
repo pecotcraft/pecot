@@ -1,4 +1,4 @@
-@e2e
+@system
 Feature: pecot-workflow
 
   Scenario: ライブラリの文書を context7 で調べるよう頼み、続けて依頼を送ると、context7 のサーバがつながる

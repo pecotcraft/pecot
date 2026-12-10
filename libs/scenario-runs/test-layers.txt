@@ -1,7 +1,0 @@
-# 層の表。決まりは .claude/rules/test-conventions.md の「テストの層」
-unit tests/
-integration tests/cli.test.ts
-integration tests/commands.test.ts
-integration tests/infra/
-integration tests/test-features.test.ts
-unit tests/infra/sandbox-target.test.ts

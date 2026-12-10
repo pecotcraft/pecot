@@ -5,8 +5,8 @@ PECOTV_PLUGIN_ROOT="$PWD"
 SCRIPT_DIR="$PECOTV_PLUGIN_ROOT/scripts/ci"
 
 # pecot-visual plugin の依存導入を、1 回の nx 実行につき 1 回だけ行うための nx target。
-# 本スクリプトは `pecot-visual:install` の実体 (#1080)。test / lint の各レーンが dependsOn で参照する。
-# パッケージマネージャガードの確認は test のレーンだけが要る。
+# 本スクリプトは `pecot-visual:install` の実体 (#1080)。test / lint の各 target が dependsOn で参照する。
+# パッケージマネージャガードの確認は テストスイートだけが要る。
 # そのため、別 target の `pecot-visual:check-pm-guard` に分けた。この target は check-pm-guard.sh を直接起動する。
 #
 # 従来は run-tests.sh の先頭で、scope に関係なく実行していた。

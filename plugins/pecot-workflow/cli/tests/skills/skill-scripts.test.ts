@@ -787,7 +787,7 @@ describe('w-pr の描いた Markdown の取り出し', () => {
   // CSS の配信が同じプロセスにあるので、spawnSync でなく spawn で動かす。
   async function fetchRender(repository: string, arguments_: readonly string[], cssUrl: string) {
     return await whenStep('fetch-render.cjs を動かす', async () => {
-      // nx のレーンは NO_COLOR と FORCE_COLOR を両方渡し、fetch を使う node はその警告を標準エラーに出すので、FORCE_COLOR を外す
+      // nx のテストスイートは NO_COLOR と FORCE_COLOR を両方渡し、fetch を使う node はその警告を標準エラーに出すので、FORCE_COLOR を外す
       const environment: Record<string, string | undefined> = { ...gitEnvironment(), FORCE_COLOR: undefined, PECOT_RENDER_CSS_URL: cssUrl }
       const child = spawn(process.execPath, [script, ...arguments_], { cwd: repository, env: environment })
       let stdout = ''

@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// .feature の各 Scenario が、Given・When・Then の step（When は doc string 付き）と層のタグを持つかを確かめる。
+// .feature の各 Scenario が、Given・When・Then の step（When は doc string 付き）とテストレベルのタグを持つかを確かめる。
 // 決まりは .claude/rules/test-conventions.md の「シナリオの書式（Gherkin）」。Cucumber.js が実行する単位の pickle で判定する。
 
 import { readFileSync } from "node:fs";
@@ -13,7 +13,7 @@ const KIND = {
   [PickleStepType.OUTCOME]: "Then",
 };
 const ORDER = ["Given", "When", "Then"];
-const LAYERS = ["@unit", "@integration", "@e2e"];
+const TEST_LEVELS = ["@component", "@component-integration", "@system-integration", "@system"];
 // 子のエージェントの判断で決まる結果を 1 回の assert で判定させないため、@eval の無い Scenario では使わせない。
 // Then がすべて起動の時点で決まる観測（system/init・SessionStart のフック）なら、エージェントの判断に依らないので止めない
 const CLOUD_GIVEN = /^利用者がクラウドのスレッドで .+ を読み込んでいる$/;
@@ -88,12 +88,12 @@ const checkPickle = (pickle, steps, names) => {
     names.set(pickle.name, line);
   }
   const tags = new Set(pickle.tags.map((tag) => tag.name));
-  const layers = LAYERS.filter((layer) => tags.has(layer));
-  if (layers.length !== 1) {
-    const found = layers.length === 0 ? "none" : layers.join(", ");
-    problems.push([line, `scenario needs exactly 1 layer tag of ${LAYERS.join(", ")}; found ${found}`]);
+  const levels = TEST_LEVELS.filter((level) => tags.has(level));
+  if (levels.length !== 1) {
+    const found = levels.length === 0 ? "none" : levels.join(", ");
+    problems.push([line, `scenario needs exactly 1 test level tag of ${TEST_LEVELS.join(", ")}; found ${found}`]);
   }
-  if (tags.has("@eval") && !tags.has("@e2e")) problems.push([line, "@eval is allowed only with @e2e"]);
+  if (tags.has("@eval") && !tags.has("@system")) problems.push([line, "@eval is allowed only with @system"]);
   const outcomes = pickle.steps.filter((pickleStep) => pickleStep.type === PickleStepType.OUTCOME);
   const decidedAtLaunch = outcomes.length > 0 && outcomes.every((pickleStep) => LAUNCH_THEN.test(pickleStep.text));
   const kinds = [];

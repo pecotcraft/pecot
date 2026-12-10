@@ -1,4 +1,4 @@
-@e2e @sandbox
+@system @sandbox
 Feature: pecot-github-ops
 
   Scenario: Markdown を一時ブランチに送って markdown-render を起動すると、render の job だけが動き ok を返す

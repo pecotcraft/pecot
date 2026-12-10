@@ -1,4 +1,4 @@
-@e2e @sandbox
+@system @sandbox
 Feature: pecot-board-sync
 
   Scenario: 鍵の変数が無いリポで雛形の board-sync を起動すると、sync の job を飛ばし、run は失敗しない

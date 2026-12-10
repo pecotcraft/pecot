@@ -112,5 +112,5 @@ actions/src/entry.ts
 actions/templates/pecot-board-sync.yml
 actions/templates/pecot-handoff.yml
 actions/templates/pecot-review.yml
-plugins/pecot-workflow/test-layers.txt
-libs/workflow-core/test-layers.txt
+plugins/pecot-workflow/test-levels.txt
+libs/workflow-core/test-levels.txt

@@ -1,4 +1,4 @@
-@e2e
+@system
 Feature: pecot-tools
 
   Scenario: AWS の呼び出し元の確認を頼み、続けて依頼を送ると、pecot-tools のサーバがつながり、許可リストのツールが並ぶ

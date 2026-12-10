@@ -80,7 +80,7 @@ paths:
 
 ## テストレポート
 
-テストレポートは Allure Report で、`test-report.yml` がレポートのレーンを動かして作る。レポートのレーンは、`.githooks/scripts/test_report/report-lanes.json` の `results` を持つ 25 本。
+テストレポートは Allure Report で、`test-report.yml` がレポートのテストスイートを動かして作る。レポートのテストスイートは、`.githooks/scripts/test_report/report-lanes.json` の `results` を持つ 25 本。
 決まりの正は `specs/030-allure-test-report/contracts/test-report.md`、確かめの手順は同じ場所の `quickstart.md`。
 
 | 側 | URL | 作られるとき |
@@ -89,15 +89,15 @@ paths:
 | 開発版 | `https://pecotcraft.github.io/pecot/dev/test-report/` | main への push |
 
 - 定義書の振る舞いの項目の「テスト」は `test-report/index.html?tags=<ID>` を開き、その ID のテストだけを出す。レポートのテストの要件の ID は、その側の `permalink.html?id=<ID>` へ戻る
-- 開発版は、main でテストを流し直さずに作る。材料は、PR の CI とマージキューの run が上げた結果と、前の開発版の run が持ち回す結果（artifact `lane-latest`）。main で流すのは、結果の無いレーンと、マージキューを通らないコミット（リリースの land）で変わったレーンだけ
-  - 各レーンの結果のコミットと、試した run の URL は、レポートの先頭の変数に出る
+- 開発版は、main でテストを実行し直さずに作る。材料は、PR の CI とマージキューの run が上げた結果と、前の開発版の run が持ち回す結果（artifact `lane-latest`）。main で実行するのは、結果の無いテストスイートと、マージキューを通らないコミット（リリースの land）で変わったテストスイートだけ
+  - 各テストスイートの結果のコミットと、試した run の URL は、レポートの先頭の変数に出る
 - 履歴はリリース版だけが持ち、10 回分（`allurerc.mjs` の `historyLimit`）で、1 回 1 行で残る。開発版は履歴を持たない
   - 置き場所は S3 のバケット `pecot-test-report-history-<アカウント ID>`（ap-southeast-2）の `release/history.jsonl`。`pages-store` には置かない
   - 保守は下の「リリース版の履歴」の節
 - テストの「履歴」のタブは、前の回までを並べる。今の回は並ばない
 - レポートが無い側には「テストレポートはまだありません」の案内のページが出る
 - リリース版では、結果を出せるタグの無い単位はレポートに入らず、その名前をフッターのリンクのそばに出す。そういう単位しか無いときの動きは、下の「起動とやり直し」の節にある
-  - 結果を出せるタグ: そのコミットの `report-lanes.json` に、その単位のレーンで `results` を持つものがあるタグ
+  - 結果を出せるタグ: そのコミットの `report-lanes.json` に、その単位のテストスイートで `results` を持つものがあるタグ
 
 ### レポートが公開されるまでの時間
 
@@ -130,11 +130,11 @@ paths:
 | リリース版のレポートを作り直す | `gh workflow run test-report.yml --ref main -f side=release` |
 
 - どちらも main からだけ起動できる。コミットは指定できず、開発版は main の先頭、リリース版は単位ごとの最新のタグで作る
-- 開発版の作り直しも、全レーンを流し直さない。push の run と同じく、結果の無いレーンだけを流す。前の開発版の run の artifact が 90 日で消えた後と、初めての run は、全レーンを流す
+- 開発版の作り直しも、全テストスイートを実行し直さない。push の run と同じく、結果の無いテストスイートだけを実行する。前の開発版の run の artifact が 90 日で消えた後と、初めての run は、全テストスイートを実行する
 - 同じ側の run は、動いているものを取り消さず、後の run が待つ。待っている run は、さらに新しい run に置き換わる。待っている手での起動は、開発版なら main への push の run に、リリース版なら `release.yml` が起こす run に置き換わることがある。取り消されたら打ち直す
 - テストが落ちても run は成功で終わり、落ちたテストがレポートに載る
 - run が落ちるのは、main 以外から起こしたとき、`release_sources.py` が材料を決められなかったとき、`allure generate` が失敗したとき
-- 結果を残さずに止まったレーンか、結果のコミットが材料と違うレーンがあるときも落ちる（ResultsCheck）
+- 結果を残さずに止まったテストスイートか、結果のコミットが材料と違うテストスイートがあるときも落ちる（ResultsCheck）
 - リリース版で、結果を出せるタグを持つ単位が無いときは、side の job だけが動いて成功で終わる。レポートは作らず、公開も変わらない
 - 開発版は、保管中のレポートより古いコミットの run を保管しない
 
@@ -143,8 +143,8 @@ paths:
 | 読む所 | 分かること |
 |---|---|
 | `test-report.yml` の side の job summary | リリース版に入れない単位と、レポートを作らなかったこと |
-| `test-report.yml` の side の job のログ（開発版） | コミットごとの判定。各レーンの結果を、どの run から拾ったか・main で流すのはなぜか |
-| `test-report.yml` の report の job のログ | 結果の欠けたレーンと、結果のコミットが材料と違うレーンの名前（ResultsCheck） |
+| `test-report.yml` の side の job のログ（開発版） | コミットごとの判定。各テストスイートの結果を、どの run から拾ったか・main で実行するのはなぜか |
+| `test-report.yml` の report の job のログ | 結果の欠けたテストスイートと、結果のコミットが材料と違うテストスイートの名前（ResultsCheck） |
 | `test-report.yml` の history-get の job summary | S3 の履歴に入れなかったか、読めない行があったので、空の履歴で作り、書き戻さないこと |
 | `test-report.yml` の history-put の job summary | S3 の履歴が、その run が読んだ後に変わったので、書き戻さなかったこと |
 | `pages-deploy.yml` の verify の job summary | 受けた run の種類（定義書かレポート）・側・採否と、捨てた理由 |
@@ -186,13 +186,13 @@ S3 の `release/history.jsonl` は、`history-get` の job が取り、`history-
 ### 手元でレポートを作る
 
 ```bash
-# 見たいレーンを動かす（例: pecot-tools:test-cli）
+# 見たいテストスイートを動かす（例: pecot-tools:test-cli）
 pnpm exec nx run pecot-tools:test-cli
 python3 .githooks/scripts/test_report/generate.py --local --output <作業ディレクトリ>
 pnpm exec allure open <作業ディレクトリ>
 ```
 
-- 結果の無いレーンは、名前を出して飛ばす。結果のあるレーンが 1 つも無ければ止まる
+- 結果の無いテストスイートは、名前を出して飛ばす。結果のあるテストスイートが 1 つも無ければ止まる
 - 履歴は読まず、書かない。要件の ID のリンクは `http://localhost:8000/` を指す
 
 ### Allure の版を上げるとき
@@ -208,7 +208,7 @@ pnpm exec allure open <作業ディレクトリ>
 | `allurerc.mjs` の `categories` と、`.githooks/tests/test_report_generate.py` の `test_real_allure_sorts_failures_into_categories_by_epic` | 規則の形（`matchers`）と当てる順、結果の無い既定の分類を出さない扱いが変わりうる |
 | `.githooks/tests/test_report_generate.py` の `test_real_allure_shows_only_environment_values_shared_by_all_lanes`・`test_real_allure_shows_no_environment_when_no_key_is_shared` | `generate.py` の環境の情報のまとめは、Allure の読み方に頼っている。結果のディレクトリを渡した順に読み、`environment.properties` を読むたびにメタデータを置き換え、コメントだけのファイルで空にする |
 | `.githooks/scripts/test_report/allure-result.sh` と、`test_bats_report.py` の `test_real_allure_reads_the_results` | bash のテストの結果のファイルは手で書いている。Allure の読み手が読む欄が変わりうる |
-| `@allurereport/web-commons` の `generateTestingPyramidChart` の `DEFAULT_LAYERS` と、`@allurereport/charts-api` の `defaultChartsConfig` の `groupBy: "layer"` | テストのピラミッドと層ごとの時間のグラフは、`layer` の値（`test-layers.txt` の層）で集める。層の名前と、既定のグラフの有無が変わりうる。`allurerc.mjs` に `charts` を書くと、既定のグラフは消える |
+| `@allurereport/web-commons` の `generateTestingPyramidChart` の `DEFAULT_LAYERS` と、`@allurereport/charts-api` の `defaultChartsConfig` の `groupBy: "layer"` | テストのピラミッドと、`layer` でまとめる時間のグラフは、`layer` の値（`test-levels.txt` のテストレベル）で集める。`allurerc.mjs` の `charts` は `defaultChartsConfig` の写しに、ピラミッドの `layers` を足したもの。既定のグラフが変わったら、`charts` も合わせる |
 
 ## 管理者の設定
 

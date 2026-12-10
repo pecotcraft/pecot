@@ -4,17 +4,17 @@ SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 PLUGIN_ROOT="$(cd "${SCRIPT_DIR}/../.." && pwd)"
 cd "${PLUGIN_ROOT}"
 
-# --scope で実行範囲を絞る（nx のレーン pecot-workflow:test-<scope> から呼ぶ）。引数なしは全部。
-#   cli / hooks / skills / release。release は cli/dist が要る（nx では build-cli が用意する）。hooks は vitest の hooks project を、通常の環境と空の設定の環境で 2 回流して比べる。
+# --scope で実行範囲を絞る（nx のテストスイート pecot-workflow:test-<scope> から呼ぶ）。引数なしは全部。
+#   cli / hooks / skills / release。release は cli/dist が要る（nx では build-cli が用意する）。hooks は vitest の hooks project を、通常の環境と空の設定の環境で 2 回実行して比べる。
 # env PECOT_WORKFLOW_SKIP_INSTALL=1: install と lib の build を飛ばす。
-#   nx 経由では、pecot-workflow:install と workflow-core:build が 1 回だけ流す。
+#   nx 経由では、pecot-workflow:install と workflow-core:build が 1 回だけ実行する。
 # 本ファイルや lock を足したら、nx.json の pecotPluginTestGlobals か pecotPluginNodeInputs に足す。
 # CLAUDE_PLUGIN_DATA は一時ディレクトリに固定し、テストが導入先のデータ置き場を触らないようにする。
 unset PLUGIN_DATA
 GATE_PLUGIN_DATA="$(mktemp -d)"
 export CLAUDE_PLUGIN_DATA="$GATE_PLUGIN_DATA"
 
-# bash のテストは bats/run.sh で動かし、nx のレーンなら結果を test-results/<target>/allure-results に残す。
+# bash のテストは bats/run.sh で動かし、nx のテストスイートなら結果を test-results/<target>/allure-results に残す。
 PECOT_REPORT_RESULTS="${NX_TASK_TARGET_TARGET:+$PLUGIN_ROOT/test-results/$NX_TASK_TARGET_TARGET/allure-results}"
 
 SCOPE="all"
@@ -125,7 +125,7 @@ if [ "$RUN_HOOKS" = true ]; then
     V_PASS2_RC=0
     V_CMP_RC=0
 
-    # vitest も 2 回流す。1 回目の JUnit は、古い合格を残さないよう先に消す。
+    # vitest も 2 回実行する。1 回目の JUnit は、古い合格を残さないよう先に消す。
     V_JUNIT1="$PLUGIN_ROOT/cli/test-results/junit-hooks.xml"
     rm -f "$V_JUNIT1"
     echo "==> hooks vitest pass 1 (project hooks)"
@@ -146,7 +146,7 @@ if [ "$RUN_HOOKS" = true ]; then
 fi
 
 if [ "$RUN_SKILLS" = true ]; then
-    # skills のテスト。本文のツール名・入力名の確認と、w-onboarding のスクリプトのテストを vitest で流す。
+    # skills のテスト。本文のツール名・入力名の確認と、w-onboarding のスクリプトのテストを vitest で実行する。
     # w-onboarding のスクリプトのテストは OS 判定で WSL/macOS のケースが skip される、環境依存系。
     # 単発で実行する（hooks のような 2 パス + compare は適用しない）。
     V_JUNIT_SKILLS="$PLUGIN_ROOT/cli/test-results/junit-skills.xml"
@@ -157,7 +157,7 @@ if [ "$RUN_SKILLS" = true ]; then
 fi
 
 if [ "$RUN_RELEASE" = true ]; then
-    # テストは publish を --skip-build で流すので、cli/dist と lib の dist が要る。
+    # テストは publish を --skip-build で実行するので、cli/dist と lib の dist が要る。
     if [ ! -d "$PLUGIN_ROOT/cli/dist" ]; then
         echo "ERROR: $PLUGIN_ROOT/cli/dist がありません。先に build してください（nx では pecot-workflow:build-cli）。" >&2
         exit 1

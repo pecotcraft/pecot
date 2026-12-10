@@ -44,11 +44,11 @@
       "tests/**/*.ts"
     ],
     "ignoreDependencies": [
-      "allure-cucumberjs",
       "typescript7"
     ],
     "ignoreExportsUsedInFile": true,
     "ignoreBinaries": [
+      "allure",
       "nx"
     ]
   },

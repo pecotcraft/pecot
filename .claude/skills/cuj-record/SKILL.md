@@ -1,13 +1,13 @@
 ---
 name: cuj-record
-description: 各プラグインの tests/features/*.feature の @eval の無い @e2e の Scenario を本番と同じ経路で流し、実行の記録（features/runs/*.json）を取る手順。記録の無い Scenario や変更の後の Scenario を流し直すときに使う。
+description: 各プラグインの tests/features/*.feature の @eval の無い @system の Scenario を本番と同じ経路で流し、実行の記録（features/runs/*.json）を取る手順。記録の無い Scenario や変更の後の Scenario を流し直すときに使う。
 ---
 
-# e2e のシナリオの記録
+# システムテストのシナリオの記録
 
 **記録の準備→流し方の決定→cucumber-js の起動→頼みへの答え→記録の確認と commit。**
 
-@eval の無い @e2e の Scenario の記録を取るように頼まれたとき、このスキルを使う。選んだ Scenario の記録を commit し、push したら終わる。
+@eval の無い @system の Scenario の記録を取るように頼まれたとき、このスキルを使う。選んだ Scenario の記録を commit し、push したら終わる。
 
 Scenario の step は、GitHub の読み書きと、スレッドの記録の取得を、このスキルを使うスレッド（記録を取るスレッド）に頼む。頼みと答えは、実行のディレクトリ（`~/.cache/pecot/scenario-runs/<実行>/bridge/`）のファイルで受け渡す。
 

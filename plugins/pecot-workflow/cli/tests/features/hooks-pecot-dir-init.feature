@@ -1,4 +1,4 @@
-@e2e
+@system
 Feature: pecot-workflow
 
   Scenario: クラウドのスレッドでスキルを使うと、SessionStart のフックが成功で終わる

@@ -154,7 +154,7 @@ describe('sandbox-sweep.sh', { timeout: 30_000 }, () => {
 
   describe('契約の 6 つの場合', () => {
     it('形式に合う PR・ブランチ・Issue を、PR・ブランチ・Issue の順に片付ける', async () => {
-      await explains('`sandbox-sweep.sh` が検証用リポジトリを片付ける動作のテストです。`cuj 456-ab12` の形式に合う PR・ブランチ・Issue が、PR・ブランチ・Issue の順に閉じられるか削除されることを確認します。')
+      await explains('`sandbox-sweep.sh` がテスト環境リポジトリを片付ける動作のテストです。`cuj 456-ab12` の形式に合う PR・ブランチ・Issue が、PR・ブランチ・Issue の順に閉じられるか削除されることを確認します。')
       givenStepSync('偽の gh に、形式に合う PR・ブランチ・Issue を置く', () => {
         environment = new Environment(makeSandbox(FAKE_GH))
         environment.refs('cuj/456-ab12')
@@ -352,8 +352,8 @@ describe('sandbox-sweep.sh', { timeout: 30_000 }, () => {
     })
 
     it('題に接頭辞のある組織のボードを閉じ、ほかのボードは残す', async () => {
-      await explains('使い捨てのボードの片付けのテストです。題に `cuj 456-ab12` のある開いた組織のボードを閉じ、検証用のボードや別の Issue の番号のボードは残すことを確認します。')
-      givenStepSync('偽の gh に、456・457 の使い捨てのボードと検証用のボードを置く', () => {
+      await explains('使い捨てのボードの片付けのテストです。題に `cuj 456-ab12` のある開いた組織のボードを閉じ、テスト環境のボードや別の Issue の番号のボードは残すことを確認します。')
+      givenStepSync('偽の gh に、456・457 の使い捨てのボードとテスト環境のボードを置く', () => {
         environment = new Environment(makeSandbox(FAKE_GH))
         environment.boards({ number: 3, title: 'pecot sandbox' }, { number: 41, title: '[cuj 456-ab12] 作ったボード' }, { number: 42, title: '[cuj 457-cd34] 別の確かめ' })
       })
@@ -365,14 +365,14 @@ describe('sandbox-sweep.sh', { timeout: 30_000 }, () => {
       })
     })
 
-    it('すべての gh の呼び出しが、検証用のリポジトリとボードだけを指す', async () => {
-      await explains('gh の呼び出しの宛先のテストです。すべての呼び出しが検証用リポジトリかボード（番号 3）だけを指し、一覧の取得に `--paginate` が付くことを確認します。')
+    it('すべての gh の呼び出しが、テスト環境のリポジトリとボードだけを指す', async () => {
+      await explains('gh の呼び出しの宛先のテストです。すべての呼び出しがテスト環境リポジトリかボード（番号 3）だけを指し、一覧の取得に `--paginate` が付くことを確認します。')
       givenStepSync('偽の gh に、456・457・4560 のものを置く', () => {
         environment = new Environment(makeSandbox(FAKE_GH))
         fullScene(environment)
       })
       const result = whenStepSync('sandbox-sweep.sh を動かす', () => environment.run())
-      thenStepSync('すべての gh の呼び出しが、検証用のリポジトリとボードだけを指す', () => {
+      thenStepSync('すべての gh の呼び出しが、テスト環境のリポジトリとボードだけを指す', () => {
         expect(result.status).toBe(0)
         const calls = environment.calls()
         // 1 件ずつ今の状態を読む呼び出し（issues/<番号>）は一覧ではないので、ページ送りが要らない
@@ -441,7 +441,7 @@ describe('sandbox-sweep.sh', { timeout: 30_000 }, () => {
       })
     })
 
-    it('片付けた後の検証用リポジトリで再び実行しても、0 件になる', async () => {
+    it('片付けた後のテスト環境リポジトリで再び実行しても、0 件になる', async () => {
       await explains('片付けた後にもう一度実行する場合のテストです。アーカイブ済みのカードと `cuj/notes` だけが残る状態で、「片付けるものは 0 件」と表示して正常終了することを確認します。')
       givenStepSync('偽の gh に、アーカイブ済みのカードと cuj/notes を置く', () => {
         environment = new Environment(makeSandbox(FAKE_GH))

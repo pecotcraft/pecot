@@ -770,7 +770,7 @@ run_publish_chain() {
     local calls="$PNPM_CALLS" tree="$ESLINT_TREE" backup="$ESLINT_BACKUP" at_build="$ESLINT_DIST_AT_BUILD"
     local source_before text_rules_line cli_line
     write_audit_record "$DIST_FP" "$REPO_HEAD" 0
-    # 本体ツリーの eslint プラグインの dist は別のレーンが読んでいるので、publish には一時の写しを指させる (#82)。
+    # 本体ツリーの eslint プラグインの dist は別の target が読んでいるので、publish には一時の写しを指させる (#82)。
     # 偽 pnpm は build しないので、写しの dist を退避し、build の時点の有無を記録してから戻す。
     mkdir -p "$T/bin" "$backup" "$tree"
     for pkg in $ESLINT_PKGS; do

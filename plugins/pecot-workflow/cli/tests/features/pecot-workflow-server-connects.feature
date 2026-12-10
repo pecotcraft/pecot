@@ -1,4 +1,4 @@
-@e2e
+@system
 Feature: pecot-workflow
 
   Scenario: ボードの状態を尋ね、続けて依頼を送ると、pecot-workflow のサーバがつながり、定義書のツールがすべて並ぶ

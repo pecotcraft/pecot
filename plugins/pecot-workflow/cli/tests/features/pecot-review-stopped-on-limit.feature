@@ -1,4 +1,4 @@
-@e2e @sandbox
+@system @sandbox
 Feature: pecot-review
 
   Scenario: レビューの run を途中で取り消すと、上限の変数と合言葉を示す停止のコメントが 1 つ付く

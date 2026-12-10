@@ -981,8 +981,8 @@ describe('w-ready の手順', () => {
     })
   })
 
-  it('issue_check に通した題の番号・前提・置く列を、作る前に示す', async () => {
-    await explains('`w-ready` の作成の Step のテストです。`issue_check` に通した題の番号・前提・置く列を、公式の MCP で作る前に利用者へ示すと書かれていることを確認します。')
+  it('issue_check に通した題と本文・前提・置く列を、作る前に決定のカードで確かめる', async () => {
+    await explains('`w-ready` の作成の Step のテストです。`issue_check` に通した題と本文・前提・置く列を返信へ書き、公式の MCP で作る前に、起票してよいかを決定のカードで聞くと書かれていることを確認します。')
     const skill = await givenStep('確かめるスキルが w-ready になっている', () => 'w-ready')
     const { text, headings } = await whenStep('SKILL.md の本文と Step の見出しを読む', () => {
       const text = readSkill(skill)
@@ -990,10 +990,10 @@ describe('w-ready の手順', () => {
     })
     const { body, shown } = await whenStep('作成の Step の本文を取り出す', () => {
       const body = sectionBody(text, titleIndex(headings, '作成'))
-      const shown = body.indexOf('通した題の番号・前提・Issue を置く列を、地の文でユーザーに示す')
+      const shown = body.indexOf('決定のカードを出す前に、通した題と本文の全文を、前提・Issue を置く列と一緒に返信へ書く')
       return { body, shown }
     })
-    await thenStep('issue_check に通した題の番号・前提・置く列を、作る前に示す', () => {
+    await thenStep('issue_check に通した題と本文・前提・置く列を、作る前に決定のカードで確かめる', () => {
       expect(shown).toBeGreaterThanOrEqual(0)
       expect(shown).toBeLessThan(body.indexOf('公式の MCP の `issue_write` で作り'))
     })
@@ -1389,9 +1389,9 @@ describe('w-breakdown の手順', () => {
     })
     const block = await whenStep('渡す指示のコードブロックを取り出す', () => tasksBlock(text, headings))
     await thenStep('渡す指示は、種類を決める 2 つの問いを、開発ブランチを基準に持つ', () => {
-      expect(block).toContain('前提の変更を手元のブランチか試験環境で動かして、このフェーズの実装と確認ができる。このときは「スタック可」')
-      expect(block).toContain('前提の変更が開発ブランチに入っていないと、手元のブランチと試験環境のどちらでも、このフェーズの実装か確認ができない。このときは「スタック不可」')
-      expect(block).toContain('試験環境は、開発ブランチに入れる前の変更を動かして確かめる場所だ。プロジェクトの文書に、その場所で動かす手順があるときだけ使う。無いときは、手元のブランチだけで判断する。')
+      expect(block).toContain('前提の変更を手元のブランチか共有のテスト環境で動かして、このフェーズの実装と確認ができる。このときは「スタック可」')
+      expect(block).toContain('前提の変更が開発ブランチに入っていないと、手元のブランチと共有のテスト環境のどちらでも、このフェーズの実装か確認ができない。このときは「スタック不可」')
+      expect(block).toContain('共有のテスト環境は、開発ブランチに入れる前の変更を動かせる、ローカルの外のテスト環境だ。プロジェクトの文書に、その場所で動かす手順があるときだけ使う。無いときは、手元のブランチだけで判断する。')
       expect(block).not.toContain('main に入っていない')
     })
   })
@@ -1734,19 +1734,19 @@ describe('w-issueize の前提の表の読み方', () => {
 })
 
 describe('前提の種類を決める文', () => {
-  const STACK_PHRASE = '前提の変更を手元のブランチか試験環境で動かして'
-  const MERGE_PHRASE = '手元のブランチと試験環境のどちらでも'
+  const STACK_PHRASE = '前提の変更を手元のブランチか共有のテスト環境で動かして'
+  const MERGE_PHRASE = '手元のブランチと共有のテスト環境のどちらでも'
 
   it.for([
     'skills/w-breakdown/SKILL.md',
     'skills/w-ready/SKILL.md',
     'skills/w-help/references/issue-flow-rules.md',
     'skills/w-help/references/spec-driven-workflow.md',
-  ])('%s は、スタック可・スタック不可の文に、試験環境の句を持つ', async (file) => {
-    await explains(`\`${file}\` のテストです。スタック可とスタック不可を決める文に、試験環境に関する 2 つの句が含まれることを確認します。`)
+  ])('%s は、スタック可・スタック不可の文に、テスト環境の句を持つ', async (file) => {
+    await explains(`\`${file}\` のテストです。スタック可とスタック不可を決める文に、テスト環境に関する 2 つの句が含まれることを確認します。`)
     const target = await givenStep(`確かめる文書が ${file} になっている`, () => file)
     const text = await whenStep(`${file} を読む`, () => readPluginFile(target))
-    await thenStep('スタック可・スタック不可の文に、試験環境の 2 つの句がある', () => {
+    await thenStep('スタック可・スタック不可の文に、テスト環境の 2 つの句がある', () => {
       expect(text).toContain(STACK_PHRASE)
       expect(text).toContain(MERGE_PHRASE)
     })

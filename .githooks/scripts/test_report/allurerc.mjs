@@ -3,7 +3,7 @@ import { defineConfig } from "allure";
 // 履歴のパスは CLI の引数で渡せないので、generate.py が --history のときだけ環境変数で渡す。
 const historyPath = process.env.PECOT_REPORT_HISTORY;
 
-// generate.py が手元でない実行で渡す、レーンごとの「コミット 試した run の URL」（Config.variables）。
+// generate.py が手元でない実行で渡す、テストスイートごとの「コミット 試した run の URL」（Config.variables）。
 function readVariables(text) {
   if (text === undefined) return undefined;
   const value = JSON.parse(text);
@@ -20,6 +20,37 @@ function readVariables(text) {
 
 const variables = readVariables(process.env.PECOT_REPORT_VARIABLES);
 
+// @allurereport/charts-api の defaultChartsConfig の写し。charts を書くと既定のグラフが消えるので、テストピラミッドの段だけを変える
+const charts = [
+  { type: "currentStatus", title: "Current status" },
+  { type: "statusDynamics", title: "Status dynamics" },
+  {
+    type: "testResultSeverities",
+    title: "Test results by severities",
+    levels: ["blocker", "critical", "normal", "minor", "trivial"],
+    statuses: ["passed", "failed", "broken", "skipped", "unknown"],
+    includeUnset: true,
+  },
+  { type: "statusTransitions", title: "Status transitions" },
+  { type: "testBaseGrowthDynamics", title: "Test base growth dynamics" },
+  { type: "coverageDiff", title: "Coverage diff map" },
+  { type: "successRateDistribution", title: "Success rate distribution" },
+  { type: "problemsDistribution", by: "environment", title: "Problems distribution by environment" },
+  ...["feature", "epic", "story"].map((groupBy) => ({
+    type: "stabilityDistribution",
+    title: `Stability distribution by ${groupBy === "story" ? "stories" : `${groupBy}s`}`,
+    skipStatuses: ["skipped", "unknown"],
+    threshold: 90,
+    groupBy,
+  })),
+  { type: "durations", title: "Durations histogram", groupBy: "none" },
+  { type: "durations", title: "Durations by layer histogram", groupBy: "layer" },
+  { type: "durationDynamics", title: "Durations dynamics" },
+  { type: "statusAgePyramid", title: "Status age pyramid" },
+  // ISTQB のテストレベル。先頭が下の段になる
+  { type: "testingPyramid", title: "Testing pyramid", layers: ["component", "component-integration", "system-integration", "system"] },
+];
+
 export default defineConfig({
   name: "pecot テストレポート",
   plugins: {
@@ -27,6 +58,7 @@ export default defineConfig({
       options: {
         groupBy: ["epic", "feature", "story"],
         reportLanguage: "ja",
+        charts,
       },
     },
   },

@@ -1,7 +1,7 @@
 // 自己実行（`node <this-file>` で直接起動されたか）の判定 (#1073)。
 //
 // scripts/release/self-exec.mjs と同じ判定。
-// release レーン・pptx-compare レーン・page-compare レーンは、互いを import しない方針。
+// release テストスイート・pptx-compare テストスイート・page-compare テストスイートは、互いを import しない方針。
 // そのため、同内容をこちらにも置く。
 //
 // import.meta.url は Node が realpath を解決済みの URL なので、argv[1] も realpath へ正規化してから比較する。

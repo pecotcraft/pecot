@@ -1,4 +1,4 @@
-"""`claude-worktree-setup.sh` が、Claude Code の作る worktree で `bash setup.sh` を 1 回だけ流すことを確かめる (#991)。"""
+"""`claude-worktree-setup.sh` が、Claude Code の作る worktree で `bash setup.sh` を 1 回だけ実行することを確かめる (#991)。"""
 
 from __future__ import annotations
 
@@ -64,7 +64,7 @@ def _git_dir(git, worktree: Path) -> Path:
 
 
 @allure.title(
-    ".claude/worktrees/<name> の最初のセッション開始で、worktree のルートで setup.sh を流し、印を置く"
+    ".claude/worktrees/<name> の最初のセッション開始で、worktree のルートで setup.sh を実行し、印を置く"
 )
 def test_runs_setup_once_in_claude_worktree(
     tmp_path: Path, main_repo: Path, git, run_script: RunScript
@@ -82,7 +82,7 @@ def test_runs_setup_once_in_claude_worktree(
 
 
 @allure.title(
-    "CLAUDE_PROJECT_DIR が main の作業ツリーでも、入力の cwd が worktree の中なら、worktree のルートで setup.sh を流す"
+    "CLAUDE_PROJECT_DIR が main の作業ツリーでも、入力の cwd が worktree の中なら、worktree のルートで setup.sh を実行する"
 )
 def test_runs_setup_when_only_cwd_points_at_worktree(
     tmp_path: Path, main_repo: Path, git, run_script: RunScript
@@ -106,7 +106,7 @@ def test_runs_setup_when_only_cwd_points_at_worktree(
 
 
 @allure.title(
-    "入力の cwd が git の外でも、CLAUDE_PROJECT_DIR が worktree なら、worktree のルートで setup.sh を流す"
+    "入力の cwd が git の外でも、CLAUDE_PROJECT_DIR が worktree なら、worktree のルートで setup.sh を実行する"
 )
 def test_falls_back_to_project_dir_when_cwd_is_outside_git(
     tmp_path: Path, main_repo: Path, git, run_script: RunScript
@@ -124,12 +124,12 @@ def test_falls_back_to_project_dir_when_cwd_is_outside_git(
         assert result.stdout == "note: ran the worktree setup command: bash setup.sh\n"
 
 
-@allure.title("印があると、次のセッション開始では setup.sh を流さない")
+@allure.title("印があると、次のセッション開始では setup.sh を実行しない")
 def test_marker_skips_second_run(
     tmp_path: Path, main_repo: Path, git, run_script: RunScript
 ) -> None:
     """setup が成功した worktree で、もう一度セッションを開始した場合のテストです。2 回目には `setup.sh` が実行されず、何も出力しないことを確認します。"""
-    with given_step("setup.sh を 1 回流し終え、印を置いた worktree がある"):
+    with given_step("setup.sh を 1 回実行し終え、印を置いた worktree がある"):
         worktree = _add_worktree(git, main_repo, main_repo / ".claude" / "worktrees" / "w1")
         _run(run_script, tmp_path, worktree)
     with when_step("同じ worktree でセッションを再開する"):
@@ -141,7 +141,7 @@ def test_marker_skips_second_run(
 
 
 @allure.title(
-    "setup.sh が失敗すると、印を置かずに warning とログのパスを出し、次のセッション開始でもう一度流す"
+    "setup.sh が失敗すると、印を置かずに warning とログのパスを出し、次のセッション開始でもう一度実行する"
 )
 def test_failure_leaves_no_marker_and_retries(
     tmp_path: Path, main_repo: Path, git, run_script: RunScript
@@ -182,7 +182,7 @@ def test_timeout_stops_setup(tmp_path: Path, main_repo: Path, git, run_script: R
         assert not (_git_dir(git, worktree) / "pecot-worktree-setup").exists()
 
 
-@allure.title("{case} では setup.sh を流さない")
+@allure.title("{case} では setup.sh を実行しない")
 @pytest.mark.parametrize(
     ("case", "source"),
     [
@@ -213,7 +213,7 @@ def test_skips_outside_claude_worktree(
             project_dir = _add_worktree(git, repo, tmp_path / "wt" / "w1")
     with when_step("セッションを開始する"):
         result = _run(run_script, tmp_path, project_dir, source=source)
-    with then_step("setup.sh を流さず、何も出力しない"):
+    with then_step("setup.sh を実行せず、何も出力しない"):
         assert result.returncode == 0, result.stderr
         assert _runs(tmp_path) == []
         assert result.stdout == ""

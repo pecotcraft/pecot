@@ -1,4 +1,4 @@
-@e2e @sandbox
+@system @sandbox
 Feature: pecot-github-ops
 
   Scenario: workflow-doctor を起動すると、検証用のリポの secret と variable がそろっていると返す

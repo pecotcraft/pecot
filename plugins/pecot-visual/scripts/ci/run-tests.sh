@@ -5,7 +5,7 @@ REPO_ROOT="$(cd "$SCRIPT_DIR/../../../.." && pwd)"
 PECOTV_PLUGIN_ROOT="$REPO_ROOT/plugins/pecot-visual"
 cd "$PECOTV_PLUGIN_ROOT"
 
-# --scope=slidev|cli|hooks|release|compare|skills でレーン（pecot-visual:test-<scope>）の範囲に絞る。引数なしは全部。
+# --scope=slidev|cli|hooks|release|compare|skills でテストスイート（pecot-visual:test-<scope>）の範囲に絞る。引数なしは全部。
 # PECOTV_SKIP_INSTALL=1 は nx 専用で、install・check-pm-guard・build を飛ばす。本ファイルや lock を足したら nx.json の pecotvPluginTestGlobals に足す。
 SCOPE="all"
 for arg in "$@"; do
@@ -44,7 +44,7 @@ esac
 
 # shellcheck source=pnpm-lib.sh
 . "$PECOTV_PLUGIN_ROOT/scripts/ci/pnpm-lib.sh"
-# bash のテストは bats/run.sh で動かし、nx のレーンなら結果を test-results/<target>/allure-results に残す。
+# bash のテストは bats/run.sh で動かし、nx のテストスイートなら結果を test-results/<target>/allure-results に残す。
 PECOT_REPORT_RESULTS="${NX_TASK_TARGET_TARGET:+$PECOTV_PLUGIN_ROOT/test-results/$NX_TASK_TARGET_TARGET/allure-results}"
 
 PNPM="$(resolve_pnpm "$PECOTV_PLUGIN_ROOT")"
@@ -162,7 +162,7 @@ fi
 
 if [ "$RUN_RELEASE" = true ]; then
     # publish を全て --skip-build で呼ぶため、cli と eslint プラグインの dist はここで用意する。
-    # cli・slidev レーンが持たない scope のときだけ補う。nx 経由では build-cli・build-slidev が先に動く。
+    # cli・slidev テストスイートが持たない scope のときだけ補う。nx 経由では build-cli・build-slidev が先に動く。
     if [ "$SKIP_SHARED" = false ]; then
         if [ "$RUN_CLI" = false ]; then
             echo "==> $PNPM --filter @pecot/pecotv-cli run build (配布ツリー用の cli/dist)"
@@ -184,7 +184,7 @@ if [ "$RUN_RELEASE" = true ]; then
         echo "ERROR: scripts/release/tests/ 配下に publish-mcp-dist.bats とほかの *.bats が見つかりません (消失か、find の失敗)。" >&2
         exit 1
     fi
-    # publish が共通で使う attach-mcp-tgz.sh と mcp-publish-common.sh のテストも、このレーンで実行する。
+    # publish が共通で使う attach-mcp-tgz.sh と mcp-publish-common.sh のテストも、このテストスイートで実行する。
     release_test_files+=("$REPO_ROOT/.githooks/scripts/tests/attach-mcp-tgz.bats")
     release_test_files+=("$REPO_ROOT/.githooks/scripts/tests/mcp-publish-common.bats")
     # publish の setup_file は CPU を使い切らないので、ほかのファイルと同時に動かす。ログは publish を後に出す。
@@ -214,7 +214,7 @@ if [ "$RUN_COMPARE" = true ]; then
         ( cd "$PECOTV_PLUGIN_ROOT" && $PNPM --filter @pecot/pecotv-cli run build )
     fi
 
-    # page-compare (#1341) は cli/dist を使わないが、同じレーンで一緒に動かす。
+    # page-compare (#1341) は cli/dist を使わないが、同じテストスイートで一緒に動かす。
     echo "==> pecotv pptx-compare / page-compare 単体テスト (各 tests/ 配下の *.bats を、find | sort の順に bats で実行)"
     for compare_tests_dir in pptx-compare page-compare; do
         if [ -z "$(find "$PECOTV_PLUGIN_ROOT/scripts/$compare_tests_dir/tests" -name '*.bats' 2> /dev/null)" ]; then

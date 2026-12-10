@@ -12,5 +12,5 @@ export const builtServer: Launcher = { command: process.execPath, args: [serverE
 // ビルドされていれば undefined、無ければ理由の文。expect(...).toBeUndefined() の差分に理由が出る
 export function builtServerProblem(): string | undefined {
   // eslint-disable-next-line security/detect-non-literal-fs-filename -- 固定の dist/main.js の有無を見るだけ
-  return existsSync(serverEntry) ? undefined : `${serverEntry} がありません。pnpm run build を先に流してください`
+  return existsSync(serverEntry) ? undefined : `${serverEntry} がありません。pnpm run build を先に実行してください`
 }

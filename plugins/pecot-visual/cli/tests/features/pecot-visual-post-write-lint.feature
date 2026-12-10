@@ -1,4 +1,4 @@
-@e2e
+@system
 Feature: pecot-visual
 
   Scenario: talk-dir の pages のページへの Write で PostToolUse のフックを動かすと、pecot-visual のツールをエラー無く呼ぶ

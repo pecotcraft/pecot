@@ -1,7 +1,7 @@
 """run-affected-lint.sh のユニットテスト（test_run_affected_lint.bats 移植）。
 
 hook は pre-commit framework が pass_filenames で渡す staged 変更ファイル一覧を使う。
-レーン名（`lint` と `lint-*` の target 名）は `nx graph --file` の JSON から集める（lib/nx-lanes.sh、#1232）。
+target 名（`lint` と `lint-*` の target 名）は `nx graph --file` の JSON から集める（lib/nx-lanes.sh、#1232）。
 push range の解決はしない。
 一覧は末尾のコマンドに変換され、repo root で実行される。
 
@@ -9,7 +9,7 @@ test_run_affected_tests と同じ記録型 nx スタブ方式を使う。GIT_* �
 _isolate_git_env autouse に委譲する。
 
 変換後のコマンド:
-  nx affected -t <lint レーン名の列挙> --files=<csv> --parallel=1 --output-style=stream
+  nx affected -t <lint target 名の列挙> --files=<csv> --parallel=1 --output-style=stream
 """
 
 from __future__ import annotations
@@ -28,7 +28,7 @@ from scenario import given_step, then_step, when_step  # noqa: E402
 
 # 記録型 nx スタブ（全引数を 1 行で $STUB_NX_LOG へ追記し STUB_NX_EXIT で終了）。
 #
-# `graph --file=<path>` の分岐は conftest の nx_stub_graph_branch が組む（レーン名の収集用）。
+# `graph --file=<path>` の分岐は conftest の nx_stub_graph_branch が組む（テストスイート名の収集用）。
 # 名前が合っても起点（nx:noop）と package.json の scripts 由来（nx:run-script）は集めない。
 _NX_STUB_BODY = """#!/bin/bash
 @@GRAPH_BRANCH@@printf '%s\\n' "$*" >> "$STUB_NX_LOG"
@@ -107,13 +107,15 @@ def install_nx_stub(nx_stub_graph_branch: Callable[[dict, dict], str]) -> Callab
 
 
 @allure.title(
-    "変更ファイルを渡すと、lint のレーンを列挙した `nx affected` をそのファイルで実行する"
+    "変更ファイルを渡すと、lint の target を列挙した `nx affected` をそのファイルで実行する"
 )
 def test_changed_files_run_affected_lint(
     script_dir: Path, lint_repo: tuple[Path, Path], run_script, install_nx_stub
 ) -> None:
-    """変更ファイルを引数に `run-affected-lint.sh` を実行した場合のテストです。`lint` と `lint-` で始まるレーンの名前が `-t` に並び、変更ファイルが `--files` に渡されることを確認します。`--parallel=1` と `--output-style=stream` も付きます。"""
-    with given_step("lint のレーンを持つ project がある repo に、記録型の nx スタブを用意している"):
+    """変更ファイルを引数に `run-affected-lint.sh` を実行した場合のテストです。`lint` と `lint-` で始まる target の名前が `-t` に並び、変更ファイルが `--files` に渡されることを確認します。`--parallel=1` と `--output-style=stream` も付きます。"""
+    with given_step(
+        "lint の target を持つ project がある repo に、記録型の nx スタブを用意している"
+    ):
         repo, nx_log = lint_repo
         install_nx_stub(repo)
 
@@ -127,12 +129,12 @@ def test_changed_files_run_affected_lint(
         )
 
     with then_step(
-        "lint のレーンを列挙した nx affected が、変更ファイルと並列・出力の指定つきで呼び出される"
+        "lint の target を列挙した nx affected が、変更ファイルと並列・出力の指定つきで呼び出される"
     ):
         assert result.returncode == 0
 
         log = read_output(nx_log)
-        # 起点の `lint`（nx:noop）だけでなく、実体の `lint` と `lint-*` のレーンを名前で列挙する（#1232）。
+        # 起点の `lint`（nx:noop）だけでなく、実体の `lint` と `lint-*` の target を名前で列挙する（#1232）。
         # `linter` のように `lint-` で始まらない名前は含めない。
         assert "affected -t lint,lint-docs,lint-src --files=" in log
         assert "--files=plugins/pecot-workflow/cli/a.py,plugins/pecot-visual/cli/src/b.ts" in log
@@ -145,7 +147,9 @@ def test_no_changed_files_skips_nx(
     script_dir: Path, lint_repo: tuple[Path, Path], run_script, install_nx_stub
 ) -> None:
     """引数なしで `run-affected-lint.sh` を実行した場合のテストです。終了コードが 0 になり、記録型の nx スタブが 1 度も呼ばれないことを確認します。"""
-    with given_step("lint のレーンを持つ project がある repo に、記録型の nx スタブを用意している"):
+    with given_step(
+        "lint の target を持つ project がある repo に、記録型の nx スタブを用意している"
+    ):
         repo, nx_log = lint_repo
         install_nx_stub(repo)
 
@@ -166,7 +170,9 @@ def test_lint_failure_propagates(
     script_dir: Path, lint_repo: tuple[Path, Path], run_script, install_nx_stub
 ) -> None:
     """nx が終了コード 1 で終了する状態で `run-affected-lint.sh` を実行した場合のテストです。スクリプトの終了コードも 1 になり、`affected -t lint` が実行されたことを確認します。"""
-    with given_step("lint のレーンを持つ project がある repo に、記録型の nx スタブを用意している"):
+    with given_step(
+        "lint の target を持つ project がある repo に、記録型の nx スタブを用意している"
+    ):
         repo, nx_log = lint_repo
         install_nx_stub(repo)
 
@@ -207,12 +213,14 @@ def test_nx_unresolved_fail_closed(
         assert "nx" in out
 
 
-@allure.title("レーンの名前を固定せず、実行のたびに `nx graph` から 1 回取得する")
+@allure.title("テストスイートの名前を固定せず、実行のたびに `nx graph` から 1 回取得する")
 def test_lane_names_come_from_the_graph_each_run(
     script_dir: Path, lint_repo: tuple[Path, Path], run_script, install_nx_stub
 ) -> None:
     """`run-affected-lint.sh` を 1 回実行した場合のテストです。`graph --file` が 1 回だけ呼ばれ、`nx affected` の `-t` には graph から集めた `lint,lint-docs,lint-src` が渡されることを確認します。"""
-    with given_step("lint のレーンを持つ project がある repo に、記録型の nx スタブを用意している"):
+    with given_step(
+        "lint の target を持つ project がある repo に、記録型の nx スタブを用意している"
+    ):
         repo, nx_log = lint_repo
         install_nx_stub(repo)
 
@@ -225,7 +233,7 @@ def test_lane_names_come_from_the_graph_each_run(
         )
 
     with then_step(
-        "nx graph が 1 回だけ呼び出され、graph から集めた lint のレーン名が nx affected に渡される"
+        "nx graph が 1 回だけ呼び出され、graph から集めた lint の target 名が nx affected に渡される"
     ):
         assert result.returncode == 0
 
@@ -242,7 +250,9 @@ def test_no_changed_files_does_not_compute_the_graph(
     script_dir: Path, lint_repo: tuple[Path, Path], run_script, install_nx_stub
 ) -> None:
     """引数なしで `run-affected-lint.sh` を実行した場合のテストです。終了コードが 0 になり、graph の呼び出しの記録が作成されないことを確認します。"""
-    with given_step("lint のレーンを持つ project がある repo に、記録型の nx スタブを用意している"):
+    with given_step(
+        "lint の target を持つ project がある repo に、記録型の nx スタブを用意している"
+    ):
         repo, nx_log = lint_repo
         install_nx_stub(repo)
 
@@ -261,8 +271,10 @@ def test_no_changed_files_does_not_compute_the_graph(
 def test_graph_unavailable_fail_closed(
     script_dir: Path, lint_repo: tuple[Path, Path], run_script, install_nx_stub, stub_env: str
 ) -> None:
-    """`nx graph` が失敗する場合と、lint のレーンが 1 つも存在しない場合のテストです。終了コードが 1 になり、出力に `ERROR` が含まれ、`nx affected` が実行されないことを確認します。"""
-    with given_step("lint のレーンを持つ project がある repo に、記録型の nx スタブを用意している"):
+    """`nx graph` が失敗する場合と、lint の target が 1 つも存在しない場合のテストです。終了コードが 1 になり、出力に `ERROR` が含まれ、`nx affected` が実行されないことを確認します。"""
+    with given_step(
+        "lint の target を持つ project がある repo に、記録型の nx スタブを用意している"
+    ):
         repo, nx_log = lint_repo
         install_nx_stub(repo)
 

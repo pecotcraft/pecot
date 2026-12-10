@@ -1,4 +1,4 @@
-@e2e @eval
+@system @eval
 Feature: w-plan-reviewer
 
   Scenario: エージェントの振る舞いを 1 回の assert で判定する計画を指摘する
@@ -27,3 +27,12 @@ Feature: w-plan-reviewer
       .pecot/work/7/plan.md の計画を w-plan-reviewer にレビューさせてください
       """
     Then 指摘がそのシナリオを挙げ、テストレベルを 1 つ書くよう求める
+
+  Scenario: テストレベルが JSTQB のテストレベルでないシナリオを指摘する
+    Given 利用者がクラウドのスレッドで pecot-workflow を読み込んでいる
+    And .pecot/work/7/plan.md の ## Rules に、テストレベルが e2e のシナリオがある
+    When 利用者が次の依頼を送る
+      """
+      .pecot/work/7/plan.md の計画を w-plan-reviewer にレビューさせてください
+      """
+    Then 指摘がそのシナリオを挙げ、コンポーネントテスト・コンポーネント統合テスト・システム統合テスト・システムテストのどれか 1 つを書くよう求める
