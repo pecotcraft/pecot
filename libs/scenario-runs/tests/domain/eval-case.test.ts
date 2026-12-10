@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 
-import { allowedTools, evalCaseFiles, graderFile } from '../../src/domain/eval-case.js'
+import { allowedTools, evalCaseFiles, executionLimits, graderFile } from '../../src/domain/eval-case.js'
 import type { EvalCaseInput } from '../../src/domain/eval-case.js'
 import { explains } from '../_helpers/explains.js'
 import { givenStepSync, thenStepSync, whenStepSync } from '../_helpers/step.js'
@@ -133,6 +133,26 @@ describe('evalCaseFiles', () => {
       expect(files.get('case.yaml')).toBe('schema_version: "1.1"\nname: "w-ready"\n')
     })
   })
+
+  it('上限を渡したケースは、prompt.md の max_turns と timeout_seconds にその値を書く', async () => {
+    await explains('eval のケースの作り方のテストです。実行の上限を渡した場合に、`prompt.md` の `max_turns` と `timeout_seconds` に渡した値を書くことを確認します。')
+    const input = givenStepSync('上限を持つ Scenario がある', () => ({ ...INPUT, limits: { maxTurns: 200, timeoutSeconds: 3600 } }))
+    const files = whenStepSync('ケースのファイルを作る', () => evalCaseFiles(input))
+    thenStepSync('渡した上限を prompt.md に書く', () => {
+      expect(files.get('prompt.md')).toMatch(/^---\nmax_turns: 200\ntimeout_seconds: 3600\n/)
+    })
+  })
+})
+
+describe('executionLimits', () => {
+  it('pecot-visual には claude plugin eval の上限を返し、ほかのプラグインには既定の上限を返す', async () => {
+    await explains('子のセッションの実行の上限のテストです。図を描くサブエージェントを起動する `pecot-visual` の場合に、`claude plugin eval` が許す最大の上限を返すことを確認します。ほかのプラグインには既定の上限を返します。')
+    const plugins = givenStepSync('pecot-visual と pecot-workflow がある', () => ['pecot-visual', 'pecot-workflow'])
+    const limits = whenStepSync('上限を求める', () => plugins.map(plugin => executionLimits(plugin)))
+    thenStepSync('プラグインごとの上限を返す', () => {
+      expect(limits).toEqual([{ maxTurns: 200, timeoutSeconds: 3600 }, { maxTurns: 60, timeoutSeconds: 1200 }])
+    })
+  })
 })
 
 describe('allowedTools', () => {
@@ -145,6 +165,16 @@ describe('allowedTools', () => {
       expect(tools[0]).toContain('mcp__plugin_pecot-w_pecot-workflow__issue_check')
       expect(tools[0]?.some(tool => tool.includes('push') || tool.endsWith('__worktree_add'))).toBe(false)
       expect(tools[1]).toEqual([])
+    })
+  })
+
+  it('pecot-visual にはファイルの書き込みと出力先の作成と slide_dev を除く pecot-visual のツールを許す', async () => {
+    await explains('子に許すツールのテストです。`pecot-visual` の場合に、ファイルの書き込みと出力先の作成と図・スライド・エビデンスを作成するツールを許し、プレビューのサーバを常駐させる `slide_dev` を含めないことを確認します。')
+    const plugin = givenStepSync('pecot-visual がある', () => 'pecot-visual')
+    const tools = whenStepSync('許すツールを求める', () => allowedTools(plugin))
+    thenStepSync('pecot-visual のツールを許す', () => {
+      expect(tools).toEqual(expect.arrayContaining(['Write', 'Bash(mkdir *)', 'mcp__plugin_pecot-v_pecot-visual__drawio_create', 'mcp__plugin_pecot-v_pecot-visual__slide_sync']))
+      expect(tools).not.toContain('mcp__plugin_pecot-v_pecot-visual__slide_dev')
     })
   })
 })

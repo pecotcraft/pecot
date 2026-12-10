@@ -1,0 +1,26 @@
+// eval の scaffold が、作業ディレクトリに talk-dir を作るときに起動する。引数は talk-dir とテーマの絶対パス
+import path from 'node:path'
+import process from 'node:process'
+
+import { Client } from '@modelcontextprotocol/client'
+import { StdioClientTransport } from '@modelcontextprotocol/client/stdio'
+
+const [projectDirectory, theme] = process.argv.slice(2)
+if (projectDirectory === undefined || theme === undefined) throw new Error('usage: create-talk-dir.mjs <talk-dir> <theme>')
+
+const serverMain = path.resolve(import.meta.dirname, '../../../dist/main.js')
+const transport = new StdioClientTransport({
+  command: process.execPath,
+  args: [serverMain],
+  env: { PATH: process.env['PATH'] ?? '', HOME: process.env['HOME'] ?? '' },
+  stderr: 'inherit',
+})
+const client = new Client({ name: 'pecot-eval-scaffold', version: '0.0.0' })
+await client.connect(transport)
+try {
+  const result = await client.callTool({ name: 'slide_create', arguments: { project_dir: projectDirectory, theme: `file:${theme}` } }, undefined, { timeout: 100_000 })
+  if (result.isError === true) throw new Error(`slide_create failed: ${JSON.stringify(result.content)}`)
+}
+finally {
+  await client.close()
+}

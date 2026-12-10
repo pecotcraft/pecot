@@ -5,7 +5,7 @@ import path from 'node:path'
 import { After, setDefaultTimeout, Status } from '@cucumber/cucumber'
 
 import { recordEval } from '../../commands.js'
-import { allowedTools, EVAL_THRESHOLD, evalCaseFiles } from '../../domain/eval-case.js'
+import { allowedTools, EVAL_THRESHOLD, evalCaseFiles, executionLimits } from '../../domain/eval-case.js'
 import { evalOutcome } from '../../domain/eval-output.js'
 import type { EvalOutcome } from '../../domain/eval-output.js'
 import { readJsonFile } from '../../infra/files.js'
@@ -18,8 +18,8 @@ setDefaultTimeout(120 * 60 * 1000)
 
 const EVAL_DIRECTORY = 'scenario-eval'
 
-function writeCase(world: EvalWorld, pluginCopy: string, caseName: string): void {
-  const evalDirectory = path.join(pluginCopy, EVAL_DIRECTORY)
+function writeCase(world: EvalWorld, plugin: { readonly name: string, readonly path: string }, caseName: string): void {
+  const evalDirectory = path.join(plugin.path, EVAL_DIRECTORY)
   const files = evalCaseFiles({
     name: caseName,
     request: world.request ?? '',
@@ -28,6 +28,7 @@ function writeCase(world: EvalWorld, pluginCopy: string, caseName: string): void
     scaffolds: world.scaffolds,
     mocks: world.mocks,
     systemPrompts: world.systemPrompts,
+    limits: executionLimits(plugin.name),
   })
   for (const [file, content] of files) {
     const target = path.join(evalDirectory, caseName, file)
@@ -46,7 +47,7 @@ After({ name: 'claude plugin eval で判定する', tags: '@eval' }, function (t
   if (this.request === undefined) throw new Error('@eval の Scenario には、依頼の文を doc string に書いた When が要ります')
   if (this.outcomes.length === 0) throw new Error('@eval の Scenario には、採点の基準の Then が要ります')
   const caseName = path.basename(pickle.uri, '.feature')
-  writeCase(this, plugin.path, caseName)
+  writeCase(this, plugin, caseName)
   const output = path.join(this.runDirectory, 'eval.json')
   let outcome: EvalOutcome | undefined
   runPluginEval({
