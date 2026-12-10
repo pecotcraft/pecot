@@ -51,7 +51,7 @@ npx --prefix=/ -y @modelcontextprotocol/inspector@2.5.0 --cli \
    <呼ぶ> project_activate '{"project":"github.com_pecotcraft_3.json","reads":{...}}'
    ```
 
-   `reads` には、3 番のボードを公式の MCP で読んだ結果を渡す
+   `<乱数>` には、手順 4 で作成するものの名前に使う値を、ここで先に決めて使う。`reads` には、3 番のボードを公式の MCP で読んだ結果を渡す
 
 3. 書き込む前に、毎回 `project_list` を呼び、`active` の行の `project_number` が `3` であることを確かめる。ボードの題は出ないので、番号で見る
 4. 作るものの名前を決める。`<乱数>` は `[0-9a-z]{4}` の 4 文字、`<Issue番号>` はこのリポで確かめている Issue の番号
@@ -73,7 +73,12 @@ npx --prefix=/ -y @modelcontextprotocol/inspector@2.5.0 --cli \
    書く手順と `reads` に渡すものは、`plugins/pecot-workflow/skills/w-help/references/github-write.md` にある。スキルで作るときは、clone で「直した pecot-workflow を動かす」の手順で子の Claude Code を起動する
 6. 確かめが終わったら、「sandbox-ops で比べる・片付ける」の手順の `sweep` で片付ける。名前の形に合う開いた PR・ブランチ・Issue・カード・リリースと、題に名前の形のある Issue の番号で終わるブランチと、題に名前の形のある開いた組織のボードが対象。先に `dry-run` を `true` にして対象を読み、続けて `false` で片付ける
 
-   最後に、テスト環境の clone のディレクトリを削除する
+   最後に、clone の外へ出てから、`<Issue番号>-<乱数>` のディレクトリごと clone を削除する
+
+   ```bash
+   cd <作業ツリー>
+   rm -rf ~/.cache/pecot/sandbox-check/<Issue番号>-<乱数>
+   ```
 
 clone は、確かめるセッションごとに 1 つ作ります。手順 5 で clone の中のブランチを切り替えるため、共有するとぶつかります。
 sweep は、名前の形に合わないものと、テスト環境の `main`・設定ファイルには触りません。`issue` を空にすると、名前の形に合うものをすべて片付けます。
