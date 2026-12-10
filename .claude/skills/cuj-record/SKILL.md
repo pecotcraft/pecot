@@ -27,7 +27,7 @@ node libs/scenario-runs/bin/scenario-runs.mjs select
 
 Scenario は利用者の端末で流す。`利用者が次のコマンドを実行する` の Scenario は、端末の `gh`・AWS のログインを使う。文に `build した` を含む step の Scenario は、プラグインの build したサーバと AWS のログインを使う。
 
-`pecot-tools-aws-read.feature` の Scenario だけは、Actions の `scenario-aws-read.yml` が AWS のロールを OIDC で引き受けて流す。手順は [Actions のワークフローによる記録の作成](references/actions-run.md) にある。
+`pecot-tools-aws-read.feature` の Scenario だけは、Actions の `scenario-aws-read.yml` で流す。ワークフローは AWS のロールを OIDC で引き受ける。手順は [Actions のワークフローによる記録の作成](references/actions-run.md) にある。
 
 クラウドのスレッドでこのスキルを使ったときは、Step 3 から後を hearthbot の `start_remote_control` で端末のセッションに任せる。フォルダには端末の作業ツリーを渡す。指示には「cuj-record スキルに従って、次の Scenario の記録を取る」と、`<feature>:<line>` を書く。
 端末のセッションでこのスキルを使ったときは、Step 3 に進む。
