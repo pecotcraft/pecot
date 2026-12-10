@@ -990,7 +990,7 @@ describe('w-ready の手順', () => {
     })
     const { body, shown } = await whenStep('作成の Step の本文を取り出す', () => {
       const body = sectionBody(text, titleIndex(headings, '作成'))
-      const shown = body.indexOf('通した題と本文の全文を、前提・Issue を置く列と一緒に返信へ書く')
+      const shown = body.indexOf('決定のカードを出す前に、通した題と本文の全文を、前提・Issue を置く列と一緒に返信へ書く')
       return { body, shown }
     })
     await thenStep('issue_check に通した題と本文・前提・置く列を、作る前に決定のカードで確かめる', () => {
