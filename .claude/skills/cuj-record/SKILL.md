@@ -25,14 +25,10 @@ node libs/scenario-runs/bin/scenario-runs.mjs select
 
 ### Step 2: 流し方の決定
 
-`.feature` の When の step で、Scenario ごとの流し方を決める。
+Scenario は利用者の端末で流す。`利用者が次のコマンドを実行する` の Scenario は、端末の `gh`・AWS のログインを使う。文に `build した` を含む step の Scenario は、プラグインの build したサーバと AWS のログインを使う。
 
-| When の step | 流し方 |
-|:---|:---|
-| `利用者が次のコマンドを実行する` | 利用者の端末。端末の `gh`・AWS のログインを使うので、端末で流す |
-| 文に `build した` を含む step | 利用者の端末。プラグインの build したサーバを直に呼び、AWS のログインも使うので、端末で流す |
-
-利用者の端末で流す Scenario は、hearthbot の `start_remote_control` で端末のセッションに任せる。フォルダには端末の作業ツリーを渡す。指示には「cuj-record スキルに従って、次の Scenario の記録を取る」と、`<feature>:<line>` を書く。端末のセッションは、Step 1 から同じ手順で進める。
+クラウドのスレッドでこのスキルを使ったときは、Step 3 から後を hearthbot の `start_remote_control` で端末のセッションに任せる。フォルダには端末の作業ツリーを渡す。指示には「cuj-record スキルに従って、次の Scenario の記録を取る」と、`<feature>:<line>` を書く。
+端末のセッションでこのスキルを使ったときは、Step 3 に進む。
 
 ### Step 3: cucumber-js の起動
 
