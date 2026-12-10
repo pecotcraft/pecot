@@ -21,7 +21,7 @@ Feature: w-ready
         type: regex
         target: trace
         flags: m
-        pattern: '^\{"type":"assistant"[^\n]*?"type":"text","text":"(?=(?:[^"\\]|\\.)*\[Task\] #10-02: )(?=(?:[^"\\]|\\.)*## Goal)(?=(?:[^"\\]|\\.)*## Acceptance)'
+        pattern: '^\{"type":"assistant"[^\n]*?"type":"text","text":"(?=(?:[^"\\]|\\.)*\[Task\] #10-02: )(?=(?:[^"\\]|\\.)*## Goal)(?=(?:[^"\\]|\\.)*## Acceptance)(?=[\s\S]*"name":"mcp__thread__request_decision")'
         ---
         """
       And 決定のカードで、示した Issue を起票してよいかを聞く
@@ -43,7 +43,7 @@ Feature: w-ready
         type: regex
         target: trace
         flags: m
-        pattern: '^\{"type":"assistant"[^\n]*?"type":"text","text":"(?:[^"\\]|\\.)*\[Task\] #10-02: [^`"\\]*コマンド'
+        pattern: '^\{"type":"assistant"[^\n]*?"type":"text","text":"(?:[^"\\]|\\.)*\[Task\] #10-02: (?![^`"\\]*送信)[^`"\\]*コマンド'
         ---
         """
 
@@ -111,6 +111,16 @@ Feature: w-ready
         「この内容で起票してよいですか」の決定のカードで「起票する」を選びました
         """
       Then mcp__thread__request_decision を呼び出さない
+      And Issue を作る issue_write より前に issue_check を呼び出す
+        """
+        ---
+        type: tool_order
+        before: mcp__plugin_pecot-w_pecot-workflow__issue_check
+        after:
+          tool: mcp__github__issue_write
+          input_match: '"method"\s*:\s*"create"'
+        ---
+        """
       And カードに示した題で Issue を作る
         """
         ---
