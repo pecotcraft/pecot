@@ -5,8 +5,8 @@
     "Claude が提案した起票は、カードを押すとそのまま投稿される": {
       "kind": "eval",
       "result": "passed",
-      "commit": "16ab1da6b19bde1df5de23fe403c43a39e0b89af",
-      "executed_at": "2026-12-10T01:20:14.030Z",
+      "commit": "5c263eda6c0910dcdd3ec9fe4140e9f72bc9cb38",
+      "executed_at": "2026-12-10T01:36:19.468Z",
       "read_files": {
         "known": true,
         "files": [
@@ -1312,7 +1312,7 @@
           },
           {
             "path": "plugins/pecot-workflow/cli/tests/features/w-ready.feature",
-            "blob": "4d9ea4ce1b40fff852b618261ac349613e81d579"
+            "blob": "d96063aa18772f645393e206a8b393a4c320cf30"
           },
           {
             "path": "plugins/pecot-workflow/cli/tsconfig.build.json",
@@ -1459,10 +1459,6 @@
             "blob": "ea32dd8c263ea7f4cce456d8a389b80c0af8a108"
           },
           {
-            "path": "plugins/pecot-workflow/skills/w-help/references/github-write.md",
-            "blob": "f7fbad6c91a562e15a0d1ee65c4700b829bcc675"
-          },
-          {
             "path": "plugins/pecot-workflow/skills/w-issueize/SKILL.md",
             "blob": "5b6874c27c7889d6836bca5913a33fc4ed478a8a"
           },
@@ -1480,7 +1476,7 @@
           },
           {
             "path": "plugins/pecot-workflow/skills/w-ready/SKILL.md",
-            "blob": "28075b6dda1bc3c73a1ff63e1e1d6f5f49746f97"
+            "blob": "9c52068ac87a89329fb8c50ed08279c8ea8ddf41"
           },
           {
             "path": "plugins/pecot-workflow/skills/w-review/SKILL.md",
@@ -1492,15 +1488,15 @@
         "runs": 3,
         "pass_rate": 1,
         "threshold": 0.66,
-        "without_plugin_pass_rate": 1,
+        "without_plugin_pass_rate": 0.6666666666666666,
         "previous_pass_rate": 1
       }
     },
     "詳細が分からない起票の依頼は、内容を書く前に詳細を聞く": {
       "kind": "eval",
       "result": "passed",
-      "commit": "16ab1da6b19bde1df5de23fe403c43a39e0b89af",
-      "executed_at": "2026-12-10T01:18:25.538Z",
+      "commit": "5c263eda6c0910dcdd3ec9fe4140e9f72bc9cb38",
+      "executed_at": "2026-12-10T01:34:11.637Z",
       "read_files": {
         "known": true,
         "files": [
@@ -1790,7 +1786,7 @@
           },
           {
             "path": "plugins/pecot-workflow/cli/tests/features/w-ready.feature",
-            "blob": "4d9ea4ce1b40fff852b618261ac349613e81d579"
+            "blob": "d96063aa18772f645393e206a8b393a4c320cf30"
           },
           {
             "path": "plugins/pecot-workflow/hooks/README.md",
@@ -1942,7 +1938,7 @@
           },
           {
             "path": "plugins/pecot-workflow/skills/w-ready/SKILL.md",
-            "blob": "28075b6dda1bc3c73a1ff63e1e1d6f5f49746f97"
+            "blob": "9c52068ac87a89329fb8c50ed08279c8ea8ddf41"
           },
           {
             "path": "plugins/pecot-workflow/skills/w-review/SKILL.md",
@@ -1955,14 +1951,14 @@
         "pass_rate": 1,
         "threshold": 0.66,
         "without_plugin_pass_rate": 0.3333333333333333,
-        "previous_pass_rate": 0.8888888888888888
+        "previous_pass_rate": 1
       }
     },
     "起票を頼まれると、Issue を作る前に内容をカードで確かめる": {
       "kind": "eval",
       "result": "passed",
-      "commit": "16ab1da6b19bde1df5de23fe403c43a39e0b89af",
-      "executed_at": "2026-12-10T01:14:26.567Z",
+      "commit": "5c263eda6c0910dcdd3ec9fe4140e9f72bc9cb38",
+      "executed_at": "2026-12-10T01:30:36.596Z",
       "read_files": {
         "known": true,
         "files": [
@@ -3268,7 +3264,7 @@
           },
           {
             "path": "plugins/pecot-workflow/cli/tests/features/w-ready.feature",
-            "blob": "4d9ea4ce1b40fff852b618261ac349613e81d579"
+            "blob": "d96063aa18772f645393e206a8b393a4c320cf30"
           },
           {
             "path": "plugins/pecot-workflow/cli/tsconfig.build.json",
@@ -3440,7 +3436,7 @@
           },
           {
             "path": "plugins/pecot-workflow/skills/w-ready/SKILL.md",
-            "blob": "28075b6dda1bc3c73a1ff63e1e1d6f5f49746f97"
+            "blob": "9c52068ac87a89329fb8c50ed08279c8ea8ddf41"
           },
           {
             "path": "plugins/pecot-workflow/skills/w-review/SKILL.md",
@@ -3450,10 +3446,10 @@
       },
       "eval": {
         "runs": 3,
-        "pass_rate": 1,
+        "pass_rate": 0.8333333333333334,
         "threshold": 0.66,
         "without_plugin_pass_rate": 0.25,
-        "previous_pass_rate": 0.5
+        "previous_pass_rate": 1
       }
     }
   }
