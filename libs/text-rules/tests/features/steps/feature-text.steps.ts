@@ -120,7 +120,7 @@ When('開発者が .githooks\\/pre-commit\\/check-text.sh にその .feature を
 })
 
 When('開発者がそのブランチを push する', function (this: FeatureTextWorld, command: string) {
-  runHook(this, command, { PRE_COMMIT_TO_REF: git(this.repository, 'rev-parse', 'HEAD') })
+  runHook(this, command, { PRE_COMMIT_TO_REF: git(this.repository, 'rev-parse', 'HEAD'), PECOT_VERSION_PLAN_BASE: 'origin/main' })
 })
 
 Then('3 行目の、2 つ目の「も」の桁で no-doubled-joshi の違反が報告される', function (this: FeatureTextWorld) {
