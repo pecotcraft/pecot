@@ -51,6 +51,8 @@ Epic の GAP（AS-IS と TO-BE の状態差）と現状コンテキストをも�
 2. サブタスク1件分のタイトル・概要・ゴールを具体的に策定する
 3. 前提を決める。Epic の開いたサブタスクとほかの Issue から、このサブタスクより先に終える Issue を選ぶ
 
+依頼と Epic から、サブタスクで扱う内容を読み取れないときは、題と本文を書く前に、決定のカードで詳細を聞く。
+
 #### 前提の書き方
 
 前提は `blocked_by` に書く。1 つの前提が 1 要素で、`issue` に `owner/repo/N` を書く。
@@ -71,7 +73,7 @@ Epic の GAP（AS-IS と TO-BE の状態差）と現状コンテキストをも�
 
 ### Step 4: サブタスクIssueを1件作成
 
-作成先のリポを決め、タイプ別のテンプレートを埋め、`issue_check` に通してから Issue を作る。
+作成先のリポを決め、タイプ別のテンプレートを埋めて `issue_check` に通し、起票する内容を利用者と確かめてから Issue を作る。
 
 #### 作成先のリポジトリ
 
@@ -95,9 +97,12 @@ pecot-workflow の MCP サーバの resource を読み、テンプレートの�
 
 [GitHub に公式の MCP と github-ops で書く](../w-help/references/github-write.md) の「Issue を作る」の順で、要るものを読み、pecot-workflow の MCP ツール `issue_check` に通す。
 公式の MCP のつなぎ方は [公式の MCP をつなぐ](../w-help/references/official-mcp.md) にある。
-通した題の番号・前提・Issue を置く列を、地の文でユーザーに示す。前提が Step 3 で決めたものと食い違えば、直してもう一度通す。
+前提が Step 3 で決めたものと食い違えば、直してもう一度通す。
 
-通したら、公式の MCP の `issue_write` で作り、`issue_dependency_write` で前提を、`projects_write` でボードの欄を書く。
+利用者が起票の前に内容を確かめられるよう、通した題と本文・前提・Issue を置く列を返信に書き、この内容で起票してよいかを決定のカードで聞いて、手番を終える。直しを頼まれたら、直して `issue_check` に通し、もう一度聞く。
+Claude が題と本文を示した決定のカードで起票を提案し、利用者がそのカードで起票を選んだときは、聞き直さずに作る。
+
+起票を選ばれたら、公式の MCP の `issue_write` で作り、`issue_dependency_write` で前提を、`projects_write` でボードの欄を書く。
 
 ### Step 5: 完了報告
 
