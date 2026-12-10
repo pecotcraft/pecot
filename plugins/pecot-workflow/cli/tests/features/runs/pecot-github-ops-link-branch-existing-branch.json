@@ -1,0 +1,17 @@
+{
+  "schema": 2,
+  "feature": "plugins/pecot-workflow/cli/tests/features/pecot-github-ops-link-branch-existing-branch.feature",
+  "scenarios": {
+    "同じ名前のブランチがあるときに link-branch を起動すると、github-api の失敗と既にあることを返す": {
+      "kind": "assert",
+      "result": "passed",
+      "commit": "4d94b469ead606bc995be49167dfe969c450db19",
+      "executed_at": "2026-12-10T01:00:42.537Z",
+      "read_files": {
+        "known": false,
+        "files": []
+      },
+      "eval": null
+    }
+  }
+}

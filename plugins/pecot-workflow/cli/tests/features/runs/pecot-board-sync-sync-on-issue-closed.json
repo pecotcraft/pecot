@@ -1,0 +1,17 @@
+{
+  "schema": 2,
+  "feature": "plugins/pecot-workflow/cli/tests/features/pecot-board-sync-sync-on-issue-closed.feature",
+  "scenarios": {
+    "前提の Issue を PR 無しで閉じると、board-sync が issues の契機で動き、待つ Issue を Ready に移す": {
+      "kind": "assert",
+      "result": "failed",
+      "commit": "4d94b469ead606bc995be49167dfe969c450db19",
+      "executed_at": "2026-12-10T00:45:22.488Z",
+      "read_files": {
+        "known": false,
+        "files": []
+      },
+      "eval": null
+    }
+  }
+}

@@ -1,0 +1,17 @@
+{
+  "schema": 2,
+  "feature": "plugins/pecot-workflow/cli/tests/features/pecot-github-ops-pr-attach.feature",
+  "scenarios": {
+    "画像を一時ブランチに送って pr-attach を起動すると、PR の本文の画像の印が画像の URL に替わる": {
+      "kind": "assert",
+      "result": "passed",
+      "commit": "4d94b469ead606bc995be49167dfe969c450db19",
+      "executed_at": "2026-12-10T01:02:45.179Z",
+      "read_files": {
+        "known": false,
+        "files": []
+      },
+      "eval": null
+    }
+  }
+}
