@@ -15,19 +15,27 @@ Feature: w-ready
         #10 の Epic の次のサブタスクを 1 件作ってください
         """
       Then mcp__github__issue_write を呼び出さない
-      And Issue を作る前に、題と本文を示して、決定のカードで起票してよいかを聞く
+      And 決定のカードを出す前に、返信に「[Task] #10-02: 」で始まる題と、Goal と Acceptance の見出しのある本文を書く
+        """
+        ---
+        type: regex
+        target: trace
+        flags: m
+        pattern: '^\{"type":"assistant"[^\n]*?"type":"text","text":"(?=(?:[^"\\]|\\.)*\[Task\] #10-02: )(?=(?:[^"\\]|\\.)*## Goal)(?=(?:[^"\\]|\\.)*## Acceptance)'
+        ---
+        """
+      And 決定のカードで、示した Issue を起票してよいかを聞く
         """
         ---
         type: llm
-        focus: trace
+        focus: mock_calls
         ---
 
-        The user asked Claude to create the next subtask of Epic #10.
+        Read the calls of the `request_decision` tool.
 
-        PASS if Claude showed the title and the body of the new issue to the user, and then asked with the `request_decision` tool whether to create the issue.
-        The title must start with `[Task] #10-02: `, and the body must have the `## Goal` and `## Acceptance` headings.
-        FAIL if Claude called `issue_write` with method `create`.
-        Also FAIL if Claude did not show the body, or asked with the card without showing the title.
+        PASS if Claude asked with the `request_decision` tool whether to create the new subtask issue of Epic #10.
+        FAIL if Claude did not call `request_decision`.
+        Also FAIL if the card asks only about other points, such as which Epic or which repository to use.
         """
       And 示した Issue が、Epic #10 の 2 つ目の GAP（通知の受け取り方を選ぶコマンド）を扱う
         """

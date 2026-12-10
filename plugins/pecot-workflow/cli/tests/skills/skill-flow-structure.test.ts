@@ -982,7 +982,7 @@ describe('w-ready の手順', () => {
   })
 
   it('issue_check に通した題と本文・前提・置く列を、作る前に決定のカードで確かめる', async () => {
-    await explains('`w-ready` の作成の Step のテストです。`issue_check` に通した題と本文・前提・置く列を返信に書き、公式の MCP で作る前に決定のカードで起票してよいかを聞くと書かれていることを確認します。')
+    await explains('`w-ready` の作成の Step のテストです。`issue_check` に通した題と本文・前提・置く列を返信へ書き、公式の MCP で作る前に、起票してよいかを決定のカードで聞くと書かれていることを確認します。')
     const skill = await givenStep('確かめるスキルが w-ready になっている', () => 'w-ready')
     const { text, headings } = await whenStep('SKILL.md の本文と Step の見出しを読む', () => {
       const text = readSkill(skill)
@@ -990,7 +990,7 @@ describe('w-ready の手順', () => {
     })
     const { body, shown } = await whenStep('作成の Step の本文を取り出す', () => {
       const body = sectionBody(text, titleIndex(headings, '作成'))
-      const shown = body.indexOf('通した題と本文・前提・Issue を置く列を返信に書き、この内容で起票してよいかを決定のカードで聞いて')
+      const shown = body.indexOf('通した題と本文の全文を、前提・Issue を置く列と一緒に返信へ書く')
       return { body, shown }
     })
     await thenStep('issue_check に通した題と本文・前提・置く列を、作る前に決定のカードで確かめる', () => {
