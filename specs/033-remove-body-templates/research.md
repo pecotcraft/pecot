@@ -3,7 +3,9 @@
 ## R1. 利用者のテンプレートの場所
 
 - **Decision**: PR はリポのルート・`.github/`・`docs/` のどれかにある `pull_request_template.md` を探す。Issue は `.github/ISSUE_TEMPLATE/` の Markdown（`.md`）と Issue フォーム（`.yml`・`.yaml`）を探す。`config.yml` はテンプレートではないため除く
+  - リポに PR・Issue のテンプレートが無ければ、組織か個人のアカウントの `<owner>/.github` のリポにある既定のテンプレートを、同じ場所の決まりで公式の MCP の `get_file_contents` で読む。リポに `.github/ISSUE_TEMPLATE/` があれば、Issue の既定のテンプレートは使わない
 - **Rationale**: GitHub Docs の「Creating a pull request template for your repository」と「Configuring issue templates for your repository」が定める場所に合わせる（原則 IV）
+  - 「Creating a default community health file」は、Issue と PR のテンプレートを `.github` のリポに置く既定のファイルに含める
 - **Alternatives considered**: `PULL_REQUEST_TEMPLATE/` の複数のファイルから選ぶ案。GitHub は既定に `pull_request_template.md` を使い、ほかのファイルは URL の `template=` で指定したときだけ使うため、spec の Edge Cases のとおり既定のファイルだけを使う
 
 ## R2. テンプレートを探して選ぶ処理の置き場所
