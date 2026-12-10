@@ -1,0 +1,17 @@
+{
+  "schema": 2,
+  "feature": "plugins/pecot-workflow/cli/tests/features/pecot-board-sync-sync-on-event.feature",
+  "scenarios": {
+    "前提の Issue を閉じる PR をマージすると、board-sync が前提を待つ Issue を Ready に移す": {
+      "kind": "assert",
+      "result": "failed",
+      "commit": "08ce7e0cb4832ad26b4435785584d19671c26a57",
+      "executed_at": "2026-12-10T03:10:01.271Z",
+      "read_files": {
+        "known": false,
+        "files": []
+      },
+      "eval": null
+    }
+  }
+}
