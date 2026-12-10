@@ -5,7 +5,6 @@ set -euo pipefail
 . "${BASH_SOURCE[0]%/*}/../../lib/mcp-publish-common.sh"
 
 step_sanitize_env() {
-    export GIT_DIR=/x FORCE_COLOR=1
     mcp_publish_sanitize_env
     echo "[${GIT_DIR:-}][${FORCE_COLOR:-}]"
 }
@@ -57,8 +56,6 @@ step_require_release_head() { # <REPO_ROOT> <DRY_RUN の値>
 
 step_make_dist_out_dir() { # <OUT_DIR>
     OUT_DIR="$1"
-    mkdir -p "$OUT_DIR"
-    echo old > "$OUT_DIR/old"
     mcp_publish_make_dist
     echo "$DIST $(ls -A "$DIST" | wc -l | tr -d ' ')"
 }

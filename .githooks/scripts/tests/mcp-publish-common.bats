@@ -38,8 +38,9 @@ use_git_author() {
 
 @test "sanitize_env が GIT_DIR と FORCE_COLOR を捨てる" {
     explains "\`mcp_publish_sanitize_env\` のテストです。\`GIT_DIR\` と \`FORCE_COLOR\` を設定して呼ぶと、どちらも空になることを確認します。"
-    given_step "GIT_DIR と FORCE_COLOR を設定してから関数を呼ぶ手順を用意する"
-    when_step "子 bash で手順を実行する"
+    given_step "GIT_DIR と FORCE_COLOR が設定されている"
+    export GIT_DIR=/x FORCE_COLOR=1
+    when_step "子 bash で関数を実行し、2 つの変数を表示する"
     run_lib step_sanitize_env
     then_step "どちらの変数も空になる"
     assert_output "[][]"
@@ -47,13 +48,14 @@ use_git_author() {
 
 @test "defaults が dry-run なし・build ありの初期値を置き、NX_DRY_RUN で dry-run が決まる" {
     explains "\`mcp_publish_defaults\` のテストです。初期値が dry-run なし・build ありで、\`NX_DRY_RUN\` が 1 のときだけ dry-run になることを確認します。"
-    given_step "初期値を表示する手順と、dry-run の指定を変えた 2 つの手順を用意する"
-    when_step "3 つの手順を子 bash で順に実行する"
+    given_step "NX_DRY_RUN に指定する 2 つの値（1 と false）がある"
+    local nx_dry_run_on=1 nx_dry_run_off=false
+    when_step "初期値の表示と、2 つの値を指定した実行を子 bash で順に行う"
     run_lib step_defaults
     save_run default
-    run_lib step_defaults_dry_run 1
+    run_lib step_defaults_dry_run "$nx_dry_run_on"
     save_run on
-    run_lib step_defaults_dry_run false
+    run_lib step_defaults_dry_run "$nx_dry_run_off"
     save_run off
     then_step "初期値は dry-run なし・build ありで、dry-run は指定が 1 のときだけ有効になる"
     load_run default
@@ -66,11 +68,12 @@ use_git_author() {
 
 @test "共通の 4 引数を解釈し、共通でない引数は呼び出し側に回す" {
     explains "\`mcp_publish_parse_arg\` のテストです。共通の 4 引数を解釈して変数に入れ、共通でない引数は 1 を返して呼び出し側に回すことを確認します。"
-    given_step "共通の 4 引数を渡す手順と、共通でない引数を 1 つ渡す手順を用意する"
-    when_step "2 つの手順を子 bash で順に実行する"
-    run_lib step_parse_args --version=1.2.3 --out-dir=/x/y --dry-run --skip-build
+    given_step "共通の 4 引数と、共通でない引数が 1 つある"
+    local common_args=(--version=1.2.3 --out-dir=/x/y --dry-run --skip-build) other_arg=--audit-record=x
+    when_step "それぞれの引数を子 bash で順に解釈する"
+    run_lib step_parse_args "${common_args[@]}"
     save_run common
-    run_lib step_parse_arg_passthrough --audit-record=x
+    run_lib step_parse_arg_passthrough "$other_arg"
     save_run other
     then_step "共通の 4 引数は変数に反映され、共通でない引数は呼び出し側に回る"
     load_run common
@@ -81,9 +84,10 @@ use_git_author() {
 
 @test "未対応の引数は、引数名と固有の引数を示して exit 1 になる" {
     explains "\`mcp_publish_unknown_arg\` のテストです。未対応の引数を渡すと exit 1 になり、引数名と使用可能な引数の一覧が文に出ることを確認します。"
-    given_step "未対応の引数と固有の引数の一覧を渡す手順を用意する"
-    when_step "子 bash で手順を実行する"
-    run_lib mcp_publish_unknown_arg --repo=o/n "|--audit-record=<path>"
+    given_step "未対応の引数と、固有の引数の一覧がある"
+    local unknown_arg=--repo=o/n own_args="|--audit-record=<path>"
+    when_step "子 bash で、2 つを渡して関数を実行する"
+    run_lib mcp_publish_unknown_arg "$unknown_arg" "$own_args"
     then_step "終了コード 1 で、引数名と使用可能な引数の一覧を示す"
     assert_failure 1
     assert_output --partial "未対応の引数: --repo=o/n (使用可能: --version=<ver>|--out-dir=<dir>|--dry-run|--skip-build|--audit-record=<path>)"
@@ -91,8 +95,9 @@ use_git_author() {
 
 @test "npm キャッシュの opt-in が無ければ通る" {
     explains "\`mcp_publish_check_npm_cache_opt_in\` のテストです。\`PECOT_RELEASE_TEST_NPM_CACHE\` を設定しない場合に通り、opt-in が空になることを確認します。"
-    given_step "キャッシュの opt-in を設定しない状態で確認する手順を用意する"
-    when_step "子 bash で手順を実行する"
+    given_step "dry-run でない実配布で、キャッシュの opt-in が設定されていない"
+    unset PECOT_RELEASE_TEST_NPM_CACHE
+    when_step "子 bash で確認の関数を実行する"
     run_lib step_npm_cache_opt_in false
     then_step "確認が通り、opt-in は空のままになる"
     assert_output "[]"
@@ -100,9 +105,10 @@ use_git_author() {
 
 @test "npm キャッシュの opt-in が相対パスだと、変数名を示して exit 1 になる" {
     explains "\`mcp_publish_check_npm_cache_opt_in\` のテストです。\`PECOT_RELEASE_TEST_NPM_CACHE\` が相対パスの場合に、変数名を示して exit 1 になることを確認します。"
-    given_step "dry-run でキャッシュの opt-in に相対パスを指定する手順を用意する"
-    when_step "相対パスの指定を付けて子 bash で手順を実行する"
-    PECOT_RELEASE_TEST_NPM_CACHE=relative/path run_lib step_npm_cache_opt_in true
+    given_step "キャッシュの opt-in に相対パスが設定されている"
+    export PECOT_RELEASE_TEST_NPM_CACHE=relative/path
+    when_step "dry-run で、子 bash で確認の関数を実行する"
+    run_lib step_npm_cache_opt_in true
     then_step "終了コード 1 で、絶対パスで指定するよう変数名を示す"
     assert_failure 1
     assert_output --partial "PECOT_RELEASE_TEST_NPM_CACHE は絶対パスで指定してください"
@@ -110,9 +116,10 @@ use_git_author() {
 
 @test "実配布での npm キャッシュの opt-in は、検証用と示して exit 1 になる" {
     explains "\`mcp_publish_check_npm_cache_opt_in\` のテストです。dry-run でない実配布で opt-in を指定した場合に、検証用であると示して exit 1 になることを確認します。"
-    given_step "dry-run でない実配布でキャッシュの opt-in に絶対パスを指定する手順を用意する"
-    when_step "絶対パスの指定を付けて子 bash で手順を実行する"
-    PECOT_RELEASE_TEST_NPM_CACHE=/abs/cache run_lib step_npm_cache_opt_in false
+    given_step "キャッシュの opt-in に絶対パスが設定されている"
+    export PECOT_RELEASE_TEST_NPM_CACHE=/abs/cache
+    when_step "dry-run でない実配布で、子 bash で確認の関数を実行する"
+    run_lib step_npm_cache_opt_in false
     then_step "終了コード 1 で、検証用の指定と示す"
     assert_failure 1
     assert_output --partial "検証用です"
@@ -120,9 +127,10 @@ use_git_author() {
 
 @test "dry-run での絶対パスの npm キャッシュの opt-in は通る" {
     explains "\`mcp_publish_check_npm_cache_opt_in\` のテストです。dry-run で絶対パスの opt-in を指定した場合に通り、指定のパスが変数に入ることを確認します。"
-    given_step "dry-run でキャッシュの opt-in に絶対パスを指定する手順を用意する"
-    when_step "絶対パスの指定を付けて子 bash で手順を実行する"
-    PECOT_RELEASE_TEST_NPM_CACHE=/abs/cache run_lib step_npm_cache_opt_in true
+    given_step "キャッシュの opt-in に絶対パスが設定されている"
+    export PECOT_RELEASE_TEST_NPM_CACHE=/abs/cache
+    when_step "dry-run で、子 bash で確認の関数を実行する"
+    run_lib step_npm_cache_opt_in true
     then_step "確認が通り、指定のパスが変数に反映される"
     assert_output "[/abs/cache]"
 }
@@ -243,11 +251,14 @@ use_git_author() {
 @test "make_dist が、out-dir を空にして DIST にし、指定が無ければ終了時に消し、終了コードを保つ" {
     explains "\`mcp_publish_make_dist\` のテストです。\`--out-dir\` は空にして残し、指定が無ければ一時ディレクトリを終了時に削除し、元の終了コードを保つことを確認します。"
     local tmp="$BATS_TEST_TMPDIR" auto_dist
-    given_step "出力先を指定する手順と、指定しない手順と、終了コード 7 で終える手順を用意する"
-    when_step "3 つの手順を子 bash で順に実行する"
+    given_step "古いファイルの入った出力先と、一時ディレクトリのパスを書き出すファイルのパスがある"
+    mkdir -p "$tmp/dist-out"
+    echo old > "$tmp/dist-out/old"
+    local auto_dist_path="$tmp/auto-dist-path"
+    when_step "出力先の指定あり・指定なし・終了コード 7 で終える 3 通りを子 bash で順に実行する"
     run_lib step_make_dist_out_dir "$tmp/dist-out"
     save_run with_out_dir
-    run_lib step_make_dist_auto "$tmp/auto-dist-path"
+    run_lib step_make_dist_auto "$auto_dist_path"
     save_run auto
     run_lib step_make_dist_exit 7
     save_run exit_code
@@ -258,7 +269,7 @@ use_git_author() {
     assert [ -d "$tmp/dist-out" ]
     load_run auto
     assert_success
-    auto_dist="$(read_output "$tmp/auto-dist-path")"
+    auto_dist="$(read_output "$auto_dist_path")"
     assert [ ! -e "$auto_dist" ]
     load_run exit_code
     assert_failure 7
