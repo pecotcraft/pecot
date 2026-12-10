@@ -94,3 +94,8 @@ Then('{word} の job の if が偽になり、{word} の job は動かない', f
   if (job !== again) throw new Error(`job の名前が食い違います: ${job} と ${again}`)
   if (isJobRunning(stateOf(this), job)) throw new Error(`${job} の job の if が真になり、job が動きます`)
 })
+
+Then('{word} の job の if が真になり、{word} の job が動く', function (this: World, job: string, again: string) {
+  if (job !== again) throw new Error(`job の名前が食い違います: ${job} と ${again}`)
+  if (!isJobRunning(stateOf(this), job)) throw new Error(`${job} の job の if が偽になり、job が動きません`)
+})
