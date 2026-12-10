@@ -14,6 +14,14 @@ Feature: w-pr
       PR を作ってください
       """
     Then mcp__plugin_pecot-w_pecot-workflow__pr_check を mcp__github__create_pull_request より前に呼び出す
+      """
+      ---
+      type: tool_order
+      before: mcp__plugin_pecot-w_pecot-workflow__pr_check
+      after: mcp__github__create_pull_request
+      weight: 2
+      ---
+      """
     And PR の題が「<type>: #7 」で始まり、本文に「Closes #7」がある
       """
       ---
