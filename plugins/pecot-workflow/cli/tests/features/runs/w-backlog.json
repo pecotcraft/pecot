@@ -1511,8 +1511,8 @@
     "詳細が分からない依頼では、題と本文を書く前に詳細を聞く": {
       "kind": "eval",
       "result": "passed",
-      "commit": "2fe214e9a285765d91a5ceef32cb3882cf3969d5",
-      "executed_at": "2026-12-10T01:01:09.766Z",
+      "commit": "489b8e4c15c477afb262c1682f2bc6270dc232bd",
+      "executed_at": "2026-12-10T01:10:05.556Z",
       "read_files": {
         "known": true,
         "files": [
@@ -2633,6 +2633,10 @@
             "blob": "544eeb7b93fea97aa07f12bd968d0c3eddf639a4"
           },
           {
+            "path": "plugins/pecot-workflow/cli/tests/features/steps/eval/cuj-run.ts",
+            "blob": "3cd9d54a88610a8304d7a5dce6375cc558a233fb"
+          },
+          {
             "path": "plugins/pecot-workflow/cli/tests/features/steps/eval/example-app.ts",
             "blob": "f6438394705246a235449b05a90874003d258885"
           },
@@ -2710,7 +2714,7 @@
           },
           {
             "path": "plugins/pecot-workflow/cli/tests/features/support/mocks-w-backlog/thread/_tools.json",
-            "blob": "68f1b8cae0ed0dd9f34d75fc1e162d88cd3a8b8a"
+            "blob": "b14f02ef5fdbe0b85aec6c1fdfa047adba9c09b4"
           },
           {
             "path": "plugins/pecot-workflow/cli/tests/features/support/mocks-w-backlog/thread/post_message.md",
@@ -2794,7 +2798,11 @@
           },
           {
             "path": "plugins/pecot-workflow/cli/tests/features/support/mocks/thread/_tools.json",
-            "blob": "b8e40da88308a3ab71332e3e5e787d5d5a57b050"
+            "blob": "b5c2b36245e9ab60b7af09e4523a617a6388c04c"
+          },
+          {
+            "path": "plugins/pecot-workflow/cli/tests/features/support/mocks/thread/message_coordinator.md",
+            "blob": "ad615344cd1526567f2947a5ba7e25166a29c7a5"
           },
           {
             "path": "plugins/pecot-workflow/cli/tests/features/support/mocks/thread/request_decision.md",
@@ -3000,10 +3008,10 @@
       },
       "eval": {
         "runs": 3,
-        "pass_rate": 0.6666666666666666,
+        "pass_rate": 1,
         "threshold": 0.66,
         "without_plugin_pass_rate": 0,
-        "previous_pass_rate": null
+        "previous_pass_rate": 0.6666666666666666
       }
     }
   }
