@@ -1,0 +1,17 @@
+{
+  "schema": 2,
+  "feature": "plugins/pecot-workflow/cli/tests/features/hooks-pecot-dir-init.feature",
+  "scenarios": {
+    "クラウドのスレッドでスキルを使うと、SessionStart のフックが成功で終わる": {
+      "kind": "assert",
+      "result": "failed",
+      "commit": "4d94b469ead606bc995be49167dfe969c450db19",
+      "executed_at": "2026-12-10T00:33:39.357Z",
+      "read_files": {
+        "known": false,
+        "files": []
+      },
+      "eval": null
+    }
+  }
+}
