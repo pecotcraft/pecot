@@ -14,7 +14,7 @@ GitHub に書き込む変更は、マージの前にテスト環境のリポと�
 | このリポ | `pecotcraft/pecot`。ボードは Projects の 1 番。確かめでは書き込みません |
 | テスト環境のリポ | `pecotcraft/pecot-sandbox`。確かめで作る Issue・PR・ブランチを置きます |
 | テスト環境のボード | `pecot sandbox`（Projects の 3 番）。確かめで書き込むボードはこれだけです。ただし、ボードを作る確かめに限り、題に `[cuj <Issue番号>-<乱数>]` を入れた使い捨てのボードを作り、終わったら消します |
-| テスト環境の clone | `.pecot/work/<Issue番号>/pecot-sandbox/`。作業ツリーのツールを呼ぶ作業ディレクトリです |
+| テスト環境の clone | `~/.cache/pecot/sandbox-check/<Issue番号>-<乱数>/pecot-sandbox/`。作業ツリーのツールを呼ぶ作業ディレクトリです。`<乱数>` は「基本の流れ」の手順 4 と同じ形です |
 | 使い捨てのリポ | `pecotcraft/cuj-<Issue番号>-<乱数>`。pecot をまだ入れていないリポへの導入を、手順だけでたどる確かめに限って作ります。テスト環境には pecot が入っているので、この確かめに使えません。ボードはテスト環境のボードにつなぎます。終わったら、利用者の確認を得て消します |
 
 ## 作業ツリーのツールを呼ぶ
@@ -46,8 +46,8 @@ npx --prefix=/ -y @modelcontextprotocol/inspector@2.5.0 --cli \
 2. テスト環境の clone を作り、テスト環境のボードを選ぶ。ボードの設定ファイルはテスト環境のリポに含まれている
 
    ```bash
-   git clone https://github.com/pecotcraft/pecot-sandbox .pecot/work/<Issue番号>/pecot-sandbox
-   cd .pecot/work/<Issue番号>/pecot-sandbox
+   git clone https://github.com/pecotcraft/pecot-sandbox ~/.cache/pecot/sandbox-check/<Issue番号>-<乱数>/pecot-sandbox
+   cd ~/.cache/pecot/sandbox-check/<Issue番号>-<乱数>/pecot-sandbox
    <呼ぶ> project_activate '{"project":"github.com_pecotcraft_3.json","reads":{...}}'
    ```
 
@@ -72,6 +72,8 @@ npx --prefix=/ -y @modelcontextprotocol/inspector@2.5.0 --cli \
 
    書く手順と `reads` に渡すものは、`plugins/pecot-workflow/skills/w-help/references/github-write.md` にある。スキルで作るときは、clone で「直した pecot-workflow を動かす」の手順で子の Claude Code を起動する
 6. 確かめが終わったら、「sandbox-ops で比べる・片付ける」の手順の `sweep` で片付ける。名前の形に合う開いた PR・ブランチ・Issue・カード・リリースと、題に名前の形のある Issue の番号で終わるブランチと、題に名前の形のある開いた組織のボードが対象。先に `dry-run` を `true` にして対象を読み、続けて `false` で片付ける
+
+   最後に、テスト環境の clone のディレクトリを削除する
 
 clone は、確かめるセッションごとに 1 つ作ります。手順 5 で clone の中のブランチを切り替えるため、共有するとぶつかります。
 sweep は、名前の形に合わないものと、テスト環境の `main`・設定ファイルには触りません。`issue` を空にすると、名前の形に合うものをすべて片付けます。
@@ -128,7 +130,7 @@ diff のログの項目の名前で、直し方が決まります。直したら
 スキル・フックの変更を確かめるときは、テスト環境の clone で子の Claude Code を起動し、作業ツリーのプラグインを読み込ませます。起動と出力の読み方は `agent-cli-check` スキルに従います。
 
 ```bash
-cd .pecot/work/<Issue番号>/pecot-sandbox
+cd ~/.cache/pecot/sandbox-check/<Issue番号>-<乱数>/pecot-sandbox
 claude --plugin-dir <作業ツリー>/plugins/pecot-workflow
 ```
 
@@ -142,7 +144,7 @@ claude --plugin-dir <作業ツリー>/plugins/pecot-workflow
   D=$PWD/.pecot/work/<Issue番号>/plugin-pecot-workflow
   rm -rf "$D" && mkdir -p "$D" && cp -R "$P/." "$D/" && find "$D" -type l -delete
   jq --arg m "$P/cli/dist/main.js" '.mcpServers["pecot-workflow"] = {"type": "stdio", "command": "node", "args": [$m]}' "$P/.mcp.json" > "$D/.mcp.json"
-  cd .pecot/work/<Issue番号>/pecot-sandbox
+  cd ~/.cache/pecot/sandbox-check/<Issue番号>-<乱数>/pecot-sandbox
   claude --plugin-dir "$D"
   ```
 
