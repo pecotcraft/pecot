@@ -1,4 +1,4 @@
-"""レポートのレーンの Allure の結果から、1 つのテストレポートを作る。
+"""レポートのテストスイートの Allure の結果から、1 つのテストレポートを作る。
 
 手元では `generate.py --local --output <dir>` と打つ。
 公開の run は `generate.py --sources <材料> --output <dir> [--history <history.jsonl>]` と打つ。`--history` はリリース版だけ。
@@ -47,7 +47,7 @@ _LINE_BREAK = re.compile(r"\r\n|\n|\r|\u2028|\u2029")
 _JS_TRIM = "\t\v\f \u00a0\ufeff\u1680\u2000\u2001\u2002\u2003\u2004\u2005\u2006\u2007\u2008\u2009\u200a\u202f\u205f\u3000\n\r\u2028\u2029"
 ENVIRONMENT_FILE = "environment.properties"
 _ENVIRONMENT_FIRST = ("OS", "Node.js", "Python")
-_NO_SHARED_ENVIRONMENT = "# レーンの間で値の同じキーがありません\n"
+_NO_SHARED_ENVIRONMENT = "# テストスイートの間で値の同じキーがありません\n"
 _PROPERTIES_SPACE = "\t\f "
 _PROPERTIES_ESCAPES = {"t": "\t", "r": "\r", "n": "\n", "f": "\f"}
 
@@ -59,7 +59,7 @@ class InputError(Exception):
 
 
 def report_lanes(raw: object) -> dict[str, str]:
-    """レーンの名前から、結果のディレクトリ（リポのルートからのパス）を引く。excluded のレーンは入らない。"""
+    """テストスイートの名前から、結果のディレクトリ（リポのルートからのパス）を引く。excluded のテストスイートは入らない。"""
     return {job["lane"]: job["results"] for job in matrix(raw)}
 
 
@@ -70,16 +70,16 @@ def excluded_lanes(raw: object) -> set[str]:
 
 class ReportSources(NamedTuple):
     side: str
-    # runs と latest の全レーンの、結果のコミット
+    # runs と latest の全テストスイートの、結果のコミット
     commits: dict[str, str]
-    # latest のレーンを試した run。runs のレーンは、この run で流す
+    # laテストスイートを試した run。runs のテストスイートは、この run で実行する
     latest_runs: dict[str, int]
-    # runs と latest の全レーンの、結果のディレクトリ（リポのルートからのパス）
+    # runs と latest の全テストスイートの、結果のディレクトリ（リポのルートからのパス）
     results: dict[str, str]
 
 
 class LaneTable(NamedTuple):
-    """1 つの report-lanes.json から読んだレーン。file はエラーの文に出す名前。"""
+    """1 つの report-lanes.json から読んだテストスイート。file はエラーの文に出す名前。"""
 
     lanes: dict[str, str]
     excluded: set[str]
@@ -106,11 +106,11 @@ def git_lanes_at(root: Path, commit: str) -> object:
 
 def _check_lane(name: object, where: str, table: LaneTable) -> str:
     if not isinstance(name, str):
-        raise InputError(f"材料の {where} に、文字列でないレーンがあります")
+        raise InputError(f"材料の {where} に、文字列でないテストスイートがあります")
     if name in table.excluded:
-        raise InputError(f"材料のレーン {name} は、レポートに入れないレーンです")
+        raise InputError(f"材料のテストスイート {name} は、レポートに入れないテストスイートです")
     if name not in table.lanes:
-        raise InputError(f"材料のレーン {name} は {table.file} にありません")
+        raise InputError(f"材料のテストスイート {name} は {table.file} にありません")
     return name
 
 
@@ -127,9 +127,9 @@ def _is_run_id(value: object) -> bool:
 def required_lanes(
     sources: object, table_of: Callable[[str], LaneTable], results: dict[str, str]
 ) -> dict[str, str]:
-    """ReportSources の runs から、レーンの名前とそのコミットを引き、結果のディレクトリを results に足す。
+    """ReportSources の runs から、テストスイートの名前とそのコミットを引き、結果のディレクトリを results に足す。
 
-    レーンは、run のコミットごとに table_of が返す表で確かめる。形の誤りは InputError。
+    テストスイートは、run のコミットごとに table_of が返す表で確かめる。形の誤りは InputError。
     """
     if not isinstance(sources, dict):
         raise InputError("材料がオブジェクトではありません")
@@ -148,14 +148,14 @@ def required_lanes(
         for value in cast("list[object]", names):
             name = _check_lane(value, f"runs #{i} の lanes", table)
             if name in commits:
-                raise InputError(f"材料のレーン {name} が 2 回あります")
+                raise InputError(f"材料のテストスイート {name} が 2 回あります")
             commits[name] = commit
             results[name] = table.lanes[name]
     return commits
 
 
 def latest_lanes(sources: dict[str, object], table: LaneTable) -> dict[str, tuple[str, int]]:
-    """ReportSources の latest から、レーンの名前とそのコミット・試した run を引く。形の誤りは InputError。"""
+    """ReportSources の latest から、テストスイートの名前とそのコミット・試した run を引く。形の誤りは InputError。"""
     latest = sources.get("latest", [])
     if not isinstance(latest, list):
         raise InputError("材料の latest が配列ではありません")
@@ -165,7 +165,7 @@ def latest_lanes(sources: dict[str, object], table: LaneTable) -> dict[str, tupl
             raise InputError(f"材料の latest #{i} がオブジェクトではありません")
         entry = cast("dict[str, object]", item)
         name = _check_lane(entry.get("lane"), f"latest #{i}", table)
-        where = f"latest #{i} のレーン {name}"
+        where = f"latest #{i} のテストスイート {name}"
         commit = _check_commit(entry.get("commit"), where)
         run_id, from_run, artifact = (
             entry.get("run_id"),
@@ -181,7 +181,7 @@ def latest_lanes(sources: dict[str, object], table: LaneTable) -> dict[str, tupl
         if not isinstance(artifact, str) or not artifact:
             raise InputError(f"材料の {where} の artifact が、空でない文字列ではありません")
         if name in found:
-            raise InputError(f"材料のレーン {name} が latest に 2 回あります")
+            raise InputError(f"材料のテストスイート {name} が latest に 2 回あります")
         found[name] = (commit, cast("int", run_id))
     return found
 
@@ -189,9 +189,9 @@ def latest_lanes(sources: dict[str, object], table: LaneTable) -> dict[str, tupl
 def read_sources(
     sources: object, table: LaneTable, table_at: Callable[[str], LaneTable]
 ) -> ReportSources:
-    """ReportSources を読む。開発版は、runs と latest を合わせてレポートのレーンが全部そろうこと。
+    """ReportSources を読む。開発版は、runs と latest を合わせてレポートのテストスイートが全部そろうこと。
 
-    リリース版のレーンは、tests の job が選んだのと同じ、runs のコミットの表（table_at）で引く。
+    リリース版のテストスイートは、tests の job が選んだのと同じ、runs のコミットの表（table_at）で引く。
     """
     if not isinstance(sources, dict):
         raise InputError("材料がオブジェクトではありません")
@@ -209,12 +209,14 @@ def read_sources(
         raise InputError("リリース版の材料に latest があります")
     both = sorted(set(commits) & set(latest))
     if both:
-        raise InputError(f"材料のレーン {', '.join(both)} が runs と latest の両方にあります")
+        raise InputError(
+            f"材料のテストスイート {', '.join(both)} が runs と latest の両方にあります"
+        )
     commits.update({name: commit for name, (commit, _) in latest.items()})
     results.update({name: lanes[name] for name in latest})
     absent = sorted(set(lanes) - set(commits))
     if side == "dev" and absent:
-        raise InputError(f"開発版の材料に、レーン {', '.join(absent)} がありません")
+        raise InputError(f"開発版の材料に、テストスイート {', '.join(absent)} がありません")
     return ReportSources(
         cast("str", side), commits, {name: run for name, (_, run) in latest.items()}, results
     )
@@ -231,7 +233,7 @@ def git_is_ancestor(root: Path, commit: str) -> bool:
 def not_ancestors(
     root: Path, commits: dict[str, str], is_ancestor: Callable[[Path, str], bool]
 ) -> list[str]:
-    """コミットが HEAD の祖先でないレーンの説明。同じコミットは 1 回だけ確かめる。"""
+    """コミットが HEAD の祖先でないテストスイートの説明。同じコミットは 1 回だけ確かめる。"""
     verdicts = {commit: is_ancestor(root, commit) for commit in sorted(set(commits.values()))}
     return [
         f"{name}: コミット {commits[name]} が HEAD の祖先ではありません"
@@ -241,7 +243,7 @@ def not_ancestors(
 
 
 def report_variables(sources: ReportSources, env: dict[str, str]) -> dict[str, str]:
-    """レーンごとの「コミット 試した run の URL」。リポか run が分からなければコミットだけ。"""
+    """テストスイートごとの「コミット 試した run の URL」。リポか run が分からなければコミットだけ。"""
     server = env.get("GITHUB_SERVER_URL") or "https://github.com"
     repo, this_run = env.get("GITHUB_REPOSITORY"), env.get("GITHUB_RUN_ID")
     variables: dict[str, str] = {}
@@ -253,7 +255,7 @@ def report_variables(sources: ReportSources, env: dict[str, str]) -> dict[str, s
 
 
 def missing_lanes(root: Path, lanes: dict[str, str]) -> list[str]:
-    """結果のディレクトリが無いか、*-result.json が 1 つも無いレーン。"""
+    """結果のディレクトリが無いか、*-result.json が 1 つも無いテストスイート。"""
     return [
         name
         for name, results in sorted(lanes.items())
@@ -262,7 +264,7 @@ def missing_lanes(root: Path, lanes: dict[str, str]) -> list[str]:
 
 
 def source_mismatches(root: Path, lanes: dict[str, str], commits: dict[str, str]) -> list[str]:
-    """source.json（結果のディレクトリの親）が、レーンとコミットに合わないレーンの説明。"""
+    """source.json（結果のディレクトリの親）が、テストスイートとコミットに合わないテストスイートの説明。"""
     problems: list[str] = []
     for name in sorted(commits):
         path = (root / lanes[name]).parent / "source.json"
@@ -447,7 +449,7 @@ def write_environment(path: Path, environment: dict[str, str]) -> None:
 def merge_environments(
     environments: list[dict[str, str]],
 ) -> tuple[dict[str, str], list[str]]:
-    """書いたレーンの間で値が 1 つに決まるキーだけを残す。2 つ目の値は、値の違うキーの名前（名前順）。"""
+    """書いたテストスイートの間で値が 1 つに決まるキーだけを残す。2 つ目の値は、値の違うキーの名前（名前順）。"""
     values: dict[str, set[str]] = {}
     for environment in environments:
         for key, value in environment.items():
@@ -507,12 +509,12 @@ def _prepare_history(history: Path) -> None:
 
 def _parse(argv: list[str]) -> tuple[argparse.Namespace, Path, Path | None, Path | None]:
     parser = argparse.ArgumentParser(
-        description="レポートのレーンの Allure の結果から、テストレポートを作る"
+        description="レポートのテストスイートの Allure の結果から、テストレポートを作る"
     )
     parser.add_argument(
         "--local",
         action="store_true",
-        help="手元の結果だけで作る。欠けたレーンは名前を出して飛ばす",
+        help="手元の結果だけで作る。欠けたテストスイートは名前を出して飛ばす",
     )
     parser.add_argument("--output", required=True, help="レポートを書くディレクトリ")
     parser.add_argument("--history", help="Allure の履歴（JSONL）。読んで 1 行足す")
@@ -576,9 +578,12 @@ def main(
     missing = missing_lanes(root, wanted)
     if args.local:
         if missing:
-            print(f"結果の無いレーンを飛ばします: {', '.join(missing)}", file=sys.stderr)
+            print(f"結果の無いテストスイートを飛ばします: {', '.join(missing)}", file=sys.stderr)
         if len(missing) == len(wanted):
-            print("ERROR: 結果のあるレーンが 1 つも無いので、レポートを作れません", file=sys.stderr)
+            print(
+                "ERROR: 結果のあるテストスイートが 1 つも無いので、レポートを作れません",
+                file=sys.stderr,
+            )
             return 1
     else:
         problems = [f"{name}: 結果がありません" for name in missing]
@@ -604,7 +609,7 @@ def main(
     environment, differing = merge_environments(lane_environments)
     if differing:
         print(
-            f"レーンで値が違うので、メタデータに出さないキー: {', '.join(differing)}",
+            f"テストスイートで値が違うので、メタデータに出さないキー: {', '.join(differing)}",
             file=sys.stderr,
         )
     with contextlib.ExitStack() as stack:
@@ -615,7 +620,7 @@ def main(
             if environment:
                 write_environment(merged / ENVIRONMENT_FILE, environment)
             else:
-                # 空のファイルは Allure が読み飛ばすので、コメントだけを書いてレーンの値を消す
+                # 空のファイルは Allure が読み飛ばすので、コメントだけを書いてテストスイートの値を消す
                 (merged / ENVIRONMENT_FILE).write_text(_NO_SHARED_ENVIRONMENT, encoding="utf-8")
             results.append(merged)
         code = run(allure_command(output, results), env)

@@ -79,7 +79,7 @@ describe('runPluginEval', () => {
     await explains('claude plugin eval の起動のテストです。scaffold と許すツールのあるケースの場合に、写し・ケース・3 回・閾値 0.66・--json・--scaffold・--allow-tools を渡して起動することを確認します。その終了コードを返し、親のプラグインの指定は子に渡しません。子の TMPDIR は終了の後に消します。')
     const directory = givenStepSync('偽の claude を PATH に置いている', () => temporaryDirectory())
     const log = givenStepSync('親のセッションのプラグインの指定がある', () => fakeClaude(directory))
-    const status = whenStepSync('ケースを流す', () => runPluginEval(input(directory)))
+    const status = whenStepSync('ケースを実行する', () => runPluginEval(input(directory)))
     thenStepSync('引数を渡して起動し、終了コード 1 を返す', () => {
       const logged = readLog(log)
       expect(status).toBe(1)
@@ -109,7 +109,7 @@ describe('runPluginEval', () => {
     await explains('claude plugin eval の起動のテストです。scaffold が無く、許すツールの決まっていないプラグインの場合に、`--scaffold` と `--allow-tools` を渡さないことを確認します。')
     const directory = givenStepSync('偽の claude を PATH に置いている', () => temporaryDirectory())
     const log = givenStepSync('偽の claude のログの場所を控える', () => fakeClaude(directory))
-    whenStepSync('scaffold と許すツールの無いケースを流す', () => runPluginEval(input(directory, { scaffold: false, allowedTools: [] })))
+    whenStepSync('scaffold と許すツールの無いケースを実行する', () => runPluginEval(input(directory, { scaffold: false, allowedTools: [] })))
     thenStepSync('--scaffold と --allow-tools を渡さない', () => {
       const { args } = readLog(log)
       expect(args.includes('--scaffold')).toBe(false)
@@ -125,7 +125,7 @@ describe('runPluginEval', () => {
       vi.stubEnv('PATH', created)
       return created
     })
-    const message = whenStepSync('ケースを流す', () => thrownMessage(() => runPluginEval(input(directory))))
+    const message = whenStepSync('ケースを実行する', () => thrownMessage(() => runPluginEval(input(directory))))
     thenStepSync('起動できない理由を返す', () => {
       expect(message).toMatch(/^claude を起動できません: .*ENOENT/)
     })

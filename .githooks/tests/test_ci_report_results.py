@@ -102,7 +102,9 @@ def test_tests_pass_site_url_into_container() -> None:
 # ---------------------------------------------------------------- tests の結果
 
 
-@allure.title("レーンの結果は、同じリポの PR とマージキューで、job が成功したときだけ上げる")
+@allure.title(
+    "テストスイートの結果は、同じリポの PR とマージキューで、job が成功したときだけ上げる"
+)
 def test_results_are_uploaded_only_on_success_of_same_repo_pr_or_queue() -> None:
     """`tests` の job の `Stage results` と `Upload results` の条件のテストです。どちらも同じリポの PR かマージキューに限り、`always()` を含まず、`Write job summary` の後に並ぶことを確認します。"""
     with given_step("ci.yml の tests の job がある"):
@@ -121,7 +123,9 @@ def test_results_are_uploaded_only_on_success_of_same_repo_pr_or_queue() -> None
         assert stage["continue-on-error"] is True
 
 
-@allure.title("レーンの結果は、レーンの slug の名前で、隠しファイルも含めて 30 日間保存する")
+@allure.title(
+    "テストスイートの結果は、テストスイートの slug の名前で、隠しファイルも含めて 30 日間保存する"
+)
 def test_upload_results_keeps_hidden_files_for_thirty_days() -> None:
     """`Upload results` の step のテストです。artifact の名前・パス・保存期間 30 日・上書きの許可・`include-hidden-files`・ファイルが存在しないときに無視する設定が、期待どおりであることを確認します。"""
     with given_step("ci.yml の Upload results の step がある"):
@@ -138,7 +142,7 @@ def test_upload_results_keeps_hidden_files_for_thirty_days() -> None:
             "path": "${{ runner.temp }}/ci-results/",
             "retention-days": 30,
             "overwrite": True,
-            # 無いと .githooks/ の下のレーンの結果が外れる。
+            # 無いと .githooks/ の下のテストスイートの結果が外れる。
             "include-hidden-files": True,
             "if-no-files-found": "ignore",
         }
@@ -163,7 +167,9 @@ def stage_repo(tmp_path: Path) -> tuple[Path, Path]:
     return repo, temp
 
 
-@allure.title("レーンが {lane} のとき、結果のディレクトリをリポのルートからのパスのまま集める")
+@allure.title(
+    "テストスイートが {lane} のとき、結果のディレクトリをリポのルートからのパスのまま集める"
+)
 @pytest.mark.parametrize(
     "lane",
     ["githooks:test-ci", "p:test-cli"],
@@ -171,8 +177,8 @@ def stage_repo(tmp_path: Path) -> tuple[Path, Path]:
 def test_stage_results_keeps_the_repo_relative_path(
     stage_repo: tuple[Path, Path], lane: str
 ) -> None:
-    """`Stage results` の step を、偽の `lanes.py` を置いたディレクトリで実行した場合のテストです。そのレーンの結果だけが、リポのルートからのパスのまま集められ、`source.json` を作らないことを確認します。"""
-    with given_step("2 つのレーンの結果と、偽の lanes.py を置いたリポジトリがある"):
+    """`Stage results` の step を、偽の `lanes.py` を置いたディレクトリで実行した場合のテストです。そのテストスイートの結果だけが、リポのルートからのパスのまま集められ、`source.json` を作らないことを確認します。"""
+    with given_step("2 つのテストスイートの結果と、偽の lanes.py を置いたリポジトリがある"):
         repo, temp = stage_repo
         paths = {
             "githooks:test-ci": ".githooks/test-results/test-ci/allure-results",
@@ -182,9 +188,9 @@ def test_stage_results_keeps_the_repo_relative_path(
             (repo / path).mkdir(parents=True)
             (repo / path / "1-result.json").write_text("{}", encoding="utf-8")
         env = {"RUNNER_TEMP": str(temp), "CHECKS_LANE": lane}
-    with when_step("そのレーンを指定して、結果を集める step を実行する"):
+    with when_step("そのテストスイートを指定して、結果を集める step を実行する"):
         result = _run_step(_step("tests", "Stage results"), repo, env)
-    with then_step("そのレーンの結果だけが、リポのルートからのパスのまま集まる"):
+    with then_step("そのテストスイートの結果だけが、リポのルートからのパスのまま集まる"):
         assert result.returncode == 0, result.stderr
         stage = temp / "ci-results"
         files = sorted(str(p.relative_to(stage)) for p in stage.rglob("*") if p.is_file())
@@ -192,12 +198,16 @@ def test_stage_results_keeps_the_repo_relative_path(
 
 
 @allure.title("{case}のとき、結果を集めず、何も上げない")
-@pytest.mark.parametrize("case", ["レポートのレーンでない", "結果のディレクトリが存在しない"])
+@pytest.mark.parametrize(
+    "case", ["レポートのテストスイートでない", "結果のディレクトリが存在しない"]
+)
 def test_stage_results_stages_nothing(stage_repo: tuple[Path, Path], case: str) -> None:
     """`Stage results` の step で、集める結果が無い場合のテストです。step は成功で終わり、集める場所にファイルを作らないことを確認します。"""
-    with given_step("集める結果が無いレーンの指定と、偽の lanes.py を置いたリポジトリがある"):
+    with given_step(
+        "集める結果が無いテストスイートの指定と、偽の lanes.py を置いたリポジトリがある"
+    ):
         repo, temp = stage_repo
-        lane = "q:test-other" if case == "レポートのレーンでない" else "p:test-cli"
+        lane = "q:test-other" if case == "レポートのテストスイートでない" else "p:test-cli"
     with when_step("結果を集める step を実行する"):
         result = _run_step(
             _step("tests", "Stage results"), repo, {"RUNNER_TEMP": str(temp), "CHECKS_LANE": lane}
@@ -239,7 +249,7 @@ def test_stage_results_leaves_nothing_when_copy_fails(stage_repo: tuple[Path, Pa
 # ---------------------------------------------------------------- lane-sources
 
 
-@allure.title("lane-sources は、マージキューの run だけで、レーンの一覧の後に書いて上げる")
+@allure.title("lane-sources は、マージキューの run だけで、テストスイートの一覧の後に書いて上げる")
 def test_lane_sources_run_only_in_merge_group() -> None:
     """`lanes` の job の `Write lane sources` と `Upload lane sources` のテストです。どちらも `merge_group` のときだけ動き、`List test lanes` の後に並ぶことを確認します。"""
     with given_step("ci.yml の lanes の job がある"):
@@ -248,7 +258,7 @@ def test_lane_sources_run_only_in_merge_group() -> None:
         names = _names("lanes")
         write, upload = _step("lanes", "Write lane sources"), _step("lanes", "Upload lane sources")
     with then_step(
-        "lane-sources を書く step と上げる step は merge_group のときだけ動き、レーンの一覧の後に並ぶ"
+        "lane-sources を書く step と上げる step は merge_group のときだけ動き、テストスイートの一覧の後に並ぶ"
     ):
         assert write["if"] == _MERGE_GROUP
         assert upload["if"] == _MERGE_GROUP
@@ -256,7 +266,7 @@ def test_lane_sources_run_only_in_merge_group() -> None:
         assert names.index("Write lane sources") + 1 == names.index("Upload lane sources")
 
 
-@allure.title("lane-sources は、PR の CI の run とレーンの一覧の出力から書く")
+@allure.title("lane-sources は、PR の CI の run とテストスイートの一覧の出力から書く")
 def test_write_lane_sources_reads_pr_base_and_lane_outputs() -> None:
     """`Write lane sources` の step の環境変数のテストです。マージキューのコミットと ref、`Find PR CI base` の `pr_run`・`pr_head`、`List test lanes` の `lanes`・`skipped` を渡すことを確認します。"""
     with given_step("ci.yml の Write lane sources の step がある"):
@@ -264,7 +274,7 @@ def test_write_lane_sources_reads_pr_base_and_lane_outputs() -> None:
     with when_step("lane-sources を書く step の env を読む"):
         env = _step("lanes", "Write lane sources")["env"]
     with then_step(
-        "env は、マージキューのコミットと ref、PR の CI の run、レーンの一覧の出力から渡される"
+        "env は、マージキューのコミットと ref、PR の CI の run、テストスイートの一覧の出力から渡される"
     ):
         assert env == {
             "COMMIT": "${{ github.event.merge_group.head_sha }}",
@@ -320,15 +330,15 @@ def _write_lane_sources(tmp_path: Path, pr_run: str, pr_head: str, head_ref: str
     return json.loads(read_output(repo / ".pecot/tmp/ci/lane-sources/lane-sources.json"))
 
 
-@allure.title("PR の CI の run が見つかると、PR の番号・head・run と、省いたレーンを書く")
+@allure.title("PR の CI の run が見つかると、PR の番号・head・run と、省いたテストスイートを書く")
 def test_write_lane_sources_with_pr_run(tmp_path: Path) -> None:
-    """`Write lane sources` の step を、`pr_run` と `pr_head` がある状態で実行した場合のテストです。PR の番号を ref から読み、`merge_group` にこの run のレーン、`pull_request` に省いたレーンを書くことを確認します。"""
+    """`Write lane sources` の step を、`pr_run` と `pr_head` がある状態で実行した場合のテストです。PR の番号を ref から読み、`merge_group` にこの run のテストスイート、`pull_request` に省いたテストスイートを書くことを確認します。"""
     with given_step("マージキューの ref と、PR の CI の run がある"):
         ref = f"refs/heads/gh-readonly-queue/main/pr-123-{_SHA}"
     with when_step("lane-sources を書く step を実行する"):
         sources = _write_lane_sources(tmp_path, "456", _PR_HEAD, ref)
     with then_step(
-        "PR の番号・head・run と、この run のレーンと省いたレーンが lane-sources に書かれる"
+        "PR の番号・head・run と、この run のテストスイートと省いたテストスイートが lane-sources に書かれる"
     ):
         assert sources == {
             "commit": _SHA,
@@ -353,12 +363,14 @@ def test_write_lane_sources_with_pr_run(tmp_path: Path) -> None:
 def test_write_lane_sources_without_pr_run(
     tmp_path: Path, case: str, pr_run: str, pr_head: str, head_ref: str
 ) -> None:
-    """`Write lane sources` の step を、PR の CI の run を使えない状態で実行した場合のテストです。`pr`・`pr_head`・`pr_run` が `null`、`pull_request` が空の配列になり、`merge_group` にはこの run のレーンを書くことを確認します。"""
+    """`Write lane sources` の step を、PR の CI の run を使えない状態で実行した場合のテストです。`pr`・`pr_head`・`pr_run` が `null`、`pull_request` が空の配列になり、`merge_group` にはこの run のテストスイートを書くことを確認します。"""
     with given_step("PR の CI の run を使えない入力がある"):
         pass
     with when_step("lane-sources を書く step を実行する"):
         sources = _write_lane_sources(tmp_path, pr_run, pr_head, head_ref)
-    with then_step("PR の欄が null になり、pull_request は空で、この run のレーンが書かれる"):
+    with then_step(
+        "PR の欄が null になり、pull_request は空で、この run のテストスイートが書かれる"
+    ):
         assert sources == {
             "commit": _SHA,
             "pr": None,

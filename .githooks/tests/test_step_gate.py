@@ -278,7 +278,7 @@ def test_scenario_rule_checks_every_project(tmp_path: Path) -> None:
             tmp_path / "results",
             _scenario_result("1", "a", "beta", "Given: a", "When: b"),
         )
-    with when_step("レーンの最後に step gate を実行する"):
+    with when_step("テストスイートの最後に step gate を実行する"):
         done = _gate(tmp_path / "results", tmp_path)
     with then_step("step gate が missing Then を表示して失敗する"):
         assert done.returncode != 0

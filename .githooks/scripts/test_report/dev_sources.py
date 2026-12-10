@@ -1,4 +1,4 @@
-"""開発版のテストレポートの材料（ReportSources）を、CI の run が上げたレーンの結果から決める。
+"""開発版のテストレポートの材料（ReportSources）を、CI の run が上げたテストスイートの結果から決める。
 
 resolve は材料と matrix を出し、fetch は拾った結果をリポのルートに写し、pack は lane-latest の木と index を作る。
 決まりの正は specs/030-allure-test-report/data-model.md の ReportSources・LaneLatest。
@@ -63,7 +63,7 @@ Log = Callable[[str], None]
 
 @dataclass(frozen=True)
 class Latest:
-    """拾ったレーンの結果。commit はレーンの結果のコミット、run_id は試した run、from_run・artifact は取り出す元。"""
+    """拾ったテストスイートの結果。commit はテストスイートの結果のコミット、run_id は試した run、from_run・artifact は取り出す元。"""
 
     lane: str
     commit: str
@@ -396,7 +396,7 @@ def _decide_commit(gh: GitHub, walk: _Walk, commit: str, list_lanes: ListLanes, 
             walk.run_on_main(lane)
         reason = "マージキューの run が無い" if queue is None and not notes else "; ".join(notes)
         log(
-            f"{short}: {reason}。list-test-lanes.sh で届いたレーンを main で流す: {_names(changed)}"
+            f"{short}: {reason}。list-test-lanes.sh で届いたテストスイートを main で実行する: {_names(changed)}"
         )
         return
 
@@ -432,7 +432,7 @@ def _decide_commit(gh: GitHub, walk: _Walk, commit: str, list_lanes: ListLanes, 
     if from_pr:
         parts.append(f"PR #{sources.pr} の run {sources.pr_run} から: {_names(taken_pr)}")
     if missing:
-        parts.append(f"結果の artifact が無いので main で流す: {_names(missing)}")
+        parts.append(f"結果の artifact が無いので main で実行する: {_names(missing)}")
     if notes:
         parts.append(f"（{'; '.join(notes)}）")
     log(f"{short}: " + " / ".join(parts))
@@ -450,7 +450,7 @@ def resolve(
     current_run: int | None = None,
     log: Log = lambda line: None,
 ) -> DevReport:
-    """head から first-parent で遡り、レーンごとに結果を拾う。commits は head から始まる first-parent の並び。"""
+    """head から first-parent で遡り、テストスイートごとに結果を拾う。commits は head から始まる first-parent の並び。"""
     if not _SHA.fullmatch(head) or not commits or commits[0] != head:
         raise DevSourcesError(f"head が 40 桁の SHA でないか、commits の先頭でありません: {head}")
     try:
@@ -477,7 +477,7 @@ def resolve(
                 walk.run_on_main(lane)
             line = f"{commit[:7]}: 前の開発版の run {prev.run_id} から持ち越す: {len(carried)} 本"
             if added:
-                line += f" / 前の結果に無いので main で流す: {_names(added)}"
+                line += f" / 前の結果に無いので main で実行する: {_names(added)}"
             log(line)
             reached = True
             break
@@ -490,7 +490,7 @@ def resolve(
         rest = sorted(walk.undecided)
         if not reached:
             log(
-                f"前の開発版の run が {max_commits} コミット以内に無いので、main で流す: {_names(rest)}"
+                f"前の開発版の run が {max_commits} コミット以内に無いので、main で実行する: {_names(rest)}"
             )
         for lane in rest:
             walk.run_on_main(lane)
@@ -510,7 +510,7 @@ class SourcesFile:
 
 
 def parse_sources(data: object) -> SourcesFile:
-    """開発版の report-sources.json を読む。artifact の名前はレーンから決まるものだけを受ける。"""
+    """開発版の report-sources.json を読む。artifact の名前はテストスイートから決まるものだけを受ける。"""
     obj = _map(data)
     if _str(obj, "side") != "dev":
         raise DevSourcesError("report-sources.json が開発版ではありません")
@@ -535,7 +535,7 @@ def parse_sources(data: object) -> SourcesFile:
         latest.append(Latest(lane, commit, run_id, from_run, artifact))
     lanes = [lane for _, names in runs for lane in names] + [e.lane for e in latest]
     if len(lanes) != len(set(lanes)):
-        raise DevSourcesError("report-sources.json の runs と latest でレーンが重なります")
+        raise DevSourcesError("report-sources.json の runs と latest でテストスイートが重なります")
     return SourcesFile(runs=runs, latest=latest)
 
 
@@ -567,12 +567,12 @@ def _write_source(results_dir: Path, lane: str, commit: str) -> None:
 def _results_path(results: dict[str, str], lane: str) -> str:
     path = results.get(lane)
     if path is None:
-        raise DevSourcesError(f"{lane} は {REPORT_LANES} のレポートのレーンではありません")
+        raise DevSourcesError(f"{lane} は {REPORT_LANES} のレポートのテストスイートではありません")
     return path
 
 
 def fetch(sources: SourcesFile, root: Path, gh: GitHub, log: Log = lambda line: None) -> None:
-    """latest のレーンの結果を取り出し元ごとに取り、ルートの同じ場所に写して source.json を書く。"""
+    """laテストスイートの結果を取り出し元ごとに取り、ルートの同じ場所に写して source.json を書く。"""
     results = _results_of(root)
     groups: dict[tuple[int, str], list[Latest]] = {}
     for entry in sources.latest:
@@ -596,7 +596,7 @@ def fetch(sources: SourcesFile, root: Path, gh: GitHub, log: Log = lambda line: 
 
 
 def pack(sources: SourcesFile, root: Path, out: Path, *, commit: str, run_id: int) -> None:
-    """全レーンの結果と source.json を out/lane-latest に、index を out/lane-latest-index に置く。"""
+    """全テストスイートの結果と source.json を out/lane-latest に、index を out/lane-latest-index に置く。"""
     if not _SHA.fullmatch(commit):
         raise DevSourcesError(f"--commit が 40 桁の SHA ではありません: {commit}")
     results = _results_of(root)
@@ -786,7 +786,7 @@ def main(argv: list[str]) -> int:
     p_resolve.add_argument("--root", type=Path, default=Path("."))
     p_resolve.set_defaults(handler=_cmd_resolve)
 
-    p_fetch = commands.add_parser("fetch", help="latest のレーンの結果を取り出す")
+    p_fetch = commands.add_parser("fetch", help="laテストスイートの結果を取り出す")
     p_fetch.add_argument("--sources", required=True, type=Path)
     p_fetch.add_argument("--repo", required=True, type=_repo_arg)
     p_fetch.add_argument("--root", required=True, type=Path)

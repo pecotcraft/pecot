@@ -1,4 +1,4 @@
-// ビルドした MCP のサーバでシナリオを流し、golden（ツールの結果）と一致することを確かめる。golden は回帰の控えで、挙動を変えたら作り直して差分を確かめる。
+// ビルドした MCP のサーバでシナリオを実行し、golden（ツールの結果）と一致することを確かめる。golden は回帰の控えで、挙動を変えたら作り直して差分を確かめる。
 import { describe, expect, it } from 'vitest'
 
 import { explains } from '../_helpers/explains.js'
@@ -34,7 +34,7 @@ describe('前後比較', () => {
   it.for(scenarioIds())('シナリオ %s を動かすと、期待出力（golden）と同じ結果になる', { timeout: TEST_TIMEOUT_MS }, async (id) => {
     await explains('シナリオを MCP のサーバで実行したときの結果のテストです。ツールの結果（成否・要約の文・structuredContent）、サーバの標準エラー、ファイルが、保存済みの期待出力（golden）と一致することを確認します。')
     const scenario = givenStepSync(`シナリオ ${id} がある`, () => readScenario(id))
-    const outcome = await whenStep('シナリオを流す', async () => await runScenario(scenario, builtServer))
+    const outcome = await whenStep('シナリオを実行する', async () => await runScenario(scenario, builtServer))
     thenStepSync('結果が golden と同じになっている', () => {
       expect(outcome).toMatchObject(COMPLETED)
       expect(outcome.golden).toEqual(readGolden(id))

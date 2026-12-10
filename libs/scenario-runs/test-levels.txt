@@ -1,0 +1,10 @@
+# テストレベルの表。決まりは .claude/rules/test-conventions.md の「テストレベル」
+component tests/
+system-integration tests/cli.test.ts
+system-integration tests/commands.test.ts
+component-integration tests/infra/
+system-integration tests/infra/plugin-eval.test.ts
+system-integration tests/infra/files.test.ts
+system-integration tests/infra/git.test.ts
+system-integration tests/infra/nx.test.ts
+system-integration tests/test-features.test.ts

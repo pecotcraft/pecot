@@ -228,7 +228,7 @@ def test_skip_and_plan_base_per_stage(pr_repo: _PrChecksRepo, run_script) -> Non
         assert {c["TO"] for c in by_stage.values()} == {"unset"}
 
 
-@allure.title("`--part={part}` を指定すると、流す stage と飛ばす hook が変わる")
+@allure.title("`--part={part}` を指定すると、実行する stage と飛ばす hook が変わる")
 @pytest.mark.parametrize(
     ("part", "stages", "skips"),
     [
@@ -291,11 +291,11 @@ def test_unknown_part_exit_2(pr_repo: _PrChecksRepo, run_script) -> None:
         assert read_output(pr_repo.pc_log) == ""
 
 
-@allure.title("lint の Summary は、見出しに part を書き、レーン・失敗・skip の欄を表示しない")
+@allure.title("lint の Summary は、見出しに part を書き、target ・失敗・skip の欄を表示しない")
 def test_summary_without_lane_sections_for_non_test_part(
     pr_repo: _PrChecksRepo, run_script
 ) -> None:
-    """`--part=lint` で実行した場合の Summary のテストです。見出しに part が含まれ、範囲と環境の欄は表示される一方で、レーン・失敗・skip の欄が存在しないことを確認します。"""
+    """`--part=lint` で実行した場合の Summary のテストです。見出しに part が含まれ、範囲と環境の欄は表示される一方で、target ・失敗・skip の欄が存在しないことを確認します。"""
     with given_step("base と head の 2 commit を持つ repo と、偽の pre-commit を用意している"):
         base, head = pr_repo.base, pr_repo.head
 
@@ -303,29 +303,31 @@ def test_summary_without_lane_sections_for_non_test_part(
         result = pr_repo.run(run_script, "--part=lint", base, head)
 
     with then_step(
-        "見出しに part が含まれ、範囲と環境の欄は表示され、レーン・失敗・skip の欄は表示されない"
+        "見出しに part が含まれ、範囲と環境の欄は表示され、テストスイート・失敗・skip の欄は表示されない"
     ):
         out = result.stdout
         assert "## 検証の結果（lint）\n" in out
         assert "### 範囲" in out
         assert "### 環境" in out
-        for heading in ("### レーン", "### 失敗", "### skip"):
+        for heading in ("### テストスイート", "### 失敗", "### skip"):
             assert heading not in out
 
 
-@allure.title("tests の Summary は、見出しに part を書き、レーン・失敗・skip の欄を表示する")
+@allure.title(
+    "tests の Summary は、見出しに part を書き、テストスイート・失敗・skip の欄を表示する"
+)
 def test_summary_with_lane_sections_for_tests_part(pr_repo: _PrChecksRepo, run_script) -> None:
-    """`--part=tests` で実行した場合の Summary のテストです。見出しに part が含まれ、レーン・失敗・skip の欄がすべて表示されることを確認します。"""
+    """`--part=tests` で実行した場合の Summary のテストです。見出しに part が含まれ、テストスイート・失敗・skip の欄がすべて表示されることを確認します。"""
     with given_step("base と head の 2 commit を持つ repo と、偽の pre-commit を用意している"):
         base, head = pr_repo.base, pr_repo.head
 
     with when_step("--part=tests を指定して run-pr-checks.sh を実行する"):
         result = pr_repo.run(run_script, "--part=tests", base, head)
 
-    with then_step("見出しに part が含まれ、レーン・失敗・skip の欄が表示される"):
+    with then_step("見出しに part が含まれ、テストスイート・失敗・skip の欄が表示される"):
         out = result.stdout
         assert "## 検証の結果（tests）\n" in out
-        for heading in ("### レーン", "### 失敗", "### skip"):
+        for heading in ("### テストスイート", "### 失敗", "### skip"):
             assert heading in out
 
 
@@ -333,16 +335,16 @@ def test_summary_with_lane_sections_for_tests_part(pr_repo: _PrChecksRepo, run_s
 def test_summary_without_part_has_plain_heading_and_lane_sections(
     pr_repo: _PrChecksRepo, run_script
 ) -> None:
-    """`--part` を指定せずに実行した場合の Summary のテストです。見出しが part なしの形になり、レーン・失敗・skip の欄がすべて表示されることを確認します。"""
+    """`--part` を指定せずに実行した場合の Summary のテストです。見出しが part なしの形になり、テストスイート・失敗・skip の欄がすべて表示されることを確認します。"""
     with given_step("base と head の 2 commit を持つ repo と、偽の pre-commit を用意している"):
         base, head = pr_repo.base, pr_repo.head
 
     with when_step("--part を指定せずに run-pr-checks.sh を実行する"):
         out = pr_repo.run(run_script, base, head).stdout
 
-    with then_step("見出しに part が含まれず、レーン・失敗・skip の欄が表示される"):
+    with then_step("見出しに part が含まれず、テストスイート・失敗・skip の欄が表示される"):
         assert "## 検証の結果\n" in out
-        for heading in ("### レーン", "### 失敗", "### skip"):
+        for heading in ("### テストスイート", "### 失敗", "### skip"):
             assert heading in out
 
 
@@ -370,8 +372,8 @@ def test_failure_guide_names_part_artifact(pr_repo: _PrChecksRepo, run_script) -
     "`--lane` を指定すると `PECOT_NX_LANE` として `pre-commit` に渡し、指定しなければ渡さない"
 )
 def test_lane_is_passed_to_pre_commit_env(pr_repo: _PrChecksRepo, run_script) -> None:
-    """`--lane` の指定の有無で、`pre-commit` に渡る環境変数が変わるかのテストです。`--lane` を指定した場合は `PECOT_NX_LANE` にそのレーンが入り、指定しない場合は未設定になることを確認します。"""
-    with given_step("指定するレーンの名前と、偽の pre-commit を持つ repo を用意している"):
+    """`--lane` の指定の有無で、`pre-commit` に渡る環境変数が変わるかのテストです。`--lane` を指定した場合は `PECOT_NX_LANE` にそのテストスイートが入り、指定しない場合は未設定になることを確認します。"""
+    with given_step("指定するテストスイートの名前と、偽の pre-commit を持つ repo を用意している"):
         lane = "pecot-visual:test-cli"
         base, head = pr_repo.base, pr_repo.head
 
@@ -383,7 +385,9 @@ def test_lane_is_passed_to_pre_commit_env(pr_repo: _PrChecksRepo, run_script) ->
         pr_repo.run(run_script, "--part=tests", base, head)
         lanes_without_option = [c["LANE"] for c in pr_repo.calls()]
 
-    with then_step("--lane を指定すると PECOT_NX_LANE にそのレーンが渡り、指定しないと渡らない"):
+    with then_step(
+        "--lane を指定すると PECOT_NX_LANE にそのテストスイートが渡り、指定しないと渡らない"
+    ):
         assert result.returncode == 0, result.stderr
         assert lanes_with_option == [lane]
         assert lanes_without_option == ["unset"]
@@ -391,7 +395,7 @@ def test_lane_is_passed_to_pre_commit_env(pr_repo: _PrChecksRepo, run_script) ->
 
 @allure.title("`--lane` は、位置引数の後ろに置いても指定できる")
 def test_lane_option_may_follow_positionals(pr_repo: _PrChecksRepo, run_script) -> None:
-    """`--part=tests` と `--lane` を base と head の後ろに置いた場合のテストです。オプションが認識され、`PECOT_NX_LANE` に指定したレーンが渡されることを確認します。"""
+    """`--part=tests` と `--lane` を base と head の後ろに置いた場合のテストです。オプションが認識され、`PECOT_NX_LANE` に指定したテストスイートが渡されることを確認します。"""
     with given_step("base と head の 2 commit を持つ repo と、偽の pre-commit を用意している"):
         base, head = pr_repo.base, pr_repo.head
 
@@ -400,7 +404,7 @@ def test_lane_option_may_follow_positionals(pr_repo: _PrChecksRepo, run_script) 
     ):
         result = pr_repo.run(run_script, base, head, "--part=tests", "--lane=a:test-b")
 
-    with then_step("PECOT_NX_LANE に指定したレーンが渡される"):
+    with then_step("PECOT_NX_LANE に指定したテストスイートが渡される"):
         assert result.returncode == 0, result.stderr
         assert [c["LANE"] for c in pr_repo.calls()] == ["a:test-b"]
 
@@ -432,10 +436,10 @@ def test_lane_without_tests_part_exit_2(pr_repo: _PrChecksRepo, run_script, args
 
 
 @allure.title(
-    "`--lane` を指定すると、Summary の見出しにレーンを書き、失敗の案内の artifact の名前にレーンの slug を付ける"
+    "`--lane` を指定すると、Summary の見出しにテストスイートを書き、失敗の案内の artifact の名前にテストスイートの slug を付ける"
 )
 def test_lane_summary_heading_and_artifact_name(pr_repo: _PrChecksRepo, run_script) -> None:
-    """`--part=tests` と `--lane=pecot-visual:test-cli` を指定した場合のテストです。見出しにレーンが含まれ、artifact の名前が `ci-logs-tests-pecot-visual-test-cli` になることを確認します。"""
+    """`--part=tests` と `--lane=pecot-visual:test-cli` を指定した場合のテストです。見出しにテストスイートが含まれ、artifact の名前が `ci-logs-tests-pecot-visual-test-cli` になることを確認します。"""
     with given_step("base と head の 2 commit を持つ repo と、偽の pre-commit を用意している"):
         base, head = pr_repo.base, pr_repo.head
 
@@ -452,7 +456,7 @@ def test_lane_summary_heading_and_artifact_name(pr_repo: _PrChecksRepo, run_scri
         )
 
     with then_step(
-        "Summary の見出しにレーンが含まれ、失敗の案内の artifact の名前にレーンの slug が付く"
+        "Summary の見出しにテストスイートが含まれ、失敗の案内の artifact の名前にテストスイートの slug が付く"
     ):
         assert "## 検証の結果（tests: pecot-visual:test-cli）\n" in result.stdout
         assert "artifact `ci-logs-tests-pecot-visual-test-cli`" in result.stdout
@@ -462,8 +466,8 @@ def test_lane_summary_heading_and_artifact_name(pr_repo: _PrChecksRepo, run_scri
     "環境変数 `CHECKS_SLUG` があれば artifact の名前に使い、なければ記号を `-` に置き換える"
 )
 def test_lane_summary_artifact_name_prefers_checks_slug(pr_repo: _PrChecksRepo, run_script) -> None:
-    """`@scope/pkg:test-cli` のように記号を含むレーンを指定した場合のテストです。`CHECKS_SLUG` がないときは英数字と `.`・`_`・`-` 以外が `-` に置き換わり、`CHECKS_SLUG` があるときはその値が artifact の名前に使われることを確認します。"""
-    with given_step("失敗を含む nx のログと、記号を含むレーンの指定を用意している"):
+    """`@scope/pkg:test-cli` のように記号を含むテストスイートを指定した場合のテストです。`CHECKS_SLUG` がないときは英数字と `.`・`_`・`-` 以外が `-` に置き換わり、`CHECKS_SLUG` があるときはその値が artifact の名前に使われることを確認します。"""
+    with given_step("失敗を含む nx のログと、記号を含むテストスイートの指定を用意している"):
         nx_log = {"STUB_NX_LOG_SRC": str(pr_repo.write("nx-failed.log", _NX_LOG_FAILED))}
         args = ("--part=tests", "--lane=@scope/pkg:test-cli", pr_repo.base, pr_repo.head)
 
@@ -533,25 +537,27 @@ def _assert_all_lanes(pr_repo: _PrChecksRepo, result) -> None:
     for call in calls[1:]:
         assert call["TO"] == pr_repo.head
         assert call["PVB"] == "refs/pecot/ci-no-base"
-    assert "モード: 全レーン" in result.stdout
+    assert "モード: 全テストスイート" in result.stdout
 
 
-@allure.title("`NO_PREV=true` の場合は、base が履歴にあっても全レーンのモードにする")
+@allure.title("`NO_PREV=true` の場合は、base が履歴にあっても全テストスイートのモードにする")
 def test_no_prev_runs_all_lanes(pr_repo: _PrChecksRepo, run_script) -> None:
-    """環境変数 `NO_PREV` を `true` にして実行した場合のテストです。範囲ではなく `--all-files` で全 stage が呼ばれ、Summary に全レーンのモードと表示されることを確認します。"""
+    """環境変数 `NO_PREV` を `true` にして実行した場合のテストです。範囲ではなく `--all-files` で全 stage が呼ばれ、Summary に全テストスイートのモードと表示されることを確認します。"""
     with given_step("base が履歴にある repo と、偽の pre-commit を用意している"):
         base, head = pr_repo.base, pr_repo.head
 
     with when_step("NO_PREV を true にして run-pr-checks.sh を実行する"):
         result = pr_repo.run(run_script, base, head, env={"NO_PREV": "true"})
 
-    with then_step("全 stage が --all-files で呼び出され、Summary に全レーンのモードが表示される"):
+    with then_step(
+        "全 stage が --all-files で呼び出され、Summary に全テストスイートのモードが表示される"
+    ):
         _assert_all_lanes(pr_repo, result)
 
 
-@allure.title("base が履歴に存在しない場合は、全レーンのモードにする")
+@allure.title("base が履歴に存在しない場合は、全テストスイートのモードにする")
 def test_unknown_base_runs_all_lanes(pr_repo: _PrChecksRepo, run_script) -> None:
-    """履歴に存在しない SHA を base に指定した場合のテストです。全 stage が `--all-files` で呼ばれ、Summary に全レーンのモードと、指定した base の SHA が表示されることを確認します。"""
+    """履歴に存在しない SHA を base に指定した場合のテストです。全 stage が `--all-files` で呼ばれ、Summary に全テストスイートのモードと、指定した base の SHA が表示されることを確認します。"""
     with given_step("履歴に存在しない SHA を base にする準備をしている"):
         missing = "1" * 40
 
@@ -559,7 +565,7 @@ def test_unknown_base_runs_all_lanes(pr_repo: _PrChecksRepo, run_script) -> None
         result = pr_repo.run(run_script, missing, pr_repo.head)
 
     with then_step(
-        "全 stage が --all-files で呼び出され、Summary に全レーンのモードと指定した base の SHA が表示される"
+        "全 stage が --all-files で呼び出され、Summary に全テストスイートのモードと指定した base の SHA が表示される"
     ):
         _assert_all_lanes(pr_repo, result)
         assert missing in result.stdout
@@ -581,10 +587,10 @@ def test_normal_mode_is_reported(pr_repo: _PrChecksRepo, run_script) -> None:
 
 
 @allure.title(
-    "キャッシュから返ったレーンは「成功（キャッシュ）」、実行したレーンは「成功」と表示する"
+    "キャッシュから返ったテストスイートは「成功（キャッシュ）」、実行したテストスイートは「成功」と表示する"
 )
 def test_lane_table_marks_cache_hits(pr_repo: _PrChecksRepo, run_script) -> None:
-    """所要時間の記録に、ローカルとリモートのキャッシュ由来の状態と、実行した状態が並んでいる場合のテストです。レーンの表で、キャッシュ由来のレーンだけが「成功（キャッシュ）」と表示されることを確認します。"""
+    """所要時間の記録に、ローカルとリモートのキャッシュ由来の状態と、実行した状態が並んでいる場合のテストです。テストスイートの表で、キャッシュ由来のテストスイートだけが「成功（キャッシュ）」と表示されることを確認します。"""
     with given_step(
         "ローカルとリモートのキャッシュ由来の状態と、実行した状態を並べた所要時間の記録を用意している"
     ):
@@ -599,7 +605,7 @@ def test_lane_table_marks_cache_hits(pr_repo: _PrChecksRepo, run_script) -> None
         result = pr_repo.run(run_script, env={"STUB_TSV_APPEND": str(pr_repo.write("tsv", tsv))})
 
     with then_step(
-        "キャッシュ由来のレーンだけが「成功（キャッシュ）」と表示され、実行したレーンは「成功」と表示される"
+        "キャッシュ由来のテストスイートだけが「成功（キャッシュ）」と表示され、実行したテストスイートは「成功」と表示される"
     ):
         out = result.stdout
         assert "| proj-a:test-cli | 成功（キャッシュ） | 1.0s |" in out
@@ -1213,7 +1219,9 @@ def test_nx_fails_the_task_when_remote_cache_is_unreachable(tmp_path: Path) -> N
         assert (ws / "ran-the-task").exists()
 
 
-@allure.title("`--lane` を指定した場合も、Summary に範囲・レーン・失敗・skip・環境の欄を表示する")
+@allure.title(
+    "`--lane` を指定した場合も、Summary に範囲・テストスイート・失敗・skip・環境の欄を表示する"
+)
 def test_lane_option_emits_summary_with_environment(pr_repo: _PrChecksRepo, run_script) -> None:
     """`--part=tests` と `--lane` を指定して実行した場合のテストです。Summary に 5 つの欄の見出しがすべて表示されることを確認します。"""
     with given_step("base と head の 2 commit を持つ repo と、偽の pre-commit を用意している"):
@@ -1223,10 +1231,10 @@ def test_lane_option_emits_summary_with_environment(pr_repo: _PrChecksRepo, run_
         result = pr_repo.run(run_script, "--part=tests", "--lane=a:test-b", base, head)
 
     with then_step(
-        "終了コード 0 で終了し、範囲・レーン・失敗・skip・環境の 5 つの欄が Summary に表示される"
+        "終了コード 0 で終了し、範囲・テストスイート・失敗・skip・環境の 5 つの欄が Summary に表示される"
     ):
         assert result.returncode == 0, result.stderr
-        for heading in ("### 範囲", "### レーン", "### 失敗", "### skip", "### 環境"):
+        for heading in ("### 範囲", "### テストスイート", "### 失敗", "### skip", "### 環境"):
             assert heading in result.stdout
 
 
@@ -1242,7 +1250,7 @@ _TSV_NEW = (
 
 
 @allure.title(
-    "レーンの表には、開始より後ろの task の行のうち、target が `test-*` のものだけを表示する"
+    "テストスイートの表には、開始より後ろの task の行のうち、target が `test-*` のものだけを表示する"
 )
 def test_lane_table_reads_only_rows_after_start(pr_repo: _PrChecksRepo, run_script) -> None:
     """所要時間の記録に、開始前の行と、install や起点の `test` の行が並んでいる場合のテストです。開始後の `test-*` の task だけが成功と失敗の状態つきで表示され、それ以外の行は含まれないことを確認します。"""
@@ -1255,7 +1263,9 @@ def test_lane_table_reads_only_rows_after_start(pr_repo: _PrChecksRepo, run_scri
             run_script, env={"STUB_TSV_APPEND": str(pr_repo.write("tsv-new", _TSV_NEW))}
         )
 
-    with then_step("開始後の test-* の task だけが、成功と失敗の状態つきでレーンの表に表示される"):
+    with then_step(
+        "開始後の test-* の task だけが、成功と失敗の状態つきでテストスイートの表に表示される"
+    ):
         assert result.returncode == 0, result.stderr
 
         out = result.stdout
@@ -1269,7 +1279,7 @@ def test_lane_table_reads_only_rows_after_start(pr_repo: _PrChecksRepo, run_scri
 
 @allure.title("`test-*` の task の行が 0 件の場合は、「対象なし（成功）」と表示する")
 def test_lane_table_without_lanes(pr_repo: _PrChecksRepo, run_script) -> None:
-    """開始後の task の行が存在しない場合のテストです。レーンの欄に、「対象なし（成功）」と表示されることを確認します。"""
+    """開始後の task の行が存在しない場合のテストです。テストスイートの欄に、「対象なし（成功）」と表示されることを確認します。"""
     with given_step("開始前の task の行だけを持つ所要時間の記録を用意している"):
         pr_repo.tsv().parent.mkdir(parents=True)
         pr_repo.tsv().write_text(_TSV_OLD)
@@ -1277,7 +1287,7 @@ def test_lane_table_without_lanes(pr_repo: _PrChecksRepo, run_script) -> None:
     with when_step("既定の引数で run-pr-checks.sh を実行する"):
         result = pr_repo.run(run_script)
 
-    with then_step("レーンの欄に「対象なし（成功）」と表示される"):
+    with then_step("テストスイートの欄に「対象なし（成功）」と表示される"):
         assert "対象なし（成功）" in result.stdout
 
 
@@ -1302,13 +1312,15 @@ Failed tasks:
 """
 
 
-@allure.title("失敗の欄には、nx のログの `Failed tasks:` 以降のレーンを、重複を除いて表示する")
+@allure.title(
+    "失敗の欄には、nx のログの `Failed tasks:` 以降のテストスイートを、重複を除いて表示する"
+)
 def test_failure_section_lists_failed_lanes(pr_repo: _PrChecksRepo, run_script) -> None:
-    """同じレーンが 2 回現れる失敗のログを渡した場合のテストです。失敗の欄に、失敗した 2 つのレーンが 1 回ずつ表示され、`ci-logs` の artifact の案内が含まれることを確認します。"""
+    """同じテストスイートが 2 回現れる失敗のログを渡した場合のテストです。失敗の欄に、失敗した 2 つのテストスイートが 1 回ずつ表示され、`ci-logs` の artifact の案内が含まれることを確認します。"""
     with given_step("base と head の 2 commit を持つ repo と、偽の pre-commit を用意している"):
         base, head = pr_repo.base, pr_repo.head
 
-    with when_step("同じレーンが 2 回現れる失敗のログを渡して run-pr-checks.sh を実行する"):
+    with when_step("同じテストスイートが 2 回現れる失敗のログを渡して run-pr-checks.sh を実行する"):
         result = pr_repo.run(
             run_script,
             base,
@@ -1317,18 +1329,18 @@ def test_failure_section_lists_failed_lanes(pr_repo: _PrChecksRepo, run_script) 
         )
 
     with then_step(
-        "失敗の欄に失敗した 2 つのレーンが 1 回ずつ表示され、ci-logs の artifact の案内が含まれる"
+        "失敗の欄に失敗した 2 つのテストスイートが 1 回ずつ表示され、ci-logs の artifact の案内が含まれる"
     ):
         out = result.stdout
         assert "- proj-a:test-cli\n- proj-b:test-unit\n" in out
         assert out.count("- proj-a:test-cli") == 1
         assert "artifact `ci-logs`" in out
-        assert "=== 失敗レーン: ... ===" in out
+        assert "=== 失敗テストスイート: ... ===" in out
 
 
 @allure.title("この run で書かれていない古いログの失敗は、失敗の欄に表示しない")
 def test_failure_section_ignores_log_from_earlier_run(pr_repo: _PrChecksRepo, run_script) -> None:
-    """以前の実行で残った、失敗を含む nx のログがある場合のテストです。失敗の欄が「なし」になり、古いログのレーンが表示されないことを確認します。"""
+    """以前の実行で残った、失敗を含む nx のログがある場合のテストです。失敗の欄が「なし」になり、古いログのテストスイートが表示されないことを確認します。"""
     with given_step("以前の実行で残った、失敗を含む nx のログを用意している"):
         log = pr_repo.repo / ".pecot" / "tmp" / "pre-push" / "nx-affected-tests.log"
         log.parent.mkdir(parents=True)
@@ -1337,7 +1349,7 @@ def test_failure_section_ignores_log_from_earlier_run(pr_repo: _PrChecksRepo, ru
     with when_step("既定の引数で run-pr-checks.sh を実行する"):
         result = pr_repo.run(run_script)
 
-    with then_step("古いログのレーンは表示されず、失敗の欄は「なし」になる"):
+    with then_step("古いログのテストスイートは表示されず、失敗の欄は「なし」になる"):
         assert "proj-b:test-unit" not in result.stdout
         assert "### 失敗\n\nなし" in result.stdout
 
@@ -1368,10 +1380,10 @@ _NX_LOG_SKIPS = """\
 
 
 @allure.title(
-    "skip の件数は、レーンごとに、vitest と pytest の要約の行を、task の塊の中だけで合計する"
+    "skip の件数は、テストスイートごとに、vitest と pytest の要約の行を、task の塊の中だけで合計する"
 )
 def test_skip_counts_per_lane(pr_repo: _PrChecksRepo, run_script) -> None:
-    """vitest の `Tests` の行と pytest の要約の行が、複数の task の塊に含まれる場合のテストです。同じレーンの塊は合計され、`Test Files` の行や `test-*` ではない target の塊は数えられないことを確認します。"""
+    """vitest の `Tests` の行と pytest の要約の行が、複数の task の塊に含まれる場合のテストです。同じテストスイートの塊は合計され、`Test Files` の行や `test-*` ではない target の塊は数えられないことを確認します。"""
     with given_step("base と head の 2 commit を持つ repo と、偽の pre-commit を用意している"):
         base, head = pr_repo.base, pr_repo.head
 
@@ -1386,7 +1398,7 @@ def test_skip_counts_per_lane(pr_repo: _PrChecksRepo, run_script) -> None:
         )
 
     with then_step(
-        "同じレーンの塊は合計され、Test Files の行と test-* でない target の塊は数えられない"
+        "同じテストスイートの塊は合計され、Test Files の行と test-* でない target の塊は数えられない"
     ):
         out = result.stdout
         # proj-a:test-cli は 2 つの塊の合計（2 + 3 + 1）。Test Files 行は数えない。
@@ -1450,7 +1462,7 @@ def test_summary_goes_to_file_when_set(pr_repo: _PrChecksRepo, run_script) -> No
     ):
         assert result.returncode == 0, result.stderr
         assert "### 範囲" in text
-        assert "### レーン" in text
+        assert "### テストスイート" in text
         assert "### 失敗" in text
         assert "### skip" in text
         assert "### 環境" in text
@@ -1558,7 +1570,7 @@ def test_unresolvable_base_falls_back_to_run_many(
     run_script,
     nx_stub_graph_branch: Callable[[dict, dict], str],
 ) -> None:
-    """`run-pr-checks.sh` が全レーンのモードで渡す環境変数を、`run-affected-tests.sh` に指定した場合のテストです。`nx run-many -t test` が呼ばれて `affected` は呼ばれず、`refs/pecot/ci-no-base` の参照が残らないことを確認します。"""
+    """`run-pr-checks.sh` が全テストスイートのモードで渡す環境変数を、`run-affected-tests.sh` に指定した場合のテストです。`nx run-many -t test` が呼ばれて `affected` は呼ばれず、`refs/pecot/ci-no-base` の参照が残らないことを確認します。"""
     with given_step("nx のスタブと、base を解決できない head だけの repo を用意している"):
         repo = git_repo("repo", initial_branch="main")
         (repo / "node_modules" / ".bin").mkdir(parents=True)

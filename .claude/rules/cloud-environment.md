@@ -72,7 +72,7 @@ pecot-workflow の `context7` は、`CONTEXT7_API_KEY` のキーを `Authorizati
 ## 変更が届く時
 
 - 環境の変更が届くのは、新しく起動したスレッドだけ。動いているスレッドは古い設定のまま
-- Setup script の結果は VM のファイルの snapshot として残り、次からのスレッドは Setup script を流さずに始まる
+- Setup script の結果は VM のファイルの snapshot として残り、次からのスレッドは Setup script を実行せずに始まる
 - snapshot は、Setup script かネットワークの設定を変えたとき、または約 7 日で作り直される
 
 ## 確かめ方

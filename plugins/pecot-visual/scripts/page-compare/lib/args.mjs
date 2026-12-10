@@ -1,6 +1,6 @@
 /**
  * compare-pages.mjs の CLI 引数解析。`--opt value` と `--opt=value` の両方を受け付ける。
- * pptx-compare と同じ方針で、レーン間の import を避けるため同内容をこちらに置く。
+ * pptx-compare と同じ方針で、テストスイート間の import を避けるため同内容をこちらに置く。
  */
 
 /**

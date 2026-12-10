@@ -4,7 +4,7 @@ REPO_ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/../../../.." && pwd)"
 PECOTV_PLUGIN_ROOT="$REPO_ROOT/plugins/pecot-visual"
 cd "$PECOTV_PLUGIN_ROOT"
 
-# --scope で実行範囲を絞る。nx のレーン（pecot-visual:lint-<scope>）から呼び分ける。
+# --scope で実行範囲を絞る。nx の target（pecot-visual:lint-<scope>）から呼び分ける。
 # PECOTV_SKIP_INSTALL=1 のとき、install と text-rules の build を飛ばす。nx の target が先に済ませている。
 #   --scope=slidev : v-slidev の lint。
 #   --scope=cli    : cli の lint。

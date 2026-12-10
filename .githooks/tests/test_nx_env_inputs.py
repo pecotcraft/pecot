@@ -17,7 +17,7 @@ from scenario import given_step, then_step, when_step
 # parents[0]=tests, [1]=.githooks, [2]=リポルート。
 _REPO_ROOT = Path(__file__).resolve().parents[2]
 
-# 宣言しない変数と理由。値が結果を左右しない変数・レーンの外で決まる変数・レーンが必ず上書きする変数に限る。
+# 宣言しない変数と理由。値が結果を左右しない変数・テストスイートの外で決まる変数・テストスイートが必ず上書きする変数に限る。
 # 読まれなくなった変数は test_exempt_entries_are_still_read が落とす。
 _EXEMPT: dict[str, str] = {
     "PATH": (
@@ -31,7 +31,7 @@ _EXEMPT: dict[str, str] = {
     ),
     "PECOT_TOOLS_SKIP_INSTALL": "test target の command が 1 を渡す。PECOTV_SKIP_INSTALL と同じ",
     "PECOT_RENDER_CSS_URL": "fetch-render.cjs のテストが、子のプロセスに手元のサーバの URL を必ず渡す。外の値は読まれない",
-    "NX_TASK_TARGET_PROJECT": "nx が task ごとに渡す project の名前。キャッシュの鍵のレーンで値が決まる",
+    "NX_TASK_TARGET_PROJECT": "nx が task ごとに渡す project の名前。キャッシュの鍵のテストスイートで値が決まる",
     "NX_TASK_TARGET_TARGET": "NX_TASK_TARGET_PROJECT と同じく、nx が task ごとに渡す target の名前",
     "PECOT_WORKFLOW_SKIP_INSTALL": (
         "test-cli・test-hooks・lint-cli の command が 1 を渡す。PECOTV_SKIP_INSTALL と同じ。"
@@ -50,7 +50,7 @@ _EXEMPT: dict[str, str] = {
         "テストが vi.stubEnv で上書きする。null 合体演算子で `process.env.NODE_EXTRA_CA_CERTS` を読む箇所は、テストが書く偽の子プロセスの中にある"
     ),
     "PECOT_RELEASE_TEST_NPM_CACHE": (
-        "test-release の command が必ず絶対パスで渡し、レーンの外からは値が変わらない"
+        "test-release の command が必ず絶対パスで渡し、テストスイートの外からは値が変わらない"
     ),
     "CLAUDE_CODE_PLUGIN_DIRS": (
         "run-claude.test.ts が vi.stubEnv で上書きし、偽の claude が子の env に残っていないことを読む。外の値は読まれない"
@@ -183,7 +183,7 @@ def _strip_shell_comments(text: str) -> str:
 
 
 def _is_shell_in_scope(rel: str) -> bool:
-    """レーンが呼ぶシェル。ci スクリプト・bin の wrapper・setup.sh・tests 配下の *.sh と *.bats。
+    """テストスイートが呼ぶシェル。ci スクリプト・bin の wrapper・setup.sh・tests 配下の *.sh と *.bats。
 
     hooks 配下は含めない（理由はモジュールの docstring）。
     """
@@ -283,7 +283,7 @@ def _tracked_plugin_files() -> list[str]:
         text=True,
         check=True,
     ).stdout
-    # interface-spec の fixture のソースは検証にかけるデータで、どのレーンも実行しない。actions の dist は src をまとめた生成物。
+    # interface-spec の fixture のソースは検証にかけるデータで、どのテストスイートも実行しない。actions の dist は src をまとめた生成物。
     return [
         line
         for line in out.splitlines()
@@ -293,7 +293,7 @@ def _tracked_plugin_files() -> list[str]:
     ]
 
 
-# プラグインのディレクトリ名 → そのプラグインのレーンが使う env の namedInput。
+# プラグインのディレクトリ名 → そのプラグインのテストスイートが使う env の namedInput。
 _PLUGIN_ENV_INPUT = {
     "pecot-workflow": "pecotPluginEnv",
     "pecot-visual": "pecotvPluginEnv",
@@ -315,11 +315,11 @@ def _named_env(input_name: str) -> set[str]:
 
 
 def _declared_env() -> set[str]:
-    """全レーン共通の env。"""
+    """全テストスイート共通の env。"""
     return _named_env("env")
 
 
-# プラグインの配布物に同梱し、そのプラグインのレーンが読むライブラリ → プラグインのディレクトリ名。
+# プラグインの配布物に同梱し、そのプラグインのテストスイートが読むライブラリ → プラグインのディレクトリ名。
 _BUNDLED_LIBS = {"libs/workflow-core": "pecot-workflow"}
 
 
@@ -335,7 +335,7 @@ def _plugin_of(rel: str) -> str:
 
 
 def _declared_for(plugin: str) -> set[str]:
-    """そのプラグインのレーンで値の変化が再実行を起こす変数（共通 + プラグイン別）。
+    """そのプラグインのテストスイートで値の変化が再実行を起こす変数（共通 + プラグイン別）。
 
     libs/<name>/ のライブラリは専用の env を持たず、共通の env だけを宣言済みとみなす。
     """
@@ -357,7 +357,7 @@ def repo_reads() -> dict[str, set[str]]:
     "環境変数の読み取りは、プラグインの env か共通の env に宣言するか、_EXEMPT に理由を添えて載せる"
 )
 def test_every_env_read_is_declared_or_exempt(repo_reads: dict[str, set[str]]) -> None:
-    """レーンが読むコードと設定から抜き出した環境変数の、宣言のテストです。読む変数がすべて、そのファイルのあるプラグインの `env` か共通の `env` に宣言されているか、`_EXEMPT` に載っていることを確認します。"""
+    """テストスイートが読むコードと設定から抜き出した環境変数の、宣言のテストです。読む変数がすべて、そのファイルのあるプラグインの `env` か共通の `env` に宣言されているか、`_EXEMPT` に載っていることを確認します。"""
     with given_step("リポジトリの追跡ファイルが読む環境変数の一覧がある"):
         reads = repo_reads
 
@@ -376,7 +376,7 @@ def test_every_env_read_is_declared_or_exempt(repo_reads: dict[str, set[str]]) -
             "宣言先は、読むファイルのあるプラグインの env、共通の env、_EXEMPT のどれかです。"
             "プラグインの env は nx.json の pecotPluginEnv / pecotvPluginEnv を指します。"
             "結果を左右するなら、そのプラグインの env へ載せてください。"
-            "全レーンに関わるなら、共通の env へ載せてください。"
+            "全テストスイートに関わるなら、共通の env へ載せてください。"
             "結果を左右しないなら、理由を添えて _EXEMPT へ載せてください:\n"
             + "\n".join(f"  {name}: {files}" for name, files in undeclared.items())
         )
@@ -428,18 +428,18 @@ def test_plugin_env_is_mentioned_in_that_plugin(plugin: str) -> None:
 
 
 @allure.title(
-    "{plugin} のレーンの共通入力は、共通の env とそのプラグインの env を含み、ほかのプラグインの env を含まない"
+    "{plugin} のテストスイートの共通入力は、共通の env とそのプラグインの env を含み、ほかのプラグインの env を含まない"
 )
 @pytest.mark.parametrize("plugin", sorted(_PLUGIN_ENV_INPUT))
 def test_lane_globals_include_common_and_plugin_env(plugin: str) -> None:
-    """`nx.json` のレーンの共通入力（`namedInputs`）のテストです。共通の `env` とプラグインの `env` が含まれ、ほかのプラグインの `env` が含まれていないことを確認します。"""
+    """`nx.json` のテストスイートの共通入力（`namedInputs`）のテストです。共通の `env` とプラグインの `env` が含まれ、ほかのプラグインの `env` が含まれていないことを確認します。"""
     with given_step("nx.json がある"):
         nx_json_path = _REPO_ROOT / "nx.json"
 
     with when_step("nx.json を読む"):
         nx_json = json.loads(nx_json_path.read_text(encoding="utf-8"))
 
-    with then_step("レーンの globals に、共通の env とプラグインの env だけが入る"):
+    with then_step("テストスイートの globals に、共通の env とプラグインの env だけが入る"):
         for globals_name in _PLUGIN_GLOBALS[plugin]:
             entries = [e for e in nx_json["namedInputs"][globals_name] if isinstance(e, str)]
             assert "env" in entries, f"{globals_name} に共通の env が無い"

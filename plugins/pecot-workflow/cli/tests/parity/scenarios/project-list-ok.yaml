@@ -1,4 +1,4 @@
-# 設定ファイルが 2 つあり、1 つがアクティブな状態で project list を流す。GitHub は呼ばない。
+# 設定ファイルが 2 つあり、1 つがアクティブな状態で project list を実行する。GitHub は呼ばない。
 id: project-list-ok
 tool: project_list
 arguments: {}

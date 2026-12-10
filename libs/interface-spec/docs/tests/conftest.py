@@ -1,4 +1,4 @@
-"""docs のテストの共通の hook。nx のレーンから -o で渡したラベルと、動かした環境を、Allure の結果に付ける。"""
+"""docs のテストの共通の hook。nx のテストスイートから -o で渡したラベルと、動かした環境を、Allure の結果に付ける。"""
 
 from __future__ import annotations
 
@@ -49,7 +49,7 @@ def _layer(
     projects: dict[Path, Path | None],
     tables: dict[Path, list[tuple[str, str]]],
 ) -> str:
-    # 層は project の root の test-layers.txt で決める（test-conventions.md の「テストの層」）。
+    # テストレベルは project の root の test-levels.txt で決める（test-conventions.md の「テストレベル」）。
     if any(m.kwargs.get("label_type") == "layer" for m in item.iter_markers("allure_label")):
         return ""
     directory = item.path.parent
@@ -61,7 +61,7 @@ def _layer(
     if project is None:
         return ""
     if project not in tables:
-        table = project / "test-layers.txt"
+        table = project / "test-levels.txt"
         lines = table.read_text(encoding="utf-8").splitlines() if table.is_file() else []
         fields = [
             line.split() for line in lines if line.strip() and not line.strip().startswith("#")
@@ -100,7 +100,7 @@ def pytest_collection_modifyitems(config: pytest.Config, items: list[pytest.Item
         for label, value in {**labels, **_hierarchy_labels(config, item, found), **layer}.items():
             if value:
                 item.add_marker(mark(label, value))
-        # この conftest が動く interface-spec のレーンは、重大度の表で minor の project。
+        # この conftest が動く interface-spec のテストスイートは、重大度の表で minor の project。
         if labels["project"] and not _has_severity(item):
             item.add_marker(mark("severity", "minor"))
 
@@ -158,7 +158,7 @@ def _escape_property(text: str, *, key: bool) -> str:
 
 @pytest.fixture(autouse=True)
 def allure_python_label(request: pytest.FixtureRequest) -> None:
-    # Python の版はレーンで違うので、テストのラベルにする。パラメータにすると木の全行に出る。
+    # Python の版はテストスイートで違うので、テストのラベルにする。パラメータにすると木の全行に出る。
     if _alluredir(request.config) is None:
         return
     import allure

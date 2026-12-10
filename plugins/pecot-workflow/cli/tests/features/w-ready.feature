@@ -1,4 +1,4 @@
-@e2e @eval
+@system @eval
 Feature: w-ready
 
   Rule: 起票の前に、起票する内容を決定のカードで確かめる

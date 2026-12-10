@@ -63,7 +63,7 @@ function setUpPluginRoot(hookCase: HookCase): void {
 describe('claude-bash-guards', () => {
   it('false のとき、gh pr create をブロックしない', async () => {
     await explains('`claude-bash-guards` の設定のテストです。`false` を指定した場合に、`gh pr create` を拒否せず、`deny` の判定と `decision` を出力しないことを確認します。')
-    const hookCase = givenStepSync('フックの試験環境がある', () => createHookCase())
+    const hookCase = givenStepSync('フックのテスト環境がある', () => createHookCase())
     const config = givenStepSync('フックの設定とプロジェクトがある', () => setUpDisable(hookCase))
     givenStepSync('claude-bash-guards が false になっている', () => {
       config.write({ 'claude-bash-guards': false })
@@ -83,7 +83,7 @@ describe('claude-bash-guards', () => {
 
   it('true のとき、gh pr create をブロックする', async () => {
     await explains('`claude-bash-guards` の設定のテストです。`true` を指定した場合に、`gh pr create` を拒否し、`deny` の判定を出力することを確認します。')
-    const hookCase = givenStepSync('フックの試験環境がある', () => createHookCase())
+    const hookCase = givenStepSync('フックのテスト環境がある', () => createHookCase())
     const config = givenStepSync('フックの設定とプロジェクトがある', () => setUpDisable(hookCase))
     givenStepSync('claude-bash-guards が true になっている', () => {
       config.write({ 'claude-bash-guards': true })
@@ -103,7 +103,7 @@ describe('claude-bash-guards', () => {
 describe('撤廃したキー', () => {
   it.for([{ value: false }, { value: true }])('撤廃した 18 キーを $value で残しても、gh pr create の deny は今どおり返り、エラーと警告を出さない', async (row) => {
     await explains(`\`hooks-config.json\` に撤廃した 18 個のキーが残っている場合のテストです。キーの値が \`${String(row.value)}\` でも、\`gh pr create\` に \`deny\` の判定を返し、標準エラー出力に何も出力しないことを確認します。`)
-    const hookCase = givenStepSync('フックの試験環境がある', () => createHookCase())
+    const hookCase = givenStepSync('フックのテスト環境がある', () => createHookCase())
     const config = givenStepSync('フックの設定とプロジェクトがある', () => setUpDisable(hookCase))
     givenStepSync('撤廃したキーが設定に残っている', () => {
       config.write(Object.fromEntries(RETIRED_KEYS.map(key => [key, row.value])))
@@ -122,7 +122,7 @@ describe('撤廃したキー', () => {
 
   it.for([{ value: false }, { value: true }])('撤廃した 18 キーを $value で残しても、SessionStart はエラーと警告を出さない', async (row) => {
     await explains(`\`hooks-config.json\` に撤廃した 18 個のキーが残っている場合のテストです。キーの値が \`${String(row.value)}\` でも、SessionStart のフックは標準エラー出力へ何も出力せず、\`additionalContext\` も出力しないことを確認します。`)
-    const hookCase = givenStepSync('フックの試験環境がある', () => createHookCase())
+    const hookCase = givenStepSync('フックのテスト環境がある', () => createHookCase())
     const config = givenStepSync('フックの設定とプロジェクトがある', () => setUpDisable(hookCase))
     // git-sync は git の外で警告を出すので止める。撤廃したキーと関わらない。
     givenStepSync('撤廃したキーが設定に残っている', () => {

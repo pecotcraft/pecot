@@ -1,4 +1,4 @@
-@e2e @eval
+@system @eval
 Feature: w-pr
 
   Scenario: PR を頼むと、2 つの commit を説明し Issue を閉じる題と本文で PR を作る

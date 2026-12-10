@@ -40,7 +40,7 @@ function isTracked(hookCase: HookCase, repository: string): boolean {
 describe('pecot-gitignore-ensure.sh', () => {
   it('--print は、書き込まずに定義を出力する', async () => {
     await explains('`pecot-gitignore-ensure.sh` のテストです。`--print` を指定した場合に、ファイルへ書き込まず、`.gitignore` に書く許可の一覧（8 行）を標準出力に出力することを確認します。')
-    const hookCase = givenStepSync('CLAUDE_PROJECT_DIR を外したフックの試験環境がある', () => {
+    const hookCase = givenStepSync('CLAUDE_PROJECT_DIR を外したフックのテスト環境がある', () => {
       const created = createHookCase()
       created.setEnv('CLAUDE_PROJECT_DIR', undefined)
       return created

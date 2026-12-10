@@ -18,7 +18,7 @@ PECOTV_PLUGIN_ROOT="$REPO_ROOT/plugins/pecot-visual"
 # 役割分担:
 #   静的確認 = 常に実行する恒久の確認。宣言の書き忘れ・置き場所の誤り・未分類の package.json を検知する。
 #   挙動確認 = npm / yarn / pnpm が実在する場合だけ行う補強。不在のときは skip とログに書く。
-# nx target `pecot-visual:check-pm-guard` から 1 push 1 回だけ実行する（test のレーンが dependsOn で参照する）。
+# nx target `pecot-visual:check-pm-guard` から 1 push 1 回だけ実行する（テストスイートが dependsOn で参照する）。
 #
 # 挙動確認は隔離 install を十数回起動する。
 # 対象は package.json の宣言、.npmrc、workspace のメンバー、本スクリプト自体。

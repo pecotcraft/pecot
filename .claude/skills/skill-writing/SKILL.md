@@ -57,7 +57,7 @@ claude -p "<依頼文>" --plugin-dir "$PWD/plugins/<プラグインのディレ�
 ```
 
 権限の渡し方と出力の読み方は、[agent-cli-check](../agent-cli-check/SKILL.md) のとおりにする。
-GitHub やボードに書き込むスキルは、依頼文に検証用のリポジトリ `pecotcraft/pecot-sandbox` を書き、そこに書き込ませる。検証用のリポジトリに作成された Issue・PR・ブランチは、[sandbox-check](../sandbox-check/SKILL.md) のとおりに片付ける。
+GitHub やボードに書き込むスキルは、依頼文にテスト環境のリポジトリ `pecotcraft/pecot-sandbox` を書き、そこに書き込ませる。テスト環境のリポジトリに作成された Issue・PR・ブランチは、[sandbox-check](../sandbox-check/SKILL.md) のとおりに片付ける。
 
 出力の `tool_use` を順に読み、手順と違う動作があれば、次の表の右の列の箇所を修正する。修正したら、同じ依頼文をもう一度渡す。
 

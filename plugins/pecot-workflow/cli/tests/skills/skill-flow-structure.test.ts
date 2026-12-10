@@ -1389,9 +1389,9 @@ describe('w-breakdown の手順', () => {
     })
     const block = await whenStep('渡す指示のコードブロックを取り出す', () => tasksBlock(text, headings))
     await thenStep('渡す指示は、種類を決める 2 つの問いを、開発ブランチを基準に持つ', () => {
-      expect(block).toContain('前提の変更を手元のブランチか試験環境で動かして、このフェーズの実装と確認ができる。このときは「スタック可」')
-      expect(block).toContain('前提の変更が開発ブランチに入っていないと、手元のブランチと試験環境のどちらでも、このフェーズの実装か確認ができない。このときは「スタック不可」')
-      expect(block).toContain('試験環境は、開発ブランチに入れる前の変更を動かして確かめる場所だ。プロジェクトの文書に、その場所で動かす手順があるときだけ使う。無いときは、手元のブランチだけで判断する。')
+      expect(block).toContain('前提の変更を手元のブランチか共有のテスト環境で動かして、このフェーズの実装と確認ができる。このときは「スタック可」')
+      expect(block).toContain('前提の変更が開発ブランチに入っていないと、手元のブランチと共有のテスト環境のどちらでも、このフェーズの実装か確認ができない。このときは「スタック不可」')
+      expect(block).toContain('共有のテスト環境は、開発ブランチに入れる前の変更を動かせる、ローカルの外のテスト環境だ。プロジェクトの文書に、その場所で動かす手順があるときだけ使う。無いときは、手元のブランチだけで判断する。')
       expect(block).not.toContain('main に入っていない')
     })
   })
@@ -1734,19 +1734,19 @@ describe('w-issueize の前提の表の読み方', () => {
 })
 
 describe('前提の種類を決める文', () => {
-  const STACK_PHRASE = '前提の変更を手元のブランチか試験環境で動かして'
-  const MERGE_PHRASE = '手元のブランチと試験環境のどちらでも'
+  const STACK_PHRASE = '前提の変更を手元のブランチか共有のテスト環境で動かして'
+  const MERGE_PHRASE = '手元のブランチと共有のテスト環境のどちらでも'
 
   it.for([
     'skills/w-breakdown/SKILL.md',
     'skills/w-ready/SKILL.md',
     'skills/w-help/references/issue-flow-rules.md',
     'skills/w-help/references/spec-driven-workflow.md',
-  ])('%s は、スタック可・スタック不可の文に、試験環境の句を持つ', async (file) => {
-    await explains(`\`${file}\` のテストです。スタック可とスタック不可を決める文に、試験環境に関する 2 つの句が含まれることを確認します。`)
+  ])('%s は、スタック可・スタック不可の文に、テスト環境の句を持つ', async (file) => {
+    await explains(`\`${file}\` のテストです。スタック可とスタック不可を決める文に、テスト環境に関する 2 つの句が含まれることを確認します。`)
     const target = await givenStep(`確かめる文書が ${file} になっている`, () => file)
     const text = await whenStep(`${file} を読む`, () => readPluginFile(target))
-    await thenStep('スタック可・スタック不可の文に、試験環境の 2 つの句がある', () => {
+    await thenStep('スタック可・スタック不可の文に、テスト環境の 2 つの句がある', () => {
       expect(text).toContain(STACK_PHRASE)
       expect(text).toContain(MERGE_PHRASE)
     })

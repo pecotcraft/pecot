@@ -180,7 +180,7 @@ jobs:
             gh workflow run pages-build.yml --repo "$REPO" --ref main -f side=release
           fi
 
-      # タグのコミットでレポートのレーンを動かす。起こす条件は pages-build と同じ。
+      # タグのコミットでレポートのテストスイートを動かす。起こす条件は pages-build と同じ。
       - name: Trigger test report release run
         if: ${{ !cancelled() && !inputs.dry-run }}
         env:

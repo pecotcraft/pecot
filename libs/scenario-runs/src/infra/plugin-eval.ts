@@ -30,7 +30,7 @@ function childEnvironment(temporaryDirectory: string): NodeJS.ProcessEnv {
 }
 
 /**
-claude plugin eval を 1 つのケースで流し、終了コードを返す。閾値の未達は 1、打ち切りは 2 なので、合否は --json の出力で決める。
+claude plugin eval を 1 つのケースで実行し、終了コードを返す。閾値の未達は 1、打ち切りは 2 なので、合否は --json の出力で決める。
 trace は子の TMPDIR の下にあり、返る前に消えるので、出力を読むときは afterRun の中で読む
 */
 export function runPluginEval(input: PluginEvalInput, afterRun?: (status: number | null) => void): number | null {

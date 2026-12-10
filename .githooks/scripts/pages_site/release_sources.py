@@ -232,14 +232,14 @@ def resolve(
 
 
 def _owned_by(plugin: str | None) -> Callable[[dict[str, object]], bool]:
-    """その単位のレーンか。None は単位に属さないレーン（libs と .githooks）。"""
+    """その単位のテストスイートか。None は単位に属さないテストスイート（libs と .githooks）。"""
     return lambda entry: entry.get("plugin") == plugin
 
 
 def _report_jobs(
     data: object, where: str, commit: str, keep: Callable[[dict[str, object]], bool]
 ) -> list[dict[str, str]]:
-    """report-lanes.json のうち keep に当たるレーンの matrix に、取り出すコミットを足す。"""
+    """report-lanes.json のうち keep に当たるテストスイートの matrix に、取り出すコミットを足す。"""
     try:
         report_matrix(data)
         entries = [e for e in cast("list[dict[str, object]]", data) if keep(e)]
@@ -288,7 +288,7 @@ def report_release(
             groups.append(jobs)
         else:
             missing.append(plugin)
-    # 結果を出せる単位が無ければ、単位に属さないレーンだけのレポートは作らない。
+    # 結果を出せる単位が無ければ、単位に属さないテストスイートだけのレポートは作らない。
     shared = read_lanes(skeleton) if groups else None
     if shared is not None:
         where = f"{skeleton[:7]}:{REPORT_LANES}"

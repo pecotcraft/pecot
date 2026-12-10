@@ -41,7 +41,7 @@ function planMarkdown(scenario: PlannedScenario, then: string, level: string | u
     '',
     `### Rule 1. ${scenario.title}`,
     '',
-    `#### Scenario: ${scenario.example}${level === undefined ? '' : `（テストレベル: ${level}）`}`,
+    `#### Scenario: ${scenario.example}${level === undefined ? '' : `（${level}）`}`,
     '',
     ...scenario.givens.map(given => `- **Given** ${given}`),
     `- **When** ${scenario.when}`,
@@ -71,11 +71,15 @@ function plannedScenario(then: string): PlannedScenario {
 }
 
 defineEvalContext(/^計画のシナリオの 1 つが「(.+)」を Then に持ち、eval で判定する記載が無い$/, (setup, [then = '']) => {
-  addPlan(setup, planMarkdown(plannedScenario(then), then, 'e2e'))
+  addPlan(setup, planMarkdown(plannedScenario(then), then, 'システムテスト'))
 })
 
 const UNTAGGED_THEN = 'out.csv の 1 行目が列の見出しになる'
 
 defineEvalContext(/^\.pecot\/work\/7\/plan\.md の ## Rules に、テストレベルの無いシナリオがある$/, (setup) => {
   addPlan(setup, planMarkdown(plannedScenario(UNTAGGED_THEN), UNTAGGED_THEN, undefined))
+})
+
+defineEvalContext(/^\.pecot\/work\/7\/plan\.md の ## Rules に、テストレベルが e2e のシナリオがある$/, (setup) => {
+  addPlan(setup, planMarkdown(plannedScenario(UNTAGGED_THEN), UNTAGGED_THEN, 'e2e'))
 })

@@ -45,7 +45,7 @@ function combined(result: RunResult): string {
 describe('エントリポイントのエッジケース', () => {
   it('呼ぶスクリプトが存在しないとき、終了コード 127 とスクリプト名のエラーを返す', async () => {
     await explains('`set -e` を使わないエントリポイントのテストです。呼び出すスクリプトが存在しない場合に、終了コード 127 を返し、エラーにスクリプト名（`nonexistent.sh`）を含めることを確認します。')
-    const hookCase = givenStepSync('フックの試験環境がある', () => createHookCase())
+    const hookCase = givenStepSync('フックのテスト環境がある', () => createHookCase())
     const { entryDirectory, scriptsDirectory } = givenStepSync('エントリとスクリプトのディレクトリがある', () => setUpDirectories(hookCase))
     const entry = givenStepSync('存在しないスクリプトを呼ぶエントリがある', () => makeEntry(entryDirectory, [`"${scriptsDirectory}/nonexistent.sh"`]))
     const result = whenStepSync('エントリを動かす', () => runScript(hookCase, entry))
@@ -58,7 +58,7 @@ describe('エントリポイントのエッジケース', () => {
 
   it('存在しないスクリプトの後に有効なスクリプトを呼ぶとき、終了コード 0 でその出力を返す', async () => {
     await explains('`set -e` を使わないエントリポイントのテストです。存在しないスクリプトの後ろに有効なスクリプトを呼び出す場合に、終了コード 0 で、有効なスクリプトの出力を返すことを確認します。')
-    const hookCase = givenStepSync('フックの試験環境がある', () => createHookCase())
+    const hookCase = givenStepSync('フックのテスト環境がある', () => createHookCase())
     const { entryDirectory, scriptsDirectory } = givenStepSync('エントリとスクリプトのディレクトリがある', () => setUpDirectories(hookCase))
     const entry = givenStepSync('存在しないスクリプトと有効なスクリプトを呼ぶエントリがある', () => {
       makeDummy(path.join(scriptsDirectory, 'valid.sh'), 'valid-output')
@@ -73,7 +73,7 @@ describe('エントリポイントのエッジケース', () => {
 
   it('呼ぶスクリプトがすべて存在しないとき、終了コード 127 ですべての名前をエラーに含める', async () => {
     await explains('`set -e` を使わないエントリポイントのテストです。呼び出すスクリプトがすべて存在しない場合に、終了コード 127 を返し、3 つのスクリプト名をすべてエラーに含めることを確認します。')
-    const hookCase = givenStepSync('フックの試験環境がある', () => createHookCase())
+    const hookCase = givenStepSync('フックのテスト環境がある', () => createHookCase())
     const { entryDirectory, scriptsDirectory } = givenStepSync('エントリとスクリプトのディレクトリがある', () => setUpDirectories(hookCase))
     const entry = givenStepSync('存在しない 3 つのスクリプトを呼ぶエントリがある', () => makeEntry(entryDirectory, [
       `"${scriptsDirectory}/missing1.sh"`,
@@ -91,7 +91,7 @@ describe('エントリポイントのエッジケース', () => {
 
   it('呼ぶスクリプトに実行権限が無いとき、終了コード 126 を返し、スクリプトは実行しない', async () => {
     await explains('`set -e` を使わないエントリポイントのテストです。呼び出すスクリプトに実行権限が付いていない場合に、終了コード 126 を返し、そのスクリプトを実行しないことを確認します。')
-    const hookCase = givenStepSync('フックの試験環境がある', () => createHookCase())
+    const hookCase = givenStepSync('フックのテスト環境がある', () => createHookCase())
     const { entryDirectory, scriptsDirectory } = givenStepSync('エントリとスクリプトのディレクトリがある', () => setUpDirectories(hookCase))
     const noPermission = path.join(scriptsDirectory, 'no_perm.sh')
     const entry = givenStepSync('実行権限の無いスクリプトを呼ぶエントリがある', () => {
@@ -109,7 +109,7 @@ describe('エントリポイントのエッジケース', () => {
 
   it('実行権限の無いスクリプトの後に有効なスクリプトを呼ぶとき、終了コード 0 でその出力を返す', async () => {
     await explains('`set -e` を使わないエントリポイントのテストです。実行権限のないスクリプトの後ろに有効なスクリプトを呼び出す場合に、終了コード 0 で、有効なスクリプトの出力を返すことを確認します。')
-    const hookCase = givenStepSync('フックの試験環境がある', () => createHookCase())
+    const hookCase = givenStepSync('フックのテスト環境がある', () => createHookCase())
     const { entryDirectory, scriptsDirectory } = givenStepSync('エントリとスクリプトのディレクトリがある', () => setUpDirectories(hookCase))
     const entry = givenStepSync('実行権限の無いスクリプトと有効なスクリプトを呼ぶエントリがある', () => {
       const noPermission = path.join(scriptsDirectory, 'no_perm.sh')

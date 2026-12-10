@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# ci-result の判定。checks・lanes・tests の結果を照らし、レーンごとの結論を 1 行ずつ出す。
+# ci-result の判定。checks・lanes・tests の結果を照らし、テストスイートごとの結論を 1 行ずつ出す。
 # env: CHECKS_RESULT・LANES_RESULT・TESTS_RESULT・LANES_COUNT・LANES_JSON・GH_TOKEN。
 # LINT_MODE=skip のとき lint の job は飛ばされている。空・run は lint の success を求める。
 # CI_RESULT_JOBS_FILE があれば、gh run view の代わりにそのファイル（--json jobs の出力）を読む。
@@ -71,7 +71,7 @@ fi
 
 if [ "$LANES_COUNT" = "0" ]; then
     # 飛ばした job は展開前の名前で出るため、名前で数えず needs.tests.result で確かめる。
-    echo "tests: 0 レーン ($TESTS_RESULT)"
+    echo "tests: 0 テストスイート ($TESTS_RESULT)"
     [ "$TESTS_RESULT" = "skipped" ] || failed=1
     exit "$failed"
 fi
@@ -83,7 +83,7 @@ while IFS= read -r lane; do
     [ "$conclusion" = "success" ] || failed=1
 done <<< "$lane_names"
 
-# 一覧に無いレーンの job が success 以外で残っていないかを確かめる。
+# 一覧に無いテストスイートの job が success 以外で残っていないかを確かめる。
 extra=$(jq -r --argjson lanes "$LANES_JSON" '
     ($lanes | map("tests (" + .lane + ")")) as $known
     | .jobs[]

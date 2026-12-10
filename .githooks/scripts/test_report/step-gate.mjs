@@ -1,6 +1,6 @@
 import { defineConfig } from "allure";
 
-// 名前の付いた step を持たない passed のテストで、レーンを落とす quality gate（.claude/rules/test-conventions.md の「step」）。
+// 名前の付いた step を持たない passed のテストで、テストスイートを落とす quality gate（.claude/rules/test-conventions.md の「step」）。
 // allure-vitest が expect() から作る step は名前を持たないものとして数えない。添付も steps に type: "attachment" で入る。
 const MATCHER_STEP = "expect(";
 

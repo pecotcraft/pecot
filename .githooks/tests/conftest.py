@@ -44,7 +44,7 @@ _CI_ENV = (
     "NX_SELF_HOSTED_REMOTE_CACHE_SERVER",
     "NX_SELF_HOSTED_REMOTE_CACHE_ACCESS_TOKEN",
     "SKIP",
-    # tests の job が 1 レーンを動かすときに渡す。
+    # tests の job が 1 テストスイートを動かすときに渡す。
     "PECOT_NX_LANE",
     "CHECKS_LANE",
     "CHECKS_SLUG",
@@ -75,7 +75,7 @@ _NX_TASK_ENV = (
 
 _nx_state_roots: list[str] = []
 
-# Allure の結果に付けるラベル。run.sh が nx のレーンから動いたときに -o で渡す。
+# Allure の結果に付けるラベル。run.sh が nx のテストスイートから動いたときに -o で渡す。
 _REPORT_LABELS = {"pecot_report_project": "project", "pecot_report_lane": "lane"}
 
 
@@ -115,7 +115,7 @@ def _layer(
     projects: dict[Path, Path | None],
     tables: dict[Path, list[tuple[str, str]]],
 ) -> str:
-    # 層は project の root の test-layers.txt で決める（test-conventions.md の「テストの層」）。
+    # テストレベルは project の root の test-levels.txt で決める（test-conventions.md の「テストレベル」）。
     if any(m.kwargs.get("label_type") == "layer" for m in item.iter_markers("allure_label")):
         return ""
     directory = item.path.parent
@@ -127,7 +127,7 @@ def _layer(
     if project is None:
         return ""
     if project not in tables:
-        table = project / "test-layers.txt"
+        table = project / "test-levels.txt"
         lines = table.read_text(encoding="utf-8").splitlines() if table.is_file() else []
         fields = [
             line.split() for line in lines if line.strip() and not line.strip().startswith("#")
@@ -164,7 +164,7 @@ def pytest_collection_modifyitems(config: pytest.Config, items: list[pytest.Item
         for label, value in {**labels, **_hierarchy_labels(config, item, found), **layer}.items():
             if value:
                 item.add_marker(mark(label, value))
-        # この conftest が動く githooks のレーンは、重大度の表で minor の project。
+        # この conftest が動く githooks のテストスイートは、重大度の表で minor の project。
         if labels["project"] and not _has_severity(item):
             item.add_marker(mark("severity", "minor"))
 
@@ -222,7 +222,7 @@ def _escape_property(text: str, *, key: bool) -> str:
 
 @pytest.fixture(autouse=True)
 def allure_python_label(request: pytest.FixtureRequest) -> None:
-    # Python の版はレーンで違うので、テストのラベルにする。パラメータにすると木の全行に出る。
+    # Python の版はテストスイートで違うので、テストのラベルにする。パラメータにすると木の全行に出る。
     if _alluredir(request.config) is not None:
         # pyright は別名で import された allure.dynamic を読めない。
         allure.dynamic.label("Python", platform.python_version())  # pyright: ignore[reportAttributeAccessIssue, reportUnknownMemberType]
@@ -383,7 +383,7 @@ def git() -> Callable[..., subprocess.CompletedProcess]:
 def nx_stub_graph_branch() -> Callable[[dict, dict], str]:
     """記録型 nx スタブの `graph` 分岐（bash）を組む callable。
 
-    lib/nx-lanes.sh（レーン名の収集）が呼ぶ `nx graph --file=<path>` を模す。
+    lib/nx-lanes.sh（テストスイート名の収集）が呼ぶ `nx graph --file=<path>` を模す。
     呼び出しは $STUB_NX_LOG.graph に分け、affected / run-many の記録に混ぜない。
     STUB_NX_GRAPH_FAIL で失敗する。
     STUB_NX_GRAPH_NO_LANES で no_lanes_graph を書く。それ以外は lanes_graph を書く。

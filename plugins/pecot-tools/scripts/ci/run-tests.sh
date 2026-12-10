@@ -3,7 +3,7 @@ set -euo pipefail
 cd "$(dirname "${BASH_SOURCE[0]}")/../.."   # プラグインルート (= plugins/pecot-tools/)
 PLUGIN_ROOT="$PWD"
 
-# --scope=cli|release|all（既定 all）。nx のレーン test-cli / test-release が呼び分ける。
+# --scope=cli|release|all（既定 all）。nx のテストスイート test-cli / test-release が呼び分ける。
 # PECOT_TOOLS_SKIP_INSTALL=1 は nx 経由専用で、install と build を nx の別 target に任せる (#1080)。
 # 本 CI スクリプトを追加・改名したら、nx.json の pecotToolsPluginTestGlobals にも足す。
 SCOPE="all"
@@ -35,7 +35,7 @@ esac
 
 # shellcheck source=pnpm-lib.sh
 . "$PLUGIN_ROOT/scripts/ci/pnpm-lib.sh"
-# bash のテストは bats/run.sh で動かし、nx のレーンなら結果を test-results/<target>/allure-results に残す。
+# bash のテストは bats/run.sh で動かし、nx のテストスイートなら結果を test-results/<target>/allure-results に残す。
 PECOT_REPORT_RESULTS="${NX_TASK_TARGET_TARGET:+$PLUGIN_ROOT/test-results/$NX_TASK_TARGET_TARGET/allure-results}"
 
 PNPM="$(resolve_pnpm "$PLUGIN_ROOT")"
@@ -81,7 +81,7 @@ if [ "$RUN_CLI" = true ]; then
 fi
 
 if [ "$RUN_RELEASE" = true ]; then
-    # テストは publish を --skip-build で呼ぶので、cli レーンを動かさない scope のときだけ cli/dist を用意する。
+    # テストは publish を --skip-build で呼ぶので、cli テストスイートを動かさない scope のときだけ cli/dist を用意する。
     if [ "$SKIP_SHARED" = false ] && [ "$RUN_CLI" = false ]; then
         echo "==> $PNPM --filter @pecot/pecot-tools-cli run build (配布ツリー用の cli/dist)"
         # shellcheck disable=SC2086
@@ -95,7 +95,7 @@ if [ "$RUN_RELEASE" = true ]; then
         echo "ERROR: scripts/release/tests/ 配下に *.bats が見つかりません (消失 or find 失敗の疑い)。" >&2
         exit 1
     fi
-    # publish が共通で使う attach-mcp-tgz.sh と mcp-publish-common.sh のテストも、このレーンで実行する。
+    # publish が共通で使う attach-mcp-tgz.sh と mcp-publish-common.sh のテストも、このテストスイートで実行する。
     release_test_files+=("$PLUGIN_ROOT/../../.githooks/scripts/tests/attach-mcp-tgz.bats")
     release_test_files+=("$PLUGIN_ROOT/../../.githooks/scripts/tests/mcp-publish-common.bats")
     PECOT_REPORT_RESULTS="$PECOT_REPORT_RESULTS" bash "$PLUGIN_ROOT/../../.githooks/scripts/test_report/bats/run.sh" "${release_test_files[@]}"

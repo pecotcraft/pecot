@@ -28,7 +28,7 @@ function fakeContext(): FakeContext {
   return { context: { annotate }, annotate }
 }
 
-// レーンの中では、allure-vitest の expect も step を runtime に送るので、metadata だけを見る。
+// テストスイートの中では、allure-vitest の expect も step を runtime に送るので、metadata だけを見る。
 function metadata(messages: readonly RuntimeMessage[]): { links: unknown[], labels: unknown[] } {
   const links: unknown[] = []
   const labels: unknown[] = []
@@ -58,38 +58,38 @@ async function recorded(target: string, body: () => Promise<void>): Promise<read
 }
 
 describe('verifies', () => {
-  describe('Allure の reporter が動くレーンの中', () => {
+  describe('Allure の reporter が動くテストスイートの中', () => {
     it('ID を渡すと、annotate に、ID と種類 verifies を渡す', async () => {
-      await explains('テストと振る舞いの項目を結び付ける `verifies` のテストです。nx のレーンの中で ID を渡した場合に、vitest の `annotate` が、その ID と種類 `verifies` で 1 回呼び出されることを確認します。')
+      await explains('テストと振る舞いの項目を結び付ける `verifies` のテストです。nx のテストスイートの中で ID を渡した場合に、vitest の `annotate` が、その ID と種類 `verifies` で 1 回呼び出されることを確認します。')
       const { context, annotate } = givenStepSync('annotate の呼び出しを記録するテストの文脈がある', () => fakeContext())
-      await whenStep('レーンの中で、ID を渡して verifies を呼び出す', () => recorded('test-unit', () => verifies(context, 'SM-ONE-02')))
+      await whenStep('テストスイートの中で、ID を渡して verifies を呼び出す', () => recorded('test-unit', () => verifies(context, 'SM-ONE-02')))
       thenStepSync('ID と種類 verifies を渡して annotate を 1 回呼び出す', () => {
         expect(annotate.mock.calls).toEqual([['SM-ONE-02', 'verifies']])
       })
     })
 
     it('ID を渡すと、型が tms で、URL と名前が ID のリンクを 1 つ追加する', async () => {
-      await explains('テストと振る舞いの項目を結び付ける `verifies` のテストです。nx のレーンの中で ID を渡した場合に、Allure に型 `tms` で、URL と名前が ID のリンクが 1 つだけ追加されることを確認します。')
+      await explains('テストと振る舞いの項目を結び付ける `verifies` のテストです。nx のテストスイートの中で ID を渡した場合に、Allure に型 `tms` で、URL と名前が ID のリンクが 1 つだけ追加されることを確認します。')
       const { context } = givenStepSync('annotate の呼び出しを記録するテストの文脈がある', () => fakeContext())
-      const messages = await whenStep('レーンの中で、ID を渡して verifies を呼び出す', () => recorded('test-unit', () => verifies(context, 'SM-ONE-02')))
+      const messages = await whenStep('テストスイートの中で、ID を渡して verifies を呼び出す', () => recorded('test-unit', () => verifies(context, 'SM-ONE-02')))
       thenStepSync('型が tms で、URL と名前が ID のリンクを 1 つ追加する', () => {
         expect(metadata(messages).links).toEqual([{ type: 'tms', url: 'SM-ONE-02', name: 'SM-ONE-02' }])
       })
     })
 
     it('ID を渡すと、名前が tag で、値が ID のラベルを 1 つ追加する', async () => {
-      await explains('テストと振る舞いの項目を結び付ける `verifies` のテストです。nx のレーンの中で ID を渡した場合に、Allure に名前 `tag` で、値が ID のラベルが 1 つだけ追加されることを確認します。')
+      await explains('テストと振る舞いの項目を結び付ける `verifies` のテストです。nx のテストスイートの中で ID を渡した場合に、Allure に名前 `tag` で、値が ID のラベルが 1 つだけ追加されることを確認します。')
       const { context } = givenStepSync('annotate の呼び出しを記録するテストの文脈がある', () => fakeContext())
-      const messages = await whenStep('レーンの中で、ID を渡して verifies を呼び出す', () => recorded('test-unit', () => verifies(context, 'SM-ONE-02')))
+      const messages = await whenStep('テストスイートの中で、ID を渡して verifies を呼び出す', () => recorded('test-unit', () => verifies(context, 'SM-ONE-02')))
       thenStepSync('名前が tag で、値が ID のラベルを 1 つ追加する', () => {
         expect(metadata(messages).labels).toEqual([{ name: 'tag', value: 'SM-ONE-02' }])
       })
     })
 
     it('2 つの ID を渡すと、リンクと tag のラベルを 2 つずつ追加する', async () => {
-      await explains('テストと振る舞いの項目を結び付ける `verifies` のテストです。nx のレーンの中で ID を 2 つ渡した場合に、Allure のリンクと `tag` のラベルが、2 つずつ追加されることを確認します。')
+      await explains('テストと振る舞いの項目を結び付ける `verifies` のテストです。nx のテストスイートの中で ID を 2 つ渡した場合に、Allure のリンクと `tag` のラベルが、2 つずつ追加されることを確認します。')
       const { context } = givenStepSync('annotate の呼び出しを記録するテストの文脈がある', () => fakeContext())
-      const messages = await whenStep('レーンの中で、2 つの ID を順に渡して verifies を呼び出す', () => recorded('test-unit', async () => {
+      const messages = await whenStep('テストスイートの中で、2 つの ID を順に渡して verifies を呼び出す', () => recorded('test-unit', async () => {
         await verifies(context, 'SM-ONE-02')
         await verifies(context, 'SM-TWO-01')
       }))
@@ -109,9 +109,9 @@ describe('verifies', () => {
   })
 
   it('NX_TASK_TARGET_TARGET が空だと、annotate だけを呼び出し、リンクと tag のラベルは追加しない', async () => {
-    await explains('nx のレーンの外で実行した場合（`NX_TASK_TARGET_TARGET` が空の場合）に、`annotate` だけを呼び出し、Allure のリンクと `tag` のラベルを追加しないことを確認します。')
+    await explains('`NX_TASK_TARGET_TARGET` が空の場合に、`annotate` だけを呼び出し、Allure のリンクと `tag` のラベルを追加しないことを確認します。')
     const { context, annotate } = givenStepSync('annotate の呼び出しを記録するテストの文脈がある', () => fakeContext())
-    const messages = await whenStep('レーンの外で、ID を渡して verifies を呼び出す', () => recorded('', () => verifies(context, 'SM-ONE-02')))
+    const messages = await whenStep('テストスイートの外で、ID を渡して verifies を呼び出す', () => recorded('', () => verifies(context, 'SM-ONE-02')))
     thenStepSync('annotate だけを呼び出し、リンクと tag のラベルを追加しない', () => {
       expect(annotate.mock.calls).toEqual([['SM-ONE-02', 'verifies']])
       expect(metadata(messages)).toEqual({ links: [], labels: [] })

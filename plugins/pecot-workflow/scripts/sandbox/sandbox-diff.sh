@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
-# このリポと検証用の設定（FR-001〜003）を比べ、ずれを出す。何も書き換えない。
-# 検証用のリポの Actions（sandbox-ops.yml）で、App pecot-sandbox-ops の token を GH_TOKEN に渡して動く。端末では gh の認証で動く。
+# このリポとテスト環境の設定（FR-001〜003）を比べ、ずれを出す。何も書き換えない。
+# テスト環境のリポの Actions（sandbox-ops.yml）で、App pecot-sandbox-ops の token を GH_TOKEN に渡して動く。端末では gh の認証で動く。
 # このリポは公開リポなので、読むだけ。
 # 終了コード: 0 = ずれ 0 件、1 = ずれあり、2 = 読めない（gh の失敗・比べるキーの欠け）。
 set -euo pipefail
@@ -12,11 +12,11 @@ SANDBOX_PROJECT=3
 WORKFLOWS=".github/workflows"
 HOST="github.com"
 CONFIG_DIR=".pecot/config/projects"
-# 有無だけを比べる workflow。検証用のものは、必須チェックの名前を出すだけ。
+# 有無だけを比べる workflow。テスト環境のものは、必須チェックの名前を出すだけ。
 PRESENCE_WORKFLOWS=(ci.yml codeql.yml)
 # 有無と中身を比べる workflow。比べる相手は、このリポの main にある同じファイル（FR-032）。
 COPIED_WORKFLOWS=(pecot-board-sync.yml pecot-github-ops.yml pecot-handoff.yml pecot-review.yml)
-# pecot の action の呼び方（このリポの ./actions/<処理> と検証用の pecotcraft/pecot/actions/<処理>@<ref>）をそろえ、このリポだけの step を外す。
+# pecot の action の呼び方（このリポの ./actions/<処理> とテスト環境の pecotcraft/pecot/actions/<処理>@<ref>）をそろえる。このリポだけの step は外す。
 # 利用者が自分のリポに合わせて書く囲み（# pecot-<名前>:<区切り>:begin〜:end）は、目印の行だけを比べる。閉じない囲みは中身も比べる。
 # shellcheck disable=SC2016
 PECOT_ACTIONS='
@@ -60,7 +60,7 @@ trap 'rm -rf "$work"' EXIT
 items=$(jq -c '.' "$items_file")
 
 # gh api の出力を RESP に入れる。失敗したら、読めなかった先と gh の最後の行を出して 2 で終わる。
-# 認証は GH_TOKEN（gh の既定）1 つで通す。検証用のリポの Actions では、App pecot-sandbox-ops の token を GH_TOKEN に渡す。
+# 認証は GH_TOKEN（gh の既定）1 つで通す。テスト環境のリポの Actions では、App pecot-sandbox-ops の token を GH_TOKEN に渡す。
 # このリポ（公開リポ）は読むだけで、公開の API で読める項目だけを比べる。
 api() {
     local label="$1"
@@ -245,7 +245,7 @@ snapshot "$SANDBOX_REPO" "$SANDBOX_PROJECT" > "$work/sandbox.json"
 
 jq -r -n --slurpfile a "$work/this.json" --slurpfile b "$work/sandbox.json" \
     --arg none "なし" --arg no_line "（行なし）" --arg line_unit " 行目: " \
-    --arg count_head "ずれは " --arg count_tail " 件" --arg this_head "  このリポ: " --arg sandbox_head "  検証用: " '
+    --arg count_head "ずれは " --arg count_tail " 件" --arg this_head "  このリポ: " --arg sandbox_head "  テスト環境: " '
     def compared_value: if type == "object" and has("lines") then .lines else . end;
     def pairs($prefix; $x; $y):
         (($x // {}) | keys) + (($y // {}) | keys) | unique[] as $k
