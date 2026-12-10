@@ -1,0 +1,1 @@
+[{"number":24,"title":"feat: #14 送信の処理が設定を読む","state":"open","draft":false,"body":"Closes #14\n","head":{"ref":"feat/read-setting-on-send/14"},"base":{"ref":"main"},"html_url":"https://github.com/example-org/example-app/pull/24"}]

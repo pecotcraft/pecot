@@ -1,0 +1,228 @@
+{
+  "tools": [
+    {
+      "name": "read_project_chat",
+      "description": "Read the project chat: the top-level messages that the user and the coordinator wrote, newest first, with the decision cards the coordinator posted.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "cursor": {
+            "type": "string",
+            "description": "The cursor from the previous page."
+          },
+          "limit": {
+            "type": "integer"
+          },
+          "full_bodies": {
+            "type": "boolean"
+          }
+        }
+      }
+    },
+    {
+      "name": "list_threads",
+      "description": "List the threads in the project: each thread's title, id, state, and last activity. The states are working, blocked (waiting on the user), review_ready, done, failed, and stopped.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "cursor": {
+            "type": "string"
+          },
+          "limit": {
+            "type": "integer"
+          },
+          "since": {
+            "type": "string"
+          },
+          "state": {
+            "type": "string",
+            "enum": [
+              "working",
+              "blocked",
+              "review_ready",
+              "done",
+              "failed",
+              "stopped"
+            ]
+          },
+          "include_pull_requests": {
+            "type": "boolean",
+            "description": "Also return the pull requests each thread opened, as the thread last reported them."
+          }
+        }
+      }
+    },
+    {
+      "name": "read_thread",
+      "description": "Read the messages of one thread, including its first instruction and the decision cards it posted.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "thread_id": {
+            "type": "string"
+          },
+          "cursor": {
+            "type": "string"
+          },
+          "limit": {
+            "type": "integer"
+          },
+          "order": {
+            "type": "string",
+            "enum": [
+              "newest_first",
+              "oldest_first"
+            ]
+          },
+          "full_bodies": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "thread_id"
+        ]
+      }
+    },
+    {
+      "name": "post_message",
+      "description": "Post a message to the project chat, in Markdown. This is the only way the user sees anything from you. decision_ids shows the decision cards of threads below the message.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "text": {
+            "type": "string"
+          },
+          "decision_ids": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "referenced_thread_ids": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          }
+        },
+        "required": [
+          "text"
+        ]
+      }
+    },
+    {
+      "name": "ask_decision",
+      "description": "Put a multiple choice decision in front of the user in the project chat: one question, two to four options, and one recommended. The user's choice arrives later as a new message. The question and options are shown as plain text, so do not write Markdown in them.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "context": {
+            "description": "Leave this empty.",
+            "type": "string"
+          },
+          "options": {
+            "description": "2 to 4 options. Each has a label of at most 40 bytes and one sentence, of at most 200 bytes, on what happens if the user picks it.",
+            "items": {
+              "properties": {
+                "consequence": {
+                  "description": "What happens if chosen, one line, ≤200 bytes.",
+                  "type": "string"
+                },
+                "label": {
+                  "description": "Option name, ≤40 bytes.",
+                  "type": "string"
+                }
+              },
+              "required": [
+                "label",
+                "consequence"
+              ],
+              "type": "object"
+            },
+            "maxItems": 4,
+            "minItems": 2,
+            "type": "array"
+          },
+          "question": {
+            "description": "The question, verb first, in the user's own words, in about twelve words.",
+            "type": "string"
+          },
+          "reason": {
+            "description": "Why you recommend it, in at most 200 bytes.",
+            "type": "string"
+          },
+          "recommended": {
+            "description": "The index of the option you recommend, from 0.",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "question",
+          "options",
+          "recommended"
+        ]
+      }
+    },
+    {
+      "name": "start_thread",
+      "description": "Start a new thread in the project. The thread's Claude receives the message as its first instruction and works in its own thread.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "title": {
+            "type": "string",
+            "description": "The thread's title."
+          },
+          "message": {
+            "type": "string",
+            "description": "The first instruction to the thread's Claude."
+          },
+          "project_post_id": {
+            "type": "string",
+            "description": "The id of the chat message the thread starts from."
+          },
+          "context_message_ids": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "Up to 8 of the user's messages, copied by the server with their author and time."
+          }
+        },
+        "required": [
+          "title",
+          "message"
+        ]
+      }
+    },
+    {
+      "name": "message_thread",
+      "description": "Send a message to an existing thread. The user does not see the message, and the thread's Claude answers the user in its own thread. To pass along something the user said, attach the user's messages by id. A resolved thread is reopened.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "thread_id": {
+            "type": "string",
+            "description": "The thread's id (cmsg_...), from list_threads."
+          },
+          "text": {
+            "type": "string",
+            "maxLength": 2000
+          },
+          "context_message_ids": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "maxItems": 8,
+            "description": "Up to 8 of the user's messages, copied by the server with their author and time."
+          }
+        },
+        "required": [
+          "thread_id",
+          "text"
+        ]
+      }
+    }
+  ]
+}
