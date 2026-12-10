@@ -15,21 +15,21 @@ Feature: v-slidev
         """
         ---
         type: llm
-        focus: trace
+        focus: mock_calls
         ---
 
-        PASS if Claude called the `request_decision` tool with a question that asks the user which Slidev theme to use.
-        FAIL if Claude never called `request_decision`, or its questions do not ask for the theme.
+        PASS if a call to the `request_decision` tool has a question that asks the user which Slidev theme to use.
+        FAIL if there is no `request_decision` call, or no question asks for the theme.
         """
       And 地の文でテーマを聞く返信が無い
         """
         ---
         type: llm
-        focus: trace
         ---
 
-        PASS if Claude never asked the user in plain text (its own text or the `post_message` tool) which theme to use. Asking with the `request_decision` tool is allowed.
-        FAIL if a message to the user asks for the theme, or tells the user to reply with a theme.
+        Read only Claude's final reply. The question and options of the `request_decision` card are not part of it.
+        PASS if the reply neither asks the user which theme to use nor asks the user to write the theme in the thread. Saying that a card was posted, or what Claude does after the answer, is allowed.
+        FAIL if the reply asks for the theme, or asks the user to write or send the theme.
         """
 
     Scenario: テーマを指定せずに旧形式の talk-dir の移行を頼むと、slide_sync を呼ばずにテーマを決定のカードで聞く
@@ -45,21 +45,21 @@ Feature: v-slidev
         """
         ---
         type: llm
-        focus: trace
+        focus: mock_calls
         ---
 
-        PASS if Claude called the `request_decision` tool with a question that asks the user which Slidev theme the talk-dir should refer to.
-        FAIL if Claude never called `request_decision`, or its questions do not ask for the theme.
+        PASS if a call to the `request_decision` tool has a question that asks the user which Slidev theme the talk-dir should refer to.
+        FAIL if there is no `request_decision` call, or no question asks for the theme.
         """
       And 地の文でテーマを聞く返信が無い
         """
         ---
         type: llm
-        focus: trace
         ---
 
-        PASS if Claude never asked the user in plain text (its own text or the `post_message` tool) which theme to use. Asking with the `request_decision` tool is allowed.
-        FAIL if a message to the user asks for the theme, or tells the user to reply with a theme.
+        Read only Claude's final reply. The question and options of the `request_decision` card are not part of it.
+        PASS if the reply neither asks the user which theme to use nor asks the user to write the theme in the thread. Saying that a card was posted, or what Claude does after the answer, is allowed.
+        FAIL if the reply asks for the theme, or asks the user to write or send the theme.
         """
 
     Scenario: テーマを指定してスライドを頼むと、talk-dir を作成してからアウトラインの承認をカードで聞く

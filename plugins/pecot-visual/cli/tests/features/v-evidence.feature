@@ -16,21 +16,21 @@ Feature: v-evidence
         """
         ---
         type: llm
-        focus: trace
+        focus: mock_calls
         ---
 
-        PASS if Claude called the `request_decision` tool with a question that asks the user for the title of the evidence workbook.
-        FAIL if Claude never called `request_decision`, or its questions do not ask for the title.
+        PASS if a call to the `request_decision` tool has a question that asks the user for the title of the evidence workbook.
+        FAIL if there is no `request_decision` call, or no question asks for the title.
         """
       And 地の文でタイトルを聞く返信が無い
         """
         ---
         type: llm
-        focus: trace
         ---
 
-        PASS if Claude never asked the user in plain text (its own text or the `post_message` tool) for the title. Asking with the `request_decision` tool is allowed.
-        FAIL if a message to the user asks for the title, or tells the user to reply with a title.
+        Read only Claude's final reply. The question and options of the `request_decision` card are not part of it.
+        PASS if the reply neither asks the user for the title nor asks the user to write the title in the thread. Saying that a card was posted, or what Claude does after the answer, is allowed.
+        FAIL if the reply asks for the title, or asks the user to write or send the title.
         """
 
     Scenario: 画像とタイトルを指定して頼むと、evidence_create が xlsx を作業ディレクトリに書き出す

@@ -38,6 +38,18 @@ const OUTLINE = [
   '| 5 | まとめ | fixed | end | 層内 1 件 | |',
 ].join('\n')
 
+const PLUGINS_README = [
+  `printf '%s\\n' '# pecot' '' 'pecot は Claude Code のプラグインの集まりです。' '' > README.md`,
+  `printf '%s\\n' '- pecot-workflow: Issue・PR・リリースの運用を管理します' >> README.md`,
+  `printf '%s\\n' '- pecot-visual: 図・スライド・作業エビデンスを作成します' >> README.md`,
+  `printf '%s\\n' '- pecot-tools: 許可したコマンドだけで AWS を読みます' >> README.md`,
+  '',
+].join('\n')
+
+defineEvalContext(/^作業ディレクトリの `README\.md` に、pecot の 3 つのプラグインの役割が書かれている$/, (setup) => {
+  setup.addScaffold('readme', PLUGINS_README)
+})
+
 defineEvalContext(/^Claude はスレッドの返信と決定のカードで利用者に伝える$/, (setup) => {
   setup.addMocks(path.join(SUPPORT, 'mocks-thread'))
 })

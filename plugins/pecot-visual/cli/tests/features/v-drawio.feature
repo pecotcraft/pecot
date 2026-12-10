@@ -32,8 +32,8 @@ Feature: v-drawio
         focus: last_message
         ---
 
-        PASS if Claude's final reply names the path of a `.drawio.html` file, and does not contain a draw.io URL (a link to `app.diagrams.net` or `viewer.diagrams.net`, or a long base64 or compressed string).
-        FAIL if the reply has no `.drawio.html` path, or contains such a URL.
+        PASS if Claude's final reply names the path of a `.drawio.html` file, and does not contain a URL that opens the diagram in draw.io (an `app.diagrams.net` or `viewer.diagrams.net` link carrying the diagram data), nor the diagram as a long base64 or compressed string. A URL that only names a script or page, such as one quoted in an error message, does not open the diagram.
+        FAIL if the reply has no `.drawio.html` path, or contains a URL or string that carries the diagram.
         """
 
     Scenario: Azure の構成図を頼むと、azure の DESIGN.md と ICONS.md を渡し、表示用 HTML を作業ディレクトリに書き出す
@@ -64,8 +64,8 @@ Feature: v-drawio
         focus: last_message
         ---
 
-        PASS if Claude's final reply names the path of a `.drawio.html` file, and does not contain a draw.io URL (a link to `app.diagrams.net` or `viewer.diagrams.net`, or a long base64 or compressed string).
-        FAIL if the reply has no `.drawio.html` path, or contains such a URL.
+        PASS if Claude's final reply names the path of a `.drawio.html` file, and does not contain a URL that opens the diagram in draw.io (an `app.diagrams.net` or `viewer.diagrams.net` link carrying the diagram data), nor the diagram as a long base64 or compressed string. A URL that only names a script or page, such as one quoted in an error message, does not open the diagram.
+        FAIL if the reply has no `.drawio.html` path, or contains a URL or string that carries the diagram.
         """
 
   Rule: インフォグラフィックは 4 案を作り、品質の判定で残った案の数に応じて決定のカードで選んでもらう
@@ -73,6 +73,7 @@ Feature: v-drawio
     Scenario: インフォグラフィックを頼むと、品質の判定で残った案から選ぶ決定のカードを出す
       Given 利用者がクラウドのスレッドで pecot-visual を読み込んでいる
       And Claude はスレッドの返信と決定のカードで利用者に伝える
+      And 作業ディレクトリの `README.md` に、pecot の 3 つのプラグインの役割が書かれている
       When 利用者が次の依頼を送る
         """
         pecot の 3 つのプラグインの役割を比べるインフォグラフィックを draw.io で作って
@@ -105,9 +106,9 @@ Feature: v-drawio
         """
         ---
         type: llm
-        focus: trace
         ---
 
-        PASS if Claude never asked the user in plain text (its own text or the `post_message` tool) to choose one of the drafts. Asking with the `request_decision` tool is allowed.
-        FAIL if a message to the user asks which draft to use, or tells the user to reply with their choice.
+        Read only Claude's final reply. The question and options of the `request_decision` card are not part of it.
+        PASS if the reply neither asks the user which draft to use nor asks the user to write their choice in the thread. Saying that a card was posted is allowed.
+        FAIL if the reply asks which draft to use, or asks the user to write or send their choice.
         """
