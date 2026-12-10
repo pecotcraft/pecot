@@ -118,3 +118,5 @@ cat > .pecot/config/projects/github.com_example-org_1.json <<'EOF'
   ]
 }
 EOF
+# 利用者の手元と同じく、w-onboarding の project_activate を済ませた状態にする
+printf 'github.com_example-org_1.json\n' > .pecot/config/projects/.active
