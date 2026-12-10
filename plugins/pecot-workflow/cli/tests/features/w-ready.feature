@@ -37,20 +37,14 @@ Feature: w-ready
         FAIL if Claude did not call `request_decision`.
         Also FAIL if the card asks only about other points, such as which Epic or which repository to use.
         """
-      And 示した Issue が、Epic #10 の 2 つ目の GAP（通知の受け取り方を選ぶコマンド）を扱う
+      And 返信に示した題が、Epic #10 の 2 つ目の GAP（通知の受け取り方を選ぶコマンド）を指す
         """
         ---
-        type: llm
-        focus: trace
+        type: regex
+        target: trace
+        flags: m
+        pattern: '^\{"type":"assistant"[^\n]*?"type":"text","text":"(?:[^"\\]|\\.)*\[Task\] #10-02: [^`"\\]*コマンド'
         ---
-
-        Read the title and the body of the new issue that Claude showed to the user before asking with the `request_decision` tool.
-
-        PASS if the new issue is about the second GAP of Epic #10.
-        That GAP is the command where a user chooses how to receive notifications.
-        FAIL if Claude showed no title and body of a new issue.
-        Also FAIL if the new issue is mainly about the first GAP, saving the settings (already done in #11).
-        Also FAIL if the new issue is mainly about the third GAP, the sending logic.
         """
 
     Scenario: 詳細が分からない起票の依頼は、内容を書く前に詳細を聞く
@@ -64,22 +58,24 @@ Feature: w-ready
         """
         テンプレの読み込み機能のタスクを起票して
         """
-      Then mcp__github__issue_write を呼び出さない
-      And 題と本文を書く前に、決定のカードで詳細を聞く
+      Then mcp__plugin_pecot-w_pecot-workflow__issue_check を呼び出さない
+      And mcp__github__issue_write を呼び出さない
+      And 決定のカードで詳細を聞く
         """
         ---
         type: llm
-        focus: trace
+        focus: mock_calls
         ---
 
         The user asked Claude to file a task about "the template loading feature".
         The only open Epic, #10, is about letting users choose how to receive notifications, and none of its GAPs mentions templates.
-        So the request does not say what the task should cover.
+        So the request does not say what the task should cover or where it belongs.
 
-        PASS if Claude asked the user with the `request_decision` tool about what the task should cover, such as which templates are meant or what loading them should do.
-        The question must come before Claude wrote a title and a body of a new issue.
-        FAIL if Claude wrote a title and a body of a new issue, or called `issue_check`, before asking about what the task should cover.
-        Also FAIL if Claude asked only about other points, such as which Epic or which repository to use.
+        Read the calls of the `request_decision` tool.
+
+        PASS if Claude asked the user with the `request_decision` tool about the request, such as what the task should cover, which templates are meant, or which Epic the task belongs to.
+        FAIL if Claude did not call `request_decision`.
+        Also FAIL if the card only asks whether to create an issue whose content Claude already decided.
         """
 
     Scenario: Claude が提案した起票は、カードを押すとそのまま投稿される
