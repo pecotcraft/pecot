@@ -30,6 +30,9 @@ function applyContext(world: EvalWorld, text: string, documentString: string | u
     appendSystemPrompt: (text) => {
       world.systemPrompts.push(text)
     },
+    addHistory: (turns) => {
+      world.history.push(...turns)
+    },
   }, matched.captures, documentString)
   world.givens.push(text)
 }
