@@ -8,3 +8,4 @@ system-integration tests/infra/files.test.ts
 system-integration tests/infra/git.test.ts
 system-integration tests/infra/nx.test.ts
 system-integration tests/test-features.test.ts
+component tests/infra/sandbox-target.test.ts

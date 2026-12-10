@@ -43,7 +43,8 @@
       "scripts/**/*.ts"
     ],
     "ignoreDependencies": [
-      "typescript7"
+      "typescript7",
+      "@cucumber/cucumber"
     ],
     "ignoreBinaries": [
       "jq"

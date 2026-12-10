@@ -11,6 +11,8 @@
 | `list` | `--kind cuj\|eval`、`--project <nx project>`（複数可） | シナリオの配列。各要素は `scenario`・`title`・最後の記録の `result`・`commit`・`executed_at`（記録が無ければ `null`）（FR-020） | なし |
 | `select` | `--kind cuj\|eval`、`--project <nx project>`（複数可）、`--release`（eval のときだけ。全件を選ぶ） | 再実行するシナリオの配列。各要素は `scenario`・`reason`（`no-record`・`changed`・`unknown-files`・`release`） | なし |
 | `record cuj` | `--scenario <CUJ のテストの .feature のパス>`、`--result passed\|failed`、`--stream <stream-json のファイル>`（依頼の文を入力したとき）、`--command <実行したコマンドの行>`（複数可） | 書き込んだ記録の JSON | `tests/cuj/runs/<名前>.json` |
+| `bridge pending` | `--runs <実行のディレクトリの親>`（既定は `~/.cache/pecot/scenario-runs`） | 答えの無い頼みの配列。各要素は `file`・`id`・`kind`（`github`・`thread`）・`payload`・`created_at` | なし |
+| `bridge respond` | `--request <頼みのファイル>` と、`--text <文字>`・`--from <ツールの結果のファイル>`・`--page <list_events のページのファイル>`（複数可）・`--error <理由>` のどれか 1 つ。`--page` には `--session <試験のスレッドのセッションの id>` を添えられる | 書き込んだ答えのファイルのパス | 頼みと同じディレクトリの `<id>.response.json` |
 | `record eval` | `--case <ケースのディレクトリ>`、`--json <claude plugin eval --json の出力>`、`--threshold <0〜1>` | 書き込んだ記録の JSON | `tests/evals/runs/<ケース>.json` |
 | `allure` | `--out <Allure の結果のディレクトリ>`、`--project <nx project>` と `--version <版>` の組（単位ごと） | 書き出したファイルの数 | `--out` の下の `*-result.json` と添付 |
 
@@ -27,13 +29,18 @@
 | 補助 | 役割 |
 |---|---|
 | `copyPlugin({ repoRoot, name, runDirectory })` | 作業ツリーの `plugins/<name>` を、pecot のリポの外の実行のディレクトリ（`~/.cache/pecot/scenario-runs/<実行の ID>/`）の下に写し、写しのパスを返す。写し方は `plugins/pecot-workflow/skills/w-help/references/cuj-run.md` の手順に従う |
-| `runClaude({ pluginDirs, prompt, cwd, streamFile, timeoutMs })` | 子の `claude -p --input-format stream-json --replay-user-messages --plugin-dir <写し> --output-format stream-json --verbose` を、実行のディレクトリの下の空の作業ディレクトリで起動する。`prompt` は標準入力の `stream-json` で入力し、`stream-json` の出力を行ごとの配列で返す。出力はファイルにも保存し、`record cuj` に渡す。`timeoutMs`（既定は 25 分）までに終了しない子は停止し、それまでの出力を保存して失敗にする |
-| `sandboxTarget()`（Phase 10 の T082 で作成する） | 検証用のリポとボードの名前を返す。検証用のリポとボードを決められないときは例外を送出し、書き込みの前にテストを中止する（FR-019） |
+| `ThreadBridge` | step が記録を取るスレッドに頼みを渡して答えを待つ口。頼みは実行のディレクトリの `bridge/<id>.request.json` に書き、`<id>.response.json` を待つ。`github` の頼みは公式の GitHub MCP のツールの名前と引数を渡し、記録を取るスレッドが GitHub のコネクタの同じツールで答える |
+| `runThread` | 試験のスレッドの頼み（題と依頼の文）を渡す。答えの `list_events` のページを `sessionEventLines` で `stream-json` と同じ行に直し、ファイルに保存して `record cuj` に渡す |
+| `continueThread` | `runThread` で立てた試験のスレッドへ次の依頼を送る頼み（`follow_up: true`・`session_id`・依頼の文）を書き出す。送り先は、1 つ目の答えの `--session` の id。答えのページは `runThread` と同じ形式の行に変換し、`system/init` の数が 1 つ目の答えより多いことを確かめる |
+| `sandboxTarget({ branch, environment })` | 検証用のリポ（`pecotcraft/pecot-sandbox`）とボード（`pecotcraft` の 3 番）と、名前の接頭辞（`[cuj <Issue番号>-<乱数 4 文字>]`・`cuj/<Issue番号>-<乱数 4 文字>`）を返す。Issue の番号は、環境変数 `PECOT_CUJ_ISSUE`、作業ブランチの末尾の `/<数字>` の順に読む。どちらでも決められないときは例外を送出し、書き込みの前にテストを中止する（FR-019） |
+| `closeCreated` | 記録を取るスレッドへの中継で、子が検証用に作った Issue と PR を After の hook が閉じる |
 
-- 子のセッションの `prompt` と、実行するコマンドの行には、When の step の doc string だけを使う。実装者の計画や会話を入力しない（FR-018）
+- 試験のスレッドへの依頼と、実行するコマンドの行には、When の step の doc string だけを使う。実装者の計画や会話を入力しない（FR-018）
+- 流し方は、試験のスレッドと利用者の端末の 2 つ。どれも利用者が pecot を使うときと同じ経路で動く。記録を取る手順は `.claude/skills/cuj-record/SKILL.md`
 - Cucumber.js の `After` の hook が、Scenario の合否と `stream-json` のファイルから `record cuj` を呼び出す
-- 子のセッションは数分を要するので、`setDefaultTimeout` で step の timeout を延ばす
-- 子を起動できず `stream-json` のファイルが無いときは、`After` の hook は記録を書き込まない
+- 試験のスレッドは記録を取るスレッドの答えを待つので、`setDefaultTimeout` で step の timeout を延ばす
+- セッションの記録を読めず `stream-json` のファイルが無いときは、`After` の hook は記録を書き込まない
+- 子が検証用に作った Issue・PR の題に接頭辞が無いときは、`After` の hook がテストを失敗にする。ブランチと使い捨てのボードは sandbox-ops の sweep が片付ける
 - コマンドの行は、実行のディレクトリの下のファイルに 1 行ずつ書き、`bash <ファイル>` で実行する。失敗した行で中止し、その終了コードを残す
 
 ## nx のターゲット

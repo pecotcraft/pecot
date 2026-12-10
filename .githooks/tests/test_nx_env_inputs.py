@@ -56,6 +56,7 @@ _EXEMPT: dict[str, str] = {
         "run-claude.test.ts が vi.stubEnv で上書きし、偽の claude が子の env に残っていないことを読む。外の値は読まれない"
     ),
     "NPM_STUB_LOG": "テストが export し、heredoc で書く npm スタブが実行時に読む。外の値は読まれない",
+    "CUJ_WORK": "シナリオの step が自分で置いて読む作業ディレクトリ。外の値は読まれない",
     "FAKE_CLAUDE_LOG": "scenario-runs のテストが env に渡し、偽の claude が呼び出しを記録する先。外の値は読まれない",
     "TMPDIR": "plugin-eval.test.ts の偽の claude が、runPluginEval が子に渡した値を読む。外の値は読まれない",
     "FAKE_PNPM_CALLS": "dev-install-lib.bats が export し、heredoc で書く偽の pnpm が実行時に読む。外の値は読まれない",

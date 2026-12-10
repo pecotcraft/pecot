@@ -50,8 +50,12 @@ read_list() {
     printf '%s' "$out"
 }
 
-refs_json=$(read_list "ブランチの一覧" api "repos/$REPO/git/matching-refs/heads/cuj/" --paginate)
+refs_json=$(read_list "ブランチの一覧" api "repos/$REPO/git/matching-refs/heads/" --paginate)
 issues_json=$(read_list "Issue・PR の一覧" api "repos/$REPO/issues?state=open&per_page=100" --paginate)
+# スキルが作るブランチ（feat/<説明>/<番号> など）は接頭辞を持たないので、題に接頭辞のある Issue の番号で拾う。閉じた Issue も含める
+# 使い捨てのボードは、App の権限（organization-projects: write）で消せないので閉じる
+all_issues_json=$(read_list "閉じたものを含む Issue の一覧" api "repos/$REPO/issues?state=all&per_page=100" --paginate)
+projects_json=$(read_list "組織のボードの一覧" project list --owner "$OWNER" --format json --limit 1000)
 # shellcheck disable=SC2016 # $owner などは GraphQL の変数
 query='query($owner: String!, $number: Int!, $endCursor: String) { organization(login: $owner) { projectV2(number: $number) { items(first: 100, after: $endCursor) { pageInfo { hasNextPage endCursor } nodes { id isArchived content { __typename ... on Issue { number title repository { nameWithOwner } } ... on PullRequest { number title repository { nameWithOwner } } } } } } } }'
 cards_json=$(read_list "ボードのカードの一覧" api graphql --paginate -f owner="$OWNER" -F number="$PROJECT" -f query="$query")
@@ -60,14 +64,19 @@ releases_json=$(read_list "リリースの一覧" api "repos/$REPO/releases?per_
 # 1 行 1 件、「<番号や id>\t<名前>」の形にする。
 mapfile -t prs < <(jq -r --arg re "$TITLE_RE" \
     '.[] | select(.pull_request and (.title | test($re))) | "\(.number)\t\(.title)"' <<<"$issues_json")
-mapfile -t branches < <(jq -r --arg re "$BRANCH_RE" \
-    '.[] | select(.ref | test($re)) | .ref | sub("^refs/heads/"; "")' <<<"$refs_json")
+numbers_json=$(jq -s --arg re "$TITLE_RE" \
+    '[.[][] | select((.pull_request | not) and (.title | test($re))) | .number]' <<<"$all_issues_json")
+mapfile -t branches < <(jq -r --arg re "$BRANCH_RE" --argjson numbers "$numbers_json" \
+    '.[] | .ref | select(test($re) or (test("/[0-9]+$") and ((capture("/(?<n>[0-9]+)$").n | tonumber) as $n | any($numbers[]; . == $n))))
+     | sub("^refs/heads/"; "")' <<<"$refs_json")
 mapfile -t issues < <(jq -r --arg re "$TITLE_RE" \
     '.[] | select((.pull_request | not) and (.title | test($re))) | "\(.number)\t\(.title)"' <<<"$issues_json")
 mapfile -t cards < <(jq -r --arg re "$TITLE_RE" --arg repo "$REPO" \
     '.data.organization.projectV2.items.nodes[]
      | select((.isArchived | not) and .content.repository.nameWithOwner == $repo and (.content.title | test($re)))
      | "\(.id)\t#\(.content.number) \(.content.title)"' <<<"$cards_json")
+mapfile -t boards < <(jq -r --arg re "$TITLE_RE" \
+    '.projects[] | select(.title | test($re)) | "\(.number)\t\(.title)"' <<<"$projects_json")
 mapfile -t releases < <(jq -r --arg re "$TAG_RE" \
     '.[] | select(.tag_name | test($re)) | .tag_name' <<<"$releases_json")
 
@@ -86,7 +95,7 @@ still_open() {
 still_open prs
 still_open issues
 
-total=$((${#prs[@]} + ${#branches[@]} + ${#issues[@]} + ${#cards[@]} + ${#releases[@]}))
+total=$((${#prs[@]} + ${#branches[@]} + ${#issues[@]} + ${#cards[@]} + ${#boards[@]} + ${#releases[@]}))
 if [ "$total" -eq 0 ]; then
     echo "片付けるものは 0 件"
     exit 0
@@ -123,6 +132,9 @@ for line in "${issues[@]}"; do
 done
 for line in "${cards[@]}"; do
     sweep "カード ${line#*$'\t'}" "アーカイブできない" project item-archive "$PROJECT" --owner "$OWNER" --id "${line%%$'\t'*}"
+done
+for line in "${boards[@]}"; do
+    sweep "ボード #${line%%$'\t'*} ${line#*$'\t'}" "閉じられない" project close "${line%%$'\t'*}" --owner "$OWNER"
 done
 for tag in "${releases[@]}"; do
     sweep "リリース $tag" "消せない" release delete "$tag" --cleanup-tag --yes -R "$REPO"

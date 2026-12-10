@@ -6,7 +6,7 @@ import path from 'node:path'
 const SKIPPED_DIRECTORIES = new Set(['node_modules', 'test-results', 'coverage'])
 
 // pecot のサーバの名前は、プラグインのディレクトリの名前と同じ。サーバを持たないプラグインは、どの設定にも項目が無い
-const MCP_CONFIG_FILES: readonly string[] = ['.mcp.json', 'mcp.json']
+const MCP_CONFIG_FILES: readonly string[] = ['.mcp.json']
 
 interface McpConfig {
   mcpServers?: Record<string, unknown>

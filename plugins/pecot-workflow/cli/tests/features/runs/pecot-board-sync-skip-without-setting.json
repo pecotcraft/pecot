@@ -1,0 +1,17 @@
+{
+  "schema": 2,
+  "feature": "plugins/pecot-workflow/cli/tests/features/pecot-board-sync-skip-without-setting.feature",
+  "scenarios": {
+    "鍵の変数が無いリポで雛形の board-sync を起動すると、sync の job を飛ばし、run は失敗しない": {
+      "kind": "assert",
+      "result": "passed",
+      "commit": "4d94b469ead606bc995be49167dfe969c450db19",
+      "executed_at": "2026-12-10T00:34:59.401Z",
+      "read_files": {
+        "known": false,
+        "files": []
+      },
+      "eval": null
+    }
+  }
+}

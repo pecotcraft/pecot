@@ -13,8 +13,9 @@ import { readFakeCalls } from '../../../../../libs/workflow-core/tests/_helpers/
 import { fixtureName, makeSandbox, pluginScript, runScript, splitLines, type Result, type Sandbox } from './_helpers/run.js'
 
 const SANDBOX = 'pecotcraft/pecot-sandbox'
-const REFS = `repos/${SANDBOX}/git/matching-refs/heads/cuj/`
+const REFS = `repos/${SANDBOX}/git/matching-refs/heads/`
 const ISSUES = `repos/${SANDBOX}/issues?state=open&per_page=100`
+const ALL_ISSUES = `repos/${SANDBOX}/issues?state=all&per_page=100`
 const RELEASES = `repos/${SANDBOX}/releases?per_page=100`
 const script = pluginScript('scripts/sandbox/sandbox-sweep.sh')
 
@@ -23,6 +24,10 @@ const FAKE_GH = [
   'if [ -n "${FAKE_GH_FAIL:-}" ] && [[ "$*" == *"$FAKE_GH_FAIL"* ]]; then',
   '    echo "HTTP 422: Reference does not exist" >&2',
   '    exit 1',
+  'fi',
+  'if [ "$1" = "project" ] && [ "$2" = "list" ]; then',
+  '    if [ -f "$FAKE_GH_DIR/project_list" ]; then cat "$FAKE_GH_DIR/project_list"; else echo \'{"projects":[]}\'; fi',
+  '    exit 0',
   'fi',
   '[ "$1" = "api" ] || exit 0',
   'shift',
@@ -66,7 +71,7 @@ function listed(item: Readonly<Issue>): object {
 }
 
 function isRead(call: string): boolean {
-  return call.startsWith('api ') && !` ${call} `.includes(' -X ')
+  return call.startsWith('project list ') || (call.startsWith('api ') && !` ${call} `.includes(' -X '))
 }
 
 class Environment {
@@ -91,7 +96,17 @@ class Environment {
 
   issues(...pages: Issue[][]): void {
     this.put(ISSUES, pages.length === 0 ? [[]] : pages.map(page => page.map(item => listed(item))))
+    this.put(ALL_ISSUES, pages.length === 0 ? [[]] : pages.map(page => page.map(item => listed(item))))
     for (const item of pages.flat()) this.put(`repos/${SANDBOX}/issues/${String(item.number)}`, [{ state: item.state }])
+  }
+
+  // 閉じたものを含む一覧。開いた一覧には出ない、閉じた Issue を足す
+  allIssues(...items: Issue[]): void {
+    this.put(ALL_ISSUES, [items.map(item => listed(item))])
+  }
+
+  boards(...boards: { number: number, title: string }[]): void {
+    writeFileSync(path.join(this.sandbox.fake, 'project_list'), JSON.stringify({ projects: boards.map(board => ({ ...board, closed: false })), totalCount: boards.length }))
   }
 
   cards(...pages: object[][]): void {
@@ -319,6 +334,37 @@ describe('sandbox-sweep.sh', { timeout: 30_000 }, () => {
       })
     })
 
+    it('題に接頭辞のある Issue の番号で終わるブランチを、Issue が閉じていても削除する', async () => {
+      await explains('スキルが作る接頭辞の無いブランチの片付けのテストです。題に `cuj 456-ab12` のある Issue の番号で終わるブランチを、Issue が閉じていても削除し、題に接頭辞の無い Issue の番号のブランチは残すことを確認します。')
+      givenStepSync('偽の gh に、閉じた CUJ の Issue 21 と、接頭辞の無い Issue 22 のブランチを置く', () => {
+        environment = new Environment(makeSandbox(FAKE_GH))
+        environment.refs('main', 'feat/fix-typo/21', 'claude/thread-x/21', 'feat/other/22', 'feat/fix-typo/210')
+        environment.allIssues(issue(21, '[Task] [cuj 456-ab12] 誤字を直す', { state: 'closed' }), issue(22, '別の作業'))
+      })
+      const result = whenStepSync('--issue 456 を指定して sandbox-sweep.sh を動かす', () => environment.run('--issue', '456'))
+      thenStepSync('Issue 21 の番号で終わる 2 つのブランチだけを削除する', () => {
+        expect(result.status).toBe(0)
+        expect(environment.writes()).toStrictEqual([
+          `api -X DELETE repos/${SANDBOX}/git/refs/heads/feat/fix-typo/21`,
+          `api -X DELETE repos/${SANDBOX}/git/refs/heads/claude/thread-x/21`,
+        ])
+      })
+    })
+
+    it('題に接頭辞のある組織のボードを閉じ、ほかのボードは残す', async () => {
+      await explains('使い捨てのボードの片付けのテストです。題に `cuj 456-ab12` のある開いた組織のボードを閉じ、テスト環境のボードや別の Issue の番号のボードは残すことを確認します。')
+      givenStepSync('偽の gh に、456・457 の使い捨てのボードとテスト環境のボードを置く', () => {
+        environment = new Environment(makeSandbox(FAKE_GH))
+        environment.boards({ number: 3, title: 'pecot sandbox' }, { number: 41, title: '[cuj 456-ab12] 作ったボード' }, { number: 42, title: '[cuj 457-cd34] 別の確かめ' })
+      })
+      const result = whenStepSync('--issue 456 を指定して sandbox-sweep.sh を動かす', () => environment.run('--issue', '456'))
+      thenStepSync('41 番のボードだけを閉じる', () => {
+        expect(result.status).toBe(0)
+        expect(splitLines(result.stdout)).toStrictEqual(['ボード #41 [cuj 456-ab12] 作ったボード'])
+        expect(environment.writes()).toStrictEqual(['project close 41 --owner pecotcraft'])
+      })
+    })
+
     it('すべての gh の呼び出しが、テスト環境のリポジトリとボードだけを指す', async () => {
       await explains('gh の呼び出しの宛先のテストです。すべての呼び出しがテスト環境リポジトリかボード（番号 3）だけを指し、一覧の取得に `--paginate` が付くことを確認します。')
       givenStepSync('偽の gh に、456・457・4560 のものを置く', () => {
@@ -330,11 +376,15 @@ describe('sandbox-sweep.sh', { timeout: 30_000 }, () => {
         expect(result.status).toBe(0)
         const calls = environment.calls()
         // 1 件ずつ今の状態を読む呼び出し（issues/<番号>）は一覧ではないので、ページ送りが要らない
-        const reads = calls.filter(call => isRead(call) && !/\/issues\/\d+$/u.test(call))
+        // 組織のボードの一覧は --limit で読む
+        const reads = calls.filter(call => isRead(call) && !/\/issues\/\d+$/u.test(call) && !call.startsWith('project list '))
         expect(reads.length).toBeGreaterThan(0)
         expect(reads.every(call => call.includes('--paginate'))).toBe(true)
-        const projectCalls = calls.filter(call => call.startsWith('project ') || call.startsWith('api graphql '))
-        const repositoryCalls = calls.filter(call => !projectCalls.includes(call))
+        // 使い捨てのボードは組織の単位で読み、閉じる
+        const boardCalls = calls.filter(call => call.startsWith('project list ') || call.startsWith('project close '))
+        const projectCalls = calls.filter(call => !boardCalls.includes(call) && (call.startsWith('project ') || call.startsWith('api graphql ')))
+        const repositoryCalls = calls.filter(call => !projectCalls.includes(call) && !boardCalls.includes(call))
+        expect(boardCalls.every(call => call.includes('--owner pecotcraft'))).toBe(true)
         expect(projectCalls.every(call => call.includes('pecotcraft') && /(?:^| )3(?: |$)|number=3/u.test(call))).toBe(true)
         expect(repositoryCalls.every(call => call.includes(`-R ${SANDBOX}`) || call.includes(`repos/${SANDBOX}/`))).toBe(true)
         expect(calls.every(call => !call.includes('--delete-branch'))).toBe(true)

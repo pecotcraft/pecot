@@ -35,7 +35,6 @@ describe('copyPlugin', () => {
       const plugin = path.join(directory, 'repo/plugins/pecot-tools')
       write(path.join(plugin, '.claude-plugin/plugin.json'), '{"name":"pecot-t"}\n')
       write(path.join(plugin, '.mcp.json'), JSON.stringify({ mcpServers: { 'pecot-tools': { command: 'npx' }, 'other': { command: 'other' } } }))
-      write(path.join(plugin, 'mcp.json'), JSON.stringify({ mcpServers: { other: { command: 'other' } } }))
       write(path.join(plugin, 'skills/t/SKILL.md'), '# t\n')
       write(path.join(plugin, 'node_modules/x/index.js'), '')
       write(path.join(plugin, 'cli/coverage/index.html'), '')
@@ -49,7 +48,6 @@ describe('copyPlugin', () => {
         'pecot-tools': { type: 'stdio', command: 'node', args: [path.join(root, 'repo/plugins/pecot-tools/cli/dist/main.js')] },
         'other': { command: 'other' },
       } })
-      expect(readJson(path.join(copy, 'mcp.json'))).toEqual({ mcpServers: { other: { command: 'other' } } })
       expect(['skills/t/SKILL.md', 'node_modules', 'cli/coverage', 'vendor'].map(file => existsSync(path.join(copy, file)))).toEqual([true, false, false, false])
     })
   })

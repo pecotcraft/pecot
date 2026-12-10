@@ -127,6 +127,10 @@ export interface RecordAssertInput {
   */
   readonly commands: readonly string[]
   /**
+  試験のスレッドの記録を行ごとに読んだ値。スレッドを立てなかったときは undefined
+  */
+  readonly stream?: readonly unknown[] | undefined
+  /**
   実行を開始した日時（ISO 8601）
   */
   readonly executedAt: string
@@ -143,6 +147,7 @@ export function recordAssert(input: RecordAssertInput): ScenarioRecord | undefin
     feature: input.feature,
     featuresDirectory: featuresDirectory(project),
     repoFiles: repositoryFiles(input.repositoryRoot),
+    stream: input.stream,
     commands: input.commands,
     commandProjects: hasCommands(input.commands) ? commandProjects(input.repositoryRoot) : new Map<string, ProjectReference>(),
   }

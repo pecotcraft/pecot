@@ -231,11 +231,11 @@
 
 **Independent Test**: `scenario-runs list --kind cuj` の一覧に、今有効な CUJ がすべて記載され、各 CUJ のテストの記録が `passed` になる
 
-- [ ] T081 [US4] closed の Issue の計画のコメントから CUJ を集め、今の製品で有効か（起点のスキル・ツール・コマンドが今も存在するか、観測結果が今の仕様と合うか）を判定した一覧を `.pecot/work/<Issue番号>/cuj-inventory.md` に作成する。有効でないと判定した CUJ には理由を記載する
-- [ ] T082 [P] [US4] 有効な CUJ のうち pecot-workflow の分を `plugins/pecot-workflow/cli/tests/cuj/` に `.feature` で作成し、固有のステップ定義を `cuj/steps/` に作成する。
+- [x] T081 [US4] closed の Issue の計画のコメントから CUJ を集め、今の製品で有効か（起点のスキル・ツール・コマンドが今も存在するか、観測結果が今の仕様と合うか）を判定した一覧を `.pecot/work/<Issue番号>/cuj-inventory.md` に作成する。有効でないと判定した CUJ には理由を記載する
+- [x] T082 [P] [US4] 有効な CUJ のうち pecot-workflow の分を `plugins/pecot-workflow/cli/tests/cuj/` に `.feature` で作成し、固有のステップ定義を `cuj/steps/` に作成する。
       検証用のリポとボードを用意する共通のステップ定義（`sandboxTarget()` を含む）を、検証用のリポに書き込む最初の CUJ のテストと一緒に `libs/scenario-runs/src/cucumber/steps/` に作成する
-- [ ] T083 [P] [US4] 有効な CUJ のうち pecot-visual の分を `plugins/pecot-visual/cli/tests/cuj/` に同じ形で作成する
-- [ ] T084 [P] [US4] 有効な CUJ のうち pecot-tools と pecot-coordinator の分を、それぞれの tests の `cuj/` に同じ形で作成する
+- [x] T083 [P] [US4] 有効な CUJ のうち pecot-visual の分を `plugins/pecot-visual/cli/tests/cuj/` に同じ形で作成する
+- [x] T084 [P] [US4] 有効な CUJ のうち pecot-tools と pecot-coordinator の分を、それぞれの tests の `cuj/` に同じ形で作成する
 - [ ] T085 [US4] 作成した CUJ のテストを `test-cuj --all` で実行し、記録を commit する。合否が失敗の CUJ のテストは、製品の不具合なら起票し、テストの誤りなら修正する
 - [ ] T086 [US4] T081 の一覧と `scenario-runs list --kind cuj` の結果を照合し、有効な CUJ がすべて一覧にあることを PR の Verified に記載する
 

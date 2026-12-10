@@ -1,0 +1,17 @@
+{
+  "schema": 2,
+  "feature": "plugins/pecot-workflow/cli/tests/features/pecot-github-ops-markdown-render.feature",
+  "scenarios": {
+    "Markdown を一時ブランチに送って markdown-render を起動すると、render の job だけが動き ok を返す": {
+      "kind": "assert",
+      "result": "passed",
+      "commit": "4d94b469ead606bc995be49167dfe969c450db19",
+      "executed_at": "2026-12-10T01:01:54.087Z",
+      "read_files": {
+        "known": false,
+        "files": []
+      },
+      "eval": null
+    }
+  }
+}

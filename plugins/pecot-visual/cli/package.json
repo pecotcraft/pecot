@@ -44,7 +44,8 @@
   },
   "knip": {
     "entry": [
-      "tests/_helpers/mcp-tool-call.ts"
+      "tests/_helpers/mcp-tool-call.ts",
+      "tests/features/steps/**/*.ts"
     ],
     "project": [
       "src/**/*.ts",
@@ -62,7 +63,8 @@
     "ignoreDependencies": [
       "dom-to-pptx",
       "@slidev/cli",
-      "typescript7"
+      "typescript7",
+      "@cucumber/cucumber"
     ],
     "ignoreExportsUsedInFile": true,
     "rules": {

@@ -31,13 +31,17 @@
     "zod": "^4.6.7"
   },
   "knip": {
+    "entry": [
+      "tests/features/steps/**/*.ts"
+    ],
     "project": [
       "src/**/*.ts",
       "tests/**/*.ts",
       "scripts/**/*.ts"
     ],
     "ignoreDependencies": [
-      "typescript7"
+      "typescript7",
+      "@cucumber/cucumber"
     ],
     "ignoreExportsUsedInFile": true,
     "rules": {

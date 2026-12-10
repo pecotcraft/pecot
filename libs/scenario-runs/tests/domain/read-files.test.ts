@@ -16,7 +16,10 @@ const STEPS = `${FEATURES}/steps/w-help.ts`
 const SHARED: readonly string[] = [
   'libs/scenario-runs/src/cucumber/assert/world.ts',
   'libs/scenario-runs/src/cucumber/eval/context.ts',
+  'libs/scenario-runs/src/domain/server-tools.ts',
   'libs/scenario-runs/src/infra/copy-plugin.ts',
+  'libs/scenario-runs/src/infra/released-definition.ts',
+  'libs/scenario-runs/src/infra/thread-bridge.ts',
 ]
 const ROOT = 'plugins/pecot-workflow'
 const STARTUP = [
@@ -167,6 +170,17 @@ describe('readFiles', () => {
     const read = whenStepSync('読み込まれたファイルを求める', () => readFiles(input))
     thenStepSync('w-help の下のファイルを含めて返す', () => {
       expect(read.files).toEqual(expect.arrayContaining(W_HELP))
+    })
+  })
+
+  it('リポの plugins の下から読み込んだプラグインも、読み込まれたファイルに数える', async () => {
+    await explains('読み込まれたファイルの求め方のテストです。クラウドのスレッドは、clone したリポの `plugins/<ディレクトリ名>` からプラグインを読み込みます。init の plugins の path がリポの `plugins/` の下を指す場合に、そのプラグインの起動のときに読むファイルを返すことを確認します。')
+    const input = givenStepSync('init の plugins に、path が /home/user/pecot/plugins/pecot-workflow のプラグインがある', () => base({
+      stream: [init([{ name: 'pecot-w', path: `/home/user/pecot/${ROOT}`, source: 'pecot-w@inline' }]), RESULT],
+    }))
+    const read = whenStepSync('読み込まれたファイルを求める', () => readFiles(input))
+    thenStepSync('plugins/pecot-workflow の起動時に読むファイルが含まれる', () => {
+      expect(read).toEqual({ known: true, files: sorted([...SHARED, FEATURE, STEPS, ...STARTUP]) })
     })
   })
 

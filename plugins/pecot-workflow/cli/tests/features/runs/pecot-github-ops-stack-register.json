@@ -1,0 +1,17 @@
+{
+  "schema": 2,
+  "feature": "plugins/pecot-workflow/cli/tests/features/pecot-github-ops-stack-register.feature",
+  "scenarios": {
+    "親と子の PR で stack-register を 2 回起動すると、親と子の順のスタックが 1 つできて変わらない": {
+      "kind": "assert",
+      "result": "passed",
+      "commit": "c32c9e6a7c35641023327d9c4b4bc485d798b51a",
+      "executed_at": "2026-12-10T01:08:24.527Z",
+      "read_files": {
+        "known": false,
+        "files": []
+      },
+      "eval": null
+    }
+  }
+}

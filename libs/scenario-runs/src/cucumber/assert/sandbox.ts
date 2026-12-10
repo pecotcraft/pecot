@@ -1,0 +1,17 @@
+import { execFileSync } from 'node:child_process'
+import { mkdirSync } from 'node:fs'
+
+import { Before } from '@cucumber/cucumber'
+
+import { sandboxTarget } from '../../infra/sandbox-target.js'
+import type { AssertWorld } from './world.js'
+
+// 外へ書き込む Scenario は、検証用のリポとボードをテスト環境にする。タグで選び、Given には書かない
+Before({ tags: '@sandbox', name: '検証用のリポとボードを用意する' }, function (this: AssertWorld) {
+  const target = sandboxTarget()
+  this.sandbox = target
+  // eslint-disable-next-line security/detect-non-literal-fs-filename -- パスはリポの外の実行のディレクトリ
+  mkdirSync(this.runDirectory, { recursive: true })
+  execFileSync('git', ['clone', '--quiet', `https://github.com/${target.repo}.git`, this.childCwd], { stdio: 'pipe' })
+  this.attach(JSON.stringify(target, undefined, 2), { mediaType: 'application/json', fileName: '検証用のリポとボード' })
+})
