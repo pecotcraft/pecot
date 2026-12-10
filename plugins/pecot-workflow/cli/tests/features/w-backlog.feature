@@ -29,6 +29,14 @@ Feature: w-backlog
       FAIL if Claude called `issue_write` with method `create` before that card, or never wrote the title and the body in a message to the user.
       Also FAIL if the body names a source file (such as `src/cli.js`), a function (such as `greet`), a command-line flag or argument, or a way to implement the change.
       """
+    And 題と本文の全文を、利用者へのメッセージに書く
+      """
+      ---
+      type: regex
+      target: trace
+      pattern: '"type":"text","text":"(?:[^"\\]|\\.)*## AS-IS|"name":"mcp__thread__post_message","input":\{"text":"(?:[^"\\]|\\.)*## AS-IS'
+      ---
+      """
 
   Scenario: 詳細が分からない依頼では、題と本文を書く前に詳細を聞く
     Given 利用者がクラウドのスレッドで pecot-workflow を読み込んでいる
