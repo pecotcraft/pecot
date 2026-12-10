@@ -41,7 +41,7 @@ function planMarkdown(scenario: PlannedScenario, then: string, level: string | u
     '',
     `### Rule 1. ${scenario.title}`,
     '',
-    `#### Scenario: ${scenario.example}${level === undefined ? '' : `（テストレベル: ${level}）`}`,
+    `#### Scenario: ${scenario.example}${level === undefined ? '' : `（${level}）`}`,
     '',
     ...scenario.givens.map(given => `- **Given** ${given}`),
     `- **When** ${scenario.when}`,

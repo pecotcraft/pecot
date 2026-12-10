@@ -53,7 +53,7 @@ function planMarkdown(cuj: PlannedCuj): string {
     '',
     `### Rule 1. ${cuj.summary}`,
     '',
-    `#### Scenario: ${cuj.title}（テストレベル: e2e）`,
+    `#### Scenario: ${cuj.title}（システムテスト）`,
     '',
     '- **Given** 利用者が Claude Code で example-app のプラグインを読み込んでいる',
     `- **When** 利用者が \`${cuj.input}\` と送る`,
