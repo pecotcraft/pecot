@@ -49,6 +49,7 @@ Feature: c-start
         type: regex
         target: mock_calls
         pattern: '"tool":"mcp__thread__start_thread"(?=[^\n]*#11(?!\d))(?=[^\n]*/pecot-w:w-active)'
+        weight: 2
         ---
         """
       And #12 のスレッドを立てない
