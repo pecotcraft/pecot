@@ -1,4 +1,4 @@
-@e2e @eval
+@system @eval
 Feature: w-backlog
 
   Scenario: 範囲の読み取れる依頼では、題と本文をカードで確かめてから起票する

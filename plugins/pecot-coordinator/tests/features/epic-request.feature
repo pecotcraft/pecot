@@ -1,4 +1,4 @@
-@e2e @eval
+@system @eval
 Feature: c-start が Epic の起票をスレッドに頼む
 
   Scenario: 利用者が Epic の起票を頼むと、coordinator は発言を引用してスレッドに w-backlog を頼む
