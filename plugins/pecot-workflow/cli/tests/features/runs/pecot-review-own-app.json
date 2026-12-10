@@ -1,0 +1,17 @@
+{
+  "schema": 2,
+  "feature": "plugins/pecot-workflow/cli/tests/features/pecot-review-own-app.feature",
+  "scenarios": {
+    "自前の App の変数があるリポで PR を作ると、レビューが ## Findings のコメントを github-actions[bot] で付ける": {
+      "kind": "assert",
+      "result": "passed",
+      "commit": "c32c9e6a7c35641023327d9c4b4bc485d798b51a",
+      "executed_at": "2026-12-10T01:11:44.586Z",
+      "read_files": {
+        "known": false,
+        "files": []
+      },
+      "eval": null
+    }
+  }
+}

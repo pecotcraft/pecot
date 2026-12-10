@@ -1,0 +1,17 @@
+{
+  "schema": 2,
+  "feature": "plugins/pecot-workflow/cli/tests/features/pecot-github-ops-repo-settings.feature",
+  "scenarios": {
+    "repo-settings を起動すると、ok を返し、検証用のリポの設定のずれが 0 件になる": {
+      "kind": "assert",
+      "result": "failed",
+      "commit": "c32c9e6a7c35641023327d9c4b4bc485d798b51a",
+      "executed_at": "2026-12-10T01:06:56.056Z",
+      "read_files": {
+        "known": false,
+        "files": []
+      },
+      "eval": null
+    }
+  }
+}
