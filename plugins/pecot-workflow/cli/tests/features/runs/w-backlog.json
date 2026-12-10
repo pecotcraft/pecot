@@ -4,9 +4,9 @@
   "scenarios": {
     "範囲の読み取れる依頼では、題と本文をカードで確かめてから起票する": {
       "kind": "eval",
-      "result": "failed",
-      "commit": "56c8cf7503706ee945505c6958afc9406ac7e2ec",
-      "executed_at": "2026-12-10T01:06:10.173Z",
+      "result": "passed",
+      "commit": "f06c7c88f5e73e2d4576d626123edd984b24aa3b",
+      "executed_at": "2026-12-10T01:22:25.761Z",
       "read_files": {
         "known": true,
         "files": [
@@ -1324,7 +1324,7 @@
           },
           {
             "path": "plugins/pecot-workflow/cli/tests/features/w-backlog.feature",
-            "blob": "a1a902a59bcfa1230a7b7aab43346b548c83af04"
+            "blob": "7cd9695fddffd85b441cfc3f6687ff83719c5dcd"
           },
           {
             "path": "plugins/pecot-workflow/cli/tsconfig.build.json",
@@ -1456,7 +1456,7 @@
           },
           {
             "path": "plugins/pecot-workflow/skills/w-backlog/SKILL.md",
-            "blob": "1862d10965baf106370dc64a507258c5a77b16af"
+            "blob": "7d9867574093833ee71ccb276d732fa819c09b58"
           },
           {
             "path": "plugins/pecot-workflow/skills/w-breakdown/SKILL.md",
@@ -1473,6 +1473,10 @@
           {
             "path": "plugins/pecot-workflow/skills/w-help/references/ask-user.md",
             "blob": "843be670f6d632c255b42e80ed7180d098340502"
+          },
+          {
+            "path": "plugins/pecot-workflow/skills/w-help/references/github-write.md",
+            "blob": "f7fbad6c91a562e15a0d1ee65c4700b829bcc675"
           },
           {
             "path": "plugins/pecot-workflow/skills/w-issueize/SKILL.md",
@@ -1502,10 +1506,10 @@
       },
       "eval": {
         "runs": 3,
-        "pass_rate": 0.3333333333333333,
+        "pass_rate": 0.8333333333333334,
         "threshold": 0.66,
         "without_plugin_pass_rate": 0,
-        "previous_pass_rate": 0.6666666666666666
+        "previous_pass_rate": 0.3333333333333333
       }
     },
     "詳細が分からない依頼では、題と本文を書く前に詳細を聞く": {
