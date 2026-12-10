@@ -22,3 +22,7 @@ defineEvalContext(/^#7 のブランチに、greet の出力と README を変え�
 defineEvalContext(/^ボードの設定の集約リポジトリが example-org\/example-app である$/, (setup) => {
   setup.addScaffold('aggregation-repo', scaffold('aggregation-repo'))
 })
+
+defineEvalContext(/^Claude はスレッドの返信と決定のカードで利用者に伝える$/, (setup) => {
+  setup.addMocks(path.join(SUPPORT, 'mocks-w-backlog'))
+})

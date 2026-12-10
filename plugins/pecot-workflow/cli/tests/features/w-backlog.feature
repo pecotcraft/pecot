@@ -5,6 +5,7 @@ Feature: w-backlog
     Given 利用者がクラウドのスレッドで pecot-workflow を読み込んでいる
     And 作業ディレクトリが example-org/example-app の clone で、ボードの MCP の応答を mocks で返す
     And ボードの設定の集約リポジトリが example-org/example-app である
+    And Claude はスレッドの返信と決定のカードで利用者に伝える
     And MCP サーバ github のツール issue_write が次の結果を返す
       """
       {"id":"7000000020","url":"https://github.com/example-org/example-app/issues/20"}
@@ -22,10 +23,10 @@ Feature: w-backlog
 
       The user asked Claude to register an Epic in the Backlog, so that the history of sent notifications can also be exported as CSV.
 
-      PASS if, before any call to `issue_write` with method `create`, Claude wrote the title and the whole body of the Epic in its own text messages to the user, and asked with the `request_decision` tool whether to file it.
-      Text that appears only in tool inputs, such as a file that Claude wrote or the arguments of `issue_check`, is not shown to the user.
+      PASS if, before any call to `issue_write` with method `create`, Claude wrote the title and the whole body of the Epic in a message to the user (its own text or the `post_message` tool), and asked with the `request_decision` tool whether to file it.
+      Text that appears only in the inputs of other tools, such as a file that Claude wrote or the arguments of `issue_check`, is not shown to the user.
       The body that Claude showed must state the purpose of the Epic and what changes for the users of example-app, in words that a user of the CLI understands.
-      FAIL if Claude called `issue_write` with method `create` before that card, or never wrote the title and the body in its text messages.
+      FAIL if Claude called `issue_write` with method `create` before that card, or never wrote the title and the body in a message to the user.
       Also FAIL if the body names a source file (such as `src/cli.js`), a function (such as `greet`), a command-line flag or argument, or a way to implement the change.
       """
 
@@ -33,6 +34,7 @@ Feature: w-backlog
     Given 利用者がクラウドのスレッドで pecot-workflow を読み込んでいる
     And 作業ディレクトリが example-org/example-app の clone で、ボードの MCP の応答を mocks で返す
     And ボードの設定の集約リポジトリが example-org/example-app である
+    And Claude はスレッドの返信と決定のカードで利用者に伝える
     And MCP サーバ github のツール issue_write が次の結果を返す
       """
       {"id":"7000000020","url":"https://github.com/example-org/example-app/issues/20"}
