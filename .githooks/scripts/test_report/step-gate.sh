@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# レーンの Allure の結果に、step-gate.mjs の quality gate をかける。名前付きの step が無い passed のテストがあれば、非 0 で終わる。
+# テストスイートの Allure の結果に、step-gate.mjs の quality gate をかける。名前付きの step が無い passed のテストがあれば、非 0 で終わる。
 # usage: step-gate.sh <allure-results のディレクトリ>
 set -euo pipefail
 

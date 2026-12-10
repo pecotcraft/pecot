@@ -1,4 +1,4 @@
-@e2e @eval
+@system @eval
 Feature: CUJ の実行方法
 
   Scenario: AskUserQuestion を使う CUJ は、試験のスレッドで確かめる

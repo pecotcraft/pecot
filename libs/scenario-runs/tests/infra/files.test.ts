@@ -24,7 +24,7 @@ const RECORD: ScenarioRecord = {
   eval: null,
 }
 const RULED = [
-  '@e2e',
+  '@system',
   'Feature: 機能',
   '',
   '  Scenario: 前の場面',
@@ -62,7 +62,7 @@ function repositoryRoot(files: Readonly<Record<string, string>>): string {
 describe('featureScenarios', () => {
   it('Rule の下の Scenario も行の順に返し、タグを Feature と Rule から受け継ぐ', async () => {
     await explains('.feature の Scenario の読み取りのテストです。Rule の下に Scenario がある場合に、行の順にすべてを返し、Feature・Rule のタグを受け継ぎ、@eval のタグを持つものを eval にすることを確認します。')
-    const file = givenStepSync('Feature に @e2e、Rule に @eval のタグを持つ .feature がある', () => {
+    const file = givenStepSync('Feature に @system、Rule に @eval のタグを持つ .feature がある', () => {
       const directory = temporaryDirectory()
       writeFileSync(path.join(directory, 'a.feature'), RULED)
       return path.join(directory, 'a.feature')
@@ -70,9 +70,9 @@ describe('featureScenarios', () => {
     const entries = whenStepSync('Scenario を読む', () => featureScenarios(file, `${FEATURES}/a.feature`))
     thenStepSync('受け継いだタグと判定の手段と一緒に返す', () => {
       expect(entries).toEqual([
-        { feature: `${FEATURES}/a.feature`, name: '前の場面', line: 4, kind: 'assert', tags: new Set(['@e2e']) },
-        { feature: `${FEATURES}/a.feature`, name: '規則の場面', line: 10, kind: 'eval', tags: new Set(['@e2e', '@eval']) },
-        { feature: `${FEATURES}/a.feature`, name: 'タグの場面', line: 14, kind: 'eval', tags: new Set(['@e2e', '@eval', '@slow']) },
+        { feature: `${FEATURES}/a.feature`, name: '前の場面', line: 4, kind: 'assert', tags: new Set(['@system']) },
+        { feature: `${FEATURES}/a.feature`, name: '規則の場面', line: 10, kind: 'eval', tags: new Set(['@system', '@eval']) },
+        { feature: `${FEATURES}/a.feature`, name: 'タグの場面', line: 14, kind: 'eval', tags: new Set(['@system', '@eval', '@slow']) },
       ])
     })
   })
@@ -92,17 +92,17 @@ describe('featureScenarios', () => {
 })
 
 describe('listScenarios', () => {
-  it('features の下の .feature から、@e2e の Scenario だけをパスと行の順に返す', async () => {
-    await explains('シナリオの一覧のテストです。`features/` の下に入れ子のディレクトリ・@e2e の無い Scenario・node_modules の .feature・ほかのファイルがある場合を扱います。@e2e の Scenario だけをパスと行の順に返すことを確認します。')
-    const root = givenStepSync('features の下に、@e2e と @integration の Scenario がある', () => repositoryRoot({
-      [`${FEATURES}/b.feature`]: '@e2e\nFeature: 後\n\n  Scenario: 後の場面\n    Given 前提\n',
-      [`${FEATURES}/a.feature`]: 'Feature: 前\n\n  @integration\n  Scenario: 結合\n    Given 前提\n\n  @e2e @eval\n  Scenario: 判定\n    Given 前提\n',
-      [`${FEATURES}/nested/c.feature`]: '@e2e\nFeature: 入れ子\n\n  Scenario: 入れ子の場面\n    Given 前提\n',
-      [`${FEATURES}/node_modules/x/d.feature`]: '@e2e\nFeature: 依存\n\n  Scenario: 依存の場面\n    Given 前提\n',
+  it('features の下の .feature から、@system の Scenario だけをパスと行の順に返す', async () => {
+    await explains('シナリオの一覧のテストです。`features/` の下に入れ子のディレクトリ・@system の無い Scenario・node_modules の .feature・ほかのファイルがある場合を扱います。@system の Scenario だけをパスと行の順に返すことを確認します。')
+    const root = givenStepSync('features の下に、@system と @component-integration の Scenario がある', () => repositoryRoot({
+      [`${FEATURES}/b.feature`]: '@system\nFeature: 後\n\n  Scenario: 後の場面\n    Given 前提\n',
+      [`${FEATURES}/a.feature`]: 'Feature: 前\n\n  @component-integration\n  Scenario: 結合\n    Given 前提\n\n  @system @eval\n  Scenario: 判定\n    Given 前提\n',
+      [`${FEATURES}/nested/c.feature`]: '@system\nFeature: 入れ子\n\n  Scenario: 入れ子の場面\n    Given 前提\n',
+      [`${FEATURES}/node_modules/x/d.feature`]: '@system\nFeature: 依存\n\n  Scenario: 依存の場面\n    Given 前提\n',
       [`${FEATURES}/steps/a.ts`]: 'export {}\n',
     }))
     const scenarios = whenStepSync('pecot-tools のシナリオを一覧にする', () => listScenarios(root, scenarioProject('pecot-tools')))
-    thenStepSync('@e2e の Scenario だけを、タグを除いて返す', () => {
+    thenStepSync('@system の Scenario だけを、タグを除いて返す', () => {
       expect(scenarios).toEqual([
         { feature: `${FEATURES}/a.feature`, name: '判定', line: 8, kind: 'eval' },
         { feature: `${FEATURES}/b.feature`, name: '後の場面', line: 4, kind: 'assert' },

@@ -116,7 +116,7 @@ repos:
         language: unsupported_script
         pass_filenames: false
         always_run: true
-        # 成功時も合計と最長レーンの 1 行を端末へ出すため（pre-commit は
+        # 成功時も合計と最長テストスイートの 1 行を端末へ出すため（pre-commit は
         # verbose でない hook の成功時出力を捨てる）
         verbose: true
         stages: [manual]
@@ -191,9 +191,9 @@ repos:
         files: (^|/)tests/features/.*\.feature$
         stages: [pre-commit]
 
-      - id: check-test-layers
-        name: test layers decided by test-layers.txt
-        entry: .githooks/pre-commit/check-test-layers.py
+      - id: check-test-levels
+        name: test levels decided by test-levels.txt
+        entry: .githooks/pre-commit/check-test-levels.py
         language: unsupported
         pass_filenames: false
         always_run: true

@@ -7,7 +7,7 @@
       "!{projectRoot}/**/*.md",
       "!{projectRoot}/**/tests/**/*",
       "!{projectRoot}/**/*.test.*",
-      "!{projectRoot}/test-layers.txt",
+      "!{projectRoot}/test-levels.txt",
       "!{projectRoot}/dist/**/*",
       "!{projectRoot}/build/**/*"
     ],
@@ -68,7 +68,7 @@
       "sharedGlobals",
       "{projectRoot}/project.json",
       "{projectRoot}/tests/conftest.py",
-      "{projectRoot}/test-layers.txt",
+      "{projectRoot}/test-levels.txt",
       "{projectRoot}/tests/attach.py",
       "{projectRoot}/tests/lane_targets.py",
       "{projectRoot}/tests/run.sh",
@@ -184,7 +184,7 @@
       "cache": false,
       "inputs": [],
       "metadata": {
-        "description": "まとめ役の test / lint (nx:noop) はレーンを dependsOn で束ねるだけで、実行するものが無い。executor 名のキーは target 名のキーより優先されるため、下の test / lint キー（cache: true）がまとめ役に掛かってプラグイン全体をハッシュするのを止める。レーンはそれぞれの inputs でキャッシュされる。inputs: [] は nx affected のため (#1232)。nx 24 は変更が届いた「要求 target のタスク」だけを選ぶ。まとめ役が project 全体を入力にしていると、まとめ役自身が affected になって dependsOn のレーンを全部連れてくる。フックはまとめ役でなくレーン名を列挙して要求するが、pecot-visual のまとめ役 lint は lint-* と同じ列挙に入るため、ここで空にしておく。"
+        "description": "まとめ役の test / lint (nx:noop) は target を dependsOn で束ねるだけで、実行するものが無い。executor 名のキーは target 名のキーより優先されるため、下の test / lint キー（cache: true）がまとめ役に掛かってプラグイン全体をハッシュするのを止める。target はそれぞれの inputs でキャッシュされる。inputs: [] は nx affected のため (#1232)。nx 24 は変更が届いた「要求 target のタスク」だけを選ぶ。まとめ役が project 全体を入力にしていると、まとめ役自身が affected になって dependsOn の target を全部連れてくる。フックはまとめ役でなく target 名を列挙して要求するが、pecot-visual のまとめ役 lint は lint-* と同じ列挙に入るため、ここで空にしておく。"
       }
     },
     "test": {
@@ -333,7 +333,7 @@
         "CONTRIBUTING.md",
         "tests/",
         "conftest.py",
-        "test-layers.txt",
+        "test-levels.txt",
         "vitest.config.ts",
         "vitest.e2e.config.ts",
         ".gitignore",

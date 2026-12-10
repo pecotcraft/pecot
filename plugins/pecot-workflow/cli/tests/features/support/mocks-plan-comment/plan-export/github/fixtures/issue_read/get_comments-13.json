@@ -2,7 +2,7 @@
   {
     "id": 8000000101,
     "html_url": "https://github.com/example-org/example-app/issues/13#issuecomment-8000000101",
-    "body": "## Story\n\n利用者は、通知の履歴を表計算ソフトで並べ替えたい。\n\n## Rules\n\n### Rule 1. CSV を指定すると、1 行目に列の見出しを書き出す\n\n#### Scenario: 出力の 1 行目が、列の見出しになる（テストレベル: integration）\n\n- **Given** 通知の履歴が 2 件ある\n- **When** 利用者が `example-app export --format csv` を実行する\n- **Then** 出力の 1 行目が列の見出しになる\n\n## Questions\n\n### Q1. 列の順は、どう決めますか\n\n設定ファイル `export.config.json` の `columns` で決める。コードに列の順を書かない。利用者は自分の表計算ソフトに合わせて並べ替えたいため\n",
+    "body": "## Story\n\n利用者は、通知の履歴を表計算ソフトで並べ替えたい。\n\n## Rules\n\n### Rule 1. CSV を指定すると、1 行目に列の見出しを書き出す\n\n#### Scenario: 出力の 1 行目が、列の見出しになる（コンポーネント統合テスト）\n\n- **Given** 通知の履歴が 2 件ある\n- **When** 利用者が `example-app export --format csv` を実行する\n- **Then** 出力の 1 行目が列の見出しになる\n\n## Questions\n\n### Q1. 列の順は、どう決めますか\n\n設定ファイル `export.config.json` の `columns` で決める。コードに列の順を書かない。利用者は自分の表計算ソフトに合わせて並べ替えたいため\n",
     "user": {
       "login": "example-user",
       "id": 1001

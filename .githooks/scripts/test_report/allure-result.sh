@@ -37,7 +37,7 @@ allure_result_now_ms() {
     fi
 }
 
-# allure_result_layer <相対パス> <リポのルート>: project の root の test-layers.txt で当たる規則のうち、パスの長いものの層を印字する。
+# allure_result_layer <相対パス> <リポのルート>: project の root の test-levels.txt で当たる規則のうち、パスの長いもののテストレベルを印字する。
 allure_result_layer() {
     local rel="$1" root="$2" dir project="" layer path best="" best_len=-1
     dir="$(dirname "$rel")"
@@ -48,7 +48,7 @@ allure_result_layer() {
         fi
         dir="$(dirname "$dir")"
     done
-    [ -n "$project" ] && [ -f "$root/$project/test-layers.txt" ] || return 0
+    [ -n "$project" ] && [ -f "$root/$project/test-levels.txt" ] || return 0
     rel="${rel#"$project"/}"
     while read -r layer path _; do
         [ -n "$path" ] && [[ "$layer" != \#* ]] || continue
@@ -58,7 +58,7 @@ allure_result_layer() {
                 best_len="${#path}"
             fi
         fi
-    done < "$root/$project/test-layers.txt"
+    done < "$root/$project/test-levels.txt"
     printf '%s' "$best"
 }
 
@@ -78,10 +78,10 @@ allure_result_severity_default() {
 }
 
 # allure_result_write: 結果を 1 件書く。引数は、結果のディレクトリ・相対パス・枠組み・status・題の順。
-# 続けて、理由・start・stop・説明・trace・層・重大度・添付・step を渡し、比べた値があれば expected と actual を足す。
+# 続けて、理由・start・stop・説明・trace・テストレベル・重大度・添付・step を渡し、比べた値があれば expected と actual を足す。
 # 添付と step は allure_result_attachment・allure_result_step の断片を `,` でつないだもの。空なら書かない。
 # 結果のディレクトリが空なら何も書かず、`-` なら 1 行の JSON を stdout に出す。
-# ラベルは nx のレーンの値（NX_TASK_TARGET_*）とファイルの場所から決める。重大度が空なら場所から決める。
+# ラベルは nx のテストスイートの値（NX_TASK_TARGET_*）とファイルの場所から決める。重大度が空なら場所から決める。
 allure_result_write() {
     local results="$1" rel="$2" framework="$3" status="$4" title="$5" message="$6"
     local start="$7" stop="$8" description="$9" trace="${10}" layer="${11}" severity="${12}" attachments="${13:-}" steps="${14:-}"

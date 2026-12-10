@@ -21,5 +21,5 @@ def when_step(name: str) -> AbstractContextManager[None]:
 
 
 def then_step(name: str) -> AbstractContextManager[None]:
-    """観測結果を確かめる step。名前に `Then: ` を付ける。"""
+    """期待結果を確かめる step。名前に `Then: ` を付ける。"""
     return allure.step(f"Then: {name}")

@@ -15,6 +15,11 @@ defineEvalContext(/^作業ディレクトリが example-org\/example-app の clo
   setup.addMocks(path.join(SUPPORT, 'mocks'))
 })
 
+defineEvalContext(/^Claude が、作業の中で見つけた直しの起票を、題と本文を示した決定のカードで提案した$/, (setup, _captures, documentString) => {
+  if (documentString === undefined) throw new Error('提案したやりとりを doc string で書いてください')
+  setup.appendSystemPrompt(`このスレッドでは、利用者の次の発言の前に、次のやりとりがありました。\n\n${documentString}`)
+})
+
 defineEvalContext(/^#7 のブランチに、greet の出力と README を変える 2 つの commit を push してある$/, (setup) => {
   setup.addScaffold('w-pr', scaffold('w-pr'))
 })

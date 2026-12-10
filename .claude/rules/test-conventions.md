@@ -74,7 +74,7 @@ ESLint の `RuleTester` のケースは、`name` が題になります。`name` 
 
 テストの本体の先頭で、`explains` に説明を渡します。`verifies` を呼ぶテストは、その直後に呼びます。
 各 project の `tests/_helpers/explains.ts` から import します。text-rules と ja-writing は `tests/helpers/explains.ts` から import します。
-本体は `libs/interface-spec/src/vitest/explains.ts` にあり、nx のレーンの中でだけ Allure の `description` を呼びます。
+本体は `libs/interface-spec/src/vitest/explains.ts` にあり、nx のテストスイートの中でだけ Allure の `description` を呼びます。
 
 ```ts
 it('バケット名に大文字があると、awscli を呼ばずに入力エラーを返す', async (ctx) => {
@@ -126,7 +126,7 @@ def test_ini_labels_are_added_to_every_result(tmp_path: Path) -> None:
 | pytest の `test_*` 関数の docstring が無い、改行で始まる、空行を含む（同上） | `docstring（説明）が無い` など |
 | bats の `@test` の本体の最初のコマンドが `explains` でない（hook `check-bats-explains`） | `本体の最初のコマンドが explains（説明）でない` など |
 | テストの本体に、Given・When・Then の step がそろわない（ESLint の `test-scenario/steps`、hook `check-pytest-scenarios`・`check-bats-scenarios`） | `missing Then step` など。「シナリオの書式」の節に一覧がある |
-| `.feature` の Scenario に、層のタグ・Given・When・Then の step が無い（hook `check-features`） | `scenario needs exactly 1 layer tag of …` など。「シナリオの書式（Gherkin）」の節に一覧がある |
+| `.feature` の Scenario に、テストレベルのタグ・Given・When・Then の step が無い（hook `check-features`） | `scenario needs exactly 1 test level tag of …` など。「シナリオの書式（Gherkin）」の節に一覧がある |
 
 日本語が無く、しかも句点で終わる題では、句点の文言だけが出ます。
 
@@ -178,7 +178,7 @@ pecot-tools・pecot-visual の `vitest.e2e.config.ts` にも書いています�
 
 vitest は、テストの本体の最初で `verifies` を呼びます。ID は文字列のリテラルで書きます。
 テストは、各 project の `tests/_helpers/verifies.ts` から `verifies` を import します。project は pecot-tools・pecot-visual の `cli/` と、pecot-workflow の `cli/`、`pecot-actions` です。
-本体は `libs/interface-spec/src/vitest/verifies.ts` にあります。annotation を残し、nx のレーンの中では、Allure の `tms` のリンクと `tag` も残します。
+本体は `libs/interface-spec/src/vitest/verifies.ts` にあります。annotation を残し、nx のテストスイートの中では、Allure の `tms` のリンクと `tag` も残します。
 
 ```ts
 it('バケット名に大文字があると、awscli を呼ばずに入力エラーを返す', async (ctx) => {
@@ -232,10 +232,10 @@ ID を 2 つ以上持つテストは、feature・story を 1 組だけ持ちま�
 | 分け方 | 区分 | 出典 |
 |---|---|---|
 | 合否を決めるもの | 自動テスト（テストのコードの assert）・eval（`graders/` の言葉の基準による採点） | 自動テストは ISTQB の用語集。eval は Claude Code の `claude plugin eval` |
-| 自動テストが動かす範囲（層） | unit・integration・e2e | 「テストの層」の節（『Software Engineering at Google』11 章、Fowler の「The Practical Test Pyramid」） |
+| テストレベル | コンポーネントテスト・コンポーネント統合テスト・システム統合テスト・システムテスト | ISTQB（JSTQB）の Foundation Level シラバス v4.0。「テストレベル」の節 |
 
 利用者と合意したシナリオは、すべて Gherkin の `.feature` に Scenario として記述し、Cucumber.js で実行します。
-判定の手段（1 回の assert か、eval か）は、step 定義が決めます。層は、層のタグ（`@unit`・`@integration`・`@e2e`）で区別します。
+判定の手段（1 回の assert か、eval か）は、step 定義が決めます。テストレベルは、テストレベルのタグ（`@component`・`@component-integration`・`@system-integration`・`@system`）で区別します。
 CUJ は、利用者（人かエージェント）が製品の起点から始め、利用者が観測する結果で終わる操作フローです。定義は `plugins/pecot-workflow/skills/w-help/references/cuj-run.md` にあります。
 Gherkin の書式は「シナリオの書式（Gherkin）」の節にあります。シナリオを記述しないテストは、題と「シナリオの書式」の step で記述します。
 
@@ -243,43 +243,50 @@ Gherkin の書式は「シナリオの書式（Gherkin）」の節にありま�
 
 シナリオのテストは、毎回の Issue に要るものではありません。利用者と合意したシナリオごとに、次の順で決めます。
 
-1. Then がエージェントの判断（スキル・ツールの呼び出しとその順・決定のカード・成果物の質）で決まる → `@eval` の Scenario。step 定義が `claude plugin eval` を複数回流し、score を閾値と比べて判定する
-2. それ以外 → Then を観測できるいちばん低い層を実行する step 定義。1 回の assert で判定する
+1. Then がエージェントの判断（スキル・ツールの呼び出しとその順・決定のカード・成果物の質）で決まる → `@eval` の Scenario。step 定義が `claude plugin eval` を複数回実行し、score を閾値と比べて判定する
+2. それ以外 → Then を観測できるいちばん低いテストレベルを実行する step 定義。1 回の assert で判定する
 
-- 2 は、Fowler の「The Practical Test Pyramid」の「テストはピラミッドのできるだけ下に置く」に従う。上の層で確かめる振る舞いを、下の層で重ねて確かめない
+- 2 は、Fowler の「The Practical Test Pyramid」の「テストはピラミッドのできるだけ下に置く」に従う。上のテストレベルで確かめる振る舞いを、下のテストレベルで重ねて確かめない
 - 利用者が観測する振る舞いを変えない Issue では、シナリオもテストの追加も無く、今のテストがパスし続けることだけを確かめる
 
-## テストの層
+## テストレベル
 
-テストの結果は、Allure の `layer` のラベル（`unit`・`integration`・`e2e`）を持ちます。テストレポートの「テストのピラミッド」と「層ごとの時間」のグラフが、このラベルで集まります。
-層は、テストのファイルごとに、各 project の root の `test-layers.txt` で決めます。テストに `layer()` を書きません。
+テストレベルは、ISTQB（JSTQB）の Foundation Level シラバス v4.0 の「2.2.1 テストレベル」の区分を使います。このリポは、そのうちの次の 4 つを使います。
 
-層は、テストが動かす範囲で分けます。根拠は、『Software Engineering at Google』11 章の test scope と、Fowler の「The Practical Test Pyramid」です。
+| テストレベル | 値 | シラバスの定義 | このリポで当てるテスト | 例 |
+|---|---|---|---|---|
+| コンポーネントテスト | `component` | コンポーネントを単独でテストする | 対象の関数・モジュールを、同じプロセスの中で呼ぶ。相手は偽物か、決まった入力にする。リポの文書や設定の形を読む静的な確認も含む | ドメインの関数、SKILL.md の参照の確認、ESLint の `RuleTester` |
+| コンポーネント統合テスト | `component-integration` | コンポーネント間のインタフェースと相互作用をテストする | 対象の中の 2 つ以上のコンポーネント（モジュール・層・スクリプトと、そのスクリプトが呼ぶリポのスクリプト）をつないで動かす。外部のシステムにはつながず、一時のファイルの木を入力の置き場に使う | hook のスクリプトを一時のファイルの木で動かす、MCP サーバの層とツールの層をつなぐ |
+| システム統合テスト | `system-integration` | テスト対象のシステムと、ほかのシステム・外部のサービスとのインタフェースをテストする | 対象を、外部のシステム（git・GitHub・`gh`・awscli・npm・Chromium など）か、その代わりの偽の実行ファイル・HTTP で応答する偽のサーバとつないで動かす | MCP ツールを偽の GitHub のサーバと一時の git のリポで呼ぶ、偽の `gh` で動かすリリースのスクリプト、偽の awscli で動かす MCP ツール |
+| システムテスト | `system` | システム全体の振る舞いと能力をテストする | build した配布物（CLI・MCP サーバ・pack したパッケージ）を、利用者が使う起点から動かす | build した CLI を子プロセスで動かす、`vitest.e2e.config.ts` のテスト |
 
-| 層 | テストが動かすもの | 例 |
-|---|---|---|
-| unit | 対象の関数・モジュールを、同じプロセスの中で呼ぶ。相手は偽物か、決まった入力にする。リポの文書や設定の形を読む静的な確認も含む | ドメインの関数、SKILL.md の参照の確認、ESLint の `RuleTester` |
-| integration | 対象を、実際の外部のものとつないで動かす。git のリポ、一時のファイルの木、偽の GitHub のサーバ、スクリプトや hook の子プロセスなど | MCP ツールを偽の GitHub と一時の git で呼ぶ、hook の `*.bats`、偽の `gh` で動かすリリースのスクリプト |
-| e2e | build した配布物（CLI・MCP サーバ・pack したパッケージ）を、利用者が使う起点から動かす | build した CLI を子プロセスで動かす、`vitest.e2e.config.ts` のテスト |
+- 1 つのファイルの中にテストレベルの違うケースがあるときは、いちばん広いもののテストレベルにする
+- ディレクトリの名前（`tests/e2e` など）は、テストレベルの根拠にしない
+- 外部のシステムを、関数の呼び出しで差し替えた偽物に替えたテストは、外部とつながないので、コンポーネントテストかコンポーネント統合テストにする
+- 数えるのは、テスト対象が起動する外部のシステムだけにする。テストの準備で一時の git のリポを作る・リポのファイルを列挙するだけの git は数えない
+- 偽物そのもの（偽の実行ファイル・偽のサーバ）をテストするファイルは、外部のシステムにつながないので、コンポーネント統合テストにする
+- 広さの順は、`component`・`component-integration`・`system-integration`・`system` とする。システム統合テストは対象の一部を外部とつなぎ、システムテストは配布物の全体を動かす
+- シラバスの受け入れテストは使わない
 
-- 1 つのファイルの中に範囲の違うケースがあるときは、いちばん広いものの層にする
-- ディレクトリの名前（`tests/e2e` など）は、層の根拠にしない
+テストの結果は、Allure の `layer` のラベルに、テストレベルの値を持ちます。テストレポートの「テストのピラミッド」と、`layer` でまとめる時間のグラフが、このラベルで集まります。
+ピラミッドの段は、`allurerc.mjs` の `charts` の `layers` で並べます。順は、上の「広さの順」と同じく下から並べます。
+テストレベルは、テストのファイルごとに、各 project の root の `test-levels.txt` で決めます。テストに `layer()` を書きません。
 
 ### 表の書き方
 
 ```text
-# 層の表。決まりは .claude/rules/test-conventions.md の「テストの層」
-unit cli/src/
-integration cli/src/infra/tests/
-unit cli/src/infra/tests/gitignore-spec.test.ts
+# テストレベルの表。決まりは .claude/rules/test-conventions.md の「テストレベル」
+component cli/src/
+component-integration cli/src/infra/tests/
+component cli/src/infra/tests/gitignore-spec.test.ts
 ```
 
 | 決め | 内容 |
 |---|---|
-| 1 行 | `<層> <project の root からのパス>`。`#` で始まる行と空行は読まない |
+| 1 行 | `<テストレベル> <project の root からのパス>`。`#` で始まる行と空行は読まない |
 | パス | `/` で終わるとディレクトリで、その下のファイルすべてに当たる。`/` で終わらないと、そのファイルだけに当たる |
 | 当たる規則が複数 | パスの長い規則を採る。ディレクトリの既定を書き、違うファイルだけを足す |
-| 層の綴り | 小文字の `unit`・`integration`・`e2e`。層ごとの時間のグラフは値をそのまま集めるので、`Unit` は別の層になる |
+| テストレベルの綴り | 小文字の `component`・`component-integration`・`system-integration`・`system`。グラフは値をそのまま集めるので、`Component` は別のテストレベルになる |
 
 テストのファイルを足すときは、当たる規則があるかを見ます。無ければ、表に行を足します。
 表は nx の `production` と version plan の確かめから外しています。直しても、ほかの project のキャッシュは外れず、version plan も要りません。
@@ -292,19 +299,20 @@ unit cli/src/infra/tests/gitignore-spec.test.ts
 | pytest | `.githooks/tests/conftest.py`・`libs/interface-spec/docs/tests/conftest.py` の `_layer` |
 | bash | `.githooks/scripts/test_report/allure-result.sh` の `allure_result_layer`（bats の formatter と `run.sh` が呼ぶ） |
 
-テストが自分で `layer` を付けたときは、表の層を足しません。vitest は結果のラベル、pytest は `@allure.label("layer", …)` の印で見分けます。
+テストが自分で `layer` を付けたときは、表のテストレベルを足しません。vitest は結果のラベル、pytest は `@allure.label("layer", …)` の印で見分けます。
 
 ### 抜けを止める
 
-pre-commit の hook `check-test-layers`（`.githooks/pre-commit/check-test-layers.py`）が、次のものを止めます。
+pre-commit の hook `check-test-levels`（`.githooks/pre-commit/check-test-levels.py`）が、次のものを止めます。
 
 | 起きること | 出る文言 |
 |---|---|
-| 層の決まらないテストのファイルがある | `<ファイル>: 層が決まっていない` |
-| 層の綴りが違う | `<表>:<行>: 層 '…' は unit・integration・e2e のどれでもない` |
-| 1 行が 2 つの欄に分かれない | `<表>:<行>: 「<層> <パス>」の 2 つに分かれていない` |
-| どのテストのファイルにも採られない規則がある | `<表>:<行>: '…' に当たるテストのファイルが無い` |
+| テストレベルの決まらないテストのファイルがある | `<ファイル>: test level is not decided` |
+| テストレベルの綴りが違う | `<表>:<行>: test level '…' is not one of component, component-integration, system-integration, system` |
+| 1 行が 2 つの欄に分かれない | `<表>:<行>: line is not '<test level> <path>'` |
+| どのテストのファイルにも採られない規則がある | `<表>:<行>: no test file matches '…'` |
 
+hook は文言を `error: <文言>` の形で 1 行ずつ表示し、最後の `note:` の行で表と決まりの場所を示します。
 見るテストのファイルは、`*.test.ts`・`*.test.mjs`・`*.bats`・`test_*.py` です。
 `project.json` を持つ project に属さないファイルは見ません。project は、テストのファイルからいちばん近い `project.json` のディレクトリです。ラベルの書き手と同じ決め方です。
 
@@ -324,7 +332,7 @@ pre-commit の hook `check-test-layers`（`.githooks/pre-commit/check-test-layer
 | — | trivial | 場所からは付けない。テストに書いたときだけ |
 
 - interface-spec の `verifies` は、`verifies` 自身を確かめるための見本の ID なので、minor になる
-- blocker のレーンにある、`verifies` を持つテストは blocker になる
+- blocker のテストスイートにある、`verifies` を持つテストは blocker になる
 
 表と違う段階が要るテストは、段階をテストに書きます。書いた段階が常に優先され、場所からは足しません。
 
@@ -340,7 +348,7 @@ pytest では `allure.dynamic.severity()` を使いません。conftest が付�
 | 枠組み | 付ける所 |
 |---|---|
 | vitest | `libs/interface-spec/src/vitest/report-labels.ts` の `severityOf`。`reportLabelsListener` が、severity の無い結果にだけ足す |
-| pytest | `.githooks/tests/conftest.py`・`libs/interface-spec/docs/tests/conftest.py`。どちらも minor の project のレーンだけで動くので、印の無いテストに minor を足す |
+| pytest | `.githooks/tests/conftest.py`・`libs/interface-spec/docs/tests/conftest.py`。どちらも minor の project のテストスイートだけで動くので、印の無いテストに minor を足す |
 | bash | `.githooks/scripts/test_report/allure-result.sh` の `allure_result_severity_default` |
 
 失敗の分類は、`allurerc.mjs` の `categories` で、不安定なテスト・製品の不具合・テストの不具合に分けます。
@@ -357,7 +365,7 @@ pytest では `allure.dynamic.severity()` を使いません。conftest が付�
 | vitest（本体が同期） | `stepSync('出力を比べる', () => { … })` |
 | pytest | `with allure.step("出力を比べる"):` |
 
-`step`・`stepSync` は `libs/interface-spec/src/vitest/step.ts` にあります。nx のレーンの外では Allure を呼ばず、本体を呼ぶだけです。
+`step`・`stepSync` は `libs/interface-spec/src/vitest/step.ts` にあります。nx のテストスイートの外では Allure を呼ばず、本体を呼ぶだけです。
 
 | 決め | 内容 |
 |---|---|
@@ -373,8 +381,8 @@ Allure の runtime を差し替えて確かめるテストでは、差し替え�
 
 ### step の無いテストを止める
 
-レーンの最後で、`.githooks/scripts/test_report/step-gate.sh` が Allure の quality gate（`step-gate.mjs`）をかけます。
-passed のテストのうち、名前の付いた step を 1 つも持たないものがあれば、レーンが落ちます。
+テストスイートの最後で、`.githooks/scripts/test_report/step-gate.sh` が Allure の quality gate（`step-gate.mjs`）をかけます。
+passed のテストのうち、名前の付いた step を 1 つも持たないものがあれば、テストスイートが落ちます。
 
 | 起きること | 出る文言 |
 |---|---|
@@ -382,7 +390,7 @@ passed のテストのうち、名前の付いた step を 1 つも持たない�
 
 - 数えるのは、名前が `expect(` で始まらない step で、入れ子の中も数える。添付は数えない
 - 落ちたテストと skip は見ない。最初の step の前で止まることがあり、欠けと見分けられないため
-- gate を置いたレーンは、次のとおり
+- gate を置いたテストスイートは、次のとおり
   - githooks の 4 本（`run.sh`）
   - `text-rules`・`ja-writing`・`workflow-core`・`pecot-actions` の `test-unit`
   - `interface-spec:test-unit`・`test-site`
@@ -391,7 +399,7 @@ passed のテストのうち、名前の付いた step を 1 つも持たない�
   - `pecot-tools:test-cli`
   - `pecot-coordinator:test-skills`
   - `nx-release:test-unit`
-- ほかのレーンは、テストに step を書き終えたら、コマンドの最後に gate を足す
+- ほかのテストスイートは、テストに step を書き終えたら、コマンドの最後に gate を足す
 
 ## シナリオの書式
 
@@ -402,7 +410,7 @@ passed のテストのうち、名前の付いた step を 1 つも持たない�
 |---|---|---|
 | Given | `Given: <状態の 1 文>` | `Given: ボードに Ready の Issue が 2 件ある` |
 | When | `When: <操作の 1 文>` | `When: board_show を呼び出す` |
-| Then | `Then: <観測結果の 1 文>` | `Then: 2 件を番号の順に返す` |
+| Then | `Then: <期待結果の 1 文>` | `Then: 2 件を番号の順に返す` |
 
 - 3 種類の step を 1 つ以上ずつ、Given・When・Then の順に配置する
 - 同じ種類の step は、続けて複数配置できる。When → Then → When → Then のように、Then の後に When を再び配置する場合は、テストを分割する
@@ -432,7 +440,7 @@ it('Ready の Issue が 2 件あると、番号の順に並べて返す', async 
 - 例外を確かめる vitest のテストは、When で `outcomeOf`・`settledOf` を使い、結果か例外を値として受ける。Then で `replay`・`replayAsync` に渡し、例外を投げ直して今の matcher で確かめる。補助は `libs/interface-spec/src/vitest/outcome.ts` にある
 - pytest の補助の置き場は、githooks では `.githooks/tests/run.sh` が環境変数 `PYTHONPATH` に加える
 - interface-spec の docs では、`libs/interface-spec/docs/pyproject.toml` が pytest の `pythonpath` に加える
-- bats の補助は、nx のレーンの中でだけ fd 3 に `# pecot-step: <開始の時刻（ミリ秒）> Given: <名前>` の行を書く
+- bats の補助は、nx のテストスイートの中でだけ fd 3 に `# pecot-step: <開始の時刻（ミリ秒）> Given: <名前>` の行を書く
 - formatter（`allure-formatter.sh`）は、この行から step を作る。テストが失敗したときは、最後に開始した step を失敗にする
 
 ### 書式を守らないテストを止める
@@ -442,7 +450,7 @@ it('Ready の Issue が 2 件あると、番号の順に並べて返す', async 
 | vitest | ESLint の規則 `test-scenario/steps`（`libs/interface-spec/src/eslint/scenario-steps.ts`） | すべての project。各 project の eslint の設定で `scenarioStepsConfig(files)` を読み込む |
 | pytest | hook `check-pytest-scenarios`（`.githooks/pre-commit/check-pytest-scenarios.py`） | すべての project。hook の `files` が `test_*.py` を選ぶ |
 | bats | hook `check-bats-scenarios`（`.githooks/pre-commit/check-bats-scenarios.py`） | すべての project。hook の `files` が `.bats` を選ぶ |
-| レーンの結果 | step gate（`step-gate.mjs`）の規則 `scenario` | すべての project の passed のテスト |
+| テストスイートの結果 | step gate（`step-gate.mjs`）の規則 `scenario` | すべての project の passed のテスト |
 | シナリオ（`.feature`） | hook `check-features`（`.githooks/pre-commit/check-features.mjs`）。「シナリオの書式（Gherkin）」の節 | すべての project。hook の `files` が `tests/features/` の下の `.feature` を選ぶ |
 
 - ESLint の規則と hook は、`it`・`test`・`def test_`・`@test` の本体の補助の呼び出しを数える。続けて並ぶ同じ種類の呼び出しは、1 つとして数える
@@ -450,7 +458,7 @@ it('Ready の Issue が 2 件あると、番号の順に並べて返す', async 
 - 関数を同じファイルの中で読めないときは、その関数の名前を表示して止める
 - step gate は、passed のテストのいちばん外の step の名前を見る。落ちたテストと skip は見ない
 - 新しい project は、eslint の設定で `scenarioStepsConfig` を読み込む
-- pecot-visual の bats のレーンは step gate を呼び出さない
+- pecot-visual の bats のテストスイートは step gate を呼び出さない
 
 | 起きること | 出る文言 |
 |---|---|
@@ -469,27 +477,27 @@ hook は `error: <パス>:<行>: <題>: <文言>` の形で表示し、ESLint �
 利用者と合意したシナリオは、Gherkin の `.feature` に記述し、Cucumber.js で実行します。各 project の `tests/features/` に配置します（pecot-workflow は `plugins/pecot-workflow/cli/tests/features/`）。
 
 ```gherkin
-@e2e @eval
+@system @eval
 Feature: w-quick
 
-  Scenario: 小さな修正を頼むと、Issue と計画のコメントが検証用のリポに作成される
+  Scenario: 小さな修正を頼むと、Issue と計画のコメントがテスト環境のリポに作成される
     Given 利用者がクラウドのスレッドで pecot-workflow を読み込んでいる
     When 利用者が次の依頼を送る
       """
       README の誤字を直す Issue を作って、すぐに着手してください
       """
-    Then 検証用のリポに Issue が 1 件作成され、ボードの進行の欄が Active になる
+    Then テスト環境のリポに Issue が 1 件作成され、ボードの進行の欄が Active になる
     And Issue に計画のコメントが投稿される
 ```
 
 - 1 つのファイルに複数の Scenario を記述できる。Scenario の名前は、1 つのファイルの中で重ねない
-- 層のタグ（`@unit`・`@integration`・`@e2e`）を、Scenario か Feature に 1 つ付与する。`@eval` は、`@e2e` と一緒にだけ付与する
+- テストレベルのタグを、Scenario か Feature に 1 つ付与する。タグは `@component`・`@component-integration`・`@system-integration`・`@system` のどれかにする。`@eval` は、`@system` と一緒にだけ付与する
 - When の step の doc string が、起点への入力になる。起点がスキルなら子のセッションに入力する依頼の文、利用者が打つコマンドならその行を記述する。ほかの step の文は起点に入力しない
-- 判定の手段は step 定義が決める。`@eval` の無い Scenario の step 定義は、Then を観測できるいちばん低い層を実行し、1 回の assert で判定する
-- `@eval` の Scenario の step 定義は、`claude plugin eval` を 3 回流す。When の doc string が依頼、Then が採点の基準になる。grader はすべて `arm: both` にする
+- 判定の手段は step 定義が決める。`@eval` の無い Scenario の step 定義は、Then を観測できるいちばん低いテストレベルを実行し、1 回の assert で判定する
+- `@eval` の Scenario の step 定義は、`claude plugin eval` を 3 回実行する。When の doc string が依頼、Then が採点の基準になる。grader はすべて `arm: both` にする
 - eval の score は、実行ごとの grader の通過の割合の平均にする。この score を `--threshold`（0.66）と比べて、合否を決める
-- Cucumber.js の profile は 2 つある。普段の profile は `not @eval` の Scenario を、eval の profile は `@eval` の Scenario を実行する。`@eval` は普段の実行から外れ、リリースの前に `test-features-e2e` へ `--release` を付与して全件を実行する
-- 1 つの Scenario は `<ファイル>:<行>` で選ぶ。nx 経由では、`--` の後に置く（`pnpm exec nx run <project>:test-features-e2e -- --release <ファイル>:<行>`）。`--` の前に置くと、nx が `--release` を受け取り、シナリオの実行に渡らない
+- Cucumber.js の profile は 2 つある。普段の profile は `not @eval` の Scenario を、eval の profile は `@eval` の Scenario を実行する。`@eval` は普段の実行から外れ、リリースの前に `test-features-system` へ `--release` を付与して全件を実行する
+- 1 つの Scenario は `<ファイル>:<行>` で選ぶ。nx 経由では、`--` の後に置く（`pnpm exec nx run <project>:test-features-system -- --release <ファイル>:<行>`）。`--` の前に置くと、nx が `--release` を受け取り、シナリオの実行に渡らない
 - 実行の記録は、`.feature` ごとに 1 つのファイル `features/runs/<名前>.json` に記述する。中身は Scenario の名前ごとの結果
 - ステップ定義は Cucumber.js の `Given`・`When`・`Then` で記述し、包む層を作らない
 
@@ -508,8 +516,8 @@ hook は、`@cucumber/gherkin` で読み、Cucumber.js が実行する単位（p
 | Feature が無い | `no Feature` |
 | Scenario が 1 つも無い | `found 0 scenarios; write a Scenario` |
 | Scenario の名前が重なる | `scenario name '…' is already used at line N` |
-| 層のタグが 1 つでない | `scenario needs exactly 1 layer tag of …; found none` など |
-| `@eval` が `@e2e` と一緒でない | `@eval is allowed only with @e2e` |
+| テストレベルのタグが 1 つでない | `scenario needs exactly 1 test level tag of …; found none` など |
+| `@eval` が `@system` と一緒でない | `@eval is allowed only with @system` |
 | 3 種類のうち欠けた step がある | `missing Given step`・`missing When and Then steps` など |
 | 順序が違う | `steps out of order: Given, Then, When; expected Given, When, Then` |
 | 種類の決まらない step がある（`*` の step、Scenario の先頭の `And`・`But`） | `step '* …' has no Given, When or Then kind` |
@@ -558,10 +566,10 @@ setup() {
 | 前提の崩れ | `setup_file`・`setup` の失敗は、そのまま落とす。ファイルの単位の失敗は broken になる |
 | 並列 | `@test` は、bats の `--jobs` で同時に動く。ほかの `@test` の結果や動く順に頼らない。書き込みは `$BATS_TEST_TMPDIR` にする。ファイルのすべての `@test` の後の確かめは `teardown_file` に書く |
 | 添付 | 子プロセスを動かして判定する `@test` は、`run` の代わりに `run_attached` を使う。判定に読むファイルは、`read_output`（中身を出して添付）か `attach_file`（node などに読ませるファイル）で添付する。`read_output` は、`run read_output <ファイル>` の後に `assert_success` を置くか、`x="$(read_output <ファイル>)"` の単独の代入で受けてから判定に使い、読めないときに `@test` を落とす。関数を直に呼ぶ `run` は添付しない（FR-007c の対象外）。既定の `run` は stderr を `$output` に入れるので、両方を含む出力が stdout の名前で添付される。分けるには `--separate-stderr` を渡す。`setup_file`・`teardown_file` では添付しない。そこで動かした子プロセスの出力は、判定する `@test` で `read_output`・`attach_file` で添付する |
-| 動かし方 | `.githooks/scripts/test_report/bats/run.sh <ファイル>...`。nx のレーンでは、`run-tests.sh` が `PECOT_REPORT_RESULTS` を付けて呼ぶ。`--jobs` に要る GNU parallel は、dev container に入っている |
+| 動かし方 | `.githooks/scripts/test_report/bats/run.sh <ファイル>...`。nx のテストスイートでは、`run-tests.sh` が `PECOT_REPORT_RESULTS` を付けて呼ぶ。`--jobs` に要る GNU parallel は、dev container に入っている |
 | 版 | root の `package.json` の `bats`・`bats-assert`・`bats-support`。上げたら `.githooks/tests/test_bats_report.py` を全量で動かす。formatter が bats の拡張 TAP を読むため |
 
-`explains` は、nx のレーンの中でだけ説明を formatter に渡します。説明の無い passed の `@test` があると、`run.sh` がファイルと題を並べてレーンを落とします。
+`explains` は、nx のテストスイートの中でだけ説明を formatter に渡します。説明の無い passed の `@test` があると、`run.sh` がファイルと題を並べてテストスイートを落とします。
 
 ## 従う考え方
 

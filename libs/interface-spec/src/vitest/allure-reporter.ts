@@ -62,7 +62,7 @@ export function allureReporterConfig(projectRoot: string, environment: NodeJS.Pr
       { name: 'project', value: project },
       { name: 'lane', value: target },
       { name: 'epic', value: project },
-      // 版はレーンで違いうるので、テストごとにも残す。パラメータにすると木の全行に出る。
+      // 版はテストスイートで違いうるので、テストごとにも残す。パラメータにすると木の全行に出る。
       { name: 'Node.js', value: process.version },
     ],
     links: { tms: { urlTemplate: `${siteUrl}permalink.html?id=%s`, nameTemplate: '%s' } },

@@ -1,0 +1,7 @@
+# テストレベルの表。決まりは .claude/rules/test-conventions.md の「テストレベル」
+component tests/
+system-integration tests/interface/
+component-integration tests/interface-export.test.ts
+component-integration tests/templates.test.ts
+system-integration tests/lint-distribution.test.ts
+component-integration tests/issue-surface-extract.test.ts

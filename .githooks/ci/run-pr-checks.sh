@@ -1,10 +1,10 @@
 #!/usr/bin/env bash
-# CI で、pre-commit の 3 つの stage を <base>..<head> の範囲指定で流す（使い方: run-pr-checks.sh [--part=<lint|tests>] <base> <head>）。
-# --part=tests には --lane=<project>:<target> を足せる。そのレーン 1 本だけを動かす。
-# --part を付けると、その部分の stage だけを流す。オプションは位置引数の前後どちらにも置ける。
+# CI で、pre-commit の 3 つの stage を <base>..<head> の範囲指定で実行する（使い方: run-pr-checks.sh [--part=<lint|tests>] <base> <head>）。
+# --part=tests には --lane=<project>:<target> を足せる。そのテストスイート 1 本だけを動かす。
+# --part を付けると、その部分の stage だけを実行する。オプションは位置引数の前後どちらにも置ける。
 #   lint: pre-commit と pre-push。tests: manual。
 # 落ちても最後まで動かし、完了の印 .pecot/tmp/ci/done に exit code を書く。
-# NO_PREV=true または base が履歴に無いときは、全レーンのモード（--all-files）にする。
+# NO_PREV=true または base が履歴に無いときは、全テストスイートのモード（--all-files）にする。
 
 set -euo pipefail
 
@@ -32,7 +32,7 @@ case "$part" in
         exit 2
         ;;
 esac
-# lane は tests の part で 1 レーンだけ動かすときの指定。形は run-affected-tests.sh が確かめる。
+# lane は tests の part で 1 テストスイートだけ動かすときの指定。形は run-affected-tests.sh が確かめる。
 if [ -n "$lane" ] && [ "$part" != "tests" ]; then
     echo "ERROR: --lane は --part=tests と組み合わせて指定します: $lane" >&2
     echo "$usage" >&2
@@ -83,7 +83,7 @@ trap on_exit EXIT
 mkdir -p "$ci_dir"
 rm -f "$done_file" "$nx_log"
 
-# この行数より後ろだけを、この run のレーンとして読む。
+# この行数より後ろだけを、この run のテストスイートとして読む。
 timing_start_lines=0
 if [ -f "$timing_file" ]; then
     timing_start_lines=$(wc -l < "$timing_file")
@@ -110,7 +110,7 @@ pre_commit=$(resolve_pre_commit) || exit 1
 # モードを決める。
 mode="通常"
 if needs_all_lanes "$base"; then
-    mode="全レーン"
+    mode="全テストスイート"
 fi
 base_sha=$(git rev-parse --verify --quiet "${base}^{commit}" 2> /dev/null || printf '%s' "$base")
 head_sha=$(git rev-parse --verify --quiet "${head}^{commit}" 2> /dev/null || printf '%s' "$head")
@@ -213,7 +213,7 @@ run_stage() {
     local stage="$1" skip="check-version-plan-required" plan_base=""
     local -a range_args=() extra_env=()
     [ -z "${SKIP:-}" ] || skip="$SKIP,$skip"
-    if [ "$mode" = "全レーン" ]; then
+    if [ "$mode" = "全テストスイート" ]; then
         range_args=(--all-files)
         if [ "$stage" != "pre-commit" ]; then
             extra_env+=("PRE_COMMIT_TO_REF=$head" "PECOT_VERSION_PLAN_BASE=refs/pecot/ci-no-base")
@@ -259,7 +259,7 @@ print_lane_table() {
         echo "対象なし（成功）"
         return 0
     fi
-    echo "| レーン | 成否 | 所要 |"
+    echo "| テストスイート | 成否 | 所要 |"
     echo "|---|---|---|"
     printf '%s\n' "$rows"
 }
@@ -313,7 +313,7 @@ print_failed_lanes() {
     done < "$nx_log"
 }
 
-# static 出力の task の塊（見出しは `> nx run <project>:<target>`）から、レーンごとの skip の件数を出す。
+# static 出力の task の塊（見出しは `> nx run <project>:<target>`）から、テストスイートごとの skip の件数を出す。
 print_skip_counts() {
     [ -f "$nx_log" ] || return 0
     local line lane="" task_id target
@@ -403,10 +403,10 @@ emit_summary() {
     echo "- actionlint: $(first_line_of actionlint --version)"
 }
 
-# レーン・失敗・skip の欄。レーンを動かす part（tests と省略時）だけ出す。
+# テストスイート・失敗・skip の欄。テストスイートを動かす part（tests と省略時）だけ出す。
 emit_lane_sections() {
     local ci_logs="$1" lane count failed
-    echo "### レーン"
+    echo "### テストスイート"
     echo
     print_lane_table
     echo
@@ -419,7 +419,7 @@ emit_lane_sections() {
             echo "- $lane"
         done <<< "$failed"
         echo
-        echo "ログは artifact \`$ci_logs\` と、\`Run checks\` の step のログの \`=== 失敗レーン: ... ===\` を見る。"
+        echo "ログは artifact \`$ci_logs\` と、\`Run checks\` の step のログの \`=== 失敗テストスイート: ... ===\` を見る。"
     else
         echo "なし"
     fi
@@ -429,7 +429,7 @@ emit_lane_sections() {
     local skips
     skips=$(print_skip_counts)
     if [ -n "$skips" ]; then
-        echo "| レーン | skip |"
+        echo "| テストスイート | skip |"
         echo "|---|---|"
         while IFS=$'\t' read -r lane count; do
             echo "| $lane | $count |"

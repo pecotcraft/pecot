@@ -1,6 +1,6 @@
 /* eslint-disable security/detect-non-literal-fs-filename -- 触るのは一時 root 配下のみ */
 /* eslint-disable @typescript-eslint/prefer-readonly-parameter-types -- SDK の Client と stream は mutable */
-// シナリオ 1 件を流して、golden と同じ形の結果を作る。parity.test.ts が使う。
+// シナリオ 1 件を実行して、golden と同じ形の結果を作る。parity.test.ts が使う。
 // 流れ: 一時 root を用意し、MCP のサーバを子プロセスで起動してツールを 1 回呼び、.pecot/ とデータ置き場を回収し、正規化する。
 import { lstatSync, readdirSync, readFileSync, readlinkSync } from 'node:fs'
 import path from 'node:path'

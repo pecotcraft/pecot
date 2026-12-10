@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
-# nx affected の test レーンを実行する root 共通のチェック（Hook stage: manual。CI と手動で動かす）。
-# レーン名は lib/nx-lanes.sh で集めて要求する。起点の `test` を要求すると全レーンが選ばれる。
+# nx affected のテストスイートを実行する root 共通のチェック（Hook stage: manual。CI と手動で動かす）。
+# テストスイート名は lib/nx-lanes.sh で集めて要求する。起点の `test` を要求すると全テストスイートが選ばれる。
 
 # shellcheck disable=SC2154  # repo_root と nx_bin は require_repo_node_nx が設定する
 set -euo pipefail
@@ -24,8 +24,8 @@ source "$(dirname "${BASH_SOURCE[0]}")/../lib/nx-lanes.sh"
 # repo root・nx・node を fail-closed で解決（テストのチェックを素通しさせない）。
 require_repo_node_nx tests || exit 1
 
-# CI の lane モード: PECOT_NX_LANE=<project>:<target> のレーン 1 本だけを動かす。
-# PECOT_NX_CI=1 以外では無視する。手元の manual の stage で、レーンが 1 本に狭まるのを防ぐ。
+# CI の lane モード: PECOT_NX_LANE=<project>:<target> のテストスイート 1 本だけを動かす。
+# PECOT_NX_CI=1 以外では無視する。手元の manual の stage で、テストスイートが 1 本に狭まるのを防ぐ。
 lane="${PECOT_NX_LANE:-}"
 lane_project=""
 lane_target=""
@@ -40,10 +40,10 @@ if [ -n "$lane" ]; then
     fi
     lane_project="${BASH_REMATCH[1]}"
     lane_target="${BASH_REMATCH[2]}"
-    # まとめ役（<project>:test）は nx:noop で集合に入らない。入れると project の全レーンが動く。
+    # まとめ役（<project>:test）は nx:noop で集合に入らない。入れると project の全テストスイートが動く。
     lane_set=$(nx_lane_targets "$nx_bin" "$repo_root" test) || exit 1
     if [[ ",$lane_set," != *",$lane_target,"* ]]; then
-        echo "ERROR: PECOT_NX_LANE の target がテストのレーンにありません: $lane（レーン: $lane_set）" >&2
+        echo "ERROR: PECOT_NX_LANE の target がテストスイートにありません: $lane（テストスイート: $lane_set）" >&2
         exit 1
     fi
 fi
@@ -73,7 +73,7 @@ nx_log_offset=0
 nx_profile_rel=".pecot/tmp/nx-affected-tests/nx-profile.json"
 nx_profile="$repo_root/$nx_profile_rel"
 # push 全体の集計: nx 起動回数・最長 test task（秒は 0.1 秒単位の整数でも保持）・
-# 重複除外のレーン名集合。
+# 重複除外のテストスイート名集合。
 nx_runs=0
 push_longest_name="-"
 push_longest_sec=""
@@ -126,7 +126,7 @@ record_lane_timings() {
             push_longest_sec=$longest_sec
         fi
     elif [ -f "$nx_profile" ] || [ "$nx_rc" -eq 0 ]; then
-        echo "WARN: nx の profile（$nx_profile）を読めないため、レーン別の所要を記録できませんでした。" >&2
+        echo "WARN: nx の profile（$nx_profile）を読めないため、テストスイート別の所要を記録できませんでした。" >&2
     fi
     timing_record "$repo_root" nx "$subcmd" "$nx_sec" \
         "parallel=$NX_PARALLEL lanes=$lanes longest=$longest rec=$(timing_elapsed_sec "$rec_start_us")"
@@ -140,9 +140,9 @@ print_timing_summary() {
     [ "$nx_used_run_many" -eq 0 ] || label="nx run-many tests:"
     if [ "${#push_lanes[@]}" -gt 0 ]; then
         echo "$label 合計 ${total}s / 最長 $push_longest_name ${push_longest_sec}s" \
-            "/ 並列 $NX_PARALLEL / レーン ${#push_lanes[@]}"
+            "/ 並列 $NX_PARALLEL / テストスイート ${#push_lanes[@]}"
     else
-        echo "$label 合計 ${total}s / 最長 - / 並列 $NX_PARALLEL / レーン 0"
+        echo "$label 合計 ${total}s / 最長 - / 並列 $NX_PARALLEL / テストスイート 0"
     fi
 }
 
@@ -152,7 +152,7 @@ nx_log_from() {
     tail -n "+$1" "$nx_log" | grep -v '^ *Performance Profile: ' || true
 }
 
-# 失敗レーンの本文の上限。byte は行境界で切る（`tail -c` はマルチバイト文字を分断する）。
+# 失敗テストスイートの本文の上限。byte は行境界で切る（`tail -c` はマルチバイト文字を分断する）。
 nx_log_tail_lines=400
 nx_log_tail_bytes=65536
 # 失敗 project が要約から取れないときに出すログ末尾の行数。
@@ -206,7 +206,7 @@ report_nx_failure() {
         if [ -n "$failed_projects" ]; then
             while IFS= read -r project; do
                 [ -n "$project" ] || continue
-                echo "=== 失敗レーン: $project ==="
+                echo "=== 失敗テストスイート: $project ==="
                 if [ "$nx_static" -eq 1 ]; then
                     # 見出し（`> nx run <id>`、前に `::group::<icon> ` が付き得る）から、次の見出しか
                     # 最後の要約の手前までが task の塊。id は文字列の一致で判定する（正規表現にしない）。
@@ -238,7 +238,7 @@ report_nx_failure() {
             done <<< "$failed_projects"
             nx_log_from "$summary_start"
         else
-            # 要約が末尾から離れている（要約の後にレーン出力が続く）ケースでも要約を
+            # 要約が末尾から離れている（要約の後にテストスイート出力が続く）ケースでも要約を
             # 落とさないよう、ログ末尾 N 行と最後の要約ブロックの両方を含める。
             total=$(wc -l < "$nx_log")
             start=$((total - nx_log_fallback_lines + 1))
@@ -333,7 +333,7 @@ warn_once() {
     fallback_requested=1
 }
 
-# affected に渡す test レーン名（nx graph から 1 回だけ集める。最初の affected の直前に埋める）。
+# affected に渡すテストスイート名（nx graph から 1 回だけ集める。最初の affected の直前に埋める）。
 test_lanes=""
 # lane モードで tip を通した pm-guard の判定（空は判定なし）。1 つでも 1 なら 1。
 lane_guard=""
@@ -378,13 +378,13 @@ for tip in "${tips[@]}"; do
         guard=0
     fi
     if [ -n "$lane" ]; then
-        # レーンは繰り返しの外で 1 回だけ動かす。ここでは判定だけ残す。
+        # テストスイートは繰り返しの外で 1 回だけ動かす。ここでは判定だけ残す。
         if [ "$guard" = 1 ] || [ -z "$lane_guard" ]; then lane_guard=$guard; fi
         continue
     fi
     export PECOTV_PM_GUARD_BEHAVIOR=$guard
 
-    # レーン名が取れなければ止める（空の -t は全 target を評価する）。
+    # テストスイート名が取れなければ止める（空の -t は全 target を評価する）。
     if [ -z "$test_lanes" ]; then
         test_lanes=$(nx_lane_targets "$nx_bin" "$repo_root" test) || exit 1
     fi

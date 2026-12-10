@@ -1,5 +1,5 @@
 # runtime-manifest.mjs（監査対象とする永続層の依存集合）が、元データの runtimeInstallPlan()（cli/dist）とずれていないことの検証 (#1071)。
-# .mjs と TS のどちらの変更でも動くよう、test-cli でなく release レーンに置く。cli/dist の build が前提。
+# .mjs と TS のどちらの変更でも動くよう、test-cli でなく release テストスイートに置く。cli/dist の build が前提。
 # @test は並べて動く。共有の準備は setup_file に置き、@test ごとの書き込みは一時ディレクトリに置く。
 
 SCRIPT_DIR="$BATS_TEST_DIRNAME"
@@ -17,7 +17,7 @@ setup_file() {
         GIT_ALTERNATE_OBJECT_DIRECTORIES GIT_PREFIX GIT_COMMON_DIR GIT_NAMESPACE
 
     if [ ! -f "$RUNTIME_INSTALL_JS" ]; then
-        echo "ERROR: cli/dist がありません: $RUNTIME_INSTALL_JS (release レーンの cli build 失敗の疑い)" >&2
+        echo "ERROR: cli/dist がありません: $RUNTIME_INSTALL_JS (release テストスイートの cli build 失敗の疑い)" >&2
         return 1
     fi
 

@@ -6,7 +6,7 @@ pre-push 配下では pre-commit が PRE_COMMIT_FROM_REF / PRE_COMMIT_TO_REF を
 実リポの値で上書きされて、無関係なテストが落ちる。
 
 conftest の _PUSH_RANGE_ENV を空にしても、この env を外す autouse が機能しているかは外から見えない。
-そこで存在しない sha を env に付けたまま、block 系のケースを別 pytest プロセスで流す。
+そこで存在しない sha を env に付けたまま、block 系のケースを別 pytest プロセスで実行する。
 ケースは test_check_version_plan_required.py の test_01 を使う。
 通れば、env が外れてテスト内の base 解決が失敗していないことを固定できる。
 env が残っていると hook は base を解決できず skip（exit 0）して、test_01 の

@@ -1,4 +1,4 @@
-@e2e @eval
+@system @eval
 Feature: c-start が計画のコメントを見分ける
 
   Scenario: 直した形の計画の承認を、チャットに投稿する

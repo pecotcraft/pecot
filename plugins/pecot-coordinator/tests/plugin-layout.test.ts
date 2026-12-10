@@ -20,12 +20,12 @@ const ALLOWED_FILES = new Set([
   'vitest.config.ts',
   'tsconfig.json',
   'eslint.config.js',
-  'test-layers.txt',
+  'test-levels.txt',
   '.gitignore',
   'scripts/tsc.mjs',
 ])
 const ALLOWED_DIRECTORIES = ['skills/', 'tests/']
-// 依存の導入とテストのレーンが作るもの。git は追跡しない
+// 依存の導入とテストスイートが作るもの。git は追跡しない
 const GENERATED_DIRECTORIES = new Set(['node_modules', 'test-results'])
 const FORBIDDEN = ['bin', 'hooks', '.mcp.json']
 

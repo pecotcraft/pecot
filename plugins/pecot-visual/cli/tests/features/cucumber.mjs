@@ -5,6 +5,6 @@ import { featureProfiles } from '../../../../../libs/scenario-runs/src/cucumber/
 export default function profiles() {
   return featureProfiles({
     directory: import.meta.dirname,
-    resultsDir: path.resolve(import.meta.dirname, '../../../test-results/test-features-e2e/allure-results'),
+    resultsDir: path.resolve(import.meta.dirname, '../../../test-results/test-features-system/allure-results'),
   })
 }

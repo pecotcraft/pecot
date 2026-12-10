@@ -1,4 +1,4 @@
-"""CI のレーンとキャッシュの対象にしない target の名前を、.githooks/lib/nx-lanes.sh から読む。"""
+"""CI のテストスイートとキャッシュの対象にしない target の名前を、.githooks/lib/nx-lanes.sh から読む。"""
 
 from __future__ import annotations
 

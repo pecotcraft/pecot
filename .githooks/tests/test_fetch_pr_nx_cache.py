@@ -152,9 +152,9 @@ def test_pull_request_picks_latest_artifact(env: Env) -> None:
 
 @allure.title("artifact が存在しないと、run なしの理由を出力し、run_id を出力しない")
 def test_no_artifact_means_no_run(env: Env) -> None:
-    """失敗したレーンは artifact を上げないため、候補が 0 件になる場合のテストです。状態が `none`、理由が `run なし` になり、`run_id` を出力しないことを確認します。"""
+    """失敗したテストスイートは artifact を上げないため、候補が 0 件になる場合のテストです。状態が `none`、理由が `run なし` になり、`run_id` を出力しないことを確認します。"""
     with given_step("PR 7 に対応する artifact が 1 件も無い"):
-        # 失敗したレーンは artifact を上げないので、候補に出ない
+        # 失敗したテストスイートは artifact を上げないので、候補に出ない
         env.pr(7, HEAD)
         env.artifacts()
     with when_step("fetch-pr-nx-cache.sh を実行する"):

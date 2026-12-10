@@ -15,7 +15,7 @@ const ALLOWLIST = new Set(['pecot-dir-init.sh', 'pecot-gitignore-ensure.sh', 'pe
 describe('.pecot 書き込み規約', () => {
   it('mkdir を直接含む .sh は、許可した 3 ファイルだけにする', async () => {
     await explains('`.pecot` への書き込み規約のテストです。`hooks/lib` 配下の `.sh` のうち、`mkdir` を直接含むものが、許可した 3 ファイルだけであることを確認します。')
-    const hookCase = givenStepSync('フックの試験環境がある', () => createHookCase())
+    const hookCase = givenStepSync('フックのテスト環境がある', () => createHookCase())
     const libraryDirectory = givenStepSync('hooks/lib のパスがある', () => path.join(hooksDirectory, 'lib'))
     // 手前に # が無い行の mkdir のみ一致させる。コメント行は除外し、-l でファイル名だけを返す。
     const result = whenStepSync('lib 配下の .sh から mkdir を探す', () => run(hookCase, 'grep', ['-rlP', '--include=*.sh', '--exclude-dir=tests', String.raw`^[^#]*\bmkdir\b`, libraryDirectory]))

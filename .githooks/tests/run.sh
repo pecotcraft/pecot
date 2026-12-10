@@ -14,7 +14,7 @@ if [ "${#targets[@]}" -eq 0 ]; then
     targets=("$TESTS_DIR")
 fi
 
-# nx のレーンから動いたときだけ、Allure の結果を残す。--clean-alluredir は xdist の worker も消すので使わない。
+# nx のテストスイートから動いたときだけ、Allure の結果を残す。--clean-alluredir は xdist の worker も消すので使わない。
 report=()
 if [ -n "${NX_TASK_TARGET_TARGET:-}" ]; then
     results="$(dirname "$TESTS_DIR")/test-results/$NX_TASK_TARGET_TARGET/allure-results"
@@ -22,7 +22,7 @@ if [ -n "${NX_TASK_TARGET_TARGET:-}" ]; then
     report=(--alluredir "$results" -o "pecot_report_project=${NX_TASK_TARGET_PROJECT:-}" -o "pecot_report_lane=$NX_TASK_TARGET_TARGET")
 fi
 
-# シナリオの補助（scenario.py）を `from scenario import ...` で読めるようにする。-o は nx のレーンの報告の値だけに使うので、PYTHONPATH で渡す。
+# シナリオの補助（scenario.py）を `from scenario import ...` で読めるようにする。-o は nx のテストスイートの報告の値だけに使うので、PYTHONPATH で渡す。
 PYTHONPATH="$(dirname "$TESTS_DIR")/scripts/test_report/pytest${PYTHONPATH:+:$PYTHONPATH}"
 export PYTHONPATH
 

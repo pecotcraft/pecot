@@ -3,7 +3,7 @@ set -euo pipefail
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 PECOTV_PLUGIN_ROOT="$(cd "$SCRIPT_DIR/../.." && pwd)"
 
-# Chromium を使うレーンの前に、headless Chromium の起動を 1 回だけ試す (#1217)。OS のライブラリが足りなければ入れる。
+# Chromium を使うテストスイートの前に、headless Chromium の起動を 1 回だけ試す (#1217)。OS のライブラリが足りなければ入れる。
 # cli/dist は nx では pecot-visual:build-cli (dependsOn) が用意する。手動実行で無いときだけここで作る。
 
 # shellcheck source=pnpm-lib.sh

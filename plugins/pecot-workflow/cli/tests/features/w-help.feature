@@ -1,4 +1,4 @@
-@e2e @eval
+@system @eval
 Feature: w-help
 
   Scenario: pecot の使い方を尋ねると、w-help スキルが呼び出されてエラー無く答える

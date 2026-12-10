@@ -27,7 +27,7 @@ function runCore(hookCase: HookCase, scriptName: string, options: { readonly cwd
   return run(hookCase, path.join(coreDirectory, scriptName), [], options)
 }
 
-// 初期値は無効。止める・通すケースは設定で有効にして流す。
+// 初期値は無効。止める・通すケースは設定で有効にして実行する。
 function enabledNoVerifyCase(): HookCase {
   const hookCase = createHookCase()
   hooksConfig(hookCase).write({ 'git-no-verify-check': true })
@@ -210,7 +210,7 @@ describe('gh-command-check.sh', () => {
     ['GH_HOST=x\tgh pr create'],
   ]))('コマンドが $label のとき、終了コード 1 で止める', async (row) => {
     await explains(`\`gh-command-check.sh\` のテストです。コマンドが \`${row.label}\` の場合に、終了コード 1 で拒否することを確認します。`)
-    const hookCase = givenStepSync('フックの試験環境がある', () => createHookCase())
+    const hookCase = givenStepSync('フックのテスト環境がある', () => createHookCase())
     const result = whenStepSync('gh-command-check.sh を動かす', () => runCore(hookCase, 'gh-command-check.sh', { env: { HOOK_COMMAND: row.command } }))
     thenStepSync('終了コードが 1 で、該当のメッセージが出ている', () => {
       expect(result.exitCode).toBe(1)
@@ -246,7 +246,7 @@ describe('gh-command-check.sh', () => {
     'cat > doc.md <<EOF\ngh pr create is banned\nEOF',
   ]))('コマンドが $label のとき、何も出力せず通す', async (row) => {
     await explains(`\`gh-command-check.sh\` のテストです。コマンドが \`${row.label}\` の場合に、何も出力せず終了コード 0 で許可することを確認します。`)
-    const hookCase = givenStepSync('フックの試験環境がある', () => createHookCase())
+    const hookCase = givenStepSync('フックのテスト環境がある', () => createHookCase())
     const result = whenStepSync('gh-command-check.sh を動かす', () => runCore(hookCase, 'gh-command-check.sh', { env: { HOOK_COMMAND: row.command } }))
     thenStepSync('終了コードが 0 で、標準出力が空になっている', () => {
       expect(result.exitCode).toBe(0)
@@ -256,7 +256,7 @@ describe('gh-command-check.sh', () => {
 
   it('HOOK_COMMAND が未設定のとき、終了コード 2 を返す', async () => {
     await explains('`gh-command-check.sh` のテストです。環境変数 `HOOK_COMMAND` が設定されていない場合に、終了コード 2 を返すことを確認します。')
-    const hookCase = givenStepSync('フックの試験環境がある', () => createHookCase())
+    const hookCase = givenStepSync('フックのテスト環境がある', () => createHookCase())
     const result = whenStepSync('gh-command-check.sh を動かす', () => runCore(hookCase, 'gh-command-check.sh', { env: { HOOK_COMMAND: undefined } }))
     thenStepSync('終了コードが 2 になっている', () => {
       expect(result.exitCode).toBe(2)

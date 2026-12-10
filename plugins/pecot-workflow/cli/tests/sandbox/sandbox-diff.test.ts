@@ -93,7 +93,7 @@ const DEFAULT_BLOCKS_REVIEW = REVIEW
   .replace('      PECOT_REVIEW_EXTRA_ALLOWED_TOOLS: "Bash(.githooks/tests/run.sh *)"\n', '      PECOT_REVIEW_EXTRA_ALLOWED_TOOLS: ""\n')
   .replace('      - name: Install dependencies\n        run: pnpm install --frozen-lockfile\n', '')
 
-// 検証用の写しは、囲みの中が既定のままで、pecot の action を pecotcraft/pecot から呼び、このリポだけの step を持たない
+// テスト環境の写しは、囲みの中が既定のままで、pecot の action を pecotcraft/pecot から呼び、このリポだけの step を持たない
 const SANDBOX_REVIEW = DEFAULT_BLOCKS_REVIEW
   .replace('      # このリポだけの step\n      - name: Check out the pecot actions\n        uses: actions/checkout@0\n        with:\n          path: .pecot-actions\n\n', '')
   .replace('./.pecot-actions/actions/review-finish', 'pecotcraft/pecot/actions/review-finish@main')
@@ -327,7 +327,7 @@ class Side {
   }
 }
 
-// このリポ（Projects 1 番）と検証用（Projects 3 番）が、比べる項目で同じ状態から始める
+// このリポ（Projects 1 番）とテスト環境（Projects 3 番）が、比べる項目で同じ状態から始める
 class Scene {
   readonly this = new Side(THIS, 1, 26_538_811, currentConfig(1))
   readonly sandbox = new Side(SANDBOX, 3, 27_130_266, currentConfig(3))
@@ -346,7 +346,7 @@ class Scene {
 }
 
 function drift(name: string, thisSide: string, sandboxSide: string): string[] {
-  return [name, `  このリポ: ${thisSide}`, `  検証用: ${sandboxSide}`]
+  return [name, `  このリポ: ${thisSide}`, `  テスト環境: ${sandboxSide}`]
 }
 
 function drifted(result: Readonly<Result>): { status: number | null, stderr: string, lines: string[] } {
@@ -387,8 +387,8 @@ describe('sandbox-diff.sh', { timeout: 30_000 }, () => {
   })
 
   it('両方の設定が同じ場合は、ずれが 0 件になる', async () => {
-    await explains('本体リポジトリと検証用リポジトリの設定が同じ場合のテストです。「ずれは 0 件」と表示して、終了コード 0 で終了することを確認します。')
-    givenStepSync('本体リポジトリと検証用リポジトリの設定を、偽の GitHub に置く', () => {
+    await explains('本体リポジトリとテスト環境リポジトリの設定が同じ場合のテストです。「ずれは 0 件」と表示して、終了コード 0 で終了することを確認します。')
+    givenStepSync('本体リポジトリとテスト環境リポジトリの設定を、偽の GitHub に置く', () => {
       scene = setUpScene()
       scene.writeAll()
     })
@@ -398,8 +398,8 @@ describe('sandbox-diff.sh', { timeout: 30_000 }, () => {
     })
   })
 
-  it('検証用の必須チェックが 1 つ不足していると、required_status_checks の差異として表示する', async () => {
-    await explains('必須のステータスチェックの比較のテストです。検証用の ruleset から `version-plan` を除くと、`required_status_checks` の差異が表示され、検証用だけ `version-plan` を含まないことを確認します。')
+  it('テスト環境の必須チェックが 1 つ不足していると、required_status_checks の差異として表示する', async () => {
+    await explains('必須のステータスチェックの比較のテストです。テスト環境の ruleset から `version-plan` を除くと、`required_status_checks` の差異が表示されることを確認します。テスト環境だけが `version-plan` を含みません。')
     const { checks, thisChecks } = givenStepSync('偽の GitHub と作業用の状態を整える', () => {
       scene = setUpScene()
       const checks = scene.sandbox.rule('required_status_checks')
@@ -418,8 +418,8 @@ describe('sandbox-diff.sh', { timeout: 30_000 }, () => {
     })
   })
 
-  it('merge_queue の規則が検証用に存在しないと、検証用を「なし」として差異に表示する', async () => {
-    await explains('ruleset の `merge_queue` の規則の比較のテストです。検証用に規則が存在しない場合に、検証用の値を「なし」として差異に表示することを確認します。')
+  it('merge_queue の規則がテスト環境に存在しないと、テスト環境を「なし」として差異に表示する', async () => {
+    await explains('ruleset の `merge_queue` の規則の比較のテストです。テスト環境に規則が存在しない場合に、テスト環境の値を「なし」として差異に表示することを確認します。')
     givenStepSync('偽の GitHub の状態を整える', () => {
       scene = setUpScene()
       scene.sandbox.withoutRule('merge_queue')
@@ -427,13 +427,13 @@ describe('sandbox-diff.sh', { timeout: 30_000 }, () => {
     const queue = scene.this.rule('merge_queue')
     const expected = expectedDrifts(drift('ruleset main / merge_queue', compact(queue.parameters), 'なし'))
     const result = whenStepSync('sandbox-diff.sh を動かす', () => scene.run())
-    thenStepSync('検証用を「なし」として差異に表示する', () => {
+    thenStepSync('テスト環境を「なし」として差異に表示する', () => {
       expect(drifted(result)).toStrictEqual(expected)
     })
   })
 
-  it('code_scanning の規則が検証用に存在しなくても、比較の対象にしない', async () => {
-    await explains('ruleset の `code_scanning` の規則の扱いのテストです。検証用にこの規則が存在しなくても差異にならず、「ずれは 0 件」と表示することを確認します。')
+  it('code_scanning の規則がテスト環境に存在しなくても、比較の対象にしない', async () => {
+    await explains('ruleset の `code_scanning` の規則の扱いのテストです。テスト環境にこの規則が存在しなくても差異にならず、「ずれは 0 件」と表示することを確認します。')
     givenStepSync('偽の GitHub の状態を整える', () => {
       scene = setUpScene()
       scene.sandbox.withoutRule('code_scanning')
@@ -444,8 +444,8 @@ describe('sandbox-diff.sh', { timeout: 30_000 }, () => {
     })
   })
 
-  it.for(['pages-store', 'release-tags'])('本体リポジトリだけで使う ruleset %s が検証用に存在しなくても、比較の対象にしない', async (name) => {
-    await explains(`本体リポジトリだけで使う ruleset の扱いのテストです。\`${name}\` が検証用に存在しなくても差異にならず、「ずれは 0 件」と表示することを確認します。`)
+  it.for(['pages-store', 'release-tags'])('本体リポジトリだけで使う ruleset %s がテスト環境に存在しなくても、比較の対象にしない', async (name) => {
+    await explains(`本体リポジトリだけで使う ruleset の扱いのテストです。\`${name}\` がテスト環境に存在しなくても差異にならず、「ずれは 0 件」と表示することを確認します。`)
     givenStepSync('偽の GitHub の状態を整える', () => {
       scene = setUpScene()
       scene.this.rulesets.push({ ...makeRuleset(1, THIS), name })
@@ -456,7 +456,7 @@ describe('sandbox-diff.sh', { timeout: 30_000 }, () => {
     })
   })
 
-  it('除外の一覧にない名前の ruleset が検証用に存在しないと、ruleset の差異として表示する', async () => {
+  it('除外の一覧にない名前の ruleset がテスト環境に存在しないと、ruleset の差異として表示する', async () => {
     await explains('ruleset の比較のテストです。本体リポジトリだけに `other` という ruleset がある場合に、「ずれは 1 件」と `ruleset other` を表示することを確認します。')
     givenStepSync('偽の GitHub の状態を整える', () => {
       scene = setUpScene()
@@ -469,8 +469,8 @@ describe('sandbox-diff.sh', { timeout: 30_000 }, () => {
     })
   })
 
-  it('検証用のボードの選択肢が 1 つ多いと、board-fields の差異として表示する', async () => {
-    await explains('ボードの欄の比較のテストです。検証用の `pecot-status` に選択肢 `Done` を追加すると、`board-fields / pecot-status` の差異として、両方の選択肢の一覧を表示することを確認します。')
+  it('テスト環境のボードの選択肢が 1 つ多いと、board-fields の差異として表示する', async () => {
+    await explains('ボードの欄の比較のテストです。テスト環境の `pecot-status` に選択肢 `Done` を追加すると、`board-fields / pecot-status` の差異として、両方の選択肢の一覧を表示することを確認します。')
     const { expected } = givenStepSync('偽の GitHub と作業用の状態を整える', () => {
       scene = setUpScene()
       const field = find(scene.sandbox.fields(), f => f.name === 'pecot-status')
@@ -488,7 +488,7 @@ describe('sandbox-diff.sh', { timeout: 30_000 }, () => {
   })
 
   it('ボードの選択肢は、順序の違いも差異として扱う', async () => {
-    await explains('ボードの選択肢の順序のテストです。検証用の `pecot-lane` の選択肢を逆順にすると、`board-fields / pecot-lane` の差異として表示することを確認します。')
+    await explains('ボードの選択肢の順序のテストです。テスト環境の `pecot-lane` の選択肢を逆順にすると、`board-fields / pecot-lane` の差異として表示することを確認します。')
     givenStepSync('偽の GitHub と作業用の状態を整える', () => {
       scene = setUpScene()
       find(scene.sandbox.fields(), f => f.name === 'pecot-lane').options?.reverse()
@@ -522,7 +522,7 @@ describe('sandbox-diff.sh', { timeout: 30_000 }, () => {
   })
 
   it('board-sync の中身が違うと、両方の blob の sha と違う最初の行を出す（FR-032）', async () => {
-    await explains('ワークフローのファイルの比較のテストです。検証用の `pecot-board-sync.yml` の内容が違う場合に、両方の blob の sha と、内容が違う最初の行を差異として表示することを確認します。')
+    await explains('ワークフローのファイルの比較のテストです。テスト環境の `pecot-board-sync.yml` の内容が違う場合に、両方の blob の sha と、内容が違う最初の行を差異として表示することを確認します。')
     const { other } = givenStepSync('偽の GitHub と作業用の状態を整える', () => {
       scene = setUpScene()
       const other = BOARD_SYNC.replace('workflow_dispatch', 'push')
@@ -560,7 +560,7 @@ describe('sandbox-diff.sh', { timeout: 30_000 }, () => {
   })
 
   it('pecot の action を pecotcraft/pecot から呼び、このリポだけの step が無い写しは、ずれに出さない', async () => {
-    await explains('ワークフローのファイルの比較のテストです。検証用の写しが pecot の action を `pecotcraft/pecot` から呼び、このリポジトリだけの step を持たない場合に、差異にせず「ずれは 0 件」と表示することを確認します。')
+    await explains('ワークフローのファイルの比較のテストです。写しが pecot の action を `pecotcraft/pecot` から呼び、このリポジトリだけの step を持たない場合に、差異にせず「ずれは 0 件」と表示することを確認します。')
     givenStepSync('偽の GitHub の状態を整える', () => {
       scene = setUpScene()
       scene.sandbox.files['pecot-review.yml'] = SANDBOX_REVIEW
@@ -572,15 +572,15 @@ describe('sandbox-diff.sh', { timeout: 30_000 }, () => {
     })
   })
 
-  it('検証用に pecot-review.yml が無いと、検証用を「なし」としてずれに出す', async () => {
-    await explains('ワークフローのファイルの存在の比較のテストです。検証用に `pecot-review.yml` が存在しない場合は、検証用の値を「なし」と表示することを確認します。')
+  it('テスト環境に pecot-review.yml が無いと、テスト環境を「なし」としてずれに出す', async () => {
+    await explains('ワークフローのファイルの存在の比較のテストです。テスト環境に `pecot-review.yml` が存在しない場合は、テスト環境の値を「なし」と表示することを確認します。')
     givenStepSync('偽の GitHub の状態を整える', () => {
       scene = setUpScene()
       delete scene.sandbox.files['pecot-review.yml']
     })
     const expectedThis = `blob ${blob(REVIEW)}、1 行目: ${splitLines(REVIEW)[0] ?? ''}`
     const result = whenStepSync('sandbox-diff.sh を動かす', () => scene.run())
-    thenStepSync('検証用を「なし」としてずれに出す', () => {
+    thenStepSync('テスト環境を「なし」としてずれに出す', () => {
       expect(drifted(result)).toStrictEqual(expectedDrifts(drift('workflows / pecot-review.yml', expectedThis, 'なし')))
     })
   })
@@ -604,22 +604,22 @@ describe('sandbox-diff.sh', { timeout: 30_000 }, () => {
     })
   })
 
-  it('検証用に pecot-handoff.yml が存在しないと、検証用を「なし」として差異に表示する', async () => {
-    await explains('ワークフローのファイルの存在の比較のテストです。検証用に `pecot-handoff.yml` が存在しない場合は、検証用の値を「なし」と表示することを確認します。')
+  it('テスト環境に pecot-handoff.yml が存在しないと、テスト環境を「なし」として差異に表示する', async () => {
+    await explains('ワークフローのファイルの存在の比較のテストです。テスト環境に `pecot-handoff.yml` が存在しない場合は、テスト環境の値を「なし」と表示することを確認します。')
     givenStepSync('偽の GitHub の状態を整える', () => {
       scene = setUpScene()
       delete scene.sandbox.files['pecot-handoff.yml']
     })
     const expectedThis = `blob ${blob(HANDOFF)}、1 行目: ${splitLines(HANDOFF)[0] ?? ''}`
     const result = whenStepSync('sandbox-diff.sh を動かす', () => scene.run())
-    thenStepSync('検証用を「なし」として差異に表示する', () => {
+    thenStepSync('テスト環境を「なし」として差異に表示する', () => {
       expect(drifted(result)).toStrictEqual(expectedDrifts(drift('workflows / pecot-handoff.yml', expectedThis, 'なし')))
     })
   })
 
   it('pecot-review.yml の囲みの中身だけが違う写しは、ずれに出さない', async () => {
     await explains('利用者が自分のリポジトリに合わせて書く囲みの扱いのテストです。`pecot-review.yml` の `pecot-review:*:begin` と `:end` の間の行だけが違う場合に、「ずれは 0 件」と表示することを確認します。')
-    givenStepSync('検証用に、囲みの中が雛形の既定のままの写しを置く', () => {
+    givenStepSync('テスト環境に、囲みの中が雛形の既定のままの写しを置く', () => {
       scene = setUpScene()
       expect(DEFAULT_BLOCKS_REVIEW).not.toBe(REVIEW)
       scene.sandbox.files['pecot-review.yml'] = DEFAULT_BLOCKS_REVIEW
@@ -637,7 +637,7 @@ describe('sandbox-diff.sh', { timeout: 30_000 }, () => {
       const other = DEFAULT_BLOCKS_REVIEW.replace('claude-code-action@0', 'claude-code-action@1')
       return { other }
     })
-    givenStepSync('検証用に、囲みの後ろの行が違う写しを置く', () => {
+    givenStepSync('テスト環境に、囲みの後ろの行が違う写しを置く', () => {
       scene.sandbox.files['pecot-review.yml'] = other
     })
     // このリポの写しは囲みの中が 2 行多いので、同じ行の行番号が 2 つずれる
@@ -650,13 +650,13 @@ describe('sandbox-diff.sh', { timeout: 30_000 }, () => {
   })
 
   it('pecot-review.yml の囲みに end の目印が無いと、囲みの中身も比較して差異に表示する', async () => {
-    await explains('閉じていない囲みの扱いのテストです。検証用の `pecot-review:prepare` の囲みに `:end` の目印の行が存在しない場合に、囲みの中身も比較し、目印の行の代わりに現れた行を差異として表示することを確認します。')
+    await explains('閉じていない囲みの扱いのテストです。テスト環境の `pecot-review:prepare` の囲みに `:end` の目印の行が存在しない場合に、囲みの中身も比較し、目印の行の代わりに現れた行を差異として表示することを確認します。')
     const { other } = givenStepSync('偽の GitHub と作業用の状態を整える', () => {
       scene = setUpScene()
       const other = REVIEW.replace('      # pecot-review:prepare:end\n', '')
       return { other }
     })
-    givenStepSync('検証用に、end の目印の無い写しを置く', () => {
+    givenStepSync('テスト環境に、end の目印の無い写しを置く', () => {
       scene.sandbox.files['pecot-review.yml'] = other
     })
     const expectedThis = `blob ${blob(REVIEW)}、15 行目:       # pecot-review:prepare:end`
@@ -668,17 +668,17 @@ describe('sandbox-diff.sh', { timeout: 30_000 }, () => {
   })
 
   it.for(['ci.yml', 'codeql.yml'])('%s は、存在するかどうかだけを比較する', async (name) => {
-    await explains(`\`${name}\` の比較のテストです。内容が違っても差異にならず、検証用に存在しない場合だけ、「あり」と「なし」の差異として表示することを確認します。`)
-    givenStepSync('検証用に、内容の違うファイルがある', () => {
+    await explains(`\`${name}\` の比較のテストです。内容が違っても差異にならず、テスト環境に存在しない場合だけ、「あり」と「なし」の差異として表示することを確認します。`)
+    givenStepSync('テスト環境に、内容の違うファイルがある', () => {
       scene = setUpScene()
       scene.sandbox.withFile(name, 'name: other\n')
     })
-    const { same, missing } = whenStepSync('ファイルがある場合と、検証用から除いた場合で sandbox-diff.sh を動かす', () => {
+    const { same, missing } = whenStepSync('ファイルがある場合と、テスト環境から除いた場合で sandbox-diff.sh を動かす', () => {
       const withFile = scene.run()
       scene.sandbox.withoutFile(name)
       return { same: withFile, missing: scene.run() }
     })
-    thenStepSync('内容が違ってもずれは 0 件で、検証用に無い場合だけ、あり・なしの差異になる', () => {
+    thenStepSync('内容が違ってもずれは 0 件で、テスト環境に無い場合だけ、あり・なしの差異になる', () => {
       expect([same.status, same.stdout]).toStrictEqual([0, 'ずれは 0 件\n'])
       expect(drifted(missing)).toStrictEqual(expectedDrifts(drift(`workflows / ${name}`, 'あり', 'なし')))
     })
@@ -697,8 +697,8 @@ describe('sandbox-diff.sh', { timeout: 30_000 }, () => {
     })
   })
 
-  it('検証用の設定ファイルだけが旧い名前の形式だと、config-file の差異に両方の形式を表示する', async () => {
-    await explains('ボードの設定ファイル名の比較のテストです。検証用だけが旧い形式の場合に、`config-file` の差異として、現在の形式と旧い形式の両方を表示することを確認します。')
+  it('テスト環境の設定ファイルだけが旧い名前の形式だと、config-file の差異に両方の形式を表示する', async () => {
+    await explains('ボードの設定ファイル名の比較のテストです。テスト環境だけが旧い形式の場合に、`config-file` の差異として、現在の形式と旧い形式の両方を表示することを確認します。')
     givenStepSync('偽の GitHub の状態を整える', () => {
       scene = setUpScene()
       scene.sandbox.setConfigs(legacyConfig('pecot-sandbox', 'sandbox', 3))
@@ -709,20 +709,20 @@ describe('sandbox-diff.sh', { timeout: 30_000 }, () => {
     })
   })
 
-  it('検証用に比較対象のボードの設定ファイルが存在しないと、検証用を「なし」として差異に表示する', async () => {
-    await explains('ボードの設定ファイルの存在のテストです。検証用に設定ファイルが 1 つも存在しない場合に、`config-file` の差異として検証用の値を「なし」と表示することを確認します。')
+  it('テスト環境に比較対象のボードの設定ファイルが存在しないと、テスト環境を「なし」として差異に表示する', async () => {
+    await explains('ボードの設定ファイルの存在のテストです。テスト環境に設定ファイルが 1 つも存在しない場合に、`config-file` の差異としてテスト環境の値を「なし」と表示することを確認します。')
     givenStepSync('偽の GitHub の状態を整える', () => {
       scene = setUpScene()
       scene.sandbox.setConfigs()
     })
     const result = whenStepSync('sandbox-diff.sh を動かす', () => scene.run())
-    thenStepSync('検証用を「なし」として差異に表示する', () => {
+    thenStepSync('テスト環境を「なし」として差異に表示する', () => {
       expect(drifted(result)).toStrictEqual(expectedDrifts(drift('config-file', CURRENT_FORM, 'なし')))
     })
   })
 
   it('別のボードを指す設定ファイルは、比較の対象にしない', async () => {
-    await explains('ボードの設定ファイルの選択のテストです。検証用に別のボード（番号 9）を指す設定ファイルがあっても差異にならず、「ずれは 0 件」と表示することを確認します。')
+    await explains('ボードの設定ファイルの選択のテストです。テスト環境に別のボード（番号 9）を指す設定ファイルがあっても差異にならず、「ずれは 0 件」と表示することを確認します。')
     givenStepSync('偽の GitHub の状態を整える', () => {
       scene = setUpScene()
       scene.sandbox.setConfigs(currentConfig(3), currentConfig(9))
@@ -734,7 +734,7 @@ describe('sandbox-diff.sh', { timeout: 30_000 }, () => {
   })
 
   it('同じボードの設定ファイルが 2 つあると、形式を名前順につないで差異に表示する', async () => {
-    await explains('ボードの設定ファイルの重複のテストです。検証用に同じボードの設定ファイルが現在の形式と旧い形式で 2 つある場合に、`config-file` の差異として 2 つの形式を名前順に並べて表示することを確認します。')
+    await explains('ボードの設定ファイルの重複のテストです。テスト環境に同じボードの設定ファイルが現在の形式と旧い形式で 2 つある場合に、`config-file` の差異として 2 つの形式を名前順に並べて表示することを確認します。')
     givenStepSync('偽の GitHub の状態を整える', () => {
       scene = setUpScene()
       scene.sandbox.setConfigs(legacyConfig('pecot-sandbox', 'sandbox', 3), currentConfig(3))
@@ -746,7 +746,7 @@ describe('sandbox-diff.sh', { timeout: 30_000 }, () => {
   })
 
   it('どちらの形式にも合わない名前は、名前をそのまま表示する', async () => {
-    await explains('ボードの設定ファイル名の比較のテストです。検証用の設定ファイルの名前がどちらの形式にも合わない場合に、`config-file` の差異として `renamed.json` をそのまま表示することを確認します。')
+    await explains('ボードの設定ファイル名の比較のテストです。テスト環境の設定ファイルの名前がどちらの形式にも合わない場合に、`config-file` の差異として `renamed.json` をそのまま表示することを確認します。')
     givenStepSync('偽の GitHub と作業用の状態を整える', () => {
       scene = setUpScene()
       const [, config] = currentConfig(3)
@@ -758,8 +758,8 @@ describe('sandbox-diff.sh', { timeout: 30_000 }, () => {
     })
   })
 
-  it('検証用の設定の status に in_progress が存在しないと、config-options の差異に両方のキーを表示する', async () => {
-    await explains('設定ファイルの選択肢のキーの比較のテストです。検証用の `status` から `in_progress` を除くと、`config-options / status` の差異として両方のキーの一覧を表示することを確認します。')
+  it('テスト環境の設定の status に in_progress が存在しないと、config-options の差異に両方のキーを表示する', async () => {
+    await explains('設定ファイルの選択肢のキーの比較のテストです。テスト環境の `status` から `in_progress` を除くと、`config-options / status` の差異として両方のキーの一覧を表示することを確認します。')
     const { expected } = givenStepSync('偽の GitHub と作業用の状態を整える', () => {
       scene = setUpScene()
       const status = scene.sandbox.configFields()['status']
@@ -774,8 +774,8 @@ describe('sandbox-diff.sh', { timeout: 30_000 }, () => {
     })
   })
 
-  it('検証用の workflow の選択肢のキーが 1 つ多いと、config-options / workflow の差異として表示する', async () => {
-    await explains('設定ファイルの選択肢のキーの比較のテストです。検証用の `workflow` にキー `done` を追加すると、`config-options / workflow` の差異として両方のキーの一覧を表示することを確認します。')
+  it('テスト環境の workflow の選択肢のキーが 1 つ多いと、config-options / workflow の差異として表示する', async () => {
+    await explains('設定ファイルの選択肢のキーの比較のテストです。テスト環境の `workflow` にキー `done` を追加すると、`config-options / workflow` の差異として両方のキーの一覧を表示することを確認します。')
     const { expected } = givenStepSync('偽の GitHub と作業用の状態を整える', () => {
       scene = setUpScene()
       const workflow = scene.sandbox.configFields()['workflow']
@@ -792,8 +792,8 @@ describe('sandbox-diff.sh', { timeout: 30_000 }, () => {
     })
   })
 
-  it('検証用の設定に欄 status が存在しないと、検証用を「なし」として差異に表示する', async () => {
-    await explains('設定ファイルの欄の比較のテストです。検証用の設定に `status` の欄が存在しない場合に、`config-options / status` の差異として検証用の値を「なし」と表示することを確認します。')
+  it('テスト環境の設定に欄 status が存在しないと、テスト環境を「なし」として差異に表示する', async () => {
+    await explains('設定ファイルの欄の比較のテストです。テスト環境の設定に `status` の欄が存在しない場合に、`config-options / status` の差異としてテスト環境の値を「なし」と表示することを確認します。')
     const { expected } = givenStepSync('偽の GitHub と作業用の状態を整える', () => {
       scene = setUpScene()
       const fields = scene.sandbox.configFields()
@@ -802,13 +802,13 @@ describe('sandbox-diff.sh', { timeout: 30_000 }, () => {
       return { expected }
     })
     const result = whenStepSync('sandbox-diff.sh を動かす', () => scene.run())
-    thenStepSync('検証用を「なし」として差異に表示する', () => {
+    thenStepSync('テスト環境を「なし」として差異に表示する', () => {
       expect(drifted(result)).toStrictEqual(expected)
     })
   })
 
-  it('検証用の設定に project.fields が存在しないと、欄ごとの差異を表示して終了コード 1 で終了する', async () => {
-    await explains('設定ファイルの `project.fields` のテストです。検証用の設定にこれが存在しない場合に、`status` と `workflow` の 2 件の差異を表示して、終了コード 1 で終了することを確認します。')
+  it('テスト環境の設定に project.fields が存在しないと、欄ごとの差異を表示して終了コード 1 で終了する', async () => {
+    await explains('設定ファイルの `project.fields` のテストです。テスト環境の設定にこれが存在しない場合に、`status` と `workflow` の 2 件の差異を表示して、終了コード 1 で終了することを確認します。')
     givenStepSync('偽の GitHub と作業用の状態を整える', () => {
       scene = setUpScene()
       const [name, config] = currentConfig(3)
@@ -857,7 +857,7 @@ describe('sandbox-diff.sh', { timeout: 30_000 }, () => {
   })
 
   it('JSON として読み込めない設定ファイルは無視し、ずれが 0 件になる', async () => {
-    await explains('不正な設定ファイルの扱いのテストです。検証用に JSON として読み込めない設定ファイルがあっても、それを無視して「ずれは 0 件」と表示することを確認します。')
+    await explains('不正な設定ファイルの扱いのテストです。テスト環境に JSON として読み込めない設定ファイルがあっても、それを無視して「ずれは 0 件」と表示することを確認します。')
     givenStepSync('偽の GitHub の状態を整える', () => {
       scene = setUpScene()
       scene.sandbox.rawConfigs['broken.json'] = '{'
@@ -881,8 +881,8 @@ describe('sandbox-diff.sh', { timeout: 30_000 }, () => {
     })
   })
 
-  it('検証用の設定のディレクトリが存在しないと、error を表示して終了コード 2 で止まる', async () => {
-    await explains('設定のディレクトリを読み込めない場合のテストです。検証用のディレクトリの一覧が 404 になると、「gh が失敗しました」を含む `error:` のメッセージを標準エラーに表示して、終了コード 2 で終了することを確認します。')
+  it('テスト環境の設定のディレクトリが存在しないと、error を表示して終了コード 2 で止まる', async () => {
+    await explains('設定のディレクトリを読み込めない場合のテストです。テスト環境のディレクトリの一覧が 404 になると、「gh が失敗しました」を含む `error:` のメッセージを標準エラーに表示して、終了コード 2 で終了することを確認します。')
     givenStepSync('偽の GitHub の状態を整える', () => {
       scene = setUpScene()
       scene.sandbox.configs = undefined
@@ -894,8 +894,8 @@ describe('sandbox-diff.sh', { timeout: 30_000 }, () => {
     })
   })
 
-  it('検証用のボードの進行の欄だけが旧い名前だと、board-fields の 2 件の差異として表示する', async () => {
-    await explains('ボードの欄名の比較のテストです。検証用の `pecot-status` の欄が旧い名前 `pecot-workflow-sandbox` の場合に、それぞれの欄が片側に存在しない 2 件の差異として表示することを確認します。')
+  it('テスト環境のボードの進行の欄だけが旧い名前だと、board-fields の 2 件の差異として表示する', async () => {
+    await explains('ボードの欄名の比較のテストです。テスト環境の `pecot-status` の欄が旧い名前 `pecot-workflow-sandbox` の場合に、それぞれの欄が片側に存在しない 2 件の差異として表示することを確認します。')
     givenStepSync('偽の GitHub と作業用の状態を整える', () => {
       scene = setUpScene()
       find(scene.sandbox.fields(), f => f.name === 'pecot-status').name = 'pecot-workflow-sandbox'
@@ -907,7 +907,7 @@ describe('sandbox-diff.sh', { timeout: 30_000 }, () => {
       expect([lines[0], lines[1], lines[3], lines[4], lines[5], lines[7]]).toStrictEqual([
         'ずれは 2 件',
         'board-fields / pecot-status',
-        '  検証用: なし',
+        '  テスト環境: なし',
         'board-fields / pecot-workflow-sandbox',
         '  このリポ: なし',
         undefined,
@@ -916,7 +916,7 @@ describe('sandbox-diff.sh', { timeout: 30_000 }, () => {
   })
 
   it('マージ設定が違うと、merge-settings の差異として表示する', async () => {
-    await explains('リポジトリのマージ設定の比較のテストです。検証用の `allow_rebase_merge` だけが違う場合に、`merge-settings / allow_rebase_merge` の差異として両方の値を表示することを確認します。')
+    await explains('リポジトリのマージ設定の比較のテストです。テスト環境の `allow_rebase_merge` だけが違う場合に、`merge-settings / allow_rebase_merge` の差異として両方の値を表示することを確認します。')
     givenStepSync('偽の GitHub の状態を整える', () => {
       scene = setUpScene()
       scene.sandbox.settings['allow_rebase_merge'] = true
@@ -927,9 +927,9 @@ describe('sandbox-diff.sh', { timeout: 30_000 }, () => {
     })
   })
 
-  it('GH_TOKEN 1 つで、このリポ・検証用・ボードを読む', async () => {
-    await explains('`pecot-sandbox` の Actions が渡す token のテストです。環境変数 `GH_TOKEN` だけを渡した場合に、このリポ・検証用のリポ・GraphQL（ボードとマージの設定）のすべての呼び出しに同じ token が使われ、ずれ 0 件で終わることを確認します。')
-    givenStepSync('本体リポジトリと検証用リポジトリの設定を、偽の GitHub に置く', () => {
+  it('GH_TOKEN 1 つで、このリポ・テスト環境・ボードを読む', async () => {
+    await explains('`pecot-sandbox` の Actions が渡す token のテストです。環境変数 `GH_TOKEN` だけを渡した場合に、このリポ・テスト環境のリポ・GraphQL（ボードとマージの設定）のすべての呼び出しに同じ token が使われ、ずれ 0 件で終わることを確認します。')
+    givenStepSync('本体リポジトリとテスト環境リポジトリの設定を、偽の GitHub に置く', () => {
       scene = setUpScene()
       scene.writeAll()
     })
@@ -950,7 +950,7 @@ describe('sandbox-diff.sh', { timeout: 30_000 }, () => {
 
   it('マージの設定は、REST の repos/<repo> を呼ばず GraphQL で読む', async () => {
     await explains('マージの設定の読み方のテストです。push の権限が無い token では REST の値が `null` になります。`repos/<repo>` を呼ばず、GraphQL の `repository` だけから 5 つの設定を読むことを確認します。')
-    givenStepSync('本体リポジトリと検証用リポジトリの設定を、偽の GitHub に置く', () => {
+    givenStepSync('本体リポジトリとテスト環境リポジトリの設定を、偽の GitHub に置く', () => {
       scene = setUpScene()
       scene.writeAll()
     })
@@ -965,7 +965,7 @@ describe('sandbox-diff.sh', { timeout: 30_000 }, () => {
 
   it('認証に失敗すると、エラーを表示して終了コード 2 で止まる', async () => {
     await explains('gh の認証に失敗した場合のテストです。`HTTP 401` のメッセージを含む `error:` を標準エラーに表示し、標準出力は空のまま、終了コード 2 で終了することを確認します。')
-    givenStepSync('本体リポジトリと検証用リポジトリの設定を、偽の GitHub に置く', () => {
+    givenStepSync('本体リポジトリとテスト環境リポジトリの設定を、偽の GitHub に置く', () => {
       scene = setUpScene()
       scene.writeAll()
     })
@@ -981,7 +981,7 @@ describe('sandbox-diff.sh', { timeout: 30_000 }, () => {
 
   it('マージの設定の GraphQL が errors を返すと、gh のメッセージを表示して終了コード 2 で止まる', async () => {
     await explains('マージの設定を読む GraphQL の応答に `errors` があり、gh が `gh:` のメッセージを出して失敗する場合のテストです。そのメッセージを含む `error:` を表示し、終了コード 2 で終了することを確認します。')
-    givenStepSync('本体リポジトリと検証用リポジトリの設定を、偽の GitHub に置く', () => {
+    givenStepSync('本体リポジトリとテスト環境リポジトリの設定を、偽の GitHub に置く', () => {
       scene = setUpScene()
       scene.writeAll()
     })
@@ -1053,9 +1053,9 @@ describe('sandbox-diff.sh', { timeout: 30_000 }, () => {
     })
   })
 
-  it('検証用の ruleset を取得できないと、gh の失敗として終了コード 2 で止まる', async () => {
-    await explains('ruleset の取得に失敗した場合のテストです。検証用の ruleset の応答が存在しないと、「gh が失敗しました」を含む `error:` を標準エラーに表示して、終了コード 2 で終了することを確認します。')
-    givenStepSync('検証用の ruleset の応答を消す', () => {
+  it('テスト環境の ruleset を取得できないと、gh の失敗として終了コード 2 で止まる', async () => {
+    await explains('ruleset の取得に失敗した場合のテストです。テスト環境の ruleset の応答が存在しないと、「gh が失敗しました」を含む `error:` を標準エラーに表示して、終了コード 2 で終了することを確認します。')
+    givenStepSync('テスト環境の ruleset の応答を消す', () => {
       scene = setUpScene()
       scene.writeAll()
       rmSync(path.join(scene.workspace.fake, fixtureName(`repos/${SANDBOX}/rulesets/27130266`)))
