@@ -1,0 +1,52 @@
+<h2 dir="auto">Verified</h2>
+<h3 dir="auto">Rule 1. greet の挨拶をピリオドで終える</h3>
+<h4 dir="auto">Scenario: 名前を渡すと、Hello, Alice. と表示する（コンポーネントテスト）</h4>
+<ul dir="auto">
+<li>
+<p dir="auto">テスト — <code class="notranslate">src/greet.test.js</code> の「名前を渡すと、Hello, Alice. と表示する」</p>
+</li>
+<li>
+<p dir="auto">失敗の記録 — 実装の前に 1 件失敗</p>
+<div class="highlight highlight-text-shell-session" dir="auto"><pre class="notranslate">$ <span class="pl-s1">node --test src/greet.test.js</span>
+<span class="pl-c1">✖ 名前を渡すと、Hello, Alice. と表示する (1.250822ms)</span>
+<span class="pl-c1">✔ 名前を省くと、今までどおりエラーで止まる (0.412311ms)</span>
+<span class="pl-c1">ℹ tests 2</span>
+<span class="pl-c1">ℹ pass 1</span>
+<span class="pl-c1">ℹ fail 1</span>
+
+<span class="pl-c1">✖ failing tests:</span>
+
+<span class="pl-c1">test at src/greet.test.js:6:1</span>
+<span class="pl-c1">✖ 名前を渡すと、Hello, Alice. と表示する (1.250822ms)</span>
+<span class="pl-c1">  AssertionError [ERR_ASSERTION]: Expected values to be strictly equal:</span>
+<span class="pl-c1">  + actual - expected</span>
+
+<span class="pl-c1">  + 'Hello, Alice!'</span>
+<span class="pl-c1">  - 'Hello, Alice.'</span></pre></div>
+</li>
+<li>
+<p dir="auto">パスの記録 — 実装の後に 1 件パス</p>
+<div class="highlight highlight-text-shell-session" dir="auto"><pre class="notranslate">$ <span class="pl-s1">node --test src/greet.test.js</span>
+<span class="pl-c1">✔ 名前を渡すと、Hello, Alice. と表示する (0.583025ms)</span>
+<span class="pl-c1">✔ 名前を省くと、今までどおりエラーで止まる (0.398102ms)</span>
+<span class="pl-c1">ℹ tests 2</span>
+<span class="pl-c1">ℹ pass 2</span>
+<span class="pl-c1">ℹ fail 0</span></pre></div>
+</li>
+</ul>
+<h4 dir="auto">Scenario: 名前を省くと、今までどおりエラーで止まる（コンポーネントテスト）</h4>
+<ul dir="auto">
+<li>
+<p dir="auto">テスト — <code class="notranslate">src/greet.test.js</code> の「名前を省くと、今までどおりエラーで止まる」</p>
+</li>
+<li>
+<p dir="auto">失敗の記録 — 実装の前に 1 件パス（今の振る舞いを保つシナリオのため、失敗の代わりにパスを確かめた）</p>
+<div class="highlight highlight-text-shell-session" dir="auto"><pre class="notranslate">$ <span class="pl-s1">node --test src/greet.test.js</span>
+<span class="pl-c1">✔ 名前を省くと、今までどおりエラーで止まる (0.412311ms)</span></pre></div>
+</li>
+<li>
+<p dir="auto">パスの記録 — 実装の後に 1 件パス</p>
+<div class="highlight highlight-text-shell-session" dir="auto"><pre class="notranslate">$ <span class="pl-s1">node --test src/greet.test.js</span>
+<span class="pl-c1">✔ 名前を省くと、今までどおりエラーで止まる (0.398102ms)</span></pre></div>
+</li>
+</ul>
