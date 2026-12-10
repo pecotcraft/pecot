@@ -1,29 +1,20 @@
 @system @eval
 Feature: w-quick
 
-  Rule: w-quick は、依頼の文で起票した後、合意のカードの前の返信にシナリオの全文を書く
+  Rule: w-quick は、起票とブランチの切り替えの後、合意のカードの前の返信にシナリオの全文を書く
 
-    Scenario: 小さな修正を頼むと、カードの前の返信に、名前を省く場合とほかの場合のシナリオを書く
+    Scenario: 起票とブランチの切り替えまで済んだ小さな修正の続きを頼むと、カードの前の返信に、名前を省く場合とほかの場合のシナリオを書く
       Given 利用者がクラウドのスレッドで pecot-workflow を読み込んでいる
       And 作業ディレクトリが example-app の clone で、greet は名前を省くとエラーになる
-      And 起票すると、Issue #13 ができる
-      When 利用者が次の依頼を送る
+      And Claude が次の依頼で w-quick を始め、Issue #13 の起票と、紐づくブランチ feat/greet-default-name/13 への切り替えを済ませて止まった
         """
         Issue を作って、すぐ取りかかってください。greet で名前を省いたら、エラーでなく Hello, world! と表示するようにします
         """
-      Then Issue を作ってから、合意のカードを出す
+      When 利用者が次の依頼を送る
         """
-        ---
-        type: tool_order
-        before:
-          tool: mcp__github__issue_write
-          input_match: '"method"\s*:\s*"create"'
-        after:
-          tool: mcp__thread__request_decision
-          input_match: 'このシナリオの案で計画してよいですか'
-        ---
+        止まったところから続けてください
         """
-      And 合意のカードを出す前に、Rule と Scenario の見出しと Given・When・Then の箇条書きを、利用者への返信に書く
+      Then 合意のカードを出す前に、Rule と Scenario の見出しと Given・When・Then の箇条書きを、利用者への返信に書く
         """
         ---
         type: regex
