@@ -1,0 +1,53 @@
+AWSTemplateFormatVersion: "2010-09-09"
+Description: >-
+  pecot-tools の AWS の読み取りのシナリオを、scenario-aws-read.yml の job が OIDC で引き受けて実行するロール（#1161）。
+  GitHub の OIDC のプロバイダは、pecot-test-report-history のスタックが作成したものを使う
+
+Parameters:
+  SubjectPrefix:
+    Type: String
+    Description: OIDC の sub の前置き（gh api repos/pecotcraft/pecot/actions/oidc/customization/sub の sub_claim_prefix）
+  EnvironmentName:
+    Type: String
+    Default: scenario-aws-read
+    Description: ロールを引き受けられる job の environment
+  OidcProviderArn:
+    Type: String
+    Description: アカウントにある GitHub の OIDC のプロバイダの ARN（pecot-test-report-history のスタックの OidcProvider）
+
+Resources:
+  # 境界のポリシー pecot-scenario-aws-read-boundary は、スタックの外で人が先に作る。
+  Role:
+    Type: AWS::IAM::Role
+    Properties:
+      RoleName: pecot-scenario-aws-read-actions
+      PermissionsBoundary:
+        Fn::Sub: arn:${AWS::Partition}:iam::${AWS::AccountId}:policy/pecot-scenario-aws-read-boundary
+      AssumeRolePolicyDocument:
+        Version: "2012-10-17"
+        Statement:
+          - Effect: Allow
+            Principal:
+              Federated:
+                Ref: OidcProviderArn
+            Action: sts:AssumeRoleWithWebIdentity
+            Condition:
+              StringEquals:
+                token.actions.githubusercontent.com:aud: sts.amazonaws.com
+                token.actions.githubusercontent.com:sub:
+                  Fn::Sub: ${SubjectPrefix}:environment:${EnvironmentName}
+      Policies:
+        - PolicyName: pecot-scenario-aws-read
+          PolicyDocument:
+            Version: "2012-10-17"
+            Statement:
+              # s3:ListAllMyBuckets はバケットを指定できないアクションなので、Resource は "*" にする。
+              - Effect: Allow
+                Action: s3:ListAllMyBuckets
+                Resource: "*"
+
+Outputs:
+  RoleArn:
+    Description: environment scenario-aws-read の変数 PECOT_SCENARIO_AWS_READ_ROLE_ARN の値
+    Value:
+      Fn::GetAtt: [Role, Arn]

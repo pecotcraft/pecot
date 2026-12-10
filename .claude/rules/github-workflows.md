@@ -49,6 +49,8 @@ step 名は英語で、Actions でよく使う形にする。Actions の画面�
   - テストが落ちても run は成功で終わる。落ちるのは、結果を残さずに止まったテストスイートがあるときと、`allure generate` が失敗したとき
   - 履歴はリリース版だけで 10 件まで。S3 に置き、`history-get` が取り、`history-put` が戻す。この 2 つだけが environment `test-report-history` と OIDC で AWS に入る
   - pages-deploy が artifact を受けて公開する
+- `scenario-aws-read.yml`: 人が手で起動する。main 以外から起動すると止まる。environment `scenario-aws-read` と OIDC でバケットの一覧だけを読めるロールを引き受け、`pecot-tools-aws-read.feature` を実行する
+  - 実行の記録は、ジョブのログの `PECOT_SCENARIO_RECORD` で始まる行に出力する。記録の保存の手順は `.claude/skills/cuj-record/references/actions-run.md`
 - `codeql.yml`: CodeQL の解析（advanced setup）。リポの設定の default setup は止めておく
   - `actions/*/dist` を `paths-ignore` で外す。依存を同梱した生成物で、依存の既知の脆弱性は Dependabot が見る
 - `dependabot-auto-merge.yml`: minor・patch の PR に auto-merge を入れる
