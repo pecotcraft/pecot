@@ -876,7 +876,7 @@ _PECOTV_TEST_LANES = {
                 }
                 | _GITHOOKS_GRAPH,
             ),
-            # libs/text-rules のテストスイートは 1 本で、テストの変更は test-unit だけを選ぶ。
+            # libs/text-rules のテストスイートは test-unit と test-features の 2 本で、どちらも project のファイルすべてを入力に持つ。
             # ソースの変更は、配布ツリーに同梱する dist の元になるので、pecot-visual の release テストスイートにも届く (#1281)。
             # pecot-visual は text-rules をリンク（vendor/text-rules）で載せていて、nx がリンク先の変更を検知しない。
             # そのため text-constraints を使う test-cli / test-slidev も inputs に持つ (#1297)。
@@ -885,6 +885,7 @@ _PECOTV_TEST_LANES = {
                 "libs/text-rules/index.ts",
                 {
                     "text-rules:test-unit",
+                    "text-rules:test-features",
                     "nx-release:test-unit",
                     "pecot-visual:test-release",
                     "pecot-visual:test-cli",
@@ -898,6 +899,7 @@ _PECOTV_TEST_LANES = {
                 "libs/text-rules/package.json",
                 {
                     "text-rules:test-unit",
+                    "text-rules:test-features",
                     "nx-release:test-unit",
                     "pecot-visual:test-release",
                     "pecot-visual:test-cli",
@@ -905,7 +907,10 @@ _PECOTV_TEST_LANES = {
                     *_GITHOOKS_GRAPH,
                 },
             ),
-            ("libs/text-rules/tests/index.test.ts", {"text-rules:test-unit"}),
+            (
+                "libs/text-rules/tests/index.test.ts",
+                {"text-rules:test-unit", "text-rules:test-features"},
+            ),
             # project root の外を読む入力（check-engines-node-drift.sh は 2 つの cli のテストが起動する）。
             (
                 ".githooks/pre-commit/check-engines-node-drift.sh",
