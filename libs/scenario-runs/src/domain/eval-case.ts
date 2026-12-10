@@ -6,6 +6,7 @@ export const EVAL_RUNS = 3
 
 const PECOT_WORKFLOW_TOOLS: readonly string[] = [
   'project_list',
+  'project_get',
   'board_show',
   'board_check',
   'branch_check',

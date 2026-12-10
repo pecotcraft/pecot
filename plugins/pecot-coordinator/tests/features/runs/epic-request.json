@@ -1,0 +1,224 @@
+{
+  "schema": 2,
+  "feature": "plugins/pecot-coordinator/tests/features/epic-request.feature",
+  "scenarios": {
+    "利用者が Epic の起票を頼むと、coordinator は発言を引用してスレッドに w-backlog を頼む": {
+      "kind": "eval",
+      "result": "passed",
+      "commit": "0cf42bbdab32837b6a9f471eae84568745454380",
+      "executed_at": "2026-12-10T00:03:58.844Z",
+      "read_files": {
+        "known": true,
+        "files": [
+          {
+            "path": "libs/scenario-runs/src/cucumber/assert/hooks.ts",
+            "blob": "0963fb49a26ec11d33cef5f63bf5af9fe8188c41"
+          },
+          {
+            "path": "libs/scenario-runs/src/cucumber/assert/index.ts",
+            "blob": "7c74664f06cad88b72b6df0116cf0ce9f0d2bace"
+          },
+          {
+            "path": "libs/scenario-runs/src/cucumber/assert/steps.ts",
+            "blob": "293558f1b6a771d4054ace381e07f6286689aac2"
+          },
+          {
+            "path": "libs/scenario-runs/src/cucumber/assert/world.ts",
+            "blob": "940323c24179cd4177be6c6983272661a71928bf"
+          },
+          {
+            "path": "libs/scenario-runs/src/cucumber/eval/context.ts",
+            "blob": "9e27d634da0c30ecbe66e7a99d4151682ace7819"
+          },
+          {
+            "path": "libs/scenario-runs/src/cucumber/eval/givens.ts",
+            "blob": "c8a50dcc6b32da19a9a2d0b61df077c4e925069e"
+          },
+          {
+            "path": "libs/scenario-runs/src/cucumber/eval/index.ts",
+            "blob": "ee8b4081850ae2907d1e0f13bcc7e2c27ded481e"
+          },
+          {
+            "path": "libs/scenario-runs/src/cucumber/eval/run.ts",
+            "blob": "c1f328c1c1ede012aaf33f702a9c7868428bf833"
+          },
+          {
+            "path": "libs/scenario-runs/src/cucumber/eval/steps.ts",
+            "blob": "4bb2e0c1b79839aeb5b718ae38030732a8d7c485"
+          },
+          {
+            "path": "libs/scenario-runs/src/cucumber/eval/world.ts",
+            "blob": "acab77a278ceea3a999f903b8f77377a3e616972"
+          },
+          {
+            "path": "libs/scenario-runs/src/cucumber/layer-label.ts",
+            "blob": "3bcaeae615c327a0bb5b0150be0bbe13677ef0ee"
+          },
+          {
+            "path": "libs/scenario-runs/src/cucumber/profiles.mjs",
+            "blob": "29d5dce71a57d1b37352245df0aee0186ac5b89e"
+          },
+          {
+            "path": "libs/scenario-runs/src/cucumber/run-directory.ts",
+            "blob": "5aaa8924a729b78c890a2b9526a296717ab67925"
+          },
+          {
+            "path": "libs/scenario-runs/src/cucumber/run-profile.mjs",
+            "blob": "f49980eed9062231347989c6f7b53a6b23b090ca"
+          },
+          {
+            "path": "libs/scenario-runs/src/cucumber/tsx-register.mjs",
+            "blob": "257bae887a39c30dd79cd515e429d526faafc44e"
+          },
+          {
+            "path": "libs/scenario-runs/src/domain/eval-case.ts",
+            "blob": "73a21193ae1f1acd9591994a00a61e78e7c02fb4"
+          },
+          {
+            "path": "libs/scenario-runs/src/domain/eval-output.ts",
+            "blob": "a37bbba417696609540f79e6ccca3186a03b27fc"
+          },
+          {
+            "path": "libs/scenario-runs/src/infra/copy-plugin.ts",
+            "blob": "d10a3cf98d4d63ab30b4d94fc2fc537503fcd1ad"
+          },
+          {
+            "path": "libs/scenario-runs/src/infra/plugin-eval.ts",
+            "blob": "7410b4e35b2342c766a405b9f99b89d7852f82b7"
+          },
+          {
+            "path": "plugins/pecot-coordinator/.claude-plugin/plugin.json",
+            "blob": "e2f093499bf2d57583caf70c2bdb5f08ec4b84ca"
+          },
+          {
+            "path": "plugins/pecot-coordinator/skills/c-patrol/SKILL.md",
+            "blob": "59002a7531a56f81ac7dd0426e6660b032df4fcf"
+          },
+          {
+            "path": "plugins/pecot-coordinator/skills/c-start/SKILL.md",
+            "blob": "3a9da030d4db0ac45953ef1c825c4985aeae369f"
+          },
+          {
+            "path": "plugins/pecot-coordinator/skills/c-start/references/setup.md",
+            "blob": "24c88cfb10ba8a8d86aca67e1ed7b1064f61929d"
+          },
+          {
+            "path": "plugins/pecot-coordinator/tests/features/cucumber.mjs",
+            "blob": "76463d662140316dfe0194bfd8bd27975082afc4"
+          },
+          {
+            "path": "plugins/pecot-coordinator/tests/features/epic-request.feature",
+            "blob": "7c145e2802a9527898302168bd2cff9909cc092d"
+          },
+          {
+            "path": "plugins/pecot-coordinator/tests/features/steps/eval/epic-request.ts",
+            "blob": "d2184369cb9ca50991290947d64e6f708611a570"
+          },
+          {
+            "path": "plugins/pecot-coordinator/tests/features/steps/eval/plan-comment.ts",
+            "blob": "1033b43b5ac09ce922564d49794fcb67690fca16"
+          },
+          {
+            "path": "plugins/pecot-coordinator/tests/features/support/mocks-epic-request/github/_server.md",
+            "blob": "f28e5d9f127e5e096817171cde6f186c479093a1"
+          },
+          {
+            "path": "plugins/pecot-coordinator/tests/features/support/mocks-epic-request/github/_tools.json",
+            "blob": "ca10cb765514413dfd3d1cf4f440f105ac4b853b"
+          },
+          {
+            "path": "plugins/pecot-coordinator/tests/features/support/mocks-epic-request/thread/_tools.json",
+            "blob": "79d56bd6b3ff4c934b2f847a934c06c15e1c2f09"
+          },
+          {
+            "path": "plugins/pecot-coordinator/tests/features/support/mocks-epic-request/thread/list_threads.md",
+            "blob": "9761953c8a707ce3a613aded5c4a0293ee5ff4b3"
+          },
+          {
+            "path": "plugins/pecot-coordinator/tests/features/support/mocks-epic-request/thread/post_message.md",
+            "blob": "e366020367fa1719d400c13c1676530651e7121f"
+          },
+          {
+            "path": "plugins/pecot-coordinator/tests/features/support/mocks-epic-request/thread/read_project_chat.md",
+            "blob": "c60f601635d05914b0daee396a5e14ec995d5796"
+          },
+          {
+            "path": "plugins/pecot-coordinator/tests/features/support/mocks-epic-request/thread/read_thread.md",
+            "blob": "816b045488d3d14a366feb965a49e8f4415b309c"
+          },
+          {
+            "path": "plugins/pecot-coordinator/tests/features/support/mocks-epic-request/thread/start_thread.md",
+            "blob": "bab8d019fd748b348b902013bc232f4a99e7f5f0"
+          },
+          {
+            "path": "plugins/pecot-coordinator/tests/features/support/mocks/github/_server.md",
+            "blob": "3418fad47eadf40151cc9bc30424e006a9e16669"
+          },
+          {
+            "path": "plugins/pecot-coordinator/tests/features/support/mocks/github/_tools.json",
+            "blob": "dd0c623eac592622e3f85ee1a6172a742e5d3fa0"
+          },
+          {
+            "path": "plugins/pecot-coordinator/tests/features/support/mocks/github/fixtures/issue_read/get-13.json",
+            "blob": "858f5fbb9b97d97e4bbac807afaf7921e3f9747e"
+          },
+          {
+            "path": "plugins/pecot-coordinator/tests/features/support/mocks/github/fixtures/issue_read/get_comments-13.json",
+            "blob": "cbb5f2b6314474f604bb57804df6a49dadbadbea"
+          },
+          {
+            "path": "plugins/pecot-coordinator/tests/features/support/mocks/github/fixtures/projects_list/list_project_fields.json",
+            "blob": "aa8dff60ab500826e6b0fbbb6dd8efe2455a597c"
+          },
+          {
+            "path": "plugins/pecot-coordinator/tests/features/support/mocks/github/fixtures/projects_list/list_project_items.json",
+            "blob": "7a227a498a1ee8db6986b10ff34fd2fe69260bb6"
+          },
+          {
+            "path": "plugins/pecot-coordinator/tests/features/support/mocks/github/issue_read.md",
+            "blob": "8b73237278b6bbc0aa9d7a4eb5b8cac59df36978"
+          },
+          {
+            "path": "plugins/pecot-coordinator/tests/features/support/mocks/github/list_branches.md",
+            "blob": "6ddde3bcf71d76d269e9a5c7d5dceedfdccad34b"
+          },
+          {
+            "path": "plugins/pecot-coordinator/tests/features/support/mocks/github/list_pull_requests.md",
+            "blob": "fe51488c7066f6687ef680d6bfaa4f7768ef205c"
+          },
+          {
+            "path": "plugins/pecot-coordinator/tests/features/support/mocks/github/projects_list.md",
+            "blob": "9e2aa468e77dcc6aaf08d2eb72f63b5842f941af"
+          },
+          {
+            "path": "plugins/pecot-coordinator/tests/features/support/mocks/thread/_tools.json",
+            "blob": "7eb93e05226ffde68454764f65536f14e81b872b"
+          },
+          {
+            "path": "plugins/pecot-coordinator/tests/features/support/mocks/thread/list_threads.md",
+            "blob": "140fd923c3c73beb5451050067bc3e845e209a3a"
+          },
+          {
+            "path": "plugins/pecot-coordinator/tests/features/support/mocks/thread/post_message.md",
+            "blob": "e366020367fa1719d400c13c1676530651e7121f"
+          },
+          {
+            "path": "plugins/pecot-coordinator/tests/features/support/mocks/thread/read_project_chat.md",
+            "blob": "8ba48d829efa26a8b740400a89179e9f3fe9a1f4"
+          },
+          {
+            "path": "plugins/pecot-coordinator/tests/features/support/mocks/thread/read_thread.md",
+            "blob": "e392e885fd6ecec17479e5c6724a9eead676ab10"
+          }
+        ]
+      },
+      "eval": {
+        "runs": 3,
+        "pass_rate": 1,
+        "threshold": 0.66,
+        "without_plugin_pass_rate": 0,
+        "previous_pass_rate": 1
+      }
+    }
+  }
+}

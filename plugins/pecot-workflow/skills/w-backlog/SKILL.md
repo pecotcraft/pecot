@@ -10,7 +10,7 @@ argument-hint: "[Epic の内容]"
 
 # Epic の作成
 
-**ボードを確認する→既存Epicを確認→集約リポジトリの確認→Epic Issueを作成→完了報告。**
+**ボードを確認する→既存Epicを確認→Epic の範囲を確かめる→集約リポジトリの確認→Epic の題と本文を書く→起票する内容を確かめる→Epic Issueを作成→完了報告。**
 
 利用者が Epic の登録を明示して頼んだときに使う。Epic の Issue を作って Backlog に置いたら終わる。実装は `/pecot-w:w-ready` でサブタスクを作成し、`/pecot-w:w-active` で行う。
 
@@ -37,28 +37,36 @@ Backlog内に類似のEpicがないか確認する。
 - 類似Epicがある場合は、統合や調整を提案する
 - 重複する Epic を作らないよう、Backlog を確かめてから Step 3 へ進む
 
-### Step 3: 集約リポジトリの確認
+### Step 3: Epic の範囲を確かめる
+
+利用者の依頼から、Epic の目的と、利用者にとっての変化を読み取る。依頼の名詞ごとに、指すもの（誰の何か）の候補を挙げる。依頼に無い範囲が Epic に入らないよう、次のときは題と本文を書く前に決定のカードで範囲を利用者に聞く。
+
+- 依頼から目的を読み取れない
+- 名詞の指すものの候補が 2 つ以上ある（例: 「設定」が、製品の既定の値か、利用者が記入した値か）
+
+範囲はこの Step で決め、Step 6 では決めた範囲で書いた題と本文を確かめる。目的を果たす方法・対象の絞り込みなどの細部は、Epic の分解（`/pecot-w:w-breakdown`）で決める。
+
+### Step 4: 集約リポジトリの確認
 
 Epic の作成先を決めるため、pecot-workflow の MCP ツール `project_get` を使って、集約リポジトリ（`aggregation_repo`）の設定を確かめる。
 
-- **設定済み** → Step 4 へ進む
+- **設定済み** → Step 5 へ進む
 - **未設定** → 決定のカードで次の 2 つから選んでもらい、答えで分岐する
 
 | 選択肢の名前 | 動作 |
 |---|---|
 | 先に設定する | `/pecot-w:w-onboarding` を案内して、このスキルを中断する |
-| 個別のリポジトリに作る | 分散運用で Step 4 へ進む。作成時は `owner`・`repo` が必須 |
+| 個別のリポジトリに作る | 分散運用で Step 5 へ進む。作成時は `owner`・`repo` が必須 |
 
 既存 Epic の移送を避けるため、「先に設定する」を推奨にする。
 
-### Step 4: Epic Issueを作成
+### Step 5: Epic の題と本文を書く
 
 1. pecot-workflow の MCP サーバの resource `pecot-template://issue/epic` を読み、Epic のテンプレートのファイルを作る
 2. できたファイルを編集する
    - YAMLフロントマターを設定する
    - Issue本文を記述する（テンプレート冒頭コメントの `読者:`・`書き方:` に従う）
-3. pecot-workflow の MCP ツール `issue_check` に通してから、公式の MCP の `issue_write` で作り、`projects_write` でボードに足して欄を書く。手順は [GitHub に公式の MCP と github-ops で書く](../w-help/references/github-write.md) の「Issue を作る」。
-   公式の MCP のつなぎ方は [公式の MCP をつなぐ](../w-help/references/official-mcp.md) にある
+3. pecot-workflow の MCP ツール `issue_check` に通す
 
 ツールが出力したファイルのセクション構造を保って本文を埋める。テンプレート冒頭コメントの `読者:`（Epic を分解する人）の判断に使う情報だけを書く。
 
@@ -71,11 +79,26 @@ Epic の作成先を決めるため、pecot-workflow の MCP ツール `project_
 #### 作成先のリポジトリ
 
 - 集約リポジトリ設定済 → `owner`・`repo` に、pecot-workflow の MCP ツール `project_get`（`key: aggregation_repo`）の集約リポジトリを書く
-- 集約リポジトリ未設定（Step 3 で「個別のリポジトリに作る」を選んだ）→ `owner`・`repo` に、作るリポを書く
+- 集約リポジトリ未設定（Step 4 で「個別のリポジトリに作る」を選んだ）→ `owner`・`repo` に、作るリポを書く
 - ユーザーが実装リポ名を挙げても、まず Epic を集約リポジトリに作る案を示す。Epic を集約リポジトリ以外に作る例外のときだけ、そのリポを書く（`issue_check` は警告を出しつつ通す）
 - 詳細マトリクス: [Issue/PR フロー基本ルール](../w-help/references/issue-flow-rules.md)
 
-### Step 5: 完了報告
+### Step 6: 起票する内容を確かめる
+
+1. Step 5 で書いた題と本文の全文を、スレッドに投稿して利用者に示す。ファイルと `issue_check` に渡した文は、利用者には見えない
+2. 投稿した題と本文で起票してよいかを、決定のカードで利用者に聞く
+
+| 選択肢の名前 | 動作 |
+|---|---|
+| 起票する | 聞き直さずに Step 7 へ進み、示した題と本文で起票する |
+| 直しを伝える | 利用者がスレッドに書いた直しを題と本文に入れ、この Step をやり直す |
+
+### Step 7: Epic Issueを作成
+
+公式の MCP の `issue_write` で作り、`projects_write` でボードに足して欄を書く。手順は [GitHub に公式の MCP と github-ops で書く](../w-help/references/github-write.md) の「Issue を作る」。
+公式の MCP のつなぎ方は [公式の MCP をつなぐ](../w-help/references/official-mcp.md) にある
+
+### Step 8: 完了報告
 
 ユーザーに以下を報告する。
 
