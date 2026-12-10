@@ -1,10 +1,10 @@
 ---
 name: c-start
 description: |
-  claude.ai のプロジェクトの coordinator として、pecot のボードの Issue の作業をスレッドに始めさせます。シナリオの合意と計画の承認を頼み、Ready の Issue ごとに着手のカードで聞き、承認された Issue のスレッドを立てます。利用者が名指しした Epic の分解のスレッドも立てます。利用者が頼んだ Epic の起票のスレッドも立てます。
-  Use when acting as the coordinator of a claude.ai project that runs the pecot workflow, each time the user writes in the project or a thread asks for it — asking the user to agree on scenarios and approve plans, asking whether to start each Ready Issue, starting a thread for each approved Issue, a thread that breaks down an Epic the user names and a thread that files an Epic the user asks for, and checking that the plugins and the pecot actions are in place.
+  claude.ai のプロジェクトの coordinator として、pecot のボードの Issue の作業をスレッドに始めさせます。シナリオの合意と計画の承認を頼み、Ready の Issue ごとに着手のカードで聞き、承認された Issue のスレッドを立てます。利用者が名指しした Epic の分解のスレッドも立てます。
+  Use when acting as the coordinator of a claude.ai project that runs the pecot workflow, each time the user writes in the project or a thread asks for it — asking the user to agree on scenarios and approve plans, asking whether to start each Ready Issue, starting a thread for each approved Issue and a thread that breaks down an Epic the user names, and checking that the plugins and the pecot actions are in place.
   Do NOT use inside a thread that works on one Issue (use the pecot-w skills such as w-active, w-quick, w-breakdown and w-pr).
-when_to_use: "Ready の Issue の作業を始めたい、届いた計画を承認したい、ボードの Issue をスレッドに割り振りたい、Epic の分解をスレッドに始めさせたい、Epic を起票したい"
+when_to_use: "Ready の Issue の作業を始めたい、届いた計画を承認したい、ボードの Issue をスレッドに割り振りたい、Epic の分解をスレッドに始めさせたい"
 ---
 
 # Issue の作業を始めさせる
