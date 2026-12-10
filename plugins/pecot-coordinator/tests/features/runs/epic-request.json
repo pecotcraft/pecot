@@ -5,8 +5,8 @@
     "利用者が Epic の起票を頼むと、coordinator は発言を引用してスレッドに w-backlog を頼む": {
       "kind": "eval",
       "result": "passed",
-      "commit": "514d0b96fc58ad22722cd6a5e6d5128e94a619ff",
-      "executed_at": "2026-12-09T16:49:15.823Z",
+      "commit": "0cf42bbdab32837b6a9f471eae84568745454380",
+      "executed_at": "2026-12-10T00:03:58.844Z",
       "read_files": {
         "known": true,
         "files": [
@@ -96,7 +96,7 @@
           },
           {
             "path": "plugins/pecot-coordinator/skills/c-start/SKILL.md",
-            "blob": "8bc8f9abb32ee5a068949d99534f2254e384efd8"
+            "blob": "3a9da030d4db0ac45953ef1c825c4985aeae369f"
           },
           {
             "path": "plugins/pecot-coordinator/skills/c-start/references/setup.md",
