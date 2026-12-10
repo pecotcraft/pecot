@@ -65,7 +65,7 @@ pecot-workflow の MCP ツール `workflow_doctor`（`name: "handoff"`）で、�
 
 ## 起動のトリガー
 
-`pull_request_target` の `closed` で起き、次の 3 つがそろうときだけ動きます。
+`pull_request` の `closed` の契機で、次の 3 つがそろうときだけ実行されます。
 
 - PR がマージされた（マージせずに閉じた PR は対象外）
 - head が同じリポのブランチ（fork の PR は対象外）
@@ -73,7 +73,8 @@ pecot-workflow の MCP ツール `workflow_doctor`（`name: "handoff"`）で、�
 
 merge queue が PR をマージしたときも動きます。
 
-`pull_request_target` は、既定のブランチのテンプレートで動きます。テンプレートは PR のコードを checkout せず、設定の JSON のある既定のブランチだけを読みます。PR の変更は `gh pr diff` で読みます。
+GitHub は、`pull_request` の契機で、PR を base のブランチにマージした状態のテンプレートを実行します。テンプレートは PR のコードを checkout せず、設定の JSON のある既定のブランチだけを読みます。PR の変更は `gh pr diff` で読みます。
+公開リポでも既定の設定のままテンプレートを実行できるよう、`pull_request_target` は使いません。GitHub は、公開リポの `pull_request_target` の実行を既定で禁止します。
 
 ## 権限
 

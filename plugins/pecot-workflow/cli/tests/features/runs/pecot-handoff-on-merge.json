@@ -1,0 +1,17 @@
+{
+  "schema": 2,
+  "feature": "plugins/pecot-workflow/cli/tests/features/pecot-handoff-on-merge.feature",
+  "scenarios": {
+    "同じリポのブランチの PR をマージすると、handoff の run が pull_request の契機で動き、成功する": {
+      "kind": "assert",
+      "result": "passed",
+      "commit": "5f3c004cc4dfc13180e3d67189cb46a1585abea9",
+      "executed_at": "2026-12-10T04:49:17.373Z",
+      "read_files": {
+        "known": false,
+        "files": []
+      },
+      "eval": null
+    }
+  }
+}

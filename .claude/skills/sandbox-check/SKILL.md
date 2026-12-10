@@ -179,7 +179,7 @@ claude --plugin-dir <作業ツリー>/plugins/pecot-workflow
 1. 作業ツリーで `pnpm exec nx run pecot-actions:build` を打って `dist` を作り直し、作業ブランチに commit して push する
 2. 作業ツリーのテンプレートを写し、`pecotcraft/pecot/actions/<処理>@pecot-actions/v<版>` の `@` の後ろだけを作業ブランチの名前に置き換える
 3. テスト環境の clone で、写しを入れる PR を「基本の流れ」の手順で作る。`gh pr merge <番号> -R pecotcraft/pecot-sandbox` で merge queue に入れる。マージ方法は merge queue が決めるので、`--squash` などを付けない。
-   `pull_request_target`・`issues` は既定のブランチの定義で動くので、マージするまで直した定義では動かない。
+   `issues` の契機では既定のブランチの workflow を実行するので、マージするまで修正した workflow は実行されない。`pull_request` の契機では、PR を base のブランチにマージした状態の workflow を実行する。
    `workflow_dispatch` は、起動するときに渡す `ref` のブランチの定義で動く。既定のブランチに同じ名前のファイルがあれば、写しを入れたブランチを `ref` にして、マージの前に動かせる
 4. PR・Issue を変えるか、`gh workflow run pecot-board-sync.yml -R pecotcraft/pecot-sandbox` で起動し、次の 2 つを確かめる
    - 実行の `Sync the board` の step が成功し、ログに `moved:`・`set:` の行が出ること

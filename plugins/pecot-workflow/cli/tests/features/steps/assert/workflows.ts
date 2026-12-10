@@ -244,7 +244,8 @@ function useWorkingTreeMarketplace(text: string, step: string, sha: string): str
 function workingTreeTemplate(name: string, sha: string): string {
   const source = readFileSync(path.join(REPO_ROOT, 'actions', 'templates', `${name}.yml`), 'utf8')
   const pinned = source.replaceAll(/(pecotcraft\/pecot\/actions\/[\w-]+)@pecot-actions\/v[\d.]+/g, (_match, action: string) => `${action}@${sha}`)
-  if (pinned === source) throw new Error(`雛形 ${name} に、版の付いた pecot の action の行がありません`)
+  // handoff は pecot の action を呼ばず、プラグインだけを作業ツリーから読む
+  if (pinned === source && name !== 'pecot-handoff') throw new Error(`雛形 ${name} に、版の付いた pecot の action の行がありません`)
   if (name === 'pecot-review') return useWorkingTreeMarketplace(pinned, 'Review', sha)
   if (name === 'pecot-handoff') return useWorkingTreeMarketplace(pinned, 'Hand off', sha)
   return pinned
@@ -422,12 +423,23 @@ function describeRuns(runs: readonly WorkflowRun[]): string {
   return runs.map(run => `${String(run.id)} ${run.displayTitle} (${run.event}, ${run.status}, ${run.conclusion || '-'})`).join('; ') || 'なし'
 }
 
+// gh pr merge は merge queue に入れて戻るので、PR を作ったときの run を除くよう、GitHub の merged_at より後の run を選ぶ
+function mergedAt(world: AssertWorld): number | 'pending' | undefined {
+  if (world.commands.every(command => !command.includes('gh pr merge'))) return undefined
+  const target = sandboxOf(world)
+  const merged = gh(['api', `repos/${target.repo}/pulls/${String(numberOf(world, 'pr'))}`, '--jq', '.merged_at // ""']).trim()
+  return merged === '' ? 'pending' : Date.parse(merged)
+}
+
 function matchTemplateRuns(world: AssertWorld, name: string, event: string): WorkflowRun[] {
   const target = sandboxOf(world)
   const state = stateOf(world)
-  return listRuns(target.repo, `${name}.yml`, event, whenStarted(world) - 5000).filter(run => (event === 'workflow_dispatch'
-    ? run.headBranch === state.ref
-    : run.displayTitle.includes(target.titlePrefix) && !state.installTitles.includes(run.displayTitle)))
+  const merged = event === 'workflow_dispatch' ? undefined : mergedAt(world)
+  return merged === 'pending'
+    ? []
+    : listRuns(target.repo, `${name}.yml`, event, merged ?? whenStarted(world) - 5000).filter(run => (event === 'workflow_dispatch'
+        ? run.headBranch === state.ref
+        : run.displayTitle.includes(target.titlePrefix) && !state.installTitles.includes(run.displayTitle)))
 }
 
 async function waitTemplateRuns(world: AssertWorld, name: string, event: string): Promise<readonly WorkflowRun[]> {
@@ -632,6 +644,22 @@ Given('雛形の確かめに、前提の Issue を閉じる PR がある', async
   const branch = `${target.branchPrefix}/${String(prerequisite)}`
   await branchWithFile(this, { branch, from: 'main', file: `cuj/prerequisite-${String(prerequisite)}.md`, content: '# 前提\n\nシナリオの前提の変更です。\n' })
   remember(this, 'pr', 'CUJ_PR', await createPull(this, '前提の Issue を閉じる', branch, 'main', `Closes #${String(prerequisite)}`))
+})
+
+Given('雛形の確かめに、検証用のリポにモデルの資格情報があり、main に pecot のプロジェクトの設定がある', function (this: AssertWorld) {
+  const target = sandboxOf(this)
+  const secrets = ghJson(['api', `repos/${target.repo}/actions/organization-secrets`, '--jq', '[.secrets[].name]'])
+  if (!Array.isArray(secrets) || !secrets.includes('CLAUDE_CODE_OAUTH_TOKEN')) throw new Error(`検証用のリポから CLAUDE_CODE_OAUTH_TOKEN が読めません: ${JSON.stringify(secrets)}`)
+  const configs = ghJson(['api', `repos/${target.repo}/contents/.pecot/config/projects?ref=main`, '--jq', '[.[].name]'])
+  if (!Array.isArray(configs) || configs.every(name => typeof name !== 'string' || !name.endsWith('.json'))) throw new Error(`検証用のリポの main に pecot のプロジェクトの設定がありません: ${JSON.stringify(configs)}`)
+})
+
+Given('雛形の確かめに、親の Epic の無い Issue と、それを閉じる PR がある', async function (this: AssertWorld) {
+  const target = sandboxOf(this)
+  const issue = await createIssue(this, '引き継ぎの Issue', 'シナリオのテストで、PR のマージで閉じる Issue です。親の Epic はありません。')
+  const branch = `${target.branchPrefix}/${String(issue)}`
+  await branchWithFile(this, { branch, from: 'main', file: `cuj/handoff-${String(issue)}.md`, content: '# 引き継ぎ\n\nシナリオの変更です。\n' })
+  remember(this, 'pr', 'CUJ_PR', await createPull(this, '引き継ぎの Issue を閉じる', branch, 'main', `Closes #${String(issue)}`))
 })
 
 Given('雛形の確かめに、Issue と、その番号で終わる紐づけの無いブランチがある', async function (this: AssertWorld) {
