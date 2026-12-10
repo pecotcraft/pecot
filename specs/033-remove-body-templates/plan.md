@@ -29,7 +29,7 @@
 
 **Constraints**: 引数の削除は MCP のツールの入力の互換性を失うため、pecot-workflow の major のバージョンを上げる
 
-**Scale/Scope**: 変更する nx project は pecot-workflow・workflow-core の 2 つ。新しい nx project は追加しない
+**Scale/Scope**: 変更する nx project は pecot-workflow・workflow-core・pecot-actions の 3 つ。pecot-actions は workflow-core を同梱する `actions/*/dist` の build し直しだけ。新しい nx project は追加しない
 
 ## Constitution Check
 
@@ -86,6 +86,8 @@ plugins/pecot-workflow/
 └── skills/
     ├── w-help/references/               # 利用者のテンプレートの探し方と選び方を追加。github-write.md の手順を更新
     └── w-active・w-backlog・w-breakdown・w-issueize・w-pr・w-quick・w-ready  # 選び方へのリンクと、freeform の規則の削除
+
+actions/*/dist/index.js                 # workflow-core を同梱するため build し直す
 
 .claude/rules/github-feature-overlaps.md # pecot の雛形の行の理由を更新
 ```
