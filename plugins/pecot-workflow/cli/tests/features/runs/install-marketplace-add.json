@@ -5,8 +5,8 @@
     "マーケットプレイスを足して 4 つのプラグインを入れると、どれも成功し、一覧に 4 つが並ぶ": {
       "kind": "assert",
       "result": "passed",
-      "commit": "4d94b469ead606bc995be49167dfe969c450db19",
-      "executed_at": "2026-12-10T00:34:22.176Z",
+      "commit": "634e16e5709f2ef99e40b6d89a342e364b5f49f4",
+      "executed_at": "2026-12-10T02:07:46.774Z",
       "read_files": {
         "known": false,
         "files": []
