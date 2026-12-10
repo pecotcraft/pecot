@@ -1,0 +1,31 @@
+<h2 dir="auto">Story</h2>
+<p dir="auto">利用者は、<code class="notranslate">mytool list</code> の一覧を表計算ソフトで開きたい。<code class="notranslate">mytool export</code> は JSON しか書き出せないので、利用者は JSON を自分で CSV に変換している。</p>
+<h2 dir="auto">Rules</h2>
+<h3 dir="auto">Rule 1. --format csv を指定すると、一覧を CSV で書き出す</h3>
+<h4 dir="auto">Scenario: 値にカンマと改行を含む行も、CSV の 1 つのセルに収まる（システムテスト）</h4>
+<ul dir="auto">
+<li><strong>Given</strong> 一覧に、値にカンマと改行を含む行がある</li>
+<li><strong>When</strong> 利用者が <code class="notranslate">mytool export --format csv &gt; out.csv</code> を実行する</li>
+<li><strong>Then</strong> out.csv の見出しの行が、<code class="notranslate">mytool list</code> の列と同じになる</li>
+<li><strong>Then</strong> カンマと改行を含む値が、1 つのセルに収まる</li>
+</ul>
+<h3 dir="auto">Rule 2. 形式は csv と json だけを受け付ける</h3>
+<h4 dir="auto">Scenario: xml を指定すると、ファイルを出力せずにエラーになる（コンポーネントテスト）</h4>
+<ul dir="auto">
+<li><strong>Given</strong> 一覧に行が 1 つ以上ある</li>
+<li><strong>When</strong> 利用者が <code class="notranslate">mytool export --format xml</code> を実行する</li>
+<li><strong>Then</strong> 「csv か json を指定してください」と表示される</li>
+<li><strong>Then</strong> ファイルは出力されない</li>
+</ul>
+<h3 dir="auto">Rule 3. --format を省くと、これまでどおり JSON で書き出す</h3>
+<h4 dir="auto">Scenario: --format を省くと、変更前と同じ JSON を出力する（システムテスト）</h4>
+<ul dir="auto">
+<li><strong>Given</strong> 変更前の版の <code class="notranslate">mytool export</code> の出力が、before.json に保存されている</li>
+<li><strong>When</strong> 利用者が <code class="notranslate">mytool export &gt; out.json</code> を実行する</li>
+<li><strong>Then</strong> out.json の中身が、before.json と一致する</li>
+</ul>
+<h2 dir="auto">Questions</h2>
+<h3 dir="auto">Q1. 列の見出しを、<code class="notranslate">mytool list</code> の表示と同じ名前にしますか</h3>
+<p dir="auto">同じ名前にする。CSV の列の見出しを、<code class="notranslate">mytool list</code> の表の見出しと同じ語にします。</p>
+<h3 dir="auto">Q2. 列の順を、設定で変えられるようにしますか</h3>
+<p dir="auto">変えない。列の順は <code class="notranslate">mytool list</code> の表示と同じに固定し、設定の項目は足しません。</p>
