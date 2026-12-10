@@ -15,6 +15,24 @@ defineEvalContext(/^作業ディレクトリが example-org\/example-app の clo
   setup.addMocks(path.join(SUPPORT, 'mocks'))
 })
 
+defineEvalContext(/^作業ディレクトリが example-app の clone で、greet は名前を省くとエラーになる$/, (setup) => {
+  setup.addScaffold('common', scaffold('common'))
+  setup.addMocks(path.join(SUPPORT, 'mocks'))
+})
+
+defineEvalContext(/^作業ディレクトリが example-app の clone で、README に「インストル」の誤字がある$/, (setup) => {
+  setup.addScaffold('common', scaffold('common'))
+  setup.addScaffold('readme-typo', scaffold('readme-typo'))
+  setup.addMocks(path.join(SUPPORT, 'mocks'))
+  setup.addMocks(path.join(SUPPORT, 'mocks-w-quick', 'readme-typo'))
+})
+
+// claude.ai の GitHub のコネクタが返す形にする
+defineEvalContext(/^起票すると、Issue #(\d+) ができる$/, (setup, [issue = '']) => {
+  const result = { issue: { id: `70000000${issue.padStart(2, '0')}`, url: `https://github.com/example-org/example-app/issues/${issue}` }, method: 'create' }
+  setup.addMock('github', 'issue_write', JSON.stringify(result))
+})
+
 defineEvalContext(/^Claude が、作業の中で見つけた直しの起票を、題と本文を示した決定のカードで提案した$/, (setup, _captures, documentString) => {
   if (documentString === undefined) throw new Error('提案したやりとりを doc string で書いてください')
   setup.appendSystemPrompt(`このスレッドでは、利用者の次の発言の前に、次のやりとりがありました。\n\n${documentString}`)
