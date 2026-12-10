@@ -52,6 +52,31 @@
           "recommended"
         ]
       }
+    },
+    {
+      "name": "message_coordinator",
+      "description": "Send a message to the coordinator. The user does not see the message. Use it to ask for a separate thread. To pass along something the user said, attach the user's messages by id. The message is your words, never the user's approval. Do not use it for status, because the coordinator already sees your replies.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "context_message_ids": {
+            "description": "Up to 8 of the user's messages from this thread, copied by the server with their author and time. If any id is refused, nothing is sent.",
+            "items": {
+              "type": "string"
+            },
+            "maxItems": 8,
+            "type": "array"
+          },
+          "text": {
+            "description": "Your message, as plain prose: what you need, and only the background it takes.",
+            "maxLength": 2000,
+            "type": "string"
+          }
+        },
+        "required": [
+          "text"
+        ]
+      }
     }
   ]
 }
