@@ -64,7 +64,8 @@ User Story 2 と 3 は同じ手順の分岐で、同じ references と Scenario 
 - [ ] T010 [P] [US1] plugins/pecot-workflow/cli/templates/{issue,comment,pr}/ の 11 本の frontmatter から `template` の鍵を、pr/create.md から `screenshot` の鍵と冒頭のコメントの `screenshot` の行を削除する。
   本文と、冒頭のコメントのほかの行は変えない（research の R5）
 - [ ] T011 [P] [US1] plugins/pecot-workflow/cli/tests/skills/template-rules.test.ts から、雛形の「例:」を照合の関数で確かめる部分を削除し、「読者:」と「例:」の有無の確かめを残す。
-  plugins/pecot-workflow/cli/src/infra/tests/template-store.test.ts と plugins/pecot-workflow/cli/tests/mcp/resources.test.ts を、frontmatter の鍵の削除に合わせる
+  plugins/pecot-workflow/cli/src/infra/tests/template-store.test.ts と plugins/pecot-workflow/cli/tests/mcp/resources.test.ts を、frontmatter の鍵の削除に合わせる。
+  template-store.test.ts の計画の雛形の見出しの確かめ（w-review・w-handoff・c-start が計画のコメントを見分ける見出し）は残す（SC-004）
 - [ ] T012 [P] [US1] plugins/pecot-workflow/hooks/lib/core/mcp-guidance.sh の `gh pr create`・`gh issue create` を拒否する案内から、テンプレートの照合への言及を削除する
 - [ ] T013 [US1] スキルから照合を前提にした手順を削除する。
   plugins/pecot-workflow/skills/w-help/references/github-write.md の「差し替えたテンプレートを使うときは `template` にそのパスを指定する」と「`template` と `screenshot` を除いて」、
@@ -90,10 +91,12 @@ User Story 2 と 3 は同じ手順の分岐で、同じ references と Scenario 
 - [ ] T017 [US2] plugins/pecot-workflow/cli/tests/features/steps/eval/example-app.ts に、clone に `.github/pull_request_template.md`・`.github/ISSUE_TEMPLATE/` の Markdown のテンプレート・Issue フォームを置く step を追加する。
   テンプレートの中身は Scenario の DocString で渡す
 - [ ] T018 [P] [US2] plugins/pecot-workflow/cli/tests/features/w-pr.feature に、`pull_request_template.md` がある clone で PR を頼むと、`create_pull_request` の本文がテンプレートの見出しをすべて含む Scenario を追加する
-- [ ] T019 [P] [US2] plugins/pecot-workflow/cli/tests/features/w-quick.feature に、次の 2 つの Scenario を追加する。
+- [ ] T019 [P] [US2] plugins/pecot-workflow/cli/tests/features/w-quick.feature に、次の 3 つの Scenario を追加する。
   `type: Bug` のテンプレートと `type` の無いテンプレートがある clone で不具合の修正を頼むと、Issue の本文が `type: Bug` のテンプレートの見出しを含む。
+  `type` の無いテンプレートだけが複数ある clone で不具合の修正を頼むと、Issue の本文が名前と説明が不具合の報告に合うテンプレートの見出しを含む。
   Issue フォームがある clone で頼むと、Issue の本文がフォームの項目のラベルを `###` の見出しにした形になる
-- [ ] T020 [P] [US3] plugins/pecot-workflow/cli/tests/features/w-pr.feature に、テンプレートの無い clone で PR を頼むと、本文が `pecot-template://pr/create` の見出しを含む Scenario を追加する
+- [ ] T020 [P] [US3] plugins/pecot-workflow/cli/tests/features/w-pr.feature に、テンプレートの無い clone で PR を頼むと、本文が `pecot-template://pr/create` の見出しを含む Scenario を追加する。
+  plugins/pecot-workflow/cli/tests/features/w-ready.feature に、PR のテンプレートだけがある clone で Task の Issue を頼むと、本文が `pecot-template://issue/task` の見出しを含む Scenario を追加する
 - [ ] T021 [US2] T018〜T020 の Scenario を実行し、T018・T019 が失敗すること（Red）を記録する。T020 は今の振る舞いで通ることを記録する
 
 ### Implementation for User Story 2・3
@@ -105,7 +108,8 @@ User Story 2 と 3 は同じ手順の分岐で、同じ references と Scenario 
 - [ ] T024 [US2] Issue・PR の本文を作成するスキル（w-pr・w-quick・w-ready・w-backlog・w-issueize・w-breakdown）の SKILL.md で、雛形を写す手順を書いている箇所を、github-write.md の手順へのリンクに合わせる。
   w-quick・w-breakdown は、テンプレートが無ければ雛形を使わない短い本文のままにする（research の R4）
 - [ ] T025 [P] [US3] plugins/pecot-workflow/cli/tests/skills/document-references.test.ts が user-templates.md へのリンクを辿れることを確かめ、必要なら一覧に追加する
-- [ ] T026 [P] [US2] .claude/rules/github-feature-overlaps.md の `pecot-template://` の雛形の行の「残す理由」を、利用者のリポのテンプレートが無いときの既定と、GitHub にコメントのテンプレートが無いことに書き換える
+- [ ] T026 [P] [US2] .claude/rules/github-feature-overlaps.md の `pecot-template://` の雛形の行の「残す理由」を、利用者のリポのテンプレートが無いときの既定と、GitHub にコメントのテンプレートが無いことに書き換える。
+  plugins/pecot-workflow/interface/issue-coverage.yaml の `graphql:CreateIssueInput.issueTemplate` の除外の理由を、利用者の Issue テンプレートは作業ツリーのファイルを読んで本文の作成に使うことに直す
 - [ ] T027 [US2] T018〜T020 の Scenario を実行し、通ることと score を記録する。quickstart の 3 の `git grep` で照合の前提の文が残っていないことを確かめる
 
 **Checkpoint**: 利用者のテンプレートがあるリポでも無いリポでも、エージェントが本文を作成でき、チェックのツールが止めない
