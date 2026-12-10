@@ -16,9 +16,7 @@ const STEPS = `${FEATURES}/steps/w-help.ts`
 const SHARED: readonly string[] = [
   'libs/scenario-runs/src/cucumber/assert/world.ts',
   'libs/scenario-runs/src/cucumber/eval/context.ts',
-  'libs/scenario-runs/src/domain/server-tools.ts',
   'libs/scenario-runs/src/infra/copy-plugin.ts',
-  'libs/scenario-runs/src/infra/released-definition.ts',
   'libs/scenario-runs/src/infra/thread-bridge.ts',
 ]
 const ROOT = 'plugins/pecot-workflow'
