@@ -350,11 +350,11 @@ describe('Processor', () => {
   const processor = new strings.Processor()
 
   it('対象とする拡張子の一覧を返す', async () => {
-    await explains('ファイルを Document に変換する Processor のテストです。対応する拡張子の一覧を取得した場合に、Python・シェル・JSON・YAML・TypeScript・JavaScript・`.vue` の拡張子が、決まった順に並ぶことを確認します。')
+    await explains('ファイルを Document に変換する Processor のテストです。対応する拡張子の一覧を取得した場合に、Python・シェル・JSON・YAML・TypeScript・JavaScript・`.vue`・`.feature` の拡張子が、決まった順に並ぶことを確認します。')
     const target = givenStepSync('ファイルを Document に変換する Processor がある', () => processor)
     const extensions = whenStepSync('対応する拡張子の一覧を取得する', () => target.availableExtensions())
-    thenStepSync('Python・シェル・JSON・YAML・TypeScript・JavaScript・.vue の拡張子が並ぶ', () => {
-      expect(extensions).toEqual(['.py', '.pyi', '.sh', '.bash', '.bats', '.json', '.jsonc', '.yaml', '.yml', '.ts', '.mts', '.cts', '.tsx', '.js', '.mjs', '.cjs', '.jsx', '.vue'])
+    thenStepSync('Python・シェル・JSON・YAML・TypeScript・JavaScript・.vue・.feature の拡張子が並ぶ', () => {
+      expect(extensions).toEqual(['.py', '.pyi', '.sh', '.bash', '.bats', '.json', '.jsonc', '.yaml', '.yml', '.ts', '.mts', '.cts', '.tsx', '.js', '.mjs', '.cjs', '.jsx', '.vue', '.feature'])
     })
   })
 
