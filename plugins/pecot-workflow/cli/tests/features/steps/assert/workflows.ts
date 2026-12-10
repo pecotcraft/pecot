@@ -637,6 +637,22 @@ Given('雛形の確かめに、前提の Issue を閉じる PR がある', async
   remember(this, 'pr', 'CUJ_PR', await createPull(this, '前提の Issue を閉じる', branch, 'main', `Closes #${String(prerequisite)}`))
 })
 
+Given('雛形の確かめに、検証用のリポにモデルの資格情報があり、main に pecot のプロジェクトの設定がある', function (this: AssertWorld) {
+  const target = sandboxOf(this)
+  const secrets = ghJson(['api', `repos/${target.repo}/actions/organization-secrets`, '--jq', '[.secrets[].name]'])
+  if (!Array.isArray(secrets) || !secrets.includes('CLAUDE_CODE_OAUTH_TOKEN')) throw new Error(`検証用のリポから CLAUDE_CODE_OAUTH_TOKEN が読めません: ${JSON.stringify(secrets)}`)
+  const configs = ghJson(['api', `repos/${target.repo}/contents/.pecot/config/projects?ref=main`, '--jq', '[.[].name]'])
+  if (!Array.isArray(configs) || configs.every(name => typeof name !== 'string' || !name.endsWith('.json'))) throw new Error(`検証用のリポの main に pecot のプロジェクトの設定がありません: ${JSON.stringify(configs)}`)
+})
+
+Given('雛形の確かめに、親の Epic の無い Issue と、それを閉じる PR がある', async function (this: AssertWorld) {
+  const target = sandboxOf(this)
+  const issue = await createIssue(this, '引き継ぎの Issue', 'シナリオのテストで、PR のマージで閉じる Issue です。親の Epic はありません。')
+  const branch = `${target.branchPrefix}/${String(issue)}`
+  await branchWithFile(this, { branch, from: 'main', file: `cuj/handoff-${String(issue)}.md`, content: '# 引き継ぎ\n\nシナリオの変更です。\n' })
+  remember(this, 'pr', 'CUJ_PR', await createPull(this, '引き継ぎの Issue を閉じる', branch, 'main', `Closes #${String(issue)}`))
+})
+
 Given('雛形の確かめに、Issue と、その番号で終わる紐づけの無いブランチがある', async function (this: AssertWorld) {
   const target = sandboxOf(this)
   const issue = await createIssue(this, 'ブランチを紐づける Issue', 'シナリオのテストの、ブランチを紐づける Issue です。')
