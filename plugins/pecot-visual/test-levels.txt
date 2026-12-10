@@ -54,9 +54,14 @@ component-integration assets/slidev/scripts/eslint/text-constraints/tests/textli
 component-integration assets/slidev/scripts/eslint/validate-references/tests/cli.test.ts
 component-integration assets/slidev/scripts/eslint/validate-references/tests/semantic-validator.test.ts
 component-integration hooks/
+system-integration hooks/tests/pecotv-dir-init.bats
+system-integration hooks/tests/pecotv-gitignore-ensure.bats
+system-integration hooks/tests/session-start.bats
 component hooks/tests/english-only.bats
 component hooks/tests/hooks-json.bats
 component-integration scripts/
+system-integration scripts/ci/tests/check-pm-guard-gating.bats
+system-integration scripts/ci/tests/check-pm-guard-scripts.bats
 system-integration scripts/ci/tests/dev-install-lib.bats
 system-integration scripts/release/tests/audit-mcp-dist.bats
 system-integration scripts/release/tests/npm-cache-opt-in.bats

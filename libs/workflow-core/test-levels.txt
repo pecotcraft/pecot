@@ -14,6 +14,7 @@ component src/commands-shared/tests/output-settle.test.ts
 component src/commands-shared/tests/readiness-json.test.ts
 component src/commands-shared/tests/tracker-shared.test.ts
 system-integration src/infra/github/tests/
+component-integration src/infra/github/tests/index.test.ts
 component-integration src/infra/github/tests/auth.test.ts
 component src/infra/github/tests/errors.test.ts
 component src/infra/github/tests/payload.test.ts
