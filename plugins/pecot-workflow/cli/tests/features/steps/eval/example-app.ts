@@ -17,12 +17,14 @@ defineEvalContext(/^作業ディレクトリが example-org\/example-app の clo
 
 defineEvalContext(/^作業ディレクトリが example-app の clone で、greet は名前を省くとエラーになる$/, (setup) => {
   setup.addScaffold('common', scaffold('common'))
+  setup.addScaffold('writable-git', scaffold('writable-git'))
   setup.addMocks(path.join(SUPPORT, 'mocks'))
 })
 
 defineEvalContext(/^作業ディレクトリが example-app の clone で、README に「インストル」の誤字がある$/, (setup) => {
   setup.addScaffold('common', scaffold('common'))
   setup.addScaffold('readme-typo', scaffold('readme-typo'))
+  setup.addScaffold('writable-git', scaffold('writable-git'))
   setup.addMocks(path.join(SUPPORT, 'mocks'))
   setup.addMocks(path.join(SUPPORT, 'mocks-w-quick', 'readme-typo'))
 })
