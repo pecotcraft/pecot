@@ -25,6 +25,15 @@ jobs:
       name: scenario-aws-read
       deployment: false
     steps:
+      # ロールの信頼の条件はブランチを見ないので、main 以外からの起動を止める。
+      - name: Check ref
+        if: ${{ github.ref != 'refs/heads/main' }}
+        env:
+          REF: ${{ github.ref }}
+        run: |
+          echo "::error::workflow_dispatch must run on refs/heads/main: $REF"
+          exit 1
+
       - name: Checkout
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:

@@ -61,7 +61,7 @@ App や鍵を足す・変えるときは、先にこのページの表を読み�
 | scheduler | `pecot-scheduler` | Lambda の環境変数 `PECOT_SCHEDULER_APP_*` と SSM | SSM | Lambda の毎時の起動（4 つの workflow の dispatch） |
 | pages-store | `pecot-pages-store` | `PECOT_PAGES_STORE_APP_*` | Environment `pages-store` | `pages-deploy.yml`。ruleset `pages-store` の bypass |
 | test-report-history | AWS のロール（App ではない） | `PECOT_TEST_REPORT_HISTORY_*` | Environment `test-report-history` | `test-report.yml` |
-| scenario-aws-read | AWS のロール（App ではない） | `PECOT_SCENARIO_AWS_READ_ROLE_ARN` | Environment `scenario-aws-read` | `scenario-aws-read.yml` |
+| scenario-aws-read | AWS のロール（App ではない） | `PECOT_SCENARIO_AWS_READ_ROLE_ARN` | Environment `scenario-aws-read`。デプロイ先は「Selected branches and tags」で、種類が Branch の `main` だけ | `scenario-aws-read.yml` |
 
 Lambda の SSM の鍵は、Actions の鍵とは別に作った秘密鍵です。
 
