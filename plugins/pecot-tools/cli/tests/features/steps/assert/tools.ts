@@ -13,47 +13,34 @@ import { drainStderr, makeTransport } from '../../../_helpers/mcp-stdio.js'
 
 const REPO_ROOT = path.resolve(import.meta.dirname, '../../../../../../..')
 const PROFILE = 'pecot'
-const S3_LS = 'aws_s3_ls'
 const CALL_TIMEOUT_MS = 120_000
 
 interface ToolResult {
+  readonly name: string
   readonly isError: boolean
-  readonly texts: readonly string[]
+  readonly structured: Readonly<Record<string, unknown>> | undefined
 }
 
 // Scenario ごとの World に、呼んだ結果を結びつける
-const s3Results = new WeakMap<AssertWorld, ToolResult>()
+const toolResults = new WeakMap<AssertWorld, ToolResult>()
 
 function isRecord(value: unknown): value is Readonly<Record<string, unknown>> {
   return typeof value === 'object' && value !== null && !Array.isArray(value)
 }
 
-function blockTexts(content: unknown): string[] {
-  if (typeof content === 'string') return [content]
-  if (!Array.isArray(content)) return []
-  return content.map(part => (isRecord(part) && typeof part['text'] === 'string' ? part['text'] : ''))
-}
-
-// aws の CLI・資格情報・設定を読むので、端末の PATH と AWS_ の変数をサーバに渡す
+// aws の CLI・資格情報・設定を読むので、PATH と AWS_ の変数をサーバに渡す
 function awsEnvironment(): Record<string, string> {
   const passed = Object.entries(process.env).filter((entry): entry is [string, string] => entry[0].startsWith('AWS_') && entry[1] !== undefined)
   return { ...Object.fromEntries(passed), PATH: process.env['PATH'] ?? '' }
 }
 
-function linesOf(result: ToolResult): unknown[] {
-  for (const text of result.texts) {
-    try {
-      const parsed: unknown = JSON.parse(text)
-      if (isRecord(parsed) && Array.isArray(parsed['lines'])) return parsed['lines']
-    }
-    catch {
-      // 1 つ目の text は文なので JSON として読まない
-    }
-  }
-  return []
+function resultOf(world: AssertWorld, name: string): ToolResult {
+  const result = toolResults.get(world)
+  if (result?.name !== name) throw new Error(`${name} を呼んだ結果がありません: ${JSON.stringify(result)}`)
+  return result
 }
 
-Given('端末が pecot のプロファイルで AWS にログインしている', function (this: AssertWorld) {
+Given('pecot のプロファイルに、バケットの一覧だけを読める AWS の資格情報がある', function (this: AssertWorld) {
   const identity = execFileSync('aws', ['sts', 'get-caller-identity', '--profile', PROFILE, '--output', 'json'], { encoding: 'utf8' })
   this.attach(identity, { mediaType: 'application/json', fileName: 'AWS の呼び出し元' })
 })
@@ -61,9 +48,10 @@ Given('端末が pecot のプロファイルで AWS にログインしている'
 // npx で起動するサーバと同じ dist/main.js を、Claude Code と同じ stdio でつなぐ
 When('build した pecot-tools のサーバのツールを、MCP のクライアントから次の入力で呼ぶ', async function (this: AssertWorld, block: string) {
   const request: unknown = JSON.parse(block)
-  if (!isRecord(request) || request['name'] !== S3_LS || !isRecord(request['arguments'])) {
-    throw new Error(`入力は {"name": "${S3_LS}", "arguments": {...}} の形にしてください: ${block}`)
+  if (!isRecord(request) || typeof request['name'] !== 'string' || !isRecord(request['arguments'])) {
+    throw new Error(`入力は {"name": "<ツール>", "arguments": {...}} の形にしてください: ${block}`)
   }
+  const name = request['name']
   // 記録の読み込まれたファイルに、サーバの bin の project の build の入力を数える
   this.commands.push('pecot-tools-mcp')
   const transport = makeTransport(awsEnvironment())
@@ -71,9 +59,10 @@ When('build した pecot-tools のサーバのツールを、MCP のクライア
   const client = new Client({ name: 'pecot-cuj', version: '0.0.0' })
   try {
     await client.connect(transport)
-    const result = await client.callTool({ name: S3_LS, arguments: { ...request['arguments'] } }, { timeout: CALL_TIMEOUT_MS })
-    s3Results.set(this, { isError: result.isError === true, texts: blockTexts(result.content) })
-    this.attach(JSON.stringify(result, undefined, 2), { mediaType: 'application/json', fileName: 'aws_s3_ls の結果' })
+    const result = await client.callTool({ name, arguments: { ...request['arguments'] } }, { timeout: CALL_TIMEOUT_MS })
+    const structured = isRecord(result.structuredContent) ? result.structuredContent : undefined
+    toolResults.set(this, { name, isError: result.isError === true, structured })
+    this.attach(JSON.stringify(result, undefined, 2), { mediaType: 'application/json', fileName: `${name} の結果` })
   }
   finally {
     await client.close()
@@ -82,9 +71,18 @@ When('build した pecot-tools のサーバのツールを、MCP のクライア
 })
 
 Then('pecot-tools の aws_s3_ls が isError でなく、バケットの一覧を返す', function (this: AssertWorld) {
-  const s3Result = s3Results.get(this)
-  if (s3Result === undefined || s3Result.isError || linesOf(s3Result).length === 0) {
-    throw new Error(`aws_s3_ls がバケットの一覧を返していません: ${JSON.stringify(s3Result)}`)
+  const result = resultOf(this, 'aws_s3_ls')
+  const lines = result.structured?.['lines']
+  if (result.isError || !Array.isArray(lines) || lines.length === 0) {
+    throw new Error(`aws_s3_ls がバケットの一覧を返していません: ${JSON.stringify(result)}`)
+  }
+})
+
+// 権限が無いことは、結果の kind の permission-denied で示す（interface/authored.yaml）
+Then('pecot-tools の aws_lambda_list_functions が isError になり、権限が無いことを示す', function (this: AssertWorld) {
+  const result = resultOf(this, 'aws_lambda_list_functions')
+  if (!result.isError || result.structured?.['kind'] !== 'permission-denied') {
+    throw new Error(`aws_lambda_list_functions が権限の無いことを示していません: ${JSON.stringify(result)}`)
   }
 })
 
