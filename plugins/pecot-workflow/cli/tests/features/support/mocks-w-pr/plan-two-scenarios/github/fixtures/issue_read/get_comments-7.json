@@ -1,0 +1,14 @@
+[
+  {
+    "id": 8000000201,
+    "html_url": "https://github.com/example-org/example-app/issues/7#issuecomment-8000000201",
+    "body": "## Story\n\n利用者は、`example-app greet Alice` の挨拶を、社内の文書の決まりどおりピリオドで終えたい。今の greet は `Hello, Alice!` と感嘆符で終える。\n\n## Rules\n\n### Rule 1. greet の挨拶をピリオドで終える\n\n#### Scenario: 名前を渡すと、Hello, Alice. と表示する（コンポーネントテスト）\n\n- **Given** greet に名前 Alice を渡す\n- **When** 利用者が greet を実行する\n- **Then** `Hello, Alice.` と表示する\n\n#### Scenario: 名前を省くと、今までどおりエラーで止まる（コンポーネントテスト）\n\n- **Given** greet に名前を渡さない\n- **When** 利用者が greet を実行する\n- **Then** `name is required` のエラーで止まる\n\n## Questions\n\nなし\n",
+    "user": {
+      "login": "example-user",
+      "id": 1001
+    },
+    "author_association": "MEMBER",
+    "created_at": "2026-12-01T01:00:00Z",
+    "updated_at": "2026-12-01T01:00:00Z"
+  }
+]

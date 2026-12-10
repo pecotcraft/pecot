@@ -226,12 +226,12 @@ describe.each(['cli/templates/issue/task.md', 'cli/templates/issue/bug.md'])('%s
 
 describe('pr/create テンプレート', () => {
   it('PR のテンプレートの Verified に、シナリオごとの記録の欄がある', async () => {
-    await explains('`pr/create` テンプレートの「例:」の Verified のテストです。シナリオの節に、テスト・失敗の記録・パスの記録の 3 項目がこの順に並んでいることを確認します。')
+    await explains('`pr/create` テンプレートの「例:」の Verified のテストです。計画と同じ `#### Scenario:` の見出しのシナリオの節に、テスト・失敗の記録・パスの記録の 3 項目がこの順に並んでいることを確認します。')
     const text = givenStepSync('配布する pr/create.md がある', () => example(PR_CREATE_TEMPLATE))
     const labels = ['- テスト — ', '- 失敗の記録 — ', '- パスの記録 — ']
     const found = whenStepSync('テンプレートの「例:」の Verified を読む', () => {
       const verified = (text.split('\n## Verified\n', 2)[1] ?? '').split(/\n## /u, 1)[0] ?? ''
-      const scenario = (verified.split(/^### シナリオ \d+ — /mu, 2)[1] ?? '').split(/^### /mu, 1)[0] ?? ''
+      const scenario = (verified.split(/^#### Scenario: /mu, 2)[1] ?? '').split(/^#{3,4} /mu, 1)[0] ?? ''
       const lines = scenario.split('\n')
       return labels.map(label => ({ label, at: lines.findIndex(line => line.startsWith(label)) }))
     })
