@@ -1,0 +1,1 @@
+{"id":"4f78285f9c85bf51651d239d3efa444e.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/pecotv-cli:src/domain/evidence-xlsx/tests/layout.test.ts#buildEvidenceLayout — 縮小と EMU 幅が 961 の画像は、幅を 960 に縮小して配置する","name":"幅が 961 の画像は、幅を 960 に縮小して配置する","status":"passed","testResultsByEnv":{"default":"71e37cc8ea130017425be41d972f6584"}}

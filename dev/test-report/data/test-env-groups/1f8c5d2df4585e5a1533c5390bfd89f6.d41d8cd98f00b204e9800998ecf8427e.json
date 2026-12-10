@@ -1,0 +1,1 @@
+{"id":"1f8c5d2df4585e5a1533c5390bfd89f6.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/scenario-runs-src:tests/domain/read-files.test.ts#readFiles 読み込まれたファイルを決められないときは、build の入力を問い合わせる project を空にする","name":"読み込まれたファイルを決められないときは、build の入力を問い合わせる project を空にする","status":"passed","testResultsByEnv":{"default":"82a6fce2b4f6591bf6c1b4fcd6ea8f41"}}

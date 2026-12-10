@@ -1,0 +1,14 @@
+[
+  "interface-spec:test-site",
+  "interface-spec:test-unit",
+  "ja-writing:test-unit",
+  "pecot-tools:test-cli",
+  "pecot-visual:test-cli",
+  "pecot-visual:test-slidev",
+  "pecot-workflow:test-cli",
+  "pecot-workflow:test-hooks",
+  "pecot-workflow:test-skills",
+  "scenario-runs:test-unit",
+  "text-rules:test-unit",
+  "workflow-core:test-unit"
+]

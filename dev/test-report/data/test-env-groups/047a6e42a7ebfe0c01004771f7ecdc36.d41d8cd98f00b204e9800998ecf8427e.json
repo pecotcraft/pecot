@@ -1,0 +1,1 @@
+{"id":"047a6e42a7ebfe0c01004771f7ecdc36.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/pecotv-cli:tests/integration/commands/slide-convert.test.ts#slide convert の出力同一性 差分変換の出力は、同じ内容を全変換した出力と、XPath の抽出値の水準で一致する","name":"差分変換の出力は、同じ内容を全変換した出力と、XPath の抽出値の水準で一致する","status":"passed","testResultsByEnv":{"default":"12c11bc918c6f524646153971044778b"}}

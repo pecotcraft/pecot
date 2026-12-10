@@ -1,0 +1,1 @@
+{"id":"bd5958d41d4c3fc276443b79c5fa2dcc.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/pecotv-cli:src/infra/slidev-to-pptx/tests/single-pass-worker.test.ts#convertStepsSinglePass 子の無いスライドや読み込み中の表示があるコンテナは、描画未完了と判定する","name":"子の無いスライドや読み込み中の表示があるコンテナは、描画未完了と判定する","status":"passed","testResultsByEnv":{"default":"358d7749e933d30eb1888b7b14567c96"}}

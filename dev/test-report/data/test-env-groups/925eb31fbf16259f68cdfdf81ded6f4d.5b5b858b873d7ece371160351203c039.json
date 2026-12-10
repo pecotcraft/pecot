@@ -1,0 +1,1 @@
+{"id":"925eb31fbf16259f68cdfdf81ded6f4d.5b5b858b873d7ece371160351203c039","fullName":".githooks.tests.test_bats_report#test_layer_label_from_project_table","name":"ディレクトリの規則に当たるテストのファイルの結果に、project のテストレベルの表で引いたテストレベル ['component-integration'] を付ける","status":"passed","testResultsByEnv":{"default":"a3ab96f553e1824c91de77f781dbd1e6"}}

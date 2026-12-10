@@ -1,0 +1,1 @@
+ファイルを送れません: operation が pr-attach でも markdown-render でもありません（a/shot.png）

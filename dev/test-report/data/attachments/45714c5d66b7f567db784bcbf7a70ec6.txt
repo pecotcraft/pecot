@@ -1,0 +1,34 @@
+## 検証の結果
+
+### 範囲
+
+- base: `6719312ad10c58a5cc9ad4cfa90fa8eb36b00563`
+- head: `9152eb5cc866c18ff1bd09be6ce8df2051c9c28c`（PR では head は merge commit）
+- モード: 通常
+
+| stage | 成否 |
+|---|---|
+| pre-commit | 成功 |
+| pre-push | 成功 |
+| manual | 成功 |
+
+全体: 成功
+
+### テストスイート
+
+対象なし（成功）
+
+### 失敗
+
+なし
+
+### skip
+
+なし
+
+### 環境
+
+- イメージ: -
+- node: v24.22.1
+- aws: aws-cli/2.39.4 Python/3.14.8 Linux/7.0.0-1020-azure exe/x86_64.ubuntu.26
+- actionlint: 1.7.12

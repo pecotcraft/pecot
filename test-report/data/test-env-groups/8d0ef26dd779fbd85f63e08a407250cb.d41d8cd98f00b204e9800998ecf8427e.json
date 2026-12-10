@@ -1,0 +1,1 @@
+{"id":"8d0ef26dd779fbd85f63e08a407250cb.d41d8cd98f00b204e9800998ecf8427e","fullName":".githooks.tests.test_cloud_setup#test_second_run_keeps_same_result","name":"2 度実行しても、1 度目と同じリンクと npmrc のままで、終了コード 0 で終わる","status":"passed","testResultsByEnv":{"default":"02acc70c67a17ddddb63c87e5ce545f7"}}

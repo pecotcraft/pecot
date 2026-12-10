@@ -1,0 +1,1 @@
+{"id":"0f5c3aad1dab4a17af8823b0e2919d05.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/textlint-rule-preset-ja-writing:tests/detect.test.ts#requiredCases 動詞の用法のガ・ヲ・ニ・デ・トのうち、最も多い格の頻度の半分以上の格を必要な格とする","name":"動詞の用法のガ・ヲ・ニ・デ・トのうち、最も多い格の頻度の半分以上の格を必要な格とする","status":"passed","testResultsByEnv":{"default":"1d4f8e28537bee34dec5dd739db858be"}}

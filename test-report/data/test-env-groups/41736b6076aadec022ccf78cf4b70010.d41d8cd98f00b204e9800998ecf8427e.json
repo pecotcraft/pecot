@@ -1,0 +1,1 @@
+{"id":"41736b6076aadec022ccf78cf4b70010.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/pecot-tools-cli:src/domain/tests/arguments.test.ts#validateInput profile と region に不正な値を渡すと、入力の検証で拒否する","name":"profile と region に不正な値を渡すと、入力の検証で拒否する","status":"passed","testResultsByEnv":{"default":"57057f1e803f46f30fbbd41c3c9f885d"}}

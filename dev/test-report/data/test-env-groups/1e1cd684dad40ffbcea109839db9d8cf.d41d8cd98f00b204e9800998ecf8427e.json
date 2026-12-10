@@ -1,0 +1,1 @@
+{"id":"1e1cd684dad40ffbcea109839db9d8cf.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/pecot-workflow-cli:tests/github-ops-workflow-template.test.ts#github-ops のワークフローの雛形 4 つの job の条件は重ならず、どの操作もちょうど 1 つの job で動く","name":"4 つの job の条件は重ならず、どの操作もちょうど 1 つの job で動く","status":"passed","testResultsByEnv":{"default":"5c29a7c97db6d383efe31310a68cedf4"}}

@@ -1,0 +1,1 @@
+{"id":"bdfe7e91bd46abe52de58e4df11b2d02.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/pecot-workflow-cli:tests/interface/app-create.test.ts#app_create 組織のリポを渡すと、App を作成し、鍵を組織に 1 組登録して公開先にリポを選ぶ","name":"組織のリポを渡すと、App を作成し、鍵を組織に 1 組登録して公開先にリポを選ぶ","status":"passed","testResultsByEnv":{"default":"509a65ed83abe28e4a1c451c6d2815b1"}}

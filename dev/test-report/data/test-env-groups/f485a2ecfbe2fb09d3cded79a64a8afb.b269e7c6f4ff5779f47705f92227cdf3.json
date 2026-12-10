@@ -1,0 +1,1 @@
+{"id":"f485a2ecfbe2fb09d3cded79a64a8afb.b269e7c6f4ff5779f47705f92227cdf3","fullName":".githooks.tests.test_check_bats_scenarios#test_passes_scenarios_in_order","name":"単一引用符の複数行の文字列の中に } だけの行があるテストは止めない","status":"passed","testResultsByEnv":{"default":"e3a12d0fd8842f028c8feceda917fb70"}}

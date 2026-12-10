@@ -1,0 +1,30 @@
+{
+  "_meta": {
+    "io.modelcontextprotocol/serverInfo": {
+      "name": "pecot-workflow",
+      "version": "13.1.1"
+    }
+  },
+  "content": [
+    {
+      "type": "text",
+      "text": "nothing was created: the organization acme already has the variable PECOT_APP_CLIENT_ID, and app_create does not overwrite the keys of the organization; to use the App with more repositories, install the App on them and add them to the repository access of PECOT_APP_CLIENT_ID and PECOT_APP_PRIVATE_KEY in Settings > Secrets and variables > Actions of the organization"
+    },
+    {
+      "type": "text",
+      "text": "{\"kind\":\"preflight-failed\",\"detail\":\"nothing was created: the organization acme already has the variable PECOT_APP_CLIENT_ID, and app_create does not overwrite the keys of the organization; to use the App with more repositories, install the App on them and add them to the repository access of PECOT_APP_CLIENT_ID and PECOT_APP_PRIVATE_KEY in Settings > Secrets and variables > Actions of the organization\",\"registered\":[],\"problems\":[{\"code\":\"already-registered\",\"message\":\"nothing was created: the organization acme already has the variable PECOT_APP_CLIENT_ID, and app_create does not overwrite the keys of the organization; to use the App with more repositories, install the App on them and add them to the repository access of PECOT_APP_CLIENT_ID and PECOT_APP_PRIVATE_KEY in Settings > Secrets and variables > Actions of the organization\"}]}"
+    }
+  ],
+  "structuredContent": {
+    "kind": "preflight-failed",
+    "detail": "nothing was created: the organization acme already has the variable PECOT_APP_CLIENT_ID, and app_create does not overwrite the keys of the organization; to use the App with more repositories, install the App on them and add them to the repository access of PECOT_APP_CLIENT_ID and PECOT_APP_PRIVATE_KEY in Settings > Secrets and variables > Actions of the organization",
+    "registered": [],
+    "problems": [
+      {
+        "code": "already-registered",
+        "message": "nothing was created: the organization acme already has the variable PECOT_APP_CLIENT_ID, and app_create does not overwrite the keys of the organization; to use the App with more repositories, install the App on them and add them to the repository access of PECOT_APP_CLIENT_ID and PECOT_APP_PRIVATE_KEY in Settings > Secrets and variables > Actions of the organization"
+      }
+    ]
+  },
+  "isError": true
+}

@@ -1,0 +1,1 @@
+{"id":"52ea2b059525cd438abdde23271a4b03.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/pecot-workflow-cli:tests/interface/app-create.test.ts#app_create App を作成しても、秘密鍵を結果と gh の引数に出さず、gh の標準入力で渡す","name":"App を作成しても、秘密鍵を結果と gh の引数に出さず、gh の標準入力で渡す","status":"passed","testResultsByEnv":{"default":"a59267c8dc827c54d57f32cec09bd72b"}}

@@ -1,0 +1,1 @@
+{"id":"9cd3cc865fa5cf52aabd74839edcbeec.53f2f527990c0d0ded3f93c30695779e","fullName":".githooks.tests.test_check_bats_scenarios#test_reports_quote_left_open_at_end_of_file","name":"heredoc の終わりの行が無いテストを、閉じていない行の場所を添えて止める","status":"passed","testResultsByEnv":{"default":"a6a70e44aecd99e8a5d9dfe9e28ae9d3"}}

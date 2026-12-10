@@ -1,0 +1,1 @@
+{"id":"38f4d8cf3072c8712c7e5b7691a93862.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/workflow-core-src:src/domain/tests/sections.test.ts#validateBodyStyle: コードフェンス・インラインコード・HTML コメントのマスク（#962） 閉じずに引用を終えたフェンス は、閉じていないフェンスのエラーにする（#956）","name":"閉じずに引用を終えたフェンス は、閉じていないフェンスのエラーにする（#956）","status":"passed","testResultsByEnv":{"default":"cd1179d553f0018ce57d0b7d3433d245"}}

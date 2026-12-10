@@ -1,0 +1,1 @@
+{"id":"bc0d4ee894dbd2afae7da6155c0b475c.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/pecot-workflow-cli:src/infra/tests/repository-settings.test.ts#planRegistration admin:org のスコープが無い と、permission-missing とやり直しの手順を返す","name":"admin:org のスコープが無い と、permission-missing とやり直しの手順を返す","status":"passed","testResultsByEnv":{"default":"965c621ea3e58a88eaad8381058b1ffc"}}

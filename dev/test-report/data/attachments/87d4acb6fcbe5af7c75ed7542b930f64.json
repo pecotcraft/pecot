@@ -1,0 +1,30 @@
+{
+  "_meta": {
+    "io.modelcontextprotocol/serverInfo": {
+      "name": "pecot-workflow",
+      "version": "13.1.1"
+    }
+  },
+  "content": [
+    {
+      "type": "text",
+      "text": "nothing was created: the gh login is not an owner of the organization acme; ask an owner of the organization to call app_create"
+    },
+    {
+      "type": "text",
+      "text": "{\"kind\":\"preflight-failed\",\"detail\":\"nothing was created: the gh login is not an owner of the organization acme; ask an owner of the organization to call app_create\",\"registered\":[],\"problems\":[{\"code\":\"permission-missing\",\"message\":\"nothing was created: the gh login is not an owner of the organization acme; ask an owner of the organization to call app_create\"}]}"
+    }
+  ],
+  "structuredContent": {
+    "kind": "preflight-failed",
+    "detail": "nothing was created: the gh login is not an owner of the organization acme; ask an owner of the organization to call app_create",
+    "registered": [],
+    "problems": [
+      {
+        "code": "permission-missing",
+        "message": "nothing was created: the gh login is not an owner of the organization acme; ask an owner of the organization to call app_create"
+      }
+    ]
+  },
+  "isError": true
+}

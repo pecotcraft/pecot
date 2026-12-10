@@ -1,0 +1,1 @@
+error: dompurify is missing from the overrides of pnpm-lock.yaml

@@ -1,0 +1,30 @@
+{
+  "_meta": {
+    "io.modelcontextprotocol/serverInfo": {
+      "name": "pecot-workflow",
+      "version": "13.1.1"
+    }
+  },
+  "content": [
+    {
+      "type": "text",
+      "text": "nothing was created: the page that creates the App was not opened, or the dialog was closed; call app_create again and open the page\nAborted."
+    },
+    {
+      "type": "text",
+      "text": "{\"kind\":\"aborted\",\"detail\":\"nothing was created: the page that creates the App was not opened, or the dialog was closed; call app_create again and open the page\\nAborted.\",\"registered\":[],\"problems\":[{\"code\":\"declined\",\"message\":\"nothing was created: the page that creates the App was not opened, or the dialog was closed; call app_create again and open the page\"}]}"
+    }
+  ],
+  "structuredContent": {
+    "kind": "aborted",
+    "detail": "nothing was created: the page that creates the App was not opened, or the dialog was closed; call app_create again and open the page\nAborted.",
+    "registered": [],
+    "problems": [
+      {
+        "code": "declined",
+        "message": "nothing was created: the page that creates the App was not opened, or the dialog was closed; call app_create again and open the page"
+      }
+    ]
+  },
+  "isError": true
+}

@@ -1,0 +1,1 @@
+{"id":"5d236ebf724ee6a9df12bc78fba1ec3b.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/scenario-runs-src:tests/infra/nx.test.ts#buildTargetInputs build-cli の入力に、同梱するライブラリのファイルを含める","name":"build-cli の入力に、同梱するライブラリのファイルを含める","status":"passed","testResultsByEnv":{"default":"f39eec3679c22fccd04722278b9efcad"}}

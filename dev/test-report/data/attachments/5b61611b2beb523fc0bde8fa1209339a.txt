@@ -1,0 +1,1 @@
+ERROR: 監査記録を読めません: /tmp/bats-run-xP6oDw/test/21/audit-record.json

@@ -1,0 +1,1 @@
+{"id":"ca32a716555c589535eab3d260949ce9.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/interface-spec-src:tests/outcome.test.ts#settledOf 本体の Promise が拒否されると、拒否の理由を結果として持つ","name":"本体の Promise が拒否されると、拒否の理由を結果として持つ","status":"passed","testResultsByEnv":{"default":"c1077b83db1168adc5010b963d7ea6b6"}}

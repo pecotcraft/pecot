@@ -1,0 +1,1 @@
+{"id":"f557f1149b0695287d7a8a035a5eb784.11f1fcf604a9d039be02de95af927c72","fullName":"tests.test_iface_defs#test_site_context_per_side","name":"環境変数が {'PECOT_SITE_SIDE': 'dev'} の場合は、側に応じた表示の値（注意書き・リンク・レポート）を返す","status":"passed","testResultsByEnv":{"default":"906dd8d6e746b1f36360422487c9d1a9"}}

@@ -1,0 +1,1 @@
+{"id":"880e2bfa790609e23503a5825d19a902.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/pecot-workflow-cli:src/infra/tests/repository-settings.test.ts#registerKeys 組織とリポの登録先に、secret を先に variable を後に登録し、秘密鍵を標準入力だけで渡す","name":"組織とリポの登録先に、secret を先に variable を後に登録し、秘密鍵を標準入力だけで渡す","status":"passed","testResultsByEnv":{"default":"a54632b84be9e2596f9c3efd747943c4"}}

@@ -1,0 +1,1 @@
+{"id":"9aac2005cd6706d7a46aceede98ff707.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/scenario-runs-src:tests/domain/eval-output.test.ts#evalOutcome 記録できない出力（startedAt が無い）は、理由を添えて例外にする","name":"記録できない出力（startedAt が無い）は、理由を添えて例外にする","status":"passed","testResultsByEnv":{"default":"be41bca2c1fa09c64bdd1c6968e7f0c3"}}

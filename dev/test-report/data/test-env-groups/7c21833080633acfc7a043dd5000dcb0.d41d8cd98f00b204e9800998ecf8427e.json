@@ -1,0 +1,1 @@
+{"id":"7c21833080633acfc7a043dd5000dcb0.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/pecot-workflow-cli:src/infra/tests/repository-settings.test.ts#readGhToken gh auth token の標準出力の前後の空白を除いて返す","name":"gh auth token の標準出力の前後の空白を除いて返す","status":"passed","testResultsByEnv":{"default":"2afcc8640c2cca4847d7d14cf6db9ee6"}}

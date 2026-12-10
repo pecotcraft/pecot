@@ -1,0 +1,19 @@
+{
+  "problems": [
+    {
+      "code": "missing-section",
+      "message": "missing section (pecot-template://comment/plan): ## Story",
+      "field": "body"
+    },
+    {
+      "code": "missing-section",
+      "message": "missing section (pecot-template://comment/plan): ## Rules",
+      "field": "body"
+    },
+    {
+      "code": "missing-section",
+      "message": "missing section (pecot-template://comment/plan): ## Questions",
+      "field": "body"
+    }
+  ]
+}

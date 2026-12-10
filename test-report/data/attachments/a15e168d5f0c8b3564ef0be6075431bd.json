@@ -1,0 +1,17 @@
+{
+  "content": [
+    {
+      "type": "text",
+      "text": "cannot determine the target repository: the session directory /tmp/pecot-nogit-h7RxIr is not in a Git repository\n  Git repositories directly under /tmp/pecot-nogit-h7RxIr: /tmp/pecot-nogit-h7RxIr/alpha (acme/alpha), /tmp/pecot-nogit-h7RxIr/beta (acme/beta)\n  call project_list with directory: <path of the target Git repository>"
+    },
+    {
+      "type": "text",
+      "text": "{\"kind\":\"session-directory-unresolved\",\"detail\":\"cannot determine the target repository: the session directory /tmp/pecot-nogit-h7RxIr is not in a Git repository\\n  Git repositories directly under /tmp/pecot-nogit-h7RxIr: /tmp/pecot-nogit-h7RxIr/alpha (acme/alpha), /tmp/pecot-nogit-h7RxIr/beta (acme/beta)\\n  call project_list with directory: <path of the target Git repository>\"}"
+    }
+  ],
+  "structuredContent": {
+    "kind": "session-directory-unresolved",
+    "detail": "cannot determine the target repository: the session directory /tmp/pecot-nogit-h7RxIr is not in a Git repository\n  Git repositories directly under /tmp/pecot-nogit-h7RxIr: /tmp/pecot-nogit-h7RxIr/alpha (acme/alpha), /tmp/pecot-nogit-h7RxIr/beta (acme/beta)\n  call project_list with directory: <path of the target Git repository>"
+  },
+  "isError": true
+}

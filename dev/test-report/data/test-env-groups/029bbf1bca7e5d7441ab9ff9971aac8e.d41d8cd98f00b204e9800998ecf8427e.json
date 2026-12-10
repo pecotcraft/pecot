@@ -1,0 +1,1 @@
+{"id":"029bbf1bca7e5d7441ab9ff9971aac8e.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/pecotv-cli:src/infra/slidev-to-pptx/tests/index.test.ts#InProcessSlidevPptxPipeline runner が PipelineRuntimeError で失敗した場合は、包み直さずにそのまま失敗する","name":"runner が PipelineRuntimeError で失敗した場合は、包み直さずにそのまま失敗する","status":"passed","testResultsByEnv":{"default":"a4b72cb8f4336c95c7717adcc24d4b86"}}

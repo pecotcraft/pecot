@@ -1,0 +1,1 @@
+{"id":"197b4c0875d5713a49d9d82cc50b37ff.82b7d353a62ca2b002041e547c255fc5","fullName":".githooks.tests.test_check_features#test_detects_a_child_agent_in_a_command","name":"When の doc string の「bash -c 'claude -p 依頼'」を、子のエージェントの起動と判定する","status":"passed","testResultsByEnv":{"default":"4f49ddb02c02348cc809a31de59d545d"}}

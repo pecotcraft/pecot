@@ -1,0 +1,1 @@
+{"id":"08cb01d5c347ecb807cd969b6b40021a.8b1f17d3429832e8a779e2666a401b04","fullName":".githooks.tests.test_sync_runtime_overrides#test_unsyncable_overrides_stop_without_writing","name":"lock の overrides にキーの行が無い のとき、エラーで止まり、どのファイルも変更しない","status":"passed","testResultsByEnv":{"default":"8268477894f192eee23a54c2903e634e"}}

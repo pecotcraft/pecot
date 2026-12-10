@@ -1,0 +1,1 @@
+{"id":"05400645c893c59b5720de6be32dbc37.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/pecot-workflow-cli:tests/skills/template-rules.test.ts#plan テンプレート 例のシステムテストのシナリオは、どれも When の文に利用者の操作を書き、Gherkin のコードブロックを使わない","name":"例のシステムテストのシナリオは、どれも When の文に利用者の操作を書き、Gherkin のコードブロックを使わない","status":"passed","testResultsByEnv":{"default":"7a6f403ca391655516eff81dc60adcab"}}

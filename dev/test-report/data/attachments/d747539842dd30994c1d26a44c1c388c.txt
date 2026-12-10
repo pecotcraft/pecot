@@ -1,0 +1,18 @@
+.
+
+1 hook (1 passed)
+0 scenarios
+0 steps
+0m 0.001s (0m 0.000s executing your code)
+.......F
+
+Failed scenarios:
+  1) 試しの依頼に答える # ../../../home/vscode/.cache/pecot/scenario-runs/features-a15e5ca7/features/sample.feature:4
+       After (claude plugin eval で判定する) # libs/scenario-runs/src/cucumber/eval/run.ts:41
+           Error: score 0.5・閾値 0.66 に届きません（プラグインを読み込まない実行の score 0.5）
+               at EvalWorld.<anonymous> (/workspaces/base/pecot/libs/scenario-runs/src/cucumber/eval/run.ts:76:11)
+
+1 hook (1 passed)
+1 scenario (1 failed)
+7 steps (6 passed, 1 failed)
+0m 0.128s (0m 0.121s executing your code)

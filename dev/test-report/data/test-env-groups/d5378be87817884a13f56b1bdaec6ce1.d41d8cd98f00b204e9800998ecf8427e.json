@@ -1,0 +1,1 @@
+{"id":"d5378be87817884a13f56b1bdaec6ce1.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/pecotv-cli:src/infra/slidev-project/tests/node-modules.test.ts#isNodeModulesLinkCurrent (印との比較) 印の形式が異なる場合は、false を返す","name":"印の形式が異なる場合は、false を返す","status":"passed","testResultsByEnv":{"default":"ddf16573c63e806e4bfb0713b1ec3fa3"}}

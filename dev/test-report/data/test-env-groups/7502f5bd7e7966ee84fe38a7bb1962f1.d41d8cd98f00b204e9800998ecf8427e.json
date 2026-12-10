@@ -1,0 +1,1 @@
+{"id":"7502f5bd7e7966ee84fe38a7bb1962f1.d41d8cd98f00b204e9800998ecf8427e","fullName":".githooks.tests.test_cloud_setup#test_skips_without_node22","name":"node22 の bin が無いと、何も変えず、理由を標準エラー出力に出して終了コード 0 で終わる","status":"passed","testResultsByEnv":{"default":"1c8d7b557c48f6cbfd88bc13d0db0446"}}

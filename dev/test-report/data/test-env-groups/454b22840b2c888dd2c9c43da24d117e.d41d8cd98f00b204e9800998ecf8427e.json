@@ -1,0 +1,1 @@
+{"id":"454b22840b2c888dd2c9c43da24d117e.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/pecot-workflow-cli:src/mcp/tests/input-required.test.ts#入力の要求と呼び直し 利用者が URL の提示を断ると、呼び直しでコマンドに decline を渡す","name":"利用者が URL の提示を断ると、呼び直しでコマンドに decline を渡す","status":"passed","testResultsByEnv":{"default":"a7c547c4f55b4ab2b378346a1a8370e8"}}

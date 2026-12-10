@@ -1,0 +1,5 @@
+warning: acme/demo is in 2 project configs
+  choose one with project: <NAME>
+  available: github.com_acme_board_acme, github.com_acme_board_acme_2
+created: auto result comment (setup-missing) on Issue acme/demo/7
+removed: label pecot-auto from Issue acme/demo/7

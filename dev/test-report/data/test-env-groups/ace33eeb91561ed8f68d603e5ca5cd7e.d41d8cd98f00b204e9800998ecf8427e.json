@@ -1,0 +1,1 @@
+{"id":"ace33eeb91561ed8f68d603e5ca5cd7e.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/interface-spec-src:tests/names.test.ts#項目の名前と names 位置の語が区切りでつないだ 2 語のとき、長い語を先に 1 つの位置に当て、続く語を次の位置に当てる","name":"位置の語が区切りでつないだ 2 語のとき、長い語を先に 1 つの位置に当て、続く語を次の位置に当てる","status":"passed","testResultsByEnv":{"default":"6f7fa8caaf51ed140acc81135d8a2067"}}

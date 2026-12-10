@@ -1,0 +1,1 @@
+{"id":"08cb01d5c347ecb807cd969b6b40021a.ffc983ec41881da31a03eddb2572bc66","fullName":".githooks.tests.test_sync_runtime_overrides#test_unsyncable_overrides_stop_without_writing","name":"更新できるキーと、そろえられないキーが両方ある のとき、エラーで止まり、どのファイルも変更しない","status":"passed","testResultsByEnv":{"default":"71a4798eb709d810182689a922c35df1"}}

@@ -1,0 +1,1 @@
+{"id":"227786e852998433d91caa6ed9ccfe88.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/pecot-workflow-cli:tests/sandbox/sandbox-diff.test.ts#sandbox-diff.sh テスト環境の設定に欄 status が存在しないと、テスト環境を「なし」として差異に表示する","name":"テスト環境の設定に欄 status が存在しないと、テスト環境を「なし」として差異に表示する","status":"passed","testResultsByEnv":{"default":"4ccbf8d7c5d1c7b4af722459fb43fb6f"}}

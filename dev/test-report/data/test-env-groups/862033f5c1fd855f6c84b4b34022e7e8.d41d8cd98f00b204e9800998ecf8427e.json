@@ -1,0 +1,1 @@
+{"id":"862033f5c1fd855f6c84b4b34022e7e8.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/pecot-workflow-cli:tests/skills/skill-flow-structure.test.ts#利用者に聞く手 allowed-tools を持ち、カードで聞くスキルは、引数 resume で呼び直されると答えを受けた所から続ける","name":"allowed-tools を持ち、カードで聞くスキルは、引数 resume で呼び直されると答えを受けた所から続ける","status":"passed","testResultsByEnv":{"default":"6bad3a9342b282a565d7ae27a8a23b3a"}}

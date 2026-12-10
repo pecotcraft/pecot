@@ -1,0 +1,1 @@
+{"id":"fe838069282b756b2785cf36208c65e0.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/scenario-runs-src:tests/domain/read-files.test.ts#readFiles resource の一覧の呼び出しで サーバを省く と、一覧を返す pecot のサーバの project だけを問い合わせる","name":"resource の一覧の呼び出しで サーバを省く と、一覧を返す pecot のサーバの project だけを問い合わせる","status":"passed","testResultsByEnv":{"default":"ab6b0fc658ca1ea6c02c309b6bcbe226"}}

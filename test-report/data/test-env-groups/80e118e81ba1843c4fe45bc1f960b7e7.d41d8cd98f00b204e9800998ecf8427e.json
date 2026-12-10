@@ -1,0 +1,1 @@
+{"id":"80e118e81ba1843c4fe45bc1f960b7e7.d41d8cd98f00b204e9800998ecf8427e","fullName":".githooks.tests.test_auto_workflow_copy#test_workflow_is_a_copy_of_the_template","name":"自動処理のワークフローは、版・このリポだけの step・利用者の囲みを除いて雛形と一致する","status":"passed","testResultsByEnv":{"default":"1aabce693a0bc86270d6a4d0515cc040"}}

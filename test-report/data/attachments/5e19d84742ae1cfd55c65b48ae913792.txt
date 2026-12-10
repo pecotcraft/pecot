@@ -1,0 +1,1 @@
+ERROR: --out-dir の親ディレクトリがありません: /tmp/bats-run-M9ByIj/test/22/does-not-exist

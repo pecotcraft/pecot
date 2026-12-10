@@ -1,0 +1,1 @@
+{"id":"31a0ad051135daae55151cd01ec4bb8f.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/pecotv-cli:tests/e2e/mcp-windows-path.test.ts#MCP サーバが Windows 形式のパス引数を変換する (stdio) 別のディストリビューションを指す UNC 形式の入力は、`invalid-path` で拒否する","name":"別のディストリビューションを指す UNC 形式の入力は、`invalid-path` で拒否する","status":"passed","testResultsByEnv":{"default":"f405a9154b38c67c5f821ce91860c819"}}

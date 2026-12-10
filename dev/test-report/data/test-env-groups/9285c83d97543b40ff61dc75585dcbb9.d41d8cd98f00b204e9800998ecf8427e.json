@@ -1,0 +1,1 @@
+{"id":"9285c83d97543b40ff61dc75585dcbb9.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/interface-spec-src:tests/attach.test.ts#attach Allure の reporter が動くテストスイートの中 readOutput のファイルが無いと、何も残さず読み込みの誤りを投げる","name":"readOutput のファイルが無いと、何も残さず読み込みの誤りを投げる","status":"passed","testResultsByEnv":{"default":"8af59b452911a360b03c6b240f6842a6"}}

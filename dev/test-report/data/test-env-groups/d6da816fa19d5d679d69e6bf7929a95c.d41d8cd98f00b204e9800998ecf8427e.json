@@ -1,0 +1,1 @@
+{"id":"d6da816fa19d5d679d69e6bf7929a95c.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/pecot-actions:tests/interface/session-finish.test.ts#session finish ブランチを消す要求を送らず、手元のブランチとフラグのファイルに触れない","name":"ブランチを消す要求を送らず、手元のブランチとフラグのファイルに触れない","status":"passed","testResultsByEnv":{"default":"31f051b23701d953ff35d43b8840da8a"}}

@@ -1,0 +1,1 @@
+{"id":"1c0e1c73423fcd446167ceb47ada994e.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/pecotv-cli:tests/integration/commands/slide-convert.test.ts#slide convert のキャッシュ無効化とフォールバック manifest のスキーマ版が現行と異なる場合は、破損と別の文言で警告し、全件を変換して作り直す","name":"manifest のスキーマ版が現行と異なる場合は、破損と別の文言で警告し、全件を変換して作り直す","status":"passed","testResultsByEnv":{"default":"7697be4efb3e0e25e68cdfc77d25136f"}}

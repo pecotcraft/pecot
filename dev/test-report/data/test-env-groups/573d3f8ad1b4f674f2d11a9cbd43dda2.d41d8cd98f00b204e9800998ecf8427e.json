@@ -1,0 +1,1 @@
+{"id":"573d3f8ad1b4f674f2d11a9cbd43dda2.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/pecotv-cli:src/mcp/tests/contract.test.ts#MCP ツール (tools/list) drawio_create は失敗した場合に、ok や stdout などの項目を含めず、kind と detail だけを返す","name":"drawio_create は失敗した場合に、ok や stdout などの項目を含めず、kind と detail だけを返す","status":"passed","testResultsByEnv":{"default":"a78069db30dc2671c577ff2472a5b025"}}

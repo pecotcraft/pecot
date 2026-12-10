@@ -1,0 +1,1 @@
+{"id":"66d45cefecc74c5f20397a601e8c28c7.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/scenario-runs-src:tests/domain/record.test.ts#buildRecord 読み込まれたファイルをパスの順に並べ、blob の SHA を付けて Scenario の記録にする","name":"読み込まれたファイルをパスの順に並べ、blob の SHA を付けて Scenario の記録にする","status":"passed","testResultsByEnv":{"default":"3f035f81fd85e731c5c5d9079b80ed13"}}

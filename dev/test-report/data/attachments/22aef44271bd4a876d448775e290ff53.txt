@@ -1,0 +1,40 @@
+=== stage: manual (通常) ===
+=== stage: manual 終了 exit=0 ===
+## 検証の結果（tests）
+
+### 範囲
+
+- base: `d0b09cf51196bd558241b55f989c08f0d8b4c204`
+- head: `18ff362a0cf94d76fcc777f7c293505a5c7f9e25`（PR では head は merge commit）
+- モード: 通常
+
+| stage | 成否 |
+|---|---|
+| manual | 成功 |
+
+全体: 成功
+
+### テストスイート
+
+対象なし（成功）
+
+キャッシュ: 取り込みなし（記録なし）
+
+- キャッシュの入力: 取り込み元の tree -、自分の tree 8f0d807782de480588a2c721089cadf31fe64f7a
+- キャッシュの入力: pnpm-lock.yaml の hash -
+- キャッシュの入力: apt のパッケージ一覧の hash d1060e3d938f
+
+### 失敗
+
+なし
+
+### skip
+
+なし
+
+### 環境
+
+- イメージ: -
+- node: v0.0.0
+- aws: aws-cli/2.39.4 Python/3.14.8 Linux/7.0.0-1020-azure exe/x86_64.ubuntu.26
+- actionlint: 1.7.12

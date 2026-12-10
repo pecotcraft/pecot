@@ -1,0 +1,1 @@
+{"id":"57ac03b7c35cf5d9d604f9026d790679.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/pecotv-cli:tests/unit/commands/slide-create.test.ts#slide create の失敗 タグの無い git URL は取得に入らず、theme-tag-required を返す","name":"タグの無い git URL は取得に入らず、theme-tag-required を返す","status":"passed","testResultsByEnv":{"default":"bff985d25f569b525898d5184da3bb52"}}

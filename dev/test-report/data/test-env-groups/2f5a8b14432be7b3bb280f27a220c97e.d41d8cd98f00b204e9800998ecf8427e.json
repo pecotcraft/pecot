@@ -1,0 +1,1 @@
+{"id":"2f5a8b14432be7b3bb280f27a220c97e.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/textlint-rule-preset-ja-writing:tests/rule.test.ts#no-omitted-argument 対象の文が無い文書では、KNP を呼ばずに何も報告しない","name":"対象の文が無い文書では、KNP を呼ばずに何も報告しない","status":"passed","testResultsByEnv":{"default":"efa4bba4b1d734209d04e3cc8fd53725"}}

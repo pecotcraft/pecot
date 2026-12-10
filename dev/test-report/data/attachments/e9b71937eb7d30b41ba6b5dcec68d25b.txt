@@ -1,0 +1,2 @@
+error: /tmp/pytest-of-vscode/pytest-0/popen-gw3/test_stops_a_feature_out_of_fo10/tests/features/sample.feature:3: missing Given step (see "シナリオの書式（Gherkin）" in .claude/rules/test-conventions.md)
+error: /tmp/pytest-of-vscode/pytest-0/popen-gw3/test_stops_a_feature_out_of_fo10/tests/features/sample.feature:4: step '* 利用者が端末を開いている' has no Given, When or Then kind (see "シナリオの書式（Gherkin）" in .claude/rules/test-conventions.md)

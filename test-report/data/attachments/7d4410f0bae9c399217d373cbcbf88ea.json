@@ -1,0 +1,77 @@
+{
+  "content": [
+    {
+      "type": "text",
+      "text": "1 item(s) of workflow auto are missing, outdated or disabled"
+    },
+    {
+      "type": "text",
+      "text": "{\"kind\":\"repo-setting-missing\",\"detail\":\"1 item(s) of workflow auto are missing, outdated or disabled\",\"repository\":\"acme/demo\",\"items\":[{\"name\":\".github/workflows/pecot-auto.yml\",\"state\":\"ok\"},{\"name\":\"workflow template auto\",\"state\":\"ok\"},{\"name\":\".github/workflows/pecot-auto.yml calls the pecot actions, not npx @pecot/workflow-mcp\",\"state\":\"ok\"},{\"name\":\"variable PECOT_AGENT_APP_CLIENT_ID\",\"state\":\"ok\"},{\"name\":\"secret PECOT_AGENT_APP_PRIVATE_KEY\",\"state\":\"ok\"},{\"name\":\"secret CLAUDE_CODE_OAUTH_TOKEN or variables PECOT_AGENT_ANTHROPIC_*\",\"state\":\"ok\"},{\"name\":\"label pecot-auto\",\"state\":\"ok\"},{\"name\":\"project config fields.status\",\"state\":\"ok\"},{\"name\":\"Status option Needs Attention\",\"state\":\"missing\"},{\"name\":\"project workflow Item added to project\",\"state\":\"ok\"},{\"name\":\"project workflow Pull request linked to issue\",\"state\":\"ok\"},{\"name\":\"project workflow Item closed\",\"state\":\"ok\"},{\"name\":\"workflow named CI\",\"state\":\"ok\"},{\"name\":\"GitHub App permissions\",\"state\":\"skipped\"}],\"ready\":false}"
+    }
+  ],
+  "structuredContent": {
+    "kind": "repo-setting-missing",
+    "detail": "1 item(s) of workflow auto are missing, outdated or disabled",
+    "repository": "acme/demo",
+    "items": [
+      {
+        "name": ".github/workflows/pecot-auto.yml",
+        "state": "ok"
+      },
+      {
+        "name": "workflow template auto",
+        "state": "ok"
+      },
+      {
+        "name": ".github/workflows/pecot-auto.yml calls the pecot actions, not npx @pecot/workflow-mcp",
+        "state": "ok"
+      },
+      {
+        "name": "variable PECOT_AGENT_APP_CLIENT_ID",
+        "state": "ok"
+      },
+      {
+        "name": "secret PECOT_AGENT_APP_PRIVATE_KEY",
+        "state": "ok"
+      },
+      {
+        "name": "secret CLAUDE_CODE_OAUTH_TOKEN or variables PECOT_AGENT_ANTHROPIC_*",
+        "state": "ok"
+      },
+      {
+        "name": "label pecot-auto",
+        "state": "ok"
+      },
+      {
+        "name": "project config fields.status",
+        "state": "ok"
+      },
+      {
+        "name": "Status option Needs Attention",
+        "state": "missing"
+      },
+      {
+        "name": "project workflow Item added to project",
+        "state": "ok"
+      },
+      {
+        "name": "project workflow Pull request linked to issue",
+        "state": "ok"
+      },
+      {
+        "name": "project workflow Item closed",
+        "state": "ok"
+      },
+      {
+        "name": "workflow named CI",
+        "state": "ok"
+      },
+      {
+        "name": "GitHub App permissions",
+        "state": "skipped"
+      }
+    ],
+    "ready": false
+  },
+  "isError": true
+}

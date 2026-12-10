@@ -1,0 +1,1 @@
+{"id":"eac032ce9422367ff0fad5972747eb1d.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/scenario-runs-src:tests/domain/record.test.ts#withScenario 同じ名前の記録を置き換え、ほかの Scenario の記録を残して名前の順に並べる","name":"同じ名前の記録を置き換え、ほかの Scenario の記録を残して名前の順に並べる","status":"passed","testResultsByEnv":{"default":"68f96a1a3852f7ac35c8d254712a3dbd"}}

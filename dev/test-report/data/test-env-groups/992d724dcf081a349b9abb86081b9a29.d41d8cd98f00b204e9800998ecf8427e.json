@@ -1,0 +1,1 @@
+{"id":"992d724dcf081a349b9abb86081b9a29.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/pecotv-cli:src/mcp/tests/text-violation.test.ts#止める場所ごとの規則名の一致 pecot-text-lint（bin）の .ts の文字列 のとき、ほかの止める場所と同じ 3 つの規則名を返す","name":"pecot-text-lint（bin）の .ts の文字列 のとき、ほかの止める場所と同じ 3 つの規則名を返す","status":"passed","testResultsByEnv":{"default":"b93f8fb27f24a4af330d48dc36d6a0aa"}}

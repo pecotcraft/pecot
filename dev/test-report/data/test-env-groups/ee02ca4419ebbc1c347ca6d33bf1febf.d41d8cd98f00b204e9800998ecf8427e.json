@@ -1,0 +1,1 @@
+{"id":"ee02ca4419ebbc1c347ca6d33bf1febf.d41d8cd98f00b204e9800998ecf8427e","fullName":"tests.test_iface_defs#test_action_page_title_is_the_name_without_the_tool_name","name":"表示名の無い action の項目のページは、`name` を題にして、ツール名を添えない","status":"passed","testResultsByEnv":{"default":"03fedd3ec3b9d48ae5299a5ce5d61dce"}}

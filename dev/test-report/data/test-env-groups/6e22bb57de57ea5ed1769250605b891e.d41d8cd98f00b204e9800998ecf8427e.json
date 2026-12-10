@@ -1,0 +1,1 @@
+{"id":"6e22bb57de57ea5ed1769250605b891e.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/scenario-runs-src:tests/infra/sandbox-target.test.ts#sandboxTarget Issue の番号を決められないと、書き込みの前に中止する","name":"Issue の番号を決められないと、書き込みの前に中止する","status":"passed","testResultsByEnv":{"default":"2aa79bc880184f8555f7e4b03aa07802"}}

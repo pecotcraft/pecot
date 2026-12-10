@@ -1,0 +1,1 @@
+note: /tmp/pecotv-drawio-theme-EunlJS/talk-legacy does not reference a theme; checking with the plugin default fonts. to migrate to a theme reference, call slide_sync with theme: <theme-spec>

@@ -1,0 +1,1 @@
+{"id":"81abc1748d3c1b4a498836d124663805.d41d8cd98f00b204e9800998ecf8427e","fullName":"tests.test_iface_defs#test_site_stamp_defaults_to_local","name":"環境変数がない場合は、ローカルの側として扱う","status":"passed","testResultsByEnv":{"default":"b0ab402b5088e7a3ee9b6f090ef78ec7"}}

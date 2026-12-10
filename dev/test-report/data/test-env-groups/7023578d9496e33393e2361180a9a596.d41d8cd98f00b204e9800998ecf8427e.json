@@ -1,0 +1,1 @@
+{"id":"7023578d9496e33393e2361180a9a596.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/scenario-runs-src:tests/infra/files.test.ts#featureScenarios Rule の下の Scenario も行の順に返し、タグを Feature と Rule から受け継ぐ","name":"Rule の下の Scenario も行の順に返し、タグを Feature と Rule から受け継ぐ","status":"passed","testResultsByEnv":{"default":"c327b0960b92fd5419572a188b587748"}}

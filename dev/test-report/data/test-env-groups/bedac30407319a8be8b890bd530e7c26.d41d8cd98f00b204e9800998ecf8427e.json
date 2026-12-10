@@ -1,0 +1,1 @@
+{"id":"bedac30407319a8be8b890bd530e7c26.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/pecotv-cli:src/mcp/tests/text-violation.test.ts#止める場所ごとの規則名の一致 pecot-text-lint（bin）の --commit-msg のとき、ほかの止める場所と同じ 3 つの規則名を返す","name":"pecot-text-lint（bin）の --commit-msg のとき、ほかの止める場所と同じ 3 つの規則名を返す","status":"passed","testResultsByEnv":{"default":"d6665d19c9422e01e43d2982aadc9a80"}}

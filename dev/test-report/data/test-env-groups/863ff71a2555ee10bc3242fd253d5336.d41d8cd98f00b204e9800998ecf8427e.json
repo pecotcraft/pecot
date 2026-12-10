@@ -1,0 +1,1 @@
+{"id":"863ff71a2555ee10bc3242fd253d5336.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/pecot-actions:tests/interface/github-ops/attach.test.ts#github ops pr-attach で RUNNER_TEMP が空だと、画像を読まずに invalid-input を返し、ブランチを消す","name":"pr-attach で RUNNER_TEMP が空だと、画像を読まずに invalid-input を返し、ブランチを消す","status":"passed","testResultsByEnv":{"default":"cdb3fb848d975671739c8b265a2b8d15"}}

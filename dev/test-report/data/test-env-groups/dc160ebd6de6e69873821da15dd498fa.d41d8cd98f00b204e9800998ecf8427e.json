@@ -1,0 +1,1 @@
+{"id":"dc160ebd6de6e69873821da15dd498fa.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/pecot-workflow-cli:tests/hooks/lib/hooks-definitions.test.ts#PreToolUse の matcher と PostToolUse skill の matcher は、Skill になっている","name":"skill の matcher は、Skill になっている","status":"passed","testResultsByEnv":{"default":"d56f86503af95a63a80fcf15ab107f85"}}

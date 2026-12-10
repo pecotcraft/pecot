@@ -1,0 +1,1 @@
+{"id":"e2753f2a1ad6b968a91a5d106296e646.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/pecotv-cli:tests/integration/commands/slide-convert.test.ts#slide convert の出力同一性 比較ヘルパは、内容が異なる 2 つの出力を、不一致として報告する（負の対照）","name":"比較ヘルパは、内容が異なる 2 つの出力を、不一致として報告する（負の対照）","status":"passed","testResultsByEnv":{"default":"a2ab5b01062abed9d8ab795aebbc7a06"}}

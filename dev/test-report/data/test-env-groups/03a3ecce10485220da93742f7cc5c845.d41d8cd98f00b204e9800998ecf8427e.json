@@ -1,0 +1,1 @@
+{"id":"03a3ecce10485220da93742f7cc5c845.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/interface-spec-src:tests/step.test.ts#シナリオの step の補助 thenStep は、テストスイートの中で目印を付けた名前の step を始めて閉じ、本体の値を返す","name":"thenStep は、テストスイートの中で目印を付けた名前の step を始めて閉じ、本体の値を返す","status":"passed","testResultsByEnv":{"default":"b26a9cfec18f3bc7160e0796a6e0c6bd"}}

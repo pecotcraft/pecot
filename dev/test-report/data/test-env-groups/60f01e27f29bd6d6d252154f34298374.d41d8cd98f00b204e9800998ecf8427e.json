@@ -1,0 +1,1 @@
+{"id":"60f01e27f29bd6d6d252154f34298374.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/pecotv-cli:tests/e2e/mcp-tools.test.ts#MCP のツール (stdio) `slide_dev` は空きポートを指定すると、実際の slidev の開発サーバーを起動し、デッキを配信する","name":"`slide_dev` は空きポートを指定すると、実際の slidev の開発サーバーを起動し、デッキを配信する","status":"passed","testResultsByEnv":{"default":"afab43ba8088cff355c9f4e85448922a"}}

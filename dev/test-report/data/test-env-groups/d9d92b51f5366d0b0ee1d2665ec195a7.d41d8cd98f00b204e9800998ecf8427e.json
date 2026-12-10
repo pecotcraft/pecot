@@ -1,0 +1,1 @@
+{"id":"d9d92b51f5366d0b0ee1d2665ec195a7.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/pecot-coordinator-plugin:tests/skills/start.test.ts#スレッドのヘルスチェック c-patrol は、スレッドの状態にかかわらず毎回、開いた PR の mergeable_state を PR のツールで読む","name":"c-patrol は、スレッドの状態にかかわらず毎回、開いた PR の mergeable_state を PR のツールで読む","status":"passed","testResultsByEnv":{"default":"3a2e87f7c3319a2279547b6887d856d3"}}

@@ -1,0 +1,1 @@
+{"id":"d6ceed09175610f6f1ea3c43a7b50a9d.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/text-rules-src:tests/strings-plugin.test.ts#strings plugin: YAML 文字列へ埋め込んだ frontmatter の長い値に、文の長さの指摘を出さない","name":"文字列へ埋め込んだ frontmatter の長い値に、文の長さの指摘を出さない","status":"passed","testResultsByEnv":{"default":"2a1c7f226525203d5cfe751470426812"}}

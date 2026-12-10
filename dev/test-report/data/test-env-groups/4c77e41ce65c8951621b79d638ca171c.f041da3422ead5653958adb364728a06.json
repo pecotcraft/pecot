@@ -1,0 +1,1 @@
+{"id":"4c77e41ce65c8951621b79d638ca171c.f041da3422ead5653958adb364728a06","fullName":".githooks.tests.test_list_test_lanes#test_skipped_is_empty_outside_stack_mode","name":"全テストスイートのモードでは、省いたテストスイートが無いので skipped に空の配列を出力する","status":"passed","testResultsByEnv":{"default":"265b2d31e16270b9277e8390551e7102"}}

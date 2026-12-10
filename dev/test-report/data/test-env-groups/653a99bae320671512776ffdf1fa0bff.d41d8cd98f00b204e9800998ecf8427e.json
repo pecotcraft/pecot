@@ -1,0 +1,1 @@
+{"id":"653a99bae320671512776ffdf1fa0bff.d41d8cd98f00b204e9800998ecf8427e","fullName":".githooks.tests.test_step_gate#test_scenario_rule_ignores_unpassed_tests","name":"passed でないテストは、Given・When・Then の規則の対象にしない","status":"passed","testResultsByEnv":{"default":"f26686f83e46de48656e91235b8c0ba5"}}

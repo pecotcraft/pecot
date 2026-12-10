@@ -1,0 +1,1 @@
+{"id":"55d557d539975d0d3e8f6737754d3305.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/pecotv-cli:tests/e2e/mcp-tools.test.ts#MCP のツール (stdio) `slide_page` で既存のページを `force: true` で指定すると、上書きする","name":"`slide_page` で既存のページを `force: true` で指定すると、上書きする","status":"passed","testResultsByEnv":{"default":"8de786be9b207b453e3e69098d01cf49"}}

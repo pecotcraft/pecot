@@ -1,0 +1,1 @@
+{"id":"9151994b018a02b01df318c9ba5bb441.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/pecot-tools-cli:tests/integration/tools-sso.test.ts#SSO の 2 段構成 開始すると URL とコードを返し、承認後の状態確認で completed になる（承認前の状態確認が pending を返す）","name":"開始すると URL とコードを返し、承認後の状態確認で completed になる（承認前の状態確認が pending を返す）","status":"passed","testResultsByEnv":{"default":"0ac3ae6cbc74f96728b766faf8ee2010"}}

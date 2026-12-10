@@ -1,0 +1,1 @@
+{"id":"adce67fcfd7f8032a450a4fb0ffaa79d.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/pecotv-cli:src/domain/evidence-xlsx/tests/spec-schema.test.ts#parseEvidenceSpec — ルートの検証 ルートが null の場合は、ルートのエラーになる","name":"ルートが null の場合は、ルートのエラーになる","status":"passed","testResultsByEnv":{"default":"1391a5a9fa6659e2c452d8875606a952"}}

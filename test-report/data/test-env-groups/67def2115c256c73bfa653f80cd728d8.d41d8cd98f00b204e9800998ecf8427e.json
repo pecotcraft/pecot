@@ -1,0 +1,1 @@
+{"id":"67def2115c256c73bfa653f80cd728d8.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/pecot-workflow-cli:tests/interface/workflow-doctor.test.ts#workflow_doctor auto の設定 ボードに既定の自動化の名前が無いと、その項目を missing にする","name":"ボードに既定の自動化の名前が無いと、その項目を missing にする","status":"passed","testResultsByEnv":{"default":"70be42981e56e4ef7587bc3355179b25"}}

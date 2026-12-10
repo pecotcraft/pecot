@@ -1,0 +1,1 @@
+{"id":"ce00534d73eb350e2c7d75232c80409c.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/workflow-core-src:src/infra/github/tests/pulls.test.ts#createStack 404 が返ると、GitHubNotFoundError を発生させる","name":"404 が返ると、GitHubNotFoundError を発生させる","status":"passed","testResultsByEnv":{"default":"19feb90f8efc4c0a069dda2520b5d7c8"}}

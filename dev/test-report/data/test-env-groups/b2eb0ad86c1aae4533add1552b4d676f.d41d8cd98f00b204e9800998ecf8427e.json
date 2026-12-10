@@ -1,0 +1,1 @@
+{"id":"b2eb0ad86c1aae4533add1552b4d676f.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/pecot-workflow-cli:tests/interface/app-create.test.ts#app_create URL を出した後に「利用者が URL を開くことを拒否した」と、鍵を登録せずに declined を返す","name":"URL を出した後に「利用者が URL を開くことを拒否した」と、鍵を登録せずに declined を返す","status":"passed","testResultsByEnv":{"default":"4d4e35fa6b8f1c138def8f9a35b6020e"}}

@@ -1,0 +1,3 @@
+MULTIPLE:
+  ../a/.pecot/config/projects/p.json
+  ../b/.pecot/config/projects/p.json

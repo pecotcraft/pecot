@@ -1,0 +1,1 @@
+{"id":"ae8038a544d8bb160d0104a38cc0fec9.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/pecot-coordinator-plugin:tests/skills/start.test.ts#手順 c-start は、スレッドが待つ答えを利用者が coordinator に書いたら、その発言をスレッドに送る","name":"c-start は、スレッドが待つ答えを利用者が coordinator に書いたら、その発言をスレッドに送る","status":"passed","testResultsByEnv":{"default":"7cd76870c3bf6c1e8f1ce13f824eb36d"}}

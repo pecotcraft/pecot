@@ -1,0 +1,1 @@
+{"id":"f390417b55016a4eb41f6298ab31e967.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/pecotv-cli:src/infra/slidev-to-pptx/tests/visibility-helpers.test.ts#waitForFontsReady document.fonts が存在しない環境では、待機せずに終了する","name":"document.fonts が存在しない環境では、待機せずに終了する","status":"passed","testResultsByEnv":{"default":"8a26e6c13cbd426c2c1085c5564f8245"}}

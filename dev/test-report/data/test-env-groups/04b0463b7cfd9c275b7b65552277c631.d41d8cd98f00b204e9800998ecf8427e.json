@@ -1,0 +1,1 @@
+{"id":"04b0463b7cfd9c275b7b65552277c631.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/scenario-runs-src:tests/domain/read-files.test.ts#readFiles pecot のサーバの MCP のツールを呼んだ子のセッションは、build の入力と cli/templates の下を返す","name":"pecot のサーバの MCP のツールを呼んだ子のセッションは、build の入力と cli/templates の下を返す","status":"passed","testResultsByEnv":{"default":"9bc80d9fbc62cf72fb78ec6cb3498990"}}

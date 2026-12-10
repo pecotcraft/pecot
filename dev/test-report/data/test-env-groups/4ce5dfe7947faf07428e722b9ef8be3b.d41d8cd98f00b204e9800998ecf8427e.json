@@ -1,0 +1,1 @@
+{"id":"4ce5dfe7947faf07428e722b9ef8be3b.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/pecot-workflow-cli:src/infra/tests/repository-settings.test.ts#readGhToken gh にログインしていないと、gh auth login を案内する GitHubAuthError を投げる","name":"gh にログインしていないと、gh auth login を案内する GitHubAuthError を投げる","status":"passed","testResultsByEnv":{"default":"eb47e2f0b0fa47eab7a91c526b32e480"}}

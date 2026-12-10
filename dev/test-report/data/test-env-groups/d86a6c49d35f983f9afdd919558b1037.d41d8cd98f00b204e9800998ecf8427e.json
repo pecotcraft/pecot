@@ -1,0 +1,1 @@
+{"id":"d86a6c49d35f983f9afdd919558b1037.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/scenario-runs-src:tests/domain/eval-case.test.ts#evalCaseFiles scaffold の無いケースは、setup.sh を作らず case.yaml に context を書かない","name":"scaffold の無いケースは、setup.sh を作らず case.yaml に context を書かない","status":"passed","testResultsByEnv":{"default":"7f345d6e073bc91e527907e0e4c76186"}}

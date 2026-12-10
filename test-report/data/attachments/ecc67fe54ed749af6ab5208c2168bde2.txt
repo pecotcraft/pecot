@@ -1,0 +1,1 @@
+{"issue":"acme/demo/7","number":7,"kind":"","proceed":false,"reason":"the project config has no Status field (fields.status)","branch":"","pr":0,"ci_attempts":0}

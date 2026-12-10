@@ -1,0 +1,22 @@
+{
+  "content": [
+    {
+      "type": "text",
+      "text": "{\"links\":[{\"path\":\"/tmp/pecot-cli-6d4nwr/workspaces/wt1/demo/CLAUDE.local.md\",\"destination\":\"/tmp/pecot-cli-6d4nwr/workspaces/base/demo/CLAUDE.local.md\",\"change\":\"create\"},{\"path\":\"/tmp/pecot-cli-6d4nwr/workspaces/wt2/demo/CLAUDE.local.md\",\"destination\":\"/tmp/pecot-cli-6d4nwr/workspaces/base/demo/CLAUDE.local.md\",\"change\":\"create\"}]}"
+    }
+  ],
+  "structuredContent": {
+    "links": [
+      {
+        "path": "/tmp/pecot-cli-6d4nwr/workspaces/wt1/demo/CLAUDE.local.md",
+        "destination": "/tmp/pecot-cli-6d4nwr/workspaces/base/demo/CLAUDE.local.md",
+        "change": "create"
+      },
+      {
+        "path": "/tmp/pecot-cli-6d4nwr/workspaces/wt2/demo/CLAUDE.local.md",
+        "destination": "/tmp/pecot-cli-6d4nwr/workspaces/base/demo/CLAUDE.local.md",
+        "change": "create"
+      }
+    ]
+  }
+}

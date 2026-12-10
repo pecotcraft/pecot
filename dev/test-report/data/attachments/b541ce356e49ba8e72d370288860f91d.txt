@@ -1,0 +1,7 @@
+==> bats /tmp/pytest-of-vscode/pytest-0/popen-gw1/test_step_times0/suite/sample.bats
+1..1
+# pecot-description: step の時刻のテストです。
+# pecot-step: 1796871811407 Given: 前提
+# pecot-step: 1796871811466 When: 操作
+# pecot-step: 1796871811527 Then: 結果
+ok 1 時刻 # in 241 ms

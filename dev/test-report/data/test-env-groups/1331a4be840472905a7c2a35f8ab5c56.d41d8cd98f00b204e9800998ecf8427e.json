@@ -1,0 +1,1 @@
+{"id":"1331a4be840472905a7c2a35f8ab5c56.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/text-rules-src:tests/strings-vue.test.ts#strings plugin: .vue の script ブロックコメント に違反があると、元のファイルの行と桁で指摘を返す","name":"ブロックコメント に違反があると、元のファイルの行と桁で指摘を返す","status":"passed","testResultsByEnv":{"default":"0f68671c0a6dd4262c6276de4e6cac2c"}}

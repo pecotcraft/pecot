@@ -1,0 +1,1 @@
+{"id":"1a7f4a47302e089a9dbc807e8324871f.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/pecot-workflow-cli:src/mcp/tests/session-directory.test.ts#resolveSessionDirectory CLAUDE_PROJECT_DIR が存在しなければ（空文字を含む）、cwd を含めた理由で決められない","name":"CLAUDE_PROJECT_DIR が存在しなければ（空文字を含む）、cwd を含めた理由で決められない","status":"passed","testResultsByEnv":{"default":"517a3be8d46f295a9a41925a334825ac"}}

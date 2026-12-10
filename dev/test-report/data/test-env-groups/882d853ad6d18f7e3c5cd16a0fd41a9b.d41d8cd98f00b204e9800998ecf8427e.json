@@ -1,0 +1,1 @@
+{"id":"882d853ad6d18f7e3c5cd16a0fd41a9b.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/pecotv-cli:tests/e2e/golden-path-create-convert.test.ts#CUJ 1: 黄金パス (slide create → convert) クイックスタートの `slide create` が成功し、雛形の中間ファイルを作る","name":"クイックスタートの `slide create` が成功し、雛形の中間ファイルを作る","status":"passed","testResultsByEnv":{"default":"4ac0000ae8eefb2916b40b7d3a8b8377"}}

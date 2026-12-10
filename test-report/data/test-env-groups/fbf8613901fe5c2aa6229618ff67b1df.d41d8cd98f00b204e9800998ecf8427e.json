@@ -1,0 +1,1 @@
+{"id":"fbf8613901fe5c2aa6229618ff67b1df.d41d8cd98f00b204e9800998ecf8427e","fullName":".githooks.tests.test_auto_workflow_copy#test_finish_uses_the_default_branch_checkout","name":"Finish は、既定のブランチを別のパスに checkout した action を呼ぶ","status":"passed","testResultsByEnv":{"default":"f6df5f13b6490ef81869cb2362c863e1"}}

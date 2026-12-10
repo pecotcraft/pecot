@@ -1,0 +1,1 @@
+{"id":"2a671623c7dceb5e076cec72ba4b7eb1.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/workflow-core-src:src/domain/tests/app-permissions.test.ts#missingAppPermissions インストールに無い権限を、必要な段階と一緒に名前の順で返す","name":"インストールに無い権限を、必要な段階と一緒に名前の順で返す","status":"passed","testResultsByEnv":{"default":"ceb618e01b0477e7eb6a28ce3db8e3a2"}}

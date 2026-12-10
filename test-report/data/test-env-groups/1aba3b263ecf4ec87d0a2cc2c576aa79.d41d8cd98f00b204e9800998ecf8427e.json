@@ -1,0 +1,1 @@
+{"id":"1aba3b263ecf4ec87d0a2cc2c576aa79.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/text-rules-src:tests/strings-plugin.test.ts#loadPlugin Processor を持たないモジュールを読み込むと、TypeError を投げる","name":"Processor を持たないモジュールを読み込むと、TypeError を投げる","status":"passed","testResultsByEnv":{"default":"491676712c88ea5f18bd4e9a015a6d80"}}

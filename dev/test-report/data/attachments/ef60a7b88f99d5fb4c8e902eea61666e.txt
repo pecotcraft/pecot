@@ -1,0 +1,16 @@
+==> bats /tmp/pytest-of-vscode/pytest-0/popen-gw2/test_real_allure_reads_the_res0/suite/sample.bats
+1..2
+# pecot-description: 通るテストです。
+# pecot-attachment: bf5d6496-0503-48d8-8ad1-3b4245750f21-attachment.txt text/plain echo hi（終了コード 0） stdout
+ok 1 通る # in 121 ms
+# pecot-description: 失敗するテストです。
+not ok 2 等しくない # in 117 ms
+# (from function `assert_equal' in file node_modules/bats-assert/src/assert_equal.bash, line 40,
+#  in test file suite/sample.bats, line 12)
+#   `assert_equal "a" "b"' failed
+# 
+# -- values do not equal --
+# expected : b
+# actual   : a
+# --
+# 

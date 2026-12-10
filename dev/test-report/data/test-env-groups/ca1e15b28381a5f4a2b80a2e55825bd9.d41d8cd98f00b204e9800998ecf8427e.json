@@ -1,0 +1,1 @@
+{"id":"ca1e15b28381a5f4a2b80a2e55825bd9.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/interface-spec-src:tests/outcome.test.ts#replay 例外を持つ結果を渡すと、同じ例外を発生させる","name":"例外を持つ結果を渡すと、同じ例外を発生させる","status":"passed","testResultsByEnv":{"default":"3c64a31c63d470f9c3270b6f44b7431d"}}

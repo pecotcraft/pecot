@@ -1,0 +1,1 @@
+{"id":"675184f315570a503a364052c8366cc6.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/pecotv-cli:tests/e2e/mcp-tools.test.ts#MCP のツール (stdio) `slide_page` で書き出した全ページを `slides.md` に登録したデッキは、`slide_lint` の違反がない","name":"`slide_page` で書き出した全ページを `slides.md` に登録したデッキは、`slide_lint` の違反がない","status":"passed","testResultsByEnv":{"default":"6c52c91103c47f08c0e9af5903a0f50a"}}

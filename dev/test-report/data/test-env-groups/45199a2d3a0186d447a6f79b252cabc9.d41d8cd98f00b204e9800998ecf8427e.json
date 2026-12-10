@@ -1,0 +1,1 @@
+{"id":"45199a2d3a0186d447a6f79b252cabc9.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/scenario-runs-src:tests/domain/read-files.test.ts#readFiles 利用者が打ったコマンドは、bin を宣言した project の build の入力を返す","name":"利用者が打ったコマンドは、bin を宣言した project の build の入力を返す","status":"passed","testResultsByEnv":{"default":"8f8cc45e2e6f6658cd8b7c80ce21c58c"}}

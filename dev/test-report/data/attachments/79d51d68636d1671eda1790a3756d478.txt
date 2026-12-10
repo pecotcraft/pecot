@@ -1,0 +1,1 @@
+error: pecotcraft/pecot のマージの設定 を読めません（HTTP 401: Bad credentials (https://api.github.com/graphql)）

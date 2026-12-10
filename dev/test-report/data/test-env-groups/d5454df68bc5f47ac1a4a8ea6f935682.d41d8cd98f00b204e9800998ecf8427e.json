@@ -1,0 +1,1 @@
+{"id":"d5454df68bc5f47ac1a4a8ea6f935682.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/pecot-actions:tests/interface-export.test.ts#export-interface --write で書いたものを --check が通し、変わると stale を返す","name":"--write で書いたものを --check が通し、変わると stale を返す","status":"passed","testResultsByEnv":{"default":"f4dda60cfa67c75e70615cc4f649a369"}}

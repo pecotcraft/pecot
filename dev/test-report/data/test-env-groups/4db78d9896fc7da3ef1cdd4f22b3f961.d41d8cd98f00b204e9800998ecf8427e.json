@@ -1,0 +1,1 @@
+{"id":"4db78d9896fc7da3ef1cdd4f22b3f961.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/pecot-workflow-cli:src/infra/tests/repository-settings.test.ts#planRegistration リポへの登録では、組織を読まずに、リポごとに登録先を 1 つずつ返す","name":"リポへの登録では、組織を読まずに、リポごとに登録先を 1 つずつ返す","status":"passed","testResultsByEnv":{"default":"f430f3276ebecb5cd2bfe9b4c9390145"}}

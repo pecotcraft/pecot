@@ -1,0 +1,1 @@
+{"id":"7c7652d14e6c7421aa843096fb614b78.d41d8cd98f00b204e9800998ecf8427e","fullName":".githooks.tests.test_bats_report#test_failed_test_fails_last_step","name":"Then の step で失敗した @test は、最後の step を failed にして失敗の理由を付け、前の step を passed にする","status":"passed","testResultsByEnv":{"default":"11f0adb46738f74109819bee006906b2"}}

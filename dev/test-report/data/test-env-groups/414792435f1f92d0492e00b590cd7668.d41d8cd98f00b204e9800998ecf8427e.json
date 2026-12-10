@@ -1,0 +1,1 @@
+{"id":"414792435f1f92d0492e00b590cd7668.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/pecot-workflow-cli:tests/sandbox/sandbox-diff.test.ts#sandbox-diff.sh 本体リポジトリだけで使う ruleset release-tags がテスト環境に存在しなくても、比較の対象にしない","name":"本体リポジトリだけで使う ruleset release-tags がテスト環境に存在しなくても、比較の対象にしない","status":"passed","testResultsByEnv":{"default":"cb738785c3bde68f510c6af635a184e7"}}

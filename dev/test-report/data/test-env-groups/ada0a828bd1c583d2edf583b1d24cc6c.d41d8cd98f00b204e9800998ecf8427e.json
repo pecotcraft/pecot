@@ -1,0 +1,1 @@
+{"id":"ada0a828bd1c583d2edf583b1d24cc6c.d41d8cd98f00b204e9800998ecf8427e","fullName":".githooks.tests.test_bats_report#test_steps_outside_lane_write_nothing","name":"結果のディレクトリを渡さないと、step の補助は何も書かずに通る","status":"passed","testResultsByEnv":{"default":"8e1bacde34e4046fedc85869d31604a3"}}

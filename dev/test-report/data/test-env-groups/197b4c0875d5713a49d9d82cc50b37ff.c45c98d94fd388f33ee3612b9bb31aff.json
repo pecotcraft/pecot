@@ -1,0 +1,1 @@
+{"id":"197b4c0875d5713a49d9d82cc50b37ff.c45c98d94fd388f33ee3612b9bb31aff","fullName":".githooks.tests.test_check_features#test_detects_a_child_agent_in_a_command","name":"When の doc string の「grep claude run.log」を、子のエージェントの起動と判定しない","status":"passed","testResultsByEnv":{"default":"b05393db68c593c9fc24706dc0256fc3"}}

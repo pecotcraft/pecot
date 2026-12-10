@@ -1,0 +1,1 @@
+{"id":"638629fdbfefa9c336d24632ccd06902.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/interface-spec-src:tests/eslint-scenario-steps.test.ts#test-scenario/steps invalid import した関数を呼ぶだけの表のテストは、読めない関数の名前を挙げて止める","name":"import した関数を呼ぶだけの表のテストは、読めない関数の名前を挙げて止める","status":"passed","testResultsByEnv":{"default":"60f6640b273aad249a91b6d7ff594a3d"}}

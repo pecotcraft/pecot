@@ -1,0 +1,1 @@
+{"id":"475dead57223bd1ee20766baf1e16759.d41d8cd98f00b204e9800998ecf8427e","fullName":"pecot-visual:test-hooks plugins/pecot-visual/hooks/tests/session-start.bats#hooks-config で追跡の案内を無効にすると、未追跡のリポでも案内を出さない（終了コード 0 で何も出さない）","name":"hooks-config で追跡の案内を無効にすると、未追跡のリポでも案内を出さない（終了コード 0 で何も出さない）","status":"passed","testResultsByEnv":{"default":"47cce814f35f52cedcfa3e8750cbb37d"}}

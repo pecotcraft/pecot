@@ -1,0 +1,1 @@
+{"id":"4bb101efc33d6f752836f94fa6a1416c.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/scenario-runs-src:tests/infra/plugin-eval.test.ts#runPluginEval scaffold と許すツールの無いケースは、--scaffold と --allow-tools を渡さない","name":"scaffold と許すツールの無いケースは、--scaffold と --allow-tools を渡さない","status":"passed","testResultsByEnv":{"default":"48f24f09356fa265e08214e31e0fd672"}}

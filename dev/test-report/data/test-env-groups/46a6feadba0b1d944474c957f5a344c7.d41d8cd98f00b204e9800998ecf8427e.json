@@ -1,0 +1,1 @@
+{"id":"46a6feadba0b1d944474c957f5a344c7.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/scenario-runs-src:tests/cli.test.ts#scenario-runs の失敗 引数が違うとき（project がシナリオを持たない）は、終了コード 1 と理由を 1 行で返す","name":"引数が違うとき（project がシナリオを持たない）は、終了コード 1 と理由を 1 行で返す","status":"passed","testResultsByEnv":{"default":"bf21bf44d61ed4e2b3b9cc8db1c429b1"}}

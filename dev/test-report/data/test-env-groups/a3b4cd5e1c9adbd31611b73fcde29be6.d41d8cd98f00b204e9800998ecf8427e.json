@@ -1,0 +1,1 @@
+{"id":"a3b4cd5e1c9adbd31611b73fcde29be6.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/pecotv-cli:src/domain/evidence-xlsx/tests/layout.test.ts#buildEvidenceLayout — 縮小と EMU 高さが 540 の画像は、表示の高さを行の高さで割り切れる 27 行を占有する","name":"高さが 540 の画像は、表示の高さを行の高さで割り切れる 27 行を占有する","status":"passed","testResultsByEnv":{"default":"5a5b6b9c858267416bbe87b1be30337d"}}

@@ -1,0 +1,9 @@
+==> bats /tmp/pytest-of-vscode/pytest-0/popen-gw3/test_given_step_rejects_bad_va0/suite/sample.bats
+1..1
+# pecot-description: 不正な名前のテストです。
+not ok 1 不正な名前 # in 76 ms
+# (from function `_pecot_bats_step' in file .githooks/scripts/test_report/bats/pecot-bats/load.bash, line 31,
+#  from function `given_step' in file .githooks/scripts/test_report/bats/pecot-bats/load.bash, line 22,
+#  in test file suite/sample.bats, line 7)
+#   `given_step "$(printf 'a\nb')"' failed
+# given_step: pass one non-empty single-line name

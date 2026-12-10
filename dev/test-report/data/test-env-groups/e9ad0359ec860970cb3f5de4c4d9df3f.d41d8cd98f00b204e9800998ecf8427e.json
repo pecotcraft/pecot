@@ -1,0 +1,1 @@
+{"id":"e9ad0359ec860970cb3f5de4c4d9df3f.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/scenario-runs-src:tests/domain/read-files.test.ts#pluginCopies init が無いか plugins が配列でないときは、空を返す","name":"init が無いか plugins が配列でないときは、空を返す","status":"passed","testResultsByEnv":{"default":"61179b2605f7cad6bfd3e13e04012466"}}

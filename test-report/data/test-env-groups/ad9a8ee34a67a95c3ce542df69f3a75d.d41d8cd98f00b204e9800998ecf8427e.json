@@ -1,0 +1,1 @@
+{"id":"ad9a8ee34a67a95c3ce542df69f3a75d.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/pecot-workflow-cli:tests/mcp/resources.test.ts#instructionsOf git の外のセッションなら、Git の外であることと directory の候補を instructions に足す","name":"git の外のセッションなら、Git の外であることと directory の候補を instructions に足す","status":"passed","testResultsByEnv":{"default":"2ca47aa5ebfd35adb967f6f7a3fab68e"}}

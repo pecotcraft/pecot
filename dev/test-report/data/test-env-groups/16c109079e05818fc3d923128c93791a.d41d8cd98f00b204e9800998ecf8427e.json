@@ -1,0 +1,1 @@
+{"id":"16c109079e05818fc3d923128c93791a.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/interface-spec-src:tests/attach.test.ts#attach Allure の reporter が動くテストスイートの中 attachContent に中身と拡張子を渡すと、その中身を拡張子に対応する型で添付に追加する","name":"attachContent に中身と拡張子を渡すと、その中身を拡張子に対応する型で添付に追加する","status":"passed","testResultsByEnv":{"default":"f8e0bbdaeab67adffd1746a22a151dac"}}

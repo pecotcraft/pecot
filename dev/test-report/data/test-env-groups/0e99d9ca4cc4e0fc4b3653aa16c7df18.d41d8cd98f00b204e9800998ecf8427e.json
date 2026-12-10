@@ -1,0 +1,1 @@
+{"id":"0e99d9ca4cc4e0fc4b3653aa16c7df18.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/pecotv-cli:tests/unit/commands/slide-create.test.ts#slide create の失敗 テーマの保管場所を決定できない場合は、取得を始めず、theme-unknown で止まる","name":"テーマの保管場所を決定できない場合は、取得を始めず、theme-unknown で止まる","status":"passed","testResultsByEnv":{"default":"968005b84e71f3373379ce4e3ae4cd50"}}

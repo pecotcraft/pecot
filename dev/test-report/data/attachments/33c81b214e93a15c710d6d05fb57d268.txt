@@ -1,0 +1,1 @@
+error: plugins/sample/tests/test_sample.py:6: test_a: missing Then step (see "シナリオの書式" in .claude/rules/test-conventions.md)

@@ -1,0 +1,1 @@
+{"id":"1d00495254e2c9e88a47ce28dde28145.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/pecot-workflow-cli:tests/interface/common.test.ts#directory が Git リポジトリの外だと、ツールを動かさずに kind が git-unresolved の失敗を返す","name":"directory が Git リポジトリの外だと、ツールを動かさずに kind が git-unresolved の失敗を返す","status":"passed","testResultsByEnv":{"default":"dbdc9b23ed8ca213001fda8be97a3c4e"}}

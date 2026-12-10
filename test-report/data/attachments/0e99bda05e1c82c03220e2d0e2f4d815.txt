@@ -1,0 +1,6 @@
+warning: the body does not follow the template auto-result
+  unusable notation: a paragraph is broken across lines: GitHub shows line breaks as written, so write each paragraph on one line and separate paragraphs with a blank line
+  the result comment shows the body of the skill in a code block
+created: auto result comment (question) on Issue acme/demo/7
+set: Status of Issue acme/demo/7 to Needs Attention
+removed: label pecot-auto from Issue acme/demo/7

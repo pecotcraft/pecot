@@ -1,0 +1,1 @@
+{"id":"415d30bf0231d32cdd94e6601b20fd26.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/pecot-workflow-cli:tests/interface/common.test.ts#directory が ファイル だと、ツールを動かさずに入力の誤りとして失敗する","name":"directory が ファイル だと、ツールを動かさずに入力の誤りとして失敗する","status":"passed","testResultsByEnv":{"default":"c8c0b52183442ac1388f99a87219729e"}}

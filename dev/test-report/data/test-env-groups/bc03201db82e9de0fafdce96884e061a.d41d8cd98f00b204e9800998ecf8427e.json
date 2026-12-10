@@ -1,0 +1,1 @@
+{"id":"bc03201db82e9de0fafdce96884e061a.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/scenario-runs-src:tests/domain/record.test.ts#parseRecord 組み立てた記録の JSON を読み戻すと、同じ値になる","name":"組み立てた記録の JSON を読み戻すと、同じ値になる","status":"passed","testResultsByEnv":{"default":"f8f4d511a58ab7c2921a71a212b1d608"}}

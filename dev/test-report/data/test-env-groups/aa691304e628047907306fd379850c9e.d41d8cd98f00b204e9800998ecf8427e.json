@@ -1,0 +1,1 @@
+{"id":"aa691304e628047907306fd379850c9e.d41d8cd98f00b204e9800998ecf8427e","fullName":".githooks.tests.test_report_pytest_scenario#test_helpers_make_marked_steps_in_order","name":"3 つの補助は、目印の付いた step を順に作り、入れ子の step を When の内側に入れる","status":"passed","testResultsByEnv":{"default":"2f4a3127faabebd3bb7522b7109561b1"}}

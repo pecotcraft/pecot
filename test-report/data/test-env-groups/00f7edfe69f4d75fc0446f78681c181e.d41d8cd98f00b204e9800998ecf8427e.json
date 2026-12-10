@@ -1,0 +1,1 @@
+{"id":"00f7edfe69f4d75fc0446f78681c181e.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/workflow-core-src:src/domain/tests/sections.test.ts#validateBodyStyle: コードフェンス・インラインコード・HTML コメントのマスク（#962） 空白 4 個 で字下げした行は、フェンスとして開かない（#956）","name":"空白 4 個 で字下げした行は、フェンスとして開かない（#956）","status":"passed","testResultsByEnv":{"default":"c5d582bb119dfd5f551beb56f85320b3"}}

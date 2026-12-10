@@ -1,0 +1,1 @@
+{"id":"64dc6bf737c16f5850a1e5e2170c8eb4.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/pecot-workflow-cli:src/mcp/tests/server.test.ts#入力 directory 元の cwd へ戻れなくても結果は変えず、プログラムの誤りとして伝える","name":"元の cwd へ戻れなくても結果は変えず、プログラムの誤りとして伝える","status":"passed","testResultsByEnv":{"default":"0d8e469cd9463276bb2167f65f961005"}}

@@ -1,0 +1,1 @@
+{"id":"ac63534d5842d7a0d622c900e9b198a1.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/scenario-runs-src:tests/infra/plugin-eval.test.ts#runPluginEval claude plugin eval をケースと閾値と回数で起動し、その終了コードを返す","name":"claude plugin eval をケースと閾値と回数で起動し、その終了コードを返す","status":"passed","testResultsByEnv":{"default":"c61957819c77948a02c7b102aa387a8c"}}

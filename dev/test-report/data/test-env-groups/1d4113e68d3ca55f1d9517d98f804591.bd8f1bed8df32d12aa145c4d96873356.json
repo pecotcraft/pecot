@@ -1,0 +1,1 @@
+{"id":"1d4113e68d3ca55f1d9517d98f804591.bd8f1bed8df32d12aa145c4d96873356","fullName":"tests.test_iface_defs#test_site_context_reads_report_plugins_on_release","name":"リリース版では、`PECOT_SITE_REPORT_PLUGINS` を読み、レポートに含むプラグインと含まないプラグインを分ける","status":"passed","testResultsByEnv":{"default":"66726a93b6768fb6446987b03d6233f8"}}

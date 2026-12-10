@@ -1,0 +1,1 @@
+{"id":"95604ede4909a6621fa5dc2cec3e4234.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/textlint-rule-preset-ja-writing:tests/rule.test.ts#defaultAnalyzer XDG_CACHE_HOME の下に導入の終わった KNP があると、その場所を導入先として返す","name":"XDG_CACHE_HOME の下に導入の終わった KNP があると、その場所を導入先として返す","status":"passed","testResultsByEnv":{"default":"437816dabc776fa46247079957d42dcf"}}

@@ -1,0 +1,1 @@
+{"id":"a3894a6bf1e2f9da9b7d69f4dff9f2b3.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/interface-spec-src:tests/step.test.ts#step テストスイートの中で本体が投げると、step を失敗で閉じ、同じ例外を投げる","name":"テストスイートの中で本体が投げると、step を失敗で閉じ、同じ例外を投げる","status":"passed","testResultsByEnv":{"default":"86fdbe18a11210ffbb8c47484c6496d1"}}

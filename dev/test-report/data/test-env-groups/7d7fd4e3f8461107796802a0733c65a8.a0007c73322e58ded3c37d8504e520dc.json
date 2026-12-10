@@ -1,0 +1,1 @@
+{"id":"7d7fd4e3f8461107796802a0733c65a8.a0007c73322e58ded3c37d8504e520dc","fullName":".githooks.tests.test_bats_report#test_given_step_rejects_bad_value","name":"given_step に 空 の値を渡すと、その @test を失敗にする","status":"passed","testResultsByEnv":{"default":"36cf889ddc2635b0c566eaba119fb527"}}

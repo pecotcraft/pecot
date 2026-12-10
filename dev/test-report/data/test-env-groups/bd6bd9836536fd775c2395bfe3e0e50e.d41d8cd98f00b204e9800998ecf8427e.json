@@ -1,0 +1,1 @@
+{"id":"bd6bd9836536fd775c2395bfe3e0e50e.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/pecot-tools-cli:tests/integration/tools-reject.test.ts#`-` 始まりの値 フラグで渡す文字列の値が - で始まる場合は、拒否せず --flag=value の 1 つの引数にして実行する","name":"フラグで渡す文字列の値が - で始まる場合は、拒否せず --flag=value の 1 つの引数にして実行する","status":"passed","testResultsByEnv":{"default":"918eb09bc91da0cca63bcbe65fd65ad2"}}

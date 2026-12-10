@@ -1,0 +1,1 @@
+{"id":"05c480ac7a754fa090d073d98275b95f.cd07125e02822ad89a78c3c49e1c81d3","fullName":"tests.test_iface_defs#test_site_stamp_fails_on_bad_values","name":"環境変数が {'PECOT_SITE_SIDE': 'pr'} のように不正な場合は、変数の名前を示して例外が発生する","status":"passed","testResultsByEnv":{"default":"5bfc4a9a79ec2223039c0338ade899aa"}}

@@ -1,0 +1,1 @@
+{"id":"e0711c7a5ca7b1c4a48f1ecdf2330716.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/scenario-runs-src:tests/infra/thread-bridge.test.ts#savedResultText 保存したツールの結果の外側の注記を外し、内容の配列なら text を結ぶ","name":"保存したツールの結果の外側の注記を外し、内容の配列なら text を結ぶ","status":"passed","testResultsByEnv":{"default":"fdce0d3c357278d147af8f69b5a3d4e7"}}

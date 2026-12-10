@@ -1,0 +1,1 @@
+{"id":"4808247aff9d93f7af1e6a88d8049f4c.d41d8cd98f00b204e9800998ecf8427e","fullName":"tests.test_iface_defs#test_resources_table_uses_summary_or_description","name":"リソースの表は、`summary` があればそれを、なければ `description` を説明の列に使う","status":"passed","testResultsByEnv":{"default":"f7e567621d378f15b95c16b26aea7b33"}}

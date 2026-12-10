@@ -1,0 +1,1 @@
+{"id":"5f213862964526058d3d16a06765b97f.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/interface-spec-src:tests/eslint-scenario-steps.test.ts#test-scenario/steps valid 本体の中で定義した関数も、呼び出しの位置で数える","name":"本体の中で定義した関数も、呼び出しの位置で数える","status":"passed","testResultsByEnv":{"default":"d55a94c26ac343ff63e0a8b91cbd405d"}}

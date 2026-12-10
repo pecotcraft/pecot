@@ -1,0 +1,1 @@
+{"id":"c3e6ca8064dd2fb5b0d2e31f1a8974ef.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/scenario-runs-src:tests/commands.test.ts#recordEval trace の無い実行 は、読み込まれたファイルを不明として記録する","name":"trace の無い実行 は、読み込まれたファイルを不明として記録する","status":"passed","testResultsByEnv":{"default":"0f84702d9bd2e6757c5362c55d430a94"}}

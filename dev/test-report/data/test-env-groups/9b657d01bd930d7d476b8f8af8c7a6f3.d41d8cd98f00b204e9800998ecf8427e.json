@@ -1,0 +1,1 @@
+{"id":"9b657d01bd930d7d476b8f8af8c7a6f3.d41d8cd98f00b204e9800998ecf8427e","fullName":"tests.test_iface_defs#test_mcp_fields_table_joins_types_and_shows_constants","name":"MCP の項目の表は、複数の型を 1 つの欄にまとめ、定数の値を表示する","status":"passed","testResultsByEnv":{"default":"946f30d08fdff34b912a2b651e0957a9"}}

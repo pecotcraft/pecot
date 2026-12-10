@@ -1,0 +1,1 @@
+{"id":"c276a3b273f06eb0febbfb2fe8de271f.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/workflow-core-src:src/infra/github/tests/projects.test.ts#getItemIdByIssue 別のプロジェクトにだけ紐づく場合は、アイテム ID として undefined を返す","name":"別のプロジェクトにだけ紐づく場合は、アイテム ID として undefined を返す","status":"passed","testResultsByEnv":{"default":"2e515af3ff40b394d562bbdebe6ebfd9"}}

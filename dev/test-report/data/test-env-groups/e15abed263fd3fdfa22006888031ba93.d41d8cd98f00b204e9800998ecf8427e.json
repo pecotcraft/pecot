@@ -1,0 +1,1 @@
+{"id":"e15abed263fd3fdfa22006888031ba93.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/textlint-rule-preset-ja-writing:tests/normalize.test.ts#normalize 除いた空白の前後の全角の英数字と記号も、合わせて 42 字までにする","name":"除いた空白の前後の全角の英数字と記号も、合わせて 42 字までにする","status":"passed","testResultsByEnv":{"default":"8b41a6604db76d76fc898f4b090dd427"}}

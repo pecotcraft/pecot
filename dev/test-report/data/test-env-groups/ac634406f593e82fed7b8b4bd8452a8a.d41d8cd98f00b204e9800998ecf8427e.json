@@ -1,0 +1,1 @@
+{"id":"ac634406f593e82fed7b8b4bd8452a8a.d41d8cd98f00b204e9800998ecf8427e","fullName":".githooks.tests.test_run_pr_checks#test_lane_summary_heading_and_artifact_name","name":"`--lane` を指定すると、Summary の見出しにテストスイートを書き、失敗の案内の artifact の名前にテストスイートの slug を付ける","status":"passed","testResultsByEnv":{"default":"f8d843f804e158bd7e52b872b0a74819"}}

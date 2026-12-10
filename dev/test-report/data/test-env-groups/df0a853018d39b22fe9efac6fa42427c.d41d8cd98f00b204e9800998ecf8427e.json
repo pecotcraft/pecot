@@ -1,0 +1,1 @@
+{"id":"df0a853018d39b22fe9efac6fa42427c.d41d8cd98f00b204e9800998ecf8427e","fullName":"tests.test_iface_defs#test_stale_pages_are_removed","name":"ページの生成では、古いページと不要なプラグインのディレクトリを削除する","status":"passed","testResultsByEnv":{"default":"18d58d81cfc224c467f9b96bde4bc410"}}

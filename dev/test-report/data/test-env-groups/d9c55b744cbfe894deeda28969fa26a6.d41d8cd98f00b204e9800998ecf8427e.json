@@ -1,0 +1,1 @@
+{"id":"d9c55b744cbfe894deeda28969fa26a6.d41d8cd98f00b204e9800998ecf8427e","fullName":".githooks.tests.test_check_bats_scenarios#test_commit_stops_test_without_then_in_any_project","name":"SCENARIO_PROJECTS に無かった project の bats に Then の step が無いと、commit を止める","status":"passed","testResultsByEnv":{"default":"1581d396f48a6544e0462d1571371670"}}

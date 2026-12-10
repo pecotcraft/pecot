@@ -1,0 +1,1 @@
+{"id":"41d19288dac432aa931479a4e7d0f031.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/pecotv-cli:tests/integration/no-python-runtime.test.ts#Python ランタイム痕跡ゼロ件 リポジトリ全体に、旧ランタイムの切替変数 PECOTV_RUNTIME への参照が存在しない","name":"リポジトリ全体に、旧ランタイムの切替変数 PECOTV_RUNTIME への参照が存在しない","status":"passed","testResultsByEnv":{"default":"f4a68a8bdcc8d7e1a064e958170bbf20"}}

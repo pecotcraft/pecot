@@ -1,0 +1,1 @@
+{"id":"911731a3ede6f47fe04e1695508eb7d0.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/pecot-tools-cli:src/mcp/tests/executor.test.ts#createBoundedExecutor 同時に実行できる上限まで並行して実行し、超えた分は先に始めた処理の完了を待つので、5 件を投入すると 4 件だけが開始する","name":"同時に実行できる上限まで並行して実行し、超えた分は先に始めた処理の完了を待つので、5 件を投入すると 4 件だけが開始する","status":"passed","testResultsByEnv":{"default":"2a219d579cb23cfa68004713b249a1cf"}}

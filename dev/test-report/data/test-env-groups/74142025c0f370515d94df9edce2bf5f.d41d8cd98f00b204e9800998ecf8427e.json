@@ -1,0 +1,1 @@
+{"id":"74142025c0f370515d94df9edce2bf5f.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/scenario-runs-src:tests/infra/files.test.ts#listScenarios features の下の .feature から、@system の Scenario だけをパスと行の順に返す","name":"features の下の .feature から、@system の Scenario だけをパスと行の順に返す","status":"passed","testResultsByEnv":{"default":"05992bd0e5ea2de0d63debfd51ba35dd"}}

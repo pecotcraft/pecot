@@ -1,0 +1,1 @@
+{"id":"bbe33afe0e6ff3d6885c0db209a15f52.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/pecotv-cli:src/domain/slidev-to-pptx/tests/slides-title.test.ts#parseSlidesTitle frontmatter が存在しない場合は、undefined を返す","name":"frontmatter が存在しない場合は、undefined を返す","status":"passed","testResultsByEnv":{"default":"cc57b5362b9d6633762436b2a059e27a"}}

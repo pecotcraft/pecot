@@ -1,0 +1,1 @@
+{"id":"4718ed736fba1df23872d28f1bd30351.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/pecot-coordinator-plugin:tests/skills/start.test.ts#手順 c-start は、Ready の Issue ごとに決定のカードで作業を始めるかを聞き、チャットのカードで聞き済みを見分ける","name":"c-start は、Ready の Issue ごとに決定のカードで作業を始めるかを聞き、チャットのカードで聞き済みを見分ける","status":"passed","testResultsByEnv":{"default":"6b8a100e355a7000f2833399ecb2065b"}}

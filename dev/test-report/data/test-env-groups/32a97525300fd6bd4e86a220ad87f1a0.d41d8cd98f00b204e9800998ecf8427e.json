@@ -1,0 +1,1 @@
+{"id":"32a97525300fd6bd4e86a220ad87f1a0.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/interface-spec-src:tests/definitions.test.ts#authored.yaml checks authored.yaml の exit_status の要素が kind を持たないと、検証エラーにする","name":"authored.yaml の exit_status の要素が kind を持たないと、検証エラーにする","status":"passed","testResultsByEnv":{"default":"a222d0160e89720ed460e7c34b2a63ca"}}

@@ -1,0 +1,1 @@
+{"id":"b726974a6c11fdbe39a1b8bed1f3cbb7.a610e70036fee5c6c0f063cc7cba9574","fullName":".githooks.tests.test_check_test_levels#test_reports_problem_with_place","name":"どのファイルにも勝たない規則があると、hook は error: .githooks/test-levels.txt:2: no test file matches 'scripts/' を出して 1 で終わる","status":"passed","testResultsByEnv":{"default":"750e65a2b08323cc5027b105b217cec0"}}

@@ -1,0 +1,1 @@
+{"id":"8dacc3ea48d5d63fb037c7238b6d98ad.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/workflow-core-src:src/infra/tests/config-store.test.ts#findConfigInRepository ルートを渡すと、CLAUDE_PROJECT_DIR と別のリポの設定から選ぶ","name":"ルートを渡すと、CLAUDE_PROJECT_DIR と別のリポの設定から選ぶ","status":"passed","testResultsByEnv":{"default":"8e34475dabb4b063a9ecf84e1efe8b73"}}

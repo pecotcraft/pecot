@@ -1,0 +1,1 @@
+{"id":"cd4b3b41983b7db6e5bf57a6b3537eb6.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/interface-spec-src:tests/step.test.ts#シナリオの step の補助 thenStepSync は、テストスイートの中で目印を付けた名前の step を始めて閉じ、本体の値をそのまま返す","name":"thenStepSync は、テストスイートの中で目印を付けた名前の step を始めて閉じ、本体の値をそのまま返す","status":"passed","testResultsByEnv":{"default":"1dbedf5d2a999cd5bdee71476d4687bb"}}

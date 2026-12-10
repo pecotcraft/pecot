@@ -1,0 +1,1 @@
+{"id":"f557f1149b0695287d7a8a035a5eb784.db0cebec8a0299e935c43dbf6196c1ea","fullName":"tests.test_iface_defs#test_site_context_per_side","name":"環境変数が {'PECOT_SITE_SIDE': 'pr', 'PECOT_SITE_PR': '612'} の場合は、側に応じた表示の値（注意書き・リンク・レポート）を返す","status":"passed","testResultsByEnv":{"default":"e1a0900ba93596f6080ce978ef6bf0c6"}}

@@ -1,0 +1,1 @@
+{"id":"959107d099daeb960765d850477b2914.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/interface-spec-src:tests/diff.test.ts#diffGenerated の resources resources の要素がすべて無くなると、file の行で削除の差を返す","name":"resources の要素がすべて無くなると、file の行で削除の差を返す","status":"passed","testResultsByEnv":{"default":"a711342c5d85b0d9ebbec56a048d30ca"}}

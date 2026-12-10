@@ -1,0 +1,1 @@
+{"id":"208063c7dd766f2c3a8e9cb6197c02d9.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/scenario-runs-src:tests/infra/nx.test.ts#commandProjects workspace の package の bin のコマンドを、package を持つ nx project に結び付ける","name":"workspace の package の bin のコマンドを、package を持つ nx project に結び付ける","status":"passed","testResultsByEnv":{"default":"88c3df91fb96a92076c2e19bbc37765d"}}

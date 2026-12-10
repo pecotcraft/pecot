@@ -1,0 +1,1 @@
+{"id":"8fe18d86124f2ca018806a4f2d02b4a5.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/pecot-tools-cli:src/mcp/tools/tests/_shared.test.ts#allowlistedTool ハンドラは、宣言にない最上位のキーを取り除き、warnings にそのキーの名前を入れる","name":"ハンドラは、宣言にない最上位のキーを取り除き、warnings にそのキーの名前を入れる","status":"passed","testResultsByEnv":{"default":"5f36a5e6953fac406287ad6ed4b56b81"}}

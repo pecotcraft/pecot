@@ -1,0 +1,1 @@
+{"id":"8c8eddeb59ef9ba7d8f41cf7fffc6325.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/interface-spec-src:tests/eslint-scenario-steps.test.ts#test-scenario/steps invalid 同じファイルの関数の中で呼んだ読めない関数も挙げる","name":"同じファイルの関数の中で呼んだ読めない関数も挙げる","status":"passed","testResultsByEnv":{"default":"f80b3b2c20984a1d50342398c9fcb461"}}

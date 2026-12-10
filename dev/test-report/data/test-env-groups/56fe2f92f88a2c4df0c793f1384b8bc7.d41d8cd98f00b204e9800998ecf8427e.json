@@ -1,0 +1,1 @@
+{"id":"56fe2f92f88a2c4df0c793f1384b8bc7.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/scenario-runs-src:tests/domain/read-files.test.ts#readFiles 読み込まれたファイルを決められないとき（bin の無いコマンドを打った）は known を false にする","name":"読み込まれたファイルを決められないとき（bin の無いコマンドを打った）は known を false にする","status":"passed","testResultsByEnv":{"default":"043c8010d03ecd1cf3035a90edea04fc"}}

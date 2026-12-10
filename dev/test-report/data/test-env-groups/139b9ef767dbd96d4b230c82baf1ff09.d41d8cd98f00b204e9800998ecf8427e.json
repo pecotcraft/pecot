@@ -1,0 +1,1 @@
+{"id":"139b9ef767dbd96d4b230c82baf1ff09.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/textlint-rule-preset-ja-writing:tests/heading-terms.test.ts#missingTermsOf 1 字の語と動詞から係る組は、語が本文にあっても組のまま探して検出する","name":"1 字の語と動詞から係る組は、語が本文にあっても組のまま探して検出する","status":"passed","testResultsByEnv":{"default":"03553ee7981182d3e60598a08d18c9da"}}

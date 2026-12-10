@@ -1,0 +1,1 @@
+{"id":"111dbcd163b40ca45c97f4cdd83649b0.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/scenario-runs-src:tests/domain/projects.test.ts#featureProject features の下の .feature でないパス（拡張子が .feature でない）は undefined を返す","name":"features の下の .feature でないパス（拡張子が .feature でない）は undefined を返す","status":"passed","testResultsByEnv":{"default":"2173a4a20bedfa6127f09159d80ea41f"}}

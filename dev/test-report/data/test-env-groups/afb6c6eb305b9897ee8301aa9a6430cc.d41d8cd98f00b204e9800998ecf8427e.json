@@ -1,0 +1,1 @@
+{"id":"afb6c6eb305b9897ee8301aa9a6430cc.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/pecotv-cli:tests/e2e/mcp-tools.test.ts#MCP のツール (stdio) `slide_dev` は起動中のデッキへ呼び直すと、新しく起こさず同じポートで再利用する","name":"`slide_dev` は起動中のデッキへ呼び直すと、新しく起こさず同じポートで再利用する","status":"passed","testResultsByEnv":{"default":"8b32b152590845b2dcbba2a5cc1363e4"}}

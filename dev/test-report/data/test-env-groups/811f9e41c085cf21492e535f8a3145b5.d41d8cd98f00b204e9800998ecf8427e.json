@@ -1,0 +1,1 @@
+{"id":"811f9e41c085cf21492e535f8a3145b5.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/scenario-runs-src:tests/domain/eval-output.test.ts#evalOutcome error を持っていても grader の結果がある実行は、採点された実行として読む","name":"error を持っていても grader の結果がある実行は、採点された実行として読む","status":"passed","testResultsByEnv":{"default":"662e9530d61e7a0f4171f8b1f3aeccc3"}}

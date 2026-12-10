@@ -1,0 +1,2 @@
+error: the body does not follow the template auto-result
+  unusable notation: a paragraph is broken across lines: GitHub shows line breaks as written, so write each paragraph on one line and separate paragraphs with a blank line

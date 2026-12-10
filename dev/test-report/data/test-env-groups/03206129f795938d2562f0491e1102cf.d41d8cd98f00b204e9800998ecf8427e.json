@@ -1,0 +1,1 @@
+{"id":"03206129f795938d2562f0491e1102cf.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/pecot-actions:tests/interface/tracker-sync-dependabot.test.ts#tracker sync ボードへの追加に失敗すると、Tracker の error の行を出して step を失敗にする","name":"ボードへの追加に失敗すると、Tracker の error の行を出して step を失敗にする","status":"passed","testResultsByEnv":{"default":"09bf775477f561cead0397ad5b655725"}}

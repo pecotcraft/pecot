@@ -1,0 +1,1 @@
+{"id":"a79748c4b24d77c932a43bc4da10c914.d41d8cd98f00b204e9800998ecf8427e","fullName":".githooks.tests.test_cloud_setup#test_skips_without_node24","name":"node24 の node が無いと、何も変えず、理由を標準エラー出力に出して終了コード 0 で終わる","status":"passed","testResultsByEnv":{"default":"6dde3d99f6364dcba8e5a69e74314741"}}

@@ -1,0 +1,1 @@
+{"id":"cc1b377f125c697dd7ce79d98dc6ba0c.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/scenario-runs-src:tests/domain/eval-case.test.ts#allowedTools pecot-workflow には git の読み取りと書き換えない pecot のツールを許し、ほかのプラグインには何も足さない","name":"pecot-workflow には git の読み取りと書き換えない pecot のツールを許し、ほかのプラグインには何も足さない","status":"passed","testResultsByEnv":{"default":"b0cc2ee63d66910b2b03b649934664be"}}

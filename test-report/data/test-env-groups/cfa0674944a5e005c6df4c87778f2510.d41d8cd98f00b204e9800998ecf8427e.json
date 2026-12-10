@@ -1,0 +1,1 @@
+{"id":"cfa0674944a5e005c6df4c87778f2510.d41d8cd98f00b204e9800998ecf8427e","fullName":".githooks.tests.test_cloud_setup#test_links_node24_commands_into_node22_bin","name":"node22 と node24 があると、node22 の bin に node24 のコマンドを絶対パスのリンクで置く","status":"passed","testResultsByEnv":{"default":"9b47809c2d8b9fc81a5f07b9ab0fc0ed"}}

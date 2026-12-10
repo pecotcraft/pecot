@@ -1,0 +1,1 @@
+{"id":"a1a0f1203eb414f734f3d1f37de83858.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/interface-spec-src:tests/names.test.ts#項目の名前と names 位置の語が区切りでつないだ 2 語のとき、その 2 語だけの名前は、語の数の検証エラーにする","name":"位置の語が区切りでつないだ 2 語のとき、その 2 語だけの名前は、語の数の検証エラーにする","status":"passed","testResultsByEnv":{"default":"1ffadae47ff8bf3cd572875604b4e164"}}

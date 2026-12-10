@@ -1,0 +1,1 @@
+{"id":"f2c56c264369e7ce6926af3421927a4e.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/pecotv-cli:tests/unit/infra/fs-sync.test.ts#removeTemplateEntries すでに削除した後の 2 回目の実行では、何も削除しない","name":"すでに削除した後の 2 回目の実行では、何も削除しない","status":"passed","testResultsByEnv":{"default":"3e3545d732e767a3ec3e2c38bcc28b95"}}

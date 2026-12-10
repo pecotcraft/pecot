@@ -1,0 +1,1 @@
+{"id":"8088070bdc650fdd62dfb0e064edea21.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/scenario-runs-src:tests/features/eval.feature#@eval の Scenario は、claude plugin eval を 3 回実行し、閾値で合否を決める","name":"@eval の Scenario は、claude plugin eval を 3 回実行し、閾値で合否を決める","status":"passed","testResultsByEnv":{"default":"2aa45221570f9f89d4f0f562d3972db0"}}

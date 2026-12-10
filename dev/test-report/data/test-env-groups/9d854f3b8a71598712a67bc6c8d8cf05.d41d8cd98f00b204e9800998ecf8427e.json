@@ -1,0 +1,1 @@
+{"id":"9d854f3b8a71598712a67bc6c8d8cf05.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/scenario-runs-src:tests/domain/read-files.test.ts#readFiles 読み込まれたファイルを決められないとき（コマンドの行が空）は known を false にする","name":"読み込まれたファイルを決められないとき（コマンドの行が空）は known を false にする","status":"passed","testResultsByEnv":{"default":"abb0d726e8966f955abc9a3dbe089206"}}

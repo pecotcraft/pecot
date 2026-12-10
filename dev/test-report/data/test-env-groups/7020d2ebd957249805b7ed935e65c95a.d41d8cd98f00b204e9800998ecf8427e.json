@@ -1,0 +1,1 @@
+{"id":"7020d2ebd957249805b7ed935e65c95a.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/pecot-workflow-cli:src/mcp/tests/input-required.test.ts#入力の要求と呼び直し 2025 の接続で、コマンドが入力を求めると URL を提示し、呼び直しで答えと状態をコマンドに渡す","name":"2025 の接続で、コマンドが入力を求めると URL を提示し、呼び直しで答えと状態をコマンドに渡す","status":"passed","testResultsByEnv":{"default":"69dc2bed4e4a96de1d5a5430cab9c5a8"}}

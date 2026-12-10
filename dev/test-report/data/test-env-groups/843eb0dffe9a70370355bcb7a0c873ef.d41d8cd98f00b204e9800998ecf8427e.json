@@ -1,0 +1,1 @@
+{"id":"843eb0dffe9a70370355bcb7a0c873ef.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/scenario-runs-src:tests/cli.test.ts#scenario-runs の失敗 引数が違うとき（コマンドが違う）は、終了コード 1 と理由を 1 行で返す","name":"引数が違うとき（コマンドが違う）は、終了コード 1 と理由を 1 行で返す","status":"passed","testResultsByEnv":{"default":"46b4379c2dd065e5434d5eaf529f68fe"}}

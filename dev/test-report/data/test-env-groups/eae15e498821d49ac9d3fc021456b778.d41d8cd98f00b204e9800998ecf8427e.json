@@ -1,0 +1,1 @@
+{"id":"eae15e498821d49ac9d3fc021456b778.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/interface-spec-src:tests/diff.test.ts#diffGenerated 配列の要素が変わって減ると、添字で対応づけて、変わった要素と減った要素の差の行を返す","name":"配列の要素が変わって減ると、添字で対応づけて、変わった要素と減った要素の差の行を返す","status":"passed","testResultsByEnv":{"default":"bbc5ff7e7a88d8754f79ef9d6803c715"}}

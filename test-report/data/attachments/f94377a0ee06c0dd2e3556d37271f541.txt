@@ -1,0 +1,1 @@
+ERROR: 監査がスキップされたリリースで pecot-visual の配布はできません: /tmp/bats-run-XUPHn2/test/19/audit-record.json

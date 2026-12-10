@@ -1,0 +1,1 @@
+{"id":"f5c7803ffe152276684c26a00b306bf9.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/pecot-workflow-cli:src/mcp/tests/input-required.test.ts#入力の要求と呼び直し 2026-07-28 の接続で、クライアントが URL モードを宣言していないと、コマンドに URL を出せないことを伝える","name":"2026-07-28 の接続で、クライアントが URL モードを宣言していないと、コマンドに URL を出せないことを伝える","status":"passed","testResultsByEnv":{"default":"24e091ab0580759ead6ec4f937ab975a"}}

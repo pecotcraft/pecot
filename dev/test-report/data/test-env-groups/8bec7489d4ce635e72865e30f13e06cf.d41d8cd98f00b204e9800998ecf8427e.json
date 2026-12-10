@@ -1,0 +1,1 @@
+{"id":"8bec7489d4ce635e72865e30f13e06cf.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/scenario-runs-src:tests/cli.test.ts#scenario-runs bridge 引数が違うとき（頼みのファイルでない）は、終了コード 1 と理由を返す","name":"引数が違うとき（頼みのファイルでない）は、終了コード 1 と理由を返す","status":"passed","testResultsByEnv":{"default":"e983fe8b52d8b62ecf08da1012e6fea1"}}

@@ -1,0 +1,1 @@
+{"id":"197b4c0875d5713a49d9d82cc50b37ff.276327056963337921b6801bd2054b97","fullName":".githooks.tests.test_check_features#test_detects_a_child_agent_in_a_command","name":"When の doc string の「timeout 600 claude -p \"依頼\"」を、子のエージェントの起動と判定する","status":"passed","testResultsByEnv":{"default":"a759ad3eb776f815149b24b0b05fec3f"}}

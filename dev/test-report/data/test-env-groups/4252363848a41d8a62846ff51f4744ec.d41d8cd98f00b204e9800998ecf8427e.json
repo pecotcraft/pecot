@@ -1,0 +1,1 @@
+{"id":"4252363848a41d8a62846ff51f4744ec.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/pecot-workflow-cli:src/mcp/tests/input-required.test.ts#requestState の検証 ほかのツールが出した requestState で呼ぶと、コマンドを呼ばずに入力の誤りを返す","name":"ほかのツールが出した requestState で呼ぶと、コマンドを呼ばずに入力の誤りを返す","status":"passed","testResultsByEnv":{"default":"dbf47db62768bef931a535bc513a5926"}}

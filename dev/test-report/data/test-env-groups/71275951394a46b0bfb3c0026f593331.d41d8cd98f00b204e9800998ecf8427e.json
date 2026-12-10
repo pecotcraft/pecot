@@ -1,0 +1,1 @@
+{"id":"71275951394a46b0bfb3c0026f593331.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/textlint-rule-preset-ja-writing:tests/text.test.ts#sentencesOf 段落を文に分け、インラインコードを同じ長さの文字で埋め、元の位置を返す","name":"段落を文に分け、インラインコードを同じ長さの文字で埋め、元の位置を返す","status":"passed","testResultsByEnv":{"default":"17a8b978b217acf4a9d14439f0d44661"}}

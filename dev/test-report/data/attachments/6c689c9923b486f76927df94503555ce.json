@@ -1,0 +1,30 @@
+{
+  "_meta": {
+    "io.modelcontextprotocol/serverInfo": {
+      "name": "pecot-workflow",
+      "version": "13.1.1"
+    }
+  },
+  "content": [
+    {
+      "type": "text",
+      "text": "nothing was created: repos must be one or more repositories in the form owner/repo, all with the same owner (got acme/a, other/b); call app_create again with repositories of the same owner"
+    },
+    {
+      "type": "text",
+      "text": "{\"kind\":\"invalid-input\",\"detail\":\"nothing was created: repos must be one or more repositories in the form owner/repo, all with the same owner (got acme/a, other/b); call app_create again with repositories of the same owner\",\"registered\":[],\"problems\":[{\"code\":\"invalid-repos\",\"message\":\"nothing was created: repos must be one or more repositories in the form owner/repo, all with the same owner (got acme/a, other/b); call app_create again with repositories of the same owner\"}]}"
+    }
+  ],
+  "structuredContent": {
+    "kind": "invalid-input",
+    "detail": "nothing was created: repos must be one or more repositories in the form owner/repo, all with the same owner (got acme/a, other/b); call app_create again with repositories of the same owner",
+    "registered": [],
+    "problems": [
+      {
+        "code": "invalid-repos",
+        "message": "nothing was created: repos must be one or more repositories in the form owner/repo, all with the same owner (got acme/a, other/b); call app_create again with repositories of the same owner"
+      }
+    ]
+  },
+  "isError": true
+}

@@ -1,0 +1,1 @@
+{"id":"f485a2ecfbe2fb09d3cded79a64a8afb.d1b3c3958933a23d12b76a8d0d4b4a1d","fullName":".githooks.tests.test_check_bats_scenarios#test_passes_scenarios_in_order","name":"二重引用符の中の ${…} に引用符を入れ子にしたテストは止めない","status":"passed","testResultsByEnv":{"default":"20372a06983bde40596db34c0aa8efdf"}}

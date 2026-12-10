@@ -1,0 +1,1 @@
+{"id":"2a7271a0edd2ff161728958c013dd146.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/scenario-runs-src:tests/cli.test.ts#scenario-runs の失敗 git のリポの外では、終了コード 1 で理由を返す","name":"git のリポの外では、終了コード 1 で理由を返す","status":"passed","testResultsByEnv":{"default":"bb8e5e3cd8e4cf9d7151f87ad8284921"}}

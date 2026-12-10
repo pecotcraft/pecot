@@ -1,0 +1,1 @@
+{"id":"18dbe99b5a34cf94473263ba8369664a.e958d5b8234e7e37520cfdf4f03be995","fullName":".githooks.tests.test_auto_workflow_copy#test_early_steps_call_the_workspace_action","name":"setup の Report は、同じリポの action を ./actions/ で呼ぶ","status":"passed","testResultsByEnv":{"default":"00a95cc84ea6ebafba2847ae0320513e"}}

@@ -1,0 +1,1 @@
+cloud-setup: /tmp/pytest-of-vscode/pytest-0/popen-gw0/test_skips_without_node220/opt/node22/bin が無いので、Node を切り替えません

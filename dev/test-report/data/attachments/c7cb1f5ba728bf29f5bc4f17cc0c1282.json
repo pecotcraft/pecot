@@ -1,0 +1,17 @@
+{
+  "_meta": {
+    "io.modelcontextprotocol/serverInfo": {
+      "name": "pecot-workflow",
+      "version": "13.1.1"
+    }
+  },
+  "content": [
+    {
+      "type": "text",
+      "text": "{\"action\":\"accept\"}"
+    }
+  ],
+  "structuredContent": {
+    "action": "accept"
+  }
+}

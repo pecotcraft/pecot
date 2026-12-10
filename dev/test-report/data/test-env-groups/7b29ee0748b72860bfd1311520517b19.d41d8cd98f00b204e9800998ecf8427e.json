@@ -1,0 +1,1 @@
+{"id":"7b29ee0748b72860bfd1311520517b19.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/pecotv-cli:tests/e2e/mcp-tools.test.ts#MCP のツール (stdio) `slide_dev` は別のポートを指定すると、起動中のサーバーを止めてそのポートで開き直す","name":"`slide_dev` は別のポートを指定すると、起動中のサーバーを止めてそのポートで開き直す","status":"passed","testResultsByEnv":{"default":"0384963162434e8c8ba1127595610ec6"}}

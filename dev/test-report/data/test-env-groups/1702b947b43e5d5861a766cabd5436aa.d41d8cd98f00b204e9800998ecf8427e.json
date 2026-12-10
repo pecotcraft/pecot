@@ -1,0 +1,1 @@
+{"id":"1702b947b43e5d5861a766cabd5436aa.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/pecotv-cli:src/domain/evidence-xlsx/tests/layout.test.ts#buildEvidenceLayout — 縮小と EMU 高さが 541 の画像は、表示の高さを行の高さで割った値を切り上げて 28 行を占有する","name":"高さが 541 の画像は、表示の高さを行の高さで割った値を切り上げて 28 行を占有する","status":"passed","testResultsByEnv":{"default":"c4aa2a3520f53888ae51614a8e1ecea8"}}

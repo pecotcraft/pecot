@@ -1,0 +1,1 @@
+{"id":"197b4c0875d5713a49d9d82cc50b37ff.ec121c9da4a6f954f6da1912314d0aa3","fullName":".githooks.tests.test_check_features#test_detects_a_child_agent_in_a_command","name":"When の doc string の「npx claude -p \"依頼\"」を、子のエージェントの起動と判定する","status":"passed","testResultsByEnv":{"default":"c85bc4ec17d0af3fc9a94bdc562fb324"}}

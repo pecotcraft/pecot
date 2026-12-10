@@ -1,0 +1,1 @@
+{"id":"db282005e1077388c67741b2697e45d1.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/pecot-workflow-cli:src/mcp/tests/serve.test.ts#executeMcpServe のセッションのディレクトリ 移った後のセッションのディレクトリが git の外かを、サーバに渡す（git の中の cwd）","name":"移った後のセッションのディレクトリが git の外かを、サーバに渡す（git の中の cwd）","status":"passed","testResultsByEnv":{"default":"9ab04b7bea8267bbfe4737b40011dddd"}}

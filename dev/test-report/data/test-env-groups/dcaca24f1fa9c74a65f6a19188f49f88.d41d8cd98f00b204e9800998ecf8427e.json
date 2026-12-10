@@ -1,0 +1,1 @@
+{"id":"dcaca24f1fa9c74a65f6a19188f49f88.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/scenario-runs-src:tests/infra/files.test.ts#readRecord・writeScenarioRecord Scenario ごとに書いた記録を、runs の下の 1 つのファイルから読み戻す","name":"Scenario ごとに書いた記録を、runs の下の 1 つのファイルから読み戻す","status":"passed","testResultsByEnv":{"default":"c1ebe0d4d00b7f2fa3627576e000766c"}}

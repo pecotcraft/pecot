@@ -1,0 +1,1 @@
+{"id":"0bc5fb21127a889dc7e5047d9f2edb56.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/workflow-core-src:src/domain/tests/sections.test.ts#validateBodyStyle: 段落の中の改行（GitHub は改行のまま表示する） 引用の中のコードスパンの中の改行 は、改行のエラーにしない","name":"引用の中のコードスパンの中の改行 は、改行のエラーにしない","status":"passed","testResultsByEnv":{"default":"0e7d49e8f93fa93f78b105ec51cd7841"}}

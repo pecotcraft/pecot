@@ -1,0 +1,1 @@
+{"id":"c7fe2c04dd2e19bc6ebb754e2f6139b2.d41d8cd98f00b204e9800998ecf8427e","fullName":".githooks.tests.test_report_workflow#test_side_resolves_report_sources","name":"side の job は、レポートの材料を求め、レポートを作るかとテストスイートを動かすかを分けて出力する","status":"passed","testResultsByEnv":{"default":"2c924de9cc4c4b122d4909ace2727580"}}

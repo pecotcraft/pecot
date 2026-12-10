@@ -1,0 +1,1 @@
+{"id":"930e9c56a6fc27cf277644e3d8da6c97.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/scenario-runs-src:tests/domain/projects.test.ts#featureProject features の下の .feature でないパス（シナリオを持たない project）は undefined を返す","name":"features の下の .feature でないパス（シナリオを持たない project）は undefined を返す","status":"passed","testResultsByEnv":{"default":"f2d6d19c778cb5cd296535e27d57817e"}}

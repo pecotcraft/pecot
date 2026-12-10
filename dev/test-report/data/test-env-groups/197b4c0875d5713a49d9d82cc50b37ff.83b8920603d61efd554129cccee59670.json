@@ -1,0 +1,1 @@
+{"id":"197b4c0875d5713a49d9d82cc50b37ff.83b8920603d61efd554129cccee59670","fullName":".githooks.tests.test_check_features#test_detects_a_child_agent_in_a_command","name":"When の doc string の「env FOO=1 claude -p \"依頼\"」を、子のエージェントの起動と判定する","status":"passed","testResultsByEnv":{"default":"613154884579700c2e651f4f0d61a1af"}}

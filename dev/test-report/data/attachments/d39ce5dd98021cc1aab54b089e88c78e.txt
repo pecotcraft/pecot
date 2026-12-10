@@ -1,0 +1,1 @@
+error: /tmp/pytest-of-vscode/pytest-0/popen-gw3/test_stops_a_feature_out_of_fo4/tests/features/sample.feature:3: missing When and Then steps (see "シナリオの書式（Gherkin）" in .claude/rules/test-conventions.md)

@@ -1,0 +1,1 @@
+{"id":"6e03f8ac1fa5f5388cbc95f3217dd2fc.0065def7d168839516acb0fc63692d20","fullName":".githooks.tests.test_nx_affected_mapping#test_lint_gate_selects_only_the_lanes_the_change_reaches","name":"libs/interface-spec/src/eslint/describe-title.ts を変更すると、その変更が届く lint の target だけが選ばれる","status":"passed","testResultsByEnv":{"default":"2d51ebb6938498f304bd879bdb6bb9c3"}}

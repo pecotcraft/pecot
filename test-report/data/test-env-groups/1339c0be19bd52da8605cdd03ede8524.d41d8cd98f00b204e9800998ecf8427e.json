@@ -1,0 +1,1 @@
+{"id":"1339c0be19bd52da8605cdd03ede8524.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/pecot-workflow-cli:tests/interface/workflow-doctor.test.ts#workflow_doctor auto の設定 もしボードの既定の自動化が止めてあるなら、その項目を disabled にして失敗を返す","name":"もしボードの既定の自動化が止めてあるなら、その項目を disabled にして失敗を返す","status":"passed","testResultsByEnv":{"default":"1b576724d1faec7f8f7aa75851ec816f"}}

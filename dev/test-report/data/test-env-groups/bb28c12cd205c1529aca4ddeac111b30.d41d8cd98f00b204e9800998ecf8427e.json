@@ -1,0 +1,1 @@
+{"id":"bb28c12cd205c1529aca4ddeac111b30.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/interface-spec-src:tests/eslint-scenario-steps.test.ts#test-scenario/steps valid 同じ関数を 2 回呼ぶ関数も、読んだ結果で数える","name":"同じ関数を 2 回呼ぶ関数も、読んだ結果で数える","status":"passed","testResultsByEnv":{"default":"afa7ea196d8bb307dbdc832a3101561e"}}

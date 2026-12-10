@@ -1,0 +1,1 @@
+{"id":"9762afee0d0ae607fe6355707ee27594.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/scenario-runs-src:tests/infra/files.test.ts#readStream 空行を除いて行ごとに読み、読めない行は行の番号を添えて例外にする","name":"空行を除いて行ごとに読み、読めない行は行の番号を添えて例外にする","status":"passed","testResultsByEnv":{"default":"b88a6de2a1f9eac2a35b9ec256ae939a"}}

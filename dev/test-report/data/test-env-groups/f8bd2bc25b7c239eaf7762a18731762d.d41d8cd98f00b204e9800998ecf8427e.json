@@ -1,0 +1,1 @@
+{"id":"f8bd2bc25b7c239eaf7762a18731762d.d41d8cd98f00b204e9800998ecf8427e","fullName":".githooks.tests.test_bats_report#test_real_allure_reads_the_steps","name":"実際の Allure で結果を読み込むと、Given・When・Then の step と状態がレポートに含まれる","status":"passed","testResultsByEnv":{"default":"a82ad3a9ffd420816345b55ba91aebc3"}}

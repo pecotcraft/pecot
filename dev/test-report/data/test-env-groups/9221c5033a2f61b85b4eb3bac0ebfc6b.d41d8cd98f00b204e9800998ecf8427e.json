@@ -1,0 +1,1 @@
+{"id":"9221c5033a2f61b85b4eb3bac0ebfc6b.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/pecot-workflow-cli:tests/mcp/session-directory.test.ts#MCP のサーバのセッションのディレクトリ プラグインの root で起動され、CLAUDE_PROJECT_DIR があれば、そのリポを対象にする","name":"プラグインの root で起動され、CLAUDE_PROJECT_DIR があれば、そのリポを対象にする","status":"passed","testResultsByEnv":{"default":"c73be3d298f534a53ccd1d981418b95b"}}

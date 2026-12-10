@@ -1,0 +1,1 @@
+{"id":"b13a639a263476164162278890b9066a.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/pecotv-cli:tests/e2e/mcp-tools.test.ts#MCP のツール (stdio) `slide_dev` に `stop: true` を渡すと、起動中のサーバーを止めてポートを解放する","name":"`slide_dev` に `stop: true` を渡すと、起動中のサーバーを止めてポートを解放する","status":"passed","testResultsByEnv":{"default":"5e7464af0838a934233edb315742794a"}}

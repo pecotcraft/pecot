@@ -1,0 +1,1 @@
+{"id":"197b4c0875d5713a49d9d82cc50b37ff.74e34f6aa573a8981e198956052b461e","fullName":".githooks.tests.test_check_features#test_detects_a_child_agent_in_a_command","name":"When の doc string の「cat claude.txt」を、子のエージェントの起動と判定しない","status":"passed","testResultsByEnv":{"default":"bc65e082f8d97e5106e465e7c199252f"}}

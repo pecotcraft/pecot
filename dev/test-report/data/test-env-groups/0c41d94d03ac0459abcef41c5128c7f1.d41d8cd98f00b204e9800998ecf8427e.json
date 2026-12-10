@@ -1,0 +1,1 @@
+{"id":"0c41d94d03ac0459abcef41c5128c7f1.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/pecotv-cli:src/mcp/tests/serve.test.ts#runMcpServe 標準入力が終了する前は、サーバーを接続済みのままにする","name":"標準入力が終了する前は、サーバーを接続済みのままにする","status":"passed","testResultsByEnv":{"default":"c0a5b33dd04e15c1c20c382e40f4e7d7"}}

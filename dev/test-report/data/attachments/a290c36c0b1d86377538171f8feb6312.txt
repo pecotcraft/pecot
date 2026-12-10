@@ -1,0 +1,6 @@
+{
+  "hookSpecificOutput": {
+    "additionalContext": "# Git Sync\nsecond",
+    "hookEventName": "SessionStart"
+  }
+}

@@ -1,0 +1,1 @@
+{"id":"e3e0d7068560d3dadca3ab4d6be94657.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/workflow-core-src:src/infra/github/tests/payload.test.ts#subIssuesTotal Issue が {\"subIssues\":null} の場合は、子 Issue の件数は 0 になる","name":"Issue が {\"subIssues\":null} の場合は、子 Issue の件数は 0 になる","status":"passed","testResultsByEnv":{"default":"857a06c5f030395e5492dc4781f76db6"}}

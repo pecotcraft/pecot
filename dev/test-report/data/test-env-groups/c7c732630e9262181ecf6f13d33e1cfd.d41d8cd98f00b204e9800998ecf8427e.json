@@ -1,0 +1,1 @@
+{"id":"c7c732630e9262181ecf6f13d33e1cfd.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/pecotv-cli:src/mcp/tests/contract.test.ts#MCP ツール (tools/list) slide_create は失敗した場合に、ok や stdout などの項目を含めず、kind と detail だけを返す","name":"slide_create は失敗した場合に、ok や stdout などの項目を含めず、kind と detail だけを返す","status":"passed","testResultsByEnv":{"default":"75ea18cb49a3943d360adab91e9e7fee"}}

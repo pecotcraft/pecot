@@ -1,0 +1,1 @@
+{"id":"8788e5ba1df603038b6ef04bd603bf05.d0385fe720fb02bed4ced1208ddb82c1","fullName":".githooks.tests.test_release_workflow#test_sha_flow","name":"dry-run が true で sha が base のとき、sha の確認の終了コードは 0 になる","status":"passed","testResultsByEnv":{"default":"2bf59f91f90b3d363c354c7a902a35d2"}}

@@ -1,0 +1,1 @@
+{"id":"467d0202a785f623e527643b995dfec9.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/pecot-actions:tests/interface/session-finish.test.ts#session finish 閉じた Epic があると、Epic として skipped の行を出す","name":"閉じた Epic があると、Epic として skipped の行を出す","status":"passed","testResultsByEnv":{"default":"91f76a8fd91b4bb9737b26f974cc7fe3"}}

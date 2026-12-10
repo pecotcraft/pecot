@@ -1,0 +1,1 @@
+{"id":"bb2c1a6fa4c9dd4f2847f5464eac2fa4.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/pecot-workflow-cli:tests/skills/plan-clarify.test.ts#plan-clarify.md 答えを受けるたびに、答えを計画の Rules に反映し、Questions にカードの問いと選ばれた案をそのまま写す","name":"答えを受けるたびに、答えを計画の Rules に反映し、Questions にカードの問いと選ばれた案をそのまま写す","status":"passed","testResultsByEnv":{"default":"b62911d048e69e65032e0a68b6d26ede"}}

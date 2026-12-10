@@ -1,0 +1,1 @@
+{"id":"b726974a6c11fdbe39a1b8bed1f3cbb7.0e6cf88924e39bde3c5cbf4918b7d093","fullName":".githooks.tests.test_check_test_levels#test_reports_problem_with_place","name":"どの規則にも当たらない bats のファイルがあると、hook は error: plugins/p/scripts/tests/h.bats: test level is not decided を出して 1 で終わる","status":"passed","testResultsByEnv":{"default":"bc7ef8d29da97c3b0ba009471ec17cbe"}}

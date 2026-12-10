@@ -1,0 +1,30 @@
+{
+  "_meta": {
+    "io.modelcontextprotocol/serverInfo": {
+      "name": "pecot-workflow",
+      "version": "13.1.1"
+    }
+  },
+  "content": [
+    {
+      "type": "text",
+      "text": "the App was created on GitHub, but its code could not be exchanged for its keys (resource not found: http://127.0.0.1:45813/app-manifests/temporary-code/conversions), so no keys were set: delete the App in https://github.com/organizations/acme/settings/apps, then call app_create again"
+    },
+    {
+      "type": "text",
+      "text": "{\"kind\":\"github-api\",\"detail\":\"the App was created on GitHub, but its code could not be exchanged for its keys (resource not found: http://127.0.0.1:45813/app-manifests/temporary-code/conversions), so no keys were set: delete the App in https://github.com/organizations/acme/settings/apps, then call app_create again\",\"registered\":[],\"problems\":[{\"code\":\"conversion-failed\",\"message\":\"the App was created on GitHub, but its code could not be exchanged for its keys (resource not found: http://127.0.0.1:45813/app-manifests/temporary-code/conversions), so no keys were set: delete the App in https://github.com/organizations/acme/settings/apps, then call app_create again\"}]}"
+    }
+  ],
+  "structuredContent": {
+    "kind": "github-api",
+    "detail": "the App was created on GitHub, but its code could not be exchanged for its keys (resource not found: http://127.0.0.1:45813/app-manifests/temporary-code/conversions), so no keys were set: delete the App in https://github.com/organizations/acme/settings/apps, then call app_create again",
+    "registered": [],
+    "problems": [
+      {
+        "code": "conversion-failed",
+        "message": "the App was created on GitHub, but its code could not be exchanged for its keys (resource not found: http://127.0.0.1:45813/app-manifests/temporary-code/conversions), so no keys were set: delete the App in https://github.com/organizations/acme/settings/apps, then call app_create again"
+      }
+    ]
+  },
+  "isError": true
+}

@@ -1,0 +1,1 @@
+{"id":"b7a56626d366bf35d9b9991876bd3189.d41d8cd98f00b204e9800998ecf8427e","fullName":"tests.test_iface_defs#test_mcp_without_tool_fields_says_there_is_nothing","name":"ツールごとの項目がない MCP は、項目がない旨の文を表示する","status":"passed","testResultsByEnv":{"default":"8996ed4a9aa484326ae6bf2ff338d073"}}

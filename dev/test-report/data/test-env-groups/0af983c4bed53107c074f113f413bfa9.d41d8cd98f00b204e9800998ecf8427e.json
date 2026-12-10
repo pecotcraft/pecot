@@ -1,0 +1,1 @@
+{"id":"0af983c4bed53107c074f113f413bfa9.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/interface-spec-src:tests/attach.test.ts#attach Allure の reporter が動くテストスイートの中 対応表にない拡張子で attachContent を呼ぶと、拡張子を含むメッセージで例外が発生する","name":"対応表にない拡張子で attachContent を呼ぶと、拡張子を含むメッセージで例外が発生する","status":"passed","testResultsByEnv":{"default":"141174529c5ec3cf82e7fa9fc6074a48"}}

@@ -1,0 +1,1 @@
+{"id":"d6e602757ad51f4e6623317ae89d608c.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/workflow-core-src:src/domain/tests/app-permissions.test.ts#missingAppPermissions インストールの段階が manifest と同じか強いと、不足を返さない","name":"インストールの段階が manifest と同じか強いと、不足を返さない","status":"passed","testResultsByEnv":{"default":"57568c80a9c3b539adefbfcf1a8f8a3c"}}

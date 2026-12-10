@@ -1,0 +1,1 @@
+{"id":"3d05bcdc4abfd31a791c5dc9e1928899.ac51a030e3a63405469cf00df734a544","fullName":".githooks.tests.test_check_features#test_stops_a_feature_out_of_format","name":"When の後の And に doc string が無い文書を、場所と欠けた部分を添えて止める","status":"passed","testResultsByEnv":{"default":"f959f5e65f7ab08671c47b017ae91b6f"}}

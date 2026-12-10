@@ -1,0 +1,1 @@
+{"id":"197b4c0875d5713a49d9d82cc50b37ff.3c2b629ff964e72f5fea43df14189d68","fullName":".githooks.tests.test_check_features#test_detects_a_child_agent_in_a_command","name":"When の doc string の「pnpm exec claude -p \"依頼\"」を、子のエージェントの起動と判定する","status":"passed","testResultsByEnv":{"default":"950385b02e0f158c87f8e701a56484b6"}}

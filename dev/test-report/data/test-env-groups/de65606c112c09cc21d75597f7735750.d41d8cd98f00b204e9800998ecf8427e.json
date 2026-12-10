@@ -1,0 +1,1 @@
+{"id":"de65606c112c09cc21d75597f7735750.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/scenario-runs-src:tests/test-features.test.ts#testFeatures の失敗 引数が違うとき（--all と Scenario）は、cucumber-js を起動せず、例外にする","name":"引数が違うとき（--all と Scenario）は、cucumber-js を起動せず、例外にする","status":"passed","testResultsByEnv":{"default":"16bea8d7d9f44f1988a078aef0b1d41c"}}

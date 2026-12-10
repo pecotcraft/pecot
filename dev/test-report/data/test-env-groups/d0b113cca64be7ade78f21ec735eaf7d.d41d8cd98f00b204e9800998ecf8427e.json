@@ -1,0 +1,1 @@
+{"id":"d0b113cca64be7ade78f21ec735eaf7d.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/scenario-runs-src:tests/domain/read-files.test.ts#readFiles pecot のサーバの resource を読んだ子のセッションは、そのサーバの project だけを問い合わせる","name":"pecot のサーバの resource を読んだ子のセッションは、そのサーバの project だけを問い合わせる","status":"passed","testResultsByEnv":{"default":"aac2a9520425703151e01dfca58cf868"}}

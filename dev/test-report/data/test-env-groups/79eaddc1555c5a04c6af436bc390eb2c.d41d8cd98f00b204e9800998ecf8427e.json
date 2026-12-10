@@ -1,0 +1,1 @@
+{"id":"79eaddc1555c5a04c6af436bc390eb2c.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/textlint-rule-preset-ja-writing:tests/detect.test.ts#detectOmissions 受身の動詞ではニ格を必要な格から外す","name":"受身の動詞ではニ格を必要な格から外す","status":"passed","testResultsByEnv":{"default":"82d06a475dfe6226b00404a66f908155"}}

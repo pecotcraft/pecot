@@ -1,0 +1,1 @@
+{"id":"3eb46bc1b5ef90111e6801880d47eb50.d41d8cd98f00b204e9800998ecf8427e","fullName":"tests.test_iface_defs#test_interface_dir_follows_the_root_in_targets_json","name":"定義書の場所は、targets.json に root があれば、その下を指す","status":"passed","testResultsByEnv":{"default":"1f8aaa7e09a6075a0893133248b01656"}}

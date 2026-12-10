@@ -1,0 +1,1 @@
+{"id":"6cdfc4905a3d3a465156806a336e3fd0.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/pecot-coordinator-plugin:tests/skills/plan-approval.test.ts#計画の承認 c-start は、Story と Rules を持つコメントを計画とし、承認を待つ Issue をボードの欄で見分ける","name":"c-start は、Story と Rules を持つコメントを計画とし、承認を待つ Issue をボードの欄で見分ける","status":"passed","testResultsByEnv":{"default":"2d358a382b0db61cc666afe8495832af"}}

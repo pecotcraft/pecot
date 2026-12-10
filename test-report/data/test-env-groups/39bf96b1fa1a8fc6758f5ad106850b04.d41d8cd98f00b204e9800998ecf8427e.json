@@ -1,0 +1,1 @@
+{"id":"39bf96b1fa1a8fc6758f5ad106850b04.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/workflow-core-src:src/infra/github/tests/repos.test.ts#listOpenSecretScanningAlerts 404 が返ると、GitHubNotFoundError を発生させる","name":"404 が返ると、GitHubNotFoundError を発生させる","status":"passed","testResultsByEnv":{"default":"bb5cd808e6c1f35bdd029c91f3a0e3e5"}}

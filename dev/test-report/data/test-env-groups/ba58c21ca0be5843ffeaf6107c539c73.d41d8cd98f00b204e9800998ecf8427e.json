@@ -1,0 +1,1 @@
+{"id":"ba58c21ca0be5843ffeaf6107c539c73.d41d8cd98f00b204e9800998ecf8427e","fullName":".githooks.tests.test_step_gate#test_scenario_rule_checks_every_project","name":"一覧に無かった project の passed のテストに Then の step が無いと、gate が missing Then を表示して失敗する","status":"passed","testResultsByEnv":{"default":"9f1609bc94e99e3bd6b2328fc64b593d"}}

@@ -1,0 +1,1 @@
+{"id":"b57e5211ad1f483a227511b6767ad3f6.d41d8cd98f00b204e9800998ecf8427e","fullName":".githooks.tests.test_check_pytest_scenarios#test_commit_stops_test_without_then_in_any_project","name":"SCENARIO_PROJECTS に無かった project の pytest に Then の step が無いと、commit を止める","status":"passed","testResultsByEnv":{"default":"a6871506507b571c0e66edc8278c7311"}}

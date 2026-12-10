@@ -1,0 +1,1 @@
+{"id":"d0813851edd1b1a09f70128d34caabcf.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/pecotv-cli:tests/unit/english-only.test.ts#判定器 ソースが // コメント\nconst a = 1 のとき、日本語を含むリテラルを 0 件見つける","name":"ソースが // コメント\nconst a = 1 のとき、日本語を含むリテラルを 0 件見つける","status":"passed","testResultsByEnv":{"default":"7b9fe6043ec1904d80c7f177208f08c1"}}

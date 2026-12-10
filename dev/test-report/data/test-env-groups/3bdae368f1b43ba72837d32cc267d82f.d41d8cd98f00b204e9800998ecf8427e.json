@@ -1,0 +1,1 @@
+{"id":"3bdae368f1b43ba72837d32cc267d82f.d41d8cd98f00b204e9800998ecf8427e","fullName":".githooks.tests.test_dependabot_commit_workflow#test_commit_workflow_syncs_runtime_overrides_before_pnpm_runs","name":"dependabot-commit.yml は、依存の導入と pnpm の実行より前に override をそろえる","status":"passed","testResultsByEnv":{"default":"162f4bdd2033aeb39e0d8994f911fe9c"}}

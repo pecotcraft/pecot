@@ -1,0 +1,1 @@
+{"id":"f485a2ecfbe2fb09d3cded79a64a8afb.ea97561983c420df50f82dac3a648334","fullName":".githooks.tests.test_check_bats_scenarios#test_passes_scenarios_in_order","name":"コマンド置換の中の複数行の文字列に } だけの行があるテストは止めない","status":"passed","testResultsByEnv":{"default":"e22eb64132e0c1ded635c282168a41cf"}}

@@ -1,0 +1,1 @@
+{"id":"cd3f243e2be2a6d5a657f772a943dadb.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/pecotv-cli:tests/e2e/mcp-tools.test.ts#MCP のツール (stdio) Chromium が取得されていない環境で `drawio_export` を呼ぶと、`runtime_setup` を案内する","name":"Chromium が取得されていない環境で `drawio_export` を呼ぶと、`runtime_setup` を案内する","status":"passed","testResultsByEnv":{"default":"374bee4ee3baf2c08ba154cc3aea010c"}}

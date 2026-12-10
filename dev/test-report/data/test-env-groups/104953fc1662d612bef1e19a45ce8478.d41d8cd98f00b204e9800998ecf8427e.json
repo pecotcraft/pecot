@@ -1,0 +1,1 @@
+{"id":"104953fc1662d612bef1e19a45ce8478.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/scenario-runs-src:tests/cli.test.ts#scenario-runs bridge 引数が違うとき（余分な引数）は、終了コード 1 と理由を返す","name":"引数が違うとき（余分な引数）は、終了コード 1 と理由を返す","status":"passed","testResultsByEnv":{"default":"dedc2aba8d16b0bf4d72f0412cced6b3"}}

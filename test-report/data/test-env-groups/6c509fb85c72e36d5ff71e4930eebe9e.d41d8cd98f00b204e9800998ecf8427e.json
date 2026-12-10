@@ -1,0 +1,1 @@
+{"id":"6c509fb85c72e36d5ff71e4930eebe9e.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/pecot-workflow-cli:tests/interface/workflow-doctor.test.ts#workflow_doctor auto の設定 reads.label が ほかの error なら、ラベルの項目を skipped にする","name":"reads.label が ほかの error なら、ラベルの項目を skipped にする","status":"passed","testResultsByEnv":{"default":"05496989557b7cead447cae34e761030"}}

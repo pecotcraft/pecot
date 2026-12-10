@@ -1,0 +1,40 @@
+{
+  "_meta": {
+    "io.modelcontextprotocol/serverInfo": {
+      "name": "pecot-workflow",
+      "version": "13.1.1"
+    }
+  },
+  "content": [
+    {
+      "type": "text",
+      "text": "created: GitHub App pecot-acme"
+    },
+    {
+      "type": "text",
+      "text": "{\"app\":{\"slug\":\"pecot-acme\",\"html_url\":\"https://github.com/apps/pecot-acme\"},\"install_url\":\"https://github.com/apps/pecot-acme/installations/new\",\"registered\":[{\"target\":\"repository\",\"repositories\":[\"acme/a\"],\"variables\":[\"PECOT_APP_CLIENT_ID\"],\"secrets\":[\"PECOT_APP_PRIVATE_KEY\"]}],\"problems\":[]}"
+    }
+  ],
+  "structuredContent": {
+    "app": {
+      "slug": "pecot-acme",
+      "html_url": "https://github.com/apps/pecot-acme"
+    },
+    "install_url": "https://github.com/apps/pecot-acme/installations/new",
+    "registered": [
+      {
+        "target": "repository",
+        "repositories": [
+          "acme/a"
+        ],
+        "variables": [
+          "PECOT_APP_CLIENT_ID"
+        ],
+        "secrets": [
+          "PECOT_APP_PRIVATE_KEY"
+        ]
+      }
+    ],
+    "problems": []
+  }
+}

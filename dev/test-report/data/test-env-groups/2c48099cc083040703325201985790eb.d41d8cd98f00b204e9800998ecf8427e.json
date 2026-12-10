@@ -1,0 +1,1 @@
+{"id":"2c48099cc083040703325201985790eb.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/pecotv-cli:src/infra/slidev-to-pptx/tests/index.test.ts#InProcessSlidevPptxPipeline タイムアウトで中断した場合は、変換が PipelineTimeoutError で失敗する","name":"タイムアウトで中断した場合は、変換が PipelineTimeoutError で失敗する","status":"passed","testResultsByEnv":{"default":"978fe92eefe43390bd542aea4534b222"}}

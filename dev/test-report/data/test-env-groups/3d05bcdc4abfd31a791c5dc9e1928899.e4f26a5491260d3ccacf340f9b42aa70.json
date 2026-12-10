@@ -1,0 +1,1 @@
+{"id":"3d05bcdc4abfd31a791c5dc9e1928899.e4f26a5491260d3ccacf340f9b42aa70","fullName":".githooks.tests.test_check_features#test_stops_a_feature_out_of_format","name":"同じ名前の Scenario が 2 つある文書を、場所と欠けた部分を添えて止める","status":"passed","testResultsByEnv":{"default":"e56da5568759bde9255d705993e28ab3"}}

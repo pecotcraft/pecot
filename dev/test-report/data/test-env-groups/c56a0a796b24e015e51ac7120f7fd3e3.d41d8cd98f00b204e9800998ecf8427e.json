@@ -1,0 +1,1 @@
+{"id":"c56a0a796b24e015e51ac7120f7fd3e3.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/pecot-workflow-cli:tests/skills/skill-flow-structure.test.ts#利用者に聞く手 スキルの Markdown に、AskUserQuestion と決定のカード以外の聞き方が残らない","name":"スキルの Markdown に、AskUserQuestion と決定のカード以外の聞き方が残らない","status":"passed","testResultsByEnv":{"default":"6e7f37933f9443edd05c829cbbb5db33"}}

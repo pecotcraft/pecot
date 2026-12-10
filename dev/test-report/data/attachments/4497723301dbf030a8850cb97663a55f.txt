@@ -1,0 +1,1 @@
+ERROR: 監査未実施のため中止: 指定された例外リストがありません: /tmp/bats-run-6lsovz/test/38/exceptions-missing.json

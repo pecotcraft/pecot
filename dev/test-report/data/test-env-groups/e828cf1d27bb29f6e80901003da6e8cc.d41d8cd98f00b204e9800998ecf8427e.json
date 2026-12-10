@@ -1,0 +1,1 @@
+{"id":"e828cf1d27bb29f6e80901003da6e8cc.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/pecot-workflow-cli:src/infra/tests/repository-settings.test.ts#planRegistration リポを読めない と、permission-missing とやり直しの手順を返す","name":"リポを読めない と、permission-missing とやり直しの手順を返す","status":"passed","testResultsByEnv":{"default":"806701f1ca69c6142f5bf70b23cbadf5"}}

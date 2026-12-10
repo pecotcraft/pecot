@@ -1,0 +1,1 @@
+{"id":"2ab01e3f41cb0a34db6d1ec8cf4a53cb.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/pecot-workflow-cli:tests/parity/parity.test.ts#前後比較 シナリオ app-create-usage-invalid-repos を動かすと、期待出力（golden）と同じ結果になる","name":"シナリオ app-create-usage-invalid-repos を動かすと、期待出力（golden）と同じ結果になる","status":"passed","testResultsByEnv":{"default":"c6dd9f9063046382789fa26ca7374925"}}

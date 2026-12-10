@@ -1,0 +1,1 @@
+{"id":"c0499bdc4f698daa5d801b1621a81a0a.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/pecotv-cli:src/infra/slidev-to-pptx/tests/slide-worker-flow.test.ts#convertSingleSlideWithRetry clickStep が 3 の場合は、ステップの情報をそのまま結果に含める","name":"clickStep が 3 の場合は、ステップの情報をそのまま結果に含める","status":"passed","testResultsByEnv":{"default":"ce8ea2eef8f8ce7d4005c1409b65f9f4"}}

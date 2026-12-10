@@ -1,0 +1,1 @@
+{"id":"6aba5770de9f3781be692db6afdbda21.c75c9f23a31a99427ca67209d3375f47","fullName":".githooks.tests.test_nx_task_cache#test_cacheable_target_declares_runtime_and_env","name":"scenario-runs:lint は、キャッシュを有効にし、runtime と環境変数を入力に宣言する","status":"passed","testResultsByEnv":{"default":"40a1e9b52c6b7cd0c1f61ed44b444ee1"}}

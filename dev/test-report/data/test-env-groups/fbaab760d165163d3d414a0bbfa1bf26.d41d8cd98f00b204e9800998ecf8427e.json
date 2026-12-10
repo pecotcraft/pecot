@@ -1,0 +1,1 @@
+{"id":"fbaab760d165163d3d414a0bbfa1bf26.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/pecot-workflow-cli:tests/mcp/session-directory.test.ts#MCP のサーバのセッションのディレクトリ CLAUDE_PROJECT_DIR が実在しなければ、理由を失敗で返す","name":"CLAUDE_PROJECT_DIR が実在しなければ、理由を失敗で返す","status":"passed","testResultsByEnv":{"default":"29d4f3ddce749fae2441cc4b8d6e2931"}}

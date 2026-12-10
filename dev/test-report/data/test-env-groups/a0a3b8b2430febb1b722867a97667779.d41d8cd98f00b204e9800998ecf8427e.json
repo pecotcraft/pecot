@@ -1,0 +1,1 @@
+{"id":"a0a3b8b2430febb1b722867a97667779.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/textlint-rule-preset-ja-writing:tests/normalize.test.ts#normalize 一方の種類の上限で除いた文字を、もう一方の種類の連続に数えない","name":"一方の種類の上限で除いた文字を、もう一方の種類の連続に数えない","status":"passed","testResultsByEnv":{"default":"5abd0368e73895e531d2af930f607ecc"}}

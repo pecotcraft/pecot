@@ -1,0 +1,1 @@
+{"id":"a63a0571970acd8064e8cbda171e302f.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/pecot-tools-cli:tests/integration/tools-reject.test.ts#`-` 始まりの値 配列の要素の値が - で始まる場合も、invalid-input として拒否する","name":"配列の要素の値が - で始まる場合も、invalid-input として拒否する","status":"passed","testResultsByEnv":{"default":"3afc196ff65c463ce60964f85f28fc2c"}}

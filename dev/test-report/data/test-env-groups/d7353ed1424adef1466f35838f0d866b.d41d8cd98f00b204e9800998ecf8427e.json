@@ -1,0 +1,1 @@
+{"id":"d7353ed1424adef1466f35838f0d866b.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/scenario-runs-src:tests/infra/copy-plugin.test.ts#copyPlugin プラグインを写し、pecot のサーバだけを作業ツリーで build したものの起動に替える","name":"プラグインを写し、pecot のサーバだけを作業ツリーで build したものの起動に替える","status":"passed","testResultsByEnv":{"default":"8acb3e5e2a658f7070700a78b1b6b725"}}

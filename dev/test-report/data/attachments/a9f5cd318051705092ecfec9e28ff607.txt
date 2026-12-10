@@ -1,0 +1,1 @@
+ERROR: ディレクトリを読めません: /tmp/bats-run-Wd8y1w/test/11/no-such-dir（ENOENT）

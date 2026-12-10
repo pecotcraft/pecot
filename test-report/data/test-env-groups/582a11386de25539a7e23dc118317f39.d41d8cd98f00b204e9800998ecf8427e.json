@@ -1,0 +1,1 @@
+{"id":"582a11386de25539a7e23dc118317f39.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/pecotv-cli:src/domain/evidence-xlsx/tests/spec-schema.test.ts#parseEvidenceSpec — 受理 複数の extraHeaders は、宣言した順のまま保持する","name":"複数の extraHeaders は、宣言した順のまま保持する","status":"passed","testResultsByEnv":{"default":"eb6fbc3c83914f94bd0d54c44493f0f2"}}

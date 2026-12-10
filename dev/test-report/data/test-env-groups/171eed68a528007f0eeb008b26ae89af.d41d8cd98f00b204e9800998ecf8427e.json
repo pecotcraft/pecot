@@ -1,0 +1,1 @@
+{"id":"171eed68a528007f0eeb008b26ae89af.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/pecotv-cli:src/mcp/tests/contract.test.ts#MCP ツール (tools/list) runtime_setup が引数を取らず、破壊的かつ外部到達として宣言されている","name":"runtime_setup が引数を取らず、破壊的かつ外部到達として宣言されている","status":"passed","testResultsByEnv":{"default":"c62e5e81e0918dfaf10af046624ea3bc"}}

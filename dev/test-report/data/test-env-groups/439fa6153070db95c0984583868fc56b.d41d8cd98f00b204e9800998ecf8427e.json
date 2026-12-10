@@ -1,0 +1,1 @@
+{"id":"439fa6153070db95c0984583868fc56b.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/pecotv-cli:tests/unit/infra/fs-sync.test.ts#removeTemplateEntries 存在しない名前は飛ばして、一覧に含めない","name":"存在しない名前は飛ばして、一覧に含めない","status":"passed","testResultsByEnv":{"default":"3cf212e15590bed17534cf76a33ca07a"}}

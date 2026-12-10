@@ -1,0 +1,1 @@
+{"id":"5a70435f38020d01292dcb60cb0ad650.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/scenario-runs-src:tests/commands.test.ts#recordEval 記録の無い Scenario の結果を、通過率と閾値で .feature の記録に書く","name":"記録の無い Scenario の結果を、通過率と閾値で .feature の記録に書く","status":"passed","testResultsByEnv":{"default":"f5d8f44092cf5ae97f497bf5c4f6092e"}}

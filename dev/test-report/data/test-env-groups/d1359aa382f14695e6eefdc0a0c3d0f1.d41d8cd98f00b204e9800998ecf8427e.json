@@ -1,0 +1,1 @@
+{"id":"d1359aa382f14695e6eefdc0a0c3d0f1.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/scenario-runs-src:tests/domain/eval-case.test.ts#graderFile 決まった形の Then（子のセッションがエラー無く答える）は、機械的に採点する grader にする","name":"決まった形の Then（子のセッションがエラー無く答える）は、機械的に採点する grader にする","status":"passed","testResultsByEnv":{"default":"d86b795a230d81d2267435df5c92668e"}}

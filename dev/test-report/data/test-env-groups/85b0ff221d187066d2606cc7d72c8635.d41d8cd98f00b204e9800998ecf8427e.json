@@ -1,0 +1,1 @@
+{"id":"85b0ff221d187066d2606cc7d72c8635.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/interface-spec-src:tests/definitions.test.ts#prose（人が書く欄の言語） prose が ja で、日本語のない欄があると、欄ごとの検証エラーを返す","name":"prose が ja で、日本語のない欄があると、欄ごとの検証エラーを返す","status":"passed","testResultsByEnv":{"default":"c13486676c59313ac85baa4720e40dbf"}}

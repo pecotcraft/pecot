@@ -1,0 +1,1 @@
+{"id":"2dfaf7fe9cc8c44ca127164e41bb05cf.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/pecot-actions:tests/interface/github-ops/render.test.ts#github ops markdown-render でブランチの更新を GitHub が断ると、github-api を返し、ブランチを消さない","name":"markdown-render でブランチの更新を GitHub が断ると、github-api を返し、ブランチを消さない","status":"passed","testResultsByEnv":{"default":"048750a2d2a07849ad2a368c1a731f55"}}

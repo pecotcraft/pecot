@@ -1,0 +1,35 @@
+{
+  "_meta": {
+    "io.modelcontextprotocol/serverInfo": {
+      "name": "pecot-workflow",
+      "version": "13.1.1"
+    }
+  },
+  "content": [
+    {
+      "type": "text",
+      "text": "the App pecot-acme was created, but setting its keys failed (gh secret set PECOT_APP_PRIVATE_KEY --org acme --repos a failed with exit code 1: HTTP 403: Resource not accessible by integration): generate a new private key in https://github.com/organizations/acme/settings/apps/pecot-acme, then set it as the secret PECOT_APP_PRIVATE_KEY and the client ID Iv23liClientId as the variable PECOT_APP_CLIENT_ID in the organization acme for acme/a"
+    },
+    {
+      "type": "text",
+      "text": "{\"kind\":\"partial-failure\",\"detail\":\"the App pecot-acme was created, but setting its keys failed (gh secret set PECOT_APP_PRIVATE_KEY --org acme --repos a failed with exit code 1: HTTP 403: Resource not accessible by integration): generate a new private key in https://github.com/organizations/acme/settings/apps/pecot-acme, then set it as the secret PECOT_APP_PRIVATE_KEY and the client ID Iv23liClientId as the variable PECOT_APP_CLIENT_ID in the organization acme for acme/a\",\"app\":{\"slug\":\"pecot-acme\",\"html_url\":\"https://github.com/apps/pecot-acme\"},\"install_url\":\"https://github.com/apps/pecot-acme/installations/new\",\"registered\":[],\"problems\":[{\"code\":\"register-failed\",\"message\":\"the App pecot-acme was created, but setting its keys failed (gh secret set PECOT_APP_PRIVATE_KEY --org acme --repos a failed with exit code 1: HTTP 403: Resource not accessible by integration): generate a new private key in https://github.com/organizations/acme/settings/apps/pecot-acme, then set it as the secret PECOT_APP_PRIVATE_KEY and the client ID Iv23liClientId as the variable PECOT_APP_CLIENT_ID in the organization acme for acme/a\"}]}"
+    }
+  ],
+  "structuredContent": {
+    "kind": "partial-failure",
+    "detail": "the App pecot-acme was created, but setting its keys failed (gh secret set PECOT_APP_PRIVATE_KEY --org acme --repos a failed with exit code 1: HTTP 403: Resource not accessible by integration): generate a new private key in https://github.com/organizations/acme/settings/apps/pecot-acme, then set it as the secret PECOT_APP_PRIVATE_KEY and the client ID Iv23liClientId as the variable PECOT_APP_CLIENT_ID in the organization acme for acme/a",
+    "app": {
+      "slug": "pecot-acme",
+      "html_url": "https://github.com/apps/pecot-acme"
+    },
+    "install_url": "https://github.com/apps/pecot-acme/installations/new",
+    "registered": [],
+    "problems": [
+      {
+        "code": "register-failed",
+        "message": "the App pecot-acme was created, but setting its keys failed (gh secret set PECOT_APP_PRIVATE_KEY --org acme --repos a failed with exit code 1: HTTP 403: Resource not accessible by integration): generate a new private key in https://github.com/organizations/acme/settings/apps/pecot-acme, then set it as the secret PECOT_APP_PRIVATE_KEY and the client ID Iv23liClientId as the variable PECOT_APP_CLIENT_ID in the organization acme for acme/a"
+      }
+    ]
+  },
+  "isError": true
+}

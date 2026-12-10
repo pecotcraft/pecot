@@ -1,0 +1,1 @@
+{"id":"4651aa5d0530559a1be07abe2a188eae.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/scenario-runs-src:tests/test-features.test.ts#testFeatures --project --all は記録に関わらず assert の Scenario をすべて渡す","name":"--all は記録に関わらず assert の Scenario をすべて渡す","status":"passed","testResultsByEnv":{"default":"4f76348f7cb7aff9bdbea0da38bca91b"}}

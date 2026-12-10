@@ -1,0 +1,1 @@
+{"id":"5a5532ad10231468c43483a885eadbb5.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/textlint-rule-preset-ja-writing:tests/polysemous-verb.test.ts#no-polysemous-verb 日本語 WordNet だけが導入されていないと、WordNet の導入の手順だけを報告する","name":"日本語 WordNet だけが導入されていないと、WordNet の導入の手順だけを報告する","status":"passed","testResultsByEnv":{"default":"e889cc62853729dfd096bb0642cd8814"}}

@@ -1,0 +1,1 @@
+{"id":"d4e9f2df74d62b8e586c824f851bbcf3.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/scenario-runs-src:tests/cli.test.ts#scenario-runs bridge 引数が違うとき（サブコマンドが違う）は、終了コード 1 と理由を返す","name":"引数が違うとき（サブコマンドが違う）は、終了コード 1 と理由を返す","status":"passed","testResultsByEnv":{"default":"c7916753c2110bd20b1ae938843e3861"}}

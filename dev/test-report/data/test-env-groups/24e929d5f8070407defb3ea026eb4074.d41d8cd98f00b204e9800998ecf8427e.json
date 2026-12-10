@@ -1,0 +1,1 @@
+{"id":"24e929d5f8070407defb3ea026eb4074.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/scenario-runs-src:tests/domain/eval-output.test.ts#evalOutcome ケースの名前の結果から、実行の数・2 つの通過率・trace・開始の日時を返す","name":"ケースの名前の結果から、実行の数・2 つの通過率・trace・開始の日時を返す","status":"passed","testResultsByEnv":{"default":"3414fbb0caa7a3e59e7e5fcee78f815f"}}

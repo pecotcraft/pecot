@@ -1,0 +1,1 @@
+{"id":"f6c4133c4500009ab0171096d8ed2c51.c51b2f6c0901fe1402cd721587f251a3","fullName":"tests.test_iface_defs#test_sides_without_report_show_neither_link","name":"レポートのない側（release-empty）では、フッターにも要件の行にも、テストレポートへのリンクを表示しない","status":"passed","testResultsByEnv":{"default":"10a34a894240c6039b5095b5f28b78b8"}}

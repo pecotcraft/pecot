@@ -1,0 +1,4 @@
+warning: project config not found: no-such
+  available: (none)
+created: auto result comment (setup-missing) on Issue acme/demo/7
+removed: label pecot-auto from Issue acme/demo/7

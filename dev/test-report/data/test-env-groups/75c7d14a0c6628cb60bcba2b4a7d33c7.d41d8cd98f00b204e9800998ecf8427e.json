@@ -1,0 +1,1 @@
+{"id":"75c7d14a0c6628cb60bcba2b4a7d33c7.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/scenario-runs-src:tests/domain/read-files.test.ts#readFiles 読み込まれたファイルを決められないとき（写しの中を Grep で読んだ）は known を false にする","name":"読み込まれたファイルを決められないとき（写しの中を Grep で読んだ）は known を false にする","status":"passed","testResultsByEnv":{"default":"92a0482611e32f2bef1245070db85b26"}}

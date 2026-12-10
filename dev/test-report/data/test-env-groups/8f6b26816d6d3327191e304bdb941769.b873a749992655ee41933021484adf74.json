@@ -1,0 +1,1 @@
+{"id":"8f6b26816d6d3327191e304bdb941769.b873a749992655ee41933021484adf74","fullName":".githooks.tests.test_allure_report_labels#test_layer_label_is_not_added","name":"no-match-.githooks/tests/conftest.py の conftest は、どの規則にも当たらないときに layer のラベルを足さない","status":"passed","testResultsByEnv":{"default":"55f2d904c0304491d0a3c65fb5ae1e4e"}}

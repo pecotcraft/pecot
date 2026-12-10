@@ -1,0 +1,1 @@
+{"id":"44d1d3bb2fc3d890ef995d6cdf9b89ce.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/interface-spec-src:tests/step.test.ts#シナリオの step の補助 whenStep は、テストスイートの中で目印を付けた名前の step を始めて閉じ、本体の値を返す","name":"whenStep は、テストスイートの中で目印を付けた名前の step を始めて閉じ、本体の値を返す","status":"passed","testResultsByEnv":{"default":"95d42040732c09ad5ecd38e3cb7ad6ca"}}

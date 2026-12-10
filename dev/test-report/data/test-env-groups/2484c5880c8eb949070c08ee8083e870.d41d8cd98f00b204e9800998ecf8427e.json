@@ -1,0 +1,1 @@
+{"id":"2484c5880c8eb949070c08ee8083e870.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/textlint-rule-preset-ja-writing:tests/normalize.test.ts#normalize 漢字の連続を 100 字までにし、超えた文字を除いて、続く文字の元の位置を保つ","name":"漢字の連続を 100 字までにし、超えた文字を除いて、続く文字の元の位置を保つ","status":"passed","testResultsByEnv":{"default":"caecbf1f9b02d46f1db3dc4baa2368a1"}}

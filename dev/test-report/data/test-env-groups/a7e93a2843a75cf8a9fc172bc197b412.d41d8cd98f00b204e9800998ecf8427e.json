@@ -1,0 +1,1 @@
+{"id":"a7e93a2843a75cf8a9fc172bc197b412.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/scenario-runs-src:tests/infra/git.test.ts#git 作業ツリーのファイルは、無視するもの・リンクを除き、消したものと未追跡のものを含む","name":"作業ツリーのファイルは、無視するもの・リンクを除き、消したものと未追跡のものを含む","status":"passed","testResultsByEnv":{"default":"dec42bd57d5d1ea720cffe36d7223060"}}

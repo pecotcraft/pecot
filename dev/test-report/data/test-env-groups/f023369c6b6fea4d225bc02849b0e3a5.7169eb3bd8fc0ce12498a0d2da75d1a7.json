@@ -1,0 +1,1 @@
+{"id":"f023369c6b6fea4d225bc02849b0e3a5.7169eb3bd8fc0ce12498a0d2da75d1a7","fullName":".githooks.tests.test_report_generate#test_bad_latest_stops_with_a_message","name":"材料の latest の形式が short-commit のとき、テストスイートの名前とメッセージを表示して失敗する","status":"passed","testResultsByEnv":{"default":"763bc78730bb80ae0c0f29bcbaf331fb"}}

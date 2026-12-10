@@ -1,0 +1,1 @@
+{"id":"78246b562d43853f5ac716ca027182d7.b8a89ad28cc4f444d0dfa83afb84dc9a","fullName":".githooks.tests.test_sync_runtime_overrides#test_versions_are_compared_as_numbers","name":"版を数として比べ、^10.0.0 を ^9.9.9 より新しいと判定する","status":"passed","testResultsByEnv":{"default":"622e61e351db9f64145e90bfe92565b8"}}

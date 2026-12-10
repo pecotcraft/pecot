@@ -1,0 +1,1 @@
+{"id":"eaef29f611c307c7d460033e36af651e.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/textlint-rule-preset-ja-writing:tests/detect.test.ts#detectOmissions 連体修飾でない動詞と、係り先が前にある動詞と、格解析結果の無い動詞は対象にしない","name":"連体修飾でない動詞と、係り先が前にある動詞と、格解析結果の無い動詞は対象にしない","status":"passed","testResultsByEnv":{"default":"4208710655b8dc45046481852a30b5e4"}}

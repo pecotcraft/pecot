@@ -1,0 +1,1 @@
+{"id":"217ca82f512d6ebfbcef6d8c154b93be.6620b0d79bb6d55711d253c26cb3fa8d","fullName":".githooks.tests.test_check_ci_result#test_lint_skip_with_skipped_matrix_job_with_lanes","name":"lint を飛ばす設定で、checks (${{ matrix.part }}) のジョブが skipped でも、テストスイートがあれば成功で終わる","status":"passed","testResultsByEnv":{"default":"b44486b27948424f17faf81e86a403f6"}}

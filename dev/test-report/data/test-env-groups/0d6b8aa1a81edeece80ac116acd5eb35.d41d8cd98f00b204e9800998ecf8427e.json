@@ -1,0 +1,1 @@
+{"id":"0d6b8aa1a81edeece80ac116acd5eb35.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/interface-spec-src:tests/names.test.ts#項目の名前と names rest が true だと、自由な語のない名前を、語の数の検証エラーにする","name":"rest が true だと、自由な語のない名前を、語の数の検証エラーにする","status":"passed","testResultsByEnv":{"default":"bd2c3c6f517b6cab9ab2d5b5ec4878ec"}}

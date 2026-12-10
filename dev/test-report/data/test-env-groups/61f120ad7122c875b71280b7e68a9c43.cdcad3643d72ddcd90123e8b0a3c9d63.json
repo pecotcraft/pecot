@@ -1,0 +1,1 @@
+{"id":"61f120ad7122c875b71280b7e68a9c43.cdcad3643d72ddcd90123e8b0a3c9d63","fullName":".githooks.tests.test_ci_report_results#test_stage_results_stages_nothing","name":"レポートのテストスイートでないのとき、結果を集めず、何も上げない","status":"passed","testResultsByEnv":{"default":"244ac45ec089f4e5657c12811e03c85a"}}

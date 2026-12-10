@@ -1,0 +1,1 @@
+{"id":"33a918072ee646945337e76bde2b8285.d41d8cd98f00b204e9800998ecf8427e","fullName":".githooks.tests.test_bats_report#test_steps_in_order","name":"given_step・when_step・then_step を呼ぶと、目印の付いた名前の step を呼んだ順に並べる","status":"passed","testResultsByEnv":{"default":"0c6b84d2593e7003b0ee4f7ddb8d0d98"}}

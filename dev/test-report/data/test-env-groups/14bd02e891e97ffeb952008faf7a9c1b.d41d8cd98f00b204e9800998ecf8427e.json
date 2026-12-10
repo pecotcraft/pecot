@@ -1,0 +1,1 @@
+{"id":"14bd02e891e97ffeb952008faf7a9c1b.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/scenario-runs-src:tests/cli.test.ts#scenario-runs の失敗 引数が違うとき（list に release）は、終了コード 1 と理由を 1 行で返す","name":"引数が違うとき（list に release）は、終了コード 1 と理由を 1 行で返す","status":"passed","testResultsByEnv":{"default":"13e2d89b2c316f1fe97e8bc9ea3e197f"}}

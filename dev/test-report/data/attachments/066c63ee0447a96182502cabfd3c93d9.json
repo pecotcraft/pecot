@@ -1,0 +1,17 @@
+{
+  "content": [
+    {
+      "type": "text",
+      "text": "cannot determine the target repository: the server was started in the plugin directory (/tmp/pecot-cli-AT0bJb) and the host passed no session directory (CLAUDE_PROJECT_DIR); start the server in the target repository, or pass directory to the tool\n  call hello with directory: <absolute path of the target Git repository>"
+    },
+    {
+      "type": "text",
+      "text": "{\"kind\":\"session-directory-unresolved\",\"detail\":\"cannot determine the target repository: the server was started in the plugin directory (/tmp/pecot-cli-AT0bJb) and the host passed no session directory (CLAUDE_PROJECT_DIR); start the server in the target repository, or pass directory to the tool\\n  call hello with directory: <absolute path of the target Git repository>\"}"
+    }
+  ],
+  "structuredContent": {
+    "kind": "session-directory-unresolved",
+    "detail": "cannot determine the target repository: the server was started in the plugin directory (/tmp/pecot-cli-AT0bJb) and the host passed no session directory (CLAUDE_PROJECT_DIR); start the server in the target repository, or pass directory to the tool\n  call hello with directory: <absolute path of the target Git repository>"
+  },
+  "isError": true
+}

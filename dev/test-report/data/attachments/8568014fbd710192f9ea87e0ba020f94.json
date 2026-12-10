@@ -1,0 +1,30 @@
+{
+  "_meta": {
+    "io.modelcontextprotocol/serverInfo": {
+      "name": "pecot-workflow",
+      "version": "13.1.1"
+    }
+  },
+  "content": [
+    {
+      "type": "text",
+      "text": "nothing was created: app_create shows the page that creates the App through an MCP URL elicitation, which this client does not support; call app_create again in a Claude Code session"
+    },
+    {
+      "type": "text",
+      "text": "{\"kind\":\"preflight-failed\",\"detail\":\"nothing was created: app_create shows the page that creates the App through an MCP URL elicitation, which this client does not support; call app_create again in a Claude Code session\",\"registered\":[],\"problems\":[{\"code\":\"elicitation-unsupported\",\"message\":\"nothing was created: app_create shows the page that creates the App through an MCP URL elicitation, which this client does not support; call app_create again in a Claude Code session\"}]}"
+    }
+  ],
+  "structuredContent": {
+    "kind": "preflight-failed",
+    "detail": "nothing was created: app_create shows the page that creates the App through an MCP URL elicitation, which this client does not support; call app_create again in a Claude Code session",
+    "registered": [],
+    "problems": [
+      {
+        "code": "elicitation-unsupported",
+        "message": "nothing was created: app_create shows the page that creates the App through an MCP URL elicitation, which this client does not support; call app_create again in a Claude Code session"
+      }
+    ]
+  },
+  "isError": true
+}

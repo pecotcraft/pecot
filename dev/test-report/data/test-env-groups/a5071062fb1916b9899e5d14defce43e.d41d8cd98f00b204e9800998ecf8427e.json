@@ -1,0 +1,1 @@
+{"id":"a5071062fb1916b9899e5d14defce43e.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/pecotv-cli:src/mcp/tests/serve.test.ts#runMcpServe 標準入力が終了する前は、処理中のハンドラの signal を中断しない","name":"標準入力が終了する前は、処理中のハンドラの signal を中断しない","status":"passed","testResultsByEnv":{"default":"492b7eb54b3f452e2efdf99acd3216db"}}

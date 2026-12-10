@@ -1,0 +1,1 @@
+{"id":"f04e9e4a0cad34b72d12c6c7d165cd60.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/pecotv-cli:tests/integration/commands/drawio-url-theme.test.ts#移行前の talk-dir と、解けないテーマ theme: none の talk-dir は、出力と PNG を書く場合でも止まらない","name":"theme: none の talk-dir は、出力と PNG を書く場合でも止まらない","status":"passed","testResultsByEnv":{"default":"60e5e30498da9de9a28afa854c2e669a"}}

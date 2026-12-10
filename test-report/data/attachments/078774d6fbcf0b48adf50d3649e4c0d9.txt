@@ -1,0 +1,2 @@
+install cache=/tmp/tmp.q6Y7yTGVCG prefer_offline=unset offline=unset cwd=dist-unset
+pack cache=unset prefer_offline=unset offline=unset cwd=dist-unset

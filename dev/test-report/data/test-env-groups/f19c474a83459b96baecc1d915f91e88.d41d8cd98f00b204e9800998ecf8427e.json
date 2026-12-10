@@ -1,0 +1,1 @@
+{"id":"f19c474a83459b96baecc1d915f91e88.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/text-rules-src:tests/strings-plugin.test.ts#Processor postProcess は、filePath が存在しなければ空文字にして返す","name":"postProcess は、filePath が存在しなければ空文字にして返す","status":"passed","testResultsByEnv":{"default":"784e58374582e1405cc89912d75dba57"}}

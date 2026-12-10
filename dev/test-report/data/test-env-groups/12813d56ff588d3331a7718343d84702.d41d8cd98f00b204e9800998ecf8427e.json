@@ -1,0 +1,1 @@
+{"id":"12813d56ff588d3331a7718343d84702.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/pecotv-cli:tests/unit/infra/runtime-install.test.ts#installRuntimeDependencies インストールが成功した直後は、stamp が置かれている","name":"インストールが成功した直後は、stamp が置かれている","status":"passed","testResultsByEnv":{"default":"a06c0196f27504c61f11c505d82ca583"}}

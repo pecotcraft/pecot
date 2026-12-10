@@ -1,0 +1,1 @@
+{"id":"9ad3fddf3a5ecfe6a889158ba3fdcb73.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/pecot-workflow-cli:tests/hooks/lib/bash-guard-responses.test.ts#pre-tool-use-bash.sh の応答形式 コマンドが pecot pr create のとき、何も返さない","name":"コマンドが pecot pr create のとき、何も返さない","status":"passed","testResultsByEnv":{"default":"004518df1a448eae8c9d0915759b67e5"}}

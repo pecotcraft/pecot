@@ -1,0 +1,1 @@
+{"id":"d4446c7ee107444124711d88c205c8fd.d41d8cd98f00b204e9800998ecf8427e","fullName":".githooks.tests.test_claude_worktree_setup#test_runs_setup_once_in_claude_worktree","name":".claude/worktrees/<name> の最初のセッション開始で、worktree のルートで setup.sh を実行し、印を置く","status":"passed","testResultsByEnv":{"default":"3ef36a8095db210d983c99b84915f028"}}

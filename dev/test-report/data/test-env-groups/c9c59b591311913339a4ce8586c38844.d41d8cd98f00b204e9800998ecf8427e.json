@@ -1,0 +1,1 @@
+{"id":"c9c59b591311913339a4ce8586c38844.d41d8cd98f00b204e9800998ecf8427e","fullName":".githooks.tests.test_report_generate#test_main_passes_no_extra_directory_without_environment_files","name":"どのテストスイートにも `environment.properties` が無いと、追加のディレクトリを渡さない","status":"passed","testResultsByEnv":{"default":"63d925eb10b8d349750f3ab4e5c1d600"}}

@@ -1,0 +1,1 @@
+{"id":"6e5cda71964aeb50c3f6673d72e1da15.d41d8cd98f00b204e9800998ecf8427e","fullName":"tests.test_iface_defs#test_action_failures_have_no_exit_code","name":"action のエラーの節には、終了コードを表示しない","status":"passed","testResultsByEnv":{"default":"04f8266751c71f277dcf9783aca374ab"}}

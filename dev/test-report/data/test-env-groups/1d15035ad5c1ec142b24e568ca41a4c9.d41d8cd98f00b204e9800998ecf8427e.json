@@ -1,0 +1,1 @@
+{"id":"1d15035ad5c1ec142b24e568ca41a4c9.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/scenario-runs-src:tests/domain/read-files.test.ts#readFiles リポの plugins の下から読み込んだプラグインも、読み込まれたファイルに数える","name":"リポの plugins の下から読み込んだプラグインも、読み込まれたファイルに数える","status":"passed","testResultsByEnv":{"default":"4ea6df17c3598cfa56df00943c65d37c"}}

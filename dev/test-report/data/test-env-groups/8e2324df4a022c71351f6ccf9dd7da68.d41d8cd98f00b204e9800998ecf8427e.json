@@ -1,0 +1,1 @@
+{"id":"8e2324df4a022c71351f6ccf9dd7da68.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/pecotv-cli:tests/integration/commands/evidence-create.test.ts#evidence_create — ヘッダー・キャプション・並び順の指定 items の指定順が通し番号になり、caption の明示と省略が混在しても崩れない","name":"items の指定順が通し番号になり、caption の明示と省略が混在しても崩れない","status":"passed","testResultsByEnv":{"default":"937ac6dc45b8d8ff758b22971e5398a5"}}

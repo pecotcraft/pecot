@@ -1,0 +1,1 @@
+{"id":"fe83b02f2996dd0c54a74a199c143d42.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/scenario-runs-src:tests/infra/files.test.ts#readJsonFile JSON のファイルを読み、読めないときはファイルのパスを添えて例外にする","name":"JSON のファイルを読み、読めないときはファイルのパスを添えて例外にする","status":"passed","testResultsByEnv":{"default":"e2c56e791674e7c37b42b321492f9495"}}

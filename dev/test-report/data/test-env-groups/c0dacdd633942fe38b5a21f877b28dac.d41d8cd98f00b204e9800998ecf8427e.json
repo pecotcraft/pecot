@@ -1,0 +1,1 @@
+{"id":"c0dacdd633942fe38b5a21f877b28dac.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/pecotv-cli:tests/e2e/theme-versions-side-by-side.test.ts#テーマの版の違う talk-dir を続けて描画する v1.0.0 のテーマで build すると、v1.0.0 の印だけが出力に入る","name":"v1.0.0 のテーマで build すると、v1.0.0 の印だけが出力に入る","status":"passed","testResultsByEnv":{"default":"fd21941b2e7a7ae69c8806a0b9fe08d4"}}

@@ -1,0 +1,1 @@
+written: /tmp/bats-run-Z3zMBb/file/1/timing.json

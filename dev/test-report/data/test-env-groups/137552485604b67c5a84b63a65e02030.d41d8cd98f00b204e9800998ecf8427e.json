@@ -1,0 +1,1 @@
+{"id":"137552485604b67c5a84b63a65e02030.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/pecot-workflow-cli:src/infra/tests/repository-settings.test.ts#planRegistration リポ の読み取りが 403・404 以外で失敗すると、problem を返さずに GitHub の失敗を投げる","name":"リポ の読み取りが 403・404 以外で失敗すると、problem を返さずに GitHub の失敗を投げる","status":"passed","testResultsByEnv":{"default":"78afe07f4ed2a91be1048394246f6059"}}

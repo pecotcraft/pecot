@@ -1,0 +1,1 @@
+{"id":"3cc9f1eadf3ec60001f18ab586e364fc.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/pecot-workflow-cli:src/mcp/tests/server.test.ts#対象のリポを決められなかったとき directory が相対パスなら、起点が無いので理由を返し、コマンドを呼ばない","name":"directory が相対パスなら、起点が無いので理由を返し、コマンドを呼ばない","status":"passed","testResultsByEnv":{"default":"68af82a96b19c55cd60a17d88c2a3191"}}

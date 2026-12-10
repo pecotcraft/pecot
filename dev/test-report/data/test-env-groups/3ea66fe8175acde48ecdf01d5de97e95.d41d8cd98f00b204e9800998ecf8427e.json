@@ -1,0 +1,1 @@
+{"id":"3ea66fe8175acde48ecdf01d5de97e95.d41d8cd98f00b204e9800998ecf8427e","fullName":"tests.test_iface_defs#test_pages_are_written_only_for_plugins_with_generated_json","name":"ページは、生成した JSON があるプラグインについてだけ書き出す","status":"passed","testResultsByEnv":{"default":"cb6b69a38c7d3579515dce6d1612d807"}}

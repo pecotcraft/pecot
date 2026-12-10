@@ -1,0 +1,1 @@
+{"id":"f40a563ccf63f79a04483fe54112b599.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/pecotv-cli:tests/unit/domain/drawio/validate-slide-font-sizes.test.ts#validateSlideFontSizes 宣言ごとの 5 段 渡した宣言に含まれない 16px は規定外とし、その宣言の 5 段を案内する","name":"渡した宣言に含まれない 16px は規定外とし、その宣言の 5 段を案内する","status":"passed","testResultsByEnv":{"default":"a1ea6318ba7552af21676f01259f9972"}}

@@ -1,0 +1,1 @@
+{"id":"59d52731710c3e8e63fbadc18e69e645.d41d8cd98f00b204e9800998ecf8427e","fullName":".githooks.tests.test_report_lanes#test_excluded_reasons","name":"report-lanes.json で除外するテストスイートは、CI のテストスイートにしない target のテストスイートだけになる","status":"passed","testResultsByEnv":{"default":"62dff10eb4ff09d886bed547c08b1520"}}

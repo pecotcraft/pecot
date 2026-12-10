@@ -1,0 +1,1 @@
+{"id":"8a35c3f29c8ee4f526d797fad76bf5cf.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/pecot-workflow-cli:src/infra/tests/repository-settings.test.ts#planRegistration 有料のプランの組織の owner なら、渡したリポをすべて組織の鍵の公開先にし、リポの鍵の有無だけを読む","name":"有料のプランの組織の owner なら、渡したリポをすべて組織の鍵の公開先にし、リポの鍵の有無だけを読む","status":"passed","testResultsByEnv":{"default":"256a63aa7c378f99b22cff92e6ecca19"}}

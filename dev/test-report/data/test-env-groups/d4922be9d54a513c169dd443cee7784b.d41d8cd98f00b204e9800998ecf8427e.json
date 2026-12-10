@@ -1,0 +1,1 @@
+{"id":"d4922be9d54a513c169dd443cee7784b.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/pecot-workflow-cli:src/infra/tests/app-conversion.test.ts#convertManifestCode 交換が成功すると、App の slug・設定画面の URL・Client ID・秘密鍵を返す","name":"交換が成功すると、App の slug・設定画面の URL・Client ID・秘密鍵を返す","status":"passed","testResultsByEnv":{"default":"abb8244f9e92673b3d2415c375e8248b"}}

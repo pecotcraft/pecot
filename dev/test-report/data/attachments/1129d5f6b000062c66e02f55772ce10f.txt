@@ -1,0 +1,2 @@
+updated: dompurify override in pnpm-workspace.yaml and pnpm-lock.yaml: ^3.4.17 -> ^3.5.1
+updated: image-size override in pnpm-workspace.yaml and pnpm-lock.yaml: ^2.0.3 -> ^2.1.0

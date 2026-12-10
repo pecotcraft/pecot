@@ -1,0 +1,1 @@
+{"id":"b1b9e8a6c1228247639a5f3047a8538a.d41d8cd98f00b204e9800998ecf8427e","fullName":"tests.test_iface_defs#test_mcp_fields_table_uses_authored_text","name":"MCP の項目の表は、手書きの説明があれば、スキーマの説明の代わりに使う","status":"passed","testResultsByEnv":{"default":"b5838c696a67bb3d8cdee2f707ae4346"}}

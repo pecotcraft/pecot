@@ -1,0 +1,1 @@
+{"id":"6d2eb0051451c64ccdb34c5deb82cbfb.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/pecotv-cli:src/mcp/tests/result.test.ts#createOutputCapture 上限と同じ大きさまでは、切り詰めずにすべてを返す","name":"上限と同じ大きさまでは、切り詰めずにすべてを返す","status":"passed","testResultsByEnv":{"default":"aa5e8ce39ac65e6eb0f6829e66b6a0c3"}}

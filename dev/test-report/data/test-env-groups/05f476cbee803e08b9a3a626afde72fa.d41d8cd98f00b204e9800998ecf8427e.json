@@ -1,0 +1,1 @@
+{"id":"05f476cbee803e08b9a3a626afde72fa.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/pecot-tools-cli:src/mcp/tests/server.test.ts#createMcpServer 並行して届いた tools/call は、同時に 4 件までしか実行しないので、5 件を同時に送ると 4 件だけが開始する","name":"並行して届いた tools/call は、同時に 4 件までしか実行しないので、5 件を同時に送ると 4 件だけが開始する","status":"passed","testResultsByEnv":{"default":"69ed378b9fd95f2b07dfc37298922d75"}}

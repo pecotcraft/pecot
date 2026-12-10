@@ -1,0 +1,1 @@
+{"id":"143c6df6dc122258ffbe8a5e5b2ed65b.446915cd28dbc3e41b86aaf01d19f39d","fullName":".githooks.tests.test_nx_affected_mapping#test_out_of_lane_input_reruns_only_consumer_lane","name":"libs/interface-spec/src/vitest/allure-reporter.ts は、それを読むテストスイートの inputs にだけ含まれる","status":"passed","testResultsByEnv":{"default":"b27377d147041bc86c12e662089cfd2c"}}

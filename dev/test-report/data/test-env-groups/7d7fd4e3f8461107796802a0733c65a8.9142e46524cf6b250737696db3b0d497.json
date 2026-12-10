@@ -1,0 +1,1 @@
+{"id":"7d7fd4e3f8461107796802a0733c65a8.9142e46524cf6b250737696db3b0d497","fullName":".githooks.tests.test_bats_report#test_given_step_rejects_bad_value","name":"given_step に 2 つ の値を渡すと、その @test を失敗にする","status":"passed","testResultsByEnv":{"default":"a3eef9fa873a23af673bbde363e913df"}}

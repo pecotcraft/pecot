@@ -1,0 +1,1 @@
+{"id":"d9dfc5864c8ddf1092c34f5e143372d3.d41d8cd98f00b204e9800998ecf8427e","fullName":"tests.test_iface_defs#test_interface_dir_falls_back_to_plugins","name":"定義書の場所は、targets.json に root が無ければ、plugins の下を指す","status":"passed","testResultsByEnv":{"default":"e615a7afdd450f4691cdbdd4b05ecca9"}}

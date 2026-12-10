@@ -1,0 +1,1 @@
+stage=manual|args=run --hook-stage manual --from-ref faa9fcdb33e9b5952166ff4d2f5902b1f877a94e --to-ref 76bfa049e9e4aeaae8909173200109076b987630 --show-diff-on-failure --color=never|SKIP=check-version-plan-required|PVB=faa9fcdb33e9b5952166ff4d2f5902b1f877a94e|TO=unset|NXC=unset|NXCI=1|LANE=unset|SRV=http://127.0.0.1:38929|NXCF=unset

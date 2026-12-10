@@ -1,0 +1,1 @@
+{"id":"9e01ad50312b8097ef8fdaa50c4a47d5.d41d8cd98f00b204e9800998ecf8427e","fullName":".githooks.tests.test_bats_report#test_step_times","name":"各 step は次の step の開始で終わり、最後の step はテストの終わりで終わる","status":"passed","testResultsByEnv":{"default":"a4dfc47dd5ff2cc792be2b75054b5497"}}

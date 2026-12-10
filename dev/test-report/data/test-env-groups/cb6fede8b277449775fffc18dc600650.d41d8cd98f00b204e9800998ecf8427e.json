@@ -1,0 +1,1 @@
+{"id":"cb6fede8b277449775fffc18dc600650.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/scenario-runs-src:tests/test-features.test.ts#testFeatures --project <feature>:<line> は cwd から読んで、その Scenario だけを渡す","name":"<feature>:<line> は cwd から読んで、その Scenario だけを渡す","status":"passed","testResultsByEnv":{"default":"122d5f65aa1a87516b02789f9decb2ca"}}

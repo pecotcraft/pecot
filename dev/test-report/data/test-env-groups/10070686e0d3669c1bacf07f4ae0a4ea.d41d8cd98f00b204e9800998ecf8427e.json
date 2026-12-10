@@ -1,0 +1,1 @@
+{"id":"10070686e0d3669c1bacf07f4ae0a4ea.d41d8cd98f00b204e9800998ecf8427e","fullName":".githooks.tests.test_report_generate#test_main_merges_only_lanes_with_an_environment_file","name":"一部のテストスイートにしか `environment.properties` が無いと、あるテストスイートの値だけでまとめる","status":"passed","testResultsByEnv":{"default":"c7aaf2f338c281edd46a009e50de650a"}}

@@ -1,0 +1,1 @@
+{"id":"ba2970b8d5b65a4a5b293014c88fd070.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/scenario-runs-src:tests/infra/files.test.ts#listScenarios features のディレクトリが無いときは空を返す","name":"features のディレクトリが無いときは空を返す","status":"passed","testResultsByEnv":{"default":"d690d03fadd6ec31accf344950accae6"}}

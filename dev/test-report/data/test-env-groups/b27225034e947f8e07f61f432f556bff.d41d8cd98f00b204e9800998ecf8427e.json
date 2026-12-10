@@ -1,0 +1,1 @@
+{"id":"b27225034e947f8e07f61f432f556bff.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/pecot-workflow-cli:src/mcp/tests/session-directory.test.ts#resolveSessionDirectory プラグインのルートの中で CLAUDE_PROJECT_DIR が実在するディレクトリなら、そこへ移動する","name":"プラグインのルートの中で CLAUDE_PROJECT_DIR が実在するディレクトリなら、そこへ移動する","status":"passed","testResultsByEnv":{"default":"1e808ace0eee4e09a7bf7f7df033e243"}}

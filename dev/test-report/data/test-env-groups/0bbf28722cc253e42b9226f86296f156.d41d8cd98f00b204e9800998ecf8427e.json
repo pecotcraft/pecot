@@ -1,0 +1,1 @@
+{"id":"0bbf28722cc253e42b9226f86296f156.d41d8cd98f00b204e9800998ecf8427e","fullName":".githooks.tests.test_exclude_pages_store#test_fetch_prune_after_exclusion_does_not_retrieve_pages_store","name":"exclude-pages-store.sh を実行した後に fetch --prune すると、pages-store を取得しない","status":"passed","testResultsByEnv":{"default":"04c394666ec69164fea576b1c7c6a122"}}

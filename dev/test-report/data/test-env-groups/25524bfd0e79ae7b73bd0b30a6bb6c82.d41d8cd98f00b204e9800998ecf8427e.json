@@ -1,0 +1,1 @@
+{"id":"25524bfd0e79ae7b73bd0b30a6bb6c82.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/interface-spec-src:tests/verifies.test.ts#verifies Allure の reporter が動くテストスイートの中 ID を渡すと、型が tms で、URL と名前が ID のリンクを 1 つ追加する","name":"ID を渡すと、型が tms で、URL と名前が ID のリンクを 1 つ追加する","status":"passed","testResultsByEnv":{"default":"823e85a3c145669c533d8795b19377f4"}}

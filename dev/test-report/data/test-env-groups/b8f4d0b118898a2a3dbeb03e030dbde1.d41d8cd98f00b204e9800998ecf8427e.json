@@ -1,0 +1,1 @@
+{"id":"b8f4d0b118898a2a3dbeb03e030dbde1.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/interface-spec-src:tests/outcome.test.ts#outcomeOf 本体が例外を発生させると、例外を外へ出さずに結果として持つ","name":"本体が例外を発生させると、例外を外へ出さずに結果として持つ","status":"passed","testResultsByEnv":{"default":"2923b885666c57cf58406602baf12fbf"}}

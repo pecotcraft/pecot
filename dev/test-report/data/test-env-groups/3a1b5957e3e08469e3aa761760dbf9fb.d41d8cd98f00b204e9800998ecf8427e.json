@@ -1,0 +1,1 @@
+{"id":"3a1b5957e3e08469e3aa761760dbf9fb.d41d8cd98f00b204e9800998ecf8427e","fullName":".githooks.tests.test_release_workflow#test_summary_dry_run_heading","name":"dry-run のとき、ジョブのサマリーの見出しは Release plan になる","status":"passed","testResultsByEnv":{"default":"5f89d196f4261f71d0658465c1c4164d"}}

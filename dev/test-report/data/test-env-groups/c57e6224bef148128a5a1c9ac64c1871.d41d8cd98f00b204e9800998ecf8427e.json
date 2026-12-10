@@ -1,0 +1,1 @@
+{"id":"c57e6224bef148128a5a1c9ac64c1871.d41d8cd98f00b204e9800998ecf8427e","fullName":"pecot:.nx/nx-release/tests/version-actions.test.mjs#末尾に改行がある manifest を書き換えると、末尾の形を元の manifest に合わせる","name":"末尾に改行がある manifest を書き換えると、末尾の形を元の manifest に合わせる","status":"passed","testResultsByEnv":{"default":"8fd01abe9a21aba021ba7ea249c1b028"}}

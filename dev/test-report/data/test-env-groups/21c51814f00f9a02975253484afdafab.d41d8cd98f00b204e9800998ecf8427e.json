@@ -1,0 +1,1 @@
+{"id":"21c51814f00f9a02975253484afdafab.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/interface-spec-src:tests/attach.test.ts#attach Allure の reporter が動くテストスイートの中 attachOutput に終了コードを渡さないと、名前に終了コードを書かない","name":"attachOutput に終了コードを渡さないと、名前に終了コードを書かない","status":"passed","testResultsByEnv":{"default":"c989a90130807fd899c950eafd096b4e"}}

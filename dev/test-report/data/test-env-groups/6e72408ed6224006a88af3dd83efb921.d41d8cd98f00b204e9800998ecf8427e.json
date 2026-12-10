@@ -1,0 +1,1 @@
+{"id":"6e72408ed6224006a88af3dd83efb921.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/pecot-workflow-cli:src/infra/tests/app-callback-server.test.ts#startAppCallbackServer 停止すると、ポートを閉じる","name":"停止すると、ポートを閉じる","status":"passed","testResultsByEnv":{"default":"028899d73fe421305d615119b51dc857"}}

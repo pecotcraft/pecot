@@ -1,0 +1,1 @@
+{"id":"66d956182849e044f68c237cd8cf9c97.d41d8cd98f00b204e9800998ecf8427e","fullName":".githooks.tests.test_dependabot_commit_workflow#test_commit_workflow_commits_overrides_and_fails_after_push_when_not_synced","name":"dependabot-commit.yml は、そろえた override をコミットし、そろえられなければ push の後に失敗する","status":"passed","testResultsByEnv":{"default":"3d2e04f8696862b0428176d4358547b7"}}

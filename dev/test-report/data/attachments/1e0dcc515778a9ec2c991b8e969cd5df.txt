@@ -1,0 +1,3 @@
+error: alpha/test-levels.txt:1: test level 'e2e' is not one of component, component-integration, system-integration, system
+error: alpha/tests/a.bats: test level is not decided
+note: set the test level of each test file in test-levels.txt (see .claude/rules/test-conventions.md)

@@ -1,0 +1,1 @@
+{"id":"eea1a33cb0af03757ced1a6bcf8b5a0c.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/pecot-actions:tests/interface/auto-finish.test.ts#auto finish job の様子から結果を決める body-file の文が段落を 2 行に分けていると、コードブロックに入れず、何も書かずに止まる","name":"body-file の文が段落を 2 行に分けていると、コードブロックに入れず、何も書かずに止まる","status":"passed","testResultsByEnv":{"default":"1d21f3b7ac554f997ae14305bb65b604"}}

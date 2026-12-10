@@ -1,0 +1,1 @@
+{"id":"3d05bcdc4abfd31a791c5dc9e1928899.008a19c48bae00032323064b71a58aa3","fullName":".githooks.tests.test_check_features#test_stops_a_feature_out_of_format","name":"When・Then の後に When・Then をまた並べた文書を、場所と欠けた部分を添えて止める","status":"passed","testResultsByEnv":{"default":"11e07672c74b91bf187b69190986703d"}}

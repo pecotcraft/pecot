@@ -1,0 +1,1 @@
+{"id":"4d815f1731301747b949f38633feaefe.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/interface-spec-src:tests/commands-md.test.ts#commands-md commands.md が定義書から作成した内容と一致していると、commands-md --write は何も出力せず 0 で終了する","name":"commands.md が定義書から作成した内容と一致していると、commands-md --write は何も出力せず 0 で終了する","status":"passed","testResultsByEnv":{"default":"208b9ccffff555c81a84106338dc2be7"}}

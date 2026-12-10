@@ -1,0 +1,1 @@
+{"id":"b2c95d8f91c483e47b85c319bc24397f.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/text-rules-src:tests/strings-plugin.test.ts#strings plugin: Python 改行が CRLF のファイルでは、行末の CR を文に含めない","name":"改行が CRLF のファイルでは、行末の CR を文に含めない","status":"passed","testResultsByEnv":{"default":"b9efb6f0b5793d12a044d67b5aa3708c"}}

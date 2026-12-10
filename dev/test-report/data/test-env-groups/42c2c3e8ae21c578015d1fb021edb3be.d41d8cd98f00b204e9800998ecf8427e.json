@@ -1,0 +1,1 @@
+{"id":"42c2c3e8ae21c578015d1fb021edb3be.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/workflow-core-src:src/domain/tests/app-permissions.test.ts#missingAppPermissions manifest に無い権限がインストールにあっても、不足に含めない","name":"manifest に無い権限がインストールにあっても、不足に含めない","status":"passed","testResultsByEnv":{"default":"7d5fbb5f96a728e441ec437afa27410b"}}

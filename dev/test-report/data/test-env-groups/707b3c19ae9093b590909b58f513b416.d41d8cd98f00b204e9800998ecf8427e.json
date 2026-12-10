@@ -1,0 +1,1 @@
+{"id":"707b3c19ae9093b590909b58f513b416.d41d8cd98f00b204e9800998ecf8427e","fullName":"tests.test_iface_defs#test_action_output_has_the_log_and_the_outputs","name":"action の出力は、ログの説明と action の outputs の表を表示する","status":"passed","testResultsByEnv":{"default":"0dc088a22de8f7625ac2d41642899f1c"}}

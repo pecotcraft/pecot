@@ -1,0 +1,1 @@
+{"id":"cef9027d05a9382f0da8472a487a5a2b.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/scenario-runs-src:tests/domain/projects.test.ts#recordPath .feature の記録は、同じディレクトリの runs の下の、.feature を除いた名前の JSON にする","name":".feature の記録は、同じディレクトリの runs の下の、.feature を除いた名前の JSON にする","status":"passed","testResultsByEnv":{"default":"e1b2fa796f656a28b20dd541cc99521b"}}

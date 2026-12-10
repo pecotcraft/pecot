@@ -1,0 +1,1 @@
+{"id":"519372587dd115e8e104345df0f46585.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/pecot-actions:tests/interface/tracker-sync-dependabot.test.ts#tracker sync dry-run が true で Tracker を作成する場合は、GitHub への書き込みをしない","name":"dry-run が true で Tracker を作成する場合は、GitHub への書き込みをしない","status":"passed","testResultsByEnv":{"default":"9b54205fb32f99777f2400d35212c600"}}

@@ -1,0 +1,1 @@
+{"id":"b308b4161e539d5ff9878d3f3111ec7d.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/scenario-runs-src:tests/infra/sandbox-target.test.ts#sandboxTarget 作業ブランチの末尾に Issue の番号があると、検証用のリポとボードと名前の接頭辞を返す","name":"作業ブランチの末尾に Issue の番号があると、検証用のリポとボードと名前の接頭辞を返す","status":"passed","testResultsByEnv":{"default":"26c647504f018c0bbb82f1c31f0cb7ca"}}

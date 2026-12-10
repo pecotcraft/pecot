@@ -1,0 +1,1 @@
+{"id":"8833f81398a136b24c379ec4b4388a4f.9b3945296f7692e95ca33d9aa630b75a","fullName":".githooks.tests.test_nx_task_cache#test_non_cacheable_target_says_cache_false","name":"pecot-visual:test-features-system は、cache を false と明示している","status":"passed","testResultsByEnv":{"default":"605b188e77d983072ac077b3fafc262b"}}

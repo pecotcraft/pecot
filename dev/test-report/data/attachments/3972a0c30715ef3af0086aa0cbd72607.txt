@@ -1,0 +1,8 @@
+==> bats /tmp/pytest-of-vscode/pytest-0/popen-gw3/test_steps_in_order0/suite/sample.bats
+1..1
+# pecot-description: 場面のテストです。
+# pecot-step: 1796871810932 Given: 前提 1
+# pecot-step: 1796871810938 Given: 前提 2
+# pecot-step: 1796871810945 When: 操作
+# pecot-step: 1796871810952 Then: 結果
+ok 1 場面 # in 111 ms

@@ -1,0 +1,1 @@
+{"id":"3c42cd225510670419c0561cdc7afc7e.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/scenario-runs-src:tests/domain/read-files.test.ts#readFiles 権限で拒否された Bash・Grep・Glob は、写しの中を指していても数えない","name":"権限で拒否された Bash・Grep・Glob は、写しの中を指していても数えない","status":"passed","testResultsByEnv":{"default":"21c31b9f034ab114defd978b99a3f346"}}

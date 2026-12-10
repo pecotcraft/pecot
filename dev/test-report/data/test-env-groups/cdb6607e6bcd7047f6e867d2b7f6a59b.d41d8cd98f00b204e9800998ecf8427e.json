@@ -1,0 +1,1 @@
+{"id":"cdb6607e6bcd7047f6e867d2b7f6a59b.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/workflow-core-src:tests/direct-hint-lint.test.ts#案内の文字列を止める lint グループ app の案内を書くと、lint の違反になる","name":"グループ app の案内を書くと、lint の違反になる","status":"passed","testResultsByEnv":{"default":"a8d461bbd7bf81d915f6e1b02db92218"}}

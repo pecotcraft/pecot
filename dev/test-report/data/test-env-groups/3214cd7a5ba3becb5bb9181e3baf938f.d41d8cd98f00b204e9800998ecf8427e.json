@@ -1,0 +1,1 @@
+{"id":"3214cd7a5ba3becb5bb9181e3baf938f.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/textlint-rule-preset-ja-writing:tests/normalize.test.ts#normalize 除いた改行の前後の漢字を 1 つの連続として数える","name":"除いた改行の前後の漢字を 1 つの連続として数える","status":"passed","testResultsByEnv":{"default":"fe5533bbc27541fea7c26b33be084ede"}}

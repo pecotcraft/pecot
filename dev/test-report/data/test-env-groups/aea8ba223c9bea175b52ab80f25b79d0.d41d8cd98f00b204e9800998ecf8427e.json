@@ -1,0 +1,1 @@
+{"id":"aea8ba223c9bea175b52ab80f25b79d0.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/pecot-workflow-cli:src/infra/tests/claude-worktree.test.ts#claudeWorktreeBranch 置き場所の親の名前が wt2 の worktree では、undefined を返す","name":"置き場所の親の名前が wt2 の worktree では、undefined を返す","status":"passed","testResultsByEnv":{"default":"1fb04ed14697ae80a644d64d3cf306f9"}}

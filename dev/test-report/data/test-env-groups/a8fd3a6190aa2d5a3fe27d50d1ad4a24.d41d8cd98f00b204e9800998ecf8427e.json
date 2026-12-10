@@ -1,0 +1,1 @@
+{"id":"a8fd3a6190aa2d5a3fe27d50d1ad4a24.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/pecotv-cli:src/domain/evidence-xlsx/tests/spec-schema.test.ts#parseEvidenceSpec — items item がオブジェクトでない場合は、その item のパスで拒否する","name":"item がオブジェクトでない場合は、その item のパスで拒否する","status":"passed","testResultsByEnv":{"default":"dc51c3a9e1c60c2aedf41b52d2ff96a2"}}

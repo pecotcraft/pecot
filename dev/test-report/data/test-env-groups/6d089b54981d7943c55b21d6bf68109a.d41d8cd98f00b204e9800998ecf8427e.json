@@ -1,0 +1,1 @@
+{"id":"6d089b54981d7943c55b21d6bf68109a.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/textlint-rule-preset-ja-writing:tests/polysemous-verb.test.ts#no-polysemous-verb の 2 件目の報告 同じ表記の動詞でも検索した見出しの組が異なると、2 件目にも語義の一覧を記載する","name":"同じ表記の動詞でも検索した見出しの組が異なると、2 件目にも語義の一覧を記載する","status":"passed","testResultsByEnv":{"default":"c12401ac475141f46f4d21e28ac365b2"}}

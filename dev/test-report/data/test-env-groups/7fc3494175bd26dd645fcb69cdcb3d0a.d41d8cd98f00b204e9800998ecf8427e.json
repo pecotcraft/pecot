@@ -1,0 +1,1 @@
+{"id":"7fc3494175bd26dd645fcb69cdcb3d0a.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/text-rules-src:tests/rules.test.ts#buildRules buildRules は、2 つの preset の規則を、除外した規則と未設定の規則を除いてすべて返す","name":"buildRules は、2 つの preset の規則を、除外した規則と未設定の規則を除いてすべて返す","status":"passed","testResultsByEnv":{"default":"064600bb3de2124f435072bb0c3bf4cf"}}

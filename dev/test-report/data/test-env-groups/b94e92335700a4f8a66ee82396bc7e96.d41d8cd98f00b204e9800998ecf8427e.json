@@ -1,0 +1,1 @@
+{"id":"b94e92335700a4f8a66ee82396bc7e96.d41d8cd98f00b204e9800998ecf8427e","fullName":".githooks.tests.test_step_gate#test_scenario_rule_names_tests_missing_kinds","name":"passed のテストに Given・When・Then の step が欠けると、欠けた種類を添えて出力する","status":"passed","testResultsByEnv":{"default":"1c441a891182710fcd610e24bba10129"}}

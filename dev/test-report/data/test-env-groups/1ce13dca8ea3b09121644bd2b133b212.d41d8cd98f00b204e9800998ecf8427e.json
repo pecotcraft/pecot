@@ -1,0 +1,1 @@
+{"id":"1ce13dca8ea3b09121644bd2b133b212.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/pecotv-cli:src/infra/slidev-to-pptx/tests/slide-worker-flow.test.ts#convertSingleSlideWithRetry clickStep が null の場合は、ステップの情報をそのまま結果に含める","name":"clickStep が null の場合は、ステップの情報をそのまま結果に含める","status":"passed","testResultsByEnv":{"default":"dedaf2a8a64c591398644475e53fae99"}}

@@ -1,0 +1,1 @@
+{"id":"e32ab14f8fdec8e0df526c2e0f18bab0.d41d8cd98f00b204e9800998ecf8427e","fullName":"pecot-visual:test-release plugins/pecot-visual/scripts/release/tests/publish-mcp-dist.bats#CLAUDE_PLUGIN_ROOT が別の場所を指しても、既定の icons root が配布ツリーを指す","name":"CLAUDE_PLUGIN_ROOT が別の場所を指しても、既定の icons root が配布ツリーを指す","status":"passed","testResultsByEnv":{"default":"f2b5aae60c69f06ad027cb82f0b81186"}}

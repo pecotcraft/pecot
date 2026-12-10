@@ -1,0 +1,1 @@
+{"id":"6dbf71911feff9e71a04899f7466416c.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/textlint-rule-preset-ja-writing:tests/normalize.test.ts#normalize 記号を挟んだ英字の連続も、合わせて 42 字までにする","name":"記号を挟んだ英字の連続も、合わせて 42 字までにする","status":"passed","testResultsByEnv":{"default":"19ae39d305759cea1807f5272d9b3c90"}}

@@ -1,0 +1,4 @@
+モード: 積（PR: nx affected --base=5cbaef0c95ff77f9c14e28b7f5a96323005c4b00 --head=1b4970e812994c589a9a97f9190f73c84c90e803 / main: 1954fc049a13b4c1c9e6ae6243c5b1af0fed3d6f..5cbaef0c95ff77f9c14e28b7f5a96323005c4b00）
+PR の変更のテストスイート: q:test-hooks,p:test-unit,p:test-cli
+main の変更のテストスイート: p:test-unit
+積: p:test-unit

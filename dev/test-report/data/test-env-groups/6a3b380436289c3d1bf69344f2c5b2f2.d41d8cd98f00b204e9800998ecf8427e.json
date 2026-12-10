@@ -1,0 +1,1 @@
+{"id":"6a3b380436289c3d1bf69344f2c5b2f2.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/workflow-core-src:src/infra/github/tests/repos.test.ts#listBranchesWithPrefix 名前が prefix で始まるブランチを、refs/heads/ を外した名前と先頭の SHA にして返す","name":"名前が prefix で始まるブランチを、refs/heads/ を外した名前と先頭の SHA にして返す","status":"passed","testResultsByEnv":{"default":"cd7ac71c1eb08641e13d5da64afc567c"}}

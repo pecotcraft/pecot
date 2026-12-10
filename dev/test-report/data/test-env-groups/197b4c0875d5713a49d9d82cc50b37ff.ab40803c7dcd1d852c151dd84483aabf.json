@@ -1,0 +1,1 @@
+{"id":"197b4c0875d5713a49d9d82cc50b37ff.ab40803c7dcd1d852c151dd84483aabf","fullName":".githooks.tests.test_check_features#test_detects_a_child_agent_in_a_command","name":"When の doc string の「claude-foo run」を、子のエージェントの起動と判定しない","status":"passed","testResultsByEnv":{"default":"4332cb5ac5137a323cc0e98bc67c311a"}}

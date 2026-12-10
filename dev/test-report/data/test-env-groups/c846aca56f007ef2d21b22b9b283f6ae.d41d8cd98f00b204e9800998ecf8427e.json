@@ -1,0 +1,1 @@
+{"id":"c846aca56f007ef2d21b22b9b283f6ae.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/pecotv-cli:src/domain/pptx-ooxml/tests/post-process.test.ts#applyHyperlinkFix リンクの色に一致しないテキストの場合は、変換しない","name":"リンクの色に一致しないテキストの場合は、変換しない","status":"passed","testResultsByEnv":{"default":"a352636a7b409d5eea28232971763087"}}

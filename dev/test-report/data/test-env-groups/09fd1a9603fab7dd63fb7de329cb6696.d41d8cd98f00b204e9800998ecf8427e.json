@@ -1,0 +1,1 @@
+{"id":"09fd1a9603fab7dd63fb7de329cb6696.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/pecot-workflow-cli:src/infra/tests/repository-settings.test.ts#registerKeys 最初の secret の登録が失敗すると、以降の gh を起動せず、登録先を返さずに失敗の要約を返す","name":"最初の secret の登録が失敗すると、以降の gh を起動せず、登録先を返さずに失敗の要約を返す","status":"passed","testResultsByEnv":{"default":"1674ef4d4f6c9ec53c66cba1af1e78f5"}}

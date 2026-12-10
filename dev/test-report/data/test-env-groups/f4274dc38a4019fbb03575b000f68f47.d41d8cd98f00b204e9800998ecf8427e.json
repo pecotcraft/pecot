@@ -1,0 +1,1 @@
+{"id":"f4274dc38a4019fbb03575b000f68f47.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/pecot-workflow-cli:src/infra/tests/remote-config.test.ts#readRemoteLocations URL からリポを読めない remote は、結果に入れない","name":"URL からリポを読めない remote は、結果に入れない","status":"passed","testResultsByEnv":{"default":"729ac08c3b2565f40a6f24b51192ecae"}}

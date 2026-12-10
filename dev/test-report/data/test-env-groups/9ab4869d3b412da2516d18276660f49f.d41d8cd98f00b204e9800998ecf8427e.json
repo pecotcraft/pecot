@@ -1,0 +1,1 @@
+{"id":"9ab4869d3b412da2516d18276660f49f.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/text-rules-src:tests/strings-vue.test.ts#strings plugin: .vue の style とその他 BOM 付きのファイルは、BOM を除いた位置で指摘を返す","name":"BOM 付きのファイルは、BOM を除いた位置で指摘を返す","status":"passed","testResultsByEnv":{"default":"11f147836b3f2d163a10b252998e0f55"}}

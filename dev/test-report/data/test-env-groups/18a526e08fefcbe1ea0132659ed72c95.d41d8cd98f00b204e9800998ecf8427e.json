@@ -1,0 +1,1 @@
+{"id":"18a526e08fefcbe1ea0132659ed72c95.d41d8cd98f00b204e9800998ecf8427e","fullName":".githooks.tests.test_cloud_setup#test_writes_node22_as_npm_global_prefix","name":"node24 の npmrc に、npm の global の置き場所として node22 を書く","status":"passed","testResultsByEnv":{"default":"d1511eeb1d4e7494ce9d7067b482538e"}}

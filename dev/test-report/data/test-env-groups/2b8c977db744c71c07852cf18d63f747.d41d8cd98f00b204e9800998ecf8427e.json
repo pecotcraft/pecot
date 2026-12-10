@@ -1,0 +1,1 @@
+{"id":"2b8c977db744c71c07852cf18d63f747.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/pecotv-cli:src/domain/evidence-xlsx/tests/layout.test.ts#buildEvidenceLayout — 縮小と EMU 幅が 960 の画像は、縮小せず、原寸のまま配置する","name":"幅が 960 の画像は、縮小せず、原寸のまま配置する","status":"passed","testResultsByEnv":{"default":"6f001fea0b9dfdbe6c7b4e883835bdcb"}}

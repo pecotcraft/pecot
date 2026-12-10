@@ -1,0 +1,1 @@
+{"id":"128fefbf77dfa740a541e2e9f4cc6d20.d41d8cd98f00b204e9800998ecf8427e","fullName":"tests.test_iface_defs#test_defs_with_unknown_id_warns","name":"`iface-defs` に存在しない ID を渡すと、警告を出し、項目をビルドしない","status":"passed","testResultsByEnv":{"default":"6986c3b133d80f94e07637116e56aa3a"}}

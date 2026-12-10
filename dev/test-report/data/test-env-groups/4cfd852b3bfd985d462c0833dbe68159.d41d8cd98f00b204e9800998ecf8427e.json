@@ -1,0 +1,1 @@
+{"id":"4cfd852b3bfd985d462c0833dbe68159.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/interface-spec-src:tests/diff.test.ts#diffGenerated の resources resources の要素が無い版に要素が加わると、file の行で追加の差を返す","name":"resources の要素が無い版に要素が加わると、file の行で追加の差を返す","status":"passed","testResultsByEnv":{"default":"47e9d46eb6a05c0674c56ad6c36fd61f"}}

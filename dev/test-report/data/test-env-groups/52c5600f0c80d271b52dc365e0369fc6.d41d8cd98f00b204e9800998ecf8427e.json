@@ -1,0 +1,1 @@
+{"id":"52c5600f0c80d271b52dc365e0369fc6.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/interface-spec-src:tests/eslint-scenario-steps.test.ts#test-scenario/steps valid 宣言の無い関数の呼び出しは、step を数えずに飛ばす","name":"宣言の無い関数の呼び出しは、step を数えずに飛ばす","status":"passed","testResultsByEnv":{"default":"4a15a9fda887db7b1736efc988492fc1"}}

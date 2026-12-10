@@ -1,0 +1,1 @@
+{"id":"babd905b2e8f7f8cb96b7a115d0ee03e.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/workflow-core-src:src/domain/tests/sections.test.ts#validateBodyStyle: コードフェンス・インラインコード・HTML コメントのマスク（#962） HTML のコメントの中の ``` の行は、フェンスとして開かない（#956）","name":"HTML のコメントの中の ``` の行は、フェンスとして開かない（#956）","status":"passed","testResultsByEnv":{"default":"3ca824814bad255e0d4b33d4846a34bc"}}

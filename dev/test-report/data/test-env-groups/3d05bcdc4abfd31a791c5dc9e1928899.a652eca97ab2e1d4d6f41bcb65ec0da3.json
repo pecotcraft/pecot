@@ -1,0 +1,1 @@
+{"id":"3d05bcdc4abfd31a791c5dc9e1928899.a652eca97ab2e1d4d6f41bcb65ec0da3","fullName":".githooks.tests.test_check_features#test_stops_a_feature_out_of_format","name":"@eval の無い Scenario が、doc string で copilot を起動する文書を、場所と欠けた部分を添えて止める","status":"passed","testResultsByEnv":{"default":"1a558608cb5a343210c7dff913ff56f5"}}

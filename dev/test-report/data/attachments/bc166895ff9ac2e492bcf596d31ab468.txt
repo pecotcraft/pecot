@@ -1,0 +1,1 @@
+error: /tmp/pytest-of-vscode/pytest-0/popen-gw3/test_reports_missing_or_unorde8/repo/tests/sample.bats:5: case: missing Then step (see "シナリオの書式" in .claude/rules/test-conventions.md)

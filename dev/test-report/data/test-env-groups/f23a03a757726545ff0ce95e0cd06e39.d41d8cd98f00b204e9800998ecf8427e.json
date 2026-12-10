@@ -1,0 +1,1 @@
+{"id":"f23a03a757726545ff0ce95e0cd06e39.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/interface-spec-src:tests/definitions.test.ts#authored.yaml checks authored.yaml の behaviors が空、または behavior の必須の欄がないと、検証エラーにする","name":"authored.yaml の behaviors が空、または behavior の必須の欄がないと、検証エラーにする","status":"passed","testResultsByEnv":{"default":"2ee2d0b38a059b485460adf127a7c037"}}

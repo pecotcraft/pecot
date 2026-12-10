@@ -1,0 +1,1 @@
+{"id":"e2b6adb75c77d0faf951b059c4b957bd.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/scenario-runs-src:tests/domain/projects.test.ts#scenarioProject シナリオを持つ project の名前から tests の場所を返し、ほかの名前は一覧を添えて例外にする","name":"シナリオを持つ project の名前から tests の場所を返し、ほかの名前は一覧を添えて例外にする","status":"passed","testResultsByEnv":{"default":"2eec8e7afbf8e3dfb1756921ffac44b6"}}

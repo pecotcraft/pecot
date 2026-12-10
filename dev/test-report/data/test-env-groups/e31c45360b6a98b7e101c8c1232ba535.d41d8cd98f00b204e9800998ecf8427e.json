@@ -1,0 +1,1 @@
+{"id":"e31c45360b6a98b7e101c8c1232ba535.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/textlint-rule-preset-ja-writing:tests/knp.test.ts#parseKnp 入力の文の前に、出力で文を見分ける S-ID の行を付ける","name":"入力の文の前に、出力で文を見分ける S-ID の行を付ける","status":"passed","testResultsByEnv":{"default":"e375e37a1e87f3dffe8aae4ab5d0eeed"}}

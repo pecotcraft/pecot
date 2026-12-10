@@ -1,0 +1,1 @@
+{"id":"6a2b2291a861f1d1d26a8c2852fcc1c0.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/pecot-workflow-cli:src/mcp/tests/session-directory.test.ts#repositoryCandidates 直下の Git リポジトリのルートだけを、名前の順に、主の remote の owner/name と返す","name":"直下の Git リポジトリのルートだけを、名前の順に、主の remote の owner/name と返す","status":"passed","testResultsByEnv":{"default":"8143c50a053c6b7893e641707c3ff1d0"}}

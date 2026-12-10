@@ -1,0 +1,40 @@
+=== stage: pre-commit (全テストスイート) ===
+=== stage: pre-commit 終了 exit=0 ===
+=== stage: pre-push (全テストスイート) ===
+=== stage: pre-push 終了 exit=0 ===
+=== stage: manual (全テストスイート) ===
+=== stage: manual 終了 exit=0 ===
+## 検証の結果
+
+### 範囲
+
+- base: `c774132de87d5ad653c90786cb3b5064ac51f5da`
+- head: `bb16ce8c642c5d1c39deec21779d5adfc507ddcb`（PR では head は merge commit）
+- モード: 全テストスイート
+
+| stage | 成否 |
+|---|---|
+| pre-commit | 成功 |
+| pre-push | 成功 |
+| manual | 成功 |
+
+全体: 成功
+
+### テストスイート
+
+対象なし（成功）
+
+### 失敗
+
+なし
+
+### skip
+
+なし
+
+### 環境
+
+- イメージ: -
+- node: v24.22.1
+- aws: aws-cli/2.39.4 Python/3.14.8 Linux/7.0.0-1020-azure exe/x86_64.ubuntu.26
+- actionlint: 1.7.12

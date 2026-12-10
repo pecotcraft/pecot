@@ -1,0 +1,1 @@
+/tmp/bats-run-Bid6jS/test/9/empty-dir

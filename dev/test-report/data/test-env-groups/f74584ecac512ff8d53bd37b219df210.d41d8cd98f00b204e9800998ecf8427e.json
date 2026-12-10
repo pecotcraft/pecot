@@ -1,0 +1,1 @@
+{"id":"f74584ecac512ff8d53bd37b219df210.d41d8cd98f00b204e9800998ecf8427e","fullName":".githooks.tests.test_sync_runtime_overrides#test_missing_lock_stops_with_one_line_error","name":"pnpm-lock.yaml が存在しないと、1 行のエラーで止まる","status":"passed","testResultsByEnv":{"default":"836c24cef80d9d2871c9f82e99217ce1"}}

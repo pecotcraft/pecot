@@ -1,0 +1,1 @@
+{"id":"9b51654897318eb2e74745248667cf68.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/scenario-runs-src:tests/domain/read-files.test.ts#readFiles 子を起動しないシナリオは、.feature とステップ定義だけを読み込まれたファイルにする","name":"子を起動しないシナリオは、.feature とステップ定義だけを読み込まれたファイルにする","status":"passed","testResultsByEnv":{"default":"85f59ddf601f92f0fdabbb9660939755"}}

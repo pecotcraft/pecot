@@ -1,0 +1,1 @@
+{"id":"ceb069204342a02f2f40269edd516d8c.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/pecot-workflow-cli:tests/parity/run.test.ts#collectFiles 作業リポジトリの .pecot と、データ置き場の venv・runtime のほかを集める","name":"作業リポジトリの .pecot と、データ置き場の venv・runtime のほかを集める","status":"passed","testResultsByEnv":{"default":"3a94b28ad23a712214e7f6f72f74ee5e"}}

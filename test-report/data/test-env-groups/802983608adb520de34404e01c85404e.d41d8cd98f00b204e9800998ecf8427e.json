@@ -1,0 +1,1 @@
+{"id":"802983608adb520de34404e01c85404e.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/workflow-core-src:src/domain/tests/changelog.test.ts#validateSemver 末尾に改行が 2 つ付いたバージョンは、受け付けない","name":"末尾に改行が 2 つ付いたバージョンは、受け付けない","status":"passed","testResultsByEnv":{"default":"000e14dbb02b7280b484151829a35753"}}

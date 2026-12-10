@@ -1,0 +1,30 @@
+{
+  "_meta": {
+    "io.modelcontextprotocol/serverInfo": {
+      "name": "pecot-workflow",
+      "version": "13.1.1"
+    }
+  },
+  "content": [
+    {
+      "type": "text",
+      "text": "nothing was created: the repository acme/a already has PECOT_APP_CLIENT_ID or PECOT_APP_PRIVATE_KEY in its Actions, and they would take precedence over the keys of the organization; delete them in Settings > Secrets and variables > Actions of the repository, or leave the repository out of repos, then call app_create again"
+    },
+    {
+      "type": "text",
+      "text": "{\"kind\":\"preflight-failed\",\"detail\":\"nothing was created: the repository acme/a already has PECOT_APP_CLIENT_ID or PECOT_APP_PRIVATE_KEY in its Actions, and they would take precedence over the keys of the organization; delete them in Settings > Secrets and variables > Actions of the repository, or leave the repository out of repos, then call app_create again\",\"registered\":[],\"problems\":[{\"code\":\"already-registered\",\"message\":\"nothing was created: the repository acme/a already has PECOT_APP_CLIENT_ID or PECOT_APP_PRIVATE_KEY in its Actions, and they would take precedence over the keys of the organization; delete them in Settings > Secrets and variables > Actions of the repository, or leave the repository out of repos, then call app_create again\"}]}"
+    }
+  ],
+  "structuredContent": {
+    "kind": "preflight-failed",
+    "detail": "nothing was created: the repository acme/a already has PECOT_APP_CLIENT_ID or PECOT_APP_PRIVATE_KEY in its Actions, and they would take precedence over the keys of the organization; delete them in Settings > Secrets and variables > Actions of the repository, or leave the repository out of repos, then call app_create again",
+    "registered": [],
+    "problems": [
+      {
+        "code": "already-registered",
+        "message": "nothing was created: the repository acme/a already has PECOT_APP_CLIENT_ID or PECOT_APP_PRIVATE_KEY in its Actions, and they would take precedence over the keys of the organization; delete them in Settings > Secrets and variables > Actions of the repository, or leave the repository out of repos, then call app_create again"
+      }
+    ]
+  },
+  "isError": true
+}

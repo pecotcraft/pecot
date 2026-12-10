@@ -1,0 +1,1 @@
+{"id":"ce59a7966a0ff32ffb339ff6fbc6f296.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/pecotv-cli:tests/integration/commands/slide-convert.test.ts#slide convert の出力同一性 画像だけのスライドを含むデッキは、デッキ全体の退化の検証では成功する","name":"画像だけのスライドを含むデッキは、デッキ全体の退化の検証では成功する","status":"passed","testResultsByEnv":{"default":"25f699c50b6b0725d07f6f02be4cd254"}}

@@ -1,0 +1,1 @@
+{"id":"4e5bd0bb69c2c94d93ff374be6f9cfac.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/interface-spec-src:tests/annotations.test.ts#effects against mcp.annotations 読むだけの項目がヒントを持たないと、readOnlyHint の抜けだけを検証エラーにする","name":"読むだけの項目がヒントを持たないと、readOnlyHint の抜けだけを検証エラーにする","status":"passed","testResultsByEnv":{"default":"84d7839194fd2f527f5a58838afb5616"}}

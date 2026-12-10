@@ -1,0 +1,1 @@
+{"id":"89c740e08de96d7d6a460221c568e00b.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/interface-spec-src:tests/attach.test.ts#attach Allure の reporter が動くテストスイートの中 attachText に文字列を渡すと、待たずにその文字列を拡張子の型で残す","name":"attachText に文字列を渡すと、待たずにその文字列を拡張子の型で残す","status":"passed","testResultsByEnv":{"default":"d5e815b06a091cf91a80c617b875e622"}}

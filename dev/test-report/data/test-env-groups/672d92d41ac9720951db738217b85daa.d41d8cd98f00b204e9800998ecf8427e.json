@@ -1,0 +1,1 @@
+{"id":"672d92d41ac9720951db738217b85daa.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/interface-spec-src:tests/outcome.test.ts#replayAsync 例外の無い結果を渡すと、その値で解決する Promise を返す","name":"例外の無い結果を渡すと、その値で解決する Promise を返す","status":"passed","testResultsByEnv":{"default":"9502466386367cf86258c866f72679f6"}}

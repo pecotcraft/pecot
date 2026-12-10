@@ -1,0 +1,1 @@
+{"id":"34ee7fd0f3fe29ffae91349a376bf6b7.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/pecot-workflow-cli:src/infra/tests/repository-settings.test.ts#planRegistration スコープのヘッダが無いトークンでも、組織の secret を読めれば先へ進む","name":"スコープのヘッダが無いトークンでも、組織の secret を読めれば先へ進む","status":"passed","testResultsByEnv":{"default":"e0ccdc7d981f3335813bd043e3d0adc0"}}

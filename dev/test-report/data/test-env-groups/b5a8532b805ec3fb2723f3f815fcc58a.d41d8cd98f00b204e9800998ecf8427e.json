@@ -1,0 +1,1 @@
+{"id":"b5a8532b805ec3fb2723f3f815fcc58a.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/textlint-rule-preset-ja-writing:tests/rule.test.ts#no-omitted-argument 連体修飾節の動詞の必要な格を節と被修飾名詞のどちらも埋めないと、節と被修飾名詞の位置に元の表記で報告する","name":"連体修飾節の動詞の必要な格を節と被修飾名詞のどちらも埋めないと、節と被修飾名詞の位置に元の表記で報告する","status":"passed","testResultsByEnv":{"default":"44f340bf8652a3a8c30c11f5da8bec6c"}}

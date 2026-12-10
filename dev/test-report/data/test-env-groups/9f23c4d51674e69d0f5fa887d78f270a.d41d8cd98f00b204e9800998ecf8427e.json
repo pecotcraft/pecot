@@ -1,0 +1,1 @@
+{"id":"9f23c4d51674e69d0f5fa887d78f270a.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/pecot-tools-cli:tests/integration/tools-reject.test.ts#`-` 始まりの値 位置引数の値が - で始まる場合は、invalid-input として拒否する","name":"位置引数の値が - で始まる場合は、invalid-input として拒否する","status":"passed","testResultsByEnv":{"default":"dfbdcc3aba35350ed9b2319ec2e4ad48"}}

@@ -1,0 +1,1 @@
+{"id":"4216782d89296215da5a5adbae7a1c1f.d5b489750a1a1252c0ce4773fbf67559","fullName":".githooks.tests.test_check_bats_scenarios#test_reports_missing_or_unordered_steps","name":"文字列の中の << の後ろにあるテストを、場所と欠けた部分を添えて止める","status":"passed","testResultsByEnv":{"default":"a302205355d654c597065b82ba1e94b7"}}

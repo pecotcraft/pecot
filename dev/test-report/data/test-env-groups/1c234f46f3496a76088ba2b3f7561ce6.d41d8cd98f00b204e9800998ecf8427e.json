@@ -1,0 +1,1 @@
+{"id":"1c234f46f3496a76088ba2b3f7561ce6.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/pecot-workflow-cli:src/infra/tests/app-conversion.test.ts#convertManifestCode 交換の応答が 404 だと、GitHubNotFoundError を投げる","name":"交換の応答が 404 だと、GitHubNotFoundError を投げる","status":"passed","testResultsByEnv":{"default":"07032c3daa58d733af949c1f008f79b8"}}

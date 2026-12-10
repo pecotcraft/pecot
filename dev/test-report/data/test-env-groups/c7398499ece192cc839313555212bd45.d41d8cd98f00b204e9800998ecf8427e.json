@@ -1,0 +1,1 @@
+{"id":"c7398499ece192cc839313555212bd45.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/pecot-workflow-cli:src/infra/tests/app-conversion.test.ts#convertManifestCode 応答に秘密鍵が無いと、項目の名前を示す GitHubAPIError を投げる","name":"応答に秘密鍵が無いと、項目の名前を示す GitHubAPIError を投げる","status":"passed","testResultsByEnv":{"default":"2da0faf61023f9f700d6a094dc166a6f"}}

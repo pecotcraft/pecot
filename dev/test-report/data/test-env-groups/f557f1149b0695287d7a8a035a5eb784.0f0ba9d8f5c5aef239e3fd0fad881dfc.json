@@ -1,0 +1,1 @@
+{"id":"f557f1149b0695287d7a8a035a5eb784.0f0ba9d8f5c5aef239e3fd0fad881dfc","fullName":"tests.test_iface_defs#test_site_context_per_side","name":"環境変数が {} の場合は、側に応じた表示の値（注意書き・リンク・レポート）を返す","status":"passed","testResultsByEnv":{"default":"5784ed596058b722fe37bde226aa99b9"}}

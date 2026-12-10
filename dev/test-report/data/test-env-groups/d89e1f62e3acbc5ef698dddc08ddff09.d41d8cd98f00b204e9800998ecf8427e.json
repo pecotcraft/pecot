@@ -1,0 +1,1 @@
+{"id":"d89e1f62e3acbc5ef698dddc08ddff09.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/workflow-core-src:src/domain/tests/app-permissions.test.ts#missingAppPermissions インストールの値が read・write・admin のどれでもないと、その権限を不足として返す","name":"インストールの値が read・write・admin のどれでもないと、その権限を不足として返す","status":"passed","testResultsByEnv":{"default":"c24ba21448d896c29f54c509e777cce1"}}

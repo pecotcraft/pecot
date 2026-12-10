@@ -1,0 +1,41 @@
+{
+  "content": [
+    {
+      "type": "text",
+      "text": "2 item(s) of workflow github-ops are missing or outdated"
+    },
+    {
+      "type": "text",
+      "text": "{\"kind\":\"repo-setting-missing\",\"detail\":\"2 item(s) of workflow github-ops are missing or outdated\",\"repository\":\"acme/demo\",\"items\":[{\"name\":\".github/workflows/pecot-github-ops.yml\",\"state\":\"ok\"},{\"name\":\"workflow template github-ops\",\"state\":\"ok\"},{\"name\":\".github/workflows/pecot-github-ops.yml calls the pecot actions, not npx @pecot/workflow-mcp\",\"state\":\"ok\"},{\"name\":\"variable PECOT_AGENT_APP_CLIENT_ID\",\"state\":\"missing\"},{\"name\":\"secret PECOT_AGENT_APP_PRIVATE_KEY\",\"state\":\"missing\"}],\"ready\":false}"
+    }
+  ],
+  "structuredContent": {
+    "kind": "repo-setting-missing",
+    "detail": "2 item(s) of workflow github-ops are missing or outdated",
+    "repository": "acme/demo",
+    "items": [
+      {
+        "name": ".github/workflows/pecot-github-ops.yml",
+        "state": "ok"
+      },
+      {
+        "name": "workflow template github-ops",
+        "state": "ok"
+      },
+      {
+        "name": ".github/workflows/pecot-github-ops.yml calls the pecot actions, not npx @pecot/workflow-mcp",
+        "state": "ok"
+      },
+      {
+        "name": "variable PECOT_AGENT_APP_CLIENT_ID",
+        "state": "missing"
+      },
+      {
+        "name": "secret PECOT_AGENT_APP_PRIVATE_KEY",
+        "state": "missing"
+      }
+    ],
+    "ready": false
+  },
+  "isError": true
+}

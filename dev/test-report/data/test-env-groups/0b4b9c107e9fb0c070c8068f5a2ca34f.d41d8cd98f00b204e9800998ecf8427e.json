@@ -1,0 +1,1 @@
+{"id":"0b4b9c107e9fb0c070c8068f5a2ca34f.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/pecot-workflow-cli:tests/sandbox/sandbox-diff.test.ts#sandbox-diff.sh テスト環境の設定のディレクトリが存在しないと、error を表示して終了コード 2 で止まる","name":"テスト環境の設定のディレクトリが存在しないと、error を表示して終了コード 2 で止まる","status":"passed","testResultsByEnv":{"default":"70dbaa586726c1c0ac5fa6beb3bd4386"}}

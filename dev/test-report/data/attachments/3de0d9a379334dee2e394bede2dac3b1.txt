@@ -1,0 +1,9 @@
+==> bats /tmp/pytest-of-vscode/pytest-0/popen-gw1/test_timeout_breaks_last_step0/suite/sample.bats
+1..1
+# pecot-description: 打ち切られる場面のテストです。
+# pecot-step: 1796871812148 Given: 前提
+# pecot-step: 1796871812155 When: 操作
+not ok 1 長い # in 1041 ms # timeout after 1 s
+# (in test file suite/sample.bats, line 9)
+#   `sleep 5' failed due to timeout
+# Terminated                 sleep 5

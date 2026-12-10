@@ -1,0 +1,17 @@
+{
+  "content": [
+    {
+      "type": "text",
+      "text": "directory /tmp/pecot-nogit-vKYVam is not in a Git repository"
+    },
+    {
+      "type": "text",
+      "text": "{\"kind\":\"git-unresolved\",\"detail\":\"directory /tmp/pecot-nogit-vKYVam is not in a Git repository\"}"
+    }
+  ],
+  "structuredContent": {
+    "kind": "git-unresolved",
+    "detail": "directory /tmp/pecot-nogit-vKYVam is not in a Git repository"
+  },
+  "isError": true
+}

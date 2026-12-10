@@ -1,0 +1,1 @@
+{"id":"1c4e17c665c6436cfc5352f71912f03d.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/text-rules-src:tests/strings-plugin.test.ts#strings plugin: Python 改行が CRLF のファイルでも、2 行目の桁を正しく数える","name":"改行が CRLF のファイルでも、2 行目の桁を正しく数える","status":"passed","testResultsByEnv":{"default":"cd08b462bbc761539189733fb670568f"}}

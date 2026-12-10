@@ -1,0 +1,1 @@
+{"id":"dc21e1bb4ecc54f9f26c7f950d05686b.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/textlint-rule-preset-ja-writing:tests/resources.test.ts#resources XDG_CACHE_HOME が絶対パスなら、その下を導入先にする","name":"XDG_CACHE_HOME が絶対パスなら、その下を導入先にする","status":"passed","testResultsByEnv":{"default":"5abfbf9835b34f667f745f427c806496"}}

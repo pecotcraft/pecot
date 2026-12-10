@@ -1,0 +1,1 @@
+{"id":"28f0e8430f48a1c5031d434626d9b3c8.d41d8cd98f00b204e9800998ecf8427e","fullName":"tests.test_iface_defs#test_report_links_on_generated_pages_point_to_the_side_root","name":"生成したページからテストレポートへのリンクは、側のルートを基準とする相対パスで表す","status":"passed","testResultsByEnv":{"default":"22f25c9b250c5297f86e02f50e0af387"}}

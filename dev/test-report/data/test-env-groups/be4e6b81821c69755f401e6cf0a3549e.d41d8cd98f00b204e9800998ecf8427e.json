@@ -1,0 +1,1 @@
+{"id":"be4e6b81821c69755f401e6cf0a3549e.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/scenario-runs-src:tests/domain/read-files.test.ts#readFiles 読み込まれたファイルを決められないとき（build の入力を決められない）は known を false にする","name":"読み込まれたファイルを決められないとき（build の入力を決められない）は known を false にする","status":"passed","testResultsByEnv":{"default":"4d6f2b83456c9b438ff48ee1faa28162"}}

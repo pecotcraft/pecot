@@ -1,0 +1,1 @@
+{"id":"fad387b3a1f90765c1396ea333fd7f72.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/scenario-runs-src:tests/infra/sandbox-target.test.ts#sandboxTarget 環境変数 PECOT_CUJ_ISSUE があると、作業ブランチより先にその番号を使う","name":"環境変数 PECOT_CUJ_ISSUE があると、作業ブランチより先にその番号を使う","status":"passed","testResultsByEnv":{"default":"5d82939564f138fcc8ebbe20814f48a6"}}

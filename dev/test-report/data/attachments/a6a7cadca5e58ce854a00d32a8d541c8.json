@@ -1,0 +1,30 @@
+{
+  "_meta": {
+    "io.modelcontextprotocol/serverInfo": {
+      "name": "pecot-workflow",
+      "version": "13.1.1"
+    }
+  },
+  "content": [
+    {
+      "type": "text",
+      "text": "nothing was created: the gh login cannot set the Actions secrets of the organization acme; run gh auth refresh -s admin:org, then call app_create again"
+    },
+    {
+      "type": "text",
+      "text": "{\"kind\":\"preflight-failed\",\"detail\":\"nothing was created: the gh login cannot set the Actions secrets of the organization acme; run gh auth refresh -s admin:org, then call app_create again\",\"registered\":[],\"problems\":[{\"code\":\"permission-missing\",\"message\":\"nothing was created: the gh login cannot set the Actions secrets of the organization acme; run gh auth refresh -s admin:org, then call app_create again\"}]}"
+    }
+  ],
+  "structuredContent": {
+    "kind": "preflight-failed",
+    "detail": "nothing was created: the gh login cannot set the Actions secrets of the organization acme; run gh auth refresh -s admin:org, then call app_create again",
+    "registered": [],
+    "problems": [
+      {
+        "code": "permission-missing",
+        "message": "nothing was created: the gh login cannot set the Actions secrets of the organization acme; run gh auth refresh -s admin:org, then call app_create again"
+      }
+    ]
+  },
+  "isError": true
+}

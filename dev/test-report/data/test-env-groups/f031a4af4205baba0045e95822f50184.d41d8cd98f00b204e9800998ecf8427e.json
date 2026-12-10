@@ -1,0 +1,1 @@
+{"id":"f031a4af4205baba0045e95822f50184.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/textlint-rule-preset-ja-writing:tests/polysemous-verb.test.ts#no-polysemous-verb 対象の文が無い文書では、KNP を呼ばずに何も報告しない","name":"対象の文が無い文書では、KNP を呼ばずに何も報告しない","status":"passed","testResultsByEnv":{"default":"f4c49d858e7302416f8b7f278f95f563"}}

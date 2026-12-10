@@ -1,0 +1,1 @@
+{"id":"f023369c6b6fea4d225bc02849b0e3a5.16157f57f2be00951f86499856715ab5","fullName":".githooks.tests.test_report_generate#test_bad_latest_stops_with_a_message","name":"材料の latest の形式が no-from-run のとき、テストスイートの名前とメッセージを表示して失敗する","status":"passed","testResultsByEnv":{"default":"b7b1cfaf12de2142f34ce3fd4a21121a"}}

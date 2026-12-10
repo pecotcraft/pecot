@@ -1,0 +1,1 @@
+{"id":"023f732da09c45af69928c73b8451d05.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/scenario-runs-src:tests/domain/read-files.test.ts#readFiles（@eval の Scenario） assert の Scenario は、eval の実行の処理を返さない","name":"assert の Scenario は、eval の実行の処理を返さない","status":"passed","testResultsByEnv":{"default":"5cc592b14543896169608bb393e2756f"}}

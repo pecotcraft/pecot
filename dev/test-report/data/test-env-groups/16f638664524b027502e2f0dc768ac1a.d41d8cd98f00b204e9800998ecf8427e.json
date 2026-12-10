@@ -1,0 +1,1 @@
+{"id":"16f638664524b027502e2f0dc768ac1a.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/scenario-runs-src:tests/domain/read-files.test.ts#readFiles スキルを呼ばなかった子のセッションは、起動のときのファイルだけを返す","name":"スキルを呼ばなかった子のセッションは、起動のときのファイルだけを返す","status":"passed","testResultsByEnv":{"default":"651af2da36b3fb90d0c5d62491eb65eb"}}

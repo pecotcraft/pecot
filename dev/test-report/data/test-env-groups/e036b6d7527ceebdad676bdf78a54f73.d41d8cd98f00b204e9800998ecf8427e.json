@@ -1,0 +1,1 @@
+{"id":"e036b6d7527ceebdad676bdf78a54f73.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/interface-spec-src:tests/diff.test.ts#diffGenerated の resources resources の要素の値が変わり、要素が増えると、file の行で変更と追加の差を返す","name":"resources の要素の値が変わり、要素が増えると、file の行で変更と追加の差を返す","status":"passed","testResultsByEnv":{"default":"844cbb3b8c73f983afb684b62ed374fb"}}

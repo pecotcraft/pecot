@@ -1,0 +1,1 @@
+{"id":"08cb01d5c347ecb807cd969b6b40021a.ddcbd1afba1b0739592471e52219928a","fullName":".githooks.tests.test_sync_runtime_overrides#test_unsyncable_overrides_stop_without_writing","name":"^x.y.z でない値が食い違う のとき、エラーで止まり、どのファイルも変更しない","status":"passed","testResultsByEnv":{"default":"7701aded57d8a0b50b1ddc56f01d8159"}}

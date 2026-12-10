@@ -1,0 +1,1 @@
+{"id":"05362013a3bdbf5ef7f17be40eed2308.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/pecot-workflow-cli:tests/hooks/lib/hooks-definitions.test.ts#残すフックの一覧 Bash の PreToolUse は、pre-tool-use-bash.sh を Bash の matcher で指す","name":"Bash の PreToolUse は、pre-tool-use-bash.sh を Bash の matcher で指す","status":"passed","testResultsByEnv":{"default":"bf0ec47786d38cb646b3da5313547afe"}}

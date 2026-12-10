@@ -1,0 +1,1 @@
+ERROR: /tmp/bats-run-Wd8y1w/test/9/broken/a/1.png: PNG の署名ではありません

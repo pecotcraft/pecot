@@ -1,0 +1,1 @@
+{"id":"5bf28cd90e5fef0502b57b046eedbf35.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/scenario-runs-src:tests/infra/copy-plugin.test.ts#copyPlugin manifest の無いプラグインは例外にする","name":"manifest の無いプラグインは例外にする","status":"passed","testResultsByEnv":{"default":"c3d7c50157584d656393d0d00a3a0b17"}}

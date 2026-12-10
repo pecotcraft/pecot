@@ -1,0 +1,1 @@
+{"id":"505cfcf46181524053694481cf9c9967.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/pecot-actions:tests/interface/session-finish.test.ts#session finish 待っている Issue 片付けると、着手の跡がある Issue は動かさず、warning を出す","name":"片付けると、着手の跡がある Issue は動かさず、warning を出す","status":"passed","testResultsByEnv":{"default":"28463d8a16e26477392ac574708136a1"}}

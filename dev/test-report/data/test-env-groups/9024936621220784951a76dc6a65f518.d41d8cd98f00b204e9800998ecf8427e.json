@@ -1,0 +1,1 @@
+{"id":"9024936621220784951a76dc6a65f518.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/scenario-runs-src:tests/commands.test.ts#recordAssert 読み込まれたファイルが HEAD と作業ツリーで違うと、記録せず例外にする","name":"読み込まれたファイルが HEAD と作業ツリーで違うと、記録せず例外にする","status":"passed","testResultsByEnv":{"default":"1304a9a281a98a3f0c84229d598a9ad4"}}

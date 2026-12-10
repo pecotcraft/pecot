@@ -1,0 +1,1 @@
+{"id":"9568143f9e46bd82a6318b42cef12c12.beef1751aa1f244a88297681dadcca62","fullName":"tests.test_iface_defs#test_report_href_is_relative_to_the_page_and_takes_only_safe_ids","name":"`report_href` は、ページからの相対パスで返し、安全な ID だけを受け付ける","status":"passed","testResultsByEnv":{"default":"633b33c18307710299bed2df10f85461"}}

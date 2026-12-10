@@ -1,0 +1,1 @@
+{"id":"f010b6667b66a6e49c0ba721593d975e.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/scenario-runs-src:tests/domain/read-files.test.ts#readFiles Skill と Read を呼んだ子のセッションは、起動のときのファイル・スキルの下・読んだファイルを返す","name":"Skill と Read を呼んだ子のセッションは、起動のときのファイル・スキルの下・読んだファイルを返す","status":"passed","testResultsByEnv":{"default":"0a3c8976cf64e8ca757440986a939711"}}

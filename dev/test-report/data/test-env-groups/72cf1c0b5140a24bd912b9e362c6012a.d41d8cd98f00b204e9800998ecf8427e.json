@@ -1,0 +1,1 @@
+{"id":"72cf1c0b5140a24bd912b9e362c6012a.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/pecotv-cli:src/mcp/tests/contract.test.ts#MCP ツール (tools/list) runtime_setup のパスを指定するパラメータに相対パスを渡すと、実際の処理の前に invalid-path で失敗する","name":"runtime_setup のパスを指定するパラメータに相対パスを渡すと、実際の処理の前に invalid-path で失敗する","status":"passed","testResultsByEnv":{"default":"07fc8bbcb617cfeb50121c2e07163512"}}

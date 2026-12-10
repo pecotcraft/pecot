@@ -1,0 +1,1 @@
+{"id":"9c149c8688d2c740ea4d9a284c769045.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/scenario-runs-src:tests/cli.test.ts#scenario-runs bridge runs の親が無いときは、pending は空を返す","name":"runs の親が無いときは、pending は空を返す","status":"passed","testResultsByEnv":{"default":"cdf6d899217b60391b60379e521a56a8"}}

@@ -1,0 +1,1 @@
+{"id":"d81ca93bf06b7902fdf106f44516782c.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/textlint-rule-preset-ja-writing:tests/normalize.test.ts#normalize 半角の英数字と記号を全角にし、和文に接する空白と改行を除き、英字の語の間の空白を全角の空白にする","name":"半角の英数字と記号を全角にし、和文に接する空白と改行を除き、英字の語の間の空白を全角の空白にする","status":"passed","testResultsByEnv":{"default":"bb8c6aeb5d0628cb47147f637d55bd44"}}

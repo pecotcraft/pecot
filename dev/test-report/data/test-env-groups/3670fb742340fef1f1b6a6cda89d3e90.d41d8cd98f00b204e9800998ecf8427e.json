@@ -1,0 +1,1 @@
+{"id":"3670fb742340fef1f1b6a6cda89d3e90.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/pecot-tools-cli:tests/integration/tools-reject.test.ts#Athena の変更系・複文 database を指定せずに catalog だけを指定した場合は、invalid-input として拒否する","name":"database を指定せずに catalog だけを指定した場合は、invalid-input として拒否する","status":"passed","testResultsByEnv":{"default":"2cddd0a8c1575b79a41d6e50f242eed8"}}

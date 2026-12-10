@@ -1,0 +1,1 @@
+{"id":"83f336448bc2001633bddf2e69655b78.d41d8cd98f00b204e9800998ecf8427e","fullName":".githooks.tests.test_check_features#test_reports_only_the_files_out_of_format","name":"複数のファイルを渡すと、書式に合わないファイルだけを表示して止める","status":"passed","testResultsByEnv":{"default":"114ad2a8c7b6df1b55bc70590703c49d"}}

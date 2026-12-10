@@ -1,0 +1,1 @@
+{"id":"c29b91c8d9f1a5acdc9ccef9e033d7f1.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/textlint-rule-preset-ja-writing:tests/rule.test.ts#no-omitted-argument KNP が導入されていないと、導入の手順を文書全体に 1 回だけ報告する","name":"KNP が導入されていないと、導入の手順を文書全体に 1 回だけ報告する","status":"passed","testResultsByEnv":{"default":"490e3c6b68a0e6eff65ee186084111b6"}}

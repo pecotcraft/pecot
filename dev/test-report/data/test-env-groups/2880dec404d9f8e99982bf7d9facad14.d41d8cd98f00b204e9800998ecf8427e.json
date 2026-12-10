@@ -1,0 +1,1 @@
+{"id":"2880dec404d9f8e99982bf7d9facad14.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/scenario-runs-src:tests/infra/thread-bridge.test.ts#ThreadBridge 記録を取るスレッドが失敗を答えると、理由を含むエラーにする","name":"記録を取るスレッドが失敗を答えると、理由を含むエラーにする","status":"passed","testResultsByEnv":{"default":"c5cb2f0cae2c5ee4f83acb74e08e78df"}}

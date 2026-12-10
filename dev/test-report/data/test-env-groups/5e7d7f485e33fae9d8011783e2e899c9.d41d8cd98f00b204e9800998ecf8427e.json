@@ -1,0 +1,1 @@
+{"id":"5e7d7f485e33fae9d8011783e2e899c9.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/scenario-runs-src:tests/infra/git.test.ts#git 作業ツリーの blob の SHA は、普通のファイルだけを求める","name":"作業ツリーの blob の SHA は、普通のファイルだけを求める","status":"passed","testResultsByEnv":{"default":"f546e6369e1d0d0d53dab2236eefb56d"}}

@@ -1,0 +1,4 @@
+ずれは 1 件
+config-file
+  このリポ: <host>_<owner>_<number>.json
+  テスト環境: <host>_<owner>_<number>.json、<host>_<owner>_<題>_<suffix>.json

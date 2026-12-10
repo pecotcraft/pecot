@@ -1,0 +1,1 @@
+{"id":"8304adca9691d2538e612e14fdcecf38.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/workflow-core-src:src/domain/tests/app-permissions.test.ts#missingAppPermissions インストールの段階が manifest より弱いと、その権限を不足として返す","name":"インストールの段階が manifest より弱いと、その権限を不足として返す","status":"passed","testResultsByEnv":{"default":"92c523a7861a3561bd462fbda75f283e"}}

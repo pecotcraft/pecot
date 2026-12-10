@@ -1,0 +1,30 @@
+{
+  "_meta": {
+    "io.modelcontextprotocol/serverInfo": {
+      "name": "pecot-workflow",
+      "version": "13.1.1"
+    }
+  },
+  "content": [
+    {
+      "type": "text",
+      "text": "no redirect from GitHub arrived within 10 minutes, so no keys were set: if you created the App on GitHub, delete it in https://github.com/organizations/acme/settings/apps, then call app_create again"
+    },
+    {
+      "type": "text",
+      "text": "{\"kind\":\"other\",\"detail\":\"no redirect from GitHub arrived within 10 minutes, so no keys were set: if you created the App on GitHub, delete it in https://github.com/organizations/acme/settings/apps, then call app_create again\",\"registered\":[],\"problems\":[{\"code\":\"timeout\",\"message\":\"no redirect from GitHub arrived within 10 minutes, so no keys were set: if you created the App on GitHub, delete it in https://github.com/organizations/acme/settings/apps, then call app_create again\"}]}"
+    }
+  ],
+  "structuredContent": {
+    "kind": "other",
+    "detail": "no redirect from GitHub arrived within 10 minutes, so no keys were set: if you created the App on GitHub, delete it in https://github.com/organizations/acme/settings/apps, then call app_create again",
+    "registered": [],
+    "problems": [
+      {
+        "code": "timeout",
+        "message": "no redirect from GitHub arrived within 10 minutes, so no keys were set: if you created the App on GitHub, delete it in https://github.com/organizations/acme/settings/apps, then call app_create again"
+      }
+    ]
+  },
+  "isError": true
+}

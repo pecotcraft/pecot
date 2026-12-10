@@ -1,0 +1,1 @@
+{"id":"359f17f59e3f7d70f301a09c8792e93a.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/text-rules-src:tests/lint-text.test.ts#lintText 冗長な表現を含む文を markdown モードで渡すと、ja-no-redundant-expression の指摘を返す","name":"冗長な表現を含む文を markdown モードで渡すと、ja-no-redundant-expression の指摘を返す","status":"passed","testResultsByEnv":{"default":"64fcc5686f5c5185b9da11029a6c7c0d"}}

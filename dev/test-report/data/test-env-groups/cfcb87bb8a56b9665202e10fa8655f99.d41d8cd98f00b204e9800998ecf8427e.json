@@ -1,0 +1,1 @@
+{"id":"cfcb87bb8a56b9665202e10fa8655f99.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/pecot-workflow-cli:src/mcp/tests/server.test.ts#入力 directory root へ移れなければ、session-directory-unresolved で返し、コマンドを呼ばない","name":"root へ移れなければ、session-directory-unresolved で返し、コマンドを呼ばない","status":"passed","testResultsByEnv":{"default":"5deb414dcc1bbdb09f5f739d8400ba34"}}

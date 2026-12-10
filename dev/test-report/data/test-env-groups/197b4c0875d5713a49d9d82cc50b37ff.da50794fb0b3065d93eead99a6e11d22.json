@@ -1,0 +1,1 @@
+{"id":"197b4c0875d5713a49d9d82cc50b37ff.da50794fb0b3065d93eead99a6e11d22","fullName":".githooks.tests.test_check_features#test_detects_a_child_agent_in_a_command","name":"When の doc string の「/usr/local/bin/claude -p \"依頼\"」を、子のエージェントの起動と判定する","status":"passed","testResultsByEnv":{"default":"97fb7d2a9cf37031cb075171dec4abe7"}}

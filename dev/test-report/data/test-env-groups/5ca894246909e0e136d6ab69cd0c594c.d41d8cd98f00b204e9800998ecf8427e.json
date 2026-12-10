@@ -1,0 +1,1 @@
+{"id":"5ca894246909e0e136d6ab69cd0c594c.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/textlint-rule-preset-ja-writing:tests/wordnet-index.test.ts#wordnet-index.py 引数が 2 つでないと、使い方を標準エラーに出して終了コード 2 で終わる","name":"引数が 2 つでないと、使い方を標準エラーに出して終了コード 2 で終わる","status":"passed","testResultsByEnv":{"default":"b0194d19eee7e0f7eb9808a13bf26fb9"}}

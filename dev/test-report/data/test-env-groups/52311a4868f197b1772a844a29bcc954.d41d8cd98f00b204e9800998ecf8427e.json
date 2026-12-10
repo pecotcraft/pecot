@@ -1,0 +1,1 @@
+{"id":"52311a4868f197b1772a844a29bcc954.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/scenario-runs-src:tests/infra/git.test.ts#git リポのルート・HEAD の commit・HEAD の blob の SHA を返す","name":"リポのルート・HEAD の commit・HEAD の blob の SHA を返す","status":"passed","testResultsByEnv":{"default":"353cf69e530490f634d0056d5a6baed5"}}

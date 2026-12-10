@@ -1,0 +1,3 @@
+モード: 通常（nx affected -t test-cli,test-hooks,test-unit --base=f4fd7b98a95302427adda854ca8685e0e360b74d --head=f4fd7b98a95302427adda854ca8685e0e360b74d）
+ERROR: nx の task graph を取れませんでした。
+       tasks boom

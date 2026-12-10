@@ -1,0 +1,1 @@
+{"id":"debfbe2449973c04806675c3178924d0.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/interface-spec-src:tests/diff.test.ts#diffGenerated 配列の要素が変わって増えると、添字で対応づけて、変わった要素と増えた要素の差の行を返す","name":"配列の要素が変わって増えると、添字で対応づけて、変わった要素と増えた要素の差の行を返す","status":"passed","testResultsByEnv":{"default":"995412589a48ea7d3f0aae4e8ced6dc7"}}

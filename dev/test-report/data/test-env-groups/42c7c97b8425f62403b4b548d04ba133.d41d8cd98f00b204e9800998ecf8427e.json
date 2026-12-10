@@ -1,0 +1,1 @@
+{"id":"42c7c97b8425f62403b4b548d04ba133.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/scenario-runs-src:tests/domain/record.test.ts#buildRecord 読み込まれたファイルを決められないときは、ファイルを空にする","name":"読み込まれたファイルを決められないときは、ファイルを空にする","status":"passed","testResultsByEnv":{"default":"7fc3f69fbbf5089a51d6a1c5cfdb302d"}}

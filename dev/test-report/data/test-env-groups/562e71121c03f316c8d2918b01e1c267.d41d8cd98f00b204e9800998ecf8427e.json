@@ -1,0 +1,1 @@
+{"id":"562e71121c03f316c8d2918b01e1c267.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/scenario-runs-src:tests/domain/select.test.ts#selectScenarios リリースの前の選択では、記録とファイルに関わらず @eval も含めて全件を release で選ぶ","name":"リリースの前の選択では、記録とファイルに関わらず @eval も含めて全件を release で選ぶ","status":"passed","testResultsByEnv":{"default":"594ff477bd6ef841f80924a286380a69"}}

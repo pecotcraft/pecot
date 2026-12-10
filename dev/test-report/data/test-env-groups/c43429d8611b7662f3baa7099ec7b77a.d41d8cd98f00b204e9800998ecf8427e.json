@@ -1,0 +1,1 @@
+{"id":"c43429d8611b7662f3baa7099ec7b77a.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/pecot-workflow-cli:src/infra/tests/remote-config.test.ts#readRemoteLocations origin が無ければ、git remote の順のまま返す","name":"origin が無ければ、git remote の順のまま返す","status":"passed","testResultsByEnv":{"default":"545ab15b333af2d65e43bedf817482bf"}}

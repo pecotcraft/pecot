@@ -1,0 +1,1 @@
+{"id":"69e552679856f5ca1688de427adb6721.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/scenario-runs-src:tests/domain/read-files.test.ts#readFiles 読み込まれたファイルを決められないとき（pecot のサーバの project が分からない）は known を false にする","name":"読み込まれたファイルを決められないとき（pecot のサーバの project が分からない）は known を false にする","status":"passed","testResultsByEnv":{"default":"99de6242d0d154867ed98b056ecae15d"}}

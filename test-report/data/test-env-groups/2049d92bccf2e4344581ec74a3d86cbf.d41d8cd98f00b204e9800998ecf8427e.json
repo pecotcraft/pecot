@@ -1,0 +1,1 @@
+{"id":"2049d92bccf2e4344581ec74a3d86cbf.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/interface-spec-src:tests/load.test.ts#loadJson and loadYaml json と yaml のファイルを読み込むと、ok の状態とパースしたデータを返す","name":"json と yaml のファイルを読み込むと、ok の状態とパースしたデータを返す","status":"passed","testResultsByEnv":{"default":"3f332ac07ce4cec68312243e6276de3e"}}

@@ -1,0 +1,10 @@
+==> bats /tmp/pytest-of-vscode/pytest-0/popen-gw2/test_no_steps_without_helpers0/suite/sample.bats
+1..2
+# pecot-description: step の無いテストです。
+ok 1 無い # in 134 ms
+# pecot-description: step の有るテストです。
+# pecot-step: 1796871812156 Given: 前提 1
+# pecot-step: 1796871812162 Given: 前提 2
+# pecot-step: 1796871812167 When: 操作
+# pecot-step: 1796871812172 Then: 結果
+ok 2 有る # in 144 ms

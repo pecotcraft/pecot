@@ -1,0 +1,1 @@
+{"id":"d4bf59611b807f813bdfa2fe7caf80b4.d41d8cd98f00b204e9800998ecf8427e","fullName":".githooks.tests.test_bats_report#test_no_steps_without_helpers","name":"step を呼ばない @test の結果には steps を書かない","status":"passed","testResultsByEnv":{"default":"afaeb70ec2f41536a876fce42bba5a94"}}

@@ -1,0 +1,1 @@
+{"id":"6dab9aae3c103a0af1ce14acd532c682.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/pecot-actions:tests/interface/auto-gate.test.ts#auto gate 設定を選べないとき ラベルを付けたのが read の権限の人 なら、warning と skipped の行だけを出し、何も書かずに成功する","name":"ラベルを付けたのが read の権限の人 なら、warning と skipped の行だけを出し、何も書かずに成功する","status":"passed","testResultsByEnv":{"default":"9d967f44bdf7c073886ddb704f7a0370"}}

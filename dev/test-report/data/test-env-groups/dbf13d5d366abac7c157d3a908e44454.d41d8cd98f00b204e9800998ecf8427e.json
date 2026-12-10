@@ -1,0 +1,1 @@
+{"id":"dbf13d5d366abac7c157d3a908e44454.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/textlint-rule-preset-ja-writing:tests/heading-terms.test.ts#missingTermsOf 名詞から係る組は、2 字以上の語がどちらも本文にあれば検出しない","name":"名詞から係る組は、2 字以上の語がどちらも本文にあれば検出しない","status":"passed","testResultsByEnv":{"default":"6f830c425c33b1019861aa43809d77ec"}}

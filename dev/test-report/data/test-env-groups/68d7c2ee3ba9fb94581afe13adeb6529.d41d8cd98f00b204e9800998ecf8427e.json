@@ -1,0 +1,1 @@
+{"id":"68d7c2ee3ba9fb94581afe13adeb6529.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/scenario-runs-src:tests/domain/record.test.ts#buildRecord blob の SHA の無いファイルがあると、パスを添えて例外にする","name":"blob の SHA の無いファイルがあると、パスを添えて例外にする","status":"passed","testResultsByEnv":{"default":"545ae1daa336ec164d523996ae009649"}}

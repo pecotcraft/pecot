@@ -1,0 +1,1 @@
+{"id":"93264757cfecba47ab30d2e0d0ba9b0f.d41d8cd98f00b204e9800998ecf8427e","fullName":"@pecot/scenario-runs-src:tests/domain/read-files.test.ts#readFiles 読み込まれたファイルを決められないとき（stream-json に result が無い）は known を false にする","name":"読み込まれたファイルを決められないとき（stream-json に result が無い）は known を false にする","status":"passed","testResultsByEnv":{"default":"907bc46c34b61641920e0ec2d743a1ec"}}
