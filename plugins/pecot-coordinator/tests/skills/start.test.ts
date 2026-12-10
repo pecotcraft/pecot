@@ -102,15 +102,15 @@ describe('手順', () => {
     })
   })
 
-  it('c-start は、Epic の分解のスレッドを立てる場面を description と when_to_use に持つ', async () => {
-    await explains('`c-start` の frontmatter のテストです。description と when_to_use に Epic の分解があることを確認します。Epic の分解を頼まれた coordinator は c-start を使い、スレッドは w-breakdown を使います。')
+  it('c-start は、Epic の起票と分解のスレッドを立てる場面を description と when_to_use に持つ', async () => {
+    await explains('`c-start` の frontmatter のテストです。description と when_to_use に Epic の起票と分解があることを確認します。Epic の起票と分解を頼まれた coordinator は c-start を使い、スレッドは w-backlog と w-breakdown を使います。')
     const file = await givenStep('c-start の SKILL.md がある', () => SKILL)
     const text = await whenStep('SKILL.md を読む', () => readPluginFile(file))
-    await thenStep('description と when_to_use に Epic の分解がある', () => {
-      expect(text).toContain('利用者が名指しした Epic の分解のスレッドも立てます')
-      expect(text).toContain('a thread that breaks down an Epic the user names')
+    await thenStep('description と when_to_use に Epic の起票と分解がある', () => {
+      expect(text).toContain('Epic の起票と、利用者が名指しした Epic の分解のスレッドも立てます')
+      expect(text).toContain('a thread that files an Epic or breaks down one the user names')
       expect(text).toContain('w-active, w-quick, w-breakdown and w-pr')
-      expect(text).toContain('Epic の分解をスレッドに始めさせたい')
+      expect(text).toContain('Epic の起票・分解をスレッドに始めさせたい')
     })
   })
 
