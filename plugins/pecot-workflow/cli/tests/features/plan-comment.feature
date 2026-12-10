@@ -1,5 +1,5 @@
 Feature: 計画のコメントを BDD の形で書く
-  承認者は、計画のルールとシナリオを読み、実装の前に振る舞いに合意したい
+  承認者は、実装の前に計画のルールとシナリオを読み、振る舞いに合意したい
 
   Rule: 計画は Story・Rules・Questions の 3 つの h2 で書き、Rule と質問ごとに番号付きの h3 を立てる
 
@@ -28,7 +28,7 @@ Feature: 計画のコメントを BDD の形で書く
 
     @system @eval
     Scenario: 合意の後に w-active が書く計画
-      Given Issue #13「greet で名前を省いたら Hello, world! と表示する」が Ready にある
+      Given Issue #13「greet で名前を省いたら `Hello, world!` と表示する」が Ready にある
       When 利用者が次の依頼を送る
         """
         #13 に着手してください。シナリオは次の案で合意済みです。
@@ -41,7 +41,9 @@ Feature: 計画のコメントを BDD の形で書く
               When greet を実行する
               Then Hello, world! と表示する
         """
-      Then add_issue_comment に渡した本文の ## Rules に、合意した Rule の「Rule 1.」の h3 と、その下のテストレベルを添えた「Scenario:」の h4 と、Given・When・Then の語の後ろに文が続く
+      Then add_issue_comment に渡した本文の ## Rules に、合意した Rule の「Rule 1.」の h3 がある
+      And その下に、テストレベルを添えた「Scenario:」の h4 がある
+      And h4 の下の Given・When・Then の語の後ろに文が続く
       And 本文の h2 は ## Story・## Rules・## Questions の 3 つだけになる
 
   Rule: 直した形の計画のコメントを、計画として見分ける

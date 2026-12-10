@@ -71,7 +71,8 @@
       "executor": "nx:noop",
       "cache": false,
       "dependsOn": [
-        "test-unit"
+        "test-unit",
+        "test-features"
       ],
       "metadata": {
         "description": "CI と manual の stage の nx-affected-tests が起動するターゲット。プラグインの project と同じく、テストスイート（test-*）を dependsOn で束ねる。"
@@ -103,6 +104,35 @@
       },
       "options": {
         "command": "rm -rf test-results/test-unit/allure-results && pnpm exec vitest run --coverage && bash ../../.githooks/scripts/test_report/step-gate.sh test-results/test-unit/allure-results",
+        "cwd": "libs/text-rules"
+      }
+    },
+    "test-features": {
+      "executor": "nx:run-commands",
+      "inputs": [
+        "default",
+        "{workspaceRoot}/libs/scenario-runs/src/cucumber/tsx-register.mjs",
+        "{workspaceRoot}/libs/scenario-runs/src/cucumber/layer-label.ts",
+        "{workspaceRoot}/.githooks/pre-commit/check-text.sh",
+        "{workspaceRoot}/.githooks/pre-push/check-text-push.sh",
+        "{workspaceRoot}/.githooks/lib/push-range.sh",
+        "{workspaceRoot}/.githooks/lib/text-rules-ready.sh",
+        "{workspaceRoot}/.textlintignore",
+        "runtime",
+        "env",
+        {
+          "runtime": "git --version"
+        }
+      ],
+      "outputs": ["{projectRoot}/test-results/test-features/allure-results"],
+      "dependsOn": [
+        "install"
+      ],
+      "metadata": {
+        "description": "tests/features/ の Scenario を Cucumber.js で実行する。.feature の文に規則をかける strings plugin と、その .feature を pre-commit・pre-push のフックが止めることを確かめる。"
+      },
+      "options": {
+        "command": "rm -rf test-results/test-features/allure-results && pnpm exec cucumber-js --config tests/features/cucumber.mjs",
         "cwd": "libs/text-rules"
       }
     },

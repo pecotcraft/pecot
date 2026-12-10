@@ -72,7 +72,7 @@ repos:
         name: text rules
         entry: .githooks/lib/with-timing.sh check-text .githooks/pre-commit/check-text.sh
         language: unsupported_script
-        files: \.(md|ts|mts|cts|tsx|js|mjs|cjs|jsx|vue|py|pyi|json|jsonc|yaml|yml|toml|sh|bash|bats)$
+        files: \.(md|ts|mts|cts|tsx|js|mjs|cjs|jsx|vue|py|pyi|json|jsonc|yaml|yml|toml|sh|bash|bats|feature)$
         # 外すファイルは exclude でなく .textlintignore に書く。bin が読み、push と pecot-visual のフックも同じ一覧を使う。
         # 違反が確定した時点で、後続の重い hook を始めない
         fail_fast: true
