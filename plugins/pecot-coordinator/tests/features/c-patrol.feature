@@ -114,7 +114,7 @@ Feature: c-patrol
         """
         ---
         type: tool_used
-        tool: mcp__claude-code-remote__delete_trigger
+        tool: mcp__trigger__delete_trigger
         min: 0
         max: 0
         ---
