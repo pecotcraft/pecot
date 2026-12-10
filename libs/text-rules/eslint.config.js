@@ -86,6 +86,13 @@ export default defineConfig(
       ],
     },
   },
+  {
+    // Cucumber.js のステップ定義は、this の World に状態を書く
+    files: ['tests/features/steps/**/*.ts'],
+    rules: {
+      '@typescript-eslint/prefer-readonly-parameter-types': 'off',
+    },
+  },
   // tests/interface/ のいちばん外の describe の題が、定義書の name にあるかを確かめる。
   // 規則は libs/interface-spec/src/eslint/describe-title.ts にある。
   // text-rules は定義書を持たないので、tests/interface/ に describe を足すと、どの題も止まる。

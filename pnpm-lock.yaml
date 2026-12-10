@@ -623,6 +623,12 @@ importers:
       '@cffnpwr/textlint-plugin-comments':
         specifier: 1.0.0
         version: 1.0.0(textlint@15.8.0(supports-color@7.2.0))
+      '@cucumber/gherkin':
+        specifier: 42.0.1
+        version: 42.0.1
+      '@cucumber/messages':
+        specifier: 34.2.1
+        version: 34.2.1
       '@textlint-ja/textlint-rule-preset-ai-writing':
         specifier: ^1.7.2
         version: 1.7.2
@@ -648,6 +654,9 @@ importers:
         specifier: 2.9.1
         version: 2.9.1
     devDependencies:
+      '@cucumber/cucumber':
+        specifier: 13.3.0
+        version: 13.3.0
       '@eslint/js':
         specifier: ^10.0.1
         version: 10.0.1(eslint@10.15.0(jiti@2.7.0)(supports-color@7.2.0))

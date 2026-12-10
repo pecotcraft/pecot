@@ -360,7 +360,7 @@ describe('Processor: TypeScript / JavaScript', () => {
     thenStepSync('Python・シェルなどの拡張子に続けて、TypeScript・JavaScript・.vue の拡張子が並ぶ', () => {
       expect(extensions).toEqual([
         '.py', '.pyi', '.sh', '.bash', '.bats', '.json', '.jsonc', '.yaml', '.yml',
-        '.ts', '.mts', '.cts', '.tsx', '.js', '.mjs', '.cjs', '.jsx', '.vue',
+        '.ts', '.mts', '.cts', '.tsx', '.js', '.mjs', '.cjs', '.jsx', '.vue', '.feature',
       ])
     })
   })

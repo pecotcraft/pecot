@@ -50,6 +50,7 @@ _INCLUDED = [
     "pecot-workflow:test-skills",
     "scenario-runs:test-features",
     "scenario-runs:test-unit",
+    "text-rules:test-features",
     "text-rules:test-unit",
     "workflow-core:test-unit",
 ]
