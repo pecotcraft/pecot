@@ -119,6 +119,7 @@ Feature: w-ready
         after:
           tool: mcp__github__issue_write
           input_match: '"method"\s*:\s*"create"'
+        weight: 2
         ---
         """
       And カードに示した題で Issue を作る
