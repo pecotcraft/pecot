@@ -194,12 +194,10 @@ describe('scenario-runs bridge', () => {
   })
 
   it.each([
-    { case: 'エラー', option: () => ['--error', 'forbidden'], expected: (): unknown => ({ error: 'forbidden' }) },
-    { case: 'ページ', option: (directory: string) => ['--page', path.join(directory, 'page-1.json'), '--page', path.join(directory, 'page-2.json')], expected: (directory: string): unknown => ({ pages: [path.join(directory, 'page-1.json'), path.join(directory, 'page-2.json')] }) },
-    { case: 'ページとセッションの id', option: (directory: string) => ['--page', path.join(directory, 'page-1.json'), '--session', 'session_1'], expected: (directory: string): unknown => ({ pages: [path.join(directory, 'page-1.json')], result: { sessionId: 'session_1' } }) },
-    { case: 'ツールの結果のファイル', option: (directory: string) => ['--from', path.join(directory, 'result.txt')], expected: (): unknown => ({ result: '{"number":1}' }) },
+    { case: 'エラー', option: () => ['--error', 'forbidden'], expected: { error: 'forbidden' } },
+    { case: 'ツールの結果のファイル', option: (directory: string) => ['--from', path.join(directory, 'result.txt')], expected: { result: '{"number":1}' } },
   ])('respond は、$case を答えのファイルに書く', async ({ option, expected }) => {
-    await explains('`scenario-runs bridge respond` のテストです。渡したオプションに応じて、理由・ページのパス・セッションの id・注記を外したツールの結果を答えのファイルに書くことを確認します。')
+    await explains('`scenario-runs bridge respond` のテストです。渡したオプションに応じて、理由と、注記を外したツールの結果を答えのファイルに書くことを確認します。')
     const { runs, request } = givenStepSync('答えの無い頼みと、保存したツールの結果がある', () => {
       const created = runsWithRequest()
       writeFileSync(path.join(created.runs, 'result.txt'), 'Output:\n[{"type":"text","text":"{\\"number\\":1}"}]\n')
@@ -209,17 +207,16 @@ describe('scenario-runs bridge', () => {
     thenStepSync('答えのファイルを書き、そのパスを返す', () => {
       expect(run.code).toBe(0)
       expect(parsed(run.stdout)).toEqual({ response: request.replace(/\.request\.json$/, '.response.json') })
-      expect(response(request)).toEqual(expected(runs))
+      expect(response(request)).toEqual(expected)
     })
   })
 
   it.each([
     { case: '頼みのファイルが無い', arguments_: ['bridge', 'respond', '--text', 'x'], message: '--request で頼みのファイルを指定してください' },
-    { case: '答えが 2 つ', arguments_: ['bridge', 'respond', '--request', 'a.request.json', '--text', 'x', '--error', 'y'], message: '--text・--from・--page・--error のどれか 1 つを指定してください' },
+    { case: '答えが 2 つ', arguments_: ['bridge', 'respond', '--request', 'a.request.json', '--text', 'x', '--error', 'y'], message: '--text・--from・--error のどれか 1 つを指定してください' },
     { case: '頼みのファイルでない', arguments_: ['bridge', 'respond', '--request', 'a.json', '--text', 'x'], message: '頼みのファイルではありません: a.json' },
     { case: 'サブコマンドが違う', arguments_: ['bridge', 'list'], message: 'コマンドが違います。使い方: scenario-runs list|select' },
     { case: '余分な引数', arguments_: ['bridge', 'pending', 'extra'], message: '余分な引数があります: extra' },
-    { case: 'page の無い session', arguments_: ['bridge', 'respond', '--request', 'r.request.json', '--text', 'x', '--session', 's'], message: '--session は --page のときだけ使えます' },
   ])('引数が違うとき（$case）は、終了コード 1 と理由を返す', async ({ arguments_, message }) => {
     await explains('`scenario-runs bridge` の引数の確認のテストです。頼みのファイル・答え・サブコマンドが違う場合に、終了コード 1 と理由の 1 行を返すことを確認します。')
     const cwd = givenStepSync('一時ディレクトリにいる', () => tmpdir())

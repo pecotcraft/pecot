@@ -26,6 +26,7 @@ description: Claude Code のスキルの発火・フック・プラグインの�
    - `@eval` の Scenario の書き方は、`.claude/rules/test-conventions.md` の「シナリオの書式（Gherkin）」にある
 3. 動かして読む
    - 子の作業ディレクトリは、確かめたい変更がある worktree のルートにする
+     - スキルの変更をテスト環境のリポで確かめる場合は、`sandbox-check` スキルの手順でテスト環境の clone を作成し、その clone にする
      - Claude Code は `.claude/settings.json` を作業ディレクトリからだけ読む。親をたどって読むのはスキルと CLAUDE.md だけ
      - 子を `.pecot/work/` の下で起動しない。子の出力の保存先だけを `.pecot/work/<Issue番号>/` にする
    - 作業中のプラグインは、`--plugin-dir <worktree の絶対パス>/plugins/<name>` で読み込む。相対パスは子の作業ディレクトリから解かれる

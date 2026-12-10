@@ -1,11 +1,10 @@
-/* eslint-disable security/detect-non-literal-fs-filename -- 触るのは mkdtemp で作った一時ディレクトリの下だけ */
-import { mkdtempSync, rmSync, writeFileSync } from 'node:fs'
+import { mkdtempSync, rmSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import path from 'node:path'
 
 import { describe, expect, it, onTestFinished } from 'vitest'
 
-import { pendingRequests, readPages, savedResultText, ThreadBridge, writeResponse } from '../../src/infra/thread-bridge.js'
+import { pendingRequests, savedResultText, ThreadBridge, writeResponse } from '../../src/infra/thread-bridge.js'
 import { explains } from '../_helpers/explains.js'
 import { givenStep, givenStepSync, thenStep, thenStepSync, whenStep, whenStepSync } from '../_helpers/step.js'
 
@@ -48,9 +47,9 @@ describe('ThreadBridge', () => {
   it('記録を取るスレッドが失敗を答えると、理由を含むエラーにする', async () => {
     await explains('記録を取るスレッドとの中継のテストです。答えのファイルに `error` がある場合に、頼みの種類と理由を含むエラーで失敗することを確認します。')
     const root = await givenStep('実行のディレクトリがある', () => temporaryDirectory())
-    const message = await whenStep('試験のスレッドを頼み、記録を取るスレッドが失敗を答える', async () => {
-      const request = new ThreadBridge(path.join(root, 'run-1'), 10).request('thread', { prompt: '依頼' })
-      writeResponse(await waitForPending(root), { error: 'スレッドが立ちません' })
+    const message = await whenStep('issue_read を呼び、記録を取るスレッドが失敗を答える', async () => {
+      const request = new ThreadBridge(path.join(root, 'run-1'), 10).call('issue_read', { issue_number: 7 })
+      writeResponse(await waitForPending(root), { error: 'Issue がありません' })
       try {
         await request
         return 'resolved'
@@ -60,16 +59,16 @@ describe('ThreadBridge', () => {
       }
     })
     await thenStep('理由を含むエラーで失敗する', () => {
-      expect(message).toBe('記録を取るスレッドが thread の頼みを失敗にしました: スレッドが立ちません')
+      expect(message).toBe('記録を取るスレッドが github の頼みを失敗にしました: Issue がありません')
     })
   })
 
   it('期限までに答えが無いと、頼みを一覧から外してエラーにする', async () => {
     await explains('記録を取るスレッドとの中継のテストです。期限までに答えのファイルが書かれない場合に、頼みを答え待ちの一覧から外し、期限切れのエラーで失敗することを確認します。')
     const root = await givenStep('実行のディレクトリがある', () => temporaryDirectory())
-    const outcome = await whenStep('期限を 50 ミリ秒にして試験のスレッドを頼み、答えを書かない', async () => {
+    const outcome = await whenStep('期限を 50 ミリ秒にして issue_read を呼び、答えを書かない', async () => {
       try {
-        await new ThreadBridge(path.join(root, 'run-1'), 10, 50).request('thread', { prompt: '依頼' })
+        await new ThreadBridge(path.join(root, 'run-1'), 10, 50).call('issue_read', { issue_number: 7 })
         return { message: 'resolved', pending: pendingRequests(root) }
       }
       catch (error) {
@@ -77,7 +76,7 @@ describe('ThreadBridge', () => {
       }
     })
     await thenStep('期限切れのエラーで失敗し、答え待ちの一覧に頼みが残らない', () => {
-      expect(outcome.message).toMatch(/^記録を取るスレッドが期限までに thread の頼みに答えませんでした: /)
+      expect(outcome.message).toMatch(/^記録を取るスレッドが期限までに github の頼みに答えませんでした: /)
       expect(outcome.pending).toEqual([])
     })
   })
@@ -93,21 +92,6 @@ describe('savedResultText', () => {
     const read = whenStepSync('文字を読む', () => texts.map(text => savedResultText(text)))
     thenStepSync('囲みを外した JSON と、結んだ text を返す', () => {
       expect(read).toEqual(['{"ccr":{"data":[]}}', '{"number":1}'])
-    })
-  })
-})
-
-describe('readPages', () => {
-  it('list_events のページのファイルを、注記を外して JSON で読む', async () => {
-    await explains('list_events のページのファイルの読み取りのテストです。注記で囲んだページのファイルの場合に、囲みを外して JSON の値で返すことを確認します。')
-    const file = givenStepSync('注記で囲んだページのファイルがある', () => {
-      const target = path.join(temporaryDirectory(), 'page.txt')
-      writeFileSync(target, '<note>\n{"ccr":{"data":[{"created_at":"t"}]}}\n</note>\n')
-      return target
-    })
-    const pages = whenStepSync('ページを読む', () => readPages([file]))
-    thenStepSync('JSON の値を返す', () => {
-      expect(pages).toEqual([{ ccr: { data: [{ created_at: 't' }] } }])
     })
   })
 })

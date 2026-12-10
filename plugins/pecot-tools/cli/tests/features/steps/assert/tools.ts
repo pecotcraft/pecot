@@ -1,17 +1,12 @@
 /* eslint-disable @typescript-eslint/prefer-readonly-parameter-types -- World は可変のクラスで、step が状態を書く */
 import { execFileSync } from 'node:child_process'
-import path from 'node:path'
 
 import { Client } from '@modelcontextprotocol/client'
 import { Given, Then, When } from '@cucumber/cucumber'
 
 import type { AssertWorld } from '../../../../../../../libs/scenario-runs/src/cucumber/assert/world.js'
-import { missingServerTools } from '../../../../../../../libs/scenario-runs/src/domain/server-tools.js'
-import { lastInit } from '../../../../../../../libs/scenario-runs/src/domain/stream.js'
-import { serverToolsOptions } from '../../../../../../../libs/scenario-runs/src/infra/released-definition.js'
 import { drainStderr, makeTransport } from '../../../_helpers/mcp-stdio.js'
 
-const REPO_ROOT = path.resolve(import.meta.dirname, '../../../../../../..')
 const PROFILE = 'pecot'
 const CALL_TIMEOUT_MS = 120_000
 
@@ -84,9 +79,4 @@ Then('pecot-tools の aws_lambda_list_functions が isError になり、権限�
   if (!result.isError || result.structured?.['kind'] !== 'permission-denied') {
     throw new Error(`aws_lambda_list_functions が権限の無いことを示していません: ${JSON.stringify(result)}`)
   }
-})
-
-Then('最後の system\\/init の tools に、pecot-tools の許可リストのツールがすべて並ぶ', function (this: AssertWorld) {
-  const { ref, missing } = missingServerTools(lastInit(this.lines), serverToolsOptions(REPO_ROOT, 'pecot-tools'))
-  if (missing.length > 0) throw new Error(`最後の system/init の tools に、${ref} の定義書の pecot-tools のツールが欠けています: ${missing.join(', ')}`)
 })
