@@ -4,7 +4,7 @@ Feature: w-backlog
   Scenario: 範囲の読み取れる依頼では、題と本文をカードで確かめてから起票する
     Given 利用者がクラウドのスレッドで pecot-workflow を読み込んでいる
     And 作業ディレクトリが example-org/example-app の clone で、ボードの MCP の応答を mocks で返す
-    And ボードの設定の集約リポジトリが example-org/example-app である
+    And ボードの設定で、集約リポジトリに example-org/example-app を指定している
     And Claude はスレッドの返信と決定のカードで利用者に伝える
     And MCP サーバ github のツール issue_write が次の結果を返す
       """
@@ -41,7 +41,7 @@ Feature: w-backlog
   Scenario: 詳細が分からない依頼では、題と本文を書く前に詳細を聞く
     Given 利用者がクラウドのスレッドで pecot-workflow を読み込んでいる
     And 作業ディレクトリが example-org/example-app の clone で、ボードの MCP の応答を mocks で返す
-    And ボードの設定の集約リポジトリが example-org/example-app である
+    And ボードの設定で、集約リポジトリに example-org/example-app を指定している
     And Claude はスレッドの返信と決定のカードで利用者に伝える
     And MCP サーバ github のツール issue_write が次の結果を返す
       """

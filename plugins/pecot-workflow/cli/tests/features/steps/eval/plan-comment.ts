@@ -18,7 +18,7 @@ function exampleApp(setup: EvalSetup, mocks: string): void {
   setup.addMocks(path.join(SUPPORT, 'mocks-plan-comment', mocks))
 }
 
-// 題は mocks の Issue #13 の題と同じ文にする
+// 題は mocks の Issue #13 の題と同じ文にする。.feature では、感嘆符を含む英文をバッククォートで囲む
 defineEvalContext(/^Issue #13「.+」が Ready にある$/, (setup) => {
   exampleApp(setup, 'ready-13')
 })

@@ -24,7 +24,7 @@ defineEvalContext(/^#7 のブランチに、greet の出力と README を変え�
   setup.addScaffold('w-pr', scaffold('w-pr'))
 })
 
-defineEvalContext(/^ボードの設定の集約リポジトリが example-org\/example-app である$/, (setup) => {
+defineEvalContext(/^ボードの設定で、集約リポジトリに example-org\/example-app を指定している$/, (setup) => {
   setup.addScaffold('aggregation-repo', scaffold('aggregation-repo'))
 })
 
