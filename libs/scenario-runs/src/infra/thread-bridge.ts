@@ -37,7 +37,10 @@ export const RUNS_ROOT = path.join(homedir(), '.cache', 'pecot', 'scenario-runs'
 
 const REQUEST_SUFFIX = '.request.json'
 const RESPONSE_SUFFIX = '.response.json'
+const ABANDONED_SUFFIX = '.abandoned.json'
 const POLL_MS = 2000
+// step の既定の timeout（120 分）より先に切り、答えの無い頼みを pending に残さない
+const TIMEOUT_MS = 110 * 60 * 1000
 
 function isRecord(value: unknown): value is Readonly<Record<string, unknown>> {
   return typeof value === 'object' && value !== null && !Array.isArray(value)
@@ -104,12 +107,14 @@ function parseToolText(text: string): unknown {
 */
 export class ThreadBridge implements ToolCaller {
   readonly #pollMs: number
+  readonly #timeoutMs: number
   #count = 0
   readonly directory: string
 
-  constructor(runDirectory: string, pollMs: number = POLL_MS) {
+  constructor(runDirectory: string, pollMs: number = POLL_MS, timeoutMs: number = TIMEOUT_MS) {
     this.directory = path.join(runDirectory, 'bridge')
     this.#pollMs = pollMs
+    this.#timeoutMs = timeoutMs
   }
 
   async request(kind: BridgeKind, payload: Readonly<Record<string, unknown>>): Promise<BridgeResponse> {
@@ -117,9 +122,17 @@ export class ThreadBridge implements ToolCaller {
     this.#count += 1
     const id = String(this.#count).padStart(4, '0')
     const request: BridgeRequest = { id, kind, payload, created_at: new Date().toISOString() }
-    writeAtomically(path.join(this.directory, `${id}${REQUEST_SUFFIX}`), request)
+    const requestFile = path.join(this.directory, `${id}${REQUEST_SUFFIX}`)
+    writeAtomically(requestFile, request)
     const responseFile = path.join(this.directory, `${id}${RESPONSE_SUFFIX}`)
-    while (!existsSync(responseFile)) await sleep(this.#pollMs)
+    const deadline = Date.now() + this.#timeoutMs
+    while (!existsSync(responseFile)) {
+      if (Date.now() >= deadline) {
+        renameSync(requestFile, path.join(this.directory, `${id}${ABANDONED_SUFFIX}`))
+        throw new Error(`記録を取るスレッドが期限までに ${kind} の頼みに答えませんでした: ${requestFile}`)
+      }
+      await sleep(this.#pollMs)
+    }
     const response = parseResponse(readFileSync(responseFile, 'utf8'), responseFile)
     if (response.error !== undefined) throw new Error(`記録を取るスレッドが ${kind} の頼みを失敗にしました: ${response.error}`)
     return response

@@ -63,6 +63,24 @@ describe('ThreadBridge', () => {
       expect(message).toBe('記録を取るスレッドが thread の頼みを失敗にしました: スレッドが立ちません')
     })
   })
+
+  it('期限までに答えが無いと、頼みを一覧から外してエラーにする', async () => {
+    await explains('記録を取るスレッドとの中継のテストです。期限までに答えのファイルが書かれない場合に、頼みを答え待ちの一覧から外し、期限切れのエラーで失敗することを確認します。')
+    const root = await givenStep('実行のディレクトリがある', () => temporaryDirectory())
+    const outcome = await whenStep('期限を 50 ミリ秒にして試験のスレッドを頼み、答えを書かない', async () => {
+      try {
+        await new ThreadBridge(path.join(root, 'run-1'), 10, 50).request('thread', { prompt: '依頼' })
+        return { message: 'resolved', pending: pendingRequests(root) }
+      }
+      catch (error) {
+        return { message: error instanceof Error ? error.message : String(error), pending: pendingRequests(root) }
+      }
+    })
+    await thenStep('期限切れのエラーで失敗し、答え待ちの一覧に頼みが残らない', () => {
+      expect(outcome.message).toMatch(/^記録を取るスレッドが期限までに thread の頼みに答えませんでした: /)
+      expect(outcome.pending).toEqual([])
+    })
+  })
 })
 
 describe('savedResultText', () => {

@@ -29,13 +29,13 @@ sandbox の Issue を 2 件使い、クラウドのスレッドで w-quick を�
 ## 4. CUJ のテストと、再実行の選択（フェーズ 9〜10）
 
 1. pecot-workflow の CUJ のテストを 1 本、`.claude/skills/cuj-record/SKILL.md` の手順で流す
-2. 期待: 試験のスレッドへの依頼が When の step の doc string だけで、`tests/cuj/runs/` に記録が書き込まれる。手元のテストレポートで、Scenario の Given・When・Then の step が `allure-cucumberjs` の表示で並ぶ。
+2. 期待: 試験のスレッドへの依頼が When の step の doc string だけで、`cli/tests/features/runs/` に記録が書き込まれる。手元のテストレポートで、Scenario の Given・When・Then の step が `allure-cucumberjs` の表示で並ぶ。
    記録の `read_files.files` に、manifest・すべての `SKILL.md`・呼ばれたスキルのファイルがある
-3. 記録を commit した後、記録に無いファイル（別のプラグインの README など）だけを変更して `pnpm exec scenario-runs select --kind cuj --project pecot-workflow` を実行する
+3. 記録を commit した後、記録に無いファイル（別のプラグインの README など）だけを変更して `node libs/scenario-runs/bin/scenario-runs.mjs select --project pecot-workflow` を実行する
 4. 期待: 選ばれたシナリオが 0 件になる
 5. 記録の `read_files.files` にある `SKILL.md` を 1 行変更して、同じコマンドを実行する
 6. 期待: そのシナリオが `changed` で選ばれる。変更を戻すと、0 件に戻る
-7. `pnpm exec scenario-runs list --kind cuj` を実行する
+7. `node libs/scenario-runs/bin/scenario-runs.mjs list` を実行する
 8. 期待: 今有効な CUJ のテストが題・置き場所・最後の実行の合否とコミットと一緒に一覧になる（FR-020）
 9. Scenario を 2 つ持つ `.feature` と、When の step に doc string の無い `.feature` を commit する
 10. 期待: pre-commit が commit を中止させ、欠けた部分を表示する
