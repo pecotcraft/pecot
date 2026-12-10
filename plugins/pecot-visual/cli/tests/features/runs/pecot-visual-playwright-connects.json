@@ -5,8 +5,8 @@
     "ページをブラウザで開くよう頼み、続けて依頼を送ると、pecot-visual-playwright のサーバがつながる": {
       "kind": "assert",
       "result": "passed",
-      "commit": "4d94b469ead606bc995be49167dfe969c450db19",
-      "executed_at": "2026-12-10T00:43:27.529Z",
+      "commit": "634e16e5709f2ef99e40b6d89a342e364b5f49f4",
+      "executed_at": "2026-12-10T02:06:54.870Z",
       "read_files": {
         "known": true,
         "files": [
@@ -60,7 +60,7 @@
           },
           {
             "path": "libs/scenario-runs/src/cucumber/layer-label.ts",
-            "blob": "3bcaeae615c327a0bb5b0150be0bbe13677ef0ee"
+            "blob": "249cc6fb007f132fc94535b5f05e5531446b3a75"
           },
           {
             "path": "libs/scenario-runs/src/cucumber/profiles.mjs",
@@ -132,11 +132,11 @@
           },
           {
             "path": "plugins/pecot-visual/cli/tests/features/cucumber.mjs",
-            "blob": "84324a78a8b51363c3991b1f26dcaa83e87d9ce3"
+            "blob": "c43591d4cd483be887f4d6f9a47e8aac0399cf24"
           },
           {
             "path": "plugins/pecot-visual/cli/tests/features/pecot-visual-playwright-connects.feature",
-            "blob": "13689798b4b4c0ef5e002cbe0e7c8b929025f6e9"
+            "blob": "9a70cbc2db9840a48f2adc403713d6cdd4ec4cbd"
           },
           {
             "path": "plugins/pecot-visual/cli/tests/features/steps/assert/visual.ts",
@@ -248,7 +248,7 @@
           },
           {
             "path": "plugins/pecot-workflow/agents/w-plan-reviewer.md",
-            "blob": "95ab1174079d62c9b32a33d107b21b22248e1e37"
+            "blob": "87fdf7465d742ef3648af634b2392886bcf0a1e4"
           },
           {
             "path": "plugins/pecot-workflow/hooks/README.md",
@@ -372,7 +372,7 @@
           },
           {
             "path": "plugins/pecot-workflow/skills/w-breakdown/SKILL.md",
-            "blob": "582d288e5d65da9870d4af7ef28b5eee385fe38d"
+            "blob": "cf5ea4b0175fb41e684799904a07395220fbdf7e"
           },
           {
             "path": "plugins/pecot-workflow/skills/w-handoff/SKILL.md",
@@ -400,7 +400,7 @@
           },
           {
             "path": "plugins/pecot-workflow/skills/w-ready/SKILL.md",
-            "blob": "ef377eb0972dc77a0874ce533504ce18898cd16f"
+            "blob": "3aaddf4bb8efb3ed2d3bcf4829d8c3a40ee636d1"
           },
           {
             "path": "plugins/pecot-workflow/skills/w-review/SKILL.md",

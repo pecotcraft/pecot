@@ -5,8 +5,8 @@
     "ライブラリの文書を context7 で調べるよう頼み、続けて依頼を送ると、context7 のサーバがつながる": {
       "kind": "assert",
       "result": "passed",
-      "commit": "4d94b469ead606bc995be49167dfe969c450db19",
-      "executed_at": "2026-12-10T00:43:27.888Z",
+      "commit": "634e16e5709f2ef99e40b6d89a342e364b5f49f4",
+      "executed_at": "2026-12-10T02:06:54.932Z",
       "read_files": {
         "known": true,
         "files": [
@@ -60,7 +60,7 @@
           },
           {
             "path": "libs/scenario-runs/src/cucumber/layer-label.ts",
-            "blob": "3bcaeae615c327a0bb5b0150be0bbe13677ef0ee"
+            "blob": "249cc6fb007f132fc94535b5f05e5531446b3a75"
           },
           {
             "path": "libs/scenario-runs/src/cucumber/profiles.mjs",
@@ -236,19 +236,19 @@
           },
           {
             "path": "plugins/pecot-workflow/agents/w-plan-reviewer.md",
-            "blob": "95ab1174079d62c9b32a33d107b21b22248e1e37"
+            "blob": "87fdf7465d742ef3648af634b2392886bcf0a1e4"
           },
           {
             "path": "plugins/pecot-workflow/cli/tests/features/cucumber.mjs",
-            "blob": "84324a78a8b51363c3991b1f26dcaa83e87d9ce3"
+            "blob": "c43591d4cd483be887f4d6f9a47e8aac0399cf24"
           },
           {
             "path": "plugins/pecot-workflow/cli/tests/features/pecot-workflow-context7-connects.feature",
-            "blob": "ee6bb522a99d95ff472069382cd29a12211f6026"
+            "blob": "8de5beecae729c522c615d2fc559d3bd1b876a15"
           },
           {
             "path": "plugins/pecot-workflow/cli/tests/features/steps/assert/plan-comment.ts",
-            "blob": "544eeb7b93fea97aa07f12bd968d0c3eddf639a4"
+            "blob": "034663e588b27a58761734456719f35cddebb7ae"
           },
           {
             "path": "plugins/pecot-workflow/cli/tests/features/steps/assert/workflows.ts",
@@ -256,11 +256,11 @@
           },
           {
             "path": "plugins/pecot-workflow/cli/tests/features/steps/eval/cuj-run.ts",
-            "blob": "3cd9d54a88610a8304d7a5dce6375cc558a233fb"
+            "blob": "2562207e75ba02924dcb7beba26255858a60b6a0"
           },
           {
             "path": "plugins/pecot-workflow/cli/tests/features/steps/eval/example-app.ts",
-            "blob": "7abf59dfcb2a40614b65aec73ebda89c4ba63d65"
+            "blob": "917ed6de1bbe40d65c2c24b0c025b68d0fc760ca"
           },
           {
             "path": "plugins/pecot-workflow/cli/tests/features/steps/eval/plan-comment.ts",
@@ -268,7 +268,7 @@
           },
           {
             "path": "plugins/pecot-workflow/cli/tests/features/steps/eval/plan-review.ts",
-            "blob": "7e05c1916fe1cf8d8a30129d4b300d919c103749"
+            "blob": "a9a6ad969b766a0432677e527b2438c3028bda35"
           },
           {
             "path": "plugins/pecot-workflow/cli/tests/features/support/mocks-plan-comment/issue-13-export/github/fixtures/issue_read/get-13.json",
@@ -276,11 +276,11 @@
           },
           {
             "path": "plugins/pecot-workflow/cli/tests/features/support/mocks-plan-comment/plan-export/github/fixtures/issue_read/get_comments-13.json",
-            "blob": "822573a50a992abb8316e188a14b85c1d6d4e7cb"
+            "blob": "03d42710fae44f28716cdd11574bcd6a032161a8"
           },
           {
             "path": "plugins/pecot-workflow/cli/tests/features/support/mocks-plan-comment/plan-greet/github/fixtures/issue_read/get_comments-13.json",
-            "blob": "cbb5f2b6314474f604bb57804df6a49dadbadbea"
+            "blob": "446e9048e4d192b9ff4277889edfe02feb558558"
           },
           {
             "path": "plugins/pecot-workflow/cli/tests/features/support/mocks-plan-comment/pr-14-export/github/fixtures/pull_request_read/get-14.json",
@@ -560,7 +560,7 @@
           },
           {
             "path": "plugins/pecot-workflow/skills/w-breakdown/SKILL.md",
-            "blob": "582d288e5d65da9870d4af7ef28b5eee385fe38d"
+            "blob": "cf5ea4b0175fb41e684799904a07395220fbdf7e"
           },
           {
             "path": "plugins/pecot-workflow/skills/w-handoff/SKILL.md",
@@ -588,7 +588,7 @@
           },
           {
             "path": "plugins/pecot-workflow/skills/w-ready/SKILL.md",
-            "blob": "ef377eb0972dc77a0874ce533504ce18898cd16f"
+            "blob": "3aaddf4bb8efb3ed2d3bcf4829d8c3a40ee636d1"
           },
           {
             "path": "plugins/pecot-workflow/skills/w-review/SKILL.md",
