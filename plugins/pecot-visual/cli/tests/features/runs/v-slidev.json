@@ -2,6 +2,23 @@
   "schema": 2,
   "feature": "plugins/pecot-visual/cli/tests/features/v-slidev.feature",
   "scenarios": {
+    "アウトラインを承認すると、図を含む 5 枚のページを作成し、lint を通す": {
+      "kind": "eval",
+      "result": "passed",
+      "commit": "e4f143474e0b563a972f13b061a843737489e19c",
+      "executed_at": "2026-12-10T03:30:34.933Z",
+      "read_files": {
+        "known": false,
+        "files": []
+      },
+      "eval": {
+        "runs": 3,
+        "pass_rate": 1,
+        "threshold": 0.66,
+        "without_plugin_pass_rate": 0.3333333333333333,
+        "previous_pass_rate": null
+      }
+    },
     "テーマを指定してスライドを頼むと、talk-dir を作成してからアウトラインの承認をカードで聞く": {
       "kind": "eval",
       "result": "passed",
@@ -1015,8 +1032,8 @@
     "テーマを指定して旧形式の talk-dir の移行を頼むと、talk-dir の同期の手順を読んで slide_sync を呼ぶ": {
       "kind": "eval",
       "result": "passed",
-      "commit": "7e45190578a5b61e6ed14fe288f88a9fa6e95421",
-      "executed_at": "2026-12-10T03:18:28.749Z",
+      "commit": "e4f143474e0b563a972f13b061a843737489e19c",
+      "executed_at": "2026-12-10T03:36:43.680Z",
       "read_files": {
         "known": true,
         "files": [
@@ -1138,7 +1155,7 @@
           },
           {
             "path": "libs/scenario-runs/src/domain/eval-case.ts",
-            "blob": "1f76a70342c0865e7ee79b7b0436baf5ed4a87ac"
+            "blob": "5b80b099bd2e1a5487e4b1eea0a007b755451970"
           },
           {
             "path": "libs/scenario-runs/src/domain/eval-output.ts",
@@ -1858,7 +1875,7 @@
           },
           {
             "path": "plugins/pecot-visual/cli/tests/features/steps/eval/visual.ts",
-            "blob": "bd43c5c2319e40c3d0cca2cd4fe50aafd4f56185"
+            "blob": "e0e3df3ce0be5ce4e27d06b2219d8a75d7747ec6"
           },
           {
             "path": "plugins/pecot-visual/cli/tests/features/support/create-talk-directory.mjs",
@@ -1882,7 +1899,7 @@
           },
           {
             "path": "plugins/pecot-visual/cli/tests/features/v-slidev.feature",
-            "blob": "bd624a972c4c78dab18700e46c2281bac0353e38"
+            "blob": "eee7763f0262266044b4499f3a8b1a9dfbeb9daa"
           },
           {
             "path": "plugins/pecot-visual/cli/tsconfig.build.json",
@@ -1990,15 +2007,15 @@
           },
           {
             "path": "plugins/pecot-visual/skills/v-drawio/SKILL.md",
-            "blob": "4dc9dd827e57f9d0d8845a4855e29d9e450af1ec"
+            "blob": "c547e834d5a44be7c8f0b2f332cc87dda4bad742"
           },
           {
             "path": "plugins/pecot-visual/skills/v-evidence/SKILL.md",
-            "blob": "c99e6276a94eecb58ed82d73356c6e06b06258d6"
+            "blob": "64cdb4976bb20439cb9b64432dd23e3496cafbe8"
           },
           {
             "path": "plugins/pecot-visual/skills/v-slidev/SKILL.md",
-            "blob": "17217d9643837aebbd25ce54517d8a885702d54c"
+            "blob": "543450b958bf338ca616d5ddb2f6632db02d80eb"
           },
           {
             "path": "plugins/pecot-visual/skills/v-slidev/references/implementation-guide.md",
@@ -2019,14 +2036,14 @@
         "pass_rate": 1,
         "threshold": 0.66,
         "without_plugin_pass_rate": 0.3333333333333333,
-        "previous_pass_rate": null
+        "previous_pass_rate": 1
       }
     },
     "テーマを指定せずにスライドを頼むと、talk-dir を作成せずにテーマを決定のカードで聞く": {
       "kind": "eval",
       "result": "passed",
-      "commit": "c61977393e9cdc9bbef6cdd886f0c437d3a37602",
-      "executed_at": "2026-12-10T03:24:13.865Z",
+      "commit": "e4f143474e0b563a972f13b061a843737489e19c",
+      "executed_at": "2026-12-10T03:43:17.152Z",
       "read_files": {
         "known": true,
         "files": [
@@ -2164,7 +2181,7 @@
           },
           {
             "path": "plugins/pecot-visual/cli/tests/features/steps/eval/visual.ts",
-            "blob": "f36916ab067f1d92a18f5265def3d9ca62bc5799"
+            "blob": "e0e3df3ce0be5ce4e27d06b2219d8a75d7747ec6"
           },
           {
             "path": "plugins/pecot-visual/cli/tests/features/support/create-talk-directory.mjs",
@@ -2188,7 +2205,7 @@
           },
           {
             "path": "plugins/pecot-visual/cli/tests/features/v-slidev.feature",
-            "blob": "bd624a972c4c78dab18700e46c2281bac0353e38"
+            "blob": "eee7763f0262266044b4499f3a8b1a9dfbeb9daa"
           },
           {
             "path": "plugins/pecot-visual/hooks/README.md",
@@ -2300,8 +2317,8 @@
         "runs": 3,
         "pass_rate": 0.7777777777777777,
         "threshold": 0.66,
-        "without_plugin_pass_rate": 0.5555555555555555,
-        "previous_pass_rate": 0.6666666666666666
+        "without_plugin_pass_rate": 0.4444444444444444,
+        "previous_pass_rate": 0.7777777777777777
       }
     },
     "テーマを指定せずに旧形式の talk-dir の移行を頼むと、slide_sync を呼ばずにテーマを決定のカードで聞く": {
