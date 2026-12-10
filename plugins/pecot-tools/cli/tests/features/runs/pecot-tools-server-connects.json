@@ -5,8 +5,8 @@
     "AWS の呼び出し元の確認を頼み、続けて依頼を送ると、pecot-tools のサーバがつながり、許可リストのツールが並ぶ": {
       "kind": "assert",
       "result": "passed",
-      "commit": "40590ad0747b86cb7ead80f6ac70874c5a47924e",
-      "executed_at": "2026-12-09T14:46:09.833Z",
+      "commit": "4d94b469ead606bc995be49167dfe969c450db19",
+      "executed_at": "2026-12-10T00:43:27.535Z",
       "read_files": {
         "known": true,
         "files": [
@@ -68,7 +68,7 @@
           },
           {
             "path": "libs/scenario-runs/src/cucumber/assert/sandbox.ts",
-            "blob": "3566dba917ad359a9ead7f10845938cb35f3e81d"
+            "blob": "746871532ee137f90e0d8a972dd860e55c9a590f"
           },
           {
             "path": "libs/scenario-runs/src/cucumber/assert/session-run.ts",
@@ -76,19 +76,19 @@
           },
           {
             "path": "libs/scenario-runs/src/cucumber/assert/steps.ts",
-            "blob": "9a1b4cd4a6f327ca4898714812f49c87f64eed27"
+            "blob": "617ae1d3e0a86f0514fd4a9abf67670ca04cf785"
           },
           {
             "path": "libs/scenario-runs/src/cucumber/assert/world.ts",
-            "blob": "209cfd4b5686f766e9c973b0fe0e70ad9eb79e1a"
+            "blob": "6a31cfff4e5f57977aae0a083dea5a13fdc49419"
           },
           {
             "path": "libs/scenario-runs/src/cucumber/eval/context.ts",
-            "blob": "8867c7eff08af7004b9d353c7c65141193b7b0fe"
+            "blob": "9e27d634da0c30ecbe66e7a99d4151682ace7819"
           },
           {
             "path": "libs/scenario-runs/src/cucumber/eval/givens.ts",
-            "blob": "64a8eeae25b3716b26b2e413e901f8c10c21d895"
+            "blob": "c8a50dcc6b32da19a9a2d0b61df077c4e925069e"
           },
           {
             "path": "libs/scenario-runs/src/cucumber/eval/index.ts",
@@ -96,15 +96,15 @@
           },
           {
             "path": "libs/scenario-runs/src/cucumber/eval/run.ts",
-            "blob": "0b36c67eaa8fb29d14f2180d8bb707fce4658d36"
+            "blob": "c1f328c1c1ede012aaf33f702a9c7868428bf833"
           },
           {
             "path": "libs/scenario-runs/src/cucumber/eval/steps.ts",
-            "blob": "1afdc0ac228700a085e3dc9f4179dd65d63289bb"
+            "blob": "4bb2e0c1b79839aeb5b718ae38030732a8d7c485"
           },
           {
             "path": "libs/scenario-runs/src/cucumber/eval/world.ts",
-            "blob": "94770e90bb11ab0ab3a11a4c9a319b0fd558abf7"
+            "blob": "acab77a278ceea3a999f903b8f77377a3e616972"
           },
           {
             "path": "libs/scenario-runs/src/cucumber/layer-label.ts",
@@ -156,7 +156,7 @@
           },
           {
             "path": "libs/scenario-runs/src/infra/thread-bridge.ts",
-            "blob": "13ac39fdb9aca61ecceefc63eb3e7fbc1e518f39"
+            "blob": "a184722f8fe0939273e8ceeacd507ff81e228f94"
           },
           {
             "path": "nx.json",
@@ -464,11 +464,11 @@
           },
           {
             "path": "plugins/pecot-workflow/agents/w-implementer.md",
-            "blob": "e21eef8964f0ae26e1cf072f4f01e3da9f2703cd"
+            "blob": "4f983b1d5b1ed4939cd14b7aa6fd32b974dc8623"
           },
           {
             "path": "plugins/pecot-workflow/agents/w-plan-reviewer.md",
-            "blob": "73e80e039adf72ef3a8508bcb7968f1480537c8e"
+            "blob": "95ab1174079d62c9b32a33d107b21b22248e1e37"
           },
           {
             "path": "plugins/pecot-workflow/hooks/README.md",
@@ -584,7 +584,7 @@
           },
           {
             "path": "plugins/pecot-workflow/skills/w-active/SKILL.md",
-            "blob": "a21610efd111749c288a013b424636198ad061d2"
+            "blob": "10e6f16ef7038f4979fa40bb7cfa6fb4b8d96e22"
           },
           {
             "path": "plugins/pecot-workflow/skills/w-backlog/SKILL.md",
@@ -596,11 +596,11 @@
           },
           {
             "path": "plugins/pecot-workflow/skills/w-handoff/SKILL.md",
-            "blob": "9fbeead2619ab2c3ccdb60d8ff2d4c951b32179e"
+            "blob": "31bd78be1f25dfc86ae81c052cee730193d2826b"
           },
           {
             "path": "plugins/pecot-workflow/skills/w-help/SKILL.md",
-            "blob": "e6d26c18cc2d0a899b9efbaf004e0968681f9e1e"
+            "blob": "ea32dd8c263ea7f4cce456d8a389b80c0af8a108"
           },
           {
             "path": "plugins/pecot-workflow/skills/w-issueize/SKILL.md",
@@ -612,11 +612,11 @@
           },
           {
             "path": "plugins/pecot-workflow/skills/w-pr/SKILL.md",
-            "blob": "2d31c2f7da32a82d7e91409c479f88ae2ec05f6c"
+            "blob": "f41239d505c79eaf89fdd28c1dd076a4d627d6c5"
           },
           {
             "path": "plugins/pecot-workflow/skills/w-quick/SKILL.md",
-            "blob": "1595b92edc138286f494956098b6e4c0734a3d26"
+            "blob": "986b4b3a6f54287deb8582f0cc07e7a498b1a2c5"
           },
           {
             "path": "plugins/pecot-workflow/skills/w-ready/SKILL.md",
@@ -624,7 +624,7 @@
           },
           {
             "path": "plugins/pecot-workflow/skills/w-review/SKILL.md",
-            "blob": "316dd859f2f2d35d71784a651dea398bb6d1242d"
+            "blob": "9b980a43b95f376ad69d3319585421b73699f89d"
           }
         ]
       },
