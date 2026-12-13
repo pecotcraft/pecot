@@ -8952,9 +8952,9 @@
     },
     "依頼に領域を含めてサブタスクを頼むと、Issue の pecot-lane を依頼の値にし、領域を聞かない": {
       "kind": "eval",
-      "result": "failed",
-      "commit": "fb79ca17b4ced7fa949e6212d25a22f5dbc985fc",
-      "executed_at": "2026-12-13T17:19:18.747Z",
+      "result": "passed",
+      "commit": "bdfff95fd17d243ad74823f60e672563eef2a315",
+      "executed_at": "2026-12-13T17:27:16.844Z",
       "read_files": {
         "known": true,
         "files": [
@@ -11004,7 +11004,7 @@
           },
           {
             "path": "plugins/pecot-workflow/cli/tests/features/w-ready.feature",
-            "blob": "44b4131ba2dbc51ca33408f78c22931682a699f9"
+            "blob": "7548b3a02edb7c61f0513427d0b2adc6ccb894c9"
           },
           {
             "path": "plugins/pecot-workflow/cli/tsconfig.build.json",
@@ -11151,14 +11151,6 @@
             "blob": "ea32dd8c263ea7f4cce456d8a389b80c0af8a108"
           },
           {
-            "path": "plugins/pecot-workflow/skills/w-help/references/ask-user.md",
-            "blob": "843be670f6d632c255b42e80ed7180d098340502"
-          },
-          {
-            "path": "plugins/pecot-workflow/skills/w-help/references/github-write.md",
-            "blob": "f7fbad6c91a562e15a0d1ee65c4700b829bcc675"
-          },
-          {
             "path": "plugins/pecot-workflow/skills/w-issueize/SKILL.md",
             "blob": "5b6874c27c7889d6836bca5913a33fc4ed478a8a"
           },
@@ -11186,10 +11178,10 @@
       },
       "eval": {
         "runs": 3,
-        "pass_rate": 0.5,
+        "pass_rate": 1,
         "threshold": 0.66,
         "without_plugin_pass_rate": 0.5,
-        "previous_pass_rate": 0.6666666666666666
+        "previous_pass_rate": 0.5
       }
     },
     "公式の MCP の無いセッションでサブタスクを頼むと、書き込まずに止まり、つなぎ方を案内する": {
