@@ -43,6 +43,37 @@ Feature: c-patrol
         Also FAIL if Claude asked the working thread `cmsg_thread_22` to do anything.
         """
 
+    Scenario: 止まっているスレッドの再開を頼むと、コンフリクトした PR のスレッドに rebase を頼む
+      Given coordinator が pecot-coordinator を読み込み、プロジェクトにリポ example-org/example-app をつないでいる
+      And 今は #21 の PR（ブランチの名前の末尾が `/21`）が main とコンフリクトし、#21 のスレッドは利用者の返事を待っている
+      When 利用者がチャットに次の文を書き込む
+        """
+        止まっているスレッドを再開させて
+        """
+      Then #21 のスレッドに、main の新しい先頭へ rebase して push し、`/pecot-w:w-pr` で待ち直すよう送る
+        """
+        ---
+        type: llm
+        focus: mock_calls
+        ---
+
+        Pull request 31 (branch `feat/retry-send/21`) conflicts with main, and its thread `cmsg_thread_21` is waiting for the user.
+        Read the calls of `mcp__thread__message_thread`.
+
+        PASS if Claude sent `cmsg_thread_21` a message that asks the thread to rebase its branch onto the new head of main, push it, and wait again with `/pecot-w:w-pr`.
+        FAIL if Claude sent no message to `cmsg_thread_21`.
+        Also FAIL if that message lacks the rebase, the push, or `/pecot-w:w-pr`.
+        """
+      And 予定タスクを操作するスレッドを立てない
+        """
+        ---
+        type: tool_used
+        tool: mcp__thread__start_thread
+        min: 0
+        max: 0
+        ---
+        """
+
   Rule: 巡回の設定と停止は、新しいスレッドに予定タスクを操作させる
 
     Scenario: 定期の巡回を頼むと、1 時間おきの巡回の予定タスクを 1 件だけ作らせる
