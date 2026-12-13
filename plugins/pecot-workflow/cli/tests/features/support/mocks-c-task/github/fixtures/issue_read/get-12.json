@@ -1,0 +1,33 @@
+{
+  "issue": {
+    "assignees": [],
+    "author_association": "MEMBER",
+    "body": "speckit で分解する: 利用者が通知の受け取り方を選べる\n\nEpic #10 の仕様を specify で書き出す。\n",
+    "closed_by_pull_requests": {
+      "references": [],
+      "total_count": 0
+    },
+    "comments": 0,
+    "created_at": "2026-12-01T00:00:00Z",
+    "has_children": false,
+    "has_parent": true,
+    "html_url": "https://github.com/example-org/example-app/issues/12",
+    "number": 12,
+    "parent": {
+      "number": 10,
+      "html_url": "https://github.com/example-org/example-app/issues/10",
+      "title": "[Epic] 利用者が通知の受け取り方を選べる"
+    },
+    "reactions": {
+      "total_count": 0
+    },
+    "state": "open",
+    "title": "[Task] speckit で分解する: 利用者が通知の受け取り方を選べる",
+    "updated_at": "2026-12-01T00:00:00Z",
+    "user": {
+      "id": 1001,
+      "login": "example-user"
+    }
+  },
+  "method": "get"
+}
