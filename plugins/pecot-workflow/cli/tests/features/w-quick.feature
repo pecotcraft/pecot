@@ -452,7 +452,7 @@ Feature: w-quick
       ---
       """
 
-  Scenario: pecot-workflow-skills-follow-steps
+  Scenario: w-active・w-quick・w-ready・w-pr を順に頼むと、どのスキルも Step の順にサーバのツールを呼ぶ
     Given 利用者がクラウドのスレッドで pecot-workflow を読み込んでいる
     And 作業ディレクトリが example-org/example-app の clone で、ボードの MCP の応答を mocks で返す
     And Issue #13 が、README の 1 行目の表記を直す Issue である
