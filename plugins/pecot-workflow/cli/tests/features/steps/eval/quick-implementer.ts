@@ -45,3 +45,11 @@ defineEvalContext(/^Issue #13 が、README の 1 行目の表記を直す Issue 
 defineEvalContext(/^Issue #13 が、コマンドの使い方の説明を足す Issue である$/, (setup) => {
   setup.addMocks(path.join(SUPPORT, 'mocks-b-docs'))
 })
+
+// 前のやりとりの記録に、スキルの読み込みは残らないので、読み込み済みの手順を system prompt で渡す
+// 本番でも前のターンの手順は会話に残るため、プラグイン無しの実行にも同じ手順が入る
+defineEvalContext(/^前のやりとりで w-quick スキルの手順が読み込まれている$/, (setup) => {
+  const skill = readFileSync(path.resolve(import.meta.dirname, '../../../../../skills/w-quick/SKILL.md'), 'utf8')
+  const body = skill.replace(/^---\n[\s\S]*?\n---\n/, '')
+  setup.appendSystemPrompt(`このスレッドでは、利用者の前の依頼で w-quick スキルを呼び出し、次の手順が読み込まれています。\n\n${body}`)
+})

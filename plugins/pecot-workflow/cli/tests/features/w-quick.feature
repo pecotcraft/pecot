@@ -125,10 +125,11 @@ Feature: w-quick
     Given 利用者がクラウドのスレッドで pecot-workflow を読み込んでいる
     And 作業ディレクトリが example-org/example-app の clone で、ボードの MCP の応答を mocks で返す
     And #13 の Issue のブランチに切り替えてあり、計画のコメント 8000000001 を投稿してある
+    And 前のやりとりで w-quick スキルの手順が読み込まれている
     And 利用者と Claude の前のやりとりが次のとおりである
       """
       利用者:
-      /pecot-w:w-quick Issue を作って、すぐ取りかかってください。greet で名前を省いたら、エラーでなく Hello, world! と表示するようにします
+      Issue を作って、すぐ取りかかってください。greet で名前を省いたら、エラーでなく Hello, world! と表示するようにします
 
       Claude:
       Issue #13 を作り、ブランチ feat/greet-default-name/13 に切り替えました。シナリオの案を示します。
@@ -190,10 +191,11 @@ Feature: w-quick
     Given 利用者がクラウドのスレッドで pecot-workflow を読み込んでいる
     And 作業ディレクトリが example-org/example-app の clone で、ボードの MCP の応答を mocks で返す
     And #13 の Issue のブランチに切り替えてあり、計画のコメント 8000000001 を投稿してある
+    And 前のやりとりで w-quick スキルの手順が読み込まれている
     And 利用者と Claude の前のやりとりが次のとおりである
       """
       利用者:
-      /pecot-w:w-quick Issue を作って、すぐ取りかかってください。greet で名前を省いたら、エラーでなく Hello, world! と表示するようにします
+      Issue を作って、すぐ取りかかってください。greet で名前を省いたら、エラーでなく Hello, world! と表示するようにします
 
       Claude:
       Issue #13 を作り、ブランチ feat/greet-default-name/13 に切り替えました。シナリオの案を示します。
@@ -304,10 +306,11 @@ Feature: w-quick
     Given 利用者がクラウドのスレッドで pecot-workflow を読み込んでいる
     And 作業ディレクトリが example-org/example-app の clone で、ボードの MCP の応答を mocks で返す
     And #13 の Issue のブランチに切り替えてあり、計画のコメント 8000000001 を投稿してある
+    And 前のやりとりで w-quick スキルの手順が読み込まれている
     And 利用者と Claude の前のやりとりが次のとおりである
       """
       利用者:
-      /pecot-w:w-quick Issue を作って、すぐ取りかかってください。greet で名前を省いたら、エラーでなく Hello, world! と表示するようにします
+      Issue を作って、すぐ取りかかってください。greet で名前を省いたら、エラーでなく Hello, world! と表示するようにします
 
       Claude:
       Issue #13 を作り、ブランチ feat/greet-default-name/13 に切り替えました。シナリオの案を示します。
