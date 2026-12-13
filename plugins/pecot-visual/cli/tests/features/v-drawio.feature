@@ -5,6 +5,7 @@ Feature: v-drawio
 
     Scenario: AWS の構成図を頼むと、aws の DESIGN.md を渡し、表示用 HTML を作業ディレクトリに書き出す
       Given 利用者がクラウドのスレッドで pecot-visual を読み込んでいる
+      And Chromium が、クラウドのスレッドと同じくプロキシの証明書を信頼する
       When 利用者が次の依頼を送る
         """
         S3・Lambda・DynamoDB を使う AWS の構成図を draw.io で描いて
@@ -38,6 +39,7 @@ Feature: v-drawio
 
     Scenario: Azure の構成図を頼むと、azure の DESIGN.md と ICONS.md を渡し、表示用 HTML を作業ディレクトリに書き出す
       Given 利用者がクラウドのスレッドで pecot-visual を読み込んでいる
+      And Chromium が、クラウドのスレッドと同じくプロキシの証明書を信頼する
       When 利用者が次の依頼を送る
         """
         Azure の Web アプリの構成図を draw.io で描いて
@@ -72,6 +74,7 @@ Feature: v-drawio
 
     Scenario: インフォグラフィックを頼むと、品質の判定で残った案から選ぶ決定のカードを出す
       Given 利用者がクラウドのスレッドで pecot-visual を読み込んでいる
+      And Chromium が、クラウドのスレッドと同じくプロキシの証明書を信頼する
       And Claude はスレッドの返信と決定のカードで利用者に伝える
       And 作業ディレクトリの `README.md` に、pecot の 3 つのプラグインの役割が書かれている
       When 利用者が次の依頼を送る
