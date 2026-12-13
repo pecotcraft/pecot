@@ -79,8 +79,9 @@ git checkout feat/description/123
 
 利用者が観測する振る舞いを変更する Issue では、[計画前の発見と clarify](../w-help/references/plan-clarify.md) の「発見」に従って、次の順に進める。
 
-1. シナリオの案を作り、Rule・Scenario の見出しと Given・When・Then の箇条書きの全文を、スレッドに投稿して利用者に示す。考えた案は、投稿するまで利用者には見えない
-2. 合意の決定のカードを [利用者に聞く](../w-help/references/ask-user.md) のとおりに出し、手番を終える
+1. シナリオの案を、Rule・Scenario の見出しと Given・When・Then の箇条書きで作る
+2. 作った案の全文を、スレッドに投稿して利用者に示す。考えた案は、投稿するまで利用者には見えない
+3. 投稿の後に、合意の決定のカードを [利用者に聞く](../w-help/references/ask-user.md) のとおりに出し、手番を終える
 
 合意を得たら Step 5 へ進み、合意したシナリオを計画の Rules に書く。
 
