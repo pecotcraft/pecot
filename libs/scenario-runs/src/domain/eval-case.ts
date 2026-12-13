@@ -35,11 +35,22 @@ const PECOT_WORKFLOW_TOOLS: readonly string[] = [
 ]
 
 const GIT_COMMANDS: readonly string[] = [
-  'status', 'log', 'diff', 'show', 'branch', 'rev-parse', 'fetch', 'pull', 'checkout', 'switch', 'remote',
-  'add', 'commit', 'push', 'rebase', 'merge', 'stash', 'reset', 'restore', 'rm', 'worktree',
+  'status', 'log', 'diff', 'show', 'branch', 'rev-parse', 'fetch', 'pull', 'checkout', 'switch',
+  'add', 'commit', 'rebase', 'merge', 'stash', 'reset', 'restore', 'rm', 'worktree',
+  'remote -v', 'remote get-url', 'push origin', 'push -u origin',
 ]
 
-// scaffold の origin は手元の bare リポなので、push と git を書き換えるツールも外へ出ない
+// 子が node で動かせるスキルのスクリプト
+const SKILL_SCRIPTS: readonly string[] = [
+  'w-onboarding/scripts/board-url.cjs',
+  'w-onboarding/scripts/detect-sibling-config.cjs',
+  'w-pr/scripts/fetch-render.cjs',
+  'w-pr/scripts/push-ops-files.cjs',
+  'w-pr/scripts/serve-preview.cjs',
+  'w-pr/scripts/wait-pr.cjs',
+]
+
+// push は origin（scaffold の手元の bare リポ）にだけ許す。リモートの URL は書き換えさせない
 const ALLOWED_TOOLS: ReadonlyMap<string, readonly string[]> = new Map([
   ['pecot-workflow', [
     'Write',
@@ -48,8 +59,9 @@ const ALLOWED_TOOLS: ReadonlyMap<string, readonly string[]> = new Map([
     'ReadMcpResourceTool',
     'ListMcpResourcesTool',
     ...GIT_COMMANDS.map(command => `Bash(git ${command} *)`),
-    // スキルの scripts/*.cjs を動かすために要る。スキルの allowed-tools は eval の許可を広げない
-    'Bash(node *)',
+    // スキルの allowed-tools は eval の許可を広げないので、スクリプトと node のテストを名指しで許す
+    ...SKILL_SCRIPTS.map(script => `Bash(node */skills/${script} *)`),
+    'Bash(node --test *)',
     ...PECOT_WORKFLOW_TOOLS.map(tool => `mcp__plugin_pecot-w_pecot-workflow__${tool}`),
   ]],
 ])

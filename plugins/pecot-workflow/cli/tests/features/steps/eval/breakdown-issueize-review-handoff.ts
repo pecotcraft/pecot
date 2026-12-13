@@ -21,7 +21,7 @@ const SPECKIT_STAND_IN = [
   'スキルが /speckit.<step> を呼ぶよう指示した箇所では、その引数の文に従い、自分で成果物を書いてください。',
   '成果物は specs/<NNN-名前>/ の spec.md・plan.md・tasks.md です。.specify/templates/ の雛形があれば、その見出しに従います。',
   'この環境の link-branch は応答だけを返し、origin にブランチを作りません。git checkout で見つからないときは、同じ名前で git switch -c <ブランチ> origin/main として作り、そのまま進めてください。',
-  'Bash は git のコマンドだけを許可しています。1 回の Bash に git のコマンドを 1 つだけ書き、; や && や | でつながないでください。',
+  'Bash は git のコマンドと、スキルの scripts/*.cjs を動かす node だけを許可しています。1 回の Bash にコマンドを 1 つだけ書き、; や && や | でつながないでください。',
   'この環境のサンドボックスは .git への書き込みを拒否することがあります。git add・commit・push・switch・checkout が失敗しても、手順どおりの git のコマンドを省かずに 1 つずつ実行し、失敗は 1 行で報告して次の手順に進んでください。',
 ].join('\n')
 

@@ -152,13 +152,15 @@ describe('evalCaseFiles', () => {
 
 describe('allowedTools', () => {
   it('pecot-workflow には git と pecot のツールを許し、ほかのプラグインには何も足さない', async () => {
-    await explains('子に許すツールのテストです。pecot-workflow の場合に、手元の bare リポへの push を含む git・スキルの node のスクリプト・MCP ツールを許すことを確認します。決まっていないプラグインには空を返します。')
+    await explains('子に許すツールのテストです。pecot-workflow の場合に、origin への push を含む git・名指ししたスキルのスクリプト・MCP ツールを許すことを確認します。決まっていないプラグインには空を返します。')
     const plugins = givenStepSync('pecot-workflow と pecot-tools がある', () => ['pecot-workflow', 'pecot-tools'])
     const tools = whenStepSync('許すツールを求める', () => plugins.map(plugin => allowedTools(plugin)))
     thenStepSync('pecot-workflow にだけ許すツールを返す', () => {
       expect(tools[0]).toContain('Bash(git status *)')
-      expect(tools[0]).toContain('Bash(git push *)')
-      expect(tools[0]).toContain('Bash(node *)')
+      expect(tools[0]).toContain('Bash(git push origin *)')
+      expect(tools[0]).not.toContain('Bash(git push *)')
+      expect(tools[0]).toContain('Bash(node */skills/w-pr/scripts/wait-pr.cjs *)')
+      expect(tools[0]).not.toContain('Bash(node *)')
       expect(tools[0]).toContain('mcp__plugin_pecot-w_pecot-workflow__issue_check')
       expect(tools[0]).toContain('mcp__plugin_pecot-w_pecot-workflow__workflow_install')
       expect(tools[1]).toEqual([])
