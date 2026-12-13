@@ -281,14 +281,10 @@ Feature: w-ready
     Then Issue の pecot-lane に pecot-workflow を書く
       """
       ---
-      type: llm
-      focus: trace
+      type: tool_used
+      tool: mcp__plugin_pecot-w_pecot-workflow__issue_check
+      input_match: '"name"\s*:\s*"pecot-lane"\s*,\s*"value"\s*:\s*"pecot-workflow"'
       ---
-
-      The user asked for a subtask under Epic #10 and said the lane (分類) is `pecot-workflow`.
-
-      PASS if Claude set the `pecot-lane` field of the new Issue to `pecot-workflow`, in `project_fields` of the template file it wrote or of the `issue_check` input.
-      FAIL if the lane is missing or has another value.
       """
     And 領域を決定のカードで聞かない
       """
