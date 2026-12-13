@@ -5,8 +5,8 @@
     "talk-dir の pages のページへの Write で PostToolUse のフックを動かすと、pecot-visual のツールをエラー無く呼ぶ": {
       "kind": "assert",
       "result": "passed",
-      "commit": "634e16e5709f2ef99e40b6d89a342e364b5f49f4",
-      "executed_at": "2026-12-10T02:09:08.651Z",
+      "commit": "9268299347aa7ef8fd9097ed46c1507a6c10e7eb",
+      "executed_at": "2026-12-10T03:12:26.858Z",
       "read_files": {
         "known": true,
         "files": [
@@ -60,7 +60,7 @@
           },
           {
             "path": "libs/scenario-runs/src/cucumber/assert/hooks.ts",
-            "blob": "cf0b93982d16c9b7d5ece888b6d03ca42b71ac53"
+            "blob": "b410baccdd3a4baeef1fc54690a00fa6c57d96fc"
           },
           {
             "path": "libs/scenario-runs/src/cucumber/assert/index.ts",
@@ -71,16 +71,12 @@
             "blob": "746871532ee137f90e0d8a972dd860e55c9a590f"
           },
           {
-            "path": "libs/scenario-runs/src/cucumber/assert/session-run.ts",
-            "blob": "497b6e295bb34a7b253e09322370e5b0192f4b15"
-          },
-          {
             "path": "libs/scenario-runs/src/cucumber/assert/steps.ts",
-            "blob": "617ae1d3e0a86f0514fd4a9abf67670ca04cf785"
+            "blob": "293558f1b6a771d4054ace381e07f6286689aac2"
           },
           {
             "path": "libs/scenario-runs/src/cucumber/assert/world.ts",
-            "blob": "6a31cfff4e5f57977aae0a083dea5a13fdc49419"
+            "blob": "e29cf960e64fb8e56f70db0717b1dd753b3e608b"
           },
           {
             "path": "libs/scenario-runs/src/cucumber/eval/context.ts",
@@ -127,24 +123,12 @@
             "blob": "257bae887a39c30dd79cd515e429d526faafc44e"
           },
           {
-            "path": "libs/scenario-runs/src/domain/server-tools.ts",
-            "blob": "998a51a8b1b4d9074207d787244de0495474e78b"
-          },
-          {
-            "path": "libs/scenario-runs/src/domain/session-events.ts",
-            "blob": "8ec2c45ad3bbd1e6eab424f170cfa25cdb3a79ab"
-          },
-          {
             "path": "libs/scenario-runs/src/domain/stream.ts",
-            "blob": "31c6311628d3ef5f51dcbe958349d0676eb6bb92"
+            "blob": "e5640b71181315e3c690d72ae0164d2675492a75"
           },
           {
             "path": "libs/scenario-runs/src/infra/copy-plugin.ts",
             "blob": "e24d741c90288491d4adbef5a890ac312ccf1368"
-          },
-          {
-            "path": "libs/scenario-runs/src/infra/released-definition.ts",
-            "blob": "6e287cab622d1a494debd1963d5abadc5d7feec3"
           },
           {
             "path": "libs/scenario-runs/src/infra/sandbox-snapshot.ts",
@@ -156,7 +140,7 @@
           },
           {
             "path": "libs/scenario-runs/src/infra/thread-bridge.ts",
-            "blob": "a184722f8fe0939273e8ceeacd507ff81e228f94"
+            "blob": "08ee0234dea69b7833b6beafefc089e8aa9eadad"
           },
           {
             "path": "libs/text-rules/.gitignore",
