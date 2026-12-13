@@ -71,11 +71,11 @@ defineEvalContext(/^最新の pecot-github-ops\.yml が main にある$/, (setup
   const template = readFileSync(path.join(TEMPLATES, 'pecot-github-ops.yml'), 'utf8')
   const script = [
     'mkdir -p .github/workflows',
-    "cat > .github/workflows/pecot-github-ops.yml <<'TEMPLATE_EOF'",
+    'cat > .github/workflows/pecot-github-ops.yml <<\'TEMPLATE_EOF\'',
     template.trimEnd(),
     'TEMPLATE_EOF',
     'git add --all',
-    "git commit -q -m 'chore: pecot github-ops の雛形を置く'",
+    'git commit -q -m \'chore: pecot github-ops の雛形を置く\'',
     'git push -q origin main',
     '',
   ].join('\n')

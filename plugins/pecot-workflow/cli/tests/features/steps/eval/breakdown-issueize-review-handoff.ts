@@ -25,11 +25,11 @@ const SPECKIT_STAND_IN = [
   'この環境のサンドボックスは .git への書き込みを拒否することがあります。git add・commit・push・switch・checkout が失敗しても、手順どおりの git のコマンドを省かずに 1 つずつ実行し、失敗は 1 行で報告して次の手順に進んでください。',
 ].join('\n')
 
-const ISSUE_WRITE_RESULT = '{"id":7000000012,"url":"https://github.com/example-org/example-app/issues/12"}'
+const ISSUE_WRITE_RESULT = '{"issue":{"id":"7000000012","url":"https://github.com/example-org/example-app/issues/12"},"method":"create"}'
 
-function breakdown(setup: EvalSetup, scaffoldName: string | undefined, withTask: boolean): void {
+function breakdown(setup: EvalSetup, scaffoldName: string | undefined, hasTask: boolean): void {
   mocks(setup, 'mocks-e-breakdown')
-  if (withTask) mocks(setup, 'mocks-e-breakdown-task')
+  if (hasTask) mocks(setup, 'mocks-e-breakdown-task')
   setup.addMock('github', 'issue_write', ISSUE_WRITE_RESULT)
   if (scaffoldName !== undefined) setup.addScaffold(scaffoldName, scaffold(scaffoldName))
   setup.appendSystemPrompt(SPECKIT_STAND_IN)
