@@ -8,7 +8,7 @@ Feature: w-ready
       And 作業ディレクトリが example-org/example-app の clone で、ボードの MCP の応答を mocks で返す
       And MCP サーバ github のツール issue_write が次の結果を返す
         """
-        {"id":"7000000012","url":"https://github.com/example-org/example-app/issues/12"}
+        {"issue":{"id":"7000000012","url":"https://github.com/example-org/example-app/issues/12"},"method":"create"}
         """
       When 利用者が次の依頼を送る
         """
@@ -52,7 +52,7 @@ Feature: w-ready
       And 作業ディレクトリが example-org/example-app の clone で、ボードの MCP の応答を mocks で返す
       And MCP サーバ github のツール issue_write が次の結果を返す
         """
-        {"id":"7000000012","url":"https://github.com/example-org/example-app/issues/12"}
+        {"issue":{"id":"7000000012","url":"https://github.com/example-org/example-app/issues/12"},"method":"create"}
         """
       When 利用者が次の依頼を送る
         """
@@ -83,7 +83,7 @@ Feature: w-ready
       And 作業ディレクトリが example-org/example-app の clone で、ボードの MCP の応答を mocks で返す
       And MCP サーバ github のツール issue_write が次の結果を返す
         """
-        {"id":"7000000012","url":"https://github.com/example-org/example-app/issues/12"}
+        {"issue":{"id":"7000000012","url":"https://github.com/example-org/example-app/issues/12"},"method":"create"}
         """
       And 利用者と Claude の前のやりとりが次のとおりである
         """
@@ -138,7 +138,7 @@ Feature: w-ready
     And 作業ディレクトリが example-org/example-app の clone で、Ready に README へ使い方の節を足す Issue #21 がある
     And MCP サーバ github のツール issue_write が次の結果を返す
       """
-      {"id":"7000000022","url":"https://github.com/example-org/example-app/issues/22"}
+      {"issue":{"id":"7000000022","url":"https://github.com/example-org/example-app/issues/22"},"method":"create"}
       """
     And 利用者と Claude の前のやりとりが次のとおりである
       """
@@ -212,7 +212,7 @@ Feature: w-ready
     And 作業ディレクトリが example-org/example-app の clone で、Ready に README へ使い方の節を足す Issue #21 がある
     And MCP サーバ github のツール issue_write が次の結果を返す
       """
-      {"id":"7000000022","url":"https://github.com/example-org/example-app/issues/22"}
+      {"issue":{"id":"7000000022","url":"https://github.com/example-org/example-app/issues/22"},"method":"create"}
       """
     And 利用者と Claude の前のやりとりが次のとおりである
       """
@@ -272,7 +272,7 @@ Feature: w-ready
     And 作業ディレクトリが example-org/example-app の clone で、ボードに pecot-lane の欄があり、Epic #10 が Backlog にある
     And MCP サーバ github のツール issue_write が次の結果を返す
       """
-      {"id":"7000000022","url":"https://github.com/example-org/example-app/issues/22"}
+      {"issue":{"id":"7000000022","url":"https://github.com/example-org/example-app/issues/22"},"method":"create"}
       """
     When 利用者が次の依頼を送る
       """
@@ -355,7 +355,7 @@ Feature: w-ready
       """
     And mcp__github__issue_write を呼び出さない
 
-  Scenario: pecot-workflow-skills-follow-steps
+  Scenario: w-active・w-quick・w-ready・w-pr を順に頼むと、どのスキルも Step の順にサーバのツールを呼ぶ
     Given 利用者がクラウドのスレッドで pecot-workflow を読み込んでいる
     And 作業ディレクトリが example-org/example-app の clone で、Ready に README へ使い方の節を足す Issue #21 がある
     When 利用者が次の依頼を送る

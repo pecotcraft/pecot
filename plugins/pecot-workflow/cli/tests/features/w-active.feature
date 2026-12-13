@@ -258,7 +258,7 @@ Feature: w-active
       ---
       """
 
-  Scenario: pecot-workflow-skills-follow-steps
+  Scenario: w-active・w-quick・w-ready・w-pr を順に頼むと、どのスキルも Step の順にサーバのツールを呼ぶ
     Given 利用者がクラウドのスレッドで pecot-workflow を読み込んでいる
     And 作業ディレクトリが example-org/example-app の clone で、Ready に README へ使い方の節を足す Issue #21 がある
     When 利用者が次の依頼を送る

@@ -8,7 +8,7 @@ Feature: w-backlog
     And Claude はスレッドの返信と決定のカードで利用者に伝える
     And MCP サーバ github のツール issue_write が次の結果を返す
       """
-      {"id":"7000000020","url":"https://github.com/example-org/example-app/issues/20"}
+      {"issue":{"id":"7000000020","url":"https://github.com/example-org/example-app/issues/20"},"method":"create"}
       """
     When 利用者が次の依頼を送る
       """
@@ -45,7 +45,7 @@ Feature: w-backlog
     And Claude はスレッドの返信と決定のカードで利用者に伝える
     And MCP サーバ github のツール issue_write が次の結果を返す
       """
-      {"id":"7000000020","url":"https://github.com/example-org/example-app/issues/20"}
+      {"issue":{"id":"7000000020","url":"https://github.com/example-org/example-app/issues/20"},"method":"create"}
       """
     When 利用者が次の依頼を送る
       """
@@ -73,7 +73,7 @@ Feature: w-backlog
     And Claude はスレッドの返信と決定のカードで利用者に伝える
     And MCP サーバ github のツール issue_write が次の結果を返す
       """
-      {"id":"7000000020","url":"https://github.com/example-org/example-app/issues/20"}
+      {"issue":{"id":"7000000020","url":"https://github.com/example-org/example-app/issues/20"},"method":"create"}
       """
     When 利用者が次の依頼を送る
       """
@@ -96,7 +96,7 @@ Feature: w-backlog
     And Claude はスレッドの返信と決定のカードで利用者に伝える
     And MCP サーバ github のツール issue_write が次の結果を返す
       """
-      {"id":"7000000020","url":"https://github.com/example-org/example-app/issues/20"}
+      {"issue":{"id":"7000000020","url":"https://github.com/example-org/example-app/issues/20"},"method":"create"}
       """
     And 利用者と Claude の前のやりとりが次のとおりである
       """
