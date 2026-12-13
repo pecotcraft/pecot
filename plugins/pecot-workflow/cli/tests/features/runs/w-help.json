@@ -10820,8 +10820,8 @@
     "閉じてアーカイブした Issue を開き直すよう頼むと、Issue を開き、カードを Ready の列に戻す": {
       "kind": "eval",
       "result": "passed",
-      "commit": "be5cec5cecc7a490dc4de4ece36292b6aae686a8",
-      "executed_at": "2026-12-10T03:33:23.906Z",
+      "commit": "1b754c40b1f3ca80a37dadb44bc7645793e01220",
+      "executed_at": "2026-12-13T16:41:01.521Z",
       "read_files": {
         "known": true,
         "files": [
@@ -11087,7 +11087,7 @@
           },
           {
             "path": "libs/scenario-runs/src/cucumber/assert/hooks.ts",
-            "blob": "cf0b93982d16c9b7d5ece888b6d03ca42b71ac53"
+            "blob": "b410baccdd3a4baeef1fc54690a00fa6c57d96fc"
           },
           {
             "path": "libs/scenario-runs/src/cucumber/assert/index.ts",
@@ -11098,16 +11098,12 @@
             "blob": "746871532ee137f90e0d8a972dd860e55c9a590f"
           },
           {
-            "path": "libs/scenario-runs/src/cucumber/assert/session-run.ts",
-            "blob": "497b6e295bb34a7b253e09322370e5b0192f4b15"
-          },
-          {
             "path": "libs/scenario-runs/src/cucumber/assert/steps.ts",
-            "blob": "617ae1d3e0a86f0514fd4a9abf67670ca04cf785"
+            "blob": "293558f1b6a771d4054ace381e07f6286689aac2"
           },
           {
             "path": "libs/scenario-runs/src/cucumber/assert/world.ts",
-            "blob": "6a31cfff4e5f57977aae0a083dea5a13fdc49419"
+            "blob": "e29cf960e64fb8e56f70db0717b1dd753b3e608b"
           },
           {
             "path": "libs/scenario-runs/src/cucumber/eval/context.ts",
@@ -11155,23 +11151,15 @@
           },
           {
             "path": "libs/scenario-runs/src/domain/eval-case.ts",
-            "blob": "76c84514f4a61f18d330249d54cc4c788e9125d4"
+            "blob": "39aaebd099899ecc2d32c0d733d7c2a46524fbbf"
           },
           {
             "path": "libs/scenario-runs/src/domain/eval-output.ts",
             "blob": "a37bbba417696609540f79e6ccca3186a03b27fc"
           },
           {
-            "path": "libs/scenario-runs/src/domain/server-tools.ts",
-            "blob": "998a51a8b1b4d9074207d787244de0495474e78b"
-          },
-          {
-            "path": "libs/scenario-runs/src/domain/session-events.ts",
-            "blob": "8ec2c45ad3bbd1e6eab424f170cfa25cdb3a79ab"
-          },
-          {
             "path": "libs/scenario-runs/src/domain/stream.ts",
-            "blob": "31c6311628d3ef5f51dcbe958349d0676eb6bb92"
+            "blob": "e5640b71181315e3c690d72ae0164d2675492a75"
           },
           {
             "path": "libs/scenario-runs/src/infra/copy-plugin.ts",
@@ -11180,10 +11168,6 @@
           {
             "path": "libs/scenario-runs/src/infra/plugin-eval.ts",
             "blob": "f97a0817d4715166cab6287b77163ff3f56f6db6"
-          },
-          {
-            "path": "libs/scenario-runs/src/infra/released-definition.ts",
-            "blob": "6e287cab622d1a494debd1963d5abadc5d7feec3"
           },
           {
             "path": "libs/scenario-runs/src/infra/sandbox-snapshot.ts",
@@ -11195,7 +11179,7 @@
           },
           {
             "path": "libs/scenario-runs/src/infra/thread-bridge.ts",
-            "blob": "a184722f8fe0939273e8ceeacd507ff81e228f94"
+            "blob": "08ee0234dea69b7833b6beafefc089e8aa9eadad"
           },
           {
             "path": "libs/workflow-core/.gitignore",
@@ -11979,7 +11963,15 @@
           },
           {
             "path": "plugins/pecot-workflow/cli/tests/features/steps/assert/workflows.ts",
-            "blob": "9ad7a34f149638d87e94edc399c9f97c40803c40"
+            "blob": "bbd89c172fcc57c2e40bd5947c8704d03f96731e"
+          },
+          {
+            "path": "plugins/pecot-workflow/cli/tests/features/steps/eval/b.ts",
+            "blob": "49f127baec45c1e92780bc29af090fc4598abced"
+          },
+          {
+            "path": "plugins/pecot-workflow/cli/tests/features/steps/eval/c.ts",
+            "blob": "cfe227ab764f669532bc3db49dd52847713bd79a"
           },
           {
             "path": "plugins/pecot-workflow/cli/tests/features/steps/eval/cuj-run.ts",
@@ -11987,7 +11979,7 @@
           },
           {
             "path": "plugins/pecot-workflow/cli/tests/features/steps/eval/d.ts",
-            "blob": "96cf8b6761ac74f34a70417580679feec10783cc"
+            "blob": "ff2d38f605c4a60fed54867c82fa1734a352b8b2"
           },
           {
             "path": "plugins/pecot-workflow/cli/tests/features/steps/eval/example-app.ts",
@@ -12000,6 +11992,138 @@
           {
             "path": "plugins/pecot-workflow/cli/tests/features/steps/eval/plan-review.ts",
             "blob": "a9a6ad969b766a0432677e527b2438c3028bda35"
+          },
+          {
+            "path": "plugins/pecot-workflow/cli/tests/features/support/mocks-b-docs/github/fixtures/issue_read/get-13.json",
+            "blob": "b20d873a0a608690218f077cf24317040cca2cf5"
+          },
+          {
+            "path": "plugins/pecot-workflow/cli/tests/features/support/mocks-b-lane/github/fixtures/projects_list/list_project_fields.json",
+            "blob": "300b3357d0ee870bb818394e683e084eda9a39dc"
+          },
+          {
+            "path": "plugins/pecot-workflow/cli/tests/features/support/mocks-b-planned/github/fixtures/issue_read/get_comments-13.json",
+            "blob": "d8e1a402f6965ca36b823add4383741ce8ccbbfe"
+          },
+          {
+            "path": "plugins/pecot-workflow/cli/tests/features/support/mocks-b-planned/github/update_issue_comment.md",
+            "blob": "97110ed06cf1ea43bf35d43bdd36814b7b366492"
+          },
+          {
+            "path": "plugins/pecot-workflow/cli/tests/features/support/mocks-b-readme/github/fixtures/issue_read/get-13.json",
+            "blob": "ad0016bfd255a9afa33a728c26b194120f1cb08a"
+          },
+          {
+            "path": "plugins/pecot-workflow/cli/tests/features/support/mocks-c-ci-failed/github/fixtures/pull_request_read/get_check_runs-21.json",
+            "blob": "cee19013db54deed0424131289a661d30a30505f"
+          },
+          {
+            "path": "plugins/pecot-workflow/cli/tests/features/support/mocks-c-ci-failed/github/get_job_logs.md",
+            "blob": "b89ae0222f850c10867d8202a1bc5be61b30d6e9"
+          },
+          {
+            "path": "plugins/pecot-workflow/cli/tests/features/support/mocks-c-closed/github/list_pull_requests.md",
+            "blob": "a780087ccffa36dedd65ba5403844b2baf7f4210"
+          },
+          {
+            "path": "plugins/pecot-workflow/cli/tests/features/support/mocks-c-markdown/github/fixtures/issue_read/get-7.json",
+            "blob": "37308b9a2d806f9c42655b890a99d7e689848e0a"
+          },
+          {
+            "path": "plugins/pecot-workflow/cli/tests/features/support/mocks-c-markdown/github/issue_read.md",
+            "blob": "8b73237278b6bbc0aa9d7a4eb5b8cac59df36978"
+          },
+          {
+            "path": "plugins/pecot-workflow/cli/tests/features/support/mocks-c-merged/github/fixtures/pull_request_read/get-21.json",
+            "blob": "9d054bceccb2e006777ad741c681a07befa5e38a"
+          },
+          {
+            "path": "plugins/pecot-workflow/cli/tests/features/support/mocks-c-merged/github/list_pull_requests.md",
+            "blob": "4ba6f29fa1203fbe041d6e9d8df7365177cb6588"
+          },
+          {
+            "path": "plugins/pecot-workflow/cli/tests/features/support/mocks-c-ops-outdated/github/_server.md",
+            "blob": "b5a2a5fe1196cb3d5c9610cea012e14a7bb1e2ac"
+          },
+          {
+            "path": "plugins/pecot-workflow/cli/tests/features/support/mocks-c-ops/github/_server.md",
+            "blob": "21b6efcd39ba192236aa75c075bd63179c36ab04"
+          },
+          {
+            "path": "plugins/pecot-workflow/cli/tests/features/support/mocks-c-pr21/github/fixtures/pull_request_read/get-21.json",
+            "blob": "2c7cc7f51e3d0477ff533cad63e8d55bd95fc858"
+          },
+          {
+            "path": "plugins/pecot-workflow/cli/tests/features/support/mocks-c-pr21/github/fixtures/pull_request_read/get_check_runs-21.json",
+            "blob": "0529d7584ca78604cee41e1d760f8c26b4ae4761"
+          },
+          {
+            "path": "plugins/pecot-workflow/cli/tests/features/support/mocks-c-pr21/github/fixtures/pull_request_read/get_comments-21.json",
+            "blob": "fe51488c7066f6687ef680d6bfaa4f7768ef205c"
+          },
+          {
+            "path": "plugins/pecot-workflow/cli/tests/features/support/mocks-c-pr21/github/fixtures/pull_request_read/get_review_comments-21.json",
+            "blob": "f96cc1a6da73084a6cae80368d93e73dabb7098f"
+          },
+          {
+            "path": "plugins/pecot-workflow/cli/tests/features/support/mocks-c-pr21/github/fixtures/pull_request_read/get_reviews-21.json",
+            "blob": "fe51488c7066f6687ef680d6bfaa4f7768ef205c"
+          },
+          {
+            "path": "plugins/pecot-workflow/cli/tests/features/support/mocks-c-pr21/github/fixtures/pull_request_read/get_status-21.json",
+            "blob": "89aa98f29893f3dc05626c4ae21e7ffe3f24a22f"
+          },
+          {
+            "path": "plugins/pecot-workflow/cli/tests/features/support/mocks-c-pr21/github/list_pull_requests.md",
+            "blob": "a313efe2aa7d42efb09e9cc8c5ae45667c31ecd3"
+          },
+          {
+            "path": "plugins/pecot-workflow/cli/tests/features/support/mocks-c-review/github/add_reply_to_pull_request_comment.md",
+            "blob": "7792edf97d668ce57d741ae59e475fb66ef99d33"
+          },
+          {
+            "path": "plugins/pecot-workflow/cli/tests/features/support/mocks-c-review/github/fixtures/pull_request_read/get_comments-21.json",
+            "blob": "399b199711c1815292c2fe8e9ec01403eae80243"
+          },
+          {
+            "path": "plugins/pecot-workflow/cli/tests/features/support/mocks-c-review/github/fixtures/pull_request_read/get_review_comments-21.json",
+            "blob": "d373649714c18ed3670165ed8e67178bb20f1fd1"
+          },
+          {
+            "path": "plugins/pecot-workflow/cli/tests/features/support/mocks-c-review/github/pull_request_review_write.md",
+            "blob": "e8bee2de9b824a6666d65984d9e33a9027b7c35f"
+          },
+          {
+            "path": "plugins/pecot-workflow/cli/tests/features/support/mocks-c-stack/github/create_pull_request.md",
+            "blob": "1fd1035ce32c9c6d5827784c02879027bbec3579"
+          },
+          {
+            "path": "plugins/pecot-workflow/cli/tests/features/support/mocks-c-stack/github/fixtures/issue_read/get-8.json",
+            "blob": "4906a97f0c2afd4cf6033a9aa74708a99b562202"
+          },
+          {
+            "path": "plugins/pecot-workflow/cli/tests/features/support/mocks-c-stack/github/issue_read.md",
+            "blob": "8b73237278b6bbc0aa9d7a4eb5b8cac59df36978"
+          },
+          {
+            "path": "plugins/pecot-workflow/cli/tests/features/support/mocks-c-task/github/create_pull_request.md",
+            "blob": "a6f94ff8a85c8154904f75b6001c84511a6ddeab"
+          },
+          {
+            "path": "plugins/pecot-workflow/cli/tests/features/support/mocks-c-task/github/fixtures/issue_read/get-12.json",
+            "blob": "af9815e957a71d72c1dd9b3675245d6938ff92e5"
+          },
+          {
+            "path": "plugins/pecot-workflow/cli/tests/features/support/mocks-c-task/github/issue_read.md",
+            "blob": "8b73237278b6bbc0aa9d7a4eb5b8cac59df36978"
+          },
+          {
+            "path": "plugins/pecot-workflow/cli/tests/features/support/mocks-d-commit/github/_tools.json",
+            "blob": "b70be070c65607688cbc98286d6219d300e63e96"
+          },
+          {
+            "path": "plugins/pecot-workflow/cli/tests/features/support/mocks-d-commit/github/get_commit.md",
+            "blob": "b35fdc9973d04e62e125be3801f0b7ebf346852c"
           },
           {
             "path": "plugins/pecot-workflow/cli/tests/features/support/mocks-d-create/github/_server.md",
@@ -12018,8 +12142,20 @@
             "blob": "485142f31905994d7bb718a995f25f9d5cbeb4e2"
           },
           {
+            "path": "plugins/pecot-workflow/cli/tests/features/support/mocks-d-create/github/fixtures/projects_list_fields/after.json",
+            "blob": "174cd51f05641a8363307e12f15dcf1d4b533218"
+          },
+          {
+            "path": "plugins/pecot-workflow/cli/tests/features/support/mocks-d-create/github/fixtures/projects_list_fields/before.json",
+            "blob": "2339ad9964e4a58a3f120a8b43ce74ef6cdf9f95"
+          },
+          {
             "path": "plugins/pecot-workflow/cli/tests/features/support/mocks-d-create/github/projects_get.md",
             "blob": "f046795d7da810fe6955bb09e1d2c1a6a671c8c4"
+          },
+          {
+            "path": "plugins/pecot-workflow/cli/tests/features/support/mocks-d-create/github/projects_list.md",
+            "blob": "b2871eacda0876b8366408b99b095b08a1a2f342"
           },
           {
             "path": "plugins/pecot-workflow/cli/tests/features/support/mocks-d-create/github/projects_write.md",
@@ -12242,6 +12378,46 @@
             "blob": "acdc80f79ea1fa11e41e9b0d21f28517b64623a5"
           },
           {
+            "path": "plugins/pecot-workflow/cli/tests/features/support/scaffold/b-docs.sh",
+            "blob": "29f4dfb4488efd2aa19a8d03a69c2350adba8626"
+          },
+          {
+            "path": "plugins/pecot-workflow/cli/tests/features/support/scaffold/b-issue-13-branch.sh",
+            "blob": "ee4229531f898fc4f2ff6cd44ffe74fefb3bc09d"
+          },
+          {
+            "path": "plugins/pecot-workflow/cli/tests/features/support/scaffold/b-push-target-remote.sh",
+            "blob": "55df678ae0b191affeda59731afb42dc9a72f82a"
+          },
+          {
+            "path": "plugins/pecot-workflow/cli/tests/features/support/scaffold/b-push-target.sh",
+            "blob": "7c1e238bbac7aae7e0de79bfe47bfe35eac4788a"
+          },
+          {
+            "path": "plugins/pecot-workflow/cli/tests/features/support/scaffold/c-ci-failed.sh",
+            "blob": "bfba85b5a6418a351869b9fe2bb4b8056b16ac9c"
+          },
+          {
+            "path": "plugins/pecot-workflow/cli/tests/features/support/scaffold/c-conflict.sh",
+            "blob": "66ba2127ff7ee2da71cf6febbf4935203b811fd2"
+          },
+          {
+            "path": "plugins/pecot-workflow/cli/tests/features/support/scaffold/c-head-issue.sh",
+            "blob": "df60ec72eedefe13b959e28e37c09cd6edbb42bf"
+          },
+          {
+            "path": "plugins/pecot-workflow/cli/tests/features/support/scaffold/c-markdown.sh",
+            "blob": "6c386a2162fb747391e46d2488b21fdbbc6d0e9b"
+          },
+          {
+            "path": "plugins/pecot-workflow/cli/tests/features/support/scaffold/c-stack.sh",
+            "blob": "559f9ad317c879f64af8f1345c2ed2aec68a381f"
+          },
+          {
+            "path": "plugins/pecot-workflow/cli/tests/features/support/scaffold/c-task.sh",
+            "blob": "b9856ea029707df9b2d3ae128143c391f0fd595e"
+          },
+          {
             "path": "plugins/pecot-workflow/cli/tests/features/support/scaffold/common.sh",
             "blob": "80d325b946f02fb825e67d9a99552ca1f4c28a32"
           },
@@ -12259,7 +12435,7 @@
           },
           {
             "path": "plugins/pecot-workflow/cli/tests/features/support/scaffold/d-stale-templates.sh",
-            "blob": "95b2b15cff4450c8cf1db3de08c9cbaa376eada1"
+            "blob": "db93d54232306051abc49e7435d3362506ec5f02"
           },
           {
             "path": "plugins/pecot-workflow/cli/tests/features/support/scaffold/pr-14-export.sh",
@@ -12275,7 +12451,7 @@
           },
           {
             "path": "plugins/pecot-workflow/cli/tests/features/w-help.feature",
-            "blob": "4d496fb586a6fa758c8dd7c982b547870d0db7ad"
+            "blob": "852bcd0088650f7266005cc3acbb457a1d2d5683"
           },
           {
             "path": "plugins/pecot-workflow/cli/tsconfig.build.json",
@@ -12548,7 +12724,7 @@
         "pass_rate": 1,
         "threshold": 0.66,
         "without_plugin_pass_rate": 0,
-        "previous_pass_rate": 0.5
+        "previous_pass_rate": 1
       }
     }
   }
