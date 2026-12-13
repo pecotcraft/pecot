@@ -1,0 +1,16 @@
+[
+  {
+    "filename": "src/average.js",
+    "status": "added",
+    "additions": 8,
+    "deletions": 0,
+    "changes": 8
+  },
+  {
+    "filename": "src/median.js",
+    "status": "added",
+    "additions": 4,
+    "deletions": 0,
+    "changes": 4
+  }
+]

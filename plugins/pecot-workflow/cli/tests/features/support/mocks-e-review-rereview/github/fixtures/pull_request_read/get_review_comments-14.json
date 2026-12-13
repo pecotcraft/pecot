@@ -1,0 +1,29 @@
+{
+  "reviewThreads": [
+    {
+      "ID": "PRRT_kwDOExample_1",
+      "IsResolved": false,
+      "IsOutdated": false,
+      "IsCollapsed": false,
+      "Comments": {
+        "Nodes": [
+          {
+            "ID": "PRRC_kwDOExample_101",
+            "Body": "**F-01** [tech] `for` の条件が `<=` なので、最後の繰り返しで `values[values.length]`（undefined）を足し、結果が NaN になる。`<` に直す",
+            "Path": "src/average.js",
+            "Line": 3,
+            "URL": "https://github.com/example-org/example-app/pull/14#discussion_r101",
+            "Author": {
+              "Login": "claude[bot]"
+            }
+          }
+        ],
+        "TotalCount": 1
+      }
+    }
+  ],
+  "totalCount": 1,
+  "pageInfo": {
+    "hasNextPage": false
+  }
+}
