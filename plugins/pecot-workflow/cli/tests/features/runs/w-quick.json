@@ -5,8 +5,8 @@
     "起票とブランチの切り替えまで済んだ小さな修正の続きを頼むと、カードの前の返信に、名前を省く場合とほかの場合のシナリオを書く": {
       "kind": "eval",
       "result": "passed",
-      "commit": "89279d25b7912e06aaa48df3abd5e0feb61a2d2b",
-      "executed_at": "2026-12-13T17:20:44.733Z",
+      "commit": "f35d2a04c3a6b4a588c9861e2993148a6e0f4b52",
+      "executed_at": "2026-12-13T17:39:30.178Z",
       "read_files": {
         "known": true,
         "files": [
@@ -1504,7 +1504,7 @@
           },
           {
             "path": "plugins/pecot-workflow/skills/w-active/SKILL.md",
-            "blob": "6968000c27fa5f8fab798f82eb44ee0129fb9205"
+            "blob": "10e6f16ef7038f4979fa40bb7cfa6fb4b8d96e22"
           },
           {
             "path": "plugins/pecot-workflow/skills/w-backlog/SKILL.md",
@@ -1524,7 +1524,7 @@
           },
           {
             "path": "plugins/pecot-workflow/skills/w-help/references/ask-user.md",
-            "blob": "364520b837f0d0e59c8dea9a4b37d7c8237c455b"
+            "blob": "843be670f6d632c255b42e80ed7180d098340502"
           },
           {
             "path": "plugins/pecot-workflow/skills/w-help/references/plan-clarify.md",
@@ -1544,7 +1544,7 @@
           },
           {
             "path": "plugins/pecot-workflow/skills/w-quick/SKILL.md",
-            "blob": "8d0199e28542b52d4cefe9a3b8e66aa64a2c3179"
+            "blob": "3626a5814179eb637a70b3bbac954a70e1ca6ffc"
           },
           {
             "path": "plugins/pecot-workflow/skills/w-ready/SKILL.md",
@@ -1561,14 +1561,14 @@
         "pass_rate": 1,
         "threshold": 0.66,
         "without_plugin_pass_rate": 0.25,
-        "previous_pass_rate": 0.8333333333333334
+        "previous_pass_rate": 1
       }
     },
     "起票とブランチの切り替えまで済んだ誤字の修正の続きを頼むと、シナリオの案も合意のカードも出さずに計画を書く": {
       "kind": "eval",
       "result": "passed",
-      "commit": "89279d25b7912e06aaa48df3abd5e0feb61a2d2b",
-      "executed_at": "2026-12-13T17:22:23.833Z",
+      "commit": "f35d2a04c3a6b4a588c9861e2993148a6e0f4b52",
+      "executed_at": "2026-12-13T17:41:13.136Z",
       "read_files": {
         "known": false,
         "files": []
