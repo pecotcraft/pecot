@@ -132,12 +132,13 @@ describe('スレッドのヘルスチェック', () => {
     const file = await givenStep('c-patrol の SKILL.md がある', () => PATROL)
     const text = await whenStep('SKILL.md を読む', () => readPluginFile(file))
     await thenStep('流れと見出しの順と、手順を行うときがある', () => {
-      expect(text).toContain('**スレッドと PR を読む→停止したスレッドを見つける→担当のスレッドに続きをさせる。**')
+      expect(text).toContain('**届いた文を見分ける→スレッドと PR を読む→停止したスレッドを見つける→担当のスレッドに続きをさせる。**')
       const heads = text.split('\n').filter(line => line.startsWith('### Step '))
       expect(heads).toEqual([
-        '### Step 1: スレッドと PR を読む',
-        '### Step 2: 停止したスレッドを見つける',
-        '### Step 3: 担当のスレッドに続きをさせる',
+        '### Step 1: 届いた文を見分ける',
+        '### Step 2: スレッドと PR を読む',
+        '### Step 3: 停止したスレッドを見つける',
+        '### Step 4: 担当のスレッドに続きをさせる',
       ])
       expect(text).toContain('巡回（coordinator の会話に届く繰り返しの予定タスク）の通知が届くたびに、Step 1 から手順を行い、そのターンに読んだスレッドと PR をもとに判断する')
       expect(text).toContain('each time the scheduled patrol notification arrives')
@@ -145,12 +146,12 @@ describe('スレッドのヘルスチェック', () => {
   })
 
   it('c-patrol は、失敗・停止したスレッドと、コンフリクトした PR の担当のスレッドに続きをさせる', async () => {
-    await explains('`c-patrol` の Step 2 と Step 3 のテストです。状態が `failed`・`stopped` のスレッドと、PR が `dirty` のまま動いていないスレッドを停止したスレッドとし、それぞれに続きの作業を送ることを確認します。')
+    await explains('`c-patrol` の Step 3 と Step 4 のテストです。状態が `failed`・`stopped` のスレッドと、PR が `dirty` のまま動いていないスレッドを停止したスレッドとし、それぞれに続きの作業を送ることを確認します。')
     const file = await givenStep('c-patrol の SKILL.md がある', () => PATROL)
     const text = await whenStep('SKILL.md を読む', () => readPluginFile(file))
     await thenStep('停止したスレッドの見分け方と、続きを送る決まりがある', () => {
-      const find = section(text, '### Step 2: 停止したスレッドを見つける')
-      const send = section(text, '### Step 3: 担当のスレッドに続きをさせる')
+      const find = section(text, '### Step 3: 停止したスレッドを見つける')
+      const send = section(text, '### Step 4: 担当のスレッドに続きをさせる')
       expect(find).toContain('状態が `failed` か `stopped`')
       expect(find).toContain('`mergeable_state` が `dirty`（base とコンフリクトしている）で、スレッドの状態が `working` でない')
       expect(send).toContain('| `failed`・`stopped` | 作業が止まったところから続ける |')
@@ -159,9 +160,9 @@ describe('スレッドのヘルスチェック', () => {
   })
 
   it('c-patrol は、スレッドの状態にかかわらず毎回、開いた PR の mergeable_state を PR のツールで読む', async () => {
-    await explains('`c-patrol` の Step 1 のテストです。スレッドがすべて作業中でも、開いた PR を `list_pull_requests` で集め、`pull_request_read` で `mergeable_state` を読むことを確認します。')
+    await explains('`c-patrol` の Step 2 のテストです。スレッドがすべて作業中でも、開いた PR を `list_pull_requests` で集め、`pull_request_read` で `mergeable_state` を読むことを確認します。')
     const file = await givenStep('c-patrol の SKILL.md がある', () => PATROL)
-    const body = await whenStep('SKILL.md から Step 1 を読む', () => section(readPluginFile(file), '### Step 1: スレッドと PR を読む'))
+    const body = await whenStep('SKILL.md から Step 2 を読む', () => section(readPluginFile(file), '### Step 2: スレッドと PR を読む'))
     await thenStep('PR を読むツールと、毎回読む決まりがある', () => {
       expect(body).toContain('開いている PR を `list_pull_requests`（`state: open`）で集める')
       expect(body).toContain('スレッドの状態にかかわらず毎回、PR ごとに `pull_request_read`（`get`）で `mergeable_state` を読む')
@@ -180,6 +181,7 @@ describe('巡回の設定', () => {
     }))
     await thenStep('SKILL.md からのリンクと、時刻とプロンプトの値がある', () => {
       expect(text).toContain('(references/patrol-trigger.md)')
+      expect(section(text, '### Step 1: 届いた文を見分ける')).toContain('利用者のチャットへの書き込みなら、[巡回の予定タスク](references/patrol-trigger.md) を読み')
       expect(reference).toContain('利用者の時間帯で、7:53 から 21:53 までの毎時 53 分')
       expect(reference).toContain('`CRON_TZ=<利用者の IANA の時間帯> 53 7-21 * * *`')
       expect(reference).toContain(PROMPT)
