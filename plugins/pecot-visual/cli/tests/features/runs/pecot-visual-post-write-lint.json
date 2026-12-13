@@ -5,8 +5,8 @@
     "talk-dir の pages のページへの Write で PostToolUse のフックを動かすと、pecot-visual のツールをエラー無く呼ぶ": {
       "kind": "assert",
       "result": "passed",
-      "commit": "9268299347aa7ef8fd9097ed46c1507a6c10e7eb",
-      "executed_at": "2026-12-10T03:12:26.858Z",
+      "commit": "4125a745c4029cc88994d96fb3552a64442cb639",
+      "executed_at": "2026-12-13T17:36:37.706Z",
       "read_files": {
         "known": true,
         "files": [
@@ -92,7 +92,7 @@
           },
           {
             "path": "libs/scenario-runs/src/cucumber/eval/run.ts",
-            "blob": "c1f328c1c1ede012aaf33f702a9c7868428bf833"
+            "blob": "f28326a1ae87ffc74df09d37fb8a7fe78d89c396"
           },
           {
             "path": "libs/scenario-runs/src/cucumber/eval/steps.ts",
@@ -809,6 +809,34 @@
           {
             "path": "plugins/pecot-visual/cli/tests/features/steps/assert/visual.ts",
             "blob": "d87beef2a691b52dc57a9dd85a0623d494918b2e"
+          },
+          {
+            "path": "plugins/pecot-visual/cli/tests/features/steps/eval/cloud-thread.ts",
+            "blob": "d6818e980d37604fc7e19f3cdfef0ecc4a3bb378"
+          },
+          {
+            "path": "plugins/pecot-visual/cli/tests/features/steps/eval/visual.ts",
+            "blob": "e0e3df3ce0be5ce4e27d06b2219d8a75d7747ec6"
+          },
+          {
+            "path": "plugins/pecot-visual/cli/tests/features/support/create-talk-directory.mjs",
+            "blob": "981da1be468e822101751d8fef193f6c11a04eb3"
+          },
+          {
+            "path": "plugins/pecot-visual/cli/tests/features/support/mocks-thread/thread/_tools.json",
+            "blob": "b14f02ef5fdbe0b85aec6c1fdfa047adba9c09b4"
+          },
+          {
+            "path": "plugins/pecot-visual/cli/tests/features/support/mocks-thread/thread/message_coordinator.md",
+            "blob": "ad615344cd1526567f2947a5ba7e25166a29c7a5"
+          },
+          {
+            "path": "plugins/pecot-visual/cli/tests/features/support/mocks-thread/thread/post_message.md",
+            "blob": "f9f595b10e20e6370a3cc312878627c3d7460fbe"
+          },
+          {
+            "path": "plugins/pecot-visual/cli/tests/features/support/mocks-thread/thread/request_decision.md",
+            "blob": "47f1b07d83857a3ed34d98d81fbb3d91b56816f8"
           },
           {
             "path": "plugins/pecot-visual/cli/tsconfig.build.json",
