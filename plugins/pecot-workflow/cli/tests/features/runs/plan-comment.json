@@ -2977,8 +2977,8 @@
     "合意の後に w-active が書く計画": {
       "kind": "eval",
       "result": "failed",
-      "commit": "ee1e0815fa9227dae20568d0eefda69967752e91",
-      "executed_at": "2026-12-13T17:50:44.093Z",
+      "commit": "3692316ea2bcddd4eccd28f3496dc0ad77b9a22c",
+      "executed_at": "2026-12-13T17:57:08.334Z",
       "read_files": {
         "known": true,
         "files": [
@@ -4116,7 +4116,7 @@
           },
           {
             "path": "plugins/pecot-workflow/cli/tests/features/plan-comment.feature",
-            "blob": "af0a60605bf8a492ad705f9d7b63c13d2668c7a8"
+            "blob": "d77c29a4ce8f814ad1384f19b13e1f52861a9879"
           },
           {
             "path": "plugins/pecot-workflow/cli/tests/features/steps/assert/plan-comment.ts",
@@ -5222,10 +5222,10 @@
       },
       "eval": {
         "runs": 3,
-        "pass_rate": 0,
+        "pass_rate": 0.16666666666666666,
         "threshold": 0.66,
         "without_plugin_pass_rate": 0,
-        "previous_pass_rate": null
+        "previous_pass_rate": 0
       }
     }
   }
