@@ -1,4 +1,4 @@
-/* eslint-disable security/detect-non-literal-fs-filename -- パスはリポの外の実行のディレクトリと、記録を取るスレッドが渡すツールの結果のファイル */
+/* eslint-disable security/detect-non-literal-fs-filename -- パスはリポの外の実行のディレクトリ */
 import { existsSync, mkdirSync, readdirSync, readFileSync, renameSync, writeFileSync } from 'node:fs'
 import { homedir } from 'node:os'
 import path from 'node:path'
@@ -8,9 +8,9 @@ import { byCodePoint } from '../domain/record.js'
 import type { ToolCaller } from './sandbox-snapshot.js'
 
 /**
-記録を取るスレッドへの頼みの種類。github は公式の MCP のツール、thread は試験のスレッド
+記録を取るスレッドへの頼みの種類。github は公式の MCP のツール
 */
-export type BridgeKind = 'github' | 'thread'
+export type BridgeKind = 'github'
 
 export interface BridgeRequest {
   readonly id: string
@@ -24,12 +24,11 @@ export interface PendingRequest extends BridgeRequest {
 }
 
 /**
-記録を取るスレッドの答え。pages はツールの結果を保存したファイルのパスで、list_events のページを持つ
+記録を取るスレッドの答え
 */
 export interface BridgeResponse {
   readonly result?: unknown
   readonly error?: string | undefined
-  readonly pages?: readonly string[] | undefined
 }
 
 // シナリオの実行のディレクトリを置く所。子の claude が pecot のリポの CLAUDE.md を読まないよう、リポの外にする
@@ -46,7 +45,7 @@ function isRecord(value: unknown): value is Readonly<Record<string, unknown>> {
   return typeof value === 'object' && value !== null && !Array.isArray(value)
 }
 
-const KINDS: ReadonlySet<unknown> = new Set(['github', 'thread'])
+const KINDS: ReadonlySet<unknown> = new Set(['github'])
 
 function isKind(value: unknown): value is BridgeKind {
   return KINDS.has(value)
@@ -65,11 +64,9 @@ function writeAtomically(file: string, value: unknown): void {
 function parseResponse(text: string, file: string): BridgeResponse {
   const parsed: unknown = JSON.parse(text)
   if (!isRecord(parsed)) throw new Error(`答えの形が違います: ${file}`)
-  const pages = parsed['pages']
   return {
     result: parsed['result'],
     error: typeof parsed['error'] === 'string' ? parsed['error'] : undefined,
-    pages: Array.isArray(pages) ? pages.filter(page => typeof page === 'string') : undefined,
   }
 }
 
@@ -142,13 +139,6 @@ export class ThreadBridge implements ToolCaller {
     const response = await this.request('github', { tool: name, arguments: arguments_ })
     return typeof response.result === 'string' ? parseToolText(response.result) : response.result
   }
-}
-
-/**
-list_events のページのファイルを読む。ファイルは記録を取るスレッドのツールの結果で、外側の注記を外して JSON にする
-*/
-export function readPages(files: readonly string[]): unknown[] {
-  return files.map((file): unknown => JSON.parse(savedResultText(readFileSync(file, 'utf8'))))
 }
 
 /**
