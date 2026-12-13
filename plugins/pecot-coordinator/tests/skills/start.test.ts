@@ -181,7 +181,7 @@ describe('巡回の設定', () => {
     }))
     await thenStep('SKILL.md からのリンクと、時刻とプロンプトの値がある', () => {
       expect(text).toContain('(references/patrol-trigger.md)')
-      expect(section(text, '### Step 1: 届いた文を見分ける')).toContain('利用者のチャットへの書き込みなら、[巡回の予定タスク](references/patrol-trigger.md) を読み')
+      expect(section(text, '### Step 1: 届いた文を見分ける')).toContain('利用者が巡回を始める・止める・時刻を変えるよう頼んだなら、[巡回の予定タスク](references/patrol-trigger.md) を読み')
       expect(reference).toContain('利用者の時間帯で、7:53 から 21:53 までの毎時 53 分')
       expect(reference).toContain('`CRON_TZ=<利用者の IANA の時間帯> 53 7-21 * * *`')
       expect(reference).toContain(PROMPT)
