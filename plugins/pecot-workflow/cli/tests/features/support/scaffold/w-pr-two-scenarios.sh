@@ -1,5 +1,6 @@
-# w-pr-commits.sh の後に source する。計画の 2 つのシナリオのテストを足し、w-active が保存した失敗とパスの出力を置く
+# common.sh の後、w-pr-commits.sh の前に source する。#7 のブランチに、実装より前に計画の 2 つのシナリオのテストを commit し、w-active が保存した失敗とパスの出力を置く
 
+git switch -q -c feat/greet-without-exclamation/7
 cat > src/greet.test.js <<'JS'
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
@@ -15,7 +16,6 @@ test('名前を省くと、今までどおりエラーで止まる', () => {
 })
 JS
 git commit -q -am 'test: #7 計画のシナリオのテストを書く'
-git push -q origin feat/greet-without-exclamation/7
 
 mkdir -p .pecot/work/7
 cat > .pecot/work/7/red.txt <<'TXT'

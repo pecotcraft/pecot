@@ -29,7 +29,7 @@ defineEvalContext(/^#7 のブランチに、変更の commit を push してあ�
   setup.addScaffold('w-pr-commits', scaffold('w-pr-commits'))
 })
 
-defineEvalContext(/^#7 のブランチの作業ディレクトリに、2 つのシナリオのテストの失敗とパスの出力が保存されている$/, (setup) => {
+defineEvalContext(/^#7 のブランチに、2 つのシナリオのテストの commit があり、作業ディレクトリにテストの失敗とパスの出力が保存されている$/, (setup) => {
   setup.addScaffold('w-pr-two-scenarios', scaffold('w-pr-two-scenarios'))
 })
 

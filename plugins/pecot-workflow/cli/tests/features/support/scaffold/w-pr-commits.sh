@@ -1,6 +1,6 @@
-# common.sh の後に source する。#7 のブランチに、greet の出力と README を変える 2 つの commit を作って push する
+# common.sh の後に source する。ブランチがあれば、その上に積む。#7 のブランチに、greet の出力と README を変える 2 つの commit を作って push する
 
-git switch -q -c feat/greet-without-exclamation/7
+git switch -q feat/greet-without-exclamation/7 2>/dev/null || git switch -q -c feat/greet-without-exclamation/7
 cat > src/greet.js <<'JS'
 export function greet(name) {
   if (name === undefined) throw new Error('name is required')
