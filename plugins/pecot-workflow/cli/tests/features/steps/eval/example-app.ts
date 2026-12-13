@@ -29,7 +29,7 @@ defineEvalContext(/^作業ディレクトリが example-app の clone で、READ
 
 defineEvalContext(/^Claude が次の依頼で w-quick を始め、Issue #(\d+) の起票と、紐づくブランチ ([\w./-]+) への切り替えを済ませて止まった$/, (setup, [issue = '', branch = ''], documentString) => {
   if (documentString === undefined) throw new Error('w-quick を始めた依頼を doc string で書いてください')
-  setup.addScaffold('switched-branch', `BRANCH='${branch}'\n${scaffold('switched-branch')}`)
+  setup.addScaffold('switched-branch', `branch='${branch}'\n${scaffold('switched-branch')}`)
   setup.appendSystemPrompt([
     'このスレッドでは、利用者の次の発言の前に、次のやりとりがありました。',
     `利用者: ${documentString}`,
