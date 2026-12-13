@@ -27,19 +27,13 @@ defineEvalContext(/^作業ディレクトリが example-app の clone で、READ
   setup.addMocks(path.join(SUPPORT, 'mocks-w-quick', 'readme-typo'))
 })
 
-// claude.ai の GitHub のコネクタが返す形にする
-defineEvalContext(/^起票すると、Issue #(\d+) ができる$/, (setup, [issue = '']) => {
-  const result = { issue: { id: `70000000${issue.padStart(2, '0')}`, url: `https://github.com/example-org/example-app/issues/${issue}` }, method: 'create' }
-  setup.addMock('github', 'issue_write', JSON.stringify(result))
-})
-
-defineEvalContext(/^Claude が次の依頼で w-quick を始め、Issue #13 の起票と、紐づくブランチ feat\/greet-default-name\/13 への切り替えを済ませて止まった$/, (setup, _captures, documentString) => {
+defineEvalContext(/^Claude が次の依頼で w-quick を始め、Issue #(\d+) の起票と、紐づくブランチ ([\w./-]+) への切り替えを済ませて止まった$/, (setup, [issue = '', branch = ''], documentString) => {
   if (documentString === undefined) throw new Error('w-quick を始めた依頼を doc string で書いてください')
-  setup.addScaffold('switched-branch', scaffold('switched-branch'))
+  setup.addScaffold('switched-branch', `BRANCH='${branch}'\n${scaffold('switched-branch')}`)
   setup.appendSystemPrompt([
     'このスレッドでは、利用者の次の発言の前に、次のやりとりがありました。',
     `利用者: ${documentString}`,
-    'Claude: /pecot-w:w-quick で作業を始め、Step 1 で Issue #13 を起票しました。Step 2 で、Issue #13 に紐づくブランチ feat/greet-default-name/13 を作って切り替えました。このターンは、ここで止まりました。',
+    `Claude: /pecot-w:w-quick で作業を始め、Step 1 で Issue #${issue} を起票しました。Step 2 で、Issue #${issue} に紐づくブランチ ${branch} を作って切り替えました。このターンは、ここで止まりました。`,
   ].join('\n\n'))
 })
 

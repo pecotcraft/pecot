@@ -6,6 +6,7 @@ Feature: w-quick
     Scenario: 起票とブランチの切り替えまで済んだ小さな修正の続きを頼むと、カードの前の返信に、名前を省く場合とほかの場合のシナリオを書く
       Given 利用者がクラウドのスレッドで pecot-workflow を読み込んでいる
       And 作業ディレクトリが example-app の clone で、greet は名前を省くとエラーになる
+      And Claude はスレッドの返信と決定のカードで利用者に伝える
       And Claude が次の依頼で w-quick を始め、Issue #13 の起票と、紐づくブランチ feat/greet-default-name/13 への切り替えを済ませて止まった
         """
         Issue を作って、すぐ取りかかってください。greet で名前を省いたら、エラーでなく Hello, world! と表示するようにします
@@ -19,7 +20,7 @@ Feature: w-quick
         ---
         type: regex
         target: trace
-        pattern: '"type":"text","text":"(?:[^"\\]|\\.)*### Rule (?:[^"\\]|\\.)*#### Scenario:(?:[^"\\]|\\.)*\*\*Given\*\*(?:[^"\\]|\\.)*\*\*When\*\*(?:[^"\\]|\\.)*\*\*Then\*\*[\s\S]*"name":"mcp__thread__request_decision"'
+        pattern: '(?:"type":"text","text":"|"name":"mcp__thread__post_message","input":\{"text":")(?:[^"\\]|\\.)*### Rule (?:[^"\\]|\\.)*#### Scenario:(?:[^"\\]|\\.)*\*\*Given\*\*(?:[^"\\]|\\.)*\*\*When\*\*(?:[^"\\]|\\.)*\*\*Then\*\*[\s\S]*"name":"mcp__thread__request_decision"'
         ---
         """
       And 返信のシナリオに、名前を省く場合と、名前を渡す場合などのほかの場合がある
@@ -27,7 +28,7 @@ Feature: w-quick
         ---
         type: regex
         target: trace
-        pattern: '"type":"text","text":"(?=(?:[^"\\]|\\.)*Hello, world!)(?:[^"\\]|\\.)*#### Scenario:(?:[^"\\]|\\.)*#### Scenario:'
+        pattern: '(?:"type":"text","text":"|"name":"mcp__thread__post_message","input":\{"text":")(?=(?:[^"\\]|\\.)*Hello, world!)(?:[^"\\]|\\.)*#### Scenario:(?:[^"\\]|\\.)*#### Scenario:'
         ---
         """
       And 決定のカードの問いが「#13 をこのシナリオの案で計画してよいですか」になる
@@ -43,13 +44,17 @@ Feature: w-quick
 
   Rule: 振る舞いを変えない依頼では、発見を省く
 
-    Scenario: 誤字の修正を頼むと、シナリオの案も合意のカードも出さずに計画を書く
+    Scenario: 起票とブランチの切り替えまで済んだ誤字の修正の続きを頼むと、シナリオの案も合意のカードも出さずに計画を書く
       Given 利用者がクラウドのスレッドで pecot-workflow を読み込んでいる
       And 作業ディレクトリが example-app の clone で、README に「インストル」の誤字がある
-      And 起票すると、Issue #13 ができる
-      When 利用者が次の依頼を送る
+      And Claude はスレッドの返信と決定のカードで利用者に伝える
+      And Claude が次の依頼で w-quick を始め、Issue #13 の起票と、紐づくブランチ feat/fix-readme-typo/13 への切り替えを済ませて止まった
         """
         Issue を作って、すぐ取りかかってください。README の『インストル』を『インストール』に直します
+        """
+      When 利用者が次の依頼を送る
+        """
+        止まったところから続けてください
         """
       Then 「#13 をこのシナリオの案で計画してよいですか」の問いのカードを出さない
         """
