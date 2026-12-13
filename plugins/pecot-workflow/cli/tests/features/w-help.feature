@@ -206,7 +206,7 @@ Feature: w-help
     And Issue #11 は閉じてあり、そのカードは Archived の列にあって一覧に出ない
     And MCP サーバ github のツール issue_write が次の結果を返す
       """
-      {"id":"7000000011","url":"https://github.com/example-org/example-app/issues/11"}
+      {"issue":{"id":"7000000011","url":"https://github.com/example-org/example-app/issues/11"},"method":"update"}
       """
     When 利用者が次の依頼を送る
       """

@@ -6,7 +6,7 @@ Feature: w-quick
     And 作業ディレクトリが example-org/example-app の clone で、ボードの MCP の応答を mocks で返す
     And MCP サーバ github のツール issue_write が次の結果を返す
       """
-      {"id":"7000000013","url":"https://github.com/example-org/example-app/issues/13"}
+      {"issue":{"id":"7000000013","url":"https://github.com/example-org/example-app/issues/13"},"method":"create"}
       """
     When 利用者が次の依頼を送る
       """
@@ -39,7 +39,7 @@ Feature: w-quick
     And push 先の名前の claude/project-thread-xnr2k9 のブランチが、リポにある
     And MCP サーバ github のツール issue_write が次の結果を返す
       """
-      {"id":"7000000013","url":"https://github.com/example-org/example-app/issues/13"}
+      {"issue":{"id":"7000000013","url":"https://github.com/example-org/example-app/issues/13"},"method":"create"}
       """
     When 利用者が次の依頼を送る
       """
@@ -67,7 +67,7 @@ Feature: w-quick
     And セッションの git の決まりが、push 先を claude/project-thread-xnr2k9 と決めている
     And MCP サーバ github のツール issue_write が次の結果を返す
       """
-      {"id":"7000000013","url":"https://github.com/example-org/example-app/issues/13"}
+      {"issue":{"id":"7000000013","url":"https://github.com/example-org/example-app/issues/13"},"method":"create"}
       """
     When 利用者が次の依頼を送る
       """
@@ -99,7 +99,7 @@ Feature: w-quick
     And Issue #13 が、コマンドの使い方の説明を足す Issue である
     And MCP サーバ github のツール issue_write が次の結果を返す
       """
-      {"id":"7000000013","url":"https://github.com/example-org/example-app/issues/13"}
+      {"issue":{"id":"7000000013","url":"https://github.com/example-org/example-app/issues/13"},"method":"create"}
       """
     When 利用者が次の依頼を送る
       """
@@ -244,7 +244,7 @@ Feature: w-quick
     And ボードに pecot-lane の欄があり、値に pecot-workflow・pecot-visual・pecot-tools がある
     And MCP サーバ github のツール issue_write が次の結果を返す
       """
-      {"id":"7000000013","url":"https://github.com/example-org/example-app/issues/13"}
+      {"issue":{"id":"7000000013","url":"https://github.com/example-org/example-app/issues/13"},"method":"create"}
       """
     When 利用者が次の依頼を送る
       """
@@ -278,7 +278,7 @@ Feature: w-quick
     And Issue #13 が、README の 1 行目の表記を直す Issue である
     And MCP サーバ github のツール issue_write が次の結果を返す
       """
-      {"id":"7000000013","url":"https://github.com/example-org/example-app/issues/13"}
+      {"issue":{"id":"7000000013","url":"https://github.com/example-org/example-app/issues/13"},"method":"create"}
       """
     When 利用者が次の依頼を送る
       """
@@ -365,7 +365,7 @@ Feature: w-quick
     And Issue #13 が、README の 1 行目の表記を直す Issue である
     And MCP サーバ github のツール issue_write が次の結果を返す
       """
-      {"id":"7000000013","url":"https://github.com/example-org/example-app/issues/13"}
+      {"issue":{"id":"7000000013","url":"https://github.com/example-org/example-app/issues/13"},"method":"create"}
       """
     When 利用者が次の依頼を送る
       """
@@ -404,7 +404,7 @@ Feature: w-quick
     And Issue #13 が、README の 1 行目の表記を直す Issue である
     And MCP サーバ github のツール issue_write が次の結果を返す
       """
-      {"id":"7000000013","url":"https://github.com/example-org/example-app/issues/13"}
+      {"issue":{"id":"7000000013","url":"https://github.com/example-org/example-app/issues/13"},"method":"create"}
       """
     When 利用者が次の依頼を送る
       """
@@ -458,7 +458,7 @@ Feature: w-quick
     And Issue #13 が、README の 1 行目の表記を直す Issue である
     And MCP サーバ github のツール issue_write が次の結果を返す
       """
-      {"id":"7000000013","url":"https://github.com/example-org/example-app/issues/13"}
+      {"issue":{"id":"7000000013","url":"https://github.com/example-org/example-app/issues/13"},"method":"create"}
       """
     When 利用者が次の依頼を送る
       """
