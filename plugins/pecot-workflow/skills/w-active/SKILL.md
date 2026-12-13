@@ -95,11 +95,11 @@ Issue の Tasks / Acceptance を起点に、変更対象のファイル・既存
 
 ### Step 7: 発見
 
-利用者が観測する振る舞いを変更する Issue では、[計画前の発見と clarify](../w-help/references/plan-clarify.md) の「発見」に従って、次の順に進める。
+利用者が観測する振る舞いを変更する Issue では、[計画前の発見と clarify](../w-help/references/plan-clarify.md) を読み、「発見」に従って次の順に進める。
 
-1. シナリオの案を、Rule・Scenario の見出しと Given・When・Then の箇条書きで作る
+1. シナリオの案を、「発見」の「シナリオ」の例と同じ形（Rule・Scenario の見出しと Given・When・Then の箇条書き）で作る
 2. 作った案の全文を、スレッドにメッセージを投稿するツールで送り、利用者に示す。考えた案は、投稿するまで利用者には見えない
-3. 投稿の後に、合意の決定のカードを [利用者に聞く](../w-help/references/ask-user.md) のとおりに出し、手番を終える
+3. 投稿の後に、「発見」の「合意の決定のカード」の問いと選択肢で、決定のカードを [利用者に聞く](../w-help/references/ask-user.md) のとおりに出し、手番を終える
 
 合意を得たら Step 8 へ進み、合意したシナリオを計画の Rules に書く。
 
