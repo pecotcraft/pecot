@@ -3161,8 +3161,8 @@
     "着手のカードに承認と断りを答えると、承認した Issue だけのスレッドを立て、断った Issue のボードの欄を変えない": {
       "kind": "eval",
       "result": "passed",
-      "commit": "b0a0118ec17b3fcd29f8002602f8430f1694f55c",
-      "executed_at": "2026-12-13T16:40:14.425Z",
+      "commit": "23187e4446b61c8a2a8c1203b2c1db1d3d91737a",
+      "executed_at": "2026-12-13T17:06:52.625Z",
       "read_files": {
         "known": true,
         "files": [
@@ -3284,7 +3284,7 @@
           },
           {
             "path": "plugins/pecot-coordinator/skills/c-patrol/SKILL.md",
-            "blob": "a71a964a68ed26f9db079be971ea1e4aea019948"
+            "blob": "422e5d8ded9c00d7fbd9658d2eeb84fdb8213270"
           },
           {
             "path": "plugins/pecot-coordinator/skills/c-start/SKILL.md",
@@ -3296,7 +3296,7 @@
           },
           {
             "path": "plugins/pecot-coordinator/tests/features/c-start.feature",
-            "blob": "e4260e9506d1b79cca9c7b1c7bd146a35a1e97a3"
+            "blob": "a561db2d37261cbaa4dc92f7bf4181056c296212"
           },
           {
             "path": "plugins/pecot-coordinator/tests/features/cucumber.mjs",
@@ -3680,7 +3680,7 @@
         "runs": 3,
         "pass_rate": 1,
         "threshold": 0.66,
-        "without_plugin_pass_rate": 0.5,
+        "without_plugin_pass_rate": 0.6,
         "previous_pass_rate": 1
       }
     }
