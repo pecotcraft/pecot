@@ -4,9 +4,9 @@
   "scenarios": {
     "tasks.md の Issue 化に合意すると、フェーズごとの Issue を作り、後段の Issue を Blocked の列に加える": {
       "kind": "eval",
-      "result": "failed",
-      "commit": "9bac08615eac1c1f80b1bc9a4349cdad6584609e",
-      "executed_at": "2026-12-13T17:46:32.571Z",
+      "result": "passed",
+      "commit": "ee1e0815fa9227dae20568d0eefda69967752e91",
+      "executed_at": "2026-12-13T17:49:02.612Z",
       "read_files": {
         "known": true,
         "files": [
@@ -1603,6 +1603,10 @@
             "blob": "fe51488c7066f6687ef680d6bfaa4f7768ef205c"
           },
           {
+            "path": "plugins/pecot-workflow/cli/tests/features/support/mocks-e-issueize/github/issue_read.md",
+            "blob": "5258a5158a62d67aa18007e4c7f16588c13d02c1"
+          },
+          {
             "path": "plugins/pecot-workflow/cli/tests/features/support/mocks-e-issueize/github/issue_write.md",
             "blob": "30e34d57421a751bbec9181244698e58bef0be8e"
           },
@@ -2203,10 +2207,6 @@
             "blob": "ea32dd8c263ea7f4cce456d8a389b80c0af8a108"
           },
           {
-            "path": "plugins/pecot-workflow/skills/w-help/references/github-write.md",
-            "blob": "f7fbad6c91a562e15a0d1ee65c4700b829bcc675"
-          },
-          {
             "path": "plugins/pecot-workflow/skills/w-issueize/SKILL.md",
             "blob": "5b6874c27c7889d6836bca5913a33fc4ed478a8a"
           },
@@ -2234,10 +2234,10 @@
       },
       "eval": {
         "runs": 3,
-        "pass_rate": 0.4444444444444444,
+        "pass_rate": 1,
         "threshold": 0.66,
         "without_plugin_pass_rate": 0.6666666666666666,
-        "previous_pass_rate": 1
+        "previous_pass_rate": 0.4444444444444444
       }
     },
     "tasks.md の Issue 化を頼むと、投稿の前に issue_check の結果と前提の表を示して合意を取る": {
