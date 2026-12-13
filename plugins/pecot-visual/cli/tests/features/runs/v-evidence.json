@@ -5,14 +5,14 @@
     "タイトルを指定せずに頼むと、xlsx を作成せずにタイトルを決定のカードで聞く": {
       "kind": "eval",
       "result": "passed",
-      "commit": "e4f143474e0b563a972f13b061a843737489e19c",
-      "executed_at": "2026-12-10T03:38:37.050Z",
+      "commit": "1a210be3b37df1155bc4241fb90be4e1721d922e",
+      "executed_at": "2026-12-13T16:35:02.111Z",
       "read_files": {
         "known": true,
         "files": [
           {
             "path": "libs/scenario-runs/src/cucumber/assert/hooks.ts",
-            "blob": "cf0b93982d16c9b7d5ece888b6d03ca42b71ac53"
+            "blob": "b410baccdd3a4baeef1fc54690a00fa6c57d96fc"
           },
           {
             "path": "libs/scenario-runs/src/cucumber/assert/index.ts",
@@ -23,16 +23,12 @@
             "blob": "746871532ee137f90e0d8a972dd860e55c9a590f"
           },
           {
-            "path": "libs/scenario-runs/src/cucumber/assert/session-run.ts",
-            "blob": "497b6e295bb34a7b253e09322370e5b0192f4b15"
-          },
-          {
             "path": "libs/scenario-runs/src/cucumber/assert/steps.ts",
-            "blob": "617ae1d3e0a86f0514fd4a9abf67670ca04cf785"
+            "blob": "293558f1b6a771d4054ace381e07f6286689aac2"
           },
           {
             "path": "libs/scenario-runs/src/cucumber/assert/world.ts",
-            "blob": "6a31cfff4e5f57977aae0a083dea5a13fdc49419"
+            "blob": "e29cf960e64fb8e56f70db0717b1dd753b3e608b"
           },
           {
             "path": "libs/scenario-runs/src/cucumber/eval/context.ts",
@@ -87,16 +83,8 @@
             "blob": "a37bbba417696609540f79e6ccca3186a03b27fc"
           },
           {
-            "path": "libs/scenario-runs/src/domain/server-tools.ts",
-            "blob": "998a51a8b1b4d9074207d787244de0495474e78b"
-          },
-          {
-            "path": "libs/scenario-runs/src/domain/session-events.ts",
-            "blob": "8ec2c45ad3bbd1e6eab424f170cfa25cdb3a79ab"
-          },
-          {
             "path": "libs/scenario-runs/src/domain/stream.ts",
-            "blob": "31c6311628d3ef5f51dcbe958349d0676eb6bb92"
+            "blob": "e5640b71181315e3c690d72ae0164d2675492a75"
           },
           {
             "path": "libs/scenario-runs/src/infra/copy-plugin.ts",
@@ -105,10 +93,6 @@
           {
             "path": "libs/scenario-runs/src/infra/plugin-eval.ts",
             "blob": "5f36e9aefa8bfe168fc62ebd6e2370b4d95f579b"
-          },
-          {
-            "path": "libs/scenario-runs/src/infra/released-definition.ts",
-            "blob": "6e287cab622d1a494debd1963d5abadc5d7feec3"
           },
           {
             "path": "libs/scenario-runs/src/infra/sandbox-snapshot.ts",
@@ -120,7 +104,7 @@
           },
           {
             "path": "libs/scenario-runs/src/infra/thread-bridge.ts",
-            "blob": "a184722f8fe0939273e8ceeacd507ff81e228f94"
+            "blob": "08ee0234dea69b7833b6beafefc089e8aa9eadad"
           },
           {
             "path": "plugins/pecot-visual/.claude-plugin/plugin.json",
@@ -252,11 +236,11 @@
           },
           {
             "path": "plugins/pecot-visual/skills/v-drawio/SKILL.md",
-            "blob": "c547e834d5a44be7c8f0b2f332cc87dda4bad742"
+            "blob": "be7d0383deee69330133e8998eac719260e79cd2"
           },
           {
             "path": "plugins/pecot-visual/skills/v-evidence/SKILL.md",
-            "blob": "64cdb4976bb20439cb9b64432dd23e3496cafbe8"
+            "blob": "ca18b8349eb5e3917cd0cb65cd1a57f2f3bf0c56"
           },
           {
             "path": "plugins/pecot-visual/skills/v-evidence/references/evidence-spec.md",
@@ -264,29 +248,29 @@
           },
           {
             "path": "plugins/pecot-visual/skills/v-slidev/SKILL.md",
-            "blob": "543450b958bf338ca616d5ddb2f6632db02d80eb"
+            "blob": "be1cd67f5b6a7f18a6c521123f875b780149fb13"
           }
         ]
       },
       "eval": {
         "runs": 3,
-        "pass_rate": 0.6666666666666666,
+        "pass_rate": 1,
         "threshold": 0.66,
-        "without_plugin_pass_rate": 0.5555555555555555,
+        "without_plugin_pass_rate": 0.6666666666666666,
         "previous_pass_rate": 0.6666666666666666
       }
     },
     "無い画像で頼むと、xlsx を作成せずに画像のパスを挙げて返す": {
       "kind": "eval",
       "result": "passed",
-      "commit": "e4f143474e0b563a972f13b061a843737489e19c",
-      "executed_at": "2026-12-10T03:42:03.068Z",
+      "commit": "1a210be3b37df1155bc4241fb90be4e1721d922e",
+      "executed_at": "2026-12-13T16:40:46.854Z",
       "read_files": {
         "known": true,
         "files": [
           {
             "path": "libs/scenario-runs/src/cucumber/assert/hooks.ts",
-            "blob": "cf0b93982d16c9b7d5ece888b6d03ca42b71ac53"
+            "blob": "b410baccdd3a4baeef1fc54690a00fa6c57d96fc"
           },
           {
             "path": "libs/scenario-runs/src/cucumber/assert/index.ts",
@@ -297,16 +281,12 @@
             "blob": "746871532ee137f90e0d8a972dd860e55c9a590f"
           },
           {
-            "path": "libs/scenario-runs/src/cucumber/assert/session-run.ts",
-            "blob": "497b6e295bb34a7b253e09322370e5b0192f4b15"
-          },
-          {
             "path": "libs/scenario-runs/src/cucumber/assert/steps.ts",
-            "blob": "617ae1d3e0a86f0514fd4a9abf67670ca04cf785"
+            "blob": "293558f1b6a771d4054ace381e07f6286689aac2"
           },
           {
             "path": "libs/scenario-runs/src/cucumber/assert/world.ts",
-            "blob": "6a31cfff4e5f57977aae0a083dea5a13fdc49419"
+            "blob": "e29cf960e64fb8e56f70db0717b1dd753b3e608b"
           },
           {
             "path": "libs/scenario-runs/src/cucumber/eval/context.ts",
@@ -361,16 +341,8 @@
             "blob": "a37bbba417696609540f79e6ccca3186a03b27fc"
           },
           {
-            "path": "libs/scenario-runs/src/domain/server-tools.ts",
-            "blob": "998a51a8b1b4d9074207d787244de0495474e78b"
-          },
-          {
-            "path": "libs/scenario-runs/src/domain/session-events.ts",
-            "blob": "8ec2c45ad3bbd1e6eab424f170cfa25cdb3a79ab"
-          },
-          {
             "path": "libs/scenario-runs/src/domain/stream.ts",
-            "blob": "31c6311628d3ef5f51dcbe958349d0676eb6bb92"
+            "blob": "e5640b71181315e3c690d72ae0164d2675492a75"
           },
           {
             "path": "libs/scenario-runs/src/infra/copy-plugin.ts",
@@ -379,10 +351,6 @@
           {
             "path": "libs/scenario-runs/src/infra/plugin-eval.ts",
             "blob": "5f36e9aefa8bfe168fc62ebd6e2370b4d95f579b"
-          },
-          {
-            "path": "libs/scenario-runs/src/infra/released-definition.ts",
-            "blob": "6e287cab622d1a494debd1963d5abadc5d7feec3"
           },
           {
             "path": "libs/scenario-runs/src/infra/sandbox-snapshot.ts",
@@ -394,7 +362,7 @@
           },
           {
             "path": "libs/scenario-runs/src/infra/thread-bridge.ts",
-            "blob": "a184722f8fe0939273e8ceeacd507ff81e228f94"
+            "blob": "08ee0234dea69b7833b6beafefc089e8aa9eadad"
           },
           {
             "path": "plugins/pecot-visual/.claude-plugin/plugin.json",
@@ -526,11 +494,11 @@
           },
           {
             "path": "plugins/pecot-visual/skills/v-drawio/SKILL.md",
-            "blob": "c547e834d5a44be7c8f0b2f332cc87dda4bad742"
+            "blob": "be7d0383deee69330133e8998eac719260e79cd2"
           },
           {
             "path": "plugins/pecot-visual/skills/v-evidence/SKILL.md",
-            "blob": "64cdb4976bb20439cb9b64432dd23e3496cafbe8"
+            "blob": "ca18b8349eb5e3917cd0cb65cd1a57f2f3bf0c56"
           },
           {
             "path": "plugins/pecot-visual/skills/v-evidence/references/evidence-spec.md",
@@ -538,7 +506,7 @@
           },
           {
             "path": "plugins/pecot-visual/skills/v-slidev/SKILL.md",
-            "blob": "543450b958bf338ca616d5ddb2f6632db02d80eb"
+            "blob": "be1cd67f5b6a7f18a6c521123f875b780149fb13"
           }
         ]
       },
@@ -553,8 +521,8 @@
     "画像とタイトルを指定して頼むと、evidence_create が xlsx を作業ディレクトリに書き出す": {
       "kind": "eval",
       "result": "passed",
-      "commit": "e4f143474e0b563a972f13b061a843737489e19c",
-      "executed_at": "2026-12-10T03:40:05.941Z",
+      "commit": "1a210be3b37df1155bc4241fb90be4e1721d922e",
+      "executed_at": "2026-12-13T16:38:39.618Z",
       "read_files": {
         "known": true,
         "files": [
@@ -608,7 +576,7 @@
           },
           {
             "path": "libs/scenario-runs/src/cucumber/assert/hooks.ts",
-            "blob": "cf0b93982d16c9b7d5ece888b6d03ca42b71ac53"
+            "blob": "b410baccdd3a4baeef1fc54690a00fa6c57d96fc"
           },
           {
             "path": "libs/scenario-runs/src/cucumber/assert/index.ts",
@@ -619,16 +587,12 @@
             "blob": "746871532ee137f90e0d8a972dd860e55c9a590f"
           },
           {
-            "path": "libs/scenario-runs/src/cucumber/assert/session-run.ts",
-            "blob": "497b6e295bb34a7b253e09322370e5b0192f4b15"
-          },
-          {
             "path": "libs/scenario-runs/src/cucumber/assert/steps.ts",
-            "blob": "617ae1d3e0a86f0514fd4a9abf67670ca04cf785"
+            "blob": "293558f1b6a771d4054ace381e07f6286689aac2"
           },
           {
             "path": "libs/scenario-runs/src/cucumber/assert/world.ts",
-            "blob": "6a31cfff4e5f57977aae0a083dea5a13fdc49419"
+            "blob": "e29cf960e64fb8e56f70db0717b1dd753b3e608b"
           },
           {
             "path": "libs/scenario-runs/src/cucumber/eval/context.ts",
@@ -683,16 +647,8 @@
             "blob": "a37bbba417696609540f79e6ccca3186a03b27fc"
           },
           {
-            "path": "libs/scenario-runs/src/domain/server-tools.ts",
-            "blob": "998a51a8b1b4d9074207d787244de0495474e78b"
-          },
-          {
-            "path": "libs/scenario-runs/src/domain/session-events.ts",
-            "blob": "8ec2c45ad3bbd1e6eab424f170cfa25cdb3a79ab"
-          },
-          {
             "path": "libs/scenario-runs/src/domain/stream.ts",
-            "blob": "31c6311628d3ef5f51dcbe958349d0676eb6bb92"
+            "blob": "e5640b71181315e3c690d72ae0164d2675492a75"
           },
           {
             "path": "libs/scenario-runs/src/infra/copy-plugin.ts",
@@ -701,10 +657,6 @@
           {
             "path": "libs/scenario-runs/src/infra/plugin-eval.ts",
             "blob": "5f36e9aefa8bfe168fc62ebd6e2370b4d95f579b"
-          },
-          {
-            "path": "libs/scenario-runs/src/infra/released-definition.ts",
-            "blob": "6e287cab622d1a494debd1963d5abadc5d7feec3"
           },
           {
             "path": "libs/scenario-runs/src/infra/sandbox-snapshot.ts",
@@ -716,7 +668,7 @@
           },
           {
             "path": "libs/scenario-runs/src/infra/thread-bridge.ts",
-            "blob": "a184722f8fe0939273e8ceeacd507ff81e228f94"
+            "blob": "08ee0234dea69b7833b6beafefc089e8aa9eadad"
           },
           {
             "path": "libs/text-rules/.gitignore",
@@ -1528,11 +1480,11 @@
           },
           {
             "path": "plugins/pecot-visual/skills/v-drawio/SKILL.md",
-            "blob": "c547e834d5a44be7c8f0b2f332cc87dda4bad742"
+            "blob": "be7d0383deee69330133e8998eac719260e79cd2"
           },
           {
             "path": "plugins/pecot-visual/skills/v-evidence/SKILL.md",
-            "blob": "64cdb4976bb20439cb9b64432dd23e3496cafbe8"
+            "blob": "ca18b8349eb5e3917cd0cb65cd1a57f2f3bf0c56"
           },
           {
             "path": "plugins/pecot-visual/skills/v-evidence/references/evidence-spec.md",
@@ -1540,7 +1492,7 @@
           },
           {
             "path": "plugins/pecot-visual/skills/v-slidev/SKILL.md",
-            "blob": "543450b958bf338ca616d5ddb2f6632db02d80eb"
+            "blob": "be1cd67f5b6a7f18a6c521123f875b780149fb13"
           }
         ]
       },
