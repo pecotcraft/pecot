@@ -126,7 +126,8 @@
       ],
       "outputs": ["{projectRoot}/test-results/test-features/allure-results"],
       "dependsOn": [
-        "install"
+        "install",
+        "build"
       ],
       "metadata": {
         "description": "tests/features/ の Scenario を Cucumber.js で実行する。.feature の文に規則をかける strings plugin と、その .feature を pre-commit・pre-push のフックが止めることを確かめる。"

@@ -67,7 +67,7 @@ Feature: .feature の文の規則
       Given ブランチの commit に、違反のある .feature が含まれる
       When 開発者がそのブランチを push する
         """
-        .githooks/pre-push/check-text-push.sh
+        git push origin feature
         """
       Then 終了コード 1 で終わる
       And 違反した行が出力される

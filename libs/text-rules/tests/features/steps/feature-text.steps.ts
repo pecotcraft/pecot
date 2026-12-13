@@ -1,12 +1,12 @@
 /* eslint-disable security/detect-non-literal-fs-filename -- パスは一時ディレクトリと、このリポの中の決まった場所 */
 import assert from 'node:assert/strict'
 import { spawnSync } from 'node:child_process'
-import { copyFileSync, mkdirSync, mkdtempSync, symlinkSync, writeFileSync } from 'node:fs'
+import { copyFileSync, mkdirSync, mkdtempSync, rmSync, symlinkSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import path from 'node:path'
 import process from 'node:process'
 
-import { Given, Then, When, World, setDefaultTimeout, setWorldConstructor } from '@cucumber/cucumber'
+import { After, Given, Then, When, World, setDefaultTimeout, setWorldConstructor } from '@cucumber/cucumber'
 
 import { lintAll, sentence } from '../../helpers/strings.js'
 import type { Hit } from '../../helpers/strings.js'
@@ -18,7 +18,7 @@ const MO = 'も'
 const DOUBLED_JOSHI = `Feature: 名前\n\n  Scenario: これ${MO}あれ${MO}同じ\n    Given 前提がある\n`
 const FEATURE_PATH = 'plugins/pecot-workflow/cli/tests/features/sample.feature'
 
-// フックは dist の作り直しを伴うことがあるので、既定の 5 秒では足りない
+// フックは textlint を起動するので、既定の 5 秒では足りない
 setDefaultTimeout(2 * 60 * 1000)
 
 class FeatureTextWorld extends World {
@@ -26,11 +26,19 @@ class FeatureTextWorld extends World {
   hits: readonly Hit[] = []
   error: unknown = undefined
   repository = ''
+  remote = ''
   output = ''
   exitCode = 0
 }
 
 setWorldConstructor(FeatureTextWorld)
+
+// rmSync はシンボリックリンクをたどらないので、リンク先のこのリポの libs/text-rules と node_modules は残る
+After(function (this: FeatureTextWorld) {
+  for (const directory of [this.repository, this.remote]) {
+    if (directory !== '') rmSync(directory, { recursive: true, force: true })
+  }
+})
 
 function git(cwd: string, ...arguments_: readonly string[]): string {
   const run = spawnSync('git', ['-c', 'user.name=test', '-c', 'user.email=test@example.com', '-c', 'core.hooksPath=/dev/null', ...arguments_], { cwd, encoding: 'utf8' })
@@ -63,9 +71,9 @@ function writeDoubledJoshi(repository: string): void {
 }
 
 // doc string の 1 行目を、このリポのスクリプトと、一時のリポの中の引数に分けて bash で動かす
-function runHook(world: FeatureTextWorld, command: string, environment: Readonly<Record<string, string>> = {}): void {
+function runHook(world: FeatureTextWorld, command: string): void {
   const [script = '', ...arguments_] = command.trim().split(/\s+/)
-  const run = spawnSync('bash', [path.join(REPO_ROOT, script), ...arguments_], { cwd: world.repository, encoding: 'utf8', env: { ...process.env, ...environment } })
+  const run = spawnSync('bash', [path.join(REPO_ROOT, script), ...arguments_], { cwd: world.repository, encoding: 'utf8' })
   world.output = `${run.stdout}${run.stderr}`
   world.exitCode = run.status ?? -1
 }
@@ -119,8 +127,20 @@ When('開発者が .githooks\\/pre-commit\\/check-text.sh にその .feature を
   runHook(this, command)
 })
 
+// 一時のリポの pre-push のフックから check-text-push.sh を起動し、push の範囲を git が stdin で渡す
 When('開発者がそのブランチを push する', function (this: FeatureTextWorld, command: string) {
-  runHook(this, command, { PRE_COMMIT_TO_REF: git(this.repository, 'rev-parse', 'HEAD'), PECOT_VERSION_PLAN_BASE: 'origin/main' })
+  this.remote = mkdtempSync(path.join(tmpdir(), 'text-rules-feature-remote-'))
+  git(this.remote, 'init', '-q', '--bare')
+  git(this.repository, 'remote', 'add', 'origin', this.remote)
+  git(this.repository, 'push', '-q', 'origin', 'main')
+  const hook = path.join(this.repository, '.git/hooks/pre-push')
+  writeFileSync(hook, `#!/usr/bin/env bash\nexec bash '${path.join(REPO_ROOT, '.githooks/pre-push/check-text-push.sh')}' "$@"\n`, { mode: 0o755 })
+  // CI と pre-commit の環境変数は push の範囲を上書きするので、子に渡さない
+  const environment = Object.fromEntries(Object.entries(process.env).filter(([name]) => name !== 'PECOT_VERSION_PLAN_BASE' && !name.startsWith('PRE_COMMIT_')))
+  const [program = '', ...arguments_] = command.trim().split(/\s+/)
+  const run = spawnSync(program, arguments_, { cwd: this.repository, encoding: 'utf8', env: environment })
+  this.output = `${run.stdout}${run.stderr}`
+  this.exitCode = run.status ?? -1
 })
 
 Then('3 行目の、2 つ目の「も」の桁で no-doubled-joshi の違反が報告される', function (this: FeatureTextWorld) {
