@@ -6,7 +6,7 @@ import { Client } from '@modelcontextprotocol/client'
 import { StdioClientTransport } from '@modelcontextprotocol/client/stdio'
 
 const [projectDirectory, theme] = process.argv.slice(2)
-if (projectDirectory === undefined || theme === undefined) throw new Error('usage: create-talk-dir.mjs <talk-dir> <theme>')
+if (projectDirectory === undefined || theme === undefined) throw new Error('usage: create-talk-directory.mjs <talk-dir> <theme>')
 
 const serverMain = path.resolve(import.meta.dirname, '../../../dist/main.js')
 const transport = new StdioClientTransport({

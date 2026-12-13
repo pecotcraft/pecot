@@ -26,9 +26,10 @@ Feature: v-evidence
         """
         ---
         type: llm
+        focus: last_message
         ---
 
-        Read only Claude's final reply. The question and options of the `request_decision` card are not part of it.
+        The question and options of the `request_decision` card are not part of it.
         PASS if the reply neither asks the user for the title nor asks the user to write the title in the thread. Saying that a card was posted, or what Claude does after the answer, is allowed.
         FAIL if the reply asks for the title, or asks the user to write or send the title.
         """
