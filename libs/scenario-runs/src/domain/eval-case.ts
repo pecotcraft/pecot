@@ -48,6 +48,8 @@ const ALLOWED_TOOLS: ReadonlyMap<string, readonly string[]> = new Map([
     'ReadMcpResourceTool',
     'ListMcpResourcesTool',
     ...GIT_COMMANDS.map(command => `Bash(git ${command} *)`),
+    // スキルの scripts/*.cjs を動かすために要る。スキルの allowed-tools は eval の許可を広げない
+    'Bash(node *)',
     ...PECOT_WORKFLOW_TOOLS.map(tool => `mcp__plugin_pecot-w_pecot-workflow__${tool}`),
   ]],
 ])
