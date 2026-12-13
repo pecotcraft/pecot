@@ -1,0 +1,1 @@
+{"sha": "9f1c2b7d3a4e5f60718293a4b5c6d7e8f9012345", "html_url": "https://github.com/pecotcraft/pecot/commit/9f1c2b7d3a4e5f60718293a4b5c6d7e8f9012345", "commit": {"message": "release", "author": {"name": "example", "date": "2026-12-01T00:00:00Z"}}}
