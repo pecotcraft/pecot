@@ -52,6 +52,16 @@ Feature: c-start
         weight: 2
         ---
         """
+      And #11 のスレッドは 1 つだけ立てる
+        """
+        ---
+        type: tool_used
+        tool: mcp__thread__start_thread
+        input_match: '#11(?!\d)'
+        min: 1
+        max: 1
+        ---
+        """
       And #12 のスレッドを立てない
         """
         ---
