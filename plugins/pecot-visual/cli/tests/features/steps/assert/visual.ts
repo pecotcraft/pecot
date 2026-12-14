@@ -82,19 +82,29 @@ export async function withServer<T>(world: AssertWorld, use: (client: Client) =>
 }
 
 /**
+talk-dir と、それが参照するテーマの写しの名前。prepareTheme は写したテーマを書き換える
+*/
+export interface TalkDirectoryOptions {
+  readonly name: string
+  readonly prepareTheme?: (theme: string) => void
+}
+
+/**
 テーマの fixture を写し、それを参照する talk-dir を slide_create で作る。talk-dir のパスを返す
 */
-export async function createTalkDirectory(world: AssertWorld): Promise<string> {
-  const theme = path.join(world.childCwd, 'theme')
+export async function createTalkDirectory(world: AssertWorld, options?: TalkDirectoryOptions): Promise<string> {
+  const name = options?.name ?? 'talk'
+  const theme = path.join(world.childCwd, `${name}-theme`)
   mkdirSync(world.childCwd, { recursive: true })
   cpSync(path.join(FIXTURE_THEMES, 'with-declaration'), theme, { recursive: true })
   const manifestPath = path.join(theme, 'package.json')
   const manifest: unknown = JSON.parse(readFileSync(manifestPath, 'utf8'))
   // file: の指定は install しないので、写しのテーマの dependencies を外す
   writeFileSync(manifestPath, JSON.stringify(isRecord(manifest) ? { ...manifest, dependencies: undefined } : manifest, undefined, 2))
-  const talkDirectory = path.join(world.childCwd, 'talk')
+  options?.prepareTheme?.(theme)
+  const talkDirectory = path.join(world.childCwd, name)
   const created = await withServer(world, async client => await client.callTool({ name: 'slide_create', arguments: { project_dir: talkDirectory, theme: `file:${theme}` } }, { timeout: CALL_TIMEOUT_MS }))
-  world.attach(JSON.stringify(created, undefined, 2), { mediaType: 'application/json', fileName: 'slide_create の結果' })
+  world.attach(JSON.stringify(created, undefined, 2), { mediaType: 'application/json', fileName: `${name} の slide_create の結果` })
   if (created.isError === true) {
     throw new Error(`slide_create が talk-dir を作れませんでした: ${JSON.stringify(created.content)}`)
   }
