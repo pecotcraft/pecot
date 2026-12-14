@@ -1,0 +1,52 @@
+{
+  "tools": [
+    {
+      "name": "create_inline_comment",
+      "description": "Create an inline comment on a specific line or lines in a PR file",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "path": {
+            "type": "string",
+            "description": "The file path to comment on (e.g., \"src/index.js\")"
+          },
+          "body": {
+            "type": "string",
+            "description": "The comment text (supports markdown and GitHub code suggestion blocks)"
+          },
+          "line": {
+            "type": "integer",
+            "description": "Line number for single-line comments or end line for multi-line comments"
+          },
+          "startLine": {
+            "type": "integer",
+            "description": "Start line for multi-line comments (use with line parameter for the end line)"
+          },
+          "side": {
+            "type": "string",
+            "enum": [
+              "LEFT",
+              "RIGHT"
+            ],
+            "default": "RIGHT",
+            "description": "Side of the diff to comment on: LEFT (old code) or RIGHT (new code)"
+          },
+          "commit_id": {
+            "type": "string",
+            "description": "Specific commit SHA to comment on (defaults to latest commit)"
+          },
+          "confirmed": {
+            "type": "boolean",
+            "default": false,
+            "description": "Set to true to post the comment immediately."
+          }
+        },
+        "required": [
+          "path",
+          "body"
+        ],
+        "additionalProperties": false
+      }
+    }
+  ]
+}

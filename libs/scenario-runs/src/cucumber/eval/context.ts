@@ -1,3 +1,5 @@
+import type { HistoryTurn } from '../../domain/eval-case.js'
+
 /**
 @eval の Scenario の Given が、claude plugin eval のケースに足すもの
 */
@@ -22,6 +24,10 @@ export interface EvalSetup {
   子のセッションのシステムプロンプトに足す文。prompt.md の append_system_prompt に、足した順に書く
   */
   readonly appendSystemPrompt: (text: string) => void
+  /**
+  依頼の前のやりとり。case.yaml の context.history_file に、足した順に書く
+  */
+  readonly addHistory: (turns: readonly HistoryTurn[]) => void
 }
 
 export type EvalContextHandler = (setup: EvalSetup, captures: readonly string[], documentString: string | undefined) => void

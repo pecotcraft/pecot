@@ -4,7 +4,7 @@ import { tmpdir } from 'node:os'
 import path from 'node:path'
 import process from 'node:process'
 
-import { EVAL_RUNS, EVAL_THRESHOLD } from '../domain/eval-case.js'
+import { EVAL_CONCURRENCY, EVAL_RUNS, EVAL_THRESHOLD } from '../domain/eval-case.js'
 
 export interface PluginEvalInput {
   readonly pluginCopy: string
@@ -42,6 +42,9 @@ export function runPluginEval(input: PluginEvalInput, afterRun?: (status: number
       '--eval-dir', input.evalDirectory,
       '--case', input.caseName,
       '--runs', String(EVAL_RUNS),
+      // 前のやりとりを渡すケースも、プラグインを読み込まない実行と比べる
+      '--ablation', 'with-without',
+      '--concurrency', String(EVAL_CONCURRENCY),
       '--threshold', String(EVAL_THRESHOLD),
       // haiku の採点は、基準を満たす同じ返答に PASS と FAIL を出し分けた（#1139）
       '--judge-model', 'sonnet',
