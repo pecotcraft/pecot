@@ -177,7 +177,7 @@ def test_included_lanes_match_the_list() -> None:
     "report-lanes.json で除外するテストスイートは、CI のテストスイートにしない target のテストスイートだけになる"
 )
 def test_excluded_reasons() -> None:
-    """`excluded` を持つ項目のテストです。除外するテストスイートが `test-features-system` だけで、target が `NX_LANE_EXCLUDED_TARGETS` にあり、理由がその変数の名前を示すことを確認します。"""
+    """`excluded` を持つ項目のテストです。除外するテストスイートが `test-features-system` と `test-features-eval` だけで、target が `NX_LANE_EXCLUDED_TARGETS` にあり、理由がその変数の名前を示すことを確認します。"""
     with given_step("report-lanes.json の excluded を持つ項目がある"):
         pass
     with when_step("除外の理由を集める"):
@@ -185,12 +185,15 @@ def test_excluded_reasons() -> None:
             f"{e['project']}:{e['target']}": e["excluded"] for e in _entries() if "excluded" in e
         }
     with then_step(
-        "除外するテストスイートは、シナリオの test-features-system だけで、理由が変数の名前を示す"
+        "除外するテストスイートは、シナリオの test-features-system と test-features-eval だけで、理由が変数の名前を示す"
     ):
         assert sorted(reasons) == [
+            "pecot-coordinator:test-features-eval",
             "pecot-coordinator:test-features-system",
             "pecot-tools:test-features-system",
+            "pecot-visual:test-features-eval",
             "pecot-visual:test-features-system",
+            "pecot-workflow:test-features-eval",
             "pecot-workflow:test-features-system",
         ]
         assert {lane.split(":")[1] for lane in reasons} <= excluded_lane_targets()

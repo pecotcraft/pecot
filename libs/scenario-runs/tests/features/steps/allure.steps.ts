@@ -67,11 +67,11 @@ function stateOf(world: FeatureRunWorld): AllureState {
 function evalRecord(passRate: number, previous: number | null): ScenarioRecord {
   return {
     kind: 'eval',
-    result: passRate >= 0.66 ? 'passed' : 'failed',
+    result: passRate >= 1 ? 'passed' : 'failed',
     commit: COMMIT,
     executed_at: EXECUTED_AT,
     read_files: { known: true, files: [] },
-    eval: { runs: 3, pass_rate: passRate, threshold: 0.66, without_plugin_pass_rate: 0.33, previous_pass_rate: previous },
+    eval: { runs: 3, pass_rate: passRate, threshold: 1, previous_pass_rate: previous },
   }
 }
 
@@ -111,7 +111,7 @@ Given('passed の記録を持つ @system のシナリオがある', function (th
   placeScenario(this, ASSERT_SCENARIO, { kind: 'assert', result: 'passed', commit: COMMIT, executed_at: EXECUTED_AT, read_files: { known: true, files: [] }, eval: null })
 })
 
-Given('通過率 0.67・プラグインを読み込まない通過率 0.33・前回の通過率 1.0 の記録を持つ @eval のシナリオがある', function (this: FeatureRunWorld) {
+Given('通過率 0.67・前回の通過率 1.0 の記録を持つ @eval のシナリオがある', function (this: FeatureRunWorld) {
   placeScenario(this, EVAL_SCENARIO, evalRecord(0.67, 1))
 })
 
@@ -167,10 +167,10 @@ Then('`labels` の `layer` が `system`、`epic` が `pecot-workflow` になり�
   expectEqual(parameter(result, 'commit'), COMMIT, 'parameters の commit ')
 })
 
-Then('結果の `parameters` に、3 つの通過率と実行の回数・閾値が書かれる', function (this: FeatureRunWorld) {
+Then('結果の `parameters` に、2 つの通過率と実行の回数・閾値が書かれる', function (this: FeatureRunWorld) {
   const result = scenarioResult(this)
-  const names = ['通過率', 'プラグインを読み込まない通過率', '前回の通過率', '実行の回数', '閾値']
-  expectEqual(names.map(name => parameter(result, name)), ['0.67', '0.33', '1', '3', '0.66'], 'parameters ')
+  const names = ['通過率', '前回の通過率', '実行の回数', '閾値']
+  expectEqual(names.map(name => parameter(result, name)), ['0.67', '1', '3', '1'], 'parameters ')
 })
 
 // Allure 3 が同じテストの履歴を結ぶ鍵（retryHash）を、Allure 自身の関数で求める

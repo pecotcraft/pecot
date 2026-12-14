@@ -75,6 +75,6 @@ After({ name: 'claude plugin eval で判定する', tags: '@eval' }, function (t
   })
   if (outcome === undefined) throw new Error('claude plugin eval の出力を読めませんでした')
   if (outcome.passRate < EVAL_THRESHOLD) {
-    throw new Error(`score ${String(outcome.passRate)}・閾値 ${String(EVAL_THRESHOLD)} に届きません（プラグインを読み込まない実行の score ${String(outcome.withoutPluginPassRate)}）`)
+    throw new Error(`score ${String(outcome.passRate)}・閾値 ${String(EVAL_THRESHOLD)} に届きません`)
   }
 })

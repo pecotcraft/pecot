@@ -6,7 +6,6 @@ export interface EvalOutcome {
   */
   readonly runs: number
   readonly passRate: number
-  readonly withoutPluginPassRate: number
   /**
   プラグインを読み込む実行の trace。trace の無い実行は undefined
   */
@@ -43,7 +42,7 @@ export function evalOutcome(output: unknown, caseDirectory: string): EvalOutcome
   if (found === undefined) throw new Error(`出力にケース ${name} がありません`)
   const arms = isObject(found['arms']) ? found['arms'] : {}
   const withPlugin = objects(arms['with'])
-  const runs = [...withPlugin, ...objects(arms['without'])]
+  const runs = withPlugin
   const failed = runs.find(run => isUngradedError(run))
   if (failed !== undefined) {
     throw new Error(`error で終わり採点されなかった実行があるので記録しません: ${String(failed['error'])}`)
@@ -53,15 +52,12 @@ export function evalOutcome(output: unknown, caseDirectory: string): EvalOutcome
   }
   const aggregates = isObject(found['aggregates']) ? found['aggregates'] : {}
   const score = aggregates['score']
-  const scoreWithout = aggregates['scoreWithout']
-  if (typeof scoreWithout !== 'number') throw new TypeError('プラグインを読み込まない実行の通過率（scoreWithout）が無いので記録しません')
   if (typeof score !== 'number') throw new TypeError('ケースの通過率（score）が無いので記録しません')
   const startedAt = output['startedAt']
   if (typeof startedAt !== 'string') throw new TypeError('出力に実行を開始した日時（startedAt）がありません')
   return {
     runs: withPlugin.length,
     passRate: score,
-    withoutPluginPassRate: scoreWithout,
     tracePaths: withPlugin.map(run => typeof run['tracePath'] === 'string' ? run['tracePath'] : undefined),
     startedAt,
   }

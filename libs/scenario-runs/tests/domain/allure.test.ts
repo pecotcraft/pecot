@@ -25,7 +25,7 @@ const SCENARIO: ScenarioDefinition = {
   ],
 }
 
-const EVAL: EvalSummary = { runs: 3, pass_rate: 0.5, threshold: 0.66, without_plugin_pass_rate: 0, previous_pass_rate: null }
+const EVAL: EvalSummary = { runs: 3, pass_rate: 0.67, threshold: 1, previous_pass_rate: null }
 
 function record(result: ScenarioRecord['result'], evalSummary: EvalSummary | null = null): ScenarioRecord {
   return { kind: evalSummary === null ? 'assert' : 'eval', result, commit: 'c0ffee', executed_at: EXECUTED_AT, read_files: { known: true, files: [] }, eval: evalSummary }
@@ -82,14 +82,13 @@ describe('allureResult', () => {
     })
     const result = whenStepSync('Allure の結果にする', () => allureResult({ project: 'pecot-workflow', ...given, uuid: 'u4', now: NOW }))
     thenStepSync('通過率と閾値を持つ failed の結果になる', () => {
-      expect(result.statusDetails).toEqual({ message: '通過率 0.5 が閾値 0.66 を下回りました（commit c0ffee）' })
+      expect(result.statusDetails).toEqual({ message: '通過率 0.67 が閾値 1 を下回りました（commit c0ffee）' })
       expect(result.parameters).toEqual([
         { name: 'commit', value: 'c0ffee', excluded: true },
-        { name: '通過率', value: '0.5', excluded: true },
-        { name: 'プラグインを読み込まない通過率', value: '0', excluded: true },
+        { name: '通過率', value: '0.67', excluded: true },
         { name: '前回の通過率', value: 'なし', excluded: true },
         { name: '実行の回数', value: '3', excluded: true },
-        { name: '閾値', value: '0.66', excluded: true },
+        { name: '閾値', value: '1', excluded: true },
       ])
       expect(result.labels.some(label => label.name === 'layer')).toBe(false)
     })

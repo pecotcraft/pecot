@@ -84,3 +84,45 @@ export function filesDifferingFromHead(repositoryRoot: string, files: readonly s
   const current = workingTreeBlobs(repositoryRoot, files)
   return files.filter(file => !head.has(file) || head.get(file) !== current.get(file))
 }
+
+const MAIN_REFS: readonly string[] = ['origin/main', 'main']
+
+function mainReference(repositoryRoot: string): string {
+  for (const reference of MAIN_REFS) {
+    try {
+      git(repositoryRoot, ['rev-parse', '--verify', '--quiet', `${reference}^0`])
+      return reference
+    }
+    catch {
+      continue
+    }
+  }
+  throw new Error(`main のブランチが見つかりません: ${MAIN_REFS.join('・')}`)
+}
+
+/**
+main との分岐点から作業ツリーまでに変わったファイル。無視されていない未追跡のファイルを含む
+*/
+export function filesChangedFromMain(repositoryRoot: string): string[] {
+  const base = git(repositoryRoot, ['merge-base', mainReference(repositoryRoot), 'HEAD']).trim()
+  const changed = splitNul(git(repositoryRoot, ['diff', '--name-only', '-z', base]))
+  const untracked = splitNul(git(repositoryRoot, ['ls-files', '-z', '--others', '--exclude-standard']))
+  return [...new Set([...changed, ...untracked])]
+}
+
+function isAncestor(repositoryRoot: string, commit: string, reference: string): boolean {
+  try {
+    git(repositoryRoot, ['merge-base', '--is-ancestor', commit, reference])
+    return true
+  }
+  catch {
+    return false
+  }
+}
+
+/**
+commit が main に含まれず、HEAD から辿れるか
+*/
+export function isOnBranch(repositoryRoot: string, commit: string): boolean {
+  return !isAncestor(repositoryRoot, commit, mainReference(repositoryRoot)) && isAncestor(repositoryRoot, commit, 'HEAD')
+}

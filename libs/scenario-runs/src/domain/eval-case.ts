@@ -1,10 +1,29 @@
 import path from 'node:path'
 
-// score は実行ごとの grader の通過の割合を 3 回で平均した値。Then が 1 つなら、3 回のうち 2 回の通過に当たる
-export const EVAL_THRESHOLD = 0.66
+import type { EvalOutcome } from './eval-output.js'
+import type { EvalSummary, Result } from './record.js'
+
+// score は実行ごとの grader の通過の割合を 3 回で平均した値。1 は 3 回とも、すべての grader の合格に当たる
+export const EVAL_THRESHOLD = 1
 export const EVAL_RUNS = 3
-// 3 回の実行と、プラグインを読み込まない 3 回を同時に動かす
-export const EVAL_CONCURRENCY = EVAL_RUNS * 2
+// 子と judge のモデル。別名はモデルの更新で指す先が変わるので、版まで固定する
+export const EVAL_MODEL = 'claude-sonnet-5-5'
+// 1 回の claude plugin eval の費用の上限（米ドル）
+export const EVAL_MAX_COST_USD = 5
+
+/**
+claude plugin eval の結果の合否
+*/
+export function evalResult(outcome: EvalOutcome): Result {
+  return outcome.passRate >= EVAL_THRESHOLD ? 'passed' : 'failed'
+}
+
+/**
+記録の eval の欄
+*/
+export function evalSummary(outcome: EvalOutcome, previousPassRate: number | null): EvalSummary {
+  return { runs: outcome.runs, pass_rate: outcome.passRate, threshold: EVAL_THRESHOLD, previous_pass_rate: previousPassRate }
+}
 
 const PECOT_WORKFLOW_TOOLS: readonly string[] = [
   'project_list',

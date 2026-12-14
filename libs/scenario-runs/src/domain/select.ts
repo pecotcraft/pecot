@@ -1,4 +1,6 @@
-import type { Kind } from './projects.js'
+import path from 'node:path'
+
+import type { Kind, ScenarioProject } from './projects.js'
 import type { ScenarioRecord } from './record.js'
 
 export type Reason = 'no-record' | 'unknown-files' | 'changed'
@@ -41,7 +43,7 @@ function reasonOf(record: ScenarioRecord | undefined, currentBlobs: ReadonlyMap<
 }
 
 /**
-再実行する Scenario を、scenarios の順に返す。@eval の Scenario も、記録の無いものと読み込んだファイルの変わったものを選ぶ
+再実行する Scenario を、scenarios の順に返す。記録の無いものと、読み込んだファイルの変わったものを選ぶ
 */
 export function selectScenarios(input: SelectInput): Selection[] {
   const selected: Selection[] = []
@@ -50,4 +52,44 @@ export function selectScenarios(input: SelectInput): Selection[] {
     if (reason !== undefined) selected.push({ ...entry, reason })
   }
   return selected
+}
+
+export interface SelectEvalInput {
+  readonly scenarios: readonly ScenarioEntry[]
+  readonly project: ScenarioProject
+  /**
+  main との分岐点から作業ツリーまでに変わったファイル（リポのルートからのパス）
+  */
+  readonly changedFiles: readonly string[]
+  readonly recordOf: (feature: string, name: string) => ScenarioRecord | undefined
+  /**
+  commit が main に含まれず、今のブランチの上にあるか
+  */
+  readonly isOnBranch: (commit: string) => boolean
+  readonly rerun: boolean
+}
+
+/**
+@eval の Scenario のスキルのディレクトリ。.feature の名前をスキルの名前とする
+*/
+export function evalSkillDirectory(entry: ScenarioEntry, project: ScenarioProject): string {
+  return path.posix.join(project.root, 'skills', path.posix.basename(entry.feature, '.feature'))
+}
+
+/**
+スキルのディレクトリが main から変わった @eval の Scenario を返す。記録の commit がブランチの上にあるものは、rerun のときだけ選ぶ
+*/
+export function selectEvalScenarios(input: SelectEvalInput): Selection[] {
+  return input.scenarios
+    .filter(entry => entry.kind === 'eval')
+    .filter((entry) => {
+      const directory = `${evalSkillDirectory(entry, input.project)}/`
+      return input.changedFiles.some(file => file.startsWith(directory))
+    })
+    .filter((entry) => {
+      if (input.rerun) return true
+      const record = input.recordOf(entry.feature, entry.name)
+      return record === undefined || !input.isOnBranch(record.commit)
+    })
+    .map((entry): Selection => ({ ...entry, reason: 'changed' }))
 }

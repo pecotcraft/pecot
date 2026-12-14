@@ -5,7 +5,7 @@ import path from 'node:path'
 import { describe, expect, it, onTestFinished } from 'vitest'
 
 import { byCodePoint } from '../../src/domain/record.js'
-import { filesDifferingFromHead, findRepositoryRoot, headBlobs, headCommit, repositoryFiles, workingTreeBlobs } from '../../src/infra/git.js'
+import { filesChangedFromMain, filesDifferingFromHead, findRepositoryRoot, headBlobs, headCommit, isOnBranch, repositoryFiles, workingTreeBlobs } from '../../src/infra/git.js'
 import { explains } from '../_helpers/explains.js'
 import { temporaryRepository } from '../_helpers/repository.js'
 import type { TemporaryRepository } from '../_helpers/repository.js'
@@ -95,6 +95,31 @@ describe('git', () => {
     const differing = whenStepSync('HEAD と比べる', () => filesDifferingFromHead(repository.root, ['kept.md', 'changed.md', 'deleted.md', 'new.md']))
     thenStepSync('変えていないファイル以外を返す', () => {
       expect(differing).toEqual(['changed.md', 'deleted.md', 'new.md'])
+    })
+  })
+
+  it('main との分岐点から変わったファイルと、ブランチの上の commit を求める', async () => {
+    await explains('main との差分の読み取りのテストです。main から分けたブランチに commit と未追跡のファイルがある場合に、分岐点から変わったファイルを返し、ブランチの上の commit だけを main に無い commit と判定することを確認します。')
+    const given = givenStepSync('main から分けたブランチに commit と未追跡のファイルがあり、main も先に進んでいる', () => {
+      const repository = repositoryWithFiles()
+      const onMain = repository.git('rev-parse', 'HEAD').trim()
+      repository.git('switch', '--quiet', '--create', 'feature')
+      repository.write('changed.md', 'after\n')
+      const onBranch = repository.commit('branch')
+      repository.git('switch', '--quiet', 'main')
+      repository.write('main-only.md', 'main\n')
+      repository.commit('main')
+      repository.git('switch', '--quiet', 'feature')
+      repository.write('new.md', 'new\n')
+      return { repository, onMain, onBranch }
+    })
+    const read = whenStepSync('変わったファイルと commit の場所を求める', () => ({
+      changed: filesChangedFromMain(given.repository.root).toSorted(byCodePoint),
+      onBranch: isOnBranch(given.repository.root, given.onBranch),
+      onMain: isOnBranch(given.repository.root, given.onMain),
+    }))
+    thenStepSync('ブランチの変更だけを返し、ブランチの commit だけを true にする', () => {
+      expect(read).toEqual({ changed: ['changed.md', 'new.md'], onBranch: true, onMain: false })
     })
   })
 })

@@ -63,12 +63,12 @@ function chosenNames(state: SelectState): string {
   return JSON.stringify(state.chosen.map(entry => entry.name))
 }
 
-Given('main から `libs/workflow-core` と `cli/templates` のファイルだけを変更したブランチがある', function (this: FeatureRunWorld) {
+Given('main から `libs\\/workflow-core` と `cli\\/templates` のファイルだけを変更したブランチがある', function (this: FeatureRunWorld) {
   addSkillScenarios(this)
   stateOf(this).changedFiles = ['libs/workflow-core/src/domain/template-violations.ts', 'plugins/pecot-workflow/cli/templates/comment/plan.md']
 })
 
-Given('main から `plugins/pecot-workflow/skills/w-pr/` の下のファイルだけを変更したブランチがある', function (this: FeatureRunWorld) {
+Given('main から `plugins\\/pecot-workflow\\/skills\\/w-pr\\/` の下のファイルだけを変更したブランチがある', function (this: FeatureRunWorld) {
   addSkillScenarios(this)
   stateOf(this).changedFiles = ['plugins/pecot-workflow/skills/w-pr/references/pr-attachments.md']
 })
@@ -88,10 +88,11 @@ Given('記録の無い @eval の Scenario と、@eval の無い @system の Scen
 
 // pnpm exec nx run <p>:test-features-eval [-- --rerun] を、eval のシナリオの選び方と profile の分け方の関数で求める
 When('開発者が eval のコマンドを実行する', function (this: FeatureRunWorld, block: string) {
-  const match = /^pnpm exec nx run ([\w-]+):test-features-eval(?: -- (.*))?$/u.exec(block.trim())
+  const [command = '', rest = ''] = block.trim().split(' -- ', 2)
+  const match = /^pnpm exec nx run ([\w-]+):test-features-eval$/u.exec(command)
   if (match?.[1] === undefined) throw new Error(`pnpm exec nx run <p>:test-features-eval [-- <引数>] ではありません: ${block}`)
   const project = scenarioProject(match[1])
-  const arguments_ = match[2] === undefined ? [] : words(match[2])
+  const arguments_ = words(rest)
   const state = stateOf(this)
   state.chosen = chooseScenarios({ mode: 'eval', positionals: [], all: false }, {
     at: (argument) => { throw new Error(`<feature>:<line> は渡していません: ${argument}`) },
@@ -118,7 +119,7 @@ When('開発者が次のコマンドでシナリオを実行する', function (t
   state.chosen = chooseScenarios({ mode: 'system', positionals: [], all: false }, {
     at: (argument) => { throw new Error(`<feature>:<line> は渡していません: ${argument}`) },
     list: () => state.scenarios,
-    select: () => selectScenarios({ scenarios: state.scenarios, recordOf: () => undefined, currentBlobs: new Map() }),
+    select: () => selectScenarios({ scenarios: state.scenarios, recordOf: feature => state.records.get(feature), currentBlobs: new Map() }),
     selectEval: () => { throw new Error('test-features-system は、eval の選択を使いません') },
   })
   state.runs = profileRuns(state.chosen, `${featuresDirectory(project)}/cucumber.mjs`, '/repository')

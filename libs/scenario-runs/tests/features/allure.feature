@@ -14,12 +14,12 @@ Feature: テストレポートへの実行の記録の表示
 
     @system-integration
     Scenario: @eval のシナリオの記録は、通過率を結果の欄に持つ
-      Given 通過率 0.67・プラグインを読み込まない通過率 0.33・前回の通過率 1.0 の記録を持つ @eval のシナリオがある
+      Given 通過率 0.67・前回の通過率 1.0 の記録を持つ @eval のシナリオがある
       When 利用者が次のコマンドで記録を Allure の結果にする
         """
         scenario-runs allure --project pecot-workflow --out <dir>
         """
-      Then 結果の `parameters` に、3 つの通過率と実行の回数・閾値が書かれる
+      Then 結果の `parameters` に、2 つの通過率と実行の回数・閾値が書かれる
       And 2 回目の実行で通過率が変わっても、Allure が同じテストの履歴として読む
 
     @system-integration

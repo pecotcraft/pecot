@@ -41,7 +41,7 @@ function previousRecord(repository: TemporaryRepository): void {
         commit: repository.git('rev-parse', 'HEAD').trim(),
         executed_at: '2026-12-01T00:00:00.000Z',
         read_files: { known: false, files: [] },
-        eval: { runs: 3, pass_rate: 0.33, threshold: 0.66, without_plugin_pass_rate: 0, previous_pass_rate: null },
+        eval: { runs: 3, pass_rate: 0.33, threshold: 1, previous_pass_rate: null },
       },
     },
   }
@@ -50,7 +50,7 @@ function previousRecord(repository: TemporaryRepository): void {
 
 describe('recordEval', () => {
   it('記録の無い Scenario の結果を、通過率と閾値で .feature の記録に書く', async () => {
-    await explains('@eval の Scenario の記録のテストです。記録の無い Scenario の場合に、前の通過率を `null` にすることを確認します。出力の `score`・`scoreWithout` と閾値 0.66 を、.feature の `runs/` の記録の Scenario の名前の下に書くことも確認します。')
+    await explains('@eval の Scenario の記録のテストです。記録の無い Scenario の場合に、前の通過率を `null` にすることを確認します。出力の `score` と閾値 1 を、.feature の `runs/` の記録の Scenario の名前の下に書くことも確認します。')
     const repository = givenStepSync('claude plugin eval --json の実際の出力の fixture があり、Scenario の記録は無い', () => evalRepository())
     const outcome = givenStepSync('出力からケースの結果を読む', () => outcomeOf([writeTrace(repository)]))
     const record = whenStepSync('記録する', () => evalRecord(repository, outcome))
@@ -61,7 +61,7 @@ describe('recordEval', () => {
         result: 'passed',
         commit: repository.git('rev-parse', 'HEAD').trim(),
         executed_at: EXECUTED_AT,
-        eval: { runs: 1, pass_rate: 1, threshold: 0.66, without_plugin_pass_rate: 1, previous_pass_rate: null },
+        eval: { runs: 1, pass_rate: 1, threshold: 1, previous_pass_rate: null },
       })
       expect(readJson(repository, W_READY_RECORD)).toEqual({ schema: 2, feature: W_READY, scenarios: { [W_READY_SCENARIO]: record } })
     })
@@ -80,14 +80,14 @@ describe('recordEval', () => {
   })
 
   it('通過率が閾値を下回ると、failed で記録する', async () => {
-    await explains('@eval の Scenario の記録のテストです。出力の `score` が閾値 0.66 より小さい場合に、記録の `result` を `failed` にすることを確認します。')
+    await explains('@eval の Scenario の記録のテストです。出力の `score` が閾値 1 より小さい場合に、記録の `result` を `failed` にすることを確認します。')
     const repository = givenStepSync('@eval の Scenario のあるリポがある', () => evalRepository())
     const outcome = givenStepSync('score が 0.33 の出力がある', () => outcomeOf([writeTrace(repository)], (output) => {
       setScore(output, 0.33)
     }))
     const record = whenStepSync('記録する', () => evalRecord(repository, outcome))
     thenStepSync('result が failed になる', () => {
-      expect(record).toMatchObject({ result: 'failed', eval: { pass_rate: 0.33, threshold: 0.66 } })
+      expect(record).toMatchObject({ result: 'failed', eval: { pass_rate: 0.33, threshold: 1 } })
     })
   })
 

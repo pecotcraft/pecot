@@ -68,7 +68,7 @@ function assertRecord(file: string, blob: string, kind: 'assert' | 'eval'): unkn
     executed_at: '2026-12-10T00:00:00.000Z',
     read_files: { known: true, files: [{ path: file, blob }] },
     // eslint-disable-next-line unicorn/no-null -- 記録の JSON の null（data-model）
-    eval: kind === 'eval' ? { runs: 3, pass_rate: 1, threshold: 0.66, without_plugin_pass_rate: 0.33, previous_pass_rate: null } : null,
+    eval: kind === 'eval' ? { runs: 3, pass_rate: 1, threshold: 1, previous_pass_rate: null } : null,
   }
 }
 

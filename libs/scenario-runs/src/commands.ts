@@ -2,17 +2,17 @@ import { randomUUID } from 'node:crypto'
 
 import { allureResult } from './domain/allure.js'
 import type { EvalOutcome } from './domain/eval-output.js'
-import { EVAL_THRESHOLD } from './domain/eval-case.js'
+import { evalResult, evalSummary } from './domain/eval-case.js'
 import type { Kind, ScenarioProject } from './domain/projects.js'
 import { featureProject, featuresDirectory, isRunRecord } from './domain/projects.js'
 import { readFiles, requiredProjects } from './domain/read-files.js'
 import type { ProjectReference, ReadFiles, ReadFilesInput } from './domain/read-files.js'
 import { buildRecord, byCodePoint, scenarioRecord } from './domain/record.js'
 import type { EvalSummary, FeatureRecord, Result, ScenarioRecord } from './domain/record.js'
-import { selectScenarios } from './domain/select.js'
+import { selectEvalScenarios, selectScenarios } from './domain/select.js'
 import type { Selection } from './domain/select.js'
 import { listScenarios, readRecord, readStream, scenarioDefinitions, writeAllureResult, writeScenarioRecord } from './infra/files.js'
-import { filesDifferingFromHead, headBlobs, headCommit, repositoryFiles, workingTreeBlobs } from './infra/git.js'
+import { filesChangedFromMain, filesDifferingFromHead, headBlobs, headCommit, isOnBranch, repositoryFiles, workingTreeBlobs } from './infra/git.js'
 import { buildTargetInputs, commandProjects } from './infra/nx.js'
 
 export interface ListEntry {
@@ -59,6 +59,20 @@ export function selectCommand(repositoryRoot: string, projects: readonly Scenari
     for (const file of files) paths.add(file.path)
   }
   return selectScenarios({ scenarios, recordOf, currentBlobs: workingTreeBlobs(repositoryRoot, [...paths]) })
+}
+
+/**
+スキルのディレクトリが main から変わった @eval の Scenario を選ぶ。記録の commit がブランチの上にあるものは、rerun のときだけ選ぶ
+*/
+export function selectEvalCommand(repositoryRoot: string, project: ScenarioProject, isRerun: boolean): Selection[] {
+  return selectEvalScenarios({
+    scenarios: listScenarios(repositoryRoot, project),
+    project,
+    changedFiles: filesChangedFromMain(repositoryRoot),
+    recordOf: recordReader(repositoryRoot),
+    isOnBranch: commit => isOnBranch(repositoryRoot, commit),
+    rerun: isRerun,
+  })
 }
 
 /**
@@ -206,21 +220,16 @@ export function recordEval(input: RecordEvalInput): ScenarioRecord | undefined {
   const read = streams.length > 0 && streams.every(stream => stream !== undefined)
     ? readFilesOfRuns(input.repositoryRoot, streams.map(stream => ({ kind: 'eval', feature: input.feature, featuresDirectory: featuresDirectory(project), repoFiles: trackedFiles, stream })))
     : UNKNOWN_FILES
+  const previous = scenarioRecord(readRecord(input.repositoryRoot, input.feature), input.name)
   return saveRecord({
     repositoryRoot: input.repositoryRoot,
     feature: input.feature,
     name: input.name,
     kind: 'eval',
-    result: input.outcome.passRate >= EVAL_THRESHOLD ? 'passed' : 'failed',
+    result: evalResult(input.outcome),
     executedAt: input.executedAt,
     readFiles: read,
-    eval: {
-      runs: input.outcome.runs,
-      pass_rate: input.outcome.passRate,
-      threshold: EVAL_THRESHOLD,
-      without_plugin_pass_rate: input.outcome.withoutPluginPassRate,
-      // eslint-disable-next-line unicorn/no-null -- 前の記録が無いときは JSON の null（data-model）
-      previous_pass_rate: scenarioRecord(readRecord(input.repositoryRoot, input.feature), input.name)?.eval?.pass_rate ?? null,
-    },
+    // eslint-disable-next-line unicorn/no-null -- 前の記録が無いときは JSON の null（data-model）
+    eval: evalSummary(input.outcome, previous?.eval?.pass_rate ?? null),
   })
 }

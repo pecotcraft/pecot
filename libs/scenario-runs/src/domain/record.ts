@@ -12,7 +12,6 @@ export interface EvalSummary {
   readonly runs: number
   readonly pass_rate: number
   readonly threshold: number
-  readonly without_plugin_pass_rate: number
   readonly previous_pass_rate: number | null
 }
 
@@ -93,7 +92,7 @@ function isRecordedFile(value: unknown): value is RecordedFile {
 function isEvalSummary(value: unknown): value is EvalSummary {
   if (!isObject(value)) return false
   const isNumbers = typeof value['runs'] === 'number' && typeof value['pass_rate'] === 'number'
-    && typeof value['threshold'] === 'number' && typeof value['without_plugin_pass_rate'] === 'number'
+    && typeof value['threshold'] === 'number'
   const previous = value['previous_pass_rate']
   return isNumbers && (previous === null || typeof previous === 'number')
 }
