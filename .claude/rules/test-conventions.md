@@ -241,13 +241,18 @@ Gherkin の書式は「シナリオの書式（Gherkin）」の節にありま�
 
 ### シナリオごとのテストの選び方
 
-シナリオのテストは、毎回の Issue に要るものではありません。利用者と合意したシナリオごとに、次の順で決めます。
+シナリオのテストは、毎回の Issue に要るものではありません。利用者と合意したシナリオごとに、Then を観測できるいちばん低いテストレベルを実行する step 定義を書き、1 回の assert で判定します。
 
-1. Then がエージェントの判断（スキル・ツールの呼び出しとその順・決定のカード・成果物の質）で決まる → `@eval` の Scenario。step 定義が `claude plugin eval` を複数回実行し、score を閾値と比べて判定する
-2. それ以外 → Then を観測できるいちばん低いテストレベルを実行する step 定義。1 回の assert で判定する
-
-- 2 は、Fowler の「The Practical Test Pyramid」の「テストはピラミッドのできるだけ下に置く」に従う。上のテストレベルで確かめる振る舞いを、下のテストレベルで重ねて確かめない
+- テストレベルの選び方は、Fowler の「The Practical Test Pyramid」の「テストはピラミッドのできるだけ下に置く」に従う。上のテストレベルで確かめる振る舞いを、下のテストレベルで重ねて確かめない
 - 利用者が観測する振る舞いを変えない Issue では、シナリオもテストの追加も無く、今のテストがパスし続けることだけを確かめる
+
+### スキルの eval
+
+`@eval` の Scenario は、スキルごとに 1 本だけ置きます。スキルの最も重要な 1 区間を通し、スキルの目的を果たしたかで合否を決めます。
+
+- 区間より前の決定は、前のやりとり・準備のスクリプト（scaffold）・モックで用意する。When の依頼の文は、直前の決定のカードの答えか、利用者やワークフローが本番で実際に送る文と同じにする
+- 判定は、スキルの目的を SKILL.md の文から写し、目的を果たさないと出ない違いを、用意する状態に置いて行う。成果物と手順を機械（regex・tool_used・tool_order・file_exists）で判定し、機械で判定できない短い出力にだけ llm の grader を使う
+- eval を足すのは、本番でスキルが目的を果たせなかった振る舞いがあったときだけにする。計画のシナリオには使わない
 
 ## テストレベル
 
@@ -494,10 +499,12 @@ Feature: w-quick
 - テストレベルのタグを、Scenario か Feature に 1 つ付与する。タグは `@component`・`@component-integration`・`@system-integration`・`@system` のどれかにする。`@eval` は、`@system` と一緒にだけ付与する
 - When の step の doc string が、起点への入力になる。起点がスキルなら子のセッションに入力する依頼の文、利用者が打つコマンドならその行を記述する。ほかの step の文は起点に入力しない
 - 判定の手段は step 定義が決める。`@eval` の無い Scenario の step 定義は、Then を観測できるいちばん低いテストレベルを実行し、1 回の assert で判定する
-- `@eval` の Scenario の step 定義は、`claude plugin eval` を 3 回実行する。When の doc string が依頼、Then が採点の基準になる。grader はすべて `arm: both` にする
-- eval の score は、実行ごとの grader の通過の割合の平均にする。この score を `--threshold`（0.66）と比べて、合否を決める
+- `@eval` の Scenario の step 定義は、プラグインを読み込む 1 通りだけで `claude plugin eval` を 3 回実行する。子と llm の grader のモデルは固定し、1 回のコマンドの費用に上限を設ける。When の doc string が依頼、Then が採点の基準になる
+- eval の score は、実行ごとの grader の通過の割合の平均にする。この score を `--threshold`（1）と比べて、合否を決める
 - Cucumber.js の profile は 2 つある。普段の profile は `not @eval` の Scenario を、eval の profile は `@eval` の Scenario を実行する
-- `test-features-system` は、記録の無い Scenario と、記録の後に読み込んだファイルの変わった Scenario を選んで実行する。`@eval` の Scenario も同じく選ぶ。読み込むファイル（スキル・step 定義など）を変えた PR の作業の中で実行し、閾値を超えるまで直す。全件は `--all` で実行する（モデルを変えたときなど）
+- `test-features-system` は、`@eval` の無い Scenario を実行する。そのうち、記録の無い Scenario と、記録の後に読み込んだファイルの変わった Scenario を選ぶ。全件は `--all` で実行する
+- `test-features-eval` は、main との分岐点から `skills/<スキル>/` の下が変わったスキルの `@eval` を選び、1 度だけ実行する。記録の commit がブランチの上にある Scenario は、実行済みとして選ばない。実行し直すのは、利用者が実行し直しを指示したときだけにする（`--rerun`）。全件は `--all` で実行する（モデルを変えたときなど）
+- eval が不合格になったら、trace を読み、原因（スキルの文・判定や用意した状態の誤り・モデルのぶれ）を PR に書く。原因がスキルの文なら、同じ PR で直す
 - 1 つの Scenario は `<ファイル>:<行>` で選ぶ。nx 経由では、`--` の後に置く（`pnpm exec nx run <project>:test-features-system -- <ファイル>:<行>`）。`--` の前に置くと、nx が引数を受け取り、シナリオの実行に渡らない
 - `test-features-records` は、記録を Allure の結果にする。シナリオは実行しない。記録の無い Scenario は skipped になる
 - 実行の記録は、`.feature` ごとに 1 つのファイル `features/runs/<名前>.json` に記述する。中身は Scenario の名前ごとの結果

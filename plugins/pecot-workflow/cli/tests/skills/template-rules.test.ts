@@ -124,14 +124,14 @@ describe('plan テンプレート', () => {
   })
 
   it('Rules の書き方に、番号付きの Rule の h3 と、テストレベルを添えたシナリオの h4、語に文を続ける Given・When・Then の決まりがある', async () => {
-    await explains('plan テンプレートの「書き方」のテストです。Rule の見出しの番号、シナリオの見出しのテストレベル、語に文を続ける Given・When・Then の記載を確認します。パス・`Background`・And・`R1.` の形を書かせないことも確認します。')
+    await explains('plan テンプレートの「書き方」のテストです。Rule の見出しの番号、シナリオの見出しのテストレベル、語に文を続ける Given・When・Then の記載を確認します。パス・`Background`・And・`R1.` の形と、シナリオを eval で判定させる記述が無いことも確認します。')
     const template = givenStepSync('確かめるテンプレートが plan になっている', () => PLAN_TEMPLATE)
     const rules = whenStepSync('plan テンプレートの「書き方」を読む', () => writingRules(template))
     thenStepSync('Rules の書き方の記述がある', () => {
       expect(rules).toContain('Rule ごとに、`Rule 1.` の番号を付けた h3 を立てる')
       expect(rules).toContain('シナリオごとに、`Scenario:` で始まる h4 を立て、名前の後ろにテストレベルを `（システムテスト）` の形で書く。シナリオには番号を付けない')
       expect(rules).toContain('テストレベル（コンポーネントテスト・コンポーネント統合テスト・システム統合テスト・システムテスト）を 1 つ書く')
-      expect(rules).toContain('（システムテスト、eval で判定）')
+      expect(rules).not.toContain('eval')
       expect(rules).toContain('Given・When・Then の語を行の頭に置き、その後ろに文を続けた箇条書きで書く。条件や結果が複数あれば、同じ語で始まる行を 1 つずつ足す')
       expect(rules).not.toContain('Background')
       expect(rules).not.toContain('パス')
