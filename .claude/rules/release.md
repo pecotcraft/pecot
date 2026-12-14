@@ -42,8 +42,10 @@ curl -sSL -o .pecot/work/<Issue番号>/<artifact名>.zip '<download_url>' && unz
    - `failure`・`cancelled` のときは止めて、下の「やり直し」に従う
 3. dry-run が残した案を読み、ユーザーに示す。観点は下の「案の確かめ方」にある
    - 案は、artifact `release-plan` に入っている
-   - `nx.log` から、bump・タグ・CHANGELOG の案を読む。`summary.md` には、`nx.log` と同じ内容と preflight の warnings が入る
+   - `nx.log` から、bump・タグ・CHANGELOG の案を読む。`summary.md` には、`nx.log` と同じ内容と、preflight の warnings と、再実行の残ったシナリオが入る
    - `preflight.log` は「Run release preflight」の step の出力。`warning:` で始まる行があれば、その行と続く行をユーザーに示す
+   - `summary.md` の「再実行の残ったシナリオ」の節は、単位ごとに、記録の無いシナリオと、記録の後に読み込んだファイルの変わったシナリオを並べる。表示だけで、リリースは止めない
+   - 「求められませんでした」の行があれば、続くエラーの行の原因を直してから dry-run をやり直す
    - 案が誤っていたら、本番を起動しない。plan を直す PR を出し、マージしてから dry-run をやり直す
    - ユーザーの明示の OK を得るまで、次へ進まない
 4. OK の後、dry-run の run の `head_sha` を渡して本番を起動する。`inputs` は `{"dry-run": "false", "sha": "<head_sha>"}` にする

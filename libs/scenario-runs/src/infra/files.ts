@@ -2,9 +2,11 @@
 import { existsSync, mkdirSync, readdirSync, readFileSync, writeFileSync } from 'node:fs'
 import path from 'node:path'
 
-import { AstBuilder, GherkinClassicTokenMatcher, Parser } from '@cucumber/gherkin'
+import { AstBuilder, compile, GherkinClassicTokenMatcher, Parser } from '@cucumber/gherkin'
 import { IdGenerator } from '@cucumber/messages'
+import type { Pickle } from '@cucumber/messages'
 
+import type { ScenarioDefinition, ScenarioStep } from '../domain/allure.js'
 import { featuresDirectory, recordPath } from '../domain/projects.js'
 import type { ScenarioProject } from '../domain/projects.js'
 import { byCodePoint, parseRecord, withScenario } from '../domain/record.js'
@@ -42,20 +44,60 @@ export function featureScenarios(file: string, feature: string): (ScenarioEntry 
   return entries
 }
 
+// project の <tests>/features/ の下の .feature を、リポのルートからのパスの順に返す
+function featureFiles(repositoryRoot: string, project: ScenarioProject): { readonly absolute: string, readonly feature: string }[] {
+  const directory = featuresDirectory(project)
+  const absolute = path.join(repositoryRoot, directory)
+  const names = existsSync(absolute) ? readdirSync(absolute, { recursive: true, encoding: 'utf8' }) : []
+  return names
+    .map(name => name.split(path.sep).join('/'))
+    .filter(name => name.endsWith('.feature') && !name.split('/').includes('node_modules'))
+    .toSorted(byCodePoint)
+    .map(name => ({ absolute: path.join(absolute, name), feature: path.posix.join(directory, name) }))
+}
+
 /**
 project の <tests>/features/ の下の .feature から、@system の Scenario を、パスと行の順に返す
 */
 export function listScenarios(repositoryRoot: string, project: ScenarioProject): ScenarioEntry[] {
-  const directory = featuresDirectory(project)
-  const absolute = path.join(repositoryRoot, directory)
-  if (!existsSync(absolute)) return []
-  const features = readdirSync(absolute, { recursive: true, encoding: 'utf8' })
-    .map(name => name.split(path.sep).join('/'))
-    .filter(name => name.endsWith('.feature') && !name.split('/').includes('node_modules'))
-    .toSorted(byCodePoint)
-  return features.flatMap(name => featureScenarios(path.join(absolute, name), path.posix.join(directory, name))
+  return featureFiles(repositoryRoot, project).flatMap(file => featureScenarios(file.absolute, file.feature)
     .filter(entry => entry.tags.has('@system'))
     .map(({ feature, name: scenario, line, kind }) => ({ feature, name: scenario, line, kind })))
+}
+
+const STEP_KEYWORDS = new Map<string, ScenarioStep['keyword']>([['Context', 'Given'], ['Action', 'When'], ['Outcome', 'Then']])
+
+/**
+project の @system の Scenario を、Cucumber.js が実行する単位（pickle）の step とともに、パスと行の順に返す。Background の step も含む
+*/
+export function scenarioDefinitions(repositoryRoot: string, project: ScenarioProject): ScenarioDefinition[] {
+  return featureFiles(repositoryRoot, project).flatMap((file) => {
+    const document = new Parser(new AstBuilder(IdGenerator.incrementing()), new GherkinClassicTokenMatcher()).parse(readFileSync(file.absolute, 'utf8'))
+    const featureName = document.feature?.name ?? ''
+    const scenarioLines = new Map((document.feature?.children ?? [])
+      .flatMap(child => [child.scenario, ...(child.rule?.children ?? []).map(ruleChild => ruleChild.scenario)])
+      .filter(scenario => scenario !== undefined)
+      .map(scenario => [scenario.id, scenario.location.line]))
+    const entries = new Map(featureScenarios(file.absolute, file.feature).map(entry => [entry.line, entry]))
+    // Scenario Outline は Examples の行ごとの pickle になる。記録は Scenario ごとに 1 つなので、最初の行の pickle だけを使う
+    const firstPickles = new Map<number, Pickle>()
+    for (const pickle of compile(document, file.feature, IdGenerator.incrementing())) {
+      const line = scenarioLines.get(pickle.astNodeIds[0] ?? '')
+      if (line !== undefined && !firstPickles.has(line)) firstPickles.set(line, pickle)
+    }
+    return [...firstPickles]
+      .filter(([, pickle]) => pickle.tags.some(tag => tag.name === '@system'))
+      .map(([line, pickle]) => {
+        const entry = entries.get(line)
+        if (entry === undefined) throw new Error(`${file.feature} の ${String(line)} 行の Scenario が見つかりません`)
+        let keyword: ScenarioStep['keyword'] = 'Given'
+        const steps = pickle.steps.map((step) => {
+          keyword = STEP_KEYWORDS.get(step.type ?? '') ?? keyword
+          return { keyword, text: step.text }
+        })
+        return { feature: entry.feature, name: entry.name, line: entry.line, kind: entry.kind, featureName, tags: pickle.tags.map(tag => tag.name), steps }
+      })
+  })
 }
 
 export function readRecord(repositoryRoot: string, feature: string): FeatureRecord | undefined {
@@ -100,4 +142,14 @@ export function readStream(file: string): unknown[] {
     }
   }
   return lines
+}
+
+/**
+Allure の結果を <out>/<uuid>-result.json に書く
+*/
+export function writeAllureResult(out: string, result: { readonly uuid: string }): string {
+  mkdirSync(out, { recursive: true })
+  const file = path.join(out, `${result.uuid}-result.json`)
+  writeFileSync(file, `${JSON.stringify(result)}\n`)
+  return file
 }

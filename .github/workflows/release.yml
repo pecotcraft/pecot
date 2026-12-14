@@ -144,7 +144,10 @@ jobs:
             d=.pecot/tmp/release &&
             run() { n=$1; shift; "$@" > "$d/$n.log" 2>&1; rc=$?; cat "$d/$n.log"; return $rc; } &&
             if [ "$DRY_RUN" = true ]; then
-              run nx pnpm exec nx release --dry-run --verbose --yes
+              rc=0
+              run nx pnpm exec nx release --dry-run --verbose --yes || rc=$?
+              .githooks/scripts/release-scenarios.sh "$d/scenarios"
+              exit "$rc"
             else
               git config user.name "$BOT_NAME" &&
               git config user.email "$BOT_EMAIL" &&
@@ -206,6 +209,9 @@ jobs:
           MSG_PLAN_FAILED: "案の作成に失敗しました。各ログを確かめてください。"
           MSG_RELEASE_FAILED: "リリースに失敗しました。各ログと、一時ブランチ release/run-* の有無を確かめてください。"
           MSG_NOT_RUN: "リリースの手順まで進みませんでした。失敗した step を確かめてください。"
+          MSG_SCENARIOS: "再実行の残ったシナリオ"
+          MSG_SCENARIOS_NONE: "なし"
+          MSG_SCENARIOS_FAILED: "再実行の残ったシナリオを求められませんでした。"
         run: |
           d=.pecot/tmp/release
           fence='```'
@@ -243,6 +249,26 @@ jobs:
                 printf '%s\n' "$warn"
                 echo "$fence"
               fi
+            fi
+            if [ "$DRY_RUN" = "true" ] && [ -f "$d/scenarios/units" ]; then
+              echo
+              echo "### $MSG_SCENARIOS"
+              while read -r unit; do
+                echo
+                echo "#### $unit"
+                echo
+                if [ -f "$d/scenarios/$unit.json" ]; then
+                  if [ "$(jq length "$d/scenarios/$unit.json")" -eq 0 ]; then
+                    echo "$MSG_SCENARIOS_NONE"
+                  else
+                    jq -r '.[] | "- `\(.feature):\(.line)` \(.name) (\(.reason))"' "$d/scenarios/$unit.json"
+                  fi
+                else
+                  echo "$MSG_SCENARIOS_FAILED"
+                  echo
+                  head -n 1 "$d/scenarios/$unit.error"
+                fi
+              done < "$d/scenarios/units"
             fi
             for n in preflight nx; do
               [ -f "$d/$n.log" ] || continue

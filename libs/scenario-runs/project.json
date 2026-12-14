@@ -67,6 +67,11 @@
         "{projectRoot}/bin/**/*",
         "{projectRoot}/tests/features/**/*",
         "{projectRoot}/package.json",
+        "{workspaceRoot}/.github/workflows/release.yml",
+        "{workspaceRoot}/.githooks/scripts/release-scenarios.sh",
+        "{workspaceRoot}/.githooks/scripts/test_report/allurerc.mjs",
+        "{workspaceRoot}/.githooks/scripts/test_report/report-lanes.json",
+        "{workspaceRoot}/plugins/pecot-workflow/project.json",
         "runtime",
         "env",
         {

@@ -1,3 +1,6 @@
+import { randomUUID } from 'node:crypto'
+
+import { allureResult } from './domain/allure.js'
 import type { EvalOutcome } from './domain/eval-output.js'
 import { EVAL_THRESHOLD } from './domain/eval-case.js'
 import type { Kind, ScenarioProject } from './domain/projects.js'
@@ -8,7 +11,7 @@ import { buildRecord, byCodePoint, scenarioRecord } from './domain/record.js'
 import type { EvalSummary, FeatureRecord, Result, ScenarioRecord } from './domain/record.js'
 import { selectScenarios } from './domain/select.js'
 import type { Selection } from './domain/select.js'
-import { listScenarios, readRecord, readStream, writeScenarioRecord } from './infra/files.js'
+import { listScenarios, readRecord, readStream, scenarioDefinitions, writeAllureResult, writeScenarioRecord } from './infra/files.js'
 import { filesDifferingFromHead, headBlobs, headCommit, repositoryFiles, workingTreeBlobs } from './infra/git.js'
 import { buildTargetInputs, commandProjects } from './infra/nx.js'
 
@@ -47,7 +50,7 @@ export function listCommand(repositoryRoot: string, projects: readonly ScenarioP
   })
 }
 
-export function selectCommand(repositoryRoot: string, projects: readonly ScenarioProject[], isRelease: boolean): Selection[] {
+export function selectCommand(repositoryRoot: string, projects: readonly ScenarioProject[]): Selection[] {
   const scenarios = projects.flatMap(project => listScenarios(repositoryRoot, project))
   const recordOf = recordReader(repositoryRoot)
   const paths = new Set<string>()
@@ -55,7 +58,19 @@ export function selectCommand(repositoryRoot: string, projects: readonly Scenari
     const files = recordOf(entry.feature, entry.name)?.read_files.files ?? []
     for (const file of files) paths.add(file.path)
   }
-  return selectScenarios({ scenarios, recordOf, currentBlobs: workingTreeBlobs(repositoryRoot, [...paths]), release: isRelease })
+  return selectScenarios({ scenarios, recordOf, currentBlobs: workingTreeBlobs(repositoryRoot, [...paths]) })
+}
+
+/**
+project の @system の Scenario ごとに、実行の記録を Allure の結果にして out に書き、書いた数を返す
+*/
+export function allureCommand(repositoryRoot: string, project: ScenarioProject, out: string, now: number = Date.now()): number {
+  const recordOf = recordReader(repositoryRoot)
+  const scenarios = scenarioDefinitions(repositoryRoot, project)
+  for (const scenario of scenarios) {
+    writeAllureResult(out, allureResult({ project: project.project, scenario, record: recordOf(scenario.feature, scenario.name), uuid: randomUUID(), now }))
+  }
+  return scenarios.length
 }
 
 function hasCommands(commands: readonly string[] | undefined): boolean {
