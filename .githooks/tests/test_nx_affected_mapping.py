@@ -917,6 +917,7 @@ _PECOTV_TEST_LANES = {
                 {
                     "pecot-tools:test-cli",
                     "pecot-tools:test-release",
+                    "pecot-tools:test-features-records",
                     "pecot-visual:test-cli",
                     *_GITHOOKS_GRAPH,
                 },

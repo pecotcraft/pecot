@@ -40,7 +40,7 @@
     },
     "test": {
       "executor": "nx:noop",
-      "dependsOn": ["test-cli", "test-hooks", "test-skills", "test-release", "test-features"],
+      "dependsOn": ["test-cli", "test-hooks", "test-skills", "test-release", "test-features", "test-features-records"],
       "metadata": {
         "description": "CI と manual の stage の nx-affected-tests が起動する起点。テストスイート（test-*）はそれぞれの inputs でキャッシュされ、入力の変わったテストスイートだけが実行される。"
       }
@@ -50,10 +50,32 @@
       "cache": false,
       "dependsOn": ["install", "build-cli"],
       "metadata": {
-        "description": "features/ の @system の Scenario を Cucumber.js で実行し、記録を features の runs/ に書く。@eval の無いものは再実行の選択で選んだものだけ（--all で全件）を、@eval のものは --release のときに全件を claude plugin eval で判定する。<feature>:<line> で Scenario を指定できる。モデルの出力は同じ入力でも変わるので、キャッシュしない。CI と test の全量実行では動かさない。"
+        "description": "features/ の @system の Scenario を Cucumber.js で実行し、記録を features の runs/ に書く。再実行の選択で選んだもの（--all で全件）を、@eval の無いものは 1 回の実行で、@eval のものは claude plugin eval で判定する。<feature>:<line> で Scenario を指定できる。モデルの出力は同じ入力でも変わるので、キャッシュしない。CI と test の全量実行では動かさない。"
       },
       "options": {
         "command": "node libs/scenario-runs/bin/test-features.mjs --project pecot-workflow"
+      }
+    },
+    "test-features-records": {
+      "executor": "nx:run-commands",
+      "cache": true,
+      "inputs": [
+        "{projectRoot}/cli/tests/features/**/*.feature",
+        "{projectRoot}/cli/tests/features/runs/*.json",
+        "{workspaceRoot}/libs/scenario-runs/src/**/*",
+        "{workspaceRoot}/libs/scenario-runs/bin/**/*",
+        "{workspaceRoot}/libs/scenario-runs/package.json",
+        "runtime",
+        "env",
+        "pecotPluginEnv"
+      ],
+      "outputs": ["{projectRoot}/test-results/test-features-records/allure-results"],
+      "dependsOn": ["install"],
+      "metadata": {
+        "description": "features/ の @system の Scenario の実行の記録（features の runs/）を Allure の結果にする。記録の無い Scenario は skipped にする。シナリオは実行しない。"
+      },
+      "options": {
+        "command": "rm -rf plugins/pecot-workflow/test-results/test-features-records/allure-results && node libs/scenario-runs/bin/scenario-runs.mjs allure --project pecot-workflow --out plugins/pecot-workflow/test-results/test-features-records/allure-results"
       }
     },
     "test-features": {
