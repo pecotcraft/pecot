@@ -45,8 +45,6 @@ curl -sSL -o .pecot/work/<Issue番号>/<artifact名>.zip '<download_url>' && unz
    - `nx.log` から、bump・タグ・CHANGELOG の案を読む。`summary.md` には、`nx.log` と同じ内容と、preflight の warnings と、再実行の残ったシナリオが入る
    - `preflight.log` は「Run release preflight」の step の出力。`warning:` で始まる行があれば、その行と続く行をユーザーに示す
    - `summary.md` の「再実行の残ったシナリオ」の節は、単位ごとに、記録の無いシナリオと、記録の後に読み込んだファイルの変わったシナリオを並べる。表示だけで、リリースは止めない
-   - 節にシナリオが並んでいたら、本番の前に、そのシナリオを `pnpm exec nx run <project>:test-features-system` で実行して記録を取る
-   - 記録の PR をマージしてから、dry-run をやり直す。`@eval` の無いシナリオの記録の取り方は `cuj-record` スキル
    - 「求められませんでした」の行があれば、続くエラーの行の原因を直してから dry-run をやり直す
    - 案が誤っていたら、本番を起動しない。plan を直す PR を出し、マージしてから dry-run をやり直す
    - ユーザーの明示の OK を得るまで、次へ進まない
