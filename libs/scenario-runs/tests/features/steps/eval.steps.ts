@@ -1,103 +1,86 @@
-/* eslint-disable security/detect-non-literal-fs-filename -- パスはリポの外の実行のディレクトリ */
-import { chmodSync, existsSync, mkdirSync, readdirSync, readFileSync, writeFileSync } from 'node:fs'
-import path from 'node:path'
+import { Given, Then, When } from '@cucumber/cucumber'
 
-import { Given, Then } from '@cucumber/cucumber'
-
-import { writeFixture } from './world.js'
+import { evalResult, evalSummary } from '../../../src/domain/eval-case.js'
+import type { EvalOutcome } from '../../../src/domain/eval-output.js'
+import type { EvalSummary, Result } from '../../../src/domain/record.js'
+import { pluginEvalArguments } from '../../../src/infra/plugin-eval.js'
 import type { FeatureRunWorld } from './world.js'
 
-const REQUEST = '試しの依頼です'
-const OUTCOMES: readonly string[] = ['答えが依頼の文に触れる', '答えが日本語で書かれている']
-
-const EVAL_SCENARIO = [
-  '  @system @eval',
-  '  Scenario: 試しの依頼に答える',
-  '    Given 利用者がクラウドのスレッドで pecot-coordinator を読み込んでいる',
-  '    When 利用者が次の依頼を送る',
-  '      """',
-  `      ${REQUEST}`,
-  '      """',
-  ...OUTCOMES.map((text, index) => `    ${index === 0 ? 'Then' : 'And'} ${text}`),
-  '',
-].join('\n')
-
-const ASSERT_SCENARIO = `  @system
-  Scenario: 試しのコマンドを実行する
-    When 利用者が次のコマンドを実行する
-      """
-      echo ok
-      """
-`
-
-// claude plugin eval の代わり。受け取った引数と eval のディレクトリを残し、すべてのケースの score を 0.5 にした --json を書く
-const FAKE_CLAUDE = `#!/usr/bin/env node
-const fs = require('node:fs')
-const path = require('node:path')
-const args = process.argv.slice(2)
-const log = process.env.FAKE_CLAUDE_LOG
-fs.mkdirSync(log, { recursive: true })
-fs.writeFileSync(path.join(log, 'argv.json'), JSON.stringify(args))
-if (args[0] !== 'plugin' || args[1] !== 'eval') process.exit(2)
-const option = name => args[args.indexOf(name) + 1]
-const evalDirectory = path.join(args[2], option('--eval-dir'))
-fs.cpSync(evalDirectory, path.join(log, 'eval-dir'), { recursive: true })
-const names = fs.readdirSync(evalDirectory).filter(name => name !== 'mocks' && fs.statSync(path.join(evalDirectory, name)).isDirectory())
-const run = { error: null, graders: [{ name: 'g', passed: true, scored: true }], skippedPaidGraders: false }
-const cases = names.map(name => ({
-  name,
-  aggregates: { score: 0.5, passRate: 0, scoreWithout: 0.5, passRateWithout: 0, delta: 0 },
-  arms: { with: [run, run, run], without: [run, run, run] },
-}))
-fs.writeFileSync(option('--json'), JSON.stringify({ schemaVersion: 1, startedAt: new Date().toISOString(), partial: false, suite: { threshold: Number(option('--threshold')) }, cases }))
-process.exit(0.5 < Number(option('--threshold')) ? 1 : 0)
-`
-
-Given('@eval のタグを付けた Scenario が 1 つあり、When の doc string と 2 つの Then を持つ', function (this: FeatureRunWorld) {
-  writeFixture(this, [EVAL_SCENARIO])
-})
-
-Given('@eval の Scenario と、@eval の無い @system の Scenario が 1 つずつある', function (this: FeatureRunWorld) {
-  writeFixture(this, [EVAL_SCENARIO, ASSERT_SCENARIO])
-})
-
-Given('claude plugin eval の代わりに、score 0.5 を返す偽のコマンドを置く', function (this: FeatureRunWorld) {
-  mkdirSync(this.fakeBin, { recursive: true })
-  const fake = path.join(this.fakeBin, 'claude')
-  writeFileSync(fake, FAKE_CLAUDE)
-  chmodSync(fake, 0o755)
-})
-
-function caseDirectory(world: FeatureRunWorld): string {
-  const evalDirectory = path.join(world.fakeLog, 'eval-dir')
-  if (!existsSync(evalDirectory)) throw new Error(`偽の claude plugin eval が呼ばれていません。出力:\n${world.output}`)
-  const names = readdirSync(evalDirectory, { withFileTypes: true }).filter(entry => entry.isDirectory() && entry.name !== 'mocks')
-  if (names.length !== 1 || names[0] === undefined) throw new Error(`eval のケースが 1 つではありません: ${names.map(entry => entry.name).join(', ')}`)
-  return path.join(evalDirectory, names[0].name)
+interface EvalState {
+  outcome?: EvalOutcome
+  arguments_: readonly string[]
+  result?: Result
+  summary?: EvalSummary
 }
 
-Then('偽のコマンドが、doc string を依頼の文として、2 つの Then を採点の基準として受け取る', function (this: FeatureRunWorld) {
-  const directory = caseDirectory(this)
-  const prompt = readFileSync(path.join(directory, 'prompt.md'), 'utf8')
-  if (!prompt.includes(REQUEST)) throw new Error(`prompt.md に依頼の文がありません:\n${prompt}`)
-  const graders = readdirSync(path.join(directory, 'graders')).map(name => readFileSync(path.join(directory, 'graders', name), 'utf8'))
-  if (graders.length !== OUTCOMES.length) throw new Error(`grader の数が ${String(OUTCOMES.length)} ではありません: ${String(graders.length)}`)
-  for (const outcome of OUTCOMES) {
-    if (graders.every(grader => !grader.includes(outcome))) throw new Error(`Then の文を基準にした grader がありません: ${outcome}`)
-  }
-  const argv: unknown = JSON.parse(readFileSync(path.join(this.fakeLog, 'argv.json'), 'utf8'))
-  const text = Array.isArray(argv) ? argv.join(' ') : ''
-  if (!text.includes('--runs 3') || !text.includes('--threshold 0.66')) throw new Error(`--runs 3 と --threshold 0.66 で呼ばれていません: ${text}`)
+const states = new WeakMap<FeatureRunWorld, EvalState>()
+
+function stateOf(world: FeatureRunWorld): EvalState {
+  const found = states.get(world)
+  if (found !== undefined) return found
+  const created: EvalState = { arguments_: [] }
+  states.set(world, created)
+  return created
+}
+
+function hasPair(arguments_: readonly string[], option: string, value: string): boolean {
+  const index = arguments_.indexOf(option)
+  return index !== -1 && arguments_[index + 1] === value
+}
+
+function expectPairs(world: FeatureRunWorld, pairs: readonly (readonly [string, string])[]): void {
+  const { arguments_ } = stateOf(world)
+  const missing = pairs.filter(([option, value]) => !hasPair(arguments_, option, value))
+  if (missing.length > 0) throw new Error(`引数に ${missing.map(([option, value]) => `${option} ${value}`).join('・')} がありません: ${arguments_.join(' ')}`)
+}
+
+Given('@eval の Scenario が 1 つ選ばれる', function (this: FeatureRunWorld) {
+  stateOf(this)
 })
 
-Then('その Scenario が、閾値 0.66 を下回って失敗する', function (this: FeatureRunWorld) {
-  if (this.exitCode === 0) throw new Error(`コマンドが成功しました。出力:\n${this.output}`)
-  if (!this.output.includes('1 scenario (1 failed)')) throw new Error(`Scenario が 1 つ失敗した出力ではありません:\n${this.output}`)
-  if (!this.output.includes('0.5') || !this.output.includes('0.66')) throw new Error(`score 0.5 と閾値 0.66 が出力にありません:\n${this.output}`)
+Given('`claude plugin eval` が 3 回のうち 2 回の合格を返す', function (this: FeatureRunWorld) {
+  stateOf(this).outcome = { runs: 3, passRate: 2 / 3, tracePaths: [undefined, undefined, undefined], startedAt: '2026-12-14T00:00:00.000Z' }
 })
 
-Then('@eval の無い Scenario だけが実行され、偽の claude plugin eval は呼ばれない', function (this: FeatureRunWorld) {
-  if (this.exitCode !== 0) throw new Error(`コマンドが失敗しました。出力:\n${this.output}`)
-  if (!this.output.includes('1 scenario (1 passed)')) throw new Error(`@eval の無い Scenario 1 つだけがパスした出力ではありません:\n${this.output}`)
-  if (existsSync(path.join(this.fakeLog, 'argv.json'))) throw new Error('偽の claude plugin eval が呼ばれました')
+When('開発者が eval のコマンドで claude plugin eval を起動する', function (this: FeatureRunWorld) {
+  stateOf(this).arguments_ = pluginEvalArguments({
+    pluginCopy: '/run/pecot-workflow',
+    evalDirectory: 'scenario-eval',
+    caseName: 'w-pr',
+    allowedTools: [],
+    scaffold: false,
+    output: '/run/eval.json',
+    cwd: '/run',
+  })
+})
+
+When('開発者が eval のコマンドで結果を記録する', function (this: FeatureRunWorld) {
+  const state = stateOf(this)
+  if (state.outcome === undefined) throw new Error('claude plugin eval の結果がありません')
+  state.result = evalResult(state.outcome)
+  // eslint-disable-next-line unicorn/no-null -- 前の記録が無いときは JSON の null（data-model）
+  state.summary = evalSummary(state.outcome, null)
+})
+
+Then('`claude plugin eval` の引数に `--model claude-sonnet-5-5` と `--judge-model claude-sonnet-5-5` がある', function (this: FeatureRunWorld) {
+  expectPairs(this, [['--model', 'claude-sonnet-5-5'], ['--judge-model', 'claude-sonnet-5-5']])
+})
+
+Then('`claude plugin eval` の引数に `--ablation none`・`--runs 3`・`--threshold 1` がある', function (this: FeatureRunWorld) {
+  expectPairs(this, [['--ablation', 'none'], ['--runs', '3'], ['--threshold', '1']])
+})
+
+Then('`claude plugin eval` の引数に `--max-cost-usd 5` がある', function (this: FeatureRunWorld) {
+  expectPairs(this, [['--max-cost-usd', '5']])
+})
+
+Then('記録の結果が failed になる', function (this: FeatureRunWorld) {
+  const { result } = stateOf(this)
+  if (result !== 'failed') throw new Error(`記録の結果が failed ではありません: ${String(result)}`)
+})
+
+Then('記録に `without_plugin_pass_rate` の欄が無い', function (this: FeatureRunWorld) {
+  const { summary } = stateOf(this)
+  if (summary === undefined) throw new Error('記録の eval の欄がありません')
+  if (Object.hasOwn(summary, 'without_plugin_pass_rate')) throw new Error(`記録に without_plugin_pass_rate があります: ${JSON.stringify(summary)}`)
 })

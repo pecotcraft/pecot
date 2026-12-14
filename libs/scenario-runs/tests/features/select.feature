@@ -1,31 +1,48 @@
 @component
 Feature: 再実行の選択
 
-  Rule: 再実行の選択は、記録の無い・読み込んだファイルの変わった @system のシナリオを、@eval のものも含めて選ぶ
+  Rule: eval のコマンドは、main から変更されたスキルのディレクトリの @eval だけを選ぶ
 
-    Scenario: スキルを書き換えると、そのスキルを読む @eval のシナリオだけが選ばれる
-      Given @eval のシナリオ B の記録の後で、B が読み込んだ SKILL.md が変わった
-      And @eval のシナリオ D の記録の後で、D が読み込んだファイルは変わっていない
-      When 利用者が次のコマンドで再実行するシナリオを選ぶ
+    Scenario: スキルのディレクトリの外だけを変更したブランチでは、@eval を 1 本も選ばない
+      Given main から `libs/workflow-core` と `cli/templates` のファイルだけを変更したブランチがある
+      When 開発者が eval のコマンドを実行する
         """
-        scenario-runs select --project pecot-workflow
+        pnpm exec nx run pecot-workflow:test-features-eval
         """
-      Then B だけが、理由 `changed` で選ばれる
+      Then 選ばれる @eval は 0 本になる
+      And `claude plugin eval` は呼ばれない
 
-    Scenario: 記録の無い @eval のシナリオは、理由 no-record で選ぶ
-      Given @eval のシナリオ E に、実行の記録が無い
-      When 利用者が次のコマンドで再実行するシナリオを選ぶ
+    Scenario: w-pr の references を変更したブランチでは、w-pr の @eval だけを選ぶ
+      Given main から `plugins/pecot-workflow/skills/w-pr/` の下のファイルだけを変更したブランチがある
+      When 開発者が eval のコマンドを実行する
         """
-        scenario-runs select --project pecot-workflow
+        pnpm exec nx run pecot-workflow:test-features-eval
         """
-      Then E が、理由 `no-record` で選ばれる
+      Then w-pr の @eval の 1 本だけが選ばれる
 
-  Rule: 全件の実行は、手で --all を指定したときだけ行う
+    Scenario: 記録の commit がブランチの上にある @eval は、流し済みとして選ばない
+      Given w-pr のディレクトリを変更したブランチに、w-pr の @eval の記録があり、記録の commit が main に含まれない
+      When 開発者が eval のコマンドを実行する
+        """
+        pnpm exec nx run pecot-workflow:test-features-eval
+        """
+      Then 選ばれる @eval は 0 本になる
 
-    Scenario: --all を指定すると、ファイルの変わっていない @eval のシナリオも実行する
-      Given pecot-workflow に、ファイルの変わっていない @eval のシナリオと、@eval の無いシナリオがある
-      When 利用者が次のコマンドでシナリオを実行する
+    Scenario: 再実行を指定すると、流し済みの @eval も選ぶ
+      Given w-pr のディレクトリを変更したブランチに、w-pr の @eval の記録があり、記録の commit が main に含まれない
+      When 開発者が eval のコマンドを実行する
         """
-        pnpm exec nx run pecot-workflow:test-features-system -- --all
+        pnpm exec nx run pecot-workflow:test-features-eval -- --rerun
         """
-      Then 2 つのシナリオが、それぞれ eval と 1 回の実行で判定される
+      Then w-pr の @eval の 1 本だけが選ばれる
+
+  Rule: 普段のシステムテストの実行は、@eval を流さない
+
+    Scenario: 記録の無い @eval があっても、test-features-system は claude plugin eval を呼ばない
+      Given 記録の無い @eval の Scenario と、@eval の無い @system の Scenario が 1 つずつある
+      When 開発者が次のコマンドでシナリオを実行する
+        """
+        pnpm exec nx run pecot-workflow:test-features-system
+        """
+      Then @eval の無い Scenario だけが実行される
+      And `claude plugin eval` は呼ばれない
