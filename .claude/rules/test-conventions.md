@@ -503,8 +503,8 @@ Feature: w-quick
 - eval の score は、実行ごとの grader の通過の割合の平均にする。この score を `--threshold`（1）と比べて、合否を決める
 - Cucumber.js の profile は 2 つある。普段の profile は `not @eval` の Scenario を、eval の profile は `@eval` の Scenario を実行する
 - `test-features-system` は、`@eval` の無い Scenario を実行する。そのうち、記録の無い Scenario と、記録の後に読み込んだファイルの変わった Scenario を選ぶ。全件は `--all` で実行する
-- `test-features-eval` は、main との分岐点から `skills/<スキル>/` の下が変わったスキルの `@eval` を選び、1 度だけ実行する。記録の commit がブランチの上にある Scenario は、実行済みとして選ばない。実行し直すのは、利用者が実行し直しを指示したときだけにする（`--rerun`）。全件は `--all` で実行する（モデルを変えたときなど）
-- eval が不合格になったら、trace を読み、原因（スキルの文・判定や用意した状態の誤り・モデルのぶれ）を PR に書く。原因がスキルの文なら、同じ PR で直す
+- `test-features-eval` は、main との分岐点から `skills/<スキル>/` の下が変わったスキルの `@eval` を選び、1 度だけ実行する。記録が main との分岐点の記録と違う Scenario は、このブランチで実行済みとして選ばない。実行し直すのは、利用者が実行し直しを指示したときだけにする（`--rerun`）。全件は `--all` で実行する（モデルを変えたときなど）
+- eval が不合格になったら、trace を読んで原因を確かめ、原因のスキルの文・判定・用意した状態を同じ PR で直す。eval の結果と原因は PR に書かず、score は実行の記録にだけ残す
 - 1 つの Scenario は `<ファイル>:<行>` で選ぶ。nx 経由では、`--` の後に置く（`pnpm exec nx run <project>:test-features-system -- <ファイル>:<行>`）。`--` の前に置くと、nx が引数を受け取り、シナリオの実行に渡らない
 - `test-features-records` は、記録を Allure の結果にする。シナリオは実行しない。記録の無い Scenario は skipped になる
 - 実行の記録は、`.feature` ごとに 1 つのファイル `features/runs/<名前>.json` に記述する。中身は Scenario の名前ごとの結果
