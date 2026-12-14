@@ -9,10 +9,12 @@ units=(pecot-workflow pecot-visual pecot-tools pecot-coordinator)
 mkdir -p "$out"
 printf '%s\n' "${units[@]}" > "$out/units"
 for unit in "${units[@]}"; do
-  if node "$bin" select --project "$unit" > "$out/$unit.json" 2> "$out/$unit.error"; then
-    rm -f "$out/$unit.error"
+  if node "$bin" select --project "$unit" > "$out/$unit.json" 2> "$out/$unit.stderr"; then
+    rm -f "$out/$unit.stderr"
   else
     rm -f "$out/$unit.json"
+    grep '^scenario-runs: ' "$out/$unit.stderr" > "$out/$unit.error" || cp "$out/$unit.stderr" "$out/$unit.error"
+    rm -f "$out/$unit.stderr"
   fi
 done
 exit 0
