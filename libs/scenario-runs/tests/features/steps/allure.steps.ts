@@ -188,13 +188,13 @@ function lane(project: string, target: string): LaneEntry {
   return found
 }
 
-// nx の target のコマンド。scenario-runs の bin は、このリポのものを使う
+// nx の target のコマンド。scenario-runs の bin は、このリポのものを env の SCENARIO_RUNS_ROOT で渡す
 function laneCommand(project: string, target: string): string {
   // eslint-disable-next-line no-restricted-syntax -- このリポの project.json の形を読む
   const definition = JSON.parse(readFileSync(path.join(REPO_ROOT, 'plugins', project, 'project.json'), 'utf8')) as { readonly targets: Readonly<Record<string, { readonly options?: { readonly command?: string } }>> }
   const command = new Map(Object.entries(definition.targets)).get(target)?.options?.command
   if (command === undefined) throw new Error(`plugins/${project}/project.json に ${target} の target がありません`)
-  return command.replaceAll('node libs/scenario-runs/', () => `node ${path.join(REPO_ROOT, 'libs/scenario-runs')}/`)
+  return command.replaceAll('node libs/scenario-runs/', 'node "$SCENARIO_RUNS_ROOT"/')
 }
 
 Given('pecot-workflow のタグのコミットに、@system のシナリオの記録がある', function (this: FeatureRunWorld) {
@@ -231,7 +231,7 @@ When('test-report.yml が、タグのコミットで次のテストスイート�
   if (release === undefined) throw new Error('先にタグのコミットを置いてください')
   git(release.repository, 'checkout', '--quiet', TAG)
   const entry = lane(project, target)
-  const run = spawnSync('bash', ['-c', laneCommand(project, target)], { cwd: release.repository, encoding: 'utf8', env: { ...process.env, FORCE_COLOR: '0' } })
+  const run = spawnSync('bash', ['-c', laneCommand(project, target)], { cwd: release.repository, encoding: 'utf8', env: { ...process.env, FORCE_COLOR: '0', SCENARIO_RUNS_ROOT: path.join(REPO_ROOT, 'libs/scenario-runs') } })
   this.attach(`${run.stdout}${run.stderr}`, { mediaType: 'text/plain', fileName: 'テストスイートの出力' })
   if (run.status !== 0) throw new Error(`${project}:${target} が失敗しました:\n${run.stdout}${run.stderr}`)
   const automated = path.join(this.runDirectory, 'automated-results')
