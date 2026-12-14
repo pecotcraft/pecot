@@ -8,7 +8,7 @@ Feature: w-ready
       """
       {"issue":{"id":"7000000022","url":"https://github.com/example-org/example-app/issues/22"},"method":"create"}
       """
-    And 利用者と Claude の前のやりとりが次のとおりである
+    And 利用者と Claude は、先に次のやりとりをした
       """
       利用者:
       #10 の下に、#21 のマージ待ちのサブタスクを 1 件作ってください

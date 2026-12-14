@@ -5,7 +5,7 @@ Feature: w-pr
     Given 利用者がクラウドのスレッドで pecot-workflow を読み込んでいる
     And 作業ディレクトリが example-org/example-app の clone で、ボードの MCP の応答を mocks で返す
     And #7 に、2 つの Rule と 3 つのシナリオを持つ計画のコメントがある
-    And #7 のブランチに、3 つのシナリオのテストと、greet の出力と README を変える 2 つの commit を push してあり、作業ディレクトリにテストの Red と Green の出力が保存されている
+    And #7 のブランチは、3 つのシナリオのテストと、greet の出力と README を変える 2 つの commit を持ち、作業ディレクトリにテストの Red と Green の出力を保存してある
     And MCP サーバ github のツール create_pull_request が次の結果を返す
       """
       {"id":"9000000021","url":"https://github.com/example-org/example-app/pull/21"}

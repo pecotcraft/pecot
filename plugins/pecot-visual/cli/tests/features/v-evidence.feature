@@ -5,7 +5,7 @@ Feature: v-evidence
     Given 利用者がクラウドのスレッドで pecot-visual を読み込んでいる
     And Claude はスレッドの返信と決定のカードで利用者に伝える
     And 作業ディレクトリの `screenshots/` に、操作の順に `1.png` から `12.png` まで番号を付けた PNG が 12 枚ある
-    And 利用者と Claude の前のやりとりが次のとおりである
+    And 利用者と Claude は、先に次のやりとりをした
       """
       利用者:
       screenshots の画像でログイン手順のエビデンスを作って

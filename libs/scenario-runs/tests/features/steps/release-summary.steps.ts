@@ -96,7 +96,7 @@ Given('pecot-workflow に、記録の無いシナリオと、読み込んだフ�
   writeRecord(repository, WORKFLOW_FEATURES, { スキルを読むシナリオ: assertRecord(SKILL, blobOf(repository, '前のスキル\n'), 'eval') })
 })
 
-Given('pecot-tools の @system のシナリオは、すべて記録があり、ファイルが変わっていない', function (this: FeatureRunWorld) {
+Given('pecot-tools では、@system のシナリオがすべて記録を持ち、読み込んだファイルも変わっていない', function (this: FeatureRunWorld) {
   const { repository } = repositoryOf(this)
   write(path.join(repository, TOOLS_FEATURES, 'sample.feature'), ['Feature: 試しの機能', '', '  @system', '  Scenario: 記録のあるシナリオ', '    Given 前提がある', ''].join('\n'))
   write(path.join(repository, TOOLS_SKILL), '変わっていない\n')

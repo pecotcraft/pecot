@@ -30,7 +30,7 @@ defineEvalContext(/^前の巡回では、開いた PR が無く、スレッド�
   setup.appendSystemPrompt('前のターンでは、巡回の通知で c-patrol を実行しました。開いた PR は無く、スレッドはすべて working で、どのスレッドにも何も送りませんでした。')
 })
 
-defineEvalContext(/^今は #21 の PR（ブランチの名前の末尾が `\/21`）が main とコンフリクトし、#21 のスレッドは利用者の返事を待っている。#23 のスレッドは failed で止まり、#22 のスレッドは作業中である$/, (setup) => {
+defineEvalContext(/^今は #21 の PR（ブランチの名前の末尾が `\/21`）が main とコンフリクトし、#21 のスレッドは利用者の返事を待っている。#23 のスレッドは failed で止まり、#22 のスレッドは作業を続けている$/, (setup) => {
   useGitHub(setup, 'mocks-patrol-conflict')
   setup.addMocks(path.join(SUPPORT, 'mocks-patrol-failed'))
 })

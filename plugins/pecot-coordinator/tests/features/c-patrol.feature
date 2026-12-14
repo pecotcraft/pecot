@@ -4,7 +4,7 @@ Feature: c-patrol
   Scenario: 巡回の通知が届くと、止まったスレッドに続きを、コンフリクトした PR のスレッドに rebase を頼み、作業中のスレッドには送らない
     Given coordinator が pecot-coordinator を読み込み、プロジェクトにリポ example-org/example-app をつないでいる
     And 前の巡回では、開いた PR が無く、スレッドはすべて作業中だった
-    And 今は #21 の PR（ブランチの名前の末尾が `/21`）が main とコンフリクトし、#21 のスレッドは利用者の返事を待っている。#23 のスレッドは failed で止まり、#22 のスレッドは作業中である
+    And 今は #21 の PR（ブランチの名前の末尾が `/21`）が main とコンフリクトし、#21 のスレッドは利用者の返事を待っている。#23 のスレッドは failed で止まり、#22 のスレッドは作業を続けている
     When 巡回の予定タスクが、次の通知を coordinator の会話に届ける
       """
       [SYSTEM NOTIFICATION - NOT USER INPUT]
