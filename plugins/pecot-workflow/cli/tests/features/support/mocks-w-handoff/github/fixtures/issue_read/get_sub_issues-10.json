@@ -1,0 +1,91 @@
+{
+  "method": "get_sub_issues",
+  "sub_issues": [
+    {
+      "assignees": [],
+      "body": "## Goal — 送った通知の履歴が保存される\n\n## Artifacts\n\n`example-org/example-app:specs/001-notification-history/`\n",
+      "comments": 0,
+      "created_at": "2026-12-01T00:00:00Z",
+      "html_url": "https://github.com/example-org/example-app/issues/11",
+      "number": 11,
+      "state": "closed",
+      "title": "[Task] #10-01: 通知の履歴を保存する",
+      "updated_at": "2026-12-04T00:00:00Z",
+      "user": {
+        "id": 1001,
+        "login": "example-user"
+      },
+      "id": 7000000011,
+      "sub_issues_summary": {
+        "completed": 0,
+        "percent_completed": 0,
+        "total": 0
+      },
+      "state_reason": "completed",
+      "closed_at": "2026-11-28T00:00:00Z"
+    },
+    {
+      "assignees": [],
+      "body": "## Goal — 利用者が通知の履歴を表計算ソフトで開ける\n\n`example-app export` で、通知の履歴を CSV に書き出す。\n\n## Acceptance — 書き出した CSV を表計算ソフトで開ける\n\n- 1 行目に列の見出しを書く — 確認: 書き出しのテスト\n- `--since` で書き出す期間を絞れる — 確認: 書き出しのテスト\n\n## Artifacts\n\n`example-org/example-app:specs/001-notification-history/`\n",
+      "comments": 1,
+      "created_at": "2026-12-01T00:00:00Z",
+      "html_url": "https://github.com/example-org/example-app/issues/13",
+      "number": 13,
+      "state": "open",
+      "title": "[Task] #10-02: 通知の履歴を CSV で書き出す",
+      "updated_at": "2026-12-04T00:00:00Z",
+      "user": {
+        "id": 1001,
+        "login": "example-user"
+      },
+      "id": 7000000013,
+      "sub_issues_summary": {
+        "completed": 0,
+        "percent_completed": 0,
+        "total": 0
+      }
+    },
+    {
+      "assignees": [],
+      "body": "## Goal — 送った通知が、すぐ履歴の書き出しに出る\n\n今は、送った通知が履歴に出るまで次の起動を待つ。\n\n## Acceptance — 送った直後の書き出しに、その通知がある\n\n- 通知を送った直後に `example-app export` を実行すると、その通知の行がある — 確認: 書き出しのテスト\n\n## Artifacts\n\n`example-org/example-app:specs/001-notification-history/`\n",
+      "comments": 0,
+      "created_at": "2026-12-01T00:00:00Z",
+      "html_url": "https://github.com/example-org/example-app/issues/15",
+      "number": 15,
+      "state": "open",
+      "title": "[Task] #10-03: 送った通知を、すぐ履歴の書き出しに出す",
+      "updated_at": "2026-12-04T00:00:00Z",
+      "user": {
+        "id": 1001,
+        "login": "example-user"
+      },
+      "id": 7000000015,
+      "sub_issues_summary": {
+        "completed": 0,
+        "percent_completed": 0,
+        "total": 0
+      }
+    },
+    {
+      "assignees": [],
+      "body": "## Goal — 送信に失敗した通知を、自動で送り直す\n\n今は送信に失敗した通知がそのまま消える。\n\n## Acceptance — 失敗した通知を 3 回まで送り直す\n\n- 送信が失敗すると、3 回まで送り直す — 確認: 送信のテスト\n\n## Artifacts\n\n`example-org/example-app:specs/001-notification-history/`\n",
+      "comments": 0,
+      "created_at": "2026-12-01T00:00:00Z",
+      "html_url": "https://github.com/example-org/example-app/issues/16",
+      "number": 16,
+      "state": "open",
+      "title": "[Task] #10-04: 送信に失敗した通知を送り直す",
+      "updated_at": "2026-12-04T00:00:00Z",
+      "user": {
+        "id": 1001,
+        "login": "example-user"
+      },
+      "id": 7000000016,
+      "sub_issues_summary": {
+        "completed": 0,
+        "percent_completed": 0,
+        "total": 0
+      }
+    }
+  ]
+}

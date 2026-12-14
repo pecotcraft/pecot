@@ -1,0 +1,14 @@
+{
+  "issues": [
+    {
+      "number": 13,
+      "title": "[Task] #10-02: 通知の履歴を CSV で書き出す",
+      "state": "open",
+      "html_url": "https://github.com/example-org/example-app/issues/13"
+    }
+  ],
+  "pageInfo": {
+    "hasNextPage": false,
+    "nextPage": 0
+  }
+}

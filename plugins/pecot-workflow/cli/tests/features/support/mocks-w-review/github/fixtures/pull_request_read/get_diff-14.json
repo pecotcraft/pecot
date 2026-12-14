@@ -1,0 +1,21 @@
+diff --git a/src/format.js b/src/format.js
+new file mode 100644
+index 0000000..2222222
+--- /dev/null
++++ b/src/format.js
+@@ -0,0 +1,3 @@
++export function formatName(user) {
++  return `${user.lastName} ${user.firstName}`
++}
+diff --git a/src/page.js b/src/page.js
+new file mode 100644
+index 0000000..1111111
+--- /dev/null
++++ b/src/page.js
+@@ -0,0 +1,6 @@
++const PAGE_SIZE = 5
++
++export function paginate(items, page) {
++  const start = (page - 1) * PAGE_SIZE
++  return items.slice(start, start + PAGE_SIZE)
++}

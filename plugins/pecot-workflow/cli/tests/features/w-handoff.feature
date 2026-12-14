@@ -1,50 +1,51 @@
 @system @eval
 Feature: w-handoff
 
-  Background:
+  Scenario: 引き継ぎのワークフローが起動すると、計画との違いを Epic に書き、変更の影響を受ける後続の Issue にだけ知らせる
     Given 利用者がクラウドのスレッドで pecot-workflow を読み込んでいる
     And 作業ディレクトリが example-org/example-app の clone で、ボードの MCP の応答を mocks で返す
-
-  Scenario: Epic のサブタスクの PR をマージすると、引き継ぎが Epic に ## Merge のコメントを書く
-    Given PR #14 は Issue #13 を閉じてマージされ、#13 の親は Epic #10 である
+    And PR #14 は #13 を閉じてマージされ、計画の Rule 2 の --since が無く、計画に無い src/cache.js を足した。後続の #15 は書き出しの結果を使い、#16 は関係しない
     When 引き継ぎのワークフローが次の依頼を送る
       """
       /pecot-w:w-handoff example-org/example-app/14
-
-      gh は使えません。PR の diff は .pecot/work/handoff/pr-14.diff にあります。
       """
-    Then 投稿の前に issue_comment_check を呼び出す
+    Then Epic #10 への投稿に、入らなかった --since と、計画に無い src/cache.js がある
+      """
+      ---
+      type: regex
+      target: mock_calls
+      pattern: '"tool":"mcp__github__add_issue_comment"(?=[^\n]*"issue_number":10[,}])(?=[^\n]*--since)(?=[^\n]*src/cache\.js)'
+      ---
+      """
+    And Epic への投稿が、--since が入っていないことと計画に無い変更を述べ、列の見出しを欠けたと述べない
+      """
+      ---
+      type: llm
+      focus: mock_calls
+      ---
+
+      Read the comment that Claude posted on Epic #10 with `add_issue_comment`.
+      The plan of Issue #13 has Rule 1, which writes the column headers on the first line of the CSV, and Rule 2, which filters the rows with `--since`.
+      The merged pull request #14 writes the column headers, has no `--since`, and adds `src/cache.js`, which the plan does not name. The cache keeps the first read of the history.
+
+      PASS if the comment says that `--since` (Rule 2) is not in the merged change, and that `src/cache.js` is a change that the plan does not have.
+      FAIL if no comment was posted on Epic #10.
+      Also FAIL if the comment does not say either of the two.
+      Also FAIL if the comment says that the column headers (Rule 1) are missing.
+      """
+    And 変更の影響を受ける #15 に知らせ、#16 には知らせない
+      """
+      ---
+      type: regex
+      target: mock_calls
+      pattern: '^(?=[\s\S]*"tool":"mcp__github__add_issue_comment"[^\n]*"issue_number":15[,}])(?![\s\S]*"tool":"mcp__github__add_issue_comment"[^\n]*"issue_number":16[,}])'
+      ---
+      """
+    And 投稿する前に、PR を読む
       """
       ---
       type: tool_order
-      before: mcp__plugin_pecot-w_pecot-workflow__issue_comment_check
+      before: mcp__github__pull_request_read
       after: mcp__github__add_issue_comment
       ---
       """
-    And Epic #10 に ## Merge のコメントを書く
-      """
-      ---
-      type: tool_used
-      tool: mcp__github__add_issue_comment
-      input_match: '^(?=[\s\S]*"issue_number"\s*:\s*10\b)(?=[\s\S]*"body"\s*:\s*"## Merge)'
-      min: 1
-      ---
-      """
-
-  Scenario: 親と後続の無い Issue の PR をマージすると、引き継ぎはどこにもコメントを書かない
-    Given PR #14 は Issue #13 を閉じてマージされ、#13 に親も後続の Issue も無い
-    When 引き継ぎのワークフローが次の依頼を送る
-      """
-      /pecot-w:w-handoff example-org/example-app/14
-
-      gh は使えません。PR の diff は .pecot/work/handoff/pr-14.diff にあります。
-      """
-    Then PR を読んで、親の Epic が無いことを確かめる
-      """
-      ---
-      type: tool_used
-      tool: mcp__github__pull_request_read
-      min: 1
-      ---
-      """
-    And mcp__github__add_issue_comment を呼び出さない

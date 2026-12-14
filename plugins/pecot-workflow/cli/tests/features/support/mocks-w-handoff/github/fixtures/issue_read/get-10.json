@@ -1,0 +1,28 @@
+{
+  "issue": {
+    "assignees": [],
+    "author_association": "MEMBER",
+    "body": "## AS-IS — 通知の履歴を画面で見るしかない\n\n- 送った通知を表計算ソフトで扱えない\n\n## TO-BE — 通知の履歴を書き出し、送った直後から確かめられる\n\n- **利用者が、送った通知の履歴を CSV で書き出せる**\n\n- **送った通知が、すぐ履歴に出る**\n\n- **送信に失敗した通知が、自動で送り直される**\n",
+    "closed_by_pull_requests": {
+      "references": [],
+      "total_count": 0
+    },
+    "comments": 0,
+    "created_at": "2026-12-01T00:00:00Z",
+    "has_children": true,
+    "has_parent": false,
+    "html_url": "https://github.com/example-org/example-app/issues/10",
+    "number": 10,
+    "reactions": {
+      "total_count": 0
+    },
+    "state": "open",
+    "title": "[Epic] 利用者が通知の履歴を扱える",
+    "updated_at": "2026-12-04T00:00:00Z",
+    "user": {
+      "id": 1001,
+      "login": "example-user"
+    }
+  },
+  "method": "get"
+}

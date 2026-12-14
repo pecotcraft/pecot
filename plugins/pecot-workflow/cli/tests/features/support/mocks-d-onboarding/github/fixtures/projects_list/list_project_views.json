@@ -1,9 +1,0 @@
-{
-  "views": [
-    {
-      "number": 1,
-      "name": "Board"
-    }
-  ],
-  "method": "list_project_views"
-}

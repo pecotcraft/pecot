@@ -1,0 +1,29 @@
+diff --git a/src/cache.js b/src/cache.js
+new file mode 100644
+index 0000000..3333333
+--- /dev/null
++++ b/src/cache.js
+@@ -0,0 +1,6 @@
++let cached
++
++export function readHistoryCached(readHistory) {
++  cached ??= readHistory()
++  return cached
++}
+diff --git a/src/export.js b/src/export.js
+new file mode 100644
+index 0000000..4444444
+--- /dev/null
++++ b/src/export.js
+@@ -0,0 +1,11 @@
++import { readHistoryCached } from './cache.js'
++
++const COLUMNS = ['sent_at', 'channel', 'message']
++
++export function exportCsv(readHistory) {
++  const lines = [COLUMNS.join(',')]
++  for (const entry of readHistoryCached(readHistory)) {
++    lines.push(COLUMNS.map(column => entry[column]).join(','))
++  }
++  return `${lines.join('\n')}\n`
++}

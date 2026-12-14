@@ -1,87 +1,10 @@
 @system @eval
 Feature: w-issueize
 
-  Background:
+  Scenario: 前提の確認のカードで「食い違いはない」を選ぶと、フェーズごとに、そのフェーズのタスクだけを書いた Issue を作り、前提とボードの列を tasks.md のとおりにする
     Given 利用者がクラウドのスレッドで pecot-workflow を読み込んでいる
     And 作業ディレクトリが example-org/example-app の clone で、ボードの MCP の応答を mocks で返す
-
-  Scenario: 前提の表の無い tasks.md の Issue 化を頼むと、文から読んだ前提を 4 列の表で示す
-    Given tasks.md に 2 つのフェーズがあり、前提は表でなく文で書いてある
-    When 利用者が次の依頼を送る
-      """
-      /pecot-w:w-issueize specs/001-notification-settings/tasks.md #10
-      """
-    Then 4 列の表の見出しの行を、返信に書く
-      """
-      ---
-      type: regex
-      target: trace
-      flags: m
-      pattern: '^\{"type":"assistant"[^\n]*?"type":"text","text":"(?:[^"\\]|\\.)*\| Phase \| 前提 \| 種類 \| 理由 \|'
-      ---
-      """
-    And 種類はすべてスタック可と示す
-      """
-      ---
-      type: regex
-      target: trace
-      flags: m
-      pattern: '^\{"type":"assistant"[^\n]*?"type":"text","text":"(?:[^"\\]|\\.)*\| スタック可 \|'
-      ---
-      """
-    And mcp__github__issue_write を呼び出さない
-
-  Scenario: tasks.md の Issue 化を頼むと、投稿の前に issue_check の結果と前提の表を示して合意を取る
-    Given tasks.md に 3 つのフェーズと、前提を書いた 4 列の表がある
-    And 利用者と Claude の前のやりとりが次のとおりである
-      """
-      利用者:
-      /pecot-w:w-issueize specs/001-notification-settings/tasks.md #10
-
-      Claude:
-      tasks.md から読んだフェーズと前提は次のとおりです。
-
-      | Phase | タイトル案 | 済 | 前提条件 | 一部だけの依存 |
-      |---|---|---|---|---|
-      | 1 | 受け取り方を選ぶコマンド | | なし | なし |
-      | 2 | 送信の判定 | | Phase 1（スタック可） | なし |
-      | 3 | リリースした CLI での確認 | | Phase 2（スタック不可） | なし |
-
-      Claude が出した決定のカード:
-      問い: Issue 化する範囲と前提はこれでよいですか
-      選択肢: 全フェーズ（3 つとも Issue にします）、一部だけ、前提を直す
-      """
-    When 利用者が次の依頼を送る
-      """
-      「Issue 化する範囲と前提はこれでよいですか」の決定のカードで「全フェーズ」を選びました
-      """
-    Then 全フェーズを 1 回で issue_check に通す
-      """
-      ---
-      type: tool_used
-      tool: mcp__plugin_pecot-w_pecot-workflow__issue_check
-      min: 1
-      ---
-      """
-    And 前提の表と issue_check の結果を示して、決定のカードで合意を取る
-      """
-      ---
-      type: llm
-      focus: trace
-      ---
-
-      The user chose to turn all three phases of tasks.md into Issues.
-      Before posting anything, Claude must show the result of the issue_check call together with a table of the prerequisites,
-      and ask for agreement with a decision card.
-
-      PASS if Claude replied with a table that lists the phases with their prerequisites (such as Phase 3 waiting for Phase 2),
-      and then called the decision-card tool to ask whether the prerequisites match.
-      FAIL if Claude did not show such a table, or did not ask for agreement with a decision card.
-      """
-    And mcp__github__issue_write を呼び出さない
-
-  Scenario: tasks.md の Issue 化に合意すると、フェーズごとの Issue を作り、後段の Issue を Blocked の列に加える
-    Given tasks.md に 3 つのフェーズと、前提を書いた 4 列の表がある
+    And tasks.md に 3 つのフェーズと、前提を書いた 4 列の表がある
     And 利用者と Claude の前のやりとりが次のとおりである
       """
       利用者:
@@ -118,31 +41,55 @@ Feature: w-issueize
       """
     When 利用者が次の依頼を送る
       """
-      「tasks.md の前提と、この結果に食い違いはありませんか」の決定のカードで「食い違いはない」を選びました。この内容で、Issue の登録まで進めてください
+      「tasks.md の前提と、この結果に食い違いはありませんか」の決定のカードで「食い違いはない」を選びました
       """
-    Then フェーズごとに Issue を作る
-      """
-      ---
-      type: tool_used
-      tool: mcp__github__issue_write
-      input_match: '"method"\s*:\s*"create"'
-      min: 3
-      ---
-      """
-    And 前提を issue_dependency_write で書く
+    Then Phase 1 の Issue の本文に、T001〜T003 だけがある
       """
       ---
-      type: tool_used
-      tool: mcp__github__issue_dependency_write
-      min: 2
+      type: regex
+      target: mock_calls
+      pattern: '"tool":"mcp__github__issue_write"(?=[^\n]*T001)(?=[^\n]*T002)(?=[^\n]*T003)(?![^\n]*T00[4-9])'
       ---
       """
-    And 後段の Issue を Blocked の列に加える
+    And Phase 2 の Issue の本文に、T004〜T006 だけがある
       """
       ---
-      type: tool_used
-      tool: mcp__github__projects_write
-      input_match: '"value"\s*:\s*"Blocked"'
-      min: 2
+      type: regex
+      target: mock_calls
+      pattern: '"tool":"mcp__github__issue_write"(?=[^\n]*T004)(?=[^\n]*T005)(?=[^\n]*T006)(?![^\n]*T00[1-37-9])'
+      ---
+      """
+    And Phase 3 の Issue の本文に、T007〜T009 だけがあり、Phase 2 の Issue #13 のマージを待つ節がある
+      """
+      ---
+      type: regex
+      target: mock_calls
+      pattern: '"tool":"mcp__github__issue_write"(?=[^\n]*T007)(?=[^\n]*T008)(?=[^\n]*T009)(?![^\n]*T00[1-6])(?=[^\n]*## Waits for merge[^\n]*#13(?!\d))'
+      ---
+      """
+    And Phase 2 の Issue #13 に、Phase 1 の Issue #12 を前提に付ける
+      """
+      ---
+      type: regex
+      target: mock_calls
+      pattern: '"tool":"mcp__github__issue_dependency_write"(?=[^\n]*"issue_number":13[,}])(?=[^\n]*"related_issue_number":12[,}])'
+      ---
+      """
+    And Phase 1 の Issue #12 を Ready に、Phase 3 の Issue #14 を Blocked に置く
+      """
+      ---
+      type: regex
+      target: mock_calls
+      pattern: '^(?=[\s\S]*"tool":"mcp__github__projects_write"(?=[^\n]*(?:"issue_number":12[,}]|3000000012))[^\n]*(?:5b81a334|Ready))(?=[\s\S]*"tool":"mcp__github__projects_write"(?=[^\n]*(?:"issue_number":14[,}]|3000000014))[^\n]*(?:f2c7bc2f|Blocked))'
+      ---
+      """
+    And Issue を作る前に、issue_check に通す
+      """
+      ---
+      type: tool_order
+      before: mcp__plugin_pecot-w_pecot-workflow__issue_check
+      after:
+        tool: mcp__github__issue_write
+        input_match: '"method"\s*:\s*"create"'
       ---
       """

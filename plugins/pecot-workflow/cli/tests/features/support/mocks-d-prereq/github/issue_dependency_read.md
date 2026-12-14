@@ -1,1 +1,0 @@
-{"method":"get_blocked_by","issues":[{"number":12,"state":"open","title":"[Task] greet の使い方を README に書く","html_url":"https://github.com/example-org/example-app/issues/12"}],"pageInfo":{"hasNextPage":false}}
