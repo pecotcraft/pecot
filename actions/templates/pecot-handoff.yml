@@ -1,4 +1,4 @@
-# pecot-workflow-template: handoff 5
+# pecot-workflow-template: handoff 6
 #
 # Place this file at .github/workflows/pecot-handoff.yml in your repository.
 #
@@ -12,8 +12,8 @@
 # Running it again posts the comments again.
 # PRs from forks and PRs opened by bots are skipped.
 #
-# pull_request_target runs the workflow from the default branch.
-# Secrets are passed to PRs from forks, so this workflow never checks out code from a PR.
+# A PR event runs this file as it is in the PR merged into its base branch.
+# The job checks out the default branch, never the code of the PR.
 # The default branch must hold the pecot project config under .pecot/config/projects.
 #
 # The Claude GitHub App is not needed.
@@ -56,7 +56,7 @@
 name: pecot handoff
 
 on:
-  pull_request_target:
+  pull_request:
     types: [closed]
 
 jobs:
@@ -80,10 +80,11 @@ jobs:
       # Claude Code expands ${PECOT_GITHUB_COM_TOKEN} from the step env.
       PECOT_HANDOFF_GITHUB_MCP: '{"mcpServers":{"github-official":{"type":"stdio","command":"docker","args":["run","-i","--rm","-e","GITHUB_PERSONAL_ACCESS_TOKEN","-e","GITHUB_HOST","-e","GITHUB_TOOLS","-e","GITHUB_FEATURES","ghcr.io/github/github-mcp-server:v2.3.0@sha256:f8ee4dedc7d5c8cb32854ab91cc92a31c55a8a5510708cf8742e9f9427588ca6"],"env":{"GITHUB_PERSONAL_ACCESS_TOKEN":"${PECOT_GITHUB_COM_TOKEN}","GITHUB_HOST":"${{ github.server_url }}","GITHUB_TOOLS":"issue_read,issue_dependency_read,add_issue_comment,update_issue_comment,pull_request_read","GITHUB_FEATURES":"issue_dependencies"}}}}'
     steps:
-      # No ref: the default branch is checked out, which holds the project settings.
+      # The default branch holds the project settings. A PR event would check out the merge commit.
       - name: Checkout
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
+          ref: ${{ github.event.repository.default_branch }}
           persist-credentials: false
 
       - name: Set up Node.js
@@ -105,7 +106,7 @@ jobs:
           anthropic_organization_id: ${{ secrets.CLAUDE_CODE_OAUTH_TOKEN == '' && vars.PECOT_AGENT_ANTHROPIC_ORGANIZATION_ID || '' }}
           anthropic_service_account_id: ${{ secrets.CLAUDE_CODE_OAUTH_TOKEN == '' && vars.PECOT_AGENT_ANTHROPIC_SERVICE_ACCOUNT_ID || '' }}
           anthropic_workspace_id: ${{ secrets.CLAUDE_CODE_OAUTH_TOKEN == '' && vars.PECOT_AGENT_ANTHROPIC_WORKSPACE_ID || '' }}
-          # Not empty: an OIDC exchange for the Claude GitHub App token is rejected on pull_request_target.
+          # Not empty: the workflow token is used, so the Claude GitHub App is not needed.
           github_token: ${{ github.token }}
           plugin_marketplaces: https://github.com/pecotcraft/pecot.git
           plugins: pecot-w@pecot

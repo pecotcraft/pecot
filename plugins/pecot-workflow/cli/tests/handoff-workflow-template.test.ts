@@ -79,20 +79,20 @@ function tableRow(label: string): string {
 
 describe('handoff のワークフローの雛形', () => {
   it('1 行目に、雛形の名前と版の目印がある', async () => {
-    await explains('配布する引き継ぎのワークフローの雛形（`pecot-handoff.yml`）のテストです。1 行目が `# pecot-workflow-template: handoff 5` という、雛形の名前と版を示すコメントであることを確認します。')
+    await explains('配布する引き継ぎのワークフローの雛形（`pecot-handoff.yml`）のテストです。1 行目が `# pecot-workflow-template: handoff 6` という、雛形の名前と版を示すコメントであることを確認します。')
     const text = givenStepSync('引き継ぎのワークフローの雛形の本文がある', () => template)
     const first = whenStepSync('雛形の 1 行目を読む', () => text.split('\n', 1)[0])
     thenStepSync('1 行目が、雛形の名前と版を示すコメントになっている', () => {
-      expect(first).toBe('# pecot-workflow-template: handoff 5')
+      expect(first).toBe('# pecot-workflow-template: handoff 6')
     })
   })
 
-  it('契機は pull_request_target の closed だけになる', async () => {
-    await explains('引き継ぎのワークフローの雛形の、起動の契機（`on`）のテストです。`on` が `pull_request_target` の `closed` だけであることを確認します。')
+  it('契機は pull_request の closed だけになる', async () => {
+    await explains('引き継ぎのワークフローの雛形の、起動の契機（`on`）のテストです。公開リポジトリで既定の設定では実行されない `pull_request_target` を使わず、`on` が `pull_request` の `closed` だけであることを確認します。')
     const parsed = givenStepSync('引き継ぎのワークフローの雛形がある', () => workflow)
     const triggers = whenStepSync('契機を読む', () => parsed.on)
-    thenStepSync('契機が pull_request_target の closed だけになっている', () => {
-      expect(triggers).toEqual({ pull_request_target: { types: ['closed'] } })
+    thenStepSync('契機が pull_request の closed だけになっている', () => {
+      expect(triggers).toEqual({ pull_request: { types: ['closed'] } })
     })
   })
 
@@ -110,12 +110,12 @@ describe('handoff のワークフローの雛形', () => {
   })
 
   it('PR のコードを checkout せず、既定のブランチを資格情報を残さずに読む', async () => {
-    await explains('引き継ぎのワークフローの雛形の、checkout の step のテストです。checkout が 1 回だけで `persist-credentials: false` を指定し、PR の `head.sha` と `head.ref` を使わないことを確認します。')
+    await explains('引き継ぎのワークフローの雛形の、checkout の step のテストです。checkout が 1 回だけで既定のブランチと `persist-credentials: false` を指定し、PR の `head.sha` と `head.ref` を使わないことを確認します。')
     const jobSteps = givenStepSync('handoff の job の step がある', () => steps)
     const checkouts = whenStepSync('checkout の step を集める', () => jobSteps.filter(step => step.uses?.startsWith('actions/checkout@')))
-    thenStepSync('checkout が 1 回だけで persist-credentials が false であり、head.sha と head.ref を使わない', () => {
+    thenStepSync('checkout が 1 回だけで既定のブランチを指定し、persist-credentials が false であり、head.sha と head.ref を使わない', () => {
       expect(checkouts).toHaveLength(1)
-      expect(checkouts[0]?.with).toEqual({ 'persist-credentials': false })
+      expect(checkouts[0]?.with).toEqual({ 'ref': '${{ github.event.repository.default_branch }}', 'persist-credentials': false })
       expect(active).not.toContain('head.sha')
       expect(active).not.toContain('head.ref')
     })
