@@ -1,0 +1,84 @@
+name: scenario-aws-read
+
+# pecot-tools-aws-read.feature を、OIDC で引き受けたロールで実行する（#1161）。ロールは .github/scenario-aws-read/template.yaml。
+# 記録の取り方は .claude/skills/cuj-record/references/actions-run.md。
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: scenario-aws-read-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  aws-read:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    permissions:
+      contents: read
+      id-token: write
+    # ロールはこの environment の run だけが引き受けられる。デプロイではないので記録を積まない。
+    environment:
+      name: scenario-aws-read
+      deployment: false
+    steps:
+      # ロールの信頼の条件はブランチを見ないので、main 以外からの起動を止める。
+      - name: Check ref
+        if: ${{ github.ref != 'refs/heads/main' }}
+        env:
+          REF: ${{ github.ref }}
+        run: |
+          echo "::error::workflow_dispatch must run on refs/heads/main: $REF"
+          exit 1
+
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Set up Node.js
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: "24.22.1"
+
+      # pnpm の版は package.json の packageManager が決める。
+      - name: Enable Corepack
+        run: corepack enable
+
+      - name: Install dependencies
+        run: pnpm install --frozen-lockfile
+
+      # シナリオは --profile pecot で awscli を呼ぶので、資格情報をプロファイル pecot に書く。
+      - name: Configure AWS credentials
+        uses: aws-actions/configure-aws-credentials@dc15517bef6b1d2dbba9c6871a971c61ecfbc08e # v6.3.2
+        with:
+          role-to-assume: ${{ vars.PECOT_SCENARIO_AWS_READ_ROLE_ARN }}
+          aws-region: ap-southeast-2
+          aws-profile: pecot
+
+      # Scenario を行で指定する。指定しないと、記録の古いほかの Scenario も選ばれる。
+      - name: Run scenarios
+        id: run
+        env:
+          FEATURE: plugins/pecot-tools/cli/tests/features/pecot-tools-aws-read.feature
+        run: |
+          set -euo pipefail
+          lines="$(grep -n '^ *Scenario:' "$FEATURE" | cut -d: -f1)"
+          args=()
+          for line in $lines; do
+            args+=("$FEATURE:$line")
+          done
+          pnpm nx run pecot-tools:test-features-system -- "${args[@]}"
+
+      # クラウドのスレッドは artifact を取得できず、job のログを読めるので、記録をログの 1 行に出す。
+      - name: Print record
+        if: ${{ always() && steps.run.outcome != 'skipped' }}
+        env:
+          RECORD: plugins/pecot-tools/cli/tests/features/runs/pecot-tools-aws-read.json
+        run: |
+          set -euo pipefail
+          [ -f "$RECORD" ] || { echo "::error::no record: $RECORD"; exit 1; }
+          printf 'PECOT_SCENARIO_RECORD %s\n' "$(jq -c . "$RECORD")"
