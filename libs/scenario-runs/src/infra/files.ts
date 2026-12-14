@@ -4,6 +4,7 @@ import path from 'node:path'
 
 import { AstBuilder, compile, GherkinClassicTokenMatcher, Parser } from '@cucumber/gherkin'
 import { IdGenerator } from '@cucumber/messages'
+import type { Pickle } from '@cucumber/messages'
 
 import type { ScenarioDefinition, ScenarioStep } from '../domain/allure.js'
 import { featuresDirectory, recordPath } from '../domain/projects.js'
@@ -73,12 +74,22 @@ export function scenarioDefinitions(repositoryRoot: string, project: ScenarioPro
   return featureFiles(repositoryRoot, project).flatMap((file) => {
     const document = new Parser(new AstBuilder(IdGenerator.incrementing()), new GherkinClassicTokenMatcher()).parse(readFileSync(file.absolute, 'utf8'))
     const featureName = document.feature?.name ?? ''
-    const entries = new Map(featureScenarios(file.absolute, file.feature).map(entry => [entry.name, entry]))
-    return compile(document, file.feature, IdGenerator.incrementing())
-      .filter(pickle => pickle.tags.some(tag => tag.name === '@system'))
-      .map((pickle) => {
-        const entry = entries.get(pickle.name)
-        if (entry === undefined) throw new Error(`${file.feature} の Scenario が見つかりません: ${pickle.name}`)
+    const scenarioLines = new Map((document.feature?.children ?? [])
+      .flatMap(child => [child.scenario, ...(child.rule?.children ?? []).map(ruleChild => ruleChild.scenario)])
+      .filter(scenario => scenario !== undefined)
+      .map(scenario => [scenario.id, scenario.location.line]))
+    const entries = new Map(featureScenarios(file.absolute, file.feature).map(entry => [entry.line, entry]))
+    // Scenario Outline は Examples の行ごとの pickle になる。記録は Scenario ごとに 1 つなので、最初の行の pickle だけを使う
+    const firstPickles = new Map<number, Pickle>()
+    for (const pickle of compile(document, file.feature, IdGenerator.incrementing())) {
+      const line = scenarioLines.get(pickle.astNodeIds[0] ?? '')
+      if (line !== undefined && !firstPickles.has(line)) firstPickles.set(line, pickle)
+    }
+    return [...firstPickles]
+      .filter(([, pickle]) => pickle.tags.some(tag => tag.name === '@system'))
+      .map(([line, pickle]) => {
+        const entry = entries.get(line)
+        if (entry === undefined) throw new Error(`${file.feature} の ${String(line)} 行の Scenario が見つかりません`)
         let keyword: ScenarioStep['keyword'] = 'Given'
         const steps = pickle.steps.map((step) => {
           keyword = STEP_KEYWORDS.get(step.type ?? '') ?? keyword

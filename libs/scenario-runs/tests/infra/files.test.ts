@@ -168,6 +168,46 @@ describe('scenarioDefinitions', () => {
       }])
     })
   })
+
+  it('Scenario Outline を、Examples の最初の行の step で 1 つの Scenario として返す', async () => {
+    await explains('Allure の結果に使う Scenario の定義のテストです。名前に `<変数>` を含む `Scenario Outline` の場合に、`Examples` の行の数にかかわらず、置き換える前の名前の Scenario を 1 つだけ返すことを確認します。')
+    const root = givenStepSync('Examples が 2 行の Scenario Outline を持つ .feature がある', () => repositoryRoot({
+      [`${FEATURES}/a.feature`]: [
+        '@system',
+        'Feature: 機能',
+        '',
+        '  Scenario Outline: <値> を渡す',
+        '    Given <値> がある',
+        '    When 渡す',
+        '      """',
+        '      入力',
+        '      """',
+        '    Then 結果になる',
+        '',
+        '    Examples:',
+        '      | 値 |',
+        '      | 1  |',
+        '      | 2  |',
+        '',
+      ].join('\n'),
+    }))
+    const definitions = whenStepSync('pecot-tools の Scenario の定義を読む', () => scenarioDefinitions(root, scenarioProject('pecot-tools')))
+    thenStepSync('置き換える前の名前の Scenario を 1 つ、最初の行の step で返す', () => {
+      expect(definitions).toEqual([{
+        feature: `${FEATURES}/a.feature`,
+        name: '<値> を渡す',
+        line: 4,
+        kind: 'assert',
+        featureName: '機能',
+        tags: ['@system'],
+        steps: [
+          { keyword: 'Given', text: '1 がある' },
+          { keyword: 'When', text: '渡す' },
+          { keyword: 'Then', text: '結果になる' },
+        ],
+      }])
+    })
+  })
 })
 
 describe('writeAllureResult', () => {
