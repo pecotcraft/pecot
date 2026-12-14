@@ -42,8 +42,17 @@ Given('`claude plugin eval` が 3 回のうち 2 回の合格を返す', functio
   stateOf(this).outcome = { runs: 3, passRate: 2 / 3, tracePaths: [undefined, undefined, undefined], startedAt: '2026-12-14T00:00:00.000Z' }
 })
 
-When('開発者が eval のコマンドで claude plugin eval を起動する', function (this: FeatureRunWorld) {
-  stateOf(this).arguments_ = pluginEvalArguments({
+// claude plugin eval の結果があれば、その結果を記録にする。無ければ claude plugin eval に渡す引数を求める
+When('開発者が次のコマンドで w-pr の @eval を判定する', function (this: FeatureRunWorld, block: string) {
+  if (!/^pnpm exec nx run [\w-]+:test-features-eval -- \S+\.feature:\d+$/u.test(block.trim())) throw new Error(`pnpm exec nx run <p>:test-features-eval -- <feature>:<line> ではありません: ${block}`)
+  const state = stateOf(this)
+  if (state.outcome !== undefined) {
+    state.result = evalResult(state.outcome)
+    // eslint-disable-next-line unicorn/no-null -- 前の記録が無いときは JSON の null（data-model）
+    state.summary = evalSummary(state.outcome, null)
+    return
+  }
+  state.arguments_ = pluginEvalArguments({
     pluginCopy: '/run/pecot-workflow',
     evalDirectory: 'scenario-eval',
     caseName: 'w-pr',
@@ -52,14 +61,6 @@ When('開発者が eval のコマンドで claude plugin eval を起動する', 
     output: '/run/eval.json',
     cwd: '/run',
   })
-})
-
-When('開発者が eval のコマンドで結果を記録する', function (this: FeatureRunWorld) {
-  const state = stateOf(this)
-  if (state.outcome === undefined) throw new Error('claude plugin eval の結果がありません')
-  state.result = evalResult(state.outcome)
-  // eslint-disable-next-line unicorn/no-null -- 前の記録が無いときは JSON の null（data-model）
-  state.summary = evalSummary(state.outcome, null)
 })
 
 Then('`claude plugin eval` の引数に `--model claude-sonnet-5-5` と `--judge-model claude-sonnet-5-5` がある', function (this: FeatureRunWorld) {
