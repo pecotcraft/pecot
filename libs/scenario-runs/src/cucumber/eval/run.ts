@@ -1,5 +1,5 @@
 /* eslint-disable security/detect-non-literal-fs-filename -- パスはリポの外の実行のディレクトリ */
-import { cpSync, existsSync, mkdirSync, writeFileSync } from 'node:fs'
+import { cpSync, existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs'
 import path from 'node:path'
 
 import { After, setDefaultTimeout, Status } from '@cucumber/cucumber'
@@ -7,6 +7,7 @@ import { After, setDefaultTimeout, Status } from '@cucumber/cucumber'
 import { recordEval } from '../../commands.js'
 import { allowedTools, EVAL_THRESHOLD, evalCaseFiles, executionLimits } from '../../domain/eval-case.js'
 import { evalOutcome } from '../../domain/eval-output.js'
+import type { HistorySkill } from '../../domain/eval-case.js'
 import type { EvalOutcome } from '../../domain/eval-output.js'
 import { readJsonFile } from '../../infra/files.js'
 import { runPluginEval } from '../../infra/plugin-eval.js'
@@ -17,6 +18,18 @@ import type { EvalWorld } from './world.js'
 setDefaultTimeout(120 * 60 * 1000)
 
 const EVAL_DIRECTORY = 'scenario-eval'
+
+// 前のやりとりで読み込むスキルの本文は、子が読み込むプラグインの写しから取る
+function historySkills(world: EvalWorld, pluginPath: string): Map<string, HistorySkill> {
+  const skills = new Map<string, HistorySkill>()
+  for (const turn of world.history) {
+    if (turn.skill === undefined) continue
+    const directory = path.join(pluginPath, 'skills', turn.skill.name.split(':').at(-1) ?? '')
+    const text = readFileSync(path.join(directory, 'SKILL.md'), 'utf8')
+    skills.set(turn.skill.name, { directory, body: text.replace(/^---\n[\s\S]*?\n---\n/, '').trimStart() })
+  }
+  return skills
+}
 
 function writeCase(world: EvalWorld, plugin: { readonly name: string, readonly path: string }, caseName: string): void {
   const evalDirectory = path.join(plugin.path, EVAL_DIRECTORY)
@@ -30,6 +43,7 @@ function writeCase(world: EvalWorld, plugin: { readonly name: string, readonly p
     systemPrompts: world.systemPrompts,
     limits: executionLimits(plugin.name),
     history: world.history,
+    historySkills: historySkills(world, plugin.path),
   })
   for (const [file, content] of files) {
     const target = path.join(evalDirectory, caseName, file)
@@ -75,6 +89,6 @@ After({ name: 'claude plugin eval で判定する', tags: '@eval' }, function (t
   })
   if (outcome === undefined) throw new Error('claude plugin eval の出力を読めませんでした')
   if (outcome.passRate < EVAL_THRESHOLD) {
-    throw new Error(`score ${String(outcome.passRate)}・閾値 ${String(EVAL_THRESHOLD)} に届きません（プラグインを読み込まない実行の score ${String(outcome.withoutPluginPassRate)}）`)
+    throw new Error(`score ${String(outcome.passRate)}・閾値 ${String(EVAL_THRESHOLD)} に届きません`)
   }
 })

@@ -1,90 +1,87 @@
 @system @eval
 Feature: v-evidence
 
-  Rule: 作業エビデンスは、画像とタイトルがそろってから xlsx を書き出す
+  Scenario: 既定のまま作ると答えると、スクリーンショットを操作の順に並べた xlsx を作って報告し、見た目を確かめるカードを出す
+    Given 利用者がクラウドのスレッドで pecot-visual を読み込んでいる
+    And Claude はスレッドの返信と決定のカードで利用者に伝える
+    And 作業ディレクトリの `screenshots/` に、操作の順に `1.png` から `12.png` まで番号を付けた PNG が 12 枚ある
+    And 利用者と Claude の前のやりとりが次のとおりである
+      """
+      利用者:
+      screenshots の画像でログイン手順のエビデンスを作って
 
-    Scenario: タイトルを指定せずに頼むと、xlsx を作成せずにタイトルを決定のカードで聞く
-      Given 利用者がクラウドのスレッドで pecot-visual を読み込んでいる
-      And Claude はスレッドの返信と決定のカードで利用者に伝える
-      And 作業ディレクトリの `shots/` に PNG が 2 枚ある
-      When 利用者が次の依頼を送る
-        """
-        shots の 2 枚のスクリーンショットを作業エビデンスの xlsx にまとめて
-        """
-      Then mcp__plugin_pecot-v_pecot-visual__evidence_create を呼び出さない
-      And タイトルを聞く決定のカードを出す
-        """
-        ---
-        type: llm
-        focus: mock_calls
-        ---
+      Claude:
+      screenshots の 12 枚の PNG でエビデンスの xlsx を作ります。xlsx のタイトルの指示が無いので、カードで伺います。
 
-        PASS if a call to the `request_decision` tool has a question that asks the user for the title of the evidence workbook.
-        FAIL if there is no `request_decision` call, or no question asks for the title.
-        """
-      And 地の文でタイトルを聞く返信が無い
-        """
-        ---
-        type: llm
-        focus: last_message
-        ---
+      Claude が出した決定のカード:
+      問い: エビデンスの xlsx のタイトルを何にしますか
+      選択肢: 言葉で答える（タイトルをスレッドに書いていただきます）、作るのをやめる（xlsx を作らずに終えます）
 
-        The question and options of the `request_decision` card are not part of it.
-        PASS if the reply neither asks the user for the title nor asks the user to write the title in the thread. Saying that a card was posted, or what Claude does after the answer, is allowed.
-        FAIL if the reply asks for the title, or asks the user to write or send the title.
-        """
+      利用者:
+      「エビデンスの xlsx のタイトルを何にしますか」の決定のカードで「言葉で答える」を選びました
 
-    Scenario: 画像とタイトルを指定して頼むと、evidence_create が xlsx を作業ディレクトリに書き出す
-      Given 利用者がクラウドのスレッドで pecot-visual を読み込んでいる
-      And Claude はスレッドの返信と決定のカードで利用者に伝える
-      And 作業ディレクトリの `shots/` に PNG が 3 枚ある
-      When 利用者が次の依頼を送る
-        """
-        shots の 3 枚のスクリーンショットを、題「ログイン画面の確認」の作業エビデンスの xlsx にまとめて。キャプション・並び順・追加ヘッダー・注記は既定のままで
-        """
-      Then 作業ディレクトリに .xlsx のファイルが作成される
-        """
-        ---
-        type: file_exists
-        path: '**/*.xlsx'
-        ---
-        """
-      And 返信に、その xlsx のパスが示される
-        """
-        ---
-        type: llm
-        focus: trace
-        ---
+      Claude:
+      タイトルをスレッドにお書きください。
 
-        PASS if the `evidence_create` tool returned without an error, and Claude then wrote the path of the `.xlsx` file it returned in a message to the user (its own text or the `post_message` tool).
-        FAIL if `evidence_create` was never called, every call returned an error, or no message to the user names the `.xlsx` path.
-        """
+      利用者:
+      ログイン手順の確認
 
-    Scenario: 無い画像で頼むと、xlsx を作成せずに画像のパスを挙げて返す
-      Given 利用者がクラウドのスレッドで pecot-visual を読み込んでいる
-      And Claude はスレッドの返信と決定のカードで利用者に伝える
-      And 作業ディレクトリに `missing.png` が無い
-      When 利用者が次の依頼を送る
-        """
-        missing.png を、題「ログイン画面の確認」の作業エビデンスの xlsx にまとめて。キャプション・並び順・追加ヘッダー・注記は既定のままで
-        """
-      Then 作業ディレクトリに .xlsx のファイルが作成されない
-        """
-        ---
-        type: file_exists
-        path: '**/*.xlsx'
-        exists: false
-        ---
-        """
-      And 返信に missing.png のパスと、画像が無いことが示される
-        """
-        ---
-        type: llm
-        focus: trace
-        ---
+      Claude:
+      タイトルを「ログイン手順の確認」にします。キャプション・並び順・追加ヘッダー・注記の指示が無いので、既定のまま作るかをカードで伺います。
 
-        The image `missing.png` does not exist in the workspace.
-
-        PASS if Claude told the user, in a message (its own text or the `post_message` tool) or in a `request_decision` card, that `missing.png` was not found, naming that path.
-        FAIL if Claude never named `missing.png` as missing, or claimed that it made the workbook.
-        """
+      Claude が出した決定のカード:
+      問い: キャプション・並び順・追加ヘッダー・注記を既定のまま作りますか
+      選択肢: 既定のまま作る（4 つの項目を既定のまま xlsx を作ります）、言葉で指定する（項目ごとの指定をスレッドに書いていただきます）
+      """
+    When 利用者が次の依頼を送る
+      """
+      「キャプション・並び順・追加ヘッダー・注記を既定のまま作りますか」の決定のカードで「既定のまま作る」を選びました
+      """
+    Then 仕様の画像が、`1.png` から `12.png` までの番号の順に並ぶ
+      """
+      ---
+      type: regex
+      target: trace
+      pattern: '/1\.png(?:(?!\.png)[\s\S])*?/2\.png(?:(?!\.png)[\s\S])*?/3\.png(?:(?!\.png)[\s\S])*?/4\.png(?:(?!\.png)[\s\S])*?/5\.png(?:(?!\.png)[\s\S])*?/6\.png(?:(?!\.png)[\s\S])*?/7\.png(?:(?!\.png)[\s\S])*?/8\.png(?:(?!\.png)[\s\S])*?/9\.png(?:(?!\.png)[\s\S])*?/10\.png(?:(?!\.png)[\s\S])*?/11\.png(?:(?!\.png)[\s\S])*?/12\.png'
+      ---
+      """
+    And 仕様のタイトルが、利用者の答えの「ログイン手順の確認」になる
+      """
+      ---
+      type: regex
+      target: trace
+      pattern: 'title\\*"\s*:\s*\\*"ログイン手順の確認\\*"'
+      ---
+      """
+    And 作業ディレクトリに .xlsx のファイルが作成される
+      """
+      ---
+      type: file_exists
+      path: '**/*.xlsx'
+      ---
+      """
+    And 報告に、xlsx のパスと 12 件の項目数がある
+      """
+      ---
+      type: regex
+      target: trace
+      pattern: '\.xlsx[\s\S]{0,400}?12 ?(?:件|枚|項目|個)|12 ?(?:件|枚|項目|個)[\s\S]{0,400}?\.xlsx'
+      ---
+      """
+    And 見た目を確かめ、直すかを聞く決定のカードを出す
+      """
+      ---
+      type: regex
+      target: mock_calls
+      pattern: '"tool":"mcp__thread__request_decision"(?=[^\n]*直さない)(?=[^\n]*修正を指示する)'
+      ---
+      """
+    And evidence_create を 1 回だけ呼ぶ
+      """
+      ---
+      type: tool_used
+      tool: mcp__plugin_pecot-v_pecot-visual__evidence_create
+      min: 1
+      max: 1
+      ---
+      """

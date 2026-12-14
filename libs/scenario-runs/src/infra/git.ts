@@ -84,3 +84,45 @@ export function filesDifferingFromHead(repositoryRoot: string, files: readonly s
   const current = workingTreeBlobs(repositoryRoot, files)
   return files.filter(file => !head.has(file) || head.get(file) !== current.get(file))
 }
+
+const MAIN_REFS: readonly string[] = ['origin/main', 'main']
+
+function mainReference(repositoryRoot: string): string {
+  for (const reference of MAIN_REFS) {
+    try {
+      git(repositoryRoot, ['rev-parse', '--verify', '--quiet', `${reference}^0`])
+      return reference
+    }
+    catch {
+      continue
+    }
+  }
+  throw new Error(`main のブランチが見つかりません: ${MAIN_REFS.join('・')}`)
+}
+
+function mainBase(repositoryRoot: string): string {
+  return git(repositoryRoot, ['merge-base', mainReference(repositoryRoot), 'HEAD']).trim()
+}
+
+/**
+main との分岐点から作業ツリーまでに変わったファイル。無視されていない未追跡のファイルを含む
+*/
+export function filesChangedFromMain(repositoryRoot: string): string[] {
+  const base = mainBase(repositoryRoot)
+  const changed = splitNul(git(repositoryRoot, ['diff', '--name-only', '-z', base]))
+  const untracked = splitNul(git(repositoryRoot, ['ls-files', '-z', '--others', '--exclude-standard']))
+  return [...new Set([...changed, ...untracked])]
+}
+
+/**
+main との分岐点の commit にあるファイルの中身。分岐点に無いファイルは undefined
+*/
+export function fileAtMainBase(repositoryRoot: string, file: string): string | undefined {
+  const base = mainBase(repositoryRoot)
+  try {
+    return git(repositoryRoot, ['show', `${base}:${file}`])
+  }
+  catch {
+    return undefined
+  }
+}

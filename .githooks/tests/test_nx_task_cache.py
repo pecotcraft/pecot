@@ -1036,6 +1036,9 @@ def test_runtime_commands_exit_zero_and_print_a_version(nx_bin: Path) -> None:
         "pecot-visual:test-features-system",
         "pecot-tools:test-features-system",
         "pecot-coordinator:test-features-system",
+        "pecot-workflow:test-features-eval",
+        "pecot-visual:test-features-eval",
+        "pecot-coordinator:test-features-eval",
     ],
 )
 def test_non_cacheable_target_says_cache_false(

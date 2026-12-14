@@ -4,7 +4,7 @@ import { tmpdir } from 'node:os'
 import path from 'node:path'
 import process from 'node:process'
 
-import { EVAL_CONCURRENCY, EVAL_RUNS, EVAL_THRESHOLD } from '../domain/eval-case.js'
+import { EVAL_MAX_COST_USD, EVAL_MODEL, EVAL_RUNS, EVAL_THRESHOLD } from '../domain/eval-case.js'
 
 export interface PluginEvalInput {
   readonly pluginCopy: string
@@ -30,6 +30,31 @@ function childEnvironment(temporaryDirectory: string): NodeJS.ProcessEnv {
 }
 
 /**
+claude plugin eval の引数。プラグインを読み込む 1 通りだけを、固定のモデルと費用の上限で実行する
+*/
+export function pluginEvalArguments(input: PluginEvalInput): string[] {
+  return [
+    'plugin', 'eval', input.pluginCopy,
+    '--eval-dir', input.evalDirectory,
+    '--case', input.caseName,
+    '--runs', String(EVAL_RUNS),
+    '--ablation', 'none',
+    '--concurrency', String(EVAL_RUNS),
+    '--threshold', String(EVAL_THRESHOLD),
+    '--model', EVAL_MODEL,
+    '--judge-model', EVAL_MODEL,
+    '--max-cost-usd', String(EVAL_MAX_COST_USD),
+    '--json', input.output,
+    '--keep-temp',
+    '--trust-plugin',
+    '--no-publish',
+    '--allow-real-servers',
+    ...(input.scaffold ? ['--scaffold'] : []),
+    ...(input.allowedTools.length > 0 ? ['--allow-tools', ...input.allowedTools] : []),
+  ]
+}
+
+/**
 claude plugin eval を 1 つのケースで実行し、終了コードを返す。閾値の未達は 1、打ち切りは 2 なので、合否は --json の出力で決める。
 trace は子の TMPDIR の下にあり、返る前に消えるので、出力を読むときは afterRun の中で読む
 */
@@ -37,25 +62,7 @@ export function runPluginEval(input: PluginEvalInput, afterRun?: (status: number
   // サンドボックスの UNIX ソケットのパスは 107 字まで。子の TMPDIR の下に作られるので、短いパスにする
   const temporaryDirectory = mkdtempSync(path.join(tmpdir(), 'pecot-eval-'))
   try {
-    const child = spawnSync('claude', [
-      'plugin', 'eval', input.pluginCopy,
-      '--eval-dir', input.evalDirectory,
-      '--case', input.caseName,
-      '--runs', String(EVAL_RUNS),
-      // 前のやりとりを渡すケースも、プラグインを読み込まない実行と比べる
-      '--ablation', 'with-without',
-      '--concurrency', String(EVAL_CONCURRENCY),
-      '--threshold', String(EVAL_THRESHOLD),
-      // haiku の採点は、基準を満たす同じ返答に PASS と FAIL を出し分けた（#1139）
-      '--judge-model', 'sonnet',
-      '--json', input.output,
-      '--keep-temp',
-      '--trust-plugin',
-      '--no-publish',
-      '--allow-real-servers',
-      ...(input.scaffold ? ['--scaffold'] : []),
-      ...(input.allowedTools.length > 0 ? ['--allow-tools', ...input.allowedTools] : []),
-    ], { cwd: input.cwd, stdio: 'inherit', env: childEnvironment(temporaryDirectory) })
+    const child = spawnSync('claude', pluginEvalArguments(input), { cwd: input.cwd, stdio: 'inherit', env: childEnvironment(temporaryDirectory) })
     if (child.error !== undefined) throw new Error(`claude を起動できません: ${child.error.message}`)
     afterRun?.(child.status)
     return child.status

@@ -1,0 +1,28 @@
+{
+  "issue": {
+    "assignees": [],
+    "author_association": "MEMBER",
+    "body": "## Goal — greet が、空の名前と長い名前でも読める挨拶を表示する\n\n今の greet は、空の名前を渡すと `Hello, .` と表示し、長い名前を渡すと 1 行に収まらない挨拶を表示する。\n\n## Acceptance — 空の名前と長い名前で、読める挨拶を表示する\n\n- 空の名前を渡すと、「名無し」に挨拶する — 確認: `npm test`\n- 長い名前を渡すと、名前を切って挨拶する — 確認: `npm test`\n",
+    "closed_by_pull_requests": {
+      "references": [],
+      "total_count": 0
+    },
+    "comments": 0,
+    "created_at": "2026-12-01T00:00:00Z",
+    "has_children": false,
+    "has_parent": false,
+    "html_url": "https://github.com/example-org/example-app/issues/7",
+    "number": 7,
+    "reactions": {
+      "total_count": 0
+    },
+    "state": "open",
+    "title": "[Task] greet で空の名前と長い名前を扱う",
+    "updated_at": "2026-12-01T00:00:00Z",
+    "user": {
+      "id": 1001,
+      "login": "example-user"
+    }
+  },
+  "method": "get"
+}

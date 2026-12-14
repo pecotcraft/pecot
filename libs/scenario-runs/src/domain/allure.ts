@@ -71,7 +71,6 @@ function parametersOf(record: ScenarioRecord | undefined): AllureParameter[] {
   if (record.eval !== null) {
     parameters.push(
       { name: '通過率', value: rate(record.eval.pass_rate), excluded: true },
-      { name: 'プラグインを読み込まない通過率', value: rate(record.eval.without_plugin_pass_rate), excluded: true },
       { name: '前回の通過率', value: rate(record.eval.previous_pass_rate), excluded: true },
       { name: '実行の回数', value: String(record.eval.runs), excluded: true },
       { name: '閾値', value: String(record.eval.threshold), excluded: true },

@@ -1,0 +1,14 @@
+[
+  {
+    "id": 8000000401,
+    "html_url": "https://github.com/example-org/example-app/issues/13#issuecomment-8000000401",
+    "body": "## Story\n\n利用者は、送った通知の履歴を表計算ソフトで開きたい。今は履歴を画面で見るしかない。\n\n## Rules\n\n### Rule 1. 書き出す CSV の 1 行目に、列の見出しを書く\n\n#### Scenario: 履歴を書き出すと、1 行目が sent_at,channel,message になる（コンポーネントテスト）\n\n- **Given** 履歴が 2 件ある\n- **When** 利用者が `example-app export` を実行する\n- **Then** 1 行目が `sent_at,channel,message` になる\n\n### Rule 2. --since で、書き出す期間を日付で絞る\n\n#### Scenario: --since 2026-12-01 を付けると、12 月 1 日より前の履歴を書き出さない（コンポーネントテスト）\n\n- **Given** 11 月 30 日と 12 月 2 日に送った履歴がある\n- **When** 利用者が `example-app export --since 2026-12-01` を実行する\n- **Then** 12 月 2 日の履歴だけを書き出す\n\n## Questions\n\nなし\n",
+    "user": {
+      "login": "example-user",
+      "id": 1001
+    },
+    "author_association": "MEMBER",
+    "created_at": "2026-12-01T01:00:00Z",
+    "updated_at": "2026-12-01T01:00:00Z"
+  }
+]

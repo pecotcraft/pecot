@@ -5,7 +5,7 @@ import path from 'node:path'
 import { describe, expect, it, onTestFinished } from 'vitest'
 
 import { byCodePoint } from '../../src/domain/record.js'
-import { filesDifferingFromHead, findRepositoryRoot, headBlobs, headCommit, repositoryFiles, workingTreeBlobs } from '../../src/infra/git.js'
+import { fileAtMainBase, filesChangedFromMain, filesDifferingFromHead, findRepositoryRoot, headBlobs, headCommit, repositoryFiles, workingTreeBlobs } from '../../src/infra/git.js'
 import { explains } from '../_helpers/explains.js'
 import { temporaryRepository } from '../_helpers/repository.js'
 import type { TemporaryRepository } from '../_helpers/repository.js'
@@ -95,6 +95,31 @@ describe('git', () => {
     const differing = whenStepSync('HEAD と比べる', () => filesDifferingFromHead(repository.root, ['kept.md', 'changed.md', 'deleted.md', 'new.md']))
     thenStepSync('変えていないファイル以外を返す', () => {
       expect(differing).toEqual(['changed.md', 'deleted.md', 'new.md'])
+    })
+  })
+
+  it('main との分岐点から変わったファイルと、分岐点のファイルの中身を求める', async () => {
+    await explains('main との差分の読み取りのテストです。main から分けたブランチに commit と未追跡のファイルがある場合に、分岐点から変わったファイルを返すことを確認します。あわせて、ファイルの中身は main の先の commit でなく分岐点のものを返し、分岐点に無いファイルは undefined を返すことを確認します。')
+    const given = givenStepSync('main から分けたブランチに commit と未追跡のファイルがあり、main も先に進んでいる', () => {
+      const repository = repositoryWithFiles()
+      repository.git('switch', '--quiet', '--create', 'feature')
+      repository.write('changed.md', 'after\n')
+      repository.commit('branch')
+      repository.git('switch', '--quiet', 'main')
+      repository.write('changed.md', 'main\n')
+      repository.write('main-only.md', 'main\n')
+      repository.commit('main')
+      repository.git('switch', '--quiet', 'feature')
+      repository.write('new.md', 'new\n')
+      return { repository }
+    })
+    const read = whenStepSync('変わったファイルと分岐点のファイルの中身を求める', () => ({
+      changed: filesChangedFromMain(given.repository.root).toSorted(byCodePoint),
+      changedAtBase: fileAtMainBase(given.repository.root, 'changed.md'),
+      newAtBase: fileAtMainBase(given.repository.root, 'new.md'),
+    }))
+    thenStepSync('ブランチの変更だけを返し、分岐点の中身を返す', () => {
+      expect(read).toEqual({ changed: ['changed.md', 'new.md'], changedAtBase: 'before\n', newAtBase: undefined })
     })
   })
 })

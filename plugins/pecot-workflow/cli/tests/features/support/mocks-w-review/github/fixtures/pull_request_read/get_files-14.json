@@ -1,0 +1,16 @@
+[
+  {
+    "filename": "src/format.js",
+    "status": "added",
+    "additions": 3,
+    "deletions": 0,
+    "changes": 3
+  },
+  {
+    "filename": "src/page.js",
+    "status": "added",
+    "additions": 6,
+    "deletions": 0,
+    "changes": 6
+  }
+]

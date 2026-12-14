@@ -14,6 +14,13 @@ const INPUT: EvalCaseInput = {
   mocks: [],
 }
 
+interface TranscriptLine { type: string, isMeta?: boolean, parentUuid: string | null, uuid: string, message: { content: unknown } }
+
+function transcriptLine(line: string): TranscriptLine {
+  // eslint-disable-next-line no-restricted-syntax -- historyTranscript が書いた行で、形はこのテストが確かめる
+  return JSON.parse(line) as TranscriptLine
+}
+
 describe('graderFile', () => {
   it.each([
     {
@@ -136,6 +143,23 @@ describe('evalCaseFiles', () => {
     thenStepSync('transcript を置き、context に 2 つを書く', () => {
       expect(files.get('case.yaml')).toBe('schema_version: "1.1"\nname: "w-ready"\ncontext:\n  scaffold_script: setup.sh\n  history_file: history.jsonl\n')
       expect(files.get('history.jsonl')).toBe(historyTranscript(input.history ?? []))
+    })
+  })
+
+  it('スキルを読み込む利用者の発言の後に、スキルの呼び出しと本文を transcript に書く', async () => {
+    await explains('eval のケースの作り方のテストです。前のやりとりの利用者の発言がスキルを読み込む場合、その発言の後に Skill の呼び出しと結果、スキルの本文の発言を書くことを確認します。前のターンで読み込んだスキルの本文が、本番と同じく続きのターンの文脈に残ります。')
+    const turns = givenStepSync('/pecot-w:w-active で始まる発言と、Claude の返信がある', (): HistoryTurn[] => [
+      { role: 'user', text: '/pecot-w:w-active #7', skill: { name: 'pecot-w:w-active', args: '#7' } },
+      { role: 'assistant', text: '計画を投稿しました' },
+    ])
+    const lines = whenStepSync('transcript を作る', () => historyTranscript(turns, new Map([['pecot-w:w-active', { directory: '/p/skills/w-active', body: '# Ready のタスクの実装\n' }]])).trim().split('\n').map(line => transcriptLine(line)))
+    thenStepSync('利用者の発言・Skill の呼び出し・結果・本文・Claude の返信の順に並べる', () => {
+      expect(lines.map(line => line.type)).toEqual(['user', 'assistant', 'user', 'user', 'assistant'])
+      expect(lines[1]?.message.content).toEqual([{ type: 'tool_use', id: 'toolu_history_1', name: 'Skill', input: { skill: 'pecot-w:w-active', args: '#7' } }])
+      expect(lines[2]?.message.content).toEqual([{ type: 'tool_result', tool_use_id: 'toolu_history_1', content: 'Launching skill: pecot-w:w-active' }])
+      expect(lines[3]?.isMeta).toBe(true)
+      expect(lines[3]?.message.content).toEqual([{ type: 'text', text: 'Base directory for this skill: /p/skills/w-active\n\n# Ready のタスクの実装\n\nARGUMENTS: #7' }])
+      expect(lines.slice(1).map(line => line.parentUuid)).toEqual(lines.slice(0, -1).map(line => line.uuid))
     })
   })
 

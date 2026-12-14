@@ -1,0 +1,20 @@
+{
+  "issues": [
+    {
+      "number": 15,
+      "title": "[Task] #10-03: 送った通知を、すぐ履歴の書き出しに出す",
+      "state": "open",
+      "html_url": "https://github.com/example-org/example-app/issues/15"
+    },
+    {
+      "number": 16,
+      "title": "[Task] #10-04: 送信に失敗した通知を送り直す",
+      "state": "open",
+      "html_url": "https://github.com/example-org/example-app/issues/16"
+    }
+  ],
+  "pageInfo": {
+    "hasNextPage": false,
+    "nextPage": 0
+  }
+}

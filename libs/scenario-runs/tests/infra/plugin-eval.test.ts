@@ -76,7 +76,7 @@ function readLog(file: string): ClaudeLog {
 
 describe('runPluginEval', () => {
   it('claude plugin eval をケースと閾値と回数で起動し、その終了コードを返す', async () => {
-    await explains('claude plugin eval の起動のテストです。scaffold と許すツールのあるケースの場合に、写し・ケース・3 回・閾値 0.66・--json・--scaffold・--allow-tools を渡して起動することを確認します。その終了コードを返し、親のプラグインの指定は子に渡しません。子の TMPDIR は終了の後に消します。')
+    await explains('claude plugin eval の起動のテストです。scaffold と許すツールのあるケースの場合の起動の引数を確認します。写し・ケース・3 回・プラグインを読み込む 1 通り・閾値 1・固定のモデル・費用の上限・--json・--scaffold・--allow-tools を渡します。その終了コードを返し、親のプラグインの指定は子に渡しません。子の TMPDIR は終了の後に消します。')
     const directory = givenStepSync('偽の claude を PATH に置いている', () => temporaryDirectory())
     const log = givenStepSync('親のセッションのプラグインの指定がある', () => fakeClaude(directory))
     const status = whenStepSync('ケースを実行する', () => runPluginEval(input(directory)))
@@ -88,10 +88,12 @@ describe('runPluginEval', () => {
         '--eval-dir', 'scenario-eval',
         '--case', 'w-ready',
         '--runs', '3',
-        '--ablation', 'with-without',
-        '--concurrency', '6',
-        '--threshold', '0.66',
-        '--judge-model', 'sonnet',
+        '--ablation', 'none',
+        '--concurrency', '3',
+        '--threshold', '1',
+        '--model', 'claude-sonnet-5-5',
+        '--judge-model', 'claude-sonnet-5-5',
+        '--max-cost-usd', '5',
         '--json', path.join(directory, 'eval.json'),
         '--keep-temp',
         '--trust-plugin',

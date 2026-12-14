@@ -1,7 +1,0 @@
-diff --git a/docs/greet.md b/docs/greet.md
-new file mode 100644
-index 0000000..1111111
---- /dev/null
-+++ b/docs/greet.md
-@@ -0,0 +1,1 @@
-+`example-app greet Alice` は `Hello, Alice!` と表示します。

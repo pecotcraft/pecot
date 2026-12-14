@@ -37,6 +37,12 @@
   },
   {
     "project": "pecot-workflow",
+    "target": "test-features-eval",
+    "plugin": "pecot-workflow",
+    "excluded": "シナリオ（.feature）の @eval の判定。claude plugin eval で子のエージェントを呼ぶので、CI のテストスイートにしない。手で起動する（.githooks/lib/nx-lanes.sh の NX_LANE_EXCLUDED_TARGETS）"
+  },
+  {
+    "project": "pecot-workflow",
     "target": "test-features-records",
     "plugin": "pecot-workflow",
     "results": "plugins/pecot-workflow/test-results/test-features-records/allure-results"
@@ -85,6 +91,12 @@
   },
   {
     "project": "pecot-visual",
+    "target": "test-features-eval",
+    "plugin": "pecot-visual",
+    "excluded": "シナリオ（.feature）の @eval の判定。claude plugin eval で子のエージェントを呼ぶので、CI のテストスイートにしない。手で起動する（.githooks/lib/nx-lanes.sh の NX_LANE_EXCLUDED_TARGETS）"
+  },
+  {
+    "project": "pecot-visual",
     "target": "test-features-records",
     "plugin": "pecot-visual",
     "results": "plugins/pecot-visual/test-results/test-features-records/allure-results"
@@ -122,6 +134,11 @@
     "project": "pecot-coordinator",
     "target": "test-features-system",
     "excluded": "シナリオ（.feature）のテスト。子のエージェントを呼ぶので CI のテストスイートにせず、手で起動する（.githooks/lib/nx-lanes.sh の NX_LANE_EXCLUDED_TARGETS）"
+  },
+  {
+    "project": "pecot-coordinator",
+    "target": "test-features-eval",
+    "excluded": "シナリオ（.feature）の @eval の判定。claude plugin eval で子のエージェントを呼ぶので、CI のテストスイートにしない。手で起動する（.githooks/lib/nx-lanes.sh の NX_LANE_EXCLUDED_TARGETS）"
   },
   {
     "project": "pecot-coordinator",

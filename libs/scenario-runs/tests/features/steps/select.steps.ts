@@ -2,130 +2,164 @@ import { Given, Then, When } from '@cucumber/cucumber'
 
 import { featuresDirectory, scenarioProject } from '../../../src/domain/projects.js'
 import type { ScenarioRecord } from '../../../src/domain/record.js'
-import { selectScenarios } from '../../../src/domain/select.js'
-import type { ScenarioEntry, Selection } from '../../../src/domain/select.js'
+import { selectEvalScenarios, selectScenarios } from '../../../src/domain/select.js'
+import type { ScenarioEntry } from '../../../src/domain/select.js'
 import type { ProfileRun } from '../../../src/infra/cucumber.js'
 import { chooseScenarios, profileRuns } from '../../../src/test-features.js'
 import type { FeatureRunWorld } from './world.js'
 
-const FEATURE = 'plugins/pecot-workflow/cli/tests/features/sample.feature'
-const SKILL = 'plugins/pecot-workflow/skills/w-pr/SKILL.md'
-const REFERENCE = 'plugins/pecot-workflow/skills/w-help/references/ask-user.md'
+const FEATURES = 'plugins/pecot-workflow/cli/tests/features'
+const BRANCH_COMMIT = 'b'.repeat(40)
+const MAIN_COMMIT = 'a'.repeat(40)
 
 interface SelectState {
   readonly scenarios: ScenarioEntry[]
   readonly records: Map<string, ScenarioRecord>
-  readonly currentBlobs: Map<string, string>
-  selection: readonly Selection[]
+  // main との分岐点の記録
+  readonly baseRecords: Map<string, ScenarioRecord>
+  changedFiles: readonly string[]
+  chosen: readonly ScenarioEntry[]
   runs: readonly ProfileRun[]
 }
 
-// Scenario ごとの World に、記録と作業ツリーの blob を結びつける
+// Scenario ごとの World に、ブランチの変更と記録を結びつける
 const states = new WeakMap<FeatureRunWorld, SelectState>()
 
 function stateOf(world: FeatureRunWorld): SelectState {
   const found = states.get(world)
   if (found !== undefined) return found
-  const created: SelectState = { scenarios: [], records: new Map(), currentBlobs: new Map(), selection: [], runs: [] }
+  const created: SelectState = { scenarios: [], records: new Map(), baseRecords: new Map(), changedFiles: [], chosen: [], runs: [] }
   states.set(world, created)
   return created
 }
 
-function recordOf(file: string, blob: string, kind: ScenarioRecord['kind']): ScenarioRecord {
-  return {
-    kind,
-    result: 'passed',
-    commit: 'c'.repeat(40),
-    executed_at: '2026-12-10T00:00:00.000Z',
-    read_files: { known: true, files: [{ path: file, blob }] },
-    // eslint-disable-next-line unicorn/no-null -- 記録の JSON の null（data-model）
-    eval: kind === 'eval' ? { runs: 3, pass_rate: 1, threshold: 0.66, without_plugin_pass_rate: 0.33, previous_pass_rate: null } : null,
-  }
-}
-
-function addScenario(world: FeatureRunWorld, name: string, kind: ScenarioRecord['kind'], recorded?: { readonly file: string, readonly before: string, readonly now: string }): void {
+function addScenario(world: FeatureRunWorld, skill: string, kind: ScenarioRecord['kind']): ScenarioEntry {
   const state = stateOf(world)
-  state.scenarios.push({ feature: FEATURE, name, line: 3 + (state.scenarios.length * 6), kind })
-  if (recorded === undefined) return
-  state.records.set(name, recordOf(recorded.file, recorded.before, kind))
-  state.currentBlobs.set(recorded.file, recorded.now)
+  const entry: ScenarioEntry = { feature: `${FEATURES}/${skill}.feature`, name: `${skill} の Scenario`, line: 4, kind }
+  state.scenarios.push(entry)
+  return entry
 }
 
-function select(state: SelectState, project: string): Selection[] {
-  const directory = `${featuresDirectory(scenarioProject(project))}/`
-  const scenarios = state.scenarios.filter(entry => entry.feature.startsWith(directory))
-  return selectScenarios({ scenarios, recordOf: (_feature, name) => state.records.get(name), currentBlobs: state.currentBlobs })
+// pecot-workflow のスキルごとに、@eval の Scenario を 1 つずつ置く
+function addSkillScenarios(world: FeatureRunWorld): void {
+  for (const skill of ['w-active', 'w-pr', 'w-review']) addScenario(world, skill, 'eval')
+}
+
+function evalRecord(commit: string, executedAt: string): ScenarioRecord {
+  return {
+    kind: 'eval',
+    result: 'passed',
+    commit,
+    executed_at: executedAt,
+    read_files: { known: true, files: [] },
+    // eslint-disable-next-line unicorn/no-null -- 記録の JSON の null（data-model）
+    eval: { runs: 3, pass_rate: 1, threshold: 1, previous_pass_rate: null },
+  }
 }
 
 function words(block: string): string[] {
   return block.trim().split(/\s+/u)
 }
 
-function describeSelection(selection: readonly Selection[]): string {
-  return JSON.stringify(selection.map(entry => ({ name: entry.name, reason: entry.reason })))
+function chosenNames(state: SelectState): string {
+  return JSON.stringify(state.chosen.map(entry => entry.name))
 }
 
-Given('@eval のシナリオ B の記録の後で、B が読み込んだ SKILL.md が変わった', function (this: FeatureRunWorld) {
-  addScenario(this, 'B', 'eval', { file: SKILL, before: 'a'.repeat(40), now: 'b'.repeat(40) })
+Given('main から `libs\\/workflow-core` と `cli\\/templates` のファイルだけを変更したブランチがある', function (this: FeatureRunWorld) {
+  addSkillScenarios(this)
+  stateOf(this).changedFiles = ['libs/workflow-core/src/domain/template-violations.ts', 'plugins/pecot-workflow/cli/templates/comment/plan.md']
 })
 
-Given('@eval のシナリオ D の記録の後で、D が読み込んだファイルは変わっていない', function (this: FeatureRunWorld) {
-  addScenario(this, 'D', 'eval', { file: REFERENCE, before: 'd'.repeat(40), now: 'd'.repeat(40) })
+Given('main から `plugins\\/pecot-workflow\\/skills\\/w-pr\\/` の下のファイルだけを変更したブランチがある', function (this: FeatureRunWorld) {
+  addSkillScenarios(this)
+  stateOf(this).changedFiles = ['plugins/pecot-workflow/skills/w-pr/references/pr-attachments.md']
 })
 
-Given('@eval のシナリオ E に、実行の記録が無い', function (this: FeatureRunWorld) {
-  addScenario(this, 'E', 'eval')
-})
-
-Given('pecot-workflow に、ファイルの変わっていない @eval のシナリオと、@eval の無いシナリオがある', function (this: FeatureRunWorld) {
-  addScenario(this, '判定する', 'eval', { file: SKILL, before: 'a'.repeat(40), now: 'a'.repeat(40) })
-  addScenario(this, '確かめる', 'assert', { file: REFERENCE, before: 'd'.repeat(40), now: 'd'.repeat(40) })
-})
-
-// scenario-runs select --project <p> を、選択の関数で求める
-When('利用者が次のコマンドで再実行するシナリオを選ぶ', function (this: FeatureRunWorld, block: string) {
-  const [command, subcommand, option, project] = words(block)
-  if (command !== 'scenario-runs' || subcommand !== 'select' || option !== '--project' || project === undefined) throw new Error(`scenario-runs select --project <p> ではありません: ${block}`)
+// main で書いた記録の上に、ブランチで書いた記録を重ねる。記録の commit は、記録を書いたときの HEAD
+Given('w-pr のディレクトリを変更したブランチで、w-pr の @eval の記録を書いた', function (this: FeatureRunWorld) {
+  addSkillScenarios(this)
   const state = stateOf(this)
-  state.selection = select(state, project)
+  state.changedFiles = ['plugins/pecot-workflow/skills/w-pr/SKILL.md']
+  state.baseRecords.set(`${FEATURES}/w-pr.feature`, evalRecord(MAIN_COMMIT, '2026-12-01T00:00:00.000Z'))
+  state.records.set(`${FEATURES}/w-pr.feature`, evalRecord(BRANCH_COMMIT, '2026-12-14T00:00:00.000Z'))
 })
 
-// pnpm exec nx run <p>:test-features-system -- <引数> を、シナリオの選び方と profile の分け方の関数で求める
-When('利用者が次のコマンドでシナリオを実行する', function (this: FeatureRunWorld, block: string) {
-  const match = /^pnpm exec nx run ([\w-]+):test-features-system -- (.*)$/u.exec(block.trim())
-  if (match?.[1] === undefined || match[2] === undefined) throw new Error(`pnpm exec nx run <p>:test-features-system -- <引数> ではありません: ${block}`)
-  const project = match[1]
-  const arguments_ = words(match[2])
+// 載せ直すと commit の SHA が変わり、記録の commit はどのブランチからも辿れなくなる。記録のファイルの中身は変わらない
+Given('ブランチを main の先頭に載せ直し、記録の commit がブランチの上から無くなった', function (this: FeatureRunWorld) {
   const state = stateOf(this)
-  const chosen = chooseScenarios({ positionals: arguments_.filter(argument => !argument.startsWith('--')), all: arguments_.includes('--all') }, {
+  state.baseRecords.set(`${FEATURES}/w-pr.feature`, evalRecord('c'.repeat(40), '2026-12-10T00:00:00.000Z'))
+})
+
+Given('w-pr のディレクトリを変更したブランチに、main で書いた w-pr の @eval の記録がある', function (this: FeatureRunWorld) {
+  addSkillScenarios(this)
+  const state = stateOf(this)
+  state.changedFiles = ['plugins/pecot-workflow/skills/w-pr/SKILL.md']
+  const record = evalRecord(MAIN_COMMIT, '2026-12-01T00:00:00.000Z')
+  state.baseRecords.set(`${FEATURES}/w-pr.feature`, record)
+  state.records.set(`${FEATURES}/w-pr.feature`, record)
+})
+
+Given('記録の無い @eval の Scenario と、@eval の無い @system の Scenario が 1 つずつある', function (this: FeatureRunWorld) {
+  addScenario(this, 'w-pr', 'eval')
+  addScenario(this, 'w-help', 'assert')
+})
+
+// pnpm exec nx run <p>:test-features-eval [-- --rerun] を、eval のシナリオの選び方と profile の分け方の関数で求める
+When('開発者が eval のコマンドを実行する', function (this: FeatureRunWorld, block: string) {
+  const [command = '', rest = ''] = block.trim().split(' -- ', 2)
+  const match = /^pnpm exec nx run ([\w-]+):test-features-eval$/u.exec(command)
+  if (match?.[1] === undefined) throw new Error(`pnpm exec nx run <p>:test-features-eval [-- <引数>] ではありません: ${block}`)
+  const project = scenarioProject(match[1])
+  const arguments_ = words(rest)
+  const state = stateOf(this)
+  state.chosen = chooseScenarios({ mode: 'eval', positionals: [], all: false }, {
     at: (argument) => { throw new Error(`<feature>:<line> は渡していません: ${argument}`) },
     list: () => state.scenarios,
-    select: () => select(state, project),
+    select: () => { throw new Error('eval のコマンドは、再実行の選択を使いません') },
+    selectEval: () => selectEvalScenarios({
+      scenarios: state.scenarios,
+      project,
+      changedFiles: state.changedFiles,
+      recordOf: feature => state.records.get(feature),
+      baseRecordOf: feature => state.baseRecords.get(feature),
+      rerun: arguments_.includes('--rerun'),
+    }),
   })
-  state.runs = profileRuns(chosen, `${featuresDirectory(scenarioProject(project))}/cucumber.mjs`, '/repository')
+  state.runs = profileRuns(state.chosen, `${featuresDirectory(project)}/cucumber.mjs`, '/repository')
 })
 
-function expectSelection(world: FeatureRunWorld, expected: readonly { readonly name: string, readonly reason: Selection['reason'] }[]): void {
-  const actual = describeSelection(stateOf(world).selection)
-  if (actual !== JSON.stringify(expected)) throw new Error(`選ばれたシナリオが違います: ${actual}`)
-}
-
-Then('B だけが、理由 `changed` で選ばれる', function (this: FeatureRunWorld) {
-  expectSelection(this, [{ name: 'B', reason: 'changed' }])
-})
-
-Then('E が、理由 `no-record` で選ばれる', function (this: FeatureRunWorld) {
-  expectSelection(this, [{ name: 'E', reason: 'no-record' }])
-})
-
-Then('2 つのシナリオが、それぞれ eval と 1 回の実行で判定される', function (this: FeatureRunWorld) {
+// pnpm exec nx run <p>:test-features-system を、シナリオの選び方と profile の分け方の関数で求める
+When('開発者が次のコマンドでシナリオを実行する', function (this: FeatureRunWorld, block: string) {
+  const match = /^pnpm exec nx run ([\w-]+):test-features-system$/u.exec(block.trim())
+  if (match?.[1] === undefined) throw new Error(`pnpm exec nx run <p>:test-features-system ではありません: ${block}`)
+  const project = scenarioProject(match[1])
   const state = stateOf(this)
-  const [evalEntry, assertEntry] = state.scenarios
-  if (evalEntry === undefined || assertEntry === undefined) throw new Error('シナリオが 2 つありません')
-  const CONFIG = 'plugins/pecot-workflow/cli/tests/features/cucumber.mjs'
-  const expected: ProfileRun[] = [
-    { config: CONFIG, profile: 'default', tags: '@system', paths: [`${FEATURE}:${String(assertEntry.line)}`], cwd: '/repository' },
-    { config: CONFIG, profile: 'eval', tags: '@system', paths: [`${FEATURE}:${String(evalEntry.line)}`], cwd: '/repository' },
-  ]
-  if (JSON.stringify(state.runs) !== JSON.stringify(expected)) throw new Error(`profile の実行が違います: ${JSON.stringify(state.runs)}`)
+  state.chosen = chooseScenarios({ mode: 'system', positionals: [], all: false }, {
+    at: (argument) => { throw new Error(`<feature>:<line> は渡していません: ${argument}`) },
+    list: () => state.scenarios,
+    select: () => selectScenarios({ scenarios: state.scenarios, recordOf: feature => state.records.get(feature), currentBlobs: new Map() }),
+    selectEval: () => { throw new Error('test-features-system は、eval の選択を使いません') },
+  })
+  state.runs = profileRuns(state.chosen, `${featuresDirectory(project)}/cucumber.mjs`, '/repository')
+})
+
+Then('選ばれる @eval は 0 本になる', function (this: FeatureRunWorld) {
+  const state = stateOf(this)
+  if (state.chosen.length > 0) throw new Error(`@eval が選ばれました: ${chosenNames(state)}`)
+})
+
+Then('`claude plugin eval` は呼ばれない', function (this: FeatureRunWorld) {
+  const evalRuns = stateOf(this).runs.filter(run => run.profile === 'eval')
+  if (evalRuns.length > 0) throw new Error(`eval の profile の実行があります: ${JSON.stringify(evalRuns)}`)
+})
+
+Then('w-pr の @eval の 1 本だけが選ばれる', function (this: FeatureRunWorld) {
+  const state = stateOf(this)
+  if (chosenNames(state) !== JSON.stringify(['w-pr の Scenario'])) throw new Error(`選ばれた @eval が違います: ${chosenNames(state)}`)
+})
+
+Then('@eval の無い Scenario だけが実行される', function (this: FeatureRunWorld) {
+  const state = stateOf(this)
+  const paths = state.runs.flatMap(run => run.paths)
+  if (JSON.stringify(paths) !== JSON.stringify([`${FEATURES}/w-help.feature:4`])) throw new Error(`実行される Scenario が違います: ${JSON.stringify(paths)}`)
 })

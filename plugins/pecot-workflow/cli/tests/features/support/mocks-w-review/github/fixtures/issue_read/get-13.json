@@ -1,0 +1,28 @@
+{
+  "issue": {
+    "assignees": [],
+    "author_association": "MEMBER",
+    "body": "## Goal — 通知の宛先の一覧を、ページに分けて読める\n\n宛先が数百件あると、一覧が 1 画面に収まらない。\n\n## Acceptance — 一覧をページに分けて表示する\n\n- 一覧を 1 ページ 50 件ずつ表示する — 確認: `npm test`\n- 宛先の名前を「姓 名」の順で表示する — 確認: `npm test`\n",
+    "closed_by_pull_requests": {
+      "references": [],
+      "total_count": 0
+    },
+    "comments": 1,
+    "created_at": "2026-12-01T00:00:00Z",
+    "has_children": false,
+    "has_parent": false,
+    "html_url": "https://github.com/example-org/example-app/issues/13",
+    "number": 13,
+    "reactions": {
+      "total_count": 0
+    },
+    "state": "open",
+    "title": "[Task] 通知の宛先の一覧をページに分ける",
+    "updated_at": "2026-12-01T00:00:00Z",
+    "user": {
+      "id": 1001,
+      "login": "example-user"
+    }
+  },
+  "method": "get"
+}

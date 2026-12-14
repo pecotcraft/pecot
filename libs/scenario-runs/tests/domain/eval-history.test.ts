@@ -27,4 +27,26 @@ describe('parseHistory', () => {
       expect(message).toContain('交互に並べてください')
     })
   })
+  it('スラッシュのコマンドで始まる利用者の発言は、読み込むスキルと引数を持つ', async () => {
+    await explains('前のやりとりの読み取りのテストです。利用者の発言が `/<プラグイン>:<スキル>` で始まる場合、その発言が読み込むスキルの名前と、続く引数を返すことを確認します。')
+    const text = givenStepSync('利用者の発言が /pecot-w:w-active で始まる', () => '利用者:\n/pecot-w:w-active example-org/example-app#7\n\nClaude:\nシナリオの案です。\n')
+    const turns = whenStepSync('やりとりを読む', () => parseHistory(text))
+    thenStepSync('利用者の発言に、スキルの名前と引数がある', () => {
+      expect(turns[0]).toEqual({ role: 'user', text: '/pecot-w:w-active example-org/example-app#7', skill: { name: 'pecot-w:w-active', args: 'example-org/example-app#7' } })
+      expect(turns[1]).toEqual({ role: 'assistant', text: 'シナリオの案です。' })
+    })
+  })
+
+  it.each([
+    { case: '「利用者:」の行の前に文がある', text: '前置き\n利用者:\n直してください\n', message: '「利用者:」の行から書いてください' },
+    { case: '話し手の行が無い', text: '\n\n', message: '「利用者:」「Claude:」の行がありません' },
+    { case: '発言の本文が空', text: '利用者:\n直してください\n\nClaude:\n\n', message: '2 番目の発言が空です' },
+  ])('$case やりとりは、エラーにする', async ({ text, message }) => {
+    await explains('前のやりとりの読み取りのテストです。最初の話し手の行の前の文、話し手の行が無い文、本文の空の発言の場合に、それぞれ直し方を示すエラーになることを確認します。最初の話し手の行の前の空行は読み飛ばします。')
+    const given = givenStepSync('形の崩れたやりとりがある', () => `\n${text}`)
+    const thrown = whenStepSync('やりとりを読む', () => thrownMessage(() => parseHistory(given)))
+    thenStepSync('直し方を示すエラーになる', () => {
+      expect(thrown).toContain(message)
+    })
+  })
 })
