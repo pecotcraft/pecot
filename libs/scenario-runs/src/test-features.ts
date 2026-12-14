@@ -16,7 +16,7 @@ import { findRepositoryRoot } from './infra/git.js'
 const SYSTEM = '@system'
 const PROFILES: readonly ProfileRun['profile'][] = ['default', 'eval']
 
-const USAGE = 'test-features --features <ディレクトリ> [--release] | --project <nx project> [--all] [--release] [<feature>:<line>]...'
+const USAGE = 'test-features --features <ディレクトリ> [--all] | --project <nx project> [--all] [<feature>:<line>]...'
 
 // <feature>:<line> の Scenario を求める。パスは cwd から読み、リポのルートからのパスにする
 function scenarioAt(argument: string, cwd: string, repositoryRoot: string, project: ScenarioProject): ScenarioEntry {
@@ -32,44 +32,61 @@ function scenarioAt(argument: string, cwd: string, repositoryRoot: string, proje
   return { feature: found.feature, name: found.name, line: found.line, kind: found.kind }
 }
 
-interface ProjectOptions {
-  readonly project: ScenarioProject
-  readonly positionals: readonly string[]
-  readonly all: boolean
-  readonly release: boolean
+/**
+実行する Scenario の求め方。at は <feature>:<line> の 1 つ、list は @system の全件、select は再実行の選択
+*/
+export interface ScenarioSources {
+  readonly at: (argument: string) => ScenarioEntry
+  readonly list: () => readonly ScenarioEntry[]
+  readonly select: () => readonly ScenarioEntry[]
 }
 
-function projectScenarios(options: ProjectOptions, cwd: string, repositoryRoot: string): readonly ScenarioEntry[] {
-  if (options.positionals.length > 0) {
-    const entries = options.positionals.map(argument => scenarioAt(argument, cwd, repositoryRoot, options.project))
-    const evalEntry = entries.find(entry => entry.kind === 'eval')
-    if (evalEntry !== undefined && !options.release) throw new Error(`@eval の Scenario は --release を付けて指定してください: ${location(evalEntry)}`)
-    return entries
-  }
-  return options.all && !options.release
-    ? listScenarios(repositoryRoot, options.project).filter(entry => entry.kind === 'assert')
-    : selectCommand(repositoryRoot, [options.project], options.release)
+export interface ChooseOptions {
+  readonly positionals: readonly string[]
+  readonly all: boolean
+}
+
+/**
+実行する Scenario を選ぶ。<feature>:<line> があればそれだけ、--all なら @eval を含む全件、どちらも無ければ再実行の選択で選ぶ
+*/
+export function chooseScenarios(options: ChooseOptions, sources: ScenarioSources): readonly ScenarioEntry[] {
+  if (options.positionals.length > 0) return options.positionals.map(argument => sources.at(argument))
+  return options.all ? sources.list() : sources.select()
+}
+
+/**
+Scenario を profile ごとの実行に分ける。@eval の無いものは default（1 回の実行）、@eval のものは eval（claude plugin eval）
+*/
+export function profileRuns(scenarios: readonly ScenarioEntry[], config: string, cwd: string): ProfileRun[] {
+  return PROFILES
+    .map(profile => ({ config, profile, tags: SYSTEM, paths: scenarios.filter(entry => (entry.kind === 'eval') === (profile === 'eval')).map(entry => location(entry)), cwd }))
+    .filter(profileRun => profileRun.paths.length > 0)
+}
+
+interface ProjectOptions extends ChooseOptions {
+  readonly project: ScenarioProject
 }
 
 function runProject(options: ProjectOptions, cwd: string, run: RunProfile): number {
   const repositoryRoot = findRepositoryRoot(cwd)
-  const scenarios = projectScenarios(options, cwd, repositoryRoot)
+  const scenarios = chooseScenarios(options, {
+    at: argument => scenarioAt(argument, cwd, repositoryRoot, options.project),
+    list: () => listScenarios(repositoryRoot, options.project),
+    select: () => selectCommand(repositoryRoot, [options.project]),
+  })
   if (scenarios.length === 0) {
     process.stdout.write(`${options.project.project}: 再実行するシナリオはありません\n`)
     return 0
   }
   const config = path.posix.join(featuresDirectory(options.project), 'cucumber.mjs')
-  const statuses = PROFILES.map((profile) => {
-    const paths = scenarios.filter(entry => (entry.kind === 'eval') === (profile === 'eval')).map(entry => location(entry))
-    return paths.length === 0 ? 0 : run({ config, profile, tags: SYSTEM, paths, cwd: repositoryRoot })
-  })
+  const statuses = profileRuns(scenarios, config, repositoryRoot).map(profileRun => run(profileRun))
   return statuses.find(status => status !== 0) ?? 0
 }
 
-function runDirectory(directory: string, isRelease: boolean, cwd: string, run: RunProfile): number {
+function runDirectory(directory: string, shouldRunEval: boolean, cwd: string, run: RunProfile): number {
   const config = path.join(path.resolve(cwd, directory), 'cucumber.mjs')
   const statuses = [run({ config, profile: 'default', tags: SYSTEM, paths: [], cwd })]
-  if (isRelease) statuses.push(run({ config, profile: 'eval', tags: SYSTEM, paths: [], cwd }))
+  if (shouldRunEval) statuses.push(run({ config, profile: 'eval', tags: SYSTEM, paths: [], cwd }))
   return statuses.find(status => status !== 0) ?? 0
 }
 
@@ -84,14 +101,13 @@ export function testFeatures(arguments_: readonly string[], cwd: string, run: Ru
       features: { type: 'string' },
       project: { type: 'string' },
       all: { type: 'boolean', default: false },
-      release: { type: 'boolean', default: false },
     },
   })
   if (values.features !== undefined) {
-    if (values.project !== undefined || values.all || positionals.length > 0) throw new Error(`--features には --release だけを付けられます。使い方: ${USAGE}`)
-    return runDirectory(values.features, values.release, cwd, run)
+    if (values.project !== undefined || positionals.length > 0) throw new Error(`--features には --all だけを付けられます。使い方: ${USAGE}`)
+    return runDirectory(values.features, values.all, cwd, run)
   }
   if (values.project === undefined) throw new Error(`--features か --project を指定してください。使い方: ${USAGE}`)
   if (values.all && positionals.length > 0) throw new Error('--all と <feature>:<line> は一緒に指定できません')
-  return runProject({ project: scenarioProject(values.project), positionals, all: values.all, release: values.release }, cwd, run)
+  return runProject({ project: scenarioProject(values.project), positionals, all: values.all }, cwd, run)
 }

@@ -5,8 +5,8 @@
     "talk-dir の pages のページへの Write で PostToolUse のフックを動かすと、pecot-visual のツールをエラー無く呼ぶ": {
       "kind": "assert",
       "result": "passed",
-      "commit": "76e4150728a182fcd7204d785f89f575cb6b30f7",
-      "executed_at": "2026-12-14T00:17:52.507Z",
+      "commit": "91605c94796c49d62218ca8485f0f274cbc37250",
+      "executed_at": "2026-12-14T01:12:41.670Z",
       "read_files": {
         "known": true,
         "files": [
@@ -807,8 +807,12 @@
             "blob": "fe00e909e94f8bf784f24b5d5b5a502e052da574"
           },
           {
+            "path": "plugins/pecot-visual/cli/tests/features/steps/assert/section-animation.ts",
+            "blob": "6a5d94551f9a037b692bba063f7e4e2f9322a866"
+          },
+          {
             "path": "plugins/pecot-visual/cli/tests/features/steps/assert/visual.ts",
-            "blob": "d87beef2a691b52dc57a9dd85a0623d494918b2e"
+            "blob": "3c231d7ba9a4a6a907ebc6a81d122ffd84dedbee"
           },
           {
             "path": "plugins/pecot-visual/cli/tests/features/steps/eval/cloud-thread.ts",
