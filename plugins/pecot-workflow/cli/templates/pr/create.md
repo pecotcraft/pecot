@@ -16,10 +16,11 @@ screenshot: ""
 - Changes には振る舞いの変化を書く。利用者が打つ操作（コマンド・設定・画面の操作）と、そのとき見える結果が、変更の前後でどう変わるか。どのファイル・関数をどう直したかは書かない（Files changed が見せる）
 - Changes は、変化ごとに番号付きの `###` の小見出しを立てる。小見出しは、何がどう変わるかを主語と述語のある文で書く（`### 1. <何が><どう変わる>`）。直下の太字の 1 文で、利用者の操作と結果を言い切る
 - 次のどれかが変わる変更は、結果のスクリーンショットを撮って Summary に置く。画面、ツールが生成して利用者が GitHub で見る Markdown（Issue・PR の本文、コメント、Tracker の表）、利用者が読む CLI の出力の文である。CHANGELOG・README・SKILL.md の文の変更は含めない。載せ方・撮り方は w-pr スキルの手順にある
-- Verified は、計画の Rules のシナリオごとに `###` の小見出し（`### シナリオ N — <何が><どうなる>`）を立て、テスト・失敗の記録・パスの記録を書く。失敗の記録は、テストを commit した時点で実行した出力で、パスの記録は、実装の後に同じテストを実行した出力。どちらも打ったコマンドと出力をそのまま載せる
+- Verified には、計画のコメントの Rules にある `### Rule N.` の h3 と `#### Scenario:` の h4 の行を、同じ文と同じ階層で写す。h4 の下に、Red・Green を書く。Red は、テストを commit した時点で実行した出力で、Green は、実装の後に同じテストを実行した出力。どちらも打ったコマンドと出力をそのまま載せる
   - `@eval` のシナリオは、score と閾値を載せる
-  - 今の振る舞いを保つシナリオは、テストを commit した時点のパスの出力を失敗の記録の欄に載せる
-- 振る舞いを変更しない PR は、シナリオの節を置かず、計画に記載した省いた理由を Verified に 1 行で記載する
+  - 今の振る舞いを保つシナリオは、テストを commit した時点のパスの出力を Red の欄に載せる
+- 計画の Rules が「なし」の PR は、Rule とシナリオの節を立てず、計画の Rules にある、シナリオを省いた理由を Verified に 1 行で記載する
+- 計画のコメントが無い PR は、Red と Green を確かめたテストごとに `### <テストの名前>` の節を立て、その下に Red・Green を記載する
 - Verified の evidence は、中身を PR に載せる。手元のファイルのパスを evidence として示さない（PR を読む人は開けない）
 - 末尾の `Closes #` には sub-issue の番号だけを入れる（Epic の番号を入れると、マージで Epic が閉じる）。作業中の Issue の番号を自分で入れる。作業中の Issue が Epic なら、この行を消す
 
@@ -67,55 +68,58 @@ screenshot: ""
 
 ## Verified
 
-### シナリオ 1 — CSV で書き出したファイルが表計算ソフトで開ける
+### Rule 1. --format csv を指定すると、一覧を CSV で書き出す
 
-- テスト — `tests/cuj/export-csv.feature` の「CSV を指定すると、カンマと改行を含む値を 1 つのセルに書き出す」（CUJ。表計算ソフトで開いた画面は Summary の画像のとおり）
-- 失敗の記録 — 3f9c2a1 で 1 件失敗
+#### Scenario: 値にカンマと改行を含む行も、CSV の 1 つのセルに収まる（システムテスト）
+
+- Red — 3f9c2a1 で 1 件失敗
 
   ```console
-  $ npx cucumber-js tests/cuj/export-csv.feature
+  $ npx cucumber-js tests/features/export-csv.feature
   Error: unknown option: --format
   1 scenario (1 failed)
   ```
 
-- パスの記録 — 8b1e4d7 で 1 件パス
+- Green — 8b1e4d7 で 1 件パス
 
   ```console
-  $ npx cucumber-js tests/cuj/export-csv.feature
+  $ npx cucumber-js tests/features/export-csv.feature
   1 scenario (1 passed)
   ```
 
-### シナリオ 2 — 不正な形式の名前を渡すと、`mytool export` が止まる
+### Rule 2. 形式は csv と json だけを受け付ける
 
-- テスト — `tests/test_export.py` の「不正な形式の名前を指定すると、書き出さずに止まる」
-- 失敗の記録 — 3f9c2a1 で 1 件失敗
+#### Scenario: xml を指定すると、ファイルを出力せずにエラーになる（コンポーネントテスト）
+
+- Red — 3f9c2a1 で 1 件失敗
 
   ```console
   $ pytest tests/test_export.py -k invalid_format
   FAILED tests/test_export.py::test_invalid_format - unknown option: --format
   ```
 
-- パスの記録 — 8b1e4d7 で 1 件パス
+- Green — 8b1e4d7 で 1 件パス
 
   ```console
   $ pytest tests/test_export.py -k invalid_format
   1 passed
   ```
 
-### シナリオ 3 — `--format` を省くと、`mytool export` が今までどおり JSON を書き出す
+### Rule 3. --format を省くと、これまでどおり JSON で書き出す
 
-- テスト — `tests/cuj/export-default-json.feature` の「形式を指定しないと、今までと同じ JSON を書き出す」（CUJ）
-- 失敗の記録 — 3f9c2a1 で 1 件パス（今の振る舞いを保つシナリオのため、失敗の代わりにパスを確かめた）
+#### Scenario: --format を省くと、変更前と同じ JSON を出力する（システムテスト）
+
+- Red — 3f9c2a1 で 1 件パス（今の振る舞いを保つシナリオのため、失敗の代わりにパスを確かめた）
 
   ```console
-  $ npx cucumber-js tests/cuj/export-default-json.feature
+  $ npx cucumber-js tests/features/export-default-json.feature
   1 scenario (1 passed)
   ```
 
-- パスの記録 — 8b1e4d7 で 1 件パス
+- Green — 8b1e4d7 で 1 件パス
 
   ```console
-  $ npx cucumber-js tests/cuj/export-default-json.feature
+  $ npx cucumber-js tests/features/export-default-json.feature
   1 scenario (1 passed)
   ```
 

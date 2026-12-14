@@ -129,7 +129,7 @@ describe.each(['w-active', 'w-quick'])('%s の手順', (name) => {
   })
 
   it('調査と計画ドラフトの間に発見の Step がある', async () => {
-    await explains('`w-active` と `w-quick` の発見とテストファーストの手順のテストです。発見の Step が調査と計画ドラフトの間にあり、`plan-clarify.md` の「発見」へのリンクと合意の決定のカードが書かれていることを確認します。実装の Step に、テストの commit・失敗の確認・パスの確認がこの順に書かれていることも確認します。')
+    await explains('`w-active` と `w-quick` の発見とテストファーストの手順のテストです。発見の Step が調査と計画ドラフトの間にあり、`plan-clarify.md` の「発見」へのリンクと合意の決定のカードが書かれていることを確認します。実装の Step に、Red・実装・Green がこの順に書かれていることも確認します。')
     const link = '../w-help/references/plan-clarify.md'
     const skill = await givenStep(`配布する ${name} の SKILL.md がある`, () => {
       const text = readSkill(name)
@@ -154,9 +154,9 @@ describe.each(['w-active', 'w-quick'])('%s の手順', (name) => {
       expect(discovery).toContain('合意の決定のカード')
       expect(existsSync(path.join(pluginRoot, 'skills', name, link))).toBe(true)
     })
-    await thenStep('実装の Step に、テストの commit・失敗の確認・パスの確認がこの順にある', () => {
+    await thenStep('実装の Step に、Red・実装・Green がこの順にある', () => {
       const lines = implementation.split('\n')
-      const stages = ['1. テストの commit と失敗の確認 — ', '2. 実装 — ', '3. パスの確認 — ']
+      const stages = ['1. Red — ', '2. 実装 — ', '3. Green — ']
       const found = stages.map(stage => lines.findIndex(line => line.startsWith(stage)))
       expect(found.filter(at => at === -1)).toEqual([])
       expect(found).toEqual(found.toSorted((a, b) => a - b))
