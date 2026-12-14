@@ -1,7 +1,7 @@
 import type { Kind } from './projects.js'
 import type { ScenarioRecord } from './record.js'
 
-export type Reason = 'no-record' | 'unknown-files' | 'changed' | 'release'
+export type Reason = 'no-record' | 'unknown-files' | 'changed'
 
 /**
 .feature の中の 1 つの Scenario。line は Scenario の行で、cucumber-js に <feature>:<line> で渡す
@@ -27,10 +27,6 @@ export interface SelectInput {
   作業ツリーのファイルの blob の SHA。無いパスは、ファイルが無い
   */
   readonly currentBlobs: ReadonlyMap<string, string>
-  /**
-  リリースの前の選択。@eval の Scenario を含めて全件を選ぶ
-  */
-  readonly release?: boolean
 }
 
 export function location(entry: ScenarioEntry): string {
@@ -45,13 +41,11 @@ function reasonOf(record: ScenarioRecord | undefined, currentBlobs: ReadonlyMap<
 }
 
 /**
-再実行する Scenario を、scenarios の順に返す。@eval の Scenario は release のときだけ選ぶ
+再実行する Scenario を、scenarios の順に返す。@eval の Scenario も、記録の無いものと読み込んだファイルの変わったものを選ぶ
 */
 export function selectScenarios(input: SelectInput): Selection[] {
-  if (input.release) return input.scenarios.map(entry => ({ ...entry, reason: 'release' }))
   const selected: Selection[] = []
   for (const entry of input.scenarios) {
-    if (entry.kind === 'eval') continue
     const reason = reasonOf(input.recordOf(entry.feature, entry.name), input.currentBlobs)
     if (reason !== undefined) selected.push({ ...entry, reason })
   }

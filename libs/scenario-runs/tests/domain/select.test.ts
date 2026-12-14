@@ -20,9 +20,9 @@ function assertRecord(files: ScenarioRecord['read_files']): ScenarioRecord {
 
 const KNOWN = assertRecord({ known: true, files: [{ path: FEATURE, blob: 'aaa' }, { path: SKILL, blob: 'bbb' }] })
 
-function input(scenarios: readonly ScenarioEntry[], records: Readonly<Record<string, ScenarioRecord>>, blobs: ReadonlyMap<string, string>, isRelease = false): SelectInput {
+function input(scenarios: readonly ScenarioEntry[], records: Readonly<Record<string, ScenarioRecord>>, blobs: ReadonlyMap<string, string>): SelectInput {
   const byName = new Map(Object.entries(records))
-  return { scenarios, recordOf: (_feature, name) => byName.get(name), currentBlobs: blobs, release: isRelease }
+  return { scenarios, recordOf: (_feature, name) => byName.get(name), currentBlobs: blobs }
 }
 
 describe('location', () => {
@@ -76,8 +76,8 @@ describe('selectScenarios', () => {
     })
   })
 
-  it('理由は Scenario ごとに決め、@eval の Scenario を除いて入力の順に並べる', async () => {
-    await explains('再実行の対象の選択のテストです。同じ `.feature` に複数の Scenario がある場合に、Scenario の名前ごとの記録から理由を決め、`@eval` の Scenario を選ばずに入力の順に返すことを確認します。')
+  it('理由は Scenario ごとに決め、@eval の Scenario も含めて入力の順に並べる', async () => {
+    await explains('再実行の対象の選択のテストです。同じ `.feature` に複数の Scenario がある場合に、Scenario の名前ごとの記録から理由を決め、`@eval` の Scenario も含めて入力の順に返すことを確認します。')
     const given = givenStepSync('記録の無いもの・不明なもの・変わったもの・変わっていないもの・@eval のものが 1 つずつある', () => input(
       [entry('d', 20), entry('c', 15), entry('e', 25, 'eval'), entry('b', 10), entry('a', 5)],
       {
@@ -88,21 +88,13 @@ describe('selectScenarios', () => {
       new Map([[SKILL, 'bbb']]),
     ))
     const selected = whenStepSync('再実行の対象を選ぶ', () => selectScenarios(given))
-    thenStepSync('変わっていないものと @eval のものを除いて、入力の順に理由を付けて返す', () => {
+    thenStepSync('変わっていないものを除いて、入力の順に理由を付けて返す', () => {
       expect(selected).toEqual([
         { ...entry('d', 20), reason: 'no-record' },
         { ...entry('c', 15), reason: 'unknown-files' },
+        { ...entry('e', 25, 'eval'), reason: 'no-record' },
         { ...entry('b', 10), reason: 'changed' },
       ])
-    })
-  })
-
-  it('リリースの前の選択では、記録とファイルに関わらず @eval も含めて全件を release で選ぶ', async () => {
-    await explains('再実行の対象の選択のテストです。リリースの前の選択の場合に、ファイルが変わっていない Scenario と `@eval` の Scenario も含めて、すべてを理由 `release` で選ぶことを確認します。')
-    const given = givenStepSync('変わっていない記録を持つ Scenario と @eval の Scenario がある', () => input([entry('a', 3), entry('b', 9, 'eval')], { a: KNOWN }, new Map([[FEATURE, 'aaa'], [SKILL, 'bbb']]), true))
-    const selected = whenStepSync('リリースの前の対象を選ぶ', () => selectScenarios(given))
-    thenStepSync('すべての Scenario を release で選ぶ', () => {
-      expect(selected).toEqual([{ ...entry('a', 3), reason: 'release' }, { ...entry('b', 9, 'eval'), reason: 'release' }])
     })
   })
 })

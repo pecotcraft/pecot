@@ -134,7 +134,7 @@ Then('結果の `parameters` に、3 つの通過率と実行の回数・閾値�
 // Allure 3 が同じテストの履歴を結ぶ鍵（retryHash）を、Allure 自身の関数で求める
 function historyKey(result: AllureResult): string | null {
   const parameters = result.parameters.map(entry => ({ name: entry.name, value: entry.value, excluded: entry.excluded ?? false, hidden: false, masked: false }))
-  return calculateRetryHash({ testCaseHash: calculateTestCaseHash(result.testCaseId, result.fullName), parametersHash: calculateParametersHash(parameters) })
+  return calculateRetryHash({ testCaseHash: calculateTestCaseHash(undefined, result.fullName), parametersHash: calculateParametersHash(parameters) })
 }
 
 Then('2 回目の実行で通過率が変わっても、Allure が同じテストの履歴として読む', function (this: FeatureRunWorld) {

@@ -1,6 +1,6 @@
 /* eslint-disable unicorn/no-null -- list の JSON の null */
 /* eslint-disable security/detect-non-literal-fs-filename -- 触るのは mkdtemp で作った一時ディレクトリの下だけ */
-import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
+import { mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import path from 'node:path'
 import process from 'node:process'
@@ -110,27 +110,21 @@ describe('scenario-runs list', () => {
 })
 
 describe('scenario-runs select', () => {
-  it('記録の無い assert の Scenario を no-record で選び、--release では @eval を含めて release で選ぶ', async () => {
-    await explains('`scenario-runs select` のテストです。記録の無い Scenario の場合に assert だけを `no-record` で選び、`--release` を付けた場合に @eval を含めて `release` で選ぶことを確認します。')
+  it('記録の無い assert と @eval の Scenario を、どちらも no-record で選ぶ', async () => {
+    await explains('`scenario-runs select` のテストです。記録の無い Scenario の場合に、assert と @eval のどちらも理由を `no-record` として選ぶことを確認します。')
     const repository = givenStepSync('assert と @eval の Scenario を commit したリポがある', () => committedRepository())
-    const runs = whenStepSync('select と select --release を実行する', () => [
-      runCli(repository.root, ['select', '--project', 'pecot-workflow']),
-      runCli(repository.root, ['select', '--project', 'pecot-workflow', '--release']),
-    ])
-    thenStepSync('それぞれの理由で選ぶ', () => {
-      expect(runs.map(run => run.code)).toEqual([0, 0])
-      expect(runs.map(run => parsed(run.stdout))).toEqual([
-        [{ feature: FEATURE, name: ASSERT, line: 4, kind: 'assert', reason: 'no-record' }],
-        [
-          { feature: FEATURE, name: ASSERT, line: 4, kind: 'assert', reason: 'release' },
-          { feature: FEATURE, name: EVAL, line: 10, kind: 'eval', reason: 'release' },
-        ],
+    const run = whenStepSync('select を実行する', () => runCli(repository.root, ['select', '--project', 'pecot-workflow']))
+    thenStepSync('2 つの Scenario を no-record で選ぶ', () => {
+      expect(run.code).toBe(0)
+      expect(parsed(run.stdout)).toEqual([
+        { feature: FEATURE, name: ASSERT, line: 4, kind: 'assert', reason: 'no-record' },
+        { feature: FEATURE, name: EVAL, line: 10, kind: 'eval', reason: 'no-record' },
       ])
     })
   })
 
-  it('記録の後に読み込まれたファイルが同じなら選ばない', async () => {
-    await explains('`scenario-runs select` のテストです。記録の後に `.feature` を変えて commit し、元の内容に戻して commit した場合に、blob の SHA が記録と同じなので対象に選ばないことを確認します。')
+  it('記録の後に読み込まれたファイルが同じなら、記録した Scenario を選ばない', async () => {
+    await explains('`scenario-runs select` のテストです。記録の後に `.feature` を変えて戻した場合に、blob の SHA が記録と同じなので、記録した Scenario を選ばないことを確認します。')
     const repository = givenStepSync('assert と @eval の Scenario を commit したリポがある', () => committedRepository())
     givenStepSync('記録の後に .feature を変えて、元に戻した', () => {
       record(repository)
@@ -140,8 +134,8 @@ describe('scenario-runs select', () => {
       repository.commit('revert')
     })
     const run = whenStepSync('select を実行する', () => runCli(repository.root, ['select', '--project', 'pecot-workflow']))
-    thenStepSync('どの Scenario も選ばない', () => {
-      expect(parsed(run.stdout)).toEqual([])
+    thenStepSync('記録の無い @eval の Scenario だけを選ぶ', () => {
+      expect(parsed(run.stdout)).toEqual([{ feature: FEATURE, name: EVAL, line: 10, kind: 'eval', reason: 'no-record' }])
     })
   })
 
@@ -154,7 +148,10 @@ describe('scenario-runs select', () => {
     })
     const run = whenStepSync('select を実行する', () => runCli(repository.root, ['select', '--project', 'pecot-workflow']))
     thenStepSync('changed で選ぶ', () => {
-      expect(parsed(run.stdout)).toEqual([{ feature: FEATURE, name: ASSERT, line: 4, kind: 'assert', reason: 'changed' }])
+      expect(parsed(run.stdout)).toEqual([
+        { feature: FEATURE, name: ASSERT, line: 4, kind: 'assert', reason: 'changed' },
+        { feature: FEATURE, name: EVAL, line: 10, kind: 'eval', reason: 'no-record' },
+      ])
     })
   })
 })
@@ -238,13 +235,40 @@ describe('scenario-runs bridge', () => {
   })
 })
 
+describe('scenario-runs allure', () => {
+  it('@system の Scenario ごとに、記録の結果か skipped の Allure の結果を書く', async () => {
+    await explains('`scenario-runs allure` のテストです。記録のある Scenario と無い Scenario がある場合に、`--out` の相対パスに Scenario ごとの結果を書き、書いた数を返すことを確認します。')
+    const repository = givenStepSync('assert の Scenario だけに記録を持つリポがある', () => {
+      const committed = committedRepository()
+      record(committed)
+      return committed
+    })
+    const run = whenStepSync('allure を実行する', () => runCli(repository.root, ['allure', '--project', 'pecot-workflow', '--out', 'allure-results']))
+    thenStepSync('2 つの結果を、記録の有無に応じた状態で書く', () => {
+      expect(run.code).toBe(0)
+      expect(parsed(run.stdout)).toEqual({ results: 2 })
+      const out = path.join(repository.root, 'allure-results')
+      const results = readdirSync(out).map(name => parsed(readFileSync(path.join(out, name), 'utf8')))
+      expect(results).toHaveLength(2)
+      expect(results).toEqual(expect.arrayContaining([
+        expect.objectContaining({ name: ASSERT, status: 'passed' }),
+        expect.objectContaining({ name: EVAL, status: 'skipped' }),
+      ]))
+    })
+  })
+})
+
 describe('scenario-runs の失敗', () => {
   it.each([
     { case: 'コマンドが無い', arguments_: [], message: 'コマンドが違います。使い方: scenario-runs list|select' },
     { case: 'コマンドが違う', arguments_: ['record'], message: 'コマンドが違います。使い方: scenario-runs list|select' },
     { case: '余分な引数', arguments_: ['list', 'extra'], message: '余分な引数があります: extra' },
     { case: 'project がシナリオを持たない', arguments_: ['list', '--project', 'workflow-core'], message: 'シナリオを持つ project ではありません: workflow-core' },
-    { case: 'list に release', arguments_: ['list', '--release'], message: '--release は select のときだけ使えます' },
+    { case: '廃止した release', arguments_: ['select', '--release'], message: 'Unknown option' },
+    { case: 'list に out', arguments_: ['list', '--out', 'results'], message: '--out は allure のときだけ使えます' },
+    { case: 'allure に project が無い', arguments_: ['allure', '--out', 'results'], message: 'allure には --project を 1 つ指定してください' },
+    { case: 'allure に project が 2 つ', arguments_: ['allure', '--project', 'pecot-workflow', '--project', 'pecot-tools', '--out', 'results'], message: 'allure には --project を 1 つ指定してください' },
+    { case: 'allure に out が無い', arguments_: ['allure', '--project', 'pecot-workflow'], message: 'allure には --out で結果のディレクトリを指定してください' },
     { case: '知らないオプション', arguments_: ['list', '--kind', 'cuj'], message: 'Unknown option' },
   ])('引数が違うとき（$case）は、終了コード 1 と理由を 1 行で返す', async ({ arguments_, message }) => {
     await explains('`scenario-runs` の引数の確認のテストです。コマンド・オプションが違う場合に、標準出力に何も書かず、終了コード 1 と理由の 1 行を標準エラー出力に返すことを確認します。')

@@ -8,7 +8,7 @@ import { describe, expect, it, onTestFinished } from 'vitest'
 
 import { scenarioProject } from '../../src/domain/projects.js'
 import type { ScenarioRecord } from '../../src/domain/record.js'
-import { featureScenarios, listScenarios, readJsonFile, readRecord, readStream, writeScenarioRecord } from '../../src/infra/files.js'
+import { featureScenarios, listScenarios, readJsonFile, readRecord, readStream, scenarioDefinitions, writeAllureResult, writeScenarioRecord } from '../../src/infra/files.js'
 import { explains } from '../_helpers/explains.js'
 import { temporaryRepository } from '../_helpers/repository.js'
 import { thrownMessage } from '../_helpers/thrown.js'
@@ -117,6 +117,67 @@ describe('listScenarios', () => {
     const scenarios = whenStepSync('シナリオを一覧にする', () => listScenarios(root, scenarioProject('pecot-tools')))
     thenStepSync('空を返す', () => {
       expect(scenarios).toEqual([])
+    })
+  })
+})
+
+describe('scenarioDefinitions', () => {
+  it('@system の Scenario を、Background と And の step を含む Given・When・Then の並びで返す', async () => {
+    await explains('Allure の結果に使う Scenario の定義のテストです。Background・`And`・`*` の step を持つ `.feature` の場合に、@system の Scenario だけを、step の種類を補った並びで返すことを確認します。')
+    const root = givenStepSync('Background と And の step を持つ .feature がある', () => repositoryRoot({
+      [`${FEATURES}/a.feature`]: [
+        'Feature: 機能',
+        '',
+        '  Background:',
+        '    Given 共通の前提',
+        '',
+        '  @system',
+        '  Scenario: 場面',
+        '    Given 前提',
+        '    When 操作する',
+        '      """',
+        '      入力',
+        '      """',
+        '    Then 結果になる',
+        '    And 別の結果になる',
+        '    * 補う',
+        '',
+        '  @component',
+        '  Scenario: 部品',
+        '    Given 前提',
+        '',
+      ].join('\n'),
+    }))
+    const definitions = whenStepSync('pecot-tools の Scenario の定義を読む', () => scenarioDefinitions(root, scenarioProject('pecot-tools')))
+    thenStepSync('@system の Scenario だけを、種類を補った step で返す', () => {
+      expect(definitions).toEqual([{
+        feature: `${FEATURES}/a.feature`,
+        name: '場面',
+        line: 7,
+        kind: 'assert',
+        featureName: '機能',
+        tags: ['@system'],
+        steps: [
+          { keyword: 'Given', text: '共通の前提' },
+          { keyword: 'Given', text: '前提' },
+          { keyword: 'When', text: '操作する' },
+          { keyword: 'Then', text: '結果になる' },
+          { keyword: 'Then', text: '別の結果になる' },
+          { keyword: 'Then', text: '補う' },
+        ],
+      }])
+    })
+  })
+})
+
+describe('writeAllureResult', () => {
+  it('無いディレクトリを作り、uuid の名前の結果のファイルを書く', async () => {
+    await explains('Allure の結果のファイルを書く処理のテストです。書き先のディレクトリが存在しない場合に作成し、`<uuid>-result.json` に JSON を書くことを確認します。')
+    const out = givenStepSync('存在しない書き先がある', () => path.join(temporaryDirectory(), 'allure-results'))
+    const file = whenStepSync('結果を書く', () => writeAllureResult(out, { uuid: 'u1' }))
+    thenStepSync('uuid の名前のファイルに JSON がある', () => {
+      expect(file).toBe(path.join(out, 'u1-result.json'))
+      expect(JSON.parse(readFileSync(file, 'utf8'))).toEqual({ uuid: 'u1' })
     })
   })
 })
