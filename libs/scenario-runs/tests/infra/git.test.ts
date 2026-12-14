@@ -5,7 +5,7 @@ import path from 'node:path'
 import { describe, expect, it, onTestFinished } from 'vitest'
 
 import { byCodePoint } from '../../src/domain/record.js'
-import { filesChangedFromMain, filesDifferingFromHead, findRepositoryRoot, headBlobs, headCommit, isOnBranch, repositoryFiles, workingTreeBlobs } from '../../src/infra/git.js'
+import { fileAtMainBase, filesChangedFromMain, filesDifferingFromHead, findRepositoryRoot, headBlobs, headCommit, repositoryFiles, workingTreeBlobs } from '../../src/infra/git.js'
 import { explains } from '../_helpers/explains.js'
 import { temporaryRepository } from '../_helpers/repository.js'
 import type { TemporaryRepository } from '../_helpers/repository.js'
@@ -98,28 +98,28 @@ describe('git', () => {
     })
   })
 
-  it('main との分岐点から変わったファイルと、ブランチの上の commit を求める', async () => {
-    await explains('main との差分の読み取りのテストです。main から分けたブランチに commit と未追跡のファイルがある場合に、分岐点から変わったファイルを返し、ブランチの上の commit だけを main に無い commit と判定することを確認します。')
+  it('main との分岐点から変わったファイルと、分岐点のファイルの中身を求める', async () => {
+    await explains('main との差分の読み取りのテストです。main から分けたブランチに commit と未追跡のファイルがある場合に、分岐点から変わったファイルを返すことを確認します。あわせて、ファイルの中身は main の先の commit でなく分岐点のものを返し、分岐点に無いファイルは undefined を返すことを確認します。')
     const given = givenStepSync('main から分けたブランチに commit と未追跡のファイルがあり、main も先に進んでいる', () => {
       const repository = repositoryWithFiles()
-      const onMain = repository.git('rev-parse', 'HEAD').trim()
       repository.git('switch', '--quiet', '--create', 'feature')
       repository.write('changed.md', 'after\n')
-      const onBranch = repository.commit('branch')
+      repository.commit('branch')
       repository.git('switch', '--quiet', 'main')
+      repository.write('changed.md', 'main\n')
       repository.write('main-only.md', 'main\n')
       repository.commit('main')
       repository.git('switch', '--quiet', 'feature')
       repository.write('new.md', 'new\n')
-      return { repository, onMain, onBranch }
+      return { repository }
     })
-    const read = whenStepSync('変わったファイルと commit の場所を求める', () => ({
+    const read = whenStepSync('変わったファイルと分岐点のファイルの中身を求める', () => ({
       changed: filesChangedFromMain(given.repository.root).toSorted(byCodePoint),
-      onBranch: isOnBranch(given.repository.root, given.onBranch),
-      onMain: isOnBranch(given.repository.root, given.onMain),
+      changedAtBase: fileAtMainBase(given.repository.root, 'changed.md'),
+      newAtBase: fileAtMainBase(given.repository.root, 'new.md'),
     }))
-    thenStepSync('ブランチの変更だけを返し、ブランチの commit だけを true にする', () => {
-      expect(read).toEqual({ changed: ['changed.md', 'new.md'], onBranch: true, onMain: false })
+    thenStepSync('ブランチの変更だけを返し、分岐点の中身を返す', () => {
+      expect(read).toEqual({ changed: ['changed.md', 'new.md'], changedAtBase: 'before\n', newAtBase: undefined })
     })
   })
 })

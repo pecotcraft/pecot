@@ -36,4 +36,17 @@ describe('parseHistory', () => {
       expect(turns[1]).toEqual({ role: 'assistant', text: 'シナリオの案です。' })
     })
   })
+
+  it.each([
+    { case: '「利用者:」の行の前に文がある', text: '前置き\n利用者:\n直してください\n', message: '「利用者:」の行から書いてください' },
+    { case: '話し手の行が無い', text: '\n\n', message: '「利用者:」「Claude:」の行がありません' },
+    { case: '発言の本文が空', text: '利用者:\n直してください\n\nClaude:\n\n', message: '2 番目の発言が空です' },
+  ])('$case やりとりは、エラーにする', async ({ text, message }) => {
+    await explains('前のやりとりの読み取りのテストです。最初の話し手の行の前の文、話し手の行が無い文、本文の空の発言の場合に、それぞれ直し方を示すエラーになることを確認します。最初の話し手の行の前の空行は読み飛ばします。')
+    const given = givenStepSync('形の崩れたやりとりがある', () => `\n${text}`)
+    const thrown = whenStepSync('やりとりを読む', () => thrownMessage(() => parseHistory(given)))
+    thenStepSync('直し方を示すエラーになる', () => {
+      expect(thrown).toContain(message)
+    })
+  })
 })
