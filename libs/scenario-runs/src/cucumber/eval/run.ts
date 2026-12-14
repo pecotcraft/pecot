@@ -29,6 +29,7 @@ function writeCase(world: EvalWorld, plugin: { readonly name: string, readonly p
     mocks: world.mocks,
     systemPrompts: world.systemPrompts,
     limits: executionLimits(plugin.name),
+    history: world.history,
   })
   for (const [file, content] of files) {
     const target = path.join(evalDirectory, caseName, file)

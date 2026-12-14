@@ -1,0 +1,171 @@
+{
+  "fields": {
+    "fields": [
+      {
+        "created_at": "2026-11-01T00:00:00Z",
+        "data_type": "title",
+        "id": 100001,
+        "name": "Title",
+        "node_id": "PVTF_lADOExample01_title",
+        "updated_at": "2026-11-01T00:00:00Z"
+      },
+      {
+        "created_at": "2026-11-01T00:00:00Z",
+        "data_type": "single_select",
+        "id": 100002,
+        "name": "Status",
+        "node_id": "PVTSSF_lADOExample01_status",
+        "options": [
+          {
+            "color": "GREEN",
+            "description": {
+              "html": "",
+              "raw": ""
+            },
+            "id": "f75ad846",
+            "name": {
+              "html": "Todo",
+              "raw": "Todo"
+            }
+          },
+          {
+            "color": "YELLOW",
+            "description": {
+              "html": "",
+              "raw": ""
+            },
+            "id": "47fc9ee4",
+            "name": {
+              "html": "In Progress",
+              "raw": "In Progress"
+            }
+          },
+          {
+            "color": "PURPLE",
+            "description": {
+              "html": "",
+              "raw": ""
+            },
+            "id": "98236657",
+            "name": {
+              "html": "Done",
+              "raw": "Done"
+            }
+          },
+          {
+            "color": "RED",
+            "description": {
+              "html": "",
+              "raw": ""
+            },
+            "id": "4a11fe5d",
+            "name": {
+              "html": "Needs Attention",
+              "raw": "Needs Attention"
+            }
+          }
+        ],
+        "updated_at": "2026-11-01T00:00:00Z"
+      },
+      {
+        "created_at": "2026-11-01T00:00:00Z",
+        "data_type": "single_select",
+        "id": 100003,
+        "name": "pecot-status",
+        "node_id": "PVTSSF_lADOExample01_workflow",
+        "options": [
+          {
+            "color": "GRAY",
+            "description": {
+              "html": "",
+              "raw": ""
+            },
+            "id": "f0a824af",
+            "name": {
+              "html": "Pending",
+              "raw": "Pending"
+            }
+          },
+          {
+            "color": "RED",
+            "description": {
+              "html": "",
+              "raw": ""
+            },
+            "id": "278717f8",
+            "name": {
+              "html": "Backlog",
+              "raw": "Backlog"
+            }
+          },
+          {
+            "color": "GRAY",
+            "description": {
+              "html": "",
+              "raw": ""
+            },
+            "id": "f2c7bc2f",
+            "name": {
+              "html": "Blocked",
+              "raw": "Blocked"
+            }
+          },
+          {
+            "color": "GREEN",
+            "description": {
+              "html": "",
+              "raw": ""
+            },
+            "id": "5b81a334",
+            "name": {
+              "html": "Ready",
+              "raw": "Ready"
+            }
+          },
+          {
+            "color": "BLUE",
+            "description": {
+              "html": "",
+              "raw": ""
+            },
+            "id": "24697fc9",
+            "name": {
+              "html": "Active",
+              "raw": "Active"
+            }
+          },
+          {
+            "color": "YELLOW",
+            "description": {
+              "html": "",
+              "raw": ""
+            },
+            "id": "111f75e8",
+            "name": {
+              "html": "In Review",
+              "raw": "In Review"
+            }
+          },
+          {
+            "color": "PURPLE",
+            "description": {
+              "html": "",
+              "raw": ""
+            },
+            "id": "a0870f5a",
+            "name": {
+              "html": "Archived",
+              "raw": "Archived"
+            }
+          }
+        ],
+        "updated_at": "2026-11-01T00:00:00Z"
+      }
+    ],
+    "pageInfo": {
+      "hasNextPage": false,
+      "hasPreviousPage": false
+    }
+  },
+  "method": "list_project_fields"
+}

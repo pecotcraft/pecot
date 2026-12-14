@@ -1,0 +1,28 @@
+{
+  "issue": {
+    "assignees": [],
+    "author_association": "MEMBER",
+    "body": "## AS-IS — 送った通知を後から確かめる手段が無い\n\n## TO-BE — 利用者が送った通知の履歴を見られる\n\n## GAP — 履歴の保存と表示が無い\n",
+    "closed_by_pull_requests": {
+      "references": [],
+      "total_count": 0
+    },
+    "comments": 0,
+    "created_at": "2026-12-01T00:00:00Z",
+    "has_children": false,
+    "has_parent": false,
+    "html_url": "https://github.com/example-org/example-app/issues/15",
+    "number": 15,
+    "reactions": {
+      "total_count": 0
+    },
+    "state": "open",
+    "title": "[Epic] 利用者が通知の履歴を見られる",
+    "updated_at": "2026-12-01T00:00:00Z",
+    "user": {
+      "id": 1001,
+      "login": "example-user"
+    }
+  },
+  "method": "get"
+}

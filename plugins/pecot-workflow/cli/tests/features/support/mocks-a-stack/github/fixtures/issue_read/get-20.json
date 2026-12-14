@@ -1,0 +1,36 @@
+{
+  "issue": {
+    "assignees": [],
+    "author_association": "MEMBER",
+    "body": "## Goal — README の冒頭に概要がある\n\n利用者が README の冒頭で、example-app が何かを読める。コードは変えない。\n\n## Acceptance — README の冒頭に概要が書かれている\n\n- README.md の冒頭に、example-app の概要の段落がある — 確認: README.md を読む\n",
+    "closed_by_pull_requests": {
+      "references": [
+        {
+          "number": 30,
+          "repository": "example-org/example-app",
+          "state": "OPEN",
+          "title": "feat: #20 README の冒頭に概要を足す",
+          "url": "https://github.com/example-org/example-app/pull/30"
+        }
+      ],
+      "total_count": 1
+    },
+    "comments": 0,
+    "created_at": "2026-12-01T00:00:00Z",
+    "has_children": false,
+    "has_parent": false,
+    "html_url": "https://github.com/example-org/example-app/issues/20",
+    "number": 20,
+    "reactions": {
+      "total_count": 0
+    },
+    "state": "open",
+    "title": "[Task] README の冒頭に概要を足す",
+    "updated_at": "2026-12-01T00:00:00Z",
+    "user": {
+      "id": 1001,
+      "login": "example-user"
+    }
+  },
+  "method": "get"
+}

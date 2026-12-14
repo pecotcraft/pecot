@@ -1,0 +1,28 @@
+{
+  "issue": {
+    "assignees": [],
+    "author_association": "MEMBER",
+    "body": "## Goal — greet の挨拶の例を README に示す\n\n#7 の出力の変更の上に、README の例を足す。\n\n## Acceptance — README に例がある\n\n- README に `example-app greet Alice` の例がある — 確認: README を読む\n",
+    "closed_by_pull_requests": {
+      "references": [],
+      "total_count": 0
+    },
+    "comments": 0,
+    "created_at": "2026-12-01T00:00:00Z",
+    "has_children": false,
+    "has_parent": false,
+    "html_url": "https://github.com/example-org/example-app/issues/8",
+    "number": 8,
+    "reactions": {
+      "total_count": 0
+    },
+    "state": "open",
+    "title": "[Task] README に greet の挨拶の例を足す",
+    "updated_at": "2026-12-01T00:00:00Z",
+    "user": {
+      "id": 1001,
+      "login": "example-user"
+    }
+  },
+  "method": "get"
+}

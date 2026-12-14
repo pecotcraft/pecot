@@ -3,19 +3,35 @@ import path from 'node:path'
 // score は実行ごとの grader の通過の割合を 3 回で平均した値。Then が 1 つなら、3 回のうち 2 回の通過に当たる
 export const EVAL_THRESHOLD = 0.66
 export const EVAL_RUNS = 3
+// 3 回の実行と、プラグインを読み込まない 3 回を同時に動かす
+export const EVAL_CONCURRENCY = EVAL_RUNS * 2
 
 const PECOT_WORKFLOW_TOOLS: readonly string[] = [
   'project_list',
   'project_get',
+  'project_check',
+  'project_set',
+  'project_unset',
+  'project_link',
+  'project_activate',
   'board_show',
   'board_check',
   'branch_check',
   'session_start',
   'session_show',
+  'session_finish',
   'issue_check',
   'issue_dependency_check',
   'issue_comment_check',
   'pr_check',
+  'pr_restack',
+  'release_check',
+  'workflow_install',
+  'workflow_doctor',
+  'worktree_init',
+  'worktree_add',
+  'worktree_link',
+  'worktree_remove',
 ]
 
 // slide_dev はプレビューのサーバを常駐させるので許さない
@@ -30,7 +46,23 @@ const PECOT_VISUAL_TOOLS: readonly string[] = [
   'runtime_setup',
 ]
 
-// 子に許すツールはシナリオが使うものだけにする。git の push と、git を書き換える pecot のツールは許さない
+const GIT_COMMANDS: readonly string[] = [
+  'status', 'log', 'diff', 'show', 'branch', 'rev-parse', 'fetch', 'pull', 'checkout', 'switch',
+  'add', 'commit', 'rebase', 'merge', 'stash', 'reset', 'restore', 'rm', 'worktree',
+  'remote -v', 'remote get-url', 'push origin', 'push -u origin',
+]
+
+// 子が node で動かせるスキルのスクリプト
+const SKILL_SCRIPTS: readonly string[] = [
+  'w-onboarding/scripts/board-url.cjs',
+  'w-onboarding/scripts/detect-sibling-config.cjs',
+  'w-pr/scripts/fetch-render.cjs',
+  'w-pr/scripts/push-ops-files.cjs',
+  'w-pr/scripts/serve-preview.cjs',
+  'w-pr/scripts/wait-pr.cjs',
+]
+
+// push は origin（scaffold の手元の bare リポ）にだけ許す。リモートの URL は書き換えさせない
 const ALLOWED_TOOLS: ReadonlyMap<string, readonly string[]> = new Map([
   ['pecot-workflow', [
     'Write',
@@ -38,7 +70,10 @@ const ALLOWED_TOOLS: ReadonlyMap<string, readonly string[]> = new Map([
     // pecot-template:// の resource を読むために要る
     'ReadMcpResourceTool',
     'ListMcpResourcesTool',
-    ...['status', 'log', 'diff', 'branch', 'rev-parse', 'fetch', 'checkout', 'switch'].map(command => `Bash(git ${command} *)`),
+    ...GIT_COMMANDS.map(command => `Bash(git ${command} *)`),
+    // スキルの allowed-tools は eval の許可を広げないので、スクリプトと node のテストを名指しで許す
+    ...SKILL_SCRIPTS.map(script => `Bash(node */skills/${script} *)`),
+    'Bash(node --test *)',
     ...PECOT_WORKFLOW_TOOLS.map(tool => `mcp__plugin_pecot-w_pecot-workflow__${tool}`),
   ]],
   ['pecot-visual', [
@@ -99,6 +134,14 @@ export interface CaseMock {
   readonly content: string
 }
 
+/**
+前のやりとりの 1 つの発言。case.yaml の context.history_file の transcript に写す
+*/
+export interface HistoryTurn {
+  readonly role: 'user' | 'assistant'
+  readonly text: string
+}
+
 export interface EvalCaseInput {
   readonly name: string
   readonly request: string
@@ -114,6 +157,10 @@ export interface EvalCaseInput {
   */
   readonly systemPrompts?: readonly string[]
   readonly limits?: ExecutionLimits
+  /**
+  依頼の前のやりとり。依頼は、その次の利用者の発言になる
+  */
+  readonly history?: readonly HistoryTurn[]
 }
 
 function quoted(value: string): string {
@@ -194,6 +241,33 @@ function scaffoldFile(index: number, scaffold: Scaffold): string {
   return path.posix.join('scaffold', `${String(index + 1)}-${scaffold.name}.sh`)
 }
 
+const HISTORY_FILE = 'history.jsonl'
+
+// uuid は発言の順から作り、実行ごとの中身をそろえる
+function historyUuid(index: number): string {
+  return `00000000-0000-4000-8000-${String(index + 1).padStart(12, '0')}`
+}
+
+/**
+前のやりとりを、Claude Code のセッションの transcript の形の JSONL にする
+*/
+export function historyTranscript(turns: readonly HistoryTurn[]): string {
+  const sessionId = '00000000-0000-4000-8000-000000000000'
+  return turns.map((turn, index) => {
+    const content = turn.role === 'user' ? turn.text : [{ type: 'text', text: turn.text }]
+    return `${JSON.stringify({
+      // eslint-disable-next-line unicorn/no-null -- transcript の最初の発言は、親を null で示す
+      parentUuid: index === 0 ? null : historyUuid(index - 1),
+      isSidechain: false,
+      type: turn.role,
+      message: { role: turn.role, content },
+      uuid: historyUuid(index),
+      timestamp: new Date(Date.UTC(2026, 11, 1, 0, 0, index)).toISOString(),
+      sessionId,
+    })}\n`
+  }).join('')
+}
+
 /**
 claude plugin eval の 1 つのケースのディレクトリのファイル。キーはケースのディレクトリからのパス
 */
@@ -204,12 +278,19 @@ export function evalCaseFiles(input: EvalCaseInput): Map<string, string> {
   const prompt = ['---', `max_turns: ${String(maxTurns)}`, `timeout_seconds: ${String(timeoutSeconds)}`, 'allowed_tools: [Read, Glob, Grep, Skill]', ...appended, '---', '', input.request, ''].join('\n')
   const files = new Map<string, string>([['prompt.md', prompt]])
   const caseYaml = [`schema_version: "1.1"`, `name: ${quoted(input.name)}`]
+  const history = input.history ?? []
+  const context: string[] = []
   if (input.scaffolds.length > 0) {
-    caseYaml.push('context:', '  scaffold_script: setup.sh')
+    context.push('  scaffold_script: setup.sh')
     const sources = input.scaffolds.map((scaffold, index) => `source "$(dirname "$0")/${scaffoldFile(index, scaffold)}"`)
     files.set('setup.sh', ['#!/usr/bin/env bash', 'set -euo pipefail', ...sources, ''].join('\n'))
     for (const [index, scaffold] of input.scaffolds.entries()) files.set(scaffoldFile(index, scaffold), scaffold.script)
   }
+  if (history.length > 0) {
+    context.push(`  history_file: ${HISTORY_FILE}`)
+    files.set(HISTORY_FILE, historyTranscript(history))
+  }
+  if (context.length > 0) caseYaml.push('context:', ...context)
   files.set('case.yaml', `${caseYaml.join('\n')}\n`)
   for (const [index, outcome] of input.outcomes.entries()) files.set(`graders/then-${String(index + 1)}.md`, graderFile(outcome, input))
   for (const mock of input.mocks) files.set(path.posix.join('mocks', mock.server, `${mock.tool}.md`), mock.content.endsWith('\n') ? mock.content : `${mock.content}\n`)
