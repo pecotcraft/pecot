@@ -39,19 +39,26 @@ pecot の action `board-sync` と `session-finish` を GitHub Actions で呼ぶ�
 
 | トリガー | 検出する変更 |
 |---|---|
-| `pull_request_target`（`opened`・`reopened`・`closed`・`ready_for_review`・`converted_to_draft`） | PR の作成・マージ・クローズ・ドラフトの切り替え |
+| `pull_request`（`opened`・`reopened`・`closed`・`ready_for_review`・`converted_to_draft`） | PR の作成・マージ・クローズ・ドラフトの切り替え |
 | `issues`（`closed`・`reopened`） | Issue のクローズと開き直し |
 | `workflow_dispatch` | Actions の画面からの手での起動 |
 
-次の変化は契機に無いので、拾えません。`schedule` を有効にするか、Actions の画面から `workflow_dispatch` で起動して直します。
+次の変化は、実行の契機になりません。`schedule` を有効にするか、Actions の画面から `workflow_dispatch` で起動して直します。
 
 - blocked by の付け外し
 - カードの移動
 - PR の本文を後から編集して、その PR を Issue と結び付けたとき（`edited`）
+- コンフリクトのある PR の作成・開き直し。GitHub が `pull_request` の実行を開始しない
+- ワークフローが `GITHUB_TOKEN` で作成・更新した PR。GitHub は `pull_request` の実行を承認待ちにするので、書き込み権限のある人が PR の画面で承認するまで実行されない
+
+GitHub は、`pull_request` の契機で、PR を base のブランチにマージした状態のテンプレートを実行します。テンプレートは、PR の中身でなく既定のブランチを checkout します。
+公開リポでも既定の設定のままテンプレートを実行できるよう、`pull_request_target` は使いません。GitHub は、公開リポの `pull_request_target` の実行を既定で禁止します。
+
+fork の PR の実行には secret が渡らないので、`finish` と `sync` はスキップされます。ボードは、次の実行で直ります。
 
 ### merge queue のリポ
 
-PR を merge queue がマージしたときも、`pull_request_target` の `closed` の実行が起こり、secret が渡ります。
+PR を merge queue がマージしたときも、`pull_request` の `closed` の実行が起こり、secret が渡ります。
 
 - 確かめた実行では、actor は PR を作成して queue へ追加した人と同じだった。actor が違う場合は未確認
 - `Closes #N` で閉じた Issue の `issues` の実行も別に起こる。同じ group の実行は順に動き、どちらも成功する
@@ -67,8 +74,8 @@ PR がマージされると、`finish` の job が、`sync` の job の前に `s
 
 `finish` が動くのは、次の 3 つがそろうときだけです。
 
-- `pull_request_target` の `closed` で、PR がマージされた
-- head が同じリポのブランチ。fork の PR は同じ名前の Issue に触れるので対象外
+- `pull_request` の `closed` で、PR がマージされた
+- head が同じリポのブランチ。fork の PR は、secret が渡らず、同じ名前の Issue に触れるので対象外
 - head ブランチの名前の末尾が `/<番号>`（pecot のタスクのブランチの形）。2 ブランチのモードのリリースの PR は head が開発ブランチ（例: `develop`）なので、片付けの対象から外れる
 
 token の変数がそろっていないときは、`finish` もスキップされます。

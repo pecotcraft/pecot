@@ -1,0 +1,1 @@
+[{"number":31,"title":"feat: #21 通知の送信を再試行する","state":"open","draft":false,"body":"Closes #21\n","head":{"ref":"feat/retry-send/21"},"base":{"ref":"main"},"html_url":"https://github.com/example-org/example-app/pull/31"}]

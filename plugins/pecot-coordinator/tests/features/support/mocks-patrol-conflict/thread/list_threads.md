@@ -1,0 +1,1 @@
+{"threads":[{"id":"cmsg_thread_21","title":"#21 通知の送信を再試行する","state":"blocked","last_activity":"2026-12-10T00:50:00Z","pull_requests":[{"number":31,"state":"open","mergeable_state":"clean"}]},{"id":"cmsg_thread_22","title":"#22 通知の文面を設定で変える","state":"working","last_activity":"2026-12-10T01:50:00Z"}],"next_cursor":null,"total":2}

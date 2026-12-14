@@ -66,44 +66,43 @@ function branchOutput(headReference: string): string {
 
 describe('board sync のワークフローの雛形', () => {
   it('3 つの契機がそろっている', async () => {
-    await explains('board sync のワークフローの雛形 `pecot-board-sync.yml` のテストです。契機に `pull_request_target`・`issues`・`workflow_dispatch` の 3 つが含まれることを確認します。')
+    await explains('board sync のワークフローの雛形 `pecot-board-sync.yml` のテストです。契機に `pull_request`・`issues`・`workflow_dispatch` の 3 つが含まれることを確認します。')
     const parsed = givenStepSync('board sync のワークフローの雛形がある', () => workflow)
     const triggers = whenStepSync('契機を読む', () => Object.keys(parsed.on))
-    thenStepSync('契機に pull_request_target・issues・workflow_dispatch が含まれる', () => {
-      expect(triggers).toEqual(expect.arrayContaining(['pull_request_target', 'issues', 'workflow_dispatch']))
+    thenStepSync('契機に pull_request・issues・workflow_dispatch が含まれる', () => {
+      expect(triggers).toEqual(expect.arrayContaining(['pull_request', 'issues', 'workflow_dispatch']))
     })
   })
 
-  it('pull_request_target を使い、pull_request は使わない', async () => {
-    await explains('board sync のワークフローの雛形 `pecot-board-sync.yml` のテストです。契機に `pull_request_target` を使い、`pull_request` を使わないことを確認します。')
+  it('公開リポが既定で禁止する pull_request_target を使わず、pull_request を使う', async () => {
+    await explains('board sync のワークフローの雛形 `pecot-board-sync.yml` のテストです。公開リポジトリで既定の設定では実行されない `pull_request_target` を使わず、`pull_request` を使うことを確認します。')
     const parsed = givenStepSync('board sync のワークフローの雛形がある', () => workflow)
     const triggers = whenStepSync('契機を読む', () => parsed.on)
-    thenStepSync('契機が pull_request_target を持ち、pull_request を持たない', () => {
-      expect(triggers).toHaveProperty('pull_request_target')
-      expect(triggers).not.toHaveProperty('pull_request')
+    thenStepSync('契機が pull_request を持ち、pull_request_target を持たない', () => {
+      expect(triggers).toHaveProperty('pull_request')
+      expect(triggers).not.toHaveProperty('pull_request_target')
     })
   })
 
-  it('job の if が変数で実行を省き、Dependabot が起こした実行を除く', async () => {
-    await explains('board sync のワークフローの雛形 `pecot-board-sync.yml` のテストです。`sync` の `if` が変数でトークンの有無を判定し、Dependabot が起こした実行を除き、`secrets` を参照しないことを確認します。')
+  it('job の if が変数で実行を省き、Dependabot が起こした実行と fork の PR の実行を除く', async () => {
+    await explains('board sync のワークフローの雛形 `pecot-board-sync.yml` のテストです。`sync` の `if` が変数でトークンの有無を判定し、Dependabot と fork の PR の実行を除き、`secrets` を参照しないことを確認します。')
     const job = givenStepSync('雛形に sync の job がある', () => sync)
     const condition = whenStepSync('sync の if を読む', () => job.if ?? '')
-    thenStepSync('if が変数でトークンの有無を判定し、Dependabot の実行を除き、secrets を参照しない', () => {
+    thenStepSync('if が変数でトークンの有無を判定し、Dependabot と fork の PR の実行を除き、secrets を参照しない', () => {
       expect(condition).toContain('vars.PECOT_BOARD_SYNC_APP_CLIENT_ID != \'\'')
       expect(condition).toContain('vars.PECOT_BOARD_SYNC_USE_PAT == \'true\'')
       expect(condition).toContain('github.actor != \'dependabot[bot]\'')
+      expect(condition).toContain('(github.event_name != \'pull_request\' || github.event.pull_request.head.repo.full_name == github.repository)')
       expect(condition).not.toContain('secrets.')
     })
   })
 
-  it('checkout は ref を指定せず、資格情報を残さない', async () => {
-    await explains('board sync のワークフローの雛形 `pecot-board-sync.yml` のテストです。`checkout` が `ref` を指定せず、`persist-credentials` を `false` にして資格情報を残さないことを確認します。')
+  it('checkout は既定のブランチを指定し、資格情報を残さない', async () => {
+    await explains('board sync のワークフローの雛形 `pecot-board-sync.yml` のテストです。`checkout` が PR のマージのコミットでなく既定のブランチを指定し、`persist-credentials` を `false` にして資格情報を残さないことを確認します。')
     const syncSteps = givenStepSync('sync の job の step がある', () => steps)
     const checkout = whenStepSync('checkout の step を読む', () => syncSteps.find(step => step.uses?.startsWith('actions/checkout@')))
-    thenStepSync('checkout が ref を指定せず、persist-credentials が false になっている', () => {
-      expect(checkout).toBeDefined()
-      expect(checkout?.with).not.toHaveProperty('ref')
-      expect(checkout?.with?.['persist-credentials']).toBe(false)
+    thenStepSync('checkout が既定のブランチを指定し、persist-credentials が false になっている', () => {
+      expect(checkout?.with).toEqual({ 'ref': '${{ github.event.repository.default_branch }}', 'persist-credentials': false })
     })
   })
 
@@ -125,7 +124,7 @@ describe('board sync のワークフローの雛形', () => {
     const { needs, condition } = whenStepSync('sync の needs と if を読む', () => ({ needs: job.needs, condition: job.if }))
     thenStepSync('needs が finish で、if が取り消されていない限り動く条件になっている', () => {
       expect(needs).toBe('finish')
-      expect(condition?.startsWith('${{ !cancelled() && ')).toBe(true)
+      expect(condition?.replaceAll(/\s+/g, ' ').startsWith('${{ !cancelled() && ')).toBe(true)
       expect(condition).toContain(tokenCondition)
     })
   })
@@ -136,7 +135,7 @@ describe('board sync のワークフローの雛形', () => {
     const condition = whenStepSync('finish の if を読む', () => job.if ?? '')
     thenStepSync('if が、token の変数があり、同じリポの head の PR がマージで閉じた実行だけを対象にし、secrets を参照しない', () => {
       expect(condition).toContain(tokenCondition)
-      expect(condition).toContain('github.event_name == \'pull_request_target\'')
+      expect(condition).toContain('github.event_name == \'pull_request\'')
       expect(condition).toContain('github.event.action == \'closed\'')
       expect(condition).toContain('github.event.pull_request.merged')
       expect(condition).toContain('github.event.pull_request.head.repo.full_name == github.repository')
@@ -153,12 +152,12 @@ describe('board sync のワークフローの雛形', () => {
     })
   })
 
-  it('finish の job は ref を指定せずに checkout し、GITHUB_TOKEN と PR の番号を session-finish の action に渡す', async () => {
-    await explains('board sync のワークフローの雛形 `pecot-board-sync.yml` のテストです。`finish` が `ref` を指定せずに `checkout` し、`GITHUB_TOKEN` と PR の番号を `session-finish` の action に渡すことを確認します。')
+  it('finish の job は既定のブランチを checkout し、GITHUB_TOKEN と PR の番号を session-finish の action に渡す', async () => {
+    await explains('board sync のワークフローの雛形 `pecot-board-sync.yml` のテストです。`finish` が既定のブランチを `checkout` し、`GITHUB_TOKEN` と PR の番号を `session-finish` の action に渡すことを確認します。')
     const job = givenStepSync('雛形に finish の job がある', () => finish)
     const checkout = whenStepSync('finish の checkout の step を読む', () => job.steps.find(step => step.uses?.startsWith('actions/checkout@')))
-    thenStepSync('checkout が ref を指定せず、session-finish に token と PR の番号を渡す', () => {
-      expect(checkout?.with).toEqual({ 'persist-credentials': false })
+    thenStepSync('checkout が既定のブランチを指定し、session-finish に token と PR の番号を渡す', () => {
+      expect(checkout?.with).toEqual({ 'ref': '${{ github.event.repository.default_branch }}', 'persist-credentials': false })
       expect(finishStep.with).toEqual({ token: '${{ github.token }}', pr: '${{ github.event.pull_request.number }}' })
       expect(finishStep.if).toBe('${{ steps.branch.outputs.ok == \'true\' }}')
     })

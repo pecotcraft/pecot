@@ -153,7 +153,7 @@ describe('workflow_install', () => {
     await thenStep('handoff の雛形のファイルと version が書き出されている', () => {
       expect(result.isError).toBe(false)
       expect(result.read('.github/workflows/pecot-handoff.yml')).toBe(bundledHandoff)
-      expect(result.structured).toMatchObject({ written: true, path: '.github/workflows/pecot-handoff.yml', version: 5 })
+      expect(result.structured).toMatchObject({ written: true, path: '.github/workflows/pecot-handoff.yml', version: 6 })
     })
   })
 

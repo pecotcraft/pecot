@@ -34,6 +34,18 @@ const PECOT_WORKFLOW_TOOLS: readonly string[] = [
   'worktree_remove',
 ]
 
+// slide_dev はプレビューのサーバを常駐させるので許さない
+const PECOT_VISUAL_TOOLS: readonly string[] = [
+  'drawio_create',
+  'evidence_create',
+  'slide_create',
+  'slide_theme',
+  'slide_page',
+  'slide_lint',
+  'slide_sync',
+  'runtime_setup',
+]
+
 const GIT_COMMANDS: readonly string[] = [
   'status', 'log', 'diff', 'show', 'branch', 'rev-parse', 'fetch', 'pull', 'checkout', 'switch',
   'add', 'commit', 'rebase', 'merge', 'stash', 'reset', 'restore', 'rm', 'worktree',
@@ -64,7 +76,34 @@ const ALLOWED_TOOLS: ReadonlyMap<string, readonly string[]> = new Map([
     'Bash(node --test *)',
     ...PECOT_WORKFLOW_TOOLS.map(tool => `mcp__plugin_pecot-w_pecot-workflow__${tool}`),
   ]],
+  ['pecot-visual', [
+    'Write',
+    'Edit',
+    // v-evidence が出力先を作り、v-diagram-creator がアイコンの一覧を読む
+    'Bash(mkdir *)',
+    'Bash(ls *)',
+    ...PECOT_VISUAL_TOOLS.map(tool => `mcp__plugin_pecot-v_pecot-visual__${tool}`),
+  ]],
 ])
+
+export interface ExecutionLimits {
+  readonly maxTurns: number
+  readonly timeoutSeconds: number
+}
+
+const DEFAULT_LIMITS: ExecutionLimits = { maxTurns: 60, timeoutSeconds: 1200 }
+
+// サブエージェントを並列に起こして図を描き、テーマを install する pecot-visual は、claude plugin eval の上限まで許す
+const EXECUTION_LIMITS: ReadonlyMap<string, ExecutionLimits> = new Map([
+  ['pecot-visual', { maxTurns: 200, timeoutSeconds: 3600 }],
+])
+
+/**
+prompt.md の max_turns と timeout_seconds に書く、プラグインごとの上限
+*/
+export function executionLimits(plugin: string): ExecutionLimits {
+  return EXECUTION_LIMITS.get(plugin) ?? DEFAULT_LIMITS
+}
 
 /**
 claude plugin eval の --allow-tools に渡すツール。決まっていないプラグインは空
@@ -117,6 +156,7 @@ export interface EvalCaseInput {
   子のセッションのシステムプロンプトに足す文
   */
   readonly systemPrompts?: readonly string[]
+  readonly limits?: ExecutionLimits
   /**
   依頼の前のやりとり。依頼は、その次の利用者の発言になる
   */
@@ -124,8 +164,8 @@ export interface EvalCaseInput {
 }
 
 function quoted(value: string): string {
-  // JSON の文字列は YAML の二重引用符の文字列としても読める
-  return JSON.stringify(value)
+  // JSON の文字列は YAML の二重引用符の文字列としても読める。claude plugin eval は frontmatter の終わりを値の中の --- でも探すので、- を escape する
+  return JSON.stringify(value).replaceAll(/-{3,}/g, run => String.raw`\u002d`.repeat(run.length))
 }
 
 function escapeRegExp(text: string): string {
@@ -234,7 +274,8 @@ claude plugin eval の 1 つのケースのディレクトリのファイル。�
 export function evalCaseFiles(input: EvalCaseInput): Map<string, string> {
   const systemPrompt = (input.systemPrompts ?? []).join('\n\n')
   const appended = systemPrompt === '' ? [] : [`append_system_prompt: ${quoted(systemPrompt)}`]
-  const prompt = ['---', 'max_turns: 60', 'timeout_seconds: 1200', 'allowed_tools: [Read, Glob, Grep, Skill]', ...appended, '---', '', input.request, ''].join('\n')
+  const { maxTurns, timeoutSeconds } = input.limits ?? DEFAULT_LIMITS
+  const prompt = ['---', `max_turns: ${String(maxTurns)}`, `timeout_seconds: ${String(timeoutSeconds)}`, 'allowed_tools: [Read, Glob, Grep, Skill]', ...appended, '---', '', input.request, ''].join('\n')
   const files = new Map<string, string>([['prompt.md', prompt]])
   const caseYaml = [`schema_version: "1.1"`, `name: ${quoted(input.name)}`]
   const history = input.history ?? []

@@ -98,7 +98,7 @@ const SANDBOX_REVIEW = DEFAULT_BLOCKS_REVIEW
   .replace('      # このリポだけの step\n      - name: Check out the pecot actions\n        uses: actions/checkout@0\n        with:\n          path: .pecot-actions\n\n', '')
   .replace('./.pecot-actions/actions/review-finish', 'pecotcraft/pecot/actions/review-finish@main')
 
-const HANDOFF = 'name: pecot handoff\non: pull_request_target\njobs:\n  handoff:\n    steps:\n      - uses: anthropics/claude-code-action@0\n'
+const HANDOFF = 'name: pecot handoff\non: pull_request\njobs:\n  handoff:\n    steps:\n      - uses: anthropics/claude-code-action@0\n'
 
 interface Check { context: string, integration_id?: number }
 interface Rule { type: string, parameters?: { required_status_checks?: Check[], [key: string]: unknown } }

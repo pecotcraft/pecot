@@ -8,6 +8,7 @@
       "Resource": [
         "arn:aws:cloudformation:<REGION>:<ACCOUNT_ID>:stack/pecot-board-sync/*",
         "arn:aws:cloudformation:<REGION>:<ACCOUNT_ID>:stack/pecot-test-report-history/*",
+        "arn:aws:cloudformation:<REGION>:<ACCOUNT_ID>:stack/pecot-scenario-aws-read/*",
         "arn:aws:cloudformation:<REGION>:<ACCOUNT_ID>:changeSet/*/*"
       ]
     },
@@ -61,7 +62,8 @@
       ],
       "Resource": [
         "arn:aws:iam::<ACCOUNT_ID>:role/pecot-board-sync-*",
-        "arn:aws:iam::<ACCOUNT_ID>:role/pecot-test-report-history-*"
+        "arn:aws:iam::<ACCOUNT_ID>:role/pecot-test-report-history-*",
+        "arn:aws:iam::<ACCOUNT_ID>:role/pecot-scenario-aws-read-*"
       ]
     },
     {
@@ -79,6 +81,24 @@
       "Condition": {
         "StringEquals": {
           "iam:PermissionsBoundary": "arn:aws:iam::<ACCOUNT_ID>:policy/pecot-test-report-history-boundary"
+        }
+      }
+    },
+    {
+      "Sid": "ScenarioAwsReadRolesWithBoundary",
+      "Effect": "Allow",
+      "Action": [
+        "iam:CreateRole",
+        "iam:PutRolePolicy",
+        "iam:DeleteRolePolicy",
+        "iam:AttachRolePolicy",
+        "iam:DetachRolePolicy",
+        "iam:PutRolePermissionsBoundary"
+      ],
+      "Resource": "arn:aws:iam::<ACCOUNT_ID>:role/pecot-scenario-aws-read-*",
+      "Condition": {
+        "StringEquals": {
+          "iam:PermissionsBoundary": "arn:aws:iam::<ACCOUNT_ID>:policy/pecot-scenario-aws-read-boundary"
         }
       }
     },
@@ -211,7 +231,8 @@
       "Resource": [
         "arn:aws:iam::<ACCOUNT_ID>:role/*",
         "arn:aws:iam::<ACCOUNT_ID>:policy/pecot-board-sync-boundary",
-        "arn:aws:iam::<ACCOUNT_ID>:policy/pecot-test-report-history-boundary"
+        "arn:aws:iam::<ACCOUNT_ID>:policy/pecot-test-report-history-boundary",
+        "arn:aws:iam::<ACCOUNT_ID>:policy/pecot-scenario-aws-read-boundary"
       ]
     }
   ]
