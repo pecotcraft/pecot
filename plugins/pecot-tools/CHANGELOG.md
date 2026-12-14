@@ -1,3 +1,34 @@
+# 5.0.0 (2026-12-14)
+
+### 🩹 Fixes
+
+- README と npm のパッケージの README を、公開サイトの各プラグインのページへの案内だけにした。 ([#996](https://github.com/pecotcraft/pecot/pull/996), [#992](https://github.com/pecotcraft/pecot/issues/992))
+  ツールの仕様は、公開サイトの定義書にある。
+
+- テーマの宣言（`pecot-theme.json`）の誤りの文言が、同梱の `THEME.md` の絶対パスを案内するようにした。 ([#1007](https://github.com/pecotcraft/pecot/pull/1007), [#998](https://github.com/pecotcraft/pecot/issues/998))
+  npm の配布物にも `assets/slidev/THEME.md` を入れた。
+  コードのコメントとテストの説明が、消えた設計文書を指さないようにした。
+
+- テストの lint が、Given・When・Then の書式の規則（`scenario-steps.ts`）の変更でも動くようにした。 ([#1113](https://github.com/pecotcraft/pecot/pull/1113), [#1092](https://github.com/pecotcraft/pecot/issues/1092))
+- 開発用の nx のターゲット `test-cuj` を追加した。CUJ のテストを Cucumber.js で実行し、実行の記録を残す。 ([#1117](https://github.com/pecotcraft/pecot/pull/1117), [#1096](https://github.com/pecotcraft/pecot/issues/1096))
+  配布物の動作は変わらない。
+
+- 開発用のシナリオのステップ定義を knip の入口に加えた。配布物の動作は変わらない。 ([#1151](https://github.com/pecotcraft/pecot/pull/1151), [#1097](https://github.com/pecotcraft/pecot/issues/1097))
+- 開発用のシナリオの実行の記録を、テストレポートに載せるテストスイートを加えた。配布物の動作は変わらない。 ([#1205](https://github.com/pecotcraft/pecot/pull/1205), [#1099](https://github.com/pecotcraft/pecot/issues/1099))
+- 配布の処理の共通関数のテストが、`bash -c` を使わずに関数を実行するようにした。配布物の動作は変わらない。 ([#1177](https://github.com/pecotcraft/pecot/pull/1177), [#1130](https://github.com/pecotcraft/pecot/issues/1130))
+- シナリオの実行の target の名前を、`test-cuj` から **`test-features-system`** に改めた。 ([#1146](https://github.com/pecotcraft/pecot/pull/1146), [#1139](https://github.com/pecotcraft/pecot/issues/1139))
+- 開発用の `test-features-eval` は、変わったスキルの `@eval` を 1 度だけ実行し、計画と PR の雛形から eval の記述を外した。 ([#1212](https://github.com/pecotcraft/pecot/pull/1212), [#1209](https://github.com/pecotcraft/pecot/issues/1209))
+  c-start は Ready でなくなった Issue にスレッドを立てず、v-evidence はカードのターンの返信に xlsx の情報を記載する。
+
+### ⚠️  Breaking Changes
+
+- 対応するクライアントを Claude Code だけにした。 ([#1141](https://github.com/pecotcraft/pecot/pull/1141), [#1135](https://github.com/pecotcraft/pecot/issues/1135))
+  GitHub Copilot CLI 向けの manifest・hooks・エージェントの定義と、マーケットプレイスの登録を削除した。
+
+### ❤️ Thank You
+
+- Kohei Hayakawa @kouhei0831
+
 ## 4.0.3 (2026-11-29)
 
 ### 🩹 Fixes

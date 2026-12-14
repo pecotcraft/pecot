@@ -1,3 +1,48 @@
+## 0.6.0 (2026-12-14)
+
+### 🚀 Features
+
+- MCP ツール `app_create` を追加した。GitHub App を作成し、鍵を組織かリポの Actions に登録する。 ([#1124](https://github.com/pecotcraft/pecot/pull/1124), [#1103](https://github.com/pecotcraft/pecot/issues/1103))
+  秘密鍵は会話と結果に含めない。ツールの打ち切りを 15 分にした。
+
+- 計画のコメントを Story・Rules・Questions の h2 にし、シナリオごとに Given・When・Then の語の後ろに文を続けて書く形にした。 ([#1147](https://github.com/pecotcraft/pecot/pull/1147), [#1140](https://github.com/pecotcraft/pecot/issues/1140))
+  計画の見出しと折りたたみのチェックと、CUJ の「流す先」の項目を削除した。
+  Questions には、決定のカードの問いと選ばれた案をそのまま写す形にした。
+
+
+### 🩹 Fixes
+
+- 独自の worktree の機能（スキル・MCP ツール・設定・フック・wtN の扱い）を廃止した。 ([#994](https://github.com/pecotcraft/pecot/pull/994), [#991](https://github.com/pecotcraft/pecot/issues/991))
+  スキル w-repo-add・w-release と、`release_check`・github-ops の `release-create` も廃止した。
+  リポの登録は w-onboarding が行う。
+
+- w-release の取り残しを消した。 ([#1012](https://github.com/pecotcraft/pecot/pull/1012), [#997](https://github.com/pecotcraft/pecot/issues/997))
+  `project_link` の `changelog_file`・`package`・`clear_packages`・`release_type` が無くなる。
+  `pr_check` の `pr/release`・`title-scope` と、release-check の入力 `version`・`package` も無くなる。
+
+- テーマの宣言（`pecot-theme.json`）の誤りの文言が、同梱の `THEME.md` の絶対パスを案内するようにした。 ([#1007](https://github.com/pecotcraft/pecot/pull/1007), [#998](https://github.com/pecotcraft/pecot/issues/998))
+  npm の配布物にも `assets/slidev/THEME.md` を入れた。
+  コードのコメントとテストの説明が、消えた設計文書を指さないようにした。
+
+- 同梱するコードのコメントが、actions の定義書の review-finish を指すようにした。 ([#1004](https://github.com/pecotcraft/pecot/pull/1004), [#999](https://github.com/pecotcraft/pecot/issues/999))
+- 自動レビューの後始末（review-finish）の判定から、action が渡さない入力の形と、その形だけが生む値を消した。PR に書くコメントと判定は変わらない。 ([#1018](https://github.com/pecotcraft/pecot/pull/1018), [#1008](https://github.com/pecotcraft/pecot/issues/1008))
+- テストの本体を、Given・When・Then の 3 種類の step に分けて書き直した。ライブラリの動作は変わらない。 ([#1116](https://github.com/pecotcraft/pecot/pull/1116), [#1089](https://github.com/pecotcraft/pecot/issues/1089))
+- GitHub App の manifest を同梱した。manifest を読むツールは後の版で追加するので、利用者の操作は変わらない。 ([#1111](https://github.com/pecotcraft/pecot/pull/1111), [#1102](https://github.com/pecotcraft/pecot/issues/1102))
+- テストレベルの表を `test-levels.txt` に改めた。 ([#1167](https://github.com/pecotcraft/pecot/pull/1167), [#1158](https://github.com/pecotcraft/pecot/issues/1158))
+  値は JSTQB のテストレベル（`component`・`component-integration`・`system-integration`・`system`）にした。
+
+- 本文の検証と `Closes #N` の探索が、インラインコードを GitHub と同じ形（CommonMark と GFM）で見つけるようにした。 ([#1003](https://github.com/pecotcraft/pecot/pull/1003), [#981](https://github.com/pecotcraft/pecot/issues/981))
+  改行をまたぐコードスパンの中身を検証にかけず、コードスパンの中の改行を段落の改行に数えない。
+  インラインコードで始まる行の前の改行は、段落の改行として止める。
+
+- **ラベル起動の自動処理を消した**。w-auto・auto の 3 つの action・`name: "auto"` が無くなる。 ([#993](https://github.com/pecotcraft/pecot/pull/993), [#990](https://github.com/pecotcraft/pecot/issues/990))
+  入れているリポは、`.github/workflows/pecot-auto.yml`・起動ラベル・`PECOT_AUTO_` で始まる変数を消す。
+  消すまでは、起動ラベルを付けると `pecot-auto.yml` が失敗する。
+
+### ❤️ Thank You
+
+- Kohei Hayakawa @kouhei0831
+
 ## 0.5.1 (2026-11-30)
 
 ### 🩹 Fixes

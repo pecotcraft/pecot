@@ -1,3 +1,61 @@
+## 0.2.0 (2026-12-14)
+
+### 🚀 Features
+
+- `c-coordinate` を、作業を始めさせる `c-start` と、巡回でスレッドを点検する `c-patrol` に分ける。 ([#1032](https://github.com/pecotcraft/pecot/pull/1032), [#1027](https://github.com/pecotcraft/pecot/issues/1027))
+  もう出したかはチャットで判断し、チャットには返事・着手のカード・計画の承認だけを出す。
+
+- c-start が、利用者が名指しした Epic の分解のスレッドを立て、マージの後に w-issueize で各フェーズを Issue として登録させる。 ([#1074](https://github.com/pecotcraft/pecot/pull/1074), [#1073](https://github.com/pecotcraft/pecot/issues/1073))
+- c-start は、スレッドが発見の Step で出したシナリオの合意のカードを、「シナリオが届いています」の定型の 1 行と一緒にプロジェクトのチャットに出す。 ([#1123](https://github.com/pecotcraft/pecot/pull/1123), [#1112](https://github.com/pecotcraft/pecot/issues/1112))
+  w-active と w-quick の合意のカードの問いは、`#<Issue の番号> をこのシナリオの案で計画してよいですか` の定型にする。
+
+- 計画のコメントを Story・Rules・Questions の h2 にし、シナリオごとに Given・When・Then の語の後ろに文を続けて書く形にした。 ([#1147](https://github.com/pecotcraft/pecot/pull/1147), [#1140](https://github.com/pecotcraft/pecot/issues/1140))
+  計画の見出しと折りたたみのチェックと、CUJ の「流す先」の項目を削除した。
+  Questions には、決定のカードの問いと選ばれた案をそのまま写す形にした。
+
+- Epic の本文には目的と利用者にとっての変化だけを記載し、依頼から範囲が読み取れないときは本文を書く前に聞く。w-backlog は、題と本文を示して決定のカードで確かめてから起票する。 ([#1169](https://github.com/pecotcraft/pecot/pull/1169), [#1159](https://github.com/pecotcraft/pecot/issues/1159))
+  c-start は、利用者の発言を引用してスレッドに w-backlog での Epic の起票を依頼する。
+
+- c-coordinate は、頼まれると**定期の巡回**の予定タスクを置く。 ([#993](https://github.com/pecotcraft/pecot/pull/993), [#990](https://github.com/pecotcraft/pecot/issues/990))
+  割り振り済みでない Ready の Issue は、起動するかを Issue ごとに**決定のカード**で聞き、承認されたものだけスレッドを起こす。
+
+- c-coordinate は、スレッドを起こす場所（RC とクラウド）を選ばず、承認された Issue ごとに新しいスレッドを起こす。 ([#1001](https://github.com/pecotcraft/pecot/pull/1001), [#1000](https://github.com/pecotcraft/pecot/issues/1000))
+  計画の承認は、Issue と計画のコメントへのリンクを持つ定型の投稿で、1 件ずつ頼む。
+
+
+### 🩹 Fixes
+
+- README と npm のパッケージの README を、公開サイトの各プラグインのページへの案内だけにした。 ([#996](https://github.com/pecotcraft/pecot/pull/996), [#992](https://github.com/pecotcraft/pecot/issues/992))
+  ツールの仕様は、公開サイトの定義書にある。
+
+- c-start・c-patrol の文を、することを書く肯定の文にそろえ、frontmatter に `when_to_use` を足した。手順の中身は変えていない。 ([#1055](https://github.com/pecotcraft/pecot/pull/1055), [#1035](https://github.com/pecotcraft/pecot/issues/1035))
+- c-start・c-patrol で、読み手が異なる操作を推測しうる多義の動詞を置き換え、省いた項を追記した。手順の中身は変えていない。 ([#1065](https://github.com/pecotcraft/pecot/pull/1065), [#1054](https://github.com/pecotcraft/pecot/issues/1054))
+- c-start と c-patrol は、スキルを使うターンのたびに Step 1 からボード・チャット・PR・スレッドを読み直して判断する。 ([#1109](https://github.com/pecotcraft/pecot/pull/1109), [#1081](https://github.com/pecotcraft/pecot/issues/1081))
+  c-start はカードを出す前にブランチ・開いた PR・スレッドを読み、c-patrol はスレッドの状態にかかわらず開いた PR の `mergeable_state` を読む。
+
+- テストの lint が、Given・When・Then の書式の規則（`scenario-steps.ts`）の変更でも動くようにした。 ([#1113](https://github.com/pecotcraft/pecot/pull/1113), [#1092](https://github.com/pecotcraft/pecot/issues/1092))
+- 開発用の nx のターゲット `test-cuj` を追加した。CUJ のテストを Cucumber.js で実行し、実行の記録を残す。 ([#1117](https://github.com/pecotcraft/pecot/pull/1117), [#1096](https://github.com/pecotcraft/pecot/issues/1096))
+  配布物の動作は変わらない。
+
+- 開発用のシナリオの実行の記録を、テストレポートに載せるテストスイートを加えた。配布物の動作は変わらない。 ([#1205](https://github.com/pecotcraft/pecot/pull/1205), [#1099](https://github.com/pecotcraft/pecot/issues/1099))
+- 対応するクライアントを Claude Code だけにした。 ([#1141](https://github.com/pecotcraft/pecot/pull/1141), [#1135](https://github.com/pecotcraft/pecot/issues/1135))
+  GitHub Copilot CLI 向けの manifest・hooks・エージェントの定義と、マーケットプレイスの登録を削除した。
+
+- c-patrol は、利用者が巡回を始める・止める・時刻を変えるよう頼んだとき、スレッドと PR を読まずに、巡回の予定タスクを設定・変更・停止する。 ([#1185](https://github.com/pecotcraft/pecot/pull/1185), [#1138](https://github.com/pecotcraft/pecot/issues/1138))
+- シナリオの実行の target の名前を、`test-cuj` から **`test-features-system`** に改めた。 ([#1146](https://github.com/pecotcraft/pecot/pull/1146), [#1139](https://github.com/pecotcraft/pecot/issues/1139))
+- 開発用の `test-features-eval` は、変わったスキルの `@eval` を 1 度だけ実行し、計画と PR の雛形から eval の記述を外した。 ([#1212](https://github.com/pecotcraft/pecot/pull/1212), [#1209](https://github.com/pecotcraft/pecot/issues/1209))
+  c-start は Ready でなくなった Issue にスレッドを立てず、v-evidence はカードのターンの返信に xlsx の情報を記載する。
+
+- スキルが利用者に聞く・承認を頼む手を、AskUserQuestion と地の文から、決定のカードだけにした。 ([#1005](https://github.com/pecotcraft/pecot/pull/1005), [#980](https://github.com/pecotcraft/pecot/issues/980))
+  出し方は w-help の「利用者に聞く」にまとめた。c-coordinate は、カードで待つスレッドを再開させない。
+
+- c-coordinate の**定期の巡回**は、coordinator が起こすスレッドに予定タスクを置かせ、coordinator の会話に届ける。 ([#1020](https://github.com/pecotcraft/pecot/pull/1020), [#1006](https://github.com/pecotcraft/pecot/issues/1006))
+  coordinator の会話には予定タスクを作るツールが無く、巡回を置けなかった。間隔を変える・止めるときも、スレッドに予定タスクを直させる・消させる。
+
+### ❤️ Thank You
+
+- Kohei Hayakawa @kouhei0831
+
 ## 0.1.2 (2026-11-30)
 
 ### 🩹 Fixes

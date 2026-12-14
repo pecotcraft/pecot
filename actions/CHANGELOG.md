@@ -1,3 +1,60 @@
+# 2.0.0 (2026-12-14)
+
+### 🩹 Fixes
+
+- README と npm のパッケージの README を、公開サイトの各プラグインのページへの案内だけにした。 ([#996](https://github.com/pecotcraft/pecot/pull/996), [#992](https://github.com/pecotcraft/pecot/issues/992))
+  ツールの仕様は、公開サイトの定義書にある。
+
+- テーマの宣言（`pecot-theme.json`）の誤りの文言が、同梱の `THEME.md` の絶対パスを案内するようにした。 ([#1007](https://github.com/pecotcraft/pecot/pull/1007), [#998](https://github.com/pecotcraft/pecot/issues/998))
+  npm の配布物にも `assets/slidev/THEME.md` を入れた。
+  コードのコメントとテストの説明が、消えた設計文書を指さないようにした。
+
+- 同梱するコードのコメントが、actions の定義書の review-finish を指すようにした。 ([#1004](https://github.com/pecotcraft/pecot/pull/1004), [#999](https://github.com/pecotcraft/pecot/issues/999))
+- 自動レビューの後始末（review-finish）の判定から、action が渡さない入力の形と、その形だけが生む値を消した。PR に書くコメントと判定は変わらない。 ([#1018](https://github.com/pecotcraft/pecot/pull/1018), [#1008](https://github.com/pecotcraft/pecot/issues/1008))
+- 配る雛形の claude-code-action を v1.0.290 に、create-github-app-token を v3.4.0 に上げた。 ([#1019](https://github.com/pecotcraft/pecot/pull/1019), [#1009](https://github.com/pecotcraft/pecot/issues/1009))
+  雛形の 1 行目の版は変えていない。
+
+- 依存パッケージを 3 件更新。 ([#1083](https://github.com/pecotcraft/pecot/pull/1083))
+  `actions/setup-node` を 7.1.0 から 7.2.0 に更新。
+  `anthropics/claude-code-action` を 1.0.290 から 1.0.296 に更新、ほか 1 件。
+
+- テストを Given・When・Then の step に分け、テストスイートと lint で書式を確かめるようにした。配布物の動作は変わらない。 ([#1119](https://github.com/pecotcraft/pecot/pull/1119), [#1093](https://github.com/pecotcraft/pecot/issues/1093))
+- MCP ツール `app_create` を追加した。GitHub App を作成し、鍵を組織かリポの Actions に登録する。 ([#1124](https://github.com/pecotcraft/pecot/pull/1124), [#1103](https://github.com/pecotcraft/pecot/issues/1103))
+  秘密鍵は会話と結果に含めない。ツールの打ち切りを 15 分にした。
+
+- 計画のコメントを Story・Rules・Questions の h2 にし、シナリオごとに Given・When・Then の語の後ろに文を続けて書く形にした。 ([#1147](https://github.com/pecotcraft/pecot/pull/1147), [#1140](https://github.com/pecotcraft/pecot/issues/1140))
+  計画の見出しと折りたたみのチェックと、CUJ の「流す先」の項目を削除した。
+  Questions には、決定のカードの問いと選ばれた案をそのまま写す形にした。
+
+- 雛形 board-sync と handoff の契機を `pull_request` に変更し、公開リポでの `startup_failure` を解消した。 ([#1176](https://github.com/pecotcraft/pecot/pull/1176), [#1165](https://github.com/pecotcraft/pecot/issues/1165))
+  雛形の版は board-sync が 3、handoff が 6 になる。
+
+- 依存パッケージを 3 件更新。 ([#1198](https://github.com/pecotcraft/pecot/pull/1198))
+  `github/codeql-action/init` を 4.39.5 から 4.39.6 に更新。
+  `github/codeql-action/analyze` を 4.39.5 から 4.39.6 に更新、ほか 1 件。
+
+- 本文の検証と `Closes #N` の探索が、インラインコードを GitHub と同じ形（CommonMark と GFM）で見つけるようにした。 ([#1003](https://github.com/pecotcraft/pecot/pull/1003), [#981](https://github.com/pecotcraft/pecot/issues/981))
+  改行をまたぐコードスパンの中身を検証にかけず、コードスパンの中の改行を段落の改行に数えない。
+  インラインコードで始まる行の前の改行は、段落の改行として止める。
+
+### ⚠️  Breaking Changes
+
+- **ラベル起動の自動処理を消した**。w-auto・auto の 3 つの action・`name: "auto"` が無くなる。 ([#993](https://github.com/pecotcraft/pecot/pull/993), [#990](https://github.com/pecotcraft/pecot/issues/990))
+  入れているリポは、`.github/workflows/pecot-auto.yml`・起動ラベル・`PECOT_AUTO_` で始まる変数を消す。
+  消すまでは、起動ラベルを付けると `pecot-auto.yml` が失敗する。
+
+- w-release の取り残しを消した。 ([#1012](https://github.com/pecotcraft/pecot/pull/1012), [#997](https://github.com/pecotcraft/pecot/issues/997))
+  `project_link` の `changelog_file`・`package`・`clear_packages`・`release_type` が無くなる。
+  `pr_check` の `pr/release`・`title-scope` と、release-check の入力 `version`・`package` も無くなる。
+
+- 独自の worktree の機能（スキル・MCP ツール・設定・フック・wtN の扱い）を廃止した。 ([#994](https://github.com/pecotcraft/pecot/pull/994), [#991](https://github.com/pecotcraft/pecot/issues/991))
+  スキル w-repo-add・w-release と、`release_check`・github-ops の `release-create` も廃止した。
+  リポの登録は w-onboarding が行う。
+
+### ❤️ Thank You
+
+- Kohei Hayakawa @kouhei0831
+
 ## 1.3.1 (2026-11-30)
 
 ### 🩹 Fixes

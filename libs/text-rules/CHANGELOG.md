@@ -1,3 +1,17 @@
+## 0.2.15 (2026-12-14)
+
+### 🩹 Fixes
+
+- `glob` を 13.0.6 から 13.0.7 に更新。 ([#1010](https://github.com/pecotcraft/pecot/pull/1010))
+- 文章の規則の確認から `textlint-rule-preset-ai-words-ja` を外した。規則 `no-ai-words` が違反を報告しなくなった。 ([#1072](https://github.com/pecotcraft/pecot/pull/1072), [#1067](https://github.com/pecotcraft/pecot/issues/1067))
+- テストを Given・When・Then の step に分け、テストスイートと lint で書式を確かめるようにした。配布物の動作は変わらない。 ([#1119](https://github.com/pecotcraft/pecot/pull/1119), [#1093](https://github.com/pecotcraft/pecot/issues/1093))
+- 文の規則の確認が `.feature` のファイルを読むようにした。 ([#1182](https://github.com/pecotcraft/pecot/pull/1182), [#1127](https://github.com/pecotcraft/pecot/issues/1127))
+  名前・説明・step の文・コメントに規則をかけ、doc string と表のセルは対象外にした。
+
+### ❤️ Thank You
+
+- Kohei Hayakawa @kouhei0831
+
 ## 0.2.14 (2026-11-29)
 
 ### 🩹 Fixes

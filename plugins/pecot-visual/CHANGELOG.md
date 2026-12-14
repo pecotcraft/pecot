@@ -1,3 +1,56 @@
+# 5.0.0 (2026-12-14)
+
+### 🩹 Fixes
+
+- リリース監査の例外の一覧の説明が、リリースの手順の新しい置き場所を指すようにした。 ([#994](https://github.com/pecotcraft/pecot/pull/994), [#991](https://github.com/pecotcraft/pecot/issues/991))
+- README と npm のパッケージの README を、公開サイトの各プラグインのページへの案内だけにした。 ([#996](https://github.com/pecotcraft/pecot/pull/996), [#992](https://github.com/pecotcraft/pecot/issues/992))
+  ツールの仕様は、公開サイトの定義書にある。
+
+- テーマの宣言（`pecot-theme.json`）の誤りの文言が、同梱の `THEME.md` の絶対パスを案内するようにした。 ([#1007](https://github.com/pecotcraft/pecot/pull/1007), [#998](https://github.com/pecotcraft/pecot/issues/998))
+  npm の配布物にも `assets/slidev/THEME.md` を入れた。
+  コードのコメントとテストの説明が、消えた設計文書を指さないようにした。
+
+- v-evidence・v-slidev・v-drawio が利用者に聞く手を、地の文とプランモードから、決定のカードだけにした。 ([#1014](https://github.com/pecotcraft/pecot/pull/1014), [#1011](https://github.com/pecotcraft/pecot/issues/1011))
+  v-diagram-creator は利用者に聞かず、問いを main に返す。
+
+- `cross-spawn` を 7.0.6 から 7.1.2 に更新。 ([#1025](https://github.com/pecotcraft/pecot/pull/1025))
+- v-drawio・v-evidence・v-slidev を、太字の流れの 1 行と `## 手順` の下の `### Step N` の形にそろえた。 ([#1055](https://github.com/pecotcraft/pecot/pull/1055), [#1035](https://github.com/pecotcraft/pecot/issues/1035))
+  v-drawio の XML の構造と v-slidev の talk-dir の同期は references に移した。
+
+- `ws` を 8.22.0 から 8.23.1 に更新。 ([#1048](https://github.com/pecotcraft/pecot/pull/1048))
+- v-drawio・v-evidence・v-slidev で、読み手が異なる操作を推測しうる多義の動詞を置き換え、省いた項を追記した。 ([#1065](https://github.com/pecotcraft/pecot/pull/1065), [#1054](https://github.com/pecotcraft/pecot/issues/1054))
+  references から別の references へのリンクを、SKILL.md の手順からの直接のリンクにした。
+
+- 文章の規則の確認から `textlint-rule-preset-ai-words-ja` を外した。規則 `no-ai-words` が違反を報告しなくなった。 ([#1072](https://github.com/pecotcraft/pecot/pull/1072), [#1067](https://github.com/pecotcraft/pecot/issues/1067))
+- `dompurify` を 3.4.17 から 3.5.1 に更新。 ([#1076](https://github.com/pecotcraft/pecot/pull/1076), [#1075](https://github.com/pecotcraft/pecot/issues/1075))
+- slidev の `eslint.config.js` で、テストの本体を Given・When・Then の step に分ける規則 `test-scenario/steps` を有効にした。 ([#1120](https://github.com/pecotcraft/pecot/pull/1120), [#1091](https://github.com/pecotcraft/pecot/issues/1091))
+- 開発用の nx のターゲット `test-cuj` を追加した。CUJ のテストを Cucumber.js で実行し、実行の記録を残す。 ([#1117](https://github.com/pecotcraft/pecot/pull/1117), [#1096](https://github.com/pecotcraft/pecot/issues/1096))
+  配布物の動作は変わらない。
+
+- 開発用のシナリオのステップ定義を knip の入口に加えた。配布物の動作は変わらない。 ([#1151](https://github.com/pecotcraft/pecot/pull/1151), [#1097](https://github.com/pecotcraft/pecot/issues/1097))
+- 開発用のシナリオの実行の記録を、テストレポートに載せるテストスイートを加えた。配布物の動作は変わらない。 ([#1205](https://github.com/pecotcraft/pecot/pull/1205), [#1099](https://github.com/pecotcraft/pecot/issues/1099))
+- 文の規則の確認が `.feature` のファイルを読むようにした。 ([#1182](https://github.com/pecotcraft/pecot/pull/1182), [#1127](https://github.com/pecotcraft/pecot/issues/1127))
+  名前・説明・step の文・コメントに規則をかけ、doc string と表のセルは対象外にした。
+
+- 配布の処理の共通関数のテストが、`bash -c` を使わずに関数を実行するようにした。配布物の動作は変わらない。 ([#1177](https://github.com/pecotcraft/pecot/pull/1177), [#1130](https://github.com/pecotcraft/pecot/issues/1130))
+- v-evidence・v-slidev・v-drawio が決定のカードを提示したターンの返信を、提示の報告とカードに無い情報だけにした。利用者は、タイトルやテーマをカードの選択肢から答える。 ([#1194](https://github.com/pecotcraft/pecot/pull/1194), [#1136](https://github.com/pecotcraft/pecot/issues/1136))
+- シナリオの実行の target の名前を、`test-cuj` から **`test-features-system`** に改めた。 ([#1146](https://github.com/pecotcraft/pecot/pull/1146), [#1139](https://github.com/pecotcraft/pecot/issues/1139))
+- 開発用の `test-features-eval` は、変わったスキルの `@eval` を 1 度だけ実行し、計画と PR の雛形から eval の記述を外した。 ([#1212](https://github.com/pecotcraft/pecot/pull/1212), [#1209](https://github.com/pecotcraft/pecot/issues/1209))
+  c-start は Ready でなくなった Issue にスレッドを立てず、v-evidence はカードのターンの返信に xlsx の情報を記載する。
+
+- `js-yaml` を 4.3.2 から 5.5.0 に更新。 ([#230](https://github.com/pecotcraft/pecot/pull/230))
+- `mime-types` を 2.1.35 から 3.0.2 に更新。 ([#232](https://github.com/pecotcraft/pecot/pull/232))
+- `uuid` を 13.0.2 から 14.0.3 に更新。 ([#233](https://github.com/pecotcraft/pecot/pull/233))
+
+### ⚠️  Breaking Changes
+
+- 対応するクライアントを Claude Code だけにした。 ([#1141](https://github.com/pecotcraft/pecot/pull/1141), [#1135](https://github.com/pecotcraft/pecot/issues/1135))
+  GitHub Copilot CLI 向けの manifest・hooks・エージェントの定義と、マーケットプレイスの登録を削除した。
+
+### ❤️ Thank You
+
+- Kohei Hayakawa @kouhei0831
+
 ## 4.0.3 (2026-11-29)
 
 ### 🩹 Fixes

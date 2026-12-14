@@ -1,3 +1,116 @@
+# 14.0.0 (2026-12-14)
+
+### 🚀 Features
+
+- w-active・w-quick に、シナリオに合意する発見の Step と、テストを先に commit する実装の手順を追加する。 ([#1121](https://github.com/pecotcraft/pecot/pull/1121), [#1095](https://github.com/pecotcraft/pecot/issues/1095))
+  計画のテンプレートの `### E2E` は `### Scenarios` と `### Verification` に変わり、PR の Verified はシナリオごとの節になる。
+
+- MCP ツール `app_create` を追加した。GitHub App を作成し、鍵を組織かリポの Actions に登録する。 ([#1124](https://github.com/pecotcraft/pecot/pull/1124), [#1103](https://github.com/pecotcraft/pecot/issues/1103))
+  秘密鍵は会話と結果に含めない。ツールの打ち切りを 15 分にした。
+
+- 実行の target の名前を、`test-cuj`・`test-eval` から `test-features-system` に改めた。 ([#1146](https://github.com/pecotcraft/pecot/pull/1146), [#1139](https://github.com/pecotcraft/pecot/issues/1139))
+  エージェントの判断で Then が決まる Scenario には `@eval` のタグを付け、複数回の実行の score を閾値と比べて判定するようにした。
+  計画のレビューは、この判定になっていない Scenario を指摘する。
+
+- 計画のコメントを Story・Rules・Questions の h2 にし、シナリオごとに Given・When・Then の語の後ろに文を続けて書く形にした。 ([#1147](https://github.com/pecotcraft/pecot/pull/1147), [#1140](https://github.com/pecotcraft/pecot/issues/1140))
+  計画の見出しと折りたたみのチェックと、CUJ の「流す先」の項目を削除した。
+  Questions には、決定のカードの問いと選ばれた案をそのまま写す形にした。
+
+- 計画のシナリオのテストレベルを、JSTQB の名前で `（システムテスト）` の形で書くようにした。 ([#1167](https://github.com/pecotcraft/pecot/pull/1167), [#1158](https://github.com/pecotcraft/pecot/issues/1158))
+  w-plan-reviewer は、4 つのテストレベルのどれでもないシナリオも指摘する。
+  スキルの「試験環境」「検証用のリポ」を「テスト環境」「テスト環境のリポ」に改めた。
+
+- Epic の本文には目的と利用者にとっての変化だけを記載し、依頼から範囲が読み取れないときは本文を書く前に聞く。w-backlog は、題と本文を示して決定のカードで確かめてから起票する。 ([#1169](https://github.com/pecotcraft/pecot/pull/1169), [#1159](https://github.com/pecotcraft/pecot/issues/1159))
+  c-start は、利用者の発言を引用してスレッドに w-backlog での Epic の起票を依頼する。
+
+- w-pr が作成する PR の Verified に、計画の Rule とシナリオの見出しを同じ文と階層で写し、各シナリオの下に Red と Green の出力を載せる。 ([#1184](https://github.com/pecotcraft/pecot/pull/1184), [#1164](https://github.com/pecotcraft/pecot/issues/1164))
+  計画の Rules が「なし」なら、シナリオを省いた理由を 1 行で記載する。
+
+- w-ready は、サブタスクの Issue を作る前に、題と本文の全文を返信に書き、この内容で起票してよいかを決定のカードで聞く。 ([#1170](https://github.com/pecotcraft/pecot/pull/1170), [#1166](https://github.com/pecotcraft/pecot/issues/1166))
+  依頼と Epic から、サブタスクで扱う内容を読み取れないときは、題と本文を書く前に、決定のカードで詳細を聞く。
+  Claude が題と本文を示した決定のカードで起票を提案し、利用者が起票を選んだときは、聞き直さずに Issue を作る。
+
+
+### 🩹 Fixes
+
+- README と npm のパッケージの README を、公開サイトの各プラグインのページへの案内だけにした。 ([#996](https://github.com/pecotcraft/pecot/pull/996), [#992](https://github.com/pecotcraft/pecot/issues/992))
+  ツールの仕様は、公開サイトの定義書にある。
+
+- 配る雛形の claude-code-action を v1.0.290 に、create-github-app-token を v3.4.0 に上げた。 ([#1019](https://github.com/pecotcraft/pecot/pull/1019), [#1009](https://github.com/pecotcraft/pecot/issues/1009))
+  雛形の 1 行目の版は変えていない。
+
+- w-help の **CUJ の実行方法** に、作業ツリーで build した MCP サーバを子の CLI に渡す手順を足した。 ([#1016](https://github.com/pecotcraft/pecot/pull/1016), [#1013](https://github.com/pecotcraft/pecot/issues/1013))
+- 計画の承認のカードの問いを、Issue の題から `[Task]` などの種別の接頭辞を外した文にした。 ([#1032](https://github.com/pecotcraft/pecot/pull/1032), [#1027](https://github.com/pecotcraft/pecot/issues/1027))
+- pecot-w のスキルの文を、することを書く肯定の文にそろえ、見出しを中身を表す名詞にした。 ([#1055](https://github.com/pecotcraft/pecot/pull/1055), [#1035](https://github.com/pecotcraft/pecot/issues/1035))
+  マージされた後の片付けは `w-help/references/after-merge.md` の 1 か所にまとめた。
+
+- 自動レビュー（w-review）が、PR の本文と PR で変えた文書を読み、 ([#1045](https://github.com/pecotcraft/pecot/pull/1045), [#1038](https://github.com/pecotcraft/pecot/issues/1038))
+  定義の無い符号・書かれていない経緯・指す先の定まらない参照を、`[tech]` の指摘として示すようになった。
+
+- pecot-w のスキルで、読み手が異なる操作を推測しうる多義の動詞を置き換え、省いた項を追記した。 ([#1065](https://github.com/pecotcraft/pecot/pull/1065), [#1054](https://github.com/pecotcraft/pecot/issues/1054))
+  references から別の references へのリンクを、SKILL.md の手順からの直接のリンクにした。
+  w-pr の `wait-pr.cjs` と w-onboarding の `detect-sibling-config.cjs` の出力を英語にした。
+
+- 依存パッケージを 3 件更新。 ([#1083](https://github.com/pecotcraft/pecot/pull/1083))
+  `actions/setup-node` を 7.1.0 から 7.2.0 に更新。
+  `anthropics/claude-code-action` を 1.0.290 から 1.0.296 に更新、ほか 1 件。
+
+- テストの本体を **Given・When・Then の step** に分割し、テストレポートで前提・操作・結果を読めるようにした。 ([#1115](https://github.com/pecotcraft/pecot/pull/1115), [#1090](https://github.com/pecotcraft/pecot/issues/1090))
+- 開発用の nx のターゲット `test-cuj` を追加した。CUJ のテストを Cucumber.js で実行し、実行の記録を残す。 ([#1117](https://github.com/pecotcraft/pecot/pull/1117), [#1096](https://github.com/pecotcraft/pecot/issues/1096))
+  配布物の動作は変わらない。
+
+- 開発用のシナリオのステップ定義を knip の入口に加えた。配布物の動作は変わらない。 ([#1151](https://github.com/pecotcraft/pecot/pull/1151), [#1097](https://github.com/pecotcraft/pecot/issues/1097))
+- 開発用の nx のターゲット `test-eval` を追加した。スキルの eval を `claude plugin eval` で実行し、実行の記録を残す。 ([#1132](https://github.com/pecotcraft/pecot/pull/1132), [#1098](https://github.com/pecotcraft/pecot/issues/1098))
+  配布物の動作は変わらない。
+
+- 開発用のシナリオの実行の記録を、テストレポートに載せるテストスイートを加えた。配布物の動作は変わらない。 ([#1205](https://github.com/pecotcraft/pecot/pull/1205), [#1099](https://github.com/pecotcraft/pecot/issues/1099))
+- GitHub App の manifest を同梱した。manifest を読むツールは後の版で追加するので、利用者の操作は変わらない。 ([#1111](https://github.com/pecotcraft/pecot/pull/1111), [#1102](https://github.com/pecotcraft/pecot/issues/1102))
+- c-start は、スレッドが発見の Step で出したシナリオの合意のカードを、「シナリオが届いています」の定型の 1 行と一緒にプロジェクトのチャットに出す。 ([#1123](https://github.com/pecotcraft/pecot/pull/1123), [#1112](https://github.com/pecotcraft/pecot/issues/1112))
+  w-active と w-quick の合意のカードの問いは、`#<Issue の番号> をこのシナリオの案で計画してよいですか` の定型にする。
+
+- w-quick の発見の手順を、**3 段に分ける前の文**に戻した。 ([#1206](https://github.com/pecotcraft/pecot/pull/1206), [#1133](https://github.com/pecotcraft/pecot/issues/1133))
+- w-help の参照「CUJ の実行方法」で、EnterPlanMode・ExitPlanMode・AskUserQuestion を使う CUJ の確かめ方を変えた。 ([#1168](https://github.com/pecotcraft/pecot/pull/1168), [#1163](https://github.com/pecotcraft/pecot/issues/1163))
+  tmux の対話のセッションの代わりに、coordinator に立ててもらう試験のスレッドで確かめる。
+
+- 雛形 board-sync と handoff の契機を `pull_request` に変更し、公開リポでの `startup_failure` を解消した。 ([#1176](https://github.com/pecotcraft/pecot/pull/1176), [#1165](https://github.com/pecotcraft/pecot/issues/1165))
+  雛形の版は board-sync が 3、handoff が 6 になる。
+
+- 依存パッケージを 3 件更新。 ([#1198](https://github.com/pecotcraft/pecot/pull/1198))
+  `github/codeql-action/init` を 4.39.5 から 4.39.6 に更新。
+  `github/codeql-action/analyze` を 4.39.5 から 4.39.6 に更新、ほか 1 件。
+
+- 開発用の `test-features-eval` は、変わったスキルの `@eval` を 1 度だけ実行し、計画と PR の雛形から eval の記述を外した。 ([#1212](https://github.com/pecotcraft/pecot/pull/1212), [#1209](https://github.com/pecotcraft/pecot/issues/1209))
+  c-start は Ready でなくなった Issue にスレッドを立てず、v-evidence はカードのターンの返信に xlsx の情報を記載する。
+
+- w-help の着手前のガードの表を、`branch_check` の外れの項目と github-ops の `link-branch` の失敗に合わせた。 ([#1002](https://github.com/pecotcraft/pecot/pull/1002), [#976](https://github.com/pecotcraft/pecot/issues/976))
+- スキルが利用者に聞く・承認を頼む手を、AskUserQuestion と地の文から、決定のカードだけにした。 ([#1005](https://github.com/pecotcraft/pecot/pull/1005), [#980](https://github.com/pecotcraft/pecot/issues/980))
+  出し方は w-help の「利用者に聞く」にまとめた。c-coordinate は、カードで待つスレッドを再開させない。
+
+- 本文の検証と `Closes #N` の探索が、インラインコードを GitHub と同じ形（CommonMark と GFM）で見つけるようにした。 ([#1003](https://github.com/pecotcraft/pecot/pull/1003), [#981](https://github.com/pecotcraft/pecot/issues/981))
+  改行をまたぐコードスパンの中身を検証にかけず、コードスパンの中の改行を段落の改行に数えない。
+  インラインコードで始まる行の前の改行は、段落の改行として止める。
+
+### ⚠️  Breaking Changes
+
+- **ラベル起動の自動処理を消した**。w-auto・auto の 3 つの action・`name: "auto"` が無くなる。 ([#993](https://github.com/pecotcraft/pecot/pull/993), [#990](https://github.com/pecotcraft/pecot/issues/990))
+  入れているリポは、`.github/workflows/pecot-auto.yml`・起動ラベル・`PECOT_AUTO_` で始まる変数を消す。
+  消すまでは、起動ラベルを付けると `pecot-auto.yml` が失敗する。
+
+- 対応するクライアントを Claude Code だけにした。 ([#1141](https://github.com/pecotcraft/pecot/pull/1141), [#1135](https://github.com/pecotcraft/pecot/issues/1135))
+  GitHub Copilot CLI 向けの manifest・hooks・エージェントの定義と、マーケットプレイスの登録を削除した。
+
+- w-release の取り残しを消した。 ([#1012](https://github.com/pecotcraft/pecot/pull/1012), [#997](https://github.com/pecotcraft/pecot/issues/997))
+  `project_link` の `changelog_file`・`package`・`clear_packages`・`release_type` が無くなる。
+  `pr_check` の `pr/release`・`title-scope` と、release-check の入力 `version`・`package` も無くなる。
+
+- 独自の worktree の機能（スキル・MCP ツール・設定・フック・wtN の扱い）を廃止した。 ([#994](https://github.com/pecotcraft/pecot/pull/994), [#991](https://github.com/pecotcraft/pecot/issues/991))
+  スキル w-repo-add・w-release と、`release_check`・github-ops の `release-create` も廃止した。
+  リポの登録は w-onboarding が行う。
+
+### ❤️ Thank You
+
+- Kohei Hayakawa @kouhei0831
+
 ## 13.1.1 (2026-11-30)
 
 ### 🩹 Fixes
