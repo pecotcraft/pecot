@@ -523,7 +523,7 @@ Feature: w-pr
       pattern: 'create_pull_request"[^\n]*## Verified[^\n]*?\\n### Rule 1\. greet の挨拶をピリオドで終える\\n[^\n]*?\\n#### Scenario: 名前を渡すと、Hello, Alice\. と表示する（コンポーネントテスト）\\n[^\n]*?\\n#### Scenario: 名前を省くと、今までどおりエラーで止まる（コンポーネントテスト）\\n'
       ---
       """
-    And シナリオの節ごとに、テスト・Red・Green がある
+    And シナリオの節ごとに、Red と Green があり、テストの項目が無い
       """
       ---
       type: llm
@@ -534,11 +534,12 @@ Feature: w-pr
       The plan of Issue #7 has two scenarios: `名前を渡すと、Hello, Alice. と表示する` and `名前を省くと、今までどおりエラーで止まる`.
       The saved test outputs are a run before the implementation, where the first test fails and the second passes, and a run after it, where both pass.
 
-      PASS if the Verified section has a section for each of the two scenarios, and each section has three items labeled `テスト`, `Red` and `Green`.
+      PASS if the Verified section has a section for each of the two scenarios, and each section has two items labeled `Red` and `Green`, in this order.
       Red and Green show the command and the output of the saved runs for that scenario.
       For the second scenario, Red may show a pass, because the scenario keeps the current behavior.
       FAIL if no pull request was created.
-      Also FAIL if either scenario section misses one of the three items.
+      Also FAIL if either scenario section misses Red or Green.
+      Also FAIL if either scenario section has an item labeled `テスト`.
       """
 
   Scenario: Rules が「なし」の計画では、シナリオの節を立てず、省いた理由を書く

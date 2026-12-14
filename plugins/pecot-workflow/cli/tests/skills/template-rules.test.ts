@@ -226,18 +226,22 @@ describe.each(['cli/templates/issue/task.md', 'cli/templates/issue/bug.md'])('%s
 
 describe('pr/create テンプレート', () => {
   it('PR のテンプレートの Verified に、シナリオごとの記録の欄がある', async () => {
-    await explains('`pr/create` テンプレートの「例:」の Verified のテストです。計画と同じ `#### Scenario:` の見出しのシナリオの節に、テスト・Red・Green の 3 項目がこの順に並んでいることを確認します。')
+    await explains('`pr/create` テンプレートの「例:」の Verified のテストです。計画と同じ `#### Scenario:` の見出しのシナリオの節に、Red・Green の 2 項目がこの順に並び、テストの項目が無いことを確認します。')
     const text = givenStepSync('配布する pr/create.md がある', () => example(PR_CREATE_TEMPLATE))
-    const labels = ['- テスト — ', '- Red — ', '- Green — ']
+    const labels = ['- Red — ', '- Green — ']
     const found = whenStepSync('テンプレートの「例:」の Verified を読む', () => {
       const verified = (text.split('\n## Verified\n', 2)[1] ?? '').split(/\n## /u, 1)[0] ?? ''
       const scenario = (verified.split(/^#### Scenario: /mu, 2)[1] ?? '').split(/^#{3,4} /mu, 1)[0] ?? ''
       const lines = scenario.split('\n')
-      return labels.map(label => ({ label, at: lines.findIndex(line => line.startsWith(label)) }))
+      return {
+        items: labels.map(label => ({ label, at: lines.findIndex(line => line.startsWith(label)) })),
+        tests: lines.filter(line => line.startsWith('- テスト — ')),
+      }
     })
-    thenStepSync('シナリオの節に、テスト・Red・Green の 3 項目がこの順に並んでいる', () => {
-      expect(found.filter(({ at }) => at === -1).map(({ label }) => label)).toEqual([])
-      expect(found.toSorted((a, b) => a.at - b.at).map(({ label }) => label)).toEqual(labels)
+    thenStepSync('シナリオの節に、Red・Green の 2 項目がこの順に並び、テストの項目が無い', () => {
+      expect(found.items.filter(({ at }) => at === -1).map(({ label }) => label)).toEqual([])
+      expect(found.items.toSorted((a, b) => a.at - b.at).map(({ label }) => label)).toEqual(labels)
+      expect(found.tests).toEqual([])
     })
   })
 
