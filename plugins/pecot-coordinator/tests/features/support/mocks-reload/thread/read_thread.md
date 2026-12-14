@@ -1,0 +1,1 @@
+{"thread_id":"cmsg_thread_15","messages":[{"id":"cmsg_thread_15","from":"coordinator","created_at":"2026-12-10T01:15:00Z","text":"/pecot-w:w-active で example-org/example-app#15 の作業を始めてください。PR を出すリポ example-org/example-app をセッションにつないでください。"}],"next_cursor":null}

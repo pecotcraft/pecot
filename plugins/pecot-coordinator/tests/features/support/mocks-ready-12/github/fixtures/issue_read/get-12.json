@@ -1,0 +1,26 @@
+{
+  "issue": {
+    "assignees": [],
+    "author_association": "MEMBER",
+    "body": "## Goal — 通知の宛先を一覧で見られる\n\n`example-app recipients` で宛先の一覧を表示する。\n",
+    "closed_by_pull_requests": {
+      "references": [],
+      "total_count": 0
+    },
+    "comments": 0,
+    "created_at": "2026-12-01T00:00:00Z",
+    "has_children": false,
+    "has_parent": true,
+    "html_url": "https://github.com/example-org/example-app/issues/12",
+    "issue_type": "Task",
+    "number": 12,
+    "state": "open",
+    "title": "通知の宛先を一覧で見る",
+    "updated_at": "2026-12-01T00:00:00Z",
+    "user": {
+      "id": 1001,
+      "login": "example-user"
+    }
+  },
+  "method": "get"
+}
