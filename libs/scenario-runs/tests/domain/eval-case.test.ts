@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 
-import { allowedTools, evalCaseFiles, graderFile } from '../../src/domain/eval-case.js'
-import type { EvalCaseInput } from '../../src/domain/eval-case.js'
+import { allowedTools, evalCaseFiles, graderFile, historyTranscript } from '../../src/domain/eval-case.js'
+import type { EvalCaseInput, HistoryTurn } from '../../src/domain/eval-case.js'
 import { explains } from '../_helpers/explains.js'
 import { givenStepSync, thenStepSync, whenStepSync } from '../_helpers/step.js'
 
@@ -124,6 +124,21 @@ describe('evalCaseFiles', () => {
     })
   })
 
+  it('前のやりとりのあるケースは、transcript を置いて case.yaml の history_file に書く', async () => {
+    await explains('eval のケースの作り方のテストです。前のやりとりと scaffold がある場合、`history.jsonl` を作ることを確認します。`case.yaml` の `context` には、`scaffold_script` と `history_file` を並べます。')
+    const input = givenStepSync('前のやりとりと scaffold を持つ Scenario がある', (): EvalCaseInput => ({
+      ...INPUT,
+      outcomes: [{ text: 'w-quick スキルを呼び出す' }],
+      scaffolds: [{ name: 'common', script: 'git init\n' }],
+      history: [{ role: 'user', text: '直してください' }, { role: 'assistant', text: '計画を投稿しました' }],
+    }))
+    const files = whenStepSync('ケースのファイルを作る', () => evalCaseFiles(input))
+    thenStepSync('transcript を置き、context に 2 つを書く', () => {
+      expect(files.get('case.yaml')).toBe('schema_version: "1.1"\nname: "w-ready"\ncontext:\n  scaffold_script: setup.sh\n  history_file: history.jsonl\n')
+      expect(files.get('history.jsonl')).toBe(historyTranscript(input.history ?? []))
+    })
+  })
+
   it('scaffold の無いケースは、setup.sh を作らず case.yaml に context を書かない', async () => {
     await explains('eval のケースの作り方のテストです。scaffold の無い Scenario の場合に、setup.sh を作らず、case.yaml に scaffold_script を書かないことを確認します。')
     const input = givenStepSync('scaffold の無い Scenario がある', () => ({ ...INPUT, outcomes: [{ text: 'w-help スキルを呼び出す' }] }))
@@ -136,15 +151,36 @@ describe('evalCaseFiles', () => {
 })
 
 describe('allowedTools', () => {
-  it('pecot-workflow には git の読み取りと書き換えない pecot のツールを許し、ほかのプラグインには何も足さない', async () => {
-    await explains('子に許すツールのテストです。pecot-workflow の場合に、git の push と git を書き換える pecot のツールを含めず、検証のツールを許すことを確認します。決まっていないプラグインには空を返します。')
+  it('pecot-workflow には git と pecot のツールを許し、ほかのプラグインには何も足さない', async () => {
+    await explains('子に許すツールのテストです。pecot-workflow の場合に、origin への push を含む git・名指ししたスキルのスクリプト・MCP ツールを許すことを確認します。決まっていないプラグインには空を返します。')
     const plugins = givenStepSync('pecot-workflow と pecot-tools がある', () => ['pecot-workflow', 'pecot-tools'])
     const tools = whenStepSync('許すツールを求める', () => plugins.map(plugin => allowedTools(plugin)))
     thenStepSync('pecot-workflow にだけ許すツールを返す', () => {
       expect(tools[0]).toContain('Bash(git status *)')
+      expect(tools[0]).toContain('Bash(git push origin *)')
+      expect(tools[0]).not.toContain('Bash(git push *)')
+      expect(tools[0]).toContain('Bash(node */skills/w-pr/scripts/wait-pr.cjs *)')
+      expect(tools[0]).not.toContain('Bash(node *)')
       expect(tools[0]).toContain('mcp__plugin_pecot-w_pecot-workflow__issue_check')
-      expect(tools[0]?.some(tool => tool.includes('push') || tool.endsWith('__worktree_add'))).toBe(false)
+      expect(tools[0]).toContain('mcp__plugin_pecot-w_pecot-workflow__workflow_install')
       expect(tools[1]).toEqual([])
+    })
+  })
+})
+
+describe('historyTranscript', () => {
+  it('前のやりとりを、親の uuid でつないだ transcript の行にする', async () => {
+    await explains('前のやりとりの transcript のテストです。利用者と Claude の 2 つの発言がある場合に、発言ごとに 1 行の JSON を書き、2 行目の `parentUuid` が 1 行目の `uuid` を指すことを確認します。')
+    const turns = givenStepSync('利用者と Claude の発言が 1 つずつある', (): HistoryTurn[] => [{ role: 'user', text: '計画を見せてください' }, { role: 'assistant', text: '計画を投稿しました' }])
+    const lines = whenStepSync('transcript を作る', () => historyTranscript(turns).trimEnd().split('\n').map((line): unknown => JSON.parse(line)))
+    thenStepSync('発言の順に、親をたどれる行を返す', () => {
+      expect(lines).toMatchObject([
+        { type: 'user', message: { role: 'user', content: '計画を見せてください' } },
+        { type: 'assistant', message: { role: 'assistant', content: [{ type: 'text', text: '計画を投稿しました' }] } },
+      ])
+      expect(lines[0]).toHaveProperty('parentUuid', JSON.parse('null'))
+      const firstUuid = /"uuid":"([^"]+)"/.exec(JSON.stringify(lines[0]))?.[1]
+      expect(lines[1]).toHaveProperty('parentUuid', firstUuid)
     })
   })
 })
