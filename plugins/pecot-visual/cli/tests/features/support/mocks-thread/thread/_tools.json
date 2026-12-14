@@ -1,0 +1,102 @@
+{
+  "tools": [
+    {
+      "name": "request_decision",
+      "description": "Put a multiple choice decision in front of the user: one question, two to four options, and one recommended. Use it when a decision would change the user's goal, or involves a step that cannot be undone. Ask once, and do not repeat the question in a message. Keep working on the option you recommend while you wait, unless the step cannot be undone. The user's choice arrives later as a wake. The question and options are shown as plain text, so do not write Markdown in them.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "context": {
+            "description": "Leave this empty.",
+            "type": "string"
+          },
+          "options": {
+            "description": "2 to 4 options. Each has a label of at most 40 bytes and one sentence, of at most 200 bytes, on what happens if the user picks it.",
+            "items": {
+              "properties": {
+                "consequence": {
+                  "description": "What happens if chosen, one line, ≤200 bytes.",
+                  "type": "string"
+                },
+                "label": {
+                  "description": "Option name, ≤40 bytes.",
+                  "type": "string"
+                }
+              },
+              "required": [
+                "label",
+                "consequence"
+              ],
+              "type": "object"
+            },
+            "maxItems": 4,
+            "minItems": 2,
+            "type": "array"
+          },
+          "question": {
+            "description": "The question, verb first, in the user's own words, in about twelve words.",
+            "type": "string"
+          },
+          "reason": {
+            "description": "Why you recommend it, in at most 200 bytes.",
+            "type": "string"
+          },
+          "recommended": {
+            "description": "The index of the option you recommend, from 0.",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "question",
+          "options",
+          "recommended"
+        ]
+      }
+    },
+    {
+      "name": "message_coordinator",
+      "description": "Send a message to the coordinator. The user does not see the message. Use it to ask for a separate thread. To pass along something the user said, attach the user's messages by id. The message is your words, never the user's approval. Do not use it for status, because the coordinator already sees your replies.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "context_message_ids": {
+            "description": "Up to 8 of the user's messages from this thread, copied by the server with their author and time. If any id is refused, nothing is sent.",
+            "items": {
+              "type": "string"
+            },
+            "maxItems": 8,
+            "type": "array"
+          },
+          "text": {
+            "description": "Your message, as plain prose: what you need, and only the background it takes.",
+            "maxLength": 2000,
+            "type": "string"
+          }
+        },
+        "required": [
+          "text"
+        ]
+      }
+    },
+    {
+      "name": "post_message",
+      "description": "Speak to the user in this thread. This is the only way the user sees anything from you.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "text": {
+            "description": "The message, in Markdown.",
+            "type": "string"
+          },
+          "last_message": {
+            "description": "true ends your turn once the message is posted.",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "text"
+        ]
+      }
+    }
+  ]
+}
