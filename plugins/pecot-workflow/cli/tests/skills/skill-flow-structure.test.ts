@@ -150,8 +150,7 @@ describe.each(['w-active', 'w-quick'])('%s の手順', (name) => {
     await thenStep('発見の Step が調査と計画ドラフトの間にあり、合意の決定のカードと plan-clarify.md へのリンクがある', () => {
       expect(order.discovery).toBe(order.research + 1)
       expect(order.draft).toBe(order.discovery + 1)
-      expect(discovery).toContain(`](${link})`)
-      expect(discovery).toContain('「発見」に従って')
+      expect(discovery).toContain(`](${link}) の「発見」に従って`)
       expect(discovery).toContain('合意の決定のカード')
       expect(existsSync(path.join(pluginRoot, 'skills', name, link))).toBe(true)
     })
