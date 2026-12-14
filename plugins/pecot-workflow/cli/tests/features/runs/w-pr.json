@@ -1,0 +1,22 @@
+{
+  "schema": 2,
+  "feature": "plugins/pecot-workflow/cli/tests/features/w-pr.feature",
+  "scenarios": {
+    "PR を頼むと、Issue を閉じ、計画のシナリオごとに Green の出力を載せ、2 つの commit の変更を挙げた PR を作る": {
+      "kind": "eval",
+      "result": "passed",
+      "commit": "8d4b6ae2bc6eabbd8705fe13b7c24ef31aa85588",
+      "executed_at": "2026-12-14T05:25:34.138Z",
+      "read_files": {
+        "known": false,
+        "files": []
+      },
+      "eval": {
+        "runs": 3,
+        "pass_rate": 1,
+        "threshold": 1,
+        "previous_pass_rate": null
+      }
+    }
+  }
+}
