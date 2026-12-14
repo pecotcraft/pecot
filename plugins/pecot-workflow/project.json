@@ -61,7 +61,7 @@
       "cache": false,
       "dependsOn": ["install", "build-cli"],
       "metadata": {
-        "description": "features/ の @eval の Scenario を claude plugin eval で判定し、記録を features の runs/ に書く。main から skills/<スキル>/ の変わったスキルの Scenario のうち、記録の commit がブランチの上に無いものを選ぶ。--rerun で流し済みのもの、--all で全件、<feature>:<line> で 1 つを実行する。キャッシュせず、CI と test の全量実行では動かさない。"
+        "description": "features/ の @eval の Scenario を claude plugin eval で判定し、記録を features の runs/ に書く。main から skills/<スキル>/ の変わったスキルの Scenario のうち、main との分岐点から記録の変わっていないものを選ぶ。--rerun で流し済みのもの、--all で全件、<feature>:<line> で 1 つを実行する。キャッシュせず、CI と test の全量実行では動かさない。"
       },
       "options": {
         "command": "node libs/scenario-runs/bin/test-features.mjs --project pecot-workflow --eval"

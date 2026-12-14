@@ -4,15 +4,15 @@ import { allureResult } from './domain/allure.js'
 import type { EvalOutcome } from './domain/eval-output.js'
 import { evalResult, evalSummary } from './domain/eval-case.js'
 import type { Kind, ScenarioProject } from './domain/projects.js'
-import { featureProject, featuresDirectory, isRunRecord } from './domain/projects.js'
+import { featureProject, featuresDirectory, isRunRecord, recordPath } from './domain/projects.js'
 import { readFiles, requiredProjects } from './domain/read-files.js'
 import type { ProjectReference, ReadFiles, ReadFilesInput } from './domain/read-files.js'
-import { buildRecord, byCodePoint, scenarioRecord } from './domain/record.js'
+import { buildRecord, byCodePoint, parseRecord, scenarioRecord } from './domain/record.js'
 import type { EvalSummary, FeatureRecord, Result, ScenarioRecord } from './domain/record.js'
 import { selectEvalScenarios, selectScenarios } from './domain/select.js'
 import type { Selection } from './domain/select.js'
 import { listScenarios, readRecord, readStream, scenarioDefinitions, writeAllureResult, writeScenarioRecord } from './infra/files.js'
-import { filesChangedFromMain, filesDifferingFromHead, headBlobs, headCommit, isOnBranch, repositoryFiles, workingTreeBlobs } from './infra/git.js'
+import { fileAtMainBase, filesChangedFromMain, filesDifferingFromHead, headBlobs, headCommit, repositoryFiles, workingTreeBlobs } from './infra/git.js'
 import { buildTargetInputs, commandProjects } from './infra/nx.js'
 
 export interface ListEntry {
@@ -30,6 +30,19 @@ function recordReader(repositoryRoot: string): (feature: string, name: string) =
   const cache = new Map<string, FeatureRecord | undefined>()
   return (feature, name) => {
     if (!cache.has(feature)) cache.set(feature, readRecord(repositoryRoot, feature))
+    return scenarioRecord(cache.get(feature), name)
+  }
+}
+
+// main との分岐点の記録を、.feature ごとに 1 度だけ読む
+function baseRecordReader(repositoryRoot: string): (feature: string, name: string) => ScenarioRecord | undefined {
+  const cache = new Map<string, FeatureRecord | undefined>()
+  return (feature, name) => {
+    if (!cache.has(feature)) {
+      const file = recordPath(feature)
+      const content = fileAtMainBase(repositoryRoot, file)
+      cache.set(feature, content === undefined ? undefined : parseRecord(JSON.parse(content), file))
+    }
     return scenarioRecord(cache.get(feature), name)
   }
 }
@@ -62,7 +75,7 @@ export function selectCommand(repositoryRoot: string, projects: readonly Scenari
 }
 
 /**
-スキルのディレクトリが main から変わった @eval の Scenario を選ぶ。記録の commit がブランチの上にあるものは、rerun のときだけ選ぶ
+スキルのディレクトリが main から変わった @eval の Scenario を選ぶ。このブランチで記録を書いたものは、rerun のときだけ選ぶ
 */
 export function selectEvalCommand(repositoryRoot: string, project: ScenarioProject, isRerun: boolean): Selection[] {
   return selectEvalScenarios({
@@ -70,7 +83,7 @@ export function selectEvalCommand(repositoryRoot: string, project: ScenarioProje
     project,
     changedFiles: filesChangedFromMain(repositoryRoot),
     recordOf: recordReader(repositoryRoot),
-    isOnBranch: commit => isOnBranch(repositoryRoot, commit),
+    baseRecordOf: baseRecordReader(repositoryRoot),
     rerun: isRerun,
   })
 }

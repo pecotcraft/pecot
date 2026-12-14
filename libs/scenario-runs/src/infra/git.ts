@@ -100,29 +100,29 @@ function mainReference(repositoryRoot: string): string {
   throw new Error(`main のブランチが見つかりません: ${MAIN_REFS.join('・')}`)
 }
 
+function mainBase(repositoryRoot: string): string {
+  return git(repositoryRoot, ['merge-base', mainReference(repositoryRoot), 'HEAD']).trim()
+}
+
 /**
 main との分岐点から作業ツリーまでに変わったファイル。無視されていない未追跡のファイルを含む
 */
 export function filesChangedFromMain(repositoryRoot: string): string[] {
-  const base = git(repositoryRoot, ['merge-base', mainReference(repositoryRoot), 'HEAD']).trim()
+  const base = mainBase(repositoryRoot)
   const changed = splitNul(git(repositoryRoot, ['diff', '--name-only', '-z', base]))
   const untracked = splitNul(git(repositoryRoot, ['ls-files', '-z', '--others', '--exclude-standard']))
   return [...new Set([...changed, ...untracked])]
 }
 
-function isAncestor(repositoryRoot: string, commit: string, reference: string): boolean {
+/**
+main との分岐点の commit にあるファイルの中身。分岐点に無いファイルは undefined
+*/
+export function fileAtMainBase(repositoryRoot: string, file: string): string | undefined {
+  const base = mainBase(repositoryRoot)
   try {
-    git(repositoryRoot, ['merge-base', '--is-ancestor', commit, reference])
-    return true
+    return git(repositoryRoot, ['show', `${base}:${file}`])
   }
   catch {
-    return false
+    return undefined
   }
-}
-
-/**
-commit が main に含まれず、HEAD から辿れるか
-*/
-export function isOnBranch(repositoryRoot: string, commit: string): boolean {
-  return !isAncestor(repositoryRoot, commit, mainReference(repositoryRoot)) && isAncestor(repositoryRoot, commit, 'HEAD')
 }

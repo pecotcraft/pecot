@@ -63,9 +63,9 @@ export interface SelectEvalInput {
   readonly changedFiles: readonly string[]
   readonly recordOf: (feature: string, name: string) => ScenarioRecord | undefined
   /**
-  commit が main に含まれず、今のブランチの上にあるか
+  main との分岐点の記録
   */
-  readonly isOnBranch: (commit: string) => boolean
+  readonly baseRecordOf: (feature: string, name: string) => ScenarioRecord | undefined
   readonly rerun: boolean
 }
 
@@ -77,7 +77,15 @@ export function evalSkillDirectory(entry: ScenarioEntry, project: ScenarioProjec
 }
 
 /**
-スキルのディレクトリが main から変わった @eval の Scenario を返す。記録の commit がブランチの上にあるものは、rerun のときだけ選ぶ
+今の記録が main との分岐点の記録と違えば、このブランチで書いた記録とする。
+記録の commit で決めると、main に載せ直して commit の SHA が変わったときに、書いた記録を見失う
+*/
+function isRecordedOnBranch(record: ScenarioRecord | undefined, base: ScenarioRecord | undefined): boolean {
+  return record !== undefined && (record.executed_at !== base?.executed_at || record.commit !== base.commit)
+}
+
+/**
+スキルのディレクトリが main から変わった @eval の Scenario を返す。このブランチで記録を書いたものは、rerun のときだけ選ぶ
 */
 export function selectEvalScenarios(input: SelectEvalInput): Selection[] {
   return input.scenarios
@@ -86,10 +94,6 @@ export function selectEvalScenarios(input: SelectEvalInput): Selection[] {
       const directory = `${evalSkillDirectory(entry, input.project)}/`
       return input.changedFiles.some(file => file.startsWith(directory))
     })
-    .filter((entry) => {
-      if (input.rerun) return true
-      const record = input.recordOf(entry.feature, entry.name)
-      return record === undefined || !input.isOnBranch(record.commit)
-    })
+    .filter(entry => input.rerun || !isRecordedOnBranch(input.recordOf(entry.feature, entry.name), input.baseRecordOf(entry.feature, entry.name)))
     .map((entry): Selection => ({ ...entry, reason: 'changed' }))
 }
