@@ -5,7 +5,7 @@ Feature: w-issueize
     Given 利用者がクラウドのスレッドで pecot-workflow を読み込んでいる
     And 作業ディレクトリが example-org/example-app の clone で、ボードの MCP の応答を mocks で返す
     And tasks.md に 3 つのフェーズと、前提を書いた 4 列の表がある
-    And 利用者と Claude の前のやりとりが次のとおりである
+    And 利用者と Claude は、先に次のやりとりをした
       """
       利用者:
       /pecot-w:w-issueize specs/001-notification-settings/tasks.md #10

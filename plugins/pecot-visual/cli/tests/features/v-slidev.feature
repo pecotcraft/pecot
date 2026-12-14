@@ -5,7 +5,7 @@ Feature: v-slidev
     Given 利用者がクラウドのスレッドで pecot-visual を読み込んでいる
     And Claude はスレッドの返信と決定のカードで利用者に伝える
     And 作業ディレクトリの `docs/report.md` に問い合わせの返信の遅れの調査の報告があり、`theme/` のテーマを参照する talk-dir が `deck/` にある
-    And 利用者と Claude の前のやりとりが次のとおりである
+    And 利用者と Claude は、先に次のやりとりをした
       """
       利用者:
       docs/report.md の内容でスライドを作って

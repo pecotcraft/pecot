@@ -4,13 +4,13 @@ Feature: w-backlog
   Scenario: 起票の内容のカードで「起票する」を選ぶと、カードに示した題と本文で Epic を作り、Backlog に置く
     Given 利用者がクラウドのスレッドで pecot-workflow を読み込んでいる
     And 作業ディレクトリが example-org/example-app の clone で、ボードの MCP の応答を mocks で返す
-    And ボードの設定の集約リポジトリが example-org/example-app である
+    And ボードの設定で、集約リポジトリに example-org/example-app を指定している
     And Claude はスレッドの返信と決定のカードで利用者に伝える
     And MCP サーバ github のツール issue_write が次の結果を返す
       """
       {"issue":{"id":"7000000020","url":"https://github.com/example-org/example-app/issues/20"},"method":"create"}
       """
-    And 利用者と Claude の前のやりとりが次のとおりである
+    And 利用者と Claude は、先に次のやりとりをした
       """
       利用者:
       example-app を使う人が、自分が送った通知の履歴を CSV でも書き出せるようにしたいので、Epic を Backlog に登録してください

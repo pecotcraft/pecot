@@ -10,7 +10,7 @@ defineEvalContext(/^MCP サーバ (\S+) のツール (\S+) が次の結果を返
   setup.addMock(server, tool, documentString)
 })
 
-defineEvalContext(/^利用者と Claude の前のやりとりが次のとおりである$/, (setup, _captures, documentString) => {
+defineEvalContext(/^利用者と Claude は、先に次のやりとりをした$/, (setup, _captures, documentString) => {
   if (documentString === undefined) throw new Error('前のやりとりを doc string で書いてください')
   setup.addHistory(parseHistory(documentString))
 })

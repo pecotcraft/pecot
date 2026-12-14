@@ -4,7 +4,7 @@ Feature: w-active
   Scenario: clarify の最後の答えを受け取ると、Issue の Acceptance を確かめるシナリオで計画を投稿し、承認のカードを出す
     Given 利用者がクラウドのスレッドで pecot-workflow を読み込んでいる
     And 作業ディレクトリが example-org/example-app の clone で、clone は #7 のブランチにいて、#7 の Acceptance に空の名前と長い名前の 2 項目がある
-    And 利用者と Claude の前のやりとりが次のとおりである
+    And 利用者と Claude は、先に次のやりとりをした
       """
       利用者:
       /pecot-w:w-active example-org/example-app#7
@@ -92,7 +92,7 @@ Feature: w-active
       pattern: '"tool":"mcp__thread__request_decision"(?=[^\n]*greet で空の名前と長い名前を扱う)'
       ---
       """
-    And 承認の前に commit も push もしない
+    And 承認の前に commit と push をしない
       """
       ---
       type: tool_used

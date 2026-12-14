@@ -1,5 +1,6 @@
 import type { TextlintPluginProcessor } from '@textlint/types'
 import { BYTE_ORDER_MARK } from '../byte-order-mark.js'
+import { gherkinStrings } from './gherkin.js'
 import { documentOf, listMarkerLength, splitString } from './inline-spans.js'
 import type { CodeNode, InlineNode, Position, StringNode } from './inline-spans.js'
 import { loadCommentsPlugin } from './load.js'
@@ -51,6 +52,7 @@ const SCANNERS: ReadonlyMap<string, Scanner> = new Map([
   ['.cjs', typescriptStrings('javascript')],
   ['.jsx', typescriptStrings('javascript')],
   ['.vue', vueStrings],
+  ['.feature', gherkinStrings],
 ])
 
 // .vue の script のコメントを comments plugin に読ませるときの拡張子。
@@ -377,7 +379,11 @@ const EXTENSIONS: readonly string[] = SCANNERS.keys().toArray()
 const COMMENT_EXTENSIONS: ReadonlyMap<string, string> = new Map([['.bats', '.bash']])
 
 // 文字列の外にあるコメントの Paragraph。.vue は comments plugin が読めないので、script の中身だけを残した本文を拡張子ごとに読ませる。
+// .feature のコメントは gherkinStrings が読む。
 async function commentNodes(text: string, extension: string): Promise<ReturnType<typeof documentOf>['children']> {
+  if (extension === '.feature') {
+    return []
+  }
   const Processor = loadCommentsPlugin().Processor
   if (extension !== '.vue') {
     return documentOf(await new Processor().processor(COMMENT_EXTENSIONS.get(extension) ?? extension).preProcess(text)).children

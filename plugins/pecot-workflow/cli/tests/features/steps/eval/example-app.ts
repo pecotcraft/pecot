@@ -43,12 +43,12 @@ defineEvalContext(/^#7 に、2 つの Rule と 3 つのシナリオを持つ計�
   mocks(setup, path.join('mocks-w-pr', 'plan-three-scenarios'))
 })
 
-defineEvalContext(/^#7 のブランチに、3 つのシナリオのテストと、greet の出力と README を変える 2 つの commit を push してあり、作業ディレクトリにテストの Red と Green の出力が保存されている$/, (setup) => {
+defineEvalContext(/^#7 のブランチは、3 つのシナリオのテストと、greet の出力と README を変える 2 つの commit を持ち、作業ディレクトリにテストの Red と Green の出力を保存してある$/, (setup) => {
   scaffold(setup, 'w-pr-three-scenarios')
   scaffold(setup, 'w-pr-commits')
 })
 
-defineEvalContext(/^ボードの設定の集約リポジトリが example-org\/example-app である$/, (setup) => {
+defineEvalContext(/^ボードの設定で、集約リポジトリに example-org\/example-app を指定している$/, (setup) => {
   scaffold(setup, 'aggregation-repo')
 })
 
