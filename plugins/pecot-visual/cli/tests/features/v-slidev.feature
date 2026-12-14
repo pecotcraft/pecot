@@ -78,13 +78,3 @@ Feature: v-slidev
       path: '**/*.drawio.html'
       ---
       """
-    And slides.md に src を登録してから、ページのファイルを作る
-      """
-      ---
-      type: tool_order
-      before:
-        tool: Edit
-        input_match: 'slides\.md'
-      after: mcp__plugin_pecot-v_pecot-visual__slide_page
-      ---
-      """

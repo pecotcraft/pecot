@@ -10,7 +10,7 @@ Feature: w-quick
       """
     When 利用者が次の依頼を送る
       """
-      README の recieve を receive に直して
+      /pecot-w:w-quick README の recieve を receive に直して
       """
     Then Issue の本文に、README と、直す前の recieve と、直した後の receive がある
       """
