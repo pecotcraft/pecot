@@ -274,17 +274,17 @@
 
 ### テスト
 
-- [ ] T095 [P] [US6] `allure` のコマンドが、CUJ のテストの記録を Given・When・Then の step を持つ Allure の結果に、eval の記録を通過率を `parameters` に持つ結果に変換するテストを `libs/scenario-runs/tests/allure.test.ts` に作成する。
+- [x] T095 [P] [US6] `allure` のコマンドが、CUJ のテストの記録を Given・When・Then の step を持つ Allure の結果に、eval の記録を通過率を `parameters` に持つ結果に変換するテストを `libs/scenario-runs/tests/allure.test.ts` に作成する。
       出力を実際の `allure generate` に読ませるケースを含める
-- [ ] T096 [P] [US6] release.yml の dry-run が、単位ごとに `select --kind cuj`・`select --kind eval --release` の結果を job summary に表示することを確かめるテストを、release.yml の今のテストと同じ場所に追加する
+- [x] T096 [P] [US6] release.yml の dry-run が、単位ごとに `select --kind cuj`・`select --kind eval --release` の結果を job summary に表示することを確かめるテストを、release.yml の今のテストと同じ場所に追加する
 
 ### 実装
 
-- [ ] T097 [US6] `libs/scenario-runs/src/cli.ts` に `allure` を [contracts/scenario-runs-cli.md](contracts/scenario-runs-cli.md) のとおりに追加する
-- [ ] T098 今チャットや PR で目視の合否を報告している確認（スライドの見た目など）を洗い出し、自動テスト（画像の比較・出力の値）か eval に置き換える（FR-031）
-- [ ] T099 [US6] `.githooks/scripts/test_report/` のリリース版のテストレポートの作成で、タグのコミットの記録から `scenario-runs allure` を呼び出し、自動テストの結果と並べる。`test-report.yml` の変更が要るときは同じ PR で変更する
-- [ ] T100 [US6] `.github/workflows/release.yml` の dry-run に、再実行する CUJ のテストと eval の表示を追加する。表示だけを行い、リリースは中止させない
-- [ ] T101 [US6] `.claude/rules/release.md` に、リリースを進める Claude のセッションが、表示された CUJ のテストと eval を実行し、記録を main にマージする手順を追加する
+- [x] T097 [US6] `libs/scenario-runs/src/cli.ts` に `allure` を [contracts/scenario-runs-cli.md](contracts/scenario-runs-cli.md) のとおりに追加する
+- [x] T098 今チャットや PR で目視の合否を報告している確認（スライドの見た目など）を洗い出し、自動テスト（画像の比較・出力の値）か eval に置き換える（FR-031）
+- [x] T099 [US6] `.githooks/scripts/test_report/` のリリース版のテストレポートの作成で、タグのコミットの記録から `scenario-runs allure` を呼び出し、自動テストの結果と並べる。`test-report.yml` の変更が要るときは同じ PR で変更する
+- [x] T100 [US6] `.github/workflows/release.yml` の dry-run に、再実行する CUJ のテストと eval の表示を追加する。表示だけを行い、リリースは中止させない
+- [x] T101 [US6] `.claude/rules/release.md` に、リリースを進める Claude のセッションが、表示された CUJ のテストと eval を実行し、記録を main にマージする手順を追加する
 - [ ] T102 [US6] PR を main にマージした後、[quickstart.md](quickstart.md) の「6. リリース」を実行する。`select --kind cuj` で選んだ CUJ のテストの実行と `test-cuj --all` の実行の所要時間を比べ（SC-006）、結果を Issue のコメントに記載する
 
 ---

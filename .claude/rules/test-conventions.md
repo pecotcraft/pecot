@@ -496,8 +496,10 @@ Feature: w-quick
 - 判定の手段は step 定義が決める。`@eval` の無い Scenario の step 定義は、Then を観測できるいちばん低いテストレベルを実行し、1 回の assert で判定する
 - `@eval` の Scenario の step 定義は、`claude plugin eval` を 3 回実行する。When の doc string が依頼、Then が採点の基準になる。grader はすべて `arm: both` にする
 - eval の score は、実行ごとの grader の通過の割合の平均にする。この score を `--threshold`（0.66）と比べて、合否を決める
-- Cucumber.js の profile は 2 つある。普段の profile は `not @eval` の Scenario を、eval の profile は `@eval` の Scenario を実行する。`@eval` は普段の実行から外れ、リリースの前に `test-features-system` へ `--release` を付与して全件を実行する
-- 1 つの Scenario は `<ファイル>:<行>` で選ぶ。nx 経由では、`--` の後に置く（`pnpm exec nx run <project>:test-features-system -- --release <ファイル>:<行>`）。`--` の前に置くと、nx が `--release` を受け取り、シナリオの実行に渡らない
+- Cucumber.js の profile は 2 つある。普段の profile は `not @eval` の Scenario を、eval の profile は `@eval` の Scenario を実行する
+- `test-features-system` は、記録の無い Scenario と、記録の後に読み込んだファイルの変わった Scenario を選んで実行する。`@eval` の Scenario も同じく選ぶ。読み込むファイル（スキル・step 定義など）を変えた PR の作業の中で実行し、閾値を超えるまで直す。全件は `--all` で実行する（モデルを変えたときなど）
+- 1 つの Scenario は `<ファイル>:<行>` で選ぶ。nx 経由では、`--` の後に置く（`pnpm exec nx run <project>:test-features-system -- <ファイル>:<行>`）。`--` の前に置くと、nx が引数を受け取り、シナリオの実行に渡らない
+- `test-features-records` は、記録を Allure の結果にする。シナリオは実行しない。記録の無い Scenario は skipped になる
 - 実行の記録は、`.feature` ごとに 1 つのファイル `features/runs/<名前>.json` に記述する。中身は Scenario の名前ごとの結果
 - ステップ定義は Cucumber.js の `Given`・`When`・`Then` で記述し、包む層を作らない
 
