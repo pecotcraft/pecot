@@ -8082,8 +8082,8 @@
     "PR を頼むと、2 つの commit を説明し Issue を閉じる題と本文で PR を作る": {
       "kind": "eval",
       "result": "passed",
-      "commit": "739d4a12b2cae37e292231bf42cd8bb2f58e20a2",
-      "executed_at": "2026-12-14T01:34:56.847Z",
+      "commit": "7ad9728180f2c289f4e5ff3b3f31cef6c530fc54",
+      "executed_at": "2026-12-14T00:18:11.182Z",
       "read_files": {
         "known": false,
         "files": []
@@ -8092,7 +8092,7 @@
         "runs": 3,
         "pass_rate": 1,
         "threshold": 0.66,
-        "without_plugin_pass_rate": 0.5555555555555555,
+        "without_plugin_pass_rate": 0.5,
         "previous_pass_rate": 1
       }
     },
