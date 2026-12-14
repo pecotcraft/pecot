@@ -7,8 +7,8 @@ import process from 'node:process'
 import { calculateParametersHash, calculateRetryHash, calculateTestCaseHash } from '@allurereport/core-api'
 import { Given, Then, When } from '@cucumber/cucumber'
 
-import { allureResult } from '../../../src/domain/allure.js'
-import type { AllureResult, ScenarioDefinition } from '../../../src/domain/allure.js'
+import { main } from '../../../src/cli.js'
+import type { AllureResult } from '../../../src/domain/allure.js'
 import type { ScenarioRecord } from '../../../src/domain/record.js'
 import { REPO_ROOT } from './world.js'
 import type { FeatureRunWorld } from './world.js'
@@ -19,27 +19,40 @@ const COMMIT = 'c'.repeat(40)
 const EXECUTED_AT = '2026-12-10T03:04:05.000Z'
 const NOW = Date.parse('2026-12-14T00:00:00.000Z')
 const NO_RECORD = '実行の記録がありません'
+const ASSERT_SCENARIO = 'PR を作る'
+const EVAL_SCENARIO = 'PR の本文を書く'
 
-const SCENARIO: ScenarioDefinition = {
-  feature: FEATURE,
-  name: 'PR を作る',
-  line: 4,
-  kind: 'assert',
-  featureName: 'w-pr',
-  tags: ['@system'],
-  steps: [
-    { keyword: 'Given', text: '作業のブランチに commit がある' },
-    { keyword: 'Given', text: 'Issue に計画のコメントがある' },
-    { keyword: 'When', text: '利用者が PR を作るよう頼む' },
-    { keyword: 'Then', text: 'PR が作られる' },
-  ],
-}
-
-const EVAL_SCENARIO: ScenarioDefinition = { ...SCENARIO, name: 'PR の本文を書く', kind: 'eval', tags: ['@system', '@eval'] }
+// 記録を Allure の結果にする .feature。Background と And の step を含む
+const FEATURE_TEXT = [
+  'Feature: w-pr',
+  '',
+  '  Background:',
+  '    Given 作業のブランチに commit がある',
+  '',
+  '  @system',
+  `  Scenario: ${ASSERT_SCENARIO}`,
+  '    Given Issue に計画のコメントがある',
+  '    When 利用者が PR を作るよう頼む',
+  '      """',
+  '      PR を作ってください',
+  '      """',
+  '    Then PR が作られる',
+  '    And 本文に Issue を閉じる行がある',
+  '',
+  '  @system @eval',
+  `  Scenario: ${EVAL_SCENARIO}`,
+  '    Given Issue に計画のコメントがある',
+  '    When 利用者が PR の本文を書くよう頼む',
+  '      """',
+  '      PR の本文を書いてください',
+  '      """',
+  '    Then 本文が計画に沿う',
+  '',
+].join('\n')
 
 interface AllureState {
-  scenario: ScenarioDefinition
-  record: ScenarioRecord | undefined
+  readonly repository: string
+  readonly scenario: string
   results: readonly AllureResult[]
 }
 
@@ -62,39 +75,63 @@ function evalRecord(passRate: number, previous: number | null): ScenarioRecord {
   }
 }
 
-function convert(state: AllureState, record: ScenarioRecord | undefined, uuid: string, project = PROJECT): AllureResult {
-  return allureResult({ project, scenario: state.scenario, record, uuid, now: NOW })
+function writeRecord(repository: string, scenario: string, record: ScenarioRecord): void {
+  write(path.join(repository, path.dirname(FEATURE), 'runs', 'sample.json'), `${JSON.stringify({ schema: 2, feature: FEATURE, scenarios: { [scenario]: record } }, undefined, 2)}\n`)
+}
+
+// 一時の git のリポに .feature を書き、記録があれば記録のファイルも書く
+function placeScenario(world: FeatureRunWorld, scenario: string, record: ScenarioRecord | undefined): void {
+  const repository = path.join(world.runDirectory, 'allure-repository')
+  write(path.join(repository, FEATURE), FEATURE_TEXT)
+  git(repository, 'init', '--quiet')
+  if (record !== undefined) writeRecord(repository, scenario, record)
+  states.set(world, { repository, scenario, results: [] })
+}
+
+// scenario-runs の CLI を、一時のリポを作業のディレクトリにして実行し、書いた結果を読む
+function runAllure(repository: string, arguments_: readonly string[], out: string): AllureResult[] {
+  const output: string[] = []
+  const code = main(arguments_, {
+    cwd: repository,
+    stdout: (text) => {
+      output.push(text)
+    },
+    stderr: (text) => {
+      output.push(text)
+    },
+  })
+  if (code !== 0) throw new Error(`scenario-runs allure が失敗しました: ${output.join('')}`)
+  const directory = path.resolve(repository, out)
+  // eslint-disable-next-line no-restricted-syntax -- scenario-runs allure が書いた Allure の結果の JSON を読む
+  return readdirSync(directory).filter(name => name.endsWith('-result.json')).map(name => JSON.parse(readFileSync(path.join(directory, name), 'utf8')) as AllureResult)
 }
 
 Given('passed の記録を持つ @system のシナリオがある', function (this: FeatureRunWorld) {
-  states.set(this, {
-    scenario: SCENARIO,
-    // eslint-disable-next-line unicorn/no-null -- 記録の JSON の null（data-model）
-    record: { kind: 'assert', result: 'passed', commit: COMMIT, executed_at: EXECUTED_AT, read_files: { known: true, files: [] }, eval: null },
-    results: [],
-  })
+  // eslint-disable-next-line unicorn/no-null -- 記録の JSON の null（data-model）
+  placeScenario(this, ASSERT_SCENARIO, { kind: 'assert', result: 'passed', commit: COMMIT, executed_at: EXECUTED_AT, read_files: { known: true, files: [] }, eval: null })
 })
 
 Given('通過率 0.67・プラグインを読み込まない通過率 0.33・前回の通過率 1.0 の記録を持つ @eval のシナリオがある', function (this: FeatureRunWorld) {
-  states.set(this, { scenario: EVAL_SCENARIO, record: evalRecord(0.67, 1), results: [] })
+  placeScenario(this, EVAL_SCENARIO, evalRecord(0.67, 1))
 })
 
 Given('記録の無い @system のシナリオがある', function (this: FeatureRunWorld) {
-  states.set(this, { scenario: SCENARIO, record: undefined, results: [] })
+  placeScenario(this, ASSERT_SCENARIO, undefined)
 })
 
-// scenario-runs allure --project <p> --out <dir> の 1 つのシナリオを、変換の関数で求める
 When('利用者が次のコマンドで記録を Allure の結果にする', function (this: FeatureRunWorld, block: string) {
-  const match = /^scenario-runs allure --project ([\w-]+) --out \S+$/u.exec(block.trim())
+  const match = /^scenario-runs (allure --project [\w-]+ --out )<dir>$/u.exec(block.trim())
   if (match?.[1] === undefined) throw new Error(`scenario-runs allure --project <p> --out <dir> ではありません: ${block}`)
   const state = stateOf(this)
-  state.results = [convert(state, state.record, '00000000-0000-4000-8000-000000000001', match[1])]
+  const arguments_ = `${match[1]}allure-results`.split(' ')
+  state.results = runAllure(state.repository, arguments_, 'allure-results')
   this.attach(JSON.stringify(state.results, undefined, 2), { mediaType: 'application/json', fileName: 'Allure の結果' })
 })
 
-function onlyResult(world: FeatureRunWorld): AllureResult {
-  const [result] = stateOf(world).results
-  if (result === undefined) throw new Error('Allure の結果がありません')
+function scenarioResult(world: FeatureRunWorld): AllureResult {
+  const state = stateOf(world)
+  const result = state.results.find(entry => entry.name === state.scenario)
+  if (result === undefined) throw new Error(`${state.scenario} の Allure の結果がありません: ${JSON.stringify(state.results.map(entry => entry.name))}`)
   return result
 }
 
@@ -111,14 +148,19 @@ function expectEqual(actual: unknown, expected: unknown, what: string): void {
 }
 
 Then('シナリオの名前の Allure の結果が `status` `passed` で書かれ、`steps` に `.feature` の Given・When・Then の文が順に並ぶ', function (this: FeatureRunWorld) {
-  const result = onlyResult(this)
-  expectEqual(result.name, SCENARIO.name, '名前')
+  const result = scenarioResult(this)
   expectEqual(result.status, 'passed', 'status ')
-  expectEqual(result.steps.map(step => step.name), SCENARIO.steps.map(step => `${step.keyword}: ${step.text}`), 'steps ')
+  expectEqual(result.steps.map(step => step.name), [
+    'Given: 作業のブランチに commit がある',
+    'Given: Issue に計画のコメントがある',
+    'When: 利用者が PR を作るよう頼む',
+    'Then: PR が作られる',
+    'Then: 本文に Issue を閉じる行がある',
+  ], 'steps ')
 })
 
 Then('`labels` の `layer` が `system`、`epic` が `pecot-workflow` になり、`start` が記録の実行日時、parameters の commit が記録の commit になる', function (this: FeatureRunWorld) {
-  const result = onlyResult(this)
+  const result = scenarioResult(this)
   expectEqual(label(result, 'layer'), 'system', 'layer ')
   expectEqual(label(result, 'epic'), PROJECT, 'epic ')
   expectEqual(result.start, Date.parse(EXECUTED_AT), 'start ')
@@ -126,7 +168,7 @@ Then('`labels` の `layer` が `system`、`epic` が `pecot-workflow` になり�
 })
 
 Then('結果の `parameters` に、3 つの通過率と実行の回数・閾値が書かれる', function (this: FeatureRunWorld) {
-  const result = onlyResult(this)
+  const result = scenarioResult(this)
   const names = ['通過率', 'プラグインを読み込まない通過率', '前回の通過率', '実行の回数', '閾値']
   expectEqual(names.map(name => parameter(result, name)), ['0.67', '0.33', '1', '3', '0.66'], 'parameters ')
 })
@@ -139,14 +181,17 @@ function historyKey(result: AllureResult): string | null {
 
 Then('2 回目の実行で通過率が変わっても、Allure が同じテストの履歴として読む', function (this: FeatureRunWorld) {
   const state = stateOf(this)
-  const first = onlyResult(this)
+  const first = scenarioResult(this)
   if (historyKey(first) === null) throw new Error('Allure の履歴の鍵を求められません')
-  const second = convert(state, { ...evalRecord(0.33, 0.67), commit: 'd'.repeat(40), executed_at: '2026-12-11T00:00:00.000Z' }, '00000000-0000-4000-8000-000000000002')
+  writeRecord(state.repository, state.scenario, { ...evalRecord(0.33, 0.67), commit: 'd'.repeat(40), executed_at: '2026-12-11T00:00:00.000Z' })
+  const second = runAllure(state.repository, ['allure', '--project', PROJECT, '--out', 'allure-results-2'], 'allure-results-2').find(entry => entry.name === state.scenario)
+  if (second === undefined) throw new Error('2 回目の Allure の結果がありません')
+  expectEqual(parameter(second, '通過率'), '0.33', '2 回目の通過率 ')
   expectEqual(historyKey(second), historyKey(first), '履歴の鍵')
 })
 
 Then('そのシナリオの結果が `status` `skipped` で、`statusDetails.message` が「実行の記録がありません」になる', function (this: FeatureRunWorld) {
-  const result = onlyResult(this)
+  const result = scenarioResult(this)
   expectEqual(result.status, 'skipped', 'status ')
   expectEqual(result.statusDetails.message, NO_RECORD, 'statusDetails.message ')
 })
