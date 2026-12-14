@@ -5,8 +5,8 @@
     "アニメーションの除去は、section スライドの見た目を変えない": {
       "kind": "assert",
       "result": "passed",
-      "commit": "b406052c8e110c662ae88f185c3a02761000febe",
-      "executed_at": "2026-12-14T00:38:41.497Z",
+      "commit": "91605c94796c49d62218ca8485f0f274cbc37250",
+      "executed_at": "2026-12-14T01:12:45.156Z",
       "read_files": {
         "known": true,
         "files": [
@@ -80,11 +80,11 @@
           },
           {
             "path": "libs/scenario-runs/src/cucumber/eval/context.ts",
-            "blob": "9e27d634da0c30ecbe66e7a99d4151682ace7819"
+            "blob": "c2e282c4373302b9fabd0e635de1620d8cde4aee"
           },
           {
             "path": "libs/scenario-runs/src/cucumber/eval/givens.ts",
-            "blob": "c8a50dcc6b32da19a9a2d0b61df077c4e925069e"
+            "blob": "7eaa81f6844ada4b2455ef556a56b6ef9b455b69"
           },
           {
             "path": "libs/scenario-runs/src/cucumber/eval/index.ts",
@@ -92,15 +92,15 @@
           },
           {
             "path": "libs/scenario-runs/src/cucumber/eval/run.ts",
-            "blob": "c1f328c1c1ede012aaf33f702a9c7868428bf833"
+            "blob": "7cf0424acb5b0536b865d287fb47ed24f6827bef"
           },
           {
             "path": "libs/scenario-runs/src/cucumber/eval/steps.ts",
-            "blob": "4bb2e0c1b79839aeb5b718ae38030732a8d7c485"
+            "blob": "71612f4f4a01e416627597f3702e9730dcc54d23"
           },
           {
             "path": "libs/scenario-runs/src/cucumber/eval/world.ts",
-            "blob": "acab77a278ceea3a999f903b8f77377a3e616972"
+            "blob": "369bbd9d3612894599747164d2da63ac35b61b27"
           },
           {
             "path": "libs/scenario-runs/src/cucumber/layer-label.ts",
@@ -813,6 +813,34 @@
           {
             "path": "plugins/pecot-visual/cli/tests/features/steps/assert/visual.ts",
             "blob": "3c231d7ba9a4a6a907ebc6a81d122ffd84dedbee"
+          },
+          {
+            "path": "plugins/pecot-visual/cli/tests/features/steps/eval/cloud-thread.ts",
+            "blob": "d6818e980d37604fc7e19f3cdfef0ecc4a3bb378"
+          },
+          {
+            "path": "plugins/pecot-visual/cli/tests/features/steps/eval/visual.ts",
+            "blob": "e0e3df3ce0be5ce4e27d06b2219d8a75d7747ec6"
+          },
+          {
+            "path": "plugins/pecot-visual/cli/tests/features/support/create-talk-directory.mjs",
+            "blob": "981da1be468e822101751d8fef193f6c11a04eb3"
+          },
+          {
+            "path": "plugins/pecot-visual/cli/tests/features/support/mocks-thread/thread/_tools.json",
+            "blob": "b14f02ef5fdbe0b85aec6c1fdfa047adba9c09b4"
+          },
+          {
+            "path": "plugins/pecot-visual/cli/tests/features/support/mocks-thread/thread/message_coordinator.md",
+            "blob": "ad615344cd1526567f2947a5ba7e25166a29c7a5"
+          },
+          {
+            "path": "plugins/pecot-visual/cli/tests/features/support/mocks-thread/thread/post_message.md",
+            "blob": "f9f595b10e20e6370a3cc312878627c3d7460fbe"
+          },
+          {
+            "path": "plugins/pecot-visual/cli/tests/features/support/mocks-thread/thread/request_decision.md",
+            "blob": "47f1b07d83857a3ed34d98d81fbb3d91b56816f8"
           },
           {
             "path": "plugins/pecot-visual/cli/tsconfig.build.json",
