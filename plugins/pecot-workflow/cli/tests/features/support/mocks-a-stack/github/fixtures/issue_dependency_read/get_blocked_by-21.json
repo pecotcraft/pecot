@@ -1,0 +1,15 @@
+{
+  "issues": [
+    {
+      "number": 20,
+      "state": "open",
+      "html_url": "https://github.com/example-org/example-app/issues/20",
+      "repository": "example-org/example-app",
+      "title": "[Task] README の冒頭に概要を足す"
+    }
+  ],
+  "pageInfo": {
+    "hasNextPage": false,
+    "nextPage": 0
+  }
+}

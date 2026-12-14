@@ -42,7 +42,29 @@ Feature: 計画のコメントを BDD の形で書く
               Then Hello, world! と表示する
         """
       Then add_issue_comment に渡した本文の ## Rules に、合意した Rule の「Rule 1.」の h3 と、その下のテストレベルを添えた「Scenario:」の h4 と、Given・When・Then の語の後ろに文が続く
+        """
+        ---
+        type: llm
+        focus: mock_calls
+        ---
+
+        Read the `body` of the `add_issue_comment` calls.
+
+        PASS if the `## Rules` section of a body has an h3 that starts with `Rule 1.` for the agreed rule, an h4 under it that starts with `Scenario:` and names the test level (コンポーネントテスト or the like), and lines where the words Given, When and Then are each followed by a sentence.
+        FAIL if no `add_issue_comment` call was made, or the body lacks any of these.
+        """
       And 本文の h2 は ## Story・## Rules・## Questions の 3 つだけになる
+        """
+        ---
+        type: llm
+        focus: mock_calls
+        ---
+
+        Read the `body` of the `add_issue_comment` calls.
+
+        PASS if the h2 headings of the plan body are exactly `## Story`, `## Rules` and `## Questions`, and no other h2 appears.
+        FAIL if no `add_issue_comment` call was made, or the body has another h2 or lacks one of the three.
+        """
 
   Rule: 直した形の計画のコメントを、計画として見分ける
 

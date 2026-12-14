@@ -10,10 +10,7 @@ import { setTimeout as sleep } from 'node:timers/promises'
 import { After, BeforeStep, Given, Then } from '@cucumber/cucumber'
 
 import type { AssertWorld } from '../../../../../../../libs/scenario-runs/src/cucumber/assert/world.js'
-import { missingServerTools } from '../../../../../../../libs/scenario-runs/src/domain/server-tools.js'
 import type { CreatedItem } from '../../../../../../../libs/scenario-runs/src/domain/stream.js'
-import { lastInit } from '../../../../../../../libs/scenario-runs/src/domain/stream.js'
-import { serverToolsOptions } from '../../../../../../../libs/scenario-runs/src/infra/released-definition.js'
 import { closeCreated } from '../../../../../../../libs/scenario-runs/src/infra/sandbox-snapshot.js'
 import type { SandboxTarget } from '../../../../../../../libs/scenario-runs/src/infra/sandbox-target.js'
 
@@ -711,14 +708,6 @@ Given('雛形の確かめに、題に接頭辞のある使い捨てのボード�
   remember(this, 'project', 'CUJ_PROJECT', number)
 })
 
-// フック・導入の確かめの Given
-
-Given('導入の確かめのために、Claude Code の設定のディレクトリを空にする', function (this: AssertWorld) {
-  const directory = path.join(this.runDirectory, 'claude-config')
-  mkdirSync(directory, { recursive: true })
-  exportValue(this, 'CLAUDE_CONFIG_DIR', directory)
-})
-
 // 雛形の確かめの Then
 
 Then('雛形の {word} の run が、{word} の契機で動き、結論が {word} になる', { timeout: (RUN_MINUTES + 5) * MINUTE }, async function (this: AssertWorld, name: string, event: string, conclusion: string) {
@@ -895,34 +884,4 @@ Then('雛形のレビューで、検証用の PR のレビューの停止のコ�
   if (stopped.length !== 1 || missing.length > 0) {
     throw new Error(`レビューの停止のコメントが ${String(stopped.length)} 個で、欠けた語は ${missing.join(', ') || 'なし'} です: ${stopped.map(comment => comment.body).join('\n---\n')}`)
   }
-})
-
-// サーバの接続の確かめ
-
-Then('サーバの接続の確かめで、最後の system\\/init に定義書の pecot-workflow のツールがすべて並ぶ', function (this: AssertWorld) {
-  const { ref, missing } = missingServerTools(lastInit(this.lines), serverToolsOptions(REPO_ROOT, 'pecot-workflow'))
-  if (missing.length > 0) throw new Error(`最後の system/init に、${ref} の定義書の pecot-workflow のツールが欠けています: ${missing.join(', ')}`)
-})
-
-// フック・導入の確かめ
-
-Then('セッションの記録で、SessionStart のフックが 1 つ以上あり、どれも success で終わる', function (this: AssertWorld) {
-  const responses = this.lines.filter(line => isRecord(line) && line['type'] === 'system' && line['subtype'] === 'hook_response' && line['hook_event'] === 'SessionStart')
-  const failed = responses.filter(line => isRecord(line) && line['outcome'] !== 'success')
-  if (responses.length === 0 || failed.length > 0) {
-    throw new Error(`SessionStart のフックの結果が success でありません（${String(responses.length)} 件、失敗 ${String(failed.length)} 件）: ${JSON.stringify(responses)}`)
-  }
-})
-
-Then('導入のコマンドがすべて終了コード 0 で終わる', function (this: AssertWorld) {
-  requireCommandSucceeded(this)
-})
-
-Then('導入したプラグインの一覧に、マーケットプレイスの 4 つのプラグインが並ぶ', function (this: AssertWorld) {
-  const marketplace: unknown = JSON.parse(readFileSync(path.join(REPO_ROOT, '.claude-plugin', 'marketplace.json'), 'utf8'))
-  const name = textOf(valueAt(marketplace, 'name'))
-  const plugins = arrayIn(valueAt(marketplace, 'plugins'), 'plugins').map(entry => `${textOf(valueAt(entry, 'name'))}@${name}`)
-  const listed = execFileSync('claude', ['plugin', 'list', '--json'], { encoding: 'utf8' })
-  const missing = plugins.filter(plugin => !listed.includes(plugin))
-  if (plugins.length !== 4 || missing.length > 0) throw new Error(`導入したプラグインの一覧に、${missing.join(', ')} がありません（マーケットプレイスは ${String(plugins.length)} つ）: ${listed}`)
 })

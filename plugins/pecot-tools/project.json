@@ -97,8 +97,10 @@
         "{workspaceRoot}/.githooks/lib/mcp-publish-common.sh",
         "{workspaceRoot}/.githooks/scripts/attach-mcp-tgz.sh",
         "{workspaceRoot}/.githooks/scripts/origin-slug.mjs",
+        "{workspaceRoot}/.githooks/scripts/tests/call-bash-function.sh",
         "{workspaceRoot}/.githooks/scripts/tests/attach-mcp-tgz.bats",
         "{workspaceRoot}/.githooks/scripts/tests/mcp-publish-common.bats",
+        "{workspaceRoot}/.githooks/scripts/tests/mcp-publish-common-steps.sh",
         "sharedGlobals",
         "pecotToolsPluginTestGlobals"
       ],

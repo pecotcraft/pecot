@@ -88,6 +88,8 @@ describe('runPluginEval', () => {
         '--eval-dir', 'scenario-eval',
         '--case', 'w-ready',
         '--runs', '3',
+        '--ablation', 'with-without',
+        '--concurrency', '6',
         '--threshold', '0.66',
         '--judge-model', 'sonnet',
         '--json', path.join(directory, 'eval.json'),
