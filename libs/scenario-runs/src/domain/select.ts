@@ -30,7 +30,7 @@ export interface SelectInput {
   /**
   リリースの前の選択。@eval の Scenario を含めて全件を選ぶ
   */
-  readonly release: boolean
+  readonly release?: boolean
 }
 
 export function location(entry: ScenarioEntry): string {

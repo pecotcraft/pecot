@@ -95,3 +95,19 @@ export function testFeatures(arguments_: readonly string[], cwd: string, run: Ru
   if (values.all && positionals.length > 0) throw new Error('--all と <feature>:<line> は一緒に指定できません')
   return runProject({ project: scenarioProject(values.project), positionals, all: values.all, release: values.release }, cwd, run)
 }
+
+export interface ScenarioSources {
+  readonly at: (argument: string) => ScenarioEntry
+  readonly list: () => readonly ScenarioEntry[]
+  readonly select: () => readonly ScenarioEntry[]
+}
+
+// eslint-disable-next-line @typescript-eslint/no-unused-vars -- 実装の前の仮の関数
+export function chooseScenarios(_options: { readonly positionals: readonly string[], readonly all: boolean }, _sources: ScenarioSources): readonly ScenarioEntry[] {
+  throw new Error('未実装')
+}
+
+// eslint-disable-next-line @typescript-eslint/no-unused-vars -- 実装の前の仮の関数
+export function profileRuns(_scenarios: readonly ScenarioEntry[], _config: string, _cwd: string): ProfileRun[] {
+  throw new Error('未実装')
+}

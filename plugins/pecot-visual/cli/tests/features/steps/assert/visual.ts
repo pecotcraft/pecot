@@ -11,7 +11,7 @@ import { CLI_ROOT, drainStderr, makeTransport, PLUGIN_ROOT } from '../../../_hel
 
 const FIXTURE_THEMES = path.join(CLI_ROOT, 'tests', 'fixtures', 'themes')
 const HOOKS_FILE = path.join(PLUGIN_ROOT, 'hooks', 'hooks.json')
-const CALL_TIMEOUT_MS = 180_000
+export const CALL_TIMEOUT_MS = 180_000
 
 interface HookCall {
   readonly tool: string
@@ -61,7 +61,7 @@ function hookInput(input: unknown, values: Readonly<Record<string, string>>): Re
   return Object.fromEntries(entries.map(([key, value]) => [key, typeof value === 'string' ? value.replaceAll(/\$\{([^}]+)\}/gu, (whole, name: string) => new Map(Object.entries(values)).get(name) ?? whole) : value]))
 }
 
-async function withServer<T>(world: AssertWorld, use: (client: Client) => Promise<T>): Promise<T> {
+export async function withServer<T>(world: AssertWorld, use: (client: Client) => Promise<T>): Promise<T> {
   // 記録の読み込まれたファイルに、サーバの bin の project の build の入力を数える
   if (!world.commands.includes('pecot-visual-mcp')) world.commands.push('pecot-visual-mcp')
   const transport = makeTransport({ CLAUDE_PLUGIN_DATA: path.join(world.runDirectory, 'plugin-data') }, { cwd: world.childCwd })
@@ -77,20 +77,28 @@ async function withServer<T>(world: AssertWorld, use: (client: Client) => Promis
   }
 }
 
-Given('手元のディレクトリに、テーマを参照するスライドの talk-dir がある', async function (this: AssertWorld) {
-  const theme = path.join(this.childCwd, 'theme')
-  mkdirSync(this.childCwd, { recursive: true })
+/**
+テーマの fixture を写し、それを参照する talk-dir を slide_create で作る。talk-dir のパスを返す
+*/
+export async function createTalkDirectory(world: AssertWorld): Promise<string> {
+  const theme = path.join(world.childCwd, 'theme')
+  mkdirSync(world.childCwd, { recursive: true })
   cpSync(path.join(FIXTURE_THEMES, 'with-declaration'), theme, { recursive: true })
   const manifestPath = path.join(theme, 'package.json')
   const manifest: unknown = JSON.parse(readFileSync(manifestPath, 'utf8'))
   // file: の指定は install しないので、写しのテーマの dependencies を外す
   writeFileSync(manifestPath, JSON.stringify(isRecord(manifest) ? { ...manifest, dependencies: undefined } : manifest, undefined, 2))
-  const talkDirectory = path.join(this.childCwd, 'talk')
-  const created = await withServer(this, async client => await client.callTool({ name: 'slide_create', arguments: { project_dir: talkDirectory, theme: `file:${theme}` } }, { timeout: CALL_TIMEOUT_MS }))
-  this.attach(JSON.stringify(created, undefined, 2), { mediaType: 'application/json', fileName: 'slide_create の結果' })
+  const talkDirectory = path.join(world.childCwd, 'talk')
+  const created = await withServer(world, async client => await client.callTool({ name: 'slide_create', arguments: { project_dir: talkDirectory, theme: `file:${theme}` } }, { timeout: CALL_TIMEOUT_MS }))
+  world.attach(JSON.stringify(created, undefined, 2), { mediaType: 'application/json', fileName: 'slide_create の結果' })
   if (created.isError === true) {
     throw new Error(`slide_create が talk-dir を作れませんでした: ${JSON.stringify(created.content)}`)
   }
+  return talkDirectory
+}
+
+Given('手元のディレクトリに、テーマを参照するスライドの talk-dir がある', async function (this: AssertWorld) {
+  const talkDirectory = await createTalkDirectory(this)
   states.set(this, { talkDirectory, page: path.join(talkDirectory, 'pages', 'cuj-page.md'), calls: [] })
 })
 
