@@ -159,6 +159,18 @@ export interface CaseMock {
 export interface HistoryTurn {
   readonly role: 'user' | 'assistant'
   readonly text: string
+  /**
+  利用者の発言が /<プラグイン>:<スキル> で読み込むスキル
+  */
+  readonly skill?: { readonly name: string, readonly args: string }
+}
+
+/**
+前のやりとりで読み込むスキルの置き場所と、frontmatter を除いた SKILL.md の本文
+*/
+export interface HistorySkill {
+  readonly directory: string
+  readonly body: string
 }
 
 export interface EvalCaseInput {
@@ -180,6 +192,10 @@ export interface EvalCaseInput {
   依頼の前のやりとり。依頼は、その次の利用者の発言になる
   */
   readonly history?: readonly HistoryTurn[]
+  /**
+  前のやりとりで読み込むスキル。キーは `<プラグイン>:<スキル>`
+  */
+  readonly historySkills?: ReadonlyMap<string, HistorySkill>
 }
 
 function quoted(value: string): string {
@@ -270,21 +286,34 @@ function historyUuid(index: number): string {
 /**
 前のやりとりを、Claude Code のセッションの transcript の形の JSONL にする
 */
-export function historyTranscript(turns: readonly HistoryTurn[]): string {
+export function historyTranscript(turns: readonly HistoryTurn[], skills: ReadonlyMap<string, HistorySkill> = new Map()): string {
   const sessionId = '00000000-0000-4000-8000-000000000000'
-  return turns.map((turn, index) => {
-    const content = turn.role === 'user' ? turn.text : [{ type: 'text', text: turn.text }]
-    return `${JSON.stringify({
-      // eslint-disable-next-line unicorn/no-null -- transcript の最初の発言は、親を null で示す
-      parentUuid: index === 0 ? null : historyUuid(index - 1),
-      isSidechain: false,
-      type: turn.role,
-      message: { role: turn.role, content },
-      uuid: historyUuid(index),
-      timestamp: new Date(Date.UTC(2026, 11, 1, 0, 0, index)).toISOString(),
-      sessionId,
-    })}\n`
-  }).join('')
+  const entries: { type: HistoryTurn['role'], content: unknown, isMeta?: boolean }[] = []
+  for (const turn of turns) {
+    entries.push({ type: turn.role, content: turn.role === 'user' ? turn.text : [{ type: 'text', text: turn.text }] })
+    if (turn.skill === undefined) continue
+    const skill = skills.get(turn.skill.name)
+    if (skill === undefined) throw new Error(`前のやりとりで読み込むスキル ${turn.skill.name} が、読み込んだプラグインにありません`)
+    // Skill の呼び出しで読み込んだときの transcript と同じ形にする
+    const id = `toolu_history_${String(entries.length)}`
+    const argumentsLine = turn.skill.args === '' ? '' : `\n\nARGUMENTS: ${turn.skill.args}`
+    entries.push(
+      { type: 'assistant', content: [{ type: 'tool_use', id, name: 'Skill', input: { skill: turn.skill.name, ...(turn.skill.args !== '' && { args: turn.skill.args }) } }] },
+      { type: 'user', content: [{ type: 'tool_result', tool_use_id: id, content: `Launching skill: ${turn.skill.name}` }] },
+      { type: 'user', isMeta: true, content: [{ type: 'text', text: `Base directory for this skill: ${skill.directory}\n\n${skill.body.trimEnd()}${argumentsLine}` }] },
+    )
+  }
+  return entries.map((entry, index) => `${JSON.stringify({
+    // eslint-disable-next-line unicorn/no-null -- transcript の最初の発言は、親を null で示す
+    parentUuid: index === 0 ? null : historyUuid(index - 1),
+    isSidechain: false,
+    type: entry.type,
+    ...(entry.isMeta === true && { isMeta: true }),
+    message: { role: entry.type, content: entry.content },
+    uuid: historyUuid(index),
+    timestamp: new Date(Date.UTC(2026, 11, 1, 0, 0, index)).toISOString(),
+    sessionId,
+  })}\n`).join('')
 }
 
 /**
@@ -307,7 +336,7 @@ export function evalCaseFiles(input: EvalCaseInput): Map<string, string> {
   }
   if (history.length > 0) {
     context.push(`  history_file: ${HISTORY_FILE}`)
-    files.set(HISTORY_FILE, historyTranscript(history))
+    files.set(HISTORY_FILE, historyTranscript(history, input.historySkills))
   }
   if (context.length > 0) caseYaml.push('context:', ...context)
   files.set('case.yaml', `${caseYaml.join('\n')}\n`)

@@ -1,5 +1,8 @@
 import type { HistoryTurn } from './eval-case.js'
 
+// 本番のスレッドは、coordinator が送る /<プラグイン>:<スキル> の発言でスキルを読み込んで始まる
+const SKILL_COMMAND = /^\/([\w-]+:[\w-]+)(?=\s|$)/
+
 const SPEAKERS: ReadonlyMap<string, HistoryTurn['role']> = new Map([['利用者:', 'user'], ['Claude:', 'assistant']])
 
 /**
@@ -26,6 +29,9 @@ export function parseHistory(text: string): HistoryTurn[] {
     if (role !== expected) throw new Error(`やりとりは、利用者と Claude の発言を交互に並べてください（${String(index + 1)} 番目）`)
     const body = lines.join('\n').trim()
     if (body === '') throw new Error(`${String(index + 1)} 番目の発言が空です`)
-    return { role, text: body }
+    const command = role === 'user' ? SKILL_COMMAND.exec(body) ?? undefined : undefined
+    return command === undefined
+      ? { role, text: body }
+      : { role, text: body, skill: { name: command[1] ?? '', args: body.slice(command[0].length).trim() } }
   })
 }
