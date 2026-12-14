@@ -67,7 +67,7 @@ function rootOf(repository: TemporaryRepository): string {
 
 describe('testFeatures --project', () => {
   it('普段の実行は、再実行の対象の @eval の無い Scenario だけを default の profile に渡し、終了コードを返す', async () => {
-    await explains('シナリオの実行のテストです。記録の無い assert と @eval の Scenario がある場合に、assert の Scenario だけを `<feature>:<line>` で default の profile に渡し、cucumber-js の終了コードを返すことを確認します。')
+    await explains('シナリオの実行のテストです。対象は、記録の無い assert と @eval の Scenario がある場合です。assert の Scenario だけを `<feature>:<line>` で default の profile に渡すことを確認します。終了コードは cucumber-js のものを返します。')
     const repository = givenStepSync('記録の無い assert と @eval の Scenario がある', () => repositoryWith({ 'a.feature': GHERKIN }))
     const runner = givenStepSync('終了コード 1 を返す cucumber-js の代わりがある', () => fakeRunner([1]))
     const code = whenStepSync('pecot-tools のシナリオを実行する', () => testFeatures(['--project', 'pecot-tools'], repository.root, runner.run))

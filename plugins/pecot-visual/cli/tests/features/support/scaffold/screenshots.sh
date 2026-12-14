@@ -1,3 +1,3 @@
 git init -q
 mkdir -p screenshots
-for number in $(seq 1 12); do cp "$SAMPLE_PNG" "screenshots/$number.png"; done
+for number in $(seq 1 12); do cp "$sample_png" "screenshots/$number.png"; done
