@@ -20,6 +20,10 @@ export interface PluginEvalInput {
   */
   readonly output: string
   readonly cwd: string
+  /**
+  Scenario の mock の github のディレクトリ。子の gh api に、その fixture を返す
+  */
+  readonly ghMocks?: string
 }
 
 function childEnvironment(temporaryDirectory: string): NodeJS.ProcessEnv {
