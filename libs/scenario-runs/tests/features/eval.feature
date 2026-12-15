@@ -31,7 +31,7 @@ Feature: eval の実行
       And 実行の後に、そのディレクトリが削除されている
 
     Scenario: `XDG_CACHE_HOME` が絶対パスなら、その下に子の TMPDIR を作成する
-      Given `XDG_CACHE_HOME` が絶対パスの `/var/cache/dev` である
+      Given `XDG_CACHE_HOME` に絶対パスの `/var/cache/dev` を設定している
       When `scenario-runs` が `claude plugin eval` を起動する
       Then 子の環境変数の TMPDIR が `/var/cache/dev/pecot/eval/` の下のディレクトリになる
 

@@ -86,7 +86,7 @@ Given('親の TMPDIR が `\\/tmp` で、`XDG_CACHE_HOME` が設定されてい�
 })
 
 // 実行のディレクトリを根にして、絶対パスのディレクトリを作成する。テスト環境の /var を書き換えないため
-Given('`XDG_CACHE_HOME` が絶対パスの `{}` である', function (this: FeatureRunWorld, absolute: string) {
+Given('`XDG_CACHE_HOME` に絶対パスの `{}` を設定している', function (this: FeatureRunWorld, absolute: string) {
   const state = stateOf(this)
   state.xdgCacheHome = path.join(this.runDirectory, 'root', absolute)
 })
