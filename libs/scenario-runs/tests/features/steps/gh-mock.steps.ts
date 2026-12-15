@@ -107,7 +107,9 @@ function mockEnvironment(world: FeatureRunWorld): NodeJS.ProcessEnv {
 }
 
 function runBash(world: FeatureRunWorld, command: string): GhRun {
-  const run = spawnSync('bash', ['-c', command.replaceAll('<head の SHA>', () => HEAD_SHA)], { cwd: REPO_ROOT, encoding: 'utf8', env: mockEnvironment(world) })
+  const script = path.join(world.runDirectory, 'command.sh')
+  writeFileSync(script, command.replaceAll('<head の SHA>', () => '$1'))
+  const run = spawnSync('bash', [script, HEAD_SHA], { cwd: REPO_ROOT, encoding: 'utf8', env: mockEnvironment(world) })
   const result = { stdout: run.stdout, stderr: run.stderr, exitCode: run.status ?? 1 }
   world.attach(JSON.stringify(result, undefined, 2), { mediaType: 'application/json', fileName: 'コマンドの結果' })
   return result
@@ -250,7 +252,7 @@ Given('@eval の Scenario に、mock の github のディレクトリがある',
   writePullRequest(this)
 })
 
-When('scenario-runs が claude plugin eval を起動する', function (this: FeatureRunWorld) {
+When('scenario-runs が次のケースで claude plugin eval を起動する', function (this: FeatureRunWorld, caseName: string) {
   const bin = path.join(this.runDirectory, 'fake-claude-bin')
   mkdirSync(bin, { recursive: true })
   writeFileSync(path.join(bin, 'claude'), FAKE_CLAUDE)
@@ -263,7 +265,7 @@ When('scenario-runs が claude plugin eval を起動する', function (this: Fea
     runPluginEval({
       pluginCopy: path.join(this.runDirectory, 'plugin'),
       evalDirectory: 'scenario-eval',
-      caseName: 'w-pr',
+      caseName: caseName.trim(),
       allowedTools: [],
       scaffold: false,
       output: path.join(this.runDirectory, 'eval.json'),

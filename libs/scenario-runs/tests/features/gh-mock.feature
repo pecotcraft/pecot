@@ -15,7 +15,7 @@ Feature: eval の子の gh の mock
       Given Scenario の mock の github に、PR #21 の head の commit で成功した check の fixture がある
       When 開発者が次のコマンドで gh api を実行する
         """
-        gh api --hostname github.com --paginate --slurp 'repos/example-org/example-app/commits/<head の SHA>/check-runs?filter=latest&per_page=100'
+        gh api --hostname github.com --paginate --slurp "repos/example-org/example-app/commits/<head の SHA>/check-runs?filter=latest&per_page=100"
         """
       Then 応答は JSON の配列になり、配列の各要素は 1 ページの応答になる
 
@@ -41,6 +41,9 @@ Feature: eval の子の gh の mock
 
     Scenario: eval の子の PATH の先頭が mock の gh のディレクトリになる
       Given @eval の Scenario に、mock の github のディレクトリがある
-      When scenario-runs が claude plugin eval を起動する
+      When scenario-runs が次のケースで claude plugin eval を起動する
+        """
+        w-pr
+        """
       Then 子の環境の `PATH` の先頭が mock の gh のディレクトリになる
       And 子の環境の `EVAL_GH_MOCKS` が Scenario の mock の github のディレクトリを指す
