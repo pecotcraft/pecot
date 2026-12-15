@@ -644,19 +644,28 @@ def requirement_counts(results: list[Path]) -> dict[str, int]:
     for directory in results:
         for file in sorted(directory.glob("*-result.json")):
             try:
-                result = json.loads(file.read_text(encoding="utf-8"))
+                result = cast("object", json.loads(file.read_text(encoding="utf-8")))
             except (OSError, ValueError):
                 continue
-            labels = result.get("labels", []) if isinstance(result, dict) else []
+            raw = (
+                cast("dict[str, object]", result).get("labels")
+                if isinstance(result, dict)
+                else None
+            )
+            labels = cast("list[object]", raw) if isinstance(raw, list) else []
             # 1 つの結果に同じタグが重なっても 1 件と数える
-            tags = {
-                label["value"]
-                for label in labels
-                if isinstance(label, dict)
-                and label.get("name") == "tag"
-                and isinstance(label.get("value"), str)
-                and _REQUIREMENT_TAG.fullmatch(label["value"])
-            }
+            tags: set[str] = set()
+            for label in labels:
+                if not isinstance(label, dict):
+                    continue
+                entry = cast("dict[str, object]", label)
+                value = entry.get("value")
+                if (
+                    entry.get("name") == "tag"
+                    and isinstance(value, str)
+                    and _REQUIREMENT_TAG.fullmatch(value)
+                ):
+                    tags.add(value)
             for tag in tags:
                 counts[tag[1:]] = counts.get(tag[1:], 0) + 1
     return dict(sorted(counts.items()))

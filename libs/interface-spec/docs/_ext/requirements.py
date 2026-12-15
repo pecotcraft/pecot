@@ -77,7 +77,7 @@ def _body(requirement: dict[str, Any], depth: int, url: str | None) -> list[str]
         lines.append(
             f'<p data-requirement-id="{rid}" data-requirements-url="{json_href(depth, url)}">'
             f'<a href="{report_href(depth, url, rid)}">テストレポート</a> '
-            f'<span data-requirement-result></span></p>'
+            f"<span data-requirement-result></span></p>"
         )
     return [f"      {line}" for line in lines]
 
@@ -108,9 +108,7 @@ def _load(app: Sphinx) -> list[dict[str, Any]] | None:
     app.env.note_dependency(str(path))
     data = json.loads(path.read_text(encoding="utf-8"))
     return [
-        item
-        for item in cast("list[dict[str, Any]]", data)
-        if REQUIREMENT_ID.fullmatch(item["id"])
+        item for item in cast("list[dict[str, Any]]", data) if REQUIREMENT_ID.fullmatch(item["id"])
     ]
 
 
