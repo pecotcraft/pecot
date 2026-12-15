@@ -211,12 +211,13 @@
         "install"
       ],
       "metadata": {
-        "description": "定義書の HTML を docs/_build に作る。公開サイト（pages-build.yml）もこれで作る。PR の必須のテストスイートではない。 ページの上の版の知らせは、PECOT_SITE_SIDE・PECOT_SITE_PR で決まる。渡さなければ、ローカルの知らせが出る。"
+        "description": "定義書の HTML を docs/_build に作る。作る前に、interface-spec requirements の出力を docs/_generated/requirements.json に書く（要件のページの材料）。公開サイト（pages-build.yml）もこれで作る。PR の必須のテストスイートではない。 ページの上の版の知らせは、PECOT_SITE_SIDE・PECOT_SITE_PR で決まる。渡さなければ、ローカルの知らせが出る。"
       },
       "options": {
         "commands": [
           "rm -rf docs/_build",
           "mkdir -p docs/_generated",
+          "pnpm exec tsx src/cli.ts requirements > docs/_generated/requirements.json",
           "uv run --locked --project docs sphinx-build -W -b html docs docs/_build"
         ],
         "parallel": false,

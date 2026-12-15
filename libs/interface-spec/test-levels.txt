@@ -17,6 +17,7 @@ component tests/field-map.test.ts
 component tests/issues.test.ts
 component tests/outcome.test.ts
 component tests/output-shape.test.ts
+component tests/requirements.test.ts
 component tests/rule-tester.test.ts
 component tests/sample-files.test.ts
 component tests/step.test.ts

@@ -24,6 +24,7 @@ extensions = [
     "sphinxawesome_theme",
     "iface_defs",
     "table_scroll",
+    "requirements",
 ]
 exclude_patterns = ["_build", ".venv", "tests", "_ext"]
 html_theme = "sphinxawesome_theme"
@@ -59,8 +60,8 @@ html_theme_options = {
     },
 }
 
-# 既定の正規表現は PW-… の ID に合わない。
-needs_id_regex = r"^[A-Z0-9_\-]{4,}"
+# 既定の正規表現は PW-… の ID に合わない。要件の ID（req-001）は小文字なので、小文字も許す。
+needs_id_regex = r"^[A-Za-z0-9_\-]{4,}"
 needs_types = [
     {
         "directive": "cmd",
@@ -74,6 +75,13 @@ needs_types = [
         "title": "機能要件",
         "prefix": "B_",
         "color": "#FEDCD2",
+        "style": "node",
+    },
+    {
+        "directive": "req",
+        "title": "要件",
+        "prefix": "R_",
+        "color": "#D8E4BC",
         "style": "node",
     },
 ]

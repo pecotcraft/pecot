@@ -389,6 +389,12 @@ importers:
 
   libs/interface-spec:
     dependencies:
+      '@cucumber/gherkin':
+        specifier: 42.0.1
+        version: 42.0.1
+      '@cucumber/messages':
+        specifier: 34.2.1
+        version: 34.2.1
       yaml:
         specifier: 2.9.1
         version: 2.9.1
