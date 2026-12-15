@@ -97,7 +97,7 @@ Phase 7 は、Rule に変換・合意し直す振る舞いを、#1214 の下の 
 
 ## Phase 3: User Story 1 - 計画で合意した Rule だけが要件として表示される (Priority: P1) 🎯 MVP
 
-**Goal**: `@req-<番号>` を付与した配布物の Rule だけを要件のページに表示し、要件ごとにテストレポートの絞り込みへリンクする（FR-001〜FR-004・FR-013・FR-014）
+**Goal**: `@req-<番号>` を付与した配布物の Rule だけを、Feature の名前と同じ主題のページの「機能要件」の表に表示し、要件ごとにテストレポートの絞り込みへリンクする（FR-001〜FR-004・FR-013・FR-014）
 
 **Independent Test**: quickstart の 2・3・4・5。要件の数と、識別子を付与した Rule の数が一致し、リンク先にその Rule のシナリオの結果だけが表示される
 
@@ -114,8 +114,8 @@ Phase 7 は、Rule に変換・合意し直す振る舞いを、#1214 の下の 
 - [x] T023 [P] [US1] .githooks/tests/test_report_generate.py に、`@req-001` のタグの結果が 2 件、`@req-002` が 0 件の Allure の結果から、
       `test-report/requirements.json` に `{"req-001": 2}` を記載するテストケースを追加する（data-model.md の「要件ごとの結果」）
   - 計画のコメントの Rules に従い、Rule 3 のシナリオ（libs/scenario-runs/tests/features/requirements.feature）に置き換えた
-- [x] T024 [P] [US1] libs/interface-spec/docs/tests/test_requirements.py を作成し、要件の JSON から、プラグインと Action ごとの要件のページに、
-      識別子・Rule の文・シナリオの名前とテストレベル・`test-report/index.html?tags=%40req-<番号>` のリンクを描くことを確かめるテストケースを書く（contracts/site-pages.md）
+- [x] T024 [P] [US1] 要件の JSON から、主題のページの「機能要件」の表に、
+      識別子・Rule の文・`test-report/index.html?tags=%40req-<番号>` のリンクを描くことを確かめるテストケースを書く（contracts/site-pages.md）
   - 計画のコメントの Rules に従い、Rule 4 のシナリオ（libs/interface-spec/tests/features/requirements.feature）に置き換えた
 - [x] T025 [US1] T020〜T024 に絞ってテストを実行し、不合格になることを記録する
 
@@ -127,20 +127,22 @@ Phase 7 は、Rule に変換・合意し直す振る舞いを、#1214 の下の 
 - [x] T028 [US1] libs/interface-spec/src/domain/requirements.ts を作成し、解析した文書から data-model.md の「要件」の配列を組み立てる。識別子の重複は、2 つの場所を含むエラーにする
 - [x] T029 [US1] libs/interface-spec/src/cli.ts に `requirements` のコマンドを足し、T028 の配列を JSON で標準出力に返す。重複のときは終了コードを 1 にする
 - [x] T030 [US1] .githooks/scripts/test_report/generate.py で、レポートを作成するときに、`@req-` で始まる `tag` のラベルごとの結果の数を `test-report/requirements.json` に記載する
-- [x] T031 [US1] libs/interface-spec/docs/_ext/requirements.py を作成し、Sphinx の作成の始めに `interface-spec requirements` の JSON を読み、要件を sphinx-needs の need（型 `req`）にして、プラグインと Action ごとの要件のページを作成する。
-  libs/interface-spec/docs/conf.py の `needs_types` に `req` を足し、拡張を登録する。
+- [x] T031 [US1] libs/interface-spec/docs/_ext/iface_defs.py で、`interface-spec requirements` の JSON を読み、要件を sphinx-needs の need（型 `req`）にして、
+  Feature の名前と同じ主題のページ（製品の共通仕様・MCP のツール・Action）の「機能要件」の表に表示する（research.md の R4）。
+  表は要件の行だけにし、要件の無いページには見出しも表も表示しない。`interface-spec requirements` は、主題に当たらない Feature の名前で止める。
+  libs/interface-spec/docs/conf.py の `needs_types` に `req` を足し、JSON の場所を `iface_requirements` に設定する。
   libs/interface-spec/project.json の `docs` の target で、sphinx-build の前に `requirements` を実行して JSON を `docs/_generated/requirements.json` に書く
-- [x] T032 [US1] T031 の要件のページに、閲覧のときに `test-report/requirements.json` を読み、結果の数が 0 かキーの無い要件に、結果が無いことを表示する JavaScript を libs/interface-spec/docs/_static/ に足す。ファイルを読めないときは、リンクだけを表示する
+- [x] T032 [US1] T031 の「機能要件」の表に、閲覧のときに `test-report/requirements.json` を読み、結果の数が 0 かキーの無い要件に、結果が無いことを表示する JavaScript を libs/interface-spec/docs/_static/ に足す。ファイルを読めないときは、リンクだけを表示する
 - [x] T033 [US1] 今ある `.feature` の Rule 19 件（plugins/pecot-tools/cli/tests/features/pecot-tools-aws-read.feature の 2 件、
       plugins/pecot-visual/cli/tests/features/section-animation.feature の 1 件、plugins/pecot-workflow/cli/tests/features/plan-comment.feature の 1 件、
       plugins/pecot-workflow/cli/tests/features/workflow-template-conditions.feature の 3 件、libs/scenario-runs/tests/features/ の 8 件、
       libs/text-rules/tests/features/feature-text.feature の 4 件）を、承認済みの計画のコメントの Rules と照らす。
   照らせた Rule だけに `@req-001` から順に識別子を付与する。照らした計画のコメントの URL と、照らせなかった Rule を PR の本文に記載する（research.md の R8）
-- [x] T034 [P] [US1] .claude/rules/pages-site.md に、要件のページの作成と、`requirements.json` の記載を足す。
+- [x] T034 [P] [US1] .claude/rules/pages-site.md に、要件の表の作成と、`requirements.json` の記載を足す。
       specs/030-allure-test-report/contracts/test-report.md の「定義書の項目からのリンク」の行を、contracts/requirement-tag.md の「テストレポートへのリンク」の形に置き換える
 - [x] T035 [US1] T020〜T024 のテストを実行して合格を確かめ、quickstart の 2〜5 を実行して結果を PR の本文に記載する
 
-**Checkpoint**: 要件のページに、照らせた Rule だけが要件として表示され、テストレポートの絞り込みにリンクする
+**Checkpoint**: 主題のページの「機能要件」の表に、照らせた Rule だけが要件として表示され、テストレポートの絞り込みにリンクする
 
 ---
 
@@ -175,7 +177,7 @@ Phase 7 は、Rule に変換・合意し直す振る舞いを、#1214 の下の 
   libs/interface-spec/src/domain/schema.ts と libs/interface-spec/src/domain/validate.ts から、2 つの欄の定義と日本語の確かめを削除し、欄があればエラーにする。
   libs/interface-spec/src/domain/field-map.ts の対応表から 2 つの欄を外す。schema.ts の `behaviors` の `min(1)` を外す（research.md の R5）
 - [ ] T043 [P] [US6] .claude/rules/pages-site.md に、サイト用の文章の場所と書き方（contracts/site-pages.md）を記載する。
-  同じファイルの、振る舞いの項目の「テスト」の列から `?tags=<ID>` へ移り、`permalink.html?id=<ID>` へ戻る説明を、要件のページと `?tags=%40req-<番号>` の形に書き直す
+  同じファイルの、振る舞いの項目の「テスト」の列から `?tags=<ID>` へ移り、`permalink.html?id=<ID>` へ戻る説明を、「機能要件」の表の要件と `?tags=%40req-<番号>` の形に書き直す
 - [ ] T044 [US2] T036〜T038 のテストと `pnpm exec nx run interface-spec:lint-defs` を実行して合格を確かめ、quickstart の 4 を実行して、ツールと Action のページに振る舞いの項目・summary・details が無いことを PR の本文に記載する（SC-002）
 
 **Checkpoint**: サイトに振る舞いの項目が表示されず、ツールと Action のページが人が読む文章になる
@@ -197,7 +199,7 @@ Phase 7 は、Rule に変換・合意し直す振る舞いを、#1214 の下の 
 ### Implementation for User Story 3
 
 - [ ] T048 [US3] libs/interface-spec/docs/text/<plugin>/<スキル>.rst に、`plugins/*/skills/*/SKILL.md` のすべてのスキルの紹介の文章を作成する。SKILL.md の description と本文は写さず、そのスキルで何ができるかといつ使うかを、人が読む文章で記載する（spec の Assumptions）
-- [ ] T049 [US3] libs/interface-spec/docs/_ext/requirements.py に、スキルの一覧と紹介のページの作成を足す。ページには T048 の文章と、Feature の名前がスキルの名前と同じ `.feature` の要件へのリンクを表示し、`eval` が真のシナリオがある要件のリンクを eval の結果として表示する
+- [ ] T049 [US3] libs/interface-spec/docs/_ext/ に、スキルの一覧と紹介のページの作成を足す。ページには T048 の文章と、Feature の名前がスキルの名前と同じ `.feature` の要件へのリンクを表示し、`eval` が真のシナリオがある要件のリンクを eval の結果として表示する
 - [ ] T050 [US3] T045・T046 のテストを実行して合格を確かめ、quickstart の 4 ですべてのスキルの紹介のページを確かめた結果を PR の本文に記載する（SC-004）
 
 **Checkpoint**: スキルごとの紹介のページから、スキルの要件と eval の結果をたどれる
@@ -248,7 +250,7 @@ Phase 7 は、Rule に変換・合意し直す振る舞いを、#1214 の下の 
 | Phase | 前提 | 種類 | 理由 |
 |---|---|---|---|
 | 2 | 1 | スタック可 | テストレベルごとの決まりの表は、Phase 1 で直したテストレベルの定義を前提に書く。Phase 1 のブランチの上で文書を書ける |
-| 4 | 3 | スタック可 | 振る舞いの項目の need を削除すると、サイトの要件は Phase 3 の要件のページだけになる。Phase 3 のブランチの上で、サイトを手元で作成して確かめられる |
+| 4 | 3 | スタック可 | 振る舞いの項目の need を削除すると、サイトの要件は Phase 3 の「機能要件」の表の要件だけになる。Phase 3 のブランチの上で、サイトを手元で作成して確かめられる |
 | 5 | 4 | スタック可 | スキルの紹介ページは、Phase 4 で作る `docs/text/` の文章のファイルと、その有無を確かめる pytest を使う。Phase 4 のブランチの上で作成できる |
 | 6 | 2 | スタック可 | w-active・w-quick の手順は、Phase 2 で plan-clarify.md に記載するテストレベルごとの表を参照する |
 | 6 | 3 | スタック可 | 合意した追加の Rule に、Phase 3 で決める要件の識別子を付与し、`check-features` で確かめる |
@@ -284,7 +286,7 @@ Task: "要件の識別子のチェック（.githooks/tests/test_check_features.p
 Task: "要件の組み立て（libs/interface-spec/tests/requirements.test.ts）"
 Task: "requirements のコマンド（libs/interface-spec/tests/cli.test.ts）"
 Task: "要件ごとの結果の JSON（.githooks/tests/test_report_generate.py）"
-Task: "要件のページ（libs/interface-spec/docs/tests/test_requirements.py）"
+Task: "要件の表（libs/interface-spec/tests/features/requirements.feature の Rule 4）"
 ```
 
 ---
@@ -293,7 +295,7 @@ Task: "要件のページ（libs/interface-spec/docs/tests/test_requirements.py�
 
 ### MVP First
 
-1. Phase 3（User Story 1）で、照らせた Rule だけが要件のページに表示され、テストレポートにリンクする状態にする
+1. Phase 3（User Story 1）で、照らせた Rule だけが主題のページの「機能要件」の表に表示され、テストレポートにリンクする状態にする
 2. Phase 4 で振る舞いの項目をサイトから外し、要件を Rule の 1 か所にする
 
 ### Incremental Delivery

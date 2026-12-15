@@ -181,7 +181,7 @@ Then(literal('サイトの作成が成功する'), function (this: RequirementsW
 })
 
 Then(literal('そのツールのページと製品の共通仕様のページに、「機能要件」の見出しと表が無い'), function (this: RequirementsWorld) {
-  const found = [S3_PAGE, TOOLS_COMMON].map(relative => {
+  const found = [S3_PAGE, TOOLS_COMMON].map((relative) => {
     const html = page(this, relative)
     return { relative, heading: /<h2[^>]*>機能要件/u.test(html), table: requirementsTable(html) !== undefined }
   })
@@ -204,7 +204,7 @@ Then(literal('`<ファイル>:<行>` と Feature の名前を示して、サイ�
 Then(literal('aws_s3_ls のページの「機能要件」の表に `req-001` と Rule の文の行があり、テストの列と `requirements.json` を読む印が無い'), function (this: RequirementsWorld) {
   const found = table(this, S3_PAGE)
   assert.deepEqual(
-    { id: found.includes('req-001'), rule: found.includes(RULE), column: />テスト</u.test(found), marker: page(this, S3_PAGE).includes('data-requirements-url') },
+    { id: found.includes('req-001'), rule: found.includes(RULE), column: found.includes('>テスト<'), marker: page(this, S3_PAGE).includes('data-requirements-url') },
     { id: true, rule: true, column: false, marker: false },
   )
 })

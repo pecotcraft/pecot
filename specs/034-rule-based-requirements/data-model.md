@@ -8,14 +8,25 @@
 |---|---|---|
 | `id` | 文字列 | 要件の識別子。タグから `@` を除いた値（例: `req-012`） |
 | `rule` | 文字列 | `Rule:` の後ろの文 |
+| `feature` | 文字列 | `Feature:` の名前。要件を載せるページの主題の名前 |
 | `file` | 文字列 | リポのルートからの `.feature` のパス |
-| `owner` | 文字列 | `.feature` がある nx project（`pecot-workflow`・`pecot-visual`・`pecot-tools`・`pecot-coordinator`・`pecot-actions`） |
-| `feature` | 文字列 | `Feature:` の名前。スキルの eval の `.feature` では、スキルの名前と同じ |
+| `line` | 数 | `Rule:` の行 |
+| `subject` | 主題 | `feature` と同じ名前の、要件を載せるページの主題 |
 | `scenarios` | シナリオの配列 | Rule の下の Scenario |
 
-- `id` は、収集の対象のすべての `.feature` の中で一意（FR-004）
-- `libs/` の `.feature` の要件は、サイトに表示しないので収集しない（spec の Edge Cases）
+- `id` は、`libs/` を含むすべての `.feature` の中で一意（FR-004）
+- `libs/` の `.feature` の要件は、サイトに表示しないので返さない（spec の Edge Cases）
 - 承認済みの計画にたどれず識別子を付与していない Rule と、Rule の外の Scenario は、収集しない
+
+## 主題
+
+| 欄 | 型 | 内容 |
+|---|---|---|
+| `kind` | 文字列 | `product`（製品）・`item`（MCP のツールか Action）・`skill`（スキル） |
+| `product` | 文字列 | 製品の名前（`targets.json` のキー）。スキルは `plugins/` の下のディレクトリの名前 |
+| `name` | 文字列 | 主題の名前。製品は `targets.json` のキー、MCP のツールと Action は `generated.json` の `name`、スキルは `skills/` の下のディレクトリの名前 |
+
+- `feature` がどの主題にも当たらない要件と、2 つ以上の主題に当たる要件があると、`interface-spec requirements` は場所を示して終了コード 1 で終わる
 
 ## シナリオ
 

@@ -24,7 +24,6 @@ extensions = [
     "sphinxawesome_theme",
     "iface_defs",
     "table_scroll",
-    "requirements",
 ]
 exclude_patterns = ["_build", ".venv", "tests", "_ext"]
 html_theme = "sphinxawesome_theme"
@@ -98,6 +97,8 @@ _site = site_stamp(os.environ, interface_plugins(ROOT)).context()
 html_context = {"site": _site}
 # 機能要件の表の「テスト」の列。url が None なら列を出さない。
 iface_report = {"url": _site["report_url"], "plugins": _site["report_plugins"]}
+# 機能要件の表の行。docs の target が interface-spec requirements の出力を書く。
+iface_requirements = str(DOCS / "_generated" / "requirements.json")
 
 # コマンド・ツールごとのページを _generated/<plugin>/ に書く。テストは 1 ページで組むので切る。
 iface_pages = True

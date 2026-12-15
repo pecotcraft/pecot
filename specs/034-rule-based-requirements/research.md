@@ -58,15 +58,24 @@
 
 **決定**:
 
-- `libs/interface-spec` に `requirements` のコマンドを足す。`plugins/**/*.feature` と `actions/**/*.feature` を `@cucumber/gherkin` で読み、要件の識別子がある Rule を JSON で返す。`libs/` の `.feature` の要件はサイトに表示しないので読まない（Q2）
-- Sphinx の拡張は、その JSON から、要件を sphinx-needs の need（型 `req`）にし、プラグインと Action ごとに要件のページを作成する
+- `libs/interface-spec` に `requirements` のコマンドを足す。`plugins/**/*.feature` と `actions/**/*.feature` を `@cucumber/gherkin` で読み、要件の識別子がある Rule を JSON で返す。`libs/` の `.feature` の要件はサイトに表示しないので返さず、識別子の重複の確かめにだけ読む（Q2）
+- 要件を載せるページは、Feature の名前で決める。Feature の名前と同じ名前の主題のページに載せる。主題は次の 3 つにする
+  - 製品: `targets.json` のキー。製品の共通仕様のページに載せる
+  - MCP のツールと Action: 各製品の `generated.json` の `name`。そのツール・Action のページに載せる
+  - スキル: `plugins/*/skills/<名前>/SKILL.md` のディレクトリの名前。スキルの紹介ページ（User Story 3）に載せる
+- Feature の名前がどの主題にも当たらない要件と、2 つ以上の主題に当たる要件は、`requirements` のコマンドが場所を示して止める。lint-defs と、サイトを作る `docs` の target が実行する
+- Sphinx の拡張（`iface_defs.py`）は、その JSON から、要件を sphinx-needs の need（型 `req`）にし、主題のページの「機能要件」の表に、要件の行を表示する。要件の無いページには、「機能要件」の見出しも表も表示しない
 - 要件ごとのリンクは `test-report/index.html?tags=%40req-<番号>` にする
-- 結果の有無（FR-003）は、テストレポートの作成のときに、Allure の結果から要件の識別子ごとの結果の数を `test-report/requirements.json` に記載し、要件のページの JavaScript が閲覧のときに読む。ファイルが無いときは、リンクだけを表示する（spec の Edge Cases）
+- 結果の有無（FR-003）は、テストレポートの作成のときに、Allure の結果から要件の識別子ごとの結果の数を `test-report/requirements.json` に記載し、「機能要件」の表の JavaScript が閲覧のときに読む。ファイルが無いときは、リンクだけを表示する（spec の Edge Cases）
 - 振る舞いの項目の need（型 `behavior`）と、項目からテストレポートへのリンクを、サイトから削除する
 
 **根拠**: サイトはすでに sphinx-needs で項目を need にしている。要件の一覧という同じ役割に、同じ仕組みを使う（憲章 IV）。サイトとテストレポートは別の run で作成するため、結果の有無はテストレポートの側で記載し、閲覧のときに結び付ける。
 
-**退けた案**: サイトの作成のときに、`features/runs/*.json` の実行の記録から結果の有無を決める案。記録はシステムテストだけにあり、Rule のコンポーネントテストの結果を数えられないため退けた。
+**退けた案**:
+
+- サイトの作成のときに、`features/runs/*.json` の実行の記録から結果の有無を決める案。記録はシステムテストだけにあり、Rule のコンポーネントテストの結果を数えられないため退けた
+- プラグインと Action ごとに、要件だけを並べた別のページを作る案。今のサイトは、各ツール・Action のページの「機能要件」の表に要件を表示しており、置き場所を変える理由が無いため退けた
+- 要件と主題の対応表や、主題を示すタグを足す案。要件を 2 か所で持つことになるため退けた。主題は、`.feature` に今ある Feature の名前から決める
 
 ## R5. 定義書の振る舞いの項目（FR-006）
 

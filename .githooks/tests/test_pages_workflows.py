@@ -38,6 +38,7 @@ _SITE_PATHS = [
     "actions/interface/**",
     "plugins/**/tests/features/**",
     "actions/**/tests/features/**",
+    "plugins/*/skills/*/SKILL.md",
     "libs/interface-spec/src/**",
     ".github/assets/**",
     ".github/workflows/pages-build.yml",
@@ -138,10 +139,12 @@ def test_build_paths_cover_every_interface_directory() -> None:
             assert any(_path_filter_matches(file, pattern) for pattern in paths), file
 
 
-@allure.title("pages-build の PR の paths は、要件のページの材料に当たる")
+@allure.title("pages-build の PR の paths は、要件の材料に当たる")
 def test_build_paths_cover_requirement_sources() -> None:
-    """`pages-build.yml` の `pull_request` の `paths` のテストです。要件のページの材料のどれもが、いずれかの `paths` に当たることを確認します。材料は、plugins/ と actions/ の `.feature` と、`interface-spec requirements` のコードです。"""
-    with given_step("pages-build.yml と、追跡している plugins/・actions/ の .feature がある"):
+    """`pages-build.yml` の `pull_request` の `paths` のテストです。要件の材料のどれもが、いずれかの `paths` に当たることを確認します。材料は、plugins/ と actions/ の `.feature` と、スキルの `SKILL.md` と、`interface-spec requirements` のコードです。"""
+    with given_step(
+        "pages-build.yml と、追跡している plugins/・actions/ の .feature と SKILL.md がある"
+    ):
         features = sorted(
             str(p.relative_to(_REPO_ROOT))
             for base in ("plugins", "actions")
@@ -149,11 +152,18 @@ def test_build_paths_cover_requirement_sources() -> None:
             if "node_modules" not in p.parts
         )
         assert features
-    with when_step("要件のページの材料のファイルを集める"):
+    with when_step("要件の材料のファイルを集める"):
+        skills = sorted(
+            str(p.relative_to(_REPO_ROOT))
+            for p in (_REPO_ROOT / "plugins").glob("*/skills/*/SKILL.md")
+        )
+        assert skills
         files = [
             *features,
+            *skills,
             "libs/interface-spec/src/domain/requirements.ts",
             "libs/interface-spec/src/infra/features.ts",
+            "libs/interface-spec/src/infra/subjects.ts",
         ]
     with then_step("どの材料のファイルも paths のいずれかに当たる"):
         paths = _load(_BUILD)[True]["pull_request"]["paths"]

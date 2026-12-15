@@ -8,4 +8,3 @@
 
    tools/index
    file-formats/index
-   requirements

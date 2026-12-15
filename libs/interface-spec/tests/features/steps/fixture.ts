@@ -11,9 +11,16 @@ import { REPO_ROOT, writeText } from './world.js'
 const TARGETS = 'libs/interface-spec/targets.json'
 const STEPS = ['    Given 前提がある', '    When 操作する', '      """', '      入力', '      """', '    Then 結果になる'].join('\n')
 
-const targetsSchema = z.object({ plugins: z.record(z.string(), z.object({ root: z.string().optional() }).loose()) })
-const generatedSchema = z.object({ entries: z.array(z.object({ id: z.string(), name: z.string() }).loose()) }).loose()
-const authoredSchema = z.object({ entries: z.record(z.string(), z.unknown()) }).loose()
+const settingSchema = z.object({ root: z.string().optional() }).loose()
+const targetsSchema = z.object({ plugins: z.record(z.string(), settingSchema) })
+const entrySchema = z.object({ id: z.string(), name: z.string() }).loose()
+const generatedSchema = z.object({ entries: z.array(entrySchema) }).loose()
+const authoredEntriesSchema = z.record(z.string(), z.unknown())
+const authoredSchema = z.object({ entries: authoredEntriesSchema }).loose()
+
+function readRepository(relative: string): string {
+  return readFileSync(path.join(REPO_ROOT, relative), 'utf8')
+}
 
 export interface RuleSpec {
   readonly tag?: string
@@ -32,25 +39,28 @@ export function featureText(feature: string, rules: readonly RuleSpec[], header:
 
 // リポの targets.json を写す。製品の名前と定義書の置き場所は、本物と同じになる
 export function copyTargets(root: string): void {
-  writeText(root, TARGETS, readFileSync(path.join(REPO_ROOT, TARGETS), 'utf8'))
+  writeText(root, TARGETS, readRepository(TARGETS))
 }
 
 function interfaceBase(product: string): string {
-  const targets = targetsSchema.parse(JSON.parse(readFileSync(path.join(REPO_ROOT, TARGETS), 'utf8')))
+  const targets = targetsSchema.parse(JSON.parse(readRepository(TARGETS)))
   return targets.plugins[product]?.root ?? `plugins/${product}`
 }
 
 // 製品の本物の定義書から、名前を挙げた項目だけを残して写す
 export function copyInterface(root: string, product: string, names: readonly string[]): void {
   const base = path.join(interfaceBase(product), 'interface')
-  const generated = generatedSchema.parse(JSON.parse(readFileSync(path.join(REPO_ROOT, base, 'generated.json'), 'utf8')))
+  const generatedFile = path.join(base, 'generated.json')
+  const authoredFile = path.join(base, 'authored.yaml')
+  const generated = generatedSchema.parse(JSON.parse(readRepository(generatedFile)))
   const entries = generated.entries.filter(entry => names.includes(entry.name))
   assert.equal(entries.length, names.length, `${product} の定義書に ${names.join('・')} が無い`)
   const ids = new Set(entries.map(entry => entry.id))
-  const authored = authoredSchema.parse(parse(readFileSync(path.join(REPO_ROOT, base, 'authored.yaml'), 'utf8')))
-  const kept = Object.fromEntries(Object.entries(authored.entries).filter(([id]) => ids.has(id)))
-  writeText(root, path.join(base, 'generated.json'), `${JSON.stringify({ ...generated, entries }, undefined, 2)}\n`)
-  writeText(root, path.join(base, 'authored.yaml'), stringify({ ...authored, entries: kept }))
+  const authored = authoredSchema.parse(parse(readRepository(authoredFile)))
+  const pairs = Object.entries(authored.entries).filter(([id]) => ids.has(id))
+  const kept = Object.fromEntries(pairs)
+  writeText(root, generatedFile, `${JSON.stringify({ ...generated, entries }, undefined, 2)}\n`)
+  writeText(root, authoredFile, stringify({ ...authored, entries: kept }))
 }
 
 export function copySkill(root: string, product: string, name: string): void {

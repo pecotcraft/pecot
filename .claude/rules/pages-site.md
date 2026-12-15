@@ -88,15 +88,18 @@ paths:
 | リリース版 | `https://pecotcraft.github.io/pecot/test-report/` | 本番のリリースの land の後（release.yml が `side=release` で起こす） |
 | 開発版 | `https://pecotcraft.github.io/pecot/dev/test-report/` | main への push |
 
-- 定義書の振る舞いの項目の「テスト」は `test-report/index.html?tags=<ID>` を開き、その ID のテストだけを出す。レポートのテストの要件の ID は、その側の `permalink.html?id=<ID>` へ戻る
-- 要件のページの「テストレポート」は `test-report/index.html?tags=%40req-<番号>` を開き、その要件のテストだけを出す
-- 要件のページは、`.feature` の Rule に付けた `@req-<番号>` から作る
-  - `docs` target が `interface-spec requirements` を実行し、`docs/_generated/requirements.json` を書く
-  - `docs/_ext/requirements.py` が、`requirements_json` の設定の JSON を読み、project ごとに 1 ページを作る
-  - 対象は plugins/ と actions/ の Rule だけで、libs/ の Rule は載らない。重複した ID は `interface-spec requirements` が止める
-  - リンクと `requirements.json` の URL は、`report_href` と同じ相対パスで作る。レポートの URL が無い側（PR 版・手元）は、リンクと `data-requirements-url` を出さない
+- 定義書の振る舞いの項目は、サイトの表に出さない。レポートのテストの振る舞いの項目の ID は、その側の `permalink.html?id=<ID>` へ戻り、その項目の属するページを開く
+- 「機能要件」の表の「テスト」は `test-report/index.html?tags=%40req-<番号>` を開き、その要件のテストだけを出す
+- 「機能要件」の表は、`.feature` の Rule に付けた `@req-<番号>` から作る。Feature の名前と同じ名前の主題のページに出す
+  - 製品の主題は `targets.json` のキーで、共通仕様のページに出す
+  - MCP のツールと Action の主題は `generated.json` の `name` で、そのページに出す
+  - スキルの主題は `plugins/*/skills/<名前>/` の名前で、スキルの紹介ページに出す
+  - `docs` target が `interface-spec requirements` を実行し、`docs/_generated/requirements.json` を書く。`docs/_ext/iface_defs.py` が、`iface_requirements` の設定の JSON を読み、表を作る
+  - 対象は plugins/ と actions/ の Rule だけで、libs/ の Rule は載らない。重複した ID と、どの主題にも当たらない・2 つ以上に当たる Feature の名前は、`interface-spec requirements` が止める。`lint-defs` も同じ確かめを行う
+  - 要件の無いページには、「機能要件」の見出しと表を出さない
+  - レポートの URL が無い側（PR 版・手元）は、「テスト」の列と `data-requirements-url` を出さない
   - `requirements.js` はどの側でも全ページで読み込むが、`data-requirements-url` の無いページでは `requirements.json` を読まない
-- レポートの側は、`test-report/requirements.json` を持つ。`docs/_static/requirements.js` がこれを読み、テストの結果が無い要件のページに「テストの結果がありません」と出す
+- レポートの側は、`test-report/requirements.json` を持つ。`docs/_static/requirements.js` がこれを読み、テストの結果が無い要件の行に「テストの結果がありません」と出す
 - 開発版は、main でテストを実行し直さずに作る。材料は、PR の CI とマージキューの run が上げた結果と、前の開発版の run が持ち回す結果（artifact `lane-latest`）。main で実行するのは、結果の無いテストスイートと、マージキューを通らないコミット（リリースの land）で変わったテストスイートだけ
   - 各テストスイートの結果のコミットと、試した run の URL は、レポートの先頭の変数に出る
 - 履歴はリリース版だけが持ち、10 回分（`allurerc.mjs` の `historyLimit`）で、1 回 1 行で残る。開発版は履歴を持たない

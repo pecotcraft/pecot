@@ -1,7 +1,7 @@
 """定義書から sphinx-needs の need とページを作る拡張。
 
-- ``iface-defs <plugin> [<項目の ID> | common]``: コマンド・ツールを cmd、振る舞いを behavior の need にする。
-  2 つ目を渡すと、その項目とその振る舞いだけ（``common`` は共通の振る舞いだけ）を出す
+- ``iface-defs <plugin> [<項目の ID> | common]``: コマンド・ツールを cmd、振る舞いを behavior、要件を req の need にする。
+  2 つ目を渡すと、その項目とその要件だけ（``common`` は製品の要件だけ）を出す。要件は iface_requirements の JSON から読む
 - ``iface-index <plugin>``: コマンド・ツールの一覧を、各ページへのリンクの表にする
 - ``iface-common-output <plugin>``: すべての MCP ツールの実行結果に共通する項目の表を出す
 - ``iface-resources <plugin>``: MCP サーバが出す resource の表を出す
@@ -21,6 +21,7 @@ from typing import TYPE_CHECKING, Any, cast
 
 import yaml
 from docutils import nodes
+from sphinx.transforms import SphinxTransform
 from sphinx.util import logging
 from sphinx.util.docutils import SphinxDirective
 from sphinx_needs.api import InvalidNeedException, NeedItemSource, create_need
@@ -32,10 +33,6 @@ if TYPE_CHECKING:
     from sphinx.util.typing import ExtensionMetadata
 
 logger = logging.getLogger(__name__)
-
-# encodeURIComponent が変えない文字。この形の ID は、そのまま URL の query に書ける。
-_URI_SAFE_ID = re.compile(r"[A-Za-z0-9\-_.!~*'()]+")
-
 
 # ---------------------------------------------------------------- 定義書
 
@@ -553,20 +550,71 @@ def interface_plugins(root: Path) -> list[str]:
     return sorted(names)
 
 
+# ---------------------------------------------------------------- 要件
+
+REQUIREMENTS_CLASS = "iface-requirements"
+_REQUIREMENT_ID = re.compile(r"req-\d{3,}")
+
+
+@dataclass(frozen=True)
+class Requirement:
+    """計画で合意した Rule。kind・product・name は、要件を載せるページの主題。"""
+
+    id: str
+    rule: str
+    kind: str
+    product: str
+    name: str
+
+
+def load_requirements(path: Path) -> list[Requirement]:
+    """``interface-spec requirements`` の JSON を読む。ファイルが無ければ空にする（docs の target の外のビルド）。"""
+    if not path.is_file():
+        return []
+    items = cast("list[dict[str, Any]]", json.loads(path.read_text(encoding="utf-8")))
+    return [
+        Requirement(
+            id=str(item["id"]),
+            rule=str(item["rule"]),
+            kind=str(item["subject"]["kind"]),
+            product=str(item["subject"]["product"]),
+            name=str(item["subject"]["name"]),
+        )
+        for item in items
+        if _REQUIREMENT_ID.fullmatch(str(item["id"]))
+    ]
+
+
+def requirement_cell(docname: str, url: str, requirement_id: str) -> str:
+    """「テスト」の列の HTML。requirements.js が、結果の無い要件の data-requirement-result に文言を入れる。"""
+    up = "../" * docname.count("/")
+    counts = up + url.rsplit("/", 1)[0] + "/requirements.json"
+    return (
+        f'<span data-requirement-id="{requirement_id}" data-requirements-url="{counts}">'
+        f'<a href="{up}{url}?tags=%40{requirement_id}">テスト</a> '
+        "<span data-requirement-result></span></span>"
+    )
+
+
+class _NoRequirements(nodes.Element):
+    """共通仕様のページで要件が無いことの印。_DropEmptyRequirements が、印のある節を消す。"""
+
+
+class _DropEmptyRequirements(SphinxTransform):
+    """要件の無い「機能要件」の節を、見出しごと消す。目次を集める前に動かす。"""
+
+    default_priority = 200
+
+    def apply(self, **_kwargs: Any) -> None:
+        for marker in list(self.document.findall(_NoRequirements)):
+            section = marker.parent
+            if isinstance(section, nodes.section) and section.parent is not None:
+                section.parent.remove(section)
+            elif section is not None:
+                section.remove(marker)
+
+
 # ---------------------------------------------------------------- ディレクティブ
-
-
-def report_href(docname: str, url: str, behavior_id: str) -> str | None:
-    """ページから、側のルートのテストレポートの、その ID の tag の一覧への相対のパス。ID が URL に書けなければ None。"""
-    if not _URI_SAFE_ID.fullmatch(behavior_id):
-        return None
-    return "../" * docname.count("/") + f"{url}?tags={behavior_id}"
-
-
-def report_cell(href: str) -> str:
-    # 匿名のリンクにして、同じ名前のリンクの重複を警告させない。末尾の _ は参照の名前と読まれるので、\ で打ち消す。
-    target = href[:-1] + "\\_" if href.endswith("_") else href
-    return f"`テスト <{target}>`__"
 
 
 class _Base(SphinxDirective):
@@ -601,6 +649,7 @@ class IfaceDefs(_Base):
         add_doc(self.env, self.env.docname)
         source = NeedItemSource.from_directive(self)
         single = only is not None
+        requirements = self._requirements()
         out: list[nodes.Node] = []
         for command in plan.commands:
             if only not in (None, command.id):
@@ -608,20 +657,42 @@ class IfaceDefs(_Base):
             out += self._need(
                 "cmd", command.name, command.id, {"tags": command.tags}, None, command.body, source
             )
-            behaviors = [b for b in plan.behaviors if b.belongs == command.id]
-            for b in behaviors:
-                out += self._behavior(b, source)
-            out += self._page(plugin, command, behaviors, single)
+            for b in plan.behaviors:
+                if b.belongs == command.id:
+                    out += self._behavior(b, source)
+            rows = [
+                r
+                for r in requirements
+                if r.kind == "item" and (r.product, r.name) == (plugin, command.name)
+            ]
+            for r in rows:
+                out += self._requirement(r, command.id, source)
+            out += self._page(plugin, command, rows, single)
         if only in (None, COMMON):
-            behaviors = [b for b in plan.behaviors if b.belongs is None]
-            for b in behaviors:
-                out += self._behavior(b, source)
-            parsed = self.parse_text_to_nodes("\n".join(self._behavior_table(behaviors, plugin)))
-            out += self._anchored_nodes(parsed, behaviors)
+            for b in plan.behaviors:
+                if b.belongs is None:
+                    out += self._behavior(b, source)
+            rows = [r for r in requirements if r.kind == "product" and r.product == plugin]
+            for r in rows:
+                out += self._requirement(r, None, source)
+            if rows:
+                parsed = self.parse_text_to_nodes("\n".join(self._requirement_table(rows, plugin)))
+                out += self._anchored_nodes(parsed, rows)
+            elif only == COMMON:
+                # 要件が無ければ、共通仕様のページの「機能要件」の節ごと消す（_DropEmptyRequirements）。
+                out.append(_NoRequirements())
         return out
 
+    def _requirements(self) -> list[Requirement]:
+        configured = str(self.config.iface_requirements)
+        if not configured:
+            return []
+        path = Path(configured)
+        self.env.note_dependency(str(path))
+        return load_requirements(path)
+
     def _page(
-        self, plugin: str, command: Command, behaviors: list[Behavior], single: bool
+        self, plugin: str, command: Command, rows: list[Requirement], single: bool
     ) -> list[nodes.Node]:
         """1 項目の表示。need は隠してあるので、ここで ID のアンカーを置き、節を見出しとして描く。
 
@@ -645,22 +716,18 @@ class IfaceDefs(_Base):
             lines += [".. warning::", "", "   このツールは非推奨です。", ""]
         for title, body in command.sections:
             lines += [title, sub * (len(title) * 2 + 4), "", *body] if title else body
-        if behaviors:
+        if rows:
             lines += [
                 "機能要件",
                 sub * 16,
                 "",
-                self._behavior_lead(behaviors),
+                f"次の {len(rows)} 件の要件を、自動テストで確かめています。",
                 "",
-                *self._behavior_table(behaviors, plugin),
+                *self._requirement_table(rows, plugin),
             ]
         parsed = self.parse_text_to_nodes("\n".join(lines), allow_section_headings=True)
         anchor = nodes.raw("", f'<span id="{command.id}"></span>', format="html")
-        return [anchor, *self._anchored_nodes(parsed, behaviors)]
-
-    def _behavior_lead(self, behaviors: list[Behavior]) -> str:
-        """表の前の 1 文。使う人に、動作を機能要件として決め、テストで確かめていることを伝える。"""
-        return f"次の {len(behaviors)} 件の要件を、自動テストで確かめています。"
+        return [anchor, *self._anchored_nodes(parsed, rows)]
 
     def _report_url(self, plugin: str) -> str | None:
         """そのプラグインの項目から、テストレポートへリンクするときの側のルートからの相対。しないときは None。"""
@@ -669,56 +736,51 @@ class IfaceDefs(_Base):
         plugins = cast("list[str]", report.get("plugins") or [])
         return url if isinstance(url, str) and url and plugin in plugins else None
 
-    def _report_column(self, b: Behavior, url: str) -> str:
-        href = report_href(self.env.docname, url, b.id)
-        if href is None:
-            logger.warning(
-                "%s: ID に URL の query にそのまま書けない文字があるため、テストレポートへリンクしません",
-                b.id,
-                location=(self.env.docname, self.lineno),
-            )
-            return "     -"
-        return f"     - {report_cell(href)}"
-
-    def _behavior_table(self, behaviors: list[Behavior], plugin: str) -> list[str]:
+    def _requirement_table(self, rows: list[Requirement], plugin: str) -> list[str]:
         report = self._report_url(plugin)
         lines = [
             ".. list-table::",
             "   :header-rows: 1",
             "   :widths: auto",
-            "   :class: iface-behaviors",
+            f"   :class: {REQUIREMENTS_CLASS}",
             "",
             "   * - ID",
             "     - 要件",
             *(["     - テスト"] if report else []),
         ]
-        for b in behaviors:
-            lines += [f"   * - {_lit(b.id)}", f"     - {_esc(b.statement)}"]
+        for r in rows:
+            lines += [f"   * - {_lit(r.id)}", f"     - {_esc(r.rule)}"]
             if report:
-                lines += [self._report_column(b, report)]
+                cell = requirement_cell(self.env.docname, report, r.id)
+                lines += ["     - .. raw:: html", "", f"          {cell}", ""]
         return [*lines, ""]
 
     def _anchored_nodes(
-        self, parsed: list[nodes.Node], behaviors: list[Behavior]
+        self, parsed: list[nodes.Node], rows: list[Requirement]
     ) -> list[nodes.Node]:
-        """表の行に、振る舞いの ID をそのまま id として付ける。テストからのリンクの先になる。"""
+        """表の行に、要件の ID をそのまま id として付ける。"""
         tables = [
             t
             for node in parsed
             for t in node.findall(nodes.table)
-            if "iface-behaviors" in t["classes"]
+            if REQUIREMENTS_CLASS in t["classes"]
         ]
-        rows = [
+        found = [
             r for t in tables for body in t.findall(nodes.tbody) for r in body.findall(nodes.row)
         ]
-        for b, row in zip(behaviors, rows, strict=False):
-            row["ids"].append(b.id)
+        for requirement, row in zip(rows, found, strict=False):
+            row["ids"].append(requirement.id)
         return parsed
 
     def _behavior(self, b: Behavior, source: NeedItemSource) -> list[nodes.Node]:
         return self._need(
             "behavior", b.statement, b.id, {"tags": [b.pattern]}, b.belongs, [], source
         )
+
+    def _requirement(
+        self, r: Requirement, belongs: str | None, source: NeedItemSource
+    ) -> list[nodes.Node]:
+        return self._need("req", r.rule, r.id, {}, belongs, [], source)
 
     def _need(
         self,
@@ -863,6 +925,7 @@ def setup(app: Sphinx) -> ExtensionMetadata:
     app.add_config_value("iface_pages", False, "env", types=[bool])
     app.add_config_value("iface_terms", {}, "env", types=[dict])
     app.add_config_value("iface_report", {}, "env", types=[dict])
+    app.add_config_value("iface_requirements", "", "env", types=[str])
     app.connect("config-inited", _load_terms)
     app.connect("builder-inited", write_pages)
     app.add_object_type(MCP_ARG, MCP_ARG, objname="MCP のツールの引数")
@@ -871,4 +934,7 @@ def setup(app: Sphinx) -> ExtensionMetadata:
     app.add_directive("iface-index", IfaceIndex)
     app.add_directive("iface-common-output", IfaceCommonOutput)
     app.add_directive("iface-resources", IfaceResources)
+    app.add_node(_NoRequirements)
+    app.add_transform(_DropEmptyRequirements)
+    app.add_js_file("requirements.js", type="module")
     return {"parallel_read_safe": True, "parallel_write_safe": True}

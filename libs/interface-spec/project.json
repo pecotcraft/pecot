@@ -78,16 +78,20 @@
         "{workspaceRoot}/plugins/pecot-workflow/cli/tests/**/*.ts",
         "{workspaceRoot}/plugins/pecot-workflow/cli/src/**/tests/**/*.ts",
         "{workspaceRoot}/actions/tests/**/*.ts",
+        "{workspaceRoot}/plugins/**/tests/features/*.feature",
+        "{workspaceRoot}/actions/**/tests/features/*.feature",
+        "{workspaceRoot}/libs/**/tests/features/*.feature",
+        "{workspaceRoot}/plugins/*/skills/*/SKILL.md",
         "env"
       ],
       "dependsOn": [
         "install"
       ],
       "metadata": {
-        "description": "plugins/*/interface/ の定義書が形式に合うかを確かめる。定義書に無い ID を書いたテストも止める（links）。w-help の commands.md が、generated.json から作り直したものと一致するかも確かめる。失敗は 1 件 1 行で標準エラーに出す。プラグインのソース（targets.json の sources）は inputs に足してある。プラグインを足すときは、その sources の glob も足す。sources はプラグインからの相対で、../../libs/ の下の同梱するライブラリも指せる。tests の glob も inputs に足す。"
+        "description": "plugins/*/interface/ の定義書が形式に合うかを確かめる。定義書に無い ID を書いたテストも止める（links）。w-help の commands.md が、generated.json から作り直したものと一致するかも確かめる。失敗は 1 件 1 行で標準エラーに出す。プラグインのソース（targets.json の sources）は inputs に足してある。プラグインを足すときは、その sources の glob も足す。sources はプラグインからの相対で、../../libs/ の下の同梱するライブラリも指せる。tests の glob も inputs に足す。 requirements は、要件の識別子の重複と、要件の Feature の名前が載せるページの主題（製品・MCP のツール・Action・スキル）に 1 つだけ当たるかを確かめる。そのため .feature と SKILL.md を inputs に置く。"
       },
       "options": {
-        "command": "pnpm exec tsx src/cli.ts validate && pnpm exec tsx src/cli.ts links && pnpm exec tsx src/cli.ts commands-md --check",
+        "command": "pnpm exec tsx src/cli.ts validate && pnpm exec tsx src/cli.ts links && pnpm exec tsx src/cli.ts commands-md --check && pnpm exec tsx src/cli.ts requirements > /dev/null",
         "cwd": "libs/interface-spec"
       }
     },
@@ -146,11 +150,21 @@
         "{projectRoot}/src/vitest/attach.ts",
         "{projectRoot}/src/vitest/step.ts",
         "{projectRoot}/src/vitest/explains.ts",
+        "{projectRoot}/src/cli.ts",
+        "{projectRoot}/src/domain/**/*",
+        "{projectRoot}/src/infra/**/*",
+        "{projectRoot}/targets.json",
         "{workspaceRoot}/.githooks/scripts/test_report/step-gate.mjs",
         "{workspaceRoot}/.githooks/scripts/test_report/step-gate.sh",
         "{workspaceRoot}/.githooks/scripts/run-pnpm.sh",
         "{workspaceRoot}/plugins/*/interface/generated.json",
         "{workspaceRoot}/plugins/*/interface/authored.yaml",
+        "{workspaceRoot}/actions/interface/generated.json",
+        "{workspaceRoot}/actions/interface/authored.yaml",
+        "{workspaceRoot}/plugins/**/tests/features/*.feature",
+        "{workspaceRoot}/actions/**/tests/features/*.feature",
+        "{workspaceRoot}/libs/**/tests/features/*.feature",
+        "{workspaceRoot}/plugins/*/skills/*/SKILL.md",
         "{workspaceRoot}/.github/assets/**/*",
         "{workspaceRoot}/.githooks/scripts/test_report/generate.py",
         "{workspaceRoot}/.githooks/scripts/test_report/lanes.py",
@@ -163,7 +177,7 @@
         "install"
       ],
       "metadata": {
-        "description": "定義書のサイトをビルドし、Chromium で全ページを開いて見た目の崩れ（目次の無いページの右の空欄・見出しの ¶・幅 390px のはみ出し）を測る。Chromium は pecot-visual と同じ playwright の版のものを使う。 report-links.test.ts は、一時の結果から test_report/generate.py でテストレポートを作る。 そのレポートを URL の tags で開き、その ID のテストだけが出ることを確かめる。"
+        "description": "定義書のサイトをビルドし、Chromium で全ページを開いて見た目の崩れ（目次の無いページの右の空欄・見出しの ¶・幅 390px のはみ出し）を測る。Chromium は pecot-visual と同じ playwright の版のものを使う。 report-links.test.ts は、一時の結果から test_report/generate.py でテストレポートを作る。 そのレポートを URL の tags で開き、その ID のテストだけが出ることを確かめる。 layout.test.ts は、docs の target と同じく interface-spec requirements の出力を作ってからビルドするので、要件の材料を inputs に置く。"
       },
       "options": {
         "command": "rm -rf test-results/test-site/allure-results && pnpm exec vitest run --config vitest.site.config.ts && bash ../../.githooks/scripts/test_report/step-gate.sh test-results/test-site/allure-results",
@@ -186,6 +200,12 @@
         "!{projectRoot}/docs/tests/**/*",
         "{workspaceRoot}/libs/scenario-runs/src/cucumber/tsx-register.mjs",
         "{workspaceRoot}/libs/scenario-runs/src/cucumber/layer-label.ts",
+        "{projectRoot}/targets.json",
+        "{workspaceRoot}/plugins/*/interface/generated.json",
+        "{workspaceRoot}/plugins/*/interface/authored.yaml",
+        "{workspaceRoot}/actions/interface/generated.json",
+        "{workspaceRoot}/actions/interface/authored.yaml",
+        "{workspaceRoot}/.github/assets/**/*",
         "runtime",
         "env",
         {
@@ -197,7 +217,7 @@
         "install"
       ],
       "metadata": {
-        "description": "tests/features/ の Scenario のうち、@system の無いものを Cucumber.js で実行する。要件のページ（interface-spec requirements の出力と、サイトの要件のページ）を確かめる。サイトの作成に Sphinx を一時のディレクトリで動かすので、docs の入力を inputs に置く。"
+        "description": "tests/features/ の Scenario のうち、@system の無いものを Cucumber.js で実行する。公開サイトの要件（interface-spec requirements の出力と、各ページの「機能要件」の表）を確かめる。サイトの作成に Sphinx を一時のディレクトリで動かすので、docs の入力を inputs に置く。一時のリポに写す targets.json と定義書も inputs に置く。"
       },
       "options": {
         "command": "rm -rf test-results/test-features/allure-results && pnpm exec cucumber-js --config tests/features/cucumber.mjs --tags 'not @system'",
@@ -211,7 +231,7 @@
         "install"
       ],
       "metadata": {
-        "description": "定義書の HTML を docs/_build に作る。作る前に、interface-spec requirements の出力を docs/_generated/requirements.json に書く（要件のページの材料）。公開サイト（pages-build.yml）もこれで作る。PR の必須のテストスイートではない。 ページの上の版の知らせは、PECOT_SITE_SIDE・PECOT_SITE_PR で決まる。渡さなければ、ローカルの知らせが出る。"
+        "description": "定義書の HTML を docs/_build に作る。作る前に、interface-spec requirements の出力を docs/_generated/requirements.json に書く（各ページの「機能要件」の表の材料）。公開サイト（pages-build.yml）もこれで作る。PR の必須のテストスイートではない。 ページの上の版の知らせは、PECOT_SITE_SIDE・PECOT_SITE_PR で決まる。渡さなければ、ローカルの知らせが出る。"
       },
       "options": {
         "commands": [

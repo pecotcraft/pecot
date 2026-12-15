@@ -9,6 +9,7 @@ interface ScenarioLike {
 }
 interface RuleLike {
   readonly name: string
+  readonly location: { readonly line: number }
   readonly tags: readonly TagLike[]
   readonly children: readonly { readonly scenario?: ScenarioLike | undefined }[]
 }
@@ -23,8 +24,17 @@ export interface DocumentLike {
 
 export interface FeatureFile {
   readonly path: string
-  readonly owner: string
   readonly document: DocumentLike
+}
+
+// サイトのページの主題。product は製品の共通仕様、item は MCP のツールか Action、skill はスキルのページ
+export interface Subject {
+  readonly kind: 'product' | 'item' | 'skill'
+  // 製品の名前（targets.json のキー）。スキルは plugins/ の下のディレクトリの名前
+  readonly product: string
+  readonly name: string
+  // エラーに出す主題の種類（product・MCP tool・Action・skill）
+  readonly label: string
 }
 
 export interface Scenario {
@@ -36,15 +46,17 @@ export interface Scenario {
 export interface Requirement {
   readonly id: string
   readonly rule: string
-  readonly file: string
-  readonly owner: string
   readonly feature: string
+  readonly file: string
+  // Rule のキーワードの行
+  readonly line: number
+  readonly subject: Omit<Subject, 'label'>
   readonly scenarios: readonly Scenario[]
 }
 
 export interface Requirements {
   readonly requirements: readonly Requirement[]
-  // 識別子の重複。`<ファイル>:<行>: requirement id '@req-NNN' is also used at <ファイル>:<行>`
+  // 識別子の重複と、主題の決まらない Feature の名前。1 件 1 行の `<ファイル>:<行>: ...`
   readonly problems: readonly string[]
 }
 
@@ -55,21 +67,23 @@ const DISTRIBUTED = /^(?:plugins|actions)\//u
 
 interface Found {
   readonly id: string
-  readonly line: number
-  readonly requirement: Requirement
+  readonly tagLine: number
+  readonly rule: RuleLike
+  readonly feature: string
+  readonly scenarios: readonly Scenario[]
 }
 
 function names(tags: readonly TagLike[]): string[] {
   return tags.map(tag => tag.name)
 }
 
+function levelOf(tags: readonly string[]): string | undefined {
+  return tags.find(tag => LEVELS.has(tag.slice(1)))?.slice(1)
+}
+
+// テストレベルと @eval は、Scenario・Rule・Feature の順に近いタグを受け継ぐ
 function scenarioOf(name: string, own: readonly string[], inherited: readonly string[]): Scenario {
-  const all = [...own, ...inherited]
-  return {
-    name,
-    level: own.find(tag => LEVELS.has(tag.slice(1)))?.slice(1) ?? inherited.find(tag => LEVELS.has(tag.slice(1)))?.slice(1) ?? '',
-    eval: all.includes('@eval'),
-  }
+  return { name, level: levelOf(own) ?? levelOf(inherited) ?? '', eval: [...own, ...inherited].includes('@eval') }
 }
 
 function collect(file: FeatureFile): Found[] {
@@ -82,31 +96,49 @@ function collect(file: FeatureFile): Found[] {
     const tag = rule.tags.find(candidate => REQUIREMENT.test(candidate.name))
     const id = tag === undefined ? undefined : REQUIREMENT.exec(tag.name)?.[1]
     if (tag === undefined || id === undefined) continue
-    const ruleTags = names(rule.tags)
-    const featureTags = names(feature.tags)
-    const scenarios = rule.children.flatMap(item => item.scenario === undefined
-      ? []
-      : [scenarioOf(item.scenario.name, names(item.scenario.tags), [...ruleTags, ...featureTags])])
-    found.push({
-      id,
-      line: tag.location.line,
-      requirement: { id, rule: rule.name, file: file.path, owner: file.owner, feature: feature.name, scenarios },
-    })
+    const inherited = [...names(rule.tags), ...names(feature.tags)]
+    const scenarios = rule.children.flatMap(item => item.scenario === undefined ? [] : [scenarioOf(item.scenario.name, names(item.scenario.tags), inherited)])
+    found.push({ id, tagLine: tag.location.line, rule, feature: feature.name, scenarios })
   }
   return found
 }
 
-// 識別子の付与された Rule を集める。重複は libs/ を含む全部で見るが、返す要件は plugins/・actions/ だけにする
-export function buildRequirements(files: readonly FeatureFile[]): Requirements {
+function describe(subject: Subject): string {
+  return subject.kind === 'product' ? `product '${subject.name}'` : `${subject.label} '${subject.name}' of ${subject.product}`
+}
+
+// 識別子の付与された Rule を集め、Feature の名前から載せるページの主題を決める。
+// 重複は libs/ を含む全部で見るが、返す要件と主題の検査は plugins/・actions/ だけにする
+export function buildRequirements(files: readonly FeatureFile[], subjects: readonly Subject[]): Requirements {
   const seen = new Map<string, { readonly file: string, readonly line: number }>()
   const problems: string[] = []
   const requirements: Requirement[] = []
   for (const file of files) {
-    for (const { id, line, requirement } of collect(file)) {
+    for (const { id, tagLine, rule, feature, scenarios } of collect(file)) {
       const first = seen.get(id)
-      if (first === undefined) seen.set(id, { file: file.path, line })
-      else problems.push(`${file.path}:${String(line)}: requirement id '@${id}' is also used at ${first.file}:${String(first.line)}`)
-      if (DISTRIBUTED.test(file.path)) requirements.push(requirement)
+      if (first === undefined) seen.set(id, { file: file.path, line: tagLine })
+      else problems.push(`${file.path}:${String(tagLine)}: requirement id '@${id}' is also used at ${first.file}:${String(first.line)}`)
+      if (!DISTRIBUTED.test(file.path)) continue
+      const where = `${file.path}:${String(rule.location.line)}`
+      const matched = subjects.filter(subject => subject.name === feature)
+      const [subject] = matched
+      if (subject === undefined) {
+        problems.push(`${where}: Feature '${feature}' of requirement '@${id}' names no product, MCP tool, Action or skill`)
+        continue
+      }
+      if (matched.length > 1) {
+        problems.push(`${where}: Feature '${feature}' of requirement '@${id}' names ${String(matched.length)} subjects: ${matched.map(item => describe(item)).join(', ')}`)
+        continue
+      }
+      requirements.push({
+        id,
+        rule: rule.name,
+        feature,
+        file: file.path,
+        line: rule.location.line,
+        subject: { kind: subject.kind, product: subject.product, name: subject.name },
+        scenarios,
+      })
     }
   }
   return { requirements: requirements.toSorted((a, b) => a.id.localeCompare(b.id)), problems }

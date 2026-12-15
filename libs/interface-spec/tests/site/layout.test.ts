@@ -1,5 +1,5 @@
 import { execFileSync } from 'node:child_process'
-import { mkdtempSync, readdirSync, rmSync } from 'node:fs'
+import { mkdtempSync, readdirSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import path from 'node:path'
 import { pathToFileURL } from 'node:url'
@@ -18,10 +18,13 @@ const NARROW = 390
 const NO_NOTOC = new Set(['search.html'])
 const TOOL_LIST = 'reference/tools/pecot-workflow-tools.html'
 const TOOL_PAGE = '_generated/pecot-workflow/board_check.html'
+// 製品の要件（pecot-tools の .feature の @req の Rule）を「機能要件」の表に持つページ
+const REQUIREMENT_PAGE = 'reference/tools/pecot-tools-common.html'
 const SKIPPED_DIRECTORIES = new Set(['_static', '_sources', '.doctrees'])
 
 interface Site {
   readonly directory: string
+  readonly output: string
   readonly pages: readonly string[]
   readonly browser: Browser
 }
@@ -55,14 +58,18 @@ beforeAll(async () => {
     ...Object.fromEntries(Object.entries(process.env).filter(([key]) => !key.startsWith('PECOT_SITE_'))),
     PECOT_SITE_SIDE: 'dev',
   }
-  execFileSync('uv', ['run', '--locked', '--project', 'docs', 'sphinx-build', '-W', '-q', '-b', 'html', 'docs', directory], {
+  // docs の target と同じく、要件の JSON を作ってからビルドする。
+  const requirements = path.join(directory, 'requirements.json')
+  writeFileSync(requirements, execFileSync('pnpm', ['exec', 'tsx', 'src/cli.ts', 'requirements'], { cwd: PROJECT_ROOT, encoding: 'utf8' }))
+  const output = path.join(directory, 'site')
+  execFileSync('uv', ['run', '--locked', '--project', 'docs', 'sphinx-build', '-W', '-q', '-D', `iface_requirements=${requirements}`, '-b', 'html', 'docs', output], {
     cwd: PROJECT_ROOT,
     env: environment,
     stdio: ['ignore', 'inherit', 'inherit'],
   })
   // permalink.html は sphinx-needs の転送のページで、テーマの形を持たない。
-  const pages = htmlPages(directory, '').filter(page => page !== 'permalink.html').toSorted((a, b) => a.localeCompare(b))
-  state.site = { directory, pages, browser: await chromium.launch() }
+  const pages = htmlPages(output, '').filter(page => page !== 'permalink.html').toSorted((a, b) => a.localeCompare(b))
+  state.site = { directory, output, pages, browser: await chromium.launch() }
 })
 
 afterAll(async () => {
@@ -73,7 +80,7 @@ afterAll(async () => {
 
 async function open(width: number, page: string): Promise<Page> {
   const tab = await site().browser.newPage({ viewport: { width, height: 900 } })
-  const file = path.join(site().directory, page)
+  const file = path.join(site().output, page)
   await tab.goto(pathToFileURL(file).href)
   return tab
 }
@@ -138,18 +145,18 @@ async function rightGap(width: number, page: string, shot?: string): Promise<num
 
 describe('公開サイトの見た目', () => {
   it('開発版でビルドしたサイトは、フッターと機能要件の表に、テストレポートへのリンクを含む', async () => {
-    await explains('開発版でビルドした公開サイトの表示のテストです。ツールのページを開いた場合に、フッターと機能要件の表に、テストレポートへのリンクと、項目の ID で絞り込むリンクが含まれることを確認します。')
+    await explains('開発版でビルドした公開サイトの表示のテストです。要件のある製品の共通仕様のページを開いた場合に、フッターと機能要件の表に、テストレポートへのリンクと、要件の ID で絞り込むリンクが含まれることを確認します。')
     givenStepSync('開発版でビルドしたサイトと、起動したブラウザがある', () => site())
-    const hrefs = await whenStep('ツールのページを開き、フッターと機能要件の表のリンクを集める', async () => {
-      const tab = await open(WIDE[0], TOOL_PAGE)
-      const found = await tab.evaluate(() => [...document.querySelectorAll('footer a, table.iface-behaviors a')]
+    const hrefs = await whenStep('製品の共通仕様のページを開き、フッターと機能要件の表のリンクを集める', async () => {
+      const tab = await open(WIDE[0], REQUIREMENT_PAGE)
+      const found = await tab.evaluate(() => [...document.querySelectorAll('footer a, table.iface-requirements a')]
         .map(link => link.getAttribute('href') ?? ''))
       await closeTab(tab)
       return found
     })
-    thenStepSync('テストレポートへのリンクと、項目の ID で絞り込むリンクを含む', () => {
+    thenStepSync('テストレポートへのリンクと、要件の ID で絞り込むリンクを含む', () => {
       expect(hrefs).toContain('../../test-report/index.html')
-      expect(hrefs.filter(href => href.startsWith('../../test-report/index.html?tags=PW-'))).not.toEqual([])
+      expect(hrefs.filter(href => href.startsWith('../../test-report/index.html?tags=%40req-'))).not.toEqual([])
     })
   })
 

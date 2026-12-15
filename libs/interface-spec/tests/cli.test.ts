@@ -1,6 +1,6 @@
 import { execFile } from 'node:child_process'
 import { existsSync } from 'node:fs'
-import { cp, mkdir, mkdtemp, rm } from 'node:fs/promises'
+import { cp, mkdir, mkdtemp, rm, writeFile } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import path from 'node:path'
 import { promisify } from 'node:util'
@@ -129,6 +129,47 @@ describe('validate', () => {
     thenStepSync('使い方を標準エラーに出力し、終了コード 2 で終了する', () => {
       expect(result).toEqual({ code: 2, stdout: '', stderr: 'usage: interface-spec validate [--root <dir>]\n       interface-spec links [--root <dir>]\n       interface-spec commands-md (--check | --write) [--root <dir>]\n       interface-spec requirements [--root <dir>]\n       interface-spec field-map\n' })
     })
+  })
+})
+
+describe('requirements', () => {
+  it('このリポの要件は、どれも載せるページの主題を 1 つ持ち、0 で終了する', async () => {
+    await explains('`interface-spec requirements` コマンドのテストです。このリポを指定した場合に、標準エラーに何も出力せず、出力する要件のすべてが製品・項目・スキルのいずれかの主題を持つことを確認します。')
+    const root = givenStepSync('このリポがある', () => defaultRoot())
+    const result = await whenStep('リポジトリを指定して requirements を実行する', () => call('requirements', '--root', root))
+    thenStepSync('標準エラーが空で、すべての要件が主題を持ち、終了コード 0 で終了する', () => {
+      const parsed: unknown = JSON.parse(result.stdout)
+      const kinds = Array.isArray(parsed) ? parsed.map((item: { subject?: { kind?: unknown } }) => item.subject?.kind) : []
+      expect({ code: result.code, stderr: result.stderr, unknown: kinds.filter(kind => !['product', 'item', 'skill'].includes(String(kind))) })
+        .toEqual({ code: 0, stderr: '', unknown: [] })
+    })
+  })
+
+  it('Feature の名前がどの主題にも当たらないと、場所を 1 行出力し、1 で終了する', async () => {
+    await explains('`interface-spec requirements` コマンドのテストです。targets.json に無い名前を Feature に持つ `@req` の Rule がある場合に、その場所を示す 1 行を標準エラーに出力し、終了コード 1 で終了することを確認します。')
+    const root = await givenStep('Feature の名前が主題に当たらない Rule を持つ git のリポジトリがある', async () => {
+      const created = await mkdtemp(path.join(tmpdir(), 'interface-spec-requirements-'))
+      await mkdir(path.join(created, 'libs/interface-spec'), { recursive: true })
+      await mkdir(path.join(created, 'plugins/alpha/tests/features'), { recursive: true })
+      await cp(path.join(defaultRoot(), 'libs/interface-spec/targets.json'), path.join(created, 'libs/interface-spec/targets.json'))
+      await writeFile(path.join(created, 'plugins/alpha/tests/features/a.feature'), 'Feature: alpha\n\n  @req-001\n  Rule: 要件\n\n    @component\n    Scenario: S\n      Given 前\n      When 操作\n        """\n        x\n        """\n      Then 後\n')
+      await exec('git', ['init', '-q'], { cwd: created })
+      await exec('git', ['add', '-A'], { cwd: created })
+      return created
+    })
+    try {
+      const result = await whenStep('リポジトリを指定して requirements を実行する', () => call('requirements', '--root', root))
+      thenStepSync('場所を示す 1 行を出力し、終了コード 1 で終了する', () => {
+        expect(result).toEqual({
+          code: 1,
+          stdout: '',
+          stderr: 'plugins/alpha/tests/features/a.feature:4: Feature \'alpha\' of requirement \'@req-001\' names no product, MCP tool, Action or skill\n',
+        })
+      })
+    }
+    finally {
+      await rm(root, { recursive: true, force: true })
+    }
   })
 })
 

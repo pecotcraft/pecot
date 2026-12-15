@@ -6,6 +6,7 @@ import { checkCommandsMd, writeCommandsMd } from './commands-md.js'
 import { BORROWED_MAP, POSIX_MAP } from './domain/field-map.js'
 import { buildRequirements } from './domain/requirements.js'
 import { loadFeatures } from './infra/features.js'
+import { loadSubjects } from './infra/subjects.js'
 import { LoadError } from './infra/load.js'
 import { linkRepository } from './links-repository.js'
 import { validateRepository } from './validate-repository.js'
@@ -55,7 +56,7 @@ export async function run(argv: readonly string[], output: Output): Promise<numb
   }
   try {
     if (command === 'requirements') {
-      const { requirements, problems } = buildRequirements(await loadFeatures(parsed.root))
+      const { requirements, problems } = buildRequirements(await loadFeatures(parsed.root), await loadSubjects(parsed.root))
       for (const line of problems) output.stderr(`${line}\n`)
       if (problems.length > 0) return 1
       output.stdout(`${JSON.stringify(requirements, undefined, 2)}\n`)
