@@ -29,13 +29,16 @@ _WORKFLOWS = _REPO_ROOT / ".github/workflows"
 _ACTIONLINT = _REPO_ROOT / ".github/actionlint.yaml"
 _RULESETS = _REPO_ROOT / ".github/rulesets"
 
-# サイトのビルドが読む材料（定義書・Sphinx の設定・ロゴ）と、ビルドの手順と環境。
+# サイトのビルドが読む材料（定義書・要件の .feature とそのコード・Sphinx の設定・ロゴ）と、ビルドの手順と環境。
 _SITE_PATHS = [
     "libs/interface-spec/docs/**",
     "libs/interface-spec/targets.json",
     "libs/interface-spec/project.json",
     "plugins/*/interface/**",
     "actions/interface/**",
+    "plugins/**/tests/features/**",
+    "actions/**/tests/features/**",
+    "libs/interface-spec/src/**",
     ".github/assets/**",
     ".github/workflows/pages-build.yml",
     ".githooks/ci/dev-container.sh",
