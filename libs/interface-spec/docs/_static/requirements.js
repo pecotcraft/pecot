@@ -1,5 +1,5 @@
 // 要件のページが、閲覧のときに test-report/requirements.json を読み、結果の無い要件にその旨を表示する。
-// 読めないとき（ファイルが無い・形が違う）は何も書かず、テストレポートへのリンクだけが残る。
+// ファイルを読めないとき（無い・形が違う）は何も書かない。要件にはテストレポートへのリンクだけを表示する。
 const NO_RESULT = 'テストの結果がありません'
 
 export async function showMissingResults(document, fetchFunction, url) {

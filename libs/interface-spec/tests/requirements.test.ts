@@ -51,14 +51,14 @@ describe('buildRequirements', () => {
       { path: 'plugins/a/tests/features/empty.feature', owner: 'owner', document: {} },
     ])
     const result = whenStepSync('要件を集める', () => buildRequirements(files))
-    thenStepSync('要件も重複も返さない', () => {
+    thenStepSync('要件と重複のどちらも返さない', () => {
       expect(result).toEqual({ requirements: [], problems: [] })
     })
   })
 
   it('Scenario のテストレベルが無いと、空の文字列を返す', async () => {
-    await explains('`.feature` の Rule から要件を集める `buildRequirements` のテストです。Scenario にも Rule にも Feature にもテストレベルのタグが無い場合に、`level` が空の文字列になることを確認します。')
-    const files = givenStepSync('テストレベルのタグが無い Scenario がある', () => [{
+    await explains('`.feature` の Rule から要件を集める `buildRequirements` のテストです。Scenario・Rule・Feature のどれにもテストレベルのタグを付けない場合に、`level` が空の文字列になることを確認します。')
+    const files = givenStepSync('テストレベルのタグの無い Scenario がある', () => [{
       path: 'actions/tests/features/a.feature',
       owner: 'pecot-actions',
       document: { feature: { name: '機能', tags: [], children: [{ rule: { name: 'Rule', tags: [tag('@req-001', 2)], children: [{ scenario: { name: 'S', tags: [] } }] } }] } },
