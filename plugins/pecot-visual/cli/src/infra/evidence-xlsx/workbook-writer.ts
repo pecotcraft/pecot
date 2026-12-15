@@ -170,8 +170,8 @@ export async function writeEvidenceWorkbook(
   return {
     outPath,
     items: loaded.length,
-    // layout が導出した図形を数える。除外画像は placements に入らないので自然に外れる。
-    annotations: layout.placements.flatMap(placement => placement.annotationShapes).length,
+    // spec の注記を数える。吹き出しは 2 つの図形になるので、図形の数とは違う。
+    annotations: loaded.reduce((sum, image) => sum + image.item.annotations.length, 0),
     skipped,
   }
 }

@@ -117,8 +117,8 @@ describe('writeEvidenceWorkbook — 正常系', () => {
     })
   })
 
-  it('結果の annotations は、有効な画像に配置した注記図形の数を返し、除外された画像の注記は数えない', async () => {
-    await explains('`writeEvidenceWorkbook` の結果のテストです。注記を持つ画像・注記のない画像・存在しない画像を渡した場合に、`annotations` が有効な画像の注記 2 件になり、`drawing1.xml` の図形も 2 件であることを確認します。')
+  it('結果の annotations は、有効な画像に配置した注記の数を返し、除外された画像の注記は数えない', async () => {
+    await explains('`writeEvidenceWorkbook` の結果のテストです。注記を持つ画像・注記のない画像・存在しない画像を渡した場合に、`annotations` が有効な画像の注記 2 件になり、`drawing1.xml` の図形が吹き出しの枠と矢印を含む 3 件であることを確認します。')
     const out = outPath()
     const skippedWithAnnotations: NormalizedEvidenceItem = {
       imagePath: workDirectory('missing.png'),
@@ -133,7 +133,6 @@ describe('writeEvidenceWorkbook — 正常系', () => {
           {
             type: 'callout',
             text: 'ログインボタン',
-            box: { x: 0.5, y: 0.6, w: 0.3, h: 0.1 },
             anchor: { x: 0.25, y: 0.5 },
           },
           { type: 'highlight', box: { x: 0.1, y: 0.2, w: 0.2, h: 0.15 } },
@@ -154,8 +153,8 @@ describe('writeEvidenceWorkbook — 正常系', () => {
         skipped: [{ path: skippedWithAnnotations.imagePath, reason: 'not-found' }],
       })
     })
-    thenStepSync('drawing1.xml の図形が 2 つになり、png の Default が宣言される', () => {
-      expect(entryText(entries, 'xl/drawings/drawing1.xml').match(/<xdr:sp>/g)).toHaveLength(2)
+    thenStepSync('drawing1.xml の図形が、吹き出しの枠と矢印と強調枠の 3 つになる', () => {
+      expect(entryText(entries, 'xl/drawings/drawing1.xml').match(/<xdr:sp>/g)).toHaveLength(3)
     })
   })
 
@@ -251,7 +250,6 @@ const FORMAT_CASE_ANNOTATIONS: NormalizedEvidenceItem['annotations'] = [
   {
     type: 'callout',
     text: 'ログインボタン',
-    box: { x: 0.5, y: 0.6, w: 0.3, h: 0.1 },
     anchor: { x: 0.25, y: 0.5 },
   },
   { type: 'highlight', box: { x: 0.1, y: 0.2, w: 0.2, h: 0.15 } },
@@ -322,18 +320,18 @@ describe('writeEvidenceWorkbook — 書式が出力まで届く', () => {
     })
   })
 
-  it('drawing1.xml の cNvPr の id は一意で、注記の数だけ図形が出力される', async () => {
-    await explains('`drawing1.xml` の要素のテストです。グループ 1 つ・画像 2 枚・注記 2 件を書き出した場合に、`cNvPr` の `id` が 5 件とも異なり、`sp` が注記の数、`pic` が 2 件、グレーの枠が 2 件になることを確認します。')
+  it('drawing1.xml の cNvPr の id は一意で、吹き出しを 2 つと数えた注記の数だけ図形が出力される', async () => {
+    await explains('`drawing1.xml` の要素のテストです。グループ 1 つ・画像 2 枚・注記 2 件を書き出した場合に、`cNvPr` の `id` が 6 件とも異なり、`sp` が吹き出しを 2 つと数えた注記の数、`pic` が 2 件、グレーの枠が 2 件になることを確認します。')
     const drawing = await givenStep('画像 2 枚の xlsx が書き出され、drawing1.xml が読まれている', async () => entryText(await writeTwoImageWorkbook(), 'xl/drawings/drawing1.xml'))
     const ids = whenStepSync('cNvPr の id を集める', () => drawing.matchAll(/<xdr:cNvPr id="(\d+)"/g).map(match => match[1]).toArray())
 
-    thenStepSync('cNvPr の id が 5 件で重複しない', () => {
-      // グループ 1 + 画像 2 枚 + 注記 2 件。id が重複すると Excel が修復を要求する。
-      expect(ids).toHaveLength(5)
+    thenStepSync('cNvPr の id が 6 件で重複しない', () => {
+      // グループ 1 + 画像 2 枚 + 吹き出しの枠と矢印 + 強調枠。id が重複すると Excel が修復を要求する。
+      expect(ids).toHaveLength(6)
       expect(new Set(ids).size).toBe(ids.length)
     })
     thenStepSync('注記と画像とグレー枠の図形が宣言どおりの数になる', () => {
-      expect(drawing.match(/<xdr:sp>/g)).toHaveLength(FORMAT_CASE_ANNOTATIONS.length)
+      expect(drawing.match(/<xdr:sp>/g)).toHaveLength(FORMAT_CASE_ANNOTATIONS.length + 1)
       expect(drawing.match(/<xdr:pic>/g)).toHaveLength(2)
       // 画像 1 枚につき 1 本のグレー枠。
       expect(drawing.match(/<a:srgbClr val="BFBFBF"\/>/g)).toHaveLength(2)

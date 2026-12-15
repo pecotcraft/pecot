@@ -18,7 +18,7 @@ describe('specTexts', () => {
     await explains('エビデンスの定義から、画面に表示する文章を取り出す `specTexts` のテストです。`title`、`caption`、`callout` の `text` を、位置を示す `item`（`items[0].caption` など）と組にして、定義の順に返すことを確認します。')
     const spec = givenStepSync('title・caption・callout の text を持つ 2 件の item の定義がある', () => specOf({
       items: [
-        { imagePath: 'a.png', caption: '一枚目', annotations: [{ type: 'callout', text: '注記', box: BOX, anchor: POINT }] },
+        { imagePath: 'a.png', caption: '一枚目', annotations: [{ type: 'callout', text: '注記', anchor: POINT }] },
         { imagePath: 'b.png', caption: '二枚目' },
       ],
     }))
@@ -41,7 +41,7 @@ describe('specTexts', () => {
         annotations: [
           { type: 'highlight', box: BOX },
           { type: 'arrow', from: POINT, to: POINT },
-          { type: 'callout', text: '3 番目', box: BOX, anchor: POINT },
+          { type: 'callout', text: '3 番目', anchor: POINT },
         ],
       }],
     }))
@@ -83,9 +83,9 @@ describe('specTexts', () => {
         imagePath: 'a.png',
         caption: '\n',
         annotations: [
-          { type: 'callout', text: '', box: BOX, anchor: POINT },
-          { type: 'callout', text: ' ', box: BOX, anchor: POINT },
-          { type: 'callout', text: '残る', box: BOX, anchor: POINT },
+          { type: 'callout', text: '', anchor: POINT },
+          { type: 'callout', text: ' ', anchor: POINT },
+          { type: 'callout', text: '残る', anchor: POINT },
         ],
       }],
     }))

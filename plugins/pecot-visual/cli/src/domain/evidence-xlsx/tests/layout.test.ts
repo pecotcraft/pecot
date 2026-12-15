@@ -317,14 +317,13 @@ function shapesOf(
 }
 
 describe('buildEvidenceLayout — 注記図形の導出', () => {
-  it('3 種類の注記を、定義の順に、縮小後の表示の大きさに合わせた位置へ変換する', async () => {
-    await explains('画像の上に重ねる注記の図形を求める `buildEvidenceLayout` の、注記のテストです。3 種類の注記を持つ 1920x1080 の画像を渡した場合に、縮小後の 960x540 を基準にした位置と大きさの図形を、定義の順で返すことを確認します。')
+  it('3 種類の注記を、定義の順に、縮小後の表示の大きさに合わせた位置へ変換し、吹き出しを枠と矢印にする', async () => {
+    await explains('画像の上に重ねる注記の図形を求める `buildEvidenceLayout` の、注記のテストです。3 種類の注記を持つ 1920x1080 の画像を渡した場合に、縮小後の 960x540 を基準にした位置と大きさの図形を、定義の順で返し、吹き出しを右の余白の枠と矢印にすることを確認します。')
     // 1920x1080 → 960x540。相対座標は縮小後の表示 px に掛かる。
     const annotations = givenStepSync<readonly Annotation[]>('callout・highlight・arrow の 3 種類の注記を持つ 1920x1080 の画像がある', () => [
       {
         type: 'callout',
         text: 'ログインボタン',
-        box: { x: 0.5, y: 0.6, w: 0.3, h: 0.1 },
         anchor: { x: 0.25, y: 0.5 },
       },
       { type: 'highlight', box: { x: 0.1, y: 0.2, w: 0.2, h: 0.15 } },
@@ -332,19 +331,25 @@ describe('buildEvidenceLayout — 注記図形の導出', () => {
     ])
     const shapes = whenStepSync('注記の図形を求める', () => shapesOf(annotations))
 
-    thenStepSync('callout・highlight・arrow の図形を、縮小後の 960x540 を基準にした位置と大きさで、定義の順に返す', () => {
+    thenStepSync('吹き出しの枠と矢印・highlight・arrow の図形を、縮小後の 960x540 を基準にした位置と大きさで、定義の順に返す', () => {
       expect(shapes).toStrictEqual([
         {
           kind: 'callout',
           text: 'ログインボタン',
-          // box = (480, 324) 288x54 px。中心 (624, 351) から anchor (240, 270) への
-          // ずれを box 辺長の 1/100000 で表す。
-          adj1: -133_333,
-          adj2: -150_000,
-          offsetXEmu: 480 * EMU_PER_PIXEL,
-          offsetYEmu: 324 * EMU_PER_PIXEL,
-          widthEmu: 288 * EMU_PER_PIXEL,
-          heightEmu: 54 * EMU_PER_PIXEL,
+          // 枠は画像の右端 960 px から 40 px 空けた 1000 px に置き、縦の中心を指し先の 270 px に合わせる。
+          offsetXEmu: 1000 * EMU_PER_PIXEL,
+          offsetYEmu: 256 * EMU_PER_PIXEL,
+          widthEmu: 240 * EMU_PER_PIXEL,
+          heightEmu: 28 * EMU_PER_PIXEL,
+        },
+        {
+          kind: 'arrow',
+          flipH: true,
+          flipV: false,
+          offsetXEmu: 240 * EMU_PER_PIXEL,
+          offsetYEmu: 270 * EMU_PER_PIXEL,
+          widthEmu: 760 * EMU_PER_PIXEL,
+          heightEmu: EMU_PER_PIXEL,
         },
         {
           kind: 'highlight',
@@ -420,23 +425,6 @@ describe('buildEvidenceLayout — 注記図形の導出', () => {
       expect(shapes[0]?.offsetXEmu).toBe(101 * EMU_PER_PIXEL)
       expect(shapes[0]?.widthEmu).toBe(859 * EMU_PER_PIXEL)
       expect((shapes[0]?.offsetXEmu ?? 0) + (shapes[0]?.widthEmu ?? 0)).toBe(960 * EMU_PER_PIXEL)
-    })
-  })
-
-  it('anchor が box の外を指す場合でも、adj の値を範囲内に収めない', async () => {
-    await explains('画像の上に重ねる注記の図形を求める `buildEvidenceLayout` の、注記のテストです。`callout` の `anchor` が `box` の外側を指す場合は、`adj1` と `adj2` が `box` の辺の長さの倍率をそのまま表す値になることを確認します。')
-    const annotations = givenStepSync<readonly Annotation[]>('anchor が box の外側を指す callout がある', () => [{
-      type: 'callout',
-      text: '遠くを指す',
-      box: { x: 0.8, y: 0.8, w: 0.2, h: 0.1 },
-      anchor: { x: 0, y: 0 },
-    }])
-    const shapes = whenStepSync('注記の図形を求める', () => shapesOf(annotations))
-
-    thenStepSync('adj1 と adj2 を範囲内に収めず、box の辺の長さの倍率をそのまま返す', () => {
-      // box = (768, 432) 192x54 px。中心 (864, 459) から原点までのずれは box 辺長の
-      // 4.5 倍 / 8.5 倍にあたる。
-      expect(shapes[0]).toMatchObject({ adj1: -450_000, adj2: -850_000 })
     })
   })
 
@@ -516,30 +504,6 @@ describe('buildEvidenceLayout — 注記図形の導出', () => {
         kind: 'arrow',
         flipH: false,
         flipV: false,
-        offsetXEmu: 480 * EMU_PER_PIXEL,
-        offsetYEmu: 270 * EMU_PER_PIXEL,
-        widthEmu: EMU_PER_PIXEL,
-        heightEmu: EMU_PER_PIXEL,
-      })
-    })
-  })
-
-  it('丸めると潰れる大きさの callout の box でも、辺の長さを 0 にせず、adj を有限の値にする', async () => {
-    await explains('画像の上に重ねる注記の図形を求める `buildEvidenceLayout` の、`callout` のテストです。`box` が極端に小さく、丸めると潰れる場合でも、幅と高さを最小の長さ（1 EMU）にし、`adj1` と `adj2` を有限の値にすることを確認します。')
-    const annotations = givenStepSync<readonly Annotation[]>('丸めると潰れる大きさの box を持つ callout がある', () => [{
-      type: 'callout',
-      text: '極小',
-      box: { x: 0.5, y: 0.5, w: 0.0001, h: 0.0001 },
-      anchor: { x: 0.5, y: 0.5 },
-    }])
-    const shapes = whenStepSync('注記の図形を求める', () => shapesOf(annotations))
-
-    thenStepSync('幅と高さが最小の長さになり、adj1 と adj2 が有限の値になる', () => {
-      expect(shapes[0]).toStrictEqual({
-        kind: 'callout',
-        text: '極小',
-        adj1: -50_000,
-        adj2: -50_000,
         offsetXEmu: 480 * EMU_PER_PIXEL,
         offsetYEmu: 270 * EMU_PER_PIXEL,
         widthEmu: EMU_PER_PIXEL,

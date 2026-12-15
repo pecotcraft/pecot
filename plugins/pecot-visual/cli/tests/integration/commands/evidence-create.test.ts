@@ -315,7 +315,6 @@ describe('evidence_create — 注記の描画', () => {
               {
                 type: 'callout',
                 text: `A&B <tag> "q"`,
-                box: { x: 0.5, y: 0.6, w: 0.3, h: 0.1 },
                 anchor: { x: 0.25, y: 0.5 },
               },
               { type: 'highlight', box: { x: 0.1, y: 0.2, w: 0.2, h: 0.15 } },
@@ -349,15 +348,15 @@ describe('evidence_create — 注記の描画', () => {
       expect(event['skipped']).toStrictEqual([{ path: missing, reason: 'not-found' }])
     })
 
-    thenStepSync('注記図形の数が結果の注記数と一致する', () => {
-      // 出力された sp の実数が --json の annotations と一致する。
-      expect(drawing.selectNodes('//xdr:sp', OOXML_NS)).toHaveLength(3)
+    thenStepSync('注記図形の数が、吹き出しを 2 つと数えた数になる', () => {
+      // 吹き出しは枠と矢印の 2 つの sp になるので、注記 3 件で sp は 4 つになる。
+      expect(drawing.selectNodes('//xdr:sp', OOXML_NS)).toHaveLength(4)
     })
 
     thenStepSync('注記付きの画像だけがグループのアンカーに載る', () => {
       // 注記付きの画像は、画像と注記を grpSp にまとめて 1 つのアンカー（オフセット 0）に置く。注記の位置は a:off（画像左上が原点）で、1920x1080 → 960x540 なので 0.5 倍が伝播する。
       expect(anchorSummaries(drawing)).toStrictEqual([
-        { kind: 'grpSp', cell: '1,6', colOff: '0', rowOff: '0', extent: ['9144000', '5143500'] },
+        { kind: 'grpSp', cell: '1,6', colOff: '0', rowOff: '0', extent: ['11811000', '5143500'] },
         // 注記なしの画像は pic だけを置く。
         { kind: 'pic', cell: '1,37', colOff: '0', rowOff: '0', extent: ['7620000', '5715000'] },
       ])
@@ -375,7 +374,8 @@ describe('evidence_create — 注記の描画', () => {
         }
       })
       expect(shapes).toStrictEqual([
-        { kind: 'wedgeRectCallout', off: ['4572000', '3086100'], ext: ['2743200', '514350'] },
+        { kind: 'rect', off: ['9525000', '2438400'], ext: ['2286000', '266700'] },
+        { kind: 'line', off: ['2286000', '2571750'], ext: ['7239000', '9525'] },
         { kind: 'rect', off: ['914400', '1028700'], ext: ['1828800', '771525'] },
         { kind: 'line', off: ['2286000', '2571750'], ext: ['1371600', '514350'] },
       ])
@@ -383,7 +383,7 @@ describe('evidence_create — 注記の描画', () => {
 
     thenStepSync('矢印の向きを示す flip が、向きに応じた値を取る', () => {
       // 矢印の向きは flip で表す (左上向きなので両方立つ)。
-      const arrow = drawing.selectNodes('//xdr:sp[.//a:prstGeom/@prst="line"]//a:xfrm', OOXML_NS)[0]
+      const arrow = drawing.selectNodes('//xdr:sp[.//a:prstGeom/@prst="line"]//a:xfrm', OOXML_NS)[1]
       expect([arrow?.getAttr('flipH'), arrow?.getAttr('flipV')]).toStrictEqual(['1', '1'])
     })
 
@@ -396,8 +396,8 @@ describe('evidence_create — 注記の描画', () => {
     thenStepSync('図形の id が重ならない', () => {
       // shape id はグループ・画像・注記を通して一意。
       const ids = drawing.selectNodes('//xdr:cNvPr', OOXML_NS).map(node => node.getAttr('id') ?? '')
-      expect(ids).toHaveLength(6)
-      expect(new Set(ids).size).toBe(6)
+      expect(ids).toHaveLength(7)
+      expect(new Set(ids).size).toBe(7)
     })
   })
 })
@@ -525,13 +525,13 @@ describe('evidence_create — 失敗系', () => {
 
   it('検証エラーは detail に全件を列挙し xlsx を作らない', async () => {
     await explains('`evidence create` コマンドの入力の検証のテストです。注釈の位置や向きが不正な場合に、エラーのイベントの `detail` へ違反をすべて含め、xlsx を作成しないことを確認します。')
-    const specPath = givenStepSync('はみ出す吹き出しと同じ点の矢印を持つ spec が置かれている', () => writeSpec({
+    const specPath = givenStepSync('はみ出す強調枠と同じ点の矢印を持つ spec が置かれている', () => writeSpec({
       title: '検証エラー',
       createdDate: '2026-08-17',
       items: [{
         imagePath: place('01.png', buildPng(100, 100)),
         annotations: [
-          { type: 'callout', text: 'はみ出し', box: { x: 0.9, y: 0.1, w: 0.3, h: 0.1 }, anchor: { x: 0.5, y: 0.5 } },
+          { type: 'highlight', box: { x: 0.9, y: 0.1, w: 0.3, h: 0.1 } },
           { type: 'arrow', from: { x: 0.2, y: 0.2 }, to: { x: 0.2, y: 0.2 } },
         ],
       }],

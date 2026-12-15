@@ -127,7 +127,7 @@ describe('runEvidenceCreate', () => {
         createdDate: '2026-02-31',
         items: [{
           imagePath: '/img/01.png',
-          annotations: [{ type: 'callout', text: 'x', box: { x: 0.9, y: 0, w: 0.3, h: 0.1 }, anchor: { x: 0.5, y: 0.5 } }],
+          annotations: [{ type: 'highlight', box: { x: 0.9, y: 0, w: 0.3, h: 0.1 } }],
         }],
       }
       return broken

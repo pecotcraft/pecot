@@ -14,6 +14,7 @@ const ANCHOR = { x: 0.44, y: 0.33 }
 const POINTS_TO_PX = 96 / 72
 // 11pt の文字の 1 行の高さ (px) の下限
 const MIN_LINE_HEIGHT_PX = 14
+const MIN_SHAPE_SIZE_PX = 1
 
 interface CalloutState {
   images: readonly EvidenceImageSource[]
@@ -31,8 +32,8 @@ function stateOf(world: AssertWorld): CalloutState {
   return state
 }
 
-function imageWith(annotations: readonly Annotation[], width = 960, height = 600): EvidenceImageSource {
-  return { item: { imagePath: '/img/shot.png', caption: 'キャプション', annotations }, width, height }
+function imageWith(annotations: readonly Annotation[], height = 600): EvidenceImageSource {
+  return { item: { imagePath: '/img/shot.png', caption: 'キャプション', annotations }, width: 960, height }
 }
 
 function layoutOf(world: AssertWorld): EvidenceLayout {
@@ -66,8 +67,7 @@ function rowTopPx(layout: Readonly<EvidenceLayout>, row: number): number {
 }
 
 function callout(text: string, anchor: { readonly x: number, readonly y: number } = ANCHOR): Annotation {
-  // eslint-disable-next-line @typescript-eslint/consistent-type-assertions -- box を持たない新しい形を、旧い型のままでも組めるようにする
-  return { type: 'callout', text, anchor } as unknown as Annotation
+  return { type: 'callout', text, anchor }
 }
 
 Given('表示幅 960px の画像に、指し先 \\(0.44, 0.33) の吹き出しの注記が 1 つある', function (this: AssertWorld) {
@@ -90,7 +90,7 @@ Given('指し先 \\(0.44, 0.33) の吹き出しの注記がある', function (th
 Given('1 枚の画像に、指し先の高さが近い吹き出しの注記が 3 つある', function (this: AssertWorld) {
   states.set(this, {
     images: [imageWith([
-      callout('上', { x: 0.2, y: 0.30 }),
+      callout('上', { x: 0.2, y: 0.3 }),
       callout('下', { x: 0.6, y: 0.32 }),
       callout('中', { x: 0.4, y: 0.31 }),
     ])],
@@ -99,7 +99,7 @@ Given('1 枚の画像に、指し先の高さが近い吹き出しの注記が 3
 
 Given('画像の下端の近くを指す吹き出しの注記が並び、最後の枠の下端が画像の下端より下にある', function (this: AssertWorld) {
   const annotations = ['注記 A', '注記 B', '注記 C', '注記 D'].map((text, offset) => callout(text, { x: 0.5, y: 0.9 + offset * 0.02 }))
-  states.set(this, { images: [imageWith(annotations, 960, 160), imageWith([], 960, 300)] })
+  states.set(this, { images: [imageWith(annotations, 160), imageWith([], 300)] })
 })
 
 Given('吹き出しの注記に box を記述した仕様 JSON がある', function (this: AssertWorld) {
@@ -165,7 +165,7 @@ interface DrawnShape {
 }
 
 function drawnShapes(xml: string): readonly DrawnShape[] {
-  return [...xml.matchAll(/<xdr:sp>([\s\S]*?)<\/xdr:sp>/g)].map((match) => {
+  return xml.matchAll(/<xdr:sp>([\s\S]*?)<\/xdr:sp>/g).map((match) => {
     const body = match[1] ?? ''
     const name = /<xdr:cNvPr id="\d+" name="(\w+)/.exec(body)?.[1] ?? ''
     const transform = /<a:xfrm([^>]*)><a:off x="(\d+)" y="(\d+)"\/><a:ext cx="(\d+)" cy="(\d+)"\/>/.exec(body)
@@ -181,7 +181,7 @@ function drawnShapes(xml: string): readonly DrawnShape[] {
       flipV: attributes.includes('flipV="1"'),
       tail: body.includes('<a:tailEnd type="triangle"'),
     }
-  })
+  }).toArray()
 }
 
 Then('枠の左辺の中点から指し先へ向かう矢尻付きの線が描画される', function (this: AssertWorld) {
@@ -194,20 +194,18 @@ Then('枠の左辺の中点から指し先へ向かう矢尻付きの線が描�
   if (box === undefined || arrow === undefined) throw new Error(`吹き出しと矢印の図形がそろいません: ${shapes.map(shape => shape.name).join(', ')}`)
   const start = { x: arrow.flipH ? arrow.x + arrow.cx : arrow.x, y: arrow.flipV ? arrow.y + arrow.cy : arrow.y }
   const end = { x: arrow.flipH ? arrow.x : arrow.x + arrow.cx, y: arrow.flipV ? arrow.y : arrow.y + arrow.cy }
+  const anchor = { x: Math.round(ANCHOR.x * placement.anchor.displayWidthPx), y: Math.round(ANCHOR.y * placement.anchor.displayHeightPx) }
+  // 水平な線は、描画されるように高さを最小の 1px にするので、終点の高さは指し先から 1px までずれる
   assert.deepEqual(
-    { start: { x: px(start.x), y: Math.round(px(start.y)) }, end: { x: px(end.x), y: px(end.y) }, tail: arrow.tail },
-    {
-      start: { x: px(box.x), y: Math.round(px(box.y + box.cy / 2)) },
-      end: { x: Math.round(ANCHOR.x * placement.anchor.displayWidthPx), y: Math.round(ANCHOR.y * placement.anchor.displayHeightPx) },
-      tail: true,
-    },
+    { startX: px(start.x), startY: Math.round(px(start.y)), endX: px(end.x), endNearAnchorY: Math.abs(px(end.y) - anchor.y) <= MIN_SHAPE_SIZE_PX, tail: arrow.tail },
+    { startX: px(box.x), startY: Math.round(px(box.y + box.cy / 2)), endX: anchor.x, endNearAnchorY: true, tail: true },
   )
 })
 
 Then('3 つの枠は互いに重ならず、指し先の高さの順に上から並ぶ', function (this: AssertWorld) {
   const boxes = [...calloutsOf(firstPlacement(this))].toSorted((left, right) => left.offsetYEmu - right.offsetYEmu)
   const overlaps = boxes.slice(1).filter((box, offset) => {
-    const above = boxes[offset]
+    const above = boxes.at(offset)
     return above !== undefined && box.offsetYEmu < above.offsetYEmu + above.heightEmu
   }).length
   assert.deepEqual({ order: boxes.map(box => box.text), overlaps }, { order: ['上', '中', '下'], overlaps: 0 })

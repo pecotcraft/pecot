@@ -9,6 +9,7 @@ import path from 'node:path'
 import type { TestContext } from 'vitest'
 import { afterAll, describe, expect, it } from 'vitest'
 
+import { CALLOUT_GAP_PX, CALLOUT_INSET_Y_PX, CALLOUT_LINE_HEIGHT_PX, CALLOUT_WIDTH_PX } from '../../src/domain/evidence-xlsx/layout.js'
 import type { Annotation } from '../../src/domain/evidence-xlsx/spec-schema.js'
 import { writeEvidenceWorkbook } from '../../src/infra/evidence-xlsx/workbook-writer.js'
 import { SofficePdfConverter } from '../../src/infra/pptx-ooxml/soffice.js'
@@ -38,6 +39,11 @@ const IMAGE_COLOR_TOLERANCE = 2
 */
 const IMAGE_DISPLAY_WIDTH_PT = 720
 const IMAGE_ASPECT = 16 / 9
+/**
+1920x1080 の画像を縮小した表示の大きさ (px)。吹き出しの枠の位置を相対座標に直すのに使う。
+*/
+const SHOT_DISPLAY_WIDTH_PX = 960
+const SHOT_DISPLAY_HEIGHT_PX = 540
 /**
 ページ分割で画像が割れていれば 16:9 から大きくずれる。
 */
@@ -89,7 +95,6 @@ const POSITION_SHOTS: readonly PositionShot[] = [
         annotation: {
           type: 'callout',
           text: '右下を指す',
-          box: { x: 0.75, y: 0.55, w: 0.2, h: 0.15 },
           anchor: { x: 0.97, y: 0.74 },
         },
       },
@@ -213,15 +218,18 @@ function annotationBounds(annotation: Annotation): { rectangle: PixelRegion, tol
     return { rectangle: { minX: x, minY: y, maxX: x + w, maxY: y + h }, tolerance: border }
   }
   if (annotation.type === 'callout') {
-    const { x, y, w, h } = annotation.box
+    // 枠は画像の右の余白に、縦の中心を指し先の高さに合わせて置かれ、矢印が指し先まで伸びる。文言は 1 行に収まる
+    const left = 1 + CALLOUT_GAP_PX / SHOT_DISPLAY_WIDTH_PX
+    const height = (CALLOUT_LINE_HEIGHT_PX + CALLOUT_INSET_Y_PX * 2) / SHOT_DISPLAY_HEIGHT_PX
+    const top = annotation.anchor.y - height / 2
     return {
       rectangle: {
-        minX: Math.min(x, annotation.anchor.x),
-        minY: Math.min(y, annotation.anchor.y),
-        maxX: Math.max(x + w, annotation.anchor.x),
-        maxY: Math.max(y + h, annotation.anchor.y),
+        minX: annotation.anchor.x,
+        minY: Math.min(top, annotation.anchor.y),
+        maxX: left + CALLOUT_WIDTH_PX / SHOT_DISPLAY_WIDTH_PX,
+        maxY: Math.max(top + height, annotation.anchor.y),
       },
-      tolerance: border,
+      tolerance: { ...border, left: ARROW_LINE_HALF_PT },
     }
   }
   const { from, to } = annotation
@@ -395,7 +403,6 @@ describe('生成 xlsx の soffice 変換', () => {
             {
               type: 'callout',
               text: 'ログインボタンを押下',
-              box: { x: 0.05, y: 0.62, w: 0.3, h: 0.12 },
               anchor: { x: 0.3, y: 0.45 },
             },
             { type: 'highlight', box: { x: 0.2, y: 0.35, w: 0.2, h: 0.15 } },
