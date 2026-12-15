@@ -58,7 +58,7 @@ export function pluginEvalArguments(input: PluginEvalInput): string[] {
 const STALE_MS = 24 * 60 * 60 * 1000
 
 /**
-子の TMPDIR を作るディレクトリ。claude plugin eval は子の Bash に /tmp への書き込みを禁じ、その下の作業ディレクトリも書き込めなくなる（#1193）
+子の TMPDIR を作るディレクトリ。claude plugin eval は子の Bash に /tmp への書き込みを禁じ、その下の作業ディレクトリも書き込めなくなる。Claude Code の修正の後に os.tmpdir() へ戻す（#1227）
 */
 function evalTemporaryRoot(environment: NodeJS.ProcessEnv = process.env): string {
   const xdg = environment['XDG_CACHE_HOME']
@@ -72,7 +72,9 @@ function removeStale(root: string, now: number): void {
   for (const entry of entries) {
     if (!entry.isDirectory()) continue
     const directory = path.join(root, entry.name)
-    if (now - statSync(directory).mtimeMs > STALE_MS) rmSync(directory, { recursive: true, force: true })
+    // 並列の実行が先に消したディレクトリは飛ばす
+    const stats = statSync(directory, { throwIfNoEntry: false })
+    if (stats !== undefined && now - stats.mtimeMs > STALE_MS) rmSync(directory, { recursive: true, force: true })
   }
 }
 
@@ -84,7 +86,7 @@ export function runPluginEval(input: PluginEvalInput, afterRun?: (status: number
   const root = evalTemporaryRoot()
   mkdirSync(root, { recursive: true })
   removeStale(root, Date.now())
-  // サンドボックスの UNIX ソケットのパスは 107 字まで。子の TMPDIR の下に作られるので、短いパスにする
+  // サンドボックスの UNIX ソケットのパスは 107 字まで。子の TMPDIR の下に作られるので、接頭辞を短くする。長さは HOME と XDG_CACHE_HOME で変わる
   const temporaryDirectory = mkdtempSync(path.join(root, 'r-'))
   try {
     const child = spawnSync('claude', pluginEvalArguments(input), { cwd: input.cwd, stdio: 'inherit', env: childEnvironment(temporaryDirectory) })
