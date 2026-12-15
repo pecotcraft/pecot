@@ -1,4 +1,4 @@
-/* eslint-disable security/detect-non-literal-fs-filename -- パスは mkdtemp で作った子の TMPDIR と、Scenario の mock の写し */
+/* eslint-disable security/detect-non-literal-fs-filename -- 触るのは子の TMPDIR の下と、Scenario の mock */
 import { spawnSync } from 'node:child_process'
 import { chmodSync, copyFileSync, cpSync, existsSync, mkdirSync, mkdtempSync, rmSync } from 'node:fs'
 import { tmpdir } from 'node:os'

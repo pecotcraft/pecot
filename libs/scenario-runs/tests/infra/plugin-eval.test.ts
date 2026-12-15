@@ -1,11 +1,12 @@
 /* eslint-disable security/detect-non-literal-fs-filename -- 触るのは mkdtemp で作った一時ディレクトリの下だけ */
-import { chmodSync, existsSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
+import { chmodSync, existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import path from 'node:path'
 import process from 'node:process'
 
 import { describe, expect, it, onTestFinished, vi } from 'vitest'
 
+import { ghMockFixture } from '../../src/infra/gh-mock.js'
 import { runPluginEval } from '../../src/infra/plugin-eval.js'
 import type { PluginEvalInput } from '../../src/infra/plugin-eval.js'
 import { explains } from '../_helpers/explains.js'
@@ -21,6 +22,9 @@ fs.writeFileSync(process.env.FAKE_CLAUDE_LOG, JSON.stringify({
   tmpdir: process.env.TMPDIR,
   tmpdirExists: fs.existsSync(process.env.TMPDIR),
   pluginDirs: process.env.CLAUDE_CODE_PLUGIN_DIRS ?? null,
+  pathHead: process.env.PATH.split(require('node:path').delimiter)[0],
+  ghMocks: process.env.EVAL_GH_MOCKS ?? null,
+  ghMockFiles: process.env.EVAL_GH_MOCKS ? fs.readdirSync(process.env.EVAL_GH_MOCKS, { recursive: true }).map(String).sort() : [],
 }))
 process.exitCode = 1
 `
@@ -31,6 +35,9 @@ interface ClaudeLog {
   readonly tmpdir: string
   readonly tmpdirExists: boolean
   readonly pluginDirs: string | null
+  readonly pathHead: string
+  readonly ghMocks: string | null
+  readonly ghMockFiles: readonly string[]
 }
 
 function temporaryDirectory(): string {
@@ -119,6 +126,50 @@ describe('runPluginEval', () => {
       expect(args.includes('--scaffold')).toBe(false)
       expect(args.includes('--allow-tools')).toBe(false)
       expect(args.at(-1)).toBe('--allow-real-servers')
+    })
+  })
+
+  it('mock の github を渡すと、子の PATH の先頭に mock の gh を置き、fixture を写して EVAL_GH_MOCKS で示す', async () => {
+    await explains('claude plugin eval の起動のテストです。Scenario の mock の github を渡す場合に、子の PATH の先頭が mock の gh のディレクトリになり、EVAL_GH_MOCKS が写した fixture のディレクトリを指すことを確認します。')
+    const directory = givenStepSync('偽の claude を PATH に置いている', () => temporaryDirectory())
+    const log = givenStepSync('偽の claude のログの場所を控える', () => fakeClaude(directory))
+    const ghMocks = givenStepSync('mock の github に、PR #21 の fixture がある', () => {
+      const mocks = path.join(directory, 'mocks', 'github')
+      const fixture = ghMockFixture(mocks, 'repos/example-org/example-app/pulls/21', 1)
+      mkdirSync(path.dirname(fixture), { recursive: true })
+      writeFileSync(fixture, '{}')
+      return mocks
+    })
+    whenStepSync('mock の github を渡してケースを実行する', () => runPluginEval(input(directory, { ghMocks })))
+    thenStepSync('PATH の先頭に mock の gh を置き、EVAL_GH_MOCKS の下に fixture を写す', () => {
+      const logged = readLog(log)
+      expect(logged.pathHead).toBe(path.join(logged.tmpdir, 'gh-mock'))
+      expect(logged.ghMocks).toBe(path.join(logged.pathHead, 'github'))
+      expect(logged.ghMockFiles).toContain(path.join('fixtures', 'gh-api', 'repos', 'example-org', 'example-app', 'pulls', '21.1.json'))
+    })
+  })
+
+  it('mock の github に gh api の fixture が無いときも、空の EVAL_GH_MOCKS を示す', async () => {
+    await explains('claude plugin eval の起動のテストです。mock の github に gh api の fixture が無い場合に、空の fixture のディレクトリを作り、EVAL_GH_MOCKS で示すことを確認します。')
+    const directory = givenStepSync('偽の claude を PATH に置いている', () => temporaryDirectory())
+    const log = givenStepSync('偽の claude のログの場所を控える', () => fakeClaude(directory))
+    whenStepSync('fixture の無い mock の github を渡してケースを実行する', () => runPluginEval(input(directory, { ghMocks: path.join(directory, 'mocks', 'github') })))
+    thenStepSync('EVAL_GH_MOCKS は空のディレクトリを指す', () => {
+      const logged = readLog(log)
+      expect(logged.ghMocks).toBe(path.join(logged.tmpdir, 'gh-mock', 'github'))
+      expect(logged.ghMockFiles).toEqual([])
+    })
+  })
+
+  it('mock の github を渡さないときは、子の PATH と EVAL_GH_MOCKS を変えない', async () => {
+    await explains('claude plugin eval の起動のテストです。mock の github を渡さない場合に、子の PATH の先頭を変えず、EVAL_GH_MOCKS を設定しないことを確認します。')
+    const directory = givenStepSync('偽の claude を PATH に置いている', () => temporaryDirectory())
+    const log = givenStepSync('偽の claude のログの場所を控える', () => fakeClaude(directory))
+    whenStepSync('mock の github を渡さずにケースを実行する', () => runPluginEval(input(directory)))
+    thenStepSync('PATH の先頭は偽の claude のディレクトリのままで、EVAL_GH_MOCKS は無い', () => {
+      const logged = readLog(log)
+      expect(logged.pathHead).toBe(directory)
+      expect(logged.ghMocks).toBeNull()
     })
   })
 
