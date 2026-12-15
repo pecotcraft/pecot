@@ -1,5 +1,5 @@
 /* eslint-disable security/detect-non-literal-fs-filename -- 触るのは mkdtemp で作った一時ディレクトリの下だけ */
-import { chmodSync, existsSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
+import { chmodSync, existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, utimesSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import path from 'node:path'
 import process from 'node:process'
@@ -48,6 +48,8 @@ function fakeClaude(directory: string): string {
   vi.stubEnv('PATH', `${directory}${path.delimiter}${process.env['PATH'] ?? ''}`)
   vi.stubEnv('FAKE_CLAUDE_LOG', path.join(directory, 'claude.json'))
   vi.stubEnv('CLAUDE_CODE_PLUGIN_DIRS', '/parent/plugins')
+  vi.stubEnv('HOME', path.join(directory, 'home'))
+  vi.stubEnv('XDG_CACHE_HOME', undefined)
   return path.join(directory, 'claude.json')
 }
 
@@ -132,6 +134,44 @@ describe('runPluginEval', () => {
     const message = whenStepSync('ケースを実行する', () => thrownMessage(() => runPluginEval(input(directory))))
     thenStepSync('起動できない理由を返す', () => {
       expect(message).toMatch(/^claude を起動できません: .*ENOENT/)
+    })
+  })
+
+  it('XDG_CACHE_HOME が相対パスなら、~/.cache の下に子の TMPDIR を作る', async () => {
+    await explains('claude plugin eval の起動のテストです。XDG_CACHE_HOME が相対パスの場合に、その値を使わないことを確認します。XDG Base Directory の決まりどおり、~/.cache/pecot/eval/ の下に子の TMPDIR を作ります。')
+    const directory = givenStepSync('偽の claude を PATH に置いている', () => temporaryDirectory())
+    const log = givenStepSync('XDG_CACHE_HOME に相対パスを設定している', () => {
+      const file = fakeClaude(directory)
+      vi.stubEnv('XDG_CACHE_HOME', 'relative/cache')
+      return file
+    })
+    whenStepSync('ケースを実行する', () => runPluginEval(input(directory)))
+    thenStepSync('~/.cache/pecot/eval/ の下に子の TMPDIR を作る', () => {
+      expect(path.dirname(readLog(log).tmpdir)).toBe(path.join(directory, 'home', '.cache', 'pecot', 'eval'))
+    })
+  })
+
+  it('起動の前に、更新から 24 時間が経過したディレクトリだけを消し、ファイルは残す', async () => {
+    await explains('claude plugin eval の起動のテストです。pecot/eval/ の下で、更新から 24 時間が経過したディレクトリを消し、1 時間前に更新したディレクトリとファイルは残すことを確認します。')
+    const directory = givenStepSync('偽の claude を PATH に置いている', () => temporaryDirectory())
+    const root = givenStepSync('pecot/eval/ の下に、古いディレクトリと新しいディレクトリとファイルがある', () => {
+      fakeClaude(directory)
+      const created = path.join(directory, 'xdg', 'pecot', 'eval')
+      vi.stubEnv('XDG_CACHE_HOME', path.join(directory, 'xdg'))
+      const ages: readonly (readonly [string, number])[] = [['old', 25], ['new', 1]]
+      for (const [name, hours] of ages) {
+        mkdirSync(path.join(created, name), { recursive: true })
+        const time = new Date(Date.now() - hours * 60 * 60 * 1000)
+        utimesSync(path.join(created, name), time, time)
+      }
+      writeFileSync(path.join(created, 'note.txt'), 'x')
+      return created
+    })
+    whenStepSync('ケースを実行する', () => runPluginEval(input(directory)))
+    thenStepSync('古いディレクトリだけが消える', () => {
+      expect(existsSync(path.join(root, 'old'))).toBe(false)
+      expect(existsSync(path.join(root, 'new'))).toBe(true)
+      expect(existsSync(path.join(root, 'note.txt'))).toBe(true)
     })
   })
 })
