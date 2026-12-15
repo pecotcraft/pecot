@@ -266,7 +266,7 @@ Gherkin の書式は「シナリオの書式（Gherkin）」の節にありま�
 | システムテスト | `system` | システム全体の振る舞いと能力をテストする | build した配布物（CLI・MCP サーバ・pack したパッケージ）を、利用者が使う起点から実行する。外部のシステムの実物は起動しない | build した CLI を子プロセスで実行する |
 | システム統合テスト | `system-integration` | テスト対象のシステムと、ほかのシステム・外部のサービスとのインタフェースをテストする | 製品を、外部のシステムの実物（GitHub・GitHub Actions・AWS・claude.ai・git・Chromium など）か、そのテスト環境（`pecotcraft/pecot-sandbox` など）とつないで実行する。build した配布物を起点から実行するテストも、外部のシステムの実物を起動すればシステム統合テストにする | 一時の git のリポで git を呼び出す処理、Chromium で PDF をファイルに書き出すテスト |
 
-- 外部のシステムとして数えるのは、製品の依存の外で別に導入するもの（git・Chromium・npm の CLI・aws など）と外部のサービスだけにする。node_modules の依存（allure・textlint など）は、製品のコンポーネントとして扱う（このリポの決め）
+- 外部のシステムとして数えるのは、製品の依存の外で別に導入するもの（git・Chromium・jq・npm の CLI・aws など）と外部のサービスだけにする。node_modules の依存（allure・textlint など）は製品のコンポーネントとして扱い、OS に付属するコマンド（coreutils・grep・tar・flock など）は数えない（このリポの決め）
 - 数えるのは、テスト対象が起動する外部のシステムだけにする。テストの準備で一時の git のリポを作る・リポのファイルを列挙するだけの git は数えない
 - 外部のシステムを偽物に替えたテストは、外部のシステムとのインタフェースを確かめないので、システム統合テストにしない。外部のシステムを関数の呼び出しで偽物に差し替えたテストはコンポーネントテストかコンポーネント統合テストに、偽の実行ファイル・偽のサーバに差し替えたテストはコンポーネント統合テストにする
 - 偽物そのもの（偽の実行ファイル・偽のサーバ）をテストするファイルは、外部のシステムを起動しないので、コンポーネント統合テストにする
@@ -503,7 +503,7 @@ Feature: w-quick
 ```
 
 - 1 つのファイルに複数の Scenario を記述できる。Scenario の名前は、1 つのファイルの中で重ねない
-- テストレベルのタグを、Scenario か Feature に 1 つ付与する。タグは `@component`・`@component-integration`・`@system-integration`・`@system` のどれかにする。`@eval` は、`@system` と一緒にだけ付与する
+- テストレベルのタグを、Scenario か Feature に 1 つ付与する。タグは `@component`・`@component-integration`・`@system`・`@system-integration` のどれかにする。`@eval` は、`@system` と一緒にだけ付与する
 - When の step の doc string が、起点への入力になる。起点がスキルなら子のセッションに入力する依頼の文、利用者が打つコマンドならその行を記述する。ほかの step の文は起点に入力しない
 - 判定の手段は step 定義が決める。`@eval` の無い Scenario の step 定義は、Then を観測できるいちばん低いテストレベルを実行し、1 回の assert で判定する
 - `@eval` の Scenario の step 定義は、プラグインを読み込む 1 通りだけで `claude plugin eval` を 3 回実行する。子と llm の grader のモデルは固定し、1 回のコマンドの費用に上限を設ける。When の doc string が依頼、Then が採点の基準になる

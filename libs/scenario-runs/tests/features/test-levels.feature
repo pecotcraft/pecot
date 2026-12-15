@@ -46,7 +46,7 @@ Feature: ISTQB のテストレベル
         """
       Then 1 つの Scenario だけが実行され、パスする
 
-    @system-integration
+    @component-integration
     Scenario: test-features は @system の Scenario を実行しない
       Given タグ @component-integration の Scenario と、失敗する @system の Scenario が 1 つずつある
       When 開発者が、次の target を持つ各 project で、target のコマンドを設定のファイルだけ試しのものに替えて実行する
