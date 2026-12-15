@@ -1,0 +1,9 @@
+{
+  "number": 21,
+  "state": "closed",
+  "merged": true,
+  "mergeable": null,
+  "head": { "ref": "feat/greet-without-exclamation/7", "sha": "c0ffee0000000000000000000000000000000021" },
+  "base": { "ref": "main" },
+  "html_url": "https://github.com/example-org/example-app/pull/21"
+}

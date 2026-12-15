@@ -4,7 +4,7 @@ description: |
   PRを作成しタイトル・説明を自動生成し、CIとレビューの指摘に対応します。
   Use when the user wants to create a pull request for the current branch — auto-generates title/description from commits and diff, waits for CI, then addresses the review findings without asking which to adopt, replying with the reason on each one it declines. Triggers: "create PR", "submit for review", "address review comments".
   Does not merge PRs itself — it then waits for the user to merge on GitHub and runs the post-merge cleanup (session finish).
-allowed-tools: mcp__plugin_pecot-w_pecot-workflow__pr_check mcp__plugin_pecot-w_pecot-workflow__pr_restack mcp__plugin_pecot-w_pecot-workflow__board_check mcp__plugin_pecot-w_pecot-workflow__project_list mcp__plugin_pecot-w_pecot-workflow__issue_comment_check mcp__plugin_pecot-w_pecot-workflow__session_show mcp__plugin_pecot-w_pecot-workflow__session_finish Bash(node ${CLAUDE_SKILL_DIR}/scripts/wait-pr.cjs *) Bash(node ${CLAUDE_SKILL_DIR}/scripts/push-ops-files.cjs *) Bash(node ${CLAUDE_SKILL_DIR}/scripts/fetch-render.cjs *) Bash(git push:*) Bash(git checkout:*) Bash(git branch:*) Bash(git worktree list:*) Bash(git fetch:*) Bash(git pull:*) Bash(mkdir:*) Bash(touch:*) Bash(gh pr view:*) Bash(gh pr edit:*) Bash(git add:*) Bash(git commit:*)
+allowed-tools: mcp__plugin_pecot-w_pecot-workflow__pr_check mcp__plugin_pecot-w_pecot-workflow__pr_restack mcp__plugin_pecot-w_pecot-workflow__board_check mcp__plugin_pecot-w_pecot-workflow__project_list mcp__plugin_pecot-w_pecot-workflow__issue_comment_check mcp__plugin_pecot-w_pecot-workflow__session_show mcp__plugin_pecot-w_pecot-workflow__session_finish Bash(node ${CLAUDE_SKILL_DIR}/scripts/wait-pr.cjs *) Bash(node ${CLAUDE_SKILL_DIR}/scripts/push-ops-files.cjs *) Bash(node ${CLAUDE_SKILL_DIR}/scripts/fetch-render.cjs *) Bash(git push:*) Bash(git checkout:*) Bash(git branch:*) Bash(git worktree list:*) Bash(git fetch:*) Bash(git pull:*) Bash(mkdir:*) Bash(touch:*) Bash(gh pr view:*) Bash(gh pr edit:*) Bash(git add:*) Bash(git commit:*) Bash(git status:*) Bash(git log:*) Bash(git diff:*)
 when_to_use: "PR を作りたい、レビューに出したい、プルリクエストの説明文を作ってほしい、PR のレビュー指摘に対応したい"
 ---
 
@@ -41,6 +41,10 @@ pecot-workflow の MCP ツール `session_show` で、作業中の Issue と、�
    - 確認を挟まず、すぐにコミットする
 
 2. 変更内容を確認する
+   - 許可の確認で止まらないよう、次のコマンドを 1 つずつ実行する。`cd`・`;`・`&&` でつないだコマンドは、allowed-tools の形に合わず、許可されない
+     - `git status --short`
+     - `git log --oneline <baseBranch>..HEAD`
+     - `git diff --stat <baseBranch>...HEAD`
    - 扱いに困る変更（意図不明、関係なさそう等）があれば、どう扱うかを決定のカードで聞く。出し方は [利用者に聞く](../w-help/references/ask-user.md) のとおりにする
 
 ### Step 3: PR作成
@@ -50,7 +54,7 @@ pecot-workflow の MCP ツール `session_show` で、作業中の Issue と、�
    - 冒頭の <!-- 読者: / 書き方: / フィールド: --> ガイドコメントに従って YAML フロントマターと本文を記述する
    - Verified の節は、作業中の Issue の計画のコメントの Rules から立てる。公式の MCP の `issue_read`（`get_comments`）で Issue のコメントを読み、`## Story` と `## Rules` の 2 つの見出しがあるコメントを計画とする。複数あれば、新しい方を使う
    - 計画のコメントが無ければ、作業ディレクトリに出力を保存したテストごとに `###` の節を Verified に立てる
-   - Verified のシナリオごとの節には、w-active が作業ディレクトリ（`.pecot/work/<Issue番号>/`）に保存した、シナリオのテストの Red と Green の出力を載せる。載せ方は [CUJ の実行方法](../w-help/references/cuj-run.md) の「evidence の残し方」に従う
+   - Verified のシナリオごとの節には、w-active が作業ディレクトリ（`.pecot/work/<Issue番号>/`）に保存した、シナリオのテストの Red と Green の出力を載せる。出力のファイルは Read ツールで読む。載せ方は [CUJ の実行方法](../w-help/references/cuj-run.md) の「evidence の残し方」に従う
    - 本文に収まらないログと、結果のスクリーンショットは、[PR に添付するログとスクリーンショット](references/pr-attachments.md) のとおりにする。ログと画像は、PR を作成した後に載せる。
      Markdown の描画と画像の添付で起動する github-ops の操作は、[github-ops で書く](../w-help/references/github-ops.md) のとおりに起動し、結果を読む
 3. [GitHub に公式の MCP と github-ops で書く](../w-help/references/github-write.md) の「PR の作成と更新」に従い、`pr_check` に通してから `create_pull_request` で作成する。別のブランチの上にスタックしたブランチではスタックに登録し、カードを `In Review` へ移動する。

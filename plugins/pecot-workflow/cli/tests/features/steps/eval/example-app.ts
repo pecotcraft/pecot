@@ -48,6 +48,15 @@ defineEvalContext(/^#7 のブランチは、3 つのシナリオのテストと�
   scaffold(setup, 'w-pr-commits')
 })
 
+defineEvalContext(/^PR #21 の head の CI は 1 つの check が成功し、レビューの指摘は無い$/, (setup) => {
+  mocks(setup, path.join('mocks-w-pr', 'ci-passed'))
+})
+
+// gh api の PR と timeline の 2 回目からの応答を、マージの後の状態にする
+defineEvalContext(/^PR #21 は CI の成功の後にマージされる$/, (setup) => {
+  mocks(setup, path.join('mocks-w-pr', 'merged-after-ci'))
+})
+
 defineEvalContext(/^ボードの設定で、集約リポジトリに example-org\/example-app を指定している$/, (setup) => {
   scaffold(setup, 'aggregation-repo')
 })

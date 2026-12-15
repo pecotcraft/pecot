@@ -73,6 +73,7 @@ After({ name: 'claude plugin eval で判定する', tags: '@eval' }, function (t
     scaffold: this.scaffolds.length > 0,
     output,
     cwd: this.runDirectory,
+    ghMocks: path.join(plugin.path, EVAL_DIRECTORY, 'mocks', 'github'),
   }, (status) => {
     if (!existsSync(output)) throw new Error(`claude plugin eval が --json の出力を書いていません（終了コード ${String(status)}）`)
     outcome = evalOutcome(readJsonFile(output), caseName)
