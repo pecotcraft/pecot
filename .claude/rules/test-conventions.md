@@ -495,7 +495,7 @@ hook は `error: <パス>:<行>: <題>: <文言>` の形で表示し、ESLint �
 
 ## シナリオの書式（Gherkin）
 
-利用者と合意したシナリオは、Gherkin の `.feature` に記述し、Cucumber.js で実行します。各 project の `tests/features/` に配置します（pecot-workflow は `plugins/pecot-workflow/cli/tests/features/`）。
+シナリオのテストを作成するシナリオは、Gherkin の `.feature` に記述し、Cucumber.js で実行します。各 project の `tests/features/` に配置します（pecot-workflow は `plugins/pecot-workflow/cli/tests/features/`）。
 
 ```gherkin
 @system @eval
