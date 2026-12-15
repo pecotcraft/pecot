@@ -90,11 +90,19 @@ function realGhStandIn(world: FeatureRunWorld): string {
   return directory
 }
 
+// mock の gh が呼んだ回数を数えるファイルを、/tmp ではなく実行のディレクトリの下に置く
+function mockTemporaryDirectory(world: FeatureRunWorld): string {
+  const directory = path.join(world.runDirectory, 'tmp')
+  mkdirSync(directory, { recursive: true })
+  return directory
+}
+
 function mockEnvironment(world: FeatureRunWorld): NodeJS.ProcessEnv {
   return {
     ...process.env,
     PATH: [GH_MOCK_BIN, realGhStandIn(world), process.env['PATH'] ?? ''].join(path.delimiter),
     EVAL_GH_MOCKS: githubMocks(world),
+    TMPDIR: mockTemporaryDirectory(world),
   }
 }
 

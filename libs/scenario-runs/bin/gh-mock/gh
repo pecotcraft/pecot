@@ -37,7 +37,7 @@ if (restPath === undefined) fail('no endpoint')
 const endpoint = restPath.replace(/^\//u, '').replace(/\?.*$/u, '')
 const base = path.join(mocks, 'fixtures', 'gh-api', endpoint)
 
-// 同じ Scenario の実行（mock と作業ディレクトリ）ごとに、パスを呼んだ回数を数える
+// 同じ Scenario の実行（mock と作業ディレクトリ）ごとに、パスを呼んだ回数を TMPDIR に数える。eval の試行は TMPDIR が試行ごとに分かれる
 const counted = () => {
   const key = createHash('sha256').update(`${mocks}\0${process.cwd()}`).digest('hex').slice(0, 16)
   const directory = path.join(tmpdir(), 'pecot-gh-mock', key)
