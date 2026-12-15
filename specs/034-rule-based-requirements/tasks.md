@@ -39,30 +39,35 @@ Phase 7 は、Rule に変換・合意し直す振る舞いを、#1214 の下の 
 
 ### Tests for Phase 1
 
-- [ ] T001 [P] .githooks/tests/test_report_generate.py の、テストピラミッドの `layers` を確かめるテストの期待結果を、`["component", "component-integration", "system", "system-integration"]` に直す（research.md の R1）
-- [ ] T002 [P] libs/scenario-runs/tests/features/test-levels.feature の、テストピラミッドの段の Scenario の Then を「下から component・component-integration・system・system-integration の 4 段になる」に直し、
+- [x] T001 [P] .githooks/tests/test_report_generate.py の、テストピラミッドの `layers` を確かめるテストの期待結果を、`["component", "component-integration", "system", "system-integration"]` に直す（research.md の R1）
+- [x] T002 [P] libs/scenario-runs/tests/features/test-levels.feature の、テストピラミッドの段の Scenario の Then を「下から component・component-integration・system・system-integration の 4 段になる」に直し、
       libs/scenario-runs/tests/features/steps/test-levels.steps.ts の step の文と期待結果を合わせる
-- [ ] T003 T001・T002 のテストに絞って実行し、不合格になることを記録する
+- [x] T003 T001・T002 のテストに絞って実行し、不合格になることを記録する
 
 ### Implementation for Phase 1
 
-- [ ] T004 .githooks/scripts/test_report/allurerc.mjs の `testingPyramid` の `layers` を、`component`・`component-integration`・`system`・`system-integration` の順にする
-- [ ] T005 .claude/rules/test-conventions.md の「テストレベル」の節を、research.md の R1 の表のとおりに直す。
-  コンポーネントテストは、I/O の境界だけをスタブに置き換える（憲章 IX）。システム統合テストは、外部のシステムの実物かそのテスト環境（`pecotcraft/pecot-sandbox` など）とつなぐテストだけにする。外部のシステムをスタブ・シミュレータ（偽の実行ファイル・偽のサーバ）に置き換えたテストは、コンポーネント統合テストにする。
-  「広さの順」の項目を削除し、ピラミッドの段の順は 5.1.6 のテストの独立性で決めることと、「Then を観測できるいちばん低いテストレベル」の低さはこの段の高さで決めることを記載する。
-  同じファイルの「シナリオごとのテストの選び方」と、plugins/pecot-workflow/skills/w-help/references/plan-clarify.md のテストレベルの選び方の文を、この並びに合わせる
-- [ ] T006 [P] plugins/pecot-workflow/test-levels.txt の `system-integration` の 30 行を T005 の定義で見直す。
-      偽の `gh`・偽の GitHub のサーバ・偽の awscli で動かすテストは `component-integration` に、実物の git・Chromium を起動するテストは `system-integration` のままにする
-- [ ] T007 [P] plugins/pecot-visual/test-levels.txt の `system-integration` の 14 行を、T006 と同じく見直す
-- [ ] T008 [P] plugins/pecot-tools/test-levels.txt の 5 行と actions/test-levels.txt の 2 行の `system-integration` を、T006 と同じく見直す
-- [ ] T009 [P] 次の 6 つの `test-levels.txt` の `system-integration` の 29 行を、T006 と同じく見直す。
+- [x] T004 .githooks/scripts/test_report/allurerc.mjs の `testingPyramid` の `layers` を、`component`・`component-integration`・`system`・`system-integration` の順にする
+- [x] T005 .claude/rules/test-conventions.md の「テストレベル」の節を、research.md の R1 の表と計画の Q1・Q2 の答えのとおりに直す。
+  コンポーネントテストは、I/O の境界だけをスタブに置き換える（憲章 IX）。
+  テストレベルはテスト対象と目的で決め、外部のシステムとの受け渡しを確かめるテストをシステム統合テスト、build した配布物を起点から起動するテストをシステムテスト、
+  部品をつなぐテストをコンポーネント統合テストにする。実物の git をテストの環境として使うだけのテストは、システム統合テストにしない。外部のシステムをスタブ・シミュレータ（偽の実行ファイル・偽のサーバ）に置き換えたテストは、コンポーネント統合テストにする。
+  外部のシステムとして数えるのは、製品の依存の外で別に入れるもの（git・Chromium・npm の CLI・aws など）と外部のサービスだけにし、node_modules の依存（allure・textlint など）は数えない。
+  「広さの順」の項目を削除し、ピラミッドの段の順は 5.1.6 の粒度と実行時間で決めることと、「Then を観測できるいちばん低いテストレベル」の低さはこの段の高さで決めることを記載する。
+  1 つのファイルにテストレベルが混ざるときは、ピラミッドのいちばん上の段のテストレベルにする。シラバスの版を v4.0.1 にする。
+  同じファイルの「シナリオごとのテストの選び方」と、plugins/pecot-workflow/skills/w-help/references/plan-clarify.md のテストレベルの選び方の文を、この並びに合わせる。research.md の R1 の段の順の理由も同じ形に直す
+- [x] T006 [P] plugins/pecot-workflow/test-levels.txt の `system-integration` と `system` の行と、実物の外部のシステムを起動する `component`・`component-integration` の行を T005 の定義で見直す。
+      偽の `gh`・偽の GitHub のサーバ・偽の awscli で動かすテストは `component-integration` に、
+      実物の git・Chromium などとの受け渡しを確かめるテストは `system-integration` に、配布物を起点から起動するテストは `system` に、git をテストの環境として使うだけのテストは `component-integration` か `component` にする
+- [x] T007 [P] plugins/pecot-visual/test-levels.txt の行を、T006 と同じく見直す
+- [x] T008 [P] plugins/pecot-tools/test-levels.txt と actions/test-levels.txt の行を、T006 と同じく見直す
+- [x] T009 [P] 次の 7 つの `test-levels.txt` の行を、T006 と同じく見直す。
   .githooks/test-levels.txt・.nx/nx-release/test-levels.txt・libs/interface-spec/test-levels.txt・
-  libs/ja-writing/test-levels.txt・libs/scenario-runs/test-levels.txt・libs/workflow-core/test-levels.txt
-- [ ] T010 [P] `git ls-files '*.feature'` の `.feature` のうち、
+  libs/ja-writing/test-levels.txt・libs/scenario-runs/test-levels.txt・libs/text-rules/test-levels.txt・libs/workflow-core/test-levels.txt
+- [x] T010 [P] `git ls-files '*.feature'` の `.feature` のうち、
       `@system-integration` のタグがある Scenario と Feature（libs/scenario-runs/tests/features/allure.feature・release-summary.feature・test-levels.feature、
       libs/text-rules/tests/features/feature-text.feature）を T005 の定義で見直す。
   test-levels.feature の、タグの値を例として使う DocString の中身は変えない
-- [ ] T011 T001・T002 のテストと `python3 .githooks/pre-commit/check-test-levels.py` を実行し、合格を確かめる。T006〜T010 で付け直した行の数を、テストレベルごとに PR の本文に記載する
+- [x] T011 T001・T002 のテストと `python3 .githooks/pre-commit/check-test-levels.py` を実行し、合格を確かめる。T006〜T010 で付け直した行の数を、テストレベルごとに PR の本文に記載する
 
 **Checkpoint**: テストレベルの定義が 2.2.1 と 5.1.6 に沿い、すべてのテストがその定義で付け直されている
 

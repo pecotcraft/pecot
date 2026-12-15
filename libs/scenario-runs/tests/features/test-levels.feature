@@ -46,7 +46,7 @@ Feature: ISTQB のテストレベル
         """
       Then 1 つの Scenario だけが実行され、パスする
 
-    @system-integration
+    @component-integration
     Scenario: test-features は @system の Scenario を実行しない
       Given タグ @component-integration の Scenario と、失敗する @system の Scenario が 1 つずつある
       When 開発者が、次の target を持つ各 project で、target のコマンドを設定のファイルだけ試しのものに替えて実行する
@@ -75,7 +75,7 @@ Feature: ISTQB のテストレベル
         """
       Then Allure の結果の layer のラベルが system になる
 
-    @system-integration
+    @component-integration
     Scenario: test-levels.txt のテストレベルが e2e の行は、check-test-levels で失敗する
       Given project の test-levels.txt に、テストレベルが e2e の行がある
       When 開発者が次のコマンドを実行する
@@ -87,12 +87,14 @@ Feature: ISTQB のテストレベル
         error: alpha/test-levels.txt:1: test level 'e2e' is not one of component, component-integration, system-integration, system
         """
 
+  Rule: テストレポートのテストピラミッドは、テストの独立性が高い順に下からテストレベルを並べる
+
     @component-integration
-    Scenario: テストレポートのテストピラミッドが、4 つのテストレベルで表示される
-      Given 4 つのテストレベルのテストの結果がある
+    Scenario: テストピラミッドが、下から component・component-integration・system・system-integration の 4 段で表示される
+      Given $RESULTS に、4 つのテストレベルのテストの結果が 1 件ずつある
       When 開発者が次のコマンドを実行する
         """
         pnpm exec allure generate --config .githooks/scripts/test_report/allurerc.mjs --output "$REPORT" --clean "$RESULTS"
         """
-      Then テストピラミッドのグラフのデータが、下から component・component-integration・system-integration・system の 4 段になる
+      Then テストピラミッドのグラフのデータが、下から component・component-integration・system・system-integration の 4 段になる
       And Allure の既定のほかのグラフも生成される
