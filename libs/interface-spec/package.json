@@ -18,7 +18,7 @@
     "lint": "node scripts/tsc.mjs --noEmit && eslint --max-warnings=0 . && bash scripts/lint-py.sh"
   },
   "dependencies": {
-    "@cucumber/gherkin": "42.0.1",
+    "@cucumber/gherkin": "43.1.1",
     "@cucumber/messages": "34.2.1",
     "yaml": "2.9.1",
     "zod": "4.6.7"
