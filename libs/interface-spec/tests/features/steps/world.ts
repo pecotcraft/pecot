@@ -33,7 +33,7 @@ export class RequirementsWorld extends World {
 }
 
 export interface FakeSlot { textContent: string }
-export interface FakeLink { hidden: boolean }
+export interface FakeLink { hidden: boolean, textContent: string, removed: boolean, remove: () => void }
 export interface FakeRequirement {
   readonly id: string
   readonly slot: FakeSlot

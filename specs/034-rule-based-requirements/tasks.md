@@ -105,14 +105,18 @@ Phase 7 は、Rule に変換・合意し直す振る舞いを、#1214 の下の 
 
 - [x] T020 [P] [US1] .githooks/tests/test_check_features.py に、contracts/requirement-tag.md の「チェック」の 3 つのエラー（識別子の重複・形式・場所）を、表の出力の文で確かめるテストケースを追加する。
       `@req-007` を付与した Rule が 1 つだけの `.feature` が、`plugins/` と `libs/` のどちらでも通るテストケースも追加する
+  - 計画のコメントの Rules に従い、Rule 1 のシナリオ（libs/scenario-runs/tests/features/requirements.feature）に置き換えた
 - [x] T021 [P] [US1] libs/interface-spec/tests/requirements.test.ts を作成し、data-model.md の「要件」と「シナリオ」の欄を、Rule が 2 つ（識別子あり・なし）と Rule の外の Scenario がある Gherkin の文書から組み立てるテストケースを書く。
   識別子の無い Rule と Rule の外の Scenario を収集しないこと、`level` が Feature のタグを受け継ぐこと、`eval` が `@eval` で真になることを確かめる。libs/interface-spec/test-levels.txt に `component tests/requirements.test.ts` を足す
 - [x] T022 [P] [US1] libs/interface-spec/tests/cli.test.ts に、`interface-spec requirements` を一時のファイルの木（`plugins/a/x.feature`・`actions/y.feature`・`libs/z/w.feature`）で実行し、
       `libs/` の要件を含まない JSON の配列を標準出力に返すことと、2 つの Rule に同じ識別子があると失敗して重複を報告することを確かめるテストケースを書く
+  - 計画のコメントの Rules に従い、Rule 2 のシナリオ（libs/interface-spec/tests/features/requirements.feature）に置き換えた。cli.test.ts は使い方の文言だけを直した
 - [x] T023 [P] [US1] .githooks/tests/test_report_generate.py に、`@req-001` のタグの結果が 2 件、`@req-002` が 0 件の Allure の結果から、
       `test-report/requirements.json` に `{"req-001": 2}` を記載するテストケースを追加する（data-model.md の「要件ごとの結果」）
+  - 計画のコメントの Rules に従い、Rule 3 のシナリオ（libs/scenario-runs/tests/features/requirements.feature）に置き換えた
 - [x] T024 [P] [US1] libs/interface-spec/docs/tests/test_requirements.py を作成し、要件の JSON から、プラグインと Action ごとの要件のページに、
       識別子・Rule の文・シナリオの名前とテストレベル・`test-report/index.html?tags=%40req-<番号>` のリンクを描くことを確かめるテストケースを書く（contracts/site-pages.md）
+  - 計画のコメントの Rules に従い、Rule 4 のシナリオ（libs/interface-spec/tests/features/requirements.feature）に置き換えた
 - [x] T025 [US1] T020〜T024 に絞ってテストを実行し、不合格になることを記録する
 
 ### Implementation for User Story 1

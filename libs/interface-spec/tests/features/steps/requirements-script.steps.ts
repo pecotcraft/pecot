@@ -5,12 +5,13 @@ import { pathToFileURL } from 'node:url'
 import { Given, Then, When } from '@cucumber/cucumber'
 
 import { literal, REPO_ROOT } from './world.js'
-import type { FakeRequirement, RequirementsWorld } from './world.js'
+import type { FakeLink, FakeRequirement, RequirementsWorld } from './world.js'
 
 // 要件のページが読み込む JavaScript。ブラウザでは <script type="module"> で読み、ここでは import する
 const SCRIPT = path.join(REPO_ROOT, 'libs/interface-spec/docs/_static/requirements.js')
 const URL = 'test-report/requirements.json'
 const MESSAGE = 'テストの結果がありません'
+const LINK_TEXT = 'テストレポート'
 
 interface FakeResponse {
   readonly ok: boolean
@@ -32,12 +33,27 @@ interface Page {
   readonly elements: readonly FakeRequirement[]
 }
 
-// 最小の DOM。[data-requirement-id] の要素と、その中の [data-requirement-result]（結果の無い文言を書く欄）だけを持つ
+function link(): FakeLink {
+  const node: FakeLink = {
+    hidden: false,
+    textContent: LINK_TEXT,
+    removed: false,
+    remove: () => {
+      node.removed = true
+    },
+  }
+  return node
+}
+
+// 最小の DOM。[data-requirement-id] の要素と、その中の [data-requirement-result]（結果の無い文言を書く欄）と a（テストレポートへのリンク）を持つ
 function page(ids: readonly string[]): Page {
-  const elements: FakeRequirement[] = ids.map(id => ({ id, slot: { textContent: '' }, link: { hidden: false } }))
+  const elements: FakeRequirement[] = ids.map(id => ({ id, slot: { textContent: '' }, link: link() }))
   const nodes = elements.map(element => ({
     dataset: { requirementId: element.id },
-    querySelector: (selector: string) => selector === '[data-requirement-result]' ? element.slot : undefined,
+    querySelector: (selector: string) => {
+      if (selector === '[data-requirement-result]') return element.slot
+      return selector === 'a' ? element.link : undefined
+    },
   }))
   return {
     elements,
@@ -92,8 +108,7 @@ Then(literal('`req-001` には表示されない'), function (this: Requirements
 Then(literal('どちらの要件にも「テストの結果がありません」は表示されず、リンクだけが表示される'), function (this: RequirementsWorld) {
   const shown = messages(this)
   const state = pages.get(this)
-  assert.deepEqual(
-    { shown, links: state?.page.elements.map(element => element.link.hidden) },
-    { shown: { 'req-001': '', 'req-002': '' }, links: [false, false] },
-  )
+  const links = state?.page.elements.map(({ link: { hidden, textContent, removed } }) => ({ hidden, textContent, removed }))
+  const shownLink = { hidden: false, textContent: LINK_TEXT, removed: false }
+  assert.deepEqual({ shown, links }, { shown: { 'req-001': '', 'req-002': '' }, links: [shownLink, shownLink] })
 })

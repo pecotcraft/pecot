@@ -88,12 +88,13 @@ paths:
 | リリース版 | `https://pecotcraft.github.io/pecot/test-report/` | 本番のリリースの land の後（release.yml が `side=release` で起こす） |
 | 開発版 | `https://pecotcraft.github.io/pecot/dev/test-report/` | main への push |
 
-- 要件のページの「テストレポート」は `test-report/index.html?tags=%40req-<番号>` を開き、その要件のテストだけを出す。レポートのテストの要件の ID は、その側の `permalink.html?id=<ID>` へ戻る
+- 定義書の振る舞いの項目の「テスト」は `test-report/index.html?tags=<ID>` を開き、その ID のテストだけを出す。レポートのテストの要件の ID は、その側の `permalink.html?id=<ID>` へ戻る
+- 要件のページの「テストレポート」は `test-report/index.html?tags=%40req-<番号>` を開き、その要件のテストだけを出す
 - 要件のページは、`.feature` の Rule に付けた `@req-<番号>` から作る
   - `docs` target が `interface-spec requirements` を実行し、`docs/_generated/requirements.json` を書く
   - `docs/_ext/requirements.py` が、`requirements_json` の設定の JSON を読み、project ごとに 1 ページを作る
   - 対象は plugins/ と actions/ の Rule だけで、libs/ の Rule は載らない。重複した ID は `interface-spec requirements` が止める
-  - リンクと `requirements.json` の URL は、`report_href` と同じ相対パスで作る。レポートの URL が無い側（PR 版・手元）は、リンクを出さず、`requirements.js` も読み込まない
+  - リンクと `requirements.json` の URL は、`report_href` と同じ相対パスで作る。レポートの URL が無い側（PR 版・手元）は、リンクと `data-requirements-url` を出さない。`requirements.js` はどの側でも全ページで読み込むが、`data-requirements-url` の無いページでは `requirements.json` を読まない
 - レポートの側は、`test-report/requirements.json` を持つ。`docs/_static/requirements.js` がこれを読み、テストの結果が無い要件のページに「テストの結果がありません」と出す
 - 開発版は、main でテストを実行し直さずに作る。材料は、PR の CI とマージキューの run が上げた結果と、前の開発版の run が持ち回す結果（artifact `lane-latest`）。main で実行するのは、結果の無いテストスイートと、マージキューを通らないコミット（リリースの land）で変わったテストスイートだけ
   - 各テストスイートの結果のコミットと、試した run の URL は、レポートの先頭の変数に出る
