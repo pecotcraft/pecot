@@ -13,7 +13,7 @@
 
 ## Requirement Completeness
 
-- [ ] No [NEEDS CLARIFICATION] markers remain
+- [x] No [NEEDS CLARIFICATION] markers remain
 - [x] Requirements are testable and unambiguous
 - [x] Success criteria are measurable
 - [x] Success criteria are technology-agnostic (no implementation details)
@@ -31,4 +31,4 @@
 
 ## Notes
 
-- NEEDS CLARIFICATION が 3 件残る（開発の道具の Rule の扱い・システム統合テストと受け入れテストの扱い・今ある Rule 19 件の扱い）。`/speckit-clarify` で利用者に聞く
+- NEEDS CLARIFICATION は残っていない
