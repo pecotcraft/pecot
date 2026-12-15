@@ -4,6 +4,9 @@ import process from 'node:process'
 import { fileURLToPath } from 'node:url'
 import { checkCommandsMd, writeCommandsMd } from './commands-md.js'
 import { BORROWED_MAP, POSIX_MAP } from './domain/field-map.js'
+import { buildRequirements } from './domain/requirements.js'
+import { loadFeatures } from './infra/features.js'
+import { loadSubjects } from './infra/subjects.js'
 import { LoadError } from './infra/load.js'
 import { linkRepository } from './links-repository.js'
 import { validateRepository } from './validate-repository.js'
@@ -13,7 +16,7 @@ export interface Output {
   readonly stderr: (text: string) => void
 }
 
-const USAGE = 'usage: interface-spec validate [--root <dir>]\n       interface-spec links [--root <dir>]\n       interface-spec commands-md (--check | --write) [--root <dir>]\n       interface-spec field-map'
+const USAGE = 'usage: interface-spec validate [--root <dir>]\n       interface-spec links [--root <dir>]\n       interface-spec commands-md (--check | --write) [--root <dir>]\n       interface-spec requirements [--root <dir>]\n       interface-spec field-map'
 
 export function defaultRoot(): string {
   return path.resolve(import.meta.dirname, '../../..')
@@ -44,7 +47,7 @@ export async function run(argv: readonly string[], output: Output): Promise<numb
     output.stdout(`${JSON.stringify({ posix: POSIX_MAP, borrowed: BORROWED_MAP }, undefined, 2)}\n`)
     return 0
   }
-  const parsed = command === 'validate' || command === 'links' || command === 'commands-md'
+  const parsed = command === 'validate' || command === 'links' || command === 'commands-md' || command === 'requirements'
     ? parseArguments(rest, command === 'commands-md' ? ['--check', '--write'] : [])
     : undefined
   if (parsed === undefined) {
@@ -52,6 +55,13 @@ export async function run(argv: readonly string[], output: Output): Promise<numb
     return 2
   }
   try {
+    if (command === 'requirements') {
+      const { requirements, problems } = buildRequirements(await loadFeatures(parsed.root), await loadSubjects(parsed.root))
+      for (const line of problems) output.stderr(`${line}\n`)
+      if (problems.length > 0) return 1
+      output.stdout(`${JSON.stringify(requirements, undefined, 2)}\n`)
+      return 0
+    }
     if (command === 'commands-md' && parsed.flag === '--write') {
       const written = await writeCommandsMd(parsed.root)
       for (const line of written) output.stdout(`${line}\n`)

@@ -1,7 +1,8 @@
 @system
-Feature: スライドの pptx への変換
+Feature: slide_convert
 
-  Rule: 目視に委ねていた見た目の合否を、画像の比較で判定する
+  @req-003
+  Rule: slide_convert は、section スライドの飾りの CSS アニメーションを除き、アニメーションの無いスライドと同じ見た目の PPTX を書く
 
     Scenario: アニメーションの除去は、section スライドの見た目を変えない
       Given アニメーションを持つ section スライドの deck と、テーマからアニメーションを外した同じ deck がある

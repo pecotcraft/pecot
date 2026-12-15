@@ -988,12 +988,21 @@ _PECOTV_TEST_LANES = {
                 {"pecot-workflow:test-hooks"},
             ),
             # interface-spec の単体テストはソースの変更で動く。
-            ("libs/interface-spec/src/cli.ts", {"interface-spec:test-unit"}),
+            (
+                "libs/interface-spec/src/cli.ts",
+                {
+                    "interface-spec:test-unit",
+                    "interface-spec:test-features",
+                    "interface-spec:test-site",
+                },
+            ),
             # pecot-tools・pecot-visual の書き出しが import する 3 ファイルは、それぞれの test-cli にも届く。
             (
                 "libs/interface-spec/src/domain/diff.ts",
                 {
                     "interface-spec:test-unit",
+                    "interface-spec:test-features",
+                    "interface-spec:test-site",
                     "pecot-tools:test-cli",
                     "pecot-visual:test-cli",
                     "pecot-workflow:test-cli",
@@ -1004,6 +1013,7 @@ _PECOTV_TEST_LANES = {
                 "libs/interface-spec/package.json",
                 {
                     "interface-spec:test-unit",
+                    "interface-spec:test-features",
                     "interface-spec:test-site",
                     "pecot-tools:test-cli",
                     "pecot-visual:test-cli",
@@ -1015,11 +1025,21 @@ _PECOTV_TEST_LANES = {
             # 3 つのプラグインの generated.json は、interface-spec の出力の形のテストも読む。
             (
                 "plugins/pecot-visual/interface/generated.json",
-                {"pecot-visual:test-cli", "interface-spec:test-unit", "interface-spec:test-site"},
+                {
+                    "pecot-visual:test-cli",
+                    "interface-spec:test-unit",
+                    "interface-spec:test-site",
+                    "interface-spec:test-features",
+                },
             ),
             (
                 "plugins/pecot-tools/interface/generated.json",
-                {"pecot-tools:test-cli", "interface-spec:test-unit", "interface-spec:test-site"},
+                {
+                    "pecot-tools:test-cli",
+                    "interface-spec:test-unit",
+                    "interface-spec:test-site",
+                    "interface-spec:test-features",
+                },
             ),
             # 配布物と配布スクリプトの変更は、pecot-workflow の test-release に届く。
             (
@@ -1073,17 +1093,30 @@ _PECOTV_TEST_LANES = {
             # pecot-workflow の定義書は、一致のテストの test-cli に届く。
             (
                 "plugins/pecot-workflow/interface/generated.json",
-                {"pecot-workflow:test-cli", "interface-spec:test-unit", "interface-spec:test-site"},
+                {
+                    "pecot-workflow:test-cli",
+                    "interface-spec:test-unit",
+                    "interface-spec:test-site",
+                    "interface-spec:test-features",
+                },
             ),
-            # 定義書の本文は、サイトの見た目を測る test-site にも届く。
+            # 定義書の本文は、サイトの見た目を測る test-site と、定義書を一時のリポに写す test-features にも届く。
             (
                 "plugins/pecot-workflow/interface/authored.yaml",
-                {"pecot-workflow:test-cli", "interface-spec:test-site"},
+                {
+                    "pecot-workflow:test-cli",
+                    "interface-spec:test-site",
+                    "interface-spec:test-features",
+                },
             ),
             # サイトの CSS は、サイトを組む pytest（test-unit）と見た目を測る test-site に届く。
             (
                 "libs/interface-spec/docs/_static/pecot.css",
-                {"interface-spec:test-unit", "interface-spec:test-site"},
+                {
+                    "interface-spec:test-unit",
+                    "interface-spec:test-site",
+                    "interface-spec:test-features",
+                },
             ),
             # root の lockfile は .nxignore で入力から外す。依存の変更は、各 project の package.json で届く。
             ("pnpm-lock.yaml", set()),

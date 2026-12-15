@@ -57,7 +57,7 @@ describe('allureResult', () => {
         { name: 'lane', value: 'test-features-records' },
         { name: 'layer', value: 'system' },
         { name: 'severity', value: 'normal' },
-        { name: 'tag', value: 'system' },
+        { name: 'tag', value: '@system' },
       ])
       expect(result.steps.every(step => step.status === 'passed')).toBe(true)
     })

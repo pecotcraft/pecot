@@ -2,7 +2,9 @@
 // .feature の各 Scenario が、Given・When・Then の step（When は doc string 付き）とテストレベルのタグを持つかを確かめる。
 // 決まりは .claude/rules/test-conventions.md の「シナリオの書式（Gherkin）」。Cucumber.js が実行する単位の pickle で判定する。
 
-import { readFileSync } from "node:fs";
+import { execFileSync } from "node:child_process";
+import { readdirSync, readFileSync } from "node:fs";
+import { join, relative, resolve } from "node:path";
 import { AstBuilder, compile, GherkinClassicTokenMatcher, Parser } from "@cucumber/gherkin";
 import { IdGenerator, PickleStepType } from "@cucumber/messages";
 
@@ -58,6 +60,106 @@ const parse = (source, uri) => {
   return { document, pickles: compile(document, uri, newId) };
 };
 
+// 要件の識別子（contracts/requirement-tag.md）。Rule にだけ、リポで一意の @req-<番号> を 1 つ付与できる
+const REQ_PREFIX = /^@req-/i;
+const REQ_ID = /^@req-(?:\d{3}|[1-9]\d{3,})$/;
+const FEATURE_FILE = /(^|\/)tests\/features\/.*\.feature$/;
+const SKIPPED_DIRECTORIES = new Set([".git", "node_modules", ".nx", ".pnpm-store", "dist"]);
+
+const isRequirement = (tag) => REQ_PREFIX.test(tag.name);
+
+// 場所は feature・rule・scenario・examples の AST のタグで見る。
+const requirementProblems = (feature) => {
+  const problems = [];
+  const ids = [];
+  const outside = (tags) => {
+    for (const tag of tags.filter(isRequirement)) problems.push([tag.location.line, "requirement id belongs on a Rule"]);
+  };
+  const visit = (children) => {
+    for (const child of children) {
+      if (child.rule) {
+        const tags = child.rule.tags.filter(isRequirement);
+        for (const tag of tags) {
+          if (REQ_ID.test(tag.name)) ids.push({ id: tag.name, line: tag.location.line });
+          else problems.push([tag.location.line, "requirement id must be @req-<number>"]);
+        }
+        if (tags.length > 1) problems.push([child.rule.location.line, "requirement id must be 1 per Rule"]);
+        visit(child.rule.children);
+      } else if (child.scenario) {
+        outside(child.scenario.tags);
+        for (const examples of child.scenario.examples) outside(examples.tags);
+      }
+    }
+  };
+  outside(feature.tags);
+  visit(feature.children);
+  return { problems, ids };
+};
+
+const parseFeature = (path) => {
+  try {
+    return parse(readFileSync(path, "utf8"), path).document.feature;
+  } catch {
+    return undefined;
+  }
+};
+
+const walk = (directory) =>
+  readdirSync(directory, { withFileTypes: true }).flatMap((entry) => {
+    if (entry.isDirectory()) return SKIPPED_DIRECTORIES.has(entry.name) ? [] : walk(join(directory, entry.name));
+    return entry.name.endsWith(".feature") ? [join(directory, entry.name)] : [];
+  });
+
+// root の下の tests/features の .feature。git 管理下なら git ls-files、そうでなければ走査する
+const featureFiles = (root) => {
+  let listed;
+  try {
+    const top = execFileSync("git", ["rev-parse", "--show-toplevel"], { cwd: root, encoding: "utf8", stdio: ["ignore", "pipe", "ignore"] }).trim();
+    if (resolve(top) === resolve(root)) {
+      listed = execFileSync("git", ["ls-files", "--", "*.feature"], { cwd: root, encoding: "utf8" })
+        .split("\n")
+        .filter(Boolean)
+        .map((file) => resolve(root, file));
+    }
+  } catch {
+    listed = undefined;
+  }
+  const files = listed ?? walk(root);
+  return files.filter((file) => FEATURE_FILE.test(relative(root, file)));
+};
+
+const parseOptions = (argv) => {
+  const files = [];
+  let root;
+  for (let index = 0; index < argv.length; index++) {
+    if (argv[index] === "--root") root = argv[++index];
+    else files.push(argv[index]);
+  }
+  return { files, root };
+};
+
+const defaultRoot = () => {
+  try {
+    return execFileSync("git", ["rev-parse", "--show-toplevel"], { encoding: "utf8", stdio: ["ignore", "pipe", "ignore"] }).trim();
+  } catch {
+    return process.cwd();
+  }
+};
+
+// 識別子を持つすべての Rule の場所。キーは識別子
+const collectOccurrences = (root, display) => {
+  const occurrences = new Map();
+  for (const file of featureFiles(root).sort()) {
+    const feature = parseFeature(file);
+    if (!feature) continue;
+    for (const { id, line } of requirementProblems(feature).ids) {
+      if (!occurrences.has(id)) occurrences.set(id, []);
+      occurrences.get(id).push({ file: resolve(file), line, shown: display(file) });
+    }
+  }
+  return occurrences;
+};
+
 const check = (path) => {
   let parsed;
   try {
@@ -74,6 +176,7 @@ const check = (path) => {
   const problems = [];
   const names = new Map();
   for (const pickle of parsed.pickles) problems.push(...checkPickle(pickle, steps, names));
+  problems.push(...requirementProblems(feature).problems);
   return problems;
 };
 
@@ -119,9 +222,26 @@ const checkPickle = (pickle, steps, names) => {
   return problems;
 };
 
+const { files, root: rootOption } = parseOptions(process.argv.slice(2));
+const root = rootOption === undefined ? defaultRoot() : resolve(rootOption);
+const display = (file) => (rootOption === undefined ? relative(process.cwd(), file) : join(rootOption, relative(root, file)));
+const occurrences = collectOccurrences(root, display);
+
+const duplicateProblems = (path) => {
+  const feature = parseFeature(path);
+  if (!feature) return [];
+  const problems = [];
+  for (const { id, line } of requirementProblems(feature).ids) {
+    const other = occurrences.get(id)?.find((each) => !(each.file === resolve(path) && each.line === line));
+    if (other) problems.push([line, `requirement id '${id}' is also used at ${other.shown}:${other.line}`]);
+  }
+  return problems;
+};
+
 let failed = false;
-for (const path of process.argv.slice(2)) {
-  for (const [line, problem] of check(path)) {
+for (const path of files) {
+  const found = [...check(path), ...duplicateProblems(path)].sort((a, b) => a[0] - b[0]);
+  for (const [line, problem] of found) {
     failed = true;
     console.error(`error: ${path}:${line}: ${problem} ${CONVENTION}`);
   }

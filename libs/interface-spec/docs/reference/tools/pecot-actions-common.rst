@@ -21,3 +21,8 @@ pecot-actions は、ワークフローの step が ``uses:`` で呼ぶ `JavaScri
 action は、処理の結果を step のログに 1 行ずつ出します。失敗すると、``error:`` で始まる行を出し、step を失敗にします。警告は、``warning:`` で始まる行として出します。
 
 後の step が読む値は、action の outputs に出します。outputs を持つ action のページに、その表があります。
+
+機能要件
+--------
+
+.. iface-defs:: pecot-actions common

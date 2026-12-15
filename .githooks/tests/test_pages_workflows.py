@@ -29,13 +29,17 @@ _WORKFLOWS = _REPO_ROOT / ".github/workflows"
 _ACTIONLINT = _REPO_ROOT / ".github/actionlint.yaml"
 _RULESETS = _REPO_ROOT / ".github/rulesets"
 
-# サイトのビルドが読む材料（定義書・Sphinx の設定・ロゴ）と、ビルドの手順と環境。
+# サイトのビルドが読む材料（定義書・要件の .feature とそのコード・Sphinx の設定・ロゴ）と、ビルドの手順と環境。
 _SITE_PATHS = [
     "libs/interface-spec/docs/**",
     "libs/interface-spec/targets.json",
     "libs/interface-spec/project.json",
     "plugins/*/interface/**",
     "actions/interface/**",
+    "plugins/**/tests/features/**",
+    "actions/**/tests/features/**",
+    "plugins/*/skills/*/SKILL.md",
+    "libs/interface-spec/src/**",
     ".github/assets/**",
     ".github/workflows/pages-build.yml",
     ".githooks/ci/dev-container.sh",
@@ -131,6 +135,38 @@ def test_build_paths_cover_every_interface_directory() -> None:
     with then_step("どの定義書のファイルも paths のいずれかに当たる"):
         paths = _load(_BUILD)[True]["pull_request"]["paths"]
         assert "actions/interface/generated.json" in files
+        for file in files:
+            assert any(_path_filter_matches(file, pattern) for pattern in paths), file
+
+
+@allure.title("pages-build の PR の paths は、要件の材料に当たる")
+def test_build_paths_cover_requirement_sources() -> None:
+    """`pages-build.yml` の `pull_request` の `paths` のテストです。要件の材料のどれもが、いずれかの `paths` に当たることを確認します。材料は、plugins/ と actions/ の `.feature` と、スキルの `SKILL.md` と、`interface-spec requirements` のコードです。"""
+    with given_step(
+        "pages-build.yml と、追跡している plugins/・actions/ の .feature と SKILL.md がある"
+    ):
+        features = sorted(
+            str(p.relative_to(_REPO_ROOT))
+            for base in ("plugins", "actions")
+            for p in (_REPO_ROOT / base).glob("**/tests/features/*.feature")
+            if "node_modules" not in p.parts
+        )
+        assert features
+    with when_step("要件の材料のファイルを集める"):
+        skills = sorted(
+            str(p.relative_to(_REPO_ROOT))
+            for p in (_REPO_ROOT / "plugins").glob("*/skills/*/SKILL.md")
+        )
+        assert skills
+        files = [
+            *features,
+            *skills,
+            "libs/interface-spec/src/domain/requirements.ts",
+            "libs/interface-spec/src/infra/features.ts",
+            "libs/interface-spec/src/infra/subjects.ts",
+        ]
+    with then_step("どの材料のファイルも paths のいずれかに当たる"):
+        paths = _load(_BUILD)[True]["pull_request"]["paths"]
         for file in files:
             assert any(_path_filter_matches(file, pattern) for pattern in paths), file
 

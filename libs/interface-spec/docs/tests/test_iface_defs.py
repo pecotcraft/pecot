@@ -12,8 +12,6 @@ from typing import Any
 
 import allure
 import pytest
-from docutils import core as docutils_core
-from docutils import nodes as docutils_nodes
 from scenario import given_step, then_step, when_step
 from sphinx.cmd.build import build_main
 
@@ -29,8 +27,7 @@ from iface_defs import (  # noqa: E402
     interface_dir,
     interface_plugins,
     render_sections,
-    report_cell,
-    report_href,
+    requirement_cell,
 )
 from site_stamp import SiteStamp, SiteStampError, site_stamp  # noqa: E402
 
@@ -95,9 +92,12 @@ def build(
     site: dict[str, str] | None = None,
     plugins: tuple[str, ...] = ("sample",),
     root: Path = FIXTURES / "repo",
+    requirements: list[dict[str, Any]] | None = None,
 ) -> Built:
     src = tmp_path / "src"
     src.mkdir(exist_ok=True)
+    requirements_json = tmp_path / "requirements.json"
+    requirements_json.write_text(json.dumps(requirements or []), encoding="utf-8")
     (src / "index.rst").write_text(INDEX, encoding="utf-8")
     for name, text in (files or {}).items():
         (src / name).parent.mkdir(parents=True, exist_ok=True)
@@ -113,6 +113,7 @@ def build(
         f"iface_pages = {pages!r}\n"
         f"html_context = {context!r}\n"
         f"iface_report = {report!r}\n"
+        f"iface_requirements = {str(requirements_json)!r}\n"
         f"templates_path = [{str(DOCS / '_templates')!r}]\n",
         encoding="utf-8",
     )
@@ -285,18 +286,17 @@ def test_environment_is_not_shown(tmp_path: Path, capfd: pytest.CaptureFixture[s
         assert _heading("環境変数") not in content
 
 
-@allure.title("ページの見出しは、決まった順に並び、最後は必ず「機能要件」になる")
+@allure.title("要件のある項目のページの見出しは、決まった順に並び、最後が「機能要件」になる")
 def test_page_headings_run_through_requirements_in_one_order(
     tmp_path: Path, capfd: pytest.CaptureFixture[str]
 ) -> None:
-    """ページを生成して、各ページの `h2` の見出しを読んだ場合のテストです。使用例・引数・入力・出力・エラーのうち存在する節が順に並び、最後に「機能要件」が置かれることを確認します。"""
-    with given_step("定義書ごとのページを生成する索引のページがある"):
+    """要件のある項目のページを生成して、各ページの `h2` の見出しを読んだ場合のテストです。使用例・引数・入力・出力・エラーのうち存在する節が順に並び、最後に「機能要件」が置かれることを確認します。"""
+    with given_step("定義書ごとのページを生成する索引のページと、項目ごとの要件がある"):
         files = {"index.rst": PAGES_INDEX}
     with when_step("Sphinx でドキュメントをビルドする"):
-        built = build(tmp_path, capfd, files=files, pages=True)
+        built = build(tmp_path, capfd, files=files, pages=True, requirements=REQUIREMENTS)
     with then_step("各ページの見出しが決まった順に並び、最後が「機能要件」になる"):
         assert built.code == 0
-        # 定義書の behaviors は 1 件以上（schema.ts の min(1)）なので、どのページも「機能要件」で終わる。
         for page in ("one-run", "sample_two"):
             html = built.html(f"_generated/sample/{page}.html")
             headings = re.findall(r"<h2>(.*?)<a ", html, flags=re.S)
@@ -305,6 +305,23 @@ def test_page_headings_run_through_requirements_in_one_order(
         assert "使用例" in re.findall(
             r"<h2>(.*?)<a ", built.html("_generated/sample/one-run.html"), flags=re.S
         )
+
+
+@allure.title("要件の無い項目のページには、「機能要件」の見出しと表を表示しない")
+def test_page_without_requirements_has_no_requirement_section(
+    tmp_path: Path, capfd: pytest.CaptureFixture[str]
+) -> None:
+    """要件の無い項目のページを生成した場合のテストです。定義書に振る舞いの項目があっても、ページに「機能要件」の見出しと要件の表が含まれないことを確認します。"""
+    with given_step("定義書ごとのページを生成する索引のページがあり、要件が無い"):
+        files = {"index.rst": PAGES_INDEX}
+    with when_step("Sphinx でドキュメントをビルドする"):
+        built = build(tmp_path, capfd, files=files, pages=True)
+    with then_step("各ページに「機能要件」の見出しと要件の表が表示されない"):
+        assert built.code == 0
+        for page in ("one-run", "sample_two"):
+            html = built.html(f"_generated/sample/{page}.html")
+            assert "機能要件" not in re.findall(r"<h2>(.*?)<a ", html, flags=re.S), page
+            assert not requirement_heads(html), page
 
 
 @allure.title("エラーのある項目は、エラー名の列を持つエラーの表を表示する")
@@ -422,26 +439,42 @@ def test_index_table_links_each_page(tmp_path: Path, capfd: pytest.CaptureFixtur
 DEFS_ONLY = "Sample\n======\n\n.. iface-defs:: sample\n"
 
 
+def _requirement(rid: str, rule: str, kind: str, name: str) -> dict[str, Any]:
+    subject = {"kind": kind, "product": "sample", "name": name}
+    file = "plugins/sample/tests/features/a.feature"
+    return {"id": rid, "rule": rule, "feature": name, "file": file, "line": 3, "subject": subject}
+
+
+# interface-spec requirements の出力の形。項目・製品・スキルの主題の要件を 1 つ以上ずつ持つ。
+REQUIREMENTS = [
+    _requirement("req-001", "one run の要件", "item", "one run"),
+    _requirement("req-002", "sample_two の 1 つ目の要件", "item", "sample_two"),
+    _requirement("req-003", "sample_two の 2 つ目の要件", "item", "sample_two"),
+    _requirement("req-004", "製品の要件", "product", "sample"),
+    _requirement("req-005", "スキルの要件", "skill", "w-sample"),
+]
+
+
 @allure.title("要件の表は、ID と要件の 2 列を持ち、テスト結果の列は持たない")
 def test_requirement_tables_have_id_and_requirement_columns(
     tmp_path: Path, capfd: pytest.CaptureFixture[str]
 ) -> None:
     """テストレポートへのリンクがない側でビルドした場合のテストです。要件の表の見出しが `ID` と `要件` だけになり、テスト結果に関する語がページに含まれず、各行の ID が属性として付くことを確認します。"""
-    with given_step("`iface-defs` だけを使うページがある"):
+    with given_step("`iface-defs` だけを使うページと、項目と製品の要件がある"):
         files = {"index.rst": DEFS_ONLY}
     with when_step("Sphinx でドキュメントをビルドする"):
-        built = build(tmp_path, capfd, files=files)
+        built = build(tmp_path, capfd, files=files, requirements=REQUIREMENTS)
     with then_step("要件の表が ID と要件の 2 列だけを持ち、テスト結果の語が表示されない"):
         assert built.code == 0
         page = built.html()
         heads = re.findall(r"<thead>(.*?)</thead>", page, flags=re.S)
-        behaviors = [h for h in heads if "要件" in h]
-        assert behaviors
-        for head in behaviors:
+        tables = [h for h in heads if "要件" in h]
+        assert tables
+        for head in tables:
             assert re.findall(r"<th[^>]*><p>([^<]*)</p></th>", head) == ["ID", "要件"]
         for word in ("テスト結果", "未実行", "成功", "失敗したテスト", "スキップしたテスト"):
             assert word not in page, word
-        assert 'id="SM-ONE-01"' in page
+        assert re.search(r'<tr[^>]*id="req-001"', page)
 
 
 @allure.title("ページの生成では、定義書の項目ごとのページを書き出す")
@@ -519,7 +552,7 @@ def test_pages_are_written_only_for_plugins_with_generated_json(
 def test_permalink_reaches_each_item_on_its_page(
     tmp_path: Path, capfd: pytest.CaptureFixture[str]
 ) -> None:
-    """ページを生成してビルドした場合のテストです。`permalink.html` が `needs.json` を読み込み、項目の `docname` が索引のページではなく、その項目の ID が `docname` のページに存在することを確認します。"""
+    """ページを生成してビルドした場合のテストです。`permalink.html` が `needs.json` を読み込み、振る舞いの項目の `docname` が、その振る舞いの属する項目のページになることを確認します。"""
     with given_step("定義書ごとのページを生成する索引のページがある"):
         files = {"index.rst": PAGES_INDEX}
     with when_step("Sphinx でドキュメントをビルドする"):
@@ -530,8 +563,8 @@ def test_permalink_reaches_each_item_on_its_page(
         assert "loadJSON('needs.json'" in built.html("permalink.html")
         item = "SM-ONE-02"
         docname = built.needs[item]["docname"]
-        assert docname != "index"
-        assert f'id="{item}"' in built.html(f"{docname}.html")
+        assert docname == "_generated/sample/one-run"
+        assert 'id="SM-ONE"' in built.html(f"{docname}.html")
 
 
 PAGE_ONLY = """\
@@ -547,8 +580,8 @@ def page_files(arg: str) -> dict[str, str]:
     return {"index.rst": index, "page.rst": PAGE_ONLY.format(arg=arg)}
 
 
-def behaviors_of(built: Built) -> set[str]:
-    return {i for i, n in built.needs.items() if n["type"] == "behavior" and i.startswith("SM-")}
+def requirements_of(built: Built) -> set[str]:
+    return {i for i, n in built.needs.items() if n["type"] == "req"}
 
 
 @allure.title("`iface-defs` に項目の ID を渡すと、その項目とその振る舞いだけをビルドする")
@@ -596,18 +629,51 @@ def test_defs_with_unknown_id_warns(tmp_path: Path, capfd: pytest.CaptureFixture
         assert not {i for i in built.needs if i.startswith("SM-")}
 
 
-@allure.title("要件の表の行は、振る舞いの ID を属性に持つ")
+@allure.title("要件の表は、その項目の名前の要件だけを、要件の ID を属性に持つ行で表示する")
 def test_requirement_rows_carry_the_id(tmp_path: Path, capfd: pytest.CaptureFixture[str]) -> None:
-    """`iface-defs:: sample SM-TWO` をビルドした場合のテストです。各行の `id` 属性に振る舞いの ID が入り、表の見出しが `ID` と `要件` だけになることを確認します。"""
-    with given_step("`iface-defs` に項目の ID を渡すページがある"):
+    """`iface-defs:: sample SM-TWO` を要件とともにビルドした場合のテストです。`sample_two` の要件だけが行になり、各行の `id` 属性に要件の ID が入り、振る舞いの項目の行が無いことを確認します。"""
+    with given_step("`iface-defs` に項目の ID を渡すページと、項目・製品・スキルの要件がある"):
         files = page_files("SM-TWO")
     with when_step("Sphinx でドキュメントをビルドする"):
-        built = build(tmp_path, capfd, files=files)
-    with then_step("要件の表の行が振る舞いの ID を持ち、列が ID と要件だけになる"):
+        built = build(tmp_path, capfd, files=files, requirements=REQUIREMENTS)
+    with then_step("要件の表の行が sample_two の要件の ID を持ち、列が ID と要件だけになる"):
         assert built.code == 0
         page = built.html("page.html")
-        assert re.search(r'<tr[^>]*id="SM-TWO-02"', page)
-        assert behavior_heads(page) == [["ID", "要件"]]
+        rows = re.findall(r'<tr[^>]*id="([^"]+)"', page)
+        assert rows == ["req-002", "req-003"]
+        assert requirement_heads(page) == [["ID", "要件"]]
+        assert "SM-TWO-02" not in page
+        assert requirements_of(built) == {"req-002", "req-003"}
+        assert built.needs["req-002"]["belongs"] == ["SM-TWO"]
+
+
+@allure.title(
+    "`common` を渡すと、製品の要件の表を表示し、要件が無ければ「機能要件」の節ごと表示しない"
+)
+@pytest.mark.parametrize(
+    ("requirements", "expected"),
+    [(REQUIREMENTS, ["req-004"]), ([], [])],
+    ids=["with-product-requirements", "without-requirements"],
+)
+def test_common_shows_product_requirements_or_drops_the_section(
+    tmp_path: Path,
+    capfd: pytest.CaptureFixture[str],
+    requirements: list[dict[str, Any]],
+    expected: list[str],
+) -> None:
+    """「機能要件」の見出しの下に `iface-defs:: sample common` を置いたページのテストです。製品の要件があれば、その行だけの表が表示され、要件が無ければ見出しと表が表示されないことを確認します。"""
+    with given_step("「機能要件」の見出しの下で `common` を渡すページがある"):
+        index = "Sample\n======\n\n.. toctree::\n\n   page\n"
+        page_text = "Page\n====\n\n概要\n----\n\n本文\n\n機能要件\n--------\n\n.. iface-defs:: sample common\n"
+        files = {"index.rst": index, "page.rst": page_text}
+    with when_step("Sphinx でドキュメントをビルドする"):
+        built = build(tmp_path, capfd, files=files, requirements=requirements)
+    with then_step("製品の要件の行だけが表示されるか、「機能要件」の節が表示されない"):
+        assert built.code == 0, built.warnings
+        page = built.html("page.html")
+        headings = re.findall(r"<h2>(.*?)<a ", page, flags=re.S)
+        assert headings == (["概要", "機能要件"] if expected else ["概要"])
+        assert re.findall(r'<tr[^>]*id="([^"]+)"', page) == expected
 
 
 # ---------------------------------------------------------------- site_stamp
@@ -884,7 +950,7 @@ def report_links(page: str) -> dict[str, str]:
     }
 
 
-def behavior_heads(page: str) -> list[list[str]]:
+def requirement_heads(page: str) -> list[list[str]]:
     heads = re.findall(r"<thead>(.*?)</thead>", page, flags=re.S)
     return [re.findall(r"<th[^>]*><p>([^<]*)</p></th>", h) for h in heads if "要件" in h]
 
@@ -904,8 +970,8 @@ def test_dev_links_footer_and_each_requirement_to_the_report(
         (tmp_path / "local").mkdir()
         files = {"index.rst": DEFS_ONLY}
     with when_step("開発版と、比べる用のローカル版をビルドする"):
-        built = build(tmp_path / "dev", capfd, files=files, site=DEV)
-        local = build(tmp_path / "local", capfd, files=files)
+        built = build(tmp_path / "dev", capfd, files=files, site=DEV, requirements=REQUIREMENTS)
+        local = build(tmp_path / "local", capfd, files=files, requirements=REQUIREMENTS)
     with then_step("開発版のビルドが成功する"):
         assert built.code == 0, built.warnings
     with then_step("ローカル版にない警告が出ず、フッターと各要件の行がテストレポートへリンクする"):
@@ -914,12 +980,12 @@ def test_dev_links_footer_and_each_requirement_to_the_report(
         assert links_of(footer_of(built))["テストレポート"] == REPORT
         assert "含みません" not in footer_of(built)
         page = built.html()
-        assert behavior_heads(page) and all(
-            head == ["ID", "要件", "テスト"] for head in behavior_heads(page)
+        assert requirement_heads(page) and all(
+            head == ["ID", "要件", "テスト"] for head in requirement_heads(page)
         )
-        ids = behaviors_of(built)
-        assert ids
-        assert report_links(page) == {i: f"{REPORT}?tags={i}" for i in ids}
+        ids = requirements_of(built)
+        assert ids == {"req-001", "req-002", "req-003", "req-004"}
+        assert report_links(page) == {i: f"{REPORT}?tags=%40{i}" for i in ids}
 
 
 @allure.title("テストの列は、要件の列の隣に置く")
@@ -930,13 +996,13 @@ def test_report_column_sits_beside_the_requirement(
     with given_step("開発版の環境変数と、`iface-defs` だけを使うページがある"):
         files = {"index.rst": DEFS_ONLY}
     with when_step("Sphinx でドキュメントをビルドする"):
-        built = build(tmp_path, capfd, files=files, site=DEV)
+        built = build(tmp_path, capfd, files=files, site=DEV, requirements=REQUIREMENTS)
     with then_step("要件の表の列が ID・要件・テストの順に並ぶ"):
         assert built.code == 0, built.warnings
         page = built.html()
-        assert behavior_heads(page)
-        assert all(head == ["ID", "要件", "テスト"] for head in behavior_heads(page))
-        assert report_links(page)["SM-TWO-02"] == f"{REPORT}?tags=SM-TWO-02"
+        assert requirement_heads(page)
+        assert all(head == ["ID", "要件", "テスト"] for head in requirement_heads(page))
+        assert report_links(page)["req-003"] == f"{REPORT}?tags=%40req-003"
 
 
 @allure.title("生成したページからテストレポートへのリンクは、側のルートを基準とする相対パスで表す")
@@ -947,14 +1013,12 @@ def test_report_links_on_generated_pages_point_to_the_side_root(
     with given_step("開発版の環境変数と、定義書ごとのページを生成する索引のページがある"):
         files = {"index.rst": PAGES_INDEX}
     with when_step("Sphinx でドキュメントをビルドする"):
-        built = build(tmp_path, capfd, files=files, pages=True, site=DEV)
+        built = build(tmp_path, capfd, files=files, pages=True, site=DEV, requirements=REQUIREMENTS)
     with then_step("生成したページのリンクが、側のルートまで戻ってテストレポートを指す"):
         assert built.code == 0, built.warnings
         page = "_generated/sample/one-run.html"
         assert links_of(footer_of(built, page))["テストレポート"] == f"../../{REPORT}"
-        assert report_links(built.html(page)) == {
-            i: f"../../{REPORT}?tags={i}" for i in ("SM-ONE-01", "SM-ONE-02", "SM-ONE-03")
-        }
+        assert report_links(built.html(page)) == {"req-001": f"../../{REPORT}?tags=%40req-001"}
 
 
 @allure.title("リリース版では、レポートに含むプラグインの要件の行から、テストレポートへリンクする")
@@ -972,10 +1036,13 @@ def test_release_links_requirements_of_plugins_in_the_report(
             files=files,
             site=site,
             plugins=("other", "pecot-x", "sample"),
+            requirements=REQUIREMENTS,
         )
     with then_step("含むプラグインの要件の行に、テストレポートへのリンクが付く"):
         assert built.code == 0, built.warnings
-        assert report_links(built.html()) == {i: f"{REPORT}?tags={i}" for i in behaviors_of(built)}
+        ids = requirements_of(built)
+        assert ids
+        assert report_links(built.html()) == {i: f"{REPORT}?tags=%40{i}" for i in ids}
 
 
 @allure.title("リリース版では、フッターに、レポートに含まないプラグインの名前を示す")
@@ -1018,6 +1085,7 @@ def test_release_does_not_link_items_of_a_plugin_left_out_of_the_report(
             files=files,
             site=site,
             plugins=("other", "sample"),
+            requirements=REQUIREMENTS,
         )
     with then_step(
         "含まないプラグインの要件の行にリンクが付かず、フッターに含まない旨が表示される"
@@ -1028,7 +1096,7 @@ def test_release_does_not_link_items_of_a_plugin_left_out_of_the_report(
         assert "テストレポート（sample は含みません）" in plain_of(footer)
         page = built.html()
         assert report_links(page) == {}
-        assert all(head == ["ID", "要件"] for head in behavior_heads(page))
+        assert all(head == ["ID", "要件"] for head in requirement_heads(page))
 
 
 @allure.title(
@@ -1051,7 +1119,7 @@ def test_sides_without_report_show_neither_link(
     with given_step("レポートのない側の環境変数と、`iface-defs` だけを使うページがある"):
         files = {"index.rst": DEFS_ONLY}
     with when_step("Sphinx でドキュメントをビルドする"):
-        built = build(tmp_path, capfd, files=files, site=site)
+        built = build(tmp_path, capfd, files=files, site=site, requirements=REQUIREMENTS)
     with then_step("フッターにも要件の行にも、テストレポートへのリンクが表示されない"):
         assert built.code == 0, built.warnings
         footer = footer_of(built)
@@ -1060,45 +1128,32 @@ def test_sides_without_report_show_neither_link(
         page = built.html()
         assert report_links(page) == {}
         assert "test-report" not in page
-        assert all(head == ["ID", "要件"] for head in behavior_heads(page))
+        assert "data-requirements-url" not in page
+        assert requirement_heads(page)
+        assert all(head == ["ID", "要件"] for head in requirement_heads(page))
 
 
-@allure.title("`report_href` は、ページからの相対パスで返し、安全な ID だけを受け付ける")
+@allure.title(
+    "`requirement_cell` は、{docname} から側のルートへ戻るリンクと結果の数のファイルの場所を返す"
+)
 @pytest.mark.parametrize(
-    ("docname", "behavior_id", "expected"),
+    ("docname", "up"),
     [
-        ("index", "SM-ONE-01", f"{REPORT}?tags=SM-ONE-01"),
-        ("reference/tools/sample", "PW_X.1", f"../../{REPORT}?tags=PW_X.1"),
-        ("_generated/sample/one-run", "SM-ONE-01", f"../../{REPORT}?tags=SM-ONE-01"),
-        ("index", "SM ONE", None),
-        ("index", "SM&ONE", None),
-        ("index", "SM-ÖNE", None),
+        ("index", ""),
+        ("reference/tools/sample-common", "../../"),
+        ("_generated/sample/one-run", "../../"),
     ],
 )
-def test_report_href_is_relative_to_the_page_and_takes_only_safe_ids(
-    docname: str, behavior_id: str, expected: str | None
-) -> None:
-    """`report_href` に、ページの階層の違う `docname` と、安全な ID と、空白や記号を含む ID を渡した場合のテストです。安全な ID では階層に応じた相対パスが返り、そうでない ID では `None` が返ることを確認します。"""
+def test_requirement_cell_points_to_the_side_root(docname: str, up: str) -> None:
+    """`requirement_cell` に、ページの階層の違う `docname` を渡した場合のテストです。テストレポートの要件の絞り込みと `requirements.json` が、ページの階層に応じた相対パスで書かれることを確認します。"""
     with given_step("テストレポートの URL がある"):
         report = REPORT
-    with when_step("ページの名前と振る舞いの ID からリンク先を求める"):
-        href = report_href(docname, report, behavior_id)
-    with then_step("安全な ID ではページからの相対パスが、そうでない ID では None が返る"):
-        assert href == expected
-
-
-@allure.title("URL が `_` で終わっていても、`report_cell` はリンクとして展開する")
-def test_report_cell_keeps_a_trailing_underscore_in_the_url() -> None:
-    """`_` で終わる ID を含む URL を `report_cell` に渡した場合のテストです。docutils が URL を参照名と解釈してエラーにすることがなく、リンクの先が元の URL と一致し、表示が `テスト` になることを確認します。"""
-    with given_step("末尾が `_` の ID を含む URL がある"):
-        url = f"{REPORT}?tags=SM_ONE_"
-    with when_step("URL から作ったセルを docutils で解析する"):
-        # 末尾の _ を打ち消さないと、docutils が URL を参照の名前と読み、未定義のリンクのエラーになる。
-        nodes = docutils_core.publish_doctree(report_cell(url))
-        (reference,) = list(nodes.findall(docutils_nodes.reference))
-    with then_step("リンクの先が元の URL になり、表示が「テスト」になる"):
-        assert reference["refuri"] == f"{REPORT}?tags=SM_ONE_"
-        assert reference.astext() == "テスト"
+    with when_step("ページの名前と要件の ID から「テスト」の列の HTML を作る"):
+        cell = requirement_cell(docname, report, "req-001")
+    with then_step("ページからの相対パスで、要件の絞り込みと結果の数のファイルを指す"):
+        assert links_of(cell) == {"テスト": f"{up}{REPORT}?tags=%40req-001"}
+        assert f'data-requirements-url="{up}test-report/requirements.json"' in cell
+        assert 'data-requirement-id="req-001"' in cell
 
 
 _COMMON = {

@@ -627,9 +627,56 @@ def main(
     if code != 0:
         print(f"ERROR: allure generate が {code} で終わりました", file=sys.stderr)
         return code
+    write_requirements(
+        output, [root / wanted[name] for name in sorted(wanted) if name not in missing]
+    )
     if history is not None and history.is_file():
         escape_line_separators(history)
     return code
+
+
+_REQUIREMENT_TAG = re.compile(r"@req-(?:\d{3}|[1-9]\d{3,})")
+
+
+def requirement_counts(results: list[Path]) -> dict[str, int]:
+    """結果の `tag` のラベルのうち `@req-<番号>` の形ごとに、結果の数を数える。キーは `@` を除いた値。"""
+    counts: dict[str, int] = {}
+    for directory in results:
+        for file in sorted(directory.glob("*-result.json")):
+            try:
+                result = cast("object", json.loads(file.read_text(encoding="utf-8")))
+            except (OSError, ValueError):
+                continue
+            raw = (
+                cast("dict[str, object]", result).get("labels")
+                if isinstance(result, dict)
+                else None
+            )
+            labels = cast("list[object]", raw) if isinstance(raw, list) else []
+            # 1 つの結果に同じタグが重なっても 1 件と数える
+            tags: set[str] = set()
+            for label in labels:
+                if not isinstance(label, dict):
+                    continue
+                entry = cast("dict[str, object]", label)
+                value = entry.get("value")
+                if (
+                    entry.get("name") == "tag"
+                    and isinstance(value, str)
+                    and _REQUIREMENT_TAG.fullmatch(value)
+                ):
+                    tags.add(value)
+            for tag in tags:
+                counts[tag[1:]] = counts.get(tag[1:], 0) + 1
+    return dict(sorted(counts.items()))
+
+
+def write_requirements(output: Path, results: list[Path]) -> None:
+    """`--output` の直下に、要件ごとの結果の数を書く（結果の無い要件はキーを持たない）。"""
+    output.mkdir(parents=True, exist_ok=True)
+    (output / "requirements.json").write_text(
+        json.dumps(requirement_counts(results), ensure_ascii=False) + "\n", encoding="utf-8"
+    )
 
 
 def escape_line_separators(history: Path) -> None:

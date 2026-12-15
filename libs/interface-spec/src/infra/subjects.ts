@@ -1,0 +1,40 @@
+import { execFile } from 'node:child_process'
+import path from 'node:path'
+import { promisify } from 'node:util'
+import { z } from 'zod'
+import { formatFinding } from '../domain/finding.js'
+import type { Subject } from '../domain/requirements.js'
+import { TARGETS_PATH, validateTargets } from '../domain/validate.js'
+import { LoadError, loadJson, pluginRoot } from './load.js'
+
+const run = promisify(execFile)
+// 形の確かめは lint-defs の validate が行う。ここでは名前と面だけを読む
+const surfacesSchema = z.record(z.string(), z.unknown())
+const entrySchema = z.object({ name: z.string(), surfaces: surfacesSchema }).loose()
+const entriesSchema = z.object({ entries: z.array(entrySchema) }).loose()
+const SKILL = /^plugins\/([^/]+)\/skills\/([^/]+)\/SKILL\.md$/u
+
+// サイトのページの主題を集める。製品は targets.json のキー、MCP のツールと Action は各製品の generated.json の name。
+// スキルは plugins/*/skills/<名前>/SKILL.md のディレクトリの名前
+export async function loadSubjects(root: string): Promise<Subject[]> {
+  const { targets, findings } = validateTargets(await loadJson(path.join(root, TARGETS_PATH)))
+  if (targets === undefined) throw new LoadError(findings.map(finding => formatFinding(finding)).join('; '))
+  const subjects: Subject[] = []
+  for (const [name, setting] of Object.entries(targets.plugins)) {
+    subjects.push({ kind: 'product', product: name, name, label: 'product' })
+    const generated = await loadJson(path.join(root, pluginRoot(name, setting), 'interface', 'generated.json'))
+    const parsed = generated.kind === 'ok' ? entriesSchema.safeParse(generated.data) : undefined
+    const entries = parsed?.success === true ? parsed.data.entries : []
+    for (const entry of entries) {
+      const label = Object.hasOwn(entry.surfaces, 'action') ? 'Action' : 'MCP tool'
+      subjects.push({ kind: 'item', product: name, name: entry.name, label })
+    }
+  }
+  const { stdout } = await run('git', ['ls-files', '-z', '--', 'plugins'], { cwd: root, maxBuffer: 64 * 1024 * 1024 })
+  const files = stdout.split('\0').toSorted((a, b) => a.localeCompare(b))
+  for (const file of files) {
+    const match = SKILL.exec(file)
+    if (match?.[1] !== undefined && match[2] !== undefined) subjects.push({ kind: 'skill', product: match[1], name: match[2], label: 'skill' })
+  }
+  return subjects
+}

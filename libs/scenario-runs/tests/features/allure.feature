@@ -1,5 +1,6 @@
 Feature: テストレポートへの実行の記録の表示
 
+  @req-004
   Rule: テストレポートに、@system のシナリオを実行の記録の結果で並べる
 
     @component-integration

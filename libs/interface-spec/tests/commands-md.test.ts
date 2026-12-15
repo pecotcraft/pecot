@@ -166,7 +166,7 @@ describe('commands-md', () => {
     const result = await whenStep('引数を渡してコマンドを実行する', () => call(...argv))
     thenStepSync('使い方を標準エラーに出力し、終了コード 2 で終了する', () => {
       expect(result.code).toBe(2)
-      expect(result.stderr).toMatch(/^usage: interface-spec validate .*\n {7}interface-spec links .*\n {7}interface-spec commands-md .*\n {7}interface-spec field-map\n$/u)
+      expect(result.stderr).toMatch(/^usage: interface-spec validate .*\n {7}interface-spec links .*\n {7}interface-spec commands-md .*\n {7}interface-spec requirements .*\n {7}interface-spec field-map\n$/u)
     })
   })
 

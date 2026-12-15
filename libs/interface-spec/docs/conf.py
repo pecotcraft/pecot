@@ -59,8 +59,8 @@ html_theme_options = {
     },
 }
 
-# 既定の正規表現は PW-… の ID に合わない。
-needs_id_regex = r"^[A-Z0-9_\-]{4,}"
+# 既定の正規表現は PW-… の ID に合わない。要件の ID（req-001）は小文字なので、小文字も許す。
+needs_id_regex = r"^[A-Za-z0-9_\-]{4,}"
 needs_types = [
     {
         "directive": "cmd",
@@ -74,6 +74,13 @@ needs_types = [
         "title": "機能要件",
         "prefix": "B_",
         "color": "#FEDCD2",
+        "style": "node",
+    },
+    {
+        "directive": "req",
+        "title": "要件",
+        "prefix": "R_",
+        "color": "#D8E4BC",
         "style": "node",
     },
 ]
@@ -90,6 +97,8 @@ _site = site_stamp(os.environ, interface_plugins(ROOT)).context()
 html_context = {"site": _site}
 # 機能要件の表の「テスト」の列。url が None なら列を出さない。
 iface_report = {"url": _site["report_url"], "plugins": _site["report_plugins"]}
+# 機能要件の表の行。docs の target が interface-spec requirements の出力を書く。
+iface_requirements = str(DOCS / "_generated" / "requirements.json")
 
 # コマンド・ツールごとのページを _generated/<plugin>/ に書く。テストは 1 ページで組むので切る。
 iface_pages = True

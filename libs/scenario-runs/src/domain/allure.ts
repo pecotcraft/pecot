@@ -106,7 +106,7 @@ export function allureResult(input: AllureInput): AllureResult {
     { name: 'lane', value: LANE },
     ...(level === undefined ? [] : [{ name: 'layer', value: level.slice(1) }]),
     { name: 'severity', value: 'normal' },
-    ...scenario.tags.map(tag => ({ name: 'tag', value: tag.slice(1) })),
+    ...scenario.tags.map(tag => ({ name: 'tag', value: tag })),
   ]
   const message = messageOf(record)
   return {

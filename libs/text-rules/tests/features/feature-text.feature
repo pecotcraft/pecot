@@ -1,6 +1,7 @@
 Feature: .feature の文の規則
   開発者は、CUJ のテストの .feature の Scenario と step の文に、ほかのテストの題や説明と同じ文の規則をかけたい
 
+  @req-012
   Rule: .feature の題・説明・step の文・コメントを、ほかのテストの文字列と同じ文の規則で検査する
 
     @component
@@ -30,6 +31,7 @@ Feature: .feature の文の規則
         """
       Then 2 つの行のそれぞれで違反が報告される
 
+  @req-013
   Rule: doc string と表のセルの中身は、テストが製品に渡す入力なので検査しない
 
     @component
@@ -50,6 +52,7 @@ Feature: .feature の文の規則
         """
       Then 違反は報告されない
 
+  @req-014
   Rule: pre-commit と push の検査が、違反のある .feature を止める
 
     @component-integration
@@ -72,6 +75,7 @@ Feature: .feature の文の規則
       Then 終了コード 1 で終わる
       And 違反した行が出力される
 
+  @req-015
   Rule: 構文の誤りで読めない .feature は、通さずに失敗として報告する
 
     @component
