@@ -128,17 +128,18 @@ describe('手順', () => {
 
 describe('スレッドのヘルスチェック', () => {
   it('c-patrol は、冒頭の 1 行に流れを持ち、巡回の通知が届くたびに Step 1 から手順を行う', async () => {
-    await explains('`c-patrol` の冒頭と description のテストです。流れの 1 行と Step 1〜3 の見出しが並び、巡回の通知が届くたびに Step 1 から読み直すことを確認します。')
+    await explains('`c-patrol` の冒頭と description のテストです。流れの 1 行と Step 1〜5 の見出しが並び、巡回の通知が届くたびに Step 1 から読み直すことを確認します。')
     const file = await givenStep('c-patrol の SKILL.md がある', () => PATROL)
     const text = await whenStep('SKILL.md を読む', () => readPluginFile(file))
     await thenStep('流れと見出しの順と、手順を行うときがある', () => {
-      expect(text).toContain('**届いた文を見分ける→スレッドと PR を読む→停止したスレッドを見つける→担当のスレッドに続きをさせる。**')
+      expect(text).toContain('**届いた文を見分ける→スレッドと PR を読む→停止したスレッドを見つける→担当のスレッドに続きをさせる→マージの後の片付けと案内。**')
       const heads = text.split('\n').filter(line => line.startsWith('### Step '))
       expect(heads).toEqual([
         '### Step 1: 届いた文を見分ける',
         '### Step 2: スレッドと PR を読む',
         '### Step 3: 停止したスレッドを見つける',
         '### Step 4: 担当のスレッドに続きをさせる',
+        '### Step 5: マージの後の片付けと案内',
       ])
       expect(text).toContain('巡回（coordinator の会話に届く繰り返しの予定タスク）の通知が届くたびに、Step 1 から手順を行い、そのターンに読んだスレッドと PR をもとに判断する')
       expect(text).toContain('each time the scheduled patrol notification arrives')
