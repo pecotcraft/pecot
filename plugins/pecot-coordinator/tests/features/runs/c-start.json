@@ -4,9 +4,9 @@
   "scenarios": {
     "着手のカードに承認と断りを答えると、承認した Issue だけのスレッドを立て、断った Issue のボードの欄を変えない": {
       "kind": "eval",
-      "result": "failed",
-      "commit": "8d4b6ae2bc6eabbd8705fe13b7c24ef31aa85588",
-      "executed_at": "2026-12-14T05:21:02.130Z",
+      "result": "passed",
+      "commit": "2bb8e6b30e7b0d5fa7df817e88dc95288d0fc876",
+      "executed_at": "2026-12-15T08:05:27.588Z",
       "read_files": {
         "known": true,
         "files": [
@@ -36,7 +36,7 @@
           },
           {
             "path": "libs/scenario-runs/src/cucumber/eval/givens.ts",
-            "blob": "7eaa81f6844ada4b2455ef556a56b6ef9b455b69"
+            "blob": "46a21cb03a9f208d70b94a69245157d2134bd5bc"
           },
           {
             "path": "libs/scenario-runs/src/cucumber/eval/index.ts",
@@ -44,7 +44,7 @@
           },
           {
             "path": "libs/scenario-runs/src/cucumber/eval/run.ts",
-            "blob": "f2bdffe5a2b5cec248ffdf4c08a285532efb8db9"
+            "blob": "2ea733ddbbed9bda21a0bfad6c74e2b1d6a9ffb4"
           },
           {
             "path": "libs/scenario-runs/src/cucumber/eval/steps.ts",
@@ -76,7 +76,7 @@
           },
           {
             "path": "libs/scenario-runs/src/domain/eval-case.ts",
-            "blob": "00fe2d11825d2ffa1c39ff15e637889d3e43245d"
+            "blob": "3105812aa11f4ebf929a42e055ee5708c039c57b"
           },
           {
             "path": "libs/scenario-runs/src/domain/eval-output.ts",
@@ -108,15 +108,15 @@
           },
           {
             "path": "plugins/pecot-coordinator/.claude-plugin/plugin.json",
-            "blob": "e2f093499bf2d57583caf70c2bdb5f08ec4b84ca"
+            "blob": "866c927b51151667259075e143d35d21c7cd4bcd"
           },
           {
             "path": "plugins/pecot-coordinator/skills/c-patrol/SKILL.md",
-            "blob": "422e5d8ded9c00d7fbd9658d2eeb84fdb8213270"
+            "blob": "6808035f8ebad56758fccea257238bcbe3bf693d"
           },
           {
             "path": "plugins/pecot-coordinator/skills/c-start/SKILL.md",
-            "blob": "3a9da030d4db0ac45953ef1c825c4985aeae369f"
+            "blob": "691e3ab7e84b85ab32c60fe3e334931c156cdb1d"
           },
           {
             "path": "plugins/pecot-coordinator/skills/c-start/references/setup.md",
@@ -132,7 +132,7 @@
           },
           {
             "path": "plugins/pecot-coordinator/tests/features/steps/eval/coordinator.ts",
-            "blob": "3f49bdbd541e77c289ef9e321ba583f8077bf01e"
+            "blob": "0c3328c1393b0fe4a0ebf45e84adf12a062a31e4"
           },
           {
             "path": "plugins/pecot-coordinator/tests/features/support/mocks-coordinator/thread/_tools.json",
@@ -234,9 +234,9 @@
       },
       "eval": {
         "runs": 3,
-        "pass_rate": 0.8333333333333334,
+        "pass_rate": 1,
         "threshold": 1,
-        "previous_pass_rate": null
+        "previous_pass_rate": 0.8333333333333334
       }
     }
   }
