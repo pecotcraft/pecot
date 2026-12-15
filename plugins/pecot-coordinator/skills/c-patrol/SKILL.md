@@ -53,4 +53,4 @@ Issue の番号の無いブランチの PR（dependabot の PR など）は、`l
 Step 1 で PR のマージを確かめたときに、マージした PR ごとに次のことを行う。
 
 1. 担当のスレッドの状態が `done` でも `working` でもなければ、`set_thread_resolved`（`resolved: true`）で resolve する。状態は Step 2 の `list_threads` で読む
-2. PR の本文の `## Risks` の節に、マージの後の利用者の作業があれば、その作業と PR のリンクをチャットに投稿して利用者に案内する
+2. PR の本文の `## Risks` の節に、マージの後の利用者の作業があれば、その作業と PR のリンクをチャットに投稿して利用者に案内する。`read_project_chat` で読んだチャットに、同じ PR のリンクを持つ案内の投稿が無いときだけ投稿する
