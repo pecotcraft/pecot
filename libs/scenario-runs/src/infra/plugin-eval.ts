@@ -1,7 +1,7 @@
-/* eslint-disable security/detect-non-literal-fs-filename -- 触るのは子の TMPDIR の下と、Scenario の mock */
+/* eslint-disable security/detect-non-literal-fs-filename -- 触るのはキャッシュの下の eval の一時ディレクトリと、Scenario の mock */
 import { spawnSync } from 'node:child_process'
-import { chmodSync, copyFileSync, cpSync, existsSync, mkdirSync, mkdtempSync, rmSync } from 'node:fs'
-import { tmpdir } from 'node:os'
+import { chmodSync, copyFileSync, cpSync, existsSync, mkdirSync, mkdtempSync, readdirSync, rmSync, statSync } from 'node:fs'
+import { homedir } from 'node:os'
 import path from 'node:path'
 import process from 'node:process'
 
@@ -81,13 +81,39 @@ export function pluginEvalArguments(input: PluginEvalInput): string[] {
   ]
 }
 
+const STALE_MS = 24 * 60 * 60 * 1000
+
+/**
+子の TMPDIR を作るディレクトリ。claude plugin eval は子の Bash に /tmp への書き込みを禁じ、その下の作業ディレクトリも書き込めなくなる。Claude Code の修正の後に os.tmpdir() へ戻す（#1227）
+*/
+function evalTemporaryRoot(environment: NodeJS.ProcessEnv = process.env): string {
+  const xdg = environment['XDG_CACHE_HOME']
+  const cache = xdg !== undefined && path.isAbsolute(xdg) ? xdg : path.join(homedir(), '.cache')
+  return path.join(cache, 'pecot', 'eval')
+}
+
+// 異常終了で finally が動かなかった実行の TMPDIR を消す
+function removeStale(root: string, now: number): void {
+  const entries = readdirSync(root, { withFileTypes: true })
+  for (const entry of entries) {
+    if (!entry.isDirectory()) continue
+    const directory = path.join(root, entry.name)
+    // 並列の実行が先に消したディレクトリは飛ばす
+    const stats = statSync(directory, { throwIfNoEntry: false })
+    if (stats !== undefined && now - stats.mtimeMs > STALE_MS) rmSync(directory, { recursive: true, force: true })
+  }
+}
+
 /**
 claude plugin eval を 1 つのケースで実行し、終了コードを返す。閾値の未達は 1、打ち切りは 2 なので、合否は --json の出力で決める。
 trace は子の TMPDIR の下にあり、返る前に消えるので、出力を読むときは afterRun の中で読む
 */
 export function runPluginEval(input: PluginEvalInput, afterRun?: (status: number | null) => void): number | null {
-  // サンドボックスの UNIX ソケットのパスは 107 字まで。子の TMPDIR の下に作られるので、短いパスにする
-  const temporaryDirectory = mkdtempSync(path.join(tmpdir(), 'pecot-eval-'))
+  const root = evalTemporaryRoot()
+  mkdirSync(root, { recursive: true })
+  removeStale(root, Date.now())
+  // サンドボックスの UNIX ソケットのパスは 107 字まで。子の TMPDIR の下に作られるので、接頭辞を短くする。長さは HOME と XDG_CACHE_HOME で変わる
+  const temporaryDirectory = mkdtempSync(path.join(root, 'r-'))
   try {
     const ghMock = input.ghMocks === undefined ? undefined : prepareGhMock(temporaryDirectory, input.ghMocks)
     const child = spawnSync('claude', pluginEvalArguments(input), { cwd: input.cwd, stdio: 'inherit', env: childEnvironment(temporaryDirectory, ghMock) })
