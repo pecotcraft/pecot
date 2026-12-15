@@ -9,7 +9,10 @@ import shutil
 from pathlib import Path
 from typing import Any, cast
 
+from docutils import nodes
+from docutils.statemachine import StringList
 from sphinx.application import Sphinx
+from sphinx.directives.other import TocTree
 from sphinx.util import logging
 from sphinx.util.typing import ExtensionMetadata
 
@@ -18,7 +21,6 @@ logger = logging.getLogger(__name__)
 PAGES_DIR = Path("_generated") / "requirements"
 # docs の target が `interface-spec requirements` の出力を書く場所（srcdir からの相対）。
 DEFAULT_JSON = Path("_generated") / "requirements.json"
-TOC_FILE = Path("_generated") / "requirements-toc.inc"
 REQUIREMENT_ID = re.compile(r"req-\d{3,}")
 LEVELS = {
     "component": "コンポーネントテスト",
@@ -112,40 +114,46 @@ def _load(app: Sphinx) -> list[dict[str, Any]] | None:
     ]
 
 
-def _write_if_changed(target: Path, text: str) -> None:
-    if not target.exists() or target.read_text(encoding="utf-8") != text:
-        target.parent.mkdir(parents=True, exist_ok=True)
-        target.write_text(text, encoding="utf-8")
-
-
-def _toc(owners: list[str]) -> str:
-    if not owners:
-        return "要件はまだありません。\n"
-    entries = [f"   /{(PAGES_DIR / owner).as_posix()}" for owner in owners]
-    return "\n".join([".. toctree::", "   :maxdepth: 1", "", *entries, ""])
-
-
 def write_pages(app: Sphinx) -> None:
-    """owner ごとの rst と、その目次の ``TOC_FILE`` を書く。要件の無くなった owner のページは消す。"""
+    """owner ごとの rst を ``_generated/requirements/`` に書く。要件の無くなった owner のページは消す。"""
     root = Path(app.srcdir) / PAGES_DIR
     items = _load(app) or []
     owners: dict[str, list[dict[str, Any]]] = {}
     for item in items:
         owners.setdefault(item["owner"], []).append(item)
-    if owners:
-        root.mkdir(parents=True, exist_ok=True)
-        for stale in root.glob("*.rst"):
-            if stale.stem not in owners:
-                stale.unlink()
-    else:
+    if not owners:
         shutil.rmtree(root, ignore_errors=True)
+        return
+    root.mkdir(parents=True, exist_ok=True)
+    for stale in root.glob("*.rst"):
+        if stale.stem not in owners:
+            stale.unlink()
     for owner, group in owners.items():
-        _write_if_changed(root / f"{owner}.rst", _page(app, owner, group))
-    _write_if_changed(Path(app.srcdir) / TOC_FILE, _toc(sorted(owners)))
+        target, text = root / f"{owner}.rst", _page(app, owner, group)
+        if not target.exists() or target.read_text(encoding="utf-8") != text:
+            target.write_text(text, encoding="utf-8")
+
+
+class RequirementsToc(TocTree):
+    """要件のページの目次。要件が無ければ、目次の代わりにその旨の段落を出す（glob の空振りの警告を出さない）。"""
+
+    has_content = False
+
+    def run(self) -> list[nodes.Node]:
+        configured = str(self.config.requirements_json)
+        self.env.note_dependency(configured or str(Path(self.env.srcdir) / DEFAULT_JSON))
+        root = Path(self.env.srcdir) / PAGES_DIR
+        pages = sorted(p.stem for p in root.glob("*.rst")) if root.is_dir() else []
+        if not pages:
+            return [nodes.paragraph(text="要件はまだありません。")]
+        self.content = StringList([f"/{(PAGES_DIR / page).as_posix()}" for page in pages])
+        self.options.setdefault("maxdepth", 1)
+        return super().run()
 
 
 def setup(app: Sphinx) -> ExtensionMetadata:
     app.add_config_value("requirements_json", "", "env", types=[str])
     app.connect("builder-inited", write_pages)
+    app.add_directive("requirements-toc", RequirementsToc)
     app.add_js_file("requirements.js", type="module")
     return {"parallel_read_safe": True, "parallel_write_safe": True}
