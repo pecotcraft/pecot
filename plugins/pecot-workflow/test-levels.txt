@@ -52,11 +52,12 @@ component cli/tests/hooks/lib/pecot-state-write-convention.test.ts
 component cli/tests/hooks/lib/agent-definitions.test.ts
 component cli/tests/hooks/lib/hooks-definitions.test.ts
 component cli/tests/mcp/
-system-integration cli/tests/mcp/session-directory.test.ts
-system-integration cli/tests/mcp/app-create.test.ts
+system cli/tests/mcp/session-directory.test.ts
+system cli/tests/mcp/app-create.test.ts
 component cli/tests/parity/
-system-integration cli/tests/parity/parity.test.ts
+system cli/tests/parity/parity.test.ts
 system-integration cli/tests/parity/setup.test.ts
 component cli/tests/skills/
 system-integration cli/tests/skills/skill-scripts.test.ts
 system-integration scripts/release/tests/
+system scripts/release/tests/publish-mcp-dist.bats

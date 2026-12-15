@@ -23,12 +23,7 @@ component cli/src/mcp/tools/tests/captured-output.test.ts
 component cli/src/mcp/tools/tests/runtime-guard.test.ts
 component cli/src/mcp/tools/tests/setup.test.ts
 component-integration cli/tests/interface-export.test.ts
-system-integration cli/tests/e2e/
-system cli/tests/e2e/evidence-create-process.test.ts
-system cli/tests/e2e/golden-path-errors.test.ts
-system cli/tests/e2e/mcp-stdio.test.ts
-system cli/tests/e2e/mcp-windows-path.test.ts
-system cli/tests/e2e/runner-unexpected-exit-log.test.ts
+system cli/tests/e2e/
 component-integration cli/tests/integration/
 system-integration cli/tests/integration/commands/drawio-url.test.ts
 system-integration cli/tests/integration/commands/slide-sync.test.ts
