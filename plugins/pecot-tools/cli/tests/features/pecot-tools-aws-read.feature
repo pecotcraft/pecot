@@ -1,6 +1,7 @@
 @system
 Feature: pecot-tools
 
+  @req-001
   Rule: 利用者がログインしなくても、AWS の読み取りのシナリオが流れる
 
     Scenario: pecot-tools のサーバの aws_s3_ls を呼ぶと、エラー無くバケットの一覧を返す
@@ -11,6 +12,7 @@ Feature: pecot-tools
         """
       Then pecot-tools の aws_s3_ls が isError でなく、バケットの一覧を返す
 
+  @req-002
   Rule: その資格情報では、バケットの一覧のほかの操作が拒まれる
 
     Scenario: 同じ資格情報で Lambda の関数の一覧を呼ぶと、権限が無いとして拒まれる

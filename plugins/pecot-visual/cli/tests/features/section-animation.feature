@@ -1,6 +1,7 @@
 @system
 Feature: スライドの pptx への変換
 
+  @req-003
   Rule: 目視に委ねていた見た目の合否を、画像の比較で判定する
 
     Scenario: アニメーションの除去は、section スライドの見た目を変えない
