@@ -125,4 +125,6 @@ pecot-workflow の MCP サーバの resource `pecot-template://comment/plan` を
 
 Red と Green の出力は、`session_start` の結果の `workDirectory` に保存する。w-pr で、PR の Verified のシナリオの節に、Red・Green の項目として載せる。
 シナリオのテストは、main が [CUJ の実行方法](../w-help/references/cuj-run.md) に従って実行する。
-シナリオのテストを作成するかは、[計画前の発見と clarify](../w-help/references/plan-clarify.md) の「変更するものの種類ごとのシナリオとテスト」で決める。シナリオのテストを作成しないシナリオは、実装の後に今のテストを実行してパスを確かめ、その出力を `workDirectory` に保存する。w-pr で、PR の Verified のそのシナリオの節に載せる。シナリオのテストを作成するシナリオが無い Issue では、1 と 3 を省く。
+シナリオのテストを作成するかは、[計画前の発見と clarify](../w-help/references/plan-clarify.md) の「変更するものの種類ごとのシナリオとテスト」で決める。
+シナリオのテストを作成しないシナリオは、実装の後に今のテストを実行してパスを確かめ、その出力を `workDirectory` に保存する。w-pr で、PR の Verified のそのシナリオの節に載せる。
+シナリオのテストを作成するシナリオが無い Issue では、1 と 3 を省く。
