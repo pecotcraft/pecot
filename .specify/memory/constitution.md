@@ -2,23 +2,14 @@
   =========================================================================
   Sync Impact Report
   =========================================================================
-  Version change: 6.1.2 → 7.0.0
+  Version change: 7.0.0 → 7.1.0
   Modified principles:
-    - III. テストファースト → テストファーストのアプローチ（公開面の振る舞いの記載先を、定義書の項目から、
-      利用者と合意した Rule に改める。項目と verifies の MUST を外す再定義なので MAJOR にする。
-      利用者の承認を、Rule のシナリオのテストケースだけに当てる）
-    - IX. モックより実物でテストする → 実物でテストする（用語を ISTQB に合わせる。意味は変えない）
-    - I・II・III・VI・VII（各条の「このリポジトリでは」の補足を、条の本文に統合する）
-    - 全体（テストの用語を ISTQB に合わせる: 単体テスト → コンポーネントテスト、Red → 不合格、
-      テストの題 → テストケースの名前、アサーションの期待値 → 期待結果、モック → スタブ・シミュレータ、
-      通過 → 合格。ハッピーパスと契約テストの語を使わない書き方に改める）
-  Reason: 公開サイトの要件を、計画で合意した Rule だけから作成する（Epic #1214、分解 #1215）。
-    要件の書き方を Rule の 1 つにし、振る舞いの項目と Rule の 2 つの決まりを並べて残さない。
-    憲法は pecot だけの原則なので、原則と読み替えを分けずに 1 つの本文で書く
-  Backward compatibility: 定義書の振る舞いの項目 638 件と verifies は、#1214 の Issue で Rule に変換するまで残る。
-    変換の間は interface-spec:lint-defs が残る項目を確かめる。#1214 の Phase 4 で behaviors を空にできるようにした後は、新しい項目は足さない。
-    Rule の外の今のシステムテストとシステム統合テストも、#1214 の Issue で Rule に合意し直すまで残る。
-    III と IX の名前で条を指す過去の specs の成果物は、書き換えない
+    - III. テストファーストのアプローチ（変更するものの種類で、シナリオとテストケースの要否を分ける例外を足す。
+      コードの変更の MUST は変えず、エージェントが指示として読む文書と人だけが読む文書に例外を足す拡張なので MINOR にする）
+  Reason: SKILL.md・エージェントの定義・CLAUDE.md のように、エージェントが指示として読む文書の変更には、
+    シナリオごとに作成できるテストケースが無い。README だけの変更にシナリオを求める必要も無い。
+    区分は Issue #1232 で利用者が承認した
+  Backward compatibility: コードを変更する Issue の手順は変わらない。既にある .feature は残す
   Added principles: なし
   Removed principles: なし
   Templates requiring updates:
@@ -27,8 +18,7 @@
     - .specify/templates/tasks-template.md ✅ 更新不要
     - .specify/templates/checklist-template.md ✅ 更新不要
     - CLAUDE.md ✅ 更新不要
-  Follow-up TODOs: 定義書の behaviors・verifies・lint-defs の項目の確かめの削除（#1214 の変換の後）
-  =========================================================================
+  Follow-up TODOs: なし
 -->
 
 # pecot 憲法
@@ -74,6 +64,10 @@ IV〜VI は、Spec Kit がプロジェクトに任せている枠に置く pecot
 - 合意したシナリオは、`.claude/rules/test-conventions.md` の「シナリオの書式」でテストケースに記述する（MUST）
 - 計画で利用者と合意した Rule は要件で、`.feature` に記載し、要件の識別子のタグを付与する（MUST）。
   公開面（コマンド・MCP ツール・Action・hook）の振る舞いは、この Rule として記載する（MUST）。公開サイトの要件のページは、この Rule だけから作成する
+- 変更するものの種類による例外: エージェントが指示として読む文書（SKILL.md とその references・エージェントの定義・CLAUDE.md・
+  `.claude/rules/`）で変わる Rule のシナリオは、計画で利用者と合意するが、テストケースを作成せず、`.feature` にも記載しない。
+  この Rule は、公開サイトの要件のページにも出ない。人だけが読む文書（README・サイトの文章）だけを変える Issue は、シナリオを書かない。
+  区分の表は `plugins/pecot-workflow/skills/w-help/references/plan-clarify.md` の「変更するものの種類ごとのシナリオとテスト」にある
 - システムテストとシステム統合テストは、Rule のシナリオとしてだけ作成する（MUST）。
   コンポーネントテストとコンポーネント統合テストは、Rule のシナリオとしても、それ以外のテストとしても作成できる
 - カバレッジが閾値を下回ると、テストの実行を不合格にする（MUST）。値の正は各 `vitest.config.ts` の `thresholds` とする。
@@ -188,4 +182,4 @@ Spec Kit の成果物（仕様・計画・タスク・チェックリスト）�
 - **版**: セマンティック バージョニング（MAJOR.MINOR.PATCH）に従う。
   MAJOR は原則の削除・再定義、MINOR は追加・拡張、PATCH は明確化・誤字の修正とする
 
-**Version**: 7.0.0 | **Ratified**: 2026-02-21 | **Last Amended**: 2026-12-15
+**Version**: 7.1.0 | **Ratified**: 2026-02-21 | **Last Amended**: 2026-12-15

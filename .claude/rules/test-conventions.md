@@ -234,18 +234,20 @@ ID を 2 つ以上持つテストは、feature・story を 1 組だけ持ちま�
 | 合否を決めるもの | 自動テスト（テストのコードの assert）・eval（`graders/` の言葉の基準による採点） | 自動テストは ISTQB の用語集。eval は Claude Code の `claude plugin eval` |
 | テストレベル | コンポーネントテスト・コンポーネント統合テスト・システムテスト・システム統合テスト | ISTQB（JSTQB）の Foundation Level シラバス v4.0.1。「2.2.1 テストレベル」と「5.1.6 テストピラミッド」の節 |
 
-利用者と合意したシナリオは、すべて Gherkin の `.feature` に Scenario として記述し、Cucumber.js で実行します。
+シナリオのテストを作成するシナリオは、すべて Gherkin の `.feature` に Scenario として記述し、Cucumber.js で実行します。
 判定の手段（1 回の assert か、eval か）は、step 定義が決めます。テストレベルは、テストレベルのタグ（`@component`・`@component-integration`・`@system`・`@system-integration`）で区別します。
 CUJ は、利用者（人かエージェント）が製品の起点から始め、利用者が観測する結果で終わる操作フローです。定義は `plugins/pecot-workflow/skills/w-help/references/cuj-run.md` にあります。
 Gherkin の書式は「シナリオの書式（Gherkin）」の節にあります。シナリオを記述しないテストは、題と「シナリオの書式」の step で記述します。
 
 ### シナリオごとのテストの選び方
 
-シナリオのテストは、毎回の Issue に要るものではありません。利用者と合意したシナリオごとに、Then を観測できるいちばん低いテストレベルを実行する step 定義を書き、1 回の assert で判定します。
+シナリオのテストは、毎回の Issue に要るものではありません。シナリオのテストを作成するシナリオごとに、Then を観測できるいちばん低いテストレベルを実行する step 定義を書き、1 回の assert で判定します。
 
 - テストレベルの選び方は、Fowler の「The Practical Test Pyramid」の「テストはピラミッドのできるだけ下に置く」に従う。上のテストレベルで確かめる振る舞いを、下のテストレベルで重ねて確かめない
 - テストレベルの低さは、「テストレベル」の節のピラミッドの段の高さで決める。下から、コンポーネントテスト・コンポーネント統合テスト・システムテスト・システム統合テストの順になる
 - 利用者が観測する振る舞いを変えない Issue では、シナリオもテストの追加も無く、今のテストがパスし続けることだけを確かめる
+- シナリオのテストを作成するかは、変更するものの種類で決める。種類の表は `plugins/pecot-workflow/skills/w-help/references/plan-clarify.md` の「変更するものの種類ごとのシナリオとテスト」にある。エージェントが指示として読む文書で変わるシナリオには、シナリオのテストを作成しない
+  - eval は、「シナリオの書式（Gherkin）」の節の `test-features-eval` の項目のとおり、`skills/<スキル>/` の下が変わったスキルの `@eval` だけを 1 度実行する。エージェントの定義や CLAUDE.md だけを変えた PR では、eval を実行しない
 
 ### スキルの eval
 
@@ -493,7 +495,7 @@ hook は `error: <パス>:<行>: <題>: <文言>` の形で表示し、ESLint �
 
 ## シナリオの書式（Gherkin）
 
-利用者と合意したシナリオは、Gherkin の `.feature` に記述し、Cucumber.js で実行します。各 project の `tests/features/` に配置します（pecot-workflow は `plugins/pecot-workflow/cli/tests/features/`）。
+シナリオのテストを作成するシナリオは、Gherkin の `.feature` に記述し、Cucumber.js で実行します。各 project の `tests/features/` に配置します（pecot-workflow は `plugins/pecot-workflow/cli/tests/features/`）。
 
 ```gherkin
 @system @eval
