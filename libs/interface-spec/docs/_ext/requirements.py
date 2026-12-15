@@ -18,6 +18,7 @@ logger = logging.getLogger(__name__)
 PAGES_DIR = Path("_generated") / "requirements"
 # docs の target が `interface-spec requirements` の出力を書く場所（srcdir からの相対）。
 DEFAULT_JSON = Path("_generated") / "requirements.json"
+TOC_FILE = Path("_generated") / "requirements-toc.inc"
 REQUIREMENT_ID = re.compile(r"req-\d{3,}")
 LEVELS = {
     "component": "コンポーネントテスト",
@@ -113,24 +114,36 @@ def _load(app: Sphinx) -> list[dict[str, Any]] | None:
     ]
 
 
+def _write_if_changed(target: Path, text: str) -> None:
+    if not target.exists() or target.read_text(encoding="utf-8") != text:
+        target.parent.mkdir(parents=True, exist_ok=True)
+        target.write_text(text, encoding="utf-8")
+
+
+def _toc(owners: list[str]) -> str:
+    if not owners:
+        return "要件はまだありません。\n"
+    entries = [f"   /{(PAGES_DIR / owner).as_posix()}" for owner in owners]
+    return "\n".join([".. toctree::", "   :maxdepth: 1", "", *entries, ""])
+
+
 def write_pages(app: Sphinx) -> None:
-    """owner ごとの rst を ``_generated/requirements/`` に書く。要件の無くなった owner のページは消す。"""
+    """owner ごとの rst と、その目次の ``TOC_FILE`` を書く。要件の無くなった owner のページは消す。"""
     root = Path(app.srcdir) / PAGES_DIR
-    items = _load(app)
-    if items is None:
-        shutil.rmtree(root, ignore_errors=True)
-        return
+    items = _load(app) or []
     owners: dict[str, list[dict[str, Any]]] = {}
     for item in items:
         owners.setdefault(item["owner"], []).append(item)
-    root.mkdir(parents=True, exist_ok=True)
-    for stale in root.glob("*.rst"):
-        if stale.stem not in owners:
-            stale.unlink()
+    if owners:
+        root.mkdir(parents=True, exist_ok=True)
+        for stale in root.glob("*.rst"):
+            if stale.stem not in owners:
+                stale.unlink()
+    else:
+        shutil.rmtree(root, ignore_errors=True)
     for owner, group in owners.items():
-        target, text = root / f"{owner}.rst", _page(app, owner, group)
-        if not target.exists() or target.read_text(encoding="utf-8") != text:
-            target.write_text(text, encoding="utf-8")
+        _write_if_changed(root / f"{owner}.rst", _page(app, owner, group))
+    _write_if_changed(Path(app.srcdir) / TOC_FILE, _toc(sorted(owners)))
 
 
 def setup(app: Sphinx) -> ExtensionMetadata:
