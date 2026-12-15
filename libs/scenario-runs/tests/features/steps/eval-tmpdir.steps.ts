@@ -65,7 +65,7 @@ function aged(directory: string, hours: number): void {
 }
 
 function expectUnder(actual: string, parent: string): void {
-  if (path.dirname(actual) !== parent) throw new Error(`子の TMPDIR が ${parent} の直下にありません: ${actual}`)
+  if (path.dirname(actual) !== path.resolve(parent)) throw new Error(`子の TMPDIR が ${parent} の直下にありません: ${actual}`)
 }
 
 After(function (this: FeatureRunWorld) {
@@ -123,7 +123,7 @@ Then('実行の後に、そのディレクトリが削除されている', funct
   if (logged === undefined || existsSync(logged.tmpdir)) throw new Error(`子の TMPDIR が残っています: ${String(logged?.tmpdir)}`)
 })
 
-Then('子の環境変数の TMPDIR が `{}` の下のディレクトリになる', function (this: FeatureRunWorld, absolute: string) {
+Then(/^子の環境変数の TMPDIR が `(\/[^`]*)` の下のディレクトリになる$/u, function (this: FeatureRunWorld, absolute: string) {
   const { logged } = stateOf(this)
   if (logged?.tmpdirExists !== true) throw new Error(`子の TMPDIR がありませんでした: ${JSON.stringify(logged)}`)
   expectUnder(logged.tmpdir, path.join(this.runDirectory, 'root', absolute))
