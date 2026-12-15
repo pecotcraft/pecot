@@ -80,7 +80,7 @@ git checkout feat/description/123
 利用者が観測する振る舞いを変更する Issue では、[計画前の発見と clarify](../w-help/references/plan-clarify.md) の「発見」に従って、Gherkin の記法のシナリオの案を返信に書く。続けて合意の決定のカードを出し、手番を終える。
 カードは [利用者に聞く](../w-help/references/ask-user.md) のとおりに出す。合意を得たら Step 5 へ進み、合意したシナリオを計画の Rules に書く。
 
-振る舞いを変更しない Issue では発見を省き、Step 5 へ進む。省いた理由は計画の Rules に書く。
+[計画前の発見と clarify](../w-help/references/plan-clarify.md) の「発見を省く Issue」にあたる Issue では発見を省き、Step 5 へ進む。省いた理由は計画の Rules に書く。
 
 ### Step 5: 計画ドラフト作成
 
@@ -119,10 +119,10 @@ pecot-workflow の MCP サーバの resource `pecot-template://comment/plan` を
 
 承認を受けたら、カードの `Status` を `Todo` に戻す。承認が実装の開始の合図なので、同じターンのまま、次の 3 段で main が実装する。
 
-1. Red — 計画の Rules のシナリオを `.feature` に書き、step 定義を足して、実装より前に commit する。テストを実行し、失敗を確かめる。今の振る舞いを保つシナリオは、この時点でパスすることを確かめる
-2. 実装 — 計画の Rules のシナリオがパスし、Questions の答えに沿うように実装する
+1. Red — 計画の Rules のシナリオのうち、シナリオのテストを作成するシナリオを `.feature` に書き、step 定義を足して、実装より前に commit する。テストを実行し、失敗を確かめる。今の振る舞いを保つシナリオは、この時点でパスすることを確かめる
+2. 実装 — 計画の Rules のシナリオのとおりに動作し、Questions の答えに沿うように実装する
 3. Green — 1 と同じコマンドでテストを実行し、パスを確かめる
 
 Red と Green の出力は、`session_start` の結果の `workDirectory` に保存する。w-pr で、PR の Verified のシナリオの節に、Red・Green の項目として載せる。
 シナリオのテストは、main が [CUJ の実行方法](../w-help/references/cuj-run.md) に従って実行する。
-発見を省いた Issue ではテストを足さず、実装の後に今のテストを実行し、パスを確かめる。
+シナリオのテストを作成するかは、[計画前の発見と clarify](../w-help/references/plan-clarify.md) の「変更するものの種類ごとのシナリオとテスト」で決める。シナリオのテストを作成するシナリオが無い Issue では、1 と 3 を省き、実装の後に今のテストを実行し、パスを確かめる。
