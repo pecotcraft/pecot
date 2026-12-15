@@ -55,7 +55,7 @@ Phase 7 は、Rule に変換・合意し直す振る舞いを、#1214 の下の 
   1 つのファイルにテストレベルが混ざるときは、ピラミッドのいちばん上の段のテストレベルにする。シラバスの版を v4.0.1 にする。
   同じファイルの「シナリオごとのテストの選び方」と、plugins/pecot-workflow/skills/w-help/references/plan-clarify.md のテストレベルの選び方の文を、この並びに合わせる。research.md の R1 の段の順の理由も同じ形に直す
 - [x] T006 [P] plugins/pecot-workflow/test-levels.txt の `system-integration` と `system` の行と、実物の外部のシステムを起動する `component`・`component-integration` の行を T005 の定義で見直す。
-      偽の `gh`・偽の GitHub のサーバ・偽の awscli で動かすテストは `component-integration` に、実物の git・Chromium を起動するテストは `system-integration` にする
+      偽の `gh`・偽の GitHub のサーバ・偽の awscli で動かすテストは `component-integration` に、実物の git・Chromium との受け渡しを確かめるテストは `system-integration` に、配布物を起点から動かして製品の振る舞いを確かめるテストは `system` にする
 - [x] T007 [P] plugins/pecot-visual/test-levels.txt の行を、T006 と同じく見直す
 - [x] T008 [P] plugins/pecot-tools/test-levels.txt と actions/test-levels.txt の行を、T006 と同じく見直す
 - [x] T009 [P] 次の 7 つの `test-levels.txt` の行を、T006 と同じく見直す。
