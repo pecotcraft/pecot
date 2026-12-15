@@ -8,10 +8,11 @@ import { After, Given, Then, When } from '@cucumber/cucumber'
 import { runPluginEval } from '../../../src/infra/plugin-eval.js'
 import type { FeatureRunWorld } from './world.js'
 
-// 起動された TMPDIR と、そのディレクトリがあったかをログに書く偽の claude
+// 起動された TMPDIR と、そのディレクトリがあったかを、自分と同じディレクトリのログに書く偽の claude
 const FAKE_CLAUDE = `#!/usr/bin/env node
 const fs = require('node:fs')
-fs.writeFileSync(process.env.FAKE_CLAUDE_LOG, JSON.stringify({ tmpdir: process.env.TMPDIR, tmpdirExists: fs.existsSync(process.env.TMPDIR) }))
+const path = require('node:path')
+fs.writeFileSync(path.join(__dirname, 'claude.log'), JSON.stringify({ tmpdir: process.env.TMPDIR, tmpdirExists: fs.existsSync(process.env.TMPDIR) }))
 `
 
 interface ClaudeLog {
@@ -104,7 +105,9 @@ Given('`pecot\\/eval\\/` の下に、24 時間より前に更新したディレ�
   aged(state.newDirectory, 1)
 })
 
-When('`scenario-runs` が `claude plugin eval` を起動する', function (this: FeatureRunWorld) {
+// doc string のコマンドの代わりに、コマンドが呼ぶ runPluginEval を偽の claude で直に起動する
+When('開発者が次のコマンドで eval を実行する', function (this: FeatureRunWorld, command: string) {
+  if (!command.includes(':test-features-eval')) throw new Error(`eval のコマンドではありません: ${command}`)
   const state = stateOf(this)
   mkdirSync(this.fakeBin, { recursive: true })
   writeFileSync(path.join(this.fakeBin, 'claude'), FAKE_CLAUDE)
@@ -113,14 +116,14 @@ When('`scenario-runs` が `claude plugin eval` を起動する', function (this:
     HOME: state.home,
     XDG_CACHE_HOME: state.xdgCacheHome,
     TMPDIR: '/tmp',
-    FAKE_CLAUDE_LOG: this.fakeLog,
     PATH: `${this.fakeBin}${path.delimiter}${process.env['PATH'] ?? ''}`,
   }, () => {
     runPluginEval({ pluginCopy: '/run/pecot-workflow', evalDirectory: 'scenario-eval', caseName: 'w-pr', allowedTools: [], scaffold: false, output: path.join(this.runDirectory, 'eval.json'), cwd: this.runDirectory })
   })
-  if (!existsSync(this.fakeLog)) return
-  const parsed: unknown = JSON.parse(readFileSync(this.fakeLog, 'utf8'))
-  if (!isClaudeLog(parsed)) throw new TypeError(`偽の claude のログの形ではありません: ${this.fakeLog}`)
+  const log = path.join(this.fakeBin, 'claude.log')
+  if (!existsSync(log)) return
+  const parsed: unknown = JSON.parse(readFileSync(log, 'utf8'))
+  if (!isClaudeLog(parsed)) throw new TypeError(`偽の claude のログの形ではありません: ${log}`)
   state.logged = parsed
 })
 
