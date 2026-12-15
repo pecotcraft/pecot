@@ -40,7 +40,7 @@ const IMAGE_COLOR_TOLERANCE = 2
 const IMAGE_DISPLAY_WIDTH_PT = 720
 const IMAGE_ASPECT = 16 / 9
 /**
-1920x1080 の画像を縮小した表示の大きさ (px)。吹き出しの枠の位置を相対座標に直すのに使う。
+1920x1080 の画像を縮小した表示の大きさ (px)。吹き出しの枠の位置を相対座標へ換算する。
 */
 const SHOT_DISPLAY_WIDTH_PX = 960
 const SHOT_DISPLAY_HEIGHT_PX = 540

@@ -118,7 +118,7 @@ describe('writeEvidenceWorkbook — 正常系', () => {
   })
 
   it('結果の annotations は、有効な画像に配置した注記の数を返し、除外された画像の注記は数えない', async () => {
-    await explains('`writeEvidenceWorkbook` の結果のテストです。注記を持つ画像・注記のない画像・存在しない画像を渡した場合に、`annotations` が有効な画像の注記 2 件になり、`drawing1.xml` の図形が吹き出しの枠と矢印を含む 3 件であることを確認します。')
+    await explains('`writeEvidenceWorkbook` の結果のテストです。注記を持つ画像・注記のない画像・存在しない画像を渡した場合に、`annotations` が有効な画像の注記 2 件になることを確認します。`drawing1.xml` の図形は、吹き出しの枠と矢印を含む 3 件です。')
     const out = outPath()
     const skippedWithAnnotations: NormalizedEvidenceItem = {
       imagePath: workDirectory('missing.png'),
@@ -321,7 +321,7 @@ describe('writeEvidenceWorkbook — 書式が出力まで届く', () => {
   })
 
   it('drawing1.xml の cNvPr の id は一意で、吹き出しを 2 つと数えた注記の数だけ図形が出力される', async () => {
-    await explains('`drawing1.xml` の要素のテストです。グループ 1 つ・画像 2 枚・注記 2 件を書き出した場合に、`cNvPr` の `id` が 6 件とも異なり、`sp` が吹き出しを 2 つと数えた注記の数、`pic` が 2 件、グレーの枠が 2 件になることを確認します。')
+    await explains('`drawing1.xml` の要素のテストです。グループ 1 つ・画像 2 枚・注記 2 件を書き出した場合に、`cNvPr` の `id` が 6 件とも異なることを確認します。`sp` は吹き出しを 2 つと数えた注記の数、`pic` とグレーの枠は 2 件です。')
     const drawing = await givenStep('画像 2 枚の xlsx が書き出され、drawing1.xml が読まれている', async () => entryText(await writeTwoImageWorkbook(), 'xl/drawings/drawing1.xml'))
     const ids = whenStepSync('cNvPr の id を集める', () => drawing.matchAll(/<xdr:cNvPr id="(\d+)"/g).map(match => match[1]).toArray())
 

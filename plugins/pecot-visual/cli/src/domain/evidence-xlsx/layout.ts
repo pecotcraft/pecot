@@ -319,7 +319,7 @@ export interface EvidenceLayout {
 「キャプション帯 → CAPTION_GAP_ROWS の空行 → 画像 → 空行」を積む。
 
 注記の相対座標は縮小後の表示 px を基準に写すので、画像を縮小しても注記は
-同じ位置を指す。吹き出しの枠は画像の右の余白に縦に並べ、枠が画像より下に出れば占有行数を増やす。
+同じ位置を指す。吹き出しの枠は画像の右の余白で縦に並べ、枠が画像より下に出れば占有行数を増やす。
 */
 export function buildEvidenceLayout(input: Readonly<EvidenceLayoutInput>): EvidenceLayout {
   const rows: SheetRow[] = [

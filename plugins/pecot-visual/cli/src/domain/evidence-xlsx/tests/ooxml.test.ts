@@ -706,7 +706,7 @@ describe('buildDrawingXml — 注記図形', () => {
   ]
 
   it('注記付きの画像は、画像と注記を 1 つの grpSp にまとめ、id をグループ、画像、注記の順に振る', async () => {
-    await explains('drawing の XML を作成する `buildDrawingXml` の、注記図形のテストです。`callout`、`highlight`、`arrow` を持つ画像を渡した場合に、画像と、吹き出しの枠と矢印を含む 4 つの注記の図形を 1 つの `grpSp` にまとめ、図形の XML が想定どおりに一致することを確認します。')
+    await explains('drawing の XML を作成する `buildDrawingXml` の、注記図形のテストです。`callout`、`highlight`、`arrow` を持つ画像を渡した場合に、画像と 4 つの注記の図形を 1 つの `grpSp` にまとめることを確認します。注記の図形は、吹き出しの枠と矢印を含みます。')
     const placements = givenStepSync('注記付きの画像 1 枚の配置がある', () => singleImageLayout(ANNOTATIONS).placements)
     const xml = whenStepSync('注記付きの画像 1 枚の drawing を作る', () => buildDrawingXml(placements))
     thenStepSync('画像と注記が 1 つの grpSp にまとめられた XML が出力される', () => {

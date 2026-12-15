@@ -106,7 +106,8 @@
         "{workspaceRoot}/libs/scenario-runs/src/cucumber/**/*",
         "{workspaceRoot}/libs/scenario-runs/package.json",
         "runtime",
-        "env"
+        "env",
+        "pecotvPluginEnv"
       ],
       "outputs": ["{projectRoot}/test-results/test-features/allure-results"],
       "dependsOn": ["install"],
