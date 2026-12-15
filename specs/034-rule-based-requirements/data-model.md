@@ -1,0 +1,49 @@
+# Data Model: 公開サイトの要件を、計画で合意した Rule だけから作成する
+
+## 要件
+
+`.feature` の `Rule:` のうち、要件の識別子のタグがあるもの。`interface-spec requirements` が JSON の配列で返す。
+
+| 欄 | 型 | 内容 |
+|---|---|---|
+| `id` | 文字列 | 要件の識別子。タグから `@` を除いた値（例: `req-012`） |
+| `rule` | 文字列 | `Rule:` の後ろの文 |
+| `file` | 文字列 | リポのルートからの `.feature` のパス |
+| `owner` | 文字列 | `.feature` がある nx project（`pecot-workflow`・`pecot-visual`・`pecot-tools`・`pecot-coordinator`・`pecot-actions`） |
+| `feature` | 文字列 | `Feature:` の名前。スキルの eval の `.feature` では、スキルの名前と同じ |
+| `scenarios` | シナリオの配列 | Rule の下の Scenario |
+
+- `id` は、収集の対象のすべての `.feature` の中で一意（FR-004）
+- `libs/` の `.feature` の要件は、サイトに表示しないので収集しない（spec の Edge Cases）
+- 承認済みの計画にたどれず識別子を付与していない Rule と、Rule の外の Scenario は、収集しない
+
+## シナリオ
+
+| 欄 | 型 | 内容 |
+|---|---|---|
+| `name` | 文字列 | `Scenario:` の名前 |
+| `level` | 文字列 | テストレベルのタグの値（`component`・`component-integration`・`system`・`system-integration`）。Feature のタグを受け継ぐ |
+| `eval` | 真偽 | `@eval` のタグがあるか |
+
+## 要件ごとの結果
+
+テストレポートの作成のときに `test-report/requirements.json` に記載する。キーは要件の識別子、値は Allure の結果のうち、その識別子のタグ（`@req-<番号>`）がある結果の数。
+
+| 欄 | 型 | 内容 |
+|---|---|---|
+| `<要件の識別子>` | 数 | その要件の結果の数。0 か、キーが無いときは結果が無い |
+
+## サイト用の文章
+
+`libs/interface-spec/docs/text/<plugin>/<名前>.rst`。1 つのツール・Action・スキル・resource に 1 ファイル。
+
+| 対象 | `<plugin>` | `<名前>` |
+|---|---|---|
+| MCP ツール | プラグインの名前 | ツールの名前 |
+| Action | `pecot-actions` | Action の名前 |
+| スキル | プラグインの名前 | スキルのディレクトリの名前 |
+| resource | プラグインの名前 | resource の名前 |
+
+## テストレベルごとの決まり
+
+[contracts/test-level-rules.md](contracts/test-level-rules.md) の表。行はテストレベル、列は「Rule のシナリオとしてだけ作成するか」と「サイトの要件からリンクするか」。
