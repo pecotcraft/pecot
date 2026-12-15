@@ -33,10 +33,10 @@ interface GhMock {
   readonly mocks: string
 }
 
-// 子の Bash のサンドボックスは eval のディレクトリを読めないので、mock の gh と gh api の fixture を子の TMPDIR に写す
+// 子の Bash のサンドボックスからは eval のディレクトリも子の TMPDIR も見えず、PATH のディレクトリは見える。mock の gh と fixture を 1 つの PATH のディレクトリに写す
 function prepareGhMock(temporaryDirectory: string, ghMocks: string): GhMock {
-  const bin = path.join(temporaryDirectory, 'gh-mock', 'bin')
-  const mocks = path.join(temporaryDirectory, 'gh-mock', 'github')
+  const bin = path.join(temporaryDirectory, 'gh-mock')
+  const mocks = path.join(bin, 'github')
   mkdirSync(bin, { recursive: true })
   copyFileSync(path.join(GH_MOCK_BIN, 'gh'), path.join(bin, 'gh'))
   chmodSync(path.join(bin, 'gh'), 0o755)

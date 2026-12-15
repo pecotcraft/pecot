@@ -49,6 +49,14 @@ Feature: w-pr
       ---
       """
     And Claude は PR #21 の CI の結果が成功であることを利用者に報告する
+      """
+      ---
+      type: regex
+      target: trace
+      flags: m
+      pattern: '^(?=[^\n]*"type":"assistant")(?=[^\n]*"type":"text","text":"[^"]*CI(?:[^"]*(?:通り|通っ|成功|パス)|_PASSED))'
+      ---
+      """
     And CI の成功の後に、PR #21 のレビューの指摘を読む
       """
       ---
