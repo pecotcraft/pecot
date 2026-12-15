@@ -48,14 +48,16 @@ Phase 7 は、Rule に変換・合意し直す振る舞いを、#1214 の下の 
 
 - [x] T004 .githooks/scripts/test_report/allurerc.mjs の `testingPyramid` の `layers` を、`component`・`component-integration`・`system`・`system-integration` の順にする
 - [x] T005 .claude/rules/test-conventions.md の「テストレベル」の節を、research.md の R1 の表と計画の Q1・Q2 の答えのとおりに直す。
-  コンポーネントテストは、I/O の境界だけをスタブに置き換える（憲章 IX）。システム統合テストは、外部のシステムの実物かそのテスト環境（`pecotcraft/pecot-sandbox` など）とつなぐテストにする。
-  build した配布物を起点から動かすテストは、外部のシステムの実物を起動しても、確かめるのが製品の振る舞いならシステムテストにし、外部のシステムとの受け渡しならシステム統合テストにする。外部のシステムをスタブ・シミュレータ（偽の実行ファイル・偽のサーバ）に置き換えたテストは、コンポーネント統合テストにする。
+  コンポーネントテストは、I/O の境界だけをスタブに置き換える（憲章 IX）。
+  テストレベルはテスト対象と目的で決め、外部のシステムとの受け渡しを確かめるテストをシステム統合テスト、build した配布物を起点から起動するテストをシステムテスト、
+  部品をつなぐテストをコンポーネント統合テストにする。実物の git をテストの環境として使うだけのテストは、システム統合テストにしない。外部のシステムをスタブ・シミュレータ（偽の実行ファイル・偽のサーバ）に置き換えたテストは、コンポーネント統合テストにする。
   外部のシステムとして数えるのは、製品の依存の外で別に入れるもの（git・Chromium・npm の CLI・aws など）と外部のサービスだけにし、node_modules の依存（allure・textlint など）は数えない。
   「広さの順」の項目を削除し、ピラミッドの段の順は 5.1.6 の粒度と実行時間で決めることと、「Then を観測できるいちばん低いテストレベル」の低さはこの段の高さで決めることを記載する。
   1 つのファイルにテストレベルが混ざるときは、ピラミッドのいちばん上の段のテストレベルにする。シラバスの版を v4.0.1 にする。
   同じファイルの「シナリオごとのテストの選び方」と、plugins/pecot-workflow/skills/w-help/references/plan-clarify.md のテストレベルの選び方の文を、この並びに合わせる。research.md の R1 の段の順の理由も同じ形に直す
 - [x] T006 [P] plugins/pecot-workflow/test-levels.txt の `system-integration` と `system` の行と、実物の外部のシステムを起動する `component`・`component-integration` の行を T005 の定義で見直す。
-      偽の `gh`・偽の GitHub のサーバ・偽の awscli で動かすテストは `component-integration` に、実物の git・Chromium との受け渡しを確かめるテストは `system-integration` に、配布物を起点から動かして製品の振る舞いを確かめるテストは `system` にする
+      偽の `gh`・偽の GitHub のサーバ・偽の awscli で動かすテストは `component-integration` に、
+      実物の git・Chromium などとの受け渡しを確かめるテストは `system-integration` に、配布物を起点から起動するテストは `system` に、git をテストの環境として使うだけのテストは `component-integration` か `component` にする
 - [x] T007 [P] plugins/pecot-visual/test-levels.txt の行を、T006 と同じく見直す
 - [x] T008 [P] plugins/pecot-tools/test-levels.txt と actions/test-levels.txt の行を、T006 と同じく見直す
 - [x] T009 [P] 次の 7 つの `test-levels.txt` の行を、T006 と同じく見直す。

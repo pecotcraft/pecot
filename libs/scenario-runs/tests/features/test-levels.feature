@@ -75,7 +75,7 @@ Feature: ISTQB のテストレベル
         """
       Then Allure の結果の layer のラベルが system になる
 
-    @system-integration
+    @component-integration
     Scenario: test-levels.txt のテストレベルが e2e の行は、check-test-levels で失敗する
       Given project の test-levels.txt に、テストレベルが e2e の行がある
       When 開発者が次のコマンドを実行する
