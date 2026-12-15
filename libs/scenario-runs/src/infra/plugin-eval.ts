@@ -1,4 +1,4 @@
-/* eslint-disable security/detect-non-literal-fs-filename -- 触るのはキャッシュの下の eval の一時ディレクトリと、Scenario の mock */
+/* eslint-disable security/detect-non-literal-fs-filename -- 触るのは eval の一時ディレクトリと、Scenario の mock */
 import { spawnSync } from 'node:child_process'
 import { chmodSync, copyFileSync, cpSync, existsSync, mkdirSync, mkdtempSync, readdirSync, rmSync, statSync } from 'node:fs'
 import { homedir } from 'node:os'

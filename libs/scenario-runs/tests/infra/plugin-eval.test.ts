@@ -132,7 +132,7 @@ describe('runPluginEval', () => {
   })
 
   it('mock の github を渡すと、子の PATH の先頭に mock の gh を置き、fixture を写して EVAL_GH_MOCKS で示す', async () => {
-    await explains('claude plugin eval の起動のテストです。Scenario の mock の github を渡す場合に、子の PATH の先頭が mock の gh のディレクトリになり、EVAL_GH_MOCKS が写した fixture のディレクトリを指すことを確認します。')
+    await explains('claude plugin eval の起動のテストです。Scenario の mock の github を渡す場合の、子の環境を確認します。PATH の先頭は mock の gh のディレクトリになります。EVAL_GH_MOCKS は写した fixture のディレクトリを指します。')
     const directory = givenStepSync('偽の claude を PATH に置いている', () => temporaryDirectory())
     const log = givenStepSync('偽の claude のログの場所を控える', () => fakeClaude(directory))
     const ghMocks = givenStepSync('mock の github に、PR #21 の fixture がある', () => {
