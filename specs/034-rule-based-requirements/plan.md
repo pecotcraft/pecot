@@ -47,7 +47,7 @@
 |---|---|---|
 | I. ライブラリ優先 | 合格 | 要件の収集は `libs/interface-spec` のモジュールに実装する。Sphinx の拡張は収集の結果を読むだけ |
 | II. テキストのインタフェース | 合格 | `interface-spec requirements` のコマンドが、要件の一覧を JSON で標準出力に返す |
-| III. テストファーストのアプローチ | 合格（7.0.0 で改正） | 各フェーズは、合意したシナリオのテストケースを先に記述し、不合格を確かめてから実装する。公開面の振る舞いを Rule に記載する決まりに改正した（research.md の R5）。`behaviors` と `verifies` は、変換するまでの間だけ残る |
+| III. テストファーストのアプローチ | 理由を記録（7.0.0 で改正） | 各フェーズは、テストケースを先に作成し、不合格を確かめてから実装する。公開面の振る舞いを Rule に記載する決まりに改正した（research.md の R5）。変換するまでの間のずれは、下の Complexity Tracking に記載する |
 | IV. 標準準拠 | 合格 | 要件の識別子は Gherkin のタグ、要件の表示は sphinx-needs の need、絞り込みは Allure の `?tags=`、テストレベルは ISTQB 2.2.1 に従う。独自の項目を作成しない |
 | V. 品質の自動チェック | 合格 | 識別子の重複と、テストレベルの値は、hook（`check-features`・`check-test-levels`）で検出する |
 | VI. 層の分離 | 合格 | `.feature` の読み込みは infra、要件の組み立ては domain に実装する |
@@ -55,7 +55,7 @@
 | VIII. 抽象化しない | 合格 | Gherkin の解析は `@cucumber/gherkin` をそのまま呼び出す |
 | IX. 実物でテストする | 合格 | システム統合テストを、外部のシステムの実物とつなぐテストに限る（research.md の R1） |
 
-特別採用（是正しない不適合）は無い。憲章の改正は、III の再定義と、各条の補足の本文への統合と、テストの用語の ISTQB への統一で、改正の理由と後方互換性の評価を Sync Impact Report に記載した。
+特別採用（是正しない不適合）は無い。憲章の改正は、III の再定義（利用者の承認を Rule のシナリオのテストケースに当てることを含む）と、各条の補足の本文への統合と、テストの用語の ISTQB への統一で、改正の理由と後方互換性の評価を Sync Impact Report に記載した。
 
 ## Project Structure
 
@@ -84,7 +84,6 @@ specs/034-rule-based-requirements/
 └── pages-site.md              # 要件のページ・スキルのページの作成の手順
 .githooks/
 ├── pre-commit/check-features.mjs     # 要件の識別子の形と重複
-├── pre-commit/check-test-levels.py   # テストレベルの値（修正した定義に従う）
 └── scripts/test_report/              # 要件ごとの結果の JSON を記載する
 libs/interface-spec/
 ├── src/domain/requirements.ts        # Rule から要件を組み立てる
@@ -108,5 +107,7 @@ plugins/pecot-workflow/
 
 ## Complexity Tracking
 
-憲章の条を外れる点は無い。
+| 違反 | 必要な理由 | 採らなかった簡単な案 |
+|---|---|---|
+| III: 公開面の振る舞いの一部が、Rule ではなく定義書の振る舞いの項目に残る。Rule の外のシステムテストとシステム統合テストも残る | 振る舞いの項目と Rule の外のテストは、確かめる対象ごとの Issue の計画で利用者と Rule に合意してから変換する（FR-006・FR-019）。合意の前に Rule にすると、利用者と合意していない要件ができる。変換するまでの間、項目と `verifies` は削除せず、新しい項目は足さない | 振る舞いの項目 638 件と Rule の外のテストを、この Epic で一括して Rule に変換する案。利用者と合意しない Rule が要件になるため退けた |
 

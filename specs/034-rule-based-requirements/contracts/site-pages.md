@@ -24,3 +24,5 @@
 | ツール・Action・スキル・resource に、サイト用の文章のファイルが無い | `libs/interface-spec/docs/tests` の pytest |
 | 文章のファイルに対応するツール・Action・スキル・resource が無い | 同じ pytest |
 | 定義書に `summary`・`details` の欄がある | `interface-spec validate` |
+| 文章の冒頭の段落が 3 文以上ある | `libs/interface-spec/docs/tests` の pytest |
+| 文章が、SKILL.md の description の文か、MCP ツールの description の文を、そのまま含む（FR-016） | 同じ pytest |

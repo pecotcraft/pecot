@@ -35,7 +35,7 @@ pnpm exec nx run interface-spec:docs
 期待結果:
 - `libs/interface-spec/docs/_build` の要件のページに、手順 3 の要件がすべてあり、各要件に `test-report/index.html?tags=%40req-<番号>` のリンクがある
 - ツールと Action のページに、振る舞いの項目・summary・details が無い（SC-002）
-- 利用者に配布するスキル 16 本のすべてに紹介のページがある（SC-004）
+- 利用者に配布するスキル（`plugins/*/skills/*/SKILL.md`）のすべてに紹介のページがある（SC-004）
 
 ## 5. テストレポートとの結び付き（FR-002・FR-003）
 
