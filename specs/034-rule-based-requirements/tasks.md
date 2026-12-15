@@ -227,7 +227,7 @@ Phase 7 は、Rule に変換・合意し直す振る舞いを、#1214 の下の 
 
 **Independent Test**: #1214 の sub-issue に、対象ごとの Issue があり、各 Issue の本文に対象の振る舞いの項目の ID と、Rule の外のシステムテスト・システム統合テストのファイルか Scenario の名前がある
 
-- [ ] T055 main の `.feature` と `test-levels.txt` から、Rule の下に無いシステムテストとシステム統合テストを、確かめる対象（スキル・MCP ツール・ワークフローの雛形）ごとに数える（research.md の R9）
+- [ ] T055 main の `.feature` と `test-levels.txt` から、Rule の下に無いシステムテストとシステム統合テストを、確かめる対象（スキル・MCP ツール・ワークフローの雛形・開発の道具）ごとに数える。`libs/` などの開発の道具の分も含める（research.md の R9）
 - [ ] T056 定義書の振る舞いの項目を、確かめる対象（MCP ツール・Action）ごとに数える（research.md の R5）
 - [ ] T057 T055・T056 と、T033 で照らせなかった Rule を、確かめる対象ごとに 1 つの Issue にまとめ、w-ready で #1214 の下に起票する。本文には、対象の振る舞いの項目の ID、Rule の外のテスト、照らせなかった Rule を記載する。
   振る舞いの項目を含む Issue には、Phase 4 の Issue を前提（blocked by）に付ける（research.md の R5）
