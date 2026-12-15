@@ -14,12 +14,21 @@ const fs = require('node:fs')
 fs.writeFileSync(process.env.FAKE_CLAUDE_LOG, JSON.stringify({ tmpdir: process.env.TMPDIR, tmpdirExists: fs.existsSync(process.env.TMPDIR) }))
 `
 
+interface ClaudeLog {
+  readonly tmpdir: string
+  readonly tmpdirExists: boolean
+}
+
+function isClaudeLog(value: unknown): value is ClaudeLog {
+  return typeof value === 'object' && value !== null && 'tmpdir' in value && typeof value.tmpdir === 'string' && 'tmpdirExists' in value && typeof value.tmpdirExists === 'boolean'
+}
+
 interface TmpdirState {
   home: string
   xdgCacheHome?: string
   oldDirectory?: string
   newDirectory?: string
-  logged?: { readonly tmpdir: string, readonly tmpdirExists: boolean }
+  logged?: ClaudeLog
 }
 
 const states = new WeakMap<FeatureRunWorld, TmpdirState>()
@@ -42,11 +51,11 @@ function evalRoot(state: TmpdirState): string {
 }
 
 function withEnvironment(changes: Readonly<Record<string, string | undefined>>, run: () => void): void {
-  const saved = Object.fromEntries(Object.keys(changes).map(key => [key, process.env[key]]))
+  const saved: Record<string, string | undefined> = Object.fromEntries(Object.keys(changes).map(key => [key, Reflect.get<NodeJS.ProcessEnv, string>(process.env, key)]))
   const apply = (values: Readonly<Record<string, string | undefined>>): void => {
     for (const [key, value] of Object.entries(values)) {
       if (value === undefined) Reflect.deleteProperty(process.env, key)
-      else process.env[key] = value
+      else Reflect.set(process.env, key, value)
     }
   }
   apply(changes)
@@ -109,7 +118,10 @@ When('`scenario-runs` が `claude plugin eval` を起動する', function (this:
   }, () => {
     runPluginEval({ pluginCopy: '/run/pecot-workflow', evalDirectory: 'scenario-eval', caseName: 'w-pr', allowedTools: [], scaffold: false, output: path.join(this.runDirectory, 'eval.json'), cwd: this.runDirectory })
   })
-  if (existsSync(this.fakeLog)) state.logged = JSON.parse(readFileSync(this.fakeLog, 'utf8')) as TmpdirState['logged']
+  if (!existsSync(this.fakeLog)) return
+  const parsed: unknown = JSON.parse(readFileSync(this.fakeLog, 'utf8'))
+  if (!isClaudeLog(parsed)) throw new TypeError(`偽の claude のログの形ではありません: ${this.fakeLog}`)
+  state.logged = parsed
 })
 
 Then('子の環境変数の TMPDIR が `~\\/.cache\\/pecot\\/eval\\/` の下のディレクトリになる', function (this: FeatureRunWorld) {
