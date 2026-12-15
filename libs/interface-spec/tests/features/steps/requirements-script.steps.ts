@@ -7,11 +7,11 @@ import { Given, Then, When } from '@cucumber/cucumber'
 import { literal, REPO_ROOT } from './world.js'
 import type { FakeLink, FakeRequirement, RequirementsWorld } from './world.js'
 
-// 要件のページが読み込む JavaScript。ブラウザでは <script type="module"> で読み、ここでは import する
+// コマンドのページが読み込む JavaScript。ブラウザでは <script type="module"> で読み、ここでは import する
 const SCRIPT = path.join(REPO_ROOT, 'libs/interface-spec/docs/_static/requirements.js')
 const URL = 'test-report/requirements.json'
 const MESSAGE = 'テストの結果がありません'
-const LINK_TEXT = 'テストレポート'
+const LINK_TEXT = 'テスト'
 
 interface FakeResponse {
   readonly ok: boolean
@@ -69,15 +69,15 @@ const readable: FakeFetch = (url) => {
 }
 const missing: FakeFetch = () => Promise.resolve({ ok: false, json: () => Promise.reject(new Error('404')) })
 
-Given(literal('要件のページに `req-001` と `req-002` があり、`test-report/requirements.json` が `{"req-001": 2}` になっている'), function (this: RequirementsWorld) {
+Given(literal('コマンドのページの「機能要件」の表に `req-001` と `req-002` があり、`test-report/requirements.json` が `{"req-001": 2}` になっている'), function (this: RequirementsWorld) {
   pages.set(this, { page: page(['req-001', 'req-002']), fetchFunction: readable })
 })
 
-Given(literal('要件のページに `req-001` と `req-002` があり、`test-report/requirements.json` を読めない'), function (this: RequirementsWorld) {
+Given(literal('コマンドのページの「機能要件」の表に `req-001` と `req-002` があり、`test-report/requirements.json` を読めない'), function (this: RequirementsWorld) {
   pages.set(this, { page: page(['req-001', 'req-002']), fetchFunction: missing })
 })
 
-When(literal('利用者が要件のページを開く'), async function (this: RequirementsWorld, _documentString: string) {
+When(literal('利用者がそのページを開く'), async function (this: RequirementsWorld, _documentString: string) {
   const state = pages.get(this)
   assert.ok(state, 'Given の step が実行されていない')
   try {

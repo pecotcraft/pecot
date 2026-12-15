@@ -1,8 +1,8 @@
 Feature: 公開サイトの要件
-  利用者は、公開サイトの要件のページで、計画で合意した振る舞いと、その振る舞いを確かめたテストの結果をたどりたい
+  利用者は、公開サイトの各コマンド・Action・製品のページの「機能要件」の表で、計画で合意した振る舞いと、その振る舞いを確かめたテストの結果をたどりたい
 
   @req-018
-  Rule: `interface-spec requirements` は、識別子を付与した配布物（plugins/・actions/）の Rule だけを返す
+  Rule: `interface-spec requirements` は、配布物の識別子のある Rule を、Feature の名前とともに返す
 
     @component-integration
     Scenario: 識別子の無い Rule・Rule の外の Scenario・libs/ の Rule を返さない
@@ -12,17 +12,7 @@ Feature: 公開サイトの要件
         pnpm exec tsx libs/interface-spec/src/cli.ts requirements --root "$FIXTURE"
         """
       Then plugins/ と actions/ の識別子のある Rule だけが、JSON の配列で出力される
-      And 各要件に、`.feature` のある nx project の名前がある
-      And 各シナリオに、名前・テストレベル・eval の有無がある
-
-    @component-integration
-    Scenario: シナリオのテストレベルは、Feature と Rule のタグを受け継ぐ
-      Given Feature に `@system`、識別子のある Rule に `@eval` があり、その配下の Scenario にはタグが無い
-      When 開発者が `interface-spec requirements --root <一時のリポ>` を実行する
-        """
-        pnpm exec tsx libs/interface-spec/src/cli.ts requirements --root "$FIXTURE"
-        """
-      Then その Scenario のテストレベルが `system`、eval の有無が真になる
+      And 各要件に、識別子・Rule の文・Feature の名前・場所（ファイルと Rule の行）がある
 
     @component-integration
     Scenario: 識別子が重なると、2 つの場所を示して終了コード 1 で終わる
@@ -34,23 +24,100 @@ Feature: 公開サイトの要件
       Then 2 つの Rule の場所を示すエラーを出力する
       And 終了コードが 1 になる
 
-  @req-019
-  Rule: 要件のページは、プラグインと Action ごとに要件を表示し、テストレポートの絞り込みへリンクする
+    @component-integration
+    Scenario: Feature の名前がどの主題にも当たらない要件は、場所と Feature の名前を示して終了コード 1 で終わる
+      Given 一時のリポの plugins/ の `.feature` の Feature が `スライドの pptx への変換` で、その Rule に `@req-003` がある
+      When 開発者が `interface-spec requirements --root <一時のリポ>` を実行する
+        """
+        pnpm exec tsx libs/interface-spec/src/cli.ts requirements --root "$FIXTURE"
+        """
+      Then `<ファイル>:<行>` と Feature の名前を示すエラーを出力する
+      And 終了コードが 1 になる
 
     @component-integration
-    Scenario: 要件の識別子・Rule の文・シナリオとテストレベル・テストレポートへのリンクを表示する
-      Given pecot-workflow の `@req-001` の要件に、システムテストのシナリオが 1 つある
+    Scenario: 同じ名前が 2 つの主題に当たると、名前と 2 つの主題を示して終了コード 1 で終わる
+      Given 一時のリポに、`board_check` という MCP のツールとスキルがある。Feature が `board_check` の Rule に `@req-001` がある
+      When 開発者が `interface-spec requirements --root <一時のリポ>` を実行する
+        """
+        pnpm exec tsx libs/interface-spec/src/cli.ts requirements --root "$FIXTURE"
+        """
+      Then `board_check` と 2 つの主題を示すエラーを出力する
+      And 終了コードが 1 になる
+
+  @req-019
+  Rule: 要件は、Feature の名前と同じ主題のページの「機能要件」の表に出る
+    主題は、製品（`targets.json` の名前）・MCP のツールと Action（各製品の `generated.json` の `name`）・スキル（`plugins/*/skills/<名前>/SKILL.md` のディレクトリの名前）にする
+
+    @component-integration
+    Scenario: Feature の名前が MCP のツールなら、そのツールのページの表に要件の行が出る
+      Given 一時のリポの `.feature` の Feature が `aws_s3_ls` で、その Rule に `@req-001` がある
       When 開発者が、テストレポートを公開している側のサイトとして定義書のサイトを作成する
         """
-        PECOT_SITE_SIDE=dev uv run --locked --project libs/interface-spec/docs sphinx-build -b html "$SOURCE" "$OUTPUT"
+        sh -c "pnpm exec tsx libs/interface-spec/src/cli.ts requirements --root $FIXTURE > $REQUIREMENTS && PECOT_SITE_SIDE=dev uv run --locked --project libs/interface-spec/docs sphinx-build -W -b html $SOURCE $OUTPUT"
         """
-      Then pecot-workflow の要件のページに、`req-001`・Rule の文・シナリオの名前・「システムテスト」が表示される
-      And その要件に、`test-report/index.html?tags=%40req-001` へのリンクがある
+      Then aws_s3_ls のページの「機能要件」の表に、`req-001`・Rule の文・`test-report/index.html?tags=%40req-001` へのリンクの行がある
+      And その表に、定義書の振る舞いの項目の行は無い
+
+    @component-integration
+    Scenario: Feature の名前が Action なら、その Action のページの表に要件の行が出る
+      Given 一時のリポの `.feature` の Feature が `github ops` で、その Rule に `@req-001` がある
+      When 開発者が、テストレポートを公開している側のサイトとして定義書のサイトを作成する
+        """
+        sh -c "pnpm exec tsx libs/interface-spec/src/cli.ts requirements --root $FIXTURE > $REQUIREMENTS && PECOT_SITE_SIDE=dev uv run --locked --project libs/interface-spec/docs sphinx-build -W -b html $SOURCE $OUTPUT"
+        """
+      Then github ops の Action のページの「機能要件」の表に、`req-001`・Rule の文・テストレポートへのリンクの行がある
+
+    @component-integration
+    Scenario: Feature の名前が製品なら、その製品の共通仕様のページの表に要件の行が出る
+      Given 一時のリポに、Feature が `pecot-tools` の `@req-001` の Rule と、Feature が `pecot-actions` の `@req-002` の Rule がある
+      When 開発者が、テストレポートを公開している側のサイトとして定義書のサイトを作成する
+        """
+        sh -c "pnpm exec tsx libs/interface-spec/src/cli.ts requirements --root $FIXTURE > $REQUIREMENTS && PECOT_SITE_SIDE=dev uv run --locked --project libs/interface-spec/docs sphinx-build -W -b html $SOURCE $OUTPUT"
+        """
+      Then pecot-tools の共通仕様のページの「機能要件」の表に `req-001` の行があり、pecot-actions の共通仕様のページの表に `req-002` の行がある
+
+    @component-integration
+    Scenario: 要件の無い主題のページには、「機能要件」の見出しも表も出ない
+      Given 定義書に振る舞いの項目のある MCP のツールと製品があり、それを Feature の名前にした `@req` の Rule が無い
+      When 開発者が定義書のサイトを作成する
+        """
+        sh -c "pnpm exec tsx libs/interface-spec/src/cli.ts requirements --root $FIXTURE > $REQUIREMENTS && uv run --locked --project libs/interface-spec/docs sphinx-build -W -b html $SOURCE $OUTPUT"
+        """
+      Then サイトの作成が成功する
+      And そのツールのページと製品の共通仕様のページに、「機能要件」の見出しと表が無い
+
+    @component-integration
+    Scenario: スキルの名前の Feature の要件では、サイトの作成が止まらない
+      Given Feature が `w-quick` で、`plugins/pecot-workflow/skills/w-quick/SKILL.md` があり、その Rule に `@req-001` がある
+      When 開発者が定義書のサイトを作成する
+        """
+        sh -c "pnpm exec tsx libs/interface-spec/src/cli.ts requirements --root $FIXTURE > $REQUIREMENTS && uv run --locked --project libs/interface-spec/docs sphinx-build -W -b html $SOURCE $OUTPUT"
+        """
+      Then サイトの作成が成功する
+      And どのページの「機能要件」の表にも `req-001` は出ない
+
+    @component-integration
+    Scenario: Feature の名前がどの主題にも当たらない要件で、サイトの作成が止まる
+      Given Feature が `スライドの pptx への変換` で、その Rule に `@req-003` がある
+      When 開発者が定義書のサイトを作成する
+        """
+        sh -c "pnpm exec tsx libs/interface-spec/src/cli.ts requirements --root $FIXTURE > $REQUIREMENTS && uv run --locked --project libs/interface-spec/docs sphinx-build -W -b html $SOURCE $OUTPUT"
+        """
+      Then `<ファイル>:<行>` と Feature の名前を示して、サイトの作成が失敗する
+
+    @component-integration
+    Scenario: テストレポートを公開していない側では、リンクの列と「テストの結果がありません」を出さない
+      Given Feature が `aws_s3_ls` の Rule に `@req-001` がある
+      When 開発者が、テストレポートの無い側（PR 版）として定義書のサイトを作成する
+        """
+        sh -c "pnpm exec tsx libs/interface-spec/src/cli.ts requirements --root $FIXTURE > $REQUIREMENTS && PECOT_SITE_SIDE=pr PECOT_SITE_PR=1 uv run --locked --project libs/interface-spec/docs sphinx-build -W -b html $SOURCE $OUTPUT"
+        """
+      Then aws_s3_ls のページの「機能要件」の表に `req-001` と Rule の文の行があり、テストの列と `requirements.json` を読む印が無い
 
     @component
     Scenario: 結果の無い要件にだけ「テストの結果がありません」と表示する
-      Given 要件のページに `req-001` と `req-002` があり、`test-report/requirements.json` が `{"req-001": 2}` になっている
-      When 利用者が要件のページを開く
+      Given コマンドのページの「機能要件」の表に `req-001` と `req-002` があり、`test-report/requirements.json` が `{"req-001": 2}` になっている
+      When 利用者がそのページを開く
         """
         requirements.js が test-report/requirements.json を読む
         """
@@ -59,8 +126,8 @@ Feature: 公開サイトの要件
 
     @component
     Scenario: `requirements.json` を読めないときは、どの要件にもリンクだけを表示する
-      Given 要件のページに `req-001` と `req-002` があり、`test-report/requirements.json` を読めない
-      When 利用者が要件のページを開く
+      Given コマンドのページの「機能要件」の表に `req-001` と `req-002` があり、`test-report/requirements.json` を読めない
+      When 利用者がそのページを開く
         """
         requirements.js が test-report/requirements.json を読む
         """

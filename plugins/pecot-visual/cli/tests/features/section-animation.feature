@@ -1,5 +1,5 @@
 @system
-Feature: スライドの pptx への変換
+Feature: slide_convert
 
   @req-003
   Rule: 目視に委ねていた見た目の合否を、画像の比較で判定する
