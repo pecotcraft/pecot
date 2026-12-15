@@ -84,7 +84,8 @@ Phase 7 は、Rule に変換・合意し直す振る舞いを、#1214 の下の 
 ### Implementation for User Story 4
 
 - [ ] T015 [US4] .claude/rules/test-conventions.md の「テストレベル」の節の後に、contracts/test-level-rules.md の表と、その下の 4 つの項目を記載する。
-  同じファイルの「スキルの eval」から「計画のシナリオには使わない」を削除する。1 スキル 1 本の決まりは残す（research.md の R7）
+  同じファイルの「スキルの eval」から「計画のシナリオには使わない」を削除する。1 スキル 1 本の決まりは残す（research.md の R7）。
+  同じファイルの「従う考え方」の表を、要件は `@req-<番号>` の Rule、要件と結果は Rule のタグでたどる形に書き直す
 - [ ] T016 [US4] plugins/pecot-workflow/skills/w-help/references/plan-clarify.md のテストレベルの段落に、T015 と同じ表を記載する。案のシナリオのテストレベルを選ぶ文に、システムテストとシステム統合テストは Rule の下にだけ書くことを足す
 - [ ] T017 [P] [US4] plugins/pecot-workflow/agents/w-plan-reviewer.md の点検の項目に、システムテストとシステム統合テストのシナリオが Rules の Rule の下にあることを足す（research.md の R10）
 - [ ] T018 [P] [US4] plugins/pecot-workflow/cli/templates/comment/plan.md の、シナリオの名前の後ろに書くテストレベルの説明を、T016 の決まりに合わせる。見出しの構成は変えない
@@ -146,10 +147,13 @@ Phase 7 は、Rule に変換・合意し直す振る舞いを、#1214 の下の 
 
 ### Tests for User Story 2・6
 
-- [ ] T036 [P] [US2] libs/interface-spec/docs/tests/test_iface_defs.py の、振る舞いの項目の need とテストレポートへのリンクを描くテストを、描かないことを確かめるテストに直す。入力と出力の表の列が名前・型・必須・既定値だけになることを確かめるテストケースを足す
+- [ ] T036 [P] [US2] libs/interface-spec/docs/tests/test_iface_defs.py の、振る舞いの項目の need とテストレポートへのリンクを描くテストを、描かないことを確かめるテストに直す。入力と出力の表の列が名前・型・必須・既定値だけになることを確かめるテストケースを足す。
+  libs/interface-spec/tests/allure-reporter.test.ts に、`verifies` のテストの結果に tms のリンクが無く、tag は残ることを確かめるテストケースを足す
 - [ ] T037 [P] [US6] libs/interface-spec/docs/tests/test_site_text.py を作成し、contracts/site-pages.md の「チェック」のうち pytest の 4 つ（文章のファイルの無いツール・Action・resource、対応するものの無い文章のファイル、
       冒頭の段落が 3 文以上の文章、SKILL.md と MCP ツールの description の文をそのまま含む文章）を確かめるテストケースを書く
-- [ ] T038 [P] [US6] libs/interface-spec/tests/validate.test.ts に、定義書に `summary`・`details` の欄があるとエラーになるテストケースを足し、2 つの欄の日本語の確かめのテストを削除する
+- [ ] T038 [P] [US6] libs/interface-spec/tests/validate.test.ts に、定義書の項目と resource に `summary`・`details` の欄があるとエラーになるテストケースと、
+  `behaviors` が空の項目が通るテストケースを足し、2 つの欄の日本語の確かめのテストを削除する。
+  libs/interface-spec/tests/field-map.test.ts の `definedFields()` の期待結果から `summary`・`details` を外す
 - [ ] T039 [US2] T036〜T038 に絞ってテストを実行し、不合格になることを記録する
 
 ### Implementation for User Story 2・6
@@ -158,12 +162,15 @@ Phase 7 は、Rule に変換・合意し直す振る舞いを、#1214 の下の 
   今の summary・details の文は写さず、人が読む文章として書き直す。japanese-writing スキルに従い、textlint を通す
 - [ ] T041 [US2] libs/interface-spec/docs/_ext/iface_defs.py から、`behavior` の need・`report_href`・`report_cell`・`_behavior_table` など振る舞いの項目を描く処理と、summary・details を読む処理を削除する。
       ページの冒頭に T040 の文章を取り込み、入力と出力の表から説明の列を削除する。
-  libs/interface-spec/docs/conf.py の `needs_types` から `behavior` を削除する
-- [ ] T042 [US6] 次の 4 つの定義書のすべての項目から `summary`・`details` を削除する。
+  libs/interface-spec/docs/conf.py の `needs_types` から `behavior` を削除する。
+  libs/interface-spec/src/vitest/verifies.ts の `tms` と、libs/interface-spec/src/vitest/allure-reporter.ts の `links.tms` を削除する。tag は残す
+- [ ] T042 [US6] 次の 4 つの定義書のすべての項目と resource から `summary`・`details` を削除する。
   plugins/pecot-workflow/interface/authored.yaml・plugins/pecot-visual/interface/authored.yaml・
   plugins/pecot-tools/interface/authored.yaml・actions/interface/authored.yaml。
-  libs/interface-spec/src/domain/schema.ts と libs/interface-spec/src/domain/validate.ts から、2 つの欄の定義と日本語の確かめを削除し、欄があればエラーにする
-- [ ] T043 [P] [US6] .claude/rules/pages-site.md に、サイト用の文章の場所と書き方（contracts/site-pages.md）を記載する
+  libs/interface-spec/src/domain/schema.ts と libs/interface-spec/src/domain/validate.ts から、2 つの欄の定義と日本語の確かめを削除し、欄があればエラーにする。
+  libs/interface-spec/src/domain/field-map.ts の対応表から 2 つの欄を外す。schema.ts の `behaviors` の `min(1)` を外す（research.md の R5）
+- [ ] T043 [P] [US6] .claude/rules/pages-site.md に、サイト用の文章の場所と書き方（contracts/site-pages.md）を記載する。
+  同じファイルの、振る舞いの項目の「テスト」の列から `?tags=<ID>` へ移り、`permalink.html?id=<ID>` へ戻る説明を、要件のページと `?tags=%40req-<番号>` の形に書き直す
 - [ ] T044 [US2] T036〜T038 のテストと `pnpm exec nx run interface-spec:lint-defs` を実行して合格を確かめ、quickstart の 4 を実行して、ツールと Action のページに振る舞いの項目・summary・details が無いことを PR の本文に記載する（SC-002）
 
 **Checkpoint**: サイトに振る舞いの項目が表示されず、ツールと Action のページが人が読む文章になる
@@ -222,7 +229,8 @@ Phase 7 は、Rule に変換・合意し直す振る舞いを、#1214 の下の 
 
 - [ ] T055 main の `.feature` と `test-levels.txt` から、Rule の下に無いシステムテストとシステム統合テストを、確かめる対象（スキル・MCP ツール・ワークフローの雛形）ごとに数える（research.md の R9）
 - [ ] T056 定義書の振る舞いの項目を、確かめる対象（MCP ツール・Action）ごとに数える（research.md の R5）
-- [ ] T057 T055・T056 と、T033 で照らせなかった Rule を、確かめる対象ごとに 1 つの Issue にまとめ、w-ready で #1214 の下に起票する。本文には、対象の振る舞いの項目の ID、Rule の外のテスト、照らせなかった Rule を記載する
+- [ ] T057 T055・T056 と、T033 で照らせなかった Rule を、確かめる対象ごとに 1 つの Issue にまとめ、w-ready で #1214 の下に起票する。本文には、対象の振る舞いの項目の ID、Rule の外のテスト、照らせなかった Rule を記載する。
+  振る舞いの項目を含む Issue には、Phase 4 の Issue を前提（blocked by）に付ける（research.md の R5）
 
 **Checkpoint**: Rule に変換・合意し直すものが、すべて #1214 の下の Issue にある
 

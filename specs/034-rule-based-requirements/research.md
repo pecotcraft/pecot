@@ -19,7 +19,14 @@
 - 外部のシステムを偽物に替えたテストは、外部のシステムとのインタフェースを確かめないので、システム統合テストにしない
 - 受け入れテストは、今の決まりのとおり使わない
 
-**根拠**: 2.2.1 の本文（`.pecot/work/1215/dl/syl.txt` の 1200〜1250 行）。2.2.1 はテストレベルの上下を定めない。上下は 5.1.6 が段の性質（上の段ほど粒度が粗く、独立性が低く、実行の時間が長い）で定め、段に 2.2.1 のテストレベルを使えるとする（同じファイルの 2284〜2308 行）。
+**根拠**: [ISTQB CTFL シラバス v4.0.1](https://www.istqb.org/wp-content/uploads/2024/11/ISTQB_CTFL_Syllabus_v4.0.1.pdf) の 2 つの節。
+
+- 2.2.1「Test Levels」（28 ページ）は、5 つのテストレベルを並べ、上下を定めない。
+  システム統合テストは "focuses on testing the interfaces of the system under test and other systems and external services" とする
+- 5.1.6「Test Pyramid」（50 ページ）は、段の性質で上下を定める。
+  "The higher the layer, the lower the test granularity, the lower the test isolation ... and the higher the test execution time."
+  段には "Other test levels (see section 2.2.1) can also be used." とする
+
 今の「広さの順」と、偽物の相手で足りるとするシステム統合テストの当て方は、2.2.1 に根拠が無い（#1158、PR #1167 で入った）。憲章 IX も、外部とつなぐテストに実物を使うことを定めている。
 
 **退けた案**: 今の定義を変更せず、値だけを改めて付与する案。定義が 2.2.1 と食い違ったままになるため退けた。
@@ -66,9 +73,10 @@
 **決定**: 振る舞いの項目を、確かめる対象（MCP ツール・Action）ごとに #1214 の下の Issue に起票し、各 Issue の計画で Rule とシナリオに変換して合意する。
 
 1. 合意した Rule を `.feature` に記載し、要件の識別子を付与する。項目を確かめていた vitest は、Rule のシナリオのテストにするか、Rule のシナリオ以外のテストとして残すかを、その計画で決める
-2. 合意した項目を定義書から削除し、テストの `verifies` を削除する
+2. 合意した項目を定義書から削除し、テストの `verifies` を削除する。
+   項目を 0 件にできるよう、Phase 4 で `behaviors` の `min(1)` を外す。変換の Issue は Phase 4 の Issue を前提にする
 3. すべての項目を変換した後に、定義書の `behaviors` の欄、`verifies` の関数、`interface-spec:lint-defs` の項目の確かめを削除する
-4. 憲章 III は、この分解の PR で、公開面の振る舞いを Rule として `.feature` に記載する決まりに改正した（7.0.0）。変換するまでの `behaviors` と `verifies` の扱いは憲章に書かず、FR-006 に従う。新しい項目は足さない
+4. 憲章 III は、この分解の PR で、公開面の振る舞いを Rule として `.feature` に記載する決まりに改正した（7.0.0）。変換するまでの `behaviors` と `verifies` の扱いは憲章に書かず、FR-006 に従う。Phase 4 で `behaviors` を空にできるようにした後は、新しい項目を足さない
 
 変換するまでは、項目の ID を付与した vitest の結果をテストレポートに記録し、サイトには表示しない。
 

@@ -16,7 +16,7 @@
     要件の書き方を Rule の 1 つにし、振る舞いの項目と Rule の 2 つの決まりを並べて残さない。
     憲法は pecot だけの原則なので、原則と読み替えを分けずに 1 つの本文で書く
   Backward compatibility: 定義書の振る舞いの項目 638 件と verifies は、#1214 の Issue で Rule に変換するまで残る。
-    変換の間は interface-spec:lint-defs が残る項目を確かめる。新しい項目は足さない。
+    変換の間は interface-spec:lint-defs が残る項目を確かめる。#1214 の Phase 4 で behaviors を空にできるようにした後は、新しい項目は足さない。
     Rule の外の今のシステムテストとシステム統合テストも、#1214 の Issue で Rule に合意し直すまで残る。
     III と IX の名前で条を指す過去の specs の成果物は、書き換えない
   Added principles: なし
