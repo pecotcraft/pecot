@@ -41,6 +41,7 @@ _INCLUDED = [
     "pecot-tools:test-release",
     "pecot-visual:test-cli",
     "pecot-visual:test-compare",
+    "pecot-visual:test-features",
     "pecot-visual:test-features-records",
     "pecot-visual:test-hooks",
     "pecot-visual:test-release",

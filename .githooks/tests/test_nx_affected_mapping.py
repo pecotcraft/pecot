@@ -835,7 +835,7 @@ _PECOTV_TEST_LANES = {
             # 1 パッケージのソースだけの変更は、そのソースを読むテストスイートだけが選ばれる。
             (
                 "plugins/pecot-visual/cli/src/version.ts",
-                {"pecot-visual:test-cli", "pecot-visual:test-compare"},
+                {"pecot-visual:test-cli", "pecot-visual:test-compare", "pecot-visual:test-features"},
             ),
             ("plugins/pecot-tools/cli/src/version.ts", {"pecot-tools:test-cli"}),
             # テストレベルの表は production から外すので、その project のテストスイートだけに届く (#813)。

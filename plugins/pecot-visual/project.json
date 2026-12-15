@@ -90,10 +90,32 @@
         "test-compare",
         "test-release",
         "test-skills",
+        "test-features",
         "test-features-records"
       ],
       "metadata": {
         "description": "CI と manual の stage の nx-affected-tests が起動する、テスト全体の起点となる target。各テストスイート（test-*）はそれぞれの inputs でキャッシュされ、入力の変わったテストスイートだけが実行される。"
+      }
+    },
+    "test-features": {
+      "executor": "nx:run-commands",
+      "inputs": [
+        "{projectRoot}/cli/src/**/*",
+        "{projectRoot}/cli/tests/features/**/*",
+        "{projectRoot}/cli/package.json",
+        "{workspaceRoot}/libs/scenario-runs/src/cucumber/**/*",
+        "{workspaceRoot}/libs/scenario-runs/package.json",
+        "runtime",
+        "env"
+      ],
+      "outputs": ["{projectRoot}/test-results/test-features/allure-results"],
+      "dependsOn": ["install"],
+      "metadata": {
+        "description": "cli/tests/features/ の Scenario のうち、@system の無いものを Cucumber.js で実行する。step 定義は cli/src を直に読む。"
+      },
+      "options": {
+        "command": "rm -rf test-results/test-features/allure-results && pnpm exec cucumber-js --config cli/tests/features/cucumber.mjs --tags 'not @system' --format-options '{\"resultsDir\":\"test-results/test-features/allure-results\"}'",
+        "cwd": "plugins/pecot-visual"
       }
     },
     "test-features-system": {
