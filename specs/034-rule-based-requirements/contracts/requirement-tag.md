@@ -30,6 +30,7 @@ Feature: w-active
 | 識別子の重複 | pre-commit の `check-features`、サイトの作成 | `<ファイル>:<行>: requirement id '<識別子>' is also used at <ファイル>:<行>` |
 | 識別子の形式 | pre-commit の `check-features` | `<ファイル>:<行>: requirement id must be @req-<number>` |
 | 識別子の場所 | pre-commit の `check-features` | `<ファイル>:<行>: requirement id belongs on a Rule` |
+| 1 つの Rule の識別子の数 | pre-commit の `check-features` | `<ファイル>:<行>: requirement id must be 1 per Rule` |
 
 ## テストレポートへのリンク
 

@@ -627,9 +627,47 @@ def main(
     if code != 0:
         print(f"ERROR: allure generate が {code} で終わりました", file=sys.stderr)
         return code
+    write_requirements(
+        output, [root / wanted[name] for name in sorted(wanted) if name not in missing]
+    )
     if history is not None and history.is_file():
         escape_line_separators(history)
     return code
+
+
+_REQUIREMENT_TAG = re.compile(r"@req-(?:\d{3}|[1-9]\d{3,})")
+
+
+def requirement_counts(results: list[Path]) -> dict[str, int]:
+    """結果の `tag` のラベルのうち `@req-<番号>` の形ごとに、結果の数を数える。キーは `@` を除いた値。"""
+    counts: dict[str, int] = {}
+    for directory in results:
+        for file in sorted(directory.glob("*-result.json")):
+            try:
+                result = json.loads(file.read_text(encoding="utf-8"))
+            except (OSError, ValueError):
+                continue
+            labels = result.get("labels", []) if isinstance(result, dict) else []
+            # 1 つの結果に同じタグが重なっても 1 件と数える
+            tags = {
+                label["value"]
+                for label in labels
+                if isinstance(label, dict)
+                and label.get("name") == "tag"
+                and isinstance(label.get("value"), str)
+                and _REQUIREMENT_TAG.fullmatch(label["value"])
+            }
+            for tag in tags:
+                counts[tag[1:]] = counts.get(tag[1:], 0) + 1
+    return dict(sorted(counts.items()))
+
+
+def write_requirements(output: Path, results: list[Path]) -> None:
+    """`--output` の直下に、要件ごとの結果の数を書く（結果の無い要件はキーを持たない）。"""
+    output.mkdir(parents=True, exist_ok=True)
+    (output / "requirements.json").write_text(
+        json.dumps(requirement_counts(results), ensure_ascii=False) + "\n", encoding="utf-8"
+    )
 
 
 def escape_line_separators(history: Path) -> None:

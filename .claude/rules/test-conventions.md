@@ -514,6 +514,8 @@ Feature: w-quick
 
 `tests/features/` の下の `.feature` は、pre-commit の hook `check-features` が止めます。本体は `.githooks/pre-commit/check-features.mjs` です。
 hook は、`@cucumber/gherkin` で読み、Cucumber.js が実行する単位（pickle）で判定します。
+要件の識別子の重複は、渡したファイルのほかに、root の下のすべての `tests/features/` の `.feature` を読んで確かめます。
+root の既定はリポのルートで、`--root <dir>` で替えます。
 
 - `Background` の step は、Scenario の step の前に並べて数える。`Rule` の中の `Background` も同じ
 - `And`・`But` の step は、直前の step と同じ種類として数える
@@ -532,6 +534,10 @@ hook は、`@cucumber/gherkin` で読み、Cucumber.js が実行する単位（p
 | 種類の決まらない step がある（`*` の step、Scenario の先頭の `And`・`But`） | `step '* …' has no Given, When or Then kind` |
 | When の step に doc string が無い | `When step 'When …' has no doc string` |
 | `@eval` の無い Scenario が、子のエージェントを起動する | `step '…' loads a child agent; tag the scenario @eval`・`When step '…' starts a child agent; tag the scenario @eval` |
+| 要件の識別子 `@req-…` が `@req-<3 桁以上の数>` の形でない | `requirement id must be @req-<number>` |
+| 要件の識別子が Feature・Scenario・Examples に付いている | `requirement id belongs on a Rule` |
+| 1 つの Rule に要件の識別子が 2 つ以上ある | `requirement id must be 1 per Rule` |
+| 要件の識別子が、ほかの Rule と重なる | `requirement id '@req-…' is also used at <ファイル>:<行>` |
 
 文言の後ろには `(see "シナリオの書式（Gherkin）" in .claude/rules/test-conventions.md)` が付きます。
 hook は `error: <パス>:<行>: <文言>` の形で表示します。
