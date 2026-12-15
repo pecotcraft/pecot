@@ -34,16 +34,16 @@ const SECOND_IMAGE_RGB: readonly [number, number, number] = [160, 80, 200]
 const ANNOTATION_RED: readonly [number, number, number] = [0xFF, 0x00, 0x00]
 const IMAGE_COLOR_TOLERANCE = 2
 
-/**
-画像の表示幅 (pt)。fitToWidth=1 の A4 横で、1920x1080 の縦はこの 9/16 倍。
-*/
-const IMAGE_DISPLAY_WIDTH_PT = 720
 const IMAGE_ASPECT = 16 / 9
 /**
 1920x1080 の画像を縮小した表示の大きさ (px)。吹き出しの枠の位置を相対座標へ換算する。
 */
 const SHOT_DISPLAY_WIDTH_PX = 960
 const SHOT_DISPLAY_HEIGHT_PX = 540
+/**
+画像の表示幅 (pt)。fitToWidth=1 で、吹き出しの枠の右端までの幅が 720pt に縮む。
+*/
+const IMAGE_DISPLAY_WIDTH_PT = 720 * SHOT_DISPLAY_WIDTH_PX / (SHOT_DISPLAY_WIDTH_PX + CALLOUT_GAP_PX + CALLOUT_WIDTH_PX)
 /**
 ページ分割で画像が割れていれば 16:9 から大きくずれる。
 */

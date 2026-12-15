@@ -25,6 +25,7 @@ import type {
 import {
   CALLOUT_INSET_X_PX,
   CALLOUT_INSET_Y_PX,
+  CALLOUT_LINE_HEIGHT_PX,
   DEFAULT_ROW_HEIGHT_POINTS,
   EMU_PER_PIXEL,
   LABEL_COLUMN,
@@ -312,6 +313,10 @@ const CALLOUT_FONT_SIZE = 1100
 const CALLOUT_INSET_X_EMU = (CALLOUT_INSET_X_PX * EMU_PER_PIXEL).toString()
 const CALLOUT_INSET_Y_EMU = (CALLOUT_INSET_Y_PX * EMU_PER_PIXEL).toString()
 /**
+callout の行送り (1/100 pt)。layout の CALLOUT_LINE_HEIGHT_PX と同じ高さに固定し、枠の高さの見積もりと描画をそろえる。
+*/
+const CALLOUT_LINE_SPACING = Math.round(CALLOUT_LINE_HEIGHT_PX * 75)
+/**
 最初に振る shape id。0 と 1 は避ける (ドキュメント全体の shape id と衝突させない)。
 */
 const FIRST_SHAPE_ID = 2
@@ -387,7 +392,7 @@ export function buildSheetXml(layout: Readonly<EvidenceLayout>): string {
     + `<sheetFormatPr defaultRowHeight="${DEFAULT_ROW_HEIGHT_POINTS.toString()}" customHeight="1"/>`
     + `<cols>`
     + colXml(LABEL_COLUMN, LABEL_COLUMN_WIDTH)
-    + colXml(VALUE_COLUMN, VALUE_COLUMN_WIDTH)
+    + colXml(VALUE_COLUMN, columnWidth(layout.valueColumnWidthPx))
     + `</cols>`
     + `<sheetData>${buildRowsXml(layout.rows)}</sheetData>`
     + `<pageMargins left="${PAGE_MARGIN_SIDE.toString()}" right="${PAGE_MARGIN_SIDE.toString()}"`
@@ -683,7 +688,7 @@ function calloutParts(shape: Readonly<CalloutShape>): ShapeParts {
     // 省くとここだけアプリ既定フォントになる。和文には a:ea が働くため、latin と両方置く。
     textBody: `<xdr:txBody><a:bodyPr wrap="square" lIns="${CALLOUT_INSET_X_EMU}" tIns="${CALLOUT_INSET_Y_EMU}"`
       + ` rIns="${CALLOUT_INSET_X_EMU}" bIns="${CALLOUT_INSET_Y_EMU}" anchor="ctr"/>`
-      + `<a:p><a:pPr algn="l"/><a:r>`
+      + `<a:p><a:pPr algn="l"><a:lnSpc><a:spcPts val="${CALLOUT_LINE_SPACING.toString()}"/></a:lnSpc></a:pPr><a:r>`
       + `<a:rPr lang="ja-JP" sz="${CALLOUT_FONT_SIZE.toString()}">`
       + `<a:solidFill><a:srgbClr val="${CALLOUT_TEXT_COLOR}"/></a:solidFill>`
       + `<a:latin typeface="${FONT_NAME}"/><a:ea typeface="${FONT_NAME}"/></a:rPr>`

@@ -68,8 +68,7 @@ export const CAPTION_GAP_ROWS = 1
 */
 export const EMU_PER_PIXEL = 9525
 /**
-注記図形の最小辺 (px)。丸めで幅か高さが 0 になる図形 (純水平・垂直の矢印、
-極小の box) は描画されず、callout では adj の除数も 0 になるため下限を設ける。
+注記図形の最小辺 (px)。純水平・純垂直の矢印と極小の強調枠は、丸めると幅か高さが 0 になり描画されない。
 */
 const MIN_SHAPE_SIZE_PX = 1
 /**
@@ -98,6 +97,11 @@ export const CALLOUT_LINE_HEIGHT_PX = 18
 */
 const FULL_WIDTH_CHAR_PX = 14.7
 const HALF_WIDTH_CHAR_PX = 7.3
+/**
+空白を除く半角の ASCII の並び (1 語) か、ほかの 1 文字。
+*/
+// eslint-disable-next-line security/detect-unsafe-regex -- 2 つの選択肢は重ならず、backtracking しない
+const HALF_WIDTH_WORD_OR_CHARACTER = /[\u{21}-\u{7E}]+|[\s\S]/gu
 
 /**
 ラベル・タイトル・キャプション・画像を置く列 (1-based)。MARGIN_LEFT_COL の次の列 = B。
@@ -311,6 +315,10 @@ export interface EvidenceLayout {
   内容がある最終行 (1-based)。dimension ref の終端に使う。
   */
   readonly lastRow: number
+  /**
+  値列の表示幅 (px)。吹き出しがあれば、帯の右端が枠の右端とそろう幅まで広げる。
+  */
+  readonly valueColumnWidthPx: number
 }
 
 /**
@@ -371,12 +379,16 @@ export function buildEvidenceLayout(input: Readonly<EvidenceLayoutInput>): Evide
     nextRow = lastRow + 1 + ITEM_GAP_ROWS
   }
 
-  return { sheetName: SHEET_NAME, rows, placements, lastRow }
+  const contentWidthPx = Math.max(
+    DISPLAY_WIDTH_PX,
+    ...placements.map(placement => Math.ceil(placement.drawingWidthEmu / EMU_PER_PIXEL)),
+  )
+  return { sheetName: SHEET_NAME, rows, placements, lastRow, valueColumnWidthPx: contentWidthPx - LABEL_COLUMN_WIDTH_PX }
 }
 
 /**
 ラベル列に文言を置き、値列は装飾専用セルで埋める帯 1 行。2 セルに同じ塗りを与えて
-2 列ぶん (= DISPLAY_WIDTH_PX ぶん) の帯にする。罫線だけは左右で別書式にして帯の
+2 列ぶん (= 描画の最大の幅) の帯にする。罫線だけは左右で別書式にして帯の
 内側の辺を落とす (同じ書式にすると B/C 境界に縦線が残る)。mergeCells は使わない —
 merge しても各セルへの塗りは要るので、得るものがない。
 */
@@ -458,7 +470,7 @@ function toAnnotationShapes(
     switch (annotation.type) {
       case 'callout': {
         const placed = calloutBoxes.get(annotation)
-        if (placed === undefined) throw new Error('吹き出しの枠が配置されていません')
+        if (placed === undefined) throw new Error('callout box is not placed')
         return [
           { kind: 'callout', text: annotation.text, ...toEmu(placed.box) },
           toArrowShape({ x: placed.box.left, y: placed.middleY }, placed.anchor),
@@ -517,18 +529,39 @@ function calloutHeightPx(text: string): number {
   return countWrappedLines(text, CALLOUT_WIDTH_PX - CALLOUT_INSET_X_PX * 2) * CALLOUT_LINE_HEIGHT_PX + CALLOUT_INSET_Y_PX * 2
 }
 
+/**
+空白を含まない半角の並びは 1 語として、語の切れ目で折り返す。行より長い語だけを文字の単位で折り返す。
+*/
 function countWrappedLines(text: string, lineWidthPx: number): number {
   let lines = 1
   let width = 0
-  for (const character of text) {
-    const characterWidth = isHalfWidth(character) ? HALF_WIDTH_CHAR_PX : FULL_WIDTH_CHAR_PX
-    if (width + characterWidth > lineWidthPx && width > 0) {
-      lines += 1
-      width = 0
+  const tokens = text.match(HALF_WIDTH_WORD_OR_CHARACTER) ?? []
+  for (const token of tokens) {
+    const tokenWidth = textWidthPx(token)
+    if (tokenWidth <= lineWidthPx) {
+      if (width > 0 && width + tokenWidth > lineWidthPx) {
+        lines += 1
+        width = 0
+      }
+      width += tokenWidth
+      continue
     }
-    width += characterWidth
+    for (const character of token) {
+      const characterWidth = textWidthPx(character)
+      if (width > 0 && width + characterWidth > lineWidthPx) {
+        lines += 1
+        width = 0
+      }
+      width += characterWidth
+    }
   }
   return lines
+}
+
+function textWidthPx(text: string): number {
+  let width = 0
+  for (const character of text) width += isHalfWidth(character) ? HALF_WIDTH_CHAR_PX : FULL_WIDTH_CHAR_PX
+  return width
 }
 
 function isHalfWidth(character: string): boolean {

@@ -7,8 +7,10 @@ import type { AssertWorld } from '../../../../../../../libs/scenario-runs/src/cu
 import type { CalloutShape, EvidenceImageSource, EvidenceLayout, ImagePlacement } from '../../../../src/domain/evidence-xlsx/layout.js'
 import { buildEvidenceLayout, EMU_PER_PIXEL, ROW_HEIGHT_PX } from '../../../../src/domain/evidence-xlsx/layout.js'
 import { buildDrawingXml } from '../../../../src/domain/evidence-xlsx/ooxml.js'
-import type { Annotation, EvidenceSpecParseResult } from '../../../../src/domain/evidence-xlsx/spec-schema.js'
-import { parseEvidenceSpec } from '../../../../src/domain/evidence-xlsx/spec-schema.js'
+import { Writable } from 'node:stream'
+
+import { errorData, executeEvidenceCreate } from '../../../../src/commands/evidence-xlsx/create.js'
+import type { Annotation } from '../../../../src/domain/evidence-xlsx/spec-schema.js'
 
 const ANCHOR = { x: 0.44, y: 0.33 }
 const POINTS_TO_PX = 96 / 72
@@ -21,7 +23,7 @@ interface CalloutState {
   layout?: EvidenceLayout
   drawingXml?: string
   spec?: unknown
-  parsed?: EvidenceSpecParseResult
+  failure?: Readonly<Record<string, unknown>>
 }
 
 const states = new WeakMap<AssertWorld, CalloutState>()
@@ -127,9 +129,25 @@ When('xlsx を生成する', function (this: AssertWorld, _block: string) {
   state.drawingXml = buildDrawingXml(state.layout.placements)
 })
 
-When('evidence_create を実行する', function (this: AssertWorld, _block: string) {
+When('evidence_create を実行する', async function (this: AssertWorld, _block: string) {
   const state = stateOf(this)
-  state.parsed = parseEvidenceSpec(state.spec)
+  const discard = new Writable({
+    write: (_chunk, _encoding, done) => {
+      done()
+    },
+  })
+  try {
+    await executeEvidenceCreate({ input: 'spec.json', out: 'out.xlsx' }, {
+      stdout: discard,
+      stderr: discard,
+      readFile: () => Promise.resolve(JSON.stringify(state.spec)),
+      lintText: () => Promise.resolve([]),
+      writeWorkbook: () => Promise.reject(new Error('writeWorkbook must not be called')),
+    })
+  }
+  catch (error: unknown) {
+    state.failure = errorData(error)
+  }
 })
 
 Then('注記の枠の左端は画像の右端より右にあり、枠の縦の中心は指し先の高さにそろう', function (this: AssertWorld) {
@@ -225,9 +243,10 @@ Then('次の項目のキャプションの行は、最後の枠の下端より�
 })
 
 Then('invalid-spec になり、items[0].annotations[0].box が未知のキーとして列挙される', function (this: AssertWorld) {
-  const { parsed } = stateOf(this)
+  const { failure } = stateOf(this)
+  const detail = typeof failure?.['detail'] === 'string' ? failure['detail'] : ''
   assert.deepEqual(
-    parsed?.ok === false ? parsed.errors : parsed,
-    [{ path: 'items[0].annotations[0].box', message: 'unknown key' }],
+    { reason: failure?.['reason'], errors: detail.split('\n').map(line => line.trim()).filter(line => line.startsWith('- ')) },
+    { reason: 'invalid-spec', errors: ['- items[0].annotations[0].box: unknown key'] },
   )
 })

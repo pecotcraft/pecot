@@ -53,6 +53,6 @@ Feature: エビデンスの xlsx の吹き出しの注記
       Given 吹き出しの注記に box を記述した仕様 JSON がある
       When evidence_create を実行する
         """
-        parseEvidenceSpec
+        executeEvidenceCreate
         """
       Then invalid-spec になり、items[0].annotations[0].box が未知のキーとして列挙される

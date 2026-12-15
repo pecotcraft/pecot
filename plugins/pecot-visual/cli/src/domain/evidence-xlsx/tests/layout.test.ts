@@ -513,6 +513,40 @@ describe('buildEvidenceLayout — 注記図形の導出', () => {
   })
 })
 
+describe('buildEvidenceLayout — 吹き出しの枠と帯の幅', () => {
+  it('行末をまたぐ英単語は、語の頭から次の行に送って枠の行数を数える', async () => {
+    await explains('吹き出しの枠の高さを求める `buildEvidenceLayout` のテストです。行末をまたぐ英単語を含む文言を渡した場合に、英単語を分けずに次の行へ送った行数（3 行）で、枠の高さを決めることを確認します。')
+    // 内側の幅 220px。1 文字ずつ折り返すと 2 行に収まるが、Downloading を丸ごと送ると 3 行になる。
+    const text = givenStepSync('全角 13 文字の後に、行末をまたぐ英単語と全角 10 文字が続く文言の吹き出しがある', () => `${'あ'.repeat(13)} Downloading${'あ'.repeat(10)}`)
+    const shapes = whenStepSync('注記の図形を求める', () => shapesOf([{ type: 'callout', text, anchor: { x: 0.5, y: 0.5 } }]))
+
+    thenStepSync('枠の高さが 3 行と上下の余白の 64px になる', () => {
+      expect(shapes[0]?.heightEmu).toBe(64 * EMU_PER_PIXEL)
+    })
+  })
+
+  it('吹き出しがあると、値の列の幅を枠の右端まで広げ、無いと画像の幅に合わせる', async () => {
+    await explains('帯の幅を決める `buildEvidenceLayout` のテストです。値の列の幅が、吹き出しのある画像を含む場合は枠の右端までの 1100px、吹き出しの無い場合は画像の幅と同じ 820px になることを確認します。')
+    const callout: Annotation = { type: 'callout', text: '注記', anchor: { x: 0.5, y: 0.5 } }
+    const inputs = givenStepSync('吹き出しのある画像と、注記の無い画像の 2 通りの入力がある', () => ({
+      withCallout: [{
+        item: { imagePath: '/img/a.png', caption: 'a', annotations: [callout] },
+        width: 1920,
+        height: 1080,
+      }],
+      plain: [image(1920, 1080)],
+    }))
+    const widths = whenStepSync('2 通りの入力からレイアウトを作成し、値の列の幅を読む', () => ({
+      withCallout: buildEvidenceLayout({ ...HEADER, extraHeaders: [], images: inputs.withCallout }).valueColumnWidthPx,
+      plain: buildEvidenceLayout({ ...HEADER, extraHeaders: [], images: inputs.plain }).valueColumnWidthPx,
+    }))
+
+    thenStepSync('吹き出しがあれば 1100px、無ければ 820px になる', () => {
+      expect(widths).toStrictEqual({ withCallout: 1100, plain: 820 })
+    })
+  })
+})
+
 describe('buildEvidenceLayout — 複数項目の行送り', () => {
   it('項目の間に ITEM_GAP_ROWS の空行を入れ、通し番号を 1 から順に付ける', async () => {
     await explains('エビデンスのシートの行と画像の配置を作成する `buildEvidenceLayout` の、複数の項目のテストです。画像が 3 枚ある場合に、項目の間へ空行を入れ、通し番号を 1 から順に付けて、キャプションと画像の位置、最終行を求めることを確認します。')

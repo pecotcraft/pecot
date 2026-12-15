@@ -590,6 +590,17 @@ describe('列幅換算', () => {
   })
 })
 
+describe('buildSheetXml — 吹き出しのある帯の幅', () => {
+  it('レイアウトの値の列の幅を、宣言したピクセル数に戻る列幅で出力する', async () => {
+    await explains('シートの XML を作成する `buildSheetXml` の列の幅のテストです。吹き出しで値の列が 1100 ピクセルに広がったレイアウトを渡した場合に、Excel の逆換算で 1100 ピクセルに戻る列幅を出力することを確認します。')
+    const layout = givenStepSync('値の列の幅が 1100 ピクセルのレイアウトがある', () => ({ ...singleImageLayout(), valueColumnWidthPx: 1100 }))
+    const width = whenStepSync('シートの XML から値の列の幅を読む', () => Number(/<col min="3" max="3" width="([\d.]+)"/.exec(buildSheetXml(layout))?.[1]))
+    thenStepSync('値の列の幅が 157.140625 で、逆換算で 1100 ピクセルに戻る', () => {
+      expect([width, columnWidthToPixels(width)]).toStrictEqual([157.140625, 1100])
+    })
+  })
+})
+
 describe('buildStylesXml — theme 非依存', () => {
   it('theme を参照せず、色には 8 桁の ARGB だけを使う', async () => {
     await explains('スタイルの XML を作成する `buildStylesXml` のテストです。XML に `theme` の参照を含まず、`rgb` で指定したすべての色が 8 桁の 16 進数であることを確認します。')
@@ -741,7 +752,7 @@ describe('buildDrawingXml — 注記図形', () => {
         + `<a:ln w="28575"><a:solidFill><a:srgbClr val="FF0000"/></a:solidFill></a:ln>`
         + `</xdr:spPr>`
         + `<xdr:txBody><a:bodyPr wrap="square" lIns="95250" tIns="47625" rIns="95250" bIns="47625" anchor="ctr"/>`
-        + `<a:p><a:pPr algn="l"/><a:r>`
+        + `<a:p><a:pPr algn="l"><a:lnSpc><a:spcPts val="1350"/></a:lnSpc></a:pPr><a:r>`
         + `<a:rPr lang="ja-JP" sz="1100"><a:solidFill><a:srgbClr val="000000"/></a:solidFill>`
         + `<a:latin typeface="Yu Gothic"/><a:ea typeface="Yu Gothic"/></a:rPr>`
         + `<a:t>ログインボタン</a:t>`
