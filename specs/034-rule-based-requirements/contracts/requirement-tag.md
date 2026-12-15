@@ -6,9 +6,9 @@
 |---|---|
 | 形 | `@req-<番号>`。番号は 3 桁以上の数で、3 桁に満たないときは先頭を 0 で埋める（例: `@req-007`） |
 | 付与する場所 | `Rule:` の行の直前。1 つの Rule に 1 つ |
-| 一意 | 収集の対象のすべての `.feature` の中で一意 |
+| 一意 | `libs/` を含む、リポのすべての `.feature` の中で一意 |
 | 新しい番号 | リポの最大の番号に 1 を足した値 |
-| 付与しない所 | `Feature:` と `Scenario:` の行、`libs/` の `.feature` |
+| 付与しない所 | `Feature:` と `Scenario:` の行 |
 
 例:
 
@@ -30,7 +30,6 @@ Feature: w-active
 | 識別子の重複 | pre-commit の `check-features`、サイトの作成 | `<ファイル>:<行>: requirement id '<識別子>' is also used at <ファイル>:<行>` |
 | 識別子の形式 | pre-commit の `check-features` | `<ファイル>:<行>: requirement id must be @req-<number>` |
 | 識別子の場所 | pre-commit の `check-features` | `<ファイル>:<行>: requirement id belongs on a Rule` |
-| `libs/` の識別子 | pre-commit の `check-features` | `<ファイル>:<行>: requirement id is not allowed under libs/` |
 
 ## テストレポートへのリンク
 

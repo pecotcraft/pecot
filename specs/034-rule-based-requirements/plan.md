@@ -37,7 +37,7 @@
 
 **Constraints**: 振る舞いの項目と `verifies` は、Rule に変換した後に削除する（FR-006）。憲章 III はこの分解の PR で改正した（7.0.0）。eval の本数と実行の時機は #1209 の決まりのまま
 
-**Scale/Scope**: 配布物の Rule 7 件・Rule の外のシナリオ 30 件・`test-levels.txt` の 273 行・利用者に配布するスキル 16 本・定義書 4 つ
+**Scale/Scope**: 今ある Rule 19 件（配布物 7 件・`libs/` 12 件）・Rule の外のシナリオ 30 件・`test-levels.txt` の 273 行・利用者に配布するスキル 16 本・定義書 4 つ
 
 ## Constitution Check
 

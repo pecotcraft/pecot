@@ -103,12 +103,12 @@ Phase 7 は、Rule に変換・合意し直す振る舞いを、#1214 の下の 
 
 ### Tests for User Story 1
 
-- [ ] T020 [P] [US1] .githooks/tests/test_check_features.py に、contracts/requirement-tag.md の「チェック」の 4 つのエラー（識別子の重複・形式・場所・`libs/` の識別子）を、表の出力の文で確かめるテストケースを追加する。
-      `@req-007` を付与した Rule が 1 つだけの `.feature` が通るテストケースも追加する
+- [ ] T020 [P] [US1] .githooks/tests/test_check_features.py に、contracts/requirement-tag.md の「チェック」の 3 つのエラー（識別子の重複・形式・場所）を、表の出力の文で確かめるテストケースを追加する。
+      `@req-007` を付与した Rule が 1 つだけの `.feature` が、`plugins/` と `libs/` のどちらでも通るテストケースも追加する
 - [ ] T021 [P] [US1] libs/interface-spec/tests/requirements.test.ts を作成し、data-model.md の「要件」と「シナリオ」の欄を、Rule が 2 つ（識別子あり・なし）と Rule の外の Scenario がある Gherkin の文書から組み立てるテストケースを書く。
-  識別子の無い Rule と Rule の外の Scenario が要件にならないこと、`level` が Feature のタグを受け継ぐこと、`eval` が `@eval` で真になることを確かめる。libs/interface-spec/test-levels.txt に `component tests/requirements.test.ts` を足す
+  識別子の無い Rule と Rule の外の Scenario を収集しないこと、`level` が Feature のタグを受け継ぐこと、`eval` が `@eval` で真になることを確かめる。libs/interface-spec/test-levels.txt に `component tests/requirements.test.ts` を足す
 - [ ] T022 [P] [US1] libs/interface-spec/tests/cli.test.ts に、`interface-spec requirements` を一時のファイルの木（`plugins/a/x.feature`・`actions/y.feature`・`libs/z/w.feature`）で実行し、
-      `libs/` の Rule を含まない JSON の配列を標準出力に返すことと、2 つの Rule に同じ識別子があると失敗して重複を報告することを確かめるテストケースを書く
+      `libs/` の要件を含まない JSON の配列を標準出力に返すことと、2 つの Rule に同じ識別子があると失敗して重複を報告することを確かめるテストケースを書く
 - [ ] T023 [P] [US1] .githooks/tests/test_report_generate.py に、`@req-001` のタグの結果が 2 件、`@req-002` が 0 件の Allure の結果から、
       `test-report/requirements.json` に `{"req-001": 2}` を記載するテストケースを追加する（data-model.md の「要件ごとの結果」）
 - [ ] T024 [P] [US1] libs/interface-spec/docs/tests/test_requirements.py を作成し、要件の JSON から、プラグインと Action ごとの要件のページに、
@@ -117,7 +117,7 @@ Phase 7 は、Rule に変換・合意し直す振る舞いを、#1214 の下の 
 
 ### Implementation for User Story 1
 
-- [ ] T026 [US1] .githooks/pre-commit/check-features.mjs に、contracts/requirement-tag.md の 4 つのチェックを足す
+- [ ] T026 [US1] .githooks/pre-commit/check-features.mjs に、contracts/requirement-tag.md の 3 つのチェックを足す。重複は `libs/` を含むすべての `.feature` で確かめる
 - [ ] T027 [P] [US1] libs/interface-spec/src/infra/features.ts を作成し、`plugins/**/*.feature` と `actions/**/*.feature` を読み、`@cucumber/gherkin` で解析した文書を返す。
       libs/interface-spec/package.json に `@cucumber/gherkin` を足す
 - [ ] T028 [US1] libs/interface-spec/src/domain/requirements.ts を作成し、解析した文書から data-model.md の「要件」の配列を組み立てる。識別子の重複は、2 つの場所を含むエラーにする
@@ -127,9 +127,10 @@ Phase 7 は、Rule に変換・合意し直す振る舞いを、#1214 の下の 
   libs/interface-spec/docs/conf.py の `needs_types` に `req` を足し、拡張を登録する。
   libs/interface-spec/project.json の `docs` の target で、sphinx-build の前に `requirements` を実行して JSON を `docs/_generated/requirements.json` に書く
 - [ ] T032 [US1] T031 の要件のページに、閲覧のときに `test-report/requirements.json` を読み、結果の数が 0 かキーの無い要件に、結果が無いことを表示する JavaScript を libs/interface-spec/docs/_static/ に足す。ファイルを読めないときは、リンクだけを表示する
-- [ ] T033 [US1] 配布物の `.feature` の Rule 7 件（plugins/pecot-tools/cli/tests/features/pecot-tools-aws-read.feature の 2 件、
+- [ ] T033 [US1] 今ある `.feature` の Rule 19 件（plugins/pecot-tools/cli/tests/features/pecot-tools-aws-read.feature の 2 件、
       plugins/pecot-visual/cli/tests/features/section-animation.feature の 1 件、plugins/pecot-workflow/cli/tests/features/plan-comment.feature の 1 件、
-      plugins/pecot-workflow/cli/tests/features/workflow-template-conditions.feature の 3 件）を、承認済みの計画のコメントの Rules と照らす。
+      plugins/pecot-workflow/cli/tests/features/workflow-template-conditions.feature の 3 件、libs/scenario-runs/tests/features/ の 8 件、
+      libs/text-rules/tests/features/feature-text.feature の 4 件）を、承認済みの計画のコメントの Rules と照らす。
   照らせた Rule だけに `@req-001` から順に識別子を付与する。照らした計画のコメントの URL と、照らせなかった Rule を PR の本文に記載する（research.md の R8）
 - [ ] T034 [P] [US1] .claude/rules/pages-site.md に、要件のページの作成と、`requirements.json` の記載を足す。
       specs/030-allure-test-report/contracts/test-report.md の「定義書の項目からのリンク」の行を、contracts/requirement-tag.md の「テストレポートへのリンク」の形に置き換える

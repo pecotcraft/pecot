@@ -14,8 +14,8 @@
 | `scenarios` | シナリオの配列 | Rule の下の Scenario |
 
 - `id` は、収集の対象のすべての `.feature` の中で一意（FR-004）
-- `libs/` の `.feature` は収集しない（spec の Edge Cases）
-- 要件の識別子の無い Rule と、Rule の外の Scenario は、要件にならない
+- `libs/` の `.feature` の要件は、サイトに表示しないので収集しない（spec の Edge Cases）
+- 承認済みの計画にたどれず識別子を付与していない Rule と、Rule の外の Scenario は、収集しない
 
 ## シナリオ
 

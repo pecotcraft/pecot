@@ -24,7 +24,7 @@ node .githooks/pre-commit/check-features.mjs $(git ls-files '*.feature')
 pnpm exec tsx libs/interface-spec/src/cli.ts requirements
 ```
 
-期待結果: 要件の識別子を付与した Rule の数と、出力の配列の長さが一致する（SC-001）。`libs/` の `.feature` の Rule が出力に無い。
+期待結果: 要件の識別子を付与した Rule の数と、出力の配列の長さが一致する（SC-001）。`libs/` の `.feature` の要件が出力に無い。
 
 ## 4. サイト（FR-002・FR-005・FR-007・FR-015〜FR-018）
 

@@ -58,7 +58,7 @@
 
 **決定**:
 
-- `libs/interface-spec` に `requirements` のコマンドを足す。`plugins/**/*.feature` と `actions/**/*.feature` を `@cucumber/gherkin` で読み、要件の識別子がある Rule を JSON で返す。`libs/` の `.feature` は読まない（Q2）
+- `libs/interface-spec` に `requirements` のコマンドを足す。`plugins/**/*.feature` と `actions/**/*.feature` を `@cucumber/gherkin` で読み、要件の識別子がある Rule を JSON で返す。`libs/` の `.feature` の要件はサイトに表示しないので読まない（Q2）
 - Sphinx の拡張は、その JSON から、要件を sphinx-needs の need（型 `req`）にし、プラグインと Action ごとに要件のページを作成する
 - 要件ごとのリンクは `test-report/index.html?tags=%40req-<番号>` にする
 - 結果の有無（FR-003）は、テストレポートの作成のときに、Allure の結果から要件の識別子ごとの結果の数を `test-report/requirements.json` に記載し、要件のページの JavaScript が閲覧のときに読む。ファイルが無いときは、リンクだけを表示する（spec の Edge Cases）
@@ -110,17 +110,17 @@ eval の結果へのリンクは、要件のリンクと同じ `?tags=` で足�
 
 ## R8. 今ある Rule の識別子（FR-014）
 
-**決定**: 配布物の `.feature` の Rule 7 件について、承認済みの計画のコメントの Rules に同じ Rule があるかを照らす。照らせた Rule だけに `@req-<番号>` を付与する。照らせない Rule は、R9 と同じく個別の Issue に起票する。
+**決定**: 今ある `.feature` の Rule 19 件（配布物の 7 件と、`libs/` の 12 件）について、承認済みの計画のコメントの Rules に同じ Rule があるかを照らす。照らせた Rule だけに `@req-<番号>` を付与する。照らせない Rule は、R9 と同じく個別の Issue に起票する。
 
 **根拠**: clarify の Q1 の回答。
 
 ## R9. Rule の外のシステムテストとシステム統合テスト（FR-019）
 
 **決定**: R1 のテストレベルを改めて付与した後に、Rule の下に無いシステムテストとシステム統合テスト（`.feature` の Scenario と、`test-levels.txt` の行）を数え、確かめる対象（スキル・MCP ツール・ワークフローの雛形・開発の道具）ごとに #1214 の下へ Issue を起票する。
-開発の道具（`libs/` など）の分も数える。その計画で合意する Rule には、要件の識別子を付与しない。
+開発の道具（`libs/` など）の分も数える。その計画で合意する Rule にも要件の識別子を付与し、サイトには表示しない。
 各 Issue の計画で Rule として合意するまで、テストは削除せず、結果はテストレポートだけに載せる。
 
-**根拠**: clarify の回答と、PR #1216 のレビューの指摘への回答（配布しない project にも FR-011 を当てる）。対象ごとに起票すると、1 つの計画で合意する Rule が 1 つの対象の振る舞いにまとまる。
+**根拠**: clarify の回答と、PR #1216 のレビューの指摘（配布しない project のシステムテストとシステム統合テスト）。対象ごとに起票すると、1 つの計画で合意する Rule が 1 つの対象の振る舞いにまとまる。
 
 ## R10. 実装の途中の Rule の追加（FR-012・FR-013）
 
