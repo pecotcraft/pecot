@@ -21,3 +21,28 @@ Feature: eval の実行
         """
       Then 記録の結果が failed になる
       And 記録に `without_plugin_pass_rate` の欄が無い
+
+  Rule: eval の一時ディレクトリは、`claude plugin eval` が書き込みを禁止するディレクトリの外に作成する
+
+    Scenario: 子の TMPDIR をキャッシュのディレクトリの下に作成する
+      Given 親の TMPDIR が `/tmp` で、`XDG_CACHE_HOME` が設定されていない
+      When `scenario-runs` が `claude plugin eval` を起動する
+      Then 子の環境変数の TMPDIR が `~/.cache/pecot/eval/` の下のディレクトリになる
+      And 実行の後に、そのディレクトリが削除されている
+
+    Scenario: `XDG_CACHE_HOME` が絶対パスなら、その下に子の TMPDIR を作成する
+      Given `XDG_CACHE_HOME` が絶対パスの `/var/cache/dev` である
+      When `scenario-runs` が `claude plugin eval` を起動する
+      Then 子の環境変数の TMPDIR が `/var/cache/dev/pecot/eval/` の下のディレクトリになる
+
+    Scenario: キャッシュのディレクトリの下に `pecot/eval/` が無ければ、`pecot/eval/` を作成する
+      Given キャッシュのディレクトリの下に `pecot/eval/` が無い
+      When `scenario-runs` が `claude plugin eval` を起動する
+      Then `pecot/eval/` が作成されている
+      And `claude plugin eval` が起動される
+
+    Scenario: `pecot/eval/` の下で、更新から 24 時間が経過した一時ディレクトリを削除する
+      Given `pecot/eval/` の下に、24 時間より前に更新したディレクトリと、1 時間前に更新したディレクトリがある
+      When `scenario-runs` が `claude plugin eval` を起動する
+      Then 24 時間より前に更新したディレクトリが削除されている
+      And 1 時間前に更新したディレクトリが残っている
