@@ -317,14 +317,13 @@ function shapesOf(
 }
 
 describe('buildEvidenceLayout — 注記図形の導出', () => {
-  it('3 種類の注記を、定義の順に、縮小後の表示の大きさに合わせた位置へ変換する', async () => {
-    await explains('画像の上に重ねる注記の図形を求める `buildEvidenceLayout` の、注記のテストです。3 種類の注記を持つ 1920x1080 の画像を渡した場合に、縮小後の 960x540 を基準にした位置と大きさの図形を、定義の順で返すことを確認します。')
+  it('3 種類の注記を、定義の順に、縮小後の表示の大きさに合わせた位置へ変換し、吹き出しを枠と矢印にする', async () => {
+    await explains('画像の上に重ねる注記の図形を求める `buildEvidenceLayout` の、注記のテストです。3 種類の注記を持つ 1920x1080 の画像を渡した場合に、縮小後の 960x540 を基準にした位置と大きさの図形を、定義の順で返し、吹き出しを右の余白の枠と矢印にすることを確認します。')
     // 1920x1080 → 960x540。相対座標は縮小後の表示 px に掛かる。
     const annotations = givenStepSync<readonly Annotation[]>('callout・highlight・arrow の 3 種類の注記を持つ 1920x1080 の画像がある', () => [
       {
         type: 'callout',
         text: 'ログインボタン',
-        box: { x: 0.5, y: 0.6, w: 0.3, h: 0.1 },
         anchor: { x: 0.25, y: 0.5 },
       },
       { type: 'highlight', box: { x: 0.1, y: 0.2, w: 0.2, h: 0.15 } },
@@ -332,19 +331,25 @@ describe('buildEvidenceLayout — 注記図形の導出', () => {
     ])
     const shapes = whenStepSync('注記の図形を求める', () => shapesOf(annotations))
 
-    thenStepSync('callout・highlight・arrow の図形を、縮小後の 960x540 を基準にした位置と大きさで、定義の順に返す', () => {
+    thenStepSync('吹き出しの枠と矢印・highlight・arrow の図形を、縮小後の 960x540 を基準にした位置と大きさで、定義の順に返す', () => {
       expect(shapes).toStrictEqual([
         {
           kind: 'callout',
           text: 'ログインボタン',
-          // box = (480, 324) 288x54 px。中心 (624, 351) から anchor (240, 270) への
-          // ずれを box 辺長の 1/100000 で表す。
-          adj1: -133_333,
-          adj2: -150_000,
-          offsetXEmu: 480 * EMU_PER_PIXEL,
-          offsetYEmu: 324 * EMU_PER_PIXEL,
-          widthEmu: 288 * EMU_PER_PIXEL,
-          heightEmu: 54 * EMU_PER_PIXEL,
+          // 枠は画像の右端 960 px から 40 px 空けた 1000 px に置き、縦の中心を指し先の 270 px に合わせる。
+          offsetXEmu: 1000 * EMU_PER_PIXEL,
+          offsetYEmu: 256 * EMU_PER_PIXEL,
+          widthEmu: 240 * EMU_PER_PIXEL,
+          heightEmu: 28 * EMU_PER_PIXEL,
+        },
+        {
+          kind: 'arrow',
+          flipH: true,
+          flipV: false,
+          offsetXEmu: 240 * EMU_PER_PIXEL,
+          offsetYEmu: 270 * EMU_PER_PIXEL,
+          widthEmu: 760 * EMU_PER_PIXEL,
+          heightEmu: EMU_PER_PIXEL,
         },
         {
           kind: 'highlight',
@@ -420,23 +425,6 @@ describe('buildEvidenceLayout — 注記図形の導出', () => {
       expect(shapes[0]?.offsetXEmu).toBe(101 * EMU_PER_PIXEL)
       expect(shapes[0]?.widthEmu).toBe(859 * EMU_PER_PIXEL)
       expect((shapes[0]?.offsetXEmu ?? 0) + (shapes[0]?.widthEmu ?? 0)).toBe(960 * EMU_PER_PIXEL)
-    })
-  })
-
-  it('anchor が box の外を指す場合でも、adj の値を範囲内に収めない', async () => {
-    await explains('画像の上に重ねる注記の図形を求める `buildEvidenceLayout` の、注記のテストです。`callout` の `anchor` が `box` の外側を指す場合は、`adj1` と `adj2` が `box` の辺の長さの倍率をそのまま表す値になることを確認します。')
-    const annotations = givenStepSync<readonly Annotation[]>('anchor が box の外側を指す callout がある', () => [{
-      type: 'callout',
-      text: '遠くを指す',
-      box: { x: 0.8, y: 0.8, w: 0.2, h: 0.1 },
-      anchor: { x: 0, y: 0 },
-    }])
-    const shapes = whenStepSync('注記の図形を求める', () => shapesOf(annotations))
-
-    thenStepSync('adj1 と adj2 を範囲内に収めず、box の辺の長さの倍率をそのまま返す', () => {
-      // box = (768, 432) 192x54 px。中心 (864, 459) から原点までのずれは box 辺長の
-      // 4.5 倍 / 8.5 倍にあたる。
-      expect(shapes[0]).toMatchObject({ adj1: -450_000, adj2: -850_000 })
     })
   })
 
@@ -523,28 +511,38 @@ describe('buildEvidenceLayout — 注記図形の導出', () => {
       })
     })
   })
+})
 
-  it('丸めると潰れる大きさの callout の box でも、辺の長さを 0 にせず、adj を有限の値にする', async () => {
-    await explains('画像の上に重ねる注記の図形を求める `buildEvidenceLayout` の、`callout` のテストです。`box` が極端に小さく、丸めると潰れる場合でも、幅と高さを最小の長さ（1 EMU）にし、`adj1` と `adj2` を有限の値にすることを確認します。')
-    const annotations = givenStepSync<readonly Annotation[]>('丸めると潰れる大きさの box を持つ callout がある', () => [{
-      type: 'callout',
-      text: '極小',
-      box: { x: 0.5, y: 0.5, w: 0.0001, h: 0.0001 },
-      anchor: { x: 0.5, y: 0.5 },
-    }])
-    const shapes = whenStepSync('注記の図形を求める', () => shapesOf(annotations))
+describe('buildEvidenceLayout — 吹き出しの枠と帯の幅', () => {
+  it('行末をまたぐ英単語は、語の頭から次の行に送って枠の行数を数える', async () => {
+    await explains('吹き出しの枠の高さを求める `buildEvidenceLayout` のテストです。行末をまたぐ英単語を含む文言を渡した場合に、英単語を分けずに次の行へ送った行数（3 行）で、枠の高さを決めることを確認します。')
+    // 内側の幅 220px。1 文字ずつ折り返すと 2 行に収まるが、Downloading を丸ごと送ると 3 行になる。
+    const text = givenStepSync('全角 13 文字の後に、行末をまたぐ英単語と全角 10 文字が続く文言の吹き出しがある', () => `${'あ'.repeat(13)} Downloading${'あ'.repeat(10)}`)
+    const shapes = whenStepSync('注記の図形を求める', () => shapesOf([{ type: 'callout', text, anchor: { x: 0.5, y: 0.5 } }]))
 
-    thenStepSync('幅と高さが最小の長さになり、adj1 と adj2 が有限の値になる', () => {
-      expect(shapes[0]).toStrictEqual({
-        kind: 'callout',
-        text: '極小',
-        adj1: -50_000,
-        adj2: -50_000,
-        offsetXEmu: 480 * EMU_PER_PIXEL,
-        offsetYEmu: 270 * EMU_PER_PIXEL,
-        widthEmu: EMU_PER_PIXEL,
-        heightEmu: EMU_PER_PIXEL,
-      })
+    thenStepSync('枠の高さが 3 行と上下の余白の 64px になる', () => {
+      expect(shapes[0]?.heightEmu).toBe(64 * EMU_PER_PIXEL)
+    })
+  })
+
+  it('吹き出しがあると、値の列の幅を枠の右端まで広げ、無いと画像の幅に合わせる', async () => {
+    await explains('帯の幅を決める `buildEvidenceLayout` のテストです。値の列の幅が、吹き出しのある画像を含む場合は枠の右端までの 1100px、吹き出しの無い場合は画像の幅と同じ 820px になることを確認します。')
+    const callout: Annotation = { type: 'callout', text: '注記', anchor: { x: 0.5, y: 0.5 } }
+    const inputs = givenStepSync('吹き出しのある画像と、注記の無い画像の 2 通りの入力がある', () => ({
+      withCallout: [{
+        item: { imagePath: '/img/a.png', caption: 'a', annotations: [callout] },
+        width: 1920,
+        height: 1080,
+      }],
+      plain: [image(1920, 1080)],
+    }))
+    const widths = whenStepSync('2 通りの入力からレイアウトを作成し、値の列の幅を読む', () => ({
+      withCallout: buildEvidenceLayout({ ...HEADER, extraHeaders: [], images: inputs.withCallout }).valueColumnWidthPx,
+      plain: buildEvidenceLayout({ ...HEADER, extraHeaders: [], images: inputs.plain }).valueColumnWidthPx,
+    }))
+
+    thenStepSync('吹き出しがあれば 1100px、無ければ 820px になる', () => {
+      expect(widths).toStrictEqual({ withCallout: 1100, plain: 820 })
     })
   })
 })

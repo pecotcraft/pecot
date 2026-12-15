@@ -76,7 +76,6 @@ describe('parseEvidenceSpec — 受理', () => {
             {
               type: 'callout',
               text: 'ここをクリック',
-              box: { x: 0.55, y: 0.1, w: 0.3, h: 0.12 },
               anchor: { x: 0.48, y: 0.31 },
             },
             { type: 'highlight', box: { x: 0.4, y: 0.25, w: 0.2, h: 0.1 } },
@@ -100,7 +99,6 @@ describe('parseEvidenceSpec — 受理', () => {
               {
                 type: 'callout',
                 text: 'ここをクリック',
-                box: { x: 0.55, y: 0.1, w: 0.3, h: 0.12 },
                 anchor: { x: 0.48, y: 0.31 },
               },
               { type: 'highlight', box: { x: 0.4, y: 0.25, w: 0.2, h: 0.1 } },
@@ -568,13 +566,12 @@ describe('parseEvidenceSpec — annotations', () => {
   it('エラーのパスに、注記の添字を含める', async () => {
     await explains('エビデンスの定義（spec）を検証する `parseEvidenceSpec` の、`annotations` の検証のテストです。2 番目の注記の `box.x` が範囲外の場合に、`items[0].annotations[1].box.x` のパスと、範囲外の値を示すメッセージのエラーを返すことを確認します。')
     const input = givenStepSync('2 つ目の注記の box が範囲外の定義がある', () => [
-      { type: 'highlight', box: { x: 0.4, y: 0.25, w: 0.2, h: 0.1 } },
       {
         type: 'callout',
         text: 'ここ',
-        box: { x: 1.5, y: 0.1, w: 0.2, h: 0.2 },
         anchor: { x: 0.1, y: 0.1 },
       },
+      { type: 'highlight', box: { x: 1.5, y: 0.25, w: 0.2, h: 0.1 } },
     ])
     const result = whenStepSync('定義を検証する', () => withAnnotations(input))
 
@@ -592,7 +589,6 @@ describe('parseEvidenceSpec — annotations', () => {
       const input = givenStepSync('text が空文字の callout がある', () => [{
         type: 'callout',
         text: '',
-        box: { x: 0.1, y: 0.1, w: 0.2, h: 0.2 },
         anchor: { x: 0.1, y: 0.1 },
       }])
       const paths = whenStepSync('定義を検証する', () => pathsOf(withAnnotations(input)))
@@ -609,7 +605,6 @@ describe('parseEvidenceSpec — annotations', () => {
       const input = givenStepSync('改行を含む callout の text がある', () => [{
         type: 'callout',
         text,
-        box: { x: 0.1, y: 0.1, w: 0.2, h: 0.2 },
         anchor: { x: 0.1, y: 0.1 },
       }])
       const result = whenStepSync('定義を検証する', () => withAnnotations(input))
@@ -628,7 +623,6 @@ describe('parseEvidenceSpec — annotations', () => {
       const input = givenStepSync('タブを含む callout の text がある', () => [{
         type: 'callout',
         text: 'ログイン\tボタン',
-        box: { x: 0.1, y: 0.1, w: 0.2, h: 0.2 },
         anchor: { x: 0.1, y: 0.1 },
       }])
       const result = whenStepSync('定義を検証する', () => withAnnotations(input))
@@ -638,15 +632,12 @@ describe('parseEvidenceSpec — annotations', () => {
       })
     })
 
-    it('callout の box と anchor がない場合は、両方のエラーをまとめて返す', async () => {
-      await explains('エビデンスの定義（spec）を検証する `parseEvidenceSpec` の、`callout` の検証のテストです。`box` と `anchor` がない `callout` を渡した場合に、`box` と `anchor` の 2 件のエラーを返すことを確認します。')
-      const input = givenStepSync('box と anchor の無い callout がある', () => [{ type: 'callout', text: 'ここ' }])
+    it('callout の anchor がない場合は、anchor のパスで拒否する', async () => {
+      await explains('エビデンスの定義（spec）を検証する `parseEvidenceSpec` の、`callout` の検証のテストです。`anchor` がない `callout` を渡した場合に、`anchor` のパスのエラーを返すことを確認します。')
+      const input = givenStepSync('anchor の無い callout がある', () => [{ type: 'callout', text: 'ここ' }])
       const paths = whenStepSync('定義を検証する', () => pathsOf(withAnnotations(input)))
-      thenStepSync('box と anchor のパスのエラーが返る', () => {
-        expect(paths).toStrictEqual([
-          'items[0].annotations[0].box',
-          'items[0].annotations[0].anchor',
-        ])
+      thenStepSync('anchor のパスのエラーが返る', () => {
+        expect(paths).toStrictEqual(['items[0].annotations[0].anchor'])
       })
     })
 
@@ -655,7 +646,6 @@ describe('parseEvidenceSpec — annotations', () => {
       const input = givenStepSync('anchor が範囲外の callout がある', () => [{
         type: 'callout',
         text: 'ここ',
-        box: { x: 0.1, y: 0.1, w: 0.2, h: 0.2 },
         anchor: { x: 0.1, y: -0.01 },
       }])
       const paths = whenStepSync('定義を検証する', () => pathsOf(withAnnotations(input)))
@@ -669,7 +659,6 @@ describe('parseEvidenceSpec — annotations', () => {
       const input = givenStepSync('未知のキーを持つ callout がある', () => [{
         type: 'callout',
         text: 'ここ',
-        box: { x: 0.1, y: 0.1, w: 0.2, h: 0.2 },
         anchor: { x: 0.1, y: 0.1 },
         color: 'red',
       }])
@@ -871,7 +860,6 @@ describe('parseEvidenceSpec — annotations', () => {
       const input = givenStepSync('オブジェクトでない anchor がある', () => [{
         type: 'callout',
         text: 'ここ',
-        box: { x: 0.1, y: 0.1, w: 0.2, h: 0.2 },
         anchor: 0.1,
       }])
       const paths = whenStepSync('定義を検証する', () => pathsOf(withAnnotations(input)))

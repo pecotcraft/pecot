@@ -590,6 +590,17 @@ describe('列幅換算', () => {
   })
 })
 
+describe('buildSheetXml — 吹き出しのある帯の幅', () => {
+  it('レイアウトの値の列の幅を、宣言したピクセル数に戻る列幅で出力する', async () => {
+    await explains('シートの XML を作成する `buildSheetXml` の列の幅のテストです。吹き出しで値の列が 1100 ピクセルに広がったレイアウトを渡した場合に、Excel の逆換算で 1100 ピクセルに戻る列幅を出力することを確認します。')
+    const layout = givenStepSync('値の列の幅が 1100 ピクセルのレイアウトがある', () => ({ ...singleImageLayout(), valueColumnWidthPx: 1100 }))
+    const width = whenStepSync('シートの XML から値の列の幅を読む', () => Number(/<col min="3" max="3" width="([\d.]+)"/.exec(buildSheetXml(layout))?.[1]))
+    thenStepSync('値の列の幅が 157.140625 で、逆換算で 1100 ピクセルに戻る', () => {
+      expect([width, columnWidthToPixels(width)]).toStrictEqual([157.140625, 1100])
+    })
+  })
+})
+
 describe('buildStylesXml — theme 非依存', () => {
   it('theme を参照せず、色には 8 桁の ARGB だけを使う', async () => {
     await explains('スタイルの XML を作成する `buildStylesXml` のテストです。XML に `theme` の参照を含まず、`rgb` で指定したすべての色が 8 桁の 16 進数であることを確認します。')
@@ -694,12 +705,11 @@ describe('buildDrawingXml', () => {
 
 describe('buildDrawingXml — 注記図形', () => {
   // 1920x1080 → 960x540。画像と注記は xdr:grpSp 1 つにまとまり、アンカーは col=1 / row=7 の
-  // colOff / rowOff = 0。注記はグループ内の a:off (画像左上が原点) で重なる。
+  // colOff / rowOff = 0。注記はグループ内の a:off (画像左上が原点) に置く。
   const ANNOTATIONS: readonly Annotation[] = [
     {
       type: 'callout',
       text: 'ログインボタン',
-      box: { x: 0.5, y: 0.6, w: 0.3, h: 0.1 },
       anchor: { x: 0.25, y: 0.5 },
     },
     { type: 'highlight', box: { x: 0.1, y: 0.2, w: 0.2, h: 0.15 } },
@@ -707,7 +717,7 @@ describe('buildDrawingXml — 注記図形', () => {
   ]
 
   it('注記付きの画像は、画像と注記を 1 つの grpSp にまとめ、id をグループ、画像、注記の順に振る', async () => {
-    await explains('drawing の XML を作成する `buildDrawingXml` の、注記図形のテストです。`callout`、`highlight`、`arrow` を持つ画像を渡した場合に、画像と 3 つの注記を 1 つの `grpSp` にまとめ、図形の XML が想定どおりに一致することを確認します。')
+    await explains('drawing の XML を作成する `buildDrawingXml` の、注記図形のテストです。`callout`、`highlight`、`arrow` を持つ画像を渡した場合に、画像と 4 つの注記の図形を 1 つの `grpSp` にまとめることを確認します。注記の図形は、吹き出しの枠と矢印を含みます。')
     const placements = givenStepSync('注記付きの画像 1 枚の配置がある', () => singleImageLayout(ANNOTATIONS).placements)
     const xml = whenStepSync('注記付きの画像 1 枚の drawing を作る', () => buildDrawingXml(placements))
     thenStepSync('画像と注記が 1 つの grpSp にまとめられた XML が出力される', () => {
@@ -716,11 +726,12 @@ describe('buildDrawingXml — 注記図形', () => {
         + `<xdr:oneCellAnchor>`
         + `<xdr:from><xdr:col>1</xdr:col><xdr:colOff>0</xdr:colOff>`
         + `<xdr:row>7</xdr:row><xdr:rowOff>0</xdr:rowOff></xdr:from>`
-        + `<xdr:ext cx="9144000" cy="5143500"/>`
+        // 描画の全体は、画像の 960 px に、吹き出しの余白の 40 px と枠の 240 px を足した幅になる。
+        + `<xdr:ext cx="11811000" cy="5143500"/>`
         + `<xdr:grpSp>`
         + `<xdr:nvGrpSpPr><xdr:cNvPr id="2" name="Group 1"/><xdr:cNvGrpSpPr/></xdr:nvGrpSpPr>`
-        + `<xdr:grpSpPr><a:xfrm><a:off x="0" y="0"/><a:ext cx="9144000" cy="5143500"/>`
-        + `<a:chOff x="0" y="0"/><a:chExt cx="9144000" cy="5143500"/></a:xfrm></xdr:grpSpPr>`
+        + `<xdr:grpSpPr><a:xfrm><a:off x="0" y="0"/><a:ext cx="11811000" cy="5143500"/>`
+        + `<a:chOff x="0" y="0"/><a:chExt cx="11811000" cy="5143500"/></a:xfrm></xdr:grpSpPr>`
         + `<xdr:pic>`
         + `<xdr:nvPicPr><xdr:cNvPr id="3" name="Picture 1"/>`
         + `<xdr:cNvPicPr><a:picLocks noChangeAspect="1"/></xdr:cNvPicPr></xdr:nvPicPr>`
@@ -730,28 +741,37 @@ describe('buildDrawingXml — 注記図形', () => {
         + `<a:ln w="19050"><a:solidFill><a:srgbClr val="BFBFBF"/></a:solidFill></a:ln>`
         + `</xdr:spPr>`
         + `</xdr:pic>`
-        // callout: box (480,324) 288x54 px。白地 + 2.25pt 赤枠、文言は中央寄せ。
+        // callout: 枠 (1000,256) 240x28 px。白地 + 2.25pt 赤枠、文言は左寄せ。
         + `<xdr:sp>`
         // macro / textlink 属性なし・cNvSpPr は空要素 (実機確認済みの最小構成)。
         + `<xdr:nvSpPr><xdr:cNvPr id="4" name="Callout 4"/><xdr:cNvSpPr/></xdr:nvSpPr>`
         + `<xdr:spPr>`
-        + `<a:xfrm><a:off x="4572000" y="3086100"/><a:ext cx="2743200" cy="514350"/></a:xfrm>`
-        + `<a:prstGeom prst="wedgeRectCallout"><a:avLst>`
-        + `<a:gd name="adj1" fmla="val -133333"/><a:gd name="adj2" fmla="val -150000"/>`
-        + `</a:avLst></a:prstGeom>`
+        + `<a:xfrm><a:off x="9525000" y="2438400"/><a:ext cx="2286000" cy="266700"/></a:xfrm>`
+        + `<a:prstGeom prst="rect"><a:avLst/></a:prstGeom>`
         + `<a:solidFill><a:srgbClr val="FFFFFF"/></a:solidFill>`
         + `<a:ln w="28575"><a:solidFill><a:srgbClr val="FF0000"/></a:solidFill></a:ln>`
         + `</xdr:spPr>`
-        + `<xdr:txBody><a:bodyPr wrap="square" anchor="ctr"/>`
-        + `<a:p><a:pPr algn="ctr"/><a:r>`
+        + `<xdr:txBody><a:bodyPr wrap="square" lIns="95250" tIns="47625" rIns="95250" bIns="47625" anchor="ctr"/>`
+        + `<a:p><a:pPr algn="l"><a:lnSpc><a:spcPts val="1350"/></a:lnSpc></a:pPr><a:r>`
         + `<a:rPr lang="ja-JP" sz="1100"><a:solidFill><a:srgbClr val="000000"/></a:solidFill>`
         + `<a:latin typeface="Yu Gothic"/><a:ea typeface="Yu Gothic"/></a:rPr>`
         + `<a:t>ログインボタン</a:t>`
         + `</a:r></a:p></xdr:txBody>`
         + `</xdr:sp>`
+        // callout の矢印: 枠の左辺の中点 (1000,270) から指し先 (240,270) へ、左向きなので flipH が立つ。
+        + `<xdr:sp>`
+        + `<xdr:nvSpPr><xdr:cNvPr id="5" name="Arrow 5"/><xdr:cNvSpPr/></xdr:nvSpPr>`
+        + `<xdr:spPr>`
+        + `<a:xfrm flipH="1"><a:off x="2286000" y="2571750"/><a:ext cx="7239000" cy="9525"/></a:xfrm>`
+        + `<a:prstGeom prst="line"><a:avLst/></a:prstGeom>`
+        + `<a:noFill/>`
+        + `<a:ln w="38100"><a:solidFill><a:srgbClr val="FF0000"/></a:solidFill>`
+        + `<a:tailEnd type="triangle" w="lg" len="lg"/></a:ln>`
+        + `</xdr:spPr>`
+        + `</xdr:sp>`
         // highlight: 塗りなし + 2.25pt 赤枠。txBody は持たない。
         + `<xdr:sp>`
-        + `<xdr:nvSpPr><xdr:cNvPr id="5" name="Highlight 5"/><xdr:cNvSpPr/></xdr:nvSpPr>`
+        + `<xdr:nvSpPr><xdr:cNvPr id="6" name="Highlight 6"/><xdr:cNvSpPr/></xdr:nvSpPr>`
         + `<xdr:spPr>`
         + `<a:xfrm><a:off x="914400" y="1028700"/><a:ext cx="1828800" cy="771525"/></a:xfrm>`
         + `<a:prstGeom prst="rect"><a:avLst/></a:prstGeom>`
@@ -761,7 +781,7 @@ describe('buildDrawingXml — 注記図形', () => {
         + `</xdr:sp>`
         // arrow: 左上向きなので flipH / flipV の両方が立つ。矢尻は tailEnd。
         + `<xdr:sp>`
-        + `<xdr:nvSpPr><xdr:cNvPr id="6" name="Arrow 6"/><xdr:cNvSpPr/></xdr:nvSpPr>`
+        + `<xdr:nvSpPr><xdr:cNvPr id="7" name="Arrow 7"/><xdr:cNvSpPr/></xdr:nvSpPr>`
         + `<xdr:spPr>`
         + `<a:xfrm flipH="1" flipV="1"><a:off x="2286000" y="2571750"/><a:ext cx="1371600" cy="514350"/></a:xfrm>`
         + `<a:prstGeom prst="line"><a:avLst/></a:prstGeom>`
@@ -805,18 +825,19 @@ describe('buildDrawingXml — 注記図形', () => {
     })
   })
 
-  it('アンカーの ext、グループの ext と chExt、画像の ext が同じ大きさで、chOff が原点になる', async () => {
-    await explains('drawing の XML を作成する `buildDrawingXml` の、注記図形のテストです。注記付きの画像の場合に、アンカー、グループ、画像の大きさが同じで、子の座標系の原点 `chOff` が 0 になることを確認します。')
+  it('アンカーの ext とグループの ext・chExt を描画の全体の大きさにし、画像の ext を画像の大きさにし、chOff を原点にする', async () => {
+    await explains('drawing の XML を作成する `buildDrawingXml` の、注記図形のテストです。吹き出しを持つ画像の場合に、アンカーとグループが吹き出しの余白を含む大きさになり、画像は画像の大きさのまま、子の座標系の原点 `chOff` が 0 になることを確認します。')
     const placements = givenStepSync('注記付きの画像 1 枚の配置がある', () => singleImageLayout(ANNOTATIONS).placements)
     const xml = whenStepSync('注記付きの画像 1 枚の drawing を作る', () => buildDrawingXml(placements))
-    thenStepSync('アンカー・グループ・画像の ext が同じ大きさで、chOff が原点になる', () => {
-      const size = 'cx="9144000" cy="5143500"'
+    thenStepSync('アンカーとグループの ext が描画の全体の大きさで、画像の ext が画像の大きさで、chOff が原点になる', () => {
+      const drawing = 'cx="11811000" cy="5143500"'
+      const picture = 'cx="9144000" cy="5143500"'
 
-      expect(xml).toContain(`<xdr:ext ${size}/>`)
-      expect(xml).toContain(`<xdr:grpSpPr><a:xfrm><a:off x="0" y="0"/><a:ext ${size}/>`
-        + `<a:chOff x="0" y="0"/><a:chExt ${size}/></a:xfrm></xdr:grpSpPr>`)
+      expect(xml).toContain(`<xdr:ext ${drawing}/>`)
+      expect(xml).toContain(`<xdr:grpSpPr><a:xfrm><a:off x="0" y="0"/><a:ext ${drawing}/>`
+        + `<a:chOff x="0" y="0"/><a:chExt ${drawing}/></a:xfrm></xdr:grpSpPr>`)
       expect(xml).toContain(`<xdr:blipFill><a:blip r:embed="rId1"/><a:stretch><a:fillRect/></a:stretch></xdr:blipFill>`
-        + `<xdr:spPr><a:xfrm><a:off x="0" y="0"/><a:ext ${size}/></a:xfrm>`)
+        + `<xdr:spPr><a:xfrm><a:off x="0" y="0"/><a:ext ${picture}/></a:xfrm>`)
     })
   })
 
@@ -876,7 +897,6 @@ describe('buildDrawingXml — 注記図形', () => {
     const placements = givenStepSync('特殊文字と制御文字を含む callout を持つ画像 1 枚の配置がある', () => singleImageLayout([{
       type: 'callout',
       text: `A&B <tag> "q" 'a'\0`,
-      box: { x: 0.1, y: 0.1, w: 0.2, h: 0.1 },
       anchor: { x: 0.5, y: 0.5 },
     }]).placements)
     const xml = whenStepSync('特殊文字と制御文字を含む callout の drawing を作る', () => buildDrawingXml(placements))
@@ -891,7 +911,6 @@ describe('buildDrawingXml — 注記図形', () => {
     const placements = givenStepSync('タブを含む callout を持つ画像 1 枚の配置がある', () => singleImageLayout([{
       type: 'callout',
       text: 'ログイン\tボタン',
-      box: { x: 0.1, y: 0.1, w: 0.2, h: 0.1 },
       anchor: { x: 0.5, y: 0.5 },
     }]).placements)
     const xml = whenStepSync('タブを含む callout の drawing を作る', () => buildDrawingXml(placements))
@@ -907,13 +926,11 @@ describe('buildDrawingXml — 注記図形', () => {
     const paddedAnnotations = givenStepSync<readonly Annotation[]>('前後に空白のある文章の callout がある', () => [{
       type: 'callout',
       text: '  ログインボタン  ',
-      box: { x: 0.1, y: 0.1, w: 0.2, h: 0.1 },
       anchor: { x: 0.5, y: 0.5 },
     }])
     const plainAnnotations = givenStepSync<readonly Annotation[]>('空白のない文章の callout がある', () => [{
       type: 'callout',
       text: 'ログインボタン',
-      box: { x: 0.1, y: 0.1, w: 0.2, h: 0.1 },
       anchor: { x: 0.5, y: 0.5 },
     }])
     const { padded, plain } = whenStepSync('空白で囲んだ文章と空白のない文章の drawing を作る', () => ({
@@ -953,7 +970,6 @@ describe('buildDrawingXml — 注記図形', () => {
             annotations: [{
               type: 'callout',
               text: 'ここ',
-              box: { x: 0.1, y: 0.1, w: 0.2, h: 0.1 },
               anchor: { x: 0.5, y: 0.5 },
             }],
           },
@@ -974,6 +990,7 @@ describe('buildDrawingXml — 注記図形', () => {
           ['6', 'Group 2'],
           ['7', 'Picture 2'],
           ['8', 'Callout 8'],
+          ['9', 'Arrow 9'],
         ])
     })
   })

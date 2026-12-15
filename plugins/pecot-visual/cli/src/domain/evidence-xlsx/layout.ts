@@ -16,10 +16,10 @@
 
 import type {
   Annotation,
-  ArrowAnnotation,
   CalloutAnnotation,
   HeaderField,
   NormalizedEvidenceItem,
+  Point,
   Rect,
 } from './spec-schema.js'
 
@@ -68,14 +68,40 @@ export const CAPTION_GAP_ROWS = 1
 */
 export const EMU_PER_PIXEL = 9525
 /**
-注記図形の最小辺 (px)。丸めで幅か高さが 0 になる図形 (純水平・垂直の矢印、
-極小の box) は描画されず、callout では adj の除数も 0 になるため下限を設ける。
+注記図形の最小辺 (px)。純水平・純垂直の矢印と極小の強調枠は、丸めると幅か高さが 0 になり描画されない。
 */
 const MIN_SHAPE_SIZE_PX = 1
 /**
-wedgeRectCallout の adj1 / adj2 のスケール。box 辺長に対する 1/100000 単位。
+画像の右端から吹き出しの枠の左端までの間隔 (px)。矢印を引く余白になる。
 */
-const CALLOUT_ADJ_SCALE = 100_000
+export const CALLOUT_GAP_PX = 40
+/**
+吹き出しの枠の幅 (px)。文言はこの幅で折り返す。
+*/
+export const CALLOUT_WIDTH_PX = 240
+/**
+縦に並ぶ吹き出しの枠どうしの間隔 (px)。
+*/
+export const CALLOUT_SPACING_PX = 8
+/**
+枠の左右と上下の内側の余白 (px)。ooxml 側の bodyPr の lIns・rIns・tIns・bIns と同じ値にする。
+*/
+export const CALLOUT_INSET_X_PX = 10
+export const CALLOUT_INSET_Y_PX = 5
+/**
+11pt の文言の 1 行の高さ (px)。行送りを文字の高さ 14.7px の 1.2 倍として切り上げる。
+*/
+export const CALLOUT_LINE_HEIGHT_PX = 18
+/**
+11pt / 96dpi の 1 文字の幅 (px)。全角と半角で分ける。
+*/
+const FULL_WIDTH_CHAR_PX = 14.7
+const HALF_WIDTH_CHAR_PX = 7.3
+/**
+空白を除く半角の ASCII の並び (1 語) か、ほかの 1 文字。
+*/
+// eslint-disable-next-line security/detect-unsafe-regex -- 2 つの選択肢は重ならず、backtracking しない
+const HALF_WIDTH_WORD_OR_CHARACTER = /[\u{21}-\u{7E}]+|[\s\S]/gu
 
 /**
 ラベル・タイトル・キャプション・画像を置く列 (1-based)。MARGIN_LEFT_COL の次の列 = B。
@@ -206,19 +232,11 @@ interface AnnotationShapeBase {
 }
 
 /**
-吹き出し。フィールド名は XML の属性・要素名に揃える。
+吹き出しの枠。画像の右の余白に置き、指し先への矢印は別の ArrowShape で描く。
 */
 export interface CalloutShape extends AnnotationShapeBase {
   readonly kind: 'callout'
   readonly text: string
-  /**
-  `wedgeRectCallout` の adj1 (引き出し先の水平位置。box 中心が 0、右が正)。
-  */
-  readonly adj1: number
-  /**
-  adj2 (垂直位置。box 中心が 0、下が正)。
-  */
-  readonly adj2: number
 }
 
 /**
@@ -250,11 +268,16 @@ export interface ImagePlacement {
   readonly index: number
   readonly anchor: ImageAnchor
   /**
-  画像に重ねる注記図形。spec の annotations と同じ並び順。
+  画像と注記をまとめた描画の全体の幅と高さ (EMU)。吹き出しがあれば右の余白と、画像より下に並んだ枠を含む。
+  */
+  readonly drawingWidthEmu: number
+  readonly drawingHeightEmu: number
+  /**
+  注記図形。spec の annotations の順で、吹き出しは枠と矢印の 2 つの図形になる。
   */
   readonly annotationShapes: readonly AnnotationShape[]
   /**
-  画像表示高から算出した占有行数。次項目の開始行の決定に使う。
+  描画の全体の高さから算出した占有行数。次項目の開始行の決定に使う。
   */
   readonly occupiedRows: number
 }
@@ -292,6 +315,10 @@ export interface EvidenceLayout {
   内容がある最終行 (1-based)。dimension ref の終端に使う。
   */
   readonly lastRow: number
+  /**
+  値列の表示幅 (px)。吹き出しがあれば、帯の右端が枠の右端とそろう幅まで広げる。
+  */
+  readonly valueColumnWidthPx: number
 }
 
 /**
@@ -300,7 +327,7 @@ export interface EvidenceLayout {
 「キャプション帯 → CAPTION_GAP_ROWS の空行 → 画像 → 空行」を積む。
 
 注記の相対座標は縮小後の表示 px を基準に写すので、画像を縮小しても注記は
-同じ位置を指す。
+同じ位置を指す。吹き出しの枠は画像の右の余白で縦に並べ、枠が画像より下に出れば占有行数を増やす。
 */
 export function buildEvidenceLayout(input: Readonly<EvidenceLayoutInput>): EvidenceLayout {
   const rows: SheetRow[] = [
@@ -320,7 +347,9 @@ export function buildEvidenceLayout(input: Readonly<EvidenceLayoutInput>): Evide
   for (const [offset, image] of input.images.entries()) {
     const index = offset + 1
     const display = scaleToDisplay(image.width, image.height)
-    const occupiedRows = Math.ceil(display.height / ROW_HEIGHT_PX)
+    const annotationShapes = toAnnotationShapes(image.item.annotations, display.width, display.height)
+    const drawing = drawingSize(annotationShapes, display.width, display.height)
+    const occupiedRows = Math.ceil(drawing.height / ROW_HEIGHT_PX)
     const captionRow = nextRow
     rows.push(bandRow(
       captionRow,
@@ -340,8 +369,9 @@ export function buildEvidenceLayout(input: Readonly<EvidenceLayoutInput>): Evide
         widthEmu: display.width * EMU_PER_PIXEL,
         heightEmu: display.height * EMU_PER_PIXEL,
       },
-      annotationShapes: image.item.annotations
-        .map(annotation => toAnnotationShape(annotation, display.width, display.height)),
+      drawingWidthEmu: drawing.width * EMU_PER_PIXEL,
+      drawingHeightEmu: drawing.height * EMU_PER_PIXEL,
+      annotationShapes,
       occupiedRows,
     })
     // 画像は 1-based で captionRow + CAPTION_GAP_ROWS + 1 行目から occupiedRows 行を占める。
@@ -349,12 +379,16 @@ export function buildEvidenceLayout(input: Readonly<EvidenceLayoutInput>): Evide
     nextRow = lastRow + 1 + ITEM_GAP_ROWS
   }
 
-  return { sheetName: SHEET_NAME, rows, placements, lastRow }
+  const contentWidthPx = Math.max(
+    DISPLAY_WIDTH_PX,
+    ...placements.map(placement => Math.ceil(placement.drawingWidthEmu / EMU_PER_PIXEL)),
+  )
+  return { sheetName: SHEET_NAME, rows, placements, lastRow, valueColumnWidthPx: contentWidthPx - LABEL_COLUMN_WIDTH_PX }
 }
 
 /**
 ラベル列に文言を置き、値列は装飾専用セルで埋める帯 1 行。2 セルに同じ塗りを与えて
-2 列ぶん (= DISPLAY_WIDTH_PX ぶん) の帯にする。罫線だけは左右で別書式にして帯の
+2 列ぶん (= 描画の最大の幅) の帯にする。罫線だけは左右で別書式にして帯の
 内側の辺を落とす (同じ書式にすると B/C 境界に縦線が残る)。mergeCells は使わない —
 merge しても各セルへの塗りは要るので、得るものがない。
 */
@@ -418,70 +452,159 @@ interface PixelRect {
   readonly height: number
 }
 
-function toAnnotationShape(
-  annotation: Readonly<Annotation>,
+/**
+画像の上の注記 (highlight・arrow) は spec の順に写す。吹き出しは指し先の高さの順に右の余白へ並べ、
+枠と、枠の左辺の中点から指し先への矢印の 2 つの図形にする。
+*/
+function toAnnotationShapes(
+  annotations: readonly Annotation[],
   displayWidthPx: number,
   displayHeightPx: number,
-): AnnotationShape {
-  switch (annotation.type) {
-    case 'callout': {
-      return toCalloutShape(annotation, displayWidthPx, displayHeightPx)
-    }
-    case 'highlight': {
-      return {
-        kind: 'highlight',
-        ...toEmu(toPixelRect(annotation.box, displayWidthPx, displayHeightPx)),
+): readonly AnnotationShape[] {
+  const calloutBoxes = placeCallouts(
+    annotations.filter((annotation): annotation is CalloutAnnotation => annotation.type === 'callout'),
+    displayWidthPx,
+    displayHeightPx,
+  )
+  return annotations.flatMap((annotation): readonly AnnotationShape[] => {
+    switch (annotation.type) {
+      case 'callout': {
+        const placed = calloutBoxes.get(annotation)
+        if (placed === undefined) throw new Error('callout box is not placed')
+        return [
+          { kind: 'callout', text: annotation.text, ...toEmu(placed.box) },
+          toArrowShape({ x: placed.box.left, y: placed.middleY }, placed.anchor),
+        ]
+      }
+      case 'highlight': {
+        return [{ kind: 'highlight', ...toEmu(toPixelRect(annotation.box, displayWidthPx, displayHeightPx)) }]
+      }
+      case 'arrow': {
+        return [toArrowShape(toPixelPoint(annotation.from, displayWidthPx, displayHeightPx), toPixelPoint(annotation.to, displayWidthPx, displayHeightPx))]
       }
     }
-    case 'arrow': {
-      return toArrowShape(annotation, displayWidthPx, displayHeightPx)
-    }
-  }
+  })
+}
+
+interface PixelPoint {
+  readonly x: number
+  readonly y: number
+}
+
+interface PlacedCallout {
+  readonly box: PixelRect
+  readonly middleY: number
+  readonly anchor: PixelPoint
 }
 
 /**
-adj1 / adj2 は「box 中心を原点、box の辺長に対する 1/100000」で引き出し先を指す
-(LibreOffice 計測)。box の外を指す注記は正当なので ±100000 を超えてもクランプしない。
+枠の縦の中心を指し先の高さに合わせ、上の枠と重なるときは、上の枠の下端から間隔を空けた位置まで下げる。
 */
-function toCalloutShape(
-  annotation: Readonly<CalloutAnnotation>,
+function placeCallouts(
+  callouts: readonly CalloutAnnotation[],
   displayWidthPx: number,
   displayHeightPx: number,
-): CalloutShape {
-  const box = toPixelRect(annotation.box, displayWidthPx, displayHeightPx)
-  const anchorX = Math.round(annotation.anchor.x * displayWidthPx)
-  const anchorY = Math.round(annotation.anchor.y * displayHeightPx)
-  return {
-    kind: 'callout',
-    text: annotation.text,
-    adj1: Math.round((anchorX - (box.left + box.width / 2)) / box.width * CALLOUT_ADJ_SCALE),
-    adj2: Math.round((anchorY - (box.top + box.height / 2)) / box.height * CALLOUT_ADJ_SCALE),
-    ...toEmu(box),
+): ReadonlyMap<CalloutAnnotation, PlacedCallout> {
+  const anchored = callouts.map(callout => ({ callout, anchor: toPixelPoint(callout.anchor, displayWidthPx, displayHeightPx) }))
+    .toSorted((upper, lower) => upper.anchor.y - lower.anchor.y)
+  const placed = new Map<CalloutAnnotation, PlacedCallout>()
+  let nextTop = 0
+  for (const { callout, anchor } of anchored) {
+    const height = calloutHeightPx(callout.text)
+    const top = Math.max(anchor.y - height / 2, nextTop)
+    placed.set(callout, {
+      box: { left: displayWidthPx + CALLOUT_GAP_PX, top, width: CALLOUT_WIDTH_PX, height },
+      middleY: top + height / 2,
+      anchor,
+    })
+    nextTop = top + height + CALLOUT_SPACING_PX
   }
+  return placed
+}
+
+/**
+枠の幅から左右の余白を除いた幅で文言を折り返したときの、枠の高さ (偶数の px)。偶数にして縦の中心を整数にする。
+*/
+function calloutHeightPx(text: string): number {
+  return countWrappedLines(text, CALLOUT_WIDTH_PX - CALLOUT_INSET_X_PX * 2) * CALLOUT_LINE_HEIGHT_PX + CALLOUT_INSET_Y_PX * 2
+}
+
+/**
+空白を含まない半角の並びは 1 語として、語の切れ目で折り返す。行より長い語だけを文字の単位で折り返す。
+*/
+function countWrappedLines(text: string, lineWidthPx: number): number {
+  let lines = 1
+  let width = 0
+  const tokens = text.match(HALF_WIDTH_WORD_OR_CHARACTER) ?? []
+  for (const token of tokens) {
+    const tokenWidth = textWidthPx(token)
+    if (tokenWidth <= lineWidthPx) {
+      if (width > 0 && width + tokenWidth > lineWidthPx) {
+        lines += 1
+        width = 0
+      }
+      width += tokenWidth
+      continue
+    }
+    for (const character of token) {
+      const characterWidth = textWidthPx(character)
+      if (width > 0 && width + characterWidth > lineWidthPx) {
+        lines += 1
+        width = 0
+      }
+      width += characterWidth
+    }
+  }
+  return lines
+}
+
+function textWidthPx(text: string): number {
+  let width = 0
+  for (const character of text) width += isHalfWidth(character) ? HALF_WIDTH_CHAR_PX : FULL_WIDTH_CHAR_PX
+  return width
+}
+
+function isHalfWidth(character: string): boolean {
+  const codePoint = character.codePointAt(0) ?? 0
+  return codePoint <= 0xFF || (codePoint >= 0xFF_61 && codePoint <= 0xFF_9F)
+}
+
+/**
+吹き出しの枠を含めた描画の全体の大きさ (px)。枠が無ければ画像の大きさ。
+*/
+function drawingSize(
+  shapes: readonly AnnotationShape[],
+  displayWidthPx: number,
+  displayHeightPx: number,
+): { readonly width: number, readonly height: number } {
+  let width = displayWidthPx
+  let height = displayHeightPx
+  for (const shape of shapes) {
+    if (shape.kind !== 'callout') continue
+    width = Math.max(width, (shape.offsetXEmu + shape.widthEmu) / EMU_PER_PIXEL)
+    height = Math.max(height, (shape.offsetYEmu + shape.heightEmu) / EMU_PER_PIXEL)
+  }
+  return { width, height }
+}
+
+function toPixelPoint(point: Readonly<Point>, displayWidthPx: number, displayHeightPx: number): PixelPoint {
+  return { x: Math.round(point.x * displayWidthPx), y: Math.round(point.y * displayHeightPx) }
 }
 
 /**
 位置・寸法は from→to の軸平行バウンディングボックス、向きは flipH / flipV。
 min / abs で組むので負のオフセットは原理的に発生しない。
 */
-function toArrowShape(
-  annotation: Readonly<ArrowAnnotation>,
-  displayWidthPx: number,
-  displayHeightPx: number,
-): ArrowShape {
-  const fromX = Math.round(annotation.from.x * displayWidthPx)
-  const toX = Math.round(annotation.to.x * displayWidthPx)
-  const fromY = Math.round(annotation.from.y * displayHeightPx)
-  const toY = Math.round(annotation.to.y * displayHeightPx)
+function toArrowShape(from: PixelPoint, to: PixelPoint): ArrowShape {
   return {
     kind: 'arrow',
-    flipH: toX < fromX,
-    flipV: toY < fromY,
+    flipH: to.x < from.x,
+    flipV: to.y < from.y,
     ...toEmu({
-      left: Math.min(fromX, toX),
-      top: Math.min(fromY, toY),
-      width: Math.max(Math.abs(toX - fromX), MIN_SHAPE_SIZE_PX),
-      height: Math.max(Math.abs(toY - fromY), MIN_SHAPE_SIZE_PX),
+      left: Math.min(from.x, to.x),
+      top: Math.min(from.y, to.y),
+      width: Math.max(Math.abs(to.x - from.x), MIN_SHAPE_SIZE_PX),
+      height: Math.max(Math.abs(to.y - from.y), MIN_SHAPE_SIZE_PX),
     }),
   }
 }
