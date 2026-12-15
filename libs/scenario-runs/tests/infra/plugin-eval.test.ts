@@ -138,9 +138,9 @@ describe('runPluginEval', () => {
   })
 
   it('XDG_CACHE_HOME が相対パスなら、~/.cache の下に子の TMPDIR を作る', async () => {
-    await explains('claude plugin eval の起動のテストです。XDG_CACHE_HOME が相対パスの場合に、XDG Base Directory の決まりどおり無視し、~/.cache/pecot/eval/ の下に子の TMPDIR を作ることを確認します。')
+    await explains('claude plugin eval の起動のテストです。XDG_CACHE_HOME が相対パスの場合に、その値を使わないことを確認します。XDG Base Directory の決まりどおり、~/.cache/pecot/eval/ の下に子の TMPDIR を作ります。')
     const directory = givenStepSync('偽の claude を PATH に置いている', () => temporaryDirectory())
-    const log = givenStepSync('XDG_CACHE_HOME が相対パスである', () => {
+    const log = givenStepSync('XDG_CACHE_HOME に相対パスを設定している', () => {
       const file = fakeClaude(directory)
       vi.stubEnv('XDG_CACHE_HOME', 'relative/cache')
       return file
