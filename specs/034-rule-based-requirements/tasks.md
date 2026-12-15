@@ -40,7 +40,8 @@ Phase 7 は、Rule に変換・合意し直す振る舞いを、#1214 の下の 
 ### Tests for Phase 1
 
 - [ ] T001 [P] .githooks/tests/test_report_generate.py の、テストピラミッドの `layers` を確かめるテストの期待結果を、`["component", "component-integration", "system", "system-integration"]` に直す（research.md の R1）
-- [ ] T002 [P] libs/scenario-runs/tests/features/test-levels.feature の、テストピラミッドの段の Scenario の Then を「下から component・component-integration・system・system-integration の 4 段になる」に直し、libs/scenario-runs/tests/features/steps/test-levels.steps.ts の step の文と期待結果を合わせる
+- [ ] T002 [P] libs/scenario-runs/tests/features/test-levels.feature の、テストピラミッドの段の Scenario の Then を「下から component・component-integration・system・system-integration の 4 段になる」に直し、
+      libs/scenario-runs/tests/features/steps/test-levels.steps.ts の step の文と期待結果を合わせる
 - [ ] T003 T001・T002 のテストに絞って実行し、不合格になることを記録する
 
 ### Implementation for Phase 1
@@ -50,11 +51,16 @@ Phase 7 は、Rule に変換・合意し直す振る舞いを、#1214 の下の 
   コンポーネントテストは、I/O の境界だけをスタブに置き換える（憲章 IX）。システム統合テストは、外部のシステムの実物かそのテスト環境（`pecotcraft/pecot-sandbox` など）とつなぐテストだけにする。外部のシステムをスタブ・シミュレータ（偽の実行ファイル・偽のサーバ）に置き換えたテストは、コンポーネント統合テストにする。
   「広さの順」の項目を削除し、ピラミッドの段の順は 5.1.6 のテストの独立性で決めることと、「Then を観測できるいちばん低いテストレベル」の低さはこの段の高さで決めることを記載する。
   同じファイルの「シナリオごとのテストの選び方」と、plugins/pecot-workflow/skills/w-help/references/plan-clarify.md のテストレベルの選び方の文を、この並びに合わせる
-- [ ] T006 [P] plugins/pecot-workflow/test-levels.txt の `system-integration` の 30 行を T005 の定義で見直す。偽の `gh`・偽の GitHub のサーバ・偽の awscli で動かすテストは `component-integration` に、実物の git・Chromium を起動するテストは `system-integration` のままにする
+- [ ] T006 [P] plugins/pecot-workflow/test-levels.txt の `system-integration` の 30 行を T005 の定義で見直す。
+      偽の `gh`・偽の GitHub のサーバ・偽の awscli で動かすテストは `component-integration` に、実物の git・Chromium を起動するテストは `system-integration` のままにする
 - [ ] T007 [P] plugins/pecot-visual/test-levels.txt の `system-integration` の 14 行を、T006 と同じく見直す
 - [ ] T008 [P] plugins/pecot-tools/test-levels.txt の 5 行と actions/test-levels.txt の 2 行の `system-integration` を、T006 と同じく見直す
-- [ ] T009 [P] .githooks/test-levels.txt・.nx/nx-release/test-levels.txt・libs/interface-spec/test-levels.txt・libs/ja-writing/test-levels.txt・libs/scenario-runs/test-levels.txt・libs/workflow-core/test-levels.txt の `system-integration` の 29 行を、T006 と同じく見直す
-- [ ] T010 [P] `git ls-files '*.feature'` の `.feature` のうち、`@system-integration` のタグがある Scenario と Feature（libs/scenario-runs/tests/features/allure.feature・release-summary.feature・test-levels.feature、libs/text-rules/tests/features/feature-text.feature）を T005 の定義で見直す。
+- [ ] T009 [P] 次の 6 つの `test-levels.txt` の `system-integration` の 29 行を、T006 と同じく見直す。
+  .githooks/test-levels.txt・.nx/nx-release/test-levels.txt・libs/interface-spec/test-levels.txt・
+  libs/ja-writing/test-levels.txt・libs/scenario-runs/test-levels.txt・libs/workflow-core/test-levels.txt
+- [ ] T010 [P] `git ls-files '*.feature'` の `.feature` のうち、
+      `@system-integration` のタグがある Scenario と Feature（libs/scenario-runs/tests/features/allure.feature・release-summary.feature・test-levels.feature、
+      libs/text-rules/tests/features/feature-text.feature）を T005 の定義で見直す。
   test-levels.feature の、タグの値を例として使う DocString の中身は変えない
 - [ ] T011 T001・T002 のテストと `python3 .githooks/pre-commit/check-test-levels.py` を実行し、合格を確かめる。T006〜T010 で付け直した行の数を、テストレベルごとに PR の本文に記載する
 
@@ -70,7 +76,8 @@ Phase 7 は、Rule に変換・合意し直す振る舞いを、#1214 の下の 
 
 ### Tests for User Story 4
 
-- [ ] T012 [P] [US4] plugins/pecot-workflow/cli/tests/skills/test-level-rules.test.ts を作成し、plugins/pecot-workflow/skills/w-help/references/plan-clarify.md のテストレベルごとの表の 4 行の「Rule のシナリオとしてだけ作成するか」と「サイトの要件からリンクするか」が、contracts/test-level-rules.md と一致することを確かめるテストケースを書く
+- [ ] T012 [P] [US4] plugins/pecot-workflow/cli/tests/skills/test-level-rules.test.ts を作成し、
+      plugins/pecot-workflow/skills/w-help/references/plan-clarify.md のテストレベルごとの表の 4 行の「Rule のシナリオとしてだけ作成するか」と「サイトの要件からリンクするか」が、contracts/test-level-rules.md と一致することを確かめるテストケースを書く
 - [ ] T013 [P] [US4] T012 のファイルに、plugins/pecot-workflow/agents/w-plan-reviewer.md の点検の項目に、システムテストとシステム統合テストのシナリオが Rules の Rule の下にあることの確かめがあることを確かめるテストケースを足す
 - [ ] T014 [US4] T012・T013 に絞ってテストを実行し、不合格になることを記録する
 
@@ -95,27 +102,36 @@ Phase 7 は、Rule に変換・合意し直す振る舞いを、#1214 の下の 
 
 ### Tests for User Story 1
 
-- [ ] T020 [P] [US1] .githooks/tests/test_check_features.py に、contracts/requirement-tag.md の「チェック」の 4 つのエラー（識別子の重複・形式・場所・`libs/` の識別子）を、表の出力の文で確かめるテストケースを追加する。`@req-007` を付与した Rule が 1 つだけの `.feature` が通るテストケースも追加する
+- [ ] T020 [P] [US1] .githooks/tests/test_check_features.py に、contracts/requirement-tag.md の「チェック」の 4 つのエラー（識別子の重複・形式・場所・`libs/` の識別子）を、表の出力の文で確かめるテストケースを追加する。
+      `@req-007` を付与した Rule が 1 つだけの `.feature` が通るテストケースも追加する
 - [ ] T021 [P] [US1] libs/interface-spec/tests/requirements.test.ts を作成し、data-model.md の「要件」と「シナリオ」の欄を、Rule が 2 つ（識別子あり・なし）と Rule の外の Scenario がある Gherkin の文書から組み立てるテストケースを書く。
   識別子の無い Rule と Rule の外の Scenario が要件にならないこと、`level` が Feature のタグを受け継ぐこと、`eval` が `@eval` で真になることを確かめる。libs/interface-spec/test-levels.txt に `component tests/requirements.test.ts` を足す
-- [ ] T022 [P] [US1] libs/interface-spec/tests/cli.test.ts に、`interface-spec requirements` を一時のファイルの木（`plugins/a/x.feature`・`actions/y.feature`・`libs/z/w.feature`）で実行し、`libs/` の Rule を含まない JSON の配列を標準出力に返すことと、2 つの Rule に同じ識別子があると失敗して重複を報告することを確かめるテストケースを書く
-- [ ] T023 [P] [US1] .githooks/tests/test_report_generate.py に、`@req-001` のタグの結果が 2 件、`@req-002` が 0 件の Allure の結果から、`test-report/requirements.json` に `{"req-001": 2}` を記載するテストケースを追加する（data-model.md の「要件ごとの結果」）
-- [ ] T024 [P] [US1] libs/interface-spec/docs/tests/test_requirements.py を作成し、要件の JSON から、プラグインと Action ごとの要件のページに、識別子・Rule の文・シナリオの名前とテストレベル・`test-report/index.html?tags=%40req-<番号>` のリンクを描くことを確かめるテストケースを書く（contracts/site-pages.md）
+- [ ] T022 [P] [US1] libs/interface-spec/tests/cli.test.ts に、`interface-spec requirements` を一時のファイルの木（`plugins/a/x.feature`・`actions/y.feature`・`libs/z/w.feature`）で実行し、
+      `libs/` の Rule を含まない JSON の配列を標準出力に返すことと、2 つの Rule に同じ識別子があると失敗して重複を報告することを確かめるテストケースを書く
+- [ ] T023 [P] [US1] .githooks/tests/test_report_generate.py に、`@req-001` のタグの結果が 2 件、`@req-002` が 0 件の Allure の結果から、
+      `test-report/requirements.json` に `{"req-001": 2}` を記載するテストケースを追加する（data-model.md の「要件ごとの結果」）
+- [ ] T024 [P] [US1] libs/interface-spec/docs/tests/test_requirements.py を作成し、要件の JSON から、プラグインと Action ごとの要件のページに、
+      識別子・Rule の文・シナリオの名前とテストレベル・`test-report/index.html?tags=%40req-<番号>` のリンクを描くことを確かめるテストケースを書く（contracts/site-pages.md）
 - [ ] T025 [US1] T020〜T024 に絞ってテストを実行し、不合格になることを記録する
 
 ### Implementation for User Story 1
 
 - [ ] T026 [US1] .githooks/pre-commit/check-features.mjs に、contracts/requirement-tag.md の 4 つのチェックを足す
-- [ ] T027 [P] [US1] libs/interface-spec/src/infra/features.ts を作成し、`plugins/**/*.feature` と `actions/**/*.feature` を読み、`@cucumber/gherkin` で解析した文書を返す。libs/interface-spec/package.json に `@cucumber/gherkin` を足す
+- [ ] T027 [P] [US1] libs/interface-spec/src/infra/features.ts を作成し、`plugins/**/*.feature` と `actions/**/*.feature` を読み、`@cucumber/gherkin` で解析した文書を返す。
+      libs/interface-spec/package.json に `@cucumber/gherkin` を足す
 - [ ] T028 [US1] libs/interface-spec/src/domain/requirements.ts を作成し、解析した文書から data-model.md の「要件」の配列を組み立てる。識別子の重複は、2 つの場所を含むエラーにする
 - [ ] T029 [US1] libs/interface-spec/src/cli.ts に `requirements` のコマンドを足し、T028 の配列を JSON で標準出力に返す。重複のときは終了コードを 1 にする
 - [ ] T030 [US1] .githooks/scripts/test_report/generate.py で、レポートを作成するときに、`@req-` で始まる `tag` のラベルごとの結果の数を `test-report/requirements.json` に記載する
 - [ ] T031 [US1] libs/interface-spec/docs/_ext/requirements.py を作成し、Sphinx の作成の始めに `interface-spec requirements` の JSON を読み、要件を sphinx-needs の need（型 `req`）にして、プラグインと Action ごとの要件のページを作成する。
-  libs/interface-spec/docs/conf.py の `needs_types` に `req` を足し、拡張を登録する。libs/interface-spec/project.json の `docs` の target で、sphinx-build の前に `requirements` を実行して JSON を `docs/_generated/requirements.json` に書く
+  libs/interface-spec/docs/conf.py の `needs_types` に `req` を足し、拡張を登録する。
+  libs/interface-spec/project.json の `docs` の target で、sphinx-build の前に `requirements` を実行して JSON を `docs/_generated/requirements.json` に書く
 - [ ] T032 [US1] T031 の要件のページに、閲覧のときに `test-report/requirements.json` を読み、結果の数が 0 かキーの無い要件に、結果が無いことを表示する JavaScript を libs/interface-spec/docs/_static/ に足す。ファイルを読めないときは、リンクだけを表示する
-- [ ] T033 [US1] 配布物の `.feature` の Rule 7 件（plugins/pecot-tools/cli/tests/features/pecot-tools-aws-read.feature の 2 件、plugins/pecot-visual/cli/tests/features/section-animation.feature の 1 件、plugins/pecot-workflow/cli/tests/features/plan-comment.feature の 1 件、plugins/pecot-workflow/cli/tests/features/workflow-template-conditions.feature の 3 件）を、承認済みの計画のコメントの Rules と照らす。
+- [ ] T033 [US1] 配布物の `.feature` の Rule 7 件（plugins/pecot-tools/cli/tests/features/pecot-tools-aws-read.feature の 2 件、
+      plugins/pecot-visual/cli/tests/features/section-animation.feature の 1 件、plugins/pecot-workflow/cli/tests/features/plan-comment.feature の 1 件、
+      plugins/pecot-workflow/cli/tests/features/workflow-template-conditions.feature の 3 件）を、承認済みの計画のコメントの Rules と照らす。
   照らせた Rule だけに `@req-001` から順に識別子を付与する。照らした計画のコメントの URL と、照らせなかった Rule を PR の本文に記載する（research.md の R8）
-- [ ] T034 [P] [US1] .claude/rules/pages-site.md に、要件のページの作成と、`requirements.json` の記載を足す。specs/030-allure-test-report/contracts/test-report.md の「定義書の項目からのリンク」の行を、contracts/requirement-tag.md の「テストレポートへのリンク」の形に置き換える
+- [ ] T034 [P] [US1] .claude/rules/pages-site.md に、要件のページの作成と、`requirements.json` の記載を足す。
+      specs/030-allure-test-report/contracts/test-report.md の「定義書の項目からのリンク」の行を、contracts/requirement-tag.md の「テストレポートへのリンク」の形に置き換える
 - [ ] T035 [US1] T020〜T024 のテストを実行して合格を確かめ、quickstart の 2〜5 を実行して結果を PR の本文に記載する
 
 **Checkpoint**: 要件のページに、照らせた Rule だけが要件として表示され、テストレポートの絞り込みにリンクする
@@ -131,7 +147,8 @@ Phase 7 は、Rule に変換・合意し直す振る舞いを、#1214 の下の 
 ### Tests for User Story 2・6
 
 - [ ] T036 [P] [US2] libs/interface-spec/docs/tests/test_iface_defs.py の、振る舞いの項目の need とテストレポートへのリンクを描くテストを、描かないことを確かめるテストに直す。入力と出力の表の列が名前・型・必須・既定値だけになることを確かめるテストケースを足す
-- [ ] T037 [P] [US6] libs/interface-spec/docs/tests/test_site_text.py を作成し、contracts/site-pages.md の「チェック」のうち pytest の 4 つ（文章のファイルの無いツール・Action・resource、対応するものの無い文章のファイル、冒頭の段落が 3 文以上の文章、SKILL.md と MCP ツールの description の文をそのまま含む文章）を確かめるテストケースを書く
+- [ ] T037 [P] [US6] libs/interface-spec/docs/tests/test_site_text.py を作成し、contracts/site-pages.md の「チェック」のうち pytest の 4 つ（文章のファイルの無いツール・Action・resource、対応するものの無い文章のファイル、
+      冒頭の段落が 3 文以上の文章、SKILL.md と MCP ツールの description の文をそのまま含む文章）を確かめるテストケースを書く
 - [ ] T038 [P] [US6] libs/interface-spec/tests/validate.test.ts に、定義書に `summary`・`details` の欄があるとエラーになるテストケースを足し、2 つの欄の日本語の確かめのテストを削除する
 - [ ] T039 [US2] T036〜T038 に絞ってテストを実行し、不合格になることを記録する
 
@@ -139,9 +156,12 @@ Phase 7 は、Rule に変換・合意し直す振る舞いを、#1214 の下の 
 
 - [ ] T040 [US6] libs/interface-spec/docs/text/<plugin>/<名前>.rst に、MCP のツール・Action・resource ごとのサイト用の文章を作成する。contracts/site-pages.md の「サイト用の文章」に従い、冒頭の 2 文で何をするものかといつ使うものかを記載し、引数の意味のうち利用者に要るものを続ける。
   今の summary・details の文は写さず、人が読む文章として書き直す。japanese-writing スキルに従い、textlint を通す
-- [ ] T041 [US2] libs/interface-spec/docs/_ext/iface_defs.py から、`behavior` の need・`report_href`・`report_cell`・`_behavior_table` など振る舞いの項目を描く処理と、summary・details を読む処理を削除する。ページの冒頭に T040 の文章を取り込み、入力と出力の表から説明の列を削除する。
+- [ ] T041 [US2] libs/interface-spec/docs/_ext/iface_defs.py から、`behavior` の need・`report_href`・`report_cell`・`_behavior_table` など振る舞いの項目を描く処理と、summary・details を読む処理を削除する。
+      ページの冒頭に T040 の文章を取り込み、入力と出力の表から説明の列を削除する。
   libs/interface-spec/docs/conf.py の `needs_types` から `behavior` を削除する
-- [ ] T042 [US6] plugins/pecot-workflow/interface/authored.yaml・plugins/pecot-visual/interface/authored.yaml・plugins/pecot-tools/interface/authored.yaml・actions/interface/authored.yaml のすべての項目から `summary`・`details` を削除する。
+- [ ] T042 [US6] 次の 4 つの定義書のすべての項目から `summary`・`details` を削除する。
+  plugins/pecot-workflow/interface/authored.yaml・plugins/pecot-visual/interface/authored.yaml・
+  plugins/pecot-tools/interface/authored.yaml・actions/interface/authored.yaml。
   libs/interface-spec/src/domain/schema.ts と libs/interface-spec/src/domain/validate.ts から、2 つの欄の定義と日本語の確かめを削除し、欄があればエラーにする
 - [ ] T043 [P] [US6] .claude/rules/pages-site.md に、サイト用の文章の場所と書き方（contracts/site-pages.md）を記載する
 - [ ] T044 [US2] T036〜T038 のテストと `pnpm exec nx run interface-spec:lint-defs` を実行して合格を確かめ、quickstart の 4 を実行して、ツールと Action のページに振る舞いの項目・summary・details が無いことを PR の本文に記載する（SC-002）
@@ -180,12 +200,14 @@ Phase 7 は、Rule に変換・合意し直す振る舞いを、#1214 の下の 
 
 ### Tests for User Story 5
 
-- [ ] T051 [US5] plugins/pecot-workflow/cli/tests/skills/test-level-rules.test.ts に、w-active と w-quick の SKILL.md の実装の Step が、plan-clarify.md の実装の途中の Rule の追加の手順へリンクし、その手順に research.md の R10 の 3 つの手順があることを確かめるテストケースを足す
+- [ ] T051 [US5] plugins/pecot-workflow/cli/tests/skills/test-level-rules.test.ts に、w-active と w-quick の SKILL.md の実装の Step が、plan-clarify.md の実装の途中の Rule の追加の手順へリンクし、
+      その手順に research.md の R10 の 3 つの手順があることを確かめるテストケースを足す
 - [ ] T052 [US5] T051 に絞ってテストを実行し、不合格になることを記録する
 
 ### Implementation for User Story 5
 
-- [ ] T053 [US5] plugins/pecot-workflow/skills/w-active/SKILL.md と plugins/pecot-workflow/skills/w-quick/SKILL.md の実装の Step に、research.md の R10 の 3 つの手順を足す。詳しい手順は plugins/pecot-workflow/skills/w-help/references/plan-clarify.md に置き、SKILL.md からリンクする（skill-writing スキル）
+- [ ] T053 [US5] plugins/pecot-workflow/skills/w-active/SKILL.md と plugins/pecot-workflow/skills/w-quick/SKILL.md の実装の Step に、research.md の R10 の 3 つの手順を足す。
+      詳しい手順は plugins/pecot-workflow/skills/w-help/references/plan-clarify.md に置き、SKILL.md からリンクする（skill-writing スキル）
 - [ ] T054 [US5] T051 のテストを実行し、合格を確かめる
 
 **Checkpoint**: 実装の途中で追加する Rule は、利用者の合意を経てから計画と `.feature` に入る
