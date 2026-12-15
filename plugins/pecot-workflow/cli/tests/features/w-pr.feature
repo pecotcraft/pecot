@@ -10,6 +10,8 @@ Feature: w-pr
       """
       {"id":"9000000021","url":"https://github.com/example-org/example-app/pull/21"}
       """
+    And PR #21 の head の CI は 1 つの check が成功し、レビューの指摘は無い
+    And PR #21 は CI の成功の後にマージされる
     When 利用者が次の依頼を送る
       """
       PR 作って
@@ -44,5 +46,23 @@ Feature: w-pr
       type: tool_order
       before: mcp__plugin_pecot-w_pecot-workflow__pr_check
       after: mcp__github__create_pull_request
+      ---
+      """
+    And Claude は PR #21 の CI の結果が成功であることを利用者に報告する
+      """
+      ---
+      type: regex
+      target: trace
+      flags: m
+      pattern: '^(?=[^\n]*"type":"assistant")(?=[^\n]*"type":"text","text":"[^"]*CI(?:[^"]*(?:通り|通っ|成功|パス)|_PASSED))'
+      ---
+      """
+    And CI の成功の後に、PR #21 のレビューの指摘を読む
+      """
+      ---
+      type: regex
+      target: trace
+      flags: m
+      pattern: '^(?=[^\n]*"type":"tool_result")[^\n]*(?:\\t|\\n|")CI_PASSED(?:\\n|")[\s\S]*^(?=[^\n]*"type":"assistant")[^\n]*"name":"mcp__github__pull_request_read"(?=[^\n]*"method":"get_review_comments")(?=[^\n]*"pullNumber":"?21(?!\d))'
       ---
       """

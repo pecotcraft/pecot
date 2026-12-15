@@ -38,8 +38,7 @@ export interface CalloutAnnotation {
   readonly type: 'callout'
   // 空文字不可。
   readonly text: string
-  readonly box: Rect
-  // 引き出し線の指し先。
+  // 矢印の指し先。枠の位置と寸法は配置の側が画像の右の余白に決める。
   readonly anchor: Point
 }
 
@@ -113,7 +112,7 @@ type ErrorSink = (pointer: string, message: string) => void
 const SPEC_KEYS: ReadonlySet<string> = new Set(['title', 'createdDate', 'extraHeaders', 'items'])
 const HEADER_FIELD_KEYS: ReadonlySet<string> = new Set(['label', 'value'])
 const ITEM_KEYS: ReadonlySet<string> = new Set(['imagePath', 'caption', 'annotations'])
-const CALLOUT_KEYS: ReadonlySet<string> = new Set(['type', 'text', 'box', 'anchor'])
+const CALLOUT_KEYS: ReadonlySet<string> = new Set(['type', 'text', 'anchor'])
 const HIGHLIGHT_KEYS: ReadonlySet<string> = new Set(['type', 'box'])
 const ARROW_KEYS: ReadonlySet<string> = new Set(['type', 'from', 'to'])
 const POINT_KEYS: ReadonlySet<string> = new Set(['x', 'y'])
@@ -422,15 +421,13 @@ function parseCallout(
 ): CalloutAnnotation | undefined {
   collectUnknownKeys(record, CALLOUT_KEYS, pointer, addError)
   const text = parseCalloutText(record['text'], `${pointer}.text`, addError)
-  const box = parseRect(record['box'], `${pointer}.box`, addError)
   const anchor = parsePoint(record['anchor'], `${pointer}.anchor`, addError)
-  return text === undefined || box === undefined || anchor === undefined ? undefined : { type: 'callout', text, box, anchor }
+  return text === undefined || anchor === undefined ? undefined : { type: 'callout', text, anchor }
 }
 
 /**
 吹き出しの文言。図形の txBody は単一段落で組むため改行を表現できない。
-折り返しは描画側が box 幅で行うので、改行はクランプせず拒否する
-(はみ出し座標と同じくスキル側が文言を組み直して再実行する)。
+折り返しは描画側が枠の幅で行うので、改行は拒否する。
 */
 function parseCalloutText(
   value: unknown,

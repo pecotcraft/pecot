@@ -67,7 +67,7 @@ argument-hint: "[画像のパス]"
    - 選択肢は候補ごとに 1 つ作る。画像を読んで最も合致する候補を推奨にし、先頭に置く
    - 候補が 4 つを超えるときは、候補の一覧を返信に書き、推奨の 3 つと「ほかを言葉で答える」を選択肢にする
 
-注記を組み立てるときの制約は [EvidenceSpec 書式リファレンス](references/evidence-spec.md) の「Annotation」と「callout の box 寸法の見積もり」にある。
+注記を組み立てるときの制約は [EvidenceSpec 書式リファレンス](references/evidence-spec.md) の「Annotation」と「callout の配置」にある。
 
 ### Step 3: 仕様 JSON の組み立てと xlsx の生成
 

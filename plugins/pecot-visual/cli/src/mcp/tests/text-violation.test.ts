@@ -227,7 +227,7 @@ describe('evidence_create の文面確認', () => {
         caption: HYPE_2,
         annotations: [
           { type: 'highlight', box: { x: 0.1, y: 0.1, w: 0.2, h: 0.2 } },
-          { type: 'callout', text: HYPE_3, box: { x: 0.1, y: 0.1, w: 0.2, h: 0.2 }, anchor: { x: 0.5, y: 0.5 } },
+          { type: 'callout', text: HYPE_3, anchor: { x: 0.5, y: 0.5 } },
         ],
       }],
     }))

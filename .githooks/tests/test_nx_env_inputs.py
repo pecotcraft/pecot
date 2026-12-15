@@ -58,6 +58,7 @@ _EXEMPT: dict[str, str] = {
     "NPM_STUB_LOG": "テストが export し、heredoc で書く npm スタブが実行時に読む。外の値は読まれない",
     "CUJ_WORK": "シナリオの step が自分で置いて読む作業ディレクトリ。外の値は読まれない",
     "TMPDIR": "plugin-eval.test.ts の偽の claude が、runPluginEval が子に渡した値を読む。外の値は読まれない",
+    "EVAL_GH_MOCKS": "plugin-eval.test.ts と gh-mock.steps.ts の偽の claude と mock の gh が、テストの渡した値を読む。外の値は読まれない",
     "FAKE_PNPM_CALLS": "dev-install-lib.bats が export し、heredoc で書く偽の pnpm が実行時に読む。外の値は読まれない",
     "FAKE_PNPM_CWD": "FAKE_PNPM_CALLS と同じ",
     "FAKE_PNPM_RC": "dev-install-lib.bats が失敗の @test でだけ export する偽の pnpm の終了コード。外の値は読まれない",

@@ -23,7 +23,11 @@ import type {
   SheetRow,
 } from './layout.js'
 import {
+  CALLOUT_INSET_X_PX,
+  CALLOUT_INSET_Y_PX,
+  CALLOUT_LINE_HEIGHT_PX,
   DEFAULT_ROW_HEIGHT_POINTS,
+  EMU_PER_PIXEL,
   LABEL_COLUMN,
   LABEL_COLUMN_WIDTH_PX,
   VALUE_COLUMN,
@@ -287,7 +291,7 @@ const PICTURE_BORDER_WIDTH_EMU = 19_050
 */
 const ANNOTATION_LINE_COLOR = 'FF0000'
 /**
-callout の地色 (白)。画像の上でも文字が読めるよう塗り潰す。
+callout の地色 (白)。
 */
 const CALLOUT_FILL_COLOR = 'FFFFFF'
 /**
@@ -306,6 +310,12 @@ const ARROW_LINE_WIDTH_EMU = 38_100
 callout の文字サイズ (1/100 pt)。
 */
 const CALLOUT_FONT_SIZE = 1100
+const CALLOUT_INSET_X_EMU = (CALLOUT_INSET_X_PX * EMU_PER_PIXEL).toString()
+const CALLOUT_INSET_Y_EMU = (CALLOUT_INSET_Y_PX * EMU_PER_PIXEL).toString()
+/**
+callout の行送り (1/100 pt)。layout の CALLOUT_LINE_HEIGHT_PX と同じ高さに固定し、枠の高さの見積もりと描画をそろえる。
+*/
+const CALLOUT_LINE_SPACING = Math.round(CALLOUT_LINE_HEIGHT_PX * 75)
 /**
 最初に振る shape id。0 と 1 は避ける (ドキュメント全体の shape id と衝突させない)。
 */
@@ -382,7 +392,7 @@ export function buildSheetXml(layout: Readonly<EvidenceLayout>): string {
     + `<sheetFormatPr defaultRowHeight="${DEFAULT_ROW_HEIGHT_POINTS.toString()}" customHeight="1"/>`
     + `<cols>`
     + colXml(LABEL_COLUMN, LABEL_COLUMN_WIDTH)
-    + colXml(VALUE_COLUMN, VALUE_COLUMN_WIDTH)
+    + colXml(VALUE_COLUMN, columnWidth(layout.valueColumnWidthPx))
     + `</cols>`
     + `<sheetData>${buildRowsXml(layout.rows)}</sheetData>`
     + `<pageMargins left="${PAGE_MARGIN_SIDE.toString()}" right="${PAGE_MARGIN_SIDE.toString()}"`
@@ -509,8 +519,8 @@ export function buildDrawingXml(placements: readonly ImagePlacement[]): string {
       row: anchor.row,
       columnOffsetEmu: 0,
       rowOffsetEmu: 0,
-      widthEmu: anchor.widthEmu,
-      heightEmu: anchor.heightEmu,
+      widthEmu: placement.drawingWidthEmu,
+      heightEmu: placement.drawingHeightEmu,
     }, body)
   }).join('')
   return `${XML_DECLARATION}\n<xdr:wsDr xmlns:xdr="${NS_SPREADSHEET_DRAWING}" xmlns:a="${NS_DRAWINGML}"`
@@ -518,7 +528,7 @@ export function buildDrawingXml(placements: readonly ImagePlacement[]): string {
 }
 
 /**
-画像と注記をまとめる `xdr:grpSp`。子の座標系 (chOff / chExt) は画像の寸法に揃え、
+画像と注記をまとめる `xdr:grpSp`。子の座標系 (chOff / chExt) は描画の全体の寸法に揃え、
 グループ内の座標が EMU のまま画像左上を原点にする。
 */
 function buildGroupXml(
@@ -527,9 +537,8 @@ function buildGroupXml(
   pictureXml: string,
   shapesXml: string,
 ): string {
-  const { widthEmu, heightEmu } = placement.anchor
-  const cx = widthEmu.toString()
-  const cy = heightEmu.toString()
+  const cx = placement.drawingWidthEmu.toString()
+  const cy = placement.drawingHeightEmu.toString()
   return `<xdr:grpSp>`
     + `<xdr:nvGrpSpPr>`
     + `<xdr:cNvPr id="${groupId.toString()}" name="Group ${placement.index.toString()}"/>`
@@ -671,17 +680,15 @@ function calloutParts(shape: Readonly<CalloutShape>): ShapeParts {
   return {
     name: 'Callout',
     transformAttributes: '',
-    geometry: `<a:prstGeom prst="wedgeRectCallout"><a:avLst>`
-      + `<a:gd name="adj1" fmla="val ${shape.adj1.toString()}"/>`
-      + `<a:gd name="adj2" fmla="val ${shape.adj2.toString()}"/>`
-      + `</a:avLst></a:prstGeom>`,
+    geometry: `<a:prstGeom prst="rect"><a:avLst/></a:prstGeom>`,
     style: `<a:solidFill><a:srgbClr val="${CALLOUT_FILL_COLOR}"/></a:solidFill>`
       + solidLineXml(),
-    // 長文は box をはみ出す (縮小せず、内収めもしない)。box の寸法設計は呼び出し側の責務。
+    // 内側の余白は、layout.ts が枠の高さを見積もる値と同じにする。
     // 書体はセル書式と同じフォントを明示する。theme1.xml を同梱しないので、指定を
     // 省くとここだけアプリ既定フォントになる。和文には a:ea が働くため、latin と両方置く。
-    textBody: `<xdr:txBody><a:bodyPr wrap="square" anchor="ctr"/>`
-      + `<a:p><a:pPr algn="ctr"/><a:r>`
+    textBody: `<xdr:txBody><a:bodyPr wrap="square" lIns="${CALLOUT_INSET_X_EMU}" tIns="${CALLOUT_INSET_Y_EMU}"`
+      + ` rIns="${CALLOUT_INSET_X_EMU}" bIns="${CALLOUT_INSET_Y_EMU}" anchor="ctr"/>`
+      + `<a:p><a:pPr algn="l"><a:lnSpc><a:spcPts val="${CALLOUT_LINE_SPACING.toString()}"/></a:lnSpc></a:pPr><a:r>`
       + `<a:rPr lang="ja-JP" sz="${CALLOUT_FONT_SIZE.toString()}">`
       + `<a:solidFill><a:srgbClr val="${CALLOUT_TEXT_COLOR}"/></a:solidFill>`
       + `<a:latin typeface="${FONT_NAME}"/><a:ea typeface="${FONT_NAME}"/></a:rPr>`

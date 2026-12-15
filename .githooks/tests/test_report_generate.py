@@ -1558,7 +1558,7 @@ def test_config_values() -> None:
             {
                 "type": "testingPyramid",
                 "title": "Testing pyramid",
-                "layers": ["component", "component-integration", "system-integration", "system"],
+                "layers": ["component", "component-integration", "system", "system-integration"],
             }
         ]
         assert config["resolved"] == {

@@ -238,7 +238,6 @@ describe('固定書式のレンダリング', () => {
               {
                 type: 'callout',
                 text: 'ログインボタンを押下',
-                box: { x: 0.05, y: 0.62, w: 0.3, h: 0.12 },
                 anchor: { x: 0.3, y: 0.45 },
               },
               { type: 'highlight', box: { x: 0.2, y: 0.35, w: 0.2, h: 0.15 } },
