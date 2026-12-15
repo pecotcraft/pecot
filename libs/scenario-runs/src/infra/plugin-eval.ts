@@ -1,9 +1,11 @@
+/* eslint-disable security/detect-non-literal-fs-filename -- パスは mkdtemp で作った子の TMPDIR と、Scenario の mock の写し */
 import { spawnSync } from 'node:child_process'
-import { mkdtempSync, rmSync } from 'node:fs'
+import { chmodSync, copyFileSync, cpSync, existsSync, mkdirSync, mkdtempSync, rmSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import path from 'node:path'
 import process from 'node:process'
 
+import { GH_MOCK_BIN } from './gh-mock.js'
 import { EVAL_MAX_COST_USD, EVAL_MODEL, EVAL_RUNS, EVAL_THRESHOLD } from '../domain/eval-case.js'
 
 export interface PluginEvalInput {
@@ -26,11 +28,32 @@ export interface PluginEvalInput {
   readonly ghMocks?: string
 }
 
-function childEnvironment(temporaryDirectory: string): NodeJS.ProcessEnv {
+interface GhMock {
+  readonly bin: string
+  readonly mocks: string
+}
+
+// 子の Bash のサンドボックスは eval のディレクトリを読めないので、mock の gh と gh api の fixture を子の TMPDIR に写す
+function prepareGhMock(temporaryDirectory: string, ghMocks: string): GhMock {
+  const bin = path.join(temporaryDirectory, 'gh-mock', 'bin')
+  const mocks = path.join(temporaryDirectory, 'gh-mock', 'github')
+  mkdirSync(bin, { recursive: true })
+  copyFileSync(path.join(GH_MOCK_BIN, 'gh'), path.join(bin, 'gh'))
+  chmodSync(path.join(bin, 'gh'), 0o755)
+  const fixtures = path.join(ghMocks, 'fixtures', 'gh-api')
+  if (existsSync(fixtures)) cpSync(fixtures, path.join(mocks, 'fixtures', 'gh-api'), { recursive: true })
+  else mkdirSync(mocks, { recursive: true })
+  return { bin, mocks }
+}
+
+function childEnvironment(temporaryDirectory: string, ghMock: GhMock | undefined): NodeJS.ProcessEnv {
   const environment: NodeJS.ProcessEnv = { ...process.env, TMPDIR: temporaryDirectory }
   // 親のセッションが読み込んだプラグインを子に渡さない
   delete environment['CLAUDE_CODE_PLUGIN_DIRS']
-  return environment
+  // claude plugin eval は子に PATH と EVAL_* を渡す。case.yaml の execution.env は EVAL_* しか書けない
+  return ghMock === undefined
+    ? environment
+    : { ...environment, PATH: [ghMock.bin, process.env['PATH'] ?? ''].join(path.delimiter), EVAL_GH_MOCKS: ghMock.mocks }
 }
 
 /**
@@ -66,7 +89,8 @@ export function runPluginEval(input: PluginEvalInput, afterRun?: (status: number
   // サンドボックスの UNIX ソケットのパスは 107 字まで。子の TMPDIR の下に作られるので、短いパスにする
   const temporaryDirectory = mkdtempSync(path.join(tmpdir(), 'pecot-eval-'))
   try {
-    const child = spawnSync('claude', pluginEvalArguments(input), { cwd: input.cwd, stdio: 'inherit', env: childEnvironment(temporaryDirectory) })
+    const ghMock = input.ghMocks === undefined ? undefined : prepareGhMock(temporaryDirectory, input.ghMocks)
+    const child = spawnSync('claude', pluginEvalArguments(input), { cwd: input.cwd, stdio: 'inherit', env: childEnvironment(temporaryDirectory, ghMock) })
     if (child.error !== undefined) throw new Error(`claude を起動できません: ${child.error.message}`)
     afterRun?.(child.status)
     return child.status

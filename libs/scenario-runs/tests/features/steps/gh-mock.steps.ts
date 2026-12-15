@@ -52,12 +52,14 @@ function writeJson(file: string, value: unknown): void {
   writeFileSync(file, `${JSON.stringify(value, undefined, 2)}\n`)
 }
 
-function pullRequest(state: 'open' | 'closed', merged: boolean): Record<string, unknown> {
+function pullRequest(state: 'open' | 'closed', isMerged: boolean): Record<string, unknown> {
   return {
     number: 21,
     state,
-    merged,
-    mergeable: merged ? null : true,
+    merged: isMerged,
+    // REST はマージの後の mergeable を null で返す
+    // eslint-disable-next-line unicorn/no-null -- REST の応答の JSON の null
+    mergeable: isMerged ? null : true,
     head: { ref: 'feat/greet/7', sha: HEAD_SHA },
     base: { ref: 'main' },
     html_url: 'https://github.com/example-org/example-app/pull/21',
@@ -97,7 +99,7 @@ function mockEnvironment(world: FeatureRunWorld): NodeJS.ProcessEnv {
 }
 
 function runBash(world: FeatureRunWorld, command: string): GhRun {
-  const run = spawnSync('bash', ['-c', command.replaceAll('<head の SHA>', HEAD_SHA)], { cwd: REPO_ROOT, encoding: 'utf8', env: mockEnvironment(world) })
+  const run = spawnSync('bash', ['-c', command.replaceAll('<head の SHA>', () => HEAD_SHA)], { cwd: REPO_ROOT, encoding: 'utf8', env: mockEnvironment(world) })
   const result = { stdout: run.stdout, stderr: run.stderr, exitCode: run.status ?? 1 }
   world.attach(JSON.stringify(result, undefined, 2), { mediaType: 'application/json', fileName: 'コマンドの結果' })
   return result
@@ -140,9 +142,14 @@ Given('Scenario の mock の github に、PR #21 の fixture が 2 つある', f
   writeJson(ghMockFixture(githubMocks(this), `${REPOSITORY}/pulls/21`, 2), pullRequest('closed', true))
 })
 
+function readFixture(world: FeatureRunWorld, order: number): unknown {
+  const file = ghMockFixture(githubMocks(world), `${REPOSITORY}/pulls/21`, order)
+  return JSON.parse(readFileSync(file, 'utf8'))
+}
+
 Given('1 つ目の fixture の PR は open で、2 つ目の fixture の PR は merged になっている', function (this: FeatureRunWorld) {
-  const first: unknown = JSON.parse(readFileSync(ghMockFixture(githubMocks(this), `${REPOSITORY}/pulls/21`, 1), 'utf8'))
-  const second: unknown = JSON.parse(readFileSync(ghMockFixture(githubMocks(this), `${REPOSITORY}/pulls/21`, 2), 'utf8'))
+  const first = readFixture(this, 1)
+  const second = readFixture(this, 2)
   if (!isRecord(first) || first['state'] !== 'open' || !isRecord(second) || second['merged'] !== true) throw new Error('fixture の PR の状態が open と merged ではありません')
 })
 
@@ -275,15 +282,15 @@ function childLog(world: FeatureRunWorld): ChildLog {
 
 Then('子の環境の `PATH` の先頭が mock の gh のディレクトリになる', function (this: FeatureRunWorld) {
   const log = childLog(this)
-  const expected = readFileSync(ghMockFixture(githubMocks(this), `${REPOSITORY}/pulls/21`), 'utf8')
   if (!log.hasGh) throw new Error(`PATH の先頭 ${log.pathHead} に gh がありません`)
+  const expected = readFileSync(ghMockFixture(githubMocks(this), `${REPOSITORY}/pulls/21`), 'utf8')
   if (JSON.stringify(JSON.parse(log.ghOutput)) !== JSON.stringify(JSON.parse(expected))) throw new Error(`子の gh の応答が Scenario の fixture と違います: ${log.ghOutput}`)
   if (existsSync(path.join(this.runDirectory, 'real-gh', 'called'))) throw new Error('子の gh が PATH の後ろの gh を呼びました')
 })
 
 Then('子の環境の `EVAL_GH_MOCKS` が Scenario の mock の github のディレクトリを指す', function (this: FeatureRunWorld) {
   const log = childLog(this)
-  const expected = readFileSync(ghMockFixture(githubMocks(this), `${REPOSITORY}/pulls/21`), 'utf8')
   if (log.ghMocks === null) throw new Error('子の環境に EVAL_GH_MOCKS がありません')
+  const expected = readFileSync(ghMockFixture(githubMocks(this), `${REPOSITORY}/pulls/21`), 'utf8')
   if (log.ghMocksFixture !== expected) throw new Error(`EVAL_GH_MOCKS の ${log.ghMocks} に、Scenario の fixture がありません`)
 })
