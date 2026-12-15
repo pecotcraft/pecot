@@ -14,7 +14,7 @@ const entrySchema = z.object({ name: z.string(), surfaces: surfacesSchema }).loo
 const entriesSchema = z.object({ entries: z.array(entrySchema) }).loose()
 const SKILL = /^plugins\/([^/]+)\/skills\/([^/]+)\/SKILL\.md$/u
 
-// サイトのページの主題を集める。製品は targets.json のキー、MCP のツールと Action は各製品の generated.json の name、
+// サイトのページの主題を集める。製品は targets.json のキー、MCP のツールと Action は各製品の generated.json の name。
 // スキルは plugins/*/skills/<名前>/SKILL.md のディレクトリの名前
 export async function loadSubjects(root: string): Promise<Subject[]> {
   const { targets, findings } = validateTargets(await loadJson(path.join(root, TARGETS_PATH)))

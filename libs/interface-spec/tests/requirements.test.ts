@@ -81,7 +81,7 @@ describe('buildRequirements', () => {
   })
 
   it('Feature の名前がどの主題にも当たらないと、要件にせず、場所と名前を示す問題を返す', async () => {
-    await explains('`.feature` の Rule から要件を集める `buildRequirements` のテストです。plugins/ の Rule の Feature の名前が主題に当たらない場合に、Rule の行の場所と Feature の名前を含む問題を 1 件返すことを確認します。')
+    await explains('`.feature` の Rule から要件を集める `buildRequirements` のテストです。plugins/ の Rule の Feature の名前が主題に当たらない場合、Rule の行の場所と Feature の名前を含む問題を 1 件返すことを確認します。')
     const files = givenStepSync('Feature の名前が主題に当たらない plugins/ の Rule がある', () => [
       file('plugins/pecot-visual/tests/features/a.feature', ['@req-003'], 'スライドの変換'),
     ])
@@ -89,7 +89,10 @@ describe('buildRequirements', () => {
     thenStepSync('要件を返さず、場所と Feature の名前を含む問題を返す', () => {
       expect(result).toEqual({
         requirements: [],
-        problems: ['plugins/pecot-visual/tests/features/a.feature:4: Feature \'スライドの変換\' of requirement \'@req-003\' names no product, MCP tool, Action or skill'],
+        problems: [
+          'plugins/pecot-visual/tests/features/a.feature:4: '
+          + 'Feature \'スライドの変換\' of requirement \'@req-003\' names no product, MCP tool, Action or skill',
+        ],
       })
     })
   })

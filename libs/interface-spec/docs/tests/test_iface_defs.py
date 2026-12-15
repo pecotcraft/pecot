@@ -307,7 +307,7 @@ def test_page_headings_run_through_requirements_in_one_order(
         )
 
 
-@allure.title("要件の無い項目のページには、「機能要件」の見出しも表も表示しない")
+@allure.title("要件の無い項目のページには、「機能要件」の見出しと表を表示しない")
 def test_page_without_requirements_has_no_requirement_section(
     tmp_path: Path, capfd: pytest.CaptureFixture[str]
 ) -> None:
@@ -661,7 +661,7 @@ def test_common_shows_product_requirements_or_drops_the_section(
     requirements: list[dict[str, Any]],
     expected: list[str],
 ) -> None:
-    """「機能要件」の見出しの下に `iface-defs:: sample common` を置いたページのテストです。製品の要件があれば、その行だけの表が表示され、要件が無ければ見出しも表も表示されないことを確認します。"""
+    """「機能要件」の見出しの下に `iface-defs:: sample common` を置いたページのテストです。製品の要件があれば、その行だけの表が表示され、要件が無ければ見出しと表が表示されないことを確認します。"""
     with given_step("「機能要件」の見出しの下で `common` を渡すページがある"):
         index = "Sample\n======\n\n.. toctree::\n\n   page\n"
         page_text = "Page\n====\n\n概要\n----\n\n本文\n\n機能要件\n--------\n\n.. iface-defs:: sample common\n"

@@ -46,7 +46,10 @@ Feature: 公開サイトの要件
 
   @req-019
   Rule: 要件は、Feature の名前と同じ主題のページの「機能要件」の表に出る
-    主題は、製品（`targets.json` の名前）・MCP のツールと Action（各製品の `generated.json` の `name`）・スキル（`plugins/*/skills/<名前>/SKILL.md` のディレクトリの名前）にする
+    主題の名前は次のとおり。
+    製品は `targets.json` の名前にする。
+    MCP のツールと Action は、各製品の `generated.json` の `name` にする。
+    スキルは、`plugins/*/skills/<名前>/SKILL.md` のディレクトリの名前にする。
 
     @component-integration
     Scenario: Feature の名前が MCP のツールなら、そのツールのページの表に要件の行が出る
@@ -77,7 +80,7 @@ Feature: 公開サイトの要件
       Then pecot-tools の共通仕様のページの「機能要件」の表に `req-001` の行があり、pecot-actions の共通仕様のページの表に `req-002` の行がある
 
     @component-integration
-    Scenario: 要件の無い主題のページには、「機能要件」の見出しも表も出ない
+    Scenario: 要件の無い主題のページには、「機能要件」の見出しと表が出ない
       Given 定義書に振る舞いの項目のある MCP のツールと製品があり、それを Feature の名前にした `@req` の Rule が無い
       When 開発者が定義書のサイトを作成する
         """
