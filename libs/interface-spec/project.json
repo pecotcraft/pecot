@@ -96,7 +96,8 @@
       "cache": false,
       "dependsOn": [
         "test-unit",
-        "test-site"
+        "test-site",
+        "test-features"
       ],
       "metadata": {
         "description": "CI と manual の stage の nx-affected-tests が起動するターゲット。テストスイート（test-*）を dependsOn で束ねる。"
@@ -166,6 +167,40 @@
       },
       "options": {
         "command": "rm -rf test-results/test-site/allure-results && pnpm exec vitest run --config vitest.site.config.ts && bash ../../.githooks/scripts/test_report/step-gate.sh test-results/test-site/allure-results",
+        "cwd": "libs/interface-spec"
+      }
+    },
+    "test-features": {
+      "executor": "nx:run-commands",
+      "inputs": [
+        "{projectRoot}/src/cli.ts",
+        "{projectRoot}/src/domain/**/*",
+        "{projectRoot}/src/infra/**/*",
+        "{projectRoot}/tests/features/**/*",
+        "{projectRoot}/test-levels.txt",
+        "{projectRoot}/package.json",
+        "{projectRoot}/docs/**/*",
+        "!{projectRoot}/docs/_build/**/*",
+        "!{projectRoot}/docs/.venv/**/*",
+        "!{projectRoot}/docs/_generated/**/*",
+        "!{projectRoot}/docs/tests/**/*",
+        "{workspaceRoot}/libs/scenario-runs/src/cucumber/tsx-register.mjs",
+        "{workspaceRoot}/libs/scenario-runs/src/cucumber/layer-label.ts",
+        "runtime",
+        "env",
+        {
+          "runtime": "git --version"
+        }
+      ],
+      "outputs": ["{projectRoot}/test-results/test-features/allure-results"],
+      "dependsOn": [
+        "install"
+      ],
+      "metadata": {
+        "description": "tests/features/ の Scenario のうち、@system の無いものを Cucumber.js で実行する。要件のページ（interface-spec requirements の出力と、サイトの要件のページ）を確かめる。サイトの作成に Sphinx を一時のディレクトリで動かすので、docs の入力を inputs に置く。"
+      },
+      "options": {
+        "command": "rm -rf test-results/test-features/allure-results && pnpm exec cucumber-js --config tests/features/cucumber.mjs --tags 'not @system'",
         "cwd": "libs/interface-spec"
       }
     },

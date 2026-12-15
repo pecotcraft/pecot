@@ -192,6 +192,11 @@
     "results": "libs/interface-spec/test-results/test-site/allure-results"
   },
   {
+    "project": "interface-spec",
+    "target": "test-features",
+    "results": "libs/interface-spec/test-results/test-features/allure-results"
+  },
+  {
     "project": "githooks",
     "target": "test-nx-cache",
     "results": ".githooks/test-results/test-nx-cache/allure-results"

@@ -984,12 +984,13 @@ _PECOTV_TEST_LANES = {
                 {"pecot-workflow:test-hooks"},
             ),
             # interface-spec の単体テストはソースの変更で動く。
-            ("libs/interface-spec/src/cli.ts", {"interface-spec:test-unit"}),
+            ("libs/interface-spec/src/cli.ts", {"interface-spec:test-unit", "interface-spec:test-features"}),
             # pecot-tools・pecot-visual の書き出しが import する 3 ファイルは、それぞれの test-cli にも届く。
             (
                 "libs/interface-spec/src/domain/diff.ts",
                 {
                     "interface-spec:test-unit",
+                    "interface-spec:test-features",
                     "pecot-tools:test-cli",
                     "pecot-visual:test-cli",
                     "pecot-workflow:test-cli",
@@ -1000,6 +1001,7 @@ _PECOTV_TEST_LANES = {
                 "libs/interface-spec/package.json",
                 {
                     "interface-spec:test-unit",
+                    "interface-spec:test-features",
                     "interface-spec:test-site",
                     "pecot-tools:test-cli",
                     "pecot-visual:test-cli",
@@ -1079,7 +1081,7 @@ _PECOTV_TEST_LANES = {
             # サイトの CSS は、サイトを組む pytest（test-unit）と見た目を測る test-site に届く。
             (
                 "libs/interface-spec/docs/_static/pecot.css",
-                {"interface-spec:test-unit", "interface-spec:test-site"},
+                {"interface-spec:test-unit", "interface-spec:test-site", "interface-spec:test-features"},
             ),
             # root の lockfile は .nxignore で入力から外す。依存の変更は、各 project の package.json で届く。
             ("pnpm-lock.yaml", set()),
