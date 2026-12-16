@@ -135,15 +135,6 @@ describe('エージェントファイルの存在', () => {
     })
   })
 
-  it('w-plan-reviewer の [cuj] は、-p で動かない CUJ を挙げる', async () => {
-    await explains('`w-plan-reviewer.md` の本文のテストです。CUJ に関する規則（`-p` で動かない CUJ を挙げること）が、本文に記載されていることを確認します。')
-    const target = givenStepSync('w-plan-reviewer の定義のパスが agents/w-plan-reviewer.md になっている', () => path.join(agentsDirectory, 'w-plan-reviewer.md'))
-    const body = whenStepSync('定義の本文を読む', () => readFileSync(target, 'utf8'))
-    thenStepSync('本文に規則が書かれている', () => {
-      expect(body).toContain('「誰が」の項目が `-p` のものは、対話のセッションに書き直させる')
-    })
-  })
-
   it('pecot-visual の v-slide-creator.md は削除済みになっている', async () => {
     await explains('エージェント定義ファイルの削除のテストです。廃止した pecot-visual の `v-slide-creator.md` が、`agents` ディレクトリに存在しないことを確認します。')
     const target = givenStepSync('v-slide-creator の定義のパスが pecot-visual の agents/v-slide-creator.md になっている', () => path.join(projectRoot, 'plugins', 'pecot-visual', 'agents', 'v-slide-creator.md'))

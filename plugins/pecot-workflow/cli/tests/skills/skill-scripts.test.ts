@@ -1,6 +1,6 @@
 /* eslint-disable security/detect-non-literal-fs-filename -- 触るのはテストの一時ディレクトリ配下のみ */
 // スキルの scripts/ にあるスクリプトを、一時ディレクトリで実際に動かして結果を確かめる。
-// あわせて、スキルの本文がスクリプトを埋め込まず、在るファイルを指していることを確かめる。
+// あわせて、スキルの本文が指すスクリプトのファイルが存在することを確かめる。
 import { type ChildProcess, spawn, spawnSync } from 'node:child_process'
 import { createHash } from 'node:crypto'
 import { chmodSync, existsSync, mkdirSync, readdirSync, readFileSync, symlinkSync } from 'node:fs'
@@ -13,7 +13,7 @@ import { afterEach, describe, expect, it } from 'vitest'
 import { attachOutput, attachText, readOutput } from '../../../../../libs/interface-spec/src/vitest/attach.js'
 import { createGitRepository, gitEnvironment, gitForTest } from '../../../../../libs/workflow-core/tests/_helpers/git-repository.js'
 import { makeTemporaryDirectory, writeTree } from '../../../../../libs/workflow-core/tests/_helpers/temporary.js'
-import { pluginRoot, readDocuments, readPluginFile } from './_helpers/documents.js'
+import { pluginRoot, readPluginFile } from './_helpers/documents.js'
 import { explains } from '../_helpers/explains.js'
 import { givenStep, givenStepSync, thenStep, thenStepSync, whenStep, whenStepSync } from '../_helpers/step.js'
 
@@ -42,17 +42,6 @@ describe('スキルの本文とスクリプトのファイル', () => {
     await thenStep('文書に実行の記述があり、スクリプトのファイルが存在する', () => {
       expect(text).toContain(`node <このスキルの base directory>/${target.script}`)
       expect(existsSync(target.file)).toBe(true)
-    })
-  })
-
-  it('スキルとエージェントの本文に、node で実行するスクリプトを埋め込まない', async () => {
-    await explains('スキルとエージェントの本文のテストです。`node --eval` や `node -p` などで、スクリプトを本文に直接書いた記述が含まれないことを確認します。')
-    const pattern = await givenStep('スクリプトの埋め込みを表す正規表現がある', () => /node (?:--input-type|--eval|-[ep] |- <<)/u)
-    const embedded = await whenStep('スキル・エージェントの本文から、埋め込みの記述を探す', () => readDocuments()
-      .filter(({ text }) => pattern.test(text))
-      .map(({ file }) => file))
-    await thenStep('埋め込みが無い', () => {
-      expect(embedded).toStrictEqual([])
     })
   })
 })

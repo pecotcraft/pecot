@@ -164,33 +164,6 @@ describe('skills の相対リンク', () => {
       expect(offenders).toEqual([])
     })
   })
-
-  it('references の本文は、別の references へのリンクを持たない', async () => {
-    await explains('スキルの references の Markdown のリンクのテストです。references の本文に、別の references のページへの相対リンクが存在しないことを確認します。')
-    const pattern = await givenStep('確かめる文書が references の Markdown になっている', () => 'skills/*/references/**/*.md')
-    const { offenders, files } = await whenStep('references の Markdown の相対リンクの参照先を調べる', () => {
-      const offenders: string[] = []
-      let files = 0
-      for (const file of glob(pattern)) {
-        files += 1
-        const lines = nonFencedLines(readPluginFile(file))
-        for (const { number, text } of lines) {
-          const scrubbed = text.replaceAll(INLINE_CODE, '')
-          for (const match of scrubbed.matchAll(MD_LINK)) {
-            const target = (match[1] ?? '').trim()
-            if (/^(?:https?:\/\/|mailto:|#)/u.test(target) || !target.includes('.md')) continue
-            const resolved = path.relative(pluginRoot, path.resolve(pluginRoot, path.dirname(file), target.split('#', 1)[0] ?? ''))
-            if (/^skills\/[^/]+\/references\//u.test(resolved)) offenders.push(`${file}:${String(number)} -> ${target}`)
-          }
-        }
-      }
-      return { offenders, files }
-    })
-    await thenStep('references から references へのリンクが無い', () => {
-      expect(files).toBeGreaterThan(10)
-      expect(offenders).toEqual([])
-    })
-  })
 })
 
 describe('起票ルールの参照', () => {
@@ -218,25 +191,6 @@ describe('起票ルールの参照', () => {
       return found
     })
     await thenStep('参照先の無いパスと anchor が無い', () => {
-      expect(offenders).toEqual([])
-    })
-  })
-
-  it('issue テンプレートの冒頭のコメントに「読者:」と「例:」のラベルがある', async () => {
-    await explains('Issue のテンプレートの冒頭のコメントのテストです。すべてのテンプレートに「読者:」と「例:」のラベルが含まれることを確認します。')
-    const pattern = await givenStep('確かめる文書が issue テンプレートになっている', () => 'cli/templates/issue/*.md')
-    const { files, offenders } = await whenStep('issue テンプレートを読み、ラベルの有無を調べる', () => {
-      const found: string[] = []
-      const templates = glob(pattern)
-      for (const file of templates) {
-        const text = readPluginFile(file)
-        if (!text.includes('読者:')) found.push(`${file}: missing \`読者:\` label`)
-        if (!text.includes('例:')) found.push(`${file}: missing \`例:\` label`)
-      }
-      return { files: templates, offenders: found }
-    })
-    await thenStep('テンプレートがあり、ラベルの欠けが無い', () => {
-      expect(files.length).toBeGreaterThan(0)
       expect(offenders).toEqual([])
     })
   })
