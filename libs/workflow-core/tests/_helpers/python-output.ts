@@ -7,7 +7,6 @@
 //
 // 使い方は次のとおり。
 // - frontmatterOutputs() は、YAML と期待の対の表を返す。
-// - sectionsOutputs() は、本文ごとの検証結果を返す。
 // - validationErrorOutput(id) は、id の入力と検証エラーの文を返す。入力が文字列なら validationErrorTextOutput(id)。
 // - inputValueOutputs() は、入力値と、エラー文に出る input_value を返す。
 // - httpQueryOutput() は、REST の要求に付くクエリ文字列を返す。
@@ -50,27 +49,6 @@ const FrontmatterSchema = z.object({
 
 export function frontmatterOutputs(): z.infer<typeof FrontmatterSchema> {
   return FrontmatterSchema.parse(load('frontmatter'))
-}
-
-// sections
-
-const HeadingSchema = z.object({ level: z.number(), name: z.string() })
-const MessagesSchema = z.array(z.string())
-const MessageGroupsSchema = z.array(MessagesSchema)
-const SectionsCaseSchema = z.object({
-  body: z.string(),
-  style: MessagesSchema,
-  sections: MessageGroupsSchema,
-  summaries: MessageGroupsSchema,
-  closed: MessageGroupsSchema,
-})
-const SectionsSchema = z.object({
-  required: z.array(z.array(HeadingSchema)),
-  cases: z.array(SectionsCaseSchema),
-})
-
-export function sectionsOutputs(): z.infer<typeof SectionsSchema> {
-  return SectionsSchema.parse(load('sections'))
 }
 
 // validation-errors

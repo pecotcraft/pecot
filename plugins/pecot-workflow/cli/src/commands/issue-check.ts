@@ -8,31 +8,26 @@ import { validateAttributes } from '@pecot/workflow-core/domain/attributes.js'
 import type { AttributeDefinition, AttributeInput } from '@pecot/workflow-core/domain/attributes.js'
 import { workflowFieldId } from '@pecot/workflow-core/domain/config.js'
 import type { ProjectConfig } from '@pecot/workflow-core/domain/config.js'
-import { stripFrontmatter, stripLeadingHtmlComment } from '@pecot/workflow-core/domain/frontmatter.js'
 import { findBatchDuplicate, planOrders, usedOrdersOf } from '@pecot/workflow-core/domain/issue-order.js'
 import type { OrderRequest } from '@pecot/workflow-core/domain/issue-order.js'
 import { buildIssueTitle, epicTargetRepository, splitIssueTitle, titlePrefixOf } from '@pecot/workflow-core/domain/issue-rules.js'
-import type { IssueType, TitleParts } from '@pecot/workflow-core/domain/issue-rules.js'
+import type { TitleParts } from '@pecot/workflow-core/domain/issue-rules.js'
 import { JSON_NULL } from '@pecot/workflow-core/domain/json-null.js'
 import { LANE_FIELD_NAME } from '@pecot/workflow-core/domain/lanes.js'
 import { readWaitsForMerge, WAITS_FOR_MERGE_HEADING } from '@pecot/workflow-core/domain/prerequisites.js'
-import { PYTHON_LINE_BREAK, pythonRightStrip, pythonStrip, truncateCodePoints } from '@pecot/workflow-core/domain/python-format.js'
+import { pythonStrip } from '@pecot/workflow-core/domain/python-format.js'
 import { displayReference, stackChains } from '@pecot/workflow-core/domain/readiness.js'
 import type { Prerequisite, Progression } from '@pecot/workflow-core/domain/readiness.js'
 import { createIssueReference, issueReferenceKey, parseIssueReference, ReferenceParseError } from '@pecot/workflow-core/domain/reference-parser.js'
 import type { IssueReference } from '@pecot/workflow-core/domain/reference-parser.js'
 import { createRepositoryReference, splitOwnerRepository } from '@pecot/workflow-core/domain/repository-resolver.js'
 import type { RepositoryReference } from '@pecot/workflow-core/domain/repository-resolver.js'
-import { EM_DASH_HINT, templateViolations } from '@pecot/workflow-core/domain/template-violations.js'
-import type { TemplateViolation, TemplateViolationCode } from '@pecot/workflow-core/domain/template-violations.js'
 import { loadActiveConfig, loadNamedConfig } from '@pecot/workflow-core/infra/config-store.js'
-import { readTemplateSections } from '@pecot/workflow-core/infra/template-sections.js'
 import { defineTool } from '@pecot/workflow-core/commands-shared/command-definition.js'
 import type { ToolDefinition } from '@pecot/workflow-core/commands-shared/command-definition.js'
 import { PROJECT_INPUT } from '@pecot/workflow-core/commands-shared/command-stop.js'
 import { createOutput } from '@pecot/workflow-core/commands-shared/output.js'
 import type { Output } from '@pecot/workflow-core/commands-shared/output.js'
-import { templateFile } from '../infra/template-store.js'
 import { attributeErrorLine } from './attribute-writes.js'
 import { columnNames, configFor, developmentBranchOf, issueText, judgeMove, parseReads, prerequisiteFacts, READ_ISSUES, READ_PROJECT_FIELDS, READ_PROJECT_ITEMS, READ_PULL_REQUESTS, stackUndecidedHint, unreadProblem } from './check-reads.js'
 import type { BoardShape, ParsedReads } from './check-reads.js'
@@ -42,29 +37,13 @@ import { collaboratorLoginsOf, issueFactsOf, issueFieldDefinitionsOf, issueTypeN
 import type { ReadProjectField } from './official-reads.js'
 
 const CHECK_PATH = ['issue', 'check']
-const ISSUE_TEMPLATE_PREFIX = 'pecot-template://issue/'
-const BUNDLED_PREFIX = 'pecot-template://'
-// 同梱のテンプレートの名前 → そのテンプレートの種別
-const ISSUE_TEMPLATES: ReadonlyMap<string, IssueType> = new Map([['task', 'task'], ['task-implement', 'task'], ['bug', 'bug'], ['epic', 'epic'], ['tracker', 'tracker']])
 const PLACEHOLDER_PATTERN = /\{\{issue:([^{}\s]+)\}\}/gu
-// Python の re の `\s` と同じ集合。JS の `\s` と違い、U+001C〜U+001F を含む
-// eslint-disable-next-line no-control-regex -- Python の空白に含まれる制御文字
-const PYTHON_WHITESPACE_RUN = /[\p{White_Space}\u{1C}\u{1D}\u{1E}\u{1F}]+/gu
-// テンプレートを使わない自由形式でも、起票の決まりへの参照を本文の末尾に残す
-const FREEFORM_FOOTER = '<!-- issue_check の自由形式で起票（テンプレートの検証なし） -->'
-const FREEFORM_TITLE_LENGTH = 50
 // GitHub が 1 つの Issue に付けられる blocked by の数と担当の数
 const MAX_BLOCKED_BY = 50
 const MAX_ASSIGNEES = 10
 // 一括の key を、Waits for merge の節と判定で Issue の番号として読むための仮の番号
 const PLACEHOLDER_NUMBER_BASE = 900_000_000
 const STATUS_FIELD_NAME = 'Status'
-
-const VIOLATION_LABELS: ReadonlyMap<TemplateViolationCode, string> = new Map([
-  ['missing-section', 'missing section'],
-  ['heading-summary', 'heading summary rule'],
-  ['body-style', 'unusable notation'],
-])
 
 const BLOCKED_BY_ENTRY = z.object({
   issue: z.string().min(1).describe('Prerequisite: owner/repo/N for an existing Issue, or the key of an earlier Issue in the batch'),
@@ -86,16 +65,14 @@ const PROJECT_FIELD_ENTRY = z.object({
   value: z.union([z.string().describe('Option name, option id or text'), z.number().describe('Number or option id'), z.null().describe('Clears the field')]).describe('Value as passed to projects_write: an option name or option id for a single select, null to clear'),
 })
 
-const ISSUE_ARGS = z.object({
+const ISSUE_ARGS = z.strictObject({
   key: z.string().optional().describe('With a batch create: the name blocked_by and {{issue:key}} of later Issues use for this one'),
-  template: z.string().optional().describe('Template the body follows: pecot-template://issue/<name> for a bundled one (its rules are checked); a replaced template\'s path or URL is accepted without checking the body; omit for the free form'),
-  template_text: z.string().optional().describe('Text of a replaced template; the body is not checked against it'),
   kind: z.enum(['task', 'bug', 'epic', 'tracker']).describe('pecot kind of the Issue'),
   owner: z.string().optional().describe('Owner of the repository to write to'),
   repo: z.string().optional().describe('Name of the repository to write to'),
   issue_number: z.number().int().min(1).optional().describe('With update only: the Issue to rewrite'),
   title: z.string().optional().describe('Same as issue_write'),
-  body: z.string().optional().describe('Same as issue_write; without the frontmatter and the guide comment of the template'),
+  body: z.string().optional().describe('Same as issue_write'),
   type: z.union([z.string().min(1).describe('Issue type name'), z.null().describe('Clears the type')]).optional().describe('Same as issue_write: a GitHub Issue type name'),
   labels: z.array(z.string()).optional().describe('Same as issue_write'),
   assignees: z.array(z.string()).optional().describe('Same as issue_write'),
@@ -119,7 +96,7 @@ const SUB_ISSUES_READ = z.object({
 const ISSUE_CHECK_INPUT = z.object({
   method: z.enum(['create', 'update']).describe('create before issue_write with method create (several Issues for a batch, in the order to write), update before issue_write with method update (one Issue)'),
   project: PROJECT_INPUT,
-  issues: z.array(ISSUE_ARGS).min(1).describe('Arguments of each Issue: the keys of the template, the same values passed to the write tools'),
+  issues: z.array(ISSUE_ARGS).min(1).describe('Arguments of each Issue: the same values passed to the write tools'),
   reads: z.object({
     issues: READ_ISSUES,
     sub_issues: z.array(SUB_ISSUES_READ).optional().describe('Results of issue_read with method get_sub_issues for each parent Epic (every page)'),
@@ -328,56 +305,17 @@ function typeProblems(target: Readonly<Target>, reads: Readonly<RawReads>, outpu
 
 // --- 本文 ---
 
-function violationMessage(violation: Readonly<TemplateViolation>, template: string): string {
-  const base = `${VIOLATION_LABELS.get(violation.code) ?? violation.code} (${template}): ${violation.detail}`
-  return violation.code === 'missing-section' && violation.detail.includes(' — <') ? `${base}; ${EM_DASH_HINT}` : base
-}
-
-function freeformMessage(body: string): string {
-  const trimmed = pythonRightStrip(body)
-  return trimmed.endsWith(FREEFORM_FOOTER) ? trimmed.slice(0, -FREEFORM_FOOTER.length) : body
-}
-
-// 自由形式の題の、接頭辞と番号を除いた部分。本文の 1 行目の先頭 50 字で、空白を 1 つにまとめたもの
-function freeformTitle(body: string): string {
-  const [firstLine = ''] = pythonStrip(freeformMessage(body)).split(PYTHON_LINE_BREAK)
-  return pythonStrip(truncateCodePoints(firstLine, FREEFORM_TITLE_LENGTH).replaceAll(PYTHON_WHITESPACE_RUN, ' '))
-}
-
-function templateProblems(target: Readonly<Target>, template: string, body: string, findings: Findings): void {
-  const stem = template.slice(ISSUE_TEMPLATE_PREFIX.length)
-  const templateKind = template.startsWith(ISSUE_TEMPLATE_PREFIX) ? ISSUE_TEMPLATES.get(stem) : undefined
-  if (templateKind === undefined) {
-    findings.add(target, 'template', 'unknown-template', `${template} is not a bundled Issue template; use one of the candidates, or the path or URL of a replaced template`, Array.from(ISSUE_TEMPLATES.keys(), name => `${ISSUE_TEMPLATE_PREFIX}${name}`))
-    return
-  }
-  if (templateKind !== target.args.kind) findings.add(target, 'kind', 'value', `${template} is a template for kind ${templateKind}`, [templateKind])
-  if (stripLeadingHtmlComment(body) !== body) findings.add(target, 'body', 'guide-comment', 'remove the guide comment of the template from the start of the body')
-  const required = readTemplateSections(templateFile('issue', stem))
-  const violations = templateViolations(body.replaceAll(PLACEHOLDER_PATTERN, '#1'), { required })
-  for (const violation of violations) {
-    findings.add(target, 'body', violation.code, violationMessage(violation, template))
-  }
-}
-
 function bodyProblems(method: CheckInput['method'], target: Readonly<Target>, earlierKeys: ReadonlySet<string>, findings: Findings): void {
   const { body } = target
-  const template = given(target.args.template)
   if (body === undefined || pythonStrip(body) === '') {
     if (method === 'create') findings.add(target, 'body', 'required', 'create needs body')
     return
   }
-  if (stripFrontmatter(body) !== body) findings.add(target, 'body', 'frontmatter', 'the body still has the frontmatter of the template: pass its keys as arguments and leave them out of body')
   for (const [, key] of body.matchAll(PLACEHOLDER_PATTERN)) {
     if (key !== undefined && method === 'create' && earlierKeys.has(key)) continue
     const where = method === 'create' ? 'does not point to an earlier Issue of the batch (forward reference or unknown key); put the Issue it points to earlier' : 'is only for a batch create; write the Issue number'
     findings.add(target, 'body', 'placeholder', `{{issue:${String(key)}}} ${where}`)
   }
-  if (template === undefined) {
-    if (method === 'create' && !pythonRightStrip(body).endsWith(FREEFORM_FOOTER)) findings.add(target, 'body', 'freeform-footer', `a body without template ends with this line: ${FREEFORM_FOOTER}`, [`${pythonRightStrip(body)}\n\n${FREEFORM_FOOTER}`])
-    return
-  }
-  if (template.startsWith(BUNDLED_PREFIX)) templateProblems(target, template, body, findings)
 }
 
 // --- 題と番号 ---
@@ -462,14 +400,12 @@ function expectedTitle(target: Readonly<Target>, rest: string, order: number | u
 
 function createTitleProblems(target: Readonly<Target>, plan: Readonly<OrderPlan>, findings: Findings): void {
   const order = plan.orders.get(target.index)
-  const freeform = given(target.args.template) === undefined && target.body !== undefined ? freeformTitle(target.body) : undefined
   const parts = titleParts(target)
   if (parts === undefined) {
-    findings.add(target, 'title', 'required', 'create needs title', freeform === undefined ? [] : [expectedTitle(target, freeform, order)])
+    findings.add(target, 'title', 'required', 'create needs title')
     return
   }
-  const rest = freeform ?? parts.rest
-  const expected = expectedTitle(target, rest, order)
+  const expected = expectedTitle(target, parts.rest, order)
   if (titlePrefixOf(target.args.kind) !== '' && !parts.hasPrefix) {
     findings.add(target, 'title', 'title-prefix', `the title of kind ${target.args.kind} starts with ${titlePrefixOf(target.args.kind)}`, [expected])
   }
@@ -478,9 +414,6 @@ function createTitleProblems(target: Readonly<Target>, plan: Readonly<OrderPlan>
   }
   else if (parts.parentEpic !== target.parent.number || parts.order === undefined) {
     findings.add(target, 'title', 'title-order', `the title of a sub-issue of ${issueText(target.parent)} starts with #${String(target.parent.number)}-<order>: after the prefix`, order === undefined ? [] : [expected])
-  }
-  if (freeform !== undefined && parts.rest !== freeform) {
-    findings.add(target, 'title', 'freeform-title', 'without template, the title is the first line of the body (up to 50 characters, spaces joined into one)', [expected])
   }
 }
 
@@ -879,7 +812,7 @@ function checkIssues(output: Readonly<Output>, input: Readonly<CheckInput>): Che
 const ISSUE_CHECK = defineTool({
   name: 'issue_check',
   title: 'Check Issue',
-  description: 'Check the arguments for issue_write (and the board fields and blocked-by written after it) against the pecot rules before writing: the template of the body, the title prefix and order, the type, the Issue and board fields, the column to place the Issue in, and the prerequisites. A batch create gives the order numbers and how each Issue proceeds. Reads and writes nothing on GitHub; pass the results of the official reads in reads.',
+  description: 'Check the arguments for issue_write (and the board fields and blocked-by written after it) against the pecot rules before writing: the title prefix and order, the type, the Issue and board fields, the column to place the Issue in, and the prerequisites. A batch create gives the order numbers and how each Issue proceeds. Reads and writes nothing on GitHub; pass the results of the official reads in reads.',
   openWorld: false,
   input: ISSUE_CHECK_INPUT,
   output: ISSUE_CHECK_OUTPUT,

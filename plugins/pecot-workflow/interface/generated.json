@@ -479,7 +479,7 @@
                   },
                   "code": {
                     "type": "string",
-                    "description": "Kind of the problem (missing-section, extra-heading, cycle, ...)"
+                    "description": "Kind of the problem (title-prefix, missing-closes, cycle, ...)"
                   },
                   "message": {
                     "type": "string",
@@ -972,7 +972,7 @@
                   },
                   "code": {
                     "type": "string",
-                    "description": "Kind of the problem (missing-section, extra-heading, cycle, ...)"
+                    "description": "Kind of the problem (title-prefix, missing-closes, cycle, ...)"
                   },
                   "message": {
                     "type": "string",
@@ -1043,7 +1043,7 @@
     {
       "id": "PW-ISSUE-CHECK",
       "name": "issue_check",
-      "description": "Check the arguments for issue_write (and the board fields and blocked-by written after it) against the pecot rules before writing: the template of the body, the title prefix and order, the type, the Issue and board fields, the column to place the Issue in, and the prerequisites. A batch create gives the order numbers and how each Issue proceeds. Reads and writes nothing on GitHub; pass the results of the official reads in reads.",
+      "description": "Check the arguments for issue_write (and the board fields and blocked-by written after it) against the pecot rules before writing: the title prefix and order, the type, the Issue and board fields, the column to place the Issue in, and the prerequisites. A batch create gives the order numbers and how each Issue proceeds. Reads and writes nothing on GitHub; pass the results of the official reads in reads.",
       "surfaces": {
         "mcp": {
           "tool": "issue_check"
@@ -1098,7 +1098,7 @@
                 },
                 "body": {
                   "type": "string",
-                  "description": "Same as issue_write; without the frontmatter and the guide comment of the template"
+                  "description": "Same as issue_write"
                 },
                 "duplicate_of": {
                   "type": "integer",
@@ -1238,14 +1238,6 @@
                   "type": "string",
                   "description": "With update only: same as issue_write"
                 },
-                "template": {
-                  "type": "string",
-                  "description": "Template the body follows: pecot-template://issue/<name> for a bundled one (its rules are checked); a replaced template's path or URL is accepted without checking the body; omit for the free form"
-                },
-                "template_text": {
-                  "type": "string",
-                  "description": "Text of a replaced template; the body is not checked against it"
-                },
                 "title": {
                   "type": "string",
                   "description": "Same as issue_write"
@@ -1267,10 +1259,11 @@
               },
               "required": [
                 "kind"
-              ]
+              ],
+              "additionalProperties": false
             },
             "minItems": 1,
-            "description": "Arguments of each Issue: the keys of the template, the same values passed to the write tools"
+            "description": "Arguments of each Issue: the same values passed to the write tools"
           },
           "method": {
             "type": "string",
@@ -1364,7 +1357,7 @@
                   },
                   "code": {
                     "type": "string",
-                    "description": "Kind of the problem (missing-section, extra-heading, cycle, ...)"
+                    "description": "Kind of the problem (title-prefix, missing-closes, cycle, ...)"
                   },
                   "message": {
                     "type": "string",
@@ -1506,7 +1499,7 @@
     {
       "id": "PW-ISSUE-COMMENT-CHECK",
       "name": "issue_comment_check",
-      "description": "Check the arguments for add_issue_comment or update_issue_comment against the pecot rules before writing: the bundled comment template the body follows, and with update, that the comment belongs to the Issue. Reads and writes nothing on GitHub; pass the results of the official reads in reads.",
+      "description": "Check the arguments for add_issue_comment or update_issue_comment against the pecot rules before writing: with add, that no comment_id is given; with update, that the comment belongs to the Issue. Reads and writes nothing on GitHub; pass the results of the official reads in reads.",
       "surfaces": {
         "mcp": {
           "tool": "issue_comment_check"
@@ -1557,14 +1550,6 @@
             "type": "string",
             "minLength": 1,
             "description": "Name of the repository of the Issue or PR the comment is on"
-          },
-          "template": {
-            "type": "string",
-            "description": "Template the body follows: pecot-template://comment/<name> for a bundled one (its rules are checked); a replaced template's path or URL is accepted without checking the body"
-          },
-          "template_text": {
-            "type": "string",
-            "description": "Text of a replaced template; the body is not checked against it"
           }
         },
         "required": [
@@ -1596,7 +1581,7 @@
                   },
                   "code": {
                     "type": "string",
-                    "description": "Kind of the problem (missing-section, extra-heading, cycle, ...)"
+                    "description": "Kind of the problem (title-prefix, missing-closes, cycle, ...)"
                   },
                   "message": {
                     "type": "string",
@@ -1811,7 +1796,7 @@
                   },
                   "code": {
                     "type": "string",
-                    "description": "Kind of the problem (missing-section, extra-heading, cycle, ...)"
+                    "description": "Kind of the problem (title-prefix, missing-closes, cycle, ...)"
                   },
                   "message": {
                     "type": "string",
@@ -1886,7 +1871,7 @@
     {
       "id": "PW-PR-CHECK",
       "name": "pr_check",
-      "description": "Check the arguments for create_pull_request, update_pull_request or merge_pull_request against the pecot rules before writing: the bundled PR template the body follows, the Issue the body closes, the base branch of a stacked branch, the head branch ends with the Issue number (create), unpushed or uncommitted work (create), and with merge, the state, head, stack position and merge method of the PR. Reads and writes nothing on GitHub; pass the results of the official reads in reads.",
+      "description": "Check the arguments for create_pull_request, update_pull_request or merge_pull_request against the pecot rules before writing: the Issue the body closes, the base branch of a stacked branch, the head branch ends with the Issue number (create), unpushed or uncommitted work (create), and with merge, the state, head, stack position and merge method of the PR. Reads and writes nothing on GitHub; pass the results of the official reads in reads.",
       "surfaces": {
         "mcp": {
           "tool": "pr_check"
@@ -1969,18 +1954,6 @@
             "minLength": 1,
             "description": "Name of the repository of the PR"
           },
-          "screenshot": {
-            "type": "string",
-            "description": "With the bundled create template: reason to leave the image out of Summary"
-          },
-          "template": {
-            "type": "string",
-            "description": "Template the body follows: pecot-template://pr/<name> for a bundled one (its rules are checked); a replaced template's path or URL is accepted without checking the body"
-          },
-          "template_text": {
-            "type": "string",
-            "description": "Text of a replaced template; the body is not checked against it"
-          },
           "title": {
             "type": "string",
             "description": "With create and update: title of the PR, as passed to the write tool"
@@ -2013,7 +1986,7 @@
                   },
                   "code": {
                     "type": "string",
-                    "description": "Kind of the problem (missing-section, extra-heading, cycle, ...)"
+                    "description": "Kind of the problem (title-prefix, missing-closes, cycle, ...)"
                   },
                   "message": {
                     "type": "string",
@@ -2630,7 +2603,7 @@
                   },
                   "code": {
                     "type": "string",
-                    "description": "Kind of the problem (missing-section, extra-heading, cycle, ...)"
+                    "description": "Kind of the problem (title-prefix, missing-closes, cycle, ...)"
                   },
                   "message": {
                     "type": "string",

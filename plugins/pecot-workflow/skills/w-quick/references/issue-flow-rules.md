@@ -23,7 +23,7 @@ Epic と、task / bug / tracker で、作るリポの決め方が異なる。
 
 ## 既定のステータス
 
-テンプレートを通さない自由形式の起票も、task/bug を型の既定の status で起票する。既定は task/bug=ready（`blocked_by` があれば blocked）になる。
+テンプレートを写さない起票も、task/bug を型の既定の status で起票する。既定は task/bug=ready（`blocked_by` があれば blocked）になる。
 `issue_check` は、型の既定以外の status を外れとして返す。
 このスキルは起票の直後に、Step 2 のブランチ作成でカードを `Active` へ動かす。
 

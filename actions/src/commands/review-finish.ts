@@ -10,13 +10,11 @@ import type { ExecutionReading, FinishDecision, FinishInput, ReviewCommentReadin
 import type { JsonValue } from '@pecot/workflow-core/domain/python-format.js'
 import type { GitHubClient } from '@pecot/workflow-core/infra/github/index.js'
 import { GitHubAPIError } from '@pecot/workflow-core/infra/github/errors.js'
-import { CommandExit } from '@pecot/workflow-core/commands-shared/command-definition.js'
 import type { CommandIo } from '@pecot/workflow-core/commands-shared/command-definition.js'
 import { hinted, inputNameHint } from '@pecot/workflow-core/commands-shared/command-hint.js'
 import { stopWith } from '@pecot/workflow-core/commands-shared/command-stop.js'
 import { kindOfFailure } from '@pecot/workflow-core/commands-shared/failure.js'
 import { createGitHubClient } from '@pecot/workflow-core/commands-shared/github-client.js'
-import { COMMENT_VALIDATION_EXIT_CODE, hasReportedTemplateTextViolations } from '@pecot/workflow-core/commands-shared/issue-shared.js'
 import { createOutput } from '@pecot/workflow-core/commands-shared/output.js'
 import type { Operation, Output } from '@pecot/workflow-core/commands-shared/output.js'
 import { parseReference } from '@pecot/workflow-core/commands-shared/pr-reference.js'
@@ -24,7 +22,6 @@ import { nonEmpty, readExecutionFile } from './execution-file.js'
 import REVIEW_STOPPED_TEMPLATE from '../templates/review-stopped.md?raw'
 
 const PATH = ['review', 'finish']
-const TEMPLATE_NAME = 'review-stopped'
 const DEFAULT_TRIGGER_PHRASE = '@pecotbot review'
 
 type SkipReason = 'job-succeeded' | 'workflow-mismatch' | 'closed' | 'already-written' | 'actor-without-write'
@@ -133,7 +130,7 @@ async function stopLocation(out: FinishOutput, client: GitHubClient, target: Rea
   return stopLocationOf(comments.filter(comment => isJsonObject(comment)).map(comment => reviewCommentOf(comment)), since)
 }
 
-function renderBody(out: FinishOutput, decision: Extract<FinishDecision, { action: 'write' }>, location: StopLocation, run: RunIdentity | undefined): string {
+function renderBody(decision: Extract<FinishDecision, { action: 'write' }>, location: StopLocation, run: RunIdentity | undefined): string {
   const templateBody = stripLeadingHtmlComment(stripFrontmatter(REVIEW_STOPPED_TEMPLATE))
   const body = renderReviewStopped(templateBody, {
     result: decision.result,
@@ -142,7 +139,6 @@ function renderBody(out: FinishOutput, decision: Extract<FinishDecision, { actio
     triggerPhrase: nonEmpty(process.env['PECOT_REVIEW_TRIGGER_PHRASE']) ?? DEFAULT_TRIGGER_PHRASE,
     ...run !== undefined && { run },
   })
-  if (hasReportedTemplateTextViolations(out, body, TEMPLATE_NAME, REVIEW_STOPPED_TEMPLATE)) throw new CommandExit(COMMENT_VALIDATION_EXIT_CODE, 'content-invalid')
   return body
 }
 
@@ -185,7 +181,7 @@ async function finish(out: FinishOutput, input: Readonly<Input>): Promise<void> 
     }
   }
   const location = await stopLocation(out, client, target, since)
-  const body = renderBody(out, decision, location, run)
+  const body = renderBody(decision, location, run)
   let comment
   try {
     comment = await client.addIssueComment(target.owner, target.repository, target.number, body)

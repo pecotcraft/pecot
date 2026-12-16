@@ -4,7 +4,7 @@ import { givenStepSync, outcomeOf, replay, replayAsync, settledOf, thenStep, the
 import { explains } from '../../../tests/_helpers/explains.js'
 
 import '../../../tests/_helpers/hint-commands.js'
-import { hasReportedTemplateTextViolations, parseIssueReferenceOrExit, runWithExit } from '../issue-shared.js'
+import { parseIssueReferenceOrExit, runWithExit } from '../issue-shared.js'
 import { CommandExit } from '../command-definition.js'
 import { createOutput } from '../output.js'
 import { capture } from '../../../tests/_helpers/captured-io.js'
@@ -55,30 +55,6 @@ describe('runWithExit', () => {
     await thenStep('元のメッセージ boom のまま例外を発生させる', async () => {
       await expect(replayAsync(outcome)).rejects.toThrow('boom')
       expect(new CommandExit(2, 'invalid-input').exitCode).toBe(2)
-    })
-  })
-})
-
-describe('hasReportedTemplateTextViolations', () => {
-  const TEMPLATE = '---\ntemplate: note\n---\n\n## Note — <要約>\n\n- 中身 — <中身>\n'
-
-  it('文字列のテンプレートの見出しを持つ本文は、何も出さずに false を返す', async () => {
-    await explains('本文がテンプレートに沿うかを確認する `hasReportedTemplateTextViolations` のテストです。文字列のテンプレートの見出しをすべて持つ本文の場合に、何も出力せず `false` を返すことを確認します。')
-    const { io, output } = givenStepSync('出力を捕捉している', () => started())
-    const isReported = whenStepSync('テンプレートの見出しをすべて持つ本文を確認する', () => hasReportedTemplateTextViolations(output, '## Note — 要約\n\n- 中身 — 本文\n', 'note', TEMPLATE))
-    thenStepSync('何も出力せず false を返す', () => {
-      expect(isReported).toBe(false)
-      expect(io.err).toEqual([])
-    })
-  })
-
-  it('見出しが無い本文は、テンプレートの名前と不足を出して true を返す', async () => {
-    await explains('本文がテンプレートに沿うかを確認する `hasReportedTemplateTextViolations` のテストです。見出しの無い本文の場合に、テンプレートの名前と不足している見出しを出力し、`true` を返すことを確認します。')
-    const { io, output } = givenStepSync('出力を捕捉している', () => started())
-    const isReported = whenStepSync('見出しの無い本文を確認する', () => hasReportedTemplateTextViolations(output, 'ただの本文', 'note', TEMPLATE))
-    thenStepSync('テンプレートの名前と不足している見出しを出力して true を返す', () => {
-      expect(isReported).toBe(true)
-      expect(io.err[0]).toMatch(/^error: the body does not follow the template note\n {2}missing sections: /u)
     })
   })
 })

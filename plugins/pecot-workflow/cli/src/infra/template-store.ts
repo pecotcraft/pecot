@@ -1,5 +1,4 @@
 // 配布テンプレート（plugins/pecot-workflow/cli/templates/）の場所。
-// 見出しを読むのは @pecot/workflow-core の infra/template-sections.ts で、ここはファイルの位置だけを受け持つ。
 
 import path from 'node:path'
 

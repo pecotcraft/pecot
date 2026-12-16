@@ -57,7 +57,7 @@ pecot-workflow の MCP ツール `session_show` で、作業中の Issue と、�
    - Verified の節は、作業中の Issue の計画のコメントの Rules から立てる。公式の MCP の `issue_read`（`get_comments`）で Issue のコメントを読み、`## Story` と `## Rules` の 2 つの見出しがあるコメントを計画とする。複数あれば、新しい方を使う
    - 計画のコメントが無ければ、作業ディレクトリに出力を保存したテストごとに `###` の節を Verified に立てる
    - Verified のシナリオごとの節には、w-active・w-quick が作業ディレクトリ（`.pecot/work/<Issue番号>/`）に保存した出力を、テンプレートの書き方のとおりに載せる。出力のファイルは Read ツールで読む。載せ方は [CUJ の実行方法](references/cuj-run.md) の「evidence の残し方」に従う
-   - 2 で撮った画像は Summary から参照し、フロントマターの `screenshot` を空にする。画像を撮らなかったときは、[PR に添付するログとスクリーンショット](references/pr-attachments.md) の「スクリーンショット」の決まりのとおり、`screenshot` に理由を記載する
+   - 2 で撮った画像は Summary から参照する
    - 本文に収まらないログと 2 で撮った画像は、PR を作成してから [PR に添付するログとスクリーンショット](references/pr-attachments.md) の手順で載せる。画像の添付でも、github-ops の操作を [GitHub に公式の MCP と github-ops で書く](references/github-write.md) の「github-ops で書く」のとおりに起動する
 4. [GitHub に公式の MCP と github-ops で書く](references/github-write.md) の「PR の作成と更新」に従い、`pr_check` に通してから `create_pull_request` で作成する。別のブランチの上にスタックしたブランチではスタックに登録し、カードを `In Review` へ移動する。
    公式の MCP のつなぎ方は [GitHub に公式の MCP と github-ops で書く](references/github-write.md) の「公式の MCP をつなぐ」にある

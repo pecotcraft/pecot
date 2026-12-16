@@ -398,15 +398,14 @@ entries:
     summary: '公式の MCP の `issue_write` に渡す値を、書く前に pecot の決まりに照らします。GitHub を読み書きしません。'
     arguments:
       method: '`create` か `update` です。公式の `issue_write` の `method` と同じです。`create` では、一括で作る Issue を書く順に渡せます。`update` では、Issue を 1 つ渡します。'
-      issues: 'Issue ごとの値の配列です。`issue_write` の引数に、pecot の `kind`・`template`・`key`・`blocked_by`・`project_fields` を足した形です。'
+      issues: 'Issue ごとの値の配列です。`issue_write` の引数に、pecot の `kind`・`key`・`blocked_by`・`project_fields` を足した形です。'
       project: '使うプロジェクトの設定の名前です。`.pecot/config/projects` の下のファイル名から `.json` を除いたものです。省くと、作り先のリポを含む設定を使います。2 つ以上あるときは、その中のアクティブなプロジェクトを使います。'
       reads: '決まりを確かめるのに要る、公式の MCP の読み取りの結果です。親 Epic の sub-issue・前提の Issue・前提を閉じる PR・ボードの欄とカードなどを、結果のまま渡します。'
     constraints: []
     details:
       - '値を受けて、決まりに外れた所を `problems` に返します。GitHub を読み書きせず、何も作りません。'
       - '`problems` が空なら、値をそのまま `issue_write` に渡せます。'
-      - '同梱のテンプレート（`pecot-template://issue/<名前>`）を指すと、本文をテンプレートの見出しと書き方に照らします。差し替えたテンプレートを指すときは、本文に決まりを当てません。'
-      - '題の接頭辞と番号、ボードの欄と置く列、前提の待ち方は、テンプレートによらずいつも見ます。'
+      - '本文の見出しと書き方は照らしません。題の接頭辞と番号、ボードの欄と置く列、前提の待ち方を見ます。'
       - '決まりを確かめるのに要る読み取りが `reads` に無いと、`code` が `read-required` の項目で、読むツールと `method` を案内します。'
       - '`create` では、Issue ごとの進め方を `plan` に、スタックできる並びを `stackableChains` に入れます。'
       - '外れた所が無ければ、成功の結果の文は `ok` です。あれば、最初の外れた所の `<Issue>: <引数>: <内容>` です。'
@@ -438,7 +437,7 @@ entries:
     effects:
       - target: file
         kind: read
-        what: 'プロジェクトの設定ファイルと、同梱のテンプレートを読みます。'
+        what: 'プロジェクトの設定ファイルを読みます。'
     prerequisites:
       - '作り先のリポを `repositories` か `aggregation_repo` に持つプロジェクトの設定が要ります。無いときは、失敗にせず `not-in-project` の項目を返します。'
     idempotent: true
@@ -447,7 +446,6 @@ entries:
           method: create
           issues:
             - kind: task
-              template: pecot-template://issue/task
               owner: acme
               repo: demo
               title: '[Task] #12-1: 一覧の画面を作る'
@@ -473,15 +471,6 @@ entries:
       - id: PW-ISSUE-CHECK-04
         pattern: unwanted
         statement: 'もし決まりを確かめるのに要る読み取りが `reads` に無いなら、`code` が `read-required` の項目で、読むツールを案内します'
-      - id: PW-ISSUE-CHECK-05
-        pattern: event
-        statement: '同梱のテンプレートを指すと、本文をテンプレートの見出しと書き方に照らし、テンプレートの種別と `kind` も照らします'
-      - id: PW-ISSUE-CHECK-06
-        pattern: state
-        statement: '差し替えたテンプレートを指す間、本文にテンプレートの決まりを当てません'
-      - id: PW-ISSUE-CHECK-07
-        pattern: event
-        statement: 'テンプレートを指さないと、題と本文の 1 行目が同じことと、本文の末尾の行を確かめます'
       - id: PW-ISSUE-CHECK-08
         pattern: event
         statement: '`method` に `create` を渡すと、置く列とボードの欄の値をボードの読み取りに照らし、置く列と選択肢を `candidates` に添えます'
@@ -518,13 +507,11 @@ entries:
       issue_number: 'コメントを書く Issue か PR の番号です。`update` では、書き換えるコメントが属するはずの Issue です。'
       comment_id: '`update` のときだけ渡します。書き換えるコメントの ID です。'
       body: '書くコメントの本文です。書き込みのツールに渡すものと同じです。'
-      template: '本文が従うテンプレートです。同梱のものは `pecot-template://comment/<名前>` で書き、決まりを当てます。差し替えたテンプレートのパスか URL は、本文を照らさずに受けます。'
-      template_text: '差し替えたテンプレートの本文です。本文をこれに照らしません。'
       reads: '`update` のときに要る、公式の MCP の読み取りの結果です。同じ Issue の `issue_read`（`get_comments`）の結果を渡します。'
     constraints: []
     details:
       - '値を受けて、決まりに外れた所を `problems` に返します。GitHub を読み書きしません。'
-      - '同梱のテンプレートを指すと、本文をテンプレートの見出しと書き方に照らします。差し替えたテンプレートを指すときと、テンプレートを省くときは、本文に決まりを当てません。'
+      - '本文の見出しと書き方は照らしません。'
       - '`update` では、`comment_id` のコメントが `issue_number` の Issue に属することを、読み取りの結果で確かめます。'
       - '外れた所が無ければ、成功の結果の文は `ok` です。あれば、最初の外れた所の `<引数>: <内容>` です。'
     stdin: none
@@ -547,10 +534,7 @@ entries:
       - kind: session-directory-unresolved
         when: '`directory` を省き、セッションのディレクトリが Git リポジトリの外です。ツールを動かしません。サーバが起動時にセッションのディレクトリを決められず、`directory` に絶対パスを渡さないときも含みます。`directory` の Git リポジトリのルートへ移れないときも同じです。'
     on_error: default
-    effects:
-      - target: file
-        kind: read
-        what: '同梱のテンプレートを読みます。'
+    effects: []
     prerequisites: []
     idempotent: true
     examples:
@@ -559,20 +543,13 @@ entries:
           owner: acme
           repo: demo
           issue_number: 12
-          template: pecot-template://comment/merge-diff
           body: '## Merge — 実装は半分まで進んだ'
-        note: '本文を `merge-diff` のテンプレートに照らし、外れた所を `problems` に返します。'
+        note: '値を確かめ、外れた所を `problems` に返します。'
     default_notes: {}
     behaviors:
       - id: PW-ISSUE-COMMENT-CHECK-01
         pattern: event
         statement: 'コメントを書く値を受けると、GitHub を読み書きせずに、決まりに外れた所を `problems` に返します'
-      - id: PW-ISSUE-COMMENT-CHECK-02
-        pattern: event
-        statement: '同梱のテンプレートを指すと、本文をテンプレートの見出しと書き方に照らし、外れた所ごとに項目を返します'
-      - id: PW-ISSUE-COMMENT-CHECK-03
-        pattern: state
-        statement: '差し替えたテンプレートを指すか、テンプレートを省く間、本文にテンプレートの決まりを当てません'
       - id: PW-ISSUE-COMMENT-CHECK-04
         pattern: unwanted
         statement: 'もし `add` に `comment_id` を渡すか、`update` に `comment_id` が無いなら、`comment_id` の項目を返します'
@@ -698,24 +675,18 @@ entries:
       pullNumber: '`update`・`merge` で、PR の番号です。'
       merge_method: '`merge` で、`merge_pull_request` に渡すマージの方法です。'
       expectedHeadSha: '`merge` で、`merge_pull_request` に渡す、マージする PR の先頭のコミットです。'
-      template: '本文が従うテンプレートです。同梱のものは `pecot-template://pr/<名前>` で書き、決まりを当てます。差し替えたテンプレートのパスか URL は、本文を照らさずに受けます。'
-      template_text: '差し替えたテンプレートの本文です。本文をこれに照らしません。'
-      screenshot: '同梱の `create` のテンプレートで、Summary に画像を入れない理由です。'
       project: '`.pecot/config/projects` の下にある、プロジェクトの設定の名前です。`.json` を付けずに渡します。省くと、対象のリポを含む設定を使います。'
       reads: '公式の MCP の読み取りの結果です。`pull_request` には PR の `pull_request_read`（`get`）を渡します。`pull_requests` には親ブランチの `list_pull_requests` を、`issue` にはブランチの Issue の `issue_read`（`get`）を渡します。'
     constraints: []
     details:
       - '値を受けて、決まりに外れた所を `problems` に返します。GitHub を読み書きしません。読み取りが要る決まりは、`reads` の結果で照らします。'
-      - '同梱のテンプレートを指すと、本文をテンプレートの見出しと書き方に照らします。テンプレートの先頭の案内のコメントと frontmatter が本文に残っていれば、それも返します。'
-      - '差し替えたテンプレートを指すときと、テンプレートを省くときは、本文に見出しの決まりを当てません。'
+      - '本文の見出し・書き方・画像は照らしません。'
       - '`create` では `title`・`head`・`base` が要ります。`update` では `pullNumber` と、その PR の `reads.pull_request` が要ります。`update` で省いた `base` は、`reads.pull_request` の値で照らします。'
       - '本文が Issue を閉じず（GitHub が認める 9 つの語か `owner/repo#N`）、ブランチの名前に Issue の番号があれば、`reads.issue` でその Issue を見ます。Epic でなければ、`Closes #N` を候補に `missing-closes` を返します。'
-      - '番号の空いた `Closes #` の行が本文に残っていれば、`empty-closes` を返します。'
       - '`create` で、作業ディレクトリに `.pecot/state/.pecot-base` があり、head の末尾に Issue の番号が無いか番号が 0 なら、`head-issue` を返します。リリース PR と fork の head には当てません。'
-      - '同梱の `create` のテンプレートで、Summary に画像が無く `screenshot` も空なら、`screenshot` の項目を返します。'
       - 'head が今のブランチなら、作業ディレクトリの `.pecot/state/.pecot-base` を読みます。スタックの記録があれば、`reads.pull_requests` の親 PR から base を決めます。親 PR が開いていれば親ブランチ、マージ済みなら開発ブランチです。'
       - 'スタックの記録が無ければ、base は開発ブランチです。head が今のブランチでなく、記録を読めないときは、base を照らしません。'
-      - 'リリース PR とは、開発ブランチから `release_branch` への PR です。Issue・画像の決まりを当てません。'
+      - 'リリース PR とは、開発ブランチから `release_branch` への PR です。Issue の決まりを当てません。'
       - '`create` では、push していないか remote とずれたブランチ、変更したファイル、stash の項目を返します。スタックして remote とずれたブランチの直し方は、親 PR と remote の先頭から決めます。'
       - '`merge` では、`reads.pull_request` の PR が開いていて、下書きでなく、衝突していないことを照らします。`expectedHeadSha` が PR の先頭と違えば、`head-moved` を返します。'
       - '`merge` で base が開発ブランチでも `release_branch` でもなければ、`reads.pull_requests` を見ます。base を head に持つ開いた PR が無いことを照らします。'
@@ -751,7 +722,7 @@ entries:
     effects:
       - target: file
         kind: read
-        what: 'プロジェクトの設定ファイル、同梱のテンプレート、`.pecot/state/.pecot-base` を読みます。'
+        what: 'プロジェクトの設定ファイルと `.pecot/state/.pecot-base` を読みます。'
       - target: git
         kind: read
         what: '`git status`・`git stash list`・追跡参照との差を読みます。スタックして remote とずれたときは、親ブランチの remote の先頭を問い合わせます。'
@@ -765,7 +736,6 @@ entries:
           title: 'feat(demo): #12 見本の変更'
           head: feat/demo/12
           base: main
-          template: pecot-template://pr/create
           body: '## Summary'
         note: '本文と base を照らし、外れた所を `problems` に返します。'
       - arguments:
@@ -782,12 +752,6 @@ entries:
       - id: PW-PR-CHECK-01
         pattern: event
         statement: 'PR を書く値を受けると、GitHub を読み書きせずに、決まりに外れた所を `problems` に返します'
-      - id: PW-PR-CHECK-02
-        pattern: event
-        statement: '同梱のテンプレートを指すと、本文をテンプレートの見出しと書き方に照らし、外れた所ごとに項目を返します'
-      - id: PW-PR-CHECK-03
-        pattern: state
-        statement: '差し替えたテンプレートを指すか、テンプレートを省く間、本文にテンプレートの見出しの決まりを当てません'
       - id: PW-PR-CHECK-04
         pattern: unwanted
         statement: 'もし `create` に `title`・`head`・`base` が無いか、`update`・`merge` に `pullNumber` が無いなら、その引数の `required` の項目を返します'
@@ -803,9 +767,6 @@ entries:
       - id: PW-PR-CHECK-08
         pattern: state
         statement: 'ブランチの Issue が Epic の間、本文に `Closes` を求めません'
-      - id: PW-PR-CHECK-09
-        pattern: unwanted
-        statement: 'もし同梱の `create` のテンプレートで、Summary に画像が無く `screenshot` も空なら、`screenshot` の項目を返します'
       - id: PW-PR-CHECK-10
         pattern: event
         statement: 'スタックの記録のある head の値を受けると、親 PR が開いていれば親ブランチ、マージ済みなら開発ブランチを base とし、違えば `base-mismatch` を返します'
@@ -820,7 +781,7 @@ entries:
         statement: 'スタックの記録が無い間、base を開発ブランチに照らします'
       - id: PW-PR-CHECK-14
         pattern: event
-        statement: '開発ブランチから `release_branch` への PR の値を受けると、Issue と画像の決まりを当てません'
+        statement: '開発ブランチから `release_branch` への PR の値を受けると、Issue の決まりを当てません'
       - id: PW-PR-CHECK-16
         pattern: event
         statement: '`create` で、push していないブランチ、変更したファイル、stash があると、それぞれの項目を直し方を添えて返します'
@@ -857,6 +818,15 @@ entries:
       - id: PW-PR-CHECK-27
         pattern: unwanted
         statement: 'もし作業の記録があり、`create` の head の末尾に Issue の番号が無いなら、`head` の `head-issue` の項目を返します'
+      - id: PW-PR-CHECK-28
+        pattern: unwanted
+        statement: 'もし `create` に `pullNumber` を渡したなら、`pullNumber` の `unexpected` の項目を返します'
+      - id: PW-PR-CHECK-29
+        pattern: unwanted
+        statement: 'もし `create` の `head` が `branch` か `owner:branch` の形でないなら、`head` の `value` の項目を返します'
+      - id: PW-PR-CHECK-30
+        pattern: unwanted
+        statement: 'もし本文が Issue を閉じず、`reads.issue` がブランチの Issue と別の Issue なら、`reads.issue` の `not-found` の項目を返します'
   PW-PR-RESTACK:
     summary: スタックしたブランチを、base にしたブランチの新しい位置へスタックし直します。
     arguments:

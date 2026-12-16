@@ -22,7 +22,6 @@ const CONFIG = {
   repositories: [{ owner: 'acme', name: 'demo', develop_branch: 'main' }],
 }
 
-const TASK = 'pecot-template://issue/task'
 // golden の issue-create-ok-file・issue-create-ok-message の本文
 const TASK_BODY = [
   '## Goal — 一覧画面から状態を確認できる',
@@ -36,7 +35,6 @@ const TASK_BODY = [
 ].join('\n')
 const FIRST_BODY = '## Goal — 先の Issue が作られる\n\n先の作業を終える。\n\n## Acceptance — 先の作業が終わる\n\n- 先の作業の成果が出る — 確認: 画面を開く\n'
 const SECOND_BODY = '## Goal — 後の Issue が作られる\n\n{{issue:first}} の完了後に着手する。\n\n## Acceptance — 後の作業が終わる\n\n- 後の作業の成果が出る — 確認: 画面を開く\n'
-const FREEFORM_FOOTER = '<!-- issue_check の自由形式で起票（テンプレートの検証なし） -->'
 
 function option(id: string, name: string): Readonly<Record<string, unknown>> {
   return { id, name: { raw: name, html: name } }
@@ -67,7 +65,7 @@ const PARENT = { parent_owner: 'acme', parent_repo: 'demo', parent_issue_number:
 const READY = [{ name: 'pecot-status', value: 'Ready' }]
 
 // golden の issue-create-ok-file の書き込み。親 Epic acme/demo/3 の 2 番目の子
-const CHILD = { kind: 'task', template: TASK, ...DEMO, title: '[Task] #3-02: 一覧に状態を出す', body: TASK_BODY, ...PARENT, project_fields: READY }
+const CHILD = { kind: 'task', ...DEMO, title: '[Task] #3-02: 一覧に状態を出す', body: TASK_BODY, ...PARENT, project_fields: READY }
 const CHILD_READS = { project_fields: PROJECT_FIELDS, sub_issues: SUB_ISSUES }
 
 const PROBLEMS = z.array(z.record(z.string(), z.unknown()))
@@ -132,7 +130,7 @@ describe('issue_check', () => {
       givenStepSync('プロジェクトの設定がある', () => {
         useProject()
       })
-      const outcome = await whenStep('issue_check を呼ぶ', () => check({ method: 'create', issues: [{ kind: 'task', template: TASK, ...DEMO, title: '[Task] 一覧に状態を出す', body: TASK_BODY, project_fields: READY }], reads: { project_fields: PROJECT_FIELDS } }))
+      const outcome = await whenStep('issue_check を呼ぶ', () => check({ method: 'create', issues: [{ kind: 'task', ...DEMO, title: '[Task] 一覧に状態を出す', body: TASK_BODY, project_fields: READY }], reads: { project_fields: PROJECT_FIELDS } }))
       await thenStep('problem の無い結果が返る', () => {
         expect(outcome).toMatchObject({ isError: false, structured: { problems: [], plan: [{ key: 'issues[0]', blockedBy: [], approach: 'alone' }] } })
       })
@@ -146,8 +144,8 @@ describe('issue_check', () => {
         useProject()
       })
       const outcome = await whenStep('issue_check を呼ぶ', () => check({ method: 'create', issues: [
-        { key: 'first', kind: 'task', template: TASK, ...DEMO, title: '[Task] #3-02: 先に作る Issue', body: FIRST_BODY, ...PARENT, project_fields: READY },
-        { key: 'second', kind: 'task', template: TASK, ...DEMO, title: '[Task] #3-03: 後に作る Issue', body: SECOND_BODY, ...PARENT, blocked_by: [{ issue: 'first' }], project_fields: [{ name: 'pecot-status', value: 'Blocked' }] },
+        { key: 'first', kind: 'task', ...DEMO, title: '[Task] #3-02: 先に作る Issue', body: FIRST_BODY, ...PARENT, project_fields: READY },
+        { key: 'second', kind: 'task', ...DEMO, title: '[Task] #3-03: 後に作る Issue', body: SECOND_BODY, ...PARENT, blocked_by: [{ issue: 'first' }], project_fields: [{ name: 'pecot-status', value: 'Blocked' }] },
       ], reads: CHILD_READS }))
       await thenStep('problem の無い結果とスタックできる並びが返る', () => {
         expect(outcome.structured).toEqual({
@@ -171,18 +169,6 @@ describe('issue_check', () => {
       const outcome = await whenStep('issue_check を呼ぶ', () => check({ method: 'update', issues: [{ kind: 'task', ...DEMO, issue_number: 7, project_fields: [{ name: 'Area', value: 'docs' }] }], reads: { project_fields: PROJECT_FIELDS } }))
       await thenStep('problem の無い結果が返る', () => {
         expect(outcome.structured).toEqual({ problems: [] })
-      })
-    })
-
-    it('issue_create がテンプレート違反で止めた本文を渡すと、不足している見出しを problem にする', async (context) => {
-      await verifies(context, 'PW-ISSUE-CHECK-05')
-      await explains('消した `issue_create` の golden（`issue-create-state-template-violation`）の、`Acceptance` の見出しを持たない本文のテストです。ツールの失敗にせず、`missing-section` の問題を返すことを確認します。')
-      givenStepSync('プロジェクトの設定がある', () => {
-        useProject()
-      })
-      const outcome = await whenStep('issue_check を呼ぶ', () => createOne({ body: '## Goal — 一覧画面から状態を確認できる\n\n利用者が一覧画面で各項目の状態を確認できる。\n' }))
-      await thenStep('不足している見出しが problem として返る', () => {
-        expect(codesOf(outcome)).toEqual([['body', 'missing-section']])
       })
     })
   })
@@ -264,92 +250,6 @@ describe('issue_check', () => {
       const problems = await whenStep('issue_check を呼ぶ', async () => problemsOf(await check({ method: 'update', issues: [{ kind: 'task', ...DEMO, issue_number: 7, title: '[Task] #3-05: 一覧に状態の列を出す' }], reads: { issues: [current] } })))
       await thenStep('元の番号を保った題を候補にした problem が返る', () => {
         expect(problems).toEqual([expect.objectContaining({ field: 'title', code: 'title-order', candidates: ['[Task] #3-04: 一覧に状態の列を出す'] })])
-      })
-    })
-  })
-
-  describe('本文とテンプレート', () => {
-    it.for([
-      { name: 'frontmatter を残した本文', body: `---\nkind: task\n---\n\n${TASK_BODY}`, code: 'frontmatter' },
-      { name: 'ガイドのコメントを残した本文', body: `<!--\n書き方\n-->\n\n${TASK_BODY}`, code: 'guide-comment' },
-      { name: '後に並ぶ key を指す本文', body: `${TASK_BODY}\n{{issue:later}} を待つ。\n`, code: 'placeholder' },
-    ])('$name を渡すと、body の problem にする', async ({ name, body, code }, context) => {
-      await verifies(context, 'PW-ISSUE-CHECK-05')
-      await explains(`${name}を、同梱の \`task\` のテンプレートで起票する場合のテストです。\`body\` の \`${code}\` の問題を返すことを確認します。`)
-      givenStepSync('プロジェクトの設定がある', () => {
-        useProject()
-      })
-      const outcome = await whenStep('issue_check を呼ぶ', () => createOne({ body }))
-      await thenStep('body の problem が返る', () => {
-        expect(codesOf(outcome)).toContainEqual(['body', code])
-      })
-    })
-
-    it('同梱に無い Issue のテンプレートを指定すると、同梱のテンプレートを候補に添えて problem にする', async (context) => {
-      await verifies(context, 'PW-ISSUE-CHECK-05')
-      await explains('`pecot-template://issue/` で始まるが同梱に存在しないテンプレートを指定した場合のテストです。`unknown-template` の問題を返し、同梱の 5 つのテンプレートを候補に含めることを確認します。')
-      givenStepSync('プロジェクトの設定がある', () => {
-        useProject()
-      })
-      const problems = await whenStep('issue_check を呼ぶ', async () => problemsOf(await createOne({ template: 'pecot-template://issue/unknown' })))
-      await thenStep('同梱のテンプレートを候補に添えた problem が返る', () => {
-        expect(problems).toEqual([expect.objectContaining({ field: 'template', code: 'unknown-template', candidates: [
-          'pecot-template://issue/task',
-          'pecot-template://issue/task-implement',
-          'pecot-template://issue/bug',
-          'pecot-template://issue/epic',
-          'pecot-template://issue/tracker',
-        ] })])
-      })
-    })
-
-    it('テンプレートの種別と kind が違うと、テンプレートの種別を候補にして problem にする', async (context) => {
-      await verifies(context, 'PW-ISSUE-CHECK-05')
-      await explains('`kind` が `bug` で、`task` のテンプレートを指定した場合のテストです。`kind` の問題を返し、テンプレートの種別 `task` を候補に含めることを確認します。')
-      givenStepSync('プロジェクトの設定がある', () => {
-        useProject()
-      })
-      const problems = await whenStep('issue_check を呼ぶ', async () => problemsOf(await createOne({ kind: 'bug', title: '[Bug] #3-02: 一覧に状態を出す' })))
-      await thenStep('テンプレートの種別を候補にした problem が返る', () => {
-        expect(problems).toEqual([expect.objectContaining({ field: 'kind', code: 'value', candidates: ['task'] })])
-      })
-    })
-
-    it('テンプレートの無い本文が末尾の行を持たないと、行を足した本文を候補にして problem にする', async (context) => {
-      await verifies(context, 'PW-ISSUE-CHECK-07')
-      await explains('`template` を省いた自由形式の本文で、起票の決まりを指す末尾の行が存在しない場合のテストです。`freeform-footer` の問題を返し、行を足した本文を候補に含めることを確認します。')
-      givenStepSync('プロジェクトの設定がある', () => {
-        useProject()
-      })
-      const body = givenStepSync('Issue の本文がある', () => '一覧に状態を出す\n\n詳しくは後で書く。')
-      const problems = await whenStep('issue_check を呼ぶ', async () => problemsOf(await createOne({ template: undefined, title: '[Task] #3-02: 一覧に状態を出す', body })))
-      await thenStep('行を足した本文を候補にした problem が返る', () => {
-        expect(problems).toEqual([expect.objectContaining({ field: 'body', code: 'freeform-footer', candidates: [`${body}\n\n${FREEFORM_FOOTER}`] })])
-      })
-    })
-
-    it('テンプレートの無い本文の題が本文の 1 行目と違うと、1 行目から作った題を候補にして problem にする', async (context) => {
-      await verifies(context, 'PW-ISSUE-CHECK-07')
-      await explains('自由形式の本文で、題が本文の 1 行目と異なる場合のテストです。`freeform-title` の問題を返し、1 行目から作った題を候補に含めることを確認します。')
-      givenStepSync('プロジェクトの設定がある', () => {
-        useProject()
-      })
-      const body = givenStepSync('Issue の本文がある', () => `一覧に状態を出す\n\n詳しくは後で書く。\n\n${FREEFORM_FOOTER}\n`)
-      const problems = await whenStep('issue_check を呼ぶ', async () => problemsOf(await createOne({ template: undefined, title: '[Task] #3-02: 別の題', body })))
-      await thenStep('1 行目から作った題を候補にした problem が返る', () => {
-        expect(problems).toEqual([expect.objectContaining({ field: 'title', code: 'freeform-title', candidates: ['[Task] #3-02: 一覧に状態を出す'] })])
-      })
-    })
-
-    it('差し替えたテンプレートのパスを指定すると、本文にテンプレートの決まりを当てずに problem の無い結果を返す', async (context) => {
-      await verifies(context, 'PW-ISSUE-CHECK-06')
-      await explains('同梱でないテンプレート（差し替えたテンプレートのパス）を指定した場合のテストです。見出しの無い本文でも、問題の無い結果を返すことを確認します。')
-      givenStepSync('プロジェクトの設定がある', () => {
-        useProject()
-      })
-      const outcome = await whenStep('issue_check を呼ぶ', () => createOne({ template: '.github/ISSUE_TEMPLATE/task.md', body: '進めたい作業です。' }))
-      await thenStep('本文にテンプレートの決まりを当てずに problem の無い結果が返る', () => {
-        expect(outcome.structured).toMatchObject({ problems: [] })
       })
     })
   })
@@ -630,7 +530,7 @@ describe('issue_check', () => {
       givenStepSync('プロジェクトの設定がある', () => {
         useProject()
       })
-      const epic = givenStepSync('Epic の入力がある', () => ({ kind: 'epic', ...DEMO, title: '[Epic] 一覧を作り直す', body: `一覧を作り直す\n\n${FREEFORM_FOOTER}\n`, blocked_by: [{ issue: 'acme/demo/5' }], project_fields: [{ name: 'pecot-status', value: 'Backlog' }] }))
+      const epic = givenStepSync('Epic の入力がある', () => ({ kind: 'epic', ...DEMO, title: '[Epic] 一覧を作り直す', body: `一覧を作り直す\n`, blocked_by: [{ issue: 'acme/demo/5' }], project_fields: [{ name: 'pecot-status', value: 'Backlog' }] }))
       const outcome = await whenStep('issue_check を呼ぶ', () => check({ method: 'create', issues: [epic], reads: { project_fields: PROJECT_FIELDS } }))
       await thenStep('blocked_by の problem が返る', () => {
         expect(problemsOf(outcome)).toContainEqual(expect.objectContaining({ field: 'blocked_by', code: 'unexpected' }))
@@ -661,7 +561,7 @@ describe('issue_check', () => {
         useProject()
       })
       const body = givenStepSync('Issue の本文がある', () => `${TASK_BODY}\n## Waits for merge\n\n${line}\n`)
-      const outcome = await whenStep('issue_check を呼ぶ', () => check({ method: 'update', issues: [{ kind: 'task', template: TASK, ...DEMO, issue_number: 7, body }] }))
+      const outcome = await whenStep('issue_check を呼ぶ', () => check({ method: 'update', issues: [{ kind: 'task', ...DEMO, issue_number: 7, body }] }))
       await thenStep('行の形を添えた problem が返る', () => {
         const problem = problemsOf(outcome).find(candidate => candidate['code'] === 'waits-for-merge')
         expect(problem).toMatchObject({ field: 'body' })
@@ -676,7 +576,7 @@ describe('issue_check', () => {
         useProject()
       })
       const body = givenStepSync('Issue の本文がある', () => `${TASK_BODY}\n## Waits for merge\n\n- #5: スキーマが先に要る\n`)
-      const outcome = await whenStep('issue_check を呼ぶ', () => check({ method: 'update', issues: [{ kind: 'task', template: TASK, ...DEMO, issue_number: 7, body }] }))
+      const outcome = await whenStep('issue_check を呼ぶ', () => check({ method: 'update', issues: [{ kind: 'task', ...DEMO, issue_number: 7, body }] }))
       await thenStep('節の problem が返らない', () => {
         expect(outcome.structured).toMatchObject({ problems: [] })
       })
@@ -787,7 +687,7 @@ describe('issue_check', () => {
       givenStepSync('プロジェクトの設定がある', () => {
         useProject({ ...CONFIG, aggregation_repo: aggregation })
       })
-      const epic = givenStepSync('Epic の入力がある', () => ({ kind: 'epic', title: '[Epic] 一覧を作り直す', body: `一覧を作り直す\n\n${FREEFORM_FOOTER}\n` }))
+      const epic = givenStepSync('Epic の入力がある', () => ({ kind: 'epic', title: '[Epic] 一覧を作り直す', body: `一覧を作り直す\n` }))
       const outcome = await whenStep('issue_check を呼ぶ', () => check({ method: 'create', ...project !== undefined && { project }, issues: [epic], reads: { project_fields: PROJECT_FIELDS } }))
       await thenStep('集約先を候補にした problem が返る', () => {
         const problem = problemsOf(outcome).find(candidate => candidate['field'] === 'repo')
@@ -806,7 +706,7 @@ describe('issue_check', () => {
       givenStepSync('プロジェクトの設定がある', () => {
         useProject({ ...CONFIG, aggregation_repo: aggregation })
       })
-      const epic = givenStepSync('Epic の入力がある', () => ({ kind: 'epic', ...DEMO, title: '[Epic] 一覧を作り直す', body: `一覧を作り直す\n\n${FREEFORM_FOOTER}\n`, project_fields: [{ name: 'pecot-status', value: 'Backlog' }] }))
+      const epic = givenStepSync('Epic の入力がある', () => ({ kind: 'epic', ...DEMO, title: '[Epic] 一覧を作り直す', body: `一覧を作り直す\n`, project_fields: [{ name: 'pecot-status', value: 'Backlog' }] }))
       const outcome = await whenStep('issue_check を呼ぶ', () => check({ method: 'create', issues: [epic], reads: { project_fields: PROJECT_FIELDS } }))
       await thenStep('集約先の例外にあたるときだけ warning が返る', () => {
         expect(outcome.structured).toMatchObject({ problems: [] })
@@ -822,8 +722,8 @@ describe('issue_check', () => {
         useProject(CONFIG, { '.pecot/config/projects/ghes.example.com_acme_board_tools.json': `${JSON.stringify(tools)}\n` })
       })
       const outcome = await whenStep('issue_check を呼ぶ', () => check({ method: 'create', issues: [
-        { key: 'first', kind: 'task', template: TASK, ...DEMO, title: '[Task] 先に作る Issue', body: FIRST_BODY, project_fields: READY },
-        { key: 'second', kind: 'task', template: TASK, owner: 'acme', repo: 'tools', title: '[Task] 後に作る Issue', body: FIRST_BODY, project_fields: READY },
+        { key: 'first', kind: 'task', ...DEMO, title: '[Task] 先に作る Issue', body: FIRST_BODY, project_fields: READY },
+        { key: 'second', kind: 'task', owner: 'acme', repo: 'tools', title: '[Task] 後に作る Issue', body: FIRST_BODY, project_fields: READY },
       ], reads: { project_fields: PROJECT_FIELDS } }))
       await thenStep('分けて確かめるよう案内する problem が返る', () => {
         expect(codesOf(outcome)).toEqual([['issues', 'project']])
@@ -876,7 +776,7 @@ describe('issue_check', () => {
         useProject()
       })
       const outcome = await whenStep('issue_check を呼ぶ', () => check({ method: 'create', issues: [
-        { key: 'first', kind: 'epic', ...DEMO, title: '[Epic] 一覧を作り直す', body: `一覧を作り直す\n\n${FREEFORM_FOOTER}\n`, ...PARENT, project_fields: [{ name: 'pecot-status', value: 'Backlog' }] },
+        { key: 'first', kind: 'epic', ...DEMO, title: '[Epic] 一覧を作り直す', body: `一覧を作り直す\n`, ...PARENT, project_fields: [{ name: 'pecot-status', value: 'Backlog' }] },
         { key: 'second', ...CHILD, type: 'Bug' },
       ], reads: CHILD_READS }))
       await thenStep('Issue の key を添えた warning と problem が返る', () => {
@@ -950,18 +850,6 @@ describe('issue_check', () => {
   })
 
   describe('本文と題の欠け', () => {
-    it('Issue でない同梱のテンプレートを指定すると、同梱の Issue のテンプレートを候補に添えて problem にする', async (context) => {
-      await verifies(context, 'PW-ISSUE-CHECK-05')
-      await explains('`pecot-template://` で始まるが Issue のテンプレートでない、PR のテンプレートを指定した起票のテストです。`unknown-template` の問題を返すことを確認します。')
-      givenStepSync('プロジェクトの設定がある', () => {
-        useProject()
-      })
-      const problems = await whenStep('issue_check を呼ぶ', async () => problemsOf(await createOne({ template: 'pecot-template://pr/default' })))
-      await thenStep('同梱の Issue のテンプレートを候補に添えた problem が返る', () => {
-        expect(problems).toEqual([expect.objectContaining({ field: 'template', code: 'unknown-template' })])
-      })
-    })
-
     it('create に本文を渡さないと、body の required の problem にする', async (context) => {
       await verifies(context, 'PW-ISSUE-CHECK-01')
       await explains('`method` が `create` で、空白だけの本文を渡した場合のテストです。`body` の `required` の問題を返すことを確認します。')
@@ -974,19 +862,15 @@ describe('issue_check', () => {
       })
     })
 
-    it.for([
-      { name: 'テンプレートの無い本文', template: undefined, body: `一覧に状態を出す\n\n${FREEFORM_FOOTER}\n`, candidates: ['[Task] #3-02: 一覧に状態を出す'] },
-      { name: '同梱のテンプレートの本文', template: TASK, body: TASK_BODY, candidates: undefined },
-    ])('create に題を渡さないと、$name では本文から作った題を候補にして problem にする', async ({ name, template, body, candidates }, context) => {
+    it('create に題を渡さないと、title の required の problem にする', async (context) => {
       await verifies(context, 'PW-ISSUE-CHECK-03')
-      await explains(`${name}で、題を渡さずに起票するテストです。\`title\` の \`required\` の問題を返し、自由形式なら本文の 1 行目から作った題を候補に含めることを確認します。`)
+      await explains('題を渡さずに起票するテストです。`title` の `required` の問題を返すことを確認します。')
       givenStepSync('プロジェクトの設定がある', () => {
         useProject()
       })
-      const problems = await whenStep('issue_check を呼ぶ', async () => problemsOf(await createOne({ template, body, title: undefined })))
-      await thenStep('本文から作った題を候補にした problem が返る', () => {
+      const problems = await whenStep('issue_check を呼ぶ', async () => problemsOf(await createOne({ title: undefined })))
+      await thenStep('title の required の problem が返る', () => {
         expect(problems).toEqual([expect.objectContaining({ field: 'title', code: 'required' })])
-        expect(problems[0]?.['candidates']).toEqual(candidates)
       })
     })
 
@@ -996,7 +880,7 @@ describe('issue_check', () => {
       givenStepSync('プロジェクトの設定がある', () => {
         useProject()
       })
-      const problems = await whenStep('issue_check を呼ぶ', async () => problemsOf(await updateOne({ template: TASK, body: `${TASK_BODY}\n{{issue:first}} を待つ。\n` })))
+      const problems = await whenStep('issue_check を呼ぶ', async () => problemsOf(await updateOne({ body: `${TASK_BODY}\n{{issue:first}} を待つ。\n` })))
       await thenStep('Issue の番号で書くよう problem が返る', () => {
         expect(problems).toEqual([expect.objectContaining({ field: 'body', code: 'placeholder', message: '{{issue:first}} is only for a batch create; write the Issue number' })])
       })
