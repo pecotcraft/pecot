@@ -97,9 +97,9 @@ Rule は、BDD の標準の定義に従い、Issue で変わる製品が満た�
 - [Example Mapping](https://cucumber.io/docs/bdd/example-mapping/): 青のカードに「acceptance criteria, or rules」を書く
 - [Cucumber の用語集の User story](https://cucumber.io/docs/terms/user-story/): 受け入れ基準は「conditions that a (software) product must satisfy」
 
-Issue の Acceptance は作業の完了を判定する項目で、上の受け入れ基準と意味が異なる。
+Issue の Acceptance は作業の完了を判定する項目で、Cucumber の用語集の受け入れ基準（製品が満たす条件）と意味が異なる。
 Rule の文を Issue から写すと作業の完了の項目が要件になるので、Issue の Tasks・Acceptance とコードと clarify の答えは、変わる製品の振る舞いを探すために読む。
-変わる製品の振る舞いが無い Issue は、「シナリオを書かない Issue」にあたる。テスト・CI・資格情報など、開発の手段だけを変える Issue もこれにあたる。
+変わる製品の振る舞いが無い Issue は、「シナリオを書かない Issue」にあたる。テスト・CI・資格情報など、開発の手段だけを変える Issue もこれにあたる。製品を開発するリポだけが読む CLAUDE.md・`.claude/rules/` も、開発の手段にあたる。
 
 調査で見つけた振る舞いごとに Rule を立て、その Rule を例示するシナリオを書く。
 
