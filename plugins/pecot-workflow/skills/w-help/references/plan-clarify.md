@@ -87,11 +87,18 @@ Issue の本文・依頼の文・調査で読んだコードを、次の観点�
 ### シナリオを書かない Issue
 
 人だけが読む文書だけを変更する Issue と、利用者が観測する振る舞いを変更しない Issue（リファクタリング・依存の更新・誤字の修正など）では、シナリオを書かない。
+テスト・CI・資格情報・開発のリポだけが読む CLAUDE.md など、開発の手段だけを変える Issue も、これにあたる。
 これらの Issue の計画は、Rules の節に「なし」と、シナリオを書かない理由を 1 行で書く。
 
 ### シナリオの書き方
 
-調査で読んだ Issue の Tasks・Acceptance とコードと、clarify の答えから、シナリオを作り、計画の Rules に書く。
+Rule は、Issue で変わる製品が満たす条件で書く。定義は BDD の標準に従う。
+
+- [Gherkin の Rule](https://cucumber.io/docs/gherkin/reference/#rule): 「one *business rule* that should be implemented」
+- [Cucumber の用語集](https://cucumber.io/docs/terms/user-story/): 受け入れ基準は「conditions that a (software) product must satisfy」
+
+Issue の Tasks・Acceptance は作業の完了の項目なので、Rule に写さず、変わる振る舞いを探すために読む。
+調査で見つけた振る舞いごとに Rule を立て、その Rule を例示するシナリオを書く。
 
 - 形は、計画のテンプレートの Rules と同じにする
 - 正常の例を 1 つ以上と、境界か失敗の例を 1 つ以上含める
