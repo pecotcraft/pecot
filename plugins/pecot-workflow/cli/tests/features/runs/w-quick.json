@@ -4,9 +4,9 @@
   "scenarios": {
     "README の誤字の修正を頼むと、依頼の中身を書いた Issue と、その Issue のブランチを作る": {
       "kind": "eval",
-      "result": "failed",
-      "commit": "df5df1a42a1ed759400b5f212df480228acfb573",
-      "executed_at": "2026-12-16T00:46:55.560Z",
+      "result": "passed",
+      "commit": "12c8be8582393fd2aa10340ca36b356fad4f486a",
+      "executed_at": "2026-12-16T03:00:25.141Z",
       "read_files": {
         "known": true,
         "files": [
@@ -832,11 +832,11 @@
           },
           {
             "path": "plugins/pecot-workflow/.claude-plugin/plugin.json",
-            "blob": "2d5c2ca8d4540b87f7899c7166a57ffc3b8536fe"
+            "blob": "9c2205e3cc8a76f16f13db422ab172ac101c576e"
           },
           {
             "path": "plugins/pecot-workflow/.mcp.json",
-            "blob": "e8629c716e8bccccc0ff25a32aa7e790b16d69b8"
+            "blob": "74ed3bd5112901c180e1891e65dbd71eff9d3ef4"
           },
           {
             "path": "plugins/pecot-workflow/agents/w-implementer.md",
@@ -1363,6 +1363,10 @@
             "blob": "9ab447160c4c2b74cea3ea7bd5d65bb55f91d72d"
           },
           {
+            "path": "plugins/pecot-workflow/cli/tests/features/support/mocks/github/fixtures/issue_read/get-12.json",
+            "blob": "1c1ee2551f975a509b13f6ca8f1bd331e348b2be"
+          },
+          {
             "path": "plugins/pecot-workflow/cli/tests/features/support/mocks/github/fixtures/issue_read/get-13.json",
             "blob": "858f5fbb9b97d97e4bbac807afaf7921e3f9747e"
           },
@@ -1604,7 +1608,7 @@
           },
           {
             "path": "plugins/pecot-workflow/skills/w-active/SKILL.md",
-            "blob": "808da59db895f034d287083158c079156c9182bb"
+            "blob": "309dbb5f6c4cad76a85a604d3dfcc689bd56787b"
           },
           {
             "path": "plugins/pecot-workflow/skills/w-backlog/SKILL.md",
@@ -1621,6 +1625,10 @@
           {
             "path": "plugins/pecot-workflow/skills/w-help/SKILL.md",
             "blob": "447a0cb4ac74d619ee00187199c66f242215f0f2"
+          },
+          {
+            "path": "plugins/pecot-workflow/skills/w-help/references/ask-user.md",
+            "blob": "1e493609eeb0c1dc691e6308ad44aa7d59e7359f"
           },
           {
             "path": "plugins/pecot-workflow/skills/w-help/references/github-ops.md",
@@ -1652,7 +1660,7 @@
           },
           {
             "path": "plugins/pecot-workflow/skills/w-quick/SKILL.md",
-            "blob": "6089356fc5bb3599db664524c572a80203aa1f53"
+            "blob": "6dda386c1ece90ceb5a237d12a4c4e3737bd198b"
           },
           {
             "path": "plugins/pecot-workflow/skills/w-ready/SKILL.md",
@@ -1666,7 +1674,7 @@
       },
       "eval": {
         "runs": 3,
-        "pass_rate": 0.6666666666666666,
+        "pass_rate": 1,
         "threshold": 1,
         "previous_pass_rate": 0.6666666666666666
       }
